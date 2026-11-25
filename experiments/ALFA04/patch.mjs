@@ -6,10 +6,14 @@ const images=[...original.matchAll(/data:image\/[^;]+;base64,([A-Za-z0-9+/=]+)/g
 assert.equal(images.length,2);
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique '+a.slice(0,100));return s.replace(a,()=>b);};
 const ret='<a id="obs-adv-return" href="/observatorio/" style="color:#ebc987;display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;text-decoration:underline">Palaa observatorioon</a>';
+const signature='<a id="obs-adv-signature" href="/aloita/" aria-label="Nimikirjoitus · palaa Astralin etusivulle" title="Palaa Astralin etusivulle">Mika Härkönen</a>';
+const signatureCSS='<style id="obs-adv-signature-css">header{flex-wrap:wrap}#obs-adv-signature{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:4px 8px;color:var(--gold);text-decoration:none;font:italic 600 16px/1.2 "Segoe Script","Brush Script MT",cursive;touch-action:manipulation}#obs-adv-signature:focus-visible{outline:2px solid var(--gold);outline-offset:2px}</style>';
 let game=once(original,'<footer>','<footer>'+ret);
+game=once(game,'</header>',signature+'</header>');
+game=once(game,'</head>',signatureCSS+'</head>');
 const boot='<script id="obs-adv-return-lang">if(new URLSearchParams(location.search).get("from")==="en"){document.getElementById("obs-adv-return").href="/observatorio/en.html";}</script>';
 game=once(game,'</body></html>',boot+'</body></html>');
-assert.equal(game.replace(ret,'').replace(boot,''),original);
+assert.equal(game.replace(ret,'').replace(boot,'').replace(signature,'').replace(signatureCSS,''),original);
 for(const m of game.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 fs.writeFileSync(dir+'seikkailu.html',game);
 for(const [file,en] of [['index.html',false],['en.html',true]]){
@@ -19,4 +23,4 @@ for(const [file,en] of [['index.html',false],['en.html',true]]){
  assert.ok(h.includes('/reaktori/?astralView=reactor-start'));
  fs.writeFileSync(p,h);
 }
-console.log('ALFA04_OBS_ADVENTURE_BUILD_PASS '+JSON.stringify({originalHash:hash(original),imageCount:images.length,gameLogicUnchanged:true,returnLink:true,fiEnEntry:true,gameLanguage:'fi'}));
+console.log('ALFA04_OBS_ADVENTURE_BUILD_PASS '+JSON.stringify({originalHash:hash(original),imageCount:images.length,gameLogicUnchanged:true,returnLink:true,homeSignature:true,fiEnEntry:true,gameLanguage:'fi'}));
