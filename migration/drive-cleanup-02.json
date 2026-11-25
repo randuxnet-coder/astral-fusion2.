@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-25",
+  "status": "Old development archives and transfer batches moved to Google Drive Trash; not permanently deleted.",
+  "previousInventory": {
+    "files": 433,
+    "bytes": 2480937588,
+    "archiveFiles": 74,
+    "archiveBytes": 2296336898,
+    "scope": "Previously inventoried Astral folders and top-level files, excluding private owner-key folder and existing Trash."
+  },
+  "thisCleanup": {
+    "filesMoved": 107,
+    "bytesMoved": 2351824159,
+    "archiveFilesMoved": 69,
+    "oldHtmlFilesMoved": 6,
+    "temporaryTransferFilesMoved": 32
+  },
+  "totalIncludingEarlierCleanup": {
+    "filesMoved": 110,
+    "bytesMoved": 2419352287
+  },
+  "remainingEstimate": {
+    "files": 326,
+    "bytes": 129113429,
+    "archiveFiles": 5,
+    "method": "Prior inventory less successful current trash operations, not a fresh full recursive inventory."
+  },
+  "retained": [
+    "CP241G135 checkpoint and historical phone/source HTML",
+    "CP147 validated checkpoint",
+    "CP241G90 delta and manifest",
+    "CP193 laser audit",
+    "CP194 3D research/development archive",
+    "Project instructions, reports, card assets and private owner-key folder"
+  ],
+  "cautions": [
+    "Legacy folder removal via Drive API rejected folder URLs; files moved individually.",
+    "Old image master/card packs are in Trash too; original-image uniqueness not verified; do not permanently delete them without review. Restore if necessary before automatic Trash expiration.",
+    "No permanent deletion or verified account quota reduction.",
+    "GitHub development branch c2e823002194d3ce4a72e04c09bd7d2dbe5b85c3 checked unchanged. No production changes."
+  ]
+}
