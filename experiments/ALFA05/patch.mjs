@@ -10,7 +10,7 @@ const before=untouched.map(hash);
 let html=fs.readFileSync(h,'utf8'),native=fs.readFileSync(p,'utf8'),terrain=fs.readFileSync(t,'utf8');
 // The same board route, with an explicit choice of independent workspace.
 // Old explicit URLs, scenes, reactor transfers and preview tests remain untouched.
-const route=`(()=>{const u=new URL(location.href),q=u.searchParams;if(u.hash||![...q.keys()].every(k=>k==='lang'))return;try{q.set('terrain02','1');q.set('pohja','maasto');q.set('view','3d');history.replaceState(history.state,'',u.href);}catch(e){console.warn('Default terrain:',e.message);}})();`;
+const route=`(()=>{const u=new URL(location.href),q=u.searchParams;if(u.hash||![...q.keys()].every(k=>k==='lang'))return;try{q.set('terrain02','1');q.set('pohja','maasto');q.delete('view');history.replaceState(history.state,'',u.href);}catch(e){console.warn('Default terrain:',e.message);}})();`;
 new vm.Script(route);
 html=once(html,'<script id="ui03-preview-storage">','<script id="alfa05-default-route">'+route+'</script><script id="ui03-preview-storage">');
 const old=html.match(/<script id="ui03-preview-storage">([\s\S]*?)<\/script>/)?.[1];assert.ok(old);
@@ -20,6 +20,8 @@ storage=once(storage,"const prefix=ns+kind+':';","const native=kind==='local'?na
 storage=once(storage,"scope:'tab',version:'UI03b'","scope:durable?'scene':'tab',version:'UI03b'");
 storage=once(storage,"session.removeItem('__probe');","session.removeItem('__probe');if(durable){local.setItem('__probe','1');if(local.getItem('__probe')!=='1')throw Error('scene storage unavailable');local.removeItem('__probe');}");
 new vm.Script(storage);html=once(html,old,storage);
+// The legacy clean-desk boot is inappropriate for a durable workspace, even in a new tab.
+html=once(html,"const q=new URLSearchParams(location.search);\n const valid=d=>", "const q=new URLSearchParams(location.search);\n if(q.get('pohja')==='maasto'||q.get('pohja')==='oma')return;\n const valid=d=>");
 // Preserve edited, added or deliberately removed site objects on subsequent visits.
 // Never populate an already initialized board again.
 const existing="if(strokes.length){dryReady=strokes.every(p=>p.libraryModel==='astral-dry-site02');if(!dryReady)dryError='existing-work-preserved';else dryFocus();return dryReady;}";
@@ -31,7 +33,7 @@ new vm.Script(native);
 fs.writeFileSync(h,html);fs.writeFileSync(p,native);
 for(const file of ['dist/index.html','dist/aloita/index.html']){
  let home=fs.readFileSync(file,'utf8');
- home=once(home,'class="card" href="/liitutaulu/"','class="card" href="/liitutaulu/?terrain02=1&amp;pohja=maasto&amp;view=3d"');
+ home=once(home,'class="card" href="/liitutaulu/"','class="card" href="/liitutaulu/?terrain02=1&amp;pohja=maasto"');
  home=once(home,'<span class="cta">Avaa liitutaulu</span>','<span class="cta">Avaa liitutaulu · uusi oletuspohja</span>');
  home=once(home,'<div class="scene-list">','<div class="scene-list"><a class="scene-card" href="/liitutaulu/?pohja=oma"><span class="scene-icon" aria-hidden="true">✎</span><div><h3>Aiempi liitutaulu</h3><p class="desc">Aiemmat piirrokset ja alkuperäinen maastotyökalu. Tyhjennä taulu vain omalla valinnallasi.</p><span class="linklabel">Avaa aiempi työtila</span></div></a>');
  home=once(home,'Kokeilu on eristetty tavallisista tallennuksista.','Tämä erillinen koelento ei muuta oletuspohjan tallennuksia.');
