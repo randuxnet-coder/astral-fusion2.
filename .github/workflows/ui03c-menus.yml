@@ -1,4 +1,4 @@
-name: CAM01d10 actual human models shared gait adapter and regressions
+name: CAM01d10a actual cap alignment and full regressions
 on:
   push:
     branches: [experiments/cam01d10-model-gait]
