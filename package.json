@@ -6,7 +6,7 @@
     "@vercel/blob": "2.4.0"
   },
   "scripts": {
-    "vercel-build": "node build.mjs",
+    "vercel-build": "node build.mjs && node experiments/UI03a/patch.mjs",
     "test:build": "node tests/build01-runner.mjs"
   }
 }
