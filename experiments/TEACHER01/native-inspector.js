@@ -21,9 +21,9 @@ if(new URLSearchParams(location.search).get('teacherTest')==='1'&&window.AstralP
  document.head.append(style);document.body.append(toggle,panel);
  const finite=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
  const current=()=>strokes[selectedObject];
- const busy=()=>!!(drawing||pointers.size||path01Draft||path01Recording||path01Playing||seq01Record||seq01Playing||activePreview||n3Mode!=='off'||b13Selecting||b13Continuing||window.AstralAssemblyD12B2?.status?.().exploded);
+ const busy=()=>!!(drawing||pointers.size||path01Draft||path01Recording||path01Playing||seq01Record||seq01Playing||n3Mode!=='off'||b13Selecting||b13ContinueActive||window.AstralAssemblyD12B2?.status?.().exploded);
  function allowed(s){
-  return !!s&&s.shape==='line'&&s.points?.length===2&&s.points.every(finite)&&!s._n3&&!s.libraryModel&&!s.actorName&&!s.sourceId&&!s.skin&&!s._b13cLink&&!s._b13c8Link&&!s.bridgeType&&!s._3mf&&!s._b13c6&&!s._b13c7?.unlockedRoles?.length&&!strokes.some(t=>t!==s&&(t._b13cLink?.A?.uid===s._b13cUID||t._b13cLink?.B?.uid===s._b13cUID)&&s._b13cUID)&&!Object.values(b13cAnchors).some(a=>a?.ref?.uid&&a.ref.uid===s._b13cUID);
+  return !!s&&s.shape==='line'&&s.points?.length===2&&s.points.every(finite)&&!s._n3&&!s.libraryModel&&!s.actorName&&!s.sourceId&&!s.skin&&!s._b13cLink&&!s._b13c8Link&&!s.bridgeType&&!s._3mf&&!s._b13c6?.unlocked?.length&&!s._b13c7?.unlockedRoles?.length&&!strokes.some(t=>t!==s&&(t._b13cLink?.A?.uid===s._b13cUID||t._b13cLink?.B?.uid===s._b13cUID)&&s._b13cUID)&&!Object.values(b13cAnchors).some(a=>a?.ref?.uid&&a.ref.uid===s._b13cUID);
  }
  function canEdit(s){return active&&stage.dataset.view==='3d'&&!busy()&&allowed(s);}
  function translate(sign){
