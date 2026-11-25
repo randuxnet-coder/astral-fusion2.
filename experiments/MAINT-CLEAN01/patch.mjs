@@ -7,7 +7,7 @@ const protectedFiles=['dist/Astral-QA01c4d.html','dist/reaktori/index.html','dis
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),before=protectedFiles.map(hash);
 const guard=String.raw`(()=>{'use strict';
  const ticket=new URLSearchParams(location.search).get('astral-transfer');
- if(!ticket)return;
+ if(!ticket||window.AstralShowcase?.active)return;
  try{
   if(!/^cp209:[A-Za-z0-9._:-]{20,90}$/.test(ticket))throw Error('invalid maintenance ticket');
   // The original pending packet and parent sessionStorage remain untouched.
