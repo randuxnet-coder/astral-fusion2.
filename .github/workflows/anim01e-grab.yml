@@ -1,0 +1,25 @@
+name: ANIM01e mobile whole-body grab
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/anim01e-grab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9e6566227b1e112742f8f53c91d250d4efcc4c81
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify isolated scope
+        run: |
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          test "$(git diff --name-only HEAD^ HEAD | grep -c '^experiments/ANIM01e/')" -eq 3
+      - name: Actual puppet geometry and mobile edit transactions
+        run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- node experiments/ANIM01e/test-grab-editor.mjs
