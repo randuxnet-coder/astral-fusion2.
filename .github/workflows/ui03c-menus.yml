@@ -1,7 +1,7 @@
-name: UI03d6b magnet target sizing and diagnostics
+name: CAM01d9 shared human gait mathematics and existing regressions
 on:
   push:
-    branches: [experiments/ui03d6-magnet]
+    branches: [experiments/cam01d9-common-gait]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -21,6 +21,10 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Preserve all previous build regressions and integrate UI03a
         run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build
+      - name: Recovered CAM01d8 and shared CAM01d9 gait tests
+        run: |
+          node experiments/CAM01d8/test-human-walk01d8.mjs
+          node experiments/CAM01d9/test-leg-ik.mjs
       - name: Install supported browser
         run: |
           mkdir -p "$RUNNER_TEMP/ui03a"
