@@ -37,7 +37,7 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
   for(const leg of posed.legs){
    const old=base.legs.find(l=>l.side===leg.side);
    near(dist(leg.hip,leg.knee),dist(old.hip,old.knee),'upper');
-   near(dist(leg.knee,leg.ankle),dist(old.knee,old.ankle),'lower');
+   near(dist(leg.knee,leg.ankle),dist(old.lowerStart||old.knee,old.ankle),'lower');
    near(dist(leg.ankle,targets[leg.side]),0,'ankle target');
    if(leg.lowerStart)near(dist(leg.knee,leg.lowerStart),0,'knee seam');
    for(let i=0;i<leg.shoes.length;i++){near(dist(leg.shoes[i].points[0],leg.ankle),dist(old.shoes[i].points[0],old.ankle),'shoe offset');}
