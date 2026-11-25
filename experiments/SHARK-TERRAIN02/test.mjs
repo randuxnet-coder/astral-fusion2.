@@ -1,0 +1,21 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const dir='dist/liitutaulu/',native=fs.readFileSync(dir+'02cz-3d.js','utf8');
+const context=vm.createContext({console,location:{search:'?terrain02=1'},URLSearchParams,localStorage:{getItem:()=>null,setItem(){}},document:{documentElement:{lang:'fi'}},AstralPreviewStorageUI03b:{isolated:true}});
+context.window=context;
+const run=(name)=>vm.runInContext(fs.readFileSync(dir+name,'utf8'),context,{filename:name});
+run('dry-site02.js');run('terrain-d14b.js');run('xyz-skin.js');
+const i=native.indexOf('function b13c5Compute('),j=native.indexOf('function b13c5PreviewUpdate()',i);
+assert.ok(i>=0&&j>i);
+vm.runInContext("const b13c5Kinds=['cube','sphere','cylinder','cone'].map(id=>({id}));"+native.slice(i,j)+";window.compute=b13c5Compute;",context);
+const T=context.AstralTerrainD14B,M=context.AstralDrySite02;
+assert.equal(T.status().water,false);assert.equal(T.status().vertices,625);assert.equal(T.polygons().length,1152);
+const parts=M.parts(context.compute,context.AstralSkin.fit,T.sample,1);
+assert.ok(parts.length>100&&parts.length<160);
+assert.equal(new Set(parts.map(p=>p.sourceId)).size,parts.length);
+for(const p of parts){assert.ok(p.skin&&p.points.every(q=>q.length===3&&q.every(Number.isFinite)));assert.ok(p.edges.every(e=>e.length===2&&e.every(i=>Number.isInteger(i)&&i>=0&&i<p.points.length)));}
+assert.ok(parts.some(p=>p.name==='Punainen mittausmerkkiehdokas'));assert.ok(parts.some(p=>p.name==='Kerrostalo 1'));
+const before=JSON.stringify(T.exportData().heights);
+T.setBrush(0,.6,.72,.16);assert.ok(T.edit('lower'));assert.notEqual(JSON.stringify(T.exportData().heights),before);
+assert.ok(T.undo());assert.equal(JSON.stringify(T.exportData().heights),before);assert.equal(T.status().water,false);
+assert.equal(T.sharkPond().water,false);
+console.log('DRYSITE02 NATIVE_MATH_PASS '+JSON.stringify({vertices:625,triangles:1152,parts:parts.length,uniqueIds:true,nativeGeometry:true,nativeSkin:true,terrainUndo:true,water:false,excavated:false}));
