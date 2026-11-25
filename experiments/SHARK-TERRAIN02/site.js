@@ -36,14 +36,14 @@ function parts(geom,fit,sample,plane=1){
   const y=g(x,z);return add(name,'sphere',[-1,0,0],[1,0,0],.5,col,p=>[x+p[0]*w,y+h*.28+p[1]*h,z+p[2]*d],group);
  }
  function cylinder(name,x,y,z,h,r,col,group){
-  return add(name,'cylinder',[x,y,z],[x,y+h,z],clamp(r/(h*.56),.01,2),col,null,group);
+  return add(name,'cylinder',[x,y,z],[x,y+h,z],.5,col,p=>[x+(p[0]-x)*r/(h*.28),p[1],z+(p[2]-z)*r/(h*.28)],group);
  }
  function cone(name,x,y,z,h,r,col,group){
-  return add(name,'cone',[x,y,z],[x,y+h,z],clamp(r/(h*.56),.01,2),col,null,group);
+  return add(name,'cone',[x,y,z],[x,y+h,z],.5,col,p=>[x+(p[0]-x)*r/(h*.28),p[1],z+(p[2]-z)*r/(h*.28)],group);
  }
  // Two approximate residential blocks, with separate editable facade and window objects.
  for(const [b,x,z,w,d,floors] of [[1,-4.5,-4.55,4.05,.86,4],[2,.0,-4.45,4.3,.90,4]]){
-  const y=Math.max(g(x,z),g(x+w,z),g(x,z+d),g(x+w,z+d))-.06,h=floors*.34;
+  const y=Math.min(g(x,z),g(x+w,z),g(x,z+d),g(x+w,z+d))-.06,h=floors*.34;
   box('Kerrostalo '+b,x,y,z,w,h,d,'#a49d8a','block'+b);
   box('Katto '+b,x-.025,y+h,z-.025,w+.05,.075,d+.05,'#53565a','block'+b);
   for(let f=0;f<floors;f++)for(let j=0;j<7;j++){
