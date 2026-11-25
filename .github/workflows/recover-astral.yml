@@ -1,0 +1,33 @@
+name: Recover Astral source from Vercel
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: astral-source-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 50bc95ba9d8f79342a73d34588c9312155d4061d
+      - name: Verify recovery utility and download source
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          python3 migration/recover-vercel.py
+      - name: Save verified source on a new recovery branch
+        run: |
+          set -euo pipefail
+          git config user.name "Astral recovery"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="recovery/vercel-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add -- recovery-verified
+          git commit -m "Recover SHA-1 verified Vercel source snapshot"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Recovery branch: $branch" >> "$GITHUB_STEP_SUMMARY"
