@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7f9565f43aa7e51113bf22b0450908dc55b8efbd
+          ref: 7c1415b361ce230790c98aac5e02d5eed4a599aa
           persist-credentials: false
       - name: Reproduce solver failure and verify corrected bound
         run: node experiments/ANIM01f/test-convergence.mjs
@@ -84,6 +84,9 @@ jobs:
               await touch('touchEnd',[]);
               const after=await read();assert.equal(after.gesture,'paused');assert.equal(after.selected,edited.selected);
               const checkControls=()=>page.evaluate(()=>{const panel=document.getElementById('anim01f-panel');return [...panel.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:b.id,hit:hit?.id,width:r.width,height:r.height};})});
+              // A late body-level legacy toolbar must also be excluded from hit testing.
+              await page.evaluate(()=>{const x=document.createElement('button');x.id='anim01f-late-legacy-probe';x.textContent='Legacy overlay';x.style.cssText='position:fixed;inset:0;z-index:2147483647;display:block!important';document.body.append(x);});
+              await page.waitForFunction(()=>{const x=document.getElementById('anim01f-late-legacy-probe');return x.inert&&getComputedStyle(x).display==='none';},null,{timeout:5000});
               const portraitControls=await checkControls();console.log('PORTRAIT_CONTROLS '+JSON.stringify(portraitControls));for(const b of portraitControls){assert.equal(b.hit,b.id,'control blocked');assert.ok(b.height>=44,'touch target too short');}
               await page.locator('#anim01f-commit').tap({timeout:5000});assert.equal((await read()).editing,false);
               await page.locator('#anim01f-undo').tap({timeout:5000});assert.deepEqual((await read()).points,before.points);
