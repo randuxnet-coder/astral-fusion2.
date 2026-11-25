@@ -1,4 +1,4 @@
-name: ALFA06c verify actual showcase article ordering and native regressions
+name: ALFA06d isolated showcase network guard and regression tests
 on:
   push:
     branches: [experiments/alfa06-interactive-home]
@@ -169,7 +169,7 @@ jobs:
                 let f=await open('landscape');
                 try{await f.waitForFunction(()=>window.AstralAlfaFlight03?.status().frames>=3||window.AstralAlfaFlight03?.status().error,null,{timeout:45000});}catch(e){console.log('ALFA06_LANDSCAPE_BOOT '+JSON.stringify(await f.evaluate(()=>({show:window.AstralShowcase,dry:window.AstralDrySiteNative02?.status(),flight:window.AstralAlfaFlight03?.status(),board:window.AstralBoard3D?.getStatus()}))),err);throw e;}
                 const dry=await f.evaluate(async()=>({scope:window.AstralPreviewStorageUI03b.scope,site:window.AstralDrySiteNative02.status().parts,water:window.AstralDrySiteNative02.status().water,flight:window.AstralAlfaFlight03.status(),blocked:(await fetch('/api/rabbit-board',{method:'POST',body:'{}'})).status,isolated:localStorage.getItem('astral.3d.draft.02cl.v1')!=='showcase-original-draft',analytics:!!window.__astralAnalyticsLoaded}));
-                assert.equal(dry.scope,'showcase');assert.equal(dry.site,111);assert.equal(dry.water,false);assert.ok(dry.flight.frames>=3&&!dry.flight.error&&dry.flight.parts>81);assert.equal(dry.blocked,403);assert.ok(dry.isolated&&!dry.analytics);
+                assert.equal(dry.scope,'showcase');assert.equal(dry.site,111);assert.equal(dry.water,false);assert.ok(dry.flight.frames>=3&&!dry.flight.error&&dry.flight.parts>81);assert.equal(dry.blocked,403);assert.ok(dry.isolated&&!dry.analytics);assert.equal(requests.filter(u=>u.includes('/api/rabbit-board')).length,0);
                 console.log('ALFA06_LANDSCAPE_PASS '+JSON.stringify(dry));
                 await home.setViewportSize({width:873,height:393});
                 assert.ok(await stage('landscape').locator('iframe').isVisible());
