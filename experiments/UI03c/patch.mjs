@@ -40,6 +40,21 @@ once("document.head.append(css);","if(ui03)css.textContent+='\\n'+[prefix+' #ui0
 once("attributeFilter:['hidden','open','class','aria-expanded']","attributeFilter:['hidden','open','class','aria-expanded','data-view']");
 once("if(t)t.click();schedule();};viewSwitch.append(b);","if(t)t.click();mark(active);schedule();};viewSwitch.append(b);");
 once("b.onclick=()=>{closeOthers(g);requested=g;active=g;","b.onclick=()=>{if($('stage')?.dataset.view==='2d'&&['edit','views'].includes(g.key))return;closeOthers(g);requested=g;active=g;");
+// UI03d4: use native modal dialogs as modal owners, not ordinary popovers.
+// Owner remains reachable via the existing rabbit nose only.
+once("function finish(){requested=null;closeOthers();mark(null);schedule();}","function nativeModal(){return document.querySelector('dialog[open]');}\nfunction finish(){if(ui03&&nativeModal())return;requested=null;closeOthers();mark(null);schedule();}");
+once("if(!entered){entered=true;closeOthers();mark(null);}","if(!entered){entered=true;closeOthers();mark(null);}if(ui03&&nativeModal()){requested=null;closeOthers();mark(null);return;}");
+once("if(closing||!menuMode())return;","if(closing||!menuMode()||ui03&&nativeModal())return;");
+once("if(e.key==='Escape'&&menuMode()&&active)","if(e.key==='Escape'&&menuMode()&&active&&!(ui03&&nativeModal()))");
+once("document.addEventListener('toggle',schedule,true);","document.addEventListener('toggle',schedule,true);document.addEventListener('close',schedule,true);document.addEventListener('cancel',schedule,true);");
+once("document.head.append(css);","if(ui03)css.textContent+='\\n'+['astral-group-dialog','astral-skin-dialog','key-dialog'].map(id=>prefix+' #'+id+'[open]{position:fixed!important;inset:0!important;margin:auto!important;box-sizing:border-box!important;width:min(92vw,440px)!important;max-width:92vw!important;max-height:calc(100dvh - 24px)!important;overflow:auto!important}').concat(['astral-group-dialog','astral-skin-dialog','key-dialog'].map(id=>prefix+' #'+id+' button{min-height:44px!important;touch-action:manipulation}')).join('\\n');document.head.append(css);");
+// Add a non-mutating close affordance to the original skin dialog, which
+// otherwise has no dedicated touch close. The native close restores its editor.
+const skinPath='dist/liitutaulu/k04h-template.js';let skin=fs.readFileSync(skinPath,'utf8');
+const skinAnchor="refreshTargets();dialog.append(editor);dialog.showModal();";
+assert.equal(skin.split(skinAnchor).length,2,'native skin open anchor');
+skin=skin.replace(skinAnchor,"refreshTargets();dialog.append(editor);if(document.body.classList.contains('ui01c-menu-mode')&&new URLSearchParams(location.search).get('uiTest')==='1'){let closeSkin=document.getElementById('ui03-skin-close');if(!closeSkin){closeSkin=document.createElement('button');closeSkin.id='ui03-skin-close';closeSkin.type='button';closeSkin.textContent=tr('Sulje','Close');closeSkin.onclick=()=>dialog.close();}dialog.prepend(closeSkin);}dialog.showModal();");
+new vm.Script(skin);fs.writeFileSync(skinPath,skin);
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
