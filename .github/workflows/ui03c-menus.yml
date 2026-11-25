@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 43577ec82befb4c1992124eac68d6c0b2149dbdc
+          ref: c91c18ffbc5bcfc5c2e06899247fecdb111e30c5
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -102,15 +102,17 @@ jobs:
                 for(const [key,id] of menus){
                   await page.locator('#ui03-menu-launchers button[data-menu='+key+']').tap({timeout:6000});
                   await page.waitForFunction(key=>document.body.dataset.ui01cPanel===key,key,{timeout:6000});
+                  if(key==='edit')await page.waitForFunction(()=>{const e=document.getElementById('cz-panel'),r=e.getBoundingClientRect(),h=document.getElementById('ui01c-bar').getBoundingClientRect();return e.matches(':popover-open')&&r.top>=h.bottom-1&&r.bottom<=innerHeight+1;},null,{timeout:6000});
                   const info=await page.locator('#'+id).evaluate(e=>{
                     const r=e.getBoundingClientRect(),header=document.getElementById('ui01c-bar').getBoundingClientRect();
                     const usable=[...e.querySelectorAll('button,summary,select,input,textarea')].filter(b=>{const q=b.getBoundingClientRect(),x=q.x+q.width/2,y=q.y+q.height/2;return !b.disabled&&q.width>0&&q.height>0&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&!b.closest('[inert]')&&b.contains(document.elementFromPoint(x,y));});
-                    return {width:r.width,height:r.height,top:r.top,bottom:r.bottom,headerBottom:header.bottom,inert:!!e.closest('[inert]'),usable:usable.length,hidden:e.hidden,display:getComputedStyle(e).display,ancestors:(()=>{const a=[];for(let n=e.parentElement;n&&n!==document.body;n=n.parentElement){const r=n.getBoundingClientRect();a.push({id:n.id,hidden:n.hidden,inert:n.inert,display:getComputedStyle(n).display,width:r.width,height:r.height});}return a;})()};
+                    return {width:r.width,height:r.height,top:r.top,bottom:r.bottom,headerBottom:header.bottom,viewportHeight:innerHeight,topLayer:e.matches(':popover-open'),inert:!!e.closest('[inert]'),usable:usable.length,hidden:e.hidden,display:getComputedStyle(e).display,ancestors:(()=>{const a=[];for(let n=e.parentElement;n&&n!==document.body;n=n.parentElement){const r=n.getBoundingClientRect();a.push({id:n.id,hidden:n.hidden,inert:n.inert,display:getComputedStyle(n).display,width:r.width,height:r.height});}return a;})()};
                   });
                   console.log('UI03_NATIVE_MENU '+JSON.stringify({orientation,key,...info}));
                   assert.ok(info.width>0&&info.height>0&&!info.inert&&!info.hidden&&info.display!=='none'&&info.usable>0,'menu unavailable: '+key);
                   await page.locator('#ui01c-bar').getByRole('button',{name:'Sulje valikko'}).tap({timeout:6000});
                   await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='none',null,{timeout:6000});
+                  if(key==='edit')assert.equal(await page.locator('#cz-panel').evaluate(e=>e.hidden&&!e.matches(':popover-open')&&!e.hasAttribute('popover')),true,'native edit top layer not released');
                   menuResults.push({orientation,key,usable:info.usable});
                 }
               }
