@@ -3,7 +3,7 @@ module.exports=async function testMagnet(page,assert,orientation){
  const switchView=async(view)=>{
   if(await page.locator('#stage').getAttribute('data-view')===view)return;
   await page.locator('#ui03-view-switch button[data-view="'+view+'"]').tap({timeout:6000});
-  await page.waitForFunction(v=>document.getElementById('stage').dataset.view===v,v,{timeout:6000});
+  await page.waitForFunction(v=>document.getElementById('stage').dataset.view===v,view,{timeout:6000});
  };
  const state=()=>page.evaluate(()=>{
   const v=document.getElementById('stage').dataset.view;
