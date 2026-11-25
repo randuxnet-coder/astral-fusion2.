@@ -1,0 +1,7 @@
+(function(root){'use strict';
+const MAX=Math.PI/9,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+function slope(point,size,sample,weight=1){if(!Array.isArray(point)||!point.every(Number.isFinite)||!(size>0)||!Number.isFinite(weight)||typeof sample!=='function'||weight<=0)return null;const r=clamp(size*.45,.035,.45);let gx=0,gz=0;for(const f of [-.6,0,.6]){const x=point[0],z=point[2],a=sample(x-r,z+f*r),b=sample(x+r,z+f*r),c=sample(x+f*r,z-r),d=sample(x+f*r,z+r);if(![a,b,c,d].every(Number.isFinite))return null;gx+=(b-a)/(2*r*3);gz+=(d-c)/(2*r*3);}const mag=Math.hypot(gx,gz);if(mag<1e-9)return null;return {axis:[-gz/mag,0,gx/mag],angle:Math.min(MAX,Math.atan(mag))*clamp(weight,0,1),gradient:[gx,gz]};}
+function transform(m,point,rotate,neutral=false){const yaw=Math.atan2(Math.sin(m.yaw-m.baseYaw),Math.cos(m.yaw-m.baseYaw)),spine=m.base.find(p=>p.sourceId?.endsWith('-spine')),size=spine&&Math.hypot(...spine.points[1].map((v,i)=>v-spine.points[0][i]));const weight=neutral||m.terrainTilt===false?0:m.style==='walk'?1:m.takeoff!=null?1-smooth(m.takeoff):m.landing?.fold>0?smooth(m.landing.fold):0,tilt=slope(point,size,m.terrainSample,weight);
+return {tilt,world:q=>{const p=rotate(q,m.center,[0,1,0],yaw).map((v,i)=>v-m.center[i]+point[i]);return tilt?rotate(p,point,tilt.axis,tilt.angle):p;}};}
+root.AstralTerrainBody01d3=Object.freeze({MAX,slope,transform});
+})(typeof window==='undefined'?globalThis:window);
