@@ -12,10 +12,18 @@ import {prepareTransfer,stageTransfer,STORAGE_KEY} from './transport.mjs';
   const note=document.createElement('span');note.id='cp-r2-export-message';
   note.setAttribute('role','status');note.style.cssText='font:12px system-ui;color:#d1f7ff';
   install.after(btn,note);
+  const statusUnavailable='Huollon tilatietoa ei saatu. Siirto estetty; alkuperäinen osa säilyy huollossa.';
   function refresh(){
-   const s=window.AstralCP209Maintenance?.getStatus?.();
-   btn.disabled=!(s?.count===1 && s?.slot && s?.active &&
-     typeof window.AstralCP209Maintenance?.readDetachedPart==='function');
+   try{
+    const s=window.AstralCP209Maintenance?.getStatus?.();
+    btn.disabled=!(s?.count===1 && s?.slot && s?.active &&
+      typeof window.AstralCP209Maintenance?.readDetachedPart==='function');
+    if(note.textContent===statusUnavailable)note.textContent='';
+   }catch(_){
+    // Optional transfer UI must fail closed, without propagating a status-read error.
+    btn.disabled=true;
+    note.textContent=statusUnavailable;
+   }
   }
   btn.addEventListener('click',()=>{
    try{
