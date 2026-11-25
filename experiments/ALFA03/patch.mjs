@@ -9,7 +9,7 @@ html=once(html,host,'('+host+'||('+prod+'))');
 // Keep existing ordinary board and API behavior untouched.
 const early=html.match(/<script id="ui03-preview-storage">([\s\S]*?)<\/script>/)?.[1];assert.ok(early);new vm.Script(early);
 const apiGuard=`<script id="alfa03-local-only">(()=>{if(new URLSearchParams(location.search).get('terrain02')!=='1'||!window.AstralPreviewStorageUI03b?.isolated)return;const original=window.fetch.bind(window);window.fetch=(input,init)=>{const url=new URL(typeof input==='string'?input:input?.url||String(input),location.href);if(url.origin===location.origin&&/^\\/api\\/rabbit-(?:board|moderate)(?:\\.js)?$/.test(url.pathname)){return Promise.resolve(new Response(JSON.stringify({storageReady:false,writesEnabled:false,error:'local-alfa-test'}),{status:503,headers:{'Content-Type':'application/json'}}));}return original(input,init);};})();</script>`;
-html=once(html,'</script>', '</script>'+apiGuard); // first script is isolated-storage bootstrap
+html=once(html,'<script id="ui03-preview-storage">'+early+'</script>','<script id="ui03-preview-storage">'+early+'</script>'+apiGuard);
 const check=html.match(/<script id="alfa03-local-only">([\s\S]*?)<\/script>/)?.[1];new vm.Script(check);
 const init=fs.readFileSync('experiments/ALFA03/flight-native.txt','utf8');
 const anchor=" setTool('free');syncUI();updateObjects();";
