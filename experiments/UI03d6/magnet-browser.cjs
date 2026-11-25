@@ -20,7 +20,11 @@ module.exports=async function testMagnet(page,assert,orientation){
   const id=view==='3d'?'astral-02cy-magnet':'b9-magnet-toggle';
   const launch=async()=>{
    await page.locator('#ui03-menu-launchers button[data-menu=magnet]').tap({timeout:6000});
+   const inspect=()=>page.evaluate(id=>{const e=document.getElementById(id),d=document.getElementById('b5-dock-content'),r=e?.getBoundingClientRect(),h=r&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {view:document.getElementById('stage').dataset.view,panel:document.body.dataset.ui01cPanel,popover:d?.matches(':popover-open'),dockHidden:d?.hidden,scrollTop:d?.scrollTop,dockRect:d?.getBoundingClientRect().toJSON(),targetRect:r?.toJSON(),minHeight:e&&getComputedStyle(e).minHeight,hitId:h?.id,hitTag:h?.tagName,targetHit:!!(e&&h&&e.contains(h)),ancestorHidden:e?.closest('[hidden]')?.id};},id);
+   try{
    await page.waitForFunction(id=>{const e=document.getElementById(id),d=document.getElementById('b5-dock-content'),r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return document.body.dataset.ui01cPanel==='dock'&&d.matches(':popover-open')&&r.height>=44&&e.contains(document.elementFromPoint(x,y));},id,{timeout:6000});
+   }catch(error){console.log('UI03_MAGNET_TARGET_FAILURE '+JSON.stringify({orientation,view,...await inspect()}));throw error;}
+   console.log('UI03_MAGNET_TARGET '+JSON.stringify({orientation,view,...await inspect()}));
    assert.equal(await page.locator('#'+id).count(),1);
   };
   const initial=await state();assert.equal(initial.magnet.selecting,false);
