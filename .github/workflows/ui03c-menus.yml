@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0a1b1e67a83e18982df649188d25229ff1a603d6
+          ref: 5c41d36bc89583562939941245969279deff1585
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -36,6 +36,7 @@ jobs:
           cp experiments/UI03d2/nested-browser.cjs "$RUNNER_TEMP/ui03a/nested-browser.cjs"
           cp experiments/UI03d3/geometry-browser.cjs "$RUNNER_TEMP/ui03a/geometry-browser.cjs"
           cp experiments/UI03d4/modal-browser.cjs "$RUNNER_TEMP/ui03a/modal-browser.cjs"
+          cp experiments/UI03d5/camera-browser.cjs "$RUNNER_TEMP/ui03a/camera-browser.cjs"
           cd "$RUNNER_TEMP/ui03a"
           cat > test.cjs <<'JS'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
@@ -97,7 +98,7 @@ jobs:
               await page.locator('#sh01e-dock').getByRole('button',{name:'Valikot',exact:true}).tap({timeout:6000});
               await page.waitForFunction(()=>document.body.classList.contains('ui01c-menu-mode'),null,{timeout:6000});
               const launchers=await page.evaluate(()=>[...document.querySelectorAll('#ui03-menu-launchers button:not(:disabled)')].map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {key:b.dataset.menu,height:r.height,visible:!!hit&&b.contains(hit)}}));
-              console.log('UI03_MENU_LAUNCHERS '+JSON.stringify(launchers));assert.ok(launchers.length===9&&launchers.every(x=>x.height>=44&&x.visible));
+              console.log('UI03_MENU_LAUNCHERS '+JSON.stringify(launchers));assert.ok(launchers.length===10&&launchers.every(x=>x.height>=44&&x.visible));
               const menus=[['models','k04h-panel'],['tools','astral-d16h-menu'],['outfits','astral-d16s-panel'],['tricks','astral-d16r-panel'],['ufo','astral-ufo-d17a'],['edit','cz-panel'],['dock','b5-dock-content'],['notes','sheet'],['views','astral-architect-panel-d14n']];
               const menuResults=[];
               for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){
@@ -125,7 +126,7 @@ jobs:
                 }
               }
               assert.equal(menuResults.length,18);
-              for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){await page.setViewportSize(size);await require('./geometry-browser.cjs')(page,assert,orientation);await require('./modal-browser.cjs')(page,assert,orientation);}
+              for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){await page.setViewportSize(size);await require('./geometry-browser.cjs')(page,assert,orientation);await require('./modal-browser.cjs')(page,assert,orientation);await require('./camera-browser.cjs')(page,assert,orientation);}
               console.log('UI03_NATIVE_MENUS_PASS '+JSON.stringify(menuResults));
               await page.setViewportSize({width:393,height:873});
               await page.locator('#ui01c-bar').getByRole('button',{name:'Palaa haitestiin'}).tap({timeout:6000});
