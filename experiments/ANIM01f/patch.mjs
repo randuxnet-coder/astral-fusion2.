@@ -16,6 +16,28 @@ s=once(s,'?[]:(drawing?[drawing]:[])).entries()){if(item.skin', '?[]:(drawing?[d
 html=once(html,'<script id="k04w-early-boot">','<script>window.__astralGrabTest=(location.hostname.endsWith("-randuxnet-4977.vercel.app")||["localhost","127.0.0.1"].includes(location.hostname))&&new URLSearchParams(location.search).get("grabTest")==="1";</script>\n<script id="k04w-early-boot">');
 html=once(html," const q=new URLSearchParams(location.search);"," const q=new URLSearchParams(location.search);\n if(window.__astralGrabTest)return;");
 html=once(html,'</body>','<script type="module">if(window.__astralGrabTest)import("./preview.mjs").catch(e=>{console.error("ANIM01f",e);document.body.classList.remove("anim01f-preview");const n=document.getElementById("hint");if(n)n.textContent="Tartuntatesti ei käynnistynyt.";});</script>\n</body>');
+// Reuse the native shark test's existing volatile-scene isolation, without
+// altering the normal board or enabling any shark-only controls in grabTest.
+const sharkPredicate="location.hostname.endsWith('-randuxnet-4977.vercel.app')&&new URLSearchParams(location.search).get('sharkTest')==='1'";
+const isolated='(window.__astralGrabTest||('+sharkPredicate+'))';
+s=once(s,'const ui01bIsolatedTest=('+sharkPredicate+');','const ui01bIsolatedTest='+isolated+';');
+s=once(s,'function frameCity(points){','function frameCity(points){\n     if(window.__astralGrabTest){console.info("ANIM01f: suppressed legacy city framing");return;}');
+const deskPath=d+'k04w-workdesk.js',launcherPath='dist/r6-scene-launcher.js';
+for(const path of [deskPath,launcherPath]){
+ let code=fs.readFileSync(path,'utf8');code=once(code,sharkPredicate,isolated);fs.writeFileSync(path,code);cp.execFileSync(process.execPath,['--check',path]);
+}
+// Guard the asynchronous city creator and a previously pending house build
+// before any geometry or local project data can be touched.
+const animatorPath=d+'animator-d05a.js',starterPath=d+'d16k-starter.js';
+let animator=fs.readFileSync(animatorPath,'utf8'),starter=fs.readFileSync(starterPath,'utf8');
+animator=once(animator,'async function openCity(){','async function openCity(){\n if(window.__astralGrabTest){console.info("ANIM01f: suppressed legacy city startup");return;}');
+starter=once(starter,'function boot(){','function boot(){\n if(window.__astralGrabTest)return;');
+fs.writeFileSync(animatorPath,animator);fs.writeFileSync(starterPath,starter);
+for(const path of [animatorPath,starterPath])cp.execFileSync(process.execPath,['--check',path]);
+assert.match(s,/const ui01bIsolatedTest=\(window\.__astralGrabTest/);
+assert.match(s,/const d=ui01bIsolatedTest\?null/);
+assert.match(s,/if\(ui01bIsolatedTest\)return;/);
+console.log('ANIM01f2: native volatile draft, legacy workdesk/scene/house startup and city framing isolated');
 fs.writeFileSync(p,s);fs.writeFileSync(h,html);
 for(const n of [p,d+'preview.mjs',d+'grab-editor.mjs',d+'whole-body-grab.mjs'])cp.execFileSync(process.execPath,['--check',n]);
 console.log('ANIM01f PASS: original 11-part puppet; existing board renderer; opt-in preview only');
