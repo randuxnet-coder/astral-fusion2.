@@ -1,4 +1,4 @@
-name: ALFA06 interactive home native demonstrations and full regressions
+name: ALFA06b interactive home plus verified maintenance regression
 on:
   push:
     branches: [experiments/alfa06-interactive-home]
@@ -185,7 +185,36 @@ jobs:
                 assert.deepEqual(err,[]);
                 console.log('ALFA06_HOME_BROWSER_PASS '+JSON.stringify({sevenNativeEntries:true,landscapeAutoplay:true,oneFrame:true,portraitLandscape:true,observatoryClue:true,localAndSessionPreserved:true,physicalPhone:false}));
               }finally{await homeContext.close();}
+              const serviceContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              try{
+                const p=await serviceContext.newPage(),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await serviceContext.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+                const base='http://127.0.0.1:8765',ticket='cp209:maintenance-clean-test-000001',url=base+'/suunnittelupoyta/?astralB2=1&astralB3=1&astralB4=1&astralB5=1&astralB6=1';
+                const legacyKey='astral.3d.draft.02cl.v1',b5='astral.liitutaulu.shared.b5.v1';
+                await p.goto(url);
+                await p.evaluate(k=>localStorage.setItem(k,JSON.stringify({version:1,planes:[{id:1,yaw:0,pitch:0}],strokes:[{plane:1,shape:'line',points:[[0,0,0],[1,1,1]],color:'#ffe36a',width:.008}]})),legacyKey);
+                await p.reload();await p.waitForFunction(()=>window.AstralB2Bridge?.exportProject().scene.objects.length>0&&window.AstralB5Local?.saveNow,null,{timeout:20000});
+                await p.evaluate(()=>window.AstralB5Local.saveNow());
+                const before=await p.evaluate(([a,b])=>[localStorage.getItem(a),localStorage.getItem(b)],[legacyKey,b5]);assert.ok(before.every(Boolean));
+                await p.evaluate(async ticket=>{const {createOutboundTransfer}=await import('/cp-r2/astral-huolto-siirto-v1.mjs'),{stageTransfer}=await import('/cp-r2/transport.mjs');const component={id:'DVR-7',geometryId:'test-laser',mount:{coordinateSystem:'xyz',units:'source-model-units',matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},mesh:[{name:'laser-fixture',points:[[0,0,0],[.1,0,0],[0,.1,0]],faces:[[0,1,2]]}],connections:[]};const status={capacity:1,count:1,slot:{id:component.id,geometry:component.geometryId},detached:[{id:component.id,geometry:component.geometryId}]};stageTransfer({transfer:createOutboundTransfer({status,component,ticketId:ticket}),storage:sessionStorage});},ticket);
+                await p.goto(url+'&astral-transfer='+encodeURIComponent(ticket));
+                await p.waitForFunction(()=>window.AstralCPR2XYZImporter?.getStatus().ready&&document.getElementById('cp-r2-inbox'),null,{timeout:20000});
+                assert.equal(await p.evaluate(()=>window.AstralMaintenanceClean01?.scope),'ticket-session');
+                assert.equal(await p.evaluate(()=>window.AstralB2Bridge.exportProject().scene.objects.length),0);
+                await p.getByRole('button',{name:'Luo muokattava 3D-kopio',exact:true}).tap();
+                await p.waitForFunction(t=>window.AstralB2Bridge.exportProject().scene.objects.some(o=>o.reactorCopy?.ticketId===t),ticket,{timeout:10000});
+                const imported=await p.evaluate(()=>({objects:window.AstralB2Bridge.exportProject().scene.objects.map(o=>({ticket:o.reactorCopy?.ticketId,part:o.reactorCopy?.partId})),native:window.AstralB6Editor.getNativeStrokes().length,oneCanvas:document.querySelectorAll('#astral-3d-canvas').length}));
+                assert.deepEqual(imported.objects,[{ticket,part:'DVR-7'}]);assert.equal(imported.native,1);assert.equal(imported.oneCanvas,1);
+                await p.evaluate(()=>window.AstralB5Local.saveNow());
+                await p.reload();await p.waitForFunction(t=>window.AstralB2Bridge?.exportProject().scene.objects.some(o=>o.reactorCopy?.ticketId===t),ticket,{timeout:20000});
+                const relayKey='astral.cp-r3j.relay.v1.'+ticket+'.ack';await p.evaluate(k=>localStorage.setItem(k,'relay-probe'),relayKey);
+                await p.goto(url);
+                const after=await p.evaluate(([a,b,c])=>{const x=[localStorage.getItem(a),localStorage.getItem(b),localStorage.getItem(c)];localStorage.removeItem(c);return x},[legacyKey,b5,relayKey]);
+                assert.deepEqual(after,[...before,'relay-probe']);assert.deepEqual(errors,[]);
+                console.log('MAINT_CLEAN01_BROWSER_PASS '+JSON.stringify({blankBeforeImport:true,onlyTransferredPart:true,oneCanvas:true,sameTicketReload:true,oldDraftPreserved:true,relayPreserved:true,syntheticMesh:true,physicalPhone:false}));
+              }finally{await serviceContext.close();}
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
-          timeout 360s node test.cjs
+          timeout 420s node test.cjs
