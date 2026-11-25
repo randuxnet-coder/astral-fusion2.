@@ -1,7 +1,7 @@
-name: CAM01d10a actual cap alignment and full regressions
+name: SHARK-TERRAIN02 dry native XYZ environment and regressions
 on:
   push:
-    branches: [experiments/cam01d10-model-gait]
+    branches: [experiments/shark-terrain02-dry]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -26,6 +26,7 @@ jobs:
           node experiments/CAM01d8/test-human-walk01d8.mjs
           node experiments/CAM01d9/test-leg-ik.mjs
           node experiments/CAM01d10/test-model-gait.mjs
+          node experiments/SHARK-TERRAIN02/test.mjs
       - name: Install supported browser
         run: |
           mkdir -p "$RUNNER_TEMP/ui03a"
@@ -140,6 +141,8 @@ jobs:
               assert.deepEqual(saved.after,saved.before,'ordinary work or session storage changed');
               console.log('UI03_BROWSER_PASS '+JSON.stringify({actualNativeBoard:true,fixtureProviders:true,transactionRetention:true,delegatedTaps:true,portrait,landscape,launchers,nativeModelMenu:true,returnToShark:true,errors,physicalPhone:false,storagePreservation:true,storageReload:true}));
               await context.close();
+              const dryContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              try{const dry=await dryContext.newPage(),dryErrors=[];dry.on('pageerror',e=>dryErrors.push(e.message));await dry.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await dry.goto('http://127.0.0.1:8765/liitutaulu/?terrain02=1',{waitUntil:'domcontentloaded'});await dry.waitForFunction(()=>{const s=window.AstralDrySiteNative02?.status();return s?.ready||s?.error},null,{timeout:30000});const dryState=await dry.evaluate(()=>{const s=window.AstralDrySiteNative02.status();return {ready:s.ready,error:s.error,parts:s.parts,water:s.water,reference:!!s.reference,active:window.AstralBoard3D.getStatus().active,isolated:window.AstralPreviewStorageUI03b.isolated}});console.log('DRYSITE02_BROWSER '+JSON.stringify({dryState,dryErrors}));assert.ok(dryState.ready&&dryState.parts>100&&!dryState.water&&dryState.reference&&dryState.active&&dryState.isolated);assert.deepEqual(dryErrors,[]);for(const size of [{width:393,height:873},{width:873,height:393}]){await dry.setViewportSize(size);assert.ok(await dry.locator('#astral-3d-canvas').isVisible());}await dry.reload({waitUntil:'domcontentloaded'});await dry.waitForFunction(()=>window.AstralDrySiteNative02?.status().ready,null,{timeout:30000});assert.equal(await dry.evaluate(()=>window.AstralDrySiteNative02.status().parts),dryState.parts);console.log('DRYSITE02_BROWSER_PASS');}finally{await dryContext.close();}
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
