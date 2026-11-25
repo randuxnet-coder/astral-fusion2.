@@ -1,0 +1,65 @@
+name: BUILD01 exact baseline comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build01-compare.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 25c290b88e9604503a194635b6482e184ea172c0
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify scope and ordered stage list
+        run: |
+          node tests/build01-runner.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {stages} from './build.mjs';
+          const old=JSON.parse(execFileSync('git',['show','HEAD^:package.json'],{encoding:'utf8'}));
+          assert.deepEqual(stages,old.scripts['vercel-build'].split(' && ').map(x=>x.slice(5)));
+          assert.equal(stages.length,53);
+          assert.deepEqual(execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n').sort(),['build.mjs','package.json','tests/build01-runner.mjs']);
+          console.log('PASS: all 53 legacy stages in exact order; only 3 files changed');
+          JS
+      - name: Install same dependency set and prepare clean baseline
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          mkdir -p "$RUNNER_TEMP/astral-baseline"
+          git archive HEAD^ | tar -x -C "$RUNNER_TEMP/astral-baseline"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/astral-baseline/node_modules"
+      - name: Build baseline without network
+        run: |
+          cd "$RUNNER_TEMP/astral-baseline"
+          sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build > "$RUNNER_TEMP/baseline.log" 2>&1 || { tail -80 "$RUNNER_TEMP/baseline.log"; exit 1; }
+          tail -8 "$RUNNER_TEMP/baseline.log"
+      - name: Build candidate without network
+        run: |
+          sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build > "$RUNNER_TEMP/candidate.log" 2>&1 || { tail -80 "$RUNNER_TEMP/candidate.log"; exit 1; }
+          tail -8 "$RUNNER_TEMP/candidate.log"
+          grep -q 'BUILD01 PASS 53/53 stages' "$RUNNER_TEMP/candidate.log"
+      - name: Compare every generated web asset and report
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,hashlib,json
+          def inventory(root):
+              paths={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in (root/"dist").rglob("*") if p.is_file()}
+              for p in [root/"tarot-original.html",root/"tarot-questions.mjs"]:
+                  paths[p.relative_to(root).as_posix()]=hashlib.sha256(p.read_bytes()).hexdigest()
+              return paths
+          a=inventory(pathlib.Path(os.environ["RUNNER_TEMP"])/"astral-baseline")
+          b=inventory(pathlib.Path("."))
+          added=sorted(b.keys()-a.keys()); removed=sorted(a.keys()-b.keys())
+          changed=sorted(p for p in a.keys()&b.keys() if a[p]!=b[p])
+          print(json.dumps({"checkpoint":"BUILD01a","baselineFiles":len(a),"candidateFiles":len(b),"added":added,"removed":removed,"changed":changed,"identical":len(a.keys()&b.keys())-len(changed)},ensure_ascii=False))
+          assert not added and not removed and not changed,"Outputs differ; investigate before merge"
+          print("PASS: byte-identical complete output")
+          PY
