@@ -1,0 +1,15 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const window={};vm.runInNewContext(fs.readFileSync('dist/liitutaulu/magnet-xyz-b13c7.js','utf8'),{window});
+const api=window.AstralMagnetXYZB13C7;assert.equal(typeof api.path,'function');assert.equal(typeof api.depthCandidates,'function');
+const collect=api.depthCandidates,obj=(points,edges)=>({points,edges});
+const p=([x,y,z])=>({x:x/z,y:y/z,near:z}),o=([x,y,z])=>({x,y,near:z+10});
+const a=[obj([[-1,0,2],[1,0,2]],[[0,1]]),obj([[-1,0,5],[1,0,5]],[[0,1]])],before=JSON.stringify(a);
+let r=collect(a,p,{x:0,y:0},{radius:0});assert.equal(r.complete,true);assert.equal(r.candidates.length,2);assert.equal(r.candidates[0].point[2],2);assert.equal(r.candidates[1].point[2],5);assert.equal(JSON.stringify(a),before);
+r=collect([obj([[0,0,2],[4,0,4]],[[0,1]])],p,{x:.5,y:0},{radius:0});assert.ok(Math.abs(r.candidates[0].point[0]-4/3)<1e-8);
+r=collect([obj([[0,0,2],[4,0,4]],[[0,1]])],o,{x:2,y:0},{radius:0,perspective:false});assert.equal(r.candidates[0].point[2],3);
+r=collect([obj([[0,0,2],[0,0,4]],[[0,1]])],p,{x:0,y:0},{radius:0});assert.equal(r.candidates.length,2);assert.equal(r.overlaps.length,1);
+r=collect([obj([[-1,-1,2],[1,1,2],[-1,1,2],[1,-1,2]],[[0,2],[1,3]])],p,{x:0,y:0},{radius:0});assert.equal(r.candidates.length,0);
+r=collect(a,p,{x:0,y:0},{radius:0,maxEdges:1});assert.equal(r.complete,false);assert.equal(r.candidates.length,0);
+r=collect([obj([[0,0,-1],[0,0,-2]],[[0,1]])],p,{x:0,y:0},{radius:0});assert.equal(r.complete,true);assert.equal(r.candidates.length,0);
+r=collect([obj([[0,0,-1],[0,0,2]],[[0,1]])],p,{x:0,y:0},{radius:0});assert.equal(r.complete,true);assert.equal(r.overlaps.length,1);assert.ok(Math.abs(r.candidates[0].near-.08001)<1e-7);
+console.log('XYZ01_DEPTH_MATH_PASS '+JSON.stringify({allDepths:true,perspectiveCorrect:true,orthographic:true,actualEdges:true,overlapInterval:true,nearClip:true,behindCamera:true,failClosedBudget:true,geometryUnchanged:true}));
