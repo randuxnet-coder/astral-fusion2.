@@ -7,7 +7,7 @@ const anchor='<button id="nose" class="hotspot" aria-label="Omistajan avain – 
 assert.equal(old.split(anchor).length,2);
 const markup=`<a id="astral-board-observatory-signature" href="/observatorio/" aria-label="Nimikirjoitus · avaa observatorio" title="Avaa observatorio">Mika Härkönen</a>`;
 const css=`<style id="alfa01-board-signature-css">
-#stage #astral-board-observatory-signature{position:absolute;left:50%;top:12.3%;transform:translate(-50%,-50%);z-index:5;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:112px;padding:0 4px;white-space:nowrap;text-decoration:none;color:#4b2b19;font:italic 600 clamp(12px,2.8vw,19px)/1 "Segoe Script","Brush Script MT",cursive;text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0;touch-action:manipulation}
+#stage #astral-board-observatory-signature{position:absolute;left:50%;top:13.2%;transform:translate(-50%,-50%);z-index:12;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:112px;padding:0 4px;white-space:nowrap;text-decoration:none;color:#4b2b19;font:italic 600 clamp(12px,2.8vw,19px)/1 "Segoe Script","Brush Script MT",cursive;text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0;touch-action:manipulation}
 #stage #astral-board-observatory-signature:focus-visible{outline:2px solid #ffe17c;outline-offset:1px;border-radius:5px}
 @media(max-height:460px) and (orientation:landscape){#stage #astral-board-observatory-signature{left:2%;top:7%;transform:none;min-width:0;width:13%;font-size:clamp(10px,1.8vw,15px);min-height:44px}}
 </style>`;
