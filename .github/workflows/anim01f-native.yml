@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2bcfae635f5927a126a40984fdd7a4db72ec91db
+          ref: 7f9565f43aa7e51113bf22b0450908dc55b8efbd
           persist-credentials: false
       - name: Reproduce solver failure and verify corrected bound
         run: node experiments/ANIM01f/test-convergence.mjs
@@ -83,10 +83,13 @@ jobs:
               const continued=await read();console.log('RESUME '+JSON.stringify({gesture:continued.gesture,lastMove:continued.lastMove,selected:continued.selected,errors}));assert.equal(continued.lastMove.ok,true);assert.notDeepEqual(continued.points,paused.points);
               await touch('touchEnd',[]);
               const after=await read();assert.equal(after.gesture,'paused');assert.equal(after.selected,edited.selected);
-              await page.locator('#anim01f-commit').click();assert.equal((await read()).editing,false);
-              await page.locator('#anim01f-undo').click();assert.deepEqual((await read()).points,before.points);
+              const checkControls=()=>page.evaluate(()=>{const panel=document.getElementById('anim01f-panel');return [...panel.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:b.id,hit:hit?.id,width:r.width,height:r.height};})});
+              const portraitControls=await checkControls();console.log('PORTRAIT_CONTROLS '+JSON.stringify(portraitControls));for(const b of portraitControls){assert.equal(b.hit,b.id,'control blocked');assert.ok(b.height>=44,'touch target too short');}
+              await page.locator('#anim01f-commit').tap({timeout:5000});assert.equal((await read()).editing,false);
+              await page.locator('#anim01f-undo').tap({timeout:5000});assert.deepEqual((await read()).points,before.points);
               await page.setViewportSize({width:873,height:393});await page.waitForTimeout(300);
               const boxes=await page.evaluate(()=>({canvas:document.getElementById('astral-3d-canvas').getBoundingClientRect().toJSON(),panel:document.getElementById('anim01f-panel').getBoundingClientRect().toJSON()}));
+              const landscapeControls=await checkControls();console.log('LANDSCAPE_CONTROLS '+JSON.stringify(landscapeControls));for(const b of landscapeControls){assert.equal(b.hit,b.id,'landscape control blocked');assert.ok(b.height>=44);}
               console.log('LANDSCAPE '+JSON.stringify(boxes));assert.ok(boxes.canvas.height>80&&boxes.panel.bottom<=393&&boxes.canvas.bottom<=boxes.panel.top+8);
               assert.equal(await page.evaluate(()=>localStorage.getItem('astral.3d.draft.02cl.v1')),draft);
               console.log('ANIM01F_BROWSER '+JSON.stringify({renderer:before.native.renderer,originalParts:11,touchDrag:true,pairedCamera:true,undo:true,landscapeLayout:true,draftUnchanged:true,errors,physicalPhone:false}));
