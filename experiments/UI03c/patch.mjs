@@ -59,6 +59,20 @@ new vm.Script(skin);fs.writeFileSync(skinPath,skin);
 // from the visible unified dock so the touch target is not hidden by clipping.
 once("function mark(g){editLayer(g);","function mark(g){editLayer(g);if(ui03){const d=$('b5-dock-content'),native=$('k054-skin');let entry=$('ui03-skin-entry');if(d&&native&&!entry){entry=document.createElement('button');entry.id='ui03-skin-entry';entry.type='button';entry.textContent=tr('Nahka','Skin');entry.onclick=()=>{if($('stage')?.dataset.view==='3d'&&!nativeModal())native.click();};d.prepend(entry);}if(entry)entry.hidden=$('stage')?.dataset.view!=='3d';}");
 once("document.head.append(css);","if(ui03)css.textContent+='\\n'+[prefix+' #ui03-skin-entry{min-height:44px!important}',prefix+' #ui03-skin-entry[hidden]{display:none!important}'].join('\\n');document.head.append(css);");
+// UI03d5: camera navigation is a semantic mode, not menu visibility.
+// The common launcher opens the native camera bar and explicitly enables
+// navigation only when needed. Closing the bar leaves navigation untouched.
+once("{key:'views',panel:'astral-architect-panel-d14n',toggle:'astral-architect-toggle-d14n'}","{key:'views',panel:'astral-architect-panel-d14n',toggle:'astral-architect-toggle-d14n'},\n {key:'camera',panel:'astral-camera-nav-bar',toggle:'astral-camera-nav-toggle',kind:'camera'}");
+once("views:tr('Kuvakulmat','Views')","views:tr('Kuvakulmat','Views'),camera:tr('Kamera','Camera')");
+once("launchers=null,menuResize=null,viewSwitch=null;","launchers=null,menuResize=null,viewSwitch=null,cameraShown=false;");
+once("if(g.kind==='tools')return document.body.classList.contains('d16c-expanded');","if(ui03&&g.kind==='camera')return cameraShown&&$('stage')?.dataset.view==='3d'&&window.AstralCameraControlsD08e?.status?.().navigation===true;if(g.kind==='tools')return document.body.classList.contains('d16c-expanded');");
+once("const e=$(g.panel),t=$(g.toggle);if(g.kind==='tools')","const e=$(g.panel),t=$(g.toggle);if(ui03&&g.kind==='camera'){cameraShown=false;return;}if(g.kind==='tools')");
+assert.equal(s.split("['edit','views'].includes").length,3,'two view guards');s=s.replaceAll("['edit','views'].includes","['edit','views','camera'].includes");
+once("if(g.kind==='details'){const e=$(g.panel);if(e)e.open=true;}else","if(g.kind==='camera'){cameraShown=true;const t=$(g.toggle);if(!window.AstralCameraControlsD08e?.status?.().navigation)t?.click();}else if(g.kind==='details'){const e=$(g.panel);if(e)e.open=true;}else");
+once("['views','astral-architect-panel-d14n']]","['views','astral-architect-panel-d14n'],['camera','astral-camera-nav-bar']]");
+once("if(!now){if(entered){closeOthers();mark(null);","if(!now){cameraShown=false;if(entered){closeOthers();mark(null);");
+once("if(!entered){entered=true;closeOthers();mark(null);}","if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}if($('stage')?.dataset.view!=='3d'||!window.AstralCameraControlsD08e?.status?.().navigation)cameraShown=false;");
+once("document.head.append(css);","if(ui03)css.textContent+='\\n'+[prefix+':not([data-ui01c-panel=\"camera\"]) #astral-camera-nav-bar{display:none!important}',prefix+'[data-ui01c-panel=\"camera\"] #astral-camera-nav-bar:not([hidden]){display:flex!important;position:fixed!important;inset:auto!important;top:var(--ui03-menu-header,65px)!important;left:5vw!important;right:5vw!important;width:90vw!important;max-width:90vw!important;max-height:calc(100dvh - var(--ui03-menu-header,65px) - 12px)!important;margin:0!important;overflow:auto!important;flex-wrap:wrap!important;box-sizing:border-box!important;z-index:2147482000!important}',prefix+'[data-ui01c-panel=\"camera\"] #astral-camera-nav-bar button{min-height:44px!important}'].join('\\n');document.head.append(css);");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
