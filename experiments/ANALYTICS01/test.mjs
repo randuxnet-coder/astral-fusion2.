@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {attachAnalytics,marker} from '../../lib/astral-web-analytics.mjs';
+const script=fs.readFileSync('experiments/ANALYTICS01/analytics.js','utf8');
+let cases=0;
+function run(url,{referrer='',optout=false,gpc=false,dnt='',blocked=false}={}){const location=new URL(url),tags=[],window={},navigator={globalPrivacyControl:gpc,doNotTrack:dnt},document={referrer,createElement:()=>({}),head:{append:x=>tags.push(x)}},localStorage={getItem(){if(blocked)throw Error('blocked');return optout?'1':null}};vm.runInNewContext(script,{location,window,navigator,document,localStorage,URL,URLSearchParams});return {tags,window};}
+const base='https://astral-fusion2-alfa.vercel.app',preview='https://astral-fusion2-alfa-test-randuxnet-4977.vercel.app';
+for(const path of ['/','/aloita/','/reaktori/','/liitutaulu/','/tarot/','/observatorio/','/observatorio/en.html']){const r=run(base+path+'?lang=fi#section');assert.equal(r.tags.length,1);const filter=r.window.vaq[0][1];assert.equal(filter({type:'pageview',url:base+path+'?lang=fi#section'}).url,base+path);assert.equal(filter({type:'event',url:base+path}),null);assert.equal(filter({type:'pageview',url:base+path+'?avain=secret'}),null);cases++;}
+for(const u of ['file:///Astral-QA01c4d.html','http://localhost:8765/','https://other.example/','https://astral-fusion2-alfa.vercel.app/suunnittelupoyta/',base+'/tarot/?avain=123',base+'/liitutaulu/?sharkTest=1',preview+'/']){assert.equal(run(u).tags.length,0,u);cases++;}
+for(const opt of [{gpc:true},{dnt:'1'},{optout:true},{blocked:true},{referrer:'https://example.com/?secret=1'}]){assert.equal(run(base+'/',opt).tags.length,0);cases++;}
+assert.equal(run(preview+'/?analyticsTest=1').tags.length,1);cases++;
+assert.equal(attachAnalytics('<html><head></head></html>'),'<html><head>'+marker+'</head></html>');assert.equal(attachAnalytics(attachAnalytics('<head></head>')),attachAnalytics('<head></head>'));assert.equal(attachAnalytics('error'),'error');cases+=3;
+console.log('ANALYTICS01 POLICY PASS '+JSON.stringify({cases,queryAndHashRedacted:true,offlineExcluded:true,privateRoutesExcluded:true,privacyPreferences:true}));
