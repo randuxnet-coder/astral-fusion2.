@@ -1,4 +1,4 @@
-name: UI03c native menu groups and nested panel
+name: UI03d6a magnet regression (corrected test argument)
 on:
   push:
     branches: [experiments/ui03d6-magnet]
