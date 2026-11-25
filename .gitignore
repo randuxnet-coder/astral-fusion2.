@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+qa02-isolated.mjs
+reactor-source/check.mjs
