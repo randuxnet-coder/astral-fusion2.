@@ -1,0 +1,232 @@
+{
+  "checkpoint": "UI03c-inventory",
+  "baseline": "25c290b88e9604503a194635b6482e184ea172c0",
+  "note": "Source inventory only. Existing = UI03b coordinator group, not verified browser acceptance. Context/nested/dialog = integration candidates; do not hide an active transaction, do not promote nested dialogs to global toolbar indiscriminately. Native close/open semantics and touch tests required. Preserve every existing operation and permissions. No geometry or storage mutation.",
+  "groups": [
+    {
+      "key": "models",
+      "label": "Mallit",
+      "source": "board-source/board/liitutaulu/k04h-template.js",
+      "ids": [
+        "k04h-toggle",
+        "k04h-panel"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "tools",
+      "label": "Työkalut",
+      "source": "board-source/board/liitutaulu/d16h-menus.js",
+      "ids": [
+        "astral-d16c-quick-toggle",
+        "astral-d16h-menu"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "outfits",
+      "label": "Asusteet",
+      "source": "board-source/board/liitutaulu/d16s-outfits.js",
+      "ids": [
+        "astral-d16s-toggle",
+        "astral-d16s-panel"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "tricks",
+      "label": "Animaatiot",
+      "source": "board-source/board/liitutaulu/d16r-animation-browser.js",
+      "ids": [
+        "astral-d16r-toggle",
+        "astral-d16r-panel"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "ufo",
+      "label": "UFO",
+      "source": "board-source/board/liitutaulu/ufo-d17a.js",
+      "ids": [
+        "astral-ufo-d17a"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "edit",
+      "label": "Muokkaa",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "cz-tools",
+        "cz-panel"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "dock",
+      "label": "Pikatyökalut",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "b5-dock-toggle",
+        "b5-dock-content"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "notes",
+      "label": "Muistiinpanot",
+      "source": "board-source/board/liitutaulu/index.html",
+      "ids": [
+        "more",
+        "sheet"
+      ],
+      "kind": "existing",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "camera",
+      "label": "Kamera",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "astral-camera-nav-toggle",
+        "astral-camera-nav-bar"
+      ],
+      "kind": "context",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "views",
+      "label": "Kuvakulmat",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "astral-architect-toggle-d14n",
+        "astral-architect-panel-d14n"
+      ],
+      "kind": "nested",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "group",
+      "label": "Ryhmät",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "astral-group-dialog",
+        "cz-n3-panel"
+      ],
+      "kind": "dialog",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "geometry",
+      "label": "Geometria",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "b12-geometry-panel"
+      ],
+      "kind": "nested",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "magnet",
+      "label": "Tartuntapisteet",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "astral-ab-panel",
+        "astral-02cy-magnet"
+      ],
+      "kind": "context",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "parts",
+      "label": "Osakirjasto",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "astral-assembly-panel"
+      ],
+      "kind": "nested",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "print",
+      "label": "Hunajakennotuet",
+      "source": "board-source/board/liitutaulu/02cz-3d.js",
+      "ids": [
+        "astral-honeycomb-panel"
+      ],
+      "kind": "nested",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "animation",
+      "label": "Animaatiotyötila",
+      "source": "board-source/board/liitutaulu/animator-d05a.js",
+      "ids": [
+        "astral-animate-switch",
+        "astral-anim-pane",
+        "astral-anim-panel-close"
+      ],
+      "kind": "context",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "skin",
+      "label": "Pinta ja tekstuuri",
+      "source": "board-source/board/liitutaulu/k04h-template.js",
+      "ids": [
+        "astral-skin-dialog"
+      ],
+      "kind": "dialog",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "owner",
+      "label": "Omistajan avain",
+      "source": "board-source/board/liitutaulu/index.html",
+      "ids": [
+        "key-dialog",
+        "key-close"
+      ],
+      "kind": "dialog",
+      "verified": true,
+      "missing": []
+    },
+    {
+      "key": "routes",
+      "label": "Reitit ja tapahtumaketjut",
+      "source": "qa02-cam01c3.mjs",
+      "ids": [
+        "cameraRouteTakeoff",
+        "camTakeoff",
+        "path01Finish"
+      ],
+      "kind": "context",
+      "verified": true,
+      "missing": []
+    }
+  ]
+}
