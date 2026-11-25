@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 5dcec4f95c73e55047affe9d94957aed4deb5b02
+          ref: faed456195ea0a45dbe7124c4b5c0ef963123f00
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
