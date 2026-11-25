@@ -16,6 +16,16 @@ for(const f of demoFiles){
   // A showcase already owns separate ephemeral storage before the older guard.
   const old=s.match(/<script id="ui03-preview-storage">([\s\S]*?)<\/script>/)?.[1];assert.ok(old);
   const guarded='if(!window.AstralShowcase?.active){'+old+'}';new vm.Script(guarded);s=once(s,old,guarded);
+  // The showcase's stricter network guard owns blocked calls here. Ordinary
+  // ALFA03 local-only previews retain their original 503 response.
+  const localOnly=s.match(/<script id="alfa03-local-only">([\s\S]*?)<\/script>/)?.[1];assert.ok(localOnly);
+  const safeLocal='if(!window.AstralShowcase?.active){'+localOnly+'}';new vm.Script(safeLocal);s=once(s,localOnly,safeLocal);
+ }
+ if(f.includes('/suunnittelupoyta/')){
+  // Nested maintenance frames share the existing isolated showcase namespace,
+  // not the original user's storage or a second localStorage descriptor.
+  const maint=s.match(/<script id="astral-maintenance-clean01">([\s\S]*?)<\/script>/)?.[1];assert.ok(maint);
+  const safeMaint='if(!window.AstralShowcase?.active){'+maint+'}';new vm.Script(safeMaint);s=once(s,maint,safeMaint);
  }
  fs.writeFileSync(f,s);
 }
