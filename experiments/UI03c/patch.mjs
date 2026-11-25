@@ -96,3 +96,17 @@ new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nest
  native=native.replace(oldClose,guarded);
  new vm.Script(native);fs.writeFileSync(nativePath,native);
  console.log('UI03c1 NATIVE DRAWER PASS: conflicting close suppressed only during unified preview menu mode');
+
+ // XYZ01: extend the existing shared XYZ magnet helper with a read-only candidate query.
+ const magnetPath='dist/liitutaulu/magnet-xyz-b13c7.js';
+ let magnet=fs.readFileSync(magnetPath,'utf8');
+ const candidateSource=fs.readFileSync('experiments/XYZ01/depth-candidates.js','utf8');
+ const magnetAnchor=' const api=Object.freeze({';
+ assert.equal(magnet.split(magnetAnchor).length,2,'shared magnet API anchor');
+ magnet=magnet.replace(magnetAnchor,candidateSource+'\n'+magnetAnchor+'\n  depthCandidates,');
+ new vm.Script(magnet);fs.writeFileSync(magnetPath,magnet);
+ const probeAnchor='function nearestEndpoint(e){return b13bFind(e)}';
+ assert.equal(native.split(probeAnchor).length,2,'native magnet probe anchor');
+ native=native.replace(probeAnchor,probeAnchor+'\n'+"// XYZ01 isolated read-only probe on the native XYZ geometry and camera projection.\nif(new URLSearchParams(location.search).get('xyzDepthTest')==='1'&&new URLSearchParams(location.search).get('uiTest')==='1'&&window.AstralPreviewStorageUI03b?.isolated===true){\n const projectDepth=q=>{\n  const p=projectEndpoint(q),v=q.map((x,i)=>x-cameraFocus[i]);\n  const near=cameraDistance-(Math.sin(pitch)*v[1]+Math.cos(pitch)*(-Math.sin(yaw)*v[0]+Math.cos(yaw)*v[2]));\n  return {x:p.x,y:p.y,near};\n };\n const ready=()=>active&&canvas.getBoundingClientRect().width>0&&canvas.getBoundingClientRect().height>0;\n window.AstralXYZDepth01=Object.freeze({\n  probe:(x,y,radius=0)=>ready()?window.AstralMagnetXYZB13C7.depthCandidates(strokes,projectDepth,{x,y},{radius}):{complete:false,reason:'native-3d-projection-not-active',candidates:[],overlaps:[]},\n  sample:()=>{\n   if(!ready())return null;\n   const rect=canvas.getBoundingClientRect();\n   for(let i=0;i<strokes.length;i++){\n    const o=strokes[i],p=o?.points;\n    if(!Array.isArray(p)||p.length<2)continue;\n    const edges=Array.isArray(o.edges)&&o.edges.length?o.edges:p.slice(1).map((_,j)=>[j,j+1]);\n    for(const e of edges){\n     if(!Array.isArray(e)||e.length!==2||!e.every(j=>Array.isArray(p[j])&&p[j].length===3&&p[j].every(Number.isFinite)))continue;\n     const xyz=p[e[0]].map((v,k)=>(v+p[e[1]][k])/2),a=projectDepth(p[e[0]]),b=projectDepth(p[e[1]]),q=projectDepth(xyz);\n     if(a.near>.081&&b.near>.081&&Math.hypot(a.x-b.x,a.y-b.y)>.5&&q.x>rect.left&&q.x<rect.right&&q.y>rect.top&&q.y<rect.bottom)return {objectIndex:i,edge:e.slice(),point:xyz,x:q.x,y:q.y};\n    }\n   }\n   return null;\n  }\n });\n}");
+ new vm.Script(native);fs.writeFileSync(nativePath,native);
+ console.log('XYZ01 INTEGRATION PASS: shared XYZ query and isolated native projection probe');
