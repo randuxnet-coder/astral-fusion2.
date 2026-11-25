@@ -1,0 +1,57 @@
+/* ALFA03 high-clearance flight preview: existing dragon and rider engines, native renderer.
+   No temporary actor is written to the user's draft. Stop removes the preview only. */
+var alfa03State=null,alfa03Button=null,alfa03Report={frames:0,playing:false,parts:0,error:null};
+function alfa03FlightVisual(source){
+ return alfa03State?.visual?.length?source.concat(alfa03State.visual):source;
+}
+function alfa03FlightStop(error=null){
+ if(alfa03State?.raf)cancelAnimationFrame(alfa03State.raf);
+ alfa03State=null;alfa03Report={...alfa03Report,playing:false,error};
+ if(alfa03Button){alfa03Button.textContent=en?'Test flight':'Koelento';alfa03Button.setAttribute('aria-pressed','false');}
+ if(active){buildGeometry();schedule();}
+}
+function alfa03FlightStart(){
+ if(!active||!loaded||!window.AstralDrySiteNative02?.status().ready||alfa03State||drawing||pointers.size||path01Recording||path01Playing||seq01Record||seq01Playing)return false;
+ try{
+ const T=window.AstralTerrainD14B,A=window.AstralPlace01Attach,U=window.AstralPlace01Touch,X=window.AstralPlace01Transform,R=window.AstralPlace01Relations,F=window.AstralRouteFlight01f3c,V=window.AstralLiveDragon01d1,W=window.AstralDragonFold01b1,J=window.AstralDragonJoints,H=window.AstralRiderPose01d4,G=window.AstralRiderContact01d5;
+ let roof=Math.max(...T.exportData().heights);for(const s of strokes)for(const q of s.points||[])roof=Math.max(roof,q[1]);
+ const scale=.45,dragon=window.AstralDragonParts(en),placement=X.plan(dragon,[0,roof+1.25,0],[0,0,0],scale,'absolute',T.sample);
+ if(!placement)throw Error('placement');
+ const token='alfa03-'+crypto.randomUUID(),dId=token+'-dragon',wId=token+'-wizard';
+ for(let i=0;i<dragon.length;i++){dragon[i].points=placement.points[i];dragon[i].placeActorId=dId;dragon[i].plane=planeId;}
+ const back=G.back(dragon,window.AstralSkin,window.AstralPlace01Support);if(!back)throw Error('back');
+ const wizard=window.AstralRider01f3.wizardParts(window.AstralAttachmentD08a,window.AstralMagicianModelD16ZB,window.AstralMagicianHandsD16W,window.AstralSkin,token);
+ if(wizard.length!==81)throw Error('wizard');
+ for(const w of wizard){w.placeActorId=wId;w.plane=planeId;w.points=w.points.map(q=>q.map(x=>x*scale/3));}
+ const mount=window.AstralRider01f3.plan(wizard,dragon,X.rotate,back.sample);if(!mount)throw Error('mount');
+ for(let i=0;i<wizard.length;i++)wizard[i].points=mount.points[i];
+ const actors=[...dragon,...wizard];if(!R.link(actors,wId,dId).ok)throw Error('attachment');
+ const center=back.center.slice(),v=V.start(dragon,center,F,W,J,n3Rodrigues,'flight');if(!v)throw Error('flight start');
+ v.m.terrainSample=T.sample;
+ const st={actors,visual:actors,center,from:center.slice(),v,raf:0,start:null,last:null,undo:undoStack.length,sceneLength:strokes.length};
+ alfa03State=st;alfa03Report={frames:0,playing:true,parts:actors.length,error:null};
+ if(alfa03Button){alfa03Button.textContent=en?'Stop flight':'Pysäytä lento';alfa03Button.setAttribute('aria-pressed','true');}
+ function tick(now){
+  if(alfa03State!==st)return;
+  if(!active||strokes.length!==st.sceneLength||undoStack.length!==st.undo||path01Recording||path01Playing||seq01Record||seq01Playing){alfa03FlightStop();return;}
+  if(st.start===null)st.start=now;
+  if(st.last!==null&&now-st.last<83){st.raf=requestAnimationFrame(tick);return;}
+  st.last=now;
+  try{
+   const t=(now-st.start)/1000,a=Math.min(1,t/12)*Math.PI*2,at=[center[0]+1.1*Math.sin(a),center[1]+.22*Math.sin(a*.5),center[2]+.8*(1-Math.cos(a))];
+   V.move(v,st.from,at,'flight',at[1]-T.sample(at[0],at[2]),false);V.tick(v,now,F);st.from=at;
+   st.visual=H.visual(V.visual(v,actors,at,F,J,n3Rodrigues,A,U),dId,v.m,n3Rodrigues,A,U);
+   if(st.visual.length!==actors.length||!st.visual.every(p=>p.points.every(q=>q.every(Number.isFinite))))throw Error('pose');
+   alfa03Report.frames++;buildGeometry();schedule();
+   if(t>=12){alfa03FlightStop();return;}st.raf=requestAnimationFrame(tick);
+  }catch(e){alfa03FlightStop(String(e.message||e));}
+ }
+ st.raf=requestAnimationFrame(tick);return true;
+ }catch(e){alfa03FlightStop(String(e.message||e));return false;}
+}
+if(new URLSearchParams(location.search).get('terrain02')==='1'&&window.AstralPreviewStorageUI03b?.isolated===true){
+ alfa03Button=document.createElement('button');alfa03Button.type='button';alfa03Button.id='alfa03-flight';alfa03Button.textContent=en?'Test flight':'Koelento';alfa03Button.setAttribute('aria-pressed','false');
+ alfa03Button.style.cssText='position:fixed;left:6px;top:22%;min-height:44px;z-index:86;background:#263b4e;color:#fff1c8;border:1px solid #b89b6d;border-radius:8px;padding:5px 9px;touch-action:manipulation';
+ alfa03Button.onclick=()=>{if(alfa03State)alfa03FlightStop();else alfa03FlightStart();};document.body.append(alfa03Button);
+ window.AstralAlfaFlight03=Object.freeze({status:()=>({...alfa03Report}),start:alfa03FlightStart,stop:alfa03FlightStop});
+}
