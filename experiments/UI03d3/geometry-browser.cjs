@@ -4,7 +4,8 @@ module.exports=async function testGeometry(page,assert,orientation){
   const saved=()=>page.evaluate(()=>window.AstralChalkboardB12.exportShapes());
   const switchView=async(view)=>{
     await page.locator('#ui03-view-switch button[data-view="'+view+'"]').tap({timeout:6000});
-    await page.waitForFunction(view=>document.getElementById('stage').dataset.view===view,view,{timeout:6000});
+    await page.waitForFunction(view=>{const stage=document.getElementById('stage'),edit=document.querySelector('#ui03-menu-launchers button[data-menu=edit]'),selected=document.querySelector('#ui03-view-switch button[data-view="'+view+'"]');return stage.dataset.view===view&&edit.disabled===(view==='2d')&&selected.getAttribute('aria-pressed')==='true';},view,{timeout:6000});
+    console.log('UI03_VIEW_SYNC_PASS '+view);
   };
   const openDock=async()=>{
     await page.locator('#ui03-menu-launchers button[data-menu=dock]').tap({timeout:6000});
