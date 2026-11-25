@@ -155,7 +155,7 @@ jobs:
                 await ground.goto(base+'/liitutaulu/?pohja=oma&view=2d');
                 const old=await ground.evaluate(k=>{const v=JSON.stringify({version:1,planes:[{id:1,yaw:0,pitch:0}],strokes:[{plane:1,shape:'line',name:'ALFA05 old draft',points:[[0,0,0],[1,1,0]],color:'#fff',width:.008}]});localStorage.setItem(k,v);return v},key);
                 await ground.goto(base+'/liitutaulu/');
-                await ground.waitForFunction(()=>window.AstralDrySiteNative02?.status().ready,null,{timeout:30000});
+                try{await ground.waitForFunction(()=>window.AstralDrySiteNative02?.status().ready,null,{timeout:30000});}catch(e){console.log('ALFA05_DEFAULT_BOOT '+JSON.stringify(await ground.evaluate(()=>({url:location.href,scope:window.AstralPreviewStorageUI03b?.scope,state:window.AstralDrySiteNative02?.status(),board:window.AstralBoard3D?.getStatus(),body:document.body?.innerText.slice(0,500)}))),errors);throw e;}
                 assert.equal(new URL(ground.url()).searchParams.get('pohja'),'maasto');
                 const first=await ground.evaluate(()=>({state:window.AstralDrySiteNative02.status(),scope:window.AstralPreviewStorageUI03b.scope}));
                 assert.equal(first.state.parts,111);assert.equal(first.state.water,false);assert.equal(first.scope,'scene');
@@ -169,7 +169,7 @@ jobs:
                 await another.goto(base+'/liitutaulu/?pohja=oma&view=2d');
                 assert.equal(await another.evaluate(k=>localStorage.getItem(k),key),old);
                 assert.equal(await another.evaluate(()=>!!window.AstralPreviewStorageUI03b),false);
-                await another.goto(base+'/');assert.match(await another.locator('.choices a').nth(1).getAttribute('href'),/pohja=maasto/);assert.ok(await another.locator('a[href="/liitutaulu/?pohja=oma"]').count());
+                await another.goto(base+'/');assert.ok(await another.locator('a.card[href*="pohja=maasto"]').count());assert.ok(await another.locator('a[href="/liitutaulu/?pohja=oma"]').count());
                 assert.deepEqual(errors,[]);
                 console.log('ALFA05_DEFAULT_BROWSER_PASS '+JSON.stringify({defaultParts:111,water:false,newTabSaved:true,deletePreserved:true,oldDraftPreserved:true,homeLink:true}));
               }finally{await groundContext.close();}
