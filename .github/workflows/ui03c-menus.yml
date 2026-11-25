@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c0ae6a7b5a2b5a7502bfae15c331a13a944fae76
+          ref: 43577ec82befb4c1992124eac68d6c0b2149dbdc
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -105,7 +105,7 @@ jobs:
                   const info=await page.locator('#'+id).evaluate(e=>{
                     const r=e.getBoundingClientRect(),header=document.getElementById('ui01c-bar').getBoundingClientRect();
                     const usable=[...e.querySelectorAll('button,summary,select,input,textarea')].filter(b=>{const q=b.getBoundingClientRect(),x=q.x+q.width/2,y=q.y+q.height/2;return !b.disabled&&q.width>0&&q.height>0&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&!b.closest('[inert]')&&b.contains(document.elementFromPoint(x,y));});
-                    return {width:r.width,height:r.height,top:r.top,bottom:r.bottom,headerBottom:header.bottom,inert:!!e.closest('[inert]'),usable:usable.length,hidden:e.hidden,display:getComputedStyle(e).display};
+                    return {width:r.width,height:r.height,top:r.top,bottom:r.bottom,headerBottom:header.bottom,inert:!!e.closest('[inert]'),usable:usable.length,hidden:e.hidden,display:getComputedStyle(e).display,ancestors:(()=>{const a=[];for(let n=e.parentElement;n&&n!==document.body;n=n.parentElement){const r=n.getBoundingClientRect();a.push({id:n.id,hidden:n.hidden,inert:n.inert,display:getComputedStyle(n).display,width:r.width,height:r.height});}return a;})()};
                   });
                   console.log('UI03_NATIVE_MENU '+JSON.stringify({orientation,key,...info}));
                   assert.ok(info.width>0&&info.height>0&&!info.inert&&!info.hidden&&info.display!=='none'&&info.usable>0,'menu unavailable: '+key);
