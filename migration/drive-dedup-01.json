@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-25",
+  "scope": "Drive development archive deduplication; preserve complete historical checkpoints",
+  "candidates": [
+    {
+      "name": "ASTRAL_TAROT_02AF_ASTRAL_VERKKOTESTI.zip",
+      "id": "1BsR1T3W08AoIHPI2tiVoni6sQYi17mFD",
+      "size": 22300227,
+      "files": 142,
+      "retained": "ASTRAL_TAROT_02AF_TARKISTUSPISTE.zip",
+      "retainedId": "1faVTVE5bhBxrWM-xt_vbt5_j9wyNsJ7G",
+      "sha256": "3f03851fcc0db36af6fd69bbaf2b62cc6aa1508bca02ddf0bfe7dc6c6010b7bf",
+      "retainedSha256": "07d78324d8ff1d771fafe04ca821577c5d0fbad4b21d5cf1674d80d2d9d549d5"
+    },
+    {
+      "name": "ASTRAL_TAROT_02AG_ASTRAL_VERKKOTESTI.zip",
+      "id": "1ztLRVo74Deo9QwYBMmTrx9cA5IOdNqzz",
+      "size": 22307944,
+      "files": 145,
+      "retained": "ASTRAL_TAROT_02AG_TARKISTUSPISTE.zip",
+      "retainedId": "10XxQUDZTgPG90KDKW1fxdecDjL1Vas5n",
+      "sha256": "fdf323fd1fff0f1c3ac830d5b1e1919567b3a26c01f745f1ccc5091388314a85",
+      "retainedSha256": "cf630be1914563bae6cb9fe2f247eee3a540db2d8e457e0882cb14ed2c52456b"
+    },
+    {
+      "name": "ASTRAL_TAROT_02AH_ASTRAL_VERKKOTESTI.zip",
+      "id": "14I-EsjReGj4qhuOr4lxtvw1dF4RbDBnI",
+      "size": 22919957,
+      "files": 142,
+      "retained": "ASTRAL_TAROT_02AH_TARKISTUSPISTE.zip",
+      "retainedId": "1vIpMJXNZ0afq_eyYlc_w4DjjYOxeFAa0",
+      "sha256": "afb9c4b5d41b6a561c703661336a27a25443a1339db59a4ab4e7b03dd3d6ad2e",
+      "retainedSha256": "378c7f4fbefb1e2ccfac1846f7bd4befd0675eecc7ee2d20f0a21ca2ca6f6ab6"
+    }
+  ],
+  "verification": "Each file byte-identical at corresponding normalized path in retained ZIP; ZIP CRC checks passed; no unique file contents lost. Original ZIP compression metadata not retained in duplicate removal.",
+  "status": "Verified candidates, not yet trashed"
+}
