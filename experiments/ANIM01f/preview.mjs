@@ -23,9 +23,9 @@ if(window.__astralGrabTest){
  const link=document.createElement('a');link.href='/liitutaulu/';link.textContent='Palaa liitutauluun';
  panel.append(status,row,link);stage.append(panel);
  const css=document.createElement('style');css.textContent=`
- body.anim01f-preview #stage>:not(#board-wrap):not(#anim01f-panel){visibility:hidden!important;pointer-events:none!important}
+ body.anim01f-preview #stage>:not(#board-wrap):not(#anim01f-panel){display:none!important;visibility:hidden!important;pointer-events:none!important}
  body.anim01f-preview #board-wrap{left:0!important;right:0!important;top:0!important;bottom:var(--anim01f-panel-height,150px)!important;width:100%!important;height:auto!important;visibility:visible!important;z-index:2200!important}
- body.anim01f-preview #board-wrap>*:not(#astral-3d-canvas){visibility:hidden!important;pointer-events:none!important}
+ body.anim01f-preview #board-wrap>*:not(#astral-3d-canvas){display:none!important;visibility:hidden!important;pointer-events:none!important}
  body.anim01f-preview #astral-3d-canvas{visibility:visible!important;touch-action:none!important}
  #anim01f-panel{position:absolute;left:0;right:0;bottom:0;z-index:4000;background:#10293c;color:#fff;padding:6px 8px max(6px,env(safe-area-inset-bottom));font:12px system-ui;text-align:center}
  #anim01f-panel p{margin:0 0 5px;min-height:17px}#anim01f-panel .anim01f-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -34,6 +34,19 @@ if(window.__astralGrabTest){
  @media(orientation:landscape){#anim01f-panel .anim01f-row{grid-template-columns:repeat(6,minmax(0,1fr));}}
  `;document.head.append(css);
  document.body.classList.add('anim01f-preview');
+ // Legacy dock descendants can override inherited visibility/pointer-events.
+ // Remove their containing boxes from layout, only within this opt-in preview.
+ const wrap=document.getElementById('board-wrap'),canvas=A.canvas();
+ const isolate=()=>{
+  for(const child of stage.children)if(child!==wrap&&child!==panel)child.style.setProperty('display','none','important');
+  for(const child of wrap.children)if(child!==canvas)child.style.setProperty('display','none','important');
+ };
+ isolate();const isolationObserver=new MutationObserver(isolate);isolationObserver.observe(stage,{childList:true});isolationObserver.observe(wrap,{childList:true});
+ // Native styles previously left top at 176px despite the preview CSS.
+ // Use explicit preview-local inline priority and the measured panel height.
+ for(const [key,value] of Object.entries({position:'absolute',left:'0',right:'0',top:'0',bottom:'var(--anim01f-panel-height,150px)',width:'100%',height:'auto',visibility:'visible','z-index':'2200'}))wrap.style.setProperty(key,value,'important');
+ panel.style.setProperty('z-index','2147483000','important');
+ canvas.style.setProperty('touch-action','none','important');
  const syncLayout=()=>{stage.style.setProperty('--anim01f-panel-height',Math.ceil(panel.getBoundingClientRect().height)+'px');};syncLayout();
  const layoutObserver=new ResizeObserver(()=>{syncLayout();if(ready)A.redraw();});layoutObserver.observe(panel);
  const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,s)=>a.map(x=>x*s);
