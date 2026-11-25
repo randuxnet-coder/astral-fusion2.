@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 51ec8e9859bb6d8f859c4606a23ca44c3763ec11
+          ref: 14b1ee6776334993392499af37355976900ccf17
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -102,7 +102,7 @@ jobs:
                 for(const [key,id] of menus){
                   await page.locator('#ui03-menu-launchers button[data-menu='+key+']').tap({timeout:6000});
                   await page.waitForFunction(key=>document.body.dataset.ui01cPanel===key,key,{timeout:6000});
-                  if(['edit','notes'].includes(key))await page.waitForFunction(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),h=document.getElementById('ui01c-bar').getBoundingClientRect();return e.matches(':popover-open')&&r.top>=h.bottom-1&&r.bottom<=innerHeight+1;},id,{timeout:6000});
+                  if(['edit','notes','dock'].includes(key))await page.waitForFunction(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),h=document.getElementById('ui01c-bar').getBoundingClientRect();return e.matches(':popover-open')&&r.top>=h.bottom-1&&r.bottom<=innerHeight+1;},id,{timeout:6000});
                   const info=await page.locator('#'+id).evaluate(e=>{
                     const r=e.getBoundingClientRect(),header=document.getElementById('ui01c-bar').getBoundingClientRect();
                     const usable=[...e.querySelectorAll('button,summary,select,input,textarea')].filter(b=>{const q=b.getBoundingClientRect(),x=q.x+q.width/2,y=q.y+q.height/2;return !b.disabled&&q.width>0&&q.height>0&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&!b.closest('[inert]')&&b.contains(document.elementFromPoint(x,y));});
@@ -113,7 +113,7 @@ jobs:
                   assert.ok(info.width>0&&info.height>0&&!info.inert&&!info.hidden&&info.display!=='none'&&info.usable>0,'menu unavailable: '+key);
                   await page.locator('#ui01c-bar').getByRole('button',{name:'Sulje valikko'}).tap({timeout:6000});
                   await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='none',null,{timeout:6000});
-                  if(['edit','notes'].includes(key))assert.equal(await page.locator('#'+id).evaluate(e=>e.hidden&&!e.matches(':popover-open')&&!e.hasAttribute('popover')),true,'native menu top layer not released');
+                  if(['edit','notes','dock'].includes(key))assert.equal(await page.locator('#'+id).evaluate(e=>e.hidden&&!e.matches(':popover-open')&&!e.hasAttribute('popover')),true,'native menu top layer not released');
                   menuResults.push({orientation,key,usable:info.usable});
                 }
               }
