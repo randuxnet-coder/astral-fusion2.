@@ -1,0 +1,38 @@
+name: ANALYTICS01 public web analytics verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/analytics01.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1cac9764121e8cc4da5619f966f838bb8bbcf852
+          persist-credentials: false
+      - run: node experiments/ANALYTICS01/test.mjs
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build
+      - name: Verify rendered Tarot and six static pages
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import handler from './api/tarot-public.js';
+          import {marker} from './lib/astral-web-analytics.mjs';
+          let body='',status=0;
+          const res={setHeader(){},removeHeader(){},set statusCode(v){status=v},get statusCode(){return status},status(n){status=n;return this},send(s){body=String(s);return this},end(s){body=String(s??'');return this}};
+          await handler({method:'GET',url:'/tarot/',headers:{},query:{}},res);
+          assert.equal(status,200);
+          assert.equal(body.split(marker).length,2);
+          assert.ok(body.includes('02co-stage.js'));
+          for(const f of ['index.html','aloita/index.html','reaktori/index.html','liitutaulu/index.html','observatorio/index.html','observatorio/en.html'])assert.equal(fs.readFileSync('dist/'+f,'utf8').split(marker).length,2,f);
+          assert.ok(!fs.readFileSync('dist/Astral-QA01c4d.html','utf8').includes(marker));
+          console.log('ANALYTICS01 rendered HTML PASS');
+          JS
