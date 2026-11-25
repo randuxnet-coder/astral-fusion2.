@@ -18,8 +18,8 @@ module.exports=async function testModals(page,assert,orientation){
  // The skin action is the native K054 button in the dock. Trigger its existing
  // click path when nested controls may be obscured, not a fabricated dialog.
  await openDock();
- const skin=page.locator('#k054-skin');assert.equal(await skin.count(),1);
- await skin.evaluate(b=>b.click());
+ const skin=page.locator('#ui03-skin-entry');assert.equal(await skin.count(),1);
+ await skin.scrollIntoViewIfNeeded();await skin.tap({timeout:6000});
  await openAndCheck('astral-skin-dialog');
  await page.locator('#ui03-skin-close').tap({timeout:6000});
  await page.waitForFunction(()=>!document.getElementById('astral-skin-dialog').open&&!document.getElementById('astral-skin-dialog').querySelector('select'),null,{timeout:6000});

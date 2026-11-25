@@ -55,6 +55,10 @@ const skinAnchor="refreshTargets();dialog.append(editor);dialog.showModal();";
 assert.equal(skin.split(skinAnchor).length,2,'native skin open anchor');
 skin=skin.replace(skinAnchor,"refreshTargets();dialog.append(editor);if(document.body.classList.contains('ui01c-menu-mode')&&new URLSearchParams(location.search).get('uiTest')==='1'){let closeSkin=document.getElementById('ui03-skin-close');if(!closeSkin){closeSkin=document.createElement('button');closeSkin.id='ui03-skin-close';closeSkin.type='button';closeSkin.textContent=tr('Sulje','Close');closeSkin.onclick=()=>dialog.close();}dialog.prepend(closeSkin);}dialog.showModal();");
 new vm.Script(skin);fs.writeFileSync(skinPath,skin);
+// The original skin shortcut is a sibling of the dock content. Delegate
+// from the visible unified dock so the touch target is not hidden by clipping.
+once("function mark(g){editLayer(g);","function mark(g){editLayer(g);if(ui03){const d=$('b5-dock-content'),native=$('k054-skin');let entry=$('ui03-skin-entry');if(d&&native&&!entry){entry=document.createElement('button');entry.id='ui03-skin-entry';entry.type='button';entry.textContent=tr('Nahka','Skin');entry.onclick=()=>{if($('stage')?.dataset.view==='3d'&&!nativeModal())native.click();};d.prepend(entry);}if(entry)entry.hidden=$('stage')?.dataset.view!=='3d';}");
+once("document.head.append(css);","if(ui03)css.textContent+='\\n'+[prefix+' #ui03-skin-entry{min-height:44px!important}',prefix+' #ui03-skin-entry[hidden]{display:none!important}'].join('\\n');document.head.append(css);");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
