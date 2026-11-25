@@ -1,6 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
 const dir='dist/liitutaulu/',native=fs.readFileSync(dir+'02cz-3d.js','utf8');
-const context=vm.createContext({console,location:{search:'?terrain02=1'},URLSearchParams,localStorage:{getItem:()=>null,setItem(){}},document:{documentElement:{lang:'fi'}},AstralPreviewStorageUI03b:{isolated:true}});
+const context=vm.createContext({console,location:{search:'?terrain02=1'},URLSearchParams,localStorage:{getItem:()=>null,setItem(){}},document:{readyState:'loading',documentElement:{lang:'fi'},addEventListener(){},querySelector:()=>true,getElementById:()=>null},AstralPreviewStorageUI03b:{isolated:true}});
 context.window=context;
 const run=(name)=>vm.runInContext(fs.readFileSync(dir+name,'utf8'),context,{filename:name});
 run('dry-site02.js');run('terrain-d14b.js');run('xyz-skin.js');
