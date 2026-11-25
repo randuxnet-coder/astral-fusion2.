@@ -1,0 +1,34 @@
+{
+  "deploymentId": "dpl_5tf3VfQz3YJL8z6vFiJYD8D1AqWv",
+  "context": {
+    "totalFiles": 6,
+    "returnedFiles": 6,
+    "truncated": false
+  },
+  "files": [
+    {
+      "path": "src/build.cjs",
+      "uid": "90894c8c3684c6c4a2eb12abe22b2b130fa3e7cd"
+    },
+    {
+      "path": "src/index.html",
+      "uid": "43602f5c6157dc7c97e4f93c65b44fe0a4933a6f"
+    },
+    {
+      "path": "src/package.json",
+      "uid": "76c5a3b7db59563fadaeb2f5c3edb842ef96058c"
+    },
+    {
+      "path": "src/qa-audit.html",
+      "uid": "e20fb4037d3b8e7d369c15434a3fd282862ccb8f"
+    },
+    {
+      "path": "src/qa-warning.cjs",
+      "uid": "4559eefdff4841544db78cff3692981deb61a2e4"
+    },
+    {
+      "path": "src/vercel.json",
+      "uid": "7116a08a4103b156fb9b2f00446373d2bf3782ef"
+    }
+  ]
+}
