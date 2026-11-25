@@ -1,0 +1,15 @@
+// ANIM01f: opt-in preview bridge to the EXISTING board renderer and camera.
+ if(window.__astralGrabTest){
+  window.AstralGrabNative=Object.freeze({
+   activate:()=>activate(),canvas:()=>canvas,project:projectEndpoint,
+   frame:points=>{window.AstralViewModesD14A?.setMode?.('free');return window.AstralCameraControlsD08e.frameUfo(points);},
+   basis:q=>{const p=projectEndpoint(q),rect=canvas.getBoundingClientRect(),near=3.6-p.depth;
+     return Number.isFinite(p.x)&&near>.08&&rect.height>0?{right:[Math.cos(yaw),0,Math.sin(yaw)],up:[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)],unitsPerPixel:2*near/(3.2*zoom*rect.height)}:null;},
+   camera:(dx,dy,ratio=1)=>{r7Orbit(dx,dy);r7Pair(0,0,ratio);r7GestureCount++;cameraStatus();schedule();},
+   redraw:()=>{buildGeometry();schedule();},
+   status:()=>({active,renderer:gl?'webgl':software?'canvas':'none',yaw,pitch,zoom,distance:cameraDistance,focus:cameraFocus.slice(),strokes:strokes.length})
+  });
+  for(const name of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
+   window.addEventListener(name,e=>{if(window.AstralGrabPreview?.pointer(e)){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}},{capture:true,passive:false});
+  }
+ }
