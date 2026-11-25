@@ -1,7 +1,7 @@
-name: ALFA04a adventure signature to home and full regressions
+name: MAINT CLEAN01 maintenance workspace isolation and full regressions
 on:
   push:
-    branches: [experiments/alfa01-signature]
+    branches: [experiments/maintenance-clean01]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -147,7 +147,36 @@ jobs:
               try{const sig=await sigContext.newPage(),sigErrors=[];sig.on('pageerror',e=>sigErrors.push(e.message));await sig.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());for(const [view,lang,size] of [['2d','fi',{width:393,height:873}],['3d','fi',{width:393,height:873}],['2d','en',{width:873,height:393}],['3d','en',{width:873,height:393}]]){await sig.setViewportSize(size);await sig.goto('http://127.0.0.1:8765/liitutaulu/?terrain02=1&view='+view+'&lang='+lang,{waitUntil:'domcontentloaded'});await sig.waitForFunction(v=>document.getElementById('stage')?.dataset.view===v,view,{timeout:30000});const link=sig.locator('#astral-board-observatory-signature'),target=lang==='en'?'/observatorio/en.html':'/observatorio/';assert.equal(await link.count(),1);assert.equal(await link.getAttribute('href'),target);const visible=await link.evaluate(e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,n=document.getElementById('nose'),nr=n.getBoundingClientRect(),nx=nr.x+nr.width/2,ny=nr.y+nr.height/2;return {height:r.height,within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:e.contains(document.elementFromPoint(x,y)),ownerNotIntercepted:!e.contains(document.elementFromPoint(nx,ny))};});console.log('ALFA01_SIGNATURE_TARGET '+JSON.stringify({view,lang,...visible}));assert.ok(visible.height>=44&&visible.within&&visible.hit&&visible.ownerNotIntercepted);await link.tap({timeout:6000});await sig.waitForURL(u=>u.pathname===target,{timeout:10000});}assert.deepEqual(sigErrors,[]);console.log('ALFA01_SIGNATURE_BROWSER_PASS');}finally{await sigContext.close();}
               const gameContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
               try{const game=await gameContext.newPage(),gameErrors=[],external=[];game.on('pageerror',e=>gameErrors.push(e.message));await game.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():(external.push(r.request().url()),r.abort()));for(const [lang,size] of [['fi',{width:393,height:873}],['en',{width:873,height:393}]]){await game.setViewportSize(size);const home='/observatorio/'+(lang==='en'?'en.html':'');await game.goto('http://127.0.0.1:8765'+home);await game.locator('#obs-adventure a').tap();await game.waitForURL(u=>u.pathname==='/observatorio/seikkailu.html');const image=()=>game.locator('#scene').evaluate(i=>({loaded:i.complete&&i.naturalWidth>0,src:i.src.slice(0,30)}));await game.waitForFunction(()=>document.getElementById('scene').complete&&document.getElementById('scene').naturalWidth>0);assert.ok((await image()).loaded);await game.getByRole('button',{name:'Tutki kaukoputkea',exact:true}).last().tap();assert.match(await game.locator('#inventory').textContent(),/Vihje löydetty/);await game.getByRole('button',{name:'Jatka taikurin teltalle',exact:true}).tap();await game.waitForFunction(()=>document.getElementById('scene').complete&&document.getElementById('scene').naturalWidth>0);assert.ok((await image()).loaded);await game.getByRole('button',{name:'☾ Kuu',exact:true}).tap();assert.match(await game.locator('#message').textContent(),/ei reagoi/);await game.getByRole('button',{name:'✦ Tähti',exact:true}).tap();assert.match(await game.locator('#inventory').textContent(),/arvoitus ratkaistu/);await game.getByRole('button',{name:'Aloita alusta',exact:true}).tap();assert.equal(await game.locator('#inventory').textContent(),'Vihjeitä: 0');assert.equal(await game.evaluate(()=>localStorage.length+sessionStorage.length),0);await game.locator('#obs-adv-return').tap();await game.waitForURL(u=>u.pathname===home);await game.locator('#obs-adventure a').tap();await game.waitForURL(u=>u.pathname==='/observatorio/seikkailu.html');const signature=game.locator('#obs-adv-signature');assert.equal(await signature.getAttribute('href'),'/aloita/');assert.ok((await signature.boundingBox()).height>=44);await signature.tap();await game.waitForURL(u=>u.pathname==='/aloita/');console.log('ALFA04a_SIGNATURE_HOME_PASS '+JSON.stringify({lang,viewport:size}));console.log('ALFA04_ADVENTURE_BROWSER_PASS '+JSON.stringify({lang,viewport:size,clue:true,wrongAnswer:true,solved:true,reset:true,return:true,storageUnchanged:true}));}assert.deepEqual(gameErrors,[]);assert.deepEqual(external,[]);}finally{await gameContext.close();}
+              const serviceContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              try{
+                const p=await serviceContext.newPage(),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await serviceContext.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+                const base='http://127.0.0.1:8765',ticket='cp209:maintenance-clean-test-000001',url=base+'/suunnittelupoyta/?astralB2=1&astralB3=1&astralB4=1&astralB5=1&astralB6=1';
+                const legacyKey='astral.3d.draft.02cl.v1',b5='astral.liitutaulu.shared.b5.v1';
+                await p.goto(url);
+                await p.evaluate(k=>localStorage.setItem(k,JSON.stringify({version:1,planes:[{id:1,yaw:0,pitch:0}],strokes:[{plane:1,shape:'line',points:[[0,0,0],[1,1,1]],color:'#ffe36a',width:.008}]})),legacyKey);
+                await p.reload();await p.waitForFunction(()=>window.AstralB2Bridge?.exportProject().scene.objects.length>0&&window.AstralB5Local?.saveNow,null,{timeout:20000});
+                await p.evaluate(()=>window.AstralB5Local.saveNow());
+                const before=await p.evaluate(([a,b])=>[localStorage.getItem(a),localStorage.getItem(b)],[legacyKey,b5]);assert.ok(before.every(Boolean));
+                await p.evaluate(async ticket=>{const {createOutboundTransfer}=await import('/cp-r2/astral-huolto-siirto-v1.mjs'),{stageTransfer}=await import('/cp-r2/transport.mjs');const component={id:'DVR-7',geometryId:'test-laser',mount:{coordinateSystem:'xyz',units:'source-model-units',matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},mesh:[{name:'laser-fixture',points:[[0,0,0],[.1,0,0],[0,.1,0]],faces:[[0,1,2]]}],connections:[]};const status={capacity:1,count:1,slot:{id:component.id,geometry:component.geometryId},detached:[{id:component.id,geometry:component.geometryId}]};stageTransfer({transfer:createOutboundTransfer({status,component,ticketId:ticket}),storage:sessionStorage});},ticket);
+                await p.goto(url+'&astral-transfer='+encodeURIComponent(ticket));
+                await p.waitForFunction(()=>window.AstralCPR2XYZImporter?.getStatus().ready&&document.getElementById('cp-r2-inbox'),null,{timeout:20000});
+                assert.equal(await p.evaluate(()=>window.AstralMaintenanceClean01?.scope),'ticket-session');
+                assert.equal(await p.evaluate(()=>window.AstralB2Bridge.exportProject().scene.objects.length),0);
+                await p.getByRole('button',{name:'Luo muokattava 3D-kopio',exact:true}).tap();
+                await p.waitForFunction(t=>window.AstralB2Bridge.exportProject().scene.objects.some(o=>o.reactorCopy?.ticketId===t),ticket,{timeout:10000});
+                const imported=await p.evaluate(()=>({objects:window.AstralB2Bridge.exportProject().scene.objects.map(o=>({ticket:o.reactorCopy?.ticketId,part:o.reactorCopy?.partId})),native:window.AstralB6Editor.getNativeStrokes().length,oneCanvas:document.querySelectorAll('#astral-3d-canvas').length}));
+                assert.deepEqual(imported.objects,[{ticket,part:'DVR-7'}]);assert.equal(imported.native,1);assert.equal(imported.oneCanvas,1);
+                await p.evaluate(()=>window.AstralB5Local.saveNow());
+                await p.reload();await p.waitForFunction(t=>window.AstralB2Bridge?.exportProject().scene.objects.some(o=>o.reactorCopy?.ticketId===t),ticket,{timeout:20000});
+                const relayKey='astral.cp-r3j.relay.v1.'+ticket+'.ack';await p.evaluate(k=>localStorage.setItem(k,'relay-probe'),relayKey);
+                await p.goto(url);
+                const after=await p.evaluate(([a,b,c])=>{const x=[localStorage.getItem(a),localStorage.getItem(b),localStorage.getItem(c)];localStorage.removeItem(c);return x},[legacyKey,b5,relayKey]);
+                assert.deepEqual(after,[...before,'relay-probe']);assert.deepEqual(errors,[]);
+                console.log('MAINT_CLEAN01_BROWSER_PASS '+JSON.stringify({blankBeforeImport:true,onlyTransferredPart:true,oneCanvas:true,sameTicketReload:true,oldDraftPreserved:true,relayPreserved:true,syntheticMesh:true,physicalPhone:false}));
+              }finally{await serviceContext.close();}
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
-          timeout 220s node test.cjs
+          timeout 360s node test.cjs
