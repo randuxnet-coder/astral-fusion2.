@@ -1,7 +1,7 @@
-name: ALFA04a adventure signature to home and full regressions
+name: ALFA06 interactive home native demonstrations and full regressions
 on:
   push:
-    branches: [experiments/alfa01-signature]
+    branches: [experiments/alfa06-interactive-home]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -147,7 +147,45 @@ jobs:
               try{const sig=await sigContext.newPage(),sigErrors=[];sig.on('pageerror',e=>sigErrors.push(e.message));await sig.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());for(const [view,lang,size] of [['2d','fi',{width:393,height:873}],['3d','fi',{width:393,height:873}],['2d','en',{width:873,height:393}],['3d','en',{width:873,height:393}]]){await sig.setViewportSize(size);await sig.goto('http://127.0.0.1:8765/liitutaulu/?terrain02=1&view='+view+'&lang='+lang,{waitUntil:'domcontentloaded'});await sig.waitForFunction(v=>document.getElementById('stage')?.dataset.view===v,view,{timeout:30000});const link=sig.locator('#astral-board-observatory-signature'),target=lang==='en'?'/observatorio/en.html':'/observatorio/';assert.equal(await link.count(),1);assert.equal(await link.getAttribute('href'),target);const visible=await link.evaluate(e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,n=document.getElementById('nose'),nr=n.getBoundingClientRect(),nx=nr.x+nr.width/2,ny=nr.y+nr.height/2;return {height:r.height,within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:e.contains(document.elementFromPoint(x,y)),ownerNotIntercepted:!e.contains(document.elementFromPoint(nx,ny))};});console.log('ALFA01_SIGNATURE_TARGET '+JSON.stringify({view,lang,...visible}));assert.ok(visible.height>=44&&visible.within&&visible.hit&&visible.ownerNotIntercepted);await link.tap({timeout:6000});await sig.waitForURL(u=>u.pathname===target,{timeout:10000});}assert.deepEqual(sigErrors,[]);console.log('ALFA01_SIGNATURE_BROWSER_PASS');}finally{await sigContext.close();}
               const gameContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
               try{const game=await gameContext.newPage(),gameErrors=[],external=[];game.on('pageerror',e=>gameErrors.push(e.message));await game.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():(external.push(r.request().url()),r.abort()));for(const [lang,size] of [['fi',{width:393,height:873}],['en',{width:873,height:393}]]){await game.setViewportSize(size);const home='/observatorio/'+(lang==='en'?'en.html':'');await game.goto('http://127.0.0.1:8765'+home);await game.locator('#obs-adventure a').tap();await game.waitForURL(u=>u.pathname==='/observatorio/seikkailu.html');const image=()=>game.locator('#scene').evaluate(i=>({loaded:i.complete&&i.naturalWidth>0,src:i.src.slice(0,30)}));await game.waitForFunction(()=>document.getElementById('scene').complete&&document.getElementById('scene').naturalWidth>0);assert.ok((await image()).loaded);await game.getByRole('button',{name:'Tutki kaukoputkea',exact:true}).last().tap();assert.match(await game.locator('#inventory').textContent(),/Vihje löydetty/);await game.getByRole('button',{name:'Jatka taikurin teltalle',exact:true}).tap();await game.waitForFunction(()=>document.getElementById('scene').complete&&document.getElementById('scene').naturalWidth>0);assert.ok((await image()).loaded);await game.getByRole('button',{name:'☾ Kuu',exact:true}).tap();assert.match(await game.locator('#message').textContent(),/ei reagoi/);await game.getByRole('button',{name:'✦ Tähti',exact:true}).tap();assert.match(await game.locator('#inventory').textContent(),/arvoitus ratkaistu/);await game.getByRole('button',{name:'Aloita alusta',exact:true}).tap();assert.equal(await game.locator('#inventory').textContent(),'Vihjeitä: 0');assert.equal(await game.evaluate(()=>localStorage.length+sessionStorage.length),0);await game.locator('#obs-adv-return').tap();await game.waitForURL(u=>u.pathname===home);await game.locator('#obs-adventure a').tap();await game.waitForURL(u=>u.pathname==='/observatorio/seikkailu.html');const signature=game.locator('#obs-adv-signature');assert.equal(await signature.getAttribute('href'),'/aloita/');assert.ok((await signature.boundingBox()).height>=44);await signature.tap();await game.waitForURL(u=>u.pathname==='/aloita/');console.log('ALFA04a_SIGNATURE_HOME_PASS '+JSON.stringify({lang,viewport:size}));console.log('ALFA04_ADVENTURE_BROWSER_PASS '+JSON.stringify({lang,viewport:size,clue:true,wrongAnswer:true,solved:true,reset:true,return:true,storageUnchanged:true}));}assert.deepEqual(gameErrors,[]);assert.deepEqual(external,[]);}finally{await gameContext.close();}
+              const homeContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              try{
+                const home=await homeContext.newPage(),err=[],requests=[];
+                home.on('pageerror',e=>err.push(e.message));
+                home.on('request',r=>requests.push(r.url()));
+                await homeContext.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+                const base='http://127.0.0.1:8765';
+                await home.goto(base+'/');
+                const snapshot=()=>home.evaluate(()=>({local:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),session:Object.fromEntries(Object.keys(sessionStorage).sort().map(k=>[k,sessionStorage.getItem(k)]))}));
+                await home.evaluate(()=>{localStorage.setItem('astral.3d.draft.02cl.v1','showcase-original-draft');sessionStorage.setItem('showcase-original-session','preserve');});
+                const original=await snapshot();
+                assert.equal(await home.locator('#astral-showcase article').count(),7);
+                assert.equal(await home.locator('#astral-showcase article').last().getAttribute('data-demo'),'landscape');
+                assert.equal(await home.locator('#astral-showcase iframe').count(),0);
+                assert.ok(await home.locator('nav.choices a[href="/reaktori/"]').count());
+                assert.ok(await home.locator('nav.choices a[href="/liitutaulu/"]').count());
+                assert.ok(await home.locator('nav.choices a[href="/tarot/"]').count());
+                const stage=kind=>home.locator('#astral-showcase article[data-demo="'+kind+'"]');
+                const open=async kind=>{await stage(kind).locator('button[data-preview]').tap();assert.equal(await home.locator('#astral-showcase iframe').count(),1);const h=await stage(kind).locator('iframe').elementHandle();return await h.contentFrame();};
+                let f=await open('landscape');
+                try{await f.waitForFunction(()=>window.AstralAlfaFlight03?.status().frames>=3||window.AstralAlfaFlight03?.status().error,null,{timeout:45000});}catch(e){console.log('ALFA06_LANDSCAPE_BOOT '+JSON.stringify(await f.evaluate(()=>({show:window.AstralShowcase,dry:window.AstralDrySiteNative02?.status(),flight:window.AstralAlfaFlight03?.status(),board:window.AstralBoard3D?.getStatus()}))),err);throw e;}
+                const dry=await f.evaluate(async()=>({scope:window.AstralPreviewStorageUI03b.scope,site:window.AstralDrySiteNative02.status().parts,water:window.AstralDrySiteNative02.status().water,flight:window.AstralAlfaFlight03.status(),blocked:(await fetch('/api/rabbit-board',{method:'POST',body:'{}'})).status,isolated:localStorage.getItem('astral.3d.draft.02cl.v1')!=='showcase-original-draft',analytics:!!window.__astralAnalyticsLoaded}));
+                assert.equal(dry.scope,'showcase');assert.equal(dry.site,111);assert.equal(dry.water,false);assert.ok(dry.flight.frames>=3&&!dry.flight.error&&dry.flight.parts>81);assert.equal(dry.blocked,403);assert.ok(dry.isolated&&!dry.analytics);
+                console.log('ALFA06_LANDSCAPE_PASS '+JSON.stringify(dry));
+                await home.setViewportSize({width:873,height:393});
+                assert.ok(await stage('landscape').locator('iframe').isVisible());
+                await home.setViewportSize({width:393,height:873});
+                f=await open('observatory');
+                await f.waitForFunction(()=>document.getElementById('scene')?.complete&&document.getElementById('scene')?.naturalWidth>0,null,{timeout:20000});
+                assert.equal(await f.evaluate(()=>window.AstralShowcase?.active),true);
+                await f.getByRole('button',{name:'Tutki kaukoputkea',exact:true}).last().tap();
+                assert.match(await f.locator('#inventory').textContent(),/Vihje löydetty/);
+                await stage('observatory').getByRole('button',{name:'Sulje',exact:true}).tap();
+                assert.equal(await home.locator('#astral-showcase iframe').count(),0);assert.deepEqual(await snapshot(),original);
+                assert.equal(requests.filter(u=>u.includes('/api/rabbit-board')).length,0);
+                assert.deepEqual(err,[]);
+                console.log('ALFA06_HOME_BROWSER_PASS '+JSON.stringify({sevenNativeEntries:true,landscapeAutoplay:true,oneFrame:true,portraitLandscape:true,observatoryClue:true,localAndSessionPreserved:true,physicalPhone:false}));
+              }finally{await homeContext.close();}
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
-          timeout 220s node test.cjs
+          timeout 360s node test.cjs
