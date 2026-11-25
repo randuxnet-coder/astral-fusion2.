@@ -1,0 +1,77 @@
+name: ANIM01f native board browser preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/anim01f-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c8d8b4b31f40ef4bfd7dea54b340891f9ee8ef61
+          persist-credentials: false
+      - name: Install declared dependency
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Full original regression and native preview assembly
+        run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build
+      - name: Install supported browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/anim01f"
+          cd "$RUNNER_TEMP/anim01f"
+          npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Native browser touch and persistence test
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/anim01f-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          cd "$RUNNER_TEMP/anim01f"
+          cat > test.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try{
+              const context=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              const page=await context.newPage(),errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+              const url='http://127.0.0.1:8765/liitutaulu/';
+              const draft=JSON.stringify({version:1,planes:[{id:1,yaw:0,pitch:0}],strokes:[{plane:1,shape:'line',points:[[0,0,0],[.1,.1,.1]],color:'#ffffff',width:.008}]});
+              await page.addInitScript(d=>{if(!localStorage.getItem('astral.3d.draft.02cl.v1'))localStorage.setItem('astral.3d.draft.02cl.v1',d)},draft);
+              await page.goto(url+'?grabTest=1',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>window.AstralGrabPreview?.status().drawn>0&&window.AstralGrabPreview.status().native.active,null,{timeout:45000});
+              const read=()=>page.evaluate(()=>window.AstralGrabPreview.status());
+              const before=await read();
+              assert.equal(before.native.renderer==='webgl'||before.native.renderer==='canvas',true);
+              const h=await page.evaluate(()=>{const A=window.AstralGrabPreview,id=A.handIds()[6];return {id,...A.screen(id)}});
+              const session=await context.newCDPSession(page);
+              const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
+              await touch('touchStart',[[1,h.x,h.y]]);
+              await touch('touchMove',[[1,h.x+20,h.y-8]]);
+              await page.waitForTimeout(100);
+              const edited=await read();assert.equal(edited.editing,true);assert.ok(edited.selected);assert.notDeepEqual(edited.points,before.points);
+              await touch('touchStart',[[1,h.x+20,h.y-8],[2,h.x+100,h.y+50]]);
+              await touch('touchMove',[[1,h.x+22,h.y-8],[2,h.x+120,h.y+50]]);
+              const cam=await read();assert.equal(cam.gesture,'camera');assert.equal(cam.selected,edited.selected);assert.deepEqual(cam.points,edited.points);assert.ok(cam.gestureCount>0);
+              await touch('touchEnd',[[1,h.x+22,h.y-8]]);
+              await touch('touchMove',[[1,h.x+30,h.y-8]]);
+              await touch('touchEnd',[]);
+              const after=await read();assert.equal(after.gesture,'paused');assert.equal(after.selected,edited.selected);
+              await page.locator('#anim01f-commit').click();assert.equal((await read()).editing,false);
+              await page.locator('#anim01f-undo').click();assert.deepEqual((await read()).points,before.points);
+              await page.setViewportSize({width:873,height:393});await page.waitForTimeout(300);
+              const boxes=await page.evaluate(()=>({canvas:document.getElementById('astral-3d-canvas').getBoundingClientRect().toJSON(),panel:document.getElementById('anim01f-panel').getBoundingClientRect().toJSON()}));
+              assert.ok(boxes.canvas.height>80&&boxes.panel.bottom<=393&&boxes.canvas.bottom<=boxes.panel.top+8);
+              assert.equal(await page.evaluate(()=>localStorage.getItem('astral.3d.draft.02cl.v1')),draft);
+              console.log('ANIM01F_BROWSER '+JSON.stringify({renderer:before.native.renderer,originalParts:11,touchDrag:true,pairedCamera:true,undo:true,landscapeLayout:true,draftUnchanged:true,errors,physicalPhone:false}));
+              await context.close();
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          timeout 140s node test.cjs
