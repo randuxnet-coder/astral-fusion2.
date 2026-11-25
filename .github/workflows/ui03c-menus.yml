@@ -1,4 +1,4 @@
-name: UI03d6a magnet regression (corrected test argument)
+name: UI03d6b magnet target sizing and diagnostics
 on:
   push:
     branches: [experiments/ui03d6-magnet]
