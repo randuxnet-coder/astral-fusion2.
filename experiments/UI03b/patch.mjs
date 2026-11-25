@@ -1,4 +1,4 @@
-import fs from 'node:fs';import assert from 'node:assert/strict';import cp from 'node:child_process';
+import fs from 'node:fs';import assert from 'node:assert/strict';import cp from 'node:child_process';import vm from 'node:vm';
 const d='dist/liitutaulu/',menuPath=d+'ui01c.js',htmlPath=d+'index.html';let menu=fs.readFileSync(menuPath,'utf8'),html=fs.readFileSync(htmlPath,'utf8');
 function once(s,a,b){assert.equal(s.split(a).length,2,'anchor '+a.slice(0,140));return s.replace(a,b);}
 // Reuse the existing UI01c owner and native menu triggers. No additional controller.
@@ -12,7 +12,11 @@ fs.writeFileSync(menuPath,menu);cp.execFileSync(process.execPath,['--check',menu
 // Install preview-scoped storage before ANY native board script can run.
 const storage=fs.readFileSync('experiments/UI03b/preview-storage.js','utf8');
 const guard="(location.hostname.endsWith('-randuxnet-4977.vercel.app')||['127.0.0.1','localhost'].includes(location.hostname))&&['uiTest','sharkTest','placeTest'].every(k=>new URLSearchParams(location.search).get(k)==='1')";
-assert.ok(html.includes('<head>'));html=once(html,'<head>','<head>\\n<script id="ui03-preview-storage">if('+guard+'){'+storage+'}\\n</script>');
+const inline='if('+guard+'){'+storage+'}\n';
+// Validate the actual embedded script, not just its original source file.
+new vm.Script(inline,{filename:'ui03-preview-storage.inline.js'});
+assert.ok(html.includes('<head>'));html=once(html,'<head>','<head>\n<script id="ui03-preview-storage">'+inline+'</script>');
+const inserted=html.match(/<script id="ui03-preview-storage">([\s\S]*?)<\/script>/)?.[1];assert.equal(inserted,inline);new vm.Script(inserted);
 fs.writeFileSync(htmlPath,html);
 cp.execFileSync(process.execPath,['--check','experiments/UI03b/preview-storage.js']);
 console.log('UI03b INTEGRATION PASS: unified existing menu launcher and isolated preview storage; physical browser pending');
