@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 14b1ee6776334993392499af37355976900ccf17
+          ref: acd9a06b178cd3920889a558ec0213a934bea54a
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -94,15 +94,16 @@ jobs:
               await page.locator('#sh01e-dock').getByRole('button',{name:'Valikot',exact:true}).tap({timeout:6000});
               await page.waitForFunction(()=>document.body.classList.contains('ui01c-menu-mode'),null,{timeout:6000});
               const launchers=await page.evaluate(()=>[...document.querySelectorAll('#ui03-menu-launchers button:not(:disabled)')].map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {key:b.dataset.menu,height:r.height,visible:!!hit&&b.contains(hit)}}));
-              console.log('UI03_MENU_LAUNCHERS '+JSON.stringify(launchers));assert.ok(launchers.length>=4&&launchers.every(x=>x.height>=44&&x.visible));
-              const menus=[['models','k04h-panel'],['tools','astral-d16h-menu'],['outfits','astral-d16s-panel'],['tricks','astral-d16r-panel'],['ufo','astral-ufo-d17a'],['edit','cz-panel'],['dock','b5-dock-content'],['notes','sheet']];
+              console.log('UI03_MENU_LAUNCHERS '+JSON.stringify(launchers));assert.ok(launchers.length===9&&launchers.every(x=>x.height>=44&&x.visible));
+              const menus=[['models','k04h-panel'],['tools','astral-d16h-menu'],['outfits','astral-d16s-panel'],['tricks','astral-d16r-panel'],['ufo','astral-ufo-d17a'],['edit','cz-panel'],['dock','b5-dock-content'],['notes','sheet'],['views','astral-architect-panel-d14n']];
               const menuResults=[];
               for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){
                 await page.setViewportSize(size);
                 for(const [key,id] of menus){
+                  const beforeView=key==='views'?await page.evaluate(()=>window.AstralArchitectD14N.status()):null;
                   await page.locator('#ui03-menu-launchers button[data-menu='+key+']').tap({timeout:6000});
                   await page.waitForFunction(key=>document.body.dataset.ui01cPanel===key,key,{timeout:6000});
-                  if(['edit','notes','dock'].includes(key))await page.waitForFunction(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),h=document.getElementById('ui01c-bar').getBoundingClientRect();return e.matches(':popover-open')&&r.top>=h.bottom-1&&r.bottom<=innerHeight+1;},id,{timeout:6000});
+                  if(['edit','notes','dock','views'].includes(key))await page.waitForFunction(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),h=document.getElementById('ui01c-bar').getBoundingClientRect();return e.matches(':popover-open')&&r.top>=h.bottom-1&&r.bottom<=innerHeight+1;},id,{timeout:6000});
                   const info=await page.locator('#'+id).evaluate(e=>{
                     const r=e.getBoundingClientRect(),header=document.getElementById('ui01c-bar').getBoundingClientRect();
                     const usable=[...e.querySelectorAll('button,summary,select,input,textarea')].filter(b=>{const q=b.getBoundingClientRect(),x=q.x+q.width/2,y=q.y+q.height/2;return !b.disabled&&q.width>0&&q.height>0&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&!b.closest('[inert]')&&b.contains(document.elementFromPoint(x,y));});
@@ -113,11 +114,12 @@ jobs:
                   assert.ok(info.width>0&&info.height>0&&!info.inert&&!info.hidden&&info.display!=='none'&&info.usable>0,'menu unavailable: '+key);
                   await page.locator('#ui01c-bar').getByRole('button',{name:'Sulje valikko'}).tap({timeout:6000});
                   await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='none',null,{timeout:6000});
-                  if(['edit','notes','dock'].includes(key))assert.equal(await page.locator('#'+id).evaluate(e=>e.hidden&&!e.matches(':popover-open')&&!e.hasAttribute('popover')),true,'native menu top layer not released');
+                  if(['edit','notes','dock','views'].includes(key))assert.equal(await page.locator('#'+id).evaluate(e=>e.hidden&&!e.matches(':popover-open')&&!e.hasAttribute('popover')),true,'native menu top layer not released');
+                  if(key==='views'){assert.deepEqual(await page.evaluate(()=>window.AstralArchitectD14N.status()),beforeView,'opening and closing views must preserve camera and architecture state');console.log('UI03_VIEWS_CAMERA_PRESERVED '+orientation);}
                   menuResults.push({orientation,key,usable:info.usable});
                 }
               }
-              assert.equal(menuResults.length,16);
+              assert.equal(menuResults.length,18);
               console.log('UI03_NATIVE_MENUS_PASS '+JSON.stringify(menuResults));
               await page.setViewportSize({width:393,height:873});
               await page.locator('#ui01c-bar').getByRole('button',{name:'Palaa haitestiin'}).tap({timeout:6000});
