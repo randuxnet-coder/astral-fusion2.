@@ -2,7 +2,7 @@
 // Coordinates and scale are artistic, not surveyed; red point is a visual reference only.
 (function(root){'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const ridge=(x,z)=>.70*Math.exp(-((z+1.95)/2.1)**2)*(.82+.18*Math.cos(.75*x));
+const ridge=(x,z)=>.70*Math.exp(-(((z+1.95)/2.1)**2))*(.82+.18*Math.cos(.75*x));
 const pathZ=x=>2.8+.32*Math.sin(.62*x);
 const pathDistance=(x,z)=>Math.abs(z-pathZ(x));
 const elevation=(x,z)=>{
