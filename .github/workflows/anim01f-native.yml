@@ -14,8 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c8d8b4b31f40ef4bfd7dea54b340891f9ee8ef61
+          ref: 32df78dd76039b5f59dc2e910f88f252eb50d91d
           persist-credentials: false
+      - name: Reproduce solver failure and verify corrected bound
+        run: node experiments/ANIM01f/test-convergence.mjs
       - name: Install declared dependency
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Full original regression and native preview assembly
@@ -45,7 +47,7 @@ jobs:
               const draft=JSON.stringify({version:1,planes:[{id:1,yaw:0,pitch:0}],strokes:[{plane:1,shape:'line',points:[[0,0,0],[.1,.1,.1]],color:'#ffffff',width:.008}]});
               await page.addInitScript(d=>{if(!localStorage.getItem('astral.3d.draft.02cl.v1'))localStorage.setItem('astral.3d.draft.02cl.v1',d)},draft);
               await page.goto(url+'?grabTest=1',{waitUntil:'domcontentloaded'});
-              await page.waitForFunction(()=>window.AstralGrabPreview?.status().drawn>0&&window.AstralGrabPreview.status().native.active,null,{timeout:45000});
+              await page.waitForFunction(()=>window.AstralGrabPreview?.status().ready===true&&window.AstralGrabPreview.status().drawn>0&&window.AstralGrabPreview.status().native.active,null,{timeout:45000});
               const read=()=>page.evaluate(()=>window.AstralGrabPreview.status());
               const before=await read();
               assert.equal(before.native.renderer==='webgl'||before.native.renderer==='canvas',true);
@@ -54,20 +56,27 @@ jobs:
               const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
               await touch('touchStart',[[1,h.x,h.y]]);
               await touch('touchMove',[[1,h.x+20,h.y-8]]);
-              await page.waitForTimeout(100);
-              const edited=await read();assert.equal(edited.editing,true);assert.ok(edited.selected);assert.notDeepEqual(edited.points,before.points);
+              await page.waitForFunction(()=>window.AstralGrabPreview.status().moveCount>0,null,{timeout:5000});
+              const edited=await read();console.log('FIRST_DRAG '+JSON.stringify({hand:h,selected:edited.selected,gesture:edited.gesture,lastMove:edited.lastMove,blocked:edited.blocked,native:edited.native,errors}));assert.equal(edited.editing,true);assert.equal(edited.selected,h.id);assert.equal(edited.lastMove.ok,true);assert.notDeepEqual(edited.points,before.points);
               await touch('touchStart',[[1,h.x+20,h.y-8],[2,h.x+100,h.y+50]]);
               await touch('touchMove',[[1,h.x+22,h.y-8],[2,h.x+120,h.y+50]]);
-              const cam=await read();assert.equal(cam.gesture,'camera');assert.equal(cam.selected,edited.selected);assert.deepEqual(cam.points,edited.points);assert.ok(cam.gestureCount>0);
-              await touch('touchEnd',[[1,h.x+22,h.y-8]]);
-              await touch('touchMove',[[1,h.x+30,h.y-8]]);
+              await page.waitForFunction(()=>window.AstralGrabPreview.status().gestureCount>0,null,{timeout:5000});
+              const cam=await read();console.log('PAIR '+JSON.stringify({gesture:cam.gesture,selected:cam.selected,native:cam.native,gestureCount:cam.gestureCount,errors}));assert.equal(cam.gesture,'camera');assert.equal(cam.selected,edited.selected);assert.deepEqual(cam.points,edited.points);assert.ok(cam.gestureCount>0);
+              await touch('touchEnd',[]);
+              await page.waitForFunction(()=>window.AstralGrabPreview.status().gesture==='paused',null,{timeout:5000});
+              const paused=await read();assert.deepEqual(paused.points,edited.points);assert.equal(paused.selected,h.id);
+              const next=await page.evaluate(id=>window.AstralGrabPreview.screen(id),h.id);
+              await touch('touchStart',[[3,next.x,next.y]]);
+              await touch('touchMove',[[3,next.x+8,next.y-4]]);
+              await page.waitForFunction(n=>window.AstralGrabPreview.status().moveCount>n,cam.moveCount,{timeout:5000});
+              const continued=await read();console.log('RESUME '+JSON.stringify({gesture:continued.gesture,lastMove:continued.lastMove,selected:continued.selected,errors}));assert.equal(continued.lastMove.ok,true);assert.notDeepEqual(continued.points,paused.points);
               await touch('touchEnd',[]);
               const after=await read();assert.equal(after.gesture,'paused');assert.equal(after.selected,edited.selected);
               await page.locator('#anim01f-commit').click();assert.equal((await read()).editing,false);
               await page.locator('#anim01f-undo').click();assert.deepEqual((await read()).points,before.points);
               await page.setViewportSize({width:873,height:393});await page.waitForTimeout(300);
               const boxes=await page.evaluate(()=>({canvas:document.getElementById('astral-3d-canvas').getBoundingClientRect().toJSON(),panel:document.getElementById('anim01f-panel').getBoundingClientRect().toJSON()}));
-              assert.ok(boxes.canvas.height>80&&boxes.panel.bottom<=393&&boxes.canvas.bottom<=boxes.panel.top+8);
+              console.log('LANDSCAPE '+JSON.stringify(boxes));assert.ok(boxes.canvas.height>80&&boxes.panel.bottom<=393&&boxes.canvas.bottom<=boxes.panel.top+8);
               assert.equal(await page.evaluate(()=>localStorage.getItem('astral.3d.draft.02cl.v1')),draft);
               console.log('ANIM01F_BROWSER '+JSON.stringify({renderer:before.native.renderer,originalParts:11,touchDrag:true,pairedCamera:true,undo:true,landscapeLayout:true,draftUnchanged:true,errors,physicalPhone:false}));
               await context.close();
