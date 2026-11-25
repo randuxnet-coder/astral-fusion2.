@@ -1,0 +1,93 @@
+name: UI03a common menu policy and native browser
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ui03a-menus.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6a635e696bba9abd85ba16e17d7b3e9669baba29
+          persist-credentials: false
+      - name: Context and menu policy matrix
+        run: node experiments/UI03a/test-ui03a.mjs
+      - name: Install declared dependency
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Preserve all previous build regressions and integrate UI03a
+        run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build
+      - name: Install supported browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/ui03a"
+          cd "$RUNNER_TEMP/ui03a"
+          npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Real board contextual bar and menu arbitration
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/ui03a-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          cd "$RUNNER_TEMP/ui03a"
+          cat > test.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try{
+              const context=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+              await page.goto('http://127.0.0.1:8765/liitutaulu/?view=3d&sharkTest=1&placeTest=1&uiTest=1',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>window.AstralQuickUI02a?.status?.().version==='UI03a'&&document.querySelector('#sh01e-dock:not([hidden])')&&window.AstralBoard3D?.getStatus()?.active,null,{timeout:45000});
+              const read=()=>page.evaluate(()=>window.AstralQuickUI02a.status());
+              // Exercise the real existing quick-bar controller in the actual
+              // board; deterministic fixtures model competing context providers.
+              await page.evaluate(()=>{
+                const Q=window.AstralQuickUI02a;
+                window.__ui03fixture={idle:true,record:true,place:false,clicks:[]};
+                const f=window.__ui03fixture;
+                const provider=(key,context)=>({read:()=>({visible:f[key],context,title:key,actions:[{id:'accept',label:'Hyväksy',run:()=>f.clicks.push(key+':accept')},{id:'cancel',label:'Peruuta',run:()=>{f[key]=false;f.clicks.push(key+':cancel')}}]})});
+                Q.register('test-idle',provider('idle','object'));
+                Q.register('test-record',provider('record','recording'));
+                Q.register('test-place',provider('place','placement'));
+                Q.register('test-fault',{read(){throw Error('fixture provider failure')}});
+              });
+              await page.waitForFunction(()=>window.AstralQuickUI02a.status().owner==='test-record',null,{timeout:6000});
+              await page.evaluate(()=>{window.__ui03fixture.place=true});
+              await page.waitForFunction(()=>window.AstralQuickUI02a.status().conflicts.includes('test-place'),null,{timeout:6000});
+              assert.equal((await read()).owner,'test-record');
+              assert.ok((await read()).faults.includes('test-fault'));
+              const targets=()=>page.evaluate(()=>[...document.querySelectorAll('#ui02a-quick button:not(:disabled)')].map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {id:b.dataset.id,height:r.height,visible:!!hit&&b.contains(hit)}}));
+              const portrait=await targets();console.log('UI03_PORTRAIT '+JSON.stringify(portrait));assert.ok(portrait.length>=2&&portrait.every(x=>x.height>=44&&x.visible));
+              await page.locator('#ui02a-quick button[data-id=accept]').tap({timeout:5000});
+              assert.deepEqual(await page.evaluate(()=>window.__ui03fixture.clicks),['record:accept']);
+              await page.locator('#ui02a-quick button[data-id=cancel]').tap({timeout:5000});
+              await page.waitForFunction(()=>window.AstralQuickUI02a.status().owner==='test-place',null,{timeout:6000});
+              await page.setViewportSize({width:873,height:393});
+              await page.waitForTimeout(300);
+              const landscape=await targets();console.log('UI03_LANDSCAPE '+JSON.stringify(landscape));assert.ok(landscape.length>=2&&landscape.every(x=>x.height>=44&&x.visible));
+              await page.locator('#ui02a-quick button[data-id=cancel]').tap({timeout:5000});
+              await page.waitForFunction(()=>window.AstralQuickUI02a.status().owner==='test-idle',null,{timeout:6000});
+              await page.evaluate(()=>{for(const id of ['test-idle','test-record','test-place','test-fault'])window.AstralQuickUI02a.unregister(id)});
+              await page.setViewportSize({width:393,height:873});
+              // Open existing native menu mode, not a fabricated replacement.
+              await page.locator('#sh01e-dock').getByRole('button',{name:'Valikot',exact:true}).tap({timeout:6000});
+              await page.waitForFunction(()=>document.body.classList.contains('ui01c-menu-mode'),null,{timeout:6000});
+              await page.locator('#k04h-toggle').tap({timeout:6000});
+              await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='models',null,{timeout:6000});
+              await page.locator('#ui01c-bar').getByRole('button',{name:'Sulje valikko'}).tap({timeout:6000});
+              await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='none',null,{timeout:6000});
+              assert.equal(await page.locator('#k04h-panel').evaluate(x=>x.hidden&&x.inert),true);
+              await page.locator('#ui01c-bar').getByRole('button',{name:'Palaa haitestiin'}).tap({timeout:6000});
+              await page.waitForFunction(()=>document.body.classList.contains('sh01e-compact'),null,{timeout:6000});
+              console.log('UI03_BROWSER_PASS '+JSON.stringify({actualNativeBoard:true,fixtureProviders:true,transactionRetention:true,delegatedTaps:true,portrait,landscape,nativeModelMenu:true,returnToShark:true,errors,physicalPhone:false,storagePreservation:'not tested'}));
+              await context.close();
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          timeout 140s node test.cjs
