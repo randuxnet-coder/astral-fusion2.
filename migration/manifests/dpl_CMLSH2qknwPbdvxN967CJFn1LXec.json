@@ -1,0 +1,1924 @@
+{
+  "deploymentId": "dpl_CMLSH2qknwPbdvxN967CJFn1LXec",
+  "context": {
+    "totalFiles": 476,
+    "returnedFiles": 476,
+    "truncated": false
+  },
+  "files": [
+    {
+      "path": "src/api/rabbit-board-impl.mjs",
+      "uid": "0144a27db2676e131a54d1f2ed9d5941cd2b6644"
+    },
+    {
+      "path": "src/api/rabbit-board.js",
+      "uid": "343ee9364cf023f0a4852faa65e377200de99de6"
+    },
+    {
+      "path": "src/api/rabbit-core.js",
+      "uid": "4ac2d54356f4d5d95922267ba905918117348f89"
+    },
+    {
+      "path": "src/api/rabbit-frames.js",
+      "uid": "7a8097cd0c6f7e439d7d8c417b2809fd075eb78e"
+    },
+    {
+      "path": "src/api/rabbit-guard.js",
+      "uid": "4ba6a989768796a4592638c4125a21c86a328cf1"
+    },
+    {
+      "path": "src/api/rabbit-history.js",
+      "uid": "e2574f230fe95e2270ec56509add209e0494e3a7"
+    },
+    {
+      "path": "src/api/rabbit-moderate-impl.mjs",
+      "uid": "ef1d02c92955095d12a9c13767c298121e018363"
+    },
+    {
+      "path": "src/api/rabbit-moderate.js",
+      "uid": "36e1d98454c8509313f1d1e92a8df12f4ba19ba8"
+    },
+    {
+      "path": "src/api/rabbit-release-policy.mjs",
+      "uid": "47e17913d4f94aade67c9970c2fbfdd58f0749de"
+    },
+    {
+      "path": "src/api/rabbit-storage-policy.mjs",
+      "uid": "07173d4e0ca9ff451495e806f36af05e4a7bd922"
+    },
+    {
+      "path": "src/api/tarot-public.js",
+      "uid": "0a0fb7c62788a5a6945e9b3339a98101a1e48cf2"
+    },
+    {
+      "path": "src/api/tarot-questions.js",
+      "uid": "a53e8bc3d2cd32d028d72a142fa4c83e62501f48"
+    },
+    {
+      "path": "src/api/tarot-rabbit.js",
+      "uid": "c9d4dc02fd8e18ad99baa1bd6466b56c673c653f"
+    },
+    {
+      "path": "src/api/tarot.js",
+      "uid": "2941e32a44bbdd179820560bd0231da2f119db87"
+    },
+    {
+      "path": "src/board-source/asset-manifest.json",
+      "uid": "0a6d6def2069503086025a4235f95466835f545a"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/02cz-3d.js",
+      "uid": "6155d0e8f0c11c3b303493c4005abcafc0cebc88"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/02cz.css",
+      "uid": "3b5effdacdf96777168679b1be43185f36e8de1c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/anchor-drag-b13c10.js",
+      "uid": "abc99503da0419e0a76f2629adefd3473ffbca55"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/animation-examples-d14e.js",
+      "uid": "771b50184d6f236d8611ef69f57afe25a329c22d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/animator-d05a.js",
+      "uid": "829d5c19e9aefe664a9742af74b2f32acd10cf78"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/app.js",
+      "uid": "b76ad1113ccb1f887a7f6a53bd2a35b43d8dbc1c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/architecture-d14a.js",
+      "uid": "e7dd73f9ace06b1a64a6cd987d7cde5a0e3775e4"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-96-osaa-havainne.png",
+      "uid": "7be4e5527edbd0fb088ddcfd5951bbdf8f448ae5"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-96-ref.js",
+      "uid": "bb66ef05e273f2fce7492387b18f734978cf5fff"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-ab-geometry.js",
+      "uid": "59fbcccd175ca537d8cda15ee62c84db8fb4c515"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-honeycomb-v1.js",
+      "uid": "0d1a9257d1f48883cb166d5fc28978de78d13ae1"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-honeycomb-worker.js",
+      "uid": "38c9a7ce89fb6f3d46a75f2e61d5f5a5da1348d9"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-musta-aukko-kohdistus-esikatselu.webp",
+      "uid": "c47ec4cd457c2634a56cc822c924dd8d2ebd4a54"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-puzzle-csg-worker.js",
+      "uid": "6fc6ccd64c77e10bfa8a6c3b73b82c012ef39d1e"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-puzzle-csg.js",
+      "uid": "0df81623a4ca8d904ead912c35b89623a6c6c2d3"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-puzzle-v1.js",
+      "uid": "3d1aed0662b03a31191e1c02854a9a52d42b8c04"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-torus-cad.js",
+      "uid": "1c848b8285532c2e9a71ab113589048619e15db2"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/attachment-d08a.js",
+      "uid": "1bb68cbfdb1becf4b7dce5c91790a5d9dc683607"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/audience-home-d13.js",
+      "uid": "d32e3855f69100b2593c0f55842a9eba467d6b3b"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/basement-d15a.js",
+      "uid": "2b3f94dc39c19560877ffa0fc4691b6f42ec1caa"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/camera-navigation-d08e.js",
+      "uid": "8364abb18c4412d75fd16f84904f967081284bf3"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/campfire-d05b4.js",
+      "uid": "1b78e8a2b3a8c8a0c99a2cfb0216f7788ce70959"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/cat-joints.js",
+      "uid": "d13f9fada6fd7a4bfd044b4229f1cf45a3219c76"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/character-motion-d07c.js",
+      "uid": "aeb0d4c12e6370bbd3a26cc97c5caa47ac2b0cbd"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d06b.js",
+      "uid": "87daa5800b9a308187f309dc201ea9da90909adb"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d06c.js",
+      "uid": "9c0128ae2f5e81e297d9f679d4ea952cc7d84231"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07a.js",
+      "uid": "670bd28668723b892ad049bf24c1f955f915c710"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07b.js",
+      "uid": "27fadf72457ae2e7a191bef2e17f63f25610a249"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07c.js",
+      "uid": "2ab0e8efd51fb3cfa531e00c2aef93f99a2dab9f"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07d.js",
+      "uid": "a1a26c41418fb551f0c0a69f8f70237e5002c122"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07e.js",
+      "uid": "9562a61af10152f0fc1580d630ba5686bb8ae33b"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07f.js",
+      "uid": "7f68837f710bc75ae94cd9068c74468f330af1ca"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07g.js",
+      "uid": "1f5d8b8669b5dd8ce611af75ef7d3afdd5468c61"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08a.js",
+      "uid": "c57c9c357aef80749263525c919fa93cf5be0073"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08b.js",
+      "uid": "06979f1301121be9522e6beaf002061ad553c6ce"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08c0.js",
+      "uid": "9c23b69543b947a53f53a9ebafe75248861cb99f"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08c1.js",
+      "uid": "9d1594f3aaba3ac56af42ddc2d2b465ef13c67af"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08c2.js",
+      "uid": "d37669b8242fe05d0ca85f5aec0d5e4f675a4d08"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08d.js",
+      "uid": "5b23528d4709e6f03e44749e270a1eb9d7c25128"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08e.js",
+      "uid": "8503ae1ff30607f686e891206ab64836e11e8747"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08f.js",
+      "uid": "bb9d7216f1dd5edeac724c93fd685b4736ad8301"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/circus-logic-d08c2.js",
+      "uid": "7e0d30234388fd573736d4b74d810f49e6ae58b8"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/circus-show-d08d.js",
+      "uid": "ecab614a8cccf62145aab11182655c03c29e559c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/city-d06.js",
+      "uid": "d2e7c01e4cdc8b74e6496106a26aff16621db167"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16c-anchors.js",
+      "uid": "bdbb2bbcb859b4794c42926a12243e8255f35b20"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16e-controls.js",
+      "uid": "b2bb7513e0e45e9ac2843194b6192f504ee9dacd"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16g-follow.js",
+      "uid": "acb9fce86e0af7f17ae1f833be92915551e4e632"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16h-menus.js",
+      "uid": "501a7dfb81bdb3d5c23d4ea12df27e920968344b"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16i-auto.js",
+      "uid": "034681018b927b704cd77ecaeae0ea364873933a"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16j-house.js",
+      "uid": "403b5d1c831df1699ea560ed51392d953622c804"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16k-starter.js",
+      "uid": "1caa17c59140b88342f1d826b3eb2c08c307871a"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16l-assistant.js",
+      "uid": "32925f6c8ba9e84b9b158590cfce39edf3eab1c2"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16m-motion.js",
+      "uid": "62b0ddcda80f820adc139374b00591db6ea74f74"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16n-juggle.js",
+      "uid": "f1bbee2b1956befe0530b8901ff9c814cb812995"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16p-playback.js",
+      "uid": "96a94bb627d23da5055b4d76bb6aa5a5b967f14e"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16r-animation-browser.js",
+      "uid": "98aaebb5d470388ba8218e0f0e4358607d83411f"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16s-outfits.js",
+      "uid": "cdb008548367e9b6873cadea0c99e2983f7af348"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16t-skin.js",
+      "uid": "a8caa44c67a81740c42e5885679f20877a0f91ec"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16u-expression-hair.js",
+      "uid": "826e3ded2b741589662f5a7dc1660a9c8f8d65aa"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16v-magician.js",
+      "uid": "c8a2dcb2febd5592d3a25332da5ae12e51991c4e"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16w-finger-joints.js",
+      "uid": "036c7a380e6dc1926aec203ca749e76e4c29a025"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16y-top-nav.js",
+      "uid": "ba69112daf627dbef160cb0853791ceb956b2f45"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16z-visible-characters.js",
+      "uid": "b703bbff3e7a7cf188623893e61a72a8afed6d78"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16zb-magician-model.js",
+      "uid": "059e58d2b56c6cfde74a2317c9cbaf3cd889f449"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16zf-juggle-focus.js",
+      "uid": "15afc415bb4fd4d9961aff67a099af848daefac8"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16zk-project-library.js",
+      "uid": "acd4667b3b315ba623a3d776726d1f374cc06f37"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d17s-circus.js",
+      "uid": "2517e0697251655cd7bc070089a7711bc6bd45aa"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/daynight-d14i.js",
+      "uid": "cd96035f3248f5f4437cf446b03b5273437ee639"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-d01.js",
+      "uid": "e1bcba8e7a28f3d09d1cc2ae4144644211e7eb70"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-flight.js",
+      "uid": "f3f03d5001243b4765767852facbeaf720f85f99"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-joints.js",
+      "uid": "d2461eb4954fbfbafd684fc44ef22da170fc5b3c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-rider-d10.js",
+      "uid": "09b53d068eda821e2582e47717ffc085baebde38"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/excavation-d14e.js",
+      "uid": "d214c47a86ed0031001cb23c98995d23b377d7f4"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/gesture-d07e.js",
+      "uid": "c70d4dd3173c961a887673aceabb509443d25258"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/gravity-d08c0.js",
+      "uid": "4eefdf3344a47e714bf270541aa6e96db7f89494"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/hat-interaction-d09.js",
+      "uid": "6d2755d969656f6e36cfe2f50ba9525a6e0cf91d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/index.html",
+      "uid": "8ccb3c7ed42c33b1990d9054f1e48d44f70095a2"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/joint-d07f.js",
+      "uid": "b7912ef9000733cf6e32075f31fd6b1fb5acf8fb"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/joint-d07g.js",
+      "uid": "871a98c3498b82c44aac6174e610a6ad987700cb"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/juggling-d11.js",
+      "uid": "5a94ec9fb0c449a7bdff633255560c7feedcbf9a"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04cat.js",
+      "uid": "42cf9a9e921564720007779e49a9a0338f17eb2a"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04d-depth.js",
+      "uid": "6ee695dd5426bbd946b721d74d46ea31e0889600"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04f-pair.js",
+      "uid": "8671b09a51457a8825e6e96bc79554a364e7e85d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04g-snap.js",
+      "uid": "8ee510cb18b24e9ff4d5315863c031a668e34322"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04h-template.js",
+      "uid": "ea6aa608683da7b7951064763a5562c6e75ede7d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04l-fur.js",
+      "uid": "f0f5429c26410745cc15c00f0052a2595ea83299"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04m-image.js",
+      "uid": "c81cee5df3077ecbbff09bff9d483fe230d4685f"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04n-vitruvian.js",
+      "uid": "d4d34a25e107f9baa554a21b1728920e99a6eb42"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04o-puppet.js",
+      "uid": "d50b4377856aa06cd29ae5fd15c5772e8a93a726"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04t-image.js",
+      "uid": "1474e563fd3b1b66afea68190ecb9bc5a2e6c0b4"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04t-mobile.js",
+      "uid": "0187d2c211bb635a7fa31dddd494b4f2104ff73d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04v-print.js",
+      "uid": "e54f9da1bd7ed74728b1e94d0bfaef635c6fc4b5"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04w-workdesk.js",
+      "uid": "3d85dce360ba9d514dddcd4ebd92188b030f1892"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04x-original-reactor-pohja.js",
+      "uid": "bd814b87d4175a7dabb5d80c4c781d24dfb9b93d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04x-original-reactor.js",
+      "uid": "3906b6b8be2d92791f458739c3febb63c4a39b0c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k055g-tools.js",
+      "uid": "5c67b7362a8027a341a915d4f66d37545d7a57ca"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/landing-d06c.js",
+      "uid": "0762a8c9c91e6c267b46713961bb63d58a67064c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/landing-flight.js",
+      "uid": "bc42ce4f9268b0760c3e35b3570128aff6354ee7"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/magic-sewer-d15b.js",
+      "uid": "d3809bf6849d9197eafd1a5d9d9208353d474c33"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/magnet-xyz-b13c7.js",
+      "uid": "0e57a0c351b977885e8b4d7e65a3497f8a80e6f1"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/models-d16b.js",
+      "uid": "1e89d5aebf1e6c1d498e093361d2117b433b8e65"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/muistitaulu.js",
+      "uid": "ed524afd99e48b7282f39df4663321ef29e07c71"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/observer-d13b.js",
+      "uid": "765b4a4427e34e375aaa99090d25d5bba505e5c0"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/play-d07d.js",
+      "uid": "d54fe456952ca2d8e739f822a98054fe331caad9"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/presentation-d16d.js",
+      "uid": "47d618a5e49a22c74e82dba43e29b9ae1ea0e9aa"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/rabbit-tunnel-d08f.js",
+      "uid": "ae19822ada7f871c223b53b0c244853f9856a48b"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/recent-five-b13c9.js",
+      "uid": "56d688ba124c32ba157a22c4ae2de94a1d2f28f4"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/route-follow-d07b.js",
+      "uid": "fec097d8f9efc31477f398f16a57f5a3d9b8bd96"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/routes-d07a.js",
+      "uid": "3b4ec10b4193d0b39514f41bf808028c437dc3c2"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/scene-objects-d05b5.js",
+      "uid": "448753e48a937a97604d3df332d9251614514920"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/sequencer-d08b.js",
+      "uid": "76bfb03d3c65e9f5e4054b1b05aa735c826778e9"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/shortcuts-d14m.js",
+      "uid": "02a3e3e88370691aff00f4368b74be873228161d"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/tausta.webp",
+      "uid": "68d63f10b5ca933f2386c1574451b690187c678a"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/tent-d08c1.js",
+      "uid": "05086732287ecb5967cff409f4ed02c34aa11b88"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/terrain-d14b.js",
+      "uid": "2a42b2607a96932f2e5a59a6726f49b9d9de7ff0"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/terrain-d14c.js",
+      "uid": "2403580c7ca954beb9448c40a1d8d42738c4e1f7"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/three-mf-d12.js",
+      "uid": "f51b800c5e7ae2f10ea8e336489ebc13fc374c9f"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/ufo-d17a.js",
+      "uid": "a60129624c3d4bf717528af4c97e228893f482e1"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/vitruvian-man.webp",
+      "uid": "f4ef896474f024fe3d225ac7f02340c1ffbf5702"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/wizard-residence-d15c.js",
+      "uid": "e4e273d2547fa2a6686e85c77902e2f43a26407e"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/xyz-bridge-b13c8.js",
+      "uid": "927b4a5a575bcf182904c6c48bc7ede87e018f4c"
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/xyz-skin.js",
+      "uid": "82aa0bcedab94abbb4e77ca31f9dd9d8e628a4ac"
+    },
+    {
+      "path": "src/board-source/board/qa-audit.html",
+      "uid": "e20fb4037d3b8e7d369c15434a3fd282862ccb8f"
+    },
+    {
+      "path": "src/board-source/board/r6-diagnostics.js",
+      "uid": "e0346c2214691cdbdecbd2b350e028aa81fd89db"
+    },
+    {
+      "path": "src/board-source/board/r6-scene-launcher.js",
+      "uid": "1130fcb06d968d19bfae9b222017dbb16348bb71"
+    },
+    {
+      "path": "src/board-source/board/r7-integrity.json",
+      "uid": "887ba7c7040bc9cedd4344c9834400d749129168"
+    },
+    {
+      "path": "src/board-source/package.json",
+      "uid": "c4bcf47b3dcb76410d87ba1b4db8952d755c1641"
+    },
+    {
+      "path": "src/board-source/verify.cjs",
+      "uid": "9fa2296043734e905b0c18604fa2170a7bc79e77"
+    },
+    {
+      "path": "src/home/qa-audit.html",
+      "uid": "e20fb4037d3b8e7d369c15434a3fd282862ccb8f"
+    },
+    {
+      "path": "src/home/index.html",
+      "uid": "abc3a597de7a0f9d20e057225dc69b83b9047aa6"
+    },
+    {
+      "path": "src/camera-route01a-native.txt",
+      "uid": "3c865864c562ab9e3f9d555b68f438740b8b20f8"
+    },
+    {
+      "path": "src/camera-route01a.js",
+      "uid": "09ac4599fa5faa24f46b3d7f4978610cc615f656"
+    },
+    {
+      "path": "src/camera-walk01b3.js",
+      "uid": "f106f5d28ff293f79f89b3e6b8488867b35febcb"
+    },
+    {
+      "path": "src/cycle-route01c3-native.txt",
+      "uid": "a41d1c917d172e4a163d1bc818cadc98934761b9"
+    },
+    {
+      "path": "src/cycle-route01c3.js",
+      "uid": "4793f71002de63ca9147ac02cd306343ed3fa7bf"
+    },
+    {
+      "path": "src/dragon-fold01b1.js",
+      "uid": "7936a87ffa0ab96e629966cb56cefa637659879e"
+    },
+    {
+      "path": "src/dragon-landing01c1.js",
+      "uid": "06c8a3ad77b4c9ca9d636ed3aa86ae1de26e3aca"
+    },
+    {
+      "path": "src/dragon-walk01b2.js",
+      "uid": "7c1769f26dd3927ebae54b1cce26720a57c3e19b"
+    },
+    {
+      "path": "src/lib/tarot-public.mjs",
+      "uid": "f657794458008c42bfe01abac5a80d9bbd1b2d6f"
+    },
+    {
+      "path": "src/lib/tarot-reflection.mjs",
+      "uid": "785a9bb52c2eecd031af91719a4de26530ac6fa1"
+    },
+    {
+      "path": "src/live-dragon01d1-native.txt",
+      "uid": "2a08b79bf41032b804a0bbd518936bedec5041d6"
+    },
+    {
+      "path": "src/live-dragon01d1.js",
+      "uid": "ff7f9a0777e67ce5de49b028bfd653e7b6259d0a"
+    },
+    {
+      "path": "src/mixed-route01c2.js",
+      "uid": "be60dc7655a407ed276cba861b61745582a169f9"
+    },
+    {
+      "path": "src/observatorio/index.html",
+      "uid": "6cfb5e6066f11c3dd41d576df2ac44f0656b4e3b"
+    },
+    {
+      "path": "src/observatorio/tausta.webp",
+      "uid": "00f74db6ca6d346e998e7da5f4197bd7c4951708"
+    },
+    {
+      "path": "src/package.json",
+      "uid": "8177b997d75fd57874897a1e4378efd67a10a4ca"
+    },
+    {
+      "path": "src/path01-core.js",
+      "uid": "0cebc2812b3a70b2681ddbfc6039eac948482b00"
+    },
+    {
+      "path": "src/path01-editor.js",
+      "uid": "13c5a953b14d17f339a8e9396a0e9ad44d7e6b9c"
+    },
+    {
+      "path": "src/path01-playback.js",
+      "uid": "765f0881aa3817a6c4246d950e44e1c37882d068"
+    },
+    {
+      "path": "src/path01-sequence.js",
+      "uid": "1b76f6193bbb2724e01723f0f019701b225df8b1"
+    },
+    {
+      "path": "src/path01a-native.txt",
+      "uid": "ba55da91758c395dc6755a889c71a7edc4c91e17"
+    },
+    {
+      "path": "src/path01b-native.txt",
+      "uid": "1c389d2adaf0fa09ab458f846ed1c5db6a2db1e9"
+    },
+    {
+      "path": "src/path01b2-native.txt",
+      "uid": "68897c8edea797a20eb47e12e0211e7a319e91df"
+    },
+    {
+      "path": "src/path01c-native.txt",
+      "uid": "1d1566a2e732b617fb7999ac23586735bf98e3a6"
+    },
+    {
+      "path": "src/path01d-native.txt",
+      "uid": "6a315b2b28ea3f0ce74e202d6f8a75575f46e9c3"
+    },
+    {
+      "path": "src/place01-attach.js",
+      "uid": "87d1a1ff346c84961974a14e3d377211cc0f396a"
+    },
+    {
+      "path": "src/place01-build.js",
+      "uid": "c42970f19a8d69f495fbbd796c79b5c75e8e34f6"
+    },
+    {
+      "path": "src/place01-core.js",
+      "uid": "4c72747d5fa7113eb584dc522c2a1fad92d61fb3"
+    },
+    {
+      "path": "src/place01-native.txt",
+      "uid": "9c8b9bcc5ba9352d65868b9ace5441acbd03dfdd"
+    },
+    {
+      "path": "src/place01-ortho.js",
+      "uid": "62d45b597510de605bc0667728720bbdf4abab0b"
+    },
+    {
+      "path": "src/place01-relations.js",
+      "uid": "6f8c9b5e42f69c9d9f0ee8f671e3e9446c5feef2"
+    },
+    {
+      "path": "src/place01-support.js",
+      "uid": "0163171f683e5678bace79082a2ae3620a32da7f"
+    },
+    {
+      "path": "src/place01-touch.js",
+      "uid": "fa1a6c7834da0c2259ff365e144d5ae1f6aea1b2"
+    },
+    {
+      "path": "src/place01-transform.js",
+      "uid": "b945228dc62be33e5989ee59b0c6c05f08589b72"
+    },
+    {
+      "path": "src/place01-ui.js",
+      "uid": "20264f510166bae20a36a68d465de70a15e42a98"
+    },
+    {
+      "path": "src/place01-views.js",
+      "uid": "d513c1b6368f4626017623d7e1bb23d6b762f3d2"
+    },
+    {
+      "path": "src/place01b-native.txt",
+      "uid": "f3ff739ecc98e03e0daf1f4309cb390cf1d83fd6"
+    },
+    {
+      "path": "src/place01c-native.txt",
+      "uid": "7ad26571d989c6159f26d625f65ac266728bd9cb"
+    },
+    {
+      "path": "src/place01d-native.txt",
+      "uid": "d7bb68f921f3354fa11a4fd85065264f77715b20"
+    },
+    {
+      "path": "src/place01e-native.txt",
+      "uid": "13f2015ef8fd22ee19babca33787f433ea562b35"
+    },
+    {
+      "path": "src/place01f1-native.txt",
+      "uid": "b3211d60215d1b6d9dd500803a109eaffe7842ae"
+    },
+    {
+      "path": "src/place01f2-native.txt",
+      "uid": "026e8f7cefc93cb2cfc8350be0ae011c8347d835"
+    },
+    {
+      "path": "src/place01f2-ui.js",
+      "uid": "7758af22b76c938a336ad6c209c25a4ddfa8693e"
+    },
+    {
+      "path": "src/place01f2a-native.txt",
+      "uid": "ca04d0120e49a6545a516b4e0af2caa418e17652"
+    },
+    {
+      "path": "src/place01f2a-ui.js",
+      "uid": "6a72893da3f554496c111e17069ca3bc96d96e5d"
+    },
+    {
+      "path": "src/place01f2b-native.txt",
+      "uid": "40243937768174c7410fe5023447d9f1a4bc36d9"
+    },
+    {
+      "path": "src/pupu/pupu_auki.webp",
+      "uid": "8af560b9142417afd24ed991852d23efe1e95f95"
+    },
+    {
+      "path": "src/pupu/pupu_kiinni.webp",
+      "uid": "b548abe537b5560f15ec880c6133a04cefc13721"
+    },
+    {
+      "path": "src/pupu/pupu_pitka_painallus.webp",
+      "uid": "853a5b870816941e7ad4497f70ec9a967ffe7857"
+    },
+    {
+      "path": "src/qa01d-q78.mjs",
+      "uid": "19b619ca9308da192bc377a950a42a256b727d9f"
+    },
+    {
+      "path": "src/qa01d-route.mjs",
+      "uid": "f9be070d951ab4d53eb99ba9d79d55623c0be9d6"
+    },
+    {
+      "path": "src/qa01d.mjs",
+      "uid": "191e2a352298874f6d598c087d889cc12a4579ff"
+    },
+    {
+      "path": "src/qa02-cam01a.mjs",
+      "uid": "cb3edbb9523edf3008ce419cb59df5e9ff888894"
+    },
+    {
+      "path": "src/qa02-cam01a1.mjs",
+      "uid": "73efea762d70ec3456450910bb47c8086f29236b"
+    },
+    {
+      "path": "src/qa02-cam01a2.mjs",
+      "uid": "9794a612468865c6a7c5937df942dca398054c1b"
+    },
+    {
+      "path": "src/qa02-cam01a2b.mjs",
+      "uid": "569d8ec088873dfa7c54a9358c534189655081b6"
+    },
+    {
+      "path": "src/qa02-cam01b1.mjs",
+      "uid": "1b544c33fe1e9f5a23280418c52b5e84f84b212d"
+    },
+    {
+      "path": "src/qa02-cam01b2.mjs",
+      "uid": "e6e619db93c916a48f74392f1fe718d605b1ee94"
+    },
+    {
+      "path": "src/qa02-cam01b3.mjs",
+      "uid": "8489b2b8c6d280d37c3d514da15a2c2eae7651ff"
+    },
+    {
+      "path": "src/qa02-cam01c1.mjs",
+      "uid": "8eab396969d3a9553c6eb51c6d68a2e9a7db426a"
+    },
+    {
+      "path": "src/qa02-cam01c2.mjs",
+      "uid": "a3116f425345cac45522e6bbb530697e22a39e58"
+    },
+    {
+      "path": "src/qa02-cam01c3.mjs",
+      "uid": "d83042737f2fc6b2681b6f7e1412f5cb821cbfea"
+    },
+    {
+      "path": "src/qa02-cam01d1.mjs",
+      "uid": "01a9e7baf0200112b80ff25c0ec85b7de48d7dec"
+    },
+    {
+      "path": "src/qa02-cam01d2.mjs",
+      "uid": "60a62b48966cac3ae23b738f83c5ce32aa9dbf5a"
+    },
+    {
+      "path": "src/qa02-cam01d3.mjs",
+      "uid": "3d4d7e823a109e2934ef3d9e2d4d1b517145fab8"
+    },
+    {
+      "path": "src/qa02-cam01d4.mjs",
+      "uid": "6e247c95eb4bf9450695885c1e82c689b051b645"
+    },
+    {
+      "path": "src/qa02-cam01d5.mjs",
+      "uid": "93ee17879b69d7b94482320479ee4e9e8a64c6cd"
+    },
+    {
+      "path": "src/qa02-obs01.mjs",
+      "uid": "985bbe606391ceb10bc46f596e6506680c725028"
+    },
+    {
+      "path": "src/qa02-obs02.mjs",
+      "uid": "cdea4513ef1b2cb44413f31a85b0c67672366e58"
+    },
+    {
+      "path": "src/qa02-obs03.mjs",
+      "uid": "e792959e233fd41fae14c5da9ab1db13d7639cf4"
+    },
+    {
+      "path": "src/qa02-obs04.mjs",
+      "uid": "c5db144341b2e005bd8036b50b9e5927a8fb468f"
+    },
+    {
+      "path": "src/qa02-path01a.mjs",
+      "uid": "8821a5a2bebbb5e71d0679bc525a9b730cde5146"
+    },
+    {
+      "path": "src/qa02-path01b.mjs",
+      "uid": "32adf2adad239b15902adf0cadd8335ef03267c4"
+    },
+    {
+      "path": "src/qa02-path01b2.mjs",
+      "uid": "5d0c13aaf0109e9317d9a38c71a40fdae20e68cd"
+    },
+    {
+      "path": "src/qa02-path01b3.mjs",
+      "uid": "fc612b145d409bc7a96cb79bbe6beadd04222064"
+    },
+    {
+      "path": "src/qa02-path01c.mjs",
+      "uid": "2e04e7cc013b207f24918f5567d48487b0987a7b"
+    },
+    {
+      "path": "src/qa02-path01d.mjs",
+      "uid": "881f05aba51b23df7f3809464a02c4e40ff183b0"
+    },
+    {
+      "path": "src/qa02-place01a.mjs",
+      "uid": "6e60ba9f02191dc51185d1931ea95beba06a0f32"
+    },
+    {
+      "path": "src/qa02-place01b.mjs",
+      "uid": "2fd0be14e2e71fd5d5eb7c898d953399e884771a"
+    },
+    {
+      "path": "src/qa02-place01c.mjs",
+      "uid": "d0b42d053d40161183c6ad7cb6c22a3aeb2685e8"
+    },
+    {
+      "path": "src/qa02-place01c1-run.mjs",
+      "uid": "8ff9e9461359b0a68b990c8bdd8d39e01b8b3608"
+    },
+    {
+      "path": "src/qa02-place01d.mjs",
+      "uid": "c69571cbb51414cb89a2cabd9a414500a30c458f"
+    },
+    {
+      "path": "src/qa02-place01e.mjs",
+      "uid": "8fd0db3bc459a65c1dae77532bd1053a50180ad7"
+    },
+    {
+      "path": "src/qa02-place01f1.mjs",
+      "uid": "5b52383f2dc79e981d3197b3a9e06a638a806a3e"
+    },
+    {
+      "path": "src/qa02-place01f2.mjs",
+      "uid": "d1554d7257a1ac73574c64d00c201540b236fa64"
+    },
+    {
+      "path": "src/qa02-place01f2a.mjs",
+      "uid": "31c3ed25f99c418964ad0cbcec860790d4201965"
+    },
+    {
+      "path": "src/qa02-place01f2b.mjs",
+      "uid": "e1ac35aec093bee2acec7480d260c032e2b8d2f7"
+    },
+    {
+      "path": "src/qa02-place01f2b1.mjs",
+      "uid": "8ed6a13c0a04eafb31d258bbc54bc61f7f3c5103"
+    },
+    {
+      "path": "src/qa02-place01f3.mjs",
+      "uid": "5a8d15841294fbc7bfd2cb362ce3fc173bee17b7"
+    },
+    {
+      "path": "src/qa02-place01f3a.mjs",
+      "uid": "bb2388b01744ea6b4c11b60ce84b70085172299c"
+    },
+    {
+      "path": "src/qa02-place01f3b.mjs",
+      "uid": "0392c5c10b826f652ccd7c2357e5594ffdf6c881"
+    },
+    {
+      "path": "src/qa02-place01f3c.mjs",
+      "uid": "ad8c61017648e0c754da7d3b0e3e6e0cb4d11a5f"
+    },
+    {
+      "path": "src/qa02-release01.mjs",
+      "uid": "4652b50565eb105020b814e834b55cb4c24d9771"
+    },
+    {
+      "path": "src/qa02-release02.mjs",
+      "uid": "da5bbd24f0a71d9f22ba8f95d0abc3384f0ae637"
+    },
+    {
+      "path": "src/qa02-repeatable.mjs",
+      "uid": "eda70d9b8b2b91e63e9db06d363090606ebc1718"
+    },
+    {
+      "path": "src/qa02-shark01.mjs",
+      "uid": "7de3e909c4cc95e85e35174fdb42ebb96c45e5a7"
+    },
+    {
+      "path": "src/qa02-shark01b.mjs",
+      "uid": "3a30776d131fde33b8c9a9f7066a61fe46c1d232"
+    },
+    {
+      "path": "src/qa02-shark01c.mjs",
+      "uid": "3c5a227828099d3cea099da4ce9226be5e8c19fa"
+    },
+    {
+      "path": "src/qa02-shark01d.mjs",
+      "uid": "bbdac25b56657aa1d3e04bc7f8ce1bff193b42c1"
+    },
+    {
+      "path": "src/qa02-shark01e.mjs",
+      "uid": "fcb5c729b5bc3ceed3c83bd9fed882c1f3b9ce4d"
+    },
+    {
+      "path": "src/qa02-shark01f.mjs",
+      "uid": "ad6dbae62258ece2542d7fcbcd12e20fd7c68055"
+    },
+    {
+      "path": "src/qa02-shark01f1.mjs",
+      "uid": "327fa7b76cde59cc3bc09873a9d82c401bf94a71"
+    },
+    {
+      "path": "src/qa02-ui01b.mjs",
+      "uid": "37f5ff1281dc777904b95df9528d4c299ce0f2b0"
+    },
+    {
+      "path": "src/qa02-ui01c.mjs",
+      "uid": "cc21f29c90f7d145bc284b347c25801ba0e47a7b"
+    },
+    {
+      "path": "src/qa02-ui02a.mjs",
+      "uid": "b9c877f9b7c56649c2c20677160da635273590d7"
+    },
+    {
+      "path": "src/qa02.mjs",
+      "uid": "af368c9fc9d9d392258d4164be8659d6ce31fd7d"
+    },
+    {
+      "path": "src/reactor-source/build.cjs",
+      "uid": "47b83f0e1a3417612f341e984649493e0ef37c57"
+    },
+    {
+      "path": "src/reactor-source/manifest.json",
+      "uid": "1d7946ef249ab59d0f1763b361cd7e389a032354"
+    },
+    {
+      "path": "src/reactor-source/package.json",
+      "uid": "445bcd4d0da8faef257dfd2e3dbad7555f10c84f"
+    },
+    {
+      "path": "src/reactor-source/patch.cjs",
+      "uid": "b75d5aa95e0a584fab275bf55425d24b2a9cac12"
+    },
+    {
+      "path": "src/reactor-source/qa-final.cjs",
+      "uid": "29ee663dd144d79b3bad4753ef88b1847a89b9cb"
+    },
+    {
+      "path": "src/reactor-source/qa-fix.cjs",
+      "uid": "551d795343daf5cf4113c4f8419cc72567d7383c"
+    },
+    {
+      "path": "src/reactor-source/qa01c4d.cjs",
+      "uid": "7f55ef79c53f8d7357eb9e4ebb73ce826e76e303"
+    },
+    {
+      "path": "src/reactor-source/recovered/astral-entry-20261117.js",
+      "uid": "8f9a7b89c7c5700e5266d4ba0d9c66f403a7cd99"
+    },
+    {
+      "path": "src/reactor-source/recovered/astral-watermark-20261117.js",
+      "uid": "bc7e62d9fb0ad4e01b06bd350c388d3a92c54cbd"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/astral-huolto-siirto-v1.mjs",
+      "uid": "40f5e1cc55f2e568af49317dda6585e157abff15"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/board-import-core.mjs",
+      "uid": "cab41fa12c97c18bf7cdfa8b0d0751778cabc15d"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/board-importer.mjs",
+      "uid": "b3f0841963e6a67f7519ae6e8f3d58a926b2d04c"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/test-panel.mjs",
+      "uid": "3365d63943c178025fe8ab8f681d2806b7e17da1"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/transfer-chalkboard.mjs",
+      "uid": "d1b22cb2715bb8197bdcbf2a765eb41718222c7b"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/transfer-reactor.mjs",
+      "uid": "b0c2db34a310873b00ced11cad106a3f68899eac"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/transport.mjs",
+      "uid": "c5693aed4160e72c27a00e027288be26444d656f"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3/editor-return.mjs",
+      "uid": "cf2deffb944d06338d91f88fa14eca1b0247db88"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3/roundtrip-core.mjs",
+      "uid": "2d891510ace0b83fc941d56ccf5de375b19d329b"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3i/menu-arbiter.js",
+      "uid": "d70bd109e0d3415efaa12e3229222181ec61b128"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3j/group-edit-core.mjs",
+      "uid": "2e0de2f5e0ae5b71212e7a840040205ae225f086"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3j/group-edit-ui.mjs",
+      "uid": "b9c1018acb3ab246d8b8c437d1f241ef82f7be2b"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3j/return-relay.mjs",
+      "uid": "dcb82bc917e0e480d08777d82b50b4bb8fdcaa86"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3k/return-file.mjs",
+      "uid": "b81ab18d9419914a8aae429caf51197e2db4a708"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r4b/workspace-menu.mjs",
+      "uid": "7f2a00f74e51a8200493120ea5b3b6d336ba52bc"
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r4c1/editor-panel.js",
+      "uid": "9867d4cfcb95a95052a151943604a40127db349b"
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part000",
+      "uid": "49db350a3455d99506f5b0ec8be567467908e05c"
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part001",
+      "uid": "79335f9290b0323416bf21e2ccb5c516fdf422e5"
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part002",
+      "uid": "0f5369d0109432ea32e85504fd0f328766bc70bb"
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part003",
+      "uid": "d91327192d8107dfaf832f4436140caef3f12760"
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part004",
+      "uid": "cca17ec1f9a55c91881f7b3886cc28919beafd90"
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part005",
+      "uid": "7014c5fe61c01161d6131c2f6f6f969c11f7325d"
+    },
+    {
+      "path": "src/reactor-source/recovered/suunnittelupoyta/astral-f2x-freeaim.js",
+      "uid": "9db18d423387fd0c391dce6a071608c5a40a0811"
+    },
+    {
+      "path": "src/reactor-source/recovered/suunnittelupoyta/index.html",
+      "uid": "1eff4e608027a3575b1031daf95b408d1b57b29b"
+    },
+    {
+      "path": "src/reactor-source/repair.cjs",
+      "uid": "8c763e87b0e2de644e077947100fc8e5c2d6e31e"
+    },
+    {
+      "path": "src/rider-contact01d5.js",
+      "uid": "8db03e209b13124162d9a1025bcb0f7d106c88a2"
+    },
+    {
+      "path": "src/rider-pose01d4.js",
+      "uid": "3ba8d598ea9091bed62a97599ddea0ea23f2e8f9"
+    },
+    {
+      "path": "src/rider01f3-native.txt",
+      "uid": "a3e82abb5a2786ac8fc9470ce2daedd44f8dad98"
+    },
+    {
+      "path": "src/rider01f3.js",
+      "uid": "dca8174d30ad87a3eab9d96eda1134b688e51510"
+    },
+    {
+      "path": "src/rider01f3a-native.txt",
+      "uid": "f76c8532681ce0e8f5633a32b8691b9c8dba9e4d"
+    },
+    {
+      "path": "src/route-flight01f3c.js",
+      "uid": "3ab8568208f064b05325cc45020fe11510445ab4"
+    },
+    {
+      "path": "src/shark-camera-sh01e.js",
+      "uid": "0d2316f033881469493e3d376eb0409dac1d6ae6"
+    },
+    {
+      "path": "src/shark-camera-sh01f1.txt",
+      "uid": "18bdaf3fb23ff80af66cb0a356e3efa57ace119c"
+    },
+    {
+      "path": "src/shark-core-sh01.js",
+      "uid": "43ff6c0fd0735a598806e9cde137e1edf4212449"
+    },
+    {
+      "path": "src/shark-editor-sh01.txt",
+      "uid": "66cec5714a1f02e11de19b03691de6e927924ac4"
+    },
+    {
+      "path": "src/shark-editor-sh01c.txt",
+      "uid": "12f67ad3dc7dbe5a38042acab5b74224b98a36e5"
+    },
+    {
+      "path": "src/shark-editor-sh01f.txt",
+      "uid": "7a63ab6867b1859c1d0a510b8076d80491249b53"
+    },
+    {
+      "path": "src/shark-motion-sh01f.js",
+      "uid": "1257901ae5e204a7ec06117aa7e74de59c09c60d"
+    },
+    {
+      "path": "src/shark-pond-sh01c.js",
+      "uid": "24f45abfb0e7a5b00eb463643a5a791334f50428"
+    },
+    {
+      "path": "src/shark-ui-sh01.js",
+      "uid": "55394b5d8a38271951553104df10eef256e30f8d"
+    },
+    {
+      "path": "src/shark-ui-sh01c.js",
+      "uid": "0c553bf7d5561e46ba9d05da7ab8d8240e13acc6"
+    },
+    {
+      "path": "src/shark-ui-sh01e.js",
+      "uid": "3437b95e66d936c27e26ce70581e775103e5c5aa"
+    },
+    {
+      "path": "src/shark-ui-sh01f1-boot.txt",
+      "uid": "d779caa8780bb73137aeaa76d435ca92551e1288"
+    },
+    {
+      "path": "src/tarot-original.html",
+      "uid": "195208c4f22055b9df775063ff8eec2c935a5d23"
+    },
+    {
+      "path": "src/tarot-questions.mjs",
+      "uid": "27beac3508345896a980441748798c4d71ca53fc"
+    },
+    {
+      "path": "src/tarot/02bk-board-target.js",
+      "uid": "2a991ca191c513d04445fdccb8425a72029276ec"
+    },
+    {
+      "path": "src/tarot/02bk-star.js",
+      "uid": "282453fb4fa11866d6d07854da4166219f45806a"
+    },
+    {
+      "path": "src/tarot/02bn-tarot.js",
+      "uid": "7a4eb6a3f3741dd3026b1f7bc4a09b48b9cf2341"
+    },
+    {
+      "path": "src/tarot/02bs-close.js",
+      "uid": "7da88b774395dd16b516d9216d07de3346ad2b12"
+    },
+    {
+      "path": "src/tarot/02bw-valikot.js",
+      "uid": "cb42de952fd9c24bc3a1ca637f36e4fc36249c62"
+    },
+    {
+      "path": "src/tarot/02bx-sticky.js",
+      "uid": "6e2eac51621499c640fee21a6a7619b200628d56"
+    },
+    {
+      "path": "src/tarot/02bx-valinnat.js",
+      "uid": "e00623bb7ab70fe0fca6bfc5d997570c18009dc1"
+    },
+    {
+      "path": "src/tarot/02by-menu-overlaps.js",
+      "uid": "ad490b4db39d8529b63739208a8b1e95470c5da8"
+    },
+    {
+      "path": "src/tarot/02cm-ritual.css",
+      "uid": "bf309416946eddc2a07692726da684807b167684"
+    },
+    {
+      "path": "src/tarot/02cm-ritual.js",
+      "uid": "f7374dae1882bd573b1d0a58a299228ce23126fd"
+    },
+    {
+      "path": "src/tarot/02cn-stage.css",
+      "uid": "feee4e6a16c71b42ec5017c67c15c5eae196ea95"
+    },
+    {
+      "path": "src/tarot/02cn-stage.js",
+      "uid": "5405490e672f199c6c5ef3d8e62157c8cc6d2626"
+    },
+    {
+      "path": "src/tarot/02co-stage.css",
+      "uid": "cf8e14ef941bc881ea4d91d4cc751d78866def96"
+    },
+    {
+      "path": "src/tarot/02co-stage.js",
+      "uid": "f2a4ea70f2b1e1b030e2e5688e8be159c4216d59"
+    },
+    {
+      "path": "src/tarot/aurinko.webp",
+      "uid": "3de721e5acf5287715a50654baf98494eb3f69d1"
+    },
+    {
+      "path": "src/tarot/erakko.webp",
+      "uid": "4525cd03865668025e77876861c8d1449f499bc2"
+    },
+    {
+      "path": "src/tarot/hallitsija.webp",
+      "uid": "0cc1fa351d34e8eb09306c2672611d3efd1a3d3d"
+    },
+    {
+      "path": "src/tarot/hallitsijatar.webp",
+      "uid": "ad219ce08cd65015a1833e4da8f2ebb3b5a9a43a"
+    },
+    {
+      "path": "src/tarot/kohtalonpyora.webp",
+      "uid": "ce465337ad8d28b4838457cf47337d9450c58c40"
+    },
+    {
+      "path": "src/tarot/kohtuus.webp",
+      "uid": "f9374d4a086fa2300884fb554988468b2f45a2bc"
+    },
+    {
+      "path": "src/tarot/kuolema.svg",
+      "uid": "6105b7c5ecc1fa9738311be41db1eb2359f8acbc"
+    },
+    {
+      "path": "src/tarot/kuolema.webp",
+      "uid": "6d952a46c5ea6144f10e0927ca7586e570152388"
+    },
+    {
+      "path": "src/tarot/kuu.webp",
+      "uid": "a62ddf7d28ec0e2884e6855a958397cc84e856b7"
+    },
+    {
+      "path": "src/tarot/maailma.webp",
+      "uid": "a09355f0a4978e93df1937ffff5b9ce27afd6b2f"
+    },
+    {
+      "path": "src/tarot/minor/cups_01.svg",
+      "uid": "196f39f2a65b22f77bf22b73bde1a395b031785d"
+    },
+    {
+      "path": "src/tarot/minor/cups_01.webp",
+      "uid": "6d63600ea31bfa7a7380453d8c6e34d2e26fc03c"
+    },
+    {
+      "path": "src/tarot/minor/cups_02.svg",
+      "uid": "597b365ada2fb3b854e0afc63e62b972ef8f5ee7"
+    },
+    {
+      "path": "src/tarot/minor/cups_02.webp",
+      "uid": "47277a8a305d5c0e3bef78a6a6bf4c60985507e7"
+    },
+    {
+      "path": "src/tarot/minor/cups_03.svg",
+      "uid": "8f45f1b7f8a256e29743decb8c8d22e29cb13552"
+    },
+    {
+      "path": "src/tarot/minor/cups_03.webp",
+      "uid": "31cf9ca376ee3eb3ba141388178cc69a967c0d2b"
+    },
+    {
+      "path": "src/tarot/minor/cups_04.svg",
+      "uid": "912d26f30d7e434c69a64e32e826fbfa7ce01523"
+    },
+    {
+      "path": "src/tarot/minor/cups_04.webp",
+      "uid": "58219a774cb2d642759462d830f74f36e639e3fe"
+    },
+    {
+      "path": "src/tarot/minor/cups_05.svg",
+      "uid": "30ec8b49be6602c6b3680baf19e504e33b3fbde7"
+    },
+    {
+      "path": "src/tarot/minor/cups_05.webp",
+      "uid": "d0c0baa7c7d11bba9e60f4eb5c16e65940cdb3d1"
+    },
+    {
+      "path": "src/tarot/minor/cups_06.svg",
+      "uid": "da1eded17e5d86e91473da88711241f20c6be437"
+    },
+    {
+      "path": "src/tarot/minor/cups_06.webp",
+      "uid": "d7d4ea8b7a3e2bdd9829832d67b94aa2fc205aef"
+    },
+    {
+      "path": "src/tarot/minor/cups_07.svg",
+      "uid": "f67a7f3d5f446336b63e01574c9a78b3b8fd20b0"
+    },
+    {
+      "path": "src/tarot/minor/cups_07.webp",
+      "uid": "5ea176862a2038e8949c61e5db592b740173fb95"
+    },
+    {
+      "path": "src/tarot/minor/cups_08.svg",
+      "uid": "373408fddbf4f97b8662caef25bda2db24ada135"
+    },
+    {
+      "path": "src/tarot/minor/cups_08.webp",
+      "uid": "9ace9b56f62ef009ce8e5336b2d4f280fce6bea6"
+    },
+    {
+      "path": "src/tarot/minor/cups_09.svg",
+      "uid": "95b1bcaab7fadf509d2f5ef08586c17cf2a4d27b"
+    },
+    {
+      "path": "src/tarot/minor/cups_09.webp",
+      "uid": "2f1193228f89846effbee9198170f0be8618a56d"
+    },
+    {
+      "path": "src/tarot/minor/cups_10.svg",
+      "uid": "6436a3220006d6292636b1fd86c1f3b2feed225e"
+    },
+    {
+      "path": "src/tarot/minor/cups_10.webp",
+      "uid": "d729d66b30a950eaa080e192d43b41afdc307dc6"
+    },
+    {
+      "path": "src/tarot/minor/cups_11.svg",
+      "uid": "1bbe513afed0f5bdbb757f3e9c5da45ef67dda11"
+    },
+    {
+      "path": "src/tarot/minor/cups_11.webp",
+      "uid": "d49a8a3d674451efdce90fd8c56a58364c66a945"
+    },
+    {
+      "path": "src/tarot/minor/cups_12.svg",
+      "uid": "60572f789cd24deb1b234fc7b8577fff96ac8f05"
+    },
+    {
+      "path": "src/tarot/minor/cups_12.webp",
+      "uid": "d6aaa5ad0599f6fe4a829c4b1d98dda605bdfc4b"
+    },
+    {
+      "path": "src/tarot/minor/cups_13.svg",
+      "uid": "a9cbb45060bb1d72eb7cf11a9162606ddaf4324b"
+    },
+    {
+      "path": "src/tarot/minor/cups_13.webp",
+      "uid": "caa04c9e217364574bbba06b433ca14f62c6a1f9"
+    },
+    {
+      "path": "src/tarot/minor/cups_14.svg",
+      "uid": "e972a0715ea18e49cf7614ac317fb8577de17901"
+    },
+    {
+      "path": "src/tarot/minor/cups_14.webp",
+      "uid": "124e0ffd276c02461bd12ff21f1bf7209a76f5ea"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_01.svg",
+      "uid": "fe20de3085dd2aca9fff621718bad8537fcd0494"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_01.webp",
+      "uid": "aaab0481297fca8bb463a34d0b8dfcb224cdef7a"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_02.svg",
+      "uid": "852568b167b5700b8bfd1369ace4b202ed37cdbb"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_02.webp",
+      "uid": "ddd15b910f47f9391ed22dab3b977c8f86b2a7b3"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_03.svg",
+      "uid": "34bb1cc6d7bd6490933af0c95daa3edff26f5934"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_03.webp",
+      "uid": "19678d5e4544339a0456f80c00ae8be09a085dc5"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_04.svg",
+      "uid": "04483aa4a13fc674c99cf3d2bd26e522504c64a3"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_04.webp",
+      "uid": "5475d7d588f8639041982e0fae74eb2b798fea00"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_05.svg",
+      "uid": "bac8c2610cd27c27a0a767e4ea01a9656eb47f58"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_05.webp",
+      "uid": "ed4746ce46c4446aee32bd3806ed6d5ace11a2de"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_06.svg",
+      "uid": "7131dbedaba5faf174f8f91400e089ce73a9c4f5"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_06.webp",
+      "uid": "4b622f69a41aae180b7dce9a490dfd0e9bc8c7aa"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_07.svg",
+      "uid": "ae69b55a539a3d8b948e4ba3fd62d7866f8781ec"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_07.webp",
+      "uid": "0f46a5c5345e870be03ebacf66eeaf77df55a7f0"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_08.svg",
+      "uid": "4b05d6e65c7b3e6204c1ebe21a21b73ba172de87"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_08.webp",
+      "uid": "0176abd3f15e7390d4c7a532b6005d6c3f7e15a4"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_09.svg",
+      "uid": "afe378b31d3b0f77fb1e77f10f643e2305905404"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_09.webp",
+      "uid": "682a378682631db4cc9bd0bda7043315ffd3a859"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_10.svg",
+      "uid": "81a819f6c659c213ac0b72f6a5415f18a353e789"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_10.webp",
+      "uid": "379c47de858225b29b1852895658a49cf7cb65e1"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_11.svg",
+      "uid": "dd31d58e815fae80138494838df79a00efd62833"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_11.webp",
+      "uid": "7857a40ed2c6c5fc5765350197ffcce417a39da6"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_12.svg",
+      "uid": "086e6e03cfed831351468c9d86a68e65ae0b354a"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_12.webp",
+      "uid": "6d3c83856ec3e54cc84bc8126a5d287d725e3afb"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_13.svg",
+      "uid": "62c78ef002cb5153f9646db98c5f3eb2a493a7d8"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_13.webp",
+      "uid": "66d92ea9ae38f722d0c612f985af87a9fc700824"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_14.svg",
+      "uid": "8db5fc4b89518d289e342dae1c2131cafd42b148"
+    },
+    {
+      "path": "src/tarot/minor/pentacles_14.webp",
+      "uid": "ed86d2ccebfdf25ddfc6aeac91955dc2516bc948"
+    },
+    {
+      "path": "src/tarot/minor/swords_01.svg",
+      "uid": "ddf560d87e8004696b02a3f3a39deef37e184e06"
+    },
+    {
+      "path": "src/tarot/minor/swords_01.webp",
+      "uid": "c231ba529622bde1fb3daa7a9161ab36bd643eac"
+    },
+    {
+      "path": "src/tarot/minor/swords_02.svg",
+      "uid": "8d4849686969e3497479ed65667b921f19269551"
+    },
+    {
+      "path": "src/tarot/minor/swords_02.webp",
+      "uid": "9012efbd6a041fa6b6fea2dc406e4714630364c6"
+    },
+    {
+      "path": "src/tarot/minor/swords_03.svg",
+      "uid": "4954e6ef2067d10c6ffa7ea7ef19d2d82c3d473f"
+    },
+    {
+      "path": "src/tarot/minor/swords_03.webp",
+      "uid": "f2af9038afda69e40ac7245c41cac3ed4c9c6089"
+    },
+    {
+      "path": "src/tarot/minor/swords_04.svg",
+      "uid": "ed46db31a763470f1d720defc9bf153fee02f1bf"
+    },
+    {
+      "path": "src/tarot/minor/swords_04.webp",
+      "uid": "3f8cc9ee34d0913b482cfb138a33ab025d693c2d"
+    },
+    {
+      "path": "src/tarot/minor/swords_05.svg",
+      "uid": "7af6eba8139e29f56a821c99457d19d72bd0cb20"
+    },
+    {
+      "path": "src/tarot/minor/swords_05.webp",
+      "uid": "2cd30d047ea5f46d13f2240b7161ff52cf2402fc"
+    },
+    {
+      "path": "src/tarot/minor/swords_06.svg",
+      "uid": "3a6794de2de8d0b2f77f3e3207453818b0b0f816"
+    },
+    {
+      "path": "src/tarot/minor/swords_06.webp",
+      "uid": "5fe09d553b3b471b48dbea7a466ac9fac45863dc"
+    },
+    {
+      "path": "src/tarot/minor/swords_07.svg",
+      "uid": "527652250075e17fcb130f831047d75dba542116"
+    },
+    {
+      "path": "src/tarot/minor/swords_07.webp",
+      "uid": "901af26f7d905a56dfa0aceb90277efbf893b949"
+    },
+    {
+      "path": "src/tarot/minor/swords_08.svg",
+      "uid": "838e58f9d9a6142643e7b1cfb7e50cbc67e9cb79"
+    },
+    {
+      "path": "src/tarot/minor/swords_08.webp",
+      "uid": "a07f2fc8b62aa32f67f48a156a3c349219a12d00"
+    },
+    {
+      "path": "src/tarot/minor/swords_09.svg",
+      "uid": "9ebad6e47a928c3d80d619c030309921a3e7e4ee"
+    },
+    {
+      "path": "src/tarot/minor/swords_09.webp",
+      "uid": "b32aa133dcd957e3e1d591f5ed30e1aaf260919a"
+    },
+    {
+      "path": "src/tarot/minor/swords_10.svg",
+      "uid": "5ba3fdbf6d5d62585a128bcd6f8592af2a1601ce"
+    },
+    {
+      "path": "src/tarot/minor/swords_10.webp",
+      "uid": "7dd93969e8e30badcf92af660da6aa61d8f2fd0f"
+    },
+    {
+      "path": "src/tarot/minor/swords_11.svg",
+      "uid": "5cb0178577ee80b28734469aad42f3cf8b242257"
+    },
+    {
+      "path": "src/tarot/minor/swords_11.webp",
+      "uid": "423093451f9840b0f7be0a47161288ecec81f41b"
+    },
+    {
+      "path": "src/tarot/minor/swords_12.svg",
+      "uid": "88d4d1b28b6f0d094c17eb227aa69f7eceb441a9"
+    },
+    {
+      "path": "src/tarot/minor/swords_12.webp",
+      "uid": "282e66cae3822b8b62b84c6419584a029647336e"
+    },
+    {
+      "path": "src/tarot/minor/swords_13.svg",
+      "uid": "280f780a883d93327f6d58c54a718bf99d1febdd"
+    },
+    {
+      "path": "src/tarot/minor/swords_13.webp",
+      "uid": "b83ef9b589e3a3f8a6523aa9a4ac338166a191ed"
+    },
+    {
+      "path": "src/tarot/minor/swords_14.svg",
+      "uid": "8f94417ba2266eed41aafa59ce8e5fb0d7fb9164"
+    },
+    {
+      "path": "src/tarot/minor/swords_14.webp",
+      "uid": "1b793a4a9c94118bd58bcd1296448a8aec1a3a26"
+    },
+    {
+      "path": "src/tarot/minor/wands_01.svg",
+      "uid": "20dc296b14fe4768b1e3670fe263e7c674fb1907"
+    },
+    {
+      "path": "src/tarot/minor/wands_01.webp",
+      "uid": "46d52ad9d6bc8c9438e314019f1f3f944c48ec87"
+    },
+    {
+      "path": "src/tarot/minor/wands_02.svg",
+      "uid": "0757739924877c52bf791335c42e656b8b4693ba"
+    },
+    {
+      "path": "src/tarot/minor/wands_02.webp",
+      "uid": "7efa2e1cc7bc5189131a71ce191a78c24ebc8203"
+    },
+    {
+      "path": "src/tarot/minor/wands_03.svg",
+      "uid": "77646a59908f7100acb3de732dc77d3d50549882"
+    },
+    {
+      "path": "src/tarot/minor/wands_03.webp",
+      "uid": "0bfccdca547b6d7a59808b56c8be95f00635686b"
+    },
+    {
+      "path": "src/tarot/minor/wands_04.svg",
+      "uid": "c503a731b923c17366e6f1a788a72883f6aae93a"
+    },
+    {
+      "path": "src/tarot/minor/wands_04.webp",
+      "uid": "a3de09e2eaca70fa8ecced341ec1fd2ccee58268"
+    },
+    {
+      "path": "src/tarot/minor/wands_05.svg",
+      "uid": "1dd202c3ae46de29fee84832a7be77ed07728f0e"
+    },
+    {
+      "path": "src/tarot/minor/wands_05.webp",
+      "uid": "343d60e6decd238cee9166fcbfae86ae3bedcd53"
+    },
+    {
+      "path": "src/tarot/minor/wands_06.svg",
+      "uid": "47e8e0a308a2507a7e5fc6d4116fc0555328b140"
+    },
+    {
+      "path": "src/tarot/minor/wands_06.webp",
+      "uid": "14922383ded10e9d75c5f18663a06fa0f6b5fb1b"
+    },
+    {
+      "path": "src/tarot/minor/wands_07.svg",
+      "uid": "d6ab00cfce3449c01b57888aedfdcffa0cdcfd55"
+    },
+    {
+      "path": "src/tarot/minor/wands_07.webp",
+      "uid": "965b171405176e3728954ab164086510921fdd11"
+    },
+    {
+      "path": "src/tarot/minor/wands_08.svg",
+      "uid": "e06a1adee236fe858521c5f8815fca4cff99e5f7"
+    },
+    {
+      "path": "src/tarot/minor/wands_08.webp",
+      "uid": "9abef011023b69851691b06bcc51e5c17b072801"
+    },
+    {
+      "path": "src/tarot/minor/wands_09.svg",
+      "uid": "2e65d907a0bee2254ac8c16639eef57f2dd4dffa"
+    },
+    {
+      "path": "src/tarot/minor/wands_09.webp",
+      "uid": "1888943455d69adbd34939b9f314ecee91be982a"
+    },
+    {
+      "path": "src/tarot/minor/wands_10.svg",
+      "uid": "5435dfa7d7d9d421cb176374d8b0063064920c79"
+    },
+    {
+      "path": "src/tarot/minor/wands_10.webp",
+      "uid": "4cca35d3d850a47002ed58a7cedf7a07ebf44958"
+    },
+    {
+      "path": "src/tarot/minor/wands_11.svg",
+      "uid": "367053bae419ba5edcff941b29e8df9d35a3d9ea"
+    },
+    {
+      "path": "src/tarot/minor/wands_11.webp",
+      "uid": "085edeeb10225e91a1d556100aee7fde4f47def6"
+    },
+    {
+      "path": "src/tarot/minor/wands_12.svg",
+      "uid": "bf0fdd22a59529bca923ad6c4fb7f08817a3dfaa"
+    },
+    {
+      "path": "src/tarot/minor/wands_12.webp",
+      "uid": "4f3f43539423ffc95c274f9cd3cb754b8f86978c"
+    },
+    {
+      "path": "src/tarot/minor/wands_13.svg",
+      "uid": "9f3e6ad47c338d76e6534bcb3836dafc6a7060c2"
+    },
+    {
+      "path": "src/tarot/minor/wands_13.webp",
+      "uid": "0718d64e145aa43efc524f0814f2e34ce3113e1e"
+    },
+    {
+      "path": "src/tarot/minor/wands_14.svg",
+      "uid": "94c838b1c16165306838f600ce2b8f213e192d16"
+    },
+    {
+      "path": "src/tarot/minor/wands_14.webp",
+      "uid": "59be8899ebaede6b8e5096ed09ea7d28c3c7eb3d"
+    },
+    {
+      "path": "src/tarot/narri.webp",
+      "uid": "e7d3694683d5e66bf6eac25f5b3530e374983297"
+    },
+    {
+      "path": "src/tarot/oikeudenmukaisuus.svg",
+      "uid": "0c3f3debfd62954fa78058f23c85aa36d89661c4"
+    },
+    {
+      "path": "src/tarot/oikeudenmukaisuus.webp",
+      "uid": "1e2f71a07aca9e8d6b8c302faa713334da66dfde"
+    },
+    {
+      "path": "src/tarot/paholainen.webp",
+      "uid": "d1cc9337d9e398c18ef4e5ee37426cc82c98a404"
+    },
+    {
+      "path": "src/tarot/rakastavaiset.webp",
+      "uid": "55f6f799fa98d6603bb3d2294a139990fecd8564"
+    },
+    {
+      "path": "src/tarot/riippuva.svg",
+      "uid": "7e82c4732065e39209908794a14c390917a8f6cf"
+    },
+    {
+      "path": "src/tarot/riippuva.webp",
+      "uid": "fea7093702724b8a0f81cb9515b0c8f1f2b8dca0"
+    },
+    {
+      "path": "src/tarot/selkapuoli.webp",
+      "uid": "8e7a2b52327d0e28a160c0899b4c49c753dcc849"
+    },
+    {
+      "path": "src/tarot/selkapuoli_02m_uusi.webp",
+      "uid": "06c42b52f55cb062cf9f68025f1c0fd4a071bd7c"
+    },
+    {
+      "path": "src/tarot/tahti.webp",
+      "uid": "87de2093acc77aeea580b04b2edd377e786cd27f"
+    },
+    {
+      "path": "src/tarot/taikuri.webp",
+      "uid": "ac56642560259572e73fb5ea75c4663c4400209d"
+    },
+    {
+      "path": "src/tarot/tarot-online.json",
+      "uid": "a83f9d944c6bb23dc70e14bfd4ad47f463e54a77"
+    },
+    {
+      "path": "src/tarot/torni.webp",
+      "uid": "ea8d85b6f000e764f88c6ca1697f17ea816e9ae1"
+    },
+    {
+      "path": "src/tarot/tuomio.webp",
+      "uid": "ad5ee7e86ce37a1877bd7bd91945f6338d790ab3"
+    },
+    {
+      "path": "src/tarot/vaunut.webp",
+      "uid": "bf7d76fef5da3dcdd29e8cdd468a61f7b619ab50"
+    },
+    {
+      "path": "src/tarot/voima.webp",
+      "uid": "667946410df91e6cb6efe607bfa3200cb1d6d225"
+    },
+    {
+      "path": "src/tarot/ylipapitar.webp",
+      "uid": "023efa4db3372bd0afb45a976cd6f7a2c17bc48a"
+    },
+    {
+      "path": "src/tarot/ylipappi.webp",
+      "uid": "7bfc84ca608c38ccb68cae81f2f0ebdb2750b71b"
+    },
+    {
+      "path": "src/terrain-body01d3.js",
+      "uid": "e6795d1d44bc4b7d3bea32b03a8423270867e527"
+    },
+    {
+      "path": "src/terrain-feet01d2.js",
+      "uid": "4dc3c8ae4ceb9ecb98aad2d039131a0818973498"
+    },
+    {
+      "path": "src/ui01b.js",
+      "uid": "bc95750868584d789a2e436a9ce7806b5b71134d"
+    },
+    {
+      "path": "src/ui01c.js",
+      "uid": "68ac5b9e1b9dd4f06ff0314f6b72389774c6a8f9"
+    },
+    {
+      "path": "src/ui02a-policy.js",
+      "uid": "10ca889808178e760f289b4c878001e88def08b5"
+    },
+    {
+      "path": "src/ui02a-quick.js",
+      "uid": "33771ce46377291a3a0012ee63104efb79f060bc"
+    },
+    {
+      "path": "src/vercel.json",
+      "uid": "4031c8b73ff097df3c1b8f014760e2ea5e8d2b63"
+    },
+    {
+      "path": "out/api/rabbit-board.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-3f5f634abc3be7295b807fca6ac04f02e0",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/rabbit-core.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-2569b6f60a3da820a62d914747c8da9533",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/rabbit-frames.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-b11c350ffdddd79c6446abd7a69303988b",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/rabbit-guard.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-e1788f8a336d5855edb44da2caa8e92d29",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/rabbit-history.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-7864de3d64125861b6c5de15714a7cd6f1",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/rabbit-moderate.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-ed59e4a6d8c82a1f213dd638e3ac5fe23e",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/tarot-public.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-7578ae2886b554983392d1d7271a9e0249",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/tarot-questions.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-a4775380b3d8399951511f80f75e6212f1",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/tarot-rabbit.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-d44db64d6b22af8fdec21702bfb18de2c9",
+      "type": "lambda"
+    },
+    {
+      "path": "out/api/tarot.js",
+      "uid": "team_9HF2c9XajgLXMiK31YNZYZgJ-66a0cec09ef9ed7695995dc7322769d000",
+      "type": "lambda"
+    }
+  ]
+}
