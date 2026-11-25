@@ -1,7 +1,7 @@
-name: UI03d6b magnet target sizing and diagnostics
+name: XYZ01 shared depth candidate and native projection regression
 on:
   push:
-    branches: [experiments/ui03d6-magnet]
+    branches: [experiments/xyz01-depth-magnet]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -21,6 +21,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Preserve all previous build regressions and integrate UI03a
         run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- timeout 480s npm run vercel-build
+      - name: Shared XYZ depth mathematics
+        run: node experiments/XYZ01/depth-math.mjs
       - name: Install supported browser
         run: |
           mkdir -p "$RUNNER_TEMP/ui03a"
@@ -37,6 +39,7 @@ jobs:
           cp experiments/UI03d4/modal-browser.cjs "$RUNNER_TEMP/ui03a/modal-browser.cjs"
           cp experiments/UI03d5/camera-browser.cjs "$RUNNER_TEMP/ui03a/camera-browser.cjs"
           cp experiments/UI03d6/magnet-browser.cjs "$RUNNER_TEMP/ui03a/magnet-browser.cjs"
+          cp experiments/XYZ01/depth-browser.cjs "$RUNNER_TEMP/ui03a/depth-browser.cjs"
           cd "$RUNNER_TEMP/ui03a"
           cat > test.cjs <<'JS'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
@@ -55,7 +58,7 @@ jobs:
                 const before={local:snapshot(l),session:snapshot(s,true)};
                 window.__ui03OriginalSnapshot=()=>({before,after:{local:snapshot(l),session:snapshot(s,true)}});
               });
-              const url='http://127.0.0.1:8765/liitutaulu/?view=3d&sharkTest=1&placeTest=1&uiTest=1';
+              const url='http://127.0.0.1:8765/liitutaulu/?view=3d&sharkTest=1&placeTest=1&uiTest=1&xyzDepthTest=1';
               await page.goto(url,{waitUntil:'domcontentloaded'});
               const boot=await page.evaluate(()=>({isolated:window.AstralPreviewStorageUI03b?.isolated===true,script:!!document.getElementById('ui03-preview-storage'),url:location.href}));console.log('UI03_STORAGE_BOOT '+JSON.stringify({boot,errors}));assert.equal(boot.isolated,true,'preview storage bootstrap failed');
               const storage=await page.evaluate(()=>{const draft=localStorage.getItem('ui03-original-probe');localStorage.setItem('ui03-reload-test','local');sessionStorage.setItem('ui03-reload-test','session');return {draft,original:window.__ui03OriginalSnapshot()};});
@@ -126,7 +129,7 @@ jobs:
                 }
               }
               assert.equal(menuResults.length,18);
-              for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){await page.setViewportSize(size);await require('./geometry-browser.cjs')(page,assert,orientation);await require('./modal-browser.cjs')(page,assert,orientation);await require('./camera-browser.cjs')(page,assert,orientation);await require('./magnet-browser.cjs')(page,assert,orientation);}
+              for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){await page.setViewportSize(size);await require('./geometry-browser.cjs')(page,assert,orientation);await require('./modal-browser.cjs')(page,assert,orientation);await require('./camera-browser.cjs')(page,assert,orientation);await require('./magnet-browser.cjs')(page,assert,orientation);await require('./depth-browser.cjs')(page,assert,orientation);}
               console.log('UI03_NATIVE_MENUS_PASS '+JSON.stringify(menuResults));
               await page.setViewportSize({width:393,height:873});
               await page.locator('#ui01c-bar').getByRole('button',{name:'Palaa haitestiin'}).tap({timeout:6000});
