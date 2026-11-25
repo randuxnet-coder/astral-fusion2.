@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 32df78dd76039b5f59dc2e910f88f252eb50d91d
+          ref: 2bcfae635f5927a126a40984fdd7a4db72ec91db
           persist-credentials: false
       - name: Reproduce solver failure and verify corrected bound
         run: node experiments/ANIM01f/test-convergence.mjs
@@ -49,7 +49,7 @@ jobs:
               await page.goto(url+'?grabTest=1',{waitUntil:'domcontentloaded'});
               await page.waitForFunction(()=>window.AstralGrabPreview?.status().ready===true&&window.AstralGrabPreview.status().drawn>0&&window.AstralGrabPreview.status().native.active,null,{timeout:45000});
               const read=()=>page.evaluate(()=>window.AstralGrabPreview.status());
-              const before=await read();
+              const before=await read();console.log('READY_CAMERA '+JSON.stringify(before.native));assert.equal(before.native.strokes,0,'preview must not load ordinary scene');assert.equal(before.native.zoom,1,'preview camera must retain its own framing');
               assert.equal(before.native.renderer==='webgl'||before.native.renderer==='canvas',true);
               const h=await page.evaluate(()=>{const A=window.AstralGrabPreview,id=A.handIds()[6];return {id,...A.screen(id)}});
               const session=await context.newCDPSession(page);
@@ -57,7 +57,7 @@ jobs:
               await touch('touchStart',[[1,h.x,h.y]]);
               await touch('touchMove',[[1,h.x+20,h.y-8]]);
               await page.waitForFunction(()=>window.AstralGrabPreview.status().moveCount>0,null,{timeout:5000});
-              const edited=await read();console.log('FIRST_DRAG '+JSON.stringify({hand:h,selected:edited.selected,gesture:edited.gesture,lastMove:edited.lastMove,blocked:edited.blocked,native:edited.native,errors}));assert.equal(edited.editing,true);assert.equal(edited.selected,h.id);assert.equal(edited.lastMove.ok,true);assert.notDeepEqual(edited.points,before.points);
+              const edited=await read();console.log('FIRST_DRAG '+JSON.stringify({hand:h,selected:edited.selected,gesture:edited.gesture,lastMove:edited.lastMove,blocked:edited.blocked,native:edited.native,errors}));assert.equal(edited.native.strokes,0,'unexpected legacy scene insertion');assert.equal(edited.native.zoom,before.native.zoom,'legacy camera override');assert.equal(edited.editing,true);assert.equal(edited.selected,h.id);assert.equal(edited.lastMove.ok,true);assert.notDeepEqual(edited.points,before.points);
               await touch('touchStart',[[1,h.x+20,h.y-8],[2,h.x+100,h.y+50]]);
               await touch('touchMove',[[1,h.x+22,h.y-8],[2,h.x+120,h.y+50]]);
               await page.waitForFunction(()=>window.AstralGrabPreview.status().gestureCount>0,null,{timeout:5000});
