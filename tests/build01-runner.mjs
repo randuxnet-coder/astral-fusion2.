@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {groups,stages,runBuild} from '../build.mjs';
+const legacy=["qa02-obs01.mjs","qa02-obs02.mjs","qa02-obs03.mjs","qa02-obs04.mjs","qa02-release01.mjs","qa02-release02.mjs","qa02-shark01.mjs","qa02-shark01b.mjs","qa02-shark01c.mjs","qa02-shark01d.mjs","qa02-shark01e.mjs","qa02-shark01f.mjs","qa02-shark01f1.mjs","qa02-ui01b.mjs","qa02-ui01c.mjs","qa02-place01a.mjs","qa02-place01b.mjs","qa02-place01c1-run.mjs","qa02-place01d.mjs","qa02-place01e.mjs","qa02-place01f1.mjs","qa02-place01f2.mjs","qa02-place01f2a.mjs","qa02-place01f2b.mjs","qa02-place01f2b1.mjs","qa02-path01a.mjs","qa02-ui02a.mjs","qa02-path01b.mjs","qa02-path01b2.mjs","qa02-path01b3.mjs","qa02-path01c.mjs","qa02-path01d.mjs","qa02-place01f3.mjs","qa02-place01f3a.mjs","qa02-place01f3b.mjs","qa02-place01f3c.mjs","qa02-cam01a.mjs","qa02-cam01a1.mjs","qa02-cam01a2.mjs","qa02-cam01a2b.mjs","qa02-cam01b1.mjs","qa02-cam01b2.mjs","qa02-cam01b3.mjs","qa02-cam01c1.mjs","qa02-cam01c2.mjs","qa02-cam01c3.mjs","qa02-cam01d1.mjs","qa02-cam01d2.mjs","qa02-cam01d3.mjs","qa02-cam01d4.mjs","qa02-cam01d5.mjs","qa02-cam01d6.mjs","qa02-cam01d7.mjs"];
+assert.deepEqual(stages,legacy);
+assert.equal(groups.reduce((n,g)=>n+g.steps.length,0),legacy.length);
+let calls=[];
+const opts={cwd:'/fake',exists:()=>true,log:()=>{},execute:(bin,args,options)=>{calls.push(args[0]);assert.equal(bin,process.execPath);assert.equal(options.timeout,180000);return {status:0};}};
+assert.equal(runBuild(opts),legacy.length);assert.deepEqual(calls,legacy);
+calls=[];assert.throws(()=>runBuild({...opts,exists:p=>!p.endsWith(legacy[2])}),/Missing or invalid/);assert.equal(calls.length,0);
+calls=[];assert.throws(()=>runBuild({...opts,execute:(bin,args)=>{calls.push(args[0]);return {status:calls.length===3?1:0};}}),/Build stopped/);assert.deepEqual(calls,legacy.slice(0,3));
+calls=[];assert.throws(()=>runBuild({...opts,execute:(bin,args)=>{calls.push(args[0]);return {status:null,error:new Error('ETIMEDOUT')};}}),/ETIMEDOUT/);assert.equal(calls.length,1);
+console.log('BUILD01 runner: 4 execution scenarios + exact legacy order passed');
