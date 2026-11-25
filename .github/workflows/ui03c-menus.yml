@@ -1,7 +1,7 @@
-name: CAM01d9 shared human gait mathematics and existing regressions
+name: CAM01d10 actual human models shared gait adapter and regressions
 on:
   push:
-    branches: [experiments/cam01d9-common-gait]
+    branches: [experiments/cam01d10-model-gait]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -25,6 +25,7 @@ jobs:
         run: |
           node experiments/CAM01d8/test-human-walk01d8.mjs
           node experiments/CAM01d9/test-leg-ik.mjs
+          node experiments/CAM01d10/test-model-gait.mjs
       - name: Install supported browser
         run: |
           mkdir -p "$RUNNER_TEMP/ui03a"
