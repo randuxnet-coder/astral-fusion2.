@@ -42,7 +42,8 @@ for(const f of ['dist/index.html','dist/aloita/index.html']){
  s=once(s,'<nav class="choices"','<p><a href="#astral-showcase" class="cta">▶ Kokeile Astralin esityksiä</a></p><nav class="choices"');
  s=once(s,'</body>','<script src="/aloita/esittely-home.js" defer></script></body>');
  assert.equal((s.match(/<article class="demo-card" data-demo=/g)||[]).length,7);
- assert.ok(s.indexOf('data-demo="landscape"')>s.indexOf('data-demo="observatory"'));
+ const actual=[...s.matchAll(/<article class="demo-card" data-demo="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(actual,demos.map(d=>d[0]));assert.equal(actual.at(-1),'landscape');
  fs.writeFileSync(f,s);
 }
 assert.equal(hash(offline),before);
