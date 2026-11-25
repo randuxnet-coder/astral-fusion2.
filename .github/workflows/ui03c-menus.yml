@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 26fadf14ac3f07c5d03b1a44fbf0264bbe926211
+          ref: 0a1b1e67a83e18982df649188d25229ff1a603d6
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -35,6 +35,7 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           cp experiments/UI03d2/nested-browser.cjs "$RUNNER_TEMP/ui03a/nested-browser.cjs"
           cp experiments/UI03d3/geometry-browser.cjs "$RUNNER_TEMP/ui03a/geometry-browser.cjs"
+          cp experiments/UI03d4/modal-browser.cjs "$RUNNER_TEMP/ui03a/modal-browser.cjs"
           cd "$RUNNER_TEMP/ui03a"
           cat > test.cjs <<'JS'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
@@ -124,7 +125,7 @@ jobs:
                 }
               }
               assert.equal(menuResults.length,18);
-              for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){await page.setViewportSize(size);await require('./geometry-browser.cjs')(page,assert,orientation);}
+              for(const [orientation,size] of [['portrait',{width:393,height:873}],['landscape',{width:873,height:393}]]){await page.setViewportSize(size);await require('./geometry-browser.cjs')(page,assert,orientation);await require('./modal-browser.cjs')(page,assert,orientation);}
               console.log('UI03_NATIVE_MENUS_PASS '+JSON.stringify(menuResults));
               await page.setViewportSize({width:393,height:873});
               await page.locator('#ui01c-bar').getByRole('button',{name:'Palaa haitestiin'}).tap({timeout:6000});
