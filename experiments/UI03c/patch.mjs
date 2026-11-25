@@ -96,3 +96,11 @@ new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nest
  native=native.replace(oldClose,guarded);
  new vm.Script(native);fs.writeFileSync(nativePath,native);
  console.log('UI03c1 NATIVE DRAWER PASS: conflicting close suppressed only during unified preview menu mode');
+
+ // TEACHER01: additive preview only. Remove this isolated patch to restore the native board.
+ const teacherSource=fs.readFileSync('experiments/TEACHER01/native-inspector.js','utf8');
+ const teacherAnchor=" setTool('free');syncUI();updateObjects();";
+ assert.equal(native.split(teacherAnchor).length,2,'teacher native setup anchor');
+ native=native.replace(teacherAnchor,teacherAnchor+'\n'+teacherSource);
+ new vm.Script(native);fs.writeFileSync(nativePath,native);
+ console.log('TEACHER01 INTEGRATION PASS (isolated preview only)');
