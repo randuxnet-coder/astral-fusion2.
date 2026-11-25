@@ -37,15 +37,38 @@ if(window.__astralGrabTest){
  // Legacy dock descendants can override inherited visibility/pointer-events.
  // Remove their containing boxes from layout, only within this opt-in preview.
  const wrap=document.getElementById('board-wrap'),canvas=A.canvas();
- const isolate=()=>{
-  for(const child of stage.children)if(child!==wrap&&child!==panel)child.style.setProperty('display','none','important');
-  for(const child of wrap.children)if(child!==canvas)child.style.setProperty('display','none','important');
+ // Keep the native canvas and preview panel in their original DOM tree.
+ // Isolate sibling branches along BOTH paths all the way to body: legacy
+ // toolbars may be inserted outside #stage, including fixed-position overlays.
+ const keep=new Set(),parents=new Set();
+ for(const leaf of [canvas,panel])for(let node=leaf;node&&node!==document.body;node=node.parentElement){
+  keep.add(node);if(node.parentElement)parents.add(node.parentElement);
+ }
+ const hidden=new Map();
+ const hide=child=>{
+  if(keep.has(child)||['SCRIPT','STYLE','LINK','TEMPLATE'].includes(child.tagName))return;
+  if(!hidden.has(child))hidden.set(child,{display:child.style.getPropertyValue('display'),priority:child.style.getPropertyPriority('display'),inert:child.inert});
+  if(child.style.getPropertyValue('display')!=='none'||child.style.getPropertyPriority('display')!=='important')child.style.setProperty('display','none','important');
+  if(!child.inert)child.inert=true;
  };
- isolate();const isolationObserver=new MutationObserver(isolate);isolationObserver.observe(stage,{childList:true});isolationObserver.observe(wrap,{childList:true});
+ const isolate=()=>{for(const parent of parents)for(const child of parent.children)hide(child);};
+ // Observe child insertions on protected paths and direct changes to hidden
+ // roots. Do not observe the full scene subtree or renderer's per-frame DOM.
+ const isolationObserver=new MutationObserver(records=>{
+  for(const record of records)if(record.type==='childList')isolate();else if(hidden.has(record.target))hide(record.target);
+  for(const node of hidden.keys())if(node.isConnected)isolationObserver.observe(node,{attributes:true,attributeFilter:['style','inert']});
+ });
+ isolate();
+ for(const parent of parents)isolationObserver.observe(parent,{childList:true});
+ for(const node of hidden.keys())isolationObserver.observe(node,{attributes:true,attributeFilter:['style','inert']});
+ window.addEventListener('pagehide',()=>{isolationObserver.disconnect();for(const [node,old] of hidden){node.inert=old.inert;if(old.display)node.style.setProperty('display',old.display,old.priority);else node.style.removeProperty('display');}},{once:true});
+
  // Native styles previously left top at 176px despite the preview CSS.
  // Use explicit preview-local inline priority and the measured panel height.
  for(const [key,value] of Object.entries({position:'absolute',left:'0',right:'0',top:'0',bottom:'var(--anim01f-panel-height,150px)',width:'100%',height:'auto',visibility:'visible','z-index':'2200'}))wrap.style.setProperty(key,value,'important');
  panel.style.setProperty('z-index','2147483000','important');
+ panel.style.setProperty('pointer-events','auto','important');
+ for(const b of Object.values(controls))b.style.setProperty('pointer-events','auto','important');
  canvas.style.setProperty('touch-action','none','important');
  const syncLayout=()=>{stage.style.setProperty('--anim01f-panel-height',Math.ceil(panel.getBoundingClientRect().height)+'px');};syncLayout();
  const layoutObserver=new ResizeObserver(()=>{syncLayout();if(ready)A.redraw();});layoutObserver.observe(panel);
