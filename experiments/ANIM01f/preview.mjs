@@ -4,16 +4,16 @@ if(window.__astralGrabTest){
  const graph=puppetGraph(await fetch('./anim01f-puppet.json').then(r=>{if(!r.ok)throw Error('Puppet asset '+r.status);return r.json();}));
  const A=window.AstralGrabNative;
  const handIds=Object.values(graph.parts).map(p=>p.end);
- const e=createGrabEditor(graph,{iterations:120,tolerance:1e-4});
+ const e=createGrabEditor(graph,{iterations:240,tolerance:1e-4});
  const initial=()=>Object.values(graph.points);
- let pointers=new Map(),mode='none',queued=null,raf=0,disposed=false,drawn=0,gestureCount=0;
+ let pointers=new Map(),mode='none',queued=null,raf=0,disposed=false,ready=false,drawn=0,gestureCount=0,lastMove=null,moveCount=0;
  const stage=document.getElementById('stage'),panel=document.createElement('section');
  panel.id='anim01f-panel';panel.setAttribute('aria-label','Sätkyukon tartuntatesti');
  const status=document.createElement('p');status.id='anim01f-status';status.setAttribute('role','status');
  const row=document.createElement('div');row.className='anim01f-row';
  const controls={};const button=(id,label,fn)=>{const b=document.createElement('button');b.id='anim01f-'+id;b.textContent=label;b.type='button';b.onclick=()=>{fn();render();};row.append(b);controls[id]=b;};
  const clearPending=()=>{if(raf)cancelAnimationFrame(raf);raf=0;queued=null;};
- const flush=()=>{if(raf)cancelAnimationFrame(raf);raf=0;if(queued){const p=queued;queued=null;e.move(p);render();}};
+ const flush=()=>{if(raf)cancelAnimationFrame(raf);raf=0;if(queued){const p=queued;queued=null;const ok=e.move(p);lastMove={ok,reason:e.state().reason,pixel:p.slice()};moveCount++;render();}};
  button('commit','Hyväksy',()=>{flush();if(!pointers.size)e.commit();});
  button('cancel','Peruuta',()=>{clearPending();e.cancel();});
  button('undo','Kumoa',()=>e.undo());
@@ -24,16 +24,18 @@ if(window.__astralGrabTest){
  panel.append(status,row,link);stage.append(panel);
  const css=document.createElement('style');css.textContent=`
  body.anim01f-preview #stage>:not(#board-wrap):not(#anim01f-panel){visibility:hidden!important;pointer-events:none!important}
- body.anim01f-preview #board-wrap{left:0!important;right:0!important;top:0!important;bottom:126px!important;width:100%!important;height:auto!important;visibility:visible!important;z-index:2200!important}
+ body.anim01f-preview #board-wrap{left:0!important;right:0!important;top:0!important;bottom:var(--anim01f-panel-height,150px)!important;width:100%!important;height:auto!important;visibility:visible!important;z-index:2200!important}
  body.anim01f-preview #board-wrap>*:not(#astral-3d-canvas){visibility:hidden!important;pointer-events:none!important}
  body.anim01f-preview #astral-3d-canvas{visibility:visible!important;touch-action:none!important}
  #anim01f-panel{position:absolute;left:0;right:0;bottom:0;z-index:4000;background:#10293c;color:#fff;padding:6px 8px max(6px,env(safe-area-inset-bottom));font:12px system-ui;text-align:center}
  #anim01f-panel p{margin:0 0 5px;min-height:17px}#anim01f-panel .anim01f-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
  #anim01f-panel button{min-height:44px;padding:3px;border:1px solid #9bb6c6;border-radius:7px;color:white;background:#29495f;touch-action:manipulation}#anim01f-panel button:disabled{opacity:.45}
  #anim01f-panel a{color:#dbe7ed;font-size:11px;display:inline-block;margin-top:3px}
- @media(orientation:landscape){body.anim01f-preview #board-wrap{bottom:83px!important}#anim01f-panel .anim01f-row{grid-template-columns:repeat(6,minmax(0,1fr));}}
+ @media(orientation:landscape){#anim01f-panel .anim01f-row{grid-template-columns:repeat(6,minmax(0,1fr));}}
  `;document.head.append(css);
  document.body.classList.add('anim01f-preview');
+ const syncLayout=()=>{stage.style.setProperty('--anim01f-panel-height',Math.ceil(panel.getBoundingClientRect().height)+'px');};syncLayout();
+ const layoutObserver=new ResizeObserver(()=>{syncLayout();if(ready)A.redraw();});layoutObserver.observe(panel);
  const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,s)=>a.map(x=>x*s);
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const unit=v=>mul(v,1/(Math.hypot(...v)||1));
@@ -43,11 +45,11 @@ if(window.__astralGrabTest){
  }
  function dot(p,r,c){const v=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(q=>add(p,mul(q,r)));return [[0,2,4],[4,2,1],[1,2,5],[5,2,0],[4,3,0],[1,3,4],[5,3,1],[0,3,5]].map(f=>({v:f.map(i=>v[i]),c}));}
  function polygons(){const s=e.state(),out=[];for(const [name,p] of Object.entries(graph.parts))out.push(...rod(s.points[p.start],s.points[p.end],name==='torso'?.04:.022,[.72,.82,.86]));for(const id of Object.keys(s.points))out.push(...dot(s.points[id],id===s.selected?.045:.023,id===s.selected?[1,.76,.18]:s.pins.includes(id)?[.32,1,.5]:[.35,.64,.86]));drawn=out.length;return out;}
- function render(){const s=e.state();status.textContent=s.blocked?'Ulottumaton kohde – viimeinen kelvollinen asento':s.gesture==='camera'?'Kamera – tartunta säilyy':s.editing?'Vedä tai vaihda kameraa, lopuksi hyväksy':'Tartu niveleen · kaksi sormea kameraan';controls.commit.disabled=!s.editing||s.blocked||pointers.size>0;controls.cancel.disabled=!s.editing;controls.undo.disabled=!s.canUndo;controls.redo.disabled=!s.canRedo;controls.pin.disabled=s.editing;controls.pin.textContent=s.pins.length?'Vapauta jalat':'Lukitse jalat';A.redraw();}
+ function render(){const s=e.state();status.textContent=s.blocked?'Asentoa ei ratkaistu – viimeinen kelvollinen asento':s.gesture==='camera'?'Kamera – tartunta säilyy':s.editing?'Vedä tai vaihda kameraa, lopuksi hyväksy':'Tartu niveleen · kaksi sormea kameraan';controls.commit.disabled=!s.editing||s.blocked||pointers.size>0;controls.cancel.disabled=!s.editing;controls.undo.disabled=!s.canUndo;controls.redo.disabled=!s.canRedo;controls.pin.disabled=s.editing;controls.pin.textContent=s.pins.length?'Vapauta jalat':'Lukitse jalat';A.redraw();}
  const pick=(x,y)=>{const s=e.state();let best=null,min=38;for(const id of handIds){if(s.pins.includes(id))continue;const q=A.project(s.points[id]),d=Math.hypot(q.x-x,q.y-y);if(d<min){min=d;best=id;}}return best;};
  const dist=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
  function pointer(ev){
-  if(disposed||!A.status().active)return false;
+  if(disposed||!ready||!A.status().active)return false;
   const id=ev.pointerId,pt=[ev.clientX,ev.clientY],type=ev.type;
   if(type==='pointerdown'){
    if(ev.target!==A.canvas()||ev.button>0)return false;
@@ -75,6 +77,6 @@ if(window.__astralGrabTest){
    render();return true;
   }return false;
  }
- window.AstralGrabPreview=Object.freeze({pointer,polygons,status:()=>({...e.state(),drawn,gestureCount,native:A.status()}),screen:id=>A.project(e.state().points[id]),handIds:()=>handIds.slice()});
- await A.activate();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));A.frame(initial());render();
+ window.AstralGrabPreview=Object.freeze({pointer,polygons,status:()=>({...e.state(),drawn,gestureCount,ready,moveCount,lastMove:lastMove?{...lastMove}:null,native:A.status()}),screen:id=>A.project(e.state().points[id]),handIds:()=>handIds.slice()});
+ await A.activate();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));syncLayout();if(!A.frame(initial()))throw Error('Native camera framing failed');render();await new Promise(r=>requestAnimationFrame(r));ready=true;
 }
