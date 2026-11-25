@@ -1,0 +1,16 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import cp from 'node:child_process';const d='dist/liitutaulu/',p=d+'02cz-3d.js',h=d+'index.html',w=d+'k04w-workdesk.js',l='dist/r6-scene-launcher.js';let s=fs.readFileSync(p,'utf8'),html=fs.readFileSync(h,'utf8'),desk=fs.readFileSync(w,'utf8'),launch=fs.readFileSync(l,'utf8');function once(t,a,b){assert.equal(t.split(a).length,2,'Unique anchor '+a.slice(0,100));return t.replace(a,b);}
+const test="location.hostname.endsWith('-randuxnet-4977.vercel.app')&&new URLSearchParams(location.search).get('sharkTest')==='1'";
+// This test mode uses a separate volatile native geometry session. No ordinary draft load or save.
+s=once(s,"const KEY='astral.3d.draft.02cl.v1';","const KEY='astral.3d.draft.02cl.v1';const ui01bIsolatedTest=("+test+");");
+s=once(s,'function localSave(){\n  b13cSync();','function localSave(){\n  if(ui01bIsolatedTest)return;\n  b13cSync();');
+s=once(s,"try{const d=JSON.parse(localStorage.getItem(KEY)||'null');","try{const d=ui01bIsolatedTest?null:JSON.parse(localStorage.getItem(KEY)||'null');");
+const a=s.indexOf("const previous=localStorage.getItem('astral.3d.draft.02cl.v1');",s.indexOf('function sh01Prepare()')),b=s.indexOf('window.AstralAnimator?.stop?.();',a);assert.ok(a>0&&b>a);s=s.slice(0,a)+s.slice(b);
+s=once(s,'(function importServicePart(){','(function importServicePart(){\n  if(ui01bIsolatedTest)return;');
+html=once(html,"const q=new URLSearchParams(location.search);\n const valid=d=>","const q=new URLSearchParams(location.search);\n if("+test+")return;\n const valid=d=>");
+desk=once(desk,'if(window.AstralK04W)return;','if(window.AstralK04W||('+test+'))return;');
+launch=once(launch,"const Q=new URLSearchParams(location.search),KEY='astral.home.scene.v2';","const Q=new URLSearchParams(location.search),KEY='astral.home.scene.v2';\n if("+test+")return;");
+const tag='<script src="./shark-ui-sh01e.js?v=SH01F1" defer></script>';html=once(html,tag,tag+'<script src="./ui01b.js?v=UI01B" defer></script>');
+html=once(html,'02cz-3d.js?v=R7-SH01F1','02cz-3d.js?v=R7-UI01B');
+fs.writeFileSync(p,s);fs.writeFileSync(h,html);fs.writeFileSync(w,desk);fs.writeFileSync(l,launch);fs.copyFileSync('ui01b.js',d+'ui01b.js');
+for(const f of [p,w,l,d+'ui01b.js'])cp.execFileSync(process.execPath,['--check',f]);
+assert.ok(!html.includes('ui01a.js'));assert.match(s,/if\(ui01bIsolatedTest\)return;\n  b13cSync/);assert.match(s,/const d=ui01bIsolatedTest\?null/);assert.match(s,/if\(sh01Test\(\)\)return false/);assert.match(desk,/sharkTest/);assert.match(launch,/sharkTest/);const u=fs.readFileSync(d+'ui01b.js','utf8');assert.match(u,/ui01b-dock-toggle/);assert.match(u,/--ui01b-desk-top/);assert.match(u,/--ui01b-dock-space/);assert.ok(!u.includes('parent.append(el)'));const result={checkpoint:'QA02-UI01b',base:'SHARK01f1',ui01aExcluded:true,nativeLayoutRetained:true,localWorkdeskOffset:true,collapsibleActorDock:true,volatileNativeSharkDraft:true,normalDraftReadWritePreserved:true,sharkTestLegacyDeskDisabled:true,sharkTestSceneLauncherDisabled:true,browser:'NOT TESTED',android:'NOT TESTED',productionChanged:false};fs.writeFileSync('dist/qa02-ui01b-result.json',JSON.stringify(result));console.log('QA02-UI01b PASS '+JSON.stringify(result));

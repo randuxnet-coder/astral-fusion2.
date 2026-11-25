@@ -1,0 +1,2844 @@
+{
+  "deployment": "dpl_CMLSH2qknwPbdvxN967CJFn1LXec",
+  "verified": [
+    {
+      "path": "src/api/rabbit-board-impl.mjs",
+      "sha1": "0144a27db2676e131a54d1f2ed9d5941cd2b6644",
+      "sha256": "1e5067cb3e9ce352b6cad7c3592cb168880896d88b01372d06fc872a207504d7",
+      "bytes": 5783
+    },
+    {
+      "path": "src/api/rabbit-board.js",
+      "sha1": "343ee9364cf023f0a4852faa65e377200de99de6",
+      "sha256": "27b2f9717c9225c93582e0affb5d8f8168abf685b6e371e50a8962844048d28c",
+      "bytes": 149
+    },
+    {
+      "path": "src/api/rabbit-core.js",
+      "sha1": "4ac2d54356f4d5d95922267ba905918117348f89",
+      "sha256": "9d2a41691fe024fc08c6603a67a1f0e74684efcff9855e61426394c778c00ba7",
+      "bytes": 2056
+    },
+    {
+      "path": "src/api/rabbit-frames.js",
+      "sha1": "7a8097cd0c6f7e439d7d8c417b2809fd075eb78e",
+      "sha256": "ed2acb06f3517716388012a2b567798982149ab5d9c294babcaeef0b985331c6",
+      "bytes": 3430
+    },
+    {
+      "path": "src/api/rabbit-guard.js",
+      "sha1": "4ba6a989768796a4592638c4125a21c86a328cf1",
+      "sha256": "589d2eb3d3b281dc6dd1ebd9ce3e42505fad4f8881fbc796bd365b7144ac083b",
+      "bytes": 2562
+    },
+    {
+      "path": "src/api/rabbit-history.js",
+      "sha1": "e2574f230fe95e2270ec56509add209e0494e3a7",
+      "sha256": "6d81a6585544ffb226d62a33cef9bfbc53d120c3d81b92841aed455a3a3172ea",
+      "bytes": 3301
+    },
+    {
+      "path": "src/api/rabbit-moderate-impl.mjs",
+      "sha1": "ef1d02c92955095d12a9c13767c298121e018363",
+      "sha256": "565c4bd9ecee751a655485750dd144cd3aca850dd33dee333d0aa7fd0426e326",
+      "bytes": 3479
+    },
+    {
+      "path": "src/api/rabbit-moderate.js",
+      "sha1": "36e1d98454c8509313f1d1e92a8df12f4ba19ba8",
+      "sha256": "abd280c688aaf7fa77d2fddea4c22f8da45e5c50ae5aac76745ffefbcc98511a",
+      "bytes": 152
+    },
+    {
+      "path": "src/api/rabbit-release-policy.mjs",
+      "sha1": "47e17913d4f94aade67c9970c2fbfdd58f0749de",
+      "sha256": "944f6c77d53b72953d8dbed3849b8ca8aa26ef600ee8763bdf2ad1e14ff85969",
+      "bytes": 725
+    },
+    {
+      "path": "src/api/rabbit-storage-policy.mjs",
+      "sha1": "07173d4e0ca9ff451495e806f36af05e4a7bd922",
+      "sha256": "b2196471d4557ac42798f90e7d2f8db5cece93d8d19a01a9f80af6f435633adc",
+      "bytes": 823
+    },
+    {
+      "path": "src/api/tarot-public.js",
+      "sha1": "0a0fb7c62788a5a6945e9b3339a98101a1e48cf2",
+      "sha256": "a4c957a5cf6d043cd2d0a6ab6dd111d99a95f6a9e4783c415e5905fb785008b9",
+      "bytes": 571
+    },
+    {
+      "path": "src/api/tarot-questions.js",
+      "sha1": "a53e8bc3d2cd32d028d72a142fa4c83e62501f48",
+      "sha256": "1e9bfd15a2fc1805991a97187c8ce57dc8446cf4f912a59daad1a83aa9b1c1c7",
+      "bytes": 582
+    },
+    {
+      "path": "src/api/tarot-rabbit.js",
+      "sha1": "c9d4dc02fd8e18ad99baa1bd6466b56c673c653f",
+      "sha256": "200b55ef403ceda4516ac4b3457e414520c555fd03d0a559ba0592fc283d54e0",
+      "bytes": 1038
+    },
+    {
+      "path": "src/api/tarot.js",
+      "sha1": "2941e32a44bbdd179820560bd0231da2f119db87",
+      "sha256": "393fee787d5d69d9fdab97a208b9ae610807b348135b6c6a2d9da6ca3441e358",
+      "bytes": 2512
+    },
+    {
+      "path": "src/board-source/asset-manifest.json",
+      "sha1": "0a6d6def2069503086025a4235f95466835f545a",
+      "sha256": "98799c86a5126ca80192545537e59c1de19c0ad4491846d6fc22911c65cc7aee",
+      "bytes": 11403
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/02cz-3d.js",
+      "sha1": "6155d0e8f0c11c3b303493c4005abcafc0cebc88",
+      "sha256": "7fecc667fe1e534976d453cc20cb245a9e882995ac0f9cad0d8277d31b9b8148",
+      "bytes": 455907
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/02cz.css",
+      "sha1": "3b5effdacdf96777168679b1be43185f36e8de1c",
+      "sha256": "7c6057418653a32cdf10e6624fc5c2ab459b4e771cc47d92e0ad0c7a8399fc96",
+      "bytes": 5362
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/anchor-drag-b13c10.js",
+      "sha1": "abc99503da0419e0a76f2629adefd3473ffbca55",
+      "sha256": "3bf1469503d4fa69c9168d2d5732fa1254852d13b018f34ce99458aff4b2cf0c",
+      "bytes": 3062
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/animation-examples-d14e.js",
+      "sha1": "771b50184d6f236d8611ef69f57afe25a329c22d",
+      "sha256": "c2dbf4813900e79b067fc9d4068024343bb6512f5497dc55ffdbae79a675dae2",
+      "bytes": 3893
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/animator-d05a.js",
+      "sha1": "829d5c19e9aefe664a9742af74b2f32acd10cf78",
+      "sha256": "51c045bea8aca01467d8876173eec99d0d5fab55ee044218c8f90133b4af7d54",
+      "bytes": 89355
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/app.js",
+      "sha1": "b76ad1113ccb1f887a7f6a53bd2a35b43d8dbc1c",
+      "sha256": "23131026ac45aabb6e16a40ee930b71cc5fd6b67c4046fec45baba816fecc2e5",
+      "bytes": 105593
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/architecture-d14a.js",
+      "sha1": "e7dd73f9ace06b1a64a6cd987d7cde5a0e3775e4",
+      "sha256": "0128e15a5e199abbe99481bb98cde5753352aa49fcf7974f6120aa422f31eb78",
+      "bytes": 7426
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-96-osaa-havainne.png",
+      "sha1": "7be4e5527edbd0fb088ddcfd5951bbdf8f448ae5",
+      "sha256": "47e976cc700577871db5cde704df074036a122029312ff1e45e72c3ddb60540f",
+      "bytes": 2649630
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-96-ref.js",
+      "sha1": "bb66ef05e273f2fce7492387b18f734978cf5fff",
+      "sha256": "dbf5682244d0f70bad20f8956e5c8daf903156c24ea9c1d75c66261642d06215",
+      "bytes": 29045
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-ab-geometry.js",
+      "sha1": "59fbcccd175ca537d8cda15ee62c84db8fb4c515",
+      "sha256": "b40d6e330b67d06717d4fe26a3bdd50eea2ee29b627bf793edbcc27d493584f9",
+      "bytes": 8766
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-honeycomb-v1.js",
+      "sha1": "0d1a9257d1f48883cb166d5fc28978de78d13ae1",
+      "sha256": "cc3dbb142090784808d47d8536b2edfc6684adf5047636900a2915957ba998fb",
+      "bytes": 5048
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-honeycomb-worker.js",
+      "sha1": "38c9a7ce89fb6f3d46a75f2e61d5f5a5da1348d9",
+      "sha256": "fe978be2bcb687592addcb0da35d4446933f03c934d50bfea5d6ba55673ad7c3",
+      "bytes": 326
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-musta-aukko-kohdistus-esikatselu.webp",
+      "sha1": "c47ec4cd457c2634a56cc822c924dd8d2ebd4a54",
+      "sha256": "8073897dfeea31007f3c5c406d09e3019d5757fe040938f305c70e0d93f5c776",
+      "bytes": 4388
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-puzzle-csg-worker.js",
+      "sha1": "6fc6ccd64c77e10bfa8a6c3b73b82c012ef39d1e",
+      "sha256": "a3b3e47dd28bf7f1cbf814b553849148ae7ef24bce12adaf68a6dce84d640b58",
+      "bytes": 315
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-puzzle-csg.js",
+      "sha1": "0df81623a4ca8d904ead912c35b89623a6c6c2d3",
+      "sha256": "2212080bdb82be67456a79bc054eedbf799e1fa2489834e56f4278833265ad30",
+      "bytes": 174640
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-puzzle-v1.js",
+      "sha1": "3d1aed0662b03a31191e1c02854a9a52d42b8c04",
+      "sha256": "73d739460c1283e50159f6f0d6065cbcd7c2cdc106dc60ba5cc74893bf078e95",
+      "bytes": 5847
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/astral-torus-cad.js",
+      "sha1": "1c848b8285532c2e9a71ab113589048619e15db2",
+      "sha256": "fd44cfa56c07646ce60694f800ee24786fb767ffb563950841b0bf46a822976d",
+      "bytes": 2046
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/attachment-d08a.js",
+      "sha1": "1bb68cbfdb1becf4b7dce5c91790a5d9dc683607",
+      "sha256": "4cee2387c132999257e094d06208215eea1aea36797b822676656ba400aee13a",
+      "bytes": 11942
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/audience-home-d13.js",
+      "sha1": "d32e3855f69100b2593c0f55842a9eba467d6b3b",
+      "sha256": "bcee867a53c8bf3d992f73f386ef4989118ab782f3e100e9556074d20ee41c7f",
+      "bytes": 17158
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/basement-d15a.js",
+      "sha1": "2b3f94dc39c19560877ffa0fc4691b6f42ec1caa",
+      "sha256": "2a70a795f95dea6239df27ceb9151787a610d6222b1da5b4ec77316ddf0a973d",
+      "bytes": 20380
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/camera-navigation-d08e.js",
+      "sha1": "8364abb18c4412d75fd16f84904f967081284bf3",
+      "sha256": "335cd6943d8fca93b4962c03084420864e0bebdfb389c957a29399b27d3d3176",
+      "bytes": 3807
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/campfire-d05b4.js",
+      "sha1": "1b78e8a2b3a8c8a0c99a2cfb0216f7788ce70959",
+      "sha256": "d1817b82e828b7d8c907aa3f6de3bf607b8414ede4acf92518ec0247b2c3e0b0",
+      "bytes": 5822
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/cat-joints.js",
+      "sha1": "d13f9fada6fd7a4bfd044b4229f1cf45a3219c76",
+      "sha256": "107ac5682c3c11e7727f8cc14dcf7cd2778f6a204ea9fca1fe407eb6a6d7339d",
+      "bytes": 11804
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/character-motion-d07c.js",
+      "sha1": "aeb0d4c12e6370bbd3a26cc97c5caa47ac2b0cbd",
+      "sha256": "2addcb749e22ae777d84fd57b0a31755fc72752f4a4d52220cc19aa15f66822d",
+      "bytes": 15129
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d06b.js",
+      "sha1": "87daa5800b9a308187f309dc201ea9da90909adb",
+      "sha256": "05957d18cf88dfd3cbb27f97e7e59f1ee1827eb8cb1b9e0b33d6ce918ec92e93",
+      "bytes": 1269
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d06c.js",
+      "sha1": "9c0128ae2f5e81e297d9f679d4ea952cc7d84231",
+      "sha256": "48b6c2bee50c3d9c174fc35a773074be543a8a788bade4cf3bd0865ce9fa1b04",
+      "bytes": 1352
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07a.js",
+      "sha1": "670bd28668723b892ad049bf24c1f955f915c710",
+      "sha256": "e6205a417ab628d0023e4f397aaac7122f890c31832905631caeefd90fe1a9c2",
+      "bytes": 1184
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07b.js",
+      "sha1": "27fadf72457ae2e7a191bef2e17f63f25610a249",
+      "sha256": "a36021e54474920c1032244ccc08cef98467c02c3905c47c405ea3269cf39ddc",
+      "bytes": 1343
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07c.js",
+      "sha1": "2ab0e8efd51fb3cfa531e00c2aef93f99a2dab9f",
+      "sha256": "3878e0e1e37b7be06e9257bfbb3eaf1e18dfc1bd966d8da5d34572ecf6229ddf",
+      "bytes": 1311
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07d.js",
+      "sha1": "a1a26c41418fb551f0c0a69f8f70237e5002c122",
+      "sha256": "d319bf1df1c5be4fa9394cf006fbbdfddeac6e193c6dd8d44f8ecbbf21abf8dc",
+      "bytes": 1201
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07e.js",
+      "sha1": "9562a61af10152f0fc1580d630ba5686bb8ae33b",
+      "sha256": "e22fcb1e92abc240981956d2b8a6561efa4b6d03a1e45f742d51225e77d6f609",
+      "bytes": 1461
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07f.js",
+      "sha1": "7f68837f710bc75ae94cd9068c74468f330af1ca",
+      "sha256": "596ad2d592326179f1d21b182e47f96f959685bd70b2e323378529209de27e8a",
+      "bytes": 1269
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d07g.js",
+      "sha1": "1f5d8b8669b5dd8ce611af75ef7d3afdd5468c61",
+      "sha256": "9d18b99c2987a4395cf10359dd474d9148603f89a61415d6cade0621316c99b9",
+      "bytes": 1242
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08a.js",
+      "sha1": "c57c9c357aef80749263525c919fa93cf5be0073",
+      "sha256": "14fbdb364b4adf2ccfaac6ddf31f89954dee653b656691126dcc0a70249eef51",
+      "bytes": 1258
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08b.js",
+      "sha1": "06979f1301121be9522e6beaf002061ad553c6ce",
+      "sha256": "681ae93cd01d2ce049a08e9ef2c1dc2412e1a1182a239a3b1ab3ab477a350550",
+      "bytes": 1307
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08c0.js",
+      "sha1": "9c23b69543b947a53f53a9ebafe75248861cb99f",
+      "sha256": "326e4f508970a6ab894320eb8740864b353336ad559745f06fbb1711fa60db6b",
+      "bytes": 1196
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08c1.js",
+      "sha1": "9d1594f3aaba3ac56af42ddc2d2b465ef13c67af",
+      "sha256": "ea9fac557ff27187cf149d9c14a02dc98759b7b1877745f7cb81f9fc5a342bde",
+      "bytes": 1618
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08c2.js",
+      "sha1": "d37669b8242fe05d0ca85f5aec0d5e4f675a4d08",
+      "sha256": "13ba0cf41c065db9f13984161cb9558333e5a4e5d4e0df1fb98b5f77b780bad1",
+      "bytes": 1365
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08d.js",
+      "sha1": "5b23528d4709e6f03e44749e270a1eb9d7c25128",
+      "sha256": "dab8e782f20d24e740f052bd763c630c29576f1cb10356e6d491620e582dcb3a",
+      "bytes": 1727
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08e.js",
+      "sha1": "8503ae1ff30607f686e891206ab64836e11e8747",
+      "sha256": "204c90b717b7acbb6c14f9408a5792f5b59c182621c681f761da96c09bbf38f9",
+      "bytes": 1655
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/checkpoint-tests-d08f.js",
+      "sha1": "bb9d7216f1dd5edeac724c93fd685b4736ad8301",
+      "sha256": "55896c2eebe42746fbca2c1cb59bf243f8c6c777ac26e88376a182cca40b33ec",
+      "bytes": 1471
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/circus-logic-d08c2.js",
+      "sha1": "7e0d30234388fd573736d4b74d810f49e6ae58b8",
+      "sha256": "0152eb930f169393f4965dd52395ecd2dbfaea9033b8f3e0a9335ebe91acb039",
+      "bytes": 7571
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/circus-show-d08d.js",
+      "sha1": "ecab614a8cccf62145aab11182655c03c29e559c",
+      "sha256": "fbd9b3318f569d0afa74316dcb4cf38568b38621d941d622ae54b738a4228dea",
+      "bytes": 8104
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/city-d06.js",
+      "sha1": "d2e7c01e4cdc8b74e6496106a26aff16621db167",
+      "sha256": "e8235ca88f6c79bc77daf660a2ec441e81bdfebfde444a3b706f99b86f716aca",
+      "bytes": 5110
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16c-anchors.js",
+      "sha1": "bdbb2bbcb859b4794c42926a12243e8255f35b20",
+      "sha256": "e8905bd0ae1e2bc8fbe41c81c6465fa3b9d98270e7e7a80dfd83f813051600da",
+      "bytes": 9085
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16e-controls.js",
+      "sha1": "b2bb7513e0e45e9ac2843194b6192f504ee9dacd",
+      "sha256": "375d53485e853367db11688cf7f26a0b28d40c005f590d85db59b782d7b2fdfb",
+      "bytes": 6997
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16g-follow.js",
+      "sha1": "acb9fce86e0af7f17ae1f833be92915551e4e632",
+      "sha256": "940734268cad58b7a89e32cf5db272153857a71f2a4c2ddabdb058deef335191",
+      "bytes": 5560
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16h-menus.js",
+      "sha1": "501a7dfb81bdb3d5c23d4ea12df27e920968344b",
+      "sha256": "7f9bb71212a34f70f8dbde75c966869086f4c8772c8887b35a41e604c7d76b86",
+      "bytes": 5194
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16i-auto.js",
+      "sha1": "034681018b927b704cd77ecaeae0ea364873933a",
+      "sha256": "5d618b60a2e200757ee5f6e94023c3523515c96cc46f552d47b1581be0965c44",
+      "bytes": 5983
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16j-house.js",
+      "sha1": "403b5d1c831df1699ea560ed51392d953622c804",
+      "sha256": "a9ec8dc4e53af88bd7814a4c93a814d4a542cf85debd63fd78bc144abd19cb7b",
+      "bytes": 9851
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16k-starter.js",
+      "sha1": "1caa17c59140b88342f1d826b3eb2c08c307871a",
+      "sha256": "208ad019eb7a71070017be3f6e09c08bc5dc541e9da0b4b040bb5a1217e62702",
+      "bytes": 14242
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16l-assistant.js",
+      "sha1": "32925f6c8ba9e84b9b158590cfce39edf3eab1c2",
+      "sha256": "e2bb5b52bf355f06375e07a658d0541c0d17923ab2f0cac2e7b96bc2ff2589d5",
+      "bytes": 16663
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16m-motion.js",
+      "sha1": "62b0ddcda80f820adc139374b00591db6ea74f74",
+      "sha256": "0e30a4b1a7d796a6b947cde6fdb660896f16acc69102fa066a4bb55c6da9eee7",
+      "bytes": 18161
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16n-juggle.js",
+      "sha1": "f1bbee2b1956befe0530b8901ff9c814cb812995",
+      "sha256": "4dbf7e43ba5df0c005ab66d3c9cbd3ab537459863f37721fef6bd6690508ed0b",
+      "bytes": 5704
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16p-playback.js",
+      "sha1": "96a94bb627d23da5055b4d76bb6aa5a5b967f14e",
+      "sha256": "475dca1d35e9ffef898065a7f8eb8197ad075378116c9a1e704204af19b84d4e",
+      "bytes": 5986
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16r-animation-browser.js",
+      "sha1": "98aaebb5d470388ba8218e0f0e4358607d83411f",
+      "sha256": "61966d391c5c88ec40236ca3287e9d1487c06773faf8b1eb95cf8f748838db65",
+      "bytes": 15840
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16s-outfits.js",
+      "sha1": "cdb008548367e9b6873cadea0c99e2983f7af348",
+      "sha256": "fb344d9ed56b60f1c614014f93df86666a8436f66d63085a3bb828d83f9a7772",
+      "bytes": 9470
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16t-skin.js",
+      "sha1": "a8caa44c67a81740c42e5885679f20877a0f91ec",
+      "sha256": "668b34e51aa8a1463a82943db3605c0ae9ab51e3ac2132462a611e99e005eae0",
+      "bytes": 7760
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16u-expression-hair.js",
+      "sha1": "826e3ded2b741589662f5a7dc1660a9c8f8d65aa",
+      "sha256": "b3e0d829fd0b6bfe973a2bc7c3d815c55980c9d4d7f95158c67d1eda77c612a7",
+      "bytes": 7615
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16v-magician.js",
+      "sha1": "c8a2dcb2febd5592d3a25332da5ae12e51991c4e",
+      "sha256": "b796c467c37761628cc27ada1907435a428e2892c3e8602f1f04d99f7dcc29e1",
+      "bytes": 14465
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16w-finger-joints.js",
+      "sha1": "036c7a380e6dc1926aec203ca749e76e4c29a025",
+      "sha256": "b077a616806f77991813a8e47328bab329c80af0c6b1aeddf20bbbddb83f7759",
+      "bytes": 9923
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16y-top-nav.js",
+      "sha1": "ba69112daf627dbef160cb0853791ceb956b2f45",
+      "sha256": "4f509882b21031a51f12e3e49bdd77e396e39b22ef978217d5650bc1fedd973b",
+      "bytes": 4180
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16z-visible-characters.js",
+      "sha1": "b703bbff3e7a7cf188623893e61a72a8afed6d78",
+      "sha256": "c45d268d0447ca2b4e31039445e8c8d4ae8371d1d0b53380f361f2a06bc70c32",
+      "bytes": 8896
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16zb-magician-model.js",
+      "sha1": "059e58d2b56c6cfde74a2317c9cbaf3cd889f449",
+      "sha256": "b3669bc6a1925b3a7032cc4c721cba65d595663a5f1c2a03b557fea842830150",
+      "bytes": 5357
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16zf-juggle-focus.js",
+      "sha1": "15afc415bb4fd4d9961aff67a099af848daefac8",
+      "sha256": "43be7c1a04cf899e3e284e691c235bc55f23303ae922beeaa56a785ffa29b777",
+      "bytes": 1222
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d16zk-project-library.js",
+      "sha1": "acd4667b3b315ba623a3d776726d1f374cc06f37",
+      "sha256": "ae12779c239ed62ab25ff88162c3dce800c1e5e7172838a0e5e5761f58f60e95",
+      "bytes": 15110
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/d17s-circus.js",
+      "sha1": "2517e0697251655cd7bc070089a7711bc6bd45aa",
+      "sha256": "18601d80a3123b12d5f115745d57001e36afda79c119e09591a0d64c3931b40d",
+      "bytes": 4322
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/daynight-d14i.js",
+      "sha1": "cd96035f3248f5f4437cf446b03b5273437ee639",
+      "sha256": "bcfb442cbe5b568c94944a85b76953f9b742ca45cd2e099c32623e79fbea1887",
+      "bytes": 11553
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-d01.js",
+      "sha1": "e1bcba8e7a28f3d09d1cc2ae4144644211e7eb70",
+      "sha256": "6592a3189a954f787d4186d50fccd8497c1221d0551338e1893367c648d4d5c9",
+      "bytes": 8622
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-flight.js",
+      "sha1": "f3f03d5001243b4765767852facbeaf720f85f99",
+      "sha256": "74eff96d1a968260606ef79aa558ceb4bac81a704cb6e8726eacccbbcc744b02",
+      "bytes": 1691
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-joints.js",
+      "sha1": "d2461eb4954fbfbafd684fc44ef22da170fc5b3c",
+      "sha256": "b67ce9ffa28363704975f3ac8dfd0b6ce9a159ca270789007515f29570874e2c",
+      "bytes": 23145
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/dragon-rider-d10.js",
+      "sha1": "09b53d068eda821e2582e47717ffc085baebde38",
+      "sha256": "a09b276eb38d52f783b3cf2f5e31a1018c74318fffa2f9c977a0419403b63e53",
+      "bytes": 10564
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/excavation-d14e.js",
+      "sha1": "d214c47a86ed0031001cb23c98995d23b377d7f4",
+      "sha256": "f4fe95a678be63e0fa16ca794c386549a3dc270de506cd4dce60ff3eefecdbe2",
+      "bytes": 5514
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/gesture-d07e.js",
+      "sha1": "c70d4dd3173c961a887673aceabb509443d25258",
+      "sha256": "202451805530c96dc5c3a9fde01c75f326612f347d13209c917ff9e638d6393a",
+      "bytes": 6029
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/gravity-d08c0.js",
+      "sha1": "4eefdf3344a47e714bf270541aa6e96db7f89494",
+      "sha256": "6aca749a0cd7bfb5aa83811c1fbc4a4a2253ea2dba921b52e3b612a4aecf18d1",
+      "bytes": 6633
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/hat-interaction-d09.js",
+      "sha1": "6d2755d969656f6e36cfe2f50ba9525a6e0cf91d",
+      "sha256": "d41382d305d61c07989fb241e6fadad1bc011ba70472570a7289bef3d71d1e94",
+      "bytes": 9286
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/index.html",
+      "sha1": "8ccb3c7ed42c33b1990d9054f1e48d44f70095a2",
+      "sha256": "de11ac9f01d3931ff0a25d096313330359193069b8f366962d35616336ec8b7f",
+      "bytes": 30360
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/joint-d07f.js",
+      "sha1": "b7912ef9000733cf6e32075f31fd6b1fb5acf8fb",
+      "sha256": "c639eb1ff02dbca54eb412fc41f3a2fa2afe887867d3f1650c1583e4f6630d7e",
+      "bytes": 11148
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/joint-d07g.js",
+      "sha1": "871a98c3498b82c44aac6174e610a6ad987700cb",
+      "sha256": "3b0b28d67d659fddcadfe7a7ae19b708c7e25d5811c9261dabbaaf1b4006337c",
+      "bytes": 7144
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/juggling-d11.js",
+      "sha1": "5a94ec9fb0c449a7bdff633255560c7feedcbf9a",
+      "sha256": "eea6abd93614b845bfdbc817ab48ca0cb8c1721ddcff13a946ee4a8cfc861dbe",
+      "bytes": 18668
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04cat.js",
+      "sha1": "42cf9a9e921564720007779e49a9a0338f17eb2a",
+      "sha256": "d3a34474f0dc65d76f9e883c76fa5d56eee53ee7d5c5c42a758c11a37b13a9c1",
+      "bytes": 22483
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04d-depth.js",
+      "sha1": "6ee695dd5426bbd946b721d74d46ea31e0889600",
+      "sha256": "a7216b7c6293f523c17c7641ae57accd17a4b33f29591698617d2a56b44efab9",
+      "bytes": 15232
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04f-pair.js",
+      "sha1": "8671b09a51457a8825e6e96bc79554a364e7e85d",
+      "sha256": "8453a652fc9f0dbd914d0a823c368291babc0d62557dc79a29eef73f2cfe9efe",
+      "bytes": 6266
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04g-snap.js",
+      "sha1": "8ee510cb18b24e9ff4d5315863c031a668e34322",
+      "sha256": "b2e1c85428e93afb9930e6f9aedbc84ff16c42150d8b87aa6830d37020b0cbe9",
+      "bytes": 10949
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04h-template.js",
+      "sha1": "ea6aa608683da7b7951064763a5562c6e75ede7d",
+      "sha256": "76b808cd7b7ceb876bce38f69f58d99e4a2de24542852d011572e7c353a948e0",
+      "bytes": 31169
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04l-fur.js",
+      "sha1": "f0f5429c26410745cc15c00f0052a2595ea83299",
+      "sha256": "a28a4da674202fdd6de52d8f846a75ed34a4f9577fee555d1eb78c5819d670d0",
+      "bytes": 11147
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04m-image.js",
+      "sha1": "c81cee5df3077ecbbff09bff9d483fe230d4685f",
+      "sha256": "f67573147e86f26a7ce236871a9cf0ca71362283cc7374c71c6b015d5948e5da",
+      "bytes": 11338
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04n-vitruvian.js",
+      "sha1": "d4d34a25e107f9baa554a21b1728920e99a6eb42",
+      "sha256": "d58337e1d159af624a9acfc5445e3a26ebf40bb0b04657511145c73039dcfa79",
+      "bytes": 3740
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04o-puppet.js",
+      "sha1": "d50b4377856aa06cd29ae5fd15c5772e8a93a726",
+      "sha256": "705ac15022f0486226ce9ce690651448ba55834084a11e27bf0d10497524072a",
+      "bytes": 21387
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04t-image.js",
+      "sha1": "1474e563fd3b1b66afea68190ecb9bc5a2e6c0b4",
+      "sha256": "cd3f672c6c5b669ed4bb5e1e389ed7e6542bbf3cb4a6eee506270d3fb010fbac",
+      "bytes": 11694
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04t-mobile.js",
+      "sha1": "0187d2c211bb635a7fa31dddd494b4f2104ff73d",
+      "sha256": "cc0db34dcfcfa96076422e6af809e740591049a0a9749feea9843f0a5158bdf0",
+      "bytes": 13028
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04v-print.js",
+      "sha1": "e54f9da1bd7ed74728b1e94d0bfaef635c6fc4b5",
+      "sha256": "c1cb584ba8d618fccde1b7f0e5e8c35edfb3bbf14451d1b115cabc34c2acc7c5",
+      "bytes": 9912
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04w-workdesk.js",
+      "sha1": "3d85dce360ba9d514dddcd4ebd92188b030f1892",
+      "sha256": "a4713afa7cbb0fe75fb824b992a7a1fd4ff76821e44079a4f94e46bb3ba64f1d",
+      "bytes": 11969
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04x-original-reactor-pohja.js",
+      "sha1": "bd814b87d4175a7dabb5d80c4c781d24dfb9b93d",
+      "sha256": "5b0afdd4d10c77754d34b92909b0811b8df222a03dd33b469f88390fd67f7b7f",
+      "bytes": 5014
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k04x-original-reactor.js",
+      "sha1": "3906b6b8be2d92791f458739c3febb63c4a39b0c",
+      "sha256": "25e0893f15c8168dbddef4f39960f06a2dc696c76b69575a1324e6fd9527be65",
+      "bytes": 1073
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/k055g-tools.js",
+      "sha1": "5c67b7362a8027a341a915d4f66d37545d7a57ca",
+      "sha256": "3f21f2a1d8d298f704dc8daea798bde7d83c3b10cd5eb928f285a2e009fff992",
+      "bytes": 41189
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/landing-d06c.js",
+      "sha1": "0762a8c9c91e6c267b46713961bb63d58a67064c",
+      "sha256": "b04c923ba952c7d42cc711949e7783d34729f91828ffd2371560e14e84a09b7f",
+      "bytes": 3698
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/landing-flight.js",
+      "sha1": "bc42ce4f9268b0760c3e35b3570128aff6354ee7",
+      "sha256": "486a89b24c9d990e40a7a3b723ad1e5511d9309dfa747c90a33c39b2f0968742",
+      "bytes": 2309
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/magic-sewer-d15b.js",
+      "sha1": "d3809bf6849d9197eafd1a5d9d9208353d474c33",
+      "sha256": "41a525d24741d15c52f2ee08e29c2296d4fa1cd6fbadb2959cfb85a12b96e4b0",
+      "bytes": 17354
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/magnet-xyz-b13c7.js",
+      "sha1": "0e57a0c351b977885e8b4d7e65a3497f8a80e6f1",
+      "sha256": "4573024177b0bdfab341119af165d3a0fe011a2da7ed40c691e3ca7e49a14502",
+      "bytes": 3522
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/models-d16b.js",
+      "sha1": "1e89d5aebf1e6c1d498e093361d2117b433b8e65",
+      "sha256": "9b52bcd611b5e8910b504bff9eb029d947ef3ea608a464990b8cd568620ef071",
+      "bytes": 14899
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/muistitaulu.js",
+      "sha1": "ed524afd99e48b7282f39df4663321ef29e07c71",
+      "sha256": "c142e87fccbb6c09575b983900798501206cc6e83ab8304c4062a8227f67a3c6",
+      "bytes": 12073
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/observer-d13b.js",
+      "sha1": "765b4a4427e34e375aaa99090d25d5bba505e5c0",
+      "sha256": "ffdbc81b99cef0960f98a07b62b03d4fe8cdfc104b0ed039ae2de87f06361253",
+      "bytes": 13215
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/play-d07d.js",
+      "sha1": "d54fe456952ca2d8e739f822a98054fe331caad9",
+      "sha256": "eca45ee9c7acaf0c628fde1f5f270b46d228e374f5da13c8e6ff48ee977fb9a4",
+      "bytes": 6558
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/presentation-d16d.js",
+      "sha1": "47d618a5e49a22c74e82dba43e29b9ae1ea0e9aa",
+      "sha256": "c299c265b28642138bd988d255ac6dc69bff93b15237b411aec4eac5702553bf",
+      "bytes": 5844
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/rabbit-tunnel-d08f.js",
+      "sha1": "ae19822ada7f871c223b53b0c244853f9856a48b",
+      "sha256": "35ef6868cb307367dff4354cc1a083fc22bc0db05ff1bd4bfc963df101e5ca30",
+      "bytes": 9404
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/recent-five-b13c9.js",
+      "sha1": "56d688ba124c32ba157a22c4ae2de94a1d2f28f4",
+      "sha256": "2ca7264e363607467ffef8b6b2990bb9bb63e8ec2266bc709adfd0382eb7d791",
+      "bytes": 1897
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/route-follow-d07b.js",
+      "sha1": "fec097d8f9efc31477f398f16a57f5a3d9b8bd96",
+      "sha256": "cb1d9f5b187f57d2d23f92769d430d23b9a2df14f951e13be4588362114ff763",
+      "bytes": 8541
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/routes-d07a.js",
+      "sha1": "3b4ec10b4193d0b39514f41bf808028c437dc3c2",
+      "sha256": "5720f3cc1b31fbc025803470589759ff5557709b86fe3b213a063d25e749e818",
+      "bytes": 14189
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/scene-objects-d05b5.js",
+      "sha1": "448753e48a937a97604d3df332d9251614514920",
+      "sha256": "b4e46613cee17a38fb77d52dfb6a2907cde7e4b73cd339631193ded2bd17cf53",
+      "bytes": 5162
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/sequencer-d08b.js",
+      "sha1": "76bfb03d3c65e9f5e4054b1b05aa735c826778e9",
+      "sha256": "9436777e55b6641cded5cb609a57befc6c98b2759ffc69f929d11e5fa80bf26f",
+      "bytes": 13973
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/shortcuts-d14m.js",
+      "sha1": "02a3e3e88370691aff00f4368b74be873228161d",
+      "sha256": "b63b2fc0e2453f961d1797ded3fd0ef1abf98dffcfbfee33c4debc0c2be2efad",
+      "bytes": 13000
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/tausta.webp",
+      "sha1": "68d63f10b5ca933f2386c1574451b690187c678a",
+      "sha256": "e2156e7eeb7920e008ae9bacd18e6f9d7a870d6156f73bfa514678667dd82c38",
+      "bytes": 28696
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/tent-d08c1.js",
+      "sha1": "05086732287ecb5967cff409f4ed02c34aa11b88",
+      "sha256": "d7e904d7e743b586d04e19001b92b72eb326b4d9ef95458cd4d98999726d53b5",
+      "bytes": 14385
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/terrain-d14b.js",
+      "sha1": "2a42b2607a96932f2e5a59a6726f49b9d9de7ff0",
+      "sha256": "dae6d1bbeead51aa7c933651d37213838274a01d52fe3d812de20122aefd6f3f",
+      "bytes": 17072
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/terrain-d14c.js",
+      "sha1": "2403580c7ca954beb9448c40a1d8d42738c4e1f7",
+      "sha256": "0c86f733d966f2b9fe4b11b99b72bee86c40bf78dedb32b72e5846589b61f473",
+      "bytes": 11382
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/three-mf-d12.js",
+      "sha1": "f51b800c5e7ae2f10ea8e336489ebc13fc374c9f",
+      "sha256": "bb90fb23cadc0bd31a79fdddb8f0526f6be8902cd148a3df985f80a7c8025f8a",
+      "bytes": 14349
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/ufo-d17a.js",
+      "sha1": "a60129624c3d4bf717528af4c97e228893f482e1",
+      "sha256": "55059233d8035456cce8ed7d86a508d2efa20a96230940b4ba617f5afea18b3c",
+      "bytes": 32889
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/vitruvian-man.webp",
+      "sha1": "f4ef896474f024fe3d225ac7f02340c1ffbf5702",
+      "sha256": "2baec3b16fdb9fa32cbf0b0e4c279d0dd4f26ae8c5ec004cd8547bc12eb3ce0d",
+      "bytes": 9162
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/wizard-residence-d15c.js",
+      "sha1": "e4e273d2547fa2a6686e85c77902e2f43a26407e",
+      "sha256": "3fed4dd0b5e418453828c78f87463d19ab5686e7ee9a2f5df88fe4d8e81ea55a",
+      "bytes": 22727
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/xyz-bridge-b13c8.js",
+      "sha1": "927b4a5a575bcf182904c6c48bc7ede87e018f4c",
+      "sha256": "72b30e0dfa439a39637c6a747aa66d751213176a63e9275c490bf38bce88ef87",
+      "bytes": 7195
+    },
+    {
+      "path": "src/board-source/board/liitutaulu/xyz-skin.js",
+      "sha1": "82aa0bcedab94abbb4e77ca31f9dd9d8e628a4ac",
+      "sha256": "103f29c47e787e98030132efe4a00d5560ac8adb0e26c190dfa620bebd31d9d7",
+      "bytes": 10269
+    },
+    {
+      "path": "src/board-source/board/qa-audit.html",
+      "sha1": "e20fb4037d3b8e7d369c15434a3fd282862ccb8f",
+      "sha256": "5d408460b162873140cad7ef61f4b37a39e303cb86fd583dcfe03c705636d20d",
+      "bytes": 3948
+    },
+    {
+      "path": "src/board-source/board/r6-diagnostics.js",
+      "sha1": "e0346c2214691cdbdecbd2b350e028aa81fd89db",
+      "sha256": "132123e2c8e2a2bfd72b32cab82340f778f313c548edeee168e778e6d7d586c6",
+      "bytes": 587
+    },
+    {
+      "path": "src/board-source/board/r6-scene-launcher.js",
+      "sha1": "1130fcb06d968d19bfae9b222017dbb16348bb71",
+      "sha256": "16ac2d6021cda54b63223cf493d1af51e03152429869c5a2e60c65d604d3c40b",
+      "bytes": 5968
+    },
+    {
+      "path": "src/board-source/board/r7-integrity.json",
+      "sha1": "887ba7c7040bc9cedd4344c9834400d749129168",
+      "sha256": "2e7a4db7c858575eab7d483b6856510772c35f00ed8a13b5408d49acaf5e2efa",
+      "bytes": 228
+    },
+    {
+      "path": "src/board-source/package.json",
+      "sha1": "c4bcf47b3dcb76410d87ba1b4db8952d755c1641",
+      "sha256": "b7e3c33314cf1a7670a03f0e4fe1b556fd4faf12938ba005f06f6008def5a316",
+      "bytes": 54
+    },
+    {
+      "path": "src/board-source/verify.cjs",
+      "sha1": "9fa2296043734e905b0c18604fa2170a7bc79e77",
+      "sha256": "62e00c3ffe20f810818fb2ba941433f0dea75d917f31ec0ecbc4d83895db977c",
+      "bytes": 1729
+    },
+    {
+      "path": "src/home/qa-audit.html",
+      "sha1": "e20fb4037d3b8e7d369c15434a3fd282862ccb8f",
+      "sha256": "5d408460b162873140cad7ef61f4b37a39e303cb86fd583dcfe03c705636d20d",
+      "bytes": 3948
+    },
+    {
+      "path": "src/home/index.html",
+      "sha1": "abc3a597de7a0f9d20e057225dc69b83b9047aa6",
+      "sha256": "1c0384c00070b694afa62454af73acac647ef41738f67b8fc524409090e06405",
+      "bytes": 11683
+    },
+    {
+      "path": "src/camera-route01a-native.txt",
+      "sha1": "3c865864c562ab9e3f9d555b68f438740b8b20f8",
+      "sha256": "be5c9cee3e27af46894d44f6a57caefff3549d58c9a04e3870a1b1c6991e3b31",
+      "bytes": 3139
+    },
+    {
+      "path": "src/camera-route01a.js",
+      "sha1": "09ac4599fa5faa24f46b3d7f4978610cc615f656",
+      "sha256": "995ec4d556339e2d5d9a693f8c2ddf5e6e1fe8c387317e6ce0a7a44dc0317b23",
+      "bytes": 1204
+    },
+    {
+      "path": "src/camera-walk01b3.js",
+      "sha1": "f106f5d28ff293f79f89b3e6b8488867b35febcb",
+      "sha256": "975622545df0d63662a66a3d87406b725063f9f1ea7af4c7b5d578fc9889aea6",
+      "bytes": 861
+    },
+    {
+      "path": "src/cycle-route01c3-native.txt",
+      "sha1": "a41d1c917d172e4a163d1bc818cadc98934761b9",
+      "sha256": "1244aea9cd85dd0b50a207ecf19d9e99007913d39fcf132db99d3e10f0e79916",
+      "bytes": 2876
+    },
+    {
+      "path": "src/cycle-route01c3.js",
+      "sha1": "4793f71002de63ca9147ac02cd306343ed3fa7bf",
+      "sha256": "acdd7cb33d5c78b421e9b0888c638ef14f36e939305108866c020e0f0aa4c6d4",
+      "bytes": 2120
+    },
+    {
+      "path": "src/dragon-fold01b1.js",
+      "sha1": "7936a87ffa0ab96e629966cb56cefa637659879e",
+      "sha256": "e7ccfe9a6149228c6bb2aa0b1384d2bfc14bb1466a5506d95a48e6d6d2f5ebdd",
+      "bytes": 1889
+    },
+    {
+      "path": "src/dragon-landing01c1.js",
+      "sha1": "06c8a3ad77b4c9ca9d636ed3aa86ae1de26e3aca",
+      "sha256": "14ae83aede8f3bb9f4d83b2affd790610f72d353dc94fc6fc1069b4e30b6c71d",
+      "bytes": 2588
+    },
+    {
+      "path": "src/dragon-walk01b2.js",
+      "sha1": "7c1769f26dd3927ebae54b1cce26720a57c3e19b",
+      "sha256": "0ba325f177dd698381ac5e29d5b380fec2c36206e78c410fe748060fa986c2ef",
+      "bytes": 2313
+    },
+    {
+      "path": "src/lib/tarot-public.mjs",
+      "sha1": "f657794458008c42bfe01abac5a80d9bbd1b2d6f",
+      "sha256": "b6f5f2cd156af9eb26b249ead49bb994754105c5939f83ba0b627f21e8677e03",
+      "bytes": 1334
+    },
+    {
+      "path": "src/lib/tarot-reflection.mjs",
+      "sha1": "785a9bb52c2eecd031af91719a4de26530ac6fa1",
+      "sha256": "73f0e1f6e19dfcf8734caa46b5fafb5cac5413fab50f478b63839b7ae2ebabee",
+      "bytes": 886
+    },
+    {
+      "path": "src/live-dragon01d1-native.txt",
+      "sha1": "2a08b79bf41032b804a0bbd518936bedec5041d6",
+      "sha256": "43b03e7ec108b82e01b4512abc95fbdaa37d302edc6a95588c51bba031467e3b",
+      "bytes": 1545
+    },
+    {
+      "path": "src/live-dragon01d1.js",
+      "sha1": "ff7f9a0777e67ce5de49b028bfd653e7b6259d0a",
+      "sha256": "0bee00070abe71d71106ee76415ba214beb35535317f5e9fb5f293d423e2969e",
+      "bytes": 3011
+    },
+    {
+      "path": "src/mixed-route01c2.js",
+      "sha1": "be60dc7655a407ed276cba861b61745582a169f9",
+      "sha256": "dcf5672b827716722787a807969452fff180846dc6efff8a9e67b13cae62f81e",
+      "bytes": 1365
+    },
+    {
+      "path": "src/observatorio/index.html",
+      "sha1": "6cfb5e6066f11c3dd41d576df2ac44f0656b4e3b",
+      "sha256": "aabf7a38defb2e464e4b58e967cbc10405766393996f92dfd61f210ef47c3d07",
+      "bytes": 3376
+    },
+    {
+      "path": "src/observatorio/tausta.webp",
+      "sha1": "00f74db6ca6d346e998e7da5f4197bd7c4951708",
+      "sha256": "705091b79a8e35b470b318c53a763e72f6a9aae672e7ce616c10c5a0deae5c47",
+      "bytes": 594190
+    },
+    {
+      "path": "src/package.json",
+      "sha1": "8177b997d75fd57874897a1e4378efd67a10a4ca",
+      "sha256": "3d6f25318e961075491d969d4984b8bdb657c2ff3b26dae4ee281c9d1ae24c38",
+      "bytes": 1434
+    },
+    {
+      "path": "src/path01-core.js",
+      "sha1": "0cebc2812b3a70b2681ddbfc6039eac948482b00",
+      "sha256": "0b6e76d3a47e13998bc12622d3cf1b9c3a7d636e2b98da0aff57aca4ccbd030e",
+      "bytes": 1575
+    },
+    {
+      "path": "src/path01-editor.js",
+      "sha1": "13c5a953b14d17f339a8e9396a0e9ad44d7e6b9c",
+      "sha256": "37a6b123c567720f082b082423cae4cebc0b221b6c0e658d9d5db588d15f10d8",
+      "bytes": 2863
+    },
+    {
+      "path": "src/path01-playback.js",
+      "sha1": "765f0881aa3817a6c4246d950e44e1c37882d068",
+      "sha256": "db387e8ec36b36d1066c75ac131d6628cd7272dc1247967b9a88906701c08a76",
+      "bytes": 1405
+    },
+    {
+      "path": "src/path01-sequence.js",
+      "sha1": "1b76f6193bbb2724e01723f0f019701b225df8b1",
+      "sha256": "d1e729d271a1c856d87c4c8789dd90ebb2ff12552ddc3d4f23f908d67f139475",
+      "bytes": 2774
+    },
+    {
+      "path": "src/path01a-native.txt",
+      "sha1": "ba55da91758c395dc6755a889c71a7edc4c91e17",
+      "sha256": "ea6e0eade98517f8a5095e5165b8e9340a2e56b100e46137e6cd8573c2785a16",
+      "bytes": 2683
+    },
+    {
+      "path": "src/path01b-native.txt",
+      "sha1": "1c389d2adaf0fa09ab458f846ed1c5db6a2db1e9",
+      "sha256": "8704bbda4aaec31450fae0f9542d885fb15172a398e22b964c80e3f46328d185",
+      "bytes": 2304
+    },
+    {
+      "path": "src/path01b2-native.txt",
+      "sha1": "68897c8edea797a20eb47e12e0211e7a319e91df",
+      "sha256": "f229821131f19139ea9323b9cfd3ed961f7152d3e3793b3207a0461dfbdf208b",
+      "bytes": 3015
+    },
+    {
+      "path": "src/path01c-native.txt",
+      "sha1": "1d1566a2e732b617fb7999ac23586735bf98e3a6",
+      "sha256": "2c2ce51e37b8169c63700b9baa2326bd517c99859774b927f03bd8e1c43fff85",
+      "bytes": 1370
+    },
+    {
+      "path": "src/path01d-native.txt",
+      "sha1": "6a315b2b28ea3f0ce74e202d6f8a75575f46e9c3",
+      "sha256": "165c77e7a8d17ffc7657ec75a337dcd454ee8ac7096fa62b8f3ff645cedfc2ac",
+      "bytes": 3143
+    },
+    {
+      "path": "src/place01-attach.js",
+      "sha1": "87d1a1ff346c84961974a14e3d377211cc0f396a",
+      "sha256": "718e8466afea073ebd565b3d6c8af86cf18a26a982a1f39fced9d2ab0d7f4ab0",
+      "bytes": 2755
+    },
+    {
+      "path": "src/place01-build.js",
+      "sha1": "c42970f19a8d69f495fbbd796c79b5c75e8e34f6",
+      "sha256": "58e3a5f0d58c5768d0b003d7aad61feec20390826436ceec83b5d9fbc113b7ae",
+      "bytes": 2298
+    },
+    {
+      "path": "src/place01-core.js",
+      "sha1": "4c72747d5fa7113eb584dc522c2a1fad92d61fb3",
+      "sha256": "0644e2688a2d63ef3c524bffd80308e4d00fbf9a1e60ca07a655107e2fafd0e5",
+      "bytes": 941
+    },
+    {
+      "path": "src/place01-native.txt",
+      "sha1": "9c8b9bcc5ba9352d65868b9ace5441acbd03dfdd",
+      "sha256": "6984c34f66cfcbfeaaa6625e12b5699e52338d9dd2453d843752e73dbd419e72",
+      "bytes": 2505
+    },
+    {
+      "path": "src/place01-ortho.js",
+      "sha1": "62d45b597510de605bc0667728720bbdf4abab0b",
+      "sha256": "ace4de5cd4246d130ff5aed99e0764da659baedaeb8ca1c3a64f5064e9a0752e",
+      "bytes": 1291
+    },
+    {
+      "path": "src/place01-relations.js",
+      "sha1": "6f8c9b5e42f69c9d9f0ee8f671e3e9446c5feef2",
+      "sha256": "1faadcf305724463b970600041c544f255d8ace8eedd974033eef0b88219d547",
+      "bytes": 1704
+    },
+    {
+      "path": "src/place01-support.js",
+      "sha1": "0163171f683e5678bace79082a2ae3620a32da7f",
+      "sha256": "f8ed3ca92d8f4321358e36aef4c1bcff18165e52d79ddf3bb17b1c4fa411d4f4",
+      "bytes": 1285
+    },
+    {
+      "path": "src/place01-touch.js",
+      "sha1": "fa1a6c7834da0c2259ff365e144d5ae1f6aea1b2",
+      "sha256": "7349f83d0da6fdd57fd461b75301eafb196bffa76c5489953323c58212f42cf5",
+      "bytes": 1443
+    },
+    {
+      "path": "src/place01-transform.js",
+      "sha1": "b945228dc62be33e5989ee59b0c6c05f08589b72",
+      "sha256": "edcf0183701f144cef4d9606ec27b1b076381e9a75b38b8e02d61a60bf570a55",
+      "bytes": 1767
+    },
+    {
+      "path": "src/place01-ui.js",
+      "sha1": "20264f510166bae20a36a68d465de70a15e42a98",
+      "sha256": "f8024f07dbba707cc64166e115e51b23ca03b281c02e62604251430d17284987",
+      "bytes": 5389
+    },
+    {
+      "path": "src/place01-views.js",
+      "sha1": "d513c1b6368f4626017623d7e1bb23d6b762f3d2",
+      "sha256": "5e4be36e22e2cd7ea218c8b19487edec193579876a2e8af9424ad1e131490f12",
+      "bytes": 818
+    },
+    {
+      "path": "src/place01b-native.txt",
+      "sha1": "f3ff739ecc98e03e0daf1f4309cb390cf1d83fd6",
+      "sha256": "1597ffc8d3e3072c30c0398a614c5653b71bfaf1594e9dc7008c153d637e26a1",
+      "bytes": 1575
+    },
+    {
+      "path": "src/place01c-native.txt",
+      "sha1": "7ad26571d989c6159f26d625f65ac266728bd9cb",
+      "sha256": "08e18be2e510d0c4be120912264b6cdf3e65757843fe71a3992a0745b39807f6",
+      "bytes": 1935
+    },
+    {
+      "path": "src/place01d-native.txt",
+      "sha1": "d7bb68f921f3354fa11a4fd85065264f77715b20",
+      "sha256": "051c94acba5384bf9fb8b73e778bc49d984e448102810f9de7cc0429b9753cf8",
+      "bytes": 4058
+    },
+    {
+      "path": "src/place01e-native.txt",
+      "sha1": "13f2015ef8fd22ee19babca33787f433ea562b35",
+      "sha256": "43d00e4935290d2c3dad2cff94bcd7d44ee057f63a4387355b21a7e0a8c9dac9",
+      "bytes": 752
+    },
+    {
+      "path": "src/place01f1-native.txt",
+      "sha1": "b3211d60215d1b6d9dd500803a109eaffe7842ae",
+      "sha256": "0dc8dbf3495b22cc1ea7fb280acb06afc5b06cd96e8366e83a29c39582a057bc",
+      "bytes": 1764
+    },
+    {
+      "path": "src/place01f2-native.txt",
+      "sha1": "026e8f7cefc93cb2cfc8350be0ae011c8347d835",
+      "sha256": "ab787b1b43d52643967f524437e00e670edbff961c2a4b606da75a41740db415",
+      "bytes": 1953
+    },
+    {
+      "path": "src/place01f2-ui.js",
+      "sha1": "7758af22b76c938a336ad6c209c25a4ddfa8693e",
+      "sha256": "9ec43b741e3e17136504dfbfc46fcebf37d1518e9dc1051bfecbe741befa4d34",
+      "bytes": 3868
+    },
+    {
+      "path": "src/place01f2a-native.txt",
+      "sha1": "ca04d0120e49a6545a516b4e0af2caa418e17652",
+      "sha256": "82d16f3165362cb322e0179f85415817efcbe75cba9acabc6684f83b4a2f9789",
+      "bytes": 2850
+    },
+    {
+      "path": "src/place01f2a-ui.js",
+      "sha1": "6a72893da3f554496c111e17069ca3bc96d96e5d",
+      "sha256": "c57a60d9467ec19d4ba0f9e6353f7b27410ee98998ab814e5159067a715327f0",
+      "bytes": 6398
+    },
+    {
+      "path": "src/place01f2b-native.txt",
+      "sha1": "40243937768174c7410fe5023447d9f1a4bc36d9",
+      "sha256": "4a7991a41fdf70571951484d82130bc69029405d664626ddee15ec74c745d0ac",
+      "bytes": 4853
+    },
+    {
+      "path": "src/pupu/pupu_auki.webp",
+      "sha1": "8af560b9142417afd24ed991852d23efe1e95f95",
+      "sha256": "079c96cd24db7493ac99d78701e8bfc5513d283c36148104f031bcd7bdd5a95e",
+      "bytes": 102222
+    },
+    {
+      "path": "src/pupu/pupu_kiinni.webp",
+      "sha1": "b548abe537b5560f15ec880c6133a04cefc13721",
+      "sha256": "e3c670647eb6aa808d373c50c772170f43bcf53da13e1fc0e5cdaa0d949a663f",
+      "bytes": 90804
+    },
+    {
+      "path": "src/pupu/pupu_pitka_painallus.webp",
+      "sha1": "853a5b870816941e7ad4497f70ec9a967ffe7857",
+      "sha256": "da669c4339f41dc0297c42078b39b38c2198dd52946ab0db3a89c968504f21a5",
+      "bytes": 62650
+    },
+    {
+      "path": "src/qa01d-q78.mjs",
+      "sha1": "19b619ca9308da192bc377a950a42a256b727d9f",
+      "sha256": "3f5e98c2659934b3f5382f9e87878125b312fcae7aae394f5b237e6e054e7fce",
+      "bytes": 2261
+    },
+    {
+      "path": "src/qa01d-route.mjs",
+      "sha1": "f9be070d951ab4d53eb99ba9d79d55623c0be9d6",
+      "sha256": "3537a9125ba29bcc41374d0f736c5f78fa6349db73af7c559eb5eb9ed4af25c4",
+      "bytes": 268
+    },
+    {
+      "path": "src/qa01d.mjs",
+      "sha1": "191e2a352298874f6d598c087d889cc12a4579ff",
+      "sha256": "134dfebf8928d1ebf3de8d6429ea08a228e0f3d7a37957b15b9d7415521b2ea3",
+      "bytes": 3094
+    },
+    {
+      "path": "src/qa02-cam01a.mjs",
+      "sha1": "cb3edbb9523edf3008ce419cb59df5e9ff888894",
+      "sha256": "cd4c30eeb0fab8ac5f98dc921ff31f217b6e9f7f98eacdefcd0e6163de841ff5",
+      "bytes": 9568
+    },
+    {
+      "path": "src/qa02-cam01a1.mjs",
+      "sha1": "73efea762d70ec3456450910bb47c8086f29236b",
+      "sha256": "861f9381981a2a6d4bb238d8c2f90f90e4d2eb359aa1e4677bdb25f90bcb6ff2",
+      "bytes": 9947
+    },
+    {
+      "path": "src/qa02-cam01a2.mjs",
+      "sha1": "9794a612468865c6a7c5937df942dca398054c1b",
+      "sha256": "6bc902df23a09e56e3eae378e15b3c661ede670c25c87ecf6e290ea12bf651ff",
+      "bytes": 6987
+    },
+    {
+      "path": "src/qa02-cam01a2b.mjs",
+      "sha1": "569d8ec088873dfa7c54a9358c534189655081b6",
+      "sha256": "b88abddc0b2e62c8452f976e7b8226c88b2e68f105397d13e073685c0a87f1b6",
+      "bytes": 9897
+    },
+    {
+      "path": "src/qa02-cam01b1.mjs",
+      "sha1": "1b544c33fe1e9f5a23280418c52b5e84f84b212d",
+      "sha256": "8f164ec01ee3a13d73de5a7fe0803f04d7df05adc30d3e068811177e2c3828b1",
+      "bytes": 8615
+    },
+    {
+      "path": "src/qa02-cam01b2.mjs",
+      "sha1": "e6e619db93c916a48f74392f1fe718d605b1ee94",
+      "sha256": "f8a05a3502d3379b52bcf5ed46b0ef97808302439eb32ae6eda9ac2e2f292ba3",
+      "bytes": 9914
+    },
+    {
+      "path": "src/qa02-cam01b3.mjs",
+      "sha1": "8489b2b8c6d280d37c3d514da15a2c2eae7651ff",
+      "sha256": "889532221aa4c1765854a8b6da0f19d84effe95c39de7f7b0dc956cd8691b170",
+      "bytes": 10537
+    },
+    {
+      "path": "src/qa02-cam01c1.mjs",
+      "sha1": "8eab396969d3a9553c6eb51c6d68a2e9a7db426a",
+      "sha256": "fbc9d540808fdbddd8a8772a2ade4294cc704a9aeefc2d2072129d5e11951297",
+      "bytes": 12126
+    },
+    {
+      "path": "src/qa02-cam01c2.mjs",
+      "sha1": "a3116f425345cac45522e6bbb530697e22a39e58",
+      "sha256": "80feade77fb2711e3456b0d98425d954f1b73677143dbb27a49dea155850238b",
+      "bytes": 13979
+    },
+    {
+      "path": "src/qa02-cam01c3.mjs",
+      "sha1": "d83042737f2fc6b2681b6f7e1412f5cb821cbfea",
+      "sha256": "9d0a72f100d3419c5103a2ae4216d041d5069291f13fcccdd6305d6678040ce3",
+      "bytes": 12270
+    },
+    {
+      "path": "src/qa02-cam01d1.mjs",
+      "sha1": "01a9e7baf0200112b80ff25c0ec85b7de48d7dec",
+      "sha256": "99ba71821323cfb451fff91d69558ed8f6fec70cf99cd9bed523eb6d7f3690a3",
+      "bytes": 7391
+    },
+    {
+      "path": "src/qa02-cam01d2.mjs",
+      "sha1": "60a62b48966cac3ae23b738f83c5ce32aa9dbf5a",
+      "sha256": "f776ec6f80f0dfa266865b12f362263ecbeaf9b9262f6986e4c5c6a22fda4345",
+      "bytes": 9214
+    },
+    {
+      "path": "src/qa02-cam01d3.mjs",
+      "sha1": "3d4d7e823a109e2934ef3d9e2d4d1b517145fab8",
+      "sha256": "13d94fd68b833ee2d499dd271b84460925092d6f5b949f13d4270676b0002a8b",
+      "bytes": 8067
+    },
+    {
+      "path": "src/qa02-cam01d4.mjs",
+      "sha1": "6e247c95eb4bf9450695885c1e82c689b051b645",
+      "sha256": "91b5ded310349fa79bfb833cf590bec6a00ac9549b995276d8f279c06c7704c8",
+      "bytes": 6640
+    },
+    {
+      "path": "src/qa02-cam01d5.mjs",
+      "sha1": "93ee17879b69d7b94482320479ee4e9e8a64c6cd",
+      "sha256": "4b4dd79426b092c7b7d8fecab9d005ee9db7b41905bc8af5676ad84e93943b47",
+      "bytes": 6841
+    },
+    {
+      "path": "src/qa02-obs01.mjs",
+      "sha1": "985bbe606391ceb10bc46f596e6506680c725028",
+      "sha256": "9c9388b226c87ce007b256276420e377f2386a44627b947c12e94026253f939c",
+      "bytes": 4225
+    },
+    {
+      "path": "src/qa02-obs02.mjs",
+      "sha1": "cdea4513ef1b2cb44413f31a85b0c67672366e58",
+      "sha256": "d829e57b0c3c463598dbe17320ccd6e0673f78660f9a6b7e4308d970e395910b",
+      "bytes": 7909
+    },
+    {
+      "path": "src/qa02-obs03.mjs",
+      "sha1": "e792959e233fd41fae14c5da9ab1db13d7639cf4",
+      "sha256": "939aeb5d7680cbd6723263797aa592ee226169311733430becf86e8a6fd9b4a5",
+      "bytes": 3436
+    },
+    {
+      "path": "src/qa02-obs04.mjs",
+      "sha1": "c5db144341b2e005bd8036b50b9e5927a8fb468f",
+      "sha256": "3da25d87f939aa5dc4d74000404c914d1140159473c5495b2750ce6592bdbc2a",
+      "bytes": 5426
+    },
+    {
+      "path": "src/qa02-path01a.mjs",
+      "sha1": "8821a5a2bebbb5e71d0679bc525a9b730cde5146",
+      "sha256": "e96d5fa7d3f6276c52ddb715a7850e6b54c9169b7b96baf9343de0943a593dcc",
+      "bytes": 7948
+    },
+    {
+      "path": "src/qa02-path01b.mjs",
+      "sha1": "32adf2adad239b15902adf0cadd8335ef03267c4",
+      "sha256": "290f7da89d0dd7706146c6d223d9a7ba91e13b48d83baba722d7942f33430843",
+      "bytes": 9143
+    },
+    {
+      "path": "src/qa02-path01b2.mjs",
+      "sha1": "5d0c13aaf0109e9317d9a38c71a40fdae20e68cd",
+      "sha256": "f125d4808d9c4eefa69bd441dc7ef72a56c607c502df4fd8fd8c6ec6f544ff10",
+      "bytes": 11286
+    },
+    {
+      "path": "src/qa02-path01b3.mjs",
+      "sha1": "fc612b145d409bc7a96cb79bbe6beadd04222064",
+      "sha256": "eecbd6a2dfe7b19a7e0df79d5ca3ff8e096aff0a93642e1d98d4333eea68cb29",
+      "bytes": 9214
+    },
+    {
+      "path": "src/qa02-path01c.mjs",
+      "sha1": "2e04e7cc013b207f24918f5567d48487b0987a7b",
+      "sha256": "dbfaa105c5e02132a82367f605e74322af38a41cae0be7f6519aa3949f89e7fa",
+      "bytes": 9425
+    },
+    {
+      "path": "src/qa02-path01d.mjs",
+      "sha1": "881f05aba51b23df7f3809464a02c4e40ff183b0",
+      "sha256": "341a7a07e8043ff878a175182d5f431c6b99495ad79795d5cd5db8cca680ae2a",
+      "bytes": 11232
+    },
+    {
+      "path": "src/qa02-place01a.mjs",
+      "sha1": "6e60ba9f02191dc51185d1931ea95beba06a0f32",
+      "sha256": "c454419a8792032b073b5026751d5f20a0682657412541bd00c52a55bc1b74fe",
+      "bytes": 3043
+    },
+    {
+      "path": "src/qa02-place01b.mjs",
+      "sha1": "2fd0be14e2e71fd5d5eb7c898d953399e884771a",
+      "sha256": "e7a0dfd2b0607762785284aa5ee16718696133c13ca2786ff8641d16c85305eb",
+      "bytes": 6071
+    },
+    {
+      "path": "src/qa02-place01c.mjs",
+      "sha1": "d0b42d053d40161183c6ad7cb6c22a3aeb2685e8",
+      "sha256": "f8f161dfa6be04a7cf5f6b42d9f4a4c5b659a28f5c3252cc64ec26cac7b0c24e",
+      "bytes": 6444
+    },
+    {
+      "path": "src/qa02-place01c1-run.mjs",
+      "sha1": "8ff9e9461359b0a68b990c8bdd8d39e01b8b3608",
+      "sha256": "f9ff5f3d4ada11ad896ff1c1461d9414aa5d5f59d550a1a6143070090ba43d3f",
+      "bytes": 1358
+    },
+    {
+      "path": "src/qa02-place01d.mjs",
+      "sha1": "c69571cbb51414cb89a2cabd9a414500a30c458f",
+      "sha256": "e8398df6507fca56edd908a03b34ac162f77d6518d10f99ed93620b9a4bccfa2",
+      "bytes": 6066
+    },
+    {
+      "path": "src/qa02-place01e.mjs",
+      "sha1": "8fd0db3bc459a65c1dae77532bd1053a50180ad7",
+      "sha256": "04a97aa60ff360dd9169b9f5a69fa12134b236cb7779df9090f5428450963ffc",
+      "bytes": 6827
+    },
+    {
+      "path": "src/qa02-place01f1.mjs",
+      "sha1": "5b52383f2dc79e981d3197b3a9e06a638a806a3e",
+      "sha256": "358d8a54472a72ae52355044e59a23dfa0c0e7caeeecd7937d17b7cb3d4ec4f1",
+      "bytes": 6727
+    },
+    {
+      "path": "src/qa02-place01f2.mjs",
+      "sha1": "d1554d7257a1ac73574c64d00c201540b236fa64",
+      "sha256": "e8c03431e302933847166b738bc0fab3a1927d7bbbd6bcd49d260c8bd1ca6b67",
+      "bytes": 3599
+    },
+    {
+      "path": "src/qa02-place01f2a.mjs",
+      "sha1": "31c3ed25f99c418964ad0cbcec860790d4201965",
+      "sha256": "2a54869a0568129d93f777d1f6cedf8d9034063b5aaa1177c384e3c260abf4de",
+      "bytes": 3675
+    },
+    {
+      "path": "src/qa02-place01f2b.mjs",
+      "sha1": "e1ac35aec093bee2acec7480d260c032e2b8d2f7",
+      "sha256": "98b09b90a56f0d00ea74ac811551edd5f45a9b9541fc89e0122ce0517e0bc128",
+      "bytes": 7817
+    },
+    {
+      "path": "src/qa02-place01f2b1.mjs",
+      "sha1": "8ed6a13c0a04eafb31d258bbc54bc61f7f3c5103",
+      "sha256": "17801595544e8fc9ac8d71e69b5879aa9655869bb596fa303a6de2228773fda4",
+      "bytes": 4054
+    },
+    {
+      "path": "src/qa02-place01f3.mjs",
+      "sha1": "5a8d15841294fbc7bfd2cb362ce3fc173bee17b7",
+      "sha256": "c9fde0a9d003a249f5c808f5b93c150accc12c0b7ff4dac96f7cf6e458d55c2c",
+      "bytes": 5858
+    },
+    {
+      "path": "src/qa02-place01f3a.mjs",
+      "sha1": "bb2388b01744ea6b4c11b60ce84b70085172299c",
+      "sha256": "b8afdf3ffbd097ab14cdf90eebadeeb440d5c7a07ce774abcb8ebd82f349f7bf",
+      "bytes": 6892
+    },
+    {
+      "path": "src/qa02-place01f3b.mjs",
+      "sha1": "0392c5c10b826f652ccd7c2357e5594ffdf6c881",
+      "sha256": "69696c57c803413c1c3c42ac04c741c8963dfccbe90c3670de67564c882fe8c4",
+      "bytes": 9876
+    },
+    {
+      "path": "src/qa02-place01f3c.mjs",
+      "sha1": "ad8c61017648e0c754da7d3b0e3e6e0cb4d11a5f",
+      "sha256": "50f1fa9df6d9c70f44fb6a8cbd633cddc97bf193ac92ff4e6cfc08d86baa15b3",
+      "bytes": 9243
+    },
+    {
+      "path": "src/qa02-release01.mjs",
+      "sha1": "4652b50565eb105020b814e834b55cb4c24d9771",
+      "sha256": "81f79ac4072bd4c48d77b00538dcbebef74593a51e288ad37277bb95aaa1ca6f",
+      "bytes": 2246
+    },
+    {
+      "path": "src/qa02-release02.mjs",
+      "sha1": "da5bbd24f0a71d9f22ba8f95d0abc3384f0ae637",
+      "sha256": "decb3ca137578d2e27b83e6a2f8c0d6ee069d1739d0aee77df0c3160a198982e",
+      "bytes": 2226
+    },
+    {
+      "path": "src/qa02-repeatable.mjs",
+      "sha1": "eda70d9b8b2b91e63e9db06d363090606ebc1718",
+      "sha256": "44c46fcecb4d9691d84dff115bc6af2ddb4a5644a1f83aae0ed8547c2af4821f",
+      "bytes": 610
+    },
+    {
+      "path": "src/qa02-shark01.mjs",
+      "sha1": "7de3e909c4cc95e85e35174fdb42ebb96c45e5a7",
+      "sha256": "8c6e700688548a9dafa996d44823d7b360ed185807ecaac1aaa5fd7102438666",
+      "bytes": 2404
+    },
+    {
+      "path": "src/qa02-shark01b.mjs",
+      "sha1": "3a30776d131fde33b8c9a9f7066a61fe46c1d232",
+      "sha256": "5434b099c083b5dc596db3d92de168cc18d7cd3193fb171f16d73cdc300f6b16",
+      "bytes": 1433
+    },
+    {
+      "path": "src/qa02-shark01c.mjs",
+      "sha1": "3c5a227828099d3cea099da4ce9226be5e8c19fa",
+      "sha256": "ca2283d505cfbb64fd90ab9a60b1a2582bd42338ab478683ac09edc0b7405359",
+      "bytes": 3540
+    },
+    {
+      "path": "src/qa02-shark01d.mjs",
+      "sha1": "bbdac25b56657aa1d3e04bc7f8ce1bff193b42c1",
+      "sha256": "4afba7d58bbcabee7dc8600d11fd8bcffb86d35a9fe3f3019784090f266a9f13",
+      "bytes": 4079
+    },
+    {
+      "path": "src/qa02-shark01e.mjs",
+      "sha1": "fcb5c729b5bc3ceed3c83bd9fed882c1f3b9ce4d",
+      "sha256": "d0fff26eeb78b2af0be986cd0b7f38037fc12ab9471c1b368ed60083d43c0f3f",
+      "bytes": 3955
+    },
+    {
+      "path": "src/qa02-shark01f.mjs",
+      "sha1": "ad6dbae62258ece2542d7fcbcd12e20fd7c68055",
+      "sha256": "5a9020feb2c7e6c9b4e0f76518a65ba856a7ee2c3143eb0c57cd53ba6dfc6ef1",
+      "bytes": 6819
+    },
+    {
+      "path": "src/qa02-shark01f1.mjs",
+      "sha1": "327fa7b76cde59cc3bc09873a9d82c401bf94a71",
+      "sha256": "f1773598afe3814b85911fd0f37fe92bbbdb1fb835a86abdd5a21bb4c0946dae",
+      "bytes": 4710
+    },
+    {
+      "path": "src/qa02-ui01b.mjs",
+      "sha1": "37f5ff1281dc777904b95df9528d4c299ce0f2b0",
+      "sha256": "cba374b41bd5fd32d91280712ea0ae367d9cf0aa25be55016aa3a5c95205313e",
+      "bytes": 3244
+    },
+    {
+      "path": "src/qa02-ui01c.mjs",
+      "sha1": "cc21f29c90f7d145bc284b347c25801ba0e47a7b",
+      "sha256": "0cad26f0a82bad2f30a1ba6e114f12ca1045701df43a4ba0173357bfe980ce1f",
+      "bytes": 1728
+    },
+    {
+      "path": "src/qa02-ui02a.mjs",
+      "sha1": "b9c877f9b7c56649c2c20677160da635273590d7",
+      "sha256": "d2d51a25f45fd1686bbee993294d4e770b52d5f94ab534df83d754545c2f939b",
+      "bytes": 6031
+    },
+    {
+      "path": "src/qa02.mjs",
+      "sha1": "af368c9fc9d9d392258d4164be8659d6ce31fd7d",
+      "sha256": "c0ea36af3e84fe7dfaeec9a75b3547091d45c9beaa9eb0f22b98d751502acbbb",
+      "bytes": 2313
+    },
+    {
+      "path": "src/reactor-source/build.cjs",
+      "sha1": "47b83f0e1a3417612f341e984649493e0ef37c57",
+      "sha256": "c2a9c15be161b20fa6ce7b741dbe6a160937a713d0843dba066d7d6179ce6649",
+      "bytes": 4614
+    },
+    {
+      "path": "src/reactor-source/manifest.json",
+      "sha1": "1d7946ef249ab59d0f1763b361cd7e389a032354",
+      "sha256": "4216bd6c29a622d342920e8c6038ed6b5baceb4a0701932ca9202350a2c5be23",
+      "bytes": 2949
+    },
+    {
+      "path": "src/reactor-source/package.json",
+      "sha1": "445bcd4d0da8faef257dfd2e3dbad7555f10c84f",
+      "sha256": "44ee36637a7af86781b4835b88832927dd89a66295b20ad5a6e232ad69f37b09",
+      "bytes": 63
+    },
+    {
+      "path": "src/reactor-source/patch.cjs",
+      "sha1": "b75d5aa95e0a584fab275bf55425d24b2a9cac12",
+      "sha256": "e86935426c29701fa4567cdf4c0e177421abaf50f8aa43c64d23c6480b791cd0",
+      "bytes": 5176
+    },
+    {
+      "path": "src/reactor-source/qa-final.cjs",
+      "sha1": "29ee663dd144d79b3bad4753ef88b1847a89b9cb",
+      "sha256": "581c4abc3afad7408455bbc23e87f53c5fbd0a7967ed074a26bbd451bd43388c",
+      "bytes": 1318
+    },
+    {
+      "path": "src/reactor-source/qa-fix.cjs",
+      "sha1": "551d795343daf5cf4113c4f8419cc72567d7383c",
+      "sha256": "472b92205997fca59ee9b5bf1a02ebd93182f61b65c09711747e0947ef9ad53a",
+      "bytes": 734
+    },
+    {
+      "path": "src/reactor-source/qa01c4d.cjs",
+      "sha1": "7f55ef79c53f8d7357eb9e4ebb73ce826e76e303",
+      "sha256": "248217b5683fd54a4e01ec45a92fe19a14c0ac525af281263e8ce0b658fb3e88",
+      "bytes": 7406
+    },
+    {
+      "path": "src/reactor-source/recovered/astral-entry-20261117.js",
+      "sha1": "8f9a7b89c7c5700e5266d4ba0d9c66f403a7cd99",
+      "sha256": "ef8d1c8bf329ac901b928f35052936a0d9cfa1219a5a6b39b07e50c9543dd5dc",
+      "bytes": 40354
+    },
+    {
+      "path": "src/reactor-source/recovered/astral-watermark-20261117.js",
+      "sha1": "bc7e62d9fb0ad4e01b06bd350c388d3a92c54cbd",
+      "sha256": "0a7a2c072b5cfa56dc7822a8c2a506eacccfea23e30b594c6ce8383209282788",
+      "bytes": 2211
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/astral-huolto-siirto-v1.mjs",
+      "sha1": "40f5e1cc55f2e568af49317dda6585e157abff15",
+      "sha256": "a1fd006c5566fba6c57a14ac15fc205316a9a5aeb5aa1c78ed2fa34fe68a3c11",
+      "bytes": 6485
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/board-import-core.mjs",
+      "sha1": "cab41fa12c97c18bf7cdfa8b0d0751778cabc15d",
+      "sha256": "824d2f0da2b2d87a0ec748ee905b279b497b83e61558322c0a78a22ab869515a",
+      "bytes": 8416
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/board-importer.mjs",
+      "sha1": "b3f0841963e6a67f7519ae6e8f3d58a926b2d04c",
+      "sha256": "98347afa6c55c919fdc6b1ec9a1c5bbf84cb82c52ca7e905888205a3e3a7b4ce",
+      "bytes": 2711
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/test-panel.mjs",
+      "sha1": "3365d63943c178025fe8ab8f681d2806b7e17da1",
+      "sha256": "405427c5640c58beb55921061972c47b0f4ba5a6e4482e19414c4bf9f35dc47f",
+      "bytes": 5671
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/transfer-chalkboard.mjs",
+      "sha1": "d1b22cb2715bb8197bdcbf2a765eb41718222c7b",
+      "sha256": "e09590815fe6759688150a459afb064ddf10ab8d0119d60ef933196ba8028a22",
+      "bytes": 4436
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/transfer-reactor.mjs",
+      "sha1": "b0c2db34a310873b00ced11cad106a3f68899eac",
+      "sha256": "3540ae8f6fd3070c707ec7a307fd36f9c823d2f1eb7faa0f17d7f397a6a2415f",
+      "bytes": 3946
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r2/transport.mjs",
+      "sha1": "c5693aed4160e72c27a00e027288be26444d656f",
+      "sha256": "a9ef68f35a46d967169ef824c3aa0065c1c5644fda83419a76897254edd14d1f",
+      "bytes": 2087
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3/editor-return.mjs",
+      "sha1": "cf2deffb944d06338d91f88fa14eca1b0247db88",
+      "sha256": "b748669d68650c59c9bf362bebe4f93bc1dae9ddd8e443459427e8bb76119092",
+      "bytes": 11114
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3/roundtrip-core.mjs",
+      "sha1": "2d891510ace0b83fc941d56ccf5de375b19d329b",
+      "sha256": "02e1649a46bbbe5c7475dbf330aa966dd47fde7222f3045f599d98db2bdc2b9a",
+      "bytes": 7005
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3i/menu-arbiter.js",
+      "sha1": "d70bd109e0d3415efaa12e3229222181ec61b128",
+      "sha256": "751eb64330014067ea84557de3cf29c69bcdec3cf472844c544df7f1b910b2f3",
+      "bytes": 6293
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3j/group-edit-core.mjs",
+      "sha1": "2e0de2f5e0ae5b71212e7a840040205ae225f086",
+      "sha256": "933bbfe6970d2bc37bbc62043ac5fe953806197b45b3cf89dbb2fe0bad9a124e",
+      "bytes": 4861
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3j/group-edit-ui.mjs",
+      "sha1": "b9c1018acb3ab246d8b8c437d1f241ef82f7be2b",
+      "sha256": "0c85e58050c02f749a66374ec08822700a6e44f47bf648a9c6f67e1b777db6d4",
+      "bytes": 9027
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3j/return-relay.mjs",
+      "sha1": "dcb82bc917e0e480d08777d82b50b4bb8fdcaa86",
+      "sha256": "2de7b498930cbfcc42f3ce347023479c1bad3d5dffb04e1193b191f60f577da4",
+      "bytes": 4405
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r3k/return-file.mjs",
+      "sha1": "b81ab18d9419914a8aae429caf51197e2db4a708",
+      "sha256": "cc7b5ac0d023edee8888925754b78b4f49ad5cc0b0c1d0726de4e1167349b415",
+      "bytes": 2551
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r4b/workspace-menu.mjs",
+      "sha1": "7f2a00f74e51a8200493120ea5b3b6d336ba52bc",
+      "sha256": "c2268dd6df45d2849a7abe86d7c4ed563088159a3832ebaa5e5c7e0927eb616e",
+      "bytes": 6760
+    },
+    {
+      "path": "src/reactor-source/recovered/cp-r4c1/editor-panel.js",
+      "sha1": "9867d4cfcb95a95052a151943604a40127db349b",
+      "sha256": "a90af2df8e35e56dfe127135e053236ef9f68b02bc78d8a76bc26e13622ea433",
+      "bytes": 7485
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part000",
+      "sha1": "49db350a3455d99506f5b0ec8be567467908e05c",
+      "sha256": "0fd749574092248c819e68a79c8edbec2923767dfba35bf86f2d23c4cdf479cc",
+      "bytes": 1000000
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part001",
+      "sha1": "79335f9290b0323416bf21e2ccb5c516fdf422e5",
+      "sha256": "7826e0af399dc5cd4320646f614859412129824463375b63182e666847f5cfc2",
+      "bytes": 1000000
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part002",
+      "sha1": "0f5369d0109432ea32e85504fd0f328766bc70bb",
+      "sha256": "e8a08eef009707901c0feddbe834ba2246e1a5cf191980eca6045049bcbbb518",
+      "bytes": 1000000
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part003",
+      "sha1": "d91327192d8107dfaf832f4436140caef3f12760",
+      "sha256": "dcbb2db35760fc312f6632186c106ef9f7256bb332ba16f9ad268fccd21d5bb2",
+      "bytes": 1000000
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part004",
+      "sha1": "cca17ec1f9a55c91881f7b3886cc28919beafd90",
+      "sha256": "d799f1ddf0403adc9648c4b70ed20f227717b8c706b673c5bc978c12c9ee99c5",
+      "bytes": 1000000
+    },
+    {
+      "path": "src/reactor-source/recovered/reaktori/index.html.part005",
+      "sha1": "7014c5fe61c01161d6131c2f6f6f969c11f7325d",
+      "sha256": "487b285487aa5e55b280e4d6ce67b8a7596d0ce1442e91030906a345f9286ab6",
+      "bytes": 39183
+    },
+    {
+      "path": "src/reactor-source/recovered/suunnittelupoyta/astral-f2x-freeaim.js",
+      "sha1": "9db18d423387fd0c391dce6a071608c5a40a0811",
+      "sha256": "11161a583c3de62c9204259216243fe2b1fd067327429731965c4d0e75d76cc0",
+      "bytes": 7419
+    },
+    {
+      "path": "src/reactor-source/recovered/suunnittelupoyta/index.html",
+      "sha1": "1eff4e608027a3575b1031daf95b408d1b57b29b",
+      "sha256": "2edcadb17e2b42652b465390931b53d6af51c4aded3f0ab949f9fdbd88fa9ad9",
+      "bytes": 477370
+    },
+    {
+      "path": "src/reactor-source/repair.cjs",
+      "sha1": "8c763e87b0e2de644e077947100fc8e5c2d6e31e",
+      "sha256": "aea9b745cc97da34b1a371bbb871ba67311338b1d21825c236244f164786579b",
+      "bytes": 479
+    },
+    {
+      "path": "src/rider-contact01d5.js",
+      "sha1": "8db03e209b13124162d9a1025bcb0f7d106c88a2",
+      "sha256": "c05ff896bf737a66f4bc53f91c3b102ae45692c710061bc8d82cc3a7a51ee128",
+      "bytes": 4949
+    },
+    {
+      "path": "src/rider-pose01d4.js",
+      "sha1": "3ba8d598ea9091bed62a97599ddea0ea23f2e8f9",
+      "sha256": "84a7acf6dad1e31685508d99cda13c9346606aefa260daf88a24b55fd57210b8",
+      "bytes": 4682
+    },
+    {
+      "path": "src/rider01f3-native.txt",
+      "sha1": "a3e82abb5a2786ac8fc9470ce2daedd44f8dad98",
+      "sha256": "1100fdb4e9dc6e22e444be94b3d7182f52ceb8b8bb38d77fc0945a85c69e3e84",
+      "bytes": 1398
+    },
+    {
+      "path": "src/rider01f3.js",
+      "sha1": "dca8174d30ad87a3eab9d96eda1134b688e51510",
+      "sha256": "73b4eaa72b19c188715ce542bf22ac5d23d95602698ba3970c71e22f3daf66c5",
+      "bytes": 2192
+    },
+    {
+      "path": "src/rider01f3a-native.txt",
+      "sha1": "f76c8532681ce0e8f5633a32b8691b9c8dba9e4d",
+      "sha256": "50222ee00990de37e1f654858aee4d8b8d4f9d54683fb4eff70b435a906ecf35",
+      "bytes": 2053
+    },
+    {
+      "path": "src/route-flight01f3c.js",
+      "sha1": "3ab8568208f064b05325cc45020fe11510445ab4",
+      "sha256": "5c4c281154657f7d9e57d5c28027e250de6c49945116e2b827d4f6a1d5a651d7",
+      "bytes": 2187
+    },
+    {
+      "path": "src/shark-camera-sh01e.js",
+      "sha1": "0d2316f033881469493e3d376eb0409dac1d6ae6",
+      "sha256": "a4bed232f6e98848db09b87fb1fc29611790733a0d569c2c2acda7da34f391f3",
+      "bytes": 1128
+    },
+    {
+      "path": "src/shark-camera-sh01f1.txt",
+      "sha1": "18bdaf3fb23ff80af66cb0a356e3efa57ace119c",
+      "sha256": "0cc30f5acb18945f75e35d7ddc35a9461a5d9a7721f5dd63ef1f60e088cc1fd2",
+      "bytes": 1527
+    },
+    {
+      "path": "src/shark-core-sh01.js",
+      "sha1": "43ff6c0fd0735a598806e9cde137e1edf4212449",
+      "sha256": "9f91f1e7a48a9299bc45e568284d8bd4912ddc703be3a81768df54d5f1b8ec4f",
+      "bytes": 2976
+    },
+    {
+      "path": "src/shark-editor-sh01.txt",
+      "sha1": "66cec5714a1f02e11de19b03691de6e927924ac4",
+      "sha256": "a8a361f4316f867d152a10c82c84afc50f3a5120077650c1a7d97ff2c538abbc",
+      "bytes": 1871
+    },
+    {
+      "path": "src/shark-editor-sh01c.txt",
+      "sha1": "12f67ad3dc7dbe5a38042acab5b74224b98a36e5",
+      "sha256": "34bac986e7d2e8bdd87c201e698aec3249cd224d51f5ef0a2d20fcbbb66f9147",
+      "bytes": 4615
+    },
+    {
+      "path": "src/shark-editor-sh01f.txt",
+      "sha1": "7a63ab6867b1859c1d0a510b8076d80491249b53",
+      "sha256": "b5145a345fb476507e19435a9ae69076fb2270068c60ccba2f60ce6d99644769",
+      "bytes": 1965
+    },
+    {
+      "path": "src/shark-motion-sh01f.js",
+      "sha1": "1257901ae5e204a7ec06117aa7e74de59c09c60d",
+      "sha256": "a742860df863ff67e9becb7da9865d8ad3e8834124c0c1a9974ce663cbd114e7",
+      "bytes": 1723
+    },
+    {
+      "path": "src/shark-pond-sh01c.js",
+      "sha1": "24f45abfb0e7a5b00eb463643a5a791334f50428",
+      "sha256": "139a1fcb746816829b5b2735cb76b46c6bd7f06468c5d04efa61e41a3604b68f",
+      "bytes": 794
+    },
+    {
+      "path": "src/shark-ui-sh01.js",
+      "sha1": "55394b5d8a38271951553104df10eef256e30f8d",
+      "sha256": "e2a6ae7567e4dba7b7b9281ee99c101f5cec9c0c6233c968e21afa25f2741477",
+      "bytes": 2046
+    },
+    {
+      "path": "src/shark-ui-sh01c.js",
+      "sha1": "0c553bf7d5561e46ba9d05da7ab8d8240e13acc6",
+      "sha256": "9e1c7909c8f174d34458c4734921a182a2f8f944c0a23147ba2b2bf7a247de54",
+      "bytes": 2436
+    },
+    {
+      "path": "src/shark-ui-sh01e.js",
+      "sha1": "3437b95e66d936c27e26ce70581e775103e5c5aa",
+      "sha256": "364e44bc491a4a02372fbd9f5c58f4901eaf46336b07075cdc5a33ff8eb416a8",
+      "bytes": 4957
+    },
+    {
+      "path": "src/shark-ui-sh01f1-boot.txt",
+      "sha1": "d779caa8780bb73137aeaa76d435ca92551e1288",
+      "sha256": "a867bed963710df14d51578240633de2aded2c343609898c1c1ab9084c83f414",
+      "bytes": 1292
+    },
+    {
+      "path": "src/tarot-original.html",
+      "sha1": "195208c4f22055b9df775063ff8eec2c935a5d23",
+      "sha256": "0dd638742f5f0f61fd9ead8c07ab60b6afb52d73eb78693c529b5fb6a7d2172f",
+      "bytes": 157928
+    },
+    {
+      "path": "src/tarot-questions.mjs",
+      "sha1": "27beac3508345896a980441748798c4d71ca53fc",
+      "sha256": "fddf94bdca6a0395254b3f07efc07557fc61370163220cd6c35fdb123b9929fb",
+      "bytes": 11405
+    },
+    {
+      "path": "src/tarot/02bk-board-target.js",
+      "sha1": "2a991ca191c513d04445fdccb8425a72029276ec",
+      "sha256": "438ceb6d038dc4e06f54b940c7517c5dda51d38f6840785200215ada565a7096",
+      "bytes": 1145
+    },
+    {
+      "path": "src/tarot/02bk-star.js",
+      "sha1": "282453fb4fa11866d6d07854da4166219f45806a",
+      "sha256": "80662a4653c2e6a523f10f02bc41977463b0e675cbce7d73d1d0dbd919879a83",
+      "bytes": 6542
+    },
+    {
+      "path": "src/tarot/02bn-tarot.js",
+      "sha1": "7a4eb6a3f3741dd3026b1f7bc4a09b48b9cf2341",
+      "sha256": "9e4bceb3acffff20f82be87e0fd48dbd750e5389ff40efbb6d73a922b34b34d0",
+      "bytes": 763
+    },
+    {
+      "path": "src/tarot/02bs-close.js",
+      "sha1": "7da88b774395dd16b516d9216d07de3346ad2b12",
+      "sha256": "a40685d303fd86797a1c6d3a3f1f4a4e6f44d511b1b03d985ef10fe4bc5bf07f",
+      "bytes": 5323
+    },
+    {
+      "path": "src/tarot/02bw-valikot.js",
+      "sha1": "cb42de952fd9c24bc3a1ca637f36e4fc36249c62",
+      "sha256": "16a1f48f2511a0862885ea09e37f229f537352078b0031f3c4c2ff66469755c1",
+      "bytes": 5804
+    },
+    {
+      "path": "src/tarot/02bx-sticky.js",
+      "sha1": "6e2eac51621499c640fee21a6a7619b200628d56",
+      "sha256": "c8daa31ed91865209c37cc52afa9051faa391d899d399f74f4ebedac90bab5b6",
+      "bytes": 2008
+    },
+    {
+      "path": "src/tarot/02bx-valinnat.js",
+      "sha1": "e00623bb7ab70fe0fca6bfc5d997570c18009dc1",
+      "sha256": "4344cf8b1bcd0dc6db0ca6b1d0899004f2c27ccbf0db7d679fed0950b56f7176",
+      "bytes": 8009
+    },
+    {
+      "path": "src/tarot/02by-menu-overlaps.js",
+      "sha1": "ad490b4db39d8529b63739208a8b1e95470c5da8",
+      "sha256": "6b265f0798143fca95534ee3542937adf074d1ac56b6820b6545716d830d810b",
+      "bytes": 2180
+    },
+    {
+      "path": "src/tarot/02cm-ritual.css",
+      "sha1": "bf309416946eddc2a07692726da684807b167684",
+      "sha256": "e41efd0c3a3d52485aab35dee1b7f7b6fc4274d0ed676d3809013365a15c3b57",
+      "bytes": 3218
+    },
+    {
+      "path": "src/tarot/02cm-ritual.js",
+      "sha1": "f7374dae1882bd573b1d0a58a299228ce23126fd",
+      "sha256": "ab819c3cb1843da05715c5b48e2961d4ab72e016a4f203a2628656ef96dac1d4",
+      "bytes": 4903
+    },
+    {
+      "path": "src/tarot/02cn-stage.css",
+      "sha1": "feee4e6a16c71b42ec5017c67c15c5eae196ea95",
+      "sha256": "d1a39cb581b927ee24e41c111951397f7314098a4b24dd311ae394babacb50d8",
+      "bytes": 7088
+    },
+    {
+      "path": "src/tarot/02cn-stage.js",
+      "sha1": "5405490e672f199c6c5ef3d8e62157c8cc6d2626",
+      "sha256": "661f10c7cf1df766f66d4a829abb3a26ddb7e823f71d2c5d95302109776a7a07",
+      "bytes": 9063
+    },
+    {
+      "path": "src/tarot/02co-stage.css",
+      "sha1": "cf8e14ef941bc881ea4d91d4cc751d78866def96",
+      "sha256": "1b688089847bed82ca0926519ab2699fbb06addfe29562a8791199e1f05a2252",
+      "bytes": 5971
+    },
+    {
+      "path": "src/tarot/02co-stage.js",
+      "sha1": "f2a4ea70f2b1e1b030e2e5688e8be159c4216d59",
+      "sha256": "25d7bde996a64c19b1e5c7f6e49206d120c6d8761b03bdca5b3b9d9cbe50703f",
+      "bytes": 9836
+    },
+    {
+      "path": "src/tarot/aurinko.webp",
+      "sha1": "3de721e5acf5287715a50654baf98494eb3f69d1",
+      "sha256": "c43f9dc08ef7f4e98de81533a1ca8bccc6946f339260daf6d5af59d653e536d4",
+      "bytes": 208884
+    },
+    {
+      "path": "src/tarot/erakko.webp",
+      "sha1": "4525cd03865668025e77876861c8d1449f499bc2",
+      "sha256": "0c3d7a96939be9bec42f589848b052c73c0e06a97941e7ebaaf59c02a430730c",
+      "bytes": 340472
+    },
+    {
+      "path": "src/tarot/hallitsija.webp",
+      "sha1": "0cc1fa351d34e8eb09306c2672611d3efd1a3d3d",
+      "sha256": "dfe15d68820a4c38559bb11d09c3f9cb9e6e2b3638c8cbd8c99e414540049a66",
+      "bytes": 176718
+    },
+    {
+      "path": "src/tarot/hallitsijatar.webp",
+      "sha1": "ad219ce08cd65015a1833e4da8f2ebb3b5a9a43a",
+      "sha256": "201f6e6829e5eab9143babdd67ecc6474c66d49df91f1f09e9128b4ee2ea96a4",
+      "bytes": 735188
+    },
+    {
+      "path": "src/tarot/kohtalonpyora.webp",
+      "sha1": "ce465337ad8d28b4838457cf47337d9450c58c40",
+      "sha256": "04898fe7217a7bf74dfc9b8ef104ea45a20ed66efb9feb5dd4342955dc10ce45",
+      "bytes": 383316
+    },
+    {
+      "path": "src/tarot/kohtuus.webp",
+      "sha1": "f9374d4a086fa2300884fb554988468b2f45a2bc",
+      "sha256": "904c144878a7f702201272649e085b3d0577c30e8524bc18bdf3bc5020c25249",
+      "bytes": 296782
+    },
+    {
+      "path": "src/tarot/kuolema.svg",
+      "sha1": "6105b7c5ecc1fa9738311be41db1eb2359f8acbc",
+      "sha256": "2790f185b2015660952146116dae7e8f66bc019a36c9e57ecf5cdab6f6312819",
+      "bytes": 16421
+    },
+    {
+      "path": "src/tarot/kuolema.webp",
+      "sha1": "6d952a46c5ea6144f10e0927ca7586e570152388",
+      "sha256": "daeaa00477c1a83b1fb801b91bbe568870b6ec6d46afe0c1ce11a0663d63e6af",
+      "bytes": 411210
+    },
+    {
+      "path": "src/tarot/kuu.webp",
+      "sha1": "a62ddf7d28ec0e2884e6855a958397cc84e856b7",
+      "sha256": "579c80364d78a36804ba793516dfb393861be820be03d1d74e6aed9989ebb646",
+      "bytes": 208664
+    },
+    {
+      "path": "src/tarot/maailma.webp",
+      "sha1": "a09355f0a4978e93df1937ffff5b9ce27afd6b2f",
+      "sha256": "7316f7b091e998c516cdc683e5825d4b83bf70e6ebeaf066b31d27d84259ce0b",
+      "bytes": 223976
+    },
+    {
+      "path": "src/tarot/minor/cups_01.svg",
+      "sha1": "196f39f2a65b22f77bf22b73bde1a395b031785d",
+      "sha256": "e18a062aab4bf7bf0556f34f167095c349c82f8b7dc3ef151bdfb22b2f40e302",
+      "bytes": 8471
+    },
+    {
+      "path": "src/tarot/minor/cups_01.webp",
+      "sha1": "6d63600ea31bfa7a7380453d8c6e34d2e26fc03c",
+      "sha256": "51d9b1ba86bf386a818ac569a443ecd76db23b0c41b5b25ef5c2269e93bfefa6",
+      "bytes": 653568
+    },
+    {
+      "path": "src/tarot/minor/cups_02.svg",
+      "sha1": "597b365ada2fb3b854e0afc63e62b972ef8f5ee7",
+      "sha256": "1f56733907513267ff1648d03682b31040213728e08880c7bedf9fb92c2d5b5b",
+      "bytes": 8617
+    },
+    {
+      "path": "src/tarot/minor/cups_02.webp",
+      "sha1": "47277a8a305d5c0e3bef78a6a6bf4c60985507e7",
+      "sha256": "cf8c9accdd6f0fc092ddf4f6e36aa55ba6a250e5c9674139e7a5504be6d16d47",
+      "bytes": 596620
+    },
+    {
+      "path": "src/tarot/minor/cups_03.svg",
+      "sha1": "8f45f1b7f8a256e29743decb8c8d22e29cb13552",
+      "sha256": "3c016fba0745f98b74f5c46ada11b08146b9addcf4d1ddab0fc536ed30622057",
+      "bytes": 8759
+    },
+    {
+      "path": "src/tarot/minor/cups_03.webp",
+      "sha1": "31cf9ca376ee3eb3ba141388178cc69a967c0d2b",
+      "sha256": "b52587274c2e7103a37c2dd7f693d9c28031fd4094c474acce82a7f6879c3964",
+      "bytes": 686342
+    },
+    {
+      "path": "src/tarot/minor/cups_04.svg",
+      "sha1": "912d26f30d7e434c69a64e32e826fbfa7ce01523",
+      "sha256": "a16c0078e0b30494414750e14906b560900377e722fcdcf1fd12b60dccfd7090",
+      "bytes": 8904
+    },
+    {
+      "path": "src/tarot/minor/cups_04.webp",
+      "sha1": "58219a774cb2d642759462d830f74f36e639e3fe",
+      "sha256": "011d66317e762121752b8a549512fe754792d873b7bad4611bc40f8547890cba",
+      "bytes": 562072
+    },
+    {
+      "path": "src/tarot/minor/cups_05.svg",
+      "sha1": "30ec8b49be6602c6b3680baf19e504e33b3fbde7",
+      "sha256": "ad9ed428f2d44f962fcfe19e9dca675f1d9329309a437a3f9fd49a6742a290d2",
+      "bytes": 9032
+    },
+    {
+      "path": "src/tarot/minor/cups_05.webp",
+      "sha1": "d0c0baa7c7d11bba9e60f4eb5c16e65940cdb3d1",
+      "sha256": "3faa5fba720aa95d86e4cd9de1ae8b0bfc4dcc46a97828b7a70b55c0b2b376b5",
+      "bytes": 567004
+    },
+    {
+      "path": "src/tarot/minor/cups_06.svg",
+      "sha1": "da1eded17e5d86e91473da88711241f20c6be437",
+      "sha256": "f80731def8a0213e5ad6aab2013a7b639ebfc09f1115ccb6e7febdf5c523a914",
+      "bytes": 9187
+    },
+    {
+      "path": "src/tarot/minor/cups_06.webp",
+      "sha1": "d7d4ea8b7a3e2bdd9829832d67b94aa2fc205aef",
+      "sha256": "e7588b4338f1adc6a617b77e8f89fe2193a85f6b62e248538f2e2c703b798eb3",
+      "bytes": 614706
+    },
+    {
+      "path": "src/tarot/minor/cups_07.svg",
+      "sha1": "f67a7f3d5f446336b63e01574c9a78b3b8fd20b0",
+      "sha256": "ec5c414b620a035f29147a3479728f45b1821d16956d35105d0427b420060255",
+      "bytes": 9294
+    },
+    {
+      "path": "src/tarot/minor/cups_07.webp",
+      "sha1": "5ea176862a2038e8949c61e5db592b740173fb95",
+      "sha256": "3da0ccb0cd76d372ab4ab02765bb20c9b78ef15e41a642af34410a77fc72a2af",
+      "bytes": 577834
+    },
+    {
+      "path": "src/tarot/minor/cups_08.svg",
+      "sha1": "373408fddbf4f97b8662caef25bda2db24ada135",
+      "sha256": "560e867e081c2d2e60a8f95006ef6161cda260f43792fcf649713d0e48a7aa99",
+      "bytes": 9451
+    },
+    {
+      "path": "src/tarot/minor/cups_08.webp",
+      "sha1": "9ace9b56f62ef009ce8e5336b2d4f280fce6bea6",
+      "sha256": "17bad4dae099f075efc0364780645e33d65c082f02bb8a9e994a4e1bacf849b1",
+      "bytes": 605472
+    },
+    {
+      "path": "src/tarot/minor/cups_09.svg",
+      "sha1": "95b1bcaab7fadf509d2f5ef08586c17cf2a4d27b",
+      "sha256": "8562f3315c9caf58c59bc659c976d9c176f624785e22b0eb4565d2962b5ce52a",
+      "bytes": 9581
+    },
+    {
+      "path": "src/tarot/minor/cups_09.webp",
+      "sha1": "2f1193228f89846effbee9198170f0be8618a56d",
+      "sha256": "4cee133d387a8337c9e35be3b8dd0cb88bce0d2ce04c1da68c7d661b0f7f3b4b",
+      "bytes": 598002
+    },
+    {
+      "path": "src/tarot/minor/cups_10.svg",
+      "sha1": "6436a3220006d6292636b1fd86c1f3b2feed225e",
+      "sha256": "b18cca4a4b504cdf5cd57bfe6209d1a8f6d6a9c19ce826ba35a7bd694ce1419f",
+      "bytes": 9722
+    },
+    {
+      "path": "src/tarot/minor/cups_10.webp",
+      "sha1": "d729d66b30a950eaa080e192d43b41afdc307dc6",
+      "sha256": "ceb3f2a2adbdff2dcc2ed3f1194e29ec4f0ea2a7a679936e3521a85517056eeb",
+      "bytes": 595944
+    },
+    {
+      "path": "src/tarot/minor/cups_11.svg",
+      "sha1": "1bbe513afed0f5bdbb757f3e9c5da45ef67dda11",
+      "sha256": "a3a4e6b73b1c13eef74a13c25d67c6c5c4e2804420c291ae5c6f78f7944e7b8b",
+      "bytes": 10121
+    },
+    {
+      "path": "src/tarot/minor/cups_11.webp",
+      "sha1": "d49a8a3d674451efdce90fd8c56a58364c66a945",
+      "sha256": "412022bc6a2fe0a9934069b41bcc367a732b079e3d21c9fb099b473e0339b7ca",
+      "bytes": 585784
+    },
+    {
+      "path": "src/tarot/minor/cups_12.svg",
+      "sha1": "60572f789cd24deb1b234fc7b8577fff96ac8f05",
+      "sha256": "8cdff9cb9f64d9c03ef97e1f1f99a8d0078d60b3efcc352f18e21f649765653d",
+      "bytes": 10144
+    },
+    {
+      "path": "src/tarot/minor/cups_12.webp",
+      "sha1": "d6aaa5ad0599f6fe4a829c4b1d98dda605bdfc4b",
+      "sha256": "8eb40864bc03e1309f9a4c5b47df80ce7a455c42a52fbd691d981ae48625192c",
+      "bytes": 582538
+    },
+    {
+      "path": "src/tarot/minor/cups_13.svg",
+      "sha1": "a9cbb45060bb1d72eb7cf11a9162606ddaf4324b",
+      "sha256": "2fa5679591630ccd31a2eec926466ebbd30a76cf3ff96366a8137efb8373be81",
+      "bytes": 10146
+    },
+    {
+      "path": "src/tarot/minor/cups_13.webp",
+      "sha1": "caa04c9e217364574bbba06b433ca14f62c6a1f9",
+      "sha256": "9a9de54c120c1f61bbf3d442b55050de5d1ff51f5b2a857290479ae35271a794",
+      "bytes": 613218
+    },
+    {
+      "path": "src/tarot/minor/cups_14.svg",
+      "sha1": "e972a0715ea18e49cf7614ac317fb8577de17901",
+      "sha256": "7663d793302716d9f3314530f7fc384977aeeeb9b7307cfc2aae54cbc701a2d4",
+      "bytes": 10157
+    },
+    {
+      "path": "src/tarot/minor/cups_14.webp",
+      "sha1": "124e0ffd276c02461bd12ff21f1bf7209a76f5ea",
+      "sha256": "85bed7b01e435c09aed693ee0d4ca50952163691d4486743108ebedd03883769",
+      "bytes": 607274
+    },
+    {
+      "path": "src/tarot/minor/pentacles_01.svg",
+      "sha1": "fe20de3085dd2aca9fff621718bad8537fcd0494",
+      "sha256": "8fc1c7cd23f578657aad45d88899b084d919adac22da3eb171673f104926af41",
+      "bytes": 8361
+    },
+    {
+      "path": "src/tarot/minor/pentacles_01.webp",
+      "sha1": "aaab0481297fca8bb463a34d0b8dfcb224cdef7a",
+      "sha256": "12e369e69684c770ae07f45c8e02e71bcf36e5eff4701dd879592c054a594d4b",
+      "bytes": 324804
+    },
+    {
+      "path": "src/tarot/minor/pentacles_02.svg",
+      "sha1": "852568b167b5700b8bfd1369ace4b202ed37cdbb",
+      "sha256": "58cf82ef004e75f24d30c0845c1e71e96d7446bad7e88b5e49b9a358a2a99804",
+      "bytes": 8483
+    },
+    {
+      "path": "src/tarot/minor/pentacles_02.webp",
+      "sha1": "ddd15b910f47f9391ed22dab3b977c8f86b2a7b3",
+      "sha256": "6d8e6c5ddc781245fa16442b0e63251fd0e0be9e2916240c9a03022de2c787a4",
+      "bytes": 324434
+    },
+    {
+      "path": "src/tarot/minor/pentacles_03.svg",
+      "sha1": "34bb1cc6d7bd6490933af0c95daa3edff26f5934",
+      "sha256": "417ea094f4d394c71d62f18f3ee4caefd6560406973e75853ed2fc848d0bd462",
+      "bytes": 8622
+    },
+    {
+      "path": "src/tarot/minor/pentacles_03.webp",
+      "sha1": "19678d5e4544339a0456f80c00ae8be09a085dc5",
+      "sha256": "eac96303e4fba7932005a53447e6de834f0737eead7a72b50f7b333d11ca1fec",
+      "bytes": 315732
+    },
+    {
+      "path": "src/tarot/minor/pentacles_04.svg",
+      "sha1": "04483aa4a13fc674c99cf3d2bd26e522504c64a3",
+      "sha256": "2878b12b814966717363e49a890cd0aacf873fef7529a66a6e80abdfe02e7894",
+      "bytes": 8773
+    },
+    {
+      "path": "src/tarot/minor/pentacles_04.webp",
+      "sha1": "5475d7d588f8639041982e0fae74eb2b798fea00",
+      "sha256": "b0befcc2514d7737b2c0f63d2c4da80640f5f31b24d54b57a0928f3c7d56abc3",
+      "bytes": 333096
+    },
+    {
+      "path": "src/tarot/minor/pentacles_05.svg",
+      "sha1": "bac8c2610cd27c27a0a767e4ea01a9656eb47f58",
+      "sha256": "dce3bb4a0c40ef99ad4f9d52cdfbd74b7a2fa9d6a9d957107d998aa70add2b6f",
+      "bytes": 8927
+    },
+    {
+      "path": "src/tarot/minor/pentacles_05.webp",
+      "sha1": "ed4746ce46c4446aee32bd3806ed6d5ace11a2de",
+      "sha256": "6e9191e0dc69a4f083acf501982a3effd743bf56840cbe53ea72df09b7e738ed",
+      "bytes": 355660
+    },
+    {
+      "path": "src/tarot/minor/pentacles_06.svg",
+      "sha1": "7131dbedaba5faf174f8f91400e089ce73a9c4f5",
+      "sha256": "356593a740beaa23b41a627e508f57c969c65c9be3f2ea7bd8cc0ea72361d8a3",
+      "bytes": 9050
+    },
+    {
+      "path": "src/tarot/minor/pentacles_06.webp",
+      "sha1": "4b622f69a41aae180b7dce9a490dfd0e9bc8c7aa",
+      "sha256": "22dcbb70b2053fa5663c83a95adb9426eb9d8d6114cf31eabddf6a5db0c20525",
+      "bytes": 758890
+    },
+    {
+      "path": "src/tarot/minor/pentacles_07.svg",
+      "sha1": "ae69b55a539a3d8b948e4ba3fd62d7866f8781ec",
+      "sha256": "4717c4fd0650ee6b6da909bfa750308bfc89464b6ee590274c726e5bc1715f84",
+      "bytes": 9181
+    },
+    {
+      "path": "src/tarot/minor/pentacles_07.webp",
+      "sha1": "0f46a5c5345e870be03ebacf66eeaf77df55a7f0",
+      "sha256": "840f35ea18c2ed3e0537e0d52f5fd440744c226818fdb94160b096a2a8e793ae",
+      "bytes": 365502
+    },
+    {
+      "path": "src/tarot/minor/pentacles_08.svg",
+      "sha1": "4b05d6e65c7b3e6204c1ebe21a21b73ba172de87",
+      "sha256": "3c078a64a7ccae3d25617f5bcb677f7d0b8ec818c925182a42c781c939297e3e",
+      "bytes": 9324
+    },
+    {
+      "path": "src/tarot/minor/pentacles_08.webp",
+      "sha1": "0176abd3f15e7390d4c7a532b6005d6c3f7e15a4",
+      "sha256": "089e9364ecb159f4a4981e47c49ba6d927fb49cf11ef1da15a4c43697583ec32",
+      "bytes": 757728
+    },
+    {
+      "path": "src/tarot/minor/pentacles_09.svg",
+      "sha1": "afe378b31d3b0f77fb1e77f10f643e2305905404",
+      "sha256": "e58a78f8ff571a987d61fa3f03baf3f64a3cfe4bcbb93eca1eff451d355f1f72",
+      "bytes": 9445
+    },
+    {
+      "path": "src/tarot/minor/pentacles_09.webp",
+      "sha1": "682a378682631db4cc9bd0bda7043315ffd3a859",
+      "sha256": "806de5a8ab9cd34f186883fb1bb2c83b1a6749664c630e629cb5bb87722108fe",
+      "bytes": 649782
+    },
+    {
+      "path": "src/tarot/minor/pentacles_10.svg",
+      "sha1": "81a819f6c659c213ac0b72f6a5415f18a353e789",
+      "sha256": "f40c1fd114f832263361fac47ae149f8922db6fcc311c215dea094e1608c70c5",
+      "bytes": 9597
+    },
+    {
+      "path": "src/tarot/minor/pentacles_10.webp",
+      "sha1": "379c47de858225b29b1852895658a49cf7cb65e1",
+      "sha256": "8b809074579567718ff51e7889cff075c077e0298ff4fa4d9fdb9972e6c88511",
+      "bytes": 383726
+    },
+    {
+      "path": "src/tarot/minor/pentacles_11.svg",
+      "sha1": "dd31d58e815fae80138494838df79a00efd62833",
+      "sha256": "a98a8c8b2e95ea4876dc7849419933e1c4d75c8122b7a368484b868253037100",
+      "bytes": 10010
+    },
+    {
+      "path": "src/tarot/minor/pentacles_11.webp",
+      "sha1": "7857a40ed2c6c5fc5765350197ffcce417a39da6",
+      "sha256": "cb428b63d81d7c9b35e74325171f691bc08be031278e992c27babc364b1db70b",
+      "bytes": 603728
+    },
+    {
+      "path": "src/tarot/minor/pentacles_12.svg",
+      "sha1": "086e6e03cfed831351468c9d86a68e65ae0b354a",
+      "sha256": "5a1d47fde89b1c3f3a177e897f3c7474c6c95c71ab482808465a438371ac490e",
+      "bytes": 10002
+    },
+    {
+      "path": "src/tarot/minor/pentacles_12.webp",
+      "sha1": "6d3c83856ec3e54cc84bc8126a5d287d725e3afb",
+      "sha256": "511658a78711fe083447d353effefe8d0e0ddad520d0569c14217aefc57f6fe6",
+      "bytes": 646806
+    },
+    {
+      "path": "src/tarot/minor/pentacles_13.svg",
+      "sha1": "62c78ef002cb5153f9646db98c5f3eb2a493a7d8",
+      "sha256": "a04cd2c5718670d1c316e45bade319507bcd0de969eba4b85f69234c02c60ac3",
+      "bytes": 10025
+    },
+    {
+      "path": "src/tarot/minor/pentacles_13.webp",
+      "sha1": "66d92ea9ae38f722d0c612f985af87a9fc700824",
+      "sha256": "5e9d82919cb9151e1b6cd469cf37efe915d47a449236c4b4479d228b00cb9738",
+      "bytes": 362632
+    },
+    {
+      "path": "src/tarot/minor/pentacles_14.svg",
+      "sha1": "8db5fc4b89518d289e342dae1c2131cafd42b148",
+      "sha256": "5af184e9ebbb02e0a8604f95e3adbc7acd89ab26f43ba376f968d889feb23e90",
+      "bytes": 10030
+    },
+    {
+      "path": "src/tarot/minor/pentacles_14.webp",
+      "sha1": "ed86d2ccebfdf25ddfc6aeac91955dc2516bc948",
+      "sha256": "b34ec27b2fea15cf2bfcedc30d582854fdab2ade0711753565842dc7e8728ff9",
+      "bytes": 361336
+    },
+    {
+      "path": "src/tarot/minor/swords_01.svg",
+      "sha1": "ddf560d87e8004696b02a3f3a39deef37e184e06",
+      "sha256": "6da5c58c8aed49e021815a6374cbd3869a3fd6384adac06af8b1c96a9241f843",
+      "bytes": 8440
+    },
+    {
+      "path": "src/tarot/minor/swords_01.webp",
+      "sha1": "c231ba529622bde1fb3daa7a9161ab36bd643eac",
+      "sha256": "0f67d6d3bc6c0a4a7a45249b1102f47d038026114aa9ddfc6b7adcc4d0b4806c",
+      "bytes": 331290
+    },
+    {
+      "path": "src/tarot/minor/swords_02.svg",
+      "sha1": "8d4849686969e3497479ed65667b921f19269551",
+      "sha256": "036e0bbda77cf64622fc2379a20d876297d83f5474d327c584337355be4a447e",
+      "bytes": 8568
+    },
+    {
+      "path": "src/tarot/minor/swords_02.webp",
+      "sha1": "9012efbd6a041fa6b6fea2dc406e4714630364c6",
+      "sha256": "e7e89b18e92d8fcd434a928b6202233fb6da9b3b607b88376bf4f50972b4bce8",
+      "bytes": 313860
+    },
+    {
+      "path": "src/tarot/minor/swords_03.svg",
+      "sha1": "4954e6ef2067d10c6ffa7ea7ef19d2d82c3d473f",
+      "sha256": "a357b4d6f8f076916818c9ca8666ff95ff51ab2c48d4b7555081ff63a9b3e444",
+      "bytes": 8734
+    },
+    {
+      "path": "src/tarot/minor/swords_03.webp",
+      "sha1": "f2af9038afda69e40ac7245c41cac3ed4c9c6089",
+      "sha256": "5a2fa2d17c3ce7916d4df07b7a4276cfddcfc92c6beff2ddf87a10be71db69b9",
+      "bytes": 316506
+    },
+    {
+      "path": "src/tarot/minor/swords_04.svg",
+      "sha1": "ed46db31a763470f1d720defc9bf153fee02f1bf",
+      "sha256": "519502bed73a1c86ed41421433ab5b41d5ddc62fa24a9e2040d9c6f8cd23324b",
+      "bytes": 8852
+    },
+    {
+      "path": "src/tarot/minor/swords_04.webp",
+      "sha1": "3f8cc9ee34d0913b482cfb138a33ab025d693c2d",
+      "sha256": "efdc8bb85aab3e51cb10fe6344db2396f6c70e1fa945dc8a6aeb765ab8b7e18b",
+      "bytes": 329638
+    },
+    {
+      "path": "src/tarot/minor/swords_05.svg",
+      "sha1": "7af6eba8139e29f56a821c99457d19d72bd0cb20",
+      "sha256": "e7d3d570f56fece88d591dc2635df00e95bde439f2e21446b795131f3da08076",
+      "bytes": 8988
+    },
+    {
+      "path": "src/tarot/minor/swords_05.webp",
+      "sha1": "2cd30d047ea5f46d13f2240b7161ff52cf2402fc",
+      "sha256": "c0bae450ade673c721080db663838e800144d58b7ab10225b0515a5ce465fce8",
+      "bytes": 320752
+    },
+    {
+      "path": "src/tarot/minor/swords_06.svg",
+      "sha1": "3a6794de2de8d0b2f77f3e3207453818b0b0f816",
+      "sha256": "40be2cb87e66073f3d45876e93ec30aef1231399d0f3ed7774b39155983fd69d",
+      "bytes": 9128
+    },
+    {
+      "path": "src/tarot/minor/swords_06.webp",
+      "sha1": "5fe09d553b3b471b48dbea7a466ac9fac45863dc",
+      "sha256": "b0fd7a034423ed16033b3de8bf32cfc642ec5f0f400be8eddfcb60d174b85b9e",
+      "bytes": 301570
+    },
+    {
+      "path": "src/tarot/minor/swords_07.svg",
+      "sha1": "527652250075e17fcb130f831047d75dba542116",
+      "sha256": "364954306283e152416da8e42855f5226b94f2156915679b6d9069de2ef994f5",
+      "bytes": 9261
+    },
+    {
+      "path": "src/tarot/minor/swords_07.webp",
+      "sha1": "901af26f7d905a56dfa0aceb90277efbf893b949",
+      "sha256": "b0f7017565d2c2ba8469c35499f5e1d294a66a8ddc003befa59bc524239828ae",
+      "bytes": 307420
+    },
+    {
+      "path": "src/tarot/minor/swords_08.svg",
+      "sha1": "838e58f9d9a6142643e7b1cfb7e50cbc67e9cb79",
+      "sha256": "28518ae5e8deb07c8f6eff069c6d570a8817ad53c274a9d10244f4928a348130",
+      "bytes": 9374
+    },
+    {
+      "path": "src/tarot/minor/swords_08.webp",
+      "sha1": "a07f2fc8b62aa32f67f48a156a3c349219a12d00",
+      "sha256": "1d06d7efd36807c8060accda86ae6337f597fcc769eff6718631fac75a60a936",
+      "bytes": 316898
+    },
+    {
+      "path": "src/tarot/minor/swords_09.svg",
+      "sha1": "9ebad6e47a928c3d80d619c030309921a3e7e4ee",
+      "sha256": "cb2208851186c653d232d4e0511c8544cf0db89a51d5a0e4f56a579b4cc9ebe7",
+      "bytes": 9551
+    },
+    {
+      "path": "src/tarot/minor/swords_09.webp",
+      "sha1": "b32aa133dcd957e3e1d591f5ed30e1aaf260919a",
+      "sha256": "fdb3630ba26dddb1e4fba198abd087c7d8db19f0a0e7130526085fcecf7bcede",
+      "bytes": 183978
+    },
+    {
+      "path": "src/tarot/minor/swords_10.svg",
+      "sha1": "5ba3fdbf6d5d62585a128bcd6f8592af2a1601ce",
+      "sha256": "f3a2671741890ac35f44ed419510753c4cc57839fc63beec14e024c6132d414f",
+      "bytes": 9666
+    },
+    {
+      "path": "src/tarot/minor/swords_10.webp",
+      "sha1": "7dd93969e8e30badcf92af660da6aa61d8f2fd0f",
+      "sha256": "605d7c28dd76b878e22259c9df64cbb464146f077c667d3439fb64d283622c77",
+      "bytes": 311578
+    },
+    {
+      "path": "src/tarot/minor/swords_11.svg",
+      "sha1": "5cb0178577ee80b28734469aad42f3cf8b242257",
+      "sha256": "a589ea62879f7e6684c85e3f6c677576c954bcb271d2120859df322f9591a3dc",
+      "bytes": 10083
+    },
+    {
+      "path": "src/tarot/minor/swords_11.webp",
+      "sha1": "423093451f9840b0f7be0a47161288ecec81f41b",
+      "sha256": "1fb6595926d6037ac43a0bb5418eda2b53f7916f2a9f63904df20540ca9440f2",
+      "bytes": 333594
+    },
+    {
+      "path": "src/tarot/minor/swords_12.svg",
+      "sha1": "88d4d1b28b6f0d094c17eb227aa69f7eceb441a9",
+      "sha256": "7a5ce30fb6d369ef3210f6aa6a467d16d2df5366798ca2bd658082cd6a564980",
+      "bytes": 10093
+    },
+    {
+      "path": "src/tarot/minor/swords_12.webp",
+      "sha1": "282e66cae3822b8b62b84c6419584a029647336e",
+      "sha256": "212a0421bfa6e4582216f3df4442308a7dfe19d67e2f5c1850b1769347090ada",
+      "bytes": 331648
+    },
+    {
+      "path": "src/tarot/minor/swords_13.svg",
+      "sha1": "280f780a883d93327f6d58c54a718bf99d1febdd",
+      "sha256": "a6c3a1cc81ce218650b5c60aa6c32a5be52586f68efbcb00c1736545044536fb",
+      "bytes": 10101
+    },
+    {
+      "path": "src/tarot/minor/swords_13.webp",
+      "sha1": "b83ef9b589e3a3f8a6523aa9a4ac338166a191ed",
+      "sha256": "088b51bab444733aba15ca99abc5ea0a4b78b27af95e6543217b32288ca4516c",
+      "bytes": 339170
+    },
+    {
+      "path": "src/tarot/minor/swords_14.svg",
+      "sha1": "8f94417ba2266eed41aafa59ce8e5fb0d7fb9164",
+      "sha256": "f4305df93f92c899051d238bf0f3bddc275f8327436e7305597e4655636ecdc3",
+      "bytes": 10111
+    },
+    {
+      "path": "src/tarot/minor/swords_14.webp",
+      "sha1": "1b793a4a9c94118bd58bcd1296448a8aec1a3a26",
+      "sha256": "030cc08d686e8f71ef12cdca22e98770e5494c5294fbbd079ad2eb8bb6724c99",
+      "bytes": 349858
+    },
+    {
+      "path": "src/tarot/minor/wands_01.svg",
+      "sha1": "20dc296b14fe4768b1e3670fe263e7c674fb1907",
+      "sha256": "526b423fc26952eab90ed4b9650c802cd5e675ffaeb9ce4c1b5373d517a77f71",
+      "bytes": 8406
+    },
+    {
+      "path": "src/tarot/minor/wands_01.webp",
+      "sha1": "46d52ad9d6bc8c9438e314019f1f3f944c48ec87",
+      "sha256": "d7a4958fc6d73644b2b3d09b051bd98f50660162e87b7b6ef8334e4abc01cf0b",
+      "bytes": 330484
+    },
+    {
+      "path": "src/tarot/minor/wands_02.svg",
+      "sha1": "0757739924877c52bf791335c42e656b8b4693ba",
+      "sha256": "d8632afc3395ea7e6c3f0211695bee4baa409cc16b578e6bf49595c585abc222",
+      "bytes": 8565
+    },
+    {
+      "path": "src/tarot/minor/wands_02.webp",
+      "sha1": "7efa2e1cc7bc5189131a71ce191a78c24ebc8203",
+      "sha256": "7fe1be6ee186beb90ff24c015dc099fc22f7705c728050c49ae49c6df28e8498",
+      "bytes": 340512
+    },
+    {
+      "path": "src/tarot/minor/wands_03.svg",
+      "sha1": "77646a59908f7100acb3de732dc77d3d50549882",
+      "sha256": "4b71ef466228ab63a33302ec7406119bfe49c527b39cd37074c590d21dc74c83",
+      "bytes": 8692
+    },
+    {
+      "path": "src/tarot/minor/wands_03.webp",
+      "sha1": "0bfccdca547b6d7a59808b56c8be95f00635686b",
+      "sha256": "a0a2b67aea9f6fa8c71f0ce85a91c9dc35dbdc70052a5f17d8de42adb262da68",
+      "bytes": 638838
+    },
+    {
+      "path": "src/tarot/minor/wands_04.svg",
+      "sha1": "c503a731b923c17366e6f1a788a72883f6aae93a",
+      "sha256": "9532723c134bb25cb29dadaa9f394125118e375a81369efde78cf042be9b3b74",
+      "bytes": 8844
+    },
+    {
+      "path": "src/tarot/minor/wands_04.webp",
+      "sha1": "a3de09e2eaca70fa8ecced341ec1fd2ccee58268",
+      "sha256": "617adeef71b303e364ebd581ee31a1142f0059bef8238555f3907d4bdbd20605",
+      "bytes": 751120
+    },
+    {
+      "path": "src/tarot/minor/wands_05.svg",
+      "sha1": "1dd202c3ae46de29fee84832a7be77ed07728f0e",
+      "sha256": "4c44bece8aebfa75757610c59bc4743410e8d1a851e5b5ca51a9e4bf926508ed",
+      "bytes": 8962
+    },
+    {
+      "path": "src/tarot/minor/wands_05.webp",
+      "sha1": "343d60e6decd238cee9166fcbfae86ae3bedcd53",
+      "sha256": "fd3b276e741d12746678b1a3d7cfa361d3d60ba249491de7b0e2d3e019c94489",
+      "bytes": 682648
+    },
+    {
+      "path": "src/tarot/minor/wands_06.svg",
+      "sha1": "47e8e0a308a2507a7e5fc6d4116fc0555328b140",
+      "sha256": "d15ea32c8fd4b9c30c549a0cecc796378c140bfb63be86d29c0ea7833c3daf63",
+      "bytes": 9114
+    },
+    {
+      "path": "src/tarot/minor/wands_06.webp",
+      "sha1": "14922383ded10e9d75c5f18663a06fa0f6b5fb1b",
+      "sha256": "8bffa04858e505b5582d559c7a22d8ed780e1dce0644b74a4bc7e7bf6df7b8f6",
+      "bytes": 373628
+    },
+    {
+      "path": "src/tarot/minor/wands_07.svg",
+      "sha1": "d6ab00cfce3449c01b57888aedfdcffa0cdcfd55",
+      "sha256": "aea65df60e6124da14fe802e5ecace64db9b65f7646f1968ad925b1581f3b05b",
+      "bytes": 9234
+    },
+    {
+      "path": "src/tarot/minor/wands_07.webp",
+      "sha1": "965b171405176e3728954ab164086510921fdd11",
+      "sha256": "edf54144900503bcde9653d9ee6070b4f39395b7d9537832cb8918941671308e",
+      "bytes": 314496
+    },
+    {
+      "path": "src/tarot/minor/wands_08.svg",
+      "sha1": "e06a1adee236fe858521c5f8815fca4cff99e5f7",
+      "sha256": "29b6aefefdbc1a5c1874755b01d2e215c90cd32b98ab2a94e666fcb0a5bc3b00",
+      "bytes": 9379
+    },
+    {
+      "path": "src/tarot/minor/wands_08.webp",
+      "sha1": "9abef011023b69851691b06bcc51e5c17b072801",
+      "sha256": "97b7ccb2a216bf8406380bb3a760be9f82885996f957f5b0edc5845071df2225",
+      "bytes": 353588
+    },
+    {
+      "path": "src/tarot/minor/wands_09.svg",
+      "sha1": "2e65d907a0bee2254ac8c16639eef57f2dd4dffa",
+      "sha256": "50d78e59fd392759ed46d2a7182d222aad383c26a87a51d7a0d9f292475de8b0",
+      "bytes": 9531
+    },
+    {
+      "path": "src/tarot/minor/wands_09.webp",
+      "sha1": "1888943455d69adbd34939b9f314ecee91be982a",
+      "sha256": "90a0ee423283629ed7ab768b307ea49d36788e3f06330a888bdb5089d65fe741",
+      "bytes": 689354
+    },
+    {
+      "path": "src/tarot/minor/wands_10.svg",
+      "sha1": "5435dfa7d7d9d421cb176374d8b0063064920c79",
+      "sha256": "496d05feae43f1edbb9ae7a049885faaeb18b5b091546ddb6471f5a5e31a204b",
+      "bytes": 9662
+    },
+    {
+      "path": "src/tarot/minor/wands_10.webp",
+      "sha1": "4cca35d3d850a47002ed58a7cedf7a07ebf44958",
+      "sha256": "40ad111f626794bf89341fdab16e505d4a44b93fb93e547f01f17cfb1b974886",
+      "bytes": 505734
+    },
+    {
+      "path": "src/tarot/minor/wands_11.svg",
+      "sha1": "367053bae419ba5edcff941b29e8df9d35a3d9ea",
+      "sha256": "53368567c68722a2dce03149317e14a74b2b55ac105961e69bc667733b58a7b1",
+      "bytes": 10078
+    },
+    {
+      "path": "src/tarot/minor/wands_11.webp",
+      "sha1": "085edeeb10225e91a1d556100aee7fde4f47def6",
+      "sha256": "b1f76cf871e3351d82a22edc655d3879df42920481e3279951ffd8fa86bd1798",
+      "bytes": 583448
+    },
+    {
+      "path": "src/tarot/minor/wands_12.svg",
+      "sha1": "bf0fdd22a59529bca923ad6c4fb7f08817a3dfaa",
+      "sha256": "d8ed0466fa272d8a6957eff43619517d5106c9a490de16bbfdd82c4fc1ae04f4",
+      "bytes": 10089
+    },
+    {
+      "path": "src/tarot/minor/wands_12.webp",
+      "sha1": "4f3f43539423ffc95c274f9cd3cb754b8f86978c",
+      "sha256": "2cc2422488f81c2fad316673e1809b3029eb448f98da1a5875c52c05b42bde31",
+      "bytes": 608626
+    },
+    {
+      "path": "src/tarot/minor/wands_13.svg",
+      "sha1": "9f3e6ad47c338d76e6534bcb3836dafc6a7060c2",
+      "sha256": "7888530e08779bc1acffb4d3b05a2efb2764a5e120d7e8d88bcb8114317101f3",
+      "bytes": 10088
+    },
+    {
+      "path": "src/tarot/minor/wands_13.webp",
+      "sha1": "0718d64e145aa43efc524f0814f2e34ce3113e1e",
+      "sha256": "51c9cc6c920cd02a63b6095ac937ef5a81e2d4d98a119ca67fe7f57b4b46ba69",
+      "bytes": 680932
+    },
+    {
+      "path": "src/tarot/minor/wands_14.svg",
+      "sha1": "94c838b1c16165306838f600ce2b8f213e192d16",
+      "sha256": "36dca4abfe1dd6e9b77bfeeedd0ee1a8c280c635522bb4394a205a7733b2c799",
+      "bytes": 10097
+    },
+    {
+      "path": "src/tarot/minor/wands_14.webp",
+      "sha1": "59be8899ebaede6b8e5096ed09ea7d28c3c7eb3d",
+      "sha256": "55ef00d09c953d9c4f66ffc86c2c41b71dc0278351450ebf16a6284c778f28b7",
+      "bytes": 591980
+    },
+    {
+      "path": "src/tarot/narri.webp",
+      "sha1": "e7d3694683d5e66bf6eac25f5b3530e374983297",
+      "sha256": "4bba17a187ffee15c49c1760a01804bd05f055cd9fc42b3152b5db03d2ebf6a6",
+      "bytes": 703948
+    },
+    {
+      "path": "src/tarot/oikeudenmukaisuus.svg",
+      "sha1": "0c3f3debfd62954fa78058f23c85aa36d89661c4",
+      "sha256": "2ac14f2238a681d500aed9353ac68c17bbb40ace41b67ed71bba0777e4311f2d",
+      "bytes": 16968
+    },
+    {
+      "path": "src/tarot/oikeudenmukaisuus.webp",
+      "sha1": "1e2f71a07aca9e8d6b8c302faa713334da66dfde",
+      "sha256": "a00ed7a9216d4370e860285126fd14bfb9edd51768864c9f2bba8f404557c3a2",
+      "bytes": 404242
+    },
+    {
+      "path": "src/tarot/paholainen.webp",
+      "sha1": "d1cc9337d9e398c18ef4e5ee37426cc82c98a404",
+      "sha256": "e7cd230c2fc8d04ff627b067e7704257ddc6ea2a0469b70c175b1c9fb281ce35",
+      "bytes": 289516
+    },
+    {
+      "path": "src/tarot/rakastavaiset.webp",
+      "sha1": "55f6f799fa98d6603bb3d2294a139990fecd8564",
+      "sha256": "e18ac268fafd010a1fe43fd0ff8396ead59857b1f42264ed2346074d15f69694",
+      "bytes": 163082
+    },
+    {
+      "path": "src/tarot/riippuva.svg",
+      "sha1": "7e82c4732065e39209908794a14c390917a8f6cf",
+      "sha256": "bf6abf0acffaa0874db57dfe71c2a662e32b3bb0028f77783a1f1f85ab79d284",
+      "bytes": 16577
+    },
+    {
+      "path": "src/tarot/riippuva.webp",
+      "sha1": "fea7093702724b8a0f81cb9515b0c8f1f2b8dca0",
+      "sha256": "60c8b5b3aa8fcd5e7e5ed8835817a5cc05ed9b7940f50c33b7b56dd8c3910129",
+      "bytes": 390340
+    },
+    {
+      "path": "src/tarot/selkapuoli.webp",
+      "sha1": "8e7a2b52327d0e28a160c0899b4c49c753dcc849",
+      "sha256": "e09c4edc618c6c576fb1340902c1e147898054ceb6ef98eb195b1f79e2363d51",
+      "bytes": 75228
+    },
+    {
+      "path": "src/tarot/selkapuoli_02m_uusi.webp",
+      "sha1": "06c42b52f55cb062cf9f68025f1c0fd4a071bd7c",
+      "sha256": "293354562d211ed764246b9b9ae736fdd4ebf564dc5ba0bac48e1dcc42c316fd",
+      "bytes": 372246
+    },
+    {
+      "path": "src/tarot/tahti.webp",
+      "sha1": "87de2093acc77aeea580b04b2edd377e786cd27f",
+      "sha256": "cf52ae85f54f8f40722fb5299918db3a7eec170bd445b7eb6632a283989a3902",
+      "bytes": 358544
+    },
+    {
+      "path": "src/tarot/taikuri.webp",
+      "sha1": "ac56642560259572e73fb5ea75c4663c4400209d",
+      "sha256": "289360c0980d8c1fd0ea0c644fa0bc8a93209b4fb568630f0d1c0ccdf7e9dc50",
+      "bytes": 686932
+    },
+    {
+      "path": "src/tarot/tarot-online.json",
+      "sha1": "a83f9d944c6bb23dc70e14bfd4ad47f463e54a77",
+      "sha256": "22bac50016e6934907c568e9124c90f442db279183a99a38f0f2ed231cc3c738",
+      "bytes": 500
+    },
+    {
+      "path": "src/tarot/torni.webp",
+      "sha1": "ea8d85b6f000e764f88c6ca1697f17ea816e9ae1",
+      "sha256": "edfea4af166dbe538e3a8b57ec77209b519d7106f35644d84c298f11fe1363a1",
+      "bytes": 310258
+    },
+    {
+      "path": "src/tarot/tuomio.webp",
+      "sha1": "ad5ee7e86ce37a1877bd7bd91945f6338d790ab3",
+      "sha256": "eb0d49878aed8d3d4f6ddcf2c9acd27b0f45db1258581d8e58945a66432294f4",
+      "bytes": 200644
+    },
+    {
+      "path": "src/tarot/vaunut.webp",
+      "sha1": "bf7d76fef5da3dcdd29e8cdd468a61f7b619ab50",
+      "sha256": "105b9fc91a64fc927e9db5c867c08a4ef7fd2a3055a8c73c78f226d67261f914",
+      "bytes": 368998
+    },
+    {
+      "path": "src/tarot/voima.webp",
+      "sha1": "667946410df91e6cb6efe607bfa3200cb1d6d225",
+      "sha256": "0a6f6910c0be53968d4b5dcebe4d7839e6eb8058327471c5f483df2c548f4759",
+      "bytes": 389198
+    },
+    {
+      "path": "src/tarot/ylipapitar.webp",
+      "sha1": "023efa4db3372bd0afb45a976cd6f7a2c17bc48a",
+      "sha256": "67862a2b53dec3a5ded142222992add2543d38f1f75d8cd5c331ed04cfe80960",
+      "bytes": 713744
+    },
+    {
+      "path": "src/tarot/ylipappi.webp",
+      "sha1": "7bfc84ca608c38ccb68cae81f2f0ebdb2750b71b",
+      "sha256": "04b71b6b2a1a4b6c82aecc1b8005a98b4e693b0c51729e672e537644d72763de",
+      "bytes": 175740
+    },
+    {
+      "path": "src/terrain-body01d3.js",
+      "sha1": "e6795d1d44bc4b7d3bea32b03a8423270867e527",
+      "sha256": "5aaf89cbce1f1121c54ca2ebd8d3764b2275a9e231194f1e4278fecb413e38b5",
+      "bytes": 1462
+    },
+    {
+      "path": "src/terrain-feet01d2.js",
+      "sha1": "4dc3c8ae4ceb9ecb98aad2d039131a0818973498",
+      "sha256": "39e6da438a46c700213181b7acc42f03184077a6531752ed4534406bbb2429b3",
+      "bytes": 1305
+    },
+    {
+      "path": "src/ui01b.js",
+      "sha1": "bc95750868584d789a2e436a9ce7806b5b71134d",
+      "sha256": "c93196f31436c3fdc05f7a96584944f9f22a973e0920a2733029dc27d020f814",
+      "bytes": 3472
+    },
+    {
+      "path": "src/ui01c.js",
+      "sha1": "68ac5b9e1b9dd4f06ff0314f6b72389774c6a8f9",
+      "sha256": "91f797fd63e73e0c6cca6f917178fbf15a193bc6beaf9573c394e559cee14d52",
+      "bytes": 6190
+    },
+    {
+      "path": "src/ui02a-policy.js",
+      "sha1": "10ca889808178e760f289b4c878001e88def08b5",
+      "sha256": "9936ceabcc9f64afe0f035ea2661ef7630af13d57f46567b05489027997522a8",
+      "bytes": 817
+    },
+    {
+      "path": "src/ui02a-quick.js",
+      "sha1": "33771ce46377291a3a0012ee63104efb79f060bc",
+      "sha256": "80d45dcafc8240c5ff9b4313785d147c2dac4a5df360626d6405d3d6ec8f714c",
+      "bytes": 4965
+    },
+    {
+      "path": "src/vercel.json",
+      "sha1": "4031c8b73ff097df3c1b8f014760e2ea5e8d2b63",
+      "sha256": "e623264396579b85fd689e164df0aabe0786852ab6253db7421da97ed97d20b9",
+      "bytes": 1092
+    }
+  ],
+  "excluded": [
+    {
+      "path": "out/api/rabbit-board.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/rabbit-core.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/rabbit-frames.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/rabbit-guard.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/rabbit-history.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/rabbit-moderate.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/tarot-public.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/tarot-questions.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/tarot-rabbit.js",
+      "reason": "generated output, kept in source inventory"
+    },
+    {
+      "path": "out/api/tarot.js",
+      "reason": "generated output, kept in source inventory"
+    }
+  ],
+  "errors": []
+}

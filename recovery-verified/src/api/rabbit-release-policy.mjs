@@ -1,0 +1,3 @@
+// QA02-RELEASE01: mutation only on canonical production host and environment.
+export function permitsMutation(req,env=process.env){return env.VERCEL_ENV==='production'&&env.RABBIT_BOARD_WRITES_ENABLED==='true'&&req.headers?.host==='astral-fusion2-alfa.vercel.app';}
+export function protect(handler){if(typeof handler!=='function')throw Error('Missing original handler');return async function(req,res){const method=String(req.method||'').toUpperCase();if(!['GET','HEAD','OPTIONS'].includes(method)&&!permitsMutation(req)){res.writeHead(403,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});return res.end(JSON.stringify({error:'writes_disabled_outside_production'}));}return handler(req,res);};}

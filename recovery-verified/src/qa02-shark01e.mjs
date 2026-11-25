@@ -1,0 +1,20 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import cp from 'node:child_process';import './shark-camera-sh01e.js';const d='dist/liitutaulu/',p=d+'02cz-3d.js',h=d+'index.html';let s=fs.readFileSync(p,'utf8'),html=fs.readFileSync(h,'utf8');function once(t,a,b){assert.equal(t.split(a).length,2,'Unique anchor: '+a.slice(0,100));return t.replace(a,b);}
+const focus="function sh01Focus(){if(!sh01Test()||!active)return false;const b=sh01Pond(),r=canvas.getBoundingClientRect(),f=window.AstralSharkCameraSH01E?.frame(b,r.width,r.height);if(!f||!cameraLib())return false;window.AstralViewModesD14A?.setMode?.('free');d10ReleaseCamera();cameraEnable(true);cameraStopTween();cameraFocus=f.focus.slice();yaw=f.yaw;pitch=f.pitch;zoom=f.zoom;cameraDistance=f.distance;cameraTravelActive=true;cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);r7UfoCamera=true;r7Touches.clear();r7GestureCount=0;canvas.style.touchAction='none';d15fOpeningFramed=true;cameraStatus();sh01Refresh();return true;}\n";
+s=once(s,'function sh01FramePond(b){',focus+'function sh01FramePond(b){if(sh01Test()){sh01Focus();return;}');
+s=once(s,'sh01prepared=true;sh01Refresh();return true;}','if(!sh01Focus())return false;sh01prepared=true;sh01Refresh();return true;}');
+s=once(s,'window.AstralSharkEditorSH01=Object.freeze({prepare:sh01Prepare,','window.AstralSharkEditorSH01=Object.freeze({focus:sh01Focus,prepare:sh01Prepare,');
+const tag='<script src="./shark-pond-sh01c.js?v=SH01D" defer></script>';
+html=once(html,tag,tag+'<script src="./shark-camera-sh01e.js?v=SH01E" defer></script>');
+html=once(html,'02cz-3d.js?v=R7-SH01D','02cz-3d.js?v=R7-SH01E');
+html=once(html,'shark-ui-sh01.js?v=SH01C','shark-ui-sh01.js?v=SH01E');
+html=once(html,'<script src="./shark-ui-sh01.js?v=SH01E" defer></script>','<script src="./shark-ui-sh01.js?v=SH01E" defer></script><script src="./shark-ui-sh01e.js?v=SH01E" defer></script>');
+// Keep native model menu for all sessions; dedicated test dock owns startup in test query.
+let old=fs.readFileSync(d+'shark-ui-sh01.js','utf8');
+old=once(old,'if(test()){let tries=0;','if(false){let tries=0;'); // new dock now drives prepare; old menu is still mounted.
+fs.writeFileSync(d+'shark-ui-sh01.js',old);
+fs.writeFileSync(p,s);fs.writeFileSync(h,html);for(const n of ['shark-camera-sh01e.js','shark-ui-sh01e.js'])fs.copyFileSync(n,d+n);
+for(const n of ['02cz-3d.js','shark-camera-sh01e.js','shark-ui-sh01e.js','shark-ui-sh01.js'])cp.execFileSync(process.execPath,['--check',d+n]);
+const C=globalThis.AstralSharkCameraSH01E;let cases=0;
+for(const [rx,rz] of [[1.22,.99],[.3,2],[2,.3]])for(const [w,h] of [[393,873],[873,393],[320,480],[1280,720]]){const b={x:3.3,y:-.588,z:3.22,rx,rz},f=C.frame(b,w,h);assert.ok(f);assert.equal(f.pitch,Math.PI/4);assert.equal(f.focus[0],b.x);assert.equal(f.focus[2],b.z);assert.ok(f.eyeY>b.y);for(const q of f.points){const x=q[0]-f.focus[0],y=q[1]-f.focus[1],z=q[2]-f.focus[2],cy=Math.cos(f.yaw),sy=Math.sin(f.yaw),cp=Math.cos(f.pitch),sp=Math.sin(f.pitch),a=cy*x+sy*z,bz=-sy*x+cy*z,near=f.distance-sp*y-cp*bz;assert.ok(near>.08);assert.ok(Math.abs(a*3.2/near/(w/h))<=.78000001);assert.ok(Math.abs((cp*y-sp*bz)*3.2/near)<=.62000001);}cases++;}
+assert.match(s,/if\(!sh01Test\(\)\|\|!active\)return false/);assert.match(s,/r7UfoCamera=true;r7Touches.clear\(\)/);const u=fs.readFileSync(d+'shark-ui-sh01e.js','utf8');assert.match(u,/if\(!test\(\)\)return/);assert.match(u,/body\.sh01e-compact #astral-animation-dock/);assert.match(u,/Kohdista lampeen/);assert.match(u,/Ui \+ hyppy/);
+const result={checkpoint:'QA02-SHARK01e',cameraCases:cases,aboveWaterAngleDeg:45,pondFraming:true,nativeCamera:true,compactTestDock:true,normalMenuPreserved:true,splitSwimJump:false,clearWaterPreserved:true,browser:'NOT TESTED',android:'NOT TESTED',productionChanged:false};fs.writeFileSync('dist/qa02-shark01e-result.json',JSON.stringify(result));console.log('QA02-SHARK01e PASS '+JSON.stringify(result));

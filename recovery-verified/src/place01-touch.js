@@ -1,0 +1,8 @@
+/* F2b: projected surface picking and camera-plane XYZ displacement. */
+(function(root){'use strict';
+function hit(x,y,a,b,c,ortho){if(![a,b,c].every(p=>[p.x,p.y,p.depth].every(Number.isFinite)))return null;const u=b.x-a.x,v=b.y-a.y,w=c.x-a.x,t=c.y-a.y,det=u*t-v*w;if(Math.abs(det)<1e-8)return null;const dx=x-a.x,dy=y-a.y,s=(dx*t-dy*w)/det,r=(u*dy-v*dx)/det;if(s<0||r<0||s+r>1)return null;const weights=[1-s-r,s,r];if(ortho)return weights.reduce((n,k,i)=>n+k*[a,b,c][i].depth,0);const near=[a,b,c].map(p=>3.6-p.depth);if(near.some(n=>n<=.08))return null;return 3.6-1/weights.reduce((n,k,i)=>n+k/near[i],0);}
+function pick(faces,x,y,project,ortho){let best=null;for(const f of faces){const v=f.v.map(project);for(let i=1;i<v.length-1;i++){const depth=hit(x,y,v[0],v[i],v[i+1],ortho);if(depth!==null&&(!best||depth>best.depth))best={id:f.id,depth};}}return best?.id||'';}
+function delta(dx,dy,yaw,pitch,unit){const right=[Math.cos(yaw),0,Math.sin(yaw)],up=[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];return right.map((v,i)=>(v*dx-up[i]*dy)*unit);}
+function rootId(groups,id){const seen=new Set();while(groups.has(id)&&!seen.has(id)){seen.add(id);const next=groups.get(id).find(p=>p.placeAttachment)?.placeAttachment?.parent;if(!next||!groups.has(next)||seen.has(next))break;id=next;}return id;}
+root.AstralPlace01Touch=Object.freeze({hit,pick,delta,rootId});
+})(typeof window==='undefined'?globalThis:window);

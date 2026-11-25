@@ -1,0 +1,40 @@
+/* 02CZ: real controls above an opaque dock; no decorative control labels. */
+#stage #cz-top{position:absolute;top:14%;left:3%;right:3%;height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:8;background:#102b37;border-radius:12px;padding:4px}
+#stage #board-3d-choice{position:static!important;display:flex!important;flex:none;gap:4px;padding:3px;border-radius:10px;background:#071b2c;border:1px solid #c4a26c}
+#stage #board-3d-choice button{position:static!important;min-height:36px!important;min-width:52px!important;max-width:none!important;padding:5px 12px!important;font-size:14px!important}
+#stage #cz-top #more,#stage #cz-top #cz-tools{position:static!important;display:block!important;width:auto!important;max-width:none!important;min-height:40px!important;padding:6px 12px!important;border:1px solid #bda273;border-radius:10px;background:#263d51;color:#fff0c9;font-size:13px!important}
+#stage #cz-top [hidden],#stage #cz-dock [hidden],#stage #cz-panel[hidden]{display:none!important}
+#stage #board-wrap{top:calc(14% + 54px)!important;bottom:144px!important;height:auto!important;left:4.5%;width:91%;background:#102c35;border-radius:8px}
+#stage #cz-dock{position:absolute;bottom:0;left:0;right:0;min-height:140px;z-index:9;background:#0b192c;border-top:1px solid #b69b70;padding:8px 10px calc(26px + env(safe-area-inset-bottom));box-shadow:0 -4px 10px #091827}
+#stage .cz-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
+#stage #cz-dock button,#stage #cz-panel button{position:static!important;min-height:42px!important;min-width:38px;max-width:none!important;height:auto!important;width:auto!important;flex:1 1 auto;padding:7px 9px!important;border:1px solid #8e9da8;border-radius:9px;background:#233a50;color:#fff1ce;font:13px/1.2 system-ui;touch-action:manipulation;white-space:nowrap}
+#stage #cz-dock button[aria-pressed=true],#stage #cz-dock button[aria-checked=true],#stage #cz-panel button[aria-pressed=true]{background:#665481;border:2px solid #ffe291;color:#fff8d6}
+#stage button:disabled{opacity:.4}
+#stage #cz-2d-dock{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#stage #drawing-mode{position:static!important;display:flex!important;width:auto!important;height:auto!important;flex:2;gap:6px}
+#stage #drawing-mode-label{display:none!important}
+#stage #drawing-mode .mode-option{min-height:42px!important}
+#stage #cz-panel,#stage #sheet{position:absolute!important;left:3%!important;right:3%!important;top:auto!important;bottom:144px!important;max-height:calc(86dvh - 202px)!important;overflow:auto!important;z-index:15;padding:12px;background:#10253bf7;border:1px solid #d3b577;border-radius:12px;overscroll-behavior:contain;box-shadow:0 0 20px #0008}
+#stage #cz-panel strong{flex:2;font-size:16px}
+#stage #cz-panel label{display:flex;align-items:center;gap:7px;flex:1;flex-wrap:wrap;font-size:13px;color:#f6e7c6}
+#stage #cz-panel input,#stage #cz-panel select{min-height:42px;max-width:100%;min-width:50px;border:1px solid #8d9cad;border-radius:6px;background:#203b50;color:#fff2d4;accent-color:#ffe198;padding:4px}
+#stage #cz-panel input[type=range]{width:130px;flex:1}
+#stage #cz-panel input[type=color]{width:52px;padding:2px}
+#stage #cz-panel p{font-size:12px;color:#d3dce5;line-height:1.45}
+#stage #cz-panel #board-3d-layers{position:static!important;display:flex!important;max-height:none!important;visibility:visible!important;pointer-events:auto!important}
+#stage #cz-panel #board-3d-layers[hidden]{display:none!important}
+#stage #board-3d-state{position:absolute!important;bottom:5px!important;left:3%!important;right:3%!important;z-index:10!important;max-height:25px;font-size:10px!important;overflow:hidden;padding:3px;background:#0b192c;pointer-events:none}
+#stage #status{bottom:6px;z-index:10}
+#stage #latest-note{bottom:147px;max-height:32px}
+body #stage #board-3d-toolbar,body#astral-3d-active #stage #board-3d-toolbar,body #stage #board-3d-more,body#astral-3d-active #stage #board-3d-more{display:none!important}
+#stage[data-view=3d] #cz-top #more,#stage[data-view=2d] #cz-top #cz-tools{display:none!important}
+#stage #cz-snap-marker{position:absolute;width:20px;height:20px;border:2px solid #7dffda;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:7;box-shadow:0 0 10px #4fffc9}
+#stage #cz-snap-marker[hidden]{display:none}
+@media(max-height:460px){#stage #cz-top{top:2%;left:16%;right:3%}#stage #board-wrap{top:calc(2% + 52px)!important;bottom:126px!important}#stage #cz-dock{min-height:122px;padding-bottom:18px}#stage #cz-panel,#stage #sheet{bottom:126px!important;max-height:calc(98dvh - 180px)!important}}
+#stage #cz-top #cz-tools[hidden],#stage #cz-top #more[hidden]{display:none!important}
+#stage #cz-3d-dock .cz-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#stage #cz-3d-dock .cz-row+.cz-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+#stage #cz-3d-dock button{min-width:0!important;padding:5px 3px!important;white-space:normal;font-size:12px}
+#stage #board-wrap{bottom:calc(var(--dock-height,140px) + 4px)!important}
+#stage #cz-panel,#stage #sheet{bottom:calc(var(--dock-height,140px) + 4px)!important;max-height:calc(86dvh - var(--dock-height,140px) - 60px)!important}
+@media(max-height:460px){#stage #cz-panel,#stage #sheet{max-height:calc(98dvh - var(--dock-height,140px) - 60px)!important}}

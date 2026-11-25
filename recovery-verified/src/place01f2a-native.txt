@@ -1,0 +1,19 @@
+function place01f2Allowed(){return place01Enabled()&&active&&!place01Active()&&document.body.classList.contains('sh01e-compact');}
+function place01f2Groups(){const A=window.AstralPlace01Attach,R=window.AstralPlace01Relations;if(!place01f2Allowed()||!A||!R)return [];const g=A.groups(strokes);return [...g].map(([id,ps])=>{const l=R.relation(ps);return {id,name:ps[0].placeActorName||ps[0].name||id,count:ps.length,parent:l?.parent||'',missing:!!l&&!g.has(l.parent)};});}
+function place01f2Sync(){const A=window.AstralPlace01Attach;if(!place01Enabled()||!A||!strokes.some(p=>p.placeAttachment))return;for(const p of A.sync(strokes))b13c7Attach(p);}
+function place01f2Inspect(child,parent){if(!place01f2Allowed()||!window.AstralPlace01Relations)return {state:'inactive',canLink:false,canUnlink:false};return window.AstralPlace01Relations.inspect(strokes,child,parent);}
+function place01f2Link(child,parent){const R=window.AstralPlace01Relations;if(!place01f2Allowed()||!R)return {ok:false,code:'inactive'};
+ const status=R.inspect(strokes,child,parent);if(!status.canLink)return R.link(strokes,child,parent);
+ // Validate only the anchor and relationship metadata; never clone the whole scene.
+ const A=window.AstralPlace01Attach,parts=A.groups(strokes).get(parent),anchor=parts.find(p=>p.sourceId?.endsWith('-spine'))||parts.find(p=>A.choose(p.points));if(!anchor||!A.choose(anchor.points))return {ok:false,code:'invalid-anchor'};
+ remember();const result=R.link(strokes,child,parent);if(result.changed)changed();return result;
+}
+function place01f2Unlink(child){const R=window.AstralPlace01Relations;if(!place01f2Allowed()||!R)return {ok:false,code:'inactive'};
+ const status=R.inspect(strokes,child,'');if(!status.canUnlink)return R.unlink(strokes,child);
+ place01f2Sync();remember();const result=R.unlink(strokes,child);if(result.changed)changed();return result;
+}
+function place01f2Move(id,kind){if(!place01f2Allowed())return false;const A=window.AstralPlace01Attach,C=window.AstralPlace01Transform,parts=A?.groups(strokes).get(id);const delta={xp:[.25,0,0],xn:[-.25,0,0],yp:[0,.25,0],yn:[0,-.25,0],zp:[0,0,.25],zn:[0,0,-.25]};if(!parts?.length||!C||(!delta[kind]&&kind!=='yaw'&&kind!=='yaw-'))return false;
+ const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const p of parts)for(const q of p.points)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],q[k]);hi[k]=Math.max(hi[k],q[k]);}const center=lo.map((v,i)=>(v+hi[i])/2);
+ place01f2Sync();remember();for(const p of parts){p.points=p.points.map(q=>delta[kind]?q.map((v,k)=>v+delta[kind][k]):C.rotate(q.map((v,k)=>v-center[k]),[0,kind==='yaw'?30:-30,0]).map((v,k)=>v+center[k]));b13c7Attach(p);}changed();return true;
+}
+window.AstralPlace01Attachment=Object.freeze({groups:place01f2Groups,inspect:place01f2Inspect,link:place01f2Link,unlink:place01f2Unlink,move:place01f2Move});

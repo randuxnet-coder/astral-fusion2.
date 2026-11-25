@@ -1,0 +1,56 @@
+/* Astral 02CO: static table; independently animated original-source head and hands. */
+#board.astral-02co-running #spread{display:none!important}
+.astral-02co-scene{max-width:850px;margin:14px auto;padding:12px 12px 15px;border:1px solid #b29abc;border-radius:16px;background:radial-gradient(ellipse at 55% 8%,#53335e,#150d29 72%);overflow:hidden;color:#ffe9c6;box-shadow:inset 0 0 44px #0008}
+.astral-02co-caption{text-align:center;margin:0 0 6px;font:600 clamp(14px,3.7vw,19px) Georgia,serif;color:#ffe3a1}
+.astral-02co-figure{position:relative;width:min(88%,255px);aspect-ratio:720/875;margin:4px auto 12px;overflow:hidden;border-radius:12px;box-shadow:0 4px 22px #000b,0 0 12px #bd8fde4c;isolation:isolate}
+.astral-02co-svg{display:block;width:100%;height:100%;overflow:hidden;user-select:none}
+.astral-02co-svg .astral-02co-head{transform-box:view-box;transform-origin:350px 395px;animation:astral-02co-head-look 2.1s ease-in-out both}
+.astral-02co-svg .astral-02co-left{transform-box:view-box;transform-origin:120px 545px;animation:astral-02co-left-shuffle .72s ease-in-out 3 alternate}
+.astral-02co-svg .astral-02co-right{transform-box:view-box;transform-origin:615px 800px;animation:astral-02co-right-shuffle .72s ease-in-out 3 alternate}
+.astral-02co-dealing .astral-02co-svg .astral-02co-head{animation:astral-02co-head-deal 1.3s ease-in-out infinite alternate}
+.astral-02co-dealing .astral-02co-svg .astral-02co-left{animation:astral-02co-left-deal .82s ease-in-out infinite alternate}
+.astral-02co-dealing .astral-02co-svg .astral-02co-right{animation:astral-02co-right-deal .82s ease-in-out infinite alternate}
+.astral-02co-deck{position:absolute;width:11%;aspect-ratio:2/3;z-index:3;filter:drop-shadow(0 2px 8px #0009);pointer-events:none}
+.astral-02co-deck-left{left:35%;top:49%;animation:astral-02co-pack-left .7s ease-in-out 3 alternate}
+.astral-02co-deck-right{left:57%;top:62%;animation:astral-02co-pack-right .7s ease-in-out 3 alternate}
+.astral-02co-deck-image,.astral-02co-dealt-card{width:100%;height:100%;display:block;border:1px solid #edd294;border-radius:4px;object-fit:cover;box-shadow:0 2px 9px #000b}
+.astral-02co-dealing .astral-02co-deck-left{animation:astral-02co-deal-stack-left .75s ease-in-out infinite alternate}
+.astral-02co-dealing .astral-02co-deck-right{animation:astral-02co-deal-stack-right .75s ease-in-out infinite alternate}
+.astral-02co-table{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto 5px}
+.astral-02co-group{width:100%}
+.astral-02co-group-title{margin:0 0 6px;text-align:center;font:600 clamp(12px,3vw,16px) Georgia,serif;color:#f0d9ff}
+.astral-02co-group-title:empty{display:none}
+.astral-02co-row{display:grid;gap:8px;justify-items:center;align-items:center;margin:0 auto}
+.astral-02co-group.major .astral-02co-row{grid-template-columns:repeat(3,minmax(0,1fr));max-width:455px}
+.astral-02co-group.minor .astral-02co-row{grid-template-columns:repeat(5,minmax(0,1fr));max-width:600px}
+.astral-02co-group.single .astral-02co-row{grid-template-columns:repeat(5,minmax(0,1fr));max-width:570px}
+.astral-02co-group.single:has(.astral-02co-slot:nth-child(3):last-child) .astral-02co-row{grid-template-columns:repeat(3,minmax(0,1fr));max-width:410px}
+.astral-02co-slot{position:relative;width:100%;max-width:100px;aspect-ratio:2/3;border:1px dashed #c5a77655;border-radius:5px;background:#4b32653d}
+.astral-02co-group.minor .astral-02co-slot{max-width:76px}
+.astral-02co-dealt-card{opacity:0;animation:astral-02co-card-arrive .54s cubic-bezier(.18,.88,.23,1) calc(2110ms + var(--card-index)*570ms) both}
+.astral-02co-progress{height:4px;max-width:470px;background:#88759b53;border-radius:99px;overflow:hidden;margin:12px auto 7px}
+.astral-02co-fill{height:100%;width:0;background:linear-gradient(90deg,#b6a5d2,#ffe1a3);animation:astral-02co-bar linear both}
+.astral-02co-help{text-align:center;margin:0;color:#e5d2e4;font-size:clamp(10px,2.7vw,13px)}
+@keyframes astral-02co-head-look{0%,100%{transform:rotate(0deg) translateY(0)}35%{transform:rotate(-3deg) translateY(6px)}70%{transform:rotate(2deg) translateY(8px)}}
+@keyframes astral-02co-left-shuffle{from{transform:translate(0,0) rotate(-3deg)}to{transform:translate(23px,-8px) rotate(6deg)}}
+@keyframes astral-02co-right-shuffle{from{transform:translate(0,0) rotate(3deg)}to{transform:translate(-17px,-15px) rotate(-5deg)}}
+@keyframes astral-02co-head-deal{from{transform:rotate(-2deg) translateY(5px)}to{transform:rotate(1deg) translateY(0)}}
+@keyframes astral-02co-left-deal{from{transform:translate(0,0) rotate(0)}to{transform:translate(19px,-8px) rotate(5deg)}}
+@keyframes astral-02co-right-deal{from{transform:translate(0,0) rotate(0)}to{transform:translate(-13px,-10px) rotate(-5deg)}}
+@keyframes astral-02co-pack-left{from{transform:translate(-15px,-8px) rotate(-19deg)}to{transform:translate(15px,5px) rotate(16deg)}}
+@keyframes astral-02co-pack-right{from{transform:translate(12px,12px) rotate(16deg)}to{transform:translate(-18px,-9px) rotate(-15deg)}}
+@keyframes astral-02co-deal-stack-left{from{transform:translate(0,0) rotate(0)}to{transform:translate(8px,-7px) rotate(6deg)}}
+@keyframes astral-02co-deal-stack-right{from{transform:translate(0,0) rotate(0)}to{transform:translate(-7px,-5px) rotate(-4deg)}}
+@keyframes astral-02co-card-arrive{from{opacity:0;transform:translateY(-75px) scale(.6) rotate(-12deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes astral-02co-bar{from{width:0}to{width:100%}}
+@media(max-width:480px){
+ .astral-02co-scene{padding:10px 7px 12px}
+ .astral-02co-figure{width:min(72%,235px);margin-bottom:9px}
+ .astral-02co-table{gap:10px}
+ .astral-02co-row{gap:5px}
+ .astral-02co-group.major .astral-02co-row{max-width:296px}
+ .astral-02co-group.minor .astral-02co-row{max-width:334px}
+ .astral-02co-slot{border-radius:4px}
+}
+@media(prefers-reduced-motion:reduce){.astral-02co-scene *{animation:none!important;transition:none!important}.astral-02co-dealt-card{opacity:1!important}}
+

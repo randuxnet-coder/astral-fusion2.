@@ -1,0 +1,49 @@
+function place01Factory(kind){
+ if(kind==='dragon')return window.AstralDragonParts(en);
+ const cube=kind==='cube',g=cube?window.AstralPlace01Support.cube():b13c5Compute('sphere',[-.07,0,0],[.07,0,0],.5);
+ if(!g)return [];
+ const p={...g,color:cube?'#bda278':'#e7b94f',width:.0025,name:cube?(en?'Cube':'Kuutio'):(en?'Placement test sphere':'Sijoituksen testipallo'),sourceId:'place-'+crypto.randomUUID(),libraryModel:cube?'astral-place01-cube':'astral-place01-test'};
+ if(!p.skin)p.skin=window.AstralSkin.fit(p,'solid');return [p];
+}
+function place01Plan(){
+ if(!place01Active()||!place01.result)return null;
+ const state=place01,C=window.AstralPlace01Transform,T=window.AstralTerrainD14B,S=window.AstralPlace01Support;
+ if(!C||!T||!S)return null;
+ if(!state.parts){try{state.parts=place01Factory(state.kind);}catch(e){state.error=en?'Model creation failed.':'Mallin luominen epäonnistui.';return null;}}
+ const parts=state.parts;if(!parts.length||strokes.length+parts.length>2048){state.error=en?'Not enough room for the model.':'Taululla ei ole tilaa mallille.';return null;}
+ const onObject=state.mode==='object',point=state.result.point.slice();
+ if(onObject){const y=S.surface(strokes,state.x,state.z);if(!Number.isFinite(y)){state.error=en?'Select a cube surface.':'Valitse kuution pinta.';return null;}point[1]=y+Math.max(0,state.offset);}
+ const sample=(x,z)=>{const ground=T.sample(x,z);if(!Number.isFinite(ground))return null;if(!onObject)return ground;const y=S.surface(strokes,x,z);return Number.isFinite(y)?Math.max(ground,y):ground;};
+ const plan=C.plan(parts,point,state.angles,state.scale,onObject?'ground':state.mode,sample);
+ if(!plan){state.error=en?'The model footprint is outside the valid terrain.':'Mallin koko ei mahdu kelvolliselle maastoalueelle.';return null;}
+ return {parts,plan};
+}
+let place01PreviewRAF=0;
+function place01PreviewUpdate(){if(!place01PreviewRAF)place01PreviewRAF=requestAnimationFrame(()=>{place01PreviewRAF=0;buildGeometry();schedule();});}
+function place01PreviewFaces(){
+ const out=place01Plan();if(!out)return [];
+ const {parts,plan}=out,faces=[];
+ for(let i=0;i<parts.length;i++){const p={...parts[i],points:plan.points[i]};if(!p.skin)p.skin=window.AstralSkin.fit(p,'solid');for(const f of d17mTriangles(p))faces.push({...f,c:f.c.map((v,k)=>v*.76+[.22,.18,.06][k])});}
+ // Direction indicator follows the model's native forward axis (-X for dragon).
+ const p=plan.support,top=Math.max(...plan.points.map(ps=>Math.max(...ps.map(q=>q[1])))),size=Math.max(.12,place01.scale*.35),d=window.AstralPlace01Transform.rotate([-1,0,0],[0,place01.angles[1],0]),side=[-d[2],0,d[0]],y=top+.035;
+ const at=(forward,across)=>[p[0]+d[0]*forward+side[0]*across,y,p[2]+d[2]*forward+side[2]*across];
+ const col=[1,.82,.32],a=at(0,-size*.09),b=at(size*.75,-size*.09),c=at(size*.75,size*.09),e=at(0,size*.09);
+ faces.push({v:[a,b,c],c:col},{v:[a,c,e],c:col},{v:[at(size*.65,-size*.3),at(size*1.25,0),at(size*.65,size*.3)],c:col});
+ return faces;
+}
+function place01Model(kind){
+ if(!place01Active()||!['sphere','dragon','cube'].includes(kind))return false;
+ if(kind==='dragon'&&typeof window.AstralDragonParts!=='function')return false;
+ Object.assign(place01,{kind,scale:kind==='dragon'?.45:1,angles:[0,0,0],error:'',parts:null});place01PreviewUpdate();return true;
+}
+function place01Transform(angles,scale){
+ if(!place01Active()||angles?.length!==3||!angles.every(Number.isFinite)||!Number.isFinite(scale)||scale<.1||scale>3)return false;
+ place01.angles=angles.map(v=>Math.max(-180,Math.min(180,v)));place01.scale=scale;place01.error='';place01PreviewUpdate();return true;
+}
+function place01Commit(){
+ if(!place01Active())return false;
+ const out=place01Plan();if(!out)return false;const {parts,plan}=out;
+ stopStroke();remember();
+ for(let i=0;i<parts.length;i++){const obj={...parts[i],plane:planeId,points:plan.points[i].map(q=>q.slice())};strokes.push(obj);b13c7Attach(obj);}
+ selectedObject=strokes.length-parts.length;n3Id=parts[0]._n3||'';place01View("3d");place01=null;changed();n3Update();sh01Refresh();return true;
+}

@@ -1,0 +1,16 @@
+function sh01CameraReport(){
+ const b=sh01Pond(),eye=cameraLib()?.eye(cameraFocus,yaw,pitch,cameraDistance);
+ if(!b||!eye||!eye.every(Number.isFinite))return null;
+ const ground=window.AstralTerrainD14B?.sample?.(eye[0],eye[2]);
+ return {eye:eye.slice(),focus:cameraFocus.slice(),pitchDeg:pitch*180/Math.PI,aboveWater:eye[1]-b.y,aboveGround:Number.isFinite(ground)?eye[1]-ground:null,focusError:Math.hypot(cameraFocus[0]-b.x,cameraFocus[2]-b.z),free:!!r7CameraActive(),renderer:gl?'webgl':software?'canvas':'none'};
+}
+function sh01Focus(){
+ if(!sh01Test()||!active)return false;
+ const b=sh01Pond(),r=canvas.getBoundingClientRect(),f=window.AstralSharkCameraSH01E?.frame(b,r.width,r.height),L=cameraLib();
+ if(!f||!L)return false;
+ window.AstralViewModesD14A?.setMode?.('free');d10ReleaseCamera();cameraEnable(true);cameraStopTween();
+ cameraFocus=f.focus.slice();yaw=f.yaw;pitch=f.pitch;zoom=f.zoom;cameraDistance=f.distance;
+ for(let i=0;i<12;i++){const eye=L.eye(cameraFocus,yaw,pitch,cameraDistance),ground=window.AstralTerrainD14B?.sample?.(eye[0],eye[2]);if(eye[1]>b.y+.35&&(!Number.isFinite(ground)||eye[1]>ground+.25))break;cameraDistance*=1.15;}
+ cameraTravelActive=true;cameraEyePosition=L.eye(cameraFocus,yaw,pitch,cameraDistance);r7UfoCamera=true;r7Touches.clear();r7GestureCount=0;canvas.style.touchAction='none';d15fOpeningFramed=true;cameraStatus();sh01Refresh();
+ const report=sh01CameraReport();return !!report&&report.aboveWater>0&&(report.aboveGround===null||report.aboveGround>0)&&report.focusError<1e-6;
+}

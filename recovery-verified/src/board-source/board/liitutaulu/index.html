@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1028">
+<meta name="description" content="Astralin yhteinen tähtijäniksen liitutaulu">
+<title>Astral · Liitutaulu</title>
+<script id="k04w-early-boot">
+/* Clean 3D desk before any editor, model loader or unload-save paints a stale draft. */
+(()=>{'use strict';
+ const K='astral.3d.draft.02cl.v1',B='astral.k04w.before-clean.v1',
+   I='astral.k04w.desk-started.v1',P='astral.k04w.pending.v1';
+ const q=new URLSearchParams(location.search);
+ const valid=d=>d?.version===1&&Array.isArray(d?.planes)&&Array.isArray(d?.strokes)&&d.strokes.length<2000;
+ try{
+   const pending=sessionStorage.getItem(P);
+   if(pending){
+     const d=JSON.parse(pending);
+     if(valid(d))localStorage.setItem(K,pending);
+     sessionStorage.removeItem(P);
+     sessionStorage.setItem(I,'1');
+     return;
+   }
+   if(q.get('model')==='reactor-print'){
+     // Deep-link imports must back up before the old model loader runs.
+     const raw=localStorage.getItem(K),previous=raw?JSON.parse(raw):null;
+     if(valid(previous)&&previous.strokes.length&&
+       !previous.strokes.every(x=>x.libraryModel==='astral-reactor-print-K04V')){
+       const saved=localStorage.getItem(B),prior=saved?JSON.parse(saved):null;
+       if(!valid(prior)||!prior.strokes.length)localStorage.setItem(B,raw);
+     }
+     sessionStorage.setItem(I,'1');
+     return;
+   }
+   if(q.get('view')!=='3d'||q.has('model')||sessionStorage.getItem(I))return;
+   sessionStorage.setItem(I,'1');
+   const raw=localStorage.getItem(K);if(!raw)return;
+   const old=JSON.parse(raw);
+   if(!valid(old)||!old.strokes.length)return;
+   const back=localStorage.getItem(B);
+   if(!back||!valid(JSON.parse(back))||!JSON.parse(back).strokes.length)localStorage.setItem(B,raw);
+   localStorage.setItem(K,JSON.stringify({version:1,planes:[{id:1,yaw:-.25,pitch:-.25}],strokes:[]}));
+   localStorage.removeItem('astral.k04w.project.v1');
+ }catch(e){console.warn('K04W: aiempi 3D-luonnos jätettiin koskemattomaksi',e);}
+})();
+</script>
+
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overscroll-behavior:none}body{background:#060c20;color:#fff1d7;font:14px/1.4 system-ui,-apple-system,sans-serif;display:flex;justify-content:center}
+button,input,select,textarea{font:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffe17c;outline-offset:2px}
+#stage{width:min(100vw,850px);height:100dvh;position:relative;overflow:hidden;isolation:isolate;flex-shrink:0;background:#080c21}
+#background{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none}
+.hotspot{position:absolute;border:0;background:transparent;color:transparent;z-index:3;padding:0;overflow:hidden;touch-action:manipulation;min-width:26px;min-height:27px}
+.hotspot:focus-visible{outline:2px solid #ffe17c;border-radius:12px}
+#back{left:2%;top:.2%;width:12%;height:6%}
+#rabbit{left:36%;top:4.5%;width:28%;height:9.2%}
+#nose{left:46%;top:8%;width:8%;height:3.8%;z-index:6}
+#board-wrap{position:absolute;left:4.5%;top:18.4%;width:91%;height:68.1%;overflow:hidden;touch-action:none;border-radius:5px;z-index:2;cursor:crosshair}
+#board-svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;overscroll-behavior:none}
+#board-svg path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#aim{position:absolute;width:31px;height:31px;border:2px solid #ffe475;border-radius:50%;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #2b2449,0 0 12px #ffcb50aa;z-index:4;display:none}
+#aim:before,#aim:after{content:"";position:absolute;background:#ffe475}#aim:before{width:44px;height:2px;left:-8px;top:13px}#aim:after{height:44px;width:2px;top:-8px;left:13px}
+#selection{position:absolute;pointer-events:none;border:2px dashed #ffd978;background:#ffd97819;display:none;z-index:2}
+#hint{position:absolute;top:16%;left:50%;transform:translateX(-50%);max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 9px;border-radius:16px;background:#0c203ac9;border:1px solid #dec08199;color:#ffebc6;font-size:11px;z-index:3}
+#latest-note{position:absolute;left:7%;right:7%;bottom:15.2%;border-radius:9px;background:#0b1d2ed8;padding:6px 10px;border:1px solid #cbaa6f88;color:#ffe06d;z-index:3;font-size:12px;max-height:6vh;overflow:hidden;text-overflow:ellipsis}
+#latest-note:empty{display:none}
+#zoom-out{left:14%;top:89.1%;width:7%;height:4.6%}
+#zoom-in{left:21%;top:89.1%;width:6%;height:4.6%}
+/* 02BP: mutually exclusive and visibly labelled drawing method selector. */
+#drawing-mode{position:absolute;left:29%;top:87.1%;width:46%;height:7.1%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:23% 77%;column-gap:4px;z-index:6}
+#drawing-mode-label{grid-column:1/-1;line-height:1;text-align:center;font-size:clamp(9px,1.8vw,12px);font-weight:700;color:#ffeaad;text-shadow:0 1px 4px #000;pointer-events:none}
+#drawing-mode .mode-option{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:34px;width:100%;height:100%;padding:2px 3px;border-radius:18px;border:1px solid #a08b80;background:#172b46e8;color:#e4deed;font-size:clamp(11px,2.6vw,14px);font-weight:700;line-height:1.05;z-index:1;box-shadow:inset 0 0 0 1px #0008;touch-action:manipulation;white-space:nowrap}
+#drawing-mode .mode-option:before{content:"";width:12px;height:12px;flex:none;box-sizing:border-box;border:2px solid #d2bb8b;border-radius:50%;background:#1c2940}
+#drawing-mode .mode-option[aria-checked=true]{color:#fff7c9;background:#654c8eea;border:2px solid #ffe4a0;box-shadow:0 0 8px #c99af3aa,inset 0 0 5px #ffffff29}
+#drawing-mode .mode-option[aria-checked=true]:before{background:#ffe27a;border-color:#fff3bb;box-shadow:0 0 7px #ffe27a}
+#crop{left:76%;top:89.1%;width:21%;height:4.7%}
+#gyro-practice{position:absolute;left:6.5%;top:14.6%;z-index:6;border:1px solid #ddbd7c;background:#15283fee;color:#ffdf82;padding:4px 9px;border-radius:15px;font-size:11px;min-height:33px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gyro-practice[aria-pressed=true]{background:#674580;border-color:#ffeeb2;box-shadow:0 0 7px #e0b576}
+#target-overlay{pointer-events:none;display:none}
+#target-overlay.on{display:block}
+#target-overlay circle{vector-effect:non-scaling-stroke}
+#target-overlay .bullseye{fill:#fbd85d;stroke:#fff6a7;stroke-width:2.8}
+#target-overlay .ring{fill:#223b4a52;stroke:#ffd56a;stroke-width:2;stroke-dasharray:8 7}
+#target-overlay .hull{fill:#12332b88;stroke:#d3e2e2;stroke-width:3.5}
+#target-overlay .bolts{fill:#efd78e;stroke:#34283c;stroke-width:1}
+#target-overlay text{fill:#ffdf96;font:700 11px system-ui;paint-order:stroke;stroke:#09172a;stroke-width:2px}
+#target-feedback{position:absolute;bottom:4.8%;left:7%;right:7%;z-index:5;background:#11213edc;color:#ffe18e;border:1px solid #e1be72;border-radius:10px;padding:5px 7px;font-weight:700;font-size:12px;text-align:center;pointer-events:none;display:none}
+#target-feedback.show{display:block}
+#gyro-config{background:#0d2333df;border:1px solid #9d8e74;border-radius:10px;padding:9px;margin:9px 0}
+#gyro-config[hidden]{display:none!important}
+#gyro-config .gyro-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(120px,1.4fr) 43px;align-items:center;gap:8px;margin:10px 0}
+#gyro-config input[type=range]{accent-color:#efd07c;width:100%;height:32px;touch-action:pan-x}
+#gyro-config output{color:#ffe5a1;text-align:right;font-variant-numeric:tabular-nums}
+#gyro-config .gyro-actions{display:flex;gap:7px;flex-wrap:wrap}
+#gyro-config .gyro-actions button{flex:1;min-width:120px;min-height:43px;background:#253d55;color:#fff2cc;border:1px solid #c5ae7e;border-radius:8px}
+#gyro-config #sensor-state{font-size:12px;color:#d9e4ed}
+#more{position:absolute;right:3%;top:14.6%;z-index:6;border:1px solid #ddbd7c;background:#15283fd9;color:#ffe6a5;padding:4px 9px;border-radius:15px;font-size:11px;min-height:33px}
+#status{display:none;position:absolute;left:4%;bottom:5.1%;right:4%;text-align:center;z-index:2;color:#fbe7bd;font-size:11px;pointer-events:none;text-shadow:0 1px 3px #02051e;background:#070c21a0;border-radius:9px;max-height:27px;overflow:hidden}
+#sheet[hidden],#key-dialog:not([open]){display:none}
+#sheet{position:absolute;z-index:10;left:2%;right:2%;bottom:5.7%;max-height:66dvh;overflow:auto;overscroll-behavior:contain;padding:12px;background:#131d37f2;border:1px solid #e1b66b;border-radius:14px;box-shadow:0 0 22px #0009}
+#sheet h2{font:600 18px Georgia,serif;margin:0 0 9px;color:#ffdfa4}#sheet p{margin:5px 0 9px;color:#cbd4df;font-size:12px}
+.sheet-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:7px 0}
+.sheet-row button{background:#273b56;border:1px solid #b89a6e;border-radius:8px;color:#fff0d4;min-height:43px;padding:8px 11px;flex:1}
+.sheet-row button:disabled{opacity:.48;cursor:not-allowed}
+#note-input{display:block;width:100%;margin:8px 0;background:#0e1e31;border:1px solid #877e88;border-radius:7px;color:white;padding:11px;min-height:47px;resize:vertical}
+#history{list-style:none;margin:7px 0;padding:0;max-height:24vh;overflow:auto}
+#history li{border-bottom:1px solid #66738966;padding:5px 3px;color:#eee8df;font-size:12px}
+#history li.latest{color:#ffe06d;font-weight:650}
+#day{background:#16283d;border:1px solid #bca172;color:white;border-radius:8px;padding:7px;min-height:42px;flex:1}
+#sheet select{background:#16283d;border:1px solid #bca172;color:#fff;border-radius:8px;padding:6px;min-height:42px}
+#key-dialog{background:#181b35;color:#fff0d8;border:2px solid #e6bd78;border-radius:16px;padding:19px;width:min(440px,90vw);max-width:90vw}#key-dialog::backdrop{background:#050814dc}
+#key-dialog input{width:100%;min-height:45px;padding:8px;border:1px solid #c7a66f;border-radius:8px;background:#0e192d;color:white}
+#key-dialog button{min-height:44px;padding:9px 12px;margin:8px 4px 0 0;background:#293653;border:1px solid #cfa873;border-radius:8px;color:white}
+@media(min-width:700px){#hint{font-size:14px}#status{font-size:14px}#more{font-size:13px}#latest-note{font-size:15px}}
+
+/* Astral 02CV: 3D-ohjainten rajattu Android-hienosaato; ei piirto- tai tallennuskoodin muutoksia. */
+body#astral-3d-active #stage #board-3d-toolbar {
+  padding-left:max(8px,env(safe-area-inset-left))!important;
+  padding-right:max(8px,env(safe-area-inset-right))!important;
+  scroll-padding-inline:10px;
+  overscroll-behavior:contain;
+}
+body#astral-3d-active #stage #board-3d-toolbar button:focus-visible,
+body#astral-3d-active #stage #board-3d-layers button:focus-visible {
+  outline:2px solid #ffe17c;outline-offset:-3px;
+}
+body#astral-3d-active #stage #board-3d-layers {
+  box-shadow:0 4px 18px #06101de0;
+  padding:8px!important;
+  border-radius:12px!important;
+}
+body#astral-3d-active #stage #board-3d-layers:not(.astral-02cu-open) {
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+body#astral-3d-active #stage #board-3d-layers.astral-02cu-open {
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+body#astral-3d-active #stage #board-3d-state {
+  max-height:26px;overflow:hidden;pointer-events:none!important;
+}
+@media (max-height:420px) {
+  body#astral-3d-active #stage #board-3d-toolbar {height:48px!important;min-height:48px!important;}
+  body#astral-3d-active #stage #board-3d-layers {max-height:116px!important;}
+}
+
+</style>
+
+
+<link rel="stylesheet" href="./02cz.css?v=02CZ">
+<script id="astral-legacy-2d-cleanup">(()=>{"use strict";if(new URLSearchParams(location.search).get("legacy")!=="1")return;document.addEventListener("DOMContentLoaded",()=>{const title=document.getElementById("sheet-title");if(title)title.textContent="Perinteinen 2D-liitutaulu";const mode=document.getElementById("drawing-mode-label");if(mode)mode.textContent="2D-piirtotapa";},{once:true})})();</script>
+<style id="astral-k04k-3d-viewport-fix">
+/* K04k: In 3D, hide the pale board artwork behind transparent WebGL. Keep the 2D drawing surface unchanged. */
+body#astral-3d-active #board-wrap{background:#07172b!important}
+body#astral-3d-active #astral-3d-canvas{background:radial-gradient(ellipse at 50% 39%,#172a45 0%,#0a1a30 68%,#061325 100%)!important}
+body#astral-3d-active #board-svg{display:none!important}
+body#astral-3d-active #board-3d-choice{z-index:22}
+#k04cat-model{border:1px solid #7898ba;border-radius:9px;padding:9px;margin-top:10px}
+#k04cat-model strong{display:block;font-size:14px}
+#k04cat-model p{line-height:1.4;margin:5px 0}
+#k04cat-model button{min-height:38px}
+#k04cat-model .k04cat-actions{display:flex;flex-wrap:wrap;gap:4px}
+#k04cat-model a{color:#bce9ff}
+</style>
+<style id="astral-k050-mobile-canvas-controls">
+/* K050: keep original 3D camera and texture actions reachable without two tall floating cards.
+   No new controller or canvas; respect the existing hidden/pressed states. */
+@media screen and (max-width: 780px) {
+  body#astral-3d-active #k04s-camera-toggle,
+  body#astral-3d-active #k04t-image-button {
+    position: absolute !important;
+    top: 8px !important;
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 5px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    font: 600 12px/1.2 system-ui, sans-serif !important;
+    letter-spacing: 0 !important;
+    text-align: center !important;
+    box-shadow: 0 2px 7px #0008 !important;
+    touch-action: manipulation;
+  }
+  body#astral-3d-active #k04s-camera-toggle {
+    right: 8px !important;
+    width: 88px !important;
+    min-width: 88px !important;
+    max-width: 88px !important;
+  }
+  body#astral-3d-active #k04t-image-button {
+    right: 102px !important;
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+  body#astral-3d-active #k04t-image-panel:not([hidden]) {
+    top: 58px !important;
+    right: 8px !important;
+    width: min(288px, calc(100% - 16px)) !important;
+    max-height: calc(100% - 70px) !important;
+    overflow: auto !important;
+    overscroll-behavior: contain !important;
+  }
+}
+</style>
+<script src="./ufo-d17a.js?v=D17C-2048" defer></script>
+<script src="/r6-diagnostics.js"></script></head>
+<body>
+<main id="stage" aria-label="Astralin liitutaulu">
+<img id="background" src="./tausta.webp" alt="" draggable="false">
+<button id="back" class="hotspot" aria-label="Takaisin Tarotiin">Takaisin</button>
+<button id="rabbit" class="hotspot" aria-label="Jänö ja liitutaulu">Jänö</button>
+<button id="nose" class="hotspot" aria-label="Omistajan avain – jäniksen nenä">Omistajan avain</button>
+<div id="board-wrap"><svg id="board-svg" viewBox="0 0 480 210" preserveAspectRatio="none" aria-label="Yhteinen piirtoalue"><g id="published"></g><g id="draft"></g><g id="target-overlay" aria-hidden="true"></g></svg><div id="aim" aria-hidden="true"></div><div id="selection" aria-hidden="true"></div><div id="target-feedback" role="status" aria-live="polite"></div></div>
+<div id="hint" role="status" aria-live="polite">Ladataan yhteistä liitutaulua…</div>
+<div id="latest-note" aria-live="polite"></div>
+<button id="zoom-out" class="hotspot" aria-label="Loitonna">−</button>
+<button id="zoom-in" class="hotspot" aria-label="Lähennä">+</button>
+<div id="drawing-mode" role="radiogroup" aria-labelledby="drawing-mode-label">
+<span id="drawing-mode-label">Piirtotapa</span>
+<button type="button" id="gyro" class="mode-option" role="radio" data-on="false" aria-checked="false">Gyro</button>
+<button type="button" id="finger" class="mode-option" role="radio" data-on="true" aria-checked="true">Sormi</button>
+</div>
+<button id="crop" class="hotspot" aria-pressed="false">Leikkaus</button>
+<button id="gyro-practice" type="button" aria-pressed="false">Fuusiokammion tähtäys</button>
+<button id="more" aria-expanded="false" aria-controls="sheet">Merkinnät · Piirto</button>
+<div id="status" role="status" aria-live="polite"></div>
+<section id="sheet" hidden aria-label="Liitutaulun merkinnät ja työkalut"><div id="astral-f2x-main-entry" style="margin:7px 0 10px"><a href="/suunnittelupoyta/" style="display:block;padding:10px 12px;background:#273d56;border:1px solid #e6c982;border-radius:10px;color:#fff0c6;text-decoration:none;text-align:center;font-weight:700">3D-suunnittelupöytä · tähtäys ja magneetti</a></div>
+<div class="sheet-row"><h2 id="sheet-title" style="flex:1">Yhteinen liitutaulu</h2><button id="sheet-close" type="button" style="flex:none">Sulje</button></div>
+<p id="sheet-help">Keltainen on uusin julkaistu piirros. Vanhat liidunvalkoisia. Luonnos ei lähde palvelimelle ennen julkaisemista.</p>
+<div class="sheet-row"><label id="day-label" for="day">Näytä päivään asti</label><input id="day" type="date"><button id="refresh" type="button">Päivitä</button></div>
+<section id="gyro-config" hidden aria-labelledby="gyro-config-title">
+<h3 id="gyro-config-title">Gyron säädöt</h3>
+<p id="gyro-sim-note">Fuusiokammio on humoristinen tähtäystesti, ei oikea sytytyskoe.</p>
+<div class="gyro-row"><label id="sens-x-label" for="sens-x">X-herkkyys</label><input id="sens-x" type="range" min="0.4" max="4" step="0.1" value="1"><output id="sens-x-value" for="sens-x">1.0×</output></div>
+<div class="gyro-row"><label id="sens-y-label" for="sens-y">Y-herkkyys</label><input id="sens-y" type="range" min="0.4" max="4" step="0.1" value="1"><output id="sens-y-value" for="sens-y">1.0×</output></div>
+<div class="gyro-actions"><button id="gyro-calibrate" type="button">Kalibroi nykyinen asento</button><button id="gyro-new-target" type="button">Uusi maali</button></div>
+<p id="sensor-state" aria-live="polite">Pidä puhelinta mukavassa asennossa, myös lähes pystysuorassa.</p>
+</section>
+<label id="input-label" for="note-input">Muistiinpano (valinnainen)</label><textarea id="note-input" maxlength="120" rows="2" placeholder="Kirjoita yhteinen muistiinpano…"></textarea>
+<div class="sheet-row"><button id="erase" type="button">Pyyhi oma luonnos</button><button id="publish" type="button" disabled>Julkaise yhteiselle taululle</button></div>
+<h3 id="history-title">Julkaistut muistiinpanot</h3><ol id="history"></ol>
+<p id="privacy">Julkaistu piirros näkyy kaikille. Muiden merkintöjä ei voi poistaa tästä näkymästä.</p>
+</section>
+<dialog id="key-dialog" aria-labelledby="key-title"><h2 id="key-title">Omistajan avain</h2><p id="key-help">Avain tarkistetaan palvelimella eikä sitä tallenneta selaimeen.</p><form id="key-form"><input id="key" type="password" required maxlength="512" autocomplete="off"><button id="verify" type="submit">Tarkista</button><button id="key-close" type="button">Sulje</button><p id="key-status" role="status"></p></form></dialog>
+</main>
+
+<script>
+/* ASTRAL_B6_TEST_CLEANUP: one time per browser, preserving named private Memory archives. */
+(()=>{'use strict';
+ const key='astral.liitutaulu.b6.testclean.v1';
+ try{
+  if(localStorage.getItem(key))return;
+  const edits=[
+   ['astral.liitutaulu.luonnos2d.v1','[]'],
+   ['astral.liitutaulu.note.v1',null],
+   ['astral.3d.draft.02cl.v1',null],
+   ['astral.liitutaulu.shared.bridge.v1',null],
+   ['astral.liitutaulu.bridge2d.backup.v1',null],
+   ['astral.liitutaulu.shared.firstbackup.v1',null],
+   ['astral.chalkboard.b4.preClear.v1',null],
+   ['astral.chalkboard.b4.hidePublished.v1','1']
+  ];
+  for(const [name,value] of edits){
+   if(value===null)localStorage.removeItem(name);
+   else localStorage.setItem(name,value);
+  }
+  // Keep astral.liitutaulu.muistitaulu.v1: named archives are deliberately not deleted.
+  localStorage.setItem(key,new Date().toISOString());
+ }catch(_){}
+})();
+</script>
+
+<script id="astral-b13c7-one-time-test-canvas-clean">
+/* B13C7: user-approved one-time clear of ACTIVE LOCAL test canvases only. */
+(()=>{'use strict';const done='astral.liitutaulu.b13c7.testclean.v1';try{
+ if(localStorage.getItem(done))return;
+ const drops=[
+  'astral.liitutaulu.luonnos2d.v1',
+  'astral.liitutaulu.note.v1',
+  'astral.3d.draft.02cl.v1',
+  'astral.liitutaulu.magnet2d.v1',
+  'astral.liitutaulu.shapes2d.v1',
+  'astral.liitutaulu.editor-anchors2d.v1',
+  'astral.liitutaulu.xyz-objects.v1',
+  'astral.liitutaulu.shared.bridge.v1',
+  'astral.liitutaulu.bridge2d.backup.v1',
+  'astral.liitutaulu.shared.firstbackup.v1',
+  'astral.chalkboard.b4.preClear.v1'
+ ];
+ for(const key of drops)localStorage.removeItem(key);
+ localStorage.setItem('astral.chalkboard.b4.hidePublished.v1','1');
+ // Named Memory archives and their publication authorization are untouched.
+ localStorage.setItem(done,'1');
+}catch(_){}})();
+</script>
+<script src="./magnet-xyz-b13c7.js?v=02CZ-B13C7" defer></script>
+<script src="./xyz-bridge-b13c8.js?v=02CZ-B13C8" defer></script>
+<script src="./recent-five-b13c9.js?v=D15F-ANCHORS" defer></script>
+<script src="./anchor-drag-b13c10.js?v=02CZ-B13C10" defer></script>
+<script src="./app.js?v=D16ZJ-LOCAL-ONLY" defer></script>
+
+
+
+
+
+
+
+
+<script src="./astral-ab-geometry.js?v=AB1" defer></script>
+<script src="./astral-puzzle-v1.js?v=PUZZLE-01" defer></script>
+<script src="./astral-torus-cad.js?v=TORUS-01" defer></script>
+<script src="./astral-honeycomb-v1.js?v=HONEY-01" defer></script>
+<script src="./cat-joints.js" defer></script>
+<script src="./xyz-skin.js" defer></script>
+<script src="./dragon-flight.js" defer></script>
+<script src="./landing-flight.js" defer></script>
+<script src="./landing-d06c.js" defer></script>
+<script src="./camera-navigation-d08e.js" defer></script>
+<script src="./02cz-3d.js?v=R7-FREE-CAMERA" defer></script>
+<script src="./daynight-d14i.js" defer></script>
+<script src="./muistitaulu.js?v=02-B12B" defer></script>
+<script>
+/* Astral 02CR: return from chalkboard to the current Tarot session. */
+(()=>{'use strict';
+ const back=document.getElementById('back');if(!back)return;
+ const lang=new URLSearchParams(location.search).get('lang')==='en'?'en':'fi';
+ back.textContent=lang==='en'?'Close':'Sulje';
+ back.setAttribute('aria-label',lang==='en'?'Close chalkboard and return to Tarot':'Sulje liitutaulu ja palaa Tarotiin');
+ back.addEventListener('click',event=>{
+  event.preventDefault();event.stopImmediatePropagation();
+  let prior='';try{const p=new URL(document.referrer);if(p.origin===location.origin&&p.pathname.startsWith('/tarot'))prior=p.href;}catch(_){}
+  if(prior&&history.length>1){history.back();return;}
+  let saved='';try{saved=sessionStorage.getItem('astral02crBoardReturn')||'';}catch(_){}
+  location.assign(saved.startsWith('/tarot/')?saved:'/tarot/?lang='+lang);
+ },true);
+ window.Astral02CRBoard=Object.freeze({version:'02CR',returnTarget:'/tarot/',language:lang});
+})();</script>
+
+
+
+<script defer src="./k04f-pair.js?v=K04f"></script>
+<script defer src="./astral-96-ref.js?v=96-REF-01"></script>
+
+<script src="./dragon-d01.js" defer></script>
+<script src="./checkpoint-tests-d06b.js" defer></script>
+<script src="./checkpoint-tests-d06c.js" defer></script>
+<script src="./checkpoint-tests-d07a.js" defer></script>
+<script src="./checkpoint-tests-d07b.js" defer></script>
+<script src="./checkpoint-tests-d07c.js" defer></script>
+<script src="./checkpoint-tests-d07d.js" defer></script>
+<script src="./checkpoint-tests-d07e.js" defer></script>
+<script src="./checkpoint-tests-d07f.js" defer></script>
+<script src="./checkpoint-tests-d07g.js" defer></script>
+<script src="./checkpoint-tests-d08a.js" defer></script>
+<script src="./checkpoint-tests-d08b.js" defer></script>
+<script src="./checkpoint-tests-d08c0.js" defer></script>
+<script src="./checkpoint-tests-d08c1.js" defer></script>
+<script src="./checkpoint-tests-d08c2.js" defer></script>
+<script src="./checkpoint-tests-d08d.js" defer></script>
+<script src="./checkpoint-tests-d08e.js" defer></script>
+<script src="./checkpoint-tests-d08f.js" defer></script>
+<script src="./city-d06.js" defer></script>
+<script src="./character-motion-d07c.js" defer></script>
+<script src="./campfire-d05b4.js" defer></script>
+<script src="./scene-objects-d05b5.js" defer></script>
+<script src="./architecture-d14a.js" defer></script>
+<script src="./terrain-d14b.js" defer></script>
+<script src="./terrain-d14c.js" defer></script>
+<script src="./routes-d07a.js" defer></script>
+<script src="./route-follow-d07b.js" defer></script>
+<script src="./play-d07d.js" defer></script>
+<script src="./gesture-d07e.js" defer></script>
+<script src="./joint-d07f.js" defer></script>
+<script src="./joint-d07g.js" defer></script>
+<script src="./attachment-d08a.js" defer></script>
+<script src="./sequencer-d08b.js" defer></script>
+<script src="./gravity-d08c0.js" defer></script>
+<script src="./tent-d08c1.js" defer></script>
+<script src="./circus-logic-d08c2.js" defer></script>
+<script src="./circus-show-d08d.js" defer></script>
+<script src="./rabbit-tunnel-d08f.js" defer></script>
+<script src="./excavation-d14e.js" defer></script>
+<script src="./animation-examples-d14e.js" defer></script>
+<script src="./wizard-residence-d15c.js" defer></script>
+<script src="./animator-d05a.js?v=D16M-ATOMIC-TRACKS" defer></script>
+<script src="./shortcuts-d14m.js" defer></script>
+<script src="./hat-interaction-d09.js" defer></script>
+<script src="./dragon-rider-d10.js" defer></script>
+<script src="./juggling-d11.js?v=D16ZG-CATCH-VERIFIED" defer></script>
+<script src="./audience-home-d13.js" defer></script>
+<script src="./observer-d13b.js" defer></script>
+<script src="./three-mf-d12.js" defer></script>
+<script src="./dragon-joints.js" defer></script>
+<script src="./k04h-template.js?v=K04K" defer></script>
+<script src="./basement-d15a.js" defer></script>
+<script src="./magic-sewer-d15b.js" defer></script>
+<script src="./k04cat.js?v=K04X" defer></script>
+
+<style id="astral-k051-mobile-magnet-shortcut">
+/* K051: only a compact proxy for the existing five-recent XYZ magnets switch.
+   Never change anchor coordinates, selected-object markers or data ownership. */
+#cz-dock #k051-magnet-toggle {display:none!important}
+@media screen and (max-width:780px) {
+ #cz-dock #k051-magnet-toggle {
+   display:none!important;
+   position:absolute!important;
+   top:4px!important;
+   right:5px!important;
+   z-index:5!important;
+   box-sizing:border-box!important;
+   width:86px!important;
+   min-width:86px!important;
+   max-width:86px!important;
+   height:34px!important;
+   min-height:34px!important;
+   max-height:34px!important;
+   margin:0!important;
+   padding:3px 4px!important;
+   white-space:nowrap!important;
+   border-radius:8px!important;
+   font:650 11px/1.2 system-ui,sans-serif!important;
+   touch-action:manipulation!important;
+ }
+ body#astral-3d-active #cz-dock #k051-magnet-toggle {display:inline-flex!important}
+ body#astral-3d-active #b5-dock-toggle {padding-right:92px!important}
+ body#astral-3d-active .astral-b13c9-recent-magnet {
+   width:15px!important;
+   height:15px!important;
+   font:700 9px/13px system-ui,sans-serif!important;
+   pointer-events:none!important;
+ }
+}
+</style>
+<script id="astral-k051-magnet-shortcut">
+(()=>{'use strict';
+const ID='k051-magnet-toggle',EVENT='astral:recent-five-magnets';
+function install(){
+ const dock=document.getElementById('cz-dock');
+ const host=document.getElementById('b5-dock-toggle');
+ const api=window.AstralRecentFiveB13C9;
+ if(!dock||!host||!api||typeof api.setEnabled!=='function'||typeof api.enabled!=='function')return false;
+ if(document.getElementById(ID))return true;
+ const button=document.createElement('button');
+ button.id=ID;button.type='button';
+ const fi=document.documentElement.lang!=='en';
+ function sync(){
+  const visible=!!api.enabled();
+  button.textContent=fi?(visible?'Pisteet ✓':'Pisteet –'):(visible?'Points ✓':'Points –');
+  button.setAttribute('aria-pressed',String(visible));
+  button.setAttribute('aria-label',fi?
+   (visible?'Piilota viiden viimeisimmän objektin magneettipisteet':'Näytä viiden viimeisimmän objektin magneettipisteet'):
+   (visible?'Hide magnets of five latest objects':'Show magnets of five latest objects'));
+ }
+ button.addEventListener('click',()=>api.setEnabled(!api.enabled()));
+ dock.appendChild(button);
+ document.addEventListener(EVENT,sync);
+ sync();
+ return true;
+}
+if(!install()){
+ const watcher=new MutationObserver(()=>{
+  if(install())watcher.disconnect();
+ });
+ watcher.observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',()=>{if(install())watcher.disconnect()},{once:true});
+}
+})();
+</script>
+<script defer src="./models-d16b.js?v=D16B-OBJECTS"></script>
+<script defer src="./d16c-anchors.js?v=D16I-LINK-SYNC"></script>
+<script defer src="./presentation-d16d.js?v=D16D-PRESENTATION"></script>
+<script defer src="./d16e-controls.js?v=D16F-REACTOR-CONTROLS"></script>
+<script defer src="./d16g-follow.js?v=D16G-CHARACTER-LIST"></script>
+<script defer src="./d16h-menus.js?v=D16H-MENU-LAYOUT"></script>
+<script defer src="./d16i-auto.js?v=D16I-ATOMIC-ANCHOR"></script>
+<script defer src="./d16j-house.js?v=D16J-FLOORS-MENU"></script>
+<script defer src="./d16k-starter.js?v=D16K-WIZARD-STARTER"></script>
+<script defer src="./d16l-assistant.js?v=D16L1-CHARACTER-RIG"></script>
+<script defer src="./d16m-motion.js?v=D16N-HAND-GESTURES"></script>
+<script defer src="./d16n-juggle.js?v=D16ZF-FRAMED-ASSISTANT"></script>
+<script defer src="./d16p-playback.js?v=D16P-ONE-TAP"></script>
+<script defer src="./d16r-animation-browser.js?v=D16ZF-FRAMED-SHOWS"></script>
+<script defer src="./d16s-outfits.js?v=D16S-PROCEDURAL"></script>
+<script defer src="./d16t-skin.js?v=D16T-SKIN-MATERIAL"></script>
+<script defer src="./d16u-expression-hair.js?v=D16U-EXPRESSION"></script>
+<script defer src="./d16v-magician.js?v=D16V-MAGICIAN"></script>
+<script defer src="./d16w-finger-joints.js?v=D16W-REAL-JOINTS"></script>
+<script defer src="./d16y-top-nav.js?v=D16Y-TOP-NAV"></script>
+<script defer src="./d16z-visible-characters.js?v=D16ZE-MODELS-SAFE"></script>
+<script defer src="./d16zb-magician-model.js?v=D16ZB-REAL-MODEL"></script>
+<script defer src="./d16zf-juggle-focus.js?v=D16ZF-PERFORMER-CAMERA"></script>
+<script defer src="./d16zk-project-library.js?v=D16ZM-PROJECT-INTEGRITY"></script>
+<script src="./d17s-circus.js" defer></script>
+<script defer src="/r6-scene-launcher.js"></script></body></html>

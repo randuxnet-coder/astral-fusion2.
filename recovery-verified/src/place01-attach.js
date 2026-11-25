@@ -1,0 +1,13 @@
+/* Rigid local frame for native XYZ attachments. */
+(function(root){'use strict';
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return n>1e-9?mul(a,1/n):null;};
+function frame(points,indices){const [a,b,c]=indices.map(i=>points[i]);if(![a,b,c].every(p=>p?.length===3&&p.every(Number.isFinite)))return null;const x=unit(sub(b,a));if(!x)return null;const z=unit(cross(x,sub(c,a)));if(!z)return null;return {o:a.slice(),axes:[x,cross(z,x),z]};}
+function choose(points){if(!points?.length)return null;let b=1;while(b<points.length&&Math.hypot(...sub(points[b],points[0]))<1e-8)b++;for(let c=b+1;c<points.length;c++){const ids=[0,b,c];if(frame(points,ids))return ids;}return null;}
+function convert(q,from,to){const local=from.axes.map(a=>dot(a,sub(q,from.o)));return to.axes.reduce((p,a,i)=>add(p,mul(a,local[i])),to.o.slice());}
+function groups(parts){const m=new Map();for(const p of parts){if(!p.placeActorId)continue;if(!m.has(p.placeActorId))m.set(p.placeActorId,[]);m.get(p.placeActorId).push(p);}return m;}
+function link(parts,child,parent){if(child===parent)return false;const g=groups(parts),c=g.get(child),p=g.get(parent);if(!c||!p||c[0].placeAttachment)return false;const seen=new Set([child]);let id=parent;while(id){if(seen.has(id))return false;seen.add(id);id=g.get(id)?.[0]?.placeAttachment?.parent;}const anchor=p.find(x=>x.sourceId?.endsWith('-spine'))||p.find(x=>choose(x.points));if(!anchor)return false;const indices=choose(anchor.points),f=indices&&frame(anchor.points,indices);if(!f)return false;c[0].placeAttachment={parent,anchor:anchor.sourceId,indices,frame:f};return true;}
+function unlink(parts,child){const c=groups(parts).get(child);if(!c?.[0]?.placeAttachment)return false;delete c[0].placeAttachment;return true;}
+function sync(parts){const g=groups(parts),done=new Set(),busy=new Set(),moved=[];function visit(id){if(done.has(id)||busy.has(id))return;busy.add(id);const c=g.get(id),l=c?.[0]?.placeAttachment;if(l){visit(l.parent);const anchor=g.get(l.parent)?.find(p=>p.sourceId===l.anchor),next=anchor&&frame(anchor.points,l.indices);if(next&&l.frame){const diff=Math.max(...next.o.map((v,i)=>Math.abs(v-l.frame.o[i])),...next.axes.flatMap((a,i)=>a.map((v,j)=>Math.abs(v-l.frame.axes[i][j]))));if(diff>1e-9){for(const p of c){p.points=p.points.map(q=>convert(q,l.frame,next));moved.push(p);}l.frame=next;}}}busy.delete(id);done.add(id);}
+for(const id of g.keys())visit(id);return moved;}
+root.AstralPlace01Attach=Object.freeze({frame,choose,convert,groups,link,unlink,sync});
+})(typeof window==='undefined'?globalThis:window);

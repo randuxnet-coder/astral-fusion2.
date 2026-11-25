@@ -1,0 +1,5 @@
+(function(root){'use strict';
+function delta(yaw,ratio){if(!Number.isFinite(yaw)||!Number.isFinite(ratio)||ratio<=0)return null;const d=Math.max(-.22,Math.min(.22,Math.log(ratio)*1.6));return [Math.sin(yaw)*d,0,-Math.cos(yaw)*d];}
+function move(points,d,offset,sample,clearance){if(!d||!d.every(Number.isFinite)||!Number.isFinite(offset)||offset<0||typeof sample!=='function')return {error:'terrain'};const dist=Math.hypot(d[0],d[2]);if(dist<1e-9)return {delta:[0,0,0]};let prev=0;const n=Math.max(1,Math.ceil(dist/.025));for(let i=1;i<=n;i++){const f=i/n,c=clearance(points,sample,[d[0]*f,0,d[2]*f]);if(c===null)return {error:'terrain'};const y=offset-c;if(Math.abs(y-prev)>dist/n*.85+.006)return {error:'slope'};prev=y;}return {delta:[d[0],prev,d[2]]};}
+root.AstralCameraWalk01b3=Object.freeze({delta,move});
+})(typeof window==='undefined'?globalThis:window);

@@ -1,0 +1,25 @@
+function place01Model(kind){
+ if(!place01Active()||!['sphere','dragon'].includes(kind))return false;
+ if(kind==='dragon'&&typeof window.AstralDragonParts!=='function')return false;
+ place01.kind=kind;place01.scale=kind==='dragon'?.45:1;place01.angles=[0,0,0];place01.error='';return true;
+}
+function place01Transform(angles,scale){
+ if(!place01Active()||angles?.length!==3||!angles.every(Number.isFinite)||!Number.isFinite(scale)||scale<.1||scale>3)return false;
+ place01.angles=angles.map(v=>Math.max(-180,Math.min(180,v)));place01.scale=scale;place01.error='';return true;
+}
+function place01Commit(){
+ if(!place01Active()||!place01.result)return false;
+ const state=place01,C=window.AstralPlace01Transform,T=window.AstralTerrainD14B;
+ if(!C||!T)return false;
+ let parts;
+ try{if(state.kind==='dragon')parts=window.AstralDragonParts(en);else{const g=b13c5Compute('sphere',[-.07,0,0],[.07,0,0],.5);if(!g)return false;const obj={...g,color:'#e7b94f',width:.0025,name:en?'Placement test sphere':'Sijoituksen testipallo',libraryModel:'astral-place01-test'};obj.skin=window.AstralSkin.fit(obj,'solid');parts=[obj];}}
+ catch(e){state.error=en?'Model creation failed.':'Mallin luominen epäonnistui.';return false;}
+ if(!parts.length||strokes.length+parts.length>2048){state.error=en?'Not enough room for the model.':'Taululla ei ole tilaa mallille.';return false;}
+ const plan=C.plan(parts,state.result.point,state.angles,state.scale,state.mode,(x,z)=>T.sample(x,z));
+ if(!plan){state.error=en?'The model footprint is outside the valid terrain.':'Mallin koko ei mahdu kelvolliselle maastoalueelle.';return false;}
+ for(let i=0;i<parts.length;i++){parts[i].plane=planeId;parts[i].points=plan.points[i];}
+ stopStroke();remember();
+ for(const obj of parts){strokes.push(obj);b13c7Attach(obj);}
+ selectedObject=strokes.length-parts.length;n3Id=parts[0]._n3||'';changed();n3Update();sh01Refresh();
+ place01View("3d");place01=null;return true;
+}

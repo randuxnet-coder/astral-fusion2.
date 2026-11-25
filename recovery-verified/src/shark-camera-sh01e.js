@@ -1,0 +1,5 @@
+/* QA02-SHARK01e: pure camera framing on actual XYZ pond; same editor camera. */
+(function(root){'use strict';
+function frame(b,w,h){if(!b||![b.x,b.y,b.z,b.rx,b.rz,w,h].every(Number.isFinite)||b.rx<=0||b.rz<=0||w<20||h<20)return null;const yaw=-.32,pitch=Math.PI/4,zoom=1,r=Math.max(b.rx,b.rz),focus=[b.x,b.y+.16*r,b.z],cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);let distance=Math.max(2.5,3*r);const points=[];for(let i=0;i<48;i++){const a=i*Math.PI/24;for(const y of [b.y-.18*r,b.y+.95*r])points.push([b.x+b.rx*Math.cos(a),y,b.z+b.rz*Math.sin(a)]);}function project(q){const p=q.map((v,i)=>v-focus[i]),x=cy*p[0]+sy*p[2],z=-sy*p[0]+cy*p[2],y=cp*p[1]-sp*z,near=distance-sp*p[1]-cp*z;if(near<=.08)return [Infinity,Infinity];return [x*3.2*zoom/near/(w/h),y*3.2*zoom/near];}for(let i=0;i<40;i++){if(points.every(q=>{const p=project(q);return Math.abs(p[0])<=.78&&Math.abs(p[1])<=.62;}))return {focus,yaw,pitch,zoom,distance,eyeY:focus[1]+Math.sin(pitch)*distance,points};distance*=1.14;}return null;}
+root.AstralSharkCameraSH01E=Object.freeze({frame});
+})(typeof window==='undefined'?globalThis:window);

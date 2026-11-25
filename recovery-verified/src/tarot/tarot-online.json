@@ -1,0 +1,26 @@
+{
+  "scope": "TAROT_ONLY",
+  "version": "TAROT_ONLINE_02AZ_KAHDEKSAN_KORTIN_YHDISTELMA",
+  "deck": 78,
+  "languages": [
+    "fi",
+    "en"
+  ],
+  "painted_minor": 56,
+  "minor_drafts": 0,
+  "cropped_minor_preview": 0,
+  "minor_unfinished": 0,
+  "painted_major": 22,
+  "major_unfinished": 0,
+  "major_drafts": 0,
+  "active_deck_default": "minor",
+  "separate_deck_modes": [
+    "minor",
+    "major"
+  ],
+  "spreads": [
+    "3-selected-deck",
+    "5-selected-deck",
+    "8-mixed-3-major-5-minor"
+  ]
+}

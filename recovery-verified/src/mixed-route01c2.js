@@ -1,0 +1,6 @@
+(function(root){'use strict';
+function contact(points,d,sample,C){if(!d||d[1]>=-1e-8)return null;const start=C.clearance(points,sample);if(start===null||start<-.002)return null;let prev=0;const n=Math.max(1,Math.ceil(Math.hypot(...d)/.025));for(let i=1;i<=n;i++){const t=i/n,c=C.clearance(points,sample,d.map(v=>v*t));if(c===null)return null;if(c<=0){let lo=prev,hi=t;for(let k=0;k<18;k++){const f=(lo+hi)/2,h=C.clearance(points,sample,d.map(v=>v*f));if(h===null)return null;if(h>=0)lo=f;else hi=f;}const delta=d.map(v=>v*lo),h=C.clearance(points,sample,delta);if(h===null||h>.003)return null;return delta;}prev=t;}return null;}
+function marker(route,center,P){if(!P.append(route,center,true))return false;const i=route.points.length-1;if(i<1)return false;route.locomotion='mixed';route.landingIndex=i;return true;}
+function mixedPlan(route,plan,m,B,F,L,rotate,sample){const i=route?.landingIndex;if(route?.locomotion!=='mixed'||plan?.mode!=='once'||!Number.isInteger(i)||i<1||i>=route.points.length)return null;const prefix=B.prepare({points:route.points.slice(0,i+1)},'once');if(!prefix)return null;const landing=L.profile(m,prefix,B,F,rotate,sample);if(!landing)return null;return {landing,contact:plan.cum[i],index:i,phase:'flight',fold:0};}
+root.AstralMixedRoute01c2=Object.freeze({contact,marker,mixedPlan});
+})(typeof window==='undefined'?globalThis:window);

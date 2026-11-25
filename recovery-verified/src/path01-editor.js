@@ -1,0 +1,14 @@
+(function(root){'use strict';
+const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite),LIMIT=512,dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+function draft(owner,route,center){if(!owner||!valid(center)||route&&(!Array.isArray(route.points)||route.points.length>LIMIT||!route.points.every(valid)))return null;return {owner,sourceId:route?.id||'',name:route?.name||'',mode:route?.mode||'fixed',points:route?route.points.map(p=>p.slice()):[],anchor:center.slice(),selected:route?.points.length?0:-1,tool:route?'edit':'draw'};}
+function add(d,p){if(!d||!valid(p)||d.points.length>=LIMIT)return false;if(d.points.length&&dist(d.points.at(-1),p)<.025)return false;d.points.push(p.slice());d.selected=d.points.length-1;return true;}
+function set(d,i,p){if(!d||!Number.isInteger(i)||!d.points[i]||!valid(p))return false;d.points[i]=p.slice();d.selected=i;return true;}
+function insert(d){if(!d||d.points.length<2||d.points.length>=LIMIT||!d.points[d.selected])return false;const i=Math.min(d.selected,d.points.length-2),a=d.points[i],b=d.points[i+1];d.points.splice(i+1,0,a.map((v,k)=>(v+b[k])/2));d.selected=i+1;return true;}
+function remove(d){if(!d||!d.points[d.selected])return false;d.points.splice(d.selected,1);d.selected=Math.min(d.selected,d.points.length-1);return true;}
+function closest(points,project,x,y,radius=28){let best=-1,d=radius;for(let i=0;i<points.length;i++){const p=project(points[i]),n=Math.hypot(p.x-x,p.y-y);if(Number.isFinite(n)&&n<d){d=n;best=i;}}return best;}
+function route(d,id,name){if(!d||d.points.length<2||!d.points.every(valid)||!d.points.some(p=>dist(p,d.points[0])>1e-8))return null;return {version:1,owner:d.owner,id,name,mode:d.mode,points:d.points.map(p=>p.slice())};}
+function geometry(points,selected=-1,handles=false){const out=[],color=[1,.76,.22],selectedColor=[.3,1,.85];const face=(a,b,c,col)=>out.push({v:[a,b,c],c:col});
+for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],v=b.map((x,k)=>x-a[k]),n=Math.hypot(...v);if(n<1e-8)continue;const u=v.map(x=>x/n),ref=Math.abs(u[1])<.8?[0,1,0]:[1,0,0],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],w=cross(u,ref),l=Math.hypot(...w),x=w.map(q=>q*.016/l),y=cross(u,x);for(const z of [x,y]){const A=a.map((q,k)=>q+z[k]),B=a.map((q,k)=>q-z[k]),C=b.map((q,k)=>q-z[k]),D=b.map((q,k)=>q+z[k]);face(A,B,C,color);face(A,C,D,color);}}
+if(handles)for(let i=0;i<points.length;i++){const p=points[i],r=i===selected?.075:.035,c=i===selected?selectedColor:color;const ring=[[r,0,0],[0,0,r],[-r,0,0],[0,0,-r]].map(q=>q.map((v,k)=>v+p[k])),a=[p[0],p[1]+r,p[2]],b=[p[0],p[1]-r,p[2]];for(let j=0;j<4;j++){face(a,ring[j],ring[(j+1)%4],c);face(b,ring[(j+1)%4],ring[j],c);}}return out;}
+root.AstralPathEditor01d=Object.freeze({draft,add,set,insert,remove,closest,route,geometry,LIMIT});
+})(typeof window==='undefined'?globalThis:window);

@@ -1,0 +1,13 @@
+function place01View(view){
+ if(view==='3d'){if(!place01OrthoSaved){place01OrthoView='';return true;}const c=place01OrthoSaved;place01OrthoView='';place01OrthoSaved=null;cameraFocus=c.focus.slice();yaw=c.yaw;pitch=c.pitch;zoom=c.zoom;cameraDistance=c.distance;cameraEyePosition=c.eye?c.eye.slice():null;cameraTravelActive=c.travel;cameraStatus();schedule();return true;}
+ if(!place01Active())return false;const a=window.AstralPlace01Ortho?.axes(view);if(!a)return false;
+ const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return false;
+ if(!place01OrthoSaved){place01OrthoSaved={focus:cameraFocus.slice(),yaw,pitch,zoom,distance:cameraDistance,eye:cameraEyePosition?.slice(),travel:cameraTravelActive};cameraFocus=place01.result?.point?.slice()||[place01.x,0,place01.z];cameraDistance=Math.max(12,3.2*6*Math.max(1,r.height/r.width));zoom=1;}
+ place01OrthoView=view;yaw=a.yaw;pitch=a.pitch;cameraTravelActive=true;cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);cameraStatus();schedule();return true;
+}
+function place01OrthoPick(px,py){
+ const a=window.AstralPlace01Ortho,r=canvas.getBoundingClientRect(),last=place01.result?.point||[place01.x,0,place01.z],p=a.pick(px-r.left,py-r.top,cameraFocus,last,place01OrthoView,zoom/cameraDistance,r.width,r.height);
+ if(!p)return false;const axes=a.axes(place01OrthoView);let offset=place01.offset;
+ if(axes.hidden!==1){const base=place01Resolve(p[0],p[2],place01.mode,0);if(!base){place01.result=null;return false;}offset=p[1]-base.reference;}
+ return place01Set(p[0],p[2],place01.mode,offset);
+}

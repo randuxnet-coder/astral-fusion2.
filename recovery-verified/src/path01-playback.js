@@ -1,0 +1,8 @@
+(function(root){'use strict';
+const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+function list(part){return Array.isArray(part?.placeRoutes)?part.placeRoutes:part?.placeRoute?[{...part.placeRoute,id:'legacy',name:'1'}]:[];}
+function make(route,id,name){return {...route,id,name,points:route.points.map(p=>p.slice())};}
+function prepare(route,mode){if(!route||!Array.isArray(route.points)||route.points.length<2||!['once','pingpong','loop'].includes(mode))return null;const points=route.points.map(p=>p.slice());if(!points.every(p=>p.length===3&&p.every(Number.isFinite)))return null;if(mode==='loop'){if(dist(points[0],points.at(-1))>.08)return null;points.push(points[0].slice());}const cum=[0];for(let i=1;i<points.length;i++)cum.push(cum.at(-1)+dist(points[i-1],points[i]));return cum.at(-1)>1e-8?{points,cum,total:cum.at(-1),mode}:null;}
+function sample(plan,d){if(!plan||!Number.isFinite(d))return null;const L=plan.total;let t=Math.max(0,d),done=false;if(plan.mode==='once'){done=t>=L;t=Math.min(t,L);}else if(plan.mode==='loop')t%=L;else{t%=2*L;if(t>L)t=2*L-t;}let i=1;while(i<plan.cum.length-1&&plan.cum[i]<t)i++;const n=plan.cum[i]-plan.cum[i-1],f=n>1e-9?(t-plan.cum[i-1])/n:0;return {point:plan.points[i-1].map((v,k)=>v+(plan.points[i][k]-v)*f),done,progress:t/L};}
+root.AstralPathPlayback01b=Object.freeze({list,make,prepare,sample,dist});
+})(typeof window==='undefined'?globalThis:window);

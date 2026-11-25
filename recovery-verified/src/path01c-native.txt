@@ -1,0 +1,6 @@
+var seq01Library=[],SEQ01_LIBRARY_MAX=4,SEQ01_LIBRARY_COORDS=2400000;
+function seq01Used(){return seq01Library.reduce((n,s)=>n+s.size*s.frames.length,0);}
+function seq01Choose(id){if(!place01f2TouchActive()||seq01Record||seq01Playing||path01Recording||path01Playing)return false;const q=seq01Library.find(s=>s.id===id);if(!q)return false;seq01Saved=q;return true;}
+function seq01Delete(){if(!place01f2TouchActive()||seq01Record||seq01Playing||path01Recording||path01Playing||!seq01Saved)return false;seq01Library=seq01Library.filter(s=>s.id!==seq01Saved.id);seq01Saved=seq01Library.at(-1)||null;return true;}
+function path01CopyTargets(){if(!place01f2TouchActive())return [];const from=path01Owner();return place01f2Groups().filter(g=>!g.parent&&g.id!==from).map(g=>({id:g.id,name:g.name}));}
+function path01Copy(to,name){if(!place01f2TouchActive()||seq01Record||seq01Playing||path01Recording||path01Playing)return false;const from=path01Owner(),source=path01Selected(from),part=path01Parts(to)[0];if(!source||!part||!path01CopyTargets().some(g=>g.id===to))return false;const list=path01List(to).slice(),id=crypto.randomUUID(),label=String(name||"").trim().slice(0,48)||source.name,copy=window.AstralPathPlayback01b.make({...source,owner:to},id,label);remember();part.placeRoutes=[...list,copy];delete part.placeRoute;path01Selections.set(to,id);changed();return true;}

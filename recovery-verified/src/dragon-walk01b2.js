@@ -1,0 +1,12 @@
+(function(root){'use strict';
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),len=a=>Math.hypot(...a),unit=a=>{const n=len(a);return n>1e-10?mul(a,1/n):null;},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=x=>x*x*(3-2*x),part=(ps,id)=>ps.find(p=>p.sourceId?.endsWith('-'+id));
+const legs=[['hindL',0],['foreL',.25],['hindR',.5],['foreR',.75]],DUTY=.72;
+function phase(distance,cycle,offset){const p=((distance/cycle+offset)%1+1)%1,stance=p<DUTY,q=stance?p/DUTY:(p-DUTY)/(1-DUTY),stride=cycle*DUTY,travel=stance?stride*(q-.5):stride*(.5-smooth(q)),lift=stance?0:Math.sin(Math.PI*q)**2;return {p,stance,travel,lift};}
+function solve(hip,knee,ankle,target){const a=len(sub(knee,hip)),b=len(sub(ankle,knee)),v=sub(target,hip),dir=unit(v);if(!dir||a<1e-8||b<1e-8)return null;const d=clamp(len(v),Math.abs(a-b)+1e-7,a+b-1e-7),along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along)),bend=sub(sub(knee,hip),mul(dir,dot(sub(knee,hip),dir))),side=unit(bend);if(!side)return null;return {knee:add(hip,add(mul(dir,along),mul(side,height))),ankle:add(hip,mul(dir,d))};}
+function apply(parts,distance,joints,rotate){const F=root.AstralDragonFold01b1,basis=F?.axes(parts),spine=part(parts,'spine');if(!basis||!spine||!Number.isFinite(distance)||distance<0)return false;const size=len(sub(spine.points[1],spine.points[0])),cycle=size*.23;if(cycle<1e-8)return false;
+const blend=smooth(clamp(distance/(cycle*.24),0,1));if(blend===0)return true;
+for(const [id,offset] of legs){const u=part(parts,id+'upper'),l=part(parts,id+'lower'),f=part(parts,id+'foot');if(!u||!l||!f)return false;const hip=u.points[0].slice(),knee=u.points[1].slice(),ankle=l.points[1].slice(),footDir=sub(f.points[1],f.points[0]),p=phase(distance,cycle,offset),target=add(ankle,add(mul(basis.rear,p.travel*blend),mul(basis.up,p.lift*size*.08*blend))),ik=solve(hip,knee,ankle,target);if(!ik)return false;
+if(!F.align(parts,id+'upper',sub(ik.knee,hip),joints,rotate)||!F.align(parts,id+'lower',sub(ik.ankle,part(parts,id+'lower').points[0]),joints,rotate)||!F.align(parts,id+'foot',footDir,joints,rotate))return false;
+}return true;}
+root.AstralDragonWalk01b2=Object.freeze({phase,solve,apply,legs,DUTY});
+})(typeof window==='undefined'?globalThis:window);

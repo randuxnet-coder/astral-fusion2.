@@ -1,0 +1,1 @@
+import fs from 'node:fs';import './qa01d.mjs';const p='dist/qa01d-result.json';const j=JSON.parse(fs.readFileSync(p));j.rabbitWrites='NOT TESTED; mutation methods blocked by preview routes, actual enforcement not verified';fs.writeFileSync(p,JSON.stringify(j,null,2));

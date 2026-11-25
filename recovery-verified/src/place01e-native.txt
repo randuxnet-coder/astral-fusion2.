@@ -1,0 +1,13 @@
+function place01Aim(on){
+ if(!place01Active())return false;
+ if(on&&!place01View('top'))return false;
+ place01.aim=!!on;return true;
+}
+function place01Magnet(on){if(!place01Active())return false;place01.magnet=!!on;place01.snapKind='';return true;}
+function place01AimPick(px,py){
+ const state=place01,A=window.AstralPlace01Ortho,B=window.AstralPlace01Build,r=canvas.getBoundingClientRect();
+ if(!state?.result||!A||!B||place01OrthoView!=='top')return false;
+ const q=A.pick(px-r.left,py-r.top,cameraFocus,state.result.point,'top',zoom/cameraDistance,r.width,r.height);
+ if(!q)return false;const angle=B.heading(state.x,state.z,q[0],q[2]);if(angle===null)return false;
+ const a=state.angles.slice();a[1]=angle;return place01Transform(a,state.scale);
+}

@@ -1,0 +1,4 @@
+// QA02-RELEASE02. Never invoke the storage handler outside the production host.
+import {protect} from './rabbit-release-policy.mjs';
+export function productionStorage(req,env=process.env){return env.VERCEL_ENV==='production'&&req.headers?.host==='astral-fusion2-alfa.vercel.app';}
+export function protectStorage(handler,env=process.env){const original=protect(handler);return async function(req,res){if(!productionStorage(req,env)){const read=['GET','HEAD','OPTIONS'].includes(String(req.method||'').toUpperCase());res.writeHead(read?503:403,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(JSON.stringify({error:'production_storage_unavailable_in_preview',storageReady:false,writesEnabled:false,preview:true}));}return original(req,res);};}

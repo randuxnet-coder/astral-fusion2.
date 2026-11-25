@@ -1,0 +1,23 @@
+let place01PreferredView='top';
+function place01CameraSnapshot(){return {focus:cameraFocus.slice(),yaw,pitch,zoom,distance:cameraDistance,eye:cameraEyePosition?.slice()||null,travel:cameraTravelActive};}
+function place01CameraRestore(c){cameraFocus=c.focus.slice();yaw=c.yaw;pitch=c.pitch;zoom=c.zoom;cameraDistance=c.distance;cameraEyePosition=c.eye?c.eye.slice():null;cameraTravelActive=c.travel;}
+function place01View(view){
+ if(!place01Active()||!place01.views)return view==='3d'&&!place01OrthoView;
+ const views=place01.views,A=window.AstralPlace01Ortho;
+ if(view!=='3d'&&!A?.axes(view))return false;
+ if(views.view()===view)return true;
+ const r=canvas.getBoundingClientRect();if(view!=='3d'&&(!r.width||!r.height))return false;
+ cameraStopTween();r7Touches.clear();
+ const previous=place01CameraSnapshot();
+ if(!views.select(view,previous))return false;
+ place01PreferredView=views.last();place01OrthoView=view==='3d'?'':view;
+ const saved=views.pose(view);
+ if(saved)place01CameraRestore(saved);
+ else if(view!=='3d'){const a=A.axes(view);cameraFocus=place01.result?.point?.slice()||[place01.x,0,place01.z];cameraDistance=Math.max(12,3.2*6*Math.max(1,r.height/r.width));zoom=1;yaw=a.yaw;pitch=a.pitch;cameraTravelActive=true;cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);}
+ if(view!=='top')place01.aim=false;
+ if(view!=='3d')place01.cameraMode=false;
+ cameraStatus();schedule();return true;
+}
+function place01ToggleView(){return place01Active()&&place01.views?place01View(place01.views.target()):false;}
+function place01CameraMode(on){if(!place01Active()||place01OrthoView)return false;place01.cameraMode=!!on;return true;}
+function place01FinishView(){if(place01Active()&&place01OrthoView)place01View('3d');place01OrthoView='';}

@@ -1,0 +1,23 @@
+/* PLACE01a: uses original editor geometry, terrain pick and camera projection. */
+let place01=null;
+function place01Enabled(){return sh01Test()&&new URLSearchParams(location.search).get('placeTest')==='1';}
+function place01Active(){return !!place01&&place01Enabled()&&active;}
+function place01Resolve(x,z,mode,offset){
+ const T=window.AstralTerrainD14B,C=window.AstralPlace01Core;
+ return T&&C?C.resolve(x,z,mode,offset,(x,z)=>T.sample(x,z),T.sharkPond?.()):null;
+}
+function place01Start(){if(!place01Enabled()||!active||!r7CameraActive())return false;const p=place01Resolve(cameraFocus[0],cameraFocus[2],'ground',0);place01={x:cameraFocus[0],z:cameraFocus[2],mode:'ground',offset:0,result:p};return true;}
+function place01Pick(px,py){if(!place01Active())return false;const hit=d14cTerrainPick(px,py);if(!hit){place01.result=null;return false;}place01.x=hit[0];place01.z=hit[1];place01.result=place01Resolve(place01.x,place01.z,place01.mode,place01.offset);return !!place01.result;}
+function place01Set(x,z,mode,offset){if(!place01Active()||![x,z,offset].every(Number.isFinite))return false;Object.assign(place01,{x,z,mode,offset,result:place01Resolve(x,z,mode,offset)});return !!place01.result;}
+function place01Status(){if(!place01Active())return null;const p=place01.result?.point,screen=p?projectEndpoint(p):null,r=canvas.getBoundingClientRect();return {x:place01.x,z:place01.z,mode:place01.mode,offset:place01.offset,result:place01.result,screen:screen&&Number.isFinite(screen.x)&&Number.isFinite(screen.y)&&screen.x>=r.left&&screen.x<=r.right&&screen.y>=r.top&&screen.y<=r.bottom?{x:screen.x,y:screen.y}:null};}
+function place01Cancel(){place01=null;return true;}
+function place01Commit(){
+ if(!place01Active()||!place01.result||strokes.length>=2048)return false;
+ const p=place01.result.point,r=.07;
+ const g=b13c5Compute('sphere',[-r,0,0],[r,0,0],.5);if(!g||!g.points.length)return false;
+ const minY=Math.min(...g.points.map(q=>q[1]));g.points=g.points.map(q=>[q[0]+p[0],q[1]-minY+p[1],q[2]+p[2]]);
+ const obj={...g,plane:planeId,color:'#e7b94f',width:.0025,name:en?'Placement test sphere':'Sijoituksen testipallo',libraryModel:'astral-place01-test'};
+ obj.skin=window.AstralSkin.fit(obj,'solid');
+ stopStroke();remember();strokes.push(obj);b13c7Attach(obj);selectedObject=strokes.length-1;changed();n3Update();sh01Refresh();place01=null;return true;
+}
+window.AstralPlace01Native=Object.freeze({start:place01Start,set:place01Set,status:place01Status,cancel:place01Cancel,commit:place01Commit});

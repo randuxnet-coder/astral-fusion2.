@@ -1,0 +1,7 @@
+/* PLACE01d: editable XYZ cube and support surface ray height. */
+(function(root){'use strict';
+function cube(){const a=.16,points=[[-a,-a,-a],[a,-a,-a],[a,-a,a],[-a,-a,a],[-a,a,-a],[a,a,-a],[a,a,a],[-a,a,a]],faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]],edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];return {points,edges,shape:'cube',skin:{kind:'solid',layout:'faces',faces},libraryModel:'astral-place01-cube'};}
+function triangleHeight(x,z,a,b,c){const u=b[0]-a[0],v=b[2]-a[2],w=c[0]-a[0],t=c[2]-a[2],det=u*t-v*w;if(Math.abs(det)<1e-10)return null;const dx=x-a[0],dz=z-a[2],s=(dx*t-dz*w)/det,r=(u*dz-v*dx)/det;if(s< -1e-8||r< -1e-8||s+r>1+1e-8)return null;return a[1]+s*(b[1]-a[1])+r*(c[1]-a[1]);}
+function surface(parts,x,z){let best=null;for(const p of parts){if(p.libraryModel!=='astral-place01-cube'||!Array.isArray(p.skin?.faces))continue;for(const f of p.skin.faces){const a=p.points[f[0]];if(!a)continue;for(let i=1;i<f.length-1;i++){const b=p.points[f[i]],c=p.points[f[i+1]];if(!b||!c)continue;const y=triangleHeight(x,z,a,b,c);if(Number.isFinite(y)&&(best===null||y>best))best=y;}}}return best;}
+root.AstralPlace01Support=Object.freeze({cube,surface,triangleHeight});
+})(typeof window==='undefined'?globalThis:window);
