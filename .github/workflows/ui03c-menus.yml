@@ -1,4 +1,4 @@
-name: SHARK-TERRAIN02 dry native XYZ environment and regressions
+name: SHARK-TERRAIN02a exact terrain sampling and dragon-rider flight tests
 on:
   push:
     branches: [experiments/shark-terrain02-dry]
