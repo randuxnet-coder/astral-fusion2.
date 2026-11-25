@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 38a1d1ea9e5368e34fbc6864734baddbf538fe39
+          ref: def7d39c63c22d44ce36d84e1bf79bdc66e5f07a
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -53,11 +53,11 @@ jobs:
               });
               const url='http://127.0.0.1:8765/liitutaulu/?view=3d&sharkTest=1&placeTest=1&uiTest=1';
               await page.goto(url,{waitUntil:'domcontentloaded'});
-              await page.waitForFunction(()=>window.AstralPreviewStorageUI03b?.isolated===true,null,{timeout:5000});
+              const boot=await page.evaluate(()=>({isolated:window.AstralPreviewStorageUI03b?.isolated===true,script:!!document.getElementById('ui03-preview-storage'),url:location.href}));console.log('UI03_STORAGE_BOOT '+JSON.stringify({boot,errors}));assert.equal(boot.isolated,true,'preview storage bootstrap failed');
               const storage=await page.evaluate(()=>{const draft=localStorage.getItem('ui03-original-probe');localStorage.setItem('ui03-reload-test','local');sessionStorage.setItem('ui03-reload-test','session');return {draft,original:window.__ui03OriginalSnapshot()};});
-              assert.equal(storage.draft,null);assert.deepEqual(storage.original.before,storage.original.after);
+              assert.equal(storage.draft,null);assert.deepEqual(storage.original.before,storage.original.after);console.log('UI03_STORAGE_INITIAL PASS');
               await page.reload({waitUntil:'domcontentloaded'});
-              assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('ui03-reload-test'),sessionStorage.getItem('ui03-reload-test')]),['local','session']);
+              assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('ui03-reload-test'),sessionStorage.getItem('ui03-reload-test')]),['local','session']);console.log('UI03_STORAGE_RELOAD PASS');
               await page.waitForFunction(()=>window.AstralQuickUI02a?.status?.().version==='UI03a'&&document.querySelector('#sh01e-dock:not([hidden])')&&window.AstralBoard3D?.getStatus()?.active,null,{timeout:45000});
               const read=()=>page.evaluate(()=>window.AstralQuickUI02a.status());
               // Exercise the real existing quick-bar controller in the actual
