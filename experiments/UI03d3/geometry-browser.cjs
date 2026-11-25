@@ -24,7 +24,8 @@ module.exports=async function testGeometry(page,assert,orientation){
   assert.equal(await panel.count(),1);
   const a=panel.locator('#b12-select-a');
   await a.scrollIntoViewIfNeeded();
-  assert.ok(await a.evaluate(e=>e.getBoundingClientRect().height>=44));
+  const hit=await a.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {height:r.height,width:r.width,top:r.top,bottom:r.bottom,minHeight:s.minHeight,display:s.display,inert:!!e.closest('[inert]'),hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};});
+  console.log('UI03_GEOMETRY_TARGET '+JSON.stringify({orientation,...hit}));assert.ok(hit.height>=44&&hit.hit&&!hit.inert,'native A target too small or obstructed');
   await a.tap({timeout:6000});
   await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='none'&&window.AstralChalkboardB12.state().selecting==='A',null,{timeout:6000});
   await openDock();
