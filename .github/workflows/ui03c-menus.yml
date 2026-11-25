@@ -1,4 +1,4 @@
-name: ALFA06b interactive home plus verified maintenance regression
+name: ALFA06c verify actual showcase article ordering and native regressions
 on:
   push:
     branches: [experiments/alfa06-interactive-home]
