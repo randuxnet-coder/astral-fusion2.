@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: acd9a06b178cd3920889a558ec0213a934bea54a
+          ref: 7067163a4c09ab44968d39fa20d8e4aa6c79ad71
           persist-credentials: false
       - name: Context and menu policy matrix
         run: node experiments/UI03a/test-ui03a.mjs
@@ -33,6 +33,7 @@ jobs:
           set -euo pipefail
           python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/ui03a-http.log" 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
+          cp experiments/UI03d2/nested-browser.cjs "$RUNNER_TEMP/ui03a/nested-browser.cjs"
           cd "$RUNNER_TEMP/ui03a"
           cat > test.cjs <<'JS'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
@@ -112,10 +113,12 @@ jobs:
                   console.log('UI03_NATIVE_MENU '+JSON.stringify({orientation,key,...info}));
                   if(key==='notes'){const state=await page.evaluate(()=>({localOnly:window.AstralLocalBoardD16ZJ?.status?.().localOnly,saveLabel:document.getElementById('publish').textContent,keyOpen:document.getElementById('key-dialog').open,keyType:document.getElementById('key').type,keyEmpty:document.getElementById('key').value==='',view:document.getElementById('stage').dataset.view}));assert.equal(state.localOnly,true);assert.match(state.saveLabel,/Tallenna laitteelle|Save on device/);assert.equal(state.keyOpen,false);assert.equal(state.keyType,'password');assert.equal(state.keyEmpty,true);assert.equal(state.view,'3d');console.log('UI03_NOTES_LOCAL_ONLY_PASS '+JSON.stringify(state));}
                   assert.ok(info.width>0&&info.height>0&&!info.inert&&!info.hidden&&info.display!=='none'&&info.usable>0,'menu unavailable: '+key);
+                  if(key==='edit')await require('./nested-browser.cjs')(page,assert,orientation);
                   await page.locator('#ui01c-bar').getByRole('button',{name:'Sulje valikko'}).tap({timeout:6000});
                   await page.waitForFunction(()=>document.body.dataset.ui01cPanel==='none',null,{timeout:6000});
                   if(['edit','notes','dock','views'].includes(key))assert.equal(await page.locator('#'+id).evaluate(e=>e.hidden&&!e.matches(':popover-open')&&!e.hasAttribute('popover')),true,'native menu top layer not released');
                   if(key==='views'){assert.deepEqual(await page.evaluate(()=>window.AstralArchitectD14N.status()),beforeView,'opening and closing views must preserve camera and architecture state');console.log('UI03_VIEWS_CAMERA_PRESERVED '+orientation);}
+                  if(key==='edit')assert.deepEqual(await page.evaluate(()=>[document.getElementById('astral-assembly-panel').open,document.getElementById('astral-honeycomb-panel').open]),[false,false],'nested disclosure cleanup');
                   menuResults.push({orientation,key,usable:info.usable});
                 }
               }
