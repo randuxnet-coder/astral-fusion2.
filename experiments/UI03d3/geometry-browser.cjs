@@ -3,7 +3,7 @@ module.exports=async function testGeometry(page,assert,orientation){
   const state=()=>page.evaluate(()=>window.AstralChalkboardB12.state());
   const saved=()=>page.evaluate(()=>window.AstralChalkboardB12.exportShapes());
   const switchView=async(view)=>{
-    await page.locator('#ui03-view-switch button[data-view='+view+']').tap({timeout:6000});
+    await page.locator('#ui03-view-switch button[data-view="'+view+'"]').tap({timeout:6000});
     await page.waitForFunction(view=>document.getElementById('stage').dataset.view===view,view,{timeout:6000});
   };
   const openDock=async()=>{
