@@ -58,8 +58,19 @@ jobs:
               await touch('touchMove',[[1,h.x+20,h.y-8]]);
               await page.waitForFunction(()=>window.AstralGrabPreview.status().moveCount>0,null,{timeout:5000});
               const edited=await read();console.log('FIRST_DRAG '+JSON.stringify({hand:h,selected:edited.selected,gesture:edited.gesture,lastMove:edited.lastMove,blocked:edited.blocked,native:edited.native,errors}));assert.equal(edited.native.strokes,0,'unexpected legacy scene insertion');assert.equal(edited.native.zoom,before.native.zoom,'legacy camera override');assert.equal(edited.editing,true);assert.equal(edited.selected,h.id);assert.equal(edited.lastMove.ok,true);assert.notDeepEqual(edited.points,before.points);
-              await touch('touchStart',[[1,h.x+20,h.y-8],[2,h.x+100,h.y+50]]);
-              await touch('touchMove',[[1,h.x+22,h.y-8],[2,h.x+120,h.y+50]]);
+              // Keep the second finger on the actual native canvas, not outside
+              // the 393px mobile viewport (old test used x=426.84 and x=446.84).
+              const bounds=await page.evaluate(()=>document.getElementById('astral-3d-canvas').getBoundingClientRect().toJSON());
+              const first=[h.x+20,h.y-8],side=first[0]>(bounds.left+bounds.right)/2?-1:1;
+              const other=[first[0]+side*90,first[1]+(first[1]>(bounds.top+bounds.bottom)/2?-1:1)*45];
+              const movedFirst=[first[0]-side*2,first[1]],movedOther=[other[0]+side*20,other[1]];
+              for(const pt of [first,other,movedFirst,movedOther]){
+                assert.ok(pt[0]>bounds.left&&pt[0]<bounds.right&&pt[1]>bounds.top&&pt[1]<bounds.bottom,'test touch outside native canvas '+JSON.stringify({pt,bounds}));
+                assert.equal(await page.evaluate(p=>document.elementFromPoint(...p)?.id,pt),'astral-3d-canvas','test touch must target actual canvas');
+              }
+              console.log('PAIR_INPUT '+JSON.stringify({first,other,movedFirst,movedOther,bounds}));
+              await touch('touchStart',[[1,...first],[2,...other]]);
+              await touch('touchMove',[[1,...movedFirst],[2,...movedOther]]);
               await page.waitForFunction(()=>window.AstralGrabPreview.status().gestureCount>0,null,{timeout:5000});
               const cam=await read();console.log('PAIR '+JSON.stringify({gesture:cam.gesture,selected:cam.selected,native:cam.native,gestureCount:cam.gestureCount,errors}));assert.equal(cam.gesture,'camera');assert.equal(cam.selected,edited.selected);assert.deepEqual(cam.points,edited.points);assert.ok(cam.gestureCount>0);
               await touch('touchEnd',[]);
