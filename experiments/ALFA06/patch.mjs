@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
+import {showcaseGuard,showcaseTag} from '../../lib/astral-showcase-guard.mjs';
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const offline='dist/Astral-QA01c4d.html',before=hash(offline);
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique '+a.slice(0,100));return s.replace(a,()=>b);};
-const guard='<script src="/aloita/esittely-guard.js" id="alfa06-showcase-guard"></script>';
-const demoFiles=['dist/liitutaulu/index.html','dist/reaktori/index.html','dist/observatorio/index.html','dist/observatorio/en.html','dist/observatorio/seikkailu.html'];
+const guard=showcaseTag;new vm.Script(showcaseGuard);
+const demoFiles=['dist/liitutaulu/index.html','dist/reaktori/index.html','dist/suunnittelupoyta/index.html','dist/observatorio/index.html','dist/observatorio/en.html','dist/observatorio/seikkailu.html'];
 for(const f of demoFiles){
  let s=fs.readFileSync(f,'utf8');
  assert.equal((s.match(/<head>/gi)||[]).length,1,f);
@@ -20,7 +21,7 @@ for(const f of demoFiles){
 }
 const analytics='dist/astral-web-analytics.js';
 let js=fs.readFileSync(analytics,'utf8');js=once(js,"const host=location.hostname","if(window.AstralShowcase?.active)return;\n const host=location.hostname");new vm.Script(js);fs.writeFileSync(analytics,js);
-for(const name of ['guard','home']){const s=fs.readFileSync('experiments/ALFA06/'+name+'.js','utf8');new vm.Script(s);fs.writeFileSync('dist/aloita/esittely-'+name+'.js',s);}
+for(const name of ['home']){const s=fs.readFileSync('experiments/ALFA06/'+name+'.js','utf8');new vm.Script(s);fs.writeFileSync('dist/aloita/esittely-'+name+'.js',s);}
 const demos=[
  ['reactor','⚛','Reaktori ja energiakierto','Katso alkuperäisen reaktorin käynnistyskierros ja 3D-kammio.','/reaktori/','/reaktori/'],
  ['board','✎','XYZ-mallinnus ja huolto','Tutki 3D-liitutaulua, kappaleita, ryhmiä ja mittausta. Varsinainen huoltosilta avataan reaktorista.','/liitutaulu/?view=3d','/liitutaulu/'],
@@ -38,8 +39,9 @@ for(const f of ['dist/index.html','dist/aloita/index.html']){
  s=once(s,'</head>',css+guard+'</head>');
  // Existing main choices, audit, links, footer and previous releases remain.
  s=once(s,'</main>',markup+'</main>');
+ s=once(s,'<nav class="choices"','<p><a href="#astral-showcase" class="cta">▶ Kokeile Astralin esityksiä</a></p><nav class="choices"');
  s=once(s,'</body>','<script src="/aloita/esittely-home.js" defer></script></body>');
- assert.equal((s.match(/data-demo=/g)||[]).length,7);
+ assert.equal((s.match(/<article class="demo-card" data-demo=/g)||[]).length,7);
  assert.ok(s.indexOf('data-demo="landscape"')>s.indexOf('data-demo="observatory"'));
  fs.writeFileSync(f,s);
 }
