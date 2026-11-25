@@ -8,6 +8,8 @@ fs.writeFileSync(d+'dry-site02.js',source);
 // Activate the original terrain editor on a new dry height-grid; no second renderer.
 terrain=once(terrain,'function defaults(){','const drySite02=()=>'+guard+';\nfunction defaults(){\n if(drySite02()&&window.AstralDrySite02){return{version:1,heights:Array.from({length:N*N},(_,i)=>window.AstralDrySite02.elevation(...where(i))),lake:[3.3,3.22],lakeSize:[1.22,.99],island:[3.41,3.28],riverShift:0,brush:[0,0],radius:.72,strength:.16,visible:true,water:false,marker:false};}');
 terrain=once(terrain,'function colorAt(h,x,z){','function colorAt(h,x,z){\n if(drySite02()&&window.AstralDrySite02)return window.AstralDrySite02.color(x,z,h);');
+// Dry site uses the exact two triangles of each native terrain cell, not bilinear interpolation.
+terrain=once(terrain,'return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;', 'if(drySite02())return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);\\n return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;');
 const tag=html.match(/<script src="\.\/terrain-d14b\.js[^"]*" defer><\/script>/)?.[0];assert.ok(tag,'terrain script');
 html=once(html,tag,'<script src="./dry-site02.js?v=DRY02" defer></script>'+tag);
 // Separate tab-scoped storage from shark/menu test. Only approved preview hosts or localhost.
