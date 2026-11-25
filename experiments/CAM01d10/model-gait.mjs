@@ -26,11 +26,11 @@ export function poseModel(parts,H,targets,bend,{soleTargets=false}={}){
   const target=targets?.[l.side];if(!valid(target))return fail('invalid-target');
   const sole=Math.min(...l.shoes.flatMap(p=>p.points.map(q=>q[1])));
   const ankle=soleTargets?[target[0],target[1]+l.ankle[1]-sole,target[2]]:target;
-  const r=solveLeg(l.hip,ankle,len(sub(l.knee,l.hip)),len(sub(l.ankle,l.knee)),bend);
+  const r=solveLeg(l.hip,ankle,len(sub(l.knee,l.hip)),len(sub(l.ankle,l.lowerStart||l.knee)),bend);
   if(!r.ok)return fail(l.side+':'+r.reason);
   if(l.line)changes.set(l.line,[r.hip,r.knee,r.ankle]);
   else {
-   const upper=mapBone(l.upper.points,l.hip,l.knee,r.hip,r.knee),lower=mapBone(l.lower.points,l.knee,l.ankle,r.knee,r.ankle);
+   const upper=mapBone(l.upper.points,l.hip,l.knee,r.hip,r.knee),lower=mapBone(l.lower.points,l.lowerStart,l.ankle,r.knee,r.ankle);
    if(!upper||!lower)return fail('ambiguous-mesh-rotation');
    changes.set(l.upper,upper);changes.set(l.lower,lower);
   }
