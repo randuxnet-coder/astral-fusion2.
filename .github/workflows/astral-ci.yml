@@ -1,0 +1,34 @@
+name: Astral development checks
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Build and run original tests without network
+        run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- npm run vercel-build
+      - name: Verify main targets and measure offline HTML
+        run: |
+          test -s dist/index.html
+          test -s dist/reaktori/index.html
+          test -s dist/liitutaulu/index.html
+          test -s dist/observatorio/index.html
+          test -s tarot-original.html
+          test -s dist/Astral-QA01c4d.html
+          bytes=$(wc -c < dist/Astral-QA01c4d.html)
+          echo "Offline HTML: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$bytes" -gt 2000000 ]; then
+            echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes)"
+          fi
