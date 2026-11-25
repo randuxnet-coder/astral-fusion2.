@@ -1,7 +1,7 @@
-name: CAM01d9 shared human gait mathematics and existing regressions
+name: TEACHER01 isolated inspector and projection with all existing regressions
 on:
   push:
-    branches: [experiments/cam01d9-common-gait]
+    branches: [experiments/teacher01-reversible]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -41,6 +41,7 @@ jobs:
           cp experiments/UI03d4/modal-browser.cjs "$RUNNER_TEMP/ui03a/modal-browser.cjs"
           cp experiments/UI03d5/camera-browser.cjs "$RUNNER_TEMP/ui03a/camera-browser.cjs"
           cp experiments/UI03d6/magnet-browser.cjs "$RUNNER_TEMP/ui03a/magnet-browser.cjs"
+          cp experiments/TEACHER01/teacher-browser.cjs "$RUNNER_TEMP/ui03a/teacher-browser.cjs"
           cd "$RUNNER_TEMP/ui03a"
           cat > test.cjs <<'JS'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
@@ -138,7 +139,7 @@ jobs:
               const saved=await page.evaluate(()=>{localStorage.removeItem('ui03-reload-test');sessionStorage.removeItem('ui03-reload-test');return window.__ui03OriginalSnapshot()});
               assert.deepEqual(saved.after,saved.before,'ordinary work or session storage changed');
               console.log('UI03_BROWSER_PASS '+JSON.stringify({actualNativeBoard:true,fixtureProviders:true,transactionRetention:true,delegatedTaps:true,portrait,landscape,launchers,nativeModelMenu:true,returnToShark:true,errors,physicalPhone:false,storagePreservation:true,storageReload:true}));
-              await context.close();
+              await context.close();await require('./teacher-browser.cjs')(browser,assert);
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
