@@ -10,3 +10,6 @@ User mobile feedback: UFO scene opens but overlapping top/bottom menus and float
 
 ## Verified baseline
 GitHub full build success run 45862662362; Vercel preview READY dpl_AEN1bEqG2kMxi7RxnUv6kyy25UDw, source 9cd6bf7c12e09fe50f893aacc88bb6a059fa8325. Production not changed by this preview. No physical gesture tests accepted yet. This note does not implement UI04 or authorize production promotion.
+
+## UI04 acceptance gate (user approved)
+Usability before feature expansion. Contextual controls, consistent navigation, discoverability, unobstructed workspace, no accidental edits, easy return. Use the existing shark-pool menu as the reference. First target UFO presentation; validate portrait and landscape on phone before expanding. Do not equate build success with usability acceptance.
