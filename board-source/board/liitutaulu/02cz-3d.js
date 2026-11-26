@@ -834,7 +834,7 @@ function magnetLabel(){magnetButton.textContent=(en?'Magnet: select 3D point':'M
   function cameraStopTween(){if(cameraTween){cancelAnimationFrame(cameraTween);cameraTween=0;}}
   function cameraEnable(value){
    if(!cameraLib())return false;
-   if(value){cam01ErasePending=null;stopStroke();resumeAnchor=null;b13Selecting=false;b13Candidate=null;
+   if(value){cam01ErasePending=null;drawing=null;resumeAnchor=null;b13Selecting=false;b13Candidate=null;
     window.AstralGestureD07e?.cancel?.();window.AstralJointD07f?.cancel?.();
     gyroEnabled=false;gyro.setAttribute('aria-pressed','false');drawMode='turn';
     turn.textContent=en?'Draw':'Piirrä';turn.setAttribute('aria-pressed','true');
@@ -2504,7 +2504,8 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    return;
   }
   if(!pointers.has(e.pointerId))return;
-  if(pointers.size===1&&cam01ErasePending){const pending=cam01ErasePending;cam01ErasePending=null;if(e.type==='pointerup'&&!twoGesture&&eraseMode&&drawMode==='draw'&&!cameraNavEnabled){for(const point of pending)eraseAt(point);}}
+  if(pointers.size===1&&cam01ErasePending){const pending=cam01ErasePending;cam01ErasePending=null;if(e.type==='pointerup'&&!twoGesture&&eraseMode&&drawMode==='draw'&&!cameraNavEnabled&&!cam01PresentationLocked()){for(const point of pending)eraseAt(point);}}
+  if(e.type!=='pointerup'||cam01PresentationLocked()){drawing=null;cam01ErasePending=null;buildGeometry();schedule();}
   pointers.delete(e.pointerId);if(!pointers.size)b5EraserGesture=false;if(pointers.size<2)lastPinch=0;
   if(pointers.size===1){
    // Keep a camera gesture latched until all fingers are lifted, unless an intentional stroke was already in progress.
