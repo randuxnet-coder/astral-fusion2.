@@ -97,3 +97,14 @@ jobs:
           }
           console.log('Verified '+manifest.length+' asset hashes');
           JS
+  integration-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run vercel-build
+        env:
+          VERCEL_ENV: preview
