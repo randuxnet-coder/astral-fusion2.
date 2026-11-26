@@ -92,6 +92,9 @@ once("function finish(){","let ui04Collapsed=false;function finish(){");
 once("back.onclick="+ufoMode+"?finish:returnToShark;","back.onclick="+ufoMode+"?()=>{finish();ui04Collapsed=!ui04Collapsed;schedule();}:returnToShark;");
 once("const now=menuMode();","if("+ufoMode+"){bar.classList.toggle('ui04-collapsed',ui04Collapsed);back.textContent=ui04Collapsed?tr('Valikko','Menu'):tr('Sulje valikot','Close menus');back.setAttribute('aria-expanded',String(!ui04Collapsed));}const now=menuMode();");
 once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\n#ui01c-bar.ui04-collapsed{width:auto!important;right:auto!important;border-radius:0 0 10px 0!important}#ui01c-bar.ui04-collapsed > :not(#ui04-menu-toggle){display:none!important}';document.head.append(css);");
+// UI04b: activate native navigation once the presentation is ready.
+once("if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}","if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}if("+ufoMode+"&&!ui04CameraInitialized&&$('stage')?.dataset.view==='3d'&&window.AstralCameraControlsD08e?.enable){window.AstralCameraControlsD08e.enable(true);ui04CameraInitialized=true;}");
+once("let ui04Collapsed=false;","let ui04Collapsed=false,ui04CameraInitialized=false;");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
