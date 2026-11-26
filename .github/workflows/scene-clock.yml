@@ -15,3 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node experiments/SCENE-CLOCK01/adventure-regression.mjs
+
+      - run: |
+          mkdir -p dist/liitutaulu
+          cp board-source/board/liitutaulu/sequencer-d08b.js dist/liitutaulu/
+          node experiments/SCENE-CLOCK01/native-api-patch.mjs
