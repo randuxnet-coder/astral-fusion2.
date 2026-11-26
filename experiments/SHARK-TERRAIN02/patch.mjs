@@ -38,7 +38,10 @@ const boot=`
   let attempts=0;const timer=setInterval(()=>{if(dryInsert()||dryError||++attempts>=100)clearInterval(timer);},150);
  }
 `;
-native=once(native," setTool('free');syncUI();updateObjects();"," setTool('free');syncUI();updateObjects();"+boot);
+const initAnchors=["\n setTool('free');syncUI();updateObjects();","\n syncUI();updateObjects();"];
+const initMatches=initAnchors.filter(anchor=>native.includes(anchor));
+assert.equal(initMatches.length,1,'unique native initialization variant');
+native=once(native,initMatches[0],initMatches[0]+boot);
 for(const [file,data] of [[t,terrain],[p,native]]){new vm.Script(data);fs.writeFileSync(file,data);}
 fs.writeFileSync(h,html);
 console.log('DRYSITE02 native build integration prepared: dry height grid, native XYZ shapes and skin; preview only');
