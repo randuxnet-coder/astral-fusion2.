@@ -95,6 +95,8 @@ once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\n#ui01c-ba
 // UI04b: activate native navigation once the presentation is ready.
 once("if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}","if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}if("+ufoMode+"&&!ui04CameraInitialized&&$('stage')?.dataset.view==='3d'&&window.AstralCameraControlsD08e?.enable){window.AstralCameraControlsD08e.enable(true);ui04CameraInitialized=true;}");
 once("let ui04Collapsed=false;","let ui04Collapsed=false,ui04CameraInitialized=false;");
+// UI04b: native UFO follow action already exists inside the UFO panel.
+once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\n'+prefix+' #astral-ufo-camera-d17o{display:none!important}';document.head.append(css);");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
