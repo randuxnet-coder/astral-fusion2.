@@ -62,3 +62,25 @@ jobs:
             assert.equal(erased,expected,type+' locked='+locked+' multi='+multi);
           }
           JS
+      - name: Pointer start regression
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import assert from 'node:assert/strict';
+          const source=fs.readFileSync('board-source/board/liitutaulu/02cz-3d.js','utf8');
+          const start=source.indexOf("canvas.addEventListener('pointerdown',e=>{\n   if(!cameraNavEnabled");
+          const end=source.indexOf("canvas.addEventListener('pointermove',e=>{",start);
+          assert.ok(start>=0 && end>start);
+          for(const locked of [false,true]){
+            let handler, starts=0;
+            const c=vm.createContext({canvas:{addEventListener:(name,fn)=>handler=fn},cameraNavEnabled:false,cam01PresentationLocked:()=>locked,b13c10Down3D:()=>false,pointers:new Map(),twoGesture:false,drawMode:'draw',eraseMode:false,b13cTarget:false,b13Selecting:false,startStroke(){starts++;c.drawing={points:[[0,0,0]]}},drawing:null,cam01ErasePending:null,b13cPickWasMulti:false,buildGeometry(){},schedule(){},lastPinch:0});
+            vm.runInContext(source.slice(start,end),c);
+            handler({pointerId:1,clientX:0,clientY:0,preventDefault(){}});
+            assert.equal(starts,locked?0:1);
+            handler({pointerId:2,clientX:10,clientY:0,preventDefault(){}});
+            assert.equal(c.drawing,null);
+            assert.equal(c.twoGesture,true);
+            assert.equal(c.cam01ErasePending,null);
+          }
+          JS
