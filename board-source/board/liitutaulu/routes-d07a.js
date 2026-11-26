@@ -5,6 +5,7 @@
 if(window.AstralRoutesD07a)return;
 const MAX_ROUTES=16,MAX_POINTS=64,MIN_STEP=.055;
 const routes=new Map();let selectedId=null,selectedPoint=-1,visible=false,mode='camera',drawZ=0;
+let panelVisibility=true;
 let next=1,host=null,context=null,gesture=null,history=[],future=[];
 const copy=x=>JSON.parse(JSON.stringify(x));
 const valid=p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=12);
@@ -175,7 +176,7 @@ function installInput(stage,canvas){
  stage.addEventListener('pointerup',finish,true);stage.addEventListener('pointercancel',finish,true);
 }
 function renderPanel(parent,ctx){
- context=ctx;setVisible(true);
+ context=ctx;setVisible(panelVisibility);
  const owner=ctx.owner?.(),own=owner&&bridge()?.resolve?.(owner);
  if(selectedId&&!routes.has(selectedId))selectedId=null;
  if(own&&(!selectedId||routes.get(selectedId)?.ownerId!==owner)){
@@ -196,9 +197,12 @@ function renderPanel(parent,ctx){
  b(tr('+ Uusi reitti','+ New route'),()=>{if(create(owner)){commit();sync();}},choices).disabled=routes.size>=MAX_ROUTES;
  const current=routes.get(selectedId);
  if(!current){const n=document.createElement('p');n.textContent=tr('Lisää reitti aloittaaksesi.','Add a route to begin.');parent.append(n);return;}
+ const visibility=row();
+ const toggle=b(visible?tr('Piilota reitti','Hide route'):tr('Näytä reitti','Show route'),()=>{panelVisibility=!visible;setVisible(panelVisibility);sync();},visibility);
+ toggle.setAttribute('aria-pressed',String(visible));
  const tools=row();
  for(const [kind,fi,en] of [['camera','Kamera','Camera'],['draw','Piirrä','Draw'],['point','Piste','Point'],['edit','Muokkaa','Edit']]){
-  const button=b(tr(fi,en),()=>{setMode(kind);sync();},tools);button.setAttribute('aria-pressed',String(mode===kind));
+  const button=b(tr(fi,en),()=>{if(kind!=='camera'){panelVisibility=true;setVisible(true);}setMode(kind);sync();},tools);button.setAttribute('aria-pressed',String(mode===kind));
  }
  const info=document.createElement('p');info.className='anim-note';
  info.textContent=tr('Kamera: käännä ja zoomaa normaalisti. Piirrä: vedä. Piste: napauta. Muokkaa: vedä keltaista pistettä.','Camera: orbit and zoom. Draw: drag. Point: tap. Edit: drag the yellow point.');parent.append(info);
