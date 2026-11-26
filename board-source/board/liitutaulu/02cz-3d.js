@@ -2430,14 +2430,14 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
  reset.addEventListener('click',resetView);
  cut.addEventListener('input',()=>{cutPercent=Number(cut.value);buildGeometry();schedule()});
    canvas.addEventListener('pointerdown',e=>{
-   if(!cameraNavEnabled&&b13c10Down3D(e))return;
+   if(!cameraNavEnabled&&!cam01PresentationLocked()&&b13c10Down3D(e))return;
   e.preventDefault();canvas.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
      if(pointers.size===1&&!twoGesture&&drawMode==='draw'&&!cameraNavEnabled){if(eraseMode)b5EraserGesture=false;if(b13cTarget||b13Selecting){b13cPickPointerId=e.pointerId;b13cPickWasMulti=false;drawing=null;b13SelectPreview(e);}else startStroke(e);}
   if(pointers.size>=2){cam01ErasePending=null;twoGesture=true;b13cPickWasMulti=true;if(b13Selecting)b13Candidate=null;if(drawing&&drawing.points.length===1){drawing=null;}else if(drawing)delete drawing._snap;buildGeometry();schedule()}
   if(pointers.size===2){const p=[...pointers.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
  });
    canvas.addEventListener('pointermove',e=>{
-   if(!cameraNavEnabled&&b13c10Move3D(e))return;
+   if(!cameraNavEnabled&&!cam01PresentationLocked()&&b13c10Move3D(e))return;
   if(!pointers.has(e.pointerId))return;e.preventDefault();
   const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
      if(pointers.size===1&&!twoGesture){
@@ -2489,7 +2489,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   schedule();
  });
    function endPointer(e){
-   if(!cameraNavEnabled&&b13c10End3D(e))return;
+   if(!cameraNavEnabled&&!cam01PresentationLocked()&&b13c10End3D(e))return;
   // A/B point picking never falls through into stopStroke() or drawing history.
   if(b13cPickPointerId===e.pointerId){
    const valid=pointers.has(e.pointerId)&&pointers.size===1&&!twoGesture&&!b13cPickWasMulti&&e.type==='pointerup';
@@ -2498,7 +2498,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    if(pointers.size<2)lastPinch=0;
    if(!pointers.size){twoGesture=false;b5EraserGesture=false;}
    drawing=null;resumeAnchor=null;
-   if(valid)b13LockAt(e);
+   if(valid&&!cam01PresentationLocked())b13LockAt(e);
    else if(e.type!=='pointerup')paintStatus(en?'3D point selection canceled':'3D-pisteen valinta peruttu');
    b13cSyncUI();schedule();
    return;
@@ -2516,7 +2516,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    }
   }else if(pointers.size===0){
    const choosing=drawMode==='draw'&&(b13cTarget||b13Selecting);
-   if(choosing&&e.type==='pointerup'&&!twoGesture){drawing=null;b13LockAt(e);}
+   if(choosing&&e.type==='pointerup'&&!twoGesture&&!cam01PresentationLocked()){drawing=null;b13LockAt(e);}
    twoGesture=false;if(drawMode==='draw'&&!choosing)stopStroke();
    if(rotateChanged&&!planeLocked&&!cameraNavEnabled)newPlane();
    rotateChanged=false;paintStatus();
