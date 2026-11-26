@@ -16,3 +16,6 @@ Hai, sirkus ja UFO voidaan sijoittaa samaan maastoon eri aloitusaikoihin. Tauko 
 
 ## Tila
 Arkkitehtuurilinjaus hyväksytty; ei vielä toteutettu. UI04b palautuspiste c39e3952. Rakennus- ja Galaxy A16 -testit sekä julkaisu kirjataan erikseen.
+
+## Lomitettu käynnistys – hyväksytty tarkennus
+Kohtauksilla on toisistaan riippumaton aloitusaika ja kesto; seuraava voi alkaa ennen edellisen päättymistä. Aika- ja tapahtumaperusteiset käynnistykset, toistot ja aikajanalla siirtäminen kuuluvat tavoitteeseen. Tapahtumariippuvuudet on ratkaistava deterministisesti myös taaksepäin siirryttäessä. Nykyinen AstralSequencerD08b on laajennuksen lähtökohta, ei rinnakkaista aikajanamoottoria. Sen version 1 peräkkäiset jaksot ja hyväksytty 120 s esitys säilytetään muuttumattomina vertailutesteissä. Nykyiset 12 jakson, 12 s jakson, 120 s kokonaisajan ja 10 tapahtuman rajat kartoitetaan ennen laajentamista. Ensimmäinen toteutus: yhteensopiva lomitettujen aloitusaikojen tietomalli ja synteettiset testit ennen käyttöliittymän kytkentää.
