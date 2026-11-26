@@ -6755,7 +6755,13 @@ window.AstralMagnetB13C4=Object.freeze({routeEnabled:()=>abRouteMode,routePrevie
   finally{honeyBusy=false;honeyMake.disabled=false;}
  });
 
- setTool('free');syncUI();updateObjects();
+ setTool('free');
+ // Presentation entry must never inherit the default freehand tool.
+ const cam01Query=new URLSearchParams(location.search);
+ if(cam01Query.get('astralAloitus')==='ufo-nouto'||cam01Query.get('seikkailu01')==='1'){
+  drawMode='turn';turn.setAttribute('aria-pressed','true');
+ }
+ syncUI();updateObjects();
  if(new URLSearchParams(location.search).get('view')!=='2d')activate();
 
 })();
