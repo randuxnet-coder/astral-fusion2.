@@ -6,7 +6,7 @@
     "@vercel/blob": "2.4.0"
   },
   "scripts": {
-    "vercel-build": "node build.mjs && node experiments/UI03a/patch.mjs && node experiments/UI03b/patch.mjs && node experiments/ANALYTICS01/test.mjs && node experiments/ANALYTICS01/patch.mjs && node experiments/UI03c/patch.mjs && node experiments/SHARK-TERRAIN02/patch.mjs && node experiments/ALFA01/signature.mjs && node experiments/ALFA02/patch.mjs && node experiments/ALFA03/patch.mjs && node experiments/ALFA04/patch.mjs && node experiments/MAINT-CLEAN01/patch.mjs",
+    "vercel-build": "node build.mjs && node experiments/UI03a/patch.mjs && node experiments/UI03b/patch.mjs && node experiments/ANALYTICS01/test.mjs && node experiments/ANALYTICS01/patch.mjs && node experiments/UI03c/patch.mjs && node experiments/SHARK-TERRAIN02/patch.mjs && node experiments/ALFA01/signature.mjs && node experiments/ALFA02/patch.mjs && node experiments/ALFA03/patch.mjs && node experiments/ALFA04/patch.mjs && node experiments/MAINT-CLEAN01/patch.mjs && node experiments/OBS-XYZ01/patch.mjs",
     "test:build": "node tests/build01-runner.mjs"
   }
 }

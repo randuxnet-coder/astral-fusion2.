@@ -1,0 +1,33 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';import {makeScene} from './scene.mjs';
+const dir='dist/liitutaulu/',p=dir+'02cz-3d.js',h=dir+'index.html';
+const {draft,stats}=makeScene();
+assert.ok(stats.parts<=400&&stats.vertices<=30000&&stats.triangles<=40000);
+for(const s of draft.strokes){assert.ok(s.points.length>=3&&s.points.length<3200&&s.points.every(v=>v.length===3&&v.every(Number.isFinite)));assert.ok(s.skin.faces.every(f=>f.length>=3&&f.every(i=>Number.isInteger(i)&&i>=0&&i<s.points.length)));}
+const raw=JSON.stringify(draft);assert.ok(raw.length<1700000);
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique '+a.slice(0,120));return s.replace(a,()=>b);};
+let html=fs.readFileSync(h,'utf8'),native=fs.readFileSync(p,'utf8');
+const storage=fs.readFileSync('experiments/UI03b/preview-storage.js','utf8').replace('__astral.ui03b.preview.v1:','__astral.obsxyz01.preview.v1:');
+const boot='if(new URLSearchParams(location.search).get("obsXYZ")==="1"){'+
+'if(window.AstralPreviewStorageUI03b)throw Error("Do not combine test modes");'+storage+
+'if(!window.AstralPreviewStorageUI03b?.isolated)throw Error("Isolated storage required");'+
+'try{if(!sessionStorage.getItem("astral.obsxyz01.seeded")){localStorage.setItem("astral.3d.draft.02cl.v1",'+JSON.stringify(raw)+');localStorage.setItem("astral.d16c.initial-city-once.v1","loaded");sessionStorage.setItem("astral.k04h.open3d.once","1");sessionStorage.setItem("astral.k04w.desk-started.v1","1");sessionStorage.setItem("astral.obsxyz01.seeded","1");}window.AstralObsXYZ01=Object.freeze({active:true,stats:'+JSON.stringify(stats)+'});'+
+'const original=window.fetch.bind(window);window.fetch=(input,init)=>{const u=new URL(typeof input==="string"?input:input?.url||String(input),location.href);if(u.origin===location.origin&&u.pathname.startsWith("/api/rabbit-"))return Promise.resolve(new Response(JSON.stringify({storageReady:false,writesEnabled:false,error:"local-observatory-test"}),{status:503,headers:{"Content-Type":"application/json"}}));return original(input,init);};'+
+'}catch(e){document.open();document.write("<!doctype html><meta charset=utf-8><p>Observatorion testitila ei avautunut. Tavalliseen työhön ei koskettu.</p>");document.close();throw e;}}';
+new vm.Script(boot);
+html=once(html,'</head>','<script id="obs-xyz01-bootstrap">'+boot+'</script></head>');
+// Scope every renderer change to this test scene. Existing scenes retain their original settings.
+native=once(native,"gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false});","gl=canvas.getContext('webgl',{alpha:true,antialias:!window.AstralObsXYZ01?.active,depth:true,preserveDrawingBuffer:false});");
+native=once(native,"const rect=wrap.getBoundingClientRect(),dpr=Math.min(1.5,window.matchMedia?.('(pointer: coarse)')?.matches?1.1:(window.devicePixelRatio||1),Math.sqrt(1350000/Math.max(1,rect.width*rect.height)));","const rect=wrap.getBoundingClientRect(),dpr=Math.min(window.AstralObsXYZ01?.active?1:1.5,window.matchMedia?.('(pointer: coarse)')?.matches?1.1:(window.devicePixelRatio||1),Math.sqrt((window.AstralObsXYZ01?.active?900000:1350000)/Math.max(1,rect.width*rect.height)));");
+native=once(native,"const stillHouse=/^(Taikurin talo · pintamateriaalit|Wizard house · materials) [12]$/.test(group);","const obsStatic=!!window.AstralObsXYZ01?.active&&String(item.sourceId||'').startsWith('obsxyz01-');const stillHouse=/^(Taikurin talo · pintamateriaalit|Wizard house · materials) [12]$/.test(group)||obsStatic;");
+native=once(native,"const n=points.length;\n  let matching=!!old&&old.count===n&&old.color===item.color&&old.skin===item.skin?.kind;","const n=points.length;const obsTopology=obsStatic?JSON.stringify([item.skin?.layout,item.skin?.faces,item.skin?.rows,item.edges]):null;\n  let matching=!!old&&old.count===n&&old.color===item.color&&old.skin===item.skin?.kind&&(!obsStatic||old.obsTopology===obsTopology);");
+native=once(native,"points:points.map(q=>q.slice()),faces});","points:points.map(q=>q.slice()),faces,obsTopology});");
+native=once(native,"const visible=drawn.slice(first),newest=drawn.length-1,data=[],maxSegments=16000;let added=0;\n  function v(x,y,z,r,g,b,a){data.push(x,y,z,r,g,b,a)}","const visible=drawn.slice(first),newest=drawn.length-1,data=[],maxSegments=16000;let added=0,obsOverflow=false;\n  function v(x,y,z,r,g,b,a){if(window.AstralObsXYZ01?.active&&data.length>=7*180000){obsOverflow=true;return;}data.push(x,y,z,r,g,b,a)}");
+native=once(native,"const floats=new Float32Array(data);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);","if(obsOverflow){paintStatus(en?'Observatory render budget exceeded – previous view kept':'Observatorion piirto­raja ylittyi – edellinen näkymä säilytettiin');return;}\n  const floats=new Float32Array(data);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);");
+new vm.Script(native);
+fs.writeFileSync(p,native);fs.writeFileSync(h,html);
+const entry='/liitutaulu/?obsXYZ=1&amp;view=3d';
+const fi='<section id="obs-xyz01-home" style="margin:0 0 18px;padding:16px;border:1px solid #cda34c;border-radius:14px;background:#30243f"><h2>🔭 Observatorio – kadonneet lukulasit</h2><p>Taikuri, kissa, pupu ja lohikäärme. Muokattava, pyöritettävä XYZ-geometrian ensimmäinen kevyt koekappale – ei vielä kuvan fotorealistinen malli. Eristetty testitila, ei muuta tavallista työtä.</p><a class="cta" href="'+entry+'">Avaa muokattava observatorio (OBS-XYZ01)</a></section>';
+for(const f of ['dist/index.html','dist/aloita/index.html']){let s=fs.readFileSync(f,'utf8');const m=s.match(/<main\b[^>]*>/);assert.ok(m,'home main '+f);s=once(s,m[0],m[0]+fi);fs.writeFileSync(f,s);}
+for(const [f,en] of [['dist/observatorio/index.html',false],['dist/observatorio/en.html',true]]){let s=fs.readFileSync(f,'utf8');const m=s.match(/<main\b[^>]*>/);assert.ok(m);const card=en?'<section class="tile" id="obs-xyz01"><h2>Editable observatory · XYZ prototype</h2><p>First low-detail native model, isolated test workspace.</p><a href="'+entry+'">Open editable model</a></section>':'<section class="tile" id="obs-xyz01"><h2>Kadonneet lukulasit – muokattava 3D-malli</h2><p>Ensimmäinen kevyt XYZ-geometriaversio; eristetty testitaulu. Ei vielä fotorealistinen.</p><a href="'+entry+'">Avaa muokattava 3D-observatorio</a></section>';s=once(s,m[0],m[0]+card);fs.writeFileSync(f,s);}
+fs.writeFileSync('dist/observatorio/xyz-projekti.json',raw);
+console.log('OBS_XYZ01_BUILD_PASS '+JSON.stringify({...stats,draftBytes:raw.length,isolated:true,previewOnly:true,physicalTest:false}));
