@@ -1,0 +1,14 @@
+{
+  "checkpoint": "TAROT-Q78-COMB01",
+  "base": "ac9330db5e268c8c4df820cc020690ace95ab244",
+  "cardQuestionsPerLanguage": 78,
+  "uniqueSampledCombinationsPerLanguage": 234,
+  "combinationChecks": 468,
+  "deckUnchanged": true,
+  "patchIdempotent": true,
+  "readingSyntax": true,
+  "production": false,
+  "browser": false,
+  "android": false,
+  "note": "All draws remain randomized; an identical ordered draw deliberately gives identical reflection. Sampled combinations, not exhaustive proof of distinct semantic meaning."
+}
