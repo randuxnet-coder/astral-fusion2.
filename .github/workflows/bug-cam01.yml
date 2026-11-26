@@ -1,0 +1,41 @@
+name: BUG-CAM01 quick checks
+on:
+  push:
+    branches: ['fix/bug-cam01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: JavaScript syntax
+        run: |
+          node --check board-source/board/liitutaulu/02cz-3d.js
+          node --check board-source/board/liitutaulu/routes-d07a.js
+      - name: Route visibility data invariant
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import assert from 'node:assert/strict';
+          const window = {};
+          vm.runInNewContext(fs.readFileSync('board-source/board/liitutaulu/routes-d07a.js','utf8'), {window});
+          const r = window.AstralRoutesD07a;
+          const id = r.create('test');
+          assert.ok(r.append(id,[0,0,0]));
+          assert.ok(r.append(id,[1,0,0]));
+          const before = JSON.stringify(r.serialize());
+          r.setVisible(true);
+          assert.ok(r.polygons().length > 0);
+          r.setVisible(false);
+          assert.equal(r.polygons().length,0);
+          assert.equal(JSON.stringify(r.serialize()),before);
+          r.setVisible(true);
+          assert.ok(r.polygons().length > 0);
+          assert.equal(JSON.stringify(r.serialize()),before);
+          JS
