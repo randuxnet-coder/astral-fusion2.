@@ -1,0 +1,17 @@
+name: Scene clock regression
+on:
+  push:
+    branches: [fix/bug-cam01]
+    paths:
+      - 'experiments/SCENE-CLOCK01/**'
+      - 'experiments/SEIKKAILU01/opening-patch.mjs'
+      - 'board-source/board/liitutaulu/sequencer-d08b.js'
+      - '.github/workflows/scene-clock.yml'
+  workflow_dispatch:
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node experiments/SCENE-CLOCK01/adventure-regression.mjs
