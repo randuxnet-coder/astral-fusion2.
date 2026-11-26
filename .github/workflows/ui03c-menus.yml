@@ -1,7 +1,7 @@
-name: MAINT CLEAN01 maintenance workspace isolation and full regressions
+name: EDIT AFTER ANIMATION01 native selection after stop and completion
 on:
   push:
-    branches: [experiments/maintenance-clean01]
+    branches: [experiments/edit-after-animation01]
     paths:
       - '.github/workflows/ui03c-menus.yml'
   workflow_dispatch:
@@ -176,7 +176,32 @@ jobs:
                 assert.deepEqual(after,[...before,'relay-probe']);assert.deepEqual(errors,[]);
                 console.log('MAINT_CLEAN01_BROWSER_PASS '+JSON.stringify({blankBeforeImport:true,onlyTransferredPart:true,oneCanvas:true,sameTicketReload:true,oldDraftPreserved:true,relayPreserved:true,syntheticMesh:true,physicalPhone:false}));
               }finally{await serviceContext.close();}
+              const editContext=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              try{
+                const p=await editContext.newPage(),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await editContext.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+                await p.goto('http://127.0.0.1:8765/liitutaulu/?view=3d');
+                await p.waitForFunction(()=>window.AstralBoard3D?.getStatus()?.active&&window.AstralAnimator?.openPresetD16E&&window.AstralAnimationEditRelease&&window.AstralSkinEditor,null,{timeout:30000});
+                await p.evaluate(()=>{window.__releaseEvents=[];document.addEventListener('astral:animation-edit-ready',e=>window.__releaseEvents.push(e.detail.reason));});
+                const result=await p.evaluate(()=>window.AstralAnimator.openPresetD16E('magic'));assert.ok(result.ok,JSON.stringify(result));
+                await p.waitForFunction(()=>window.AstralAnimator.scene().playing,null,{timeout:6000});
+                await p.evaluate(()=>window.AstralAnimator.play());
+                await p.waitForFunction(()=>window.__releaseEvents.includes('stopped'),null,{timeout:6000});
+                const stopped=await p.evaluate(()=>({scene:window.AstralAnimator.scene(),edit:window.AstralAnimationEditRelease.status(),preview:window.AstralAnimationBridge.status(),names:window.AstralSkinEditor.objects()}));
+                assert.ok(!stopped.scene.playing&&!stopped.scene.enabled&&stopped.edit.selectable&&!stopped.preview.active);
+                const hat=stopped.names.findIndex(n=>/hatun|hattu|hat rim|hat interior|silinter/i.test(n));assert.ok(hat>=0,JSON.stringify(stopped.names.slice(0,100)));
+                assert.equal(await p.evaluate(i=>window.AstralSkinEditor.select(i),hat),true);
+                assert.equal(await p.evaluate(()=>window.AstralAnimationEditRelease.status().selectedObject),hat);
+                await p.evaluate(()=>{window.AstralAnimator.enter();window.AstralAnimator.previewAt(window.AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)-.1);window.AstralAnimator.play();});
+                await p.waitForFunction(()=>window.__releaseEvents.includes('completed'),null,{timeout:12000});
+                const finished=await p.evaluate(()=>({edit:window.AstralAnimationEditRelease.status(),playing:window.AstralAnimator.scene().playing,preview:window.AstralAnimationBridge.status().active,mode:window.AstralToolMode.getMode()}));
+                assert.ok(finished.edit.selectable&&!finished.playing&&!finished.preview&&finished.mode==='select');
+                assert.equal(await p.evaluate(i=>window.AstralSkinEditor.select(i),hat),true);
+                assert.deepEqual(errors,[]);
+                console.log('EDIT_AFTER_ANIMATION01_BROWSER_PASS '+JSON.stringify({stop:true,naturalEnd:true,hatPartSelection:true,previewReleased:true,physicalPhone:false}));
+              }finally{await editContext.close();}
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
-          timeout 360s node test.cjs
+          timeout 420s node test.cjs
