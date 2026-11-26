@@ -81,6 +81,11 @@ once("const x=groups.find(v=>v.key===b.dataset.menu);b.disabled=","if(b.dataset.
 once("bar.prepend(launchers);viewSwitch=","const magnetEntry=document.createElement('button');magnetEntry.type='button';magnetEntry.dataset.menu='magnet';magnetEntry.textContent=tr('Magneetti','Magnet');magnetEntry.onclick=()=>{if(active)return;const nativeDock=launchers.querySelector('[data-menu=dock]');if(!nativeDock||nativeDock.disabled)return;magnetJump=true;nativeDock.click();};launchers.append(magnetEntry);bar.prepend(launchers);viewSwitch=");
 // UI03d6b: explicit native magnet target size in both projections.
 once("document.head.append(css);","if(ui03)css.textContent+='\\n'+[prefix+'[data-ui01c-panel=\"dock\"] #cz-dock #b5-dock-content #cz-2d-dock #b9-magnet-toggle,'+prefix+'[data-ui01c-panel=\"dock\"] #cz-dock #b5-dock-content #cz-3d-dock #astral-02cy-magnet{min-height:44px!important;flex-shrink:0!important;box-sizing:border-box!important}'].join('\\n');document.head.append(css);");
+// UI04: opt-in UFO menu mode, reuse the existing coordinator.
+const ufoMode="(ui03&&new URLSearchParams(location.search).get('ui04')==='1'&&new URLSearchParams(location.search).get('astralAloitus')==='ufo-nouto')";
+once("new URLSearchParams(location.search).get('sharkTest')!=='1'","(new URLSearchParams(location.search).get('sharkTest')!=='1'&&!(new URLSearchParams(location.search).get('uiTest')==='1'&&new URLSearchParams(location.search).get('ui04')==='1'&&new URLSearchParams(location.search).get('astralAloitus')==='ufo-nouto'))");
+once("return !!$('sh01e-dock')&&!compact();","return "+ufoMode+"||!!$('sh01e-dock')&&!compact();");
+once("back.textContent=tr('Palaa haitestiin','Return to shark test');back.onclick=returnToShark;","back.textContent="+ufoMode+"?tr('Sulje valikot','Close menus'):tr('Palaa haitestiin','Return to shark test');back.onclick="+ufoMode+"?finish:returnToShark;");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
