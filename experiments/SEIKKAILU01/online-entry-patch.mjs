@@ -10,7 +10,7 @@ const old="location.hostname==='astral-fusion2-alfa.vercel.app'&&"+t;
 const allowed="location.hostname==='astral-fusion2-alfa.vercel.app'&&("+t+"||"+a+")";
 const match=html.match(/<script id="ui03-preview-storage">([\s\S]*?)<\/script>/);assert.ok(match);
 let guard=once(match[1],old,allowed);
-guard=once(guard,'if(','if(!'+mixed+'&&');
+assert.ok(guard.startsWith('if('));guard='if(!'+mixed+'&&'+guard.slice(3);
 new vm.Script(guard);
 html=once(html,match[0],'<script id="ui03-preview-storage">'+guard+'</script>');
 const ap=html.match(/<script id="alfa03-local-only">([\s\S]*?)<\/script>/);assert.ok(ap);
