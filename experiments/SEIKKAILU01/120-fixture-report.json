@@ -1,0 +1,76 @@
+{
+  "checkpoint": "SEIKKAILU01-120",
+  "timelineSeconds": 120,
+  "nativeSections": 12,
+  "timelineChecks": 34,
+  "homePoseFrames": 201,
+  "roofFootContacts": 4,
+  "nativeRoofFixture": {
+    "ok": true,
+    "roof": {
+      "id": "roof",
+      "name": "Taikurin talo · katto",
+      "center": [
+        -2.7,
+        2.46,
+        -3.25
+      ],
+      "axis": [
+        1,
+        0
+      ],
+      "cross": [
+        0,
+        1
+      ],
+      "halfLength": 2.3500000000000005,
+      "halfWidth": 1.6,
+      "ridgeY": 2.46,
+      "eaveY": 1.9700000000000002,
+      "slope": 0.30624999999999986
+    },
+    "center": [
+      -2.7,
+      2.8090829547483662,
+      -3.25
+    ],
+    "legs": [
+      0.02499999999999991,
+      0.02499999999999991,
+      0.02499999999999991,
+      0.02499999999999991
+    ],
+    "pads": [
+      {
+        "x": -2.190883117545686,
+        "z": -2.740883117545686,
+        "height": 2.3040829547483663
+      },
+      {
+        "x": -3.2091168824543144,
+        "z": -2.740883117545686,
+        "height": 2.3040829547483663
+      },
+      {
+        "x": -3.2091168824543144,
+        "z": -3.759116882454314,
+        "height": 2.3040829547483663
+      },
+      {
+        "x": -2.190883117545686,
+        "z": -3.759116882454314,
+        "height": 2.3040829547483663
+      }
+    ],
+    "hullClearance": 0.11408295474836638
+  },
+  "extraRAF": 0,
+  "scope": "isolated preview",
+  "limitations": [
+    "full browser build not executed",
+    "live cabin fit and visual scene transitions not verified",
+    "house exterior and native roof only, interior not instantiated in demo",
+    "passengers remain aboard at 120 s",
+    "production unchanged"
+  ]
+}
