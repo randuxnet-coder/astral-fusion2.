@@ -12,7 +12,10 @@ const apiGuard=`<script id="alfa03-local-only">(()=>{if(new URLSearchParams(loca
 html=once(html,'<script id="ui03-preview-storage">'+early+'</script>','<script id="ui03-preview-storage">'+early+'</script>'+apiGuard);
 const check=html.match(/<script id="alfa03-local-only">([\s\S]*?)<\/script>/)?.[1];new vm.Script(check);
 const init=fs.readFileSync('experiments/ALFA03/flight-native.txt','utf8');
-const anchor=" setTool('free');syncUI();updateObjects();";
+const anchors=["\n setTool('free');syncUI();updateObjects();","\n syncUI();updateObjects();"];
+const matches=anchors.filter(a=>native.includes(a));
+assert.equal(matches.length,1,'unique initialization variant');
+const anchor=matches[0];
 native=once(native,anchor,init+'\n'+anchor);
 native=once(native,'const liveVisual=cam01d4Visual(cam01d1Visual(strokes));','const liveVisual=alfa03FlightVisual(cam01d4Visual(cam01d1Visual(strokes)));');
 native=once(native,'?[]:cam01d4Visual(cam01d1Visual(window.AstralAssemblyD12B2?.preview?.(strokes)||strokes))).concat(','?[]:alfa03FlightVisual(cam01d4Visual(cam01d1Visual(window.AstralAssemblyD12B2?.preview?.(strokes)||strokes)))).concat(');
