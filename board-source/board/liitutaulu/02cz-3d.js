@@ -834,7 +834,7 @@ function magnetLabel(){magnetButton.textContent=(en?'Magnet: select 3D point':'M
   function cameraStopTween(){if(cameraTween){cancelAnimationFrame(cameraTween);cameraTween=0;}}
   function cameraEnable(value){
    if(!cameraLib())return false;
-   if(value){stopStroke();resumeAnchor=null;b13Selecting=false;b13Candidate=null;
+   if(value){cam01ErasePending=null;stopStroke();resumeAnchor=null;b13Selecting=false;b13Candidate=null;
     window.AstralGestureD07e?.cancel?.();window.AstralJointD07f?.cancel?.();
     gyroEnabled=false;gyro.setAttribute('aria-pressed','false');drawMode='turn';
     turn.textContent=en?'Draw':'Piirrä';turn.setAttribute('aria-pressed','true');
@@ -1999,14 +1999,14 @@ function nearestEndpoint(e){return b13bFind(e)}
  }
  function startStroke(e){
   if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}
-  if(eraseMode){resumeAnchor=null;eraseAt(e);return}
+  if(eraseMode){resumeAnchor=null;cam01ErasePending=[{clientX:e.clientX,clientY:e.clientY}];return}
   if(strokes.length>=2048){paintStatus(en?'Export or undo strokes':'Vie tiedosto tai kumoa vetoja');return}
   const continuing=b13ContinueActive&&b13Armed&&!!b13Locked;
   const point=continuing?b13Locked.slice():worldPoint(e);
   drawing={plane:planeId,points:[point.slice()],color:ink,width:penWidth,_b13FromAnchor:continuing};
   if(continuing){drawing._snap={point:point.slice(),depth:projectEndpoint(point).depth,x:e.clientX,y:e.clientY}}
  }
- function addStrokePoint(e){if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}if(eraseMode){eraseAt(e);return}if(!drawing)return;const point=snappedPoint(e),last=drawing.points[drawing.points.length-1];
+ function addStrokePoint(e){if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}if(eraseMode){if(cam01ErasePending&&cam01ErasePending.length<3000)cam01ErasePending.push({clientX:e.clientX,clientY:e.clientY});return}if(!drawing)return;const point=snappedPoint(e),last=drawing.points[drawing.points.length-1];
   if(Math.hypot(...point.map((x,i)=>x-last[i]))>.004&&drawing.points.length<3000){if(shapeTool==='line')drawing.points=[drawing.points[0],point];else drawing.points.push(point);buildGeometry();schedule()}}
  function stopStroke(){
   if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}
@@ -2431,7 +2431,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    if(!cameraNavEnabled&&b13c10Down3D(e))return;
   e.preventDefault();canvas.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
      if(pointers.size===1&&!twoGesture&&drawMode==='draw'&&!cameraNavEnabled){if(eraseMode)b5EraserGesture=false;if(b13cTarget||b13Selecting){b13cPickPointerId=e.pointerId;b13cPickWasMulti=false;drawing=null;b13SelectPreview(e);}else startStroke(e);}
-  if(pointers.size>=2){twoGesture=true;b13cPickWasMulti=true;if(b13Selecting)b13Candidate=null;if(drawing&&drawing.points.length===1){drawing=null;}else if(drawing)delete drawing._snap;buildGeometry();schedule()}
+  if(pointers.size>=2){cam01ErasePending=null;twoGesture=true;b13cPickWasMulti=true;if(b13Selecting)b13Candidate=null;if(drawing&&drawing.points.length===1){drawing=null;}else if(drawing)delete drawing._snap;buildGeometry();schedule()}
   if(pointers.size===2){const p=[...pointers.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
  });
    canvas.addEventListener('pointermove',e=>{
@@ -2502,6 +2502,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    return;
   }
   if(!pointers.has(e.pointerId))return;
+  if(pointers.size===1&&cam01ErasePending){const pending=cam01ErasePending;cam01ErasePending=null;if(e.type==='pointerup'&&!twoGesture&&eraseMode&&drawMode==='draw'&&!cameraNavEnabled){for(const point of pending)eraseAt(point);}}
   pointers.delete(e.pointerId);if(!pointers.size)b5EraserGesture=false;if(pointers.size<2)lastPinch=0;
   if(pointers.size===1){
    // Keep a camera gesture latched until all fingers are lifted, unless an intentional stroke was already in progress.
@@ -2804,6 +2805,7 @@ window.AstralShortcutNativeD14M=Object.freeze({
  
 /* ASTRAL_B5_3D_ERASER: touch an edge or point; remove one local 3D object. */
 let b5EraserGesture=false;
+let cam01ErasePending=null;
 /* ASTRAL_B8_ERASER_DIAMETER */
 let b8Diameter3=40;
 function eraseAt(e){
