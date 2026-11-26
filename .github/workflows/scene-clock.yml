@@ -22,3 +22,5 @@ jobs:
           node experiments/SCENE-CLOCK01/native-api-patch.mjs
 
       - run: node experiments/SCENE-CLOCK01/ownership.mjs
+
+      - run: node experiments/SCENE-CLOCK01/compose.mjs
