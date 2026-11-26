@@ -1997,7 +1997,9 @@ function nearestEndpoint(e){return b13bFind(e)}
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   return [a.point[0]+cy*dx+sy*sp*dy,a.point[1]+cp*dy,a.point[2]+sy*dx-cy*sp*dy].map(v=>+v.toFixed(5));
  }
+ function cam01PresentationLocked(){return document.body.classList.contains('astral-d16d-present');}
  function startStroke(e){
+  if(cam01PresentationLocked()){drawing=null;cam01ErasePending=null;return;}
   if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}
   if(eraseMode){resumeAnchor=null;cam01ErasePending=[{clientX:e.clientX,clientY:e.clientY}];return}
   if(strokes.length>=2048){paintStatus(en?'Export or undo strokes':'Vie tiedosto tai kumoa vetoja');return}
@@ -2006,7 +2008,7 @@ function nearestEndpoint(e){return b13bFind(e)}
   drawing={plane:planeId,points:[point.slice()],color:ink,width:penWidth,_b13FromAnchor:continuing};
   if(continuing){drawing._snap={point:point.slice(),depth:projectEndpoint(point).depth,x:e.clientX,y:e.clientY}}
  }
- function addStrokePoint(e){if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}if(eraseMode){if(cam01ErasePending&&cam01ErasePending.length<3000)cam01ErasePending.push({clientX:e.clientX,clientY:e.clientY});return}if(!drawing)return;const point=snappedPoint(e),last=drawing.points[drawing.points.length-1];
+ function addStrokePoint(e){if(cam01PresentationLocked()){drawing=null;cam01ErasePending=null;return;}if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}if(eraseMode){if(cam01ErasePending&&cam01ErasePending.length<3000)cam01ErasePending.push({clientX:e.clientX,clientY:e.clientY});return}if(!drawing)return;const point=snappedPoint(e),last=drawing.points[drawing.points.length-1];
   if(Math.hypot(...point.map((x,i)=>x-last[i]))>.004&&drawing.points.length<3000){if(shapeTool==='line')drawing.points=[drawing.points[0],point];else drawing.points.push(point);buildGeometry();schedule()}}
  function stopStroke(){
   if(b13cTarget||b13Selecting||b13cPickPointerId!==null){drawing=null;return}
@@ -2445,7 +2447,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
       }else{yaw+=(e.clientX-old.x)*.009;pitch=Math.max(-1.48,Math.min(1.48,pitch+(e.clientY-old.y)*.008));cameraSyncFocus();schedule();}
       return;}
     if(b13cPickPointerId===e.pointerId){drawing=null;b13SelectPreview(e);return;}
-   if(drawMode==='draw'){if(b13cTarget||b13Selecting){drawing=null;b13SelectPreview(e);}else addStrokePoint(e);return;}
+   if(drawMode==='draw'&&!cam01PresentationLocked()){if(b13cTarget||b13Selecting){drawing=null;b13SelectPreview(e);}else addStrokePoint(e);return;}
        yaw=cameraTravelActive?yaw+(e.clientX-old.x)*.012:Math.max(-1.8,Math.min(1.8,yaw+(e.clientX-old.x)*.012));
     pitch=Math.max(-1.15,Math.min(1.15,pitch+(e.clientY-old.y)*.009));rotateChanged=true;cameraSyncFocus();
   }
