@@ -86,6 +86,11 @@ const ufoMode="(ui03&&new URLSearchParams(location.search).get('ui04')==='1'&&ne
 once("new URLSearchParams(location.search).get('sharkTest')!=='1'","(new URLSearchParams(location.search).get('sharkTest')!=='1'&&!(new URLSearchParams(location.search).get('uiTest')==='1'&&new URLSearchParams(location.search).get('ui04')==='1'&&new URLSearchParams(location.search).get('astralAloitus')==='ufo-nouto'))");
 once("return !!$('sh01e-dock')&&!compact();","return "+ufoMode+"||!!$('sh01e-dock')&&!compact();");
 once("back.textContent=tr('Palaa haitestiin','Return to shark test');back.onclick=returnToShark;","back.textContent="+ufoMode+"?tr('Sulje valikot','Close menus'):tr('Palaa haitestiin','Return to shark test');back.onclick="+ufoMode+"?finish:returnToShark;");
+// UI04b: collapse the existing launcher, not the camera or scene.
+once("function finish(){","let ui04Collapsed=false;function finish(){");
+once("back.onclick="+ufoMode+"?finish:returnToShark;","back.onclick="+ufoMode+"?()=>{finish();ui04Collapsed=!ui04Collapsed;schedule();}:returnToShark;");
+once("const now=menuMode();","if("+ufoMode+"){bar.classList.toggle('ui04-collapsed',ui04Collapsed);back.textContent=ui04Collapsed?tr('Valikko','Menu'):tr('Sulje valikot','Close menus');back.setAttribute('aria-expanded',String(!ui04Collapsed));}const now=menuMode();");
+once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\n#ui01c-bar.ui04-collapsed{width:auto!important;right:auto!important;border-radius:0 0 10px 0!important}#ui01c-bar.ui04-collapsed > :not(:last-child){display:none!important}';document.head.append(css);");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
