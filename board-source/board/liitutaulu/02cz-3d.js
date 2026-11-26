@@ -2432,7 +2432,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    canvas.addEventListener('pointerdown',e=>{
    if(!cameraNavEnabled&&!cam01PresentationLocked()&&b13c10Down3D(e))return;
   e.preventDefault();canvas.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-     if(pointers.size===1&&!twoGesture&&drawMode==='draw'&&!cameraNavEnabled){if(eraseMode)b5EraserGesture=false;if(b13cTarget||b13Selecting){b13cPickPointerId=e.pointerId;b13cPickWasMulti=false;drawing=null;b13SelectPreview(e);}else startStroke(e);}
+     if(pointers.size===1&&!twoGesture&&drawMode==='draw'&&!cameraNavEnabled&&!cam01PresentationLocked()){if(eraseMode)b5EraserGesture=false;if(b13cTarget||b13Selecting){b13cPickPointerId=e.pointerId;b13cPickWasMulti=false;drawing=null;b13SelectPreview(e);}else startStroke(e);}
   if(pointers.size>=2){cam01ErasePending=null;twoGesture=true;b13cPickWasMulti=true;if(b13Selecting)b13Candidate=null;if(drawing&&drawing.points.length===1){drawing=null;}else if(drawing)delete drawing._snap;buildGeometry();schedule()}
   if(pointers.size===2){const p=[...pointers.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
  });
@@ -2446,7 +2446,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
        window.AstralArchitectD14N.pan(e.clientX-old.x,e.clientY-old.y);
       }else{yaw+=(e.clientX-old.x)*.009;pitch=Math.max(-1.48,Math.min(1.48,pitch+(e.clientY-old.y)*.008));cameraSyncFocus();schedule();}
       return;}
-    if(b13cPickPointerId===e.pointerId){drawing=null;b13SelectPreview(e);return;}
+    if(b13cPickPointerId===e.pointerId&&!cam01PresentationLocked()){drawing=null;b13SelectPreview(e);return;}
    if(drawMode==='draw'&&!cam01PresentationLocked()){if(b13cTarget||b13Selecting){drawing=null;b13SelectPreview(e);}else addStrokePoint(e);return;}
        yaw=cameraTravelActive?yaw+(e.clientX-old.x)*.012:Math.max(-1.8,Math.min(1.8,yaw+(e.clientX-old.x)*.012));
     pitch=Math.max(-1.15,Math.min(1.15,pitch+(e.clientY-old.y)*.009));rotateChanged=true;cameraSyncFocus();
