@@ -2431,7 +2431,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    if(!cameraNavEnabled&&b13c10Down3D(e))return;
   e.preventDefault();canvas.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
      if(pointers.size===1&&!twoGesture&&drawMode==='draw'&&!cameraNavEnabled){if(eraseMode)b5EraserGesture=false;if(b13cTarget||b13Selecting){b13cPickPointerId=e.pointerId;b13cPickWasMulti=false;drawing=null;b13SelectPreview(e);}else startStroke(e);}
-  if(pointers.size>=2){twoGesture=true;b13cPickWasMulti=true;if(b13Selecting)b13Candidate=null;if(drawing)delete drawing._snap;buildGeometry();schedule()}
+  if(pointers.size>=2){twoGesture=true;b13cPickWasMulti=true;if(b13Selecting)b13Candidate=null;if(drawing&&drawing.points.length===1){drawing=null;}else if(drawing)delete drawing._snap;buildGeometry();schedule()}
   if(pointers.size===2){const p=[...pointers.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
  });
    canvas.addEventListener('pointermove',e=>{
@@ -2504,7 +2504,8 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   if(!pointers.has(e.pointerId))return;
   pointers.delete(e.pointerId);if(!pointers.size)b5EraserGesture=false;if(pointers.size<2)lastPinch=0;
   if(pointers.size===1){
-   twoGesture=false;
+   // Keep a camera gesture latched until all fingers are lifted, unless an intentional stroke was already in progress.
+   twoGesture=!drawing;
    if(drawMode==='draw'&&drawing&&!b13cTarget&&!b13Selecting){
     const q=drawing.points[drawing.points.length-1],p=[...pointers.values()][0];
     drawing._snap={point:q.slice(),depth:projectEndpoint(q).depth,x:p.x,y:p.y};
