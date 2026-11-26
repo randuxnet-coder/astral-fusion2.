@@ -13,3 +13,6 @@ GitHub full build success run 45862662362; Vercel preview READY dpl_AEN1bEqG2kMx
 
 ## UI04 acceptance gate (user approved)
 Usability before feature expansion. Contextual controls, consistent navigation, discoverability, unobstructed workspace, no accidental edits, easy return. Use the existing shark-pool menu as the reference. First target UFO presentation; validate portrait and landscape on phone before expanding. Do not equate build success with usability acceptance.
+
+## UI04a phone feedback — ba0a0c18
+Preview READY dpl_DQGzNKrrvt7nm74kQ9r7kjrZAsq3. User screenshots confirm unified launcher visible in UFO scene. FAILED: Close menus does not collapse launcher; header occupies excessive viewport; legacy floating buttons and bottom drawer overlap; user reports unintended drawing persists, yellow lines visible in second screenshot. Device model not independently confirmed. UI04b: true collapsible launcher with accessible reopen, contextual legacy controls, explicit camera default and deliberate drawing activation; investigate actual gesture dispatch and route visibility independently. Do not promote UI04a. Restore prior preview 9cd6bf7c; pre-UI04 code d7f6febd. Animation playback previously accepted, no redundant validation required.
