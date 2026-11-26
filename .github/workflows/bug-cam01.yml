@@ -39,3 +39,26 @@ jobs:
           assert.ok(r.polygons().length > 0);
           assert.equal(JSON.stringify(r.serialize()),before);
           JS
+      - name: Pointer completion regression
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import assert from 'node:assert/strict';
+          const source=fs.readFileSync('board-source/board/liitutaulu/02cz-3d.js','utf8');
+          const start=source.indexOf('function endPointer(e){');
+          const end=source.indexOf("canvas.addEventListener('pointerup',endPointer)",start);
+          assert.ok(start>=0 && end>start);
+          for(const [type,locked,multi,expected] of [
+            ['pointerup',false,false,1],
+            ['pointercancel',false,false,0],
+            ['lostpointercapture',false,false,0],
+            ['pointerup',true,false,0],
+            ['pointerup',false,true,0]
+          ]){
+            let erased=0;
+            const c={cameraNavEnabled:false,b13c10End3D:()=>false,cam01PresentationLocked:()=>locked,b13cPickPointerId:null,pointers:new Map([[1,{}]]),cam01ErasePending:[{}],twoGesture:multi,eraseMode:true,drawMode:'draw',eraseAt:()=>erased++,drawing:null,buildGeometry(){},schedule(){},b5EraserGesture:false,lastPinch:0,b13cTarget:false,b13Selecting:false,stopStroke(){},rotateChanged:false,planeLocked:false,paintStatus(){}};
+            vm.runInNewContext(source.slice(start,end)+';endPointer(event)',{...c,event:{type,pointerId:1}});
+            assert.equal(erased,expected,type+' locked='+locked+' multi='+multi);
+          }
+          JS
