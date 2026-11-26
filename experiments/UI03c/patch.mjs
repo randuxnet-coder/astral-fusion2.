@@ -89,9 +89,9 @@ once("back.textContent=tr('Palaa haitestiin','Return to shark test');back.onclic
 // UI04b: collapse the existing launcher, not the camera or scene.
 once("back.type='button';","back.type='button';if("+ufoMode+")back.id='ui04-menu-toggle';");
 once("function finish(){","let ui04Collapsed=false;function finish(){");
-once("back.onclick="+ufoMode+"?finish:returnToShark;","back.onclick="+ufoMode+"?()=>{finish();ui04Collapsed=!ui04Collapsed;schedule();}:returnToShark;");
+once("back.onclick="+ufoMode+"?finish:returnToShark;","back.onclick="+ufoMode+"?()=>{if(nativeModal())return;finish();ui04Collapsed=!ui04Collapsed;schedule();}:returnToShark;");
 once("const now=menuMode();","if("+ufoMode+"){bar.classList.toggle('ui04-collapsed',ui04Collapsed);const label=ui04Collapsed?tr('Valikko','Menu'):tr('Sulje valikot','Close menus');if(back.textContent!==label)back.textContent=label;const expanded=String(!ui04Collapsed);if(back.getAttribute('aria-expanded')!==expanded)back.setAttribute('aria-expanded',expanded);}const now=menuMode();");
-once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\n#ui01c-bar.ui04-collapsed{width:auto!important;right:auto!important;border-radius:0 0 10px 0!important}#ui01c-bar.ui04-collapsed > :not(#ui04-menu-toggle){display:none!important}';document.head.append(css);");
+once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\nbody.ui01c-menu-mode #ui01c-bar.ui04-collapsed{width:auto!important;right:auto!important;border-radius:0 0 10px 0!important}body.ui01c-menu-mode #ui01c-bar.ui04-collapsed > :not(#ui04-menu-toggle){display:none!important}';document.head.append(css);");
 // UI04b: activate native navigation once the presentation is ready.
 once("if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}","if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}if("+ufoMode+"&&!ui04CameraInitialized&&$('stage')?.dataset.view==='3d'&&window.AstralCameraControlsD08e?.enable){window.AstralCameraControlsD08e.enable(true);ui04CameraInitialized=true;}");
 once("let ui04Collapsed=false;","let ui04Collapsed=false,ui04CameraInitialized=false;");
