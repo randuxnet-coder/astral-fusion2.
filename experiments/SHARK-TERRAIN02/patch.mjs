@@ -3,19 +3,32 @@ const d='dist/liitutaulu/',t=d+'terrain-d14b.js',p=d+'02cz-3d.js',h=d+'index.htm
 let terrain=fs.readFileSync(t,'utf8'),native=fs.readFileSync(p,'utf8'),html=fs.readFileSync(h,'utf8');
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique '+a.slice(0,110));return s.replace(a,b)};
 const guard="new URLSearchParams(location.search).get('terrain02')==='1'&&window.AstralPreviewStorageUI03b?.isolated===true";
+// Normalize older combined links before any shark, placement or menu controller reads them.
+function configureRabbitPreview() {
+ const url=new URL(location.href);
+ const q=url.searchParams;
+ if(!location.hostname.endsWith('-randuxnet-4977.vercel.app')||q.get('rabbitLoad')!=='1'||
+    !['25','50','100'].includes(q.get('actorCapacity')))return;
+ for(const key of ['uiTest','sharkTest','placeTest','terrain02','seikkailu01'])q.delete(key);
+ q.set('view','3d');
+ if(url.href!==location.href)history.replaceState(history.state,'',url.href);
+ window.AstralRabbitTerrainMode=q.get('rabbitTerrain')==='original'?'original':'dry';
+}
+const setup='<script id="actor05b-preview">('+configureRabbitPreview.toString()+')();</script>';
+html=once(html,'<script id="ui03-preview-storage">',setup+'<script id="ui03-preview-storage">');
 const source=fs.readFileSync('experiments/SHARK-TERRAIN02/site.js','utf8');new vm.Script(source);
 fs.writeFileSync(d+'dry-site02.js',source);
 // Activate the original terrain editor on a new dry height-grid; no second renderer.
-terrain=once(terrain,'function defaults(){','const drySite02=()=>'+guard+';\nfunction defaults(){\n if(drySite02()&&window.AstralDrySite02){return{version:1,heights:Array.from({length:N*N},(_,i)=>window.AstralDrySite02.elevation(...where(i))),lake:[3.3,3.22],lakeSize:[1.22,.99],island:[3.41,3.28],riverShift:0,brush:[0,0],radius:.72,strength:.16,visible:true,water:false,marker:false};}');
+terrain=once(terrain,'function defaults(){',"const drySite02=()=>("+guard+"||(window.AstralRabbitTerrainMode==='dry'&&window.AstralPreviewStorageUI03b?.isolated===true));"+'\nfunction defaults(){\n if(drySite02()&&window.AstralDrySite02){return{version:1,heights:Array.from({length:N*N},(_,i)=>window.AstralDrySite02.elevation(...where(i))),lake:[3.3,3.22],lakeSize:[1.22,.99],island:[3.41,3.28],riverShift:0,brush:[0,0],radius:.72,strength:.16,visible:true,water:false,marker:false};}');
 terrain=once(terrain,'function colorAt(h,x,z){','function colorAt(h,x,z){\n if(drySite02()&&window.AstralDrySite02)return window.AstralDrySite02.color(x,z,h);');
 // Dry site uses the exact two triangles of each native terrain cell, not bilinear interpolation.
-terrain=once(terrain,'return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;', 'if(drySite02())return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);\n return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;');
+terrain=once(terrain,'return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;', 'if(drySite02()||(window.AstralRabbitTerrainMode&&window.AstralPreviewStorageUI03b?.isolated))return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);\n return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;');
 const tag=html.match(/<script src="\.\/terrain-d14b\.js[^"]*" defer><\/script>/)?.[0];assert.ok(tag,'terrain script');
 html=once(html,tag,'<script src="./dry-site02.js?v=DRY02" defer></script>'+tag);
 // Separate tab-scoped storage from shark/menu test. Only approved preview hosts or localhost.
 const storageGuard="['uiTest','sharkTest','placeTest'].every(k=>new URLSearchParams(location.search).get(k)==='1')";
-html=once(html,storageGuard,'('+storageGuard+"||new URLSearchParams(location.search).get('terrain02')==='1')");
-html=once(html,"ns='__astral.ui03b.preview.v1:'","ns=new URLSearchParams(location.search).get('terrain02')==='1'?'__astral.drysite02.preview.v1:':'__astral.ui03b.preview.v1:'");
+html=once(html,storageGuard,'('+storageGuard+"||new URLSearchParams(location.search).get('terrain02')==='1'||!!window.AstralRabbitTerrainMode)");
+html=once(html,"ns='__astral.ui03b.preview.v1:'","ns=new URLSearchParams(location.search).get('terrain02')==='1'?'__astral.drysite02.preview.v1:':window.AstralRabbitTerrainMode?'__astral.actor05b.'+window.AstralRabbitTerrainMode+'.'+new URLSearchParams(location.search).get('actorCapacity')+':':'__astral.ui03b.preview.v1:'");
 // In this site generation the pool does not exist. Block the native shark entry point, not merely the button.
 native=once(native,'function sh01Insert(){','function sh01Insert(){if('+guard+')return false;');
 native=once(native,'function sh01Run(kind){','function sh01Run(kind){if('+guard+')return false;');

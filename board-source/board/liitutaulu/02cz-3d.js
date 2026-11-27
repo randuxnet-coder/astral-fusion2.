@@ -810,6 +810,12 @@ function magnetLabel(){magnetButton.textContent=(en?'Magnet: select 3D point':'M
 
  let selected=-1,focusOnly=false,playing=false,timer=null,refreshing=false;
  const KEY='astral.3d.draft.02cl.v1';
+ function previewActorCapacity(){
+  const requested=Number(new URLSearchParams(location.search).get('actorCapacity'));
+  return location.hostname.endsWith('-randuxnet-4977.vercel.app')&&window.AstralPreviewStorageUI03b?.isolated===true&&[25,50,100].includes(requested)?requested:12;
+ }
+ // A full native rabbit has at most 29 parts, including its four leg bones.
+ const actorStrokeBudget=()=>Math.max(2048,29*previewActorCapacity());
  let planes=[{id:1,yaw,pitch}],planeId=1,strokes=[],drawing=null,drawMode='draw',rotateChanged=false,twoGesture=false,historyShown=false,saveError=false;let resumeAnchor=null;
  // D08e: navigation is not painting. Keep camera pose when returning to drawing.
   const cameraLib=()=>window.AstralCameraD08e;
@@ -1838,7 +1844,7 @@ window.AstralWizardResidenceNativeD15C=Object.freeze({
   if(d?.version===1&&Array.isArray(d.planes)&&Array.isArray(d.strokes)){
    const pp=d.planes.filter(p=>Number.isSafeInteger(p.id)&&p.id>0&&Number.isFinite(p.yaw)&&Number.isFinite(p.pitch)).slice(0,500);
    const ids=new Set(pp.map(p=>p.id));
-   const ss=d.strokes.filter(st=>ids.has(st.plane)&&Array.isArray(st.points)&&st.points.length>=2&&st.points.length<3200&&st.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite))).slice(-2048);
+   const ss=d.strokes.filter(st=>ids.has(st.plane)&&Array.isArray(st.points)&&st.points.length>=2&&st.points.length<3200&&st.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite))).slice(-actorStrokeBudget());
    if(pp.length){planes=pp;strokes=ss;planeId=planes[planes.length-1].id;yaw=activePlane().yaw;pitch=activePlane().pitch;}
   }
  }catch(e){console.warn('Astral 3D local restore:',e.message)}
@@ -3403,14 +3409,14 @@ window.addEventListener('DOMContentLoaded',()=>{
     const indices=[];
     for(let i=0;i<strokes.length;i++){
       const s=strokes[i];
-      if(!valid(s))continue;
+      if(!s)continue;
       const uid=instanceId(s);
       if(id.startsWith('dragon:')&&uid===id.slice(7))indices.push(i);
       else if(id.startsWith('group:')&&typeof s._n3==='string'&&s._n3===id.slice(6))indices.push(i);
       else if(id.startsWith('stroke:')&&s.sourceId===id.slice(7))indices.push(i);
       else if(id.startsWith('index:')&&i===Number(id.slice(6)))indices.push(i);
     }
-    if(!indices.length||indices.length>200)return null;
+    if(!indices.length||indices.length>200||!indices.every(i=>valid(strokes[i])))return null;
     const total=indices.reduce((sum,i)=>sum+strokes[i].points.length,0);
     if(total>12000)return null;
     return {id,indices,dragon:id.startsWith('dragon:'),name:id.startsWith('dragon:')?(en?'Dragon':'Lohikäärme'):(strokes[indices[0]].actorName||strokes[indices[0]].name||id.split(':')[0]),count:indices.length};
@@ -3439,23 +3445,27 @@ window.addEventListener('DOMContentLoaded',()=>{
     }
     return result;
   }
-  function restore(){
+  function restore(redraw=true){
     dynamic.clear();
-    if(!activePreview){refresh();return false;}
+    if(!activePreview){if(redraw)refresh();return false;}
     for(const item of activePreview.original){
       if(strokes[item.index])strokes[item.index].points=clone(item.points);
     }
-    activePreview=null;refresh();return true;
+    activePreview=null;if(redraw)refresh();return true;
   }
-  function start(kind,ids){
+  function start(kind,ids,actors){
     if(activePreview&&activePreview.kind===kind&&JSON.stringify(activePreview.ids)===JSON.stringify(ids))return activePreview;
-    restore();
+    restore(false);
     window.AstralK055MScene?.cancel?.();
     window.AstralK055NScene?.cancel?.();
-    const indices=[...new Set(ids.flatMap(id=>resolve(id)?.indices||[]))];
-    if(!indices.length||indices.length>360)return null; // D17S: existing full circus cast
+    const indices=[...new Set(ids.flatMap(id=>(actors?.get(id)||resolve(id))?.indices||[]))];
+    const capacity=kind==='animate'?previewActorCapacity():12;
+    const partLimit=capacity>12?Math.max(360,capacity*29):360;
+    const pointLimit=capacity>12?Math.max(12000,capacity*900):12000;
+    if(!indices.length||indices.length>partLimit||indices.reduce((n,i)=>n+strokes[i].points.length,0)>pointLimit){
+      refresh();return null;
+    }
     const originals=indices.map(index=>({index,points:clone(strokes[index].points)}));
-    if(originals.reduce((n,o)=>n+o.points.length,0)>12000)return null;
     activePreview={kind,ids:ids.slice(),original:originals};
     return activePreview;
   }
@@ -3694,6 +3704,61 @@ window.addEventListener('DOMContentLoaded',()=>{
       changed=api.pose(cat,spec,Math.max(-spec.limit,Math.min(spec.limit,baseline+degrees)))||changed;
     }
     return changed;
+  }
+  // Build a low-detail native mesh once per batch. Keep the rabbit's articulation,
+  // colors and six axis extrema; no browser-specific sprites or secondary scene.
+  function compactRabbit(parts){
+    const mesh=new Map();
+    const caps=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]];
+    for(const part of parts){
+      const role=part.motionRole||window.AstralCharacterMotionD07c?.infer?.(part.name)||part.name;
+      const solid=part.shape==='sphere';
+      const key=JSON.stringify([role,part.color,solid]);
+      if(!mesh.has(key))mesh.set(key,{name:part.name,motionRole:role,color:part.color,shape:'line',width:.003,
+        points:[],edges:[],...(solid?{skin:{kind:'solid',layout:'faces',faces:[]}}:{})});
+      const item=mesh.get(key),offset=item.points.length;
+      if(solid){
+        const bounds=[0,1,2].map(axis=>[Math.min(...part.points.map(p=>p[axis])),Math.max(...part.points.map(p=>p[axis]))]);
+        const middle=bounds.map(([min,max])=>(min+max)/2);
+        for(let axis=0;axis<3;axis++)for(const value of bounds[axis]){
+          const p=middle.slice();p[axis]=value;item.points.push(p);
+        }
+        for(const face of caps)item.skin.faces.push(face.map(i=>offset+i));
+        for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if((i>>1)!==(j>>1))item.edges.push([offset+i,offset+j]);
+      }else{
+        item.points.push(...part.points);
+        for(const [a,b] of part.edges)item.edges.push([offset+a,offset+b]);
+      }
+    }
+    return [...mesh.values()];
+  }
+  function insertCharacterBatch(parts,labels,positions){
+    const capacity=previewActorCapacity();
+    if(capacity===12||!Array.isArray(labels)||!labels.length||labels.length>25||
+       !Array.isArray(positions)||positions.length!==labels.length||
+       !positions.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))return [];
+    const mesh=compactRabbit(window.AstralCity.geometry(parts,labels[0]));
+    if(strokes.length+mesh.length*labels.length>actorStrokeBudget())return [];
+    const groups=labels.map((label,i)=>{
+      const group='n3-character-'+crypto.randomUUID();
+      return mesh.map((item,j)=>{
+        const part={...item,actorName:label,plane:planeId,_n3:group,sourceId:group+'-'+j,
+          points:item.points.map(p=>p.map((v,k)=>+(v+positions[i][k]).toFixed(8))),
+          edges:item.edges.map(edge=>edge.slice())};
+        if(item.skin)part.skin={...item.skin,faces:item.skin.faces.map(face=>face.slice())};
+        b13c7Attach(part);
+        return part;
+      });
+    });
+    restore(false);stopStroke();remember();
+    const actors=[];
+    for(const group of groups){
+      const first=strokes.length;
+      strokes.push(...group);
+      actors.push({id:'group:'+group[0]._n3,indices:group.map((_,j)=>first+j),dragon:false,name:group[0].actorName,count:group.length});
+    }
+    selectedObject=actors[actors.length-1].indices[0];
+    changed();n3Update();return actors;
   }
   function insertCharacter(parts,label){
     const items=window.AstralCity.geometry(parts,label);
@@ -3965,14 +4030,17 @@ window.addEventListener('DOMContentLoaded',()=>{
     return best;
   }
   function animate(entries,t,campDraft,globalTime=t){
-    const requested=Number(new URLSearchParams(location.search).get('actorCapacity'));
-    const capacity=location.hostname.endsWith('-randuxnet-4977.vercel.app')&&window.AstralPreviewStorageUI03b?.isolated===true&&[25,50,100,500,1000].includes(requested)?requested:12;
+    const capacity=previewActorCapacity();
     if(!Array.isArray(entries)||entries.length>Math.max(24,capacity)||!Number.isFinite(t))return {ok:false,reason:'data'};
-    const validEntries=entries.filter(x=>x&&resolve(x.id)&&PRESETS.some(p=>p.id===x.clip))
-      .slice(0,capacity);
+    const actors=new Map();
+    const frameActor=id=>{
+      if(!actors.has(id))actors.set(id,resolve(id));
+      return actors.get(id);
+    };
+    const validEntries=entries.filter(x=>x&&frameActor(x.id)&&PRESETS.some(p=>p.id===x.clip)).slice(0,capacity);
     const ids=validEntries.map(x=>x.id);
     if(!ids.length){restore();return {ok:false,reason:'empty'};}
-    const state=start('animate',ids);
+    const state=start('animate',ids,actors);
     if(!state)return {ok:false,reason:'limits'};
     const base=sceneFromBaseline(state);
     const d17s=validEntries.some(e=>e.circusOrbit===true);
@@ -3980,7 +4048,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     const camp=window.AstralCampfire, cfg=camp.config(), key=JSON.stringify(validEntries)+
       JSON.stringify(validEntries.filter(e=>e.followRoute).map(e=>window.AstralRoutesD07a?.coords?.(e.routeId)||[]))+String(d17sFire);
     if(state.birthKey!==key){
-      state.births=validEntries.flatMap(e=>e.circusOrbit&&!d17sFire?[]:birthsFor(e,resolve(e.id),base));
+      state.births=validEntries.flatMap(e=>e.circusOrbit&&!d17sFire?[]:birthsFor(e,frameActor(e.id),base));
       state.birthKey=key;
     }
     const particles=state.births.filter(p=>p.spawnTime<=t&&t<p.spawnTime+p.lifetime)
@@ -3991,7 +4059,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       d17s?globalTime:null,d17s?globalTime-t:0);
     const orbitCenter=camp.status().position;
     for(const entry of validEntries){
-      const entity=resolve(entry.id);
+      const entity=frameActor(entry.id);
       if(!entity)continue;
       const {seconds,dx,raise}=travel(entry,t);
       const parts=entity.indices.map(index=>({...strokes[index],points:clone(base.get(index)),_astralIndex:index}));
@@ -4027,19 +4095,19 @@ window.addEventListener('DOMContentLoaded',()=>{
     // D08a: socket relations compose AFTER every actor's ordinary XYZ animation.
     // The next frame resets all points from state.original, so no baked transforms.
     window.AstralAttachmentD08a?.apply?.(validEntries,id=>{
-      const ent=resolve(id);return ent?ent.indices.map(i=>strokes[i]):[];
+      const ent=frameActor(id);return ent?ent.indices.map(i=>strokes[i]):[];
     });
     // D08c0: gravity is a frame-local XYZ effect AFTER D08a constraints.
     // A supported hat cannot fall, and a released rabbit lands on the stage.
     window.AstralGravityD08c0?.apply?.(validEntries,id=>{
-      const ent=resolve(id);return ent?ent.indices.map(i=>strokes[i]):[];
+      const ent=frameActor(id);return ent?ent.indices.map(i=>strokes[i]):[];
     },globalTime);
     window.AstralAssistantMotionD16M?.contact?.(validEntries,id=>{
-      const ent=resolve(id);return ent?ent.indices.map(i=>strokes[i]):[];
+      const ent=frameActor(id);return ent?ent.indices.map(i=>strokes[i]):[];
     },globalTime);
     // D08c1: each pigeon is an ordinary editable XYZ actor, flying only after
     // the same time-stamped canvas opening exists. No separate sprites/canvas.
-    const d08c1Parts=id=>{const ent=resolve(id);return ent?ent.indices.map(i=>strokes[i]):[];};
+    const d08c1Parts=id=>{const ent=frameActor(id);return ent?ent.indices.map(i=>strokes[i]):[];};
     // D08d: door-constrained walk before the dragon reads the magician position.
     // Shift the hat and rabbit along with their existing XYZ parent relationship.
     window.AstralCircusShowD08d?.moveMagician?.(validEntries,d08c1Parts,globalTime);
@@ -4267,7 +4335,7 @@ function d16mApproachDoor(id,doorId){
   }
 
 window.AstralAnimationBridge=Object.freeze({
-    version:'R6',freezeUfoPose:()=>{activePreview=null;dynamic.clear();refresh();return true;},d16zbUpgrade,d16wUpgrade,d16wBend,d16wGrip,selection,resolve,entities,explode,animate,restore,insertCat,insertCharacter,frameCity,d16lFace,d16mJoint,d16mDoor,d16mApproachDoor,
+    version:'R6',get previewActorCapacity(){return previewActorCapacity()},insertCharacterBatch,freezeUfoPose:()=>{activePreview=null;dynamic.clear();refresh();return true;},d16zbUpgrade,d16wUpgrade,d16wBend,d16wGrip,selection,resolve,entities,explode,animate,restore,insertCat,insertCharacter,frameCity,d16lFace,d16mJoint,d16mDoor,d16mApproachDoor,
     layerTypes:LAYER_TYPES,layersOf,project:projectEndpoint,screenWorld,invalidate,
     placement,worldDrag,nearestAnchor,selectActor,actorParts,actorCenter,actorFrameCenter,actorRestCenter,partCenters,partPickAt,
     presets:PRESETS,
@@ -6441,7 +6509,7 @@ window.AstralMagnetB13C4=Object.freeze({routeEnabled:()=>abRouteMode,routePrevie
      try{
       const p=JSON.parse(old);if(p?.version!==1||!Array.isArray(p.planes)||!Array.isArray(p.strokes))throw Error('Varmuuskopion muoto ei kelpaa');
       const pp=p.planes.filter(q=>Number.isSafeInteger(q.id)&&q.id>0&&Number.isFinite(q.yaw)&&Number.isFinite(q.pitch)).slice(0,500);
-      const ids=new Set(pp.map(q=>q.id)),ss=p.strokes.filter(st=>ids.has(st.plane)&&Array.isArray(st.points)&&st.points.length>=2&&st.points.length<3200&&st.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite))).slice(-2048);
+      const ids=new Set(pp.map(q=>q.id)),ss=p.strokes.filter(st=>ids.has(st.plane)&&Array.isArray(st.points)&&st.points.length>=2&&st.points.length<3200&&st.points.every(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite))).slice(-actorStrokeBudget());
       if(!pp.length)throw Error('Tyhjä varmuuskopio');
       planes=pp;strokes=ss;planeId=pp[pp.length-1].id;yaw=pp[pp.length-1].yaw;pitch=pp[pp.length-1].pitch;
       selectedObject=-1;resumeAnchor=null;localSave();updateObjects();buildGeometry();schedule();note.remove();

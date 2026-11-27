@@ -8,8 +8,10 @@ const BRIDGE=()=>window.AstralAnimationBridge;
 // Test controls are deliberately absent from the public production alias,
 // even if this exact approved build is later assigned to it.
 const TEST_PREVIEW_ENABLED=window.location.hostname.endsWith('-randuxnet-4977.vercel.app');
-const requestedCapacity=Number(new URLSearchParams(location.search).get('actorCapacity'));
-const ACTOR_CAPACITY=TEST_PREVIEW_ENABLED&&window.AstralPreviewStorageUI03b?.isolated===true&&[25,50,100,500,1000].includes(requestedCapacity)?requestedCapacity:12;
+const actorCapacity=()=>BRIDGE()?.previewActorCapacity||12;
+const rabbitLoadRequested=new URLSearchParams(location.search).get('rabbitLoad')==='1';
+const rabbitLoadEnabled=()=>rabbitLoadRequested&&actorCapacity()>12;
+let rabbitLoadBusy=false,rabbitLoadStatus='';
 const KEY='astral.animation.scene.d05a.v1',FREQ='astral.animation.quick.d05a.v1';
 const button=(fi,enText)=>{const b=document.createElement('button');b.type='button';b.textContent=tr(fi,enText);return b};
 const wrap=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
@@ -27,7 +29,7 @@ function safeLoad(){
    timeline=window.AstralSequencerD08b?.sanitize?.(raw.timeline)||null;
    circus=window.AstralTentD08c1?.cleanTent?.(raw.circus)||null;window.AstralTentD08c1?.configure?.(circus);
    entries=raw.entries.filter(e=>e&&typeof e.id==='string'&&e.id.length<210&&presets().some(p=>p.id===e.clip))
-    .slice(0,ACTOR_CAPACITY).map(e=>({id:e.id,clip:e.clip,start:Number.isFinite(e.start)?Math.max(0,Math.min(12,e.start)):0,
+    .slice(0,actorCapacity()).map(e=>({id:e.id,clip:e.clip,start:Number.isFinite(e.start)?Math.max(0,Math.min(12,e.start)):0,
       ...BRIDGE().placement(e),jointTracks:window.AstralJointD07f?.sanitizeTracks?.(e.jointTracks)||[],motion:window.AstralCharacterMotionD07c?.sanitizeConfig(e.motion),
       motionBindings:window.AstralCharacterMotionD07c?.sanitizeBindings(e.motionBindings),
       scale:window.AstralAttachmentD08a?.cleanScale?.(e.scale)||1,
@@ -95,6 +97,7 @@ function redraw(){
   message(tr('Nuotio · ','Campfire · ')+tr(...labels[camp.state]));
  }
  if(!result.ok)message(tr('Animaatiota ei voitu näyttää.','Animation unavailable.'));
+ return result;
 }
 let contactCursor=0;
 function tick(stamp){
@@ -171,7 +174,7 @@ async function importModel(kind){
  return added;
 }
 function addCharacter(parts,label,clipId){
- if(entries.length>=ACTOR_CAPACITY)return false;
+ if(entries.length>=actorCapacity())return false;
  stop();BRIDGE().restore();
  const actor=BRIDGE().insertCharacter(parts,label);
  if(!actor||!addExisting(actor.id))return false;
@@ -217,7 +220,7 @@ function addExisting(id){
  if(!actor)return false;
  const exists=entries.some(e=>e.id===id);
  if(!exists){
-  if(entries.length>=ACTOR_CAPACITY){message(tr('Enintään '+ACTOR_CAPACITY+' animaatiota.','Maximum '+ACTOR_CAPACITY+' animations.'));return false;}
+  if(entries.length>=actorCapacity()){message(tr('Enintään '+actorCapacity()+' animaatiota.','Maximum '+actorCapacity()+' animations.'));return false;}
   entries.push({id,clip:'idle',start:0,position:[0,0,0],rotation:[0,0,0],layers:[]});
  }
  focusActor(id);
@@ -603,7 +606,7 @@ function installPlacementInput(stage,canvas){
 
 function pane(mode){
  if(mode!=='play'){window.AstralGestureD07e?.cancel?.();window.AstralJointD07f?.cancel?.();window.AstralJointD07g?.clear?.();}
- if(mode==='test'&&(!TEST_PREVIEW_ENABLED||!ACTIVE_TESTS.length))return;
+ if(mode==='test'&&!rabbitLoadEnabled()&&(!TEST_PREVIEW_ENABLED||!ACTIVE_TESTS.length))return;
  if(mode==='place')return beginPlace();
  if(placementSession&&panelMode==='place'){
   placementPointer=null;placementSession=null;save();
@@ -648,7 +651,7 @@ function begin(){
  window.AstralToolMode?.setMode?.('select');
  if(window.AstralK055NScene?.status()?.active)window.AstralK055NScene.cancel();
  if(window.AstralK055MScene?.status()?.active)window.AstralK055MScene.cancel();
- enabled=true;panelMode='play';document.body.classList.add('astral-animate-mode');
+ enabled=true;panelMode=rabbitLoadEnabled()?'test':'play';document.body.classList.add('astral-animate-mode');
  window.AstralCampfire?.setPreviewActive?.(true);
  dock.hidden=false;
  topButton.setAttribute('aria-pressed','true');topButton.textContent=tr('Animoi ✓','Animate ✓');
@@ -702,7 +705,7 @@ function quickButtons(){
   strip.append(repeat);
  }
  for(const item of items){
-  if(item.id==='test'&&(!TEST_PREVIEW_ENABLED||!ACTIVE_TESTS.length))continue;
+  if(item.id==='test'&&!rabbitLoadEnabled()&&(!TEST_PREVIEW_ENABLED||!ACTIVE_TESTS.length))continue;
   const b=button(item.fi,item.en);
   b.id=item.id==='draw'?'astral-anim-draw':'astral-anim-tab-'+item.id;
   if(item.id!=='draw')b.dataset.animationAction=item.id;
@@ -741,6 +744,99 @@ try{
 }catch{}
 function persistTestResults(){
  try{localStorage.setItem(TEST_STORAGE,JSON.stringify({checkpoint:ACTIVE_TEST_CHECKPOINT,results:testResults}));}catch{}
+}
+// Reserve the nearest free grid locations first, keeping early batches in view.
+// Account for legacy tracks whose position is an offset from their native mesh.
+function rabbitBatchPositions(parts,count){
+ const terrain=window.AstralTerrainD14B;
+ if(!terrain?.sample)return [];
+ const vertices=parts.flatMap(part=>part.points);
+ const occupied=entries.map(e=>{
+  const center=BRIDGE().actorRestCenter(e.id);
+  if(!center)return null;
+  return [center[0]+(e.position?.[0]||0),center[2]+(e.position?.[2]||0)];
+ }).filter(Boolean);
+ const positions=[];
+ for(let ring=0;ring<=12;ring++){
+  for(let row=-ring;row<=ring;row++)for(let column=-ring;column<=ring;column++){
+   if(Math.max(Math.abs(column),Math.abs(row))!==ring)continue;
+   const x=column*.36,z=row*.36;
+   if(occupied.some(([ox,oz])=>Math.hypot(ox-x,oz-z)<.28))continue;
+   let y=-Infinity;
+   for(const point of vertices){
+    const surface=terrain.sample(x+point[0],z+point[2]);
+    if(!Number.isFinite(surface)){y=NaN;break;}
+    y=Math.max(y,surface-point[1]);
+   }
+   if(!Number.isFinite(y))continue;
+   positions.push([x,y,z]);occupied.push([x,z]);
+   if(positions.length===count)return positions;
+  }
+ }
+ return positions;
+}
+async function addRabbitLoadBatch(count,onProgress=()=>{}){
+ const summary=(added,reason)=>({added,total:entries.length,reason});
+ if(!rabbitLoadEnabled()||!Number.isInteger(count)||count<1||count>25)return summary(0,'request');
+ if(!enabled||playing||rabbitLoadBusy)return summary(0,'busy');
+ rabbitLoadBusy=true;
+ const started=performance.now();
+ try{
+  onProgress(0,entries.length);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  if(!enabled||playing)return summary(0,'busy');
+  const available=Math.min(count,actorCapacity()-entries.length);
+  if(available<=0)return summary(0,'capacity');
+  const parts=window.AstralCity.rabbit(document.documentElement.lang==='en');
+  const positions=rabbitBatchPositions(parts,available);
+  if(!positions.length)return summary(0,'terrain');
+  const labels=positions.map((_,i)=>tr('Testipupu ','Test rabbit ')+(entries.length+i+1));
+  const created=BRIDGE().insertCharacterBatch(parts,labels,positions);
+  if(!created.length)return summary(0,'geometry');
+  for(const actor of created){
+   entries.push({id:actor.id,assetTag:'rabbit',clip:'hop',start:0,position:[0,0,0],rotation:[0,0,0],scale:1,layers:[]});
+  }
+  save();
+  const frame=redraw();
+  onProgress(created.length,entries.length);
+  return {...summary(created.length,frame?.ok?'ok':'frame'),animated:frame?.actors||0,elapsedMs:performance.now()-started};
+ }finally{rabbitLoadBusy=false;}
+}
+function renderRabbitLoadPanel(parent){
+ appendHeading(parent,'Pupujen kuormitustesti','Rabbit load test');
+ const terrainLabel=wrap('label'),terrainSelect=wrap('select');
+ terrainLabel.textContent=tr('Testimaasto ','Test terrain ');
+ for(const [value,fi,en] of [['dry','Kuiva maa','Dry land'],['original','Alkuperäinen maasto','Original terrain']]){
+  const option=wrap('option');option.value=value;option.textContent=tr(fi,en);terrainSelect.append(option);
+ }
+ terrainSelect.value=new URLSearchParams(location.search).get('rabbitTerrain')==='original'?'original':'dry';
+ terrainSelect.disabled=rabbitLoadBusy;
+ terrainSelect.onchange=()=>{
+  const url=new URL(location.href);url.searchParams.set('rabbitTerrain',terrainSelect.value);location.assign(url.href);
+ };
+ terrainLabel.append(terrainSelect);parent.append(terrainLabel);
+ const controls=wrap('div','anim-test-actions'),result=wrap('output');
+ result.id='astral-rabbit-load-result';result.setAttribute('aria-live','polite');
+ result.textContent=rabbitLoadStatus||entries.length+'/'+actorCapacity();
+ for(const n of [1,10,25]){
+  const b=button('+'+n+(n===1?' pupu':' pupua'),'+'+n+(n===1?' rabbit':' rabbits'));
+  b.disabled=rabbitLoadBusy||entries.length>=actorCapacity();
+  b.onclick=async()=>{
+   if(rabbitLoadBusy)return;
+   terrainSelect.disabled=true;
+   for(const item of controls.children)item.disabled=true;
+   try{
+    const r=await addRabbitLoadBatch(n,(added,total)=>{result.textContent=total+'/'+actorCapacity()+' · +'+added+'/'+n;});
+    const messages={busy:tr('Pysäytä toisto.','Pause playback.'),capacity:tr('Raja saavutettu.','Capacity reached.'),
+     geometry:tr('Geometrian lisäys epäonnistui.','Could not insert geometry.'),terrain:tr('Vapaata maastopintaa ei löytynyt.','No free terrain surface found.'),
+     frame:tr('Animaatiokuva epäonnistui.','Animation frame failed.')};
+    rabbitLoadStatus=r.total+'/'+actorCapacity()+' · +'+r.added+' · '+(messages[r.reason]||tr('Animoitu ','Animated ')+r.animated+' · '+Math.round(r.elapsedMs)+' ms');
+   }catch(error){rabbitLoadStatus=String(error.message||error);}
+   if(panelMode==='test')renderPane();
+  };
+  controls.append(b);
+ }
+ parent.append(controls,result);
 }
 function renderTestPanel(parent){
  const description=wrap('p','anim-note');description.textContent=tr(
@@ -925,7 +1021,7 @@ function addAudience(){
  let changed=false;
  for(let i=0;i<3;i++){
   if(entries.some(e=>e.assetTag==='audience'&&e.audienceIndex===i))continue;
-  if(entries.length>=ACTOR_CAPACITY)return changed;
+  if(entries.length>=actorCapacity())return changed;
   if(!addCharacter(api.audienceParts(i),tr('Katsoja ','Spectator ')+(i+1),'idle'))return changed;
   const e=getSelectedEntry();if(!e)return changed;
   e.assetTag='audience';e.audienceIndex=i;e.position=api.audiencePosition(circus,i);e.scale=1;e.followRoute=false;
@@ -940,7 +1036,7 @@ function addAudience(){
 function ensureSpectator4(){
  const existing=entries.find(e=>e.assetTag==='audience'&&Number(e.audienceIndex)===3);
  if(existing&&BRIDGE()?.resolve(existing.id))return existing.id;
- if(!circus||entries.length>=ACTOR_CAPACITY)return null;
+ if(!circus||entries.length>=actorCapacity())return null;
  const api=window.AstralCircusShowD08d,at=api?.audiencePosition?.(circus,3);
  if(!api||!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))return null;
  const previous={selected,focusedActorId,panelMode,time:t,playing};
@@ -987,7 +1083,7 @@ async function setupCircus(){
  for(let i=0;i<api.MAX_PIGEONS;i++){
   const old=entries.find(e=>e.assetTag==='pigeon'&&e.pigeonIndex===i);
   if(old)continue;
-  if(entries.length>=ACTOR_CAPACITY||!addCharacter(api.pigeonParts(i),tr('Kyyhky ','Pigeon ')+(i+1),'fly'))break;
+  if(entries.length>=actorCapacity()||!addCharacter(api.pigeonParts(i),tr('Kyyhky ','Pigeon ')+(i+1),'fly'))break;
   const bird=getSelectedEntry();bird.assetTag='pigeon';bird.pigeonIndex=i;
   bird.position=api.pigeonRoute(circus,i)[0].slice();bird.scale=1;bird.followRoute=false;added++;
  }
@@ -1188,8 +1284,11 @@ function renderPane(){
    play:()=>{if(playing)stop();t=0;redraw();togglePlay();panelMode='closed';renderPane();},advanced:()=>pane('tracks'),notify:message
   });
  }else if(panelMode==='test'){
-  appendHeading(toolsPane,'Testaa · '+ACTIVE_TEST_CHECKPOINT,'Test · '+ACTIVE_TEST_CHECKPOINT);
-  renderTestPanel(toolsPane);
+  if(rabbitLoadEnabled())renderRabbitLoadPanel(toolsPane);
+  else{
+   appendHeading(toolsPane,'Testaa · '+ACTIVE_TEST_CHECKPOINT,'Test · '+ACTIVE_TEST_CHECKPOINT);
+   renderTestPanel(toolsPane);
+  }
  }else if(panelMode==='motion'){
   window.AstralCharacterMotionD07c?.renderControls?.(toolsPane,{
    entry:getSelectedEntry,parts:id=>BRIDGE()?.actorParts?.(id)||[],
@@ -1478,27 +1577,6 @@ async function d16eOpenPreset(kind){
  if(!ok)return {ok:false,reason:'scene-prerequisites-or-capacity'};
  panelMode='closed';renderPane();stop();t=0;redraw();togglePlay();
  return {ok:true,kind,sections:timeline?.sections?.length||0,duration:timelineLength()};
-}let rabbitLoadBusy=false;
-async function addRabbitLoadBatch(count,onProgress=()=>{}){
- if(!TEST_PREVIEW_ENABLED||ACTOR_CAPACITY<=12||!Number.isInteger(count)||count<1||count>25||playing||rabbitLoadBusy)return {added:0,total:entries.length};
- rabbitLoadBusy=true;try{
- const started=performance.now();let added=0;
- for(let i=0;i<count&&entries.length<ACTOR_CAPACITY;i++){
-  const n=entries.length;
-  let position=null;
-  for(let slot=0;slot<ACTOR_CAPACITY*4;slot++){
-   const p=[(slot%10)*1.2-5.4,-.55,Math.floor(slot/10)*1.2];
-   if(entries.every(e=>Array.isArray(e.position)&&Math.hypot(e.position[0]-p[0],e.position[2]-p[2])>=.6+.6*(e.scale||1))){position=p;break;}
-  }
-  if(!position)break;
-  if(!addCharacter(window.AstralCity.rabbit(document.documentElement.lang==='en'),tr('Testipupu ','Test rabbit ')+(n+1),'hop'))break;
-  const e=getSelectedEntry();if(!e)break;
-  e.assetTag='rabbit';e.position=position;added++;
-  onProgress(added,entries.length);await new Promise(resolve=>setTimeout(resolve,0));
- }
- save();redraw();renderPane();
- return {added,total:entries.length,elapsedMs:performance.now()-started};
- }finally{rabbitLoadBusy=false;}
 }
 window.AstralAnimator=Object.freeze({
   addRabbitLoadBatch,
@@ -1514,17 +1592,7 @@ window.AstralAnimator=Object.freeze({
    tests:ACTIVE_TESTS.map(test=>({id:test.id,state:testResults[test.id]?.state||'untested',
     note:testResults[test.id]?.note||'',action:test.action}))})
  });
- if(ACTOR_CAPACITY>12&&new URLSearchParams(location.search).get('rabbitLoad')==='1'){
- const panel=document.createElement('details');panel.style.cssText='position:fixed;bottom:72px;right:8px;z-index:1000;background:#222;color:white;padding:8px;border-radius:8px;max-width:85vw';
- const heading=document.createElement('summary');heading.textContent=tr('Pupujen kuormitustesti','Rabbit load test');panel.append(heading);
- const result=document.createElement('div');result.setAttribute('aria-live','polite');
- for(const n of [1,10,25]){
-  const b=button('+'+n+' pupua','+'+n+' rabbits');
-  b.onclick=async()=>{if(rabbitLoadBusy)return;try{if(!enabled)begin();const r=await addRabbitLoadBatch(n,(added,total)=>{result.textContent=total+'/'+ACTOR_CAPACITY+' · '+added+'/'+n;});result.textContent=entries.length+'/'+ACTOR_CAPACITY+' · +'+r.added+' · '+Math.round(r.elapsedMs||0)+' ms';}catch(e){result.textContent=String(e.message||e);}};
-  panel.append(b);
- }
- panel.append(result);document.body.append(panel);
-}
+ if(rabbitLoadEnabled())begin();
 const sceneLink = new URLSearchParams(location.search).get('kohtaus');
  if(sceneLink==='sirkus'){
   setTimeout(async ()=>{
