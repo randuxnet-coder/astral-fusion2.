@@ -29,3 +29,17 @@ const copy=next.preview();copy.position[0]=99;
 assert.deepEqual(next.confirm().position,[1,2,3]);
 assert.throws(()=>next.update({scale:2}));
 console.log('PLACE01c placement lifecycle passed');
+
+import {sceneInstances} from './instances.mjs';
+const registry=sceneInstances();
+registry.add({id:'circus-1',kind:'circus',start:0,transform:{position:[0,0,0]}});
+registry.add({id:'circus-2',kind:'circus',start:30,transform:{position:[10,0,0]}});
+assert.throws(()=>registry.add(registry.list()[0]));
+registry.update('circus-2',{start:45});
+assert.equal(registry.list()[0].start,0);
+assert.throws(()=>registry.update('circus-2',{start:-1}));
+assert.equal(registry.list()[1].start,45);
+registry.remove('circus-1');
+assert.equal(registry.list().length,1);
+assert.deepEqual(registry.list()[0].transform.position,[10,0,0]);
+console.log('PLACE02a instance isolation passed');
