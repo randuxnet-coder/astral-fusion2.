@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {boardArchive} from './board-archive.mjs';
+
+function storage(){
+  const values=new Map();
+  return {
+    get length(){return values.size;},
+    key:index=>[...values.keys()][index]??null,
+    getItem:name=>values.get(name)??null,
+    setItem(name,value){if(this.reject===value)throw Error('quota');values.set(name,value);},
+    clear(){values.clear();}
+  };
+}
+function indexed(){
+  const records=new Map();
+  return {
+    open(){
+      const req={result:{
+        createObjectStore(){},
+        transaction(){
+          const tx={objectStore:()=>({
+            get(key){const request={result:structuredClone(records.get(key))};queueMicrotask(()=>tx.oncomplete());return request;},
+            put(value,key){records.set(key,structuredClone(value));queueMicrotask(()=>tx.oncomplete());return {result:key};}
+          })};
+          return tx;
+        }
+      }};
+      queueMicrotask(()=>{req.onupgradeneeded();req.onsuccess();});
+      return req;
+    }
+  };
+}
+const idb=indexed(),local=storage(),session=storage();
+const dry=boardArchive(idb,local,session,'dry');
+const other=boardArchive(idb,local,session,'adventure');
+const key='astral.animation.scene.d05a.v1';
+assert.equal(await dry.restore(),false);
+await assert.rejects(dry.save(),/missing score/);
+local.setItem(key,JSON.stringify({clock09:{version:1,clips:[]}}));
+local.setItem('geometry','native-xyz');
+session.setItem('desk','1');
+await dry.save();
+const newLocal=storage(),newSession=storage();
+const reopened=boardArchive(idb,newLocal,newSession,'dry');
+assert.equal(await reopened.restore(),true);
+assert.deepEqual(JSON.parse(newLocal.getItem(key)).clock09.clips,[]);
+assert.equal(newLocal.getItem('geometry'),'native-xyz');
+assert.equal(newSession.getItem('desk'),'1');
+assert.equal(await other.restore(),false);
+newLocal.clear();newLocal.setItem('geometry','other draft');newSession.setItem('desk','2');
+newLocal.reject='native-xyz';
+await assert.rejects(reopened.restore(),/quota/);
+assert.equal(newLocal.getItem('geometry'),'other draft');
+assert.equal(newSession.getItem('desk'),'2');
+console.log('SCENE-CLOCK09 archive: empty score, reopen, terrain isolation and partial-write recovery passed');
