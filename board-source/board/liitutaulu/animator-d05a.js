@@ -1483,9 +1483,15 @@ async function d16eOpenPreset(kind){
  const started=performance.now();let added=0;
  for(let i=0;i<count&&entries.length<ACTOR_CAPACITY;i++){
   const n=entries.length;
+  let position=null;
+  for(let slot=0;slot<ACTOR_CAPACITY*4;slot++){
+   const p=[(slot%10)*1.2-5.4,-.55,Math.floor(slot/10)*1.2];
+   if(entries.every(e=>Array.isArray(e.position)&&Math.hypot(e.position[0]-p[0],e.position[2]-p[2])>=.6+.6*(e.scale||1))){position=p;break;}
+  }
+  if(!position)break;
   if(!addCharacter(window.AstralCity.rabbit(document.documentElement.lang==='en'),tr('Testipupu ','Test rabbit ')+(n+1),'hop'))break;
   const e=getSelectedEntry();if(!e)break;
-  e.assetTag='rabbit';e.position=[(n%10)*.45-2,-.55,Math.floor(n/10)*.45];added++;
+  e.assetTag='rabbit';e.position=position;added++;
  }
  save();redraw();renderPane();
  return {added,total:entries.length,elapsedMs:performance.now()-started};
