@@ -221,7 +221,7 @@ patch('index.html',[['</body>','<script>'+runtime+'</script></body>']]);
 patch('animator-d05a.js',[
   ['window.AstralClock07?.duration() ||','window.AstralClock07?.duration() ?? ('],
   ['?.length?.(timeline)||12;}','?.length?.(timeline)||12);}'],
-  ["if(panelMode==='explode')return;\n const valid=", "if(panelMode==='explode')return;\n drawSceneAt(window.AstralClock08?.nativeTime(t) ?? t);\n}\nfunction drawSceneAt(t){\n const valid="],
+  ["if(panelMode==='explode')return;\n const valid=", "if(panelMode==='explode')return;\n return drawSceneAt(window.AstralClock08?.nativeTime(t) ?? t);\n}\nfunction drawSceneAt(t){\n const valid="],
   ['BRIDGE().animate(active,','BRIDGE().animate(window.AstralClock08 ? active.map(window.AstralClock08.actorEntry) : active,'],
   ['function togglePlay(){','function togglePlay(){\n if(window.AstralClock08?.empty())return;'],
   ['function finish(){','function finish(){\n window.AstralClock08?.hide();'],
@@ -262,4 +262,35 @@ patch('02cz-3d.js',[
   ['AstralJointD07f?.pose?.(parts,entry,t);','AstralJointD07f?.pose?.(parts,entry,actorTime);'],
   ['AstralAssistantMotionD16M?.pose?.(parts,entry,t);','AstralAssistantMotionD16M?.pose?.(parts,entry,actorTime);']
 ]);
+
+// ACTOR05c: test the generated redraw wrapper, not just the unpatched source.
+// The load panel consumes its return value to distinguish success from failure.
+{
+  const src=fs.readFileSync(dir+'animator-d05a.js','utf8');
+  const from=src.indexOf('function redraw(){');
+  const to=src.indexOf('function drawSceneAt(t){',from);
+  assert.ok(from>=0&&to>from,'redraw wrapper boundaries');
+  const redrawSource=src.slice(from,to);
+  for(const [enabled,panelMode,hasClock,ok] of [
+    [true,'test',true,true],[true,'test',false,true],
+    [true,'test',true,false],[false,'test',true,true],
+    [true,'explode',true,true]
+  ]){
+    const sentinel={ok,actors:100,reason:ok?'ok':'limits'};
+    const calls=[];
+    const context={enabled,panelMode,t:7,slider:null,output:null,
+      timelineLength:()=>12,entries:[],placementSession:null,
+      sceneObjects:{preview(){}},window:hasClock?{AstralClock08:{nativeTime:t=>t+1}}:{},
+      drawSceneAt:time=>{calls.push(time);return sentinel;}};
+    const result=vm.runInNewContext(redrawSource+';redraw()',context);
+    if(enabled&&panelMode!=='explode'){
+      assert.equal(result,sentinel,'preserve native frame result');
+      assert.deepEqual(calls,[hasClock?8:7]);
+    }else{
+      assert.equal(result,undefined);assert.equal(calls.length,0);
+    }
+  }
+  console.log('ACTOR05c frame-return regression PASS 5/5');
+}
+
 console.log('SCENE-CLOCK08 editor integrated');
