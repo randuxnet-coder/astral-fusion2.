@@ -20,7 +20,7 @@ function installEditor() {
     shark:{name:tr('Hai','Shark'),actors:['shark'],duration:78},
     ufo:{name:'UFO',actors:['magician','assistant','rabbit','ship'],duration:40}
   };
-  const archive=portable ? boardArchive(window.indexedDB,window.localStorage,window.sessionStorage,adventure?'adventure':'dry') : null;
+  const archive=portable ? boardArchive(window.indexedDB,window.localStorage,window.sessionStorage,adventure?'adventure':'dry',window.AstralPreviewStorageUI03b) : null;
   let serial=0, score=null, master=0, panel, seek, timer, rows, status, picker, start, play;
   function make(kind,at,template) {
     return {...template,id:'scene-'+(++serial),kind,start:at};
