@@ -102,3 +102,11 @@ assert.equal(selector.release('near','magic1'),false);
 assert.equal(selector.release('near','magic2'),true);
 assert.equal(selector.acquire({...request,owner:'magic4'}).actor.id,'near');
 console.log('ACTOR02 selection cases passed');
+
+import {actorEligibility} from './eligibility.mjs';
+const eligible=actorEligibility([{id:'other',start:0,duration:10,actors:['near']}],5,'magic',{reachable:a=>a.id!=='blocked',maxScale:2});
+assert.equal(eligible(pool.get('near')),false);
+assert.equal(eligible(pool.get('delivered')),true);
+assert.equal(eligible({id:'blocked',scale:1}),false);
+assert.equal(eligible({id:'large',scale:3}),false);
+console.log('ACTOR02b eligibility cases passed');
