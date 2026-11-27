@@ -1478,8 +1478,10 @@ async function d16eOpenPreset(kind){
  if(!ok)return {ok:false,reason:'scene-prerequisites-or-capacity'};
  panelMode='closed';renderPane();stop();t=0;redraw();togglePlay();
  return {ok:true,kind,sections:timeline?.sections?.length||0,duration:timelineLength()};
-}function addRabbitLoadBatch(count){
- if(!TEST_PREVIEW_ENABLED||ACTOR_CAPACITY<=12||!Number.isInteger(count)||count<1||count>25||playing)return {added:0,total:entries.length};
+}let rabbitLoadBusy=false;
+async function addRabbitLoadBatch(count,onProgress=()=>{}){
+ if(!TEST_PREVIEW_ENABLED||ACTOR_CAPACITY<=12||!Number.isInteger(count)||count<1||count>25||playing||rabbitLoadBusy)return {added:0,total:entries.length};
+ rabbitLoadBusy=true;try{
  const started=performance.now();let added=0;
  for(let i=0;i<count&&entries.length<ACTOR_CAPACITY;i++){
   const n=entries.length;
@@ -1492,9 +1494,11 @@ async function d16eOpenPreset(kind){
   if(!addCharacter(window.AstralCity.rabbit(document.documentElement.lang==='en'),tr('Testipupu ','Test rabbit ')+(n+1),'hop'))break;
   const e=getSelectedEntry();if(!e)break;
   e.assetTag='rabbit';e.position=position;added++;
+  onProgress(added,entries.length);await new Promise(resolve=>setTimeout(resolve,0));
  }
  save();redraw();renderPane();
  return {added,total:entries.length,elapsedMs:performance.now()-started};
+ }finally{rabbitLoadBusy=false;}
 }
 window.AstralAnimator=Object.freeze({
   addRabbitLoadBatch,
@@ -1516,7 +1520,7 @@ window.AstralAnimator=Object.freeze({
  const result=document.createElement('div');result.setAttribute('aria-live','polite');
  for(const n of [1,10,25]){
   const b=button('+'+n+' pupua','+'+n+' rabbits');
-  b.onclick=()=>{try{if(!enabled)begin();const r=addRabbitLoadBatch(n);result.textContent=entries.length+'/'+ACTOR_CAPACITY+' · +'+r.added+' · '+Math.round(r.elapsedMs||0)+' ms';}catch(e){result.textContent=String(e.message||e);}};
+  b.onclick=async()=>{if(rabbitLoadBusy)return;try{if(!enabled)begin();const r=await addRabbitLoadBatch(n,(added,total)=>{result.textContent=total+'/'+ACTOR_CAPACITY+' · '+added+'/'+n;});result.textContent=entries.length+'/'+ACTOR_CAPACITY+' · +'+r.added+' · '+Math.round(r.elapsedMs||0)+' ms';}catch(e){result.textContent=String(e.message||e);}};
   panel.append(b);
  }
  panel.append(result);document.body.append(panel);
