@@ -21,3 +21,15 @@ groups.dissolve('herd');
 assert.equal(actors.list().length,10);
 assert.equal(new Set(actors.list().map(a=>a.id)).size,10);
 console.log('Ten-rabbit split and timed handoff passed');
+
+ // Timed ownership handoff prototype: one passenger delivered, six remain.
+const delivered=ids[3];
+const delivery=[...clips.filter(c=>c.id!=='ufo').map(c=>c.id==='arrival'?c:{...c,duration:50}),{id:'ufo-flight',start:10,duration:30,actors:ids.slice(3)},{id:'ufo-onward',start:40,duration:20,actors:ids.slice(4)},{id:'magician-hat',start:40,duration:20,actors:[delivered]}];
+assert.equal(placedFrame(delivery,39).owners.find(o=>o.actor===delivered).scene,'ufo-flight');
+const arrival=placedFrame(delivery,40);
+assert.equal(arrival.conflicts.length,0);
+assert.equal(arrival.owners.length,10);
+assert.equal(arrival.owners.find(o=>o.actor===delivered).scene,'magician-hat');
+assert.equal(arrival.owners.filter(o=>o.scene==='ufo-onward').length,6);
+assert.equal(actors.get(delivered).model,'rabbit');
+console.log('UFO delivery ownership handoff passed');
