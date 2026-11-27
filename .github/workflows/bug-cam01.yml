@@ -2,6 +2,8 @@ name: BUG-CAM01 quick checks
 on:
   push:
     branches: ['fix/bug-cam01', 'fix/release-qa-*', 'fix/actor05c-camera-frame']
+  pull_request:
+    branches: ['fix/bug-cam01']
   workflow_dispatch:
 permissions:
   contents: read
