@@ -40,3 +40,25 @@ for(const match of patched.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
  if(!/\bsrc\s*=|type\s*=/.test(match[1]))new vm.Script(match[2]);
 }
 console.log('Tarot HTML integration and script syntax checked');
+
+import publicHandler from '../../api/tarot-public.js';
+function request(method){
+ const headers=new Map();
+ const res={statusCode:0,setHeader(k,v){headers.set(k.toLowerCase(),v);},removeHeader(k){headers.delete(k.toLowerCase());},end(body){this.body=body;}};
+ publicHandler({method,headers:{}},res);
+ return {status:res.statusCode,body:res.body,headers};
+}
+const get=request('GET');
+assert.equal(get.status,200);
+assert.equal(get.headers.get('x-astral-tarot-access'),'PUBLIC-OBS01');
+assert.equal(get.headers.get('x-astral-tarot-questions'),'QA01d-Q78');
+assert.ok(get.body.includes('id="astral-observatory-signature"'));
+assert.ok(get.body.includes('02bk-board-target.js'));
+assert.ok(get.body.includes('spreadReflection(drawn,inLang).text'));
+assert.equal(get.body.split('function spreadReflection(ids').length,2);
+for(const m of get.body.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+ if(!/\bsrc\s*=|type\s*=/.test(m[1]))new vm.Script(m[2]);
+}
+const head=request('HEAD');assert.equal(head.status,200);assert.equal(head.body,undefined);
+const post=request('POST');assert.equal(post.status,405);
+console.log('Public Tarot API GET, HEAD, POST, reflection and preserved navigation checked');
