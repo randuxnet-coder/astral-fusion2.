@@ -133,3 +133,11 @@ for(const count of [100,500,1000]){
  assert.equal(levels.at(-1).detail,'full');
 }
 console.log('ACTOR03 detail budget passed');
+
+import {spatialIndex} from './spatial.mjs';
+const occupied=spatialIndex();
+assert.equal(occupied.add('a',[0,0,0],.3),true);
+assert.equal(occupied.add('b',[.4,0,0],.3),false);
+assert.equal(occupied.add('b',[.7,0,0],.3),true);
+assert.equal(occupied.add('a',[5,0,0],.3),false);
+assert.equal(occupied.free([.7,0,0],.1),false);
