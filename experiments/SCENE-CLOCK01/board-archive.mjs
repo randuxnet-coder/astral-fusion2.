@@ -21,8 +21,9 @@ export function boardArchive(indexedDB, local, session, terrain, isolation) {
     return values;
   }
   function replace(storage,values){
-    storage.clear();
-    for(const [name,value] of values) storage.setItem(name,value);
+    const wanted=new Map(values);
+    for(const [name,value] of contents(storage)) if(!wanted.has(name)) storage.removeItem(name);
+    for(const [name,value] of wanted) if(storage.getItem(name)!==value) storage.setItem(name,value);
   }
   function snapshot(){
     return {version:1,terrain,local:contents(local),session:contents(session)};
@@ -47,9 +48,19 @@ export function boardArchive(indexedDB, local, session, terrain, isolation) {
       const record=await request('readonly',store=>store.get(key));
       if(!record)return false;
       if(record.version!==1||record.terrain!==terrain||![record.local,record.session].every(list=>Array.isArray(list)&&list.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(x=>typeof x==='string')))) throw Error('invalid board');
+      for(const list of [record.local,record.session]) if(new Set(list.map(([k])=>k)).size!==list.length) throw Error('duplicate snapshot key');
+      const score=record.local.find(([k])=>k==='astral.animation.scene.d05a.v1');
+      if(!score||!JSON.parse(score[1]).clock09) throw Error('missing score');
       const previous=snapshot();
       try{replace(local,record.local);replace(session,record.session);}
-      catch(error){replace(local,previous.local);replace(session,previous.session);throw error;}
+      catch(error){
+        const failures=[];
+        for(const [storage,values] of [[local,previous.local],[session,previous.session]]) {
+          try{replace(storage,values);}catch(rollback){failures.push(rollback);}
+        }
+        if(failures.length)throw new AggregateError([error,...failures],'board restore and rollback failed');
+        throw error;
+      }
       return true;
     }
   };
