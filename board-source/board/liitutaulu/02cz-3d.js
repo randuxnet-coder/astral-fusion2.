@@ -3965,9 +3965,11 @@ window.addEventListener('DOMContentLoaded',()=>{
     return best;
   }
   function animate(entries,t,campDraft,globalTime=t){
-    if(!Array.isArray(entries)||entries.length>24||!Number.isFinite(t))return {ok:false,reason:'data'};
+    const requested=Number(new URLSearchParams(location.search).get('actorCapacity'));
+    const capacity=location.hostname.endsWith('-randuxnet-4977.vercel.app')&&window.AstralPreviewStorageUI03b?.isolated===true&&[25,50,100,500,1000].includes(requested)?requested:12;
+    if(!Array.isArray(entries)||entries.length>Math.max(24,capacity)||!Number.isFinite(t))return {ok:false,reason:'data'};
     const validEntries=entries.filter(x=>x&&resolve(x.id)&&PRESETS.some(p=>p.id===x.clip))
-      .slice(0,12);
+      .slice(0,capacity);
     const ids=validEntries.map(x=>x.id);
     if(!ids.length){restore();return {ok:false,reason:'empty'};}
     const state=start('animate',ids);
