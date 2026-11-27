@@ -399,3 +399,25 @@ function actor05eGroundFrame(parts,pivot,pose,entry,seconds,dx,orbitCenter,posit
 }
 
 patch('02cz-3d.js', [['  function animate(entries,t,campDraft,globalTime=t){',actor05eGroundFrame.toString()+'\n  function animate(entries,t,campDraft,globalTime=t){'], ['      for(const p of parts){\n        const idx=p._astralIndex;',"      const groundFrame=window.AstralPreviewStorageUI03b?.isolated===true&&window.AstralRabbitTerrainMode&&entry.assetTag==='rabbit'&&!entry.attachment&&!entry.physics&&!entry.followRoute&&!dragonTransform&&!routeTransform&&['idle','walk','run','hop','jump','orbit'].includes(entry.clip)\n        ?actor05eGroundFrame(parts,pivot,pose,entry,seconds,dx,orbitCenter,positionPoint,window.AstralTerrainD14B?.sample,window.AstralCharacterMotionD07c?.hop||(()=>({height:0}))):null;\n      for(const [partIndex,p] of parts.entries()){"+'\n        const idx=p._astralIndex;'], ['strokes[idx].points=p.points.map(q=>\n          dragonTransform?', 'strokes[idx].points=groundFrame?.[partIndex]??p.points.map(q=>\n          dragonTransform?']]);
+
+// ACTOR05e: single capability filter for both motion menus and selection.
+function actor05eRabbit(entry,name=''){return entry?.assetTag==='rabbit'||/^(?:testipupu|test rabbit|pupu|jänö|rabbit)(?:\s|$)/i.test(name);}
+function actor05eClipAllowed(entry,id,name=''){
+ if(!actor05eRabbit(entry,name))return true;
+ if(entry?.attachment||entry?.physics)return id==='idle';
+ return ['idle','walk','run','hop','jump','orbit'].includes(id);
+}
+
+{
+ const ids=['idle','walk','run','hop','jump','orbit','cityflight','fly','bow','wave','grasp','point','talk','dooropen','juggle'];
+ const allowed=ids.filter(id=>actor05eClipAllowed({assetTag:'rabbit'},id));
+ assert.deepEqual(allowed,ids.slice(0,6));
+ assert.deepEqual(ids.filter(id=>actor05eClipAllowed({assetTag:'rabbit',attachment:{mode:'inside'}},id)),['idle']);
+ assert.deepEqual(ids.filter(id=>actor05eClipAllowed({assetTag:'rabbit',physics:{body:'dynamic'}},id)),['idle']);
+ assert.equal(actor05eClipAllowed({},'fly','Testipupu 1'),false);
+ assert.equal(actor05eClipAllowed({},'wave','Test rabbit 2'),false);
+ assert.equal(actor05eClipAllowed({assetTag:'dragon'},'fly','Dragon'),true);
+ console.log('ACTOR05e clip capability PASS 6 cases');
+}
+
+patch('animator-d05a.js',[["function clip(id){","function actor05eRabbit(entry,name=''){return entry?.assetTag==='rabbit'||/^(?:testipupu|test rabbit|pupu|jänö|rabbit)(?:\\s|$)/i.test(name);}\nfunction actor05eClipAllowed(entry,id,name=''){\n if(!actor05eRabbit(entry,name))return true;\n if(entry?.attachment||entry?.physics)return id==='idle';\n return ['idle','walk','run','hop','jump','orbit'].includes(id);\n}\nfunction actor05ePresets(entry){const name=BRIDGE()?.resolve(entry?.id)?.name||'';return presets().filter(p=>actor05eClipAllowed(entry,p.id,name)&&(!entry||!window.AstralTentD08c1||window.AstralTentD08c1.canClip(entry,p.id,name)));}\n\nfunction clip(id){"],[" if(window.AstralTentD08c1&&!window.AstralTentD08c1.canClip(e,id,BRIDGE()?.resolve(e.id)?.name)){"," if(!actor05eClipAllowed(e,id,BRIDGE()?.resolve(e.id)?.name)){message(tr('Liike ei sovi hahmolle tai sen nykyiseen tilaan.','Motion unavailable for this actor or state.'));return;}\n if(window.AstralTentD08c1&&!window.AstralTentD08c1.canClip(e,id,BRIDGE()?.resolve(e.id)?.name)){"],["for(const p of presets()){\n   const b=button(p.fi,p.en);","for(const p of actor05ePresets(actor)){\n   const b=button(p.fi,p.en);"],["for(const p of presets()){const o=new Option(tr(p.fi,p.en),p.id);choice.append(o)}","for(const p of actor05ePresets(e)){const o=new Option(tr(p.fi,p.en),p.id);choice.append(o)}"],["choice.value=e.clip;choice.onchange=()=>{selected=e.id;clip(choice.value)};","choice.value=e.clip;if(!choice.value)choice.selectedIndex=-1;choice.onchange=()=>{if(focusActor(e.id))clip(choice.value)};"],["toolsPane.append(fireNote);","if(!actor05eRabbit(actor,BRIDGE()?.resolve(actor?.id)?.name))toolsPane.append(fireNote);"]]);
