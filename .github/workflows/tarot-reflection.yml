@@ -2,7 +2,9 @@ name: Tarot reflection regression
 on:
   push:
     paths:
-      - 'lib/tarot-combination.mjs'
+      - 'api/tarot*.js'
+      - 'lib/tarot-*.mjs'
+      - 'tarot-original.html'
       - 'tarot-questions.mjs'
       - 'experiments/TAROT-REFLECTION01/**'
       - '.github/workflows/tarot-reflection.yml'
