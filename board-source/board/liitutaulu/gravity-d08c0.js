@@ -3,7 +3,8 @@
  * No independent WebGL canvas, geometry store or background simulation clock. */
 (()=>{'use strict';
 if(window.AstralGravityD08c0)return;
-const DEFAULT_G=9.81,DEFAULT_GROUND=-.55,MAX_TIME=120,MAX_ACTORS=12;
+const DEFAULT_G=9.81,DEFAULT_GROUND=-.55,MAX_TIME=120;
+const actorLimit=()=>window.AstralAnimationBridge?.previewActorCapacity||12;
 const locomotion=new Set(['hop','jump','walk','run','orbit','cityflight','fly']);
 const tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -30,7 +31,7 @@ function still(entry){
  return !!entry.attachment||!!cleanPhysics(entry.physics);
 }
 function prepare(entries,time){
- if(!Array.isArray(entries)||entries.length>MAX_ACTORS)return [];
+ if(!Array.isArray(entries)||entries.length>actorLimit())return [];
  return entries.map(entry=>{
   if(!entry||!short(entry.id))return entry;
   const a=window.AstralAttachmentD08a?.cleanAttachment?.(entry.attachment,entry.id)||null;
@@ -54,7 +55,7 @@ function falling(time,physics){
  return p.velocityY*dt-0.5*p.gravity*dt*dt;
 }
 function apply(entries,getParts,time){
- if(!Array.isArray(entries)||entries.length>MAX_ACTORS||typeof getParts!=='function'||!Number.isFinite(time))return{ok:false,reason:'input'};
+ if(!Array.isArray(entries)||entries.length>actorLimit()||typeof getParts!=='function'||!Number.isFinite(time))return{ok:false,reason:'input'};
  let free=0,grounded=0,attached=0;
  for(const entry of entries){
   if(!entry||!short(entry.id))continue;

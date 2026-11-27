@@ -11,6 +11,7 @@ function configureRabbitPreview() {
     !['25','50','100'].includes(q.get('actorCapacity')))return;
  for(const key of ['uiTest','sharkTest','placeTest','terrain02','seikkailu01'])q.delete(key);
  q.set('view','3d');
+ q.set('tyhja','1');
  if(url.href!==location.href)history.replaceState(history.state,'',url.href);
  window.AstralRabbitTerrainMode=q.get('rabbitTerrain')==='original'?'original':'dry';
 }

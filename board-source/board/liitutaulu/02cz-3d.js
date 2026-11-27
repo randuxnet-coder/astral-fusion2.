@@ -4335,7 +4335,7 @@ function d16mApproachDoor(id,doorId){
   }
 
 window.AstralAnimationBridge=Object.freeze({
-    version:'R6',get previewActorCapacity(){return previewActorCapacity()},insertCharacterBatch,freezeUfoPose:()=>{activePreview=null;dynamic.clear();refresh();return true;},d16zbUpgrade,d16wUpgrade,d16wBend,d16wGrip,selection,resolve,entities,explode,animate,restore,insertCat,insertCharacter,frameCity,d16lFace,d16mJoint,d16mDoor,d16mApproachDoor,
+    get previewActorCapacity(){return previewActorCapacity()},insertCharacterBatch,version:'R6',freezeUfoPose:()=>{activePreview=null;dynamic.clear();refresh();return true;},d16zbUpgrade,d16wUpgrade,d16wBend,d16wGrip,selection,resolve,entities,explode,animate,restore,insertCat,insertCharacter,frameCity,d16lFace,d16mJoint,d16mDoor,d16mApproachDoor,
     layerTypes:LAYER_TYPES,layersOf,project:projectEndpoint,screenWorld,invalidate,
     placement,worldDrag,nearestAnchor,selectActor,actorParts,actorCenter,actorFrameCenter,actorRestCenter,partCenters,partPickAt,
     presets:PRESETS,
