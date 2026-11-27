@@ -121,3 +121,15 @@ assert.deepEqual(transferTerrain(moved,()=>3,()=>0,'dry'),world);
 assert.throws(()=>transferTerrain(world,()=>0,()=>NaN,'invalid'));
 assert.equal(world.terrain,'dry');
 console.log('PLACE04 terrain transfer passed');
+
+import {detailBudget} from './detail-budget.mjs';
+for(const count of [100,500,1000]){
+ const crowd=Array.from({length:count},(_,i)=>({id:'crowd-'+i,distance:i,visible:i!==0,selected:i===count-1}));
+ const levels=detailBudget(crowd);
+ assert.equal(levels.length,count);
+ assert.equal(levels.filter(a=>a.detail==='full').length,12);
+ assert.equal(levels.filter(a=>a.detail==='medium').length,32);
+ assert.equal(levels[0].detail,'hidden');
+ assert.equal(levels.at(-1).detail,'full');
+}
+console.log('ACTOR03 detail budget passed');
