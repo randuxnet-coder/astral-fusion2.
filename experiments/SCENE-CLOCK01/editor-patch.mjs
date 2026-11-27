@@ -293,4 +293,43 @@ patch('02cz-3d.js',[
   console.log('ACTOR05c frame-return regression PASS 5/5');
 }
 
+
+// ACTOR05c: use the native free camera only inside the isolated rabbit test;
+// no automatic camera changes or hidden unrelated controls in ordinary scenes.
+patch('animator-d05a.js',[
+  [
+    "function renderRabbitLoadPanel(parent){",
+    "function rabbitLoadCamera(){\n return enabled&&rabbitLoadEnabled()&&window.AstralViewModesD14A?.setMode?.('free')===true;\n}\nfunction rabbitLoadPresentation(active){\n document.body.classList.toggle('astral-rabbit-load-active',!!active&&rabbitLoadEnabled());\n if(active)rabbitLoadCamera();\n}\nfunction renderRabbitLoadPanel(parent){\n const camera=button('Vapaa kamera','Free camera');\n camera.onclick=()=>{if(!rabbitLoadCamera())message(tr('Kamera ei ole valmis.','Camera is not ready.'));};\n parent.append(camera);"
+  ],
+  [
+    "quickButtons();renderPane();redraw();\n message(tr('Valitse malli",
+    "quickButtons();renderPane();redraw();rabbitLoadPresentation(true);\n message(tr('Valitse malli"
+  ],
+  [
+    "stop();BRIDGE()?.restore();enabled=false;",
+    "stop();BRIDGE()?.restore();enabled=false;rabbitLoadPresentation(false);"
+  ]
+]);
+patch('index.html', [['</head>', "<style id=\"actor05c-test-controls\">body.astral-rabbit-load-active #astral-ufo-d17a,body.astral-rabbit-load-active #astral-ufo-camera-d17o,body.astral-rabbit-load-active #astral-d17s-circus{display:none!important}</style></head>"]]);
+{
+ const src=fs.readFileSync(dir+'animator-d05a.js','utf8');
+ const start=src.indexOf('function rabbitLoadCamera(){');
+ const end=src.indexOf('function renderRabbitLoadPanel(parent){',start);
+ assert.ok(start>=0&&end>start,'rabbit camera helper boundaries');
+ const helpers=src.slice(start,end);
+ for(const [active,allowed,enabled,hasCamera] of [
+  [true,true,true,true],[true,false,true,true],[false,true,false,true],
+  [true,true,true,false],[true,true,false,true]
+ ]){
+  const calls=[],toggles=[];
+  const context={enabled,rabbitLoadEnabled:()=>allowed,
+   window:hasCamera?{AstralViewModesD14A:{setMode:m=>{calls.push(m);return true;}}}:{},
+   document:{body:{classList:{toggle:(k,v)=>toggles.push([k,v])}}},active};
+  vm.runInNewContext(helpers+';rabbitLoadPresentation(active)',context);
+  assert.deepEqual(toggles,[['astral-rabbit-load-active',!!(active&&allowed)]]);
+  assert.deepEqual(calls,active&&allowed&&enabled&&hasCamera?['free']:[]);
+ }
+ console.log('ACTOR05c test-camera scope PASS 5/5');
+}
+
 console.log('SCENE-CLOCK08 editor integrated');
