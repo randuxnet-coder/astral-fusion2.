@@ -225,7 +225,7 @@ patch('animator-d05a.js',[
   ['BRIDGE().animate(active,','BRIDGE().animate(window.AstralClock08 ? active.map(window.AstralClock08.actorEntry) : active,'],
   ['function togglePlay(){','function togglePlay(){\n if(window.AstralClock08?.empty())return;'],
   ['function finish(){','function finish(){\n window.AstralClock08?.hide();'],
-  ["enabled=true;panelMode='play';","enabled=true;window.AstralClock08?.boardEnter();panelMode='play';"],
+  ["enabled=true;panelMode=rabbitLoadEnabled()?'test':'play';","enabled=true;if(!rabbitLoadEnabled())window.AstralClock08?.boardEnter();panelMode=rabbitLoadEnabled()?'test':'play';"],
   ['?.locate?.(timeline,previous),to=window.AstralSequencerD08b?.locate?.(timeline,t);','?.locate?.(timeline,window.AstralClock08?.nativeTime(previous) ?? previous),to=window.AstralSequencerD08b?.locate?.(timeline,window.AstralClock08?.nativeTime(t) ?? t);']
 ]);
 patch('animator-d05a.js',[

@@ -18,7 +18,7 @@ const api=once(ap[1],"new URLSearchParams(location.search).get('terrain02')!=='1
 new vm.Script(api);html=once(html,ap[0],'<script id="alfa03-local-only">'+api+'</script>');
 // Extract the actual storage condition and verify canonical and preview boundaries.
 const cond=guard.slice(3,guard.indexOf('){'));assert.ok(cond.length>0);
-function test(host,params,expected){const location={hostname:host,search:params};const actual=new Function('location','URLSearchParams','return ('+cond+')')(location,URLSearchParams);assert.equal(actual,expected,host+params);}
+function test(host,params,expected){const location={hostname:host,search:params};const actual=new Function('location','URLSearchParams','window','return ('+cond+')')(location,URLSearchParams,{});assert.equal(actual,expected,host+params);}
 for(const host of ['astral-fusion2-alfa.vercel.app','demo-randuxnet-4977.vercel.app']){
  test(host,'?seikkailu01=1',true);test(host,'?terrain02=1',true);test(host,'?terrain02=1&seikkailu01=1',false);test(host,'',false);
 }
