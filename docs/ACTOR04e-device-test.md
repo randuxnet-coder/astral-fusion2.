@@ -1,0 +1,4 @@
+# ACTOR04e – device test 2026-11-27
+Commit 4a68048e410c5f2152fa75773bcc32f48054f2e6.
+User confirms +1 and +10 work; +25 freezes. Screenshot: 21/100, +10, 7126 ms; dry terrain and panel visible; only one rabbit discernible. Panel overlaps native controls. Device model not independently confirmed. No verified FPS or collision result.
+Next: yield between insertions, avoid repeated save/redraw, measure geometry and rendering separately, verify distinct visible actors, integrate controls into existing menu. Keep preview isolation and production unchanged.
