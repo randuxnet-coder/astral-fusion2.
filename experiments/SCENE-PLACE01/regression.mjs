@@ -51,3 +51,15 @@ assert.equal(placedFrame(scenes,10).owners[0].scene,'ufo');
 assert.deepEqual(placedFrame(scenes,10).frames[1].transform.point([1,0,0]),[9,0,0]);
 assert.equal(placedFrame([scenes[0],{...scenes[1],start:5}],6).conflicts[0].actor,'rabbit');
 console.log('PLACE02b shared clock cases passed');
+
+import {actorRegistry} from './actors.mjs';
+const rabbits=actorRegistry();
+for(let i=1;i<=3;i++)rabbits.add({id:'rabbit-'+i,model:'rabbit',position:[i,0,0]});
+rabbits.update('rabbit-2',{state:{action:'dig'}});
+assert.deepEqual(rabbits.get('rabbit-1').state,{});
+assert.equal(rabbits.get('rabbit-2').state.action,'dig');
+assert.throws(()=>rabbits.add({id:'rabbit-2',model:'rabbit'}));
+const rabbitScenes=[{id:'circus-r',start:0,duration:20,actors:['rabbit-1']},{id:'ufo-r',start:0,duration:20,actors:['rabbit-2','rabbit-3']}];
+assert.equal(placedFrame(rabbitScenes,5).owners.length,3);
+assert.equal(placedFrame(rabbitScenes,5).conflicts.length,0);
+console.log('ACTOR01 independent rabbits passed');
