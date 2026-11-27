@@ -1510,7 +1510,18 @@ window.AstralAnimator=Object.freeze({
    tests:ACTIVE_TESTS.map(test=>({id:test.id,state:testResults[test.id]?.state||'untested',
     note:testResults[test.id]?.note||'',action:test.action}))})
  });
- const sceneLink = new URLSearchParams(location.search).get('kohtaus');
+ if(ACTOR_CAPACITY>12&&new URLSearchParams(location.search).get('rabbitLoad')==='1'){
+ const panel=document.createElement('details');panel.style.cssText='position:fixed;bottom:72px;right:8px;z-index:1000;background:#222;color:white;padding:8px;border-radius:8px;max-width:85vw';
+ const heading=document.createElement('summary');heading.textContent=tr('Pupujen kuormitustesti','Rabbit load test');panel.append(heading);
+ const result=document.createElement('div');result.setAttribute('aria-live','polite');
+ for(const n of [1,10,25]){
+  const b=button('+'+n+' pupua','+'+n+' rabbits');
+  b.onclick=()=>{try{if(!enabled)begin();const r=addRabbitLoadBatch(n);result.textContent=entries.length+'/'+ACTOR_CAPACITY+' · +'+r.added+' · '+Math.round(r.elapsedMs||0)+' ms';}catch(e){result.textContent=String(e.message||e);}};
+  panel.append(b);
+ }
+ panel.append(result);document.body.append(panel);
+}
+const sceneLink = new URLSearchParams(location.search).get('kohtaus');
  if(sceneLink==='sirkus'){
   setTimeout(async ()=>{
    if(!enabled)begin();
