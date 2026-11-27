@@ -3,7 +3,8 @@
    Every animated frame begins from the original scene geometry; nothing is baked. */
 (()=>{'use strict';
 if(window.AstralAttachmentD08a)return;
-const MAX_SCALE=2.5,MIN_SCALE=.25,MAX_COMPONENTS=12;
+const MAX_SCALE=2.5,MIN_SCALE=.25,MAX_CHAIN_DEPTH=12;
+const actorLimit=()=>window.AstralAnimationBridge?.previewActorCapacity||12;
 const tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const finitePoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
@@ -36,7 +37,7 @@ function createsCycle(child,parent,entries){
  if(child===parent)return true;
  const byId=new Map(entries.map(e=>[e.id,e]));
  let current=parent;const seen=new Set([child]);
- for(let i=0;i<=MAX_COMPONENTS;i++){
+ for(let i=0;i<=MAX_CHAIN_DEPTH;i++){
   if(seen.has(current))return true;
   seen.add(current);const next=cleanAttachment(byId.get(current)?.attachment,current)?.parentId;
   if(!next)return false;
@@ -46,7 +47,7 @@ function createsCycle(child,parent,entries){
 }
 // A generic, actor-agnostic and order-independent scene transform; operates only on frame copies.
 function apply(entries,getParts){
- if(!Array.isArray(entries)||entries.length>MAX_COMPONENTS||typeof getParts!=='function')return {ok:false,reason:'bounds'};
+ if(!Array.isArray(entries)||entries.length>actorLimit()||typeof getParts!=='function')return {ok:false,reason:'bounds'};
  const registry=new Map();
  for(const e of entries){if(!short(e?.id)||registry.has(e.id))return {ok:false,reason:'actors'};registry.set(e.id,e);}
  const partMap=new Map();
@@ -57,15 +58,17 @@ function apply(entries,getParts){
  }
  let scaled=0,attached=0,hidden=0,skipped=0;
  for(const e of entries){
-  const scale=cleanScale(e.scale),parts=partMap.get(e.id),pivot=center(parts);
-  if(!pivot||scale===1)continue;
+  const scale=cleanScale(e.scale);
+  if(scale===1)continue;
+  const parts=partMap.get(e.id),pivot=center(parts);
+  if(!pivot)continue;
   for(const p of parts)p.points=p.points.map(q=>q.map((n,i)=>pivot[i]+(n-pivot[i])*scale));
   scaled++;
  }
  const visited=new Set(),walking=new Set();
  function visit(id,depth=0){
   if(visited.has(id))return true;
-  if(walking.has(id)||depth>MAX_COMPONENTS)return false;
+  if(walking.has(id)||depth>MAX_CHAIN_DEPTH)return false;
   const entry=registry.get(id);if(!entry)return false;
   walking.add(id);
   const a=cleanAttachment(entry.attachment,id);
