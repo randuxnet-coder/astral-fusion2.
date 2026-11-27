@@ -8,12 +8,14 @@ function storage(){
     key:index=>[...values.keys()][index]??null,
     getItem:name=>values.get(name)??null,
     setItem(name,value){if(this.reject===value)throw Error('quota');values.set(name,value);},
+    removeItem(name){values.delete(name);},
     clear(){values.clear();}
   };
 }
 function indexed(){
   const records=new Map();
   return {
+    records,
     open(){
       const req={result:{
         createObjectStore(){},
@@ -56,3 +58,22 @@ await assert.rejects(reopened.restore(),/quota/);
 assert.equal(newLocal.getItem('geometry'),'other draft');
 assert.equal(newSession.getItem('desk'),'2');
 console.log('SCENE-CLOCK09 archive: empty score, reopen, terrain isolation and partial-write recovery passed');
+
+const valid=structuredClone(idb.records.get('board:dry'));
+newLocal.reject=undefined;
+for(const bad of [
+ {...valid,local:[...valid.local,valid.local[0]]},
+ {...valid,local:valid.local.filter(([k])=>k!==key)},
+ {...valid,terrain:'adventure'}
+]){
+ idb.records.set('board:dry',bad);
+ await assert.rejects(reopened.restore());
+ assert.equal(newLocal.getItem('geometry'),'other draft');
+ assert.equal(newSession.getItem('desk'),'2');
+}
+idb.records.set('board:dry',valid);
+newLocal.clear=()=>{throw Error('unexpected clear');};
+newSession.clear=newLocal.clear;
+assert.equal(await reopened.restore(),true);
+assert.equal(newLocal.getItem('geometry'),'native-xyz');
+console.log('SCENE-CLOCK10b: invalid snapshots rejected before mutation; restore without clear passed');
