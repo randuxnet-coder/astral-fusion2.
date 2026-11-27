@@ -31,3 +31,15 @@ Hyväksytty: 120 s vertailuesitys (480 aikapistettä synteettisellä aloituksell
 [Testijulkaisu](https://astral-fusion2-alfa-3rqcgv2vg-randuxnet-4977.vercel.app/liitutaulu/?view=3d&seikkailu01=1&clock07=1) · [Rakennusloki](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6Kn3yz2U1bL7R4S7yB3rWZmfPfLp)
 
 Avoin Galaxy A16: käynnistä esitys, tarkista hain ja sirkuksen yhtäaikainen liike, tauko ja vapaa kamera, haku taaksepäin sekä liian aikaisen UFO-noudon esto. Fyysisen puhelimen ja koko selaimen käyttötestit odottavat vahvistusta. Ensimmäisen Vercel-yrityksen ohitussääntö peruutti rakennuksen. Yksittäinen pakotettu testirakennus onnistui. Laajempi tavoite mielivaltaisten kohtausten lisäyksestä ja poistosta valitussa maastossa jää seuraavaan vaiheeseen.
+
+## SCENE-CLOCK08 · 27.11.2026
+
+Lähtöpiste ja palautus edelliseen vaiheeseen `e94d9a97`. Aikataulumallin välitallennus `dfb19def`, käyttöliittymä `525e233d`, READY-testijulkaisu `986fd6a3`, toistettavat käyttöliittymätestit `d609c67e`.
+
+Seikkailumaastossa voi lisätä, ajoittaa, toistaa ja poistaa sirkus-, hai- ja UFO-kohtauksia. Muussa maastossa Animoi-valikon kautta voi lisätä taulun omien hahmojen nykyisiä liikkeitä 12 sekunnin jaksoina. Poisto koskee aikajanan riviä. Muokkaukset ovat selainistuntokohtaisia. Valmiiden seikkailukokonaisuuksien tuonti muihin maastoihin ja aikajanan tallennus käyttäjän taulun mukana jäävät avoimiksi.
+
+Hyväksytty: 12 aikataulutestiä, kummankin tilan ohjaintestit, vanhan 120 s esityksen ajoitus 480 kohdassa. Ohjaintestit voi ajaa rakennuksen jälkeen komennolla `node experiments/SCENE-CLOCK01/editor-regression.mjs`.
+
+Julkaistun version Chrome-käyttötesti: seikkailun toisto käynnistyi; toinen hai sekunnista 86 pidensi esityksen 164 sekuntiin. Poisto palautti 120 s. Liian aikainen UFO-nouto hylättiin, näppäimistöllä syötetty virheellinen UFOn aloitusaika palautui 80 sekuntiin. Kuivassa maastossa lohikäärmeen lento (0 s) ja jänön kierto (4 s) tuottivat 16 s esityksen, jonka toisto eteni molempien jaksojen päällekkäiselle alueelle. Avoimet Galaxy A16 -testit: kosketusohjaus, vapaa kamera liikkeiden aikana, hahmojen näkyvä liike, palaaminen taaksepäin ja geometrioiden säilyminen poistossa.
+
+[Seikkailun testi](https://astral-fusion2-alfa-6tv3dv1ti-randuxnet-4977.vercel.app/liitutaulu/?view=3d&seikkailu01=1&clock08=1) · [Kuivan maaston testi](https://astral-fusion2-alfa-6tv3dv1ti-randuxnet-4977.vercel.app/liitutaulu/?view=3d&terrain02=1&clock08=1) · [Vercel-seuranta](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/DGX4NsPBhcKBsWe8PB4eZ2DjyZCy).
