@@ -43,3 +43,11 @@ registry.remove('circus-1');
 assert.equal(registry.list().length,1);
 assert.deepEqual(registry.list()[0].transform.position,[10,0,0]);
 console.log('PLACE02a instance isolation passed');
+
+import {placedFrame} from './timeline.mjs';
+const scenes=[{id:'circus',start:0,duration:10,actors:['rabbit'],transform:{position:[2,0,0]}},{id:'ufo',start:10,duration:20,actors:['rabbit'],transform:{position:[8,0,0]}}];
+assert.equal(placedFrame(scenes,9).owners[0].scene,'circus');
+assert.equal(placedFrame(scenes,10).owners[0].scene,'ufo');
+assert.deepEqual(placedFrame(scenes,10).frames[1].transform.point([1,0,0]),[9,0,0]);
+assert.equal(placedFrame([scenes[0],{...scenes[1],start:5}],6).conflicts[0].actor,'rabbit');
+console.log('PLACE02b shared clock cases passed');
