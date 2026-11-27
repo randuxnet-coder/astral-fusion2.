@@ -10,3 +10,6 @@ Hyväksytty 2026-11-27. Pienet tekniset tarkistuspisteet, suuret toiminnalliset 
 - Raportoi suunniteltu, toteutettu, automaattisesti testattu, Galaxy A16:lla vahvistettu ja verkkoon julkaistu erikseen. Älä arvaa puuttuvia tuloksia.
 - ACTOR05b: olemassa oleva työ fix/bug-cam01 ja audit/actor05b-parallel; tarkista omistajuus ennen muutoksia. Älä käynnistä päällekkäistä korjausta.
 - Seuranta: https://github.com/randuxnet-coder/astral-fusion2./actions ja https://vercel.com/randuxnet-4977/astral-fusion2-alfa/deployments . Tuotanto https://astral-fusion2-alfa.vercel.app/ .
+
+## Siirtyminen uuteen toimintamalliin
+Work viimeistelee vain parhaillaan kesken olevan teknisen osan turvalliseen tarkistuspisteeseen, ei koko kehityskokonaisuutta. Testaa ja tallenna osa, kirjaa keskeneräiset tehtävät, tiedostovastuut ja palautuspiste yhteiseen työjonoon (#2). Ota uusi protokolla käyttöön vasta tämän jälkeen. Älä peruuta, hävitä tai aloita uudelleen jo tehtyä työtä. Sama sääntö koskee tulevia ohjemuutoksia.
