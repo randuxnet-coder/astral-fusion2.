@@ -97,6 +97,8 @@ once("if(!entered){entered=true;cameraShown=false;closeOthers();mark(null);}","i
 once("let ui04Collapsed=false;","let ui04Collapsed=true,ui04CameraInitialized=false;");
 // UI04b: native UFO follow action already exists inside the UFO panel.
 once("document.head.append(css);","if("+ufoMode+")css.textContent+='\\n'+prefix+' #astral-ufo-camera-d17o{display:none!important}';document.head.append(css);");
+// UI04d: relocate the existing circus controls, preserving native listeners.
+once("function mark(g){editLayer(g);","function mark(g){editLayer(g);if("+ufoMode+"){const circus=$('astral-d17s-circus'),ufo=$('astral-ufo-d17a');if(circus&&ufo&&!ufo.contains(circus)){ufo.append(circus);circus.style.cssText='position:static;max-width:100%;font:12px system-ui';}}");
 new vm.Script(s);fs.writeFileSync(p,s);console.log('UI03c INTEGRATION PASS: nested edit owner and measured header clearance');
 
  // The native 3D drawer registers two contradictory listeners for its
