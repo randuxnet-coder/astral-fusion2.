@@ -110,3 +110,14 @@ assert.equal(eligible(pool.get('delivered')),true);
 assert.equal(eligible({id:'blocked',scale:1}),false);
 assert.equal(eligible({id:'large',scale:3}),false);
 console.log('ACTOR02b eligibility cases passed');
+
+import {transferTerrain} from './terrain-transfer.mjs';
+const world={terrain:'dry',actors:[{id:'rabbit-1',position:[1,0,2]},{id:'ufo',position:[2,8,3]}],instances:[{id:'circus',start:10,transform:{position:[0,0,0]}}],events:[{actor:'rabbit-1'}]};
+const moved=transferTerrain(world,()=>0,()=>3,'other');
+assert.deepEqual(moved.actors.map(a=>a.position),[[1,3,2],[2,11,3]]);
+assert.deepEqual(moved.events,world.events);
+assert.equal(moved.instances[0].start,10);
+assert.deepEqual(transferTerrain(moved,()=>3,()=>0,'dry'),world);
+assert.throws(()=>transferTerrain(world,()=>0,()=>NaN,'invalid'));
+assert.equal(world.terrain,'dry');
+console.log('PLACE04 terrain transfer passed');
