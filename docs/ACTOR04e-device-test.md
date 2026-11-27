@@ -4,3 +4,6 @@ User confirms +1 and +10 work; +25 freezes. Screenshot: 21/100, +10, 7126 ms; dr
 Next: yield between insertions, avoid repeated save/redraw, measure geometry and rendering separately, verify distinct visible actors, integrate controls into existing menu. Keep preview isolation and production unchanged.
 
 ACTOR05 acceptance ladder: 25 responsive, 50 optimization milestone, 100 load test, 500 exploratory, 1000 research only. No capacity claim without measured visible distinct actors and device responsiveness.
+
+## ACTOR05a device test (65913c02)
+User reports +1 and +10 initially occupy distinct locations, some partially below terrain, apparent size differences, then all except first disappear. Screenshot shows 55/100, +25, 47788 ms, one visible rabbit and overlapping shark controls. Count is not proof of rendered actors. Device model and FPS unverified. Next priority: trace bridge restore/animate and stable actor IDs, terrain height and scale; validate persistence before performance or higher limits.
