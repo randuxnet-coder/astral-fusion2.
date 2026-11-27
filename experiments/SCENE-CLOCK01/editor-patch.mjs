@@ -119,7 +119,7 @@ function installEditor() {
     if ([...picker.options].some(o=>o.value===selected)) picker.value=selected;
   }
   function mount() {
-    if (panel) {panel.hidden=false;refreshPicker();return;}
+    if (panel) {panel.hidden=false;panel.open=false;refreshPicker();return;}
     score=arrange(adventure?['circus','shark','ufo'].map((kind,i)=>make(kind,[0,8,80][i],templates[kind])):[]);
     const stored=portable && window.AstralAnimator.savedClock09();
     let restoreError=false;
@@ -138,6 +138,7 @@ function installEditor() {
     panel.id='astral-scene-clock08';
     panel.style.cssText='position:fixed;left:8px;bottom:76px;z-index:1401;background:#19232e;color:white;padding:8px;max-width:92vw;max-height:55vh;overflow:auto';
     element('summary',panel,tr('Yhteinen aikajana','Shared timeline'));
+    button(panel,tr('Sulje aikajana','Close timeline'),()=>{panel.open=false;});
     rows=element('div',panel);
     const controls=element('div',panel);
     picker=element('select',controls);
@@ -179,7 +180,7 @@ function installEditor() {
             await archive.save();
             status.textContent=tr('Taulu ja aikajana tallennettu tähän selaimeen.','Board and timeline saved in this browser.');
           }
-        }catch{status.textContent=tr('Tallennus tai avaaminen epäonnistui.','Saving or opening failed.');}
+        }catch(error){status.textContent=error instanceof AggregateError ? tr('Palautus ja peruutus epäonnistuivat. Älä sulje näkymää tai korvaa tallennetta.','Restore and rollback failed. Do not close this view or overwrite the archive.') : tr('Tallennus tai avaaminen epäonnistui.','Saving or opening failed.');}
         finally{buttons.forEach(b=>b.disabled=false);}
       }
       button(saves,tr('Tallenna taulu','Save board'),()=>archiveAction(false));
@@ -197,7 +198,7 @@ function installEditor() {
   window.AstralClock08={
     plan:()=>!adventure && score?.at('magic',master)?.clip.plan || null,
     nativeTime,actorEntry,boardEnter(){if(!adventure || panel) mount();},
-    hide(){if(panel) panel.hidden=true;},
+    hide(){if(panel){panel.open=false;panel.hidden=true;}},
     empty:()=>!!score&&!score.clips.length
   };
   window.AstralClock07={mount,sample,sync,duration:()=>score?.duration};
