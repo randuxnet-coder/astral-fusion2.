@@ -77,3 +77,21 @@ newSession.clear=newLocal.clear;
 assert.equal(await reopened.restore(),true);
 assert.equal(newLocal.getItem('geometry'),'native-xyz');
 console.log('SCENE-CLOCK10b: invalid snapshots rejected before mutation; restore without clear passed');
+
+const protectedKeys=['astral.service.handoff.v1','astral.animation.quick.d05a.v1','astral.test.example.v1'];
+for(const k of protectedKeys){newLocal.setItem(k,'current');newSession.setItem(k,'current-session');}
+await reopened.save();
+const filtered=idb.records.get('board:dry');
+for(const k of protectedKeys){
+ assert.equal(filtered.local.some(([name])=>name===k),false);
+ assert.equal(filtered.session.some(([name])=>name===k),false);
+ filtered.local.push([k,'legacy']);
+ filtered.session.push([k,'legacy-session']);
+}
+idb.records.set('board:dry',filtered);
+assert.equal(await reopened.restore(),true);
+for(const k of protectedKeys){
+ assert.equal(newLocal.getItem(k),'current');
+ assert.equal(newSession.getItem(k),'current-session');
+}
+console.log('SCENE-CLOCK10e: protected keys survive legacy archive restore');
