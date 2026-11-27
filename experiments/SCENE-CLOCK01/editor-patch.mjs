@@ -4,10 +4,13 @@ import assert from 'node:assert/strict';
 import {schedule} from './schedule.mjs';
 import {ownership} from './ownership.mjs';
 import {arrange} from './arrange.mjs';
+import {boardArchive} from './board-archive.mjs';
 
 function installEditor() {
   const query = new URLSearchParams(location.search);
-  if (query.get('clock08') !== '1') return;
+  const portable=query.get('clock09')==='1' && window.AstralPreviewStorageUI03b?.isolated &&
+    ['terrain02','seikkailu01'].some(k=>query.get(k)==='1');
+  if (!portable && query.get('clock08') !== '1') return;
   const adventure = query.get('seikkailu01') === '1';
   if (adventure && !window.AstralPreviewStorageUI03b?.isolated) return;
   const fi = !document.documentElement.lang.startsWith('en');
@@ -17,6 +20,7 @@ function installEditor() {
     shark:{name:tr('Hai','Shark'),actors:['shark'],duration:78},
     ufo:{name:'UFO',actors:['magician','assistant','rabbit','ship'],duration:40}
   };
+  const archive=portable ? boardArchive(window.indexedDB,window.localStorage,window.sessionStorage,adventure?'adventure':'dry') : null;
   let serial=0, score=null, master=0, panel, seek, timer, rows, status, picker, start, play;
   function make(kind,at,template) {
     return {...template,id:'scene-'+(++serial),kind,start:at};
@@ -31,11 +35,14 @@ function installEditor() {
   }
   function nativeTime(t) {
     if (!score) return t;
-    return adventure ? (score.at('circus',t)?.time ?? 0) : 0;
+    return adventure ? (score.at('circus',t)?.time ?? 0) : (score.at('magic',t)?.time ?? 0);
   }
   function actorEntry(entry) {
     if (!score || adventure) return entry;
     const frame=score.at('actor/'+entry.id,master);
+    const magic=score.at('magic',master);
+    if(magic?.clip.actors.includes(entry.id) && (!frame||magic.clip.start>=frame.clip.start))
+      return {...entry,clock08Time:magic.time};
     return {...entry,clip:frame?.clip.motion ?? 'idle',clock08Time:frame?.time ?? 0,start:0};
   }
   function element(tag,parent,label) {
@@ -59,6 +66,8 @@ function installEditor() {
       score=next;
       status.textContent='';
       renderRows();
+      if(portable && !window.AstralAnimator.persistClock09({version:1,clips:score.clips}))
+        status.textContent=tr('Aikajana on käytössä, mutta tallennustila on täynnä.','Timeline is active but could not be saved.');
       window.AstralAnimator.previewAt(Math.min(master,next.duration));
       return true;
     } catch (error) {
@@ -95,10 +104,11 @@ function installEditor() {
   }
   function choices() {
     if(adventure) return Object.entries(templates);
-    return window.AstralAnimator.scene().entries.map(e=>{
+    const shows=portable?[['magic',{name:tr('Taikurin hattutemppu','Magician’s hat trick'),duration:12}]]:[];
+    return shows.concat(window.AstralAnimator.scene().entries.map(e=>{
       const name=window.AstralAnimationBridge?.resolve(e.id)?.name ?? e.id;
       return ['actor/'+e.id,{name:name+' · '+e.clip,actors:[e.id],duration:12,motion:e.clip}];
-    });
+    }));
   }
   function refreshPicker() {
     const selected=picker.value;
@@ -111,6 +121,19 @@ function installEditor() {
   function mount() {
     if (panel) {panel.hidden=false;refreshPicker();return;}
     score=arrange(adventure?['circus','shark','ufo'].map((kind,i)=>make(kind,[0,8,80][i],templates[kind])):[]);
+    const stored=portable && window.AstralAnimator.savedClock09();
+    let restoreError=false;
+    if(stored){
+      try {
+        if(stored.version!==1||!Array.isArray(stored.clips)) throw Error('version');
+        const restored=arrange(stored.clips);
+        for(const row of restored.clips){
+          if(!/^scene-\d+$/.test(row.id)) throw Error('id');
+          serial=Math.max(serial,Number(row.id.slice(6)));
+        }
+        score=restored;
+      } catch {restoreError=true;}
+    }
     panel=element('details',document.body);
     panel.id='astral-scene-clock08';
     panel.style.cssText='position:fixed;left:8px;bottom:76px;z-index:1401;background:#19232e;color:white;padding:8px;max-width:92vw;max-height:55vh;overflow:auto';
@@ -126,9 +149,42 @@ function installEditor() {
       if(!valid(start)) return;
       const item=choices().find(([key])=>key===picker.value);
       if(!item){status.textContent=tr('Lisää ensin hahmo animaattoriin.','Add an actor to the animator first.');refreshPicker();return;}
-      change([...score.clips,make(item[0],start.valueAsNumber,item[1])]);
+      let template=item[1];
+      if(item[0]==='magic'){
+        const actors=window.AstralAnimator.magicActors();
+        const existing=Object.values(actors).filter(Boolean).map(e=>e.id);
+        try{arrange([...score.clips,make('magic',start.valueAsNumber,{...template,actors:['magic',...existing]})]);}
+        catch{status.textContent=tr('Hahmo on jo käytössä tällä aikavälillä.','An actor is in use during this interval.');return;}
+        const data=window.AstralAnimator.importOpening09();
+        if(!data){status.textContent=tr('Hattutemppua ei voitu tuoda. Tarkista hahmojen määrä ja kiinnityspisteet.','Could not import the hat trick. Check actor capacity and sockets.');return;}
+        template={...template,...data};
+      }
+      change([...score.clips,make(item[0],start.valueAsNumber,template)]);
     });
     status=element('output',panel);status.setAttribute('aria-live','polite');
+    if(restoreError)status.textContent=tr('Tallennettua aikajanaa ei voitu lukea.','The saved timeline could not be read.');
+    if(archive){
+      const saves=element('div',panel);
+      async function archiveAction(restore){
+        const buttons=Array.from(saves.children);
+        buttons.forEach(b=>b.disabled=true);
+        try{
+          if(restore){
+            if(!window.confirm(tr('Avataanko tallennettu taulu tämän näkymän tilalle?','Replace this view with the saved board?'))) return;
+            if(await archive.restore()){location.reload();return;}
+            status.textContent=tr('Tälle maastolle ei ole tallennettua taulua.','No board saved for this terrain.');
+          } else {
+            window.AstralAnimator.previewAt(master);
+            if(!window.AstralAnimator.persistClock09({version:1,clips:score.clips})) throw Error('save');
+            await archive.save();
+            status.textContent=tr('Taulu ja aikajana tallennettu tähän selaimeen.','Board and timeline saved in this browser.');
+          }
+        }catch{status.textContent=tr('Tallennus tai avaaminen epäonnistui.','Saving or opening failed.');}
+        finally{buttons.forEach(b=>b.disabled=false);}
+      }
+      button(saves,tr('Tallenna taulu','Save board'),()=>archiveAction(false));
+      button(saves,tr('Avaa tallennettu taulu','Open saved board'),()=>archiveAction(true));
+    }
     const transport=element('div',panel);
     play=button(transport,tr('Toista / tauko','Play / pause'),()=>window.AstralAnimator.play());
     button(transport,tr('Alkuun','Reset'),()=>window.AstralAnimator.previewAt(0));
@@ -139,6 +195,7 @@ function installEditor() {
     refreshPicker();renderRows();sync(0);
   }
   window.AstralClock08={
+    plan:()=>!adventure && score?.at('magic',master)?.clip.plan || null,
     nativeTime,actorEntry,boardEnter(){if(!adventure || panel) mount();},
     hide(){if(panel) panel.hidden=true;},
     empty:()=>!!score&&!score.clips.length
@@ -157,7 +214,7 @@ function patch(name,edits) {
   if(name.endsWith('.js')) new vm.Script(src);
   fs.writeFileSync(path,src);
 }
-const runtime='(()=>{'+[schedule,ownership,arrange,installEditor].map(f=>f.toString()).join('\n')+'\ninstallEditor();})();';
+const runtime='(()=>{'+[schedule,ownership,arrange,boardArchive,installEditor].map(f=>f.toString()).join('\n')+'\ninstallEditor();})();';
 new vm.Script(runtime);
 patch('index.html',[['</body>','<script>'+runtime+'</script></body>']]);
 patch('animator-d05a.js',[
@@ -169,6 +226,32 @@ patch('animator-d05a.js',[
   ['function finish(){','function finish(){\n window.AstralClock08?.hide();'],
   ["enabled=true;panelMode='play';","enabled=true;window.AstralClock08?.boardEnter();panelMode='play';"],
   ['?.locate?.(timeline,previous),to=window.AstralSequencerD08b?.locate?.(timeline,t);','?.locate?.(timeline,window.AstralClock08?.nativeTime(previous) ?? previous),to=window.AstralSequencerD08b?.locate?.(timeline,window.AstralClock08?.nativeTime(t) ?? t);']
+]);
+patch('animator-d05a.js',[
+  ['let timeline=null,circus=null;', 'let timeline=null,circus=null,savedClock09=null;'],
+  ['sceneObjects.restore(raw.objects,raw.campfire);','savedClock09=raw.clock09 ?? null;sceneObjects.restore(raw.objects,raw.campfire);'],
+  ['timeline,circus}));}catch{}','timeline,circus,...(savedClock09?{clock09:savedClock09}:{})}));return true;}catch{return false;}'],
+  ['function createMagicShow(){\n if(!magicCreate())return false;', 'function makeMagicPlan09(){'],
+  [" if(!plan){message(tr('Näytöksen kiinnityspisteet puuttuvat.", " return plan;\n}\nfunction createMagicShow(){\n if(!magicCreate())return false;\n const plan=makeMagicPlan09();\n if(!plan){message(tr('Näytöksen kiinnityspisteet puuttuvat."],
+  ['function renderSequence(){', `function importOpening09(){
+ const before=magicActors();
+ if(entries.length+Object.values(before).filter(e=>!e).length>12)return null;
+ if(!magicCreate())return null;
+ const actors=magicActors();
+ const plan=openingPlan(window.AstralSequencerD08b,makeMagicPlan09());
+ if(!plan)return null;
+ const ground=window.AstralTerrainD14B?.sample;
+ for(const [role,entry] of Object.entries(actors)){
+   if(before[role]||!ground)continue;
+   const y=ground(entry.position[0],entry.position[2]);
+   if(Number.isFinite(y))entry.position[1]=y;
+ }
+ save();
+ return {actors:['magic',...Object.values(actors).map(e=>e.id)],plan};
+}
+function renderSequence(){`],
+  ["version:'D16V',magicCreate,","version:'D16V',importOpening09,savedClock09:()=>savedClock09,persistClock09:record=>{savedClock09=record;return save();},magicCreate,"],
+  ['?.frame?.(timeline,valid,t);','?.frame?.(window.AstralClock08?.plan?.() ?? timeline,valid,t);']
 ]);
 patch('02cz-3d.js',[
   ['const {seconds,dx,raise}=travel(entry,t);','const actorTime=entry.clock08Time ?? t;\n      const {seconds,dx,raise}=travel(entry,actorTime);'],
