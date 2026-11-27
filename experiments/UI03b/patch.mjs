@@ -12,7 +12,8 @@ fs.writeFileSync(menuPath,menu);cp.execFileSync(process.execPath,['--check',menu
 // Install preview-scoped storage before ANY native board script can run.
 const storage=fs.readFileSync('experiments/UI03b/preview-storage.js','utf8');
 const guard="(location.hostname.endsWith('-randuxnet-4977.vercel.app')||['127.0.0.1','localhost'].includes(location.hostname))&&['uiTest','sharkTest','placeTest'].every(k=>new URLSearchParams(location.search).get(k)==='1')";
-const inline='if('+guard+'){'+storage+'}\n';
+const diagnostic="if(new URLSearchParams(location.search).get('rabbitLoad')==='1'){document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:80px;left:8px;right:8px;z-index:2147483647;background:#142b40;color:white;padding:8px;font-size:12px';document.body.append(d);const check=()=>{const a=window.AstralAnimator;d.textContent='Pupujen testi: eristys '+(window.AstralPreviewStorageUI03b?.isolated?'OK':'PUUTTUU')+' / animaatio '+(a?'OK':'PUUTTUU')+' / 3D '+(window.AstralAnimationBridge?'OK':'PUUTTUU');if(a&&window.AstralPreviewStorageUI03b?.isolated&&window.AstralAnimationBridge)d.style.display='none';};check();setTimeout(check,3000);window.addEventListener('error',e=>{d.style.display='block';d.textContent='Käynnistysvirhe: '+e.message;});});}";
+const inline='if('+guard+'){'+storage+diagnostic+'}\n';
 // Validate the actual embedded script, not just its original source file.
 new vm.Script(inline,{filename:'ui03-preview-storage.inline.js'});
 assert.ok(html.includes('<head>'));html=once(html,'<head>','<head>\n<script id="ui03-preview-storage">'+inline+'</script>');
