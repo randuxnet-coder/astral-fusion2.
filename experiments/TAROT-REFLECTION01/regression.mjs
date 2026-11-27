@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import questions from '../../tarot-questions.mjs';
-import {combineReflection} from '../../lib/tarot-combination.mjs';
+import {combineReflection,spreadReflection} from '../../lib/tarot-combination.mjs';
 assert.equal(questions.length,78);
 for(const lang of ['fi','en']){
  const l=lang==='fi'?0:1;
@@ -21,3 +21,9 @@ for(const lang of ['fi','en']){
 for(const ids of [[0,0,1],[0,1,78],[0,1],[0,1,2.5]])assert.throws(()=>combineReflection(ids));
 assert.throws(()=>combineReflection([0,1,2],'xx'));
 console.log('TAROT-REFLECTION01: 1232 distinct major-minor pairs per language; mixed spread and invalid inputs checked');
+
+for(const lang of ['fi','en'])for(const ids of [[0,1,2],[22,23,24,25,26],[0,1,2,22,23,24,25,26]]){
+ const result=spreadReflection(ids,lang);
+ for(const id of ids){const q=questions[id][lang==='fi'?0:1];assert.equal(result.text.split(q).length,2);}
+ assert.equal(result.signature,ids.join('-'));
+}
