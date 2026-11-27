@@ -63,3 +63,18 @@ const rabbitScenes=[{id:'circus-r',start:0,duration:20,actors:['rabbit-1']},{id:
 assert.equal(placedFrame(rabbitScenes,5).owners.length,3);
 assert.equal(placedFrame(rabbitScenes,5).conflicts.length,0);
 console.log('ACTOR01 independent rabbits passed');
+
+import {actorGroups} from './groups.mjs';
+const groups=actorGroups(rabbits);
+groups.add('herd',['rabbit-1','rabbit-2','rabbit-3']);
+assert.throws(()=>groups.add('other',['rabbit-1']));
+groups.translate('herd',[10,0,0]);
+assert.deepEqual(rabbits.get('rabbit-1').position,[11,0,0]);
+groups.detach('herd','rabbit-2');
+groups.translate('herd',[1,0,0]);
+assert.deepEqual(rabbits.get('rabbit-2').position,[12,0,0]);
+assert.deepEqual(rabbits.get('rabbit-3').position,[14,0,0]);
+groups.dissolve('herd');
+assert.equal(rabbits.list().length,3);
+assert.equal(groups.list().length,0);
+console.log('ACTOR01b group cases passed');
