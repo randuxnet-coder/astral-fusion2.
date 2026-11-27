@@ -31,8 +31,11 @@ function indexed(){
   };
 }
 const idb=indexed(),local=storage(),session=storage();
-const dry=boardArchive(idb,local,session,'dry');
-const other=boardArchive(idb,local,session,'adventure');
+const isolation={isolated:true,scope:'tab',version:'UI03b'};
+assert.throws(()=>boardArchive(idb,local,session,'dry'),/requires isolated/);
+assert.throws(()=>boardArchive(idb,local,session,'dry',{isolated:true,scope:'origin',version:'UI03b'}),/requires isolated/);
+const dry=boardArchive(idb,local,session,'dry',isolation);
+const other=boardArchive(idb,local,session,'adventure',isolation);
 const key='astral.animation.scene.d05a.v1';
 assert.equal(await dry.restore(),false);
 await assert.rejects(dry.save(),/missing score/);
@@ -41,7 +44,7 @@ local.setItem('geometry','native-xyz');
 session.setItem('desk','1');
 await dry.save();
 const newLocal=storage(),newSession=storage();
-const reopened=boardArchive(idb,newLocal,newSession,'dry');
+const reopened=boardArchive(idb,newLocal,newSession,'dry',isolation);
 assert.equal(await reopened.restore(),true);
 assert.deepEqual(JSON.parse(newLocal.getItem(key)).clock09.clips,[]);
 assert.equal(newLocal.getItem('geometry'),'native-xyz');
