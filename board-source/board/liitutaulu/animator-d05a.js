@@ -9,7 +9,7 @@ const BRIDGE=()=>window.AstralAnimationBridge;
 // even if this exact approved build is later assigned to it.
 const TEST_PREVIEW_ENABLED=window.location.hostname.endsWith('-randuxnet-4977.vercel.app');
 const requestedCapacity=Number(new URLSearchParams(location.search).get('actorCapacity'));
-const ACTOR_CAPACITY=TEST_PREVIEW_ENABLED&&window.AstralStorageIsolation?.isolated===true&&[25,50,100,500,1000].includes(requestedCapacity)?requestedCapacity:12;
+const ACTOR_CAPACITY=TEST_PREVIEW_ENABLED&&window.AstralPreviewStorageUI03b?.isolated===true&&[25,50,100,500,1000].includes(requestedCapacity)?requestedCapacity:12;
 const KEY='astral.animation.scene.d05a.v1',FREQ='astral.animation.quick.d05a.v1';
 const button=(fi,enText)=>{const b=document.createElement('button');b.type='button';b.textContent=tr(fi,enText);return b};
 const wrap=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
