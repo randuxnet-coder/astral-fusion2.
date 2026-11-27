@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {instanceTransform} from './transform.mjs';
+import {terrainPosition} from './terrain.mjs';
+const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-9));
+near(instanceTransform().point([1,2,3]),[1,2,3]);
+const t=instanceTransform({position:[10,2,3],rotation:[0,Math.PI/2,0],scale:2});
+near(t.point([1,0,0]),[10,2,1]);
+near(t.vector([1,0,0]),[0,0,-2]);
+near(instanceTransform({rotation:[Math.PI/2,0,0]}).point([0,1,0]),[0,0,1]);
+near(instanceTransform({rotation:[0,0,Math.PI/2]}).point([1,0,0]),[0,1,0]);
+assert.throws(()=>instanceTransform({scale:0}));
+assert.throws(()=>t.point([NaN,0,0]));
+assert.deepEqual(terrainPosition([2,99,3],(x,z)=>x+z),[2,5,3]);
+assert.deepEqual(terrainPosition([2,99,3],(x,z)=>x+z,4),[2,9,3]);
+assert.throws(()=>terrainPosition([2,0,3],()=>undefined));
+console.log('PLACE01: 10 transform and terrain cases passed');
