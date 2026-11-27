@@ -15,6 +15,24 @@ function configureRabbitPreview() {
  if(url.href!==location.href)history.replaceState(history.state,'',url.href);
  window.AstralRabbitTerrainMode=q.get('rabbitTerrain')==='original'?'original':'dry';
 }
+// Run the embedded bootstrap against preview and production URLs in CI.
+for(const [host,query,mode] of [
+ ['sample-randuxnet-4977.vercel.app','rabbitLoad=1&actorCapacity=25&sharkTest=1','dry'],
+ ['sample-randuxnet-4977.vercel.app','rabbitLoad=1&actorCapacity=100&rabbitTerrain=original','original'],
+ ['sample-randuxnet-4977.vercel.app','rabbitLoad=1&actorCapacity=1000',undefined],
+ ['astral-fusion2-alfa.vercel.app','rabbitLoad=1&actorCapacity=25',undefined]
+]){
+ const location=new URL('https://'+host+'/liitutaulu/?'+query);
+ const window={};
+ let replacement;
+ const history={replaceState(_state,_title,url){replacement=new URL(url)}};
+ vm.runInNewContext('('+configureRabbitPreview.toString()+')()', {URL,location,window,history});
+ assert.equal(window.AstralRabbitTerrainMode,mode);
+ if(mode){
+  assert.equal(replacement.searchParams.get('view'),'3d');
+  assert.equal(replacement.searchParams.has('sharkTest'),false);
+ }else assert.equal(replacement,undefined);
+}
 const setup='<script id="actor05b-preview">('+configureRabbitPreview.toString()+')();</script>';
 html=once(html,'<script id="ui03-preview-storage">',setup+'<script id="ui03-preview-storage">');
 const source=fs.readFileSync('experiments/SHARK-TERRAIN02/site.js','utf8');new vm.Script(source);
