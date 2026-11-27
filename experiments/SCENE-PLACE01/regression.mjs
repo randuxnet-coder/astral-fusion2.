@@ -78,3 +78,12 @@ groups.dissolve('herd');
 assert.equal(rabbits.list().length,3);
 assert.equal(groups.list().length,0);
 console.log('ACTOR01b group cases passed');
+
+import {resolveEvents} from './events.mjs';
+const triggered=[{id:'flight',start:0,duration:20,actors:['rabbit-4']},{id:'hat',duration:10,actors:['rabbit-4'],trigger:{type:'delivered',actor:'rabbit-4',source:'flight'}}];
+const arrivalEvent={type:'delivered',actor:'rabbit-4',source:'flight',time:20};
+assert.equal(resolveEvents(triggered,[arrivalEvent],19).length,1);
+assert.equal(resolveEvents(triggered,[{...arrivalEvent,actor:'rabbit-5'}],20).length,1);
+assert.equal(resolveEvents(triggered,[arrivalEvent,{...arrivalEvent,time:21}],22)[1].start,20);
+assert.equal(placedFrame(resolveEvents(triggered,[arrivalEvent],20),20).owners[0].scene,'hat');
+console.log('PLACE03 event replay cases passed');
