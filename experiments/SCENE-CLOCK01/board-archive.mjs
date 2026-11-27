@@ -1,5 +1,6 @@
 // Named preview snapshots keep the board geometry and its animator record together.
-export function boardArchive(indexedDB, local, session, terrain) {
+export function boardArchive(indexedDB, local, session, terrain, isolation) {
+  if(isolation?.isolated!==true || isolation.scope!=='tab' || isolation.version!=='UI03b') throw Error('board archive requires isolated preview storage');
   const key='board:'+terrain;
   let opening;
   function db() {
