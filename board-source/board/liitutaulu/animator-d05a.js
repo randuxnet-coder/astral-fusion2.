@@ -1478,7 +1478,20 @@ async function d16eOpenPreset(kind){
  if(!ok)return {ok:false,reason:'scene-prerequisites-or-capacity'};
  panelMode='closed';renderPane();stop();t=0;redraw();togglePlay();
  return {ok:true,kind,sections:timeline?.sections?.length||0,duration:timelineLength()};
-}window.AstralAnimator=Object.freeze({
+}function addRabbitLoadBatch(count){
+ if(!TEST_PREVIEW_ENABLED||ACTOR_CAPACITY<=12||!Number.isInteger(count)||count<1||count>25||playing)return {added:0,total:entries.length};
+ const started=performance.now();let added=0;
+ for(let i=0;i<count&&entries.length<ACTOR_CAPACITY;i++){
+  const n=entries.length;
+  if(!addCharacter(window.AstralCity.rabbit(document.documentElement.lang==='en'),tr('Testipupu ','Test rabbit ')+(n+1),'hop'))break;
+  const e=getSelectedEntry();if(!e)break;
+  e.assetTag='rabbit';e.position=[(n%10)*.45-2,-.55,Math.floor(n/10)*.45];added++;
+ }
+ save();redraw();renderPane();
+ return {added,total:entries.length,elapsedMs:performance.now()-started};
+}
+window.AstralAnimator=Object.freeze({
+  addRabbitLoadBatch,
   version:'D16V',magicCreate,createMagicShow,magicStep,magicActors,openCity,openPresetD16E:d16eOpenPreset,enter:begin,exit:finish,add,importModel,addExisting,clip,addLayer,removeLayer,updateLayer,
   place:beginPlace,placeSelected,endPlace,play:togglePlay,previewAt:t2=>{stop();t=t2;redraw();},
   inspectRabbitHole,ensureSpectator4,
