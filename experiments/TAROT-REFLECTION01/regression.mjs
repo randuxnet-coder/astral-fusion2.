@@ -27,3 +27,16 @@ for(const lang of ['fi','en'])for(const ids of [[0,1,2],[22,23,24,25,26],[0,1,2,
  for(const id of ids){const q=questions[id][lang==='fi'?0:1];assert.equal(result.text.split(q).length,2);}
  assert.equal(result.signature,ids.join('-'));
 }
+
+import {readFileSync} from 'node:fs';
+import {patchQuestions} from '../../lib/tarot-reflection.mjs';
+import vm from 'node:vm';
+const html=readFileSync(new URL('../../tarot-original.html',import.meta.url),'utf8');
+const patched=patchQuestions(html);
+assert.ok(patched.includes('function spreadReflection(ids'));
+assert.ok(patched.includes('spreadReflection(drawn,inLang).text'));
+assert.equal(patchQuestions(patched),patched);
+for(const match of patched.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+ if(!/\bsrc\s*=|type\s*=/.test(match[1]))new vm.Script(match[2]);
+}
+console.log('Tarot HTML integration and script syntax checked');
