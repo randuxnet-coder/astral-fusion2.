@@ -12,16 +12,20 @@ export function boardArchive(indexedDB, local, session, terrain, isolation) {
     }).catch(error=>{opening=null;throw error;});
     return opening;
   }
+  // Preview-only exclusion; production still requires a complete allowlist.
+  function protectedKey(name){
+    return name==='astral.service.handoff.v1'||name==='astral.animation.quick.d05a.v1'||name.startsWith('astral.test.');
+  }
   function contents(storage){
     const values=[];
     for(let i=0;i<storage.length;i++){
       const name=storage.key(i);
-      if(name!==null) values.push([name,storage.getItem(name)]);
+      if(name!==null&&!protectedKey(name)) values.push([name,storage.getItem(name)]);
     }
     return values;
   }
   function replace(storage,values){
-    const wanted=new Map(values);
+    const wanted=new Map(values.filter(([name])=>!protectedKey(name)));
     for(const [name,value] of contents(storage)) if(!wanted.has(name)) storage.removeItem(name);
     for(const [name,value] of wanted) if(storage.getItem(name)!==value) storage.setItem(name,value);
   }
