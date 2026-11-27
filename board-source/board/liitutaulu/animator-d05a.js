@@ -8,6 +8,7 @@ const BRIDGE=()=>window.AstralAnimationBridge;
 // Test controls are deliberately absent from the public production alias,
 // even if this exact approved build is later assigned to it.
 const TEST_PREVIEW_ENABLED=window.location.hostname.endsWith('-randuxnet-4977.vercel.app');
+const ACTOR_CAPACITY=12;
 const KEY='astral.animation.scene.d05a.v1',FREQ='astral.animation.quick.d05a.v1';
 const button=(fi,enText)=>{const b=document.createElement('button');b.type='button';b.textContent=tr(fi,enText);return b};
 const wrap=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
@@ -25,7 +26,7 @@ function safeLoad(){
    timeline=window.AstralSequencerD08b?.sanitize?.(raw.timeline)||null;
    circus=window.AstralTentD08c1?.cleanTent?.(raw.circus)||null;window.AstralTentD08c1?.configure?.(circus);
    entries=raw.entries.filter(e=>e&&typeof e.id==='string'&&e.id.length<210&&presets().some(p=>p.id===e.clip))
-    .slice(0,12).map(e=>({id:e.id,clip:e.clip,start:Number.isFinite(e.start)?Math.max(0,Math.min(12,e.start)):0,
+    .slice(0,ACTOR_CAPACITY).map(e=>({id:e.id,clip:e.clip,start:Number.isFinite(e.start)?Math.max(0,Math.min(12,e.start)):0,
       ...BRIDGE().placement(e),jointTracks:window.AstralJointD07f?.sanitizeTracks?.(e.jointTracks)||[],motion:window.AstralCharacterMotionD07c?.sanitizeConfig(e.motion),
       motionBindings:window.AstralCharacterMotionD07c?.sanitizeBindings(e.motionBindings),
       scale:window.AstralAttachmentD08a?.cleanScale?.(e.scale)||1,
@@ -169,7 +170,7 @@ async function importModel(kind){
  return added;
 }
 function addCharacter(parts,label,clipId){
- if(entries.length>=12)return false;
+ if(entries.length>=ACTOR_CAPACITY)return false;
  stop();BRIDGE().restore();
  const actor=BRIDGE().insertCharacter(parts,label);
  if(!actor||!addExisting(actor.id))return false;
@@ -215,7 +216,7 @@ function addExisting(id){
  if(!actor)return false;
  const exists=entries.some(e=>e.id===id);
  if(!exists){
-  if(entries.length>=12){message(tr('Enintään 12 animaatiota.','Maximum 12 animations.'));return false;}
+  if(entries.length>=ACTOR_CAPACITY){message(tr('Enintään '+ACTOR_CAPACITY+' animaatiota.','Maximum '+ACTOR_CAPACITY+' animations.'));return false;}
   entries.push({id,clip:'idle',start:0,position:[0,0,0],rotation:[0,0,0],layers:[]});
  }
  focusActor(id);
@@ -923,7 +924,7 @@ function addAudience(){
  let changed=false;
  for(let i=0;i<3;i++){
   if(entries.some(e=>e.assetTag==='audience'&&e.audienceIndex===i))continue;
-  if(entries.length>=12)return changed;
+  if(entries.length>=ACTOR_CAPACITY)return changed;
   if(!addCharacter(api.audienceParts(i),tr('Katsoja ','Spectator ')+(i+1),'idle'))return changed;
   const e=getSelectedEntry();if(!e)return changed;
   e.assetTag='audience';e.audienceIndex=i;e.position=api.audiencePosition(circus,i);e.scale=1;e.followRoute=false;
@@ -938,7 +939,7 @@ function addAudience(){
 function ensureSpectator4(){
  const existing=entries.find(e=>e.assetTag==='audience'&&Number(e.audienceIndex)===3);
  if(existing&&BRIDGE()?.resolve(existing.id))return existing.id;
- if(!circus||entries.length>=12)return null;
+ if(!circus||entries.length>=ACTOR_CAPACITY)return null;
  const api=window.AstralCircusShowD08d,at=api?.audiencePosition?.(circus,3);
  if(!api||!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))return null;
  const previous={selected,focusedActorId,panelMode,time:t,playing};
@@ -985,7 +986,7 @@ async function setupCircus(){
  for(let i=0;i<api.MAX_PIGEONS;i++){
   const old=entries.find(e=>e.assetTag==='pigeon'&&e.pigeonIndex===i);
   if(old)continue;
-  if(entries.length>=12||!addCharacter(api.pigeonParts(i),tr('Kyyhky ','Pigeon ')+(i+1),'fly'))break;
+  if(entries.length>=ACTOR_CAPACITY||!addCharacter(api.pigeonParts(i),tr('Kyyhky ','Pigeon ')+(i+1),'fly'))break;
   const bird=getSelectedEntry();bird.assetTag='pigeon';bird.pigeonIndex=i;
   bird.position=api.pigeonRoute(circus,i)[0].slice();bird.scale=1;bird.followRoute=false;added++;
  }
