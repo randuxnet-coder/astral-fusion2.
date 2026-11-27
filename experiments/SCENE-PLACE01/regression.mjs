@@ -87,3 +87,18 @@ assert.equal(resolveEvents(triggered,[{...arrivalEvent,actor:'rabbit-5'}],20).le
 assert.equal(resolveEvents(triggered,[arrivalEvent,{...arrivalEvent,time:21}],22)[1].start,20);
 assert.equal(placedFrame(resolveEvents(triggered,[arrivalEvent],20),20).owners[0].scene,'hat');
 console.log('PLACE03 event replay cases passed');
+
+import {resourceSelector} from './resources.mjs';
+const pool=actorRegistry();
+pool.add({id:'near',model:'rabbit',position:[1,0,0]});
+pool.add({id:'delivered',model:'rabbit',position:[2,0,0]});
+const selector=resourceSelector(pool,{limit:3});
+const request={model:'rabbit',position:[0,0,0],radius:5};
+assert.equal(selector.acquire({...request,owner:'magic1',preferred:'delivered'}).actor.id,'delivered');
+assert.equal(selector.acquire({...request,owner:'magic2'}).actor.id,'near');
+assert.equal(selector.acquire({...request,owner:'magic3',create:()=>({id:'new',model:'rabbit',position:[0,0,0]})}).created,true);
+assert.equal(selector.acquire({...request,owner:'magic4',create:()=>({id:'extra',model:'rabbit'})}),null);
+assert.equal(selector.release('near','magic1'),false);
+assert.equal(selector.release('near','magic2'),true);
+assert.equal(selector.acquire({...request,owner:'magic4'}).actor.id,'near');
+console.log('ACTOR02 selection cases passed');
