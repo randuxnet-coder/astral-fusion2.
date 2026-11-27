@@ -14,3 +14,18 @@ assert.deepEqual(terrainPosition([2,99,3],(x,z)=>x+z),[2,5,3]);
 assert.deepEqual(terrainPosition([2,99,3],(x,z)=>x+z,4),[2,9,3]);
 assert.throws(()=>terrainPosition([2,0,3],()=>undefined));
 console.log('PLACE01: 10 transform and terrain cases passed');
+
+import {placement} from './placement.mjs';
+const original={position:[1,2,3]};
+const draft=placement(original);
+draft.update({position:[4,5,6]});
+assert.deepEqual(original.position,[1,2,3]);
+assert.throws(()=>draft.update({scale:-1}));
+assert.deepEqual(draft.preview().position,[4,5,6]);
+draft.cancel();
+assert.throws(()=>draft.confirm());
+const next=placement(original);
+const copy=next.preview();copy.position[0]=99;
+assert.deepEqual(next.confirm().position,[1,2,3]);
+assert.throws(()=>next.update({scale:2}));
+console.log('PLACE01c placement lifecycle passed');
