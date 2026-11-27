@@ -1,7 +1,7 @@
 name: Astral development checks
 on:
   push:
-    branches: [development]
+    branches: [development, 'release/tarot-q78-candidate*']
   pull_request:
     branches: [development]
   workflow_dispatch:
