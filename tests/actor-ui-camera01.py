@@ -451,6 +451,44 @@ def exercise_pilot(page, context, draw):
     page.locator("#menu-core01-close").click()
     stable(before,page.evaluate(STATE))
     if draw:
+        # Cover the remaining connected commands on a genuinely empty board.
+        # Choosing an edit mode is separate from changing geometry.
+        empty=page.evaluate(STATE)
+        page.locator("[data-root='edit']").click()
+        page.locator("[data-command='edit.draw']").click()
+        page.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+        assert page.evaluate(STATE)["draft"]==empty["draft"]
+        assert not page.locator("#menu-core01-panel").is_visible()
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.free']").click()
+        stable(empty,page.evaluate(STATE))
+        page.locator("[data-root='edit']").click()
+        page.locator("[data-command='edit.line']").click()
+        page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='line'")
+        client=context.new_cdp_session(page)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchMove",(x+70,y+40))
+        touch(client,"touchEnd")
+        page.wait_for_function("AstralBoard3D.getStatus().strokes===1")
+        drawn=page.evaluate(STATE)
+        assert len(drawn["draft"])==1 and len(drawn["draft"][0]["points"])==2,drawn["draft"]
+        page.locator("#menu-core01-done").click()
+        page.locator("[data-root='edit']").click()
+        page.locator("[data-command='edit.erase']").click()
+        page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase'")
+        assert page.evaluate("([x,y])=>document.elementFromPoint(x,y)===document.getElementById('astral-3d-canvas')",[x+40,y+23]),"line midpoint obstructed"
+        touch(client,"touchStart",(x+40,y+23))
+        touch(client,"touchEnd")
+        page.wait_for_function("AstralBoard3D.getStatus().strokes===0")
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.free']").click()
+        erased=page.evaluate(STATE)
+        assert erased["draft"]==empty["draft"] and erased["routes"]==empty["routes"]
+        assert not erased["input"]["drawArmed"]
+        assert not page.evaluate("document.getElementById('stage').inert")
+        # Existing freehand test now starts with an empty geometry again.
         page.locator("[data-root='edit']").click()
         page.locator("[data-command='edit.free']").click()
         assert not page.locator("#menu-core01-panel").is_visible()
@@ -505,6 +543,19 @@ def exercise_pilot(page, context, draw):
         assert not page.evaluate("document.getElementById('stage').inert")
         assert world_snapshot(page)==saved,"zoom or undo/redo changed saved world"
         print("MENU-CORE01L PASS zoom and edit history commands "+str(page.viewport_size),flush=True)
+        # Reset uses the native camera reset without creating a new plane.
+        saved=world_snapshot(page)
+        idle=page.evaluate(STATE)
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.zoomIn']").click()
+        page.wait_for_function("AstralTerrainNativeD14C.camera().zoom>1")
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.reset']").click()
+        camera=page.evaluate("AstralTerrainNativeD14C.camera()")
+        assert abs(camera["zoom"]-1)<1e-6 and abs(camera["yaw"]+.12)<1e-6 and abs(camera["pitch"]+.16)<1e-6,camera
+        stable(idle,page.evaluate(STATE))
+        assert world_snapshot(page)==saved
+        print("MENU-CORE01M PASS native draw line erase free camera and reset "+str(page.viewport_size),flush=True)
     # Delegate to the existing preset catalog, with one panel at a time.
     page.wait_for_function("!document.querySelector('[data-root=presets]').disabled")
     saved=world_snapshot(page)
