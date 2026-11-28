@@ -586,4 +586,19 @@ patch('02cz-3d.js',[["drawAllowed:actorUiDrawAllowed(),routeMode:","drawAllowed:
  }
 
 // MENU-CORE01E: a blank pilot workspace or explicit preset is not permission to load the legacy default city.
-patch('d16c-anchors.js',[["if(params.get('tyhja')==='1'||params.has('kohtaus')||params.get('uusi')==='1')return {ok:false,reason:'user-override'};","if(window.AstralMenuCorePilot||window.AstralPresetScope)return {ok:false,reason:'explicit-preset-required'};\n if(params.get('tyhja')==='1'||params.has('kohtaus')||params.get('uusi')==='1')return {ok:false,reason:'user-override'};"]]);
+patch('d16c-anchors.js',[["async function boot(){","async function boot(){\n if(window.AstralMenuCorePilot||window.AstralPresetScope)return {ok:false,reason:'explicit-preset-required'};"]]);
+
+ // Test the generated native boot body directly. Scope exits must precede
+ // any localStorage reads or native scene construction, even on an empty desk.
+ {
+  const source=fs.readFileSync(dir+'d16c-anchors.js','utf8');
+  const begin=source.indexOf('async function boot(){');
+  const end=source.indexOf('\nfunction decorate(){',begin);
+  assert.ok(begin>=0&&end>begin,'D16C boot boundaries');
+  const body=source.slice(begin,end);
+  for(const scope of [{AstralMenuCorePilot:true},{AstralPresetScope:'vehicle'},{AstralPresetScope:'house'},{AstralPresetScope:'circus'},{AstralPresetScope:'ufo'}]){
+   const result=await vm.runInNewContext(body+'\nboot()', {window:scope});
+   assert.equal(result.ok,false);assert.equal(result.reason,'explicit-preset-required');
+  }
+  console.log('MENU-CORE01E native initializer guard PASS 5 scopes');
+ }
