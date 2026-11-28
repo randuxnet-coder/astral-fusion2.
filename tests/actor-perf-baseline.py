@@ -22,7 +22,7 @@ READY = """window.AstralAnimator?.scene().mode === 'test' &&
     window.AstralPreviewStorageUI03b?.isolated === true &&
     window.AstralAnimationBridge?.previewActorCapacity === 100"""
 
-INIT = """() => {
+INIT = """(() => {
   const meter = {active:false, uploads:[], draws:[], bytes:0};
   window.__perfBase01 = meter;
   for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
@@ -45,10 +45,11 @@ INIT = """() => {
       }});
     }
   }
-}"""
+})()"""
 
 MEASURE = """async ({count,kind,samples}) => {
   const A=AstralAnimator,B=AstralAnimationBridge,M=window.__perfBase01;
+  if(!M||!Array.isArray(M.uploads)||!Array.isArray(M.draws))throw Error("PERF-BASE01 meter not initialized");
   const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve));
   const stats=a=>{
     if(!a.length)return null;
@@ -75,6 +76,7 @@ MEASURE = """async ({count,kind,samples}) => {
       if(B.status().ids.length!==count)throw Error('actor frame count');
     }
   }finally{M.active=false;}
+  if(!M.uploads.length||!M.draws.length||M.bytes<=0)throw Error("PERF-BASE01 missing WebGL samples");
   const measured={count,kind,clips,redraw:stats(redraw),
     redraw_and_two_raf:stats(cycle),bufferData_cpu:stats(M.uploads),
     draw_calls_cpu:stats(M.draws),uploaded_bytes:M.bytes};
@@ -131,6 +133,7 @@ def main():
             try:
                 page.goto(ORIGIN + ROUTE)
                 page.wait_for_function(READY)
+                assert page.evaluate("Boolean(window.__perfBase01 && !window.__perfBase01.active)"), "meter init failed"
                 assert page.evaluate("AstralAnimator.scene().entries.length") == 0
                 remaining = count
                 while remaining:
@@ -150,6 +153,7 @@ def main():
                         }""")
                         page.reload()
                         page.wait_for_function(READY)
+                        assert page.evaluate("Boolean(window.__perfBase01 && !window.__perfBase01.active)"), "meter reload failed"
                     row = page.evaluate(MEASURE, {"count":count,"kind":kind,"samples":args.samples})
                     print("PERF-BASE01 "+json.dumps(row, ensure_ascii=False), flush=True)
                 assert not errors, errors
