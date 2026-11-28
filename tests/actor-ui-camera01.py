@@ -18,6 +18,17 @@ STATE = """() => ({
   draft:JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')||'null')?.strokes||[]
 })"""
 
+def open_native_editor(page):
+    # The clean workdesk has its own preview canvas. Enter the existing
+    # native editor through the actual user-facing Edit 3D control.
+    page.wait_for_function("window.AstralK04W?.state().loaded")
+    edit = page.locator("#k04w-edit")
+    if edit.is_visible() and not page.evaluate("AstralK04W.state().edit"):
+        edit.click()
+        page.wait_for_function("AstralK04W.state().edit")
+    page.wait_for_function("document.getElementById('astral-3d-canvas')?.getBoundingClientRect().width > 0")
+
+
 def points(page):
     # Find a genuinely exposed part of the canvas, not an overlapping menu.
     return page.evaluate("""() => {
@@ -27,7 +38,17 @@ def points(page):
         for(let x=Math.max(20,r.left+24);x<Math.min(innerWidth-95,r.right-95);x+=22)
           if([[x,y],[x+40,y+20],[x+70,y+40],[x+85,y+25],[x+15,y+25]].every(([a,b])=>valid(a,b)))
             return {x,y};
-      throw Error('No exposed canvas gesture area');
+      const hits=[];
+      for(let y=Math.max(0,r.top+12);y<Math.min(innerHeight,r.bottom);y+=36)
+        for(let x=Math.max(0,r.left+12);x<Math.min(innerWidth,r.right);x+=36){
+          const el=document.elementFromPoint(x,y);
+          const tag=el?.tagName+'#'+el?.id;
+          if(!hits.includes(tag))hits.push(tag);
+        }
+      throw Error('No exposed canvas gesture area '+JSON.stringify({
+        rect:r.toJSON(), hits, viewport:[innerWidth,innerHeight],
+        desk:window.AstralK04W?.state(), body:document.body.className
+      }));
     }""")
 
 def touch(client, kind, *coords):
@@ -48,11 +69,13 @@ def exercise(page, context, rabbit):
     page.goto(ORIGIN+BASE+("&rabbitLoad=1&actorCapacity=100" if rabbit else ""))
     page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded")
     page.wait_for_function("window.AstralAnimator && window.AstralToolMode")
+    open_native_editor(page)
     if rabbit:
         page.wait_for_function("AstralAnimator.scene().mode==='test'")
         result=page.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
         assert result["added"]==1 and result["reason"]=="ok",result
     initial=page.evaluate(STATE)
+    print("ACTOR-UI-CAMERA01 initial "+json.dumps({"rabbit":rabbit,"input":initial["input"],"camera":initial["board"]["camera"]}),flush=True)
     assert initial["input"]["drawMode"]=="turn" and not initial["input"]["drawArmed"],initial["input"]
     assert initial["input"]["routeMode"]=="camera"
     client=context.new_cdp_session(page)
@@ -105,6 +128,7 @@ def exercise(page, context, rabbit):
         }""")
         page.reload()
         page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded && window.AstralToolMode")
+        open_native_editor(page)
         reload=page.evaluate(STATE)
         assert reload["input"]["drawMode"]=="turn" and not reload["input"]["drawArmed"],reload["input"]
         assert reload["board"]["strokes"]==drawn["board"]["strokes"]
