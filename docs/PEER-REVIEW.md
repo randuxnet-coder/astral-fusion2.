@@ -7,6 +7,8 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 | Kohde | Linkki |
 |---|---|
 | Uusin tässä katselmoinnissa varmennettu lähde | [4fbf9f9c509f05411af913901d397f2ec025fe38](https://github.com/randuxnet-coder/astral-fusion2./tree/4fbf9f9c509f05411af913901d397f2ec025fe38) · [CI #232](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46158430660) |
+| Uusin testattava ehdokas (ei vielä hyväksytty) | [2caaaec5](https://github.com/randuxnet-coder/astral-fusion2./tree/2caaaec56b004841326b0fb2c6558f6396009496) · [CI #240](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160644125) |
+| Omistajuussopimus (suunnitelma) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
 | Ainoa priorisoitu työjono | [ROADMAP.md](ROADMAP.md) |
@@ -22,6 +24,10 @@ Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rake
 ## Uusin kehitystarkistuspiste – MENU-CORE01M3
 
 MENU-CORE01M2 d54f01bd, CI [#238](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160132454) FAIL 6/7 browser, source/build 53/53 ja PERF 10/10 PASS. Pysty M PASS; vaaka suora viiva, pyyhintä ja vapaa piirto etenivät; legacy overlay clearance PASS. FAIL rivi 543 nimenomaan Valmis/Kamera jälkeen, jolloin legacy-palkit palautuivat canvasin päälle. MENU-CORE01M3 e2989e1e + 2caaaec56b004841326b0fb2c6558f6396009496: yhteinen canvas-tila säilyy matalassa vaakaruudussa piirrosta kameraan, legacy-ohjaimet saa näkyviin tilarivin Vanhat työkalut -kytkimellä, aktiivinen piirto/transaktio/modal/valikko estää kytkimen; natiivi animaatiotyötila säilyttää omat ohjaimet. Testit: sama vapaa piirto ja orbit, legacy auki/kiinni, geometrian säilyvyys. Vain editor-patch.mjs ja actor-ui-camera01.py muuttuneet; uusi CI avoin. 17/38 kytketty, 12 molemmissa asennoissa aiemmin varmennettu, M:n vaaka kokonaisuus kesken. Viimeinen vihreä palautus 4fbf9f9c. Vertaisarvio #202 historiallinen; D16C city/reload/saved/empty ja vehicle/rabbit nykyisessä #238 PASS. Täysi runtime R/W -graafi, historian salaisuustarkastus, shark 9/12 ja fyysinen testi avoinna. Ei uutta työjonoa, mergeä, taustakuva- tai tuotantomuutoksia.
+
+### Vertaisarvio – omistajuussopimus
+
+M3:n näkyvyyskorjaus ei vielä todista yksiselitteistä syöteomistajuutta: legacy-kytkin vaihtaa canvasFocus-arvon; stage.inert suojaa yhteistä paneelia, ei legacy-tilaa. Suunnitelma ja hyväksyntäehdot MENU-CORE01-OWN01 kohdassa [MENU-CORE01.md](MENU-CORE01.md). CI #240 tarkistushetkellä kesken, source/build ja pysty PASS, vaaka kesken. Ei uutta sovelluskoodimuutosta ennen tulosta ja merkittävän suunnitelman hyväksyntää.
 
 ## MENU-CORE01M2 (historia)
 
