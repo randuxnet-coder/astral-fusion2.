@@ -1089,6 +1089,70 @@ def exercise_pilot(page, context, draw):
     assert world_snapshot(page)==before
     assert not page.evaluate("AstralK055PSelection.status().armed")
     print("MENU-CORE01Q PASS native group, explicit pick/cancel and real XYZ touch "+str(page.viewport_size),flush=True)
+    # R: a magnet point is an explicit pick, never permission to draw.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    page.locator("[data-root='edit']").click()
+    assert not page.evaluate("AstralChalkboardB13A.state().selecting")
+    page.locator("[data-command='edit.magnet']").click()
+    page.wait_for_function("AstralChalkboardB13A.state().selecting && AstralMenuCore01.status().uiOwner==='native-tool'")
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || AstralActorUiCamera01.status().drawAllowed")
+    assert page.locator("#menu-core01-done").is_visible()
+    page.locator("[data-root='camera']").click()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    page.locator("#menu-core01-done").click()
+    page.wait_for_function("!AstralChalkboardB13A.state().selecting && AstralMenuCore01.status().uiOwner==='canvas'")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.magnet']").click()
+    page.wait_for_function("AstralChalkboardB13A.state().selecting && !document.getElementById('astral-3d-canvas').inert")
+    hit=page.wait_for_function("""() => {
+      const c=document.getElementById('astral-3d-canvas');
+      const strokes=JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')||'null')?.strokes||[];
+      for(const s of strokes){
+        const pts=s.points||[];
+        for(let i=1;i<pts.length;i++)for(const f of [.5,.35,.65,.2,.8,0,1]){
+          const p=AstralAnimationBridge.project(pts[i-1].map((v,k)=>v+(pts[i][k]-v)*f));
+          if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.depth<3.52&&document.elementFromPoint(p.x,p.y)===c)
+            return {x:p.x,y:p.y};
+        }
+      }
+      return false;
+    }""",timeout=3000).json_value()
+    client=context.new_cdp_session(page)
+    touch(client,"touchStart",(hit["x"],hit["y"]))
+    touch(client,"touchEnd")
+    page.wait_for_function("!AstralChalkboardB13A.state().selecting && AstralChalkboardB13A.state().point?.length===3 && AstralMenuCore01.status().uiOwner==='canvas'")
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || AstralActorUiCamera01.status().drawAllowed")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    print("MENU-CORE01R PASS magnet touch, cancel and camera ownership "+str(page.viewport_size),flush=True)
+    # Transform reuses the already-selected native object and K055N transaction.
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.transform']").click()
+    group=page.locator("#astral-group-dialog")
+    group.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-modal' && AstralK055NUI.status().open")
+    assert not page.evaluate("AstralK055NScene.status().active")
+    assert page.locator("dialog[open]").count()==1
+    assert world_snapshot(page)==before
+    page.locator("#k055n-dx").fill("0.2")
+    page.locator("#k055n-preview").click()
+    page.wait_for_function("AstralK055NScene.status().active && AstralMenuCore01.status().transaction")
+    assert world_snapshot(page)==before,"uncommitted transform changed saved world"
+    assert page.evaluate(STATE)["board"]["undoCount"]==idle["board"]["undoCount"]
+    page.locator("#k055n-cancel").click()
+    page.wait_for_function("!AstralK055NScene.status().active")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    page.locator("#k055n-preview").click()
+    page.wait_for_function("AstralK055NScene.status().active")
+    group.get_by_role("button",name="Sulje",exact=True).first.click()
+    page.wait_for_function("!AstralK055NScene.status().active && AstralMenuCore01.status().uiOwner==='canvas'")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    print("MENU-CORE01R PASS native XYZ preview, cancel and close rollback "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
     before=world_snapshot(page)
