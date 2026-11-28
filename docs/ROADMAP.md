@@ -21,7 +21,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
 | Eristetty ACTOR05d–f | d9c910f4, PR #5 avoin; 53/53 rakennusvaihetta, preview READY |
 | Käyttäjän pupukoe | Maastokontakti ja valikko hyväksytty pääosin; 100 eri animaatioissa toimii mutta raskas; tunneli puuttuu valikosta; tarkka FPS ja laitemalli avoinna |
-| PERF-BASE01 | 27d46e74; CI 46128645315: lähde ja rakennus hyväksytty, Chromium asennus onnistui, mittaus epäonnistui: mittausolio undefined. Ei lähtötason numeroita vielä. |
+| PERF-BASE01 | 918cd77d; mittausolion käynnistys korjattu, 6/6 synteettistä tapausta PASS. CI 46130159656 käynnissä; varsinaiset lähtötason numerot vielä avoinna. |
 | Tuotanto | Viimeksi varmennettu 864d7fb5, Tarot-julkaisu; ei muutosta tässä tiekartassa |
 
 Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astral-fusion2-alfa-a8vdyg0ri-randuxnet-4977.vercel.app/liitutaulu/?uiTest=1&sharkTest=1&placeTest=1&actorCapacity=100&rabbitLoad=1).
@@ -34,7 +34,7 @@ Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpo
 | Prioriteetti / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin / tehtävän sisältö | Perustelu / riippuvuus |
 |---|---|---|---|---|
 | 01 P0-P2 | Projektin eheys ja palautuspisteet | JATKUVA | Yhteinen muisti, 53 rakennusvaiheen eheys, nopea testaus ja palautuspisteet | Toimintaehto kaikille tehtäville, ei loputon estävä työpaketti. |
-| 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | ESTYNYT | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | Korjaa mittausolion käynnistys, säilytä vertailukelpoinen lähtötaso. |
+| 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | TYÖSSÄ | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | Korjaa mittausolion käynnistys, säilytä vertailukelpoinen lähtötaso. |
 | 03 ACTOR-UI | Valinta, vapaa kamera ja integraatio | OSITTAIN | Index-valinnan ja keltaisten viivojen syyn tutkinta; kamera-asetusten säilyvyys; PR #5 regressiot ja hallittu integraatio | Uusi sijoittelu riippuu luotettavasta valinnasta ja kamerasta. |
 | 04 UFO-ENTRY | UFO-esityksen käynnistysvirhe | OSITTAIN | Etusivun UFO-käynnistysvirhe; Facebookin sisäinen selain; testaa esityksen 120 s kokonaisuus | Julkinen aiemmin havaittu käyttöeste; toista ennen korjaamista. |
 | 05 MAINT-3D | Huollon ja liitutaulun tiedon eheys | OSITTAIN | Huolto → puhdas liitutaulu → palautus, alkuperäinen ja muokattu osa erikseen, regressiot | Kohdennettu regressiovarmennus suojaa jo toimivaa reaktoria. |
