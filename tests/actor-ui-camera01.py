@@ -474,6 +474,37 @@ def exercise_pilot(page, context, draw):
         after=page.evaluate(STATE)
         stable(idle,after)
         assert idle["board"]["camera"]["eye"]!=after["board"]["camera"]["eye"],"pilot return to camera did not orbit"
+    # Existing shared commands need their own acceptance checks; a green
+    # aggregate navigation case alone is not evidence that every command works.
+    if draw:
+        saved=world_snapshot(page)
+        idle=page.evaluate(STATE)
+        zoom=page.evaluate("AstralTerrainNativeD14C.camera().zoom")
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.zoomIn']").click()
+        page.wait_for_function("before => AstralTerrainNativeD14C.camera().zoom > before",arg=zoom)
+        enlarged=page.evaluate("AstralTerrainNativeD14C.camera().zoom")
+        assert not page.locator("#menu-core01-panel").is_visible()
+        stable(idle,page.evaluate(STATE))
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.zoomOut']").click()
+        page.wait_for_function("before => AstralTerrainNativeD14C.camera().zoom < before",arg=enlarged)
+        assert abs(page.evaluate("AstralTerrainNativeD14C.camera().zoom")-zoom)<1e-6
+        stable(idle,page.evaluate(STATE))
+        page.locator("[data-root='edit']").click()
+        page.locator("[data-command='edit.undo']").click()
+        page.wait_for_function("n => AstralBoard3D.getStatus().strokes === n-1",arg=idle["board"]["strokes"])
+        assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+        assert page.evaluate(STATE)["routes"]==idle["routes"]
+        page.locator("[data-root='edit']").click()
+        page.locator("[data-command='edit.redo']").click()
+        page.wait_for_function("n => AstralBoard3D.getStatus().strokes === n",arg=idle["board"]["strokes"])
+        restored=page.evaluate(STATE)
+        assert restored["draft"]==idle["draft"],"redo did not restore original XYZ drawing"
+        assert not restored["input"]["drawArmed"]
+        assert not page.evaluate("document.getElementById('stage').inert")
+        assert world_snapshot(page)==saved,"zoom or undo/redo changed saved world"
+        print("MENU-CORE01L PASS zoom and edit history commands "+str(page.viewport_size),flush=True)
     # Delegate to the existing preset catalog, with one panel at a time.
     page.wait_for_function("!document.querySelector('[data-root=presets]').disabled")
     saved=world_snapshot(page)
