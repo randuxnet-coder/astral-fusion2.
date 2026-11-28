@@ -947,6 +947,47 @@ def exercise_pilot(page, context, draw):
     assert page.evaluate("AstralAnimator.scene()")==scene
     stable(idle,page.evaluate(STATE))
     print("MENU-CORE01N PASS outfits and motions native ownership "+str(page.viewport_size),flush=True)
+    # D14n and D14f are the original camera controls, not another camera.
+    before=world_snapshot(page)
+    scene=page.evaluate("AstralAnimator.scene()")
+    cam=page.evaluate("AstralBoard3D.getStatus().camera")
+    arch=page.evaluate("AstralArchitectD14N.status()")
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.views']").click()
+    views=page.locator("#astral-architect-panel-d14n")
+    views.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert page.evaluate("AstralBoard3D.getStatus().camera")==cam
+    assert page.evaluate("AstralArchitectD14N.status()")==arch
+    assert not page.locator("#menu-core01-panel").is_visible()
+    page.locator("[data-root='camera']").click()
+    assert not views.is_visible()
+    page.locator("[data-command='camera.find']").click()
+    finder=page.locator("#astral-viewer-drawer-d14f")
+    finder.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert page.locator("#astral-viewer-select-d14f").is_visible()
+    assert not views.is_visible() and not page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("AstralBoard3D.getStatus().camera")==cam
+    assert page.evaluate("AstralAnimator.scene()")==scene
+    page.locator("#astral-viewer-close-d14f").click()
+    page.wait_for_function("document.getElementById('astral-viewer-drawer-d14f').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    assert world_snapshot(page)==before
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.views']").click()
+    views.wait_for(state="visible")
+    views.get_by_role("button",name="Etu",exact=True).click()
+    page.wait_for_function("AstralArchitectD14N.status().enabled && AstralArchitectD14N.status().view==='front'")
+    assert page.evaluate("AstralBoard3D.getStatus().camera")!=cam
+    assert world_snapshot(page)==before
+    views.get_by_role("button",name="Poistu tarkastelusta",exact=True).click()
+    page.wait_for_function("!AstralArchitectD14N.status().enabled && document.getElementById('astral-architect-panel-d14n').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.free']").click()
+    assert page.evaluate("AstralAnimator.scene()")==scene
+    assert world_snapshot(page)==before
+    stable(idle,page.evaluate(STATE))
+    print("MENU-CORE01O PASS native camera views and finder ownership "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
     before=world_snapshot(page)
