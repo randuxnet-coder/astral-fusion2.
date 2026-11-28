@@ -168,6 +168,8 @@ def exercise_city(page, context):
     orbited=page.evaluate(STATE)
     stable(initial,orbited)
     assert initial["board"]["camera"]["eye"]!=orbited["board"]["camera"]["eye"],"city orbit did not move camera"
+    # Native turn mode changes projection zoom, not necessarily eye distance.
+    camera_before=page.evaluate("AstralTerrainNativeD14C.camera()")
     p=points(page);x,y=p["x"],p["y"]
     touch(client,"touchStart",(x+15,y+25),(x+40,y+20))
     touch(client,"touchMove",(x,y),(x+85,y+25))
@@ -175,7 +177,9 @@ def exercise_city(page, context):
     page.wait_for_timeout(120)
     zoomed=page.evaluate(STATE)
     stable(orbited,zoomed)
-    assert abs(orbited["board"]["camera"]["distance"]-zoomed["board"]["camera"]["distance"])>1e-6,"city pinch did not zoom"
+    camera_after=page.evaluate("AstralTerrainNativeD14C.camera()")
+    print("STAB-INPUT04 city pinch "+json.dumps({"before":camera_before,"after":camera_after}),flush=True)
+    assert camera_after["zoom"]>camera_before["zoom"]+1e-6,"city pinch did not increase native projection zoom"
     p=points(page);x,y=p["x"],p["y"]
     touch(client,"touchStart",(x,y))
     touch(client,"touchMove",(x+40,y+20))
@@ -429,15 +433,20 @@ def exercise_pilot(page, context, draw):
     assert not page.locator("#menu-core01-panel").is_visible()
     # The pilot has reserved layout space; it is not painted over the stage.
     assert page.evaluate("document.getElementById('stage').getBoundingClientRect().bottom <= document.getElementById('menu-core01-status').getBoundingClientRect().top + 1")
+    assert not page.evaluate("document.getElementById('stage').inert")
     page.locator("[data-root='camera']").click()
     assert page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("document.getElementById('stage').inert")
     page.locator("[data-root='camera']").click()
     assert not page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("document.getElementById('stage').inert")
     stable(before,page.evaluate(STATE))
     page.locator("[data-root='camera']").click()
     assert page.locator("#menu-core01-panel").is_visible()
     page.locator("[data-root='edit']").click()
     assert page.locator("#menu-core01-panel").is_visible()
+    assert page.locator("[data-root='edit']").get_attribute("aria-expanded")=="true"
+    assert page.locator("[data-root='camera']").get_attribute("aria-expanded")=="false"
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
     page.locator("#menu-core01-close").click()
     stable(before,page.evaluate(STATE))
