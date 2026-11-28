@@ -19,7 +19,11 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01H1
+## Uusin kehitystarkistuspiste – MENU-CORE01I
+
+MENU-CORE01H1 545c3651, CI [#220](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46152908139) SUCCESS: source/build 53/53, browser 7/7, PERF PASS. D16B close open true→false, display block→none, rect 0, dialogit 0 molemmissa asennoissa; native animation workspace enter/exit PASS. Käyttäjän OK. MENU-CORE01I 5f4d9972 + c1bc51438981b332ef14853f966fadbe4b3b939e: yhteiseen Animoi-valikkoon Aikajana ja Kohtausketju nykyisillä natiivin animaattorin tab-käsittelijöillä, tarvittaessa avataan työtila eksplisiittisestä komennosta, ei automaattista toistoa. Handoff estetään kesken muokkauksen/toiston. Testit molemmissa asennoissa, raidat/aikajana/geometria/reitit säilyvät. Vain editor-patch.mjs ja actor-ui-camera01.py muuttuneet; uusi CI vahvistamatta. Palautus 545c3651. Reitin muokkaus, muut alavalikot, haialtaan auditointi 9/12, runtime R/W -kartta ja fyysinen hyväksyntä avoinna. Ei mergeä tai tuotantopäivitystä.
+
+## MENU-CORE01H1 (historia)
 
 MENU-CORE01H 39069567, CI [#218](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46152236208) FAIL: source/build 53/53 ja perf PASS, browser 5/7. Molemmat pilotit G-katalogi/paluu ja D16B-dialogin avaus PASS; rivi 525 Sulje-painalluksen jälkeen näkyvyysassertio FAIL. Animoi-osuus ei saavutettu. Tarkka mekanismi open/CSS/close-kohde ei varmennettu. MENU-CORE01H1 9a8ec751 + 545c3651844e8efaa17f9f368356a84950060c07: pilotin alkuperäiselle D16B Sulje-painikkeelle vakaa ID, natiivi close säilytetty ja stopPropagation pilotissa, suljetun dialogin display:none -sääntö vain pilotissa. Testi kirjaa open/display/rect ennen ja jälkeen, vaatii !open, hidden ja nolla avointa dialogia. Ei testin lieventämistä. Git-vertailu vain editor-patch.mjs ja actor-ui-camera01.py. Uusi CI vahvistamatta. Viimeinen vihreä/palautus af412933 (#216), H1 lähtö 39069567. Ei mergeä, fyysistä testiä tai tuotantopäivitystä.
 
