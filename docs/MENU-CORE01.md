@@ -77,3 +77,11 @@ Auditointi 46136309476: build 53/53 ja esiasetusten rekisteri/reititys 33/33 PAS
 - 7d2ced12: ensimmäinen Kamera/Muokkaa-pilotti nykyisessä UI01c-koodissa. Vain erillinen preview-reitti menuCore=1, oma tab-tallennusnimiavaruus ja paikallisen API:n suojaus; ei tuotantoa. Viiden päävalikon palkki varaa 86 px status- ja navigointialueen; yksi dialogi, Kamera ja Muokkaa toimivat ensimmäisessä vaiheessa; kolme muuta päävalikkoa pois käytöstä pilotissa, alkuperäiset työkalut säilytetty. Kamera/zoom/reset, vapaa piirto/suora viiva/pyyhi, kumoa/toista natiiveihin käsittelijöihin. Keskeneräisen transaktion tarkistus; aktiivisen piirron erillinen Valmis · Kamera -painike. Ei geometrian uutta moottoria.
 - 617f6fc5 / ec7a0314: rekisterin testimäärä päivitetty, pilotin pysty- ja vaakaselaintestit, valikon avaus/sulkeminen ilman geometriamuutosta, todellinen kosketuspiirto ja paluu kameraan, dynaamisesti katoavan K04W-painikkeen käsittely ilman force-clickiä. CI vielä avoinna. Rajattu pilotti ei ole kaikkien valikkojen valmis integraatio, native-kohteet ja todellinen kosketettavuus varmennettava.
 - Palautuspiste 8114afde; viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutosta.
+
+## 8. MENU-CORE01D – pilotin käynnistysjärjestys
+
+CI 46136871567 (ec7a0314): lähdekoodi PASS, 53/53 rakennusvaihetta, 38 komentomääritystä / 84 valikkosiirtymää PASS, esiasetukset 33/33 PASS, diagnostiikka 9/12. Pilotin selaintesti epäonnistui 20 s käynnistysodotuksessa ennen ensimmäistä painallusta. Suorituskykytesti ohitettiin epäonnistuneen portin vuoksi. Ei käyttöliittymän hyväksyntää.
+
+- 831bdd96: mahdollisen defer-käynnistysjärjestysvirheen korjaus: odota window load ja tarkista rekisteri sekä eristetty tallennus ennen pilotin käynnistystä. Rakennukseen lisätty neljä testiä aidosta generoidusta scope- ja storage-ehdosta (preview, tuotanto, normaali ja sekoitettu reitti), ei vielä CI-varmennettu.
+- 37a2f1fb: käynnistysvirheen diagnostiikka erottaa reitin, storage-eristyksen, politiikan, paneelin, 3D-tilan ja scriptit; sivun JS-virheet tulostetaan epäonnistumisessa.
+- Käynnistysjärjestys on perusteltu epäily, ei vielä todettu yksinomainen juurisyy. Uusi CI avoinna. Älä siirrä Mallit/Animoi/Esiasetukset ennen Camera/Edit-pilotin varmennusta. Palautuspiste ec7a0314; viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutoksia.
