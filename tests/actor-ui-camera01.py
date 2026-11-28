@@ -626,8 +626,13 @@ def exercise_pilot(page, context, draw):
                 actual>0 && Math.abs(stored-actual)<0.5;
             }""",timeout=3000)
             page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+            assert page.evaluate("""() => {
+              const dock=document.getElementById('cz-dock').getBoundingClientRect();
+              const status=document.getElementById('menu-core01-status').getBoundingClientRect();
+              return dock.height>0 && dock.bottom<=status.top+1;
+            }"""),"legacy dock overlaps shared status/menu area"
             hit=page.evaluate("""() => {
-              const c=document.getElementById('astral-3d-canvas'),wrap=document.getElementById('board-wrap'),r=c.getBoundingClientRect();
+              const c=document.getElementById('astral-3d-canvas'),wrap=document.getElementById('menu-core01-input-guard'),r=c.getBoundingClientRect();
               for(let y=Math.max(0,r.top)+12;y<Math.min(innerHeight,r.bottom)-12;y+=4)
                 for(let x=Math.max(0,r.left)+12;x+40<Math.min(innerWidth,r.right)-12;x+=4){
                   if([0,5,10,15,20,25,30,35,40].every(dx=>[0,-4,4].every(dy=>document.elementFromPoint(x+dx,y+dy)===wrap)))
@@ -635,7 +640,7 @@ def exercise_pilot(page, context, draw):
                 }
               return null;
             }""")
-            assert hit is not None,"no exposed inert canvas background segment after layout settles"
+            assert hit is not None,"no exposed neutral input guard segment after layout settles"
             ownership_snapshot(page,"legacy-selector-before-actual-probe")
             old=page.evaluate(STATE)
             old_scene=page.evaluate("AstralAnimator.scene()")
@@ -650,12 +655,13 @@ def exercise_pilot(page, context, draw):
             observed=ownership_snapshot(page,"legacy-selector-after-probe")
             actual=[e for e in observed["events"] if e["pointer"]=="touch" and e["type"] in ("pointerdown","pointerup")]
             assert [e["type"] for e in actual]==["pointerdown","pointerup"],actual
-            assert all(e["target"]=="board-wrap" for e in actual),actual
-            print("OWN01B1 verified actual blocked touch "+json.dumps({"hit":hit,"actual":actual}),flush=True)
+            assert all(e["target"]=="menu-core01-input-guard" for e in actual),actual
+            print("OWN01B2 verified actual neutral guard touch "+json.dumps({"hit":hit,"actual":actual}),flush=True)
             toggle.click()
             assert toggle.get_attribute("aria-pressed")=="false"
             assert not page.locator("#board-3d-choice").is_visible()
             page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+            assert not page.locator("#menu-core01-input-guard").is_visible()
             ownership_snapshot(page,"legacy-selector-closed")
             old=page.evaluate(STATE)
             p=points(page);x,y=p["x"],p["y"]
@@ -687,6 +693,7 @@ def exercise_pilot(page, context, draw):
             page.locator("#b5-3d-erase").click()
             page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase' && AstralMenuCore01.status().uiOwner==='native-tool' && !document.getElementById('astral-3d-canvas').inert")
             assert page.locator("#menu-core01-done").is_visible()
+            assert not page.locator("#menu-core01-input-guard").is_visible()
             assert world_snapshot(page)==saved
             ownership_snapshot(page,"legacy-native-eraser-handoff")
             page.locator("#menu-core01-done").click()
