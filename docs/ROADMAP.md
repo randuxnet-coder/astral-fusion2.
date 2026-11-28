@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.1 · 28.11.2026
+Versio 1.2 · 28.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
@@ -36,7 +36,7 @@ Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpo
 |---|---|---|---|---|
 | 01 P0-P2 | Projektin eheys ja palautuspisteet | JATKUVA | Yhteinen muisti, 53 rakennusvaiheen eheys, nopea testaus ja palautuspisteet | Toimintaehto kaikille tehtäville, ei loputon estävä työpaketti. |
 | 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | OSITTAIN | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | CI-lähtötaso valmis, fyysinen mittaus vielä avoinna; siirry ACTOR-UI:hin, puhelinmittaus ennen suorituskykyoptimointia. |
-| 03 ACTOR-UI | Valinta, vapaa kamera ja integraatio | TYÖSSÄ | Käyttäjän kuva: keltaiset viivat syntyivät luvatta piirtäessä kameraa käännettäessä. Kamera oletuksena; eksplisiittiset muokkaustilat, kuvaava kohdenimi indexin sijaan, kamera-asetusten säilyvyys ja PR #5 regressiot. 36743eed: CI 46132326297 SUCCESS; 53/53 rakennusvaihetta, 25/25 policy-testiä, Chromiumin normal board + rabbit preview -kosketustestit PASS, PERF-BASE01 uusinta PASS; fyysinen ja kaikkien työkalujen elinkaaritesti avoinna. Käyttäjätesti 28.11. epäonnistui: piirrosta ei päässyt takaisin pupujen testaukseen; ajoneuvovalikko peittää ohjaimia. RETURN01 ba2cbc16: selaintesti 46133587833 osoitti nimikirjoituksen peittävän Animoi-paluupainikkeen. PRESET01 a9ee1bdf: käyttäjän hyväksymä yhteinen Esiasetukset-valikko, 8 rekisterikohtaa (7 avattavaa testitilaa, seikkailu kehitteillä), korjattu nimikirjoituksen sijainti, erilliset testitilat ja paluupolku. Rakennus ja selaintestit avoinna. Kaikkien esiasetusten varsinaista käynnistystä ei vielä varmennettu. | Uusi sijoittelu riippuu luotettavasta valinnasta ja kamerasta. |
+| 03 ACTOR-UI | Valinta, vapaa kamera ja integraatio | TYÖSSÄ | Käyttäjän kuva: keltaiset viivat syntyivät luvatta piirtäessä kameraa käännettäessä. Kamera oletuksena; eksplisiittiset muokkaustilat, kuvaava kohdenimi indexin sijaan, kamera-asetusten säilyvyys ja PR #5 regressiot. 36743eed: CI 46132326297 SUCCESS; 53/53 rakennusvaihetta, 25/25 policy-testiä, Chromiumin normal board + rabbit preview -kosketustestit PASS, PERF-BASE01 uusinta PASS; fyysinen ja kaikkien työkalujen elinkaaritesti avoinna. Käyttäjätesti 28.11. epäonnistui: piirrosta ei päässyt takaisin pupujen testaukseen; ajoneuvovalikko peittää ohjaimia. RETURN01 ba2cbc16: selaintesti 46133587833 osoitti nimikirjoituksen peittävän Animoi-paluupainikkeen. PRESET01 a9ee1bdf: käyttäjän hyväksymä yhteinen Esiasetukset-valikko, 8 rekisterikohtaa (7 avattavaa testitilaa, seikkailu kehitteillä), korjattu nimikirjoituksen sijainti, erilliset testitilat ja paluupolku. CI 46134608770: 53/53 rakennusvaihetta ja 29/29 rekisteri-/reititystestiä hyväksytty; selaintesti epäonnistui Muokkaa 3D -painikkeen klikkauksessa. MENU-CORE01 käyttäjän hyväksymä yhteinen valikkoarkkitehtuuri ja neljä korjattua esiasetusluokkaa, suunnittelu ennen uutta koodia. Kaikkien esiasetusten varsinaista käynnistystä ei vielä varmennettu. | Uusi sijoittelu riippuu luotettavasta valinnasta ja kamerasta. |
 | 04 UFO-ENTRY | UFO-esityksen käynnistysvirhe | OSITTAIN | Etusivun UFO-käynnistysvirhe; Facebookin sisäinen selain; testaa esityksen 120 s kokonaisuus | Julkinen aiemmin havaittu käyttöeste; toista ennen korjaamista. |
 | 05 MAINT-3D | Huollon ja liitutaulun tiedon eheys | OSITTAIN | Huolto → puhdas liitutaulu → palautus, alkuperäinen ja muokattu osa erikseen, regressiot | Kohdennettu regressiovarmennus suojaa jo toimivaa reaktoria. |
 | 06 MULTI-PLACE01 | Vapaa, satunnainen ja ryhmitetty sijoittelu | SUUNNITTELU | Yksittäinen tähtäinsijoitus, piirretty alue, esikatselu, hyväksyntä, itsenäiset kopiot ja ryhmät | Seuraava suuri ominaisuus; hyväksy suunnitelma ennen koodia, välttämättömät magneettiriippuvuudet mukaan. |
@@ -59,9 +59,30 @@ Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpo
 
 Uudet tavoitteet lisätään tähän samaan taulukkoon pysyvällä ID:llä ja IDEA-tilalla, perusteluineen. Prioriteetti voidaan muuttaa ilman ID:n vaihtamista. Hyväksytyt tavoitteet merkitään HYVÄKSYTTY-tilaan, ei poisteta historiasta.
 
-### ACTOR-UI-PRESET01 – hyväksytty valikkoperiaate
+### MENU-CORE01 – kasvavan käyttöliittymän yhteinen arkkitehtuuri
 
-Yksi Esiasetukset-valikko nykyisen Sirkusesitys-painikkeen paikalle. Esitykset / Ympäristöt / Testit; yksittäiset objektit Mallit-valikossa, muokkaustoiminnot Työkalut-valikossa. Uudet esiasetukset samaan rekisteriin. Valikko suljettuna oletuksena; avaaminen/valinta ei muuta geometriaa tai aktivoi työkalua. Erillinen avaus/käynnistys, testikohtauksen eristys, paluu aiempaan tallennettuun työtilaan. Kehitteillä olevat kohteet eivät käynnisty. Vasta myöhemmin MULTI-PLACE01:n avulla esiasetukset osaksi omaa XYZ-maailmaa. Olemassa olevat julkiset esittelyreitit säilyvät. Ensimmäinen toteutus eristetyissä preview-osoitteissa; automaattinen ja fyysinen varmennus ennen tuotantoa.
+Käyttäjän hyväksymä periaate 28.11.2026: selkeä valikkohierarkia on kasvavan Astralin ydin. Toteutussuunnitelma ennen sovelluskoodia, osana nykyistä ACTOR-UI-prioriteettia; ei uutta rinnakkaista jonoa.
+
+| Päävalikko | Sisältö |
+|---|---|
+| Kamera | Katselukulma, kohdista, seuraa, kamera-asetukset |
+| Mallit | Yksittäiset hahmot, objektit, asusteet ja mallikirjasto |
+| Muokkaa | Valitse, piirrä, pyyhi, magneetti, sijoita, ryhmä, nivelet, materiaalit |
+| Animoi | Hahmon liikkeet, reitit, aikajana, tapahtumaketjut |
+| Esiasetukset | Valmiit ympäristöt, esitykset, rakentaminen ja kehitystestit |
+
+2D/3D on erillinen katselutavan vaihto samaan XYZ-maailmaan. Viisi päävalikkoa ja yksi yhteinen suljettava sisältöpaneeli; tarkka sijainti, mitoitus ja kontekstikohtaiset pikatyökalut varmennetaan mobiililuonnoksella ennen toteutusta. Yksi paneeliomistaja, yksi aktiivinen muokkaustila; valikon avaaminen ei aktivoi työkalua eikä muuta geometriaa. Kamera perustila. Hyväksy/peruuta/sulje palauttaa kameraan. Säilytä kaikki toimivat alkuperäiset käsittelijät, tallennus, paluupolut ja kielijärjestelmä. Älä peitä valikkoja vesileimalla tai toisella ohjaimella. Uudet toiminnot lisätään yhteiseen rekisteriin, ei uusia kelluvia painikkeita. Vanha käyttöliittymä säilyy palautuspisteessä; vaiheittainen siirtyminen ja regressiotestit.
+
+Esiasetusten korjattu luokittelu:
+- Ympäristöt: Haiallas, maastokokeilu. Fyysiset pinnat ja maasto; hahmot ja animaatiot erillisiä.
+- Esitykset: Sirkusesitys, UFO:n noutoesitys, kymmenen pupun seikkailu (kehitteillä).
+- Rakentaminen: Taikurin talo. Erillinen rakennus- ja huonetesti, myöhemmin hahmojen ympäristöön reagoimisen kehitysalusta (seinät, ovet, portaat, esteet, esineet, vuorovaikutus ja kulkureitit). Ei yleinen maastoympäristö.
+- Kehitystestit: Pupujen testaus, ajoneuvo · 3D. Ajoneuvon tekninen testi erillään UFO:n valmiista noutoesityksestä.
+
+Esiasetuksen valinta ei käynnistä sitä; erillinen käynnistys, testityön eristys ja turvallinen paluu aiempaan tallennettuun työtilaan. Myöhemmin MULTI-PLACE01 mahdollistaa esiasetusten sijoittelun omaan maailmaan. Hahmojen reagointi kirjataan tässä tulevaksi suunnittelutavoitteeksi, ei toteutetuksi ominaisuudeksi; varsinainen toteutus ajoitetaan nivel-, reitti- ja kiinnityspohjan jälkeen.
+
+Toteutusjärjestys: inventoi nykyiset toiminnot ja valikko-omistajat, määrittele yhteinen rekisteri ja tilasiirtymät, tee mobiililuonnos ja käy se läpi käyttäjän kanssa, siirrä nykyiset toiminnot olemassa oleviin moottoreihin kytkettyinä, testaa avaaminen/sulkeminen/paluu ja tietojen säilyvyys, vasta sitten uudet sijoittelutoiminnot. Hyväksyntä: todelliset painallukset (ei pakotettuja klikkeitä), pysty/vaaka, pieni näyttö, valikon sisältö ja kaikki säilytettävät toiminnot, kameraeleet, esiasetusten yksittäiset käynnistykset, tallennus/palautus, A16 tai käyttäjän ilmoittama testilaite.
+
 
 ## 4. MULTI-PLACE01 – seuraava toiminnallinen kokonaisuus
 
@@ -95,3 +116,5 @@ Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, ti
 - 28.11.2026 · v1.0: koottu aiemmista Astralin suunnitelmista, GitHubin työjonosta ja viimeisimmistä käyttötesteistä. Sijoittelu ennen kellon viimeistelyä, optimointia ja nivelmoottoria. Avoimet tavoitteet erilliseen jonoon. Käyttäjän pyyntö elävästä tiekartasta. Vain dokumentaatio; ei tuotannon eikä sovelluskoodin muutosta.
 
 - 28.11.2026 · v1.1: käyttäjän päätöksellä yhdistetty pääpolku ja rinnakkainen jono yhdeksi 22 tavoitteen prioriteettijärjestykseksi. P0-P2 yhteinen toimintaehto, lähtömittaus seuraava rajattu tehtävä, kriittiset integraatio- ja julkiset regressiot ennen uuden sijoittelutyökalun toteutusta. Yksi aktiivinen työpaketti; ei erillistä Work-prioriteettijonoa. Kaikki vanhat tunnisteet säilytetty. Vain dokumentaatiomuutos.
+
+- 28.11.2026 · v1.2: valikkoarkkitehtuuri nostettu ACTOR-UI:n ytimeen, esiasetusten neljä luokkaa korjattu käyttäjän ohjauksella; taikurin talo rakentamisen ja tulevan hahmoreagoinnin testinä. Dokumentaatio, ei sovelluskoodimuutosta.
