@@ -220,7 +220,20 @@ def exercise(page, context, rabbit):
 
 def exercise_pilot(page, context, draw):
     page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
-    page.wait_for_function("window.AstralMenuCore01 && window.AstralPreviewStorageUI03b?.isolated && AstralBoard3D.getStatus().loaded && AstralBoard3D.getStatus().active")
+    try:
+        page.wait_for_function("window.AstralMenuCore01 && window.AstralPreviewStorageUI03b?.isolated && window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().active")
+    except PlaywrightTimeoutError:
+        print("MENU-CORE01D startup "+json.dumps(page.evaluate("""() => ({
+            url: location.href, ready: document.readyState,
+            pilot: window.AstralMenuCorePilot ?? null,
+            isolated: !!window.AstralPreviewStorageUI03b?.isolated,
+            policy: !!window.AstralQuickPolicyUI02a?.menuTransition,
+            menu: !!window.AstralMenuCore01, bar: !!document.getElementById('menu-core01-bar'),
+            board: window.AstralBoard3D?.getStatus?.() || null,
+            body: document.body.id,
+            scripts: [...document.scripts].filter(s=>/ui01c|ui02a-policy/.test(s.src)).map(s=>s.src)
+        })""")),flush=True)
+        raise
     page.wait_for_function("!document.querySelector('[data-root=camera]').disabled")
     before=page.evaluate(STATE)
     assert page.locator("#menu-core01-bar button").count()==5
@@ -285,6 +298,9 @@ def main():
             try:
                 exercise_pilot(page,context,width<height)
                 assert not errors,errors
+            except Exception:
+                print("MENU-CORE01D page errors "+json.dumps(errors),flush=True)
+                raise
             finally:
                 context.close()
         for rabbit in (False,True):
