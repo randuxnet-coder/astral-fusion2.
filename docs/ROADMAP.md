@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.2 · 28.11.2026
+Versio 1.3 · 28.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
@@ -20,7 +20,8 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Tarkistuspiste | Tila 28.11.2026 |
 |---|---|
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
-| Eristetty ACTOR05d–f | d9c910f4, PR #5 avoin; 53/53 rakennusvaihetta, preview READY |
+| Eristetty ACTOR05d–f / MENU-CORE01 | a0aa0018, PR #5 avoin; CI 46138554190: 53/53 build, source PASS, integration FAIL (rabbit-paluun ohjain). Viimeisin täysin läpäissyt CI 36743eed. Ei uutta julkaisua. |
+| STAB-MAP01 | 1a8f548a (vain dokumentaatio); 77/77 staattisesti indeksoitu, keskeiset kirjoitusketjut tunnistettu, paikalliset olemassa olevat testit PASS. Täysi historia/RW-jäljitys ja uudelleenrakennus AVOIN. |
 | Käyttäjän pupukoe | Maastokontakti ja valikko hyväksytty pääosin; 100 eri animaatioissa toimii mutta raskas; tunneli puuttuu valikosta; tarkka FPS ja laitemalli avoinna |
 | PERF-BASE01 | 918cd77d; CI 46130159656 SUCCESS, 53/53 build ja 10/10 kuormituskoetta. 100 pupua mixed redraw p50 262,5 ms / p95 290,3 ms; 1,915 MB/päivitys. Fyysinen puhelinmittaus avoinna. |
 | Tuotanto | Viimeksi varmennettu 864d7fb5, Tarot-julkaisu; ei muutosta tässä tiekartassa |
@@ -30,11 +31,11 @@ Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astr
 
 ## 3. Yksi yhteinen priorisoitu työjono
 
-Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. Varsinainen seuraava rajattu tehtävä on ACTOR-UI; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → nivelmoottori säilyy peräkkäisenä. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
+Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. Varsinainen seuraava rajattu tehtävä on P0-P2:n vakautusauditoinnin jälkeen ACTOR-UI:n RETURN-diagnoosi ja erilliset regressioportit; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → nivelmoottori säilyy peräkkäisenä. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
 
 | Prioriteetti / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin / tehtävän sisältö | Perustelu / riippuvuus |
 |---|---|---|---|---|
-| 01 P0-P2 | Projektin eheys ja palautuspisteet | JATKUVA | Yhteinen muisti, 53 rakennusvaiheen eheys, nopea testaus ja palautuspisteet | Toimintaehto kaikille tehtäville, ei loputon estävä työpaketti. |
+| 01 P0-P2 | Projektin eheys ja palautuspisteet | JATKUVA | Yhteinen muisti, julkisen historian tietoturva, tuotannon palautettavuus, 77 rakennusvaiheen kartoitus ja yksinkertaistaminen, riippuvuuksien lukitus, nopea testaus | Käyttäjän hyväksymä vakautusjärjestys: rajattu STAB-MAP01 ja minimivarmennus ennen ACTOR-UI:n laajempia korjauksia. Jatkuva toimintaehto, ei loputon estävä työpaketti. |
 | 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | OSITTAIN | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | CI-lähtötaso valmis, fyysinen mittaus vielä avoinna; siirry ACTOR-UI:hin, puhelinmittaus ennen suorituskykyoptimointia. |
 | 03 ACTOR-UI | Valinta, vapaa kamera ja integraatio | TYÖSSÄ | Käyttäjän kuva: keltaiset viivat syntyivät luvatta piirtäessä kameraa käännettäessä. Kamera oletuksena; eksplisiittiset muokkaustilat, kuvaava kohdenimi indexin sijaan, kamera-asetusten säilyvyys ja PR #5 regressiot. 36743eed: CI 46132326297 SUCCESS; 53/53 rakennusvaihetta, 25/25 policy-testiä, Chromiumin normal board + rabbit preview -kosketustestit PASS, PERF-BASE01 uusinta PASS; fyysinen ja kaikkien työkalujen elinkaaritesti avoinna. Käyttäjätesti 28.11. epäonnistui: piirrosta ei päässyt takaisin pupujen testaukseen; ajoneuvovalikko peittää ohjaimia. RETURN01 ba2cbc16: selaintesti 46133587833 osoitti nimikirjoituksen peittävän Animoi-paluupainikkeen. PRESET01 a9ee1bdf: käyttäjän hyväksymä yhteinen Esiasetukset-valikko, 8 rekisterikohtaa (7 avattavaa testitilaa, seikkailu kehitteillä), korjattu nimikirjoituksen sijainti, erilliset testitilat ja paluupolku. CI 46134608770: 53/53 rakennusvaihetta ja 29/29 rekisteri-/reititystestiä hyväksytty; selaintesti epäonnistui Muokkaa 3D -painikkeen klikkauksessa. MENU-CORE01 käyttäjän hyväksymä yhteinen valikkoarkkitehtuuri ja neljä korjattua esiasetusluokkaa, suunnittelu ennen uutta koodia. Kaikkien esiasetusten varsinaista käynnistystä ei vielä varmennettu. | Uusi sijoittelu riippuu luotettavasta valinnasta ja kamerasta. |
 | 04 UFO-ENTRY | UFO-esityksen käynnistysvirhe | OSITTAIN | Etusivun UFO-käynnistysvirhe; Facebookin sisäinen selain; testaa esityksen 120 s kokonaisuus | Julkinen aiemmin havaittu käyttöeste; toista ennen korjaamista. |
@@ -58,6 +59,19 @@ Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpo
 | 22 OBS-VOICE | Observatorion puhetoiminnot | SUUNNITTELU | Online-observatorion puhedemo, käyttäjän rajattu tunnistus, FI/EN-transkriptio; offline ei riipu puheesta | Valinnainen online-ominaisuus, ei ydintoimintojen edellytys. |
 
 Uudet tavoitteet lisätään tähän samaan taulukkoon pysyvällä ID:llä ja IDEA-tilalla, perusteluineen. Prioriteetti voidaan muuttaa ilman ID:n vaihtamista. Hyväksytyt tavoitteet merkitään HYVÄKSYTTY-tilaan, ei poisteta historiasta.
+
+### Vertaisarvioitu vakautusjärjestys (P0-P2 ja ACTOR-UI, ei uusi jono)
+
+Käyttäjän hyväksyntä 28.11.2026: vakautetaan ohjausvastuut ennen uusien riippuvaisten ominaisuuksien lisäämistä. Säilytetään kaikki 22 pysyvää tavoitetta, vanhat palautuspisteet ja toimivat moottorit. Ei kokonaan uutta sovellusta.
+
+- Turvallisuus ja palautettavuus: julkinen Git-historia, salaisuuksien mahdollinen mitätöinti/uusiminen, tuotannon puhdas rebuild; ei salaisuusarvoja lokeihin. Rajattu tekstivientihaku ei ole turvallisuushyväksyntä.
+- STAB-MAP01: [77-vaiheinen staattinen indeksi ja tarkennetut riippuvuudet](BUILD-DEPENDENCIES.md) (1a8f548a). Täydennä ajonaikainen luku/kirjoitusjäljitys täydestä checkoutista, hyödynnä jo tehty 26.11. rakennusvertailu. Ei muutoksia vanhoihin vaiheisiin kartoituksen aikana.
+- STAB-TEST01: rajatut moduulikohtaiset savutestit ja riippumattomat integraatiotulokset, ei täydellistä kattavuutta ennakkoehtona. Diagnostiikka erilleen hyväksyntätesteistä. Koko projektin testit vaiheittain; lock-tiedosto ja rakennusympäristö omassa muutoksessaan.
+- RETURN-diagnoosi ennen korjausta: todellinen selaintila ennen paluuta ja sen jälkeen; presentation-d16d:n automaattinen esitystila vahva mutta vielä testaamaton juurisyyhypoteesi. Korjaa vain todettu syy; säilytä normaalin esityksen toiminta. Varmista +1:n todellinen painallus, hahmot ja geometria, palaaminen myös esiasetuksista.
+- Omistajuussopimus ennen laajempaa ele-/paneeliuudistusta: yksi eleen omistaja, työkalukohtaiset tilat, eksplisiittinen elinkaari; erilliset paneeli-, esitys- ja playback-tilat. Päätä olemassa olevien käsittelijöiden perusteella tarvitaanko yhteistä reititintä, ei uutta pysyvää kolmatta kerrosta.
+- MENU-CORE01: hyödynnä UI03a-politiikkaa, UI03b:n eristystä ja UI03c:n yhteensopivuutta; yksi omistaja. Testaa ennen vanhojen ohjainten poistamista.
+- Rakennusrekisterin yhtenäistäminen ja historiallisten muunnosten asteittainen yhdistäminen vasta erillisinä testattuina muutoksina. Vanha/uusi tuotostiedostovertailu + käyttäytymisinvariantit. Vastaavuuden jälkeen poista tarpeeton vaihe.
+- Päättyminen: kukin kokonaisuus rajataan hyväksyntäkriteereillä, checkpointilla ja seuraavalla tehtävällä. Riippuvainen ominaisuuskehitys jatkuu, kun sen tarvitsemat järjestelmät vakaat; kaikkea teknistä velkaa ei tarvitse ensin poistaa. Ei keksittyjä valmistumisprosentteja. Fyysinen käyttötesti ja verkkojulkaisu erillisiä.
 
 ### MENU-CORE01 – kasvavan käyttöliittymän yhteinen arkkitehtuuri
 
@@ -120,3 +134,5 @@ Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, ti
 - 28.11.2026 · v1.1: käyttäjän päätöksellä yhdistetty pääpolku ja rinnakkainen jono yhdeksi 22 tavoitteen prioriteettijärjestykseksi. P0-P2 yhteinen toimintaehto, lähtömittaus seuraava rajattu tehtävä, kriittiset integraatio- ja julkiset regressiot ennen uuden sijoittelutyökalun toteutusta. Yksi aktiivinen työpaketti; ei erillistä Work-prioriteettijonoa. Kaikki vanhat tunnisteet säilytetty. Vain dokumentaatiomuutos.
 
 - 28.11.2026 · v1.2: valikkoarkkitehtuuri nostettu ACTOR-UI:n ytimeen, esiasetusten neljä luokkaa korjattu käyttäjän ohjauksella; taikurin talo rakentamisen ja tulevan hahmoreagoinnin testinä. Dokumentaatio, ei sovelluskoodimuutosta.
+
+- 28.11.2026 · v1.3: käyttäjän hyväksymä vertaisarvioitu vakautusjärjestys, STAB-MAP01 1a8f548a, 77 vaiheen staattinen indeksi, rajattu tietoturvahaku ja testilähtötaso. Päivitetty a0aa0018/CI 46138554190 tilanne. Kaikki 22 tavoitetta säilytetty. Ei sovellus- eikä tuotantomuutoksia.
