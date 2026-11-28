@@ -61,6 +61,8 @@ Uudet tavoitteet lisätään tähän samaan taulukkoon pysyvällä ID:llä ja ID
 
 ### MENU-CORE01 – kasvavan käyttöliittymän yhteinen arkkitehtuuri
 
+[Nykyisten valikkojen inventaario ja toteutussuunnitelma](MENU-CORE01.md), 39196506. Staattinen katselmus valmis ensimmäiselle suunnittelukierrokselle; generoitu DOM, kosketusalueet ja tarkka mobiiliasettelu vielä varmennettava.
+
 Käyttäjän hyväksymä periaate 28.11.2026: selkeä valikkohierarkia on kasvavan Astralin ydin. Toteutussuunnitelma ennen sovelluskoodia, osana nykyistä ACTOR-UI-prioriteettia; ei uutta rinnakkaista jonoa.
 
 | Päävalikko | Sisältö |
