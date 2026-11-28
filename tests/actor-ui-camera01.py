@@ -593,6 +593,16 @@ def exercise_pilot(page, context, draw):
     assert not page.locator("#menu-core01-panel").is_visible()
     assert not page.evaluate("document.getElementById('stage').inert")
     assert page.locator("#k04h-toggle").get_attribute("aria-expanded")=="true"
+    # D16Z intentionally hides old starter cards until its native details
+    # summary is opened; exercise the real compact-to-expanded user path.
+    more=page.locator("#astral-d16z-more-models")
+    more.wait_for(state="visible")
+    if not more.evaluate("(e) => e.open"):
+        assert not page.locator("#k04h-start").is_visible()
+        more.locator("summary").click()
+    page.wait_for_function("document.getElementById('k04h-panel').dataset.expanded==='true'")
+    page.locator("#k04h-start").wait_for(state="visible")
+    print("MENU-CORE01K1 native expanded library "+str(page.viewport_size),flush=True)
     prompts=[]
     def dismiss_model(dialog):
         prompts.append(dialog.type)
@@ -606,6 +616,15 @@ def exercise_pilot(page, context, draw):
     page.locator("#menu-core01-model-close").click()
     library.wait_for(state="hidden")
     assert page.locator("#k04h-toggle").get_attribute("aria-expanded")=="false"
+    page.locator("[data-root='models']").click()
+    page.locator("[data-command='models.library']").click()
+    library.wait_for(state="visible")
+    if more.evaluate("(e) => e.open"):
+        more.locator("summary").click()
+    page.wait_for_function("document.getElementById('k04h-panel').dataset.expanded==='false'")
+    assert not page.locator("#k04h-start").is_visible()
+    page.locator("#astral-d16z-model-close").click()
+    library.wait_for(state="hidden")
     page.locator("[data-root='models']").click()
     page.locator("[data-command='models.library']").click()
     library.wait_for(state="visible")
