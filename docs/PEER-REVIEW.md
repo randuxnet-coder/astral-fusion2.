@@ -19,6 +19,12 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
+## Uusin kehitystarkistuspiste – STAB-BOOT02
+
+[Lähde c6ca535ae63893341f9e62728c6c34126b46fc74](https://github.com/randuxnet-coder/astral-fusion2./tree/c6ca535ae63893341f9e62728c6c34126b46fc74) · [CI 46149084368](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46149084368) käynnissä, tulokset avoinna. Viimeisin loppuun varmennettu testiajo on alempana. Käyttäjä hyväksyi vertaisarvioijan ehdottaman lähtötilanteiden erottelun: normaali kaupunki, eksplisiittisesti tyhjä työtila ja tallennetun työn suoja omiksi testitapauksiksi. Commitit f310a06b + c6ca535a. Git-vertailussa vain tests/actor-ui-camera01.py ja .github/workflows/bug-cam01.yml muuttuneet lähtöön 649f5752 verrattuna, ei sovelluslogiikan tai tuotannon muutosta.
+
+Seitsemän erillistä selaintapausta (aiemmin viisi): city-startup, saved-startup, pilot-portrait, pilot-landscape, normal (tyhja=1 + ajoneuvopaluu), rabbit-top, rabbit-preset. City-testissä odotetaan todellista D16C-alustusta, varmennetaan 6 taloa ja 2 hahmoa sekä reload ilman monistumista. Saved-testissä piirretään aidosti tyhjälle taululle ja avataan normaali URL ilman tyhja-parametria; D16C existing-work -suojan on säilytettävä tallennettu sisältö. Tyhjän työtilan testi edellyttää user-override-tulosta ja nollageometriaa ennen invariantteja. Kaikki testit ovat vielä uusimmalta SHA:lta vahvistamatta. Ei fyysistä testiä eikä julkaisua. Palautus 649f5752c33c19dcf656727ad2cad39dd39cdfbb.
+
 ## Viimeisin varmennettu testitulos
 
 [CI 46147718269](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46147718269), lähde 649f5752c33c19dcf656727ad2cad39dd39cdfbb. Integraatiotyön kokonaistulos **FAIL**, ei julkaisulupaa.
@@ -43,7 +49,7 @@ Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rake
 
 STAB-BOOT01-loki: initial lastBoot=null, startFlag=null, 0 strokes, 0 undo, 0 actors, 0 objects. Valikkotarkastuksen jälkeen lastBoot={ok:true,actors:2,houses:6}, startFlag=loaded, 100 strokes, 2 undo, 2 actors, 6 objects. Tämä tapahtui ennen ensimmäistä varsinaista kameraelettä. Varmennettu viivästetty vanha kaupungin alustus, ei näyttöä siitä että valikon avaaminen tai kamera tuotti geometrian. Normaalia alustusta ei ole muutettu. Nykyisen normaalin aloituskaupungin säilyttäminen vs. eksplisiittisesti tyhjän työtilan käyttö on erotettava toisistaan; testin lähtötason muuttamisella ei saa peittää alustuksen sivuvaikutuksia.
 
-Pyydetty seuraava riippumaton arvio:
+Vertaisarvioinnissa hyväksytty lähtötilanteiden erottelu; uusi testiversio yllä. Jäljellä olevat riippumattoman arvioinnin kysymykset:
 - Onko tarkoituksenmukaisin ratkaisu erottaa dokumentoitu normaali käynnistysskenaario omaksi testikseen ja käyttää natiivia tyhjän työtilan valintaa (tyhja=1) kamera-/valikkoinvarianteissa, vai tarvitaanko varsinainen käynnistyskoordinaattorin muutos? Perustele koodista ja säilytä hyväksytyt esiasetukset.
 - Tarkista D16C boot, D16D init, valikkojen omistajuus, native canvas -elinkaari ja generated editor-patch. Kuvaa oikea rajaus ja todennettavat invariantit, ei uutta rinnakkaista moottoria.
 - Arvioi testien riippumattomuus ja mitkä tiedostomuunnokset tulisi ensimmäiseksi yhdistää varsinaiseen lähteeseen. 77/77 staattisesti indeksoitu; täysi runtime R/W-graafi puuttuu.
