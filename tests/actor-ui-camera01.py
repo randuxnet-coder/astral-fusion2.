@@ -7,7 +7,7 @@ import json
 import mimetypes
 from pathlib import Path
 from urllib.parse import urlparse
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 ORIGIN = "https://actor-ui-randuxnet-4977.vercel.app"
 BASE = "/liitutaulu/?view=3d&uiTest=1&placeTest=1"
@@ -24,8 +24,13 @@ def open_native_editor(page):
     page.wait_for_function("window.AstralK04W?.state().loaded")
     edit = page.locator("#k04w-edit")
     if edit.is_visible() and not page.evaluate("AstralK04W.state().edit"):
-        edit.click()
-        page.wait_for_function("AstralK04W.state().edit")
+        try:
+            edit.click(timeout=2000)
+        except PlaywrightTimeoutError:
+            # The audit showed that a newly loaded native draft can hide
+            # the clean desk while Playwright is waiting for its click.
+            assert not page.locator("#k04w-desk").is_visible()
+        page.wait_for_function("AstralK04W.state().edit || document.getElementById('k04w-desk')?.getClientRects().length===0")
     page.wait_for_function("document.getElementById('astral-3d-canvas')?.getBoundingClientRect().width > 0")
 
 
@@ -213,6 +218,50 @@ def exercise(page, context, rabbit):
         print("ACTOR-UI-RETURN01 PASS edit and both return paths; actor IDs preserved",flush=True)
     print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
 
+def exercise_pilot(page, context, draw):
+    page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
+    page.wait_for_function("window.AstralMenuCore01 && window.AstralPreviewStorageUI03b?.isolated && AstralBoard3D.getStatus().loaded && AstralBoard3D.getStatus().active")
+    page.wait_for_function("!document.querySelector('[data-root=camera]').disabled")
+    before=page.evaluate(STATE)
+    assert page.locator("#menu-core01-bar button").count()==5
+    assert page.locator("[data-root='models']").is_disabled()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    # The pilot has reserved layout space; it is not painted over the stage.
+    assert page.evaluate("document.getElementById('stage').getBoundingClientRect().bottom <= document.getElementById('menu-core01-status').getBoundingClientRect().top + 1")
+    page.locator("[data-root='camera']").click()
+    assert page.locator("#menu-core01-panel").is_visible()
+    page.locator("#menu-core01-close").click()
+    stable(before,page.evaluate(STATE))
+    page.locator("[data-root='edit']").click()
+    assert page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    page.locator("#menu-core01-close").click()
+    stable(before,page.evaluate(STATE))
+    if draw:
+        page.locator("[data-root='edit']").click()
+        page.locator("[data-command='edit.free']").click()
+        assert not page.locator("#menu-core01-panel").is_visible()
+        assert page.evaluate("AstralActorUiCamera01.status().drawAllowed")
+        started=page.evaluate(STATE)
+        client=context.new_cdp_session(page)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchMove",(x+70,y+40))
+        touch(client,"touchEnd")
+        page.wait_for_timeout(150)
+        assert page.evaluate(STATE)["board"]["strokes"]==started["board"]["strokes"]+1
+        page.locator("#menu-core01-done").click()
+        idle=page.evaluate(STATE)
+        assert not idle["input"]["drawArmed"]
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchEnd")
+        stable(idle,page.evaluate(STATE))
+    print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
@@ -226,6 +275,18 @@ def main():
         else:route.fulfill(status=404,body="")
     with sync_playwright() as p:
         browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+        for width,height in ((412,915),(915,412)):
+            context=browser.new_context(viewport={"width":width,"height":height},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
+            context.route("**/*",asset)
+            page=context.new_page()
+            page.set_default_timeout(20000)
+            errors=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            try:
+                exercise_pilot(page,context,width<height)
+                assert not errors,errors
+            finally:
+                context.close()
         for rabbit in (False,True):
             context=browser.new_context(viewport={"width":412,"height":915},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
             context.route("**/*",asset)
