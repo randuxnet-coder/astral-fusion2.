@@ -60,3 +60,11 @@ Avoimet asiat: inventaario ei vielä kata jokaista alatoimintoa tai generaattori
 - 4708bc32: diagnostinen testi ennen varsinaista kosketusregressiota.
 - 8739a4de / 384686bf: käyttäjän korjaama neliluokkainen esiasetusrekisteri ja luokittelutestit. Taikurin talo Rakentaminen, ajoneuvo Kehitystestit, vain hai ja maasto Ympäristöt.
 - Varsinainen uusi viiden päävalikon yhteinen omistaja ei vielä toteutettu. CI:n mittaustulokset avoinna. Palautuspiste a9ee1bdf; viimeinen hyväksytty automaattinen kokonaisuus 36743eed. Ei Vercel- tai tuotantomuutoksia.
+
+## 6. MENU-CORE01B – yhteisen valikkopolitiikan perusta
+
+- 3acc76d3: laajennettu nykyistä UI03a/UI02a-politiikkaa (ei rinnakkaista DOM-omistajaa). Viisi pysyvää päävalikkoa, erillinen projektitoimintojen ryhmä, ensimmäiset 31 komentomääritystä fi/en ja native-kohde. Kaikki kohteet vielä live-varmentamatta; rekisteri ei suorita komentoja eikä muuta käyttöliittymää.
+- 8114afde: 84 paneelin avaus/vaihto/toggle-tapausta sekä ryhmä-, paluu-, tuntemattoman kohteen, modaalin, keskeneräisen transaktion ja komentolupien testit. CI vielä avoinna.
+- MENU-CORE01A 46136309476: lähdetarkistukset ja rakennus hyväksytty, DOM-auditointi kesken viimeisimmässä tarkistuksessa. Ei oleteta auditoinnin tuloksia.
+- Seuraava: analysoi DOM-auditointi, varmista rekisterin live-kohteet ja kytke olemassa oleva paneeliomistaja vaiheittain Kamera + Muokkaa -käyttöpolkuun. Pysäytä/peruuta/hyväksy aina natiivin transaktio-omistajan kautta. Toimintojen valikoissa näkyminen tai rekisteröinti ei tarkoita toteutettua käyttöpolkua.
+- Palautuspiste 384686bf, viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutosta.
