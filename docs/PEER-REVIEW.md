@@ -19,7 +19,11 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – STAB-BOOT02
+## Uusin kehitystarkistuspiste – STAB-INPUT03
+
+STAB-INPUT03 a21d5059da929378b6a8b76a3dda20a00bbd1fb0 (PR #5, fix/actor05c-camera-frame), palautus c6ca535a. Vain tests/actor-ui-camera01.py muuttui (+50/-5, Git-vertailu). Olemassa olevat seitsemän tapausta säilyvät; city-reload jälkeen todellinen valikon avaus/sulku, yhden sormen orbit, kahden sormen zoom ja touchCancel, geometrian/reittien/6 talon ja 2 hahmon säilyminen. Kamera/Muokkaa-pilotissa toggle, suora paneelivaihto ja todellinen piirtäminen sekä takaisin kameraan myös vaakasuunnassa. Uuden CI:n ajoa/tulosta ei vielä saatu commit-haulla; ei hyväksyntää. Aiempi c6ca535a CI 7/7 PASS säilyy viimeisenä varmennettuna. Haialtaan diagnostiikka 9/12 (kolme timeoutia), muu tallennettujen objektityyppien suoja ja fyysiset testit avoinna. Ei sovellus- eikä tuotantomuutoksia.
+
+## STAB-BOOT02
 
 [Lähde c6ca535ae63893341f9e62728c6c34126b46fc74](https://github.com/randuxnet-coder/astral-fusion2./tree/c6ca535ae63893341f9e62728c6c34126b46fc74) · [CI 46149084368](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46149084368) valmis SUCCESS. Käyttäjä hyväksyi vertaisarvioijan ehdottaman lähtötilanteiden erottelun: normaali kaupunki, eksplisiittisesti tyhjä työtila ja tallennetun työn suoja omiksi testitapauksiksi. Commitit f310a06b + c6ca535a. Git-vertailussa vain tests/actor-ui-camera01.py ja .github/workflows/bug-cam01.yml muuttuneet lähtöön 649f5752 verrattuna, ei sovelluslogiikan tai tuotannon muutosta.
 
