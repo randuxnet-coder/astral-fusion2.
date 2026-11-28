@@ -100,3 +100,20 @@ CI 46138248074 (aca205a9): lähdetarkistukset PASS; aiemmat valikko-, scope- ja 
 
 - a0aa0018: korjaus kohdistuu natiivin async boot -funktion alkuun, ei aikaisempien patchien muokkaamaan ehtoon. Alkuperäiset ehdot jäävät ennalleen. Rakennukseen lisätty viisi suoraan generoidusta funktiosta suoritettavaa scope-testiä; pilotin ja neljän eristetyn esiasetuksen tulee poistua ennen tallennuksen lukemista tai kaupungin rakentamista.
 - Uusi CI avoinna. Palautuspiste aca205a9 (viimeinen rakennuksen läpäissyt 37a2f1fb, viimeinen koko CI:n läpäissyt 36743eed). Ei Vercel- tai tuotantomuutoksia.
+
+
+## Ajantasainen valikkoinventaario – 28.11.2026
+
+Varmennettu lähde `383d06a6`, CI #228. Rekisterissä 38 komento-ID:tä, pilotin supported-listassa 17, joista 8 on suoraan testattu yhteisen valikon kautta pysty/vaaka (ei jokaisen alitoiminnon hyväksyntä). MENU-CORE01L lisää neljän jo kytketyn komennon testit, tulos avoin.
+
+| Päävalikko | Kytketty / rekisteri | Suoraan testattu #228 | L: testaus avoin | Muut kytketyt, ei erillistä testiä | Ei kytketty |
+|---|---:|---|---|---|---|
+| Kamera | 4/8 | — | zoomIn, zoomOut | free, reset | views, eyes, find, gyro |
+| Mallit | 2/4 | library, rooms | — | — | outfits, import3mf |
+| Muokkaa | 6/14 | free | undo, redo | draw, line, erase | select, native, magnet, group, joints, transform, explode, light |
+| Animoi | 4/6 | workspace, tracks, route, sequence | — | — | browser, presentation |
+| Esiasetukset | 1/1 | library (valinta, rajattu ajoneuvopaluu) | — | — | — |
+| Projekti | 0/5 | — | — | — | library, save, import, recover, clear |
+| Yhteensä | 17/38 | 8 | 4 | 5 | 21 |
+
+Tämä on rekisteri-/testikattavuuslaskenta, ei koko sovelluksen valmistumisprosentti. Vanhoja toimintoja ei poisteta ennen korvaavan käyttöpolun todentamista. Projektitoimintojen sijoittelu sovittava erikseen. Fyysinen käyttötesti, kaikki esiasetusten käynnistykset ja haialtaan auditointi avoinna. Seuraava: varmista L:n CI; jatka rajattuja olemassa olevien natiivikomentojen kytkentöjä. Taustakuva vasta valikkokokonaisuuden jälkeen.
