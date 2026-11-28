@@ -6,7 +6,7 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [c6ca535ae63893341f9e62728c6c34126b46fc74](https://github.com/randuxnet-coder/astral-fusion2./tree/c6ca535ae63893341f9e62728c6c34126b46fc74) |
+| Uusin tässä katselmoinnissa varmennettu lähde | [383d06a6ce2d4e26056b1dbddd259277603471c0](https://github.com/randuxnet-coder/astral-fusion2./tree/383d06a6ce2d4e26056b1dbddd259277603471c0) · [CI #228](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46157000395) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
 | Ainoa priorisoitu työjono | [ROADMAP.md](ROADMAP.md) |
@@ -19,7 +19,27 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01K1
+## Uusin kehitystarkistuspiste – MENU-CORE01L
+
+MENU-CORE01K1 383d06a6ce2d4e26056b1dbddd259277603471c0, CI [#228](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46157000395) SUCCESS: source/build 53/53, browser 7/7, PERF PASS. Native expanded library / cancelled replacement ja route ownership pysty/vaaka PASS. Käyttäjän OK. MENU-CORE01L ef4ea8c7134b3132b9c0e2e6c9d19024924f1f72: vain tests/actor-ui-camera01.py, nykyisten zoom +/- ja kumoa/toista-komentojen oikeat painallukset molemmissa asennoissa, XYZ-draft ja reitit säilyvät. Uusi CI vielä vahvistamatta. Viimeinen vihreä palautus 383d06a6. Ei sovellus-, taustakuva- tai tuotantomuutoksia. Vertaisarvio 28.11.: integraatiotesti on nyt läpäisty ja D16C:n normal/reload, saved ja empty/vehicle on eriytetty ja hyväksytty. PR #5 pysyy Draft-tilassa; fyysinen puhelintesti, 9/12 diagnostinen auditointi (haialtaan kolme timeoutia), muut komennot, runtime R/W -graafi ja koko Git-historian salaisuustarkastus avoinna. Työvaraus ei ole atominen lukko; tarkista SHA ennen kirjoittamista. Taustakuvan päivitys vasta MENU-CORE01-kokonaisuuden jälkeen.
+
+## Ajantasainen valikkoinventaario – 28.11.2026
+
+Varmennettu lähde `383d06a6`, CI #228. Rekisterissä 38 komento-ID:tä, pilotin supported-listassa 17, joista 8 on suoraan testattu yhteisen valikon kautta pysty/vaaka (ei jokaisen alitoiminnon hyväksyntä). MENU-CORE01L lisää neljän jo kytketyn komennon testit, tulos avoin.
+
+| Päävalikko | Kytketty / rekisteri | Suoraan testattu #228 | L: testaus avoin | Muut kytketyt, ei erillistä testiä | Ei kytketty |
+|---|---:|---|---|---|---|
+| Kamera | 4/8 | — | zoomIn, zoomOut | free, reset | views, eyes, find, gyro |
+| Mallit | 2/4 | library, rooms | — | — | outfits, import3mf |
+| Muokkaa | 6/14 | free | undo, redo | draw, line, erase | select, native, magnet, group, joints, transform, explode, light |
+| Animoi | 4/6 | workspace, tracks, route, sequence | — | — | browser, presentation |
+| Esiasetukset | 1/1 | library (valinta, rajattu ajoneuvopaluu) | — | — | — |
+| Projekti | 0/5 | — | — | — | library, save, import, recover, clear |
+| Yhteensä | 17/38 | 8 | 4 | 5 | 21 |
+
+Tämä on rekisteri-/testikattavuuslaskenta, ei koko sovelluksen valmistumisprosentti. Vanhoja toimintoja ei poisteta ennen korvaavan käyttöpolun todentamista. Projektitoimintojen sijoittelu sovittava erikseen. Fyysinen käyttötesti, kaikki esiasetusten käynnistykset ja haialtaan auditointi avoinna. Seuraava: varmista L:n CI; jatka rajattuja olemassa olevien natiivikomentojen kytkentöjä. Taustakuva vasta valikkokokonaisuuden jälkeen.
+
+## MENU-CORE01K1 (historia)
 
 MENU-CORE01K 6d6f0b99, CI [#226](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46156142575) FAIL: source/build 53/53 ja perf PASS, browser 5/7. Molemmat pilotit G/H/I PASS; K04h-paneeli avautui, #k04h-start piilossa, 20 s timeout. Juurisyy d16z-visible-characters.js: tidyModels luo natiivin Muut mallit ja asetukset -detailsin, data-expanded=false ja CSS piilottaa vanhat kortit. Testi ohitti alavalikon avaamisen. MENU-CORE01K1 8ee6c168 + 383d06a6ce2d4e26056b1dbddd259277603471c0: todellinen summary-painallus ja laajennus, korvaamisen peruutus, laajennetun ja suppean valikon omat Sulje-painikkeet sekä siirtyminen Kameraan. Pilotin paneelin asettelu korjattu D16Z:n !important-sääntöjen kanssa yhteensopivaksi; ei poistettu natiivia piilotusta tai vahvistusta. Vain editor-patch.mjs ja actor-ui-camera01.py muuttuneet. Uusi CI vahvistamatta. Viimeinen vihreä palautus e51a0678 (#224). Ei tuotanto- tai taustakuvamuutoksia. Taustakuvan päivitys vasta MENU-CORE01-kokonaisuuden jälkeen.
 
