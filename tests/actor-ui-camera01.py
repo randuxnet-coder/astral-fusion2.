@@ -93,6 +93,19 @@ def return_snapshot(page, label):
     print("STAB-RETURN01 "+label+" "+json.dumps(value),flush=True)
     return value
 
+def boot_snapshot(page, label):
+    value=page.evaluate("""() => ({
+      lastBoot:window.AstralHouseAttachmentsD16C?.status?.().lastBoot??null,
+      startFlag:localStorage.getItem('astral.d16c.initial-city-once.v1'),
+      board:AstralBoard3D.getStatus(),
+      actorCount:AstralAnimator.scene().entries.length,
+      objects:window.AstralSceneObjects?.ids?.().length??null,
+      elapsedMs:performance.now()
+    })""")
+    print("STAB-BOOT01 "+label+" "+json.dumps(value),flush=True)
+    return value
+
+
 def exercise(page, context, rabbit, return_path="top"):
     page.goto(ORIGIN+BASE+("&rabbitLoad=1&actorCapacity=100" if rabbit else ""))
     page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded")
@@ -103,6 +116,8 @@ def exercise(page, context, rabbit, return_path="top"):
         result=page.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
         assert result["added"]==1 and result["reason"]=="ok",result
     initial=page.evaluate(STATE)
+    if not rabbit:
+        boot_snapshot(page,"initial")
     assert not page.locator("#astral-preset-dialog").is_visible()
     page.locator("#astral-preset-toggle").click()
     assert page.locator("#astral-preset-dialog").is_visible()
@@ -116,6 +131,14 @@ def exercise(page, context, rabbit, return_path="top"):
             "(buttons) => buttons.map(b => b.dataset.preset)") == expected
     page.locator("[data-preset='rabbit']").click()
     page.locator("#astral-preset-close").click()
+    if not rabbit:
+        boot_snapshot(page,"after-menu")
+        # Observe the real initializer outcome independently of the menu
+        # assertion. Do not silently rebaseline after a world mutation.
+        try:
+            page.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot",timeout=5000)
+        finally:
+            boot_snapshot(page,"settled")
     stable(initial,page.evaluate(STATE))
     print("ACTOR-UI-CAMERA01 initial "+json.dumps({"rabbit":rabbit,"input":initial["input"],"camera":initial["board"]["camera"]}),flush=True)
     assert initial["input"]["drawMode"]=="turn" and not initial["input"]["drawArmed"],initial["input"]
@@ -251,6 +274,16 @@ def exercise(page, context, rabbit, return_path="top"):
         ids=page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")
         assert all(i in ids for i in original_ids) and len(set(ids))==len(ids),ids
         print("ACTOR-UI-RETURN01 PASS "+return_path+"; actor IDs preserved; actual +1",flush=True)
+        # Explicit viewing remains a separate command and is still allowed
+        # in the test context. Use the actual UI, never force a hidden click.
+        page.locator("#astral-d16d-open").click()
+        page.wait_for_function("AstralPresentationD16D.status().presenting && AstralAnimator.scene().playing")
+        assert not page.locator("#astral-animation-dock").is_visible()
+        page.locator("#astral-d16d-edit").click()
+        page.wait_for_function("!AstralPresentationD16D.status().presenting")
+        assert page.locator("#astral-rabbit-persistent-add").is_visible()
+        assert page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")==ids
+        print("STAB-RETURN02 PASS explicit presentation and edit "+return_path,flush=True)
     print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
 
 def exercise_pilot(page, context, draw):
