@@ -142,6 +142,33 @@ def exercise(page, context, rabbit):
         touch(client,"touchEnd")
         stable(before,page.evaluate(STATE))
         page.evaluate("if(AstralAnimator.scene().playing)AstralAnimator.play()")
+        # Follow the same real navigation controls as the reported phone test.
+        original_ids=page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")
+        page.locator("#astral-anim-draw").click()
+        page.wait_for_function("!AstralAnimator.scene().enabled")
+        assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+        return_button=page.locator("#astral-animate-switch")
+        assert return_button.is_visible(), "Rabbit test return is hidden"
+        assert "Pupujen testaus" in return_button.inner_text() or "Rabbit test" in return_button.inner_text()
+        for selector in ("#astral-ufo-d17a","#astral-ufo-camera-d17o","#astral-d17s-circus"):
+            assert not page.locator(selector).is_visible(), "Unrelated overlay obstructs editor: "+selector
+        open_native_editor(page)
+        assert page.evaluate("AstralToolMode.setMode('draw')")
+        assert page.evaluate("AstralActorUiCamera01.status().drawAllowed")
+        before_draw=page.evaluate(STATE)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchEnd")
+        page.wait_for_timeout(120)
+        assert page.evaluate(STATE)["board"]["strokes"]==before_draw["board"]["strokes"]+1
+        return_button.click()
+        page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='test'")
+        assert page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")==original_ids
+        assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+        assert page.locator("#astral-rabbit-persistent-add").is_visible()
+        assert page.locator("#astral-rabbit-persistent-add button[data-rabbit-batch='1']").is_enabled()
+        print("ACTOR-UI-RETURN01 PASS edit and return; actor IDs preserved",flush=True)
     print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
 
 def main():
