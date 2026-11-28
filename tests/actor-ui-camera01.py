@@ -423,6 +423,58 @@ def exercise(page, context, rabbit, return_path="top"):
         print("STAB-RETURN02 PASS explicit presentation and edit "+return_path,flush=True)
     print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
 
+# OWN01a: read-only runtime diagnostics on existing user-driven transitions.
+# No production hooks or replacement event handlers. Attribute records are
+# observations, not proof of the identity of the JavaScript writer.
+OWN_INSTALL = """() => {
+  const ids=['stage','astral-3d-canvas','menu-core01-bar','menu-core01-panel',
+    'menu-core01-legacy-toggle','board-3d-choice','cz-top','cz-dock','k04w-desk',
+    'k055j-bar','k04h-panel','astral-d16b-dialog','astral-preset-dialog',
+    'astral-animation-dock','astral-anim-pane','astral-d16h-menu'];
+  const watched=new Set(ids), changes=[],events=[];
+  const keep=(a,x)=>{if(a.length===80)a.shift();a.push(x)};
+  const observer=new MutationObserver(records=>{
+    for(const r of records){
+      const t=r.target;if(t!==document.body&&!watched.has(t.id))continue;
+      const name=r.attributeName,after=t.getAttribute(name);
+      if(r.oldValue===after)continue;
+      keep(changes,{id:t===document.body?'body':t.id,attribute:name,
+        before:r.oldValue,after});
+    }
+  });
+  observer.observe(document.body,{subtree:true,attributes:true,attributeOldValue:true,
+    attributeFilter:['class','id','hidden','style','inert','aria-expanded','aria-pressed','open','data-expanded']});
+  const capture=e=>keep(events,{type:e.type,target:e.target.id||e.target.tagName,
+    x:Math.round(e.clientX),y:Math.round(e.clientY),pointer:e.pointerType});
+  for(const name of ['pointerdown','pointerup','pointercancel'])document.addEventListener(name,capture,true);
+  window.__own01Audit={
+    snapshot:()=>{
+      const describe=id=>{
+        const el=document.getElementById(id);if(!el)return null;
+        const css=getComputedStyle(el),r=el.getBoundingClientRect();
+        return {visible:!!el.getClientRects().length&&css.visibility!=='hidden',
+          hidden:el.hidden,inert:!!el.inert,display:css.display,pointerEvents:css.pointerEvents,
+          expanded:el.getAttribute('aria-expanded'),pressed:el.getAttribute('aria-pressed'),
+          rect:[r.x,r.y,r.width,r.height].map(Math.round)};
+      };
+      const a=window.AstralAnimator?.scene?.();
+      return {viewport:[innerWidth,innerHeight],body:document.body.className,
+        menu:window.AstralMenuCore01?.status?.(),input:window.AstralActorUiCamera01?.status?.(),
+        animation:a?{enabled:a.enabled,mode:a.mode,playing:a.playing}:null,
+        nodes:Object.fromEntries(ids.map(id=>[id,describe(id)])),
+        changes:changes.splice(0),events:events.splice(0)};
+    },
+    stop:()=>{observer.disconnect();for(const name of ['pointerdown','pointerup','pointercancel'])document.removeEventListener(name,capture,true)}
+  };
+}"""
+
+def ownership_snapshot(page, label):
+    data=page.evaluate("window.__own01Audit?.snapshot() || null")
+    if data is not None:
+        print("OWN01A "+label+" "+json.dumps(data,ensure_ascii=False),flush=True)
+    return data
+
+
 def exercise_pilot(page, context, draw):
     page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
     try:
@@ -449,6 +501,8 @@ def exercise_pilot(page, context, draw):
     assert before["board"]["strokes"]==0 and before["board"]["undoCount"]==0,before["board"]
     assert page.evaluate("AstralAnimator.scene().entries.length")==0
     print("MENU-CORE01E empty workspace startup PASS "+json.dumps(boot),flush=True)
+    page.evaluate(OWN_INSTALL)
+    ownership_snapshot(page,"startup")
     assert page.locator("#menu-core01-bar button").count()==5
     page.wait_for_function("!document.querySelector('[data-root=models]').disabled && !document.querySelector('[data-root=animate]').disabled")
     assert not page.locator("#menu-core01-panel").is_visible()
@@ -458,6 +512,7 @@ def exercise_pilot(page, context, draw):
     page.locator("[data-root='camera']").click()
     assert page.locator("#menu-core01-panel").is_visible()
     assert page.evaluate("document.getElementById('stage').inert")
+    ownership_snapshot(page,"shared-camera-panel")
     page.locator("[data-root='camera']").click()
     assert not page.locator("#menu-core01-panel").is_visible()
     assert not page.evaluate("document.getElementById('stage').inert")
@@ -518,6 +573,7 @@ def exercise_pilot(page, context, draw):
         assert not page.locator("#menu-core01-panel").is_visible()
         assert page.evaluate("AstralActorUiCamera01.status().drawAllowed")
         assert page.evaluate("document.body.classList.contains('menu-core01-drawing')")
+        ownership_snapshot(page,"freehand-owner")
         assert page.locator("#menu-core01-done").is_visible()
         assert page.locator("#menu-core01-bar").is_visible()
         if short_landscape:
@@ -549,6 +605,7 @@ def exercise_pilot(page, context, draw):
         after=page.evaluate(STATE)
         stable(idle,after)
         assert idle["board"]["camera"]["eye"]!=after["board"]["camera"]["eye"],"pilot return to camera did not orbit"
+        ownership_snapshot(page,"camera-after-freehand")
         if short_landscape:
             saved=world_snapshot(page)
             toggle=page.locator("#menu-core01-legacy-toggle")
@@ -556,9 +613,32 @@ def exercise_pilot(page, context, draw):
             toggle.click()
             assert toggle.get_attribute("aria-pressed")=="true"
             assert page.locator("#board-3d-choice").is_visible()
+            ownership_snapshot(page,"legacy-selector-open")
+            # A real exposed canvas gesture, if available, measures the
+            # current ownership gap. No force click or DOM manipulation.
+            hit=page.evaluate("""() => {
+              const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
+              for(let y=Math.max(0,r.top)+8;y<Math.min(innerHeight,r.bottom)-8;y+=4)
+                for(let x=Math.max(0,r.left)+8;x+40<Math.min(innerWidth,r.right)-8;x+=4)
+                  if([0,10,20,30,40].every(dx=>document.elementFromPoint(x+dx,y)===c))
+                    return {x,y};
+              return null;
+            }""")
+            if hit:
+                old=page.evaluate(STATE)
+                touch(client,"touchStart",(hit["x"],hit["y"]))
+                touch(client,"touchMove",(hit["x"]+40,hit["y"]))
+                touch(client,"touchEnd")
+                new=page.evaluate(STATE)
+                stable(old,new)
+                print("OWN01A legacy canvas probe "+json.dumps({"hit":hit,"camera_changed":old["board"]["camera"]["eye"]!=new["board"]["camera"]["eye"]}),flush=True)
+            else:
+                print("OWN01A legacy canvas probe no exposed 40px segment",flush=True)
+            ownership_snapshot(page,"legacy-selector-after-probe")
             toggle.click()
             assert toggle.get_attribute("aria-pressed")=="false"
             assert not page.locator("#board-3d-choice").is_visible()
+            ownership_snapshot(page,"legacy-selector-closed")
             stable(after,page.evaluate(STATE))
             assert world_snapshot(page)==saved
             print("MENU-CORE01M3 PASS shared canvas draw/idle and reversible legacy controls",flush=True)
@@ -685,6 +765,7 @@ def exercise_pilot(page, context, draw):
     assert not page.evaluate("document.getElementById('stage').inert")
     stable(idle,page.evaluate(STATE))
     assert world_snapshot(page)==before,"native animation workspace changed saved world"
+    ownership_snapshot(page,"animation-workspace-exited")
     print("MENU-CORE01H PASS native models and animation workspace "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
@@ -820,6 +901,8 @@ def exercise_pilot(page, context, draw):
     assert page.evaluate("AstralRoutesD07a.serialize()")==route_saved,"route lost on navigation"
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
     assert not page.evaluate("document.getElementById('stage').inert")
+    ownership_snapshot(page,"route-owner-released")
+    page.evaluate("window.__own01Audit?.stop()")
     print("MENU-CORE01J PASS route ownership and native camera return "+str(page.viewport_size),flush=True)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
