@@ -554,6 +554,34 @@ def exercise_pilot(page, context, draw):
     stable(idle,page.evaluate(STATE))
     assert world_snapshot(page)==before,"native animation workspace changed saved world"
     print("MENU-CORE01H PASS native models and animation workspace "+str(page.viewport_size),flush=True)
+    # Timeline command opens the existing workspace when it is inactive.
+    scene=page.evaluate("AstralAnimator.scene()")
+    before=world_snapshot(page)
+    page.locator("[data-root='animate']").click()
+    assert not page.evaluate("AstralAnimator.scene().enabled")
+    page.locator("[data-command='animate.tracks']").click()
+    page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='tracks'")
+    assert page.locator("#astral-anim-pane").is_visible()
+    assert page.locator("#astral-anim-tab-tracks").get_attribute("aria-pressed")=="true"
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("AstralAnimator.scene().playing")
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.sequence']").click()
+    page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='sequence'")
+    assert page.locator("#astral-anim-tab-sequence").get_attribute("aria-pressed")=="true"
+    assert page.locator("#astral-anim-pane").is_visible()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    after=page.evaluate("AstralAnimator.scene()")
+    assert not after["playing"]
+    assert after["entries"]==scene["entries"] and after["timeline"]==scene["timeline"],(scene,after)
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.workspace']").click()
+    page.wait_for_function("!AstralAnimator.scene().enabled")
+    assert not page.locator("#astral-animation-dock").is_visible()
+    assert world_snapshot(page)==before,"timeline navigation changed saved world"
+    assert not page.evaluate("document.getElementById('stage').inert")
+    stable(idle,page.evaluate(STATE))
+    print("MENU-CORE01I PASS native timeline and sequence handoffs "+str(page.viewport_size),flush=True)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
