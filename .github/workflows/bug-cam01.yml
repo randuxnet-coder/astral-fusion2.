@@ -101,30 +101,51 @@ jobs:
           JS
   integration-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: npm install --no-audit --no-fund
-      - run: npm run vercel-build
+      - name: Build once for all isolated cases
+        id: build
+        run: npm run vercel-build
         env:
           VERCEL_ENV: preview
 
       - name: Install Chromium benchmark dependencies
+        id: chromium
         if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
         run: |
           python -m pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
-      - name: MENU-CORE01A generated UI diagnostic audit
-        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+      # Every case has a distinct outcome. A failed earlier case must not
+      # mask a later one, but a failed build or browser install blocks all.
+      - name: MENU-CORE01A generated UI diagnostic audit (not acceptance)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
         timeout-minutes: 6
         run: python tests/menu-core01-audit.py --dist dist
-      - name: ACTOR-UI-CAMERA01 browser touch regression
-        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+      - name: STAB-TEST01 Menu pilot portrait
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
         timeout-minutes: 5
-        run: python tests/actor-ui-camera01.py --dist dist
+        run: python tests/actor-ui-camera01.py --dist dist --case pilot-portrait
+      - name: STAB-TEST01 Menu pilot landscape
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case pilot-landscape
+      - name: STAB-TEST01 Normal board and vehicle round trip
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case normal
+      - name: STAB-TEST01 Rabbit return via top button
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case rabbit-top
+      - name: STAB-TEST01 Rabbit return via preset menu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case rabbit-preset
       - name: PERF-BASE01 isolated browser baseline
-        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
         timeout-minutes: 12
         run: python tests/actor-perf-baseline.py --dist dist
