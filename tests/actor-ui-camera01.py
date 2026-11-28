@@ -475,7 +475,65 @@ def ownership_snapshot(page, label):
     return data
 
 
+def ownership_layout(page):
+    # Read the generated DOM and hit stacks without moving, hiding or
+    # disabling any controls. Capture enough evidence to identify the actual
+    # owner of space, including nodes portaled outside the stage.
+    data=page.evaluate("""() => {
+      const byId=id=>document.getElementById(id);
+      const canvas=byId('astral-3d-canvas'),guard=byId('menu-core01-input-guard');
+      const rect=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+      const key=el=>el.id||el.tagName+'.'+String(el.className?.baseVal??el.className??'').slice(0,100);
+      const describe=el=>{
+        if(!el)return null;
+        const s=getComputedStyle(el);
+        return {key:key(el),parent:el.parentElement?key(el.parentElement):null,
+          rect:rect(el),display:s.display,visibility:s.visibility,position:s.position,
+          z:s.zIndex,pointerEvents:s.pointerEvents,inert:!!el.inert,
+          inertAncestor:el.closest('[inert]')?.id||null,overflow:s.overflow,
+          transform:s.transform,opacity:s.opacity,contain:s.contain,
+          hidden:el.hidden,inline:el.getAttribute('style')};
+      };
+      const ancestry=el=>{const out=[];for(let p=el;p;p=p.parentElement)out.push(describe(p));return out};
+      const r=canvas.getBoundingClientRect(),counts=new Map(),samples=new Map();
+      for(let y=Math.max(0,r.top)+4;y<Math.min(innerHeight,r.bottom);y+=8)
+        for(let x=Math.max(0,r.left)+4;x<Math.min(innerWidth,r.right);x+=8){
+          const stack=document.elementsFromPoint(x,y),top=stack[0];
+          if(!top)continue;
+          const name=key(top);
+          counts.set(name,(counts.get(name)||0)+1);
+          if(!samples.has(name))samples.set(name,{x,y,stack:stack.slice(0,8).map(describe)});
+        }
+      const topHits=[...counts].sort((a,b)=>b[1]-a[1]).map(([key,count])=>({key,count,...samples.get(key)}));
+      const ids=['stage','board-wrap','astral-3d-canvas','menu-core01-input-guard','cz-dock','cz-top',
+        'board-3d-choice','k055j-bar','k055g-panel','k04w-desk','k04w-canvas',
+        'astral-d16h-head','astral-d16h-menu','astral-d16d-open','astral-d16c-quick-toggle',
+        'astral-d16b-launch','menu-core01-status','menu-core01-bar'];
+      const rules=[];
+      if(guard)for(const sheet of document.styleSheets){
+        let list;try{list=sheet.cssRules}catch(e){continue}
+        const visit=rs=>{for(const rule of rs){
+          if(rule.selectorText&&rule.selectorText.includes('menu-core01-input-guard'))
+            rules.push({sheet:sheet.ownerNode?.id||sheet.href||'inline',selector:rule.selectorText,
+              matches:guard.matches(rule.selectorText),css:rule.style.cssText});
+          if(rule.cssRules&&(!rule.conditionText||!rule.media||matchMedia(rule.conditionText).matches))visit(rule.cssRules);
+        }};
+        visit(list);
+      }
+      return {viewport:[innerWidth,innerHeight],bodyId:document.body.id,
+        owner:document.body.dataset.menuCore01Owner,menu:AstralMenuCore01.status(),
+        stageDockHeight:byId('stage').style.getPropertyValue('--dock-height'),
+        canvasParents:ancestry(canvas),guardParents:ancestry(guard),
+        nodes:Object.fromEntries(ids.map(id=>[id,describe(byId(id))])),
+        guardRules:rules,hitCount:topHits.map(({key,count})=>({key,count})),
+        hitSamples:topHits.slice(0,8)};
+    }""")
+    print("OWN01B4A layout evidence "+json.dumps(data,ensure_ascii=False),flush=True)
+    return data
+
+
 def exercise_pilot(page, context, draw):
+    guard_failed=False
     page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
     try:
         page.wait_for_function("window.AstralMenuCore01 && window.AstralPreviewStorageUI03b?.isolated && window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().active")
@@ -637,6 +695,7 @@ def exercise_pilot(page, context, draw):
             assert layout["dockHeight"]>0 and layout["dockBottom"]<=layout["statusTop"]+1,layout
             assert layout["reserved"]>0 and float(layout["inlineBottom"].removesuffix("px"))>=layout["reserved"],layout
             assert layout["priority"]=="important",layout
+            ownership_layout(page)
             hit=page.evaluate("""() => {
               const c=document.getElementById('astral-3d-canvas'),wrap=document.getElementById('menu-core01-input-guard'),r=c.getBoundingClientRect();
               for(let y=Math.max(0,r.top)+12;y<Math.min(innerHeight,r.bottom)-12;y+=4)
@@ -646,23 +705,31 @@ def exercise_pilot(page, context, draw):
                 }
               return null;
             }""")
-            assert hit is not None,"no exposed neutral input guard segment after layout settles"
-            ownership_snapshot(page,"legacy-selector-before-actual-probe")
-            old=page.evaluate(STATE)
-            old_scene=page.evaluate("AstralAnimator.scene()")
-            touch(client,"touchStart",(hit["x"],hit["y"]))
-            touch(client,"touchMove",(hit["x"]+40,hit["y"]))
-            touch(client,"touchEnd")
-            new=page.evaluate(STATE)
-            stable(old,new)
-            assert old["board"]["camera"]==new["board"]["camera"],"legacy selector leaked camera input"
-            assert page.evaluate("AstralAnimator.scene()")==old_scene,"blocked gesture changed animation scene"
-            assert world_snapshot(page)==saved
-            observed=ownership_snapshot(page,"legacy-selector-after-probe")
-            actual=[e for e in observed["events"] if e["pointer"]=="touch" and e["type"] in ("pointerdown","pointerup")]
-            assert [e["type"] for e in actual]==["pointerdown","pointerup"],actual
-            assert all(e["target"]=="menu-core01-input-guard" for e in actual),actual
-            print("OWN01B2 verified actual neutral guard touch "+json.dumps({"hit":hit,"actual":actual}),flush=True)
+            if hit is None:
+                # The exact same mandatory acceptance gate remains red.
+                # Continue independent checks from this unchanged state so
+                # a single missing hit target cannot hide downstream failures.
+                guard_failed=True
+                print("OWN01B4A FAIL no exposed neutral input guard segment after layout settles; continuing independent checks",flush=True)
+                assert world_snapshot(page)==saved
+                assert page.evaluate("AstralMenuCore01.status().uiOwner==='legacy-selector' && document.getElementById('astral-3d-canvas').inert")
+            else:
+                ownership_snapshot(page,"legacy-selector-before-actual-probe")
+                old=page.evaluate(STATE)
+                old_scene=page.evaluate("AstralAnimator.scene()")
+                touch(client,"touchStart",(hit["x"],hit["y"]))
+                touch(client,"touchMove",(hit["x"]+40,hit["y"]))
+                touch(client,"touchEnd")
+                new=page.evaluate(STATE)
+                stable(old,new)
+                assert old["board"]["camera"]==new["board"]["camera"],"legacy selector leaked camera input"
+                assert page.evaluate("AstralAnimator.scene()")==old_scene,"blocked gesture changed animation scene"
+                assert world_snapshot(page)==saved
+                observed=ownership_snapshot(page,"legacy-selector-after-probe")
+                actual=[e for e in observed["events"] if e["pointer"]=="touch" and e["type"] in ("pointerdown","pointerup")]
+                assert [e["type"] for e in actual]==["pointerdown","pointerup"],actual
+                assert all(e["target"]=="menu-core01-input-guard" for e in actual),actual
+                print("OWN01B2 verified actual neutral guard touch "+json.dumps({"hit":hit,"actual":actual}),flush=True)
             toggle.click()
             assert toggle.get_attribute("aria-pressed")=="false"
             assert not page.locator("#board-3d-choice").is_visible()
@@ -714,7 +781,10 @@ def exercise_pilot(page, context, draw):
             page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !AstralActorUiCamera01.status().drawArmed && !document.getElementById('astral-3d-canvas').inert")
             assert world_snapshot(page)==saved
             print("OWN01B1 PASS real legacy tool handoff and return",flush=True)
-            print("OWN01B PASS blocked legacy input, restored orbit and orientation release",flush=True)
+            if not guard_failed:
+                print("OWN01B PASS blocked legacy input, restored orbit and orientation release",flush=True)
+            else:
+                print("OWN01B4A independent native handoff and camera return passed; guard acceptance remains FAIL",flush=True)
             print("MENU-CORE01M3 PASS shared canvas draw/idle and reversible legacy controls",flush=True)
     # Existing shared commands need their own acceptance checks; a green
     # aggregate navigation case alone is not evidence that every command works.
@@ -978,6 +1048,7 @@ def exercise_pilot(page, context, draw):
     ownership_snapshot(page,"route-owner-released")
     page.evaluate("window.__own01Audit?.stop()")
     print("MENU-CORE01J PASS route ownership and native camera return "+str(page.viewport_size),flush=True)
+    assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
