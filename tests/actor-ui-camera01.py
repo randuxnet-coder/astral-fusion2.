@@ -1,0 +1,150 @@
+"""ACTOR-UI-CAMERA01 browser regression on the generated 3D board.
+
+Chromium software WebGL, synthetic touch input. Physical Android validation separate.
+"""
+import argparse
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+
+ORIGIN = "https://actor-ui-randuxnet-4977.vercel.app"
+BASE = "/liitutaulu/?view=3d&uiTest=1&placeTest=1"
+STATE = """() => ({
+  input:AstralActorUiCamera01.status(),
+  board:AstralBoard3D.getStatus(),
+  routes:AstralRoutesD07a.serialize(),
+  draft:JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')||'null')?.strokes||[]
+})"""
+
+def points(page):
+    # Find a genuinely exposed part of the canvas, not an overlapping menu.
+    return page.evaluate("""() => {
+      const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
+      const valid=(x,y)=>document.elementFromPoint(x,y)===c;
+      for(let y=Math.max(50,r.top+24);y<Math.min(innerHeight-100,r.bottom-50);y+=24)
+        for(let x=Math.max(20,r.left+24);x<Math.min(innerWidth-95,r.right-95);x+=22)
+          if([[x,y],[x+40,y+20],[x+70,y+40],[x+85,y+25],[x+15,y+25]].every(([a,b])=>valid(a,b)))
+            return {x,y};
+      throw Error('No exposed canvas gesture area');
+    }""")
+
+def touch(client, kind, *coords):
+    client.send("Input.dispatchTouchEvent", {"type":kind, "touchPoints":[
+        {"x":x,"y":y,"id":i+1} for i,(x,y) in enumerate(coords)]})
+
+def stable(before, after):
+    assert before["board"]["strokes"] == after["board"]["strokes"], (before["board"], after["board"])
+    assert before["board"]["undoCount"] == after["board"]["undoCount"]
+    assert before["board"]["planes"] == after["board"]["planes"]
+    assert before["draft"] == after["draft"]
+    assert before["routes"] == after["routes"]
+    assert not after["input"]["drawArmed"]
+    assert after["input"]["routeMode"] == "camera"
+    assert not after["input"]["placement"]
+
+def exercise(page, context, rabbit):
+    page.goto(ORIGIN+BASE+("&rabbitLoad=1&actorCapacity=100" if rabbit else ""))
+    page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded")
+    page.wait_for_function("window.AstralAnimator && window.AstralToolMode")
+    if rabbit:
+        page.wait_for_function("AstralAnimator.scene().mode==='test'")
+        result=page.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
+        assert result["added"]==1 and result["reason"]=="ok",result
+    initial=page.evaluate(STATE)
+    assert initial["input"]["drawMode"]=="turn" and not initial["input"]["drawArmed"],initial["input"]
+    assert initial["input"]["routeMode"]=="camera"
+    client=context.new_cdp_session(page)
+    p=points(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x,y))
+    touch(client,"touchMove",(x+40,y+20))
+    touch(client,"touchMove",(x+70,y+40))
+    touch(client,"touchEnd")
+    page.wait_for_timeout(120)
+    after=page.evaluate(STATE)
+    stable(initial,after)
+    assert initial["board"]["camera"]["eye"]!=after["board"]["camera"]["eye"],"orbit did not move camera"
+
+    p=points(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x+15,y+25),(x+40,y+20))
+    touch(client,"touchMove",(x,y),(x+85,y+25))
+    touch(client,"touchEnd")
+    page.wait_for_timeout(120)
+    stable(after,page.evaluate(STATE))
+    # A canceled pointer cannot paint either.
+    touch(client,"touchStart",(x,y))
+    touch(client,"touchMove",(x+40,y+20))
+    touch(client,"touchCancel")
+    stable(after,page.evaluate(STATE))
+
+    if not rabbit:
+        # Activate the existing native explicit Draw mode, not a new edit engine.
+        assert page.evaluate("AstralToolMode.setMode('draw')")
+        assert page.evaluate("AstralActorUiCamera01.status().drawAllowed"),"explicit draw not enabled"
+        before=page.evaluate(STATE)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchMove",(x+70,y+40))
+        touch(client,"touchEnd")
+        page.wait_for_timeout(100)
+        drawn=page.evaluate(STATE)
+        assert drawn["board"]["strokes"]==before["board"]["strokes"]+1, "explicit draw regression"
+        assert page.evaluate("AstralActorUiCamera01.idle()")
+        idle=page.evaluate(STATE)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchEnd")
+        stable(idle,page.evaluate(STATE))
+        # A stale saved tool preference must not reactivate drawing on reload.
+        page.evaluate("""() => {
+          sessionStorage.setItem('astral.k055g.keep-mode.once','1');
+          sessionStorage.setItem('astral.k055g.last-mode','draw');
+        }""")
+        page.reload()
+        page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded && window.AstralToolMode")
+        reload=page.evaluate(STATE)
+        assert reload["input"]["drawMode"]=="turn" and not reload["input"]["drawArmed"],reload["input"]
+        assert reload["board"]["strokes"]==drawn["board"]["strokes"]
+    else:
+        page.evaluate("AstralAnimator.play()")
+        page.wait_for_function("AstralAnimator.scene().playing")
+        before=page.evaluate(STATE)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchMove",(x+40,y+20))
+        touch(client,"touchEnd")
+        stable(before,page.evaluate(STATE))
+        page.evaluate("if(AstralAnimator.scene().playing)AstralAnimator.play()")
+    print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist",type=Path,required=True)
+    args=parser.parse_args()
+    root=args.dist.resolve()
+    def asset(route):
+        target=(root/urlparse(route.request.url).path.lstrip("/")).resolve()
+        if target.is_dir():target/="index.html"
+        if target.is_relative_to(root) and target.is_file():
+            route.fulfill(path=target,content_type=mimetypes.guess_type(target)[0] or "application/octet-stream")
+        else:route.fulfill(status=404,body="")
+    with sync_playwright() as p:
+        browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+        for rabbit in (False,True):
+            context=browser.new_context(viewport={"width":412,"height":915},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
+            context.route("**/*",asset)
+            page=context.new_page()
+            page.set_default_timeout(60000)
+            errors=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            try:
+                exercise(page,context,rabbit)
+                assert not errors,errors
+            finally:context.close()
+        browser.close()
+
+if __name__=="__main__":
+    main()
