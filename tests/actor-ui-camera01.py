@@ -80,8 +80,12 @@ def exercise(page, context, rabbit):
     assert page.locator("#astral-preset-dialog").is_visible()
     assert page.locator("#astral-preset-list button").count()==8
     assert page.locator("[data-preset='adventure']").is_disabled()
-    page.locator("[data-category='tests']").click()
-    assert page.locator("#astral-preset-list button").count()==1
+    for group, expected in (("worlds", ["shark", "dry"]), ("building", ["house"]),
+                            ("shows", ["circus", "ufo", "adventure"]),
+                            ("tests", ["vehicle", "rabbit"])):
+        page.locator("[data-category='"+group+"']").click()
+        assert page.locator("#astral-preset-list button").evaluate_all(
+            "(buttons) => buttons.map(b => b.dataset.preset)") == expected
     page.locator("[data-preset='rabbit']").click()
     page.locator("#astral-preset-close").click()
     stable(initial,page.evaluate(STATE))
