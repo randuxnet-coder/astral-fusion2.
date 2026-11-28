@@ -56,6 +56,27 @@ def points(page):
       }));
     }""")
 
+def straight_gesture(page):
+    # A straight line needs horizontal room, not the larger freehand
+    # gesture rectangle. All sampled points must hit the actual canvas.
+    # Wait only for layout to settle; do not bypass overlapping controls.
+    handle=page.wait_for_function("""() => {
+      const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
+      const left=Math.max(0,r.left)+8,right=Math.min(innerWidth,r.right)-8;
+      const top=Math.max(0,r.top)+8,bottom=Math.min(innerHeight,r.bottom)-8;
+      for(let y=top;y<=bottom;y+=4)
+        for(let x=left;x+70<=right;x+=4){
+          if([0,10,20,30,35,40,50,60,70].every(dx=>document.elementFromPoint(x+dx,y)===c))
+            return {x,y};
+        }
+      return false;
+    }""",timeout=3000)
+    value=handle.json_value()
+    handle.dispose()
+    print("MENU-CORE01M1 exposed straight gesture "+json.dumps(value),flush=True)
+    return value
+
+
 def touch(client, kind, *coords):
     client.send("Input.dispatchTouchEvent", {"type":kind, "touchPoints":[
         {"x":x,"y":y,"id":i+1} for i,(x,y) in enumerate(coords)]})
@@ -466,10 +487,10 @@ def exercise_pilot(page, context, draw):
         page.locator("[data-command='edit.line']").click()
         page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='line'")
         client=context.new_cdp_session(page)
-        p=points(page);x,y=p["x"],p["y"]
+        p=straight_gesture(page);x,y=p["x"],p["y"]
         touch(client,"touchStart",(x,y))
-        touch(client,"touchMove",(x+40,y+20))
-        touch(client,"touchMove",(x+70,y+40))
+        touch(client,"touchMove",(x+35,y))
+        touch(client,"touchMove",(x+70,y))
         touch(client,"touchEnd")
         page.wait_for_function("AstralBoard3D.getStatus().strokes===1")
         drawn=page.evaluate(STATE)
@@ -478,8 +499,8 @@ def exercise_pilot(page, context, draw):
         page.locator("[data-root='edit']").click()
         page.locator("[data-command='edit.erase']").click()
         page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase'")
-        assert page.evaluate("([x,y])=>document.elementFromPoint(x,y)===document.getElementById('astral-3d-canvas')",[x+40,y+23]),"line midpoint obstructed"
-        touch(client,"touchStart",(x+40,y+23))
+        page.wait_for_function("([x,y])=>document.elementFromPoint(x,y)===document.getElementById('astral-3d-canvas')",arg=[x+35,y],timeout=3000)
+        touch(client,"touchStart",(x+35,y))
         touch(client,"touchEnd")
         page.wait_for_function("AstralBoard3D.getStatus().strokes===0")
         page.locator("[data-root='camera']").click()
