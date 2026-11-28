@@ -614,26 +614,44 @@ def exercise_pilot(page, context, draw):
             assert toggle.get_attribute("aria-pressed")=="true"
             assert page.locator("#board-3d-choice").is_visible()
             ownership_snapshot(page,"legacy-selector-open")
-            # The previous run verified this region actually reached the
-            # canvas. An inert canvas must now be excluded from hit-testing.
-            page.wait_for_function("AstralMenuCore01.status().uiOwner==='legacy-selector' && document.getElementById('astral-3d-canvas').inert")
+            # The dock ResizeObserver changes the canvas bounds after the
+            # toggle. Measure only after the actual dock height and layout
+            # agree, and require the observed events to hit the same surface.
+            page.wait_for_function("""() => {
+              const stage=document.getElementById('stage'),dock=document.getElementById('cz-dock');
+              const stored=parseFloat(stage.style.getPropertyValue('--dock-height'));
+              const actual=dock.getBoundingClientRect().height;
+              return AstralMenuCore01.status().uiOwner==='legacy-selector' &&
+                document.getElementById('astral-3d-canvas').inert &&
+                actual>0 && Math.abs(stored-actual)<0.5;
+            }""",timeout=3000)
+            page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
             hit=page.evaluate("""() => {
-              const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
-              const x=r.left+8,y=r.top+52;
-              const targets=[0,10,20,30,40].map(dx=>document.elementFromPoint(x+dx,y));
-              return {x,y,inside:x+40<r.right&&y<r.bottom,targets:targets.map(e=>e?.id||e?.tagName),
-                safe:targets.every(e=>e&&e!==c&&!!e.closest('#stage')&&!e.closest('button,input,select,textarea,a,[role=button],dialog'))};
+              const c=document.getElementById('astral-3d-canvas'),wrap=document.getElementById('board-wrap'),r=c.getBoundingClientRect();
+              for(let y=Math.max(0,r.top)+12;y<Math.min(innerHeight,r.bottom)-12;y+=4)
+                for(let x=Math.max(0,r.left)+12;x+40<Math.min(innerWidth,r.right)-12;x+=4){
+                  if([0,5,10,15,20,25,30,35,40].every(dx=>[0,-4,4].every(dy=>document.elementFromPoint(x+dx,y+dy)===wrap)))
+                    return {x,y,target:wrap.id,rect:[r.x,r.y,r.width,r.height]};
+                }
+              return null;
             }""")
-            assert hit["inside"] and hit["safe"],hit
+            assert hit is not None,"no exposed inert canvas background segment after layout settles"
+            ownership_snapshot(page,"legacy-selector-before-actual-probe")
             old=page.evaluate(STATE)
+            old_scene=page.evaluate("AstralAnimator.scene()")
             touch(client,"touchStart",(hit["x"],hit["y"]))
             touch(client,"touchMove",(hit["x"]+40,hit["y"]))
             touch(client,"touchEnd")
             new=page.evaluate(STATE)
             stable(old,new)
             assert old["board"]["camera"]==new["board"]["camera"],"legacy selector leaked camera input"
-            print("OWN01B blocked legacy canvas gesture "+json.dumps(hit),flush=True)
-            ownership_snapshot(page,"legacy-selector-after-probe")
+            assert page.evaluate("AstralAnimator.scene()")==old_scene,"blocked gesture changed animation scene"
+            assert world_snapshot(page)==saved
+            observed=ownership_snapshot(page,"legacy-selector-after-probe")
+            actual=[e for e in observed["events"] if e["pointer"]=="touch" and e["type"] in ("pointerdown","pointerup")]
+            assert [e["type"] for e in actual]==["pointerdown","pointerup"],actual
+            assert all(e["target"]=="board-wrap" for e in actual),actual
+            print("OWN01B1 verified actual blocked touch "+json.dumps({"hit":hit,"actual":actual}),flush=True)
             toggle.click()
             assert toggle.get_attribute("aria-pressed")=="false"
             assert not page.locator("#board-3d-choice").is_visible()
@@ -657,6 +675,24 @@ def exercise_pilot(page, context, draw):
             page.set_viewport_size({"width":915,"height":412})
             page.wait_for_function("!document.getElementById('astral-3d-canvas').inert && document.body.classList.contains('menu-core01-canvas-focus')")
             assert world_snapshot(page)==saved
+            # Explicit native handoff through the real legacy drawer.
+            # Opening the drawer alone must not release canvas ownership.
+            toggle.click()
+            assert page.evaluate("document.getElementById('astral-3d-canvas').inert")
+            drawer=page.locator("#b5-dock-toggle")
+            if drawer.get_attribute("aria-expanded")!="true":
+                drawer.click()
+            page.wait_for_function("document.getElementById('astral-3d-canvas').inert && AstralMenuCore01.status().uiOwner==='legacy-selector'")
+            assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+            page.locator("#b5-3d-erase").click()
+            page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase' && AstralMenuCore01.status().uiOwner==='native-tool' && !document.getElementById('astral-3d-canvas').inert")
+            assert page.locator("#menu-core01-done").is_visible()
+            assert world_snapshot(page)==saved
+            ownership_snapshot(page,"legacy-native-eraser-handoff")
+            page.locator("#menu-core01-done").click()
+            page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !AstralActorUiCamera01.status().drawArmed && !document.getElementById('astral-3d-canvas').inert")
+            assert world_snapshot(page)==saved
+            print("OWN01B1 PASS real legacy tool handoff and return",flush=True)
             print("OWN01B PASS blocked legacy input, restored orbit and orientation release",flush=True)
             print("MENU-CORE01M3 PASS shared canvas draw/idle and reversible legacy controls",flush=True)
     # Existing shared commands need their own acceptance checks; a green
