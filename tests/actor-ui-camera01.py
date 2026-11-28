@@ -1155,6 +1155,67 @@ def exercise_pilot(page, context, draw):
     stable(idle,page.evaluate(STATE))
     assert world_snapshot(page)==before
     print("MENU-CORE01R PASS native XYZ preview, cancel and close rollback "+str(page.viewport_size),flush=True)
+    # S: use the native joint settings and existing close action.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.joints']").click()
+    detail=page.locator("#k055g-panel")
+    detail.wait_for(state="visible")
+    page.locator("#k055g-joints").wait_for(state="visible")
+    page.wait_for_function("AstralToolMode.getMode()==='joints' && AstralMenuCore01.status().uiOwner==='native-tool-panel'")
+    assert page.locator("#k055g-angle").is_visible()
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    assert world_snapshot(page)==before
+    page.locator("#k055j-detail-close").click()
+    page.wait_for_function("AstralToolMode.getMode()==='select' && AstralMenuCore01.status().uiOwner==='canvas'")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    # Create a second real XYZ stroke for the native explosion preview.
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.line']").click()
+    page.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+    client=context.new_cdp_session(page)
+    p=straight_gesture(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x,y))
+    touch(client,"touchMove",(x+35,y))
+    touch(client,"touchMove",(x+70,y))
+    touch(client,"touchEnd")
+    page.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n+1",arg=idle["board"]["strokes"])
+    page.locator("#menu-core01-done").click()
+    fixture=world_snapshot(page)
+    baseline=page.evaluate(STATE)
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.explode']").click()
+    detail.wait_for(state="visible")
+    page.locator("#k055g-explode").wait_for(state="visible")
+    page.wait_for_function("AstralToolMode.getMode()==='explode' && AstralMenuCore01.status().uiOwner==='native-tool-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert not page.evaluate("AstralK055MScene.status().previewActive")
+    assert world_snapshot(page)==fixture
+    slider=detail.locator("#k055g-explode input[type=range]")
+    key="ArrowLeft" if float(slider.input_value())>=100 else "ArrowRight"
+    slider.press(key)
+    page.wait_for_function("AstralK055MScene.status().previewActive && AstralK055MScene.status().last?.count>=2 && AstralMenuCore01.status().transaction")
+    assert world_snapshot(page)==fixture
+    assert page.evaluate(STATE)["board"]["undoCount"]==baseline["board"]["undoCount"]
+    page.locator("[data-root='camera']").click()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("AstralK055MScene.status().previewActive")
+    page.locator("#k055m-cancel").click()
+    page.wait_for_function("!AstralK055MScene.status().previewActive")
+    assert world_snapshot(page)==fixture
+    slider.press("ArrowRight" if float(slider.input_value())<100 else "ArrowLeft")
+    page.wait_for_function("AstralK055MScene.status().previewActive && AstralK055MScene.status().last?.count>=2")
+    page.locator("#k055j-detail-close").click()
+    page.wait_for_function("!AstralK055MScene.status().previewActive && AstralToolMode.getMode()==='select' && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    stable(baseline,page.evaluate(STATE))
+    assert world_snapshot(page)==fixture
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.undo']").click()
+    page.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=idle["board"]["strokes"])
+    assert world_snapshot(page)==before
+    stable(idle,page.evaluate(STATE))
+    print("MENU-CORE01S PASS native joints settings and exploded preview ownership "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
     before=world_snapshot(page)
