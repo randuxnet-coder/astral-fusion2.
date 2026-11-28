@@ -75,6 +75,16 @@ def exercise(page, context, rabbit):
         result=page.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
         assert result["added"]==1 and result["reason"]=="ok",result
     initial=page.evaluate(STATE)
+    assert not page.locator("#astral-preset-dialog").is_visible()
+    page.locator("#astral-preset-toggle").click()
+    assert page.locator("#astral-preset-dialog").is_visible()
+    assert page.locator("#astral-preset-list button").count()==8
+    assert page.locator("[data-preset='adventure']").is_disabled()
+    page.locator("[data-category='tests']").click()
+    assert page.locator("#astral-preset-list button").count()==1
+    page.locator("[data-preset='rabbit']").click()
+    page.locator("#astral-preset-close").click()
+    stable(initial,page.evaluate(STATE))
     print("ACTOR-UI-CAMERA01 initial "+json.dumps({"rabbit":rabbit,"input":initial["input"],"camera":initial["board"]["camera"]}),flush=True)
     assert initial["input"]["drawMode"]=="turn" and not initial["input"]["drawArmed"],initial["input"]
     assert initial["input"]["routeMode"]=="camera"
@@ -132,6 +142,24 @@ def exercise(page, context, rabbit):
         reload=page.evaluate(STATE)
         assert reload["input"]["drawMode"]=="turn" and not reload["input"]["drawArmed"],reload["input"]
         assert reload["board"]["strokes"]==drawn["board"]["strokes"]
+        # The real workspace is not replaced when a separate preset is opened.
+        source_url=page.url
+        saved=page.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
+        page.locator("#astral-preset-toggle").click()
+        page.locator("[data-category='all']").click()
+        page.locator("[data-preset='vehicle']").click()
+        page.locator("#astral-preset-open").click()
+        page.wait_for_function("window.AstralPresetScope==='vehicle' && window.AstralPreviewStorageUI03b?.isolated && window.AstralActorUiCamera01 && AstralBoard3D.getStatus().loaded")
+        assert page.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")!=saved
+        assert page.evaluate("!AstralActorUiCamera01.status().drawArmed")
+        # No native vehicle was created by merely choosing a preset.
+        assert page.evaluate("AstralUfoD17A.status().parts")==0
+        page.locator("#astral-preset-toggle").click()
+        page.locator("#astral-preset-back").click()
+        page.wait_for_url(source_url)
+        page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().loaded")
+        assert page.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==saved
+        print("ACTOR-UI-PRESET01 PASS modal selection and isolated round trip",flush=True)
     else:
         page.evaluate("AstralAnimator.play()")
         page.wait_for_function("AstralAnimator.scene().playing")
@@ -168,7 +196,17 @@ def exercise(page, context, rabbit):
         assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
         assert page.locator("#astral-rabbit-persistent-add").is_visible()
         assert page.locator("#astral-rabbit-persistent-add button[data-rabbit-batch='1']").is_enabled()
-        print("ACTOR-UI-RETURN01 PASS edit and return; actor IDs preserved",flush=True)
+        # The shared preset menu also provides the return, not just the top toggle.
+        page.locator("#astral-anim-draw").click()
+        page.wait_for_function("!AstralAnimator.scene().enabled")
+        page.locator("#astral-preset-toggle").click()
+        page.locator("[data-category='tests']").click()
+        page.locator("[data-preset='rabbit']").click()
+        page.locator("#astral-preset-open").click()
+        page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='test'")
+        assert page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")==original_ids
+        assert page.locator("#astral-rabbit-persistent-add").is_visible()
+        print("ACTOR-UI-RETURN01 PASS edit and both return paths; actor IDs preserved",flush=True)
     print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
 
 def main():
