@@ -521,8 +521,19 @@ def exercise_pilot(page, context, draw):
     assert not page.locator("#menu-core01-panel").is_visible()
     assert page.locator("dialog[open]").count()==1
     assert page.locator("#astral-d16b-dialog .astral-d16b-row").count()>0
-    page.locator("#astral-d16b-dialog").get_by_role("button",name="Sulje",exact=True).last.click()
+    def rooms_state():
+        return page.evaluate("""() => {
+            const d=document.getElementById('astral-d16b-dialog'),b=document.getElementById('astral-d16b-close');
+            return {open:d.open,display:getComputedStyle(d).display,rect:d.getBoundingClientRect().toJSON(),
+                close:b?.outerHTML,dialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.id)};
+        }""")
+    print("MENU-CORE01H1 rooms before close "+json.dumps(rooms_state()),flush=True)
+    page.locator("#astral-d16b-close").click()
+    print("MENU-CORE01H1 rooms after close "+json.dumps(rooms_state()),flush=True)
+    page.wait_for_function("!document.getElementById('astral-d16b-dialog').open")
+    page.locator("#astral-d16b-dialog").wait_for(state="hidden")
     assert not page.locator("#astral-d16b-dialog").is_visible()
+    assert page.locator("dialog[open]").count()==0
     assert not page.evaluate("document.getElementById('stage').inert")
     stable(idle,page.evaluate(STATE))
     assert world_snapshot(page)==before
