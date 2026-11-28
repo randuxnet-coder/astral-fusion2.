@@ -429,7 +429,7 @@ def exercise_pilot(page, context, draw):
     assert page.evaluate("AstralAnimator.scene().entries.length")==0
     print("MENU-CORE01E empty workspace startup PASS "+json.dumps(boot),flush=True)
     assert page.locator("#menu-core01-bar button").count()==5
-    assert page.locator("[data-root='models']").is_disabled()
+    page.wait_for_function("!document.querySelector('[data-root=models]').disabled && !document.querySelector('[data-root=animate]').disabled")
     assert not page.locator("#menu-core01-panel").is_visible()
     # The pilot has reserved layout space; it is not painted over the stage.
     assert page.evaluate("document.getElementById('stage').getBoundingClientRect().bottom <= document.getElementById('menu-core01-status').getBoundingClientRect().top + 1")
@@ -509,6 +509,40 @@ def exercise_pilot(page, context, draw):
         assert world_snapshot(page)==saved,"preset return changed pilot world"
         assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
     print("MENU-CORE01G PASS native preset catalog and safe return "+str(page.viewport_size),flush=True)
+    # First native commands under the two remaining roots. Navigation itself
+    # must not create objects, select an edit tool, or start playback.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    page.locator("[data-root='models']").click()
+    assert page.locator("#menu-core01-panel").is_visible()
+    assert world_snapshot(page)==before
+    page.locator("[data-command='models.rooms']").click()
+    assert page.locator("#astral-d16b-dialog").is_visible()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert page.locator("dialog[open]").count()==1
+    assert page.locator("#astral-d16b-dialog .astral-d16b-row").count()>0
+    page.locator("#astral-d16b-dialog").get_by_role("button",name="Sulje",exact=True).last.click()
+    assert not page.locator("#astral-d16b-dialog").is_visible()
+    assert not page.evaluate("document.getElementById('stage').inert")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    page.locator("[data-root='animate']").click()
+    assert page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("AstralAnimator.scene().enabled")
+    assert world_snapshot(page)==before
+    page.locator("[data-command='animate.workspace']").click()
+    page.wait_for_function("AstralAnimator.scene().enabled")
+    assert page.locator("#astral-animation-dock").is_visible()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("AstralAnimator.scene().playing")
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.workspace']").click()
+    page.wait_for_function("!AstralAnimator.scene().enabled")
+    assert not page.locator("#astral-animation-dock").is_visible()
+    assert not page.evaluate("document.getElementById('stage').inert")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before,"native animation workspace changed saved world"
+    print("MENU-CORE01H PASS native models and animation workspace "+str(page.viewport_size),flush=True)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
