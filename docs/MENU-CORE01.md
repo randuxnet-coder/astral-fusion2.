@@ -68,3 +68,12 @@ Avoimet asiat: inventaario ei vielä kata jokaista alatoimintoa tai generaattori
 - MENU-CORE01A 46136309476: lähdetarkistukset ja rakennus hyväksytty, DOM-auditointi kesken viimeisimmässä tarkistuksessa. Ei oleteta auditoinnin tuloksia.
 - Seuraava: analysoi DOM-auditointi, varmista rekisterin live-kohteet ja kytke olemassa oleva paneeliomistaja vaiheittain Kamera + Muokkaa -käyttöpolkuun. Pysäytä/peruuta/hyväksy aina natiivin transaktio-omistajan kautta. Toimintojen valikoissa näkyminen tai rekisteröinti ei tarkoita toteutettua käyttöpolkua.
 - Palautuspiste 384686bf, viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutosta.
+
+## 7. MENU-CORE01C – ensimmäinen näkyvä pilotointi
+
+Auditointi 46136309476: build 53/53 ja esiasetusten rekisteri/reititys 33/33 PASS; 9/12 DOM-tapauksen havaintoaineisto, 3 haialtaan alustuksen aikakatkaisua. Pupujen vaaka-asennossa viimeisessä näytteessä 12 täysin peittynyttä näkyvää ohjainta; 4 kummassakin pystykoossa. Tavallisessa työtilassa ja maastossa K04W:n mode other -siirtymä voi piilottaa Muokkaa 3D -painikkeen kesken käynnistyksen; aiempi klikkaustesti epäonnistui. Vesileiman keskikohta osui board-3d-choice-elementtiin vaakakoossa. Ei käyttöliittymän hyväksyntää; auditointi vain diagnostiikka.
+
+- 7d5fb0b0: yhteisessä rekisterissä nyt 38 komentomääritystä.
+- 7d2ced12: ensimmäinen Kamera/Muokkaa-pilotti nykyisessä UI01c-koodissa. Vain erillinen preview-reitti menuCore=1, oma tab-tallennusnimiavaruus ja paikallisen API:n suojaus; ei tuotantoa. Viiden päävalikon palkki varaa 86 px status- ja navigointialueen; yksi dialogi, Kamera ja Muokkaa toimivat ensimmäisessä vaiheessa; kolme muuta päävalikkoa pois käytöstä pilotissa, alkuperäiset työkalut säilytetty. Kamera/zoom/reset, vapaa piirto/suora viiva/pyyhi, kumoa/toista natiiveihin käsittelijöihin. Keskeneräisen transaktion tarkistus; aktiivisen piirron erillinen Valmis · Kamera -painike. Ei geometrian uutta moottoria.
+- 617f6fc5 / ec7a0314: rekisterin testimäärä päivitetty, pilotin pysty- ja vaakaselaintestit, valikon avaus/sulkeminen ilman geometriamuutosta, todellinen kosketuspiirto ja paluu kameraan, dynaamisesti katoavan K04W-painikkeen käsittely ilman force-clickiä. CI vielä avoinna. Rajattu pilotti ei ole kaikkien valikkojen valmis integraatio, native-kohteet ja todellinen kosketettavuus varmennettava.
+- Palautuspiste 8114afde; viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutosta.
