@@ -1,0 +1,72 @@
+# Astral / Fusion 2 – vertaisarvioijan ajantasainen katselmointisivu
+
+Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+
+## Aloita tästä
+
+| Kohde | Linkki |
+|---|---|
+| Uusin tässä katselmoinnissa varmennettu lähde | [649f5752c33c19dcf656727ad2cad39dd39cdfbb](https://github.com/randuxnet-coder/astral-fusion2./tree/649f5752c33c19dcf656727ad2cad39dd39cdfbb) |
+| Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
+| Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
+| Ainoa priorisoitu työjono | [ROADMAP.md](ROADMAP.md) |
+| Toimintaperiaatteet | [DEVELOPMENT-PROTOCOL.md](DEVELOPMENT-PROTOCOL.md) |
+| Rakennusvaiheiden kartoitus | [BUILD-DEPENDENCIES.md](BUILD-DEPENDENCIES.md) |
+| Tarkistuspisteloki | [Issue #2](https://github.com/randuxnet-coder/astral-fusion2./issues/2) |
+| Rakennus- ja perustyön aiempi auditointi | [Issue #1](https://github.com/randuxnet-coder/astral-fusion2./issues/1) |
+| Eristetty kehitysmuutos | [PR #5](https://github.com/randuxnet-coder/astral-fusion2./pull/5) |
+| Viimeisin varmennettu tuotannon lähde | [864d7fb5](https://github.com/randuxnet-coder/astral-fusion2./tree/864d7fb5b831b0b65143b0a71075d13530078999) |
+
+Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
+
+## Viimeisin varmennettu testitulos
+
+[CI 46147718269](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46147718269), lähde 649f5752c33c19dcf656727ad2cad39dd39cdfbb. Integraatiotyön kokonaistulos **FAIL**, ei julkaisulupaa.
+
+| Tarkastus | Tulos |
+|---|---|
+| source-checks | PASS |
+| BUILD01 | 53/53 PASS |
+| Generoidun D16D-paluuohjaimen testit | 10/10 PASS |
+| MENU-pilot pysty | PASS |
+| MENU-pilot vaaka | PASS |
+| Normal board ja vehicle round trip | FAIL ennen kameraelettä; vehicle-osuutta ei saavutettu |
+| Rabbit-top | PASS, oikea +1-painallus ja Esitys/Muokkaa |
+| Rabbit-preset | PASS, oikea +1-painallus ja Esitys/Muokkaa |
+| PERF-BASE01 | PASS, 10 kuormituskoetta; Chromium software WebGL, ei puhelimen FPS |
+| Fyysinen puhelintestaus tästä SHA:sta | Ei varmennettu |
+| Vercel-julkaisu tästä SHA:sta | Ei tehty |
+
+[Integraatioloki](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46147718269/job/140987316869). Vanha 46146075954: 3/5 selaintapausta. Uusin: 4/5. Rabbit-top-juurisyy varmennettiin: vanha D16D Animoi-käsittelijä käynnisti esityksen, piilotti dockin ja aloitti toiston. Korjaus 64763cf3 rajaa eristetyn rabbit test -paluun pois automaattisesta esityksestä; normaali ja erillinen Esitys jätetään ennalleen. Molemmat paluut ja oikea +1 toimivat uusimmassa selaintestissä. Palautuspiste ennen korjausta b72570e2; viimeinen aikaisempi kokonaan läpäissyt CI 36743eed.
+
+## Avoin tarkastuskohde: D16C-alustus
+
+STAB-BOOT01-loki: initial lastBoot=null, startFlag=null, 0 strokes, 0 undo, 0 actors, 0 objects. Valikkotarkastuksen jälkeen lastBoot={ok:true,actors:2,houses:6}, startFlag=loaded, 100 strokes, 2 undo, 2 actors, 6 objects. Tämä tapahtui ennen ensimmäistä varsinaista kameraelettä. Varmennettu viivästetty vanha kaupungin alustus, ei näyttöä siitä että valikon avaaminen tai kamera tuotti geometrian. Normaalia alustusta ei ole muutettu. Nykyisen normaalin aloituskaupungin säilyttäminen vs. eksplisiittisesti tyhjän työtilan käyttö on erotettava toisistaan; testin lähtötason muuttamisella ei saa peittää alustuksen sivuvaikutuksia.
+
+Pyydetty seuraava riippumaton arvio:
+- Onko tarkoituksenmukaisin ratkaisu erottaa dokumentoitu normaali käynnistysskenaario omaksi testikseen ja käyttää natiivia tyhjän työtilan valintaa (tyhja=1) kamera-/valikkoinvarianteissa, vai tarvitaanko varsinainen käynnistyskoordinaattorin muutos? Perustele koodista ja säilytä hyväksytyt esiasetukset.
+- Tarkista D16C boot, D16D init, valikkojen omistajuus, native canvas -elinkaari ja generated editor-patch. Kuvaa oikea rajaus ja todennettavat invariantit, ei uutta rinnakkaista moottoria.
+- Arvioi testien riippumattomuus ja mitkä tiedostomuunnokset tulisi ensimmäiseksi yhdistää varsinaiseen lähteeseen. 77/77 staattisesti indeksoitu; täysi runtime R/W-graafi puuttuu.
+
+## Lähdekoodin suorat linkit
+
+- [package.json](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/package.json) ja [build.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/build.mjs)
+- [editor-patch.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/experiments/SCENE-CLOCK01/editor-patch.mjs)
+- [d16c-anchors.js](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/board-source/board/liitutaulu/d16c-anchors.js), [presentation-d16d.js](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/board-source/board/liitutaulu/presentation-d16d.js)
+- [02cz-3d.js](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/board-source/board/liitutaulu/02cz-3d.js), [app.js](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/board-source/board/liitutaulu/app.js)
+- [UI03a policy](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/experiments/UI03a/ui03a-policy.js), [UI03b patch](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/experiments/UI03b/patch.mjs), [UI03c patch](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/experiments/UI03c/patch.mjs)
+- [actor-ui-camera01.py](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/tests/actor-ui-camera01.py), [bug-cam01.yml](https://github.com/randuxnet-coder/astral-fusion2./blob/649f5752c33c19dcf656727ad2cad39dd39cdfbb/.github/workflows/bug-cam01.yml)
+
+Huomaa, että alkuperäiset board-source-tiedostot ja generoidut dist-tiedostot eivät ole sama asia. Myöhemmät patchit muuttavat ajettavaa koodia. Lue myös patchit ennen päätelmää lopullisesta toiminnasta.
+
+## Arvioinnin palautusmuoto
+
+1. Tarkasteltu commit SHA, luetut tiedostot, puuttuvat lähteet ja mahdolliset suoritetut testit.
+2. Varmennetut havainnot: tiedosto, koodikohta, vaikutus, näyttö.
+3. Hypoteesit erikseen: mikä koe vahvistaa tai kumoaa?
+4. Vaihtoehdot ja riskit, pienin turvallinen muutos, säilytettävät ominaisuudet.
+5. Hyväksyntäehdot, palautuspiste ja ehdotus seuraavaksi. Arvioija ei muuta työjonoa, lähdekoodia tai tuotantoa.
+
+## Rajaukset
+
+Koko julkisen Git-historian salaisuustarkastus, täydellinen tuotannon puhdas uudelleenrakennus, riippuvuuksien lukitus, ajonaikainen rakennusriippuvuuskartta sekä fyysiset käyttötestit ovat avoinna. Älä sisällytä salaisuuksia, yksityisiä tallennustietoja tai käyttäjän tunnuksia raporttiin. Ei automaattista Vercel-julkaisua. Arviointisivun päivitys ei merkitse sovellusversion hyväksyntää. 
