@@ -6,8 +6,8 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [4fbf9f9c509f05411af913901d397f2ec025fe38](https://github.com/randuxnet-coder/astral-fusion2./tree/4fbf9f9c509f05411af913901d397f2ec025fe38) · [CI #232](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46158430660) |
-| Uusin testattava ehdokas (ei vielä hyväksytty) | [2caaaec5](https://github.com/randuxnet-coder/astral-fusion2./tree/2caaaec56b004841326b0fb2c6558f6396009496) · [CI #240](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160644125) |
+| Uusin tässä katselmoinnissa varmennettu lähde | [2caaaec56b004841326b0fb2c6558f6396009496](https://github.com/randuxnet-coder/astral-fusion2./tree/2caaaec56b004841326b0fb2c6558f6396009496) · [CI #240](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160644125) |
+| Uusin testattava ehdokas (ei vielä hyväksytty) | [3443040c](https://github.com/randuxnet-coder/astral-fusion2./tree/3443040cb4ba5e1398386d29e7db2cdee0c936bd) · OWN01a |
 | Omistajuussopimus (suunnitelma) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
@@ -21,7 +21,11 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01M3
+## Uusin kehitystarkistuspiste – OWN01a
+
+MENU-CORE01M3 2caaaec56b004841326b0fb2c6558f6396009496, CI [#240](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160644125) SUCCESS: source/build 53/53, browser 7/7, PERF 10/10. M3 draw/idle orbit ja reversible legacy PASS vaaka; M pysty/vaaka PASS. 17/38 kytkettyä komentoa testattu molemmissa asennoissa. Käyttäjän OK OWN01-suunnitelmalle. OWN01a 3443040cb4ba5e1398386d29e7db2cdee0c936bd: vain tests/actor-ui-camera01.py, rajatut ajonaikaiset DOM-attribuuttimuutoshavainnot, pointerdown/up/cancel, canvas/paneelien rect/display/inert/pointer-events, draw/route/animator state, käyttäjän oikea legacy-tilan canvas-ele jos vapaa 40px kaista löytyy; kameran muutos/ei kaistaa kirjataan, geometria ja reitit eivät muutu. Ei DOM-ohitusta tai tuotanto-hookeja. Uusi CI avoin. Lähtö/palautus 2caaaec5. Staattinen R/W-lähtökartta alla, ajonaikainen kirjoittajan identiteetti ei selviä MutationObserverista. Täysi OWN01 hyväksyntä, suunnanvaihto, kaikki legacy-siirtymät, fyysinen puhelin, shark 9/12, runtime-graafi ja historia-auditointi avoinna. Ei sovellus-, taustakuva-, merge- tai tuotantomuutoksia.
+
+## MENU-CORE01M3 (historia)
 
 MENU-CORE01M2 d54f01bd, CI [#238](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160132454) FAIL 6/7 browser, source/build 53/53 ja PERF 10/10 PASS. Pysty M PASS; vaaka suora viiva, pyyhintä ja vapaa piirto etenivät; legacy overlay clearance PASS. FAIL rivi 543 nimenomaan Valmis/Kamera jälkeen, jolloin legacy-palkit palautuivat canvasin päälle. MENU-CORE01M3 e2989e1e + 2caaaec56b004841326b0fb2c6558f6396009496: yhteinen canvas-tila säilyy matalassa vaakaruudussa piirrosta kameraan, legacy-ohjaimet saa näkyviin tilarivin Vanhat työkalut -kytkimellä, aktiivinen piirto/transaktio/modal/valikko estää kytkimen; natiivi animaatiotyötila säilyttää omat ohjaimet. Testit: sama vapaa piirto ja orbit, legacy auki/kiinni, geometrian säilyvyys. Vain editor-patch.mjs ja actor-ui-camera01.py muuttuneet; uusi CI avoin. 17/38 kytketty, 12 molemmissa asennoissa aiemmin varmennettu, M:n vaaka kokonaisuus kesken. Viimeinen vihreä palautus 4fbf9f9c. Vertaisarvio #202 historiallinen; D16C city/reload/saved/empty ja vehicle/rabbit nykyisessä #238 PASS. Täysi runtime R/W -graafi, historian salaisuustarkastus, shark 9/12 ja fyysinen testi avoinna. Ei uutta työjonoa, mergeä, taustakuva- tai tuotantomuutoksia.
 
