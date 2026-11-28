@@ -911,6 +911,42 @@ def exercise_pilot(page, context, draw):
     assert world_snapshot(page)==before,"native animation workspace changed saved world"
     ownership_snapshot(page,"animation-workspace-exited")
     print("MENU-CORE01H PASS native models and animation workspace "+str(page.viewport_size),flush=True)
+    # Native library handoffs must not modify the world or start playback.
+    before=world_snapshot(page)
+    scene=page.evaluate("AstralAnimator.scene()")
+    outfit=page.evaluate("AstralAssistantOutfitD16S.status().style")
+    page.locator("[data-root='models']").click()
+    page.locator("[data-command='models.outfits']").click()
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    clothes=page.locator("#astral-d16s-panel")
+    clothes.wait_for(state="visible")
+    assert page.locator("#astral-d16s-themes button").count()>1
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("AstralAssistantOutfitD16S.status().style")==outfit
+    assert page.evaluate("AstralAnimator.scene()")==scene
+    assert world_snapshot(page)==before
+    clothes.get_by_role("button",name="Sulje",exact=True).click()
+    page.wait_for_function("document.getElementById('astral-d16s-panel').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    page.locator("[data-root='models']").click()
+    page.locator("[data-command='models.outfits']").click()
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel'")
+    page.locator("[data-root='animate']").click()
+    assert not clothes.is_visible()
+    assert page.locator("#menu-core01-panel").is_visible()
+    page.locator("[data-command='animate.browser']").click()
+    motions=page.locator("#astral-d16r-panel")
+    motions.wait_for(state="visible")
+    page.wait_for_function("AstralAnimationBrowserD16R.status().open && AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert page.locator("#astral-d16r-search").is_visible()
+    assert not clothes.is_visible() and not page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("AstralAnimator.scene()")==scene
+    assert page.evaluate("AstralAssistantOutfitD16S.status().style")==outfit
+    motions.get_by_role("button",name="Sulje",exact=True).click()
+    page.wait_for_function("!AstralAnimationBrowserD16R.status().open && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    assert world_snapshot(page)==before
+    assert page.evaluate("AstralAnimator.scene()")==scene
+    stable(idle,page.evaluate(STATE))
+    print("MENU-CORE01N PASS outfits and motions native ownership "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
     before=world_snapshot(page)
