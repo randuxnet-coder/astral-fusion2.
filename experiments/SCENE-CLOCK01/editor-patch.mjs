@@ -584,3 +584,6 @@ patch('02cz-3d.js',[["drawAllowed:actorUiDrawAllowed(),routeMode:","drawAllowed:
   }
   console.log('MENU-CORE01C bootstrap PASS 4 scope/storage cases');
  }
+
+// MENU-CORE01E: a blank pilot workspace or explicit preset is not permission to load the legacy default city.
+patch('d16c-anchors.js',[["if(params.get('tyhja')==='1'||params.has('kohtaus')||params.get('uusi')==='1')return {ok:false,reason:'user-override'};","if(window.AstralMenuCorePilot||window.AstralPresetScope)return {ok:false,reason:'explicit-preset-required'};\n if(params.get('tyhja')==='1'||params.has('kohtaus')||params.get('uusi')==='1')return {ok:false,reason:'user-override'};"]]);
