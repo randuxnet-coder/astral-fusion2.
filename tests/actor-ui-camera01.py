@@ -582,6 +582,58 @@ def exercise_pilot(page, context, draw):
     assert not page.evaluate("document.getElementById('stage').inert")
     stable(idle,page.evaluate(STATE))
     print("MENU-CORE01I PASS native timeline and sequence handoffs "+str(page.viewport_size),flush=True)
+    # Native route editor owns touch only after an explicit tool selection.
+    initial_routes=page.evaluate("AstralRoutesD07a.serialize()")
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.route']").click()
+    page.wait_for_function("AstralAnimator.scene().mode==='route' && AstralAnimator.scene().enabled")
+    assert page.evaluate("AstralRoutesD07a.status().mode")=="camera"
+    assert page.evaluate("AstralRoutesD07a.serialize()")==initial_routes
+    assert not page.evaluate("AstralAnimator.scene().playing")
+    # Real XYZ actor as a controlled fixture; route creation and mode changes
+    # below use the actual native UI rather than simulated state.
+    fixture=page.evaluate("""() => {
+        const a=AstralAnimationBridge.insertCharacter(AstralCity.rabbit(false),'Reittitesti');
+        if(!a?.id||!AstralAnimator.addExisting(a.id))return null;
+        return a.id;
+    }""")
+    assert fixture,"native route actor fixture missing"
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.route']").click()
+    page.wait_for_function("AstralAnimator.scene().mode==='route'")
+    pane=page.locator("#astral-anim-pane")
+    pane.get_by_role("button",name="+ Uusi reitti",exact=True).click()
+    page.wait_for_function("AstralRoutesD07a.status().count>0")
+    created=page.evaluate("AstralRoutesD07a.get()")
+    assert created["ownerId"]==fixture and not created["points"],created
+    pane.get_by_role("button",name="Piste",exact=True).click()
+    page.wait_for_function("AstralRoutesD07a.status().mode==='point' && AstralMenuCore01.status().transaction")
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    page.wait_for_function("document.getElementById('menu-core01-state').textContent==='Reitti · Piste'")
+    before=page.evaluate(STATE)
+    page.locator("[data-root='camera']").click()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("document.getElementById('stage').inert")
+    assert page.evaluate("AstralRoutesD07a.status().mode")=="point"
+    assert page.evaluate("AstralRoutesD07a.serialize()")==before["routes"]
+    if page.viewport_size["height"]>page.viewport_size["width"]:
+        client=context.new_cdp_session(page)
+        p=points(page);x,y=p["x"],p["y"]
+        touch(client,"touchStart",(x,y))
+        touch(client,"touchEnd")
+        page.wait_for_function("AstralRoutesD07a.get().points.length===1")
+        assert page.evaluate(STATE)["draft"]==before["draft"],"route point created drawing"
+        assert page.evaluate(STATE)["board"]["strokes"]==before["board"]["strokes"]
+    route_saved=page.evaluate("AstralRoutesD07a.serialize()")
+    pane.get_by_role("button",name="Kamera",exact=True).click()
+    page.wait_for_function("AstralRoutesD07a.status().mode==='camera' && !AstralMenuCore01.status().transaction")
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.tracks']").click()
+    page.wait_for_function("AstralAnimator.scene().mode==='tracks'")
+    assert page.evaluate("AstralRoutesD07a.serialize()")==route_saved,"route lost on navigation"
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    assert not page.evaluate("document.getElementById('stage').inert")
+    print("MENU-CORE01J PASS route ownership and native camera return "+str(page.viewport_size),flush=True)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
