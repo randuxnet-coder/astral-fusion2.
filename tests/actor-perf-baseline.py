@@ -5,7 +5,8 @@ Run on the unmodified ACTOR05f application:
   python -m playwright install chromium
   python tests/actor-perf-baseline.py --dist dist
 
-Synthetic mobile viewport, software WebGL. Each count starts in a fresh context.
+Synthetic mobile viewport, software WebGL. Each count starts in a fresh browser
+process and context; no previous count's GPU/renderer process is reused.
 The mixed-motion fixture changes only isolated test-scene storage.
 """
 import argparse
@@ -14,7 +15,7 @@ import mimetypes
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 ORIGIN = "https://perf-base01-randuxnet-4977.vercel.app"
 ROUTE = "/liitutaulu/?view=3d&rabbitLoad=1&actorCapacity=100"
@@ -121,20 +122,33 @@ def main():
             route.fulfill(status=404, body="")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         for count in args.counts:
+            print(f"PERF-BASE01 boot count={count} fresh browser", flush=True)
+            browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
             context = browser.new_context(viewport={"width":412,"height":915}, is_mobile=True, has_touch=True, device_scale_factor=1, locale="fi-FI")
             context.add_init_script(INIT)
             context.route("**/*", local_asset)
             page = context.new_page()
             page.set_default_timeout(120_000)
             errors = []
+            pending = set()
+            failed = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("request", lambda request: pending.add(request.url))
+            page.on("requestfinished", lambda request: pending.discard(request.url))
+            def failed_request(request):
+                pending.discard(request.url)
+                failed.append({"url":request.url,"failure":request.failure})
+            page.on("requestfailed", failed_request)
+            phase = "initial navigation"
             try:
-                page.goto(ORIGIN + ROUTE)
+                page.goto(ORIGIN + ROUTE, wait_until="load")
+                phase = "initial readiness"
                 page.wait_for_function(READY)
+                print(f"PERF-BASE01 ready count={count}", flush=True)
                 assert page.evaluate("Boolean(window.__perfBase01 && !window.__perfBase01.active)"), "meter init failed"
                 assert page.evaluate("AstralAnimator.scene().entries.length") == 0
+                phase = 'actor fixture'
                 remaining = count
                 while remaining:
                     batch = min(25, remaining)
@@ -142,6 +156,7 @@ def main():
                     assert result["added"] == batch and result["reason"] == "ok", result
                     remaining -= batch
                 for kind in ("same", "mixed"):
+                    phase = f"{kind} fixture"
                     if kind == "mixed":
                         page.evaluate("""() => {
                           const key='astral.animation.scene.d05a.v1';
@@ -151,15 +166,27 @@ def main():
                           raw.entries.forEach((e,i)=>{e.clip=clips[i%clips.length];});
                           localStorage.setItem(key,JSON.stringify(raw));
                         }""")
-                        page.reload()
+                        phase = "mixed reload"
+                        page.reload(wait_until="load")
+                        phase = "mixed readiness"
                         page.wait_for_function(READY)
                         assert page.evaluate("Boolean(window.__perfBase01 && !window.__perfBase01.active)"), "meter reload failed"
+                    phase = f"{kind} measurement"
                     row = page.evaluate(MEASURE, {"count":count,"kind":kind,"samples":args.samples})
                     print("PERF-BASE01 "+json.dumps(row, ensure_ascii=False), flush=True)
                 assert not errors, errors
+            except PlaywrightTimeoutError:
+                print("PERF-BASE01 TIMEOUT "+json.dumps({
+                    "count":count,"phase":phase,"url":page.url,
+                    "pending_count":len(pending),"pending":sorted(pending)[:30],
+                    "failed":failed[-20:],"page_errors":errors[-20:]
+                }, ensure_ascii=False), flush=True)
+                raise
             finally:
-                context.close()
-        browser.close()
+                try:
+                    context.close()
+                finally:
+                    browser.close()
     print("PERF-BASE01 completed (software WebGL; not device FPS)", flush=True)
 
 
