@@ -106,8 +106,81 @@ def boot_snapshot(page, label):
     return value
 
 
+def wait_board(page):
+    page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded && window.AstralAnimator && window.AstralToolMode")
+
+
+def wait_boot(page, label):
+    page.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot",timeout=10000)
+    return boot_snapshot(page,label)
+
+
+def world_snapshot(page):
+    return page.evaluate("""() => ({
+      strokes:AstralBoard3D.getStatus().strokes,
+      draft:JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')||'null'),
+      actors:AstralAnimator.scene().entries.map(e=>e.id),
+      objects:window.AstralSceneObjects.ids(),
+      routes:AstralRoutesD07a.serialize()
+    })""")
+
+
+def exercise_city(page):
+    # The historical default scene is tested on its own, without disabling
+    # startup or opening any menu. A successful build alone is insufficient.
+    page.goto(ORIGIN+BASE)
+    wait_board(page)
+    boot_snapshot(page,"city-before-settle")
+    loaded=wait_boot(page,"city-first")
+    assert loaded["lastBoot"]=={"ok":True,"actors":2,"houses":6},loaded
+    assert loaded["startFlag"]=="loaded" and loaded["actorCount"]==2 and loaded["objects"]==6,loaded
+    assert loaded["board"]["strokes"]>0,loaded
+    before=world_snapshot(page)
+    page.wait_for_timeout(650)
+    assert world_snapshot(page)==before,"city changed after initializer completed"
+    page.reload()
+    wait_board(page)
+    again=wait_boot(page,"city-reload")
+    assert again["lastBoot"]=={"ok":False,"reason":"previously-loaded"},again
+    assert again["actorCount"]==2 and again["objects"]==6,again
+    assert world_snapshot(page)==before,"city reload changed saved world or duplicated entries"
+    print("STAB-BOOT02 PASS default city and reload",flush=True)
+
+
+def exercise_saved(page, context):
+    # Use real drawing in a native empty workspace, not a mock draft.
+    page.goto(ORIGIN+BASE+"&tyhja=1")
+    wait_board(page)
+    open_native_editor(page)
+    blank=wait_boot(page,"saved-fixture-empty")
+    assert blank["lastBoot"]=={"ok":False,"reason":"user-override"},blank
+    assert blank["board"]["strokes"]==0 and blank["actorCount"]==0 and blank["objects"]==0,blank
+    assert page.evaluate("AstralToolMode.setMode('draw')")
+    client=context.new_cdp_session(page)
+    p=points(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x,y))
+    touch(client,"touchMove",(x+40,y+20))
+    touch(client,"touchMove",(x+70,y+40))
+    touch(client,"touchEnd")
+    page.wait_for_function("AstralBoard3D.getStatus().strokes===1")
+    assert page.evaluate("AstralActorUiCamera01.idle()")
+    before=world_snapshot(page)
+    assert before["strokes"]==1 and len(before["draft"]["strokes"])==1,before
+    assert page.evaluate("localStorage.getItem('astral.d16c.initial-city-once.v1')") is None
+    # Remove the empty-workspace URL override; the native existing-work
+    # check, not a previous-city flag, must now protect the saved drawing.
+    page.goto(ORIGIN+BASE)
+    wait_board(page)
+    loaded=wait_boot(page,"saved-normal-url")
+    assert loaded["lastBoot"]=={"ok":False,"reason":"existing-work"},loaded
+    assert loaded["actorCount"]==0 and loaded["objects"]==0 and loaded["startFlag"] is None,loaded
+    assert world_snapshot(page)==before,"saved work changed by startup"
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    print("STAB-BOOT02 PASS saved workspace without city override",flush=True)
+
+
 def exercise(page, context, rabbit, return_path="top"):
-    page.goto(ORIGIN+BASE+("&rabbitLoad=1&actorCapacity=100" if rabbit else ""))
+    page.goto(ORIGIN+BASE+("&rabbitLoad=1&actorCapacity=100" if rabbit else "&tyhja=1"))
     page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded")
     page.wait_for_function("window.AstralAnimator && window.AstralToolMode")
     open_native_editor(page)
@@ -115,9 +188,12 @@ def exercise(page, context, rabbit, return_path="top"):
         page.wait_for_function("AstralAnimator.scene().mode==='test'")
         result=page.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
         assert result["added"]==1 and result["reason"]=="ok",result
-    initial=page.evaluate(STATE)
     if not rabbit:
-        boot_snapshot(page,"initial")
+        blank=wait_boot(page,"empty-invariant-baseline")
+        assert blank["lastBoot"]=={"ok":False,"reason":"user-override"},blank
+        assert blank["board"]["strokes"]==0 and blank["board"]["undoCount"]==0,blank
+        assert blank["actorCount"]==0 and blank["objects"]==0 and blank["startFlag"] is None,blank
+    initial=page.evaluate(STATE)
     assert not page.locator("#astral-preset-dialog").is_visible()
     page.locator("#astral-preset-toggle").click()
     assert page.locator("#astral-preset-dialog").is_visible()
@@ -132,13 +208,9 @@ def exercise(page, context, rabbit, return_path="top"):
     page.locator("[data-preset='rabbit']").click()
     page.locator("#astral-preset-close").click()
     if not rabbit:
-        boot_snapshot(page,"after-menu")
-        # Observe the real initializer outcome independently of the menu
-        # assertion. Do not silently rebaseline after a world mutation.
-        try:
-            page.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot",timeout=5000)
-        finally:
-            boot_snapshot(page,"settled")
+        settled=boot_snapshot(page,"empty-after-menu")
+        assert settled["lastBoot"]=={"ok":False,"reason":"user-override"},settled
+        assert settled["actorCount"]==0 and settled["objects"]==0,settled
     stable(initial,page.evaluate(STATE))
     print("ACTOR-UI-CAMERA01 initial "+json.dumps({"rabbit":rabbit,"input":initial["input"],"camera":initial["board"]["camera"]}),flush=True)
     assert initial["input"]["drawMode"]=="turn" and not initial["input"]["drawArmed"],initial["input"]
@@ -354,7 +426,7 @@ def exercise_pilot(page, context, draw):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
-    parser.add_argument("--case",choices=("all","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
+    parser.add_argument("--case",choices=("all","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
     args=parser.parse_args()
     root=args.dist.resolve()
     def asset(route):
@@ -365,7 +437,7 @@ def main():
         else:route.fulfill(status=404,body="")
     with sync_playwright() as p:
         browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-        cases=("pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset")
+        cases=("city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset")
         failed=[]
         for case in cases if args.case=="all" else (args.case,):
             width,height=(915,412) if case=="pilot-landscape" else (412,915)
@@ -376,7 +448,11 @@ def main():
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
-                if case.startswith("pilot"):
+                if case=="city-startup":
+                    exercise_city(page)
+                elif case=="saved-startup":
+                    exercise_saved(page,context)
+                elif case.startswith("pilot"):
                     exercise_pilot(page,context,case=="pilot-portrait")
                 else:
                     exercise(page,context,case.startswith("rabbit"),"preset" if case=="rabbit-preset" else "top")
