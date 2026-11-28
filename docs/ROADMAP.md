@@ -21,7 +21,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Tarkistuspiste | Tila 28.11.2026 |
 |---|---|
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
-| Eristetty ACTOR05c / MENU-CORE01 | PR #5 Draft; ed946c0d CI #244 SUCCESS (kohdistusvaraus). #248 FAIL 6/7, K055L inline bottom syrjäytti CSS-varauksen; OWN01b3 47ff35ca yhteinen varaus natiiville kirjoittajalle, CI avoin. Ei tuotantoa. |
+| Eristetty ACTOR05c / MENU-CORE01 | PR #5 Draft; ed946c0d CI #244 SUCCESS (kohdistusvaraus). #248 FAIL 6/7, K055L inline bottom syrjäytti CSS-varauksen; OWN01b3 47ff35ca #250 FAIL 6/7; K055L varaus PASS, neutraali guard-kaista FAIL. Ei tuotantoa. |
 | STAB-MAP01 | 1a8f548a (vain dokumentaatio); 77/77 staattisesti indeksoitu, keskeiset kirjoitusketjut tunnistettu, paikalliset olemassa olevat testit PASS. Täysi historia/RW-jäljitys ja uudelleenrakennus AVOIN. |
 | STAB-TEST01 | b72570e2, CI 46146075954: source/build PASS; 3/5 browser PASS (pilot pysty/vaaka, rabbit preset +1), normal ja rabbit-top FAIL; perf 10/10 PASS. D16D esitystilan automaattikäynnistys ja dockin piilotus varmennettu lokista. Normal geometria 0→100/undo 0→2 ennen kameraelettä, viivästetty D16C epäily. |
 | STAB-RETURN02 / BOOT01 | 649f5752, CI 46147718269: source/build PASS, generated D16D 10/10 PASS, 4/5 browser PASS; rabbit-top ja rabbit-preset molemmat +1 ja Esitys/Muokkaa PASS. Normal FAIL ennen kameraelettä: D16C lastBoot ok, 6 taloa, 2 hahmoa, strokes 0→100, undo 0→2. Perf 10/10 PASS. Normaalia alustusta ei muutettu. Palautus b72570e2. Ei fyysistä tai verkkojulkaisua. |
@@ -45,7 +45,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | OWN01b | ed946c0d: #244 SUCCESS, blokkitestin todellinen osuma esityspainike; kohdistusvaraus. |
 | OWN01b1 | ec9ea18d: #246 FAIL 6/7, ei löytynyt neutraalia taustakaistaa; build ja PERF PASS. |
 | OWN01b2 | 902aba82: #248 FAIL 6/7, dockin sijainti. |
-| OWN01b3 | 47ff35ca: K055L yhteinen tilavaraus, CI avoin; palautus ed946c0d. |
+| OWN01b3 | 47ff35ca: #250 FAIL 6/7; K055L varaus PASS, guard-kaista FAIL; palautus ed946c0d. |
 | Vertaisarviointi | [Julkinen lukukatselmointisivu](PEER-REVIEW.md), 0702fadd. README ja kehitysprotokolla päivitetty; arvioija lukee, toteuttaja päivittää. Ei uutta työjonoa tai automaatiota. |
 | Käyttäjän pupukoe | Maastokontakti ja valikko hyväksytty pääosin; 100 eri animaatioissa toimii mutta raskas; tunneli puuttuu valikosta; tarkka FPS ja laitemalli avoinna |
 | PERF-BASE01 | 918cd77d; CI 46130159656 SUCCESS, 53/53 build ja 10/10 kuormituskoetta. 100 pupua mixed redraw p50 262,5 ms / p95 290,3 ms; 1,915 MB/päivitys. Fyysinen puhelinmittaus avoinna. |
