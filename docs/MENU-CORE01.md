@@ -156,3 +156,27 @@ MENU-CORE01M2 d54f01bd, CI [#238](https://github.com/randuxnet-coder/astral-fusi
 
 **Hyväksyntäehdot:** pysty/vaaka ja suunnanvaihto; tyhjä ja tallennettu työ; kamera -> valikko -> piirto -> kamera, legacy-valitsin -> natiivi työkalu -> hyväksy/peruuta -> kamera, ESC/sulje, modaaliset paneelit ja aktiivinen reitti. Todelliset hit-testit ja kosketukset; sekä sallittu ele että estetty ele (ei piilossa olevaa muokkausta), XYZ/geometria/reitit/undo/redo invariantit, ei force-clickiä. Palautuksessa ei kahta kilpailevaa paneelia tai syöteomistajaa. Säilytä kaikki aiemmat regressiot. Vasta tämän jälkeen jäljellä olevat komennot. Fyysinen puhelinportti erillinen. Taustakuva vasta valikkokokonaisuuden jälkeen; ei tuotantopäivitystä.
 
+
+
+## OWN01a – rajattu R/W-lähtökartta
+
+Lähde 2caaaec56b004841326b0fb2c6558f6396009496, katsottu suoraan tiedostoista. Tämä on staattinen kirjoittaja/lukija-kartta, jota OWN01a:n havaintoloki täydentää. Ei täysi runtime-graafi.
+
+| Omistaja | Kirjoitukset ja laukaisin | Lukija / palautus / vaikutus |
+|---|---|---|
+| editor-patch.mjs / installMenuCorePilot | navigate/render: panel, aria-expanded, dialog.show/close, stage.inert; refreshState: canvasFocus-luokka ja drawArmed-luokka | blockStage palauttaa aiemman inert-arvon, legacy-kytkin vaihtaa canvasFocus, CSS piilottaa overlayt; native scene/busy vaikuttaa päätökseen |
+| editor-patch.mjs / 02cz actorUi-patch | actorUiEnterDraw/Idle: actorUiDrawArmed, drawMode, eraseMode, route/group/joint tilat; kamera ja explicit setTool | actorUiDrawAllowed / actorUiToolOwnsPointer; canvas- ja window-pointerkäsittelijät; Idle palauttaa kameraan |
+| 02cz-3d.js | canvas, body-3d-tila, valikkojen CSS; useita pointerdown-käsittelijöitä (piirto, kamera, ankkuri, ryhmä, pick) | native getStatus; cameraEnable/reset, pointerup/cancel; pääasiallinen XYZ canvas |
+| app.js | 2D setMode, cursor/selection/crop näkyvyys, more/sheet.hidden, publish/note display | 2D ohjaimet; sheet-close sulkee; ei vielä näyttöä että app.js yksin aiheuttaa #238:n |
+| k04w-workdesk.js | y(): K04W display, edit-luokka, preview-canvas display, clean body-luokka | native draft/työpöytätila; edit-painike; vaihtoehtoinen preview-canvas, ei uusi XYZ-moottori |
+| k055g-tools.js | AstralToolMode P/T/B: select/draw/explode/joints, painikkeiden aria-pressed, K055J hidden | native turn-painike ja pikatyökalut; v() synkronoi näkyvyyttä |
+| k04h-template.js / D16Z | panel.hidden ja aria-expanded; D16Z details.open -> data-expanded; CSS piilottaa vanhat kortit | natiivi Sulje ja toggle, K1 hyväksytty; ei reparentointia |
+| D16H / D16Y | d16c-expanded, aria-hidden/expanded; siirtävät olemassa olevia ohjaimia tray/nav:iin; D16Y sulkee vastakkaiset paneelit | refresh/close ja natiivi toggle; CSS ja DOM-sijainti vaikuttavat hit-testiin |
+| UI03c generoitu patch | nativeModal, closeOthers, mark; legacy ui01c -koordinaatio; scoped CSS | modaalin ollessa auki finish ei sulje sitä; pilotin yhteinen koordinaattori korvaa scoped ui01c-polun |
+| animator-d05a.js | begin/finish: enabled/panelMode, dock.hidden, astral-animate-mode; placement stage capture | scene(), native tabit; finish vapauttaa reitin/eleet ja piilottaa dockin |
+| routes-d07a.js | setMode/setVisible: mode/gesture; stage capture pointerdown/move/up | mode camera vapauttaa reittityökalun; route.serialize säilyy; end/cancel poistaa eleen |
+
+OWN01a:n havaintotunnisteet startup, shared-camera-panel, freehand-owner, camera-after-freehand, legacy-selector-open/after-probe/closed, animation-workspace-exited, route-owner-released. Erottelu: attribuuttien havainto ei todista kirjoittajan identiteettiä; myöhempi rajattu call-site-jäljitys tarpeen. Varsinainen legacy-kosketuksen estäminen ei vielä toteutettu. Testi ei muuta sovellusta.
+
+
+MENU-CORE01M3 2caaaec56b004841326b0fb2c6558f6396009496, CI [#240](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46160644125) SUCCESS: source/build 53/53, browser 7/7, PERF 10/10. M3 draw/idle orbit ja reversible legacy PASS vaaka; M pysty/vaaka PASS. 17/38 kytkettyä komentoa testattu molemmissa asennoissa. Käyttäjän OK OWN01-suunnitelmalle. OWN01a 3443040cb4ba5e1398386d29e7db2cdee0c936bd: vain tests/actor-ui-camera01.py, rajatut ajonaikaiset DOM-attribuuttimuutoshavainnot, pointerdown/up/cancel, canvas/paneelien rect/display/inert/pointer-events, draw/route/animator state, käyttäjän oikea legacy-tilan canvas-ele jos vapaa 40px kaista löytyy; kameran muutos/ei kaistaa kirjataan, geometria ja reitit eivät muutu. Ei DOM-ohitusta tai tuotanto-hookeja. Uusi CI avoin. Lähtö/palautus 2caaaec5. Staattinen R/W-lähtökartta alla, ajonaikainen kirjoittajan identiteetti ei selviä MutationObserverista. Täysi OWN01 hyväksyntä, suunnanvaihto, kaikki legacy-siirtymät, fyysinen puhelin, shark 9/12, runtime-graafi ja historia-auditointi avoinna. Ei sovellus-, taustakuva-, merge- tai tuotantomuutoksia.
