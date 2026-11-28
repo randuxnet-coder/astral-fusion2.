@@ -93,3 +93,10 @@ CI 46137605048 (37a2f1fb): scope/storage 4/4 PASS, yhteinen paneeli käynnistyi 
 - 4429d328: generoitu D16C boot ohittaa vanhan automaattisen kaupunkialustuksen vain menuCore=1 -pilotissa ja erillisissä astralPreset-konteksteissa. Ei tyhjennä olemassa olevaa työtä eikä muuta tavallista tuotantoreittiä. Esiasetuksen valinta/käynnistys säilyy erillisenä.
 - aca205a9: selaintesti odottaa D16C:n todellista lastBoot-palautetta, vaatii explicit-preset-required sekä 0 strokes, 0 undo ja 0 animation entries ennen valikkotestiä. Ei peitä ongelmaa vain siirtämällä vertailuhetkeä.
 - Uusi CI avoinna. Palautuspiste 37a2f1fb; viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutoksia.
+
+## 10. MENU-CORE01F – rakennusvaiheiden yhteensopivuus
+
+CI 46138248074 (aca205a9): lähdetarkistukset PASS; aiemmat valikko-, scope- ja rekisteritestit PASS. Rakennus epäonnistui D16C-patchin vanhentuneeseen merkkijonoankkuriin (0 osumaa generoidussa tiedostossa), koska aiempi rakennusvaihe on muuttanut ehtoa. Selaintestiä ei suoritettu. Ei väitetä tyhjän työtilan korjausta varmennetuksi.
+
+- a0aa0018: korjaus kohdistuu natiivin async boot -funktion alkuun, ei aikaisempien patchien muokkaamaan ehtoon. Alkuperäiset ehdot jäävät ennalleen. Rakennukseen lisätty viisi suoraan generoidusta funktiosta suoritettavaa scope-testiä; pilotin ja neljän eristetyn esiasetuksen tulee poistua ennen tallennuksen lukemista tai kaupungin rakentamista.
+- Uusi CI avoinna. Palautuspiste aca205a9 (viimeinen rakennuksen läpäissyt 37a2f1fb, viimeinen koko CI:n läpäissyt 36743eed). Ei Vercel- tai tuotantomuutoksia.
