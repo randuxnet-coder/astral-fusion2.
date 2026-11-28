@@ -116,6 +116,10 @@ jobs:
         run: |
           python -m pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
+      - name: MENU-CORE01A generated UI diagnostic audit
+        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        timeout-minutes: 6
+        run: python tests/menu-core01-audit.py --dist dist
       - name: ACTOR-UI-CAMERA01 browser touch regression
         if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
         timeout-minutes: 5
