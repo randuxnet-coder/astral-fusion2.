@@ -1,0 +1,55 @@
+# MENU-CORE01 – valikkoinventaario ja toteutussuunnitelma
+28.11.2026 · luonnos käyttäjän hyväksyttäväksi · sovelluskoodi ennallaan
+
+Lähde: fix/actor05c-camera-frame @ a9ee1bdff17fa26b1bdc1116436afedebbe3068e. Tämä inventaario on lähdekoodin staattinen katselmus, ei täydellinen generoitu DOM- tai käyttötestikartoitus. Ei rinnakkaista työjonoa: ROADMAP.md / ACTOR-UI, prioriteetti 03.
+
+## 1. Kartoitettu nykyinen rakenne
+
+| Nykyinen omistaja / tiedosto (board-source/board/liitutaulu ellei toisin) | Nykyiset ohjaimet | Siirtosuunnitelma |
+|---|---|---|
+| 02cz-3d.js, camera-navigation-d08e.js | board-3d-choice, board-3d-toggle, camera-nav-toggle/bar, vapaa kamera, sormi/gyro, silmät, kohdistus | 2D/3D erillinen katselutapavalinta; Kamera sisältää katselusuunnat, vapaan kameran, seurannan, silmät, gyro ja asetukset. |
+| 02cz-3d.js | cz-dock, cz-panel, b5-dock-content, 2D/3D työkalut, värit, viivat, muodot, leikkaus, pintaan sovitus, undo/redo | Muokkaa; yksi paneeli, samat native-käsittelijät, kontekstikohtaiset pikakomennot. Leikkaus ja tasot muokkaus-/katselutilan mukaan, ei rinnakkaisia XYZ-maailmoja. |
+| 02cz-3d.js, magnet-xyz-b13c7.js, anchor-drag-b13c10.js, recent-five-b13c9.js | Magneettitila, ankkurit ja pisteet | Muokkaa / Magneetti; reittien magneettikytkentä käyttää samaa moottoria. |
+| k055g-tools.js | AstralToolMode, k055j-bar, k055g-panel, N3-ryhmät, XYZ-muunnos, räjäytys, nivelpaneeli, kohteen valinta | Muokkaa; ryhmä, valinta, muunnos, nivelet, räjäytys. Työkalun valinta erillään paneelin avaamisesta. |
+| k04w-workdesk.js | Muokkaa 3D, Esikatsele, puhdas työpöytä ja preview-canvas | Muokkaus/katselu yhteiseen navigaatioon. Ei peittävää rinnakkaista työpöydän käyttövalikkoa. Tarkista native-canvasin elinkaari; ei renderöintimuutosta vielä. |
+| k04h-template.js | Mallit, aloitusmalli, lisää lohikäärme, nahkadiologi, tyhjennys, palautus | Mallit yksittäisille malleille; nahka Muokkaa / Materiaalit; tyhjennys ja palautus Projektitoiminnot. |
+| models-d16b.js | Huoneet ja kalusteet, astral-d16b-dialog | Mallit / Huoneet ja kalusteet; kokonainen Taikurin talo erikseen Esiasetukset / Rakentaminen. |
+| d16s-outfits.js | Apulaisen asusteet | Mallit / Asusteet, kontekstissa valittu hahmo. |
+| d16r-animation-browser.js | Hahmot ja temput, lisää taikuri/apulainen, animaatiohaku | Lisää hahmo → Mallit; liikkeet ja temput → Animoi. Yksittäistä liikkeen mallia ei sekoiteta esiasetettuun monitoimikohtaukseen. |
+| animator-d05a.js | Animoi, kohteet, mallin lisäys, toisto, aikajana, raidat, reitit, kiinnitykset, räjäytys, sijoittelu, testit | Animoi: liikkeet/aikajana/kerrokset/kohtausketjut/reitit; Mallit: mallin lisäys; Muokkaa: sijoittelu/räjäytys; Esiasetukset: kuormitustestit. Älä hävitä aktiivista kohtausta paneelin vaihdossa. |
+| routes-d07a.js, gesture-d07e.js, joint-d07g.js, attachment-d08a.js, gravity-d08c0.js | Reittipisteet, reittitallennus, nivelavainruudut, kantava objekti/kiinnitys, painovoima | Animoi / Reitit, liikkeet, avainruudut ja vuorovaikutus. Muokkaa / Nivelet ja ankkurit, kun muokataan pysyvää rakennetta. Yhteiset komento-ID:t, ei kopioituja moottoreita. |
+| terrain-d14b.js, terrain-d14c.js | Maasto, joet, järvet, saaret, maaston muokkaustila | Muokkaa / Maasto; Esiasetukset / Ympäristöt: haiallas ja maastokokeilu. Näkymätön pohjataso GROUND-BASE säilyy erillisenä sijoittelun vaatimuksena. |
+| daynight-d14i.js | Auringon/kuun valo, kellonaika, varjot | Muokkaa / Maailma ja valaistus, ajan kytkentä yhteiseen animaatiokelloon. |
+| presentation-d16d.js, d16e-controls.js | Esitys, toisto/tauko, pienet ohjaimet, kohtausvalinta, vapaa kamera | Animoi / Esitystila; esiasetusten valinta yhteiseen Esiasetukset-valikkoon; esitystilassa vain välttämättömät ohjaimet. |
+| d17s-circus.js, ufo-d17a.js, d16k-starter.js; generoitu shark-ui-sh01e.js; editor-patch.mjs | Sirkus, UFO:n tekninen ohjaus ja noutoesitys, talon rakennus, haiallas, pupukoe | Esiasetusten yhteinen rekisteri: Esitykset, Ympäristöt, Rakentaminen, Kehitystestit. Ajoneuvon tekniset ohjaimet vain aktiivisessa ajoneuvotestissä. Ei uutta kelluvaa painiketta per esiasetus. |
+| d16zk-project-library.js, k04h-template.js, index.html, 02cz-3d.js | Omat projektit, JSON-tuonti, tallennus, palautus, tyhjennys, julkaisu, 3MF/3D-vienti | Ehdotus: erillinen pieni Projektitoiminnot-painike yläpalkissa; säilytetään paikallisen projektin ja yhteiselle taululle julkaisemisen ero. Käyttäjä vahvistaa sijainnin. |
+| index.html, app.js, ALFA01/signature.mjs | Sulje, pupu, omistajan avain, merkinnät, observatorion nimikirjoitus | Sovelluksen navigointi ja omistajan avain säilyvät erillisinä. Merkinnät projektitoimintoihin; omistajan avainta ei avata vahingossa. Vesileima ei saa peittää mitään muuta kosketuskohdetta. |
+
+## 2. Nykyiset valikkojen omistajat ja yhteinen rakenne
+
+- ui01c.js (kahdeksan vanhaa ryhmää: models, tools, outfits, tricks, ufo, edit, dock, notes): yhden paneelin valinta, rajoitettu haitestin reitille. UI03a/b/c-patchit laajentavat sitä ja käsittelevät modaalit sekä popoverit. Käytä tätä olemassa olevaa omistajuusperiaatetta lähtökohtana; ei kolmatta rinnakkaista koordinaattoria.
+- ui02a-quick.js: kontekstikohtaiset pikatyökalut; säilytä rekisteröity tarjoajamalli ja rajaa pikakomennot samaan komento-ID:hen kuin päävalikon vastaava toiminto.
+- d16h-menus.js: siirtää lisätyökaluja omaan tarjottimeen; d16y-top-nav.js siirtää asusteet ja temput yläpalkkiin. Näiden vanha näkyvyys-/siirtologiikka korvataan vaiheittain yhteisen paneelin omistajuudella, ei lisätä uusia CSS-kerroksia niiden päälle.
+- k055g-tools.js / AstralToolMode: varsinainen työkalun valinta; säilytä toimintojen omat hyväksyntä-/peruutuskäsittelijät. Esiasetuspaneeli ei ole työkalumoodi.
+- animator-d05a.js: oma dock ja panelMode; animaatiokohtauksen elinkaari erotetaan paneelin näkyvyydestä. Toisto voi jatkua valikkojen selaamisen aikana, mutta geometrian muokkaus vaatii turvallisen pysäytyksen.
+- PRESET01:n natiivi modal ja olemassa oleva modal-omistajuus hyödynnettävä vain, jos yksi paneeli -sääntö täyttyy. Älä lisää toinen yhtäaikainen sisältöpaneeli.
+
+## 3. Pysyvä navigointi – luonnos
+
+Yläpalkki: 2D/3D, projektitoiminnot (ehdotus), tarvittava sovelluksesta poistuminen. Pieni valittu kohde-/työtilatieto, ei vesileiman päälle.
+Alapalkki: Kamera | Mallit | Muokkaa | Animoi | Esiasetukset. Samat paikat aina; napautus avaa yhteisen paneelin, sama uudelleen sulkee. Paneeli avautuu palkin yläpuolelle varattuun tilaan, sisältö rullaa, sulje ja takaisin pysyvät näkyvissä. Pienennettynä mahdollisimman suuri XYZ-kangas. Leveässä näytössä voidaan hyödyntää sivupaneelia saman omistajan kautta. Ei päällekkäisiä päävalikkoja.
+Pikatyökalut: enintään muutama tilanteeseen kuuluva komento samassa varatussa alueessa; ei työkalun automaattista aktivointia. Tarkka määrä ja paikka käyttäjän kanssa. Undo/redo sekä aktiivisen muokkauksen hyväksy/peruuta näkyvät tarvittaessa ilman etsimistä.
+
+Ehdotettu rekisterirakenne: id, päävalikko, alaryhmä, fi/en-nimi, native-handler, näkyvyys- ja kelpoisuusehdot, tarvittava kohde, edit/preview/command/setting-luokka, mahdollinen commit/cancel ja paluukohde. Yksi varsinainen toteutus per komento; mahdolliset pikakuvakkeet vain viittauksia.
+
+Tilat (erilliset, ei samaa muuttujaa): näkyvä paneeli/alipolku; kosketuksen omistava työkalu; aktiivinen projekti/esiasetus; kamera; toistotila; keskeneräinen transaktio. Oletus kamera, paneeli suljettu. Valikkoa avatessa ei luoda geometriaa. Aktiivisen muokkauksen vaihto: viimeistele/peruuta ensin, älä hävitä luonnosta hiljaa. Kahden sormen kameraele ei vahvista muokkausta. Paluu testiin säilyttää saman testitilan ja hyväksytyt muutokset. Esiasetuksen avaus ei saa korvata aiempaa tallennettua työtä.
+
+## 4. Toteutusvaiheet (ehdotus, ei uusi prioriteettijono)
+
+1. Täydennä staattinen kartoitus generoidun DOM:n todellisilla omistajilla, näkyvyydellä ja kosketusalueilla. Varmista 36743eed palautuspiste ja a9ee1bdf keskeneräinen työ. Nykyinen CI 46134608770: build 53/53 ja reititys 29/29 PASS; k04w-edit muuttui näkymättömäksi ennen click; ei selvitettyä syytä.
+2. Yhteinen rekisteri ja paneeliomistaja nykyisen UI01c/UI02a-perustan päälle; mobiili pysty/vaaka, pieni näyttö ja suuret kosketuskohteet. Ensin ainoastaan navigointi ja vanhat käsittelijät; ei uusia geometrian toimintoja.
+3. Siirrä Kamera + Muokkaa, sitten Mallit + Animoi, sitten Esiasetukset ja projektitoiminnot. Testaa ja tallenna vaiheittain. Älä poista vanhoja toimintoja ennen vastaavan uuden käyttöpolun todentamista.
+4. Testaa esiasetusten luokittelu, valinta vs käynnistys, yksittäiset käynnistykset, peruutus ja paluu. Paluu pupujen testaukseen myös piirtämisen jälkeen. Käytä todellisia click/touch-tapahtumia, ei force click -ohituksia.
+5. Automaattiset regressiot + käyttäjän laitetesti ennen uutta suurta sijoittelutyökalua. Tuotanto ei muutu ilman lupaa.
+
+Avoimet asiat: inventaario ei vielä kata jokaista alatoimintoa tai generaattoripatchien lopullista DOM:ia; projektipainikkeen tarkka sijainti, pikatyökalujen määrä ja ryhmittely, valikkopaneelin korkeus sekä aktiivisen muokkaustransaktion vaihdon yksityiskohdat vielä käyttäjän kanssa. Taikurin talon hahmoreagointi on tuleva tavoite, ei tämän vaiheen toteutus.
