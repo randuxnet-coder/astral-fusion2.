@@ -565,9 +565,14 @@ patch('k04h-template.js',[["close.onclick=()=>{panel.hidden=true;open.setAttribu
 patch('02cz-3d.js',[["wrap.append(d14nQuick,d14nPanel);","wrap.append(d14nQuick,d14nPanel);\nif(window.AstralMenuCorePilot)document.getElementById('stage')?.append(d14nPanel);"],["d14fPanel.append(d14fDrawer);\nd14fButton.addEventListener('click',()=>{","d14fPanel.append(d14fDrawer);\nif(window.AstralMenuCorePilot){\n d14fDrawer.id='astral-viewer-drawer-d14f';\n d14fButton.setAttribute('aria-controls',d14fDrawer.id);\n const close=d14fAction(d14fDrawer,en?'Close':'Sulje',()=>{if(!d14fDrawer.hidden)d14fButton.click();});\n close.id='astral-viewer-close-d14f';\n document.getElementById('stage')?.append(d14fDrawer);\n for(const type of ['pointerdown','pointermove','pointerup','wheel','touchstart','touchmove'])\n  d14fDrawer.addEventListener(type,e=>e.stopPropagation());\n}\nd14fButton.addEventListener('click',()=>{"]]);
 // MENU-CORE01P1: the native cz-panel must not inherit the collapsed B5 drawer or hidden legacy dock.
 patch('02cz-3d.js',[["threeDock.append(toolsPanel);","threeDock.append(toolsPanel);\nif(window.AstralMenuCorePilot)stage.append(toolsPanel);"]]);
+// MENU-CORE01R1: leaving navigation for a non-drawing pick must not create a drawing plane.
+patch('02cz-3d.js',[
+ ["function cameraEnable(value){","function cameraEnable(value,preservePlane=false){"],
+ ["cameraDrawOrigin=cameraFocus.slice();if(!planeLocked)newPlane(true);","cameraDrawOrigin=cameraFocus.slice();if(!planeLocked&&!preservePlane)newPlane(true);"]
+]);
 // MENU-CORE01R: reuse B13A picking but keep its input mode separate from explicit drawing in the isolated pilot.
 patch('02cz-3d.js',[
- ["const enable=!b13Selecting;\n setTool('free');","const enable=!b13Selecting;\n if(window.AstralMenuCorePilot){\n  if(cameraNavEnabled)cameraEnable(false);\n  setTool('free',false);actorUiDrawArmed=false;\n  if(enable){drawMode='draw';turn.textContent=en?'Rotate':'Käännä';turn.setAttribute('aria-pressed','false');}\n }else setTool('free');"],
+ ["const enable=!b13Selecting;\n setTool('free');","const enable=!b13Selecting;\n if(window.AstralMenuCorePilot){\n  if(cameraNavEnabled)cameraEnable(false,true);\n  rotateChanged=false;\n  if(enable)drawMode='draw';\n  setTool('free',false);actorUiDrawArmed=false;\n  if(enable){drawMode='draw';turn.textContent=en?'Rotate':'Käännä';turn.setAttribute('aria-pressed','false');}\n }else setTool('free');"],
  ["b13Selecting=enable;magnetOn=enable;b13Candidate=null;b13StopContinuation();","b13Selecting=enable;magnetOn=enable;b13Candidate=null;b13StopContinuation();\n if(window.AstralMenuCorePilot&&!enable)actorUiCameraIdle();"],
  ["b13Locked=hit.point.slice();b13bSelectedKind=hit.kind;b13Selecting=false;magnetOn=false;b13Candidate=null;\n b13StopContinuation();b13SyncUI();","b13Locked=hit.point.slice();b13bSelectedKind=hit.kind;b13Selecting=false;magnetOn=false;b13Candidate=null;\n b13StopContinuation();b13SyncUI();\n if(window.AstralMenuCorePilot)actorUiCameraIdle();"]
 ]);

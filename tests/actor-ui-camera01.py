@@ -1097,6 +1097,8 @@ def exercise_pilot(page, context, draw):
     page.locator("[data-command='edit.magnet']").click()
     page.wait_for_function("AstralChalkboardB13A.state().selecting && AstralMenuCore01.status().uiOwner==='native-tool'")
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || AstralActorUiCamera01.status().drawAllowed")
+    assert page.evaluate(STATE)["board"]["planes"]==idle["board"]["planes"],"magnet entry created drawing plane"
+    assert world_snapshot(page)==before,"magnet entry changed saved world"
     assert page.locator("#menu-core01-done").is_visible()
     page.locator("[data-root='camera']").click()
     assert not page.locator("#menu-core01-panel").is_visible()
