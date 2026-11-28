@@ -602,3 +602,49 @@ patch('d16c-anchors.js',[["async function boot(){","async function boot(){\n if(
   }
   console.log('MENU-CORE01E native initializer guard PASS 5 scopes');
  }
+
+
+// STAB-RETURN02: the rabbit test return is navigation, not a request
+// to watch an animation. Preserve D16D's explicit Watch button and all
+// non-rabbit behavior. Use the already isolated rabbit scope, not a new
+// event listener or CSS override.
+patch('presentation-d16d.js',[[
+ "requestAnimationFrame(()=>{const sc=scene();\n   if(sc?.enabled&&(sc.entries?.length||0)>0)",
+ "requestAnimationFrame(()=>{const sc=scene();\n   if(window.AstralPreviewStorageUI03b?.isolated===true&&window.AstralRabbitTerrainMode&&sc?.enabled&&sc.mode==='test'){setPresent(false);return;}\n   if(sc?.enabled&&(sc.entries?.length||0)>0)"
+]]);
+
+// Exercise the generated native init handler, not a duplicated predicate.
+// The existing explicit Watch listener is intentionally untouched.
+{
+ const source=fs.readFileSync(dir+'presentation-d16d.js','utf8');
+ const start=source.indexOf('function init(){');
+ const end=source.indexOf("\nif(document.readyState",start);
+ assert.ok(start>=0&&end>start,'D16D init boundaries');
+ const init=source.slice(start,end);
+ for(const [isolated,terrain,mode,enabled,entries,playing,expectedPresent,expectedPlay] of [
+  [true,'dry','test',true,[{}],false,[false],0],
+  [true,'original','test',true,[{}],false,[false],0],
+  [true,'dry','test',true,[],false,[false],0],
+  [true,'dry','test',true,[{}],true,[false],0],
+  [false,'dry','test',true,[{}],false,[true],1],
+  [true,null,'test',true,[{}],false,[true],1],
+  [true,'dry','edit',true,[{}],false,[true],1],
+  [false,null,'edit',true,[{}],true,[true],0],
+  [true,'dry','test',false,[{}],false,[false],0],
+  [false,null,'edit',true,[],false,[],0]
+ ]){
+  let click,plays=0;const frames=[],present=[];
+  const sc={mode,enabled,entries,playing};
+  const context={
+   window:{AstralPreviewStorageUI03b:{isolated},AstralRabbitTerrainMode:terrain},
+   nodes(){},document:{getElementById:()=>({addEventListener:(name,fn)=>{assert.equal(name,'click');click=fn;}})},
+   requestAnimationFrame:fn=>frames.push(fn),scene:()=>sc,
+   setPresent:next=>{present.push(next);return true;},animator:()=>({play:()=>plays++})
+  };
+  vm.runInNewContext(init+'\ninit()',context);
+  assert.equal(typeof click,'function');click();assert.equal(frames.length,1);frames[0]();
+  assert.deepEqual(present,expectedPresent);assert.equal(plays,expectedPlay);
+ }
+ assert.ok(source.includes("open.addEventListener('click',()=>{if(setPresent(true)&&scene()?.entries?.length&&!scene()?.playing)animator()?.play?.();});"));
+ console.log('STAB-RETURN02 generated D16D handler PASS 10 cases; explicit Watch preserved');
+}
