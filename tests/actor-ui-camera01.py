@@ -988,6 +988,47 @@ def exercise_pilot(page, context, draw):
     assert world_snapshot(page)==before
     stable(idle,page.evaluate(STATE))
     print("MENU-CORE01O PASS native camera views and finder ownership "+str(page.viewport_size),flush=True)
+    # Native detailed tools and light settings are panels, not draw modes.
+    before=world_snapshot(page)
+    scene=page.evaluate("AstralAnimator.scene()")
+    light_before=page.evaluate("AstralDayNightD14I.status()")
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.native']").click()
+    tools=page.locator("#cz-panel")
+    tools.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert page.locator("#cz-color").is_visible()
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    assert world_snapshot(page)==before
+    tools.get_by_role("button",name="Sulje",exact=True).first.click()
+    page.wait_for_function("document.getElementById('cz-panel').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.native']").click()
+    tools.wait_for(state="visible")
+    page.locator("[data-root='edit']").click()
+    assert not tools.is_visible()
+    page.locator("[data-command='edit.light']").click()
+    lighting=page.locator("#astral-light-panel-d14i")
+    lighting.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert not tools.is_visible() and not page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("AstralDayNightD14I.status()")==light_before
+    slider=lighting.locator("input[type=range]")
+    hour=float(slider.input_value())
+    # Real keyboard input on the native range; choose a legal next step.
+    key="ArrowLeft" if hour>=23.75 else "ArrowRight"
+    reverse="ArrowRight" if key=="ArrowLeft" else "ArrowLeft"
+    slider.press(key)
+    changed=page.evaluate("AstralDayNightD14I.status()")
+    assert abs(changed["hour"]-hour)==0.25,changed
+    slider.press(reverse)
+    assert page.evaluate("AstralDayNightD14I.status().hour")==hour
+    lighting.get_by_role("button",name="Sulje",exact=True).click()
+    page.wait_for_function("document.getElementById('astral-light-panel-d14i').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    assert world_snapshot(page)==before
+    assert page.evaluate("AstralAnimator.scene()")==scene
+    stable(idle,page.evaluate(STATE))
+    print("MENU-CORE01P PASS native editing and light controls "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
     before=world_snapshot(page)
