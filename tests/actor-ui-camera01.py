@@ -614,33 +614,50 @@ def exercise_pilot(page, context, draw):
             assert toggle.get_attribute("aria-pressed")=="true"
             assert page.locator("#board-3d-choice").is_visible()
             ownership_snapshot(page,"legacy-selector-open")
-            # A real exposed canvas gesture, if available, measures the
-            # current ownership gap. No force click or DOM manipulation.
+            # The previous run verified this region actually reached the
+            # canvas. An inert canvas must now be excluded from hit-testing.
+            page.wait_for_function("AstralMenuCore01.status().uiOwner==='legacy-selector' && document.getElementById('astral-3d-canvas').inert")
             hit=page.evaluate("""() => {
               const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
-              for(let y=Math.max(0,r.top)+8;y<Math.min(innerHeight,r.bottom)-8;y+=4)
-                for(let x=Math.max(0,r.left)+8;x+40<Math.min(innerWidth,r.right)-8;x+=4)
-                  if([0,10,20,30,40].every(dx=>document.elementFromPoint(x+dx,y)===c))
-                    return {x,y};
-              return null;
+              const x=r.left+8,y=r.top+52;
+              const targets=[0,10,20,30,40].map(dx=>document.elementFromPoint(x+dx,y));
+              return {x,y,inside:x+40<r.right&&y<r.bottom,targets:targets.map(e=>e?.id||e?.tagName),
+                safe:targets.every(e=>e&&e!==c&&!!e.closest('#stage')&&!e.closest('button,input,select,textarea,a,[role=button],dialog'))};
             }""")
-            if hit:
-                old=page.evaluate(STATE)
-                touch(client,"touchStart",(hit["x"],hit["y"]))
-                touch(client,"touchMove",(hit["x"]+40,hit["y"]))
-                touch(client,"touchEnd")
-                new=page.evaluate(STATE)
-                stable(old,new)
-                print("OWN01A legacy canvas probe "+json.dumps({"hit":hit,"camera_changed":old["board"]["camera"]["eye"]!=new["board"]["camera"]["eye"]}),flush=True)
-            else:
-                print("OWN01A legacy canvas probe no exposed 40px segment",flush=True)
+            assert hit["inside"] and hit["safe"],hit
+            old=page.evaluate(STATE)
+            touch(client,"touchStart",(hit["x"],hit["y"]))
+            touch(client,"touchMove",(hit["x"]+40,hit["y"]))
+            touch(client,"touchEnd")
+            new=page.evaluate(STATE)
+            stable(old,new)
+            assert old["board"]["camera"]==new["board"]["camera"],"legacy selector leaked camera input"
+            print("OWN01B blocked legacy canvas gesture "+json.dumps(hit),flush=True)
             ownership_snapshot(page,"legacy-selector-after-probe")
             toggle.click()
             assert toggle.get_attribute("aria-pressed")=="false"
             assert not page.locator("#board-3d-choice").is_visible()
+            page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
             ownership_snapshot(page,"legacy-selector-closed")
-            stable(after,page.evaluate(STATE))
+            old=page.evaluate(STATE)
+            p=points(page);x,y=p["x"],p["y"]
+            touch(client,"touchStart",(x,y))
+            touch(client,"touchMove",(x+40,y+20))
+            touch(client,"touchEnd")
+            new=page.evaluate(STATE)
+            stable(old,new)
+            assert old["board"]["camera"]["eye"]!=new["board"]["camera"]["eye"],"camera did not regain input"
+            stable(after,new)
             assert world_snapshot(page)==saved
+            # Rotating with the selector open must not leave the canvas inert.
+            toggle.click()
+            assert page.evaluate("document.getElementById('astral-3d-canvas').inert")
+            page.set_viewport_size({"width":412,"height":915})
+            page.wait_for_function("!document.getElementById('astral-3d-canvas').inert && AstralMenuCore01.status().uiOwner==='canvas'")
+            page.set_viewport_size({"width":915,"height":412})
+            page.wait_for_function("!document.getElementById('astral-3d-canvas').inert && document.body.classList.contains('menu-core01-canvas-focus')")
+            assert world_snapshot(page)==saved
+            print("OWN01B PASS blocked legacy input, restored orbit and orientation release",flush=True)
             print("MENU-CORE01M3 PASS shared canvas draw/idle and reversible legacy controls",flush=True)
     # Existing shared commands need their own acceptance checks; a green
     # aggregate navigation case alone is not evidence that every command works.
