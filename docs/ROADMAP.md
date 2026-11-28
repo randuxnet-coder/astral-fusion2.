@@ -21,7 +21,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
 | Eristetty ACTOR05d–f | d9c910f4, PR #5 avoin; 53/53 rakennusvaihetta, preview READY |
 | Käyttäjän pupukoe | Maastokontakti ja valikko hyväksytty pääosin; 100 eri animaatioissa toimii mutta raskas; tunneli puuttuu valikosta; tarkka FPS ja laitemalli avoinna |
-| PERF-BASE01 | 918cd77d; mittausolion käynnistys korjattu, 6/6 synteettistä tapausta PASS. CI 46130159656 käynnissä; varsinaiset lähtötason numerot vielä avoinna. |
+| PERF-BASE01 | 918cd77d; CI 46130159656 SUCCESS, 53/53 build ja 10/10 kuormituskoetta. 100 pupua mixed redraw p50 262,5 ms / p95 290,3 ms; 1,915 MB/päivitys. Fyysinen puhelinmittaus avoinna. |
 | Tuotanto | Viimeksi varmennettu 864d7fb5, Tarot-julkaisu; ei muutosta tässä tiekartassa |
 
 Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astral-fusion2-alfa-a8vdyg0ri-randuxnet-4977.vercel.app/liitutaulu/?uiTest=1&sharkTest=1&placeTest=1&actorCapacity=100&rabbitLoad=1).
@@ -29,12 +29,12 @@ Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astr
 
 ## 3. Yksi yhteinen priorisoitu työjono
 
-Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. Varsinainen seuraava rajattu tehtävä on PERF-BASE01. Sijoittelu → kello → optimointi → nivelmoottori säilyy peräkkäisenä. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
+Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. Varsinainen seuraava rajattu tehtävä on ACTOR-UI; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → nivelmoottori säilyy peräkkäisenä. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
 
 | Prioriteetti / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin / tehtävän sisältö | Perustelu / riippuvuus |
 |---|---|---|---|---|
 | 01 P0-P2 | Projektin eheys ja palautuspisteet | JATKUVA | Yhteinen muisti, 53 rakennusvaiheen eheys, nopea testaus ja palautuspisteet | Toimintaehto kaikille tehtäville, ei loputon estävä työpaketti. |
-| 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | TYÖSSÄ | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | Korjaa mittausolion käynnistys, säilytä vertailukelpoinen lähtötaso. |
+| 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | OSITTAIN | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | CI-lähtötaso valmis, fyysinen mittaus vielä avoinna; siirry ACTOR-UI:hin, puhelinmittaus ennen suorituskykyoptimointia. |
 | 03 ACTOR-UI | Valinta, vapaa kamera ja integraatio | OSITTAIN | Index-valinnan ja keltaisten viivojen syyn tutkinta; kamera-asetusten säilyvyys; PR #5 regressiot ja hallittu integraatio | Uusi sijoittelu riippuu luotettavasta valinnasta ja kamerasta. |
 | 04 UFO-ENTRY | UFO-esityksen käynnistysvirhe | OSITTAIN | Etusivun UFO-käynnistysvirhe; Facebookin sisäinen selain; testaa esityksen 120 s kokonaisuus | Julkinen aiemmin havaittu käyttöeste; toista ennen korjaamista. |
 | 05 MAINT-3D | Huollon ja liitutaulun tiedon eheys | OSITTAIN | Huolto → puhdas liitutaulu → palautus, alkuperäinen ja muokattu osa erikseen, regressiot | Kohdennettu regressiovarmennus suojaa jo toimivaa reaktoria. |
