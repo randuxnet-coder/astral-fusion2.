@@ -19,7 +19,11 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01I
+## Uusin kehitystarkistuspiste – MENU-CORE01J
+
+MENU-CORE01I c1bc5143, CI [#222](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46154404622) SUCCESS: source/build 53/53, browser 7/7, PERF PASS; Aikajana/Kohtausketju pysty/vaaka PASS. Käyttäjän OK. MENU-CORE01J 3d5fec4d + e51a067867597494c893e83f0c4890e93db4dce8: Animoi/Reitit kytketty nykyiseen D07a-natiivitoimintoon. Valikon avaus ei aktivoi reittipiirtoa eikä toistoa; reittitila näkyy tilarivillä, aktiivinen reittityökalu estää päävalikkosiirtymän, natiivi Kamera palauttaa ohjauksen. Testit pysty/vaaka: natiivi XYZ-hahmofixture, reitin luonti ja omistajuus, pystyssä aito pistekosketus, piirros säilyy, reitti säilyy aikajanaan palattaessa. Muutos vain editor-patch.mjs ja actor-ui-camera01.py; uusi CI vahvistamatta. Palautus c1bc5143. Kaikki reittieleet ja fyysinen puhelintesti edelleen avoinna. Haialtaan diagnostiikka 9/12, muut alavalikot, runtime R/W -kartta avoinna. Ei mergeä tai tuotantopäivitystä.
+
+## MENU-CORE01I (historia)
 
 MENU-CORE01H1 545c3651, CI [#220](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46152908139) SUCCESS: source/build 53/53, browser 7/7, PERF PASS. D16B close open true→false, display block→none, rect 0, dialogit 0 molemmissa asennoissa; native animation workspace enter/exit PASS. Käyttäjän OK. MENU-CORE01I 5f4d9972 + c1bc51438981b332ef14853f966fadbe4b3b939e: yhteiseen Animoi-valikkoon Aikajana ja Kohtausketju nykyisillä natiivin animaattorin tab-käsittelijöillä, tarvittaessa avataan työtila eksplisiittisestä komennosta, ei automaattista toistoa. Handoff estetään kesken muokkauksen/toiston. Testit molemmissa asennoissa, raidat/aikajana/geometria/reitit säilyvät. Vain editor-patch.mjs ja actor-ui-camera01.py muuttuneet; uusi CI vahvistamatta. Palautus 545c3651. Reitin muokkaus, muut alavalikot, haialtaan auditointi 9/12, runtime R/W -kartta ja fyysinen hyväksyntä avoinna. Ei mergeä tai tuotantopäivitystä.
 
