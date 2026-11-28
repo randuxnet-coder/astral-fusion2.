@@ -125,7 +125,7 @@ def world_snapshot(page):
     })""")
 
 
-def exercise_city(page):
+def exercise_city(page, context):
     # The historical default scene is tested on its own, without disabling
     # startup or opening any menu. A successful build alone is insufficient.
     page.goto(ORIGIN+BASE)
@@ -145,6 +145,46 @@ def exercise_city(page):
     assert again["actorCount"]==2 and again["objects"]==6,again
     assert world_snapshot(page)==before,"city reload changed saved world or duplicated entries"
     print("STAB-BOOT02 PASS default city and reload",flush=True)
+
+    # The populated world must also accept actual camera gestures without
+    # editing its houses, actors, paths or saved stroke geometry.
+    open_native_editor(page)
+    initial=page.evaluate(STATE)
+    city=world_snapshot(page)
+    assert city["actors"]==before["actors"] and city["objects"]==before["objects"]
+    assert city["strokes"]==before["strokes"] and city["draft"]["strokes"]==before["draft"]["strokes"]
+    assert initial["input"]["drawMode"]=="turn" and not initial["input"]["drawArmed"]
+    page.locator("#astral-preset-toggle").click()
+    assert page.locator("#astral-preset-dialog").is_visible()
+    page.locator("#astral-preset-close").click()
+    stable(initial,page.evaluate(STATE))
+    client=context.new_cdp_session(page)
+    p=points(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x,y))
+    touch(client,"touchMove",(x+40,y+20))
+    touch(client,"touchMove",(x+70,y+40))
+    touch(client,"touchEnd")
+    page.wait_for_timeout(120)
+    orbited=page.evaluate(STATE)
+    stable(initial,orbited)
+    assert initial["board"]["camera"]["eye"]!=orbited["board"]["camera"]["eye"],"city orbit did not move camera"
+    p=points(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x+15,y+25),(x+40,y+20))
+    touch(client,"touchMove",(x,y),(x+85,y+25))
+    touch(client,"touchEnd")
+    page.wait_for_timeout(120)
+    zoomed=page.evaluate(STATE)
+    stable(orbited,zoomed)
+    assert abs(orbited["board"]["camera"]["distance"]-zoomed["board"]["camera"]["distance"])>1e-6,"city pinch did not zoom"
+    p=points(page);x,y=p["x"],p["y"]
+    touch(client,"touchStart",(x,y))
+    touch(client,"touchMove",(x+40,y+20))
+    touch(client,"touchCancel")
+    stable(zoomed,page.evaluate(STATE))
+    final=world_snapshot(page)
+    assert final["actors"]==city["actors"] and final["objects"]==city["objects"]
+    assert final["draft"]["strokes"]==city["draft"]["strokes"] and final["routes"]==city["routes"]
+    print("STAB-INPUT03 PASS populated city menu, orbit, pinch and cancellation",flush=True)
 
 
 def exercise_saved(page, context):
@@ -391,8 +431,11 @@ def exercise_pilot(page, context, draw):
     assert page.evaluate("document.getElementById('stage').getBoundingClientRect().bottom <= document.getElementById('menu-core01-status').getBoundingClientRect().top + 1")
     page.locator("[data-root='camera']").click()
     assert page.locator("#menu-core01-panel").is_visible()
-    page.locator("#menu-core01-close").click()
+    page.locator("[data-root='camera']").click()
+    assert not page.locator("#menu-core01-panel").is_visible()
     stable(before,page.evaluate(STATE))
+    page.locator("[data-root='camera']").click()
+    assert page.locator("#menu-core01-panel").is_visible()
     page.locator("[data-root='edit']").click()
     assert page.locator("#menu-core01-panel").is_visible()
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
@@ -419,7 +462,9 @@ def exercise_pilot(page, context, draw):
         touch(client,"touchStart",(x,y))
         touch(client,"touchMove",(x+40,y+20))
         touch(client,"touchEnd")
-        stable(idle,page.evaluate(STATE))
+        after=page.evaluate(STATE)
+        stable(idle,after)
+        assert idle["board"]["camera"]["eye"]!=after["board"]["camera"]["eye"],"pilot return to camera did not orbit"
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
@@ -449,11 +494,11 @@ def main():
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
                 if case=="city-startup":
-                    exercise_city(page)
+                    exercise_city(page,context)
                 elif case=="saved-startup":
                     exercise_saved(page,context)
                 elif case.startswith("pilot"):
-                    exercise_pilot(page,context,case=="pilot-portrait")
+                    exercise_pilot(page,context,True)
                 else:
                     exercise(page,context,case.startswith("rabbit"),"preset" if case=="rabbit-preset" else "top")
                 assert not errors,errors
