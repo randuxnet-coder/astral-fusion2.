@@ -101,7 +101,7 @@ jobs:
           JS
   integration-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -133,7 +133,15 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case pilot-landscape
-      - name: STAB-TEST01 Normal board and vehicle round trip
+      - name: STAB-BOOT02 Default city startup and reload
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case city-startup
+      - name: STAB-BOOT02 Saved workspace startup protection
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case saved-startup
+      - name: STAB-BOOT02 Empty board and vehicle round trip
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case normal
