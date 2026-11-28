@@ -1029,6 +1029,66 @@ def exercise_pilot(page, context, draw):
     assert page.evaluate("AstralAnimator.scene()")==scene
     stable(idle,page.evaluate(STATE))
     print("MENU-CORE01P PASS native editing and light controls "+str(page.viewport_size),flush=True)
+    # Q: the native group dialog and explicit pick are different owners.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    assert idle["draft"],"Q requires the real existing XYZ drawing"
+    page.locator("[data-root='edit']").click()
+    assert not page.evaluate("AstralK055PSelection.status().armed")
+    page.locator("[data-command='edit.group']").click()
+    group=page.locator("#astral-group-dialog")
+    group.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-modal'")
+    assert page.locator("dialog[open]").count()==1
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("AstralK055PSelection.status().armed")
+    group.get_by_role("button",name="Sulje",exact=True).first.click()
+    page.wait_for_function("!document.getElementById('astral-group-dialog').open && AstralMenuCore01.status().uiOwner==='canvas'")
+    assert world_snapshot(page)==before
+    # Cancel an armed selection without touching the model.
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.select']").click()
+    page.wait_for_function("AstralK055PSelection.status().armed && AstralMenuCore01.status().uiOwner==='native-tool' && !document.getElementById('astral-3d-canvas').inert")
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    assert page.locator("#menu-core01-done").is_visible()
+    page.locator("[data-root='camera']").click()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("AstralK055PSelection.status().armed")
+    page.locator("#menu-core01-done").click()
+    page.wait_for_function("!AstralK055PSelection.status().armed && AstralMenuCore01.status().uiOwner==='canvas'")
+    assert world_snapshot(page)==before
+    # Project actual saved XYZ segments with the native read-only projection.
+    # Require an exposed canvas point and deliver a real touch, not selectHit().
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.select']").click()
+    page.wait_for_function("AstralK055PSelection.status().armed && !document.getElementById('astral-3d-canvas').inert")
+    hit=page.wait_for_function("""() => {
+      const c=document.getElementById('astral-3d-canvas');
+      const strokes=JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')||'null')?.strokes||[];
+      for(let index=0;index<strokes.length;index++){
+        const pts=strokes[index].points||[];
+        for(let i=1;i<pts.length;i++)for(const f of [.5,.25,.75,0,1]){
+          const xyz=pts[i-1].map((v,k)=>v+(pts[i][k]-v)*f);
+          const p=AstralAnimationBridge.project(xyz);
+          if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.depth<3.52&&document.elementFromPoint(p.x,p.y)===c)
+            return {x:p.x,y:p.y,index};
+        }
+      }
+      return false;
+    }""",timeout=3000).json_value()
+    client=context.new_cdp_session(page)
+    touch(client,"touchStart",(hit["x"],hit["y"]))
+    touch(client,"touchEnd")
+    group.wait_for(state="visible")
+    page.wait_for_function("!AstralK055PSelection.status().armed && AstralMenuCore01.status().uiOwner==='native-modal'")
+    picked=page.evaluate("AstralK055PSelection.status()")
+    assert picked["hasObject"] and picked["selectedObject"]==hit["index"],(picked,hit)
+    group.get_by_role("button",name="Sulje",exact=True).first.click()
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    assert not page.evaluate("AstralK055PSelection.status().armed")
+    print("MENU-CORE01Q PASS native group, explicit pick/cancel and real XYZ touch "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
     before=world_snapshot(page)
