@@ -1,11 +1,12 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.3 · 28.11.2026
+Versio 1.4 · 28.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
 
 - GitHub on pysyvä projektimuisti. Work on valinnainen; sen kiintiö ei pysäytä kehitystä.
+- Riippumaton vertaisarvioija käyttää julkista [katselmointisivua](PEER-REVIEW.md) vain lukemiseen. Toteuttaja päivittää sivun merkittävillä tarkistuspisteillä ja uusilla varmennetuilla tuloksilla; päätökset säilyvät tässä tiekartassa ja Issue #2:ssa.
 - Ennen työtä tarkista tämä tiekartta, [kehitysprotokolla](DEVELOPMENT-PROTOCOL.md), [työjono #2](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ja [P0–P2 seuranta #1](https://github.com/randuxnet-coder/astral-fusion2./issues/1).
 - Yksi yhteinen priorisoitu työjono kaikille toteuttajille, yksi aktiivinen toteutuskokonaisuus kerrallaan. GitHub Issue #2 on toteutus- ja tarkistuspisteloki, ei toinen prioriteettijono. Automaattiset testit ja rajattu auditointi voivat edetä tehtävän tukena. Varaa tiedostovastuu ja lähtö-SHA. Pienet tekniset välitallennukset, suuret toiminnalliset kokonaisuudet.
 - Suunnitelma ja sen hyväksyntä ennen merkittäviä käyttöliittymä-/arkkitehtuurimuutoksia. Käyttäjän hyväksyntä tarkalle tuotanto-SHA:lle ennen promootiota. Testijulkaisut erikseen; kunnioita sovittua julkaisurajaa.
@@ -23,7 +24,8 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Eristetty ACTOR05d–f / MENU-CORE01 | a0aa0018, PR #5 avoin; CI 46138554190: 53/53 build, source PASS, integration FAIL (rabbit-paluun ohjain). Viimeisin täysin läpäissyt CI 36743eed. Ei uutta julkaisua. |
 | STAB-MAP01 | 1a8f548a (vain dokumentaatio); 77/77 staattisesti indeksoitu, keskeiset kirjoitusketjut tunnistettu, paikalliset olemassa olevat testit PASS. Täysi historia/RW-jäljitys ja uudelleenrakennus AVOIN. |
 | STAB-TEST01 | b72570e2, CI 46146075954: source/build PASS; 3/5 browser PASS (pilot pysty/vaaka, rabbit preset +1), normal ja rabbit-top FAIL; perf 10/10 PASS. D16D esitystilan automaattikäynnistys ja dockin piilotus varmennettu lokista. Normal geometria 0→100/undo 0→2 ennen kameraelettä, viivästetty D16C epäily. |
-| STAB-RETURN02 / BOOT01 | 64763cf3 + 649f5752: eristetyn rabbit test -paluun D16D guard, 10/10 paikallinen lähdekoodin muokatun init-handlerin VM-koe PASS. Uusi generated-handler-testi, todellinen Esitys/Muokkaa selaintesti ja normal lastBoot-diagnoosi. CI 46147718269 käynnissä; ei fyysistä tai verkkojulkaisua. Palautus b72570e2. |
+| STAB-RETURN02 / BOOT01 | 649f5752, CI 46147718269: source/build PASS, generated D16D 10/10 PASS, 4/5 browser PASS; rabbit-top ja rabbit-preset molemmat +1 ja Esitys/Muokkaa PASS. Normal FAIL ennen kameraelettä: D16C lastBoot ok, 6 taloa, 2 hahmoa, strokes 0→100, undo 0→2. Perf 10/10 PASS. Normaalia alustusta ei muutettu. Palautus b72570e2. Ei fyysistä tai verkkojulkaisua. |
+| Vertaisarviointi | [Julkinen lukukatselmointisivu](PEER-REVIEW.md), 0702fadd. README ja kehitysprotokolla päivitetty; arvioija lukee, toteuttaja päivittää. Ei uutta työjonoa tai automaatiota. |
 | Käyttäjän pupukoe | Maastokontakti ja valikko hyväksytty pääosin; 100 eri animaatioissa toimii mutta raskas; tunneli puuttuu valikosta; tarkka FPS ja laitemalli avoinna |
 | PERF-BASE01 | 918cd77d; CI 46130159656 SUCCESS, 53/53 build ja 10/10 kuormituskoetta. 100 pupua mixed redraw p50 262,5 ms / p95 290,3 ms; 1,915 MB/päivitys. Fyysinen puhelinmittaus avoinna. |
 | Tuotanto | Viimeksi varmennettu 864d7fb5, Tarot-julkaisu; ei muutosta tässä tiekartassa |
@@ -142,3 +144,5 @@ Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, ti
 - 28.11.2026 · STAB-TEST01: 2f6ba646 + b72570e2. Vain tests/actor-ui-camera01.py ja .github/workflows/bug-cam01.yml muuttuneet lähtöön a0aa0018 verrattuna. Uuden CI-ajon käynnistymistä/tulosta ei vielä varmennettu. Jatka diagnoosista, ei sokkokorjausta.
 
 - 28.11.2026 · STAB-RETURN02/BOOT01: b72570e2 CI 46146075954 3/5, juurisyy varmennettu rabbit-top. 64763cf3 ja 649f5752, vain generated patch ja testikoodi; normaalia D16C-alustusta ei muutettu. Uusi CI 46147718269 käynnissä, palautus b72570e2. Ei julkaisua.
+
+- 28.11.2026 · v1.4: vertaisarvioijan julkinen lukukatselmointisivu 0702fadd, README 3cf2187e, protokolla e34d9917. CI 46147718269 4/5, molemmat rabbit-paluut PASS, normal D16C -alustuksen geometrialisäys varmennettu. Pyydetään riippumaton arvio aloitusskenaarion ja eksplisiittisesti tyhjän työtilan erottamisesta. Ei muutoksia sovelluskoodiin, CI:hin tai tuotantoon tässä dokumentaatiokokonaisuudessa.
