@@ -235,7 +235,15 @@ def exercise_pilot(page, context, draw):
         })""")),flush=True)
         raise
     page.wait_for_function("!document.querySelector('[data-root=camera]').disabled")
+    # Wait for the real legacy initializer, not an arbitrary sleep or a
+    # changed baseline that would hide automatic scene insertion.
+    page.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
+    boot=page.evaluate("AstralHouseAttachmentsD16C.status().lastBoot")
+    assert boot=={"ok":False,"reason":"explicit-preset-required"},boot
     before=page.evaluate(STATE)
+    assert before["board"]["strokes"]==0 and before["board"]["undoCount"]==0,before["board"]
+    assert page.evaluate("AstralAnimator.scene().entries.length")==0
+    print("MENU-CORE01E empty workspace startup PASS "+json.dumps(boot),flush=True)
     assert page.locator("#menu-core01-bar button").count()==5
     assert page.locator("[data-root='models']").is_disabled()
     assert not page.locator("#menu-core01-panel").is_visible()
