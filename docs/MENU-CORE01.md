@@ -85,3 +85,11 @@ CI 46136871567 (ec7a0314): lähdekoodi PASS, 53/53 rakennusvaihetta, 38 komentom
 - 831bdd96: mahdollisen defer-käynnistysjärjestysvirheen korjaus: odota window load ja tarkista rekisteri sekä eristetty tallennus ennen pilotin käynnistystä. Rakennukseen lisätty neljä testiä aidosta generoidusta scope- ja storage-ehdosta (preview, tuotanto, normaali ja sekoitettu reitti), ei vielä CI-varmennettu.
 - 37a2f1fb: käynnistysvirheen diagnostiikka erottaa reitin, storage-eristyksen, politiikan, paneelin, 3D-tilan ja scriptit; sivun JS-virheet tulostetaan epäonnistumisessa.
 - Käynnistysjärjestys on perusteltu epäily, ei vielä todettu yksinomainen juurisyy. Uusi CI avoinna. Älä siirrä Mallit/Animoi/Esiasetukset ennen Camera/Edit-pilotin varmennusta. Palautuspiste ec7a0314; viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutoksia.
+
+## 9. MENU-CORE01E – tyhjän työtilan automaattinen alustus
+
+CI 46137605048 (37a2f1fb): scope/storage 4/4 PASS, yhteinen paneeli käynnistyi ja Camera avattiin/suljettiin, ei sivun JS-virheitä. Geometrian säilyvyystesti FAIL (0→100 strokes, undo 0→2). Aiempi käynnistysesto poistui, käyttöliittymää ei hyväksytty. Lähteestä d16c-anchors.js löytyi viivästetty (350ms) boot → AstralAnimator.openCity() tyhjälle työpöydälle, mikä selittää havaitun automaattisen kohtauslisäyksen. Varmennetaan uusi regressio; ei väitetä uuden korjauksen testitulosta etukäteen.
+
+- 4429d328: generoitu D16C boot ohittaa vanhan automaattisen kaupunkialustuksen vain menuCore=1 -pilotissa ja erillisissä astralPreset-konteksteissa. Ei tyhjennä olemassa olevaa työtä eikä muuta tavallista tuotantoreittiä. Esiasetuksen valinta/käynnistys säilyy erillisenä.
+- aca205a9: selaintesti odottaa D16C:n todellista lastBoot-palautetta, vaatii explicit-preset-required sekä 0 strokes, 0 undo ja 0 animation entries ennen valikkotestiä. Ei peitä ongelmaa vain siirtämällä vertailuhetkeä.
+- Uusi CI avoinna. Palautuspiste 37a2f1fb; viimeinen täysin hyväksytty CI 36743eed. Ei Vercel- tai tuotantomuutoksia.
