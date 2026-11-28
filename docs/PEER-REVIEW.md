@@ -6,7 +6,7 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [383d06a6ce2d4e26056b1dbddd259277603471c0](https://github.com/randuxnet-coder/astral-fusion2./tree/383d06a6ce2d4e26056b1dbddd259277603471c0) · [CI #228](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46157000395) |
+| Uusin tässä katselmoinnissa varmennettu lähde | [4fbf9f9c509f05411af913901d397f2ec025fe38](https://github.com/randuxnet-coder/astral-fusion2./tree/4fbf9f9c509f05411af913901d397f2ec025fe38) · [CI #232](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46158430660) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
 | Ainoa priorisoitu työjono | [ROADMAP.md](ROADMAP.md) |
@@ -19,7 +19,15 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01L1
+## Uusin kehitystarkistuspiste – MENU-CORE01M
+
+MENU-CORE01L1 4fbf9f9c509f05411af913901d397f2ec025fe38, CI [#232](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46158430660) SUCCESS: source/build 53/53, browser 7/7, PERF 10/10; count 1/10/25/50/100 readiness PASS omissa Chromium-prosesseissaan. Aiempi timeout ei toistunut, yksinomainen juurisyy ei varmistettu. Käyttäjän OK. MENU-CORE01M 0ac6d7ffd572a0f2c2bcabf169a3c4c78c5a2057: vain tests/actor-ui-camera01.py; viimeiset viisi jo kytkettyä komentoa testataan pysty/vaaka (edit.draw, edit.line, edit.erase, camera.free, camera.reset), todellinen viiva/pyyhintä tyhjällä taululla ja turvallinen paluu kameraan. Uusi CI vahvistamatta. 17/38 kytketty, 12 suoraan testattu, 5 uuden testin piirissä. Palautus 4fbf9f9c. Haialtaan diagnostiikka 9/12, fyysinen puhelintesti, 21 muuta komentoa, runtime R/W -graafi ja koko historian salaisuustarkastus avoinna. Ei sovellus-, taustakuva-, merge- tai tuotantomuutoksia.
+
+## MENU-CORE01M – kattavuuden tilanne
+
+CI #232 täysin vihreä, 12/38 komentoa suoraan varmennettu, 17/38 kytketty pilottiin. M lisää viiden aiemmin kytketyn komennon testit, CI vielä avoin. 21 rekisteröityä komentoa kytkemättä. Aiempi inventaario on historiallinen; tämä on uusin tilanne. Taustakuva vasta valikkokokonaisuuden jälkeen.
+
+## MENU-CORE01L1 (historia)
 
 MENU-CORE01L ef4ea8c7, CI [#230](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46157685274) kokonaisuutena FAIL: source/build 53/53 ja browser 7/7 PASS, zoom +/- ja undo/redo molemmissa asennoissa PASS. PERF-BASE01 2/10 mittausta valmistui, count=10 uuden kontekstin page.goto wait_until load aikakatkaisu 120 s. Ei mitattua suorituskykyrajan ylitystä. Juurisyy avoin; mahdollinen Chromium/software WebGL -prosessin elinkaari. MENU-CORE01L1 4fbf9f9c509f05411af913901d397f2ec025fe38: oma Chromium-prosessi ja konteksti jokaiselle hahmomäärälle, timeout-loki count/phase/pending/failed/page_errors. Säilytetty load/READY, 120 s, kaikki mittaukset ja assertiot, ei retryä. Vain tests/actor-perf-baseline.py muuttunut. Uusi CI vahvistamatta. Viimeinen kokonaan vihreä palautus 383d06a6 (#228); L:n 12/38 suoraan testattua komentoa, 5 kytkettyä erillistesti puuttuu, 21 kytkemättä. Fyysinen testi avoin. Ei sovellus-, taustakuva-, merge- tai tuotantomuutoksia.
 
