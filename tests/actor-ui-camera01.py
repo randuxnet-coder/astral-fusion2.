@@ -474,6 +474,41 @@ def exercise_pilot(page, context, draw):
         after=page.evaluate(STATE)
         stable(idle,after)
         assert idle["board"]["camera"]["eye"]!=after["board"]["camera"]["eye"],"pilot return to camera did not orbit"
+    # Delegate to the existing preset catalog, with one panel at a time.
+    page.wait_for_function("!document.querySelector('[data-root=presets]').disabled")
+    saved=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    source_url=page.url
+    page.locator("[data-root='presets']").click()
+    assert page.locator("#menu-core01-panel").is_visible()
+    page.locator("[data-command='presets.library']").click()
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert page.locator("#astral-preset-dialog").is_visible()
+    assert page.locator("dialog[open]").count()==1
+    assert not page.evaluate("document.getElementById('stage').inert")
+    page.locator("[data-category='tests']").click()
+    page.locator("[data-preset='vehicle']").click()
+    assert page.url==source_url
+    assert world_snapshot(page)==saved
+    page.locator("#astral-preset-close").click()
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==saved
+    # Test the real isolated return route in portrait, with a saved drawing.
+    if page.viewport_size["height"]>page.viewport_size["width"]:
+        page.locator("[data-root='presets']").click()
+        page.locator("[data-command='presets.library']").click()
+        page.locator("[data-category='tests']").click()
+        page.locator("[data-preset='vehicle']").click()
+        page.locator("#astral-preset-open").click()
+        page.wait_for_function("window.AstralPresetScope==='vehicle' && window.AstralPreviewStorageUI03b?.isolated && window.AstralBoard3D?.getStatus().loaded")
+        assert page.evaluate("AstralUfoD17A.status().parts")==0
+        page.locator("#astral-preset-toggle").click()
+        page.locator("#astral-preset-back").click()
+        page.wait_for_url(source_url)
+        page.wait_for_function("window.AstralMenuCore01 && window.AstralBoard3D?.getStatus().loaded && AstralHouseAttachmentsD16C?.status?.().lastBoot")
+        assert world_snapshot(page)==saved,"preset return changed pilot world"
+        assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+    print("MENU-CORE01G PASS native preset catalog and safe return "+str(page.viewport_size),flush=True)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
