@@ -582,6 +582,42 @@ def exercise_pilot(page, context, draw):
     assert not page.evaluate("document.getElementById('stage').inert")
     stable(idle,page.evaluate(STATE))
     print("MENU-CORE01I PASS native timeline and sequence handoffs "+str(page.viewport_size),flush=True)
+    # Starter library is the existing K04h owner, not a second catalog.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    assert idle["draft"],"starter cancellation needs existing work"
+    page.locator("[data-root='models']").click()
+    page.locator("[data-command='models.library']").click()
+    library=page.locator("#k04h-panel")
+    library.wait_for(state="visible")
+    assert not page.locator("#menu-core01-panel").is_visible()
+    assert not page.evaluate("document.getElementById('stage').inert")
+    assert page.locator("#k04h-toggle").get_attribute("aria-expanded")=="true"
+    prompts=[]
+    def dismiss_model(dialog):
+        prompts.append(dialog.type)
+        dialog.dismiss()
+    page.once("dialog",dismiss_model)
+    url=page.url
+    page.locator("#k04h-start").click()
+    assert prompts==["confirm"],prompts
+    assert page.url==url
+    assert world_snapshot(page)==before,"cancelled template changed saved world"
+    page.locator("#menu-core01-model-close").click()
+    library.wait_for(state="hidden")
+    assert page.locator("#k04h-toggle").get_attribute("aria-expanded")=="false"
+    page.locator("[data-root='models']").click()
+    page.locator("[data-command='models.library']").click()
+    library.wait_for(state="visible")
+    page.locator("[data-root='camera']").click()
+    assert not library.is_visible()
+    assert page.locator("#menu-core01-panel").is_visible()
+    assert page.evaluate("document.getElementById('stage').inert")
+    page.locator("#menu-core01-close").click()
+    assert not page.evaluate("document.getElementById('stage').inert")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    print("MENU-CORE01K PASS starter model catalog and cancelled replacement "+str(page.viewport_size),flush=True)
     # Native route editor owns touch only after an explicit tool selection.
     initial_routes=page.evaluate("AstralRoutesD07a.serialize()")
     page.locator("[data-root='animate']").click()
