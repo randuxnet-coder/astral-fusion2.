@@ -70,7 +70,30 @@ def stable(before, after):
     assert after["input"]["routeMode"] == "camera"
     assert not after["input"]["placement"]
 
-def exercise(page, context, rabbit):
+def return_snapshot(page, label):
+    value = page.evaluate("""() => {
+      const scene=window.AstralAnimator?.scene?.();
+      const row=document.getElementById('astral-rabbit-persistent-add');
+      const dock=document.getElementById('astral-animation-dock');
+      const describe=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {
+        id:e.id,tag:e.tagName,hidden:e.hidden,display:s.display,visibility:s.visibility,
+        opacity:s.opacity,pointerEvents:s.pointerEvents,width:r.width,height:r.height
+      };};
+      const ancestry=e=>{const a=[];for(let p=e;p;p=p.parentElement)a.push(describe(p));return a;};
+      const b=row?.querySelector("button[data-rabbit-batch='1']");
+      const r=b?.getBoundingClientRect();
+      const hit=r&&r.width>0&&r.height>0?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;
+      return {presenting:window.AstralPresentationD16D?.status?.().presenting??null,
+        presentationClass:document.body.classList.contains('astral-d16d-present'),
+        scene:scene?{enabled:scene.enabled,mode:scene.mode,playing:scene.playing,ids:scene.entries.map(e=>e.id)}:null,
+        drawArmed:window.AstralActorUiCamera01?.status?.().drawArmed??null,
+        rowConnected:!!row?.isConnected,dock:ancestry(dock),row:ancestry(row),
+        plusOne:b?{disabled:b.disabled,hit:!!hit&&(hit===b||b.contains(hit))}:null};
+    }""")
+    print("STAB-RETURN01 "+label+" "+json.dumps(value),flush=True)
+    return value
+
+def exercise(page, context, rabbit, return_path="top"):
     page.goto(ORIGIN+BASE+("&rabbitLoad=1&actorCapacity=100" if rabbit else ""))
     page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().active && AstralBoard3D.getStatus().loaded")
     page.wait_for_function("window.AstralAnimator && window.AstralToolMode")
@@ -199,23 +222,35 @@ def exercise(page, context, rabbit):
         touch(client,"touchEnd")
         page.wait_for_timeout(120)
         assert page.evaluate(STATE)["board"]["strokes"]==before_draw["board"]["strokes"]+1
-        return_button.click()
-        page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='test'")
+        # Each return path starts from its own isolated fixture. A top-button
+        # failure must not mask a preset-path failure or vice versa.
+        return_snapshot(page,"before-"+return_path)
+        if return_path=="top":
+            return_button.click()
+        else:
+            page.locator("#astral-preset-toggle").click()
+            page.locator("[data-category='tests']").click()
+            page.locator("[data-preset='rabbit']").click()
+            page.locator("#astral-preset-open").click()
+        return_snapshot(page,"immediate-"+return_path)
+        try:
+            page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='test'")
+            page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+        finally:
+            after=return_snapshot(page,"settled-"+return_path)
         assert page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")==original_ids
         assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
-        assert page.locator("#astral-rabbit-persistent-add").is_visible()
-        assert page.locator("#astral-rabbit-persistent-add button[data-rabbit-batch='1']").is_enabled()
-        # The shared preset menu also provides the return, not just the top toggle.
-        page.locator("#astral-anim-draw").click()
-        page.wait_for_function("!AstralAnimator.scene().enabled")
-        page.locator("#astral-preset-toggle").click()
-        page.locator("[data-category='tests']").click()
-        page.locator("[data-preset='rabbit']").click()
-        page.locator("#astral-preset-open").click()
-        page.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='test'")
-        assert page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")==original_ids
-        assert page.locator("#astral-rabbit-persistent-add").is_visible()
-        print("ACTOR-UI-RETURN01 PASS edit and both return paths; actor IDs preserved",flush=True)
+        assert page.evaluate(STATE)["board"]["strokes"]==before_draw["board"]["strokes"]+1
+        assert page.locator("#astral-rabbit-persistent-add").is_visible(),after
+        plus=page.locator("#astral-rabbit-persistent-add button[data-rabbit-batch='1']")
+        assert plus.is_enabled()
+        assert after["presenting"] is False and not after["presentationClass"],after
+        assert not after["scene"]["playing"],after
+        plus.click()
+        page.wait_for_function("n=>AstralAnimator.scene().entries.length===n+1",arg=len(original_ids))
+        ids=page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")
+        assert all(i in ids for i in original_ids) and len(set(ids))==len(ids),ids
+        print("ACTOR-UI-RETURN01 PASS "+return_path+"; actor IDs preserved; actual +1",flush=True)
     print("ACTOR-UI-CAMERA01 PASS "+("rabbit preview" if rabbit else "normal board"),flush=True)
 
 def exercise_pilot(page, context, draw):
@@ -286,6 +321,7 @@ def exercise_pilot(page, context, draw):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
+    parser.add_argument("--case",choices=("all","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
     args=parser.parse_args()
     root=args.dist.resolve()
     def asset(route):
@@ -296,33 +332,33 @@ def main():
         else:route.fulfill(status=404,body="")
     with sync_playwright() as p:
         browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-        for width,height in ((412,915),(915,412)):
+        cases=("pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset")
+        failed=[]
+        for case in cases if args.case=="all" else (args.case,):
+            width,height=(915,412) if case=="pilot-landscape" else (412,915)
             context=browser.new_context(viewport={"width":width,"height":height},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
             context.route("**/*",asset)
             page=context.new_page()
-            page.set_default_timeout(20000)
+            page.set_default_timeout(20000 if case.startswith("pilot") else 60000)
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
-                exercise_pilot(page,context,width<height)
+                if case.startswith("pilot"):
+                    exercise_pilot(page,context,case=="pilot-portrait")
+                else:
+                    exercise(page,context,case.startswith("rabbit"),"preset" if case=="rabbit-preset" else "top")
                 assert not errors,errors
-            except Exception:
-                print("MENU-CORE01D page errors "+json.dumps(errors),flush=True)
-                raise
+                print("STAB-TEST01 PASS "+case,flush=True)
+            except Exception as exc:
+                import traceback
+                failed.append(case)
+                print("STAB-TEST01 FAIL "+case+" "+type(exc).__name__+" "+json.dumps(errors),flush=True)
+                traceback.print_exc()
             finally:
                 context.close()
-        for rabbit in (False,True):
-            context=browser.new_context(viewport={"width":412,"height":915},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
-            context.route("**/*",asset)
-            page=context.new_page()
-            page.set_default_timeout(60000)
-            errors=[]
-            page.on("pageerror",lambda e:errors.append(str(e)))
-            try:
-                exercise(page,context,rabbit)
-                assert not errors,errors
-            finally:context.close()
         browser.close()
+        if failed:
+            raise AssertionError("STAB-TEST01 failed cases: "+", ".join(failed))
 
 if __name__=="__main__":
     main()
