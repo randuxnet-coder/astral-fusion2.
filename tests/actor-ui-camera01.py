@@ -510,10 +510,21 @@ def exercise_pilot(page, context, draw):
         assert not erased["input"]["drawArmed"]
         assert not page.evaluate("document.getElementById('stage').inert")
         # Existing freehand test now starts with an empty geometry again.
+        short_landscape=page.evaluate("matchMedia('(orientation:landscape) and (max-height:600px)').matches")
+        legacy_ids=["cz-top","board-3d-choice","cz-dock","k055j-bar","k04w-desk"]
+        assert not page.evaluate("document.body.classList.contains('menu-core01-drawing')")
         page.locator("[data-root='edit']").click()
         page.locator("[data-command='edit.free']").click()
         assert not page.locator("#menu-core01-panel").is_visible()
         assert page.evaluate("AstralActorUiCamera01.status().drawAllowed")
+        assert page.evaluate("document.body.classList.contains('menu-core01-drawing')")
+        assert page.locator("#menu-core01-done").is_visible()
+        assert page.locator("#menu-core01-bar").is_visible()
+        if short_landscape:
+            visibility=page.evaluate("ids=>Object.fromEntries(ids.map(id=>[id,!!document.getElementById(id)?.getClientRects().length]))",legacy_ids)
+            assert not any(visibility.values()),visibility
+            assert page.locator("#astral-3d-canvas").is_visible()
+            print("MENU-CORE01M2 landscape drawing overlays cleared "+json.dumps(visibility),flush=True)
         started=page.evaluate(STATE)
         client=context.new_cdp_session(page)
         p=points(page);x,y=p["x"],p["y"]
@@ -526,6 +537,9 @@ def exercise_pilot(page, context, draw):
         page.locator("#menu-core01-done").click()
         idle=page.evaluate(STATE)
         assert not idle["input"]["drawArmed"]
+        assert not page.evaluate("document.body.classList.contains('menu-core01-drawing')")
+        if short_landscape:
+            assert page.locator("#board-3d-choice").is_visible(),"legacy controls not restored after drawing"
         p=points(page);x,y=p["x"],p["y"]
         touch(client,"touchStart",(x,y))
         touch(client,"touchMove",(x+40,y+20))
