@@ -1,18 +1,18 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.0 · 28.11.2026
+Versio 1.1 · 28.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
 
 - GitHub on pysyvä projektimuisti. Work on valinnainen; sen kiintiö ei pysäytä kehitystä.
 - Ennen työtä tarkista tämä tiekartta, [kehitysprotokolla](DEVELOPMENT-PROTOCOL.md), [työjono #2](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ja [P0–P2 seuranta #1](https://github.com/randuxnet-coder/astral-fusion2./issues/1).
-- Pidä yksi ensisijainen työpaketti kerrallaan; riippumattomat auditoinnit mahdollisia. Varaa tiedostovastuu ja lähtö-SHA työjonossa. Pienet tekniset välitallennukset, suuret toiminnalliset kokonaisuudet.
+- Yksi yhteinen priorisoitu työjono kaikille toteuttajille, yksi aktiivinen toteutuskokonaisuus kerrallaan. GitHub Issue #2 on toteutus- ja tarkistuspisteloki, ei toinen prioriteettijono. Automaattiset testit ja rajattu auditointi voivat edetä tehtävän tukena. Varaa tiedostovastuu ja lähtö-SHA. Pienet tekniset välitallennukset, suuret toiminnalliset kokonaisuudet.
 - Suunnitelma ja sen hyväksyntä ennen merkittäviä käyttöliittymä-/arkkitehtuurimuutoksia. Käyttäjän hyväksyntä tarkalle tuotanto-SHA:lle ennen promootiota. Testijulkaisut erikseen; kunnioita sovittua julkaisurajaa.
 - Yksi yhteinen XYZ-maailma, yksi renderöintijärjestelmä, yksi animaatiokello. 2D on XYZ-geometrian projektio. Älä rakenna rinnakkaista moottoria tarpeettomasti.
 - Käyttöliittymä mobiili edellä; ei sekakielisiä valikkoja, käytä nykyistä kielijärjestelmää. Säilytä toimivat ominaisuudet ja offline-reaktorin riippumattomuus.
 
-Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JONOSSA = sovittu tavoite; TYÖSSÄ = toteutus tai testaus käynnissä; ESTYNYT = nimetty este; OSITTAIN = toteutus tai testaus vajaa; HYVÄKSYTTY = sovitut hyväksyntäehdot täyttyneet. Julkaisu on erillinen tila. Älä käytä prosentteja ilman mittaria.
+Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JONOSSA = sovittu tavoite; TYÖSSÄ = toteutus tai testaus käynnissä; ESTYNYT = nimetty este; OSITTAIN = toteutus tai testaus vajaa; HYVÄKSYTTY = sovitut hyväksyntäehdot täyttyneet; JATKUVA = rajattavina tehtävinä ylläpidettävä tavoite. Julkaisu on erillinen tila. Älä käytä prosentteja ilman mittaria.
 
 ## 2. Nykyinen tilanne
 
@@ -27,25 +27,36 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astral-fusion2-alfa-a8vdyg0ri-randuxnet-4977.vercel.app/liitutaulu/?uiTest=1&sharkTest=1&placeTest=1&actorCapacity=100&rabbitLoad=1).
 [CI-seuranta](https://github.com/randuxnet-coder/astral-fusion2./actions).
 
-## 3. Pääpolku – järjestystä voidaan muuttaa yhdessä
+## 3. Yksi yhteinen priorisoitu työjono
 
-Ensimmäiset viisi vaihetta noudattavat viimeisintä käyttäjän kanssa sovittua järjestystä. Vaiheet 06–11 ovat aiempien tavoitteiden pohjalta koottu ehdotettu jatkojärjestys; niiden sijainti ei ole vielä erikseen hyväksytty.
+Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. Varsinainen seuraava rajattu tehtävä on PERF-BASE01. Sijoittelu → kello → optimointi → nivelmoottori säilyy peräkkäisenä. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
 
-| Järjestys / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin |
-|---|---|---|---|
-| 01 PERF-BASE01 | Suorituskyvyn lähtötaso | ESTYNYT | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen |
-| 02 MULTI-PLACE01 | Vapaa, satunnainen ja ryhmitetty sijoittelu | SUUNNITTELU | Yksittäinen tähtäinsijoitus, piirretty alue, esikatselu, hyväksyntä, itsenäiset kopiot ja ryhmät |
-| 03 SCENE-CLOCK-JATKO | Yhteinen animaatiokello | OSITTAIN | Yhteinen, ryhmä- ja yksilötahti, omat aloitusajat, vaiheet, nopeudet; deterministinen kelaus ja tauko |
-| 04 ACTOR-PERF01 | Yhteinen optimointi | JONOSSA | Vertailu lähtötasoon; geometrian jakaminen, turvallinen muokkaus, maastokontakti, kameran sujuvuus, kapasiteettimittaus |
-| 05 XYZ-JOINT | Yhteinen XYZ-nivelmoottori | OSITTAIN | Hyödynnä nykyinen D07f/CAM01d6–d7, yhtenäinen nivelhierarkia, liikkeet ja avainruudut; ei uutta rinnakkaista moottoria |
-| 06 SCENE-LINK | Esitysten yhdistäminen ja liikkuvat kiinnityspisteet | SUUNNITTELU | Yhteiset hahmot, reitit ja tapahtumat; esitysten vapaa sijoittelu, paikallisen ja maailman XYZ:n muunnokset |
-| 07 WORLD-SAVE | Maailmojen tallennus ja julkaisu | SUUNNITTELU | Geometria, maasto, hahmot, ryhmät, reitit, kiinnitykset ja aikajana yhdessä; palautus ja versiot |
-| 08 LIGHT | Valaistus, varjot ja heijastukset | JONOSSA | Yhteinen valaistus, säädettävä laatu ja suorituskyky |
-| 09 LOD | Automaattinen pintatarkkuus | JONOSSA | Etäisyys- ja kuormaperusteinen tarkkuus, alkuperäinen muokattava geometria säilyy |
-| 10 MATERIAL | Materiaalit ja tekstuurit | JONOSSA | Iho, turkki, vaatteet, pinnat, värit, materiaalien muokkaus |
-| 11 OBS | Observatorion jatkokehitys | SUUNNITTELU | Yhteinen ympäristö, ideataulu, olemassa olevat paluureitit ja vesileimat säilyvät |
+| Prioriteetti / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin / tehtävän sisältö | Perustelu / riippuvuus |
+|---|---|---|---|---|
+| 01 P0-P2 | Projektin eheys ja palautuspisteet | JATKUVA | Yhteinen muisti, 53 rakennusvaiheen eheys, nopea testaus ja palautuspisteet | Toimintaehto kaikille tehtäville, ei loputon estävä työpaketti. |
+| 02 PERF-BASE01 | Suorituskyvyn lähtömittaus | ESTYNYT | Toistettava 1/10/25/50/100 sama/eri liike, CPU/ruutukesto ja muistikuorma mahdollisuuksien mukaan, puhelinmittaus erikseen | Korjaa mittausolion käynnistys, säilytä vertailukelpoinen lähtötaso. |
+| 03 ACTOR-UI | Valinta, vapaa kamera ja integraatio | OSITTAIN | Index-valinnan ja keltaisten viivojen syyn tutkinta; kamera-asetusten säilyvyys; PR #5 regressiot ja hallittu integraatio | Uusi sijoittelu riippuu luotettavasta valinnasta ja kamerasta. |
+| 04 UFO-ENTRY | UFO-esityksen käynnistysvirhe | OSITTAIN | Etusivun UFO-käynnistysvirhe; Facebookin sisäinen selain; testaa esityksen 120 s kokonaisuus | Julkinen aiemmin havaittu käyttöeste; toista ennen korjaamista. |
+| 05 MAINT-3D | Huollon ja liitutaulun tiedon eheys | OSITTAIN | Huolto → puhdas liitutaulu → palautus, alkuperäinen ja muokattu osa erikseen, regressiot | Kohdennettu regressiovarmennus suojaa jo toimivaa reaktoria. |
+| 06 MULTI-PLACE01 | Vapaa, satunnainen ja ryhmitetty sijoittelu | SUUNNITTELU | Yksittäinen tähtäinsijoitus, piirretty alue, esikatselu, hyväksyntä, itsenäiset kopiot ja ryhmät | Seuraava suuri ominaisuus; hyväksy suunnitelma ennen koodia, välttämättömät magneettiriippuvuudet mukaan. |
+| 07 SCENE-CLOCK-JATKO | Yhteinen animaatiokello ja itsenäiset tahdit | OSITTAIN | Yhteinen, ryhmä- ja yksilötahti, omat aloitusajat, vaiheet, nopeudet; deterministinen kelaus ja tauko | Heti sijoittelun jälkeen käyttäjän päätöksen mukaisesti. |
+| 08 ACTOR-PERF01 | Yhteinen suorituskyvyn optimointi | JONOSSA | Vertailu lähtötasoon; geometrian jakaminen, turvallinen muokkaus, maastokontakti, kameran sujuvuus, kapasiteettimittaus | Optimoi uusi todellinen sijoittelu ja eritahtinen liike, ei määrärajan nostoa ilman mittausta. |
+| 09 XYZ-JOINT | Yhteinen XYZ-nivelmoottori | OSITTAIN | Hyödynnä nykyinen D07f/CAM01d6–d7, yhtenäinen nivelhierarkia, liikkeet ja avainruudut; ei uutta rinnakkaista moottoria | Perusta liikkeille ja liikkuville kiinnityksille. |
+| 10 BOARD-MAGNET | XYZ-piirto ja magneettityökalu | OSITTAIN | Jatkuva viiva, kolme ankkuria, A/B-lukitus, viimeiset viisi kohdetta, 2D/3D-projektiot, undo/redo | Sijoittelulle välttämättömät osat MULTI-PLACE01:ssa, muu viimeistely tässä. |
+| 11 ROUTE-ATTACH | Reitit ja liikkuvat kiinnityspisteet | OSITTAIN | Reittien yhdistely, itsenäinen kamera, liikkuvat kiinnityspisteet, lohikäärmeen lento/laskeutuminen/kävely | Riippuu vakaasta kellosta, sijoittelusta ja nivelmoottorista. |
+| 12 SCENE-LINK | Esitysten yhdistäminen | SUUNNITTELU | Yhteiset hahmot, reitit ja tapahtumat; esitysten vapaa sijoittelu, paikallisen ja maailman XYZ:n muunnokset | Yhteinen XYZ-maailma ja tapahtumat; ROUTE-ATTACH riippuvuus, ei päällekkäistä toteutusta. |
+| 13 WORLD-SAVE | Maailmojen tallennus ja julkaiseminen | SUUNNITTELU | Geometria, maasto, hahmot, ryhmät, reitit, kiinnitykset ja aikajana yhdessä; palautus ja versiot | Tallennuksen perusturvallisuus aina mukana; laaja maailman tallennus kun tietomalli vakiintunut. |
+| 14 REACTOR | Fuusioreaktorin jatkokehitys | JATKUVA | IFE-malli, yksi laskin, rullakammio/blanket/FLiBe-reitit, lämpöketju, magneettikäämit, online/offline yhteinen lähde; tutkimusmerkinnät erikseen | Astralin ydinosuus; seuraava rajattu tehtävä määritellään, kriittiset regressiot nostetaan kärkeen. |
+| 15 TAROT-Q78 | Tarotin yksilölliset pohdinnat | OSITTAIN | 78 yksilöllistä pohdintakysymystä, suuren/pienen arkanan erot; tarkista tuotanto ja PR #3 ennen muutoksia | Jo pitkällä olevan julkisen ominaisuuden varmennus, ei tarpeetonta uudelleenrakennusta. |
+| 16 ACTOR-TUNNEL | Pupun itsenäinen tunnelinkaivuu | JONOSSA | Valitun pupun itsenäinen kaivaminen; maastomuutoksen hallinta, vanha sirkustunneli säilyy | Kello ja maastosidonta valmiina ennen itsenäistä kaivamista. |
+| 17 PRINT-3MF | 3MF ja 3D-tulostus | SUUNNITTELU | 3MF-osat, mittakaava, värien ja osien valinta, osien levitys, kammion palapeli ja tulostettavuus | Riippuu eheästä muokattavasta geometriasta ja huoltopalautuksesta. |
+| 18 LOD | Automaattinen pintatarkkuus | JONOSSA | Etäisyys- ja kuormaperusteinen tarkkuus, alkuperäinen muokattava geometria säilyy | Suorituskykyperusta ennen raskaampia visuaalisia ominaisuuksia. |
+| 19 LIGHT | Valaistus, varjot ja heijastukset | JONOSSA | Yhteinen valaistus, säädettävä laatu ja suorituskyky | LOD ja optimointi rajoittavat kuormaa. |
+| 20 MATERIAL | Materiaalit, tekstuurit, iho ja turkki | JONOSSA | Iho, turkki, vaatteet, pinnat, värit, materiaalien muokkaus | Rakentuu valaistus- ja geometriaperustalle. |
+| 21 OBS | Observatorion jatkokehitys | SUUNNITTELU | Yhteinen ympäristö, ideataulu, olemassa olevat paluureitit ja vesileimat säilyvät | Hyödyntää valmista yhteistä 3D-ympäristöä. |
+| 22 OBS-VOICE | Observatorion puhetoiminnot | SUUNNITTELU | Online-observatorion puhedemo, käyttäjän rajattu tunnistus, FI/EN-transkriptio; offline ei riipu puheesta | Valinnainen online-ominaisuus, ei ydintoimintojen edellytys. |
 
-Uusia tavoitteita lisätään pysyvällä ID:llä; järjestysnumero voidaan muuttaa ilman ID:n vaihtamista.
+Uudet tavoitteet lisätään tähän samaan taulukkoon pysyvällä ID:llä ja IDEA-tilalla, perusteluineen. Prioriteetti voidaan muuttaa ilman ID:n vaihtamista. Hyväksytyt tavoitteet merkitään HYVÄKSYTTY-tilaan, ei poisteta historiasta.
 
 ## 4. MULTI-PLACE01 – seuraava toiminnallinen kokonaisuus
 
@@ -60,25 +71,7 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
-## 5. Rinnakkainen avoimien korjausten ja aiempien tavoitteiden jono
-
-Nämä eivät automaattisesti syrjäytä pääpolkua. Kriittinen tietojen menetys, kaatuminen tai tuotannon virhe arvioidaan ensin.
-
-| ID | Avoin asia | Tila |
-|---|---|---|
-| ACTOR-TUNNEL | Valitun pupun itsenäinen kaivaminen; maastomuutoksen hallinta, vanha sirkustunneli säilyy | JONOSSA |
-| ACTOR-UI | Index-valinnan ja keltaisten viivojen syyn tutkinta; kamera-asetusten säilyvyys; PR #5 regressiot ja hallittu integraatio | OSITTAIN |
-| UFO-ENTRY | Etusivun UFO-käynnistysvirhe; Facebookin sisäinen selain; testaa esityksen 120 s kokonaisuus | OSITTAIN |
-| ROUTE-ATTACH | Reittien yhdistely, itsenäinen kamera, liikkuvat kiinnityspisteet, lohikäärmeen lento/laskeutuminen/kävely | OSITTAIN |
-| BOARD-MAGNET | Jatkuva viiva, kolme ankkuria, A/B-lukitus, viimeiset viisi kohdetta, 2D/3D-projektiot, undo/redo | OSITTAIN |
-| MAINT-3D | Huolto → puhdas liitutaulu → palautus, alkuperäinen ja muokattu osa erikseen, regressiot | OSITTAIN |
-| PRINT-3MF | 3MF-osat, mittakaava, värien ja osien valinta, osien levitys, kammion palapeli ja tulostettavuus | SUUNNITTELU |
-| TAROT-Q78 | 78 yksilöllistä pohdintakysymystä, suuren/pienen arkanan erot; tarkista tuotanto ja PR #3 ennen muutoksia | OSITTAIN |
-| REACTOR | IFE-malli, yksi laskin, rullakammio/blanket/FLiBe-reitit, lämpöketju, magneettikäämit, online/offline yhteinen lähde; tutkimusmerkinnät erikseen | JATKUVAT TAVOITTEET |
-| OBS-VOICE | Online-observatorion puhedemo, käyttäjän rajattu tunnistus, FI/EN-transkriptio; offline ei riipu puheesta | SUUNNITTELU |
-| P0-P2 | Yhteinen muisti, 53 rakennusvaiheen eheys, nopea testaus ja palautuspisteet | JATKUVAT TAVOITTEET |
-
-## 6. Hyväksyntä- ja etenemismerkintä
+## 5. Hyväksyntä- ja etenemismerkintä
 
 Jokaisen tarkistuspisteen yhteydessä lisää työjonoon ja päivitä tämän tiedoston tilarivi:
 
@@ -87,14 +80,12 @@ Jokaisen tarkistuspisteen yhteydessä lisää työjonoon ja päivitä tämän ti
 - Hyväksytyt, epäonnistuneet ja avoimet testit. Todellinen mittaustulos ja mittausympäristö. Ei arvauksia.
 - Seuraava tehtävä, riippuvuudet ja tiedostovastuu. Linkki commitille, CI-ajoon ja käyttötestiin.
 
-## 7. Uusien tavoitteiden lisäys
+## 6. Uusien tavoitteiden lisäys
 
-Lisää idea ensin alla olevaan ideajonoon. Älä muuta käynnissä olevaa työtä tai prioriteetteja pelkän idean perusteella. Käyttäjän hyväksynnän jälkeen päivitä pääpolku tai korjausjono; säilytä alkuperäinen ID ja kirjaa muutoksen syy.
+Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, tila IDEA, hyväksynnän ydin ja perustelu/riippuvuus. Käyttäjän päätöksen jälkeen määrittele järjestys ja tilamuutos. Älä keskeytä keskeneräistä toteutusta ilman perusteltua tarvetta ja tallennettua palautuspistettä. Säilytä myös hyväksyttyjen tavoitteiden historia. Älä käytä erillisiä prioriteettilistoja; #2:n kommentit ovat tapahtumaloki ja tehtävävarauksia.
 
-| ID | Päivä | Tavoite | Miksi / riippuvuus | Tila | Sijoitus / hyväksyntä |
-|---|---|---|---|---|---|
-| (uusi) | | | | IDEA | |
-
-## 8. Muutoshistoria
+## 7. Muutoshistoria
 
 - 28.11.2026 · v1.0: koottu aiemmista Astralin suunnitelmista, GitHubin työjonosta ja viimeisimmistä käyttötesteistä. Sijoittelu ennen kellon viimeistelyä, optimointia ja nivelmoottoria. Avoimet tavoitteet erilliseen jonoon. Käyttäjän pyyntö elävästä tiekartasta. Vain dokumentaatio; ei tuotannon eikä sovelluskoodin muutosta.
+
+- 28.11.2026 · v1.1: käyttäjän päätöksellä yhdistetty pääpolku ja rinnakkainen jono yhdeksi 22 tavoitteen prioriteettijärjestykseksi. P0-P2 yhteinen toimintaehto, lähtömittaus seuraava rajattu tehtävä, kriittiset integraatio- ja julkiset regressiot ennen uuden sijoittelutyökalun toteutusta. Yksi aktiivinen työpaketti; ei erillistä Work-prioriteettijonoa. Kaikki vanhat tunnisteet säilytetty. Vain dokumentaatiomuutos.
