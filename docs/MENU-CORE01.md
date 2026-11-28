@@ -53,3 +53,10 @@ Tilat (erilliset, ei samaa muuttujaa): näkyvä paneeli/alipolku; kosketuksen om
 5. Automaattiset regressiot + käyttäjän laitetesti ennen uutta suurta sijoittelutyökalua. Tuotanto ei muutu ilman lupaa.
 
 Avoimet asiat: inventaario ei vielä kata jokaista alatoimintoa tai generaattoripatchien lopullista DOM:ia; projektipainikkeen tarkka sijainti, pikatyökalujen määrä ja ryhmittely, valikkopaneelin korkeus sekä aktiivisen muokkaustransaktion vaihdon yksityiskohdat vielä käyttäjän kanssa. Taikurin talon hahmoreagointi on tuleva tavoite, ei tämän vaiheen toteutus.
+
+## 5. MENU-CORE01A – ensimmäinen tekninen välitallennus
+
+- 9830c07a: generoidun DOM:n havaintotesti neljälle käyttötilalle kolmessa näyttökoossa (12 tapausta, neljä näytettä/tapaus); raportoi näkyvyyden, mitat, peittävät kosketuskohteet ja työtilan. Ei muuta geometriaa eikä ohita klikkauksia.
+- 4708bc32: diagnostinen testi ennen varsinaista kosketusregressiota.
+- 8739a4de / 384686bf: käyttäjän korjaama neliluokkainen esiasetusrekisteri ja luokittelutestit. Taikurin talo Rakentaminen, ajoneuvo Kehitystestit, vain hai ja maasto Ympäristöt.
+- Varsinainen uusi viiden päävalikon yhteinen omistaja ei vielä toteutettu. CI:n mittaustulokset avoinna. Palautuspiste a9ee1bdf; viimeinen hyväksytty automaattinen kokonaisuus 36743eed. Ei Vercel- tai tuotantomuutoksia.
