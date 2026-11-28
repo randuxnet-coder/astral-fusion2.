@@ -539,7 +539,9 @@ def exercise_pilot(page, context, draw):
         assert not idle["input"]["drawArmed"]
         assert not page.evaluate("document.body.classList.contains('menu-core01-drawing')")
         if short_landscape:
-            assert page.locator("#board-3d-choice").is_visible(),"legacy controls not restored after drawing"
+            assert page.evaluate("document.body.classList.contains('menu-core01-canvas-focus')")
+            assert not page.locator("#board-3d-choice").is_visible(),"legacy overlays returned over the camera"
+            assert page.locator("#menu-core01-legacy-toggle").is_enabled()
         p=points(page);x,y=p["x"],p["y"]
         touch(client,"touchStart",(x,y))
         touch(client,"touchMove",(x+40,y+20))
@@ -547,6 +549,19 @@ def exercise_pilot(page, context, draw):
         after=page.evaluate(STATE)
         stable(idle,after)
         assert idle["board"]["camera"]["eye"]!=after["board"]["camera"]["eye"],"pilot return to camera did not orbit"
+        if short_landscape:
+            saved=world_snapshot(page)
+            toggle=page.locator("#menu-core01-legacy-toggle")
+            assert toggle.get_attribute("aria-pressed")=="false"
+            toggle.click()
+            assert toggle.get_attribute("aria-pressed")=="true"
+            assert page.locator("#board-3d-choice").is_visible()
+            toggle.click()
+            assert toggle.get_attribute("aria-pressed")=="false"
+            assert not page.locator("#board-3d-choice").is_visible()
+            stable(after,page.evaluate(STATE))
+            assert world_snapshot(page)==saved
+            print("MENU-CORE01M3 PASS shared canvas draw/idle and reversible legacy controls",flush=True)
     # Existing shared commands need their own acceptance checks; a green
     # aggregate navigation case alone is not evidence that every command works.
     if draw:
