@@ -626,11 +626,17 @@ def exercise_pilot(page, context, draw):
                 actual>0 && Math.abs(stored-actual)<0.5;
             }""",timeout=3000)
             page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
-            assert page.evaluate("""() => {
-              const dock=document.getElementById('cz-dock').getBoundingClientRect();
+            layout=page.evaluate("""() => {
+              const dock=document.getElementById('cz-dock'),r=dock.getBoundingClientRect();
               const status=document.getElementById('menu-core01-status').getBoundingClientRect();
-              return dock.height>0 && dock.bottom<=status.top+1;
-            }"""),"legacy dock overlaps shared status/menu area"
+              return {dockBottom:r.bottom,dockHeight:r.height,statusTop:status.top,
+                inlineBottom:dock.style.bottom,priority:dock.style.getPropertyPriority('bottom'),
+                reserved:AstralMenuCore01.dockBottomReserve(),native:AstralK055L.status()};
+            }""")
+            print("OWN01B3 native dock reservation "+json.dumps(layout),flush=True)
+            assert layout["dockHeight"]>0 and layout["dockBottom"]<=layout["statusTop"]+1,layout
+            assert layout["reserved"]>0 and float(layout["inlineBottom"].removesuffix("px"))>=layout["reserved"],layout
+            assert layout["priority"]=="important",layout
             hit=page.evaluate("""() => {
               const c=document.getElementById('astral-3d-canvas'),wrap=document.getElementById('menu-core01-input-guard'),r=c.getBoundingClientRect();
               for(let y=Math.max(0,r.top)+12;y<Math.min(innerHeight,r.bottom)-12;y+=4)
@@ -689,6 +695,14 @@ def exercise_pilot(page, context, draw):
             if drawer.get_attribute("aria-expanded")!="true":
                 drawer.click()
             page.wait_for_function("document.getElementById('astral-3d-canvas').inert && AstralMenuCore01.status().uiOwner==='legacy-selector'")
+            page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+            reopened=page.evaluate("""() => {
+              const dock=document.getElementById('cz-dock'),r=dock.getBoundingClientRect();
+              return {bottom:r.bottom,statusTop:document.getElementById('menu-core01-status').getBoundingClientRect().top,
+                inlineBottom:parseFloat(dock.style.bottom),reserve:AstralMenuCore01.dockBottomReserve()};
+            }""")
+            print("OWN01B3 native drawer reservation "+json.dumps(reopened),flush=True)
+            assert reopened["bottom"]<=reopened["statusTop"]+1 and reopened["inlineBottom"]>=reopened["reserve"]>0,reopened
             assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
             page.locator("#b5-3d-erase").click()
             page.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase' && AstralMenuCore01.status().uiOwner==='native-tool' && !document.getElementById('astral-3d-canvas').inert")
