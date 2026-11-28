@@ -22,6 +22,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
 | Eristetty ACTOR05d–f / MENU-CORE01 | a0aa0018, PR #5 avoin; CI 46138554190: 53/53 build, source PASS, integration FAIL (rabbit-paluun ohjain). Viimeisin täysin läpäissyt CI 36743eed. Ei uutta julkaisua. |
 | STAB-MAP01 | 1a8f548a (vain dokumentaatio); 77/77 staattisesti indeksoitu, keskeiset kirjoitusketjut tunnistettu, paikalliset olemassa olevat testit PASS. Täysi historia/RW-jäljitys ja uudelleenrakennus AVOIN. |
+| STAB-TEST01 | 2f6ba646 + b72570e2 eristetyssä fix/actor05c-camera-frame-haarassa. 5 erillistä selaintapausta, RETURN-tiladiagnostiikka ja todellinen +1; yhden buildin erilliset CI-askeleet. Paikallinen Python AST PASS. Uuden CI:n tulokset vielä avoinna. Ei sovellus- eikä tuotantomuutoksia. |
 | Käyttäjän pupukoe | Maastokontakti ja valikko hyväksytty pääosin; 100 eri animaatioissa toimii mutta raskas; tunneli puuttuu valikosta; tarkka FPS ja laitemalli avoinna |
 | PERF-BASE01 | 918cd77d; CI 46130159656 SUCCESS, 53/53 build ja 10/10 kuormituskoetta. 100 pupua mixed redraw p50 262,5 ms / p95 290,3 ms; 1,915 MB/päivitys. Fyysinen puhelinmittaus avoinna. |
 | Tuotanto | Viimeksi varmennettu 864d7fb5, Tarot-julkaisu; ei muutosta tässä tiekartassa |
@@ -136,3 +137,5 @@ Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, ti
 - 28.11.2026 · v1.2: valikkoarkkitehtuuri nostettu ACTOR-UI:n ytimeen, esiasetusten neljä luokkaa korjattu käyttäjän ohjauksella; taikurin talo rakentamisen ja tulevan hahmoreagoinnin testinä. Dokumentaatio, ei sovelluskoodimuutosta.
 
 - 28.11.2026 · v1.3: käyttäjän hyväksymä vertaisarvioitu vakautusjärjestys, STAB-MAP01 1a8f548a, 77 vaiheen staattinen indeksi, rajattu tietoturvahaku ja testilähtötaso. Päivitetty a0aa0018/CI 46138554190 tilanne. Kaikki 22 tavoitetta säilytetty. Ei sovellus- eikä tuotantomuutoksia.
+
+- 28.11.2026 · STAB-TEST01: 2f6ba646 + b72570e2. Vain tests/actor-ui-camera01.py ja .github/workflows/bug-cam01.yml muuttuneet lähtöön a0aa0018 verrattuna. Uuden CI-ajon käynnistymistä/tulosta ei vielä varmennettu. Jatka diagnoosista, ei sokkokorjausta.
