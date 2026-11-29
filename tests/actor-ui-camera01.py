@@ -1045,6 +1045,20 @@ def exercise_pilot(page, context, draw):
     page.locator("[data-root='camera']").click()
     page.locator("[data-command='camera.reset']").click()
     print("MENU-CORE01T PASS synthetic sensor permission, orientation and stale grant cancellation "+str(page.viewport_size),flush=True)
+    # U: opening character view never auto-selects an actor or changes the camera.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    view=page.evaluate("AstralViewModesD14A.status()")
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.eyes']").click()
+    viewer=page.locator("#astral-viewer-drawer-d14f")
+    viewer.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert page.evaluate("AstralViewModesD14A.status()")==view
+    page.locator("#astral-viewer-quick-d14f").click()
+    page.wait_for_function("!document.getElementById('astral-3d-canvas').inert && AstralMenuCore01.status().uiOwner==='canvas'")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
     # Native detailed tools and light settings are panels, not draw modes.
     before=world_snapshot(page)
     scene=page.evaluate("AstralAnimator.scene()")
@@ -1401,6 +1415,26 @@ def exercise_pilot(page, context, draw):
         return a.id;
     }""")
     assert fixture,"native route actor fixture missing"
+    # U: select a real existing character using the original viewer controls.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.eyes']").click()
+    viewer=page.locator("#astral-viewer-drawer-d14f")
+    viewer.wait_for(state="visible")
+    viewer.locator("#astral-viewer-select-d14f").select_option(fixture)
+    viewer.get_by_role("button",name="Silmistä",exact=True).click()
+    page.wait_for_function("id=>AstralViewModesD14A.status().mode==='eyes' && AstralViewModesD14A.status().target===id && AstralViewModesD14A.status().eye?.length===3",arg=fixture)
+    assert not viewer.is_visible()
+    assert not page.evaluate("AstralAnimator.scene().playing || AstralActorUiCamera01.status().drawArmed")
+    assert world_snapshot(page)==before
+    page.locator("#menu-core01-done").click()
+    page.wait_for_function("AstralViewModesD14A.mode()==='free' && !document.getElementById('astral-3d-canvas').inert")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.reset']").click()
+    print("MENU-CORE01U PASS native character eyes, actual XYZ frame and release "+str(page.viewport_size),flush=True)
     page.locator("[data-root='animate']").click()
     page.locator("[data-command='animate.route']").click()
     page.wait_for_function("AstralAnimator.scene().mode==='route'")
