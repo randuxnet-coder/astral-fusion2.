@@ -18,19 +18,16 @@ export function menuCore02Layout(width,height){
  const standardMargin=Math.round(Math.max(8,Math.min(24,width*.025,height*.035)));
  // At very short heights retain all 44px header targets and 64px of canvas.
  const margin=Math.max(2,Math.min(standardMargin,Math.floor((height-h-64)/3)));
- // Reserve a dedicated signature target beneath the rabbit, above the drawing frame.
- // On the shortest wide screens use the free upper-left corner instead.
- const signatureW=Math.min(152,width-16);
+ // The signature belongs to the lower edge of the approved rabbit image.
+ // It uses the existing frame inset, never a separate row or a second layout.
  const left=target(244,184,sideW,Math.max(44,98*s)),right=target(908,184,sideW,Math.max(44,98*s));
- const sideSpace=Math.floor(Math.min(left.left,title.left,x+402*s))-4;
- // Prefer existing free horizontal space in wide layouts, particularly 850x203.
- const separate=height-h>=114&&!(width>height*1.5&&sideSpace>=156);
- if(!separate&&sideSpace<112)return null;
- const signature=separate?rect((width-signatureW)/2,h,signatureW,44):rect(4,0,Math.min(signatureW,sideSpace-4),44);
- const headerHeight=h+(separate?44:0);
- const inset=Math.max(2,Math.min(margin,Math.floor((height-headerHeight-64)/3)));
- const frame=rect(inset,headerHeight,width-2*inset,height-headerHeight-inset);
- const canvas=rect(frame.left+inset,frame.top+inset,frame.width-2*inset,frame.height-2*inset);
+ const frame=rect(margin,h,width-2*margin,height-h-margin);
+ const canvas=rect(frame.left+margin,frame.top+margin,frame.width-2*margin,frame.height-2*margin);
+ // Center exactly under the rabbit. Keep the link below the full nose target.
+ // The lower edge may extend into the existing frame margin, but never into XYZ.
+ const signatureW=Math.min(152,Math.floor(Math.min(2*(width/2-left.left-left.width),2*(right.left-width/2))));
+ const signatureTop=Math.max(nose.top+nose.height,Math.min(iy+248*s-12,canvas.top-24));
+ const signature=rect((width-signatureW)/2,signatureTop,signatureW,Math.min(24,canvas.top-signatureTop));
  if(canvas.width<100||canvas.height<64)return null;
- return {header:rect(0,0,width,headerHeight),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left,right,signature,rabbit:rect(x+402*s,Math.max(title.top+title.height,iy+94*s),348*s,h-Math.max(title.top+title.height,iy+94*s)),nose};
+ return {header:rect(0,0,width,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left,right,signature,rabbit:rect(x+402*s,Math.max(title.top+title.height,iy+94*s),348*s,h-Math.max(title.top+title.height,iy+94*s)),nose};
 }

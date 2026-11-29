@@ -22,8 +22,11 @@ export function verifyMenuCore02Layout(){
   assert.ok(Math.abs(q.frame.left+q.frame.width-q.canvas.left-q.canvas.width-inset)<1e-8,'right inset');
   assert.ok(Math.abs(q.frame.top+q.frame.height-q.canvas.top-q.canvas.height-inset)<1e-8,'bottom inset');
   for(const name of ['title','left','right','nose','rabbit'])assert.ok(!overlap(q[name],q.canvas),name+' outside input viewport');
-  if(w===850&&h<=307){assert.equal(q.header.height,Math.max(q.image.height,88),'wide signature does not add header height');assert.ok(q.signature.left+q.signature.width<=q.left.left,'wide signature in free corner');}
-  assert.ok(contains(q.header,q.signature),'signature header bounds');assert.ok(q.signature.width>=108&&q.signature.height>=44,'signature target');
+  assert.equal(q.header.height,Math.max(q.image.height,88,102*q.scale),'signature never adds header height');
+  assert.equal(q.frame.top,q.header.height,'no extra signature row');
+  assert.ok(contains(stage,q.signature),'signature stage bounds');
+  assert.ok(Math.abs(q.signature.left+q.signature.width/2-w/2)<.001,'signature centered below rabbit');
+  assert.ok(q.signature.width>0&&q.signature.height>0&&q.signature.top>=q.nose.top+q.nose.height-.001,'signature below nose target');
   for(const name of ['title','left','right','nose','rabbit','canvas'])assert.ok(!overlap(q.signature,q[name]),'signature disjoint '+name+' '+w+'x'+h);
   n++;
  }

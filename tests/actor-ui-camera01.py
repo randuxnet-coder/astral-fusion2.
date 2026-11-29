@@ -853,9 +853,10 @@ def exercise_approved_skin(context, asset):
             signature=probe.evaluate("""()=>{
                 const a=document.getElementById('astral-board-observatory-signature'),r=a.getBoundingClientRect(),c=document.getElementById('board-wrap').getBoundingClientRect(),s=getComputedStyle(a);
                 const hits=[.25,.5,.75].every(f=>a.contains(document.elementFromPoint(r.left+r.width*f,r.top+r.height/2)));
-                return {count:document.querySelectorAll('#astral-board-observatory-signature').length,href:a.getAttribute('href'),opacity:Number(s.opacity),font:s.fontFamily,height:r.height,above:r.bottom<=c.top+.5,hit:hits};
+                const h=window.AstralMenuCore02Skin.status().layout,stage=document.getElementById('stage').getBoundingClientRect();
+                return {count:document.querySelectorAll('#astral-board-observatory-signature').length,href:a.getAttribute('href'),opacity:Number(s.opacity),font:s.fontFamily,height:r.height,above:r.bottom<=c.top+.5,centered:Math.abs(r.left+r.width/2-stage.left-stage.width/2)<1,noRow:h.frame.top===h.header.height&&Math.abs(h.header.height-Math.max(h.image.height,88,102*h.scale))<.01,hit:hits};
             }""")
-            assert signature["count"]==1 and signature["href"]=="/observatorio/" and 0<signature["opacity"]<1 and signature["height"]>=44 and signature["above"] and signature["hit"],signature
+            assert signature["count"]==1 and signature["href"]=="/observatorio/" and 0<signature["opacity"]<1 and signature["height"]>0 and signature["above"] and signature["centered"] and signature["noRow"] and signature["hit"],signature
             print("MENU-CORE02-SIGNATURE01 PASS single translucent upper observatory link "+str((w,h)),flush=True)
 
             # B1: quick commands use the same coordinator, never a new editor.
