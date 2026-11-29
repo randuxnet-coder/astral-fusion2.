@@ -1748,12 +1748,28 @@ def exercise_pilot(page, context, draw, asset):
     page.locator("#astral-d16zk-save").click()
     page.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Valikkotallennus')")
     assert world_snapshot(page)==before
+    # SAVEAS01: save a second named snapshot through the same native dialog.
+    # The first snapshot and active XYZ world must remain unchanged.
+    first=page.evaluate("async()=>{const l=AstralProjectLibraryD16ZK;const p=(await l.list()).find(p=>p.name==='Valikkotallennus');return {id:p.id,doc:await l.get(p.id)}}")
+    assert first["id"] and first["doc"]
+    page.locator("#menu-core01-project-close").click()
+    native.wait_for(state="hidden")
+    page.locator("[data-root='project']").click()
+    page.locator("[data-command='project.save']").click()
+    page.locator("#astral-d16zk-project-name").fill("Valikkotallennus1")
+    page.locator("#astral-d16zk-save").click()
+    page.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Valikkotallennus1')")
+    second=page.evaluate("async()=>{const l=AstralProjectLibraryD16ZK;const p=(await l.list()).find(p=>p.name==='Valikkotallennus1');return {id:p.id,doc:await l.get(p.id)}}")
+    assert second["id"]!=first["id"] and second["doc"]
+    assert page.evaluate("id=>AstralProjectLibraryD16ZK.get(id)",first["id"])==first["doc"]
+    assert world_snapshot(page)==before
+    print("SAVEAS01 native project menu: distinct snapshots, original preserved, unchanged world",flush=True)
     page.locator("#menu-core01-project-close").click()
     page.locator("[data-root='project']").click()
     with page.expect_file_chooser() as chooser:
         page.locator("[data-command='project.import']").click()
     chooser.value.set_files({"name":"valikko.json","mimeType":"application/json","buffer":json.dumps(packet).encode()})
-    page.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).length===4")
+    page.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).length===5")
     assert world_snapshot(page)==before
     page.locator("#menu-core01-project-close").click()
     page.locator("[data-root='project']").click()
@@ -1768,7 +1784,7 @@ def exercise_pilot(page, context, draw, asset):
     page.wait_for_function("window.AstralMenuCore01 && AstralBoard3D.getStatus().loaded")
     assert page.evaluate("AstralBoard3D.getStatus().strokes")==0
     assert page.evaluate("AstralAnimator.scene().entries.length")==0
-    assert page.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).length")==4
+    assert page.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).length")==5
     page.locator("[data-root='project']").click()
     page.once("dialog",lambda dialog:dialog.dismiss())
     page.locator("[data-command='project.recover']").click()
