@@ -582,6 +582,7 @@ def exercise_approved_skin(context, asset):
         probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
         probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
         probe.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
+        probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('menu-core01-legacy-toggle').hidden && AstralMenuCore01.status().layoutPreference==='canvas'")
         before=world_snapshot(probe)
         for w,h in ((393,873),(873,393),(320,568),(1280,720),(412,915),(850,307)):
             probe.set_viewport_size({"width":w,"height":h})
@@ -616,6 +617,25 @@ def exercise_approved_skin(context, asset):
                 });
             }""")
             print("MENU-CORE02A5c HEADER OWNERSHIP DIAGNOSTIC "+str((w,h))+" "+json.dumps(header_hits,ensure_ascii=False),flush=True)
+            # A5d: the actual nose must receive all three samples. Rabbit's
+            # two outer samples must still work; the center may be the nose.
+            nose=next(t for t in header_hits if t["target"]=="nose")
+            rabbit=next(t for t in header_hits if t["target"]=="rabbit")
+            assert all(hit and hit["id"]=="nose" for hit in nose["hits"]),nose
+            assert all(hit and hit["id"] in ("rabbit","nose") for hit in rabbit["hits"]),rabbit
+            assert probe.locator("#cz-top").is_hidden()
+            # Existing owner toggle, not new duplicated handlers: original
+            # controls must remain reachable and canvas inert in legacy mode.
+            probe.locator("#menu-core01-legacy-toggle").click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='legacy-selector' && !AstralMenuCore02Skin.status().active")
+            assert probe.locator("#cz-top").is_visible()
+            assert probe.locator("#board-3d-choice").is_visible()
+            assert probe.evaluate("document.getElementById('astral-3d-canvas').inert")
+            probe.locator("#menu-core01-legacy-toggle").click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && AstralMenuCore02Skin.status().active && !document.getElementById('astral-3d-canvas').inert")
+            assert probe.locator("#cz-top").is_hidden()
+            print("MENU-CORE02A5d header/legacy handoff PASS "+str((w,h)),flush=True)
+
 
             assert data["active"] and data["borderMatch"] and data["canvasMatch"] and data["roots"]==6,data
             assert data["wrap"]["width"]>=100 and data["wrap"]["height"]>=64,data
