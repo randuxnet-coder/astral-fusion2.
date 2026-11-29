@@ -1971,10 +1971,20 @@ def exercise_pilot(page, context, draw, asset):
     assert not page.locator("#menu-core01-bar").is_visible()
     assert not page.locator("#astral-animation-dock").is_visible()
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || document.getElementById('stage').inert")
+    page.wait_for_function("AstralAnimator.scene().time>0.1")
     page.locator("#astral-d16d-play").click()
     page.wait_for_function("!AstralAnimator.scene().playing && AstralPresentationD16D.status().presenting")
+    paused=page.evaluate("AstralAnimator.scene().time")
+    assert paused>0
+    page.wait_for_timeout(200)
+    assert page.evaluate("AstralAnimator.scene().time")==paused
     page.locator("#astral-d16d-play").click()
     page.wait_for_function("AstralAnimator.scene().playing")
+    page.locator("#astral-d16d-stop").click()
+    page.wait_for_function("!AstralAnimator.scene().playing && AstralAnimator.scene().time===0 && AstralPresentationD16D.status().presenting")
+    assert float(page.locator("#astral-d16d-range").input_value())==0
+    page.locator("#astral-d16d-play").click()
+    page.wait_for_function("AstralAnimator.scene().playing && AstralAnimator.scene().time>0.1")
     before_return=page.evaluate("AstralAnimator.scene().time")
     page.locator("#astral-d16d-edit").click()
     page.wait_for_function("!AstralPresentationD16D.status().presenting && AstralAnimator.scene().playing && AstralMenuCore01.status().uiOwner==='native-workspace'")
@@ -1986,11 +1996,20 @@ def exercise_pilot(page, context, draw, asset):
     page.locator("#astral-anim-play").click()
     page.wait_for_function("!AstralAnimator.scene().playing")
     assert page.evaluate("AstralAnimator.scene().time")>=before_return
+    page.locator("#astral-anim-play").click()
+    page.wait_for_function("AstralAnimator.scene().playing")
+    page.locator("#astral-anim-stop").click()
+    page.wait_for_function("!AstralAnimator.scene().playing && AstralAnimator.scene().time===0 && !AstralPresentationD16D.status().presenting")
+    assert float(page.locator("#astral-anim-time").input_value())==0
+    page.locator("#astral-anim-play").click()
+    page.wait_for_function("AstralAnimator.scene().playing && AstralAnimator.scene().time>0.1")
+    page.locator("#astral-anim-play").click()
+    page.wait_for_function("!AstralAnimator.scene().playing")
     after=page.evaluate("AstralAnimator.scene()")
     assert after["entries"]==scene["entries"] and after["timeline"]==scene["timeline"],(scene,after)
     assert world_snapshot(page)==before,"Presentation changed saved world"
     stable(idle,page.evaluate(STATE))
-    print("FULLSCREEN01a PASS native presentation, view-only return while playing, explicit editing pause, unchanged world "+str(page.viewport_size),flush=True)
+    print("FULLSCREEN01b PASS native presentation and editing pause/stop/restart, view-only return, unchanged world "+str(page.viewport_size),flush=True)
     page.locator("[data-root='animate']").click()
     page.locator("[data-command='animate.route']").click()
     page.wait_for_function("AstralAnimator.scene().mode==='route'")
