@@ -43,5 +43,45 @@ new vm.Script(guard);
 let s=fs.readFileSync(file,'utf8');assert.equal((s.match(/<head>/gi)||[]).length,1);
 s=s.replace(/<head>/i,'$&<script id="astral-maintenance-clean01">'+guard+'</script>');
 fs.writeFileSync(file,s);
+// C4b: name only a successfully imported and inspected maintenance copy.
+// This is metadata in MAINT-CLEAN01's existing ticket-local storage, not a second editor.
+function maintenanceWorkingIdentity(storage,partId,lang,uuid){
+ const key='astral.menuCore02.maintenanceWorking.v1';
+ if(typeof partId!=='string'||!partId.trim()||partId.length>128)throw Error('invalid maintenance part');
+ let old=null;
+ try{old=JSON.parse(storage.getItem(key)||'null')}catch{}
+ if(old?.partId===partId&&typeof old.id==='string'&&/^[a-z0-9-]{5,44}$/.test(old.id)&&typeof old.name==='string'&&old.name.length<=56&&old.name.trim())return old;
+ const prefix=lang==='en'?'Maintenance – ':'Huolto – ';
+ const identity={id:uuid(),name:(prefix+partId.trim()).slice(0,56),partId};
+ if(!/^[a-z0-9-]{5,44}$/.test(identity.id))throw Error('invalid identity');
+ storage.setItem(key,JSON.stringify(identity));
+ if(storage.getItem(key)!==JSON.stringify(identity))throw Error('maintenance identity not saved');
+ return identity;
+}
+{
+ const maps=[new Map(),new Map()];
+ const store=m=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)});
+ const one=store(maps[0]),two=store(maps[1]);let seq=0;
+ const uuid=()=> 'work-'+(++seq);
+ const a=maintenanceWorkingIdentity(one,'roller-1','fi',uuid);
+ assert.equal(a.name,'Huolto – roller-1');
+ assert.deepEqual(maintenanceWorkingIdentity(one,'roller-1','en',uuid),a);
+ const b=maintenanceWorkingIdentity(two,'roller-1','en',uuid);
+ assert.equal(b.name,'Maintenance – roller-1');assert.notEqual(a.id,b.id);
+ assert.throws(()=>maintenanceWorkingIdentity(one,'','fi',uuid));
+ assert.throws(()=>maintenanceWorkingIdentity({getItem:()=>null,setItem(){throw Error('quota')}},'roller-1','fi',uuid));
+ assert.ok(maintenanceWorkingIdentity(two,'x'.repeat(100),'fi',uuid).name.length<=56);
+ console.log('MENU-CORE02C4b maintenance identity PASS 6 metadata cases; import/return browser acceptance pending');
+}
+{
+ const target='dist/cp-r3/editor-return.mjs';let code=fs.readFileSync(target,'utf8');
+ const imports="import {makeReturnFile} from '../cp-r3k/return-file.mjs';";
+ const anchor="caption.textContent='Huollettava osa: '+g.partId+' · '+g.parts+' muokattavaa 3D-osaverkkoa';";
+ assert.equal(code.split(imports).length,2);assert.equal(code.split(anchor).length,2);
+ code=code.replace(imports,()=>imports+'\n'+maintenanceWorkingIdentity.toString());
+ const named=anchor+"\n    if(window.AstralMaintenanceClean01?.active){try{const identity=maintenanceWorkingIdentity(localStorage,g.partId,document.documentElement.lang,()=>crypto.randomUUID());document.title=identity.name;window.AstralMaintenanceWorkspace=Object.freeze({status:()=>({...identity})});}catch(error){console.warn('MENU-CORE02C4b identity unavailable',String(error?.message||error));}}";
+ code=code.replace(anchor,()=>named);
+ fs.writeFileSync(target,code);
+}
 assert.deepEqual(protectedFiles.map(hash),before);
-console.log('MAINT_CLEAN01_BUILD_PASS '+JSON.stringify({ticketScoped:true,originalStoragePreserved:true,relayPreserved:true,offlineUnchanged:true,changedFiles:1}));
+console.log('MAINT_CLEAN01_BUILD_PASS '+JSON.stringify({ticketScoped:true,originalStoragePreserved:true,relayPreserved:true,offlineUnchanged:true,changedFiles:2}));
