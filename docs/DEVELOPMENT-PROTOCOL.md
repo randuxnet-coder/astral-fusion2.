@@ -25,3 +25,14 @@ Work viimeistelee vain parhaillaan kesken olevan teknisen osan turvalliseen tark
 ## MENU-CORE02 – sitova käyttöliittymäperiaate (29.11.2026)
 
 Noudata [hyväksyttyä suunnitelmaa](MENU-CORE02.md). Kaikki uudet komennot samaan rekisteriin, yksi käsittelijä ja yhteinen valikko-/kosketuskoordinaattori. Ei rinnakkaisia tai päällekkäisiä valikoita; useat oikopolut sallitaan samaan toimintaan. Vanha näkyvä kontrolli poistetaan vasta varmennetun korvaajan jälkeen. Päällekkäisyyden regressiotesti pakollinen. Yksi XYZ-maailma ja muutoshistoria, yksi päätyötila; pienoisikkuna vain avustaviin valintoihin ja katseluun. Poikkeukset hyväksytettävä erikseen.
+
+
+## CI-OPT01 – porrastettu testaus (hyväksytty 29.11.2026)
+
+Valikkojen viimeistely säilyy ensisijaisena. CI-OPT01 on sen tukitoimi, ei uusi rinnakkainen työjono. Pienet välitallennukset eivät yksin edellytä täyttä hyväksyntää; erottele suoritetut, ohitetut, epäonnistuneet ja avoimet testit.
+
+- T1: nopea syntaksi-, invariantti-, geometria- ja asset-tarkistus.
+- T2: rajattu toiminnallinen integraatiotesti ja riippuvuudet; ensimmäinen kohde MENU-CORE02:n kuuden näyttökoon skin-testi, rakennus ja Chromium tarvitaan edelleen.
+- T3: koko nykyinen hyväksyntäsarja tarkalle SHA:lle ennen yhdistämistä tai julkaisemista, myös suorituskyky ja tietojen eheys. Fyysinen käyttötesti ja tuotantolupa erillisinä. Tuntematon tai laaja muutos → T3.
+- Ensimmäinen toteutus eristetyssä haarassa: 55633755 irrottaa olemassa olevan skin-testin myös omaksi CLI-tapauksekseen; 6cd8c982 lisää workflow_dispatch-valinnan T1/T2/T3 (oletus T3, T1/T2 vain pilotissa), uudet nopeat lähdetestit sekä automaattisten vanhentuneiden ajojen peruutuksen saman pilotin tapahtuma/ref-ryhmän sisällä. Automaattinen push/PR pysyy toistaiseksi T3-tasolla; manuaalinen T1/T2 ei ole merge- tai julkaisulupa. Eri tapahtumatyyppejä tai nimenomaisesti pyydettyjä ajoja ei peruuteta keskenään. Ei tuotannon asetusten muutosta. CI ja manuaalisten valintojen toiminta vielä varmennettava.
+- Automaattinen riippuvuusvalinta ja rakennus-/Chromium-välimuisti vasta mitatun, turvallisen suunnitelman jälkeen; ei arvattua säästöprosenttia. Älä pienennä regressiokattavuutta vain testien nopeuttamiseksi. Merkitse jokaisen tarkistuspisteen käytetty taso ja viimeisin T3-vihreä palautuspiste.
