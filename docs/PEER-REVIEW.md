@@ -21,7 +21,13 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE02A1
+## MENU-CORE02A2b ja SAVEAS01 – tilanne 29.11.2026
+
+Kehityshaara [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), kärki [06017846](https://github.com/randuxnet-coder/astral-fusion2./commit/06017846501a622900853b67bcceb158a18f8ece), A2b:n sisältötietoinen sarakeleveys ja tekstimittaus; A2 [466b2157](https://github.com/randuxnet-coder/astral-fusion2./commit/466b21577fd2947e34f6797f018ca5ebf6aa8bc7). Commitit varmennettu GitHubista, A2b:n lopullinen CI-tulos ei vielä tässä tarkistuksessa varmennettu. A1:n lähde- ja integraatiotesti on erillinen portti. 0045ca24:n 38/38 automaattista valikkokomentotestiä ei ole sama mittari kuin aiemman OWN01P:n 21/38 varmennettu ja 23/38 kytketty; OWN01:n lopullinen kattavuus tarkistettava nykyisestä komentorekisteristä. Paikallinen PROJECT-LOCK03-SAVEAS01 raportoitu 31/31; ei yhdistetty eikä varmennettu nykyisen editorin CI:ssä. Hyväksytty nimeämis- ja tallennussopimus kirjattu MENU-CORE02:n kohtaan C: `testi` voidaan tallentaa nimellä `testi1`, ilman aktiivisen työtilan nimeämistä uudelleen tai muokkauslukon muuttamista. Nimetön työtila pysyy katselutilassa, kamera oletuksena, piirtotyökalu valitaan erikseen. Käytetään nykyistä D16ZK-kirjastoa ja yhteistä komentorekisteriä, ei rinnakkaista järjestelmää. Fyysinen käyttötesti avoin.
+
+**REPO-NAME01 (lykätty, käyttäjän päätös 29.11.2026):** arkiston loppupisteen poistaminen vasta toimivan, loppukäyttäjille julkaistun ja varmennetun version sekä palautuspisteen jälkeen. Siihen asti käytetään täsmällistä nykyistä arkistotunnistetta `randuxnet-coder/astral-fusion2.`. Ei arkiston uudelleennimeämistä, tuotantomuutosta tai uutta rinnakkaista arkistoa tässä vaiheessa.
+
+## Aiempi kehitystarkistuspiste – MENU-CORE02A1
 
 1c3184eb, [CI 46240832093](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46240832093) source/integration SUCCESS. 12 geometriatestiä; ei DOM-integraatiota, tarkka WebP-asset puuttuu. Käyttäjän puhelimelta A1-esikatselukuva: Esiasetukset rivittyy; korjausvaatimus hyväksytty. Tasot D: 3D-sisältötasot koko XYZ-avaruudessa ja suunnasta riippuvat 2D-syvyystasot erillisinä käsitteinä yhdessä työkalussa; reaktorin tasoleikkaus ei muutu. E–H myöhemmät vaiheet. Fyysinen editoritesti ja preview avoinna.
 
