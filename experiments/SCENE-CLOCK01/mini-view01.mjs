@@ -16,12 +16,14 @@ export function miniViewRuntime(){
  const transaction=()=>!!drawing||!!cam01ErasePending||!!pointers.size||!!window.AstralK055NScene?.status?.().active||!!window.AstralGestureD07e?.status?.().armed||!!window.AstralJointD07f?.status?.().armed||window.AstralAnimator?.scene?.().mode==='place';
  const canSwap=()=>!transaction()&&!actorUiToolOwnsPointer()&&!gyroEnabled;
  function mainOrtho(){return {direction:e2View||e2Last,roll:e2Roll,focus:e2Focus.slice(),distance:e2Distance,zoom:e2Zoom};}
- function mainPerspective(){return {yaw,pitch,focus:cameraFocus.slice(),distance:cameraDistance,zoom,travel:cameraTravelActive,eye:cameraEyePosition?.slice()||null};}
+ function mainPerspective(){return freeCam.pose();}
  function initial(){
   const p=mainPerspective();
   ortho={...mainOrtho(),focus:p.focus.slice(),distance:p.distance,zoom:p.zoom};
   perspective=p;
   if(e2View){perspective.focus=e2Focus.slice();perspective.distance=e2Distance;perspective.zoom=e2Zoom;perspective.eye=null;perspective.travel=false;}
+  const pts=strokes.flatMap(s=>s.points||[]).filter(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite));
+  if(!e2View&&pts.length){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const q of pts)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],q[k]);hi[k]=Math.max(hi[k],q[k]);}ortho.focus=lo.map((v,i)=>(v+hi[i])/2);ortho.distance=Math.max(.6,Math.hypot(...hi.map((v,i)=>v-lo[i]))*2.7);ortho.zoom=1;}
   initialized=true;
  }
  function layout(){
@@ -38,7 +40,7 @@ export function miniViewRuntime(){
  function update(){
   if(!root)return false;
   const show=open&&eligible()&&layout();
-  root.hidden=!show;
+  if(root.hidden===show)root.hidden=!show;
   if(!show){closePopup();return false;}
   const m=mode();
   heading.textContent=tr('Apuikkuna','Auxiliary view')+' · '+(m==='2d'?'2D':'3D');
@@ -69,7 +71,7 @@ export function miniViewRuntime(){
   cameraStopTween();closePopup();
   if(e2View){
    ortho=mainOrtho();const p=copy(perspective);
-   yaw=p.yaw;pitch=p.pitch;zoom=p.zoom;cameraFocus=p.focus;cameraDistance=p.distance;
+   yaw=p.yaw;pitch=p.pitch;freeCam.setRoll(p.roll||0);zoom=p.zoom;cameraFocus=p.focus;cameraDistance=p.distance;
    cameraTravelActive=p.travel;cameraEyePosition=p.eye||null;
    e2View=null;
   }else{
@@ -84,12 +86,8 @@ export function miniViewRuntime(){
    const o=ortho;const p=e2Projection({...o,width:r.width,height:r.height,left:r.left,top:r.top});
    return p&&{...p,ortho:true};
   }
-  const p=perspective,cy=Math.cos(p.yaw),sy=Math.sin(p.yaw),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch);
-  const right=[cy,0,sy],up=[sy*sp,cp,-cy*sp],normal=[-sy*cp,sp,cy*cp];
-  return {ortho:false,scale:1.6*p.zoom*r.height/p.distance,basis:()=>({right,up,normal}),project(q){
-   const v=cameraLib().perspective(q,p.focus,p.yaw,p.pitch,p.distance,p.zoom);if(!v||v.near<=.08)return null;
-   return {x:r.left+r.width/2+v.x*r.height/2,y:r.top+r.height/2-v.y*r.height/2,depth:3.6-v.near};
-  }};
+  const p=perspective,b=freeCameraMath().basis(p.yaw,p.pitch,p.roll||0);
+  return {ortho:false,scale:1.6*p.zoom*r.height/p.distance,basis:()=>({right:b.right,up:b.up,normal:b.back}),project:q=>freeCam.projectPose(p,q,r)};
  }
  function pickProjection(q){
   if(!pick)return null;const p=pick.project(q);
@@ -97,16 +95,16 @@ export function miniViewRuntime(){
  }
  function pan(dx,dy){
   const p=projector();if(!p)return;const b=p.basis(),c=cam();
-  c.focus=c.focus.map((v,i)=>v+(-dx*b.right[i]+dy*b.up[i])/p.scale);
-  if(mode()==='3d'){c.eye=null;c.travel=false;}schedule();
+  if(mode()==='3d')perspective=freeCam.moved(perspective,dx,dy,0,view.clientHeight);
+  else c.focus=c.focus.map((v,i)=>v+(-dx*b.right[i]+dy*b.up[i])/p.scale);
+  schedule();
  }
  function orbit(dx,dy){
   if(mode()==='2d'){pan(dx,dy);return;}
-  perspective.yaw+=dx*.009;perspective.pitch=clamp(perspective.pitch+dy*.008,-1.48,1.48);
-  perspective.eye=null;perspective.travel=false;schedule();
+  perspective=freeCam.turned(perspective,dx,dy);schedule();
  }
  function zoomBy(f){
-  if(!Number.isFinite(f)||f<=0)return;const c=cam();c.zoom=clamp(c.zoom*f,.04,30);schedule();
+  if(!Number.isFinite(f)||f<=0)return;if(mode()==='3d')perspective=freeCam.moved(perspective,0,0,Math.log(f),view.clientHeight);else ortho.zoom=clamp(ortho.zoom*f,.04,30);schedule();
  }
  function arm(name){
   if(transaction()||actorUiDrawArmed||n3Mode!=='off'||abRouteMode||k055pArmed||gyroEnabled)return false;
@@ -182,7 +180,7 @@ export function miniViewRuntime(){
    contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});const after=[...contacts.values()];
    if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)moved=true;
    if(after.length===1&&moved)orbit(e.clientX-old.x,e.clientY-old.y);
-   if(after.length===2){const a=mid(before),b=mid(after);pan(b[0]-a[0],b[1]-a[1]);const s=span(before),t=span(after);if(s>8&&t>8)zoomBy(t/s);}
+   if(after.length===2){const a=mid(before),b=mid(after);pan(b[0]-a[0],b[1]-a[1]);const s=span(before),t=span(after);if(s>8&&t>8){zoomBy(t/s);if(mode()==='3d'){const angle=p=>Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x);perspective=freeCam.turned(perspective,0,0,-freeCameraMath().angleDelta(angle(before),angle(after)));schedule();}}}
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,e=>{
    if(!contacts.has(e.pointerId))return;consume(e);contacts.delete(e.pointerId);
@@ -210,7 +208,7 @@ export function miniViewRuntime(){
   const one=(name,v)=>gl.uniform1f(gl.getUniformLocation(program,name),v),three=(name,v)=>gl.uniform3fv(gl.getUniformLocation(program,name),new Float32Array(v));
   one('u_aspect',aspect);one('u_e2Active',is2?1:0);
   if(is2){const basis=e2Projection({...o,width:1,height:1}).basis();three('u_e2Right',basis.right);three('u_e2Up',basis.up);three('u_e2Normal',basis.normal);three('u_e2Focus',o.focus);one('u_e2Scale',3.2*o.zoom/o.distance);}
-  else{one('u_yaw',p.yaw);one('u_pitch',p.pitch);one('u_zoom',p.zoom);three('u_viewFocus',p.focus);one('u_viewDistance',p.distance);one('u_cameraTravel',p.travel?1:0);}
+  else{one('u_freeRoll',p.roll||0);one('u_yaw',p.yaw);one('u_pitch',p.pitch);one('u_zoom',p.zoom);three('u_viewFocus',p.focus);one('u_viewDistance',p.distance);one('u_cameraTravel',p.travel?1:0);}
  }
  function paint(w,h,passes){
   if(!scope())return;if(!root)install();if(!open||!update()||!gl)return;

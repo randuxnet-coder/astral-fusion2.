@@ -1,3 +1,4 @@
+import {freeCameraRuntime} from './free-camera-runtime.mjs';
 import {miniViewRuntime} from './mini-view01.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -1335,4 +1336,25 @@ patch('ui01c.js',[
  source=source.slice(0,start)+draw+source.slice(end);
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('MINI-VIEW01 native second viewport integration, shared XYZ hit test and draw passes');
+}
+
+// FREECAM01b: native shader, CPU picking and gestures use the same local pose.
+{
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const replace=(before,after)=>{assert.equal(source.split(before).length,2,'FREECAM01b '+before);source=source.replace(before,()=>after);};
+ replace('const actor05dTouches=new Map();','const freeCameraMath='+freeCameraMath.toString()+';\nconst freeCam=('+freeCameraRuntime.toString()+')();\nwindow.AstralFreeCam01=freeCam;\nconst actor05dTouches=new Map();');
+ replace('function cameraResetState(){','function cameraResetState(){freeCam.setRoll(0);');
+ replace('if(e2View){const p=e2Projector()?.project(q);if(p)return {...p,depth:p.depth/100};}','if(e2View){const p=e2Projector()?.project(q);if(p)return {...p,depth:p.depth/100};}if(freeCam.scope()&&Math.abs(freeCam.roll())>1e-10)return freeCam.projectPose(freeCam.pose(),q,canvas.getBoundingClientRect());');
+ replace('function worldPoint(e){if(e2View)return e2AbsolutePoint(e.clientX,e.clientY);','function worldPoint(e){if(e2View)return e2AbsolutePoint(e.clientX,e.clientY);if(freeCam.scope()&&Math.abs(freeCam.roll())>1e-10)return freeCam.worldPointAt(e);');
+ replace('if(e2View){const a=e2Axis();return a?.axis===2?e2AbsolutePoint(px,py,z):null;}','if(e2View){const a=e2Axis();return a?.axis===2?e2AbsolutePoint(px,py,z):null;}if(freeCam.scope()&&Math.abs(freeCam.roll())>1e-10)return freeCam.worldZ(px,py,z);');
+ replace('function snappedPoint(e){if(e2View)return drawing?._snap?e2AnchorPoint(e,drawing._snap):worldPoint(e);','function snappedPoint(e){if(e2View)return drawing?._snap?e2AnchorPoint(e,drawing._snap):worldPoint(e);if(freeCam.scope()&&Math.abs(freeCam.roll())>1e-10&&drawing?._snap){const a=drawing._snap,r=canvas.getBoundingClientRect(),k=2*(3.6-a.depth)/(3.2*zoom*r.height),b=freeCam.basis();return a.point.map((v,i)=>+(v+k*((e.clientX-a.x)*b.right[i]-(e.clientY-a.y)*b.up[i])).toFixed(5));}');
+ replace('void main(){if(u_e2Active>0.5){','uniform float u_freeRoll;void main(){if(u_e2Active>0.5){');
+ const shaderTail='v_col=a_col;return;}';
+ replace(shaderTail,shaderTail+'if(abs(u_freeRoll)>0.0000001){vec3 fp=a_pos-u_viewFocus;float cy=cos(u_yaw),sy=sin(u_yaw),cp=cos(u_pitch),sp=sin(u_pitch);float x=cy*fp.x+sy*fp.z,z=-sy*fp.x+cy*fp.z,y=cp*fp.y-sp*z,d=sp*fp.y+cp*z;float c=cos(u_freeRoll),s=sin(u_freeRoll),n=u_viewDistance-d;gl_Position=vec4((c*x+s*y)*3.2*u_zoom/u_aspect,(-s*x+c*y)*3.2*u_zoom,n-.16,n);v_col=a_col;return;}');
+ replace("const e2=e2Projector();\n  gl.uniform1f(gl.getUniformLocation(program,'u_e2Active'),e2?1:0);","const e2=e2Projector();\n  gl.uniform1f(gl.getUniformLocation(program,'u_freeRoll'),freeCam.scope()?freeCam.roll():0);\n  gl.uniform1f(gl.getUniformLocation(program,'u_e2Active'),e2?1:0);");
+ const start=source.indexOf('function worldDrag(id,dx,dy){'),end=source.indexOf('function screenWorld(',start);assert.ok(start>=0&&end>start,'worldDrag bounds');
+ let drag=source.slice(start,end);const basis=drag.match(/const right=\[Math\.cos\(yaw\),0,Math\.sin\(yaw\)\];\s*const up=\[Math\.sin\(pitch\)\*Math\.sin\(yaw\),Math\.cos\(pitch\),-Math\.sin\(pitch\)\*Math\.cos\(yaw\)\];/);assert.ok(basis,'native world drag basis');
+ drag=drag.replace(basis[0],()=> 'const {right,up}=freeCam.scope()?freeCam.basis():freeCameraMath().basis(yaw,pitch);');source=source.slice(0,start)+drag+source.slice(end);
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('FREECAM01b native perspective/CPU rays and 6DOF gestures integrated');
 }

@@ -1280,7 +1280,9 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("window.AstralMiniView01 && AstralMenuCore01.status().uiOwner==='canvas'")
         main_camera=probe.evaluate("AstralBoard3D.getStatus().camera")
         mini_geometry=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")
-        probe.locator("#rabbit").click()
+        rabbit_hit=probe.evaluate("""()=>{const b=document.getElementById('rabbit'),r=b.getBoundingClientRect();for(const u of [.2,.8,.1,.9])for(const v of [.5,.25,.75]){const x=r.left+u*r.width,y=r.top+v*r.height;if(document.elementFromPoint(x,y)===b)return {x,y};}return null;}""")
+        assert rabbit_hit,"rabbit body must have an exposed real hit area distinct from the existing key"
+        probe.mouse.click(rabbit_hit["x"],rabbit_hit["y"])
         probe.wait_for_function("AstralMiniView01.status().visible && AstralMiniView01.status().rendered>0")
         assert probe.evaluate("AstralMiniView01.status().mode")== "2d"
         assert probe.evaluate("document.querySelectorAll('#board-wrap canvas').length")==1
@@ -1306,13 +1308,42 @@ def exercise_approved_skin(context, asset):
             probe.locator("[data-mini-candidate]").first.click()
         probe.wait_for_function("AstralChalkboardB13C.state().A?.locked")
         assert probe.evaluate("AstralChalkboardB13C.state().A.uid")
+        anchor_a=probe.evaluate("AstralChalkboardB13C.state().A")
+        # Arm B from the auxiliary controls and choose an exposed native XYZ point in the main view.
+        probe.locator("#astral-mini-anchor-B").click()
+        probe.wait_for_function("AstralChalkboardB13C.state().selecting==='B'")
+        main_hit=probe.evaluate("""()=>{const pts=JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.flatMap(s=>s.points),a=AstralChalkboardB13C.state().A.point,c=document.getElementById('astral-3d-canvas');for(const q of pts){if(Math.hypot(...q.map((v,i)=>v-a[i]))<.18)continue;const p=AstralAnimationBridge.project(q);if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&document.elementFromPoint(p.x,p.y)===c)return p;}return null;}""")
+        assert main_hit,"a second dice point must be exposed in the main viewport"
+        probe.mouse.click(main_hit["x"],main_hit["y"])
+        probe.wait_for_function("AstralChalkboardB13C.state().ready")
+        assert probe.evaluate("AstralChalkboardB13C.state().A")==anchor_a
+        assert probe.evaluate("AstralChalkboardB13C.state().B.uid")
         assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==mini_geometry
         probe.locator("#astral-mini-close").click()
         probe.wait_for_function("!AstralMiniView01.status().visible")
         rendered=probe.evaluate("AstralMiniView01.status().rendered")
         probe.wait_for_timeout(120)
         assert probe.evaluate("AstralMiniView01.status().rendered")==rendered
-        print("MINI-VIEW01 F/G PASS shared native canvas, six views, swap, actual A anchor and closed idle",flush=True)
+        print("MINI-VIEW01 F/G PASS shared native canvas, six views, swap, A from auxiliary and B from main, closed idle",flush=True)
+        # Native pointer gestures with free camera, outside the geometry; the same draft is untouched.
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.free']").click()
+        probe.wait_for_function("AstralFreeCam01.status().ready")
+        p=straight_gesture(probe);x,y=p["x"],p["y"]
+        before=probe.evaluate("AstralFreeCam01.status()")
+        probe.mouse.move(x,y);probe.mouse.down();probe.mouse.move(x+55,y,steps=6);probe.mouse.up()
+        after=probe.evaluate("AstralFreeCam01.status()")
+        assert after["basis"]!=before["basis"]
+        assert all(abs(a-b)<1e-6 for a,b in zip(after["eye"],before["eye"])),(before,after)
+        p=straight_gesture(probe);x,y=p["x"],p["y"]
+        probe.mouse.move(x+30,y)
+        for _ in range(10):probe.mouse.wheel(0,500)
+        probe.wait_for_function("p=>Math.hypot(...AstralFreeCam01.status().eye.map((v,i)=>v-p[i]))>12",arg=after["eye"])
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==mini_geometry
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.reset']").click()
+        probe.wait_for_function("Math.abs(AstralFreeCam01.status().roll)<1e-7")
+        print("FREECAM01b PASS native pointer orientation at fixed eye, travel beyond geometry and reset",flush=True)
 
         # E2b: actual touch strokes, not direct geometry insertion, in the same XYZ draft.
         probe.set_viewport_size({"width":393,"height":873})
