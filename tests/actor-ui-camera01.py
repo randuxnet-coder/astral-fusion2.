@@ -1280,12 +1280,18 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("window.AstralMiniView01 && AstralMenuCore01.status().uiOwner==='canvas'")
         main_camera=probe.evaluate("AstralBoard3D.getStatus().camera")
         mini_geometry=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")
+        # Existing legacy canvases may coexist; opening the auxiliary viewport must
+        # neither create nor replace any canvas, including the native WebGL canvas.
+        canvas_before=probe.evaluate("""()=>{window.__miniCanvasBaseline=Array.from(document.querySelectorAll('canvas'));return window.__miniCanvasBaseline.map(c=>c.id);}""")
+        assert "astral-3d-canvas" in canvas_before,canvas_before
         rabbit_hit=probe.evaluate("""()=>{const b=document.getElementById('rabbit'),r=b.getBoundingClientRect();for(const u of [.2,.8,.1,.9])for(const v of [.5,.25,.75]){const x=r.left+u*r.width,y=r.top+v*r.height;if(document.elementFromPoint(x,y)===b)return {x,y};}return null;}""")
         assert rabbit_hit,"rabbit body must have an exposed real hit area distinct from the existing key"
         probe.mouse.click(rabbit_hit["x"],rabbit_hit["y"])
         probe.wait_for_function("AstralMiniView01.status().visible && AstralMiniView01.status().rendered>0")
         assert probe.evaluate("AstralMiniView01.status().mode")== "2d"
-        assert probe.evaluate("document.querySelectorAll('#board-wrap canvas').length")==1
+        canvas_after=probe.evaluate("""()=>{const current=Array.from(document.querySelectorAll('canvas')),before=window.__miniCanvasBaseline;return {ids:current.map(c=>c.id),same:current.length===before.length&&current.every((c,i)=>c===before[i]),native:document.querySelectorAll('#astral-3d-canvas').length,aux:document.querySelectorAll('#astral-mini-view01 canvas').length};}""")
+        assert canvas_after["same"] and canvas_after["native"]==1 and canvas_after["aux"]==0,(canvas_before,canvas_after)
+        probe.evaluate("delete window.__miniCanvasBaseline")
         for direction in ("front","back","left","right","top","bottom"):
             probe.locator("#astral-mini-directions").click()
             probe.locator("[data-mini-direction='"+direction+"']").click()
