@@ -2,7 +2,7 @@
 // Header uses the approved original WebP crop, uniformly scaled.
 export const APPROVED_IMAGE=Object.freeze({width:1152,height:1536,headerHeight:260,bytes:106480,sha256:'04bb48bfce51a153a776363a55483e480b66370bc9d2b8f298a00dd699181ed7'});
 export function menuCore02Layout(width,height){
- if(!Number.isFinite(width)||!Number.isFinite(height)||width<240||height<160)return null;
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<240||height<158)return null;
  const a=APPROVED_IMAGE;
  const w=Math.min(width,Math.max(Math.min(width,320),Math.floor(height*.30*a.width/a.headerHeight)));
  const s=w/a.width,ih=a.headerHeight*s,x=(width-w)/2;
@@ -15,7 +15,9 @@ export function menuCore02Layout(width,height){
  const nose=target(576,204,Math.max(44,44*s),noseH,title.top+title.height,h-noseH);
  // Use a whole CSS pixel border width: browsers round fractional border widths.
  // Reserve more usable canvas in short landscape stages without shrinking touch targets.
- const margin=Math.round(Math.max(8,Math.min(24,width*.025,height*.035)));
+ const standardMargin=Math.round(Math.max(8,Math.min(24,width*.025,height*.035)));
+ // At very short heights retain all 44px header targets and 64px of canvas.
+ const margin=Math.max(2,Math.min(standardMargin,Math.floor((height-h-64)/3)));
  const frame=rect(margin,h,width-2*margin,height-h-margin);
  const canvas=rect(frame.left+margin,frame.top+margin,frame.width-2*margin,frame.height-2*margin);
  if(canvas.width<100||canvas.height<64)return null;
