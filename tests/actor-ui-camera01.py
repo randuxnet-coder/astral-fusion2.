@@ -787,6 +787,21 @@ def exercise_approved_skin(context, asset):
             assert all(hit and hit["id"]=="nose" for hit in nose["hits"]),nose
             assert all(hit and hit["id"] in ("rabbit","nose") for hit in rabbit["hits"]),rabbit
             assert probe.locator("#cz-top").is_hidden()
+            # E2e physical phone regression: old lower dock must not leak
+            # through the new skin, including portrait. Shared controls fit.
+            lower=probe.evaluate("""()=>{
+              const $=id=>document.getElementById(id);
+              const rect=e=>e.getBoundingClientRect();
+              const stage=rect($('stage')),status=rect($('menu-core01-status')),bar=rect($('menu-core01-bar'));
+              const buttons=[...$('menu-core01-status').querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length);
+              const hidden=['cz-dock','k055j-bar'].every(id=>!$(id)||getComputedStyle($(id)).display==='none'||!$(id).getClientRects().length);
+              return {hidden,stageBottom:stage.bottom,statusTop:status.top,statusBottom:status.bottom,barTop:bar.top,barBottom:bar.bottom,viewport:innerHeight,
+                buttons:buttons.map(e=>{const r=rect(e);return {id:e.id,contained:r.top>=status.top-1&&r.bottom<=status.bottom+1&&r.left>=status.left-1&&r.right<=status.right+1,height:r.height,hit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('button')===e,bg:getComputedStyle(e).backgroundColor}})};
+            }""")
+            print("MENU-CORE02E2e lower dock "+str((w,h))+" "+json.dumps(lower),flush=True)
+            assert lower["hidden"] and lower["stageBottom"]<=lower["statusTop"]+1 and lower["statusBottom"]<=lower["barTop"]+1 and lower["barBottom"]<=lower["viewport"]+1,lower
+            assert all(x["contained"] and x["height"]>=43 and x["hit"] for x in lower["buttons"]),lower
+            assert next(x for x in lower["buttons"] if x["id"]=="menu-core02-projection-toggle")["bg"]=="rgb(40, 70, 92)",lower
             # Existing owner toggle, not new duplicated handlers: original
             # controls must remain reachable and canvas inert in legacy mode.
             probe.locator("#menu-core01-legacy-toggle").click()

@@ -1172,3 +1172,18 @@ patch('ui01c.js',[
  ["statusBar.append(stateLabel,quickToggle,legacy,done);","const projectionQuick=button('menu-core02-projection-toggle','2D',()=>{const p=window.AstralProjectionE2;if(!p)return;const s=p.status();if(s.active?p.exit():p.select(s.direction)){refreshState();}});projectionQuick.style.cssText='min-height:44px;min-width:44px;flex-shrink:0';projectionQuick.hidden=true;\n statusBar.append(stateLabel,projectionQuick,quickToggle,legacy,done);"],
  ["const blocked=!board?.active||!board?.loaded;","const blocked=!board?.active||!board?.loaded;\n  const proj=window.AstralProjectionE2?.status?.();\n  projectionQuick.hidden=!proj||blocked||modal||!!state.panel||!!nativeLibrary||!!toolPanel||presenting||selector;\n  projectionQuick.disabled=!!(editing||busy||explicit||sensor||following);\n  projectionQuick.textContent=proj?.active?'◇ 3D':'◇ 2D';\n  projectionQuick.setAttribute('aria-label',proj?.active?tr('Palaa 3D-näkymään','Return to 3D view'):tr('Palaa 2D-näkymään','Return to 2D view'));"]
 ]);
+
+// MENU-CORE02E2e: phone feedback, single lower dock and contained 44px touch targets.
+patch('ui01c.js',[
+ ["#menu-core01-status{height:30px;display:flex;align-items:center;justify-content:space-between;padding:2px 6px;font:12px system-ui}","#menu-core01-status{height:48px;display:flex;align-items:center;justify-content:flex-start;gap:4px;padding:2px 6px;font:12px system-ui;overflow:hidden}"],
+ ["height:calc(100dvh - 86px)!important;flex:0 0 auto!important","height:calc(100dvh - 104px)!important;flex:0 0 auto!important"],
+ ["height:calc(100dvh - 130px)!important","height:calc(100dvh - 148px)!important"],
+ ["position:fixed;inset:auto 0 86px;","position:fixed;inset:auto 0 104px;"],
+ ["#menu-core02-quick button,#menu-core02-quick-toggle{","#menu-core02-quick button,#menu-core02-quick-toggle,#menu-core02-projection-toggle{"],
+ ["#menu-core02-quick-toggle{min-height:26px;padding:2px 5px}","#menu-core02-quick-toggle,#menu-core02-projection-toggle{min-height:44px;padding:2px 5px;flex-shrink:0}"],
+ ["#menu-core01-state{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}","#menu-core01-state{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"],
+ ["#menu-core01-done{min-height:26px;","#menu-core01-done{min-height:44px;min-width:0;white-space:normal;"],
+ ["#menu-core01-legacy-toggle{min-height:26px;margin-left:auto;","#menu-core01-legacy-toggle{min-height:44px;min-width:0;max-width:37%;white-space:normal;margin-left:auto;"],
+ ["#menu-core01-done[hidden],#menu-core01-legacy-toggle[hidden]","#menu-core01-done[hidden],#menu-core01-legacy-toggle[hidden],#menu-core02-projection-toggle[hidden]"],
+ ["#menu-core01-bar{display:grid;","body.menu-core01-pilot:is([data-menu-core01-owner=\"canvas\"],[data-menu-core01-owner=\"native-tool\"],[data-menu-core01-owner=\"shared-panel\"]) #stage.menu-core02-skin :is(#cz-dock,#k055j-bar){display:none!important}\n #menu-core01-bar{display:grid;"]
+]);
