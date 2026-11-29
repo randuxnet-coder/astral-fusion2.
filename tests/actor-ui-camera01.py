@@ -599,6 +599,24 @@ def exercise_approved_skin(context, asset):
                 return {active:window.AstralMenuCore02Skin.status().active,borderMatch,canvasMatch,frame,wrap,canvas,header,bw,hits,roots:document.querySelectorAll('#menu-core01-bar button').length};
             }""")
             print("MENU-CORE02A5 native skin geometry "+str((w,h))+" "+json.dumps(data,ensure_ascii=False),flush=True)
+            # A5c diagnostic, not yet acceptance: record which live controls
+            # own each reserved header target and whether another control
+            # intersects it. Do not mask conflicts by raising z-index.
+            header_hits=probe.evaluate("""()=>{
+                const $=id=>document.getElementById(id),stage=$('stage'),s=stage.getBoundingClientRect();
+                const layout=window.AstralMenuCore02Skin.status().layout;
+                const visible=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility==='visible'&&c.display!=='none'&&c.pointerEvents!=='none'&&!e.closest('[inert]')};
+                const controls=[...stage.querySelectorAll('button,a[href],input,select,[role=button]')].filter(visible);
+                const describe=e=>({id:e.id||'',label:(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,60)});
+                const rect=r=>({left:r.left+s.left,top:r.top+s.top,right:r.left+s.left+r.width,bottom:r.top+s.top+r.height});
+                const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+                return ['left','title','right','rabbit','nose'].map(key=>{
+                  const r=rect(layout[key]),points=[[.2,.25],[.5,.5],[.8,.75]];
+                  return {target:key,hits:points.map(([u,v])=>{const e=document.elementFromPoint(r.left+(r.right-r.left)*u,r.top+(r.bottom-r.top)*v);return e?describe(e.closest('button,a,[role=button]')||e):null}),overlaps:controls.filter(e=>overlap(r,e.getBoundingClientRect())).map(describe)};
+                });
+            }""")
+            print("MENU-CORE02A5c HEADER OWNERSHIP DIAGNOSTIC "+str((w,h))+" "+json.dumps(header_hits,ensure_ascii=False),flush=True)
+
             assert data["active"] and data["borderMatch"] and data["canvasMatch"] and data["roots"]==6,data
             assert data["wrap"]["width"]>=100 and data["wrap"]["height"]>=64,data
             assert all(not hit["inBoard"] for hit in data["hits"]),data
