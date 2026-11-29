@@ -780,6 +780,38 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).name",saved[1]["id"])=="testi2"
         print("MENU-CORE02C2 PASS native create, distinct Save As snapshots, title across language/reload/open, invalid names",flush=True)
 
+        # C3b: same real menu/skin on an isolated preset. Retain the named
+        # parent workspace and its snapshots; no automatic object insertion.
+        probe.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralMenuCore02Skin?.status().active")
+        source_url=probe.url
+        source_identity=probe.evaluate("AstralProjectLibraryD16ZK.working()")
+        source_draft=probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("[data-preset='vehicle']").click()
+        probe.locator("#astral-preset-open").click()
+        probe.wait_for_function("""()=>window.AstralPresetScope==='vehicle'&&window.AstralPreviewStorageUI03b?.isolated&&window.AstralMenuCore01?.status().uiOwner==='canvas'&&window.AstralMenuCore02Skin?.status().active&&window.AstralPresetWorkspace?.status()?.preset==='vehicle'""")
+        probe.wait_for_function("document.getElementById('menu-core02-title')?.textContent==='Ajoneuvo · 3D'")
+        identity=probe.evaluate("AstralPresetWorkspace.status()")
+        assert identity["id"]!=source_identity["id"]
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")=={"id":identity["id"],"name":identity["name"]}
+        assert probe.evaluate("localStorage.getItem('astral.menuCore02.activeProject.v1')") is None
+        assert probe.evaluate("AstralUfoD17A.status().parts")==0
+        assert probe.locator("#menu-core01-bar button").count()==6
+        probe.set_viewport_size({"width":873,"height":393})
+        probe.locator("#menu-core02-right").click()
+        assert probe.locator("#menu-core01-panel").is_visible()
+        probe.locator("[data-command='presets.library']").click()
+        assert probe.locator("#astral-preset-dialog").is_visible()
+        probe.locator("#astral-preset-back").click()
+        probe.wait_for_url(source_url)
+        probe.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==source_identity
+        assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
+        assert probe.locator("#menu-core02-title").inner_text()=="testi1"
+        print("MENU-CORE02C3b PASS vehicle skin, portrait/landscape menus, isolated name and safe named workspace return",flush=True)
+
+
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
     finally:
