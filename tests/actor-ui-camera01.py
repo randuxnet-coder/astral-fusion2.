@@ -855,12 +855,41 @@ def exercise_approved_skin(context, asset):
                 assert button.evaluate("""b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&[[.2,.25],[.5,.5],[.8,.75]].every(([u,v])=>{const e=document.elementFromPoint(r.left+r.width*u,r.top+r.height*v);return e===b||b.contains(e)})}"""),slot
                 button.click()
                 assert probe.locator("#menu-core01-panel").is_visible()
-                assert probe.evaluate("document.getElementById('stage').inert")
+                assert probe.evaluate("!document.getElementById('stage').inert && document.getElementById('astral-3d-canvas').inert")
                 assert probe.locator("[data-command='"+command+"']").is_visible()
                 assert probe.locator("#menu-core02-config").is_visible()
                 probe.locator("#menu-core01-close").click()
                 assert not probe.locator("#menu-core01-panel").is_visible()
                 assert not probe.evaluate("document.getElementById('stage').inert")
+                # Actual touch on the same header button must close the panel.
+                button.tap()
+                probe.wait_for_function("document.getElementById('menu-core01-panel').open && document.getElementById('astral-3d-canvas').inert")
+                button.tap()
+                probe.wait_for_function("!document.getElementById('menu-core01-panel').open && !document.getElementById('astral-3d-canvas').inert")
+            # All six roots toggle via the same real opener, and switching A to
+            # Muokkaa must select the other opener even though they share a root ID.
+            for root in ("camera","edit","models","animate","presets","project"):
+                opener=probe.locator("[data-root='"+root+"']")
+                opener.tap()
+                probe.wait_for_function("document.getElementById('menu-core01-panel').open && document.getElementById('astral-3d-canvas').inert")
+                opener.tap()
+                probe.wait_for_function("!document.getElementById('menu-core01-panel').open && !document.getElementById('astral-3d-canvas').inert")
+            probe.locator("#menu-core02-left").tap()
+            probe.locator("[data-root='edit']").tap()
+            assert probe.locator("#menu-core01-panel").is_visible()
+            assert not probe.locator("#menu-core02-config").is_visible()
+            probe.locator("#menu-core02-right").tap()
+            assert probe.locator("#menu-core02-config").is_visible()
+            assert probe.locator("#menu-core01-panel").is_visible()
+            # Find a genuinely exposed part of the drawing area, not the panel.
+            point=probe.wait_for_function("""()=>{const b=document.getElementById('board-wrap'),r=b.getBoundingClientRect();for(let y=r.top+8;y<r.bottom-4;y+=8)for(let x=r.left+8;x<r.right-4;x+=8){const e=document.elementFromPoint(x,y);if(e&&b.contains(e)&&!e.closest('button,input,select,dialog'))return {x,y};}return false;}""",timeout=5000).json_value()
+            camera_before=probe.evaluate("AstralBoard3D.getStatus().camera")
+            dismiss_world=world_snapshot(probe)
+            probe.touchscreen.tap(point["x"],point["y"])
+            probe.wait_for_function("!document.getElementById('menu-core01-panel').open && !document.getElementById('astral-3d-canvas').inert")
+            assert probe.evaluate("AstralBoard3D.getStatus().camera")==camera_before
+            assert world_snapshot(probe)==dismiss_world
+            print("OWN01-DISMISS01a PASS same header/root, different opener, actual canvas touch, unchanged camera/world "+str((w,h)),flush=True)
             if (w,h)==(393,873):
                 # Long press opens the same settings, without executing a command.
                 probe.locator("#menu-core02-right").click(delay=650)
