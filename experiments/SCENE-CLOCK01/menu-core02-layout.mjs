@@ -19,5 +19,5 @@ export function menuCore02Layout(width,height){
  const frame=rect(margin,h,width-2*margin,height-h-margin);
  const canvas=rect(frame.left+margin,frame.top+margin,frame.width-2*margin,frame.height-2*margin);
  if(canvas.width<100||canvas.height<64)return null;
- return {header:rect(x,0,w,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left:target(244,184,sideW,Math.max(44,98*s)),right:target(908,184,sideW,Math.max(44,98*s)),rabbit:rect(x+402*s,iy+94*s,348*s,166*s),nose};
+ return {header:rect(x,0,w,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left:target(244,184,sideW,Math.max(44,98*s)),right:target(908,184,sideW,Math.max(44,98*s)),rabbit:rect(x+402*s,Math.max(title.top+title.height,iy+94*s),348*s,h-Math.max(title.top+title.height,iy+94*s)),nose};
 }
