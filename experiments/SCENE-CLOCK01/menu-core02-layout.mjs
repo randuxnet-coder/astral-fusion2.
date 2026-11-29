@@ -21,9 +21,10 @@ export function menuCore02Layout(width,height){
  // Reserve a dedicated signature target beneath the rabbit, above the drawing frame.
  // On the shortest wide screens use the free upper-left corner instead.
  const signatureW=Math.min(152,width-16);
- const separate=height-h>=114;
  const left=target(244,184,sideW,Math.max(44,98*s)),right=target(908,184,sideW,Math.max(44,98*s));
  const sideSpace=Math.floor(Math.min(left.left,title.left,x+402*s))-4;
+ // Prefer existing free horizontal space in wide layouts, particularly 850x203.
+ const separate=height-h>=114&&!(width>height*1.5&&sideSpace>=156);
  if(!separate&&sideSpace<112)return null;
  const signature=separate?rect((width-signatureW)/2,h,signatureW,44):rect(4,0,Math.min(signatureW,sideSpace-4),44);
  const headerHeight=h+(separate?44:0);

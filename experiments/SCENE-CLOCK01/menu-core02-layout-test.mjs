@@ -7,7 +7,7 @@ export function verifyMenuCore02Layout(){
  const contains=(outer,r)=>r.left>=outer.left-.001&&r.top>=outer.top-.001&&r.left+r.width<=outer.left+outer.width+.001&&r.top+r.height<=outer.top+outer.height+.001;
  const overlap=(a,b)=>a.left<b.left+b.width-.001&&b.left<a.left+a.width-.001&&a.top<b.top+b.height-.001&&b.top<a.top+a.height-.001;
  let n=0;
- for(const [w,h] of [[320,482],[393,787],[412,829],[850,326],[850,307],[850,682],[1280,720],[1920,994],[240,400]]){
+ for(const [w,h] of [[320,482],[393,787],[412,829],[850,326],[850,307],[850,203],[850,159],[850,682],[1280,720],[1920,994],[240,400]]){
   const q=layout(w,h);assert.ok(q,w+'x'+h);
   const stage={left:0,top:0,width:w,height:h};
   assert.ok(Math.abs(q.image.width/q.image.height-a.width/a.headerHeight)<1e-8,'uniform header scale');assert.ok(contains(q.header,q.image));
@@ -22,6 +22,7 @@ export function verifyMenuCore02Layout(){
   assert.ok(Math.abs(q.frame.left+q.frame.width-q.canvas.left-q.canvas.width-inset)<1e-8,'right inset');
   assert.ok(Math.abs(q.frame.top+q.frame.height-q.canvas.top-q.canvas.height-inset)<1e-8,'bottom inset');
   for(const name of ['title','left','right','nose','rabbit'])assert.ok(!overlap(q[name],q.canvas),name+' outside input viewport');
+  if(w===850&&h<=307){assert.equal(q.header.height,Math.max(q.image.height,88),'wide signature does not add header height');assert.ok(q.signature.left+q.signature.width<=q.left.left,'wide signature in free corner');}
   assert.ok(contains(q.header,q.signature),'signature header bounds');assert.ok(q.signature.width>=108&&q.signature.height>=44,'signature target');
   for(const name of ['title','left','right','nose','rabbit','canvas'])assert.ok(!overlap(q.signature,q[name]),'signature disjoint '+name+' '+w+'x'+h);
   n++;

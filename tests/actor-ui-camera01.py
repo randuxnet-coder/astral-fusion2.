@@ -844,6 +844,7 @@ def exercise_approved_skin(context, asset):
             probe.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel'")
             probe.locator("[data-root='camera']").click()
             probe.wait_for_function("document.getElementById('k04h-panel').hidden && document.getElementById('menu-core01-panel').open")
+            probe.wait_for_function("""()=>{const b=document.getElementById('menu-core01-close'),r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&[...document.querySelectorAll('[data-menu-dismiss]')].every(e=>!e.getClientRects().length);}""")
             probe.locator("#menu-core01-close").click()
             probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
             print("OWN01-UNIFIED01a PASS native model panel owner, retired launch chrome, close and handoff "+str((w,h)),flush=True)

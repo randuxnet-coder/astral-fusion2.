@@ -1278,3 +1278,8 @@ patch('ui01c.js',[
  fs.writeFileSync(path,html);
  console.log('MENU-CORE02-FIRSTPAINT02 PASS legacy image not instantiated on unified route');
 }
+
+// SIGNATURE01b: a shared panel has exactly its own close control, never generic legacy dismiss chrome.
+patch('ui01c.js',[
+ ["#menu-core01-bar{display:grid;","body.menu-core02-unified[data-menu-core01-owner=\"shared-panel\"] [data-menu-dismiss]{display:none!important;pointer-events:none!important}\n #menu-core01-bar{display:grid;"]
+]);
