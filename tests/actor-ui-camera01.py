@@ -617,17 +617,35 @@ def exercise_maintenance_identity(context):
         identity=page.evaluate("AstralMaintenanceWorkspace.status()")
         assert identity["partId"]=="test-roller" and identity["id"]
         assert page.title()==identity["name"]
+        title=page.locator("#astral-maintenance-project-title")
+        assert title.inner_text()==identity["name"]
+        assert title.get_attribute("title")==identity["name"]
+        # The existing header must not lose its native camera/view buttons.
+        for w,h in ((393,873),(873,393)):
+            page.set_viewport_size({"width":w,"height":h})
+            page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+            assert title.is_visible()
+            assert title.bounding_box()["width"]>24
+            assert page.evaluate("""()=>['f1-2d','f1-3d','f1-center'].every(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e})""")
+        page.set_viewport_size({"width":393,"height":873})
         assert page.evaluate("k=>JSON.parse(localStorage.getItem(k))",key)==identity
         assert page.evaluate("sessionStorage.getItem('astral.cp-r2.pending.v1')") is None
         assert page.evaluate("AstralCPR2XYZImporter.getStatus().oneCanvas")
         copied=page.evaluate("t=>AstralB2Bridge.exportProject().scene.objects.filter(o=>o.reactorCopy?.ticketId===t)",ticket)
         assert len(copied)==1 and copied[0]["reactorCopy"]["installationAuthorized"] is False
+        # Real quick editor: translated copy, not a modified source fixture.
+        page.locator("#cp-r4c1-move-plus").click()
+        changed=page.evaluate("t=>AstralB2Bridge.exportProject().scene.objects.filter(o=>o.reactorCopy?.ticketId===t)",ticket)
+        assert len(changed)==1 and changed[0]["points"]!=copied[0]["points"]
+        assert changed[0]["edges"]==copied[0]["edges"]
+        assert page.evaluate("AstralMaintenanceWorkspace.status()")==identity
+        print("MENU-CORE02C4d PASS visible named maintenance header portrait/landscape, native editable XYZ copy",flush=True)
         # The existing return controller generates the request, no synthetic ACK.
         page.locator("#cp-r4b-return-trigger").click()
         page.locator("#cp-r3-return-button").click()
         request=page.wait_for_function("""t=>{const raw=localStorage.getItem('astral.cp-r3j.relay.v1.'+t+'.return');return raw?JSON.parse(raw).payload:false;}""",arg=ticket).json_value()
         assert request["origin"]=={"partId":"test-roller","geometryId":"test-geometry"}
-        assert request["summary"]["geometryUnchanged"] is True
+        assert request["summary"]["geometryUnchanged"] is False
         assert page.evaluate("AstralMaintenanceWorkspace.status()")==identity
         page.goto(fixture)
         assert page.evaluate("k=>localStorage.getItem(k)",key)=="original-workspace-sentinel"
