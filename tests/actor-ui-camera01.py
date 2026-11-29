@@ -668,8 +668,12 @@ def exercise_approved_skin(context, asset):
                 assert not probe.locator("#menu-core01-panel").is_visible()
                 assert not probe.evaluate("document.getElementById('stage').inert")
             if (w,h)==(393,873):
-                probe.locator("#menu-core02-right").click()
-                probe.locator("#menu-core02-config").click()
+                # Long press opens the same settings, without executing a command.
+                probe.locator("#menu-core02-right").click(delay=650)
+                assert probe.locator("#menu-core02-command-add").is_visible()
+                assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===38&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
+                probe.locator("#menu-core02-command-add").select_option("animate.route")
+                assert "Valitse hahmo" in probe.locator("#menu-core02-command-preview").inner_text()
                 probe.locator("#menu-core02-command-add").select_option("camera.reset")
                 probe.locator("#menu-core02-add").click()
                 probe.locator("#menu-core02-config-done").click()
@@ -684,6 +688,12 @@ def exercise_approved_skin(context, asset):
                 probe.locator("#menu-core02-defaults").click()
                 probe.locator("#menu-core02-config-done").click()
                 assert probe.locator("[data-command='camera.reset']").count()==0
+                probe.locator("#menu-core02-config").click()
+                probe.locator("[data-name-for='camera.views']").fill("Oma näkymä")
+                probe.locator("[data-rename-for='camera.views']").click()
+                probe.locator("#menu-core02-config-done").click()
+                assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
+                assert probe.locator("[data-command='camera.views']").get_attribute("aria-description")
                 probe.locator("#menu-core01-close").click()
             assert world_snapshot(probe)==before,"header menus changed world without command selection"
             print("MENU-CORE02C1 shared header hit and menu ownership PASS "+str((w,h)),flush=True)
@@ -695,6 +705,17 @@ def exercise_approved_skin(context, asset):
             assert data["wrap"]["width"]>=100 and data["wrap"]["height"]>=64,data
             assert all(not hit["inBoard"] for hit in data["hits"]),data
         assert world_snapshot(probe)==before,"skin resize changed world"
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.reload()
+        probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded && AstralMenuCore01.status().uiOwner==='canvas'")
+        probe.locator("#menu-core02-right").click()
+        assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
+        probe.locator("#menu-core02-config").click()
+        probe.locator("#menu-core02-defaults").click()
+        probe.locator("#menu-core02-config-done").click()
+        assert probe.locator("[data-command='camera.views']").inner_text()!="Oma näkymä"
+        probe.locator("#menu-core01-close").click()
+        print("CMD-DESC01 PASS 38 descriptions, long press, original command ID, custom name, reload and reset",flush=True)
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
     finally:
