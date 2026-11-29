@@ -211,6 +211,8 @@ function installEditor() {
 
 import {verifyDiceFixture} from './test-dice01-regression.mjs';
 import {diceFixture} from './test-dice01.mjs';
+import {freeCameraMath} from './free-camera-math.mjs';
+import {diceCheckerboard} from './test-dice01.mjs';
 import {projection,VIEW_ANGLES} from './menu-core02-projection.mjs';
 const dir='dist/liitutaulu/';
 assert.equal(verifyDiceFixture(fs.readFileSync(dir+'xyz-skin.js','utf8')),true);
@@ -1283,3 +1285,32 @@ patch('ui01c.js',[
 patch('ui01c.js',[
  ["#menu-core01-bar{display:grid;","body.menu-core02-unified[data-menu-core01-owner=\"shared-panel\"] [data-menu-dismiss]{display:none!important;pointer-events:none!important}\n #menu-core01-bar{display:grid;"]
 ]);
+
+ // FREECAM01a: verify unbounded translation and local rotation mathematics before native integration.
+{
+ const M=freeCameraMath();let s={eye:[0,0,0],...M.basis(0,0)};
+ for(let i=0;i<720;i++)s=M.turn(s,.013,.019,.011);
+ for(const v of [s.right,s.up,s.back])assert.ok(Math.abs(Math.hypot(...v)-1)<1e-10);
+ for(const [a,b] of [[s.right,s.up],[s.right,s.back],[s.up,s.back]])assert.ok(Math.abs(M.dot(a,b))<1e-10);
+ s=M.translate(s,1e5,-2e5,3e5);assert.ok(Math.hypot(...s.eye)>300000);
+ const p=s.eye.map((v,i)=>v-10*s.back[i]+2*s.right[i]+3*s.up[i]);
+ const q=M.project(s,p,3.2,1.5);assert.ok(Math.abs(q.x-3.2*2/15)<1e-9&&Math.abs(q.y-.96)<1e-9);
+ const ray=M.ray(s,q.x,q.y,3.2,1.5);assert.ok(ray.every((v,i)=>Math.abs(s.eye[i]+10*v-p[i])<1e-8));
+ assert.ok(Math.abs(M.angleDelta(Math.PI-.01,-Math.PI+.01)-.02)<1e-10);
+ console.log('FREECAM01a PASS 6DOF orthonormal basis, outside world, CPU projection and ray');
+}
+// DICE-TERRAIN01: replace only the dice preset's native landscape polygon source.
+// The geometry lives in the same XYZ renderer, not in an additional canvas or project.
+{
+ const faces=diceCheckerboard();assert.equal(faces.length,64);
+ assert.equal(faces.filter(f=>f.c[0]>.5).length,32);assert.ok(faces.every(f=>f.v.length===4&&f.v.every(p=>p[1]===-.62)));
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const terrain=source.match(/skinPolygons\.push\(\.\.\.\(window\.AstralTerrainD14B\?\.polygons\?\.\(\)\s*\|\|\s*\[\]\)\);/g);
+ assert.equal(terrain?.length,1,'native terrain polygon source');
+ source=source.replace(terrain[0],()=> 'skinPolygons.push(...(window.AstralPresetScope==="dice"&&window.AstralMenuCorePilot?('+diceCheckerboard.toString()+')():(window.AstralTerrainD14B?.polygons?.()||[])));');
+ // Diagnostic reads the actual geometry list built for native WebGL/software rendering.
+ const drawAt=source.indexOf('function draw(){');assert.ok(drawAt>0);
+ source=source.slice(0,drawAt)+'window.AstralDiceTerrain01=Object.freeze({status:()=>({active:window.AstralPresetScope==="dice"&&!!window.AstralMenuCorePilot,faces:skinPolygons.filter(f=>f.v?.length===4&&f.v.every(p=>p[1]===-.62)).map(f=>({v:f.v,c:f.c}))})});\n'+source.slice(drawAt);
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('DICE-TERRAIN01 PASS 64 fixed XYZ cells in native renderer, no reflection or extra strokes');
+}

@@ -47,3 +47,14 @@ export function diceFixture(side=.8){
  return {side,strokes:[stroke('dice-body',vertices,edges,faces,'#f1e7d2'),...pips,...marks],sides,
   route:routeUnits.map(p=>p.map(x=>x*side))};
 }
+
+ // DICE-TERRAIN01: fixed world-space 8×8 checkerboard. Independent of actor,
+ // routes, project strokes and animations. Matte colors; no reflection or lighting.
+export function diceCheckerboard(){
+ const faces=[],cell=.6,y=-.62;
+ for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+  const x=(col-4)*cell,z=(row-4)*cell;
+  faces.push({v:[[x,y,z],[x,y,z+cell],[x+cell,y,z+cell],[x+cell,y,z]],c:(row+col)%2?[.16,.19,.23]:[.86,.84,.77],a:1});
+ }
+ return faces;
+}

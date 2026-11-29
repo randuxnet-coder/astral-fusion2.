@@ -1158,6 +1158,11 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-root='animate']").click()
         probe.locator("[data-command='animate.workspace']").click()
         probe.wait_for_function("!AstralAnimator.scene().enabled")
+        terrain=probe.evaluate("AstralDiceTerrain01.status()")
+        assert terrain["active"] and len(terrain["faces"])==64,terrain
+        assert sum(1 for f in terrain["faces"] if f["c"][0]>.5)==32,terrain
+        assert all(len(f["v"])==4 and all(abs(p[1]+.62)<1e-8 for p in f["v"]) for f in terrain["faces"]),terrain
+        print("DICE-TERRAIN01 PASS 64 actual native XYZ ground cells, 32 light and 32 dark",flush=True)
         print("TEST-DICE01e PASS one visible preset launch, real 25-part scene, 30s playback, no legacy presentation",flush=True)
         assert probe.evaluate("AstralPresetWorkspace.status()")==dice_identity
         dice=probe.evaluate("AstralAnimationBridge.entities()")
