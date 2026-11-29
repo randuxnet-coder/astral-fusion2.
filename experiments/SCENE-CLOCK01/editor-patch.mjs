@@ -1196,3 +1196,9 @@ patch('ui01c.js',[
  ["legacy.disabled=editing||busy||explicit||modal||!!state.panel||!!nativeLibrary||!!toolPanel;","legacy.disabled=!legacyAllowed||editing||busy||explicit||modal||!!state.panel||!!nativeLibrary||!!toolPanel;"],
  ["#menu-core01-bar{display:grid;","body.menu-core01-pilot[data-menu-core01-owner=\"native-panel\"]:has(#cz-panel:not([hidden])) #astral-close-menus{display:none!important;pointer-events:none!important}\n #menu-core01-bar{display:grid;"]
 ]);
+
+// MENU-CORE02E2g: native docks may be siblings of stage; hide only retired launch bars throughout the approved skin, not native panels or handlers.
+patch('ui01c.js',[
+ ["document.body.classList.add('menu-core01-pilot');","document.body.classList.add('menu-core01-pilot');\n if(new URLSearchParams(location.search).get('menuSkin')==='1')document.body.classList.add('menu-core02-unified');"],
+ ["#menu-core01-bar{display:grid;","body#astral-3d-active.menu-core01-pilot.menu-core02-unified :is(#cz-top,#cz-dock,#k055j-bar,#board-3d-choice){display:none!important;pointer-events:none!important}\n #menu-core01-bar{display:grid;"]
+]);

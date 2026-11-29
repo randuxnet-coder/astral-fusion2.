@@ -794,8 +794,9 @@ def exercise_approved_skin(context, asset):
               const rect=e=>e.getBoundingClientRect();
               const stage=rect($('stage')),status=rect($('menu-core01-status')),bar=rect($('menu-core01-bar'));
               const buttons=[...$('menu-core01-status').querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length);
-              const hidden=['cz-dock','k055j-bar'].every(id=>!$(id)||getComputedStyle($(id)).display==='none'||!$(id).getClientRects().length);
-              return {hidden,stageBottom:stage.bottom,statusTop:status.top,statusBottom:status.bottom,barTop:bar.top,barBottom:bar.bottom,viewport:innerHeight,
+              const retired=['cz-top','cz-dock','k055j-bar','board-3d-choice'].map(id=>{const e=$(id);return {id,parent:e?.parentElement?.id||'',display:e?getComputedStyle(e).display:'absent',visible:!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'}});
+              const hidden=retired.every(e=>!e.visible);
+              return {hidden,retired,stageBottom:stage.bottom,statusTop:status.top,statusBottom:status.bottom,barTop:bar.top,barBottom:bar.bottom,viewport:innerHeight,
                 buttons:buttons.map(e=>{const r=rect(e);return {id:e.id,contained:r.top>=status.top-1&&r.bottom<=status.bottom+1&&r.left>=status.left-1&&r.right<=status.right+1,height:r.height,hit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('button')===e,bg:getComputedStyle(e).backgroundColor}})};
             }""")
             print("MENU-CORE02E2e lower dock "+str((w,h))+" "+json.dumps(lower),flush=True)
