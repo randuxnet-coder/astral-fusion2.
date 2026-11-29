@@ -15,6 +15,13 @@ export function verifyMenuCore02Layout(){
   assert.ok(!overlap(q.title,q.left)&&!overlap(q.title,q.right)&&!overlap(q.left,q.right)&&!overlap(q.nose,q.left)&&!overlap(q.nose,q.right)&&!overlap(q.title,q.nose),'distinct targets');
   assert.ok(contains(q.header,q.rabbit)&&contains(q.frame,q.canvas)&&contains(stage,q.frame));
   assert.ok(q.canvas.top>=q.header.height&&!overlap(q.header,q.canvas));
+  // A3: the CSS border and logical XYZ input viewport must share the same insets.
+  const inset=q.canvas.left-q.frame.left;
+  assert.ok(Math.abs(inset-Math.round(inset))<1e-8,'whole CSS pixel inset');
+  assert.ok(Math.abs(q.canvas.top-q.frame.top-inset)<1e-8,'top inset');
+  assert.ok(Math.abs(q.frame.left+q.frame.width-q.canvas.left-q.canvas.width-inset)<1e-8,'right inset');
+  assert.ok(Math.abs(q.frame.top+q.frame.height-q.canvas.top-q.canvas.height-inset)<1e-8,'bottom inset');
+  for(const name of ['title','left','right','nose','rabbit'])assert.ok(!overlap(q[name],q.canvas),name+' outside input viewport');
   n++;
  }
  assert.equal(layout(0,0),null);assert.equal(layout(200,150),null);assert.equal(layout(NaN,500),null);
