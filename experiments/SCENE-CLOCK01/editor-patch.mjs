@@ -6,6 +6,7 @@ import {ownership} from './ownership.mjs';
 import {arrange} from './arrange.mjs';
 import {boardArchive} from './board-archive.mjs';
 import {createProjectStorage} from './project-storage.mjs';
+import {createProjectPackets} from './project-packets.mjs';
 
 function installEditor() {
   const query = new URLSearchParams(location.search);
@@ -674,6 +675,32 @@ patch('d16zk-project-library.js',[
  const updated=source.replaceAll(old,'projectStorage.references(doc.state,doc.resources.assembly)');
  new vm.Script(updated);fs.writeFileSync(path,updated);
 }
+
+// PROJECT-STORE01C: switch the single native project library to IndexedDB.
+// Keep legacy localStorage records untouched after one atomic migration.
+patch('d16zk-project-library.js',[
+ ["function readIndex(){","const packets=("+createProjectPackets.toString()+")(window.indexedDB,localStorage,sessionStorage,!!window.AstralPreviewStorageUI03b?.isolated,readLegacyIndex,PREFIX,RECOVERY,MAX_ITEMS);\nlet restoreBusy=false,renderEpoch=0;\nfunction readLegacyIndex(){"],
+ ["const current=readIndex();\n  if(current.length>=MAX_ITEMS)throw Error('library-full');",""],
+ ["localStorage.setItem(PREFIX+id,raw);\n  try{localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...current,{id,name:doc.name,created:doc.created}]}));}\n  catch(e){localStorage.removeItem(PREFIX+id);throw e}\n  render();","await packets.add(id,doc);\n  await render();"],
+ ["function list(){return readIndex().map(x=>({...x}));}","async function list(){return await packets.list();}"],
+ ["function get(id){\n const entry=readIndex().find(x=>x.id===id);\n if(!entry)throw Error('not-found');\n const raw=localStorage.getItem(PREFIX+id);\n if(!raw)throw Error('missing-data');\n const doc=validate(JSON.parse(raw),true);return{...doc,id,name:entry.name};\n}","async function get(id){const {doc,meta}=await packets.get(id);return {...validate(doc,true),id,name:meta.name};}"],
+ ["async function atomicRestore(packet){\n const doc=validate(packet);","async function atomicRestore(packet){\n if(restoreBusy)throw Error('project-restore-busy');restoreBusy=true;\n try{const doc=validate(packet);"],
+ ["const added=await window.AstralPrintLibraryD12.stageProjectParts(doc.resources.assembly,projectStorage.packPart);\n try{if(JSON.stringify(before.state)!==JSON.stringify(snapshot()))throw Error('project-changed-during-restore');projectStorage.restore(doc,RECOVERY,before);}\n catch(error){try{await window.AstralPrintLibraryD12.rollbackProjectParts(added);}catch(rollback){throw new AggregateError([error,rollback],'project-assembly-rollback-failed');}throw error;}\n return{ok:true,name:doc.name,needsReload:true};","const previousRecovery=await packets.recovery();\n await packets.setRecovery(before);\n let added=[];\n try{added=await window.AstralPrintLibraryD12.stageProjectParts(doc.resources.assembly,projectStorage.packPart);if(JSON.stringify(before.state)!==JSON.stringify(snapshot()))throw Error('project-changed-during-restore');projectStorage.restore(doc);}\n catch(error){const failures=[];try{await window.AstralPrintLibraryD12.rollbackProjectParts(added);}catch(e){failures.push(e);}try{await packets.setRecovery(previousRecovery);}catch(e){failures.push(e);}if(failures.length)throw new AggregateError([error,...failures],'project-restore-rollback-failed');throw error;}\n return{ok:true,name:doc.name,needsReload:true};\n }finally{restoreBusy=false;}"],
+ ["const result=await atomicRestore(get(id));","const result=await atomicRestore(await get(id));"],
+ ["const raw=localStorage.getItem(RECOVERY);\n  if(!raw)throw Error('no-recovery');\n  return await atomicRestore(validate(JSON.parse(raw),true));","const doc=await packets.recovery();\n  if(!doc)throw Error('no-recovery');\n  return await atomicRestore(validate(doc,true));"],
+ ["function remove(id,approved=false){","async function remove(id,approved=false){"],
+ ["const items=readIndex();\n  if(!items.some(x=>x.id===id))throw Error('not-found');\n  const next=items.filter(x=>x.id!==id);\n  localStorage.setItem(INDEX,JSON.stringify({version:1,items:next}));\n  localStorage.removeItem(PREFIX+id);\n  render();return{ok:true};","await packets.remove(id);await render();return{ok:true};"],
+ ["const doc=validate(packet),cur=readIndex();","const doc=validate(packet);"],
+ ["if(cur.length>=MAX_ITEMS)throw Error('library-full');\n  const id=","const id="],
+ ["localStorage.setItem(PREFIX+id,JSON.stringify(doc));\n  try{localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...cur,{id,name:doc.name,created:doc.created}]}));}\n  catch(e){localStorage.removeItem(PREFIX+id);throw e}\n  render();return{ok:true,id};","await packets.add(id,doc);await render();return{ok:true,id};"],
+ ["function auditProject(value){","async function auditProject(value){"],
+ ["const doc=typeof value==='string'?get(value):validate(value);","const doc=typeof value==='string'?await get(value):validate(value);"],
+ ["function render(){\n if(!projectList)return;\n projectList.replaceChildren();\n try{\n  const all=readIndex();","async function render(){\n if(!projectList)return;const epoch=++renderEpoch;\n try{\n  const all=await list(),previous=await packets.recovery();\n  if(epoch!==renderEpoch)return;projectList.replaceChildren();"],
+ ["const inspect=button(tr('Tarkista','Inspect'));inspect.onclick=()=>{const a=auditProject(x.id);","const inspect=button(tr('Tarkista','Inspect'));inspect.onclick=async()=>{const a=await auditProject(x.id);"],
+ ["exp.onclick=()=>{try{downloadPacket(get(x.id));","exp.onclick=async()=>{try{downloadPacket(await get(x.id));"],
+ ["if(backup)backup.hidden=!localStorage.getItem(RECOVERY);","if(backup)backup.hidden=!previous;"],
+ ["version:'PROJECT-STORE01B',registry:","version:'PROJECT-STORE01C',registry:"]
+]);
 
 // MENU-CORE01W: existing browser file chooser and exact mesh importer; isolate the pilot print library too.
 patch('02cz-3d.js',[

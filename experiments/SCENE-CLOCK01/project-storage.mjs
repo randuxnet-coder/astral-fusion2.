@@ -126,14 +126,13 @@ export function createProjectStorage(storage, archiveCheck) {
     for(const key of keys())if(Object.hasOwn(doc.state,key))writes.push([key,doc.state[key]]);
     return writes;
   }
-  function restore(doc,recoveryKey,before){
+  function restore(doc){
     const writes=restoreEntries(doc);
-    const previous=new Map([[recoveryKey,storage.getItem(recoveryKey)],...writes.map(([k])=>[k,storage.getItem(k)])]);
+    const previous=new Map(writes.map(([k])=>[k,storage.getItem(k)]));
     const apply=(k,v)=>v===null?storage.removeItem(k):storage.setItem(k,v);
-    // Recovery must exist before any change. All failure paths restore
-    // both previous recovery and scene, including newly inserted archives.
+    // Caller commits the recovery packet in IndexedDB before any change.
+    // Roll back scene and newly inserted archives on a synchronous failure.
     try{
-      storage.setItem(recoveryKey,JSON.stringify(before));
       for(const [key,value] of writes)apply(key,value);
     }catch(error){
       const failures=[];

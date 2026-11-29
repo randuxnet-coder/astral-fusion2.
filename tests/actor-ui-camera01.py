@@ -1611,13 +1611,13 @@ def exercise_pilot(page, context, draw, asset):
         failed=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",bad)
         assert not failed["ok"] and "3mf-resource" in failed["reason"],failed
         assert world_snapshot(target)==initial
-        assert target.evaluate("AstralProjectLibraryD16ZK.list().length")==0
+        assert target.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).length")==0
         bad=json.loads(json.dumps(packet))
         bad["resources"]["assembly"]=[p for p in bad["resources"]["assembly"] if p["key"]!=assembly["source"]]
         failed=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",bad)
         assert not failed["ok"] and "missing-assembly-resource" in failed["reason"],failed
         assert world_snapshot(target)==initial
-        assert target.evaluate("AstralProjectLibraryD16ZK.list().length")==0
+        assert target.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).length")==0
         imported=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",packet)
         assert imported["ok"],imported
         assert world_snapshot(target)==initial
@@ -1641,6 +1641,51 @@ def exercise_pilot(page, context, draw, asset):
         print("PROJECT-STORE01A PASS independent browser resource restore and derived print mesh "+str(page.viewport_size),flush=True)
     finally:
         second.close()
+    # C: a packet exceeding localStorage capacity belongs in IndexedDB.
+    large=page.evaluate("""async id=>{
+        const lib=AstralProjectLibraryD16ZK,doc=await lib.get(id);
+        const mesh=doc.resources.assembly.find(p=>p.supportOnly).meshes[0];
+        mesh.positions=Array.from({length:360000},(_,i)=>(i+1)/100003);
+        mesh.triangleCount=mesh.sourceTriangleCount=40000;
+        const support=doc.resources.assembly.find(p=>p.supportOnly);
+        support.copiedTriangles=support.sourceTriangles=40000;
+        doc.name='Suuri projektipaketti';
+        const bytes=new Blob([JSON.stringify(doc)]).size;
+        const saved=await lib.importPacket(doc);
+        if(!saved.ok)return {saved,bytes};
+        const restored=await lib.get(saved.id),part=restored.resources.assembly.find(p=>p.supportOnly);
+        return {saved,bytes,length:part.meshes[0].positions.length,exact:part.meshes[0].positions.every((v,i)=>v===mesh.positions[i]),
+          legacyStored:localStorage.getItem('astral.project.library.d16zk.item.'+saved.id)!==null};
+    }""",saved["id"])
+    assert large["saved"]["ok"] and large["bytes"]>5*1024*1024,large
+    assert large["length"]==360000 and large["exact"] and not large["legacyStored"],large
+    page.reload()
+    page.wait_for_function("window.AstralProjectLibraryD16ZK && AstralBoard3D.getStatus().loaded")
+    assert page.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).resources.assembly.find(p=>p.supportOnly).meshes[0].positions.length",large["saved"]["id"])==360000
+    # Legacy migration: populate native tab storage before preview storage
+    # installs its facade, then verify deletion cannot resurrect old rows.
+    legacy={"schema":packet["schema"],"name":"Vanha projekti","created":packet["created"],"state":{k:None for k in ["astral.3d.draft.02cl.v1","astral.animation.scene.d05a.v1","astral.d16l.character.v1","astral.liitutaulu.local-draft.v1","astral.liitutaulu.luonnos2d.v1","astral.liitutaulu.xyz-objects.v1"]}}
+    legacy["state"]["astral.3d.draft.02cl.v1"]=json.dumps({"version":1,"planes":[{"id":1,"yaw":0,"pitch":0}],"strokes":[]})
+    old_id="legacy-test-01"
+    third=context.browser.new_context(viewport=page.viewport_size,is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
+    third.route("**/*",asset)
+    old_index=json.dumps({"version":1,"items":[{"id":old_id,"name":legacy["name"],"created":legacy["created"]}]})
+    seed={"astral.project.library.d16zk.index.v1":old_index,"astral.project.library.d16zk.item."+old_id:json.dumps(legacy)}
+    third.add_init_script("(()=>{const entries="+json.dumps(seed)+";for(const [k,v] of Object.entries(entries)){const n='__astral.menuCore01.preview.v1:local:'+k;if(sessionStorage.getItem(n)===null)sessionStorage.setItem(n,v);}})()")
+    old_page=third.new_page()
+    old_page.set_default_timeout(20000)
+    try:
+        old_page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
+        old_page.wait_for_function("window.AstralProjectLibraryD16ZK && AstralBoard3D.getStatus().loaded")
+        assert old_page.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).name",old_id)==legacy["name"]
+        assert old_page.evaluate("id=>localStorage.getItem('astral.project.library.d16zk.item.'+id)",old_id)==json.dumps(legacy)
+        assert old_page.evaluate("id=>AstralProjectLibraryD16ZK.remove(id,true)",old_id)["ok"]
+        old_page.reload()
+        old_page.wait_for_function("window.AstralProjectLibraryD16ZK && AstralBoard3D.getStatus().loaded")
+        assert old_page.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).length")==0
+    finally:
+        third.close()
+    print("PROJECT-STORE01C PASS >5MiB IndexedDB packet, reload and preserved legacy migration "+str(page.viewport_size),flush=True)
     assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
