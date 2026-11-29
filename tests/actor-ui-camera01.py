@@ -532,7 +532,7 @@ def ownership_layout(page):
     return data
 
 
-def exercise_pilot(page, context, draw):
+def exercise_pilot(page, context, draw, asset):
     guard_failed=False
     page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
     try:
@@ -1568,6 +1568,48 @@ def exercise_pilot(page, context, draw):
     assert page.evaluate(STATE)["board"]["undoCount"]==idle["board"]["undoCount"]+1
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || document.getElementById('astral-3d-canvas').inert")
     print("MENU-CORE01W PASS native chooser, invalid archive, exact four-triangle import "+str(page.viewport_size),flush=True)
+    # PROJECT-STORE01A: real saved project -> independent tab/device storage.
+    note_key="astral.liitutaulu.note.v1"
+    page.evaluate("k=>localStorage.setItem(k,'Projektin muistiinpano')",note_key)
+    saved=page.evaluate("AstralProjectLibraryD16ZK.save('3MF-siirtotesti')")
+    assert saved["ok"],saved
+    packet=page.evaluate("id=>AstralProjectLibraryD16ZK.get(id)",saved["id"])
+    key=result["key"]
+    assert packet["registryVersion"]==1 and packet["state"][note_key]=="Projektin muistiinpano"
+    assert packet["resources"]["threeMF"][key]==page.evaluate("k=>localStorage.getItem('astral.3mf.archive.d12.'+k)",key)
+    assert packet["state"]["astral.3d.draft.02cl.v1"]==page.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
+    second=context.browser.new_context(viewport=page.viewport_size,is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
+    second.route("**/*",asset)
+    target=second.new_page()
+    target.set_default_timeout(20000)
+    try:
+        target.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
+        target.wait_for_function("window.AstralMenuCore01 && window.AstralProjectLibraryD16ZK && AstralBoard3D.getStatus().loaded")
+        assert target.evaluate("Astral3MFD12.status().storedModelKeys")==0
+        bad=json.loads(json.dumps(packet))
+        bad["resources"]["threeMF"]={}
+        initial=world_snapshot(target)
+        failed=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",bad)
+        assert not failed["ok"] and "3mf-resource" in failed["reason"],failed
+        assert world_snapshot(target)==initial
+        assert target.evaluate("AstralProjectLibraryD16ZK.list().length")==0
+        imported=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",packet)
+        assert imported["ok"],imported
+        assert world_snapshot(target)==initial
+        opened=target.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",imported["id"])
+        assert opened["ok"],opened
+        assert target.evaluate("k=>localStorage.getItem(k)",note_key)==packet["state"][note_key]
+        assert target.evaluate("k=>localStorage.getItem('astral.3mf.archive.d12.'+k)",key)==packet["resources"]["threeMF"][key]
+        assert target.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==packet["state"]["astral.3d.draft.02cl.v1"]
+        target.reload()
+        target.wait_for_function("k=>window.Astral3MFD12?.hasData(k) && AstralBoard3D.getStatus().loaded",arg=key)
+        target.wait_for_function("k=>Array.from(document.getElementById('astral-assembly-select')?.options||[]).some(o=>o.value==='3mf:'+k+':0')",arg=key)
+        metric=target.evaluate("k=>Astral3MFD12.metric({_3mf:{key:k,part:0}})",key)
+        assert metric["originalDimensions"]==[10,10,10],metric
+        assert target.evaluate("k=>Astral3MFEditorD12.proxies().some(p=>p._3mf.key===k)",key)
+        print("PROJECT-STORE01A PASS independent browser resource restore and derived print mesh "+str(page.viewport_size),flush=True)
+    finally:
+        second.close()
     assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
@@ -1602,7 +1644,7 @@ def main():
                 elif case=="saved-startup":
                     exercise_saved(page,context)
                 elif case.startswith("pilot"):
-                    exercise_pilot(page,context,True)
+                    exercise_pilot(page,context,True,asset)
                 else:
                     exercise(page,context,case.startswith("rabbit"),"preset" if case=="rabbit-preset" else "top")
                 assert not errors,errors

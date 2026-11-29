@@ -5,6 +5,7 @@ import {schedule} from './schedule.mjs';
 import {ownership} from './ownership.mjs';
 import {arrange} from './arrange.mjs';
 import {boardArchive} from './board-archive.mjs';
+import {createProjectStorage} from './project-storage.mjs';
 
 function installEditor() {
   const query = new URLSearchParams(location.search);
@@ -607,6 +608,51 @@ patch('02cz-3d.js',[
  assert.ok(fs.readFileSync(dir+'three-mf-d12.js','utf8').includes('./vendor/fflate-0.8.3.umd.js'));
  console.log('MENU-CORE01W1 local fflate 0.8.3 and ZIP round trip PASS');
 }
+// PROJECT-STORE01A: wire the common registry into the original named project library.
+{
+ const name='d16zk-project-library.js',path=dir+name;
+ const src=fs.readFileSync(path,'utf8');
+ const start=src.indexOf('const BASE_KEYS='),end=src.indexOf("const INDEX=",start);
+ assert.ok(start>=0&&end>start,'project registry anchors');
+ const original=src.slice(start,end);
+ patch(name,[[original,
+  'const projectStorage=('+createProjectStorage.toString()+')(localStorage,raw=>{const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));window.Astral3MFD12.archiveSafety(bytes);});\nconst BASE_KEYS=projectStorage.base,KEYS=Object.freeze(projectStorage.keys());\n'
+ ]]);
+ patch(name,[
+ ["const state={};\n for(const k of KEYS)state[k]=localStorage.getItem(k);\n return state;","return projectStorage.snapshot();"],
+ ["function validate(packet){","function validate(packet,allowLocal=false){"],
+ ["let size=0,contains=false;","if(packet.registryVersion!==undefined&&packet.registryVersion!==projectStorage.version)throw Error('project-registry-version');\n if(packet.registryVersion===projectStorage.version&&KEYS.some(k=>!keys.includes(k)))throw Error('incomplete-project-fields');\n let size=0;"],
+ ["if(raw!==null&&(typeof raw!=='string'||raw.length>MAX_VALUE))throw Error('data-type');\n  if(raw!==null){size+=raw.length;const p=JSON.parse(raw);\n    if(p===null||typeof p!=='object') {\n      if(key==='astral.liitutaulu.luonnos2d.v1'&&Array.isArray(p)){}else throw Error('bad-json');\n    }\n    if(key==='astral.3d.draft.02cl.v1' || key==='astral.animation.scene.d05a.v1'){\n      if(!p||p.version!==1)throw Error('scene-schema');\n      contains=true;\n    }\n  }","projectStorage.checkField(key,raw);if(raw!==null)size+=raw.length;"],
+ ["if(!contains||size>MAX_TOTAL)throw Error('size-or-empty');\n return{schema:SCHEMA,name:textSafe(packet.name),created:String(packet.created||''),state};","if(size>MAX_TOTAL)throw Error('project-state-too-large');\n const resources=projectStorage.dependencies(state,packet.resources,allowLocal);\n return{schema:SCHEMA,...(packet.registryVersion===projectStorage.version?{registryVersion:projectStorage.version}:{}),name:textSafe(packet.name),created:String(packet.created||''),state,resources};"],
+ ["created:new Date().toISOString(),state:snapshot()});","created:new Date().toISOString(),registryVersion:projectStorage.version,state:snapshot()},true);"],
+ ["const doc=validate(JSON.parse(raw));return{...doc,id,name:entry.name};","const doc=validate(JSON.parse(raw),true);return{...doc,id,name:entry.name};"],
+ ["function atomicRestore(packet){","async function atomicRestore(packet){"],
+ ["const before=make(tr('Ennen projektin avaamista','Before project opening'));","await window.Astral3MFD12.prepareProjectResources(doc.resources.threeMF,Array.from(projectStorage.references(doc.state),([key,parts])=>[key,[...parts]]));\n const before=make(tr('Ennen projektin avaamista','Before project opening'));"],
+ ["// Pre-open recovery is written BEFORE modifying any live scene key.\n localStorage.setItem(RECOVERY,JSON.stringify(before));\n try{\n  for(const key of KEYS){\n   if(!Object.prototype.hasOwnProperty.call(doc.state,key))continue; // Legacy D16ZK project leaves later material fields untouched.\n   if(doc.state[key]===null)localStorage.removeItem(key);\n   else localStorage.setItem(key,doc.state[key]);\n  }\n }catch(e){\n  for(const key of KEYS){\n   try{if(before.state[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,before.state[key]);}catch(_){}\n  }\n  throw e;\n }","projectStorage.restore(doc,RECOVERY,before);"],
+ ["function openProject(id,approved=false){","async function openProject(id,approved=false){"],
+ ["const result=atomicRestore(get(id));","const result=await atomicRestore(get(id));"],
+ ["function recover(approved=false){","async function recover(approved=false){"],
+ ["return atomicRestore(JSON.parse(raw));","return await atomicRestore(validate(JSON.parse(raw),true));"],
+ ["function importPacket(packet){","async function importPacket(packet){"],
+ ["const doc=validate(packet),cur=readIndex();","const doc=validate(packet),cur=readIndex();\n  await window.Astral3MFD12.prepareProjectResources(doc.resources.threeMF,Array.from(projectStorage.references(doc.state),([key,parts])=>[key,[...parts]]));"],
+ ["go.onclick=()=>{","go.onclick=async()=>{"],
+ ["const r=openProject(x.id,true);","const r=await openProject(x.id,true);"],
+ ["backup.onclick=()=>{","backup.onclick=async()=>{"],
+ ["const r=recover(true);","const r=await recover(true);"],
+ ["if(f.size>2300000)throw Error('file-too-large');","if(f.size>16*1024*1024)throw Error('file-too-large');"],
+ ["const result=importPacket(JSON.parse(await f.text()));","const result=await importPacket(JSON.parse(await f.text()));"],
+ ["version:'D16ZM',audit:auditProject,keys:()=>KEYS.slice()","version:'PROJECT-STORE01A',registry:projectStorage.definitions,audit:auditProject,keys:()=>KEYS.slice()"]
+ ]);
+}
+patch('three-mf-d12.js',[
+ ["async function hydrate(){","async function prepareProjectResources(archives,refs){\n if(!refs.length)return true;\n await ensureZip();\n for(const [key,parts] of refs){const model=parseArchive(fromBase64(archives[key]));if(parts.some(i=>!model.parts[i]))throw Error('3mf-part-missing:'+key);}\n return true;\n}\nasync function hydrate(){"],
+ ["try{cache.set(key,parseArchive(fromBase64(b64)));loaded++;}catch(e){console.warn('Astral 3MF:',e.message);}","try{const model=parseArchive(fromBase64(b64));await window.AstralPrintLibraryD12.restoreDerivedParts(libraryRecords(model,key));cache.set(key,model);loaded++;}catch(e){console.warn('Astral 3MF:',e.message);}"],
+ ["version:'D12a',importFile,example,metric:","version:'D12a',importFile,example,prepareProjectResources,metric:"]
+]);
+patch('02cz-3d.js',[
+ ["async importParts(parts){","async restoreDerivedParts(parts){\n    const existing=new Set((await libReadAll()).map(p=>p.key));\n    const missing=parts.filter(p=>!existing.has(p.key));\n    if(!missing.length)return true;\n    return await this.importParts(missing,{quiet:true});\n   },\n   async importParts(parts,options={}){"],
+ ["await libRefresh();libSelect.value=parts[0].key;libPanel.open=true;","await libRefresh();if(!options.quiet){libSelect.value=parts[0].key;libPanel.open=true;}"]
+]);
 // MENU-CORE01W: existing browser file chooser and exact mesh importer; isolate the pilot print library too.
 patch('02cz-3d.js',[
  ["const req=indexedDB.open('astral.puzzle.parts.v1',1);","const req=indexedDB.open(window.AstralMenuCorePilot?'astral.puzzle.parts.menuCore01.v1':'astral.puzzle.parts.v1',1);"],

@@ -1,0 +1,19 @@
+# PROJECT-STORE01A — shared project storage, staged migration
+
+Base / rollback: `14f8e9ccb61553b378ec12bbcaf4bcaa19864461` (MENU-CORE01W1 green).
+User decision: a project save must include its actual dependencies, not merely its XYZ proxies. No production deployment.
+
+## Scope of this checkpoint
+
+- Central explicit project-field registry, with owning modules and JSON/raw text validation. Existing D16ZK project API and list stay the single project library. Legacy packets without 3MF remain readable; a locally saved legacy 3MF packet may be upgraded only if its original archive still exists.
+- Source audit: 02CZ, animator D05A, app.js, Muistitaulu, D16C/J/K/L/S/T/U/V, D14 terrain/light/excavation, K04M/T/O/W/V and D12. Animator's scene record already contains entries, scene objects, routes, timeline and circus. Newly registered drawing links/anchors, current note, pose, fur/image textures, wizard starter and workdesk mode. No copying arbitrary localStorage or account/preferences/history/test/service data.
+- 3MF original ZIP files are captured by stable referenced ID, validated, stored with packet, checked for conflicting IDs, and restored before geometry. D12 validates the actual archive and referenced part indexes before opening/importing. Native mesh parser recreates missing derived print records on reload; existing records are retained. The test uses a second fresh browser context with no prior archives or print database.
+- Recovery is written before modifying live fields; rollback includes newly added archive entries. Unknown/invalid fields, absent resource, unsupported assembly dependency, size/quota failures are errors, never partial success.
+- **Not full coverage yet:** other IndexedDB assembly parts (reactor meshes, generated supports, arbitrary assemblyKey records) need their own resource provider and cross-store rollback. Their save is deliberately blocked rather than silently dropping data. Separate historical/local model catalogs, user UI preferences, journal, temporary session state and diagnostic logs are not project data in this phase; complete remaining-module audit and classify ambiguous keys before expanding. New registry fields require version migration policy. Large project packets need dedicated IndexedDB/project package storage rather than duplicating archives in localStorage. Current size limits are explicit and quota errors preserve current work. No claim of device validation or all-project completeness until remaining tests/providers are done.
+
+## Acceptance
+
+1. Original 3MF test remains exact; save real project after import, verify source archive and current note.
+2. Reject a packet missing its required archive; no changes to current workspace.
+3. In fresh browser context, import, open, reload, hydrate original XYZ mesh and reconstruct derived print record; same draft/3MF ID, archive, dimensions and triangles.
+4. Existing 7 browser regressions, source/build checks and performance baseline remain required. Physical phone test is separate.
