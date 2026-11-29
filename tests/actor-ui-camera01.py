@@ -1009,6 +1009,10 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-root='edit']").click()
         probe.locator("[data-command='edit.line']").click()
         probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+        # A restored named project must never re-enable the old clean-desk
+        # canvas over the native XYZ surface, in either projection.
+        probe.wait_for_function("""()=>{const old=document.getElementById('k04w-canvas'),c=document.getElementById('astral-3d-canvas');return (!old||(!old.getClientRects().length&&old.inert))&&c&&!c.inert&&getComputedStyle(c).pointerEvents==='auto';}""")
+        print("OWN01-XYZ01 PASS restored named project: retired clean-desk canvas, native XYZ input owner",flush=True)
         ordinary_client=isolated.new_cdp_session(probe)
         try:
             p=straight_gesture(probe);x,y=p["x"],p["y"]
