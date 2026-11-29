@@ -1055,7 +1055,7 @@ def exercise_pilot(page, context, draw):
     viewer.wait_for(state="visible")
     page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
     assert page.evaluate("AstralViewModesD14A.status()")==view
-    page.locator("#astral-viewer-quick-d14f").click()
+    viewer.locator("#astral-viewer-close-d14f").click()
     page.wait_for_function("!document.getElementById('astral-3d-canvas').inert && AstralMenuCore01.status().uiOwner==='canvas'")
     stable(idle,page.evaluate(STATE))
     assert world_snapshot(page)==before
