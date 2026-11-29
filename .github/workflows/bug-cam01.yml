@@ -119,6 +119,41 @@ jobs:
           node --check experiments/SCENE-CLOCK01/editor-patch.mjs
           python -m py_compile tests/actor-ui-camera01.py
           node --input-type=module -e "import assert from 'node:assert/strict'; import {verifyMenuCore02Layout} from './experiments/SCENE-CLOCK01/menu-core02-layout-test.mjs'; assert.equal(verifyMenuCore02Layout(),true)"
+      - name: MENU-CORE02E1 orthographic projection and inverse
+        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {projection,VIEW_ANGLES} from './experiments/SCENE-CLOCK01/menu-core02-projection.mjs';
+          const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
+          const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+          const axis={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0],top:[0,1,0],bottom:[0,-1,0]};
+          let cases=0;
+          for(const direction of Object.keys(VIEW_ANGLES)){
+            for(const [width,height] of [[393,668],[806,182],[766,381]]){
+              for(const roll of [0,1,2,3]){
+                const p=projection({direction,focus:[2,-3,4],width,height,left:17,top:29,distance:3.6,zoom:1.25,roll});
+                const {right,up,normal}=p.basis();
+                normal.forEach((v,i)=>near(v,axis[direction][i]));
+                for(const v of [right,up,normal])near(dot(v,v),1);
+                near(dot(right,up),0);near(dot(right,normal),0);near(dot(up,normal),0);
+                const q=[3.5,-4.25,8],s=p.project(q);
+                const r=p.atDepth(s.x,s.y,s.depth);
+                q.forEach((v,i)=>near(v,r[i]));
+                const t=p.project(q.map((v,i)=>v+normal[i]*5));
+                near(t.x,s.x);near(t.y,s.y);near(t.depth-s.depth,5);
+                const a=p.project([2,-3,4]),b=p.project([2,-3,4].map((v,i)=>v+right[i]));
+                near(b.x-a.x,p.scale);near(b.y,a.y);
+                cases++;
+              }
+            }
+          }
+          assert.equal(projection({direction:'unknown',width:393,height:668}),null);
+          assert.equal(projection({width:0,height:668}),null);
+          assert.equal(projection({width:393,height:668,zoom:0}),null);
+          assert.equal(projection({width:393,height:668,roll:.5}),null);
+          console.log('MENU-CORE02E1 projection math PASS '+cases+' direction/viewport/roll cases; no renderer acceptance');
+          JS
   integration-build:
     if: github.event_name != 'workflow_dispatch' || inputs.test_level != 'T1' || github.ref != 'refs/heads/fix/actor05c-camera-frame'
     runs-on: ubuntu-24.04
