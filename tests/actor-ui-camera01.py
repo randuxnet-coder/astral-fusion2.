@@ -929,6 +929,80 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("AstralProjectLibraryD16ZK.working().id")==saved[0]["id"]
         assert probe.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).name",saved[1]["id"])=="testi2"
         print("MENU-CORE02C2 PASS native create, distinct Save As snapshots, title across language/reload/open, invalid names",flush=True)
+        # E2d ordinary named project: same real editor, quick toggle and persisted XYZ.
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.wait_for_function("window.AstralProjectionE2 && AstralMenuCore01.status().uiOwner==='canvas'")
+        ordinary_original=world_snapshot(probe)
+        ordinary_identity=probe.evaluate("AstralProjectLibraryD16ZK.working()")
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("AstralProjectionE2.status().active && AstralProjectionE2.status().editable")
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.views']").click()
+        probe.locator("[data-projection='top']").click()
+        probe.wait_for_function("AstralProjectionE2.status().direction==='top' && !document.getElementById('astral-3d-canvas').inert")
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.views']").click()
+        probe.locator("#astral-e2-depth").fill("0.6")
+        probe.locator("#astral-e2-depth").press("Tab")
+        probe.wait_for_function("AstralProjectionE2.status().depth===.6")
+        probe.get_by_role("button",name="Sulje valikko",exact=True).click()
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.line']").click()
+        probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+        ordinary_client=isolated.new_cdp_session(probe)
+        p=straight_gesture(probe);x,y=p["x"],p["y"]
+        touch(ordinary_client,"touchStart",(x,y))
+        touch(ordinary_client,"touchMove",(x+35,y))
+        touch(ordinary_client,"touchMove",(x+70,y))
+        touch(ordinary_client,"touchEnd")
+        probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n+1",arg=ordinary_original["strokes"])
+        probe.locator("#menu-core01-done").click()
+        line=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1)")
+        assert all(abs(q[1]-.6)<1e-5 for q in line["points"]),line
+        drawn_world=world_snapshot(probe)
+        # Camera-only gestures must never create a stroke or modify the draft.
+        before_proj=probe.evaluate("AstralProjectionE2.status()")
+        p=straight_gesture(probe);x,y=p["x"],p["y"]
+        touch(ordinary_client,"touchStart",(x,y))
+        touch(ordinary_client,"touchMove",(x+35,y))
+        touch(ordinary_client,"touchEnd")
+        assert probe.evaluate("AstralProjectionE2.status().focus")!=before_proj["focus"]
+        assert world_snapshot(probe)==drawn_world
+        before_zoom=probe.evaluate("AstralProjectionE2.status().zoom")
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.zoomIn']").click()
+        probe.wait_for_function("z=>AstralProjectionE2.status().zoom>z",arg=before_zoom)
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("!AstralProjectionE2.status().active")
+        assert world_snapshot(probe)==drawn_world
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("AstralProjectionE2.status().direction==='top' && AstralProjectionE2.status().active")
+        assert world_snapshot(probe)==drawn_world
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("E2d XYZ")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='E2d XYZ')")
+        project_id=probe.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).find(p=>p.name==='E2d XYZ').id")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==ordinary_identity
+        probe.locator("#menu-core01-project-close").click()
+        result=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",project_id)
+        assert result["ok"],result
+        probe.reload()
+        probe.wait_for_function("AstralProjectLibraryD16ZK.working()?.name==='E2d XYZ' && AstralBoard3D.getStatus().loaded")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1)")==line
+        probe.set_viewport_size({"width":873,"height":393})
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("AstralProjectionE2.status().active && AstralProjectionE2.status().editable")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1)")==line
+        # Restore the original named parent so the existing preset isolation tests retain their fixture.
+        restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
+        assert restored["ok"],restored
+        probe.reload()
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.wait_for_function("AstralProjectLibraryD16ZK.working()?.name==='testi1' && AstralBoard3D.getStatus().loaded")
+        assert world_snapshot(probe)==ordinary_original
+        print("MENU-CORE02E2d PASS named project, real 2D XYZ touch, camera pan/zoom, quick toggle, save/open/reload, original preserved",flush=True)
 
         # C3b: same real menu/skin on an isolated preset. Retain the named
         # parent workspace and its snapshots; no automatic object insertion.
