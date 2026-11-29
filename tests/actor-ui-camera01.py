@@ -834,7 +834,7 @@ def exercise_approved_skin(context, asset):
                 # Long press opens the same settings, without executing a command.
                 probe.locator("#menu-core02-right").click(delay=650)
                 assert probe.locator("#menu-core02-command-add").is_visible()
-                assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===38&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
+                assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===39&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
                 probe.locator("#menu-core02-command-add").select_option("animate.route")
                 assert "Valitse hahmo" in probe.locator("#menu-core02-command-preview").inner_text()
                 probe.locator("#menu-core02-command-add").select_option("camera.reset")
@@ -875,7 +875,7 @@ def exercise_approved_skin(context, asset):
         assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
         probe.locator("#menu-core02-config").click()
         ids=probe.evaluate("""()=>[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value))""")
-        assert len(set(ids))==38
+        assert len(set(ids))==39
         fi=probe.evaluate("ids=>Object.fromEntries(ids.map(id=>[id,AstralMenuCore01.commandDescription(id)]))",ids)
         probe.locator("#menu-core01-close").click()
         # Real supported language entry, same isolated workspace and preferences.
@@ -897,7 +897,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-config-done").click()
         assert probe.locator("[data-command='camera.views']").inner_text()!="Oma näkymä"
         probe.locator("#menu-core01-close").click()
-        print("CMD-DESC01 PASS 38 FI/EN descriptions, English controls, long press, original command ID, custom name, reload, language switch and reset",flush=True)
+        print("CMD-DESC01 PASS 39 FI/EN descriptions, English controls, long press, original command ID, custom name, reload, language switch and reset",flush=True)
 
         # C2: native library creates the first named snapshot, then the active
         # title follows the working identity, not subsequent Save As names.
@@ -1992,6 +1992,27 @@ def exercise_pilot(page, context, draw, asset):
     assert not page.locator("#astral-d16d-mini").is_visible()
     assert page.locator("#astral-animation-dock").is_visible()
     assert page.evaluate("AstralAnimator.scene().time")>=before_return
+    # FULLSCREEN01c: native browser fullscreen is independent of D16D.
+    # Run the actual command, not a synthetic API invocation.
+    if page.evaluate("document.fullscreenEnabled && typeof document.documentElement.requestFullscreen==='function'"):
+        fullscreen_before=world_snapshot(page)
+        clock_before=page.evaluate("AstralAnimator.scene().time")
+        page.locator("[data-root='camera']").click()
+        page.locator("[data-command='camera.fullscreen']").click()
+        page.wait_for_function("document.fullscreenElement===document.documentElement")
+        assert page.locator("#menu-core02-fullscreen-close").is_visible()
+        assert page.evaluate("AstralAnimator.scene().playing && !AstralPresentationD16D.status().presenting")
+        page.locator("#menu-core02-fullscreen-close").click()
+        page.wait_for_function("!document.fullscreenElement && document.getElementById('menu-core02-fullscreen-close').hidden")
+        assert page.evaluate("AstralAnimator.scene().playing && AstralAnimator.scene().time")>=clock_before
+        assert world_snapshot(page)==fullscreen_before
+        print("FULLSCREEN01c PASS native enter/close while playing "+str(page.viewport_size),flush=True)
+    else:
+        page.locator("[data-root='camera']").click()
+        assert page.locator("[data-command='camera.fullscreen']").is_disabled()
+        page.locator("#menu-core01-close").click()
+        assert page.evaluate("AstralAnimator.scene().playing")
+        print("FULLSCREEN01c native API unavailable; ordinary workspace preserved "+str(page.viewport_size),flush=True)
     # The native editing transport, not navigation, must pause playback.
     page.locator("#astral-anim-play").click()
     page.wait_for_function("!AstralAnimator.scene().playing")

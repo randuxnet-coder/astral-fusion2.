@@ -46,6 +46,7 @@ const menuRows=Object.freeze([
  ['camera.zoomIn','camera','navigation','Lähennä','Zoom in','cz-zoom-in','setting'],
  ['camera.zoomOut','camera','navigation','Loitonna','Zoom out','cz-zoom-out','setting'],
  ['camera.reset','camera','navigation','Palauta kamera','Reset camera','AstralCameraControlsD08e.reset','setting'],
+ ['camera.fullscreen','camera','navigation','Kokonäyttö','Fullscreen','document.documentElement.requestFullscreen','setting'],
  ['models.library','models','library','Mallikirjasto','Model library','k04h-toggle','panel'],
  ['models.rooms','models','library','Huoneet ja kalusteet','Rooms and furniture','astral-d16b-launch','panel'],
  ['models.outfits','models','appearance','Asusteet','Outfits','astral-d16s-toggle','panel'],

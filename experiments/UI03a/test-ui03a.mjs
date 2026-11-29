@@ -23,7 +23,8 @@ console.log('UI03a POLICY PASS '+JSON.stringify({comparisons,panels,providerFaul
 const roots=[...P.menuRoots,P.projectRoot].map(r=>r.id);
 assert.deepEqual(roots,['camera','models','edit','animate','presets','project']);
 const rows=roots.flatMap(root=>P.menuEntries(root));
-assert.equal(rows.length,38);
+assert.equal(rows.length,39);
+assert.equal(P.menuCommandPermission('camera.fullscreen',{targetReady:true,playing:true}).ok,true);
 assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
 assert.equal(new Set(rows.map(r=>r.target)).size,rows.length);
 for(const row of rows){
