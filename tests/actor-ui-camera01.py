@@ -1010,7 +1010,16 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='edit.line']").click()
         probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
         ordinary_client=isolated.new_cdp_session(probe)
-        p=straight_gesture(probe);x,y=p["x"],p["y"]
+        try:
+            p=straight_gesture(probe);x,y=p["x"],p["y"]
+        except Exception:
+            print("OWN01-DISMISS01 2D INPUT DIAGNOSTIC "+json.dumps(probe.evaluate("""()=>{
+                const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
+                const describe=e=>{if(!e)return null;const s=getComputedStyle(e),b=e.getBoundingClientRect();return {id:e.id,tag:e.tagName,cls:String(e.className),inert:e.inert,inertAncestor:e.closest('[inert]')?.id||null,display:s.display,visibility:s.visibility,pointer:s.pointerEvents,rect:[b.x,b.y,b.width,b.height]}};
+                const hits={};for(let y=r.top+8;y<r.bottom-8;y+=12)for(let x=r.left+8;x<r.right-8;x+=12){const e=document.elementFromPoint(x,y),k=e?.id||e?.tagName||'none';if(!hits[k])hits[k]={count:0,element:describe(e),stack:document.elementsFromPoint(x,y).slice(0,5).map(describe)};hits[k].count++;}
+                return {owner:AstralMenuCore01.status(),input:AstralActorUiCamera01.status(),projection:AstralProjectionE2.status(),canvas:describe(c),stage:describe(document.getElementById('stage')),panel:describe(document.getElementById('menu-core01-panel')),hits};
+            }"""),ensure_ascii=False),flush=True)
+            raise
         touch(ordinary_client,"touchStart",(x,y))
         touch(ordinary_client,"touchMove",(x+35,y))
         touch(ordinary_client,"touchMove",(x+70,y))

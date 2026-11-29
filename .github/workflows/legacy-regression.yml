@@ -1,0 +1,61 @@
+name: Astral historical regression (manual only)
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  historical-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund
+      - name: Build once for all isolated cases
+        id: build
+        run: npm run vercel-build
+        env:
+          VERCEL_ENV: preview
+
+      - name: Install Chromium benchmark dependencies
+        id: chromium
+        run: |
+          python -m pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+      - name: MENU-CORE01A generated UI diagnostic audit (not acceptance)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 6
+        run: python tests/menu-core01-audit.py --dist dist
+      - name: STAB-TEST01 Menu pilot portrait
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case pilot-portrait
+      - name: STAB-TEST01 Menu pilot landscape
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case pilot-landscape
+      - name: STAB-BOOT02 Default city startup and reload
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case city-startup
+      - name: STAB-BOOT02 Saved workspace startup protection
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case saved-startup
+      - name: STAB-BOOT02 Empty board and vehicle round trip
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case normal
+      - name: STAB-TEST01 Rabbit return via top button
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case rabbit-top
+      - name: STAB-TEST01 Rabbit return via preset menu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case rabbit-preset
+      - name: PERF-BASE01 isolated browser baseline
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 12
+        run: python tests/actor-perf-baseline.py --dist dist
