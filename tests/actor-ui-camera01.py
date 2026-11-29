@@ -584,6 +584,79 @@ def exercise_root_labels(context):
             probe.close()
 
 
+def exercise_canonical_maintenance_route(context):
+    # The generated CP-R4c controller and CP-R2k module are real, while
+    # the source slot and geometry are a synthetic read-only fixture.
+    page=context.new_page()
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    fixture=ORIGIN+"/__maintenance-route-fixture?cpR2Test=1"
+    page.route(fixture,lambda route:route.fulfill(content_type="text/html",body="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><html lang="fi"><body><section id="cp209-service-window"><button id="cp209-install">Test fixture: not installed</button></section></body></html>"""))
+    try:
+        page.goto(fixture)
+        original=page.evaluate("""async ()=>{
+            const part={id:'test-route-roller',geometryId:'test-route-geometry',mount:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],coordinateSystem:'xyz',units:'source-model-units'},mesh:[{name:'test-mesh',points:[[0,0,0],[1,0,0],[0,1,0]],edges:[[0,1],[1,2],[2,0]],faces:[[0,1,2]]}],connections:[]};
+            const slot={id:part.id,geometry:part.geometryId};
+            const status={capacity:1,slot,detached:[slot],count:1,active:part.id,solverWrites:0};
+            window.__routeFixture={popups:0,installs:0};
+            window.open=()=>{window.__routeFixture.popups++;return null;};
+            window.AstralCP209Maintenance=Object.freeze({
+                getStatus:()=>structuredClone(status),readDetachedPart:()=>structuredClone(part),
+                reopen:()=>({ok:true}),install:()=>{window.__routeFixture.installs++;throw Error('fixture: installation forbidden');}
+            });
+            await import('/cp-r2/transfer-reactor.mjs');
+            const html=await (await fetch('/reaktori/')).text();
+            const doc=new DOMParser().parseFromString(html,'text/html');
+            const source=doc.getElementById('cp-r2l-mount-script');
+            if(!source?.textContent)throw Error('missing real CP-R4c controller');
+            const script=document.createElement('script');script.textContent=source.textContent;
+            document.body.append(script);
+            await import('/cp-r2/test-panel.mjs');
+            return {part,status};
+        }""")
+        page.wait_for_function("AstralCPR2LTest.getStatus().transportReady && !document.getElementById('cp-r2l-transfer').disabled")
+        assert not page.locator("#cp-r2-export-part").is_visible()
+        assert page.locator("#cp-r2l-transfer").is_visible()
+        assert page.locator("#cp-r2-test-transfer").is_visible()
+        # Normal action, then explicitly cancel before importing.
+        page.locator("#cp-r2l-transfer").click()
+        page.wait_for_function("AstralCPR2LTest.getStatus().workspaceVisible && AstralCPR2LTest.getStatus().hasPending")
+        frame=page.frame_locator("#cp-r4c-editor-frame")
+        frame.locator("#cp-r2-inbox").wait_for(state="visible")
+        first=page.evaluate("new URL(document.getElementById('cp-r4c-editor-frame').src).pathname")
+        assert first=="/suunnittelupoyta/"
+        page.locator("#cp-r4c-workspace-back").click()
+        page.locator("#cp-r2l-cancel").click()
+        page.wait_for_function("!AstralCPR2LTest.getStatus().embeddedWorkspace && !AstralCPR2LTest.getStatus().hasPending")
+        assert page.evaluate("sessionStorage.getItem('astral.cp-r2.pending.v1')") is None
+        # Diagnostic action, exact same existing controller and real importer.
+        page.locator("#cp-r2-test-transfer").click()
+        page.wait_for_function("AstralCPR2LTest.getStatus().workspaceVisible && AstralCPR2LTest.getStatus().hasPending")
+        assert page.evaluate("new URL(document.getElementById('cp-r4c-editor-frame').src).pathname")==first
+        assert page.locator("#cp-r4c-editor-frame").count()==1
+        frame=page.frame_locator("#cp-r4c-editor-frame")
+        frame.locator("#cp-r2-inbox").get_by_role("button",name="Luo muokattava 3D-kopio",exact=True).click()
+        frame.locator("#astral-maintenance-project-title").wait_for(state="visible")
+        assert frame.locator("#astral-maintenance-project-title").inner_text()=="Huolto – test-route-roller"
+        page.wait_for_function("!AstralCPR2LTest.getStatus().hasPending")
+        ticket_src=page.locator("#cp-r4c-editor-frame").get_attribute("src")
+        page.locator("#cp-r4c-workspace-back").click()
+        page.locator("#cp-r4c-resume").click()
+        assert page.locator("#cp-r4c-editor-frame").get_attribute("src")==ticket_src
+        assert frame.locator("#astral-maintenance-project-title").inner_text()=="Huolto – test-route-roller"
+        # Native return controller and the actual parent CP-R4c ACK handler.
+        frame.locator("#cp-r4b-return-trigger").click()
+        frame.locator("#cp-r3-return-button").click()
+        page.wait_for_function("AstralCPR2LTest.getStatus().returnReceived && !AstralCPR2LTest.getStatus().embeddedWorkspace")
+        assert page.evaluate("AstralCP209Maintenance.getStatus()")==original["status"]
+        assert page.evaluate("AstralCP209Maintenance.readDetachedPart()")==original["part"]
+        assert page.evaluate("window.__routeFixture")=={"popups":0,"installs":0}
+        assert not errors,errors
+        print("ROUTE-OWNER01b PASS normal and diagnostic buttons use same real CP-R4c embedded controller; cancel, resume, import and return ACK; synthetic source",flush=True)
+    finally:
+        page.close()
+
+
 def exercise_maintenance_identity(context):
     # Synthetic read-only CP209 fixture, actual production-format transport,
     # native importer, inspector, editor and return relay. No live reactor.
@@ -975,6 +1048,7 @@ def exercise_approved_skin(context, asset):
 
 
         exercise_maintenance_identity(isolated)
+        exercise_canonical_maintenance_route(isolated)
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
     finally:
