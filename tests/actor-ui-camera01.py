@@ -711,11 +711,30 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-right").click()
         assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
         probe.locator("#menu-core02-config").click()
+        ids=probe.evaluate("""()=>[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value))""")
+        assert len(set(ids))==38
+        fi=probe.evaluate("ids=>Object.fromEntries(ids.map(id=>[id,AstralMenuCore01.commandDescription(id)]))",ids)
+        probe.locator("#menu-core01-close").click()
+        # Real supported language entry, same isolated workspace and preferences.
+        probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1&lang=en")
+        probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded && AstralMenuCore01.status().uiOwner==='canvas'")
+        assert probe.evaluate("document.documentElement.lang")== "en"
+        assert probe.locator("#menu-core02-title").inner_text()=="Chalkboard"
+        en=probe.evaluate("ids=>Object.fromEntries(ids.map(id=>[id,AstralMenuCore01.commandDescription(id)]))",ids)
+        assert all(en[id] and en[id]!=fi[id] for id in ids)
+        probe.locator("#menu-core02-right").click()
+        assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
+        assert probe.locator("#menu-core02-config").inner_text()=="Edit toolbar"
+        probe.locator("#menu-core02-config").click()
+        probe.locator("#menu-core02-command-add").select_option("animate.route")
+        assert "Select a character" in probe.locator("#menu-core02-command-preview").inner_text()
+        assert probe.locator("#menu-core02-add").inner_text()=="Add"
+        assert probe.locator("#menu-core02-defaults").inner_text()=="Restore defaults"
         probe.locator("#menu-core02-defaults").click()
         probe.locator("#menu-core02-config-done").click()
         assert probe.locator("[data-command='camera.views']").inner_text()!="Oma näkymä"
         probe.locator("#menu-core01-close").click()
-        print("CMD-DESC01 PASS 38 descriptions, long press, original command ID, custom name, reload and reset",flush=True)
+        print("CMD-DESC01 PASS 38 FI/EN descriptions, English controls, long press, original command ID, custom name, reload, language switch and reset",flush=True)
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
     finally:
