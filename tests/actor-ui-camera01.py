@@ -1043,6 +1043,40 @@ def exercise_approved_skin(context, asset):
             probe.locator("#astral-anim-stop").click()
             assert probe.evaluate("AstralAnimator.scene().time")==0
             same_point(body_center(),expected[0])
+        # E2a: real native shader/CPU projection and menu controls during playback.
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.locator("#astral-anim-stop").click()
+        perspective=probe.evaluate("AstralBoard3D.getStatus().camera")
+        probe.locator("#astral-anim-play").click()
+        probe.wait_for_function("AstralAnimator.scene().playing && AstralAnimator.scene().time>0.1")
+        def select_projection(direction):
+            probe.locator("[data-root='camera']").click()
+            probe.locator("[data-command='camera.views']").click()
+            probe.locator("[data-projection='"+direction+"']").click()
+            probe.wait_for_function("document.getElementById('astral-architect-panel-d14n').hidden")
+        last_time=probe.evaluate("AstralAnimator.scene().time")
+        for direction,normal in (("front",[0,0,1]),("back",[0,0,-1]),("left",[-1,0,0]),("right",[1,0,0]),("top",[0,1,0]),("bottom",[0,-1,0])):
+            select_projection(direction)
+            probe.wait_for_function("d=>AstralProjectionE2.status().active && AstralProjectionE2.status().direction===d && AstralProjectionE2.gpu()?.active===1",arg=direction)
+            probe.wait_for_function("document.getElementById('astral-3d-canvas').inert")
+            values=probe.evaluate("""n=>{const P=AstralProjectionE2, a=P.project([0,0,0]), b=P.project(n),g=P.gpu();return {a,b,g,scene:AstralAnimator.scene()}}""",normal)
+            assert values["scene"]["playing"] and values["scene"]["time"]>=last_time,values["scene"]
+            last_time=values["scene"]["time"]
+            same_point(values["g"]["normal"],normal)
+            assert abs(values["a"]["x"]-values["b"]["x"])<1e-5 and abs(values["a"]["y"]-values["b"]["y"])<1e-5
+            assert abs(values["b"]["depth"]-values["a"]["depth"]-1)<1e-5
+        probe.set_viewport_size({"width":873,"height":393})
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.views']").click()
+        probe.locator("[data-projection-roll='1']").click()
+        probe.wait_for_function("AstralProjectionE2.status().roll===1 && AstralProjectionE2.gpu()?.active===1")
+        assert probe.evaluate("AstralAnimator.scene().playing")
+        select_projection("3d")
+        probe.wait_for_function("!AstralProjectionE2.status().active && !document.getElementById('astral-3d-canvas').inert")
+        assert probe.evaluate("AstralAnimator.scene().playing && AstralAnimator.scene().time>0")
+        assert probe.evaluate("AstralBoard3D.getStatus().camera")==perspective
+        probe.locator("#astral-anim-stop").click()
+        print("MENU-CORE02E2a PASS six native GPU/CPU orthographic views, live clock, 90 degree roll, restored perspective",flush=True)
         probe.locator("[data-root='animate']").click()
         probe.locator("[data-command='animate.workspace']").click()
         probe.wait_for_function("!AstralAnimator.scene().enabled && AstralMenuCore01.status().uiOwner==='canvas'")

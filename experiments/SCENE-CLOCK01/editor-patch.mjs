@@ -211,6 +211,7 @@ function installEditor() {
 
 import {verifyDiceFixture} from './test-dice01-regression.mjs';
 import {diceFixture} from './test-dice01.mjs';
+import {projection,VIEW_ANGLES} from './menu-core02-projection.mjs';
 const dir='dist/liitutaulu/';
 assert.equal(verifyDiceFixture(fs.readFileSync(dir+'xyz-skin.js','utf8')),true);
 // MENU-CORE02A4: publish only the verified original asset into the generated board.
@@ -1095,3 +1096,34 @@ patch('presentation-d16d.js',[[
  assert.ok(source.includes("open.addEventListener('click',()=>{if(setPresent(true)&&scene()?.entries?.length&&!scene()?.playing)animator()?.play?.();});"));
  console.log('STAB-RETURN02 generated D16D handler PASS 10 cases; explicit Watch preserved');
 }
+
+ // MENU-CORE02E2a: first real orthographic preview in the existing renderer.
+ // The same E1 math is embedded into the native IIFE, not a second canvas.
+ {
+  const basis='const e2Angles='+JSON.stringify(VIEW_ANGLES)+';const e2Projection=(()=>{const VIEW_ANGLES=e2Angles;const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);return ('+projection.toString()+');})();\n';
+  const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+  const replace=(a,b)=>{assert.equal(source.split(a).length,2,'E2a '+a);source=source.replace(a,()=>b);};
+  replace('function projectEndpoint(q){',basis+"let e2View=null,e2Last='front',e2Roll=0,e2Focus=[0,0,0],e2Distance=3.6,e2Zoom=1;\nfunction e2Scope(){return window.AstralMenuCorePilot===true&&window.AstralPresetScope==='dice'&&window.AstralPreviewStorageUI03b?.isolated===true;}\nfunction e2Projector(){\n const r=canvas.getBoundingClientRect();\n return e2View?e2Projection({direction:e2View,focus:e2Focus,distance:e2Distance,zoom:e2Zoom,width:r.width,height:r.height,left:r.left,top:r.top,roll:e2Roll}):null;\n}\nfunction e2Select(direction){\n if(!e2Scope()||!active||!loaded||!Object.hasOwn(e2Angles,direction)||actorUiToolOwnsPointer()||window.AstralMenuGyro?.status?.().enabled||window.AstralMenuGyro?.status?.().pending)return false;\n if(!e2View){\n  const r=canvas.getBoundingClientRect();if(!(r.width>0&&r.height>0))return false;\n  e2Focus=cameraFocus.slice();e2Zoom=1;\n  const route=window.AstralRoutesD07a?.coords?.('route:dice')||[];\n  const radius=Math.max(1,...route.map(p=>Math.hypot(...p.map((v,k)=>v-e2Focus[k]))))+1;\n  e2Distance=Math.max(cameraDistance,3.2*radius*r.height/Math.min(r.width,r.height)/.85);\n }\n e2View=direction;e2Last=direction;schedule();return true;\n}\nfunction e2Exit(){e2View=null;schedule();return true;}\nfunction e2Rotate(delta){if(!e2View||![-1,0,1].includes(delta))return false;e2Roll=delta===0?0:(e2Roll+delta+4)%4;schedule();return true;}\nfunction e2Gpu(){\n if(!gl||!program||!e2View)return null;\n const get=n=>gl.getUniform(program,gl.getUniformLocation(program,n));\n return {active:get('u_e2Active'),right:Array.from(get('u_e2Right')),up:Array.from(get('u_e2Up')),normal:Array.from(get('u_e2Normal')),focus:Array.from(get('u_e2Focus')),scale:get('u_e2Scale')};\n}\nif(e2Scope())window.AstralProjectionE2=Object.freeze({\n select:e2Select,exit:e2Exit,rotate:e2Rotate,\n status:()=>({active:!!e2View,direction:e2View||e2Last,roll:e2Roll,focus:e2Focus.slice(),distance:e2Distance,zoom:e2Zoom}),\n project:q=>e2View?e2Projector()?.project(q)||null:null,gpu:e2Gpu\n});\n"+'function projectEndpoint(q){\n  if(e2View){const p=e2Projector()?.project(q);if(p)return {...p,depth:3.6-e2Distance+p.depth};}');
+  replace('d14nPanel.append(d14nHeading,d14nHint,d14nRows);',"if(e2Scope()){\n d14nRows.replaceChildren();\n d14nHeading.textContent=en?'2D / 3D views':'2D / 3D -näkymät';\n for(const [id,fi,english] of [['front','Etu','Front'],['back','Taka','Back'],['left','Vasen','Left'],['right','Oikea','Right'],['top','Ylhäältä','Top'],['bottom','Alhaalta','Bottom']]){\n  const b=d14nButton(fi,english,()=>{if(e2Select(id)){d14nSay('2D-katselu · '+fi+' · muokkaus 3D-näkymässä','2D view · '+english+' · edit in 3D');d14nClose();}});\n  b.dataset.projection=id;b.style.minHeight='44px';\n }\n for(const [delta,fi,english] of [[1,'Kierrä ↻','Rotate ↻'],[-1,'Kierrä ↺','Rotate ↺'],[0,'Nollaa kierto','Reset rotation']]){\n  const b=d14nButton(fi,english,()=>{if(e2Rotate(delta))d14nClose();});b.dataset.projectionRoll=String(delta);b.style.minHeight='44px';\n }\n const back=d14nButton('3D','3D',()=>{e2Exit();d14nClose();});back.dataset.projection='3d';back.style.minHeight='44px';\n d14nButton('Sulje valikko','Close menu',d14nClose).style.minHeight='44px';\n}\n"+'d14nPanel.append(d14nHeading,d14nHint,d14nRows);');
+  replace("d14nPanel.hidden=false;d14nQuick.setAttribute('aria-expanded','true');","d14nPanel.hidden=false;d14nQuick.setAttribute('aria-expanded','true');if(e2Scope()){d14nSay('Valitse kohtisuora XYZ-katselusuunta tai palaa 3D:hen.','Choose an orthographic XYZ view or return to 3D.');return;}");
+  replace('function actorUiDrawAllowed(){return actorUiDrawPermission','function actorUiDrawAllowed(){return !e2View&&actorUiDrawPermission');
+  replace('function actorUiEnterDraw(){','function actorUiEnterDraw(){if(e2View)return false;');
+  const vsStart=source.indexOf('const vs=compile(gl.VERTEX_SHADER,'),vsEnd=source.indexOf('const fs=compile(gl.FRAGMENT_SHADER,',vsStart);
+  assert.ok(vsStart>=0&&vsEnd>vsStart,'E2a vertex shader bounds');
+  let vs=source.slice(vsStart,vsEnd);assert.equal(vs.split('void main(){').length,2,'E2a vertex shader entry');assert.ok(vs.includes('a_pos')&&vs.includes('a_col')&&vs.includes('u_aspect')&&vs.includes('v_col'));
+  vs=vs.replace('void main(){',()=>"uniform float u_e2Active,u_e2Scale;uniform vec3 u_e2Right,u_e2Up,u_e2Normal,u_e2Focus;void main(){if(u_e2Active>0.5){vec3 e2p=a_pos-u_e2Focus;gl_Position=vec4(dot(e2p,u_e2Right)*u_e2Scale/u_aspect,dot(e2p,u_e2Up)*u_e2Scale,-dot(e2p,u_e2Normal)/100.0,1.0);v_col=a_col;return;}");
+  source=source.slice(0,vsStart)+vs+source.slice(vsEnd);
+  const drawStart=source.indexOf('function draw(){'),drawEnd=source.indexOf('function drawSoftware(',drawStart);
+  assert.ok(drawStart>=0&&drawEnd>drawStart,'E2a draw bounds');
+  let draw=source.slice(drawStart,drawEnd);const drawCall=draw.match(/gl\.drawArrays\(gl\.TRIANGLES,[^;]+\);/g);assert.equal(drawCall?.length,1,'E2a native draw call');
+  draw=draw.replace(drawCall[0],()=>"const e2=e2Projector();\n  gl.uniform1f(gl.getUniformLocation(program,'u_e2Active'),e2?1:0);\n  if(e2){const basis=e2.basis();\n   for(const [name,value] of [['u_e2Right',basis.right],['u_e2Up',basis.up],['u_e2Normal',basis.normal],['u_e2Focus',e2Focus]])gl.uniform3fv(gl.getUniformLocation(program,name),new Float32Array(value));\n   gl.uniform1f(gl.getUniformLocation(program,'u_e2Scale'),3.2*e2Zoom/e2Distance);\n  }\n  "+drawCall[0]);
+  source=source.slice(0,drawStart)+draw+source.slice(drawEnd);
+  new vm.Script(source);fs.writeFileSync(file,source);
+ }
+ patch('ui01c.js',[
+  ["gateCanvases(selector||!!nativeLibrary", "gateCanvases(!!window.AstralProjectionE2?.status?.().active||selector||!!nativeLibrary"],
+  ["const cmd=P.menuCommand(id);if(!cmd)return null;\n  if(id==='camera.fullscreen')","const cmd=P.menuCommand(id);if(!cmd)return null;\n  const e2=window.AstralProjectionE2;if(e2?.status().active){if(id==='camera.free'||id==='camera.reset')return ()=>e2.exit();if(!['camera.views','camera.fullscreen'].includes(id))return null;}\n  if(id==='camera.fullscreen')"],
+  ["(handoffs.has(id)||id.startsWith('project.'))&&(nativeInput()?.drawArmed||nativeScene()?.playing", "(handoffs.has(id)||id.startsWith('project.'))&&(nativeInput()?.drawArmed||(nativeScene()?.playing&&!(id==='camera.views'&&window.AstralProjectionE2))"],
+  ["const text=imp?.busy?", "const text=window.AstralProjectionE2?.status().active?tr('2D-katselu','2D view'):imp?.busy?"]
+ ]);
+ console.log('MENU-CORE02E2a native orthographic preview wiring PASS syntax');
