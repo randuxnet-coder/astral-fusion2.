@@ -1975,16 +1975,22 @@ def exercise_pilot(page, context, draw, asset):
     page.wait_for_function("!AstralAnimator.scene().playing && AstralPresentationD16D.status().presenting")
     page.locator("#astral-d16d-play").click()
     page.wait_for_function("AstralAnimator.scene().playing")
+    before_return=page.evaluate("AstralAnimator.scene().time")
     page.locator("#astral-d16d-edit").click()
-    page.wait_for_function("!AstralPresentationD16D.status().presenting && !AstralAnimator.scene().playing && AstralMenuCore01.status().uiOwner==='native-workspace'")
+    page.wait_for_function("!AstralPresentationD16D.status().presenting && AstralAnimator.scene().playing && AstralMenuCore01.status().uiOwner==='native-workspace'")
     assert page.locator("#menu-core01-bar").is_visible()
     assert not page.locator("#astral-d16d-mini").is_visible()
     assert page.locator("#astral-animation-dock").is_visible()
+    assert page.evaluate("AstralAnimator.scene().time")>=before_return
+    # The native editing transport, not navigation, must pause playback.
+    page.locator("#astral-anim-play").click()
+    page.wait_for_function("!AstralAnimator.scene().playing")
+    assert page.evaluate("AstralAnimator.scene().time")>=before_return
     after=page.evaluate("AstralAnimator.scene()")
     assert after["entries"]==scene["entries"] and after["timeline"]==scene["timeline"],(scene,after)
     assert world_snapshot(page)==before,"Presentation changed saved world"
     stable(idle,page.evaluate(STATE))
-    print("MENU-CORE01V PASS native presentation, pause and return to editing "+str(page.viewport_size),flush=True)
+    print("FULLSCREEN01a PASS native presentation, view-only return while playing, explicit editing pause, unchanged world "+str(page.viewport_size),flush=True)
     page.locator("[data-root='animate']").click()
     page.locator("[data-command='animate.route']").click()
     page.wait_for_function("AstralAnimator.scene().mode==='route'")
