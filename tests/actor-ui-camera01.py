@@ -1122,6 +1122,101 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("!AstralProjectionE2.status().active")
         assert probe.evaluate("AstralAnimationBridge.entities()")==dice
         print("MENU-CORE02E2b PASS six real orthographic touch strokes, absolute XYZ depth, shared undo/redo, restored 3D",flush=True)
+        # E2c: select/magnet/transform/erase one actual freehand stroke;
+        # use existing native commands, not a second editor or direct insertion.
+        for width,height,direction,axis in ((393,873,"front",2),(873,393,"top",1)):
+            probe.set_viewport_size({"width":width,"height":height})
+            select_projection(direction)
+            probe.wait_for_function("AstralProjectionE2.status().editable && !document.getElementById('astral-3d-canvas').inert")
+            command("camera","camera.views")
+            depth=probe.locator("#astral-e2-depth")
+            depth.wait_for(state="visible")
+            depth.fill("0.85")
+            depth.press("Tab")
+            probe.wait_for_function("AstralProjectionE2.status().depth===.85")
+            probe.get_by_role("button",name="Sulje valikko",exact=True).click()
+            probe.wait_for_function("document.getElementById('astral-architect-panel-d14n').hidden")
+            initial=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")
+            command("edit","edit.free")
+            probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='free'")
+            # Locate an unobstructed area away from all projected die geometry.
+            spot=probe.wait_for_function("""() => {
+              const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect();
+              const pts=JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.flatMap(s=>s.points).map(p=>AstralProjectionE2.project(p));
+              const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y));
+              for(let y=r.top+35;y<r.bottom-65;y+=12)for(let x=r.left+35;x<r.right-110;x+=12){
+                if(!(y<minY-40||y>maxY+40||x+70<minX-40||x>maxX+40))continue;
+                if([0,20,40,60,70].every(dx=>[0,12,25].every(dy=>document.elementFromPoint(x+dx,y+dy)===c)))return {x,y};
+              }
+              return false;
+            }""",timeout=5000).json_value()
+            x,y=spot["x"],spot["y"]
+            touch(edit_client,"touchStart",(x,y))
+            touch(edit_client,"touchMove",(x+25,y+12))
+            touch(edit_client,"touchMove",(x+50,y+25))
+            touch(edit_client,"touchMove",(x+70,y+25))
+            touch(edit_client,"touchEnd")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n+1",arg=len(initial))
+            points=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")
+            assert len(points)>=3 and all(abs(q[axis]-.85)<1e-5 for q in points),points
+            probe.locator("#menu-core01-done").click()
+            command("edit","edit.magnet")
+            probe.wait_for_function("AstralChalkboardB13A.state().selecting && !document.getElementById('astral-3d-canvas').inert")
+            # Actual endpoint touch; all die geometry is more than one magnet radius away.
+            touch(edit_client,"touchStart",(x,y))
+            touch(edit_client,"touchEnd")
+            probe.wait_for_function("!AstralChalkboardB13A.state().selecting && AstralChalkboardB13A.state().point?.length===3")
+            same_point(probe.evaluate("AstralChalkboardB13A.state().point"),points[0])
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==initial+[points]
+            command("edit","edit.select")
+            probe.wait_for_function("AstralK055PSelection.status().armed && !document.getElementById('astral-3d-canvas').inert")
+            touch(edit_client,"touchStart",(x,y))
+            touch(edit_client,"touchEnd")
+            group=probe.locator("#astral-group-dialog")
+            group.wait_for(state="visible")
+            assert probe.evaluate("AstralK055PSelection.status().selectedObject")==len(initial)
+            group.get_by_role("button",name="Sulje",exact=True).first.click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+            command("edit","edit.transform")
+            group.wait_for(state="visible")
+            probe.locator("#k055n-dx").fill("0.2")
+            probe.locator("#k055n-dy").fill("0")
+            probe.locator("#k055n-dz").fill("0")
+            probe.locator("#k055n-preview").click()
+            probe.wait_for_function("AstralK055NScene.status().active")
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")==points
+            probe.locator("#k055n-apply").click()
+            probe.wait_for_function("!AstralK055NScene.status().active")
+            moved=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")
+            for old,new in zip(points,moved):
+                same_point(new,[old[0]+.2,old[1],old[2]])
+            group.get_by_role("button",name="Sulje",exact=True).first.click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+            select_projection("3d")
+            probe.wait_for_function("!AstralProjectionE2.status().active")
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")==moved
+            command("edit","edit.undo")
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")==points
+            command("edit","edit.redo")
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")==moved
+            command("edit","edit.undo")
+            select_projection(direction)
+            command("edit","edit.erase")
+            probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase'")
+            target=probe.evaluate("p=>AstralProjectionE2.project(p)",points[0])
+            probe.wait_for_function("p=>document.elementFromPoint(p.x,p.y)===document.getElementById('astral-3d-canvas')",arg=target)
+            touch(edit_client,"touchStart",(target["x"],target["y"]))
+            touch(edit_client,"touchEnd")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(initial))
+            probe.locator("#menu-core01-done").click()
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==initial
+            command("edit","edit.undo")
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.at(-1).points")==points
+            command("edit","edit.redo")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(initial))
+            select_projection("3d")
+            assert probe.evaluate("AstralAnimationBridge.entities()")==dice
+        print("MENU-CORE02E2c PASS real freehand, magnet, selection, transform, cross-view undo/redo, erasure, portrait and landscape",flush=True)
         probe.set_viewport_size({"width":393,"height":873})
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
