@@ -6,9 +6,9 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [06017846](https://github.com/randuxnet-coder/astral-fusion2./tree/06017846501a622900853b67bcceb158a18f8ece) · [CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46245146649) A2b; aiempi 0045ca24 38/38 |
+| Uusin tässä katselmoinnissa varmennettu lähde | [14521abe](https://github.com/randuxnet-coder/astral-fusion2./tree/14521abe6ba95eb993b4b238709b82466b23d437) · [CI A5c SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46253527343); 53/53 build, 7/7 browser, PERF, A5 geometria 6/6; otsikko-osumien diagnostiikka ei hyväksyntä |
 | Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–H; C: projektin nimi otsikossa, nimeämis- ja tallennusportti, testityöskentelykopiot; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
-| Omistajuussopimus (suunnitelma) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma) |
+| Omistajuussopimus (kesken) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma); 38/38 automaattista komentoa ei tarkoita täyttä OWN01-hyväksyntää; historialliset 21/38 varmennettu, 23/38 ehdokas; päivitä kattavuus |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
 | Ainoa priorisoitu työjono | [ROADMAP.md](ROADMAP.md) |
@@ -20,6 +20,8 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 | Viimeisin varmennettu tuotannon lähde | [864d7fb5](https://github.com/randuxnet-coder/astral-fusion2./tree/864d7fb5b831b0b65143b0a71075d13530078999) |
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
+
+**A5c – ajantasainen diagnostiikka:** 14521abe CI 46253527343 SUCCESS, loki job 141316908351: A5b:n 850×307 piirtoalue 109 px (aiemmin 70), 873×393 noin 182 px (aiemmin 152); kaikki kuusi rect-testiä PASS. Yläosan osumat ovat kuitenkin virheellisiä 873×393, 320×568, 1280×720 ja 850×307; nenää peittävät vanhat 2D/3D-ohjaimet, animaatiokytkin, D16Z-assistentti ja D16S-kytkin. Pysty 393×873 ja 412×915 nenä 3/3 osumaa oikein. Vasemmassa varauksessa myös observatorion allekirjoitus/back. Oikea/vasen/otsikko eivät vielä ole toimivia ohjelmoitavia palkkeja. Diagnostiikka ei ole hyväksyntätesti, vaikka CI on vihreä. Korjaa omistajuus yhteisellä koordinaattorilla; ei blanket-hideä, ei z-index-kilpaa. Testaa natiivien toimintojen paluu ennen vanhan ohjaimen piilotusta. Ei fyysistä tai tuotantojulkaisua.
 
 ## MENU-CORE02A5 – hyväksytty tausta varsinaisen editorin eristetyssä pilotissa
 
