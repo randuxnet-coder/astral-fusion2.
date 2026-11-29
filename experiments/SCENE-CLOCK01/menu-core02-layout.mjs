@@ -14,7 +14,8 @@ export function menuCore02Layout(width,height){
  const title=target(576,55,titleW,titleH,0,h-titleH-noseH);
  const nose=target(576,204,Math.max(44,44*s),noseH,title.top+title.height,h-noseH);
  // Use a whole CSS pixel border width: browsers round fractional border widths.
- const margin=Math.round(Math.max(8,Math.min(24,width*.025)));
+ // Reserve more usable canvas in short landscape stages without shrinking touch targets.
+ const margin=Math.round(Math.max(8,Math.min(24,width*.025,height*.035)));
  const frame=rect(margin,h,width-2*margin,height-h-margin);
  const canvas=rect(frame.left+margin,frame.top+margin,frame.width-2*margin,frame.height-2*margin);
  if(canvas.width<100||canvas.height<64)return null;
