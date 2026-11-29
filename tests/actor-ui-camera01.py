@@ -561,7 +561,7 @@ def exercise_pilot(page, context, draw, asset):
     print("MENU-CORE01E empty workspace startup PASS "+json.dumps(boot),flush=True)
     page.evaluate(OWN_INSTALL)
     ownership_snapshot(page,"startup")
-    assert page.locator("#menu-core01-bar button").count()==5
+    assert page.locator("#menu-core01-bar button").count()==6
     page.wait_for_function("!document.querySelector('[data-root=models]').disabled && !document.querySelector('[data-root=animate]').disabled")
     assert not page.locator("#menu-core01-panel").is_visible()
     # The pilot has reserved layout space; it is not painted over the stage.
@@ -1686,6 +1686,65 @@ def exercise_pilot(page, context, draw, asset):
     finally:
         third.close()
     print("PROJECT-STORE01C PASS >5MiB IndexedDB packet, reload and preserved legacy migration "+str(page.viewport_size),flush=True)
+    # X: all five project commands through the shared menu, native controls,
+    # actual file chooser and confirmed clear/recover (not API-only shortcuts).
+    page.wait_for_function("!document.querySelector('[data-root=project]').disabled")
+    if page.evaluate("AstralAnimator.scene().enabled"):
+        page.locator("[data-root='animate']").click()
+        page.locator("[data-command='animate.workspace']").click()
+        page.wait_for_function("!AstralAnimator.scene().enabled")
+    before=world_snapshot(page)
+    page.locator("[data-root='project']").click()
+    assert page.locator("[data-command^='project.']").count()==5
+    page.locator("[data-command='project.library']").click()
+    native=page.locator("#astral-d16zk-project-library")
+    native.wait_for(state="visible")
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+    assert world_snapshot(page)==before
+    page.locator("#menu-core01-project-close").click()
+    native.wait_for(state="hidden")
+    page.locator("[data-root='project']").click()
+    page.locator("[data-command='project.save']").click()
+    page.locator("#astral-d16zk-project-name").fill("Valikkotallennus")
+    page.locator("#astral-d16zk-save").click()
+    page.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Valikkotallennus')")
+    assert world_snapshot(page)==before
+    page.locator("#menu-core01-project-close").click()
+    page.locator("[data-root='project']").click()
+    with page.expect_file_chooser() as chooser:
+        page.locator("[data-command='project.import']").click()
+    chooser.value.set_files({"name":"valikko.json","mimeType":"application/json","buffer":json.dumps(packet).encode()})
+    page.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).length===4")
+    assert world_snapshot(page)==before
+    page.locator("#menu-core01-project-close").click()
+    page.locator("[data-root='project']").click()
+    page.locator("[data-command='project.clear']").click()
+    page.locator("#k054-dialog").wait_for(state="visible")
+    page.locator("#k054-cancel").click()
+    assert world_snapshot(page)==before
+    page.locator("[data-root='project']").click()
+    page.locator("[data-command='project.clear']").click()
+    with page.expect_navigation():
+        page.locator("#k054-skip").click()
+    page.wait_for_function("window.AstralMenuCore01 && AstralBoard3D.getStatus().loaded")
+    assert page.evaluate("AstralBoard3D.getStatus().strokes")==0
+    assert page.evaluate("AstralAnimator.scene().entries.length")==0
+    assert page.evaluate("async()=> (await AstralProjectLibraryD16ZK.list()).length")==4
+    page.locator("[data-root='project']").click()
+    page.once("dialog",lambda dialog:dialog.dismiss())
+    page.locator("[data-command='project.recover']").click()
+    assert page.evaluate("AstralBoard3D.getStatus().strokes")==0
+    page.locator("#menu-core01-project-close").click()
+    page.locator("[data-root='project']").click()
+    page.once("dialog",lambda dialog:dialog.accept())
+    with page.expect_navigation():
+        page.locator("[data-command='project.recover']").click()
+    page.wait_for_function("window.AstralMenuCore01 && AstralBoard3D.getStatus().loaded")
+    page.wait_for_function("k=>Astral3MFD12.hasData(k)",arg=key)
+    assert page.evaluate("AstralBoard3D.getStatus().strokes")==before["strokes"]
+    assert page.evaluate("AstralAnimator.scene().entries.map(e=>e.id)")==before["actors"]
+    assert page.evaluate("AstralRoutesD07a.serialize()")==before["routes"]
+    print("MENU-CORE01X PASS all five project menu commands, safe clear and full recovery "+str(page.viewport_size),flush=True)
     assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
