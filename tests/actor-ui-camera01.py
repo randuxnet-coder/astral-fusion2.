@@ -251,6 +251,9 @@ def exercise(page, context, rabbit, return_path="top"):
     open_native_editor(page)
     if rabbit:
         page.wait_for_function("AstralAnimator.scene().mode==='test'")
+        page.wait_for_function("window.AstralPresetWorkspace?.status()?.preset==='rabbit'")
+        identity=page.evaluate("AstralPresetWorkspace.status()")
+        assert identity["name"] in ("Pupujen testaus","Rabbit test") and identity["id"]
         result=page.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
         assert result["added"]==1 and result["reason"]=="ok",result
     if not rabbit:
@@ -346,11 +349,21 @@ def exercise(page, context, rabbit, return_path="top"):
         assert page.evaluate("!AstralActorUiCamera01.status().drawArmed")
         # No native vehicle was created by merely choosing a preset.
         assert page.evaluate("AstralUfoD17A.status().parts")==0
+        page.wait_for_function("window.AstralPresetWorkspace?.status()?.preset==='vehicle' && window.AstralProjectLibraryD16ZK?.working()")
+        identity=page.evaluate("AstralPresetWorkspace.status()")
+        assert identity["name"] in ("Ajoneuvo · 3D","Vehicle · 3D") and identity["id"]
+        assert page.evaluate("AstralProjectLibraryD16ZK.working()")=={"id":identity["id"],"name":identity["name"]}
+        page.reload()
+        page.wait_for_function("window.AstralPresetWorkspace?.status()?.preset==='vehicle' && window.AstralBoard3D?.getStatus().loaded")
+        assert page.evaluate("AstralPresetWorkspace.status()")==identity
+        assert page.evaluate("AstralUfoD17A.status().parts")==0
         page.locator("#astral-preset-toggle").click()
         page.locator("#astral-preset-back").click()
         page.wait_for_url(source_url)
         page.wait_for_function("window.AstralActorUiCamera01 && AstralBoard3D.getStatus().loaded")
         assert page.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==saved
+        assert page.evaluate("!window.AstralPresetWorkspace")
+        print("MENU-CORE02C3a PASS registered preset identity, reload and return to original workspace",flush=True)
         print("ACTOR-UI-PRESET01 PASS modal selection and isolated round trip",flush=True)
     else:
         page.evaluate("AstralAnimator.play()")
