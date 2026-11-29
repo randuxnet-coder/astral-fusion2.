@@ -1214,3 +1214,10 @@ patch('d17s-circus.js',[
 patch('d16zk-project-library.js',[
  ["if((await packets.list()).some(p=>p.id===identity.id))return {ok:true,existing:true};\n    const board=window.AstralBoard3D?.getStatus?.(),scene=window.AstralAnimator?.scene?.();","const board=window.AstralBoard3D?.getStatus?.(),scene=window.AstralAnimator?.scene?.();\n    if((await packets.list()).some(p=>p.id===identity.id)){\n     if(board?.active&&board.loaded&&!board.strokes&&!scene?.entries?.length&&!board.saveError)return await atomicRestore(await get(identity.id));\n     return {ok:true,existing:true};\n    }"]
 ]);
+
+// OWN01-UNIFIED01a: retire audited launch chrome, preserve the native command targets, give the model panel exclusive input ownership in the new skin.
+patch('ui01c.js',[
+ ["const nativeLibraries=[['astral-d16s-toggle'","const nativeLibraries=[...(document.body.classList.contains('menu-core02-unified')?[['menu-core01-model-close','k04h-panel']]:[]),['astral-d16s-toggle'"],
+ ["if(desk?.getClientRects().length&&getComputedStyle(desk).display!=='none'&&!window.AstralK04W?.state?.().edit&&edit?.getClientRects().length)edit.click();","if(desk?.getClientRects().length&&getComputedStyle(desk).display!=='none'&&!window.AstralK04W?.state?.().edit&&edit&&(document.body.classList.contains('menu-core02-unified')||edit.getClientRects().length))edit.click();"],
+ ["#menu-core01-bar{display:grid;","body#astral-3d-active.menu-core01-pilot.menu-core02-unified :is(#astral-d16h-head,#astral-d16h-menu,#astral-close-menus,#astral-preset-launcher,#k04w-desk > div:has(> #k04w-title)){display:none!important;pointer-events:none!important}\n #menu-core01-bar{display:grid;"]
+]);

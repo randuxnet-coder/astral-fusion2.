@@ -794,7 +794,7 @@ def exercise_approved_skin(context, asset):
               const rect=e=>e.getBoundingClientRect();
               const stage=rect($('stage')),status=rect($('menu-core01-status')),bar=rect($('menu-core01-bar'));
               const buttons=[...$('menu-core01-status').querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length);
-              const retired=['cz-top','cz-dock','k055j-bar','board-3d-choice'].map(id=>{const e=$(id);return {id,parent:e?.parentElement?.id||'',display:e?getComputedStyle(e).display:'absent',visible:!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'}});
+              const retired=['cz-top','cz-dock','k055j-bar','board-3d-choice','astral-d16h-head','astral-d16h-menu','astral-close-menus','astral-preset-launcher','k04w-title','k04w-projects','k04w-edit'].map(id=>{const e=$(id);return {id,parent:e?.parentElement?.id||'',display:e?getComputedStyle(e).display:'absent',visible:!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'}});
               const hidden=retired.every(e=>!e.visible);
               return {hidden,retired,stageBottom:stage.bottom,statusTop:status.top,statusBottom:status.bottom,barTop:bar.top,barBottom:bar.bottom,viewport:innerHeight,
                 buttons:buttons.map(e=>{const r=rect(e);return {id:e.id,contained:r.top>=status.top-1&&r.bottom<=status.bottom+1&&r.left>=status.left-1&&r.right<=status.right+1,height:r.height,hit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('button')===e,bg:getComputedStyle(e).backgroundColor}})};
@@ -810,6 +810,25 @@ def exercise_approved_skin(context, asset):
             assert probe.evaluate("AstralMenuCore01.status().uiOwner==='canvas' && AstralMenuCore02Skin.status().active && !document.getElementById('astral-3d-canvas').inert")
             assert probe.locator("#cz-top").is_hidden()
             print("MENU-CORE02E2f legacy selector unavailable in approved skin PASS "+str((w,h)),flush=True)
+            # OWN01-UNIFIED01a: model panel is a single explicit owner,
+            # never a legacy header or a second global close button.
+            probe.locator("[data-root='models']").click()
+            probe.locator("[data-command='models.library']").click()
+            probe.wait_for_function("!document.getElementById('k04h-panel').hidden && AstralMenuCore01.status().uiOwner==='native-panel' && document.getElementById('astral-3d-canvas').inert")
+            assert probe.locator("#astral-d16h-head").is_hidden()
+            assert probe.locator("#astral-close-menus").is_hidden()
+            assert probe.locator("#k04w-title").is_hidden()
+            assert not probe.locator("#menu-core01-panel").is_visible()
+            probe.locator("#astral-d16z-model-close").click()
+            probe.wait_for_function("document.getElementById('k04h-panel').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+            probe.locator("[data-root='models']").click()
+            probe.locator("[data-command='models.library']").click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='native-panel'")
+            probe.locator("[data-root='camera']").click()
+            probe.wait_for_function("document.getElementById('k04h-panel').hidden && document.getElementById('menu-core01-panel').open")
+            probe.locator("#menu-core01-close").click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
+            print("OWN01-UNIFIED01a PASS native model panel owner, retired launch chrome, close and handoff "+str((w,h)),flush=True)
 
             # B1: quick commands use the same coordinator, never a new editor.
             probe.locator("#menu-core02-quick-toggle").click()
