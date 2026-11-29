@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.7 · 29.11.2026
+Versio 1.8 · 29.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
@@ -56,7 +56,7 @@ Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astr
 
 ## 3. Yksi yhteinen priorisoitu työjono
 
-MENU-CORE02 on ACTOR-UI:n hyväksytty jatko, ei uusi rinnakkainen prioriteettijono. Toteutusjärjestys A–H on [pysyvässä toteutussuunnitelmassa](MENU-CORE02.md).
+MENU-CORE02 on ACTOR-UI:n hyväksytty jatko, ei uusi rinnakkainen prioriteettijono. C sisältää hyväksytyn projektin nimeämisportin, testityöskentelykopiot ja projektin nimen otsikkona. Toteutusjärjestys A–H on [pysyvässä toteutussuunnitelmassa](MENU-CORE02.md).
 
 Kaikki 24 tavoitetta samassa järjestyksessä (22 alkuperäistä ja kaksi tallennuksen jatkotehtävää). Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. ACTOR-UI:n RETURN-diagnoosi ja STAB-BOOT02:n erilliset regressioportit läpäisty. Seuraava rajaus: omistajuussopimus ja MENU-CORE01:n jäljellä olevat regressiot, erityisesti normaalin kaupungin kameraeleet ja muut tallennettavat objektityypit; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → tallennuskapasiteetti ja kaatumiskestävyys → nivelmoottori. Käyttäjän päätös 29.11.: viimeistele ensin MENU-CORE01 (38/38 automaattisesti saavutettu, puhelintesti avoin) ja hyväksytty [MENU-CORE02](MENU-CORE02.md) A–H; yksi valikkorekisteri, ei päällekkäisiä valikoita; älä aloita uusia sivutehtäviä ilman perusteltua välttämätöntä riippuvuutta. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
 

@@ -7,7 +7,7 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 | Kohde | Linkki |
 |---|---|
 | Uusin tässä katselmoinnissa varmennettu lähde | [0045ca24](https://github.com/randuxnet-coder/astral-fusion2./tree/0045ca248f83c3c89702dcc7c9d99f8ebc198add) · [CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46236770028) 38/38 |
-| Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–H; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
+| Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–H; C: projektin nimi otsikossa, nimeämis- ja tallennusportti, testityöskentelykopiot; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
 | Omistajuussopimus (suunnitelma) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
