@@ -1106,6 +1106,76 @@ def exercise_approved_skin(context, asset):
         assert world_snapshot(probe)==ordinary_original
         print("MENU-CORE02E2d PASS named project, real 2D XYZ touch, camera pan/zoom, quick toggle, save/open/reload, original preserved",flush=True)
 
+        # TEST-DICE-NATIVE01a: build the cube wireframe using visible editor
+        # commands and real touch events. Read-only projections locate XYZ
+        # endpoints; no direct stroke insertion, storage writes or preset load.
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.library']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – oma luontitesti")
+        probe.locator("#menu-core02-new-project").click()
+        probe.wait_for_function("AstralProjectLibraryD16ZK.working()?.name==='Noppa – oma luontitesti' && AstralBoard3D.getStatus().loaded && AstralMenuCore01.status().uiOwner==='canvas'")
+        assert probe.evaluate("AstralBoard3D.getStatus().strokes")==0
+        native_client=isolated.new_cdp_session(probe)
+        half=.4
+        expected=[]
+        def native_depth(direction,depth):
+            probe.locator("[data-root='camera']").click()
+            probe.locator("[data-command='camera.views']").click()
+            probe.locator("[data-projection='"+direction+"']").click()
+            probe.wait_for_function("d=>AstralProjectionE2.status().active && AstralProjectionE2.status().direction===d",arg=direction)
+            probe.locator("[data-root='camera']").click()
+            probe.locator("[data-command='camera.views']").click()
+            field=probe.locator("#astral-e2-depth")
+            field.fill(str(depth))
+            field.press("Tab")
+            probe.wait_for_function("d=>Math.abs(AstralProjectionE2.status().depth-d)<1e-6",arg=depth)
+            probe.get_by_role("button",name="Sulje valikko",exact=True).click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+        def native_edge(a,b):
+            probe.locator("[data-root='edit']").click()
+            probe.locator("[data-command='edit.line']").click()
+            probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+            endpoints=probe.wait_for_function("""qs=>{const c=document.getElementById('astral-3d-canvas'),p=qs.map(q=>AstralProjectionE2.project(q));return p.every(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&document.elementFromPoint(v.x,v.y)===c)?p:false;}""",arg=[a,b],timeout=5000).json_value()
+            p,q=endpoints
+            touch(native_client,"touchStart",(p["x"],p["y"]))
+            touch(native_client,"touchMove",((p["x"]+q["x"])/2,(p["y"]+q["y"])/2))
+            touch(native_client,"touchMove",(q["x"],q["y"]))
+            touch(native_client,"touchEnd")
+            expected.append([a,b])
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(expected))
+            probe.locator("#menu-core01-done").click()
+        for z in (-half,half):
+            native_depth("front",z)
+            corners=[[-half,-half,z],[half,-half,z],[half,half,z],[-half,half,z]]
+            for i in range(4):
+                native_edge(corners[i],corners[(i+1)%4])
+        for y in (-half,half):
+            native_depth("top",y)
+            for x in (-half,half):
+                native_edge([x,y,-half],[x,y,half])
+        actual=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")
+        assert len(actual)==12 and all(len(s)==2 for s in actual),actual
+        for edge,wanted in zip(actual,expected):
+            for point,target in zip(edge,wanted):
+                assert max(abs(v-w) for v,w in zip(point,target))<.025,(point,target)
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("!AstralProjectionE2.status().active")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==actual
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – 12 XYZ-särmää")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – 12 XYZ-särmää')")
+        probe.locator("#menu-core01-project-close").click()
+        # Restore the parent with the existing library mechanism; the new
+        # cube remains a separate named snapshot, never the reference dice.
+        restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
+        assert restored["ok"],restored
+        probe.reload()
+        probe.wait_for_function("AstralProjectLibraryD16ZK.working()?.name==='testi1' && AstralBoard3D.getStatus().loaded")
+        assert world_snapshot(probe)==ordinary_original
+        print("TEST-DICE-NATIVE01a PASS 12 cube edges from blank named project using actual UI touch, XYZ projection and save; reference untouched",flush=True)
+
         # C3b: same real menu/skin on an isolated preset. Retain the named
         # parent workspace and its snapshots; no automatic object insertion.
         probe.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralMenuCore02Skin?.status().active")
