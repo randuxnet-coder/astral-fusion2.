@@ -8,6 +8,7 @@ import {boardArchive} from './board-archive.mjs';
 import {createProjectStorage} from './project-storage.mjs';
 import {createProjectPackets} from './project-packets.mjs';
 import {verifyMenuCore02Layout} from './menu-core02-layout-test.mjs';
+import {APPROVED_IMAGE,menuCore02Layout} from './menu-core02-layout.mjs';
 const approvedMenuCore02AssetReady=verifyMenuCore02Layout();
 
 function installEditor() {
@@ -232,6 +233,74 @@ function patch(name,edits) {
 const runtime='(()=>{'+[schedule,ownership,arrange,boardArchive,installEditor].map(f=>f.toString()).join('\n')+'\ninstallEditor();})();';
 new vm.Script(runtime);
 patch('index.html',[['</body>','<script>'+runtime+'</script></body>']]);
+
+
+ // A5: visual-only skin for the explicitly isolated MENU-CORE01 pilot.
+ // Keep the original stage, board-wrap, renderer, input handlers and menu.
+ function installMenuCore02Skin(){
+   if(!window.AstralMenuCorePilot||new URLSearchParams(location.search).get('menuSkin')!=='1')return;
+   const stage=document.getElementById('stage'),wrap=document.getElementById('board-wrap');
+   if(!stage||!wrap)return;
+   const image=new Image();
+   image.src='./menu-core02-approved.webp';
+   image.onload=()=>{
+     if(image.naturalWidth!==APPROVED_IMAGE.width||image.naturalHeight!==APPROVED_IMAGE.height)return;
+     // Offscreen bitmap crops only; no extra scene or rendering engine.
+     function crop(top,height){
+       const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=height;
+       c.getContext('2d').drawImage(image,0,top,c.width,height,0,0,c.width,height);
+       return 'url("'+c.toDataURL('image/webp',0.95)+'")';
+     }
+     const header=document.createElement('div'),frame=document.createElement('div');
+     header.id='menu-core02-header';frame.id='menu-core02-frame';
+     header.setAttribute('aria-hidden','true');frame.setAttribute('aria-hidden','true');
+     Object.assign(header.style,{position:'absolute',pointerEvents:'none',backgroundImage:crop(0,APPROVED_IMAGE.headerHeight),backgroundSize:'100% 100%',zIndex:'0'});
+     Object.assign(frame.style,{position:'absolute',pointerEvents:'none',boxSizing:'border-box',borderStyle:'solid',borderImageSource:crop(250,image.naturalHeight-250),borderImageSlice:'85 75 84 75',borderImageRepeat:'round',zIndex:'0'});
+     stage.prepend(frame,header);
+     const title=document.createElement('div');title.id='menu-core02-title';
+     title.textContent=document.documentElement.lang==='en'?'Chalkboard':'Liitutaulu';
+     Object.assign(title.style,{position:'absolute',pointerEvents:'none',display:'grid',placeItems:'center',color:'#fff0d0',font:'600 12px system-ui',textShadow:'0 1px 5px #000',whiteSpace:'nowrap',overflow:'hidden',zIndex:'1'});
+     stage.append(title);
+     const style=document.createElement('style');style.textContent=
+       '#stage.menu-core02-skin #background{visibility:hidden!important}'+
+       '#stage.menu-core02-skin #board-wrap{position:absolute!important;left:var(--mc02-x)!important;top:var(--mc02-y)!important;width:var(--mc02-w)!important;height:var(--mc02-h)!important;right:auto!important;bottom:auto!important;border:0!important;border-radius:0!important;box-sizing:border-box!important}'+
+       '#stage.menu-core02-skin :is(#rabbit,#nose){position:absolute!important;left:var(--mc02-hx)!important;top:var(--mc02-hy)!important;width:var(--mc02-hw)!important;height:var(--mc02-hh)!important;min-width:0!important;min-height:0!important;right:auto!important;bottom:auto!important}'+
+       '#stage:not(.menu-core02-skin) :is(#menu-core02-header,#menu-core02-frame,#menu-core02-title){display:none!important}';
+     document.head.append(style);
+     const put=(el,r)=>{Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})};
+     let last='',layout=null;
+     const keys=['x','y','w','h'],rectValues=r=>[r.left,r.top,r.width,r.height];
+     const apply=()=>{
+       const q=menuCore02Layout(stage.clientWidth,stage.clientHeight);
+       const active=!!q&&!document.body.classList.contains('astral-d16d-present');
+       const signature=active?JSON.stringify([stage.clientWidth,stage.clientHeight]):'inactive';
+       if(signature===last)return;last=signature;
+       layout=active?q:null;stage.classList.toggle('menu-core02-skin',active);
+       if(active){
+         put(header,q.image);put(frame,q.frame);put(title,q.title);
+         frame.style.borderWidth=(q.canvas.left-q.frame.left)+'px';
+         rectValues(q.canvas).forEach((v,i)=>stage.style.setProperty('--mc02-'+keys[i],v+'px'));
+         for(const id of ['rabbit','nose']){
+           const el=document.getElementById(id);if(el)rectValues(q[id]).forEach((v,i)=>el.style.setProperty('--mc02-h'+keys[i],v+'px'));
+         }
+       }
+       // Native canvas measures its existing wrapper on resize.
+       window.dispatchEvent(new Event('resize'));
+     };
+     new ResizeObserver(apply).observe(stage);
+     new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']});
+     window.AstralMenuCore02Skin=Object.freeze({status:()=>({active:!!layout,layout})});
+     apply();
+   };
+   image.onerror=()=>console.error('MENU-CORE02: approved skin asset unavailable');
+ }
+
+if(approvedMenuCore02AssetReady){
+ const skinRuntime='(()=>{const APPROVED_IMAGE='+JSON.stringify(APPROVED_IMAGE)+';'+menuCore02Layout.toString()+';'+installMenuCore02Skin.toString()+';const start=()=>requestAnimationFrame(installMenuCore02Skin);if(document.readyState==="complete")start();else window.addEventListener("load",start,{once:true});})();';
+ new vm.Script(skinRuntime);
+ patch('index.html',[['</body>','<script>'+skinRuntime+'</script></body>']]);
+}
+
 patch('animator-d05a.js',[
   ['window.AstralClock07?.duration() ||','window.AstralClock07?.duration() ?? ('],
   ['?.length?.(timeline)||12;}','?.length?.(timeline)||12);}'],
