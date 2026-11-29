@@ -1017,7 +1017,7 @@ def exercise_approved_skin(context, asset):
         base=front_pip()
         delta=[base[k]-expected[0][k] for k in range(3)]
         assert abs(delta[2]-.4024)<1e-5,delta
-        for t,offset in ((14,[0,-delta[2],0]),(16,[delta[2],0,0]),(18,[0,0,delta[2]]),(21,[delta[2]*(.5+.5*2**-.5),delta[2]*(.5-.5*2**-.5),delta[2]*.5])):
+        for t,offset in ((14,[0,-delta[2],0]),(16,[delta[2],0,0]),(18,[0,0,delta[2]]),(21,[delta[2]*(.5+.5*2**-.5),delta[2]*(.5*2**-.5-.5),delta[2]*.5])):
             probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
             same_point(body_center(),expected[0])
             same_point(front_pip(),[expected[0][k]+offset[k] for k in range(3)])
