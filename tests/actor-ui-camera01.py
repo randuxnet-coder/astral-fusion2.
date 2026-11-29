@@ -1521,7 +1521,11 @@ def exercise_pilot(page, context, draw):
     with page.expect_file_chooser() as invalid:
         page.locator("[data-command='models.import3mf']").click()
     invalid.value.set_files({"name":"invalid.3mf","mimeType":"application/zip","buffer":b"invalid"})
-    page.wait_for_function("!AstralMenuImport3MF.status().busy && AstralMenuImport3MF.status().result?.ok===false")
+    page.wait_for_function("!AstralMenuImport3MF.status().busy && AstralMenuImport3MF.status().result!==null")
+    rejected=page.evaluate("AstralMenuImport3MF.status().result")
+    print("MENU-CORE01W1 invalid archive "+json.dumps(rejected,ensure_ascii=False),flush=True)
+    assert rejected["ok"] is False and "3MF-tiedoston koko ei kelpaa" in rejected.get("error",""),rejected
+    assert page.evaluate("typeof window.fflate?.unzipSync==='function'"),"Local ZIP reader did not load"
     assert page.evaluate("Astral3MFD12.status()")==initial
     assert world_snapshot(page)==before
     stable(idle,page.evaluate(STATE))
@@ -1542,8 +1546,19 @@ def exercise_pilot(page, context, draw):
     with page.expect_file_chooser() as chosen:
         page.locator("[data-command='models.import3mf']").click()
     chosen.value.set_files({"name":"tetraedri.3mf","mimeType":"application/zip","buffer":archive.getvalue()})
-    page.wait_for_function("!AstralMenuImport3MF.status().busy && AstralMenuImport3MF.status().result?.ok===true")
+    try:
+        page.wait_for_function("!AstralMenuImport3MF.status().busy && AstralMenuImport3MF.status().result!==null")
+    finally:
+        print("MENU-CORE01W1 import outcome "+json.dumps(page.evaluate("""() => ({
+            import:AstralMenuImport3MF.status(),mesh:Astral3MFD12.status(),
+            zipReady:typeof window.fflate?.unzipSync==='function',
+            notice:document.getElementById('astral-3mf-status')?.textContent,
+            board:AstralBoard3D.getStatus(),
+            library:document.getElementById('astral-assembly-select')?.options.length
+        })"""),ensure_ascii=False),flush=True)
     result=page.evaluate("AstralMenuImport3MF.status().result")
+    assert result["ok"] is True,result
+    page.wait_for_function("!document.getElementById('astral-3d-canvas').inert")
     assert result["parts"]==1 and result["triangles"]==4 and result["dimensionsMM"]==[10,10,10],result
     after=world_snapshot(page)
     assert after["strokes"]==before["strokes"]+1

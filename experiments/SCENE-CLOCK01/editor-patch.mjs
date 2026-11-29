@@ -590,6 +590,23 @@ patch('02cz-3d.js',[
  ["if(!active||!gyroEnabled)return;","if(!active||!gyroEnabled)return;\n  if(window.AstralMenuCorePilot&&!['canvas','native-workspace'].includes(document.body.dataset.menuCore01Owner))return;"],
  ["if(document.hidden){stopPlay();gyroEnabled=false;","if(document.hidden){stopPlay();if(window.AstralMenuCorePilot)menuGyroCancel();gyroEnabled=false;"]
 ]);
+// MENU-CORE01W1: D12 loads a local ZIP reader dynamically, so HTML-only
+// resource checks cannot catch a missing runtime asset. Bundle the exact
+// npm release already named in D12, including its MIT license.
+{
+ const root='node_modules/fflate/';
+ const pkg=JSON.parse(fs.readFileSync(root+'package.json','utf8'));
+ assert.equal(pkg.version,'0.8.3','3MF ZIP dependency version');
+ const target=dir+'vendor/';
+ fs.mkdirSync(target,{recursive:true});
+ fs.copyFileSync(root+'umd/index.js',target+'fflate-0.8.3.umd.js');
+ fs.copyFileSync(root+'LICENSE',target+'fflate-LICENSE.txt');
+ const lib=fs.readFileSync(target+'fflate-0.8.3.umd.js','utf8');
+ const result=vm.runInNewContext(lib+'\n;Array.from(fflate.unzipSync(fflate.zipSync({"3D/3dmodel.model":new Uint8Array([3,7,11])}))["3D/3dmodel.model"])',{});
+ assert.deepEqual(Array.from(result),[3,7,11],'3MF browser ZIP bundle round trip');
+ assert.ok(fs.readFileSync(dir+'three-mf-d12.js','utf8').includes('./vendor/fflate-0.8.3.umd.js'));
+ console.log('MENU-CORE01W1 local fflate 0.8.3 and ZIP round trip PASS');
+}
 // MENU-CORE01W: existing browser file chooser and exact mesh importer; isolate the pilot print library too.
 patch('02cz-3d.js',[
  ["const req=indexedDB.open('astral.puzzle.parts.v1',1);","const req=indexedDB.open(window.AstralMenuCorePilot?'astral.puzzle.parts.menuCore01.v1':'astral.puzzle.parts.v1',1);"],
