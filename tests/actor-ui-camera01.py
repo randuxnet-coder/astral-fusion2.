@@ -584,6 +584,65 @@ def exercise_root_labels(context):
             probe.close()
 
 
+def exercise_maintenance_identity(context):
+    # Synthetic read-only CP209 fixture, actual production-format transport,
+    # native importer, inspector, editor and return relay. No live reactor.
+    page=context.new_page()
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    fixture=ORIGIN+"/__maintenance-fixture"
+    page.route(fixture,lambda route:route.fulfill(content_type="text/html",body="<!doctype html><title>CP209 test fixture</title>"))
+    ticket="cp209:menu-core02c4b-fixture-001"
+    key="astral.menuCore02.maintenanceWorking.v1"
+    try:
+        page.goto(fixture)
+        original=page.evaluate("""async ({ticket,key})=>{
+            const {createOutboundTransfer}=await import('/cp-r2/astral-huolto-siirto-v1.mjs');
+            const {stageTransfer}=await import('/cp-r2/transport.mjs');
+            const part={id:'test-roller',geometryId:'test-geometry',mount:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],coordinateSystem:'xyz',units:'source-model-units'},mesh:[{name:'test-mesh',points:[[0,0,0],[1,0,0],[0,1,0]],edges:[[0,1],[1,2],[2,0]],faces:[[0,1,2]]}],connections:[]};
+            const slot={id:part.id,geometry:part.geometryId};
+            const status={capacity:1,slot,detached:[slot],count:1,solverWrites:0};
+            const transfer=createOutboundTransfer({status,component:part,ticketId:ticket});
+            stageTransfer({transfer,storage:sessionStorage});
+            localStorage.setItem(key,'original-workspace-sentinel');
+            localStorage.setItem('astral.maintenance.test.sentinel','untouched');
+            return {transfer,status};
+        }""",arg={"ticket":ticket,"key":key})
+        page.goto(ORIGIN+"/suunnittelupoyta/?view=3d&astral-transfer="+ticket)
+        page.wait_for_function("window.AstralMaintenanceClean01?.active && window.AstralCPR2XYZImporter?.getStatus().ready && window.AstralCPR4BMenus")
+        assert page.evaluate("k=>localStorage.getItem(k)",key) is None
+        assert page.evaluate("!window.AstralMaintenanceWorkspace")
+        page.locator("#cp-r2-inbox").get_by_role("button",name="Luo muokattava 3D-kopio",exact=True).click()
+        page.wait_for_function("window.AstralMaintenanceWorkspace?.status()?.name==='Huolto – test-roller'")
+        identity=page.evaluate("AstralMaintenanceWorkspace.status()")
+        assert identity["partId"]=="test-roller" and identity["id"]
+        assert page.title()==identity["name"]
+        assert page.evaluate("k=>JSON.parse(localStorage.getItem(k))",key)==identity
+        assert page.evaluate("sessionStorage.getItem('astral.cp-r2.pending.v1')") is None
+        assert page.evaluate("AstralCPR2XYZImporter.getStatus().oneCanvas")
+        copied=page.evaluate("t=>AstralB2Bridge.exportProject().scene.objects.filter(o=>o.reactorCopy?.ticketId===t)",ticket)
+        assert len(copied)==1 and copied[0]["reactorCopy"]["installationAuthorized"] is False
+        # The existing return controller generates the request, no synthetic ACK.
+        page.locator("#cp-r4b-return-trigger").click()
+        page.locator("#cp-r3-return-button").click()
+        request=page.wait_for_function("""t=>{const raw=localStorage.getItem('astral.cp-r3j.relay.v1.'+t+'.return');return raw?JSON.parse(raw).payload:false;}""",arg=ticket).json_value()
+        assert request["origin"]=={"partId":"test-roller","geometryId":"test-geometry"}
+        assert request["summary"]["geometryUnchanged"] is True
+        assert page.evaluate("AstralMaintenanceWorkspace.status()")==identity
+        page.goto(fixture)
+        assert page.evaluate("k=>localStorage.getItem(k)",key)=="original-workspace-sentinel"
+        assert page.evaluate("localStorage.getItem('astral.maintenance.test.sentinel')")=="untouched"
+        proposal=page.evaluate("""async ({original,request})=>{
+            const {acceptServiceReturn}=await import('/cp-r3/roundtrip-core.mjs');
+            return acceptServiceReturn({transfer:original.transfer,request,currentServiceStatus:original.status});
+        }""",arg={"original":original,"request":request})
+        assert proposal["installationAuthorized"] is False and proposal["state"]=="requires-maintenance-review"
+        assert not errors,errors
+        print("MENU-CORE02C4c PASS real maintenance importer, named isolated copy, unchanged original and native return proposal; synthetic CP209 source",flush=True)
+    finally:
+        page.close()
+
+
 def exercise_approved_skin(context, asset):
     # A5: opt-in real editor, not a stand-alone layout mock.
     isolated=context.browser.new_context(viewport={"width":393,"height":873},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
@@ -897,6 +956,7 @@ def exercise_approved_skin(context, asset):
 
 
 
+        exercise_maintenance_identity(isolated)
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
     finally:
