@@ -888,6 +888,32 @@ patch('02cz-3d.js',[
  console.log('TEST-DICE01c PASS native linear timed XYZ samples and unchanged legacy curve mode');
 }
 
+// TEST-DICE01d: optional rigid pose keys in the existing animation entry.
+// Old entries have no poseKeys and retain their original route and section behavior.
+patch('route-follow-d07b.js',[
+ ['function hasRoute(entry){',"function cleanPoseKeys(raw){\n if(!Array.isArray(raw)||raw.length<2||raw.length>32)return null;\n let prior=-1;const out=[];\n for(const k of raw){\n  if(!k||!Number.isFinite(k.at)||k.at<0||k.at>120||k.at<=prior||!valid(k.rotation)||k.rotation.some(v=>Math.abs(v)>180)||!Number.isFinite(k.scale)||k.scale<.25||k.scale>3)return null;\n  out.push({at:k.at,rotation:k.rotation.slice(),scale:k.scale});prior=k.at;\n }\n return out[0].at===0?out:null;\n}\nfunction samplePoseKeys(raw,time){\n const keys=cleanPoseKeys(raw);if(!keys||!Number.isFinite(time))return null;\n const t=clamp(time,0,keys.at(-1).at);\n let i=0;while(i<keys.length-2&&keys[i+1].at<t)i++;\n const a=keys[i],b=keys[i+1],u=clamp((t-a.at)/(b.at-a.at),0,1);\n return {rotation:a.rotation.map((v,k)=>v+(b.rotation[k]-v)*u),scale:a.scale+(b.scale-a.scale)*u};\n}\nfunction hasRoute(entry){"],
+ ['sampleTimed,cacheSize:', 'sampleTimed,cleanPoseKeys,samplePoseKeys,cacheSize:']
+]);
+patch('animator-d05a.js',[
+ ['turnWithPath:e.turnWithPath!==false,','turnWithPath:e.turnWithPath!==false,...(window.AstralRouteFollowerD07b?.cleanPoseKeys?.(e.poseKeys)?{poseKeys:window.AstralRouteFollowerD07b.cleanPoseKeys(e.poseKeys)}:{}),']
+]);
+patch('02cz-3d.js',[
+ ["const routeTransform=window.AstralRouteFollowerD07b?.frame?.(entry,t,pivot,['hop','jump'].includes(entry.clip)?raise:hopRaise)?.world||null;",
+ "const poseKey=entry.turnWithPath===false?window.AstralRouteFollowerD07b?.samplePoseKeys?.(entry.poseKeys,globalTime):null;\n      const routeFrame=window.AstralRouteFollowerD07b?.frame?.(entry,poseKey?globalTime:t,pivot,['hop','jump'].includes(entry.clip)?raise:hopRaise);\n      const routeTransform=routeFrame?(poseKey?q=>routeFrame.world(positionPoint(q.map((v,k)=>pivot[k]+(v-pivot[k])*poseKey.scale),pivot,{rotation:poseKey.rotation,position:[0,0,0]})):routeFrame.world):null;"]
+]);
+{
+ const window={},document={documentElement:{lang:'fi'}};
+ vm.runInNewContext(fs.readFileSync(dir+'route-follow-d07b.js','utf8'),{window,document});
+ const F=window.AstralRouteFollowerD07b;
+ const keys=[{at:0,rotation:[0,0,0],scale:1},{at:2,rotation:[90,0,0],scale:1.5}];
+ assert.equal(F.samplePoseKeys(keys,1).rotation[0],45);assert.equal(F.samplePoseKeys(keys,1).scale,1.25);
+ assert.equal(F.samplePoseKeys(keys,100).scale,1.5);
+ assert.equal(F.cleanPoseKeys([{...keys[0],scale:0},keys[1]]),null);
+ assert.equal(F.cleanPoseKeys([keys[0],{...keys[1],at:0}]),null);
+ assert.equal(F.samplePoseKeys(undefined,1),null);
+ console.log('TEST-DICE01d PASS native pose key interpolation and legacy absence');
+}
+
 // TEST-DICE01b: persist a named working copy through the existing packet store.
 // The generated template is immutable data, not a second geometry engine.
 {
@@ -905,8 +931,8 @@ patch('02cz-3d.js',[
     const strokes=${template}.map((item,i)=>({...item,points:item.points.map(p=>p.map((v,k)=>v+coords[0][k])),_n3:group,sourceId:group+'-'+i,actorName:identity.name}));
     const state=Object.fromEntries(KEYS.map(k=>[k,null]));
     state['astral.3d.draft.02cl.v1']=JSON.stringify({version:1,planes:[{id:1,yaw:-.25,pitch:-.25}],strokes});
-    const actorId='group:'+group,routeId='route:dice';
-    state['astral.animation.scene.d05a.v1']=JSON.stringify({version:1,entries:[{id:actorId,clip:'idle',start:0,position:[0,0,0],rotation:[0,0,0],scale:1,motion:{enabled:false},layers:[],routeId,followRoute:true,routeSeconds:12,turnWithPath:false}],objects:[],routes:[{id:routeId,ownerId:actorId,interpolation:'linear',points:coords.map((xyz,i)=>({id:'p'+(i+1),xyz,anchor:null,at:times[i]})),closed:false}],timeline:null,circus:null});
+    const actorId='group:'+group,routeId='route:dice',poseKeys=[{"at":0,"rotation":[0,0,0],"scale":1},{"at":12,"rotation":[0,0,0],"scale":1},{"at":14,"rotation":[90,0,0],"scale":1},{"at":15,"rotation":[0,0,0],"scale":1},{"at":16,"rotation":[0,90,0],"scale":1},{"at":17,"rotation":[0,0,0],"scale":1},{"at":18,"rotation":[0,0,90],"scale":1},{"at":19,"rotation":[0,0,0],"scale":1},{"at":21,"rotation":[45,45,45],"scale":1},{"at":24,"rotation":[0,0,0],"scale":1},{"at":26,"rotation":[0,0,0],"scale":1.5},{"at":28,"rotation":[0,0,0],"scale":0.5},{"at":30,"rotation":[0,0,0],"scale":1}];
+    state['astral.animation.scene.d05a.v1']=JSON.stringify({version:1,entries:[{id:actorId,clip:'idle',start:0,position:[0,0,0],rotation:[0,0,0],scale:1,motion:{enabled:false},layers:[],routeId,followRoute:true,routeSeconds:12,turnWithPath:false,poseKeys}],objects:[],routes:[{id:routeId,ownerId:actorId,interpolation:'linear',points:coords.map((xyz,i)=>({id:'p'+(i+1),xyz,anchor:null,at:times[i]})),closed:false}],timeline:{version:1,sections:[{id:'dice-route',name:tr('XYZ-reitti','XYZ route'),duration:12,events:[]},{id:'dice-rotation',name:tr('XYZ-kierto','XYZ rotation'),duration:12,events:[]},{id:'dice-scale',name:tr('Mittakaava','Scale'),duration:6,events:[]}]},circus:null});
     const doc=validate({schema:SCHEMA,registryVersion:projectStorage.version,name:identity.name,created:new Date().toISOString(),state,resources:{threeMF:{},assembly:[]}});
     let added=false;
     try{await packets.add(identity.id,doc);added=true;return await atomicRestore(doc);}

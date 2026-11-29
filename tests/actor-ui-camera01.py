@@ -1007,6 +1007,28 @@ def exercise_approved_skin(context, asset):
         for t,xyz in ((1,[0,0,0]),(3,[1.6,.8,0]),(5,[1.6,1.6,.8])):
             probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
             same_point(body_center(),xyz)
+        # TEST-DICE01d: use measured native part centers, not screenshots.
+        assert scene["timeline"]["sections"][0]["duration"]==12
+        assert sum(s["duration"] for s in scene["timeline"]["sections"])==30
+        assert len(scene["entries"][0]["poseKeys"])==13
+        def front_pip():
+            return probe.evaluate("id=>AstralAnimationBridge.partCenters(id).find(p=>p.name==='dice-front-pip-1').point",actor_id)
+        probe.evaluate("AstralAnimator.previewAt(12)")
+        base=front_pip()
+        delta=[base[k]-expected[0][k] for k in range(3)]
+        assert abs(delta[2]-.4024)<1e-5,delta
+        for t,offset in ((14,[0,-delta[2],0]),(16,[delta[2],0,0]),(18,[0,0,delta[2]]),(21,[delta[2]*(.5+.5*2**-.5),delta[2]*(.5-.5*2**-.5),delta[2]*.5])):
+            probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
+            same_point(body_center(),expected[0])
+            same_point(front_pip(),[expected[0][k]+offset[k] for k in range(3)])
+        for t,scale in ((24,1),(26,1.5),(28,.5),(30,1)):
+            probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
+            same_point(body_center(),expected[0])
+            same_point(front_pip(),[expected[0][k]+delta[k]*scale for k in range(3)])
+        # Reverse seeking must produce exactly the same geometry.
+        probe.evaluate("AstralAnimator.previewAt(14)")
+        same_point(front_pip(),[expected[0][0],-delta[2],0])
+        print("TEST-DICE01d PASS independent XYZ turns, combined turn, scale, reverse seek on shared 30s clock",flush=True)
         for width,height in ((393,873),(873,393)):
             probe.set_viewport_size({"width":width,"height":height})
             probe.locator("#astral-anim-stop").click()
