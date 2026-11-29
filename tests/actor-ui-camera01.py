@@ -745,7 +745,7 @@ def exercise_approved_skin(context, asset):
         probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
         probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
         probe.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
-        probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('menu-core01-legacy-toggle').hidden && AstralMenuCore01.status().layoutPreference==='canvas'")
+        probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && document.getElementById('menu-core01-legacy-toggle').hidden && document.getElementById('menu-core01-legacy-toggle').disabled && AstralMenuCore01.status().layoutPreference==='canvas'")
         before=world_snapshot(probe)
         for w,h in ((393,873),(873,393),(320,568),(1280,720),(412,915),(850,307)):
             probe.set_viewport_size({"width":w,"height":h})
@@ -802,17 +802,13 @@ def exercise_approved_skin(context, asset):
             assert lower["hidden"] and lower["stageBottom"]<=lower["statusTop"]+1 and lower["statusBottom"]<=lower["barTop"]+1 and lower["barBottom"]<=lower["viewport"]+1,lower
             assert all(x["contained"] and x["height"]>=43 and x["hit"] for x in lower["buttons"]),lower
             assert next(x for x in lower["buttons"] if x["id"]=="menu-core02-projection-toggle")["bg"]=="rgb(40, 70, 92)",lower
-            # Existing owner toggle, not new duplicated handlers: original
-            # controls must remain reachable and canvas inert in legacy mode.
-            probe.locator("#menu-core01-legacy-toggle").click()
-            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='legacy-selector' && !AstralMenuCore02Skin.status().active")
-            assert probe.locator("#cz-top").is_visible()
-            assert probe.locator("#board-3d-choice").is_visible()
-            assert probe.evaluate("document.getElementById('astral-3d-canvas').inert")
-            probe.locator("#menu-core01-legacy-toggle").click()
-            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && AstralMenuCore02Skin.status().active && !document.getElementById('astral-3d-canvas').inert")
+            # The approved new skin has no normal-use legacy selector.
+            assert probe.locator("#menu-core01-legacy-toggle").is_hidden()
+            assert probe.locator("#menu-core01-legacy-toggle").is_disabled()
+            probe.evaluate("document.getElementById('menu-core01-legacy-toggle').click()")
+            assert probe.evaluate("AstralMenuCore01.status().uiOwner==='canvas' && AstralMenuCore02Skin.status().active && !document.getElementById('astral-3d-canvas').inert")
             assert probe.locator("#cz-top").is_hidden()
-            print("MENU-CORE02A5d header/legacy handoff PASS "+str((w,h)),flush=True)
+            print("MENU-CORE02E2f legacy selector unavailable in approved skin PASS "+str((w,h)),flush=True)
 
             # B1: quick commands use the same coordinator, never a new editor.
             probe.locator("#menu-core02-quick-toggle").click()
@@ -1027,6 +1023,9 @@ def exercise_approved_skin(context, asset):
         source_draft=probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
+        assert set(probe.locator("#astral-preset-list button:not([disabled])").evaluate_all("bs=>bs.map(b=>b.dataset.preset)"))=={"circus","vehicle","dice","ufo","house","shark","dry","rabbit"}
+        assert probe.locator("[data-preset='dice']").is_visible()
+        assert probe.locator("[data-preset='adventure']").is_disabled()
         probe.locator("[data-preset='vehicle']").click()
         probe.locator("#astral-preset-open").click()
         probe.wait_for_function("""()=>window.AstralPresetScope==='vehicle'&&window.AstralPreviewStorageUI03b?.isolated&&window.AstralMenuCore01?.status().uiOwner==='canvas'&&window.AstralMenuCore02Skin?.status().active&&window.AstralPresetWorkspace?.status()?.preset==='vehicle'""")
@@ -1965,6 +1964,7 @@ def exercise_pilot(page, context, draw, asset):
     assert page.locator("#cz-color").is_visible()
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
     assert world_snapshot(page)==before
+    assert page.locator("#astral-close-menus").is_hidden(), "Native panel owns its close action"
     tools.get_by_role("button",name="Sulje",exact=True).first.click()
     page.wait_for_function("document.getElementById('cz-panel').hidden && AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
     page.locator("[data-root='edit']").click()

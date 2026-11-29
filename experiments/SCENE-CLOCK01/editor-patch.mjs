@@ -1187,3 +1187,12 @@ patch('ui01c.js',[
  ["#menu-core01-done[hidden],#menu-core01-legacy-toggle[hidden]","#menu-core01-done[hidden],#menu-core01-legacy-toggle[hidden],#menu-core02-projection-toggle[hidden]"],
  ["#menu-core01-bar{display:grid;","body.menu-core01-pilot:is([data-menu-core01-owner=\"canvas\"],[data-menu-core01-owner=\"native-tool\"],[data-menu-core01-owner=\"shared-panel\"]) #stage.menu-core02-skin :is(#cz-dock,#k055j-bar){display:none!important}\n #menu-core01-bar{display:grid;"]
 ]);
+
+// MENU-CORE02E2f: new skin cannot reopen the legacy selector; one close owner for native tools.
+patch('ui01c.js',[
+ ["const skinReady=!!window.AstralMenuCore02Skin,legacyAllowed=shortLandscape.matches||skinReady;","const skinReady=!!window.AstralMenuCore02Skin,skinRequested=new URLSearchParams(location.search).get('menuSkin')==='1',legacyAllowed=!skinRequested&&shortLandscape.matches;"],
+ ["if(skinReady&&layoutPreference==='initial')layoutPreference='canvas';","if(skinRequested&&layoutPreference==='initial')layoutPreference='canvas';"],
+ ["if(nativeInput()?.drawArmed||transaction()||context().modalOpen||nativeScene()?.enabled||state.panel)return;","if(new URLSearchParams(location.search).get('menuSkin')==='1'||nativeInput()?.drawArmed||transaction()||context().modalOpen||nativeScene()?.enabled||state.panel)return;"],
+ ["legacy.disabled=editing||busy||explicit||modal||!!state.panel||!!nativeLibrary||!!toolPanel;","legacy.disabled=!legacyAllowed||editing||busy||explicit||modal||!!state.panel||!!nativeLibrary||!!toolPanel;"],
+ ["#menu-core01-bar{display:grid;","body.menu-core01-pilot[data-menu-core01-owner=\"native-panel\"]:has(#cz-panel:not([hidden])) #astral-close-menus{display:none!important;pointer-events:none!important}\n #menu-core01-bar{display:grid;"]
+]);
