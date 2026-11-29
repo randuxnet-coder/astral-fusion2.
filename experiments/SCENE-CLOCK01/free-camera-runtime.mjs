@@ -24,5 +24,5 @@ export function freeCameraRuntime(){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,e=>{if(!contacts.has(e.pointerId))return;stop(e);contacts.delete(e.pointerId);},{capture:true,passive:false});
  window.addEventListener('blur',()=>contacts.clear());window.addEventListener('pagehide',()=>contacts.clear());
  window.addEventListener('wheel',e=>{if(!ready()||e.target!==canvas)return;stop(e);apply(moved(pose(),0,0,Math.max(-1,Math.min(1,-e.deltaY*.002))));},{capture:true,passive:false});
- return Object.freeze({basis,pose,turned,moved,projectPose,worldPointAt,worldZ,scope,roll:()=>roll,setRoll:v=>{roll=Number.isFinite(v)?v:0;},status:()=>({ready:ready(),...pose(),basis:basis()})});
+ return Object.freeze({basis,pose,turned,moved,projectPose,worldPointAt,worldZ,scope,roll:()=>roll,setRoll:v=>{roll=Number.isFinite(v)?v:0;},status:()=>{const p=pose(),s=state(p);return {ready:ready(),...p,eye:s.eye,basis:basis()};}});
 }
