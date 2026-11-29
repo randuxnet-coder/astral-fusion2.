@@ -746,8 +746,19 @@ def exercise_approved_skin(context, asset):
     errors=[]
     probe.on("pageerror",lambda e:errors.append(str(e)))
     try:
+        # Force the approved skin image to fail. The old artwork must remain
+        # absent from first paint, even if the async skin never becomes active.
+        blocked=isolated.new_page()
+        try:
+            blocked.route("**/menu-core02-approved.webp",lambda route:route.abort())
+            blocked.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
+            assert blocked.evaluate("""()=>{const e=document.getElementById('background');return document.documentElement.classList.contains('menu-core02-unified-entry')&&(!e||getComputedStyle(e).display==='none')&&!window.AstralMenuCore02Skin?.status().active;}""")
+            print("MENU-CORE02-FIRSTPAINT01 PASS no old artwork even with approved asset blocked",flush=True)
+        finally:
+            blocked.close()
         probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
         probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+        assert probe.evaluate("""()=>{const e=document.getElementById('background');return !e||getComputedStyle(e).display==='none';}""")
         probe.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
         probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && document.getElementById('menu-core01-legacy-toggle').hidden && document.getElementById('menu-core01-legacy-toggle').disabled && AstralMenuCore01.status().layoutPreference==='canvas'")
         before=world_snapshot(probe)

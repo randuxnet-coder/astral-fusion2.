@@ -1254,3 +1254,6 @@ patch('ui01c.js',[
   fs.writeFileSync(path,wrapped);
   console.log('OWN01-XYZ02b PASS generated legacy renderer boot gate; native browser acceptance pending');
 }
+
+// MENU-CORE02-FIRSTPAINT01: retire the old background before body parsing, independently of skin asset loading or presentation mode.
+patch('index.html',[["<script id=\"astral-preset-scope\">","<style id=\"menu-core02-first-paint-css\">html.menu-core02-unified-entry #background{display:none!important;visibility:hidden!important;pointer-events:none!important}</style><script id=\"menu-core02-first-paint\">if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get(\"menuSkin\")===\"1\")document.documentElement.classList.add(\"menu-core02-unified-entry\");</script><script id=\"astral-preset-scope\">"]]);
