@@ -21,3 +21,7 @@ Hyväksytty 2026-11-27. Pienet tekniset tarkistuspisteet, suuret toiminnalliset 
 
 ## Siirtyminen uuteen toimintamalliin
 Work viimeistelee vain parhaillaan kesken olevan teknisen osan turvalliseen tarkistuspisteeseen, ei koko kehityskokonaisuutta. Testaa ja tallenna osa, kirjaa keskeneräiset tehtävät, tiedostovastuut ja palautuspiste yhteiseen työjonoon (#2). Ota uusi protokolla käyttöön vasta tämän jälkeen. Älä peruuta, hävitä tai aloita uudelleen jo tehtyä työtä. Sama sääntö koskee tulevia ohjemuutoksia.
+
+## MENU-CORE02 – sitova käyttöliittymäperiaate (29.11.2026)
+
+Noudata [hyväksyttyä suunnitelmaa](MENU-CORE02.md). Kaikki uudet komennot samaan rekisteriin, yksi käsittelijä ja yhteinen valikko-/kosketuskoordinaattori. Ei rinnakkaisia tai päällekkäisiä valikoita; useat oikopolut sallitaan samaan toimintaan. Vanha näkyvä kontrolli poistetaan vasta varmennetun korvaajan jälkeen. Päällekkäisyyden regressiotesti pakollinen. Yksi XYZ-maailma ja muutoshistoria, yksi päätyötila; pienoisikkuna vain avustaviin valintoihin ja katseluun. Poikkeukset hyväksytettävä erikseen.

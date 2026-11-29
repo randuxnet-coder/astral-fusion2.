@@ -1,13 +1,13 @@
 # Astral / Fusion 2 – vertaisarvioijan ajantasainen katselmointisivu
 
-Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
 
 ## Aloita tästä
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [85d19343](https://github.com/randuxnet-coder/astral-fusion2./tree/85d19343d74ae0c3d9af2fd011ba29729eb1665e) · [CI #258 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46189696484) |
-| Uusin testattava ehdokas (ei vielä hyväksytty) | [b73a7434](https://github.com/randuxnet-coder/astral-fusion2./tree/b73a74343aad2214b3381fbf922bbc81bcf70c48) · MENU-CORE01P · [CI #260](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46190343517) |
+| Uusin tässä katselmoinnissa varmennettu lähde | [0045ca24](https://github.com/randuxnet-coder/astral-fusion2./tree/0045ca248f83c3c89702dcc7c9d99f8ebc198add) · [CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46236770028) 38/38 |
+| Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–G; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
 | Omistajuussopimus (suunnitelma) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
@@ -21,7 +21,11 @@ Päivitetty 28.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01P
+## Uusin kehitystarkistuspiste – MENU-CORE01X
+
+0045ca24, CI 46236770028 SUCCESS: 53/53 build, 7/7 browser, PERF PASS, 38/38. MENU-CORE02 käyttäjän hyväksymä: taustakuva, kolme ohjelmoitavaa palkkia, yhteinen piirtotyötila, suuntavalitsin, pupun apunäkymä, magneetit, regressiot. Fyysinen testi avoin, Vercel CANCELED ignored build step. Tarkka hyväksytty kuvaliite vielä siirrettävä GitHubiin. Arvioi suunnitelmaa ja nykyistä arkkitehtuuria, ei väitä toteutusta valmiiksi.
+
+## Aiempi kehitystarkistuspiste – MENU-CORE01P
 
 MENU-CORE01O 85d19343d74ae0c3d9af2fd011ba29729eb1665e [CI #258](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46189696484) SUCCESS 53/53 build, 7/7 browser, PERF 10/10. O native views/finder ownership PASS pysty/vaaka, todellinen guard-ele edelleen PASS. Käyttäjä OK. MENU-CORE01P 8ac22b09 + b73a74343aad2214b3381fbf922bbc81bcf70c48: kaksi uutta sovitinta edit.native (cz-tools/cz-panel) ja edit.light (D14i). Yhteinen native-panel owner, nykyiset toggle/sulku-käsittelijät, canvas-portti ja sulku ennen päävalikkoa. Vain alkuperäinen D14i paneeli pilotissa stageen pois board-wrapin leikkauksesta; ei uutta työkalu- tai valaistusmoottoria. Testit pysty/vaaka: avaus ei armaa piirtoa eikä muuta valaistusta, paneelin vaihto, natiivi sulku, todellinen range-näppäinsäätö 0.25h ja palautus, scene/world invariantit. Kaikki cz-panelin yksittäiset toiminnot ja fyysinen valaistus eivät vielä varmennettuja. 21/38 varmennettu, 23/38 kytketty ehdokas. CI avoin · [CI #260](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46190343517). Vain editor-patch.mjs ja actor-ui-camera01.py muuttuneet. Viimeinen vihreä palautus 85d19343. Koko OWN01, fyysinen puhelin, shark 9/12, täydellinen runtime-graafi ja historia-auditointi avoinna. Ei mergeä, taustakuva- tai tuotantomuutoksia.
 

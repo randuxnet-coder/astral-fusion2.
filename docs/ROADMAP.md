@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.5 · 29.11.2026
+Versio 1.6 · 29.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
@@ -21,7 +21,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Tarkistuspiste | Tila 28.11.2026 |
 |---|---|
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
-| Eristetty ACTOR05c / MENU-CORE01 | PR #5 Draft; 33/38 varmennettu (W1 14f8e9cc, CI 46232674098 SUCCESS). PROJECT-STORE01C ad08aab0, CI [46236009979](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46236009979) SUCCESS: 53/53 build, 7/7 browser, PERF PASS. Seuraava: projektivalikon viisi komentoa, sitten fyysinen käyttötesti ja hyväksytty taustakuva. Ei tuotantoa. |
+| Eristetty ACTOR05c / MENU-CORE01–02 | PR #5 Draft; X 0045ca24, [CI](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46236770028) SUCCESS: 53/53 build, 7/7 browser, PERF PASS, 38/38 automaattisesti varmennettu. [MENU-CORE02](MENU-CORE02.md) hyväksytty 29.11.; fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED ignored build step. Ei tuotantoa. |
 | STAB-MAP01 | 1a8f548a (vain dokumentaatio); 77/77 staattisesti indeksoitu, keskeiset kirjoitusketjut tunnistettu, paikalliset olemassa olevat testit PASS. Täysi historia/RW-jäljitys ja uudelleenrakennus AVOIN. |
 | STAB-TEST01 | b72570e2, CI 46146075954: source/build PASS; 3/5 browser PASS (pilot pysty/vaaka, rabbit preset +1), normal ja rabbit-top FAIL; perf 10/10 PASS. D16D esitystilan automaattikäynnistys ja dockin piilotus varmennettu lokista. Normal geometria 0→100/undo 0→2 ennen kameraelettä, viivästetty D16C epäily. |
 | STAB-RETURN02 / BOOT01 | 649f5752, CI 46147718269: source/build PASS, generated D16D 10/10 PASS, 4/5 browser PASS; rabbit-top ja rabbit-preset molemmat +1 ja Esitys/Muokkaa PASS. Normal FAIL ennen kameraelettä: D16C lastBoot ok, 6 taloa, 2 hahmoa, strokes 0→100, undo 0→2. Perf 10/10 PASS. Normaalia alustusta ei muutettu. Palautus b72570e2. Ei fyysistä tai verkkojulkaisua. |
@@ -56,7 +56,9 @@ Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astr
 
 ## 3. Yksi yhteinen priorisoitu työjono
 
-Kaikki 24 tavoitetta samassa järjestyksessä (22 alkuperäistä ja kaksi tallennuksen jatkotehtävää). Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. ACTOR-UI:n RETURN-diagnoosi ja STAB-BOOT02:n erilliset regressioportit läpäisty. Seuraava rajaus: omistajuussopimus ja MENU-CORE01:n jäljellä olevat regressiot, erityisesti normaalin kaupungin kameraeleet ja muut tallennettavat objektityypit; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → tallennuskapasiteetti ja kaatumiskestävyys → nivelmoottori. Käyttäjän päätös 29.11.: viimeistele ensin MENU-CORE01 (38/38, puhelintesti, hyväksytty taustakuva); älä aloita uusia sivutehtäviä ilman perusteltua välttämätöntä riippuvuutta. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
+MENU-CORE02 on ACTOR-UI:n hyväksytty jatko, ei uusi rinnakkainen prioriteettijono. Toteutusjärjestys A–G on [pysyvässä toteutussuunnitelmassa](MENU-CORE02.md).
+
+Kaikki 24 tavoitetta samassa järjestyksessä (22 alkuperäistä ja kaksi tallennuksen jatkotehtävää). Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. ACTOR-UI:n RETURN-diagnoosi ja STAB-BOOT02:n erilliset regressioportit läpäisty. Seuraava rajaus: omistajuussopimus ja MENU-CORE01:n jäljellä olevat regressiot, erityisesti normaalin kaupungin kameraeleet ja muut tallennettavat objektityypit; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → tallennuskapasiteetti ja kaatumiskestävyys → nivelmoottori. Käyttäjän päätös 29.11.: viimeistele ensin MENU-CORE01 (38/38 automaattisesti saavutettu, puhelintesti avoin) ja hyväksytty [MENU-CORE02](MENU-CORE02.md) A–G; yksi valikkorekisteri, ei päällekkäisiä valikoita; älä aloita uusia sivutehtäviä ilman perusteltua välttämätöntä riippuvuutta. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
 
 | Prioriteetti / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin / tehtävän sisältö | Perustelu / riippuvuus |
 |---|---|---|---|---|
