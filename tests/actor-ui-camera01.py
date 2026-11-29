@@ -1113,7 +1113,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.library']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – oma luontitesti")
         probe.locator("#menu-core02-new-project").click()
-        probe.wait_for_function("AstralProjectLibraryD16ZK.working()?.name==='Noppa – oma luontitesti' && AstralBoard3D.getStatus().loaded && AstralMenuCore01.status().uiOwner==='canvas'")
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppa – oma luontitesti' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralMenuCore01?.status()?.uiOwner==='canvas'")
         assert probe.evaluate("AstralBoard3D.getStatus().strokes")==0
         native_client=isolated.new_cdp_session(probe)
         half=.4
