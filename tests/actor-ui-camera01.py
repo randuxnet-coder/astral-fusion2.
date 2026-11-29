@@ -1308,7 +1308,9 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-mini-direction='front']").click()
         probe.locator("#astral-mini-anchor-A").click()
         probe.wait_for_function("AstralChalkboardB13C.state().selecting==='A'")
-        target=probe.evaluate("q=>AstralMiniView01.project(q)",mini_geometry[0][0])
+        assert not probe.evaluate("AstralActorUiCamera01.status().drawArmed"),"A/B picking must not arm freehand drawing"
+        target=probe.evaluate("""pts=>{const surface=document.getElementById('astral-mini-surface');for(const q of pts){const p=AstralMiniView01.project(q);if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&document.elementFromPoint(p.x,p.y)===surface)return p;}return null;}""",[q for stroke in mini_geometry for q in (stroke[0],stroke[-1]) if stroke])
+        assert target,"an actual XYZ endpoint must be reachable inside the auxiliary surface"
         probe.mouse.click(target["x"],target["y"])
         if probe.locator("[data-mini-candidate]").count():
             probe.locator("[data-mini-candidate]").first.click()
@@ -1318,6 +1320,7 @@ def exercise_approved_skin(context, asset):
         # Arm B from the auxiliary controls and choose an exposed native XYZ point in the main view.
         probe.locator("#astral-mini-anchor-B").click()
         probe.wait_for_function("AstralChalkboardB13C.state().selecting==='B'")
+        assert not probe.evaluate("AstralActorUiCamera01.status().drawArmed"),"A/B picking must not arm freehand drawing"
         main_hit=probe.evaluate("""()=>{const pts=JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.flatMap(s=>s.points),a=AstralChalkboardB13C.state().A.point,c=document.getElementById('astral-3d-canvas');for(const q of pts){if(Math.hypot(...q.map((v,i)=>v-a[i]))<.18)continue;const p=AstralAnimationBridge.project(q);if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&document.elementFromPoint(p.x,p.y)===c)return p;}return null;}""")
         assert main_hit,"a second dice point must be exposed in the main viewport"
         probe.mouse.click(main_hit["x"],main_hit["y"])

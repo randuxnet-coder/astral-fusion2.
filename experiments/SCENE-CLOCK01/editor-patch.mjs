@@ -1323,6 +1323,8 @@ patch('ui01c.js',[
  const replace=(before,after)=>{assert.equal(source.split(before).length,2,'MINI-VIEW01 '+before);source=source.replace(before,()=>after);};
  replace('function draw(){','const miniView=('+miniViewRuntime.toString()+')();\nwindow.AstralMiniView01=miniView;\nfunction draw(){');
  replace('function projectEndpoint(q){','function projectEndpoint(q){const miniHit=miniView.pickProjection(q);if(miniHit)return miniHit;');
+ // A/B is explicit point picking, never freehand drawing (same policy as B13A).
+ replace(" setTool('free');\n // 3D anchor selection must use touch drawing mode, not rotation."," if(e2Scope()){\n  if(cameraNavEnabled)cameraEnable(false,true);\n  rotateChanged=false;setTool('free',false);actorUiDrawArmed=false;\n }else setTool('free');\n // 3D anchor selection must use touch drawing mode, not rotation.");
  replace('function b13bFind(e,allowSelection=false){','function b13bFind(e,allowSelection=false,all=false){');
  replace('const h=otherPoint?hits.find(candidate=>b13bDist(candidate.point,otherPoint)>.025):hits[0];',
   'if(all){const nearest=[];for(const hit of hits.slice().sort((a,b)=>a.distance-b.distance||b.depth-a.depth)){if(otherPoint&&b13bDist(hit.point,otherPoint)<=.025)continue;if(nearest.some(h=>b13bDist(h.point,hit.point)<.00001))continue;nearest.push(hit);if(nearest.length===5)break;}return nearest;}\n const h=otherPoint?hits.find(candidate=>b13bDist(candidate.point,otherPoint)>.025):hits[0];');
