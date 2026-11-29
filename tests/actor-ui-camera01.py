@@ -984,6 +984,51 @@ def exercise_approved_skin(context, asset):
         probe.reload()
         probe.wait_for_function("window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().strokes===25 && window.AstralMenuCore02Skin?.status().active")
         assert probe.evaluate("AstralAnimationBridge.entities()")==dice
+        # TEST-DICE01c: the persisted native track shares the existing player.
+        probe.wait_for_function("window.AstralAnimator?.scene().entries.length===1 && window.AstralRoutesD07a?.get('route:dice')?.interpolation==='linear'")
+        actor_id=dice[0]["id"]
+        scene=probe.evaluate("AstralAnimator.scene()")
+        assert scene["entries"][0]["id"]==actor_id and scene["entries"][0]["followRoute"]
+        route=probe.evaluate("AstralRoutesD07a.get('route:dice')")
+        expected=[[-1.6,0,0],[1.6,0,0],[1.6,1.6,0],[1.6,1.6,1.6],[-1.6,0,-1.6],[-1.6,0,0]]
+        assert [p["xyz"] for p in route["points"]]==expected
+        assert [p["at"] for p in route["points"]]==[0,2,4,6,9,12]
+        before_animation=probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("AstralAnimator.scene().enabled && !AstralAnimator.scene().playing")
+        def body_center():
+            return probe.evaluate("id=>AstralAnimationBridge.partCenters(id).find(p=>p.name==='dice-body').point",actor_id)
+        def same_point(actual,wanted):
+            assert all(abs(a-b)<1e-5 for a,b in zip(actual,wanted)),(actual,wanted)
+        for t,xyz in zip([0,2,4,6,9,12],expected):
+            probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
+            same_point(body_center(),xyz)
+        for t,xyz in ((1,[0,0,0]),(3,[1.6,.8,0]),(5,[1.6,1.6,.8])):
+            probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
+            same_point(body_center(),xyz)
+        for width,height in ((393,873),(873,393)):
+            probe.set_viewport_size({"width":width,"height":height})
+            probe.locator("#astral-anim-stop").click()
+            same_point(body_center(),expected[0])
+            probe.locator("#astral-anim-play").click()
+            probe.wait_for_function("AstralAnimator.scene().playing && AstralAnimator.scene().time>0.15")
+            probe.locator("#astral-anim-play").click()
+            probe.wait_for_function("!AstralAnimator.scene().playing")
+            paused=probe.evaluate("AstralAnimator.scene().time")
+            probe.wait_for_timeout(200)
+            assert probe.evaluate("AstralAnimator.scene().time")==paused
+            probe.locator("#astral-anim-stop").click()
+            assert probe.evaluate("AstralAnimator.scene().time")==0
+            same_point(body_center(),expected[0])
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled && AstralMenuCore01.status().uiOwner==='canvas'")
+        assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==before_animation
+        assert probe.evaluate("AstralAnimationBridge.entities()")==dice
+        assert probe.evaluate("AstralRoutesD07a.get('route:dice')")==route
+        print("TEST-DICE01c PASS native XYZ route points, straight segments, one shared player, pause/stop, portrait/landscape, unchanged draft",flush=True)
+        probe.set_viewport_size({"width":393,"height":873})
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
         probe.locator("#astral-preset-open").click()

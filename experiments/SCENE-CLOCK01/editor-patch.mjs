@@ -854,10 +854,44 @@ patch('d16zk-project-library.js',[
     "version:'PROJECT-STORE01C',working:workingProject,newProject,show:showProject,clear:clearProject,busy:"
   ]
 ]);
+// TEST-DICE01c: optional linear interpolation in the existing native route follower.
+// Historical routes remain Hermite curves; no additional animation clock.
+patch('routes-d07a.js',[[ 'return {id:raw.id,ownerId:raw.ownerId,points,closed:false};',
+ 'return {id:raw.id,ownerId:raw.ownerId,points,closed:false,...(raw.interpolation===\'linear\'?{interpolation:\'linear\'}:{})};' ]]);
+patch('route-follow-d07b.js',[
+ ['function segment(points,index,u){','function segment(points,index,u,linear=false){'],
+ ['if(length<EPS)return{point:p.slice(),derivative:[0,0,0]};','if(length<EPS)return{point:p.slice(),derivative:[0,0,0]};\n if(linear)return {point:add(p,mul(sub(q,p),u)),derivative:sub(q,p)};'],
+ ['const key=JSON.stringify(points);','const linear=route.interpolation===\'linear\';const key=JSON.stringify([points,linear]);'],
+ ['segment(points,i,u).point','segment(points,i,u,linear).point'],
+ ['const result={key,id,points,table,length:distance};','const result={key,id,points,table,length:distance,linear};'],
+ ['segment(c.points,seg,clamp(u,0,1))','segment(c.points,seg,clamp(u,0,1),c.linear)'],
+ ['segment(c.points,Math.max(0,seg-1),.9)','segment(c.points,Math.max(0,seg-1),.9,c.linear)'],
+ ['segment(c.points,Math.min(c.points.length-2,seg+1),.1)','segment(c.points,Math.min(c.points.length-2,seg+1),.1,c.linear)'],
+ ['segment(c.points,i,u);','segment(c.points,i,u,c.linear);']
+]);
+patch('02cz-3d.js',[
+ ['function pivotOf(entity,base){\n    return center(entity.indices.map(i=>center(base.get(i))));',
+  'function pivotOf(entity,base){\n    if(entity.id.startsWith(\'group:n3-dice-\')){const body=entity.indices.find(i=>strokes[i].name===\'dice-body\');if(body!==undefined)return center(base.get(body));}\n    return center(entity.indices.map(i=>center(base.get(i))));']
+]);
+{
+ const window={},document={documentElement:{lang:'fi'}};
+ for(const file of ['routes-d07a.js','route-follow-d07b.js'])vm.runInNewContext(fs.readFileSync(dir+file,'utf8'),{window,document});
+ const R=window.AstralRoutesD07a,F=window.AstralRouteFollowerD07b,coords=diceFixture().route,times=[0,2,4,6,9,12];
+ const route={id:'route:dice',ownerId:'group:n3-dice-test',interpolation:'linear',points:coords.map((xyz,i)=>({id:'p'+(i+1),xyz,at:times[i]}))};
+ assert.equal(R.restore([route]),true);assert.equal(R.get(route.id).interpolation,'linear');
+ for(let i=0;i<times.length;i++){
+  const p=F.sampleTimed(route.id,times[i]).position;assert.ok(p.every((v,k)=>Math.abs(v-coords[i][k])<1e-8));
+  if(i<times.length-1){const p=F.sampleTimed(route.id,(times[i]+times[i+1])/2).position;assert.ok(p.every((v,k)=>Math.abs(v-(coords[i][k]+coords[i+1][k])/2)<1e-8));}
+ }
+ const curved={...route};delete curved.interpolation;assert.equal(R.restore([curved]),true);assert.equal(R.get(route.id).interpolation,undefined);
+ assert.ok(F.sampleTimed(route.id,1).position.some((v,k)=>Math.abs(v-(coords[0][k]+coords[1][k])/2)>1e-5),'legacy curve changed or cache not invalidated');
+ console.log('TEST-DICE01c PASS native linear timed XYZ samples and unchanged legacy curve mode');
+}
+
 // TEST-DICE01b: persist a named working copy through the existing packet store.
 // The generated template is immutable data, not a second geometry engine.
 {
- const template=JSON.stringify(diceFixture().strokes);
+ const template=JSON.stringify(diceFixture().strokes),route=JSON.stringify(diceFixture().route);
  const init=`async function openDicePreset(){
   const identity=window.AstralPresetWorkspace?.status?.();
   if(window.AstralPresetScope!=='dice'||!window.AstralPreviewStorageUI03b?.isolated||identity?.preset!=='dice')return {ok:false,reason:'isolated-dice-required'};
@@ -867,9 +901,12 @@ patch('d16zk-project-library.js',[
     const board=window.AstralBoard3D?.getStatus?.(),scene=window.AstralAnimator?.scene?.();
     if(!board?.active||!board.loaded||board.strokes||scene?.entries?.length||board.saveError)return {ok:false,reason:'dice-workspace-not-empty'};
     const group='n3-dice-'+identity.id;
-    const strokes=${template}.map((item,i)=>({...item,_n3:group,sourceId:group+'-'+i,actorName:identity.name}));
+    const coords=${route},times=[0,2,4,6,9,12];
+    const strokes=${template}.map((item,i)=>({...item,points:item.points.map(p=>p.map((v,k)=>v+coords[0][k])),_n3:group,sourceId:group+'-'+i,actorName:identity.name}));
     const state=Object.fromEntries(KEYS.map(k=>[k,null]));
     state['astral.3d.draft.02cl.v1']=JSON.stringify({version:1,planes:[{id:1,yaw:-.25,pitch:-.25}],strokes});
+    const actorId='group:'+group,routeId='route:dice';
+    state['astral.animation.scene.d05a.v1']=JSON.stringify({version:1,entries:[{id:actorId,clip:'idle',start:0,position:[0,0,0],rotation:[0,0,0],scale:1,motion:{enabled:false},layers:[],routeId,followRoute:true,routeSeconds:12,turnWithPath:false}],objects:[],routes:[{id:routeId,ownerId:actorId,interpolation:'linear',points:coords.map((xyz,i)=>({id:'p'+(i+1),xyz,anchor:null,at:times[i]})),closed:false}],timeline:null,circus:null});
     const doc=validate({schema:SCHEMA,registryVersion:projectStorage.version,name:identity.name,created:new Date().toISOString(),state,resources:{threeMF:{},assembly:[]}});
     let added=false;
     try{await packets.add(identity.id,doc);added=true;return await atomicRestore(doc);}
