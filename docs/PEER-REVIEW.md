@@ -7,7 +7,7 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 | Kohde | Linkki |
 |---|---|
 | Uusin tässä katselmoinnissa varmennettu lähde | [0045ca24](https://github.com/randuxnet-coder/astral-fusion2./tree/0045ca248f83c3c89702dcc7c9d99f8ebc198add) · [CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46236770028) 38/38 |
-| Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–G; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
+| Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–H; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
 | Omistajuussopimus (suunnitelma) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma) |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
@@ -21,7 +21,11 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Uusin kehitystarkistuspiste – MENU-CORE01X
+## Uusin kehitystarkistuspiste – MENU-CORE02A1
+
+1c3184eb, [CI 46240832093](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46240832093) source/integration SUCCESS. 12 geometriatestiä; ei DOM-integraatiota, tarkka WebP-asset puuttuu. Käyttäjän puhelimelta A1-esikatselukuva: Esiasetukset rivittyy; korjausvaatimus hyväksytty. Tasot D: 3D-sisältötasot koko XYZ-avaruudessa ja suunnasta riippuvat 2D-syvyystasot erillisinä käsitteinä yhdessä työkalussa; reaktorin tasoleikkaus ei muutu. E–H myöhemmät vaiheet. Fyysinen editoritesti ja preview avoinna.
+
+## Aiempi kehitystarkistuspiste – MENU-CORE01X
 
 0045ca24, CI 46236770028 SUCCESS: 53/53 build, 7/7 browser, PERF PASS, 38/38. MENU-CORE02 käyttäjän hyväksymä: taustakuva, kolme ohjelmoitavaa palkkia, yhteinen piirtotyötila, suuntavalitsin, pupun apunäkymä, magneetit, regressiot. Fyysinen testi avoin, Vercel CANCELED ignored build step. Tarkka hyväksytty kuvaliite vielä siirrettävä GitHubiin. Arvioi suunnitelmaa ja nykyistä arkkitehtuuria, ei väitä toteutusta valmiiksi.
 
