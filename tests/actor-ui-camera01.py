@@ -21,6 +21,10 @@ STATE = """() => ({
 def open_native_editor(page):
     # The clean workdesk has its own preview canvas. Enter the existing
     # native editor through the actual user-facing Edit 3D control.
+    if page.evaluate("window.AstralMenuCorePilot===true && new URLSearchParams(location.search).get('menuSkin')==='1'"):
+        page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && document.getElementById('astral-3d-canvas')?.getBoundingClientRect().width>0")
+        assert page.evaluate("!window.AstralK04W && !document.getElementById('k04w-canvas') && !document.getElementById('k04w-desk')")
+        return
     page.wait_for_function("window.AstralK04W?.state().loaded")
     edit = page.locator("#k04w-edit")
     if edit.is_visible() and not page.evaluate("AstralK04W.state().edit"):
@@ -829,6 +833,8 @@ def exercise_approved_skin(context, asset):
             probe.locator("#menu-core01-close").click()
             probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && !document.getElementById('astral-3d-canvas').inert")
             print("OWN01-UNIFIED01a PASS native model panel owner, retired launch chrome, close and handoff "+str((w,h)),flush=True)
+            assert probe.evaluate("!window.AstralK04W && !document.getElementById('k04w-canvas') && !document.getElementById('k04w-desk') && !document.getElementById('k04w-clean-css')")
+            print("OWN01-XYZ02 PASS no legacy workdesk initialized "+str((w,h)),flush=True)
 
             # B1: quick commands use the same coordinator, never a new editor.
             probe.locator("#menu-core02-quick-toggle").click()
@@ -1011,7 +1017,7 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
         # A restored named project must never re-enable the old clean-desk
         # canvas over the native XYZ surface, in either projection.
-        probe.wait_for_function("""()=>{const old=document.getElementById('k04w-canvas'),c=document.getElementById('astral-3d-canvas');return (!old||(!old.getClientRects().length&&old.inert))&&c&&!c.inert&&getComputedStyle(c).pointerEvents==='auto';}""")
+        probe.wait_for_function("""()=>{const c=document.getElementById('astral-3d-canvas');return !window.AstralK04W&&!document.getElementById('k04w-canvas')&&!document.getElementById('k04w-desk')&&!document.getElementById('k04w-clean-css')&&c&&!c.inert&&getComputedStyle(c).pointerEvents==='auto';}""")
         print("OWN01-XYZ01 PASS restored named project: retired clean-desk canvas, native XYZ input owner",flush=True)
         ordinary_client=isolated.new_cdp_session(probe)
         try:
