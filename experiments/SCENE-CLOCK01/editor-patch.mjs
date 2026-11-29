@@ -8,7 +8,7 @@ import {boardArchive} from './board-archive.mjs';
 import {createProjectStorage} from './project-storage.mjs';
 import {createProjectPackets} from './project-packets.mjs';
 import {verifyMenuCore02Layout} from './menu-core02-layout-test.mjs';
-verifyMenuCore02Layout();
+const approvedMenuCore02AssetReady=verifyMenuCore02Layout();
 
 function installEditor() {
   const query = new URLSearchParams(location.search);
@@ -209,6 +209,16 @@ function installEditor() {
 }
 
 const dir='dist/liitutaulu/';
+// MENU-CORE02A4: publish only the verified original asset into the generated board.
+// A missing or mismatched asset must not silently ship a replacement image.
+if(approvedMenuCore02AssetReady){
+  const source=new URL('./menu-core02-approved.webp',import.meta.url);
+  const target=dir+'menu-core02-approved.webp';
+  fs.copyFileSync(source,target);
+  assert.ok(fs.readFileSync(target).equals(fs.readFileSync(source)),'MENU-CORE02 exact generated asset');
+  console.log('MENU-CORE02A4 exact approved WebP copied into dist/liitutaulu');
+}
+
 function patch(name,edits) {
   const path=dir+name;
   let src=fs.readFileSync(path,'utf8');
