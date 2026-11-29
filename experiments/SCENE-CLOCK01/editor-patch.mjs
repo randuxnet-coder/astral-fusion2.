@@ -1237,7 +1237,20 @@ patch('ui01c.js',[
  ["shortLandscape.addEventListener('change',refreshState);","// The unified shell keeps header launchers reachable while canvas input is gated.\n const unifiedDismiss=()=>document.body.classList.contains('menu-core02-unified');\n const headerHit=e=>!!e.target?.closest?.('#menu-core02-left,#menu-core02-title,#menu-core02-right');\n const inBoard=e=>{const r=$('board-wrap')?.getBoundingClientRect();return !!r&&e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom;};\n const dismissPointers=new Map();let dismissClick=false;\n function consumeDismiss(e){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}\n document.addEventListener('pointerdown',e=>{\n  if(!unifiedDismiss())return;\n  dismissClick=false;\n  if(!dismissPointers.size&&(!panel.open||context().modalOpen||!stage.contains(e.target)||headerHit(e)))return;\n  const eligible=!dismissPointers.size&&inBoard(e);\n  for(const p of dismissPointers.values())p.eligible=false;\n  dismissPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,eligible});\n  try{stage.setPointerCapture(e.pointerId);}catch{}\n  consumeDismiss(e);\n },{capture:true,passive:false});\n document.addEventListener('pointermove',e=>{\n  const p=dismissPointers.get(e.pointerId);if(!p)return;\n  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)p.eligible=false;\n  consumeDismiss(e);\n },{capture:true,passive:false});\n for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{\n  const p=dismissPointers.get(e.pointerId);if(!p)return;\n  consumeDismiss(e);dismissPointers.delete(e.pointerId);dismissClick=true;\n  if(type==='pointerup'&&p.eligible&&!dismissPointers.size&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=12&&panel.open&&!context().modalOpen&&!context().transaction)navigate({type:'close'});\n },{capture:true,passive:false});\n document.addEventListener('click',e=>{\n  if(!unifiedDismiss())return;\n  if(dismissClick&&e.detail!==0){dismissClick=false;consumeDismiss(e);return;}\n  if(panel.open&&stage.contains(e.target)&&!headerHit(e))consumeDismiss(e);\n },{capture:true,passive:false});\n document.addEventListener('wheel',e=>{if(unifiedDismiss()&&panel.open&&stage.contains(e.target))consumeDismiss(e);},{capture:true,passive:false});\n shortLandscape.addEventListener('change',refreshState);"]
 ]);
 
-// OWN01-XYZ02: replace XYZ01's defensive hiding with a source-level boot gate.
-// The old workdesk remains available only on explicitly non-unified routes;
-// the unified native project library and XYZ engine own data and rendering.
-patch('k04w-workdesk.js',[["if(window.AstralK04W)return;","if(window.AstralK04W)return;/* OWN01-XYZ02: no legacy renderer, timers, event listeners or controls in the unified editor. */if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get(\"menuSkin\")===\"1\")return;"]]);
+// OWN01-XYZ02b: guard the actual generated classic script, not a minifier-dependent source fragment.
+// No legacy workdesk initialization (canvas, context, timer, observers, UI or API)
+// on the unified editor route. Other routes keep their existing generated script.
+{
+  const path=dir+'k04w-workdesk.js';
+  const original=fs.readFileSync(path,'utf8');
+  assert.ok(original.includes('AstralK04W')&&original.includes('k04w-canvas'),'generated workdesk identity');
+  const wrapped='if (!(window.AstralMenuCorePilot===true && new URLSearchParams(location.search).get("menuSkin")==="1")) {\n'+original+'\n}\n';
+  const program=new vm.Script(wrapped);
+  // Executing the generated file on a unified route must not touch document,
+// storage, timers, or any of the legacy APIs; these are deliberately absent.
+  const sandbox={window:{AstralMenuCorePilot:true},location:{search:'?menuCore=1&menuSkin=1'},URLSearchParams};
+  program.runInNewContext(sandbox);
+  assert.deepEqual(Object.keys(sandbox.window),['AstralMenuCorePilot']);
+  fs.writeFileSync(path,wrapped);
+  console.log('OWN01-XYZ02b PASS generated legacy renderer boot gate; native browser acceptance pending');
+}
