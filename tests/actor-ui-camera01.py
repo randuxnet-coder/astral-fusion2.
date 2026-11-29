@@ -571,6 +571,44 @@ def exercise_root_labels(context):
             probe.close()
 
 
+def exercise_approved_skin(context, asset):
+    # A5: opt-in real editor, not a stand-alone layout mock.
+    isolated=context.browser.new_context(viewport={"width":393,"height":873},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
+    isolated.route("**/*",asset)
+    probe=isolated.new_page()
+    errors=[]
+    probe.on("pageerror",lambda e:errors.append(str(e)))
+    try:
+        probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
+        probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+        probe.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
+        before=world_snapshot(probe)
+        for w,h in ((393,873),(873,393),(320,568),(1280,720),(412,915),(850,307)):
+            probe.set_viewport_size({"width":w,"height":h})
+            probe.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+            data=probe.evaluate("""()=>{
+                const $=id=>document.getElementById(id);
+                const r=e=>{const b=e.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};
+                const frame=r($('menu-core02-frame')),wrap=r($('board-wrap')),canvas=r($('astral-3d-canvas')),header=r($('menu-core02-header'));
+                const bw=parseFloat(getComputedStyle($('menu-core02-frame')).borderLeftWidth);
+                const near=(a,b)=>Math.abs(a-b)<1.1;
+                const borderMatch=near(wrap.left,frame.left+bw)&&near(wrap.right,frame.right-bw)&&near(wrap.top,frame.top+bw)&&near(wrap.bottom,frame.bottom-bw);
+                const canvasMatch=['left','top','right','bottom'].every(k=>near(wrap[k],canvas[k]));
+                const points=[[frame.left+bw/2,(wrap.top+wrap.bottom)/2],[frame.right-bw/2,(wrap.top+wrap.bottom)/2],[(wrap.left+wrap.right)/2,frame.top+bw/2],[(wrap.left+wrap.right)/2,frame.bottom-bw/2],[(header.left+header.right)/2,(header.top+header.bottom)/2]];
+                const hits=points.map(([x,y])=>{const node=document.elementFromPoint(x,y);return {id:node?.id||'',inBoard:$('board-wrap').contains(node)}});
+                return {active:window.AstralMenuCore02Skin.status().active,borderMatch,canvasMatch,frame,wrap,canvas,header,bw,hits,roots:document.querySelectorAll('#menu-core01-bar button').length};
+            }""")
+            print("MENU-CORE02A5 native skin geometry "+str((w,h))+" "+json.dumps(data,ensure_ascii=False),flush=True)
+            assert data["active"] and data["borderMatch"] and data["canvasMatch"] and data["roots"]==6,data
+            assert data["wrap"]["width"]>=100 and data["wrap"]["height"]>=64,data
+            assert all(not hit["inBoard"] for hit in data["hits"]),data
+        assert world_snapshot(probe)==before,"skin resize changed world"
+        assert not errors,errors
+        print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
+    finally:
+        isolated.close()
+
+
 def exercise_pilot(page, context, draw, asset):
     guard_failed=False
     page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
@@ -1803,6 +1841,7 @@ def exercise_pilot(page, context, draw, asset):
     assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
     if page.viewport_size["width"]<page.viewport_size["height"]:
         exercise_root_labels(context)
+        exercise_approved_skin(context, asset)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
