@@ -1213,8 +1213,37 @@ def exercise_pilot(page, context, draw):
     page.locator("[data-root='edit']").click()
     page.locator("[data-command='edit.undo']").click()
     page.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=idle["board"]["strokes"])
-    assert world_snapshot(page)==before
-    stable(idle,page.evaluate(STATE))
+    # Undo restores all saved content except the deliberately monotonic
+    # allocator high-water mark. B13C restore must never reuse a retired UID.
+    # Do not normalize geometry, planes, actual IDs, links or A/B anchors.
+    def assert_fixture_removed():
+        restored=world_snapshot(page)
+        expected=json.loads(json.dumps(before))
+        old_uid=before["draft"]["anchors3d"]["nextUid"]
+        allocated_uid=fixture["draft"]["anchors3d"]["nextUid"]
+        actual_uid=restored["draft"]["anchors3d"]["nextUid"]
+        assert allocated_uid==old_uid+1 and actual_uid==allocated_uid, (old_uid,allocated_uid,actual_uid)
+        expected["draft"]["anchors3d"]["nextUid"]=allocated_uid
+        differences=[k for k in expected if expected[k]!=restored[k]]
+        if differences:
+            print("MENU-CORE01S1 restore diff "+json.dumps({
+                "worldKeys":differences,
+                "draftKeys":[k for k in expected["draft"] if expected["draft"][k]!=restored["draft"].get(k)],
+                "expected":expected,"actual":restored
+            },ensure_ascii=False),flush=True)
+        assert restored==expected,"Undo changed more than the UID allocator high-water mark"
+        stable(idle,page.evaluate(STATE))
+    assert_fixture_removed()
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.redo']").click()
+    page.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=baseline["board"]["strokes"])
+    assert world_snapshot(page)==fixture,"Redo changed the original fixture IDs or saved world"
+    stable(baseline,page.evaluate(STATE))
+    page.locator("[data-root='edit']").click()
+    page.locator("[data-command='edit.undo']").click()
+    page.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=idle["board"]["strokes"])
+    assert_fixture_removed()
+    print("MENU-CORE01S1 PASS exact undo/redo world and monotonic UID allocator "+str(page.viewport_size),flush=True)
     print("MENU-CORE01S PASS native joints settings and exploded preview ownership "+str(page.viewport_size),flush=True)
     # Timeline command opens the existing workspace when it is inactive.
     scene=page.evaluate("AstralAnimator.scene()")
