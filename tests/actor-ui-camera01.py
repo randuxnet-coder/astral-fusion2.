@@ -269,7 +269,7 @@ def exercise(page, context, rabbit, return_path="top"):
     assert page.locator("[data-preset='adventure']").is_disabled()
     for group, expected in (("worlds", ["shark", "dry"]), ("building", ["house"]),
                             ("shows", ["circus", "ufo", "adventure"]),
-                            ("tests", ["vehicle", "rabbit"])):
+                            ("tests", ["vehicle", "dice", "rabbit"])):
         page.locator("[data-category='"+group+"']").click()
         assert page.locator("#astral-preset-list button").evaluate_all(
             "(buttons) => buttons.map(b => b.dataset.preset)") == expected
