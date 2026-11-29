@@ -654,6 +654,41 @@ def exercise_approved_skin(context, asset):
             assert world_snapshot(probe)==before,"quick toolbar changed world without drawing"
             print("MENU-CORE02B1 quick toolbar draw/collapse/camera PASS "+str((w,h)),flush=True)
 
+            # C1: every reserved header button must really own its hit area.
+            for slot,command in (("left","edit.draw"),("title","project.library"),("right","presets.library")):
+                button=probe.locator("#menu-core02-"+slot)
+                assert button.is_visible()
+                assert button.evaluate("""b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&[[.2,.25],[.5,.5],[.8,.75]].every(([u,v])=>{const e=document.elementFromPoint(r.left+r.width*u,r.top+r.height*v);return e===b||b.contains(e)})}"""),slot
+                button.click()
+                assert probe.locator("#menu-core01-panel").is_visible()
+                assert probe.evaluate("document.getElementById('stage').inert")
+                assert probe.locator("[data-command='"+command+"']").is_visible()
+                assert probe.locator("#menu-core02-config").is_visible()
+                probe.locator("#menu-core01-close").click()
+                assert not probe.locator("#menu-core01-panel").is_visible()
+                assert not probe.evaluate("document.getElementById('stage').inert")
+            if (w,h)==(393,873):
+                probe.locator("#menu-core02-right").click()
+                probe.locator("#menu-core02-config").click()
+                probe.locator("#menu-core02-command-add").select_option("camera.reset")
+                probe.locator("#menu-core02-add").click()
+                probe.locator("#menu-core02-config-done").click()
+                assert probe.locator("[data-command='camera.reset']").is_visible()
+                probe.locator("#menu-core01-close").click()
+                probe.locator("#menu-core02-left").click()
+                assert probe.locator("[data-command='camera.reset']").count()==0
+                probe.locator("#menu-core01-close").click()
+                probe.locator("#menu-core02-right").click()
+                assert probe.locator("[data-command='camera.reset']").is_visible()
+                probe.locator("#menu-core02-config").click()
+                probe.locator("#menu-core02-defaults").click()
+                probe.locator("#menu-core02-config-done").click()
+                assert probe.locator("[data-command='camera.reset']").count()==0
+                probe.locator("#menu-core01-close").click()
+            assert world_snapshot(probe)==before,"header menus changed world without command selection"
+            print("MENU-CORE02C1 shared header hit and menu ownership PASS "+str((w,h)),flush=True)
+
+
 
 
             assert data["active"] and data["borderMatch"] and data["canvasMatch"] and data["roots"]==6,data
