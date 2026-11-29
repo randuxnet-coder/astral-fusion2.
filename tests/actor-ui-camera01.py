@@ -532,6 +532,44 @@ def ownership_layout(page):
     return data
 
 
+def exercise_root_labels(context):
+    # Independent tab: resizing and locale checks must not change the active
+    # regression world's camera, project or transaction.
+    for lang in ("fi","en"):
+        probe=context.new_page()
+        errors=[]
+        probe.on("pageerror",lambda e:errors.append(str(e)))
+        try:
+            probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&lang="+lang)
+            probe.wait_for_function("window.AstralMenuCore01 && document.querySelectorAll('#menu-core01-bar button').length===6")
+            full="Esiasetukset" if lang=="fi" else "Presets"
+            for w,h in ((320,640),(393,873),(873,393),(1440,900)):
+                probe.set_viewport_size({"width":w,"height":h})
+                probe.wait_for_function("""() => {
+                    const bar=document.getElementById('menu-core01-bar');
+                    return bar.clientWidth>0 && [...bar.querySelectorAll('button')].every(b=>{
+                        const s=b.querySelector('.menu-core01-root-label');
+                        return s&&s.clientWidth>0&&s.scrollWidth<=s.clientWidth+1;
+                    });
+                }""")
+                rows=probe.evaluate("""() => [...document.querySelectorAll('#menu-core01-bar button')].map(b=>{
+                  const s=b.querySelector('.menu-core01-root-label'),r=b.getBoundingClientRect(),range=document.createRange();
+                  range.selectNodeContents(s);const rr=range.getBoundingClientRect();
+                  return {id:b.dataset.root,label:s.textContent,full:b.getAttribute('aria-label'),width:r.width,height:r.height,top:r.top,
+                    lines:range.getClientRects().length,fit:rr.left>=r.left-1&&rr.right<=r.right+1&&rr.top>=r.top-1&&rr.bottom<=r.bottom+1,
+                    nowrap:getComputedStyle(s).whiteSpace==='nowrap'};
+                })""")
+                assert len(rows)==6 and all(q["width"]>=44 and q["height"]>=44 and q["lines"]==1 and q["fit"] and q["nowrap"] for q in rows),rows
+                assert len({q["height"] for q in rows})==1 and len({q["top"] for q in rows})==1,rows
+                preset=next(q for q in rows if q["id"]=="presets")
+                assert preset["full"]==full and preset["label"] in (full,"Esiaset."),preset
+                if w==1440: assert preset["label"]==full,preset
+                print("MENU-CORE02A2 ROOT LABEL PASS "+lang+" "+str((w,h))+" "+json.dumps(rows,ensure_ascii=False),flush=True)
+            assert not errors,errors
+        finally:
+            probe.close()
+
+
 def exercise_pilot(page, context, draw, asset):
     guard_failed=False
     page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1")
@@ -1746,6 +1784,8 @@ def exercise_pilot(page, context, draw, asset):
     assert page.evaluate("AstralRoutesD07a.serialize()")==before["routes"]
     print("MENU-CORE01X PASS all five project menu commands, safe clear and full recovery "+str(page.viewport_size),flush=True)
     assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
+    if page.viewport_size["width"]<page.viewport_size["height"]:
+        exercise_root_labels(context)
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
