@@ -735,6 +735,38 @@ def exercise_approved_skin(context, asset):
         assert probe.locator("[data-command='camera.views']").inner_text()!="Oma näkymä"
         probe.locator("#menu-core01-close").click()
         print("CMD-DESC01 PASS 38 FI/EN descriptions, English controls, long press, original command ID, custom name, reload, language switch and reset",flush=True)
+
+        # C2: native library creates the first named snapshot, then the active
+        # title follows the working identity, not subsequent Save As names.
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.newProject && !AstralProjectLibraryD16ZK.busy()")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()") is None
+        invalid=probe.evaluate("""async()=>[await AstralProjectLibraryD16ZK.newProject('   ',true),await AstralProjectLibraryD16ZK.newProject('a'.repeat(57),true),await AstralProjectLibraryD16ZK.newProject('testi',false)]""")
+        assert all(not x["ok"] for x in invalid),invalid
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()") is None
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.library']").click()
+        probe.locator("#astral-d16zk-project-name").fill("testi")
+        probe.on("dialog",lambda d:d.accept())
+        probe.locator("#menu-core02-new-project").click()
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='testi' && document.getElementById('menu-core02-title')?.textContent==='testi' && window.AstralBoard3D?.getStatus().loaded")
+        identity=probe.evaluate("AstralProjectLibraryD16ZK.working()")
+        assert probe.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).name",identity["id"])=="testi"
+        saved=probe.evaluate("""async()=>[await AstralProjectLibraryD16ZK.save('testi1'),await AstralProjectLibraryD16ZK.save('testi2')]""")
+        assert all(x["ok"] for x in saved),saved
+        assert len({identity["id"],saved[0]["id"],saved[1]["id"]})==3
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==identity
+        assert probe.locator("#menu-core02-title").inner_text()=="testi"
+        probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1&lang=fi")
+        probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded && document.getElementById('menu-core02-title')?.textContent==='testi'")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==identity
+        opened=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",saved[0]["id"])
+        assert opened["ok"],opened
+        probe.reload()
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='testi1' && document.getElementById('menu-core02-title')?.textContent==='testi1'")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working().id")==saved[0]["id"]
+        assert probe.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).name",saved[1]["id"])=="testi2"
+        print("MENU-CORE02C2 PASS native create, distinct Save As snapshots, title across language/reload/open, invalid names",flush=True)
+
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
     finally:
