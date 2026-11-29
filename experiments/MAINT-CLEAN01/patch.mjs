@@ -97,5 +97,42 @@ function maintenanceWorkingIdentity(storage,partId,lang,uuid){
  code=code.replace(anchor,()=>named);
  fs.writeFileSync(target,code);
 }
+// ROUTE-OWNER01: CP-R2k is a diagnostic shortcut, not an alternative sender.
+// Delegate to the existing CP-R4c embedded-workspace controller; never fall
+// back to the hidden historical popup sender.
+function canonicalMaintenanceTransfer(doc,ready){
+ const target=doc.getElementById('cp-r2l-transfer');
+ if(!ready||!target||target.disabled)return {ok:false,message:'Virallinen huoltosiirto ei ole valmis. Avaa irrotettu osa huoltoon.'};
+ target.click();
+ return {ok:true,message:doc.getElementById('cp-r2l-status')?.textContent||'Siirtopyyntö käynnistettiin saman sivun suunnittelupöytään.'};
+}
+{
+ const target='dist/cp-r2/test-panel.mjs';
+ const reactor=fs.readFileSync('dist/reaktori/index.html','utf8');
+ assert.ok(reactor.includes("C('Siirrä 3D-kopio','cp-r2l-transfer',send)"));
+ assert.ok(reactor.includes("plannerTab=openWorkspace(url)"));
+ let code=fs.readFileSync(target,'utf8');
+ function swap(a,b){assert.equal(code.split(a).length,2,'ROUTE-OWNER01 '+a);code=code.replace(a,()=>b);}
+ swap('Huoltosiirron testi · CP-R2k','Huoltosiirron testi · CP-R4c (virallinen reitti)');
+ swap("const q=refresh();const original=document.getElementById('cp-r2-export-part');if(!q.ready||!original||original.disabled){detail.textContent='Siirtopainike ei ole vielä käytettävissä. Irrota osa CP209-huoltoon ja yritä uudelleen.';return;}","const q=refresh();const result=canonicalMaintenanceTransfer(document,q.ready);detail.textContent=result.message;");
+ swap("   // Calling the original CP-R2j button preserves user activation in the current click handler.\n   original.click();const note=document.getElementById('cp-r2-export-message');detail.textContent=note?.textContent||'Siirtopyyntö käynnistettiin. Katso uuden välilehden vastaanottopaneeli.';","   // Same official controller as the visible maintenance button.");
+ swap('4. Siirrä 3D-kopio ja paina uudessa välilehdessä ”Luo muokattava 3D-kopio”. Älä sulje reaktorivälilehteä.','4. Siirrä 3D-kopio ja valitse saman sivun suunnittelupöydässä ”Luo muokattava 3D-kopio”. Palaa huoltonäkymään sen omalla painikkeella.');
+ swap('import {prepareTransfer,MAX_TRANSFER_BYTES} from \'./transport.mjs\';',"import {prepareTransfer,MAX_TRANSFER_BYTES} from './transport.mjs';\n"+canonicalMaintenanceTransfer.toString());
+ assert.ok(!code.includes("getElementById('cp-r2-export-part')"));
+ assert.ok(!code.includes("original.click()"));
+ // Exercise the exact injected function, with both old and new controls
+ // available: unavailable current route never invokes the old sender.
+ const run=vm.runInNewContext('('+canonicalMaintenanceTransfer.toString()+')');
+ let official=0,legacy=0;
+ const current={disabled:false,click:()=>official++},old={click:()=>legacy++};
+ const doc={getElementById:id=>id==='cp-r2l-transfer'?current:id==='cp-r2-export-part'?old:null};
+ assert.equal(run(doc,true).ok,true);assert.equal(official,1);
+ assert.equal(run(doc,false).ok,false);
+ current.disabled=true;assert.equal(run(doc,true).ok,false);
+ assert.equal(run({getElementById:id=>id==='cp-r2-export-part'?old:null},true).ok,false);
+ assert.equal(official,1);assert.equal(legacy,0);
+ fs.writeFileSync(target,code);
+ console.log('ROUTE-OWNER01 PASS 4 canonical transfer delegation cases; legacy popup not invoked');
+}
 assert.deepEqual(protectedFiles.map(hash),before);
-console.log('MAINT_CLEAN01_BUILD_PASS '+JSON.stringify({ticketScoped:true,originalStoragePreserved:true,relayPreserved:true,offlineUnchanged:true,changedFiles:2}));
+console.log('MAINT_CLEAN01_BUILD_PASS '+JSON.stringify({ticketScoped:true,originalStoragePreserved:true,relayPreserved:true,offlineUnchanged:true,changedFiles:3}));
