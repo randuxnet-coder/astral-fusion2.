@@ -867,7 +867,7 @@ patch('d16zk-project-library.js',[
     const board=window.AstralBoard3D?.getStatus?.(),scene=window.AstralAnimator?.scene?.();
     if(!board?.active||!board.loaded||board.strokes||scene?.entries?.length||board.saveError)return {ok:false,reason:'dice-workspace-not-empty'};
     const group='n3-dice-'+identity.id;
-    const strokes=\${template}.map((item,i)=>({...item,_n3:group,sourceId:group+'-'+i,actorName:identity.name}));
+    const strokes=${template}.map((item,i)=>({...item,_n3:group,sourceId:group+'-'+i,actorName:identity.name}));
     const state=Object.fromEntries(KEYS.map(k=>[k,null]));
     state['astral.3d.draft.02cl.v1']=JSON.stringify({version:1,planes:[{id:1,yaw:-.25,pitch:-.25}],strokes});
     const doc=validate({schema:SCHEMA,registryVersion:projectStorage.version,name:identity.name,created:new Date().toISOString(),state,resources:{threeMF:{},assembly:[]}});
