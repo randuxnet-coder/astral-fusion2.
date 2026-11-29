@@ -851,6 +851,50 @@ def exercise_approved_skin(context, asset):
             assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
             print("MENU-CORE02C3c PASS "+preset+" isolated named skin and parent return",flush=True)
 
+        # C3d: remaining named presets must actually launch through the
+        # shared UI, not just carry the query flags. Preserve native engines.
+        for preset,name,ready in (
+            ("house","Taikurin talo","window.AstralWizardStarterD16K?.status().last?.ok && AstralWizardStarterD16K.status().rooms>=17"),
+            ("circus","Sirkusesitys","window.AstralAnimator?.scene()?.entries?.some(e=>e.cityRole==='dragon'&&e.circusOrbit) && window.AstralCampfire?.config()?.enabled && window.AstralTentD08c1?.state()?.enabled"),
+            ("ufo","UFO:n noutoesitys","window.AstralUfoD17A?.status().fullShow && AstralUfoD17A.status().roofLinked && AstralUfoD17A.status().parts>0"),
+        ):
+            probe.set_viewport_size({"width":393,"height":873})
+            probe.locator("#menu-core02-right").click()
+            probe.locator("[data-command='presets.library']").click()
+            probe.locator("[data-preset='"+preset+"']").click()
+            probe.locator("#astral-preset-open").click()
+            probe.wait_for_function("""p=>window.AstralPresetScope===p&&window.AstralPreviewStorageUI03b?.isolated&&window.AstralMenuCore02Skin?.status().active&&window.AstralMenuCore01?.status().uiOwner==='canvas'&&window.AstralBoard3D?.getStatus().loaded&&window.AstralPresetWorkspace?.status()?.preset===p""",arg=preset)
+            probe.wait_for_function("n=>document.getElementById('menu-core02-title')?.textContent===n",arg=name)
+            meta=probe.evaluate("AstralPresetWorkspace.status()")
+            assert meta["id"]!=source_identity["id"] and meta["id"] not in identities
+            identities.add(meta["id"])
+            probe.locator("#menu-core02-right").click()
+            probe.locator("[data-command='presets.library']").click()
+            assert probe.locator("#astral-preset-open").inner_text()=="Käynnistä"
+            probe.locator("#astral-preset-open").click()
+            try:
+                probe.locator("#astral-preset-dialog").wait_for(state="hidden",timeout=60000)
+                probe.wait_for_function(ready,timeout=20000)
+            except PlaywrightTimeoutError:
+                print("C3d launch failed "+preset+" "+json.dumps(probe.evaluate("""()=>({message:document.getElementById('astral-preset-status')?.textContent,owner:window.AstralMenuCore01?.status(),house:window.AstralWizardStarterD16K?.status(),ufo:window.AstralUfoD17A?.status(),actors:window.AstralAnimator?.scene()?.entries?.length})"""),ensure_ascii=False),flush=True)
+                raise
+            if preset=="circus":
+                probe.evaluate("()=>{if(AstralAnimator.scene().playing)AstralAnimator.play();if(AstralPresentationD16D?.status().presenting)AstralPresentationD16D.edit();AstralAnimator.exit();}")
+            elif preset=="ufo":
+                probe.evaluate("AstralUfoD17A.stop(false)")
+                assert not probe.evaluate("AstralUfoD17A.transportActive()")
+            probe.wait_for_function("['canvas','native-tool'].includes(AstralMenuCore01.status().uiOwner) && window.AstralMenuCore02Skin?.status().active")
+            probe.set_viewport_size({"width":873,"height":393})
+            probe.locator("#menu-core02-right").click()
+            probe.locator("[data-command='presets.library']").click()
+            probe.locator("#astral-preset-back").click()
+            probe.wait_for_url(source_url)
+            probe.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+            assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==source_identity
+            assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
+            print("MENU-CORE02C3d PASS "+preset+" native launch, shared skin and safe parent return",flush=True)
+
+
 
 
         assert not errors,errors
