@@ -7,6 +7,8 @@ import {arrange} from './arrange.mjs';
 import {boardArchive} from './board-archive.mjs';
 import {createProjectStorage} from './project-storage.mjs';
 import {createProjectPackets} from './project-packets.mjs';
+import {verifyMenuCore02Layout} from './menu-core02-layout-test.mjs';
+verifyMenuCore02Layout();
 
 function installEditor() {
   const query = new URLSearchParams(location.search);
