@@ -126,8 +126,14 @@ export function createProjectStorage(storage, archiveCheck) {
     for(const key of keys())if(Object.hasOwn(doc.state,key))writes.push([key,doc.state[key]]);
     return writes;
   }
-  function restore(doc){
+  function restore(doc,working=undefined){
     const writes=restoreEntries(doc);
+    // C2: active workspace identity is local metadata, not a portable scene field.
+    // It participates in the same rollback as scene keys.
+    if(working!==undefined){
+      if(working!==null&&(!working||typeof working.id!=='string'||!/^[a-z0-9-]{5,44}$/.test(working.id)||typeof working.name!=='string'||!working.name.trim()||working.name.length>56))throw Error('invalid-working-identity');
+      writes.push(['astral.menuCore02.activeProject.v1',working===null?null:JSON.stringify({id:working.id,name:working.name})]);
+    }
     const previous=new Map(writes.map(([k])=>[k,storage.getItem(k)]));
     const apply=(k,v)=>v===null?storage.removeItem(k):storage.setItem(k,v);
     // Caller commits the recovery packet in IndexedDB before any change.
