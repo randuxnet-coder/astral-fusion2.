@@ -209,7 +209,9 @@ function installEditor() {
   window.AstralClock07={mount,sample,sync,duration:()=>score?.duration};
 }
 
+import {verifyDiceFixture} from './test-dice01-regression.mjs';
 const dir='dist/liitutaulu/';
+assert.equal(verifyDiceFixture(fs.readFileSync(dir+'xyz-skin.js','utf8')),true);
 // MENU-CORE02A4: publish only the verified original asset into the generated board.
 // A missing or mismatched asset must not silently ship a replacement image.
 if(approvedMenuCore02AssetReady){
