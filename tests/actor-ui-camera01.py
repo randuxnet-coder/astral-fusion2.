@@ -1167,6 +1167,63 @@ def exercise_approved_skin(context, asset):
         probe.locator("#astral-d16zk-save").click()
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – 12 XYZ-särmää')")
         probe.locator("#menu-core01-project-close").click()
+        print("TEST-DICE-NATIVE01a PASS 12 cube edges from blank named project using actual UI touch, XYZ projection and save; reference untouched",flush=True)
+        # TEST-DICE-NATIVE01c: draw 21 closed pip outlines with real freehand
+        # touches on the six absolute XYZ planes. The test only reads geometry.
+        import math
+        pip_patterns={
+            1:[(0,0)],
+            2:[(-1,-1),(1,1)],
+            3:[(-1,-1),(0,0),(1,1)],
+            4:[(-1,-1),(-1,1),(1,-1),(1,1)],
+            5:[(-1,-1),(-1,1),(0,0),(1,-1),(1,1)],
+            6:[(-1,-1),(-1,0),(-1,1),(1,-1),(1,0),(1,1)]
+        }
+        # The same numbering/orientation as the immutable reference fixture.
+        pip_faces=[
+            ("front",1,2,1,(1,0,0),(0,1,0)),
+            ("back",6,2,-1,(-1,0,0),(0,1,0)),
+            ("left",2,0,-1,(0,0,1),(0,1,0)),
+            ("right",5,0,1,(0,0,-1),(0,1,0)),
+            ("top",3,1,1,(1,0,0),(0,0,-1)),
+            ("bottom",4,1,-1,(1,0,0),(0,0,1))
+        ]
+        pip_expected=[]
+        for direction,value,axis,sign,u,v in pip_faces:
+            depth=sign*.41
+            native_depth(direction,depth)
+            for px,py in pip_patterns[value]:
+                center=[.192*(px*u[k]+py*v[k]) for k in range(3)]
+                center[axis]=depth
+                radius=.0512
+                ring=[[center[k]+radius*(math.cos(i*math.tau/16)*u[k]+math.sin(i*math.tau/16)*v[k]) for k in range(3)] for i in range(17)]
+                probe.locator("[data-root='edit']").click()
+                probe.locator("[data-command='edit.free']").click()
+                probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='free'")
+                projected=probe.wait_for_function("""qs=>{const c=document.getElementById('astral-3d-canvas'),p=qs.map(q=>AstralProjectionE2.project(q));return p.every(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&document.elementFromPoint(v.x,v.y)===c)?p:false;}""",arg=ring,timeout=5000).json_value()
+                touch(native_client,"touchStart",(projected[0]["x"],projected[0]["y"]))
+                for point in projected[1:]:
+                    touch(native_client,"touchMove",(point["x"],point["y"]))
+                touch(native_client,"touchEnd")
+                pip_expected.append((center,axis,radius))
+                probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=12+len(pip_expected))
+                probe.locator("#menu-core01-done").click()
+        with_pips=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")
+        assert len(pip_expected)==21 and len(with_pips)==33 and with_pips[:12]==actual
+        for ring,(center,axis,radius) in zip(with_pips[12:],pip_expected):
+            assert len(ring)>=8,ring
+            assert math.dist(ring[0],ring[-1])<.025,ring
+            assert all(abs(q[axis]-center[axis])<1e-5 and abs(math.dist(q,center)-radius)<.025 for q in ring),(center,ring)
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("!AstralProjectionE2.status().active")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==with_pips
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – 21 silmäpistettä")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – 21 silmäpistettä')")
+        probe.locator("#menu-core01-project-close").click()
+        print("TEST-DICE-NATIVE01c PASS 21 native freehand pip outlines, six XYZ face planes, preserved edges, save",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
@@ -1174,7 +1231,7 @@ def exercise_approved_skin(context, asset):
         probe.reload()
         probe.wait_for_function("AstralProjectLibraryD16ZK.working()?.name==='testi1' && AstralBoard3D.getStatus().loaded")
         assert world_snapshot(probe)==ordinary_original
-        print("TEST-DICE-NATIVE01a PASS 12 cube edges from blank named project using actual UI touch, XYZ projection and save; reference untouched",flush=True)
+
 
         # C3b: same real menu/skin on an isolated preset. Retain the named
         # parent workspace and its snapshots; no automatic object insertion.
