@@ -6,8 +6,8 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [d7cba0cb](https://github.com/randuxnet-coder/astral-fusion2./tree/d7cba0cb2e92c599eb6c3fed2e16a2c3904f4c3c) · [ROUTE-OWNER01a CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46269265558); 53/53 build; 4/4 reittidelegointi, C4c/d PASS |
-| Uusin hyväksytty suunnitelma (ei vielä toteutettu) | [MENU-CORE02](MENU-CORE02.md) A–H; C: projektin nimi otsikossa, nimeämis- ja tallennusportti, testityöskentelykopiot; 38/38 lähtö, fyysinen testi avoin, [preview](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/6WuYjCkwL7HWktE7jqVUtrnri4Yz) CANCELED |
+| Uusin tässä katselmoinnissa varmennettu lähde | [4159b74d](https://github.com/randuxnet-coder/astral-fusion2./tree/4159b74de16f2c9fc6897bbec302220cd69fd878) · [MENU-CORE02E2h CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46301771913); 53/53 build, 7/7 selaintapausta; **fyysinen hyväksyntä FAIL / avoin** |
+| Uusin suunnitelma ja fyysisen testin palaute | [MENU-CORE02](MENU-CORE02.md) · [29.11.2026 21:53 QA](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7261665297); [E2h-preview READY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/YgtAY785rp34uqf29awfXRJDs5jb); korjaussuunnan arvio alla, ei tuotantolupaa |
 | Omistajuussopimus (kesken) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma); 38/38 automaattista komentoa ei tarkoita täyttä OWN01-hyväksyntää; historialliset 21/38 varmennettu, 23/38 ehdokas; päivitä kattavuus |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
 | Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
@@ -20,6 +20,37 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 | Viimeisin varmennettu tuotannon lähde | [864d7fb5](https://github.com/randuxnet-coder/astral-fusion2./tree/864d7fb5b831b0b65143b0a71075d13530078999) |
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
+
+## Ajantasainen vertaisarviointipyyntö — MENU-CORE02E2h, 29.11.2026 klo 21:53 (Suomi)
+
+**Lähde ja rajaus:** [4159b74d](https://github.com/randuxnet-coder/astral-fusion2./tree/4159b74de16f2c9fc6897bbec302220cd69fd878), [CI 432](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46301771913), [integraatioloki](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46301771913/job/141468052538), [Vercel-preview READY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/YgtAY785rp34uqf29awfXRJDs5jb), [käyttäjän fyysisen puhelintestin kirjattu palaute](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7261665297). Tämä on toteuttavan agentin katselmointipohja, ei riippumattoman arvioijan jo suorittama katselmus. Käyttäjä pyysi arvioimaan tarpeet ennen toteutusta. Fyysistä hyväksyntää ei annettu; laitteen tarkkaa mallia ei päätellä kuvista. Tuotantoa ei muuteta.
+
+| Tarkastus | Todennettu tila |
+|---|---|
+| CI source-checks ja integration-build | SUCCESS, 53/53 build, 7/7 selaintapausta |
+| E2f–h: neljä rajattua vanhaa ohjainpalkkia, legacy-vaihdon esto, alapalkin hit-testit, pikatyökalut | PASS määritellyissä kuudessa näyttökoossa; ei osoita kaikkien vanhojen kontrollien poistumista |
+| E2a–d: 2D/3D-projektiot, XYZ-kosketus, undo/redo, nimetyn projektin tallennus/palautus | PASS automaattisesti |
+| TEST-DICE01b–d: 25 osan XYZ-kopio, reitti, kierto ja skaala, 30 s kello | PASS editorin testipolulla; fyysinen käynnistys FAIL |
+| Esiasetukset | 8 käytettävää nimikettä näkyy käyttäjän kuvassa; seikkailu merkitty keskeneräiseksi; kaikkien fyysinen käynnistys avoin |
+| Uuden käyttöliittymän kattavuus | FAIL fyysisessä testissä: vanhoja kontrolleja ja vanha esityspohja edelleen näkyvissä |
+
+### Fyysiset havainnot ja koodista varmennetut rajat
+
+- Kuvassa 1 noppaa ei näy, vihreä maasto ja vanha esitysohjain (Toista/Pysäytä/Muokkaa), aika 0.0/12.0. Käyttäjän mukaan animaatio ei käynnistynyt. Tämä ei ole suunniteltu 30 sekunnin noppatestin läpimeno.
+- Kuvassa 2 kaikki kahdeksan aktiivista esiasetusta näkyvät (sirkus, ajoneuvo, noppa, UFO, talo, haiallas, maasto, puput). Yläosan sisältö leikkautuu ja Sulje-painike ulottuu listan päälle. Yksi keskeneräinen seikkailu on asianmukaisesti pois käytöstä.
+- Kuvassa 3 uusi A/B ja kuusi päävalikkoa näkyvät; vanha Esitys/Huoneet/Työkalut, Puhdas 3D-työpöytä, Projektit/Muokkaa 3D, hahmovalitsin sekä Sulje valikot edelleen näkyvissä; yleinen sulku peittää B:n aluetta.
+- [editor-patch.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/4159b74de16f2c9fc6897bbec302220cd69fd878/experiments/SCENE-CLOCK01/editor-patch.mjs): skinin apply() deaktivoi uuden ulkoasun `astral-d16d-present`-tilassa (r. 291–295); koordinaattorin CSS piilottaa yhteisen alapalkin samassa tilassa. E2g:n body-tason sääntö kattaa vain neljä nimettyä vanhaa kontrollia. Preset-reitti (r. 661) avaa ensin eristetyn ympäristön ja vasta uusi valikkokierros kutsuu `openDicePreset`-toimintoa; r. 924–949 luo 25 osan kopion, 12+12+6 sekunnin aikajanan ja palauttaa tallenteen. Olemassa olevan paketin kohdalla palautetaan existing:true; tarkastettava, onko varsinainen live-työtila silloin ladattu.
+- [actor-ui-camera01.py](https://github.com/randuxnet-coder/astral-fusion2./blob/4159b74de16f2c9fc6897bbec302220cd69fd878/tests/actor-ui-camera01.py#L1051-L1170): noppatesti tekee kaksi Esiasetukset-valikkokierrosta, odottaa 25 osaa, avaa animate.workspace ja käyttää editorin natiivia play/stop-ohjausta sekä ohjelmallista previewAt-seekkausta. Se todentaa nämä ominaisuudet, ei fyysisessä palautteessa nähtyä vanhaa Esitys-polkua. Nopan puuttumisen tarkka syy ei ole vielä varmennettu; mahdollisia selityksiä ovat käynnistysreitin vaihto, tyhjän työtilan jääminen aktiiviseksi tai väärä aikajana. Älä esitä hypoteeseja todistettuina.
+
+### Riippumattoman arvioijan ensisijaiset kysymykset
+
+1. **P0 noppatestin todellinen käynnistys:** jäljitä käyttäjän klikit rekisteristä, reititys, eristetty tallennus, kopion luonti/palautus, esitys- ja animaatio-omistaja sekä renderöinti. Selvitä 12 s vs 30 s ja tyhjä maasto. Ehdota yksi selkeä käynnistysketju, todennettava näkyvä geometria ja eteneminen, ei erillistä animaatiomoottoria.
+2. **P1 omistajuus:** kartoita kaikki vanhat näkyvät kontrollit ja niiden käsittelijät kaikissa omistajuustiloissa (canvas, native-panel, native-tool-panel, native-workspace, native-presentation, modal). Säilytä toimivat natiivit käsittelijät ja tallenteet yhteisen uuden käyttöliittymän takana. Ei sokkopiilotuksia, z-index-kilpaa tai uutta rinnakkaista koordinaattoria. Varmista myös huollon turvallinen paluureitti erikseen.
+3. **P2 esiasetukset:** otsikko ja sulku omassa kiinteässä ylärivissä, lista vieritettävä, käynnistys saavutettavissa alhaalla. Ehdota toteutusta, joka säilyttää projektin eristyksen, peruutuksen ja turvallisen paluun. Ei kahta pakollista valikkokierrosta.
+4. **P3 hyväksyntä:** kaikkien kahdeksan esiasetuksen todellinen näkyvän valikon kautta tehtävä käynnistys, oikea kohtaus ja yhtenäinen uusi käyttöliittymä sekä turvallinen paluu; pysty/vaaka, matala 850x307, oikeat hit-testit ja aidon kellon eteneminen. Nopassa oikea 25 osan ryhmä, 30 s kokonaiskello, liike, pause/stop ja paluu. Älä korvaa käyttäjäpolkua pelkillä API-kutsuilla tai heikennä aikaisempia regressioita.
+5. **P4 välijulkaisu:** jokaiselle yhtenäiselle hyväksytylle kokonaisuudelle yksilöity SHA ja preview-seurantalinkki, fyysinen palaute erillisenä tuloksena. E2h säilyy julkaistuna vertailupisteenä, 42a100af aiempana palautuspisteenä. Ei tuotantovaihtoa eikä valaistusta, varjoja, materiaaleja tai heijastavaa lautaa tässä vaiheessa.
+
+Arvioijan tulee palauttaa lähteisiin sidottu raportti sivun lopussa kuvatulla tavalla. Korjaussuunnitelma on arviointiehdotus, ei lupa arvioijalle muuttaa tiedostoja, käynnistää CI:tä tai julkaista. Historialliset merkinnät alla säilyvät.
 
 **ROUTE-OWNER01b – yhteinen käyttöreitti selaimessa (ehdokas):** 01a 46269265558 molemmat jobit SUCCESS, loki 141366242190: 53/53 build, 4 canonical transfer delegation cases; legacy popup not invoked, C4c/d PASS. Palautus d7cba0cb. 54bf5b71 lisää selaintestin aidolle generoidusta reaktorista poimitulle CP-R4c mount-scriptille ja aidolle CP-R2k-testipaneelille. Synteettinen CP209-lähde, oikea normaali painike → iframe → keskeytys ennen tuontia, testipaneelin painike → sama reitti → natiivi XYZ-tuonti → piilota/jatka sama istunto → oikea CP-R4c-palautuskuittaus. Varmista 0 popup-kutsua, 0 asennusta, muuttumaton lähde ja yksi iframe. Ei koko reaktorin renderöijän tai fyysisen laitteen hyväksyntää; CI avoin. Ei poistettu legacy-koodia, ei tuotantomuutosta.
 
