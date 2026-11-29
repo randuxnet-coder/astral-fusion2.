@@ -811,6 +811,47 @@ def exercise_approved_skin(context, asset):
         assert probe.locator("#menu-core02-title").inner_text()=="testi1"
         print("MENU-CORE02C3b PASS vehicle skin, portrait/landscape menus, isolated name and safe named workspace return",flush=True)
 
+        # C3c: enter the three separately bootstrapped native test routes
+        # through the same shared menu. Check actual native startup before
+        # any user drawing, and return without touching the parent project.
+        identities=set()
+        for preset,name in (("rabbit","Pupujen testaus"),("shark","Haiallas"),("dry","Maastokokeilu")):
+            probe.set_viewport_size({"width":393,"height":873})
+            probe.locator("#menu-core02-right").click()
+            probe.locator("[data-command='presets.library']").click()
+            probe.locator("[data-preset='"+preset+"']").click()
+            probe.locator("#astral-preset-open").click()
+            probe.wait_for_function("""p=>window.AstralPreviewStorageUI03b?.isolated&&window.AstralMenuCore01&&window.AstralMenuCore02Skin?.status().active&&window.AstralBoard3D?.getStatus().loaded&&window.AstralPresetWorkspace?.status()?.preset===p""",arg=preset)
+            probe.wait_for_function("n=>document.getElementById('menu-core02-title')?.textContent===n",arg=name)
+            meta=probe.evaluate("AstralPresetWorkspace.status()")
+            assert meta["id"]!=source_identity["id"] and meta["id"] not in identities
+            identities.add(meta["id"])
+            assert probe.evaluate("localStorage.getItem('astral.menuCore02.activeProject.v1')") is None
+            if preset=="rabbit":
+                probe.wait_for_function("window.AstralRabbitTerrainMode==='dry' && AstralAnimator.scene().mode==='test'")
+                added=probe.evaluate("AstralAnimator.addRabbitLoadBatch(1)")
+                assert added["added"]==1,added
+                probe.evaluate("AstralAnimator.exit()")
+            elif preset=="dry":
+                probe.wait_for_function("window.AstralTerrainD14B && AstralTerrainD14B.status().water===false && window.AstralDrySiteNative02")
+            else:
+                assert probe.evaluate("['uiTest','sharkTest','placeTest'].every(k=>new URLSearchParams(location.search).get(k)==='1')")
+                assert probe.evaluate("!window.AstralRabbitTerrainMode")
+            # Native scene exits and shared modal handoffs must release ownership.
+            probe.wait_for_function("['canvas','native-tool'].includes(AstralMenuCore01.status().uiOwner)")
+            probe.set_viewport_size({"width":873,"height":393})
+            probe.locator("#menu-core02-right").click()
+            assert probe.locator("#menu-core01-panel").is_visible()
+            probe.locator("[data-command='presets.library']").click()
+            assert probe.locator("#astral-preset-dialog").is_visible()
+            probe.locator("#astral-preset-back").click()
+            probe.wait_for_url(source_url)
+            probe.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+            assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==source_identity
+            assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
+            print("MENU-CORE02C3c PASS "+preset+" isolated named skin and parent return",flush=True)
+
+
 
         assert not errors,errors
         print("MENU-CORE02A5 PASS six real editor viewport sizes; same native canvas, frame outside hits, unchanged world",flush=True)
