@@ -898,8 +898,10 @@ patch('animator-d05a.js',[
  ['turnWithPath:e.turnWithPath!==false,','turnWithPath:e.turnWithPath!==false,...(window.AstralRouteFollowerD07b?.cleanPoseKeys?.(e.poseKeys)?{poseKeys:window.AstralRouteFollowerD07b.cleanPoseKeys(e.poseKeys)}:{}),']
 ]);
 patch('02cz-3d.js',[
- ["const routeTransform=window.AstralRouteFollowerD07b?.frame?.(entry,t,pivot,['hop','jump'].includes(entry.clip)?raise:hopRaise)?.world||null;",
- "const poseKey=entry.turnWithPath===false?window.AstralRouteFollowerD07b?.samplePoseKeys?.(entry.poseKeys,globalTime):null;\n      const routeFrame=window.AstralRouteFollowerD07b?.frame?.(entry,poseKey?globalTime:t,pivot,['hop','jump'].includes(entry.clip)?raise:hopRaise);\n      const routeTransform=routeFrame?(poseKey?q=>routeFrame.world(positionPoint(q.map((v,k)=>pivot[k]+(v-pivot[k])*poseKey.scale),pivot,{rotation:poseKey.rotation,position:[0,0,0]})):routeFrame.world):null;"]
+ ["const groundFrame=window.AstralPreviewStorageUI03b?.isolated===true&&window.AstralRabbitTerrainMode",
+  "const rigidPose=entry.turnWithPath===false?window.AstralRouteFollowerD07b?.samplePoseKeys?.(entry.poseKeys,globalTime):null;\n      const rigidRoute=rigidPose?window.AstralRouteFollowerD07b?.frame?.(entry,globalTime,pivot):null;\n      const rigidWorld=rigidRoute?q=>rigidRoute.world(positionPoint(q.map((v,k)=>pivot[k]+(v-pivot[k])*rigidPose.scale),pivot,{rotation:rigidPose.rotation,position:[0,0,0]})):null;\n      const groundFrame=window.AstralPreviewStorageUI03b?.isolated===true&&window.AstralRabbitTerrainMode"],
+ ["strokes[idx].points=groundFrame?.[partIndex]??p.points.map(q=>\n          dragonTransform?",
+  "strokes[idx].points=groundFrame?.[partIndex]??p.points.map(q=>\n          rigidWorld?rigidWorld(q):dragonTransform?"]
 ]);
 {
  const window={},document={documentElement:{lang:'fi'}};
