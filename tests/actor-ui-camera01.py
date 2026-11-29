@@ -1500,6 +1500,59 @@ def exercise_pilot(page, context, draw):
     ownership_snapshot(page,"route-owner-released")
     page.evaluate("window.__own01Audit?.stop()")
     print("MENU-CORE01J PASS route ownership and native camera return "+str(page.viewport_size),flush=True)
+    # W: the browser chooser is invoked by the shared command; genuine ZIP
+    # bytes exercise the native mesh parser and isolated local print library.
+    import io
+    import zipfile
+    page.locator("[data-root='animate']").click()
+    page.locator("[data-command='animate.workspace']").click()
+    page.wait_for_function("!AstralAnimator.scene().enabled")
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    initial=page.evaluate("Astral3MFD12.status()")
+    page.locator("[data-root='models']").click()
+    with page.expect_file_chooser() as cancelled:
+        page.locator("[data-command='models.import3mf']").click()
+    cancelled.value.set_files([])
+    assert page.evaluate("Astral3MFD12.status()")==initial
+    assert world_snapshot(page)==before
+    stable(idle,page.evaluate(STATE))
+    page.locator("[data-root='models']").click()
+    with page.expect_file_chooser() as invalid:
+        page.locator("[data-command='models.import3mf']").click()
+    invalid.value.set_files({"name":"invalid.3mf","mimeType":"application/zip","buffer":b"invalid"})
+    page.wait_for_function("!AstralMenuImport3MF.status().busy && AstralMenuImport3MF.status().result?.ok===false")
+    assert page.evaluate("Astral3MFD12.status()")==initial
+    assert world_snapshot(page)==before
+    stable(idle,page.evaluate(STATE))
+    mesh="""<?xml version="1.0" encoding="UTF-8"?>
+    <model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+    <resources><object id="1" type="model" name="Testitetraedri"><mesh>
+    <vertices><vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/>
+    <vertex x="0" y="10" z="0"/><vertex x="0" y="0" z="10"/></vertices>
+    <triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/>
+    <triangle v1="0" v2="3" v3="2"/><triangle v1="1" v2="2" v3="3"/></triangles>
+    </mesh></object></resources><build><item objectid="1"/></build></model>"""
+    archive=io.BytesIO()
+    with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr("3D/3dmodel.model",mesh)
+        z.writestr("[Content_Types].xml",'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr("_rels/.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" Target="/3D/3dmodel.model"/></Relationships>')
+    page.locator("[data-root='models']").click()
+    with page.expect_file_chooser() as chosen:
+        page.locator("[data-command='models.import3mf']").click()
+    chosen.value.set_files({"name":"tetraedri.3mf","mimeType":"application/zip","buffer":archive.getvalue()})
+    page.wait_for_function("!AstralMenuImport3MF.status().busy && AstralMenuImport3MF.status().result?.ok===true")
+    result=page.evaluate("AstralMenuImport3MF.status().result")
+    assert result["parts"]==1 and result["triangles"]==4 and result["dimensionsMM"]==[10,10,10],result
+    after=world_snapshot(page)
+    assert after["strokes"]==before["strokes"]+1
+    assert after["draft"]["strokes"][:-1]==before["draft"]["strokes"]
+    assert after["draft"]["strokes"][-1]["_3mf"]["key"]==result["key"]
+    assert after["actors"]==before["actors"] and after["routes"]==before["routes"]
+    assert page.evaluate(STATE)["board"]["undoCount"]==idle["board"]["undoCount"]+1
+    assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || document.getElementById('astral-3d-canvas').inert")
+    print("MENU-CORE01W PASS native chooser, invalid archive, exact four-triangle import "+str(page.viewport_size),flush=True)
     assert not guard_failed,"OWN01B4A mandatory guard hit acceptance failed; see layout evidence and independent checks"
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
