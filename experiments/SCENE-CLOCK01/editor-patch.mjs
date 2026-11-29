@@ -1,3 +1,4 @@
+import {miniViewRuntime} from './mini-view01.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -1313,4 +1314,25 @@ patch('ui01c.js',[
  source=source.slice(0,drawAt)+'window.AstralDiceTerrain01=Object.freeze({status:()=>({active:window.AstralPresetScope==="dice"&&!!window.AstralMenuCorePilot,faces:skinPolygons.filter(f=>f.v?.length===4&&f.v.every(p=>p[1]===-.62)).map(f=>({v:f.v,c:f.c}))})});\n'+source.slice(drawAt);
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('DICE-TERRAIN01 PASS 64 fixed XYZ cells in native renderer, no reflection or extra strokes');
+}
+
+// MINI-VIEW01 F/G integration: inject into native renderer, after all legacy/E2 transforms.
+{
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const replace=(before,after)=>{assert.equal(source.split(before).length,2,'MINI-VIEW01 '+before);source=source.replace(before,()=>after);};
+ replace('function draw(){','const miniView=('+miniViewRuntime.toString()+')();\nwindow.AstralMiniView01=miniView;\nfunction draw(){');
+ replace('function projectEndpoint(q){','function projectEndpoint(q){const miniHit=miniView.pickProjection(q);if(miniHit)return miniHit;');
+ replace('function b13bFind(e,allowSelection=false){','function b13bFind(e,allowSelection=false,all=false){');
+ replace('const h=otherPoint?hits.find(candidate=>b13bDist(candidate.point,otherPoint)>.025):hits[0];',
+  'if(all){const nearest=[];for(const hit of hits.slice().sort((a,b)=>a.distance-b.distance||b.depth-a.depth)){if(otherPoint&&b13bDist(hit.point,otherPoint)<=.025)continue;if(nearest.some(h=>b13bDist(h.point,hit.point)<.00001))continue;nearest.push(hit);if(nearest.length===5)break;}return nearest;}\n const h=otherPoint?hits.find(candidate=>b13bDist(candidate.point,otherPoint)>.025):hits[0];');
+ replace('const t=e2View?tScreen:','const t=(miniView.orthographicPicking()||(!miniView.picking()&&e2View))?tScreen:');
+ const start=source.indexOf('function draw(){'),end=source.indexOf('function drawSoftware(',start);
+ assert.ok(start>=0&&end>start,'MINI-VIEW01 draw bounds');
+ let draw=source.slice(start,end),calls=draw.match(/gl\.drawArrays\(gl\.TRIANGLES,[^;]+\);/g);
+ assert.equal(calls?.length,2,'same native opaque/transparent passes');
+ const close=draw.lastIndexOf('}');assert.ok(close>draw.lastIndexOf(calls[1]));
+ draw=draw.slice(0,close)+'\n  miniView.paint(w,h,()=>{gl.depthMask(true);'+calls[0]+'gl.depthMask(false);'+calls[1]+'gl.depthMask(true);});\n '+draw.slice(close);
+ source=source.slice(0,start)+draw+source.slice(end);
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('MINI-VIEW01 native second viewport integration, shared XYZ hit test and draw passes');
 }

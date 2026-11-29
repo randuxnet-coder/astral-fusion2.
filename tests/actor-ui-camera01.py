@@ -1275,6 +1275,45 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("AstralAnimationBridge.entities()")==dice
         assert probe.evaluate("AstralRoutesD07a.get('route:dice')")==route
         print("TEST-DICE01c PASS native XYZ route points, straight segments, one shared player, pause/stop, portrait/landscape, unchanged draft",flush=True)
+        # F/G: actual existing rabbit opener; same canvas, opposite projection and shared A/B picker.
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.wait_for_function("window.AstralMiniView01 && AstralMenuCore01.status().uiOwner==='canvas'")
+        main_camera=probe.evaluate("AstralBoard3D.getStatus().camera")
+        mini_geometry=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")
+        probe.locator("#rabbit").click()
+        probe.wait_for_function("AstralMiniView01.status().visible && AstralMiniView01.status().rendered>0")
+        assert probe.evaluate("AstralMiniView01.status().mode")== "2d"
+        assert probe.evaluate("document.querySelectorAll('#board-wrap canvas').length")==1
+        for direction in ("front","back","left","right","top","bottom"):
+            probe.locator("#astral-mini-directions").click()
+            probe.locator("[data-mini-direction='"+direction+"']").click()
+            probe.wait_for_function("d=>AstralMiniView01.status().direction===d",arg=direction)
+            assert probe.evaluate("AstralBoard3D.getStatus().camera")==main_camera
+        probe.locator("#astral-mini-swap").click()
+        probe.wait_for_function("AstralProjectionE2.status().active && AstralMiniView01.status().mode==='3d' && AstralMiniView01.status().lastPass?.mode==='3d'")
+        assert probe.evaluate("AstralProjectionE2.gpu().active")==1
+        probe.locator("#astral-mini-swap").click()
+        probe.wait_for_function("!AstralProjectionE2.status().active && AstralMiniView01.status().lastPass?.mode==='2d'")
+        assert probe.evaluate("AstralBoard3D.getStatus().camera")==main_camera
+        # A/B use native arming and exact same stable source geometry.
+        probe.locator("#astral-mini-directions").click()
+        probe.locator("[data-mini-direction='front']").click()
+        probe.locator("#astral-mini-anchor-A").click()
+        probe.wait_for_function("AstralChalkboardB13C.state().selecting==='A'")
+        target=probe.evaluate("q=>AstralMiniView01.project(q)",mini_geometry[0][0])
+        probe.mouse.click(target["x"],target["y"])
+        if probe.locator("[data-mini-candidate]").count():
+            probe.locator("[data-mini-candidate]").first.click()
+        probe.wait_for_function("AstralChalkboardB13C.state().A?.locked")
+        assert probe.evaluate("AstralChalkboardB13C.state().A.uid")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.map(s=>s.points)")==mini_geometry
+        probe.locator("#astral-mini-close").click()
+        probe.wait_for_function("!AstralMiniView01.status().visible")
+        rendered=probe.evaluate("AstralMiniView01.status().rendered")
+        probe.wait_for_timeout(120)
+        assert probe.evaluate("AstralMiniView01.status().rendered")==rendered
+        print("MINI-VIEW01 F/G PASS shared native canvas, six views, swap, actual A anchor and closed idle",flush=True)
+
         # E2b: actual touch strokes, not direct geometry insertion, in the same XYZ draft.
         probe.set_viewport_size({"width":393,"height":873})
         edit_client=context.new_cdp_session(probe)
