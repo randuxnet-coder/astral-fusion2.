@@ -1058,11 +1058,17 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("window.AstralPresetScope==='dice' && window.AstralPresetWorkspace?.status()?.preset==='dice' && window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
         dice_identity=probe.evaluate("AstralPresetWorkspace.status()")
         assert dice_identity["id"]!=source_identity["id"]
-        assert probe.evaluate("AstralBoard3D.getStatus().strokes")==0
-        probe.locator("#menu-core02-right").click()
-        probe.locator("[data-command='presets.library']").click()
-        probe.locator("#astral-preset-open").click()
-        probe.wait_for_function("window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().strokes===25 && window.AstralPresetWorkspace?.status()?.preset==='dice'")
+        # One user action must open the real fixture and advance the native clock.
+        probe.wait_for_function("window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().strokes===25 && window.AstralPresetWorkspace?.status()?.preset==='dice' && AstralAnimator.scene().playing && AstralAnimator.scene().time>0.15 && !new URLSearchParams(location.search).has('diceLaunch')")
+        assert probe.evaluate("AstralMenuCore02Skin.status().active && !AstralPresentationD16D.status().presenting")
+        assert probe.evaluate("AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)")==30
+        assert probe.locator("#menu-core01-bar").is_visible()
+        probe.locator("#astral-anim-stop").click()
+        probe.wait_for_function("!AstralAnimator.scene().playing && AstralAnimator.scene().time===0")
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled")
+        print("TEST-DICE01e PASS one visible preset launch, real 25-part scene, 30s playback, no legacy presentation",flush=True)
         assert probe.evaluate("AstralPresetWorkspace.status()")==dice_identity
         dice=probe.evaluate("AstralAnimationBridge.entities()")
         assert len(dice)==1 and dice[0]["count"]==25,dice
@@ -1073,6 +1079,7 @@ def exercise_approved_skin(context, asset):
         probe.reload()
         probe.wait_for_function("window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().strokes===25 && window.AstralMenuCore02Skin?.status().active")
         assert probe.evaluate("AstralAnimationBridge.entities()")==dice
+        assert not probe.evaluate("AstralAnimator.scene().playing || new URLSearchParams(location.search).has('diceLaunch')")
         # TEST-DICE01c: the persisted native track shares the existing player.
         probe.wait_for_function("window.AstralAnimator?.scene().entries.length===1 && window.AstralRoutesD07a?.get('route:dice')?.interpolation==='linear'")
         actor_id=dice[0]["id"]
@@ -1320,8 +1327,13 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
         probe.locator("#astral-preset-open").click()
-        probe.wait_for_function("!document.getElementById('astral-preset-dialog').open")
+        probe.wait_for_function("!document.getElementById('astral-preset-dialog').open && AstralAnimator.scene().playing && AstralAnimator.scene().time>0.15")
         assert probe.evaluate("AstralBoard3D.getStatus().strokes")==25
+        assert probe.evaluate("AstralMenuCore02Skin.status().active && !AstralPresentationD16D.status().presenting")
+        probe.locator("#astral-anim-stop").click()
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled")
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
         probe.locator("#astral-preset-back").click()
