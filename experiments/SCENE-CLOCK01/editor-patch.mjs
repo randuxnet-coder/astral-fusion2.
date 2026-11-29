@@ -1161,3 +1161,8 @@ patch('ui01c.js',[
  ["const text=window.AstralProjectionE2?.status().active?tr('2D-katselu','2D view'):imp?.busy?","const text=window.AstralProjectionE2?.status().active&&!editing&&!picking&&!magnet?tr('2D · XYZ','2D · XYZ'):imp?.busy?"]
 ]);
 console.log('MENU-CORE02E2b native orthographic edit wiring PASS syntax');
+
+// MENU-CORE02E2c2: explicit drawing/eraser takes priority over selected vertex marker buttons.
+patch('02cz-3d.js',[
+ ["const marker=b13c6Markers[i],point=entries[i];","const marker=b13c6Markers[i],point=entries[i];\n  // Native drawing/eraser owns input; preserve marker display, not its hit target.\n  marker.style.pointerEvents=e2View&&actorUiDrawArmed?'none':'auto';"]
+]);

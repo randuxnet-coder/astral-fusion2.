@@ -1203,8 +1203,18 @@ def exercise_approved_skin(context, asset):
             select_projection(direction)
             command("edit","edit.erase")
             probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='erase'")
-            target=probe.evaluate("p=>AstralProjectionE2.project(p)",points[0])
-            probe.wait_for_function("p=>document.elementFromPoint(p.x,p.y)===document.getElementById('astral-3d-canvas')",arg=target)
+            # Keep the original endpoint requirement. Resolve the current projection
+            # after layout settles and diagnose any remaining pointer owner.
+            probe.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+            print("E2c ERASE HIT "+json.dumps(probe.evaluate("""q=>{
+              const p=AstralProjectionE2.project(q),el=document.elementFromPoint(p.x,p.y),r=document.getElementById('astral-3d-canvas').getBoundingClientRect();
+              return {p,hit:el?{id:el.id,cls:el.className,tag:el.tagName,pointer:getComputedStyle(el).pointerEvents}:null,
+                rect:[r.left,r.top,r.right,r.bottom],projection:AstralProjectionE2.status(),input:AstralActorUiCamera01.status(),owner:AstralMenuCore01.status().uiOwner};
+            }""",points[0])),flush=True)
+            target=probe.wait_for_function("""q=>{
+              const p=AstralProjectionE2.project(q);
+              return p&&document.elementFromPoint(p.x,p.y)===document.getElementById('astral-3d-canvas')?p:false;
+            }""",arg=points[0],timeout=5000).json_value()
             touch(edit_client,"touchStart",(target["x"],target["y"]))
             touch(edit_client,"touchEnd")
             probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(initial))
