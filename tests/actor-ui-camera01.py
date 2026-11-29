@@ -2139,6 +2139,8 @@ def exercise_pilot(page, context, draw, asset):
         page.locator("[data-root='camera']").click()
         page.locator("[data-command='camera.fullscreen']").click()
         page.wait_for_function("document.fullscreenElement===document.documentElement")
+        # fullscreenchange is dispatched asynchronously after fullscreenElement changes.
+        page.locator("#menu-core02-fullscreen-close").wait_for(state="visible",timeout=5000)
         assert page.locator("#menu-core02-fullscreen-close").is_visible()
         assert page.evaluate("AstralAnimator.scene().playing && !AstralPresentationD16D.status().presenting")
         page.locator("#menu-core02-fullscreen-close").click()
