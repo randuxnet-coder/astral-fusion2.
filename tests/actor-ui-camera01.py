@@ -988,6 +988,63 @@ def exercise_pilot(page, context, draw):
     assert world_snapshot(page)==before
     stable(idle,page.evaluate(STATE))
     print("MENU-CORE01O PASS native camera views and finder ownership "+str(page.viewport_size),flush=True)
+    # T: synthetic permission outcomes and native orientation events; real
+    # device permissions and hardware calibration are separate acceptance.
+    before=world_snapshot(page)
+    idle=page.evaluate(STATE)
+    page.evaluate("""() => {
+      const D=window.DeviceOrientationEvent;
+      if(!D)throw Error('DeviceOrientationEvent missing');
+      window.__gyroPermissionOriginal=Object.getOwnPropertyDescriptor(D,'requestPermission');
+      window.__gyroPermissionCalls=0;
+      Object.defineProperty(D,'requestPermission',{configurable:true,value:()=>{window.__gyroPermissionCalls++;return Promise.resolve('denied')}});
+    }""")
+    page.locator("[data-root='camera']").click()
+    assert page.evaluate("window.__gyroPermissionCalls")==0
+    page.locator("[data-command='camera.gyro']").click()
+    page.wait_for_function("window.__gyroPermissionCalls===1 && !AstralMenuGyro.status().pending")
+    assert not page.evaluate("AstralMenuGyro.status().enabled")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    page.evaluate("""() => {
+      Object.defineProperty(DeviceOrientationEvent,'requestPermission',{configurable:true,value:()=>{window.__gyroPermissionCalls++;return Promise.resolve('granted')}});
+      dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:0,gamma:0}));
+    }""")
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.gyro']").click()
+    page.wait_for_function("AstralMenuGyro.status().enabled && !AstralMenuGyro.status().pending")
+    assert page.evaluate("AstralBoard3D.getStatus().gyroEnabled")
+    assert page.locator("#menu-core01-done").is_visible()
+    camera=page.evaluate("AstralTerrainNativeD14C.camera()")
+    page.evaluate("dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:18,gamma:27}))")
+    page.wait_for_function("v=>Math.abs(AstralTerrainNativeD14C.camera().yaw-v.yaw)+Math.abs(AstralTerrainNativeD14C.camera().pitch-v.pitch)>0.01",arg=camera)
+    assert world_snapshot(page)==before
+    page.locator("#menu-core01-done").click()
+    page.wait_for_function("!AstralMenuGyro.status().enabled && !AstralMenuGyro.status().pending")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    camera=page.evaluate("AstralTerrainNativeD14C.camera()")
+    page.evaluate("dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:-15,gamma:-22}))")
+    assert page.evaluate("AstralTerrainNativeD14C.camera()")==camera
+    page.evaluate("""() => Object.defineProperty(DeviceOrientationEvent,'requestPermission',{configurable:true,value:()=>new Promise(resolve=>{window.__gyroResolve=resolve})})""")
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.gyro']").click()
+    page.wait_for_function("AstralMenuGyro.status().pending && typeof window.__gyroResolve==='function'")
+    page.locator("#menu-core01-done").click()
+    page.wait_for_function("!AstralMenuGyro.status().pending")
+    page.evaluate("window.__gyroResolve('granted')")
+    page.evaluate("""async () => {await Promise.resolve();await Promise.resolve();
+      const d=window.__gyroPermissionOriginal;
+      if(d)Object.defineProperty(DeviceOrientationEvent,'requestPermission',d);
+      else delete DeviceOrientationEvent.requestPermission;
+      delete window.__gyroResolve;delete window.__gyroPermissionOriginal;delete window.__gyroPermissionCalls;
+    }""")
+    assert not page.evaluate("AstralMenuGyro.status().enabled || AstralMenuGyro.status().pending")
+    stable(idle,page.evaluate(STATE))
+    assert world_snapshot(page)==before
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.reset']").click()
+    print("MENU-CORE01T PASS synthetic sensor permission, orientation and stale grant cancellation "+str(page.viewport_size),flush=True)
     # Native detailed tools and light settings are panels, not draw modes.
     before=world_snapshot(page)
     scene=page.evaluate("AstralAnimator.scene()")
