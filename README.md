@@ -6,7 +6,8 @@ Julkinen Astralin lähdekoodi- ja projektimuistivarasto. Astral yhdistää 3D-re
 
 - **[Vertaisarvioijan ajantasainen katselmointisivu](docs/PEER-REVIEW.md)** – lähdekoodin tarkka SHA, viimeisimmät varmennetut testit, avoimet kysymykset ja suorat koodilinkit. Tarkoitettu riippumattomaan lukukatselmointiin.
 - [Yhteinen tiekartta](docs/ROADMAP.md) – ainoa priorisoitu työjono.
-- [Kehitysprotokolla](docs/DEVELOPMENT-PROTOCOL.md)
+- [Kehitysprotokolla](docs/DEVELOPMENT-PROTOCOL.md) – lue jatkuvuusportti ennen toteutusta.
+- [Liitutaulun hyväksytty käyttöliittymäsuunnitelma](docs/MENU-CORE02.md) – mukaan lukien E–G: 2D/3D, pienoisikkuna, magneetit; tarkista uusin jatkuvuusmerkintä.
 - [Rakennusketjun kartoitus](docs/BUILD-DEPENDENCIES.md)
 - [Tarkistuspisteloki](https://github.com/randuxnet-coder/astral-fusion2./issues/2)
 - [Kehityskoodi](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame)
