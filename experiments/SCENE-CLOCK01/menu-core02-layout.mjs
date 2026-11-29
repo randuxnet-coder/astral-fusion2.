@@ -29,5 +29,9 @@ export function menuCore02Layout(width,height){
  const signatureTop=Math.max(nose.top+nose.height,Math.min(iy+248*s-12,canvas.top-24));
  const signature=rect((width-signatureW)/2,signatureTop,signatureW,Math.min(24,canvas.top-signatureTop));
  if(canvas.width<100||canvas.height<64)return null;
- return {header:rect(0,0,width,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left,right,signature,rabbit:rect(x+402*s,Math.max(title.top+title.height,iy+94*s),348*s,h-Math.max(title.top+title.height,iy+94*s)),nose};
+ // The rabbit's decorative hit region ends where the independent signature begins.
+ // Keep the entire owner-key nose target and the original frame untouched.
+ const rabbitTop=Math.max(title.top+title.height,iy+94*s);
+ const rabbit=rect(x+402*s,rabbitTop,348*s,Math.max(0,Math.min(h,signature.top)-rabbitTop));
+ return {header:rect(0,0,width,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left,right,signature,rabbit,nose};
 }
