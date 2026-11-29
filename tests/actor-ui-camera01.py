@@ -545,21 +545,22 @@ def exercise_root_labels(context):
             full="Esiasetukset" if lang=="fi" else "Presets"
             for w,h in ((320,640),(393,873),(873,393),(1440,900)):
                 probe.set_viewport_size({"width":w,"height":h})
-                probe.wait_for_function("""() => {
-                    const bar=document.getElementById('menu-core01-bar');
-                    return bar.clientWidth>0 && [...bar.querySelectorAll('button')].every(b=>{
-                        const s=b.querySelector('.menu-core01-root-label');
-                        return s&&s.clientWidth>0&&s.scrollWidth<=s.clientWidth+1;
-                    });
-                }""")
+                probe.wait_for_function("document.getElementById('menu-core01-bar').clientWidth>0")
+                # Allow the resize observer and layout to settle; do not wait
+                # for the acceptance condition itself or hide a bad result.
+                probe.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
                 rows=probe.evaluate("""() => [...document.querySelectorAll('#menu-core01-bar button')].map(b=>{
                   const s=b.querySelector('.menu-core01-root-label'),r=b.getBoundingClientRect(),range=document.createRange();
                   range.selectNodeContents(s);const rr=range.getBoundingClientRect();
                   return {id:b.dataset.root,label:s.textContent,full:b.getAttribute('aria-label'),width:r.width,height:r.height,top:r.top,
+                    spanWidth:s.clientWidth,scrollWidth:s.scrollWidth,font:getComputedStyle(s).fontSize,textWidth:rr.width,
                     lines:range.getClientRects().length,fit:rr.left>=r.left-1&&rr.right<=r.right+1&&rr.top>=r.top-1&&rr.bottom<=r.bottom+1,
                     nowrap:getComputedStyle(s).whiteSpace==='nowrap'};
                 })""")
-                assert len(rows)==6 and all(q["width"]>=44 and q["height"]>=44 and q["lines"]==1 and q["fit"] and q["nowrap"] for q in rows),rows
+                geometry=probe.evaluate("""()=>{const b=document.getElementById('menu-core01-bar');return {width:b.clientWidth,scrollWidth:b.scrollWidth,columns:getComputedStyle(b).gridTemplateColumns,layout:b.dataset.labelLayout,lang:document.documentElement.lang}}""")
+                print("MENU-CORE02A2 ROOT LABEL MEASURE "+lang+" "+str((w,h))+" "+json.dumps({"bar":geometry,"rows":rows},ensure_ascii=False),flush=True)
+                assert geometry["layout"]=="ready" and geometry["lang"]==lang,geometry
+                assert len(rows)==6 and all(q["width"]>=44 and q["height"]>=44 and q["lines"]==1 and q["fit"] and q["nowrap"] and q["scrollWidth"]<=q["spanWidth"]+1 for q in rows),rows
                 assert len({q["height"] for q in rows})==1 and len({q["top"] for q in rows})==1,rows
                 preset=next(q for q in rows if q["id"]=="presets")
                 assert preset["full"]==full and preset["label"] in (full,"Esiaset."),preset
