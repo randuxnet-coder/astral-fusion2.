@@ -17,3 +17,9 @@ User decision: a project save must include its actual dependencies, not merely i
 2. Reject a packet missing its required archive; no changes to current workspace.
 3. In fresh browser context, import, open, reload, hydrate original XYZ mesh and reconstruct derived print record; same draft/3MF ID, archive, dimensions and triangles.
 4. Existing 7 browser regressions, source/build checks and performance baseline remain required. Physical phone test is separate.
+
+## PROJECT-STORE01B — exact assembly resource provider
+
+- A is green (CI 46233379358). B uses the native print-library IndexedDB: capture only scene-referenced records and recursive supportFor/derivedFrom dependencies, preserve exact triangle coordinates and metadata, validate counts and finite coordinates, and include 3MF source archives if referenced by these records. Missing or extra dependencies fail closed. Legacy packets lacking required assembly records are rejected, not silently opened.
+- Restore stages immutable missing rows in a single IndexedDB transaction, refuses same-ID different data, then writes recovery and scene state. On local-state failure roll back newly staged records. Crash-safe cross-store journaling and concurrent-tab coordination are not yet implemented; no existing rows are overwritten. Local project packet size/quota remains limited until dedicated project IndexedDB storage.
+- Browser tests extend A with original exact tetrahedron meshes and a separate support record, verify dependency closure, reject a missing parent, import/open in fresh context and compare restored complete records including all coordinates. Physical device and large real reactor/support projects still require validation.

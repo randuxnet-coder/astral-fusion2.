@@ -1568,6 +1568,20 @@ def exercise_pilot(page, context, draw, asset):
     assert page.evaluate(STATE)["board"]["undoCount"]==idle["board"]["undoCount"]+1
     assert not page.evaluate("AstralActorUiCamera01.status().drawArmed || document.getElementById('astral-3d-canvas').inert")
     print("MENU-CORE01W PASS native chooser, invalid archive, exact four-triangle import "+str(page.viewport_size),flush=True)
+    # B: exact original mesh and an assembly dependency, not just its wireframe.
+    assembly=page.evaluate("""async () => {
+        const positions=[0,0,0, 0,10,0, 10,0,0, 0,0,0, 10,0,0, 0,0,10,
+          0,0,0, 0,0,10, 0,10,0, 10,0,0, 0,10,0, 0,0,10];
+        const make=(key,extra={})=>({schema:'ASTRAL_REACTOR_PART_V1',key,id:key,label:key,group:'test',
+          complete:true,meshCount:1,sourceMeshCount:1,copiedTriangles:4,sourceTriangles:4,
+          mmPerWorldUnit:1,meshes:[{id:key,positions:Float64Array.from(positions),triangleCount:4,sourceTriangleCount:4}],...extra});
+        const source=make('project-test-base'),support=make('project-test-support',{supportFor:source.key,supportOnly:true});
+        await AstralPrintLibraryD12.importParts([source,support]);
+        const preview=AstralPuzzleV1.preview(support);
+        preview.plane=Astral3MFEditorD12.planeId();
+        if(!Astral3MFEditorD12.addParts([preview]))throw Error('assembly fixture failed');
+        return {source:source.key,support:support.key,positions};
+    }""")
     # PROJECT-STORE01A: real saved project -> independent tab/device storage.
     note_key="astral.liitutaulu.note.v1"
     page.evaluate("k=>localStorage.setItem(k,'Projektin muistiinpano')",note_key)
@@ -1576,6 +1590,11 @@ def exercise_pilot(page, context, draw, asset):
     packet=page.evaluate("id=>AstralProjectLibraryD16ZK.get(id)",saved["id"])
     key=result["key"]
     assert packet["registryVersion"]==1 and packet["state"][note_key]=="Projektin muistiinpano"
+    by_key={p["key"]:p for p in packet["resources"]["assembly"]}
+    assert set(by_key)=={assembly["source"],assembly["support"]},by_key
+    assert by_key[assembly["support"]]["supportFor"]==assembly["source"]
+    for part in by_key.values():
+        assert part["meshes"][0]["positions"]==assembly["positions"]
     assert packet["resources"]["threeMF"][key]==page.evaluate("k=>localStorage.getItem('astral.3mf.archive.d12.'+k)",key)
     assert packet["state"]["astral.3d.draft.02cl.v1"]==page.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
     second=context.browser.new_context(viewport=page.viewport_size,is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI")
@@ -1593,6 +1612,12 @@ def exercise_pilot(page, context, draw, asset):
         assert not failed["ok"] and "3mf-resource" in failed["reason"],failed
         assert world_snapshot(target)==initial
         assert target.evaluate("AstralProjectLibraryD16ZK.list().length")==0
+        bad=json.loads(json.dumps(packet))
+        bad["resources"]["assembly"]=[p for p in bad["resources"]["assembly"] if p["key"]!=assembly["source"]]
+        failed=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",bad)
+        assert not failed["ok"] and "missing-assembly-resource" in failed["reason"],failed
+        assert world_snapshot(target)==initial
+        assert target.evaluate("AstralProjectLibraryD16ZK.list().length")==0
         imported=target.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",packet)
         assert imported["ok"],imported
         assert world_snapshot(target)==initial
@@ -1607,6 +1632,12 @@ def exercise_pilot(page, context, draw, asset):
         metric=target.evaluate("k=>Astral3MFD12.metric({_3mf:{key:k,part:0}})",key)
         assert metric["originalDimensions"]==[10,10,10],metric
         assert target.evaluate("k=>Astral3MFEditorD12.proxies().some(p=>p._3mf.key===k)",key)
+        restored=target.evaluate("""async keys=>{
+            const parts=await AstralPrintLibraryD12.readProjectParts();
+            return parts.filter(p=>keys.includes(p.key)).map(p=>({...p,meshes:p.meshes.map(m=>({...m,positions:Array.from(m.positions)}))}));
+        }""",[assembly["source"],assembly["support"]])
+        assert {p["key"]:p for p in restored}==by_key
+        print("PROJECT-STORE01B PASS exact assembly meshes and support dependency on independent browser "+str(page.viewport_size),flush=True)
         print("PROJECT-STORE01A PASS independent browser resource restore and derived print mesh "+str(page.viewport_size),flush=True)
     finally:
         second.close()

@@ -653,6 +653,28 @@ patch('02cz-3d.js',[
  ["async importParts(parts){","async restoreDerivedParts(parts){\n    const existing=new Set((await libReadAll()).map(p=>p.key));\n    const missing=parts.filter(p=>!existing.has(p.key));\n    if(!missing.length)return true;\n    return await this.importParts(missing,{quiet:true});\n   },\n   async importParts(parts,options={}){"],
  ["await libRefresh();libSelect.value=parts[0].key;libPanel.open=true;","await libRefresh();if(!options.quiet){libSelect.value=parts[0].key;libPanel.open=true;}"]
 ]);
+// PROJECT-STORE01B: the original print-library DB is the exact mesh provider.
+// Stage only missing immutable records. Never overwrite an existing ID.
+patch('02cz-3d.js',[
+ ["async restoreDerivedParts(parts){","async readProjectParts(){return await libReadAll();},\n   async stageProjectParts(parts,pack){\n    if(!parts.length)return [];\n    const db=await libOpen();let failure=null;const added=[];\n    const canonical=v=>v&&typeof v==='object'?(Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]))):v;\n    const same=(a,b)=>JSON.stringify(canonical(pack(a)))===JSON.stringify(canonical(pack(b)));\n    try{return await new Promise((resolve,reject)=>{\n     const tx=db.transaction('parts','readwrite'),store=tx.objectStore('parts');\n     tx.oncomplete=()=>resolve(added);tx.onabort=()=>reject(failure||tx.error||Error('assembly-stage-aborted'));\n     for(const part of parts){const req=store.get(part.key);req.onsuccess=()=>{try{if(req.result){if(!same(req.result,part))throw Error('assembly-resource-conflict:'+part.key);return;}store.add({...part,meshes:part.meshes.map(m=>({...m,positions:Float64Array.from(m.positions)}))});added.push(part.key);}catch(e){failure=e;tx.abort();}};}\n    });}finally{db.close();}\n   },\n   async rollbackProjectParts(keys){\n    if(!keys.length)return;const db=await libOpen();try{await new Promise((resolve,reject)=>{const tx=db.transaction('parts','readwrite'),store=tx.objectStore('parts');for(const key of keys)store.delete(key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('assembly-rollback-aborted'));});}finally{db.close();}\n   },\n   async restoreDerivedParts(parts){"]
+]);
+patch('d16zk-project-library.js',[
+ ["function make(name){\n return validate({schema:SCHEMA,name:textSafe(name)||tr('Nimetön projekti','Untitled project'),\n  created:new Date().toISOString(),registryVersion:projectStorage.version,state:snapshot()},true);\n}","async function make(name){\n const state=snapshot();\n const assembly=projectStorage.assemblyRoots(state).length?projectStorage.assemblyClosure(state,await window.AstralPrintLibraryD12.readProjectParts(),false):[];\n if(JSON.stringify(state)!==JSON.stringify(snapshot()))throw Error('project-changed-during-save');\n return validate({schema:SCHEMA,name:textSafe(name)||tr('Nimetön projekti','Untitled project'),created:new Date().toISOString(),registryVersion:projectStorage.version,state,resources:{assembly}},true);\n}"],
+ ["function saved(name){","async function saved(name){"],
+ ["const doc=make(name);","const doc=await make(name);"],
+ ["save.onclick=()=>{saved(projectName.value);projectName.value=''};","save.onclick=async()=>{save.disabled=true;try{const r=await saved(projectName.value);if(r.ok)projectName.value='';}finally{save.disabled=false;}};"],
+ ["const before=make(tr('Ennen projektin avaamista','Before project opening'));\n projectStorage.restore(doc,RECOVERY,before);","const before=await make(tr('Ennen projektin avaamista','Before project opening'));\n const added=await window.AstralPrintLibraryD12.stageProjectParts(doc.resources.assembly,projectStorage.packPart);\n try{if(JSON.stringify(before.state)!==JSON.stringify(snapshot()))throw Error('project-changed-during-restore');projectStorage.restore(doc,RECOVERY,before);}\n catch(error){try{await window.AstralPrintLibraryD12.rollbackProjectParts(added);}catch(rollback){throw new AggregateError([error,rollback],'project-assembly-rollback-failed');}throw error;}"],
+ ["version:'PROJECT-STORE01A',registry:","version:'PROJECT-STORE01B',registry:"]
+]);
+{
+ const path=dir+'d16zk-project-library.js';
+ const source=fs.readFileSync(path,'utf8');
+ const old='projectStorage.references(doc.state)';
+ assert.equal(source.split(old).length,3,'both project preflight call sites');
+ const updated=source.replaceAll(old,'projectStorage.references(doc.state,doc.resources.assembly)');
+ new vm.Script(updated);fs.writeFileSync(path,updated);
+}
+
 // MENU-CORE01W: existing browser file chooser and exact mesh importer; isolate the pilot print library too.
 patch('02cz-3d.js',[
  ["const req=indexedDB.open('astral.puzzle.parts.v1',1);","const req=indexedDB.open(window.AstralMenuCorePilot?'astral.puzzle.parts.menuCore01.v1':'astral.puzzle.parts.v1',1);"],

@@ -37,13 +37,59 @@ export function createProjectStorage(storage, archiveCheck) {
       if(base.slice(0,2).includes(key)&&data.version!==1)throw Error('scene-schema');
     }
   }
-  function references(state){
+  // Only dependencies reachable from the current XYZ scene are exported.
+  function assemblyRoots(state){
+    const draft=state[base[0]]?JSON.parse(state[base[0]]):null;
+    return [...new Set((draft?.strokes||[]).filter(s=>s?.assemblyKey).map(s=>s.assemblyKey))];
+  }
+  function partKey(key){
+    if(typeof key!=='string'||!key.length||key.length>240||/[\u0000-\u001f]/.test(key)||['__proto__','constructor','prototype'].includes(key))throw Error('invalid-assembly-key');
+    return key;
+  }
+  function packPart(part){
+    if(!part||part.schema!=='ASTRAL_REACTOR_PART_V1'||!Array.isArray(part.meshes)||!part.meshes.length||part.meshes.length>128)throw Error('invalid-assembly-part');
+    partKey(part.key);
+    let count=0;
+    const meshes=part.meshes.map(m=>{
+      if(!m||!(Array.isArray(m.positions)||ArrayBuffer.isView(m.positions))||!m.positions.length||m.positions.length%9||m.positions.length>7500000)throw Error('invalid-assembly-mesh');
+      const positions=Array.from(m.positions);
+      if(!positions.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000000))throw Error('invalid-assembly-coordinate');
+      count+=positions.length/9;
+      if(m.triangleCount!==positions.length/9)throw Error('invalid-assembly-triangle-count');
+      return {...m,positions};
+    });
+    if(part.meshCount!==meshes.length||part.copiedTriangles!==count)throw Error('invalid-assembly-count');
+    for(const k of ['supportFor','derivedFrom'])if(part[k]!=null)partKey(part[k]);
+    // Metadata and original double-precision coordinates are portable JSON.
+    return JSON.parse(JSON.stringify({...part,meshes}));
+  }
+  function assemblyClosure(state,records,strict=true){
+    if(!Array.isArray(records)||records.length>256)throw Error('invalid-assembly-resources');
+    const all=new Map();
+    for(const record of records){
+      const key=partKey(record?.key);
+      if(all.has(key))throw Error('duplicate-assembly-resource');
+      all.set(key,record);
+    }
+    const result=new Map(),pending=assemblyRoots(state);
+    while(pending.length){
+      const key=partKey(pending.shift());
+      if(result.has(key))continue;
+      if(!all.has(key))throw Error('missing-assembly-resource:'+key);
+      const part=packPart(all.get(key));
+      result.set(key,part);
+      for(const field of ['supportFor','derivedFrom'])if(part[field])pending.push(part[field]);
+      if(result.size>128)throw Error('too-many-assembly-resources');
+    }
+    if(strict&&result.size!==all.size)throw Error('unreferenced-assembly-resource');
+    return [...result.values()];
+  }
+  function references(state,assembly=[]){
     const raw=state[base[0]],draft=raw?JSON.parse(raw):null;
     const refs=new Map();
-    for(const stroke of draft?.strokes||[]){
-      if(stroke?.assemblyKey)throw Error('unsupported-assembly-resource:'+stroke.assemblyKey);
-      if(!stroke?._3mf)continue;
-      const {key,part}=stroke._3mf;
+    for(const ref of [...(draft?.strokes||[]).map(stroke=>stroke?._3mf),...assembly.map(record=>record.from3mf)]){
+      if(!ref)continue;
+      const {key,part}=ref;
       if(typeof key!=='string'||!/^[a-zA-Z0-9-]{5,80}$/.test(key)||!Number.isInteger(part)||part<0||part>=40)throw Error('invalid-3mf-reference');
       if(!refs.has(key))refs.set(key,new Set());
       refs.get(key).add(part);
@@ -51,8 +97,9 @@ export function createProjectStorage(storage, archiveCheck) {
     return refs;
   }
   function dependencies(state,input,allowLocal=false){
-    const refs=references(state);
-    if(input!==undefined&&(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>k!=='threeMF')))throw Error('invalid-project-resources');
+    if(input!==undefined&&(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['threeMF','assembly'].includes(k))))throw Error('invalid-project-resources');
+    const assembly=assemblyClosure(state,input?.assembly||[]);
+    const refs=references(state,assembly);
     const provided=input?.threeMF;
     if(provided!==undefined&&(!provided||typeof provided!=='object'||Array.isArray(provided)))throw Error('invalid-3mf-resources');
     if(provided&&Object.keys(provided).some(k=>!refs.has(k)))throw Error('unreferenced-3mf-resource');
@@ -64,7 +111,8 @@ export function createProjectStorage(storage, archiveCheck) {
       archiveCheck(raw);
       result[key]=raw;
     }
-    return {threeMF:result};
+    if(total+JSON.stringify(assembly).length>maxResources)throw Error('project-resources-too-large');
+    return {threeMF:result,assembly};
   }
   // Resource additions are immutable. Never overwrite another saved
   // project's archive under the same ID; keep unrelated archives intact.
@@ -94,5 +142,5 @@ export function createProjectStorage(storage, archiveCheck) {
       throw error;
     }
   }
-  return Object.freeze({version:1,base:Object.freeze(base.slice()),keys,register,checkField,snapshot,references,dependencies,restore,definitions:()=>Object.fromEntries(fields)});
+  return Object.freeze({version:1,base:Object.freeze(base.slice()),keys,register,checkField,snapshot,references,assemblyRoots,assemblyClosure,packPart,dependencies,restore,definitions:()=>Object.fromEntries(fields)});
 }
