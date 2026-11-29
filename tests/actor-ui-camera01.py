@@ -1886,7 +1886,7 @@ def exercise_pilot(page, context, draw, asset):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
-    parser.add_argument("--case",choices=("all","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
+    parser.add_argument("--case",choices=("all","skin","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
     args=parser.parse_args()
     root=args.dist.resolve()
     def asset(route):
@@ -1908,7 +1908,9 @@ def main():
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
-                if case=="city-startup":
+                if case=="skin":
+                    exercise_approved_skin(context,asset)
+                elif case=="city-startup":
                     exercise_city(page,context)
                 elif case=="saved-startup":
                     exercise_saved(page,context)
