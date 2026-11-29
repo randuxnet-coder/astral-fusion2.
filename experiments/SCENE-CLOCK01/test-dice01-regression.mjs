@@ -4,7 +4,12 @@ import {diceFixture} from './test-dice01.mjs';
 import {projection} from './menu-core02-projection.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 export function verifyDiceFixture(nativeSkinSource){
- const window={},document={querySelector:()=>true};
+ // Native skin also installs unrelated browser UI. Mark just those two
+ // existing UI nodes as mounted; execute the full unmodified geometry source.
+ const window={},document={
+  getElementById:id=>id==='k055f-explode-library'?{}:null,
+  querySelector:selector=>selector==='script[data-astral-k055g]'?{}:null
+ };
  vm.runInNewContext(nativeSkinSource,{window,document});
  assert.equal(typeof window.AstralSkin?.polygons,'function');
  for(const size of [.4,.8,1.2]){
