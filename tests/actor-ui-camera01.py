@@ -1084,6 +1084,44 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("AstralAnimationBridge.entities()")==dice
         assert probe.evaluate("AstralRoutesD07a.get('route:dice')")==route
         print("TEST-DICE01c PASS native XYZ route points, straight segments, one shared player, pause/stop, portrait/landscape, unchanged draft",flush=True)
+        # E2b: actual touch strokes, not direct geometry insertion, in the same XYZ draft.
+        probe.set_viewport_size({"width":393,"height":873})
+        edit_client=context.new_cdp_session(probe)
+        def command(root,cmd):
+            probe.locator("[data-root='"+root+"']").click()
+            probe.locator("[data-command='"+cmd+"']").click()
+        for direction,axis in (("front",2),("back",2),("left",0),("right",0),("top",1),("bottom",1)):
+            select_projection(direction)
+            probe.wait_for_function("AstralProjectionE2.status().editable && !document.getElementById('astral-3d-canvas').inert")
+            assert probe.evaluate("AstralProjectionE2.setDepth(.75)")
+            prior=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+            command("edit","edit.line")
+            probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='line'")
+            p=straight_gesture(probe);x,y=p["x"],p["y"]
+            start=probe.evaluate("([x,y])=>AstralProjectionE2.unproject(x,y)",[x,y])
+            finish=probe.evaluate("([x,y])=>AstralProjectionE2.unproject(x,y)",[x+70,y])
+            touch(edit_client,"touchStart",(x,y))
+            touch(edit_client,"touchMove",(x+35,y))
+            touch(edit_client,"touchMove",(x+70,y))
+            touch(edit_client,"touchEnd")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(prior)+1)
+            saved=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+            line=saved[-1]["points"]
+            assert len(line)==2 and all(abs(q[axis]-.75)<1e-5 for q in line),(direction,line)
+            same_point(line[0],start)
+            same_point(line[1],finish)
+            probe.locator("#menu-core01-done").click()
+            command("edit","edit.undo")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(prior))
+            command("edit","edit.redo")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(prior)+1)
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")[-1]["points"]==line
+            command("edit","edit.undo")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=len(prior))
+        select_projection("3d")
+        probe.wait_for_function("!AstralProjectionE2.status().active")
+        assert probe.evaluate("AstralAnimationBridge.entities()")==dice
+        print("MENU-CORE02E2b PASS six real orthographic touch strokes, absolute XYZ depth, shared undo/redo, restored 3D",flush=True)
         probe.set_viewport_size({"width":393,"height":873})
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
