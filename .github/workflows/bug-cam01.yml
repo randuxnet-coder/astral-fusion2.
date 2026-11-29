@@ -5,6 +5,20 @@ on:
   pull_request:
     branches: ['fix/bug-cam01']
   workflow_dispatch:
+    inputs:
+      test_level:
+        description: 'T1 source, T2 skin, T3 full (T1/T2 pilot branch only)'
+        type: choice
+        options:
+          - T3
+          - T2
+          - T1
+        default: T3
+# New automatic runs supersede obsolete runs only within the same pilot event/ref.
+# Explicitly requested runs stay independent; no production or release concurrency changes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && github.event_name != 'workflow_dispatch' && 'auto' || github.run_id }}
+  cancel-in-progress: ${{ (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && github.event_name != 'workflow_dispatch' }}
 permissions:
   contents: read
 jobs:
@@ -99,7 +113,14 @@ jobs:
           }
           console.log('Verified '+manifest.length+' asset hashes');
           JS
+      - name: MENU-CORE02 fast geometry and asset checks
+        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        run: |
+          node --check experiments/SCENE-CLOCK01/editor-patch.mjs
+          python -m py_compile tests/actor-ui-camera01.py
+          node --input-type=module -e "import assert from 'node:assert/strict'; import {verifyMenuCore02Layout} from './experiments/SCENE-CLOCK01/menu-core02-layout-test.mjs'; assert.equal(verifyMenuCore02Layout(),true)"
   integration-build:
+    if: github.event_name != 'workflow_dispatch' || inputs.test_level != 'T1' || github.ref != 'refs/heads/fix/actor05c-camera-frame'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -119,41 +140,45 @@ jobs:
         run: |
           python -m pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
+      - name: CI-OPT01 T2 targeted skin acceptance (not full release acceptance)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2' }}
+        timeout-minutes: 5
+        run: python tests/actor-ui-camera01.py --dist dist --case skin
       # Every case has a distinct outcome. A failed earlier case must not
       # mask a later one, but a failed build or browser install blocks all.
       - name: MENU-CORE01A generated UI diagnostic audit (not acceptance)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 6
         run: python tests/menu-core01-audit.py --dist dist
       - name: STAB-TEST01 Menu pilot portrait
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case pilot-portrait
       - name: STAB-TEST01 Menu pilot landscape
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case pilot-landscape
       - name: STAB-BOOT02 Default city startup and reload
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case city-startup
       - name: STAB-BOOT02 Saved workspace startup protection
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case saved-startup
       - name: STAB-BOOT02 Empty board and vehicle round trip
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case normal
       - name: STAB-TEST01 Rabbit return via top button
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case rabbit-top
       - name: STAB-TEST01 Rabbit return via preset menu
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case rabbit-preset
       - name: PERF-BASE01 isolated browser baseline
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T2') }}
         timeout-minutes: 12
         run: python tests/actor-perf-baseline.py --dist dist
