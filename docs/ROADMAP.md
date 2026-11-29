@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 1.4 · 28.11.2026
+Versio 1.5 · 29.11.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
@@ -21,7 +21,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 | Tarkistuspiste | Tila 28.11.2026 |
 |---|---|
 | Yhteinen kehityshaara fix/bug-cam01 | 05bad943; PR #4 yhdistetty |
-| Eristetty ACTOR05c / MENU-CORE01 | PR #5 Draft; 85d19343 #258 SUCCESS 7/7, build 53/53, PERF 10/10. 21/38 varmennettu. MENU-CORE01P b73a7434 muokkaustyökalut/valo, 23/38 ehdokas, CI avoin. Ei tuotantoa. |
+| Eristetty ACTOR05c / MENU-CORE01 | PR #5 Draft; 33/38 varmennettu (W1 14f8e9cc, CI 46232674098 SUCCESS). PROJECT-STORE01C ad08aab0, CI [46236009979](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46236009979) SUCCESS: 53/53 build, 7/7 browser, PERF PASS. Seuraava: projektivalikon viisi komentoa, sitten fyysinen käyttötesti ja hyväksytty taustakuva. Ei tuotantoa. |
 | STAB-MAP01 | 1a8f548a (vain dokumentaatio); 77/77 staattisesti indeksoitu, keskeiset kirjoitusketjut tunnistettu, paikalliset olemassa olevat testit PASS. Täysi historia/RW-jäljitys ja uudelleenrakennus AVOIN. |
 | STAB-TEST01 | b72570e2, CI 46146075954: source/build PASS; 3/5 browser PASS (pilot pysty/vaaka, rabbit preset +1), normal ja rabbit-top FAIL; perf 10/10 PASS. D16D esitystilan automaattikäynnistys ja dockin piilotus varmennettu lokista. Normal geometria 0→100/undo 0→2 ennen kameraelettä, viivästetty D16C epäily. |
 | STAB-RETURN02 / BOOT01 | 649f5752, CI 46147718269: source/build PASS, generated D16D 10/10 PASS, 4/5 browser PASS; rabbit-top ja rabbit-preset molemmat +1 ja Esitys/Muokkaa PASS. Normal FAIL ennen kameraelettä: D16C lastBoot ok, 6 taloa, 2 hahmoa, strokes 0→100, undo 0→2. Perf 10/10 PASS. Normaalia alustusta ei muutettu. Palautus b72570e2. Ei fyysistä tai verkkojulkaisua. |
@@ -56,7 +56,7 @@ Palautuspiste ennen mittaustyötä d9c910f4. [Testiversio ACTOR05f](https://astr
 
 ## 3. Yksi yhteinen priorisoitu työjono
 
-Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. ACTOR-UI:n RETURN-diagnoosi ja STAB-BOOT02:n erilliset regressioportit läpäisty. Seuraava rajaus: omistajuussopimus ja MENU-CORE01:n jäljellä olevat regressiot, erityisesti normaalin kaupungin kameraeleet ja muut tallennettavat objektityypit; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → nivelmoottori säilyy peräkkäisenä. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
+Kaikki 24 tavoitetta samassa järjestyksessä (22 alkuperäistä ja kaksi tallennuksen jatkotehtävää). Ei erillistä Work-jonoa, pääpolkua, korjausjonoa tai ideajonoa. Järjestys perustuu tietojen ja tuotannon eheyteen, todettuihin käyttöesteisiin, teknisiin riippuvuuksiin ja koko Astralille saatavaan hyötyyn. P0-P2 on jatkuva toimintaehto, ei loputon toteutusvaihe. ACTOR-UI:n RETURN-diagnoosi ja STAB-BOOT02:n erilliset regressioportit läpäisty. Seuraava rajaus: omistajuussopimus ja MENU-CORE01:n jäljellä olevat regressiot, erityisesti normaalin kaupungin kameraeleet ja muut tallennettavat objektityypit; PERF-BASE01:n CI-vertailutaso on tallennettu, fyysinen mittaus tehdään ennen optimointia. Sijoittelu → kello → optimointi → tallennuskapasiteetti ja kaatumiskestävyys → nivelmoottori. Käyttäjän päätös 29.11.: viimeistele ensin MENU-CORE01 (38/38, puhelintesti, hyväksytty taustakuva); älä aloita uusia sivutehtäviä ilman perusteltua välttämätöntä riippuvuutta. Kriittinen todettu kaatuminen, tiedon menetys tai tuotannon este voidaan nostaa kärkeen; kirjaa perustelu. Jono ei ole lupa aloittaa hyväksymätöntä suunnitelmaa tai tuotantojulkaisua.
 
 | Prioriteetti / pysyvä ID | Tavoite | Tila | Hyväksynnän ydin / tehtävän sisältö | Perustelu / riippuvuus |
 |---|---|---|---|---|
@@ -68,6 +68,8 @@ Kaikki 22 tavoitetta samassa järjestyksessä. Ei erillistä Work-jonoa, pääpo
 | 06 MULTI-PLACE01 | Vapaa, satunnainen ja ryhmitetty sijoittelu | SUUNNITTELU | Yksittäinen tähtäinsijoitus, piirretty alue, esikatselu, hyväksyntä, itsenäiset kopiot ja ryhmät | Seuraava suuri ominaisuus; hyväksy suunnitelma ennen koodia, välttämättömät magneettiriippuvuudet mukaan. |
 | 07 SCENE-CLOCK-JATKO | Yhteinen animaatiokello ja itsenäiset tahdit | OSITTAIN | Yhteinen, ryhmä- ja yksilötahti, omat aloitusajat, vaiheet, nopeudet; deterministinen kelaus ja tauko | Heti sijoittelun jälkeen käyttäjän päätöksen mukaisesti. |
 | 08 ACTOR-PERF01 | Yhteinen suorituskyvyn optimointi | JONOSSA | Vertailu lähtötasoon; geometrian jakaminen, turvallinen muokkaus, maastokontakti, kameran sujuvuus, kapasiteettimittaus | Optimoi uusi todellinen sijoittelu ja eritahtinen liike, ei määrärajan nostoa ilman mittausta. |
+| 08a PROJECT-STORE-CAPACITY | Aktiivisen työtilan ja suurten resurssien tallennus | JONOSSA | Siirrä aktiivisen työtilan suurten resurssien (erityisesti alkuperäiset 3MF-arkistot) tallennus pois localStorage-kiintiön varasta; säilytä vanhat projektit, resurssit, tarkat XYZ-verkot ja tunnisteet. Varmenna suuremman projektin tallennus, vienti, tuonti ja avaaminen toisessa ympäristössä; kapasiteettirajat ja puuttuvat resurssit näkyvästi, ei hiljaista menetystä. Täydennä jäljellä olevien projektikenttien/resurssien auditointi. | PROJECT-STORE01A–C perustana; C:n nimettyjen pakettien IndexedDB ei vielä ratkaise aktiivisen työtilan kiintiötä. Käyttäjän hyväksyntä 29.11., MENU-CORE01 ensin, ennen XYZ-JOINTia. |
+| 08b PROJECT-STORE-RECOVERY | Kaatumiskestävä tallennus ja palautus | JONOSSA | Pysyvä palautusjournalointi yli tietovarastojen, keskeytyneen palautuksen tunnistus ja turvallinen jatko tai peruutus; usean välilehden kirjoitusten koordinointi, konfliktien ja kiintiövirheiden käsittely; testaa keskeytys eri vaiheissa, vanhojen projektien säilyminen ja palautus. | Riippuu 08a:n aktiivisen työtilan tallennusratkaisusta. Suojaa nivelmoottorin kasvavaa projektidataa. Käyttäjän hyväksyntä 29.11., ennen XYZ-JOINTia, ei MENU-CORE01:n lisäportti. |
 | 09 XYZ-JOINT | Yhteinen XYZ-nivelmoottori | OSITTAIN | Hyödynnä nykyinen D07f/CAM01d6–d7, yhtenäinen nivelhierarkia, liikkeet ja avainruudut; ei uutta rinnakkaista moottoria | Perusta liikkeille ja liikkuville kiinnityksille. |
 | 10 BOARD-MAGNET | XYZ-piirto ja magneettityökalu | OSITTAIN | Jatkuva viiva, kolme ankkuria, A/B-lukitus, viimeiset viisi kohdetta, 2D/3D-projektiot, undo/redo | Sijoittelulle välttämättömät osat MULTI-PLACE01:ssa, muu viimeistely tässä. |
 | 11 ROUTE-ATTACH | Reitit ja liikkuvat kiinnityspisteet | OSITTAIN | Reittien yhdistely, itsenäinen kamera, liikkuvat kiinnityspisteet, lohikäärmeen lento/laskeutuminen/kävely | Riippuu vakaasta kellosta, sijoittelusta ja nivelmoottorista. |
@@ -87,7 +89,7 @@ Uudet tavoitteet lisätään tähän samaan taulukkoon pysyvällä ID:llä ja ID
 
 ### Vertaisarvioitu vakautusjärjestys (P0-P2 ja ACTOR-UI, ei uusi jono)
 
-Käyttäjän hyväksyntä 28.11.2026: vakautetaan ohjausvastuut ennen uusien riippuvaisten ominaisuuksien lisäämistä. Säilytetään kaikki 22 pysyvää tavoitetta, vanhat palautuspisteet ja toimivat moottorit. Ei kokonaan uutta sovellusta.
+Käyttäjän hyväksyntä 28.11.2026: vakautetaan ohjausvastuut ennen uusien riippuvaisten ominaisuuksien lisäämistä. Säilytetään kaikki alkuperäiset 22 pysyvää tavoitetta ja hyväksytyt lisätehtävät, vanhat palautuspisteet ja toimivat moottorit. Ei kokonaan uutta sovellusta.
 
 - Turvallisuus ja palautettavuus: julkinen Git-historia, salaisuuksien mahdollinen mitätöinti/uusiminen, tuotannon puhdas rebuild; ei salaisuusarvoja lokeihin. Rajattu tekstivientihaku ei ole turvallisuushyväksyntä.
 - STAB-MAP01: [77-vaiheinen staattinen indeksi ja tarkennetut riippuvuudet](BUILD-DEPENDENCIES.md) (1a8f548a). Täydennä ajonaikainen luku/kirjoitusjäljitys täydestä checkoutista, hyödynnä jo tehty 26.11. rakennusvertailu. Ei muutoksia vanhoihin vaiheisiin kartoituksen aikana.
