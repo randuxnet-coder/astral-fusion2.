@@ -265,7 +265,7 @@ def exercise(page, context, rabbit, return_path="top"):
     assert not page.locator("#astral-preset-dialog").is_visible()
     page.locator("#astral-preset-toggle").click()
     assert page.locator("#astral-preset-dialog").is_visible()
-    assert page.locator("#astral-preset-list button").count()==8
+    assert page.locator("#astral-preset-list button").count()==9
     assert page.locator("[data-preset='adventure']").is_disabled()
     for group, expected in (("worlds", ["shark", "dry"]), ("building", ["house"]),
                             ("shows", ["circus", "ufo", "adventure"]),
@@ -960,6 +960,44 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
         assert probe.locator("#menu-core02-title").inner_text()=="testi1"
         print("MENU-CORE02C3b PASS vehicle skin, portrait/landscape menus, isolated name and safe named workspace return",flush=True)
+        # TEST-DICE01b: the same shared menu opens a named, isolated copy.
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("[data-preset='dice']").click()
+        probe.locator("#astral-preset-open").click()
+        probe.wait_for_function("window.AstralPresetScope==='dice' && window.AstralPresetWorkspace?.status()?.preset==='dice' && window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+        dice_identity=probe.evaluate("AstralPresetWorkspace.status()")
+        assert dice_identity["id"]!=source_identity["id"]
+        assert probe.evaluate("AstralBoard3D.getStatus().strokes")==0
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("#astral-preset-open").click()
+        probe.wait_for_function("window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().strokes===25 && window.AstralPresetWorkspace?.status()?.preset==='dice'")
+        assert probe.evaluate("AstralPresetWorkspace.status()")==dice_identity
+        dice=probe.evaluate("AstralAnimationBridge.entities()")
+        assert len(dice)==1 and dice[0]["count"]==25,dice
+        assert dice[0]["id"]=="group:n3-dice-"+dice_identity["id"]
+        draft=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1'))")
+        assert len(draft["strokes"])==25 and all(s["skin"]["faces"] for s in draft["strokes"])
+        assert any(p["id"]==dice_identity["id"] for p in probe.evaluate("AstralProjectLibraryD16ZK.list()"))
+        probe.reload()
+        probe.wait_for_function("window.AstralBoard3D?.getStatus().loaded && AstralBoard3D.getStatus().strokes===25 && window.AstralMenuCore02Skin?.status().active")
+        assert probe.evaluate("AstralAnimationBridge.entities()")==dice
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("#astral-preset-open").click()
+        probe.wait_for_function("!document.getElementById('astral-preset-dialog').open")
+        assert probe.evaluate("AstralBoard3D.getStatus().strokes")==25
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("#astral-preset-back").click()
+        probe.wait_for_url(source_url)
+        probe.wait_for_function("window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==source_identity
+        assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
+        print("TEST-DICE01b PASS saved native XYZ working copy, single N3 group, reload, repeat and safe return",flush=True)
+
 
         # C3c: enter the three separately bootstrapped native test routes
         # through the same shared menu. Check actual native startup before
