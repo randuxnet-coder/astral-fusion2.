@@ -22,6 +22,8 @@ export function verifyMenuCore02Layout(){
   assert.ok(Math.abs(q.frame.left+q.frame.width-q.canvas.left-q.canvas.width-inset)<1e-8,'right inset');
   assert.ok(Math.abs(q.frame.top+q.frame.height-q.canvas.top-q.canvas.height-inset)<1e-8,'bottom inset');
   for(const name of ['title','left','right','nose','rabbit'])assert.ok(!overlap(q[name],q.canvas),name+' outside input viewport');
+  assert.ok(contains(q.header,q.signature),'signature header bounds');assert.ok(q.signature.width>=108&&q.signature.height>=44,'signature target');
+  for(const name of ['title','left','right','nose','rabbit','canvas'])assert.ok(!overlap(q.signature,q[name]),'signature disjoint '+name+' '+w+'x'+h);
   n++;
  }
  assert.equal(layout(0,0),null);assert.equal(layout(200,150),null);assert.equal(layout(NaN,500),null);

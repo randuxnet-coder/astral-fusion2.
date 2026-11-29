@@ -750,15 +750,18 @@ def exercise_approved_skin(context, asset):
         # absent from first paint, even if the async skin never becomes active.
         blocked=isolated.new_page()
         try:
+            requests=[]
+            blocked.on("request",lambda req:requests.append(req.url))
             blocked.route("**/menu-core02-approved.webp",lambda route:route.abort())
             blocked.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
-            assert blocked.evaluate("""()=>{const e=document.getElementById('background');return document.documentElement.classList.contains('menu-core02-unified-entry')&&(!e||getComputedStyle(e).display==='none')&&!window.AstralMenuCore02Skin?.status().active;}""")
+            assert blocked.evaluate("document.documentElement.classList.contains('menu-core02-unified-entry')&&!document.getElementById('background')&&!window.AstralMenuCore02Skin?.status().active")
+            assert not any(urlparse(url).path.endswith('/liitutaulu/tausta.webp') for url in requests),requests
             print("MENU-CORE02-FIRSTPAINT01 PASS no old artwork even with approved asset blocked",flush=True)
         finally:
             blocked.close()
         probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
         probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
-        assert probe.evaluate("""()=>{const e=document.getElementById('background');return !e||getComputedStyle(e).display==='none';}""")
+        assert probe.evaluate("!document.getElementById('background')")
         probe.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
         probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && document.getElementById('menu-core01-legacy-toggle').hidden && document.getElementById('menu-core01-legacy-toggle').disabled && AstralMenuCore01.status().layoutPreference==='canvas'")
         before=world_snapshot(probe)
@@ -846,6 +849,13 @@ def exercise_approved_skin(context, asset):
             print("OWN01-UNIFIED01a PASS native model panel owner, retired launch chrome, close and handoff "+str((w,h)),flush=True)
             assert probe.evaluate("!window.AstralK04W && !document.getElementById('k04w-canvas') && !document.getElementById('k04w-desk') && !document.getElementById('k04w-clean-css')")
             print("OWN01-XYZ02 PASS no legacy workdesk initialized "+str((w,h)),flush=True)
+            signature=probe.evaluate("""()=>{
+                const a=document.getElementById('astral-board-observatory-signature'),r=a.getBoundingClientRect(),c=document.getElementById('board-wrap').getBoundingClientRect(),s=getComputedStyle(a);
+                const hits=[.25,.5,.75].every(f=>a.contains(document.elementFromPoint(r.left+r.width*f,r.top+r.height/2)));
+                return {count:document.querySelectorAll('#astral-board-observatory-signature').length,href:a.getAttribute('href'),opacity:Number(s.opacity),font:s.fontFamily,height:r.height,above:r.bottom<=c.top+.5,hit:hits};
+            }""")
+            assert signature["count"]==1 and signature["href"]=="/observatorio/" and 0<signature["opacity"]<1 and signature["height"]>=44 and signature["above"] and signature["hit"],signature
+            print("MENU-CORE02-SIGNATURE01 PASS single translucent upper observatory link "+str((w,h)),flush=True)
 
             # B1: quick commands use the same coordinator, never a new editor.
             probe.locator("#menu-core02-quick-toggle").click()

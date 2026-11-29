@@ -276,12 +276,13 @@ patch('index.html',[['</body>','<script>'+runtime+'</script></body>']]);
        headerButtons[slot]=b;stage.append(b);
      }
      const style=document.createElement('style');style.textContent=
-       '#stage.menu-core02-skin #background{visibility:hidden!important}'+
        // The original top toolbar is explicitly reachable in the existing legacy-selector mode.
        'body[data-menu-core01-owner="canvas"] #stage.menu-core02-skin #cz-top{display:none!important}'+
        '#stage.menu-core02-skin #board-wrap{position:absolute!important;left:var(--mc02-x)!important;top:var(--mc02-y)!important;width:var(--mc02-w)!important;height:var(--mc02-h)!important;right:auto!important;bottom:auto!important;border:0!important;border-radius:0!important;box-sizing:border-box!important}'+
        '#stage.menu-core02-skin :is(#rabbit,#nose){position:absolute!important;left:var(--mc02-hx)!important;top:var(--mc02-hy)!important;width:var(--mc02-hw)!important;height:var(--mc02-hh)!important;min-width:0!important;min-height:0!important;right:auto!important;bottom:auto!important}'+
-       '#stage.menu-core02-skin :is(#back,#astral-board-observatory-signature){display:none!important}'+
+       '#stage.menu-core02-skin #back{display:none!important}'+
+       'html.menu-core02-unified-entry body #stage.menu-core02-skin #astral-board-observatory-signature{display:flex!important;position:absolute;left:var(--mc02-sx)!important;top:var(--mc02-sy)!important;width:var(--mc02-sw)!important;height:var(--mc02-sh)!important;min-width:0!important;max-width:none!important;min-height:44px!important;transform:none!important;z-index:12!important;justify-content:center;color:#e3cda0;opacity:.65;font:italic 600 clamp(12px,2.8vw,19px)/1 "Segoe Script","Brush Script MT",cursive!important;text-shadow:0 0 2px #1a2039;white-space:nowrap}'+
+       'html.menu-core02-unified-entry body #stage.menu-core02-skin #astral-board-observatory-signature:focus-visible{opacity:1}'+
        '#stage:not(.menu-core02-skin) :is(#menu-core02-header,#menu-core02-frame,#menu-core02-title,#menu-core02-left,#menu-core02-right){display:none!important}';
      document.head.append(style);
      const put=(el,r)=>{Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})};
@@ -297,6 +298,7 @@ patch('index.html',[['</body>','<script>'+runtime+'</script></body>']]);
        if(active){
          put(header,q.image);put(frame,q.frame);for(const slot of Object.keys(headerButtons))put(headerButtons[slot],q[slot]);
          frame.style.borderWidth=(q.canvas.left-q.frame.left)+'px';
+         rectValues(q.signature).forEach((v,i)=>stage.style.setProperty('--mc02-s'+keys[i],v+'px'));
          rectValues(q.canvas).forEach((v,i)=>stage.style.setProperty('--mc02-'+keys[i],v+'px'));
          for(const id of ['rabbit','nose']){
            const el=document.getElementById(id);if(el)rectValues(q[id]).forEach((v,i)=>el.style.setProperty('--mc02-h'+keys[i],v+'px'));
@@ -1255,5 +1257,24 @@ patch('ui01c.js',[
   console.log('OWN01-XYZ02b PASS generated legacy renderer boot gate; native browser acceptance pending');
 }
 
-// MENU-CORE02-FIRSTPAINT01: retire the old background before body parsing, independently of skin asset loading or presentation mode.
-patch('index.html',[["<script id=\"astral-preset-scope\">","<style id=\"menu-core02-first-paint-css\">html.menu-core02-unified-entry #background{display:none!important;visibility:hidden!important;pointer-events:none!important}</style><script id=\"menu-core02-first-paint\">if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get(\"menuSkin\")===\"1\")document.documentElement.classList.add(\"menu-core02-unified-entry\");</script><script id=\"astral-preset-scope\">"]]);
+// FIRSTPAINT02: the old bitmap is instantiated only on explicitly non-unified routes.
+{
+ const path=dir+'index.html';let html=fs.readFileSync(path,'utf8');
+ const scope='<script id="astral-preset-scope">';
+ assert.equal(html.split(scope).length,2);
+ const mark='<script id="menu-core02-first-paint">if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get("menuSkin")==="1")document.documentElement.classList.add("menu-core02-unified-entry");</script><style id="menu-core02-first-paint-css">html.menu-core02-unified-entry #stage:not(.menu-core02-skin) #astral-board-observatory-signature{display:none!important}</style>';
+ html=html.replace(scope,mark+scope);
+ const matches=[...html.matchAll(/<img\b[^>]*\bid=(["'])background\1[^>]*>/gi)];
+ assert.equal(matches.length,1,'legacy background markup');
+ const original=matches[0][0];
+ const boot='if(!document.documentElement.classList.contains("menu-core02-unified-entry"))document.currentScript.insertAdjacentHTML("beforebegin",'+JSON.stringify(original)+');';
+ const program=new vm.Script(boot);
+ for(const unified of [true,false]){
+  let inserts=0;program.runInNewContext({document:{documentElement:{classList:{contains:()=>unified}},currentScript:{insertAdjacentHTML(where,markup){assert.equal(where,'beforebegin');assert.equal(markup,original);inserts++;}}}});
+  assert.equal(inserts,unified?0:1);
+ }
+ html=html.replace(original,()=>'<script id="menu-core02-legacy-artwork">'+boot+'</script>');
+ assert.ok(html.indexOf('id="menu-core02-first-paint"')<html.indexOf('id="menu-core02-legacy-artwork"'),'scope before artwork');
+ fs.writeFileSync(path,html);
+ console.log('MENU-CORE02-FIRSTPAINT02 PASS legacy image not instantiated on unified route');
+}
