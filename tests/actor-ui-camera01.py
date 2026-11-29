@@ -636,6 +636,25 @@ def exercise_approved_skin(context, asset):
             assert probe.locator("#cz-top").is_hidden()
             print("MENU-CORE02A5d header/legacy handoff PASS "+str((w,h)),flush=True)
 
+            # B1: quick commands use the same coordinator, never a new editor.
+            probe.locator("#menu-core02-quick-toggle").click()
+            probe.wait_for_function("""()=>{const q=document.getElementById('menu-core02-quick'),s=document.getElementById('stage'),c=document.getElementById('board-wrap'),b=q.getBoundingClientRect();return !q.hidden&&b.height>=43&&s.getBoundingClientRect().bottom<=b.top+1&&c.getBoundingClientRect().height>=64&&AstralMenuCore02Skin.status().active}""")
+            assert probe.locator("#menu-core02-quick button").count()==5
+            assert probe.evaluate("""()=>[...document.querySelectorAll('#menu-core02-quick button')].every(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width>=44&&r.height>=39&&(e===b||b.contains(e))})""")
+            probe.locator("[data-quick-command='draw']").click()
+            probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+            probe.locator("#menu-core02-quick-toggle").click()
+            assert probe.locator("#menu-core02-quick").is_hidden()
+            assert probe.evaluate("AstralActorUiCamera01.status().drawAllowed"),"collapse changed active tool"
+            probe.locator("#menu-core02-quick-toggle").click()
+            probe.locator("[data-quick-command='camera.free']").click()
+            probe.wait_for_function("!AstralActorUiCamera01.status().drawArmed && AstralMenuCore01.status().uiOwner==='canvas'")
+            probe.locator("#menu-core02-quick-toggle").click()
+            probe.wait_for_function("document.getElementById('menu-core02-quick').hidden && AstralMenuCore02Skin.status().active")
+            assert world_snapshot(probe)==before,"quick toolbar changed world without drawing"
+            print("MENU-CORE02B1 quick toolbar draw/collapse/camera PASS "+str((w,h)),flush=True)
+
+
 
             assert data["active"] and data["borderMatch"] and data["canvasMatch"] and data["roots"]==6,data
             assert data["wrap"]["width"]>=100 and data["wrap"]["height"]>=64,data
