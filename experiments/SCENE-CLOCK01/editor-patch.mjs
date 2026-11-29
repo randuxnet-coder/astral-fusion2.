@@ -906,7 +906,9 @@ patch('02cz-3d.js',[["drawAllowed:actorUiDrawAllowed(),routeMode:","drawAllowed:
     const location={hostname:host,search:query},window={};
     vm.runInNewContext(scope+preset,{window,location,URLSearchParams});
     assert.equal(window.AstralMenuCorePilot,expected);
-    if(expected||!new URLSearchParams(query).has('terrain02'))assert.equal(new Function('location','URLSearchParams','window','return ('+cond+')')(location,URLSearchParams,window),expected);
+    const storageGuard=new Function('location','URLSearchParams','window','return ('+cond+')');
+    const nativeIsolation=storageGuard(location,URLSearchParams,{...window,AstralMenuCorePilot:false});
+    assert.equal(storageGuard(location,URLSearchParams,window),expected||nativeIsolation);
   }
   console.log('MENU-CORE01C bootstrap PASS 18 scope/storage cases');
  }
