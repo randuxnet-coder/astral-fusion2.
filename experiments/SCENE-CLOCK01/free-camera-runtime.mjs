@@ -12,9 +12,9 @@ export function freeCameraRuntime(){
   if(next.horizon&&next.action==='roll')next.action='pan';
   return next;
  }
- let prefs={...defaults};try{prefs=sanitize(JSON.parse(localStorage.getItem(settingsKey)||'null'));}catch(_){}
+ let prefs={...defaults};try{prefs=sanitize(JSON.parse(window.AstralCameraPrefs01?.read()||localStorage.getItem(settingsKey)||'null'));}catch(_){}
  const settings=()=>({...prefs});
- function setSettings(v){prefs=sanitize({...prefs,...v});if(prefs.horizon)roll=0;try{localStorage.setItem(settingsKey,JSON.stringify(prefs));}catch(_){}resetGesture(mainGesture);schedule();return settings();}
+ function setSettings(v){prefs=sanitize({...prefs,...v});if(prefs.horizon)roll=0;try{if(window.AstralCameraPrefs01)window.AstralCameraPrefs01.write(JSON.stringify(prefs));else localStorage.setItem(settingsKey,JSON.stringify(prefs));}catch(_){}resetGesture(mainGesture);schedule();return settings();}
  function resetGesture(g){g.kind=null;g.start=null;g.last=null;g.multi=false;}
  const mainGesture={};resetGesture(mainGesture);
  const mid=a=>[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2],span=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),angle=a=>Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x);

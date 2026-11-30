@@ -1034,6 +1034,24 @@ def exercise_approved_skin(context, asset):
                 probe.locator("#menu-core02-right").click(delay=650)
                 assert probe.locator("#menu-core02-command-add").is_visible()
                 assert "Pitkä painallus" in probe.locator("#menu-core02-gesture-help").inner_text()
+                # Native UI preference import validates schema before confirmation; no world writes.
+                profile=probe.evaluate("AstralMenuCore01.workspaceProfile()")
+                assert profile["schema"]=="astral.workspace.preferences" and profile["version"]==1
+                probe.locator("#menu-core02-profile summary").click()
+                before_profile_world=world_snapshot(probe)
+                invalid={**profile,"strokes":[]}
+                probe.locator("#menu-core02-profile-file").set_input_files({"name":"invalid.json","mimeType":"application/json","buffer":json.dumps(invalid).encode()})
+                probe.wait_for_function("document.getElementById('menu-core02-profile-status').textContent.includes('ei ole kelvollinen')")
+                assert not probe.locator("#menu-core02-profile-confirm").is_visible()
+                changed_profile={**profile,"hints":False}
+                probe.locator("#menu-core02-profile-file").set_input_files({"name":"workspace.json","mimeType":"application/json","buffer":json.dumps(changed_profile).encode()})
+                probe.locator("#menu-core02-profile-confirm").wait_for(state="visible")
+                assert probe.evaluate("AstralMenuCore01.workspaceProfile()")==profile
+                probe.locator("#menu-core02-profile-confirm").click()
+                assert probe.evaluate("AstralMenuCore01.workspaceProfile().hints")==False
+                assert world_snapshot(probe)==before_profile_world
+                probe.locator("#menu-core02-hints-toggle").check()
+                print("UI-WORKSPACE03a PASS invalid file rejected, valid file confirmed, no project mutations",flush=True)
                 probe.locator("#menu-core02-hints-toggle").uncheck()
                 probe.locator("#menu-core02-command-search").fill("kiertokeskus")
                 assert "camera.pivot" in probe.locator("#menu-core02-command-add").locator("option").evaluate_all("(xs)=>xs.map(x=>x.value)")

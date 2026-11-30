@@ -72,3 +72,8 @@ Add a very compact visible development status for every Astral project on the ex
 
 ## UI-WORKSPACE02b — run 548
 - Source/build PASS. PRESET-DIRECT01 and panel dismissal PASS portrait 393×873. Search failed at canonical Finnish 'kiertokeskus': the description contains inflected 'kiertokeskuksen', not the exact nominative substring. Added explicit FI/EN search aliases for pivot and actor selection, keeping existing command IDs; extended browser checks to 'keskipiste', 'keskus', 'XYZ'. All other tests remain enabled. Production untouched.
+
+## UI-WORKSPACE03a — settings transfer checkpoint
+- Run 550 PASS source/build/browser; 41 bilingual descriptions, direct preset catalog at six viewport sizes, camera sensitivity and tool help. Physical acceptance pending.
+- Added versioned UI-only JSON export/import in all three toolbar configuration panels. Whitelist schema and known command/root IDs, rejects project fields, validates ranges, requires confirmation, writes five preference keys as a batch, refreshes active UI without reload; camera preferences share origin store with other UI preferences. Browser import regression added. No production changes.
+- Placement audit: prior PLACE01 preview/crosshair factory currently bound to sharkTest+placeTest; must reuse transform/support and native render integration, generalize scope and ownership before unifying actor library. Do not insert permanent geometry prior to confirmation. Actor placement remains open; no new parallel renderer.
