@@ -2547,11 +2547,18 @@ def exercise_approved_skin(context, asset):
             assert actor_place.evaluate(api+".cancel()")
             assert actor_place.evaluate(api+".status()") is None
             assert world_snapshot(actor_place)==initial
+            placed_ids=[]
             for x in (-0.8,0.8):
+                before_ids=set(actor_place.evaluate("AstralAnimationBridge.entities().map(e=>e.id)"))
                 assert actor_place.evaluate(api+".startCharacter('rabbit')")
                 assert actor_place.evaluate("(x)=>AstralPlace01Native.set(x,0,'absolute',0)",x)
                 assert actor_place.evaluate(api+".commit()")
                 assert actor_place.evaluate(api+".status()") is None
+                new_ids=set(actor_place.evaluate("AstralAnimationBridge.entities().map(e=>e.id)"))-before_ids
+                assert len(new_ids)==1,new_ids
+                new_id=next(iter(new_ids))
+                assert actor_place.evaluate("AstralAnimationBridge.selection()?.id")==new_id,"newly committed character must become the actual native selection"
+                placed_ids.append(new_id)
             actors=actor_place.evaluate("""()=>AstralAnimationBridge.entities().filter(e=>e.name==='Pupu')""")
             assert len(actors)==2 and actors[0]["id"]!=actors[1]["id"],actors
             assert not actor_place.evaluate("AstralActorUiCamera01.status().placement")
@@ -2561,6 +2568,24 @@ def exercise_approved_skin(context, asset):
             picker.wait_for(state="visible")
             options=picker.locator("#astral-viewer-select-d14f option").evaluate_all("(xs)=>xs.map(x=>x.value)")
             assert all(a["id"] in options for a in actors),options
+            assert picker.locator("#astral-viewer-select-d14f").input_value()==placed_ids[-1],"picker must retain the most recently placed character"
+            # Two identically named static rabbits must remain independently focusable.
+            # Exercise the actual common menu, not a direct camera or selection API.
+            before_focus=world_snapshot(actor_place)
+            previous_camera=actor_place.evaluate("AstralBoard3D.getStatus().camera")
+            for target in placed_ids:
+                picker.locator("#astral-viewer-select-d14f").select_option(target)
+                picker.locator("#astral-viewer-focus-character").click()
+                picker.wait_for(state="hidden")
+                assert actor_place.evaluate("AstralAnimationBridge.selection()?.id")==target,target
+                focused_camera=actor_place.evaluate("AstralBoard3D.getStatus().camera")
+                assert focused_camera["focus"]!=previous_camera["focus"],"focus did not move to the requested character"
+                assert world_snapshot(actor_place)==before_focus,"focusing must not modify the saved world"
+                previous_camera=focused_camera
+                actor_place.locator("[data-root='camera']").click()
+                actor_place.locator("[data-command='camera.find']").click()
+                picker.wait_for(state="visible")
+            print("UI-WORKSPACE03e PASS automatic native selection and independent static character focus",flush=True)
             picker.locator("#astral-viewer-add-character").click()
             picker.locator("[data-character-kind='rabbit']").click()
             actor_place.locator("#menu-core02-character-placement").wait_for(state="visible")
