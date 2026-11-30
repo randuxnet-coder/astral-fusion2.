@@ -757,6 +757,10 @@ def exercise_approved_skin(context, asset):
             assert blocked.evaluate("document.documentElement.classList.contains('menu-core02-unified-entry')&&!document.getElementById('background')&&!window.AstralMenuCore02Skin?.status().active")
             assert not any(urlparse(url).path.endswith('/liitutaulu/tausta.webp') for url in requests),requests
             print("MENU-CORE02-FIRSTPAINT01 PASS no old artwork even with approved asset blocked",flush=True)
+            response=blocked.request.get(ORIGIN+"/liitutaulu/tausta.webp")
+            assert response.status==404,response.status
+            assert not blocked.evaluate("document.documentElement.innerHTML.includes('menu-core02-legacy-artwork')")
+            print("FIRSTPAINT03 PASS retired asset absent from distribution and restoration code absent",flush=True)
         finally:
             blocked.close()
         # MENU-BOOT01: an unrelated delayed resource must not hold the menu
@@ -767,7 +771,11 @@ def exercise_approved_skin(context, asset):
             slow.route("**/menu-boot01-held.png",lambda route:held.append(route))
             slow.add_init_script("""document.addEventListener('DOMContentLoaded',()=>{const im=new Image();im.src='/menu-boot01-held.png';document.body.append(im);},{once:true})""")
             slow.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1",wait_until="domcontentloaded")
-            slow.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active")
+            try:
+                slow.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active")
+            except Exception:
+                print("MENU-BOOT01 startup diagnosis "+json.dumps(slow.evaluate("window.AstralMenuBoot01?.report()")),flush=True)
+                raise
             assert held and slow.evaluate("document.readyState")!="complete"
             assert slow.evaluate("AstralMenuBoot01.report().menu && AstralMenuBoot01.report().skin")
             held.pop().abort()

@@ -307,8 +307,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "8ccb3c7ed42c33b1990d9054f1e48d44f70095a2",
-    "size": 30360
+    "sha": "b146d2314476a3022c952fbb3e947eef8c31cdda",
+    "size": 30180
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -449,10 +449,6 @@
   {
     "file": "liitutaulu/shortcuts-d14m.js",
     "sha": "02a3e3e88370691aff00f4368b74be873228161d"
-  },
-  {
-    "file": "liitutaulu/tausta.webp",
-    "sha": "68d63f10b5ca933f2386c1574451b690187c678a"
   },
   {
     "file": "liitutaulu/tent-d08c1.js",

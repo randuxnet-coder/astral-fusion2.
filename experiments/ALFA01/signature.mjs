@@ -1,7 +1,7 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';import crypto from 'node:crypto';
 const file='dist/liitutaulu/index.html',old=fs.readFileSync(file,'utf8');
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const protectedFiles=['dist/liitutaulu/tausta.webp','dist/liitutaulu/app.js','dist/liitutaulu/02cz-3d.js','dist/Astral-QA01c4d.html','dist/observatorio/index.html','dist/observatorio/en.html'];
+const protectedFiles=['dist/liitutaulu/app.js','dist/liitutaulu/02cz-3d.js','dist/Astral-QA01c4d.html','dist/observatorio/index.html','dist/observatorio/en.html'];
 const before=protectedFiles.map(hash);
 const anchor='<button id="nose" class="hotspot" aria-label="Omistajan avain – jäniksen nenä">Omistajan avain</button>';
 assert.equal(old.split(anchor).length,2);

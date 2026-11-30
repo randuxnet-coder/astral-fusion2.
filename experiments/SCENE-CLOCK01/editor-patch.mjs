@@ -1287,26 +1287,18 @@ patch('ui01c.js',[
   console.log('OWN01-XYZ02b PASS generated legacy renderer boot gate; native browser acceptance pending');
 }
 
-// FIRSTPAINT02: the old bitmap is instantiated only on explicitly non-unified routes.
+// FIRSTPAINT03: the retired board image is absent from the source and all generated routes.
 {
  const path=dir+'index.html';let html=fs.readFileSync(path,'utf8');
  const scope='<script id="astral-preset-scope">';
  assert.equal(html.split(scope).length,2);
  const mark='<script id="menu-core02-first-paint">if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get("menuSkin")==="1")document.documentElement.classList.add("menu-core02-unified-entry");</script><style id="menu-core02-first-paint-css">html.menu-core02-unified-entry #stage:not(.menu-core02-skin) #astral-board-observatory-signature,html.menu-core02-unified-entry #nose{display:none!important;pointer-events:none!important}</style>';
  html=html.replace(scope,mark+scope);
- const matches=[...html.matchAll(/<img\b[^>]*\bid=(["'])background\1[^>]*>/gi)];
- assert.equal(matches.length,1,'legacy background markup');
- const original=matches[0][0];
- const boot='if(!document.documentElement.classList.contains("menu-core02-unified-entry"))document.currentScript.insertAdjacentHTML("beforebegin",'+JSON.stringify(original)+');';
- const program=new vm.Script(boot);
- for(const unified of [true,false]){
-  let inserts=0;program.runInNewContext({document:{documentElement:{classList:{contains:()=>unified}},currentScript:{insertAdjacentHTML(where,markup){assert.equal(where,'beforebegin');assert.equal(markup,original);inserts++;}}}});
-  assert.equal(inserts,unified?0:1);
- }
- html=html.replace(original,()=>'<script id="menu-core02-legacy-artwork">'+boot+'</script>');
- assert.ok(html.indexOf('id="menu-core02-first-paint"')<html.indexOf('id="menu-core02-legacy-artwork"'),'scope before artwork');
+ assert.ok(!/<img\\b[^>]*\\bid=(["'])background\\1[^>]*>/i.test(html),'retired background absent');
+ assert.ok(!html.includes('./tausta.webp'),'retired bitmap reference absent');
+ assert.ok(!fs.existsSync(dir+'tausta.webp'),'retired bitmap file absent');
  fs.writeFileSync(path,html);
- console.log('MENU-CORE02-FIRSTPAINT02 PASS legacy image not instantiated on unified route');
+ console.log('MENU-CORE02-FIRSTPAINT03 PASS retired image and restoration code absent');
 }
 
 // SIGNATURE01b: a shared panel has exactly its own close control, never generic legacy dismiss chrome.
@@ -1492,7 +1484,7 @@ new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('MENU-ORDER02 isolated persistent root preference syntax PASS');
 
 // MENU-BOOT01: don't wait for unrelated image loads; show a scoped startup diagnosis.
-patch('ui01c.js',[["};if(document.readyState!=='complete')window.addEventListener('load',start,{once:true});else start();return;}","};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();return;}"]]);
+patch('ui01c.js',[["};if(document.readyState!=='complete')window.addEventListener('load',start,{once:true});else start();return;}","};if(document.readyState==='complete')start();else{document.addEventListener('DOMContentLoaded',start,{once:true});window.addEventListener('load',start,{once:true});}return;}"]]);
 patch('index.html',[["<script id=\"astral-preset-scope\">","<script id=\"menu-core02-startup\">(()=>{'use strict';if(!document.documentElement.classList.contains('menu-core02-unified-entry'))return;\n const failures=[];const add=v=>{const s=String(v||'').slice(0,200);if(s&&!failures.includes(s)&&failures.length<8)failures.push(s);};\n window.addEventListener('error',e=>add(e.message||e.target?.src||'asset error'),true);\n window.addEventListener('unhandledrejection',e=>add(e.reason?.message||e.reason));\n const start=Date.now();let pane,label,copy,retry,timer;\n const report=()=>{let board;try{board=window.AstralBoard3D?.getStatus?.();}catch(e){add(e.message);}\n return {checkpoint:'MENU-BOOT01',ready:document.readyState,scope:window.AstralMenuCorePilot===true,storage:window.AstralPreviewStorageUI03b?.isolated===true,policy:!!window.AstralQuickPolicyUI02a?.menuTransition,menu:!!window.AstralMenuCore01,skin:!!window.AstralMenuCore02Skin?.status?.()?.active,board:!!board,loaded:!!board?.loaded,active:!!board?.active,renderer:board?.renderer||'none',errors:failures.slice()};};\n function init(){if(pane||!document.body)return;const en=new URLSearchParams(location.search).get('lang')==='en';\n pane=document.createElement('section');pane.id='menu-core02-startup-status';pane.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1028;color:#fff0d0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;font:16px system-ui';pane.setAttribute('role','status');\n label=document.createElement('p');copy=document.createElement('button');retry=document.createElement('button');\n for(const b of [copy,retry]){b.type='button';b.style.cssText='min-height:44px;background:#28465c;color:#fff0d0;border:1px solid #a78e60;border-radius:8px;font:inherit';b.hidden=true;}\n retry.textContent=en?'Retry loading':'Lataa uudelleen';retry.onclick=()=>location.reload();\n copy.textContent=en?'Show diagnostics':'Näytä käynnistystiedot';copy.onclick=()=>{const out=document.createElement('textarea');out.readOnly=true;out.rows=9;out.value=JSON.stringify(report(),null,2);out.style.cssText='width:100%;max-width:90vw;box-sizing:border-box';pane.append(out);out.focus();out.select();copy.disabled=true;};\n pane.append(label,retry,copy);document.body.append(pane);const tick=()=>{const r=report();if(r.menu&&r.skin&&r.loaded&&r.active){clearInterval(timer);pane.remove();return;}const overdue=Date.now()-start>12000;label.textContent=overdue?(en?'The editor did not start. Retry or show diagnostics.':'Liitutaulu ei käynnistynyt. Yritä uudelleen tai näytä käynnistystiedot.'):(en?'Opening the editor…':'Avataan liitutaulua…');retry.hidden=copy.hidden=!overdue;};timer=setInterval(tick,250);tick();\n }\n document.addEventListener('DOMContentLoaded',init,{once:true});\n window.AstralMenuBoot01=Object.freeze({report});\n})();</script><script id=\"astral-preset-scope\">"],["if(document.readyState===\"complete\")start();else window.addEventListener(\"load\",start,{once:true});","if(document.readyState===\"loading\")document.addEventListener(\"DOMContentLoaded\",start,{once:true});else start();"]]);
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('MENU-BOOT01 startup wiring syntax PASS');
