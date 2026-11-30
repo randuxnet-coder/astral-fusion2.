@@ -558,7 +558,7 @@ def exercise_root_labels(context):
         probe.on("pageerror",lambda e:errors.append(str(e)))
         try:
             probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&lang="+lang)
-            probe.wait_for_function("window.AstralMenuCore01 && document.querySelectorAll('#menu-core01-bar button').length===6")
+            probe.wait_for_function("window.AstralMenuCore01 && document.querySelectorAll('#menu-core01-bar button[data-root]').length===6")
             full="Esiasetukset" if lang=="fi" else "Presets"
             for w,h in ((320,640),(393,873),(873,393),(1440,900)):
                 probe.set_viewport_size({"width":w,"height":h})
@@ -566,7 +566,7 @@ def exercise_root_labels(context):
                 # Allow the resize observer and layout to settle; do not wait
                 # for the acceptance condition itself or hide a bad result.
                 probe.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
-                rows=probe.evaluate("""() => [...document.querySelectorAll('#menu-core01-bar button')].map(b=>{
+                rows=probe.evaluate("""() => [...document.querySelectorAll('#menu-core01-bar button[data-root]')].map(b=>{
                   const s=b.querySelector('.menu-core01-root-label'),r=b.getBoundingClientRect(),range=document.createRange();
                   range.selectNodeContents(s);const rr=range.getBoundingClientRect();
                   return {id:b.dataset.root,label:s.textContent,full:b.getAttribute('aria-label'),width:r.width,height:r.height,top:r.top,
@@ -797,8 +797,8 @@ def exercise_approved_skin(context, asset):
         original=get_order()
         assert len(original)==6 and len(set(original))==6
         assert roots.evaluate_all("(nodes)=>nodes.every(b=>b.querySelector('span').textContent===b.getAttribute('aria-label'))")
-        probe.locator("[data-root='project']").click()
-        probe.locator("#menu-core02-root-order summary").click()
+        probe.locator("#menu-core02-root-order-open").click()
+        assert probe.locator("#menu-core02-root-order").evaluate("e=>e.open")
         first=original[0]
         probe.locator(f"[data-move-root='{first}'][data-move-dir='1']").click()
         expected=[original[1],original[0],*original[2:]]
@@ -816,8 +816,9 @@ def exercise_approved_skin(context, asset):
             assert other.evaluate("document.documentElement.lang")=="en"
             assert other.locator("#menu-core01-bar button[data-root]").evaluate_all("(nodes)=>nodes.map(b=>b.dataset.root)")==expected
             assert other.locator("[data-root='presets']").inner_text()=="Presets"
-            other.locator("[data-root='project']").click()
+            other.locator("#menu-core02-root-order-open").click()
             assert other.locator("#menu-core02-root-order summary").inner_text()=="Reorder control panel"
+            assert other.locator("#menu-core02-root-order").evaluate("e=>e.open")
             other.locator("#menu-core01-close").click()
         finally:
             other.close()
@@ -837,8 +838,8 @@ def exercise_approved_skin(context, asset):
         finally:
             reopened.close()
         print("MENU-ORDER02 PASS independent English tab, restored browser origin storage, full Finnish labels and horizontal scroll without reorder",flush=True)
-        probe.locator("[data-root='project']").click()
-        probe.locator("#menu-core02-root-order summary").click()
+        probe.locator("#menu-core02-root-order-open").click()
+        assert probe.locator("#menu-core02-root-order").evaluate("e=>e.open")
         probe.locator("#menu-core02-root-defaults").click()
         assert get_order()==original
         probe.locator("#menu-core01-close").click()
@@ -857,7 +858,7 @@ def exercise_approved_skin(context, asset):
                 const canvasMatch=['left','top','right','bottom'].every(k=>near(wrap[k],canvas[k]));
                 const points=[[frame.left+bw/2,(wrap.top+wrap.bottom)/2],[frame.right-bw/2,(wrap.top+wrap.bottom)/2],[(wrap.left+wrap.right)/2,frame.top+bw/2],[(wrap.left+wrap.right)/2,frame.bottom-bw/2],[(header.left+header.right)/2,(header.top+header.bottom)/2]];
                 const hits=points.map(([x,y])=>{const node=document.elementFromPoint(x,y);return {id:node?.id||'',inBoard:$('board-wrap').contains(node)}});
-                return {active:window.AstralMenuCore02Skin.status().active,borderMatch,canvasMatch,frame,wrap,canvas,header,bw,hits,roots:document.querySelectorAll('#menu-core01-bar button').length};
+                return {active:window.AstralMenuCore02Skin.status().active,borderMatch,canvasMatch,frame,wrap,canvas,header,bw,hits,roots:document.querySelectorAll('#menu-core01-bar button[data-root]').length};
             }""")
             print("MENU-CORE02A5 native skin geometry "+str((w,h))+" "+json.dumps(data,ensure_ascii=False),flush=True)
             # A5c diagnostic, not yet acceptance: record which live controls
@@ -899,16 +900,22 @@ def exercise_approved_skin(context, asset):
             lower=probe.evaluate("""()=>{
               const $=id=>document.getElementById(id);
               const rect=e=>e.getBoundingClientRect();
-              const stage=rect($('stage')),status=rect($('menu-core01-status')),bar=rect($('menu-core01-bar'));
-              const buttons=[...$('menu-core01-status').querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length);
+              const stage=rect($('stage')),bar=rect($('menu-core01-bar'));
+              const buttons=[...$('menu-core01-bar').querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length);
               const retired=['cz-top','cz-dock','k055j-bar','board-3d-choice','astral-d16h-head','astral-d16h-menu','astral-close-menus','astral-preset-launcher','k04w-title','k04w-projects','k04w-edit'].map(id=>{const e=$(id);return {id,parent:e?.parentElement?.id||'',display:e?getComputedStyle(e).display:'absent',visible:!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'}});
               const hidden=retired.every(e=>!e.visible);
-              return {hidden,retired,stageBottom:stage.bottom,statusTop:status.top,statusBottom:status.bottom,barTop:bar.top,barBottom:bar.bottom,viewport:innerHeight,
-                buttons:buttons.map(e=>{const r=rect(e);return {id:e.id,contained:r.top>=status.top-1&&r.bottom<=status.bottom+1&&r.left>=status.left-1&&r.right<=status.right+1,height:r.height,hit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('button')===e,bg:getComputedStyle(e).backgroundColor}})};
+              return {hidden,retired,stageBottom:stage.bottom,barTop:bar.top,barBottom:bar.bottom,viewport:innerHeight,statusHidden:getComputedStyle($('menu-core01-status')).display==='none',last:$('menu-core01-bar').lastElementChild.id,first:$('menu-core01-bar').firstElementChild.id,
+                buttons:buttons.map(e=>{const r=rect(e);return {id:e.id,contained:r.top>=bar.top-1&&r.bottom<=bar.bottom+1,height:r.height,width:r.width,top:r.top,bg:getComputedStyle(e).backgroundColor}})};
             }""")
             print("MENU-CORE02E2e lower dock "+str((w,h))+" "+json.dumps(lower),flush=True)
-            assert lower["hidden"] and lower["stageBottom"]<=lower["statusTop"]+1 and lower["statusBottom"]<=lower["barTop"]+1 and lower["barBottom"]<=lower["viewport"]+1,lower
-            assert all(x["contained"] and x["height"]>=43 and x["hit"] for x in lower["buttons"]),lower
+            assert lower["hidden"] and lower["statusHidden"] and abs(lower["stageBottom"]-lower["barTop"])<=1 and lower["barBottom"]<=lower["viewport"]+1,lower
+            assert lower["first"]=="menu-core02-root-order-open" and lower["last"]=="menu-core02-projection-toggle",lower
+            assert all(x["contained"] and x["height"]>=43 and x["width"]>=44 for x in lower["buttons"]) and len({round(x["top"],1) for x in lower["buttons"]})==1,lower
+            for button in ("#menu-core02-root-order-open","#menu-core02-quick-toggle","#menu-core02-projection-toggle"):
+                target=probe.locator(button)
+                target.scroll_into_view_if_needed()
+                assert target.evaluate("e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"),button
+            probe.locator("#menu-core01-bar").evaluate("(b)=>b.scrollLeft=0")
             assert next(x for x in lower["buttons"] if x["id"]=="menu-core02-projection-toggle")["bg"]=="rgb(40, 70, 92)",lower
             # The approved new skin has no normal-use legacy selector.
             assert probe.locator("#menu-core01-legacy-toggle").is_hidden()
@@ -950,9 +957,11 @@ def exercise_approved_skin(context, asset):
 
             # B1: quick commands use the same coordinator, never a new editor.
             probe.locator("#menu-core02-quick-toggle").click()
-            probe.wait_for_function("""()=>{const q=document.getElementById('menu-core02-quick'),s=document.getElementById('stage'),c=document.getElementById('board-wrap'),b=q.getBoundingClientRect();return !q.hidden&&b.height>=43&&s.getBoundingClientRect().bottom<=b.top+1&&c.getBoundingClientRect().height>=64&&AstralMenuCore02Skin.status().active}""")
+            probe.wait_for_function("""()=>{const q=document.getElementById('menu-core02-quick'),s=document.getElementById('stage'),c=document.getElementById('board-wrap'),b=q.getBoundingClientRect();return !q.hidden&&b.height>=43&&q.parentElement.id==='menu-core01-bar'&&Math.abs(s.getBoundingClientRect().bottom-document.getElementById('menu-core01-bar').getBoundingClientRect().top)<=1&&c.getBoundingClientRect().height>=64&&AstralMenuCore02Skin.status().active}""")
             assert probe.locator("#menu-core02-quick button").count()==5
-            assert probe.evaluate("""()=>[...document.querySelectorAll('#menu-core02-quick button')].every(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width>=44&&r.height>=39&&(e===b||b.contains(e))})""")
+            for target in probe.locator("#menu-core02-quick button").all():
+                target.scroll_into_view_if_needed()
+                assert target.evaluate("b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width>=44&&r.height>=43&&(e===b||b.contains(e))}")
             probe.locator("[data-quick-command='draw']").click()
             probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
             probe.locator("#menu-core02-quick-toggle").click()
@@ -1720,7 +1729,7 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("AstralProjectLibraryD16ZK.working()")=={"id":identity["id"],"name":identity["name"]}
         assert probe.evaluate("localStorage.getItem('astral.menuCore02.activeProject.v1')") is None
         assert probe.evaluate("AstralUfoD17A.status().parts")==0
-        assert probe.locator("#menu-core01-bar button").count()==6
+        assert probe.locator("#menu-core01-bar button[data-root]").count()==6
         probe.set_viewport_size({"width":873,"height":393})
         probe.locator("#menu-core02-right").click()
         assert probe.locator("#menu-core01-panel").is_visible()
@@ -2486,7 +2495,7 @@ def exercise_pilot(page, context, draw, asset):
     print("MENU-CORE01E empty workspace startup PASS "+json.dumps(boot),flush=True)
     page.evaluate(OWN_INSTALL)
     ownership_snapshot(page,"startup")
-    assert page.locator("#menu-core01-bar button").count()==6
+    assert page.locator("#menu-core01-bar button[data-root]").count()==6
     page.wait_for_function("!document.querySelector('[data-root=models]').disabled && !document.querySelector('[data-root=animate]').disabled")
     assert not page.locator("#menu-core01-panel").is_visible()
     # The pilot has reserved layout space; it is not painted over the stage.

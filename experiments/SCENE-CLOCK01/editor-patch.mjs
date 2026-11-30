@@ -1488,3 +1488,61 @@ patch('ui01c.js',[["};if(document.readyState!=='complete')window.addEventListene
 patch('index.html',[["<script id=\"astral-preset-scope\">","<script id=\"menu-core02-startup\">(()=>{'use strict';if(!document.documentElement.classList.contains('menu-core02-unified-entry'))return;\n const failures=[];const add=v=>{const s=String(v||'').slice(0,200);if(s&&!failures.includes(s)&&failures.length<8)failures.push(s);};\n window.addEventListener('error',e=>add(e.message||e.target?.src||'asset error'),true);\n window.addEventListener('unhandledrejection',e=>add(e.reason?.message||e.reason));\n const start=Date.now();let pane,label,copy,retry,timer;\n const report=()=>{let board;try{board=window.AstralBoard3D?.getStatus?.();}catch(e){add(e.message);}\n return {checkpoint:'MENU-BOOT01',ready:document.readyState,scope:window.AstralMenuCorePilot===true,storage:window.AstralPreviewStorageUI03b?.isolated===true,policy:!!window.AstralQuickPolicyUI02a?.menuTransition,menu:!!window.AstralMenuCore01,skin:!!window.AstralMenuCore02Skin?.status?.()?.active,board:!!board,loaded:!!board?.loaded,active:!!board?.active,renderer:board?.renderer||'none',errors:failures.slice()};};\n function init(){if(pane||!document.body)return;const en=new URLSearchParams(location.search).get('lang')==='en';\n pane=document.createElement('section');pane.id='menu-core02-startup-status';pane.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1028;color:#fff0d0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;font:16px system-ui';pane.setAttribute('role','status');\n label=document.createElement('p');copy=document.createElement('button');retry=document.createElement('button');\n for(const b of [copy,retry]){b.type='button';b.style.cssText='min-height:44px;background:#28465c;color:#fff0d0;border:1px solid #a78e60;border-radius:8px;font:inherit';b.hidden=true;}\n retry.textContent=en?'Retry loading':'Lataa uudelleen';retry.onclick=()=>location.reload();\n copy.textContent=en?'Show diagnostics':'Näytä käynnistystiedot';copy.onclick=()=>{const out=document.createElement('textarea');out.readOnly=true;out.rows=9;out.value=JSON.stringify(report(),null,2);out.style.cssText='width:100%;max-width:90vw;box-sizing:border-box';pane.append(out);out.focus();out.select();copy.disabled=true;};\n pane.append(label,retry,copy);document.body.append(pane);const tick=()=>{const r=report();if(r.menu&&r.skin&&r.loaded&&r.active){clearInterval(timer);pane.remove();return;}const overdue=Date.now()-start>12000;label.textContent=overdue?(en?'The editor did not start. Retry or show diagnostics.':'Liitutaulu ei käynnistynyt. Yritä uudelleen tai näytä käynnistystiedot.'):(en?'Opening the editor…':'Avataan liitutaulua…');retry.hidden=copy.hidden=!overdue;};timer=setInterval(tick,250);tick();\n }\n document.addEventListener('DOMContentLoaded',init,{once:true});\n window.AstralMenuBoot01=Object.freeze({report});\n})();</script><script id=\"astral-preset-scope\">"],["if(document.readyState===\"complete\")start();else window.addEventListener(\"load\",start,{once:true});","if(document.readyState===\"loading\")document.addEventListener(\"DOMContentLoaded\",start,{once:true});else start();"]]);
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('MENU-BOOT01 startup wiring syntax PASS');
+
+// MENU-ROW03: one actual scrollable row; direct configuration, existing projection action last.
+patch('ui01c.js',[
+  [
+    "let state={panel:null,group:null},stageInertBefore=null,activeHeader=null,configuringHeader=false;",
+    "let state={panel:null,group:null},stageInertBefore=null,activeHeader=null,configuringHeader=false,rootOrderMode=false,rootOrderButton=null;"
+  ],
+  [
+    "for(const b of bar.children){const disabled=blocked||!supported[b.dataset.root]?.some(id=>!!adapter(id));",
+    "if(rootOrderButton)rootOrderButton.disabled=blocked||modal||editing||busy||explicit||presenting||!!nativeLibrary||!!toolPanel;\n  for(const b of bar.querySelectorAll('button[data-root]')){const disabled=blocked||!supported[b.dataset.root]?.some(id=>!!adapter(id));"
+  ],
+  [
+    "for(const b of bar.children)b.setAttribute('aria-expanded',String(state.panel===b.dataset.root&&(!unifiedDismiss()||!activeHeader)));",
+    "if(rootOrderButton)rootOrderButton.setAttribute('aria-expanded',String(!!state.panel&&rootOrderMode));\n  for(const b of bar.querySelectorAll('button[data-root]'))b.setAttribute('aria-expanded',String(state.panel===b.dataset.root&&(!unifiedDismiss()||!activeHeader&&!rootOrderMode)));"
+  ],
+  [
+    "if(!state.panel){if(panel.open)panel.close();blockStage(false);return;}",
+    "if(!state.panel){rootOrderMode=false;if(panel.open)panel.close();blockStage(false);return;}"
+  ],
+  [
+    "  list.replaceChildren();\n  if(activeHeader&&configuringHeader){",
+    "  list.replaceChildren();\n  if(rootOrderMode){heading.textContent=tr('Järjestä ohjauspaneeli','Reorder control panel');renderRootOrder();info.textContent='';if(!panel.open)panel.show();blockStage(true);return;}\n  if(activeHeader&&configuringHeader){"
+  ],
+  [
+    "  if(!activeHeader&&unifiedDismiss())renderRootOrder();\n",
+    ""
+  ],
+  [
+    "state.panel===event.root&&(activeHeader||null)!==(event.headerSlot||null);",
+    "state.panel===event.root&&((activeHeader||null)!==(event.headerSlot||null)||rootOrderMode!==!!event.configureRoot);"
+  ],
+  [
+    "state=next.state;activeHeader=state.panel&&event.headerSlot?event.headerSlot:null;",
+    "state=next.state;rootOrderMode=!!(state.panel&&event.configureRoot);activeHeader=state.panel&&event.headerSlot?event.headerSlot:null;"
+  ],
+  [
+    "for(const id of rootOrder){const b=nodes.get(id);if(b)bar.append(b);}",
+    "for(const id of rootOrder){const b=nodes.get(id);if(b)bar.insertBefore(b,quickToggle);}"
+  ],
+  [
+    "  details.append(summary);",
+    "  details.open=true;details.append(summary);"
+  ],
+  [
+    "   buttons.forEach(b=>b.style.fontSize='12px');\n   const mins=widths();bar.style.gridTemplateColumns=mins.map(n=>'minmax('+n+'px,1fr)').join(' ');",
+    "   buttons.forEach(b=>b.style.fontSize='12px');bar.style.removeProperty('grid-template-columns');"
+  ],
+  [
+    "  applyRootOrder();bar.setAttribute('aria-description',tr('Vieritä sivusuunnassa. Järjestä valikon kautta.','Swipe sideways. Reorder from any menu.'));",
+    "  rootOrderButton=button('menu-core02-root-order-open',tr('Järjestä','Reorder'),()=>navigate({type:'toggle',root:'project',configureRoot:true}));\n  rootOrderButton.setAttribute('aria-label',tr('Järjestä ohjauspaneeli','Reorder control panel'));rootOrderButton.setAttribute('aria-controls',panel.id);rootOrderButton.setAttribute('aria-expanded','false');\n  bar.prepend(rootOrderButton);bar.append(quickToggle,quick,done,projectionQuick);applyRootOrder();\n  bar.setAttribute('aria-description',tr('Vieritä sivusuunnassa. Järjestä-painikkeella voit muuttaa järjestystä.','Swipe sideways. Use Reorder to change the order.'));"
+  ],
+  [
+    " const rootLayoutObserver=new ResizeObserver(fitRootLabels);",
+    " if(unifiedDismiss()){const oneRowStyle=el('style','menu-core02-single-row-css');oneRowStyle.textContent=\"body.menu-core01-pilot.menu-core02-unified:not(.astral-d16d-present) #stage{height:calc(100dvh - 56px)!important}body.menu-core02-unified #menu-core01-status{display:none!important}body.menu-core02-unified #menu-core01-bar{display:flex;flex-flow:row nowrap;align-items:center;height:56px;gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}body.menu-core02-unified #menu-core01-bar button{flex:0 0 auto;min-width:44px;min-height:44px;height:44px;padding-inline:9px;white-space:nowrap}body.menu-core02-unified #menu-core01-bar .menu-core01-root-label{width:auto;flex:0 0 auto}body.menu-core02-unified #menu-core01-bar #menu-core02-quick:not([hidden]){display:flex;flex-flow:row nowrap;width:max-content;height:44px;padding:0;gap:3px;background:none}body.menu-core02-unified #menu-core01-bar #menu-core02-quick[hidden]{display:none!important}body.menu-core02-unified #menu-core01-panel{bottom:56px;max-height:calc(100dvh - 76px)}\";document.head.append(oneRowStyle);}\n const rootLayoutObserver=new ResizeObserver(fitRootLabels);"
+  ]
+]);
+new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
+console.log('MENU-ROW03 single row syntax PASS');
