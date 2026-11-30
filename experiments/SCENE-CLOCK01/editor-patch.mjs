@@ -1852,3 +1852,19 @@ patch('ui01c.js',[
 ]);
 for(const name of ['02cz-3d.js','ui01c.js'])new vm.Script(fs.readFileSync(dir+name,'utf8'));
 console.log('UI-WORKSPACE03d shark factory, surface and overlap syntax PASS');
+
+import {catParts} from './cat-model.mjs';
+
+// UI-WORKSPACE03h: keep selection limits distinct from the total scene budget.
+const rebuiltCat=catParts(false);
+assert.equal(rebuiltCat.length,23);
+assert.equal(rebuiltCat.reduce((n,p)=>n+p.edges.length,0),561);
+assert.ok(rebuiltCat.every(p=>p.points.every(q=>q.length===3&&q.every(Number.isFinite))&&p.edges.every(e=>e.length===2&&e.every(i=>Number.isInteger(i)&&i>=0&&i<p.points.length))));
+fs.writeFileSync(dir+'astral-kissa-3d.json',JSON.stringify({format:'ASTRAL_3D_DRAWING',version:1,planes:[{id:1,yaw:-.12,pitch:-.16}],strokes:rebuiltCat}));
+patch('02cz-3d.js',[
+ ['indices.length>200||!indices.every(i=>valid(strokes[i]))','indices.length>1024||!indices.every(i=>valid(strokes[i]))'],
+ ['const partLimit=capacity>12?Math.max(360,capacity*29):360;','const largest=Math.max(0,...ids.map(id=>(actors?.get(id)||resolve(id))?.indices.length||0));\n    const partLimit=Math.max(Math.min(1024,largest),capacity>12?Math.max(360,capacity*29):360);'],
+ ["{id:'rabbit',fi:'Pupu',en:'Rabbit',scale:1,ready:typeof city?.rabbit==='function'},", "{id:'cat',fi:'Kissa',en:'Cat',scale:1,ready:true},\n  {id:'rabbit',fi:'Pupu',en:'Rabbit',scale:1,ready:typeof city?.rabbit==='function'},"],
+ ["if(kind==='rabbit'||kind==='assistant'){", "if(kind==='cat'){parts=("+catParts.toString()+")(en);}else if(kind==='rabbit'||kind==='assistant'){"]
+]);
+console.log('UI-WORKSPACE03h reconstructed cat 23 parts / 561 edges and expanded native actor selection syntax PASS');

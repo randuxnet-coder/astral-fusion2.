@@ -2547,6 +2547,15 @@ def exercise_approved_skin(context, asset):
                 assert actor_place.evaluate(api+".cancel()")
                 assert world_snapshot(actor_place)==initial
             print("UI-WORKSPACE03g PASS five catalog factories and reversible native previews",flush=True)
+            # New independent native cat; no legacy scene replacement.
+            assert any(x["id"]=="cat" and x["ready"] for x in catalog),catalog
+            assert actor_place.evaluate(api+".startCharacter('cat')")
+            assert actor_place.evaluate(api+".set(-2,0,'absolute',0)")
+            assert actor_place.evaluate(api+".characterPreview().parts")==23
+            assert world_snapshot(actor_place)==initial
+            assert actor_place.evaluate(api+".cancel()")
+            assert world_snapshot(actor_place)==initial
+            print("UI-WORKSPACE03h PASS reconstructed cat native preview and cancel",flush=True)
             assert actor_place.evaluate(api+".startCharacter('rabbit')")
             assert actor_place.evaluate(api+".set(0,0,'absolute',0)")
             assert actor_place.evaluate(api+".transform([0,45,0],0.7)")
@@ -2694,6 +2703,31 @@ def exercise_approved_skin(context, asset):
             assert world_snapshot(actor_place)==before_touch
             print("UI-WORKSPACE03d PASS overlap rejection, native shark ground contact, actual touch placement and cancel",flush=True)
             print("UI-WORKSPACE03b PASS native preview/cancel, two independently committed rabbit groups, original editor",flush=True)
+            # Commit two cats with distinct groups and preserve the existing scene.
+            before_cat=world_snapshot(actor_place)
+            cat_ids=[]
+            for x in (-3,3):
+                assert actor_place.evaluate(api+".startCharacter('cat')")
+                assert actor_place.evaluate("x=>AstralPlace01Native.set(x,0,'absolute',0)",x)
+                assert actor_place.evaluate(api+".commit()")
+                selected=actor_place.evaluate("AstralAnimationBridge.selection()")
+                assert selected["count"]==23,selected
+                cat_ids.append(selected["id"])
+            assert len(set(cat_ids))==2
+            assert world_snapshot(actor_place)["strokes"]==before_cat["strokes"]+46
+            assert actor_place.evaluate("ids=>ids.every(id=>AstralAnimationBridge.resolve(id)?.count===23)",cat_ids)
+            print("UI-WORKSPACE03h PASS two independent committed cats",flush=True)
+            # Exercise the actual resolver with all 298 original UFO parts in one group.
+            large=actor_place.evaluate("""()=>{
+                const original=window.AstralDragonParts, made=AstralUfoD17A.makeParts(), group='n3-capacity-test-'+crypto.randomUUID();
+                const parts=made.list.map((p,i)=>({...p,_n3:group,sourceId:group+'-'+i,actorName:'Capacity test'}));
+                try{window.AstralDragonParts=()=>parts;if(!window.astralInsertDragon())return null;}
+                finally{window.AstralDragonParts=original;}
+                const id='group:'+group,actor=AstralAnimationBridge.resolve(id);
+                return {count:parts.length,resolved:actor?.count,selected:AstralAnimationBridge.selectActor(id),selection:AstralAnimationBridge.selection()?.id,id};
+            }""")
+            assert large and large["count"]>=298 and large["resolved"]==large["count"] and large["selected"] and large["selection"]==large["id"],large
+            print("UI-WORKSPACE03h PASS complete original UFO geometry as one selectable capacity-test group",flush=True)
         finally:
             actor_place.close()
 
