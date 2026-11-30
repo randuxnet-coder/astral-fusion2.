@@ -1383,6 +1383,35 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – yhtenäinen ryhmä')")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01e PASS 42 native parts grouped through visible N3 controls, bounding pivot, 90-degree rotation, 150% scaling, skin preservation, preview/cancel/undo/redo and save",flush=True)
+        # N3-PIVOT01: use the actual actor/placement UI, not direct scene
+        # injection, and compare the animated edge centre with the N3 pivot.
+        assert gid.startswith("n3-xyz-"),gid
+        edge_center=[sum(p[k] for p in grouped[0]["points"])/len(grouped[0]["points"]) for k in range(3)]
+        mean_parts=[sum(sum(p[k] for p in s["points"])/len(s["points"]) for s in grouped)/42 for k in range(3)]
+        assert math.dist(mean_parts,pivot)>1e-4,(mean_parts,pivot)
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("AstralAnimator.scene().enabled && !AstralAnimator.scene().playing")
+        probe.locator("#astral-anim-tab-actors").click()
+        probe.locator("[data-actor-id='group:"+gid+"']").click()
+        probe.wait_for_function("id=>AstralAnimator.scene().entries.some(e=>e.id===id)",arg="group:"+gid)
+        probe.locator("#astral-anim-tab-actors").click()
+        probe.get_by_role("button",name="Kaikki työkalut",exact=True).click()
+        probe.locator("#astral-anim-pane").get_by_role("button",name="Sijoita",exact=True).click()
+        probe.locator("#astral-place-axis").select_option("Z")
+        for _ in range(6):
+            probe.locator("#astral-anim-pane").get_by_role("button",name="+15°",exact=True).click()
+        probe.wait_for_function("id=>AstralAnimator.scene().entries.some(e=>e.id===id && e.rotation[2]===90)",arg="group:"+gid)
+        animated=probe.evaluate("id=>AstralAnimationBridge.partCenters(id)[0].point","group:"+gid)
+        x,y,z=[edge_center[k]-pivot[k] for k in range(3)]
+        native_same_point(animated,[pivot[0]-y,pivot[1]+x,pivot[2]+z])
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        probe.locator("#astral-anim-pane").get_by_role("button",name="Peruuta",exact=True).click()
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        print("N3-PIVOT01 PASS newly authored group animation shares the geometric centre of N3, real actor and placement controls, original surfaces unchanged",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])

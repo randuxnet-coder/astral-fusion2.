@@ -34,3 +34,8 @@ Käyttäjän hyväksymä vaatimus 30.11.2026. Koskee noppatestiä ja jatkossa va
 - Lokissa TEST-DICE-NATIVE01d PASS: kuusi sivupintaa, 21 täytettyä silmäpistettä, kolme kulmamerkintää, värit, kumoa/toista ja tallennus. MINI-VIEW01 F/G PASS ja STAB-TEST01 PASS skin.
 - Kehityslähtökohta 8bca318ff53bcd06d892f24b895fd9b3183a84a1. Seuraava testi e: sama 42-osainen noppa ryhmitellään N3-käyttöliittymässä; geometrinen kiertokeskus, Z 90°, skaala 150 %, esikatselu/peruuta, kumoa/toista ja pinnat sekä tallennus. Testin tulos vielä avoin.
 - Tarkista myöhemmin, että animaatiomoottorin kiertokeskus noudattaa käyttäjän valitsemaa/geometrista keskusta. Nykyisessä vertailumallissa on erikoiskäsittely, eikä se osoita yleisen ryhmän toimivuutta. Älä lisää noppakohtaista oikotietä.
+
+## Ryhmätestin hyväksyntä ja animaation keskipiste — 30.11.2026
+- Ajo 490 https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46327905764: TEST-DICE-NATIVE01e PASS 42 osaa, geometrinen keskipiste, 90° Z-kierto, 150 % skaalaus, pinnat, esikatselu/peruuta, kumoa/toista, tallennus. T2 onnistui, historiallinen T3 ei ajettu.
+- Hyväksytty lähtöcommit e74a2d48cd638cb63c2b20c3f3e2d39180f752e1. N3-GROUP01 säilyttää ryhmävalikon kohderyhmän seuraavaa osaa valittaessa.
+- N3-PIVOT01: uusien käyttäjän luomien N3-ryhmien tunniste n3-xyz- merkitsee geometrista äärirajakeskusta myös animaatiossa; vanhat ryhmät ja hahmot säilyttävät aiemman animaatiokeskuksen. Muutos koskee oletuskeskipistettä, ei vielä käyttäjän omia animaatiopivotteja. Testi käyttää olemassa olevia hahmo- ja sijoittelupainikkeita, ei injektoi animaatioraitaa. Tulos avoin. Seuraavaksi reitit ja avainruudut käyttäjän työkalujen kautta. Ei tuotantopäivitystä.
