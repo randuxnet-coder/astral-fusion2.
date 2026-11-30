@@ -2217,6 +2217,29 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
         probe.set_viewport_size({"width":393,"height":873})
         print("DICE-DUAL01 PASS 67 parts, two independent groups/routes/pose tracks, one 30s clock, 9s and 12s routes, portrait/landscape, separate exported project, originals preserved",flush=True)
+        # DICE-DUAL-PRESET01: choose the actual new visible preset and start
+        # it in the isolated context without importing files on the phone.
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("[data-preset='dice-dual']").click()
+        action=probe.locator("#astral-preset-open")
+        action.click()
+        probe.wait_for_function("window.AstralPresetWorkspace?.status()?.preset==='dice-dual' && window.AstralBoard3D?.getStatus()?.strokes===67 && window.AstralAnimator?.scene()?.playing && AstralAnimator.scene().time>.15 && !new URLSearchParams(location.search).has('diceLaunch')")
+        assert probe.evaluate("AstralAnimationBridge.entities().map(e=>e.count).sort((a,b)=>a-b)")==[25,42]
+        assert probe.evaluate("AstralDiceTerrain01.status().dual && AstralDiceTerrain01.status().faces.length===64")
+        assert probe.evaluate("AstralAnimator.scene().entries.length===2 && AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)===30")
+        probe.locator("#astral-anim-stop").click()
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled")
+        probe.locator("#menu-core02-right").click()
+        probe.locator("[data-command='presets.library']").click()
+        probe.locator("#astral-preset-back").click()
+        probe.wait_for_url(source_url)
+        probe.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralBoard3D?.getStatus()?.loaded")
+        assert probe.evaluate("AstralProjectLibraryD16ZK.working()")==source_identity
+        assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
+        print("DICE-DUAL-PRESET01 PASS visible preset launches 67 saved parts, two actors, 30s clock, wide board and unchanged parent",flush=True)
         # C3c: enter the three separately bootstrapped native test routes
         # through the same shared menu. Check actual native startup before
         # any user drawing, and return without touching the parent project.
