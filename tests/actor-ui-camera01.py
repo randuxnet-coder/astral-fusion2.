@@ -1301,6 +1301,86 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – pinnat ja kulmamerkintä')")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01d PASS native six faces, 21 filled pips, three corner marks, color, surface undo/redo and save",flush=True)
+        # TEST-DICE-NATIVE01e: group the actual user-authored parts with
+        # the existing N3 controls, then transform the same group via K055N.
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.group']").click()
+        group=probe.locator("#astral-group-dialog")
+        group.wait_for(state="visible")
+        pick=group.locator("#cz-n3-object")
+        pick.select_option("0")
+        group.get_by_role("button",name="Luo ryhmä",exact=True).click()
+        gid=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes[0]._n3")
+        assert gid and gid.startswith("n3-"),gid
+        for index in range(1,42):
+            pick.select_option(str(index))
+            assert group.locator("#cz-n3-group").input_value()==gid
+            group.get_by_role("button",name="Lisää valittu",exact=True).click()
+        grouped=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+        assert len(grouped)==42 and all(s.get("_n3")==gid for s in grouped)
+        assert [s["points"] for s in grouped]==[s["points"] for s in filled]
+        assert [s.get("skin") for s in grouped]==[s.get("skin") for s in filled]
+        actor=probe.evaluate("id=>AstralAnimationBridge.entities().find(e=>e.id==='group:'+id)",gid)
+        assert actor and actor["count"]==42,actor
+        # Derive the exact world-space bounding centre from the authored points.
+        pts=[p for s in grouped for p in s["points"]]
+        pivot=[(min(q[k] for q in pts)+max(q[k] for q in pts))/2 for k in range(3)]
+        assert all(abs(v)<.025 for v in pivot),pivot
+        group.locator("#cz-n3-pivot").select_option("center")
+        details=group.locator("#k055n-transform")
+        if not details.evaluate("el=>el.open"):
+            details.locator("summary").click()
+        group.locator("#k055n-dx").fill("0")
+        group.locator("#k055n-dy").fill("0")
+        group.locator("#k055n-dz").fill("0")
+        group.locator("#k055n-axis").select_option("z")
+        group.locator("#k055n-degrees").fill("90")
+        group.locator("#k055n-scale").fill("150")
+        group.locator("#k055n-preview").click()
+        probe.wait_for_function("AstralK055NScene.status().active")
+        status=probe.evaluate("AstralK055NScene.status()")
+        assert status["count"]==42,status
+        same_point(status["pivot"],pivot)
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        group.locator("#k055n-cancel").click()
+        probe.wait_for_function("!AstralK055NScene.status().active")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        # Repeat via visible controls and commit; one undo restores all parts.
+        group.locator("#k055n-dx").fill("0")
+        group.locator("#k055n-dy").fill("0")
+        group.locator("#k055n-dz").fill("0")
+        group.locator("#k055n-axis").select_option("z")
+        group.locator("#k055n-degrees").fill("90")
+        group.locator("#k055n-scale").fill("150")
+        group.locator("#k055n-preview").click()
+        probe.wait_for_function("AstralK055NScene.status().active")
+        group.locator("#k055n-apply").click()
+        probe.wait_for_function("!AstralK055NScene.status().active")
+        transformed=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+        assert len(transformed)==42 and all(s.get("_n3")==gid for s in transformed)
+        for before,after in zip(grouped,transformed):
+            assert before.get("skin")==after.get("skin") and before["color"]==after["color"]
+            for p,q in zip(before["points"],after["points"]):
+                x,y,z=[(p[k]-pivot[k])*1.5 for k in range(3)]
+                same_point(q,[pivot[0]-y,pivot[1]+x,pivot[2]+z])
+        group.get_by_role("button",name="Sulje",exact=True).first.click()
+        probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.undo']").click()
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.redo']").click()
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==transformed
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.undo']").click()
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – yhtenäinen ryhmä")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – yhtenäinen ryhmä')")
+        probe.locator("#menu-core01-project-close").click()
+        print("TEST-DICE-NATIVE01e PASS 42 native parts grouped through visible N3 controls, bounding pivot, 90-degree rotation, 150% scaling, skin preservation, preview/cancel/undo/redo and save",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
