@@ -1484,3 +1484,9 @@ patch('ui01c.js',[
 ]);
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('MENU-ORDER01 root ordering syntax PASS');
+
+// MENU-ORDER02: capture only a dedicated root-order preference before preview storage isolation.
+patch('index.html',[["<script id=\"ui03-preview-storage\">","<script id=\"menu-core02-root-preferences\">(()=>{'use strict';if(window.AstralMenuCorePilot!==true||new URLSearchParams(location.search).get('menuSkin')!=='1')return;const key='astral.preview.menuCore02.rootOrder.v1';try{const store=window.localStorage;window.AstralRootOrderPrefs=Object.freeze({read:()=>store.getItem(key),write:value=>{if(typeof value!=='string'||value.length>512)throw Error('invalid root order');store.setItem(key,value);}});}catch{}})();</script><script id=\"ui03-preview-storage\">"]]);
+patch('ui01c.js',[["localStorage.getItem(rootOrderKey)||'null'","window.AstralRootOrderPrefs?.read()||localStorage.getItem(rootOrderKey)||'null'"],["localStorage.setItem(rootOrderKey,JSON.stringify(next));","if(!window.AstralRootOrderPrefs)throw Error('persistent preferences unavailable');window.AstralRootOrderPrefs.write(JSON.stringify(next));"]]);
+new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
+console.log('MENU-ORDER02 isolated persistent root preference syntax PASS');

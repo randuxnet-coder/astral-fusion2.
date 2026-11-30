@@ -781,6 +781,36 @@ def exercise_approved_skin(context, asset):
         probe.reload()
         probe.wait_for_function("window.AstralMenuCore01 && AstralMenuCore02Skin.status().active && AstralBoard3D.getStatus().loaded")
         assert get_order()==expected
+        # MENU-ORDER02: independent tab and fresh browser context with only
+        # persisted origin storage restored, not sessionStorage or project state.
+        other=isolated.new_page()
+        try:
+            other.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1&lang=en")
+            other.wait_for_function("window.AstralMenuCore01 && AstralMenuCore02Skin.status().active && AstralBoard3D.getStatus().loaded")
+            assert other.evaluate("document.documentElement.lang")=="en"
+            assert other.locator("#menu-core01-bar button[data-root]").evaluate_all("(nodes)=>nodes.map(b=>b.dataset.root)")==expected
+            assert other.locator("[data-root='presets']").inner_text()=="Presets"
+            other.locator("[data-root='project']").click()
+            assert other.locator("#menu-core02-root-order summary").inner_text()=="Reorder control panel"
+            other.locator("#menu-core01-close").click()
+        finally:
+            other.close()
+        persisted=isolated.storage_state()
+        reopened=context.browser.new_context(viewport={"width":320,"height":640},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI",storage_state=persisted)
+        reopened.route("**/*",asset)
+        try:
+            tab=reopened.new_page()
+            tab.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1&lang=fi")
+            tab.wait_for_function("window.AstralMenuCore01 && AstralMenuCore02Skin.status().active && AstralBoard3D.getStatus().loaded")
+            assert tab.locator("#menu-core01-bar button[data-root]").evaluate_all("(nodes)=>nodes.map(b=>b.dataset.root)")==expected
+            assert tab.locator("[data-root='presets']").inner_text()=="Esiasetukset"
+            assert tab.evaluate("()=>{const b=document.getElementById('menu-core01-bar');return b.scrollWidth>b.clientWidth}")
+            tab.locator("#menu-core01-bar").evaluate("(b)=>{b.scrollLeft=b.scrollWidth}")
+            assert tab.locator("#menu-core01-bar").evaluate("(b)=>b.scrollLeft")>0
+            assert tab.locator("#menu-core01-bar button[data-root]").evaluate_all("(nodes)=>nodes.map(b=>b.dataset.root)")==expected
+        finally:
+            reopened.close()
+        print("MENU-ORDER02 PASS independent English tab, restored browser origin storage, full Finnish labels and horizontal scroll without reorder",flush=True)
         probe.locator("[data-root='project']").click()
         probe.locator("#menu-core02-root-order summary").click()
         probe.locator("#menu-core02-root-defaults").click()
