@@ -1872,6 +1872,7 @@ console.log('UI-WORKSPACE03h reconstructed cat 23 parts / 561 edges and expanded
 // RIG01a1: extend the existing joint engine, not a second renderer or timeline.
 import {poseHierarchy} from '../RIG01/joint-hierarchy.mjs';
 import '../RIG01/test-joint-hierarchy.mjs';
+import '../RIG01/test-motion-types.mjs';
 import '../RIG01/test-subassembly-identity.mjs';
 import {verifyD07fHierarchy} from '../RIG01/test-d07f-adapter.mjs';
 const hierarchyAnchor='function pose(parts,entry,time){';
