@@ -42,6 +42,7 @@ export function miniViewRuntime(){
   const show=open&&eligible()&&layout();
   if(root.hidden===show)root.hidden=!show;
   if(!show){closePopup();return false;}
+  if(freeCam.settings().horizon)perspective.roll=0;
   const m=mode();
   heading.textContent=tr('Apuikkuna','Auxiliary view')+' · '+(m==='2d'?'2D':'3D');
   directionButton.hidden=m!=='2d';
@@ -96,7 +97,7 @@ export function miniViewRuntime(){
  function pan(dx,dy){
   const p=projector();if(!p)return;const b=p.basis(),c=cam();
   if(mode()==='3d')perspective=freeCam.moved(perspective,dx,dy,0,view.clientHeight);
-  else c.focus=c.focus.map((v,i)=>v+(-dx*b.right[i]+dy*b.up[i])/p.scale);
+  else c.focus=c.focus.map((v,i)=>v+(-dx*b.right[i]+dy*b.up[i])/p.scale*freeCam.settings().pan/100);
   schedule();
  }
  function orbit(dx,dy){
@@ -104,7 +105,7 @@ export function miniViewRuntime(){
   perspective=freeCam.turned(perspective,dx,dy);schedule();
  }
  function zoomBy(f){
-  if(!Number.isFinite(f)||f<=0)return;if(mode()==='3d')perspective=freeCam.moved(perspective,0,0,Math.log(f),view.clientHeight);else ortho.zoom=clamp(ortho.zoom*f,.04,30);schedule();
+  if(!Number.isFinite(f)||f<=0)return;if(mode()==='3d')perspective=freeCam.moved(perspective,0,0,Math.log(f),view.clientHeight);else ortho.zoom=clamp(ortho.zoom*Math.pow(f,freeCam.settings().zoom/100),.04,30);schedule();
  }
  function arm(name){
   if(transaction()||actorUiDrawArmed||n3Mode!=='off'||abRouteMode||k055pArmed||gyroEnabled)return false;
@@ -165,12 +166,12 @@ export function miniViewRuntime(){
   document.head.append(css);
   rabbit.setAttribute('aria-label',tr('Avaa tai sulje apuikkuna','Open or close auxiliary view'));rabbit.setAttribute('aria-controls',root.id);rabbit.setAttribute('aria-expanded','false');
   rabbit.addEventListener('click',e=>{if(!scope()||!stage.classList.contains('menu-core02-skin'))return;e.preventDefault();e.stopImmediatePropagation();toggle();},true);
-  const contacts=new Map();let moved=false,press=null;
+  const contacts=new Map(),gesture={};freeCam.resetGesture(gesture);let moved=false,press=null;
   function consume(e){if(e.cancelable)e.preventDefault();e.stopPropagation();}
   view.addEventListener('pointerdown',e=>{
    if(e.target.closest('#astral-mini-popup'))return;
-   consume(e);if(contacts.size===0){moved=false;press={x:e.clientX,y:e.clientY};}
-   contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(contacts.size>1)moved=true;
+   consume(e);if(contacts.size===0){moved=false;freeCam.resetGesture(gesture);press={x:e.clientX,y:e.clientY};}
+   contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(contacts.size>1){moved=true;gesture.multi=true;}
    try{view.setPointerCapture(e.pointerId);}catch(_){}
   });
   const mid=a=>[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2],span=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
@@ -179,12 +180,12 @@ export function miniViewRuntime(){
    const before=[...contacts.values()],old=contacts.get(e.pointerId);
    contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});const after=[...contacts.values()];
    if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)moved=true;
-   if(after.length===1&&moved)orbit(e.clientX-old.x,e.clientY-old.y);
-   if(after.length===2){const a=mid(before),b=mid(after);pan(b[0]-a[0],b[1]-a[1]);const s=span(before),t=span(after);if(s>8&&t>8){zoomBy(t/s);if(mode()==='3d'){const angle=p=>Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x);perspective=freeCam.turned(perspective,0,0,-freeCameraMath().angleDelta(angle(before),angle(after)));schedule();}}}
+   if(after.length===1&&moved&&!gesture.multi){if(mode()==='2d')pan(e.clientX-old.x,e.clientY-old.y);else{perspective=freeCam.oneGesture(perspective,e.clientX-old.x,e.clientY-old.y,view.clientHeight);schedule();}}
+   if(after.length===2){const d=freeCam.pairGesture(gesture,before,after,mode()==='2d');if(!d)return;if(mode()==='2d'){if(d.kind==='pan')pan(d.dx,d.dy);if(d.kind==='zoom')zoomBy(Math.exp(d.log));}else{perspective=freeCam.pairPose(perspective,d,view.clientHeight);schedule();}}
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,e=>{
    if(!contacts.has(e.pointerId))return;consume(e);contacts.delete(e.pointerId);
-   if(!contacts.size&&type==='pointerup'&&!moved)chooseAt(e.clientX,e.clientY);
+   if(!contacts.size){freeCam.resetGesture(gesture);if(type==='pointerup'&&!moved)chooseAt(e.clientX,e.clientY);}
   });
   view.addEventListener('wheel',e=>{consume(e);zoomBy(Math.exp(clamp(-e.deltaY*.002,-.5,.5)));},{passive:false});
   function drag(handle,resizeMode){

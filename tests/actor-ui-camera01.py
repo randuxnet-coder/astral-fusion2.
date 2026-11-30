@@ -1871,6 +1871,40 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='camera.reset']").click()
         probe.wait_for_function("Math.abs(AstralFreeCam01.status().roll)<1e-7")
         print("FREECAM01b PASS native pointer orientation at fixed eye, travel beyond geometry and reset",flush=True)
+        # CAMERA-SET01: real menu preferences and locked horizon with an
+        # asymmetric two-finger gesture. Test the classifier with read-only
+        # calls as well, then verify the actual input path.
+        probe.locator("[data-root='camera']").click()
+        probe.locator("#astral-camera-settings summary").click()
+        assert probe.locator("#astral-camera-mode").input_value()=="free"
+        assert probe.locator("#astral-camera-horizon").is_checked()
+        probe.locator("#astral-camera-pan").fill("125")
+        assert probe.evaluate("AstralFreeCam01.settings().pan")==125
+        probe.locator("#astral-camera-mode").select_option("orbit")
+        assert probe.evaluate("AstralFreeCam01.settings().mode")=="orbit"
+        probe.locator("#astral-camera-defaults").click()
+        probe.locator("#menu-core01-close").click()
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.free']").click()
+        probe.wait_for_function("AstralFreeCam01.status().ready")
+        c=probe.locator("#astral-3d-canvas").bounding_box()
+        x,y=c["x"]+c["width"]*.5,c["y"]+c["height"]*.5
+        pc=isolated.new_cdp_session(probe)
+        def pair(kind,pts):
+            pc.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[{"x":a,"y":b,"id":i+1} for i,(a,b) in enumerate(pts)]})
+        before=probe.evaluate("AstralFreeCam01.status()")
+        pair("touchStart",[(x-40,y),(x+40,y)])
+        for k in range(1,7):
+            pair("touchMove",[(x-40+4*k,y+7*k),(x+40+4*k,y+7*k+1.5*k)])
+        pair("touchEnd",[])
+        after=probe.evaluate("AstralFreeCam01.status()")
+        assert math.dist(before["eye"],after["eye"])>.02,(before,after)
+        assert abs(after["roll"])<1e-8 and abs(after["yaw"]-before["yaw"])<1e-7 and abs(after["pitch"]-before["pitch"])<1e-7
+        assert abs(sum((after["eye"][i]-before["eye"][i])*before["basis"]["back"][i] for i in range(3)))<1e-6
+        probe.locator("[data-root='camera']").click()
+        probe.locator("[data-command='camera.reset']").click()
+        print("CAMERA-SET01 PASS free locked horizon default, actual settings, asymmetric two-finger translation without rotation or dolly",flush=True)
+
 
         # E2b: actual touch strokes, not direct geometry insertion, in the same XYZ draft.
         probe.set_viewport_size({"width":393,"height":873})

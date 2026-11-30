@@ -1389,3 +1389,6 @@ patch('animator-d05a.js',[["function renderPane(){","function rigidKeyControls(p
 
 // PROJECT-LIST01: stable snapshot identity on the visible library row.
 patch('d16zk-project-library.js',[["const title=document.createElement('span');title.textContent=x.name;","line.dataset.projectId=x.id;const title=document.createElement('span');title.textContent=x.name;"]]);
+
+// CAMERA-SET01: the existing camera menu owns these settings, no second dialog.
+patch('ui01c.js',[["  if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'","  if(state.panel==='camera'&&!activeHeader&&window.AstralFreeCam01?.scope?.())window.AstralFreeCam01.renderSettings(list);\n  if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'"]]);
