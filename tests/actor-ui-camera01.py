@@ -1021,13 +1021,20 @@ def exercise_approved_skin(context, asset):
                 # Long press opens the same settings, without executing a command.
                 probe.locator("#menu-core02-right").click(delay=650)
                 assert probe.locator("#menu-core02-command-add").is_visible()
-                assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===39&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
+                assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===41&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
+                probe.locator("#menu-core02-command-add").select_option("camera.pivot")
+                assert "XYZ" in probe.locator("#menu-core02-command-preview").inner_text()
                 probe.locator("#menu-core02-command-add").select_option("animate.route")
                 assert "Valitse hahmo" in probe.locator("#menu-core02-command-preview").inner_text()
                 probe.locator("#menu-core02-command-add").select_option("camera.reset")
                 probe.locator("#menu-core02-add").click()
                 probe.locator("#menu-core02-config-done").click()
                 assert probe.locator("[data-command='camera.reset']").is_visible()
+                saved_camera=probe.evaluate("AstralBoard3D.getStatus().camera")
+                probe.locator("[data-command='camera.reset']").click(delay=650)
+                assert probe.locator("#menu-core01-info").get_attribute("data-tool-help")=="camera.reset"
+                assert probe.locator("#menu-core01-panel").is_visible()
+                assert probe.evaluate("AstralBoard3D.getStatus().camera")==saved_camera
                 probe.locator("#menu-core01-close").click()
                 probe.locator("#menu-core02-left").click()
                 assert probe.locator("[data-command='camera.reset']").count()==0
@@ -1062,7 +1069,7 @@ def exercise_approved_skin(context, asset):
         assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
         probe.locator("#menu-core02-config").click()
         ids=probe.evaluate("""()=>[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value))""")
-        assert len(set(ids))==39
+        assert len(set(ids))==41
         fi=probe.evaluate("ids=>Object.fromEntries(ids.map(id=>[id,AstralMenuCore01.commandDescription(id)]))",ids)
         probe.locator("#menu-core01-close").click()
         # Real supported language entry, same isolated workspace and preferences.
@@ -1084,7 +1091,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-config-done").click()
         assert probe.locator("[data-command='camera.views']").inner_text()!="Oma näkymä"
         probe.locator("#menu-core01-close").click()
-        print("CMD-DESC01 PASS 39 FI/EN descriptions, English controls, long press, original command ID, custom name, reload, language switch and reset",flush=True)
+        print("CMD-DESC01 PASS 41 FI/EN descriptions, English controls, long press, original command ID, custom name, reload, language switch and reset",flush=True)
 
         # C2: native library creates the first named snapshot, then the active
         # title follows the working identity, not subsequent Save As names.
@@ -1966,6 +1973,10 @@ def exercise_approved_skin(context, asset):
         probe.locator("#astral-camera-settings summary").click()
         assert probe.locator("#astral-camera-mode").input_value()=="free"
         assert probe.locator("#astral-camera-horizon").is_checked()
+        assert probe.locator("#astral-camera-pan").get_attribute("max")=="1000"
+        assert probe.evaluate("AstralFreeCam01.settings().pan")==250
+        probe.locator("#astral-camera-pan").fill("750")
+        assert probe.evaluate("AstralFreeCam01.settings().pan")==750
         probe.locator("#astral-camera-pan").fill("125")
         assert probe.evaluate("AstralFreeCam01.settings().pan")==125
         probe.locator("#astral-camera-mode").select_option("orbit")

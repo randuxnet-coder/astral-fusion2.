@@ -1,14 +1,14 @@
 // FREECAM01b: one native perspective pose, independent local six-axis motion.
 export function freeCameraRuntime(){
  const M=freeCameraMath();let roll=0;const contacts=new Map();
- const defaults=Object.freeze({mode:'free',horizon:true,pan:100,turn:100,zoom:100,roll:100,action:'pan',combined:false});
+ const defaults=Object.freeze({mode:'free',horizon:true,pan:250,turn:100,zoom:100,roll:100,action:'pan',combined:false});
  const settingsKey='astral.freeCamera.settings.v1';
  function sanitize(v){const next={...defaults};if(!v||typeof v!=='object')return next;
   if(['free','orbit','separate'].includes(v.mode))next.mode=v.mode;
   if(['pan','turn','zoom','roll'].includes(v.action))next.action=v.action;
   if(typeof v.horizon==='boolean')next.horizon=v.horizon;
   if(typeof v.combined==='boolean')next.combined=v.combined;
-  for(const k of ['pan','turn','zoom','roll'])if(Number.isFinite(v[k]))next[k]=Math.max(k==='roll'?0:25,Math.min(250,v[k]));
+  for(const k of ['pan','turn','zoom','roll'])if(Number.isFinite(v[k]))next[k]=Math.max(k==='roll'?0:25,Math.min(k==='pan'?1000:250,v[k]));
   if(next.horizon&&next.action==='roll')next.action='pan';
   return next;
  }
@@ -48,7 +48,7 @@ export function freeCameraRuntime(){
    select('astral-camera-mode',tr('Ohjaustapa','Control mode'),[['free','Vapaa kamera','Free camera'],['orbit','Kohdekamera','Orbit camera'],['separate','Erilliset toiminnot','Separate actions']],'mode');
    const lock=document.createElement('input');lock.type='checkbox';lock.id='astral-camera-horizon';lock.checked=prefs.horizon;lock.onchange=()=>{setSettings({horizon:lock.checked});paint();};label(tr('Lukitse horisontti','Lock horizon'),lock);
    if(prefs.mode==='separate')select('astral-camera-action',tr('Eleen toiminto','Gesture action'),[['pan','Siirto','Pan'],['turn','Kierto','Turn'],['zoom','Zoomaus','Zoom'],...(!prefs.horizon?[['roll','Kallistus','Roll']]:[])],'action');
-   for(const [key,fi,en,min] of [['pan','Siirtoherkkyys','Pan sensitivity',25],['turn','Kiertoherkkyys','Turn sensitivity',25],['zoom','Zoomausherkkyys','Zoom sensitivity',25],['roll','Kallistusherkkyys','Roll sensitivity',0]]){if(key==='roll'&&prefs.horizon)continue;const x=document.createElement('input'),o=document.createElement('output'),wrap=document.createElement('span');x.type='range';x.id='astral-camera-'+key;x.min=String(min);x.max='250';x.step='5';x.value=String(prefs[key]);x.style.width='min(36vw,180px)';o.textContent=x.value+' %';x.oninput=()=>{setSettings({[key]:Number(x.value)});o.textContent=x.value+' %';};wrap.append(x,o);label(tr(fi,en),wrap);}
+   for(const [key,fi,en,min] of [['pan','Siirtoherkkyys','Pan sensitivity',25],['turn','Kiertoherkkyys','Turn sensitivity',25],['zoom','Zoomausherkkyys','Zoom sensitivity',25],['roll','Kallistusherkkyys','Roll sensitivity',0]]){if(key==='roll'&&prefs.horizon)continue;const x=document.createElement('input'),o=document.createElement('output'),wrap=document.createElement('span');x.type='range';x.id='astral-camera-'+key;x.min=String(min);x.max=key==='pan'?'1000':'250';x.step='5';x.value=String(prefs[key]);x.style.width='min(36vw,180px)';o.textContent=x.value+' %';x.oninput=()=>{setSettings({[key]:Number(x.value)});o.textContent=x.value+' %';};wrap.append(x,o);label(tr(fi,en),wrap);}
    if(!prefs.horizon&&prefs.mode==='free'){const x=document.createElement('input');x.id='astral-camera-combined';x.type='checkbox';x.checked=prefs.combined;x.onchange=()=>setSettings({combined:x.checked});label(tr('Yhdistetyt vapaat eleet','Combined free gestures'),x);}
    const help=document.createElement('p');help.textContent=tr('Yksi sormi: katselusuunta. Kaksi sormea: siirto tai nipistys. Erillisessä tilassa ele tekee vain valittua toimintoa.','One finger: view direction. Two fingers: pan or pinch. Separate mode uses only the chosen action.');fields.append(help);
    const reset=document.createElement('button');reset.type='button';reset.id='astral-camera-defaults';reset.textContent=tr('Palauta oletusasetukset','Restore defaults');reset.onclick=()=>{setSettings(defaults);paint();};fields.append(reset);

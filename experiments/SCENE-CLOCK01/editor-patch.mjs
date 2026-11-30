@@ -1559,3 +1559,90 @@ patch('d17s-circus.js',[
   ]
 ]);
 console.log('PUBLIC-SCENE-ROUTES01 syntax PASS');
+
+// UI-WORKSPACE01: first integrated workspace checkpoint; native engines retained.
+patch('ui01c.js',[
+  [
+    "'camera.find':[\"Avaa kohteen etsimisen ja seuraamisen valinnat.\",\"Open subject finding and following controls.\"],",
+    "'camera.find':[\"Valitse nykyisen kohtauksen hahmo; kohdista, seuraa tai katso sen silmistä.\",\"Choose a character in the current scene; focus, follow or view through its eyes.\"],\n  'camera.pivot':[\"Näyttää tai piilottaa ryhmän XYZ-kiertokeskuksen muuttamatta geometriaa.\",\"Show or hide the group XYZ pivot without changing geometry.\"],\n  'models.character':[\"Avaa nykyiseen kohtaukseen lisäävien hahmojen kirjaston.\",\"Open the character library for adding to the current scene.\"],"
+  ],
+  [
+    "left:['edit.draw','edit.erase','edit.undo','edit.redo','camera.free'],title:['project.library','project.save','project.import','project.recover','project.clear','presets.library','camera.fullscreen'],right:['presets.library','camera.views','animate.workspace']",
+    "left:['edit.draw','edit.erase','edit.select','edit.group','edit.magnet','edit.undo','edit.redo','camera.free'],title:['project.library','project.save','project.import','project.recover','project.clear','presets.library','camera.fullscreen'],right:['presets.library','camera.views','models.character','camera.find','animate.workspace','animate.route','edit.joints','animate.tracks']"
+  ],
+  [
+    "'camera.reset','camera.gyro','camera.eyes','camera.fullscreen'],edit:",
+    "'camera.reset','camera.gyro','camera.eyes','camera.pivot','camera.fullscreen'],edit:"
+  ],
+  [
+    "models:['models.library','models.rooms','models.outfits','models.import3mf']",
+    "models:['models.library','models.character','models.rooms','models.outfits','models.import3mf']"
+  ],
+  [
+    "const handoffs=new Set(['presets.library','models.library'",
+    "const handoffs=new Set(['presets.library','models.character','models.library'"
+  ],
+  [
+    "const cmd=P.menuCommand(id);if(!cmd)return null;\n  const e2=",
+    "const cmd=P.menuCommand(id);if(!cmd)return null;\n  if(id==='camera.pivot')return window.AstralPivotVisibility01?()=>{window.AstralPivotVisibility01.toggle();return true}:null;\n  if(id==='models.character')return window.AstralAnimator?.openCharacterLibrary?()=>window.AstralAnimator.openCharacterLibrary():null;\n  const e2="
+  ],
+  [
+    "const description=id=>{const d=descriptions[id];return P.menuCommand(id)&&d?tr(d[0],d[1]):'';};",
+    "const description=id=>{const d=descriptions[id];return P.menuCommand(id)&&d?tr(d[0],d[1]):'';};\n function toolLocation(id){const cmd=P.menuCommand(id),root=[...P.menuRoots,P.projectRoot].find(r=>r.id===cmd?.root);return [root?label(root):'',id==='camera.pivot'?tr('3D · ryhmän muokkaus','3D · group editing'):id==='camera.find'||id==='camera.eyes'?tr('Hahmoja sisältävä kohtaus','Scene with characters'):id.startsWith('animate.')?tr('Animaatiotyötila','Animation workspace'):tr('Liitutaulu','Chalkboard')].filter(Boolean).join(' · ');}\n function describeButton(b,id){let press=null,long=false;const show=()=>{info.textContent=(headerName(activeHeader,id)||label(P.menuCommand(id)))+' · '+toolLocation(id)+' — '+description(id);info.dataset.toolHelp=id;info.scrollIntoView({block:'nearest'});};\n b.setAttribute('aria-description',[description(id),toolLocation(id),tr('Pitkä painallus: ohje','Long press: help')].join(' · '));\n b.addEventListener('pointerdown',e=>{long=false;press={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};});\n b.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)press=null;});\n b.addEventListener('pointerup',e=>{long=!!(press&&press.id===e.pointerId&&performance.now()-press.t>=550);press=null;if(long)show();});\n b.addEventListener('pointercancel',()=>{press=null;long=false;});\n b.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='mouse'&&e.button===2)show();});\n b.addEventListener('click',e=>{if(long&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();long=false;}},true);\n b.addEventListener('keydown',e=>{if(e.key==='F1'||(e.shiftKey&&e.key==='F10')){e.preventDefault();show();}});\n }"
+  ],
+  [
+    "const b=button(null,activeHeader?(headerName(activeHeader,id)||label(cmd)):label(cmd),()=>execute(id));b.dataset.command=id;b.disabled=!adapter(id);",
+    "const b=button(null,activeHeader?(headerName(activeHeader,id)||label(cmd)):label(cmd),()=>execute(id));b.dataset.command=id;b.disabled=!adapter(id);describeButton(b,id);if(id==='camera.pivot')b.setAttribute('aria-pressed',String(window.AstralPivotVisibility01?.visible()));"
+  ],
+  [
+    "detail.append(el('p',null,description(id)));",
+    "detail.append(el('p',null,toolLocation(id)+' — '+description(id)));"
+  ],
+  [
+    "preview.textContent=[description(add.value),commandBlockReason(add.value)].filter(Boolean).join(' ');",
+    "preview.textContent=[toolLocation(add.value),description(add.value),commandBlockReason(add.value)].filter(Boolean).join(' · ');"
+  ],
+  [
+    "function navigate(event){\n  if(window.AstralPresentationD16D?.status?.().presenting)return;",
+    "function navigate(event){\n  if(window.AstralPresentationD16D?.status?.().presenting)return;\n  if(unifiedDismiss()&&event.type==='toggle'&&event.root==='presets'&&!event.headerSlot&&!event.configureRoot){execute('presets.library');return;}"
+  ],
+  [
+    "JSON.parse(localStorage.getItem('astral.menuCore02.header.v1')||'{}')",
+    "JSON.parse(window.AstralHeaderPrefs01?.read()||localStorage.getItem('astral.menuCore02.header.v1')||'{}')"
+  ],
+  [
+    "localStorage.setItem('astral.menuCore02.header.v1',JSON.stringify(next));headerPrefs=next;",
+    "if(window.AstralHeaderPrefs01)window.AstralHeaderPrefs01.write(JSON.stringify(next));else localStorage.setItem('astral.menuCore02.header.v1',JSON.stringify(next));headerPrefs=next;"
+  ]
+]);
+patch('02cz-3d.js',[
+  [
+    " function n35PivotRender(){",
+    " let pivotVisible=!window.AstralMenuCorePilot;\n if(window.AstralMenuCorePilot)try{pivotVisible=window.AstralPivotPrefs01?.read()==='1';}catch{}\n window.AstralPivotVisibility01=Object.freeze({visible:()=>pivotVisible,toggle:()=>{pivotVisible=!pivotVisible;try{window.AstralPivotPrefs01?.write(pivotVisible?'1':'0');}catch{}n35PivotRender();return pivotVisible;}});\n function n35PivotRender(){\n  if(!pivotVisible){n35Marker.style.display='none';return;}"
+  ],
+  [
+    "d14fPanel.style.cssText='position:absolute;",
+    "if(window.AstralMenuCorePilot)d14fPanel.hidden=true;\nd14fPanel.style.cssText='position:absolute;"
+  ],
+  [
+    "d14fTitle.textContent=en?'Find and follow':'Etsi ja seuraa'",
+    "d14fTitle.textContent=window.AstralMenuCorePilot?(en?'Select character':'Valitse hahmo'):(en?'Find and follow':'Etsi ja seuraa')"
+  ],
+  [
+    "d14fHint.textContent=en?'Find the rabbit hole, or choose eyes of a moving character.':'Etsi jänön kolo tai seuraa liikkuvan hahmon silmiä.';",
+    "d14fHint.textContent=window.AstralMenuCorePilot?(en?'Choose or add a character.':'Valitse tai lisää hahmo.'):(en?'Find the rabbit hole, or choose eyes of a moving character.':'Etsi jänön kolo tai seuraa liikkuvan hahmon silmiä.');"
+  ],
+  [
+    "function d14fChoices(){",
+    "if(window.AstralMenuCorePilot){d14fFirst.hidden=true;d14fFirst.style.display='none';const add=d14fAction(d14fDrawer,en?'Add character':'Lisää hahmo',()=>{if(d14fDrawer.hidden)return;d14fButton.click();window.AstralAnimator?.openCharacterLibrary?.();});add.id='astral-viewer-add-character';}\nfunction d14fChoices(){"
+  ]
+]);
+patch('animator-d05a.js',[
+  [
+    "version:'D16V',magicCreate",
+    "openCharacterLibrary:()=>{if(playing||placementSession)return false;if(!enabled)begin();if(!enabled)return false;pane('models');return panelMode==='models';},version:'D16V',magicCreate"
+  ]
+]);
+patch('index.html',[["<script id=\"menu-core02-root-preferences\">","<script id=\"menu-core02-workspace-preferences\">(()=>{if(!window.AstralMenuCorePilot||new URLSearchParams(location.search).get(\"menuSkin\")!==\"1\")return;try{const store=window.localStorage;for(const [name,key] of [[\"AstralHeaderPrefs01\",\"astral.menuCore02.header.v1\"],[\"AstralPivotPrefs01\",\"astral.menuCore02.pivot.v1\"]])window[name]=Object.freeze({read:()=>store.getItem(key),write:v=>{if(typeof v!==\"string\"||v.length>16384)throw Error(\"invalid preference\");store.setItem(key,v);}});}catch{}})();</script><script id=\"menu-core02-root-preferences\">"]]);
+for(const name of ['ui01c.js','02cz-3d.js','animator-d05a.js'])new vm.Script(fs.readFileSync(dir+name,'utf8'));
+console.log('UI-WORKSPACE01 syntax PASS');
