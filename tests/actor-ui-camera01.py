@@ -1535,6 +1535,41 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – oma 30 s animaatio')")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01g PASS 30s timeline, 13 authored rigid pose keys, XYZ and combined rotations, interpolated scale, seek/play/pause/stop, save and unchanged source",flush=True)
+        # Reopen the exact user-authored snapshot through the visible library.
+        # Export the real saved packet; no synthetic geometry is used.
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.library']").click()
+        native_name="Noppa – oma 30 s animaatio"
+        native_row=probe.locator("#astral-d16zk-list > div").filter(has_text=native_name)
+        native_row.wait_for(state="visible")
+        with probe.expect_download() as downloaded:
+            native_row.get_by_role("button",name="JSON",exact=True).click()
+        artifact_dir=Path("artifacts/dice")
+        artifact_dir.mkdir(parents=True,exist_ok=True)
+        native_path=artifact_dir/"noppa-oma-30s.json"
+        downloaded.value.save_as(native_path)
+        native_packet=json.loads(native_path.read_text(encoding="utf-8"))
+        native_doc_id=probe.evaluate("async name=>(await AstralProjectLibraryD16ZK.list()).find(p=>p.name===name).id",native_name)
+        with probe.expect_navigation():
+            native_row.get_by_role("button",name="Avaa",exact=True).click()
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppa – oma 30 s animaatio' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralAnimator?.scene()?.entries?.length===1")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        assert probe.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).poseKeys","group:"+gid)==expected_keys
+        assert probe.evaluate("id=>AstralRoutesD07a.get(id)",rid)==route
+        assert probe.evaluate("AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)")==30
+        for viewport in ({"width":873,"height":393},{"width":393,"height":873}):
+            probe.set_viewport_size(viewport)
+            probe.locator("[data-root='animate']").click()
+            probe.locator("[data-command='animate.tracks']").click()
+            probe.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='tracks'")
+            verify_pose(21,[45,45,45],1)
+            verify_pose(26,[0,0,0],1.5)
+            probe.locator("#astral-anim-stop").click()
+            probe.locator("[data-root='animate']").click()
+            probe.locator("[data-command='animate.workspace']").click()
+            probe.wait_for_function("!AstralAnimator.scene().enabled")
+            assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        print("TEST-DICE-NATIVE01h PASS reopened real saved project, exact group/route/keyframes, portrait/landscape animation, native JSON export",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
@@ -1606,6 +1641,9 @@ def exercise_approved_skin(context, asset):
         dice=probe.evaluate("AstralAnimationBridge.entities()")
         assert len(dice)==1 and dice[0]["count"]==25,dice
         assert dice[0]["id"]=="group:n3-dice-"+dice_identity["id"]
+        reference_packet=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.get(id)",dice_identity["id"])
+        assert reference_packet and reference_packet["state"]
+
         draft=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1'))")
         assert len(draft["strokes"])==25 and all(s["skin"]["faces"] for s in draft["strokes"])
         assert any(p["id"]==dice_identity["id"] for p in probe.evaluate("AstralProjectLibraryD16ZK.list()"))
@@ -1956,6 +1994,83 @@ def exercise_approved_skin(context, asset):
         print("TEST-DICE01b PASS saved native XYZ working copy, single N3 group, reload, repeat and safe return",flush=True)
 
 
+        # DICE-DUAL01: compose COPIES of the two independently saved projects.
+        # This is a separate QA packet, not a shortcut for the native creation
+        # test. No source project or reference fixture is changed.
+        dual=json.loads(json.dumps(native_packet))
+        dual["name"]="Noppalauta – kaksi noppaa"
+        draft_key="astral.3d.draft.02cl.v1"
+        scene_key="astral.animation.scene.d05a.v1"
+        nd=json.loads(dual["state"][draft_key])
+        ns=json.loads(dual["state"][scene_key])
+        rd=json.loads(reference_packet["state"][draft_key])
+        rs=json.loads(reference_packet["state"][scene_key])
+        assert len(nd["strokes"])==42 and len(rd["strokes"])==25
+        assert len(ns["entries"])==len(rs["entries"])==1
+        assert ns["entries"][0]["id"]!=rs["entries"][0]["id"]
+        assert {r["id"] for r in ns["routes"]}.isdisjoint(r["id"] for r in rs["routes"])
+        for st in nd["strokes"]:
+            st["actorName"]="Testinoppa"
+        for st in rd["strokes"]:
+            st["actorName"]="Vertailunoppa"
+            st["points"]=[[p[0],p[1],p[2]-3.2] for p in st["points"]]
+        for r in rs["routes"]:
+            for point in r["points"]:
+                point["xyz"][2]-=3.2
+        rs["entries"][0]["routeSeconds"]=9
+        nd["strokes"].extend(rd["strokes"])
+        ns["entries"].extend(rs["entries"])
+        ns["routes"].extend(rs["routes"])
+        dual["state"][draft_key]=json.dumps(nd,separators=(",",":"))
+        dual["state"][scene_key]=json.dumps(ns,separators=(",",":"))
+        # Import using the normal project library; then open and export it
+        # exactly as the user would. The current parent stays recoverable.
+        probe.locator("#menu-core02-title").click()
+        with probe.expect_file_chooser() as chooser:
+            probe.locator("[data-command='project.import']").click()
+        chooser.value.set_files({"name":"noppalauta-kaksi-noppaa.json","mimeType":"application/json","buffer":json.dumps(dual).encode("utf-8")})
+        probe.wait_for_function("async name=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name===name)",arg=dual["name"])
+        dual_row=probe.locator("#astral-d16zk-list > div").filter(has_text=dual["name"])
+        dual_row.wait_for(state="visible")
+        with probe.expect_download() as downloaded:
+            dual_row.get_by_role("button",name="JSON",exact=True).click()
+        downloaded.value.save_as(artifact_dir/"noppalauta-kaksi-noppaa.json")
+        with probe.expect_navigation():
+            dual_row.get_by_role("button",name="Avaa",exact=True).click()
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppalauta – kaksi noppaa' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralAnimator?.scene()?.entries?.length===2")
+        actors=probe.evaluate("AstralAnimationBridge.entities()")
+        assert {a["id"]:a["count"] for a in actors}=={"group:"+gid:42,actor_id:25},actors
+        assert probe.evaluate("AstralBoard3D.getStatus().strokes")==67
+        assert probe.evaluate("AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)")==30
+        for viewport in ({"width":393,"height":873},{"width":873,"height":393}):
+            probe.set_viewport_size(viewport)
+            probe.locator("[data-root='animate']").click()
+            probe.locator("[data-command='animate.tracks']").click()
+            probe.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='tracks'")
+            for time in (0,9,12,21,30):
+                probe.locator("#astral-anim-time").fill(str(time))
+                probe.wait_for_function("t=>Math.abs(AstralAnimator.scene().time-t)<1e-6",arg=time)
+                native_center=probe.evaluate("id=>AstralAnimationBridge.partCenters(id)[0].point","group:"+gid)
+                ref_center=probe.evaluate("id=>AstralAnimationBridge.partCenters(id).find(p=>p.name==='dice-body').point",actor_id)
+                assert math.dist(native_center,ref_center)>.65,(time,native_center,ref_center)
+                if time in (0,12,30):
+                    want=route["points"][0 if time==0 else -1]["xyz"]
+                    native_same_point(native_center,[want[k]+edge_center[k]-pivot[k] for k in range(3)])
+                if time in (0,9,12,30):
+                    want=rs["routes"][0]["points"][0 if time==0 else -1]["xyz"]
+                    native_same_point(ref_center,want)
+            probe.locator("#astral-anim-stop").click()
+            probe.locator("[data-root='animate']").click()
+            probe.locator("[data-command='animate.workspace']").click()
+            probe.wait_for_function("!AstralAnimator.scene().enabled")
+        assert probe.evaluate("id=>AstralProjectLibraryD16ZK.get(id)",native_doc_id)==native_packet
+        restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",source_identity["id"])
+        assert restored["ok"],restored
+        probe.reload()
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='testi1' && window.AstralBoard3D?.getStatus()?.loaded")
+        assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
+        probe.set_viewport_size({"width":393,"height":873})
+        print("DICE-DUAL01 PASS 67 parts, two independent groups/routes/pose tracks, one 30s clock, 9s and 12s routes, portrait/landscape, separate exported project, originals preserved",flush=True)
         # C3c: enter the three separately bootstrapped native test routes
         # through the same shared menu. Check actual native startup before
         # any user drawing, and return without touching the parent project.

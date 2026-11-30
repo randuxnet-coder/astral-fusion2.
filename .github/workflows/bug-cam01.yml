@@ -179,6 +179,14 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && (github.event_name != 'workflow_dispatch' || inputs.test_level == 'T2') }}
         timeout-minutes: 5
         run: python tests/actor-ui-camera01.py --dist dist --case skin
+      - name: Export verified dice projects for phone import
+        if: ${{ success() && github.ref == 'refs/heads/fix/actor05c-camera-frame' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: astral-dice-projects
+          path: artifacts/dice/*.json
+          if-no-files-found: error
+          retention-days: 14
   historical-regression:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T3'
     uses: ./.github/workflows/legacy-regression.yml
