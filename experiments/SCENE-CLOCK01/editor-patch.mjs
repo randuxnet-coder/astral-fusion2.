@@ -1430,13 +1430,35 @@ patch('ui01c.js',[["  if(activeHeader&&!configuringHeader)list.append(button('me
  }
  function cameraPerfSummary(values){const sorted=values.slice().sort((a,b)=>a-b);return {count:sorted.length,median:sorted.length?sorted[Math.floor((sorted.length-1)*.5)]:null,p95:sorted.length?sorted[Math.floor((sorted.length-1)*.95)]:null,max:sorted.length?sorted.at(-1):null};}
  if(window.AstralMenuCorePilot)window.AstralCameraPerf01=Object.freeze({
-  begin:()=>{cameraPerfSession={start:performance.now(),build:[],draw:[],gaps:[],response:[],pending:null,lastDraw:null,inputs:0};return true;},
+  begin:()=>{cameraPerfSession={start:performance.now(),build:[],draw:[],gaps:[],response:[],pending:null,lastDraw:null,inputs:0,shaderLookups:0};return true;},
   input:()=>{const m=cameraPerfSession;if(m){m.inputs++;if(m.pending===null)m.pending=performance.now();}},
-  end:()=>{const m=cameraPerfSession;cameraPerfSession=null;if(!m)return null;return {duration:performance.now()-m.start,inputs:m.inputs,build:cameraPerfSummary(m.build),draw:cameraPerfSummary(m.draw),gaps:cameraPerfSummary(m.gaps),response:cameraPerfSummary(m.response)};}
+  end:()=>{const m=cameraPerfSession;cameraPerfSession=null;if(!m)return null;return {duration:performance.now()-m.start,inputs:m.inputs,shaderLookups:m.shaderLookups,build:cameraPerfSummary(m.build),draw:cameraPerfSummary(m.draw),gaps:cameraPerfSummary(m.gaps),response:cameraPerfSummary(m.response)};}
  });
  function buildGeometry(){return cameraPerfMeasure('build',buildGeometryNative);}
  function buildGeometryNative(){`);
  replace('function draw(){','function draw(){return cameraPerfMeasure("draw",drawNative);}\nfunction drawNative(){');
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('CAMERA-PERF01 bounded native CPU timing hooks');
+}
+
+// CAMERA-PERF02: native renderer only; cache immutable per-program locations.
+// A different GL context/program starts a new cache, including on reinitialization.
+{
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const replace=(before,after)=>{assert.equal(source.split(before).length,2,'CAMERA-PERF02 '+before);source=source.replace(before,()=>after);};
+ assert.ok(source.includes('gl.getUniformLocation(program,')&&source.includes('gl.getAttribLocation(program,'));
+ source=source.replaceAll('gl.getUniformLocation(program,','cameraUniform(').replaceAll('gl.getAttribLocation(program,','cameraAttribute(');
+ replace('var cameraPerfSession=null;',`var cameraPerfSession=null,cameraShaderCache;
+ function cameraShaderLocation(kind,name){
+  if(!cameraShaderCache||cameraShaderCache.gl!==gl||cameraShaderCache.program!==program)cameraShaderCache={gl,program,uniform:new Map(),attribute:new Map()};
+  const map=cameraShaderCache[kind];if(!map.has(name)){
+   if(cameraPerfSession)cameraPerfSession.shaderLookups++;
+   map.set(name,kind==='uniform'?gl.getUniformLocation(program,name):gl.getAttribLocation(program,name));
+  }return map.get(name);
+ }
+ function cameraUniform(name){return cameraShaderLocation('uniform',name);}
+ function cameraAttribute(name){return cameraShaderLocation('attribute',name);}`);
+ replace('function status(t){state.textContent=t}','function status(t){if(state.textContent!==t)state.textContent=t}');
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('CAMERA-PERF02 native shader locations cached per context/program; unchanged status not rewritten');
 }

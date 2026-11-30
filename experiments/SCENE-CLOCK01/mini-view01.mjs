@@ -201,11 +201,11 @@ export function miniViewRuntime(){
   new ResizeObserver(()=>{if(open){update();schedule();}}).observe(wrap);
  }
  function mark(){
-  if(!markers)return;markers.replaceChildren();const p=projector(),r=view.getBoundingClientRect();if(!p)return;
+  if(!markers)return;const p=projector(),r=view.getBoundingClientRect();if(!p){if(markers.childElementCount)markers.replaceChildren();return;}let count=0;
   const st=b13cState(),entries=[];
   for(const name of ['A','B'])if(st[name]?.point&&!st[name].missing)entries.push({point:st[name].point,label:name+(st[name].locked?'':'·')});
   for(const v of b13c6Visible())entries.push({point:v.point,label:v.selected?'K':'·'});
-  for(const e of entries){const q=p.project(e.point);if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y)||q.x<r.left||q.x>r.right||q.y<r.top||q.y>r.bottom)continue;const el=document.createElement('span');el.textContent=e.label;el.style.left=q.x-r.left+'px';el.style.top=q.y-r.top+'px';markers.append(el);}
+  for(const e of entries){const q=p.project(e.point);if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y)||q.x<r.left||q.x>r.right||q.y<r.top||q.y>r.bottom)continue;const el=markers.children[count]||document.createElement('span');if(el.textContent!==e.label)el.textContent=e.label;const x=q.x-r.left+'px',y=q.y-r.top+'px';if(el.style.left!==x)el.style.left=x;if(el.style.top!==y)el.style.top=y;if(!el.parentNode)markers.append(el);count++;}while(markers.childElementCount>count)markers.lastElementChild.remove();
  }
  function uniforms(is2,o,p,aspect){
   const one=(name,v)=>gl.uniform1f(gl.getUniformLocation(program,name),v),three=(name,v)=>gl.uniform3fv(gl.getUniformLocation(program,name),new Float32Array(v));

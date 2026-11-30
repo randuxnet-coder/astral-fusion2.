@@ -2262,6 +2262,9 @@ def exercise_approved_skin(context, asset):
             clock_after=probe.evaluate("AstralAnimator.scene().time")
             assert abs(after["yaw"]-before["yaw"])>.02 and abs(after["roll"])<1e-8,(before,after)
             assert data["inputs"]>=1 and data["draw"]["count"]>=1 and data["response"]["count"]>=1,data
+            # The program is already warm in every case; repeated draws must not
+            # repeatedly ask WebGL for identical locations.
+            assert data["shaderLookups"]<=24,data
             if playing:
                 assert data["build"]["count"]>=1 and clock_after>clock_before,(data,clock_before,clock_after)
             else:
