@@ -1021,6 +1021,12 @@ def exercise_approved_skin(context, asset):
                 # Long press opens the same settings, without executing a command.
                 probe.locator("#menu-core02-right").click(delay=650)
                 assert probe.locator("#menu-core02-command-add").is_visible()
+                assert "Pitkä painallus" in probe.locator("#menu-core02-gesture-help").inner_text()
+                probe.locator("#menu-core02-hints-toggle").uncheck()
+                probe.locator("#menu-core02-command-search").fill("kiertokeskus")
+                assert "camera.pivot" in probe.locator("#menu-core02-command-add").locator("option").evaluate_all("(xs)=>xs.map(x=>x.value)")
+                probe.locator("#menu-core02-command-search").fill("")
+                probe.locator("#menu-core02-hints-toggle").check()
                 assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===41&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
                 probe.locator("#menu-core02-command-add").select_option("camera.pivot")
                 assert "XYZ" in probe.locator("#menu-core02-command-preview").inner_text()

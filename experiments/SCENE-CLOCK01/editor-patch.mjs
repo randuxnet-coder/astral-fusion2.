@@ -1639,10 +1639,37 @@ patch('02cz-3d.js',[
 ]);
 patch('animator-d05a.js',[
   [
-    "version:'D16V',magicCreate",
-    "openCharacterLibrary:()=>{if(playing||placementSession)return false;if(!enabled)begin();if(!enabled)return false;pane('models');return panelMode==='models';},version:'D16V',magicCreate"
+    "version:'D16V',importOpening09,",
+    "openCharacterLibrary:()=>{if(playing||placementSession)return false;if(!enabled)begin();if(!enabled)return false;pane('models');return panelMode==='models';},version:'D16V',importOpening09,"
   ]
 ]);
 patch('index.html',[["<script id=\"menu-core02-root-preferences\">","<script id=\"menu-core02-workspace-preferences\">(()=>{if(!window.AstralMenuCorePilot||new URLSearchParams(location.search).get(\"menuSkin\")!==\"1\")return;try{const store=window.localStorage;for(const [name,key] of [[\"AstralHeaderPrefs01\",\"astral.menuCore02.header.v1\"],[\"AstralPivotPrefs01\",\"astral.menuCore02.pivot.v1\"]])window[name]=Object.freeze({read:()=>store.getItem(key),write:v=>{if(typeof v!==\"string\"||v.length>16384)throw Error(\"invalid preference\");store.setItem(key,v);}});}catch{}})();</script><script id=\"menu-core02-root-preferences\">"]]);
 for(const name of ['ui01c.js','02cz-3d.js','animator-d05a.js'])new vm.Script(fs.readFileSync(dir+name,'utf8'));
 console.log('UI-WORKSPACE01 syntax PASS');
+
+// UI-WORKSPACE02: discoverable gesture hints, origin preferences and catalog search.
+patch('ui01c.js',[
+  [
+    "if(activeHeader&&configuringHeader){\n   const ids=headerCommands(activeHeader);",
+    "if(activeHeader&&configuringHeader){\n   const ids=headerCommands(activeHeader);\n   const help=el('p','menu-core02-gesture-help',tr('Lyhyt painallus käyttää työkalua. Pitkä painallus näyttää kuvauksen. A-, B- tai otsikkopainikkeen pitkä painallus avaa palkin muokkauksen.','Tap a tool to use it. Long press shows its description. Long press A, B or the title to edit that toolbar.'));help.className='menu-core02-command-preview';list.append(help);\n   const hintLabel=el('label','menu-core02-hints-label'),hintToggle=el('input','menu-core02-hints-toggle');hintToggle.type='checkbox';hintToggle.checked=window.AstralHintsPrefs01?.read()!=='0';hintToggle.onchange=()=>{try{window.AstralHintsPrefs01?.write(hintToggle.checked?'1':'0');}catch{message(tr('Asetusta ei voitu tallentaa.','Could not save setting.'));}};hintLabel.append(hintToggle,document.createTextNode(tr(' Näytä yleiset käyttövihjeet',' Show general usage hints')));list.append(hintLabel);"
+  ],
+  [
+    "const add=el('select','menu-core02-command-add');for(const id of Object.values(supported).flat().filter(id=>!ids.includes(id))){const cmd=P.menuCommand(id);if(!cmd)continue;const o=el('option',null,label(cmd));o.value=id;add.append(o);}",
+    "const search=el('input','menu-core02-command-search');search.type='search';search.placeholder=tr('Etsi työkalua…','Find a tool…');search.setAttribute('aria-label',search.placeholder);list.append(search);\n   const add=el('select','menu-core02-command-add');const catalog=Object.values(supported).flat().filter(id=>!ids.includes(id));function filterTools(){const q=search.value.trim().toLocaleLowerCase();add.replaceChildren();for(const id of catalog){const cmd=P.menuCommand(id);if(!cmd||![label(cmd),description(id),toolLocation(id)].join(' ').toLocaleLowerCase().includes(q))continue;const o=el('option',null,label(cmd));o.value=id;add.append(o);}}filterTools();"
+  ],
+  [
+    "add.onchange=showDescription;showDescription();list.append(preview);",
+    "add.onchange=showDescription;search.oninput=()=>{filterTools();append.disabled=!add.options.length;showDescription();};showDescription();list.append(preview);"
+  ],
+  [
+    "if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'",
+    "if(activeHeader&&!configuringHeader&&window.AstralHintsPrefs01?.read()!=='0'){const hint=el('p','menu-core02-gesture-hint',tr('Paina työkalua pitkään nähdäksesi sen kuvauksen.','Long press a tool to see its description.'));hint.className='menu-core02-command-preview';list.append(hint);}\n  if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'"
+  ],
+  [
+    "if(id==='camera.pivot')b.setAttribute('aria-pressed',String(window.AstralPivotVisibility01?.visible()));",
+    "if(id==='camera.pivot')b.setAttribute('aria-pressed',String(window.AstralPivotVisibility01?.visible()));if(['edit.draw','edit.erase','edit.free','edit.line'].includes(id)){const board=window.AstralBoard3D?.getStatus?.(),armed=nativeInput()?.drawArmed;b.setAttribute('aria-pressed',String(!!armed&&(id==='edit.draw'?board?.shapeTool!=='erase':board?.shapeTool===id.split('.')[1])));}"
+  ]
+]);
+patch('index.html',[["[\"AstralPivotPrefs01\",\"astral.menuCore02.pivot.v1\"]","[\"AstralPivotPrefs01\",\"astral.menuCore02.pivot.v1\"],[\"AstralHintsPrefs01\",\"astral.menuCore02.hints.v1\"]"]]);
+new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
+console.log('UI-WORKSPACE02 syntax PASS');
