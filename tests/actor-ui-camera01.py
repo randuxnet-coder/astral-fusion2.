@@ -1426,7 +1426,7 @@ def exercise_approved_skin(context, asset):
         for i,(dx,dy) in enumerate([(0,0),(40,20),(70,40)]):
             if i:
                 pane.get_by_role("button",name="Z +",exact=True).click()
-            origin=points(probe)
+            origin=globals()['points'](probe)
             x,y=origin["x"]+dx,origin["y"]+dy
             depth=probe.evaluate("AstralRoutesD07a.status().drawZ")
             world=probe.evaluate("args=>AstralAnimationBridge.screenWorld(...args)",[x,y,depth])
