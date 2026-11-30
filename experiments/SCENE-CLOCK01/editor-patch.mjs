@@ -1546,3 +1546,16 @@ patch('ui01c.js',[
 ]);
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('MENU-ROW03 single row syntax PASS');
+
+// PUBLIC-SCENE-ROUTES01: direct public entry uses the existing native preset launch; only empty isolated scenes.
+patch('d17s-circus.js',[
+  [
+    "window.addEventListener('resize',queue);queue();bootDice();\n}\nfunction mount(){",
+    "function bootPublicScene(){\n  if(!['house','ufo'].includes(current)||scope!==current||window.AstralMenuCorePilot!==true||window.AstralPreviewStorageUI03b?.isolated!==true||query.get('menuSkin')!=='1'||query.getAll('sceneLaunch').length!==1||query.get('sceneLaunch')!=='1')return;\n  const deadline=performance.now()+20000;\n  function consume(){const u=new URL(location.href);u.searchParams.delete('sceneLaunch');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}\n  function ready(){\n   const b=window.AstralBoard3D?.getStatus?.(),a=window.AstralAnimator?.scene?.();\n   const launch=current==='house'?window.AstralWizardStarterD16K?.complete:window.AstralUfoD17A?.completeShow;\n   if(b?.active&&b.loaded&&a&&launch&&window.AstralMenuCore01?.status?.().uiOwner==='canvas'&&window.AstralMenuCore02Skin?.status?.().active&&window.AstralPresetWorkspace?.status?.()?.preset===current){\n    consume();\n    if(b.strokes||a.entries?.length||b.saveError)return;\n    render();if(!dialog.open)dialog.showModal();action.click();return;\n   }\n   if(performance.now()<deadline){setTimeout(ready,100);return;}\n   consume();render();status.textContent=tr('Kohtaus ei käynnistynyt. Valitse Käynnistä.','Scene did not start. Choose Start.');if(!dialog.open)dialog.showModal();\n  }\n  ready();\n }\n window.addEventListener('resize',queue);queue();bootDice();bootPublicScene();\n}\nfunction mount(){"
+  ],
+  [
+    "u.searchParams.delete('presetReturn');u.searchParams.delete('diceLaunch');return u.pathname+u.search+u.hash;",
+    "u.searchParams.delete('presetReturn');u.searchParams.delete('diceLaunch');u.searchParams.delete('sceneLaunch');return u.pathname+u.search+u.hash;"
+  ]
+]);
+console.log('PUBLIC-SCENE-ROUTES01 syntax PASS');

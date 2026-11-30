@@ -6,7 +6,7 @@ import argparse
 import json
 import mimetypes
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlencode
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 ORIGIN = "https://actor-ui-randuxnet-4977.vercel.app"
@@ -2457,6 +2457,24 @@ def exercise_approved_skin(context, asset):
 
 
 
+
+        # Direct public links must start the native scene inside the same shell.
+        for preset,ready in (
+            ("house","window.AstralWizardStarterD16K?.status().last?.ok && AstralWizardStarterD16K.status().rooms>=17"),
+            ("ufo","window.AstralUfoD17A?.status().fullShow && AstralUfoD17A.status().roofLinked && AstralUfoD17A.status().parts>0"),
+        ):
+            direct=isolated.new_page()
+            try:
+                direct.goto(ORIGIN+"/liitutaulu/?"+urlencode({"view":"3d","menuCore":"1","menuSkin":"1","astralPreset":preset,"sceneLaunch":"1","presetReturn":"/liitutaulu/?view=3d&menuCore=1&menuSkin=1"}))
+                direct.wait_for_function(ready,timeout=90000)
+                direct.wait_for_function("!document.getElementById('astral-preset-dialog').open && AstralMenuCore02Skin.status().active && !new URLSearchParams(location.search).has('sceneLaunch')",timeout=60000)
+                assert direct.evaluate("!document.getElementById('background') && document.getElementById('menu-core01-bar').lastElementChild.id==='menu-core02-projection-toggle'")
+                assert direct.evaluate("AstralPreviewStorageUI03b.isolated")
+                if preset=="ufo":
+                    direct.evaluate("AstralUfoD17A.stop(false)")
+                print("PUBLIC-SCENE-ROUTES01 PASS direct "+preset+" native scene and unified shell",flush=True)
+            finally:
+                direct.close()
 
         exercise_maintenance_identity(isolated)
         exercise_canonical_maintenance_route(isolated)
