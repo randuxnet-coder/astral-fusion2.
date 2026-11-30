@@ -1469,6 +1469,72 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – oma XYZ-reitti')")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01f PASS three native touch route points at distinct Z depths, route following with fixed orientation, timeline seek and save",flush=True)
+        # TEST-DICE-NATIVE01g: author the complete shared timeline and rigid
+        # keyframes through visible controls, never inject animation data.
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.sequence']").click()
+        probe.wait_for_function("AstralAnimator.scene().mode==='sequence'")
+        pane=probe.locator("#astral-anim-pane")
+        pane.get_by_role("button",name="＋ Uusi jakso",exact=True).click()
+        for _ in range(5):
+            pane.get_by_role("button",name="＋ Lisää 5 s jakso",exact=True).click()
+        probe.wait_for_function("AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)===30")
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.tracks']").click()
+        probe.wait_for_function("AstralAnimator.scene().mode==='tracks'")
+        keys=[
+            (0,[0,0,0],1),(12,[0,0,0],1),
+            (14,[90,0,0],1),(15,[0,0,0],1),
+            (16,[0,90,0],1),(17,[0,0,0],1),
+            (18,[0,0,90],1),(19,[0,0,0],1),
+            (21,[45,45,45],1),(24,[0,0,0],1),
+            (26,[0,0,0],1.5),(28,[0,0,0],.5),(30,[0,0,0],1)
+        ]
+        for at,angles,factor in keys:
+            probe.locator("#astral-posekey-time").fill(str(at))
+            for axis,angle in zip("xyz",angles):
+                probe.locator("#astral-posekey-"+axis).fill(str(angle))
+            probe.locator("#astral-posekey-scale").fill(str(int(factor*100)))
+            probe.locator("#astral-posekey-save").click()
+            probe.wait_for_function("a=>AstralAnimator.scene().entries.find(e=>e.id===a[0])?.poseKeys?.some(k=>k.at===a[1] && k.scale===a[2] && k.rotation.every((v,i)=>v===a[3][i]))",arg=["group:"+gid,at,factor,angles])
+        expected_keys=[{"at":at,"rotation":angles,"scale":factor} for at,angles,factor in keys]
+        assert probe.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).poseKeys","group:"+gid)==expected_keys
+        def verify_pose(time,angles,factor):
+            probe.locator("#astral-anim-time").fill(str(time))
+            probe.wait_for_function("t=>Math.abs(AstralAnimator.scene().time-t)<1e-6",arg=time)
+            q=[(edge_center[k]-pivot[k])*factor for k in range(3)]
+            for axis,degrees in enumerate(angles):
+                u,v=(axis+1)%3,(axis+2)%3
+                c,s=math.cos(math.radians(degrees)),math.sin(math.radians(degrees))
+                q[u],q[v]=c*q[u]-s*q[v],s*q[u]+c*q[v]
+            target=route["points"][-1]["xyz"]
+            observed=probe.evaluate("id=>AstralAnimationBridge.partCenters(id)[0].point","group:"+gid)
+            assert math.dist(observed,[target[k]+q[k] for k in range(3)])<.025,(time,observed,q,target)
+        for at,angles,factor in keys[1:]:
+            verify_pose(at,angles,factor)
+        verify_pose(13,[45,0,0],1)
+        verify_pose(27,[0,0,0],1)
+        probe.locator("#astral-anim-stop").click()
+        probe.locator("#astral-anim-play").click()
+        probe.wait_for_function("AstralAnimator.scene().playing && AstralAnimator.scene().time>.15")
+        probe.locator("#astral-anim-play").click()
+        probe.wait_for_function("!AstralAnimator.scene().playing")
+        paused=probe.evaluate("AstralAnimator.scene().time")
+        probe.wait_for_timeout(250)
+        assert probe.evaluate("AstralAnimator.scene().time")==paused
+        probe.locator("#astral-anim-stop").click()
+        probe.wait_for_function("!AstralAnimator.scene().playing && AstralAnimator.scene().time===0")
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – oma 30 s animaatio")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – oma 30 s animaatio')")
+        probe.locator("#menu-core01-project-close").click()
+        print("TEST-DICE-NATIVE01g PASS 30s timeline, 13 authored rigid pose keys, XYZ and combined rotations, interpolated scale, seek/play/pause/stop, save and unchanged source",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
