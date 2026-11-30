@@ -2577,6 +2577,41 @@ def exercise_approved_skin(context, asset):
             assert not actor_place.locator("#menu-core02-character-placement").is_visible()
             assert actor_place.locator("[data-root='camera']").is_visible()
             print("UI-WORKSPACE03c PASS common picker lists static actors, add opens same native placement, controls and cancel",flush=True)
+            # Overlapping a committed actor must not create another group or change its draft.
+            before_overlap=world_snapshot(actor_place)
+            assert actor_place.evaluate(api+".startCharacter('rabbit')")
+            assert actor_place.evaluate(api+".set(-0.8,0,'absolute',0)")
+            assert actor_place.evaluate(api+".characterPreview().overlap")
+            assert not actor_place.evaluate(api+".commit()")
+            assert world_snapshot(actor_place)==before_overlap
+            actor_place.evaluate(api+".cancel()")
+            assert actor_place.evaluate(api+".startCharacter('shark')")
+            assert actor_place.evaluate(api+".set(0,2,'ground',0)")
+            ground=actor_place.evaluate(api+".characterPreview()")
+            assert ground and ground["parts"]==14 and abs(ground["clearance"])<1e-6 and not ground["overlap"],ground
+            assert actor_place.evaluate(api+".commit()")
+            assert len(actor_place.evaluate("AstralAnimationBridge.entities().filter(e=>e.name==='Hai')"))==1
+            # Open through common catalog, test actual native pointer tap at a visible
+            # intersection on the absolute Y plane. No API invocation of pick().
+            actor_place.locator("[data-root='camera']").click()
+            actor_place.locator("[data-command='camera.free']").click()
+            actor_place.wait_for_function("AstralFreeCam01.status().ready")
+            actor_place.locator("[data-root='camera']").click()
+            actor_place.locator("[data-command='camera.find']").click()
+            picker.locator("#astral-viewer-add-character").click()
+            picker.locator("[data-character-kind='rabbit']").click()
+            actor_place.locator("#menu-core02-character-placement").wait_for(state="visible")
+            actor_place.locator("#menu-core02-place-mode").select_option("absolute")
+            actor_place.wait_for_function("AstralFreeCam01.status().ready")
+            point=actor_place.evaluate("""()=>{const c=document.getElementById('astral-3d-canvas'),r=c.getBoundingClientRect(),s=AstralPlace01Native.characterStatus();for(let iy=2;iy<=8;iy++)for(let ix=2;ix<=8;ix++){const x=Math.round(r.left+r.width*ix/10),y=Math.round(r.top+r.height*iy/10);if(document.elementFromPoint(x,y)!==c)continue;const ray=AstralFreeCam01.ray(x,y),t=-ray.eye[1]/ray.dir[1];if(!Number.isFinite(t)||t<=0)continue;const q=ray.eye.map((v,k)=>v+t*ray.dir[k]);if(Math.abs(q[0])<4&&Math.abs(q[2])<4&&Math.hypot(q[0]-s.x,q[2]-s.z)>.15)return {x,y,q};}return null;}""")
+            assert point,"no visible placement plane intersection"
+            before_touch=world_snapshot(actor_place)
+            actor_place.touchscreen.tap(point["x"],point["y"])
+            actor_place.wait_for_function("q=>{const s=AstralPlace01Native.characterStatus();return s.result&&Math.hypot(s.x-q[0],s.z-q[2])<.05;}",arg=point["q"],timeout=5000)
+            assert world_snapshot(actor_place)==before_touch
+            actor_place.locator("#menu-core02-place-cancel").click()
+            assert world_snapshot(actor_place)==before_touch
+            print("UI-WORKSPACE03d PASS overlap rejection, native shark ground contact, actual touch placement and cancel",flush=True)
             print("UI-WORKSPACE03b PASS native preview/cancel, two independently committed rabbit groups, original editor",flush=True)
         finally:
             actor_place.close()

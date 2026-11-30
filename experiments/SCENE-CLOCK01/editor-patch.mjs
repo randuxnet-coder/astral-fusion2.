@@ -1800,3 +1800,55 @@ patch('ui01c.js',[
 ]);
 for(const name of ['02cz-3d.js','ui01c.js'])new vm.Script(fs.readFileSync(dir+name,'utf8'));
 console.log('UI-WORKSPACE03c actor picker and placement controls syntax PASS');
+
+// UI-WORKSPACE03d: reuse native shark model, terrain contact and conservative placed-actor overlap checks.
+patch('02cz-3d.js',[
+  [
+    "{id:'dragon',fi:'Lohikäärme',en:'Dragon',scale:.45,ready:typeof window.AstralDragonParts==='function'}",
+    "{id:'dragon',fi:'Lohikäärme',en:'Dragon',scale:.45,ready:typeof window.AstralDragonParts==='function'},\n  {id:'shark',fi:'Hai',en:'Shark',scale:.7,ready:typeof window.AstralSharkSH01?.create==='function'&&typeof window.AstralLinkedGeometryB13C5?.compute==='function'&&typeof window.AstralSkin?.fit==='function'}"
+  ],
+  [
+    "}else parts=place01Factory(kind);\n }catch{return false;}",
+    "}else if(kind==='shark')parts=window.AstralSharkSH01.create(en,window.AstralLinkedGeometryB13C5.compute,window.AstralSkin.fit,'shark-'+crypto.randomUUID());else parts=place01Factory(kind);\n }catch{return false;}"
+  ],
+  [
+    "function place01CharacterPreview(){\n if(!place01?.general)return null;\n const out=place01Plan();if(!out)return null;\n return {kind:place01.kind,name:place01.characterName,parts:out.parts.length,support:out.plan.support.slice(),bounds:out.plan.points.reduce((box,ps)=>{for(const q of ps)for(let k=0;k<3;k++){box.min[k]=Math.min(box.min[k],q[k]);box.max[k]=Math.max(box.max[k],q[k]);}return box;},{min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]})};\n}",
+    "function place01Bounds(parts){return parts.reduce((box,ps)=>{for(const q of ps)for(let k=0;k<3;k++){box.min[k]=Math.min(box.min[k],q[k]);box.max[k]=Math.max(box.max[k],q[k]);}return box;},{min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]});}\nfunction place01CharacterOverlap(bounds){\n const existing=new Map();for(const p of strokes){if(!p.placeActorId||!p.placeCharacterKind||!Array.isArray(p.points))continue;const list=existing.get(p.placeActorId)||[];list.push(p.points);existing.set(p.placeActorId,list);}\n for(const ps of existing.values()){const box=place01Bounds(ps);if([0,1,2].every(k=>Math.min(box.max[k],bounds.max[k])-Math.max(box.min[k],bounds.min[k])>.001))return true;}return false;\n}\nfunction place01CharacterPreview(){\n if(!place01?.general)return null;\n const out=place01Plan();if(!out)return null;\n const bounds=place01Bounds(out.plan.points),overlap=place01CharacterOverlap(bounds);let clearance=null;\n if(['ground','air'].includes(place01.mode)){clearance=Infinity;for(const ps of out.plan.points)for(const p of ps){const h=window.AstralTerrainD14B.sample(p[0],p[2]);if(!Number.isFinite(h))return null;clearance=Math.min(clearance,p[1]-h);}}\n return {kind:place01.kind,name:place01.characterName,parts:out.parts.length,support:out.plan.support.slice(),bounds,overlap,clearance};\n}"
+  ],
+  [
+    "function place01Commit(){\n if(!place01Active())return false;\n const out=place01Plan();if(!out)return false;const {parts,plan}=out;",
+    "function place01Commit(){\n if(!place01Active())return false;\n const out=place01Plan();if(!out)return false;const {parts,plan}=out;if(place01.general&&place01CharacterOverlap(place01Bounds(plan.points)))return false;"
+  ],
+  [
+    "if(!place01Active()||![x,z,offset].every(Number.isFinite))return false;place01.snapKind=\"\";",
+    "if(!place01Active()||![x,z,offset].every(Number.isFinite))return false;if(place01.general&&!['ground','air','absolute','object'].includes(mode))return false;place01.snapKind=\"\";"
+  ]
+]);
+patch('ui01c.js',[
+  [
+    "const fields={};for(const [key,name,min,max,step]",
+    "const mode=el('select','menu-core02-place-mode'),modeLabel=el('label',null,tr('Pinta','Surface'));mode.setAttribute('aria-label',tr('Sijoituskorkeus','Placement reference'));for(const [id,fi,en] of [['ground','Maasto','Terrain'],['air','Ilmatila','Air'],['absolute','Vapaa Y','Absolute Y'],['object','Objektin pinta','Object surface']]){const opt=el('option',null,tr(fi,en));opt.value=id;mode.append(opt);}mode.onchange=()=>{const v=api.characterStatus();if(v)api.set(v.x,v.z,mode.value,mode.value==='air'?.2:0);refreshPlacement();};modeLabel.append(mode);\n   const fields={};for(const [key,name,min,max,step]"
+  ],
+  [
+    "placementRow.append(cancel,confirm,camera,...Object.values(fields)",
+    "placementRow.append(cancel,confirm,camera,modeLabel,...Object.values(fields)"
+  ],
+  [
+    "placementControls={confirm,camera,fields,output};",
+    "placementControls={confirm,camera,mode,fields,output};"
+  ],
+  [
+    "#menu-core02-character-placement input{width:64px;",
+    "#menu-core02-character-placement select{max-width:130px;min-height:36px;background:#213b51;color:#fff0d0;border:1px solid #a78e60;border-radius:4px}#menu-core02-character-placement input{width:64px;"
+  ],
+  [
+    "const {confirm,camera,fields,output}=placementControls;",
+    "const {confirm,camera,mode,fields,output}=placementControls;if(mode.value!==s.mode)mode.value=s.mode;"
+  ],
+  [
+    "const key=JSON.stringify([s.kind,s.result,s.angles,s.scale]);if(key!==placementKey){placementKey=key;const p=api.characterPreview();confirm.disabled=!p;output.textContent=p?tr('Esikatselu · ','Preview · ')+p.name:tr('Ei kelvollista sijoituspistettä','No valid placement point');}",
+    "const key=JSON.stringify([s.kind,s.mode,s.result,s.angles,s.scale]);if(key!==placementKey){placementKey=key;const p=api.characterPreview();confirm.disabled=!p||p.overlap;output.textContent=p?.overlap?tr('Hahmot ovat päällekkäin.','Characters overlap.'):p?tr('Esikatselu · ','Preview · ')+p.name:tr('Ei kelvollista sijoituspistettä','No valid placement point');}"
+  ]
+]);
+for(const name of ['02cz-3d.js','ui01c.js'])new vm.Script(fs.readFileSync(dir+name,'utf8'));
+console.log('UI-WORKSPACE03d shark factory, surface and overlap syntax PASS');
