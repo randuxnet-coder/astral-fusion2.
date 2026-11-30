@@ -269,11 +269,11 @@ def exercise(page, context, rabbit, return_path="top"):
     assert not page.locator("#astral-preset-dialog").is_visible()
     page.locator("#astral-preset-toggle").click()
     assert page.locator("#astral-preset-dialog").is_visible()
-    assert page.locator("#astral-preset-list button").count()==9
+    assert page.locator("#astral-preset-list button").count()==10
     assert page.locator("[data-preset='adventure']").is_disabled()
     for group, expected in (("worlds", ["shark", "dry"]), ("building", ["house"]),
                             ("shows", ["circus", "ufo", "adventure"]),
-                            ("tests", ["vehicle", "dice", "rabbit"])):
+                            ("tests", ["vehicle", "dice", "dice-dual", "rabbit"])):
         page.locator("[data-category='"+group+"']").click()
         assert page.locator("#astral-preset-list button").evaluate_all(
             "(buttons) => buttons.map(b => b.dataset.preset)") == expected
@@ -1629,7 +1629,7 @@ def exercise_approved_skin(context, asset):
         source_draft=probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")
         probe.locator("#menu-core02-right").click()
         probe.locator("[data-command='presets.library']").click()
-        assert set(probe.locator("#astral-preset-list button:not([disabled])").evaluate_all("bs=>bs.map(b=>b.dataset.preset)"))=={"circus","vehicle","dice","ufo","house","shark","dry","rabbit"}
+        assert set(probe.locator("#astral-preset-list button:not([disabled])").evaluate_all("bs=>bs.map(b=>b.dataset.preset)"))=={"circus","vehicle","dice","dice-dual","ufo","house","shark","dry","rabbit"}
         assert probe.locator("[data-preset='dice']").is_visible()
         assert probe.locator("[data-preset='adventure']").is_disabled()
         probe.locator("[data-preset='vehicle']").click()
