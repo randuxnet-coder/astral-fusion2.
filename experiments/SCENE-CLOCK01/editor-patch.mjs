@@ -1865,6 +1865,6 @@ patch('02cz-3d.js',[
  ['indices.length>200||!indices.every(i=>valid(strokes[i]))','indices.length>1024||!indices.every(i=>valid(strokes[i]))'],
  ['const partLimit=capacity>12?Math.max(360,capacity*29):360;','const largest=Math.max(0,...ids.map(id=>(actors?.get(id)||resolve(id))?.indices.length||0));\n    const partLimit=Math.max(Math.min(1024,largest),capacity>12?Math.max(360,capacity*29):360);'],
  ["{id:'rabbit',fi:'Pupu',en:'Rabbit',scale:1,ready:typeof city?.rabbit==='function'},", "{id:'cat',fi:'Kissa',en:'Cat',scale:1,ready:true},\n  {id:'rabbit',fi:'Pupu',en:'Rabbit',scale:1,ready:typeof city?.rabbit==='function'},"],
- ["if(kind==='rabbit'||kind==='assistant'){", "if(kind==='cat'){parts=("+catParts.toString()+")(en);}else if(kind==='rabbit'||kind==='assistant'){"]
+ ["if(kind==='rabbit'||kind==='assistant'){", "if(kind==='cat'){const group='n3-cat-'+crypto.randomUUID();parts=("+catParts.toString()+")(en).map(p=>({...p,_n3:group,sourceId:group+'-'+p.catPart}));}else if(kind==='rabbit'||kind==='assistant'){"]
 ]);
 console.log('UI-WORKSPACE03h reconstructed cat 23 parts / 561 edges and expanded native actor selection syntax PASS');

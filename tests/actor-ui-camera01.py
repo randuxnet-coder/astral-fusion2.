@@ -2714,6 +2714,10 @@ def exercise_approved_skin(context, asset):
                 assert selected["count"]==23,selected
                 cat_ids.append(selected["id"])
             assert len(set(cat_ids))==2
+            cat_parts=actor_place.evaluate("ids=>ids.flatMap(id=>AstralAnimationBridge.actorParts(id).map(p=>p.sourceId))",cat_ids)
+            assert len(cat_parts)==46 and len(set(cat_parts))==46,cat_parts
+            for cid in cat_ids:
+                assert actor_place.evaluate("id=>AstralAnimationBridge.selectActor(id)&&AstralAnimationBridge.selection()?.id===id",cid),cid
             assert world_snapshot(actor_place)["strokes"]==before_cat["strokes"]+46
             assert actor_place.evaluate("ids=>ids.every(id=>AstralAnimationBridge.resolve(id)?.count===23)",cat_ids)
             print("UI-WORKSPACE03h PASS two independent committed cats",flush=True)
