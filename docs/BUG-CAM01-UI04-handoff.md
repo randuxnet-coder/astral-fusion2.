@@ -31,3 +31,8 @@ Add a very compact visible development status for every Astral project on the ex
 - Ajo 526 https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46404180983: T2 PASS, CPU-vasteen mediaanit 0,2/0,5/0,3/0,6 ms; shader-haut 0, geometriarakennukset 0/0/16/16. Vertailu aiempaan ajoon suuntaa antava, ei fyysisen laitteen mittaus. Palautuspiste c7d9401c.
 - Ajo 528 https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46407428114: MENU-ORDER01 PASS täydet nimet, järjestys, uudelleenlataus, oletusten palautus; T2 PASS, T3 ohitettu. Tarkistuspiste 73ba4de8.
 - MENU-ORDER02: vain ohjauspaneelin juurivalikoiden järjestys tallennetaan erilliseen esikatselun selainprofiilin asetukseen. Ei projektien tai muiden tallennusten eristyksen purkua. Uudet testit: riippumaton englanninkielinen välilehti, uusi selainkonteksti palautetulla alkuperätallennuksella, suomenkieliset täydet nimet ja vaakavieritys muuttamatta järjestystä. Tulos vielä avoin. Ei tuotantopäivitystä eikä fyysistä puhelinhyväksyntää.
+
+## Julkaisukäytäntö — käyttäjän päätös 30.11.2026
+- Aiempi itse asetettu enintään viiden julkaisun päiväraja ja kuuden tunnin julkaisuväli on kumottu. Esikatselujulkaisut tehdään tarpeen mukaan, ilman keinotekoisia päivä- tai aikavälirajoja. Peruutetut ajot eivät muodosta omaa julkaisukiintiötä.
+- GitHubin välitallennukset ja testit jatkuvat normaalisti. Vercelin ja GitHubin todellisia palvelurajoja noudatetaan. Tuotantoversiota ei muuteta ilman käyttäjän lupaa. Testaus- ja palautuspistevaatimukset säilyvät.
+- Tämä päätös korvaa kaikki aiemmat ristiriitaiset projektin julkaisuaikatauluohjeet.
