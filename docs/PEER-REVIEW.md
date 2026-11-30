@@ -1,12 +1,12 @@
 # Astral / Fusion 2 – vertaisarvioijan ajantasainen katselmointisivu
 
-Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+Aloituslinkit päivitetty 30.11.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
 
 ## Aloita tästä
 
 | Kohde | Linkki |
 |---|---|
-| Uusin tässä katselmoinnissa varmennettu lähde | [4159b74d](https://github.com/randuxnet-coder/astral-fusion2./tree/4159b74de16f2c9fc6897bbec302220cd69fd878) · [MENU-CORE02E2h CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46301771913); 53/53 build, 7/7 selaintapausta; **fyysinen hyväksyntä FAIL / avoin** |
+| Uusin automaattisesti varmennettu lähde | [c1946402](https://github.com/randuxnet-coder/astral-fusion2./tree/c1946402862830f509bb4cf951920712f8bce486) · [RIG01a1 CI #572 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46507769077); T2 lähde/rakennus/selain, RIG01 ja MAINT-SUB01 laskentatestit PASS; historiallinen regressio ohitettu, fyysinen hyväksyntä avoin. Ajantasainen yhteenveto [ROADMAP.md](ROADMAP.md#2-nykyinen-tilanne). |
 | Uusin suunnitelma ja fyysisen testin palaute | [MENU-CORE02](MENU-CORE02.md) · [29.11.2026 21:53 QA](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7261665297); [E2h-preview READY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/YgtAY785rp34uqf29awfXRJDs5jb); korjaussuunnan arvio alla, ei tuotantolupaa |
 | Omistajuussopimus (kesken) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma); 38/38 automaattista komentoa (0045ca24), täysi OWN01-kattavuus edelleen avoin; aiemmat 21/38 ja 23/38 vain historiatietoja |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
@@ -17,7 +17,7 @@ Päivitetty 29.11.2026. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjon
 | Tarkistuspisteloki | [Issue #2](https://github.com/randuxnet-coder/astral-fusion2./issues/2) |
 | Rakennus- ja perustyön aiempi auditointi | [Issue #1](https://github.com/randuxnet-coder/astral-fusion2./issues/1) |
 | Eristetty kehitysmuutos | [PR #5](https://github.com/randuxnet-coder/astral-fusion2./pull/5) |
-| Viimeisin varmennettu tuotannon lähde | [864d7fb5](https://github.com/randuxnet-coder/astral-fusion2./tree/864d7fb5b831b0b65143b0a71075d13530078999) |
+| Tuotannon viimeksi varmennettu tilanne | [ROADMAP.md](ROADMAP.md#2-nykyinen-tilanne) · a0a12790, release/menu-row03 (30.11. varmennettu); ei uutta tuotantopäivitystä. |
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
