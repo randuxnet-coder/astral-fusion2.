@@ -213,7 +213,9 @@ Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tun
 
 ## 5. Hyväksyntä- ja etenemismerkintä
 
-**Varmennettu RIG01b1 30.11.2026:** [93379238](https://github.com/randuxnet-coder/astral-fusion2./commit/93379238d88e24e36691e51d4172a3c9b62be9c0), [CI #574](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46509918246) SUCCESS ja #166 SUCCESS; #573 vielä käynnissä tarkistushetkellä. Lokin RIG01b1 PASS vahvistettu. Palautus c1946402. Seuraava RIG01b2, D07f:n yhteinen liikekanavarajapinta. Tallennus, käyttöliittymä ja maailman reittimuunnos vielä avoinna. Ei tuotantoa.
+**Aktiivinen tekninen tarkistuspiste 30.11.2026 – RIG01b2:** [c331dbc7](https://github.com/randuxnet-coder/astral-fusion2./commit/c331dbc731e03348fd838c8bc11172a337f34e8f) yhdistetty aktiiviseen kehityshaaraan RIG01b1:n kaikkien kolmen ajon onnistuttua. JS-sovitinregressiot PASS; erillisen checkpoint-haaran #167 SUCCESS. Aktiivisen haaran [CI #576](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46511735799), #575 ja #168 käynnissä kirjaushetkellä. Yhteinen D07f-aika, spin/slide ja vanhat rajatut nivelkanavat; ei vielä tallennusta, käyttöliittymää eikä fyysistä hyväksyntää. Palautus 93379238. Ei tuotantoa.
+
+**Varmennettu RIG01b1 30.11.2026:** [93379238](https://github.com/randuxnet-coder/astral-fusion2./commit/93379238d88e24e36691e51d4172a3c9b62be9c0), [CI #574](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46509918246) SUCCESS ja #166 SUCCESS; #573 SUCCESS. Lokin RIG01b1 PASS vahvistettu. Palautus c1946402. RIG01b2:n D07f-liikekanavarajapinta on yhdistetty, CI vielä avoin. Tallennus, käyttöliittymä ja maailman reittimuunnos vielä avoinna. Ei tuotantoa.
 
 
 Jokaisen toiminnallisen tarkistuspisteen yhteydessä päivitä Issue #2:n tapahtumaloki ja tämän tiedoston tilarivi main-haarassa. Tarkista päivitys lukemalla takaisin GitHubista. Pieni tekninen välitallennus voidaan kirjata ensin #2:een, mutta ennen seuraavaa toiminnallista vaihetta varmennettu tilannekuva täsmäytetään. Tarkka toimintatapa: [tiekartan päivitysportti](DEVELOPMENT-PROTOCOL.md#tiekartan-päivitysportti-roadmap-sync01).
