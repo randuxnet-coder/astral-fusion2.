@@ -1115,6 +1115,40 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-new-project").click()
         probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppa – oma luontitesti' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralMenuCore01?.status()?.uiOwner==='canvas'")
         assert probe.evaluate("AstralBoard3D.getStatus().strokes")==0
+        def project_row(project_id):
+            library=probe.locator("#astral-d16zk-project-library")
+            library.wait_for(state="visible",timeout=5000)
+            row=library.locator('[data-project-id="'+project_id+'"]')
+            try:
+                row.wait_for(state="visible",timeout=5000)
+            except PlaywrightTimeoutError:
+                print("PROJECT-LIST01 diagnostic "+str(probe.evaluate("""async()=>({items:await AstralProjectLibraryD16ZK.list(),panel:document.getElementById('astral-d16zk-project-library')?.outerHTML.slice(0,600),rows:document.getElementById('astral-d16zk-list')?.innerText,status:document.getElementById('astral-d16zk-status')?.textContent,owner:AstralMenuCore01.status().uiOwner})""")),flush=True)
+                raise
+            return row
+        def wait_saved_project(name):
+            # Playwright's wait_for_function treats an async Promise itself
+            # as truthy. Poll the resolved library value instead.
+            for _ in range(100):
+                entry=probe.evaluate("async name=>{const lib=AstralProjectLibraryD16ZK;if(lib.busy())return null;return (await lib.list()).find(p=>p.name===name)||null}",name)
+                if entry:
+                    return entry["id"]
+                probe.wait_for_timeout(50)
+            raise AssertionError(("Project save/import not confirmed",name,probe.evaluate("async()=>({items:await AstralProjectLibraryD16ZK.list(),status:document.getElementById('astral-d16zk-status')?.textContent})")))
+        def verify_temporary_save(name):
+            project_id=wait_saved_project(name)
+            packet=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.get(id)",project_id)
+            assert packet["name"]==name and packet["state"]["astral.3d.draft.02cl.v1"]
+            assert json.loads(packet["state"]["astral.3d.draft.02cl.v1"])["strokes"]==probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+            # These are disposable test snapshots in a fresh browser context,
+            # not user data. Preserve other named projects and the working draft.
+            project_row(project_id).get_by_role("button",name="Poista",exact=True).click()
+            for _ in range(100):
+                if probe.evaluate("async id=>!(await AstralProjectLibraryD16ZK.list()).some(p=>p.id===id)",project_id):
+                    break
+                probe.wait_for_timeout(50)
+            else:
+                raise AssertionError(("Temporary test snapshot was not removed",name,project_id))
+            print("PROJECT-LIST01 verified saved temporary snapshot "+name,flush=True)
         native_client=isolated.new_cdp_session(probe)
         half=.4
         expected=[]
@@ -1165,7 +1199,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.save']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – 12 XYZ-särmää")
         probe.locator("#astral-d16zk-save").click()
-        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – 12 XYZ-särmää')")
+        verify_temporary_save("Noppa – 12 XYZ-särmää")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01a PASS 12 cube edges from blank named project using actual UI touch, XYZ projection and save; reference untouched",flush=True)
         # TEST-DICE-NATIVE01c: draw 21 closed pip outlines with real freehand
@@ -1233,7 +1267,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.save']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – 21 silmäpistettä")
         probe.locator("#astral-d16zk-save").click()
-        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – 21 silmäpistettä')")
+        verify_temporary_save("Noppa – 21 silmäpistettä")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01c PASS 21 native freehand pip outlines, six XYZ face planes, preserved edges, save",flush=True)
         # TEST-DICE-NATIVE01d: create six face contours and three shared-corner
@@ -1298,7 +1332,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.save']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – pinnat ja kulmamerkintä")
         probe.locator("#astral-d16zk-save").click()
-        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – pinnat ja kulmamerkintä')")
+        verify_temporary_save("Noppa – pinnat ja kulmamerkintä")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01d PASS native six faces, 21 filled pips, three corner marks, color, surface undo/redo and save",flush=True)
         def native_same_point(actual,wanted):
@@ -1380,7 +1414,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.save']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – yhtenäinen ryhmä")
         probe.locator("#astral-d16zk-save").click()
-        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – yhtenäinen ryhmä')")
+        verify_temporary_save("Noppa – yhtenäinen ryhmä")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01e PASS 42 native parts grouped through visible N3 controls, bounding pivot, 90-degree rotation, 150% scaling, skin preservation, preview/cancel/undo/redo and save",flush=True)
         # N3-PIVOT01: use the actual actor/placement UI, not direct scene
@@ -1466,7 +1500,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.save']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – oma XYZ-reitti")
         probe.locator("#astral-d16zk-save").click()
-        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – oma XYZ-reitti')")
+        verify_temporary_save("Noppa – oma XYZ-reitti")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01f PASS three native touch route points at distinct Z depths, route following with fixed orientation, timeline seek and save",flush=True)
         # TEST-DICE-NATIVE01g: author the complete shared timeline and rigid
@@ -1532,7 +1566,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-command='project.save']").click()
         probe.locator("#astral-d16zk-project-name").fill("Noppa – oma 30 s animaatio")
         probe.locator("#astral-d16zk-save").click()
-        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – oma 30 s animaatio')")
+        native_doc_id=wait_saved_project("Noppa – oma 30 s animaatio")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01g PASS 30s timeline, 13 authored rigid pose keys, XYZ and combined rotations, interpolated scale, seek/play/pause/stop, save and unchanged source",flush=True)
         # Reopen the exact user-authored snapshot through the visible library.
@@ -1540,17 +1574,6 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-title").click()
         probe.locator("[data-command='project.library']").click()
         native_name="Noppa – oma 30 s animaatio"
-        native_doc_id=probe.evaluate("async name=>(await AstralProjectLibraryD16ZK.list()).find(p=>p.name===name).id",native_name)
-        def project_row(project_id):
-            library=probe.locator("#astral-d16zk-project-library")
-            library.wait_for(state="visible",timeout=5000)
-            row=library.locator('[data-project-id="'+project_id+'"]')
-            try:
-                row.wait_for(state="visible",timeout=5000)
-            except PlaywrightTimeoutError:
-                print("PROJECT-LIST01 diagnostic "+str(probe.evaluate("""async()=>({items:await AstralProjectLibraryD16ZK.list(),panel:document.getElementById('astral-d16zk-project-library')?.outerHTML.slice(0,600),rows:document.getElementById('astral-d16zk-list')?.innerText,status:document.getElementById('astral-d16zk-status')?.textContent,owner:AstralMenuCore01.status().uiOwner})""")),flush=True)
-                raise
-            return row
         native_row=project_row(native_doc_id)
         with probe.expect_download() as downloaded:
             native_row.get_by_role("button",name="JSON",exact=True).click()
@@ -2038,8 +2061,7 @@ def exercise_approved_skin(context, asset):
         with probe.expect_file_chooser() as chooser:
             probe.locator("[data-command='project.import']").click()
         chooser.value.set_files({"name":"noppalauta-kaksi-noppaa.json","mimeType":"application/json","buffer":json.dumps(dual).encode("utf-8")})
-        probe.wait_for_function("async name=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name===name)",arg=dual["name"])
-        dual_id=probe.evaluate("async name=>(await AstralProjectLibraryD16ZK.list()).find(p=>p.name===name).id",dual["name"])
+        dual_id=wait_saved_project(dual["name"])
         dual_row=project_row(dual_id)
         with probe.expect_download() as downloaded:
             dual_row.get_by_role("button",name="JSON",exact=True).click()
