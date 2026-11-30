@@ -1037,6 +1037,9 @@ def exercise_approved_skin(context, asset):
                 probe.locator("#menu-core02-hints-toggle").uncheck()
                 probe.locator("#menu-core02-command-search").fill("kiertokeskus")
                 assert "camera.pivot" in probe.locator("#menu-core02-command-add").locator("option").evaluate_all("(xs)=>xs.map(x=>x.value)")
+                for keyword in ("keskipiste","keskus","XYZ"):
+                    probe.locator("#menu-core02-command-search").fill(keyword)
+                    assert "camera.pivot" in probe.locator("#menu-core02-command-add").locator("option").evaluate_all("(xs)=>xs.map(x=>x.value)")
                 probe.locator("#menu-core02-command-search").fill("")
                 probe.locator("#menu-core02-config-done").click()
                 assert probe.locator("#menu-core02-gesture-hint").count()==0

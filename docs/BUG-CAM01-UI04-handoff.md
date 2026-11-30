@@ -69,3 +69,6 @@ Add a very compact visible development status for every Astral project on the ex
 
 ## UI-WORKSPACE02a — run 546
 - Source-checks and integration build PASS. Browser test stopped at line 1001: old six-root loop expected the generic shared panel even for Esiasetukset. New approved direct catalog opens instead; no browser JS errors reported. Updated regression to verify five shared root toggles plus one real preset dialog, single close, canvas release, unchanged camera/world, in all six viewports. Also updated B-default route description assertions and added hint visibility round-trip. No application changes in this checkpoint; new browser run needed to confirm behaviour. Production untouched.
+
+## UI-WORKSPACE02b — run 548
+- Source/build PASS. PRESET-DIRECT01 and panel dismissal PASS portrait 393×873. Search failed at canonical Finnish 'kiertokeskus': the description contains inflected 'kiertokeskuksen', not the exact nominative substring. Added explicit FI/EN search aliases for pivot and actor selection, keeping existing command IDs; extended browser checks to 'keskipiste', 'keskus', 'XYZ'. All other tests remain enabled. Production untouched.

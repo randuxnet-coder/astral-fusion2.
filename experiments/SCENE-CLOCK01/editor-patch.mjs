@@ -1673,3 +1673,8 @@ patch('ui01c.js',[
 patch('index.html',[["[\"AstralPivotPrefs01\",\"astral.menuCore02.pivot.v1\"]","[\"AstralPivotPrefs01\",\"astral.menuCore02.pivot.v1\"],[\"AstralHintsPrefs01\",\"astral.menuCore02.hints.v1\"]"]]);
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('UI-WORKSPACE02 syntax PASS');
+
+// UI-WORKSPACE02b: canonical search terms supplement inflected Finnish help.
+patch('ui01c.js',[["[label(cmd),description(id),toolLocation(id)].join(' ').toLocaleLowerCase().includes(q)","[label(cmd),description(id),toolLocation(id),id==='camera.pivot'?tr('kiertokeskus keskipiste keskus','pivot center centre rotation center'):id==='camera.find'?tr('hahmon valinta hahmohaku','character selection actor finder'):''].join(' ').toLocaleLowerCase().includes(q)"]]);
+new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
+console.log('UI-WORKSPACE02b search aliases syntax PASS');
