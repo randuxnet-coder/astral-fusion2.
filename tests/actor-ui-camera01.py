@@ -2566,6 +2566,7 @@ def exercise_approved_skin(context, asset):
             actor_place.locator("#menu-core02-character-placement").wait_for(state="visible")
             assert not picker.is_visible()
             assert not actor_place.locator("[data-root='camera']").is_visible()
+            assert actor_place.evaluate("""()=>{const bar=document.getElementById('menu-core01-bar');return [...bar.children].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').map(e=>e.id).join('')==='menu-core02-character-placement'}"""),"ordinary dock controls must not remain beside placement row"
             assert actor_place.evaluate(api+".characterStatus()") is not None
             before_cancel=world_snapshot(actor_place)
             actor_place.locator("#menu-core02-place-x").fill("0.3")
@@ -2574,6 +2575,7 @@ def exercise_approved_skin(context, asset):
             actor_place.locator("#menu-core02-place-cancel").click()
             assert world_snapshot(actor_place)==before_cancel
             assert not actor_place.locator("#menu-core02-character-placement").is_visible()
+            assert actor_place.locator("[data-root='camera']").is_visible()
             print("UI-WORKSPACE03c PASS common picker lists static actors, add opens same native placement, controls and cancel",flush=True)
             print("UI-WORKSPACE03b PASS native preview/cancel, two independently committed rabbit groups, original editor",flush=True)
         finally:
