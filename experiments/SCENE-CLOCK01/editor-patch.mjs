@@ -1720,3 +1720,83 @@ patch('02cz-3d.js',[
 ]);
 new vm.Script(fs.readFileSync(dir+'02cz-3d.js','utf8'));
 console.log('UI-WORKSPACE03b shared character placement syntax PASS');
+
+// UI-WORKSPACE03c: common actor picker, native camera touch integration, single placement row.
+patch('02cz-3d.js',[
+  [
+    "function place01Pick(px,py){if(!place01Active())return false;",
+    "function place01Pick(px,py){if(!place01Active())return false;if(place01.general&&place01.mode==='absolute'){const ray=freeCam.ray(px,py),den=ray.dir[1],t=Math.abs(den)>1e-8?(place01.offset-ray.eye[1])/den:NaN;const q=Number.isFinite(t)&&t>0?ray.eye.map((v,i)=>v+t*ray.dir[i]):null;if(!q||Math.abs(q[0])>5||Math.abs(q[2])>5){place01.result=null;place01PreviewUpdate();return false;}return place01Set(q[0],q[2],place01.mode,place01.offset);}"
+  ],
+  [
+    "function d14cTerrainRay(px,py){",
+    "function d14cTerrainRay(px,py){\n if(place01?.general&&freeCam.scope()){const r=freeCam.ray(px,py);return {origin:r.eye,direction:r.dir};}"
+  ],
+  [
+    "return entries.filter(e=>e?.id&&bridge?.resolve?.(e.id)",
+    "const visible=entries.filter(e=>e?.id&&bridge?.resolve?.(e.id)"
+  ],
+  [
+    "&&bridge.resolve(e.id)?.name!=='Taikurin ovi');\n}",
+    "&&bridge.resolve(e.id)?.name!=='Taikurin ovi');\n if(!window.AstralMenuCorePilot)return visible;\n const ids=new Set(entries.map(e=>e.id));for(const e of bridge?.entities?.()||[]){if(ids.has(e.id))continue;const ps=e.indices.map(i=>strokes[i]);const first=ps[0],name=String(e.name||'');if(!first||!first.placeCharacterKind&&!e.dragon&&!/^(pupu|jänö|rabbit|taikuri|magician|apulainen|assistant|kissa|cat|sätkyukko|puppet|hai|shark|kyyhky|pigeon|katsoja|spectator)(?:\\s|$)/i.test(name))continue;if(!first.placeCharacterKind&&!e.dragon&&(!e.id.startsWith('group:')||e.count<2||/hattu|hat|ovi|door|talo|house/i.test(name)&&!/apulainen|assistant/i.test(name)))continue;visible.push({id:e.id,name,assetTag:first.placeCharacterKind||'',staticActor:true});}return visible;\n}"
+  ],
+  [
+    "const target=entries.find(e=>e?.id===d14Target);\n if(!target)return false;\n const parts=getParts(target.id);",
+    "const target=entries.find(e=>e?.id===d14Target)||d14Entries().find(e=>e.id===d14Target&&e.staticActor);\n if(!target)return false;\n const parts=target.staticActor?window.AstralAnimationBridge?.resolve(target.id)?.indices.map(i=>strokes[i]):getParts(target.id);"
+  ],
+  [
+    "if(sc?.enabled&&!sc.playing)window.AstralAnimator?.previewAt?.(sc.time);\n d14fHint.textContent=",
+    "if(d14Entries().some(e=>e.id===id&&e.staticActor))d14CameraOnFrame([],()=>[],Number(sc?.time)||0);else if(sc?.enabled&&!sc.playing)window.AstralAnimator?.previewAt?.(sc.time);\n d14fHint.textContent="
+  ],
+  [
+    "const add=d14fAction(d14fDrawer,en?'Add character':'Lisää hahmo',()=>{if(d14fDrawer.hidden)return;d14fButton.click();window.AstralAnimator?.openCharacterLibrary?.();});add.id='astral-viewer-add-character';",
+    "const add=d14fAction(d14fDrawer,en?'Add character':'Lisää hahmo',()=>{if(d14fDrawer.hidden)return;d14fShowCatalog();});add.id='astral-viewer-add-character';"
+  ],
+  [
+    "function d14fChoices(){",
+    "let d14fCatalog=null;\nfunction d14fShowCatalog(){\n if(!d14fCatalog){d14fCatalog=document.createElement('section');d14fCatalog.id='astral-character-catalog';d14fDrawer.append(d14fCatalog);}\n d14fCatalog.replaceChildren();d14fCatalog.hidden=false;\n const heading=document.createElement('p');heading.textContent=en?'Choose a character to place':'Valitse sijoitettava hahmo';d14fCatalog.append(heading);\n for(const item of window.AstralPlace01Native?.characterCatalog?.()||[]){\n  const b=d14fAction(d14fCatalog,en?item.en:item.fi,()=>{\n   d14fDrawer.hidden=true;d14fButton.setAttribute('aria-expanded','false');\n   if(window.AstralPlace01Native.startCharacter(item.id)){d14fCatalog.hidden=true;window.AstralMenuCore01?.refreshPlacement?.();}\n   else{d14fDrawer.hidden=false;d14fButton.setAttribute('aria-expanded','true');d14fHint.textContent=en?'Finish editing or stop playback first.':'Viimeistele muokkaus tai pysäytä toisto ensin.';}\n  });b.dataset.characterKind=item.id;b.disabled=!item.ready;\n }\n return true;\n}\nfunction d14fOpenCatalog(){if(!window.AstralMenuCorePilot)return false;d14fDrawer.hidden=false;d14fButton.setAttribute('aria-expanded','true');d14fChoices();return d14fShowCatalog();}\nfunction d14fChoices(){"
+  ],
+  [
+    "const old=d14fSelect.value,available=window.AstralViewModesD14A?.status?.().available||[];",
+    "const old=d14fSelect.value,available=window.AstralViewModesD14A?.status?.().available||[];if(d14fCatalog)d14fCatalog.hidden=true;"
+  ],
+  [
+    "const d14fModes=d14fRow();",
+    "const d14fModes=d14fRow();\nif(window.AstralMenuCorePilot){const focus=d14fAction(d14fModes,en?'Focus':'Kohdista',()=>{const id=d14fSelect.value;if(!id||!window.AstralAnimationBridge?.selectActor?.(id)||!d14mFocus()){d14fHint.textContent=en?'Choose a character first.':'Valitse ensin hahmo.';return;}d14fDrawer.hidden=true;d14fButton.setAttribute('aria-expanded','false');});focus.id='astral-viewer-focus-character';}"
+  ],
+  [
+    "version:'D14f',focusHole:d14fFocusHole,selectViewer:d14fSelectViewer,",
+    "version:'D14f',focusHole:d14fFocusHole,selectViewer:d14fSelectViewer,openCharacterLibrary:d14fOpenCatalog,"
+  ],
+  [
+    "const actorId=\"place-actor-\"+crypto.randomUUID(),actorName=place01.general?",
+    "const general=!!place01.general,actorId=\"place-actor-\"+crypto.randomUUID(),actorName=place01.general?"
+  ],
+  [
+    "place01f3bPreferred=actorId;place01FinishView();place01=null;changed();n3Update();sh01Refresh();return true;",
+    "place01f3bPreferred=actorId;place01FinishView();place01=null;changed();n3Update();sh01Refresh();if(general){const actor=window.AstralAnimationBridge?.selection?.();if(actor?.id){d14fChoices();d14fSelect.value=actor.id;}}return true;"
+  ],
+  [
+    "function place01CharacterPreview(){",
+    "function place01CharacterStatus(){return place01?.general&&place01Active()?place01Status():null;}\nfunction place01CharacterPreview(){"
+  ],
+  [
+    "characterPreview:place01CharacterPreview,pick:",
+    "characterPreview:place01CharacterPreview,characterStatus:place01CharacterStatus,pick:"
+  ]
+]);
+patch('ui01c.js',[
+  [
+    "if(id==='models.character')return window.AstralAnimator?.openCharacterLibrary?()=>window.AstralAnimator.openCharacterLibrary():null;",
+    "if(id==='models.character')return window.AstralRabbitViewD14F?.openCharacterLibrary?()=>window.AstralRabbitViewD14F.openCharacterLibrary():null;"
+  ],
+  [
+    "function refreshState(){",
+    "let placementRow=null,placementMarker=null,placementKey='',placementControls=null;\n function refreshPlacement(){\n  const api=window.AstralPlace01Native,s=api?.characterStatus?.();\n  if(!s){if(placementRow){placementRow.hidden=true;placementMarker.hidden=true;}bar.classList.remove('menu-core02-placing');placementKey='';return;}\n  if(!placementRow){\n   placementRow=el('section','menu-core02-character-placement');placementRow.setAttribute('aria-label',tr('Hahmon sijoitus','Character placement'));\n   placementMarker=el('span','menu-core02-placement-cross');placementMarker.setAttribute('aria-hidden','true');document.body.append(placementMarker);\n   const cancel=button('menu-core02-place-cancel',tr('Peruuta','Cancel'),()=>{api.cancel();refreshPlacement();refreshState();});\n   const confirm=button('menu-core02-place-confirm',tr('Vahvista','Confirm'),()=>{if(api.commit()){refreshPlacement();refreshState();}else message(tr('Sijoituspiste ei kelpaa.','Invalid placement point.'));});\n   const camera=button('menu-core02-place-camera',tr('Kamera','Camera'),()=>{const v=api.characterStatus();if(v)api.cameraMode(!v.cameraMode);refreshPlacement();});\n   const fields={};for(const [key,name,min,max,step] of [['x','X',-5,5,.05],['z','Z',-5,5,.05],['offset','Y',-2,2,.05],['scale',tr('Koko','Size'),.1,3,.05],['angle',tr('Suunta','Heading'),-180,180,1]]){\n    const l=el('label',null,name),input=el('input','menu-core02-place-'+key);input.type='number';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',name);input.onchange=()=>{const v=api.characterStatus(),n=Number(input.value);if(!v||input.value===''||!Number.isFinite(n))return;if(key==='scale'||key==='angle')api.transform(key==='angle'?[v.angles[0],n,v.angles[2]]:v.angles,key==='scale'?n:v.scale);else api.set(key==='x'?n:v.x,key==='z'?n:v.z,v.mode,key==='offset'?n:v.offset);refreshPlacement();};l.append(input);fields[key]=input;\n   }\n   const output=el('output','menu-core02-place-info');output.setAttribute('aria-live','polite');placementRow.append(cancel,confirm,camera,...Object.values(fields).map(input=>input.parentElement),output);bar.append(placementRow);placementControls={confirm,camera,fields,output};\n   const css=el('style','menu-core02-placement-css');css.textContent='#menu-core02-bar.menu-core02-placing>*:not(#menu-core02-character-placement){display:none!important}#menu-core02-character-placement{display:flex;flex:0 0 auto;align-items:center;gap:4px;height:44px;white-space:nowrap}#menu-core02-character-placement[hidden],#menu-core02-placement-cross[hidden]{display:none!important}#menu-core02-character-placement label{display:flex;align-items:center;gap:3px;font-size:12px}#menu-core02-character-placement input{width:64px;min-height:36px;background:#213b51;color:#fff0d0;border:1px solid #a78e60;border-radius:4px}#menu-core02-place-info{font-size:12px;padding:0 6px}#menu-core02-placement-cross{position:fixed;z-index:2000;pointer-events:none;width:24px;height:24px;border:1px solid #ffdb73;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 4px #000}#menu-core02-placement-cross:before,#menu-core02-placement-cross:after{content:\"\";position:absolute;background:#ffdb73;left:50%;top:50%;transform:translate(-50%,-50%)}#menu-core02-placement-cross:before{width:32px;height:2px}#menu-core02-placement-cross:after{width:2px;height:32px}';document.head.append(css);\n  }\n  bar.classList.add('menu-core02-placing');placementRow.hidden=false;placementMarker.hidden=!s.screen;if(s.screen){placementMarker.style.left=s.screen.x+'px';placementMarker.style.top=s.screen.y+'px';}\n  const {confirm,camera,fields,output}=placementControls;camera.textContent=s.cameraMode?tr('Sijoita','Place'):tr('Kamera','Camera');camera.setAttribute('aria-pressed',String(s.cameraMode));\n  const values={x:s.x,z:s.z,offset:s.offset,scale:s.scale,angle:s.angles[1]};for(const [k,v] of Object.entries(values))if(document.activeElement!==fields[k])fields[k].value=String(Math.round(v*100)/100);\n  const key=JSON.stringify([s.kind,s.result,s.angles,s.scale]);if(key!==placementKey){placementKey=key;const p=api.characterPreview();confirm.disabled=!p;output.textContent=p?tr('Esikatselu · ','Preview · ')+p.name:tr('Ei kelvollista sijoituspistettä','No valid placement point');}\n }\n function refreshState(){\n  refreshPlacement();"
+  ],
+  [
+    "{openHeader,commandDescription:description,workspaceProfile:",
+    "{openHeader,refreshPlacement,commandDescription:description,workspaceProfile:"
+  ]
+]);
+for(const name of ['02cz-3d.js','ui01c.js'])new vm.Script(fs.readFileSync(dir+name,'utf8'));
+console.log('UI-WORKSPACE03c actor picker and placement controls syntax PASS');

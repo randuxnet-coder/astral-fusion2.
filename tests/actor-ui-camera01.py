@@ -2555,6 +2555,26 @@ def exercise_approved_skin(context, asset):
             actors=actor_place.evaluate("""()=>AstralAnimationBridge.entities().filter(e=>e.name==='Pupu')""")
             assert len(actors)==2 and actors[0]["id"]!=actors[1]["id"],actors
             assert not actor_place.evaluate("AstralActorUiCamera01.status().placement")
+            actor_place.locator("[data-root='camera']").click()
+            actor_place.locator("[data-command='camera.find']").click()
+            picker=actor_place.locator("#astral-viewer-drawer-d14f")
+            picker.wait_for(state="visible")
+            options=picker.locator("#astral-viewer-select-d14f option").evaluate_all("(xs)=>xs.map(x=>x.value)")
+            assert all(a["id"] in options for a in actors),options
+            picker.locator("#astral-viewer-add-character").click()
+            picker.locator("[data-character-kind='rabbit']").click()
+            actor_place.locator("#menu-core02-character-placement").wait_for(state="visible")
+            assert not picker.is_visible()
+            assert not actor_place.locator("[data-root='camera']").is_visible()
+            assert actor_place.evaluate(api+".characterStatus()") is not None
+            before_cancel=world_snapshot(actor_place)
+            actor_place.locator("#menu-core02-place-x").fill("0.3")
+            actor_place.locator("#menu-core02-place-x").press("Tab")
+            assert abs(actor_place.evaluate(api+".characterStatus().x")-0.3)<1e-6
+            actor_place.locator("#menu-core02-place-cancel").click()
+            assert world_snapshot(actor_place)==before_cancel
+            assert not actor_place.locator("#menu-core02-character-placement").is_visible()
+            print("UI-WORKSPACE03c PASS common picker lists static actors, add opens same native placement, controls and cancel",flush=True)
             print("UI-WORKSPACE03b PASS native preview/cancel, two independently committed rabbit groups, original editor",flush=True)
         finally:
             actor_place.close()
