@@ -66,3 +66,6 @@ Add a very compact visible development status for every Astral project on the ex
 ## UI-WORKSPACE02 — 30.11.2026
 - Run 544 source-checks PASS, integration-build FAIL: native clock had already inserted importOpening09 into animator API anchor. Corrected exact anchor; no browser test yet.
 - Approved visible long-press hints in A/B/title normal menus and configuration; general hints toggle stored separately across project contexts, per-tool descriptions remain. Search added over registered names, descriptions and use locations; existing command IDs retained. Still open: complete actor catalog + safe preview placement, exhaustive tool inventory, settings export/import, physical test. Production untouched.
+
+## UI-WORKSPACE02a — run 546
+- Source-checks and integration build PASS. Browser test stopped at line 1001: old six-root loop expected the generic shared panel even for Esiasetukset. New approved direct catalog opens instead; no browser JS errors reported. Updated regression to verify five shared root toggles plus one real preset dialog, single close, canvas release, unchanged camera/world, in all six viewports. Also updated B-default route description assertions and added hint visibility round-trip. No application changes in this checkpoint; new browser run needed to confirm behaviour. Production untouched.

@@ -993,14 +993,26 @@ def exercise_approved_skin(context, asset):
                 probe.wait_for_function("document.getElementById('menu-core01-panel').open && document.getElementById('astral-3d-canvas').inert")
                 button.tap()
                 probe.wait_for_function("!document.getElementById('menu-core01-panel').open && !document.getElementById('astral-3d-canvas').inert")
-            # All six roots toggle via the same real opener, and switching A to
-            # Muokkaa must select the other opener even though they share a root ID.
-            for root in ("camera","edit","models","animate","presets","project"):
+            # Five shared roots toggle; the preset root directly opens the native catalog.
+            # Switching A to Muokkaa must still distinguish the two openers.
+            for root in ("camera","edit","models","animate","project"):
                 opener=probe.locator("[data-root='"+root+"']")
                 opener.tap()
                 probe.wait_for_function("document.getElementById('menu-core01-panel').open && document.getElementById('astral-3d-canvas').inert")
                 opener.tap()
                 probe.wait_for_function("!document.getElementById('menu-core01-panel').open && !document.getElementById('astral-3d-canvas').inert")
+            preset_before=world_snapshot(probe)
+            preset_camera=probe.evaluate("AstralBoard3D.getStatus().camera")
+            probe.locator("[data-root='presets']").tap()
+            probe.locator("#astral-preset-dialog").wait_for(state="visible")
+            assert not probe.locator("#menu-core01-panel").is_visible()
+            assert probe.locator("dialog[open]").count()==1
+            assert probe.locator("#astral-preset-close").is_visible()
+            probe.locator("#astral-preset-close").tap()
+            probe.wait_for_function("!document.getElementById('astral-preset-dialog').open && !document.getElementById('astral-3d-canvas').inert")
+            assert world_snapshot(probe)==preset_before
+            assert probe.evaluate("AstralBoard3D.getStatus().camera")==preset_camera
+            print("PRESET-DIRECT01 PASS one actual catalog, one close, unchanged world "+str((w,h)),flush=True)
             probe.locator("#menu-core02-left").tap()
             probe.locator("[data-root='edit']").tap()
             assert probe.locator("#menu-core01-panel").is_visible()
@@ -1026,12 +1038,15 @@ def exercise_approved_skin(context, asset):
                 probe.locator("#menu-core02-command-search").fill("kiertokeskus")
                 assert "camera.pivot" in probe.locator("#menu-core02-command-add").locator("option").evaluate_all("(xs)=>xs.map(x=>x.value)")
                 probe.locator("#menu-core02-command-search").fill("")
+                probe.locator("#menu-core02-config-done").click()
+                assert probe.locator("#menu-core02-gesture-hint").count()==0
+                probe.locator("#menu-core02-config").click()
+                assert not probe.locator("#menu-core02-hints-toggle").is_checked()
                 probe.locator("#menu-core02-hints-toggle").check()
                 assert probe.evaluate("""()=>{const ids=[...document.querySelectorAll('[data-description-for]')].map(e=>e.dataset.descriptionFor).concat([...document.getElementById('menu-core02-command-add').options].map(e=>e.value));return new Set(ids).size===41&&ids.every(id=>AstralMenuCore01.commandDescription(id).length>10)}""")
                 probe.locator("#menu-core02-command-add").select_option("camera.pivot")
                 assert "XYZ" in probe.locator("#menu-core02-command-preview").inner_text()
-                probe.locator("#menu-core02-command-add").select_option("animate.route")
-                assert "Valitse hahmo" in probe.locator("#menu-core02-command-preview").inner_text()
+                assert "Valitse hahmo" in probe.locator("[data-description-for='animate.route']").inner_text()
                 probe.locator("#menu-core02-command-add").select_option("camera.reset")
                 probe.locator("#menu-core02-add").click()
                 probe.locator("#menu-core02-config-done").click()
@@ -1089,8 +1104,7 @@ def exercise_approved_skin(context, asset):
         assert probe.locator("[data-command='camera.views']").inner_text()=="Oma näkymä"
         assert probe.locator("#menu-core02-config").inner_text()=="Edit toolbar"
         probe.locator("#menu-core02-config").click()
-        probe.locator("#menu-core02-command-add").select_option("animate.route")
-        assert "Select a character" in probe.locator("#menu-core02-command-preview").inner_text()
+        assert "Select a character" in probe.locator("[data-description-for='animate.route']").inner_text()
         assert probe.locator("#menu-core02-add").inner_text()=="Add"
         assert probe.locator("#menu-core02-defaults").inner_text()=="Restore defaults"
         probe.locator("#menu-core02-defaults").click()
