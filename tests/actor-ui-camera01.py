@@ -2528,6 +2528,37 @@ def exercise_approved_skin(context, asset):
             finally:
                 direct.close()
 
+        # Reuse the native shark-tested placement transaction in an ordinary isolated board.
+        actor_place=isolated.new_page()
+        try:
+            actor_place.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
+            actor_place.wait_for_function("window.AstralMenuCore01?.status().uiOwner==='canvas' && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+            api="AstralPlace01Native"
+            initial=world_snapshot(actor_place)
+            catalog=actor_place.evaluate(api+".characterCatalog()")
+            assert set(x["id"] for x in catalog if x["ready"]) >= {"rabbit","assistant","magician","dragon"},catalog
+            assert actor_place.evaluate(api+".startCharacter('rabbit')")
+            assert actor_place.evaluate(api+".set(0,0,'absolute',0)")
+            assert actor_place.evaluate(api+".transform([0,45,0],0.7)")
+            preview=actor_place.evaluate(api+".characterPreview()")
+            assert preview and preview["parts"]>0 and abs(preview["bounds"]["min"][1])<1e-6,preview
+            assert actor_place.evaluate("AstralActorUiCamera01.status().placement")
+            assert world_snapshot(actor_place)==initial
+            assert actor_place.evaluate(api+".cancel()")
+            assert actor_place.evaluate(api+".status()") is None
+            assert world_snapshot(actor_place)==initial
+            for x in (-0.8,0.8):
+                assert actor_place.evaluate(api+".startCharacter('rabbit')")
+                assert actor_place.evaluate("(x)=>AstralPlace01Native.set(x,0,'absolute',0)",x)
+                assert actor_place.evaluate(api+".commit()")
+                assert actor_place.evaluate(api+".status()") is None
+            actors=actor_place.evaluate("""()=>AstralAnimationBridge.entities().filter(e=>e.name==='Pupu')""")
+            assert len(actors)==2 and actors[0]["id"]!=actors[1]["id"],actors
+            assert not actor_place.evaluate("AstralActorUiCamera01.status().placement")
+            print("UI-WORKSPACE03b PASS native preview/cancel, two independently committed rabbit groups, original editor",flush=True)
+        finally:
+            actor_place.close()
+
         exercise_maintenance_identity(isolated)
         exercise_canonical_maintenance_route(isolated)
         assert not errors,errors

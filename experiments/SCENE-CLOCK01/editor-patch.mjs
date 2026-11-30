@@ -1686,3 +1686,37 @@ patch('index.html',[["<script id=\"menu-core02-workspace-preferences\">","<scrip
 patch('02cz-3d.js',[["visible:()=>pivotVisible,toggle:()=>{","visible:()=>pivotVisible,set:v=>{pivotVisible=v===true;n35PivotRender();return pivotVisible;},toggle:()=>{"]]);
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));new vm.Script(fs.readFileSync(dir+'02cz-3d.js','utf8'));
 console.log('UI-WORKSPACE03a portable preferences syntax PASS');
+
+// UI-WORKSPACE03b: reuse the existing placement state, transform, preview triangles and commit.
+patch('02cz-3d.js',[
+  [
+    "function place01Active(){return !!place01&&place01Enabled()&&active;}",
+    "function place01Active(){return !!place01&&active&&(place01.general?place01GeneralAllowed():place01Enabled());}\nfunction place01CharacterCatalog(){\n const api=window.AstralAttachmentD08a,city=window.AstralCity,assistant=window.AstralAssistantD16L;\n return [\n  {id:'rabbit',fi:'Pupu',en:'Rabbit',scale:1,ready:typeof city?.rabbit==='function'},\n  {id:'assistant',fi:'Taikurin apulainen',en:'Magician assistant',scale:1,ready:typeof assistant?.makeParts==='function'},\n  {id:'magician',fi:'Taikuri',en:'Magician',scale:1,ready:!!api?.magician&&!!window.AstralRider01f3},\n  {id:'dragon',fi:'Lohikäärme',en:'Dragon',scale:.45,ready:typeof window.AstralDragonParts==='function'}\n ];\n}\nfunction place01GeneralAllowed(){\n return active&&stage.dataset.view==='3d'&&window.AstralMenuCorePilot===true&&window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralPreviewStorageUI03b?.isolated===true&&!sh01Test()&&!window.AstralBasementD15A?.active?.()&&!window.AstralMagicHouseD15B?.active?.();\n}\nfunction place01StartCharacter(kind){\n if(place01||!place01GeneralAllowed()||window.AstralAnimator?.scene?.().playing||actorUiToolOwnsPointer()||window.AstralMenuCore01?.status?.().transaction)return false;\n const entry=place01CharacterCatalog().find(x=>x.id===kind&&x.ready);\n if(!entry||!window.AstralPlace01Views||!window.AstralPlace01Transform)return false;\n const name=en?entry.en:entry.fi;\n let parts;\n try{\n  if(kind==='rabbit'||kind==='assistant'){\n   const raw=kind==='rabbit'?window.AstralCity.rabbit(en):window.AstralAssistantD16L.makeParts(false);\n   parts=window.AstralCity.geometry(raw,name);\n   for(const p of parts)if(p.shape==='sphere')p.skin=window.AstralSkin.fit(p,'solid');\n  }else parts=place01Factory(kind);\n }catch{return false;}\n if(!parts?.length||strokes.length+parts.length>2048)return false;\n const x=Math.max(-4,Math.min(4,cameraFocus[0])),z=Math.max(-4,Math.min(4,cameraFocus[2])),mode=window.AstralTerrainD14B?.status?.().visible?'ground':'absolute';\n const result=place01Resolve(x,z,mode,0);if(!result)return false;\n place01={general:true,characterName:name,x,z,mode,offset:0,result,kind,angles:[0,0,0],scale:entry.scale,error:'',parts,aim:false,magnet:false,snapKind:'',views:window.AstralPlace01Views.create(place01PreferredView),cameraMode:false};\n place01PreviewUpdate();return true;\n}\nfunction place01CharacterPreview(){\n if(!place01?.general)return null;\n const out=place01Plan();if(!out)return null;\n return {kind:place01.kind,name:place01.characterName,parts:out.parts.length,support:out.plan.support.slice(),bounds:out.plan.points.reduce((box,ps)=>{for(const q of ps)for(let k=0;k<3;k++){box.min[k]=Math.min(box.min[k],q[k]);box.max[k]=Math.max(box.max[k],q[k]);}return box;},{min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]})};\n}"
+  ],
+  [
+    "function place01Model(kind){\n if(!place01Active()",
+    "function place01Model(kind){\n if(place01?.general)return false;\n if(!place01Active()"
+  ],
+  [
+    "const actorId=\"place-actor-\"+crypto.randomUUID(),actorName=({",
+    "const actorId=\"place-actor-\"+crypto.randomUUID(),actorName=place01.general?place01.characterName:({"
+  ],
+  [
+    "placeActorId:actorId,placeActorName:actorName,plane:planeId,points:plan.points[i].map(q=>q.slice())",
+    "placeActorId:actorId,placeActorName:actorName,...(place01.general?{actorName,placeCharacterKind:place01.kind}:{}),plane:planeId,points:plan.points[i].map(q=>q.slice())"
+  ],
+  [
+    "window.AstralPlace01Native=Object.freeze({mountTargets:",
+    "window.AstralPlace01Native=Object.freeze({characterCatalog:place01CharacterCatalog,startCharacter:place01StartCharacter,characterPreview:place01CharacterPreview,pick:place01Pick,mountTargets:"
+  ],
+  [
+    "place:window.AstralAnimator?.scene?.().mode==='place',",
+    "place:window.AstralAnimator?.scene?.().mode==='place'||!!place01?.general,"
+  ],
+  [
+    "placement:window.AstralAnimator?.scene?.().mode==='place'})",
+    "placement:window.AstralAnimator?.scene?.().mode==='place'||!!place01?.general})"
+  ]
+]);
+new vm.Script(fs.readFileSync(dir+'02cz-3d.js','utf8'));
+console.log('UI-WORKSPACE03b shared character placement syntax PASS');
