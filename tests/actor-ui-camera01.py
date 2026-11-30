@@ -2233,6 +2233,42 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("AstralAnimationBridge.entities().map(e=>e.count).sort((a,b)=>a-b)")==[25,42]
         assert probe.evaluate("AstralDiceTerrain01.status().dual && AstralDiceTerrain01.status().faces.length===64")
         assert probe.evaluate("AstralAnimator.scene().entries.length===2 && AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)===30")
+        # CAMERA-PERF01: same real dual preset, actual touches, four cases.
+        # Absolute timings are diagnostic (runner/GPU not physical phone).
+        # Require camera movement and real measurements, not a fabricated FPS target.
+        probe.locator("#astral-anim-stop").click()
+        perf_client=isolated.new_cdp_session(probe)
+        for playing,aux in ((False,False),(False,True),(True,False),(True,True)):
+            if probe.evaluate("AstralAnimator.scene().playing")!=playing:
+                probe.locator("#astral-anim-play").click()
+            probe.wait_for_function("v=>AstralAnimator.scene().playing===v",arg=playing)
+            if probe.evaluate("AstralMiniView01.status().open")!=aux:
+                probe.locator("#rabbit").click()
+            probe.wait_for_function("v=>AstralMiniView01.status().visible===v",arg=aux)
+            probe.wait_for_function("AstralFreeCam01.status().ready")
+            pos=straight_gesture(probe)
+            x,y=pos["x"],pos["y"]
+            before=probe.evaluate("AstralFreeCam01.status()")
+            clock_before=probe.evaluate("AstralAnimator.scene().time")
+            probe.evaluate("AstralCameraPerf01.begin()")
+            touch(perf_client,"touchStart",(x,y))
+            for k in range(1,7):
+                touch(perf_client,"touchMove",(x+k*9,y))
+                probe.wait_for_timeout(45)
+            touch(perf_client,"touchEnd")
+            probe.wait_for_timeout(230)
+            data=probe.evaluate("AstralCameraPerf01.end()")
+            after=probe.evaluate("AstralFreeCam01.status()")
+            clock_after=probe.evaluate("AstralAnimator.scene().time")
+            assert abs(after["yaw"]-before["yaw"])>.02 and abs(after["roll"])<1e-8,(before,after)
+            assert data["inputs"]>=1 and data["draw"]["count"]>=1 and data["response"]["count"]>=1,data
+            if playing:
+                assert data["build"]["count"]>=1 and clock_after>clock_before,(data,clock_before,clock_after)
+            else:
+                assert abs(clock_after-clock_before)<1e-7
+            print("CAMERA-PERF01 MEASURE "+json.dumps({"playing":playing,"aux":aux,**data}),flush=True)
+        probe.locator("#astral-mini-close").click()
+        print("CAMERA-PERF01 PASS all four actual touch/animation states",flush=True)
         probe.locator("#astral-anim-stop").click()
         probe.locator("[data-root='animate']").click()
         probe.locator("[data-command='animate.workspace']").click()

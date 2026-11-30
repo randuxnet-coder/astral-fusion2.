@@ -78,3 +78,7 @@ Käyttäjän hyväksymä vaatimus 30.11.2026. Koskee noppatestiä ja jatkossa va
 
 ## DICE-DUAL-PRESET01c
 - Ajo 518 https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46392790358: DICE-DUAL01 ja DICE-DUAL02 PASS; uusi esiasetuksen käynnistystesti aikakatkaisu. Lähdekoodivirhe: AstralAnimator.scene() ei palauta routes-kenttää; D07a omistaa reitit. Korjattu valmiustarkistus käyttämään AstralRoutesD07a.list/get ja varmistamaan kahden reitin omistajat, kytkentä ja pisteet. Testiin lisätty virheen tiladiagnostiikka. Käynnistys vielä varmennettava. UI04 jatkosuunnitelma docs/BUG-CAM01-UI04-handoff.md.
+
+## CAMERA-PERF01 — 30.11.2026
+- Ajo 520 https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46397009101: DICE-DUAL-PRESET01 PASS, CAMERA-SET01 PASS, STAB-TEST01 PASS. T3 ohitettu. Kahden nopan esiasetus hyväksytty automaattitestissä.
+- Mittaa hyväksytyssä 67-osaisessa esiasetuksessa todelliset kosketukset neljällä toisto/apuikkuna-yhdistelmällä. Rajattu opt-in CPU-profilointi: geometrian rakentamisen kesto, draw-komentojen CPU-kesto, piirtojen välit, kameran päivityksestä piirron CPU-loppuun kuluva aika. Mittaus ei väitä GPU:n valmistumista, todellista FPS:ää tai fyysisen laitteen touch-to-photon-viivettä. Vertailu vain saman ajon olosuhteissa. Pienennetty apuikkunan tarpeettomia DOM-kirjoituksia säilyttäen kuvakulma, magneetit, yhteinen geometria. Muut optimoinnit vasta tulosten pohjalta. Puhelimen tahmeus ei ole vielä todettu korjatuksi.

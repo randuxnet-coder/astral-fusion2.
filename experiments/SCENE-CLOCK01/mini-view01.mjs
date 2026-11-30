@@ -34,7 +34,7 @@ export function miniViewRuntime(){
   box.w=clamp(box.w,Math.min(190,r.width-8),r.width-8);
   box.h=clamp(box.h,Math.min(155,r.height-8),r.height-8);
   box.x=clamp(box.x,4,r.width-box.w-4);box.y=clamp(box.y,4,r.height-box.h-4);
-  Object.assign(root.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
+  const next={left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'};for(const [k,v] of Object.entries(next))if(root.style[k]!==v)root.style[k]=v;
   return true;
  }
  function update(){
@@ -44,13 +44,15 @@ export function miniViewRuntime(){
   if(!show){closePopup();return false;}
   if(freeCam.settings().horizon)perspective.roll=0;
   const m=mode();
-  heading.textContent=tr('Apuikkuna','Auxiliary view')+' · '+(m==='2d'?'2D':'3D');
-  directionButton.hidden=m!=='2d';
+  const label=tr('Apuikkuna','Auxiliary view')+' · '+(m==='2d'?'2D':'3D');if(heading.textContent!==label)heading.textContent=label;
+  if(directionButton.hidden!==(m!=='2d'))directionButton.hidden=m!=='2d';
+  const state=b13cState();
   for(const name of ['A','B']){
-   const state=b13cState();anchorButtons[name].setAttribute('aria-pressed',String(state.selecting===name));
-   anchorButtons[name].textContent=name+(state[name]?.locked?' 🔒':'');
+   const pressed=String(state.selecting===name),txt=name+(state[name]?.locked?' 🔒':'');
+   if(anchorButtons[name].getAttribute('aria-pressed')!==pressed)anchorButtons[name].setAttribute('aria-pressed',pressed);
+   if(anchorButtons[name].textContent!==txt)anchorButtons[name].textContent=txt;
   }
-  rabbit?.setAttribute('aria-expanded',String(open));
+  if(rabbit?.getAttribute('aria-expanded')!==String(open))rabbit?.setAttribute('aria-expanded',String(open));
   return true;
  }
  function closePopup(){if(popup){popup.hidden=true;popup.replaceChildren();}choice=null;}

@@ -1415,3 +1415,28 @@ patch('d16zk-project-library.js',[["const title=document.createElement('span');t
 
 // CAMERA-SET01: the existing camera menu owns these settings, no second dialog.
 patch('ui01c.js',[["  if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'","  if(state.panel==='camera'&&!activeHeader&&window.AstralFreeCam01?.scope?.())window.AstralFreeCam01.renderSettings(list);\n  if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'"]]);
+
+// CAMERA-PERF01: opt-in, bounded CPU timings on the real native build/draw path.
+// A completed draw is CPU submission, NOT GPU completion or touch-to-photon.
+{
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const replace=(before,after)=>{assert.equal(source.split(before).length,2,'CAMERA-PERF01 '+before);source=source.replace(before,()=>after);};
+ replace('function buildGeometry(){',`var cameraPerfSession=null;
+ function cameraPerfMeasure(key,fn){
+  const m=cameraPerfSession;if(!m)return fn();
+  const start=performance.now();try{return fn();}finally{const end=performance.now();if(m[key].length<512)m[key].push(end-start);
+   if(key==='draw'){if(m.lastDraw!==null&&m.gaps.length<512)m.gaps.push(end-m.lastDraw);m.lastDraw=end;if(m.pending!==null&&m.response.length<512){m.response.push(end-m.pending);m.pending=null;}}
+  }
+ }
+ function cameraPerfSummary(values){const sorted=values.slice().sort((a,b)=>a-b);return {count:sorted.length,median:sorted.length?sorted[Math.floor((sorted.length-1)*.5)]:null,p95:sorted.length?sorted[Math.floor((sorted.length-1)*.95)]:null,max:sorted.length?sorted.at(-1):null};}
+ if(window.AstralMenuCorePilot)window.AstralCameraPerf01=Object.freeze({
+  begin:()=>{cameraPerfSession={start:performance.now(),build:[],draw:[],gaps:[],response:[],pending:null,lastDraw:null,inputs:0};return true;},
+  input:()=>{const m=cameraPerfSession;if(m){m.inputs++;if(m.pending===null)m.pending=performance.now();}},
+  end:()=>{const m=cameraPerfSession;cameraPerfSession=null;if(!m)return null;return {duration:performance.now()-m.start,inputs:m.inputs,build:cameraPerfSummary(m.build),draw:cameraPerfSummary(m.draw),gaps:cameraPerfSummary(m.gaps),response:cameraPerfSummary(m.response)};}
+ });
+ function buildGeometry(){return cameraPerfMeasure('build',buildGeometryNative);}
+ function buildGeometryNative(){`);
+ replace('function draw(){','function draw(){return cameraPerfMeasure("draw",drawNative);}\nfunction drawNative(){');
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('CAMERA-PERF01 bounded native CPU timing hooks');
+}

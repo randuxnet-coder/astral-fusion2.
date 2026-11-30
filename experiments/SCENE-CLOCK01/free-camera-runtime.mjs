@@ -84,7 +84,7 @@ export function freeCameraRuntime(){
   if(prefs.mode==='orbit'){next.distance=Math.max(.12,Math.min(250,p.distance*Math.exp(-z)));next.eye=state(next).eye;}
   return next;
  }
- function apply(p){if(![p.yaw,p.pitch,p.roll,...p.focus,...p.eye].every(Number.isFinite))return false;cameraStopTween();yaw=p.yaw;pitch=p.pitch;roll=prefs.horizon?0:p.roll;cameraFocus=p.focus;cameraDistance=p.distance;cameraEyePosition=p.eye;cameraTravelActive=true;schedule();return true;}
+ function apply(p){if(![p.yaw,p.pitch,p.roll,...p.focus,...p.eye].every(Number.isFinite))return false;cameraStopTween();yaw=p.yaw;pitch=p.pitch;roll=prefs.horizon?0:p.roll;cameraFocus=p.focus;cameraDistance=p.distance;cameraEyePosition=p.eye;cameraTravelActive=true;window.AstralCameraPerf01?.input?.();schedule();return true;}
  function projectPose(p,q,r){const v=M.project(state(p),q,3.2*p.zoom,r.width/r.height);return v?{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2,depth:3.6-v.near}:{x:NaN,y:NaN,depth:3.6};}
  function ray(x,y){const r=canvas.getBoundingClientRect(),s=state(pose());return {eye:s.eye,dir:M.ray(s,2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height,3.2*zoom,r.width/r.height)};}
  function worldPointAt(e){const p=activePlane(),n=M.basis(p.yaw,p.pitch).back,{eye,dir}=ray(e.clientX,e.clientY),anchor=cameraTravelActive?cameraDrawOrigin:[0,0,0],den=M.dot(n,dir);const t=Math.abs(den)<.08?cameraDistance:((p.id%25)*.003+M.dot(n,anchor)-M.dot(n,eye))/den;return eye.map((v,i)=>+(v+t*dir[i]).toFixed(5));}
