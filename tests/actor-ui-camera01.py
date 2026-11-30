@@ -2586,6 +2586,41 @@ def exercise_approved_skin(context, asset):
                 actor_place.locator("[data-command='camera.find']").click()
                 picker.wait_for(state="visible")
             print("UI-WORKSPACE03e PASS automatic native selection and independent static character focus",flush=True)
+            # Static actors must use actual native XYZ geometry without animation entries.
+            assert not set(placed_ids).intersection(actor_place.evaluate("AstralAnimator.scene().entries.map(e=>e.id)"))
+            scene_time=actor_place.evaluate("AstralAnimator.scene().time")
+            positions={}
+            for target in placed_ids:
+                for mode,label in (("follow","Seuraa"),("eyes","Silmistä")):
+                    picker.locator("#astral-viewer-select-d14f").select_option(target)
+                    picker.get_by_role("button",name=label,exact=True).click()
+                    picker.wait_for(state="hidden")
+                    actor_place.wait_for_function(
+                        """v=>{const s=AstralViewModesD14A.status();return s.mode===v.mode&&s.target===v.id&&Array.isArray(s.eye)&&s.eye.length===3&&s.eye.every(Number.isFinite)}""",
+                        arg={"mode":mode,"id":target},timeout=5000)
+                    view=actor_place.evaluate("AstralViewModesD14A.status()")
+                    center=actor_place.evaluate("id=>AstralAnimationBridge.actorCenter(id)",target)
+                    assert sum((a-b)**2 for a,b in zip(view["eye"],center))<4,view
+                    native_camera=actor_place.evaluate("AstralBoard3D.getStatus().camera")
+                    assert native_camera["travel"] and all(abs(a-b)<1e-5 for a,b in zip(native_camera["eye"],view["eye"])),(native_camera,view)
+                    positions[(target,mode)]=view["eye"]
+                    assert world_snapshot(actor_place)==before_focus
+                    assert actor_place.evaluate("AstralAnimator.scene().time")==scene_time
+                    actor_place.locator("[data-root='camera']").click()
+                    actor_place.locator("[data-command='camera.find']").click()
+                    picker.wait_for(state="visible")
+                assert sum((a-b)**2 for a,b in zip(positions[(target,"follow")],positions[(target,"eyes")]))>.01
+            for mode in ("follow","eyes"):
+                assert sum((a-b)**2 for a,b in zip(positions[(placed_ids[0],mode)],positions[(placed_ids[1],mode)]))>.25
+            picker.get_by_role("button",name="Vapaa",exact=True).click()
+            picker.wait_for(state="hidden")
+            assert actor_place.evaluate("AstralViewModesD14A.status().mode")=="free"
+            assert world_snapshot(actor_place)==before_focus
+            assert actor_place.evaluate("AstralAnimator.scene().time")==scene_time
+            actor_place.locator("[data-root='camera']").click()
+            actor_place.locator("[data-command='camera.find']").click()
+            picker.wait_for(state="visible")
+            print("UI-WORKSPACE03f PASS distinct static actor follow and eye camera, free mode and unchanged world/clock",flush=True)
             picker.locator("#astral-viewer-add-character").click()
             picker.locator("[data-character-kind='rabbit']").click()
             actor_place.locator("#menu-core02-character-placement").wait_for(state="visible")
