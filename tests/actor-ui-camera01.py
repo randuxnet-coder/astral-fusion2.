@@ -1412,6 +1412,63 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("!AstralAnimator.scene().enabled")
         assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
         print("N3-PIVOT01 PASS newly authored group animation shares the geometric centre of N3, real actor and placement controls, original surfaces unchanged",flush=True)
+        # TEST-DICE-NATIVE01f: draw a real three-point XYZ route for the
+        # authored group using the native point tool and depth buttons.
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.route']").click()
+        probe.wait_for_function("AstralAnimator.scene().enabled && AstralAnimator.scene().mode==='route'")
+        pane=probe.locator("#astral-anim-pane")
+        pane.get_by_role("button",name="+ Uusi reitti",exact=True).click()
+        pane.get_by_role("button",name="Piste",exact=True).click()
+        rid=probe.evaluate("AstralRoutesD07a.status().selectedId")
+        assert rid
+        route_expected=[]
+        for i,(dx,dy) in enumerate([(0,0),(40,20),(70,40)]):
+            if i:
+                pane.get_by_role("button",name="Z +",exact=True).click()
+            origin=points(probe)
+            x,y=origin["x"]+dx,origin["y"]+dy
+            depth=probe.evaluate("AstralRoutesD07a.status().drawZ")
+            world=probe.evaluate("args=>AstralAnimationBridge.screenWorld(...args)",[x,y,depth])
+            assert world and abs(world[2]-depth)<1e-5,world
+            route_expected.append(world)
+            touch(native_client,"touchStart",(x,y))
+            touch(native_client,"touchEnd")
+            probe.wait_for_function("a=>AstralRoutesD07a.get(a[0]).points.length===a[1]",arg=[rid,i+1])
+        route=probe.evaluate("id=>AstralRoutesD07a.get(id)",rid)
+        assert route["ownerId"]=="group:"+gid
+        for p,q in zip(route["points"],route_expected):
+            assert math.dist(p["xyz"],q)<.025,(p,q)
+        assert len(set(p["xyz"][2] for p in route["points"]))==3
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        pane.get_by_role("button",name="Kamera",exact=True).click()
+        pane.locator("#astral-route-follow-choice").select_option(rid)
+        pane.get_by_role("button",name="Seuraa reittiä",exact=True).click()
+        if pane.get_by_role("button",name="Suunta: kulkusuunta",exact=True).count():
+            pane.get_by_role("button",name="Suunta: kulkusuunta",exact=True).click()
+        probe.wait_for_function("id=>AstralAnimator.scene().entries.some(e=>e.routeId===id && e.followRoute && e.turnWithPath===false)",arg=rid)
+        pane.locator("#astral-route-follow-duration").fill("12")
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.tracks']").click()
+        probe.wait_for_function("AstralAnimator.scene().mode==='tracks'")
+        for time,point in [(0,route["points"][0]["xyz"]),(12,route["points"][-1]["xyz"])]:
+            probe.locator("#astral-anim-time").fill(str(time))
+            probe.wait_for_function("t=>Math.abs(AstralAnimator.scene().time-t)<1e-6",arg=time)
+            observed=probe.evaluate("id=>AstralAnimationBridge.partCenters(id)[0].point","group:"+gid)
+            wanted=[point[k]+edge_center[k]-pivot[k] for k in range(3)]
+            assert math.dist(observed,wanted)<.025,(observed,wanted)
+        probe.locator("#astral-anim-stop").click()
+        probe.locator("[data-root='animate']").click()
+        probe.locator("[data-command='animate.workspace']").click()
+        probe.wait_for_function("!AstralAnimator.scene().enabled")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – oma XYZ-reitti")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – oma XYZ-reitti')")
+        probe.locator("#menu-core01-project-close").click()
+        print("TEST-DICE-NATIVE01f PASS three native touch route points at distinct Z depths, route following with fixed orientation, timeline seek and save",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
