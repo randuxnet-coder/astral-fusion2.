@@ -212,6 +212,9 @@ Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tun
 
 ## 5. Hyväksyntä- ja etenemismerkintä
 
+**Aktiivinen tekninen välitallennus 30.11.2026 – RIG01b1:** [93379238](https://github.com/randuxnet-coder/astral-fusion2./commit/93379238d88e24e36691e51d4172a3c9b62be9c0), [CI #573](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46509908693) käynnissä kirjaushetkellä. Laskentatestit JS-ympäristössä PASS: jatkuva kierto, suunta/nopeus/vaihe/pysäytys, kierrosrajan jatkuvuus, rajattu XYZ-liuku, yhteiset local/baseline-akselit ja periytyminen. Ei vielä käyttöliittymä- tai tallennuskytkentää, reitin maailman koordinaattimuunnosta tai fyysistä hyväksyntää. Viimeksi varmennettu vihreä c1946402 säilyy, kunnes CI on tarkistettu. Ei tuotantoa.
+
+
 Jokaisen toiminnallisen tarkistuspisteen yhteydessä päivitä Issue #2:n tapahtumaloki ja tämän tiedoston tilarivi main-haarassa. Tarkista päivitys lukemalla takaisin GitHubista. Pieni tekninen välitallennus voidaan kirjata ensin #2:een, mutta ennen seuraavaa toiminnallista vaihetta varmennettu tilannekuva täsmäytetään. Tarkka toimintatapa: [tiekartan päivitysportti](DEVELOPMENT-PROTOCOL.md#tiekartan-päivitysportti-roadmap-sync01).
 
 - Päivämäärä, ID, tarkoitus, toteuttaja, haara, lähtö-SHA ja palautus-SHA.
