@@ -798,12 +798,22 @@ def exercise_approved_skin(context, asset):
                 });
             }""")
             print("MENU-CORE02A5c HEADER OWNERSHIP DIAGNOSTIC "+str((w,h))+" "+json.dumps(header_hits,ensure_ascii=False),flush=True)
-            # A5d: the actual nose must receive all three samples. Rabbit's
-            # two outer samples must still work; the center may be the nose.
+            # RABBIT-MINI02: the owner key belongs to the observatory,
+            # never to a hidden overlapping nose button in this editor.
             nose=next(t for t in header_hits if t["target"]=="nose")
             rabbit=next(t for t in header_hits if t["target"]=="rabbit")
-            assert all(hit and hit["id"]=="nose" for hit in nose["hits"]),nose
-            assert all(hit and hit["id"] in ("rabbit","nose") for hit in rabbit["hits"]),rabbit
+            assert probe.locator("#nose").is_hidden() and probe.locator("#nose").is_disabled()
+            assert all(hit and hit["id"]=="rabbit" for hit in nose["hits"]),nose
+            assert all(hit and hit["id"]=="rabbit" for hit in rabbit["hits"]),rabbit
+            if (w,h) in ((393,873),(873,393),(320,568)):
+                probe.wait_for_function("window.AstralMiniView01 && AstralMenuCore01.status().uiOwner==='canvas'")
+                # Tap the exact former key hit area, not an exposed edge.
+                target=probe.evaluate("""()=>{const r=AstralMenuCore02Skin.status().layout.nose,s=document.getElementById('stage').getBoundingClientRect();return {x:s.left+r.left+r.width/2,y:s.top+r.top+r.height/2}}""")
+                probe.touchscreen.tap(target["x"],target["y"])
+                probe.wait_for_function("AstralMiniView01.status().open && AstralMiniView01.status().visible && !document.getElementById('key-dialog').open")
+                probe.locator("#astral-mini-close").click()
+                probe.wait_for_function("!AstralMiniView01.status().open && !document.getElementById('key-dialog').open")
+                print("RABBIT-MINI02 PASS actual touch on former owner key centre opens only auxiliary view "+str((w,h)),flush=True)
             assert probe.locator("#cz-top").is_hidden()
             # E2e physical phone regression: old lower dock must not leak
             # through the new skin, including portrait. Shared controls fit.

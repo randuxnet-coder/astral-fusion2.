@@ -249,6 +249,9 @@ patch('index.html',[['</body>','<script>'+runtime+'</script></body>']]);
    if(!window.AstralMenuCorePilot||new URLSearchParams(location.search).get('menuSkin')!=='1')return;
    const stage=document.getElementById('stage'),wrap=document.getElementById('board-wrap');
    if(!stage||!wrap)return;
+   // The owner key was moved to the observatory. Do not expose the legacy
+   // nose hit target in the unified editor, including keyboard activation.
+   const legacyNose=document.getElementById('nose');if(legacyNose){legacyNose.disabled=true;legacyNose.hidden=true;legacyNose.inert=true;legacyNose.setAttribute('aria-hidden','true');}
    const image=new Image();
    image.src='./menu-core02-approved.webp';
    image.onload=()=>{
@@ -1266,7 +1269,7 @@ patch('ui01c.js',[
  const path=dir+'index.html';let html=fs.readFileSync(path,'utf8');
  const scope='<script id="astral-preset-scope">';
  assert.equal(html.split(scope).length,2);
- const mark='<script id="menu-core02-first-paint">if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get("menuSkin")==="1")document.documentElement.classList.add("menu-core02-unified-entry");</script><style id="menu-core02-first-paint-css">html.menu-core02-unified-entry #stage:not(.menu-core02-skin) #astral-board-observatory-signature{display:none!important}</style>';
+ const mark='<script id="menu-core02-first-paint">if(window.AstralMenuCorePilot===true&&new URLSearchParams(location.search).get("menuSkin")==="1")document.documentElement.classList.add("menu-core02-unified-entry");</script><style id="menu-core02-first-paint-css">html.menu-core02-unified-entry #stage:not(.menu-core02-skin) #astral-board-observatory-signature,html.menu-core02-unified-entry #nose{display:none!important;pointer-events:none!important}</style>';
  html=html.replace(scope,mark+scope);
  const matches=[...html.matchAll(/<img\b[^>]*\bid=(["'])background\1[^>]*>/gi)];
  assert.equal(matches.length,1,'legacy background markup');
