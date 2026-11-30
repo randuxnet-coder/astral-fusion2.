@@ -1462,3 +1462,25 @@ patch('ui01c.js',[["  if(activeHeader&&!configuringHeader)list.append(button('me
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('CAMERA-PERF02 native shader locations cached per context/program; unchanged status not rewritten');
 }
+
+// MENU-ORDER01: isolated unified pilot; preserve all existing root command adapters.
+patch('ui01c.js',[
+  [
+    " function fitRootLabels(){",
+    "\n // MENU-ORDER01: customize only existing root launchers, with the same owner.\n const rootDefaults=[...P.menuRoots,P.projectRoot].map(r=>r.id);\n const rootOrderKey='astral.menuCore02.rootOrder.v1';\n function normalizedRootOrder(value){\n  const valid=Array.isArray(value)?[...new Set(value.filter(id=>rootDefaults.includes(id)))]:[];\n  return [...valid,...rootDefaults.filter(id=>!valid.includes(id))];\n }\n let rootOrder=rootDefaults.slice();\n try{rootOrder=normalizedRootOrder(JSON.parse(localStorage.getItem(rootOrderKey)||'null'));}catch{}\n function applyRootOrder(){\n  const nodes=new Map([...bar.querySelectorAll('button[data-root]')].map(b=>[b.dataset.root,b]));\n  for(const id of rootOrder){const b=nodes.get(id);if(b)bar.append(b);}\n }\n function saveRootOrder(value){\n  const next=normalizedRootOrder(value);\n  try{localStorage.setItem(rootOrderKey,JSON.stringify(next));}catch{message(tr('Järjestystä ei voitu tallentaa.','Could not save order.'));return false;}\n  rootOrder=next;applyRootOrder();fitRootLabels();return true;\n }\n function renderRootOrder(){\n  const details=el('details','menu-core02-root-order');\n  details.style.gridColumn='1/-1';\n  const summary=el('summary',null,tr('Järjestä ohjauspaneeli','Reorder control panel'));\n  summary.style.cssText='min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600';\n  details.append(summary);\n  const body=el('div',null);\n  details.append(body);list.append(details);\n  function paint(focusId=null,focusDir=null){\n   body.replaceChildren(el('p',null,tr('Vieritä ohjauspaneelia sivulle. Siirrä toimintoja nuolilla; mikään toiminto ei katoa.','Swipe the control panel sideways. Use the arrows to reorder; no action is removed.')));\n   for(const [index,id] of rootOrder.entries()){\n    const root=[...P.menuRoots,P.projectRoot].find(r=>r.id===id);\n    const line=el('div',null);line.className='menu-core02-config-row';line.style.gridTemplateColumns='minmax(0,1fr) repeat(2,44px)';\n    line.append(el('span',null,label(root)));\n    for(const [symbol,delta] of [['←',-1],['→',1]]){\n     const control=button(null,symbol,()=>{const next=rootOrder.slice(),i=next.indexOf(id),j=i+delta;if(j<0||j>=next.length)return;[next[i],next[j]]=[next[j],next[i]];if(saveRootOrder(next))paint(id,delta);});\n     control.dataset.moveRoot=id;control.dataset.moveDir=String(delta);\n     control.disabled=index+delta<0||index+delta>=rootOrder.length;\n     control.setAttribute('aria-label',label(root)+' · '+(delta<0?tr('Siirrä vasemmalle','Move left'):tr('Siirrä oikealle','Move right')));\n     line.append(control);\n    }\n    body.append(line);\n   }\n   body.append(button('menu-core02-root-defaults',tr('Palauta oletusjärjestys','Restore default order'),()=>{if(saveRootOrder(rootDefaults))paint();}));\n   if(focusId){const controls=[...body.querySelectorAll('button[data-move-root]')].filter(b=>b.dataset.moveRoot===focusId&&!b.disabled);(controls.find(b=>b.dataset.moveDir===String(focusDir))||controls[0])?.focus();}\n  }\n  paint();\n }\n function fitRootLabels(){"
+  ],
+  [
+    "  info.textContent='';\n  if(!panel.open)panel.show();",
+    "  if(!activeHeader&&unifiedDismiss())renderRootOrder();\n  info.textContent='';\n  if(!panel.open)panel.show();"
+  ],
+  [
+    "  let mins=widths();",
+    "  if(unifiedDismiss()){\n   buttons.forEach(b=>b.style.fontSize='12px');\n   const mins=widths();bar.style.gridTemplateColumns=mins.map(n=>'minmax('+n+'px,1fr)').join(' ');\n   bar.dataset.labelLayout='ready';return;\n  }\n  let mins=widths();"
+  ],
+  [
+    " const rootLayoutObserver=new ResizeObserver(fitRootLabels);",
+    " if(unifiedDismiss()){\n  applyRootOrder();bar.setAttribute('aria-description',tr('Vieritä sivusuunnassa. Järjestä valikon kautta.','Swipe sideways. Reorder from any menu.'));\n  const rootStyle=el('style','menu-core02-root-order-css');rootStyle.textContent='body.menu-core02-unified #menu-core01-bar{scrollbar-width:thin;scrollbar-color:#bca476 #10273d;overscroll-behavior-x:contain;touch-action:pan-x}body.menu-core02-unified #menu-core01-bar button{padding-inline:9px;touch-action:pan-x}body.menu-core02-unified #menu-core01-bar::-webkit-scrollbar{height:3px}body.menu-core02-unified #menu-core01-bar::-webkit-scrollbar-thumb{background:#bca476;border-radius:4px}';document.head.append(rootStyle);\n }\n const rootLayoutObserver=new ResizeObserver(fitRootLabels);"
+  ]
+]);
+new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
+console.log('MENU-ORDER01 root ordering syntax PASS');

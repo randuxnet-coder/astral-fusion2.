@@ -764,6 +764,29 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("!document.getElementById('background')")
         probe.wait_for_function("window.AstralHouseAttachmentsD16C?.status?.().lastBoot")
         probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas' && document.getElementById('menu-core01-legacy-toggle').hidden && document.getElementById('menu-core01-legacy-toggle').disabled && AstralMenuCore01.status().layoutPreference==='canvas'")
+        # MENU-ORDER01: reorder the actual existing roots, no second toolbar.
+        probe.set_viewport_size({"width":320,"height":640})
+        roots=probe.locator("#menu-core01-bar button[data-root]")
+        get_order=lambda: roots.evaluate_all("(nodes)=>nodes.map(b=>b.dataset.root)")
+        original=get_order()
+        assert len(original)==6 and len(set(original))==6
+        assert roots.evaluate_all("(nodes)=>nodes.every(b=>b.querySelector('span').textContent===b.getAttribute('aria-label'))")
+        probe.locator("[data-root='project']").click()
+        probe.locator("#menu-core02-root-order summary").click()
+        first=original[0]
+        probe.locator(f"[data-move-root='{first}'][data-move-dir='1']").click()
+        expected=[original[1],original[0],*original[2:]]
+        assert get_order()==expected
+        probe.locator("#menu-core01-close").click()
+        probe.reload()
+        probe.wait_for_function("window.AstralMenuCore01 && AstralMenuCore02Skin.status().active && AstralBoard3D.getStatus().loaded")
+        assert get_order()==expected
+        probe.locator("[data-root='project']").click()
+        probe.locator("#menu-core02-root-order summary").click()
+        probe.locator("#menu-core02-root-defaults").click()
+        assert get_order()==original
+        probe.locator("#menu-core01-close").click()
+        print("MENU-ORDER01 PASS full root labels, explicit reorder, reload persistence, restore defaults",flush=True)
         before=world_snapshot(probe)
         for w,h in ((393,873),(873,393),(320,568),(1280,720),(412,915),(850,307)):
             probe.set_viewport_size({"width":w,"height":h})
