@@ -1871,6 +1871,8 @@ console.log('UI-WORKSPACE03h reconstructed cat 23 parts / 561 edges and expanded
 
 // RIG01a1: extend the existing joint engine, not a second renderer or timeline.
 import {poseHierarchy} from '../RIG01/joint-hierarchy.mjs';
+import {sampleMechanismTracks} from '../RIG01/mechanism-tracks.mjs';
+import {verifyD07fMechanisms} from '../RIG01/test-d07f-mechanisms.mjs';
 import '../RIG01/test-joint-hierarchy.mjs';
 import '../RIG01/test-motion-types.mjs';
 import '../RIG01/test-subassembly-identity.mjs';
@@ -1878,13 +1880,20 @@ import {verifyD07fHierarchy} from '../RIG01/test-d07f-adapter.mjs';
 const hierarchyAnchor='function pose(parts,entry,time){';
 const trackAnchor='const tracks=sanitizeTracks(entry.jointTracks);if(!tracks.length)return {ok:true,animated:0};';
 patch('joint-d07f.js',[
- [hierarchyAnchor,poseHierarchy.toString()+'\n'+hierarchyAnchor],
- [trackAnchor,trackAnchor+`
- if(parts.some(p=>p?.jointRig)){
-  const result=poseHierarchy(parts,tracks.map(t=>({partId:t.partId,axis:t.axis,deg:sample(t,time)})),rotate);
+ [hierarchyAnchor,poseHierarchy.toString()+'\n'+sampleMechanismTracks.toString()+'\n'+hierarchyAnchor],
+ [trackAnchor,`
+ const tracks=sanitizeTracks(entry.jointTracks);
+ const mechanisms=sampleMechanismTracks(entry.mechanismTracks,time,sample);
+ if(!mechanisms.ok)return mechanisms;
+ const explicit=parts.some(p=>p?.jointRig);
+ if(mechanisms.channels.length&&!explicit)return {ok:false,reason:'mechanism-rig-required'};
+ if(!tracks.length&&!mechanisms.channels.length)return {ok:true,animated:0};
+ if(explicit){
+  const result=poseHierarchy(parts,[...tracks.map(t=>({partId:t.partId,axis:t.axis,deg:sample(t,time)})),...mechanisms.channels],rotate,time);
   if(!result.ok)return result;
   for(const c of result.changes)c.p.points=c.points;
   return {ok:true,animated:result.changes.length};
  }`]
 ]);
 verifyD07fHierarchy(fs.readFileSync(dir+'joint-d07f.js','utf8'));
+verifyD07fMechanisms(fs.readFileSync(dir+'joint-d07f.js','utf8'));
