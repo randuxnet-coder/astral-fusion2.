@@ -1305,14 +1305,15 @@ patch('ui01c.js',[
 // The geometry lives in the same XYZ renderer, not in an additional canvas or project.
 {
  const faces=diceCheckerboard();assert.equal(faces.length,64);
+ const wide=diceCheckerboard(true);assert.equal(wide.length,64);assert.equal(wide.filter(f=>f.c[0]>.5).length,32);assert.ok(Math.min(...wide.flatMap(f=>f.v.map(v=>v[2])))< -5.2);
  assert.equal(faces.filter(f=>f.c[0]>.5).length,32);assert.ok(faces.every(f=>f.v.length===4&&f.v.every(p=>p[1]===-.62)));
  const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
  const terrain=source.match(/skinPolygons\.push\(\.\.\.\(window\.AstralTerrainD14B\?\.polygons\?\.\(\)\s*\|\|\s*\[\]\)\);/g);
  assert.equal(terrain?.length,1,'native terrain polygon source');
- source=source.replace(terrain[0],()=> 'skinPolygons.push(...(window.AstralPresetScope==="dice"&&window.AstralMenuCorePilot?('+diceCheckerboard.toString()+')():(window.AstralTerrainD14B?.polygons?.()||[])));');
+ source=source.replace(terrain[0],()=> 'skinPolygons.push(...(window.AstralMenuCorePilot&&(window.AstralPresetScope==="dice"||(!window.AstralPresetScope&&window.AstralPreviewStorageUI03b?.isolated===true&&new URLSearchParams(location.search).get("diceBoard")==="1"))?('+diceCheckerboard.toString()+')((!window.AstralPresetScope&&window.AstralPreviewStorageUI03b?.isolated===true&&new URLSearchParams(location.search).get("diceBoard")==="1")):(window.AstralTerrainD14B?.polygons?.()||[])));');
  // Diagnostic reads the actual geometry list built for native WebGL/software rendering.
  const drawAt=source.indexOf('function draw(){');assert.ok(drawAt>0);
- source=source.slice(0,drawAt)+'window.AstralDiceTerrain01=Object.freeze({status:()=>({active:window.AstralPresetScope==="dice"&&!!window.AstralMenuCorePilot,faces:skinPolygons.filter(f=>f.v?.length===4&&f.v.every(p=>p[1]===-.62)).map(f=>({v:f.v,c:f.c}))})});\n'+source.slice(drawAt);
+ source=source.slice(0,drawAt)+'window.AstralDiceTerrain01=Object.freeze({status:()=>({active:!!window.AstralMenuCorePilot&&(window.AstralPresetScope==="dice"||(!window.AstralPresetScope&&window.AstralPreviewStorageUI03b?.isolated===true&&new URLSearchParams(location.search).get("diceBoard")==="1")),dual:!!window.AstralMenuCorePilot&&(!window.AstralPresetScope&&window.AstralPreviewStorageUI03b?.isolated===true&&new URLSearchParams(location.search).get("diceBoard")==="1"),faces:skinPolygons.filter(f=>f.v?.length===4&&f.v.every(p=>p[1]===-.62)).map(f=>({v:f.v,c:f.c}))})});\n'+source.slice(drawAt);
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('DICE-TERRAIN01 PASS 64 fixed XYZ cells in native renderer, no reflection or extra strokes');
 }

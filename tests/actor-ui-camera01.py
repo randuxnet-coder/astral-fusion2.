@@ -2069,6 +2069,18 @@ def exercise_approved_skin(context, asset):
         with probe.expect_navigation():
             dual_row.get_by_role("button",name="Avaa",exact=True).click()
         probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppalauta – kaksi noppaa' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralAnimator?.scene()?.entries?.length===2")
+        # The dual board is a preview-only opt-in in the ordinary isolated editor.
+        # The original dice preset and user projects have no new terrain by default.
+        probe.goto(source_url+"&diceBoard=1")
+        probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppalauta – kaksi noppaa' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralMenuCore02Skin?.status()?.active && window.AstralDiceTerrain01?.status()?.faces?.length===64")
+        terrain=probe.evaluate("AstralDiceTerrain01.status()")
+        assert terrain["active"] and terrain["dual"] and len(terrain["faces"])==64
+        assert sum(1 for f in terrain["faces"] if f["c"][0]>.5)==32
+        vertices=[p for f in terrain["faces"] for p in f["v"]]
+        for r in ns["routes"]:
+            for point in r["points"]:
+                for k in (0,2):
+                    assert min(v[k] for v in vertices)<=point["xyz"][k]<=max(v[k] for v in vertices),(r["id"],point)
         actors=probe.evaluate("AstralAnimationBridge.entities()")
         assert {a["id"]:a["count"] for a in actors}=={"group:"+gid:42,actor_id:25},actors
         assert probe.evaluate("AstralBoard3D.getStatus().strokes")==67
@@ -2095,11 +2107,50 @@ def exercise_approved_skin(context, asset):
             probe.locator("[data-root='animate']").click()
             probe.locator("[data-command='animate.workspace']").click()
             probe.wait_for_function("!AstralAnimator.scene().enabled")
+        # Both independent groups must be reachable through the SAME mini
+        # viewport, using actual controls and actual XYZ magnet endpoints.
+        probe.set_viewport_size({"width":393,"height":873})
+        probe.wait_for_function("window.AstralMiniView01 && AstralMenuCore01.status().uiOwner==='canvas'")
+        dual_geometry=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+        original_canvas=probe.evaluate("()=>{window.__dualCanvas=document.getElementById('astral-3d-canvas');return document.querySelectorAll('canvas').length}")
+        rabbit_hit=probe.evaluate("""()=>{const b=document.getElementById('rabbit'),r=b.getBoundingClientRect();for(const u of [.2,.8,.1,.9])for(const v of [.5,.25,.75]){const x=r.left+u*r.width,y=r.top+v*r.height;if(document.elementFromPoint(x,y)===b)return {x,y};}return null;}""")
+        assert rabbit_hit
+        probe.mouse.click(rabbit_hit["x"],rabbit_hit["y"])
+        probe.wait_for_function("AstralMiniView01.status().visible && AstralMiniView01.status().rendered>0")
+        probe.locator("#astral-mini-directions").click()
+        probe.locator("[data-mini-direction='top']").click()
+        probe.wait_for_function("AstralMiniView01.status().direction==='top'")
+        for name,group_id in (("A",gid),("B",actor_id.removeprefix("group:"))):
+            model_points=[q for st in dual_geometry if st["_n3"]==group_id for q in (st["points"][0],st["points"][-1])]
+            assert model_points
+            probe.locator("#astral-mini-anchor-"+name).click()
+            probe.wait_for_function("n=>AstralChalkboardB13C.state().selecting===n",arg=name)
+            target=probe.evaluate("""pts=>{const surface=document.getElementById('astral-mini-surface');for(const q of pts){const p=AstralMiniView01.project(q);if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&document.elementFromPoint(p.x,p.y)===surface)return p;}return null;}""",model_points)
+            assert target,(name,group_id)
+            probe.mouse.click(target["x"],target["y"])
+            if probe.locator("[data-mini-candidate]").count():
+                probe.locator("[data-mini-candidate]").first.click()
+            probe.wait_for_function("n=>AstralChalkboardB13C.state()[n]?.locked",arg=name)
+            point=probe.evaluate("n=>AstralChalkboardB13C.state()[n].point",name)
+            assert min(q[2] for q in model_points)-.02<=point[2]<=max(q[2] for q in model_points)+.02,(name,group_id,point)
+        assert probe.evaluate("AstralChalkboardB13C.state().ready")
+        anchors_before=probe.evaluate("()=>{const s=AstralChalkboardB13C.state();return [s.A,s.B]}")
+        probe.locator("#astral-mini-swap").click()
+        probe.wait_for_function("AstralProjectionE2.status().active && AstralMiniView01.status().mode==='3d'")
+        assert probe.evaluate("()=>{const s=AstralChalkboardB13C.state();return [s.A,s.B]}")==anchors_before
+        probe.locator("#astral-mini-swap").click()
+        probe.wait_for_function("!AstralProjectionE2.status().active && AstralMiniView01.status().mode==='2d'")
+        assert probe.evaluate("document.getElementById('astral-3d-canvas')===window.__dualCanvas && !document.querySelector('#astral-mini-view01 canvas')")
+        assert probe.evaluate("document.querySelectorAll('canvas').length")==original_canvas
+        probe.locator("#astral-mini-close").click()
+        probe.wait_for_function("!AstralMiniView01.status().visible")
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==dual_geometry
+        print("DICE-DUAL02 PASS 64 widened matte native checkerboard cells, both routes covered, actual A/B anchors on separate dice, shared projection swap and canvas",flush=True)
         saved_native=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.get(id)",native_doc_id)
         assert {k:v for k,v in saved_native.items() if k!="id"}==native_packet
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",source_identity["id"])
         assert restored["ok"],restored
-        probe.reload()
+        probe.goto(source_url)
         probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='testi1' && window.AstralBoard3D?.getStatus()?.loaded")
         assert probe.evaluate("localStorage.getItem('astral.3d.draft.02cl.v1')")==source_draft
         probe.set_viewport_size({"width":393,"height":873})
