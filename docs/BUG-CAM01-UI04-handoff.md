@@ -36,3 +36,7 @@ Add a very compact visible development status for every Astral project on the ex
 - Aiempi itse asetettu enintään viiden julkaisun päiväraja ja kuuden tunnin julkaisuväli on kumottu. Esikatselujulkaisut tehdään tarpeen mukaan, ilman keinotekoisia päivä- tai aikavälirajoja. Peruutetut ajot eivät muodosta omaa julkaisukiintiötä.
 - GitHubin välitallennukset ja testit jatkuvat normaalisti. Vercelin ja GitHubin todellisia palvelurajoja noudatetaan. Tuotantoversiota ei muuteta ilman käyttäjän lupaa. Testaus- ja palautuspistevaatimukset säilyvät.
 - Tämä päätös korvaa kaikki aiemmat ristiriitaiset projektin julkaisuaikatauluohjeet.
+
+## MENU-BOOT01 — puhelintestin hylkäys 30.11.2026
+- Ajo 530 PASS (https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46410960485); esikatselu dpl_2uo2GHaKihu6xinfKFujYUtUvyc9 READY ja palvelimen HTML sekä ui01c.js sisältävät MENU-ORDER02. Fyysinen puhelin näyttää vanhat Gyro/Sormi-ohjaimet, tyhjän taulun ja lataustekstin. Hylätty; tarkka syy ei vielä varmistunut. Älä pidä READY-tilaa puhelinhyväksyntänä.
+- MENU-BOOT01: valikko ja hyväksytty grafiikka alustetaan DOMContentLoaded-vaiheessa, ei kaikkien resurssien window.load-tapahtumasta. Vain eristetyssä yhtenäisessä esikatselussa näkyy käynnistyspeite, joka poistuu kun valikko, grafiikka ja 3D ovat valmiit; virheessä näkyvät uudelleenlataus ja rajatut käynnistystiedot. Uusi viivästetyn resurssin regressiotesti. Ei muutoksia XYZ-geometriaan tai tuotantoon. Tarkka puhelinvirhe ja uusi CI avoinna.

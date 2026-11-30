@@ -759,6 +759,24 @@ def exercise_approved_skin(context, asset):
             print("MENU-CORE02-FIRSTPAINT01 PASS no old artwork even with approved asset blocked",flush=True)
         finally:
             blocked.close()
+        # MENU-BOOT01: an unrelated delayed resource must not hold the menu
+        # and skin hostage to window.load. No test-only boot bypass.
+        slow=isolated.new_page()
+        held=[]
+        try:
+            slow.route("**/menu-boot01-held.png",lambda route:held.append(route))
+            slow.add_init_script("""document.addEventListener('DOMContentLoaded',()=>{const im=new Image();im.src='/menu-boot01-held.png';document.body.append(im);},{once:true})""")
+            slow.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1",wait_until="domcontentloaded")
+            slow.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active")
+            assert held and slow.evaluate("document.readyState")!="complete"
+            assert slow.evaluate("AstralMenuBoot01.report().menu && AstralMenuBoot01.report().skin")
+            held.pop().abort()
+            slow.wait_for_function("window.AstralBoard3D?.getStatus().loaded && !document.getElementById('menu-core02-startup-status')")
+            print("MENU-BOOT01 PASS menu and skin before window load, startup status clears on ready",flush=True)
+        finally:
+            for route in held:
+                route.abort()
+            slow.close()
         probe.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
         probe.wait_for_function("window.AstralMenuCore01 && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
         assert probe.evaluate("!document.getElementById('background')")
