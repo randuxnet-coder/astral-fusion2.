@@ -1540,8 +1540,18 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-title").click()
         probe.locator("[data-command='project.library']").click()
         native_name="Noppa – oma 30 s animaatio"
-        native_row=probe.locator("#astral-d16zk-list > div").filter(has_text=native_name)
-        native_row.wait_for(state="visible")
+        native_doc_id=probe.evaluate("async name=>(await AstralProjectLibraryD16ZK.list()).find(p=>p.name===name).id",native_name)
+        def project_row(project_id):
+            library=probe.locator("#astral-d16zk-project-library")
+            library.wait_for(state="visible",timeout=5000)
+            row=library.locator('[data-project-id="'+project_id+'"]')
+            try:
+                row.wait_for(state="visible",timeout=5000)
+            except PlaywrightTimeoutError:
+                print("PROJECT-LIST01 diagnostic "+str(probe.evaluate("""async()=>({items:await AstralProjectLibraryD16ZK.list(),panel:document.getElementById('astral-d16zk-project-library')?.outerHTML.slice(0,600),rows:document.getElementById('astral-d16zk-list')?.innerText,status:document.getElementById('astral-d16zk-status')?.textContent,owner:AstralMenuCore01.status().uiOwner})""")),flush=True)
+                raise
+            return row
+        native_row=project_row(native_doc_id)
         with probe.expect_download() as downloaded:
             native_row.get_by_role("button",name="JSON",exact=True).click()
         artifact_dir=Path("artifacts/dice")
@@ -1549,7 +1559,6 @@ def exercise_approved_skin(context, asset):
         native_path=artifact_dir/"noppa-oma-30s.json"
         downloaded.value.save_as(native_path)
         native_packet=json.loads(native_path.read_text(encoding="utf-8"))
-        native_doc_id=probe.evaluate("async name=>(await AstralProjectLibraryD16ZK.list()).find(p=>p.name===name).id",native_name)
         with probe.expect_navigation():
             native_row.get_by_role("button",name="Avaa",exact=True).click()
         probe.wait_for_function("window.AstralProjectLibraryD16ZK?.working()?.name==='Noppa – oma 30 s animaatio' && window.AstralBoard3D?.getStatus()?.loaded && window.AstralAnimator?.scene()?.entries?.length===1")
@@ -2030,8 +2039,8 @@ def exercise_approved_skin(context, asset):
             probe.locator("[data-command='project.import']").click()
         chooser.value.set_files({"name":"noppalauta-kaksi-noppaa.json","mimeType":"application/json","buffer":json.dumps(dual).encode("utf-8")})
         probe.wait_for_function("async name=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name===name)",arg=dual["name"])
-        dual_row=probe.locator("#astral-d16zk-list > div").filter(has_text=dual["name"])
-        dual_row.wait_for(state="visible")
+        dual_id=probe.evaluate("async name=>(await AstralProjectLibraryD16ZK.list()).find(p=>p.name===name).id",dual["name"])
+        dual_row=project_row(dual_id)
         with probe.expect_download() as downloaded:
             dual_row.get_by_role("button",name="JSON",exact=True).click()
         downloaded.value.save_as(artifact_dir/"noppalauta-kaksi-noppaa.json")
