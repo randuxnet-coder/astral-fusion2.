@@ -75,3 +75,6 @@ Käyttäjän hyväksymä vaatimus 30.11.2026. Koskee noppatestiä ja jatkossa va
 ## DICE-DUAL-PRESET01 — 30.11.2026
 - CAMERA-SET01 ajo 514 hyväksytty (https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46387886624), myös DICE-DUAL02 PASS. Puhelinvarmennus ja suorituskykymittaus avoinna.
 - Hyväksytty 67-osainen JSON ajo 509, artefakti 15339854860 (puhelimeen toimitettu tiedosto), tallennettu sellaisenaan dice-dual-approved.json. Uusi eristetty dice-dual-esiasetus palauttaa tämän natiivin paketin, ei generoi geometriaa. Vanha dice-esiasetus säilytetään. Käynnistyspainike säilyy erillisenä, alatunniste pysyy näkyvillä. Testataan todellinen käynnistys ja paluu muuttumattomaan pääprojektiin. CI ja puhelintesti avoinna.
+
+## DICE-DUAL-PRESET01c
+- Ajo 518 https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46392790358: DICE-DUAL01 ja DICE-DUAL02 PASS; uusi esiasetuksen käynnistystesti aikakatkaisu. Lähdekoodivirhe: AstralAnimator.scene() ei palauta routes-kenttää; D07a omistaa reitit. Korjattu valmiustarkistus käyttämään AstralRoutesD07a.list/get ja varmistamaan kahden reitin omistajat, kytkentä ja pisteet. Testiin lisätty virheen tiladiagnostiikka. Käynnistys vielä varmennettava. UI04 jatkosuunnitelma docs/BUG-CAM01-UI04-handoff.md.

@@ -2224,7 +2224,12 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-preset='dice-dual']").click()
         action=probe.locator("#astral-preset-open")
         action.click()
-        probe.wait_for_function("window.AstralPresetWorkspace?.status()?.preset==='dice-dual' && window.AstralBoard3D?.getStatus()?.strokes===67 && window.AstralAnimator?.scene()?.playing && AstralAnimator.scene().time>.15 && !new URLSearchParams(location.search).has('diceLaunch')")
+        try:
+            probe.wait_for_function("window.AstralPresetWorkspace?.status()?.preset==='dice-dual' && window.AstralBoard3D?.getStatus()?.strokes===67 && window.AstralAnimator?.scene()?.playing && AstralAnimator.scene().time>.15 && !new URLSearchParams(location.search).has('diceLaunch')")
+        except Exception:
+            print("DICE-DUAL-PRESET01 launch diagnostics "+json.dumps(probe.evaluate("""()=>({url:location.href,preset:window.AstralPresetWorkspace?.status?.(),board:window.AstralBoard3D?.getStatus?.(),message:document.getElementById('astral-preset-status')?.textContent,dialog:document.getElementById('astral-preset-dialog')?.open,scene:window.AstralAnimator?.scene?.(),routes:window.AstralRoutesD07a?.list?.(),entities:window.AstralAnimationBridge?.entities?.()})"""),ensure_ascii=False),flush=True)
+            raise
+        assert probe.evaluate("AstralRoutesD07a.list().length===2 && AstralAnimator.scene().entries.every(e=>AstralRoutesD07a.get(e.routeId)?.ownerId===e.id)")
         assert probe.evaluate("AstralAnimationBridge.entities().map(e=>e.count).sort((a,b)=>a-b)")==[25,42]
         assert probe.evaluate("AstralDiceTerrain01.status().dual && AstralDiceTerrain01.status().faces.length===64")
         assert probe.evaluate("AstralAnimator.scene().entries.length===2 && AstralAnimator.scene().timeline.sections.reduce((n,s)=>n+s.duration,0)===30")
