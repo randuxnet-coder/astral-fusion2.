@@ -2536,7 +2536,17 @@ def exercise_approved_skin(context, asset):
             api="AstralPlace01Native"
             initial=world_snapshot(actor_place)
             catalog=actor_place.evaluate(api+".characterCatalog()")
-            assert set(x["id"] for x in catalog if x["ready"]) >= {"rabbit","assistant","magician","dragon"},catalog
+            assert set(x["id"] for x in catalog if x["ready"]) >= {"rabbit","assistant","magician","dragon","shark"},catalog
+            # Verify that each advertised native factory actually creates a reversible preview.
+            for kind in ("assistant","magician","dragon","shark"):
+                assert actor_place.evaluate("kind=>AstralPlace01Native.startCharacter(kind)",kind),kind
+                assert actor_place.evaluate(api+".set(0,0,'absolute',0)"),kind
+                model=actor_place.evaluate(api+".characterPreview()")
+                assert model and model["kind"]==kind and model["parts"]>0,model
+                assert world_snapshot(actor_place)==initial
+                assert actor_place.evaluate(api+".cancel()")
+                assert world_snapshot(actor_place)==initial
+            print("UI-WORKSPACE03g PASS five catalog factories and reversible native previews",flush=True)
             assert actor_place.evaluate(api+".startCharacter('rabbit')")
             assert actor_place.evaluate(api+".set(0,0,'absolute',0)")
             assert actor_place.evaluate(api+".transform([0,45,0],0.7)")
@@ -2632,7 +2642,18 @@ def exercise_approved_skin(context, asset):
             actor_place.locator("#menu-core02-place-x").fill("0.3")
             actor_place.locator("#menu-core02-place-x").press("Tab")
             assert abs(actor_place.evaluate(api+".characterStatus().x")-0.3)<1e-6
+            rotation_before=actor_place.evaluate(api+".characterPreview().bounds")
+            for field,value in (("angleX",30),("angle",45),("angleZ",-25)):
+                control=actor_place.locator("#menu-core02-place-"+field)
+                control.fill(str(value))
+                control.press("Tab")
+            assert actor_place.evaluate(api+".characterStatus().angles")==[30,45,-25]
+            rotated=actor_place.evaluate(api+".characterPreview()")
+            assert rotated and rotated["bounds"]!=rotation_before,rotated
+            assert world_snapshot(actor_place)==before_cancel
+            assert actor_place.evaluate("""()=>{const r=document.getElementById('menu-core02-character-placement');return getComputedStyle(r).flexWrap==='nowrap'&&r.scrollWidth>=r.clientWidth}""")
             actor_place.locator("#menu-core02-place-cancel").click()
+            print("UI-WORKSPACE03g PASS actual XYZ rotation controls, preview and cancel",flush=True)
             assert world_snapshot(actor_place)==before_cancel
             assert not actor_place.locator("#menu-core02-character-placement").is_visible()
             assert actor_place.locator("[data-root='camera']").is_visible()
