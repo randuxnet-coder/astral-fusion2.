@@ -1188,6 +1188,18 @@ def exercise_approved_skin(context, asset):
             ("top",3,1,1,(1,0,0),(0,0,-1)),
             ("bottom",4,1,-1,(1,0,0),(0,0,1))
         ]
+        def native_color(value):
+            if probe.evaluate("AstralProjectionE2.status().active"):
+                probe.locator("#menu-core02-projection-toggle").click()
+                probe.wait_for_function("!AstralProjectionE2.status().active")
+            probe.locator("[data-root='edit']").click()
+            probe.locator("[data-command='edit.native']").click()
+            tools=probe.locator("#cz-panel")
+            tools.wait_for(state="visible")
+            probe.locator("#cz-color").fill(value)
+            tools.get_by_role("button",name="Sulje",exact=True).first.click()
+            probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+        native_color("#17232f")
         pip_expected=[]
         for direction,value,axis,sign,u,v in pip_faces:
             depth=sign*.41
@@ -1224,6 +1236,71 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – 21 silmäpistettä')")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01c PASS 21 native freehand pip outlines, six XYZ face planes, preserved edges, save",flush=True)
+        # TEST-DICE-NATIVE01d: create six face contours and three shared-corner
+        # marks with the same touch tool; apply the general native surface action.
+        def native_contour(points,count):
+            probe.locator("[data-root='edit']").click()
+            probe.locator("[data-command='edit.free']").click()
+            probe.wait_for_function("AstralActorUiCamera01.status().drawAllowed && AstralBoard3D.getStatus().shapeTool==='free'")
+            projected=probe.wait_for_function("""qs=>{const c=document.getElementById('astral-3d-canvas'),p=qs.map(q=>AstralProjectionE2.project(q));return p.every(v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&document.elementFromPoint(v.x,v.y)===c)?p:false;}""",arg=points,timeout=5000).json_value()
+            touch(native_client,"touchStart",(projected[0]["x"],projected[0]["y"]))
+            for point in projected[1:]:
+                touch(native_client,"touchMove",(point["x"],point["y"]))
+            touch(native_client,"touchEnd")
+            probe.wait_for_function("n=>AstralBoard3D.getStatus().strokes===n",arg=count)
+            probe.locator("#menu-core01-done").click()
+        native_color("#f1e7d2")
+        count=33
+        for direction,value,axis,sign,u,v in pip_faces:
+            native_depth(direction,sign*half)
+            def on_face(x,y,depth):
+                q=[x*u[k]+y*v[k] for k in range(3)]
+                q[axis]=depth
+                return q
+            ring=[on_face(x,y,sign*half) for x,y in [(-half,-half),(half,-half),(half,half),(-half,half),(-half,-half)]]
+            count+=1
+            native_contour(ring,count)
+        native_color("#e35e36")
+        for direction,value,axis,sign,u,v in pip_faces:
+            if sign!=1:
+                continue
+            native_depth(direction,.42)
+            sx=sum(u);sy=sum(v)
+            coords=[(.385*sx,.385*sy),(.27*sx,.385*sy),(.385*sx,.27*sy),(.385*sx,.385*sy)]
+            count+=1
+            native_contour([on_face(x,y,.42) for x,y in coords],count)
+        assert count==42
+        probe.locator("#menu-core02-projection-toggle").click()
+        probe.wait_for_function("!AstralProjectionE2.status().active")
+        unfilled=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.native']").click()
+        tools=probe.locator("#cz-panel")
+        tools.wait_for(state="visible")
+        probe.locator("#cz-fill-closed-contours").click()
+        filled=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+        assert len(filled)==42 and [s["points"] for s in filled]==[s["points"] for s in unfilled]
+        assert all(not s.get("skin") for s in filled[:12])
+        assert all(s.get("skin",{}).get("layout")=="faces" and s["skin"]["faces"] for s in filled[12:]),[(i,s.get("skin")) for i,s in enumerate(filled)]
+        assert all(s["color"]=="#17232f" for s in filled[12:33])
+        assert all(s["color"]=="#f1e7d2" for s in filled[33:39])
+        assert all(s["color"]=="#e35e36" for s in filled[39:])
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes.slice(12).every(s=>AstralSkin.polygons(s).length>0)")
+        tools.get_by_role("button",name="Sulje",exact=True).first.click()
+        probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.undo']").click()
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==unfilled
+        probe.locator("[data-root='edit']").click()
+        probe.locator("[data-command='edit.redo']").click()
+        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==filled
+        probe.locator("#menu-core02-title").click()
+        probe.locator("[data-command='project.save']").click()
+        probe.locator("#astral-d16zk-project-name").fill("Noppa – pinnat ja kulmamerkintä")
+        probe.locator("#astral-d16zk-save").click()
+        probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – pinnat ja kulmamerkintä')")
+        probe.locator("#menu-core01-project-close").click()
+        print("TEST-DICE-NATIVE01d PASS native six faces, 21 filled pips, three corner marks, color, surface undo/redo and save",flush=True)
         # Restore the parent with the existing library mechanism; the new
         # cube remains a separate named snapshot, never the reference dice.
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",ordinary_identity["id"])
