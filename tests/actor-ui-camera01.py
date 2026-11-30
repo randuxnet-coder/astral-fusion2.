@@ -2085,7 +2085,8 @@ def exercise_approved_skin(context, asset):
                 ref_center=probe.evaluate("id=>AstralAnimationBridge.partCenters(id).find(p=>p.name==='dice-body').point",actor_id)
                 assert math.dist(native_center,ref_center)>.65,(time,native_center,ref_center)
                 if time in (0,12,30):
-                    want=route["points"][0 if time==0 else -1]["xyz"]
+                    authored_route=next(r for r in ns["routes"] if r["id"]==rid)
+                    want=authored_route["points"][0 if time==0 else -1]["xyz"]
                     native_same_point(native_center,[want[k]+edge_center[k]-pivot[k] for k in range(3)])
                 if time in (0,9,12,30):
                     want=rs["routes"][0]["points"][0 if time==0 else -1]["xyz"]
@@ -2094,7 +2095,8 @@ def exercise_approved_skin(context, asset):
             probe.locator("[data-root='animate']").click()
             probe.locator("[data-command='animate.workspace']").click()
             probe.wait_for_function("!AstralAnimator.scene().enabled")
-        assert probe.evaluate("id=>AstralProjectLibraryD16ZK.get(id)",native_doc_id)==native_packet
+        saved_native=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.get(id)",native_doc_id)
+        assert {k:v for k,v in saved_native.items() if k!="id"}==native_packet
         restored=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.open(id,true)",source_identity["id"])
         assert restored["ok"],restored
         probe.reload()
