@@ -2144,7 +2144,25 @@ def exercise_approved_skin(context, asset):
         assert probe.evaluate("document.querySelectorAll('canvas').length")==original_canvas
         probe.locator("#astral-mini-close").click()
         probe.wait_for_function("!AstralMiniView01.status().visible")
-        assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==dual_geometry
+        after_geometry=probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+        # A/B intentionally persists native UID, vertex lock and canonical
+        # snap metadata. Every other field (points, faces, group, color,
+        # width, etc.) must remain EXACTLY identical.
+        snap_metadata={"_b13cUID","_b13c6","_b13c7"}
+        def geometric_fields(st):
+            return {k:v for k,v in st.items() if k not in snap_metadata}
+        assert len(after_geometry)==len(dual_geometry)==67
+        for index,(before,after) in enumerate(zip(dual_geometry,after_geometry)):
+            assert geometric_fields(before)==geometric_fields(after),("unexpected geometry change",index,[k for k in set(before)|set(after) if k not in snap_metadata and before.get(k)!=after.get(k)])
+            if before.get("_b13cUID"):
+                assert after.get("_b13cUID")==before["_b13cUID"]
+            for field,locks in (("_b13c6","unlocked"),("_b13c7","unlockedRoles")):
+                assert after.get(field,{}).get(locks,[])==before.get(field,{}).get(locks,[])
+        for selected,group_id in zip(anchors_before,(gid,actor_id.removeprefix("group:"))):
+            sources=[s for s in after_geometry if s.get("_b13cUID")==selected["uid"]]
+            assert len(sources)==1 and sources[0]["_n3"]==group_id,(selected,group_id)
+        assert probe.evaluate("AstralAnimator.scene().entries.map(e=>({id:e.id,routeId:e.routeId,poseKeys:e.poseKeys}))")==[{k:e[k] for k in ("id","routeId","poseKeys")} for e in ns["entries"]]
+
         print("DICE-DUAL02 PASS 64 widened matte native checkerboard cells, both routes covered, actual A/B anchors on separate dice, shared projection swap and canvas",flush=True)
         saved_native=probe.evaluate("async id=>await AstralProjectLibraryD16ZK.get(id)",native_doc_id)
         assert {k:v for k,v in saved_native.items() if k!="id"}==native_packet
