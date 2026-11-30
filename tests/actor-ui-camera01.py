@@ -1301,6 +1301,8 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("async()=>!AstralProjectLibraryD16ZK.busy() && (await AstralProjectLibraryD16ZK.list()).some(p=>p.name==='Noppa – pinnat ja kulmamerkintä')")
         probe.locator("#menu-core01-project-close").click()
         print("TEST-DICE-NATIVE01d PASS native six faces, 21 filled pips, three corner marks, color, surface undo/redo and save",flush=True)
+        def native_same_point(actual,wanted):
+            assert len(actual)==len(wanted)==3 and all(abs(a-b)<1e-5 for a,b in zip(actual,wanted)),(actual,wanted)
         # TEST-DICE-NATIVE01e: group the actual user-authored parts with
         # the existing N3 controls, then transform the same group via K055N.
         probe.locator("[data-root='edit']").click()
@@ -1340,7 +1342,7 @@ def exercise_approved_skin(context, asset):
         probe.wait_for_function("AstralK055NScene.status().active")
         status=probe.evaluate("AstralK055NScene.status()")
         assert status["count"]==42,status
-        same_point(status["pivot"],pivot)
+        native_same_point(status["pivot"],pivot)
         assert probe.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==grouped
         group.locator("#k055n-cancel").click()
         probe.wait_for_function("!AstralK055NScene.status().active")
@@ -1362,7 +1364,7 @@ def exercise_approved_skin(context, asset):
             assert before.get("skin")==after.get("skin") and before["color"]==after["color"]
             for p,q in zip(before["points"],after["points"]):
                 x,y,z=[(p[k]-pivot[k])*1.5 for k in range(3)]
-                same_point(q,[pivot[0]-y,pivot[1]+x,pivot[2]+z])
+                native_same_point(q,[pivot[0]-y,pivot[1]+x,pivot[2]+z])
         group.get_by_role("button",name="Sulje",exact=True).first.click()
         probe.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
         probe.locator("[data-root='edit']").click()
