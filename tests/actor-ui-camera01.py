@@ -1903,6 +1903,12 @@ def exercise_approved_skin(context, asset):
         probe.locator("[data-view-layer='whole']").uncheck()
         stats=probe.evaluate("AstralViewLayers01.plannedRouteStatus()")
         assert stats["paths"]==1 and stats["markers"]>=3 and stats["faces"]>0,stats
+        probe.locator("#menu-core02-route-fit").click()
+        fit_pose=probe.evaluate("AstralFreeCam01.status()")
+        assert abs(fit_pose["yaw"]+math.pi/6)<1e-8 and abs(fit_pose["pitch"]-math.pi/6)<1e-8,fit_pose
+        assert abs(fit_pose["roll"])<1e-8
+        assert probe.evaluate("AstralAnimator.scene().time")==3
+        assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
         probe.locator("#menu-core02-views").click()
         probe.wait_for_function("!document.getElementById('menu-core01-panel').open")
         # Capture actual visibility/ownership without bypassing the touch test.
@@ -1928,8 +1934,10 @@ def exercise_approved_skin(context, asset):
               return {id:m.id,time:m.time,point:m.point,x:p.x,y:p.y};
           }return false;
         }""",timeout=5000).json_value()
+        camera_before_guide=probe.evaluate("AstralBoard3D.getStatus().camera")
         probe.touchscreen.tap(guide_hit["x"],guide_hit["y"])
         probe.wait_for_function("document.getElementById('menu-core01-panel').open && AstralViewLayers01.guideChoices().length>0")
+        assert probe.evaluate("AstralBoard3D.getStatus().camera")==camera_before_guide
         choices=probe.evaluate("AstralViewLayers01.guideChoices()")
         assert guide_hit["id"] in [m["id"] for m in choices],(guide_hit,choices)
         if len(choices)>1:
