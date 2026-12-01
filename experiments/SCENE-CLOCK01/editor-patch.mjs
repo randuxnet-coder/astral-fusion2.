@@ -2237,3 +2237,37 @@ patch('xyz-skin.js',[
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('RIG01d2 PASS UV validation and single native shader wiring; browser texture verification pending');
 }
+
+// RIG01e1: original 298-part D17A saucer through the shared native placement/rig path.
+// Only rotor integration at this checkpoint; landing/flight/transport follow separately.
+import {makeNativeUfo} from '../RIG01/ufo-native.mjs';
+{
+ const ufoSource=fs.readFileSync(dir+'ufo-d17a.js','utf8');
+ const at=ufoSource.indexOf('function createParts(){'),end=ufoSource.indexOf('function rebind(){',at);
+ assert.ok(at>=0&&end>at);
+ const raw=JSON.parse(vm.runInNewContext(`
+ const G={id:'astral-ufo-d17a'},C={hull:'#78c9f7',seam:'#d4e9ff',rotor:'#d976ff',gold:'#ffbc6c',coil:'#ff943f',core:'#fb68fd',cyan:'#55f5ff',steel:'#6b90bc',glass:'#a8dfff',beam:'#9cfaff'};
+ const N=48,TAU=2*Math.PI,clean=v=>Number(v.toFixed(5)),tr=(fi,en)=>fi;
+ ${ufoSource.slice(at,end)}
+ JSON.stringify(createParts().list)`));
+ const a=makeNativeUfo(raw,'n3-rig-ufo-a',(p,kind)=>({kind,layout:'faces',faces:[p.points.map((_,i)=>i)]}));
+ const b=makeNativeUfo(raw,'n3-rig-ufo-b',(p,kind)=>({kind,layout:'faces',faces:[p.points.map((_,i)=>i)]}));
+ assert.equal(a.length,298);assert.equal(b.length,298);
+ assert.equal(new Set([...a,...b].map(p=>p.sourceId)).size,596);
+ assert.ok(a.every((p,i)=>JSON.stringify(p.points.slice(0,raw[i].points.length))===JSON.stringify(raw[i].points)));
+ const rotor=a.find(p=>p.ufoGroup==='rotor'),rotorId=rotor.sourceId;
+ assert.deepEqual(rotor.points[rotor.jointRig.pivotIndex],[0,-.065,0]);
+ const before=JSON.stringify(a),other=JSON.stringify(b),work=JSON.parse(before);
+ const window={};vm.runInNewContext(fs.readFileSync(dir+'joint-d07f.js','utf8'),{window});
+ const engine=window.AstralJointD07f,entry={mechanismTracks:[{partId:rotorId,kind:'spin',axis:'y',rate:90,phase:0,start:0,space:'local'}]};
+ assert.ok(engine.pose(work,entry,1).ok);
+ assert.ok(work.every((p,i)=>p.ufoGroup==='rotor'||JSON.stringify(p.points)===JSON.stringify(a[i].points)));
+ assert.ok(work.filter(p=>p.ufoGroup==='rotor').every(p=>JSON.stringify(p.points)!==JSON.stringify(a.find(q=>q.sourceId===p.sourceId).points)));
+ assert.equal(JSON.stringify(a),before);assert.equal(JSON.stringify(b),other);
+ console.log('RIG01e1 PASS 298 original D17A parts, native rotor hierarchy, exact axis, static hull, independent instances');
+}
+patch('02cz-3d.js',[
+ ["{id:'puppet',fi:'Sätkyukko',en:'Puppet',scale:1,ready:true},","{id:'ufo',fi:'UFO',en:'UFO',scale:1,ready:typeof window.AstralUfoD17A?.makeParts==='function'},\n  {id:'puppet',fi:'Sätkyukko',en:'Puppet',scale:1,ready:true},"],
+ ["if(kind==='puppet'){const group='n3-puppet-'+crypto.randomUUID();","if(kind==='ufo'){const group='n3-rig-ufo-'+crypto.randomUUID();parts=("+makeNativeUfo.toString()+")(window.AstralUfoD17A.makeParts().list,group,window.AstralSkin.fit);}else if(kind==='puppet'){const group='n3-puppet-'+crypto.randomUUID();"]
+]);
+console.log('RIG01e1 native UFO placement adapter syntax PASS; legacy transport unchanged');

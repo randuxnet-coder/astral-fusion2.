@@ -4225,6 +4225,42 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralMiniView01.toggle(false)")
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==draft
     print("RIG01d2 PASS bundled Da Vinci image uploaded to native WebGL, shared viewport, original XYZ/UV retained "+json.dumps(texture),flush=True)
+    # Original UFO native group, no legacy singleton binding.
+    original=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+    legacy=page.evaluate("AstralUfoTransportD17D.crafts().map(c=>c.id)")
+    assert page.evaluate(api+".characterCatalog().some(p=>p.id==='ufo'&&p.ready)")
+    assert page.evaluate(api+".startCharacter('ufo')")
+    assert page.evaluate(api+".set(0,3,'absolute',0)")
+    assert page.evaluate(api+".characterPreview().parts")==298
+    assert page.evaluate(api+".cancel()")
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==original
+    assert page.evaluate(api+".startCharacter('ufo')")
+    assert page.evaluate(api+".set(0,3,'absolute',0)")
+    assert page.evaluate(api+".commit()")
+    ufo=page.evaluate("AstralAnimationBridge.entities().find(e=>e.name==='UFO'&&e.count===298)")
+    assert ufo,ufo
+    parts=page.evaluate("id=>AstralAnimationBridge.rigParts(id)",ufo["id"])
+    assert len(parts)==298 and all(p["jointRig"] for p in parts)
+    assert page.evaluate("AstralUfoTransportD17D.crafts().map(c=>c.id)")==legacy
+    saved_ufo=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+    assert saved_ufo[:len(original)]==original
+    assert len(saved_ufo)==len(original)+298
+    rotor=next(p for p in saved_ufo[len(original):] if p["ufoGroup"]=="rotor")
+    assert rotor["jointRig"]["pivotIndex"]==len(rotor["points"])-1
+    assert all(max(edge)<rotor["jointRig"]["pivotIndex"] for edge in rotor["edges"])
+    result=page.evaluate("""([id,rotor])=>{
+      const p=AstralAnimationBridge.rigParts(id),before=JSON.stringify(p);
+      const entry={mechanismTracks:[{partId:rotor,kind:'spin',axis:'y',rate:90,phase:0,start:0,space:'local'}]};
+      const moved=JSON.parse(before),out=AstralJointD07f.pose(moved,entry,1);
+      const changed=moved.filter((x,i)=>JSON.stringify(x.points)!==JSON.stringify(p[i].points)).map(x=>x.sourceId);
+      return {ok:out.ok,changed,unchanged:JSON.stringify(AstralAnimationBridge.rigParts(id))===before};
+    }""",[ufo["id"],rotor["sourceId"]])
+    expected={p["sourceId"] for p in saved_ufo[len(original):] if p["ufoGroup"]=="rotor"}
+    assert result["ok"] and result["unchanged"] and set(result["changed"])==expected,result
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==saved_ufo
+    print("RIG01e1 PASS native UFO placement/cancel, 298 parts, shared rotor pose, legacy isolation, original draft and reload",flush=True)
 
 
 def main():
