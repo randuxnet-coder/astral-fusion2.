@@ -1945,3 +1945,66 @@ patch('animator-d05a.js',[
    update:(jointTracks,options)=>{const e=getSelectedEntry();if(!e)return;`]
 ]);
 verifyMechanismControls(fs.readFileSync(dir+'joint-d07g.js','utf8'),fs.readFileSync(dir+'joint-d07f.js','utf8'));
+ 
+// RIG01c3: a single chronological per-actor history for both joint channel types.
+patch('joint-d07g.js',[
+ ['const equal=(a,b)=>JSON.stringify(getTracks(a))===JSON.stringify(getTracks(b));',`function jointState(raw){
+  const legacy=Array.isArray(raw);
+  if(!legacy&&(!raw||typeof raw!=='object'))return null;
+  const mechanism=window.AstralJointD07f?.normalizeMechanismTracks?.(legacy?undefined:raw.mechanismTracks);
+  if(!mechanism?.ok)return null;
+  return {jointTracks:getTracks(legacy?raw:raw.jointTracks),mechanismTracks:mechanism.tracks};
+ }
+ const equal=(a,b)=>{const x=jointState(a),y=jointState(b);return !!x&&!!y&&JSON.stringify(x)===JSON.stringify(y);};
+ const historyValue=(state,current)=>clone(Array.isArray(current)?state.jointTracks:state);`],
+ ["if(typeof owner!=='string'||!owner||equal(before,after))return false;","if(typeof owner!=='string'||!owner||!jointState(before)||!jointState(after)||equal(before,after))return false;"],
+ ["h.past.push({before:getTracks(before),after:getTracks(after)});","h.past.push({before:jointState(before),after:jointState(after)});"],
+ ["return clone(e.before);","return historyValue(e.before,current);"],
+ ["return clone(e.after);","return historyValue(e.after,current);"],
+ ["const next=undo(entry.id,entry.jointTracks);if(next!==null)ctx?.update?.(next,{recordHistory:false});","const next=undo(entry.id,ctx.restoreJointState?entry:entry.jointTracks);if(next!==null){if(ctx.restoreJointState)ctx.restoreJointState(entry.id,next);else ctx?.update?.(next,{recordHistory:false});}"],
+ ["const next=redo(entry.id,entry.jointTracks);if(next!==null)ctx?.update?.(next,{recordHistory:false});","const next=redo(entry.id,ctx.restoreJointState?entry:entry.jointTracks);if(next!==null){if(ctx.restoreJointState)ctx.restoreJointState(entry.id,next);else ctx?.update?.(next,{recordHistory:false});}"],
+ ["back.disabled=!canUndo(entry.id,entry.jointTracks);forward.disabled=!canRedo(entry.id,entry.jointTracks);","back.disabled=!canUndo(entry.id,ctx.restoreJointState?entry:entry.jointTracks);forward.disabled=!canRedo(entry.id,ctx.restoreJointState?entry:entry.jointTracks);"]
+]);
+patch('joint-d07f.js',[
+ ['window.AstralJointD07g?.remember?.(armed.owner,armed.original,tracks);',`const state=armed.context.entry?.();
+ if(state?.id===armed.owner)window.AstralJointD07g?.remember?.(armed.owner,{...state,jointTracks:armed.original},{...state,jointTracks:tracks});`]
+]);
+patch('animator-d05a.js',[
+ ['function drawSceneAt(t){\n const valid=entries.filter(e=>BRIDGE()?.resolve(e.id));',`let mechanismPreviewDraft=null,mechanismPreviewShown=false;
+ function cancelMechanismPreview(){
+  if(!mechanismPreviewShown)return false;
+  mechanismPreviewShown=false;redraw();return true;
+ }
+ function restoreJointState(owner,state){
+  const e=getSelectedEntry();if(!e||e.id!==owner||!state)return false;
+  const normalized=window.AstralJointD07f.normalizeMechanismTracks(state.mechanismTracks);
+  if(!normalized.ok)return false;
+  stop();mechanismPreviewShown=false;
+  e.jointTracks=window.AstralJointD07f.sanitizeTracks(state.jointTracks);
+  e.mechanismTracks=normalized.tracks;save();redraw();renderPane();return true;
+ }
+ function drawSceneAt(t){
+ const valid=entries.filter(e=>BRIDGE()?.resolve(e.id)).map(e=>mechanismPreviewDraft?.owner===e.id?{...e,mechanismTracks:mechanismPreviewDraft.tracks}:e);`],
+ ['function redraw(){','function redraw(){\n mechanismPreviewShown=false;'],
+ ['function renderPane(){','function renderPane(){\n cancelMechanismPreview();'],
+ ['function pane(mode){','function pane(mode){\n cancelMechanismPreview();'],
+ ['function finish(){','function finish(){\n mechanismPreviewShown=false;'],
+ ['function togglePlay(){','function togglePlay(){\n cancelMechanismPreview();'],
+ ['canUndo?.(e.id,e.jointTracks);','canUndo?.(e.id,e);'],
+ ["const next=window.AstralJointD07g?.undo?.(e.id,e.jointTracks);if(next===null||next===undefined)return;e.jointTracks=next;save();redraw();renderPane();","const next=window.AstralJointD07g?.undo?.(e.id,e);if(next===null||next===undefined)return;restoreJointState(e.id,next);"],
+ ["rigParts:id=>BRIDGE()?.rigParts?.(id)||[],",`rigParts:id=>BRIDGE()?.rigParts?.(id)||[],
+   restoreJointState,cancelMechanismPreview,
+   previewMechanism:(owner,edit)=>{
+    const e=getSelectedEntry();if(!e||e.id!==owner||panelMode!=='motion')return {ok:false,reason:'selection'};
+    cancelMechanismPreview();
+    const r=window.AstralJointD07f.prepareMechanismEdit(BRIDGE()?.rigParts?.(owner)||[],e,edit,t);
+    if(!r.ok)return r;
+    stop();mechanismPreviewDraft={owner,tracks:r.tracks};
+    try{const shown=redraw();mechanismPreviewShown=!!shown?.ok;return mechanismPreviewShown?r:{ok:false,reason:'preview'};}
+    finally{mechanismPreviewDraft=null;if(!mechanismPreviewShown)redraw();}
+   },`],
+ ['stop();e.mechanismTracks=r.tracks;save();redraw();renderPane();','stop();window.AstralJointD07g?.remember?.(owner,e,{...e,mechanismTracks:r.tracks});e.mechanismTracks=r.tracks;save();redraw();renderPane();'],
+ ['window.AstralJointD07g?.remember?.(e.id,e.jointTracks,next);','window.AstralJointD07g?.remember?.(e.id,e,{...e,jointTracks:next});']
+]);
+import {verifyUnifiedJointHistory} from '../RIG01/test-unified-joint-history.mjs';
+verifyUnifiedJointHistory(fs.readFileSync(dir+'joint-d07g.js','utf8'),fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'));

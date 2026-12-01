@@ -19,14 +19,20 @@ export function renderMechanismControls(parent,ctx){
  const row=node('div',box);row.className='anim-library';
  const apply=node('button',row,tr('Vahvista liike','Apply motion'));apply.type='button';
  const remove=node('button',row,tr('Poista kanava','Remove channel'));remove.type='button';
- let readTrack=null;
+ let readTrack=null,previewButton=null;
+ if(ctx.previewMechanism&&ctx.cancelMechanismPreview){
+  previewButton=node('button',row,tr('Esikatsele','Preview'));previewButton.type='button';
+  const cancel=node('button',row,tr('Peruuta esikatselu','Cancel preview'));cancel.type='button';
+  previewButton.onclick=()=>{if(previewButton.disabled||!readTrack)return;const r=ctx.previewMechanism(entry.id,{op:'put',track:readTrack()});status.textContent=r?.ok?tr('Esikatselu · ei tallennettu','Preview · not saved'):tr('Esikatselu hylätty.','Preview rejected.');};
+  cancel.onclick=()=>{ctx.cancelMechanismPreview();status.textContent='';};
+ }
  const current=()=>checked.tracks.find(c=>c.partId===part.value&&c.kind===kind.value&&c.axis===axis.value);
  const number=(label,value,step='any')=>{const r=node('label',fields,label+' ');const n=node('input',r);n.type='number';n.step=step;n.value=value===undefined?'':String(value);n.setAttribute('aria-label',label);n.style.width='6em';return n;};
  const val=n=>n.value.trim()===''?NaN:Number(n.value);
  function show(){
   fields.replaceChildren();const p=parts.find(p=>p.sourceId===part.value),c=current(),k=kind.value,a=axis.value;
   const allowed=k==='spin'?!p?.jointRig?.limits?.[a]:!!p?.jointRig?.slideLimits?.[a];
-  apply.disabled=!allowed;remove.disabled=!c;space.value=c?.space||'local';status.textContent=allowed?'':tr('Valittu akseli ei tue tätä liikettä.','Selected axis does not support this motion.');
+  apply.disabled=!allowed;remove.disabled=!c;if(previewButton)previewButton.disabled=!allowed;space.value=c?.space||'local';status.textContent=allowed?'':tr('Valittu akseli ei tue tätä liikettä.','Selected axis does not support this motion.');
   const base=()=>({partId:part.value,kind:kind.value,axis:axis.value,space:space.value});
   if(k==='spin'){
    const rate=number(tr('Nopeus °/s','Rate °/s'),c?.rate??90),phase=number(tr('Vaihe °','Phase °'),c?.phase??0),start=number(tr('Alku s','Start s'),c?.start??0),stop=number(tr('Loppu s (valinnainen)','Stop s (optional)'),c?.stop);
@@ -38,7 +44,7 @@ export function renderMechanismControls(parent,ctx){
    readTrack=()=>({...base(),keys:[{t:0,distance:val(initial)},...keys.slice(1,-1),{t:val(duration),distance:val(end)}]});
   }
  }
- part.onchange=kind.onchange=axis.onchange=show;
+ part.onchange=kind.onchange=axis.onchange=()=>{ctx.cancelMechanismPreview?.();show();};
  function submit(edit){const r=ctx.editMechanism(entry.id,edit);if(!r?.ok)status.textContent=tr('Muutosta ei hyväksytty. Tarkista arvot ja nivelrajat.','Edit rejected. Check values and joint limits.');}
  apply.onclick=()=>{if(!apply.disabled&&readTrack)submit({op:'put',track:readTrack()});};
  remove.onclick=()=>{const c=current();if(c)submit({op:'remove',partId:c.partId,kind:c.kind,axis:c.axis});};
