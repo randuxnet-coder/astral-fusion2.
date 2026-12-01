@@ -4261,6 +4261,52 @@ def exercise_rig_native(page, context):
     page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==saved_ufo
     print("RIG01e1 PASS native UFO placement/cancel, 298 parts, shared rotor pose, legacy isolation, original draft and reload",flush=True)
+    # Use the visible shared mechanism controls on the real 298-part UFO.
+    legs=[p for p in saved_ufo[len(original):] if p["ufoGroup"]=="landing"]
+    struts=[p for p in legs if p["jointRig"].get("slideLimits")]
+    assert len(struts)==4 and len(legs)==8
+    for i in range(4):
+        assert legs[2*i+1]["jointRig"]["parent"]==struts[i]["jointRig"]["id"]
+        assert struts[i]["jointRig"]["slideLimits"]["y"]==[0,.12]
+    assert page.evaluate("id=>{AstralAnimator.enter();return AstralAnimator.addExisting(id);}",ufo["id"])
+    page.wait_for_function("AstralAnimator.scene().mode==='tracks'")
+    pane.get_by_role("button",name="Sisäinen liike",exact=True).click()
+    page.wait_for_function("AstralAnimator.scene().mode==='motion'")
+    reopen()
+    pane.get_by_label("Osa",exact=True).select_option(rotor["sourceId"])
+    pane.get_by_label("Akseli",exact=True).select_option("y")
+    pane.get_by_label("Nopeus °/s",exact=True).fill("90")
+    pane.get_by_role("button",name="Vahvista liike",exact=True).click()
+    page.wait_for_function("id=>AstralAnimator.scene().entries.find(e=>e.id===id)?.mechanismTracks?.length===1",arg=ufo["id"])
+    reopen()
+    pane.get_by_label("Osa",exact=True).select_option(struts[0]["sourceId"])
+    pane.get_by_label("Liiketyyppi",exact=True).select_option("slide")
+    pane.get_by_label("Akseli",exact=True).select_option("y")
+    pane.get_by_label("Loppusiirtymä XYZ",exact=True).fill("0.12")
+    pane.get_by_role("button",name="Esikatsele",exact=True).click()
+    assert page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).mechanismTracks.length",ufo["id"])==1
+    pane.get_by_role("button",name="Vahvista liike",exact=True).click()
+    page.wait_for_function("id=>AstralAnimator.scene().entries.find(e=>e.id===id)?.mechanismTracks?.length===2",arg=ufo["id"])
+    # The native point API samples actual posed XYZ for this late-index part.
+    def pivot_at(p):
+        return page.evaluate("([id,part])=>AstralAnimationBridge.rigPivotPoint(id,part,0)",[ufo["id"],p["sourceId"]])
+    page.evaluate("AstralAnimator.previewAt(0)")
+    bases=[pivot_at(p) for p in legs]
+    assert all(v and len(v)==3 for v in bases),bases
+    page.evaluate("AstralAnimator.previewAt(1)")
+    moved=[pivot_at(p) for p in legs]
+    for i,(before,after) in enumerate(zip(bases,moved)):
+        assert all(abs(a-b-(.06 if i<2 and k==1 else 0))<1e-6 for k,(b,a) in enumerate(zip(before,after))),[i,before,after]
+    page.evaluate("AstralAnimator.previewAt(0)")
+    assert [pivot_at(p) for p in legs]==bases
+    saved_scene=page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id)",ufo["id"])
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==saved_ufo
+    page.evaluate("AstralAnimator.exit()")
+    page.reload()
+    page.wait_for_function("id=>window.AstralAnimator?.scene().entries.find(e=>e.id===id)?.mechanismTracks?.length===2",arg=ufo["id"])
+    assert page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).mechanismTracks",ufo["id"])==saved_scene["mechanismTracks"]
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==saved_ufo
+    print("RIG01e2 PASS visible UFO rotor and independent landing slide, common seek, scene reload and immutable baseline",flush=True)
 
 
 def main():

@@ -2264,6 +2264,28 @@ import {makeNativeUfo} from '../RIG01/ufo-native.mjs';
  assert.ok(work.every((p,i)=>p.ufoGroup==='rotor'||JSON.stringify(p.points)===JSON.stringify(a[i].points)));
  assert.ok(work.filter(p=>p.ufoGroup==='rotor').every(p=>JSON.stringify(p.points)!==JSON.stringify(a.find(q=>q.sourceId===p.sourceId).points)));
  assert.equal(JSON.stringify(a),before);assert.equal(JSON.stringify(b),other);
+ const legs=a.filter(p=>p.ufoGroup==='landing'),struts=legs.filter(p=>p.jointRig.slideLimits);
+ assert.equal(struts.length,4);assert.equal(legs.length,8);
+ for(let i=0;i<4;i++){
+  assert.equal(legs[2*i+1].jointRig.parent,struts[i].jointRig.id);
+  assert.deepEqual(struts[i].jointRig.slideLimits.y,[0,.12]);
+ }
+ const track=(p,distance)=>({partId:p.sourceId,kind:'slide',axis:'y',space:'local',keys:[{t:0,distance:0},{t:2,distance}]});
+ const multi={mechanismTracks:[...entry.mechanismTracks,track(struts[0],.12),track(struts[2],.06)]};
+ for(const time of [0,1,2,4,0]){
+  const posed=JSON.parse(before);
+  assert.ok(engine.pose(posed,multi,time).ok);
+  for(let i=0;i<4;i++){
+   const shift=(i===0?.12:i===2?.06:0)*Math.min(time/2,1);
+   for(const p of legs.slice(i*2,i*2+2)){
+    const q=posed.find(x=>x.sourceId===p.sourceId);
+    assert.ok(q.points.every((v,k)=>v.every((x,j)=>Math.abs(x-p.points[k][j]-(j===1?shift:0))<1e-8)));
+   }
+  }
+  assert.ok(posed.every((p,i)=>p.ufoGroup==='rotor'||p.ufoGroup==='landing'||JSON.stringify(p.points)===JSON.stringify(a[i].points)));
+ }
+ assert.equal(JSON.stringify(a),before);assert.equal(JSON.stringify(b),other);
+ console.log('RIG01e2 PASS four native strut/foot pairs, independent bounded slides and simultaneous rotor, deterministic shared-time pose');
  console.log('RIG01e1 PASS 298 original D17A parts, native rotor hierarchy, exact axis, static hull, independent instances');
 }
 patch('02cz-3d.js',[

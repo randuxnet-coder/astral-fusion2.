@@ -24,5 +24,19 @@ export function makeNativeUfo(raw,group,fit){
  rotor.edges=Array.from({length:n-1},(_,i)=>[i,i+1]);
  rotor.points.push([0,-.065,0]);rotor.jointRig.pivotIndex=n;
  rotor.jointRig.limits={x:[0,0],z:[0,0]};
+ // Original D17A has four pairs of strut/foot geometry, not separate doors
+ // or tilting motor housings. Keep all 298 parts, with each foot a child
+ // of its own rigid sliding strut. +Y .12 matches the old retraction travel.
+ const legs=parts.filter(p=>p.ufoGroup==='landing');
+ if(legs.length!==8)return null;
+ for(let i=0;i<4;i++){
+  const strut=legs[2*i],foot=legs[2*i+1];
+  if(strut.points.length!==3||foot.points.length!==7)return null;
+  strut.ufoSubsystem=foot.ufoSubsystem='landing-'+(i+1);
+  strut.jointRig.limits={x:[0,0],y:[0,0],z:[0,0]};
+  strut.jointRig.slideLimits={y:[0,.12]};
+  foot.jointRig.parent=id(strut);
+  foot.jointRig.limits={x:[0,0],y:[0,0],z:[0,0]};
+ }
  return parts;
 }
