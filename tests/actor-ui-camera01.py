@@ -5178,11 +5178,31 @@ def exercise_rig_native(page, context):
     counts=page.evaluate("AstralViewLayers01.status()")
     assert counts["bones"]==0 and counts["joints"]>=298
     page.locator("#menu-core02-views-reset").click()
-    assert page.evaluate("AstralViewLayers01.status()")=={"bones":0,"joints":0,"faces":0}
+    assert page.evaluate("AstralViewLayers01.status()")=={"bones":0,"joints":0,"magnets":0,"faces":0}
     assert not bones.is_checked() and not joints.is_checked()
     page.locator("#menu-core02-views").click()
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
     print("VIEW-LAYERS01a PASS shared header, native bones and joints individually and combined, reset and exact saved content",flush=True)
+
+    # VIEW-LAYERS01b1: real canonical native magnets, no new anchor metadata.
+    page.locator("#menu-core02-views").click()
+    mag=page.locator("[data-view-layer='magnets']")
+    assert not mag.is_checked()
+    mag.check()
+    counts=page.evaluate("AstralViewLayers01.status()")
+    assert counts["magnets"]>=298 and counts["bones"]==0 and counts["joints"]==0 and counts["faces"]==8*counts["magnets"],counts
+    markers=page.evaluate("AstralViewLayers01.magnetMarkers()")
+    assert len(markers)==counts["magnets"]
+    assert all(len(m["point"])==3 and m["role"] in ("start","middle","end") for m in markers)
+    joints.check()
+    counts=page.evaluate("AstralViewLayers01.status()")
+    assert counts["faces"]==8*(counts["magnets"]+counts["joints"])
+    page.locator("#menu-core02-views-reset").click()
+    assert page.evaluate("AstralViewLayers01.status()")=={"bones":0,"joints":0,"magnets":0,"faces":0}
+    assert not mag.is_checked()
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
+    print("VIEW-LAYERS01b1 PASS canonical native magnetic points, combined layers, reset and exact saved content",flush=True)
 
 
 def main():

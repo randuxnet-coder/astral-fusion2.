@@ -1,8 +1,8 @@
 // VIEW-LAYERS01a: read-only geometry from current native posed XYZ.
 // No storage, source changes, private renderer or additional clock.
-export function rigDisplayGeometry(parts,flags){
- const faces=[],bones=[],joints=[];
- if(!flags?.bones&&!flags?.joints)return {faces,bones,joints};
+export function rigDisplayGeometry(parts,flags,readAnchors){
+ const faces=[],bones=[],joints=[],magnets=[];
+ if(!flags?.bones&&!flags?.joints&&!flags?.magnets)return {faces,bones,joints,magnets};
  const groups=new Map(),finite=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
  for(const part of parts||[]){
   const rig=part?.jointRig,point=part?.points?.[rig?.pivotIndex];
@@ -32,5 +32,13 @@ export function rigDisplayGeometry(parts,flags){
    joints.push({sourceId:item.sourceId,point:p.slice()});
   }
  }
- return {faces,bones,joints};
+ if(flags.magnets&&typeof readAnchors==='function')for(const part of parts||[]){
+  for(const a of readAnchors(part)||[]){
+   if(!['start','middle','end'].includes(a?.role)||!finite(a.point))continue;
+   const p=a.point.slice(),w=.014,axis=(k,sgn)=>p.map((x,i)=>x+(i===k?sgn*w:0)),top=axis(1,1),bottom=axis(1,-1),ring=[axis(0,1),axis(2,1),axis(0,-1),axis(2,-1)],color=a.locked===false?[1,.62,.18]:[.34,.66,1];
+   for(let i=0;i<4;i++){add(top,ring[i],ring[(i+1)%4],color);add(bottom,ring[(i+1)%4],ring[i],color);}
+   magnets.push({sourceId:part.sourceId||part._b13cUID||null,role:a.role,point:p,locked:a.locked!==false});
+  }
+ }
+ return {faces,bones,joints,magnets};
 }
