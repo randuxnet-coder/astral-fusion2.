@@ -2722,6 +2722,24 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
    return {ok:true,ticketId:top.id,depth:path.levels.length,...maintenanceContentChanges(baseline,actual)};
   }catch(e){return {ok:false,reason:String(e.message)};}});
  }
+ async function reviewMaintenanceNativePath(close=false){
+  return projectAction(async()=>{try{
+   if(!workingScope()||!workingProject())return {ok:false,reason:'workspace-unavailable'};
+   if((await packets.maintenanceReturnStatus())?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
+   const path=await packets.maintenancePath(),top=path.levels.at(-1);
+   if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};
+   const saved=(await packets.get(top.workId)).doc,live=snapshot(),actual=await make(saved.name);
+   const edited=validate({...saved,state:actual.state,resources:actual.resources},true);
+   if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot())||JSON.stringify(actual.state)!==JSON.stringify(live))return {ok:false,reason:'maintenance-live-state-conflict'};
+   if(close){
+    const result=await packets.commitCleanMaintenanceRoot(path.revision,top.workId,edited);
+    return result.ok?{...result,needsReload:true}:result;
+   }
+   const result=await packets.inspectMaintenancePath(path.revision,top.workId,edited);
+   if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot()))return {ok:false,reason:'maintenance-live-state-conflict'};
+   return {ok:true,...result};
+  }catch(e){return {ok:false,reason:String(e.message)};}});
+ }
  async function cancelMaintenanceNative(approved=false){
   if(approved!==true)return {ok:false,reason:'approval-required'};
   return projectAction(async()=>{try{
@@ -2765,7 +2783,7 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
  }`;
  patch('d16zk-project-library.js',[
   ["async function newProject(name,approved=false){",api+"\nasync function newProject(name,approved=false){"],
-  ["maintenanceStartupStatus:maintenanceStartup.status,","inspectMaintenanceNative,cancelMaintenanceNative,returnMaintenanceNative,maintenanceStartupStatus:maintenanceStartup.status,"]
+  ["maintenanceStartupStatus:maintenanceStartup.status,","inspectMaintenanceNative,inspectMaintenanceNativePath:()=>reviewMaintenanceNativePath(false),returnCleanMaintenanceRoot:()=>reviewMaintenanceNativePath(true),cancelMaintenanceNative,returnMaintenanceNative,maintenanceStartupStatus:maintenanceStartup.status,"]
  ]);
 }
 {

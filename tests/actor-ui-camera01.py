@@ -4916,6 +4916,71 @@ def exercise_rig_native(page, context):
     assert page.evaluate(capacity_test)
     print("STORAGE-CAP01 PASS full ordinary library, isolated maintenance capacity, no automatic deletion",flush=True)
 
+    # MAINT-SUB01b10: actual clean direct return and dirty path blocking.
+    direct_outer=page.evaluate("""async actor=>{
+      const lib=AstralProjectLibraryD16ZK,root=lib.snapshot(),rootId=lib.working().id;
+      const r=await lib.enterUfoMaintenance(actor,'rotor',true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return {root,rootId,workId:r.workId};
+    }""",ufo["id"])
+    nested_reload("direct-outer-entry",direct_outer["workId"],1)
+    direct_inner=page.evaluate("""async ()=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const original=lib.snapshot(),draft=JSON.parse(original[key]),top=(await lib.maintenancePath()).levels.at(-1);
+      const leaf=draft.strokes.find(x=>x.jointRig?.parent!==null&&x.points?.length>1);
+      const sibling=draft.strokes.find(x=>x.sourceId!==leaf?.sourceId);
+      if(!leaf||!sibling)throw Error('direct fixture');
+      sibling.color=sibling.color==='#134578'?'#875431':'#134578';
+      localStorage.setItem(key,JSON.stringify(draft));
+      const blocked=await lib.returnCleanMaintenanceRoot();
+      if(blocked.ok||blocked.reason!=='maintenance-path-dirty')throw Error(JSON.stringify(blocked));
+      const r=await lib.enterNativePartMaintenance(top.workingActor,leaf.sourceId,true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return {original,workId:r.workId};
+    }""")
+    nested_reload("direct-inner-entry",direct_inner["workId"],2)
+    page.evaluate("""async ()=>{
+      const lib=AstralProjectLibraryD16ZK,review=await lib.inspectMaintenanceNativePath();
+      if(!review.ok||!review.changed||review.levels.length!==2||!review.levels[0].changed||review.levels[1].changed)throw Error(JSON.stringify(review));
+      const state=lib.snapshot(),path=await lib.maintenancePath(),blocked=await lib.returnCleanMaintenanceRoot();
+      if(blocked.ok||blocked.reason!=='maintenance-path-dirty'||JSON.stringify(await lib.maintenancePath())!==JSON.stringify(path)||JSON.stringify(lib.snapshot())!==JSON.stringify(state))throw Error('dirty ancestor not protected');
+      const r=await lib.cancelMaintenanceNative(true);
+      if(!r.ok||r.changed)throw Error(JSON.stringify(r));
+    }""")
+    nested_reload("direct-inner-cancel",direct_outer["workId"],1)
+    direct_clean=page.evaluate("""async original=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      localStorage.setItem(key,original[key]);
+      const review=await lib.inspectMaintenanceNativePath();
+      if(!review.ok||review.changed)throw Error(JSON.stringify(review));
+      const top=(await lib.maintenancePath()).levels.at(-1),draft=JSON.parse(original[key]);
+      const leaf=draft.strokes.find(x=>x.jointRig?.parent!==null&&x.points?.length>1);
+      const r=await lib.enterNativePartMaintenance(top.workingActor,leaf.sourceId,true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return r.workId;
+    }""",direct_inner["original"])
+    nested_reload("direct-clean-entry",direct_clean,2)
+    page.evaluate("""async ()=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1',original=lib.snapshot();
+      const review=await lib.inspectMaintenanceNativePath();
+      if(!review.ok||review.changed||review.levels.length!==2)throw Error(JSON.stringify(review));
+      const draft=JSON.parse(original[key]);draft.strokes[0].color=draft.strokes[0].color==='#2468ac'?'#ca8642':'#2468ac';
+      localStorage.setItem(key,JSON.stringify(draft));
+      const dirty=await lib.inspectMaintenanceNativePath();
+      if(!dirty.ok||dirty.levels[0].changed||!dirty.levels[1].changed)throw Error(JSON.stringify(dirty));
+      const blocked=await lib.returnCleanMaintenanceRoot();
+      if(blocked.ok||blocked.reason!=='maintenance-path-dirty')throw Error(JSON.stringify(blocked));
+      localStorage.setItem(key,original[key]);
+      const r=await lib.returnCleanMaintenanceRoot();
+      if(!r.ok||!r.needsReload||r.path.levels.length!==0)throw Error(JSON.stringify(r));
+    }""")
+    nested_reload("direct-root-return",direct_outer["rootId"],0)
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b10-direct-root",direct_outer["root"],actual)
+    assert actual==direct_outer["root"]
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
+    print("MAINT-SUB01b10 PASS dirty ancestor and leaf blocked, clean direct root return, exact root and reload ACK",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

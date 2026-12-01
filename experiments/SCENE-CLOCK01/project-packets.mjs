@@ -91,7 +91,7 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
         const pending=tx.objectStore('control').get(returnKey);
         pending.onsuccess=()=>{try{
           const journal=pending.result;
-          if(journal?.status==='pending'&&(journal.parentId===id||journal.workId===id))throw Error('maintenance-return-pending');
+          if(journal?.status==='pending'&&(journal.parentId===id||journal.workId===id||(journal.direction==='root-return'&&journal.previousPath?.levels.some(l=>l.parentId===id||l.workId===id))))throw Error('maintenance-return-pending');
           const meta=tx.objectStore('metadata'),req=meta.get(id);
           req.onsuccess=()=>{if(!req.result){fail(Error('not-found'));return;}meta.delete(id);tx.objectStore('packets').delete(id);done(true);};
         }catch(e){fail(e);}};
@@ -205,6 +205,69 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
     await initialize();
     return transaction('readonly',['control'],(tx,done)=>{
       const req=tx.objectStore('control').get(returnKey);req.onsuccess=()=>done(req.result??null);
+    });
+  }
+  // Read every level and immutable baseline in one transaction. The active
+  // level uses the validated live packet; inactive levels use durable work.
+  function reviewMaintenance(tx,expectedRevision,activeId,live,done,fail){
+    const control=tx.objectStore('control'),store=tx.objectStore('packets');
+    const req=control.get(serviceKey);
+    req.onsuccess=()=>{try{
+      const path=checkedPath(req.result??emptyPath()),top=path.levels.at(-1);
+      if(path.revision!==expectedRevision)throw Error('maintenance-path-conflict');
+      if(!top||top.workId!==activeId)throw Error('maintenance-ticket-not-active');
+      const journal=control.get(returnKey);
+      journal.onsuccess=()=>{try{
+        if(journal.result?.status==='pending')throw Error('maintenance-return-pending');
+        const levels=[];let activeStored=null;
+        const scan=i=>{
+          if(i===path.levels.length){done({path,levels,activeStored});return;}
+          const level=path.levels[i],baseline=control.get(baselineKey(level.id));
+          baseline.onsuccess=()=>{try{
+            if(level.baselineVersion!==1||baseline.result?.workId!==level.workId)throw Error('maintenance-baseline-missing');
+            const original=jsonCopy(baseline.result.doc),work=store.get(level.workId);
+            work.onsuccess=()=>{try{
+              const saved=jsonCopy(work.result),active=i===path.levels.length-1,doc=active?live:saved;
+              for(const key of ['name','created','schema','registryVersion'])if(!samePacket(saved[key],doc[key]))throw Error('return-packet-identity');
+              if(active)activeStored=saved;
+              const keys=[...new Set([...Object.keys(original.state),...Object.keys(doc.state)])].filter(k=>original.state[k]!==doc.state[k]||Object.hasOwn(original.state,k)!==Object.hasOwn(doc.state,k));
+              const resourcesChanged=!samePacket(original.resources,doc.resources);
+              levels.push({ticketId:level.id,workId:level.workId,depth:i+1,changed:!!keys.length||resourcesChanged,keys,resourcesChanged});
+              scan(i+1);
+            }catch(e){fail(e);}};
+          }catch(e){fail(e);}};
+        };
+        scan(0);
+      }catch(e){fail(e);}};
+    }catch(e){fail(e);}};
+  }
+  async function inspectMaintenancePath(expectedRevision,activeId,livePacket){
+    const live=jsonCopy(livePacket);await initialize();
+    return transaction('readonly',['control','packets'],(tx,done,fail)=>{
+      reviewMaintenance(tx,expectedRevision,activeId,live,r=>done({revision:r.path.revision,levels:r.levels,changed:r.levels.some(l=>l.changed)}),fail);
+    });
+  }
+  async function commitCleanMaintenanceRoot(expectedRevision,activeId,livePacket){
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision===Number.MAX_SAFE_INTEGER||!validId(activeId))throw Error('invalid-maintenance-revision-or-ticket');
+    const live=jsonCopy(livePacket);await initialize();
+    return transaction('readwrite',['control','packets','metadata'],(tx,done,fail)=>{
+      reviewMaintenance(tx,expectedRevision,activeId,live,r=>{try{
+        if(r.levels.some(l=>l.changed)){done({ok:false,reason:'maintenance-path-dirty',levels:r.levels});return;}
+        const path=r.path,top=path.levels.at(-1),rootId=path.levels[0].parentId;
+        const control=tx.objectStore('control'),store=tx.objectStore('packets'),metadata=tx.objectStore('metadata');
+        const root=store.get(rootId);
+        root.onsuccess=()=>{try{
+          const parent=jsonCopy(root.result),meta=metadata.get(rootId);
+          meta.onsuccess=()=>{try{
+            if(!meta.result||meta.result.name!==parent.name||meta.result.created!==parent.created)throw Error('maintenance-parent-metadata');
+            const next=checkedPath({version:1,revision:path.revision+1,levels:[]});
+            const j={version:1,direction:'root-return',status:'pending',revision:next.revision,ticketId:top.id,parentId:rootId,workId:top.workId,previousPath:path,previousParent:parent};
+            if(!samePacket(r.activeStored,live)){j.previousWork=r.activeStored;store.put(live,top.workId);}
+            control.put(next,serviceKey);control.put(j,returnKey);
+            done({ok:true,path:next,parentId:rootId,workId:top.workId,ticketId:top.id,pending:true});
+          }catch(e){fail(e);}};
+        }catch(e){fail(e);}};
+      }catch(e){fail(e);}},fail);
     });
   }
   async function commitMaintenanceReturn(expectedRevision,ticketId,expectedParent,expectedWork,nextParent,nextWork=expectedWork){
@@ -326,11 +389,16 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
           const path=checkedPath(pathReq.result??emptyPath());
           if(path.revision!==revision)throw Error('maintenance-path-conflict');
           if(journal.status!=='pending'&&journal.status!=='applied')throw Error('maintenance-journal-invalid');
-          if(journal.status==='pending'){control.put({...journal,status:'applied'},returnKey);control.delete(baselineKey(ticketId));}
+          if(journal.status==='pending'){
+            const ids=journal.direction==='root-return'?checkedPath(journal.previousPath).levels.map(l=>l.id):[ticketId];
+            if(journal.direction==='root-return'&&(path.levels.length!==0||ids.at(-1)!==ticketId))throw Error('maintenance-ack-conflict');
+            control.put({...journal,status:'applied'},returnKey);
+            for(const id of ids)control.delete(baselineKey(id));
+          }
           done(true);
         }catch(e){fail(e);}};
       }catch(e){fail(e);}};
     });
   }
-  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry,maintenanceBaseline,capacity});
+  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry,maintenanceBaseline,capacity,inspectMaintenancePath,commitCleanMaintenanceRoot});
 }
