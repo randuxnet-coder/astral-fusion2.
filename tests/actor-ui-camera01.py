@@ -4831,6 +4831,62 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
     print("MAINT-SUB01b8c PASS actual 298-to-52-to-1 nested maintenance, immediate-parent return, two level edits retained and exact root",flush=True)
 
+    # MAINT-SUB01b9b: cancel only the active level; never merge its edits.
+    cancelled_outer=page.evaluate("""async actor=>{
+      const lib=AstralProjectLibraryD16ZK,root=lib.snapshot(),rootId=lib.working().id;
+      const r=await lib.enterUfoMaintenance(actor,'rotor',true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return {root,rootId,workId:r.workId,ticketId:r.ticketId};
+    }""",ufo["id"])
+    nested_reload("cancel-outer-entry",cancelled_outer["workId"],1)
+    cancelled_inner=page.evaluate("""async ()=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const initial=await lib.inspectMaintenanceNative();
+      if(!initial.ok||initial.changed||initial.depth!==1)throw Error(JSON.stringify(initial));
+      const state=lib.snapshot(),draft=JSON.parse(state[key]),top=(await lib.maintenancePath()).levels.at(-1);
+      const leaf=draft.strokes.find(x=>x.jointRig?.parent!==null&&x.points?.length>1);
+      const sibling=draft.strokes.find(x=>x.sourceId!==leaf?.sourceId);
+      if(!leaf||!sibling)throw Error('cancel fixture');
+      sibling.color=sibling.color==='#134578'?'#875431':'#134578';
+      localStorage.setItem(key,JSON.stringify(draft));
+      const changed=await lib.inspectMaintenanceNative();
+      if(!changed.ok||!changed.changed||!changed.keys.includes(key))throw Error(JSON.stringify(changed));
+      const parent=lib.snapshot(),r=await lib.enterNativePartMaintenance(top.workingActor,leaf.sourceId,true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return {parent,workId:r.workId,ticketId:r.ticketId};
+    }""")
+    nested_reload("cancel-inner-entry",cancelled_inner["workId"],2)
+    page.evaluate("""async ()=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const initial=await lib.inspectMaintenanceNative();
+      if(!initial.ok||initial.changed||initial.depth!==2)throw Error(JSON.stringify(initial));
+      const draft=JSON.parse(lib.snapshot()[key]);
+      draft.strokes[0].color=draft.strokes[0].color==='#2468ac'?'#ca8642':'#2468ac';
+      localStorage.setItem(key,JSON.stringify(draft));
+      const before=lib.snapshot(),path=await lib.maintenancePath(),changed=await lib.inspectMaintenanceNative();
+      if(!changed.ok||!changed.changed)throw Error(JSON.stringify(changed));
+      const denied=await lib.cancelMaintenanceNative(false);
+      if(denied.ok||denied.reason!=='approval-required'||JSON.stringify(lib.snapshot())!==JSON.stringify(before)||JSON.stringify(await lib.maintenancePath())!==JSON.stringify(path))throw Error('cancel confirmation guard');
+      const r=await lib.cancelMaintenanceNative(true);
+      if(!r.ok||!r.cancelled||!r.changed||!r.needsReload||r.path.levels.length!==1)throw Error(JSON.stringify(r));
+    }""")
+    nested_reload("cancel-inner-return",cancelled_outer["workId"],1)
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b9b-cancel-inner",cancelled_inner["parent"],actual)
+    assert actual==cancelled_inner["parent"]
+    page.evaluate("""async ()=>{
+      const lib=AstralProjectLibraryD16ZK,changed=await lib.inspectMaintenanceNative();
+      if(!changed.ok||!changed.changed||changed.depth!==1)throw Error(JSON.stringify(changed));
+      const r=await lib.cancelMaintenanceNative(true);
+      if(!r.ok||!r.cancelled||!r.changed||!r.needsReload||r.path.levels.length!==0)throw Error(JSON.stringify(r));
+    }""")
+    nested_reload("cancel-outer-return",cancelled_outer["rootId"],0)
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b9b-cancel-outer",cancelled_outer["root"],actual)
+    assert actual==cancelled_outer["root"]
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
+    print("MAINT-SUB01b9b PASS clean/dirty detection, explicit cancellation, outer work retained, exact root and reload ACK",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
