@@ -443,3 +443,5 @@ Huomaa, että alkuperäiset board-source-tiedostot ja generoidut dist-tiedostot 
 ## Rajaukset
 
 Koko julkisen Git-historian salaisuustarkastus, täydellinen tuotannon puhdas uudelleenrakennus, riippuvuuksien lukitus, ajonaikainen rakennusriippuvuuskartta sekä fyysiset käyttötestit ovat avoinna. Älä sisällytä salaisuuksia, yksityisiä tallennustietoja tai käyttäjän tunnuksia raporttiin. Ei automaattista Vercel-julkaisua. Arviointisivun päivitys ei merkitse sovellusversion hyväksyntää. 
+
+**01.12.2026 – VIEW-LAYERS01 laajennus hyväksytty:** tiekarttaan kirjattu liikeakselit/rajat → räjäytys ja riippuvuudet → mahdollinen/suunniteltu/toteutunut liikerata ja aikajälki → itsenäiset ikkunat/kohteet → huollon vertailu → reaktori/regressiot → RELEASE-USER01 → AI-BRIDGE01. Sama XYZ, kello ja renderöinti, vain todennetut riippuvuudet; törmäys- ja värähtelyfysiikka myöhemmin. #679, #683, #686, #688 T2 SUCCESS. #689 b2 build FAILURE, ei selaintestiä; 2164c9ad vihreä palautuspiste. Tarkat kriteerit [ROADMAP.md](ROADMAP.md). T3/puhelin avoinna, ei tuotantoa.
