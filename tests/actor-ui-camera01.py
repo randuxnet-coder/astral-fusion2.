@@ -5097,6 +5097,31 @@ def exercise_rig_native(page, context):
     print("MAINT-SUB01c2a PASS visible maintenance path, clean root return, dirty guard, confirmed cancellation, exact root",flush=True)
 
     # MAINT-SUB01c2b: actual tree -> rotor -> persistent leaf -> Return twice.
+    # wait_for_function predicates must return a synchronous boolean; a Promise
+    # itself is truthy in the browser polling loop. Verify the durable path and
+    # journal separately after the new page has acknowledged the transition.
+    def wait_ui_entry(previous,depth):
+        try:
+            page.wait_for_function("""id=>{
+              const lib=window.AstralProjectLibraryD16ZK,active=lib?.working()?.id;
+              return !!active&&active!==id&&lib.maintenanceStartupStatus().phase==='applied'&&!!window.AstralBoard3D?.getStatus().loaded;
+            }""",arg=previous,timeout=30000)
+        except Exception:
+            print("MAINT-SUB01c2b DIAG entry timeout "+json.dumps(page.evaluate("""async()=>{
+              const lib=window.AstralProjectLibraryD16ZK;
+              return {active:lib?.working()?.id,phase:lib?.maintenanceStartupStatus(),depth:lib?(await lib.maintenancePath()).levels.length:null,status:document.getElementById('menu-core02-native-structure-status')?.textContent};
+            }""")),flush=True)
+            raise
+        state=page.evaluate("""async()=>{
+          const lib=AstralProjectLibraryD16ZK,journal=await lib.maintenanceReturnStatus();
+          return {active:lib.working().id,path:await lib.maintenancePath(),journal:{direction:journal?.direction,status:journal?.status,workId:journal?.workId,revision:journal?.revision}};
+        }""")
+        print("MAINT-SUB01c2b DIAG entry "+json.dumps({"depth":len(state["path"]["levels"]),"active":state["active"],"journal":state["journal"]}),flush=True)
+        assert len(state["path"]["levels"])==depth,state
+        assert state["path"]["levels"][-1]["workId"]==state["active"]
+        assert state["journal"]["direction"]=="enter" and state["journal"]["status"]=="applied"
+        assert state["journal"]["workId"]==state["active"] and state["journal"]["revision"]==state["path"]["revision"]
+        return state["active"],state["path"]
     root_id=page.evaluate("AstralProjectLibraryD16ZK.working().id")
     root_state=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
     page.locator("#menu-core02-structure").click()
@@ -5105,9 +5130,7 @@ def exercise_rig_native(page, context):
     actor_row.locator("summary").click()
     actor_row.locator("select").select_option("rotor")
     actor_row.locator("button[data-maintenance-enter]").click()
-    page.wait_for_function("async id=>{const lib=window.AstralProjectLibraryD16ZK;return lib?.working()?.id!==id&&lib?.maintenanceStartupStatus().phase==='applied'&&(await lib.maintenancePath()).levels.length===1}",arg=root_id,timeout=30000)
-    outer_id=page.evaluate("AstralProjectLibraryD16ZK.working().id")
-    outer_path=page.evaluate("AstralProjectLibraryD16ZK.maintenancePath()")
+    outer_id,outer_path=wait_ui_entry(root_id,1)
     assert len(outer_path["levels"][0]["sourceIds"])==52
     page.locator("#menu-core02-structure").click()
     nested_row=page.locator("[data-maintenance-actor]")
@@ -5118,8 +5141,7 @@ def exercise_rig_native(page, context):
     part_id=options.first.get_attribute("value")
     nested_row.locator("select").select_option(part_id)
     nested_row.locator("button[data-maintenance-enter]").click()
-    page.wait_for_function("async id=>{const lib=window.AstralProjectLibraryD16ZK;return lib?.working()?.id!==id&&lib?.maintenanceStartupStatus().phase==='applied'&&(await lib.maintenancePath()).levels.length===2}",arg=outer_id,timeout=30000)
-    leaf_path=page.evaluate("AstralProjectLibraryD16ZK.maintenancePath()")
+    leaf_id,leaf_path=wait_ui_entry(outer_id,2)
     assert leaf_path["levels"][-1]["sourceIds"]==[part_id]
     page.locator("#menu-core02-structure").click()
     page.locator("[data-maintenance-command='maintenance.return']").click()
