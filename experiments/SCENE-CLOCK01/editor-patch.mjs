@@ -2302,3 +2302,62 @@ patch('02cz-3d.js',[
       const raise=nativeUfo&&entry.clip==='idle'?0:clipRaise;`]
 ]);
 console.log('RIG01e2a native UFO idle retains fixed world height; existing route and living actor clips unchanged');
+
+// MAINT-SUB01a: build the isolated working packet with the existing project registry.
+// Read-only preparation, no writes, no second renderer, no production route changes.
+import {describeSubassembly} from '../RIG01/subassembly-identity.mjs';
+import {prepareSubassembly,ufoServiceOwnership} from '../RIG01/subassembly-workcopy.mjs';
+{
+ const ufoSource=fs.readFileSync(dir+'ufo-d17a.js','utf8');
+ const at=ufoSource.indexOf('function createParts(){'),end=ufoSource.indexOf('function rebind(){',at);
+ assert.ok(at>=0&&end>at);
+ const raw=JSON.parse(vm.runInNewContext(`
+ const G={id:'astral-ufo-d17a'},C={hull:'#78c9f7',seam:'#d4e9ff',rotor:'#d976ff',gold:'#ffbc6c',coil:'#ff943f',core:'#fb68fd',cyan:'#55f5ff',steel:'#6b90bc',glass:'#a8dfff',beam:'#9cfaff'};
+ const N=48,TAU=2*Math.PI,clean=v=>Number(v.toFixed(5)),tr=(fi,en)=>fi;
+ ${ufoSource.slice(at,end)}
+ JSON.stringify(createParts().list)`));
+ const p=makeNativeUfo(raw,'n3-rig-ufo-test',(p,kind)=>({kind,layout:'faces',faces:[p.points.map((_,i)=>i)]}));
+ const before=JSON.stringify(p),owner='group:n3-rig-ufo-test',own=ufoServiceOwnership(p,owner);
+ const rotor=p.find(x=>x.ufoGroup==='rotor'),strut=p.find(x=>x.jointRig.slideLimits);
+ const entry={id:owner,mechanismTracks:[{partId:rotor.sourceId,kind:'spin',axis:'y',rate:90},{partId:strut.sourceId,kind:'slide',axis:'y',keys:[{t:0,distance:0},{t:2,distance:.12}]}]};
+ const result=prepareSubassembly(own.parts,own.assemblies,own.root+'/rotor',entry,'n3-maint-test','Huolto – roottori',describeSubassembly);
+ assert.ok(result.ok);assert.equal(result.parts.length,52);assert.equal(result.boundary.length,1);
+ assert.equal(result.motion.mechanismTracks.length,1);assert.equal(result.motion.mechanismTracks[0].partId,rotor.sourceId);
+ assert.equal(result.parts.find(p=>p.sourceId===rotor.sourceId).jointRig.parent,null);
+ assert.deepEqual(result.parts.find(p=>p.sourceId===rotor.sourceId).points[rotor.jointRig.pivotIndex],[0,0,0]);
+ assert.equal(JSON.stringify(p),before);
+ const window={};vm.runInNewContext(fs.readFileSync(dir+'joint-d07f.js','utf8'),{window});
+ assert.ok(window.AstralJointD07f.pose(JSON.parse(JSON.stringify(result.parts)),result.motion,1).ok);
+ assert.equal(prepareSubassembly(own.parts,own.assemblies,own.root+'/missing',entry,'n3-maint-test','Huolto',describeSubassembly).ok,false);
+ console.log('MAINT-SUB01a PASS 52-part rotor-only local XYZ working copy, external joint boundary and filtered shared motion, original unchanged');
+}
+{
+ const prepareService=`function prepareUfoService(actorId,subsystem){
+  try{
+   if(!workingScope()||!workingProject()||window.AstralProjectLibraryD16ZK.busy())return {ok:false,reason:'workspace-unavailable'};
+   if(typeof subsystem!=='string'||subsystem.length>80||!subsystem)return {ok:false,reason:'selection'};
+   const state=snapshot(),draft=JSON.parse(state['astral.3d.draft.02cl.v1']||'null');
+   const scene=JSON.parse(state['astral.animation.scene.d05a.v1']||'null');
+   if(!draft||!Array.isArray(draft.strokes)||!Array.isArray(draft.planes))return {ok:false,reason:'draft'};
+   const parts=draft.strokes.filter(p=>'group:'+p._n3===actorId);
+   const own=(${ufoServiceOwnership.toString()})(parts,actorId);
+   if(!own)return {ok:false,reason:'native-ufo-required'};
+   const group='n3-maint-'+crypto.randomUUID(),name=(tr('Huolto – ','Maintenance – ')+ (subsystem==='rotor'?tr('UFOn roottori','UFO rotor'):subsystem)).slice(0,56);
+   const sourceEntry=scene?.entries?.find(e=>e.id===actorId);
+   const result=(${prepareSubassembly.toString()})(own.parts,own.assemblies,own.root+'/'+subsystem,sourceEntry,group,name,(${describeSubassembly.toString()}));
+   if(!result.ok)return result;
+   const planes=draft.planes.filter(p=>result.parts.some(q=>q.plane===p.id));
+   if(!planes.length)return {ok:false,reason:'planes'};
+   const isolated=Object.fromEntries(KEYS.map(k=>[k,null]));
+   isolated['astral.3d.draft.02cl.v1']=JSON.stringify({version:1,planes,strokes:result.parts});
+   isolated['astral.animation.scene.d05a.v1']=JSON.stringify({version:1,entries:[result.motion],objects:[],routes:[],timeline:null,circus:null});
+   const packet=validate({schema:SCHEMA,registryVersion:projectStorage.version,name,created:new Date().toISOString(),state:isolated,resources:{threeMF:{},assembly:[]}});
+   return {ok:true,packet,origin:result.origin,boundary:result.boundary,sourceIds:result.sourceIds,sourceProject:workingProject(),sourceActor:actorId,workingActor:result.motion.id};
+  }catch(error){return {ok:false,reason:String(error.message)};}
+ }`;
+ patch('d16zk-project-library.js',[
+  ['async function newProject(name,approved=false){',prepareService+'\nasync function newProject(name,approved=false){'],
+  ['working:workingProject,newProject,openDicePreset,openDualDicePreset,show:showProject','working:workingProject,newProject,openDicePreset,openDualDicePreset,prepareUfoService,show:showProject']
+ ]);
+ console.log('MAINT-SUB01a existing project library read-only service packet adapter syntax PASS');
+}

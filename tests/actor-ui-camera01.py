@@ -4311,6 +4311,43 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).mechanismTracks",ufo["id"])==saved_scene["mechanismTracks"]
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==saved_ufo
     print("RIG01e2 PASS visible UFO rotor and independent landing slide, common seek, scene reload and immutable baseline",flush=True)
+    # A service packet must contain ONLY the selected rotor and its own motion.
+    before_service=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    work=page.evaluate("id=>AstralProjectLibraryD16ZK.prepareUfoService(id,'rotor')",ufo["id"])
+    assert work["ok"],work
+    assert len(work["sourceIds"])==52 and len(work["boundary"])==1
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
+    sub=json.loads(work["packet"]["state"]["astral.3d.draft.02cl.v1"])
+    subscene=json.loads(work["packet"]["state"]["astral.animation.scene.d05a.v1"])
+    assert len(sub["strokes"])==52 and all(p["ufoGroup"]=="rotor" for p in sub["strokes"])
+    assert len(subscene["entries"])==1 and len(subscene["entries"][0]["mechanismTracks"])==1
+    assert all(v is None for k,v in work["packet"]["state"].items() if k not in ("astral.3d.draft.02cl.v1","astral.animation.scene.d05a.v1"))
+    parent=page.evaluate("AstralProjectLibraryD16ZK.save('RIG CI huollon lähde')")
+    assert parent["ok"],parent
+    isolated=page.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",work["packet"])
+    assert isolated["ok"],isolated
+    assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",isolated["id"])["ok"]
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    parts=page.evaluate("id=>AstralAnimationBridge.rigParts(id)",work["workingActor"])
+    assert len(parts)==52 and len(page.evaluate("AstralAnimationBridge.entities()"))==1
+    assert page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).mechanismTracks.length",work["workingActor"])==1
+    assert page.evaluate("id=>{AstralAnimator.enter();return AstralAnimator.addExisting(id);}",work["workingActor"])
+    page.evaluate("AstralAnimator.previewAt(0)")
+    probe=next(p for p in sub["strokes"] if p["sourceId"]==rotor["sourceId"])
+    def sample_rotor():
+        return page.evaluate("([id,p])=>AstralAnimationBridge.rigPivotPoint(id,p,0)",[work["workingActor"],probe["sourceId"]])
+    p0=sample_rotor()
+    page.evaluate("AstralAnimator.previewAt(1)")
+    assert sample_rotor()!=p0
+    page.evaluate("AstralAnimator.previewAt(0)")
+    assert sample_rotor()==p0
+    page.evaluate("AstralAnimator.exit()")
+    assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])["ok"]
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
+    print("MAINT-SUB01a PASS isolated 52-part rotor workspace, shared clock test and source project restored unchanged",flush=True)
 
 
 def main():
