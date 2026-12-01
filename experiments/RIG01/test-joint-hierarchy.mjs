@@ -20,3 +20,20 @@ assert.equal(poseHierarchy([part('a','b',[[0,0,0]])],[],rotate).reason,'parent')
 assert.equal(poseHierarchy([part('a',null,[[0,0,0]]),part('a',null,[[0,0,0]])],[],rotate).reason,'part');
 assert.equal(JSON.stringify(parts),before);
 console.log('RIG01 PASS explicit hierarchy, inherited XYZ axes, joint limits, deterministic previews, unchanged baseline, invalid graph rejection');
+
+// VIEW-LAYERS01c1a: exact pre-operation local axes from the SAME hierarchy.
+const motionParts=[part('motor',null,[[0,0,0],[1,0,0]]),part('arm','motor',[[1,0,0],[1,1,0]],{x:[-30,60]})];
+motionParts[1].jointRig.slideLimits={x:[-.2,.4]};
+const motionBefore=JSON.stringify(motionParts);
+const motorSpin={partId:'actor-motor',kind:'spin',axis:'z',rate:90};
+const armSlide={partId:'actor-arm',kind:'slide',axis:'x',distance:.3};
+let framed=poseHierarchy(motionParts,[motorSpin,armSlide],rotate,1,true);
+assert.ok(framed.ok);
+const motorFrame=framed.motionFrames.find(f=>f.sourceId==='actor-motor'),armFrame=framed.motionFrames.find(f=>f.sourceId==='actor-arm');
+assert.equal(motorFrame.axes.length,1);assert.equal(motorFrame.axes[0].kind,'spin');assert.equal(motorFrame.axes[0].range,null);assert.equal(motorFrame.axes[0].rate,90);
+near(motorFrame.axes[0].direction,[0,0,1]);near(armFrame.axes.find(a=>a.kind==='rotate').direction,[0,1,0]);
+const slideFrame=armFrame.axes.find(a=>a.kind==='slide');near(slideFrame.direction,[0,1,0]);assert.deepEqual(slideFrame.range,[-.2,.4]);assert.equal(slideFrame.value,.3);near(armFrame.pivot,[0,1.3,0]);
+assert.deepEqual(armFrame.axes.find(a=>a.kind==='rotate').range,[-30,60]);
+framed=poseHierarchy(motionParts,[motorSpin,{...armSlide,space:'baseline'}],rotate,1,true);near(framed.motionFrames[1].axes.find(a=>a.kind==='slide').direction,[1,0,0]);near(framed.motionFrames[1].pivot,[.3,1,0]);
+assert.equal(JSON.stringify(motionParts),motionBefore);assert.ok(!Object.hasOwn(poseHierarchy(motionParts,[],rotate),'motionFrames'));
+console.log('VIEW-LAYERS01c1a PASS exact inherited angular/slide axes, baseline space, limits, rate, current pivot and immutable input');
