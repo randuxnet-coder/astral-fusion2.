@@ -3307,3 +3307,71 @@ function plannedRouteDisplayGeometry(records,selectedId,scope='selected'){
  assert.deepEqual(plannedRouteDisplayGeometry(records,'group:a').markers,a.markers);
  console.log('VIEW-LAYERS01e2a PASS planned XYZ display geometry, scoped owner identities, distinct time markers, immutable source');
 }
+
+
+ // VIEW-LAYERS01e2b: existing renderer and shared clock, reference-route layer.
+ // No secondary render engine or storage write. The current marker is route-target
+ // time, not measured part motion or a global seek target for a layered score.
+function collectPlannedRouteRecords(entries,selectedId,scope,follower,routes,cache){
+ const records=[],keep=new Set();
+ if(!follower?.describePlannedPath||!routes?.get||!routes?.coords||!['selected','all'].includes(scope))return records;
+ for(const e of entries||[]){
+  if(!e||typeof e.id!=='string'||e.followRoute!==true||typeof e.routeId!=='string')continue;
+  if(scope==='selected'&&e.id!==selectedId)continue;
+  const route=routes.get(e.routeId),coords=routes.coords(e.routeId);
+  if(!route||!Array.isArray(coords)||coords.length<2)continue;
+  const key=JSON.stringify([e.routeId,e.start,e.routeSeconds,route.interpolation,route.points.map(p=>p.at),coords]);
+  keep.add(e.id);
+  let item=cache.get(e.id);
+  if(item?.key!==key){item={key,trace:follower.describePlannedPath(e,NaN)};cache.set(e.id,item);}
+  if(!item.trace)continue;
+  const at=e.viewRouteTime,now=Number.isFinite(at)?follower.frame(e,at,[0,0,0],0):null;
+  const current=now&&Array.isArray(now.target)&&now.target.length===3&&now.target.every(Number.isFinite)?
+    {time:Math.min(item.trace.end,Math.max(item.trace.start,at)),point:now.target.slice()}:null;
+  records.push({ownerId:e.id,trace:{...item.trace,current}});
+ }
+ for(const id of cache.keys())if(!keep.has(id))cache.delete(id);
+ return records;
+}
+{
+ const trace={kind:'planned',reference:'route-target',routeId:'route:t',start:2,end:6,samples:[{time:2,point:[0,0,0]},{time:6,point:[4,0,0]}]};
+ const route={interpolation:'linear',points:[{at:0},{at:4}]},coords=[[0,0,0],[4,0,0]],cache=new Map();
+ let calls=0;
+ const follower={describePlannedPath:()=>{calls++;return trace;},frame:(e,t)=>({target:[Math.max(0,Math.min(4,t-2)),0,0]})};
+ const routes={get:()=>route,coords:()=>coords};
+ const a={id:'group:a',routeId:'route:t',followRoute:true,start:2,routeSeconds:4,viewRouteTime:3};
+ const b={...a,id:'group:b'};
+ const before=JSON.stringify([a,b,trace,route,coords]);
+ let records=collectPlannedRouteRecords([a,b],a.id,'selected',follower,routes,cache);
+ assert.equal(records.length,1);assert.equal(calls,1);assert.deepEqual(records[0].trace.current,{time:3,point:[1,0,0]});
+ records=collectPlannedRouteRecords([{...a,viewRouteTime:4},b],a.id,'selected',follower,routes,cache);
+ assert.equal(calls,1);assert.deepEqual(records[0].trace.current,{time:4,point:[2,0,0]});
+ assert.equal(collectPlannedRouteRecords([{...a,viewRouteTime:NaN}],a.id,'selected',follower,routes,cache)[0].trace.current,null);
+ assert.equal(collectPlannedRouteRecords([a,b],null,'all',follower,routes,cache).length,2);
+ assert.equal(JSON.stringify([a,b,trace,route,coords]),before);
+ coords[1][0]=5;collectPlannedRouteRecords([a],a.id,'selected',follower,routes,cache);
+ assert.equal(calls,3);assert.equal(cache.size,1);
+ console.log('VIEW-LAYERS01e2b PASS bounded scoped route cache, native time marker, reference identity and no source mutation');
+}
+patch('animator-d05a.js',[
+ ['refreshViewLayers:()=>{if(!enabled||panelMode===\'explode\')return false;redraw();return true;},',
+ 'refreshViewLayers:()=>{if(!enabled||panelMode===\'explode\')return false;redraw();return true;},plannedRouteEntries:()=>entries.filter(e=>e.followRoute===true).map(e=>({id:e.id,routeId:e.routeId,followRoute:true,start:e.start,routeSeconds:e.routeSeconds,turnWithPath:e.turnWithPath})),']
+]);
+patch('02cz-3d.js',[
+ ["explosionScope:'all',whole:true,opacity:100},viewDependencyGeometry=","explosionScope:'all',plannedRoutes:false,routeScope:'selected',whole:true,opacity:100},viewRouteGeometry={faces:[],markers:[],paths:[]},viewRouteFrameEntries=null,viewRouteCache=new Map(),viewDependencyGeometry="],
+ ["window.AstralViewLayers01=Object.freeze({",plannedRouteDisplayGeometry.toString()+"\n"+collectPlannedRouteRecords.toString()+"\nwindow.AstralViewLayers01=Object.freeze({\n  plannedRouteStatus:()=>({paths:viewRouteGeometry.paths.length,markers:viewRouteGeometry.markers.length,faces:viewRouteGeometry.faces.length}),\n  plannedRouteMarkers:()=>JSON.parse(JSON.stringify(viewRouteGeometry.markers)),\n  plannedRoutePaths:()=>JSON.parse(JSON.stringify(viewRouteGeometry.paths)),"],
+ ["const motionChanged=!!next.motionAxes!==viewLayerFlags.motionAxes;","const plannedRoutes=next.plannedRoutes===undefined?viewLayerFlags.plannedRoutes:next.plannedRoutes,routeScope=next.routeScope??viewLayerFlags.routeScope;\n   if(typeof plannedRoutes!=='boolean'||!['selected','all'].includes(routeScope))return false;\n   const routeChanged=plannedRoutes!==viewLayerFlags.plannedRoutes;\n   const motionChanged=!!next.motionAxes!==viewLayerFlags.motionAxes;"],
+ ["dependencies,dependencyKind,dependencyDepth,explosionScope,whole:next.whole","dependencies,dependencyKind,dependencyDepth,explosionScope,plannedRoutes,routeScope,whole:next.whole"],
+ ["if(!viewLayerFlags.motionAxes)viewMotionCache=null;","if(!viewLayerFlags.motionAxes)viewMotionCache=null;\n   if(!plannedRoutes){viewRouteCache.clear();viewRouteFrameEntries=null;}\n   if(routeChanged&&plannedRoutes&&window.AstralAnimationBridge?.status?.().kind==='animate')window.AstralAnimator?.refreshViewLayers?.();"],
+ ["function buildGeometryNative(){\n  viewMotionGeometry={faces:[],markers:[]};viewDependencyGeometry={faces:[],links:[]};","function buildGeometryNative(){\n  viewRouteGeometry={faces:[],markers:[],paths:[]};viewMotionGeometry={faces:[],markers:[]};viewDependencyGeometry={faces:[],links:[]};"],
+ ["skinPolygons.push(...viewLayerGeometry.faces);","skinPolygons.push(...viewLayerGeometry.faces);\n  if(viewLayerFlags.plannedRoutes){\n   const bridge=window.AstralAnimationBridge,selectedId=bridge?.selection?.()?.id??null;\n   const entries=bridge?.status?.().kind==='animate'&&viewRouteFrameEntries?viewRouteFrameEntries:(window.AstralAnimator?.plannedRouteEntries?.()||[]);\n   const records=collectPlannedRouteRecords(entries.filter(e=>bridge?.resolve?.(e.id)),selectedId,viewLayerFlags.routeScope,window.AstralRouteFollowerD07b,window.AstralRoutesD07a,viewRouteCache);\n   viewRouteGeometry=plannedRouteDisplayGeometry(records,selectedId,viewLayerFlags.routeScope);\n   for(const f of viewRouteGeometry.faces)skinPolygons.push(f);\n  }"],
+ ["function restore(redraw=true){\n    viewMotionCache=null;","function restore(redraw=true){\n    viewRouteFrameEntries=null;viewMotionCache=null;"],
+ ["viewMotionCache=viewLayerFlags?.motionAxes?new Map():null;","viewRouteFrameEntries=viewLayerFlags?.plannedRoutes?validEntries.filter(e=>e.followRoute===true).map(e=>({id:e.id,routeId:e.routeId,followRoute:true,start:e.start,routeSeconds:e.routeSeconds,turnWithPath:e.turnWithPath,viewRouteTime:e.clock08Time??t})):null;\n    viewMotionCache=viewLayerFlags?.motionAxes?new Map():null;"],
+ ["if(viewLayerFlags?.explosion>0) {buildGeometry();schedule();}","if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes) {buildGeometry();schedule();}"]
+]);
+patch('ui01c.js',[
+ ["['magnets','Magneettipisteet','Magnetic points']","['magnets','Magneettipisteet','Magnetic points'],['plannedRoutes','Suunniteltu reitti','Planned route']"],
+ ["const scopeSelect=viewSelect('menu-core02-explosion-scope'","const routeScopeSelect=viewSelect('menu-core02-route-scope','routeScope','Liikeradan kohde','Path target',[['selected','Valittu kohde','Selected object'],['all','Koko työtila','Whole workspace']]);\n area.append(el('p',null,tr('Katkoviiva näyttää määritetyn reittikohteen, ei vielä osan toteutunutta liikerataa.','Dashed line shows the authored route target, not a measured part trajectory.')));\n const scopeSelect=viewSelect('menu-core02-explosion-scope'"],
+ ["explosionScope:'all',whole:true,opacity:100});","explosionScope:'all',plannedRoutes:false,routeScope:'selected',whole:true,opacity:100});"],
+ ["scopeSelect.value='all';kindSelect.value='all';","routeScopeSelect.value='selected';scopeSelect.value='all';kindSelect.value='all';"]
+]);
