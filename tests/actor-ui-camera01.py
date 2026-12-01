@@ -4668,6 +4668,69 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
     print("MAINT-SUB01b6b PASS actual native return API, rejected topology, atomic edited work and exact parent after startup recovery",flush=True)
 
+    # MAINT-SUB01b7c: both transition APIs, real packets, no fixture-created
+    # ticket or packet. The controlled color edits exercise persisted native
+    # geometry; physical touch/UI acceptance remains a separate test.
+    cycle_setup="""async ([actor,partId])=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const original=lib.snapshot(),draft=JSON.parse(original[key]);
+      const sibling=draft.strokes.find(x=>'group:'+x._n3===actor&&!x.ufoGroup?.includes('rotor'));
+      if(!sibling||sibling.sourceId===partId)throw Error('parent sibling fixture missing');
+      sibling.color=sibling.color==='#3579ac'?'#7531ca':'#3579ac';
+      const expected={...original,[key]:JSON.stringify(draft)};
+      localStorage.setItem(key,expected[key]);
+      const denied=await lib.enterUfoMaintenance(actor,'rotor',false);
+      if(denied.ok||denied.reason!=='approval-required')throw Error('entry approval');
+      const parentId=lib.working().id,entered=await lib.enterUfoMaintenance(actor,'rotor',true);
+      if(!entered.ok||!entered.pending||!entered.needsReload)throw Error(JSON.stringify(entered));
+      const journal=await lib.maintenanceReturnStatus();
+      if(journal.direction!=='enter'||journal.status!=='pending'||journal.parentId!==parentId||journal.workId!==entered.workId)throw Error('entry journal');
+      if(lib.working().id!==parentId||JSON.stringify(lib.snapshot())!==JSON.stringify(expected))throw Error('live parent changed');
+      return {parentId,workId:entered.workId,ticketId:entered.ticketId,state:expected,siblingId:sibling.sourceId,partId};
+    }"""
+    cycle=page.evaluate(cycle_setup,[ufo["id"],probe["sourceId"]])
+    page.reload()
+    page.wait_for_function("['applied','blocked','idle','inactive'].includes(window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase)",timeout=30000)
+    entry_start=page.evaluate("AstralProjectLibraryD16ZK.maintenanceStartupStatus()")
+    print("MAINT-SUB01b7c DIAG entry "+json.dumps(entry_start),flush=True)
+    assert entry_start["phase"]=="applied",entry_start
+    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==cycle["workId"]
+    cycle_return="""async ([cycle,actor])=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const j=await lib.maintenanceReturnStatus();
+      if(j.direction!=='enter'||j.status!=='applied'||j.ticketId!==cycle.ticketId)throw Error('entry not acknowledged');
+      const child=lib.snapshot(),draft=JSON.parse(child[key]);
+      if(draft.strokes.length!==52)throw Error('not isolated rotor');
+      const selected=draft.strokes.find(x=>x.sourceId===cycle.partId);
+      if(!selected)throw Error('selected rotor missing');
+      selected.color=selected.color==='#123abc'?'#321cba':'#123abc';
+      const parent=JSON.parse(cycle.state[key]);
+      const target=parent.strokes.find(x=>'group:'+x._n3===actor&&x.sourceId===cycle.partId);
+      if(!target)throw Error('parent rotor missing');
+      target.color=selected.color;
+      const expected={...cycle.state,[key]:JSON.stringify(parent)};
+      const edited={...child,[key]:JSON.stringify(draft)};
+      localStorage.setItem(key,edited[key]);
+      const result=await lib.returnMaintenanceNative(true);
+      if(!result.ok||!result.pending||!result.needsReload)throw Error(JSON.stringify(result));
+      const pending=await lib.maintenanceReturnStatus();
+      if(pending.direction==='enter'||pending.status!=='pending'||pending.parentId!==cycle.parentId||pending.workId!==cycle.workId)throw Error('return journal');
+      if(JSON.stringify(pending.previousParent.state)!==JSON.stringify(cycle.state))throw Error('unfinished parent not persisted');
+      return expected;
+    }"""
+    cycle_expected=page.evaluate(cycle_return,[cycle,ufo["id"]])
+    page.reload()
+    page.wait_for_function("['applied','blocked','idle','inactive'].includes(window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase)",timeout=30000)
+    return_start=page.evaluate("AstralProjectLibraryD16ZK.maintenanceStartupStatus()")
+    print("MAINT-SUB01b7c DIAG return "+json.dumps(return_start),flush=True)
+    assert return_start["phase"]=="applied",return_start
+    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==cycle["parentId"]
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b7c-round-trip",cycle_expected,actual)
+    assert actual==cycle_expected
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
+    print("MAINT-SUB01b7c PASS real entry and return APIs, 52-part isolated rotor, unfinished parent preserved and 298-part exact round trip",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
