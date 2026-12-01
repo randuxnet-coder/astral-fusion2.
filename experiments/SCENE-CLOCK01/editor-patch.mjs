@@ -2509,23 +2509,24 @@ function maintenanceResumeRuntime(deps){
    if(!deps.scope())return fail('workspace-unavailable');
    const j=await deps.journal();
    if(!j||j.status!=='pending')return fail('no-pending-maintenance-return');
-   if(j.direction==='enter')return fail('maintenance-entry-awaiting-adapter');
+   const entering=j.direction==='enter',target=entering?j.workId:j.parentId,source=entering?j.parentId:j.workId;
    const active=deps.active();
    if(!active||![j.parentId,j.workId].includes(active.id))return fail('maintenance-workspace-conflict');
    const path=await deps.path();
    if(path.revision!==j.revision)return fail('maintenance-path-conflict');
-   const doc=await deps.parent(j.parentId);
-   if(active.id===j.parentId&&same(deps.snapshot(),doc.state)){
+   if(entering&&path.levels?.at(-1)?.id!==j.ticketId)return fail('maintenance-ticket-not-active');
+   const doc=await deps.parent(target);
+   if(active.id===target&&same(deps.snapshot(),doc.state)){
     // The outgoing page is never allowed to acknowledge its own restore.
     if(reloadRequired)return {ok:true,needsReload:true,pending:true};
     return {ok:true,needsReload:false,pending:true,readyToAcknowledge:true};
    }
-   if(automatic){
-    if(active.id!==j.workId)return fail('maintenance-live-state-conflict');
-    const child=await deps.parent(j.workId);
+   if(automatic||entering){
+    if(active.id!==source)return fail('maintenance-live-state-conflict');
+    const child=await deps.parent(source);
     const keys=differingKeys(deps.snapshot(),child.state);if(keys.length)return {...fail('maintenance-live-state-conflict'),keys};
    }
-   const result=await deps.restore(doc,{id:j.parentId,name:doc.name},j);
+   const result=await deps.restore(doc,{id:target,name:doc.name},j);
    if(!result.ok)return result;
    reloadRequired=true;
    return {...result,needsReload:true,pending:true};
@@ -2536,21 +2537,21 @@ function maintenanceResumeRuntime(deps){
    if(!deps.scope()||reloadRequired||!deps.loaded())return fail('maintenance-reload-required');
    const j=await deps.journal();
    if(!j||j.status!=='pending')return fail('no-pending-maintenance-return');
-   if(j.direction==='enter')return fail('maintenance-entry-awaiting-adapter');
+   const entering=j.direction==='enter',target=entering?j.workId:j.parentId,source=entering?j.parentId:j.workId;
    const active=deps.active();
-   if(active?.id!==j.parentId)return fail('maintenance-workspace-conflict');
-   const doc=await deps.parent(j.parentId);
+   if(active?.id!==target)return fail('maintenance-workspace-conflict');
+   const doc=await deps.parent(target);
    const keys=differingKeys(deps.snapshot(),doc.state);if(keys.length)return {...fail('maintenance-live-state-conflict'),keys};
-   await deps.confirm(j.revision,j.ticketId,j.parentId);
-   return {ok:true,pending:false,parentId:j.parentId};
+   if(entering)await deps.confirmEntry(j.revision,j.ticketId,target);else await deps.confirm(j.revision,j.ticketId,target);
+   return {ok:true,pending:false,parentId:j.parentId,activeId:target};
   }catch(e){return fail(String(e.message));}
  }
  return Object.freeze({resume,acknowledge});
 }
 {
  const anchor="async function atomicRestore(packet,working=undefined){\n if(restoreBusy)throw Error('project-restore-busy');restoreBusy=true;\n try{const doc=validate(packet);";
- const replacement="async function atomicRestore(packet,working=undefined,maintenanceTicket=null){\n if(restoreBusy)throw Error('project-restore-busy');restoreBusy=true;\n try{const pending=await packets.maintenanceReturnStatus();if(pending?.status==='pending'){if(!maintenanceTicket||pending.revision!==maintenanceTicket.revision||pending.ticketId!==maintenanceTicket.ticketId||pending.parentId!==working?.id)throw Error('maintenance-return-pending');}else if(maintenanceTicket)throw Error('maintenance-ticket-not-active');const doc=validate(packet);";
- const runtime="const maintenanceResume=("+maintenanceResumeRuntime.toString()+")({scope:workingScope,journal:()=>packets.maintenanceReturnStatus(),path:()=>packets.maintenancePath(),active:workingProject,parent:async id=>validate((await packets.get(id)).doc,true),snapshot,restore:atomicRestore,loaded:()=>!!window.AstralBoard3D?.getStatus().loaded,confirm:(rev,ticket,id)=>packets.confirmMaintenanceReturn(rev,ticket,id)});\n";
+ const replacement="async function atomicRestore(packet,working=undefined,maintenanceTicket=null){\n if(restoreBusy)throw Error('project-restore-busy');restoreBusy=true;\n try{const pending=await packets.maintenanceReturnStatus();if(pending?.status==='pending'){if(!maintenanceTicket||pending.revision!==maintenanceTicket.revision||pending.ticketId!==maintenanceTicket.ticketId||(pending.direction==='enter'?pending.workId:pending.parentId)!==working?.id)throw Error('maintenance-return-pending');}else if(maintenanceTicket)throw Error('maintenance-ticket-not-active');const doc=validate(packet);";
+ const runtime="const maintenanceResume=("+maintenanceResumeRuntime.toString()+")({scope:workingScope,journal:()=>packets.maintenanceReturnStatus(),path:()=>packets.maintenancePath(),active:workingProject,parent:async id=>validate((await packets.get(id)).doc,true),snapshot,restore:atomicRestore,loaded:()=>!!window.AstralBoard3D?.getStatus().loaded,confirm:(rev,ticket,id)=>packets.confirmMaintenanceReturn(rev,ticket,id),confirmEntry:(rev,ticket,id)=>packets.confirmMaintenanceEntry(rev,ticket,id)});\n";
  patch('d16zk-project-library.js',[
   [anchor,replacement],
   ["async function newProject(name,approved=false){",runtime+"async function newProject(name,approved=false){"],
@@ -2718,4 +2719,48 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
  assert.equal(nativePacketReturn(parent,base,{...edited,resources:{assembly:['foreign']}},ticket,nativeReturnCandidate).reason,'unsupported-resources');
  assert.deepEqual(JSON.parse(parent.state[key]).strokes,[original,sibling]);
  console.log('MAINT-SUB01b6a PASS native project packet return, exact unchanged packet, XYZ delta, unrelated part and unsupported state/resource rejection');
+}
+
+// MAINT-SUB01b7b: the same runtime resumes either direction. Stage the
+// existing native UFO work packet and parent snapshot; reload to activate it.
+{
+ const entry=`async function enterUfoMaintenance(actorId,subsystem,approved=false){
+  if(!approved)return {ok:false,reason:'approval-required'};
+  const live=snapshot(),prepared=prepareUfoService(actorId,subsystem);
+  if(!prepared.ok)return prepared;
+  return projectAction(async()=>{try{
+   const active=workingProject();
+   if(!workingScope()||!active||active.id!==prepared.sourceProject?.id)return {ok:false,reason:'maintenance-workspace-conflict'};
+   const path=await packets.maintenancePath(),top=path.levels.at(-1),pending=await packets.maintenanceReturnStatus();
+   if(pending?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
+   if(top&&top.workId!==active.id)return {ok:false,reason:'maintenance-ticket-not-active'};
+   const before=(await packets.get(active.id)).doc,actual=await make(before.name);
+   if(JSON.stringify(actual.state)!==JSON.stringify(live)||JSON.stringify(snapshot())!==JSON.stringify(live)||workingProject()?.id!==active.id)return {ok:false,reason:'maintenance-live-state-conflict'};
+   const parent=validate({...before,state:actual.state,resources:actual.resources},true);
+   const child=validate(prepared.packet,true);
+   const ticket={id:crypto.randomUUID(),parentId:active.id,workId:crypto.randomUUID(),origin:prepared.origin,sourceActor:prepared.sourceActor,workingActor:prepared.workingActor,sourceIds:prepared.sourceIds,boundary:prepared.boundary};
+   const result=await packets.commitMaintenanceEntry(path.revision,ticket,before,parent,child);
+   return {ok:true,...result,needsReload:true};
+  }catch(e){return {ok:false,reason:String(e.message)};}});
+ }`;
+ patch('d16zk-project-library.js',[
+  ["async function newProject(name,approved=false){",entry+"\nasync function newProject(name,approved=false){"],
+  ["returnMaintenanceNative,maintenanceStartupStatus:","enterUfoMaintenance,returnMaintenanceNative,maintenanceStartupStatus:"]
+ ]);
+}
+{
+ const j={direction:'enter',revision:4,ticketId:'entry-ci',parentId:'parent-ci',workId:'child-ci',status:'pending'};
+ const parent={name:'Emo',state:{fixture:'unfinished parent'}},child={name:'Huolto',state:{fixture:'child'}};
+ let active={id:j.parentId},live=parent.state,restores=0,acks=0;
+ const deps={scope:()=>true,journal:async()=>j,path:async()=>({revision:4,levels:[{id:j.ticketId}]}),active:()=>active,parent:async id=>id===j.parentId?parent:child,snapshot:()=>live,loaded:()=>true,
+  restore:async(doc,id,ticket)=>{assert.equal(doc,child);assert.equal(ticket,j);active=id;live=doc.state;restores++;return {ok:true,needsReload:true};},
+  confirm:async()=>{throw Error('wrong direction');},confirmEntry:async(r,t,id)=>{assert.deepEqual([r,t,id],[4,j.ticketId,j.workId]);acks++;}};
+ const first=maintenanceResumeRuntime(deps);
+ live={fixture:'divergent'};assert.equal((await first.resume()).reason,'maintenance-live-state-conflict');assert.equal(restores,0);
+ live=parent.state;assert.equal((await first.resume(true)).needsReload,true);assert.equal(restores,1);
+ assert.equal((await first.acknowledge()).reason,'maintenance-reload-required');
+ const fresh=maintenanceResumeRuntime(deps);
+ assert.equal((await fresh.resume(true)).readyToAcknowledge,true);
+ assert.equal((await fresh.acknowledge()).activeId,j.workId);assert.equal(acks,1);
+ console.log('MAINT-SUB01b7b PASS shared bidirectional resume, protected unfinished parent, entry reload acknowledgement');
 }
