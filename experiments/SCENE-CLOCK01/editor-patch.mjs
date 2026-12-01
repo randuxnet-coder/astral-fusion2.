@@ -3538,3 +3538,69 @@ patch('d17s-circus.js',[
  assert.equal(guideTimelineTime(geometry.markers.find(m=>m.role==='end'),scene,S,F),null);
  console.log('VIEW-LAYERS01e3f PASS native centisecond time, exact route marker XYZ and section boundary rejection');
 }
+
+ // VIEW-LAYERS01e4a: measured, bounded in-memory XYZ trace from completed native
+ // animation frames. No precomputed path, saved stroke, second clock or renderer.
+function collectActualFrame(state,time,playing,samples){
+ if(!Number.isFinite(time))return;
+ if(!playing){if(state.last!==null&&Math.abs(time-state.last)>.15)state.discontinuous=true;return;}
+ if(state.discontinuous||state.last!==null&&(time<state.last-1e-8||time-state.last>.75)){state.traces.clear();state.last=null;state.discontinuous=false;}
+ if(state.last!==null&&time-state.last<.095)return;
+ state.last=time;
+ const keep=new Set();
+ for(const x of (samples||[]).slice(0,24)){
+  if(typeof x?.id!=='string'||typeof x.ownerId!=='string'||!Array.isArray(x.point)||x.point.length!==3||!x.point.every(Number.isFinite)||keep.has(x.id))continue;
+  keep.add(x.id);let tr=state.traces.get(x.id);
+  if(!tr){tr={id:x.id,ownerId:x.ownerId,partId:x.partId??null,samples:[]};state.traces.set(x.id,tr);}
+  tr.samples.push({time,point:x.point.slice()});if(tr.samples.length>121)tr.samples.shift();
+ }
+ for(const id of state.traces.keys())if(!keep.has(id))state.traces.delete(id);
+}
+function actualTraceDisplay(traces,selectedId,scope){
+ const faces=[],paths=[];
+ for(const tr of traces||[]){
+  if(scope==='selected'&&tr.ownerId!==selectedId||tr.samples.length<2)continue;
+  paths.push({...tr,samples:tr.samples.map(s=>({time:s.time,point:s.point.slice()}))});
+  // Solid small XYZ ribbon, distinct from the existing dashed planned route.
+  for(let i=1;i<tr.samples.length;i++){
+   const a=tr.samples[i-1].point,b=tr.samples[i].point,d=b.map((v,k)=>v-a[k]),n=Math.hypot(...d);
+   if(n<1e-8)continue;
+   const q=d.map(v=>v/n),ref=Math.abs(q[1])<.9?[0,1,0]:[1,0,0],v=[q[1]*ref[2]-q[2]*ref[1],q[2]*ref[0]-q[0]*ref[2],q[0]*ref[1]-q[1]*ref[0]],l=Math.hypot(...v),w=v.map(x=>x*.006/l),z=[q[1]*w[2]-q[2]*w[1],q[2]*w[0]-q[0]*w[2],q[0]*w[1]-q[1]*w[0]];
+   for(const axis of [w,z]){
+    const p=a.map((x,k)=>x+axis[k]),r=a.map((x,k)=>x-axis[k]),u=b.map((x,k)=>x+axis[k]),t=b.map((x,k)=>x-axis[k]);
+    faces.push({v:[p,r,u],c:[.20,.85,.82],a:1},{v:[r,t,u],c:[.20,.85,.82],a:1});
+   }
+  }
+ }
+ return {faces,paths};
+}
+{
+ const state={last:null,discontinuous:false,traces:new Map()},a={id:'a',ownerId:'a',point:[0,0,0]},b={id:'b',ownerId:'b',point:[0,1,0]};
+ collectActualFrame(state,0,false,[a,b]);assert.equal(state.traces.size,0);
+ collectActualFrame(state,0,true,[a,b]);collectActualFrame(state,.05,true,[a,b]);assert.equal(state.traces.get('a').samples.length,1);
+ collectActualFrame(state,.1,true,[{...a,point:[1,0,0]},b]);
+ const display=actualTraceDisplay([...state.traces.values()],'a','selected');assert.equal(display.paths.length,1);assert.equal(display.faces.length,4);assert.equal(actualTraceDisplay([...state.traces.values()],'a','all').paths.length,2);
+ collectActualFrame(state,3,false,[a]);assert.equal(state.traces.get('a').samples.length,2);
+ collectActualFrame(state,3,true,[a]);assert.equal(state.traces.size,1);assert.equal(state.traces.get('a').samples.length,1);
+ for(let i=1;i<=200;i++)collectActualFrame(state,3+i*.1,true,[{...a,point:[i,0,0]}]);assert.equal(state.traces.get('a').samples.length,121);
+ collectActualFrame(state,0,true,[a]);assert.equal(state.traces.get('a').samples.length,1);
+ console.log('VIEW-LAYERS01e4a PASS measured-frame-only, selected/all scope, bounded memory, discontinuity and no fabricated seek segment');
+}
+patch('02cz-3d.js',[
+ ["plannedRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100},viewRouteGeometry=", "plannedRoutes:false,actualRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100},viewActualTrace={last:null,discontinuous:false,traces:new Map()},viewActualGeometry={faces:[],paths:[]},viewRouteGeometry="],
+ ["function viewGuideCandidates(){",collectActualFrame.toString()+"\n"+actualTraceDisplay.toString()+"\nfunction viewGuideCandidates(){"],
+ ["  plannedRouteStatus:()=>", "  actualRouteStatus:()=>({paths:viewActualGeometry.paths.length,faces:viewActualGeometry.faces.length,samples:[...viewActualTrace.traces.values()].reduce((n,t)=>n+t.samples.length,0)}),\n  actualRoutePaths:()=>JSON.parse(JSON.stringify(viewActualGeometry.paths)),\n  plannedRouteStatus:()=>"],
+ ["const routeChanged=plannedRoutes!==viewLayerFlags.plannedRoutes,routeScopeChanged=routeScope!==viewLayerFlags.routeScope;", "const actualRoutes=next.actualRoutes??viewLayerFlags.actualRoutes;if(typeof actualRoutes!=='boolean')return false;\n   const routeChanged=plannedRoutes!==viewLayerFlags.plannedRoutes,routeScopeChanged=routeScope!==viewLayerFlags.routeScope;"],
+ ["plannedRoutes,routeScope,interactiveGuides,whole:next.whole", "plannedRoutes,actualRoutes,routeScope,interactiveGuides,whole:next.whole"],
+ ["if(!plannedRoutes){viewRouteCache.clear();viewRouteFrameEntries=null;}", "if(!actualRoutes){viewActualTrace.traces.clear();viewActualTrace.last=null;viewActualTrace.discontinuous=false;}\n   if(!plannedRoutes){viewRouteCache.clear();viewRouteFrameEntries=null;}"],
+ ["function buildGeometryNative(){\n  viewRouteGeometry=", "function buildGeometryNative(){\n  viewActualGeometry={faces:[],paths:[]};viewRouteGeometry="],
+ ["skinPolygons.push(...viewLayerGeometry.faces);", "skinPolygons.push(...viewLayerGeometry.faces);\n  if(viewLayerFlags.actualRoutes){viewActualGeometry=actualTraceDisplay([...viewActualTrace.traces.values()],window.AstralAnimationBridge?.selection?.()?.id??null,viewLayerFlags.routeScope);for(const f of viewActualGeometry.faces)skinPolygons.push(f);}"],
+ ["    refresh();\n    return {ok:true,actors:validEntries.length,time:t,effects:transientInstances.length};", "    if(viewLayerFlags?.actualRoutes){const scene=window.AstralAnimator?.scene?.();const samples=[];if(scene?.playing){for(const e of validEntries.slice(0,12)){const p=actorFrameCenter(e.id);if(p)samples.push({id:e.id,ownerId:e.id,point:p});const ent=frameActor(e.id),st=strokes[selectedObject];if(ent?.indices?.includes(selectedObject)&&typeof st?.sourceId==='string'){samples.push({id:JSON.stringify([e.id,st.sourceId]),ownerId:e.id,partId:st.sourceId,point:center(st.points)});}}}collectActualFrame(viewActualTrace,scene?.time,scene?.playing===true,samples);}\n    refresh();\n    return {ok:true,actors:validEntries.length,time:t,effects:transientInstances.length};"],
+ ["function restore(redraw=true){\n    viewRouteFrameEntries=null;", "function restore(redraw=true){\n    viewActualTrace.traces.clear();viewActualTrace.last=null;viewActualTrace.discontinuous=false;viewRouteFrameEntries=null;"],
+ ["if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes) {buildGeometry();schedule();}", "if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes||viewLayerFlags?.actualRoutes) {buildGeometry();schedule();}"]
+]);
+patch('ui01c.js',[
+ ["['plannedRoutes','Suunniteltu reitti','Planned route'],['interactiveGuides'", "['plannedRoutes','Suunniteltu reitti','Planned route'],['actualRoutes','Toteutunut liikerata','Actual motion trail'],['interactiveGuides'"],
+ ["plannedRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});", "plannedRoutes:false,actualRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});"],
+ ["const routeScopeSelect=viewSelect('menu-core02-route-scope'", "area.append(el('p',null,tr('Yhtenäinen jälki näyttää toiston aikana mitatut XYZ-asennot. Aikajanan selaus ei luo jälkeä.','The solid trail shows XYZ positions sampled during playback. Seeking does not draw a trail.')));\n const routeScopeSelect=viewSelect('menu-core02-route-scope'"]
+]);
