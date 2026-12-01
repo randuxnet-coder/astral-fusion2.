@@ -1927,7 +1927,7 @@ patch('02cz-3d.js',[
  ['function actorParts(id){',`function rigParts(id){
     const e=resolve(id);if(!e)return [];
     const originals=new Map((activePreview?.original||[]).map(x=>[x.index,x.points]));
-    return e.indices.map(i=>{const p=strokes[i];return {sourceId:p.sourceId,name:p.name,points:clone(originals.get(i)||p.points),jointRig:p.jointRig?clone(p.jointRig):null};});
+    return e.indices.map(i=>{const p=strokes[i];return {sourceId:p.sourceId,name:p.name,points:clone(originals.get(i)||p.points),jointRig:p.jointRig?JSON.parse(JSON.stringify(p.jointRig)):null};});
   }
   function actorParts(id){`],
  ['selectActor,actorParts,actorCenter,','selectActor,actorParts,rigParts,actorCenter,']
@@ -2155,3 +2155,18 @@ patch('animator-d05a.js',[
    markRigPivot:(owner,partId,index)=>{if(getSelectedEntry()?.id===owner&&panelMode==='motion')window.AstralJointD07g.selectPivot(owner,partId,index);},`]
 ]);
 verifyPivotPicker(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'joint-d07g.js','utf8'),pivotCandidates);
+
+// RIG01c5b1: verify the actual native bridge copies XYZ arrays and rig metadata separately.
+{
+ const source=fs.readFileSync(dir+'02cz-3d.js','utf8');
+ const start=source.indexOf('function rigParts(id){'),end=source.indexOf('function actorParts(id){',start);
+ assert.ok(start>=0&&end>start,'RIG01 bridge bounds');
+ const strokes=[{sourceId:'rig-root',name:'Root',points:[[1,2,3],[2,2,3]],jointRig:{id:'root',parent:null,pivotIndex:0,limits:{z:[-90,90]}}}];
+ const baseline=[[0,0,0],[1,0,0]];
+ const ctx={strokes,resolve:id=>id==='group:rig'?{indices:[0]}:null,activePreview:{original:[{index:0,points:baseline}]},clone:p=>p.map(q=>q.slice())};
+ const value=vm.runInNewContext(source.slice(start,end)+';rigParts("group:rig")',ctx);
+ assert.equal(value.length,1);assert.equal(value[0].points[0][0],0);assert.equal(value[0].jointRig.id,'root');
+ value[0].points[0][0]=42;value[0].jointRig.limits.z[0]=-1;
+ assert.equal(baseline[0][0],0);assert.equal(strokes[0].jointRig.limits.z[0],-90);
+ console.log('RIG01c5b1 PASS actual native rigParts baseline XYZ and independent joint metadata copy');
+}

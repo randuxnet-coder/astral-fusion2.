@@ -4045,12 +4045,28 @@ def exercise_rig_native(page, context):
     draft = {"version":1,"planes":[{"id":1,"yaw":0,"pitch":0}],"strokes":strokes}
     actor = "group:"+group
     scene = {"version":1,"entries":[{"id":actor,"clip":"idle","start":0,"position":[0,0,0],"rotation":[0,0,0],"jointTracks":[]}]}
-    seed = {"astral.3d.draft.02cl.v1":json.dumps(draft),"astral.animation.scene.d05a.v1":json.dumps(scene)}
-    page.add_init_script("(()=>{const entries="+json.dumps(seed)+";for(const [k,v] of Object.entries(entries)){const n='__astral.menuCore01.preview.v1:local:'+k;if(sessionStorage.getItem(n)===null)sessionStorage.setItem(n,v);}})()")
-    page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
+    # Use the same portable project import/open transaction as the editor.
+    # Raw pre-boot scene seeding can be cleared by ordinary workspace startup.
+    page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1&lang=fi")
+    page.wait_for_function("window.AstralProjectLibraryD16ZK && window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded")
+    template=page.evaluate("""async()=>{
+      const lib=AstralProjectLibraryD16ZK,saved=await lib.save('RIG CI pohja');
+      if(!saved.ok)throw Error(JSON.stringify(saved));
+      return await lib.get(saved.id);
+    }""")
+    template["name"]="RIG CI nivelmalli"
+    template["state"]["astral.3d.draft.02cl.v1"]=json.dumps(draft)
+    template["state"]["astral.animation.scene.d05a.v1"]=json.dumps(scene)
+    imported=page.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",template)
+    assert imported["ok"],imported
+    opened=page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",imported["id"])
+    assert opened["ok"],opened
+    page.reload()
     page.wait_for_function("window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded && window.AstralAnimator?.scene().entries.length===1")
-    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).every(p=>!!p.jointRig)",actor)
-    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",actor)==2
+    fixture=page.evaluate("""id=>({entities:AstralAnimationBridge.entities(),resolved:AstralAnimationBridge.resolve(id),parts:AstralAnimationBridge.rigParts(id),draft:JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')||'null')?.strokes?.map(s=>({id:s.sourceId,group:s._n3,rig:s.jointRig})),working:AstralProjectLibraryD16ZK.working()})""",actor)
+    print("RIG01c5b fixture "+json.dumps(fixture),flush=True)
+    assert len(fixture["parts"])==2 and all(p["jointRig"] for p in fixture["parts"]),fixture
+    assert {p["sourceId"] for p in fixture["parts"]}=={"rig-root","rig-child"},fixture
     before=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
     page.evaluate("id=>{AstralAnimator.enter();return AstralAnimator.addExisting(id);}",actor)
     page.wait_for_function("AstralAnimator.scene().mode==='tracks'")
