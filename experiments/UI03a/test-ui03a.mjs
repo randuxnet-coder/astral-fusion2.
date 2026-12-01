@@ -23,7 +23,20 @@ console.log('UI03a POLICY PASS '+JSON.stringify({comparisons,panels,providerFaul
 const roots=[...P.menuRoots,P.projectRoot].map(r=>r.id);
 assert.deepEqual(roots,['camera','models','edit','animate','presets','project']);
 const rows=roots.flatMap(root=>P.menuEntries(root));
-assert.equal(rows.length,41);
+assert.equal(rows.length,44);
+const maintenance=[
+ ['maintenance.return','AstralProjectLibraryD16ZK.returnMaintenanceNative'],
+ ['maintenance.cancel','AstralProjectLibraryD16ZK.cancelMaintenanceNative'],
+ ['maintenance.root','AstralProjectLibraryD16ZK.returnCleanMaintenanceRoot']
+];
+assert.deepEqual(rows.filter(r=>r.group==='maintenance').map(r=>[r.id,r.target]),maintenance);
+for(const [id] of maintenance){
+ const cmd=P.menuCommand(id);
+ assert.equal(cmd.root,'edit');
+ assert.equal(cmd.kind,'command');
+ assert.equal(P.menuCommandPermission(id,{targetReady:false}).reason,'native-target-unavailable');
+ assert.equal(P.menuCommandPermission(id,{targetReady:true,transaction:'maintenance'}).reason,'finish-transaction');
+}
 assert.equal(P.menuCommandPermission('camera.fullscreen',{targetReady:true,playing:true}).ok,true);
 assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
 assert.equal(new Set(rows.map(r=>r.target)).size,rows.length);
