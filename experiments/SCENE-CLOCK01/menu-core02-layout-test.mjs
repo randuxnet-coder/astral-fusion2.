@@ -11,10 +11,12 @@ export function verifyMenuCore02Layout(){
   const q=layout(w,h);assert.ok(q,w+'x'+h);
   const stage={left:0,top:0,width:w,height:h};
   assert.ok(Math.abs(q.image.width/q.image.height-a.width/a.headerHeight)<1e-8,'uniform header scale');assert.ok(contains(q.header,q.image));
-  for(const name of ['title','left','right','nose','structure']){assert.ok(contains(q.header,q[name]),name+' header bounds '+w+'x'+h);assert.ok(q[name].width>=44&&q[name].height>=44,name+' touch target');}
+  for(const name of ['title','left','right','nose','structure','views']){assert.ok(contains(q.header,q[name]),name+' header bounds '+w+'x'+h);assert.ok(q[name].width>=44&&q[name].height>=44,name+' touch target');}
   assert.ok(!overlap(q.title,q.left)&&!overlap(q.title,q.right)&&!overlap(q.left,q.right)&&!overlap(q.nose,q.left)&&!overlap(q.nose,q.right)&&!overlap(q.title,q.nose),'distinct targets');
   for(const name of ['title','left','right','nose','rabbit','signature','canvas'])assert.ok(!overlap(q.structure,q[name]),'structure disjoint '+name+' '+w+'x'+h);
   assert.ok(q.structure.top+q.structure.height<=q.right.top+.001,'structure above B');
+  for(const name of ['title','left','right','nose','rabbit','signature','canvas','structure'])assert.ok(!overlap(q.views,q[name]),'views disjoint '+name+' '+w+'x'+h);
+  assert.ok(q.views.top+q.views.height<=q.left.top+.001,'views above A');
   assert.ok(contains(q.header,q.rabbit)&&contains(q.frame,q.canvas)&&contains(stage,q.frame));
   assert.ok(q.canvas.top>=q.header.height&&!overlap(q.header,q.canvas));
   // A3: the CSS border and logical XYZ input viewport must share the same insets.

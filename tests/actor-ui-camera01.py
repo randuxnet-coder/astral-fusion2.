@@ -1061,6 +1061,16 @@ def exercise_approved_skin(context, asset):
                 structure.tap()
                 probe.wait_for_function("!document.getElementById('menu-core01-panel').open")
             print("MAINT-SUB01c1 PASS structure header, shared panel, 44px geometry, toolbar settings and unchanged world "+str((w,h)),flush=True)
+            views=probe.locator("#menu-core02-views")
+            a_rect=probe.locator("#menu-core02-left").bounding_box()
+            v_rect=views.bounding_box()
+            assert v_rect["width"]>=44 and v_rect["height"]>=44 and v_rect["y"]+v_rect["height"]<=a_rect["y"]+.1
+            views.tap()
+            assert probe.locator("#menu-core02-view-layers").is_visible()
+            assert probe.locator("dialog[open]").count()==1
+            views.tap()
+            probe.wait_for_function("!document.getElementById('menu-core01-panel').open")
+            assert world_snapshot(probe)==dismiss_world
             if (w,h)==(393,873):
                 # Long press opens the same settings, without executing a command.
                 probe.locator("#menu-core02-right").click(delay=650)
@@ -5151,6 +5161,28 @@ def exercise_rig_native(page, context):
     page.wait_for_function("id=>window.AstralProjectLibraryD16ZK?.working()?.id===id&&AstralProjectLibraryD16ZK.maintenanceStartupStatus().phase==='applied'",arg=root_id,timeout=30000)
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==root_state
     print("MAINT-SUB01c2b PASS native tree entry, 52-part rotor, exact sourceId leaf, two visible returns, exact root",flush=True)
+
+    # VIEW-LAYERS01a: actual generated renderer consumes native joint geometry.
+    saved=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    page.locator("#menu-core02-views").click()
+    bones=page.locator("[data-view-layer='bones']")
+    joints=page.locator("[data-view-layer='joints']")
+    assert not bones.is_checked() and not joints.is_checked()
+    bones.check()
+    counts=page.evaluate("AstralViewLayers01.status()")
+    assert counts["bones"]>0 and counts["joints"]==0 and counts["faces"]==8*counts["bones"],counts
+    joints.check()
+    counts=page.evaluate("AstralViewLayers01.status()")
+    assert counts["bones"]>0 and counts["joints"]>=298 and counts["faces"]==8*(counts["bones"]+counts["joints"]),counts
+    bones.uncheck()
+    counts=page.evaluate("AstralViewLayers01.status()")
+    assert counts["bones"]==0 and counts["joints"]>=298
+    page.locator("#menu-core02-views-reset").click()
+    assert page.evaluate("AstralViewLayers01.status()")=={"bones":0,"joints":0,"faces":0}
+    assert not bones.is_checked() and not joints.is_checked()
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
+    print("VIEW-LAYERS01a PASS shared header, native bones and joints individually and combined, reset and exact saved content",flush=True)
 
 
 def main():
