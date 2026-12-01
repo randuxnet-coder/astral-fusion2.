@@ -2691,8 +2691,57 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
  }catch(e){return fail(String(e.message));}
 }
 {
- const api=`const mergeNativeReturn=(${nativeReturnCandidate.toString()});
+ function maintenanceContentChanges(baseline,edited){
+  if(!baseline?.state||!edited?.state)throw Error('maintenance-baseline-missing');
+  const keys=[...new Set([...Object.keys(baseline.state),...Object.keys(edited.state)])].filter(k=>baseline.state[k]!==edited.state[k]||Object.prototype.hasOwnProperty.call(baseline.state,k)!==Object.prototype.hasOwnProperty.call(edited.state,k));
+  const resourcesChanged=JSON.stringify(baseline.resources)!==JSON.stringify(edited.resources);
+  return {changed:keys.length>0||resourcesChanged,keys,resourcesChanged};
+ }
+ {
+  const b={state:{geometry:'original',note:null},resources:{assembly:[]}};
+  assert.deepEqual(maintenanceContentChanges(b,JSON.parse(JSON.stringify(b))),{changed:false,keys:[],resourcesChanged:false});
+  assert.deepEqual(maintenanceContentChanges(b,{...b,state:{geometry:'changed',note:null}}),{changed:true,keys:['geometry'],resourcesChanged:false});
+  assert.equal(maintenanceContentChanges(b,{...b,state:{geometry:'original'}}).changed,true);
+  assert.equal(maintenanceContentChanges(b,{...b,resources:{assembly:[1]}}).resourcesChanged,true);
+  assert.throws(()=>maintenanceContentChanges(null,b),/baseline/);
+  console.log('MAINT-SUB01b9a PASS conservative content comparison, missing baseline fails closed');
+ }
+ const api=`const maintenanceContentChanges=(${maintenanceContentChanges.toString()});
+ const mergeNativeReturn=(${nativeReturnCandidate.toString()});
  const mergeNativePacket=(${nativePacketReturn.toString()});
+ async function inspectMaintenanceNative(){
+  return projectAction(async()=>{try{
+   if(!workingScope()||!workingProject())return {ok:false,reason:'workspace-unavailable'};
+   if((await packets.maintenanceReturnStatus())?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
+   const path=await packets.maintenancePath(),top=path.levels.at(-1);
+   if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};
+   const baseline=await packets.maintenanceBaseline(top.id);
+   if(!baseline)return {ok:false,reason:'maintenance-baseline-missing'};
+   const live=snapshot(),actual=await make(baseline.name);
+   if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot())||JSON.stringify(actual.state)!==JSON.stringify(live)||(await packets.maintenancePath()).revision!==path.revision)return {ok:false,reason:'maintenance-live-state-conflict'};
+   return {ok:true,ticketId:top.id,depth:path.levels.length,...maintenanceContentChanges(baseline,actual)};
+  }catch(e){return {ok:false,reason:String(e.message)};}});
+ }
+ async function cancelMaintenanceNative(approved=false){
+  if(approved!==true)return {ok:false,reason:'approval-required'};
+  return projectAction(async()=>{try{
+   if(!workingScope()||!workingProject())return {ok:false,reason:'workspace-unavailable'};
+   if((await packets.maintenanceReturnStatus())?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
+   const path=await packets.maintenancePath(),top=path.levels.at(-1);
+   if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};
+   const parent=(await packets.get(top.parentId)).doc,currentWork=(await packets.get(top.workId)).doc;
+   const baseline=await packets.maintenanceBaseline(top.id);
+   if(!baseline)return {ok:false,reason:'maintenance-baseline-missing'};
+   const live=snapshot(),actual=await make(currentWork.name);
+   const edited=validate({...currentWork,state:actual.state,resources:actual.resources},true);
+   if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot())||JSON.stringify(actual.state)!==JSON.stringify(live))return {ok:false,reason:'maintenance-live-state-conflict'};
+   const changes=maintenanceContentChanges(baseline,edited);
+   // Do not merge any cancelled changes. Keep the outgoing packet for guarded
+   // startup recovery, exactly as with normal return; no parent field changes.
+   const result=await packets.commitMaintenanceReturn(path.revision,top.id,parent,currentWork,parent,edited);
+   return {ok:true,...result,cancelled:true,changed:changes.changed,needsReload:true};
+  }catch(e){return {ok:false,reason:String(e.message)};}});
+ }
  async function returnMaintenanceNative(approved=false){
   if(!approved)return {ok:false,reason:'approval-required'};
   return projectAction(async()=>{try{
@@ -2716,7 +2765,7 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
  }`;
  patch('d16zk-project-library.js',[
   ["async function newProject(name,approved=false){",api+"\nasync function newProject(name,approved=false){"],
-  ["maintenanceStartupStatus:maintenanceStartup.status,","returnMaintenanceNative,maintenanceStartupStatus:maintenanceStartup.status,"]
+  ["maintenanceStartupStatus:maintenanceStartup.status,","inspectMaintenanceNative,cancelMaintenanceNative,returnMaintenanceNative,maintenanceStartupStatus:maintenanceStartup.status,"]
  ]);
 }
 {
