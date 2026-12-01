@@ -1894,6 +1894,41 @@ def exercise_approved_skin(context, asset):
         for t,xyz in ((1,[0,0,0]),(3,[1.6,.8,0]),(5,[1.6,1.6,.8])):
             probe.evaluate("t=>AstralAnimator.previewAt(t)",t)
             same_point(body_center(),xyz)
+        # VIEW-LAYERS01e3b: actual touch on a rendered route marker, not a direct picker call.
+        probe.evaluate("AstralAnimator.previewAt(3)")
+        route_snapshot=probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+        probe.locator("#menu-core02-views").click()
+        probe.locator("[data-view-layer='plannedRoutes']").check()
+        probe.locator("#menu-core02-route-scope").select_option("all")
+        probe.locator("[data-view-layer='whole']").uncheck()
+        stats=probe.evaluate("AstralViewLayers01.plannedRouteStatus()")
+        assert stats["paths"]==1 and stats["markers"]>=3 and stats["faces"]>0,stats
+        probe.locator("#menu-core02-views").click()
+        guide_hit=probe.wait_for_function("""() => {
+          const c=document.getElementById('astral-3d-canvas');
+          for(const m of AstralViewLayers01.plannedRouteMarkers()){
+            if(m.role!=='sample'||m.time<.1||m.time>=11.9||Math.abs(m.time-3)<.1)continue;
+            const p=AstralAnimationBridge.project(m.point);
+            if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&document.elementFromPoint(p.x,p.y)===c)
+              return {id:m.id,time:m.time,point:m.point,x:p.x,y:p.y};
+          }return false;
+        }""",timeout=5000).json_value()
+        probe.touchscreen.tap(guide_hit["x"],guide_hit["y"])
+        probe.wait_for_function("document.getElementById('menu-core01-panel').open && AstralViewLayers01.guideChoices().length>0")
+        choices=probe.evaluate("AstralViewLayers01.guideChoices()")
+        assert guide_hit["id"] in [m["id"] for m in choices],(guide_hit,choices)
+        if len(choices)>1:
+            probe.locator("#menu-core02-guide-choice").select_option(guide_hit["id"])
+        assert probe.evaluate("AstralViewLayers01.selectedGuide().id")==guide_hit["id"]
+        assert abs(probe.evaluate("AstralAnimator.scene().time")-guide_hit["time"])<1e-7
+        same_point(body_center(),guide_hit["point"])
+        assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
+        probe.locator("#menu-core02-views-reset").click()
+        assert probe.evaluate("AstralViewLayers01.plannedRouteStatus()")=={"paths":0,"markers":0,"faces":0}
+        assert probe.evaluate("AstralViewLayers01.selectedGuide()")==None
+        probe.locator("#menu-core02-views").click()
+        assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
+        print("VIEW-LAYERS01e3b PASS visible native planned path, real touch marker, overlap choice, native playhead and unchanged project",flush=True)
         # TEST-DICE01d: use measured native part centers, not screenshots.
         assert scene["timeline"]["sections"][0]["duration"]==12
         assert sum(s["duration"] for s in scene["timeline"]["sections"])==30
