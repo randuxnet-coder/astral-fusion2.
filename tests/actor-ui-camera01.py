@@ -4513,6 +4513,51 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
     print("MAINT-SUB01b4 PASS atomic immediate-parent return, exact packet CAS, durable reload journal, acknowledgement, outer return and unchanged active project",flush=True)
 
+    # MAINT-SUB01b7a: independent storage fixture, no live editor entry yet.
+    entry_test="""async scope=>{
+      const create=FACTORY;
+      const store=create(indexedDB,{getItem:()=>null},{getItem:()=>scope},true,()=>[],'ci-item-','ci-recovery',16);
+      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(v,label)=>{if(!v)throw Error(label);};
+      const reject=async(fn,label)=>{let reason='';try{await fn();}catch(e){reason=String(e.message);}check(reason.includes(label),'expected '+label+' got '+reason);};
+      const path=await store.maintenancePath(),root=(await store.get('root-ci')).doc;
+      const edited={...root,state:{...root.state,unfinished:'saved before entry'}};
+      const work={name:'child',created:'2026-12-01T00:00:00Z',state:{fixture:'child'}};
+      const ticket={id:'entry-ci',parentId:'root-ci',workId:'entry-work-ci',origin:[1,2,3],sourceActor:'group:root-ci',workingActor:'group:entry-work-ci',sourceIds:['source-1'],boundary:[]};
+      await reject(()=>store.commitMaintenanceEntry(path.revision-1,ticket,root,edited,work),'maintenance-path-conflict');
+      await reject(()=>store.commitMaintenanceEntry(path.revision,ticket,{...root,state:{}},edited,work),'maintenance-parent-conflict');
+      check(eq(await store.maintenancePath(),path)&&eq((await store.get('root-ci')).doc,root),'failed entry unchanged');
+      const result=await store.commitMaintenanceEntry(path.revision,ticket,root,edited,work);
+      check(eq((await store.get('root-ci')).doc,edited)&&eq((await store.get(ticket.workId)).doc,work),'atomic parent and work');
+      check(result.path.levels.length===1&&result.path.levels[0].id===ticket.id,'entry appended');
+      const j=await store.maintenanceReturnStatus();
+      check(j.direction==='enter'&&j.status==='pending'&&eq(j.previousParent,root),'entry journal');
+      await reject(()=>store.confirmMaintenanceReturn(result.path.revision,ticket.id,ticket.parentId),'maintenance-ack-conflict');
+      await reject(()=>store.changeMaintenancePath(result.path.revision,[]),'maintenance-return-pending');
+      return {result,edited,work,j};
+    }""".replace("FACTORY","("+factory+")",1)
+    entry_result=page.evaluate(entry_test,scope)
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    verify_entry="""async ([scope,result])=>{
+      const create=FACTORY,store=create(indexedDB,{getItem:()=>null},{getItem:()=>scope},true,()=>[],'ci-item-','ci-recovery',16);
+      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(v,label)=>{if(!v)throw Error(label);};
+      check(eq(await store.maintenanceReturnStatus(),result.j)&&eq(await store.maintenancePath(),result.result.path),'entry survives reload');
+      check(eq((await store.get('root-ci')).doc,result.edited)&&eq((await store.get('entry-work-ci')).doc,result.work),'packets survive');
+      const p=result.result.path,j=result.j;
+      check(await store.confirmMaintenanceEntry(p.revision,j.ticketId,j.workId),'entry ack');
+      check(await store.confirmMaintenanceEntry(p.revision,j.ticketId,j.workId),'idempotent ack');
+      const nested={id:'entry-nested-ci',parentId:'entry-work-ci',workId:'entry-leaf-ci',origin:[0,0,0],sourceActor:'group:entry-work-ci',workingActor:'group:entry-leaf-ci',sourceIds:['source-1'],boundary:[]};
+      const next={...result.work,state:{fixture:'unfinished child'}},leaf={...result.work,name:'leaf'};
+      const added=await store.commitMaintenanceEntry(p.revision,nested,result.work,next,leaf);
+      check(added.path.levels.length===2&&eq((await store.get('root-ci')).doc,result.edited),'nested entry leaves root intact');
+      check(eq((await store.get('entry-work-ci')).doc,next)&&eq((await store.get('entry-leaf-ci')).doc,leaf),'nested packets');
+      check(await store.confirmMaintenanceEntry(added.path.revision,nested.id,nested.workId),'nested ack');
+      return true;
+    }""".replace("FACTORY","("+factory+")",1)
+    assert page.evaluate(verify_entry,[scope,entry_result])
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
+    print("MAINT-SUB01b7a PASS atomic entry, unfinished parent, durable journal, separate acknowledgement, nested child and unchanged live project",flush=True)
+
     # MAINT-SUB01b5b: use the actual editor library and its own database.
     # Fixture staging alone uses the storage factory; resume and acknowledge
     # run through the production library. No visible return button exists yet.

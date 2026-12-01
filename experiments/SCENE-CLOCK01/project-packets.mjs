@@ -222,6 +222,66 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       }catch(e){fail(e);}};
     });
   }
+  // MAINT-SUB01b7a: stage an entry in the same journal/transaction model.
+  // Entry and return are mutually exclusive. The live editor adapter is separate.
+  async function commitMaintenanceEntry(expectedRevision,ticket,expectedParent,nextParent,workPacket){
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision===Number.MAX_SAFE_INTEGER)throw Error('invalid-maintenance-revision');
+    const before=jsonCopy(expectedParent),parent=jsonCopy(nextParent),work=jsonCopy(workPacket);
+    for(const k of ['name','created','schema','registryVersion'])if(!samePacket(before[k],parent[k]))throw Error('entry-packet-identity');
+    await initialize();
+    return transaction('readwrite',['control','packets','metadata'],(tx,done,fail)=>{
+      const control=tx.objectStore('control'),packetStore=tx.objectStore('packets'),metadata=tx.objectStore('metadata');
+      const read=control.get(serviceKey);
+      read.onsuccess=()=>{try{
+        const path=checkedPath(read.result??emptyPath());
+        if(path.revision!==expectedRevision)throw Error('maintenance-path-conflict');
+        const next=checkedPath({version:1,revision:path.revision+1,levels:[...path.levels,ticket]});
+        const top=next.levels[next.levels.length-1];
+        const journal=control.get(returnKey);
+        journal.onsuccess=()=>{try{
+          if(journal.result?.status==='pending')throw Error('maintenance-return-pending');
+          const source=packetStore.get(top.parentId);
+          source.onsuccess=()=>{try{
+            if(!samePacket(source.result,before))throw Error('maintenance-parent-conflict');
+            const sourceMeta=metadata.get(top.parentId);
+            sourceMeta.onsuccess=()=>{try{
+              if(!sourceMeta.result||sourceMeta.result.name!==before.name||sourceMeta.result.created!==before.created)throw Error('maintenance-parent-metadata');
+              const count=metadata.count();
+              count.onsuccess=()=>{try{
+                if(count.result>=maxItems)throw Error('library-full');
+                // add, not put: collision aborts the complete transaction.
+                packetStore.add(work,top.workId);
+                metadata.add({id:top.workId,name:work.name,created:work.created},top.workId);
+                packetStore.put(parent,top.parentId);
+                control.put(next,serviceKey);
+                control.put({version:1,direction:'enter',status:'pending',revision:next.revision,ticketId:top.id,parentId:top.parentId,workId:top.workId,previousPath:path,previousParent:before},returnKey);
+                done({path:next,ticketId:top.id,parentId:top.parentId,workId:top.workId,pending:true});
+              }catch(e){fail(e);}};
+            }catch(e){fail(e);}};
+          }catch(e){fail(e);}};
+        }catch(e){fail(e);}};
+      }catch(e){fail(e);}};
+    });
+  }
+  async function confirmMaintenanceEntry(revision,ticketId,workId){
+    if(!Number.isSafeInteger(revision)||revision<1||!validId(ticketId)||!validId(workId))throw Error('invalid-maintenance-ack');
+    await initialize();
+    return transaction('readwrite',['control'],(tx,done,fail)=>{
+      const control=tx.objectStore('control'),read=control.get(returnKey);
+      read.onsuccess=()=>{try{
+        const j=read.result;
+        if(!j||j.direction!=='enter'||j.revision!==revision||j.ticketId!==ticketId||j.workId!==workId)throw Error('maintenance-ack-conflict');
+        const req=control.get(serviceKey);
+        req.onsuccess=()=>{try{
+          const path=checkedPath(req.result??emptyPath()),top=path.levels[path.levels.length-1];
+          if(path.revision!==revision||top?.id!==ticketId||top.workId!==workId)throw Error('maintenance-path-conflict');
+          if(j.status!=='pending'&&j.status!=='applied')throw Error('maintenance-journal-invalid');
+          if(j.status==='pending')control.put({...j,status:'applied'},returnKey);
+          done(true);
+        }catch(e){fail(e);}};
+      }catch(e){fail(e);}};
+    });
+  }
   async function confirmMaintenanceReturn(revision,ticketId,parentId){
     if(!Number.isSafeInteger(revision)||revision<1||!validId(ticketId)||!validId(parentId))throw Error('invalid-maintenance-ack');
     await initialize();
@@ -229,7 +289,7 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       const control=tx.objectStore('control'),req=control.get(returnKey);
       req.onsuccess=()=>{try{
         const journal=req.result;
-        if(!journal||journal.revision!==revision||journal.ticketId!==ticketId||journal.parentId!==parentId)throw Error('maintenance-ack-conflict');
+        if(!journal||journal.direction==='enter'||journal.revision!==revision||journal.ticketId!==ticketId||journal.parentId!==parentId)throw Error('maintenance-ack-conflict');
         const pathReq=control.get(serviceKey);
         pathReq.onsuccess=()=>{try{
           const path=checkedPath(pathReq.result??emptyPath());
@@ -241,5 +301,5 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       }catch(e){fail(e);}};
     });
   }
-  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn});
+  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry});
 }

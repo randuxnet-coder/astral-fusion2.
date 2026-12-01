@@ -2509,6 +2509,7 @@ function maintenanceResumeRuntime(deps){
    if(!deps.scope())return fail('workspace-unavailable');
    const j=await deps.journal();
    if(!j||j.status!=='pending')return fail('no-pending-maintenance-return');
+   if(j.direction==='enter')return fail('maintenance-entry-awaiting-adapter');
    const active=deps.active();
    if(!active||![j.parentId,j.workId].includes(active.id))return fail('maintenance-workspace-conflict');
    const path=await deps.path();
@@ -2535,6 +2536,7 @@ function maintenanceResumeRuntime(deps){
    if(!deps.scope()||reloadRequired||!deps.loaded())return fail('maintenance-reload-required');
    const j=await deps.journal();
    if(!j||j.status!=='pending')return fail('no-pending-maintenance-return');
+   if(j.direction==='enter')return fail('maintenance-entry-awaiting-adapter');
    const active=deps.active();
    if(active?.id!==j.parentId)return fail('maintenance-workspace-conflict');
    const doc=await deps.parent(j.parentId);
