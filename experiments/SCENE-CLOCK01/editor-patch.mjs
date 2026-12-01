@@ -1914,3 +1914,34 @@ patch('joint-d07f.js',[
  ["version:'D07f',sanitizeTracks,normalizeMechanismTracks,sample,pose,","version:'D07f',sanitizeTracks,normalizeMechanismTracks,sample,pose,prepareMechanismEdit:(parts,entry,edit,time)=>prepareMechanismEdit(parts,entry,edit,time,normalizeMechanismTracks,pose),"]
 ]);
 verifyMechanismEdit(fs.readFileSync(dir+'joint-d07f.js','utf8'));
+ 
+// RIG01c2: existing D07g panel, selected actor and D05a timeline.
+import {renderMechanismControls} from '../RIG01/mechanism-controls.mjs';
+import {verifyMechanismControls} from '../RIG01/test-mechanism-controls.mjs';
+patch('joint-d07g.js',[
+ ['function renderControls(parent,ctx){',renderMechanismControls.toString()+'\nfunction renderControls(parent,ctx){'],
+ ['if(!tracks.length)return;', 'renderMechanismControls(parent,ctx);\n if(!tracks.length)return;'],
+ ["version:'D07g',remember,","version:'D07g',renderMechanismControls,remember,"]
+]);
+patch('02cz-3d.js',[
+ ['function actorParts(id){',`function rigParts(id){
+    const e=resolve(id);if(!e)return [];
+    const originals=new Map((activePreview?.original||[]).map(x=>[x.index,x.points]));
+    return e.indices.map(i=>{const p=strokes[i];return {sourceId:p.sourceId,name:p.name,points:clone(originals.get(i)||p.points),jointRig:p.jointRig?clone(p.jointRig):null};});
+  }
+  function actorParts(id){`],
+ ['selectActor,actorParts,actorCenter,','selectActor,actorParts,rigParts,actorCenter,']
+]);
+patch('animator-d05a.js',[
+ ['update:(jointTracks,options)=>{const e=getSelectedEntry();if(!e)return;',`rigParts:id=>BRIDGE()?.rigParts?.(id)||[],
+   editMechanism:(owner,edit)=>{
+    const e=getSelectedEntry();if(!e||e.id!==owner||panelMode!=='motion')return {ok:false,reason:'selection'};
+    const r=window.AstralJointD07f.prepareMechanismEdit(BRIDGE()?.rigParts?.(owner)||[],e,edit,t);
+    if(!r.ok||!r.changed)return r;
+    stop();e.mechanismTracks=r.tracks;save();redraw();renderPane();
+    message(tr('Mekaaninen nivelkanava tallennettu.','Mechanical joint channel saved.'));
+    return r;
+   },
+   update:(jointTracks,options)=>{const e=getSelectedEntry();if(!e)return;`]
+]);
+verifyMechanismControls(fs.readFileSync(dir+'joint-d07g.js','utf8'),fs.readFileSync(dir+'joint-d07f.js','utf8'));
