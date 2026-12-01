@@ -4393,6 +4393,65 @@ def exercise_rig_native(page, context):
     assert restored_parent_state==before_service
     print("MAINT-SUB01a PASS isolated 52-part rotor workspace, shared clock test and source project restored unchanged",flush=True)
 
+    # MAINT-SUB01b2: exercise the exact shared IndexedDB factory in Chromium.
+    # An independent synthetic scope never touches the active rig project.
+    factory_path=Path(__file__).resolve().parents[1]/"experiments"/"SCENE-CLOCK01"/"project-packets.mjs"
+    factory=factory_path.read_text(encoding="utf-8").replace("export function createProjectPackets","function createProjectPackets",1)
+    scope=page.evaluate("()=>crypto.randomUUID()")
+    run_ticket_test="""async scope=>{
+      const create=FACTORY;
+      const session={getItem:()=>scope,setItem:()=>{throw Error('unexpected scope change')}};
+      const storage={getItem:()=>null};
+      const make=()=>create(indexedDB,storage,session,true,()=>[],'ci-item-','ci-recovery',16);
+      const store=make(),check=(ok,label)=>{if(!ok)throw Error(label);};
+      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      const reject=async(fn,label)=>{
+        let reason='';try{await fn();}catch(e){reason=String(e.message);}
+        check(reason.includes(label),'expected '+label+' got '+reason);
+      };
+      const packet=name=>({name,created:'2026-12-01T00:00:00Z',state:{fixture:name}});
+      const root=packet('root'),motor=packet('motor'),rotor=packet('rotor'),leaf=packet('leaf');
+      for(const [id,p] of [['root-ci',root],['motor-ci',motor],['rotor-ci',rotor],['leaf-ci',leaf]])await store.add(id,p);
+      const ticket=(id,parentId,workId)=>({id,parentId,workId,origin:[1,2,3],sourceActor:'group:'+parentId,
+        workingActor:'group:'+workId,sourceIds:['source-1'],boundary:[{joint:'test-boundary'}]});
+      const a=ticket('ticket-a','root-ci','motor-ci'),b=ticket('ticket-b','motor-ci','rotor-ci'),c=ticket('ticket-c','rotor-ci','leaf-ci');
+      check(eq(await store.maintenancePath(),{version:1,revision:0,levels:[]}),'initial');
+      const p1=await store.changeMaintenancePath(0,[a]);
+      check(p1.revision===1&&eq(p1.levels,[a]),'enter root');
+      const p2=await store.changeMaintenancePath(1,[a,b,c]);
+      check(p2.revision===2&&eq(p2.levels,[a,b,c]),'nested path');
+      await reject(()=>store.changeMaintenancePath(1,[a]),'maintenance-path-conflict');
+      await reject(()=>store.changeMaintenancePath(2,[a,{...b,parentId:'root-ci'}]),'maintenance-parent-mismatch');
+      await reject(()=>store.changeMaintenancePath(2,[a,{...b,workId:'root-ci'}]),'maintenance-cycle');
+      await reject(()=>store.changeMaintenancePath(2,[a,{...b,workId:'missing-ci'}]),'maintenance-packet-missing');
+      for(const id of ['root-ci','motor-ci','rotor-ci','leaf-ci'])await reject(()=>store.remove(id),'maintenance-packet-in-use');
+      check(eq(await store.maintenancePath(),p2),'rejected writes preserve path');
+      return p2;
+    }""".replace("FACTORY","("+factory+")",1)
+    nested=page.evaluate(run_ticket_test,scope)
+    assert nested["revision"]==2 and len(nested["levels"])==3
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    verify_ticket_test="""async ([scope,expected])=>{
+      const create=FACTORY,store=create(indexedDB,{getItem:()=>null},
+        {getItem:()=>scope},true,()=>[],'ci-item-','ci-recovery',16);
+      const check=(ok,label)=>{if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      const actual=await store.maintenancePath();
+      check(eq(actual,expected),'reload persistence');
+      const shorter=await store.changeMaintenancePath(actual.revision,actual.levels.slice(0,-1));
+      check(shorter.revision===3&&shorter.levels.length===2,'one-level pop');
+      await store.remove('leaf-ci');
+      check((await store.get('motor-ci')).doc.state.fixture==='motor','parent unchanged');
+      check((await store.get('root-ci')).doc.state.fixture==='root','root unchanged');
+      const empty=await store.changeMaintenancePath(shorter.revision,[]);
+      check(empty.revision===4&&empty.levels.length===0,'clear path metadata');
+      check((await store.get('root-ci')).doc.state.fixture==='root','root still unchanged');
+      return true;
+    }""".replace("FACTORY","("+factory+")",1)
+    assert page.evaluate(verify_ticket_test,[scope,nested])
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
+    print("MAINT-SUB01b2 PASS nested IndexedDB tickets, reload, stale revision, cycle, missing packet, deletion guard and path shortening",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
