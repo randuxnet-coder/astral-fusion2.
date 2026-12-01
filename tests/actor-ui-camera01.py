@@ -4311,6 +4311,43 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id).mechanismTracks",ufo["id"])==saved_scene["mechanismTracks"]
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==saved_ufo
     print("RIG01e2 PASS visible UFO rotor and independent landing slide, common seek, scene reload and immutable baseline",flush=True)
+    def service_snapshot_diff(stage, expected, actual):
+        # Synthetic CI fixture only: report structural paths, never storage values.
+        def paths(a, b, path="$", depth=0):
+            if a == b and type(a) is type(b):
+                return []
+            if depth >= 8 or type(a) is not type(b):
+                return [path]
+            if isinstance(a, dict):
+                out=[]
+                for k in sorted(a.keys() | b.keys()):
+                    p=path+"."+str(k)
+                    out.extend([p] if k not in a or k not in b else paths(a[k],b[k],p,depth+1))
+                    if len(out)>=12:
+                        break
+                return out[:12]
+            if isinstance(a,list):
+                out=[path+".length"] if len(a)!=len(b) else []
+                for i,(x,y) in enumerate(zip(a,b)):
+                    out.extend(paths(x,y,path+"["+str(i)+"]",depth+1))
+                    if len(out)>=12:
+                        break
+                return out[:12]
+            return [path]
+        differences={}
+        for key in sorted(expected.keys() | actual.keys()):
+            if key not in expected or key not in actual:
+                differences[key]=["missing-key"]
+                continue
+            x,y=expected[key],actual[key]
+            if x==y:
+                continue
+            try:
+                p=paths(json.loads(x),json.loads(y))
+                differences[key]=p or ["serialization-only"]
+            except (TypeError,ValueError):
+                differences[key]=["presence-or-non-json"]
+        print("MAINT-SUB01a DIAG "+stage+" "+json.dumps(differences,ensure_ascii=True),flush=True)
     # A service packet must contain ONLY the selected rotor and its own motion.
     before_service=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
     work=page.evaluate("id=>AstralProjectLibraryD16ZK.prepareUfoService(id,'rotor')",ufo["id"])
@@ -4324,6 +4361,8 @@ def exercise_rig_native(page, context):
     assert all(v is None for k,v in work["packet"]["state"].items() if k not in ("astral.3d.draft.02cl.v1","astral.animation.scene.d05a.v1"))
     parent=page.evaluate("AstralProjectLibraryD16ZK.save('RIG CI huollon lähde')")
     assert parent["ok"],parent
+    saved_parent_state=page.evaluate("async id=>(await AstralProjectLibraryD16ZK.get(id)).state",parent["id"])
+    service_snapshot_diff("saved-parent",before_service,saved_parent_state)
     isolated=page.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",work["packet"])
     assert isolated["ok"],isolated
     assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",isolated["id"])["ok"]
@@ -4344,9 +4383,14 @@ def exercise_rig_native(page, context):
     assert sample_rotor()==p0
     page.evaluate("AstralAnimator.exit()")
     assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])["ok"]
+    opened_parent_state=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("after-open",saved_parent_state,opened_parent_state)
     page.reload()
     page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
-    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
+    restored_parent_state=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("after-reload",opened_parent_state,restored_parent_state)
+    service_snapshot_diff("end-to-end",before_service,restored_parent_state)
+    assert restored_parent_state==before_service
     print("MAINT-SUB01a PASS isolated 52-part rotor workspace, shared clock test and source project restored unchanged",flush=True)
 
 
