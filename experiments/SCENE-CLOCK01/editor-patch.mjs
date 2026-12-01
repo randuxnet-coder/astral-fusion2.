@@ -2650,3 +2650,70 @@ patch('app.js',[
  ctx.rebuild();assert.equal(writes,2);
  console.log('MAINT-SUB01b5c-FIX2 PASS absent empty XYZ sidecar preserved, real object saved, no-op rebuild and real deletion');
 }
+
+// MAINT-SUB01b6a: connect native geometry proposal and atomic packet return.
+// This first adapter is intentionally restricted to existing native parts.
+// No unsupported change may be silently dropped.
+function nativePacketReturn(parent,baseline,edited,ticket,merge){
+ const fail=reason=>({ok:false,reason}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ try{
+  const key='astral.3d.draft.02cl.v1';
+  if(!parent?.state||!baseline?.state||!edited?.state||typeof merge!=='function')return fail('invalid-return-packet');
+  if(!same(baseline.resources,edited.resources))return fail('unsupported-resources');
+  for(const k of new Set([...Object.keys(baseline.state),...Object.keys(edited.state)])){
+   if(k!==key&&baseline.state[k]!==edited.state[k])return fail('unsupported-state:'+k);
+  }
+  const p=JSON.parse(parent.state[key]||'null'),b=JSON.parse(baseline.state[key]||'null'),w=JSON.parse(edited.state[key]||'null');
+  if(![p,b,w].every(d=>d&&Array.isArray(d.strokes)&&Array.isArray(d.planes)))return fail('draft');
+  const rest=d=>Object.fromEntries(Object.entries(d).filter(([k])=>k!=='strokes'));
+  if(!same(rest(b),rest(w)))return fail('unsupported-draft-metadata');
+  const result=merge(p.strokes,b.strokes,w.strokes,ticket);
+  if(!result.ok)return result;
+  const draft=same(p.strokes,result.parts)?parent.state[key]:JSON.stringify({...p,strokes:result.parts});
+  return {ok:true,packet:{...parent,state:{...parent.state,[key]:draft}}};
+ }catch(e){return fail(String(e.message));}
+}
+{
+ const api=`const mergeNativeReturn=(${nativeReturnCandidate.toString()});
+ const mergeNativePacket=(${nativePacketReturn.toString()});
+ async function returnMaintenanceNative(approved=false){
+  if(!approved)return {ok:false,reason:'approval-required'};
+  return projectAction(async()=>{try{
+   if(!workingScope()||!workingProject())return {ok:false,reason:'workspace-unavailable'};
+   const pending=await packets.maintenanceReturnStatus();
+   if(pending?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
+   const path=await packets.maintenancePath(),top=path.levels[path.levels.length-1];
+   if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};
+   const parent=(await packets.get(top.parentId)).doc,baseline=(await packets.get(top.workId)).doc;
+   const live=snapshot(),edited=validate({...baseline,state:live},true);
+   const proposal=mergeNativePacket(parent,baseline,edited,top,mergeNativeReturn);
+   if(!proposal.ok)return proposal;
+   const candidate=validate(proposal.packet,true);
+   if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot()))return {ok:false,reason:'maintenance-live-state-conflict'};
+   const result=await packets.commitMaintenanceReturn(path.revision,top.id,parent,baseline,candidate,edited);
+   // The committed edited work packet makes guarded startup resume safe.
+   // The caller must reload; no acknowledgement is fabricated on this page.
+   return {ok:true,...result,needsReload:true};
+  }catch(e){return {ok:false,reason:String(e.message)};}});
+ }`;
+ patch('d16zk-project-library.js',[
+  ["async function newProject(name,approved=false){",api+"\nasync function newProject(name,approved=false){"],
+  ["maintenanceStartupStatus:maintenanceStartup.status,","returnMaintenanceNative,maintenanceStartupStatus:maintenanceStartup.status,"]
+ ]);
+}
+{
+ const key='astral.3d.draft.02cl.v1',ticket={origin:[10,0,0],sourceActor:'group:parent-ci',workingActor:'group:work-ci',sourceIds:['part-ci'],boundary:[]};
+ const original={sourceId:'part-ci',_n3:'parent-ci',jointRig:{id:'joint-ci',parent:null,pivotIndex:0},points:[[10,0,0],[11,0,0]],color:'#123456'};
+ const sibling={...original,sourceId:'other-ci',_n3:'other-ci'};
+ const child={...original,_n3:'work-ci',points:[[0,0,0],[1,0,0]]};
+ const packet=(name,parts)=>({name,created:'fixture',state:{[key]:JSON.stringify({version:1,planes:[{id:1}],strokes:parts}),scene:null},resources:{assembly:[],threeMF:{}}});
+ const parent=packet('Emo',[original,sibling]),base=packet('Työ',[child]),edited=packet('Työ',[{...child,points:[[0,0,0],[2,0,0]],color:'#654321'}]);
+ const same=nativePacketReturn(parent,base,base,ticket,nativeReturnCandidate);assert.ok(same.ok);assert.deepEqual(same.packet,parent);
+ const result=nativePacketReturn(parent,base,edited,ticket,nativeReturnCandidate);assert.ok(result.ok,result.reason);
+ const parts=JSON.parse(result.packet.state[key]).strokes;
+ assert.deepEqual(parts[0].points,[[10,0,0],[12,0,0]]);assert.equal(parts[0].color,'#654321');assert.deepEqual(parts[1],sibling);
+ assert.equal(nativePacketReturn(parent,base,{...edited,state:{...edited.state,scene:'changed'}},ticket,nativeReturnCandidate).reason,'unsupported-state:scene');
+ assert.equal(nativePacketReturn(parent,base,{...edited,resources:{assembly:['foreign']}},ticket,nativeReturnCandidate).reason,'unsupported-resources');
+ assert.deepEqual(JSON.parse(parent.state[key]).strokes,[original,sibling]);
+ console.log('MAINT-SUB01b6a PASS native project packet return, exact unchanged packet, XYZ delta, unrelated part and unsupported state/resource rejection');
+}

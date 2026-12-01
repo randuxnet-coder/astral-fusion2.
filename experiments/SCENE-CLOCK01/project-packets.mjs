@@ -178,10 +178,10 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       const req=tx.objectStore('control').get(returnKey);req.onsuccess=()=>done(req.result??null);
     });
   }
-  async function commitMaintenanceReturn(expectedRevision,ticketId,expectedParent,expectedWork,nextParent){
+  async function commitMaintenanceReturn(expectedRevision,ticketId,expectedParent,expectedWork,nextParent,nextWork=expectedWork){
     if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision===Number.MAX_SAFE_INTEGER||!validId(ticketId))throw Error('invalid-maintenance-revision-or-ticket');
-    const before=jsonCopy(expectedParent),work=jsonCopy(expectedWork),after=jsonCopy(nextParent);
-    for(const key of ['name','created','schema','registryVersion'])if(!samePacket(before[key],after[key]))throw Error('return-packet-identity');
+    const before=jsonCopy(expectedParent),work=jsonCopy(expectedWork),after=jsonCopy(nextParent),editedWork=jsonCopy(nextWork);
+    for(const key of ['name','created','schema','registryVersion'])if(!samePacket(before[key],after[key])||!samePacket(work[key],editedWork[key]))throw Error('return-packet-identity');
     await initialize();
     return transaction('readwrite',['control','packets','metadata'],(tx,done,fail)=>{
       const control=tx.objectStore('control'),packetStore=tx.objectStore('packets'),metadata=tx.objectStore('metadata');
@@ -208,7 +208,8 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
                   if(!workMeta.result||workMeta.result.name!==work.name||workMeta.result.created!==work.created)throw Error('maintenance-work-metadata');
                   const next=checkedPath({version:1,revision:path.revision+1,levels:path.levels.slice(0,-1)});
                   const journal={version:1,status:'pending',revision:next.revision,ticketId,parentId:top.parentId,workId:top.workId,previousPath:path,previousParent:before};
-                  // All three writes succeed or all roll back together.
+                  // Parent, edited child, path and journal are one transaction.
+                  if(!samePacket(work,editedWork)){journal.previousWork=work;packetStore.put(editedWork,top.workId);}
                   packetStore.put(after,top.parentId);
                   control.put(next,serviceKey);
                   control.put(journal,returnKey);
