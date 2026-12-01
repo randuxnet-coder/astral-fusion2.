@@ -2916,3 +2916,66 @@ patch('joint-d07f.js',[["function pose(parts,entry,time){","function describeMot
  assert.equal(JSON.stringify(parts),before);
  console.log('VIEW-LAYERS01c1a D07f generated adapter PASS scene override, clamp, true moving pivot and read-only frame');
 }
+
+ 
+// VIEW-LAYERS01c1b3: draw the actual native solver's XYZ axes and limits.
+// No saved strokes, extra canvas, clock, pointer ownership or production change.
+import {jointMotionGeometry,verifyJointMotionGeometry} from './view-layers01.mjs';
+function viewMotionSamePoints(a,b){
+ return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((p,i)=>Array.isArray(p)&&Array.isArray(b[i])&&p.length===3&&b[i].length===3&&p.every((v,k)=>Number.isFinite(v)&&Number.isFinite(b[i][k])&&Math.abs(v-b[i][k])<1e-7));
+}
+function viewMotionWorld(geometry,world){
+ const point=p=>world(p.slice());
+ const faces=geometry.faces.map(f=>({...f,v:f.v.map(point)}));
+ const markers=geometry.markers.map(m=>{
+  const origin=point(m.origin),axisEnd=point(m.axisEnd),d=axisEnd.map((v,k)=>v-origin[k]),n=Math.hypot(...d);
+  return {...m,origin,axisEnd,direction:n>1e-10?d.map(v=>v/n):[0,0,0],limitPoints:m.limitPoints.map(point),currentPoint:m.currentPoint?point(m.currentPoint):null};
+ });
+ if(!faces.every(f=>f.v.every(p=>p.every(Number.isFinite)))||!markers.every(m=>m.origin.every(Number.isFinite)))return {faces:[],markers:[]};
+ return {faces,markers};
+}
+function viewMotionCollect(parts,activeIds,cache,describe,build,same,world){
+ const faces=[],markers=[],groups=new Map();
+ for(const p of parts||[]){
+  if(typeof p?._n3!=='string'||!p.jointRig||typeof p.sourceId!=='string')continue;
+  if(!groups.has(p._n3))groups.set(p._n3,[]);
+  groups.get(p._n3).push(p);
+ }
+ const active=new Set(activeIds||[]);
+ for(const [group,ps] of groups){
+  let geometry;
+  if(active.has('group:'+group)){
+   const record=cache?.get(group);
+   if(!record)continue;
+   const bySource=new Map(ps.map(p=>[p.sourceId,p]));
+   // Post-constraint / maintenance transforms must not leave misleading axes.
+   if(!record.expected.every(e=>same(bySource.get(e.sourceId)?.points,e.points)))continue;
+   geometry=world(build(record.frames),record.world);
+  }else{
+   const result=describe(ps,{},0);
+   if(!result?.ok)continue;
+   geometry=build(result.motionFrames);
+  }
+  for(const f of geometry.faces)faces.push(f);
+  for(const m of geometry.markers)markers.push(m);
+ }
+ return {faces,markers};
+}
+{
+ const tested=verifyJointMotionGeometry();
+ assert.equal(tested.markers,3);
+ const parts=[{_n3:'g',sourceId:'arm',jointRig:{id:'arm',parent:null,pivotIndex:0},points:[[1,2,3]]}];
+ const frames=[{sourceId:'arm',jointId:'arm',pivot:[0,0,0],angularOrigin:[0,0,0],axes:[{axis:'x',kind:'slide',space:'local',direction:[1,0,0],range:[0,2],value:0}]}];
+ const describe=()=>({ok:true,motionFrames:frames});
+ const cache=new Map([['g',{frames,expected:[{sourceId:'arm',points:[[1,2,3]]}],world:p=>[1-p[1],2+p[0],3+p[2]]}]]);
+ const collected=viewMotionCollect(parts,['group:g'],cache,describe,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld);
+ assert.equal(collected.markers.length,1);assert.deepEqual(collected.markers[0].origin,[1,2,3]);assert.deepEqual(collected.markers[0].limitPoints,[[1,2,3],[1,4,3]]);
+ assert.equal(viewMotionCollect(parts,['group:g'],null,describe,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld).markers.length,0);
+ assert.equal(viewMotionCollect([{...parts[0],points:[[9,2,3]]}],['group:g'],cache,describe,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld).markers.length,0);
+ assert.equal(viewMotionCollect(parts,[],null,describe,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld).markers.length,1);
+ console.log('VIEW-LAYERS01c1b XYZ geometry, declared bounds, world transform and stale-frame rejection PASS');
+}
+
+patch('02cz-3d.js',[["var viewLayerFlags={bones:false,joints:false,magnets:false,whole:true,opacity:100},","var viewLayerFlags={bones:false,joints:false,magnets:false,motionAxes:false,whole:true,opacity:100},viewMotionCache=null,viewMotionGeometry={faces:[],markers:[]},\n"],["window.AstralViewLayers01=Object.freeze({","__VIEW_MOTION_GEOMETRY_SOURCE__\nfunction viewMotionSamePoints(a,b){\n return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((p,i)=>Array.isArray(p)&&Array.isArray(b[i])&&p.length===3&&b[i].length===3&&p.every((v,k)=>Number.isFinite(v)&&Number.isFinite(b[i][k])&&Math.abs(v-b[i][k])<1e-7));\n}\nfunction viewMotionWorld(geometry,world){\n const point=p=>world(p.slice());\n const faces=geometry.faces.map(f=>({...f,v:f.v.map(point)}));\n const markers=geometry.markers.map(m=>{\n  const origin=point(m.origin),axisEnd=point(m.axisEnd),d=axisEnd.map((v,k)=>v-origin[k]),n=Math.hypot(...d);\n  return {...m,origin,axisEnd,direction:n>1e-10?d.map(v=>v/n):[0,0,0],limitPoints:m.limitPoints.map(point),currentPoint:m.currentPoint?point(m.currentPoint):null};\n });\n if(!faces.every(f=>f.v.every(p=>p.every(Number.isFinite)))||!markers.every(m=>m.origin.every(Number.isFinite)))return {faces:[],markers:[]};\n return {faces,markers};\n}\nfunction viewMotionCollect(parts,activeIds,cache,describe,build,same,world){\n const faces=[],markers=[],groups=new Map();\n for(const p of parts||[]){\n  if(typeof p?._n3!=='string'||!p.jointRig||typeof p.sourceId!=='string')continue;\n  if(!groups.has(p._n3))groups.set(p._n3,[]);\n  groups.get(p._n3).push(p);\n }\n const active=new Set(activeIds||[]);\n for(const [group,ps] of groups){\n  let geometry;\n  if(active.has('group:'+group)){\n   const record=cache?.get(group);\n   if(!record)continue;\n   const bySource=new Map(ps.map(p=>[p.sourceId,p]));\n   // Post-constraint / maintenance transforms must not leave misleading axes.\n   if(!record.expected.every(e=>same(bySource.get(e.sourceId)?.points,e.points)))continue;\n   geometry=world(build(record.frames),record.world);\n  }else{\n   const result=describe(ps,{},0);\n   if(!result?.ok)continue;\n   geometry=build(result.motionFrames);\n  }\n  for(const f of geometry.faces)faces.push(f);\n  for(const m of geometry.markers)markers.push(m);\n }\n return {faces,markers};\n}\nwindow.AstralViewLayers01=Object.freeze({\n  motionStatus:()=>({markers:viewMotionGeometry.markers.length,faces:viewMotionGeometry.faces.length}),\n  motionMarkers:()=>JSON.parse(JSON.stringify(viewMotionGeometry.markers)),"],["viewLayerFlags={bones:next.bones,joints:next.joints,magnets:next.magnets,whole:next.whole,opacity:next.opacity};buildGeometry();schedule();return true;","if(next.motionAxes!==undefined&&typeof next.motionAxes!=='boolean')return false;\n   const motionChanged=!!next.motionAxes!==viewLayerFlags.motionAxes;\n   viewLayerFlags={bones:next.bones,joints:next.joints,magnets:next.magnets,motionAxes:!!next.motionAxes,whole:next.whole,opacity:next.opacity};\n   if(!viewLayerFlags.motionAxes)viewMotionCache=null;\n   if(motionChanged&&viewLayerFlags.motionAxes&&window.AstralAnimationBridge?.status?.().kind==='animate')window.AstralAnimator?.refreshViewLayers?.();\n   buildGeometry();schedule();return true;"],["function buildGeometryNative(){","function buildGeometryNative(){\n  viewMotionGeometry={faces:[],markers:[]};"],["skinPolygons.push(...viewLayerGeometry.faces);","skinPolygons.push(...viewLayerGeometry.faces);\n  if(viewLayerFlags.motionAxes&&window.AstralJointD07f?.describeMotionFrames){\n   const bridgeStatus=window.AstralAnimationBridge?.status?.();\n   viewMotionGeometry=viewMotionCollect(b2Visual,bridgeStatus?.active?bridgeStatus.ids:[],viewMotionCache,window.AstralJointD07f.describeMotionFrames,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld);\n   for(const f of viewMotionGeometry.faces)skinPolygons.push(f);\n  }"],["function restore(redraw=true){\n    dynamic.clear();","function restore(redraw=true){\n    viewMotionCache=null;\n    dynamic.clear();"],["function animate(entries,t,campDraft,globalTime=t){","function animate(entries,t,campDraft,globalTime=t){\n    viewMotionCache=viewLayerFlags?.motionAxes?new Map():null;"],["window.AstralJointD07f?.pose?.(parts,entry,actorTime);","const viewMotionGroup=parts[0]?._n3;\n      const viewMotionResult=viewMotionCache&&typeof viewMotionGroup==='string'&&parts.some(p=>p.jointRig)?window.AstralJointD07f?.describeMotionFrames?.(parts,entry,actorTime):null;\n      window.AstralJointD07f?.pose?.(parts,entry,actorTime);\n      const viewMotionPosed=viewMotionResult?.ok?parts.map(p=>({sourceId:p.sourceId,points:p.points.map(q=>q.slice())})):null;"],["for(const [partIndex,p] of parts.entries()){\n        const idx=p._astralIndex;","const viewWorldPoint=q=>rigidWorld?rigidWorld(q):dragonTransform?dragonTransform(q):routeTransform?routeTransform(q):entry.clip==='orbit'?window.AstralCity.orbit(positionPoint(q,pivot,pose),orbitCenter,seconds,entry.motion):positionPoint([q[0]+dx,q[1]+raise,q[2]],pivot,pose);\n      if(viewMotionPosed&&!groundFrame&&viewMotionPosed.every((p,i)=>viewMotionSamePoints(p.points,parts[i].points))){\n       viewMotionCache.set(viewMotionGroup,{frames:viewMotionResult.motionFrames,expected:viewMotionPosed.map(p=>({sourceId:p.sourceId,points:p.points.map(viewWorldPoint)})),world:viewWorldPoint});\n      }\n      for(const [partIndex,p] of parts.entries()){\n        const idx=p._astralIndex;"],["strokes[idx].points=groundFrame?.[partIndex]??p.points.map(q=>\n          rigidWorld?rigidWorld(q):dragonTransform?dragonTransform(q):routeTransform?routeTransform(q):entry.clip==='orbit'?window.AstralCity.orbit(positionPoint(q,pivot,pose),orbitCenter,seconds,entry.motion):\n          positionPoint([q[0]+dx,q[1]+raise,q[2]],pivot,pose));","strokes[idx].points=groundFrame?.[partIndex]??p.points.map(viewWorldPoint);"]].map(([a,b])=>[a,b.replace('__VIEW_MOTION_GEOMETRY_SOURCE__',()=>jointMotionGeometry.toString())]));
+patch('ui01c.js',[["['joints','Nivelet','Joints'],['magnets'","['joints','Nivelet','Joints'],['motionAxes','Nivelakselit ja liikerajat','Joint axes and limits'],['magnets'"],["api.set({bones:false,joints:false,magnets:false,whole:true,opacity:100});","api.set({bones:false,joints:false,magnets:false,motionAxes:false,whole:true,opacity:100});"],["area.append(hint);list.append(area);","area.append(hint);area.append(el('p',null,tr('X punainen, Y vihreä, Z sininen. Rajaton pyöriminen näkyy ympyränä.','X red, Y green, Z blue. Unlimited rotation is shown as a circle.')));list.append(area);"]]);
+patch('animator-d05a.js',[["previewAt:t2=>{stop();t=t2;redraw();},","previewAt:t2=>{stop();t=t2;redraw();},refreshViewLayers:()=>{if(!enabled||panelMode==='explode')return false;redraw();return true;},"]]);
