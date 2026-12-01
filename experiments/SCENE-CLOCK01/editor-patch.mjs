@@ -2092,3 +2092,66 @@ patch('animator-d05a.js',[
 ]);
 import {verifyRigControlsHistory} from '../RIG01/test-rig-controls-history.mjs';
 verifyRigControlsHistory(fs.readFileSync(dir+'joint-d07g.js','utf8'),fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'));
+ 
+// RIG01c5a: reuse B13b point projection and D07f's exclusive pointer owner.
+import {pivotCandidates} from '../RIG01/pivot-candidates.mjs';
+import {verifyPivotPicker} from '../RIG01/test-pivot-picker.mjs';
+patch('02cz-3d.js',[
+ ['function rigParts(id){',pivotCandidates.toString()+'\n'+`function rigPivotCandidates(id,partId,event){
+    const e=resolve(id);if(!e)return [];
+    const p=e.indices.map(i=>strokes[i]).find(p=>p.sourceId===partId);
+    return pivotCandidates(p,b13bScreenDistance,event,b13bRadius);
+  }
+  function rigPivotPoint(id,partId,index){
+    const e=resolve(id);if(!e||!Number.isInteger(index))return null;
+    const p=e.indices.map(i=>strokes[i]).find(p=>p.sourceId===partId);
+    return p?.jointRig&&p.points[index]?p.points[index].slice():null;
+  }
+  function rigParts(id){`],
+ ['actorParts,rigParts,actorCenter,','actorParts,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter,']
+]);
+patch('joint-d07g.js',[
+ ['function clear(){if(!chosen)return;','function selectPivot(owner,partId,index){if(!Number.isInteger(index)||!window.AstralAnimationBridge?.rigPivotPoint?.(owner,partId,index))return false;chosen={owner,partId,index};window.AstralAnimationBridge?.invalidate?.();return true;}\nfunction clear(){if(!chosen)return;'],
+ ['const c=window.AstralAnimationBridge?.partCenters?.(chosen.owner)?.find(p=>p.sourceId===chosen.partId)?.point;','const c=Number.isInteger(chosen.index)?window.AstralAnimationBridge?.rigPivotPoint?.(chosen.owner,chosen.partId,chosen.index):window.AstralAnimationBridge?.partCenters?.(chosen.owner)?.find(p=>p.sourceId===chosen.partId)?.point;'],
+ ['pick,select,clear,status,polygons','pick,select,selectPivot,clear,status,polygons']
+]);
+patch('joint-d07f.js',[
+ ["let stage=null,canvas=null,armed=null,drag=null,axis='z';","let stage=null,canvas=null,armed=null,drag=null,axis='z',pivotPick=null,pivotPress=null;"],
+ ['armed:!!armed,dragging:!!drag,','armed:!!armed||!!pivotPick,dragging:!!drag||!!pivotPress,'],
+ ['function cancel(){if(!armed)return false;','function cancel(){if(pivotPick){cancelPivotPick();return true;}if(!armed)return false;'],
+ ['function start(context){','function start(context){if(pivotPick)cancelPivotPick();'],
+ ['function pointerDown(e){',`function cancelPivotPick(){
+  const was=!!pivotPick||!!pivotPress;pivotPick=null;pivotPress=null;
+  if(!armed)canvas?.classList.remove('astral-d07f-joint');
+  window.AstralJointD07g?.clear?.();return was;
+ }
+ function startPivotPick(owner,partId,receive){
+  if(!canvas||!owner||!partId||typeof receive!=='function'||!window.AstralAnimationBridge?.rigParts?.(owner)?.some(p=>p.sourceId===partId&&p.jointRig))return false;
+  cancel();pivotPick={owner,partId,receive};canvas.classList.add('astral-d07f-joint');return true;
+ }
+ function pointerDown(e){
+  if(pivotPick&&canvas&&(e.target===canvas||canvas.contains(e.target))&&!(e.pointerType==='mouse'&&e.button!==0)){
+   swallow(e);if(pivotPress){cancelPivotPick();return;}
+   pivotPress={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};try{canvas.setPointerCapture?.(e.pointerId)}catch{}return;
+  }`],
+ ['function pointerMove(e){','function pointerMove(e){\n if(pivotPress?.id===e.pointerId){swallow(e);if(Math.hypot(e.clientX-pivotPress.x,e.clientY-pivotPress.y)>12)pivotPress.moved=true;return;}'],
+ ['function pointerEnd(e){',`function pointerEnd(e){
+  if(pivotPress?.id===e.pointerId){
+   swallow(e);const pick=pivotPick,press=pivotPress;cancelPivotPick();
+   if(pick&&e.type==='pointerup'&&!press.moved&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<=12)pick.receive(window.AstralAnimationBridge?.rigPivotCandidates?.(pick.owner,pick.partId,e)||[]);
+   return;
+  }`],
+ ['install,start,cancel,status,selectAxis,renderControls','install,start,cancel,startPivotPick,cancelPivotPick,status,selectAxis,renderControls']
+]);
+patch('animator-d05a.js',[
+ ['function renderPane(){\n cancelMechanismPreview();','function renderPane(){\n window.AstralJointD07f?.cancelPivotPick?.();\n cancelMechanismPreview();'],
+ ['restoreJointState,validateJointState,cancelMechanismPreview,',`restoreJointState,validateJointState,cancelMechanismPreview,
+   pickRigPivot:(owner,partId,receive)=>{
+    if(getSelectedEntry()?.id!==owner||panelMode!=='motion')return false;
+    cancelMechanismPreview();stop();
+    return window.AstralJointD07f.startPivotPick(owner,partId,hits=>{if(getSelectedEntry()?.id===owner&&panelMode==='motion')receive(hits);});
+   },
+   cancelRigPivot:()=>window.AstralJointD07f.cancelPivotPick(),
+   markRigPivot:(owner,partId,index)=>{if(getSelectedEntry()?.id===owner&&panelMode==='motion')window.AstralJointD07g.selectPivot(owner,partId,index);},`]
+]);
+verifyPivotPicker(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'joint-d07g.js','utf8'),pivotCandidates);

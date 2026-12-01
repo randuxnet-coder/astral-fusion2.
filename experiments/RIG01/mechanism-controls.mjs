@@ -35,6 +35,22 @@ export function renderMechanismControls(parent,ctx){
   const position=node('output',settingsFields);
   const showPivot=()=>{const q=p.points[Number(pivot.value)];position.textContent=q?'XYZ: '+q.map(v=>Number(v.toFixed(3))).join(', '):tr('Virheellinen piste','Invalid point');};
   pivot.oninput=showPivot;showPivot();
+  if(ctx.pickRigPivot){
+   const b=node('button',settingsFields,tr('Valitse magneetilla','Pick with magnet'));b.type='button';
+   const choices=node('div',settingsFields),hint=node('p',settingsFields);hint.setAttribute('aria-live','polite');
+   b.onclick=()=>{
+    choices.replaceChildren();hint.textContent=tr('Kosketa valitun osan pistettä kankaalla.','Touch a vertex of the selected part on the canvas.');
+    const ok=ctx.pickRigPivot(entry.id,p.sourceId,hits=>{
+     choices.replaceChildren();
+     if(!hits?.length){hint.textContent=tr('Ei sopivaa pistettä. Valitse uudelleen.','No valid vertex. Pick again.');return;}
+     const use=hit=>{pivot.value=String(hit.index);showPivot();ctx.markRigPivot?.(entry.id,p.sourceId,hit.index);hint.textContent=tr('Piste valittu · ei tallennettu','Vertex selected · not saved');};
+     use(hits[0]);
+     for(const hit of hits){const pick=node('button',choices,String(hit.index)+' · '+hit.point.map(v=>Number(v.toFixed(2))).join(', '));pick.type='button';pick.onclick=()=>use(hit);}
+    });
+    if(!ok)hint.textContent=tr('Valinta ei ole käytettävissä.','Picking unavailable.');
+   };
+   const cancel=node('button',settingsFields,tr('Peruuta magneettivalinta','Cancel magnet pick'));cancel.type='button';cancel.onclick=()=>{ctx.cancelRigPivot?.();choices.replaceChildren();pivot.value=String(p.jointRig.pivotIndex);showPivot();hint.textContent='';};
+  }
   const a=axis.value,ang=p.jointRig.limits?.[a],lin=p.jointRig.slideLimits?.[a];
   const low=num(tr('Kiertoraja min °','Rotation min °'),ang?.[0]),high=num(tr('Kiertoraja max °','Rotation max °'),ang?.[1]);
   const min=num(tr('Liukuraja min','Slide min'),lin?.[0]),max=num(tr('Liukuraja max','Slide max'),lin?.[1]);
@@ -71,7 +87,7 @@ export function renderMechanismControls(parent,ctx){
    readTrack=()=>({...base(),keys:[{t:0,distance:val(initial)},...keys.slice(1,-1),{t:val(duration),distance:val(end)}]});
   }
  }
- part.onchange=kind.onchange=axis.onchange=()=>{ctx.cancelMechanismPreview?.();show();};
+ part.onchange=kind.onchange=axis.onchange=()=>{ctx.cancelRigPivot?.();ctx.cancelMechanismPreview?.();show();};
  function submit(edit){const r=ctx.editMechanism(entry.id,edit);if(!r?.ok)status.textContent=tr('Muutosta ei hyväksytty. Tarkista arvot ja nivelrajat.','Edit rejected. Check values and joint limits.');}
  apply.onclick=()=>{if(!apply.disabled&&readTrack)submit({op:'put',track:readTrack()});};
  remove.onclick=()=>{const c=current();if(c)submit({op:'remove',partId:c.partId,kind:c.kind,axis:c.axis});};
