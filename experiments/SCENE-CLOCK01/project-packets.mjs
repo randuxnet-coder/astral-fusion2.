@@ -79,8 +79,13 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       active.onsuccess=()=>{try{
         const path=checkedPath(active.result??emptyPath());
         if(path.levels.some(l=>l.parentId===id||l.workId===id))throw Error('maintenance-packet-in-use');
-        const meta=tx.objectStore('metadata'),req=meta.get(id);
-        req.onsuccess=()=>{if(!req.result){fail(Error('not-found'));return;}meta.delete(id);tx.objectStore('packets').delete(id);done(true);};
+        const pending=tx.objectStore('control').get(returnKey);
+        pending.onsuccess=()=>{try{
+          const journal=pending.result;
+          if(journal?.status==='pending'&&(journal.parentId===id||journal.workId===id))throw Error('maintenance-return-pending');
+          const meta=tx.objectStore('metadata'),req=meta.get(id);
+          req.onsuccess=()=>{if(!req.result){fail(Error('not-found'));return;}meta.delete(id);tx.objectStore('packets').delete(id);done(true);};
+        }catch(e){fail(e);}};
       }catch(e){fail(e);}};
     });
   }
@@ -95,7 +100,7 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
   // MAINT-SUB01b1: durable local maintenance path. Use the existing control
   // store, not library-list entries or another database. CAS prevents a stale
   // tab from overwriting a newer path. This stores tickets, not scene edits.
-  const serviceKey='maintenance-path.v1';
+  const serviceKey='maintenance-path.v1',returnKey='maintenance-return.v1';
   const emptyPath=()=>({version:1,revision:0,levels:[]});
   const validId=id=>typeof id==='string'&&/^[a-z0-9-]{5,80}$/.test(id);
   const finitePoint=p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1000000);
@@ -147,9 +152,93 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
           const req=tx.objectStore('packets').getKey(ids[i]);
           req.onsuccess=()=>{if(req.result===undefined)fail(Error('maintenance-packet-missing'));else check(i+1);};
         };
-        check(0);
+        const journal=control.get(returnKey);
+        journal.onsuccess=()=>{try{
+          if(journal.result?.status==='pending')throw Error('maintenance-return-pending');
+          check(0);
+        }catch(e){fail(e);}};
       }catch(e){fail(e);}};
     });
   }
-  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath});
+  // MAINT-SUB01b4: persist a single return as one IndexedDB transaction.
+  // The caller must validate the candidate with the existing scene validator
+  // and return geometry engine before calling. This layer checks both exact
+  // input packets, path revision, top ticket and unchanged packet identity.
+  // A durable journal bridges the subsequent runtime/localStorage reload;
+  // no new path change is allowed until that reload has been acknowledged.
+  const jsonCopy=doc=>{
+    if(!doc||typeof doc!=='object'||Array.isArray(doc)||typeof doc.name!=='string'||
+       typeof doc.created!=='string'||!doc.state||typeof doc.state!=='object'||Array.isArray(doc.state))throw Error('invalid-return-packet');
+    return JSON.parse(JSON.stringify(doc));
+  };
+  const samePacket=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  async function maintenanceReturnStatus(){
+    await initialize();
+    return transaction('readonly',['control'],(tx,done)=>{
+      const req=tx.objectStore('control').get(returnKey);req.onsuccess=()=>done(req.result??null);
+    });
+  }
+  async function commitMaintenanceReturn(expectedRevision,ticketId,expectedParent,expectedWork,nextParent){
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision===Number.MAX_SAFE_INTEGER||!validId(ticketId))throw Error('invalid-maintenance-revision-or-ticket');
+    const before=jsonCopy(expectedParent),work=jsonCopy(expectedWork),after=jsonCopy(nextParent);
+    for(const key of ['name','created','schema','registryVersion'])if(!samePacket(before[key],after[key]))throw Error('return-packet-identity');
+    await initialize();
+    return transaction('readwrite',['control','packets','metadata'],(tx,done,fail)=>{
+      const control=tx.objectStore('control'),packetStore=tx.objectStore('packets'),metadata=tx.objectStore('metadata');
+      const pathReq=control.get(serviceKey);
+      pathReq.onsuccess=()=>{try{
+        const path=checkedPath(pathReq.result??emptyPath());
+        if(path.revision!==expectedRevision)throw Error('maintenance-path-conflict');
+        const top=path.levels[path.levels.length-1];
+        if(!top||top.id!==ticketId)throw Error('maintenance-ticket-not-active');
+        const journalReq=control.get(returnKey);
+        journalReq.onsuccess=()=>{try{
+          if(journalReq.result?.status==='pending')throw Error('maintenance-return-pending');
+          const parentReq=packetStore.get(top.parentId);
+          parentReq.onsuccess=()=>{try{
+            if(!samePacket(parentReq.result,before))throw Error('maintenance-parent-conflict');
+            const workReq=packetStore.get(top.workId);
+            workReq.onsuccess=()=>{try{
+              if(!samePacket(workReq.result,work))throw Error('maintenance-work-conflict');
+              const parentMeta=metadata.get(top.parentId);
+              parentMeta.onsuccess=()=>{try{
+                if(!parentMeta.result||parentMeta.result.name!==before.name||parentMeta.result.created!==before.created)throw Error('maintenance-parent-metadata');
+                const workMeta=metadata.get(top.workId);
+                workMeta.onsuccess=()=>{try{
+                  if(!workMeta.result||workMeta.result.name!==work.name||workMeta.result.created!==work.created)throw Error('maintenance-work-metadata');
+                  const next=checkedPath({version:1,revision:path.revision+1,levels:path.levels.slice(0,-1)});
+                  const journal={version:1,status:'pending',revision:next.revision,ticketId,parentId:top.parentId,workId:top.workId,previousPath:path,previousParent:before};
+                  // All three writes succeed or all roll back together.
+                  packetStore.put(after,top.parentId);
+                  control.put(next,serviceKey);
+                  control.put(journal,returnKey);
+                  done({path:next,parentId:top.parentId,workId:top.workId,ticketId,pending:true});
+                }catch(e){fail(e);}};
+              }catch(e){fail(e);}};
+            }catch(e){fail(e);}};
+          }catch(e){fail(e);}};
+        }catch(e){fail(e);}};
+      }catch(e){fail(e);}};
+    });
+  }
+  async function confirmMaintenanceReturn(revision,ticketId,parentId){
+    if(!Number.isSafeInteger(revision)||revision<1||!validId(ticketId)||!validId(parentId))throw Error('invalid-maintenance-ack');
+    await initialize();
+    return transaction('readwrite',['control'],(tx,done,fail)=>{
+      const control=tx.objectStore('control'),req=control.get(returnKey);
+      req.onsuccess=()=>{try{
+        const journal=req.result;
+        if(!journal||journal.revision!==revision||journal.ticketId!==ticketId||journal.parentId!==parentId)throw Error('maintenance-ack-conflict');
+        const pathReq=control.get(serviceKey);
+        pathReq.onsuccess=()=>{try{
+          const path=checkedPath(pathReq.result??emptyPath());
+          if(path.revision!==revision)throw Error('maintenance-path-conflict');
+          if(journal.status!=='pending'&&journal.status!=='applied')throw Error('maintenance-journal-invalid');
+          if(journal.status==='pending')control.put({...journal,status:'applied'},returnKey);
+          done(true);
+        }catch(e){fail(e);}};
+      }catch(e){fail(e);}};
+    });
+  }
+  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn});
 }
