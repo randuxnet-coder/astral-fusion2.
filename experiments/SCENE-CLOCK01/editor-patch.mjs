@@ -1905,3 +1905,12 @@ patch('animator-d05a.js',[
  ["jointTracks:window.AstralJointD07f?.sanitizeTracks?.(e.jointTracks)||[],","jointTracks:window.AstralJointD07f?.sanitizeTracks?.(e.jointTracks)||[],...(e.mechanismTracks!==undefined?{mechanismTracks:restoreMechanismTracks(e.mechanismTracks)}:{}),"]
 ]);
 verifyMechanismPersistence(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'),createProjectStorage);
+ 
+// RIG01c1: prepare edits through the same D07f pose, without changing saved XYZ.
+import {prepareMechanismEdit} from '../RIG01/mechanism-edit.mjs';
+import {verifyMechanismEdit} from '../RIG01/test-mechanism-edit.mjs';
+patch('joint-d07f.js',[
+ ['function pose(parts,entry,time){',prepareMechanismEdit.toString()+'\nfunction pose(parts,entry,time){'],
+ ["version:'D07f',sanitizeTracks,normalizeMechanismTracks,sample,pose,","version:'D07f',sanitizeTracks,normalizeMechanismTracks,sample,pose,prepareMechanismEdit:(parts,entry,edit,time)=>prepareMechanismEdit(parts,entry,edit,time,normalizeMechanismTracks,pose),"]
+]);
+verifyMechanismEdit(fs.readFileSync(dir+'joint-d07f.js','utf8'));
