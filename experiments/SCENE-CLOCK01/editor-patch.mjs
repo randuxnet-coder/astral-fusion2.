@@ -2211,8 +2211,9 @@ patch('xyz-skin.js',[
 {
  const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
  const replace=(a,b)=>{assert.equal(source.split(a).length,2,'RIG01d2 '+a);source=source.replace(a,()=>b);};
- replace('let skinPolygons=[];','let skinPolygons=[];\\n const puppetTexture=('+puppetTextureRuntime.toString()+')();window.AstralPuppetTexture01=puppetTexture;'.replace('\\n','\n'));
- replace('precision mediump float;varying vec4 v_col;void main(){gl_FragColor=v_col;}','precision mediump float;varying vec4 v_col;uniform sampler2D u_puppetImage;uniform float u_puppetReady;void main(){if(v_col.b<0.0){vec3 paper=vec3(.816,.71,.55);vec3 rgb=paper;if(u_puppetReady>0.5){vec4 sample=texture2D(u_puppetImage,vec2(v_col.r,1.0-v_col.g));rgb=mix(sample.rgb,vec3(.81,.70,.53),.16);}gl_FragColor=vec4(rgb,1.0);}else gl_FragColor=v_col;}');
+ replace('let skinPolygons=[];',`let skinPolygons=[];
+ const puppetTexture=(${puppetTextureRuntime.toString()})();window.AstralPuppetTexture01=puppetTexture;`);
+ replace('precision mediump float;varying vec4 v_col;void main(){gl_FragColor=v_col;}','precision mediump float;varying vec4 v_col;uniform sampler2D u_puppetImage;uniform float u_puppetReady;void main(){if(v_col.b<0.0){vec3 paper=vec3(.816,.71,.55);vec3 rgb=paper;if(u_puppetReady>0.5){vec4 texel=texture2D(u_puppetImage,vec2(v_col.r,1.0-v_col.g));rgb=mix(texel.rgb,vec3(.81,.70,.53),.16);}gl_FragColor=vec4(rgb,1.0);}else gl_FragColor=v_col;}');
  // Texture flag occupies otherwise nonnegative blue; opacity and stride stay untouched.
  // The earlier SH01 renderer explicitly partitions opaque and water faces.
  // Inject into that live GPU loop, never the later software-renderer loop.
