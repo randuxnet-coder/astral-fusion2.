@@ -4104,6 +4104,52 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralAnimator.scene().entries[0].rigOverrides[0].pivotIndex")==1
     # Seek the common scene clock, not a second animation engine.
     page.evaluate("AstralAnimator.previewAt(0)")
+    # Real touch in both viewports. No test-only picking entry point.
+    reopen()
+    pane.get_by_text("Nivelpiste ja liikerajat",exact=True).click()
+    pivot=pane.get_by_label("Nivelpisteen indeksi",exact=True)
+    assert pivot.input_value()=="1"
+    initial_scene=page.evaluate("AstralAnimator.scene().entries[0]")
+    def pick_vertex(viewport):
+        pane.get_by_role("button",name="Valitse magneetilla",exact=True).click()
+        page.wait_for_function("AstralJointD07f.status().armed",timeout=5000)
+        point=page.evaluate("""([id,viewport])=>{
+          const surface=document.getElementById(viewport==='aux'?'astral-mini-surface':'astral-3d-canvas');
+          for(const index of [0,2]){
+            const xyz=AstralAnimationBridge.rigPivotPoint(id,'rig-root',index);
+            const p=viewport==='aux'?AstralMiniView01.project(xyz):AstralAnimationBridge.project(xyz);
+            if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&document.elementFromPoint(p.x,p.y)===surface)return {x:p.x,y:p.y,index};
+          }
+          return null;
+        }""",[actor,viewport])
+        assert point,{"viewport":viewport,"mini":page.evaluate("AstralMiniView01.status()"),"camera":page.evaluate("AstralBoard3D.getStatus().camera")}
+        camera=page.evaluate("AstralBoard3D.getStatus().camera")
+        mini_before=page.evaluate("""id=>AstralMiniView01.status().visible?AstralMiniView01.project(AstralAnimationBridge.rigPivotPoint(id,'rig-root',0)):null""",actor)
+        page.touchscreen.tap(point["x"],point["y"])
+        page.wait_for_function("!AstralJointD07f.status().armed",timeout=5000)
+        page.wait_for_function("i=>AstralJointD07g.status()?.index===i",arg=point["index"],timeout=5000)
+        assert pivot.input_value()==str(point["index"])
+        assert page.evaluate("AstralJointD07g.status().partId")=="rig-root"
+        assert page.evaluate("AstralAnimator.scene().entries[0]")==initial_scene
+        assert page.evaluate("AstralBoard3D.getStatus().camera")==camera
+        assert page.evaluate("""id=>AstralMiniView01.status().visible?AstralMiniView01.project(AstralAnimationBridge.rigPivotPoint(id,'rig-root',0)):null""",actor)==mini_before
+        assert not page.evaluate("AstralActorUiCamera01.status().drawArmed")
+        assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==before
+        pane.get_by_role("button",name="Peruuta magneettivalinta",exact=True).click()
+        assert pivot.input_value()=="1"
+        assert page.evaluate("AstralJointD07g.status()") is None
+        print("RIG01c5c actual touch "+viewport+" "+json.dumps(point),flush=True)
+    pick_vertex("main")
+    rabbit_hit=page.evaluate("""()=>{const b=document.getElementById('rabbit'),r=b.getBoundingClientRect();for(const u of [.2,.8,.1,.9])for(const v of [.5,.25,.75]){const x=r.left+u*r.width,y=r.top+v*r.height;if(document.elementFromPoint(x,y)===b)return {x,y};}return null;}""")
+    assert rabbit_hit,"auxiliary opener must be reachable"
+    page.touchscreen.tap(rabbit_hit["x"],rabbit_hit["y"])
+    page.wait_for_function("AstralMiniView01.status().visible && AstralMiniView01.status().rendered>0",timeout=5000)
+    page.locator("#astral-mini-directions").click()
+    page.locator("[data-mini-direction='front']").click()
+    pick_vertex("aux")
+    page.locator("#astral-mini-close").click()
+    assert not page.evaluate("AstralMiniView01.status().visible")
+    print("RIG01c5c PASS actual main/auxiliary touch, native marker, cancel, unchanged camera and source",flush=True)
     start=page.evaluate("id=>AstralAnimationBridge.partCenters(id)",actor)
     page.evaluate("AstralAnimator.previewAt(1)")
     moved=page.evaluate("id=>AstralAnimationBridge.partCenters(id)",actor)

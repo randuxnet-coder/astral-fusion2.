@@ -92,6 +92,12 @@ export function miniViewRuntime(){
   const p=perspective,b=freeCameraMath().basis(p.yaw,p.pitch,p.roll||0);
   return {ortho:false,scale:1.6*p.zoom*r.height/p.distance,basis:()=>({right:b.right,up:b.up,normal:b.back}),project:q=>freeCam.projectPose(p,q,r)};
  }
+ // Reuse the auxiliary projection only for the duration of a native pick.
+ function withPickProjection(fn){
+  if(!open||!eligible()||typeof fn!=='function')return [];
+  const p=projector();if(!p)return [];
+  const previous=pick;pick=p;try{return fn();}finally{pick=previous;}
+ }
  function pickProjection(q){
   if(!pick)return null;const p=pick.project(q);
   return p?{...p,depth:pick.ortho?p.depth/100:p.depth}:{x:NaN,y:NaN,depth:3.6};
@@ -232,6 +238,6 @@ export function miniViewRuntime(){
   }
   mark();
  }
- return Object.freeze({paint,pickProjection,picking:()=>!!pick,orthographicPicking:()=>!!pick?.ortho,toggle,
+ return Object.freeze({paint,pickProjection,withPickProjection,picking:()=>!!pick,orthographicPicking:()=>!!pick?.ortho,toggle,
   status:()=>({open,visible:!!root&&!root.hidden,mode:mode(),direction:ortho.direction,roll:ortho.roll,rendered,lastPass,box:box&&{...box},candidates:choice?.hits.length||0}),project:q=>open?projector()?.project(q)||null:null});
 }

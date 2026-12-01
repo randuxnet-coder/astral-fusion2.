@@ -2170,3 +2170,18 @@ verifyPivotPicker(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(di
  assert.equal(baseline[0][0],0);assert.equal(strokes[0].jointRig.limits.z[0],-90);
  console.log('RIG01c5b1 PASS actual native rigParts baseline XYZ and independent joint metadata copy');
 }
+ 
+// RIG01c5c: both viewports route the same armed D07f vertex selection.
+patch('02cz-3d.js',[
+ ['return pivotCandidates(p,b13bScreenDistance,event,b13bRadius);',`const query=()=>pivotCandidates(p,b13bScreenDistance,event,b13bRadius);
+    return event?.rigViewport==='aux'?miniView.withPickProjection(query):query();`]
+]);
+patch('joint-d07f.js',[
+ ['if(pivotPick&&canvas&&(e.target===canvas||canvas.contains(e.target))&&!(e.pointerType===\'mouse\'&&e.button!==0)){',`const aux=e.target?.closest?.('#astral-mini-surface');
+  const target=e.target===canvas||canvas?.contains(e.target)?canvas:aux&&!e.target?.closest?.('#astral-mini-popup')?aux:null;
+  if(pivotPick&&target&&!(e.pointerType==='mouse'&&e.button!==0)){`],
+ ['pivotPress={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};try{canvas.setPointerCapture?.(e.pointerId)}catch{}return;',`pivotPress={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,viewport:target===canvas?'main':'aux'};
+   try{target.setPointerCapture?.(e.pointerId)}catch{}return;`],
+ ['pick.receive(window.AstralAnimationBridge?.rigPivotCandidates?.(pick.owner,pick.partId,e)||[]);','pick.receive(window.AstralAnimationBridge?.rigPivotCandidates?.(pick.owner,pick.partId,{clientX:e.clientX,clientY:e.clientY,rigViewport:press.viewport})||[]);']
+]);
+verifyPivotPicker(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'joint-d07g.js','utf8'),pivotCandidates);
