@@ -19,7 +19,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 
 ## 2. Nykyinen tilanne
 
-**Viimeksi varmennettu tilanne 01.12.2026.** RIG01d1a aa1352a9, #606 SUCCESS: K04O 11 XYZ-osan geometria/perintä VM, T2 skin, rig-native, kaksi itsenäistä sätkyukkoa, esikatselu/peruuta, alkuperäinen draft ja reload PASS; T3 ohitettu. RIG01d2 #608 FAILURE (GPU-pintasilmukan ankkuri); RIG01d2a 87f7efb3, #610 kesken: korjattu SH01:n nykyiseen GPU-pintasilmukkaan, täydellinen varatekstuuri. Fyysinen/visuaalinen hyväksyntä ja software-fallbackin tarkka tekstuuri avoinna. RELEASE-USER01 sitova ennen AI-kehitystä. Tarkista elävä kehityshaara ja Issue #2 ennen työn jatkamista.
+**Viimeksi varmennettu tilanne 01.12.2026.** RIG01d1a aa1352a9, #606 SUCCESS: K04O 11 XYZ-osan geometria/perintä VM, T2 skin, rig-native, kaksi itsenäistä sätkyukkoa, esikatselu/peruuta, alkuperäinen draft ja reload PASS; T3 ohitettu. RIG01d2 #608 FAILURE (GPU-pintasilmukan ankkuri); RIG01d2a #610 FAILURE (generoidun JavaScriptin virheellinen rivinvaihto); RIG01d2b 0ffb2053, #612 kesken. Fyysinen/visuaalinen hyväksyntä ja software-fallbackin tarkka tekstuuri avoinna. RELEASE-USER01 sitova ennen AI-kehitystä. Tarkista elävä kehityshaara ja Issue #2 ennen työn jatkamista.
 
 | Tarkistuspiste | Varmennettu tila / seuraava portti |
 |---|---|
@@ -257,6 +257,8 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
 ## 5. Hyväksyntä- ja etenemismerkintä
+
+**RIG01d2b 01.12.2026:** [#610](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46612764393) FAILURE, lähdetarkistus ja aiemmat niveltestit PASS; GPU-pinta-ankkuri läpi, generoitu JS pysähtyi virheelliseen literal-rivinvaihtoon. [0ffb2053](https://github.com/randuxnet-coder/astral-fusion2./commit/0ffb2053347f251217cd3cf051de55fb0919c8ec) käyttää monirivistä template-literalia ja shaderin texel-nimeä. Testivaatimukset ennallaan, [#612](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46613258838) kesken. Palautus aa1352a9. Ei tuotantoa.
 
 **RIG01d2a 01.12.2026:** [#608](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46612007878) FAILURE, lähdetarkistus ja aiemmat niveltestit PASS; build pysähtyi vanhentuneeseen GPU-pinta-ankkuriin. SH01 jakaa nykyiset GPU-pinnat opaque/lake, aiempi ankkuri osui ohjelmistorenderöintiin. [87f7efb3](https://github.com/randuxnet-coder/astral-fusion2./commit/87f7efb3ae262172e4f43d8c5e7e13e34ab4be39) kytkee UV:t tarkasti nykyiseen SH01 GPU-silmukkaan, säilyttää 7 floatin stride ja vesisyvyysjaon. Samplerille täydellinen 1x1 varatekstuuri myös tekstuurittomassa kohtauksessa, kontekstikohtainen kuvansiirto. [#610](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46612764393) kesken, testivaatimukset ennallaan. Palautus aa1352a9. Ei tuotantoa.
 
