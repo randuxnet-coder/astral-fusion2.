@@ -19,7 +19,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 
 ## 2. Nykyinen tilanne
 
-**Viimeksi varmennettu tilanne 01.12.2026.** RIG01e1 f6f2811f, #614 SUCCESS: 298 alkuperäistä UFO-osaa, roottorihierarkia/akseli, staattinen runko, natiivi sijoitus/peruutus, legacy-eristys, draft ja reload PASS; T2 skin, rig-native ja Da Vinci WebGL PASS, T3 ohitettu. RIG01e2 423e2708, #616 kesken: neljä itsenäistä laskeutumisjalan strut/foot-liukuhierarkiaa ja yhteiset mekaaniset kanavat. Fyysinen hyväksyntä, tarkka software-fallback, huolto ja lento edelleen avoinna. RELEASE-USER01 sitova ennen AI-kehitystä. Tarkista elävä kehityshaara ja Issue #2 ennen työn jatkamista.
+**Viimeksi varmennettu tilanne 01.12.2026.** RIG01e1 f6f2811f, #614 SUCCESS: 298 alkuperäistä UFO-osaa, roottorihierarkia/akseli, staattinen runko, natiivi sijoitus/peruutus, legacy-eristys, draft ja reload PASS; T2 skin, rig-native ja Da Vinci WebGL PASS, T3 ohitettu. RIG01e2 #616 FAILURE (idle-hengityksen .018 ylimääräinen UFO-nousu); RIG01e2a a56bbac9, #618 kesken: natiivin UFOn idle-nousu poistettu, tarkka liuku- ja runkotesti. Fyysinen hyväksyntä, tarkka software-fallback, huolto ja lento edelleen avoinna. RELEASE-USER01 sitova ennen AI-kehitystä. Tarkista elävä kehityshaara ja Issue #2 ennen työn jatkamista.
 
 | Tarkistuspiste | Varmennettu tila / seuraava portti |
 |---|---|
@@ -259,6 +259,8 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
 ## 5. Hyväksyntä- ja etenemismerkintä
+
+**RIG01e2a 01.12.2026:** [#616](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46616719549) FAILURE, VM/build, T2 skin, sätkyukko ja RIG01e1 PASS. Näkyvien mekaanisten kanavien testissä ensimmäisen jalan Y-liike .078, odotettu .06; D05a:n yleinen idle-hengitysklippi lisää .018 koko aluksen korkeuteen. [a56bbac9](https://github.com/randuxnet-coder/astral-fusion2./commit/a56bbac99f04ed6669f7f20bad7317c841a80ef6) rajaa uuden ufoNativeRig-ryhmän idle-nousun nollaan; muut klipit/reitit, elävät hahmot ja vanha kuljetusesitys ennallaan. Tarkka alkuperäinen liukutesti ja rungon kiinteän XYZ:n lisätarkistus. [#618](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46618931606) kesken, palautus f6f2811f. Ei tuotantoa.
 
 **RIG01e2 01.12.2026:** [#614](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46614870034) SUCCESS; palautuspiste f6f2811f. [423e2708](https://github.com/randuxnet-coder/astral-fusion2./commit/423e2708720de2e427fda88a96098f8633d8789b): neljä alkuperäistä strut/foot-paria, itsenäiset Y-liu'ut 0–0.12 (vanhan sisäänvedon suuruus), tassut perivät liikkeen, rotaatio lukittu. Rigid slide rajattu malli, ei vanhan taipuvan jalan identtinen liike tai automaattinen kattosovitus. VM samanaikainen roottori ja kahden jalan eri liu'ut, Chromium näkyvät nivelkontrollit, esikatselu/vahvistus, yhteinen seek ja scene reload. [#616](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46616719549) kesken. Luukkujen ja kääntyvien moottorien erillinen geometria puuttuu alkuperäisestä D17A:sta; ei keksitty uusia osia. Paikallisakselien sijoituskierto, huolto ja lento avoinna. Ei tuotantoa.
 
