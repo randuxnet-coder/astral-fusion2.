@@ -4028,10 +4028,88 @@ def exercise_pilot(page, context, draw, asset):
     print("MENU-CORE01C pilot PASS "+str(page.viewport_size),flush=True)
 
 
+def exercise_rig_native(page, context):
+    """RIG01c5b: real generated editor with an isolated synthetic native rig.
+    Fixture setup uses the existing draft format; edits use visible controls.
+    No production project or sätkyukko model is changed.
+    """
+    group = "n3-rig-ci"
+    def part(name, ident, parent, pts, **settings):
+        return {"plane":1,"shape":"line","name":name,"color":"#f5e1b4","width":3,
+                "_n3":group,"sourceId":ident,"points":pts,
+                "jointRig":{"id":ident,"parent":parent,"pivotIndex":0,**settings}}
+    strokes = [
+        part("Testiroottori","rig-root",None,[[-.7,0,0],[0,0,0],[.7,0,0]]),
+        part("Testiliuku","rig-child","rig-root",[[.7,0,0],[1.2,0,0]],slideLimits={"x":[-1,1]})
+    ]
+    draft = {"version":1,"planes":[{"id":1,"yaw":0,"pitch":0}],"strokes":strokes}
+    actor = "group:"+group
+    scene = {"version":1,"entries":[{"id":actor,"clip":"idle","start":0,"position":[0,0,0],"rotation":[0,0,0],"jointTracks":[]}]}
+    seed = {"astral.3d.draft.02cl.v1":json.dumps(draft),"astral.animation.scene.d05a.v1":json.dumps(scene)}
+    page.add_init_script("(()=>{const entries="+json.dumps(seed)+";for(const [k,v] of Object.entries(entries)){const n='__astral.menuCore01.preview.v1:local:'+k;if(sessionStorage.getItem(n)===null)sessionStorage.setItem(n,v);}})()")
+    page.goto(ORIGIN+"/liitutaulu/?view=3d&menuCore=1&menuSkin=1")
+    page.wait_for_function("window.AstralMenuCore02Skin?.status().active && window.AstralBoard3D?.getStatus().loaded && window.AstralAnimator?.scene().entries.length===1")
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).every(p=>!!p.jointRig)",actor)
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",actor)==2
+    before=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+    page.evaluate("id=>{AstralAnimator.enter();return AstralAnimator.addExisting(id);}",actor)
+    page.wait_for_function("AstralAnimator.scene().mode==='tracks'")
+    pane=page.locator("#astral-anim-pane")
+    pane.get_by_role("button",name="Sisäinen liike",exact=True).click()
+    page.wait_for_function("AstralAnimator.scene().mode==='motion'")
+    pane.get_by_text("Mekaaniset nivelkanavat",exact=True).click()
+    pane.get_by_label("Osa",exact=True).select_option("rig-root")
+    pane.get_by_label("Akseli",exact=True).select_option("z")
+    pane.get_by_label("Nopeus °/s",exact=True).fill("90")
+    pane.get_by_role("button",name="Esikatsele",exact=True).click()
+    assert page.evaluate("AstralAnimator.scene().entries[0].mechanismTracks||[]")==[]
+    pane.get_by_role("button",name="Vahvista liike",exact=True).click()
+    page.wait_for_function("AstralAnimator.scene().entries[0].mechanismTracks?.some(t=>t.partId==='rig-root'&&t.rate===90)")
+    def reopen():
+        pane.get_by_text("Mekaaniset nivelkanavat",exact=True).click()
+    reopen()
+    pane.get_by_label("Osa",exact=True).select_option("rig-child")
+    pane.get_by_label("Liiketyyppi",exact=True).select_option("slide")
+    pane.get_by_label("Akseli",exact=True).select_option("x")
+    pane.get_by_label("Loppusiirtymä XYZ",exact=True).fill("1")
+    pane.get_by_role("button",name="Vahvista liike",exact=True).click()
+    page.wait_for_function("AstralAnimator.scene().entries[0].mechanismTracks.length===2")
+    reopen()
+    pane.get_by_label("Osa",exact=True).select_option("rig-root")
+    pane.get_by_text("Nivelpiste ja liikerajat",exact=True).click()
+    pane.get_by_label("Nivelpisteen indeksi",exact=True).fill("1")
+    pane.get_by_role("button",name="Esikatsele nivelasetukset",exact=True).click()
+    assert page.evaluate("AstralAnimator.scene().entries[0].rigOverrides||[]")==[]
+    pane.get_by_role("button",name="Vahvista nivelasetukset",exact=True).click()
+    page.wait_for_function("AstralAnimator.scene().entries[0].rigOverrides?.[0]?.pivotIndex===1")
+    pane.get_by_role("button",name="↶ Kumoa nivelmuutos",exact=True).click()
+    assert page.evaluate("AstralAnimator.scene().entries[0].rigOverrides||[]")==[]
+    pane.get_by_role("button",name="↷ Tee uudelleen",exact=True).click()
+    assert page.evaluate("AstralAnimator.scene().entries[0].rigOverrides[0].pivotIndex")==1
+    # Seek the common scene clock, not a second animation engine.
+    page.evaluate("AstralAnimator.previewAt(0)")
+    start=page.evaluate("id=>AstralAnimationBridge.partCenters(id)",actor)
+    page.evaluate("AstralAnimator.previewAt(1)")
+    moved=page.evaluate("id=>AstralAnimationBridge.partCenters(id)",actor)
+    assert start!=moved,(start,moved)
+    page.evaluate("AstralAnimator.previewAt(0)")
+    assert page.evaluate("id=>AstralAnimationBridge.partCenters(id)",actor)==start
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==before
+    saved=page.evaluate("JSON.parse(localStorage.getItem('astral.animation.scene.d05a.v1')).entries[0]")
+    page.evaluate("AstralAnimator.exit()")
+    page.reload()
+    page.wait_for_function("window.AstralAnimator?.scene().entries[0]?.rigOverrides?.[0]?.pivotIndex===1")
+    after=page.evaluate("AstralAnimator.scene().entries[0]")
+    assert after["mechanismTracks"]==saved["mechanismTracks"]
+    assert after["rigOverrides"]==saved["rigOverrides"]
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==before
+    print("RIG01c5b PASS generated browser native rig, visible spin/slide/pivot edits, preview/history, shared seek and reload",flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
-    parser.add_argument("--case",choices=("all","skin","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
+    parser.add_argument("--case",choices=("all","skin","rig-native","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
     args=parser.parse_args()
     root=args.dist.resolve()
     def asset(route):
@@ -4053,7 +4131,9 @@ def main():
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
-                if case=="skin":
+                if case=="rig-native":
+                    exercise_rig_native(page,context)
+                elif case=="skin":
                     exercise_approved_skin(context,asset)
                 elif case=="city-startup":
                     exercise_city(page,context)
