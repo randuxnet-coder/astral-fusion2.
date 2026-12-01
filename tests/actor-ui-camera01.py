@@ -4452,6 +4452,67 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
     print("MAINT-SUB01b2 PASS nested IndexedDB tickets, reload, stale revision, cycle, missing packet, deletion guard and path shortening",flush=True)
 
+    # MAINT-SUB01b4: same production factory, real IDB transactions.
+    # Return a child into its immediate parent, retain root and work packets.
+    transaction_test="""async scope=>{
+      const create=FACTORY;
+      const store=create(indexedDB,{getItem:()=>null},{getItem:()=>scope},true,()=>[],'ci-item-','ci-recovery',16);
+      const check=(ok,label)=>{if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      const reject=async(fn,label)=>{
+        let reason='';try{await fn();}catch(e){reason=String(e.message);}
+        check(reason.includes(label),'expected '+label+' got '+reason);
+      };
+      const a={id:'return-a',parentId:'root-ci',workId:'motor-ci',origin:[1,2,3],sourceActor:'group:root-ci',workingActor:'group:motor-ci',sourceIds:['source-1'],boundary:[]};
+      const b={...a,id:'return-b',parentId:'motor-ci',workId:'rotor-ci',sourceActor:'group:motor-ci',workingActor:'group:rotor-ci'};
+      const current=await store.maintenancePath();
+      const path=await store.changeMaintenancePath(current.revision,[a,b]);
+      const root=(await store.get('root-ci')).doc,motor=(await store.get('motor-ci')).doc,rotor=(await store.get('rotor-ci')).doc;
+      const candidate={...motor,state:{...motor.state,returned:'rotor edit'}};
+      await reject(()=>store.commitMaintenanceReturn(path.revision-1,b.id,motor,rotor,candidate),'maintenance-path-conflict');
+      await reject(()=>store.commitMaintenanceReturn(path.revision,a.id,motor,rotor,candidate),'maintenance-ticket-not-active');
+      await reject(()=>store.commitMaintenanceReturn(path.revision,b.id,{...motor,state:{stale:true}},rotor,candidate),'maintenance-parent-conflict');
+      await reject(()=>store.commitMaintenanceReturn(path.revision,b.id,motor,{...rotor,state:{stale:true}},candidate),'maintenance-work-conflict');
+      await reject(()=>store.commitMaintenanceReturn(path.revision,b.id,motor,rotor,{...candidate,name:'wrong name'}),'return-packet-identity');
+      check(eq((await store.get('motor-ci')).doc,motor)&&eq(await store.maintenancePath(),path),'failed returns preserve parent and path');
+      check(await store.maintenanceReturnStatus()===null,'no failed-return journal');
+      const committed=await store.commitMaintenanceReturn(path.revision,b.id,motor,rotor,candidate);
+      check(committed.path.levels.length===1&&committed.path.levels[0].id===a.id,'one-level return');
+      check(eq((await store.get('root-ci')).doc,root),'root unchanged');
+      check(eq((await store.get('motor-ci')).doc,candidate),'immediate parent committed');
+      check(eq((await store.get('rotor-ci')).doc,rotor),'work packet retained');
+      const pending=await store.maintenanceReturnStatus();
+      check(pending.status==='pending'&&eq(pending.previousParent,motor)&&eq(pending.previousPath,path),'durable recovery journal');
+      await reject(()=>store.changeMaintenancePath(committed.path.revision,[]),'maintenance-return-pending');
+      await reject(()=>store.remove('rotor-ci'),'maintenance-return-pending');
+      await reject(()=>store.confirmMaintenanceReturn(committed.path.revision,b.id,'root-ci'),'maintenance-ack-conflict');
+      return {committed,pending,root,candidate,rotor};
+    }""".replace("FACTORY","("+factory+")",1)
+    returned=page.evaluate(transaction_test,scope)
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    verify_return="""async ([scope,result])=>{
+      const create=FACTORY;
+      const store=create(indexedDB,{getItem:()=>null},{getItem:()=>scope},true,()=>[],'ci-item-','ci-recovery',16);
+      const check=(ok,label)=>{if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      const p=await store.maintenancePath(),j=await store.maintenanceReturnStatus();
+      check(eq(p,result.committed.path)&&eq(j,result.pending),'return and recovery survive reload');
+      check(eq((await store.get('motor-ci')).doc,result.candidate),'parent persists');
+      check(eq((await store.get('root-ci')).doc,result.root),'root persists');
+      check(await store.confirmMaintenanceReturn(p.revision,j.ticketId,j.parentId),'ack');
+      check(await store.confirmMaintenanceReturn(p.revision,j.ticketId,j.parentId),'idempotent ack');
+      check((await store.maintenanceReturnStatus()).status==='applied','applied journal');
+      const top=p.levels[0],root=(await store.get('root-ci')).doc,motor=(await store.get('motor-ci')).doc;
+      const next={...root,state:{...root.state,returned:motor.state.returned}};
+      const last=await store.commitMaintenanceReturn(p.revision,top.id,root,motor,next);
+      check(last.path.levels.length===0&&last.parentId==='root-ci','outer return');
+      check(eq((await store.get('root-ci')).doc,next),'root updated on outer return only');
+      check(await store.confirmMaintenanceReturn(last.path.revision,last.ticketId,last.parentId),'final ack');
+      return true;
+    }""".replace("FACTORY","("+factory+")",1)
+    assert page.evaluate(verify_return,[scope,returned])
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
+    print("MAINT-SUB01b4 PASS atomic immediate-parent return, exact packet CAS, durable reload journal, acknowledgement, outer return and unchanged active project",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
