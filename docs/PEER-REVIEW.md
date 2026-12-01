@@ -1,12 +1,13 @@
 # Astral / Fusion 2 – vertaisarvioijan ajantasainen katselmointisivu
 
-Aloituslinkit päivitetty 30.11.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+Aloituslinkit päivitetty 01.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
 
 ## Aloita tästä
 
 | Kohde | Linkki |
 |---|---|
-| Uusin automaattisesti varmennettu lähde | [c1946402](https://github.com/randuxnet-coder/astral-fusion2./tree/c1946402862830f509bb4cf951920712f8bce486) · [RIG01a1 CI #572 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46507769077); T2 lähde/rakennus/selain, RIG01 ja MAINT-SUB01 laskentatestit PASS; historiallinen regressio ohitettu, fyysinen hyväksyntä avoin. Ajantasainen yhteenveto [ROADMAP.md](ROADMAP.md#2-nykyinen-tilanne). |
+| Uusin automaattisesti varmennettu lähde | [06a4959d](https://github.com/randuxnet-coder/astral-fusion2./tree/06a4959d8f929e7b63d609b9210939a75a4ad615) · [MAINT-SUB01b2 CI #628 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46633220721); T2 lähde/rakennus/selain, pysyvät sisäkkäiset huoltotunnisteet ja alkuperäisen projektin eheys PASS. T3 ohitettu, fyysinen hyväksyntä avoin. |
+| Uusin kehitysehdokas (ei vielä hyväksytty) | [a81c9bcb](https://github.com/randuxnet-coder/astral-fusion2./tree/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6) · [#630](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46634845520); lähdetarkastus SUCCESS, integraatio kesken tarkistushetkellä. |
 | Uusin suunnitelma ja fyysisen testin palaute | [MENU-CORE02](MENU-CORE02.md) · [29.11.2026 21:53 QA](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7261665297); [E2h-preview READY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/YgtAY785rp34uqf29awfXRJDs5jb); korjaussuunnan arvio alla, ei tuotantolupaa |
 | Omistajuussopimus (kesken) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma); 38/38 automaattista komentoa (0045ca24), täysi OWN01-kattavuus edelleen avoin; aiemmat 21/38 ja 23/38 vain historiatietoja |
 | Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
@@ -20,6 +21,35 @@ Aloituslinkit päivitetty 30.11.2026; aiemmat katselmoinnit säilyvät päivätt
 | Tuotannon viimeksi varmennettu tilanne | [ROADMAP.md](ROADMAP.md#2-nykyinen-tilanne) · a0a12790, release/menu-row03 (30.11. varmennettu); ei uutta tuotantopäivitystä. |
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
+
+## Ajantasainen vertaisarviointipyyntö — MAINT-SUB01b, 01.12.2026
+
+**Toteuttajan katselmointipohja, ei vielä riippumaton arvio.** Hyväksytty suunnitelma: [ROADMAP.md](ROADMAP.md), [tarkistuspiste a8b3a892](https://github.com/randuxnet-coder/astral-fusion2./commit/a8b3a8927478fed0db1787a8ae7d1f27396ef661). Käyttäjän hyväksyntä: alihuolto myös 3D-reaktorin osille nykyisen huoltopolun kautta; paluu suoraan lähtönäkymään, kun missään avoimessa huoltotasossa ei ole hyväksymättömiä sisältömuutoksia. Kamera, katselu ja animaation esikatselu eivät yksin ole sisältömuutoksia. Yksi yhteinen muokkaus-/animaatiomoottori, yksi aktiivinen muokkaustaso, ei rinnakkaista työjonoa. Rakenne-valikko B:n yläpuolelle ja Kokonaisuus/Huollettava osa vain huollon tilariville; vanhoja kontrolleja ei palauteta.
+
+| Tarkastus | Todennettu tila |
+|---|---|
+| MAINT-SUB01a-FIX [950079b4](https://github.com/randuxnet-coder/astral-fusion2./commit/950079b44a6352ca9c80eae6b98208bfb02b2dab), [#624](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46630302225) | SUCCESS; 52 roottoriosaa, erillinen XYZ, yhteinen seek, kaikki neljä snapshot-vertailua {}, vanhan autosave-kirjoituksen esto. |
+| b1 [7521cd95](https://github.com/randuxnet-coder/astral-fusion2./commit/7521cd95103af7d5aac9da36817270950387c071), [#626](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46631791643) | SUCCESS, paikallinen huoltopolun metatieto toteutettu. |
+| b2 [06a4959d](https://github.com/randuxnet-coder/astral-fusion2./commit/06a4959d8f929e7b63d609b9210939a75a4ad615), [#628](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46633220721) | SUCCESS; todellinen Chromium IndexedDB, kolme huoltotasoa, reload, CAS, virheellinen ketju ja puuttuva paketti, poistokielto ja polun lyhennys PASS. Tämä ei ole muokatun geometrian atominen palautus. |
+| b3 [a81c9bcb](https://github.com/randuxnet-coder/astral-fusion2./commit/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6), [#630](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46634845520) | Lähdetarkastus SUCCESS, integraatio kesken tarkistushetkellä. Puhdas palautusehdokas olemassa oleville natiiviosille; ei runtime-kytkentää eikä pysyvää palautuskirjoitusta. |
+| Fyysinen käyttö, reaktori, T3, julkaisu | Ei hyväksytty tässä kokonaisuudessa. T3 ohitettu. Tuotanto ennallaan. |
+
+### Tarkastettavat lähteet (kiinnitetty ehdokas-SHA)
+
+- [project-packets.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6/experiments/SCENE-CLOCK01/project-packets.mjs): maintenancePath, changeMaintenancePath, revision CAS ja remove-suoja olemassa olevassa IndexedDB:ssä.
+- [subassembly-identity.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6/experiments/RIG01/subassembly-identity.mjs) ja [subassembly-workcopy.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6/experiments/RIG01/subassembly-workcopy.mjs): omistajuus, lähde-ID, paikallinen XYZ ja nivelrajat.
+- [editor-patch.mjs](https://github.com/randuxnet-coder/astral-fusion2./blob/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6/experiments/SCENE-CLOCK01/editor-patch.mjs): nativeReturnCandidate, prepareUfoService, D16ZJ-autosave-suoja ja rakennusaikaiset testit.
+- [actor-ui-camera01.py](https://github.com/randuxnet-coder/astral-fusion2./blob/a81c9bcbf1ee662431f62a6cbdeca3539e9888a6/tests/actor-ui-camera01.py): rig-native ja b2:n oikea IndexedDB-testi.
+
+### Riippumattoman arvioijan kysymykset
+
+1. **Atomisuus ja häiriöt:** miten emopaketin korvaaminen, revisio, aktiivisen huoltotason vaihtuminen ja palautuspiste voidaan toteuttaa samassa turvallisessa transaktiossa? Tarkista myös selaimen sulkeutuminen kirjoituksen ja reloadin välissä, usean välilehden ristiriita sekä quota/abort. Pelkkä huoltopolun CAS ei todista atomista geometrian palautusta.
+2. **Identiteetti ja muunnokset:** varmista nativeReturnCandidate:n XYZ-delta, ankkurit, ulkoiset nivelrajat, identiteetit ja muun geometrian muuttumattomuus. Tarkasta vanhentuneen lähteen tunnistus myös muiden kenttien kuin pisteiden osalta. Rajaviitteen syvä validointi, yleinen kiinnityskehys, uudet osat ja animaatioraitojen yhdistäminen ovat avoimia; älä oleta pelkkää siirtoa yleiseksi rotaatio-/skaalamuunnokseksi.
+3. **Huoltopolku:** maxItems on nykyinen tekninen tallennusraja, ei hyväksytty käyttöliittymän kiinteä syvyysraja. Arvioi resurssirajat, avoimien pakettien elinkaari ja siivous ilman muun käyttäjäkirjaston vahinkoa. Varmista välittömään emohuoltoon palautus sekä ylemmän keskeneräisen työn säilyminen.
+4. **Suora paluu ja reaktori:** selvitä sisältömuutoksen tunnistus kaikilla tasoilla, ei kameran tai esikatselun aiheuttamia vääriä hälytyksiä. Kytke sama sopimus nykyiseen reaktorin eristettyyn huoltopolkuun ja säilytä tasoleikkaus sekä turvallinen paluureitti. Testaa vain ylemmällä tasolla muuttunut, vain syvin muuttunut ja täysin muuttumaton polku erikseen.
+5. **Hyväksyntä:** säilytä nykyiset tiukat eheysvertailut; lisää oikean käyttöpolun testit muokkaus, lisäosa, animaatio, palautus, peruutus ja reload, Rakenne-valikon omistajuus sekä pysty/vaaka ja 2D/3D. Varmista fyysisesti ennen RELEASE-USER01:tä; AI-BRIDGE01 vasta sen jälkeen.
+
+Arvioijan raportti lähteisiin sidottuna sivun lopun palautusmuodossa. Ei kirjoituksia, CI-käynnistyksiä tai tuotantojulkaisua arvioijalta. Aiemmat katselmoinnit säilytetään.
 
 ## Vastaanotettu vertaisarvio ja toteuttajan varmennus — 29.11.2026
 
