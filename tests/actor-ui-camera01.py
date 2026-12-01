@@ -5057,6 +5057,21 @@ def exercise_rig_native(page, context):
     motion1=page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")
     assert len(motion1)==len(motion0),motion1
     assert any(a["currentPoint"]!=b["currentPoint"] for a,b in zip(motion0,motion1)),(motion0,motion1)
+    # A display-only explosion must follow the same paused native pose.
+    assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),explosion:50,dependencies:true})")
+    exploded=page.evaluate("AstralViewLayers01.explosionStatus()")
+    assert exploded["percent"]==50 and exploded["shifted"]==52,exploded
+    assert page.evaluate("AstralViewLayers01.dependencyStatus().links")>0
+    shifted=page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")
+    assert len(shifted)==len(motion1),shifted
+    for old,new in zip(motion1,shifted):
+        delta=[b-a for a,b in zip(old["origin"],new["origin"])]
+        assert all(abs((b-a)-d)<1e-6 for a,b,d in zip(old["currentPoint"],new["currentPoint"],delta))
+    assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),explosion:0,dependencies:false})")
+    assert page.evaluate("AstralViewLayers01.explosionStatus().shifted")==0
+    assert page.evaluate("AstralViewLayers01.dependencyStatus()")=={"links":0,"faces":0}
+    assert page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")==motion1
+    print("VIEW-LAYERS01d PASS animated rotor explosion, aligned motion markers, real dependencies and exact reset",flush=True)
     assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),motionAxes:false})")
     assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
     print("VIEW-LAYERS01c1b PASS actual moving rotor XYZ marker and read-only toggle",flush=True)
@@ -5227,6 +5242,18 @@ def exercise_rig_native(page, context):
     page.locator("#menu-core02-views-reset").click()
     assert not motion_axes.is_checked()
     assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
+    explode=page.locator("#menu-core02-explosion")
+    dep=page.locator("[data-view-layer='dependencies']")
+    assert explode.input_value()=="0" and not dep.is_checked()
+    dep.check()
+    explode.fill("50")
+    assert page.evaluate("AstralViewLayers01.explosionStatus().shifted")>=298
+    assert page.evaluate("AstralViewLayers01.dependencyStatus().links")>0
+    links=page.evaluate("AstralViewLayers01.dependencyMarkers()")
+    assert all(len(m["start"])==3 and len(m["end"])==3 for m in links)
+    page.locator("#menu-core02-views-reset").click()
+    assert explode.input_value()=="0" and not dep.is_checked()
+    assert page.evaluate("AstralViewLayers01.dependencyStatus()")=={"links":0,"faces":0}
     baseline=page.evaluate("AstralViewLayers01.nativeStatus()")
     assert baseline["faces"]>0 and baseline["wireVertices"]>0 and baseline["alpha"]==1,baseline
     opacity.fill("35")
