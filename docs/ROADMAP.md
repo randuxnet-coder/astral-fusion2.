@@ -19,7 +19,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 
 ## 2. Nykyinen tilanne
 
-**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c5b1 natiivi rig-selainkoe 67e211d9, #598 SUCCESS (lähde, integraatio, T2 skin, rig-native ja VM); palautus db6db564. RIG01c5c pää-/apunäkymän nivelpistemagneetti ja kosketuskoe 346b50bc, #600 kesken. Fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
+**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c5b1 natiivi rig-selainkoe 67e211d9, #598 SUCCESS (lähde, integraatio, T2 skin, rig-native ja VM); palautus db6db564. RIG01c5c #600 FAILURE (D07f:n muuttujan kaksoismäärittely), RIG01c5c1 korjaus c78df3a8, #602 kesken. Fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
 
 | Tarkistuspiste | Varmennettu tila / seuraava portti |
 |---|---|
@@ -235,6 +235,8 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
 ## 5. Hyväksyntä- ja etenemismerkintä
+
+**RIG01c5c1 korjaus 01.12.2026:** [#600](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46599272843) FAILURE: lähdetarkistus PASS, generoidun D07f pointerDown-funktion kaksi const target -määrittelyä pysäyttivät buildin. Chromium ohitettu. [c78df3a8](https://github.com/randuxnet-coder/astral-fusion2./commit/c78df3a8f55d38878c5e6c2f307144c19a7177fa) erottaa uuden viewport-kohteen pickSurface ja vanhan nivelosuman target. Testivaatimukset ennallaan. [#602](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46602932512) kesken. Viimeinen vihreä palautus 67e211d9. Ei tuotantoa.
 
 **RIG01c5c välitallennus 01.12.2026:** [346b50bc](https://github.com/randuxnet-coder/astral-fusion2./commit/346b50bcf8c110fd10f0e840f1f64ef37092836d), [#600](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46599272843) kesken. D07f:n sama magneettivalinnan osoitinomistaja pää-/apunäkymässä, apuprojektio vain osumatestin ajaksi, ei uutta canvasia. Rig-native-kokeeseen todellinen Chromium-kosketus kummastakin näkymästä, tarkka piste/merkki, peruutus ja muuttumaton kamera/kohtaus/geometria. Tulos avoin. Fyysinen puhelin vielä erikseen. Palautus 67e211d9. Ei tuotantoa.
 
