@@ -4981,6 +4981,48 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
     print("MAINT-SUB01b10 PASS dirty ancestor and leaf blocked, clean direct root return, exact root and reload ACK",flush=True)
 
+    # MAINT-SUB01b11: real camera and moving mechanism preview must not
+    # become content edits, even after deferred local draft writes.
+    view_work=page.evaluate("""async actor=>{
+      const lib=AstralProjectLibraryD16ZK,root=lib.snapshot(),rootId=lib.working().id;
+      const r=await lib.enterUfoMaintenance(actor,'rotor',true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return {root,rootId,workId:r.workId,actor:r.path.levels.at(-1).workingActor};
+    }""",ufo["id"])
+    nested_reload("view-only-entry",view_work["workId"],1)
+    clean=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    assert not page.evaluate("AstralProjectLibraryD16ZK.inspectMaintenanceNativePath()")["changed"]
+    # Existing camera commands drive the native view, not synthetic state.
+    zoom=page.evaluate("AstralTerrainNativeD14C.camera().zoom")
+    page.locator("[data-root='camera']").click()
+    page.locator("[data-command='camera.zoomIn']").click()
+    page.wait_for_function("before=>AstralTerrainNativeD14C.camera().zoom>before",arg=zoom)
+    page.wait_for_timeout(350)
+    service_snapshot_diff("b11-camera",clean,page.evaluate("AstralProjectLibraryD16ZK.snapshot()"))
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==clean
+    assert not page.evaluate("AstralProjectLibraryD16ZK.inspectMaintenanceNativePath()")["changed"]
+    actor=view_work["actor"]
+    assert page.evaluate("id=>AstralAnimator.scene().entries.find(e=>e.id===id)?.mechanismTracks?.length",actor)==1
+    page.evaluate("AstralAnimator.enter()")
+    page.evaluate("AstralAnimator.previewAt(0)")
+    pivot0=page.evaluate("([id,p])=>AstralAnimationBridge.rigPivotPoint(id,p,0)",[actor,rotor["sourceId"]])
+    page.evaluate("AstralAnimator.previewAt(1)")
+    pivot1=page.evaluate("([id,p])=>AstralAnimationBridge.rigPivotPoint(id,p,0)",[actor,rotor["sourceId"]])
+    assert pivot0 and pivot1 and pivot0!=pivot1,(pivot0,pivot1)
+    page.wait_for_timeout(350)
+    service_snapshot_diff("b11-animation-preview",clean,page.evaluate("AstralProjectLibraryD16ZK.snapshot()"))
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==clean
+    view_review=page.evaluate("AstralProjectLibraryD16ZK.inspectMaintenanceNativePath()")
+    assert view_review["ok"] and not view_review["changed"],view_review
+    # Return directly from nonzero preview time without applying anything.
+    r=page.evaluate("AstralProjectLibraryD16ZK.returnCleanMaintenanceRoot()")
+    assert r["ok"] and r["needsReload"],r
+    nested_reload("view-only-root",view_work["rootId"],0)
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b11-view-only-root",view_work["root"],actual)
+    assert actual==view_work["root"]
+    print("MAINT-SUB01b11 PASS native camera zoom, actual rotor preview at nonzero time, unchanged content and direct root return",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
