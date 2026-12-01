@@ -5230,6 +5230,10 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
     print("VIEW-LAYERS01b1 PASS canonical native magnetic points, combined layers, reset and exact saved content",flush=True)
 
+    def views_unchanged(stage):
+        current=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+        service_snapshot_diff("view-"+stage,saved,current)
+        assert current==saved, "Display-only project mutation: "+stage
     # VIEW-LAYERS01b2: opacity changes only the native display geometry.
     page.locator("#menu-core02-views").click()
     whole=page.locator("[data-view-layer='whole']")
@@ -5240,13 +5244,16 @@ def exercise_rig_native(page, context):
     motion_axes.check()
     assert page.evaluate("AstralViewLayers01.state().motionAxes")
     page.locator("#menu-core02-views-reset").click()
+    views_unchanged("reset")
     assert not motion_axes.is_checked()
     assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
     explode=page.locator("#menu-core02-explosion")
     dep=page.locator("[data-view-layer='dependencies']")
     assert explode.input_value()=="0" and not dep.is_checked()
     dep.check()
+    views_unchanged("dep.check()")
     explode.fill("50")
+    views_unchanged("explode.fill(\"50\")")
     assert page.evaluate("AstralViewLayers01.explosionStatus().shifted")>=298
     assert page.evaluate("AstralViewLayers01.dependencyStatus().links")>0
     links=page.evaluate("AstralViewLayers01.dependencyMarkers()")
@@ -5255,48 +5262,62 @@ def exercise_rig_native(page, context):
     depth=page.locator("#menu-core02-dependency-depth")
     scope=page.locator("#menu-core02-explosion-scope")
     kind.select_option("structure")
+    views_unchanged("kind.select_option(\"structure\")")
     structural=page.evaluate("AstralViewLayers01.dependencyMarkers()")
     assert structural and all(m["kind"]=="structure" for m in structural),structural[:3]
     kind.select_option("magnet")
+    views_unchanged("kind.select_option(\"magnet\")")
     magnetic=page.evaluate("AstralViewLayers01.dependencyMarkers()")
     assert all(m["kind"]=="magnet" for m in magnetic)
     kind.select_option("all")
+    views_unchanged("kind.select_option(\"all\")")
     assert page.evaluate("AstralViewLayers01.dependencyMarkers()")==links
     depth.select_option("one")
+    views_unchanged("depth.select_option(\"one\")")
     direct=page.evaluate("AstralViewLayers01.dependencyMarkers()")
     depth.select_option("two")
+    views_unchanged("depth.select_option(\"two\")")
     two=page.evaluate("AstralViewLayers01.dependencyMarkers()")
     assert len(direct)<=len(two)<=len(links)
     depth.select_option("all")
+    views_unchanged("depth.select_option(\"all\")")
     scope.select_option("selected")
+    views_unchanged("scope.select_option(\"selected\")")
     scoped=page.evaluate("AstralViewLayers01.explosionStatus()")
     assert scoped["groups"]<=1 and scoped["shifted"]<=page.evaluate("AstralBoard3D.getStatus().strokes"),scoped
     scope.select_option("all")
+    views_unchanged("scope.select_option(\"all\")")
     assert page.evaluate("AstralViewLayers01.explosionStatus().shifted")>=298
     assert page.evaluate("AstralViewLayers01.dependencyMarkers()")==links
     print("VIEW-LAYERS01d5 PASS native dependency filter controls, depth and scope reset",flush=True)
     page.locator("#menu-core02-views-reset").click()
+    views_unchanged("reset")
     assert explode.input_value()=="0" and not dep.is_checked()
     assert page.evaluate("AstralViewLayers01.dependencyStatus()")=={"links":0,"faces":0}
     assert kind.input_value()=="all" and depth.input_value()=="all" and scope.input_value()=="all"
     baseline=page.evaluate("AstralViewLayers01.nativeStatus()")
     assert baseline["faces"]>0 and baseline["wireVertices"]>0 and baseline["alpha"]==1,baseline
     opacity.fill("35")
+    views_unchanged("opacity.fill(\"35\")")
     dimmed=page.evaluate("AstralViewLayers01.nativeStatus()")
     assert dimmed=={**baseline,"alpha":.35},dimmed
     mag.check()
+    views_unchanged("mag.check()")
     layers=page.evaluate("AstralViewLayers01.status()")
     whole.uncheck()
+    views_unchanged("whole.uncheck()")
     hidden=page.evaluate("AstralViewLayers01.nativeStatus()")
     assert hidden=={"faces":0,"wireVertices":0,"alpha":0},hidden
     assert page.evaluate("AstralViewLayers01.status()")==layers
     whole.check()
+    views_unchanged("whole.check()")
     assert page.evaluate("AstralViewLayers01.nativeStatus()")==dimmed
     page.locator("#menu-core02-views-reset").click()
+    views_unchanged("reset")
     assert whole.is_checked() and opacity.input_value()=="100" and not mag.is_checked()
     assert page.evaluate("AstralViewLayers01.nativeStatus()")==baseline
     page.locator("#menu-core02-views").click()
-    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
+    views_unchanged("close")
     print("VIEW-LAYERS01b2 PASS native face and wire opacity, hide, independent markers, reset and exact saved content",flush=True)
 
 
