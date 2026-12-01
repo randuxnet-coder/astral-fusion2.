@@ -3375,3 +3375,48 @@ patch('ui01c.js',[
  ["explosionScope:'all',whole:true,opacity:100});","explosionScope:'all',plannedRoutes:false,routeScope:'selected',whole:true,opacity:100});"],
  ["scopeSelect.value='all';kindSelect.value='all';","routeScopeSelect.value='selected';scopeSelect.value='all';kindSelect.value='all';"]
 ]);
+
+
+ // VIEW-LAYERS01e3a: shared projected guide picking and route-time inspection.
+ // First safe pointer handoff is in guide-only view; depth-tested mixed model
+ // picking, synchronized seek and editable transactions follow separately.
+function guideHitCandidates(markers,x,y,project,radius=22){
+ if(![x,y,radius].every(Number.isFinite)||radius<=0||typeof project!=='function')return [];
+ const hits=[],seen=new Set();
+ for(const m of markers||[]){
+  if(typeof m?.id!=='string'||seen.has(m.id)||!Array.isArray(m.point)||m.point.length!==3||!m.point.every(Number.isFinite))continue;
+  const q=project(m.point);if(!q||![q.x,q.y,q.depth].every(Number.isFinite)||q.depth>=3.52)continue;
+  const distance=Math.hypot(q.x-x,q.y-y);if(distance>radius)continue;
+  seen.add(m.id);hits.push({id:m.id,distance,depth:q.depth});
+ }
+ return hits.sort((a,b)=>a.distance-b.distance||b.depth-a.depth||a.id.localeCompare(b.id)).slice(0,12).map(h=>h.id);
+}
+{
+ const pts=[{id:'one',point:[1,2,0]},{id:'two',point:[1,2,1]},{id:'three',point:[50,50,0]},{id:'near-plane',point:[1,2,4]},{id:'bad',point:[NaN,0,0]}];
+ const project=p=>({x:p[0],y:p[1],depth:p[2]});
+ const before=JSON.stringify(pts);
+ assert.deepEqual(guideHitCandidates(pts,1,2,project),['two','one']);
+ assert.deepEqual(guideHitCandidates(pts,100,100,project),[]);
+ assert.deepEqual(guideHitCandidates(pts,NaN,2,project),[]);
+ assert.equal(JSON.stringify(pts),before);
+ console.log('VIEW-LAYERS01e3a PASS shared guide hit ordering, overlap choices, near-plane and empty rejection');
+}
+patch('02cz-3d.js',[
+ ["viewRouteFrameEntries=null,viewRouteCache=new Map(),viewDependencyGeometry=","viewRouteFrameEntries=null,viewRouteCache=new Map(),viewGuideIds=[],viewGuideSelected=null,viewDependencyGeometry="],
+ ["window.AstralViewLayers01=Object.freeze({",guideHitCandidates.toString()+"\nfunction viewGuideCandidates(){const byId=new Map(viewRouteGeometry.markers.map(m=>[m.id,m]));return viewGuideIds.map(id=>byId.get(id)).filter(Boolean);}\nfunction viewGuidePick(e){\n if(!viewLayerFlags?.plannedRoutes||viewLayerFlags.whole||!viewLayerFlags.interactiveGuides||actorUiToolOwnsPointer()||cameraNavEnabled||cam01PresentationLocked()||window.AstralAnimator?.scene?.().playing||window.AstralMenuCore01?.status?.().uiOwner!=='canvas')return false;\n viewGuideIds=guideHitCandidates(viewRouteGeometry.markers,e.clientX,e.clientY,projectEndpoint);if(!viewGuideIds.length){viewGuideSelected=null;return false;}\n viewGuideSelected=viewGuideIds.length===1?viewGuideIds[0]:null;\n queueMicrotask(()=>{if(viewGuideIds.length&&window.AstralMenuCore01?.status?.().uiOwner==='canvas')window.AstralMenuCore01.openHeader('views');});return true;\n}\nwindow.AstralViewLayers01=Object.freeze({\n  guideChoices:()=>JSON.parse(JSON.stringify(viewGuideCandidates())),\n  selectedGuide:()=>JSON.parse(JSON.stringify(viewGuideCandidates().find(m=>m.id===viewGuideSelected)||null)),\n  chooseGuide:id=>{const m=viewGuideCandidates().find(m=>m.id===id);if(!m)return false;viewGuideSelected=id;return true;},"],
+ ["plannedRoutes:false,routeScope:'selected',whole:true,opacity:100},viewRouteGeometry=","plannedRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100},viewRouteGeometry="],
+ ["if(typeof plannedRoutes!=='boolean'||!['selected','all'].includes(routeScope))return false;","const interactiveGuides=next.interactiveGuides===undefined?viewLayerFlags.interactiveGuides:next.interactiveGuides;\n   if(typeof plannedRoutes!=='boolean'||typeof interactiveGuides!=='boolean'||!['selected','all'].includes(routeScope))return false;"],
+ ["plannedRoutes,routeScope,whole:next.whole","plannedRoutes,routeScope,interactiveGuides,whole:next.whole"],
+ ["if(!plannedRoutes){viewRouteCache.clear();viewRouteFrameEntries=null;}","if(!plannedRoutes){viewRouteCache.clear();viewRouteFrameEntries=null;}\n   if(!plannedRoutes||!interactiveGuides||next.whole||routeScope!==viewLayerFlags.routeScope){viewGuideIds=[];viewGuideSelected=null;}"],
+ ["function k055pSelect(e){","function k055pSelect(e){\n if(viewGuidePick(e))return true;"]
+]);
+patch('ui01c.js',[
+ ["['plannedRoutes','Suunniteltu reitti','Planned route']","['plannedRoutes','Suunniteltu reitti','Planned route'],['interactiveGuides','Interaktiiviset opasteet','Interactive guides']"],
+ ["const initial=api.state();\n for(const [key,fi,english]","const initial=api.state();\n const guidePanel=el('section','menu-core02-guide-context');guidePanel.style.cssText='display:grid;gap:6px';\n const drawGuide=()=>{guidePanel.replaceChildren();const choices=api.guideChoices?.()||[];if(!choices.length)return;guidePanel.append(el('strong',null,tr('Valittu opaste','Selected guide')));\n const selected=api.selectedGuide?.();if(choices.length>1){const select=el('select','menu-core02-guide-choice');select.style.minHeight='44px';const prompt=el('option',null,tr('Valitse opaste','Choose guide'));prompt.value='';select.append(prompt);for(const m of choices){const opt=el('option',null,m.ownerId+' · '+m.time.toFixed(2)+' s');opt.value=m.id;select.append(opt);}select.value=selected?.id||'';select.onchange=()=>{if(api.chooseGuide(select.value))drawGuide();};guidePanel.append(select);}\n if(selected){guidePanel.append(el('p',null,tr('Suunniteltu reittikohde','Planned route target')+' · '+selected.time.toFixed(2)+' s'));guidePanel.append(el('p',null,'XYZ: '+selected.point.map(v=>v.toFixed(4)).join(' / ')));guidePanel.append(el('p',null,selected.ownerId));}};drawGuide();area.append(guidePanel);\n for(const [key,fi,english]"],
+ ["if(!api.set({...api.state(),[key]:input.checked}))input.checked=api.state()[key];","if(!api.set({...api.state(),[key]:input.checked}))input.checked=api.state()[key];drawGuide();"],
+ ["plannedRoutes:false,routeScope:'selected',whole:true,opacity:100});","plannedRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});"],
+ ["input.checked=input.dataset.viewLayer==='whole';","input.checked=['whole','interactiveGuides'].includes(input.dataset.viewLayer);"],
+ ["routeScopeSelect.value='selected';scopeSelect.value='all';","drawGuide();routeScopeSelect.value='selected';scopeSelect.value='all';"],
+ ["Katkoviiva näyttää määritetyn reittikohteen, ei vielä osan toteutunutta liikerataa.","Katkoviiva näyttää määritetyn reittikohteen. Pysäytä toisto ja piilota Kokonaisuus, niin voit valita reitin aikapisteen napauttamalla."],
+ ["Dashed line shows the authored route target, not a measured part trajectory.","Dashed line shows the authored route target. Pause playback and hide Whole model to tap a route time marker."]
+]);
