@@ -64,6 +64,8 @@ const menuRows=Object.freeze([
  ['maintenance.return','edit','maintenance','Palauta','Return','AstralProjectLibraryD16ZK.returnMaintenanceNative','command'],
  ['maintenance.cancel','edit','maintenance','Peruuta','Cancel','AstralProjectLibraryD16ZK.cancelMaintenanceNative','command'],
  ['maintenance.root','edit','maintenance','Päänäkymään','Main view','AstralProjectLibraryD16ZK.returnCleanMaintenanceRoot','command'],
+ ['maintenance.enter','edit','maintenance','Huoltoon','Enter maintenance','AstralProjectLibraryD16ZK.enterUfoMaintenance','command'],
+ ['maintenance.nested','edit','maintenance','Alihuoltoon','Enter nested maintenance','AstralProjectLibraryD16ZK.enterNativePartMaintenance','command'],
  ['edit.undo','edit','history','Kumoa','Undo','cz-undo','command'],
  ['edit.redo','edit','history','Tee uudelleen','Redo','cz-redo','command'],
  ['edit.free','edit','tools','Vapaa piirto','Freehand','cz-free','edit'],

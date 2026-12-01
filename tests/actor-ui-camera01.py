@@ -5096,6 +5096,40 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==ui_work["root"]
     print("MAINT-SUB01c2a PASS visible maintenance path, clean root return, dirty guard, confirmed cancellation, exact root",flush=True)
 
+    # MAINT-SUB01c2b: actual tree -> rotor -> persistent leaf -> Return twice.
+    root_id=page.evaluate("AstralProjectLibraryD16ZK.working().id")
+    root_state=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    page.locator("#menu-core02-structure").click()
+    actor_row=page.locator("[data-maintenance-actor]").filter(has=page.locator("select option[value='rotor']"))
+    actor_row.wait_for(state="visible")
+    actor_row.locator("summary").click()
+    actor_row.locator("select").select_option("rotor")
+    actor_row.locator("button[data-maintenance-enter]").click()
+    page.wait_for_function("async id=>{const lib=window.AstralProjectLibraryD16ZK;return lib?.working()?.id!==id&&lib?.maintenanceStartupStatus().phase==='applied'&&(await lib.maintenancePath()).levels.length===1}",arg=root_id,timeout=30000)
+    outer_id=page.evaluate("AstralProjectLibraryD16ZK.working().id")
+    outer_path=page.evaluate("AstralProjectLibraryD16ZK.maintenancePath()")
+    assert len(outer_path["levels"][0]["sourceIds"])==52
+    page.locator("#menu-core02-structure").click()
+    nested_row=page.locator("[data-maintenance-actor]")
+    nested_row.wait_for(state="visible")
+    nested_row.locator("summary").click()
+    options=nested_row.locator("select option")
+    assert options.count()==52
+    part_id=options.first.get_attribute("value")
+    nested_row.locator("select").select_option(part_id)
+    nested_row.locator("button[data-maintenance-enter]").click()
+    page.wait_for_function("async id=>{const lib=window.AstralProjectLibraryD16ZK;return lib?.working()?.id!==id&&lib?.maintenanceStartupStatus().phase==='applied'&&(await lib.maintenancePath()).levels.length===2}",arg=outer_id,timeout=30000)
+    leaf_path=page.evaluate("AstralProjectLibraryD16ZK.maintenancePath()")
+    assert leaf_path["levels"][-1]["sourceIds"]==[part_id]
+    page.locator("#menu-core02-structure").click()
+    page.locator("[data-maintenance-command='maintenance.return']").click()
+    page.wait_for_function("id=>window.AstralProjectLibraryD16ZK?.working()?.id===id&&AstralProjectLibraryD16ZK.maintenanceStartupStatus().phase==='applied'",arg=outer_id,timeout=30000)
+    page.locator("#menu-core02-structure").click()
+    page.locator("[data-maintenance-command='maintenance.return']").click()
+    page.wait_for_function("id=>window.AstralProjectLibraryD16ZK?.working()?.id===id&&AstralProjectLibraryD16ZK.maintenanceStartupStatus().phase==='applied'",arg=root_id,timeout=30000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==root_state
+    print("MAINT-SUB01c2b PASS native tree entry, 52-part rotor, exact sourceId leaf, two visible returns, exact root",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

@@ -23,11 +23,13 @@ console.log('UI03a POLICY PASS '+JSON.stringify({comparisons,panels,providerFaul
 const roots=[...P.menuRoots,P.projectRoot].map(r=>r.id);
 assert.deepEqual(roots,['camera','models','edit','animate','presets','project']);
 const rows=roots.flatMap(root=>P.menuEntries(root));
-assert.equal(rows.length,44);
+assert.equal(rows.length,46);
 const maintenance=[
  ['maintenance.return','AstralProjectLibraryD16ZK.returnMaintenanceNative'],
  ['maintenance.cancel','AstralProjectLibraryD16ZK.cancelMaintenanceNative'],
- ['maintenance.root','AstralProjectLibraryD16ZK.returnCleanMaintenanceRoot']
+ ['maintenance.root','AstralProjectLibraryD16ZK.returnCleanMaintenanceRoot'],
+ ['maintenance.enter','AstralProjectLibraryD16ZK.enterUfoMaintenance'],
+ ['maintenance.nested','AstralProjectLibraryD16ZK.enterNativePartMaintenance']
 ];
 assert.deepEqual(rows.filter(r=>r.group==='maintenance').map(r=>[r.id,r.target]),maintenance);
 for(const [id] of maintenance){
