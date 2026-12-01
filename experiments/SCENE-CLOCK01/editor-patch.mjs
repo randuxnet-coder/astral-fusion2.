@@ -2185,3 +2185,17 @@ patch('joint-d07f.js',[
  ['pick.receive(window.AstralAnimationBridge?.rigPivotCandidates?.(pick.owner,pick.partId,e)||[]);','pick.receive(window.AstralAnimationBridge?.rigPivotCandidates?.(pick.owner,pick.partId,{clientX:e.clientX,clientY:e.clientY,rigViewport:press.viewport})||[]);']
 ]);
 verifyPivotPicker(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'joint-d07g.js','utf8'),pivotCandidates);
+
+ 
+// RIG01d1: original Da Vinci geometry as ordinary native XYZ rig data.
+import {compilePuppet,makePuppet,verifyPuppet} from '../RIG01/puppet-native.mjs';
+const puppetRows=compilePuppet(fs.readFileSync(dir+'k04o-puppet.js','utf8'));
+{
+ const window={};vm.runInNewContext(fs.readFileSync(dir+'joint-d07f.js','utf8'),{window});
+ verifyPuppet(puppetRows,makePuppet,window.AstralJointD07f);
+}
+patch('02cz-3d.js',[
+ ["{id:'cat',fi:'Kissa',en:'Cat',scale:1,ready:true},","{id:'puppet',fi:'Sätkyukko',en:'Puppet',scale:1,ready:true},\\n  {id:'cat',fi:'Kissa',en:'Cat',scale:1,ready:true},".replace('\\n','\n')],
+ ["if(kind==='cat'){const group='n3-cat-'+crypto.randomUUID();","if(kind==='puppet'){const group='n3-puppet-'+crypto.randomUUID();parts=("+makePuppet.toString()+")("+JSON.stringify(puppetRows)+",en,group);}else if(kind==='cat'){const group='n3-cat-'+crypto.randomUUID();"]
+]);
+console.log('RIG01d1 native placement factory wiring PASS syntax; image texture native material still open');

@@ -4166,6 +4166,34 @@ def exercise_rig_native(page, context):
     assert after["rigOverrides"]==saved["rigOverrides"]
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==before
     print("RIG01c5b PASS generated browser native rig, visible spin/slide/pivot edits, preview/history, shared seek and reload",flush=True)
+    # Independent native Da Vinci actors, using the existing placement path.
+    page.wait_for_function("window.AstralPlace01Native && window.AstralMenuCore02Skin?.status().active")
+    assert page.evaluate("AstralPlace01Native.characterCatalog().some(p=>p.id==='puppet'&&p.ready)")
+    api="AstralPlace01Native"
+    original=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+    assert page.evaluate(api+".startCharacter('puppet')")
+    assert page.evaluate(api+".set(-2.5,0,'absolute',0)")
+    assert page.evaluate(api+".characterPreview().parts")==11
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==original
+    assert page.evaluate(api+".cancel()")
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==original
+    for x in (-2.5,2.5):
+        assert page.evaluate(api+".startCharacter('puppet')")
+        assert page.evaluate("x=>AstralPlace01Native.set(x,0,'absolute',0)",x)
+        assert page.evaluate(api+".characterPreview().parts")==11
+        assert page.evaluate(api+".commit()")
+    actors=page.evaluate("""()=>AstralAnimationBridge.entities().filter(e=>e.name==='Sätkyukko').map(e=>({id:e.id,parts:AstralAnimationBridge.rigParts(e.id)}))""")
+    assert len(actors)==2 and actors[0]["id"]!=actors[1]["id"],actors
+    assert all(len(a["parts"])==11 and all(p["jointRig"] for p in a["parts"]) for a in actors),actors
+    assert len({p["sourceId"] for a in actors for p in a["parts"]})==22
+    draft=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+    assert draft[:len(original)]==original
+    assert len(draft)==len(original)+22
+    assert all(not p.get("k04oPuppet") and p["puppetSurface"]["asset"]=="vitruvian-man.webp" for p in draft[len(original):])
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==draft
+    print("RIG01d1 PASS native preview/cancel, two independently placed 11-part Da Vinci rigs and reload; original texture coordinates retained",flush=True)
 
 
 def main():
