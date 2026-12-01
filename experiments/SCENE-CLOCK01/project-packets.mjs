@@ -1,5 +1,5 @@
 // PROJECT-STORE01C: durable project packets, separate small metadata.
-export function createProjectPackets(indexedDB,storage,session,isolated,readLegacyIndex,prefix,recoveryKey,maxItems){
+export function createProjectPackets(indexedDB,storage,session,isolated,readLegacyIndex,prefix,recoveryKey,maxItems,maxMaintenanceItems=256){
   const scopeKey='astral.project.packets.scope.v1';
   let scope='main';
   if(isolated){
@@ -63,11 +63,20 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       req.onsuccess=()=>{if(!req.result){fail(Error('not-found'));return;}const meta=tx.objectStore('metadata').get(id);meta.onsuccess=()=>{if(!meta.result){fail(Error('missing-metadata'));return;}done({doc:req.result,meta:meta.result});};};
     });
   }
+  // Maintenance copies have explicit metadata and their own resource guard.
+  // Untagged legacy records remain ordinary projects; never guess or delete them.
+  const counts=rows=>({ordinary:rows.filter(m=>m.kind!=='maintenance').length,maintenance:rows.filter(m=>m.kind==='maintenance').length});
+  async function capacity(){
+    const used=counts(await list());
+    let device=null;
+    try{const e=await globalThis.navigator?.storage?.estimate?.();if(Number.isFinite(e?.quota)&&Number.isFinite(e?.usage))device={quota:e.quota,usage:e.usage,available:Math.max(0,e.quota-e.usage)};}catch{}
+    return {...used,ordinaryLimit:maxItems,maintenanceLimit:maxMaintenanceItems,device};
+  }
   async function add(id,doc){
     await initialize();
     return transaction('readwrite',['packets','metadata'],(tx,done,fail)=>{
-      const meta=tx.objectStore('metadata'),count=meta.count();
-      count.onsuccess=()=>{if(count.result>=maxItems){fail(Error('library-full'));return;}
+      const meta=tx.objectStore('metadata'),count=meta.getAll();
+      count.onsuccess=()=>{if(counts(count.result).ordinary>=maxItems){fail(Error('library-full'));return;}
         tx.objectStore('packets').add(doc,id);meta.add({id,name:doc.name,created:doc.created},id);done(true);
       };
     });
@@ -106,7 +115,7 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
   const finitePoint=p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1000000);
   function checkedPath(path){
     if(!path||path.version!==1||!Number.isSafeInteger(path.revision)||path.revision<0||
-       !Array.isArray(path.levels)||path.levels.length>maxItems)throw Error('invalid-maintenance-path');
+       !Array.isArray(path.levels)||path.levels.length>maxMaintenanceItems)throw Error('invalid-maintenance-path');
     const visited=new Set(),tickets=new Set();
     for(let i=0;i<path.levels.length;i++){
       const level=path.levels[i];
@@ -267,13 +276,13 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
             const sourceMeta=metadata.get(top.parentId);
             sourceMeta.onsuccess=()=>{try{
               if(!sourceMeta.result||sourceMeta.result.name!==before.name||sourceMeta.result.created!==before.created)throw Error('maintenance-parent-metadata');
-              const count=metadata.count();
+              const count=metadata.getAll();
               count.onsuccess=()=>{try{
-                if(count.result>=maxItems)throw Error('library-full');
+                if(counts(count.result).maintenance>=maxMaintenanceItems)throw Error('maintenance-library-full');
                 // add, not put: collision aborts the complete transaction.
                 control.add({workId:top.workId,doc:work},baselineKey(top.id));
                 packetStore.add(work,top.workId);
-                metadata.add({id:top.workId,name:work.name,created:work.created},top.workId);
+                metadata.add({id:top.workId,name:work.name,created:work.created,kind:'maintenance'},top.workId);
                 packetStore.put(parent,top.parentId);
                 control.put(next,serviceKey);
                 control.put({version:1,direction:'enter',status:'pending',revision:next.revision,ticketId:top.id,parentId:top.parentId,workId:top.workId,previousPath:path,previousParent:before},returnKey);
@@ -323,5 +332,5 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       }catch(e){fail(e);}};
     });
   }
-  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry,maintenanceBaseline});
+  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry,maintenanceBaseline,capacity});
 }

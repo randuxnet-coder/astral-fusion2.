@@ -4887,6 +4887,35 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
     print("MAINT-SUB01b9b PASS clean/dirty detection, explicit cancellation, outer work retained, exact root and reload ACK",flush=True)
 
+    # STORAGE-CAP01: ordinary library at capacity must not block maintenance.
+    capacity_test="""async ()=>{
+      const create=FACTORY,scope=crypto.randomUUID();
+      const store=create(indexedDB,{getItem:()=>null},{getItem:()=>scope},true,()=>[],'ci-item-','ci-recovery',2,2);
+      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(v,label)=>{if(!v)throw Error(label);};
+      const reject=async(fn,label)=>{let reason='';try{await fn();}catch(e){reason=String(e.message);}check(reason===label,'expected '+label+' got '+reason);};
+      const root={name:'Root',created:'fixture',state:{fixture:'root'}},other={...root,name:'Other'},work={...root,name:'Work'};
+      const ticket=(id,parentId,workId)=>({id,parentId,workId,origin:[0,0,0],sourceActor:'group:'+parentId,workingActor:'group:'+workId,sourceIds:['source-1'],boundary:[]});
+      await store.add('root-ci',root);await store.add('other-ci',other);
+      await reject(()=>store.add('extra-ci',other),'library-full');
+      const first=await store.commitMaintenanceEntry(0,ticket('ticket-ci','root-ci','work-ci'),root,root,work);
+      await store.confirmMaintenanceEntry(first.path.revision,'ticket-ci','work-ci');
+      const second=await store.commitMaintenanceEntry(first.path.revision,ticket('nested-ci','work-ci','leaf-ci'),work,work,work);
+      await store.confirmMaintenanceEntry(second.path.revision,'nested-ci','leaf-ci');
+      const cap=await store.capacity();
+      check(cap.ordinary===2&&cap.maintenance===2&&cap.ordinaryLimit===2&&cap.maintenanceLimit===2,'separate counts');
+      // Close one level, then attempt a new entry: retained work counts toward
+      // its own resource limit, and the failed transaction must leave state intact.
+      const returned=await store.commitMaintenanceReturn(second.path.revision,'nested-ci',work,work,work);
+      await store.confirmMaintenanceReturn(returned.path.revision,'nested-ci','work-ci');
+      const before=await store.maintenancePath();
+      await reject(()=>store.commitMaintenanceEntry(before.revision,ticket('third-ci','work-ci','third-work'),work,work,work),'maintenance-library-full');
+      check(eq(await store.maintenancePath(),before)&&eq((await store.get('root-ci')).doc,root)&&eq((await store.get('other-ci')).doc,other),'capacity failure preserved records');
+      check((await store.list()).length===4,'no silent deletion');
+      return true;
+    }""".replace("FACTORY","("+factory+")",1)
+    assert page.evaluate(capacity_test)
+    print("STORAGE-CAP01 PASS full ordinary library, isolated maintenance capacity, no automatic deletion",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
