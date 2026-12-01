@@ -4513,6 +4513,63 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
     print("MAINT-SUB01b4 PASS atomic immediate-parent return, exact packet CAS, durable reload journal, acknowledgement, outer return and unchanged active project",flush=True)
 
+    # MAINT-SUB01b5b: use the actual editor library and its own database.
+    # Fixture staging alone uses the storage factory; resume and acknowledge
+    # run through the production library. No visible return button exists yet.
+    assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",isolated["id"])["ok"]
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    stage_live_return="""async ([parentId,workId,w,partId])=>{
+      const create=FACTORY,lib=AstralProjectLibraryD16ZK;
+      const store=create(indexedDB,localStorage,sessionStorage,!!window.AstralPreviewStorageUI03b?.isolated,()=>[],'ci-unused-','ci-unused-recovery',16);
+      const check=(ok,label)=>{if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      check(lib.working().id===workId,'isolated live project');
+      const parent=(await store.get(parentId)).doc,child=(await store.get(workId)).doc;
+      const key='astral.3d.draft.02cl.v1',draft=JSON.parse(parent.state[key]);
+      check(draft.strokes.some(p=>p.sourceId===partId),'source rotor present');
+      const original=JSON.stringify(parent);
+      const target=draft.strokes.find(p=>p.sourceId===partId);
+      target.color=target.color==='#123456'?'#654321':'#123456';
+      const candidate={...parent,state:{...parent.state,[key]:JSON.stringify(draft)}};
+      const current=await store.maintenancePath();
+      check(!current.levels.length,'empty live path');
+      const ticket={id:'return-live-ci',parentId,workId,origin:w.origin,sourceActor:w.sourceActor,workingActor:w.workingActor,sourceIds:w.sourceIds,boundary:w.boundary};
+      const path=await store.changeMaintenancePath(current.revision,[ticket]);
+      const result=await store.commitMaintenanceReturn(path.revision,ticket.id,parent,child,candidate);
+      check(result.pending&&result.path.levels.length===0,'journal staged');
+      check(JSON.stringify(parent)===original,'fixture source not mutated');
+      check(eq(await lib.maintenanceReturnStatus(),await store.maintenanceReturnStatus()),'actual shared library scope');
+      check(lib.working().id===workId,'live child remains before resume');
+      return {state:candidate.state,parentId,workId,partId,color:target.color};
+    }""".replace("FACTORY","("+factory+")",1)
+    expected=page.evaluate(stage_live_return,[parent["id"],isolated["id"],work,probe["sourceId"]])
+    # Simulate closing the page after the IDB transaction but before restore.
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==expected["workId"]
+    blocked=page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])
+    assert not blocked["ok"] and "maintenance-return-pending" in blocked["reason"],blocked
+    assert not page.evaluate("AstralProjectLibraryD16ZK.acknowledgeMaintenanceReturn()")["ok"]
+    resumed=page.evaluate("AstralProjectLibraryD16ZK.resumeMaintenanceReturn()")
+    assert resumed["ok"] and resumed["needsReload"],resumed
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==expected["state"]
+    premature=page.evaluate("AstralProjectLibraryD16ZK.acknowledgeMaintenanceReturn()")
+    assert not premature["ok"] and premature["reason"]=="maintenance-reload-required",premature
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==expected["parentId"]
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b5b-after-reload",expected["state"],actual)
+    assert actual==expected["state"]
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
+    ready=page.evaluate("AstralProjectLibraryD16ZK.resumeMaintenanceReturn()")
+    assert ready["ok"] and ready["readyToAcknowledge"] and not ready["needsReload"],ready
+    acknowledged=page.evaluate("AstralProjectLibraryD16ZK.acknowledgeMaintenanceReturn()")
+    assert acknowledged["ok"] and not acknowledged["pending"],acknowledged
+    assert page.evaluate("async()=> (await AstralProjectLibraryD16ZK.maintenanceReturnStatus()).status")=="applied"
+    assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])["ok"]
+    print("MAINT-SUB01b5b PASS actual UFO parent, pending journal interruption, blocked open, live restore, reload-only acknowledgement and exact parent snapshot",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
