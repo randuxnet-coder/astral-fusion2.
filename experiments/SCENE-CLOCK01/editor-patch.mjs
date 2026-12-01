@@ -2199,3 +2199,37 @@ patch('02cz-3d.js',[
  ["if(kind==='cat'){const group='n3-cat-'+crypto.randomUUID();","if(kind==='puppet'){const group='n3-puppet-'+crypto.randomUUID();parts=("+makePuppet.toString()+")("+JSON.stringify(puppetRows)+",en,group);}else if(kind==='cat'){const group='n3-cat-'+crypto.randomUUID();"]
 ]);
 console.log('RIG01d1 native placement factory wiring PASS syntax; image texture native material still open');
+
+// RIG01d2: sample the preserved K04O UVs in the same native shader and both viewports.
+// No second program, canvas, image picker or timeline. Existing vertex stride is preserved.
+import {puppetTextureRuntime,puppetFaces} from '../RIG01/puppet-texture.mjs';
+assert.ok(puppetRows.every(p=>puppetFaces(p)?.length===p.skin.faces.length),'K04O UV/face correspondence');
+assert.equal(puppetFaces({...puppetRows[0],puppetSurface:{asset:'external.jpg',uv:puppetRows[0].puppetSurface.uv}}),null);
+patch('xyz-skin.js',[
+ ['polygons:function(s){','polygons:function(s){const textured=('+puppetFaces.toString()+')(s);if(textured)return textured;']
+]);
+{
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const replace=(a,b)=>{assert.equal(source.split(a).length,2,'RIG01d2 '+a);source=source.replace(a,()=>b);};
+ replace('let skinPolygons=[];','let skinPolygons=[];\\n const puppetTexture=('+puppetTextureRuntime.toString()+')();window.AstralPuppetTexture01=puppetTexture;'.replace('\\n','\n'));
+ replace('precision mediump float;varying vec4 v_col;void main(){gl_FragColor=v_col;}','precision mediump float;varying vec4 v_col;uniform sampler2D u_puppetImage;uniform float u_puppetReady;void main(){if(v_col.b<0.0){vec3 paper=vec3(.816,.71,.55);vec3 rgb=paper;if(u_puppetReady>0.5){vec4 sample=texture2D(u_puppetImage,vec2(v_col.r,1.0-v_col.g));rgb=mix(sample.rgb,vec3(.81,.70,.53),.16);}gl_FragColor=vec4(rgb,1.0);}else gl_FragColor=v_col;}');
+ // Texture flag occupies otherwise nonnegative blue; opacity and stride stay untouched.
+ const loop=source.indexOf('for(const face of skinPolygons){',source.indexOf('function buildGeometryNative(){'));
+ assert.ok(loop>=0,'RIG01d2 native face loop');
+ const next=source.indexOf('const a=face.v[0],r=c[0],g=c[1],b=c[2];',loop);
+ assert.ok(next>loop,'RIG01d2 native face vertex');
+ source=source.slice(0,next)+`if(face.puppetUV?.length===3){for(let j=0;j<3;j++){const p=face.v[j],uv=face.puppetUV[j];v(p[0],p[1],p[2],uv[0],uv[1],-1,1);}continue;}
+   `+source.slice(next);
+ // Some builds classify opaque/transparent data in the same v helper.
+ // Count the actual native polygons (including placement preview if present).
+ source=source.slice(0,loop)+'puppetTexture.geometry(skinPolygons.filter(f=>f.puppetUV?.length===3).length);\\n  '.replace('\\n','\n')+source.slice(loop);
+ const drawStart=source.indexOf('function drawNative(){'),drawEnd=source.indexOf('function drawSoftware(',drawStart);
+ assert.ok(drawStart>=0&&drawEnd>drawStart);
+ let draw=source.slice(drawStart,drawEnd);
+ const bind='gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);';
+ assert.equal(draw.split(bind).length,2,'RIG01d2 shader bind');
+ draw=draw.replace(bind,bind+'puppetTexture.bind();');
+ source=source.slice(0,drawStart)+draw+source.slice(drawEnd);
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('RIG01d2 PASS UV validation and single native shader wiring; browser texture verification pending');
+}

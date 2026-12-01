@@ -4213,6 +4213,18 @@ def exercise_rig_native(page, context):
     page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==draft
     print("RIG01d1 PASS native preview/cancel, two independently placed 11-part Da Vinci rigs and reload; original texture coordinates retained",flush=True)
+    page.wait_for_function("window.AstralPuppetTexture01?.status().ready && AstralPuppetTexture01.status().faces>0",timeout=15000)
+    texture=page.evaluate("AstralPuppetTexture01.status()")
+    expected=sum(len(p["skin"]["faces"]) for p in draft[len(original):])
+    assert texture["faces"]==expected and texture["frames"]>0 and texture["width"]>0 and texture["height"]>0,texture
+    assert not texture["failed"],texture
+    # The existing second viewport draws the same native buffer and shader.
+    assert page.evaluate("AstralMiniView01.toggle(true)")
+    page.wait_for_function("AstralMiniView01.status().visible && AstralMiniView01.status().rendered>0")
+    assert page.evaluate("AstralPuppetTexture01.status().ready")
+    assert page.evaluate("AstralMiniView01.toggle(false)")
+    assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==draft
+    print("RIG01d2 PASS bundled Da Vinci image uploaded to native WebGL, shared viewport, original XYZ/UV retained "+json.dumps(texture),flush=True)
 
 
 def main():
