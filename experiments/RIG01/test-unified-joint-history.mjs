@@ -7,16 +7,21 @@ export function verifyUnifiedJointHistory(historySource,engineSource,animatorSou
  const joint={partId:'arm',axis:'x',keys:[{t:0,deg:0},{t:2,deg:30}],loop:false};
  const first={...plain,mechanismTracks:[spin]},second={...first,jointTracks:[joint]};
  assert.ok(h.remember('a',plain,first));assert.ok(h.remember('a',first,second));assert.ok(h.canUndo('a',second));
- const json=x=>JSON.stringify(x);
- assert.equal(json(h.undo('a',second)),json(first));
- assert.equal(json(h.undo('a',first)),json(plain));
- assert.equal(json(h.redo('a',plain)),json(first));
- assert.equal(json(h.redo('a',first)),json(second));
+ // Copy VM values into the test realm, then compare structure rather than JSON property order.
+ const plainValue=x=>JSON.parse(JSON.stringify(x));
+ const same=(actual,expected)=>assert.deepEqual(plainValue(actual),plainValue(expected));
+ same(h.undo('a',second),first);
+ same(h.undo('a',first),plain);
+ same(h.redo('a',plain),first);
+ same(h.redo('a',first),second);
  assert.equal(h.undo('b',second),null);
  assert.equal(h.canUndo('a',{...second,mechanismTracks:[]}),false);
+ assert.equal(h.canUndo('a',{...second,mechanismTracks:[{...spin,rate:91}]}),false);
+ assert.equal(h.canUndo('a',{...second,mechanismTracks:[{space:'local',...spin}]}),true);
+ assert.throws(()=>same(first,{...first,mechanismTracks:[{...spin,rate:91}]}),{code:'ERR_ASSERTION'});
  assert.equal(h.remember('a',second,{...second,mechanismTracks:[spin,spin]}),false);
- assert.ok(h.remember('legacy',[],[joint]));assert.equal(json(h.undo('legacy',[joint])),'[]');
- assert.equal(json(h.redo('legacy',[])),json([joint]));
+ assert.ok(h.remember('legacy',[],[joint]));same(h.undo('legacy',[joint]),[]);
+ same(h.redo('legacy',[]),[joint]);
  h.undo('a',second);assert.ok(h.remember('a',first,plain));assert.equal(h.canRedo('a',plain),false);
  const start=animatorSource.indexOf('let mechanismPreviewDraft=null'),end=animatorSource.indexOf(' const valid=entries.filter',start);
  assert.ok(start>=0&&end>start);
