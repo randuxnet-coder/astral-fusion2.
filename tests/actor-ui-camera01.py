@@ -1952,6 +1952,35 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-views").click()
         assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
         print("VIEW-LAYERS01e3b PASS visible native planned path, real touch marker, overlap choice, native playhead and unchanged project",flush=True)
+        # VIEW-LAYERS01e4b: actual native playback, not synthetic samples or direct layer injection.
+        probe.locator("#astral-anim-stop").click()
+        trace_snapshot=probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+        probe.locator("#menu-core02-views").click()
+        probe.locator("[data-view-layer='actualRoutes']").check()
+        probe.locator("#menu-core02-route-scope").select_option("all")
+        assert probe.evaluate("AstralViewLayers01.actualRouteStatus()")=={"paths":0,"faces":0,"samples":0}
+        probe.locator("#menu-core02-views").click()
+        probe.locator("#astral-anim-play").click()
+        probe.wait_for_function("AstralAnimator.scene().playing && AstralViewLayers01.actualRouteStatus().faces>0 && AstralViewLayers01.actualRouteStatus().samples>=4",timeout=12000)
+        probe.locator("#astral-anim-play").click()
+        probe.wait_for_function("!AstralAnimator.scene().playing")
+        trails=probe.evaluate("AstralViewLayers01.actualRoutePaths()")
+        actual=next(p for p in trails if p["ownerId"]==actor_id and p["partId"] is None)
+        assert len(actual["samples"])>=2 and len(actual["samples"])<=121,actual
+        assert all(b["time"]>a["time"] for a,b in zip(actual["samples"],actual["samples"][1:])),actual
+        assert any(math.dist(a["point"],b["point"])>1e-5 for a,b in zip(actual["samples"],actual["samples"][1:])),actual
+        for sample in actual["samples"][:4]:
+            probe.evaluate("t=>AstralAnimator.previewAt(t)",sample["time"])
+            same_point(probe.evaluate("id=>AstralAnimationBridge.actorFrameCenter(id)",actor_id),sample["point"])
+        probe.evaluate("AstralAnimator.previewAt(5)")
+        assert probe.evaluate("AstralViewLayers01.actualRoutePaths()")==trails
+        assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==trace_snapshot
+        probe.locator("#menu-core02-views").click()
+        probe.locator("#menu-core02-views-reset").click()
+        assert probe.evaluate("AstralViewLayers01.actualRouteStatus()")=={"paths":0,"faces":0,"samples":0}
+        probe.locator("#menu-core02-views").click()
+        assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==trace_snapshot
+        print("VIEW-LAYERS01e4b PASS real native playback trace, measured actor XYZ, seek does not add samples, reset and exact project snapshot",flush=True)
         # TEST-DICE01d: use measured native part centers, not screenshots.
         assert scene["timeline"]["sections"][0]["duration"]==12
         assert sum(s["duration"] for s in scene["timeline"]["sections"])==30
