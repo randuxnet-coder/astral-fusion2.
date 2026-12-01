@@ -42,3 +42,65 @@ export function rigDisplayGeometry(parts,flags,readAnchors){
  }
  return {faces,bones,joints,magnets};
 }
+
+// VIEW-LAYERS01c1b2: read-only native XYZ marker geometry, with explicit angular zero.
+export function jointMotionGeometry(frames, options={}) {
+ const faces=[],markers=[];
+ const finite=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+ const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,n)=>a.map(v=>v*n),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return n>1e-10&&Number.isFinite(n)?mul(a,1/n):null;};
+ const radius=Number.isFinite(options.radius)&&options.radius>0?options.radius:.08;
+ const width=radius*.025,colors={x:[1,.27,.25],y:[.3,1,.42],z:[.3,.62,1]};
+ const line=(a,b,c)=>{
+  if(!finite(a)||!finite(b))return;
+  const u=unit(sub(b,a));if(!u)return;
+  const ref=Math.abs(u[1])<.9?[0,1,0]:[1,0,0],v=mul(unit(cross(u,ref)),width),w=cross(u,v);
+  const ring=[v,w,mul(v,-1),mul(w,-1)];
+  for(let i=0;i<4;i++){const j=(i+1)%4,p=add(a,ring[i]),q=add(a,ring[j]),r=add(b,ring[i]),s=add(b,ring[j]);faces.push({v:[p,q,r],c,a:1},{v:[q,s,r],c,a:1});}
+ };
+ for(const frame of frames||[]){
+  if(!finite(frame?.pivot)||!finite(frame.angularOrigin)||!Array.isArray(frame.axes))continue;
+  for(const a of frame.axes){
+   if(!a||!Object.hasOwn(colors,a.axis)||!['rotate','spin','slide'].includes(a.kind)||!finite(a.direction)||!Number.isFinite(a.value))continue;
+   const d=unit(a.direction);if(!d)continue;
+   const c=colors[a.axis],origin=a.kind==='slide'?sub(frame.pivot,mul(d,a.value)):frame.angularOrigin.slice();
+   const range=Array.isArray(a.range)&&a.range.length===2&&a.range.every(Number.isFinite)&&a.range[0]<=a.range[1]?a.range.slice():null;
+   const axisEnd=add(origin,mul(d,radius*1.35));
+   line(origin,axisEnd,c);
+   const marker={sourceId:frame.sourceId,jointId:frame.jointId,axis:a.axis,kind:a.kind,space:a.space,origin,direction:d,range,value:a.value,axisEnd,limitPoints:[],currentPoint:null};
+   if(a.kind==='slide'&&range){
+    const points=range.map(v=>add(origin,mul(d,v)));
+    line(points[0],points[1],c);marker.limitPoints=points;marker.currentPoint=add(origin,mul(d,a.value));
+    const u=unit(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0]));
+    for(const p of points)line(add(p,mul(u,-radius*.10)),add(p,mul(u,radius*.10)),c);
+   }else if(a.kind!=='slide'&&finite(a.reference)){
+    const ref=unit(sub(a.reference,mul(d,dot(a.reference,d))));
+    if(ref){
+     const tangent=cross(d,ref),point=deg=>add(origin,add(mul(ref,radius*Math.cos(deg*Math.PI/180)),mul(tangent,radius*Math.sin(deg*Math.PI/180))));
+     const bounds=a.kind==='spin'?[0,360]:range;
+     if(bounds){
+      const n=Math.max(1,Math.min(72,Math.ceil(Math.abs(bounds[1]-bounds[0])/5)));
+      const points=Array.from({length:n+1},(_,i)=>point(bounds[0]+(bounds[1]-bounds[0])*i/n));
+      for(let i=1;i<points.length;i++)line(points[i-1],points[i],c);
+      if(a.kind!=='spin'){marker.limitPoints=[points[0],points.at(-1)];for(const p of marker.limitPoints)line(origin,p,c);}
+     }
+     marker.currentPoint=point(a.value);line(origin,marker.currentPoint,c);
+    }
+   }
+   markers.push(marker);
+  }
+ }
+ return {faces,markers};
+}
+
+export function verifyJointMotionGeometry(){
+ const near=(a,b)=>Array.isArray(a)&&a.every((v,i)=>Math.abs(v-b[i])<1e-8);
+ const f=[{sourceId:'arm',jointId:'a',pivot:[0,1.3,0],angularOrigin:[0,1,0],axes:[{axis:'x',kind:'rotate',space:'local',direction:[0,1,0],reference:[-1,0,0],range:[-90,90],value:0},{axis:'x',kind:'slide',space:'local',direction:[0,1,0],range:[-.2,.4],value:.3},{axis:'z',kind:'spin',space:'baseline',direction:[0,0,1],reference:[1,0,0],range:null,value:90}]}];
+ const before=JSON.stringify(f),r=jointMotionGeometry(f,{radius:1});
+ const [arc,slide,spin]=r.markers;
+ if(!near(arc.limitPoints[0],[0,1,-1])||!near(arc.limitPoints[1],[0,1,1])||!near(arc.currentPoint,[-1,1,0]))throw Error('angular limits');
+ if(!near(slide.limitPoints[0],[0,.8,0])||!near(slide.limitPoints[1],[0,1.4,0])||!near(slide.currentPoint,[0,1.3,0]))throw Error('slide limits');
+ if(spin.range!==null||spin.limitPoints.length||!near(spin.currentPoint,[0,2,0]))throw Error('spin range');
+ if(JSON.stringify(f)!==before||!r.faces.length||!r.faces.every(x=>x.v.flat().every(Number.isFinite)))throw Error('geometry mutation or nonfinite');
+ if(jointMotionGeometry([]).faces.length||jointMotionGeometry([{pivot:[0,0,0]}]).markers.length)throw Error('empty geometry');
+ return {markers:r.markers.length,faces:r.faces.length};
+}
