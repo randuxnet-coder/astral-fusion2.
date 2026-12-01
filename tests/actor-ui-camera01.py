@@ -5204,6 +5204,31 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
     print("VIEW-LAYERS01b1 PASS canonical native magnetic points, combined layers, reset and exact saved content",flush=True)
 
+    # VIEW-LAYERS01b2: opacity changes only the native display geometry.
+    page.locator("#menu-core02-views").click()
+    whole=page.locator("[data-view-layer='whole']")
+    opacity=page.locator("#menu-core02-opacity")
+    assert whole.is_checked() and opacity.input_value()=="100"
+    baseline=page.evaluate("AstralViewLayers01.nativeStatus()")
+    assert baseline["faces"]>0 and baseline["wireVertices"]>0 and baseline["alpha"]==1,baseline
+    opacity.fill("35")
+    dimmed=page.evaluate("AstralViewLayers01.nativeStatus()")
+    assert dimmed=={**baseline,"alpha":.35},dimmed
+    mag.check()
+    layers=page.evaluate("AstralViewLayers01.status()")
+    whole.uncheck()
+    hidden=page.evaluate("AstralViewLayers01.nativeStatus()")
+    assert hidden=={"faces":0,"wireVertices":0,"alpha":0},hidden
+    assert page.evaluate("AstralViewLayers01.status()")==layers
+    whole.check()
+    assert page.evaluate("AstralViewLayers01.nativeStatus()")==dimmed
+    page.locator("#menu-core02-views-reset").click()
+    assert whole.is_checked() and opacity.input_value()=="100" and not mag.is_checked()
+    assert page.evaluate("AstralViewLayers01.nativeStatus()")==baseline
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
+    print("VIEW-LAYERS01b2 PASS native face and wire opacity, hide, independent markers, reset and exact saved content",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
