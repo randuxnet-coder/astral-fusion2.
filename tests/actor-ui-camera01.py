@@ -5230,9 +5230,30 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==saved
     print("VIEW-LAYERS01b1 PASS canonical native magnetic points, combined layers, reset and exact saved content",flush=True)
 
+    # Observe the isolated preview's native storage writes without changing their behavior.
+    # Only the synthetic draft key, presence, length and caller stack are logged.
+    page.evaluate("""() => {
+      const key='astral.liitutaulu.luonnos2d.v1', trace=[];
+      const proto=Storage.prototype;
+      for(const method of ['setItem','removeItem']){
+        const original=proto[method];
+        proto[method]=function(k,...args){
+          if(String(k).endsWith(key)){
+            const before=proto.getItem.call(this,k);
+            trace.push({method,beforePresent:before!==null,
+              beforeLength:before?.length??0,afterLength:method==='setItem'?String(args[0]).length:0,
+              stack:String(new Error().stack).split('\\n').slice(1,12)});
+          }
+          return original.call(this,k,...args);
+        };
+      }
+      window.__ciViewDraftWrites=trace;
+    }""")
     def views_unchanged(stage):
         current=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
         service_snapshot_diff("view-"+stage,saved,current)
+        if current!=saved:
+            print("VIEW-LAYERS01 draft write trace "+json.dumps(page.evaluate("window.__ciViewDraftWrites")),flush=True)
         assert current==saved, "Display-only project mutation: "+stage
     # VIEW-LAYERS01b2: opacity changes only the native display geometry.
     page.locator("#menu-core02-views").click()
