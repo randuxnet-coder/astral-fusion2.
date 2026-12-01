@@ -4055,6 +4055,16 @@ def exercise_rig_native(page, context):
       return await lib.get(saved.id);
     }""")
     template["name"]="RIG CI nivelmalli"
+    # The native editor hydrates stable magnet IDs/anchors on open and writes
+    # them on the next geometry save. Seed the canonical native metadata in
+    # this synthetic fixture before import, so the strict original-draft
+    # comparison measures placement, not deferred legacy migration.
+    draft["strokes"]=page.evaluate("""parts=>parts.map((p,i)=>{
+      const uid='rig-ci-anchor-'+i;
+      const anchors=AstralMagnetXYZB13C7.path(p.points,{dotTolerance:.006,closeTolerance:.006});
+      return {...p,_b13cUID:uid,_b13c6:{version:1,objectId:uid,unlocked:[]},
+        _b13c7:{version:1,objectId:uid,kind:p.shape,anchors:anchors.map(a=>({role:a.role,point:a.point.slice(),locked:true})),unlockedRoles:[]}};
+    })""",draft["strokes"])
     template["state"]["astral.3d.draft.02cl.v1"]=json.dumps(draft)
     template["state"]["astral.animation.scene.d05a.v1"]=json.dumps(scene)
     imported=page.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",template)
@@ -4187,6 +4197,15 @@ def exercise_rig_native(page, context):
     assert all(len(a["parts"])==11 and all(p["jointRig"] for p in a["parts"]) for a in actors),actors
     assert len({p["sourceId"] for a in actors for p in a["parts"]})==22
     draft=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
+    # Preserve the full original prefix, including all stable anchor data.
+    # A failure now reports exact changed fields rather than a bare assertion.
+    if draft[:len(original)]!=original:
+        changes=[]
+        for i,(before_part,after_part) in enumerate(zip(original,draft)):
+            for key in sorted(set(before_part)|set(after_part)):
+                if key not in before_part or key not in after_part or before_part[key]!=after_part[key]:
+                    changes.append({"part":i,"key":key,"before":before_part.get(key),"after":after_part.get(key)})
+        print("RIG01d1 source differences "+json.dumps(changes),flush=True)
     assert draft[:len(original)]==original
     assert len(draft)==len(original)+22
     assert all(not p.get("k04oPuppet") and p["puppetSurface"]["asset"]=="vitruvian-man.webp" for p in draft[len(original):])
