@@ -2501,7 +2501,8 @@ patch('d16zk-project-library.js',[
 // project restore, without a second storage or rendering engine.
 function maintenanceResumeRuntime(deps){
  let reloadRequired=false;
- const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const differingKeys=(a,b)=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].filter(k=>!Object.prototype.hasOwnProperty.call(a||{},k)||!Object.prototype.hasOwnProperty.call(b||{},k)||a[k]!==b[k]);
+ const same=(a,b)=>differingKeys(a,b).length===0;
  const fail=reason=>({ok:false,reason});
  async function resume(automatic=false){
   try{
@@ -2521,7 +2522,7 @@ function maintenanceResumeRuntime(deps){
    if(automatic){
     if(active.id!==j.workId)return fail('maintenance-live-state-conflict');
     const child=await deps.parent(j.workId);
-    if(!same(deps.snapshot(),child.state))return fail('maintenance-live-state-conflict');
+    const keys=differingKeys(deps.snapshot(),child.state);if(keys.length)return {...fail('maintenance-live-state-conflict'),keys};
    }
    const result=await deps.restore(doc,{id:j.parentId,name:doc.name},j);
    if(!result.ok)return result;
@@ -2537,7 +2538,7 @@ function maintenanceResumeRuntime(deps){
    const active=deps.active();
    if(active?.id!==j.parentId)return fail('maintenance-workspace-conflict');
    const doc=await deps.parent(j.parentId);
-   if(!same(deps.snapshot(),doc.state))return fail('maintenance-live-state-conflict');
+   const keys=differingKeys(deps.snapshot(),doc.state);if(keys.length)return {...fail('maintenance-live-state-conflict'),keys};
    await deps.confirm(j.revision,j.ticketId,j.parentId);
    return {ok:true,pending:false,parentId:j.parentId};
   }catch(e){return fail(String(e.message));}
@@ -2588,21 +2589,21 @@ function maintenanceStartupRuntime(deps){
    const j=await deps.journal();
    if(j?.status!=='pending'){status={phase:'idle'};return status;}
    status={phase:'waiting',ticketId:j.ticketId};
-   for(let i=0;!deps.loaded()&&i<100;i++)await deps.delay();
+   for(let i=0;!deps.loaded()&&i<200;i++)await deps.delay();
    if(!deps.loaded())throw Error('maintenance-editor-not-ready');
    const r=await deps.resume();
-   if(!r.ok)throw Error(r.reason);
+   if(!r.ok){status={phase:'blocked',reason:r.reason,keys:r.keys||[]};deps.report(r.reason);return status;}
    if(r.needsReload){status={phase:'reloading',ticketId:j.ticketId};deps.reload();return status;}
    if(!r.readyToAcknowledge)throw Error('maintenance-return-not-ready');
    const ack=await deps.ack();
-   if(!ack.ok)throw Error(ack.reason);
+   if(!ack.ok){status={phase:'blocked',reason:ack.reason,keys:ack.keys||[]};deps.report(ack.reason);return status;}
    status={phase:'applied',ticketId:j.ticketId};return status;
   }catch(e){status={phase:'blocked',reason:String(e.message)};deps.report(status.reason);return status;}
  }
  return Object.freeze({run,status:()=>({...status})});
 }
 {
- const startup="const maintenanceStartup=("+maintenanceStartupRuntime.toString()+")({scope:workingScope,journal:()=>packets.maintenanceReturnStatus(),loaded:()=>!!window.AstralBoard3D?.getStatus().loaded,delay:()=>new Promise(resolve=>setTimeout(resolve,100)),resume:()=>projectAction(()=>maintenanceResume.resume(true)),ack:()=>projectAction(maintenanceResume.acknowledge),reload:()=>location.reload(),report:reason=>{console.warn('Astral maintenance recovery:',reason);note('Huoltopalautus odottaa tarkistusta. Työ säilytetty.','Maintenance return needs review. Work preserved.',true);}});";
+ const startup="const maintenanceStartup=("+maintenanceStartupRuntime.toString()+")({scope:workingScope,journal:()=>packets.maintenanceReturnStatus(),loaded:()=>!!window.AstralBoard3D?.getStatus().loaded&&!!window.AstralMenuCore02Skin?.status().active,delay:()=>new Promise(resolve=>setTimeout(resolve,100)),resume:()=>projectAction(()=>maintenanceResume.resume(true)),ack:()=>projectAction(maintenanceResume.acknowledge),reload:()=>location.reload(),report:reason=>{console.warn('Astral maintenance recovery:',reason);note('Huoltopalautus odottaa tarkistusta. Työ säilytetty.','Maintenance return needs review. Work preserved.',true);}});";
  patch('d16zk-project-library.js',[
   ["async function newProject(name,approved=false){",startup+"\nasync function newProject(name,approved=false){"],
   ["maintenanceReturnStatus:()=>packets.maintenanceReturnStatus(),resumeMaintenanceReturn", "maintenanceStartupStatus:maintenanceStartup.status,maintenanceReturnStatus:()=>packets.maintenanceReturnStatus(),resumeMaintenanceReturn"],

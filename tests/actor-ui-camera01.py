@@ -4550,7 +4550,10 @@ def exercise_rig_native(page, context):
     # Reload after the durable commit, before any manual restore call.
     # Startup must restore and reload once, then acknowledge the exact parent.
     page.reload()
-    page.wait_for_function("window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase==='applied'",timeout=60000)
+    page.wait_for_function("['applied','blocked','idle','inactive'].includes(window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase)",timeout=30000)
+    startup=page.evaluate("AstralProjectLibraryD16ZK.maintenanceStartupStatus()")
+    print("MAINT-SUB01b5c DIAG startup "+json.dumps(startup),flush=True)
+    assert startup["phase"]=="applied",startup
     assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==expected["parentId"]
     actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
     service_snapshot_diff("b5c-auto-reload",expected["state"],actual)
