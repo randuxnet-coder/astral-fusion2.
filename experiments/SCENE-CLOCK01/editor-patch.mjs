@@ -3464,3 +3464,45 @@ patch('ui01c.js',[
  ["guidePanel.append(el('p',null,selected.ownerId));","guidePanel.append(el('p',null,selected.ownerId));if(selected.role!=='current')guidePanel.append(button('menu-core02-guide-seek',tr('Siirry aikapisteeseen','Go to time marker'),()=>{if(!api.seekGuide())message(tr('Aikapisteen yhteys nykyiseen aikajanaan ei ole varmistettu.','This marker has no verified mapping to the current timeline.'));drawGuide();}));"],
  ["if(!api.set({...api.state(),[field]:sel.value}))sel.value=api.state()[field];","if(!api.set({...api.state(),[field]:sel.value}))sel.value=api.state()[field];drawGuide();"]
 ]);
+
+ // CAMERA-DEFAULT01: shared perspective pose and fit in the actually exposed canvas.
+ // No secondary camera, no world writes, no automatic changes on ordinary play/pause.
+function defaultCameraPlan(points,rect,visibleBottom){
+ if(!rect||!(rect.width>=40&&rect.height>=40))return null;
+ const valid=(points||[]).filter(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite));
+ const center=[0,0,0];
+ if(valid.length){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const p of valid)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);}for(let k=0;k<3;k++)center[k]=(lo[k]+hi[k])/2;}
+ const yaw=-Math.PI/6,pitch=Math.PI/6,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const bottom=Math.min(rect.top+rect.height,Number.isFinite(visibleBottom)?visibleBottom:rect.top+rect.height);
+ const fraction=(bottom-rect.top)/rect.height;if(fraction<.16)return null;
+ const bias=1-fraction,aspect=rect.width/rect.height;
+ let distance=3.6;
+ for(const p of valid){const [x,y,z]=p.map((v,k)=>v-center[k]),rx=cy*x+sy*z,rz=-sy*x+cy*z,ry=cp*y-sp*rz,depth=sp*y+cp*rz;
+  distance=Math.max(distance,depth+.2,depth+Math.max(3.2*Math.abs(rx)/(.76*aspect),Math.abs(3.2*ry+bias*depth)/(.76*fraction)));}
+ distance*=1.08;if(distance>250)return null;
+ const up=[sp*sy,cp,-sp*cy],focus=center.map((v,k)=>v-up[k]*bias*distance/3.2);
+ return {yaw,pitch,focus,distance,zoom:1,center};
+}
+{
+ const pts=[[-1.6,0,0],[1.6,1.6,1.6],[-1.6,0,-1.6]],r={top:100,width:353,height:698};
+ const p=defaultCameraPlan(pts,r,450);
+ assert.ok(p&&p.pitch>0&&p.yaw<0);assert.deepEqual(p.center,[0,.8,0]);
+ const cy=Math.cos(p.yaw),sy=Math.sin(p.yaw),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch);
+ for(const q of pts){const [x,y,z]=q.map((v,k)=>v-p.focus[k]),rx=cy*x+sy*z,rz=-sy*x+cy*z,ry=cp*y-sp*rz,d=p.distance-(sp*y+cp*rz);const px=r.width/2+rx*3.2*r.height/(2*d),py=r.top+r.height/2-ry*3.2*r.height/(2*d);assert.ok(px>0&&px<r.width&&py>r.top&&py<450);}
+ assert.deepEqual(defaultCameraPlan([],{top:0,width:400,height:800},800).focus,[0,0,0]);
+ console.log('CAMERA-DEFAULT01 PASS 30 degree shared pose, blank center and actual unobscured portrait fit');
+}
+patch('02cz-3d.js',[
+ ['function d15fFrameOpening(force=false){',defaultCameraPlan.toString()+"\nfunction cameraDefaultFrame(routeOnly=false){\n if(!active||!window.AstralMenuCorePilot||e2View||cam01PresentationLocked()||window.AstralAnimator?.scene?.().playing)return false;\n const r=canvas.getBoundingClientRect(),dock=document.getElementById('astral-animation-dock');let bottom=r.bottom;\n if(dock&&!dock.hidden&&dock.getClientRects().length){const d=dock.getBoundingClientRect();if(d.top>r.top&&d.top<bottom&&d.width>0)bottom=d.top-10;}\n const scene=window.AstralAnimator?.scene?.(),routes=window.AstralRoutesD07a;\n const routePoints=routeOnly?viewRouteGeometry.paths.flatMap(path=>path.samples.map(s=>s.point)):(scene?.entries||[]).filter(e=>e.followRoute===true&&typeof e.routeId==='string').flatMap(e=>routes?.coords?.(e.routeId)||[]);\n if(routeOnly&&!routePoints.length)return false;\n const points=routeOnly?routePoints:[...strokes.flatMap(s=>s.points||[]),...routePoints];\n const p=defaultCameraPlan(points,r,bottom);if(!p)return false;cameraStopTween();freeCam.setRoll(0);yaw=p.yaw;pitch=p.pitch;zoom=p.zoom;cameraFocus=p.focus;cameraDistance=p.distance;cameraTravelActive=false;cameraEyePosition=null;schedule();return true;\n}\nfunction d15fFrameOpening(force=false){\n if(window.AstralMenuCorePilot&&active&&(force||!d15fOpeningFramed&&!cameraNavEnabled&&!cameraTravelActive&&!pointers.size)){if(cameraDefaultFrame()){d15fOpeningFramed=true;return true;}}"],
+ ['reset:()=>{cameraResetState();yaw=-.12;pitch=-.16;zoom=1;buildGeometry();schedule();}',"reset:()=>{cameraResetState();yaw=-.12;pitch=-.16;zoom=1;if(window.AstralMenuCorePilot){actorUiCameraIdle();cameraDefaultFrame();}buildGeometry();schedule();}"],
+ ['  seekGuide:()=>viewGuideSelected?viewGuideSeek(viewGuideSelected):false,',"  fitRoute:()=>!actorUiToolOwnsPointer()&&cameraDefaultFrame(true),\n  fitDefault:()=>cameraDefaultFrame(),\n  seekGuide:()=>viewGuideSelected?viewGuideSeek(viewGuideSelected):false,"],
+ ['contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(contacts.size>1)mainGesture.multi=true;', 'contacts.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false});if(contacts.size>1)mainGesture.multi=true;'],
+ ['const old=contacts.get(e.pointerId),before=[...contacts.values()];contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});', 'const old=contacts.get(e.pointerId),before=[...contacts.values()];const moved=old.moved||Math.hypot(e.clientX-old.startX,e.clientY-old.startY)>8;if(before.length===1&&!mainGesture.multi&&!moved&&!place01?.general)return;contacts.set(e.pointerId,{...old,x:e.clientX,y:e.clientY,moved});'],
+ ["if(type==='pointerup'&&contacts.size===1&&!mainGesture.multi&&place01?.general&&!place01.cameraMode&&ready())place01Pick(e.clientX,e.clientY);contacts.delete(e.pointerId);", "if(type==='pointerup'&&contacts.size===1&&!mainGesture.multi&&ready()){const contact=contacts.get(e.pointerId);if(place01?.general&&!place01.cameraMode)place01Pick(e.clientX,e.clientY);else if(!place01?.general&&!contact.moved&&Math.hypot(e.clientX-contact.startX,e.clientY-contact.startY)<=8)viewGuidePick(e);}contacts.delete(e.pointerId);"]
+]);
+patch('ui01c.js',[
+ ["const routeScopeSelect=viewSelect('menu-core02-route-scope'", "area.append(button('menu-core02-route-fit',tr('Sovita liikerata näkymään','Fit path to view'),()=>{if(!api.fitRoute())message(tr('Näytettävää liikerataa ei ole tai toisto on käynnissä.','No visible path or playback is running.'));}));\n const routeScopeSelect=viewSelect('menu-core02-route-scope'"]
+]);
+patch('d17s-circus.js',[
+ ['A.previewAt(0);\n   if(!A.scene().playing)A.play();','A.previewAt(0);\n   window.AstralViewLayers01?.fitDefault?.();\n   if(!A.scene().playing)A.play();']
+]);
