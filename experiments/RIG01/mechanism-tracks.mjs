@@ -1,9 +1,9 @@
-// Transient mechanism-channel schema for D07f. Persistence and UI are separate acceptance gates.
+// Optional mechanismTracks field in the existing scene v1; UI remains a separate gate.
 // All channels share D07f's supplied scene time and poseHierarchy; no private clock.
-export function sampleMechanismTracks(raw,time,sample){
+export function normalizeMechanismTracks(raw){
  const fail=reason=>({ok:false,reason});
- if(raw===undefined)return {ok:true,channels:[]};
- if(!Array.isArray(raw)||raw.length>48||!Number.isFinite(time)||typeof sample!=='function')return fail('mechanism-input');
+ if(raw===undefined)return {ok:true,tracks:[]};
+ if(!Array.isArray(raw)||raw.length>48)return fail('mechanism-input');
  const channels=[],seen=new Set();
  for(const r of raw){
   if(!r||typeof r.partId!=='string'||!r.partId||r.partId.length>210||!['x','y','z'].includes(r.axis)||!['spin','slide'].includes(r.kind)||!['local','baseline'].includes(r.space??'local'))return fail('mechanism-track');
@@ -18,12 +18,25 @@ export function sampleMechanismTracks(raw,time,sample){
    const keys=[];
    for(const k of r.keys){
     if(!k||!Number.isFinite(k.t)||k.t<0||k.t>120||!Number.isFinite(k.distance)||(keys.length&&k.t<=keys[keys.length-1].t))return fail('mechanism-slide');
-    keys.push({t:k.t,deg:k.distance});
+    keys.push({t:k.t,distance:k.distance});
    }
-   const distance=sample({keys,loop:false},time);
-   if(!Number.isFinite(distance))return fail('mechanism-slide');
-   channels.push({...c,distance});
+   channels.push({...c,keys});
   }
+ }
+ return {ok:true,tracks:channels};
+}
+
+export function sampleMechanismTracks(raw,time,sample){
+ if(!Number.isFinite(time)||typeof sample!=='function')return {ok:false,reason:'mechanism-input'};
+ const checked=normalizeMechanismTracks(raw);
+ if(!checked.ok)return checked;
+ const channels=[];
+ for(const track of checked.tracks){
+  if(track.kind==='spin'){channels.push(track);continue;}
+  const {keys,...channel}=track;
+  const distance=sample({keys:keys.map(k=>({t:k.t,deg:k.distance})),loop:false},time);
+  if(!Number.isFinite(distance))return {ok:false,reason:'mechanism-slide'};
+  channels.push({...channel,distance});
  }
  return {ok:true,channels};
 }

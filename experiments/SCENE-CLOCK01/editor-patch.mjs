@@ -731,7 +731,7 @@ patch('02cz-3d.js',[
  assert.ok(start>=0&&end>start,'project registry anchors');
  const original=src.slice(start,end);
  patch(name,[[original,
-  'const projectStorage=('+createProjectStorage.toString()+')(localStorage,raw=>{const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));window.Astral3MFD12.archiveSafety(bytes);});\nconst BASE_KEYS=projectStorage.base,KEYS=Object.freeze(projectStorage.keys());\n'
+  'const projectStorage=('+createProjectStorage.toString()+')(localStorage,raw=>{const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));window.Astral3MFD12.archiveSafety(bytes);},('+normalizeMechanismTracks.toString()+'));\nconst BASE_KEYS=projectStorage.base,KEYS=Object.freeze(projectStorage.keys());\n'
  ]]);
  patch(name,[
  ["const state={};\n for(const k of KEYS)state[k]=localStorage.getItem(k);\n return state;","return projectStorage.snapshot();"],
@@ -1871,7 +1871,8 @@ console.log('UI-WORKSPACE03h reconstructed cat 23 parts / 561 edges and expanded
 
 // RIG01a1: extend the existing joint engine, not a second renderer or timeline.
 import {poseHierarchy} from '../RIG01/joint-hierarchy.mjs';
-import {sampleMechanismTracks} from '../RIG01/mechanism-tracks.mjs';
+import {normalizeMechanismTracks,sampleMechanismTracks} from '../RIG01/mechanism-tracks.mjs';
+import {verifyMechanismPersistence} from '../RIG01/test-mechanism-persistence.mjs';
 import {verifyD07fMechanisms} from '../RIG01/test-d07f-mechanisms.mjs';
 import '../RIG01/test-joint-hierarchy.mjs';
 import '../RIG01/test-motion-types.mjs';
@@ -1880,7 +1881,7 @@ import {verifyD07fHierarchy} from '../RIG01/test-d07f-adapter.mjs';
 const hierarchyAnchor='function pose(parts,entry,time){';
 const trackAnchor='const tracks=sanitizeTracks(entry.jointTracks);if(!tracks.length)return {ok:true,animated:0};';
 patch('joint-d07f.js',[
- [hierarchyAnchor,poseHierarchy.toString()+'\n'+sampleMechanismTracks.toString()+'\n'+hierarchyAnchor],
+ [hierarchyAnchor,poseHierarchy.toString()+'\n'+normalizeMechanismTracks.toString()+'\n'+sampleMechanismTracks.toString()+'\n'+hierarchyAnchor],
  [trackAnchor,`
  const tracks=sanitizeTracks(entry.jointTracks);
  const mechanisms=sampleMechanismTracks(entry.mechanismTracks,time,sample);
@@ -1897,3 +1898,10 @@ patch('joint-d07f.js',[
 ]);
 verifyD07fHierarchy(fs.readFileSync(dir+'joint-d07f.js','utf8'));
 verifyD07fMechanisms(fs.readFileSync(dir+'joint-d07f.js','utf8'));
+
+patch('joint-d07f.js',[["version:'D07f',sanitizeTracks,sample,pose,","version:'D07f',sanitizeTracks,normalizeMechanismTracks,sample,pose,"]]);
+patch('animator-d05a.js',[
+ ['function safeLoad(){',"function restoreMechanismTracks(raw){\n const checked=window.AstralJointD07f?.normalizeMechanismTracks?.(raw);\n if(checked?.ok)return checked.tracks;\n // Preserve malformed local input for recovery; the pose validator rejects it.\n // Do not silently erase the user's data on an ordinary scene save.\n console.warn('RIG01: invalid local mechanism tracks retained, not animated');\n return raw;\n}\n"+'function safeLoad(){'],
+ ["jointTracks:window.AstralJointD07f?.sanitizeTracks?.(e.jointTracks)||[],","jointTracks:window.AstralJointD07f?.sanitizeTracks?.(e.jointTracks)||[],...(e.mechanismTracks!==undefined?{mechanismTracks:restoreMechanismTracks(e.mechanismTracks)}:{}),"]
+]);
+verifyMechanismPersistence(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'),createProjectStorage);
