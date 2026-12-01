@@ -19,7 +19,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 
 ## 2. Nykyinen tilanne
 
-**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c2 D07g:n kierto-/liukusäätimet varmennettu: 02d479f3, #582 SUCCESS (lähde, integraatio, T2 skin, DOM-stub); palautus fa6a746c. RIG01c3 yhteinen historia ja esikatselu 7d48b042, #584 kesken; fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
+**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c2 D07g:n kierto-/liukusäätimet varmennettu: 02d479f3, #582 SUCCESS (lähde, integraatio, T2 skin, DOM-stub); palautus fa6a746c. RIG01c3 #584 FAILURE (testin JSON-kenttäjärjestys); RIG01c3a korjaus 9778cad9, #586 kesken; fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
 
 | Tarkistuspiste | Varmennettu tila / seuraava portti |
 |---|---|
@@ -216,6 +216,8 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
 ## 5. Hyväksyntä- ja etenemismerkintä
+
+**RIG01c3a korjaus 01.12.2026:** [#584](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46587624457) FAILURE integraatiorakennuksessa, uuden historian VM-testin JSON-kenttäjärjestys; lähdetarkistukset ja aiemmat RIG01c1/c2/b3 PASS, T2 ei käynnistynyt. [9778cad9](https://github.com/randuxnet-coder/astral-fusion2./commit/9778cad9a9a2fbd783c7facb202330ce1681aad6) vertaa kaikkia arvoja ja rakenteita kenttäjärjestyksestä riippumatta; lisätty muutetun nopeuden hylkäystesti. Ei runtime-muutosta. [#586](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46588239364) kesken. Viimeinen vihreä palautus 02d479f3. Ei tuotantoa.
 
 **RIG01c3 välitallennus 01.12.2026:** [7d48b042](https://github.com/randuxnet-coder/astral-fusion2./commit/7d48b04253df001f2e83cf7be841c6a746a2dfb4), [CI #584](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46587624457) kesken. Yhteinen D07g-historia molemmille kanavatyypeille, hahmokohtainen kumoa/toista, redo-haaran katkaisu ja tallentamaton D05a-esikatseludraft samassa aikajanassa. VM-testit lisätty, tulos avoin. Seuraavana pivot-/rajasäätö ja todellinen selainrig-testi; puhelin/T3 edelleen avoinna. Palautus 02d479f3. Ei tuotantoa.
 
