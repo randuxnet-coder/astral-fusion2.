@@ -19,7 +19,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 
 ## 2. Nykyinen tilanne
 
-**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c5a nivelpisteiden magneettivalinta db6db564, #594 SUCCESS (lähde, integraatio, T2 skin, VM); palautus 3287bdf5. RIG01c5b erillinen natiivi rig-selainkoe cccc8666, #596 kesken. Magneetin ja apuikkunan todellinen kosketustesti, fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
+**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c5a nivelpisteiden magneettivalinta db6db564, #594 SUCCESS (lähde, integraatio, T2 skin, VM); palautus 3287bdf5. RIG01c5b #596 FAILURE (rig-testimallin alustus), RIG01c5b1 korjaus 67e211d9, #598 kesken. Magneetin ja apuikkunan todellinen kosketustesti, fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
 
 | Tarkistuspiste | Varmennettu tila / seuraava portti |
 |---|---|
@@ -223,6 +223,8 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
 ## 5. Hyväksyntä- ja etenemismerkintä
+
+**RIG01c5b1 korjaus 01.12.2026:** [#596](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46596146436) FAILURE: lähde/rakennus/T2 skin PASS, rig-native pysähtyi kahden osan fixture-alustukseen. [67e211d9](https://github.com/randuxnet-coder/astral-fusion2./commit/67e211d96e3f657a0666af1be46157993ddddf12) avaa testimallin projektikirjaston normaalilla tuonti-/avausreitillä, säilyttää tiukan kahden osan tarkistuksen ja lisää diagnostiikan. Korjattu myös native rigParts -metadatan kopiointivirhe (XYZ-taulukkokopio ei sovellu jointRig-objektiin); generoidun sillan regressiotesti lisätty. [#598](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46597921751) kesken. Viimeinen vihreä palautus db6db564. Ei tuotantoa.
 
 **RIG01c5b välitallennus 01.12.2026:** [cccc8666](https://github.com/randuxnet-coder/astral-fusion2./commit/cccc8666901ffeea14fb0e73072e532dac8f7227), [#596](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46596146436) kesken. Eristetty rig-native Chromium-koe osana T2: nykyinen natiivi draft, näkyvät spin/slide/pivot-säätimet, luonnosesikatselu, yhteinen kumoa/toista, aikajanan seek ja reload, alkuperäinen geometria. Testitulos avoin. Magneetin/ apuikkunan todelliset kosketustestit eivät sisälly vielä tähän porttiin. Palautus db6db564. Ei tuotantoa.
 
