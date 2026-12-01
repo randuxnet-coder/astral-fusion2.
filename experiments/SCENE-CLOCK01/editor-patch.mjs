@@ -3420,3 +3420,47 @@ patch('ui01c.js',[
  ["Katkoviiva näyttää määritetyn reittikohteen, ei vielä osan toteutunutta liikerataa.","Katkoviiva näyttää määritetyn reittikohteen. Pysäytä toisto ja piilota Kokonaisuus, niin voit valita reitin aikapisteen napauttamalla."],
  ["Dashed line shows the authored route target, not a measured part trajectory.","Dashed line shows the authored route target. Pause playback and hide Whole model to tap a route time marker."]
 ]);
+
+
+ // VIEW-LAYERS01e3b: use the existing global playhead only for a proved section mapping.
+ // A route-local second is not generally a global second in a multi-scene score.
+function guideTimelineTime(marker,scene,sequencer,follower,clock){
+ if(marker?.kind!=='route-time'||typeof marker.ownerId!=='string'||typeof marker.routeId!=='string'||!Number.isFinite(marker.time)||!Array.isArray(marker.point)||marker.point.length!==3||!marker.point.every(Number.isFinite)||!scene?.enabled||scene.playing||['explode','place'].includes(scene.mode)||!Number.isFinite(scene.time)||Number.isFinite(clock?.duration?.())||!sequencer?.locate||!sequencer?.frame||!follower?.frame)return null;
+ const loc=sequencer.locate(scene.timeline,scene.time);
+ if(!loc||!Number.isFinite(loc.begin))return null;
+ const at=loc.begin+marker.time;
+ if(!Number.isFinite(at)||at<0||at>loc.total)return null;
+ const targetLoc=sequencer.locate(scene.timeline,at);
+ if(!targetLoc||targetLoc.index!==loc.index||Math.abs(targetLoc.localTime-marker.time)>1e-7)return null;
+ if(clock?.nativeTime&&([scene.time,at].some(t=>Math.abs(clock.nativeTime(t)-t)>1e-7)))return null;
+ const frame=sequencer.frame(scene.timeline,scene.entries,at),e=frame?.entries?.find(e=>e.id===marker.ownerId);
+ if(!e||e.followRoute!==true||e.routeId!==marker.routeId)return null;
+ const q=follower.frame(e,targetLoc.localTime,[0,0,0],0)?.target;
+ if(!Array.isArray(q)||q.length!==3||q.some((v,k)=>!Number.isFinite(v)||Math.abs(v-marker.point[k])>1e-6))return null;
+ return at;
+}
+{
+ const marker={kind:'route-time',ownerId:'group:a',routeId:'route:r',time:2,point:[2,0,0]};
+ const e={id:'group:a',routeId:'route:r',followRoute:true},scene={enabled:true,playing:false,mode:'closed',time:13,entries:[e]};
+ const seq={locate:(_,t)=>({begin:t<10?0:10,index:t<10?0:1,localTime:t<10?t:t-10,total:20}),frame:(_,entries)=>({entries})};
+ const follower={frame:(e,t)=>({target:[t,0,0]})};
+ assert.equal(guideTimelineTime(marker,scene,seq,follower),12);
+ assert.equal(guideTimelineTime({...marker,time:10,point:[10,0,0]},{...scene,time:3},seq,follower),null);
+ assert.equal(guideTimelineTime(marker,{...scene,playing:true},seq,follower),null);
+ assert.equal(guideTimelineTime({...marker,point:[5,0,0]},scene,seq,follower),null);
+ assert.equal(guideTimelineTime(marker,scene,seq,follower,{duration:()=>40}),null);
+ assert.equal(guideTimelineTime(marker,scene,seq,follower,{nativeTime:t=>t-1}),null);
+ assert.equal(guideTimelineTime(marker,{...scene,entries:[{...e,followRoute:false}]},seq,follower),null);
+ console.log('VIEW-LAYERS01e3b PASS exact local-to-global section mapping, wrong route/point/score/playback rejected');
+}
+patch('02cz-3d.js',[
+ ["function viewGuideCandidates(){",guideTimelineTime.toString()+"\nfunction viewGuideSeek(id){const m=viewGuideCandidates().find(m=>m.id===id);if(!m||m.role==='current')return false;const api=window.AstralAnimator,scene=api?.scene?.();const at=guideTimelineTime(m,scene,window.AstralSequencerD08b,window.AstralRouteFollowerD07b,{duration:window.AstralClock07?.duration,nativeTime:window.AstralClock08?.nativeTime});if(at===null||typeof api?.previewAt!=='function')return false;api.previewAt(at);return true;}\nfunction viewGuideCandidates(){"],
+ ["if(viewGuideIds.length&&window.AstralMenuCore01?.status?.().uiOwner==='canvas')window.AstralMenuCore01.openHeader('views');","if(viewGuideIds.length&&window.AstralMenuCore01?.status?.().uiOwner==='canvas'){if(viewGuideSelected)viewGuideSeek(viewGuideSelected);window.AstralMenuCore01.openHeader('views');}"],
+ ["viewGuideSelected=id;return true;},","viewGuideSelected=id;viewGuideSeek(id);return true;},\n  seekGuide:()=>viewGuideSelected?viewGuideSeek(viewGuideSelected):false,"],
+ ["const routeChanged=plannedRoutes!==viewLayerFlags.plannedRoutes;","const routeChanged=plannedRoutes!==viewLayerFlags.plannedRoutes,routeScopeChanged=routeScope!==viewLayerFlags.routeScope;"],
+ ["next.whole||routeScope!==viewLayerFlags.routeScope","next.whole||routeScopeChanged"]
+]);
+patch('ui01c.js',[
+ ["guidePanel.append(el('p',null,selected.ownerId));","guidePanel.append(el('p',null,selected.ownerId));if(selected.role!=='current')guidePanel.append(button('menu-core02-guide-seek',tr('Siirry aikapisteeseen','Go to time marker'),()=>{if(!api.seekGuide())message(tr('Aikapisteen yhteys nykyiseen aikajanaan ei ole varmistettu.','This marker has no verified mapping to the current timeline.'));drawGuide();}));"],
+ ["if(!api.set({...api.state(),[field]:sel.value}))sel.value=api.state()[field];","if(!api.set({...api.state(),[field]:sel.value}))sel.value=api.state()[field];drawGuide();"]
+]);
