@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 2.8 · 01.12.2026
+Versio 2.9 · 01.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 1. Toimintamalli
@@ -116,6 +116,8 @@ Tämä järjestys ohjaa kaikkia toteuttajia ja syrjäyttää aiemman ehdollisen 
 5. Kokonaisuuden T2/T3-regressiot, puhelimen pysty/vaaka, reaktorin oikea huoltopolku, tallenteiden eheys, käyttäjän fyysinen hyväksyntä, tarkka ehdokas-SHA, palautuspiste ja erillinen julkaisulupa. 
 6. RELEASE-USER01, sen varmennuksen jälkeen AI-BRIDGE01, sitten hyväksytyssä järjestyksessä 3D-avaruudet, maastot ja yhdistäminen.
 Seuraa normaalien ajojen onnistumista SHA-kohtaisesti ja luokittele push/PR-toistot, perutut ajot, virhesyyt ja T2/T3 erikseen. 20–30 normaalin ajon seuranta on havaintoaineisto, ei kiinteä julkaisuehto eikä syy keinotekoisiin ajoihin. Ei uusia kehitystyökaluja tai tuotantomuutoksia tässä vaiheessa. [Vertaisarvio](PEER-REVIEW.md).
+
+**RELEASE-USER01 / PHONE-QA01 – käyttäjän hyväksymä julkaisurajaus 01.12.2026:** Nykyinen Näkymät-kokonaisuus viimeistellään hyväksytyssä VIEW-LAYERS01c–g-järjestyksessä (todelliset akselit/rajat → render-only räjäytys ja riippuvuudet → liikeradat → pää-/apuikkuna ja kohderajaus → huollon vertailu). Sen jälkeen ominaisuusjäädytys: ei uusia kehityskokonaisuuksia ennen yhteistä puhelintestijulkaisua ja RELEASE-USER01:tä; vain jo hyväksytyt välttämättömät riippuvuudet, reaktorikytkentä, käyttöpolkujen viimeistely ja todetut virheet. T2/T3 ja julkaisuehdokkaan sisältö/SHA varmennetaan, sitten yksi Vercel-preview kaikkine sovittuine testikohtauksineen, paikallinen projektivienti/tuonti, pysty/vaaka ja fyysinen käyttäjätesti. Korjaa havaitut puutteet, uusi tarvittaessa samat regressiot; tuotanto vasta käyttäjän erillisellä tarkkaan SHA:han sidotulla luvalla. AI-BRIDGE01 vasta varmennetun RELEASE-USER01:n jälkeen. Nykyinen kehityskärki b820bedd, PR #5 luonnos, [#704](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46691794193) lähdetarkastus ja rakennus onnistuneet, T2 selaintesti vielä avoin kirjaushetkellä; T3 ohitettu. Viimeksi varmennettu T2 6a4de8b3 (#694). Ei väitettä fyysisestä hyväksynnästä tai uudesta julkaisusta.
 
 **RELEASE-USER01 – sitova julkaisuportti:** tila JONOSSA, ei tämän kirjauksen perusteella tuotantopromootiota. Nykyisen kehityksen viimeistely ja todettujen virheiden korjaus ensin. T2 sekä sovitut laajemmat regressiot (T3), paikallisen projektin ja aiempien töiden säilyvyys, Samsung Galaxy A16:n käyttäjätesti sekä ehdokkaan tarkka SHA ja erillinen käyttäjän julkaisulupa. Julkaisun jälkeen varmista todellinen tuotantoalias, suorat käyttäjäpolut, versio, palautuspiste ja dokumentoi tulokset. Pelkkä vihreä CI tai preview ei riitä avaamaan AI-BRIDGE01:tä. Käyttäjä päättää tarkasta julkaistavasta SHA:sta. Muiden moduulien toimivat nykyiset ominaisuudet säilytetään; ei uusia monivuotisia ominaisuuksia keinotekoisiksi julkaisuesteiksi.
 
