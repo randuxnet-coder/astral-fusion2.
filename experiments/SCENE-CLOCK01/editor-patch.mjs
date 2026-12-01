@@ -2303,6 +2303,75 @@ patch('02cz-3d.js',[
 ]);
 console.log('RIG01e2a native UFO idle retains fixed world height; existing route and living actor clips unchanged');
 
+
+// MAINT-SUB01b3: pure return candidate for existing native vertices.
+// Do not modify the parent or the working copy. Preserve the parent's identity
+// and joint/attachment metadata. Topology changes need a separate validated path.
+function nativeReturnCandidate(parent,baseline,edited,ticket){
+ const fail=reason=>({ok:false,reason}),copy=x=>JSON.parse(JSON.stringify(x));
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const point=p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1000000);
+ if(!Array.isArray(parent)||!Array.isArray(baseline)||!Array.isArray(edited)||!ticket||
+    !point(ticket.origin)||!Array.isArray(ticket.sourceIds)||!ticket.sourceIds.length||
+    typeof ticket.sourceActor!=='string'||typeof ticket.workingActor!=='string')return fail('input');
+ const ids=new Set(ticket.sourceIds);
+ if(ids.size!==ticket.sourceIds.length||baseline.length!==ids.size||edited.length!==ids.size)return fail('topology-change');
+ const map=rows=>new Map(rows.map(p=>[p.sourceId,p]));
+ if([...baseline,...edited].some(p=>!p||!ids.has(p.sourceId)||'group:'+p._n3!==ticket.workingActor))return fail('working-identity');
+ const old=map(baseline),work=map(edited);
+ if(old.size!==ids.size||work.size!==ids.size)return fail('duplicate-part');
+ const selected=parent.filter(p=>p&&ids.has(p.sourceId)&&'group:'+p._n3===ticket.sourceActor);
+ const originals=map(selected);
+ if(selected.length!==ids.size||originals.size!==ids.size)return fail('source-mismatch');
+ const local=q=>q.map((v,k)=>+(v-ticket.origin[k]).toFixed(8));
+ const delta=(original,before,after)=>original.map((v,k)=>before[k]===after[k]?v:v+(after[k]-before[k]));
+ const allowed=new Set(['points','_b13c7','color','width','name']);
+ const result=new Map();
+ for(const id of ids){
+  const source=originals.get(id),before=old.get(id),after=work.get(id);
+  if(!source||!before||!after||!source.jointRig||!before.jointRig||
+    source._b13cLink||source.assemblyKey||source._3mf||source.threeMF)return fail('unsupported-resource');
+  if(source.jointRig.id!==before.jointRig.id)return fail('joint-identity');
+  for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+   if(!allowed.has(key)&&!equal(before[key],after[key]))return fail('unsupported-field:'+key);
+  }
+  if(!Array.isArray(source.points)||!Array.isArray(before.points)||!Array.isArray(after.points)||
+     source.points.length!==before.points.length||before.points.length!==after.points.length||
+     ![...source.points,...before.points,...after.points].every(point))return fail('geometry');
+  if(!source.points.every((q,i)=>equal(local(q),before.points[i])))return fail('stale-source-geometry');
+  const next=copy(source);
+  next.points=source.points.map((q,i)=>delta(q,before.points[i],after.points[i]));
+  if(!next.points.every(point))return fail('coordinate-limit');
+  if(!equal(before._b13c7,after._b13c7)){
+   // Existing anchor IDs/metadata may not change at this checkpoint.
+   const a=source._b13c7,b=before._b13c7,c=after._b13c7;
+   if(!a||!b||!c||![a,b,c].every(x=>Array.isArray(x.anchors))||
+      a.anchors.length!==b.anchors.length||b.anchors.length!==c.anchors.length||
+      !equal({...b,anchors:null},{...c,anchors:null}))return fail('anchor-topology');
+   next._b13c7.anchors=a.anchors.map((v,i)=>{
+    const x=b.anchors[i],y=c.anchors[i];
+    if(!x||!y||![v.point,x.point,y.point].every(point)||
+       !equal(local(v.point),x.point)||!equal({...v,point:null},{...x,point:null})||
+       !equal({...x,point:null},{...y,point:null}))return null;
+    return {...v,point:delta(v.point,x.point,y.point)};
+   });
+   if(next._b13c7.anchors.some(v=>!v||!point(v.point)))return fail('anchor-mismatch');
+  }else if(!equal(before.points,after.points)&&source._b13c7?.anchors?.length){
+   // Require the editor to provide corresponding updated anchor coordinates.
+   return fail('anchor-update-required');
+  }
+  for(const key of ['color','width','name']){
+   if(!equal(before[key],after[key])){
+    const v=after[key];
+    if(key==='width'?!(Number.isFinite(v)&&v>0&&v<=100):!(typeof v==='string'&&v.length>0&&v.length<=240))return fail('invalid-'+key);
+    next[key]=v;
+   }
+  }
+  result.set(id,next);
+ }
+ return {ok:true,parts:parent.map(p=>p&&'group:'+p._n3===ticket.sourceActor&&result.has(p.sourceId)?result.get(p.sourceId):copy(p))};
+}
+
 // MAINT-SUB01a: build the isolated working packet with the existing project registry.
 // Read-only preparation, no writes, no second renderer, no production route changes.
 import {describeSubassembly} from '../RIG01/subassembly-identity.mjs';
@@ -2330,6 +2399,25 @@ import {prepareSubassembly,ufoServiceOwnership} from '../RIG01/subassembly-workc
  assert.ok(window.AstralJointD07f.pose(JSON.parse(JSON.stringify(result.parts)),result.motion,1).ok);
  assert.equal(prepareSubassembly(own.parts,own.assemblies,own.root+'/missing',entry,'n3-maint-test','Huolto',describeSubassembly).ok,false);
  console.log('MAINT-SUB01a PASS 52-part rotor-only local XYZ working copy, external joint boundary and filtered shared motion, original unchanged');
+ const ticket={sourceActor:owner,workingActor:result.motion.id,sourceIds:result.sourceIds,origin:result.origin,boundary:result.boundary};
+ const snapshot=JSON.stringify(result.parts),same=nativeReturnCandidate(p,result.parts,result.parts,ticket);
+ assert.ok(same.ok,same.reason);assert.deepEqual(same.parts,p);
+ const changed=JSON.parse(snapshot),selected=changed.find(x=>x.sourceId===rotor.sourceId);
+ selected.points[0][0]+=.125;selected.color='#123456';
+ const returned=nativeReturnCandidate(p,result.parts,changed,ticket);
+ assert.ok(returned.ok,returned.reason);
+ const updated=returned.parts.find(x=>x.sourceId===rotor.sourceId);
+ assert.ok(Math.abs(updated.points[0][0]-rotor.points[0][0]-.125)<1e-10);
+ assert.equal(updated.color,'#123456');assert.deepEqual(updated.jointRig,rotor.jointRig);
+ assert.deepEqual(returned.parts.filter(x=>x.sourceId!==rotor.sourceId),p.filter(x=>x.sourceId!==rotor.sourceId));
+ const stale=JSON.parse(before);stale.find(x=>x.sourceId===rotor.sourceId).points[0][0]+=.25;
+ assert.equal(nativeReturnCandidate(stale,result.parts,changed,ticket).reason,'stale-source-geometry');
+ const bad=JSON.parse(snapshot);bad[0].jointRig.parent='unrelated';
+ assert.equal(nativeReturnCandidate(p,result.parts,bad,ticket).ok,false);
+ assert.equal(nativeReturnCandidate(p,result.parts,changed.slice(1),ticket).ok,false);
+ assert.equal(JSON.stringify(p),before);assert.equal(JSON.stringify(result.parts),snapshot);
+ console.log('MAINT-SUB01b3 PASS unchanged native return, local XYZ delta, source joint boundary, unrelated parts, stale source and unsupported topology rejected');
+
 }
 {
  const prepareService=`function prepareUfoService(actorId,subsystem){
