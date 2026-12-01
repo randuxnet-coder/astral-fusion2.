@@ -2503,7 +2503,7 @@ function maintenanceResumeRuntime(deps){
  let reloadRequired=false;
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const fail=reason=>({ok:false,reason});
- async function resume(){
+ async function resume(automatic=false){
   try{
    if(!deps.scope())return fail('workspace-unavailable');
    const j=await deps.journal();
@@ -2517,6 +2517,11 @@ function maintenanceResumeRuntime(deps){
     // The outgoing page is never allowed to acknowledge its own restore.
     if(reloadRequired)return {ok:true,needsReload:true,pending:true};
     return {ok:true,needsReload:false,pending:true,readyToAcknowledge:true};
+   }
+   if(automatic){
+    if(active.id!==j.workId)return fail('maintenance-live-state-conflict');
+    const child=await deps.parent(j.workId);
+    if(!same(deps.snapshot(),child.state))return fail('maintenance-live-state-conflict');
    }
    const result=await deps.restore(doc,{id:j.parentId,name:doc.name},j);
    if(!result.ok)return result;
@@ -2568,4 +2573,48 @@ function maintenanceResumeRuntime(deps){
  active={id:'other-ci'};assert.equal((await fresh.resume()).reason,'maintenance-workspace-conflict');
  active={id:'child-ci'};revision=3;assert.equal((await fresh.resume()).reason,'maintenance-path-conflict');
  console.log('MAINT-SUB01b5a PASS pending journal resume, stale workspace/revision guard, reload-only acknowledgement and exact live snapshot');
+}
+
+// MAINT-SUB01b5c: automatic startup recovery for already committed returns.
+// Do not force a restore over any divergent live state. One page does at most
+// one restore; the next page acknowledges only after the parent has loaded.
+function maintenanceStartupRuntime(deps){
+ let status={phase:'checking'},running=false;
+ async function run(){
+  if(running)return status;
+  running=true;
+  try{
+   if(!deps.scope()){status={phase:'inactive'};return status;}
+   const j=await deps.journal();
+   if(j?.status!=='pending'){status={phase:'idle'};return status;}
+   status={phase:'waiting',ticketId:j.ticketId};
+   for(let i=0;!deps.loaded()&&i<100;i++)await deps.delay();
+   if(!deps.loaded())throw Error('maintenance-editor-not-ready');
+   const r=await deps.resume();
+   if(!r.ok)throw Error(r.reason);
+   if(r.needsReload){status={phase:'reloading',ticketId:j.ticketId};deps.reload();return status;}
+   if(!r.readyToAcknowledge)throw Error('maintenance-return-not-ready');
+   const ack=await deps.ack();
+   if(!ack.ok)throw Error(ack.reason);
+   status={phase:'applied',ticketId:j.ticketId};return status;
+  }catch(e){status={phase:'blocked',reason:String(e.message)};deps.report(status.reason);return status;}
+ }
+ return Object.freeze({run,status:()=>({...status})});
+}
+{
+ const startup="const maintenanceStartup=("+maintenanceStartupRuntime.toString()+")({scope:workingScope,journal:()=>packets.maintenanceReturnStatus(),loaded:()=>!!window.AstralBoard3D?.getStatus().loaded,delay:()=>new Promise(resolve=>setTimeout(resolve,100)),resume:()=>projectAction(()=>maintenanceResume.resume(true)),ack:()=>projectAction(maintenanceResume.acknowledge),reload:()=>location.reload(),report:reason=>{console.warn('Astral maintenance recovery:',reason);note('Huoltopalautus odottaa tarkistusta. Työ säilytetty.','Maintenance return needs review. Work preserved.',true);}});";
+ patch('d16zk-project-library.js',[
+  ["async function newProject(name,approved=false){",startup+"\nasync function newProject(name,approved=false){"],
+  ["maintenanceReturnStatus:()=>packets.maintenanceReturnStatus(),resumeMaintenanceReturn", "maintenanceStartupStatus:maintenanceStartup.status,maintenanceReturnStatus:()=>packets.maintenanceReturnStatus(),resumeMaintenanceReturn"],
+  ["window.AstralProjectLibraryD16ZK=Object.freeze(", "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{void maintenanceStartup.run();},{once:true});else void maintenanceStartup.run();\nwindow.AstralProjectLibraryD16ZK=Object.freeze("]
+ ]);
+}
+{
+ const j={status:'pending',ticketId:'ticket-ci'},calls=[];
+ const deps={scope:()=>true,journal:async()=>j,loaded:()=>true,delay:async()=>{},resume:async()=>({ok:true,needsReload:true}),ack:async()=>{calls.push('ack');return {ok:true};},reload:()=>calls.push('reload'),report:r=>calls.push(r)};
+ assert.equal((await maintenanceStartupRuntime(deps).run()).phase,'reloading');assert.deepEqual(calls,['reload']);
+ assert.equal((await maintenanceStartupRuntime({...deps,resume:async()=>({ok:true,readyToAcknowledge:true})}).run()).phase,'applied');assert.deepEqual(calls,['reload','ack']);
+ assert.equal((await maintenanceStartupRuntime({...deps,resume:async()=>({ok:false,reason:'maintenance-live-state-conflict'})}).run()).phase,'blocked');
+ assert.deepEqual(calls,['reload','ack','maintenance-live-state-conflict']);
+ console.log('MAINT-SUB01b5c PASS startup one-reload contract, exact-state acknowledgement and conflict preservation');
 }

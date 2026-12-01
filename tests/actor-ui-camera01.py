@@ -4543,32 +4543,22 @@ def exercise_rig_native(page, context):
       return {state:candidate.state,parentId,workId,partId,color:target.color};
     }""".replace("FACTORY","("+factory+")",1)
     expected=page.evaluate(stage_live_return,[parent["id"],isolated["id"],work,probe["sourceId"]])
-    # Simulate closing the page after the IDB transaction but before restore.
-    page.reload()
-    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
-    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==expected["workId"]
+    # Manual guards remain covered by b5a and the verified b5b checkpoint.
     blocked=page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])
     assert not blocked["ok"] and "maintenance-return-pending" in blocked["reason"],blocked
     assert not page.evaluate("AstralProjectLibraryD16ZK.acknowledgeMaintenanceReturn()")["ok"]
-    resumed=page.evaluate("AstralProjectLibraryD16ZK.resumeMaintenanceReturn()")
-    assert resumed["ok"] and resumed["needsReload"],resumed
-    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==expected["state"]
-    premature=page.evaluate("AstralProjectLibraryD16ZK.acknowledgeMaintenanceReturn()")
-    assert not premature["ok"] and premature["reason"]=="maintenance-reload-required",premature
+    # Reload after the durable commit, before any manual restore call.
+    # Startup must restore and reload once, then acknowledge the exact parent.
     page.reload()
-    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    page.wait_for_function("window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase==='applied'",timeout=60000)
     assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==expected["parentId"]
     actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
-    service_snapshot_diff("b5b-after-reload",expected["state"],actual)
+    service_snapshot_diff("b5c-auto-reload",expected["state"],actual)
     assert actual==expected["state"]
     assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
-    ready=page.evaluate("AstralProjectLibraryD16ZK.resumeMaintenanceReturn()")
-    assert ready["ok"] and ready["readyToAcknowledge"] and not ready["needsReload"],ready
-    acknowledged=page.evaluate("AstralProjectLibraryD16ZK.acknowledgeMaintenanceReturn()")
-    assert acknowledged["ok"] and not acknowledged["pending"],acknowledged
     assert page.evaluate("async()=> (await AstralProjectLibraryD16ZK.maintenanceReturnStatus()).status")=="applied"
     assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])["ok"]
-    print("MAINT-SUB01b5b PASS actual UFO parent, pending journal interruption, blocked open, live restore, reload-only acknowledgement and exact parent snapshot",flush=True)
+    print("MAINT-SUB01b5c PASS automatic startup resume, actual UFO parent, blocked open, reload and exact acknowledgement",flush=True)
 
 
 def main():
