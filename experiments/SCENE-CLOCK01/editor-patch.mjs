@@ -3059,3 +3059,77 @@ function viewExplosionShiftedMotion(frames,group,build,world,transform,offsets){
 }
 patch('02cz-3d.js',[["window.AstralAnimationBridge=Object.freeze({","window.AstralAnimationBridge=Object.freeze({\n    displayExplosion:(parts,pct)=>explosionDisplay(parts,pct,explosionOffsets),"],["motionAxes:false,whole:true,opacity:100},viewMotionCache=null","motionAxes:false,explosion:0,whole:true,opacity:100},viewExplosion={parts:[],offsets:new Map(),groups:0,shifted:0},viewMotionCache=null"],["window.AstralViewLayers01=Object.freeze({","function viewExplosionShiftedMotion(frames,group,build,world,transform,offsets){\n if(!offsets?.size)return transform?world(build(frames),transform):build(frames);\n const faces=[],markers=[];\n for(const frame of frames){\n  const shift=offsets.get(group+'\\0'+frame.sourceId);\n  let geom=build([frame]);\n  if(transform)geom=world(geom,transform);\n  if(shift)geom=world(geom,p=>p.map((v,k)=>v+shift[k]));\n  for(const f of geom.faces)faces.push(f);\n  for(const m of geom.markers)markers.push(m);\n }\n return {faces,markers};\n}\nwindow.AstralViewLayers01=Object.freeze({\n  explosionStatus:()=>({percent:viewLayerFlags.explosion,groups:viewExplosion.groups,shifted:viewExplosion.shifted}),"],["const motionChanged=!!next.motionAxes!==viewLayerFlags.motionAxes;","const explosion=next.explosion===undefined?viewLayerFlags.explosion:next.explosion;\n   if(!Number.isInteger(explosion)||explosion<0||explosion>100)return false;\n   const motionChanged=!!next.motionAxes!==viewLayerFlags.motionAxes;"],["motionAxes:!!next.motionAxes,whole:next.whole","motionAxes:!!next.motionAxes,explosion,whole:next.whole"],["const b2Visual=","const assembledVisual="],["const firstSkin=Math.floor(strokes.length*cutPercent/101);","viewExplosion=window.AstralAnimationBridge?.displayExplosion?.(assembledVisual,viewLayerFlags.explosion)||{parts:assembledVisual,offsets:new Map(),groups:0,shifted:0};\n  const b2Visual=viewExplosion.parts;\n  const firstSkin=Math.floor(strokes.length*cutPercent/101);"],["function viewMotionCollect(parts,activeIds,cache,describe,build,same,world){","function viewMotionCollect(parts,activeIds,cache,describe,build,same,world,offsets){"],["geometry=world(build(record.frames),record.world);","geometry=viewExplosionShiftedMotion(record.frames,group,build,world,record.world,offsets);"],["geometry=build(result.motionFrames);","geometry=viewExplosionShiftedMotion(result.motionFrames,group,build,world,null,offsets);"],["viewMotionGeometry=viewMotionCollect(b2Visual,bridgeStatus?.active?bridgeStatus.ids:[],viewMotionCache,window.AstralJointD07f.describeMotionFrames,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld);","const offsets=new Map();for(const [i,shift] of viewExplosion.offsets){const p=assembledVisual[i];if(typeof p?._n3==='string'&&typeof p.sourceId==='string')offsets.set(p._n3+'\\0'+p.sourceId,shift);}\n   viewMotionGeometry=viewMotionCollect(assembledVisual,bridgeStatus?.active?bridgeStatus.ids:[],viewMotionCache,window.AstralJointD07f.describeMotionFrames,jointMotionGeometry,viewMotionSamePoints,viewMotionWorld,offsets);"],["?[]:cam01d4Visual(cam01d1Visual(window.AstralAssemblyD12B2?.preview?.(strokes)||strokes))).concat(","?[]:viewLayerFlags.explosion>0?viewExplosion.parts:cam01d4Visual(cam01d1Visual(window.AstralAssemblyD12B2?.preview?.(strokes)||strokes))).concat("]]);
 patch('ui01c.js',[["area.append(opacityLabel,range);","area.append(opacityLabel,range);\n const explodeLabel=el('label',null,tr('Räjäytys','Exploded view')+' '+initial.explosion+' %');explodeLabel.htmlFor='menu-core02-explosion';\n const explode=el('input','menu-core02-explosion');explode.type='range';explode.min='0';explode.max='100';explode.step='1';explode.value=String(initial.explosion);explode.style.cssText='width:100%;min-height:44px';\n explode.oninput=()=>{explodeLabel.textContent=tr('Räjäytys','Exploded view')+' '+explode.value+' %';};\n explode.onchange=()=>{if(!api.set({...api.state(),explosion:Number(explode.value)}))explode.value=String(api.state().explosion);explodeLabel.textContent=tr('Räjäytys','Exploded view')+' '+explode.value+' %';};\n area.append(explodeLabel,explode);"],["magnets:false,motionAxes:false,whole:true,opacity:100});","magnets:false,motionAxes:false,explosion:0,whole:true,opacity:100});"],["range.value='100';opacityLabel.textContent=tr('Peittävyys','Opacity')+' 100 %';","range.value='100';opacityLabel.textContent=tr('Peittävyys','Opacity')+' 100 %';explode.value='0';explodeLabel.textContent=tr('Räjäytys','Exploded view')+' 0 %';"]]);
+
+
+// VIEW-LAYERS01d3: verified parent and explicit magnetic references only.
+// No invented force, gear ratio, joint or cross-instance relation.
+function explosionDependencyGeometry(parts, moved, readAnchors){
+ const faces=[],links=[],groups=new Map(),uids=new Map();
+ const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+ const avg=ps=>[0,1,2].map(k=>ps.reduce((s,p)=>s+p[k],0)/ps.length);
+ const sub=(a,b)=>a.map((v,k)=>v-b[k]),add=(a,b)=>a.map((v,k)=>v+b[k]),mul=(a,n)=>a.map(v=>v*n),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const unit=a=>{const n=Math.hypot(...a);return n>1e-9?mul(a,1/n):null;};
+ const insert=(m,key,value)=>{if(m.has(key))m.set(key,null);else m.set(key,value);};
+ for(const [index,p] of (parts||[]).entries()){
+  if(!Array.isArray(p?.points)||!p.points.length||!p.points.every(valid))continue;
+  const r={p,index,center:avg(p.points)};
+  if(typeof p._b13cUID==='string')insert(uids,p._b13cUID,r);
+  if(typeof p._n3==='string'&&typeof p.jointRig?.id==='string'){
+   if(!groups.has(p._n3))groups.set(p._n3,new Map());
+   insert(groups.get(p._n3),p.jointRig.id,r);
+  }
+ }
+ const arrow=(from,to,c)=>{
+  const d=sub(to,from),len=Math.hypot(...d),u=unit(d);if(!u)return;
+  const w=Math.min(.008,len*.045),side=mul(unit(cross(u,Math.abs(u[1])<.9?[0,1,0]:[1,0,0])),w),up=cross(u,side);
+  const tipBase=add(to,mul(u,-Math.min(.045,len*.3)));
+  const ring=[side,up,mul(side,-1),mul(up,-1)];
+  for(let i=0;i<4;i++){const j=(i+1)%4;const a=add(from,ring[i]),b=add(from,ring[j]),c1=add(tipBase,ring[i]),d1=add(tipBase,ring[j]);faces.push({v:[a,b,c1],c,a:1},{v:[b,d1,c1],c,a:1},{v:[to,add(tipBase,mul(ring[i],2.7)),add(tipBase,mul(ring[j],2.7))],c,a:1});}
+ };
+ const edge=(from,to,kind,a,b,extra={})=>{
+  if(!valid(a)||!valid(b)||from.index===to.index||!moved?.has(from.index)&&!moved?.has(to.index))return;
+  const color=kind==='magnet'?[.34,.66,1]:[.97,.80,.36];
+  links.push({kind,from:from.p.sourceId||from.p._b13cUID||null,to:to.p.sourceId||to.p._b13cUID||null,fromGroup:from.p._n3||null,toGroup:to.p._n3||null,start:a.slice(),end:b.slice(),...extra});
+  arrow(a,b,color);
+ };
+ for(const [group,items] of groups)for(const child of items.values()){
+  if(!child)continue;
+  const rig=child.p.jointRig,parent=items.get(rig.parent);
+  if(!parent)continue;
+  const parentPivot=parent.p.points[parent.p.jointRig.pivotIndex],childPivot=child.p.points[rig.pivotIndex];
+  if(valid(parentPivot)&&valid(childPivot))edge(parent,child,'structure',parentPivot,childPivot,{parentJoint:parent.p.jointRig.id,childJoint:rig.id});
+ }
+ const resolve=(record,ref)=>{
+  if(ref.kind==='canonical'&&typeof readAnchors==='function')return (readAnchors(record.p)||[]).find(a=>a.role===ref.role)?.point;
+  if(Number.isInteger(ref.vertex))return record.p.points[ref.vertex];
+  if(Number.isInteger(ref.segment)&&Number.isFinite(ref.t)&&ref.t>=0&&ref.t<=1){
+   const a=record.p.points[ref.segment],b=record.p.points[ref.segment+1];
+   if(valid(a)&&valid(b))return a.map((v,k)=>v+(b[k]-v)*ref.t);
+  }
+  return null;
+ };
+ for(const [index,p] of (parts||[]).entries()){
+  if(!p?._b13cLink||!Array.isArray(p.points)||!p.points.length||!p.points.every(valid))continue;
+  const child={p,index,center:avg(p.points)};
+  for(const name of ['A','B']){
+   const ref=p._b13cLink[name],target=typeof ref?.uid==='string'?uids.get(ref.uid):null;
+   if(!target)continue;
+   const point=resolve(target,ref);
+   if(valid(point))edge(target,child,'magnet',point,child.center,{role:name});
+  }
+ }
+ return {faces,links};
+}
+{
+ const sample=[{"_n3":"one","sourceId":"root","_b13cUID":"u1","jointRig":{"id":"r","parent":null,"pivotIndex":0},"points":[[0,0,0],[0,1,0]]},{"_n3":"one","sourceId":"child","jointRig":{"id":"c","parent":"r","pivotIndex":0},"points":[[1,0,0]],"_b13cLink":{"A":{"uid":"u1","vertex":1}}},{"_n3":"two","sourceId":"unrelated","jointRig":{"id":"c","parent":"r","pivotIndex":0},"points":[[2,0,0]]}];
+ const before=JSON.stringify(sample),moved=new Map([[0,[0,0,0]],[1,[0,0,0]]]);
+ const result=explosionDependencyGeometry(sample,moved);
+ assert.equal(result.links.length,2);assert.equal(result.faces.length,24);
+ assert.deepEqual(result.links.map(x=>x.kind),['structure','magnet']);
+ assert.deepEqual(result.links[0].start,[0,0,0]);assert.deepEqual(result.links[1].start,[0,1,0]);
+ assert.equal(explosionDependencyGeometry(sample,new Map()).links.length,0);
+ assert.equal(JSON.stringify(sample),before);
+ console.log('VIEW-LAYERS01d3 PASS directed native hierarchy, explicit magnetic reference, no cross-group or fictitious relations');
+}
+patch('02cz-3d.js',[["motionAxes:false,explosion:0,whole:true,opacity:100},viewExplosion=","motionAxes:false,explosion:0,dependencies:false,whole:true,opacity:100},viewDependencyGeometry={faces:[],links:[]},viewExplosion="],["window.AstralViewLayers01=Object.freeze({","function explosionDependencyGeometry(parts, moved, readAnchors){\n const faces=[],links=[],groups=new Map(),uids=new Map();\n const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);\n const avg=ps=>[0,1,2].map(k=>ps.reduce((s,p)=>s+p[k],0)/ps.length);\n const sub=(a,b)=>a.map((v,k)=>v-b[k]),add=(a,b)=>a.map((v,k)=>v+b[k]),mul=(a,n)=>a.map(v=>v*n),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];\n const unit=a=>{const n=Math.hypot(...a);return n>1e-9?mul(a,1/n):null;};\n const insert=(m,key,value)=>{if(m.has(key))m.set(key,null);else m.set(key,value);};\n for(const [index,p] of (parts||[]).entries()){\n  if(!Array.isArray(p?.points)||!p.points.length||!p.points.every(valid))continue;\n  const r={p,index,center:avg(p.points)};\n  if(typeof p._b13cUID==='string')insert(uids,p._b13cUID,r);\n  if(typeof p._n3==='string'&&typeof p.jointRig?.id==='string'){\n   if(!groups.has(p._n3))groups.set(p._n3,new Map());\n   insert(groups.get(p._n3),p.jointRig.id,r);\n  }\n }\n const arrow=(from,to,c)=>{\n  const d=sub(to,from),len=Math.hypot(...d),u=unit(d);if(!u)return;\n  const w=Math.min(.008,len*.045),side=mul(unit(cross(u,Math.abs(u[1])<.9?[0,1,0]:[1,0,0])),w),up=cross(u,side);\n  const tipBase=add(to,mul(u,-Math.min(.045,len*.3)));\n  const ring=[side,up,mul(side,-1),mul(up,-1)];\n  for(let i=0;i<4;i++){const j=(i+1)%4;const a=add(from,ring[i]),b=add(from,ring[j]),c1=add(tipBase,ring[i]),d1=add(tipBase,ring[j]);faces.push({v:[a,b,c1],c,a:1},{v:[b,d1,c1],c,a:1},{v:[to,add(tipBase,mul(ring[i],2.7)),add(tipBase,mul(ring[j],2.7))],c,a:1});}\n };\n const edge=(from,to,kind,a,b,extra={})=>{\n  if(!valid(a)||!valid(b)||from.index===to.index||!moved?.has(from.index)&&!moved?.has(to.index))return;\n  const color=kind==='magnet'?[.34,.66,1]:[.97,.80,.36];\n  links.push({kind,from:from.p.sourceId||from.p._b13cUID||null,to:to.p.sourceId||to.p._b13cUID||null,fromGroup:from.p._n3||null,toGroup:to.p._n3||null,start:a.slice(),end:b.slice(),...extra});\n  arrow(a,b,color);\n };\n for(const [group,items] of groups)for(const child of items.values()){\n  if(!child)continue;\n  const rig=child.p.jointRig,parent=items.get(rig.parent);\n  if(!parent)continue;\n  const parentPivot=parent.p.points[parent.p.jointRig.pivotIndex],childPivot=child.p.points[rig.pivotIndex];\n  if(valid(parentPivot)&&valid(childPivot))edge(parent,child,'structure',parentPivot,childPivot,{parentJoint:parent.p.jointRig.id,childJoint:rig.id});\n }\n const resolve=(record,ref)=>{\n  if(ref.kind==='canonical'&&typeof readAnchors==='function')return (readAnchors(record.p)||[]).find(a=>a.role===ref.role)?.point;\n  if(Number.isInteger(ref.vertex))return record.p.points[ref.vertex];\n  if(Number.isInteger(ref.segment)&&Number.isFinite(ref.t)&&ref.t>=0&&ref.t<=1){\n   const a=record.p.points[ref.segment],b=record.p.points[ref.segment+1];\n   if(valid(a)&&valid(b))return a.map((v,k)=>v+(b[k]-v)*ref.t);\n  }\n  return null;\n };\n for(const [index,p] of (parts||[]).entries()){\n  if(!p?._b13cLink||!Array.isArray(p.points)||!p.points.length||!p.points.every(valid))continue;\n  const child={p,index,center:avg(p.points)};\n  for(const name of ['A','B']){\n   const ref=p._b13cLink[name],target=typeof ref?.uid==='string'?uids.get(ref.uid):null;\n   if(!target)continue;\n   const point=resolve(target,ref);\n   if(valid(point))edge(target,child,'magnet',point,child.center,{role:name});\n  }\n }\n return {faces,links};\n}\nwindow.AstralViewLayers01=Object.freeze({\n  dependencyStatus:()=>({links:viewDependencyGeometry.links.length,faces:viewDependencyGeometry.faces.length}),\n  dependencyMarkers:()=>JSON.parse(JSON.stringify(viewDependencyGeometry.links)),"],["const explosion=next.explosion===undefined?viewLayerFlags.explosion:next.explosion;","const dependencies=next.dependencies===undefined?viewLayerFlags.dependencies:next.dependencies;\n   if(typeof dependencies!=='boolean')return false;\n   const explosion=next.explosion===undefined?viewLayerFlags.explosion:next.explosion;"],["motionAxes:!!next.motionAxes,explosion,whole:next.whole","motionAxes:!!next.motionAxes,explosion,dependencies,whole:next.whole"],["viewMotionGeometry={faces:[],markers:[]};\n  const basementStudy","viewMotionGeometry={faces:[],markers:[]};viewDependencyGeometry={faces:[],links:[]};\n  const basementStudy"],["skinPolygons.push(...viewLayerGeometry.faces);","skinPolygons.push(...viewLayerGeometry.faces);\n  if(viewLayerFlags.dependencies&&viewLayerFlags.explosion>0){viewDependencyGeometry=explosionDependencyGeometry(b2Visual,viewExplosion.offsets,b13c7DisplayAnchors);for(const f of viewDependencyGeometry.faces)skinPolygons.push(f);}"]]);
+patch('ui01c.js',[["['motionAxes','Nivelakselit ja liikerajat','Joint axes and limits'],['magnets'","['motionAxes','Nivelakselit ja liikerajat','Joint axes and limits'],['dependencies','Räjäytyksen riippuvuudet','Exploded dependencies'],['magnets'"],["magnets:false,motionAxes:false,explosion:0,whole:true","magnets:false,motionAxes:false,explosion:0,dependencies:false,whole:true"],["area.append(explodeLabel,explode);","area.append(explodeLabel,explode);area.append(el('p',null,tr('Riippuvuusnuolet: kulta = hierarkia, sininen = magneettiliitos. Nuoli osoittaa riippuvaan osaan.','Dependency arrows: gold = hierarchy, blue = magnetic link. Arrows point to the dependent part.')));"]]);
