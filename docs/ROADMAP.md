@@ -215,6 +215,8 @@ Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tun
 
 ## 5. Hyväksyntä- ja etenemismerkintä
 
+**RIG01c1 välitallennus 01.12.2026 (ei hyväksyntä):** [fa6a746c](https://github.com/randuxnet-coder/astral-fusion2./commit/fa6a746c1ead3bd2178b928d0697a3445b6d2b66) aktiivisessa kehityshaarassa; [CI #580](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46584778506) lähdetarkistukset SUCCESS, integraatio kesken. D07f:n olemassa olevan pose-rajapinnan kautta mekanismikanavan lisäys/muutos/poisto valmistellaan erillisessä XYZ-kopiossa; testit lisätty, VM-tulos vielä tarkistettava. Ei vielä D07g:n varsinaisia säätimiä, kumoa/toista-kytkentää, pivot-/rajasäätöä tai fyysistä hyväksyntää. Viimeinen vihreä palautuspiste 989d4a14. Ei uutta kelloa eikä tuotantoa.
+
 **Varmennettu RIG01b3 01.12.2026:** [989d4a14](https://github.com/randuxnet-coder/astral-fusion2./commit/989d4a14bede3b34d530e0708377ed4f00a4c4e6), [CI #578](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46582496830), #577 ja #169 SUCCESS. RIG01b3 PASS actual D05a save/load, project registry round trip, legacy scene, invalid packet rejection and local recovery preservation (VM-testi). Seuraava RIG01c nykyisen D07f/D07g-työkalun kautta. Palautus c331dbc7. Fyysinen hyväksyntä ja T3 avoinna. Ei tuotantoa.
 
 
