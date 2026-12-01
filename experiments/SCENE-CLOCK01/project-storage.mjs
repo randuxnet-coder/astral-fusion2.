@@ -1,7 +1,7 @@
 // PROJECT-STORE01A — explicit project fields and portable dependencies.
 // Separate project contents from user preferences, unrelated libraries,
 // service handoffs, diagnostics and historical backup/temporary keys.
-export function createProjectStorage(storage, archiveCheck, normalizeMechanisms) {
+export function createProjectStorage(storage, archiveCheck, normalizeMechanisms, normalizeRigSettings) {
   const base=[
     'astral.3d.draft.02cl.v1','astral.animation.scene.d05a.v1',
     'astral.d16l.character.v1','astral.liitutaulu.local-draft.v1',
@@ -37,6 +37,11 @@ export function createProjectStorage(storage, archiveCheck, normalizeMechanisms)
       if(base.slice(0,2).includes(key)&&data.version!==1)throw Error('scene-schema');
       if(key===base[1]&&Array.isArray(data.entries)){
         for(const entry of data.entries){
+          if(entry?.rigOverrides!==undefined){
+            if(typeof normalizeRigSettings!=='function')throw Error('rig-override-validator-unavailable');
+            const result=normalizeRigSettings(entry.rigOverrides);
+            if(!result.ok)throw Error('invalid-rig-overrides:'+result.reason);
+          }
           if(entry?.mechanismTracks!==undefined){
             if(typeof normalizeMechanisms!=='function')throw Error('mechanism-validator-unavailable');
             const result=normalizeMechanisms(entry.mechanismTracks);

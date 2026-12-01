@@ -731,7 +731,7 @@ patch('02cz-3d.js',[
  assert.ok(start>=0&&end>start,'project registry anchors');
  const original=src.slice(start,end);
  patch(name,[[original,
-  'const projectStorage=('+createProjectStorage.toString()+')(localStorage,raw=>{const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));window.Astral3MFD12.archiveSafety(bytes);},('+normalizeMechanismTracks.toString()+'));\nconst BASE_KEYS=projectStorage.base,KEYS=Object.freeze(projectStorage.keys());\n'
+  'const projectStorage=('+createProjectStorage.toString()+')(localStorage,raw=>{const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));window.Astral3MFD12.archiveSafety(bytes);},('+normalizeMechanismTracks.toString()+'),('+normalizeRigOverrides.toString()+'));\nconst BASE_KEYS=projectStorage.base,KEYS=Object.freeze(projectStorage.keys());\n'
  ]]);
  patch(name,[
  ["const state={};\n for(const k of KEYS)state[k]=localStorage.getItem(k);\n return state;","return projectStorage.snapshot();"],
@@ -2017,3 +2017,27 @@ patch('joint-d07f.js',[
  ["prepareMechanismEdit:(parts,entry,edit,time)=>prepareMechanismEdit(parts,entry,edit,time,normalizeMechanismTracks,pose),","prepareMechanismEdit:(parts,entry,edit,time)=>prepareMechanismEdit(parts,entry,edit,time,normalizeMechanismTracks,pose),prepareRigEdit:(parts,entry,edit,time)=>prepareRigEdit(parts,entry,edit,time,p=>poseHierarchy(p,[],rotate),pose,normalizeMechanismTracks),"]
 ]);
 verifyRigEdit(fs.readFileSync(dir+'joint-d07f.js','utf8'));
+ 
+// RIG01c4b1: persist validated scene-local settings through the native D07f pose.
+import {normalizeRigOverrides,applyRigOverrides,prepareSceneRigEdit} from '../RIG01/rig-overrides.mjs';
+import {verifyRigOverrides} from '../RIG01/test-rig-overrides.mjs';
+patch('joint-d07f.js',[
+ ['function pose(parts,entry,time){',[normalizeRigOverrides,applyRigOverrides,prepareSceneRigEdit].map(f=>f.toString()).join('\n')+'\nfunction pose(parts,entry,time){'],
+ ['const explicit=parts.some(p=>p?.jointRig);',`const settings=applyRigOverrides(parts,entry.rigOverrides,normalizeRigOverrides);
+ if(!settings.ok)return settings;
+ const explicit=parts.some(p=>p?.jointRig);`],
+ ['const result=poseHierarchy(parts,[...tracks.map','const result=poseHierarchy(settings.parts,[...tracks.map'],
+ ['for(const c of result.changes)c.p.points=c.points;',`const bySource=new Map(parts.map(p=>[p.sourceId,p]));
+  for(const c of result.changes)bySource.get(c.p.sourceId).points=c.points;`],
+ ["version:'D07f',sanitizeTracks,normalizeMechanismTracks,sample,pose,","version:'D07f',sanitizeTracks,normalizeMechanismTracks,normalizeRigOverrides,applyRigOverrides:(parts,raw)=>applyRigOverrides(parts,raw,normalizeRigOverrides),prepareSceneRigEdit:(parts,entry,edit,time)=>prepareSceneRigEdit(parts,entry,edit,time,normalizeRigOverrides,applyRigOverrides,(p,e,d,t)=>prepareRigEdit(p,e,d,t,q=>poseHierarchy(q,[],rotate),pose,normalizeMechanismTracks)),sample,pose,"]
+]);
+patch('animator-d05a.js',[
+ ['function restoreMechanismTracks(raw){',`function restoreRigOverrides(raw){
+ const checked=window.AstralJointD07f?.normalizeRigOverrides?.(raw);
+ if(checked?.ok)return checked.overrides;
+ console.warn('RIG01: invalid local rig overrides retained, not animated');return raw;
+ }
+ function restoreMechanismTracks(raw){`],
+ ['...(e.mechanismTracks!==undefined?{mechanismTracks:restoreMechanismTracks(e.mechanismTracks)}:{}),','...(e.mechanismTracks!==undefined?{mechanismTracks:restoreMechanismTracks(e.mechanismTracks)}:{}),...(e.rigOverrides!==undefined?{rigOverrides:restoreRigOverrides(e.rigOverrides)}:{}),']
+]);
+verifyRigOverrides(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'),createProjectStorage);
