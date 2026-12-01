@@ -5048,7 +5048,18 @@ def exercise_rig_native(page, context):
     page.evaluate("AstralAnimator.enter()")
     page.evaluate("AstralAnimator.previewAt(0)")
     pivot0=page.evaluate("([id,p])=>AstralAnimationBridge.rigPivotPoint(id,p,0)",[actor,rotor["sourceId"]])
+    # VIEW-LAYERS01c1b: the same paused native rotor and its actual timeline.
+    assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),motionAxes:true})")
+    motion0=page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")
+    assert motion0 and all(m["range"] is None and m["currentPoint"] and not m["limitPoints"] for m in motion0),motion0
+    assert page.evaluate("AstralViewLayers01.motionStatus().faces")>0
     page.evaluate("AstralAnimator.previewAt(1)")
+    motion1=page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")
+    assert len(motion1)==len(motion0),motion1
+    assert any(a["currentPoint"]!=b["currentPoint"] for a,b in zip(motion0,motion1)),(motion0,motion1)
+    assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),motionAxes:false})")
+    assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
+    print("VIEW-LAYERS01c1b PASS actual moving rotor XYZ marker and read-only toggle",flush=True)
     pivot1=page.evaluate("([id,p])=>AstralAnimationBridge.rigPivotPoint(id,p,0)",[actor,rotor["sourceId"]])
     assert pivot0 and pivot1 and pivot0!=pivot1,(pivot0,pivot1)
     page.wait_for_timeout(350)
@@ -5209,6 +5220,13 @@ def exercise_rig_native(page, context):
     whole=page.locator("[data-view-layer='whole']")
     opacity=page.locator("#menu-core02-opacity")
     assert whole.is_checked() and opacity.input_value()=="100"
+    motion_axes=page.locator("[data-view-layer='motionAxes']")
+    assert not motion_axes.is_checked()
+    motion_axes.check()
+    assert page.evaluate("AstralViewLayers01.state().motionAxes")
+    page.locator("#menu-core02-views-reset").click()
+    assert not motion_axes.is_checked()
+    assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
     baseline=page.evaluate("AstralViewLayers01.nativeStatus()")
     assert baseline["faces"]>0 and baseline["wireVertices"]>0 and baseline["alpha"]==1,baseline
     opacity.fill("35")
