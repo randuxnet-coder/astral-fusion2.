@@ -3216,8 +3216,17 @@ function describePlannedPath(entry,at){
   if(!reference||!valid(reference.target))return null;
   samples.push({time,point:reference.target.slice()});
  }
+ // Preserve exact geometric knots for the drawn path. Marker time and point
+ // must instead agree with the native D08b centisecond timeline.
+ const firstTick=Math.ceil(start*100-1e-8),lastTick=Math.floor(end*100+1e-8);
+ const markerSamples=samples.map(sample=>{
+  const time=Math.max(firstTick,Math.min(lastTick,Math.round(sample.time*100)))/100;
+  const reference=frame(entry,time,[0,0,0],0);
+  return reference&&valid(reference.target)?{time,point:reference.target.slice()}:null;
+ });
+ if(markerSamples.some(x=>!x))return null;
  const now=Number.isFinite(at)?frame(entry,at,[0,0,0],0):null;
- return {kind:'planned',reference:'route-target',routeId:entry.routeId,start,end,timed:!!timed,samples,
+ return {kind:'planned',reference:'route-target',routeId:entry.routeId,start,end,timed:!!timed,samples,markerSamples,
   current:now&&valid(now.target)?{time:clamp(at,start,end),point:now.target.slice()}:null};
 }
 patch('route-follow-d07b.js',[["function renderPanel(parent,context){",describePlannedPath.toString()+"\nfunction renderPanel(parent,context){"],["sampleTimed,cleanPoseKeys,samplePoseKeys,cacheSize:","sampleTimed,cleanPoseKeys,samplePoseKeys,describePlannedPath,cacheSize:"]]);
@@ -3232,6 +3241,9 @@ patch('route-follow-d07b.js',[["function renderPanel(parent,context){",describeP
  const equal=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
  equal(trace.samples[0].point,xyz[0]);equal(trace.samples.at(-1).point,xyz[2]);equal(trace.current.point,xyz[1]);
  for(const x of trace.samples)equal(x.point,F.frame(entry,x.time,[0,0,0]).target);
+ assert.ok(trace.samples.some(x=>Math.abs(x.time*100-Math.round(x.time*100))>1e-6));
+ for(const x of trace.markerSamples){assert.ok(Math.abs(x.time*100-Math.round(x.time*100))<1e-8);equal(x.point,F.frame(entry,x.time,[0,0,0]).target);}
+ assert.equal(trace.markerSamples.length,trace.samples.length);
  assert.ok(trace.samples.some(x=>x.time===4));assert.equal(JSON.stringify([route,entry]),before);
  assert.equal(F.describePlannedPath({...entry,followRoute:false},4),null);
  assert.equal(F.describePlannedPath({...entry,routeId:'missing'},4),null);
@@ -3271,6 +3283,8 @@ function plannedRouteDisplayGeometry(records,selectedId,scope='selected'){
   const t=r.trace;
   if(t?.kind!=='planned'||t.reference!=='route-target'||typeof t.routeId!=='string'||!Number.isFinite(t.start)||!Number.isFinite(t.end)||t.end<=t.start||!Array.isArray(t.samples)||t.samples.length<2||t.samples.length>129)continue;
   if(t.samples.some((x,i)=>!valid(x?.point)||!Number.isFinite(x.time)||x.time<t.start-1e-8||x.time>t.end+1e-8||i&&x.time<t.samples[i-1].time))continue;
+  const markerSamples=t.markerSamples??t.samples;
+  if(!Array.isArray(markerSamples)||markerSamples.length!==t.samples.length||markerSamples.some(x=>!valid(x?.point)||!Number.isFinite(x.time)||x.time<t.start-1e-8||x.time>t.end+1e-8))continue;
   const prefix=['planned-route',r.ownerId,t.routeId];
   const sampleCopy=t.samples.map(x=>({time:x.time,point:x.point.slice()}));
   paths.push({id:JSON.stringify(prefix),ownerId:r.ownerId,routeId:t.routeId,kind:'planned',reference:'route-target',samples:sampleCopy});
@@ -3285,7 +3299,7 @@ function plannedRouteDisplayGeometry(records,selectedId,scope='selected'){
   };
   // Sparse time markers; keep endpoints and a bounded set of intermediate samples.
   const every=Math.max(1,Math.ceil((sampleCopy.length-1)/8));
-  for(let i=0;i<sampleCopy.length;i++)if(i===0||i===sampleCopy.length-1||i%every===0)mark(i===0?'start':i===sampleCopy.length-1?'end':'sample',sampleCopy[i],i);
+  for(let i=0;i<sampleCopy.length;i++)if(i===0||i===sampleCopy.length-1||i%every===0)mark(i===0?'start':i===sampleCopy.length-1?'end':'sample',markerSamples[i],i);
   if(valid(t.current?.point)&&Number.isFinite(t.current.time)&&t.current.time>=t.start-1e-8&&t.current.time<=t.end+1e-8)mark('current',t.current,0);
  }
  return {faces,markers,paths};
@@ -3506,3 +3520,21 @@ patch('ui01c.js',[
 patch('d17s-circus.js',[
  ['A.previewAt(0);\n   if(!A.scene().playing)A.play();','A.previewAt(0);\n   window.AstralViewLayers01?.fitDefault?.();\n   if(!A.scene().playing)A.play();']
 ]);
+
+ // VIEW-LAYERS01e3f: exercise the exact generated sequencer and follower together,
+ // not just a synthetic unrounded clock. Preserve the rendered path's exact knots.
+{
+ const route={id:'route:clock-grid',interpolation:'linear',points:[{id:'p0',at:0,xyz:[0,0,0]},{id:'p1',at:2,xyz:[2,0,0]},{id:'p2',at:12,xyz:[2,4,0]}]};
+ const window={AstralRoutesD07a:{get:id=>id===route.id?route:null,coords:id=>id===route.id?route.points.map(p=>p.xyz.slice()):[]}};
+ const document={documentElement:{lang:'fi'}};
+ for(const file of ['sequencer-d08b.js','route-follow-d07b.js'])vm.runInNewContext(fs.readFileSync(dir+file,'utf8'),{window,document});
+ const F=window.AstralRouteFollowerD07b,S=window.AstralSequencerD08b;
+ const entry={id:'group:grid',routeId:route.id,followRoute:true,start:0,routeSeconds:12,turnWithPath:false};
+ const scene={enabled:true,playing:false,mode:'play',time:3,entries:[entry],timeline:{version:1,sections:[{id:'route',duration:12,events:[]},{id:'other',duration:12,events:[]}]}};
+ const trace=F.describePlannedPath(entry,3),geometry=plannedRouteDisplayGeometry([{ownerId:entry.id,trace}],entry.id,'all');
+ assert.ok(trace.samples.some(x=>Math.abs(x.time*100-Math.round(x.time*100))>1e-6));
+ const markers=geometry.markers.filter(m=>m.role==='sample');assert.ok(markers.length>=4);
+ for(const m of markers){const at=guideTimelineTime(m,scene,S,F);assert.equal(at,m.time);const q=F.frame(entry,S.locate(scene.timeline,at).localTime,[0,0,0],0).target;assert.ok(q.every((v,k)=>Math.abs(v-m.point[k])<1e-7));}
+ assert.equal(guideTimelineTime(geometry.markers.find(m=>m.role==='end'),scene,S,F),null);
+ console.log('VIEW-LAYERS01e3f PASS native centisecond time, exact route marker XYZ and section boundary rejection');
+}
