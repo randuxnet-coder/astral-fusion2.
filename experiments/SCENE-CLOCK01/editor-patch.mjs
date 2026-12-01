@@ -2041,3 +2041,54 @@ patch('animator-d05a.js',[
  ['...(e.mechanismTracks!==undefined?{mechanismTracks:restoreMechanismTracks(e.mechanismTracks)}:{}),','...(e.mechanismTracks!==undefined?{mechanismTracks:restoreMechanismTracks(e.mechanismTracks)}:{}),...(e.rigOverrides!==undefined?{rigOverrides:restoreRigOverrides(e.rigOverrides)}:{}),']
 ]);
 verifyRigOverrides(fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'),createProjectStorage);
+ 
+// RIG01c4b2: same D07g controls/history and shared D05a preview for native rig settings.
+patch('joint-d07g.js',[
+ ['return {jointTracks:getTracks(legacy?raw:raw.jointTracks),mechanismTracks:mechanism.tracks};',`const settings=window.AstralJointD07f.normalizeRigOverrides(legacy?undefined:raw.rigOverrides);
+  if(!settings.ok)return null;
+  return {jointTracks:getTracks(legacy?raw:raw.jointTracks),mechanismTracks:mechanism.tracks,...(settings.overrides.length?{rigOverrides:settings.overrides}:{})};`],
+ ['function undo(owner,current){if(!canUndo(owner,current))return null;const h=hist.get(owner),e=h.past.pop();','function undo(owner,current,accept){if(!canUndo(owner,current))return null;const h=hist.get(owner);if(accept&&!accept(historyValue(h.past[h.past.length-1].before,current)))return null;const e=h.past.pop();'],
+ ['function redo(owner,current){if(!canRedo(owner,current))return null;const h=hist.get(owner),e=h.future.pop();','function redo(owner,current,accept){if(!canRedo(owner,current))return null;const h=hist.get(owner);if(accept&&!accept(historyValue(h.future[h.future.length-1].after,current)))return null;const e=h.future.pop();'],
+ ['undo(entry.id,ctx.restoreJointState?entry:entry.jointTracks);','undo(entry.id,ctx.restoreJointState?entry:entry.jointTracks,ctx.validateJointState?state=>ctx.validateJointState(entry.id,state):undefined);'],
+ ['redo(entry.id,ctx.restoreJointState?entry:entry.jointTracks);','redo(entry.id,ctx.restoreJointState?entry:entry.jointTracks,ctx.validateJointState?state=>ctx.validateJointState(entry.id,state):undefined);']
+]);
+patch('animator-d05a.js',[
+ ['function restoreJointState(owner,state){',`function validateJointState(owner,state){
+  const e=getSelectedEntry(),engine=window.AstralJointD07f;
+  if(!e||e.id!==owner||!state||!engine.normalizeRigOverrides(state.rigOverrides).ok||!engine.normalizeMechanismTracks(state.mechanismTracks).ok)return false;
+  const parts=BRIDGE()?.rigParts?.(owner)||[];
+  if(!parts.length)return false;
+  for(const time of new Set([0,120,t])){
+   const copy=parts.map(p=>({...p,points:p.points.map(q=>q.slice())}));
+   if(!engine.pose(copy,{...e,jointTracks:state.jointTracks,mechanismTracks:state.mechanismTracks,rigOverrides:state.rigOverrides},time).ok)return false;
+  }
+  return true;
+ }
+ function restoreJointState(owner,state){`],
+ ['if(!normalized.ok)return false;\n  stop();mechanismPreviewShown=false;',`const settings=window.AstralJointD07f.normalizeRigOverrides(state.rigOverrides);
+  if(!normalized.ok||!settings.ok||!validateJointState(owner,state))return false;
+  stop();mechanismPreviewShown=false;
+  if(settings.overrides.length)e.rigOverrides=settings.overrides;else delete e.rigOverrides;`],
+ ['{...e,mechanismTracks:mechanismPreviewDraft.tracks}:e);','{...e,...(mechanismPreviewDraft.rigOverrides!==undefined?{rigOverrides:mechanismPreviewDraft.rigOverrides}:{mechanismTracks:mechanismPreviewDraft.tracks})}:e);'],
+ ['window.AstralJointD07g?.undo?.(e.id,e);','window.AstralJointD07g?.undo?.(e.id,e,state=>validateJointState(e.id,state));'],
+ ['restoreJointState,cancelMechanismPreview,',`restoreJointState,validateJointState,cancelMechanismPreview,
+   editRig:(owner,edit)=>{
+    const e=getSelectedEntry();if(!e||e.id!==owner||panelMode!=='motion')return {ok:false,reason:'selection'};
+    const r=window.AstralJointD07f.prepareSceneRigEdit(BRIDGE()?.rigParts?.(owner)||[],e,edit,t);
+    if(!r.ok||!r.changed)return r;
+    stop();window.AstralJointD07g.remember(owner,e,{...e,rigOverrides:r.overrides});
+    if(r.overrides.length)e.rigOverrides=r.overrides;else delete e.rigOverrides;
+    save();redraw();renderPane();return r;
+   },
+   previewRig:(owner,edit)=>{
+    const e=getSelectedEntry();if(!e||e.id!==owner||panelMode!=='motion')return {ok:false,reason:'selection'};
+    cancelMechanismPreview();
+    const r=window.AstralJointD07f.prepareSceneRigEdit(BRIDGE()?.rigParts?.(owner)||[],e,edit,t);
+    if(!r.ok)return r;
+    stop();mechanismPreviewDraft={owner,rigOverrides:r.overrides};
+    try{const shown=redraw();mechanismPreviewShown=!!shown?.ok;return mechanismPreviewShown?r:{ok:false,reason:'preview'};}
+    finally{mechanismPreviewDraft=null;if(!mechanismPreviewShown)redraw();}
+   },`]
+]);
+import {verifyRigControlsHistory} from '../RIG01/test-rig-controls-history.mjs';
+verifyRigControlsHistory(fs.readFileSync(dir+'joint-d07g.js','utf8'),fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'));

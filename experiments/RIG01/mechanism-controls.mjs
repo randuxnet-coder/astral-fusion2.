@@ -1,7 +1,9 @@
 // RIG01c2: extend the existing D07g control area. No clock or independent history.
 export function renderMechanismControls(parent,ctx){
  const entry=ctx?.entry?.();if(!entry||!ctx.rigParts||!ctx.editMechanism)return;
- const parts=ctx.rigParts(entry.id)||[];
+ const baseline=ctx.rigParts(entry.id)||[];
+ const effective=window.AstralJointD07f.applyRigOverrides?.(baseline,entry.rigOverrides)||{ok:true,parts:baseline};
+ const parts=effective.parts||baseline;
  if(!parts.length||!parts.every(p=>p.jointRig))return;
  const engine=window.AstralJointD07f,checked=engine.normalizeMechanismTracks(entry.mechanismTracks);
  const tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
@@ -9,7 +11,7 @@ export function renderMechanismControls(parent,ctx){
  const box=node('details',parent);box.className='anim-joint-key-editor';
  node('summary',box,tr('Mekaaniset nivelkanavat','Mechanical joint channels'));
  const note=node('p',box);note.className='anim-note';note.textContent=tr('Käyttää samaa niveltä ja aikajanaa. Vahvistus ei muuta XYZ-perusgeometriaa.','Uses the same joint and timeline. Applying does not alter baseline XYZ geometry.');
- if(!checked.ok){note.textContent=tr('Virheellinen tallennus säilytetään palautusta varten.','Invalid saved data is retained for recovery.');return;}
+ if(!checked.ok||!effective.ok){note.textContent=tr('Virheellinen tallennus säilytetään palautusta varten.','Invalid saved data is retained for recovery.');return;}
  const select=(label,items)=>{const row=node('label',box,label+' '),s=node('select',row);s.setAttribute('aria-label',label);for(const [v,n] of items){const opt=node('option',s,n);opt.value=v;}s.value=items[0]?.[0]??'';return s;};
  const part=select(tr('Osa','Part'),parts.map(p=>[p.sourceId,p.name||p.sourceId]));
  const kind=select(tr('Liiketyyppi','Motion type'),[['spin',tr('Jatkuva kierto','Continuous rotation')],['slide',tr('Liuku','Slide')]]);
@@ -20,6 +22,31 @@ export function renderMechanismControls(parent,ctx){
  const apply=node('button',row,tr('Vahvista liike','Apply motion'));apply.type='button';
  const remove=node('button',row,tr('Poista kanava','Remove channel'));remove.type='button';
  let readTrack=null,previewButton=null;
+ const settings=ctx.editRig?node('details',box):null;
+ if(settings)node('summary',settings,tr('Nivelpiste ja liikerajat','Pivot and movement limits'));
+ const settingsFields=settings?node('div',settings):null;
+ function showSettings(){
+  if(!settingsFields)return;
+  settingsFields.replaceChildren();
+  const p=parts.find(p=>p.sourceId===part.value);if(!p)return;
+  const label=(title)=>node('label',settingsFields,title+' ');
+  const num=(title,v,step='any')=>{const n=node('input',label(title));n.type='number';n.step=step;n.value=v===undefined?'':String(v);n.setAttribute('aria-label',title);n.style.width='6em';return n;};
+  const pivot=num(tr('Nivelpisteen indeksi','Pivot point index'),p.jointRig.pivotIndex,'1');pivot.min='0';pivot.max=String(p.points.length-1);
+  const position=node('output',settingsFields);
+  const showPivot=()=>{const q=p.points[Number(pivot.value)];position.textContent=q?'XYZ: '+q.map(v=>Number(v.toFixed(3))).join(', '):tr('Virheellinen piste','Invalid point');};
+  pivot.oninput=showPivot;showPivot();
+  const a=axis.value,ang=p.jointRig.limits?.[a],lin=p.jointRig.slideLimits?.[a];
+  const low=num(tr('Kiertoraja min °','Rotation min °'),ang?.[0]),high=num(tr('Kiertoraja max °','Rotation max °'),ang?.[1]);
+  const min=num(tr('Liukuraja min','Slide min'),lin?.[0]),max=num(tr('Liukuraja max','Slide max'),lin?.[1]);
+  node('p',settingsFields,tr('Tyhjät rajaparit poistavat kyseisen akselin rajan. Indeksi 0 on osan ensimmäinen XYZ-piste.','Empty range pairs remove the selected axis limit. Index 0 is the first XYZ point.'));
+  const readRange=(lo,hi)=>lo.value.trim()===''&&hi.value.trim()===''?null:[val(lo),val(hi)];
+  const edit=()=>({partId:part.value,changes:{pivotIndex:val(pivot),limits:{[a]:readRange(low,high)},slideLimits:{[a]:readRange(min,max)}}});
+  const result=node('p',settingsFields);result.setAttribute('aria-live','polite');
+  const run=(preview)=>{const r=(preview?ctx.previewRig:ctx.editRig)(entry.id,edit());result.textContent=r?.ok?(preview?tr('Esikatselu · ei tallennettu','Preview · not saved'):tr('Nivelasetukset vahvistettu','Joint settings applied')):tr('Nivelasetukset hylätty. Tarkista rajat ja liikkeet.','Joint settings rejected. Check limits and motions.');};
+  const apply=node('button',settingsFields,tr('Vahvista nivelasetukset','Apply joint settings'));apply.type='button';apply.onclick=()=>run(false);
+  if(ctx.previewRig){const b=node('button',settingsFields,tr('Esikatsele nivelasetukset','Preview joint settings'));b.type='button';b.onclick=()=>run(true);}
+  if(ctx.cancelMechanismPreview){const b=node('button',settingsFields,tr('Peruuta nivelasetusten esikatselu','Cancel joint settings preview'));b.type='button';b.onclick=()=>{ctx.cancelMechanismPreview();result.textContent='';};}
+ }
  if(ctx.previewMechanism&&ctx.cancelMechanismPreview){
   previewButton=node('button',row,tr('Esikatsele','Preview'));previewButton.type='button';
   const cancel=node('button',row,tr('Peruuta esikatselu','Cancel preview'));cancel.type='button';
@@ -32,7 +59,7 @@ export function renderMechanismControls(parent,ctx){
  function show(){
   fields.replaceChildren();const p=parts.find(p=>p.sourceId===part.value),c=current(),k=kind.value,a=axis.value;
   const allowed=k==='spin'?!p?.jointRig?.limits?.[a]:!!p?.jointRig?.slideLimits?.[a];
-  apply.disabled=!allowed;remove.disabled=!c;if(previewButton)previewButton.disabled=!allowed;space.value=c?.space||'local';status.textContent=allowed?'':tr('Valittu akseli ei tue tätä liikettä.','Selected axis does not support this motion.');
+  apply.disabled=!allowed;remove.disabled=!c;if(previewButton)previewButton.disabled=!allowed;space.value=c?.space||'local';showSettings();status.textContent=allowed?'':tr('Valittu akseli ei tue tätä liikettä.','Selected axis does not support this motion.');
   const base=()=>({partId:part.value,kind:kind.value,axis:axis.value,space:space.value});
   if(k==='spin'){
    const rate=number(tr('Nopeus °/s','Rate °/s'),c?.rate??90),phase=number(tr('Vaihe °','Phase °'),c?.phase??0),start=number(tr('Alku s','Start s'),c?.start??0),stop=number(tr('Loppu s (valinnainen)','Stop s (optional)'),c?.stop);
