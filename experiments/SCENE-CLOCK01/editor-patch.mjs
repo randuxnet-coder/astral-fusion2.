@@ -2361,3 +2361,50 @@ import {prepareSubassembly,ufoServiceOwnership} from '../RIG01/subassembly-workc
  ]);
  console.log('MAINT-SUB01a existing project library read-only service packet adapter syntax PASS');
 }
+
+// MAINT-SUB01a-FIX: keep the original project's stored 2D packet byte-for-byte
+// when no content was edited. Freeze outgoing draft writes after successful
+// atomic project restore, before pagehide or a pending debounce can run.
+patch('app.js',[
+  [
+    "function d16zjSaveDraft(){\n try{\n  const packet=d16zhPacket();\n  const body=JSON.stringify({version:1,packet});\n  if(body.length>1900000)throw Error('large-draft');\n  localStorage.setItem(D16ZJ_DRAFT,body);\n  return true;\n }catch(_){return false}\n}\nlet d16zjPending=0;\nfunction d16zjScheduleDraft(){\n clearTimeout(d16zjPending);\n d16zjPending=setTimeout(d16zjSaveDraft,250);\n}",
+    "let d16zjPending=0,d16zjBaseline=null,d16zjReady=false,d16zjSuspended=false;\nfunction d16zjFingerprint(packet){\n return JSON.stringify({...packet,timestamp:null});\n}\nfunction d16zjInitializeDraft(){\n try{\n  d16zjBaseline=d16zjFingerprint(d16zhPacket());\n  d16zjReady=true;\n }catch(_){d16zjReady=false;}\n}\nfunction d16zjSuspendDraft(){\n // The restored project is already in storage; the outgoing DOM is stale.\n d16zjSuspended=true;\n clearTimeout(d16zjPending);\n d16zjPending=0;\n}\nfunction d16zjSaveDraft(){\n if(!d16zjReady||d16zjSuspended)return false;\n try{\n  const packet=d16zhPacket(),fingerprint=d16zjFingerprint(packet);\n  // A reload or pagehide is not a content edit, including an absent draft.\n  if(fingerprint===d16zjBaseline)return true;\n  const body=JSON.stringify({version:1,packet});\n  if(body.length>1900000)throw Error('large-draft');\n  localStorage.setItem(D16ZJ_DRAFT,body);\n  d16zjBaseline=fingerprint;\n  return true;\n }catch(_){return false}\n}\nfunction d16zjScheduleDraft(){\n if(!d16zjReady||d16zjSuspended)return;\n clearTimeout(d16zjPending);\n d16zjPending=setTimeout(d16zjSaveDraft,250);\n}"
+  ],
+  [
+    "save:d16zjSave,saveDraft:d16zjSaveDraft,status:()=>({",
+    "save:d16zjSave,saveDraft:d16zjSaveDraft,suspendDraft:d16zjSuspendDraft,status:()=>({"
+  ],
+  [
+    "setView();setMode('finger');refresh();\nb13c7Rebuild();\n})();",
+    "setView();setMode('finger');refresh();\nb13c7Rebuild();\nd16zjInitializeDraft();\n})();"
+  ]
+]);
+patch('d16zk-project-library.js',[
+ ["projectStorage.restore(doc,workingScope()?working:undefined);}","projectStorage.restore(doc,workingScope()?working:undefined);window.AstralLocalBoardD16ZJ?.suspendDraft?.();}"]
+]);
+{
+ const src=fs.readFileSync(dir+'app.js','utf8');
+ const start=src.indexOf('let d16zjPending=0,d16zjBaseline='),end=src.indexOf('const d16zjStorageStatus=',start);
+ assert.ok(start>=0&&end>start,'draft lifecycle source');
+ const draftKey='astral.liitutaulu.local-draft.v1';
+ let note='parent',serial=0,writes=0,raw=JSON.stringify({version:1,packet:{note,timestamp:'original'}});
+ let scheduled=null;
+ const ctx={assert,D16ZJ_DRAFT:draftKey,d16zhPacket:()=>({note,timestamp:String(++serial)}),
+   localStorage:{setItem:(k,v)=>{assert.equal(k,draftKey);writes++;raw=v;}},
+   setTimeout:fn=>{scheduled=fn;return 1;},clearTimeout:()=>{scheduled=null;}};
+ vm.runInNewContext(src.slice(start,end)+';this.api={initialize:d16zjInitializeDraft,save:d16zjSaveDraft,suspend:d16zjSuspendDraft,schedule:d16zjScheduleDraft};',ctx);
+ const api=ctx.api,initial=raw;
+ api.initialize();assert.equal(api.save(),true);assert.equal(raw,initial);assert.equal(writes,0);
+ note='edited parent';assert.equal(api.save(),true);assert.equal(JSON.parse(raw).packet.note,note);assert.equal(writes,1);
+ assert.equal(api.save(),true);assert.equal(writes,1);
+ note='stale outgoing';api.schedule();const staleCallback=scheduled;assert.equal(typeof staleCallback,'function');
+ raw=JSON.stringify({version:1,packet:{note:'restored other project',timestamp:'kept'}});
+ const restored=raw;api.suspend();assert.equal(scheduled,null);assert.equal(api.save(),false);staleCallback();api.schedule();
+ assert.equal(raw,restored);assert.equal(writes,1);assert.equal(scheduled,null);
+ // A fresh page with no saved draft must not create one just by opening.
+ raw=null;note='';writes=0;
+ const fresh={...ctx};vm.runInNewContext(src.slice(start,end)+';this.api={initialize:d16zjInitializeDraft,save:d16zjSaveDraft};',fresh);
+ fresh.api.initialize();assert.equal(fresh.api.save(),true);assert.equal(raw,null);assert.equal(writes,0);
+ note='new content';assert.equal(fresh.api.save(),true);assert.equal(JSON.parse(raw).packet.note,note);
+ console.log('MAINT-SUB01a-FIX PASS unchanged draft, real edit, outgoing debounce and pagehide blocked, absent draft preserved');
+}
