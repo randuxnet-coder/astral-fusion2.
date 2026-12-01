@@ -13,23 +13,27 @@ export function puppetTextureRuntime(){
   if(!gl||!program)return;
   const uniform=cameraUniform('u_puppetReady');
   gl.uniform1f(uniform,0);
-  if(!faces)return;
-  load();
+  // A complete 1x1 sampler is required even in scenes with no textured faces.
   if(context!==gl){context=gl;texture=null;ready=false;}
-  if(!failed&&image.complete&&image.naturalWidth&&image.naturalHeight){
-   try{
-    gl.activeTexture(gl.TEXTURE0);
-    if(!texture){
-     texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
-     const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
-     try{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);}
-     finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);}
-     for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
-     for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
-    }else gl.bindTexture(gl.TEXTURE_2D,texture);
-    gl.uniform1i(cameraUniform('u_puppetImage'),0);gl.uniform1f(uniform,1);ready=true;frames++;
-   }catch(_){ready=false;failed=true;gl.uniform1f(uniform,0);}
-  }
+  try{
+   gl.activeTexture(gl.TEXTURE0);
+   if(!texture){
+    texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([208,181,141,255]));
+    for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+    for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+   }else gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.uniform1i(cameraUniform('u_puppetImage'),0);
+   if(!faces)return;
+   load();
+   if(!failed&&!ready&&image.complete&&image.naturalWidth&&image.naturalHeight){
+    const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+    try{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);}
+    finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);}
+    ready=true;
+   }
+   if(ready){gl.uniform1f(uniform,1);frames++;}
+  }catch(_){ready=false;failed=true;gl.uniform1f(uniform,0);}
  }
  return Object.freeze({bind,geometry:n=>{faces=n;},status:()=>({ready:ready&&context===gl,failed,faces,frames,asset:'vitruvian-man.webp',width:image?.naturalWidth||0,height:image?.naturalHeight||0})});
 }
