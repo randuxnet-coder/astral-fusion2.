@@ -3220,7 +3220,7 @@ function describePlannedPath(entry,at){
  return {kind:'planned',reference:'route-target',routeId:entry.routeId,start,end,timed:!!timed,samples,
   current:now&&valid(now.target)?{time:clamp(at,start,end),point:now.target.slice()}:null};
 }
-patch('route-follow-d07b.js',[["function renderPanel(parent,context){",describePlannedPath.toString()+"\\nfunction renderPanel(parent,context){"],["sampleTimed,cleanPoseKeys,samplePoseKeys,cacheSize:","sampleTimed,cleanPoseKeys,samplePoseKeys,describePlannedPath,cacheSize:"]]);
+patch('route-follow-d07b.js',[["function renderPanel(parent,context){",describePlannedPath.toString()+"\nfunction renderPanel(parent,context){"],["sampleTimed,cleanPoseKeys,samplePoseKeys,cacheSize:","sampleTimed,cleanPoseKeys,samplePoseKeys,describePlannedPath,cacheSize:"]]);
 {
  const xyz=[[0,0,0],[1,1,0],[2,1,2]],route={id:'route:fixture',interpolation:'linear',points:xyz.map((p,i)=>({id:'p'+i,xyz:p,at:[0,1,4][i]}))};
  const window={AstralRoutesD07a:{get:id=>id===route.id?route:null,coords:id=>id===route.id?route.points.map(p=>p.xyz.slice()):[]}},document={documentElement:{lang:'fi'}};
