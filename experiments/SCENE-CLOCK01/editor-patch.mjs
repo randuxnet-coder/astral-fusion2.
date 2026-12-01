@@ -2687,13 +2687,14 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
    if(pending?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
    const path=await packets.maintenancePath(),top=path.levels[path.levels.length-1];
    if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};
-   const parent=(await packets.get(top.parentId)).doc,baseline=(await packets.get(top.workId)).doc;
-   const live=snapshot(),edited=validate({...baseline,state:live},true);
+   const parent=(await packets.get(top.parentId)).doc,currentWork=(await packets.get(top.workId)).doc;
+   const baseline=await packets.maintenanceBaseline(top.id)||currentWork;
+   const live=snapshot(),edited=validate({...currentWork,state:live},true);
    const proposal=mergeNativePacket(parent,baseline,edited,top,mergeNativeReturn);
    if(!proposal.ok)return proposal;
    const candidate=validate(proposal.packet,true);
    if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot()))return {ok:false,reason:'maintenance-live-state-conflict'};
-   const result=await packets.commitMaintenanceReturn(path.revision,top.id,parent,baseline,candidate,edited);
+   const result=await packets.commitMaintenanceReturn(path.revision,top.id,parent,currentWork,candidate,edited);
    // The committed edited work packet makes guarded startup resume safe.
    // The caller must reload; no acknowledgement is fabricated on this page.
    return {ok:true,...result,needsReload:true};

@@ -155,6 +155,7 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
         const journal=control.get(returnKey);
         journal.onsuccess=()=>{try{
           if(journal.result?.status==='pending')throw Error('maintenance-return-pending');
+          if(current.levels.some(l=>l.baselineVersion===1)||next.levels.some(l=>l.baselineVersion===1))throw Error('maintenance-managed-path');
           check(0);
         }catch(e){fail(e);}};
       }catch(e){fail(e);}};
@@ -172,6 +173,25 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
     return JSON.parse(JSON.stringify(doc));
   };
   const samePacket=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const baselineKey=id=>'maintenance-baseline.v1:'+id;
+  // Immutable entry packet, not the latest saved working packet.
+  async function maintenanceBaseline(ticketId){
+    if(!validId(ticketId))throw Error('invalid-maintenance-ticket');
+    await initialize();
+    return transaction('readonly',['control'],(tx,done,fail)=>{
+      const control=tx.objectStore('control'),read=control.get(serviceKey);
+      read.onsuccess=()=>{try{
+        const path=checkedPath(read.result??emptyPath()),ticket=path.levels.find(l=>l.id===ticketId);
+        if(!ticket)throw Error('maintenance-ticket-not-active');
+        const req=control.get(baselineKey(ticketId));
+        req.onsuccess=()=>{try{
+          if(req.result===undefined){if(ticket.baselineVersion===1)throw Error('maintenance-baseline-missing');done(null);return;}
+          if(ticket.baselineVersion!==1||req.result.workId!==ticket.workId)throw Error('maintenance-baseline-conflict');
+          done(jsonCopy(req.result.doc));
+        }catch(e){fail(e);}};
+      }catch(e){fail(e);}};
+    });
+  }
   async function maintenanceReturnStatus(){
     await initialize();
     return transaction('readonly',['control'],(tx,done)=>{
@@ -235,7 +255,8 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
       read.onsuccess=()=>{try{
         const path=checkedPath(read.result??emptyPath());
         if(path.revision!==expectedRevision)throw Error('maintenance-path-conflict');
-        const next=checkedPath({version:1,revision:path.revision+1,levels:[...path.levels,ticket]});
+        if(path.levels.some(l=>l.baselineVersion!==1))throw Error('maintenance-legacy-path');
+        const next=checkedPath({version:1,revision:path.revision+1,levels:[...path.levels,{...ticket,baselineVersion:1}]});
         const top=next.levels[next.levels.length-1];
         const journal=control.get(returnKey);
         journal.onsuccess=()=>{try{
@@ -250,6 +271,7 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
               count.onsuccess=()=>{try{
                 if(count.result>=maxItems)throw Error('library-full');
                 // add, not put: collision aborts the complete transaction.
+                control.add({workId:top.workId,doc:work},baselineKey(top.id));
                 packetStore.add(work,top.workId);
                 metadata.add({id:top.workId,name:work.name,created:work.created},top.workId);
                 packetStore.put(parent,top.parentId);
@@ -295,11 +317,11 @@ export function createProjectPackets(indexedDB,storage,session,isolated,readLega
           const path=checkedPath(pathReq.result??emptyPath());
           if(path.revision!==revision)throw Error('maintenance-path-conflict');
           if(journal.status!=='pending'&&journal.status!=='applied')throw Error('maintenance-journal-invalid');
-          if(journal.status==='pending')control.put({...journal,status:'applied'},returnKey);
+          if(journal.status==='pending'){control.put({...journal,status:'applied'},returnKey);control.delete(baselineKey(ticketId));}
           done(true);
         }catch(e){fail(e);}};
       }catch(e){fail(e);}};
     });
   }
-  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry});
+  return Object.freeze({initialize,list,get,add,remove,recovery,setRecovery,maintenancePath,changeMaintenancePath,maintenanceReturnStatus,commitMaintenanceReturn,confirmMaintenanceReturn,commitMaintenanceEntry,confirmMaintenanceEntry,maintenanceBaseline});
 }

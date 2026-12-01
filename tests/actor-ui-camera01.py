@@ -4552,11 +4552,22 @@ def exercise_rig_native(page, context):
       check(added.path.levels.length===2&&eq((await store.get('root-ci')).doc,result.edited),'nested entry leaves root intact');
       check(eq((await store.get('entry-work-ci')).doc,next)&&eq((await store.get('entry-leaf-ci')).doc,leaf),'nested packets');
       check(await store.confirmMaintenanceEntry(added.path.revision,nested.id,nested.workId),'nested ack');
+      check(eq(await store.maintenanceBaseline(j.ticketId),result.work),'outer baseline immutable after nested entry');
+      check(eq(await store.maintenanceBaseline(nested.id),leaf),'inner baseline');
+      const merged={...next,state:{fixture:'child after nested return'}};
+      const returned=await store.commitMaintenanceReturn(added.path.revision,nested.id,next,leaf,merged);
+      check(await store.confirmMaintenanceReturn(returned.path.revision,nested.id,nested.parentId),'nested return ack');
+      check(eq(await store.maintenanceBaseline(j.ticketId),result.work),'outer baseline immutable after nested return');
+      check(eq((await store.get(nested.parentId)).doc,merged),'outer current work updated');
+      const outer=await store.commitMaintenanceReturn(returned.path.revision,j.ticketId,result.edited,merged,result.edited);
+      check(await store.confirmMaintenanceReturn(outer.path.revision,j.ticketId,j.parentId),'outer return ack');
+      check((await store.maintenancePath()).levels.length===0,'all levels returned');
       return true;
     }""".replace("FACTORY","("+factory+")",1)
     assert page.evaluate(verify_entry,[scope,entry_result])
     assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==before_service
     print("MAINT-SUB01b7a PASS atomic entry, unfinished parent, durable journal, separate acknowledgement, nested child and unchanged live project",flush=True)
+    print("MAINT-SUB01b8a PASS immutable outer baseline across nested entry and return, current work updated, all levels returned",flush=True)
 
     # MAINT-SUB01b5b: use the actual editor library and its own database.
     # Fixture staging alone uses the storage factory; resume and acknowledge
