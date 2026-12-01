@@ -2008,3 +2008,12 @@ patch('animator-d05a.js',[
 ]);
 import {verifyUnifiedJointHistory} from '../RIG01/test-unified-joint-history.mjs';
 verifyUnifiedJointHistory(fs.readFileSync(dir+'joint-d07g.js','utf8'),fs.readFileSync(dir+'joint-d07f.js','utf8'),fs.readFileSync(dir+'animator-d05a.js','utf8'));
+ 
+// RIG01c4a: validate native joint metadata against the existing hierarchy and channels.
+import {prepareRigEdit} from '../RIG01/rig-edit.mjs';
+import {verifyRigEdit} from '../RIG01/test-rig-edit.mjs';
+patch('joint-d07f.js',[
+ ['function pose(parts,entry,time){',prepareRigEdit.toString()+'\nfunction pose(parts,entry,time){'],
+ ["prepareMechanismEdit:(parts,entry,edit,time)=>prepareMechanismEdit(parts,entry,edit,time,normalizeMechanismTracks,pose),","prepareMechanismEdit:(parts,entry,edit,time)=>prepareMechanismEdit(parts,entry,edit,time,normalizeMechanismTracks,pose),prepareRigEdit:(parts,entry,edit,time)=>prepareRigEdit(parts,entry,edit,time,p=>poseHierarchy(p,[],rotate),pose,normalizeMechanismTracks),"]
+]);
+verifyRigEdit(fs.readFileSync(dir+'joint-d07f.js','utf8'));
