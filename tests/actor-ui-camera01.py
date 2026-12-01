@@ -4563,6 +4563,66 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",parent["id"])["ok"]
     print("MAINT-SUB01b5c PASS automatic startup resume, actual UFO parent, blocked open, reload and exact acknowledgement",flush=True)
 
+    # MAINT-SUB01b6b: stage a fresh real rotor packet and path, then exercise
+    # the production return API. The color edit is injected into the native
+    # persisted draft as a controlled fixture, not a visible touch test.
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    fresh=page.evaluate("id=>AstralProjectLibraryD16ZK.prepareUfoService(id,'rotor')",ufo["id"])
+    assert fresh["ok"],fresh
+    imported=page.evaluate("p=>AstralProjectLibraryD16ZK.importPacket(p)",fresh["packet"])
+    assert imported["ok"],imported
+    assert page.evaluate("id=>AstralProjectLibraryD16ZK.open(id,true)",imported["id"])["ok"]
+    page.reload()
+    page.wait_for_function("window.AstralBoard3D?.getStatus().loaded && window.AstralMenuCore02Skin?.status().active")
+    stage_native="""async ([parentId,workId,w,partId])=>{
+      const create=FACTORY,lib=AstralProjectLibraryD16ZK;
+      const store=create(indexedDB,localStorage,sessionStorage,!!window.AstralPreviewStorageUI03b?.isolated,()=>[],'ci-unused-','ci-unused-recovery',16);
+      const check=(ok,label)=>{if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      const parent=(await store.get(parentId)).doc,baseline=(await store.get(workId)).doc;
+      const key='astral.3d.draft.02cl.v1';
+      check(eq(lib.snapshot(),baseline.state),'baseline live copy');
+      const p=await store.maintenancePath(),ticket={id:'return-native-ci',parentId,workId,origin:w.origin,sourceActor:w.sourceActor,workingActor:w.workingActor,sourceIds:w.sourceIds,boundary:w.boundary};
+      check(!p.levels.length,'empty path');
+      const path=await store.changeMaintenancePath(p.revision,[ticket]);
+      const draft=JSON.parse(baseline.state[key]),target=draft.strokes.find(x=>x.sourceId===partId);
+      check(!!target,'target exists');
+      target.color=target.color==='#2468ac'?'#13579b':'#2468ac';
+      const nextParent=JSON.parse(parent.state[key]);
+      nextParent.strokes.find(x=>x.sourceId===partId&&'group:'+x._n3===w.sourceActor).color=target.color;
+      const expectedParent={...parent.state,[key]:JSON.stringify(nextParent)};
+      const expectedWork={...baseline.state,[key]:JSON.stringify(draft)};
+      const denied=await lib.returnMaintenanceNative(false);
+      check(!denied.ok&&denied.reason==='approval-required','approval');
+      // Deliberately change an unsupported field; rejection must preserve both packets and path.
+      const bad=JSON.parse(JSON.stringify(draft));bad.strokes.pop();
+      localStorage.setItem(key,JSON.stringify(bad));
+      const rejected=await lib.returnMaintenanceNative(true);
+      check(!rejected.ok,'unsupported topology rejected');
+      check(eq((await store.get(parentId)).doc,parent)&&eq((await store.get(workId)).doc,baseline)&&eq(await store.maintenancePath(),path),'rejected return is atomic');
+      localStorage.setItem(key,expectedWork[key]);
+      const returned=await lib.returnMaintenanceNative(true);
+      check(returned.ok&&returned.pending&&returned.needsReload,JSON.stringify(returned));
+      const journal=await store.maintenanceReturnStatus();
+      check(journal.status==='pending'&&eq(journal.previousWork,baseline)&&eq(journal.previousParent,parent),'original packets retained');
+      check(eq((await store.get(workId)).doc.state,expectedWork),'edited work persisted');
+      check(eq((await store.get(parentId)).doc.state,expectedParent),'exact changed parent');
+      check((await store.maintenancePath()).levels.length===0,'path popped');
+      return {parentId,workId,state:expectedParent,partId,color:target.color};
+    }""".replace("FACTORY","("+factory+")",1)
+    native_expected=page.evaluate(stage_native,[parent["id"],imported["id"],fresh,probe["sourceId"]])
+    page.reload()
+    page.wait_for_function("['applied','blocked','idle','inactive'].includes(window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase)",timeout=30000)
+    native_startup=page.evaluate("AstralProjectLibraryD16ZK.maintenanceStartupStatus()")
+    print("MAINT-SUB01b6b DIAG "+json.dumps(native_startup),flush=True)
+    assert native_startup["phase"]=="applied",native_startup
+    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==native_expected["parentId"]
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b6b-native-return",native_expected["state"],actual)
+    assert actual==native_expected["state"]
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
+    print("MAINT-SUB01b6b PASS actual native return API, rejected topology, atomic edited work and exact parent after startup recovery",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
