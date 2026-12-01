@@ -2293,3 +2293,12 @@ patch('02cz-3d.js',[
  ["if(kind==='puppet'){const group='n3-puppet-'+crypto.randomUUID();","if(kind==='ufo'){const group='n3-rig-ufo-'+crypto.randomUUID();parts=("+makeNativeUfo.toString()+")(window.AstralUfoD17A.makeParts().list,group,window.AstralSkin.fit);}else if(kind==='puppet'){const group='n3-puppet-'+crypto.randomUUID();"]
 ]);
 console.log('RIG01e1 native UFO placement adapter syntax PASS; legacy transport unchanged');
+
+// RIG01e2a: a rigid mechanical actor must not inherit the biological idle bob.
+// Only the new native UFO actor is scoped here; the old transport and living actors remain unchanged.
+patch('02cz-3d.js',[
+ ['const {seconds,dx,raise}=travel(entry,actorTime);',`const nativeUfo=entity.indices.every(index=>strokes[index]?.ufoNativeRig===1);
+      const {seconds,dx,raise:clipRaise}=travel(entry,actorTime);
+      const raise=nativeUfo&&entry.clip==='idle'?0:clipRaise;`]
+]);
+console.log('RIG01e2a native UFO idle retains fixed world height; existing route and living actor clips unchanged');

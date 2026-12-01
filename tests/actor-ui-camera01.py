@@ -4290,11 +4290,15 @@ def exercise_rig_native(page, context):
     # The native point API samples actual posed XYZ for this late-index part.
     def pivot_at(p):
         return page.evaluate("([id,part])=>AstralAnimationBridge.rigPivotPoint(id,part,0)",[ufo["id"],p["sourceId"]])
+    # Also verify stationary hull in world coordinates, not only relative leg motion.
+    hull=next(p for p in saved_ufo[len(original):] if p["ufoGroup"]=="hull")
     page.evaluate("AstralAnimator.previewAt(0)")
+    hull_base=pivot_at(hull)
     bases=[pivot_at(p) for p in legs]
     assert all(v and len(v)==3 for v in bases),bases
     page.evaluate("AstralAnimator.previewAt(1)")
     moved=[pivot_at(p) for p in legs]
+    assert pivot_at(hull)==hull_base,{"hull_before":hull_base,"hull_after":pivot_at(hull)}
     for i,(before,after) in enumerate(zip(bases,moved)):
         assert all(abs(a-b-(.06 if i<2 and k==1 else 0))<1e-6 for k,(b,a) in enumerate(zip(before,after))),[i,before,after]
     page.evaluate("AstralAnimator.previewAt(0)")
