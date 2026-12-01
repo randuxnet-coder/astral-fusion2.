@@ -4742,6 +4742,95 @@ def exercise_rig_native(page, context):
     assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
     print("MAINT-SUB01b7c PASS real entry and return APIs, 52-part isolated rotor, unfinished parent preserved and 298-part exact round trip",flush=True)
 
+    # MAINT-SUB01b8c: genuine nested entry/return, using the same runtime.
+    # Controlled edits of native stored geometry, not touch acceptance.
+    def nested_reload(label,expected_id,depth):
+        page.reload()
+        page.wait_for_function("['applied','blocked','idle','inactive'].includes(window.AstralProjectLibraryD16ZK?.maintenanceStartupStatus().phase)",timeout=30000)
+        status=page.evaluate("AstralProjectLibraryD16ZK.maintenanceStartupStatus()")
+        print("MAINT-SUB01b8c DIAG "+label+" "+json.dumps(status),flush=True)
+        assert status["phase"]=="applied",status
+        assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==expected_id
+        path=page.evaluate("AstralProjectLibraryD16ZK.maintenancePath()")
+        assert len(path["levels"])==depth,path
+        if depth:
+            assert path["levels"][-1]["workId"]==expected_id
+        assert page.evaluate("async()=> (await AstralProjectLibraryD16ZK.maintenanceReturnStatus()).status")=="applied"
+        return path
+
+    outer=page.evaluate("""async actor=>{
+      const lib=AstralProjectLibraryD16ZK;
+      const root=lib.snapshot(),rootId=lib.working().id;
+      const entered=await lib.enterUfoMaintenance(actor,'rotor',true);
+      if(!entered.ok||!entered.pending||!entered.needsReload)throw Error(JSON.stringify(entered));
+      return {root,rootId,workId:entered.workId,ticketId:entered.ticketId};
+    }""",ufo["id"])
+    path=nested_reload("outer-entry",outer["workId"],1)
+    assert path["levels"][0]["id"]==outer["ticketId"]
+    inner=page.evaluate("""async outer=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const path=await lib.maintenancePath(),top=path.levels.at(-1),state=lib.snapshot(),draft=JSON.parse(state[key]);
+      if(draft.strokes.length!==52)throw Error('outer rotor count');
+      const leaf=draft.strokes.find(x=>x.jointRig?.parent!==null&&x.points?.length>1);
+      const sibling=draft.strokes.find(x=>x.sourceId!==leaf?.sourceId);
+      if(!leaf||!sibling)throw Error('native part fixture');
+      const denied=await lib.enterNativePartMaintenance(top.workingActor,leaf.sourceId,false);
+      if(denied.ok||denied.reason!=='approval-required')throw Error('nested approval');
+      const bad=await lib.enterNativePartMaintenance(top.workingActor,'missing-part-ci',true);
+      if(bad.ok||JSON.stringify(await lib.maintenancePath())!==JSON.stringify(path))throw Error('invalid leaf changed path');
+      sibling.color=sibling.color==='#1a2b3c'?'#3c2b1a':'#1a2b3c';
+      const edited={...state,[key]:JSON.stringify(draft)};
+      localStorage.setItem(key,edited[key]);
+      const entered=await lib.enterNativePartMaintenance(top.workingActor,leaf.sourceId,true);
+      if(!entered.ok||!entered.pending||!entered.needsReload)throw Error(JSON.stringify(entered));
+      const next=await lib.maintenancePath();
+      if(next.levels.length!==2||next.levels[0].id!==outer.ticketId||next.levels[1].parentId!==outer.workId)throw Error('nested path');
+      return {workId:entered.workId,ticketId:entered.ticketId,leafId:leaf.sourceId,siblingId:sibling.sourceId,parentState:edited};
+    }""",outer)
+    path=nested_reload("inner-entry",inner["workId"],2)
+    assert path["levels"][-1]["id"]==inner["ticketId"]
+    nested_expected=page.evaluate("""async inner=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const state=lib.snapshot(),draft=JSON.parse(state[key]);
+      if(draft.strokes.length!==1||draft.strokes[0].sourceId!==inner.leafId)throw Error('isolated leaf');
+      const leaf=draft.strokes[0],pivot=leaf.points[leaf.jointRig.pivotIndex];
+      if(!pivot.every(x=>x===0)||leaf.jointRig.parent!==null)throw Error('local pivot or detached joint');
+      leaf.color=leaf.color==='#ab34cd'?'#cd34ab':'#ab34cd';
+      const parent=JSON.parse(inner.parentState[key]);
+      parent.strokes.find(x=>x.sourceId===inner.leafId).color=leaf.color;
+      const expected={...inner.parentState,[key]:JSON.stringify(parent)};
+      localStorage.setItem(key,JSON.stringify(draft));
+      const returned=await lib.returnMaintenanceNative(true);
+      if(!returned.ok||!returned.pending||!returned.needsReload||returned.path.levels.length!==1)throw Error(JSON.stringify(returned));
+      return expected;
+    }""",inner)
+    path=nested_reload("inner-return",outer["workId"],1)
+    assert path["levels"][0]["id"]==outer["ticketId"]
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b8c-inner-return",nested_expected,actual)
+    assert actual==nested_expected
+    root_expected=page.evaluate("""async ([outer,inner,actor])=>{
+      const lib=AstralProjectLibraryD16ZK,key='astral.3d.draft.02cl.v1';
+      const state=lib.snapshot(),draft=JSON.parse(state[key]),root=JSON.parse(outer.root[key]);
+      if(draft.strokes.length!==52)throw Error('outer rotor restored');
+      for(const id of [inner.leafId,inner.siblingId]){
+        const source=root.strokes.find(x=>'group:'+x._n3===actor&&x.sourceId===id);
+        const edited=draft.strokes.find(x=>x.sourceId===id);
+        if(!source||!edited)throw Error('root mapping');
+        source.color=edited.color;
+      }
+      const expected={...outer.root,[key]:JSON.stringify(root)};
+      const returned=await lib.returnMaintenanceNative(true);
+      if(!returned.ok||!returned.pending||!returned.needsReload||returned.path.levels.length!==0)throw Error(JSON.stringify(returned));
+      return expected;
+    }""",[outer,inner,ufo["id"]])
+    nested_reload("outer-return",outer["rootId"],0)
+    actual=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    service_snapshot_diff("b8c-outer-return",root_expected,actual)
+    assert actual==root_expected
+    assert page.evaluate("id=>AstralAnimationBridge.rigParts(id).length",ufo["id"])==298
+    print("MAINT-SUB01b8c PASS actual 298-to-52-to-1 nested maintenance, immediate-parent return, two level edits retained and exact root",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
