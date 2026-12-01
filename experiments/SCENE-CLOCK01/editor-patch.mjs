@@ -2619,3 +2619,34 @@ function maintenanceStartupRuntime(deps){
  assert.deepEqual(calls,['reload','ack','maintenance-live-state-conflict']);
  console.log('MAINT-SUB01b5c PASS startup one-reload contract, exact-state acknowledgement and conflict preservation');
 }
+
+// MAINT-SUB01b5c-FIX2: rebuilding an empty derived XYZ sidecar must not
+// manufacture a persisted field in a restored packet that had no sidecar.
+// Retain the native rebuild, including existing nonempty/deletion writes.
+patch('app.js',[
+ ["function b13c7Rebuild(useObjects=null){",
+  "function b13c7PersistRebuild(){\n try{const before=localStorage.getItem(B13C7_KEY);if(before===null&&b13c7Objects.length===0)return true;const next=JSON.stringify({version:1,signature:b9Hash(),objects:b13c7Objects});if(before!==next)localStorage.setItem(B13C7_KEY,next);return true;}catch(_){return false;}\n}\nfunction b13c7Rebuild(useObjects=null){"],
+ ["b13c7Restored=null;\n try{localStorage.setItem(B13C7_KEY,JSON.stringify({version:1,signature:b9Hash(),objects:b13c7Objects}))}catch(_){}\n return b13c7Objects;",
+  "b13c7Restored=null;\n b13c7PersistRebuild();\n return b13c7Objects;"]
+]);
+{
+ const src=fs.readFileSync(dir+'app.js','utf8');
+ const start=src.indexOf('function b13c7PersistRebuild(){'),end=src.indexOf('function b13c7Candidates(',start);
+ assert.ok(start>=0&&end>start,'XYZ sidecar rebuild source');
+ let raw=null,writes=0;
+ const ctx=vm.createContext({
+  B13C7_KEY:'astral.liitutaulu.xyz-objects.v1',b13c7Objects:[],b13c7Restored:null,
+  strokes:[],b9Groups:[],b12Shapes:[],b9Ensure(){},b9Hash:()=>String(ctx.strokes.length),
+  b13c7XYZ:{segments:items=>[{role:'start',point:[items[0][0],items[0][1],0],locked:true}],update2D:(old,anchors)=>old||anchors},
+  window:{},localStorage:{getItem:()=>raw,setItem:(key,value)=>{assert.equal(key,'astral.liitutaulu.xyz-objects.v1');writes++;raw=value;}}
+ });
+ vm.runInContext(src.slice(start,end)+';this.rebuild=b13c7Rebuild;',ctx);
+ ctx.rebuild();ctx.rebuild();assert.equal(raw,null);assert.equal(writes,0);
+ ctx.strokes=[[1,2,3,4]];ctx.b9Groups=[1];ctx.rebuild();
+ assert.equal(JSON.parse(raw).objects.length,1);assert.equal(writes,1);
+ const existing=raw;ctx.rebuild();assert.equal(raw,existing);assert.equal(writes,1);
+ ctx.strokes=[];ctx.b9Groups=[];ctx.rebuild();
+ assert.equal(JSON.parse(raw).objects.length,0);assert.equal(writes,2);
+ ctx.rebuild();assert.equal(writes,2);
+ console.log('MAINT-SUB01b5c-FIX2 PASS absent empty XYZ sidecar preserved, real object saved, no-op rebuild and real deletion');
+}
