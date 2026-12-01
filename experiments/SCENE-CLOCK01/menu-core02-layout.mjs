@@ -20,7 +20,8 @@ export function menuCore02Layout(width,height){
  const margin=Math.max(2,Math.min(standardMargin,Math.floor((height-h-64)/3)));
  // The signature belongs to the lower edge of the approved rabbit image.
  // It uses the existing frame inset, never a separate row or a second layout.
- const left=target(244,184,sideW,Math.max(44,98*s)),right=target(908,184,sideW,Math.max(44,98*s));
+ const left=target(244,184,sideW,Math.max(44,98*s)),right=target(908,184,sideW,Math.max(44,98*s),44);
+ const structure=rect(right.left,0,right.width,44);
  const frame=rect(margin,h,width-2*margin,height-h-margin);
  const canvas=rect(frame.left+margin,frame.top+margin,frame.width-2*margin,frame.height-2*margin);
  // Center exactly under the rabbit. Keep the link below the full nose target.
@@ -33,5 +34,5 @@ export function menuCore02Layout(width,height){
  // Keep the entire owner-key nose target and the original frame untouched.
  const rabbitTop=Math.max(title.top+title.height,iy+94*s);
  const rabbit=rect(x+402*s,rabbitTop,348*s,Math.max(0,Math.min(h,signature.top)-rabbitTop));
- return {header:rect(0,0,width,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left,right,signature,rabbit,nose};
+ return {header:rect(0,0,width,h),image:rect(x,iy,w,ih),scale:s,frame,canvas,title,left,right,structure,signature,rabbit,nose};
 }

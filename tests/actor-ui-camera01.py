@@ -1029,6 +1029,38 @@ def exercise_approved_skin(context, asset):
             assert probe.evaluate("AstralBoard3D.getStatus().camera")==camera_before
             assert world_snapshot(probe)==dismiss_world
             print("OWN01-DISMISS01a PASS same header/root, different opener, actual canvas touch, unchanged camera/world "+str((w,h)),flush=True)
+            # Rakenne shares the exact panel and toolbar registry, not a floating dialog.
+            structure=probe.locator("#menu-core02-structure")
+            assert structure.is_visible()
+            rect=structure.bounding_box()
+            brect=probe.locator("#menu-core02-right").bounding_box()
+            assert rect["width"]>=44 and rect["height"]>=44 and rect["y"]+rect["height"]<=brect["y"]+.1
+            structure.tap()
+            assert probe.locator("#menu-core01-panel").is_visible()
+            assert probe.locator("[data-command='edit.group']").is_visible()
+            assert probe.locator("#menu-core02-config").is_visible()
+            assert probe.locator("dialog[open]").count()==1
+            probe.locator("#menu-core02-left").tap()
+            assert probe.locator("#menu-core01-panel").is_visible()
+            assert probe.locator("#menu-core02-left").get_attribute("aria-expanded")=="true"
+            structure.tap()
+            assert structure.get_attribute("aria-expanded")=="true"
+            structure.tap()
+            probe.wait_for_function("!document.getElementById('menu-core01-panel').open && !document.getElementById('astral-3d-canvas').inert")
+            assert world_snapshot(probe)==dismiss_world
+            if (w,h)==(393,873):
+                structure.click(delay=650)
+                assert probe.locator("#menu-core02-command-add").is_visible()
+                profile=probe.evaluate("AstralMenuCore01.workspaceProfile()")
+                assert "edit.group" in profile["toolbars"]["structure"]
+                legacy=json.loads(json.dumps(profile))
+                del legacy["toolbars"]["structure"]
+                del legacy["toolbars"]["names"]["structure"]
+                normalized=probe.evaluate("p=>AstralMenuCore01.validateWorkspaceProfile(p)",legacy)
+                assert normalized["toolbars"]["structure"]==profile["toolbars"]["structure"]
+                structure.tap()
+                probe.wait_for_function("!document.getElementById('menu-core01-panel').open")
+            print("MAINT-SUB01c1 PASS structure header, shared panel, 44px geometry, toolbar settings and unchanged world "+str((w,h)),flush=True)
             if (w,h)==(393,873):
                 # Long press opens the same settings, without executing a command.
                 probe.locator("#menu-core02-right").click(delay=650)

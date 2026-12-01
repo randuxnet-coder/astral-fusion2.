@@ -4,10 +4,11 @@ export function validateWorkspaceProfile(value,commandIds,rootIds){
  const exact=(v,keys)=>plain(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
  const fail=()=>{throw Error('invalid workspace profile');};
  if(!exact(value,['schema','version','toolbars','rootOrder','hints','pivot','camera'])||value.schema!=='astral.workspace.preferences'||value.version!==1||typeof value.hints!=='boolean'||typeof value.pivot!=='boolean')fail();
- const slots=['left','title','right'],valid=new Set(commandIds),bar={names:{}};
- if(!exact(value.toolbars,[...slots,'names'])||!exact(value.toolbars.names,slots))fail();
+ const legacy=['left','title','right'],slots=[...legacy,'structure'],valid=new Set(commandIds),bar={names:{}};
+ const old=exact(value.toolbars,[...legacy,'names'])&&exact(value.toolbars.names,legacy);
+ if(!old&&(!exact(value.toolbars,[...slots,'names'])||!exact(value.toolbars.names,slots)))fail();
  for(const slot of slots){
-  const ids=value.toolbars[slot],names=value.toolbars.names[slot];
+  const ids=old&&slot==='structure'?['edit.select','edit.group','edit.transform','edit.joints','edit.explode','models.library'].filter(id=>valid.has(id)):value.toolbars[slot],names=old&&slot==='structure'?{}:value.toolbars.names[slot];
   if(!Array.isArray(ids)||ids.length>valid.size||new Set(ids).size!==ids.length||ids.some(id=>!valid.has(id))||!plain(names))fail();
   bar[slot]=ids.slice();bar.names[slot]={};
   for(const [id,n] of Object.entries(names)){
