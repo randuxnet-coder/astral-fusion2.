@@ -70,7 +70,7 @@ export function poseHierarchy(parts, channels, rotate, time=0, describe=false) {
       // Describe only a declared limit or an existing channel, never infer a hinge.
       if(describe&&(motion||limit&&limit[0]!==limit[1]))displayAxes.push({
         axis:name,kind:motion?.kind||'rotate',space:motion?.space||'local',
-        direction:axis.slice(),range:motion?.kind==='spin'?null:limit?limit.slice():null,
+        direction:axis.slice(),reference:(motion?.space==='baseline'?axes[(i+1)%3]:basis[(i+1)%3]).slice(),range:motion?.kind==='spin'?null:limit?limit.slice():null,
         value:motion?.value??0,...(motion?.kind==='spin'?{rate:motion.rate}:{})
       });
       if(!motion?.value)continue;
