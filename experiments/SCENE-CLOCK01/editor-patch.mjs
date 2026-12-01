@@ -3192,3 +3192,54 @@ patch('ui01c.js',[["['motionAxes','Nivelakselit ja liikerajat','Joint axes and l
 }
 patch('02cz-3d.js',[["dependencies:false,whole:true,opacity:100},viewDependencyGeometry=","dependencies:false,dependencyKind:'all',dependencyDepth:'all',explosionScope:'all',whole:true,opacity:100},viewDependencyGeometry="],["displayExplosion:(parts,pct)=>explosionDisplay(parts,pct,explosionOffsets),","displayExplosion:(parts,pct,groupFilter)=>explosionDisplay(parts,pct,explosionOffsets,groupFilter),"],["const dependencies=next.dependencies===undefined?viewLayerFlags.dependencies:next.dependencies;","const dependencyKind=next.dependencyKind??viewLayerFlags.dependencyKind,dependencyDepth=next.dependencyDepth??viewLayerFlags.dependencyDepth,explosionScope=next.explosionScope??viewLayerFlags.explosionScope;\n   if(!['all','structure','magnet'].includes(dependencyKind)||!['all','one','two'].includes(dependencyDepth)||!['all','selected'].includes(explosionScope))return false;\n   const dependencies=next.dependencies===undefined?viewLayerFlags.dependencies:next.dependencies;"],["motionAxes:!!next.motionAxes,explosion,dependencies,whole:next.whole","motionAxes:!!next.motionAxes,explosion,dependencies,dependencyKind,dependencyDepth,explosionScope,whole:next.whole"],["viewExplosion=window.AstralAnimationBridge?.displayExplosion?.(assembledVisual,viewLayerFlags.explosion)","const viewSelectedPart=strokes[selectedObject],viewSelectedGroup=viewSelectedPart?._n3;\n  const viewExplosionGroup=viewLayerFlags.explosionScope==='selected'?(typeof viewSelectedGroup==='string'&&viewSelectedGroup?viewSelectedGroup:''):null;\n  viewExplosion=window.AstralAnimationBridge?.displayExplosion?.(assembledVisual,viewLayerFlags.explosion,viewExplosionGroup)"],["explosionDependencyGeometry(b2Visual,viewExplosion.offsets,b13c7DisplayAnchors);","explosionDependencyGeometry(b2Visual,viewExplosion.offsets,b13c7DisplayAnchors,{kind:viewLayerFlags.dependencyKind,depth:viewLayerFlags.dependencyDepth,selected:assembledVisual.findIndex(p=>p===viewSelectedPart||typeof viewSelectedPart?._b13cUID==='string'&&p?._b13cUID===viewSelectedPart._b13cUID||typeof viewSelectedPart?.sourceId==='string'&&p?.sourceId===viewSelectedPart.sourceId&&p?._n3===viewSelectedPart._n3)});"],["objects.addEventListener('change',()=>{selectedObject=Number(objects.value);","objects.addEventListener('change',()=>{selectedObject=Number(objects.value);if(viewLayerFlags?.explosion>0) {buildGeometry();schedule();}"]]);
 patch('ui01c.js',[["area.append(explodeLabel,explode);","area.append(explodeLabel,explode);\n const viewSelect=(id,field,fi,english,options)=>{const label=el('label',null,tr(fi,english));label.htmlFor=id;const sel=el('select',id);sel.style.cssText='min-height:44px;width:100%';for(const [v,f,e] of options){const opt=el('option',null,tr(f,e));opt.value=v;sel.append(opt);}sel.value=initial[field];sel.onchange=()=>{if(!api.set({...api.state(),[field]:sel.value}))sel.value=api.state()[field];};area.append(label,sel);return sel;};\n const scopeSelect=viewSelect('menu-core02-explosion-scope','explosionScope','Räjäytyksen kohde','Explosion target',[['all','Koko työtila','Whole workspace'],['selected','Valittu kokoonpano','Selected assembly']]);\n const kindSelect=viewSelect('menu-core02-dependency-kind','dependencyKind','Riippuvuustyyppi','Dependency type',[['all','Kaikki määritellyt','All defined'],['structure','Rakenne ja nivelhierarkia','Structure and joint hierarchy'],['magnet','Magneettiliitokset','Magnetic links']]);\n const depthSelect=viewSelect('menu-core02-dependency-depth','dependencyDepth','Riippuvuuksien syvyys valitusta osasta','Dependency depth from selected part',[['all','Kaikki','All'],['one','Suorat','Direct'],['two','Kaksi tasoa','Two levels']]);\n area.append(el('p',null,tr('Valitse osa ennen kohderajausta. Ilman valittua kokoonpanoa rajattu räjäytys ei siirrä osia.','Select a part before limiting the target. Without a selected assembly, scoped explosion moves no parts.')));"],["dependencies:false,whole:true,opacity:100});","dependencies:false,dependencyKind:'all',dependencyDepth:'all',explosionScope:'all',whole:true,opacity:100});"],["explode.value='0';explodeLabel.textContent=","scopeSelect.value='all';kindSelect.value='all';depthSelect.value='all';explode.value='0';explodeLabel.textContent="]]);
+
+
+// VIEW-LAYERS01e1: read-only planned route samples from the existing follower.
+// Explicitly route-target only: no inferred part motion, collision or actual trace.
+function describePlannedPath(entry,at){
+ // This is the authored route reference, not a measured actor/part trajectory.
+ // The existing follower owns interpolation, timing, duration and clamping.
+ if(!hasRoute(entry))return null;
+ const c=compile(entry.routeId),route=V()?.get?.(entry.routeId);
+ if(!c||!route||!Number.isFinite(c.length)||c.length<=EPS)return null;
+ const start=Number.isFinite(entry.start)?entry.start:0;
+ const duration=Number.isFinite(entry.routeSeconds)?clamp(entry.routeSeconds,1,12):12;
+ const end=start+duration;if(!Number.isFinite(end))return null;
+ const timed=route.points.every(p=>Number.isFinite(p.at))&&!!sampleTimed(entry.routeId,0);
+ const fractions=new Set(Array.from({length:65},(_,i)=>i/64));
+ // Retain authored knots too, in particular the corners of a linear route.
+ if(timed){const last=route.points.at(-1).at;for(const p of route.points)fractions.add(clamp(p.at/last,0,1));}
+ else for(const row of c.table){if(row.u===1)fractions.add(clamp(row.arc/c.length,0,1));}
+ const samples=[];
+ for(const u of [...fractions].sort((a,b)=>a-b)){
+  const time=start+duration*u,reference=frame(entry,time,[0,0,0],0);
+  if(!reference||!valid(reference.target))return null;
+  samples.push({time,point:reference.target.slice()});
+ }
+ const now=Number.isFinite(at)?frame(entry,at,[0,0,0],0):null;
+ return {kind:'planned',reference:'route-target',routeId:entry.routeId,start,end,timed:!!timed,samples,
+  current:now&&valid(now.target)?{time:clamp(at,start,end),point:now.target.slice()}:null};
+}
+patch('route-follow-d07b.js',[["function renderPanel(parent,context){",describePlannedPath.toString()+"\\nfunction renderPanel(parent,context){"],["sampleTimed,cleanPoseKeys,samplePoseKeys,cacheSize:","sampleTimed,cleanPoseKeys,samplePoseKeys,describePlannedPath,cacheSize:"]]);
+{
+ const xyz=[[0,0,0],[1,1,0],[2,1,2]],route={id:'route:fixture',interpolation:'linear',points:xyz.map((p,i)=>({id:'p'+i,xyz:p,at:[0,1,4][i]}))};
+ const window={AstralRoutesD07a:{get:id=>id===route.id?route:null,coords:id=>id===route.id?route.points.map(p=>p.xyz.slice()):[]}},document={documentElement:{lang:'fi'}};
+ vm.runInNewContext(fs.readFileSync(dir+'route-follow-d07b.js','utf8'),{window,document});
+ const F=window.AstralRouteFollowerD07b,entry={id:'group:fixture',routeId:route.id,followRoute:true,start:2,routeSeconds:8};
+ const before=JSON.stringify([route,entry]),trace=F.describePlannedPath(entry,4);
+ assert.equal(trace.kind,'planned');assert.equal(trace.reference,'route-target');assert.equal(trace.timed,true);
+ assert.equal(trace.start,2);assert.equal(trace.end,10);assert.ok(trace.samples.length<=129);
+ const equal=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
+ equal(trace.samples[0].point,xyz[0]);equal(trace.samples.at(-1).point,xyz[2]);equal(trace.current.point,xyz[1]);
+ for(const x of trace.samples)equal(x.point,F.frame(entry,x.time,[0,0,0]).target);
+ assert.ok(trace.samples.some(x=>x.time===4));assert.equal(JSON.stringify([route,entry]),before);
+ assert.equal(F.describePlannedPath({...entry,followRoute:false},4),null);
+ assert.equal(F.describePlannedPath({...entry,routeId:'missing'},4),null);
+ for(const p of route.points)delete p.at;
+ const untimed=F.describePlannedPath(entry,100);assert.equal(untimed.timed,false);equal(untimed.current.point,xyz[2]);
+ assert.ok(untimed.samples.some(x=>Math.hypot(...x.point.map((v,i)=>v-xyz[1][i]))<1e-8));
+ route.interpolation='smooth';const smooth=F.describePlannedPath(entry,5);
+ for(const x of smooth.samples)equal(x.point,F.frame(entry,x.time,[0,0,0]).target);
+ assert.equal(F.describePlannedPath(entry,NaN).current,null);
+ console.log('VIEW-LAYERS01e1 PASS native planned route-target sampling, timed/untimed, knots, current time, no invented routes or source edits');
+}
