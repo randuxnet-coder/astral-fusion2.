@@ -1904,6 +1904,21 @@ def exercise_approved_skin(context, asset):
         stats=probe.evaluate("AstralViewLayers01.plannedRouteStatus()")
         assert stats["paths"]==1 and stats["markers"]>=3 and stats["faces"]>0,stats
         probe.locator("#menu-core02-views").click()
+        probe.wait_for_function("!document.getElementById('menu-core01-panel').open")
+        # Capture actual visibility/ownership without bypassing the touch test.
+        print("VIEW-LAYERS01e3c hit diagnostic "+json.dumps(probe.evaluate("""() => {
+          const c=document.getElementById('astral-3d-canvas'),rect=e=>e?.getBoundingClientRect().toJSON();
+          const describe=e=>e?{id:e.id,tag:e.tagName,inert:e.inert,pointerEvents:getComputedStyle(e).pointerEvents}:null;
+          return {owner:AstralMenuCore01.status(),scene:{mode:AstralAnimator.scene().mode,playing:AstralAnimator.scene().playing,time:AstralAnimator.scene().time},
+            camera:AstralBoard3D.getStatus().camera,canvas:rect(c),canvasState:describe(c),
+            panel:rect(document.getElementById('menu-core01-panel')),viewport:[innerWidth,innerHeight],
+            flags:AstralViewLayers01.state(),markers:AstralViewLayers01.plannedRouteMarkers().map(m=>{
+              const p=AstralAnimationBridge.project(m.point);
+              return {role:m.role,time:m.time,xyz:m.point,projected:p,
+                hit:p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?describe(document.elementFromPoint(p.x,p.y)):null,
+                stack:p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?document.elementsFromPoint(p.x,p.y).slice(0,5).map(describe):[]};
+            })};
+        }""")),flush=True)
         guide_hit=probe.wait_for_function("""() => {
           const c=document.getElementById('astral-3d-canvas');
           for(const m of AstralViewLayers01.plannedRouteMarkers()){
