@@ -19,7 +19,7 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 
 ## 2. Nykyinen tilanne
 
-**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c4a nivelpisteiden ja liikerajojen validointi 8eb09871, #588 SUCCESS (lähde, integraatio, T2 skin, VM); palautus 9778cad9. Seuraava RIG01c4b: metadata-asetusten turvallinen UI-, tallennus- ja historiakytkentä. Fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
+**Viimeksi varmennettu tilanne 01.12.2026.** RIG01c4a nivelpisteiden ja liikerajojen validointi 8eb09871, #588 SUCCESS (lähde, integraatio, T2 skin, VM); palautus 9778cad9. RIG01c4b1 kohtauskohtaiset nivelasetukset ja tallennus cc5b0bee, #590 kesken. Seuraavaksi UI ja yhteinen historia. Fyysinen hyväksyntä, T3 ja tuotanto erillisiä. Tämä on varmennettu tilannekuva, ei live-syöte. Tarkista [elävä kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame), [sen CI-ajot](https://github.com/randuxnet-coder/astral-fusion2./actions?query=branch%3Afix%2Factor05c-camera-frame) ja [Issue #2:n loki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen työn jatkamista.
 
 | Tarkistuspiste | Varmennettu tila / seuraava portti |
 |---|---|
@@ -220,6 +220,8 @@ Käyttäjän määrittelemät vaatimukset 28.11.: yksi pupu/hahmo/objekti sijoit
 Testaa lähteen säilyvyys, XYZ-pinnat, raja, deterministisyys, minimiväli, tunnisteet, ryhmät, undo/redo, save/reload, kamera ja valinta. Suunnitelman avoimet yksityiskohdat hyväksytään ennen sovelluskoodia.
 
 ## 5. Hyväksyntä- ja etenemismerkintä
+
+**RIG01c4b1 välitallennus 01.12.2026:** [cc5b0bee](https://github.com/randuxnet-coder/astral-fusion2./commit/cc5b0bee28180aa81cb4e01bd61463b68cc15712), [#590](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46591931530) kesken. Kohtauskohtainen valinnainen rigOverrides D07f/D05a: pivot ja XYZ-liikerajat, alkuperäinen geometria ja rig-identiteetti muuttumattomina; tallennus, palautus ja projektipaketin validointi. VM-testit lisätty, tulos avoin. UI, yhteinen historia, oikea selainrig ja fyysinen testi avoinna. MAINT-SUB01: huoltoon siirron yhteydessä override-viitteiden säilytys varmistettava. Palautus 8eb09871. Ei tuotantoa.
 
 **RIG01c4a varmennettu:** [#588](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46589182939) SUCCESS, lokissa RIG01c4a PASS, c1–c3 PASS ja STAB-TEST01 PASS skin. Lähde/rakennus/T2 skin; T3 ja dice-artifact ohitettu. Ei vielä fyysistä tai metadata-UI-hyväksyntää.
 
