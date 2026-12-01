@@ -5251,9 +5251,34 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralViewLayers01.dependencyStatus().links")>0
     links=page.evaluate("AstralViewLayers01.dependencyMarkers()")
     assert all(len(m["start"])==3 and len(m["end"])==3 for m in links)
+    kind=page.locator("#menu-core02-dependency-kind")
+    depth=page.locator("#menu-core02-dependency-depth")
+    scope=page.locator("#menu-core02-explosion-scope")
+    kind.select_option("structure")
+    structural=page.evaluate("AstralViewLayers01.dependencyMarkers()")
+    assert structural and all(m["kind"]=="structure" for m in structural),structural[:3]
+    kind.select_option("magnet")
+    magnetic=page.evaluate("AstralViewLayers01.dependencyMarkers()")
+    assert all(m["kind"]=="magnet" for m in magnetic)
+    kind.select_option("all")
+    assert page.evaluate("AstralViewLayers01.dependencyMarkers()")==links
+    depth.select_option("one")
+    direct=page.evaluate("AstralViewLayers01.dependencyMarkers()")
+    depth.select_option("two")
+    two=page.evaluate("AstralViewLayers01.dependencyMarkers()")
+    assert len(direct)<=len(two)<=len(links)
+    depth.select_option("all")
+    scope.select_option("selected")
+    scoped=page.evaluate("AstralViewLayers01.explosionStatus()")
+    assert scoped["groups"]<=1 and scoped["shifted"]<=page.evaluate("AstralBoard3D.getStatus().strokes"),scoped
+    scope.select_option("all")
+    assert page.evaluate("AstralViewLayers01.explosionStatus().shifted")>=298
+    assert page.evaluate("AstralViewLayers01.dependencyMarkers()")==links
+    print("VIEW-LAYERS01d5 PASS native dependency filter controls, depth and scope reset",flush=True)
     page.locator("#menu-core02-views-reset").click()
     assert explode.input_value()=="0" and not dep.is_checked()
     assert page.evaluate("AstralViewLayers01.dependencyStatus()")=={"links":0,"faces":0}
+    assert kind.input_value()=="all" and depth.input_value()=="all" and scope.input_value()=="all"
     baseline=page.evaluate("AstralViewLayers01.nativeStatus()")
     assert baseline["faces"]>0 and baseline["wireVertices"]>0 and baseline["alpha"]==1,baseline
     opacity.fill("35")
