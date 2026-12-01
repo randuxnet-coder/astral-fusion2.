@@ -2375,7 +2375,7 @@ function nativeReturnCandidate(parent,baseline,edited,ticket){
 // MAINT-SUB01a: build the isolated working packet with the existing project registry.
 // Read-only preparation, no writes, no second renderer, no production route changes.
 import {describeSubassembly} from '../RIG01/subassembly-identity.mjs';
-import {prepareSubassembly,ufoServiceOwnership} from '../RIG01/subassembly-workcopy.mjs';
+import {prepareSubassembly,ufoServiceOwnership,nativeWorkOwnership} from '../RIG01/subassembly-workcopy.mjs';
 {
  const ufoSource=fs.readFileSync(dir+'ufo-d17a.js','utf8');
  const at=ufoSource.indexOf('function createParts(){'),end=ufoSource.indexOf('function rebind(){',at);
@@ -2391,6 +2391,16 @@ import {prepareSubassembly,ufoServiceOwnership} from '../RIG01/subassembly-workc
  const entry={id:owner,mechanismTracks:[{partId:rotor.sourceId,kind:'spin',axis:'y',rate:90},{partId:strut.sourceId,kind:'slide',axis:'y',keys:[{t:0,distance:0},{t:2,distance:.12}]}]};
  const result=prepareSubassembly(own.parts,own.assemblies,own.root+'/rotor',entry,'n3-maint-test','Huolto – roottori',describeSubassembly);
  assert.ok(result.ok);assert.equal(result.parts.length,52);assert.equal(result.boundary.length,1);
+ const localOwn=nativeWorkOwnership(result.parts,result.motion.id);assert.ok(localOwn);
+ const leaf=localOwn.parts.find(x=>x.sourceId!==rotor.sourceId);
+ const localBefore=JSON.stringify(result.parts);
+ const inner=prepareSubassembly(localOwn.parts,localOwn.assemblies,leaf.assemblyId,result.motion,'n3-maint-inner','Alihuolto',describeSubassembly);
+ assert.ok(inner.ok,inner.reason);assert.equal(inner.parts.length,1);assert.deepEqual(inner.sourceIds,[leaf.sourceId]);
+ assert.deepEqual(inner.parts[0].points[leaf.jointRig.pivotIndex],[0,0,0]);assert.equal(inner.parts[0].jointRig.parent,null);
+ assert.equal(JSON.stringify(result.parts),localBefore);
+ assert.equal(nativeWorkOwnership(inner.parts,inner.motion.id),null);
+ assert.equal(nativeWorkOwnership(result.parts,'group:n3-maint-wrong'),null);
+ console.log('MAINT-SUB01b8b PASS native work ownership, persistent leaf selection, local pivot and unchanged parent');
  assert.equal(result.motion.mechanismTracks.length,1);assert.equal(result.motion.mechanismTracks[0].partId,rotor.sourceId);
  assert.equal(result.parts.find(p=>p.sourceId===rotor.sourceId).jointRig.parent,null);
  assert.deepEqual(result.parts.find(p=>p.sourceId===rotor.sourceId).points[rotor.jointRig.pivotIndex],[0,0,0]);
@@ -2420,19 +2430,23 @@ import {prepareSubassembly,ufoServiceOwnership} from '../RIG01/subassembly-workc
 
 }
 {
- const prepareService=`function prepareUfoService(actorId,subsystem){
+ const prepareService=`function prepareUfoService(actorId,subsystem,partId=null){
   try{
    if(!workingScope()||!workingProject()||window.AstralProjectLibraryD16ZK.busy())return {ok:false,reason:'workspace-unavailable'};
-   if(typeof subsystem!=='string'||subsystem.length>80||!subsystem)return {ok:false,reason:'selection'};
+   const nested=partId!==null;
+   if(nested?typeof partId!=='string'||!partId||partId.length>210:typeof subsystem!=='string'||subsystem.length>80||!subsystem)return {ok:false,reason:'selection'};
    const state=snapshot(),draft=JSON.parse(state['astral.3d.draft.02cl.v1']||'null');
    const scene=JSON.parse(state['astral.animation.scene.d05a.v1']||'null');
    if(!draft||!Array.isArray(draft.strokes)||!Array.isArray(draft.planes))return {ok:false,reason:'draft'};
    const parts=draft.strokes.filter(p=>'group:'+p._n3===actorId);
-   const own=(${ufoServiceOwnership.toString()})(parts,actorId);
-   if(!own)return {ok:false,reason:'native-ufo-required'};
-   const group='n3-maint-'+crypto.randomUUID(),name=(tr('Huolto – ','Maintenance – ')+ (subsystem==='rotor'?tr('UFOn roottori','UFO rotor'):subsystem)).slice(0,56);
+   const own=nested?(${nativeWorkOwnership.toString()})(parts,actorId):(${ufoServiceOwnership.toString()})(parts,actorId);
+   if(!own)return {ok:false,reason:nested?'native-work-required':'native-ufo-required'};
+   const selected=nested?own.parts.find(p=>p.sourceId===partId):null;
+   if(nested&&!selected)return {ok:false,reason:'selection'};
+   const selection=nested?selected.assemblyId:own.root+'/'+subsystem;
+   const group='n3-maint-'+crypto.randomUUID(),name=(nested?tr('Alihuolto – ','Nested maintenance – ')+String(selected.name||selected.ufoPart||partId):tr('Huolto – ','Maintenance – ')+(subsystem==='rotor'?tr('UFOn roottori','UFO rotor'):subsystem)).slice(0,56);
    const sourceEntry=scene?.entries?.find(e=>e.id===actorId);
-   const result=(${prepareSubassembly.toString()})(own.parts,own.assemblies,own.root+'/'+subsystem,sourceEntry,group,name,(${describeSubassembly.toString()}));
+   const result=(${prepareSubassembly.toString()})(own.parts,own.assemblies,selection,sourceEntry,group,name,(${describeSubassembly.toString()}));
    if(!result.ok)return result;
    const planes=draft.planes.filter(p=>result.parts.some(q=>q.plane===p.id));
    if(!planes.length)return {ok:false,reason:'planes'};
@@ -2725,9 +2739,10 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
 // MAINT-SUB01b7b: the same runtime resumes either direction. Stage the
 // existing native UFO work packet and parent snapshot; reload to activate it.
 {
- const entry=`async function enterUfoMaintenance(actorId,subsystem,approved=false){
+ const entry=`async function enterNativePartMaintenance(actorId,partId,approved=false){return enterUfoMaintenance(actorId,null,approved,partId);}
+ async function enterUfoMaintenance(actorId,subsystem,approved=false,partId=null){
   if(!approved)return {ok:false,reason:'approval-required'};
-  const live=snapshot(),prepared=prepareUfoService(actorId,subsystem);
+  const live=snapshot(),prepared=prepareUfoService(actorId,subsystem,partId);
   if(!prepared.ok)return prepared;
   return projectAction(async()=>{try{
    const active=workingProject();
@@ -2735,6 +2750,7 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
    const path=await packets.maintenancePath(),top=path.levels.at(-1),pending=await packets.maintenanceReturnStatus();
    if(pending?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};
    if(top&&top.workId!==active.id)return {ok:false,reason:'maintenance-ticket-not-active'};
+   if(partId!==null&&(!top||top.workingActor!==actorId||!top.sourceIds.includes(partId)||prepared.sourceIds.length!==1||prepared.sourceIds[0]!==partId))return {ok:false,reason:'maintenance-selection-outside-level'};
    const before=(await packets.get(active.id)).doc,actual=await make(before.name);
    if(JSON.stringify(actual.state)!==JSON.stringify(live)||JSON.stringify(snapshot())!==JSON.stringify(live)||workingProject()?.id!==active.id)return {ok:false,reason:'maintenance-live-state-conflict'};
    const parent=validate({...before,state:actual.state,resources:actual.resources},true);
@@ -2746,7 +2762,7 @@ function nativePacketReturn(parent,baseline,edited,ticket,merge){
  }`;
  patch('d16zk-project-library.js',[
   ["async function newProject(name,approved=false){",entry+"\nasync function newProject(name,approved=false){"],
-  ["returnMaintenanceNative,maintenanceStartupStatus:","enterUfoMaintenance,returnMaintenanceNative,maintenanceStartupStatus:"]
+  ["returnMaintenanceNative,maintenanceStartupStatus:","enterUfoMaintenance,enterNativePartMaintenance,maintenancePath:()=>packets.maintenancePath(),returnMaintenanceNative,maintenanceStartupStatus:"]
  ]);
 }
 {

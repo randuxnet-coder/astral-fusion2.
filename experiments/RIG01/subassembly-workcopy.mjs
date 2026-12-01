@@ -42,3 +42,18 @@ export function ufoServiceOwnership(parts,actor){
  });
  return {parts:rows,assemblies:groups,root};
 }
+
+// MAINT-SUB01b8b: local ownership of existing parts in a native work copy.
+// Source IDs, not display names or kinematic parent edges, select a leaf.
+export function nativeWorkOwnership(parts,actor){
+ if(typeof actor!=='string'||!/^group:n3-maint-[a-z0-9-]+$/.test(actor)||!Array.isArray(parts)||parts.length<2||parts.length>1024)return null;
+ const root=actor.slice(6),assemblies=[{id:root,parent:null}],seen=new Set(),rows=[];
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i];
+  if(!p||p._n3!==root||p.ufoNativeRig!==1||typeof p.sourceId!=='string'||!p.sourceId||seen.has(p.sourceId)||!p.jointRig)return null;
+  seen.add(p.sourceId);
+  const id=root+'/leaf-'+i;
+  assemblies.push({id,parent:root});rows.push({...p,assemblyId:id});
+ }
+ return {parts:rows,assemblies,root};
+}
