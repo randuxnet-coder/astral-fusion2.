@@ -5055,6 +5055,47 @@ def exercise_rig_native(page, context):
     assert actual==view_work["root"]
     print("MAINT-SUB01b11 PASS native camera zoom, actual rotor preview at nonzero time, unchanged content and direct root return",flush=True)
 
+    # MAINT-SUB01c2a: same shared panel, real click-driven return and cancel.
+    ui_work=page.evaluate("""async actor=>{
+      const lib=AstralProjectLibraryD16ZK,root=lib.snapshot(),rootId=lib.working().id;
+      const r=await lib.enterUfoMaintenance(actor,'rotor',true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return {root,rootId,workId:r.workId};
+    }""",ufo["id"])
+    nested_reload("ui-maintenance-entry",ui_work["workId"],1)
+    page.locator("#menu-core02-structure").click()
+    root_button=page.locator("[data-maintenance-command='maintenance.root']")
+    root_button.wait_for(state="visible")
+    assert root_button.is_enabled()
+    assert page.locator("dialog[open]").count()==1
+    assert "Kaikki huoltotasot muuttumattomia" in page.locator("#menu-core02-maintenance-detail").inner_text()
+    root_button.click()
+    page.wait_for_function("id=>window.AstralProjectLibraryD16ZK?.working()?.id===id&&AstralProjectLibraryD16ZK.maintenanceStartupStatus().phase==='applied'",arg=ui_work["rootId"],timeout=30000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==ui_work["root"]
+    ui_dirty=page.evaluate("""async actor=>{
+      const r=await AstralProjectLibraryD16ZK.enterUfoMaintenance(actor,'rotor',true);
+      if(!r.ok||!r.needsReload)throw Error(JSON.stringify(r));
+      return r.workId;
+    }""",ufo["id"])
+    nested_reload("ui-dirty-entry",ui_dirty,1)
+    page.evaluate("""()=>{
+      const k='astral.3d.draft.02cl.v1',d=JSON.parse(localStorage.getItem(k));
+      d.strokes[0].color=d.strokes[0].color==='#123456'?'#654321':'#123456';
+      localStorage.setItem(k,JSON.stringify(d));
+    }""")
+    page.locator("#menu-core02-structure").click()
+    page.locator("[data-maintenance-command='maintenance.cancel']").wait_for(state="visible")
+    assert not page.locator("[data-maintenance-command='maintenance.root']").is_enabled()
+    assert "Muutoksia tasoilla" in page.locator("#menu-core02-maintenance-detail").inner_text()
+    page.once("dialog",lambda dialog:dialog.dismiss())
+    page.locator("[data-maintenance-command='maintenance.cancel']").click()
+    assert page.evaluate("AstralProjectLibraryD16ZK.working().id")==ui_dirty
+    page.once("dialog",lambda dialog:dialog.accept())
+    page.locator("[data-maintenance-command='maintenance.cancel']").click()
+    page.wait_for_function("id=>window.AstralProjectLibraryD16ZK?.working()?.id===id&&AstralProjectLibraryD16ZK.maintenanceStartupStatus().phase==='applied'",arg=ui_work["rootId"],timeout=30000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==ui_work["root"]
+    print("MAINT-SUB01c2a PASS visible maintenance path, clean root return, dirty guard, confirmed cancellation, exact root",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
