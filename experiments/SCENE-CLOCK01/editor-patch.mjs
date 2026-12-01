@@ -3243,3 +3243,67 @@ patch('route-follow-d07b.js',[["function renderPanel(parent,context){",describeP
  assert.equal(F.describePlannedPath(entry,NaN).current,null);
  console.log('VIEW-LAYERS01e1 PASS native planned route-target sampling, timed/untimed, knots, current time, no invented routes or source edits');
 }
+
+
+ // VIEW-LAYERS01e2a: native XYZ render-only planned route and shared guide identities.
+function plannedRouteDisplayGeometry(records,selectedId,scope='selected'){
+ const faces=[],markers=[],paths=[];
+ const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+ const add=(a,b)=>a.map((v,k)=>v+b[k]),sub=(a,b)=>a.map((v,k)=>v-b[k]),mul=(a,n)=>a.map(v=>v*n);
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const unit=a=>{const n=Math.hypot(...a);return n>1e-9&&Number.isFinite(n)?mul(a,1/n):null;};
+ const color=[.22,.95,.75],currentColor=[.97,.80,.36];
+ const tube=(a,b,c,width=.003)=>{
+  const u=unit(sub(b,a));if(!u)return;
+  const v=mul(unit(cross(u,Math.abs(u[1])<.9?[0,1,0]:[1,0,0])),width),w=cross(u,v);
+  const ring=[v,w,mul(v,-1),mul(w,-1)];
+  for(let i=0;i<4;i++){const j=(i+1)%4;const p=add(a,ring[i]),q=add(a,ring[j]),r=add(b,ring[i]),s=add(b,ring[j]);faces.push({v:[p,q,r],c,a:1},{v:[q,s,r],c,a:1});}
+ };
+ const dot=(p,c,w)=>{
+  const a=(k,d)=>p.map((v,i)=>v+(i===k?d*w:0)),top=a(1,1),bottom=a(1,-1),ring=[a(0,1),a(2,1),a(0,-1),a(2,-1)];
+  for(let i=0;i<4;i++){const j=(i+1)%4;faces.push({v:[top,ring[i],ring[j]],c,a:1},{v:[bottom,ring[j],ring[i]],c,a:1});}
+ };
+ if(!['selected','all'].includes(scope))return {faces,markers,paths};
+ const ids=new Map();
+ for(const r of records||[]){if(typeof r?.ownerId==='string'&&r.ownerId)ids.set(r.ownerId,(ids.get(r.ownerId)||0)+1);}
+ for(const r of records||[]){
+  if(ids.get(r?.ownerId)!==1||scope==='selected'&&r.ownerId!==selectedId)continue;
+  const t=r.trace;
+  if(t?.kind!=='planned'||t.reference!=='route-target'||typeof t.routeId!=='string'||!Number.isFinite(t.start)||!Number.isFinite(t.end)||t.end<=t.start||!Array.isArray(t.samples)||t.samples.length<2||t.samples.length>129)continue;
+  if(t.samples.some((x,i)=>!valid(x?.point)||!Number.isFinite(x.time)||x.time<t.start-1e-8||x.time>t.end+1e-8||i&&x.time<t.samples[i-1].time))continue;
+  const prefix=['planned-route',r.ownerId,t.routeId];
+  const sampleCopy=t.samples.map(x=>({time:x.time,point:x.point.slice()}));
+  paths.push({id:JSON.stringify(prefix),ownerId:r.ownerId,routeId:t.routeId,kind:'planned',reference:'route-target',samples:sampleCopy});
+  // Bounded dash count per native sample segment, retaining the actual sampled curve.
+  for(let i=1;i<sampleCopy.length;i++){
+   const a=sampleCopy[i-1].point,b=sampleCopy[i].point,d=sub(b,a),n=Math.min(8,Math.max(1,Math.ceil(Math.hypot(...d)/.12)));
+   for(let j=0;j<n;j++)tube(add(a,mul(d,j/n)),add(a,mul(d,(j+.62)/n)),color);
+  }
+  const mark=(role,x,index)=>{
+   const m={id:JSON.stringify([...prefix,role,index]),ownerId:r.ownerId,routeId:t.routeId,kind:'route-time',reference:'route-target',role,time:x.time,point:x.point.slice()};
+   markers.push(m);dot(m.point,role==='current'?currentColor:color,role==='current'?.018:.012);
+  };
+  // Sparse time markers; keep endpoints and a bounded set of intermediate samples.
+  const every=Math.max(1,Math.ceil((sampleCopy.length-1)/8));
+  for(let i=0;i<sampleCopy.length;i++)if(i===0||i===sampleCopy.length-1||i%every===0)mark(i===0?'start':i===sampleCopy.length-1?'end':'sample',sampleCopy[i],i);
+  if(valid(t.current?.point)&&Number.isFinite(t.current.time)&&t.current.time>=t.start-1e-8&&t.current.time<=t.end+1e-8)mark('current',t.current,0);
+ }
+ return {faces,markers,paths};
+}
+{
+ const trace={kind:'planned',reference:'route-target',routeId:'route:test',start:0,end:2,samples:[{time:0,point:[0,0,0]},{time:1,point:[1,0,1]},{time:2,point:[1,1,2]}],current:{time:1,point:[1,0,1]}};
+ const records=[{ownerId:'group:a',trace},{ownerId:'group:b',trace}],before=JSON.stringify(records);
+ const a=plannedRouteDisplayGeometry(records,'group:a');
+ assert.equal(a.paths.length,1);assert.equal(a.markers.length,4);assert.ok(a.faces.length>0&&a.faces.every(f=>f.v.flat().every(Number.isFinite)));
+ assert.deepEqual(a.markers.map(m=>m.role),['start','sample','end','current']);
+ assert.deepEqual(a.markers[3].point,[1,0,1]);assert.equal(a.markers[3].time,1);
+ const all=plannedRouteDisplayGeometry(records,null,'all');
+ assert.equal(all.paths.length,2);assert.equal(new Set(all.markers.map(m=>m.id)).size,all.markers.length);
+ assert.equal(plannedRouteDisplayGeometry(records,null).paths.length,0);
+ assert.equal(plannedRouteDisplayGeometry([records[0],records[0]],'group:a').paths.length,0);
+ assert.equal(plannedRouteDisplayGeometry([{ownerId:'group:a',trace:{...trace,reference:'actual'}}],'group:a').paths.length,0);
+ assert.equal(plannedRouteDisplayGeometry([{ownerId:'group:a',trace:{...trace,samples:[{time:0,point:[NaN,0,0]},trace.samples[2]]}}],'group:a').faces.length,0);
+ assert.equal(JSON.stringify(records),before);
+ assert.deepEqual(plannedRouteDisplayGeometry(records,'group:a').markers,a.markers);
+ console.log('VIEW-LAYERS01e2a PASS planned XYZ display geometry, scoped owner identities, distinct time markers, immutable source');
+}
