@@ -1,7 +1,9 @@
 name: BUG-CAM01 quick checks
 on:
   push:
-    branches: ['fix/bug-cam01', 'fix/release-qa-*', 'fix/actor05c-camera-frame']
+    # CI-OPT04: pilot commits are checked by the existing open PR only.
+    # Base/release branches retain their direct push checks.
+    branches: ['fix/bug-cam01', 'fix/release-qa-*']
   pull_request:
     branches: ['fix/bug-cam01']
   workflow_dispatch:
@@ -14,8 +16,9 @@ on:
           - T2
           - T1
         default: T2
-# New automatic runs supersede obsolete runs only within the same pilot event/ref.
-# Explicitly requested runs stay independent; no production or release concurrency changes.
+# CI-OPT04: one automatic pilot PR lane; newer PR revisions supersede older ones.
+# Explicitly requested T1/T2/T3 runs stay independent. Keep pilot PR #5 open.
+# No production or release concurrency changes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && github.event_name != 'workflow_dispatch' && 'auto' || github.run_id }}
   cancel-in-progress: ${{ (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && github.event_name != 'workflow_dispatch' }}
@@ -191,14 +194,16 @@ jobs:
       - name: CI timing and outcome summary
         if: ${{ always() }}
         run: |
-          echo "### CI-OPT03 / T2" >> "$GITHUB_STEP_SUMMARY"
+          echo "### CI-OPT04 / T2" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Trigger: $GITHUB_EVENT_NAME; run: $GITHUB_RUN_ID; attempt: $GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tested revision: $GITHUB_SHA; PR head: ${{ github.event.pull_request.head.sha }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Build: ${{ steps.build.outcome }} (max 5 min)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Chromium: ${{ steps.chromium.outcome }} (max 8 min)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Editor acceptance: ${{ steps.t2.outcome }} (max 10 min)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Total job limit: 30 min; finished $(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
           echo "See timestamped step logs for actual duration; queue time is separate." >> "$GITHUB_STEP_SUMMARY"
       - name: Export verified dice projects for phone import
-        if: ${{ success() && github.ref == 'refs/heads/fix/actor05c-camera-frame' }}
+        if: ${{ success() && steps.t2.outcome == 'success' && (github.ref == 'refs/heads/fix/actor05c-camera-frame' || (github.event_name == 'pull_request' && github.head_ref == 'fix/actor05c-camera-frame' && github.event.pull_request.head.repo.full_name == github.repository)) }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: astral-dice-projects
