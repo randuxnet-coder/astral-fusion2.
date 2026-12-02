@@ -589,6 +589,44 @@ def exercise_root_labels(context):
             probe.close()
 
 
+def exercise_release_reactor(page, context):
+    # Actual generated reactor, real source mesh and embedded controller.
+    # No fixture, no live external services, isolated browser context only.
+    page.goto(ORIGIN+"/reaktori/", wait_until="domcontentloaded")
+    page.wait_for_function("""() => {
+        const a=window.AstralCP209Maintenance,b=window.AstralServiceGeometryBridge;
+        return !!a && !!b && b.scene().some(o=>o.physical!==false && o.id==='coil' && o.mesh?.positions?.length);
+    }""",timeout=90000)
+    chosen=page.evaluate("""() => {
+        const a=AstralCP209Maintenance,b=AstralServiceGeometryBridge;
+        const initial=a.getStatus();
+        if(initial.count!==0||initial.solverWrites!==0||!initial.oneOriginalCanvas)throw Error('initial reactor invariant');
+        const ids=[...new Set(b.scene().filter(o=>o.physical!==false&&o.id==='coil'&&o.mesh?.positions?.length).map(o=>b.id(o)).filter(Boolean))];
+        if(!ids.length)throw Error('no real coil geometry');
+        const id=ids[0],result=a.open(id);
+        if(!result?.ok)throw Error('real reactor maintenance open: '+JSON.stringify(result));
+        const source=a.readDetachedPart();
+        if(source.id!==id||!source.mesh.length||!source.mesh.every(m=>m.points.length&&m.faces.length))throw Error('empty real source');
+        window.__releaseOriginalPart=JSON.stringify(source);
+        return {id,geometry:source.geometryId,parts:source.mesh.length};
+    }""")
+    page.wait_for_function("AstralCPR2LTest.getStatus().transportReady && !document.getElementById('cp-r2l-transfer').disabled",timeout=90000)
+    page.locator("#cp-r2l-transfer").click()
+    page.wait_for_function("AstralCPR2LTest.getStatus().workspaceVisible && AstralCPR2LTest.getStatus().hasPending")
+    frame=page.frame_locator("#cp-r4c-editor-frame")
+    frame.locator("#cp-r2-inbox").get_by_role("button",name="Luo muokattava 3D-kopio",exact=True).click()
+    frame.locator("#astral-maintenance-project-title").wait_for(state="visible",timeout=90000)
+    page.wait_for_function("!AstralCPR2LTest.getStatus().hasPending")
+    frame.locator("#cp-r4b-return-trigger").click()
+    frame.locator("#cp-r3-return-button").click()
+    page.wait_for_function("AstralCPR2LTest.getStatus().returnReceived && !AstralCPR2LTest.getStatus().embeddedWorkspace",timeout=90000)
+    assert page.evaluate("JSON.stringify(AstralCP209Maintenance.readDetachedPart())===window.__releaseOriginalPart")
+    assert page.evaluate("id=>{const s=AstralCP209Maintenance.getStatus();return s.slot?.id===id&&s.count===1&&s.solverWrites===0&&s.oneOriginalCanvas&&!s.renderDuplication}",chosen["id"])
+    assert page.evaluate("id=>AstralCP209Maintenance.install(id)",chosen["id"])
+    assert page.evaluate("AstralCP209Maintenance.getStatus().count===0 && AstralCP209Maintenance.getStatus().solverWrites===0")
+    print("RELEASE-USER01 PASS actual reactor original coil, embedded editable copy, return ACK, unchanged original and released slot "+json.dumps(chosen),flush=True)
+
+
 def exercise_canonical_maintenance_route(context):
     # The generated CP-R4c controller and CP-R2k module are real, while
     # the source slot and geometry are a synthetic read-only fixture.
@@ -5543,7 +5581,7 @@ def exercise_rig_native(page, context):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
-    parser.add_argument("--case",choices=("all","skin","rig-native","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
+    parser.add_argument("--case",choices=("all","skin","rig-native","release-reactor","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
     args=parser.parse_args()
     root=args.dist.resolve()
     def asset(route):
@@ -5565,7 +5603,9 @@ def main():
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
-                if case=="rig-native":
+                if case=="release-reactor":
+                    exercise_release_reactor(page,context)
+                elif case=="rig-native":
                     exercise_rig_native(page,context)
                 elif case=="skin":
                     exercise_approved_skin(context,asset)
