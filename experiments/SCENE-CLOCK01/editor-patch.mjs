@@ -3957,3 +3957,49 @@ patch('ui01c.js',[
  ["area.append(button('menu-core02-views-reset',tr('Palauta normaali näkymä','Restore normal view'),()=>{api.set(","area.append(button('menu-core02-views-reset',tr('Palauta normaali näkymä','Restore normal view'),()=>{native.setMaintenanceComparison(viewLayerTarget,null);api.set("]
 ]);
 console.log('VIEW-LAYERS01g2 saved baseline pivot comparison drawn in existing native view; full geometry and motion comparison still pending');
+
+ // VIEW-LAYERS01g3a: original geometry from explicit stored native triangles
+ // and edges. A missing triangle is not reconstructed or guessed.
+function maintenanceGhostGeometry(parts){
+ const faces=[],segments=[],missing=[];
+ for(const p of parts||[]){
+  const points=p.points||[],valid=i=>Number.isInteger(i)&&i>=0&&i<points.length&&Array.isArray(points[i])&&points[i].length===3&&points[i].every(Number.isFinite);
+  let count=0;
+  for(const f of p.skin?.faces||[]){
+   if(!Array.isArray(f)||f.length!==3||!f.every(valid))continue;
+   faces.push({v:f.map(i=>points[i].slice()),c:[.65,.68,.72],a:.24});count++;
+  }
+  for(const edge of p.edges||[]){
+   if(!Array.isArray(edge)||edge.length!==2||!edge.every(valid))continue;
+   const a=points[edge[0]],b=points[edge[1]];
+   if(Math.hypot(...b.map((v,k)=>v-a[k]))<1e-8)continue;
+   segments.push({sourceId:p.sourceId,a:a.slice(),b:b.slice()});count++;
+  }
+  if(!count)missing.push(p.sourceId);
+ }
+ return {faces,segments,missing};
+}
+{
+ const p={sourceId:'p',points:[[0,0,0],[1,0,0],[0,1,0]],skin:{faces:[[0,1,2],[0,1,9]]},edges:[[0,1],[0,0]]};
+ const before=JSON.stringify(p),g=maintenanceGhostGeometry([p,{sourceId:'no-topology',points:[[0,0,0]]}]);
+ assert.equal(g.faces.length,1);assert.equal(g.segments.length,1);assert.deepEqual(g.missing,['no-topology']);assert.deepEqual(g.faces[0].v,p.points);assert.equal(JSON.stringify(p),before);
+ console.log('VIEW-LAYERS01g3a PASS original native face/edge geometry, unsupported topology omitted, exact source unchanged');
+}
+patch('d16zk-project-library.js',[
+ ["function compareMaintenanceXYZ(baseline,edited){",maintenanceGhostGeometry.toString()+"\nfunction compareMaintenanceXYZ(baseline,edited){"],
+ ["return {ok:true,rows,changed:rows.filter(r=>r.status!=='unchanged').length,beforeCount:a.size,afterCount:b.size};",
+  "return {ok:true,rows,changed:rows.filter(r=>r.status!=='unchanged').length,beforeCount:a.size,afterCount:b.size,ghost:maintenanceGhostGeometry([...a.values()])};"]
+]);
+patch('02cz-3d.js',[
+ ["function maintenanceDeltaGeometry(rows){","function maintenanceDeltaGeometry(rows,ghost=null){"],
+ ["const old=[.65,.68,.72],now=[.20,.85,.82];","const old=[.65,.68,.72],now=[.20,.85,.82];\n const ghostFaces=ghost?.faces||[];for(const f of ghostFaces)faces.push(f);\n for(const e of ghost?.segments||[])line(e.a,e.b,old,.0025);"],
+ ["geometry:maintenanceDeltaGeometry(record.rows)","geometry:maintenanceDeltaGeometry(record.rows,record.ghost)"],
+ ["markers:r.geometry.markers.length,faces:r.geometry.faces.length","markers:r.geometry.markers.length,faces:r.geometry.faces.length,ghostFaces:r.ghost?.faces?.length||0,ghostEdges:r.ghost?.segments?.length||0,missing:r.ghost?.missing?.length||0"],
+ ["maintenanceComparisonStatus:viewMaintenanceStatus,","maintenanceComparisonStatus:viewMaintenanceStatus,\n  maintenanceComparisonRows:target=>viewMaintenanceCurrent(viewMaintenanceCompare[target])?JSON.parse(JSON.stringify(viewMaintenanceCompare[target].rows)):[],"]
+]);
+patch('ui01c.js',[
+ ["Tallennetut nivelpisteet: harmaa alkuperäinen, turkoosi muutettu. Näkyy lepotilassa ilman räjäytystä.","Harmaa haamukuva on alkuperäinen tallennettu geometria; turkoosi näyttää nivelpisteen muutoksen. Piilota Kokonaisuus nähdäksesi alkuperäisen erikseen. Näkyy lepotilassa ilman räjäytystä."],
+ ["Saved joint points: grey original, turquoise changed. Visible at rest without exploded view.","Grey ghost is the original saved geometry; turquoise shows joint-point changes. Hide Whole model to see the original separately. Visible at rest without exploded view."],
+ ["+r.markers:r?tr('Vertailu vanhentunut, päivitä.'","+r.markers+' · '+tr('Alkuperäisiä pintoja: ','Original faces: ')+r.ghostFaces+' · '+tr('Särmiä: ','Edges: ')+r.ghostEdges+(r.missing?' · '+tr('Puuttuva pintatieto osissa: ','Missing topology in parts: ')+r.missing:''):r?tr('Vertailu vanhentunut, päivitä.'"]
+]);
+console.log('VIEW-LAYERS01g3a native baseline ghost and changed geometry comparison; browser acceptance pending');
