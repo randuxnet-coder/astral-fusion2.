@@ -99,6 +99,7 @@ def committed_group_trial(page, context):
     before = page.evaluate(stored)
     group_id = before[0]['_n3']
     assert group_id.startswith('n3-')
+    assert not page.evaluate("(uid) => AstralChalkboardXYZ3D.hasLineDraftSource(uid)",source["uid"])
     owners = page.evaluate(READ)['owners']
     assert any(owner['id'] == 'group:'+group_id for owner in owners)
     steps = page.evaluate(undo_count)
@@ -209,6 +210,7 @@ def committed_group_trial(page, context):
     assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A2 separate project',true)").get('ok')
     page.wait_for_function(READY)
     assert page.evaluate(READ)['project']!=step['project']
+    assert not page.evaluate("(uid) => AstralChalkboardXYZ3D.hasLineDraftSource(uid)",source["uid"])
     assert page.evaluate(receipts)==[]
     open_tool()
     expect(picks).to_have_count(0)
@@ -290,6 +292,29 @@ def chain_trial(page):
     assert page.locator('dialog[open]').count()==1
     assert page.evaluate('window.AstralActorUiCamera01.status().drawArmed') is False
 
+def ai_trial(page):
+    draft=page.locator('#astral-a2-ai-example')
+    name=page.locator('#astral-a2-name')
+    shape=page.locator('#astral-a2-ai-shape-0')
+    cancel=page.locator('#astral-a2-cancel')
+    own=page.get_by_role('button',name='Muokkaa: Paikallinen AI-koe',exact=True)
+    before=page.evaluate(SNAPSHOT)
+    for retain in [False, True]:
+        draft.tap()
+        expect(page.get_by_role('heading',name='Työkalueditori')).to_be_visible()
+        expect(shape).to_have_value('cube')
+        name.fill('Paikallinen AI-koe')
+        shape.select_option('sphere')
+        if retain:
+            page.locator('#astral-a2-keep').tap()
+            own.tap()
+            expect(shape).to_have_value('sphere')
+        cancel.tap()
+        expect(own).to_have_count(int(retain))
+        assert page.evaluate(SNAPSHOT)==before
+    assert page.evaluate(READ)['revision'] is None
+    assert page.evaluate('AstralActorUiCamera01.status().drawArmed') is False
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     context=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI",service_workers="block")
@@ -307,6 +332,7 @@ with sync_playwright() as p:
     catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
     expect(page.locator('#astral-a2-create')).to_have_count(0)
+    expect(page.locator('#astral-a2-ai-example')).to_have_count(0)
     page.locator('#astral-a1-catalog-back').tap()
     expect(catalog).to_be_focused()
     page.keyboard.press('Escape')
@@ -338,6 +364,7 @@ with sync_playwright() as p:
     page.locator('#astral-a1-catalog-group').select_option('draft')
     expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(4)
     chain_trial(page)
+    ai_trial(page)
     other_trials(page)
     transform_trial(page)
     expect(page.locator('#astral-a1-catalog-detail')).to_contain_text('Ei suoritettavissa.')
@@ -384,6 +411,7 @@ with sync_playwright() as p:
     assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
     assert page.locator('dialog[open]').count()==1
     chain_trial(page)
+    ai_trial(page)
     other_trials(page)
     transform_trial(page)
     page.keyboard.press('Escape')
@@ -408,6 +436,7 @@ with sync_playwright() as p:
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
     assert page.locator('#astral-a1-catalog-open').count()==0
+    assert page.locator('#astral-a2-ai-example').count()==0
     print("Native demo scope blocked PASS",flush=True)
     demo.close()
     browser.close()

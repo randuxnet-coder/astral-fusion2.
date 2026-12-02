@@ -33,8 +33,9 @@ const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
-const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'');
+const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'');
 const lineDraft=readModule('./line-draft.mjs');
+const sessionAI=readModule('./session-ai-draft.mjs').replace("import {parameterCatalog} from './parameter-draft.mjs';",'');
 const engine='dist/liitutaulu/02cz-3d.js';
 const engineCode=fs.readFileSync(engine,'utf8');
 const lineAnchor='window.AstralChalkboardXYZ3D=Object.freeze({';
@@ -64,6 +65,7 @@ const helpers=`const a1Catalog=(()=>{
  ${parameters}
  ${catalog}
  ${lineDraft}
+ ${sessionAI}
  ${toolEditor}
  ${menu}
  const definitions=new Map();

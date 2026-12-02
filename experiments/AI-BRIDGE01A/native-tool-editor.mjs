@@ -1,5 +1,6 @@
 // Session-only definitions. The editor receives descriptors and never a command runner.
 import {lineScaleValid} from './line-draft.mjs';
+import {sessionShapeChoices} from './session-ai-draft.mjs';
 export function renderToolEditor({list,el,button,tr,language,tools,available,initial,save,back}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const title=el('h2',null,tr('Työkalueditori','Tool editor'));
@@ -29,7 +30,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32&&
      working.steps.every(s=>s.operation!=='xyz.line-template'||lineScaleValid(s.scale))){
    if(save({name:clean,steps:[...working.steps]})===false)
-    feedback.textContent=tr('Alkuperäinen viiva ei ole enää käytettävissä tässä projektissa.','The source line is no longer available in this project.');
+    feedback.textContent=tr('Luonnosta tai sen lähdettä ei voi käyttää tässä projektissa.','The draft or its source is unavailable in this project.');
   }
  });
  const checkConfirm=()=>{
@@ -49,8 +50,8 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   chain.replaceChildren();
   working.steps.forEach((id,index)=>{
    const tool=tools.find(item=>item.id===id);
-   const line=id.operation==='xyz.line-template';
-   const item=el('li',null,(tool?tool.label[language]:line?tr('Viivaluonnos','Line draft'):describe(id))+' ');
+   const line=id.operation==='xyz.line-template', ai=id.operation==='ai.shape-example';
+   const item=el('li',null,(tool?tool.label[language]:line?tr('Viivaluonnos','Line draft'):ai?tr('Paikallinen AI-esimerkkiluonnos','Local AI example draft'):describe(id))+' ');
    if(line){
     const label=el('label',null,tr('Pituuskerroin (0,25–2)','Length factor (0.25–2)'));
     const input=el('input',null);input.type='number';input.min='0.25';input.max='2';input.step='any';
@@ -72,6 +73,23 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
      summarize(input.valueAsNumber);checkConfirm();
     };
     label.append(input);item.append(label,summary);
+   }
+   if(ai){
+    const labels={line:'Viiva',circle:'Ympyrä',plane:'Taso',cube:'Kuutio',sphere:'Pallo',cylinder:'Sylinteri',cone:'Kartio'};
+    const label=el('label',null,tr('Perusmuoto','Primitive'));
+    const control=el('select','astral-a2-ai-shape-'+index);
+    control.style.cssText='max-width:100%;min-height:44px;font:inherit';
+    for(const shape of sessionShapeChoices()){
+     const option=el('option',null,tr(labels[shape],shape));option.value=shape;control.append(option);
+    }
+    control.value=id.shape;
+    control.onchange=()=>{
+     if(sessionShapeChoices().includes(control.value))
+      working.steps[index]=Object.freeze({...working.steps[index],shape:control.value});
+    };
+    label.append(control);
+    item.append(label,el('p',null,tr('Esimerkki ei ota yhteyttä tekoälypalveluun eikä piirrä taululle.',
+     'The example does not contact an AI service or draw on the board.')));
    }
    const up=button(null,tr('Ylös','Up'),()=>{
     if(index>0)[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];

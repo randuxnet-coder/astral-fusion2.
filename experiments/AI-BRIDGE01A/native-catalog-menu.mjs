@@ -63,15 +63,18 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
   const lineSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedLineDraft?.():null;
   const validLines=steps=>steps.every(step=>step.operation!=='xyz.line-template'||
    (step.project===project&&window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(step.source.uid)));
-  const openEditor=(index=null,source=null)=>{
+  const openEditor=(index=null,seed=null)=>{
    if(!ownsWorkspace())return back();
    const existing=definitions.get(project)||[];
    const returnToCatalog=()=>{show();own.querySelector('button')?.focus();};
    const available=()=>ownsWorkspace()?(window.AstralK055NScene?.acceptedSteps()||[]).filter(step=>!picked.has(step)):[];
-   const initial=source?{name:'',steps:[Object.freeze({operation:'xyz.line-template',project,source,scale:1})]}:existing[index];
+   const initial=seed?{name:'',steps:[seed]}:existing[index];
    renderToolEditor({list,el,button,tr,language,tools,available,initial,back:returnToCatalog,save:definition=>{
     if(!ownsWorkspace())return back();
     if(!validLines(definition.steps))return false;
+    const context=readContext();
+    if(definition.steps.some(step=>step.operation==='ai.shape-example'&&
+      (step.project!==project||!readSessionAIExample(buildSessionAIExample(step.project,step.shape),context))))return false;
     const additions=definition.steps.filter(step=>step.operation==='group.transform'&&!existing[index]?.steps.includes(step));
     if(additions.some(step=>!available().includes(step)))return returnToCatalog();
     for(const step of additions)picked.add(step);
@@ -83,7 +86,13 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    own.replaceChildren(button('astral-a2-create',tr('Luo uusi työkalu','Create new tool'),()=>openEditor()));
    const source=lineSource();
    if(source)own.append(button('astral-a2-from-line',tr('Tee valitusta viivasta työkalu','Make tool from selected line'),()=>{
-    const current=lineSource();if(current?.uid===source.uid)openEditor(null,current);
+    const current=lineSource();if(current?.uid===source.uid)
+     openEditor(null,Object.freeze({operation:'xyz.line-template',project,source:current,scale:1}));
+   }));
+   own.append(button('astral-a2-ai-example',tr('Kokeile AI-esimerkkiluonnosta','Try an AI example draft'),()=>{
+    if(!ownsWorkspace())return back();
+    const seed=readSessionAIExample(buildSessionAIExample(project),readContext());
+    if(seed)openEditor(null,seed);
    }));
    for(const [index,definition] of (definitions.get(project)||[]).entries())
     own.append(button(null,tr('Muokkaa: ','Edit: ')+definition.name,()=>openEditor(index)));
