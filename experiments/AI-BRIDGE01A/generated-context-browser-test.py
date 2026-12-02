@@ -531,6 +531,41 @@ def library_trial(page):
     expect(page.get_by_role('button',name='Muokkaa: Eri nimi',exact=True)).to_be_visible()
     assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
     assert page.evaluate("AstralActorUiCamera01.status().drawArmed") is False
+    # Cancel an attempted revision, then commit a real rename and an extra step.
+    revise=page.get_by_role('button',name='Muokkaa kirjastossa: '+label,exact=True)
+    before_revision=json.loads(page.evaluate(SNAPSHOT))
+    revise.click()
+    page.locator('#astral-a2-name').fill('Peruttu nimi')
+    page.locator('#astral-a2-cancel').click()
+    assert json.loads(page.evaluate(SNAPSHOT))==before_revision
+    revise.click()
+    renamed='Uusi viivatyökalu'
+    page.locator('#astral-a2-name').fill(renamed)
+    page.locator('#astral-a2-choice').select_option('edit.group')
+    page.locator('#astral-a2-add').click()
+    confirm=page.get_by_role('button',name='Tallenna uusi versio',exact=True)
+    confirm.evaluate('(button)=>button.click()')
+    assert json.loads(page.evaluate(SNAPSHOT))==before_revision
+    confirm.click()
+    expect(status).to_have_text('Työkalun versio tallennettu.')
+    expected_library['entries'][0]['versions'].append({'name':renamed,'steps':['edit.line','edit.group']})
+    after_revision=json.loads(page.evaluate(SNAPSHOT))
+    assert json.loads(after_revision['local'].pop(key))==expected_library
+    before_revision['local'].pop(key)
+    assert after_revision==before_revision and page.evaluate("AstralHeaderPrefs01.read()")==prefs
+    page.reload(wait_until='domcontentloaded')
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate(READ)['project']==project
+    open_catalog()
+    copy=page.get_by_role('button',name='Avaa muokkauskopio: '+renamed,exact=True)
+    expect(copy).to_be_visible()
+    page.get_by_text('Versiohistoria: '+renamed,exact=True).click()
+    page.get_by_role('button',name='Avaa version muokkauskopio: '+label+' (v1)',exact=True).click()
+    expect(page.locator('#astral-a2-name')).to_have_value(label)
+    expect(page.locator('#astral-a2-chain')).to_contain_text('Suora viiva')
+    assert page.locator('#astral-a2-chain > li').count()==1
+    page.locator('#astral-a2-cancel').click()
+    assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
     page.keyboard.press('Escape')
 
     assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A4 sivuprojekti',true)").get('ok')
@@ -545,7 +580,7 @@ def library_trial(page):
     assert page.evaluate(READ)['project']==project
     open_catalog()
     expect(copy).to_be_visible()
-    print('A4 local library: explicit save, only definition key changed, reopen, editable copy, other project isolation PASS',flush=True)
+    print('A4 local library: explicit save, unchanged project, trusted revision, history, cancel, reopen and project isolation PASS',flush=True)
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])

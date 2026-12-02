@@ -2,7 +2,7 @@
 import {lineScaleValid} from './line-draft.mjs';
 import {sessionShapeChoices} from './session-ai-draft.mjs';
 import {renderLineAssembly} from './line-assembly.mjs';
-export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back}){
+export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back,revisionMode=false}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const title=el('h2',null,tr('Työkalueditori','Tool editor'));
  const nameLabel=el('label',null,tr('Työkalun nimi','Tool name'));
@@ -26,12 +26,15 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   if(working.steps.length<32&&tools.some(tool=>tool.id===choices.value))working.steps.push(choices.value);
   refresh();
  });
- const confirm=button('astral-a2-keep',tr('Säilytä istunnossa','Keep for this session'),()=>{
+ const confirm=button('astral-a2-keep',revisionMode?tr('Tallenna uusi versio','Save new version'):tr('Säilytä istunnossa','Keep for this session'),event=>{
+  if(revisionMode&&!event?.isTrusted)return;
   const clean=name.value.trim();
   if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32&&
      working.steps.every(s=>(s.operation!=='xyz.line-template'||lineScaleValid(s.scale))&&
       (s.operation!=='xyz.line-assembly'||previewAssembly(s).ok))){
-   if(save({name:clean,steps:[...working.steps]})===false)
+   const outcome=save({name:clean,steps:[...working.steps]},event);
+   if(typeof outcome==='string')feedback.textContent=outcome;
+   else if(outcome===false)
     feedback.textContent=tr('Luonnosta tai sen lähdettä ei voi käyttää tässä projektissa.','The draft or its source is unavailable in this project.');
   }
  });
@@ -117,7 +120,9 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   refresh();
  });
  name.oninput=refresh;
- list.replaceChildren(title,el('p',null,tr('Järjestä työvaiheet. Määrittely säilyy tämän sivun istunnossa.','Arrange the steps. The definition stays in this page session.')),
+ list.replaceChildren(title,el('p',null,revisionMode?
+  tr('Muokkaa kirjaston työkalua. Tallennus säilyttää aiemmat versiot.','Edit the library tool. Saving keeps previous versions.'):
+  tr('Järjestä työvaiheet. Määrittely säilyy tämän sivun istunnossa.','Arrange the steps. The definition stays in this page session.')),
   nameLabel,choicesLabel,add,captures,chain,feedback,confirm,button('astral-a2-cancel',tr('Peruuta','Cancel'),back));
  for(const item of list.children)item.style.gridColumn='1 / -1';
  for(const item of [nameLabel,choicesLabel])item.style.cssText+=';display:grid;min-width:0';

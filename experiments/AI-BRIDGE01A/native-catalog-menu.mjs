@@ -99,6 +99,23 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
     definitions.set(project,existing);renderOwn();returnToCatalog();
    }});
   };
+  // A4 revision editing is deliberately separate from an editable session copy.
+  const openRevision=record=>{
+   if(!ownsWorkspace())return back();
+   const initial=record.versions.at(-1);
+   const returnToCatalog=()=>{renderOwn();show();own.querySelector('button')?.focus();};
+   renderToolEditor({list,el,button,tr,language,tools,available:()=>[],initial,revisionMode:true,
+    back:returnToCatalog,save:(definition,event)=>{
+     if(!event?.isTrusted||!ownsWorkspace())return tr('Työtila tai vahvistus ei kelpaa.','Workspace or confirmation is invalid.');
+     const result=library.revise(project,record.id,record.revision,definition);
+     if(!result.ok)return result.reason==='stale'?tr('Versio on muuttunut. Avaa työkalu uudelleen.','The version changed. Reopen the tool.'):
+      result.reason==='duplicate'?tr('Kirjastossa on jo samanniminen työkalu.','A tool with this name is already in the library.'):
+      tr('Tallennus ei onnistunut. Aiemmat versiot säilyivät.','Save failed. Previous versions were kept.');
+     returnToCatalog();
+     noticeLibrary.textContent=tr('Työkalun versio tallennettu.','Tool version saved.');
+     noticeLibrary.focus();
+    }});
+  };
   const renderOwn=()=>{
    own.replaceChildren(button('astral-a2-create',tr('Luo uusi työkalu','Create new tool'),()=>openEditor()));
    const source=lineSource();
@@ -121,7 +138,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
      }));
      openEditor(null,{operation:'xyz.line-assembly',project,items});
     }));
-   const stored=ownsWorkspace()?library.read(project):{ok:false,entries:[]};
+   const stored=ownsWorkspace()?library.inspect(project):{ok:false,entries:[]};
    for(const [index,definition] of (definitions.get(project)||[]).entries()){
     own.append(button(null,tr('Muokkaa: ','Edit: ')+definition.name,()=>openEditor(index)));
     if(library.supports(definition))
@@ -141,8 +158,19 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
      'Manually assembled tool descriptions only. In this experiment the library survives a reload in this tab.')));
    if(!stored.ok)section.append(el('p',null,tr('Kirjastoa ei voi lukea.','Cannot read the library.')));
    else if(!stored.entries.length)section.append(el('p',null,tr('Ei tallennettuja työkaluja.','No saved tools.')));
-   else for(const entry of stored.entries) section.append(button(null,
-    tr('Avaa muokkauskopio: ','Open editable copy: ')+entry.name,()=>openEditor(null,null,entry)));
+   else for(const record of stored.entries){
+    const entry=record.versions.at(-1);
+    section.append(el('p',null,entry.name+' · '+tr('Versio ','Version ')+record.revision),
+     button(null,tr('Avaa muokkauskopio: ','Open editable copy: ')+entry.name,()=>openEditor(null,null,entry)),
+     button(null,tr('Muokkaa kirjastossa: ','Edit in library: ')+entry.name,()=>openRevision(record)));
+    const history=el('details',null);
+    history.append(el('summary',null,tr('Versiohistoria: ','Version history: ')+entry.name));
+    for(const [index,version] of record.versions.entries()){
+     history.append(button(null,tr('Avaa version muokkauskopio: ','Open version copy: ')+version.name+' (v'+(index+1)+')',
+      ()=>openEditor(null,null,version)));
+    }
+    section.append(history);
+   }
    section.append(noticeLibrary);own.append(section);
   };
   renderOwn();
