@@ -22,6 +22,8 @@ jobs:
       - name: Non-executable parameter draft
         run: |
           node --input-type=module -e "import {verifyParameterDraft} from './experiments/AI-BRIDGE01A/parameter-draft.mjs'; console.log(verifyParameterDraft()+' parameter checks PASS');"
+      - name: Read-only native source references
+        run: node experiments/AI-BRIDGE01A/native-context-test.mjs
       - name: Install existing browser test dependency
         run: |
           python -m pip install playwright==1.52.0
