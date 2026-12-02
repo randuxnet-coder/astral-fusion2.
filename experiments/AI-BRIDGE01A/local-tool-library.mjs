@@ -100,5 +100,50 @@ export function createLocalToolLibrary(storage){
   if(previous.records.length>=32)return failure('capacity');
   return save(project,[...previous.records,{id:previous.records.length+1,versions:decoded.versions}]);
  };
- return Object.freeze({read,add,inspect,revise,exportTool,decodePackage,importTool,supports:validate});
+ // Local opt-in metadata, never included in the portable tool package.
+ // A grant describes one exact revision; a newer revision must be approved again.
+ const permissionPrefix='astral.a4.permissions.v1:';
+ const grantValid=g=>keys(g,['id','revision','definition'])&&Number.isInteger(g.id)&&g.id>=1&&g.id<=32&&
+  Number.isInteger(g.revision)&&g.revision>=1&&g.revision<=32&&validate(g.definition);
+ const loadGrants=project=>{
+  if(!projectId(project))return failure('project');
+  let raw;
+  try{raw=storage.getItem(permissionPrefix+project);}catch{return failure('storage');}
+  if(raw===null)return {ok:true,grants:[]};
+  if(typeof raw!=='string'||raw.length>32768)return failure('schema');
+  let data;
+  try{data=JSON.parse(raw);}catch{return failure('schema');}
+  if(!keys(data,['version','project','grants'])||data.version!==1||data.project!==project||
+     !Array.isArray(data.grants)||data.grants.length>32||!data.grants.every(grantValid)||
+     new Set(data.grants.map(g=>g.id)).size!==data.grants.length)return failure('schema');
+  return {ok:true,grants:data.grants};
+ };
+ const matchesGrant=(g,r)=>g.id===r.id&&g.revision===r.versions.length&&
+  g.definition.name===r.versions.at(-1).name&&JSON.stringify(g.definition.steps)===JSON.stringify(r.versions.at(-1).steps);
+ const readAllowed=project=>{
+  const loaded=load(project);
+  if(!loaded.ok)return loaded;
+  const permissions=loadGrants(project);
+  if(!permissions.ok)return permissions;
+  return {ok:true,entries:Object.freeze(loaded.records.filter(r=>permissions.grants.some(g=>matchesGrant(g,r)))
+   .map(r=>Object.freeze({id:r.id,revision:r.versions.length,definition:frozen(r.versions.at(-1))})))};
+ };
+ const setPermission=(project,id,expectedRevision,enabled)=>{
+  if(typeof enabled!=='boolean')return failure('definition');
+  const loaded=load(project);
+  if(!loaded.ok)return loaded;
+  const record=loaded.records.find(r=>r.id===id);
+  if(!record||!Number.isInteger(expectedRevision)||record.versions.length!==expectedRevision)return failure('stale');
+  const permissions=loadGrants(project);
+  if(!permissions.ok)return permissions;
+  const existing=permissions.grants.find(g=>g.id===id);
+  if(enabled&&existing&&matchesGrant(existing,record)||!enabled&&!existing)return {ok:true};
+  const grants=permissions.grants.filter(g=>g.id!==id);
+  if(enabled)grants.push({id,revision:expectedRevision,definition:record.versions.at(-1)});
+  const data=JSON.stringify({version:1,project,grants});
+  if(data.length>32768)return failure('capacity');
+  try{storage.setItem(permissionPrefix+project,data);}catch{return failure('storage');}
+  return {ok:true};
+ };
+ return Object.freeze({read,add,inspect,revise,exportTool,decodePackage,importTool,readAllowed,setPermission,supports:validate});
 }
