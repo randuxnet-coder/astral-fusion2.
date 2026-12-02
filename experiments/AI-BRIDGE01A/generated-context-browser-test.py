@@ -330,11 +330,15 @@ def committed_group_trial(page, context):
     workspace = "() => AstralProjectLibraryD16ZK.readAIWorkspaceEvidence()"
     full=page.evaluate(workspace)
     assert full['ok'] and full['animationSynchronized'] and full['registeredPacketValidated'] and full['revision'] is None and not full['executionEnabled'],full
+    revision_probe="() => AstralProjectLibraryD16ZK.readAIWorkspaceRevision()"
+    full_revision=page.evaluate(revision_probe)
+    assert full_revision['ok'] and full_revision['animationSynchronized'] and full_revision['revision'],full_revision
     try:
         page.evaluate("(key)=>localStorage.removeItem(key)",animation_key)
         no_storage=page.evaluate(SNAPSHOT)
         result=page.evaluate(workspace)
         assert not result['ok'] and result['reason']=='animation-storage-unavailable',result
+        assert page.evaluate(revision_probe)==result
         assert page.evaluate(SNAPSHOT)==no_storage
     finally:
         page.evaluate("([key,value])=>localStorage.setItem(key,value)",[animation_key,original_animation])
@@ -350,6 +354,7 @@ def committed_group_trial(page, context):
     resource_snapshot=page.evaluate(SNAPSHOT)
     rejected=page.evaluate(workspace)
     assert rejected=={'ok':False,'reason':'project-evidence-unavailable','revision':None,'executionEnabled':False},rejected
+    assert page.evaluate(revision_probe)==rejected
     assert page.evaluate(SNAPSHOT)==resource_snapshot
     resource_key='astral.3mf.archive.d12.missing-test-resource'
     assert page.evaluate("(key)=>localStorage.getItem(key)",resource_key) is None
@@ -358,6 +363,7 @@ def committed_group_trial(page, context):
         page.evaluate("(key)=>localStorage.setItem(key,'QUJDRA==')",resource_key)
         invalid_resource=page.evaluate(SNAPSHOT)
         assert page.evaluate(workspace)==rejected
+        assert page.evaluate(revision_probe)==rejected
         assert page.evaluate(SNAPSHOT)==invalid_resource
     finally:
         page.evaluate("(key)=>localStorage.removeItem(key)",resource_key)
@@ -378,6 +384,85 @@ def committed_group_trial(page, context):
     expect(page.get_by_role('button',name='Muokkaa: Koeketju')).to_have_count(0)
     print('A2 committed transform capture, cancellation, undo and session definition PASS',flush=True)
     print("A2 proof PASS: real native group, preview, cancel, one commit, no-op, undo and redo",flush=True)
+
+def workspace_revision_trial(page, context):
+    library='AstralProjectLibraryD16ZK'
+    read=f"() => {library}.readAIWorkspaceRevision()"
+    verify=f"([project,revision]) => {library}.verifyAIWorkspaceRevision(project,revision)"
+    evidence="() => AstralChalkboardXYZ3D.readAIGeometryEvidence().ok"
+    edit=page.locator('#menu-core01-bar [data-root="edit"]')
+    def command(name):
+        edit.click()
+        page.locator('[data-command="edit.' + name + '"]').click()
+    def state():
+        page.wait_for_function(evidence)
+        before=page.evaluate(SNAPSHOT)
+        result=page.evaluate(read)
+        assert page.evaluate(SNAPSHOT)==before
+        assert result['ok'] and result['revisionScope']=='native-project-packet',result
+        assert result['revision'].startswith('native-packet-1:') and len(result['revision'])==80,result
+        assert result['executionEnabled'] is False
+        return [result['project'],result['revision']]
+    def stale(value):
+        before=page.evaluate(SNAPSHOT)
+        result=page.evaluate(verify,value)
+        assert result=={'ok':False,'reason':'stale-workspace-revision','revision':None,'executionEnabled':False},result
+        assert page.evaluate(SNAPSHOT)==before
+    # The native empty packet starts without the exported anchor field.
+    # Establish a synchronized baseline through a real native edit and save.
+    assert page.evaluate(read)['revision'] is None
+    draw_native_line(page,context,command,1)
+    saved=page.evaluate("AstralProjectLibraryD16ZK.save('B2e revision baseline')")
+    assert saved['ok'],saved
+    assert page.evaluate("(id)=>AstralProjectLibraryD16ZK.open(id,true)",saved['id']).get('ok')
+    page.wait_for_function(READY,timeout=45000)
+    before_open=state()
+    native_snapshot="() => JSON.stringify(AstralProjectLibraryD16ZK.snapshot())"
+    bytes_before=page.evaluate(native_snapshot)
+    # The same project and identical packet bytes must still get a new
+    # lifetime when the existing native project is explicitly opened again.
+    assert page.evaluate("(id)=>AstralProjectLibraryD16ZK.open(id,true)",before_open[0]).get('ok')
+    page.wait_for_function(READY,timeout=45000)
+    initial=state()
+    assert page.evaluate(native_snapshot)==bytes_before
+    assert initial[0]==before_open[0] and initial[1]!=before_open[1]
+    stale(before_open)
+    assert state()==initial
+    assert page.evaluate(verify,initial)['ok']
+    assert page.evaluate(verify,[initial[0],'invented'])['reason']=='invalid-workspace-revision'
+    draw_native_line(page,context,command,2)
+    drawn=state()
+    assert drawn!=initial
+    stale(initial)
+    command('undo')
+    undone=state()
+    assert page.evaluate("AstralBoard3D.getStatus().strokes")==1
+    # Undo restores the line but the real packet preserves the higher native
+    # anchor UID allocator. It must not be treated as the earlier revision.
+    assert undone!=drawn and undone!=initial
+    stale(drawn)
+    stale(initial)
+    command('redo')
+    assert state()==drawn
+    stale(undone)
+    stale(initial)
+    # Restore the same project ID and original bytes through the real native
+    # library. Drafts may not survive this project-opening boundary.
+    opened=page.evaluate("(id)=>AstralProjectLibraryD16ZK.open(id,true)",initial[0])
+    assert opened['ok'] and opened['needsReload'],opened
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    reopened=state()
+    assert reopened[0]==initial[0] and reopened[1]!=initial[1]
+    stale(initial)
+    stale(drawn)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('B2e toinen projekti',true)").get('ok')
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    draw_native_line(page,context,command,1)
+    assert state()[0]!=initial[0]
+    stale(reopened)
+    print('B2e native packet revision: unchanged reads, real edit/Undo/Redo, reopened and switched projects, stale revisions rejected, no execution PASS',flush=True)
 
 def transform_trial(page):
     page.locator('[data-tool-id="group.transform"]').tap()
@@ -930,6 +1015,15 @@ with sync_playwright() as p:
     page.wait_for_function(READY,timeout=45000)
     committed_group_trial(page, proof)
     proof.close()
+    revision=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
+    revision.route("**/*",asset)
+    page=revision.new_page()
+    page.goto(BASE,wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('B2e eristyskoe',true)").get("ok")
+    page.wait_for_function(READY,timeout=45000)
+    workspace_revision_trial(page,revision)
+    revision.close()
     assembly=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
     assembly.route("**/*",asset)
     page=assembly.new_page()

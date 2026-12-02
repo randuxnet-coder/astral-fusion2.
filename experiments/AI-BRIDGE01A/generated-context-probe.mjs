@@ -22,12 +22,22 @@ const hook=`working:workingProject,readAIContext:(()=>{\n${reader}\n
  const scope=()=>workingScope()&&${workspaceScope}?'workspace':'unavailable';
  return ()=>readNativeContext({scope,library:window.AstralProjectLibraryD16ZK,board:window.AstralBoard3D,animation:window.AstralAnimationBridge});
 })(),`;
+// The native restore is a project-lifetime boundary even if it restores
+// exactly the same bytes. This marker is private, ephemeral and not persisted.
+const restoreAnchor="projectStorage.restore(doc,workingScope()?working:undefined);";
+assert.equal(source.split(restoreAnchor).length,2,'native working project restore hook must be unique');
+const identityAnchor="function workingProject(){";
+assert.equal(source.split(identityAnchor).length,2,'native working identity hook must be unique');
 const projectEvidence=`...(()=>{
  const reject=reason=>Object.freeze({ok:false,reason,revision:null,executionEnabled:false});
  const read=()=>window.AstralProjectLibraryD16ZK.readAIContext();
  const geometry=()=>window.AstralChalkboardXYZ3D?.readAIGeometryEvidence?.();
  const animation=()=>window.AstralAnimator?.readAIAnimationEvidence?.();
- async function probe(includeAnimation){
+ const revisionInput=(doc,project,lifetime)=>JSON.stringify([
+  'astral.native-packet-revision.1',lifetime,project,doc.schema,doc.registryVersion,doc.state,doc.resources
+ ]);
+ const asHex=value=>Array.from(new Uint8Array(value),x=>x.toString(16).padStart(2,'0')).join('');
+ async function probe(includeAnimation,withRevision=false){
   const capture=()=>{
    const context=read();
    if(context?.ok!==true)return reject(context?.reason||'workspace-unavailable');
@@ -40,6 +50,9 @@ const projectEvidence=`...(()=>{
    return {ok:true,project:context.project,state:JSON.stringify(snapshot())};
   };
   try{
+   // The salt separates native project openings; the digest is derived from
+   // exact validated bytes, not a time or a synthetic revision counter.
+   const lifetime=withRevision?(aiRevisionLifetime??=crypto.randomUUID()):null;
    const first=capture();
    if(!first.ok)return includeAnimation?first:reject('workspace-unavailable');
    const pathBefore=await packets.maintenancePath();
@@ -51,19 +64,45 @@ const projectEvidence=`...(()=>{
    // and 3MF resources, without writing or creating a project revision.
    const validated=await make(workingProject()?.name);
    if(JSON.stringify(validated.state)!==first.state)return reject('project-state-changed');
+   let revision=null, material=null;
+   if(withRevision){
+    material=revisionInput(validated,first.project,lifetime);
+    revision='native-packet-1:'+asHex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(material)));
+    // Confirm reachable IndexedDB parts and local archives again after the
+    // async digest. Neither phase commits a project or writes storage.
+    const revalidated=await make(workingProject()?.name);
+    if(revisionInput(revalidated,first.project,lifetime)!==material)return reject('project-state-changed');
+   }
    const pathAfter=await packets.maintenancePath();
    const journalAfter=await packets.maintenanceReturnStatus();
    if(pathAfter.levels.length||journalAfter!==null||pathAfter.revision!==pathBefore.revision)return reject('maintenance-changed');
    const last=capture();
    if(!last.ok||last.project!==first.project||last.state!==first.state)return reject('project-state-changed');
+   if(withRevision){
+    if(aiRevisionLifetime!==lifetime)return reject('project-state-changed');
+    // Recheck synchronous archive bytes after the final maintenance awaits.
+    // The native assembly library rejects overwrites under an existing key.
+    const resources=projectStorage.dependencies(validated.state,{assembly:validated.resources.assembly},true);
+    if(revisionInput({...validated,resources},first.project,lifetime)!==material)return reject('project-state-changed');
+   }
    return Object.freeze({ok:true,project:first.project,geometrySynchronized:true,
     registeredPacketValidated:true,maintenanceClear:true,...(includeAnimation?{animationSynchronized:true}:{}),
-    revision:null,executionEnabled:false});
+    ...(withRevision?{revisionScope:'native-project-packet'}:{}),revision,executionEnabled:false});
   }catch{return reject('project-evidence-unavailable');}
  }
- return {readAIProjectEvidence:()=>probe(false),readAIWorkspaceEvidence:()=>probe(true)};
+ async function verify(project,revision){
+  if(typeof project!=='string'||!/^[a-z0-9-]{5,44}$/.test(project)||
+     typeof revision!=='string'||!/^native-packet-1:[0-9a-f]{64}$/.test(revision))return reject('invalid-workspace-revision');
+  const current=await probe(true,true);
+  if(!current.ok)return current;
+  return current.project===project&&current.revision===revision?current:reject('stale-workspace-revision');
+ }
+ return {readAIProjectEvidence:()=>probe(false),readAIWorkspaceEvidence:()=>probe(true),
+  readAIWorkspaceRevision:()=>probe(true,true),verifyAIWorkspaceRevision:verify};
 })(),`;
-const patched=source.replace(anchor,()=>hook+projectEvidence);
+const patched=source.replace(anchor,()=>hook+projectEvidence)
+ .replace(identityAnchor,()=>"let aiRevisionLifetime=null;\n"+identityAnchor)
+ .replace(restoreAnchor,()=>restoreAnchor+"aiRevisionLifetime=null;");
 assert.ok(!patched.includes('aiA1TestScope'),'test-only hook must not be present');
 new vm.Script(patched);
 fs.writeFileSync(path,patched);
