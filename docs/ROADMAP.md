@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.12 · 02.12.2026
+Versio 3.13 · 02.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
@@ -192,6 +192,17 @@ Käyttäjän hyväksymä laajennus: katalogi on ihmisen ja AI:n yhteinen interak
 - AI-BRIDGE01A4 – paikallinen työkalukirjasto: nimeä, kopioi, muokkaa, versioi, tuo ja vie; alkuperäiset Astralin perustyökalut säilyvät muuttumattomina. Käyttäjä voi erikseen sallia valitsemiensa omien työkalujen käytön AI:lle. Ei palvelinprojektivarastoa, automaattista pilvisynkronointia tai oletusarvoista yksityisten työkalujen jakamista. Työkalun määrittely, sen tuottama natiivi objekti/projekti ja käyttäjän henkilökohtainen työkalupalkki pidetään käsitteellisesti erillään.
 
 Sitova vaiheistus: A1 → A2 → A3 → A4 → B (yhteinen turvallinen komentorajapinta) → C–E (paikallinen projektinhallinta, lokkitesti, ulkoiset AI-ympäristöt). A-vaiheissa varmennetaan tarvittavat natiivikäsittelijät, ei luvata vielä puuttuvia geometriatoimintoja. Putkityökalu on suunnitteluesimerkki; mahdolliset puuttuvat natiiviedellytykset tunnistetaan ennen toteutusta. Yksi työjono: ASETUKSET01 ja kaikki julkaisusta siirretyt tehtävät edelleen AI-BRIDGE01:n jälkeen. Nykyinen tuotantoreittien varmennusportti säilyy; ennen sitä vain rajattu valmistelu. Tarkat parametri- ja riippuvuusskeemat, resurssirajat sekä puuttuvien natiiviedellytysten ratkaisut sovitaan tarvittaessa ennen merkittäviä arkkitehtuurimuutoksia. Ei tuotantolupa.
+
+#### AI-BRIDGE01A1 – istuntojen välinen jatkopiste (02.12.2026)
+
+- Aktiivinen rajattu valmisteluhaara: `experiments/ai-bridge01a-catalog`, viimeksi tarkistettu HEAD [39518552](https://github.com/randuxnet-coder/astral-fusion2./commit/395185521d47ee5b567a8758ebb3b2a2756c4874). Julkaisulähde e9fa325a ja laajempi kehityshaara fad236f6 säilyvät erillään.
+- Viimeinen vihreä katalogin testipiste [b4d6334a](https://github.com/randuxnet-coder/astral-fusion2./commit/b4d6334a0a8ae868b26531e14f04846130d2be77): [CI 46865881493](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46865881493) SUCCESS, 111 mallitarkistusta ja Chromium pysty/vaaka/työpöytä PASS. Ei fyysistä Android-hyväksyntää eikä koko Astralin T3-hyväksyntää.
+- [Katalogin lähdeauditointi](https://github.com/randuxnet-coder/astral-fusion2./blob/395185521d47ee5b567a8758ebb3b2a2756c4874/docs/ai-bridge01a-native-audit.json): 46 kuvausta, 41 yleistä valikkoadapteria ja 5 erillistä suojattua huoltotoimintoa; 0 ulkoisesti hyväksyttyä suorituskäskyä. [Parametriauditointi](https://github.com/randuxnet-coder/astral-fusion2./blob/395185521d47ee5b567a8758ebb3b2a2756c4874/docs/ai-bridge01a-parameter-audit.json): 7 operaatioperhettä ja avoin ontto putki. Onttojen muotojen aiempi suunnitelma säilyy Juna.md:n mukaisella paikallaan, ei automaattista aikaistamista.
+- [Tunnisteet ja yhteinen kumoaminen](https://github.com/randuxnet-coder/astral-fusion2./blob/395185521d47ee5b567a8758ebb3b2a2756c4874/docs/ai-bridge01a-identity-history.md): lähdeauditointi ja sopimusluonnos, ei toteutettu transaktio. Pysyvät projektikohtaiset tunnisteet, eksplisiittiset yksiköt, versiot ja riippuvuudet; esikatselu ilman tallenteen muutosta, käyttäjän hyväksyntä, yksi looginen kumottava kokonaisuus. Geometrian, reittien ja nivelten erilliset historiat vielä yhteensovitettava.
+- **Seuraava tehtävä:** A1:n rajattu ei-suorittava parametrimallin validointi (virheelliset tyypit, viitteet ja riippuvuudet, tuntemattomat operaatiot); testit ja yksilöity välitallennus. Sen jälkeen A1:n avoimet natiivikytkennät ja vasta hyväksytyn A1:n jälkeen A2–A4. Ei aiempien vaiheiden uudelleenaloitusta.
+- **Avoin julkaisun portti:** viimeksi tarkistettu /reaktori/ ja /tarot/ tuotanto-aliaksessa HTTP 410 (02.12.2026 10:53 UTC). Ei sovelluskytkentää tai uutta tuotantojulkaisua ennen varmennusta; nykyinen työ vain rajattua valmistelua. Ei julkaisulupaa.
+- Uuden keskustelun alussa lue tämä kohta, DEVELOPMENT-PROTOCOL.md, [Issue #2:n kehitysloki](https://github.com/randuxnet-coder/astral-fusion2./issues/2) (viimeinen tähän liittyvä [kirjaus](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7343350633)) ja aktiivisen haaran uusin HEAD. Jos uudempi varmennettu tarkistuspiste on olemassa, jatka siitä. Tiekartta on ainoa prioriteettijono. Kaikki hyväksytyt A1–A4-vaatimukset ja AI:n jälkeinen työjärjestys säilyvät.
+
 
 **AI-BRIDGE01 – avoin tekoälyrajapinta (01.12.2026):** käyttäjän hyväksymä korkein strateginen prioriteetti, tila SUUNNITTELU; ei toteutuslupaa. Tavoite: käyttäjä antaa ulkopuolisessa tekoälykeskustelussa Astralin kulloisenkin julkisen osoitteen (nykyinen Vercel-osoite vain esimerkki; DOMAIN-PORTABILITY01) ja pyytää esimerkiksi "Piirrä lokki" tai "Animoi lentävä lokki". Yhteensopiva AI löytää julkiselta sivulta kone- ja ihmisluettavat työkalukuvaukset, käyttää ainoastaan Astralin omia natiiveja työkaluja ja palauttaa samaan keskusteluun Astralin oikeaan näkymään johtavan avauslinkin, joka sisältää tai välittää validoidun komentopaketin paikallista rakentamista varten; valmis työ syntyy ja säilyy loppukäyttäjän laitteella. 2D avautuu XYZ-projektiona, 3D muokattavalle liitutaululle, animaatio esitykseen ja sieltä muokkaukseen. Palveluriippumattomuus on tavoite, ei lupaus kaikkien AI-sovellusten kyvystä suorittaa ulkoisia kutsuja.
 
@@ -455,6 +466,8 @@ Jokaisen toiminnallisen tarkistuspisteen yhteydessä päivitä Issue #2:n tapaht
 Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, tila IDEA, hyväksynnän ydin ja perustelu/riippuvuus. Käyttäjän päätöksen jälkeen määrittele järjestys ja tilamuutos. Älä keskeytä keskeneräistä toteutusta ilman perusteltua tarvetta ja tallennettua palautuspistettä. Säilytä myös hyväksyttyjen tavoitteiden historia. Älä käytä erillisiä prioriteettilistoja; #2:n kommentit ovat tapahtumaloki ja tehtävävarauksia.
 
 ## 7. Muutoshistoria
+
+- 02.12.2026 · ROADMAP 3.13: A1:n istuntojen välinen jatkopiste 39518552, vihreä b4d6334a ja seuraava rajattu parametrivalidointi kirjattu. Ei prioriteetti- tai tuotantomuutoksia.
 
 - 02.12.2026 · ROADMAP 3.12: käyttäjä hyväksyi interaktiivisen yhteisen työkalukatalogin ja käyttäjän omat työkalut (AI-BRIDGE01A1–A4) ennen B–E:tä. Välitallennus 64284333 säilyy; vain suunnitelmapäivitys, ei sovellus- tai tuotantomuutoksia.
 
