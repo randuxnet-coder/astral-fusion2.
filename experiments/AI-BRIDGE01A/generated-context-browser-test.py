@@ -102,6 +102,60 @@ def committed_group_trial(page, context):
     assert page.evaluate(packet_evidence)==expected_packet_evidence
     assert page.evaluate(SNAPSHOT)==unchanged
     print('B2b native registered packet evidence: invalid animation storage rejected, unchanged state, no execution PASS',flush=True)
+    workspace = "() => AstralProjectLibraryD16ZK.readAIWorkspaceEvidence()"
+    expected_workspace={**expected_packet_evidence,'animationSynchronized':True}
+    assert animation_before is None
+    assert page.evaluate(workspace)==expected_workspace
+    assert page.evaluate(SNAPSHOT)==unchanged
+    # Change the IDB control state only in this test's isolated database.
+    control = """async ([key,value])=>{
+      const scope=sessionStorage.getItem('astral.project.packets.scope.v1');
+      if(!scope)throw Error('missing isolated project scope');
+      const db=await new Promise((ok,fail)=>{
+        const req=indexedDB.open('astral.project.packets.v1:'+scope);
+        req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
+      });
+      try{await new Promise((ok,fail)=>{
+        const tx=db.transaction('control','readwrite'), store=tx.objectStore('control');
+        if(value===null)store.delete(key);else store.put(value,key);
+        tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);tx.onerror=()=>fail(tx.error);
+      });}finally{db.close();}
+    }"""
+    cases=[('maintenance-path.v1',{'version':1,'revision':1,'levels':[{
+      'id':'test-ticket','parentId':'test-parent','workId':'test-child','origin':[0,0,0],
+      'sourceActor':'group:test-source','workingActor':'group:test-child','sourceIds':['test-part'],'boundary':[]
+    }]}),('maintenance-return.v1',{'status':'pending'})]
+    for key,value in cases:
+        try:
+            page.evaluate(control,[key,value])
+            denied=page.evaluate(workspace)
+            assert denied=={'ok':False,'reason':'maintenance-unavailable','revision':None,'executionEnabled':False},denied
+            assert page.evaluate(SNAPSHOT)==unchanged
+        finally:
+            page.evaluate(control,[key,None])
+    # Force exactly one project change while the native asynchronous IDB read
+    # is outstanding, then verify the guard did not alter either project.
+    race=page.evaluate("""async()=>{
+      const key='astral.menuCore02.activeProject.v1',saved=localStorage.getItem(key);
+      const get=IDBObjectStore.prototype.get;let injected=false;
+      try{
+        IDBObjectStore.prototype.get=function(k){
+          const request=get.call(this,k);
+          if(this.name==='control'&&k==='maintenance-path.v1'&&!injected){
+            injected=true;
+            request.addEventListener('success',()=>{
+              localStorage.setItem(key,JSON.stringify({id:'separate-test',name:'Separate test'}));
+            },{once:true});
+          }
+          return request;
+        };
+        const result=await AstralProjectLibraryD16ZK.readAIWorkspaceEvidence();
+        return {result,injected,active:AstralProjectLibraryD16ZK.working().id};
+      }finally{IDBObjectStore.prototype.get=get;localStorage.setItem(key,saved);}
+    }""")
+    assert race=={'result':{'ok':False,'reason':'project-state-changed','revision':None,'executionEnabled':False},'injected':True,'active':'separate-test'},race
+    assert page.evaluate(SNAPSHOT)==unchanged
+    print('B2d workspace: native empty animation, unchanged success, active maintenance, pending restore and asynchronous project change PASS',flush=True)
     source_expr = "() => AstralChalkboardXYZ3D.selectedLineDraft()"
     source = page.evaluate(source_expr)
     assert source and source["uid"] == page.evaluate(stored)[0]["_b13cUID"], source
@@ -273,6 +327,46 @@ def committed_group_trial(page, context):
     assert page.evaluate(animation_evidence)==expected_animation
     assert page.evaluate(SNAPSHOT)==after_track
     print('B2c native animation evidence: real group track, exact serializer, mismatch rejection and no writes PASS',flush=True)
+    workspace = "() => AstralProjectLibraryD16ZK.readAIWorkspaceEvidence()"
+    full=page.evaluate(workspace)
+    assert full['ok'] and full['animationSynchronized'] and full['registeredPacketValidated'] and full['revision'] is None and not full['executionEnabled'],full
+    try:
+        page.evaluate("(key)=>localStorage.removeItem(key)",animation_key)
+        no_storage=page.evaluate(SNAPSHOT)
+        result=page.evaluate(workspace)
+        assert not result['ok'] and result['reason']=='animation-storage-unavailable',result
+        assert page.evaluate(SNAPSHOT)==no_storage
+    finally:
+        page.evaluate("([key,value])=>localStorage.setItem(key,value)",[animation_key,original_animation])
+    assert page.evaluate(SNAPSHOT)==after_track
+    # Put only a reference in the real live geometry, without any backing
+    # archive. Geometry should agree with storage, yet the packet must fail.
+    added=page.evaluate("""()=>Astral3MFEditorD12.addParts([{
+      points:[[0,0,0],[.1,0,0],[.1,.1,0],[0,.1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],
+      plane:1,color:'#8899aa',width:.005,shape:'polyline',_3mf:{key:'missing-test-resource',part:0}
+    }])""")
+    assert added
+    page.wait_for_function("() => AstralChalkboardXYZ3D.readAIGeometryEvidence().ok")
+    resource_snapshot=page.evaluate(SNAPSHOT)
+    rejected=page.evaluate(workspace)
+    assert rejected=={'ok':False,'reason':'project-evidence-unavailable','revision':None,'executionEnabled':False},rejected
+    assert page.evaluate(SNAPSHOT)==resource_snapshot
+    resource_key='astral.3mf.archive.d12.missing-test-resource'
+    assert page.evaluate("(key)=>localStorage.getItem(key)",resource_key) is None
+    try:
+        # Valid base64 but not an archive, so this also exercises native archive checking.
+        page.evaluate("(key)=>localStorage.setItem(key,'QUJDRA==')",resource_key)
+        invalid_resource=page.evaluate(SNAPSHOT)
+        assert page.evaluate(workspace)==rejected
+        assert page.evaluate(SNAPSHOT)==invalid_resource
+    finally:
+        page.evaluate("(key)=>localStorage.removeItem(key)",resource_key)
+    assert page.evaluate(SNAPSHOT)==resource_snapshot
+    edit.click()
+    page.locator('[data-command="edit.undo"]').click()
+    page.wait_for_function("() => AstralChalkboardXYZ3D.readAIGeometryEvidence().ok")
+    assert page.evaluate(workspace)==full
+    print('B2d workspace: nonempty unsaved animation and missing/invalid reachable resource rejected without writes PASS',flush=True)
     assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A2 separate project',true)").get('ok')
     page.wait_for_function(READY)
     assert page.evaluate(READ)['project']!=step['project']

@@ -22,31 +22,47 @@ const hook=`working:workingProject,readAIContext:(()=>{\n${reader}\n
  const scope=()=>workingScope()&&${workspaceScope}?'workspace':'unavailable';
  return ()=>readNativeContext({scope,library:window.AstralProjectLibraryD16ZK,board:window.AstralBoard3D,animation:window.AstralAnimationBridge});
 })(),`;
-const projectEvidence=`readAIProjectEvidence:async()=>{
+const projectEvidence=`...(()=>{
  const reject=reason=>Object.freeze({ok:false,reason,revision:null,executionEnabled:false});
  const read=()=>window.AstralProjectLibraryD16ZK.readAIContext();
  const geometry=()=>window.AstralChalkboardXYZ3D?.readAIGeometryEvidence?.();
- try{
-  const initial=read(),initialGeometry=geometry();
-  if(initial?.ok!==true||initialGeometry?.ok!==true||initialGeometry.project!==initial.project)return reject('workspace-unavailable');
-  const before=JSON.stringify(snapshot());
-  const pathBefore=await packets.maintenancePath();
-  const journalBefore=await packets.maintenanceReturnStatus();
-  if(pathBefore.levels.length||journalBefore!==null)return reject('maintenance-unavailable');
-  // The existing native project packet builder checks registry fields and
-  // reachable assembly/3MF dependencies. It is not a project save.
-  const validated=await make(workingProject()?.name);
-  if(JSON.stringify(validated.state)!==before)return reject('project-state-changed');
-  const pathAfter=await packets.maintenancePath();
-  const journalAfter=await packets.maintenanceReturnStatus();
-  const current=read(),currentGeometry=geometry();
-  if(pathAfter.levels.length||journalAfter!==null||pathAfter.revision!==pathBefore.revision)return reject('maintenance-changed');
-  if(current?.ok!==true||current.project!==initial.project||currentGeometry?.ok!==true||
-     currentGeometry.project!==initial.project||JSON.stringify(snapshot())!==before)return reject('project-state-changed');
-  return Object.freeze({ok:true,project:initial.project,geometrySynchronized:true,
-   registeredPacketValidated:true,maintenanceClear:true,revision:null,executionEnabled:false});
- }catch{return reject('project-evidence-unavailable');}
-},`;
+ const animation=()=>window.AstralAnimator?.readAIAnimationEvidence?.();
+ async function probe(includeAnimation){
+  const capture=()=>{
+   const context=read();
+   if(context?.ok!==true)return reject(context?.reason||'workspace-unavailable');
+   const geom=geometry();
+   if(geom?.ok!==true||geom.project!==context.project)return reject(geom?.reason||'geometry-evidence-unavailable');
+   if(includeAnimation){
+    const anim=animation();
+    if(anim?.ok!==true||anim.project!==context.project)return reject(anim?.reason||'animation-evidence-unavailable');
+   }
+   return {ok:true,project:context.project,state:JSON.stringify(snapshot())};
+  };
+  try{
+   const first=capture();
+   if(!first.ok)return includeAnimation?first:reject('workspace-unavailable');
+   const pathBefore=await packets.maintenancePath();
+   const journalBefore=await packets.maintenanceReturnStatus();
+   if(pathBefore.levels.length||journalBefore!==null)return reject('maintenance-unavailable');
+   const atPacket=capture();
+   if(!atPacket.ok||atPacket.project!==first.project||atPacket.state!==first.state)return reject('project-state-changed');
+   // The existing native builder checks registered state and reachable assembly
+   // and 3MF resources, without writing or creating a project revision.
+   const validated=await make(workingProject()?.name);
+   if(JSON.stringify(validated.state)!==first.state)return reject('project-state-changed');
+   const pathAfter=await packets.maintenancePath();
+   const journalAfter=await packets.maintenanceReturnStatus();
+   if(pathAfter.levels.length||journalAfter!==null||pathAfter.revision!==pathBefore.revision)return reject('maintenance-changed');
+   const last=capture();
+   if(!last.ok||last.project!==first.project||last.state!==first.state)return reject('project-state-changed');
+   return Object.freeze({ok:true,project:first.project,geometrySynchronized:true,
+    registeredPacketValidated:true,maintenanceClear:true,...(includeAnimation?{animationSynchronized:true}:{}),
+    revision:null,executionEnabled:false});
+  }catch{return reject('project-evidence-unavailable');}
+ }
+ return {readAIProjectEvidence:()=>probe(false),readAIWorkspaceEvidence:()=>probe(true)};
+})(),`;
 const patched=source.replace(anchor,()=>hook+projectEvidence);
 assert.ok(!patched.includes('aiA1TestScope'),'test-only hook must not be present');
 new vm.Script(patched);
@@ -174,10 +190,18 @@ function b2cAnimationEvidence(){
   const context=window.AstralProjectLibraryD16ZK?.readAIContext?.();
   if(!(${workspaceScope})||context?.ok!==true||enabled||playing||placementSession||placementPointer)
    return reject('workspace-unavailable');
-  const stored=localStorage.getItem(KEY);
-  if(typeof stored!=='string'||stored.length>1700000)return reject('animation-storage-unavailable');
-  const live=b2cSerializeScene();
-  if(live!==stored)return reject('animation-not-synchronized');
+  const stored=localStorage.getItem(KEY),live=b2cSerializeScene();
+  if(stored===null){
+   // The original serializer always includes one inactive campfire, even
+   // in an untouched project. Missing storage is not evidence of emptiness.
+   const empty=JSON.stringify({version:1,entries:[],objects:[
+    {id:'campfire',model:'campfire',enabled:false,position:[0,-.5,0],anchor:null}
+   ],routes:[],timeline:null,circus:null});
+   if(live!==empty)return reject('animation-storage-unavailable');
+  }else{
+   if(typeof stored!=='string'||stored.length>1700000)return reject('animation-storage-unavailable');
+   if(live!==stored)return reject('animation-not-synchronized');
+  }
   return Object.freeze({ok:true,project:context.project,animationSynchronized:true,revision:null,executionEnabled:false});
  }catch{return reject('animation-evidence-unavailable');}
 }`).replace(animatorApi,()=>animatorApi+'\n  readAIAnimationEvidence:b2cAnimationEvidence,');
