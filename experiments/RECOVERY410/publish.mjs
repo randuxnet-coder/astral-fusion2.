@@ -24,12 +24,12 @@ const models = [
 for (const [route,title,views] of models) {
   const dir = 'dist/'+route;
   fs.mkdirSync(dir,{recursive:true});
-  const links = views.map(([id,label])=>'<p><a href="/liitutaulu/recovery410-'+id+'.html?view=3d">'+label+'</a></p>').join('');
+  const links = views.map(([id,label])=>'<p><a href="/liitutaulu/recovery410-'+id+'.html?view=3d&amp;menuCore=1&amp;menuSkin=1">'+label+'</a></p>').join('');
   fs.writeFileSync(dir+'/index.html','<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{font:18px system-ui;background:#102036;color:#fff;padding:1rem}a{color:#ffe0a6;display:inline-block;padding:.5rem}</style><main id="satkyukko"><h1>'+title+'</h1><p>Malli avautuu Liitutaulussa. Malliin tehdyt muutokset säilyvät tässä välilehdessä.</p>'+links+'<a href="/liitutaulu/?view=3d&amp;menuCore=1&amp;menuSkin=1">Palaa omaan liitutauluun</a><a href="/">Etusivu</a></main></html>');
   for (const [id,label,draft] of views) {
     const prefix = '__astral.recovery410.'+id+':';
     const bootstrap = read('experiments/RECOVERY410/open-editor.js');
-    const config = JSON.stringify({prefix,route:'/'+route+'/',draft}).replaceAll('<','\\u003c');
+    const config = JSON.stringify({prefix,route:'/'+route+'/',draft,name:label}).replaceAll('<','\\u003c');
     fs.writeFileSync('dist/liitutaulu/recovery410-'+id+'.html','<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+label+'</title><p role="status">Avataan liitutaulua…</p><script>'+guard.replace(namespace,prefix)+'</script><script>('+bootstrap+')('+config+').catch(()=>{document.querySelector("[role=status]").textContent="Mallia ei voitu avata.";});</script></html>');
   }
 }

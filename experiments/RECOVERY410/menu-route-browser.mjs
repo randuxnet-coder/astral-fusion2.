@@ -36,4 +36,28 @@ try{
    assert.equal(q.display,'flex');assert.equal(q.wrap,'nowrap');assert.ok(q.height<=60&&q.height>=44);assert.equal(q.overflowY,'hidden');assert.ok(q.buttonCount>0);
  }
  console.log('RECOVERY410 MENU-ROUTE PASS: all four links, real preview origin dry terrain, unified shell, hidden legacy menus and one-row bar in portrait/landscape.');
+ const key='astral.3d.draft.02cl.v1';
+ await page.setViewportSize({width:393,height:873});
+ for(const [route,names,counts] of [
+  ['/liitutaulu/palapeli/',['Koottu pallo','Alusta 1/3','Alusta 2/3','Alusta 3/3'],[9,4,4,1]],
+  ['/aloita/aiempi/',['Avaa sätkyukko'],[11]]
+ ]){
+  await page.goto(preview+route);
+  for(const [i,name] of names.entries()){
+   await page.getByRole('link',{name,exact:true}).click();
+   await page.waitForFunction(()=>window.AstralMenuCorePilot===true&&window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active&&window.AstralPreviewStorageUI03b?.isolated===true,null,{timeout:45000});
+   const q=await layout();
+   assert.deepEqual(q.legacy,[]);assert.equal(q.wrap,'nowrap');assert.equal(q.height,56);
+   const model=await page.evaluate(k=>{const parts=JSON.parse(localStorage.getItem(k)).strokes;return {count:parts.filter(p=>p.printSector||p.puppetPart).length,identity:JSON.parse(localStorage.getItem('astral.menuCore02.activeProject.v1'))};},key);
+   assert.equal(model.count,counts[i]);assert.equal(model.identity.name,name);
+   if(i===0){
+    await page.reload();
+    await page.waitForFunction(()=>window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active,null,{timeout:45000});
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('astral.menuCore02.activeProject.v1'))),model.identity);
+   }
+   console.log('RECOVERY410 MODEL MENU PASS '+name+' '+model.count);
+   await page.getByRole('link',{name:'Palaa mallin valintaan'}).click();
+  }
+ }
+ console.log('RECOVERY410 MODEL MENU PASS: five isolated models, existing unified menu and persistent identity.');
 }finally{await browser.close();}
