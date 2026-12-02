@@ -2,6 +2,10 @@
 
 Aloituslinkit päivitetty 02.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
 
+## PHONE-QA01 – välttämätön korjaus ennen AI-liitäntää, 02.12.2026
+
+Käyttäjän päätös: välttämättömät korjaukset ennen AI-liitäntää; täysi diagnostiikka ASETUKSET01:ssa AI:n jälkeen. [Tiekartta 3.47](https://github.com/randuxnet-coder/astral-fusion2./blob/a6f0e64dbc349656d5fa953c9d56a3a3cf11ed60/docs/ROADMAP.md). [Ehdokas 7d0079f7](https://github.com/randuxnet-coder/astral-fusion2./commit/7d0079f70685d897c2008c89d3cbcb1a8e18966c) lähtö 2459e014, ainoa tiedosto experiments/RECOVERY410/publish.mjs. Ajettavaan generoituun online-3D-editoriin leimataan lyhyt ALFA-tunniste nykyiseen natiiviin tilariviin; täysi SHA data-attribuuttiin, tuntematon ALFA ?. Ei tallennus-, geometria-, valikko- tai offline-reaktorimuutoksia. VM-tarkistukset rakennusvaiheessa; CI-tila ei vielä varmennettu (connector INVALID_ARGUMENT). Ei previewtä tai tuotantomuutosta. Seuraava tarkka CI, rajattu preview ja kontrolloitu fyysinen selainvertailu; eri näkymien juurisyy edelleen avoin. A1:n vihreä d3eae171 säilyy. Ei uutta hyväksyntänäyttöä.
+
 ## Vastaanotettu vertaisarvio ja suunnitteluun hyväksytty sovitus – 02.12.2026
 
 Käyttäjän toimittama vertaisarvio perustuu ensisijaisesti tämän sivun toteuttajan itsekriittiseen katselmukseen. Se on neuvoa-antava, ei riippumattoman teknisen auditoinnin tai uusien testien tulos. Arvio tunnistaa vahvuuksina avoimen riskiraportoinnin ja testinäytön rajaamisen; heikkouksina rajalliset kokonaiset käyttöpolut, käyttäjän puutteellisen tilannetiedon, dokumentoinnin synkronoinnin ja AI:n suorittavien komentojen turvallisuusnäytön puuttumisen.
