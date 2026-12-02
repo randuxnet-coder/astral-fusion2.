@@ -34,6 +34,7 @@ const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
+const localLibrary=readModule('./local-tool-library.mjs');
 const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'').replace("import {renderLineAssembly} from './line-assembly.mjs';",'');
 const lineDraft=readModule('./line-draft.mjs');
 const sessionAI=readModule('./session-ai-draft.mjs').replace("import {parameterCatalog} from './parameter-draft.mjs';",'');
@@ -68,13 +69,18 @@ const helpers=`const a1Catalog=(()=>{
  ${catalog}
  ${lineDraft}
  ${sessionAI}
+ ${localLibrary}
  ${lineAssembly}
  ${toolEditor}
  ${menu}
  const definitions=new Map();
+ const library=createLocalToolLibrary({
+  getItem:key=>window.localStorage.getItem(key),
+  setItem:(key,value)=>window.localStorage.setItem(key,value)
+ });
  const picked=new WeakSet();
  const source=${JSON.stringify(data)};
- return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,picked,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
+ return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,picked,library,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
  })();
  const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;

@@ -2,6 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlparse
 import mimetypes
+import json
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path("dist").resolve()
@@ -483,6 +484,68 @@ def assembly_trial(page, context):
     print('A3 native confirm: exact preview, one undo/redo, failed save and stale/project rejection PASS',flush=True)
 
 
+def library_trial(page):
+    edit=page.locator('#menu-core01-bar [data-root="edit"]')
+    catalog=page.locator('#astral-a1-catalog-open')
+    def open_catalog():
+        edit.click()
+        catalog.click()
+    label='Paikallinen viivatyökalu'
+    open_catalog()
+    before=json.loads(page.evaluate(SNAPSHOT))
+    prefs=page.evaluate("AstralHeaderPrefs01.read()")
+    project=page.evaluate(READ)['project']
+    page.locator('#astral-a2-create').click()
+    page.locator('#astral-a2-name').fill(label)
+    page.locator('#astral-a2-choice').select_option('edit.line')
+    page.locator('#astral-a2-add').click()
+    page.locator('#astral-a2-keep').click()
+    save=page.get_by_role('button',name='Tallenna kirjastoon: '+label,exact=True)
+    save.evaluate('(button)=>button.click()')
+    assert json.loads(page.evaluate(SNAPSHOT))==before
+    save.click()
+    status=page.locator('#astral-a4-status')
+    expect(status).to_have_text('Työkalu tallennettu kirjastoon.')
+    after=json.loads(page.evaluate(SNAPSHOT))
+    key='astral.a4.tools.v1:'+project
+    assert json.loads(after['local'].pop(key))=={'version':1,'project':project,
+        'entries':[{'name':label,'steps':['edit.line']}]}
+    assert after==before and page.evaluate("AstralHeaderPrefs01.read()")==prefs
+    save.click()
+    expect(status).to_have_text('Kirjastossa on jo samanniminen työkalu.')
+    assert len(json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))['entries'])==1
+
+    page.reload(wait_until='domcontentloaded')
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate(READ)['project']==project
+    open_catalog()
+    expect(page.get_by_role('button',name='Muokkaa: '+label,exact=True)).to_have_count(0)
+    copy=page.get_by_role('button',name='Avaa muokkauskopio: '+label,exact=True)
+    copy.click()
+    expect(page.locator('#astral-a2-name')).to_have_value(label)
+    expect(page.locator('#astral-a2-chain')).to_contain_text('Suora viiva')
+    page.locator('#astral-a2-name').fill('Eri nimi')
+    page.locator('#astral-a2-keep').click()
+    expect(copy).to_be_visible()
+    expect(page.get_by_role('button',name='Muokkaa: Eri nimi',exact=True)).to_be_visible()
+    assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))['entries'][0]['name']==label
+    assert page.evaluate("AstralActorUiCamera01.status().drawArmed") is False
+    page.keyboard.press('Escape')
+
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A4 sivuprojekti',true)").get('ok')
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate(READ)['project']!=project
+    open_catalog()
+    expect(copy).to_have_count(0)
+    expect(page.locator('#astral-a4-library')).to_contain_text('Ei tallennettuja työkaluja.')
+    page.keyboard.press('Escape')
+    assert page.evaluate("(id)=>AstralProjectLibraryD16ZK.open(id,true)",project).get('ok')
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate(READ)['project']==project
+    open_catalog()
+    expect(copy).to_be_visible()
+    print('A4 local library: explicit save, only definition key changed, reopen, editable copy, other project isolation PASS',flush=True)
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     context=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI",service_workers="block")
@@ -605,6 +668,15 @@ with sync_playwright() as p:
     page.wait_for_function(READY,timeout=45000)
     assembly_trial(page,assembly)
     assembly.close()
+    library=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
+    library.route("**/*",asset)
+    page=library.new_page()
+    page.goto(BASE,wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A4 eristyskoe',true)").get("ok")
+    page.wait_for_function(READY,timeout=45000)
+    library_trial(page)
+    library.close()
     demo=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,service_workers="block")
     demo.route("**/*",asset)
     page=demo.new_page()

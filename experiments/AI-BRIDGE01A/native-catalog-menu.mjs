@@ -2,7 +2,7 @@ import {renderToolEditor} from './native-tool-editor.mjs';
 import {listParameterIssue} from './parameter-draft.mjs';
 // Populate the existing menu's action list; do not create a second panel,
 // call native commands, persist preferences or surface project identifiers.
-export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, definitions, picked, eligibleIds=null, choose=null}) {
+export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, definitions, picked, library, eligibleIds=null, choose=null}) {
  model.language(en?'en':'fi');
  const language=model.status().lang;
  const search=el('input','astral-a1-catalog-search');
@@ -75,12 +75,15 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    return [...result.values()];
   };
   const previewAssembly=step=>previewLineAssembly({project:step.project,items:step.items},{project,hasSource});
-  const openEditor=(index=null,seed=null)=>{
+  const noticeLibrary=el('p','astral-a4-status');
+  noticeLibrary.setAttribute('role','status');
+  noticeLibrary.tabIndex=-1;
+  const openEditor=(index=null,seed=null,copy=null)=>{
    if(!ownsWorkspace())return back();
    const existing=definitions.get(project)||[];
    const returnToCatalog=()=>{show();own.querySelector('button')?.focus();};
    const available=()=>ownsWorkspace()?(window.AstralK055NScene?.acceptedSteps()||[]).filter(step=>!picked.has(step)):[];
-   const initial=seed?{name:'',steps:[seed]}:existing[index];
+   const initial=copy??(seed?{name:'',steps:[seed]}:existing[index]);
    renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources:assemblySources(),previewAssembly,
     back:returnToCatalog,save:definition=>{
     if(!ownsWorkspace())return back();
@@ -118,8 +121,29 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
      }));
      openEditor(null,{operation:'xyz.line-assembly',project,items});
     }));
-   for(const [index,definition] of (definitions.get(project)||[]).entries())
+   const stored=ownsWorkspace()?library.read(project):{ok:false,entries:[]};
+   for(const [index,definition] of (definitions.get(project)||[]).entries()){
     own.append(button(null,tr('Muokkaa: ','Edit: ')+definition.name,()=>openEditor(index)));
+    if(library.supports(definition))
+     own.append(button(null,tr('Tallenna kirjastoon: ','Save to library: ')+definition.name,event=>{
+      if(!event.isTrusted||!ownsWorkspace()||(definitions.get(project)||[])[index]!==definition)return;
+      const result=library.add(project,definition);
+      renderOwn();
+      noticeLibrary.textContent=result.ok?tr('Työkalu tallennettu kirjastoon.','Tool saved to the library.'):
+       result.reason==='duplicate'?tr('Kirjastossa on jo samanniminen työkalu.','A tool with this name is already in the library.'):
+       tr('Tallennus ei onnistunut. Aiemmat työkalut säilyivät.','Save failed. Existing tools were kept.');
+      noticeLibrary.focus();
+     }));
+   }
+   const section=el('section','astral-a4-library');
+   section.append(el('h3',null,tr('Paikallinen työkalukirjasto','Local tool library')),
+    el('p',null,tr('Vain käsin koottujen työkalujen kuvaukset. Kokeilussa kirjasto säilyy tässä välilehdessä uudelleenlatauksen yli.',
+     'Manually assembled tool descriptions only. In this experiment the library survives a reload in this tab.')));
+   if(!stored.ok)section.append(el('p',null,tr('Kirjastoa ei voi lukea.','Cannot read the library.')));
+   else if(!stored.entries.length)section.append(el('p',null,tr('Ei tallennettuja työkaluja.','No saved tools.')));
+   else for(const entry of stored.entries) section.append(button(null,
+    tr('Avaa muokkauskopio: ','Open editable copy: ')+entry.name,()=>openEditor(null,null,entry)));
+   section.append(noticeLibrary);own.append(section);
   };
   renderOwn();
  }
