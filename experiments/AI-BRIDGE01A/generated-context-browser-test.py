@@ -366,7 +366,22 @@ def assembly_trial(page, context):
     expect(keep).to_be_disabled()
     source_b.select_option(source_id)
     expect(keep).to_be_enabled()
+    ghost="() => AstralChalkboardXYZ3D.lineAssemblyPreviewCount()"
+    button=page.locator('#astral-a3-preview')
+    button.evaluate('(button)=>button.click()')
+    assert page.evaluate(ghost)==0, "synthetic click opened a native preview"
+    button.click()
+    assert page.evaluate(ghost)==2
+    assert page.evaluate(SNAPSHOT)==before
+    page.locator('#astral-a3-cancel-preview').click()
+    assert page.evaluate(ghost)==0
+    button.click()
+    scale.fill('1.75')
+    assert page.evaluate(ghost)==0, "editing left a stale 3D preview"
+    button.click()
+    assert page.evaluate(ghost)==2
     page.locator('#astral-a2-cancel').click()
+    page.wait_for_function(ghost.replace('() => ', '() => 0 === '))
     expect(page.get_by_role('button',name='Muokkaa: Yhdistelmä')).to_have_count(0)
     page.locator('#astral-a3-combine').click()
     name.fill('Yhdistelmä')
@@ -377,11 +392,13 @@ def assembly_trial(page, context):
     expect(first).to_have_value('Pohja')
     expect(scale).to_have_value('1.5')
     expect(dep).to_have_value('a')
-    page.locator('#astral-a2-cancel').click()
+    button.click()
+    assert page.evaluate(ghost)==2
     page.keyboard.press('Escape')
+    page.wait_for_function(ghost.replace('() => ', '() => 0 === '))
     expect(catalog).to_be_hidden()
     assert page.evaluate(SNAPSHOT)==before
-    print('A3 source selection, named parameters, dependency, cancel and unchanged native project PASS',flush=True)
+    print('A3 named parameters, dependency, native ghost preview, cleanup and unchanged project PASS',flush=True)
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])

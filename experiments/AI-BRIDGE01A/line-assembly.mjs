@@ -38,15 +38,27 @@ export function previewLineAssembly(draft,context){
  return Object.freeze({ok:true,segments:Object.freeze([...planned.values()])});
 }
 
-export function renderLineAssembly({el,tr,step,sources,preview,update}){
+export function renderLineAssembly({el,button,tr,step,sources,preview,showOnBoard,clearOnBoard,update}){
  const section=el('section',null);
  section.append(el('p',null,tr('XYZ-yhteenveto. Ei piirrä tai muuta taulua.','XYZ summary. Does not draw or change the board.')));
  const summary=el('p','astral-a3-summary');summary.setAttribute('role','status');
+ const feedback=el('p',null);feedback.setAttribute('role','status');
+ let current=step;
+ const show=button('astral-a3-preview',tr('Näytä 3D-esikatselu','Show 3D preview'),event=>{
+  const shown=showOnBoard(event,current);
+  feedback.textContent=shown?tr('Esikatselu näkyy taululla. Mitään ei tallenneta.','Preview is visible on the board. Nothing is saved.'):
+   tr('Esikatselu ei ole käytettävissä. Tarkista lähdeviivat.','Preview unavailable. Check the source lines.');
+ });
+ const cancel=button('astral-a3-cancel-preview',tr('Sulje 3D-esikatselu','Close 3D preview'),()=>{
+  clearOnBoard();feedback.textContent='';
+ });
  const items=step.items.map(item=>({...item,parameter:{...item.parameter}}));
  const publish=()=>{
   const next=Object.freeze({...step,items:Object.freeze(items.map(item=>
    Object.freeze({...item,parameter:Object.freeze({...item.parameter})})))});
+  clearOnBoard();feedback.textContent='';current=next;
   const result=preview(next);
+  show.disabled=!result.ok;
   const number=new Intl.NumberFormat(undefined,{maximumFractionDigits:4});
   const coordinates=p=>'('+p.map(x=>number.format(x)).join(' / ')+')';
   summary.textContent=result.ok?result.segments.map(item=>
@@ -88,7 +100,7 @@ export function renderLineAssembly({el,tr,step,sources,preview,update}){
  dep.value=items[1].after??'';
  dep.onchange=()=>{items[1].after=dep.value||null;publish();};
  depLabel.style.cssText='display:grid;min-width:0';
- depLabel.append(dep);section.append(depLabel,summary);
+ depLabel.append(dep);section.append(depLabel,summary,show,cancel,feedback);
  publish();
  return section;
 }

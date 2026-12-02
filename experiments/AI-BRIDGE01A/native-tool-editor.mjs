@@ -95,7 +95,9 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
     item.append(label,el('p',null,tr('Esimerkki ei ota yhteyttä tekoälypalveluun eikä piirrä taululle.',
      'The example does not contact an AI service or draw on the board.')));
    }
-   if(assembly)item.append(renderLineAssembly({el,tr,step:id,sources:assemblySources,preview:previewAssembly,
+   if(assembly)item.append(renderLineAssembly({el,button,tr,step:id,sources:assemblySources,preview:previewAssembly,
+    showOnBoard:(event,step)=>window.AstralChalkboardXYZ3D?.previewLineAssembly?.(event,step),
+    clearOnBoard:()=>window.AstralChalkboardXYZ3D?.cancelLineAssemblyPreview?.(),
     update:next=>{working.steps[index]=next;checkConfirm();}}));
    const up=button(null,tr('Ylös','Up'),()=>{
     if(index>0)[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];

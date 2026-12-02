@@ -1,6 +1,7 @@
 // A1 development branch build integration, not an external API or command executor.
 // Install one synchronous reader inside the native project-library closure.
 import fs from 'node:fs';
+import {installLineAssemblyPreview} from './line-assembly-preview.mjs';
 import {installTransformCapture} from './transform-capture.mjs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -99,3 +100,4 @@ fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog integrated into the existing Edit menu');
 
 installTransformCapture();
+installLineAssemblyPreview({lineDraft,lineAssembly,workspaceScope});
