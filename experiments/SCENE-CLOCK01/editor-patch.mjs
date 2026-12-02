@@ -4287,3 +4287,18 @@ patch('ui01c.js',[
  ["guidePanel.append(el('p',null,selected.ownerId));","guidePanel.append(el('p',null,selected.ownerId));if(selected.kind==='maintenance-pivot-sample')guidePanel.append(el('p',null,tr('Kohtausjakso: ','Timeline section: ')+selected.section+' · '+tr('Paikallinen XYZ-näyte, ei aikajanan kelausta.','Local XYZ sample, no timeline seek.')));"]
 ]);
 console.log('VIEW-LAYERS01g3d3 comparison marker inspection in native main/aux guide panel; browser acceptance pending');
+
+// RELEASE-USER01: alpha-only scope. Retained development branch has full features.
+// Disable deferred entry points, not the underlying saved project data or tools.
+patch('02cz-3d.js',[
+ ["function viewMaintenanceSet(target,record){","function viewMaintenanceSet(target,record){if(record)return false;"],
+ ["function viewAuxGuidePick(x,y){","function viewAuxGuidePick(x,y){return false;"],
+ ["function viewAuxGuideSeek(id){","function viewAuxGuideSeek(id){return false;"]
+]);
+patch('ui01c.js',[
+ ["if(comparisonLib?.compareMaintenanceNative){","if(false&&comparisonLib?.compareMaintenanceNative){"],
+ ["const label=el('label',null),input=el('input',null);input.type='checkbox';input.checked=initial[key];input.dataset.viewLayer=key;","if(aux&&key==='interactiveGuides')continue;\n  const label=el('label',null),input=el('input',null);input.type='checkbox';input.checked=initial[key];input.dataset.viewLayer=key;"],
+ ["Katkoviiva näyttää määritetyn reittikohteen. Voit valita aikapisteen napauttamalla, kun toisto on pysäytetty ja kyseisen ikkunan Kokonaisuus piilotettu.","Katkoviiva näyttää määritetyn reittikohteen. Pääikkunassa voit valita aikapisteen napauttamalla, kun toisto on pysäytetty ja Kokonaisuus piilotettu. Apuikkunan opasteet ja huoltovertailu täydentyvät myöhemmin."],
+ ["Dashed line shows the authored route target. Pause playback and hide Whole model in the chosen viewport to tap a route time marker.","Dashed line shows the authored route target. Pause playback and hide Whole model in the main view to tap a route time marker. Advanced auxiliary guides and maintenance comparison are deferred."]
+]);
+console.log('RELEASE-USER01 scope: maintenance comparison and advanced auxiliary guide interaction disabled; existing main view, native tools and storage retained');
