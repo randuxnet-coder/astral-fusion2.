@@ -1,8 +1,31 @@
 # Astral / Fusion 2 – vertaisarvioijan ajantasainen katselmointisivu
 
-Aloituslinkit päivitetty 01.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+Aloituslinkit päivitetty 02.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
 
-## Uusin varmennettu tarkistuspiste — 02.12.2026
+## AI-BRIDGE01A1 – ajantasainen arviointiaineisto — 02.12.2026
+
+**Toteuttajan varmennettu tilannekuva, ei uusi riippumaton vertaisarvio.** [Tiekartta 3.13](https://github.com/randuxnet-coder/astral-fusion2./blob/48134f5dba326516d42dea4c038924fc71041228/docs/ROADMAP.md) sisältää käyttäjän hyväksymän A1–A4-suunnitelman ja istuntojen välisen jatkopisteen. Interaktiivinen katalogi → omien työkalujen editori → parametrit ja koostaminen → paikallinen kirjasto → B–E AI-rajapinta ja lokkitesti. Yksi natiivi XYZ-moottori, paikallinen tallennus, ei ulkoisen koodin suoritusta. AI:n jälkeiset tehtävät pysyvät hyväksytyssä järjestyksessä.
+
+| Tarkastus | Viimeksi varmennettu tila |
+|---|---|
+| Aktiivinen valmisteluhaara | [experiments/ai-bridge01a-catalog](https://github.com/randuxnet-coder/astral-fusion2./tree/experiments/ai-bridge01a-catalog), [39518552](https://github.com/randuxnet-coder/astral-fusion2./commit/395185521d47ee5b567a8758ebb3b2a2756c4874), dokumentoitu HEAD; ei tuotantoa. |
+| Viimeinen vihreä katalogi | [b4d6334a](https://github.com/randuxnet-coder/astral-fusion2./tree/b4d6334a0a8ae868b26531e14f04846130d2be77) · [CI 46865881493 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46865881493) · [testiloki](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46865881493/job/143407007630). 111/111 mallitarkistusta, Chromium 360×800, 800×360 ja 1280×800 PASS. Haku, ryhmät, valinta, FI/EN, suosikkiluonnos, leveys, paikallisen/session-tallenteen muuttumattomuus ja reload testattu eristetyssä näkymässä. Ei fyysistä Android-testiä, koko Astralin T3-testiä tai varsinaisen editorin kytkentää. |
+| Katalogi ja valikkoadapterit | [Lähdeauditointi](https://github.com/randuxnet-coder/astral-fusion2./blob/395185521d47ee5b567a8758ebb3b2a2756c4874/docs/ai-bridge01a-native-audit.json): 46 kuvausta, 41 yleistä valikkoadapteria ja 5 erillistä suojattua huoltotoimintoa; 0 hyväksyttyä ulkoista suorituskäskyä. Ei 46 toimivan AI-komennon väitettä. |
+| Parametrit | [Parametriauditointi](https://github.com/randuxnet-coder/astral-fusion2./blob/395185521d47ee5b567a8758ebb3b2a2756c4874/docs/ai-bridge01a-parameter-audit.json): 7 lähdekoodiin sidottua operaatioperhettä ja avoin ontto putki. Lähtölähteen rajat eivät ole varmennettu ulkoinen skeema. |
+| Identiteetti ja historia | [Sopimusluonnos](https://github.com/randuxnet-coder/astral-fusion2./blob/395185521d47ee5b567a8758ebb3b2a2756c4874/docs/ai-bridge01a-identity-history.md): index:-fallback, erilliset geometria-/reitti-/nivelhistoriat ja metadataa muuttava ankkuriluku. Projektikohtaiset pysyvät viitteet ja yksi looginen kumottava kokonaisuus tavoitteena, eivät vielä toteutettuja. |
+| Julkaisun portti | Vercel-connector 02.12.2026 10:53 UTC: pysyvän aliaksen /reaktori/ ja /tarot/ 410 GONE; juurisyy avoin. Ei AI-sovelluskytkentää tai uutta julkaisua ennen varmennusta. |
+| Seuraava vaihe | A1:n ei-suorittava parametrimallin validointi, testit ja välitallennus. Omien työkalujen editori, pysyvä kirjasto ja oikea työkalupalkkikytkentä avoinna. |
+
+### Arvioijalle ajankohtaiset kysymykset
+
+- Tarkista, erottaako katalogi riittävästi käyttöliittymän toiminnot ja todelliset parametrisoidut natiivikutsut; säilyvätkö omistajuus, aktiivinen projekti, huolto- ja esikatselusuojat?
+- Miten pysyvät viitteet, työkalun versiot, eksplisiittiset yksiköt ja riippuvuuksien validointi sovitetaan nykyiseen natiivimalliin ilman uutta geometriamoottoria?
+- Miten monivaiheisen työkalun esikatselu, hyväksyntä, virheen palautus, kumoaminen ja uudelleenlataus kattavat kaikki vaikutetut alijärjestelmät? Eristetyn katalogin tallennevertailu ei todista tätä.
+- Mitkä tuotantoreittien 410-vastausten hypoteesit kannattaa varmentaa erikseen ilman tuotantomuutoksia? Erota Vercelin READY-rakennus, alias ja todellinen käyttöpolku.
+
+Lähdeaineistot on kiinnitetty SHA:han; tarkista elävä HEAD ja [Issue #2](https://github.com/randuxnet-coder/astral-fusion2./issues/2) ennen arviointia. Ei arvioijalta kirjoituksia, CI-käynnistyksiä tai julkaisua. Aiemmat päivätyt katselmoinnit alla ovat historiallista aineistoa, eivät nykyinen työjono.
+
+## Julkaisualfan varmennettu tarkistuspiste — 02.12.2026
 
 - [Julkaisuehdokas e9fa325a](https://github.com/randuxnet-coder/astral-fusion2./tree/e9fa325ad0a29cf31dde52435cd7604e762e2354), [#783 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46847171705), PR #9. Source-checks, integration-build (T2 ja laajemmat nykyiset T3-tapaukset) SUCCESS, oikean reaktorin lähdeosan huoltokierros PASS; erillinen historical-regression-job ohitettu. Fyysistä Android-hyväksyntää ei väitetä suoritetuksi.
 - Käyttäjän hyväksymä julkinen keskeneräinen alfa, [tuotantorakennus READY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/dpl_8JAsSj9CmNYtds2DEHddm4eGj7FX), tarkka SHA e9fa325a. Pysyvä alias https://astral-fusion2-alfa.vercel.app osoittaa tähän versioon. Etusivu, Liitutaulu, Observatorio, verkko-opas ja Tarot API 200. Tarkassa deployment-osoitteessa /reaktori/ ja /tarot/ 200; pysyvässä aliaksessa samat reitit toistuvasti 410 myös aliaksen uudelleenkytkennän jälkeen. Juurisyy ja tuotannon loppuvarmennus avoinna. Palautuspiste dpl_MTrJxrUGvUk8TTmp5oxzZA6dJTAf/a0a12790; toinen vanha tiimiosoite dpl_CDDdqwwWkZCRxYqrVZ6orhe4yQoz.
@@ -100,22 +123,22 @@ Kaikissa viidessä lähdetarkastus ja T2 skin/rig-native SUCCESS, T3 ohitettu. #
 
 | Kohde | Linkki |
 |---|---|
-| Uusin automaattisesti varmennettu lähde | [fb7d3bd8](https://github.com/randuxnet-coder/astral-fusion2./tree/fb7d3bd8c0effcba7ea91c07b7cc3dbeb8e67942) · [#672 SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46664923811); #674 kesken tarkistushetkellä; T3 ja fyysinen hyväksyntä avoinna. |
-| Uusin suunnitelma ja fyysisen testin palaute | [MENU-CORE02](MENU-CORE02.md) · [29.11.2026 21:53 QA](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7261665297); [E2h-preview READY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/YgtAY785rp34uqf29awfXRJDs5jb); korjaussuunnan arvio alla, ei tuotantolupaa |
+| Uusin automaattisesti varmennettu lähde | [Katalogi b4d6334a](https://github.com/randuxnet-coder/astral-fusion2./tree/b4d6334a0a8ae868b26531e14f04846130d2be77) · [CI SUCCESS](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46865881493); julkaisualfan e9fa325a testit erikseen yllä. |
+| Uusin suunnitelma ja fyysisen testin palaute | [ROADMAP 3.13](ROADMAP.md), A1–A4; fyysinen hyväksyntä avoin. Aiempi [MENU-CORE02](MENU-CORE02.md) ja [29.11. QA](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7261665297) historiallisina. |
 | Omistajuussopimus (kesken) | [MENU-CORE01-OWN01](MENU-CORE01.md#menu-core01-own01--omistajuussopimus-vertaisarvio-suunnitelma); 38/38 automaattista komentoa (0045ca24), täysi OWN01-kattavuus edelleen avoin; aiemmat 21/38 ja 23/38 vain historiatietoja |
-| Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame) |
-| Yhteinen kehityshaara | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
+| Elävä eristetty kehityshaara (tarkista SHA ennen arviointia) | [AI-BRIDGE01A](https://github.com/randuxnet-coder/astral-fusion2./tree/experiments/ai-bridge01a-catalog), täysi aiempi kehityspohja [fix/actor05c-camera-frame](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame). |
+| Vanha kehityshaara, ei aktiivinen jatkopiste | [fix/bug-cam01, 05bad943](https://github.com/randuxnet-coder/astral-fusion2./tree/05bad943c440f3f52805fe4b00617cedb026744a) |
 | Ainoa priorisoitu työjono | [ROADMAP.md](ROADMAP.md) |
 | Toimintaperiaatteet | [DEVELOPMENT-PROTOCOL.md](DEVELOPMENT-PROTOCOL.md) |
 | Rakennusvaiheiden kartoitus | [BUILD-DEPENDENCIES.md](BUILD-DEPENDENCIES.md) |
 | Tarkistuspisteloki | [Issue #2](https://github.com/randuxnet-coder/astral-fusion2./issues/2) |
 | Rakennus- ja perustyön aiempi auditointi | [Issue #1](https://github.com/randuxnet-coder/astral-fusion2./issues/1) |
 | Eristetty kehitysmuutos | [PR #5](https://github.com/randuxnet-coder/astral-fusion2./pull/5) |
-| Tuotannon viimeksi varmennettu tilanne | [ROADMAP.md](ROADMAP.md#2-nykyinen-tilanne) · a0a12790, release/menu-row03 (30.11. varmennettu); ei uutta tuotantopäivitystä. |
+| Tuotannon viimeksi varmennettu tilanne | e9fa325a, julkinen alfa READY, kaksi aliasreittiä HTTP 410; katso julkaisualfan tarkistuspiste yllä. |
 
 Repo on julkinen, nimi sisältää loppupisteen. Main on projektimuisti, ei rakennettava sovellus. Tarkasteltava koodi on yllä olevassa SHA-linkissä. Julkinen lukeminen ei vaadi kirjoitusoikeuksia; arvioijan oma selain-/hakurajoite voi kuitenkin estää tiedostojen lukemisen. Älä päättele koodin puuttumista pelkästä README:stä. Jos lähde ei aukea, ilmoita mitä pystyt lukemaan ja mitä et. Älä pyydä käyttäjätunnuksia tai API-avaimia. Ei automaattista AI-katselmointia vielä.
 
-## Ajantasainen vertaisarviointipyyntö — MAINT-SUB01b, 01.12.2026
+## Aiempi vertaisarviointipyyntö — MAINT-SUB01b, 01.12.2026
 
 **Toteuttajan katselmointipohja, ei vielä riippumaton arvio.** Hyväksytty suunnitelma: [ROADMAP.md](ROADMAP.md), [tarkistuspiste a8b3a892](https://github.com/randuxnet-coder/astral-fusion2./commit/a8b3a8927478fed0db1787a8ae7d1f27396ef661). Käyttäjän hyväksyntä: alihuolto myös 3D-reaktorin osille nykyisen huoltopolun kautta; paluu suoraan lähtönäkymään, kun missään avoimessa huoltotasossa ei ole hyväksymättömiä sisältömuutoksia. Kamera, katselu ja animaation esikatselu eivät yksin ole sisältömuutoksia. Yksi yhteinen muokkaus-/animaatiomoottori, yksi aktiivinen muokkaustaso, ei rinnakkaista työjonoa. Rakenne-valikko B:n yläpuolelle ja Kokonaisuus/Huollettava osa vain huollon tilariville; vanhoja kontrolleja ei palauteta.
 
