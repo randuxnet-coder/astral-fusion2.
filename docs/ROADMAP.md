@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.49 · 02.12.2026
+Versio 3.50 · 02.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
@@ -35,6 +35,8 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 ## 2. Nykyinen tilanne
 
 ### PHONE-QA01 – käyttäjän hyväksymä välttämätön korjaus ennen AI-liitäntää (02.12.2026)
+
+**PHONE-QA01 – tuotantovarmennus VALMIS 02.12.2026:** [dpl_D5ij2nvRPA8PpFY7zwWKHFQ7KpQw](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/dpl_D5ij2nvRPA8PpFY7zwWKHFQ7KpQw) READY, production, tarkka hyväksytty SHA 7d0079f70685d897c2008c89d3cbcb1a8e18966c. Pysyvä alias astral-fusion2-alfa.vercel.app osoittaa samaan deploymentiin. Julkisesta /liitutaulu/02cz-3d.js:stä HTTP 200, oikea ajettava ALFA 7d0079f7 ja täysi SHA. Julkisten aiempien reittien uusi tarkastus 8/8 HTTP 200 ja oikea sisältö: reaktori, Tarot, transport.mjs, menu-arbiter.js, entry, watermark, palapelivalinta, sätkyukkovalinta. Palautuspiste 2459e014 / dpl_7YUgmMUzPTm9MPDQ2qVBdwgBSd1P säilyy. Ei uusia koodi-, reititys- tai projektiasetusmuutoksia, ei uutta CI-ajoa; CI 46914285279 SUCCESS. Workin kiintiö täyttyi ilman havaittua uutta GitHub-tallennusta: AI-haara edelleen d3eae171. Rajatun hotfixin puhelinhyväksyntä saatu, ei koko T3-/selainvertailun tai tallenteiden fyysistä hyväksyntää. Aiemman selainerojen selvityksen avoimet kohdat säilyvät PHONE-QA01:ssa; täysi diagnostiikka ASETUKSET01:ssa. **Seuraava aktiivinen tehtävä AI-BRIDGE01A1:** jatka experiments/ai-bridge01a-catalog haaran d3eae171 / CI 46869608062 tarkistuspisteestä; varmista natiivitunnisteiden ja tilaehtojen yhteys todelliseen editoriin, ei ulkoista suoritusoikeutta eikä tuotantomuutoksia. Huomioi tuotannon versioleima tulevassa yhdistämisessä. Ei aiemman työn uudelleenaloitusta.
 
 **PHONE-QA01 – käyttäjän fyysinen hyväksyntä ja hotfix 02.12.2026 klo 17.33 (Suomi):** käyttäjän kuvassa testijulkaisu astral-fusion2-alfa-kwzstorvk-randuxnet-4977.vercel.app, Liitutaulu avautuu ja tilarivillä näkyy oikea ALFA 7d0079f7. Käyttäjä ilmoitti toimivan riittävän hyvin ja hyväksyi hotfixin loppukäyttäjille. Preview dpl_5aD2Ha88sSEJ3racnYpP545STste READY, CI 46914285279 SUCCESS tarkalle SHA:lle 7d0079f70685d897c2008c89d3cbcb1a8e18966c. Vercelistä varmistettu ennen muutosta tuotantoalias dpl_7YUgmMUzPTm9MPDQ2qVBdwgBSd1P / 2459e014 READY (palautuspiste). Samasta hyväksytystä SHA:sta käynnistetty [tuotantorakennus dpl_D5ij2nvRPA8PpFY7zwWKHFQ7KpQw](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/dpl_D5ij2nvRPA8PpFY7zwWKHFQ7KpQw), target production, INITIALIZING. Ainoastaan kyseisen deploymentin tarkkaan SHA:han rajattu build-ehto; ei projektin asetusten eikä reitityssääntöjen muutosta. Seuraava READY ja pysyvän aliaksen SHA/ajettava 3D-JS-tunniste sekä julkisten reittien regressiovarmennus. Ei väitettä koko T3-/selainvertailun tai tallenteiden fyysisestä hyväksynnästä. Ei uusia koodimuutoksia. AI-BRIDGE01A1 jatkuu tuotantovarmennuksen jälkeen aiemmasta vihreästä d3eae171; täysi diagnostiikka ASETUKSET01:ssa.
 
