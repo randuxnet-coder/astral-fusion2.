@@ -4068,3 +4068,58 @@ patch('ui01c.js',[
  ["+r.ghostEdges+(r.missing?","+r.ghostEdges+' · '+tr('Riippuvuuserot: ','Dependency differences: ')+r.dependencies+' · '+tr('Ratkaisemattomat: ','Unresolved: ')+r.unresolved+(r.missing?"]
 ]);
 console.log('VIEW-LAYERS01g3b explicit native dependency comparison drawn in existing render pass');
+
+ // VIEW-LAYERS01g3c: compare verified mechanical motion guides at saved
+ // local time zero, using native motion-frame calculation and guide geometry.
+ // These are NOT measured playback traces or swept-volume collisions.
+function maintenanceMotionDiff(baseline,edited,describe,build){
+ const read=packet=>{
+  const parts=JSON.parse(packet.state['astral.3d.draft.02cl.v1']).strokes;
+  const scene=JSON.parse(packet.state['astral.animation.scene.d05a.v1']||'null');
+  const groups=new Map(),markers=new Map(),unknown=[],definitions=new Map();
+  for(const p of parts){if(!p.jointRig||typeof p._n3!=='string')continue;if(!groups.has(p._n3))groups.set(p._n3,[]);groups.get(p._n3).push(p);}
+  for(const [id,ps] of groups){
+   const entry=scene?.entries?.find(e=>e.id==='group:'+id)||{};
+   for(const p of ps)definitions.set(p.sourceId,Object.fromEntries(['jointTracks','mechanismTracks','rigOverrides'].map(key=>[key,(entry[key]||[]).filter(t=>t.partId===p.sourceId)])));
+   const result=describe(ps,entry,0);if(!result?.ok){unknown.push(...ps.map(p=>p.sourceId));continue;}
+   for(const m of build(result.motionFrames).markers){const key=JSON.stringify([m.sourceId,m.kind,m.axis]);if(markers.has(key)){unknown.push(m.sourceId);markers.delete(key);}else markers.set(key,m);}
+  }
+  return {markers,unknown,definitions};
+ };
+ try{
+  const a=read(baseline),b=read(edited),changes=[],definitions=[];
+  for(const key of new Set([...a.markers.keys(),...b.markers.keys()])){
+   const old=a.markers.get(key)||null,now=b.markers.get(key)||null;
+   if(a.unknown.includes(old?.sourceId||now?.sourceId)||b.unknown.includes(old?.sourceId||now?.sourceId))continue;
+   if(JSON.stringify(old)!==JSON.stringify(now))changes.push({before:old,after:now});
+  }
+  for(const id of new Set([...a.definitions.keys(),...b.definitions.keys()]))if(JSON.stringify(a.definitions.get(id))!==JSON.stringify(b.definitions.get(id)))definitions.push(id);
+  return {changes,definitions,unknown:[...new Set([...a.unknown,...b.unknown])]};
+ }catch(e){return {changes:[],definitions:[],unknown:[],error:String(e.message)};}
+}
+{
+ const draft='astral.3d.draft.02cl.v1',scene='astral.animation.scene.d05a.v1',part={sourceId:'a',_n3:'g',jointRig:{id:'j'},points:[[0,0,0]]};
+ const packet=n=>({state:{[draft]:JSON.stringify({strokes:[part]}),[scene]:JSON.stringify({entries:[{id:'group:g',rigOverrides:[{partId:'a',n}]}]})}});
+ const describe=(_,e)=>({ok:true,motionFrames:[{sourceId:'a',kind:'slide',axis:'x',pathPoints:[[0,0,0],[e.rigOverrides[0].n,0,0]]}]}),build=markers=>({markers});
+ const a=packet(1),b=packet(2),copy=JSON.stringify(a),r=maintenanceMotionDiff(a,b,describe,build);
+ assert.equal(r.changes.length,1);assert.deepEqual(r.changes[0].after.pathPoints[1],[2,0,0]);assert.deepEqual(r.definitions,['a']);assert.equal(maintenanceMotionDiff(a,a,describe,build).changes.length,0);assert.equal(JSON.stringify(a),copy);
+ console.log('VIEW-LAYERS01g3c PASS saved mechanical guide comparison and changed motion definitions');
+}
+patch('d16zk-project-library.js',[
+ ["function compareMaintenanceXYZ(baseline,edited){",maintenanceMotionDiff.toString()+"\n"+possibleJointGeometry.toString()+"\nfunction compareMaintenanceXYZ(baseline,edited){"],
+ ["return comparison.ok?{...comparison,ticketId:top.id,workId:top.workId,depth:path.levels.length,draft:live['astral.3d.draft.02cl.v1']}:comparison;",
+  "return comparison.ok?{...comparison,motion:maintenanceMotionDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,possibleJointGeometry),ticketId:top.id,workId:top.workId,depth:path.levels.length,draft:live['astral.3d.draft.02cl.v1'],scene:live['astral.animation.scene.d05a.v1']}:comparison;"]
+]);
+patch('02cz-3d.js',[
+ ["function maintenanceDeltaGeometry(rows,ghost=null,dependencies=[]){","function maintenanceDeltaGeometry(rows,ghost=null,dependencies=[],motion=null){"],
+ [" for(const change of dependencies){"," for(const change of motion?.changes||[]){for(const [m,c] of [[change.before,[.65,.68,.72]],[change.after,[.35,.86,.75]]]){const points=m?.pathPoints||[];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];line(a,a.map((v,k)=>v+(b[k]-v)*.55),c,.003);}}}\n for(const change of dependencies){"],
+ ["geometry:maintenanceDeltaGeometry(record.rows,record.ghost,record.dependencies)","geometry:maintenanceDeltaGeometry(record.rows,record.ghost,record.dependencies,record.motion)"],
+ ["return lib?.working?.()?.id===record.workId&&lib.snapshot()?.['astral.3d.draft.02cl.v1']===record.draft;",
+  "if(lib?.working?.()?.id!==record.workId)return false;const live=lib.snapshot();return live?.['astral.3d.draft.02cl.v1']===record.draft&&live?.['astral.animation.scene.d05a.v1']===record.scene;"],
+ ["unresolved:r.dependencies?.filter(d=>d.status==='unresolved').length||0","unresolved:r.dependencies?.filter(d=>d.status==='unresolved').length||0,motionChanges:r.motion?.changes?.length||0,motionDefinitions:r.motion?.definitions?.length||0,motionUnknown:r.motion?.unknown?.length||0,motionError:r.motion?.error||null"],
+ ["maintenanceComparisonDependencies:target=>","maintenanceComparisonMotion:target=>viewMaintenanceCurrent(viewMaintenanceCompare[target])?JSON.parse(JSON.stringify(viewMaintenanceCompare[target].motion)):null,\n  maintenanceComparisonDependencies:target=>"]
+]);
+patch('ui01c.js',[
+ ["+r.unresolved+(r.missing?","+r.unresolved+' · '+tr('Mekaanisten liikerajojen erot (t=0): ','Mechanical guide differences (t=0): ')+r.motionChanges+' · '+tr('Muuttuneet liikeasetukset: ','Changed motion settings: ')+r.motionDefinitions+(r.motionUnknown||r.motionError?' · '+tr('Liikevertailu osin puuttuu','Motion comparison partly unavailable'):'')+(r.missing?"]
+]);
+console.log('VIEW-LAYERS01g3c native saved mechanical guides and definition changes compared; not playback trace comparison');
