@@ -158,15 +158,15 @@ console.log('B2a native geometry evidence installed; full project revision and e
 // Do not use a duplicate model or infer a whole-project revision.
 const animatorPath='dist/liitutaulu/animator-d05a.js';
 const animatorSource=fs.readFileSync(animatorPath,'utf8');
-const originalAnimationSave="function save(){\n try{localStorage.setItem(KEY,JSON.stringify({version:1,entries,objects:sceneObjects.serialize(),routes:window.AstralRoutesD07a?.serialize?.()||[],timeline,circus}));}catch{}\n}";
+const originalAnimationSave="function save(){\n try{localStorage.setItem(KEY,JSON.stringify({version:1,entries,objects:sceneObjects.serialize(),routes:window.AstralRoutesD07a?.serialize?.()||[],timeline,circus,...(savedClock09?{clock09:savedClock09}:{})}));return true;}catch{return false;}\n}";
 assert.equal(animatorSource.split(originalAnimationSave).length,2,'native animation save anchor must be unique');
 const animatorApi='window.AstralAnimator=Object.freeze({';
 assert.equal(animatorSource.split(animatorApi).length,2,'native animator API anchor must be unique');
 const animationEvidence=animatorSource.replace(originalAnimationSave,()=>`function b2cSerializeScene(){
- return JSON.stringify({version:1,entries,objects:sceneObjects.serialize(),routes:window.AstralRoutesD07a?.serialize?.()||[],timeline,circus});
+ return JSON.stringify({version:1,entries,objects:sceneObjects.serialize(),routes:window.AstralRoutesD07a?.serialize?.()||[],timeline,circus,...(savedClock09?{clock09:savedClock09}:{})});
 }
 function save(){
- try{localStorage.setItem(KEY,b2cSerializeScene());}catch{}
+ try{localStorage.setItem(KEY,b2cSerializeScene());return true;}catch{return false;}
 }
 function b2cAnimationEvidence(){
  const reject=reason=>Object.freeze({ok:false,reason,revision:null,executionEnabled:false});
