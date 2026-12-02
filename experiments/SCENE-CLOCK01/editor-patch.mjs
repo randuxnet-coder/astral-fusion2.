@@ -3859,3 +3859,55 @@ patch('ui01c.js',[
  ["No visible path or playback is running.","No visible path, auxiliary view closed or playback running."]
 ]);
 console.log('VIEW-LAYERS01f4b auxiliary route fit uses actual viewport and shared route samples; browser acceptance pending');
+
+ // VIEW-LAYERS01g1: compare only the immutable baseline of the active
+ // maintenance ticket with its current saved XYZ work copy. No restore,
+ // write, guessed matching or physical simulation.
+function compareMaintenanceXYZ(baseline,edited){
+ const fail=reason=>({ok:false,reason});
+ const index=packet=>{
+  const parts=JSON.parse(packet?.state?.['astral.3d.draft.02cl.v1']||'null')?.strokes;
+  if(!Array.isArray(parts))throw Error('missing-geometry');
+  const map=new Map();
+  for(const p of parts){
+   if(typeof p.sourceId!=='string'||!p.sourceId||map.has(p.sourceId)||!Array.isArray(p.points)||!p.points.length||p.points.some(q=>!Array.isArray(q)||q.length!==3||!q.every(Number.isFinite)))throw Error('unverified-part-identity');
+   map.set(p.sourceId,p);
+  }
+  return map;
+ };
+ try{
+  const a=index(baseline),b=index(edited),rows=[];
+  const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  const pivot=p=>{const i=p?.jointRig?.pivotIndex;return Number.isInteger(i)&&i>=0&&i<p.points.length?p.points[i].slice():null;};
+  for(const id of new Set([...a.keys(),...b.keys()])){
+   const old=a.get(id),now=b.get(id);
+   if(!old||!now){rows.push({sourceId:id,status:old?'removed':'added',beforePivot:old?pivot(old):null,afterPivot:now?pivot(now):null});continue;}
+   const beforePivot=pivot(old),afterPivot=pivot(now),delta=beforePivot&&afterPivot?afterPivot.map((v,k)=>v-beforePivot[k]):null;
+   const topologySame=old.points.length===now.points.length&&same(old.edges??null,now.edges??null)&&same(old.skin??null,now.skin??null);
+   const geometryChanged=!same(old.points,now.points)||!topologySame;
+   const jointChanged=!same(old.jointRig??null,now.jointRig??null);
+   const anchorsChanged=!same(old._b13c7?.anchors??null,now._b13c7?.anchors??null);
+   const linksChanged=!same(old._b13cLink??null,now._b13cLink??null)||!same(old.jointRig?.parent??null,now.jointRig?.parent??null);
+   rows.push({sourceId:id,status:geometryChanged||jointChanged||anchorsChanged||linksChanged?'changed':'unchanged',geometryChanged,jointChanged,anchorsChanged,linksChanged,topologySame,beforePivot,afterPivot,delta});
+  }
+  return {ok:true,rows,changed:rows.filter(r=>r.status!=='unchanged').length,beforeCount:a.size,afterCount:b.size};
+ }catch(e){return fail(String(e.message));}
+}
+{
+ const key='astral.3d.draft.02cl.v1',packet=parts=>({state:{[key]:JSON.stringify({strokes:parts})}});
+ const a={sourceId:'a',points:[[0,0,0],[1,0,0]],jointRig:{id:'j-a',parent:null,pivotIndex:0}};
+ const b={sourceId:'b',points:[[0,1,0]],jointRig:{id:'j-b',parent:'j-a',pivotIndex:0}};
+ const base=packet([a,b]),before=JSON.stringify(base);
+ const edited=packet([{...a,points:[[2,0,0],[3,0,0]]},{...b,jointRig:{...b.jointRig,parent:null}}]);
+ const result=compareMaintenanceXYZ(base,edited);
+ assert.ok(result.ok);assert.equal(result.changed,2);assert.deepEqual(result.rows[0].delta,[2,0,0]);assert.equal(result.rows[1].linksChanged,true);
+ assert.equal(compareMaintenanceXYZ(base,base).changed,0);
+ assert.equal(compareMaintenanceXYZ(base,packet([a,a])).ok,false);
+ assert.equal(compareMaintenanceXYZ(base,packet([a])).rows[1].status,'removed');
+ assert.equal(JSON.stringify(base),before);
+ console.log('VIEW-LAYERS01g1 PASS exact source identity, baseline XYZ pivot delta, changed joint parent, added/removed and duplicate rejection; no writes');
+}
+patch('d16zk-project-library.js',[
+ ["async function inspectMaintenanceNative(){",compareMaintenanceXYZ.toString()+"\nasync function compareMaintenanceNative(){\n return projectAction(async()=>{try{\n if(!workingScope()||!workingProject())return {ok:false,reason:'workspace-unavailable'};\n if((await packets.maintenanceReturnStatus())?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};\n const path=await packets.maintenancePath(),top=path.levels.at(-1);\n if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};\n const baseline=await packets.maintenanceBaseline(top.id);if(!baseline)return {ok:false,reason:'maintenance-baseline-missing'};\n const live=snapshot(),actual=await make(baseline.name);\n if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot())||JSON.stringify(actual.state)!==JSON.stringify(live)||(await packets.maintenancePath()).revision!==path.revision)return {ok:false,reason:'maintenance-live-state-conflict'};\n const comparison=compareMaintenanceXYZ(baseline,actual);return comparison.ok?{...comparison,ticketId:top.id,depth:path.levels.length}:comparison;\n }catch(e){return {ok:false,reason:String(e.message)};}});\n}\nasync function inspectMaintenanceNative(){"],
+ ["inspectMaintenanceNative,inspectMaintenanceNativePath:", "compareMaintenanceNative,inspectMaintenanceNative,inspectMaintenanceNativePath:"]
+]);
