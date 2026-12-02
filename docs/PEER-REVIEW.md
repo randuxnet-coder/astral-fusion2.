@@ -4,7 +4,7 @@ Aloituslinkit päivitetty 02.12.2026; aiemmat katselmoinnit säilyvät päivätt
 
 ## AI-BRIDGE01A1 – ajantasainen arviointiaineisto — 02.12.2026
 
-**Toteuttajan varmennettu tilannekuva, ei uusi riippumaton vertaisarvio.** [Tiekartta 3.18](https://github.com/randuxnet-coder/astral-fusion2./blob/dcb97805623204b0b08f43b6a5fb8a36e8a67c65/docs/ROADMAP.md) sisältää käyttäjän hyväksymän A1–A4-suunnitelman ja istuntojen välisen jatkopisteen. Interaktiivinen katalogi → omien työkalujen editori → parametrit ja koostaminen → paikallinen kirjasto → B–E AI-rajapinta ja lokkitesti. Yksi natiivi XYZ-moottori, paikallinen tallennus, ei ulkoisen koodin suoritusta. AI:n jälkeiset tehtävät pysyvät hyväksytyssä järjestyksessä.
+**Toteuttajan varmennettu tilannekuva, ei uusi riippumaton vertaisarvio.** [Tiekartta 3.19](https://github.com/randuxnet-coder/astral-fusion2./blob/522f2b781d6e7cb30fe8c1db2e7347015661e2f7/docs/ROADMAP.md) sisältää käyttäjän hyväksymän A1–A4-suunnitelman ja istuntojen välisen jatkopisteen. Interaktiivinen katalogi → omien työkalujen editori → parametrit ja koostaminen → paikallinen kirjasto → B–E AI-rajapinta ja lokkitesti. Yksi natiivi XYZ-moottori, paikallinen tallennus, ei ulkoisen koodin suoritusta. AI:n jälkeiset tehtävät pysyvät hyväksytyssä järjestyksessä.
 
 | Tarkastus | Viimeksi varmennettu tila |
 |---|---|
@@ -24,7 +24,11 @@ Aloituslinkit päivitetty 02.12.2026; aiemmat katselmoinnit säilyvät päivätt
 
 Riippumaton arvioija hyväksyi prosessin ja rajatut varmennukset, ei yleistä tuotantovalmiutta. Arvio perustui aikaisempaan 486-riviseen otokseen: b4d6334a, 111 mallitarkistusta, a0a12790 aiempana tuotantona, 32 % epäonnistumisia 50 ajon historiallisessa otoksessa. Ajantasaiset korjaukset: d3eae171 (137+52 mallitarkistusta ja kolme selaintilaa), e9fa325a käyttäjän hyväksymä rajattu julkinen alfa, #783 nykyisiä T3-tapauksia integraatioajossa mutta erillinen historiallinen regressio ohitettu. Fyysinen Android-hyväksyntä ja kahden aliasreitin 410-juurisyy avoinna. 38/38 ei tilakattavuus, kartoittamaton polku ei yksin todista tietoturvaloukkausta.
 
-Käyttäjä hyväksyi toteuttajan sovituksen [ROADMAP 3.18](ROADMAP.md): 410-juurisyy ensiksi → A1:n viimeistely → A2–A4 → B–E ja yhteinen hyväksyntätestaus → aiemmin hyväksytty ASETUKSET01 ja siirretyt tehtävät. Ei vanhojen SHA:iden tarpeetonta fyysistä testausta, ei keinotekoista ajomääräporttia, uusia ulkoisia järjestelmiä, kehityksen yleisjäädytystä tai tuotantolupaa. Käyttöpolkujen kartoitus A1:n tarpeisiin; laajempi MENU-CORE02-kattavuus säilyy omalla paikallaan. Arvioijan ehdotukset eivät sellaisinaan ole sitova toteutusohje.
+Käyttäjä hyväksyi toteuttajan sovituksen [ROADMAP 3.19](ROADMAP.md): 410-juurisyy ensiksi → A1:n viimeistely → A2–A4 → B–E ja yhteinen hyväksyntätestaus → aiemmin hyväksytty ASETUKSET01 ja siirretyt tehtävät. Ei vanhojen SHA:iden tarpeetonta fyysistä testausta, ei keinotekoista ajomääräporttia, uusia ulkoisia järjestelmiä, kehityksen yleisjäädytystä tai tuotantolupaa. Käyttöpolkujen kartoitus A1:n tarpeisiin; laajempi MENU-CORE02-kattavuus säilyy omalla paikallaan. Arvioijan ehdotukset eivät sellaisinaan ole sitova toteutusohje.
+
+### 410-lukutarkistus — 02.12.2026 11:24 UTC
+
+Vercelin deployment-metatieto: pysyvä alias osoittaa READY-julkaisuun dpl_8JAsSj9CmNYtds2DEHddm4eGj7FX, e9fa325a. Vercelin URL-hakutyökalulla (tilapäisen jakolinkin mekanismi) aliaksen / 200, /reaktori/, /tarot/ sekä molemmat index.html-reitit 410 GONE (The deployment has been removed). Yksilöllisen deploymentin /reaktori/ ja /tarot/ 200, oikea HTML. Julkaisun vercel.json ei määritä kyseisille reiteille 410-vastausta. Riippumaton HTTP-tarkistus epäonnistui: web-haku ei päässyt osoitteisiin, paikallinen curl DNS ei ratkaissut hostia. Ei varmennettua juurisyytä tai näyttöä poistamisesta. Seuraava lyhyt reittikoe tavallisella selaimella; tarvittaessa vertaile yksilöllistä deploymentia. Ei asetusten, aliaksen tai tuotannon muutoksia. Katalogin d3eae171 säilyy viimeisenä vihreänä pisteenä.
 
 ### Arvioijalle ajankohtaiset kysymykset
 
