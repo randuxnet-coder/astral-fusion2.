@@ -1,5 +1,4 @@
-// A4 prototype: only hand-built, non-executable descriptions. The caller
-// supplies the already-scoped native workspace storage, never a new backend.
+// A4: project-scoped, non-executable descriptions and immutable revision history.
 export function createLocalToolLibrary(storage){
  const prefix='astral.a4.tools.v1:';
  const allowed=new Set(['edit.select','edit.line','edit.free','edit.group','edit.transform']);
@@ -12,31 +11,65 @@ export function createLocalToolLibrary(storage){
   !/[\u0000-\u001f\u007f]/.test(entry.name)&&Array.isArray(entry.steps)&&entry.steps.length>=1&&entry.steps.length<=32&&
   [...entry.steps].every(step=>allowed.has(step));
  const failure=reason=>({ok:false,reason,entries:[]});
- const read=project=>{
+ const frozen=entry=>Object.freeze({name:entry.name,steps:Object.freeze([...entry.steps])});
+ const load=project=>{
   if(!projectId(project))return failure('project');
   let raw;
   try{raw=storage.getItem(prefix+project);}catch{return failure('storage');}
-  if(raw===null)return {ok:true,entries:[]};
+  if(raw===null)return {ok:true,records:[]};
   if(typeof raw!=='string'||raw.length>32768)return failure('schema');
   let data;
   try{data=JSON.parse(raw);}catch{return failure('schema');}
-  if(!keys(data,['version','project','entries'])||data.version!==1||data.project!==project||
-     !Array.isArray(data.entries)||data.entries.length>32||!data.entries.every(validate)||
-     new Set(data.entries.map(entry=>keyName(entry.name))).size!==data.entries.length)return failure('schema');
-  return {ok:true,entries:data.entries.map(entry=>Object.freeze({name:entry.name,steps:Object.freeze([...entry.steps])}))};
+  if(!keys(data,['version','project','entries'])||data.project!==project||!Array.isArray(data.entries)||data.entries.length>32)return failure('schema');
+  let records;
+  if(data.version===1&&data.entries.every(validate)){
+   records=data.entries.map((entry,i)=>({id:i+1,versions:[entry]}));
+  }else if(data.version===2&&data.entries.length>0&&data.entries.every((r,i)=>keys(r,['id','versions'])&&r.id===i+1&&Array.isArray(r.versions)&&r.versions.length>=1&&r.versions.length<=32&&r.versions.every(validate))){
+   records=data.entries;
+  }else return failure('schema');
+  if(new Set(records.map(r=>keyName(r.versions.at(-1).name))).size!==records.length)return failure('schema');
+  return {ok:true,records};
  };
- const add=(project,entry)=>{
-  if(!keys(entry,['name','steps']))return failure('definition');
-  const definition={name:normal(entry.name),steps:entry.steps};
-  if(!validate(definition))return failure('definition');
-  const previous=read(project);
-  if(!previous.ok)return previous;
-  if(previous.entries.some(item=>keyName(item.name)===keyName(definition.name)))return failure('duplicate');
-  if(previous.entries.length>=32)return failure('capacity');
-  const next=JSON.stringify({version:1,project,entries:[...previous.entries,definition]});
+ const read=project=>{
+  const loaded=load(project);
+  return loaded.ok?{ok:true,entries:loaded.records.map(r=>frozen(r.versions.at(-1)))}:loaded;
+ };
+ const inspect=project=>{
+  const loaded=load(project);
+  return loaded.ok?{ok:true,entries:loaded.records.map(r=>Object.freeze({id:r.id,revision:r.versions.length,versions:Object.freeze(r.versions.map(frozen))}))}:loaded;
+ };
+ const save=(project,records)=>{
+  const next=JSON.stringify({version:2,project,entries:records});
   if(next.length>32768)return failure('capacity');
   try{storage.setItem(prefix+project,next);}catch{return failure('storage');}
   return {ok:true};
  };
- return Object.freeze({read,add,supports:validate});
+ const definitionOf=entry=>{
+  if(!keys(entry,['name','steps']))return null;
+  const d={name:normal(entry.name),steps:entry.steps};
+  return validate(d)?d:null;
+ };
+ const add=(project,entry)=>{
+  const definition=definitionOf(entry);
+  if(!definition)return failure('definition');
+  const previous=load(project);
+  if(!previous.ok)return previous;
+  if(previous.records.some(r=>keyName(r.versions.at(-1).name)===keyName(definition.name)))return failure('duplicate');
+  if(previous.records.length>=32)return failure('capacity');
+  return save(project,[...previous.records,{id:previous.records.length+1,versions:[definition]}]);
+ };
+ const revise=(project,id,expectedRevision,entry)=>{
+  const definition=definitionOf(entry);
+  if(!definition)return failure('definition');
+  const previous=load(project);
+  if(!previous.ok)return previous;
+  const record=previous.records.find(r=>r.id===id);
+  if(!record||!Number.isInteger(expectedRevision)||record.versions.length!==expectedRevision)return failure('stale');
+  if(previous.records.some(r=>r.id!==id&&keyName(r.versions.at(-1).name)===keyName(definition.name)))return failure('duplicate');
+  const current=record.versions.at(-1);
+  if(current.name===definition.name&&JSON.stringify(current.steps)===JSON.stringify(definition.steps))return {ok:true};
+  if(record.versions.length>=32)return failure('capacity');
+  return save(project,previous.records.map(r=>r.id===id?{id,versions:[...r.versions,definition]}:r));
+ };
+ return Object.freeze({read,add,inspect,revise,supports:validate});
 }

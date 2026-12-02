@@ -26,7 +26,6 @@ for(const raw of ['{',JSON.stringify({version:2,project,entries:[]}),JSON.string
  assert.equal(repo.add(project,def).reason,'schema');
  assert.equal(store.get(key),raw);
 }
-// Full or oversized records must never replace a valid project library.
 const full=JSON.stringify({version:1,project,entries:Array.from({length:32},(_,i)=>({name:'Työkalu '+i,steps:['edit.line']}))});
 store.set(key,full);
 assert.equal(repo.read(project).entries.length,32);
@@ -37,4 +36,26 @@ store.set(key,oversized);
 assert.equal(repo.read(project).reason,'schema');
 assert.equal(repo.add(project,def).reason,'schema');
 assert.equal(store.get(key),oversized);
-console.log('A4 versioned non-executable definitions, project isolation, reopen, duplicate/schema/failed write PASS');
+const legacy=JSON.stringify({version:1,project,entries:[{name:'Vanha',steps:['edit.line']},{name:'Toinen',steps:['edit.group']}]});
+store.set(key,legacy);
+assert.equal(repo.inspect(project).entries[0].revision,1);
+assert.equal(store.get(key),legacy);
+const renamed={name:' Uusi nimi ',steps:['edit.line','edit.transform']};
+assert.equal(repo.revise(project,1,1,renamed).ok,true);
+const reopened=createLocalToolLibrary(storage);
+assert.deepEqual(reopened.inspect(project).entries[0],{id:1,revision:2,versions:[{name:'Vanha',steps:['edit.line']},{name:'Uusi nimi',steps:['edit.line','edit.transform']}]});
+assert.equal(reopened.read(project).entries[0].name,'Uusi nimi');
+assert.throws(()=>reopened.inspect(project).entries[0].versions[0].steps.push('edit.free'),TypeError);
+const saved=store.get(key);
+assert.equal(repo.revise(project,1,1,renamed).reason,'stale');
+assert.equal(repo.revise(project,1,2,{...renamed,name:'TOINEN'}).reason,'duplicate');
+assert.equal(repo.revise(project,1,2,{...renamed,aiAllowed:true}).reason,'definition');
+assert.equal(repo.revise('project-b',1,2,renamed).reason,'stale');
+assert.equal(broken.revise(project,1,2,{...renamed,name:'Kolmas'}).reason,'storage');
+assert.equal(repo.revise(project,1,2,renamed).ok,true);
+assert.equal(store.get(key),saved);
+for(let v=2;v<32;v++)assert.equal(repo.revise(project,1,v,{...renamed,name:'Versio '+v}).ok,true);
+const capped=store.get(key);
+assert.equal(repo.revise(project,1,32,renamed).reason,'capacity');
+assert.equal(store.get(key),capped);
+console.log('A4 legacy, revision history, rename, stale, isolation, duplicate, capacity and failed write PASS');
