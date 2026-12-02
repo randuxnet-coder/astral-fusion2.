@@ -5144,6 +5144,26 @@ def exercise_rig_native(page, context):
     motion1=page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")
     assert len(motion1)==len(motion0),motion1
     assert any(a["currentPoint"]!=b["currentPoint"] for a,b in zip(motion0,motion1)),(motion0,motion1)
+    # VIEW-LAYERS01e5b: independent possible-motion guides on the real native rotor.
+    page.locator("#menu-core02-views").click()
+    page.locator("#menu-core02-route-scope").select_option("all")
+    page.locator("[data-view-layer='possibleRoutes']").check()
+    page.locator("[data-view-layer='motionAxes']").uncheck()
+    assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
+    possible=page.evaluate("AstralViewLayers01.possibleRouteMarkers().filter(m=>m.kind==='spin')")
+    assert possible and page.evaluate("AstralViewLayers01.possibleRouteStatus().faces")>0,possible
+    assert len(possible)==len(motion1),(possible,motion1)
+    for guide,native in zip(possible,motion1):
+        assert guide["sourceId"]==native["sourceId"] and guide["axis"]==native["axis"],(guide,native)
+        assert guide["continuous"] and guide["range"] is None and not guide["limitPoints"],guide
+        assert len(guide["pathPoints"])>=12 and math.dist(guide["pathPoints"][0],guide["pathPoints"][-1])<1e-6,guide
+        assert math.dist(guide["origin"],native["origin"])<1e-6,guide
+        assert math.dist(guide["direction"],native["direction"])<1e-6,guide
+        assert guide["value"]==native["value"],guide
+    page.locator("[data-view-layer='motionAxes']").check()
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")==motion1
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==clean
     # A display-only explosion must follow the same paused native pose.
     assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),explosion:50,dependencies:true})")
     exploded=page.evaluate("AstralViewLayers01.explosionStatus()")
@@ -5159,6 +5179,14 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralViewLayers01.dependencyStatus()")=={"links":0,"faces":0}
     assert page.evaluate("AstralViewLayers01.motionMarkers().filter(m=>m.kind==='spin')")==motion1
     print("VIEW-LAYERS01d PASS animated rotor explosion, aligned motion markers, real dependencies and exact reset",flush=True)
+    assert page.evaluate("AstralViewLayers01.possibleRouteMarkers().filter(m=>m.kind==='spin')")==possible
+    page.locator("#menu-core02-views").click()
+    page.locator("[data-view-layer='possibleRoutes']").uncheck()
+    assert page.evaluate("AstralViewLayers01.possibleRouteStatus()")=={"markers":0,"faces":0}
+    page.locator("#menu-core02-route-scope").select_option("selected")
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==clean
+    print("VIEW-LAYERS01e5b PASS independent native possible spin guide, exact axis, exploded reset and unchanged maintenance snapshot",flush=True)
     assert page.evaluate("AstralViewLayers01.set({...AstralViewLayers01.state(),motionAxes:false})")
     assert page.evaluate("AstralViewLayers01.motionStatus()")=={"markers":0,"faces":0}
     print("VIEW-LAYERS01c1b PASS actual moving rotor XYZ marker and read-only toggle",flush=True)
