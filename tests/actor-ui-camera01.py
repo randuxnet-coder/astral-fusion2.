@@ -3252,7 +3252,10 @@ def exercise_pilot(page, context, draw, asset):
         page.locator("[data-root='camera']").click()
         page.locator("[data-command='camera.reset']").click()
         camera=page.evaluate("AstralTerrainNativeD14C.camera()")
-        assert abs(camera["zoom"]-1)<1e-6 and abs(camera["yaw"]+.12)<1e-6 and abs(camera["pitch"]+.16)<1e-6,camera
+        # CAMERA-DEFAULT01: shared 30-degree perspective and automatic fit.
+        assert abs(camera["zoom"]-1)<1e-6 and abs(camera["yaw"]+math.pi/6)<1e-6 and abs(camera["pitch"]-math.pi/6)<1e-6,camera
+        assert math.isfinite(camera["distance"]) and camera["distance"]>0,camera
+        assert len(camera["focus"])==3 and all(math.isfinite(v) for v in camera["focus"]),camera
         stable(idle,page.evaluate(STATE))
         assert world_snapshot(page)==saved
         print("MENU-CORE01M PASS native draw line erase free camera and reset "+str(page.viewport_size),flush=True)
