@@ -1,0 +1,590 @@
+{
+  "schemaVersion": "0.1.0-draft",
+  "status": "source-audit-only",
+  "sourceCommit": "e9fa325ad0a29cf31dde52435cd7604e762e2354",
+  "sourcePath": "experiments/UI03a/ui03a-policy.js",
+  "sourceBlob": "fcb837bc13c24e97b93818f74944e8f9a36231f4",
+  "description": {
+    "fi": "Lähdekoodin sisäiset valikkokuvaukset. Ei julkinen suoritusrajapinta. Käyttövalmius ja parametrisoidut natiivikutsut varmentamatta.",
+    "en": "Internal menu descriptors from source. Not a public execution API. Runtime availability and parameterized native calls are unverified."
+  },
+  "executionEnabled": false,
+  "publicExecutionEndpoint": null,
+  "projectStorage": "local-only",
+  "permissionPolicy": {
+    "source": "AstralQuickPolicyUI02a.menuCommandPermission",
+    "observedDenials": [
+      "unknown-command",
+      "modal-open",
+      "finish-transaction",
+      "native-target-unavailable",
+      "pause-playback"
+    ],
+    "note": {
+      "fi": "Sisäisessä execute-funktiossa on myös lisäehtoja; näitä ei saa ohittaa.",
+      "en": "Internal execute has additional guards; they must not be bypassed."
+    }
+  },
+  "commands": [
+    {
+      "id": "camera.free",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Vapaa kamera",
+        "en": "Free camera"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.views",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Katselusuunnat",
+        "en": "View directions"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.eyes",
+      "category": "camera",
+      "group": "follow",
+      "label": {
+        "fi": "Hahmon näkökulma",
+        "en": "Character view"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.find",
+      "category": "camera",
+      "group": "follow",
+      "label": {
+        "fi": "Valitse hahmo",
+        "en": "Select character"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.pivot",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Näytä / piilota keskus",
+        "en": "Show / hide pivot"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "models.character",
+      "category": "models",
+      "group": "library",
+      "label": {
+        "fi": "Lisää hahmo",
+        "en": "Add character"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.gyro",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Gyroskooppi",
+        "en": "Gyroscope"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.zoomIn",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Lähennä",
+        "en": "Zoom in"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.zoomOut",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Loitonna",
+        "en": "Zoom out"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.reset",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Palauta kamera",
+        "en": "Reset camera"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "camera.fullscreen",
+      "category": "camera",
+      "group": "navigation",
+      "label": {
+        "fi": "Kokonäyttö",
+        "en": "Fullscreen"
+      },
+      "kind": "setting",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "models.library",
+      "category": "models",
+      "group": "library",
+      "label": {
+        "fi": "Mallikirjasto",
+        "en": "Model library"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "models.rooms",
+      "category": "models",
+      "group": "library",
+      "label": {
+        "fi": "Huoneet ja kalusteet",
+        "en": "Rooms and furniture"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "models.outfits",
+      "category": "models",
+      "group": "appearance",
+      "label": {
+        "fi": "Asusteet",
+        "en": "Outfits"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "models.import3mf",
+      "category": "models",
+      "group": "library",
+      "label": {
+        "fi": "Tuo 3MF",
+        "en": "Import 3MF"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.select",
+      "category": "edit",
+      "group": "tools",
+      "label": {
+        "fi": "Valitse",
+        "en": "Select"
+      },
+      "kind": "edit",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.draw",
+      "category": "edit",
+      "group": "tools",
+      "label": {
+        "fi": "Piirrä",
+        "en": "Draw"
+      },
+      "kind": "edit",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.native",
+      "category": "edit",
+      "group": "tools",
+      "label": {
+        "fi": "Muokkaustyökalut",
+        "en": "Editing tools"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.magnet",
+      "category": "edit",
+      "group": "geometry",
+      "label": {
+        "fi": "Magneetti",
+        "en": "Magnet"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.group",
+      "category": "edit",
+      "group": "geometry",
+      "label": {
+        "fi": "Ryhmä",
+        "en": "Group"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.joints",
+      "category": "edit",
+      "group": "geometry",
+      "label": {
+        "fi": "Nivelet",
+        "en": "Joints"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.transform",
+      "category": "edit",
+      "group": "geometry",
+      "label": {
+        "fi": "XYZ-muunnos",
+        "en": "XYZ transform"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.explode",
+      "category": "edit",
+      "group": "geometry",
+      "label": {
+        "fi": "Räjäytyskuva",
+        "en": "Exploded view"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "maintenance.return",
+      "category": "edit",
+      "group": "maintenance",
+      "label": {
+        "fi": "Palauta",
+        "en": "Return"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "maintenance.cancel",
+      "category": "edit",
+      "group": "maintenance",
+      "label": {
+        "fi": "Peruuta",
+        "en": "Cancel"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "maintenance.root",
+      "category": "edit",
+      "group": "maintenance",
+      "label": {
+        "fi": "Päänäkymään",
+        "en": "Main view"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "maintenance.enter",
+      "category": "edit",
+      "group": "maintenance",
+      "label": {
+        "fi": "Huoltoon",
+        "en": "Enter maintenance"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "maintenance.nested",
+      "category": "edit",
+      "group": "maintenance",
+      "label": {
+        "fi": "Alihuoltoon",
+        "en": "Enter nested maintenance"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.undo",
+      "category": "edit",
+      "group": "history",
+      "label": {
+        "fi": "Kumoa",
+        "en": "Undo"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.redo",
+      "category": "edit",
+      "group": "history",
+      "label": {
+        "fi": "Tee uudelleen",
+        "en": "Redo"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.free",
+      "category": "edit",
+      "group": "tools",
+      "label": {
+        "fi": "Vapaa piirto",
+        "en": "Freehand"
+      },
+      "kind": "edit",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.line",
+      "category": "edit",
+      "group": "tools",
+      "label": {
+        "fi": "Suora viiva",
+        "en": "Straight line"
+      },
+      "kind": "edit",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.erase",
+      "category": "edit",
+      "group": "tools",
+      "label": {
+        "fi": "Pyyhi kohde",
+        "en": "Erase object"
+      },
+      "kind": "edit",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "edit.light",
+      "category": "edit",
+      "group": "world",
+      "label": {
+        "fi": "Valo ja varjot",
+        "en": "Light and shadows"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "animate.browser",
+      "category": "animate",
+      "group": "motion",
+      "label": {
+        "fi": "Liikkeet ja temput",
+        "en": "Motion and tricks"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "animate.workspace",
+      "category": "animate",
+      "group": "timeline",
+      "label": {
+        "fi": "Animaatiotyötila",
+        "en": "Animation workspace"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "animate.tracks",
+      "category": "animate",
+      "group": "timeline",
+      "label": {
+        "fi": "Aikajana",
+        "en": "Timeline"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "animate.route",
+      "category": "animate",
+      "group": "motion",
+      "label": {
+        "fi": "Reitit",
+        "en": "Routes"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "animate.sequence",
+      "category": "animate",
+      "group": "timeline",
+      "label": {
+        "fi": "Kohtausketju",
+        "en": "Sequence"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "animate.presentation",
+      "category": "animate",
+      "group": "playback",
+      "label": {
+        "fi": "Esitystila",
+        "en": "Presentation mode"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "presets.library",
+      "category": "presets",
+      "group": "catalog",
+      "label": {
+        "fi": "Valmiit kokonaisuudet",
+        "en": "Preset collection"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "project.library",
+      "category": "project",
+      "group": "files",
+      "label": {
+        "fi": "Omat projektit",
+        "en": "My projects"
+      },
+      "kind": "panel",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "project.save",
+      "category": "project",
+      "group": "files",
+      "label": {
+        "fi": "Tallenna projekti",
+        "en": "Save project"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "project.import",
+      "category": "project",
+      "group": "files",
+      "label": {
+        "fi": "Tuo projekti",
+        "en": "Import project"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "project.recover",
+      "category": "project",
+      "group": "files",
+      "label": {
+        "fi": "Palauta edellinen työ",
+        "en": "Recover previous work"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    },
+    {
+      "id": "project.clear",
+      "category": "project",
+      "group": "files",
+      "label": {
+        "fi": "Tyhjennä työ",
+        "en": "Clear workspace"
+      },
+      "kind": "command",
+      "status": "internal-menu-descriptor",
+      "externallyCallable": false
+    }
+  ],
+  "externalExecutableCommands": [],
+  "pendingVerification": [
+    "generated runtime registry and adapter parity",
+    "native parameter schemas and error contracts",
+    "FI/EN documentation generated from a single approved source",
+    "production route verification",
+    "browser and local storage immutability tests"
+  ]
+}
