@@ -1,6 +1,7 @@
 // A1 development branch build integration, not an external API or command executor.
 // Install one synchronous reader inside the native project-library closure.
 import fs from 'node:fs';
+import {installTransformCapture} from './transform-capture.mjs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const path='dist/liitutaulu/d16zk-project-library.js';
@@ -48,8 +49,9 @@ const helpers=`const a1Catalog=(()=>{
  ${toolEditor}
  ${menu}
  const definitions=new Map();
+ const picked=new WeakSet();
  const source=${JSON.stringify(data)};
- return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
+ return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,picked,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
  })();
  const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;
@@ -73,3 +75,5 @@ const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).repla
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog integrated into the existing Edit menu');
+
+installTransformCapture();

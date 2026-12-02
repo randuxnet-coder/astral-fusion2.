@@ -70,15 +70,22 @@ def committed_group_trial(page, context):
     section = group.locator('#k055n-transform')
     if not section.evaluate('element=>element.open'):
         section.locator('summary').click()
+    receipts="() => AstralK055NScene.acceptedSteps()"
+    section.locator('#k055n-dx').fill('11')
+    section.locator('#k055n-preview').click()
+    expect(section.locator('#k055n-status')).to_have_text('Arvot ylittävät sallitun alueen.')
+    assert page.evaluate(receipts)==[]
     section.locator('#k055n-dx').fill('0.2')
     preview = section.locator('#k055n-preview')
     pending = "AstralK055NScene.status().active"
     preview.click()
     page.wait_for_function(pending)
     assert page.evaluate(stored) == before and page.evaluate(undo_count) == steps
+    assert page.evaluate(receipts)==[]
     section.locator('#k055n-cancel').click()
     page.wait_for_function('!'+pending)
     assert page.evaluate(stored) == before and page.evaluate(undo_count) == steps
+    assert page.evaluate(receipts)==[]
     section.locator('#k055n-dx').fill('0.2')
     preview.click()
     page.wait_for_function(pending)
@@ -94,6 +101,12 @@ def committed_group_trial(page, context):
     for p,q in zip(before[0]['points'],after[0]['points']):
         assert all(abs(q[k]-p[k]-(0.2 if k==0 else 0))<1e-6 for k in range(3)),(p,q)
     assert page.evaluate(undo_count) == steps+1
+    accepted=page.evaluate(receipts)
+    assert len(accepted)==1
+    step=accepted[0]
+    assert step['target']=='group:'+group_id and step['project']==page.evaluate(READ)['project']
+    assert step['operation']=='group.transform' and step['params']=={
+        'dx':0.2,'dy':0,'dz':0,'degrees':0,'scale':1,'axis':'z','scaleAxis':None,'unit':'native-xyz'}
     section.locator('#k055n-dx').fill('0')
     preview.click()
     page.wait_for_function(pending)
@@ -102,11 +115,71 @@ def committed_group_trial(page, context):
     assert page.evaluate(stored) == after and page.evaluate(undo_count) == steps+1
     group.get_by_role('button',name='Sulje',exact=True).first.click()
     page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+    assert page.evaluate(receipts)==accepted
+    # Same no-event commit used by D16M. Its own undo must retain the user's receipt.
+    helper=page.evaluate("""() => {
+        const scene=AstralK055NScene;
+        return scene.preview({dx:.1,dy:0,dz:0,degrees:0,scale:1,axis:'y'}).ok && scene.commit();
+    }""")
+    assert helper and page.evaluate(receipts)==accepted
+    command('undo')
+    assert page.evaluate(stored)==after and page.evaluate(receipts)==accepted
+    def open_tool():
+        edit.click()
+        page.locator('#astral-a1-catalog-open').click()
+        page.locator('#astral-a2-create').click()
+    open_tool()
+    picks=page.locator('#astral-a2-captures button')
+    expect(picks).to_have_count(1)
+    picks.click()
+    expect(picks).to_have_count(0)
+    expect(page.locator('#astral-a2-chain li')).to_contain_text(step['target'])
+    expect(page.locator('#astral-a2-chain li')).to_contain_text('XYZ (0.2, 0, 0)')
+    page.locator('#astral-a2-cancel').click()
+    page.locator('#astral-a2-create').click()
+    expect(picks).to_have_count(1)
+    page.keyboard.press('Escape')
     command('undo')
     assert page.evaluate(stored) == before and page.evaluate(undo_count) == steps
+    assert page.evaluate(receipts)==[]
+    open_tool()
+    expect(picks).to_have_count(0)
+    page.keyboard.press('Escape')
     command('redo')
     assert page.evaluate(stored) == after and page.evaluate(undo_count) == steps+1
     assert not page.evaluate('AstralActorUiCamera01.status().drawArmed')
+    assert page.evaluate(receipts)==[]
+    command('group')
+    if not section.evaluate('element=>element.open'):
+        section.locator('summary').click()
+    section.locator('#k055n-dx').fill('0.4')
+    preview.click()
+    apply.click()
+    assert len(page.evaluate(receipts))==1
+    group.get_by_role('button',name='Sulje',exact=True).first.click()
+    baseline=page.evaluate(SNAPSHOT)
+    open_tool()
+    page.locator('#astral-a2-choice').select_option('edit.line')
+    page.locator('#astral-a2-add').click()
+    picks.click()
+    expect(picks).to_have_count(0)
+    page.locator('#astral-a2-name').fill('Koeketju')
+    page.locator('#astral-a2-keep').click()
+    page.get_by_role('button',name='Muokkaa: Koeketju').click()
+    expect(page.locator('#astral-a2-chain li')).to_have_count(2)
+    expect(page.locator('#astral-a2-chain li').last).to_contain_text('XYZ (0.4, 0, 0)')
+    expect(picks).to_have_count(0)
+    assert page.evaluate(SNAPSHOT)==baseline
+    page.keyboard.press('Escape')
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A2 separate project',true)").get('ok')
+    page.wait_for_function(READY)
+    assert page.evaluate(READ)['project']!=step['project']
+    assert page.evaluate(receipts)==[]
+    open_tool()
+    expect(picks).to_have_count(0)
+    page.locator('#astral-a2-cancel').click()
+    expect(page.get_by_role('button',name='Muokkaa: Koeketju')).to_have_count(0)
+    print('A2 committed transform capture, cancellation, undo and session definition PASS',flush=True)
     print("A2 proof PASS: real native group, preview, cancel, one commit, no-op, undo and redo",flush=True)
 
 def transform_trial(page):

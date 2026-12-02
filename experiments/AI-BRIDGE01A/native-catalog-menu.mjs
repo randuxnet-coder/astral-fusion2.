@@ -2,7 +2,7 @@ import {renderToolEditor} from './native-tool-editor.mjs';
 import {listParameterIssue} from './parameter-draft.mjs';
 // Populate the existing menu's action list; do not create a second panel,
 // call native commands, persist preferences or surface project identifiers.
-export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, definitions, eligibleIds=null, choose=null}) {
+export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, definitions, picked, eligibleIds=null, choose=null}) {
  model.language(en?'en':'fi');
  const language=model.status().lang;
  const search=el('input','astral-a1-catalog-search');
@@ -64,8 +64,12 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    if(!ownsWorkspace())return back();
    const existing=definitions.get(project)||[];
    const returnToCatalog=()=>{show();own.querySelector('button')?.focus();};
-   renderToolEditor({list,el,button,tr,language,tools,initial:existing[index],back:returnToCatalog,save:definition=>{
+   const available=()=>ownsWorkspace()?(window.AstralK055NScene?.acceptedSteps()||[]).filter(step=>!picked.has(step)):[];
+   renderToolEditor({list,el,button,tr,language,tools,available,initial:existing[index],back:returnToCatalog,save:definition=>{
     if(!ownsWorkspace())return back();
+    const additions=definition.steps.filter(step=>typeof step==='object'&&!existing[index]?.steps.includes(step));
+    if(additions.some(step=>!available().includes(step)))return returnToCatalog();
+    for(const step of additions)picked.add(step);
     if(index===null)existing.push(definition);else existing[index]=definition;
     definitions.set(project,existing);renderOwn();returnToCatalog();
    }});
