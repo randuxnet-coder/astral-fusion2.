@@ -4123,3 +4123,92 @@ patch('ui01c.js',[
  ["+r.unresolved+(r.missing?","+r.unresolved+' · '+tr('Mekaanisten liikerajojen erot (t=0): ','Mechanical guide differences (t=0): ')+r.motionChanges+' · '+tr('Muuttuneet liikeasetukset: ','Changed motion settings: ')+r.motionDefinitions+(r.motionUnknown||r.motionError?' · '+tr('Liikevertailu osin puuttuu','Motion comparison partly unavailable'):'')+(r.missing?"]
 ]);
 console.log('VIEW-LAYERS01g3c native saved mechanical guides and definition changes compared; not playback trace comparison');
+
+// VIEW-LAYERS01g3d1: bounded read-only joint pivot sampling groundwork.
+// Local assembly XYZ, not global actor trajectory or measured playback.
+function maintenancePivotTrace(packet,describe,sequencer){
+ const draft='astral.3d.draft.02cl.v1',sceneKey='astral.animation.scene.d05a.v1';
+ const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+ const traces=[],unknown=[];
+ try{
+  const parts=JSON.parse(packet.state[draft]).strokes,scene=JSON.parse(packet.state[sceneKey]||'null');
+  const groups=new Map();
+  for(const p of parts){if(!p.jointRig||typeof p._n3!=='string')continue;if(!groups.has(p._n3))groups.set(p._n3,[]);groups.get(p._n3).push(p);}
+  if(!groups.size)return {traces,unknown,approximate:true};
+  if(!scene||!Array.isArray(scene.entries)||!Array.isArray(scene.timeline?.sections)||!scene.timeline.sections.length||!sequencer?.locate||!sequencer?.frame||typeof describe!=='function')return {traces,unknown:['timeline-unavailable'],approximate:true};
+  const first=sequencer.locate(scene.timeline,0),total=first?.total;
+  if(!Number.isFinite(total)||total<=0)return {traces,unknown:['timeline-duration'],approximate:true};
+  if(scene.timeline.sections.length>32||parts.length>256||groups.size>32)return {traces,unknown:['sampling-budget'],approximate:true};
+  let begin=0,budget=0;
+  const seen=new Set();
+  for(const section of scene.timeline.sections){
+   const duration=section.duration,end=begin+duration;
+   if(typeof section.id!=='string'||seen.has(section.id)||!Number.isFinite(duration)||duration<.01||end>total+1e-6)return {traces:[],unknown:['invalid-section'],approximate:true};
+   seen.add(section.id);
+   // Centisecond samples use the existing sequencer; never connect two sections.
+   const last=Math.max(0,Math.floor(duration*100+1e-8)-1),steps=Math.min(64,last);
+   const times=[...new Set(Array.from({length:steps+1},(_,i)=>Math.round(last*i/Math.max(1,steps))/100))];
+   const rows=new Map(),bad=new Set();
+   for(const time of times){
+    const at=Math.round((begin+time)*100)/100,loc=sequencer.locate(scene.timeline,at),frame=sequencer.frame(scene.timeline,scene.entries,at);
+    if(!loc||Math.abs(loc.begin-begin)>1e-6||Math.abs(loc.localTime-time)>1e-6||!Array.isArray(frame?.entries))return {traces:[],unknown:['timeline-mapping'],approximate:true};
+    for(const [group,ps] of groups){
+     const key=JSON.stringify([section.id,group]);
+     if(bad.has(key))continue;
+     const e=frame.entries.find(x=>x.id==='group:'+group);
+     if(!e){bad.add(key);continue;}
+     budget+=ps.length;if(budget>16384)return {traces:[],unknown:['sampling-budget'],approximate:true};
+     const result=describe(ps,e,loc.localTime);
+     if(!result?.ok||!Array.isArray(result.motionFrames)){bad.add(key);continue;}
+     const ids=new Set();
+     for(const f of result.motionFrames){
+      if(typeof f.sourceId!=='string'||ids.has(f.sourceId)||!valid(f.pivot)){bad.add(key);break;}
+      ids.add(f.sourceId);
+      const id=JSON.stringify([section.id,group,f.sourceId]);
+      if(!rows.has(id))rows.set(id,{id,section:section.id,group,sourceId:f.sourceId,samples:[]});
+      rows.get(id).samples.push({time,point:f.pivot.slice()});
+     }
+    }
+   }
+   for(const [key,row] of rows){
+    if(bad.has(JSON.stringify([row.section,row.group]))||row.samples.length!==times.length)continue;
+    traces.push(row);
+   }
+   unknown.push(...bad);
+   begin=end;
+  }
+  if(Math.abs(begin-total)>1e-6)return {traces:[],unknown:['timeline-duration-mismatch'],approximate:true};
+  return {traces,unknown,approximate:true};
+ }catch(e){return {traces:[],unknown:['sampling-error'],approximate:true};}
+}
+function maintenancePivotTraceDiff(baseline,edited,describe,sequencer){
+ const a=maintenancePivotTrace(baseline,describe,sequencer),b=maintenancePivotTrace(edited,describe,sequencer);
+ const old=new Map(a.traces.map(r=>[r.id,r])),now=new Map(b.traces.map(r=>[r.id,r]));
+ const changes=[],unknown=[...new Set([...a.unknown,...b.unknown])];
+ for(const id of new Set([...old.keys(),...now.keys()])){
+  const before=old.get(id),after=now.get(id);
+  // Missing or incomplete data are not interpreted as motion changes.
+  if(!before||!after){unknown.push(id);continue;}
+  if(before.samples.length!==after.samples.length||before.samples.some((s,i)=>s.time!==after.samples[i].time||s.point.some((v,k)=>Math.abs(v-after.samples[i].point[k])>1e-7)))changes.push({before,after});
+ }
+ return {changes,unknown:[...new Set(unknown)],approximate:true};
+}
+
+{
+ const draft='astral.3d.draft.02cl.v1',scene='astral.animation.scene.d05a.v1';
+ const packet=n=>({state:{[draft]:JSON.stringify({strokes:[{_n3:'g',sourceId:'a',jointRig:{id:'j'}}]}),[scene]:JSON.stringify({entries:[{id:'group:g',n}],timeline:{sections:[{id:'one',duration:1},{id:'two',duration:1}]}})}});
+ const seq={locate:(_,t)=>({begin:t<1?0:1,localTime:Math.round((t%1)*100)/100,total:2}),frame:(_,entries)=>({entries})};
+ const describe=(_,e,t)=>({ok:true,motionFrames:[{sourceId:'a',pivot:[e.n*t,0,0]}]});
+ const a=packet(1),b=packet(2),copy=JSON.stringify(a),out=maintenancePivotTraceDiff(a,b,describe,seq);
+ assert.equal(out.changes.length,2);assert.equal(out.unknown.length,0);
+ assert.equal(maintenancePivotTraceDiff(a,a,describe,seq).changes.length,0);
+ assert.equal(JSON.stringify(a),copy);assert.ok(maintenancePivotTraceDiff(a,b,()=>({ok:false}),seq).unknown.length);
+ assert.ok(out.changes.every(r=>r.before.samples[0].time===0&&r.before.samples.at(-1).time===.99));
+ console.log('VIEW-LAYERS01g3d1 PASS bounded section-local native pivot sampling, read-only and incomplete data guarded');
+}
+
+patch('d16zk-project-library.js',[
+ ["function maintenanceMotionDiff(baseline,edited,describe,build){",maintenancePivotTrace.toString()+"\n"+maintenancePivotTraceDiff.toString()+"\nfunction maintenanceMotionDiff(baseline,edited,describe,build){"],
+ ["motion:maintenanceMotionDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,possibleJointGeometry),","motion:maintenanceMotionDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,possibleJointGeometry),pivotTrace:maintenancePivotTraceDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,window.AstralSequencerD08b),"]
+]);
+console.log('VIEW-LAYERS01g3d1 sampled local joint pivot comparison data; drawing and browser acceptance pending');
