@@ -57,6 +57,41 @@ def committed_group_trial(page, context):
     if page.locator('#menu-core01-done').is_visible():
         page.locator('#menu-core01-done').click()
     page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+    source_expr = "() => AstralChalkboardXYZ3D.selectedLineDraft()"
+    source = page.evaluate(source_expr)
+    assert source and source["uid"] == page.evaluate(stored)[0]["_b13cUID"], source
+    assert source["points"] == page.evaluate(stored)[0]["points"]
+    catalog = page.locator('#astral-a1-catalog-open')
+    line_action = page.locator('#astral-a2-from-line')
+    baseline = page.evaluate(SNAPSHOT)
+    for save_line in [False, True]:
+        edit.click()
+        catalog.click()
+        line_action.click()
+        expect(page.get_by_role('heading',name='Työkalueditori')).to_be_visible()
+        page.locator('#astral-a2-name').fill('Säädettävä viiva')
+        length = page.locator('.astral-a2-line-scale')
+        keep = page.locator('#astral-a2-keep')
+        length.fill('3')
+        expect(keep).to_be_disabled()
+        length.fill('1.5')
+        expect(keep).to_be_enabled()
+        expect(page.get_by_text('Pituusarvio:',exact=False)).to_be_visible()
+        if save_line:
+            keep.click()
+            page.get_by_role('button',name='Muokkaa: Säädettävä viiva',exact=True).click()
+            expect(length).to_have_value('1.5')
+        page.locator('#astral-a2-cancel').click()
+        page.keyboard.press('Escape')
+        expect(catalog).to_be_hidden()
+        assert page.evaluate(SNAPSHOT)==baseline, "line draft changed project, geometry or metadata"
+    old_project=page.evaluate(READ)["project"]
+    page.reload(wait_until='domcontentloaded')
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate(READ)["project"]==old_project
+    assert page.evaluate("(uid) => AstralChalkboardXYZ3D.hasLineDraftSource(uid)",source["uid"])
+    assert page.evaluate(stored)[0]["_b13cUID"]==source["uid"]
+    print("A2 selected native line: bounded scale, cancel, session edit, unchanged snapshot and stable reopened UID PASS",flush=True)
     command('group')
     group = page.locator('#astral-group-dialog')
     group.locator('#cz-n3-object').select_option('0')

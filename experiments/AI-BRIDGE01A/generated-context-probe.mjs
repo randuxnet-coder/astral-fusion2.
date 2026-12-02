@@ -33,7 +33,24 @@ const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
-const toolEditor=readModule('./native-tool-editor.mjs');
+const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'');
+const lineDraft=readModule('./line-draft.mjs');
+const engine='dist/liitutaulu/02cz-3d.js';
+const engineCode=fs.readFileSync(engine,'utf8');
+const lineAnchor='window.AstralChalkboardXYZ3D=Object.freeze({';
+assert.equal(engineCode.split(lineAnchor).length,2,'native line reader anchor must be unique');
+const lineReader=engineCode.replace(lineAnchor,()=>`const a2ReadLine=(()=>{
+ ${lineDraft}
+ return (uid=null)=>{
+  if(!(${workspaceScope})||!window.AstralProjectLibraryD16ZK?.readAIContext?.()?.ok)return null;
+  return readLineSource(strokes,selectedObject,uid);
+ };
+})();
+window.AstralChalkboardXYZ3D=Object.freeze({
+ selectedLineDraft:()=>a2ReadLine(),
+ hasLineDraftSource:uid=>typeof uid==='string'&&!!a2ReadLine(uid),`);
+new vm.Script(lineReader);
+fs.writeFileSync(engine,lineReader);
 const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'').replace("import {renderToolEditor} from './native-tool-editor.mjs';",'');
 assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
 const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
@@ -46,6 +63,7 @@ assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot
 const helpers=`const a1Catalog=(()=>{
  ${parameters}
  ${catalog}
+ ${lineDraft}
  ${toolEditor}
  ${menu}
  const definitions=new Map();

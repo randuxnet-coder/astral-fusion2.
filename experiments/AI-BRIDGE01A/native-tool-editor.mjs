@@ -1,4 +1,5 @@
 // Session-only definitions. The editor receives descriptors and never a command runner.
+import {lineScaleValid} from './line-draft.mjs';
 export function renderToolEditor({list,el,button,tr,language,tools,available,initial,save,back}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const title=el('h2',null,tr('Työkalueditori','Tool editor'));
@@ -12,6 +13,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   const option=el('option',null,tool.label[language]);option.value=tool.id;choices.append(option);
  }
  const chain=el('ol','astral-a2-chain');
+ const feedback=el('p','astral-a2-feedback');feedback.setAttribute('role','status');
  const captures=el('div','astral-a2-captures');
  const describe=step=>{
   const p=step.params;
@@ -24,9 +26,16 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  });
  const confirm=button('astral-a2-keep',tr('Säilytä istunnossa','Keep for this session'),()=>{
   const clean=name.value.trim();
-  if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32)
-   save({name:clean,steps:[...working.steps]});
+  if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32&&
+     working.steps.every(s=>s.operation!=='xyz.line-template'||lineScaleValid(s.scale))){
+   if(save({name:clean,steps:[...working.steps]})===false)
+    feedback.textContent=tr('Alkuperäinen viiva ei ole enää käytettävissä tässä projektissa.','The source line is no longer available in this project.');
+  }
  });
+ const checkConfirm=()=>{
+  confirm.disabled=!name.value.trim()||!working.steps.length||
+   working.steps.some(s=>s.operation==='xyz.line-template'&&!lineScaleValid(s.scale));
+ };
  const refresh=()=>{
   captures.replaceChildren();
   for(const step of available()){
@@ -40,26 +49,49 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   chain.replaceChildren();
   working.steps.forEach((id,index)=>{
    const tool=tools.find(item=>item.id===id);
-   const item=el('li',null,(tool?tool.label[language]:describe(id))+' ');
+   const line=id.operation==='xyz.line-template';
+   const item=el('li',null,(tool?tool.label[language]:line?tr('Viivaluonnos','Line draft'):describe(id))+' ');
+   if(line){
+    const label=el('label',null,tr('Pituuskerroin (0,25–2)','Length factor (0.25–2)'));
+    const input=el('input',null);input.type='number';input.min='0.25';input.max='2';input.step='any';
+    input.className='astral-a2-line-scale';
+    input.style.cssText='max-width:100%;min-height:44px;font:inherit';
+    input.value=Number.isFinite(id.scale)?String(id.scale):'';
+    const summary=el('p',null);
+    const [a,b]=id.source.points, length=Math.hypot(...b.map((n,i)=>n-a[i]));
+    const summarize=scale=>{
+     const valid=lineScaleValid(scale);
+     input.setAttribute('aria-invalid',String(!valid));
+     summary.textContent=valid?tr('Pituusarvio: ','Estimated length: ')+
+      new Intl.NumberFormat(language,{maximumFractionDigits:4}).format(length*scale)+' XYZ':
+      tr('Tarkista pituuskerroin.','Check length factor.');
+    };
+    summarize(id.scale);
+    input.oninput=()=>{
+     working.steps[index]=Object.freeze({...working.steps[index],scale:input.valueAsNumber});
+     summarize(input.valueAsNumber);checkConfirm();
+    };
+    label.append(input);item.append(label,summary);
+   }
    const up=button(null,tr('Ylös','Up'),()=>{
-    if(index>0)[working.steps[index-1],working.steps[index]]=[id,working.steps[index-1]];
+    if(index>0)[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];
     refresh();
    });
    up.disabled=index===0;
    const remove=button(null,tr('Poista','Remove'),()=>{working.steps.splice(index,1);refresh();});
    item.append(up,remove);chain.append(item);
   });
-  confirm.disabled=!name.value.trim()||!working.steps.length;
+  checkConfirm();
   add.disabled=working.steps.length>=32;
  };
  captures.addEventListener('astral-receipts-changed',()=>{
   const remaining=available();
-  working.steps=working.steps.filter(step=>typeof step==='string'||initial?.steps.includes(step)||remaining.includes(step));
+  working.steps=working.steps.filter(step=>step.operation!=='group.transform'||initial?.steps.includes(step)||remaining.includes(step));
   refresh();
  });
  name.oninput=refresh;
  list.replaceChildren(title,el('p',null,tr('Järjestä työvaiheet. Määrittely säilyy tämän sivun istunnossa.','Arrange the steps. The definition stays in this page session.')),
-  nameLabel,choicesLabel,add,captures,chain,confirm,button('astral-a2-cancel',tr('Peruuta','Cancel'),back));
+  nameLabel,choicesLabel,add,captures,chain,feedback,confirm,button('astral-a2-cancel',tr('Peruuta','Cancel'),back));
  for(const item of list.children)item.style.gridColumn='1 / -1';
  for(const item of [nameLabel,choicesLabel])item.style.cssText+=';display:grid;min-width:0';
  for(const item of [name,choices])item.style.cssText='max-width:100%;min-width:0;min-height:44px;font:inherit';
