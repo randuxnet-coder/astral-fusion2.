@@ -3,6 +3,7 @@ on:
   push:
     branches: [experiments/ai-bridge01a-catalog]
     paths:
+      - 'package.json'
       - 'experiments/AI-BRIDGE01A/**'
       - 'docs/ai-bridge01a-catalog.draft.json'
       - '.github/workflows/ai-bridge01a-catalog.yml'
@@ -34,6 +35,5 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           npm run vercel-build
-          node experiments/AI-BRIDGE01A/generated-context-probe.mjs
       - name: Generated editor read-only context
         run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py

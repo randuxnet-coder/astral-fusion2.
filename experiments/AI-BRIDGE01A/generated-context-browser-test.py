@@ -24,13 +24,9 @@ def asset(route):
 READY = """() => window.AstralBoard3D?.getStatus?.().loaded &&
  window.AstralBoard3D?.getStatus?.().active &&
  window.AstralMenuCore02Skin?.status?.().active &&
- typeof window.AstralProjectLibraryD16ZK?.aiA1TestScope==='function' &&
+ typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function' &&
  window.AstralProjectLibraryD16ZK.busy()===false"""
-READ = """async () => {
- const {readNativeContext}=await import('/liitutaulu/ai-a1-test-context.mjs');
- const library=window.AstralProjectLibraryD16ZK;
- return readNativeContext({scope:()=>library.aiA1TestScope(),library,board:window.AstralBoard3D,animation:window.AstralAnimationBridge});
-}"""
+READ = "() => window.AstralProjectLibraryD16ZK.readAIContext()"
 SNAPSHOT = """() => {
  const entries=s=>Object.fromEntries(Array.from({length:s.length},(_,i)=>s.key(i)).sort().map(k=>[k,s.getItem(k)]));
  return JSON.stringify({local:entries(localStorage),session:entries(sessionStorage),scene:window.AstralBoard3D.getStatus().strokes,project:window.AstralProjectLibraryD16ZK.working()});
@@ -42,7 +38,7 @@ with sync_playwright() as p:
     page=context.new_page()
     page.goto(BASE,wait_until="domcontentloaded")
     page.wait_for_function(READY,timeout=45000)
-    assert page.evaluate("window.AstralProjectLibraryD16ZK.aiA1TestScope()")=="workspace"
+    assert page.evaluate("typeof window.AstralProjectLibraryD16ZK.aiA1TestScope==='undefined'")
     empty=page.evaluate(READ)
     assert empty["reason"]=="project-unavailable" and not empty["executionEnabled"],empty
     print("Empty native workspace PASS",flush=True)
@@ -55,14 +51,19 @@ with sync_playwright() as p:
     assert current["ok"] and current["project"]==created["id"] and current["revision"] is None and not current["executionEnabled"],current
     assert "A1 test project" not in str(current)
     assert page.evaluate(READ)==current
+    assert page.evaluate("() => window.AstralProjectLibraryD16ZK.readAIContext({project:'forged',executionEnabled:true})")==current
     assert page.evaluate(SNAPSHOT)==before,"read modified native state"
     print("Native project after reload and read-only state PASS",flush=True)
+    page.evaluate("history.replaceState(null, '', location.pathname+location.search+'&uiTest=1')")
+    blocked=page.evaluate(READ)
+    assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
+    print("Existing project cannot bypass demo guard PASS",flush=True)
     context.close()
     demo=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,service_workers="block")
     demo.route("**/*",asset)
     page=demo.new_page()
     page.goto(BASE+"&astralPreset=dice",wait_until="domcontentloaded")
-    page.wait_for_function("typeof window.AstralProjectLibraryD16ZK?.aiA1TestScope==='function'",timeout=45000)
+    page.wait_for_function("typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'",timeout=45000)
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
     print("Native demo scope blocked PASS",flush=True)
