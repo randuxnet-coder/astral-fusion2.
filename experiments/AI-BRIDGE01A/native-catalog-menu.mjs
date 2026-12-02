@@ -30,13 +30,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
   const hint=draft?tr('Parametriluonnos. Ei suoritettavissa.','Parameter draft. Not executable.'):
    description(entry.id)||tr('Sisäinen valikkokuvaus.','Internal menu description.');
   detail.append(el('p',null,hint));
-  if(draft){
-   const fields=el('ul',null);
-   for(const field of Object.values(entry.parameters)){
-    fields.append(el('li',null,field.label[language]+(field.type==='number'?' ('+field.min+' … '+field.max+')':'')));
-   }
-   detail.append(fields);
-  }
+  if(draft)renderParameterSummary({detail,entry,language,el,tr,button});
   if(choose&&eligibleIds.has(entry.id))detail.append(button('astral-a1-catalog-choose',tr('Valitse työkalupalkkiin','Choose for toolbar'),()=>choose(entry.id)));
   for(const item of rows.children)item.setAttribute('aria-pressed',String(item.dataset.toolId===entry.id));
  };
@@ -64,4 +58,67 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
  list.replaceChildren(backButton,heading,notice,status,search,group,detail,rows);
  for(const child of list.children)child.style.gridColumn='1 / -1';
  renderRows();backButton.focus();
+}
+
+function renderParameterSummary({detail,entry,language,el,tr,button}) {
+ const controls=el('div',null);
+ controls.style.cssText='display:grid;gap:6px;min-width:0';
+ const summary=el('p','astral-a1-summary');
+ summary.setAttribute('role','status');
+ const readers=[];
+ const valueLabel=value=>{
+  const shapes={line:'Viiva',circle:'Ympyrä',plane:'Taso',cube:'Kuutio',sphere:'Pallo',cylinder:'Sylinteri',cone:'Kartio'};
+  if(value===null)return tr('Kaikki akselit','All axes');
+  if(value==='native-xyz')return 'XYZ';
+  if(value===true)return tr('Kyllä','Yes');
+  if(value===false)return tr('Ei','No');
+  if(Object.hasOwn(shapes,value))return tr(shapes[value],value);
+  return value.toUpperCase();
+ };
+ const update=()=>{
+  const results=readers.map(read=>read());
+  const invalid=results.filter(item=>item.invalid);
+  summary.textContent=invalid.length?tr('Tarkista arvot: ','Check values: ')+invalid.map(item=>item.name).join(', '):
+   results.filter(item=>item.value!==undefined).map(item=>item.name+' '+item.value).join(' · ')||tr('Luonnos on tyhjä.','Draft is empty.');
+ };
+ detail.append(el('h3',null,tr('Parametrien yhteenveto','Parameter summary')),
+  el('p',null,tr('Kokeilu ei näytä XYZ-geometriaa eikä muuta projektia.','This trial summarizes values without displaying XYZ geometry or changing the project.')),controls,summary);
+ for(const [key,field] of Object.entries(entry.parameters)){
+  const name=field.label[language];
+  if(field.type==='target'){
+   controls.append(el('p',null,name+' — '+tr('Kohdetta ei sidota tässä kokeilussa.','Targets are unbound in this trial.')));
+   continue;
+  }
+  if(!['number','enum','boolean'].includes(field.type)){
+   controls.append(el('p',null,name));
+   continue;
+  }
+  const numeric=field.type==='number';
+  const label=el('label',null,name+(numeric?' ('+field.min+' … '+field.max+')':''));
+  label.style.cssText='display:grid;min-width:0';
+  const input=el(numeric?'input':'select',null);
+  input.dataset.parameter=key;
+  input.style.cssText='min-width:0;max-width:100%;min-height:44px;font:inherit';
+  if(numeric){
+   input.type='number'; input.step='any'; input.min=field.min; input.max=field.max;
+  }else{
+   const placeholder=el('option',null,tr('Valitse','Choose'));placeholder.value='';input.append(placeholder);
+   for(const value of field.values||[false,true]){
+    const option=el('option',null,valueLabel(value));option.value=JSON.stringify(value);input.append(option);
+   }
+  }
+  readers.push(()=>{
+   const invalid=!input.validity.valid;
+   input.setAttribute('aria-invalid',String(invalid));
+   const value=input.value===''?undefined:numeric?input.valueAsNumber:valueLabel(JSON.parse(input.value));
+   return {name,value,invalid};
+  });
+  input.oninput=update;input.onchange=update;
+  label.append(input);controls.append(label);
+ }
+ detail.append(button('astral-a1-clear',tr('Tyhjennä luonnos','Clear draft'),()=>{
+  for(const input of controls.querySelectorAll('input,select'))input.value='';
+  update();
+ }));
+ update();
 }

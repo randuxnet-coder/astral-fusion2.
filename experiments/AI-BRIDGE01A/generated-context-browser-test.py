@@ -31,6 +31,24 @@ SNAPSHOT = """() => {
  const entries=s=>Object.fromEntries(Array.from({length:s.length},(_,i)=>s.key(i)).sort().map(k=>[k,s.getItem(k)]));
  return JSON.stringify({local:entries(localStorage),session:entries(sessionStorage),scene:window.AstralBoard3D.getStatus().strokes,project:window.AstralProjectLibraryD16ZK.working()});
 }"""
+def transform_trial(page):
+    page.locator('[data-tool-id="group.transform"]').tap()
+    summary=page.locator('#astral-a1-summary')
+    dx=page.locator('[data-parameter="dx"]')
+    expect(summary).to_have_text('Luonnos on tyhjä.')
+    dx.fill('2.5')
+    page.locator('[data-parameter="axis"]').select_option('"z"')
+    expect(summary).to_have_text('Siirto X 2.5 · Akseli Z')
+    dx.fill('11')
+    expect(summary).to_have_text('Tarkista arvot: Siirto X')
+    expect(dx).to_have_attribute('aria-invalid','true')
+    page.locator('#astral-a1-clear').tap()
+    expect(dx).to_have_value('')
+    expect(summary).to_have_text('Luonnos on tyhjä.')
+    dx.fill('-10')
+    expect(summary).to_have_text('Siirto X -10')
+    assert page.evaluate('window.AstralActorUiCamera01.status().drawArmed') is False
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     context=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI",service_workers="block")
@@ -77,7 +95,7 @@ with sync_playwright() as p:
     search.fill('')
     page.locator('#astral-a1-catalog-group').select_option('draft')
     expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(4)
-    page.locator('[data-tool-id="group.transform"]').tap()
+    transform_trial(page)
     expect(page.locator('#astral-a1-catalog-detail')).to_contain_text('Ei suoritettavissa.')
     page.keyboard.press('Escape')
     expect(search).to_be_hidden()
@@ -121,6 +139,7 @@ with sync_playwright() as p:
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
     assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
     assert page.locator('dialog[open]').count()==1
+    transform_trial(page)
     page.keyboard.press('Escape')
     expect(search).to_be_hidden()
     assert page.evaluate(SNAPSHOT)==before
