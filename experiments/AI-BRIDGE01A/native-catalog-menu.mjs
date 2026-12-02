@@ -1,7 +1,8 @@
+import {renderToolEditor} from './native-tool-editor.mjs';
 import {listParameterIssue} from './parameter-draft.mjs';
 // Populate the existing menu's action list; do not create a second panel,
 // call native commands, persist preferences or surface project identifiers.
-export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, eligibleIds=null, choose=null}) {
+export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, definitions, eligibleIds=null, choose=null}) {
  model.language(en?'en':'fi');
  const language=model.status().lang;
  const search=el('input','astral-a1-catalog-search');
@@ -44,7 +45,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
     item.dataset.toolId=entry.id;item.setAttribute('aria-pressed','false');return item;
    }));
   }else rows.replaceChildren(el('p',null,group.value==='own'?
-   tr('Omat työkalut tulevat vaiheessa A2.','Custom tools are planned for A2.'):
+   tr('Istunnon omat työkalut näkyvät luontipainikkeen yhteydessä.','Session tools appear beside the creation button.'):
    tr('Ei hakutuloksia.','No results.')));
   renderDetail();
  };
@@ -54,10 +55,36 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
  status.textContent=context?.ok?tr('Projekti tunnistettu. Vain luku.','Project recognized. Read only.'):
   context?.reason==='project-unavailable'?tr('Ei aktiivista projektia.','No active project.'):
   tr('Työtilaa ei voi lukea juuri nyt.','Workspace is not readable right now.');
+ const own=el('section','astral-a2-tools');
+ const project=context?.ok?context.project:null;
+ const ownsWorkspace=()=>{const current=readContext();return current?.ok&&current.project===project;};
+ if(!choose&&project){
+  const tools=model.list().filter(tool=>['edit.select','edit.line','edit.free','edit.group','edit.transform'].includes(tool.id));
+  const openEditor=(index=null)=>{
+   if(!ownsWorkspace())return back();
+   const existing=definitions.get(project)||[];
+   const returnToCatalog=()=>{show();own.querySelector('button')?.focus();};
+   renderToolEditor({list,el,button,tr,language,tools,initial:existing[index],back:returnToCatalog,save:definition=>{
+    if(!ownsWorkspace())return back();
+    if(index===null)existing.push(definition);else existing[index]=definition;
+    definitions.set(project,existing);renderOwn();returnToCatalog();
+   }});
+  };
+  const renderOwn=()=>{
+   own.replaceChildren(button('astral-a2-create',tr('Luo uusi työkalu','Create new tool'),()=>openEditor()));
+   for(const [index,definition] of (definitions.get(project)||[]).entries())
+    own.append(button(null,tr('Muokkaa: ','Edit: ')+definition.name,()=>openEditor(index)));
+  };
+  renderOwn();
+ }
  const backButton=button('astral-a1-catalog-back',tr('Takaisin','Back'),back);
  const heading=el('h2',null,tr('Työkalukatalogi','Tool catalog'));heading.style.margin='0';
- list.replaceChildren(backButton,heading,notice,status,search,group,detail,rows);
- for(const child of list.children)child.style.gridColumn='1 / -1';
+ const show=()=>{
+  list.replaceChildren(backButton,heading,notice,status,search,group,detail,rows);
+  if(own.childElementCount)group.after(own);
+  for(const child of list.children)child.style.gridColumn='1 / -1';
+ };
+ show();
  renderRows();backButton.focus();
 }
 

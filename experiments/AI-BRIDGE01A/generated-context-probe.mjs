@@ -32,7 +32,8 @@ const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
-const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'');
+const toolEditor=readModule('./native-tool-editor.mjs');
+const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'').replace("import {renderToolEditor} from './native-tool-editor.mjs';",'');
 assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
 const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
 const slot="if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'";
@@ -44,9 +45,11 @@ assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot
 const helpers=`const a1Catalog=(()=>{
  ${parameters}
  ${catalog}
+ ${toolEditor}
  ${menu}
+ const definitions=new Map();
  const source=${JSON.stringify(data)};
- return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
+ return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
  })();
  const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;
