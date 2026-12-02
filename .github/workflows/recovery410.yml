@@ -39,7 +39,7 @@ jobs:
           trap 'kill "$server_pid" "$https_pid"' EXIT
           for i in $(seq 1 30); do if curl -fkSs https://127.0.0.1:8174/ -o /dev/null; then break; fi; sleep 1; done
           curl -fkSs https://127.0.0.1:8174/ -o /dev/null
+          RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/public-scene-browser.mjs
           RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/menu-route-browser.mjs
           RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/workspace-browser.mjs
           RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/adventure-browser.mjs
-          RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/public-scene-browser.mjs
