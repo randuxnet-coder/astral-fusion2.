@@ -4,8 +4,8 @@ import fs from 'node:fs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.env.RECOVERY_ORIGIN);
 assert.equal(origin.protocol,'https:','online adventure requires real HTTPS');
-const preview='https://adventure-test-randuxnet-4977.vercel.app:'+origin.port;
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP adventure-test-randuxnet-4977.vercel.app 127.0.0.1','--ignore-certificate-errors']});
+const preview='https://astral-fusion2-alfa.vercel.app:'+origin.port;
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP astral-fusion2-alfa.vercel.app 127.0.0.1','--ignore-certificate-errors']});
 try{
  const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true,ignoreHTTPSErrors:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});

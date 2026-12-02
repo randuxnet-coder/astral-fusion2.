@@ -3,10 +3,10 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.env.RECOVERY_ORIGIN);
-const preview='http://menu-test-randuxnet-4977.vercel.app:'+origin.port;
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP menu-test-randuxnet-4977.vercel.app 127.0.0.1','--unsafely-treat-insecure-origin-as-secure='+preview]});
+const preview='https://astral-fusion2-alfa.vercel.app:'+origin.port;
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP astral-fusion2-alfa.vercel.app 127.0.0.1','--ignore-certificate-errors']});
 try{
- const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true});
+ const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true,ignoreHTTPSErrors:true});
  // Test-only trace of actual native writes; no runtime behavior change.
  await page.addInitScript(()=>{
    if(!location.pathname.startsWith('/liitutaulu/recovery410-'))return;

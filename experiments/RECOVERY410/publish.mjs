@@ -66,3 +66,5 @@ for (const [route,title,views] of models) {
 await import('./persistent-workspace.mjs');
 
 await import('./adventure-menu.mjs');
+
+await import('./release-scope.mjs');

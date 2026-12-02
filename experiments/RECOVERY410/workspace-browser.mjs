@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.env.RECOVERY_ORIGIN);
-const preview='http://workspace-test-randuxnet-4977.vercel.app:'+origin.port;
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP workspace-test-randuxnet-4977.vercel.app 127.0.0.1','--unsafely-treat-insecure-origin-as-secure='+preview]});
-const context=await browser.newContext({viewport:{width:393,height:873},isMobile:true,hasTouch:true});
+const preview='https://astral-fusion2-alfa.vercel.app:'+origin.port;
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP astral-fusion2-alfa.vercel.app 127.0.0.1','--ignore-certificate-errors']});
+const context=await browser.newContext({viewport:{width:393,height:873},isMobile:true,hasTouch:true,ignoreHTTPSErrors:true});
 const key='astral.3d.draft.02cl.v1';
 try{
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -20,7 +20,7 @@ try{
  let st=await state(page);assert.equal(st.isolated,false);assert.equal(st.storage,true);assert.equal(st.marker,'keep');assert.deepEqual(st.parts,['persistent-original']);assert.equal(st.count,1);assert.equal(st.bar,'nowrap');
  const saved=await page.evaluate(()=>window.AstralProjectLibraryD16ZK.save('Säilytettävä pysyvä työ'));assert.equal(saved.ok,true,JSON.stringify(saved));
  const packet=await page.evaluate(id=>window.AstralProjectLibraryD16ZK.get(id),saved.id);
- const other=await context.newPage();await other.goto(page.url());await ready(other);
+ const other=await context.newPage();await other.goto(preview+'/liitutaulu/');await ready(other);
  assert.deepEqual(await state(other),st);assert.deepEqual(await other.evaluate(id=>window.AstralProjectLibraryD16ZK.get(id),saved.id),packet);
  // Old drafts and ordinary named packets must not become tab-local when
  // moving from the editor to the separate experiment and back.
