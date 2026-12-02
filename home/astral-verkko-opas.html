@@ -10,6 +10,7 @@
 <body><main>
 <header><span class="brand">ASTRAL / FUSION 2</span><nav class="languages" aria-label="Kieli / Language"><button type="button" data-lang="fi" lang="fi" aria-pressed="true">Suomi</button><button type="button" data-lang="en" lang="en" aria-pressed="false">English</button></nav></header>
 <article id="fi" lang="fi">
+<p><a href="/#edu01">← Takaisin Astralin etusivulle</a></p>
 <p class="eyebrow">OPI TEKEMÄLLÄ</p><h1>Omasta ideasta julkiseksi verkkosivustoksi</h1>
 <p class="lead">Sinun ei tarvitse osata ohjelmoida aloittaaksesi. Uteliaisuus, oma idea ja halu kokeilla riittävät ensimmäiseen askeleeseen.</p>
 <p>Astral / Fusion 2 kehittyi keskusteluista ja pienistä selainpohjaisista kokeiluista monipuoliseksi verkkosovellukseksi. Ensimmäiset versiot testattiin puhelimella, julkaistiin Vercelissä ja kehityksen kasvaessa lähdekoodi sekä versiohistoria siirrettiin GitHubiin. Tässä oppaassa voit soveltaa samaa toimintamallia omaan projektiisi.</p>
@@ -36,6 +37,7 @@
 <footer><strong>Viralliset ohjeet</strong><br><a href="https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt">ChatGPT ja GitHub</a> · <a href="https://vercel.com/docs/git">Vercelin Git-julkaisut</a> · <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories">GitHub-projektivarastot</a></footer>
 </article>
 <article id="en" lang="en" hidden>
+<p><a href="/#edu01">← Back to the Astral homepage</a></p>
 <p class="eyebrow">LEARN BY DOING</p><h1>From your own idea to a public website</h1>
 <p class="lead">You do not need to know how to code to get started. Curiosity, an idea of your own and a willingness to experiment are enough for the first step.</p>
 <p>Astral / Fusion 2 grew from conversations and small browser-based experiments into a versatile web application. Early versions were tested on a phone and published on Vercel. As development grew, the source code and version history moved to GitHub. This guide shows how you can apply the same approach to your own project.</p>
@@ -65,5 +67,6 @@
 const labels={fi:'Astral | Ideasta verkkosivuksi',en:'Astral | From idea to website'};
 function setLanguage(lang){if(!Object.hasOwn(labels,lang))return;document.documentElement.lang=lang;document.title=labels[lang];for(const code of Object.keys(labels)){document.getElementById(code).hidden=code!==lang;}document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));
+setLanguage(new URLSearchParams(location.search).get('lang')==='en'?'en':'fi');
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const el=document.getElementById(b.dataset.copy),lang=el.id.slice(-2),status=document.getElementById('status-'+lang);try{await navigator.clipboard.writeText(el.textContent.trim());status.textContent=lang==='fi'?'Kopioitu.':'Copied.';}catch{const range=document.createRange();range.selectNodeContents(el);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);status.textContent=lang==='fi'?'Teksti valittu – kopioi se itse.':'Text selected – copy it manually.';}}));
 </script></body></html>
