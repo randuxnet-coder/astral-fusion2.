@@ -1,5 +1,220 @@
 // AI-BRIDGE01A1: isolated non-executable draft only; not an approved external schema.
 // Bounds are conservative prototype checks, not final product limits.
+const DEFINITIONS={
+  "shape.create": {
+    "label": {
+      "fi": "Perusmuodon luonti",
+      "en": "Create primitive"
+    },
+    "category": "geometry",
+    "parameters": {
+      "kind": {
+        "type": "enum",
+        "values": [
+          "line",
+          "circle",
+          "plane",
+          "cube",
+          "sphere",
+          "cylinder",
+          "cone"
+        ],
+        "label": {
+          "fi": "Muoto",
+          "en": "Shape"
+        }
+      }
+    }
+  },
+  "group.transform": {
+    "label": {
+      "fi": "Ryhmän XYZ-muunnos",
+      "en": "Group XYZ transform"
+    },
+    "category": "mechanics",
+    "parameters": {
+      "target": {
+        "type": "target",
+        "targetType": "group",
+        "label": {
+          "fi": "Ryhmä",
+          "en": "Group"
+        }
+      },
+      "unit": {
+        "type": "enum",
+        "values": [
+          "native-xyz"
+        ],
+        "label": {
+          "fi": "Yksikkö",
+          "en": "Unit"
+        }
+      },
+      "dx": {
+        "type": "number",
+        "min": -10,
+        "max": 10,
+        "label": {
+          "fi": "Siirto X",
+          "en": "Move X"
+        }
+      },
+      "dy": {
+        "type": "number",
+        "min": -10,
+        "max": 10,
+        "label": {
+          "fi": "Siirto Y",
+          "en": "Move Y"
+        }
+      },
+      "dz": {
+        "type": "number",
+        "min": -10,
+        "max": 10,
+        "label": {
+          "fi": "Siirto Z",
+          "en": "Move Z"
+        }
+      },
+      "degrees": {
+        "type": "number",
+        "min": -180,
+        "max": 180,
+        "label": {
+          "fi": "Kiertokulma (°)",
+          "en": "Rotation (°)"
+        }
+      },
+      "scale": {
+        "type": "number",
+        "min": 0.25,
+        "max": 2,
+        "label": {
+          "fi": "Mittakaava",
+          "en": "Scale"
+        }
+      },
+      "axis": {
+        "type": "enum",
+        "values": [
+          "x",
+          "y",
+          "z"
+        ],
+        "label": {
+          "fi": "Akseli",
+          "en": "Axis"
+        }
+      },
+      "scaleAxis": {
+        "type": "enum",
+        "values": [
+          null,
+          "x",
+          "y",
+          "z"
+        ],
+        "label": {
+          "fi": "Skaalausakseli",
+          "en": "Scale axis"
+        }
+      }
+    }
+  },
+  "route.create": {
+    "label": {
+      "fi": "XYZ-liikerata",
+      "en": "XYZ route"
+    },
+    "category": "animation",
+    "parameters": {
+      "owner": {
+        "type": "target",
+        "targetType": "actor",
+        "label": {
+          "fi": "Hahmo",
+          "en": "Actor"
+        }
+      },
+      "unit": {
+        "type": "enum",
+        "values": [
+          "native-xyz"
+        ],
+        "label": {
+          "fi": "Yksikkö",
+          "en": "Unit"
+        }
+      },
+      "points": {
+        "type": "xyz-list",
+        "minItems": 2,
+        "maxItems": 64,
+        "min": -12,
+        "max": 12,
+        "minDistance": 0.055,
+        "label": {
+          "fi": "Reittipisteet",
+          "en": "Route points"
+        }
+      }
+    }
+  },
+  "joint.track": {
+    "label": {
+      "fi": "Nivelen liikeraita",
+      "en": "Joint motion track"
+    },
+    "category": "animation",
+    "parameters": {
+      "part": {
+        "type": "target",
+        "targetType": "part",
+        "label": {
+          "fi": "Osa",
+          "en": "Part"
+        }
+      },
+      "axis": {
+        "type": "enum",
+        "values": [
+          "x",
+          "y",
+          "z"
+        ],
+        "label": {
+          "fi": "Akseli",
+          "en": "Axis"
+        }
+      },
+      "keys": {
+        "type": "key-list",
+        "minItems": 2,
+        "maxItems": 48,
+        "timeMin": 0,
+        "timeMax": 12,
+        "angleMin": -100,
+        "angleMax": 100,
+        "label": {
+          "fi": "Avainruudut",
+          "en": "Keyframes"
+        }
+      },
+      "loop": {
+        "type": "boolean",
+        "label": {
+          "fi": "Toisto",
+          "en": "Loop"
+        }
+      }
+    }
+  }
+};
+// Every caller receives a fresh copy. These are draft metadata, not callable commands.
+export function parameterCatalog(){return Object.entries(DEFINITIONS).map(([id,d])=>({id,...JSON.parse(JSON.stringify(d)),status:"draft-validation-only",externallyCallable:false}));}
+
 export function validateDraft(raw, context) {
   // Draft data-only prototype: nothing is executed or persisted.
   const fail=reason=>({ok:false,reason,executionEnabled:false});
@@ -7,8 +222,6 @@ export function validateDraft(raw, context) {
   const exact=(v,keys)=>plain(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
   const id=v=>typeof v==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(v)&&!["constructor","prototype","__proto__"].includes(v);
   const number=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
-  const axis=v=>["x","y","z"].includes(v);
-  const xyz=v=>Array.isArray(v)&&v.length===3&&v.every(x=>number(x,-12,12));
   if(typeof raw!=="string"||raw.length>65536)return fail("input-size");
   let d;try{d=JSON.parse(raw);}catch{return fail("invalid-json");}
   if(!exact(d,["schema","project","revision","steps"])||d.schema!=="astral.tool.draft.0.1"||!id(d.project)||!Number.isSafeInteger(d.revision)||d.revision<0||!Array.isArray(d.steps)||d.steps.length<1||d.steps.length>32)return fail("package");
@@ -18,28 +231,32 @@ export function validateDraft(raw, context) {
     if(!exact(t,["id","type"])||!id(t.id)||!["group","actor","part"].includes(t.type)||targets.has(t.id))return fail("target-inventory");
     targets.set(t.id,t.type);
   }
-  const known=new Set(),allowed=new Set(["shape.create","group.transform","route.create","joint.track"]);
+  const known=new Set(),allowed=new Set(Object.keys(DEFINITIONS));
   const target=(v,type)=>exact(v,["id","type"])&&v.type===type&&id(v.id)&&targets.get(v.id)===type;
   for(const s of d.steps){
     if(!exact(s,["id","operation","dependsOn","params"])||!id(s.id)||known.has(s.id)||!Array.isArray(s.dependsOn)||s.dependsOn.length>32)return fail("step");
     if(!allowed.has(s.operation))return fail("unknown-operation");
     if(new Set(s.dependsOn).size!==s.dependsOn.length||s.dependsOn.some(k=>!id(k)||!known.has(k)))return fail("dependency-order");
     const p=s.params;
-    if(s.operation==="shape.create"){
-      if(!exact(p,["kind"])||!["line","circle","plane","cube","sphere","cylinder","cone"].includes(p.kind))return fail("shape-parameters");
-    }else if(s.operation==="group.transform"){
-      if(!exact(p,["target","unit","dx","dy","dz","degrees","scale","axis","scaleAxis"])||!target(p.target,"group")||p.unit!=="native-xyz"||![p.dx,p.dy,p.dz].every(x=>number(x,-10,10))||!number(p.degrees,-180,180)||!number(p.scale,.25,2)||!axis(p.axis)||!(p.scaleAxis===null||axis(p.scaleAxis)))return fail("transform-parameters");
-    }else if(s.operation==="route.create"){
-      if(!exact(p,["owner","unit","points"])||!target(p.owner,"actor")||p.unit!=="native-xyz"||!Array.isArray(p.points)||p.points.length<2||p.points.length>64)return fail("route-parameters");
-      for(let i=0;i<p.points.length;i++){
-        const point=p.points[i];
-        if(!xyz(point)||i>0&&Math.hypot(...point.map((v,k)=>v-p.points[i-1][k]))<.055)return fail("route-point");
+    const fields=DEFINITIONS[s.operation].parameters;
+    const failure={"shape.create":"shape-parameters","group.transform":"transform-parameters","route.create":"route-parameters","joint.track":"joint-parameters"}[s.operation];
+    if(!exact(p,Object.keys(fields)))return fail(failure);
+    for(const [key,f] of Object.entries(fields)){
+      const v=p[key];
+      if(f.type==="enum"&&!f.values.includes(v)||f.type==="target"&&!target(v,f.targetType)||f.type==="number"&&!number(v,f.min,f.max)||f.type==="boolean"&&typeof v!=="boolean")return fail(failure);
+      if(f.type==="xyz-list"){
+        if(!Array.isArray(v)||v.length<f.minItems||v.length>f.maxItems)return fail(failure);
+        for(let i=0;i<v.length;i++){
+          const point=v[i];
+          if(!Array.isArray(point)||point.length!==3||!point.every(x=>number(x,f.min,f.max))||i>0&&Math.hypot(...point.map((x,k)=>x-v[i-1][k]))<f.minDistance)return fail("route-point");
+        }
       }
-    }else if(s.operation==="joint.track"){
-      if(!exact(p,["part","axis","keys","loop"])||!target(p.part,"part")||!axis(p.axis)||typeof p.loop!=="boolean"||!Array.isArray(p.keys)||p.keys.length<2||p.keys.length>48)return fail("joint-parameters");
-      for(let i=0;i<p.keys.length;i++){
-        const k=p.keys[i];
-        if(!exact(k,["t","deg"])||!number(k.t,0,12)||!number(k.deg,-100,100)||i===0&&k.t!==0||i>0&&k.t<=p.keys[i-1].t)return fail("joint-key");
+      if(f.type==="key-list"){
+        if(!Array.isArray(v)||v.length<f.minItems||v.length>f.maxItems)return fail(failure);
+        for(let i=0;i<v.length;i++){
+          const k=v[i];
+          if(!exact(k,["t","deg"])||!number(k.t,f.timeMin,f.timeMax)||!number(k.deg,f.angleMin,f.angleMax)||i===0&&k.t!==f.timeMin||i>0&&k.t<=v[i-1].t)return fail("joint-key");
+        }
       }
     }
     known.add(s.id);
