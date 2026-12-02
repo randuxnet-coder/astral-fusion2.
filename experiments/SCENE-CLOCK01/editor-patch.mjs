@@ -4254,3 +4254,36 @@ patch('ui01c.js',[
  ["+(r.motionUnknown||r.motionError?","+' · '+tr('Näytteistetyt paikalliset nivelradat: ','Sampled local joint paths: ')+r.pivotTraceChanges+(r.pivotTraceUnknown||r.pivotTraceClipped?' · '+tr('Nivelratojen vertailu osittainen','Joint path comparison partial'):'')+(r.motionUnknown||r.motionError?"]
 ]);
 console.log('VIEW-LAYERS01g3d2 local mechanical pivot path overlay; interactive seeking and browser acceptance pending');
+
+// VIEW-LAYERS01g3d3: comparison marker inspection through existing guide selection.
+// Local XYZ samples are not world-space route targets; never auto-seek them.
+function maintenanceGuideMarkers(record,visible){
+ if(!visible||!record?.geometry?.markers)return [];
+ return record.geometry.markers.filter(m=>m.kind==='maintenance-pivot-sample'&&['before','after'].includes(m.role)&&typeof m.id==='string'&&typeof m.ownerId==='string'&&Number.isFinite(m.time)&&Array.isArray(m.point)&&m.point.length===3&&m.point.every(Number.isFinite));
+}
+{
+ const marker={kind:'maintenance-pivot-sample',id:'a',ownerId:'g/a',role:'before',time:0,point:[0,1,2]};
+ const record={geometry:{markers:[marker,{kind:'before',point:[1,2,3]}]}};
+ const copy=JSON.stringify(record);assert.deepEqual(maintenanceGuideMarkers(record,true),[marker]);
+ assert.deepEqual(maintenanceGuideMarkers(record,false),[]);assert.deepEqual(maintenanceGuideMarkers(null,true),[]);
+ assert.equal(JSON.stringify(record),copy);
+ console.log('VIEW-LAYERS01g3d3 PASS read-only visible comparison endpoint candidates');
+}
+patch('02cz-3d.js',[
+ ["markers.push({kind:'maintenance-pivot-sample',role,sourceId:row.sourceId,section:row.section,time:s.time,point:s.point.slice()});","markers.push({kind:'maintenance-pivot-sample',id:JSON.stringify(['maintenance-pivot-sample',row.id,role,i]),ownerId:row.group+'/'+row.sourceId,role,sourceId:row.sourceId,section:row.section,time:s.time,point:s.point.slice()});"],
+ ["function viewGuideCandidates(){const byId=new Map(viewRouteGeometry.markers.map(m=>[m.id,m]));",maintenanceGuideMarkers.toString()+"\nfunction viewMaintenanceGuideMarkers(target){const r=viewMaintenanceCompare[target],flags=target==='aux'?viewAuxLayerState.state():viewLayerFlags;const visible=!!flags.interactiveGuides&&!flags.whole&&!flags.explosion&&viewMaintenanceCurrent(r)&&!window.AstralAnimator?.scene?.().playing&&window.AstralAnimationBridge?.status?.().kind!=='animate';return maintenanceGuideMarkers(r,visible);}\nfunction viewCombinedGuideMarkers(target,routeMarkers){const flags=target==='aux'?viewAuxLayerState.state():viewLayerFlags;return [...(flags.plannedRoutes?routeMarkers:[]),...viewMaintenanceGuideMarkers(target)];}\nfunction viewGuideCandidates(){const byId=new Map(viewCombinedGuideMarkers('main',viewRouteGeometry.markers).map(m=>[m.id,m]));"],
+ ["if(!viewLayerFlags?.plannedRoutes||viewLayerFlags.whole||!viewLayerFlags.interactiveGuides","if((!viewLayerFlags?.plannedRoutes&&!viewMaintenanceGuideMarkers('main').length)||viewLayerFlags.whole||!viewLayerFlags.interactiveGuides"],
+ ["guideHitCandidates(viewRouteGeometry.markers,e.clientX,e.clientY,projectEndpoint)","guideHitCandidates(viewCombinedGuideMarkers('main',viewRouteGeometry.markers),e.clientX,e.clientY,projectEndpoint)"],
+ ["function viewAuxGuideCandidates(){const byId=new Map(viewAuxGuideMarkers.map(m=>[m.id,m]));","function viewAuxGuideCandidates(){const byId=new Map(viewCombinedGuideMarkers('aux',viewAuxGuideMarkers).map(m=>[m.id,m]));"],
+ ["if(!flags.plannedRoutes||flags.whole||!flags.interactiveGuides||!viewGuideOwnerReady()","if((!flags.plannedRoutes&&!viewMaintenanceGuideMarkers('aux').length)||flags.whole||!flags.interactiveGuides||!viewGuideOwnerReady()"],
+ ["guideHitCandidates(viewAuxGuideMarkers,x,y,projectEndpoint)","guideHitCandidates(viewCombinedGuideMarkers('aux',viewAuxGuideMarkers),x,y,projectEndpoint)"],
+ ["function viewGuideSeek(id){const m=viewGuideCandidates().find(m=>m.id===id);if(!m||m.role==='current')return false;","function viewGuideSeek(id){const m=viewGuideCandidates().find(m=>m.id===id);if(!m||m.role==='current'||m.kind==='maintenance-pivot-sample')return false;"],
+ ["function viewAuxGuideSeek(id){const m=viewAuxGuideCandidates().find(m=>m.id===id);if(!m||m.role==='current')return false;","function viewAuxGuideSeek(id){const m=viewAuxGuideCandidates().find(m=>m.id===id);if(!m||m.role==='current'||m.kind==='maintenance-pivot-sample')return false;"],
+ ["viewMaintenanceCompare[target]=record?","if(target==='main'){viewGuideIds=[];viewGuideSelected=null;}else{viewAuxGuideIds=[];viewAuxGuideSelected=null;}viewMaintenanceCompare[target]=record?"]
+]);
+patch('ui01c.js',[
+ ["m.ownerId+' · '+m.time.toFixed(2)+' s'","m.ownerId+' · '+(m.kind==='maintenance-pivot-sample'?(m.role==='before'?tr('Alkuperäinen','Original'):tr('Muutettu','Changed'))+' · ':'')+m.time.toFixed(2)+' s'"],
+ ["tr('Suunniteltu reittikohde','Planned route target')+' · '+selected.time.toFixed(2)+' s'","(selected.kind==='maintenance-pivot-sample'?(selected.role==='before'?tr('Alkuperäinen nivelrata','Original joint path'):tr('Muutettu nivelrata','Changed joint path'))+' · '+tr('Paikallinen aika','Local time'):tr('Suunniteltu reittikohde','Planned route target'))+' · '+selected.time.toFixed(2)+' s'"],
+ ["guidePanel.append(el('p',null,selected.ownerId));","guidePanel.append(el('p',null,selected.ownerId));if(selected.kind==='maintenance-pivot-sample')guidePanel.append(el('p',null,tr('Kohtausjakso: ','Timeline section: ')+selected.section+' · '+tr('Paikallinen XYZ-näyte, ei aikajanan kelausta.','Local XYZ sample, no timeline seek.')));"]
+]);
+console.log('VIEW-LAYERS01g3d3 comparison marker inspection in native main/aux guide panel; browser acceptance pending');
