@@ -83,6 +83,25 @@ def committed_group_trial(page, context):
     assert page.evaluate(evidence)==expected_evidence
     assert page.evaluate(SNAPSHOT)==unchanged
     print('B2a native geometry evidence: exact serializer, mismatch rejection, no writes, execution disabled PASS',flush=True)
+    # B2b: the existing native packet validator reads registered saved state
+    # and reachable resources; this is not yet a full live-scene revision.
+    packet_evidence = "() => AstralProjectLibraryD16ZK.readAIProjectEvidence()"
+    expected_packet_evidence={**expected_evidence,'registeredPacketValidated':True,'maintenanceClear':True}
+    assert page.evaluate(packet_evidence)==expected_packet_evidence
+    assert page.evaluate(SNAPSHOT)==unchanged
+    animation_key='astral.animation.scene.d05a.v1'
+    animation_before=page.evaluate("(key)=>localStorage.getItem(key)",animation_key)
+    try:
+        page.evaluate("(key)=>localStorage.setItem(key,JSON.stringify({version:999,entries:[]}))",animation_key)
+        invalid_snapshot=page.evaluate(SNAPSHOT)
+        result=page.evaluate(packet_evidence)
+        assert not result['ok'] and result['reason']=='project-evidence-unavailable' and result['revision'] is None
+        assert page.evaluate(SNAPSHOT)==invalid_snapshot
+    finally:
+        page.evaluate("([key,value])=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value)",[animation_key,animation_before])
+    assert page.evaluate(packet_evidence)==expected_packet_evidence
+    assert page.evaluate(SNAPSHOT)==unchanged
+    print('B2b native registered packet evidence: invalid animation storage rejected, unchanged state, no execution PASS',flush=True)
     source_expr = "() => AstralChalkboardXYZ3D.selectedLineDraft()"
     source = page.evaluate(source_expr)
     assert source and source["uid"] == page.evaluate(stored)[0]["_b13cUID"], source

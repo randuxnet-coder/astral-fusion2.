@@ -22,7 +22,32 @@ const hook=`working:workingProject,readAIContext:(()=>{\n${reader}\n
  const scope=()=>workingScope()&&${workspaceScope}?'workspace':'unavailable';
  return ()=>readNativeContext({scope,library:window.AstralProjectLibraryD16ZK,board:window.AstralBoard3D,animation:window.AstralAnimationBridge});
 })(),`;
-const patched=source.replace(anchor,()=>hook);
+const projectEvidence=`readAIProjectEvidence:async()=>{
+ const reject=reason=>Object.freeze({ok:false,reason,revision:null,executionEnabled:false});
+ const read=()=>window.AstralProjectLibraryD16ZK.readAIContext();
+ const geometry=()=>window.AstralChalkboardXYZ3D?.readAIGeometryEvidence?.();
+ try{
+  const initial=read(),initialGeometry=geometry();
+  if(initial?.ok!==true||initialGeometry?.ok!==true||initialGeometry.project!==initial.project)return reject('workspace-unavailable');
+  const before=JSON.stringify(snapshot());
+  const pathBefore=await packets.maintenancePath();
+  const journalBefore=await packets.maintenanceReturnStatus();
+  if(pathBefore.levels.length||journalBefore!==null)return reject('maintenance-unavailable');
+  // The existing native project packet builder checks registry fields and
+  // reachable assembly/3MF dependencies. It is not a project save.
+  const validated=await make(workingProject()?.name);
+  if(JSON.stringify(validated.state)!==before)return reject('project-state-changed');
+  const pathAfter=await packets.maintenancePath();
+  const journalAfter=await packets.maintenanceReturnStatus();
+  const current=read(),currentGeometry=geometry();
+  if(pathAfter.levels.length||journalAfter!==null||pathAfter.revision!==pathBefore.revision)return reject('maintenance-changed');
+  if(current?.ok!==true||current.project!==initial.project||currentGeometry?.ok!==true||
+     currentGeometry.project!==initial.project||JSON.stringify(snapshot())!==before)return reject('project-state-changed');
+  return Object.freeze({ok:true,project:initial.project,geometrySynchronized:true,
+   registeredPacketValidated:true,maintenanceClear:true,revision:null,executionEnabled:false});
+ }catch{return reject('project-evidence-unavailable');}
+},`;
+const patched=source.replace(anchor,()=>hook+projectEvidence);
 assert.ok(!patched.includes('aiA1TestScope'),'test-only hook must not be present');
 new vm.Script(patched);
 fs.writeFileSync(path,patched);
