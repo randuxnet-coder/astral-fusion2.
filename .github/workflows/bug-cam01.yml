@@ -1,14 +1,33 @@
 name: BUG-CAM01 quick checks
 on:
   push:
+    # CI-OPT04: pilot commits are checked by the existing open PR only.
+    # Base/release branches retain their direct push checks.
     branches: ['fix/bug-cam01', 'fix/release-qa-*']
+  pull_request:
+    branches: ['fix/bug-cam01']
   workflow_dispatch:
+    inputs:
+      test_level:
+        description: 'T1 source, T2 current editor, T3 separate historical regression (pilot only)'
+        type: choice
+        options:
+          - T3
+          - T2
+          - T1
+        default: T2
+# CI-OPT04: one automatic pilot PR lane; newer PR revisions supersede older ones.
+# Explicitly requested T1/T2/T3 runs stay independent. Keep pilot PR #5 open.
+# No production or release concurrency changes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && github.event_name != 'workflow_dispatch' && 'auto' || github.run_id }}
+  cancel-in-progress: ${{ (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && github.event_name != 'workflow_dispatch' }}
 permissions:
   contents: read
 jobs:
   source-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -97,14 +116,100 @@ jobs:
           }
           console.log('Verified '+manifest.length+' asset hashes');
           JS
+      - name: MENU-CORE02 fast geometry and asset checks
+        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        run: |
+          node --check experiments/SCENE-CLOCK01/editor-patch.mjs
+          python -m py_compile tests/actor-ui-camera01.py
+          node --input-type=module -e "import assert from 'node:assert/strict'; import {verifyMenuCore02Layout} from './experiments/SCENE-CLOCK01/menu-core02-layout-test.mjs'; assert.equal(verifyMenuCore02Layout(),true)"
+      - name: MENU-CORE02E1 orthographic projection and inverse
+        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {projection,VIEW_ANGLES} from './experiments/SCENE-CLOCK01/menu-core02-projection.mjs';
+          const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
+          const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+          const axis={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0],top:[0,1,0],bottom:[0,-1,0]};
+          let cases=0;
+          for(const direction of Object.keys(VIEW_ANGLES)){
+            for(const [width,height] of [[393,668],[806,182],[766,381]]){
+              for(const roll of [0,1,2,3]){
+                const p=projection({direction,focus:[2,-3,4],width,height,left:17,top:29,distance:3.6,zoom:1.25,roll});
+                const {right,up,normal}=p.basis();
+                normal.forEach((v,i)=>near(v,axis[direction][i]));
+                for(const v of [right,up,normal])near(dot(v,v),1);
+                near(dot(right,up),0);near(dot(right,normal),0);near(dot(up,normal),0);
+                const q=[3.5,-4.25,8],s=p.project(q);
+                const r=p.atDepth(s.x,s.y,s.depth);
+                q.forEach((v,i)=>near(v,r[i]));
+                const t=p.project(q.map((v,i)=>v+normal[i]*5));
+                near(t.x,s.x);near(t.y,s.y);near(t.depth-s.depth,5);
+                const a=p.project([2,-3,4]),b=p.project([2,-3,4].map((v,i)=>v+right[i]));
+                near(b.x-a.x,p.scale);near(b.y,a.y);
+                cases++;
+              }
+            }
+          }
+          assert.equal(projection({direction:'unknown',width:393,height:668}),null);
+          assert.equal(projection({width:0,height:668}),null);
+          assert.equal(projection({width:393,height:668,zoom:0}),null);
+          assert.equal(projection({width:393,height:668,roll:.5}),null);
+          console.log('MENU-CORE02E1 projection math PASS '+cases+' direction/viewport/roll cases; no renderer acceptance');
+          JS
   integration-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    if: github.event_name != 'workflow_dispatch' || inputs.test_level == 'T2' || github.ref != 'refs/heads/fix/actor05c-camera-frame'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: npm install --no-audit --no-fund
-      - run: npm run vercel-build
+      - name: Install build dependencies
+        timeout-minutes: 5
+        run: npm install --no-audit --no-fund
+      - name: Build once for all isolated cases
+        id: build
+        timeout-minutes: 5
+        run: npm run vercel-build
         env:
           VERCEL_ENV: preview
+
+      - name: Install Chromium benchmark dependencies
+        id: chromium
+        timeout-minutes: 8
+        if: github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame'
+        run: |
+          python -m pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+      - name: CI-OPT02 current editor acceptance (automatic T2; not full release acceptance)
+        id: t2
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' && (github.head_ref == 'fix/actor05c-camera-frame' || github.ref == 'refs/heads/fix/actor05c-camera-frame') && (github.event_name != 'workflow_dispatch' || inputs.test_level == 'T2') }}
+        timeout-minutes: 10
+        run: |
+          echo "T2 start: $(date -u +%FT%TZ)"
+          trap 'echo "T2 end: $(date -u +%FT%TZ)"' EXIT
+          python tests/actor-ui-camera01.py --dist dist --case skin
+          python tests/actor-ui-camera01.py --dist dist --case rig-native
+      - name: CI timing and outcome summary
+        if: ${{ always() }}
+        run: |
+          echo "### CI-OPT04 / T2" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Trigger: $GITHUB_EVENT_NAME; run: $GITHUB_RUN_ID; attempt: $GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tested revision: $GITHUB_SHA; PR head: ${{ github.event.pull_request.head.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build: ${{ steps.build.outcome }} (max 5 min)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Chromium: ${{ steps.chromium.outcome }} (max 8 min)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Editor acceptance: ${{ steps.t2.outcome }} (max 10 min)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Total job limit: 30 min; finished $(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+          echo "See timestamped step logs for actual duration; queue time is separate." >> "$GITHUB_STEP_SUMMARY"
+      - name: Export verified dice projects for phone import
+        if: ${{ success() && steps.t2.outcome == 'success' && (github.ref == 'refs/heads/fix/actor05c-camera-frame' || (github.event_name == 'pull_request' && github.head_ref == 'fix/actor05c-camera-frame' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: astral-dice-projects
+          path: artifacts/dice/*.json
+          if-no-files-found: error
+          retention-days: 14
+  historical-regression:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/actor05c-camera-frame' && inputs.test_level == 'T3'
+    uses: ./.github/workflows/legacy-regression.yml

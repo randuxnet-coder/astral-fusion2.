@@ -17,7 +17,8 @@ const INDEX='astral.project.library.d16zk.index.v1';
 const PREFIX='astral.project.library.d16zk.item.';
 const RECOVERY='astral.project.library.d16zk.previous';
 const SCHEMA='astral.project.scene.d16zk.v1';
-const MAX_ITEMS=8,MAX_VALUE=1700000,MAX_TOTAL=1950000;
+// IndexedDB project count guard; live localStorage payload guards remain separate.
+const MAX_ITEMS=128,MAX_VALUE=1700000,MAX_TOTAL=1950000;
 const textSafe=(v,max=56)=>String(v||'').trim().slice(0,max);
 const clone=obj=>JSON.parse(JSON.stringify(obj));
 let panel=null,notice=null,projectList=null,projectName=null,backup=null;

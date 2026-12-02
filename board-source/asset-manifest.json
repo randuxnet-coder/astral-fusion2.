@@ -90,7 +90,7 @@
   },
   {
     "file": "liitutaulu/cat-joints.js",
-    "sha": "d13f9fada6fd7a4bfd044b4229f1cf45a3219c76"
+    "sha": "0820e42929eb82bd76a3d92ecacdd649c964e7a1"
   },
   {
     "file": "liitutaulu/character-motion-d07c.js",
@@ -262,7 +262,7 @@
   },
   {
     "file": "liitutaulu/d16zk-project-library.js",
-    "sha": "acd4667b3b315ba623a3d776726d1f374cc06f37"
+    "sha": "bb0930ca84e5360080ec9847651017c482f5a24f"
   },
   {
     "file": "liitutaulu/d17s-circus.js",
@@ -307,8 +307,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "8ccb3c7ed42c33b1990d9054f1e48d44f70095a2",
-    "size": 30360
+    "sha": "b146d2314476a3022c952fbb3e947eef8c31cdda",
+    "size": 30180
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -408,7 +408,7 @@
   },
   {
     "file": "liitutaulu/muistitaulu.js",
-    "sha": "ed524afd99e48b7282f39df4663321ef29e07c71"
+    "sha": "c416c4f4b975c578d8d3cad6880de5bded4b455a"
   },
   {
     "file": "liitutaulu/observer-d13b.js",
@@ -449,10 +449,6 @@
   {
     "file": "liitutaulu/shortcuts-d14m.js",
     "sha": "02a3e3e88370691aff00f4368b74be873228161d"
-  },
-  {
-    "file": "liitutaulu/tausta.webp",
-    "sha": "68d63f10b5ca933f2386c1574451b690187c678a"
   },
   {
     "file": "liitutaulu/tent-d08c1.js",

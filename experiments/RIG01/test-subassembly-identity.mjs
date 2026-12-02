@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {describeSubassembly} from './subassembly-identity.mjs';
+const a=[{id:'ufo',parent:null},{id:'motor-a',parent:'ufo'},{id:'rotor-a',parent:'motor-a'},{id:'motor-b',parent:'ufo'}];
+const p=[{sourceId:'hull',assemblyId:'ufo',jointRig:{id:'h',parent:null}},{sourceId:'motor-a-case',assemblyId:'motor-a',jointRig:{id:'m',parent:'h'}},{sourceId:'rotor-a-blade',assemblyId:'rotor-a',jointRig:{id:'r',parent:'m'}},{sourceId:'motor-b-case',assemblyId:'motor-b',jointRig:{id:'b',parent:'r'}}];
+const before=JSON.stringify([p,a]);
+const m=describeSubassembly(p,a,'motor-a');assert.ok(m.ok);
+assert.deepEqual(m.partIds,['motor-a-case','rotor-a-blade']);
+assert.deepEqual(m.jointBoundary,[{child:'motor-a-case',parent:'hull'},{child:'motor-b-case',parent:'rotor-a-blade'}]);
+assert.deepEqual(describeSubassembly(p,a,'rotor-a').partIds,['rotor-a-blade']);
+assert.deepEqual(describeSubassembly(p,a,'motor-b').partIds,['motor-b-case']);
+assert.equal(describeSubassembly(p,a,'missing').reason,'selection');
+assert.equal(describeSubassembly(p,[{id:'ufo',parent:'motor-a'},...a.slice(1)],'motor-a').reason,'assembly-cycle');
+assert.equal(describeSubassembly([...p,p[0]],a,'motor-a').reason,'part');
+assert.equal(JSON.stringify([p,a]),before);
+console.log('RIG01 MAINT-SUB01 PASS ownership subtree and external joint boundaries; source unchanged');

@@ -19,3 +19,61 @@ for(const requested of [null,'a','b','c'])for(const current of [null,'a','b','c'
 }
 assert.equal(P.choosePrioritized([['old',provider('recording',{visible:false})],['new',provider('object')]],'old').selected.providerId,'new');
 console.log('UI03a POLICY PASS '+JSON.stringify({comparisons,panels,providerFaultIsolation:true,transactionOwnership:true,duplicateActionsRemoved:true}));
+
+const roots=[...P.menuRoots,P.projectRoot].map(r=>r.id);
+assert.deepEqual(roots,['camera','models','edit','animate','presets','project']);
+const rows=roots.flatMap(root=>P.menuEntries(root));
+assert.equal(rows.length,46);
+const maintenance=[
+ ['maintenance.return','AstralProjectLibraryD16ZK.returnMaintenanceNative'],
+ ['maintenance.cancel','AstralProjectLibraryD16ZK.cancelMaintenanceNative'],
+ ['maintenance.root','AstralProjectLibraryD16ZK.returnCleanMaintenanceRoot'],
+ ['maintenance.enter','AstralProjectLibraryD16ZK.enterUfoMaintenance'],
+ ['maintenance.nested','AstralProjectLibraryD16ZK.enterNativePartMaintenance']
+];
+assert.deepEqual(rows.filter(r=>r.group==='maintenance').map(r=>[r.id,r.target]),maintenance);
+for(const [id] of maintenance){
+ const cmd=P.menuCommand(id);
+ assert.equal(cmd.root,'edit');
+ assert.equal(cmd.kind,'command');
+ assert.equal(P.menuCommandPermission(id,{targetReady:false}).reason,'native-target-unavailable');
+ assert.equal(P.menuCommandPermission(id,{targetReady:true,transaction:'maintenance'}).reason,'finish-transaction');
+}
+assert.equal(P.menuCommandPermission('camera.fullscreen',{targetReady:true,playing:true}).ok,true);
+assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
+assert.equal(new Set(rows.map(r=>r.target)).size,rows.length);
+for(const row of rows){
+ assert.equal(P.menuCommand(row.id),row);
+ assert.ok(row.fi&&row.en&&row.target&&Object.isFrozen(row));
+ assert.equal(row.verified,false);
+ assert.equal(P.menuCommandPermission(row.id).reason,'native-target-unavailable');
+ assert.equal(P.menuCommandPermission(row.id,{targetReady:true}).ok,true);
+ assert.equal(P.menuCommandPermission(row.id,{targetReady:true,transaction:'placement'}).reason,'finish-transaction');
+ assert.equal(P.menuCommandPermission(row.id,{targetReady:true,modalOpen:true}).reason,'modal-open');
+ assert.equal(P.menuCommandPermission(row.id,{targetReady:true,playing:true}).ok,row.kind!=='edit');
+}
+let transitions=0;
+for(const current of [null,...roots])for(const next of roots){
+ const state={panel:current,group:null};
+ for(const type of ['open','toggle']){
+  const expected=type==='toggle'&&current===next?null:next;
+  assert.deepEqual(P.menuTransition(state,{type,root:next}),{ok:true,state:{panel:expected,group:null}});
+  const held=P.menuTransition(state,{type,root:next},{transaction:'placement'});
+  assert.equal(held.ok,expected===current);
+  assert.equal(held.state.panel,current);
+  const modal=P.menuTransition(state,{type,root:next},{modalOpen:true});
+  assert.equal(modal.ok,false);assert.equal(modal.state.panel,current);
+  transitions++;
+ }
+ const closed=P.menuTransition(state,{type:'close'});
+ assert.equal(closed.state.panel,null);
+}
+for(const row of rows){
+ const a=P.menuTransition({panel:row.root},{type:'group',group:row.group});
+ assert.deepEqual(a,{ok:true,state:{panel:row.root,group:row.group}});
+ assert.deepEqual(P.menuTransition(a.state,{type:'back'}),{ok:true,state:{panel:row.root,group:null}});
+}
+assert.equal(P.menuTransition({panel:'camera'},{type:'open',root:'unknown'}).reason,'invalid-root');
+assert.equal(P.menuTransition({panel:'camera'},{type:'group',group:'invalid'}).reason,'invalid-group');
+assert.equal(P.menuCommandPermission('unknown',{targetReady:true}).reason,'unknown-command');
+console.log('MENU-CORE01B POLICY PASS '+JSON.stringify({roots:roots.length-1,project:true,commands:rows.length,transitions,nativeTargetsVerified:false}));

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {poseHierarchy} from './joint-hierarchy.mjs';
+function rotate(q,p,a,t){const v=q.map((x,i)=>x-p[i]),c=Math.cos(t),s=Math.sin(t),dot=v.reduce((n,x,i)=>n+x*a[i],0),cross=[a[1]*v[2]-a[2]*v[1],a[2]*v[0]-a[0]*v[2],a[0]*v[1]-a[1]*v[0]];return v.map((x,i)=>p[i]+x*c+cross[i]*s+a[i]*dot*(1-c));}
+const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-8,JSON.stringify([a,b])));
+const parts=[{sourceId:'motor',jointRig:{id:'m',parent:null,pivotIndex:0,slideLimits:{x:[-2,2]}},points:[[0,0,0],[1,0,0]]},{sourceId:'blade',jointRig:{id:'b',parent:'m',pivotIndex:0},points:[[1,0,0],[2,0,0]]},{sourceId:'other',jointRig:{id:'o',parent:null,pivotIndex:0},points:[[8,0,0],[9,0,0]]}];
+const before=JSON.stringify(parts),spin={partId:'motor',kind:'spin',axis:'z',rate:90},slide={partId:'motor',kind:'slide',axis:'x',distance:3};
+const solve=(channels,t)=>{const r=poseHierarchy(parts,channels,rotate,t);assert.ok(r.ok,r.reason);return new Map(r.changes.map(c=>[c.p.sourceId,c.points]));};
+near(solve([spin],1).get('blade')[1],[0,2,0]);
+near(solve([spin],5).get('blade')[1],[0,2,0]);
+near(solve([{...spin,rate:-90}],1).get('blade')[1],[0,-2,0]);
+near(solve([{...spin,start:1,stop:2}],100).get('blade')[1],[0,2,0]);
+near(solve([{...spin,rate:0,phase:90}],10).get('blade')[1],[0,2,0]);
+near(solve([spin,slide],1).get('blade')[1],[0,4,0]);
+near(solve([spin,{...slide,space:'baseline'}],1).get('blade')[1],[2,2,0]);
+near(solve([spin,{...slide,distance:-3}],1).get('motor')[0],[0,-2,0]);
+const left=solve([spin],3.999999).get('blade')[1],right=solve([spin],4.000001).get('blade')[1];assert.ok(Math.hypot(...left.map((v,i)=>v-right[i]))<1e-5);
+assert.deepEqual([...solve([spin,slide],5)],[...solve([slide,spin],5)]);
+assert.ok(!solve([spin,slide],1).has('other'));
+assert.equal(poseHierarchy(parts,[spin,{partId:'motor',axis:'z',deg:20}],rotate,1).reason,'duplicate-channel');
+assert.equal(poseHierarchy(parts,[{...slide,axis:'y'}],rotate,1).reason,'slide');
+assert.equal(poseHierarchy(parts,[{...spin,rate:Infinity}],rotate,1).reason,'spin');
+const hinge=JSON.parse(before);hinge[0].jointRig.limits={z:[-45,45]};assert.equal(poseHierarchy(hinge,[spin],rotate,1).reason,'spin');
+assert.equal(JSON.stringify(parts),before);
+console.log('RIG01b1 PASS continuous rotation, reverse, phase, stop, wrap continuity, bounded slide, combined local/baseline axes, descendant motion, unchanged input');

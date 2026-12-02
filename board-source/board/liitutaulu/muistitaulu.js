@@ -106,6 +106,20 @@ function install(){
 const observer=new MutationObserver(()=>install());observer.observe($('stage')||document.body,{childList:true,subtree:true});install();
 try{const old=JSON.parse(localStorage.getItem(AUTO)||'null');if(Array.isArray(old)&&old.length&&getApi()?.getState?.().draftSegments===0)getApi()?.restoreDraft?.(old)}catch{}
 try{const n=localStorage.getItem(NOTE);if(n&&$('note-input')){$('note-input').value=n;$('note-input').dispatchEvent(new Event('input'))}}catch{}
-let prev='';setInterval(()=>{try{const current=JSON.stringify(read2D());if(current!==prev){prev=current;localStorage.setItem(AUTO,current)}}catch{}},2500);
+ // A read-only view or startup must not materialize an absent legacy draft.
+ // Seed from the live draft after restoration, not from an artificial empty string.
+ let prev=null;
+ function pollDraft(){
+  try{
+   const api=getApi();if(typeof api?.getDraft!=='function')return;
+   const data=api.getDraft();if(!Array.isArray(data))return;
+   const current=JSON.stringify(data);
+   if(prev===null){prev=current;return;}
+   if(current===prev)return;
+   localStorage.setItem(AUTO,current);
+   prev=current; // Keep the previous baseline on quota failure so the next poll can retry.
+  }catch{}
+ }
+ pollDraft();setInterval(pollDraft,2500);
 window.AstralMuistitaulu=Object.freeze({version:'01',save,archive,read2D,read3D});
 })();

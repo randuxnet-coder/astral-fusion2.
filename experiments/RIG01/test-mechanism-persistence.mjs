@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+export function verifyMechanismPersistence(jointSource,animatorSource,createProjectStorage){
+ const window={};vm.runInNewContext(jointSource,{window});
+ const normalize=window.AstralJointD07f.normalizeMechanismTracks;
+ const sceneKey='astral.animation.scene.d05a.v1';
+ const tracks=[{partId:'motor',kind:'spin',axis:'z',rate:-180,phase:20,start:1,stop:6,space:'local'},{partId:'slider',kind:'slide',axis:'x',space:'baseline',keys:[{t:0,distance:0},{t:2,distance:3}]}];
+ const entry={id:'actor',clip:'idle',jointTracks:[{partId:'motor',axis:'y',keys:[{t:0,deg:0},{t:2,deg:30}]}],mechanismTracks:tracks};
+ const raw={version:1,entries:[entry]};
+ const store=new Map([[sceneKey,JSON.stringify(raw)]]);
+ const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ const start=animatorSource.indexOf('function restoreMechanismTracks(raw){'),end=animatorSource.indexOf('function use(action){',start);
+ assert.ok(start>=0&&end>start,'actual animator save/load boundaries');
+ const context={window,localStorage,KEY:sceneKey,FREQ:'quick',entries:[],timeline:null,circus:null,savedClock09:null,quickData:{},actorCapacity:()=>12,presets:()=>[{id:'idle'}],BRIDGE:()=>({placement:()=>({}),layersOf:()=>[]}),sceneObjects:{restore(){},serialize(){return []}},console:{warn(){}}};
+ const code=animatorSource.slice(start,end);
+ const roundTrip=()=>vm.runInNewContext(code+'\nsafeLoad();save();',context);
+ roundTrip();
+ const saved=JSON.parse(store.get(sceneKey));
+ assert.equal(JSON.stringify(saved.entries[0].mechanismTracks),JSON.stringify(normalize(tracks).tracks));
+ assert.equal(saved.entries[0].jointTracks[0].keys[1].deg,30);
+ const registry=createProjectStorage(localStorage,()=>{},normalize);
+ const packet=registry.snapshot();registry.checkField(sceneKey,packet[sceneKey]);
+ store.delete(sceneKey);registry.restore({state:packet,resources:{threeMF:{}}});roundTrip();
+ assert.equal(JSON.stringify(JSON.parse(store.get(sceneKey)).entries[0].mechanismTracks),JSON.stringify(normalize(tracks).tracks));
+ const malformed={...raw,entries:[{...entry,mechanismTracks:[{...tracks[0],rate:'bad'}]}]};
+ let rejected=false;try{registry.checkField(sceneKey,JSON.stringify(malformed));}catch(e){rejected=String(e).includes('invalid-mechanism-tracks');}assert.ok(rejected);
+ store.set(sceneKey,JSON.stringify(malformed));roundTrip();assert.equal(JSON.stringify(JSON.parse(store.get(sceneKey)).entries[0].mechanismTracks),JSON.stringify(malformed.entries[0].mechanismTracks));
+ const legacy={version:1,entries:[{id:'actor',clip:'idle',jointTracks:entry.jointTracks}]};store.set(sceneKey,JSON.stringify(legacy));roundTrip();assert.ok(!Object.hasOwn(JSON.parse(store.get(sceneKey)).entries[0],'mechanismTracks'));
+ console.log('RIG01b3 PASS actual D05a save/load, project registry round trip, legacy scene, invalid packet rejection and local recovery preservation');
+}
