@@ -1,30 +1,22 @@
-# Astral / Fusion 2
+# Astral · purjekatamaraani ja rannikko
 
-Julkinen Astralin lähdekoodi- ja projektimuistivarasto. Astral yhdistää 3D-reaktorin konseptiseulonnan, XYZ-liitutaulun, Tarotin ja observatorion. Mallisimulaatio ei ole laitosohjausta eikä tekninen validointi.
+**Arkisto / testiaineisto, 2.12.2026.** Tämä haara on vain ladattavia projektitiedostoja varten. Älä yhdistä sitä sovelluksen pää- tai kehityshaaraan äläkä julkaise sitä Verceliin.
 
-## Aloita tästä
+| Tiedosto | Sisältö | Tuleva paikka |
+|---|---|---|
+| [Astral-Purjekatamaraani.json](Astral-Purjekatamaraani.json) | Itsenäinen vene: 83 XYZ-osaa, 7 nivelrataa, 5 mekanismirataa ja 12 nimettyä magneettipisteiden ryhmää. Ei hahmoja. | Mallit → Objektit |
+| [Astral-Rannikko-ja-jokisuu.json](Astral-Rannikko-ja-jokisuu.json) | Itsenäinen maasto: rannikko, avomeri, leveä jokisuu, mutka ja laituri. 625 pisteen korkeusverkko, vesi ja laituri erillisinä XYZ-osina. | Maastot |
+| [Astral-Rannikko-ja-purjekatamaraani-online-koe.json](Astral-Rannikko-ja-purjekatamaraani-online-koe.json) | Korjattu ja ajettu yhteiskohtaus, 192 osaa, 12 sekunnin reitti. Vesilinja ja pysähdys laituriin nähden korjattu. Tämä vastaa viimeisintä Online Astral -näyttöä. | Omat projektit |
 
-- **[Vertaisarvioijan ajantasainen katselmointisivu](docs/PEER-REVIEW.md)** – lähdekoodin tarkka SHA, viimeisimmät varmennetut testit, avoimet kysymykset ja suorat koodilinkit. Tarkoitettu riippumattomaan lukukatselmointiin.
-- [Yhteinen tiekartta](docs/ROADMAP.md) – ainoa priorisoitu työjono.
-- [Kehitysprotokolla](docs/DEVELOPMENT-PROTOCOL.md) – lue jatkuvuusportti ennen toteutusta.
-- [Liitutaulun hyväksytty käyttöliittymäsuunnitelma](docs/MENU-CORE02.md) – mukaan lukien E–G: 2D/3D, pienoisikkuna, magneetit; tarkista uusin jatkuvuusmerkintä.
-- [Rakennusketjun kartoitus](docs/BUILD-DEPENDENCIES.md)
-- [Tarkistuspisteloki](https://github.com/randuxnet-coder/astral-fusion2./issues/2)
-- [Kehityskoodi](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/actor05c-camera-frame)
-- [Yhteinen kehityshaara](https://github.com/randuxnet-coder/astral-fusion2./tree/fix/bug-cam01)
-- [Tuotanto](https://astral-fusion2-alfa.vercel.app/)
+## Käyttö nyt
 
-## Haarojen tarkoitus
+Lataa JSON alkuperäisenä tiedostona GitHubista. Avaa [Online Astral](https://astral-fusion2-alfa.vercel.app/) ja Liitutaulusta **Projekti → Tuo projekti → Omat projektit → Avaa**. Yhteiskohtauksen voi ajaa **Animoi**-toiminnolla. Nykyinen tuonti tallentaa kaikki kolme Omiin projekteihin. Tiedostot ovat Astralin natiiveja `astral.project.scene.d16zk.v1` -paketteja, eivät vielä AI-katalogimerkintöjä.
 
-Main sisältää projektimuistin ja dokumentaation, ei rakennettavaa sovellusta. Kehityskoodi, package.json, build.mjs, vercel.json ja testit löytyvät kehityshaaroista. Tuotanto on erikseen valittu lähdeversio; katso katselmointisivulta viimeisin varmennettu SHA. Repo on julkinen, ja nimen loppupiste kuuluu osoitteeseen.
+## Varmennettu ja avoin
 
-## Periaatteet
+- Veneen vienti ja uudelleentuonti säilyttivät geometrian, liikeradat ja magneettipisteet.
+- Korjattu yhteiskohtaus avattiin ja ajettiin julkisessa Online Astralissa (lähde [7d0079f7](https://github.com/randuxnet-coder/astral-fusion2./commit/7d0079f70685d897c2008c89d3cbcb1a8e18966c)). Reitin reunavara testattiin 121 ajanhetkessä. Kyse on animaatiosta, ei vesifysiikasta tai reaaliaikaisesta ajo-ohjauksesta.
+- Tulevan tyyppituonnin hyväksymistesti: vene menee objekteihin, maasto maastoihin ja yhteiskohtaus omiin projekteihin. Veneen tai maaston lisääminen ei saa korvata auki olevaa projektia. Säilytä XYZ, osat, nivelakselit, liikeradat ja magneettipisteet sekä testaa saman objektin toistuva tuonti ilman tunnisteristiriitoja.
+- Ei fyysistä Galaxy A16 -testiä, AI-katalogiin kytkentää eikä tuotantojulkaisua tässä arkistossa.
 
-- Yksi Astral, yhteinen lähdepohja ja erillinen offline-reaktorin rakennustulos.
-- Tuotanto vain käyttäjän erikseen hyväksymästä lähdeversiosta. Kehitys- ja testijulkaisut erikseen.
-- Varmennetaan lähdekoodi, riippuvuudet, reititys, rakennus ja palautuspiste.
-- Automaattiset testit, fyysisen laitteen käyttötestit ja julkaisu raportoidaan erikseen.
-- Riippumaton vertaisarvioija lukee; toteuttava agentti tallentaa hyväksytyt muutokset. Ei tunnusten tai kirjoitusoikeuksien jakamista arvioijalle.
-- Avaimia, tunnuksia tai yksityisiä tallennustietoja ei julkaista.
-
-Aiempi 25.11.2026 alustustilanne säilyy Git-historiassa. Se ei enää kuvaa kehityshaarojen sisältöä.
+Tiedostojen tarkistussummat: [SHA256SUMS](SHA256SUMS).
