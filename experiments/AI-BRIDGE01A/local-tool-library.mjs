@@ -71,5 +71,34 @@ export function createLocalToolLibrary(storage){
   if(record.versions.length>=32)return failure('capacity');
   return save(project,previous.records.map(r=>r.id===id?{id,versions:[...r.versions,definition]}:r));
  };
- return Object.freeze({read,add,inspect,revise,supports:validate});
+ // Portable data only: never copy local identity, native targets or permissions.
+ const exportTool=(project,id,expectedRevision)=>{
+  const loaded=load(project);
+  if(!loaded.ok)return loaded;
+  const record=loaded.records.find(r=>r.id===id);
+  if(!record||!Number.isInteger(expectedRevision)||record.versions.length!==expectedRevision)return failure('stale');
+  const data=JSON.stringify({format:'astral.local-tool',version:1,versions:record.versions});
+  if(data.length>32768)return failure('capacity');
+  return {ok:true,data};
+ };
+ const decodePackage=raw=>{
+  if(typeof raw!=='string'||raw.length>32768)return failure('schema');
+  let data;
+  try{data=JSON.parse(raw);}catch{return failure('schema');}
+  if(!keys(data,['format','version','versions'])||data.format!=='astral.local-tool'||data.version!==1||
+     !Array.isArray(data.versions)||data.versions.length<1||data.versions.length>32||
+     !data.versions.every(validate))return failure('schema');
+  return {ok:true,versions:Object.freeze(data.versions.map(frozen))};
+ };
+ const importTool=(project,raw)=>{
+  const decoded=decodePackage(raw);
+  if(!decoded.ok)return decoded;
+  const previous=load(project);
+  if(!previous.ok)return previous;
+  const current=decoded.versions.at(-1);
+  if(previous.records.some(r=>keyName(r.versions.at(-1).name)===keyName(current.name)))return failure('duplicate');
+  if(previous.records.length>=32)return failure('capacity');
+  return save(project,[...previous.records,{id:previous.records.length+1,versions:decoded.versions}]);
+ };
+ return Object.freeze({read,add,inspect,revise,exportTool,decodePackage,importTool,supports:validate});
 }

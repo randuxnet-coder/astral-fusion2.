@@ -59,3 +59,36 @@ const capped=store.get(key);
 assert.equal(repo.revise(project,1,32,renamed).reason,'capacity');
 assert.equal(store.get(key),capped);
 console.log('A4 legacy, revision history, rename, stale, isolation, duplicate, capacity and failed write PASS');
+
+ // A4 portable history: no project ID, local record ID, geometry or permissions.
+ const sourceBefore=store.get(key);
+ const portable=repo.exportTool(project,1,32);
+ assert.equal(portable.ok,true);
+ const payload=JSON.parse(portable.data);
+ assert.deepEqual(Object.keys(payload).sort(),['format','version','versions']);
+ assert.equal(payload.versions.length,32);
+ assert.equal(repo.exportTool(project,1,31).reason,'stale');
+ assert.equal(repo.exportTool('project-b',1,32).reason,'stale');
+ const target='project-transfer', targetKey='astral.a4.tools.v1:'+target;
+ assert.equal(repo.add(target,{name:'Erillinen',steps:['edit.free']}).ok,true);
+ const initialTarget=store.get(targetKey);
+ assert.equal(repo.decodePackage(portable.data).ok,true);
+ assert.equal(store.get(targetKey),initialTarget);
+ assert.equal(repo.importTool(target,portable.data).ok,true);
+ assert.deepEqual(repo.inspect(target).entries[1],{id:2,revision:32,versions:repo.inspect(project).entries[0].versions});
+ const imported=store.get(targetKey);
+ assert.equal(repo.importTool(target,portable.data).reason,'duplicate');
+ for(const bad of ['{',' '.repeat(32769),JSON.stringify({...payload,project}),JSON.stringify({...payload,version:2}),
+   JSON.stringify({...payload,versions:[]}),JSON.stringify({...payload,versions:Array(33).fill(payload.versions[0])}),
+   JSON.stringify({...payload,versions:[{...payload.versions[0],aiAllowed:true}]}),
+   JSON.stringify({...payload,versions:[{name:'Virhe',steps:[{operation:'group.transform'}]}]})]){
+  assert.equal(repo.decodePackage(bad).reason,'schema');
+  assert.equal(repo.importTool(target,bad).reason,'schema');
+  assert.equal(store.get(targetKey),imported);
+ }
+ assert.equal(broken.importTool('project-quota',portable.data).reason,'storage');
+ assert.equal(store.has('astral.a4.tools.v1:project-quota'),false);
+ assert.equal(repo.importTool('https://unrelated.test',portable.data).reason,'project');
+ assert.equal(store.get(key),sourceBefore);
+ assert.equal(store.get(targetKey),imported);
+ console.log('A4 portable tool history, validation, new local identity, duplicate and failed import PASS');
