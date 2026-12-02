@@ -68,3 +68,47 @@ await import('./persistent-workspace.mjs');
 await import('./adventure-menu.mjs');
 
 await import('./release-scope.mjs');
+
+
+// PHONE-QA01: version of the actually loaded 3D editor, not a network lookup.
+// Only the generated online editor is modified; no storage or camera access.
+const {execFileSync}=await import('node:child_process');
+const validBuildSha=value=>typeof value==='string'&&/^[0-9a-f]{40}$/i.test(value);
+function identifyBuild(env,readHead){
+  // Vercel's Git source and CI checkout may differ from a local working tree.
+  // Never label an unknown revision with the previous release's SHA.
+  for(const key of ['VERCEL_GIT_COMMIT_SHA','GITHUB_SHA']){
+    if(env[key]!==undefined&&env[key]!=='')return validBuildSha(env[key])?env[key].toLowerCase():null;
+  }
+  try{const head=readHead();return validBuildSha(head)?head.toLowerCase():null;}catch{return null;}
+}
+const probe='0123456789abcdef0123456789abcdef01234567';
+assert.equal(identifyBuild({VERCEL_GIT_COMMIT_SHA:probe},()=>{throw Error('not needed');}),probe);
+assert.equal(identifyBuild({GITHUB_SHA:probe.toUpperCase()},()=>''),probe);
+assert.equal(identifyBuild({},()=>probe),probe);
+assert.equal(identifyBuild({VERCEL_GIT_COMMIT_SHA:'invalid'},()=>probe),null);
+assert.equal(identifyBuild({},()=>{throw Error('no git');}),null);
+const buildSha=identifyBuild(process.env,()=>execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim());
+const editorFile='dist/liitutaulu/02cz-3d.js';
+const editorSource=read(editorFile);
+const statusAnchor='function status(t){if(state.textContent!==t)state.textContent=t}';
+assert.equal(editorSource.split(statusAnchor).length,2,'PHONE-QA01 exact generated native status anchor');
+function stampedStatus(sha){
+  const prefix=JSON.stringify(sha?'ALFA '+sha.slice(0,8):'ALFA ?');
+  const full=JSON.stringify(sha||'unknown');
+  return 'function status(t){const text='+prefix+'+" · "+t;if(state.textContent!==text)state.textContent=text;if(state.dataset.astralBuild!=='+full+')state.dataset.astralBuild='+full+'}';
+}
+// Execute the exact replacement in isolation: repeated updates must not
+// duplicate the version or rewrite the unchanged text; no storage API exists.
+for(const sha of [probe,null]){
+  let writes=0,current='';
+  const state={dataset:{},get textContent(){return current;},set textContent(v){writes++;current=v;}};
+  vm.runInNewContext(stampedStatus(sha)+';status("Taso 1");status("Taso 1");status("Plane 2");',{state});
+  assert.equal(writes,2);
+  assert.equal(state.textContent,(sha?'ALFA '+sha.slice(0,8):'ALFA ?')+' · Plane 2');
+  assert.equal(state.dataset.astralBuild,sha||'unknown');
+}
+const stamped=editorSource.replace(statusAnchor,()=>stampedStatus(buildSha));
+new vm.Script(stamped);
+fs.writeFileSync(editorFile,stamped);
+console.log('PHONE-QA01 BUILD STAMP PASS: '+(buildSha||'unknown')+'; native status only.');
