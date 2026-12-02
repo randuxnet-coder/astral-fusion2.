@@ -31,6 +31,84 @@ SNAPSHOT = """() => {
  const entries=s=>Object.fromEntries(Array.from({length:s.length},(_,i)=>s.key(i)).sort().map(k=>[k,s.getItem(k)]));
  return JSON.stringify({local:entries(localStorage),session:entries(sessionStorage),scene:window.AstralBoard3D.getStatus().strokes,project:window.AstralProjectLibraryD16ZK.working()});
 }"""
+def committed_group_trial(page, context):
+    """Prove the native transaction boundary before using it for A2 capture."""
+    stored = "() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
+    undo_count = "() => AstralBoard3D.getStatus().undoCount"
+    edit = page.locator('#menu-core01-bar [data-root="edit"]')
+    def command(name):
+        edit.click()
+        page.locator('[data-command="edit.' + name + '"]').click()
+    command('line')
+    page.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
+    hit = page.wait_for_function("""() => {
+      const c=document.getElementById('astral-3d-canvas'), r=c.getBoundingClientRect();
+      for(let y=Math.max(0,r.top)+8;y<=Math.min(innerHeight,r.bottom)-8;y+=4)
+        for(let x=Math.max(0,r.left)+8;x+78<=Math.min(innerWidth,r.right);x+=4)
+          if([0,10,20,30,40,50,60,70].every(d=>document.elementFromPoint(x+d,y)===c))
+            return {x,y};
+      return false;
+    }""").json_value()
+    cdp = context.new_cdp_session(page)
+    for event, dx in (('touchStart',0),('touchMove',35),('touchMove',70),('touchEnd',None)):
+        points = [] if dx is None else [{"x":hit["x"]+dx,"y":hit["y"],"id":1}]
+        cdp.send('Input.dispatchTouchEvent', {"type":event,"touchPoints":points})
+    page.wait_for_function("AstralBoard3D.getStatus().strokes===1")
+    if page.locator('#menu-core01-done').is_visible():
+        page.locator('#menu-core01-done').click()
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+    command('group')
+    group = page.locator('#astral-group-dialog')
+    group.locator('#cz-n3-object').select_option('0')
+    group.get_by_role('button',name='Luo ryhmä',exact=True).click()
+    before = page.evaluate(stored)
+    group_id = before[0]['_n3']
+    assert group_id.startswith('n3-')
+    owners = page.evaluate(READ)['owners']
+    assert any(owner['id'] == 'group:'+group_id for owner in owners)
+    steps = page.evaluate(undo_count)
+    section = group.locator('#k055n-transform')
+    if not section.evaluate('element=>element.open'):
+        section.locator('summary').click()
+    section.locator('#k055n-dx').fill('0.2')
+    preview = section.locator('#k055n-preview')
+    pending = "AstralK055NScene.status().active"
+    preview.click()
+    page.wait_for_function(pending)
+    assert page.evaluate(stored) == before and page.evaluate(undo_count) == steps
+    section.locator('#k055n-cancel').click()
+    page.wait_for_function('!'+pending)
+    assert page.evaluate(stored) == before and page.evaluate(undo_count) == steps
+    section.locator('#k055n-dx').fill('0.2')
+    preview.click()
+    page.wait_for_function(pending)
+    apply = section.locator('#k055n-apply')
+    # The pending geometry owns the applied parameters, not the current text.
+    section.locator('#k055n-dx').fill('0.9')
+    assert page.evaluate(pending)
+    apply.click()
+    expect(section.locator('#k055n-status')).to_have_text('Tallennettu yhtenä Kumoa-askeleena.')
+    after = page.evaluate(stored)
+    assert len(after) == 1 and after[0]['_n3'] == group_id
+    assert len(before[0]['points']) == len(after[0]['points'])
+    for p,q in zip(before[0]['points'],after[0]['points']):
+        assert all(abs(q[k]-p[k]-(0.2 if k==0 else 0))<1e-6 for k in range(3)),(p,q)
+    assert page.evaluate(undo_count) == steps+1
+    section.locator('#k055n-dx').fill('0')
+    preview.click()
+    page.wait_for_function(pending)
+    apply.click()
+    expect(section.locator('#k055n-status')).to_have_text('Ei muutosta tallennettavaksi.')
+    assert page.evaluate(stored) == after and page.evaluate(undo_count) == steps+1
+    group.get_by_role('button',name='Sulje',exact=True).first.click()
+    page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+    command('undo')
+    assert page.evaluate(stored) == before and page.evaluate(undo_count) == steps
+    command('redo')
+    assert page.evaluate(stored) == after and page.evaluate(undo_count) == steps+1
+    assert not page.evaluate('AstralActorUiCamera01.status().drawArmed')
+    print("A2 proof PASS: real native group, preview, cancel, one commit, no-op, undo and redo",flush=True)
+
 def transform_trial(page):
     page.locator('[data-tool-id="group.transform"]').tap()
     summary=page.locator('#astral-a1-summary')
@@ -205,6 +283,15 @@ with sync_playwright() as p:
     assert page.evaluate(SNAPSHOT)==before
     print("Landscape native catalog and unchanged project PASS",flush=True)
     context.close()
+    proof=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
+    proof.route("**/*",asset)
+    page=proof.new_page()
+    page.goto(BASE,wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A2 isolated test',true)").get("ok")
+    page.wait_for_function(READY,timeout=45000)
+    committed_group_trial(page, proof)
+    proof.close()
     demo=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,service_workers="block")
     demo.route("**/*",asset)
     page=demo.new_page()
