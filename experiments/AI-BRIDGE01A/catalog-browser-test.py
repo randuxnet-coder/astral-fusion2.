@@ -24,7 +24,7 @@ try:
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url)
-            expect(page.locator("#tools button")).to_have_count(46)
+            expect(page.locator("#tools button")).to_have_count(50)
             expect(page.locator("#error")).to_be_empty()
             expect(page.locator("#create")).to_be_disabled()
             page.evaluate("localStorage.setItem('test-project','original');sessionStorage.setItem('test-session','original')")
@@ -46,9 +46,22 @@ try:
             expect(page.locator("#favorites button")).to_have_count(0)
             page.locator("#search").fill("")
             press(page.get_by_role("button", name="Mechanics and structure", exact=True))
-            expect(page.locator("#tools button")).to_have_count(10)
+            expect(page.locator("#tools button")).to_have_count(11)
             press(page.get_by_role("button", name="Joints", exact=True))
             expect(page.locator("#details")).to_contain_text("edit.joints")
+            press(page.get_by_role("button", name="Parameter drafts", exact=True))
+            expect(page.locator("#tools button")).to_have_count(4)
+            press(page.get_by_role("button", name="Group XYZ transform", exact=True))
+            expect(page.locator("#details")).to_contain_text("not executable")
+            expect(page.locator("#parameter-fields dt")).to_have_count(9)
+            expect(page.locator('[data-field="scale"]')).to_have_text("0.25 … 2")
+            expect(page.locator("#parameter-fields")).to_contain_text("Scale")
+            page.locator("#lang").select_option("fi")
+            expect(page.locator("#parameter-fields")).to_contain_text("Mittakaava")
+            expect(page.locator("#details")).to_contain_text("ei suoritettavissa")
+            page.locator("#lang").select_option("en")
+            expect(page.locator("#parameter-fields")).to_contain_text("Scale")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "parameter details overflow"
             press(page.get_by_role("button", name="My tools", exact=True))
             expect(page.locator("#tools button")).to_have_count(0)
             expect(page.locator("#favorite")).to_be_hidden()
@@ -56,18 +69,18 @@ try:
             page.locator("#lang").select_option("fi")
             expect(page.locator("#title")).to_have_text("Työkalukatalogi")
             press(page.get_by_role("button", name="Kaikki", exact=True))
-            expect(page.locator("#tools button")).to_have_count(46)
+            expect(page.locator("#tools button")).to_have_count(50)
             page.locator("#search").fill("unknown-tool-xyz")
             expect(page.locator("#tools")).to_have_text("Ei hakutuloksia.")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "horizontal overflow"
             assert page.evaluate(snapshot) == before, "storage mutated"
             assert not errors, errors
             page.reload()
-            expect(page.locator("#tools button")).to_have_count(46)
+            expect(page.locator("#tools button")).to_have_count(50)
             expect(page.locator("#favorites button")).to_have_count(0)
             assert page.evaluate(snapshot) == before, "storage changed on reload"
             assert not errors, errors
-            print(f"{width}x{height} PASS: catalog, search, selection, favorites, FI/EN, mechanics, own tools, no results, width, storage and reload", flush=True)
+            print(f"{width}x{height} PASS: catalog, search, selection, favorites, FI/EN, mechanics, shared parameter metadata, own tools, no results, width, storage and reload", flush=True)
             ctx.close()
         browser.close()
 finally:
