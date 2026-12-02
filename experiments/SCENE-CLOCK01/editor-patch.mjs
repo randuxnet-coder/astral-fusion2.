@@ -3911,3 +3911,49 @@ patch('d16zk-project-library.js',[
  ["async function inspectMaintenanceNative(){",compareMaintenanceXYZ.toString()+"\nasync function compareMaintenanceNative(){\n return projectAction(async()=>{try{\n if(!workingScope()||!workingProject())return {ok:false,reason:'workspace-unavailable'};\n if((await packets.maintenanceReturnStatus())?.status==='pending')return {ok:false,reason:'maintenance-return-pending'};\n const path=await packets.maintenancePath(),top=path.levels.at(-1);\n if(!top||workingProject()?.id!==top.workId)return {ok:false,reason:'maintenance-ticket-not-active'};\n const baseline=await packets.maintenanceBaseline(top.id);if(!baseline)return {ok:false,reason:'maintenance-baseline-missing'};\n const live=snapshot(),actual=await make(baseline.name);\n if(workingProject()?.id!==top.workId||JSON.stringify(live)!==JSON.stringify(snapshot())||JSON.stringify(actual.state)!==JSON.stringify(live)||(await packets.maintenancePath()).revision!==path.revision)return {ok:false,reason:'maintenance-live-state-conflict'};\n const comparison=compareMaintenanceXYZ(baseline,actual);return comparison.ok?{...comparison,ticketId:top.id,depth:path.levels.length}:comparison;\n }catch(e){return {ok:false,reason:String(e.message)};}});\n}\nasync function inspectMaintenanceNative(){"],
  ["inspectMaintenanceNative,inspectMaintenanceNativePath:", "compareMaintenanceNative,inspectMaintenanceNative,inspectMaintenanceNativePath:"]
 ]);
+
+ // VIEW-LAYERS01g2: read-only saved-pose difference markers on the existing
+ // native render pass. No invented surfaces, dependencies or collision data.
+function maintenanceDeltaGeometry(rows){
+ const faces=[],markers=[];
+ const line=(a,b,c,w=.012)=>{
+  const d=b.map((v,k)=>v-a[k]),n=Math.hypot(...d);if(n<1e-8)return;
+  const q=d.map(v=>v/n),ref=Math.abs(q[1])<.9?[0,1,0]:[1,0,0],v=[q[1]*ref[2]-q[2]*ref[1],q[2]*ref[0]-q[0]*ref[2],q[0]*ref[1]-q[1]*ref[0]],l=Math.hypot(...v),u=v.map(x=>x*w/l),z=[q[1]*u[2]-q[2]*u[1],q[2]*u[0]-q[0]*u[2],q[0]*u[1]-q[1]*u[0]];
+  for(const axis of [u,z]){const p=a.map((x,k)=>x+axis[k]),r=a.map((x,k)=>x-axis[k]),s=b.map((x,k)=>x+axis[k]),t=b.map((x,k)=>x-axis[k]);faces.push({v:[p,r,s],c,a:1},{v:[r,t,s],c,a:1});}
+ };
+ const cross=(p,c)=>{for(let k=0;k<3;k++){const a=p.slice(),b=p.slice();a[k]-=.045;b[k]+=.045;line(a,b,c,.008);}};
+ const old=[.65,.68,.72],now=[.20,.85,.82];
+ for(const row of rows||[]){
+  if(row.status==='unchanged')continue;
+  const a=row.beforePivot,b=row.afterPivot;
+  if(a){cross(a,old);markers.push({sourceId:row.sourceId,kind:'before',point:a.slice()});}
+  if(b){cross(b,now);markers.push({sourceId:row.sourceId,kind:'after',point:b.slice()});}
+  if(a&&b&&row.delta&&Math.hypot(...row.delta)>1e-8){
+   line(a,b,now,.006);const d=b.map((v,k)=>v-a[k]),n=Math.hypot(...d),q=d.map(v=>v/n),ref=Math.abs(q[1])<.9?[0,1,0]:[1,0,0],v=[q[1]*ref[2]-q[2]*ref[1],q[2]*ref[0]-q[0]*ref[2],q[0]*ref[1]-q[1]*ref[0]],l=Math.hypot(...v),h=Math.min(.06,n*.3);
+   for(const sign of [-1,1])line(b,b.map((x,k)=>x-q[k]*h+sign*v[k]/l*h*.5),now,.006);
+  }
+ }
+ return {faces,markers};
+}
+{
+ const result=maintenanceDeltaGeometry([{sourceId:'a',status:'changed',beforePivot:[0,0,0],afterPivot:[1,0,0],delta:[1,0,0]},{sourceId:'b',status:'unchanged'}]);
+ assert.equal(result.markers.length,2);assert.ok(result.faces.length>0&&result.faces.every(f=>f.v.every(p=>p.every(Number.isFinite))));
+ assert.deepEqual(maintenanceDeltaGeometry([]),{faces:[],markers:[]});
+ console.log('VIEW-LAYERS01g2 PASS native saved-pose comparison crosses and directional delta geometry');
+}
+patch('d16zk-project-library.js',[
+ ["return comparison.ok?{...comparison,ticketId:top.id,depth:path.levels.length}:comparison;",
+  "return comparison.ok?{...comparison,ticketId:top.id,workId:top.workId,depth:path.levels.length,draft:live['astral.3d.draft.02cl.v1']}:comparison;"]
+]);
+patch('02cz-3d.js',[
+ ["const viewAuxLayerState=createViewportLayerState(viewLayerFlags);",maintenanceDeltaGeometry.toString()+"\nconst viewAuxLayerState=createViewportLayerState(viewLayerFlags);\n const viewMaintenanceCompare={main:null,aux:null};\n function viewMaintenanceCurrent(record){if(!record)return false;const lib=window.AstralProjectLibraryD16ZK;return lib?.working?.()?.id===record.workId&&lib.snapshot()?.['astral.3d.draft.02cl.v1']===record.draft;}\n function viewMaintenanceSet(target,record){if(!['main','aux'].includes(target))return false;if(record&&(!record.ok||!viewMaintenanceCurrent(record)))return false;viewMaintenanceCompare[target]=record?{...record,geometry:maintenanceDeltaGeometry(record.rows)}:null;viewAuxInvalidate();buildGeometry();schedule();return true;}\n function viewMaintenanceStatus(target){const r=viewMaintenanceCompare[target];return r?{active:viewMaintenanceCurrent(r),changed:r.changed,markers:r.geometry.markers.length,faces:r.geometry.faces.length}:null;}\n function viewMaintenanceFaces(){const r=viewMaintenanceCompare[viewAuxBuilding?'aux':'main'];if(!viewMaintenanceCurrent(r)||viewLayerFlags.explosion>0||window.AstralAnimator?.scene?.().playing||window.AstralAnimationBridge?.status?.().kind==='animate')return [];return r.geometry.faces;}"],
+ ["const differs=Object.keys(flags).some(k=>flags[k]!==main[k]);","const differs=Object.keys(flags).some(k=>flags[k]!==main[k])||viewMaintenanceCompare.main!==viewMaintenanceCompare.aux;"],
+ ["skinPolygons.push(...viewLayerGeometry.faces);","skinPolygons.push(...viewLayerGeometry.faces);skinPolygons.push(...viewMaintenanceFaces());"],
+ ["viewportDefaults:()=>viewAuxLayerState.defaults(),","viewportDefaults:()=>viewAuxLayerState.defaults(),\n  setMaintenanceComparison:viewMaintenanceSet,\n  maintenanceComparisonStatus:viewMaintenanceStatus,"]
+]);
+patch('ui01c.js',[
+ ["const initial=api.state();\n const guidePanel=",
+  "const initial=api.state();\n const comparisonLib=window.AstralProjectLibraryD16ZK,comparisonTarget=viewLayerTarget;\n if(comparisonLib?.compareMaintenanceNative){const section=el('section','menu-core02-maintenance-comparison');section.style.cssText='display:grid;gap:6px';\n const current=()=>section.isConnected&&panel.open&&activeHeader==='views'&&viewLayerTarget===comparisonTarget;\n void comparisonLib.maintenancePath().then(path=>{if(!current()||!path?.levels?.length||path.levels.at(-1)?.workId!==comparisonLib.working()?.id)return;\n section.append(el('strong',null,tr('Huoltovertailu','Maintenance comparison')));\n const detail=el('p',null,tr('Tallennetut nivelpisteet: harmaa alkuperäinen, turkoosi muutettu. Näkyy lepotilassa ilman räjäytystä.','Saved joint points: grey original, turquoise changed. Visible at rest without exploded view.'));section.append(detail);\n const state=el('p','menu-core02-comparison-status');state.setAttribute('role','status');section.append(state);const say=r=>{if(current())state.textContent=r?.active?tr('Muuttuneita osia: ','Changed parts: ')+r.changed+' · '+tr('Nivelpisteitä: ','Joint points: ')+r.markers:r?tr('Vertailu vanhentunut, päivitä.','Comparison stale, refresh.'):tr('Vertailu pois.','Comparison off.');};say(native.maintenanceComparisonStatus(comparisonTarget));\n section.append(button('menu-core02-comparison-show',tr('Näytä / päivitä vertailu','Show / refresh comparison'),async()=>{const result=await comparisonLib.compareMaintenanceNative();if(!current())return;if(!result?.ok||!native.setMaintenanceComparison(comparisonTarget,result)){state.textContent=tr('Vertailu ei ole käytettävissä.','Comparison unavailable.');return;}say(native.maintenanceComparisonStatus(comparisonTarget));}));\n section.append(button('menu-core02-comparison-clear',tr('Piilota vertailu','Hide comparison'),()=>{native.setMaintenanceComparison(comparisonTarget,null);say(null);}));\n }).catch(()=>{});area.append(section);}\n const guidePanel="],
+ ["area.append(button('menu-core02-views-reset',tr('Palauta normaali näkymä','Restore normal view'),()=>{api.set(","area.append(button('menu-core02-views-reset',tr('Palauta normaali näkymä','Restore normal view'),()=>{native.setMaintenanceComparison(viewLayerTarget,null);api.set("]
+]);
+console.log('VIEW-LAYERS01g2 saved baseline pivot comparison drawn in existing native view; full geometry and motion comparison still pending');
