@@ -1,0 +1,26 @@
+name: 410 legacy model isolated recovery
+on:
+  push:
+    branches: [fix/410-legacy-model-recovery]
+    paths:
+      - 'experiments/RECOVERY410/**'
+      - '.github/workflows/recovery410.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install browser test dependency
+        run: |
+          mkdir -p "$RUNNER_TEMP/recovery410"
+          cd "$RUNNER_TEMP/recovery410"
+          npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Isolated real model and storage test
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/source-browser.mjs
