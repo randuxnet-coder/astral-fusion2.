@@ -589,6 +589,44 @@ def exercise_root_labels(context):
             probe.close()
 
 
+def exercise_release_reactor(page, context):
+    # Actual generated reactor, real source mesh and embedded controller.
+    # No fixture, no live external services, isolated browser context only.
+    page.goto(ORIGIN+"/reaktori/", wait_until="domcontentloaded")
+    page.wait_for_function("""() => {
+        const a=window.AstralCP209Maintenance,b=window.AstralServiceGeometryBridge;
+        return !!a && !!b && b.scene().some(o=>o.physical!==false && o.id==='coil' && o.mesh?.positions?.length);
+    }""",timeout=90000)
+    chosen=page.evaluate("""() => {
+        const a=AstralCP209Maintenance,b=AstralServiceGeometryBridge;
+        const initial=a.getStatus();
+        if(initial.count!==0||initial.solverWrites!==0||!initial.oneOriginalCanvas)throw Error('initial reactor invariant');
+        const ids=[...new Set(b.scene().filter(o=>o.physical!==false&&o.id==='coil'&&o.mesh?.positions?.length).map(o=>b.id(o)).filter(Boolean))];
+        if(!ids.length)throw Error('no real coil geometry');
+        const id=ids[0],result=a.open(id);
+        if(!result?.ok)throw Error('real reactor maintenance open: '+JSON.stringify(result));
+        const source=a.readDetachedPart();
+        if(source.id!==id||!source.mesh.length||!source.mesh.every(m=>m.points.length&&m.faces.length))throw Error('empty real source');
+        window.__releaseOriginalPart=JSON.stringify(source);
+        return {id,geometry:source.geometryId,parts:source.mesh.length};
+    }""")
+    page.wait_for_function("AstralCPR2LTest.getStatus().transportReady && !document.getElementById('cp-r2l-transfer').disabled",timeout=90000)
+    page.locator("#cp-r2l-transfer").click()
+    page.wait_for_function("AstralCPR2LTest.getStatus().workspaceVisible && AstralCPR2LTest.getStatus().hasPending")
+    frame=page.frame_locator("#cp-r4c-editor-frame")
+    frame.locator("#cp-r2-inbox").get_by_role("button",name="Luo muokattava 3D-kopio",exact=True).click()
+    frame.locator("#astral-maintenance-project-title").wait_for(state="visible",timeout=90000)
+    page.wait_for_function("!AstralCPR2LTest.getStatus().hasPending")
+    frame.locator("#cp-r4b-return-trigger").click()
+    frame.locator("#cp-r3-return-button").click()
+    page.wait_for_function("AstralCPR2LTest.getStatus().returnReceived && !AstralCPR2LTest.getStatus().embeddedWorkspace",timeout=90000)
+    assert page.evaluate("JSON.stringify(AstralCP209Maintenance.readDetachedPart())===window.__releaseOriginalPart")
+    assert page.evaluate("id=>{const s=AstralCP209Maintenance.getStatus();return s.slot?.id===id&&s.count===1&&s.solverWrites===0&&s.oneOriginalCanvas&&!s.renderDuplication}",chosen["id"])
+    assert page.evaluate("id=>AstralCP209Maintenance.install(id)",chosen["id"])
+    assert page.evaluate("AstralCP209Maintenance.getStatus().count===0 && AstralCP209Maintenance.getStatus().solverWrites===0")
+    print("RELEASE-USER01 PASS actual reactor original coil, embedded editable copy, return ACK, unchanged original and released slot "+json.dumps(chosen),flush=True)
+
+
 def exercise_canonical_maintenance_route(context):
     # The generated CP-R4c controller and CP-R2k module are real, while
     # the source slot and geometry are a synthetic read-only fixture.
@@ -1977,16 +2015,21 @@ def exercise_approved_skin(context, asset):
           }return false;
         }""",timeout=7000).json_value()
         assert probe.evaluate("AstralBoard3D.getStatus().camera")==aux_camera
+        # RELEASE-USER01: advanced auxiliary guide interaction is deferred.
+        # Keep the actual auxiliary render/fit test above and prove a tap does
+        # not change the native playhead or open the deferred guide panel.
+        time_before_aux=probe.evaluate("AstralAnimator.scene().time")
         probe.touchscreen.tap(aux_hit["x"],aux_hit["y"])
-        probe.wait_for_function("document.getElementById('menu-core01-panel').open && AstralViewLayers01.guideChoicesAux().length>0",timeout=7000)
-        assert probe.locator("#menu-core02-view-target").input_value()=="aux"
-        aux_choices=probe.evaluate("AstralViewLayers01.guideChoicesAux()")
-        assert aux_hit["id"] in [m["id"] for m in aux_choices],(aux_hit,aux_choices)
-        if len(aux_choices)>1:
-            probe.locator("#menu-core02-guide-choice").select_option(aux_hit["id"])
-        assert probe.evaluate("AstralViewLayers01.selectedGuideAux().id")==aux_hit["id"]
-        assert abs(probe.evaluate("AstralAnimator.scene().time")-aux_hit["time"])<1e-7
-        same_point(body_center(),aux_hit["point"])
+        probe.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        assert probe.evaluate("AstralViewLayers01.guideChoicesAux()")==[]
+        assert probe.evaluate("AstralViewLayers01.selectedGuideAux()") is None
+        assert not probe.evaluate("AstralViewLayers01.seekGuideAux()")
+        assert probe.evaluate("AstralAnimator.scene().time")==time_before_aux
+        assert not probe.evaluate("document.getElementById('menu-core01-panel').open")
+        probe.locator("#menu-core02-views").click()
+        probe.locator("#menu-core02-view-target").select_option("aux")
+        assert probe.locator("[data-view-layer='interactiveGuides']").count()==0
+        assert probe.locator("#menu-core02-maintenance-comparison").count()==0
         assert probe.evaluate("AstralViewLayers01.viewportState('main')")==aux_main
         assert probe.evaluate("AstralBoard3D.getStatus().camera")==aux_camera
         assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
@@ -1994,7 +2037,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-view-target").select_option("main")
         probe.locator("#menu-core02-views").click()
         assert probe.evaluate("AstralMiniView01.toggle(false)")
-        print("VIEW-LAYERS01f4c PASS actual auxiliary route fit, touch, shared native playhead, exact main camera/project and reset",flush=True)
+        print("RELEASE-USER01 PASS auxiliary route fit retained; deferred auxiliary guide touch/seek disabled, main camera/project and reset retained",flush=True)
         # VIEW-LAYERS01e4b: actual native playback, not synthetic samples or direct layer injection.
         probe.locator("#astral-anim-stop").click()
         trace_snapshot=probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")
@@ -3209,7 +3252,10 @@ def exercise_pilot(page, context, draw, asset):
         page.locator("[data-root='camera']").click()
         page.locator("[data-command='camera.reset']").click()
         camera=page.evaluate("AstralTerrainNativeD14C.camera()")
-        assert abs(camera["zoom"]-1)<1e-6 and abs(camera["yaw"]+.12)<1e-6 and abs(camera["pitch"]+.16)<1e-6,camera
+        # CAMERA-DEFAULT01: shared 30-degree perspective and automatic fit.
+        assert abs(camera["zoom"]-1)<1e-6 and abs(camera["yaw"]+math.pi/6)<1e-6 and abs(camera["pitch"]-math.pi/6)<1e-6,camera
+        assert math.isfinite(camera["distance"]) and camera["distance"]>0,camera
+        assert len(camera["focus"])==3 and all(math.isfinite(v) for v in camera["focus"]),camera
         stable(idle,page.evaluate(STATE))
         assert world_snapshot(page)==saved
         print("MENU-CORE01M PASS native draw line erase free camera and reset "+str(page.viewport_size),flush=True)
@@ -5538,7 +5584,7 @@ def exercise_rig_native(page, context):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist",type=Path,required=True)
-    parser.add_argument("--case",choices=("all","skin","rig-native","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
+    parser.add_argument("--case",choices=("all","skin","rig-native","release-reactor","city-startup","saved-startup","pilot-portrait","pilot-landscape","normal","rabbit-top","rabbit-preset"),default="all")
     args=parser.parse_args()
     root=args.dist.resolve()
     def asset(route):
@@ -5560,7 +5606,9 @@ def main():
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             try:
-                if case=="rig-native":
+                if case=="release-reactor":
+                    exercise_release_reactor(page,context)
+                elif case=="rig-native":
                     exercise_rig_native(page,context)
                 elif case=="skin":
                     exercise_approved_skin(context,asset)
