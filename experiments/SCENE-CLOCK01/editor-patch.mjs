@@ -4003,3 +4003,68 @@ patch('ui01c.js',[
  ["+r.markers:r?tr('Vertailu vanhentunut, päivitä.'","+r.markers+' · '+tr('Alkuperäisiä pintoja: ','Original faces: ')+r.ghostFaces+' · '+tr('Särmiä: ','Edges: ')+r.ghostEdges+(r.missing?' · '+tr('Puuttuva pintatieto osissa: ','Missing topology in parts: ')+r.missing:''):r?tr('Vertailu vanhentunut, päivitä.'"]
 ]);
 console.log('VIEW-LAYERS01g3a native baseline ghost and changed geometry comparison; browser acceptance pending');
+
+ // VIEW-LAYERS01g3b: compare explicit native dependency references by stable
+ // source identity. Unresolved references are reported, not invented.
+function maintenanceDependencyDiff(before,after){
+ const read=parts=>{
+  const result=new Map(),groups=new Map(),uids=new Map();
+  const insert=(m,key,p)=>m.set(key,m.has(key)?null:p);
+  for(const p of parts){
+   if(typeof p._n3==='string'&&typeof p.jointRig?.id==='string')insert(groups,p._n3+'\0'+p.jointRig.id,p);
+   if(typeof p._b13cUID==='string')insert(uids,p._b13cUID,p);
+  }
+  const pivot=p=>p?.points?.[p.jointRig?.pivotIndex]||null;
+  const center=p=>[0,1,2].map(k=>p.points.reduce((n,q)=>n+q[k],0)/p.points.length);
+  const finite=q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite);
+  for(const p of parts){
+   if(typeof p.jointRig?.parent==='string'){
+    const parent=groups.get(p._n3+'\0'+p.jointRig.parent),a=pivot(parent),b=pivot(p);
+    result.set(p.sourceId+'\0structure',{kind:'structure',child:p.sourceId,parent:parent?.sourceId??null,reference:p.jointRig.parent,a:finite(a)?a.slice():null,b:finite(b)?b.slice():null});
+   }
+   for(const role of ['A','B']){
+    const ref=p._b13cLink?.[role];if(typeof ref?.uid!=='string')continue;
+    const target=uids.get(ref.uid);let a=null;
+    if(target&&ref.kind==='canonical')a=target._b13c7?.anchors?.find(x=>x.role===ref.role)?.point;
+    else if(target&&Number.isInteger(ref.vertex))a=target.points[ref.vertex];
+    else if(target&&Number.isInteger(ref.segment)&&Number.isFinite(ref.t)&&ref.t>=0&&ref.t<=1){const x=target.points[ref.segment],y=target.points[ref.segment+1];if(finite(x)&&finite(y))a=x.map((v,k)=>v+(y[k]-v)*ref.t);}
+    result.set(p.sourceId+'\0magnet\0'+role,{kind:'magnet',role,child:p.sourceId,parent:target?.sourceId??null,reference:JSON.stringify(ref),a:finite(a)?a.slice():null,b:center(p)});
+   }
+  }
+  return result;
+ };
+ const a=read(before),b=read(after),changes=[];
+ for(const key of new Set([...a.keys(),...b.keys()])){
+  const old=a.get(key)||null,now=b.get(key)||null;
+  if(JSON.stringify(old)===JSON.stringify(now))continue;
+  const status=!old?'added':!now?'removed':!now.parent||!now.a||!now.b?'unresolved':old.parent!==now.parent||old.reference!==now.reference?'changed':'moved';
+  changes.push({status,before:old,after:now});
+ }
+ return changes;
+}
+{
+ const a={sourceId:'a',_n3:'g',points:[[0,0,0]],jointRig:{id:'a',pivotIndex:0,parent:null}},b={sourceId:'b',_n3:'g',points:[[1,0,0]],jointRig:{id:'b',pivotIndex:0,parent:'a'}};
+ const original=JSON.stringify([a,b]);
+ const changes=maintenanceDependencyDiff([a,b],[a,{...b,jointRig:{...b.jointRig,parent:'missing'}}]);
+ assert.equal(changes.length,1);assert.equal(changes[0].status,'unresolved');assert.equal(changes[0].before.parent,'a');assert.equal(changes[0].after.a,null);
+ assert.equal(maintenanceDependencyDiff([a,b],[a,b]).length,0);
+ assert.equal(maintenanceDependencyDiff([a,b],[a,{...b,points:[[2,0,0]]}])[0].status,'moved');
+ assert.equal(JSON.stringify([a,b]),original);
+ console.log('VIEW-LAYERS01g3b PASS exact native dependency changes, missing target and XYZ movement distinguished');
+}
+patch('d16zk-project-library.js',[
+ ["function compareMaintenanceXYZ(baseline,edited){",maintenanceDependencyDiff.toString()+"\nfunction compareMaintenanceXYZ(baseline,edited){"],
+ ["ghost:maintenanceGhostGeometry([...a.values()])","ghost:maintenanceGhostGeometry([...a.values()]),dependencies:maintenanceDependencyDiff([...a.values()],[...b.values()])"]
+]);
+patch('02cz-3d.js',[
+ ["function maintenanceDeltaGeometry(rows,ghost=null){","function maintenanceDeltaGeometry(rows,ghost=null,dependencies=[]){"],
+ [" for(const row of rows||[]){\n  if(row.status==='unchanged')continue;",
+  " for(const change of dependencies){for(const [edge,color] of [[change.before,[.65,.68,.72]],[change.after,change.status==='unresolved'?[1,.25,.25]:change.after?.kind==='magnet'?[.34,.66,1]:[.97,.80,.36]]]){if(edge?.a&&edge?.b)line(edge.a,edge.b,color,.005);else if(edge?.b)cross(edge.b,color);}}\n for(const row of rows||[]){\n  if(row.status==='unchanged')continue;"],
+ ["geometry:maintenanceDeltaGeometry(record.rows,record.ghost)","geometry:maintenanceDeltaGeometry(record.rows,record.ghost,record.dependencies)"],
+ ["missing:r.ghost?.missing?.length||0","missing:r.ghost?.missing?.length||0,dependencies:r.dependencies?.length||0,unresolved:r.dependencies?.filter(d=>d.status==='unresolved').length||0"],
+ ["maintenanceComparisonRows:target=>","maintenanceComparisonDependencies:target=>viewMaintenanceCurrent(viewMaintenanceCompare[target])?JSON.parse(JSON.stringify(viewMaintenanceCompare[target].dependencies||[])):[],\n  maintenanceComparisonRows:target=>"]
+]);
+patch('ui01c.js',[
+ ["+r.ghostEdges+(r.missing?","+r.ghostEdges+' · '+tr('Riippuvuuserot: ','Dependency differences: ')+r.dependencies+' · '+tr('Ratkaisemattomat: ','Unresolved: ')+r.unresolved+(r.missing?"]
+]);
+console.log('VIEW-LAYERS01g3b explicit native dependency comparison drawn in existing render pass');
