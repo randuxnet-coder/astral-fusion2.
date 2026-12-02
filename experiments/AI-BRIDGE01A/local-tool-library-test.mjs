@@ -26,4 +26,15 @@ for(const raw of ['{',JSON.stringify({version:2,project,entries:[]}),JSON.string
  assert.equal(repo.add(project,def).reason,'schema');
  assert.equal(store.get(key),raw);
 }
+// Full or oversized records must never replace a valid project library.
+const full=JSON.stringify({version:1,project,entries:Array.from({length:32},(_,i)=>({name:'Työkalu '+i,steps:['edit.line']}))});
+store.set(key,full);
+assert.equal(repo.read(project).entries.length,32);
+assert.equal(repo.add(project,{name:'Uusi',steps:['edit.line']}).reason,'capacity');
+assert.equal(store.get(key),full);
+const oversized=' '.repeat(32769);
+store.set(key,oversized);
+assert.equal(repo.read(project).reason,'schema');
+assert.equal(repo.add(project,def).reason,'schema');
+assert.equal(store.get(key),oversized);
 console.log('A4 versioned non-executable definitions, project isolation, reopen, duplicate/schema/failed write PASS');
