@@ -3,10 +3,11 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=new URL(process.env.RECOVERY_ORIGIN);
-const preview='http://adventure-test-randuxnet-4977.vercel.app:'+origin.port;
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP adventure-test-randuxnet-4977.vercel.app 127.0.0.1','--unsafely-treat-insecure-origin-as-secure='+preview]});
+assert.equal(origin.protocol,'https:','online adventure requires real HTTPS');
+const preview='https://adventure-test-randuxnet-4977.vercel.app:'+origin.port;
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP adventure-test-randuxnet-4977.vercel.app 127.0.0.1','--ignore-certificate-errors']});
 try{
- const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true});
+ const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true,ignoreHTTPSErrors:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});
  await page.route('**/*',r=>new URL(r.request().url()).origin===preview?r.continue():r.abort());
  for(const file of ['dist/index.html','dist/aloita/index.html','dist/observatorio/index.html','dist/observatorio/en.html']){
@@ -15,6 +16,9 @@ try{
    assert.ok(links.length,file);for(const l of links){const q=new URL(l[1].replaceAll('&amp;','&'),preview).searchParams;assert.equal(q.get('menuCore'),'1');assert.equal(q.get('menuSkin'),'1');}
  }
  await page.goto(preview+'/');
+ const secure=await page.evaluate(()=>({secure:isSecureContext,uuid:typeof crypto.randomUUID}));
+ console.log('ADVENTURE browser security '+JSON.stringify(secure));
+ assert.deepEqual(secure,{secure:true,uuid:'function'});
  await page.evaluate(()=>localStorage.setItem('recovery410-adventure-user','keep'));
  await page.locator('#astral-adventure-guide').click();
  const ready=()=>page.waitForFunction(()=>window.AstralMenuCorePilot===true&&window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().loaded&&window.AstralBoard3D?.getStatus?.().active&&window.AstralPreviewStorageUI03b?.isolated===true&&window.AstralAnimator?.openAdventureOpening,null,{timeout:45000});
