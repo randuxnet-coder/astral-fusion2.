@@ -3804,3 +3804,34 @@ patch('ui01c.js',[
   "Dashed line shows the authored route target. In the main view, pause playback and hide Whole model to tap a route time marker."]
 ]);
 console.log('VIEW-LAYERS01f3a single owned Views menu with independent main/aux target; native main-only guide actions preserved');
+
+ // VIEW-LAYERS01f4a: use the actually drawn auxiliary XYZ route markers and
+ // its native pick projection. The existing guide time validator owns seeks.
+patch('02cz-3d.js',[
+ ["'possibleRoutes','routeScope']);\n function viewAnyLayer", "'possibleRoutes','routeScope','interactiveGuides']);\n function viewAnyLayer"],
+ ["let viewAuxBuilding=false,viewAuxRevision=0,viewMainRevision=0,viewAuxBatch=null,viewAuxGpu=null,viewAuxPass=null;",
+  "let viewAuxBuilding=false,viewAuxRevision=0,viewMainRevision=0,viewAuxBatch=null,viewAuxGpu=null,viewAuxPass=null;\n let viewGuideTargetPending=null,viewAuxGuideMarkers=[],viewAuxGuideIds=[],viewAuxGuideSelected=null,viewAuxGuideDrawRevision=null;\n function viewAuxGuideCandidates(){const byId=new Map(viewAuxGuideMarkers.map(m=>[m.id,m]));return viewAuxGuideIds.map(id=>byId.get(id)).filter(Boolean);}\n function viewAuxGuideSeek(id){const m=viewAuxGuideCandidates().find(m=>m.id===id);if(!m||m.role==='current')return false;const api=window.AstralAnimator,scene=api?.scene?.();const at=guideTimelineTime(m,scene,window.AstralSequencerD08b,window.AstralRouteFollowerD07b,{duration:window.AstralClock07?.duration,nativeTime:window.AstralClock08?.nativeTime});if(at===null||typeof api?.previewAt!=='function')return false;api.previewAt(at);return true;}\n function viewAuxGuidePick(x,y){const flags=viewAuxLayerState.state(),rev=viewAuxGuideDrawRevision;if(!flags.plannedRoutes||flags.whole||!flags.interactiveGuides||!viewGuideOwnerReady()||!miniView.status().visible||b13cTarget||b13Selecting||magnetOn||!rev||rev.main!==viewMainRevision||rev.aux!==viewAuxRevision)return false;\n const ids=miniView.withPickProjection(()=>guideHitCandidates(viewAuxGuideMarkers,x,y,projectEndpoint));viewAuxGuideIds=ids||[];viewAuxGuideSelected=viewAuxGuideIds.length===1?viewAuxGuideIds[0]:null;if(!viewAuxGuideIds.length)return false;\n queueMicrotask(()=>{if(viewAuxGuideIds.length&&viewGuideOwnerReady()){if(viewAuxGuideSelected)viewAuxGuideSeek(viewAuxGuideSelected);viewGuideTargetPending='aux';window.AstralMenuCore01.openHeader('views');}});return true;}\n function viewAuxGuideRendered(markers){viewAuxGuideMarkers=markers;viewAuxGuideDrawRevision={main:viewMainRevision,aux:viewAuxRevision};}"],
+ ["const next=viewAuxLayerState.state();if(!viewAnyLayer('actualRoutes'))",
+  "const next=viewAuxLayerState.state();if(!next.plannedRoutes||next.whole||!next.interactiveGuides||next.routeScope!==prev.routeScope){viewAuxGuideIds=[];viewAuxGuideSelected=null;}if(!viewAnyLayer('actualRoutes'))"],
+ ["if(!differs){passes();viewAuxPass=", "if(!differs){passes();viewAuxGuideRendered(viewRouteGeometry.markers);viewAuxPass="],
+ ["   passes();\n   viewAuxPass={shared:false", "   passes();viewAuxGuideRendered(viewAuxBatch.routeMarkers);\n   viewAuxPass={shared:false"],
+ ["routes:viewRouteCounts()};return;}\n  viewMainRevision++;", "routes:viewRouteCounts(),routeMarkers:viewRouteGeometry.markers};return;}\n  viewMainRevision++;"],
+ ["  auxiliaryPass:()=>viewAuxPass?JSON.parse(JSON.stringify(viewAuxPass)):null,",
+  "  auxiliaryPass:()=>viewAuxPass?JSON.parse(JSON.stringify(viewAuxPass)):null,\n  auxiliaryGuideMarkers:()=>JSON.parse(JSON.stringify(viewAuxGuideMarkers)),\n  guideChoicesAux:()=>JSON.parse(JSON.stringify(viewAuxGuideCandidates())),\n  selectedGuideAux:()=>JSON.parse(JSON.stringify(viewAuxGuideCandidates().find(m=>m.id===viewAuxGuideSelected)||null)),\n  chooseGuideAux:id=>{if(!viewAuxGuideCandidates().some(m=>m.id===id))return false;viewAuxGuideSelected=id;viewAuxGuideSeek(id);return true;},\n  seekGuideAux:()=>viewAuxGuideSelected?viewAuxGuideSeek(viewAuxGuideSelected):false,\n  consumeGuideTarget:()=>{const v=viewGuideTargetPending;viewGuideTargetPending=null;return v;},"],
+ ["if(viewGuideSelected)viewGuideSeek(viewGuideSelected);window.AstralMenuCore01.openHeader('views');",
+  "if(viewGuideSelected)viewGuideSeek(viewGuideSelected);viewGuideTargetPending='main';window.AstralMenuCore01.openHeader('views');"],
+ ["const p=projector();if(!p)return false;let hits;",
+  "if(viewAuxGuidePick(x,y)){closePopup();return true;}const p=projector();if(!p)return false;let hits;"]
+]);
+patch('ui01c.js',[
+ ["const native=window.AstralViewLayers01;list.replaceChildren();\n const aux=viewLayerTarget==='aux';",
+  "const native=window.AstralViewLayers01;list.replaceChildren();\n const guideTarget=native?.consumeGuideTarget?.();if(guideTarget==='main'||guideTarget==='aux')viewLayerTarget=guideTarget;\n const aux=viewLayerTarget==='aux';"],
+ ["const api=!native?null:aux?{state:()=>native.viewportState('aux'),set:next=>{const delta={...next};delete delta.interactiveGuides;return native.setAux(delta);}}:native;",
+  "const api=!native?null:aux?{state:()=>native.viewportState('aux'),set:next=>native.setAux(next),guideChoices:()=>native.guideChoicesAux(),selectedGuide:()=>native.selectedGuideAux(),chooseGuide:id=>native.chooseGuideAux(id),seekGuide:()=>native.seekGuideAux()}:native;"],
+ ["if(aux&&key==='interactiveGuides')continue;\n  const label=", "const label="],
+ ["Katkoviiva näyttää määritetyn reittikohteen. Pääikkunassa voit valita aikapisteen napauttamalla, kun toisto on pysäytetty ja Kokonaisuus piilotettu.",
+  "Katkoviiva näyttää määritetyn reittikohteen. Voit valita aikapisteen napauttamalla, kun toisto on pysäytetty ja kyseisen ikkunan Kokonaisuus piilotettu."],
+ ["Dashed line shows the authored route target. In the main view, pause playback and hide Whole model to tap a route time marker.",
+  "Dashed line shows the authored route target. Pause playback and hide Whole model in the chosen viewport to tap a route time marker."]
+]);
+console.log('VIEW-LAYERS01f4a auxiliary guide selection uses rendered native markers, shared validated seek and existing Views menu; browser acceptance pending');
