@@ -31,14 +31,7 @@ SNAPSHOT = """() => {
  const entries=s=>Object.fromEntries(Array.from({length:s.length},(_,i)=>s.key(i)).sort().map(k=>[k,s.getItem(k)]));
  return JSON.stringify({local:entries(localStorage),session:entries(sessionStorage),scene:window.AstralBoard3D.getStatus().strokes,project:window.AstralProjectLibraryD16ZK.working()});
 }"""
-def committed_group_trial(page, context):
-    """Prove the native transaction boundary before using it for A2 capture."""
-    stored = "() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
-    undo_count = "() => AstralBoard3D.getStatus().undoCount"
-    edit = page.locator('#menu-core01-bar [data-root="edit"]')
-    def command(name):
-        edit.click()
-        page.locator('[data-command="edit.' + name + '"]').click()
+def draw_native_line(page,context,command,expected):
     command('line')
     page.wait_for_function("AstralActorUiCamera01.status().drawAllowed")
     hit = page.wait_for_function("""() => {
@@ -53,10 +46,20 @@ def committed_group_trial(page, context):
     for event, dx in (('touchStart',0),('touchMove',35),('touchMove',70),('touchEnd',None)):
         points = [] if dx is None else [{"x":hit["x"]+dx,"y":hit["y"],"id":1}]
         cdp.send('Input.dispatchTouchEvent', {"type":event,"touchPoints":points})
-    page.wait_for_function("AstralBoard3D.getStatus().strokes===1")
+    page.wait_for_function("(count) => AstralBoard3D.getStatus().strokes===count",arg=expected)
     if page.locator('#menu-core01-done').is_visible():
         page.locator('#menu-core01-done').click()
     page.wait_for_function("AstralMenuCore01.status().uiOwner==='canvas'")
+
+def committed_group_trial(page, context):
+    """Prove the native transaction boundary before using it for A2 capture."""
+    stored = "() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
+    undo_count = "() => AstralBoard3D.getStatus().undoCount"
+    edit = page.locator('#menu-core01-bar [data-root="edit"]')
+    def command(name):
+        edit.click()
+        page.locator('[data-command="edit.' + name + '"]').click()
+    draw_native_line(page,context,command,1)
     source_expr = "() => AstralChalkboardXYZ3D.selectedLineDraft()"
     source = page.evaluate(source_expr)
     assert source and source["uid"] == page.evaluate(stored)[0]["_b13cUID"], source
@@ -315,6 +318,71 @@ def ai_trial(page):
     assert page.evaluate(READ)['revision'] is None
     assert page.evaluate('AstralActorUiCamera01.status().drawArmed') is False
 
+def assembly_trial(page, context):
+    edit=page.locator('#menu-core01-bar [data-root="edit"]')
+    catalog=page.locator('#astral-a1-catalog-open')
+    def command(name):
+        edit.click()
+        page.locator('[data-command="edit.' + name + '"]').click()
+    for count, label in [(1,'Alkuviiva'),(2,'Jatke')]:
+        draw_native_line(page,context,command,count)
+        edit.click()
+        catalog.click()
+        page.locator('#astral-a2-from-line').click()
+        page.locator('#astral-a2-name').fill(label)
+        page.locator('#astral-a2-keep').click()
+        page.keyboard.press('Escape')
+        expect(catalog).to_be_hidden()
+    before=page.evaluate(SNAPSHOT)
+    edit.click()
+    catalog.click()
+    page.locator('#astral-a3-combine').click()
+    expect(page.get_by_role('heading',name='Työkalueditori')).to_be_visible()
+    name=page.locator('#astral-a2-name')
+    name.fill('Yhdistelmä')
+    keep=page.locator('#astral-a2-keep')
+    first=page.locator('#astral-a3-parameter-0')
+    second=page.locator('#astral-a3-parameter-1')
+    first.fill('Pohja')
+    second.fill('pohja')
+    expect(keep).to_be_disabled()
+    second.fill('Jatkopala')
+    scale=page.locator('#astral-a3-value-0')
+    scale.fill('3')
+    expect(keep).to_be_disabled()
+    scale.fill('1.5')
+    expect(keep).to_be_enabled()
+    dep=page.locator('#astral-a3-dependency')
+    summary=page.locator('#astral-a3-summary')
+    linked=summary.text_content()
+    dep.select_option('')
+    assert summary.text_content()!=linked
+    dep.select_option('a')
+    expect(summary).to_have_text(linked)
+    source_a=page.locator('#astral-a3-source-0')
+    source_b=page.locator('#astral-a3-source-1')
+    source_id=source_b.input_value()
+    source_b.select_option(source_a.input_value())
+    expect(keep).to_be_disabled()
+    source_b.select_option(source_id)
+    expect(keep).to_be_enabled()
+    page.locator('#astral-a2-cancel').click()
+    expect(page.get_by_role('button',name='Muokkaa: Yhdistelmä')).to_have_count(0)
+    page.locator('#astral-a3-combine').click()
+    name.fill('Yhdistelmä')
+    first.fill('Pohja')
+    scale.fill('1.5')
+    keep.click()
+    page.get_by_role('button',name='Muokkaa: Yhdistelmä').click()
+    expect(first).to_have_value('Pohja')
+    expect(scale).to_have_value('1.5')
+    expect(dep).to_have_value('a')
+    page.locator('#astral-a2-cancel').click()
+    page.keyboard.press('Escape')
+    expect(catalog).to_be_hidden()
+    assert page.evaluate(SNAPSHOT)==before
+    print('A3 source selection, named parameters, dependency, cancel and unchanged native project PASS',flush=True)
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     context=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI",service_workers="block")
@@ -428,6 +496,15 @@ with sync_playwright() as p:
     page.wait_for_function(READY,timeout=45000)
     committed_group_trial(page, proof)
     proof.close()
+    assembly=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
+    assembly.route("**/*",asset)
+    page=assembly.new_page()
+    page.goto(BASE,wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A3 isolated test',true)").get("ok")
+    page.wait_for_function(READY,timeout=45000)
+    assembly_trial(page,assembly)
+    assembly.close()
     demo=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,service_workers="block")
     demo.route("**/*",asset)
     page=demo.new_page()

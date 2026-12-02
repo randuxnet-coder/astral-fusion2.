@@ -29,6 +29,8 @@ jobs:
         run: node experiments/AI-BRIDGE01A/line-draft-test.mjs
       - name: Local AI example validation
         run: node experiments/AI-BRIDGE01A/session-ai-draft-test.mjs
+      - name: A3 line assembly model
+        run: node experiments/AI-BRIDGE01A/line-assembly-test.mjs
       - name: Install existing browser test dependency
         run: |
           python -m pip install playwright==1.52.0

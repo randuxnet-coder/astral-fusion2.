@@ -63,15 +63,29 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
   const lineSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedLineDraft?.():null;
   const validLines=steps=>steps.every(step=>step.operation!=='xyz.line-template'||
    (step.project===project&&window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(step.source.uid)));
+  const hasSource=uid=>ownsWorkspace()&&!!window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(uid);
+  const assemblySources=()=>{
+   const result=new Map();
+   for(const definition of definitions.get(project)||[]){
+    for(const step of definition.steps){
+     if(step.operation==='xyz.line-template'&&step.project===project&&hasSource(step.source.uid)&&!result.has(step.source.uid))
+      result.set(step.source.uid,{name:definition.name,source:step.source,scale:step.scale});
+    }
+   }
+   return [...result.values()];
+  };
+  const previewAssembly=step=>previewLineAssembly({project:step.project,items:step.items},{project,hasSource});
   const openEditor=(index=null,seed=null)=>{
    if(!ownsWorkspace())return back();
    const existing=definitions.get(project)||[];
    const returnToCatalog=()=>{show();own.querySelector('button')?.focus();};
    const available=()=>ownsWorkspace()?(window.AstralK055NScene?.acceptedSteps()||[]).filter(step=>!picked.has(step)):[];
    const initial=seed?{name:'',steps:[seed]}:existing[index];
-   renderToolEditor({list,el,button,tr,language,tools,available,initial,back:returnToCatalog,save:definition=>{
+   renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources:assemblySources(),previewAssembly,
+    back:returnToCatalog,save:definition=>{
     if(!ownsWorkspace())return back();
-    if(!validLines(definition.steps))return false;
+    if(!validLines(definition.steps)||definition.steps.some(step=>
+     step.operation==='xyz.line-assembly'&&!previewAssembly(step).ok))return false;
     const context=readContext();
     if(definition.steps.some(step=>step.operation==='ai.shape-example'&&
       (step.project!==project||!readSessionAIExample(buildSessionAIExample(step.project,step.shape),context))))return false;
@@ -94,6 +108,16 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
     const seed=readSessionAIExample(buildSessionAIExample(project),readContext());
     if(seed)openEditor(null,seed);
    }));
+   if(assemblySources().length>=2)
+    own.append(button('astral-a3-combine',tr('Yhdistä kaksi viivaluonnosta','Combine two line drafts'),()=>{
+     const candidates=assemblySources();
+     if(candidates.length<2)return;
+     const items=candidates.slice(0,2).map((entry,index)=>({
+      id:index?'b':'a',source:entry.source,after:index?'a':null,
+      parameter:{label:index?tr('Toinen pituus','Second length'):tr('Ensimmäinen pituus','First length'),value:entry.scale}
+     }));
+     openEditor(null,{operation:'xyz.line-assembly',project,items});
+    }));
    for(const [index,definition] of (definitions.get(project)||[]).entries())
     own.append(button(null,tr('Muokkaa: ','Edit: ')+definition.name,()=>openEditor(index)));
   };

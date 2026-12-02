@@ -1,7 +1,8 @@
 // Session-only definitions. The editor receives descriptors and never a command runner.
 import {lineScaleValid} from './line-draft.mjs';
 import {sessionShapeChoices} from './session-ai-draft.mjs';
-export function renderToolEditor({list,el,button,tr,language,tools,available,initial,save,back}){
+import {renderLineAssembly} from './line-assembly.mjs';
+export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const title=el('h2',null,tr('Työkalueditori','Tool editor'));
  const nameLabel=el('label',null,tr('Työkalun nimi','Tool name'));
@@ -28,14 +29,16 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  const confirm=button('astral-a2-keep',tr('Säilytä istunnossa','Keep for this session'),()=>{
   const clean=name.value.trim();
   if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32&&
-     working.steps.every(s=>s.operation!=='xyz.line-template'||lineScaleValid(s.scale))){
+     working.steps.every(s=>(s.operation!=='xyz.line-template'||lineScaleValid(s.scale))&&
+      (s.operation!=='xyz.line-assembly'||previewAssembly(s).ok))){
    if(save({name:clean,steps:[...working.steps]})===false)
     feedback.textContent=tr('Luonnosta tai sen lähdettä ei voi käyttää tässä projektissa.','The draft or its source is unavailable in this project.');
   }
  });
  const checkConfirm=()=>{
   confirm.disabled=!name.value.trim()||!working.steps.length||
-   working.steps.some(s=>s.operation==='xyz.line-template'&&!lineScaleValid(s.scale));
+   working.steps.some(s=>s.operation==='xyz.line-template'&&!lineScaleValid(s.scale)||
+     s.operation==='xyz.line-assembly'&&!previewAssembly(s).ok);
  };
  const refresh=()=>{
   captures.replaceChildren();
@@ -50,8 +53,9 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   chain.replaceChildren();
   working.steps.forEach((id,index)=>{
    const tool=tools.find(item=>item.id===id);
-   const line=id.operation==='xyz.line-template', ai=id.operation==='ai.shape-example';
-   const item=el('li',null,(tool?tool.label[language]:line?tr('Viivaluonnos','Line draft'):ai?tr('Paikallinen AI-esimerkkiluonnos','Local AI example draft'):describe(id))+' ');
+   const line=id.operation==='xyz.line-template', ai=id.operation==='ai.shape-example', assembly=id.operation==='xyz.line-assembly';
+   const item=el('li',null,(tool?tool.label[language]:line?tr('Viivaluonnos','Line draft'):ai?tr('Paikallinen AI-esimerkkiluonnos','Local AI example draft'):assembly?
+    tr('Viivayhdistelmän luonnos','Line assembly draft'):describe(id))+' ');
    if(line){
     const label=el('label',null,tr('Pituuskerroin (0,25–2)','Length factor (0.25–2)'));
     const input=el('input',null);input.type='number';input.min='0.25';input.max='2';input.step='any';
@@ -91,6 +95,8 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
     item.append(label,el('p',null,tr('Esimerkki ei ota yhteyttä tekoälypalveluun eikä piirrä taululle.',
      'The example does not contact an AI service or draw on the board.')));
    }
+   if(assembly)item.append(renderLineAssembly({el,tr,step:id,sources:assemblySources,preview:previewAssembly,
+    update:next=>{working.steps[index]=next;checkConfirm();}}));
    const up=button(null,tr('Ylös','Up'),()=>{
     if(index>0)[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];
     refresh();
