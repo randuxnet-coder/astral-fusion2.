@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astral – Työkalukatalogi (testi)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102234;color:#f4ead5;font:16px system-ui}main{max-width:1000px;margin:auto;padding:16px}h1{font-size:1.35rem;margin:0}p{line-height:1.5}button,input,select{font:inherit;color:inherit;background:#20384e;border:1px solid #a68b60;border-radius:8px;padding:10px;min-height:44px}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f4d396;outline-offset:2px}header,.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{flex:1}#search{flex:1;min-width:120px}#groups{display:flex;overflow:auto;gap:8px;padding:12px 0}#groups button{white-space:nowrap}button[aria-pressed=true]{background:#e2c99b;color:#132434}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}section{border:1px solid #a68b60;border-radius:10px;padding:12px;min-width:0}#tools{display:grid;gap:6px;max-height:58vh;overflow:auto}#tools button{text-align:left}#details{overflow-wrap:anywhere}#favorites{display:flex;overflow:auto;gap:6px}#favorites button{white-space:nowrap}small{color:#d8cab2}#count{min-height:1.5em}h2{font-size:1.1rem}@media(max-width:600px){.layout{grid-template-columns:1fr}#tools{max-height:37vh}}[hidden]{display:none!important}
+</style></head>
+<body><main><header><h1 id="title">Työkalukatalogi</h1><label for="lang" id="langLabel">Kieli</label><select id="lang"><option value="fi">Suomi</option><option value="en">English</option></select></header>
+<p id="notice">Eristetty A1-testinäkymä. Työkaluja ei suoriteta eikä projektia muuteta.</p>
+<div class="toolbar"><input id="search" type="search" placeholder="Etsi työkaluja…" aria-label="Etsi työkaluja" maxlength="120"><button id="create" disabled>Luo uusi työkalu (A2)</button></div>
+<nav id="groups" aria-label="Työkaluryhmät"></nav><div id="count" role="status"></div>
+<div class="layout"><section><h2 id="listTitle">Työkalut</h2><div id="tools"></div></section><section id="detailPanel"><h2 id="detailTitle">Työkalun tiedot</h2><div id="details"></div><button id="favorite" hidden></button></section></div>
+<section style="margin-top:12px"><h2 id="favTitle">Suosikkien luonnos</h2><small id="favNote">Vain tässä testinäkymässä, ei oikeassa työkalupalkissa eikä pysyvää tallennusta.</small><div id="favorites"></div></section>
+<p id="error" role="alert"></p></main>
+<script type="module">
+import {createCatalog,verifyCatalog} from './catalog-model.mjs';
+const $=id=>document.getElementById(id);
+let c;const tr=(fi,en)=>c?.status().lang==='en'?en:fi;
+function button(label,fn,pressed){const b=document.createElement('button');b.type='button';b.textContent=label;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.addEventListener('click',fn);return b;}
+function render(){
+ const state=c.status(),rows=c.list(),detail=c.detail(),fav=c.favorites();
+ document.documentElement.lang=state.lang;
+ $('title').textContent=tr('Työkalukatalogi','Tool catalog');$('langLabel').textContent=tr('Kieli','Language');$('notice').textContent=tr('Eristetty A1-testinäkymä. Työkaluja ei suoriteta eikä projektia muuteta.','Isolated A1 preview. Tools are not executed and projects are not changed.');
+ $('search').placeholder=tr('Etsi työkaluja…','Search tools…');$('search').setAttribute('aria-label',$('search').placeholder);$('groups').setAttribute('aria-label',tr('Työkaluryhmät','Tool groups'));$('create').textContent=tr('Luo uusi työkalu (A2)','Create tool (A2)');
+ $('listTitle').textContent=tr('Työkalut','Tools');$('detailTitle').textContent=tr('Työkalun tiedot','Tool details');$('favTitle').textContent=tr('Suosikkien luonnos','Draft favorites');$('favNote').textContent=tr('Vain tässä testinäkymässä, ei oikeassa työkalupalkissa eikä pysyvää tallennusta.','Only in this preview, not in the real toolbar or persistent storage.');
+ $('groups').replaceChildren(...c.categories().map(g=>button(g.label,()=>{c.setCategory(g.id);render();},g.id===state.category)));
+ $('count').textContent=rows.length+' '+tr('työkalukuvausta','tool descriptions');
+ $('tools').replaceChildren(...rows.map(r=>button(r.label[state.lang],()=>{c.select(r.id);render();},r.id===state.selected)));
+ if(!rows.length)$('tools').textContent=state.category==='own'?tr('Omien työkalujen editori tulee vaiheessa A2.','Custom tool editor is planned for A2.'):tr('Ei hakutuloksia.','No results.');
+ $('details').replaceChildren();$('favorite').hidden=!detail;
+ if(detail){for(const line of [detail.label[state.lang],detail.id,tr('Sisäinen valikkokuvaus. Natiivikutsu ja parametrit vielä varmentamatta.','Internal menu description. Native call and parameters not yet verified.'),tr('Esikatselu ja käyttöohje: avoin.','Preview and instructions: pending.')]){const p=document.createElement('p');p.textContent=line;$('details').append(p);}
+ $('favorite').textContent=fav.includes(detail.id)?tr('Poista suosikkiluonnoksesta','Remove draft favorite'):tr('Lisää suosikkiluonnokseen','Add draft favorite');
+ $('favorite').onclick=()=>{if(fav.includes(detail.id))c.removeDraftFavorite(detail.id);else c.addDraftFavorite(detail.id);render();};
+ }else $('details').textContent=tr('Valitse työkalu luettelosta.','Select a tool from the list.');
+ $('favorites').replaceChildren(...fav.map(id=>button(id+' ×',()=>{c.removeDraftFavorite(id);render();})));
+}
+try{
+ const response=await fetch('../../docs/ai-bridge01a-catalog.draft.json');if(!response.ok)throw Error('catalog unavailable');
+ const source=await response.json();verifyCatalog(source);c=createCatalog(source);
+ $('search').addEventListener('input',e=>{c.search(e.target.value);render();});$('lang').addEventListener('change',e=>{c.language(e.target.value);render();});render();
+}catch(e){$('error').textContent='Katalogin lataus epäonnistui. Käytä paikallista HTTP-testipalvelinta projektin juuressa. / Catalog unavailable; use a local HTTP test server at the repository root.';}
+</script></body></html>
