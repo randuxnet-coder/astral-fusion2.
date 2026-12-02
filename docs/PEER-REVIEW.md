@@ -2,6 +2,22 @@
 
 Aloituslinkit päivitetty 02.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
 
+## Vastaanotettu vertaisarvio ja suunnitteluun hyväksytty sovitus – 02.12.2026
+
+Käyttäjän toimittama vertaisarvio perustuu ensisijaisesti tämän sivun toteuttajan itsekriittiseen katselmukseen. Se on neuvoa-antava, ei riippumattoman teknisen auditoinnin tai uusien testien tulos. Arvio tunnistaa vahvuuksina avoimen riskiraportoinnin ja testinäytön rajaamisen; heikkouksina rajalliset kokonaiset käyttöpolut, käyttäjän puutteellisen tilannetiedon, dokumentoinnin synkronoinnin ja AI:n suorittavien komentojen turvallisuusnäytön puuttumisen.
+
+**Käyttäjän päätös:** toteuttajan aiemmat ehdotukset otetaan suunnitteluun; vertaisarvio ei sido toteutusta. [Tiekartta 3.46](https://github.com/randuxnet-coder/astral-fusion2./blob/fdf5ecf1296abdeb83668d26f3852c5c530a4f92/docs/ROADMAP.md) sisältää sovituksen olemassa oleviin vaiheisiin. Ei uutta työjonoa, toteutuslupaa tai tuotantomuutosta.
+
+| Arvioinnin suositus | Suunnittelusovitus |
+|---|---|
+| Kokonaiset käyttöpolut | Nykyisten vaiheiden hyväksyntään luonti, muokkaus, kumoaminen, paikallinen tallennus, uudelleenavaus ja käyttäjän hallitsema vienti/tuonti; ei pilvipakkoa. |
+| Ajantasainen tilannekuva | Ensisijaisesti tiivis nykytila olemassa olevien dokumenttien alkuun, ei erillistä dashboard-palvelua tai rinnakkaista totuuslähdettä. |
+| Riippumaton tietoturva-auditointi | Ehdotus suunniteltavaksi B–E-vaiheessa ennen ulkoisen AI:n suoritusoikeuksia. Arvioija, laajuus ja hyväksyntä vielä sovittava. Ei väitettä tehdystä auditoinnista. |
+| Käyttäjän versio-/tilannetieto | Suunnitteluun hyväksytty rajattu ajonaikainen diagnostiikka nykyiseen UI:hin A1:n yhteydessä; käyttäjän oma kopiointitoiminto, ei yksityistä projektidataa tai verkkolähetystä. Tarkka toteutus erikseen hyväksyttävä. |
+| Fyysinen selainvertailu | Suunnitteluun hyväksytty kontrolloitu koe seuraavan yhteisen puhelintestin yhteydessä, alkuperäiset tallenteet säilyttäen. |
+
+**Näytön tarkennus:** aiemman 410-virheen välitön tekninen syy oli kahdeksan vanhaa poistettuun julkaisuun osoittavaa rewritea; ne poistettiin käytöstä ja 8/8 HTTP/sisältö varmennettiin. Eri puhelinnäkymien syytä tai reittivirheen uusiutumattomuutta ei ole varmennettu. Viimeksi varmennettu tuotanto 2459e014 / dpl_7YUgmMUzPTm9MPDQ2qVBdwgBSd1P READY; A1 jatkopiste d3eae171 / CI 46869608062, 137 katalogin + 52 parametrin mallitarkistusta ja kolme Chromium-näkymää; 0 hyväksyttyä ulkoista suorituskäskyä. Ei uutta testiä tai Vercel-tarkistusta tässä suunnittelupäivityksessä. AI-BRIDGE01A1 → A2–A4 → B–E → ASETUKSET01 ja sovitut siirretyt tehtävät säilyvät.
+
 ## Ajantasainen katselmointipaketti 02.12.2026 klo 17.02 (Suomi) – julkinen ALFA, RECOVERY410 ja fyysinen palaute
 
 **Toteuttajan itsekriittinen katselmus ja riippumattoman arvioinnin aineisto, ei riippumattoman arvioijan lausunto.** Tämä osio korvaa alempien päivättyjen 410- ja julkaisutilanteiden nykytilatulkinnan; historia säilytetään. [Tiekartta 3.45](https://github.com/randuxnet-coder/astral-fusion2./blob/bce5938b04aa1ed6e3e15c59c117c6b001bb686b/docs/ROADMAP.md) on ainoa priorisoitu työjono. Arvioija ei muuta koodia, käynnistä CI:tä eikä julkaise.
