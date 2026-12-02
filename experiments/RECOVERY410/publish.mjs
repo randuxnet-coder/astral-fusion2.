@@ -32,7 +32,21 @@ for (const [route,title,views] of models) {
     assert.ok(!/<\/script\b/i.test(bootstrap),'inline bootstrap must not terminate its HTML script');
     new vm.Script('('+bootstrap+')');
     const config = JSON.stringify({prefix,route:'/'+route+'/',draft,name:label}).replaceAll('<','\\u003c');
-    fs.writeFileSync('dist/liitutaulu/recovery410-'+id+'.html','<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+label+'</title><p role="status">Avataan liitutaulua…</p><script>'+guard.replace(namespace,prefix)+'</script><script>('+bootstrap+')('+config+').catch(error=>{console.error("RECOVERY410 bootstrap",error);const status=document.querySelector("[role=status]");if(status)status.textContent="Mallia ei voitu avata.";});</script></html>');
+    // Generate the same native editor at build time. Do not fetch and
+    // document.write an already loaded document: its load lifecycle is needed
+    // by the approved menu skin. Guard and seed run before every native script.
+    let html=read('dist/liitutaulu/index.html');
+    assert.equal(html.split('<head>').length,2,'native editor head');
+    assert.equal(html.split('</body>').length,2,'native editor body');
+    const storage=/<script id="ui03-preview-storage">[\s\S]*?<\/script>/g;
+    assert.equal([...html.matchAll(storage)].length,1,'native storage contract');
+    html=html.replace(storage,()=>'<script id="ui03-preview-storage">if(!window.AstralPreviewStorageUI03b?.isolated)throw Error("model storage");</script>');
+    const seed=guard.replace(namespace,prefix)+'\ntry{('+bootstrap+')('+config+');}catch(error){console.error("RECOVERY410 bootstrap",error);document.open();document.write("<!doctype html><meta charset=utf-8><p>Mallia ei voitu avata turvallisesti.</p>");document.close();throw error;}';
+    assert.ok(!/<\/script\b/i.test(seed),'inline seed');
+    new vm.Script(seed);
+    html=html.replace('<head>',()=>'<head><script id="recovery410-model-seed">'+seed+'</script>');
+    html=html.replace('</body>',()=>'<a href="/'+route+'/" style="position:fixed;left:4px;bottom:4px;z-index:2147483646;padding:6px;background:#102036;color:#fff">Palaa mallin valintaan</a></body>');
+    fs.writeFileSync('dist/liitutaulu/recovery410-'+id+'.html',html);
   }
 }
 

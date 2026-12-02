@@ -7,6 +7,8 @@ const preview='http://menu-test-randuxnet-4977.vercel.app:'+origin.port;
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP menu-test-randuxnet-4977.vercel.app 127.0.0.1','--unsafely-treat-insecure-origin-as-secure='+preview]});
 try{
  const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
+ const diagnostic=async()=>console.error('MODEL MENU BOOT',JSON.stringify({url:page.url(),errors:errors.slice(-12),state:await page.evaluate(()=>({ready:document.readyState,scope:window.AstralMenuCorePilot,skin:window.AstralMenuCore02Skin?.status?.(),board:window.AstralBoard3D?.getStatus?.(),storage:window.AstralPreviewStorageUI03b?.isolated,menu:!!window.AstralMenuCore01,body:document.body?.className,owner:document.body?.dataset.menuCore01Owner,seed:!!document.getElementById('recovery410-model-seed')}))}));
  await page.route('**/*',r=>new URL(r.request().url()).origin===preview?r.continue():r.abort());
  const links=['dist/index.html','dist/aloita/index.html','dist/observatorio/index.html','dist/observatorio/en.html'];
  for(const file of links){
@@ -45,7 +47,7 @@ try{
   await page.goto(preview+route);
   for(const [i,name] of names.entries()){
    await page.getByRole('link',{name,exact:true}).click();
-   await page.waitForFunction(()=>window.AstralMenuCorePilot===true&&window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active&&window.AstralPreviewStorageUI03b?.isolated===true,null,{timeout:45000});
+   try{await page.waitForFunction(()=>window.AstralMenuCorePilot===true&&window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active&&window.AstralPreviewStorageUI03b?.isolated===true,null,{timeout:45000});}catch(e){await diagnostic();throw e;}
    const q=await layout();
    assert.deepEqual(q.legacy,[]);assert.equal(q.wrap,'nowrap');assert.equal(q.height,56);
    const model=await page.evaluate(k=>{const parts=JSON.parse(localStorage.getItem(k)).strokes;return {count:parts.filter(p=>p.printSector||p.puppetPart).length,identity:JSON.parse(localStorage.getItem('astral.menuCore02.activeProject.v1'))};},key);
