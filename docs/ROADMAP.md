@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.46 · 02.12.2026
+Versio 3.47 · 02.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
@@ -33,6 +33,14 @@ Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien l
 Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JONOSSA = sovittu tavoite; TYÖSSÄ = toteutus tai testaus käynnissä; ESTYNYT = nimetty este; OSITTAIN = toteutus tai testaus vajaa; HYVÄKSYTTY = sovitut hyväksyntäehdot täyttyneet; JATKUVA = rajattavina tehtävinä ylläpidettävä tavoite. Julkaisu on erillinen tila. Älä käytä prosentteja ilman mittaria.
 
 ## 2. Nykyinen tilanne
+
+### PHONE-QA01 – käyttäjän hyväksymä välttämätön korjaus ennen AI-liitäntää (02.12.2026)
+
+Käyttäjä hyväksyi välttämättömien korjausten tekemisen ennen AI-liitäntää. Rajaus: luotettava ajonaikainen versiotunniste ja kontrolloitu selainvertailu; varmista alkuperäisten paikallisten tallenteiden säilyminen, korjaa vain todetut toiminnan estävät regressiot. Ei oletusta, että eri selainten tallenteet ovat yhteiset; ei tallenteiden tyhjennystä. Täysi diagnostiikkavalikko sijoitetaan suunnitellusti ASETUKSET01:een AI-integraation jälkeen (tarkka UI sovitaan myöhemmin); ei uutta valikkoa nyt. 
+
+**Korjausehdokas:** [7d0079f7](https://github.com/randuxnet-coder/astral-fusion2./commit/7d0079f70685d897c2008c89d3cbcb1a8e18966c), haara fix/410-legacy-model-recovery, lähtö ja palautus 2459e014. Ainoa muutos experiments/RECOVERY410/publish.mjs: myöhäinen rakennusvaihe leimaa ajettavan online-3D-editorin oman statusfunktion lyhyellä ALFA + Git SHA -tunnisteella, täysi SHA data-attribuutissa. Lähde Vercelin build-SHA, CI:n SHA tai paikallinen Git HEAD; puuttuva/virheellinen tunniste näkyy ALFA ?, ei vanhaan versioon arvattua tunnistetta. Ei tallennus-, kamera-, geometria-, offline-reaktori- tai valikkomuutoksia. Sisäänrakennetut tunnistevalinnan ja statuspäivityksen VM-tarkistukset sekä generoidun JS:n syntaksi/ankkuri; CI:n todellinen suoritus vielä varmentamatta, connectorin ajotilakysely palautti INVALID_ARGUMENT. GitHubin commit ja tiedosto luettu takaisin. **Tila TYÖSSÄ, ei testihyväksyntää.** Ei uutta Vercel-julkaisua tai tuotantolupaa.
+
+Seuraava: tarkista ehdokkaan [Actions](https://github.com/randuxnet-coder/astral-fusion2./actions) täsmällinen SHA ja recovery410-testit; tarvittaessa korjaa vain todettu virhe. Vihreän testituloksen jälkeen rajattu erillinen preview ja fyysinen vertailu samalla eristetyllä kohtauksella, samassa alkuajassa ja näkyvyystilassa eri selaimissa. Tarkista näkyvä versiotunniste, alkuperäinen tallenne, paluureitti ja mahdolliset todelliset regressiot. Tuotanto edelleen 2459e014 / dpl_7YUgmMUzPTm9MPDQ2qVBdwgBSd1P viimeksi varmennettu; tuotantomuutokset erikseen hyväksytyllä SHA:lla. AI-BRIDGE01A1:n d3eae171 / CI 46869608062 säilyy, ei uudelleenaloitusta; varmista myös tämän pienen leiman yhteensopivuus tulevan AI-haaran kanssa ennen yhdistämistä. Ei laajaa kehitysjäädytystä eikä uusia rinnakkaisia testijonoja.
 
 ### Suunnittelutarkennus 02.12.2026 – fyysinen palaute ja neuvoa-antava vertaisarvio
 
