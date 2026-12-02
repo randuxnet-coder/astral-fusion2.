@@ -215,6 +215,24 @@ const DEFINITIONS={
 // Every caller receives a fresh copy. These are draft metadata, not callable commands.
 export function parameterCatalog(){return Object.entries(DEFINITIONS).map(([id,d])=>({id,...JSON.parse(JSON.stringify(d)),status:"draft-validation-only",externallyCallable:false}));}
 
+// Shared by the draft package validator and the transient catalog controls.
+export function listParameterIssue(field,values){
+  if(!Array.isArray(values)||values.length<field.minItems||values.length>field.maxItems)return "length";
+  const bounded=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+  for(const [index,value] of values.entries()){
+    if(field.type==="xyz-list"){
+      if(!Array.isArray(value)||value.length!==3||!value.every(n=>bounded(n,field.min,field.max)))return "route-point";
+      if(index&&Math.hypot(...value.map((n,k)=>n-values[index-1][k]))<field.minDistance)return "route-point";
+    }else{
+      if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).length!==2||
+         !Object.hasOwn(value,"t")||!Object.hasOwn(value,"deg")||
+         !bounded(value.t,field.timeMin,field.timeMax)||!bounded(value.deg,field.angleMin,field.angleMax)||
+         (index===0?value.t!==field.timeMin:value.t<=values[index-1].t))return "joint-key";
+    }
+  }
+  return null;
+}
+
 export function validateDraft(raw, context) {
   // Draft data-only prototype: nothing is executed or persisted.
   const fail=reason=>({ok:false,reason,executionEnabled:false});
@@ -244,19 +262,9 @@ export function validateDraft(raw, context) {
     for(const [key,f] of Object.entries(fields)){
       const v=p[key];
       if(f.type==="enum"&&!f.values.includes(v)||f.type==="target"&&!target(v,f.targetType)||f.type==="number"&&!number(v,f.min,f.max)||f.type==="boolean"&&typeof v!=="boolean")return fail(failure);
-      if(f.type==="xyz-list"){
-        if(!Array.isArray(v)||v.length<f.minItems||v.length>f.maxItems)return fail(failure);
-        for(let i=0;i<v.length;i++){
-          const point=v[i];
-          if(!Array.isArray(point)||point.length!==3||!point.every(x=>number(x,f.min,f.max))||i>0&&Math.hypot(...point.map((x,k)=>x-v[i-1][k]))<f.minDistance)return fail("route-point");
-        }
-      }
-      if(f.type==="key-list"){
-        if(!Array.isArray(v)||v.length<f.minItems||v.length>f.maxItems)return fail(failure);
-        for(let i=0;i<v.length;i++){
-          const k=v[i];
-          if(!exact(k,["t","deg"])||!number(k.t,f.timeMin,f.timeMax)||!number(k.deg,f.angleMin,f.angleMax)||i===0&&k.t!==f.timeMin||i>0&&k.t<=v[i-1].t)return fail("joint-key");
-        }
+      if(f.type==="xyz-list"||f.type==="key-list"){
+        const issue=listParameterIssue(f,v);
+        if(issue)return fail(issue==="length"?failure:issue);
       }
     }
     known.add(s.id);

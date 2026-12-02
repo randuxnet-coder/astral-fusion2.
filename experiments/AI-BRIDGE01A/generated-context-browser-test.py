@@ -49,6 +49,27 @@ def transform_trial(page):
     expect(summary).to_have_text('Siirto X -10')
     assert page.evaluate('window.AstralActorUiCamera01.status().drawArmed') is False
 
+def other_trials(page):
+    summary=page.locator('#astral-a1-summary')
+    def select(tool):
+        page.locator('[data-tool-id="'+tool+'"]').tap()
+        expect(summary).to_have_text('Luonnos on tyhjä.')
+    select('shape.create')
+    page.locator('[data-parameter="kind"]').select_option('"sphere"')
+    expect(summary).to_have_text('Muoto Pallo')
+    for tool,key,invalid,valid in [('route.create','points','0 0 0\n0 0 0','0 0 0\n1 2 3'),
+                                   ('joint.track','keys','1 0\n2 30','0 0\n2 30')]:
+        select(tool)
+        field=page.locator('[data-parameter="'+key+'"]')
+        field.fill(invalid)
+        expect(field).to_have_attribute('aria-invalid','true')
+        field.fill(valid)
+        expect(field).to_have_attribute('aria-invalid','false')
+        expect(summary).to_contain_text('→')
+        page.locator('#astral-a1-clear').tap()
+        expect(field).to_have_value('')
+        expect(summary).to_have_text('Luonnos on tyhjä.')
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     context=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,device_scale_factor=1,locale="fi-FI",service_workers="block")
@@ -95,6 +116,7 @@ with sync_playwright() as p:
     search.fill('')
     page.locator('#astral-a1-catalog-group').select_option('draft')
     expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(4)
+    other_trials(page)
     transform_trial(page)
     expect(page.locator('#astral-a1-catalog-detail')).to_contain_text('Ei suoritettavissa.')
     page.keyboard.press('Escape')
@@ -139,6 +161,7 @@ with sync_playwright() as p:
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
     assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
     assert page.locator('dialog[open]').count()==1
+    other_trials(page)
     transform_trial(page)
     page.keyboard.press('Escape')
     expect(search).to_be_hidden()

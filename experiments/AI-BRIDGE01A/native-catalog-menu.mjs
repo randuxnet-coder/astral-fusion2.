@@ -1,3 +1,4 @@
+import {listParameterIssue} from './parameter-draft.mjs';
 // Populate the existing menu's action list; do not create a second panel,
 // call native commands, persist preferences or surface project identifiers.
 export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, eligibleIds=null, choose=null}) {
@@ -89,8 +90,25 @@ function renderParameterSummary({detail,entry,language,el,tr,button}) {
    controls.append(el('p',null,name+' — '+tr('Kohdetta ei sidota tässä kokeilussa.','Targets are unbound in this trial.')));
    continue;
   }
-  if(!['number','enum','boolean'].includes(field.type)){
-   controls.append(el('p',null,name));
+  if(field.type==='xyz-list'||field.type==='key-list'){
+   const points=field.type==='xyz-list';
+   const label=el('label',null,name+' ('+field.minItems+'–'+field.maxItems+')');
+   const help=points?tr('Kirjoita X Y Z välilyönnein, yksi piste riville.','Enter X Y Z separated by spaces, one point per line.'):
+    tr('Kirjoita aika ja kulma välilyönnillä, yksi avainruutu riville.','Enter time and angle separated by a space, one keyframe per line.');
+   const input=el('textarea',null);
+   input.maxLength=8192;input.rows=3;input.dataset.parameter=key;
+   label.style.cssText='display:grid;min-width:0';input.style.cssText='max-width:100%;min-width:0;font:inherit';
+   label.append(el('small',null,help),input);controls.append(label);
+   readers.push(()=>{
+    const raw=input.value.trim();
+    const rows=raw?raw.split(/\r?\n/).map(line=>line.trim().split(/\s+/).map(token=>
+     /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(token)?Number(token.replace(',','.')):NaN)):[];
+    const values=points?rows:rows.map(row=>row.length===2?{t:row[0],deg:row[1]}:null);
+    const invalid=!!raw&&!!listParameterIssue(field,values);
+    input.setAttribute('aria-invalid',String(invalid));
+    return {name,invalid,value:raw?rows.map(row=>'('+row.join(' / ')+')').join(' → '):undefined};
+   });
+   input.oninput=update;
    continue;
   }
   const numeric=field.type==='number';
@@ -117,7 +135,7 @@ function renderParameterSummary({detail,entry,language,el,tr,button}) {
   label.append(input);controls.append(label);
  }
  detail.append(button('astral-a1-clear',tr('Tyhjennä luonnos','Clear draft'),()=>{
-  for(const input of controls.querySelectorAll('input,select'))input.value='';
+  for(const input of controls.querySelectorAll('input,select,textarea'))input.value='';
   update();
  }));
  update();
