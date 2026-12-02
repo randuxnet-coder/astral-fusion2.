@@ -3715,3 +3715,54 @@ patch('02cz-3d.js',[
  ["window.AstralViewLayers01=Object.freeze({","const viewAuxLayerState=createViewportLayerState(viewLayerFlags);\nwindow.AstralViewLayers01=Object.freeze({\n  viewportState:viewport=>viewport==='main'?{...viewLayerFlags}:viewport==='aux'?viewAuxLayerState.state():null,\n  viewportDefaults:()=>viewAuxLayerState.defaults(),"],
  ["set(next){if(!window.AstralMenuCorePilot||!next||","set(next){if(!window.AstralMenuCorePilot||!next||!viewAuxLayerState.normalize(viewLayerFlags,next)||"]
 ]);
+
+ // VIEW-LAYERS01f2a: native shared XYZ renderer, distinct render batches.
+ // Only auxiliary display geometry is rebuilt; same shader, clock and source
+ // strokes. A second GPU buffer is a transient vertex batch, not a scene.
+{
+ const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
+ const replace=(a,b)=>{assert.equal(source.split(a).length,2,'VIEW-LAYERS01f2a '+a);source=source.replace(a,()=>b);};
+ replace('const viewAuxLayerState=createViewportLayerState(viewLayerFlags);',`const viewAuxLayerState=createViewportLayerState(viewLayerFlags);
+ const viewAuxSupported=new Set(['whole','opacity','bones','joints','magnets','explosion','dependencies','dependencyKind','dependencyDepth','explosionScope']);
+ let viewAuxBuilding=false,viewAuxRevision=0,viewMainRevision=0,viewAuxBatch=null,viewAuxGpu=null,viewAuxPass=null;
+ function viewAuxInvalidate(){viewAuxRevision++;viewAuxBatch=null;schedule();}
+ function viewAuxDraw(passes,pos,col){
+  const flags=viewAuxLayerState.state(),main=viewLayerFlags;
+  const differs=Object.keys(flags).some(k=>flags[k]!==main[k]);
+  if(!differs){passes();viewAuxPass={shared:true,flags,vertices:count,faces:viewLayerNativeStats.faces};return;}
+  const old={flags:main,skin:skinPolygons,stats:viewLayerNativeStats,layers:viewLayerGeometry,explosion:viewExplosion,dependencies:viewDependencyGeometry,motion:viewMotionGeometry,possible:viewPossibleGeometry,route:viewRouteGeometry,actual:viewActualGeometry,cache:viewRouteCache,count,water:sh01WaterStart};
+  try{
+   if(!viewAuxBatch||viewAuxBatch.mainRevision!==viewMainRevision||viewAuxBatch.auxRevision!==viewAuxRevision){
+    viewAuxBuilding=true;viewLayerFlags=flags;viewRouteCache=new Map();
+    try{buildGeometryNative();}finally{viewAuxBuilding=false;}
+    if(!viewAuxBatch)throw Error('Missing auxiliary native vertex batch');
+    viewAuxGpu=viewAuxGpu||gl.createBuffer();if(!viewAuxGpu)throw Error('Auxiliary vertex buffer unavailable');
+    gl.bindBuffer(gl.ARRAY_BUFFER,viewAuxGpu);gl.bufferData(gl.ARRAY_BUFFER,viewAuxBatch.floats,gl.STATIC_DRAW);
+    viewAuxBatch.floats=null;
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,viewAuxGpu);
+   gl.vertexAttribPointer(pos,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(col,4,gl.FLOAT,false,28,12);
+   count=viewAuxBatch.count;sh01WaterStart=viewAuxBatch.water;
+   passes();
+   viewAuxPass={shared:false,flags,vertices:count,faces:viewAuxBatch.faces,shifted:viewAuxBatch.shifted,markers:viewAuxBatch.markers};
+  }finally{
+   viewAuxBuilding=false;viewLayerFlags=old.flags;skinPolygons=old.skin;viewLayerNativeStats=old.stats;viewLayerGeometry=old.layers;viewExplosion=old.explosion;viewDependencyGeometry=old.dependencies;viewMotionGeometry=old.motion;viewPossibleGeometry=old.possible;viewRouteGeometry=old.route;viewActualGeometry=old.actual;viewRouteCache=old.cache;count=old.count;sh01WaterStart=old.water;
+   puppetTexture.geometry(skinPolygons.filter(f=>f.puppetUV?.length===3).length);
+   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(col,4,gl.FLOAT,false,28,12);
+  }
+ }`);
+ replace('viewportDefaults:()=>viewAuxLayerState.defaults(),',`viewportDefaults:()=>viewAuxLayerState.defaults(),
+  setAux:delta=>{if(!window.AstralMenuCorePilot||!delta||Object.keys(delta).some(k=>!viewAuxSupported.has(k))||!viewAuxLayerState.set(delta))return false;viewAuxInvalidate();return true;},
+  resetAux:()=>{viewAuxLayerState.reset();viewAuxInvalidate();return true;},
+  auxiliaryPass:()=>viewAuxPass?JSON.parse(JSON.stringify(viewAuxPass)):null,`);
+ replace('const floats=new Float32Array(data);',`const floats=new Float32Array(data);
+  if(viewAuxBuilding){viewAuxBatch={mainRevision:viewMainRevision,auxRevision:viewAuxRevision,floats,count:data.length/7,water:sh01WaterStart,faces:viewLayerNativeStats.faces,shifted:viewExplosion.shifted,markers:viewLayerGeometry.bones.length+viewLayerGeometry.joints.length+viewLayerGeometry.magnets.length};return;}
+  viewMainRevision++;`);
+ const at=source.indexOf('miniView.paint(w,h,()=>{'),end=source.indexOf('});',at);
+ assert.ok(at>=0&&end>at,'VIEW-LAYERS01f2a existing mini draw callback');
+ const prev=source.slice(at,end+3);
+ assert.equal((prev.match(/gl\.drawArrays\(/g)||[]).length,2,'native opaque and transparent draw calls');
+ replace(prev,prev.replace('miniView.paint(w,h,()=>{','miniView.paint(w,h,()=>viewAuxDraw(()=>{').replace(/\}\);$/,'},pos,col));'));
+ new vm.Script(source);fs.writeFileSync(file,source);
+ console.log('VIEW-LAYERS01f2a PASS existing native GPU passes reused for independent auxiliary render batch and state restoration');
+}
