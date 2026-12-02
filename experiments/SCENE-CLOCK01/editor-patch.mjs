@@ -3786,3 +3786,21 @@ patch('02cz-3d.js',[
  ["if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes||viewLayerFlags?.actualRoutes||viewLayerFlags?.possibleRoutes) {buildGeometry();schedule();}","if(viewLayerFlags?.explosion>0||viewAuxLayerState.state().explosion>0||viewAnyLayer('plannedRoutes')||viewAnyLayer('actualRoutes')||viewAnyLayer('possibleRoutes')) {buildGeometry();schedule();}"]
 ]);
 console.log('VIEW-LAYERS01f2b native shared motion sampling demand and independent route batches wired; browser acceptance pending');
+
+ // VIEW-LAYERS01f3a: one owned Views menu; target selects the render viewport.
+ // Auxiliary route rendering is available, but guide picking/fit stays in the
+ // main view until the auxiliary hit test and camera fitting are verified.
+patch('ui01c.js',[
+ ["function renderViewLayers(){\n const api=window.AstralViewLayers01;list.replaceChildren();",
+  "let viewLayerTarget='main';\nfunction renderViewLayers(){\n const native=window.AstralViewLayers01;list.replaceChildren();\n const aux=viewLayerTarget==='aux';\n const api=!native?null:aux?{state:()=>native.viewportState('aux'),set:next=>{const delta={...next};delete delta.interactiveGuides;return native.setAux(delta);}}:native;"],
+ ["const initial=api.state();\n const guidePanel=",
+  "const targetLabel=el('label',null,tr('Muokattava näkymä','View to edit'));targetLabel.htmlFor='menu-core02-view-target';\n const target=el('select','menu-core02-view-target');target.style.cssText='min-height:44px;width:100%';\n for(const [v,fi,english] of [['main','Pääikkuna','Main view'],['aux','Apuikkuna','Auxiliary view']]){const opt=el('option',null,tr(fi,english));opt.value=v;target.append(opt);}\n target.value=viewLayerTarget;target.onchange=()=>{viewLayerTarget=target.value==='aux'?'aux':'main';renderViewLayers();};area.append(targetLabel,target);\n if(aux)area.append(el('p',null,tr('Asetukset koskevat vain apuikkunaa. Avaa apuikkuna pupusta ja sulje valikko nähdäksesi muutokset.','Settings affect only the auxiliary view. Open it using the rabbit and close this menu to see the changes.')));\n const initial=api.state();\n const guidePanel="],
+ ["const label=el('label',null),input=el('input',null);input.type='checkbox';input.checked=initial[key];input.dataset.viewLayer=key;",
+  "if(aux&&key==='interactiveGuides')continue;\n  const label=el('label',null),input=el('input',null);input.type='checkbox';input.checked=initial[key];input.dataset.viewLayer=key;"],
+ ["area.append(button('menu-core02-route-fit',","if(!aux)area.append(button('menu-core02-route-fit',"],
+ ["Katkoviiva näyttää määritetyn reittikohteen. Pysäytä toisto ja piilota Kokonaisuus, niin voit valita reitin aikapisteen napauttamalla.",
+  "Katkoviiva näyttää määritetyn reittikohteen. Pääikkunassa voit valita aikapisteen napauttamalla, kun toisto on pysäytetty ja Kokonaisuus piilotettu."],
+ ["Dashed line shows the authored route target. Pause playback and hide Whole model to tap a route time marker.",
+  "Dashed line shows the authored route target. In the main view, pause playback and hide Whole model to tap a route time marker."]
+]);
+console.log('VIEW-LAYERS01f3a single owned Views menu with independent main/aux target; native main-only guide actions preserved');
