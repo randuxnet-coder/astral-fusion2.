@@ -11,7 +11,7 @@ permissions:
 jobs:
   catalog:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -30,3 +30,10 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Isolated catalog browser regression
         run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
+      - name: Build native editor for isolated A1 integration
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run vercel-build
+          node experiments/AI-BRIDGE01A/generated-context-probe.mjs
+      - name: Generated editor read-only context
+        run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py
