@@ -3835,3 +3835,27 @@ patch('ui01c.js',[
   "Dashed line shows the authored route target. Pause playback and hide Whole model in the chosen viewport to tap a route time marker."]
 ]);
 console.log('VIEW-LAYERS01f4a auxiliary guide selection uses rendered native markers, shared validated seek and existing Views menu; browser acceptance pending');
+
+ // VIEW-LAYERS01f4b: explicit route fit in the auxiliary camera only.
+ // The owned menu temporarily hides the auxiliary viewport; defer the camera
+ // fit until its actual drawable rectangle returns, never change main pose.
+patch('02cz-3d.js',[
+ ["let ortho={direction:'front',roll:0,focus:[0,0,0],distance:6,zoom:1};",
+  "let pendingRouteFit=null;\n let ortho={direction:'front',roll:0,focus:[0,0,0],distance:6,zoom:1};"],
+ ["function paint(w,h,passes){",
+  "function requestRouteFit(points){if(!active||!scope()||!open||!Array.isArray(points)||!points.length||window.AstralAnimator?.scene?.().playing)return false;pendingRouteFit=points.map(p=>p.slice());schedule();return true;}\n function applyRouteFit(r){if(!pendingRouteFit)return;const pts=pendingRouteFit;pendingRouteFit=null;if(window.AstralAnimator?.scene?.().playing||!r.width||!r.height)return;\n if(mode()==='2d'){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(const q of pts)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],q[k]);hi[k]=Math.max(hi[k],q[k]);}const focus=lo.map((v,k)=>(v+hi[k])/2);const b=e2Projection({...ortho,focus,width:r.width,height:r.height}).basis();let distance=.6;for(const q of pts){const d=q.map((v,k)=>v-focus[k]),dot=a=>a.reduce((n,v,k)=>n+v*d[k],0);distance=Math.max(distance,3.2*Math.abs(dot(b.right))*r.height/(.76*r.width),3.2*Math.abs(dot(b.up))/.76);}ortho={...ortho,focus,distance,zoom:1};}\n else{const p=defaultCameraPlan(pts,r,r.bottom);if(p)perspective={...perspective,...p,roll:0,travel:false,eye:null};}}\n function paint(w,h,passes){"],
+ ["  // Same vertex buffer, shaders and draw passes, clipped to one extra viewport.",
+  "  applyRouteFit(r);\n  // Same vertex buffer, shaders and draw passes, clipped to one extra viewport."],
+ ["open=next;if(!open)closePopup();","open=next;if(!open){pendingRouteFit=null;closePopup();}"],
+ ["return Object.freeze({paint,pickProjection,withPickProjection,",
+  "return Object.freeze({paint,requestRouteFit,pickProjection,withPickProjection,"],
+ ["  fitRoute:()=>!actorUiToolOwnsPointer()&&cameraDefaultFrame(true),",
+  "  fitRoute:()=>!actorUiToolOwnsPointer()&&cameraDefaultFrame(true),\n  fitRouteAux:()=>{const flags=viewAuxLayerState.state();if(!flags.plannedRoutes||actorUiToolOwnsPointer()||window.AstralAnimator?.scene?.().playing)return false;const bridge=window.AstralAnimationBridge,selected=bridge?.selection?.()?.id??null;const entries=bridge?.status?.().kind==='animate'&&viewRouteFrameEntries?viewRouteFrameEntries:(window.AstralAnimator?.plannedRouteEntries?.()||[]);const records=collectPlannedRouteRecords(entries.filter(e=>bridge?.resolve?.(e.id)),selected,flags.routeScope,window.AstralRouteFollowerD07b,window.AstralRoutesD07a,new Map());const points=plannedRouteDisplayGeometry(records,selected,flags.routeScope).paths.flatMap(p=>p.samples.map(s=>s.point));return miniView.requestRouteFit(points);},"]
+]);
+patch('ui01c.js',[
+ ["seekGuide:()=>native.seekGuideAux()}:native;", "seekGuide:()=>native.seekGuideAux(),fitRoute:()=>native.fitRouteAux()}:native;"],
+ ["if(!aux)area.append(button('menu-core02-route-fit',","area.append(button('menu-core02-route-fit',"],
+ ["Näytettävää liikerataa ei ole tai toisto on käynnissä.","Näytettävää liikerataa ei ole, apuikkuna on suljettu tai toisto on käynnissä."],
+ ["No visible path or playback is running.","No visible path, auxiliary view closed or playback running."]
+]);
+console.log('VIEW-LAYERS01f4b auxiliary route fit uses actual viewport and shared route samples; browser acceptance pending');
