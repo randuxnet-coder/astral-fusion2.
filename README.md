@@ -19,4 +19,16 @@ Lataa JSON alkuperäisenä tiedostona GitHubista. Avaa [Online Astral](https://a
 - Tulevan tyyppituonnin hyväksymistesti: vene menee objekteihin, maasto maastoihin ja yhteiskohtaus omiin projekteihin. Veneen tai maaston lisääminen ei saa korvata auki olevaa projektia. Säilytä XYZ, osat, nivelakselit, liikeradat ja magneettipisteet sekä testaa saman objektin toistuva tuonti ilman tunnisteristiriitoja.
 - Ei fyysistä Galaxy A16 -testiä, AI-katalogiin kytkentää eikä tuotantojulkaisua tässä arkistossa.
 
+## Toteutusohje: yhteinen objekti- ja maastokirjasto
+
+**Vaatimus:** kaikki Astralin objektit ovat käytettävissä jokaisessa Astralin maastossa, ja jokaisen maaston voi ottaa käyttöön kohtauksessa sen nykyisistä objekteista riippumatta. Rakenna yksi yhteinen, paikallinen kirjasto. **Mallit → Objektit** ja **Maastot** ovat saman kirjaston näkymiä. Älä tee maastoille omia objektikopioita tai sidoksia. Kokonainen kohtaus kuuluu edelleen **Omat projektit** -kohtaan.
+
+- Luokittele tuonti varmennetun tiedostotyypin, ei nimen, mukaan. Kirjastoon tuominen ja avoimeen kohtaukseen lisääminen ovat eri toimintoja. Lisää objekti avoimeen kohtaukseen sille valittuun XYZ-sijaintiin ilman, että maasto, muut objektit tai tallenteet korvautuvat.
+- Lisää tai vaihda maasto ilman nykyisten objektien, geometrian, nivelten, magneettipisteiden, materiaalien ja liikeratojen häviämistä. Tarkista uuden pinnan korkeus ja reittien osumat esikatselussa; varoita tarvittaessa, mutta älä estä objektin käyttöä maaston tyypin vuoksi. Käyttäjä päättää siirrosta ja reitin muutoksesta. Peruuta jättää kohtauksen ennalleen.
+- Käytä kirjastossa pysyvää tunnistetta ja versiota. Kun sama objekti lisätään kahdesti, anna kappaleille omat tunnisteet ja päivitä niiden sisäiset viitteet. Kirjaston alkuperäinen tiedosto ja kohtaukseen jo lisätyt kappaleet eivät muutu kirjastopäivityksen mukana.
+
+**Hyväksymiskoe:** tuo katamaraani, FX7 ja nostosilta samaan objektikirjastoon sekä rannikko ja vuoristojoki maastokirjastoon. Lisää jokainen kolmesta objektista kumpaankin maastoon (3 × 2). Vaihda maasto molempiin suuntiin objektien ollessa paikallaan; tarkista säilyminen myös tallennuksen ja uudelleenavaamisen jälkeen. Lisää sama objekti kahdesti ja varmista, että niiden nivelet, magneettipisteet ja animaatiot viittaavat oikeaan yksilöön. Kokeile myös peruutusta. Yhteiskohtauksen JSON-tuonti säilyy ennallaan.
+
+Tämä on kirjaston toteutusvaatimus, ei väite, että toiminto on jo käytössä Online Astralissa.
+
 Tiedostojen tarkistussummat: [SHA256SUMS](SHA256SUMS).
