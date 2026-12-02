@@ -4355,6 +4355,41 @@ def exercise_rig_native(page, context):
     assert page.evaluate("AstralMiniView01.toggle(false)")
     assert page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")==draft
     print("RIG01d2 PASS bundled Da Vinci image uploaded to native WebGL, shared viewport, original XYZ/UV retained "+json.dumps(texture),flush=True)
+    # VIEW-LAYERS01f3b: actual owned menu and independent native draw batches.
+    both_before=page.evaluate("AstralProjectLibraryD16ZK.snapshot()")
+    both_main=page.evaluate("AstralViewLayers01.viewportState('main')")
+    both_camera=page.evaluate("AstralBoard3D.getStatus().camera")
+    page.locator("#menu-core02-views").click()
+    target=page.locator("#menu-core02-view-target")
+    target.select_option("aux")
+    page.locator("[data-view-layer='whole']").uncheck()
+    page.locator("[data-view-layer='bones']").check()
+    page.locator("[data-view-layer='joints']").check()
+    assert page.evaluate("AstralViewLayers01.viewportState('main')")==both_main
+    assert page.evaluate("!AstralViewLayers01.viewportState('aux').whole && AstralViewLayers01.viewportState('aux').bones")
+    target.select_option("main")
+    assert page.locator("[data-view-layer='whole']").is_checked()==both_main["whole"]
+    target.select_option("aux")
+    assert not page.locator("[data-view-layer='whole']").is_checked()
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralMiniView01.toggle(true)")
+    page.wait_for_function("AstralMiniView01.status().visible && AstralViewLayers01.auxiliaryPass()?.shared===false && AstralViewLayers01.auxiliaryPass().flags.whole===false",timeout=10000)
+    both_pass=page.evaluate("AstralViewLayers01.auxiliaryPass()")
+    assert both_pass["markers"]>0 and both_pass["faces"]==0 and both_pass["vertices"]>0,both_pass
+    assert page.evaluate("AstralViewLayers01.viewportState('main')")==both_main
+    assert page.evaluate("AstralBoard3D.getStatus().camera")==both_camera
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==both_before
+    assert page.evaluate("!document.querySelector('#astral-mini-view01 canvas')")
+    assert page.evaluate("AstralMiniView01.toggle(false)")
+    page.locator("#menu-core02-views").click()
+    page.locator("#menu-core02-view-target").select_option("aux")
+    page.locator("#menu-core02-views-reset").click()
+    assert page.evaluate("AstralViewLayers01.viewportState('aux')")==page.evaluate("AstralViewLayers01.viewportDefaults()")
+    page.locator("#menu-core02-view-target").select_option("main")
+    page.locator("#menu-core02-views").click()
+    assert page.evaluate("AstralViewLayers01.viewportState('main')")==both_main
+    assert page.evaluate("AstralProjectLibraryD16ZK.snapshot()")==both_before
+    print("VIEW-LAYERS01f3b PASS real viewport target controls, separate native batch, shared canvas, exact camera/project and independent reset",flush=True)
     # Original UFO native group, no legacy singleton binding.
     original=page.evaluate("JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes")
     legacy=page.evaluate("AstralUfoTransportD17D.crafts().map(c=>c.id)")
