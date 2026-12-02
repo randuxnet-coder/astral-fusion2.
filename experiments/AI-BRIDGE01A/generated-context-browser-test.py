@@ -61,6 +61,28 @@ def committed_group_trial(page, context):
         edit.click()
         page.locator('[data-command="edit.' + name + '"]').click()
     draw_native_line(page,context,command,1)
+    # B2a: compare native live geometry with the original storage serializer.
+    evidence = "() => AstralChalkboardXYZ3D.readAIGeometryEvidence()"
+    draft_key = 'astral.3d.draft.02cl.v1'
+    page.wait_for_function("() => AstralChalkboardXYZ3D.readAIGeometryEvidence().ok")
+    original = page.evaluate("(key)=>localStorage.getItem(key)",draft_key)
+    expected_evidence={'ok':True,'project':page.evaluate(READ)['project'],'geometrySynchronized':True,
+        'revision':None,'executionEnabled':False}
+    unchanged=page.evaluate(SNAPSHOT)
+    assert page.evaluate(evidence)==expected_evidence
+    assert page.evaluate(SNAPSHOT)==unchanged
+    # Deliberately create a storage-only discrepancy in this disposable browser.
+    try:
+        page.evaluate("([key,value])=>localStorage.setItem(key,value+' ')",[draft_key,original])
+        mismatch=page.evaluate(SNAPSHOT)
+        result=page.evaluate(evidence)
+        assert not result['ok'] and result['reason']=='geometry-not-synchronized' and result['revision'] is None
+        assert page.evaluate(SNAPSHOT)==mismatch
+    finally:
+        page.evaluate("([key,value])=>localStorage.setItem(key,value)",[draft_key,original])
+    assert page.evaluate(evidence)==expected_evidence
+    assert page.evaluate(SNAPSHOT)==unchanged
+    print('B2a native geometry evidence: exact serializer, mismatch rejection, no writes, execution disabled PASS',flush=True)
     source_expr = "() => AstralChalkboardXYZ3D.selectedLineDraft()"
     source = page.evaluate(source_expr)
     assert source and source["uid"] == page.evaluate(stored)[0]["_b13cUID"], source

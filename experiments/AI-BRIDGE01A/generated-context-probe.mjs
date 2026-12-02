@@ -107,3 +107,25 @@ console.log('A1 tool catalog integrated into the existing Edit menu');
 
 installTransformCapture();
 installLineAssemblyPreview({lineDraft,lineAssembly,workspaceScope});
+// B2a: evidence from the exact native geometry serializer, not a fabricated
+// whole-project revision. No state is returned or written by this probe.
+const evidenceSource=fs.readFileSync(engine,'utf8');
+assert.equal(evidenceSource.split(lineAnchor).length,2,'native evidence anchor must be unique');
+const evidenceCode=evidenceSource.replace(lineAnchor,()=>`const b2aGeometryEvidence=()=>{
+ const reject=reason=>Object.freeze({ok:false,reason,revision:null,executionEnabled:false});
+ try{
+  const context=window.AstralProjectLibraryD16ZK?.readAIContext?.();
+  if(!(${workspaceScope})||context?.ok!==true||!active||stage.dataset.view!=='3d'||saveError||
+     drawing||pointers.size||k055nPending||k055mState)return reject('workspace-unavailable');
+  const stored=localStorage.getItem(KEY);
+  if(typeof stored!=='string'||stored.length>1700000)return reject('geometry-storage-unavailable');
+  const live=JSON.stringify({version:1,planes,strokes,anchors3d:b13cExport()});
+  if(live!==stored)return reject('geometry-not-synchronized');
+  return Object.freeze({ok:true,project:context.project,geometrySynchronized:true,revision:null,executionEnabled:false});
+ }catch{return reject('geometry-evidence-unavailable');}
+};
+${lineAnchor}
+ readAIGeometryEvidence:b2aGeometryEvidence,`);
+new vm.Script(evidenceCode);
+fs.writeFileSync(engine,evidenceCode);
+console.log('B2a native geometry evidence installed; full project revision and execution remain disabled');
