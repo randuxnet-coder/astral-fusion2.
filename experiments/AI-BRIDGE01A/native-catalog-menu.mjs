@@ -160,6 +160,50 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    label.style.cssText='display:grid;min-width:0';
    section.append(label,preview);
   };
+  // Permission is local metadata for the exact current tool description.
+  // Never transmit a description or execute a command from this menu.
+  const appendPermission=(section,record,permissions)=>{
+   const entry=record.versions.at(-1);
+   const area=el('div',null);
+   area.dataset.a4Permission=String(record.id);
+   const state=el('p',null);
+   state.setAttribute('role','status');
+   area.append(state);section.append(area);
+   const active=()=>ownsWorkspace()&&list.contains(area);
+   if(!permissions.ok){
+    state.textContent=tr('AI-lupatietoa ei voi lukea. Ei lupaa.','AI permission data unavailable. No permission.');
+    return;
+   }
+   const allowed=permissions.entries.some(g=>g.id===record.id&&g.revision===record.revision);
+   state.textContent=allowed?tr('AI-kuvauslupa: sallittu tälle versiolle.','AI description permission: granted for this version.'):
+    tr('AI-kuvauslupa: ei sallittu.','AI description permission: not granted.');
+   const apply=(event,enabled)=>{
+    if(!event?.isTrusted||!active())return;
+    const result=library.setPermission(project,record.id,record.revision,enabled);
+    if(!result.ok){
+     noticeLibrary.textContent=tr('Lupamuutos ei onnistunut. Avaa kirjasto uudelleen.','Permission change failed. Reopen the library.');
+     noticeLibrary.focus();return;
+    }
+    renderOwn();
+    noticeLibrary.textContent=enabled?tr('AI-kuvauslupa myönnetty tälle versiolle.','AI description permission granted for this version.'):
+     tr('AI-kuvauslupa peruutettu.','AI description permission revoked.');
+    noticeLibrary.focus();
+   };
+   if(allowed){
+    area.append(button(null,tr('Peruuta AI-lupa: ','Revoke AI permission: ')+entry.name,event=>apply(event,false)));
+   }else{
+    const prompt=el('div',null);
+    const grant=button(null,tr('Salli AI-kuvaus: ','Allow AI description: ')+entry.name,event=>{
+     if(!event?.isTrusted||!active())return;
+     grant.disabled=true;
+     prompt.replaceChildren(el('p',null,tr('Salli tämän työkalun nykyisen version kuvaus AI:lle. Tämä ei suorita työkalua eikä lähetä tietoja nyt.',
+      'Allow AI access to the current tool description. This does not execute the tool or send data now.')),
+      button(null,tr('Vahvista AI-lupa: ','Confirm AI permission: ')+entry.name,e=>apply(e,true)),
+      button(null,tr('Peruuta luvan myöntäminen','Cancel permission grant'),()=>{prompt.replaceChildren();grant.disabled=false;}));
+    });
+    area.append(grant,prompt);
+   }
+  };
   const renderOwn=()=>{
    own.replaceChildren(button('astral-a2-create',tr('Luo uusi työkalu','Create new tool'),()=>openEditor()));
    const source=lineSource();
@@ -183,6 +227,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
      openEditor(null,{operation:'xyz.line-assembly',project,items});
     }));
    const stored=ownsWorkspace()?library.inspect(project):{ok:false,entries:[]};
+   const permissions=ownsWorkspace()?library.readAllowed(project):{ok:false,entries:[]};
    for(const [index,definition] of (definitions.get(project)||[]).entries()){
     own.append(button(null,tr('Muokkaa: ','Edit: ')+definition.name,()=>openEditor(index)));
     if(library.supports(definition))
@@ -223,6 +268,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
       ()=>openEditor(null,null,version)));
     }
     section.append(history);
+    appendPermission(section,record,permissions);
    }
    if(stored.ok)appendTransfer(section);
    section.append(noticeLibrary);own.append(section);

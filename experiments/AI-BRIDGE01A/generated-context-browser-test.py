@@ -531,6 +531,27 @@ def library_trial(page):
     expect(page.get_by_role('button',name='Muokkaa: Eri nimi',exact=True)).to_be_visible()
     assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
     assert page.evaluate("AstralActorUiCamera01.status().drawArmed") is False
+    # The permission changes only its own local record, after explicit confirmation.
+    grant_key='astral.a4.permissions.v1:'+project
+    permission=page.locator('[data-a4-permission="1"]')
+    expect(permission).to_contain_text('AI-kuvauslupa: ei sallittu.')
+    grant=page.get_by_role('button',name='Salli AI-kuvaus: '+label,exact=True)
+    before_grant=json.loads(page.evaluate(SNAPSHOT))
+    grant.click()
+    expect(page.get_by_role('button',name='Vahvista AI-lupa: '+label,exact=True)).to_be_visible()
+    assert json.loads(page.evaluate(SNAPSHOT))==before_grant
+    page.get_by_role('button',name='Peruuta luvan myöntäminen',exact=True).click()
+    assert json.loads(page.evaluate(SNAPSHOT))==before_grant
+    grant.click()
+    accept_grant=page.get_by_role('button',name='Vahvista AI-lupa: '+label,exact=True)
+    accept_grant.evaluate('(button)=>button.click()')
+    assert json.loads(page.evaluate(SNAPSHOT))==before_grant
+    accept_grant.click()
+    expect(permission).to_contain_text('AI-kuvauslupa: sallittu tälle versiolle.')
+    after_grant=json.loads(page.evaluate(SNAPSHOT))
+    assert json.loads(after_grant['local'].pop(grant_key))=={'version':1,'project':project,
+        'grants':[{'id':1,'revision':1,'definition':expected_library['entries'][0]['versions'][0]}]}
+    assert after_grant==before_grant
     # Cancel an attempted revision, then commit a real rename and an extra step.
     revise=page.get_by_role('button',name='Muokkaa kirjastossa: '+label,exact=True)
     before_revision=json.loads(page.evaluate(SNAPSHOT))
@@ -548,6 +569,7 @@ def library_trial(page):
     assert json.loads(page.evaluate(SNAPSHOT))==before_revision
     confirm.click()
     expect(status).to_have_text('Työkalun versio tallennettu.')
+    expect(permission).to_contain_text('AI-kuvauslupa: ei sallittu.')
     expected_library['entries'][0]['versions'].append({'name':renamed,'steps':['edit.line','edit.group']})
     after_revision=json.loads(page.evaluate(SNAPSHOT))
     assert json.loads(after_revision['local'].pop(key))==expected_library
@@ -566,6 +588,10 @@ def library_trial(page):
     assert page.locator('#astral-a2-chain > li').count()==1
     page.locator('#astral-a2-cancel').click()
     assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
+    expect(permission).to_contain_text('AI-kuvauslupa: ei sallittu.')
+    page.get_by_role('button',name='Salli AI-kuvaus: '+renamed,exact=True).click()
+    page.get_by_role('button',name='Vahvista AI-lupa: '+renamed,exact=True).click()
+    expect(permission).to_contain_text('AI-kuvauslupa: sallittu tälle versiolle.')
     before_export=json.loads(page.evaluate(SNAPSHOT))
     with page.expect_download() as downloaded:
         page.get_by_role('button',name='Vie työkalu: '+renamed,exact=True).click()
@@ -606,7 +632,9 @@ def library_trial(page):
     assert json.loads(after_import['local'].pop(target_key))=={'version':2,'project':target,'entries':[{'id':1,'versions':package['versions']}]}
     assert after_import==before_import
     expect(copy).to_be_visible()
+    expect(permission).to_contain_text('AI-kuvauslupa: ei sallittu.')
     saved_target=json.loads(page.evaluate(SNAPSHOT))
+    assert 'astral.a4.permissions.v1:'+target not in saved_target['local']
     file_input.set_input_files(payload)
     expect(confirm_import).to_be_visible()
     confirm_import.click()
@@ -620,7 +648,18 @@ def library_trial(page):
     open_catalog()
     expect(copy).to_be_visible()
     assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
-    print('A4 local library: revisions, export, validated preview, explicit import, duplicate, cancel, unchanged project and isolation PASS',flush=True)
+    expect(permission).to_contain_text('AI-kuvauslupa: sallittu tälle versiolle.')
+    before_revoke=json.loads(page.evaluate(SNAPSHOT))
+    revoke=page.get_by_role('button',name='Peruuta AI-lupa: '+renamed,exact=True)
+    revoke.evaluate('(button)=>button.click()')
+    assert json.loads(page.evaluate(SNAPSHOT))==before_revoke
+    revoke.click()
+    expect(permission).to_contain_text('AI-kuvauslupa: ei sallittu.')
+    after_revoke=json.loads(page.evaluate(SNAPSHOT))
+    assert json.loads(after_revoke['local'].pop(grant_key))=={'version':1,'project':project,'grants':[]}
+    before_revoke['local'].pop(grant_key)
+    assert after_revoke==before_revoke
+    print('A4 local library: revision, transfer, explicit per-version AI permission, cancellation, revoke and isolation PASS',flush=True)
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
