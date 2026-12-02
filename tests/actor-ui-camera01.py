@@ -1953,6 +1953,48 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-views").click()
         assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
         print("VIEW-LAYERS01e3b PASS visible native planned path, real touch marker, overlap choice, native playhead and unchanged project",flush=True)
+        # VIEW-LAYERS01f4c: actual auxiliary fit and native route marker touch.
+        aux_main=probe.evaluate("AstralViewLayers01.viewportState('main')")
+        aux_camera=probe.evaluate("AstralBoard3D.getStatus().camera")
+        assert probe.evaluate("AstralMiniView01.toggle(true)")
+        probe.wait_for_function("AstralMiniView01.status().visible")
+        probe.locator("#menu-core02-views").click()
+        probe.locator("#menu-core02-view-target").select_option("aux")
+        probe.locator("[data-view-layer='plannedRoutes']").check()
+        probe.locator("#menu-core02-route-scope").select_option("all")
+        probe.locator("[data-view-layer='whole']").uncheck()
+        probe.locator("#menu-core02-route-fit").click()
+        probe.locator("#menu-core02-views").click()
+        probe.wait_for_function("AstralMiniView01.status().visible && AstralViewLayers01.auxiliaryPass()?.routes?.planned===1")
+        aux_hit=probe.wait_for_function("""() => {
+          const s=document.getElementById('astral-mini-surface'),r=s.getBoundingClientRect();
+          const markers=AstralViewLayers01.auxiliaryGuideMarkers();
+          if(!markers.length || !markers.every(m=>{const p=AstralMiniView01.project(m.point);return p&&p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;}))return false;
+          for(const m of markers){
+            if(m.role!=='sample'||m.time<.1||m.time>=11.9||Math.abs(m.time-AstralAnimator.scene().time)<.1)continue;
+            const p=AstralMiniView01.project(m.point);
+            if(p&&document.elementFromPoint(p.x,p.y)===s)return {id:m.id,time:m.time,point:m.point,x:p.x,y:p.y};
+          }return false;
+        }""",timeout=7000).json_value()
+        assert probe.evaluate("AstralBoard3D.getStatus().camera")==aux_camera
+        probe.touchscreen.tap(aux_hit["x"],aux_hit["y"])
+        probe.wait_for_function("document.getElementById('menu-core01-panel').open && AstralViewLayers01.guideChoicesAux().length>0",timeout=7000)
+        assert probe.locator("#menu-core02-view-target").input_value()=="aux"
+        aux_choices=probe.evaluate("AstralViewLayers01.guideChoicesAux()")
+        assert aux_hit["id"] in [m["id"] for m in aux_choices],(aux_hit,aux_choices)
+        if len(aux_choices)>1:
+            probe.locator("#menu-core02-guide-choice").select_option(aux_hit["id"])
+        assert probe.evaluate("AstralViewLayers01.selectedGuideAux().id")==aux_hit["id"]
+        assert abs(probe.evaluate("AstralAnimator.scene().time")-aux_hit["time"])<1e-7
+        same_point(body_center(),aux_hit["point"])
+        assert probe.evaluate("AstralViewLayers01.viewportState('main')")==aux_main
+        assert probe.evaluate("AstralBoard3D.getStatus().camera")==aux_camera
+        assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
+        probe.locator("#menu-core02-views-reset").click()
+        probe.locator("#menu-core02-view-target").select_option("main")
+        probe.locator("#menu-core02-views").click()
+        assert probe.evaluate("AstralMiniView01.toggle(false)")
+        print("VIEW-LAYERS01f4c PASS actual auxiliary route fit, touch, shared native playhead, exact main camera/project and reset",flush=True)
         # VIEW-LAYERS01e4b: actual native playback, not synthetic samples or direct layer injection.
         probe.locator("#astral-anim-stop").click()
         trace_snapshot=probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")
