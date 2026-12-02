@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.45 · 02.12.2026
+Versio 3.46 · 02.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
@@ -33,6 +33,19 @@ Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien l
 Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JONOSSA = sovittu tavoite; TYÖSSÄ = toteutus tai testaus käynnissä; ESTYNYT = nimetty este; OSITTAIN = toteutus tai testaus vajaa; HYVÄKSYTTY = sovitut hyväksyntäehdot täyttyneet; JATKUVA = rajattavina tehtävinä ylläpidettävä tavoite. Julkaisu on erillinen tila. Älä käytä prosentteja ilman mittaria.
 
 ## 2. Nykyinen tilanne
+
+### Suunnittelutarkennus 02.12.2026 – fyysinen palaute ja neuvoa-antava vertaisarvio
+
+Käyttäjä hyväksyi toteuttajan ehdotusten ottamisen suunnitteluun (rajattu ajonaikainen versio-/tilatieto, kontrolloitu selainvertailu ja ajantasaisen tilan selkeytys). Tämä on suunnittelulupa, ei ohjelmiston toteutus- tai tuotantolupa. Käyttäjän toimittama uusi vertaisarvio on nimenomaisesti ei-sitova ja perustuu pääosin PEER-REVIEW.md:n toteuttajan katselmukseen, ei riippumattomasti varmennettuun koodiin tai uusiin testeihin. Ei uutta työjonoa tai nykyisen työn keskeytystä.
+
+- PHONE-QA01 / RECOVERY410: suunnittele kontrolloitu vertailu samalla pysyvällä URL:lla, samalla eristetyllä testikohtauksella, alkuajalla ja näkyvyystilalla tavallisessa ja Facebookin sisäisessä selaimessa; tarkasta ajonaikainen build/asset-versio ja paikallisen luonnoksen säilyminen. Ei oletusta yhteisestä selaintallennustilasta, ei tyhjennystä. 410:n välitön tekninen syy (poistettuun julkaisuun osoittaneet kahdeksan rewritea) korjattu ja 8/8 HTTP/sisältö varmennettu aiemmin. Regressioiden ehkäisy ja kuvien näkymäeron juurisyy avoinna. Kohdista seuraavaan yhteiseen puhelintestiin, ellei todellinen julkaisun estävä virhe vaadi erillistä käyttäjän päätöstä.
+- AI-BRIDGE01A1:n suunnittelun yhteydessä: rajatun versio-/tilatiedon UI-luonnos nykyiseen tieto-/tilariviin, ei uutta päävalikkoa tai rinnakkaista tilamoottoria. Näytä todellinen ajonaikainen build-tunniste, host/polku (vain sallitut ei-arkaluonteiset parametrit), työtila (oma projekti/eristetty demo), mallin tunniste, 2D/3D-näkymä, esitysaika ja varmennettu tallennustila. Kopioi diagnostiikka vain käyttäjän toimesta, ei projektin geometriaa/nimeä, henkilötietoja, tunnuksia, evästeitä, avaimia, yksityisiä URL-parametreja tai automaattista verkkolähetystä. Ei väärää Tallennettu-ilmaisinta ennen onnistunutta tallennusta. Suunnittele FI/EN nykyisellä kielijärjestelmällä ja yhden avoimen valikon periaatteella; yksityiskohtainen toteutustapa, sijainti ja ajankohta hyväksytetään erikseen.
+- Vertaisarvion suositus 1: lisää päästä päähän -käyttäjäpolkujen suunnittelu nykyisten kehitysvaiheiden hyväksyntään (luo/nimeä → rakenna → muokkaa → kumoa/toista → paikallinen tallennus → reload/avaa → käyttäjän valitsema paikallinen vienti/tuonti). Jakaminen tarkoittaa tässä käyttäjän hallitsemaa tiedostovientiä, ei uutta pilvipalvelua. T1/T2/T3 ja fyysinen hyväksyntä erillisinä. Yksi pieni kohdennettu testi ensin, laaja regressio tarpeen ja hyväksyntäportin mukaan. Ei massatestausta.
+- Vertaisarvion suositus 2: tiivis nykytilanäkymä olemassa olevien ROADMAP/PEER-REVIEW-dokumenttien alussa; ehdotetaan ensisijaisesti tätä erillisen dashboardin sijaan. Sama tarkka tuotanto-SHA/deployment, kehityksen jatkopiste, testin laajuus, avoimet riskit ja seuraava päätös; päivitä samassa dokumentointivälitallennuksessa, historia säilytetään. Ei kolmatta tietolähdettä tai automaattista uutta palvelua.
+- Vertaisarvion suositus 3: suunnittele riippumaton turvallisuuskatselmus ennen AI:n ulkoisten suorittavien komentojen avaamista. A1–A4 ja B:n turvallisen rajapinnan kehitys eivät edellytä ulkoista auditointia etukäteen. B:n yhteydessä arvioitavat kohdat: sallittujen natiivikomentojen lista, projektin/revision/pysyvien tunnisteiden tarkistus, parametrit ja resurssirajat, oikeudet ja käyttäjän hyväksyntä, esikatselu ilman muutosta, atominen kumoaminen ja palautus, hylättyjen komentojen muuttumattomuus, mielivaltaisen koodin suorittamisen estäminen, paikallinen tietojen eheys ja tarpeettoman tietojen luovutuksen estäminen. Riippumaton arvioija, auditoinnin laajuus ja hyväksyntäehdot vielä sovittava; ei väitettä auditoinnin suorittamisesta eikä uutta sitovaa ulkoista porttia ilman käyttäjän päätöstä. Nykyinen 0 hyväksyttyä ulkoista suorituskäskyä säilyy.
+- Vertaisarvion suositus 4 sisältyy yllä olevaan hyväksyttyyn versio-/tilatiedon suunnitteluun. Apuikkunan peitto ja käytettävyys käsitellään olemassa olevassa MENU-CORE02 / VIEW-LAYERS-jatkosuunnitelmassa, ei uuden erillisen ikkunamoottorin kautta.
+
+**Järjestys säilyy:** AI-BRIDGE01A1 vihreä d3eae171 / CI 46869608062 → A2–A4 → B–E → ASETUKSET01 ja sovitut siirretyt tehtävät. Ajantasainen A1-näyttö: 137 katalogin + 52 parametrin mallitarkistusta, kolme Chromium-näkymää, ei suorittavia AI-komentoja. Tässä vaiheessa vain suunnittelu ja dokumentointi; ei koodia, CI:n käynnistystä, tuotantolupaa, erillistä statuspalvelua tai ulkopuolisen arvioijan toimeksiantoa.
 
 ### Ajantasainen tarkistuspiste 02.12.2026 klo 17.02 (Suomi) – RECOVERY410 / PHONE-QA01
 
