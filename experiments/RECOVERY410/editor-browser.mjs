@@ -8,9 +8,10 @@ try {
   const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
+  page.on('console',msg=>{if(msg.type()==='error'&&msg.text().includes('RECOVERY410 bootstrap'))errors.push(msg.text());});
   // User's old-format board and real project library share the test origin.
   await page.goto(origin+'/liitutaulu/?view=3d&tyhja=1');
-  const ready=()=>page.waitForFunction(()=>window.AstralBoard3D?.getStatus().active&&window.AstralProjectLibraryD16ZK);
+  const ready=async()=>{try{await page.waitForFunction(()=>window.AstralBoard3D?.getStatus().active&&window.AstralProjectLibraryD16ZK);}catch(error){console.error('RECOVERY410 boot diagnostic',JSON.stringify({url:page.url(),errors,body:(await page.locator('body').innerText()).slice(0,800)}));throw error;}};
   await ready();
   const result=await page.evaluate(async()=>{
     const part={plane:1,shape:'line',points:[[0,0,0],[.1,.2,.3]],edges:[[0,1]],width:.008,color:'#ffffff',sourceId:'recovery-original'};

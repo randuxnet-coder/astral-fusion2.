@@ -29,8 +29,10 @@ for (const [route,title,views] of models) {
   for (const [id,label,draft] of views) {
     const prefix = '__astral.recovery410.'+id+':';
     const bootstrap = read('experiments/RECOVERY410/open-editor.js');
+    assert.ok(!/<\/script\b/i.test(bootstrap),'inline bootstrap must not terminate its HTML script');
+    new vm.Script('('+bootstrap+')');
     const config = JSON.stringify({prefix,route:'/'+route+'/',draft,name:label}).replaceAll('<','\\u003c');
-    fs.writeFileSync('dist/liitutaulu/recovery410-'+id+'.html','<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+label+'</title><p role="status">Avataan liitutaulua…</p><script>'+guard.replace(namespace,prefix)+'</script><script>('+bootstrap+')('+config+').catch(()=>{document.querySelector("[role=status]").textContent="Mallia ei voitu avata.";});</script></html>');
+    fs.writeFileSync('dist/liitutaulu/recovery410-'+id+'.html','<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+label+'</title><p role="status">Avataan liitutaulua…</p><script>'+guard.replace(namespace,prefix)+'</script><script>('+bootstrap+')('+config+').catch(error=>{console.error("RECOVERY410 bootstrap",error);const status=document.querySelector("[role=status]");if(status)status.textContent="Mallia ei voitu avata.";});</script></html>');
   }
 }
 

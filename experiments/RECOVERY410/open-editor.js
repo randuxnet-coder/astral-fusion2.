@@ -31,7 +31,7 @@ async function openEditor({prefix,route,draft,name}) {
   // Never run the board's generic preview guard on the scoped Storage objects.
   const storageScript=/<script id="ui03-preview-storage">[\s\S]*?<\/script>/g;
   if([...html.matchAll(storageScript)].length!==1) throw Error('editor storage contract');
-  html=html.replace(storageScript,'<script id="ui03-preview-storage">if(!window.AstralPreviewStorageUI03b?.isolated)throw Error("model storage");</script>');
+  html=html.replace(storageScript,()=>'<script id="ui03-preview-storage">if(!window.AstralPreviewStorageUI03b?.isolated)throw Error("model storage");</scr'+'ipt>');
   if (!html.includes('id="stage"') || !html.includes('<head>')) throw Error('editor');
   const back = document.createElement('a');
   back.href = route;
