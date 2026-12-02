@@ -52,8 +52,8 @@ export function installLineAssemblyPreview({lineDraft,lineAssembly,workspaceScop
  })();
  ${api}
  previewLineAssembly:a3Live.show,cancelLineAssemblyPreview:a3Live.clear,lineAssemblyPreviewCount:()=>a3Live.items().length,`);
- const webgl="const localItems=b2Visual.concat(drawing?[drawing]:[],b13c5Preview?[b13c5Preview]:[]);";
- code=replaceExactly(code,webgl,"const localItems=b2Visual.concat(drawing?[drawing]:[],b13c5Preview?[b13c5Preview]:[],isolatedStudy?[]:a3Live.items());");
+ const webgl="const localItems=b2Visual.concat(drawing?[drawing]:[],b13c5Preview?[b13c5Preview]:[]),viewDeferredWires=[];";
+ code=replaceExactly(code,webgl,"const localItems=b2Visual.concat(drawing?[drawing]:[],b13c5Preview?[b13c5Preview]:[],isolatedStudy?[]:a3Live.items()),viewDeferredWires=[];");
  const software=":(drawing?[drawing]:[])).entries()";
  code=replaceExactly(code,software,":(drawing?[drawing]:[]).concat(a3Live.items())).entries()");
  new vm.Script(code);
