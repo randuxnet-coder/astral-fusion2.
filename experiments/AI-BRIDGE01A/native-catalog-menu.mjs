@@ -116,6 +116,50 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
      noticeLibrary.focus();
     }});
   };
+  // Import is staged in the existing menu; reading a file never writes a project.
+  const appendTransfer=section=>{
+   const input=el('input','astral-a4-import-file');
+   input.type='file';input.accept='.json,application/json';
+   input.setAttribute('aria-label',tr('Valitse työkalutiedosto','Choose tool file'));
+   input.style.cssText='max-width:100%;min-width:0;font:inherit';
+   const preview=el('div','astral-a4-import-preview');
+   preview.setAttribute('role','status');
+   let generation=0, pending=null;
+   const active=()=>ownsWorkspace()&&list.contains(section);
+   const clear=()=>{generation++;pending=null;input.value='';preview.replaceChildren();};
+   input.onchange=async()=>{
+    const ticket=++generation;
+    pending=null;preview.replaceChildren();
+    if(!active())return;
+    const file=input.files?.[0];
+    if(!file)return;
+    const invalid=()=>{preview.replaceChildren(el('p',null,tr('Työkalutiedosto ei kelpaa.','Invalid tool file.')));};
+    if(input.files.length!==1||file.size>131072)return invalid();
+    let raw;
+    try{raw=await file.text();}catch{if(ticket===generation&&active())invalid();return;}
+    if(ticket!==generation||!active())return;
+    const result=library.decodePackage(raw);
+    if(!result.ok)return invalid();
+    pending=raw;
+    const latest=result.versions.at(-1);
+    preview.append(el('p',null,latest.name+' · '+tr('Versioita: ','Versions: ')+result.versions.length+' · '+tr('Työvaiheita: ','Steps: ')+latest.steps.length),
+     el('p',null,tr('Tuodaan uutena työkaluna tähän projektiin. Ei suoriteta työvaiheita.','Import as a new tool in this project. No steps will be executed.')),
+     button('astral-a4-import-confirm',tr('Vahvista tuonti','Confirm import'),event=>{
+      if(!event?.isTrusted||!active()||ticket!==generation||pending!==raw)return;
+      const saved=library.importTool(project,raw);
+      if(!saved.ok){
+       noticeLibrary.textContent=saved.reason==='duplicate'?tr('Kirjastossa on jo samanniminen työkalu.','A tool with this name is already in the library.'):
+        tr('Tuonti ei onnistunut. Aiemmat työkalut säilyivät.','Import failed. Existing tools were kept.');
+       noticeLibrary.focus();return;
+      }
+      clear();renderOwn();noticeLibrary.textContent=tr('Työkalu tuotu kirjastoon.','Tool imported into the library.');noticeLibrary.focus();
+     }),
+     button('astral-a4-import-cancel',tr('Peruuta tuonti','Cancel import'),clear));
+   };
+   const label=el('label',null,tr('Tuo työkalutiedosto','Import tool file'));label.append(input);
+   label.style.cssText='display:grid;min-width:0';
+   section.append(label,preview);
+  };
   const renderOwn=()=>{
    own.replaceChildren(button('astral-a2-create',tr('Luo uusi työkalu','Create new tool'),()=>openEditor()));
    const source=lineSource();
@@ -162,7 +206,16 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
     const entry=record.versions.at(-1);
     section.append(el('p',null,entry.name+' · '+tr('Versio ','Version ')+record.revision),
      button(null,tr('Avaa muokkauskopio: ','Open editable copy: ')+entry.name,()=>openEditor(null,null,entry)),
-     button(null,tr('Muokkaa kirjastossa: ','Edit in library: ')+entry.name,()=>openRevision(record)));
+     button(null,tr('Muokkaa kirjastossa: ','Edit in library: ')+entry.name,()=>openRevision(record)),
+     button(null,tr('Vie työkalu: ','Export tool: ')+entry.name,event=>{
+      if(!event?.isTrusted||!ownsWorkspace()||!list.contains(section))return;
+      const result=library.exportTool(project,record.id,record.revision);
+      if(!result.ok){noticeLibrary.textContent=tr('Vienti ei onnistunut. Avaa kirjasto uudelleen.','Export failed. Reopen the library.');return;}
+      const url=URL.createObjectURL(new Blob([result.data],{type:'application/json'}));
+      const link=el('a',null);link.href=url;link.download='astral-tyokalu.json';
+      section.append(link);
+      try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+     }));
     const history=el('details',null);
     history.append(el('summary',null,tr('Versiohistoria: ','Version history: ')+entry.name));
     for(const [index,version] of record.versions.entries()){
@@ -171,6 +224,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
     }
     section.append(history);
    }
+   if(stored.ok)appendTransfer(section);
    section.append(noticeLibrary);own.append(section);
   };
   renderOwn();

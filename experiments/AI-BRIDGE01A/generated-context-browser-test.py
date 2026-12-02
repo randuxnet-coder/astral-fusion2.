@@ -566,6 +566,13 @@ def library_trial(page):
     assert page.locator('#astral-a2-chain > li').count()==1
     page.locator('#astral-a2-cancel').click()
     assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
+    before_export=json.loads(page.evaluate(SNAPSHOT))
+    with page.expect_download() as downloaded:
+        page.get_by_role('button',name='Vie työkalu: '+renamed,exact=True).click()
+    exported=downloaded.value.path().read_bytes()
+    package=json.loads(exported)
+    assert package=={'format':'astral.local-tool','version':1,'versions':expected_library['entries'][0]['versions']}
+    assert json.loads(page.evaluate(SNAPSHOT))==before_export
     page.keyboard.press('Escape')
 
     assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A4 sivuprojekti',true)").get('ok')
@@ -574,13 +581,46 @@ def library_trial(page):
     open_catalog()
     expect(copy).to_have_count(0)
     expect(page.locator('#astral-a4-library')).to_contain_text('Ei tallennettuja työkaluja.')
+    target=page.evaluate(READ)['project']
+    target_key='astral.a4.tools.v1:'+target
+    before_import=json.loads(page.evaluate(SNAPSHOT))
+    file_input=page.locator('#astral-a4-import-file')
+    file_input.set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'{"project":"forged"}'})
+    expect(page.locator('#astral-a4-import-preview')).to_contain_text('Työkalutiedosto ei kelpaa.')
+    assert json.loads(page.evaluate(SNAPSHOT))==before_import
+    payload={'name':'astral-tyokalu.json','mimeType':'application/json','buffer':exported}
+    file_input.set_input_files(payload)
+    confirm_import=page.locator('#astral-a4-import-confirm')
+    expect(confirm_import).to_be_visible()
+    assert json.loads(page.evaluate(SNAPSHOT))==before_import
+    page.locator('#astral-a4-import-cancel').click()
+    expect(confirm_import).to_have_count(0)
+    assert json.loads(page.evaluate(SNAPSHOT))==before_import
+    file_input.set_input_files(payload)
+    expect(confirm_import).to_be_visible()
+    confirm_import.evaluate('(button)=>button.click()')
+    assert json.loads(page.evaluate(SNAPSHOT))==before_import
+    confirm_import.click()
+    expect(status).to_have_text('Työkalu tuotu kirjastoon.')
+    after_import=json.loads(page.evaluate(SNAPSHOT))
+    assert json.loads(after_import['local'].pop(target_key))=={'version':2,'project':target,'entries':[{'id':1,'versions':package['versions']}]}
+    assert after_import==before_import
+    expect(copy).to_be_visible()
+    saved_target=json.loads(page.evaluate(SNAPSHOT))
+    file_input.set_input_files(payload)
+    expect(confirm_import).to_be_visible()
+    confirm_import.click()
+    expect(status).to_have_text('Kirjastossa on jo samanniminen työkalu.')
+    assert json.loads(page.evaluate(SNAPSHOT))==saved_target
+    page.locator('#astral-a4-import-cancel').click()
     page.keyboard.press('Escape')
     assert page.evaluate("(id)=>AstralProjectLibraryD16ZK.open(id,true)",project).get('ok')
     page.wait_for_function(READY,timeout=45000)
     assert page.evaluate(READ)['project']==project
     open_catalog()
     expect(copy).to_be_visible()
-    print('A4 local library: explicit save, unchanged project, trusted revision, history, cancel, reopen and project isolation PASS',flush=True)
+    assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
+    print('A4 local library: revisions, export, validated preview, explicit import, duplicate, cancel, unchanged project and isolation PASS',flush=True)
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
