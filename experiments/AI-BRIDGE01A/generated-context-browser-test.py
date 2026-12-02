@@ -252,6 +252,27 @@ def committed_group_trial(page, context):
     expect(picks).to_have_count(0)
     assert page.evaluate(SNAPSHOT)==baseline
     page.keyboard.press('Escape')
+    # B2c: create a real native animation track for the group already tested.
+    animation_evidence="() => AstralAnimator.readAIAnimationEvidence()"
+    animation_key='astral.animation.scene.d05a.v1'
+    assert page.evaluate("(id)=>AstralAnimator.addExisting(id)",step['target'])
+    original_animation=page.evaluate("(key)=>localStorage.getItem(key)",animation_key)
+    assert any(e['id']==step['target'] for e in json.loads(original_animation)['entries'])
+    expected_animation={'ok':True,'project':step['project'],'animationSynchronized':True,'revision':None,'executionEnabled':False}
+    after_track=page.evaluate(SNAPSHOT)
+    assert page.evaluate(animation_evidence)==expected_animation
+    assert page.evaluate(SNAPSHOT)==after_track
+    try:
+        page.evaluate("([key,value])=>localStorage.setItem(key,value+' ')",[animation_key,original_animation])
+        mismatched=page.evaluate(SNAPSHOT)
+        result=page.evaluate(animation_evidence)
+        assert not result['ok'] and result['reason']=='animation-not-synchronized' and result['revision'] is None
+        assert page.evaluate(SNAPSHOT)==mismatched
+    finally:
+        page.evaluate("([key,value])=>localStorage.setItem(key,value)",[animation_key,original_animation])
+    assert page.evaluate(animation_evidence)==expected_animation
+    assert page.evaluate(SNAPSHOT)==after_track
+    print('B2c native animation evidence: real group track, exact serializer, mismatch rejection and no writes PASS',flush=True)
     assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A2 separate project',true)").get('ok')
     page.wait_for_function(READY)
     assert page.evaluate(READ)['project']!=step['project']

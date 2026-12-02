@@ -154,3 +154,34 @@ ${lineAnchor}
 new vm.Script(evidenceCode);
 fs.writeFileSync(engine,evidenceCode);
 console.log('B2a native geometry evidence installed; full project revision and execution remain disabled');
+// B2c: preserve the original animator save path, using its same serializer.
+// Do not use a duplicate model or infer a whole-project revision.
+const animatorPath='dist/liitutaulu/animator-d05a.js';
+const animatorSource=fs.readFileSync(animatorPath,'utf8');
+const originalAnimationSave="function save(){\n try{localStorage.setItem(KEY,JSON.stringify({version:1,entries,objects:sceneObjects.serialize(),routes:window.AstralRoutesD07a?.serialize?.()||[],timeline,circus}));}catch{}\n}";
+assert.equal(animatorSource.split(originalAnimationSave).length,2,'native animation save anchor must be unique');
+const animatorApi='window.AstralAnimator=Object.freeze({';
+assert.equal(animatorSource.split(animatorApi).length,2,'native animator API anchor must be unique');
+const animationEvidence=animatorSource.replace(originalAnimationSave,()=>`function b2cSerializeScene(){
+ return JSON.stringify({version:1,entries,objects:sceneObjects.serialize(),routes:window.AstralRoutesD07a?.serialize?.()||[],timeline,circus});
+}
+function save(){
+ try{localStorage.setItem(KEY,b2cSerializeScene());}catch{}
+}
+function b2cAnimationEvidence(){
+ const reject=reason=>Object.freeze({ok:false,reason,revision:null,executionEnabled:false});
+ try{
+  const context=window.AstralProjectLibraryD16ZK?.readAIContext?.();
+  if(!(${workspaceScope})||context?.ok!==true||enabled||playing||placementSession||placementPointer)
+   return reject('workspace-unavailable');
+  const stored=localStorage.getItem(KEY);
+  if(typeof stored!=='string'||stored.length>1700000)return reject('animation-storage-unavailable');
+  const live=b2cSerializeScene();
+  if(live!==stored)return reject('animation-not-synchronized');
+  return Object.freeze({ok:true,project:context.project,animationSynchronized:true,revision:null,executionEnabled:false});
+ }catch{return reject('animation-evidence-unavailable');}
+}`).replace(animatorApi,()=>animatorApi+'\n  readAIAnimationEvidence:b2cAnimationEvidence,');
+new vm.Script(animationEvidence);
+fs.writeFileSync(animatorPath,animationEvidence);
+console.log('B2c native animation evidence installed; original save path preserved');
+
