@@ -4212,3 +4212,45 @@ patch('d16zk-project-library.js',[
  ["motion:maintenanceMotionDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,possibleJointGeometry),","motion:maintenanceMotionDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,possibleJointGeometry),pivotTrace:maintenancePivotTraceDiff(baseline,actual,window.AstralJointD07f.describeMotionFrames,window.AstralSequencerD08b),"]
 ]);
 console.log('VIEW-LAYERS01g3d1 sampled local joint pivot comparison data; drawing and browser acceptance pending');
+
+// VIEW-LAYERS01g3d2: bounded render-only local mechanical pivot traces.
+function maintenancePivotDisplay(trace,limit=4096){
+ const segments=[],markers=[];let clipped=false;
+ const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+ for(const change of trace?.changes||[]){
+  for(const [role,row] of [['before',change.before],['after',change.after]]){
+   const points=row?.samples;if(!Array.isArray(points)||!points.length||!points.every(s=>valid(s.point)&&Number.isFinite(s.time)))continue;
+   const color=role==='before'?[.65,.68,.72]:[.20,.85,.82];
+   // Keep the entire section together or omit it rather than implying a shorter path.
+   if(segments.length+Math.max(0,points.length-1)>limit||markers.length+2>limit){clipped=true;continue;}
+   for(let i=1;i<points.length;i++){
+    const a=points[i-1].point,b=points[i].point;
+    if(Math.hypot(...b.map((v,k)=>v-a[k]))<1e-8)continue;
+    segments.push({a:a.slice(),b:a.map((v,k)=>v+(b[k]-v)*.6),color});
+   }
+   for(const i of new Set([0,points.length-1])){const s=points[i];markers.push({kind:'maintenance-pivot-sample',role,sourceId:row.sourceId,section:row.section,time:s.time,point:s.point.slice()});}
+  }
+ }
+ return {segments,markers,clipped};
+}
+{
+ const sample={sourceId:'a',section:'s',samples:[{time:0,point:[0,0,0]},{time:1,point:[1,0,0]}]};
+ const trace={changes:[{before:sample,after:{...sample,samples:[{time:0,point:[0,0,0]},{time:1,point:[0,2,0]}]}}]};
+ const copy=JSON.stringify(trace),result=maintenancePivotDisplay(trace);
+ assert.equal(result.segments.length,2);assert.equal(result.markers.length,4);
+ assert.deepEqual(result.segments[0].b,[.6,0,0]);assert.deepEqual(result.segments[1].b,[0,1.2,0]);
+ assert.equal(JSON.stringify(trace),copy);assert.ok(maintenancePivotDisplay(trace,1).clipped);
+ assert.equal(maintenancePivotDisplay(null).segments.length,0);
+ console.log('VIEW-LAYERS01g3d2 PASS local pivot dash colors, endpoints, bounds and immutability');
+}
+patch('02cz-3d.js',[
+ ["function maintenanceDeltaGeometry(rows,ghost=null,dependencies=[],motion=null){",maintenancePivotDisplay.toString()+"\nfunction maintenanceDeltaGeometry(rows,ghost=null,dependencies=[],motion=null,pivotTrace=null){"],
+ [" for(const change of motion?.changes||[]){"," const pivotDisplay=maintenancePivotDisplay(pivotTrace);\n for(const s of pivotDisplay.segments)line(s.a,s.b,s.color,.004);\n for(const m of pivotDisplay.markers){cross(m.point,m.role==='before'?[.65,.68,.72]:[.20,.85,.82]);markers.push(m);}\n for(const change of motion?.changes||[]){"],
+ ["geometry:maintenanceDeltaGeometry(record.rows,record.ghost,record.dependencies,record.motion)","geometry:maintenanceDeltaGeometry(record.rows,record.ghost,record.dependencies,record.motion,record.pivotTrace)"],
+ ["motionError:r.motion?.error||null","motionError:r.motion?.error||null,pivotTraceChanges:r.pivotTrace?.changes?.length||0,pivotTraceUnknown:r.pivotTrace?.unknown?.length||0,pivotTraceClipped:maintenancePivotDisplay(r.pivotTrace).clipped"],
+ ["maintenanceComparisonMotion:target=>","maintenanceComparisonPivotTrace:target=>viewMaintenanceCurrent(viewMaintenanceCompare[target])?JSON.parse(JSON.stringify(viewMaintenanceCompare[target].pivotTrace||null)):null,\n  maintenanceComparisonMotion:target=>"]
+]);
+patch('ui01c.js',[
+ ["+(r.motionUnknown||r.motionError?","+' · '+tr('Näytteistetyt paikalliset nivelradat: ','Sampled local joint paths: ')+r.pivotTraceChanges+(r.pivotTraceUnknown||r.pivotTraceClipped?' · '+tr('Nivelratojen vertailu osittainen','Joint path comparison partial'):'')+(r.motionUnknown||r.motionError?"]
+]);
+console.log('VIEW-LAYERS01g3d2 local mechanical pivot path overlay; interactive seeking and browser acceptance pending');
