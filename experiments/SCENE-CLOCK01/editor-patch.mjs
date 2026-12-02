@@ -3766,3 +3766,23 @@ patch('02cz-3d.js',[
  new vm.Script(source);fs.writeFileSync(file,source);
  console.log('VIEW-LAYERS01f2a PASS existing native GPU passes reused for independent auxiliary render batch and state restoration');
 }
+
+ // VIEW-LAYERS01f2b: sample the native frame once when either viewport requests
+ // motion data. Visibility, scope and draw batches stay viewport-local.
+patch('02cz-3d.js',[
+ ["const viewAuxSupported=new Set(['whole','opacity','bones','joints','magnets','explosion','dependencies','dependencyKind','dependencyDepth','explosionScope']);",
+  "const viewAuxSupported=new Set(['whole','opacity','bones','joints','magnets','motionAxes','explosion','dependencies','dependencyKind','dependencyDepth','explosionScope','plannedRoutes','actualRoutes','possibleRoutes','routeScope']);\n function viewAnyLayer(key){return !!(viewLayerFlags[key]||viewAuxLayerState.state()[key]);}\n function viewAuxChange(delta,reset=false){const prev=viewAuxLayerState.state();if(reset)viewAuxLayerState.reset();else if(!delta||Object.keys(delta).some(k=>!viewAuxSupported.has(k))||!viewAuxLayerState.set(delta))return false;\n const next=viewAuxLayerState.state();if(!viewAnyLayer('actualRoutes')){viewActualTrace.traces.clear();viewActualTrace.last=null;viewActualTrace.discontinuous=false;}\n if(!viewAnyLayer('plannedRoutes')){viewRouteCache.clear();viewRouteFrameEntries=null;}if(!viewAnyLayer('motionAxes')&&!viewAnyLayer('possibleRoutes'))viewMotionCache=null;\n viewAuxInvalidate();if(['plannedRoutes','motionAxes','possibleRoutes'].some(k=>next[k]&&!prev[k])&&window.AstralAnimationBridge?.status?.().kind==='animate')window.AstralAnimator?.refreshViewLayers?.();return true;}\n function viewRouteCounts(){return {planned:viewRouteGeometry.paths.length,plannedMarkers:viewRouteGeometry.markers.length,actual:viewActualGeometry.paths.length,possible:viewPossibleGeometry.markers.length,motion:viewMotionGeometry.markers.length};}"],
+ ["setAux:delta=>{if(!window.AstralMenuCorePilot||!delta||Object.keys(delta).some(k=>!viewAuxSupported.has(k))||!viewAuxLayerState.set(delta))return false;viewAuxInvalidate();return true;},\n  resetAux:()=>{viewAuxLayerState.reset();viewAuxInvalidate();return true;},",
+  "setAux:delta=>!!window.AstralMenuCorePilot&&viewAuxChange(delta),\n  resetAux:()=>!!window.AstralMenuCorePilot&&viewAuxChange(null,true),"],
+ ["shared:true,flags,vertices:count,faces:viewLayerNativeStats.faces","shared:true,flags,vertices:count,faces:viewLayerNativeStats.faces,routes:viewRouteCounts()"],
+ ["markers:viewAuxBatch.markers};","markers:viewAuxBatch.markers,routes:viewAuxBatch.routes};"],
+ ["markers:viewLayerGeometry.bones.length+viewLayerGeometry.joints.length+viewLayerGeometry.magnets.length};return;}","markers:viewLayerGeometry.bones.length+viewLayerGeometry.joints.length+viewLayerGeometry.magnets.length,routes:viewRouteCounts()};return;}"],
+ ["viewRouteFrameEntries=viewLayerFlags?.plannedRoutes?validEntries","viewRouteFrameEntries=viewAnyLayer('plannedRoutes')?validEntries"],
+ ["viewMotionCache=(viewLayerFlags?.motionAxes||viewLayerFlags?.possibleRoutes)?new Map():null;","viewMotionCache=(viewAnyLayer('motionAxes')||viewAnyLayer('possibleRoutes'))?new Map():null;"],
+ ["if(!viewLayerFlags.motionAxes&&!possibleRoutes)viewMotionCache=null;","if(!viewAnyLayer('motionAxes')&&!viewAnyLayer('possibleRoutes'))viewMotionCache=null;"],
+ ["if(!actualRoutes){viewActualTrace.traces.clear();","if(!viewAnyLayer('actualRoutes')){viewActualTrace.traces.clear();"],
+ ["if(!plannedRoutes){viewRouteCache.clear();viewRouteFrameEntries=null;}","if(!viewAnyLayer('plannedRoutes')){viewRouteCache.clear();viewRouteFrameEntries=null;}"],
+ ["if(viewLayerFlags?.actualRoutes){const scene=window.AstralAnimator","if(viewAnyLayer('actualRoutes')){const scene=window.AstralAnimator"],
+ ["if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes||viewLayerFlags?.actualRoutes||viewLayerFlags?.possibleRoutes) {buildGeometry();schedule();}","if(viewLayerFlags?.explosion>0||viewAuxLayerState.state().explosion>0||viewAnyLayer('plannedRoutes')||viewAnyLayer('actualRoutes')||viewAnyLayer('possibleRoutes')) {buildGeometry();schedule();}"]
+]);
+console.log('VIEW-LAYERS01f2b native shared motion sampling demand and independent route batches wired; browser acceptance pending');
