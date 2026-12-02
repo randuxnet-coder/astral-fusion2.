@@ -399,6 +399,89 @@ def assembly_trial(page, context):
     expect(catalog).to_be_hidden()
     assert page.evaluate(SNAPSHOT)==before
     print('A3 named parameters, dependency, native ghost preview, cleanup and unchanged project PASS',flush=True)
+    # Prove the native transaction through the user's confirmation button.
+    undo = "() => AstralBoard3D.getStatus().undoCount"
+    redo = "() => AstralBoard3D.getStatus().redoCount"
+    stored = "() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
+    initial=page.evaluate(stored)
+    steps=page.evaluate(undo)
+    edit.click()
+    catalog.click()
+    page.get_by_role('button',name='Muokkaa: Yhdistelmä').click()
+    apply_button=page.locator('#astral-a3-confirm')
+    expect(apply_button).to_be_disabled()
+    button.click()
+    expect(apply_button).to_be_enabled()
+    apply_button.evaluate('(button)=>button.click()')
+    assert page.evaluate(stored)==initial and page.evaluate(undo)==steps
+    assert page.evaluate(ghost)==2
+
+    # A real native undo removes the second source while the preview is open.
+    assert page.evaluate("AstralShortcutNativeD14M.undo()")
+    stale=page.evaluate(SNAPSHOT)
+    stale_steps=page.evaluate(undo),page.evaluate(redo)
+    apply_button.click()
+    expect(page.get_by_text('Esikatselu on vanhentunut.',exact=False)).to_be_visible()
+    assert page.evaluate(SNAPSHOT)==stale and (page.evaluate(undo),page.evaluate(redo))==stale_steps
+    assert page.evaluate(ghost)==0
+    assert page.evaluate("AstralShortcutNativeD14M.redo()")
+    assert page.evaluate(stored)==initial and page.evaluate(undo)==steps
+
+    # Fail the existing local document's atomic setItem, never another key.
+    page.evaluate('''() => {
+      const original=Storage.prototype.setItem;
+      const scopedKey='__astral.menuCore01.preview.v1:local:astral.3d.draft.02cl.v1';
+      window.AstralTestSaveAttempts=0;
+      window.restoreAstralTestStorage=()=>{Storage.prototype.setItem=original;delete window.restoreAstralTestStorage;delete window.AstralTestSaveAttempts};
+      Storage.prototype.setItem=function(k,v){
+       if(k===scopedKey){window.AstralTestSaveAttempts++;throw new DOMException('test storage quota','QuotaExceededError');}
+       return original.call(this,k,v);
+      };
+    }''')
+    unchanged=page.evaluate(SNAPSHOT)
+    try:
+        button.click()
+        apply_button.click()
+        expect(page.get_by_text('Tallennus epäonnistui. Taulu ei muuttunut.')).to_be_visible()
+        assert page.evaluate('AstralTestSaveAttempts')==1
+        assert page.evaluate(SNAPSHOT)==unchanged
+        assert page.evaluate(undo)==steps and page.evaluate(redo)==0 and page.evaluate(ghost)==0
+    finally:
+        page.evaluate("restoreAstralTestStorage()")
+
+    button.click()
+    apply_button.click()
+    expect(page.get_by_text('Yhdistelmä lisätty. Kumoa poistaa molemmat viivat.')).to_be_visible()
+    added=page.evaluate(stored)
+    assert added[:2]==initial and len(added)==4
+    a,b=initial[0]['points']; c,d=initial[1]['points']
+    linked=[a[i]+(b[i]-a[i])*1.5 for i in range(3)]
+    end=[linked[i]+d[i]-c[i] for i in range(3)]
+    assert all(abs(got-want)<1e-8 for p,q in zip(added[2]['points'],[a,linked]) for got,want in zip(p,q))
+    assert all(abs(got-want)<1e-8 for p,q in zip(added[3]['points'],[linked,end]) for got,want in zip(p,q))
+    assert len({stroke['_b13cUID'] for stroke in added})==4
+    assert page.evaluate(undo)==steps+1 and page.evaluate(ghost)==0
+    expect(apply_button).to_be_disabled()
+    page.keyboard.press('Escape')
+    command('undo')
+    assert page.evaluate(stored)==initial and page.evaluate(undo)==steps
+    command('redo')
+    assert page.evaluate(stored)==added and page.evaluate(undo)==steps+1
+
+    # A previous project's preview cannot be confirmed after a project switch.
+    edit.click()
+    catalog.click()
+    page.get_by_role('button',name='Muokkaa: Yhdistelmä').click()
+    button.click()
+    assert page.evaluate(ghost)==2
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('A3 jaettu eristyskoe',true)").get('ok')
+    page.wait_for_function(READY,timeout=45000)
+    empty=page.evaluate(SNAPSHOT)
+    if apply_button.is_visible() and apply_button.is_enabled():
+        apply_button.click()
+    assert page.evaluate(SNAPSHOT)==empty and page.evaluate(stored)==[] and page.evaluate(ghost)==0
+    print('A3 native confirm: exact preview, one undo/redo, failed save and stale/project rejection PASS',flush=True)
+
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])

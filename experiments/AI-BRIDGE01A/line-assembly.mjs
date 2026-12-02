@@ -38,7 +38,7 @@ export function previewLineAssembly(draft,context){
  return Object.freeze({ok:true,segments:Object.freeze([...planned.values()])});
 }
 
-export function renderLineAssembly({el,button,tr,step,sources,preview,showOnBoard,clearOnBoard,update}){
+export function renderLineAssembly({el,button,tr,step,sources,preview,showOnBoard,clearOnBoard,confirmOnBoard,update}){
  const section=el('section',null);
  section.append(el('p',null,tr('XYZ-yhteenveto. Ei piirrä tai muuta taulua.','XYZ summary. Does not draw or change the board.')));
  const summary=el('p','astral-a3-summary');summary.setAttribute('role','status');
@@ -46,17 +46,27 @@ export function renderLineAssembly({el,button,tr,step,sources,preview,showOnBoar
  let current=step;
  const show=button('astral-a3-preview',tr('Näytä 3D-esikatselu','Show 3D preview'),event=>{
   const shown=showOnBoard(event,current);
+  commit.disabled=!shown;
   feedback.textContent=shown?tr('Esikatselu näkyy taululla. Mitään ei tallenneta.','Preview is visible on the board. Nothing is saved.'):
    tr('Esikatselu ei ole käytettävissä. Tarkista lähdeviivat.','Preview unavailable. Check the source lines.');
  });
+ const commit=button('astral-a3-confirm',tr('Vahvista taululle','Confirm on the board'),event=>{
+  const result=confirmOnBoard(event);
+  if(!event.isTrusted)return;
+  commit.disabled=true;
+  feedback.textContent=result==='ok'?tr('Yhdistelmä lisätty. Kumoa poistaa molemmat viivat.','Assembly added. Undo removes both lines.'):
+   result==='storage'?tr('Tallennus epäonnistui. Taulu ei muuttunut.','Save failed. The board did not change.'):
+   tr('Esikatselu on vanhentunut. Tarkista lähdeviivat.','The preview is stale. Check the source lines.');
+ });
+ commit.disabled=true;
  const cancel=button('astral-a3-cancel-preview',tr('Sulje 3D-esikatselu','Close 3D preview'),()=>{
-  clearOnBoard();feedback.textContent='';
+  clearOnBoard();feedback.textContent='';commit.disabled=true;
  });
  const items=step.items.map(item=>({...item,parameter:{...item.parameter}}));
  const publish=()=>{
   const next=Object.freeze({...step,items:Object.freeze(items.map(item=>
    Object.freeze({...item,parameter:Object.freeze({...item.parameter})})))});
-  clearOnBoard();feedback.textContent='';current=next;
+  clearOnBoard();feedback.textContent='';commit.disabled=true;current=next;
   const result=preview(next);
   show.disabled=!result.ok;
   const number=new Intl.NumberFormat(undefined,{maximumFractionDigits:4});
@@ -100,7 +110,7 @@ export function renderLineAssembly({el,button,tr,step,sources,preview,showOnBoar
  dep.value=items[1].after??'';
  dep.onchange=()=>{items[1].after=dep.value||null;publish();};
  depLabel.style.cssText='display:grid;min-width:0';
- depLabel.append(dep);section.append(depLabel,summary,show,cancel,feedback);
+ depLabel.append(dep);section.append(depLabel,summary,show,commit,cancel,feedback);
  publish();
  return section;
 }

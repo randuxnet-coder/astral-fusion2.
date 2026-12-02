@@ -98,6 +98,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
    if(assembly)item.append(renderLineAssembly({el,button,tr,step:id,sources:assemblySources,preview:previewAssembly,
     showOnBoard:(event,step)=>window.AstralChalkboardXYZ3D?.previewLineAssembly?.(event,step),
     clearOnBoard:()=>window.AstralChalkboardXYZ3D?.cancelLineAssemblyPreview?.(),
+    confirmOnBoard:event=>window.AstralChalkboardXYZ3D?.confirmLineAssembly?.(event),
     update:next=>{working.steps[index]=next;checkConfirm();}}));
    const up=button(null,tr('Ylös','Up'),()=>{
     if(index>0)[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];
