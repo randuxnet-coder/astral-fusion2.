@@ -11,17 +11,22 @@ function openEditor({prefix,route,draft,name}) {
   // This namespace starts from current model data and needs neither migration.
   localStorage.setItem('astral.liitutaulu.b6.testclean.v1','1');
   localStorage.setItem('astral.liitutaulu.b13c7.testclean.v1','1');
+  // Arm the existing legacy startup protection before writing any model data.
+  sessionStorage.setItem('astral.k04w.desk-started.v1','1');
+  sessionStorage.setItem('astral.k04h.open3d.once','1');
   const key = 'astral.3d.draft.02cl.v1';
-  if (localStorage.getItem(key)===null) localStorage.setItem(key,JSON.stringify(draft));
-  // This is an explicitly selected, named model working copy, not a new
-  // empty project. Keep its identity and draft across reload in the same scope.
   const identityKey='astral.menuCore02.activeProject.v1';
-  if(localStorage.getItem(identityKey)===null) localStorage.setItem(identityKey,JSON.stringify({id:crypto.randomUUID(),name}));
+  // Same non-security local project ID convention as the existing project
+  // library; also works in contexts where crypto.randomUUID is unavailable.
+  if(localStorage.getItem(identityKey)===null){
+    const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+    localStorage.setItem(identityKey,JSON.stringify({id,name}));
+  }
+  if (localStorage.getItem(key)===null) localStorage.setItem(key,JSON.stringify(draft));
+  // Query normalization is useful but cannot be allowed to interrupt seeding.
   const url=new URL(location.href);
   url.searchParams.set('view','3d');
   url.searchParams.set('menuCore','1');
   url.searchParams.set('menuSkin','1');
-  history.replaceState(history.state,'',url);
-  sessionStorage.setItem('astral.k04w.desk-started.v1','1');
-  sessionStorage.setItem('astral.k04h.open3d.once','1');
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
 }

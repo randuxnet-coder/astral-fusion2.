@@ -11,6 +11,8 @@ try{
  await page.addInitScript(()=>{
    if(!location.pathname.startsWith('/liitutaulu/recovery410-'))return;
    const trace=[];window.__recovery410DraftTrace=trace;
+   // Model boot must work even when secure-context UUID generation is absent.
+   Object.defineProperty(crypto,'randomUUID',{value:undefined,configurable:true});
    const summarize=v=>{try{const d=JSON.parse(v);return {total:d?.strokes?.length??null,sectors:d?.strokes?.filter(p=>p.printSector).length??null,puppet:d?.strokes?.filter(p=>p.puppetPart).length??null,first:d?.strokes?.[0]?.sourceId??null};}catch{return null;}};
    const relevant=k=>String(k).startsWith('__astral.recovery410.')&&(String(k).endsWith('astral.3d.draft.02cl.v1')||String(k).endsWith('astral.menuCore02.activeProject.v1')||String(k).endsWith('astral.k04w.desk-started.v1')||String(k).endsWith('testclean.v1'));
    const record=(op,k,v)=>{if(relevant(k)&&trace.length<50)trace.push({op,key:String(k),value:String(k).endsWith('draft.02cl.v1')?summarize(v):String(v).slice(0,120),stack:new Error().stack?.split('\n').slice(2,7).join(' | ')});};
@@ -66,6 +68,9 @@ try{
    const detail=await page.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k)||'null'),s=window.AstralBoard3D?.getStatus?.();return {total:d?.strokes?.length,live:s?.strokes,loaded:s?.loaded,identity:window.AstralProjectLibraryD16ZK?.working?.(),first:d?.strokes?.[0]?{sourceId:d.strokes[0].sourceId,printSector:d.strokes[0].printSector,keys:Object.keys(d.strokes[0])}:null,trace:window.__recovery410DraftTrace};},key);
    if(model.count!==counts[i]||detail.total!==detail.live||model.identity?.name!==name)console.error('RECOVERY410 DRAFT DIAGNOSTIC',JSON.stringify({name,expected:counts[i],model,detail}));
    assert.equal(model.count,counts[i]);assert.equal(detail.total,detail.live);assert.equal(model.identity.name,name);
+   assert.deepEqual(detail.identity,model.identity);
+   assert.ok(detail.trace.some(x=>x.op==='set'&&x.key.endsWith('desk-started.v1')),'boot guard trace');
+   assert.ok(!detail.trace.some(x=>x.key?.endsWith('draft.02cl.v1')&&x.value?.total===0),'no startup write of empty geometry');
    if(i===0){
     await page.reload();
     await page.waitForFunction(()=>window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active,null,{timeout:45000});
