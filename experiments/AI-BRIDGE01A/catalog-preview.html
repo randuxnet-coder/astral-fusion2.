@@ -22,11 +22,23 @@ function render(){
  $('search').placeholder=tr('Etsi työkaluja…','Search tools…');$('search').setAttribute('aria-label',$('search').placeholder);$('groups').setAttribute('aria-label',tr('Työkaluryhmät','Tool groups'));$('create').textContent=tr('Luo uusi työkalu (A2)','Create tool (A2)');
  $('listTitle').textContent=tr('Työkalut','Tools');$('detailTitle').textContent=tr('Työkalun tiedot','Tool details');$('favTitle').textContent=tr('Suosikkien luonnos','Draft favorites');$('favNote').textContent=tr('Vain tässä testinäkymässä, ei oikeassa työkalupalkissa eikä pysyvää tallennusta.','Only in this preview, not in the real toolbar or persistent storage.');
  $('groups').replaceChildren(...c.categories().map(g=>button(g.label,()=>{c.setCategory(g.id);render();},g.id===state.category)));
- $('count').textContent=rows.length+' '+tr('työkalukuvausta','tool descriptions');
+ $('count').textContent=rows.filter(r=>r.status==='internal-menu-descriptor').length+' '+tr('valikkokuvausta','menu descriptions')+' · '+rows.filter(r=>r.status==='draft-validation-only').length+' '+tr('parametriluonnosta','parameter drafts');
  $('tools').replaceChildren(...rows.map(r=>button(r.label[state.lang],()=>{c.select(r.id);render();},r.id===state.selected)));
  if(!rows.length)$('tools').textContent=state.category==='own'?tr('Omien työkalujen editori tulee vaiheessa A2.','Custom tool editor is planned for A2.'):tr('Ei hakutuloksia.','No results.');
  $('details').replaceChildren();$('favorite').hidden=!detail;
- if(detail){for(const line of [detail.label[state.lang],detail.id,tr('Sisäinen valikkokuvaus. Natiivikutsu ja parametrit vielä varmentamatta.','Internal menu description. Native call and parameters not yet verified.'),tr('Esikatselu ja käyttöohje: avoin.','Preview and instructions: pending.')]){const p=document.createElement('p');p.textContent=line;$('details').append(p);}
+ if(detail){const isDraft=detail.status==='draft-validation-only';for(const line of [detail.label[state.lang],detail.id,isDraft?tr('Parametriluonnos – ei suoritettavissa.','Parameter draft – not executable.'):tr('Sisäinen valikkokuvaus. Natiivikutsu ja parametrit vielä varmentamatta.','Internal menu description. Native call and parameters not yet verified.'),tr('Esikatselu ja käyttöohje: avoin.','Preview and instructions: pending.')]){const p=document.createElement('p');p.textContent=line;$('details').append(p);}
+ if(isDraft){
+  const list=document.createElement('dl');list.id='parameter-fields';
+  for(const [key,f] of Object.entries(detail.parameters)){
+   const title=document.createElement('dt');title.textContent=f.label[state.lang];list.append(title);
+   const desc=document.createElement('dd');desc.dataset.field=key;
+   const targets={group:tr('Ryhmä','Group'),actor:tr('Hahmo','Actor'),part:tr('Osa','Part')};
+   const shapes={line:tr('Viiva','Line'),circle:tr('Ympyrä','Circle'),plane:tr('Taso','Plane'),cube:tr('Kuutio','Cube'),sphere:tr('Pallo','Sphere'),cylinder:tr('Sylinteri','Cylinder'),cone:tr('Kartio','Cone')};
+   desc.textContent=f.type==='enum'?f.values.map(v=>v===null?tr('Ei akselirajausta','No axis restriction'):v==='native-xyz'?tr('Natiivi XYZ','Native XYZ'):(shapes[v]||v)).join(', '):f.type==='number'?`${f.min} … ${f.max}`:f.type==='target'?tr('Pysyvä kohdeviite: ','Persistent target reference: ')+targets[f.targetType]:f.type==='xyz-list'?`${f.minItems}–${f.maxItems} XYZ; ${f.min} … ${f.max}; `+tr('vähimmäisväli ','minimum spacing ')+f.minDistance:f.type==='key-list'?`${f.minItems}–${f.maxItems}; ${f.timeMin}–${f.timeMax} s; ${f.angleMin} … ${f.angleMax}°`:tr('Kyllä / ei','Yes / no');
+   list.append(desc);
+  }
+  $('details').append(list);
+ }
  $('favorite').textContent=fav.includes(detail.id)?tr('Poista suosikkiluonnoksesta','Remove draft favorite'):tr('Lisää suosikkiluonnokseen','Add draft favorite');
  $('favorite').onclick=()=>{if(fav.includes(detail.id))c.removeDraftFavorite(detail.id);else c.addDraftFavorite(detail.id);render();};
  }else $('details').textContent=tr('Valitse työkalu luettelosta.','Select a tool from the list.');
