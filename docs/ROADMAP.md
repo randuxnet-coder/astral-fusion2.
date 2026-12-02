@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.48 · 02.12.2026
+Versio 3.49 · 02.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
@@ -35,6 +35,8 @@ Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JO
 ## 2. Nykyinen tilanne
 
 ### PHONE-QA01 – käyttäjän hyväksymä välttämätön korjaus ennen AI-liitäntää (02.12.2026)
+
+**PHONE-QA01 – käyttäjän fyysinen hyväksyntä ja hotfix 02.12.2026 klo 17.33 (Suomi):** käyttäjän kuvassa testijulkaisu astral-fusion2-alfa-kwzstorvk-randuxnet-4977.vercel.app, Liitutaulu avautuu ja tilarivillä näkyy oikea ALFA 7d0079f7. Käyttäjä ilmoitti toimivan riittävän hyvin ja hyväksyi hotfixin loppukäyttäjille. Preview dpl_5aD2Ha88sSEJ3racnYpP545STste READY, CI 46914285279 SUCCESS tarkalle SHA:lle 7d0079f70685d897c2008c89d3cbcb1a8e18966c. Vercelistä varmistettu ennen muutosta tuotantoalias dpl_7YUgmMUzPTm9MPDQ2qVBdwgBSd1P / 2459e014 READY (palautuspiste). Samasta hyväksytystä SHA:sta käynnistetty [tuotantorakennus dpl_D5ij2nvRPA8PpFY7zwWKHFQ7KpQw](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/dpl_D5ij2nvRPA8PpFY7zwWKHFQ7KpQw), target production, INITIALIZING. Ainoastaan kyseisen deploymentin tarkkaan SHA:han rajattu build-ehto; ei projektin asetusten eikä reitityssääntöjen muutosta. Seuraava READY ja pysyvän aliaksen SHA/ajettava 3D-JS-tunniste sekä julkisten reittien regressiovarmennus. Ei väitettä koko T3-/selainvertailun tai tallenteiden fyysisestä hyväksynnästä. Ei uusia koodimuutoksia. AI-BRIDGE01A1 jatkuu tuotantovarmennuksen jälkeen aiemmasta vihreästä d3eae171; täysi diagnostiikka ASETUKSET01:ssa.
 
 **PHONE-QA01 – jatkovarmennus 02.12.2026:** [CI 46914285279](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46914285279) SUCCESS, job 143577841129, tarkka SHA 7d0079f70685d897c2008c89d3cbcb1a8e18966c. Eristetty malli-/tallennustesti ja koko editorin rakennus- ja reittitestivaihe SUCCESS. Ei uutta CI-ajoa. Tuotantoalias tarkistettu edelleen dpl_7YUgmMUzPTm9MPDQ2qVBdwgBSd1P. Samasta SHA:sta luotu erillinen preview [dpl_5aD2Ha88sSEJ3racnYpP545STste](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/dpl_5aD2Ha88sSEJ3racnYpP545STste), https://astral-fusion2-alfa-kwzstorvk-randuxnet-4977.vercel.app/, INITIALIZING, target null; vain deployment-kohtainen tarkkaan haaraan/SHA:han rajattu build-ehto. Ei tuotantopromootiota. Seuraava READY ja ajettavan 3D-JS:n tunniste, sitten kontrolloitu fyysinen selainvertailu ja tallenteiden säilyminen. Ei väitettä fyysisestä hyväksynnästä tai kuvan eron juurisyystä.
 
