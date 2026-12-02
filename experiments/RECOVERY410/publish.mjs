@@ -33,3 +33,16 @@ for (const [route,title,views] of models) {
     fs.writeFileSync('dist/liitutaulu/recovery410-'+id+'.html','<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+label+'</title><p role="status">Avataan liitutaulua…</p><script>'+guard.replace(namespace,prefix)+'</script><script>('+bootstrap+')('+config+').catch(()=>{document.querySelector("[role=status]").textContent="Mallia ei voitu avata.";});</script></html>');
   }
 }
+
+ // MENU-ROUTE regression: use the already approved unified shell for dry-site
+ // preview entry points, not the historical multi-menu path. Late in the build
+ // so all existing ALFA03/SEIKKAILU build assertions stay unchanged.
+ const oldTerrain='/liitutaulu/?terrain02=1&amp;view=3d';
+ const newTerrain=oldTerrain+'&amp;menuCore=1&amp;menuSkin=1';
+ for(const path of ['dist/index.html','dist/aloita/index.html','dist/observatorio/index.html','dist/observatorio/en.html']){
+   const html=read(path);
+   const needle='href="'+oldTerrain+'"';
+   assert.equal(html.split(needle).length,2,'canonical terrain link: '+path);
+   fs.writeFileSync(path,html.replace(needle,'href="'+newTerrain+'"'));
+ }
+ console.log('RECOVERY410 MENU-ROUTE: four dry-site entry links use existing unified menu.');
