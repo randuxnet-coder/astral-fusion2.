@@ -1977,16 +1977,21 @@ def exercise_approved_skin(context, asset):
           }return false;
         }""",timeout=7000).json_value()
         assert probe.evaluate("AstralBoard3D.getStatus().camera")==aux_camera
+        # RELEASE-USER01: advanced auxiliary guide interaction is deferred.
+        # Keep the actual auxiliary render/fit test above and prove a tap does
+        # not change the native playhead or open the deferred guide panel.
+        time_before_aux=probe.evaluate("AstralAnimator.scene().time")
         probe.touchscreen.tap(aux_hit["x"],aux_hit["y"])
-        probe.wait_for_function("document.getElementById('menu-core01-panel').open && AstralViewLayers01.guideChoicesAux().length>0",timeout=7000)
-        assert probe.locator("#menu-core02-view-target").input_value()=="aux"
-        aux_choices=probe.evaluate("AstralViewLayers01.guideChoicesAux()")
-        assert aux_hit["id"] in [m["id"] for m in aux_choices],(aux_hit,aux_choices)
-        if len(aux_choices)>1:
-            probe.locator("#menu-core02-guide-choice").select_option(aux_hit["id"])
-        assert probe.evaluate("AstralViewLayers01.selectedGuideAux().id")==aux_hit["id"]
-        assert abs(probe.evaluate("AstralAnimator.scene().time")-aux_hit["time"])<1e-7
-        same_point(body_center(),aux_hit["point"])
+        probe.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        assert probe.evaluate("AstralViewLayers01.guideChoicesAux()")==[]
+        assert probe.evaluate("AstralViewLayers01.selectedGuideAux()") is None
+        assert not probe.evaluate("AstralViewLayers01.seekGuideAux()")
+        assert probe.evaluate("AstralAnimator.scene().time")==time_before_aux
+        assert not probe.evaluate("document.getElementById('menu-core01-panel').open")
+        probe.locator("#menu-core02-views").click()
+        probe.locator("#menu-core02-view-target").select_option("aux")
+        assert probe.locator("[data-view-layer='interactiveGuides']").count()==0
+        assert probe.locator("#menu-core02-maintenance-comparison").count()==0
         assert probe.evaluate("AstralViewLayers01.viewportState('main')")==aux_main
         assert probe.evaluate("AstralBoard3D.getStatus().camera")==aux_camera
         assert probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")==route_snapshot
@@ -1994,7 +1999,7 @@ def exercise_approved_skin(context, asset):
         probe.locator("#menu-core02-view-target").select_option("main")
         probe.locator("#menu-core02-views").click()
         assert probe.evaluate("AstralMiniView01.toggle(false)")
-        print("VIEW-LAYERS01f4c PASS actual auxiliary route fit, touch, shared native playhead, exact main camera/project and reset",flush=True)
+        print("RELEASE-USER01 PASS auxiliary route fit retained; deferred auxiliary guide touch/seek disabled, main camera/project and reset retained",flush=True)
         # VIEW-LAYERS01e4b: actual native playback, not synthetic samples or direct layer injection.
         probe.locator("#astral-anim-stop").click()
         trace_snapshot=probe.evaluate("AstralProjectLibraryD16ZK.snapshot()")
