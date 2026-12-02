@@ -233,7 +233,7 @@ export function listParameterIssue(field,values){
   return null;
 }
 
-export function validateDraft(raw, context) {
+export function validateDraft(raw, context, {nativeRevision=false}={}) {
   // Draft data-only prototype: nothing is executed or persisted.
   const fail=reason=>({ok:false,reason,executionEnabled:false});
   const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -241,8 +241,9 @@ export function validateDraft(raw, context) {
   const id=v=>typeof v==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(v)&&!["constructor","prototype","__proto__"].includes(v);
   const number=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
   if(typeof raw!=="string"||raw.length>65536)return fail("input-size");
+  const revisionValid=v=>nativeRevision?typeof v==='string'&&/^native-packet-1:[0-9a-f]{64}$/.test(v):Number.isSafeInteger(v)&&v>=0;
   let d;try{d=JSON.parse(raw);}catch{return fail("invalid-json");}
-  if(!exact(d,["schema","project","revision","steps"])||d.schema!=="astral.tool.draft.0.1"||!id(d.project)||!Number.isSafeInteger(d.revision)||d.revision<0||!Array.isArray(d.steps)||d.steps.length<1||d.steps.length>32)return fail("package");
+  if(!exact(d,["schema","project","revision","steps"])||d.schema!=="astral.tool.draft.0.1"||!id(d.project)||!revisionValid(d.revision)||!Array.isArray(d.steps)||d.steps.length<1||d.steps.length>32)return fail("package");
   if(!exact(context,["project","revision","targets"])||d.project!==context.project||d.revision!==context.revision||!Array.isArray(context.targets)||context.targets.length>2048)return fail("project-revision");
   const targets=new Map();
   for(const t of context.targets){

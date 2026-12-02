@@ -464,6 +464,102 @@ def workspace_revision_trial(page, context):
     stale(reopened)
     print('B2e native packet revision: unchanged reads, real edit/Undo/Redo, reopened and switched projects, stale revisions rejected, no execution PASS',flush=True)
 
+def cube_command_trial(page, context):
+    edit=page.locator('#menu-core01-bar [data-root="edit"]')
+    def command(name):
+        edit.click()
+        page.locator('[data-command="edit.' + name + '"]').click()
+    def open_trial():
+        edit.click()
+        page.locator('#astral-b3-open').click()
+    draw_native_line(page,context,command,1)
+    open_trial()
+    preview=page.locator('#astral-b3-preview')
+    example=page.locator('#astral-b3-example')
+    apply_button=page.locator('#astral-b3-confirm')
+    cancel=page.locator('#astral-b3-cancel')
+    field=page.locator('#astral-b3-packet')
+    status=page.locator('#astral-b3-status')
+    ghost='AstralChalkboardXYZ3D.aiShapePreviewCount()'
+    counts="() => {const s=AstralBoard3D.getStatus(); return [s.undoCount,s.redoCount];}"
+    strokes="() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
+    initial=page.evaluate(strokes)
+    baseline=page.evaluate(SNAPSHOT)
+    before=page.evaluate(counts)
+    def draft():
+        example.click()
+        expect(status).to_contain_text('Luonnos valmis')
+        return field.input_value()
+    def show():
+        preview.click()
+        expect(status).to_contain_text('Kuutio näkyy 3D-esikatseluna')
+        expect(apply_button).to_be_enabled()
+        assert page.evaluate(ghost)==1
+    expect(apply_button).to_be_disabled()
+    valid=draft()
+    wrong=json.loads(valid)
+    wrong['steps'][0]['params']['kind']='sphere'
+    field.fill(json.dumps(wrong))
+    preview.click()
+    expect(status).to_contain_text('Esikatselu estettiin')
+    expect(apply_button).to_be_disabled()
+    assert page.evaluate(ghost)==0 and page.evaluate(SNAPSHOT)==baseline
+    field.fill(valid)
+    show()
+    apply_button.evaluate('(button)=>button.click()')
+    assert page.evaluate(strokes)==initial and page.evaluate(counts)==before
+    assert page.evaluate(ghost)==1
+    cancel.click()
+    assert page.evaluate(ghost)==0 and page.evaluate(SNAPSHOT)==baseline
+    # Cancel returns to the same Edit root, not a second dialog.
+    page.locator('#astral-b3-open').click()
+    field.fill(valid)
+    show()
+    assert page.evaluate("AstralShortcutNativeD14M.undo()")
+    stale=page.evaluate(SNAPSHOT)
+    stale_steps=page.evaluate(counts)
+    apply_button.click()
+    expect(status).to_contain_text('Luonnos ei ole enää käytettävissä')
+    assert page.evaluate(SNAPSHOT)==stale and page.evaluate(counts)==stale_steps
+    assert page.evaluate(ghost)==0
+    assert page.evaluate("AstralShortcutNativeD14M.redo()")
+    assert page.evaluate(strokes)==initial
+    draft()
+    show()
+    unchanged=page.evaluate(SNAPSHOT)
+    page.evaluate("""() => {
+      const original=Storage.prototype.setItem;
+      const key='__astral.menuCore01.preview.v1:local:astral.3d.draft.02cl.v1';
+      window.astralCubeWrites=0;
+      window.restoreAstralCubeStorage=()=>{Storage.prototype.setItem=original;delete window.restoreAstralCubeStorage;delete window.astralCubeWrites;};
+      Storage.prototype.setItem=function(k,v){
+       if(k===key){window.astralCubeWrites++;throw new DOMException('test storage quota','QuotaExceededError');}
+       return original.call(this,k,v);
+      };
+    }""")
+    try:
+        apply_button.click()
+        expect(status).to_contain_text('Tallennus epäonnistui')
+        assert page.evaluate('astralCubeWrites')==1
+        assert page.evaluate(SNAPSHOT)==unchanged and page.evaluate(counts)==before
+        assert page.evaluate(ghost)==0
+    finally:
+        page.evaluate('restoreAstralCubeStorage()')
+    show()
+    apply_button.click()
+    expect(status).to_contain_text('Kuutio lisätty')
+    added=page.evaluate(strokes)
+    assert added[:1]==initial and len(added)==2
+    cube=added[-1]
+    assert cube['shape']=='cube' and len(cube['points'])==8 and len(cube['edges'])==12
+    assert all(len(point)==3 for point in cube['points']) and cube['_b13c7']['anchors']
+    assert page.evaluate(counts)==[before[0]+1,0] and page.evaluate(ghost)==0
+    assert page.evaluate("AstralShortcutNativeD14M.undo()")
+    assert page.evaluate(strokes)==initial
+    assert page.evaluate("AstralShortcutNativeD14M.redo()")
+    assert page.evaluate(strokes)==added
+    print('B3 local cube: native XYZ preview, explicit confirmation, cancel/stale/save failure, one atomic undo/redo PASS',flush=True)
+
 def transform_trial(page):
     page.locator('[data-tool-id="group.transform"]').tap()
     summary=page.locator('#astral-a1-summary')
@@ -1024,6 +1120,15 @@ with sync_playwright() as p:
     page.wait_for_function(READY,timeout=45000)
     workspace_revision_trial(page,revision)
     revision.close()
+    cube=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
+    cube.route("**/*",asset)
+    page=cube.new_page()
+    page.goto(BASE,wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('B3 eristyskoe',true)").get("ok")
+    page.wait_for_function(READY,timeout=45000)
+    cube_command_trial(page,cube)
+    cube.close()
     assembly=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
     assembly.route("**/*",asset)
     page=assembly.new_page()

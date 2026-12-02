@@ -2,6 +2,7 @@
 // Install one synchronous reader inside the native project-library closure.
 import fs from 'node:fs';
 import {installLineAssemblyPreview} from './line-assembly-preview.mjs';
+import {installShapeCommand,shapeCommandMenu} from './native-shape-command.mjs';
 import {installTransformCapture} from './transform-capture.mjs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -37,7 +38,7 @@ const projectEvidence=`...(()=>{
   'astral.native-packet-revision.1',lifetime,project,doc.schema,doc.registryVersion,doc.state,doc.resources
  ]);
  const asHex=value=>Array.from(new Uint8Array(value),x=>x.toString(16).padStart(2,'0')).join('');
- async function probe(includeAnimation,withRevision=false){
+ async function probe(includeAnimation,withRevision=false,guard=null){
   const capture=()=>{
    const context=read();
    if(context?.ok!==true)return reject(context?.reason||'workspace-unavailable');
@@ -64,6 +65,8 @@ const projectEvidence=`...(()=>{
    // and 3MF resources, without writing or creating a project revision.
    const validated=await make(workingProject()?.name);
    if(JSON.stringify(validated.state)!==first.state)return reject('project-state-changed');
+   if(guard&&(validated.resources.assembly.length||Object.keys(validated.resources.threeMF).length))
+    return reject('workspace-resources-unsupported');
    let revision=null, material=null;
    if(withRevision){
     material=revisionInput(validated,first.project,lifetime);
@@ -85,20 +88,28 @@ const projectEvidence=`...(()=>{
     const resources=projectStorage.dependencies(validated.state,{assembly:validated.resources.assembly},true);
     if(revisionInput({...validated,resources},first.project,lifetime)!==material)return reject('project-state-changed');
    }
+   if(guard){
+    if(first.project!==guard.project||revision!==guard.revision)return reject('stale-workspace-revision');
+    // No yield between final native state check and the event-gated write.
+    return Object.freeze({ok:true,result:guard.apply()});
+   }
    return Object.freeze({ok:true,project:first.project,geometrySynchronized:true,
     registeredPacketValidated:true,maintenanceClear:true,...(includeAnimation?{animationSynchronized:true}:{}),
     ...(withRevision?{revisionScope:'native-project-packet'}:{}),revision,executionEnabled:false});
   }catch{return reject('project-evidence-unavailable');}
  }
+ const revisionPair=(project,revision)=>typeof project==='string'&&/^[a-z0-9-]{5,44}$/.test(project)&&
+     typeof revision==='string'&&/^native-packet-1:[0-9a-f]{64}$/.test(revision);
  async function verify(project,revision){
-  if(typeof project!=='string'||!/^[a-z0-9-]{5,44}$/.test(project)||
-     typeof revision!=='string'||!/^native-packet-1:[0-9a-f]{64}$/.test(revision))return reject('invalid-workspace-revision');
+  if(!revisionPair(project,revision))return reject('invalid-workspace-revision');
   const current=await probe(true,true);
   if(!current.ok)return current;
   return current.project===project&&current.revision===revision?current:reject('stale-workspace-revision');
  }
  return {readAIProjectEvidence:()=>probe(false),readAIWorkspaceEvidence:()=>probe(true),
-  readAIWorkspaceRevision:()=>probe(true,true),verifyAIWorkspaceRevision:verify};
+  readAIWorkspaceRevision:()=>probe(true,true),verifyAIWorkspaceRevision:verify,
+  withAIWorkspaceRevision:(project,revision,apply)=>revisionPair(project,revision)&&typeof apply==='function'?
+   probe(true,true,{project,revision,apply}):Promise.resolve(reject('invalid-workspace-revision'))};
 })(),`;
 const patched=source.replace(anchor,()=>hook+projectEvidence)
  .replace(identityAnchor,()=>"let aiRevisionLifetime=null;\n"+identityAnchor)
@@ -162,9 +173,13 @@ const helpers=`const a1Catalog=(()=>{
  const source=${JSON.stringify(data)};
  return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,picked,library,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
  })();
+ const b3Menu=${shapeCommandMenu.toString()};
  const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;
 const integration=`if(!activeHeader&&state.panel==='edit'&&a1CatalogAvailable()){
+ if(window.AstralProjectLibraryD16ZK.readAIContext()?.ok){
+  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render})));
+ }
  list.append(button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),()=>a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();})));
  }
 `;
@@ -247,4 +262,5 @@ function b2cAnimationEvidence(){
 new vm.Script(animationEvidence);
 fs.writeFileSync(animatorPath,animationEvidence);
 console.log('B2c native animation evidence installed; original save path preserved');
+installShapeCommand({parameters,workspaceScope});
 
