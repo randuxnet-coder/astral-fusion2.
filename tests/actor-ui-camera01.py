@@ -4,6 +4,7 @@ Chromium software WebGL, synthetic touch input. Physical Android validation sepa
 """
 import argparse
 import json
+import math
 import mimetypes
 from pathlib import Path
 from urllib.parse import urlparse, urlencode
