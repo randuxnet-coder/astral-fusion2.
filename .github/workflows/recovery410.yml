@@ -24,3 +24,11 @@ jobs:
           ./node_modules/.bin/playwright install --with-deps chromium
       - name: Isolated real model and storage test
         run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/source-browser.mjs
+      - name: Build and verify both routes in the full editor
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run vercel-build
+          python3 -m http.server 8173 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/recovery410-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          RECOVERY_ORIGIN=http://127.0.0.1:8173 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/editor-browser.mjs
