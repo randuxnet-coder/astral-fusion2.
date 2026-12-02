@@ -7,6 +7,18 @@ const preview='http://menu-test-randuxnet-4977.vercel.app:'+origin.port;
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--no-proxy-server','--host-resolver-rules=MAP menu-test-randuxnet-4977.vercel.app 127.0.0.1','--unsafely-treat-insecure-origin-as-secure='+preview]});
 try{
  const page=await browser.newPage({viewport:{width:393,height:873},isMobile:true,hasTouch:true});
+ // Test-only trace of actual native writes; no runtime behavior change.
+ await page.addInitScript(()=>{
+   if(!location.pathname.startsWith('/liitutaulu/recovery410-'))return;
+   const trace=[];window.__recovery410DraftTrace=trace;
+   const summarize=v=>{try{const d=JSON.parse(v);return {total:d?.strokes?.length??null,sectors:d?.strokes?.filter(p=>p.printSector).length??null,puppet:d?.strokes?.filter(p=>p.puppetPart).length??null,first:d?.strokes?.[0]?.sourceId??null};}catch{return null;}};
+   const relevant=k=>String(k).startsWith('__astral.recovery410.')&&(String(k).endsWith('astral.3d.draft.02cl.v1')||String(k).endsWith('astral.menuCore02.activeProject.v1')||String(k).endsWith('astral.k04w.desk-started.v1')||String(k).endsWith('testclean.v1'));
+   const record=(op,k,v)=>{if(relevant(k)&&trace.length<50)trace.push({op,key:String(k),value:String(k).endsWith('draft.02cl.v1')?summarize(v):String(v).slice(0,120),stack:new Error().stack?.split('\n').slice(2,7).join(' | ')});};
+   const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem,clear=Storage.prototype.clear;
+   Storage.prototype.setItem=function(k,v){record('set',k,v);return set.call(this,k,v);};
+   Storage.prototype.removeItem=function(k){record('remove',k,null);return remove.call(this,k);};
+   Storage.prototype.clear=function(){trace.push({op:'clear',stack:new Error().stack});return clear.call(this);};
+ });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
  const diagnostic=async()=>console.error('MODEL MENU BOOT',JSON.stringify({url:page.url(),errors:errors.slice(-12),state:await page.evaluate(()=>({ready:document.readyState,scope:window.AstralMenuCorePilot,skin:window.AstralMenuCore02Skin?.status?.(),board:window.AstralBoard3D?.getStatus?.(),storage:window.AstralPreviewStorageUI03b?.isolated,menu:!!window.AstralMenuCore01,body:document.body?.className,owner:document.body?.dataset.menuCore01Owner,seed:!!document.getElementById('recovery410-model-seed')}))}));
  await page.route('**/*',r=>new URL(r.request().url()).origin===preview?r.continue():r.abort());
@@ -51,7 +63,9 @@ try{
    const q=await layout();
    assert.deepEqual(q.legacy,[]);assert.equal(q.wrap,'nowrap');assert.equal(q.height,56);
    const model=await page.evaluate(k=>{const parts=JSON.parse(localStorage.getItem(k)).strokes;return {count:parts.filter(p=>p.printSector||p.puppetPart).length,identity:JSON.parse(localStorage.getItem('astral.menuCore02.activeProject.v1'))};},key);
-   assert.equal(model.count,counts[i]);assert.equal(model.identity.name,name);
+   const detail=await page.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k)||'null'),s=window.AstralBoard3D?.getStatus?.();return {total:d?.strokes?.length,live:s?.strokes,loaded:s?.loaded,identity:window.AstralProjectLibraryD16ZK?.working?.(),first:d?.strokes?.[0]?{sourceId:d.strokes[0].sourceId,printSector:d.strokes[0].printSector,keys:Object.keys(d.strokes[0])}:null,trace:window.__recovery410DraftTrace};},key);
+   if(model.count!==counts[i]||detail.total!==detail.live||model.identity?.name!==name)console.error('RECOVERY410 DRAFT DIAGNOSTIC',JSON.stringify({name,expected:counts[i],model,detail}));
+   assert.equal(model.count,counts[i]);assert.equal(detail.total,detail.live);assert.equal(model.identity.name,name);
    if(i===0){
     await page.reload();
     await page.waitForFunction(()=>window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active,null,{timeout:45000});
