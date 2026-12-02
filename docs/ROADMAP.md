@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.50 · 02.12.2026
+Versio 3.51 · 02.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
@@ -33,6 +33,8 @@ Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien l
 Tilat: IDEA = ei hyväksyttyä suunnitelmaa; SUUNNITTELU = määrittely auki; JONOSSA = sovittu tavoite; TYÖSSÄ = toteutus tai testaus käynnissä; ESTYNYT = nimetty este; OSITTAIN = toteutus tai testaus vajaa; HYVÄKSYTTY = sovitut hyväksyntäehdot täyttyneet; JATKUVA = rajattavina tehtävinä ylläpidettävä tavoite. Julkaisu on erillinen tila. Älä käytä prosentteja ilman mittaria.
 
 ## 2. Nykyinen tilanne
+
+**AI-BRIDGE01A1 – uusi vihreä tarkistuspiste 02.12.2026:** [c5f34cea](https://github.com/randuxnet-coder/astral-fusion2./commit/c5f34ceae2f79db91c202241dece80d88b2a4725), [CI 46919756902](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46919756902) SUCCESS, job 143597615112; katalogi, parametriluonnos, natiivin lähderesolverin eristetty VM-testi ja Chromium-katalogiregressio kaikki SUCCESS. Käyttäjä vahvisti testin läpimenon. Edeltävä palautuspiste d3eae171. Uusi vain lukeva kokeellinen moduuli tarkistaa projektin/tilan, omistajan ja osan viitteet, hylkää index-/stroke-omistajat, moniselitteiset ja puuttuvat osat; ei kirjoita magneettimetadataa. Revision lähde ja editorin todellinen työtilaportti edelleen avoinna, executionEnabled=false. Scope syötetään vielä testiriippuvuutena. Ei koko generoidun editorin integraatio-, T3- tai fyysistä hyväksyntää; ei tuotantomuutoksia. Seuraava: turvallinen natiivin scope- ja tilatiedon kytkentä ja kohdennettu generoidun editorin testi. [Välitallennus](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7351066880).
 
 ### PHONE-QA01 – käyttäjän hyväksymä välttämätön korjaus ennen AI-liitäntää (02.12.2026)
 
@@ -251,6 +253,8 @@ Käyttäjän hyväksymä laajennus: katalogi on ihmisen ja AI:n yhteinen interak
 Sitova vaiheistus: A1 → A2 → A3 → A4 → B (yhteinen turvallinen komentorajapinta) → C–E (paikallinen projektinhallinta, lokkitesti, ulkoiset AI-ympäristöt). A-vaiheissa varmennetaan tarvittavat natiivikäsittelijät, ei luvata vielä puuttuvia geometriatoimintoja. Putkityökalu on suunnitteluesimerkki; mahdolliset puuttuvat natiiviedellytykset tunnistetaan ennen toteutusta. Yksi työjono: ASETUKSET01 ja kaikki julkaisusta siirretyt tehtävät edelleen AI-BRIDGE01:n jälkeen. RECOVERY410-tuotantoreittien varmennusportti suljettu 02.12.2026 (ks. kohta 2); AI-BRIDGE01A1:n sovelluskytkentä voi jatkua hyväksytyn suunnitelman mukaisesti. Tarkat parametri- ja riippuvuusskeemat, resurssirajat sekä puuttuvien natiiviedellytysten ratkaisut sovitaan tarvittaessa ennen merkittäviä arkkitehtuurimuutoksia. Ei tuotantolupa.
 
 #### AI-BRIDGE01A1 – istuntojen välinen jatkopiste (02.12.2026)
+
+**AI-BRIDGE01A1 – uusi vihreä tarkistuspiste 02.12.2026:** [c5f34cea](https://github.com/randuxnet-coder/astral-fusion2./commit/c5f34ceae2f79db91c202241dece80d88b2a4725), [CI 46919756902](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46919756902) SUCCESS, job 143597615112; katalogi, parametriluonnos, natiivin lähderesolverin eristetty VM-testi ja Chromium-katalogiregressio kaikki SUCCESS. Käyttäjä vahvisti testin läpimenon. Edeltävä palautuspiste d3eae171. Uusi vain lukeva kokeellinen moduuli tarkistaa projektin/tilan, omistajan ja osan viitteet, hylkää index-/stroke-omistajat, moniselitteiset ja puuttuvat osat; ei kirjoita magneettimetadataa. Revision lähde ja editorin todellinen työtilaportti edelleen avoinna, executionEnabled=false. Scope syötetään vielä testiriippuvuutena. Ei koko generoidun editorin integraatio-, T3- tai fyysistä hyväksyntää; ei tuotantomuutoksia. Seuraava: turvallinen natiivin scope- ja tilatiedon kytkentä ja kohdennettu generoidun editorin testi. [Välitallennus](https://github.com/randuxnet-coder/astral-fusion2./issues/2#issuecomment-7351066880).
 
 - Aktiivinen rajattu valmisteluhaara: `experiments/ai-bridge01a-catalog`, aiempi auditointi-HEAD [39518552](https://github.com/randuxnet-coder/astral-fusion2./commit/395185521d47ee5b567a8758ebb3b2a2756c4874). Julkaisulähde e9fa325a ja laajempi kehityshaara fad236f6 säilyvät erillään.
 - Aiempi vihreä katalogin testipiste [b4d6334a](https://github.com/randuxnet-coder/astral-fusion2./commit/b4d6334a0a8ae868b26531e14f04846130d2be77): [CI 46865881493](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/46865881493) SUCCESS, 111 mallitarkistusta ja Chromium pysty/vaaka/työpöytä PASS. Ei fyysistä Android-hyväksyntää eikä koko Astralin T3-hyväksyntää.
