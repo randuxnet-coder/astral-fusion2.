@@ -62,3 +62,5 @@ for (const [route,title,views] of models) {
    fs.writeFileSync(path,html.replace(needle,'href="'+newTerrain+'"'));
  }
  console.log('RECOVERY410 MENU-ROUTE: four dry-site entry links use existing unified menu.');
+
+await import('./persistent-workspace.mjs');

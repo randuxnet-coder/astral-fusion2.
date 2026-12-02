@@ -33,3 +33,4 @@ jobs:
           trap 'kill "$server_pid"' EXIT
           RECOVERY_ORIGIN=http://127.0.0.1:8173 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/editor-browser.mjs
           RECOVERY_ORIGIN=http://127.0.0.1:8173 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/menu-route-browser.mjs
+          RECOVERY_ORIGIN=http://127.0.0.1:8173 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/workspace-browser.mjs
