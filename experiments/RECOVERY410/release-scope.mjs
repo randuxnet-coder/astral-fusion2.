@@ -42,6 +42,36 @@ for(const file of ['index.html',...fs.readdirSync(dir).filter(n=>/^recovery410-.
  const preset=html.match(/<script id="astral-preset-scope">([\s\S]*?)<\/script>/);assert.ok(preset,file);
  const p=once(preset[1],'!'+preview,"(!"+preview+"&&!(location.protocol==='https:'&&window.AstralMenuCorePilot===true))");
  new vm.Script(p);html=once(html,preset[0],'<script id="astral-preset-scope">'+p+'</script>');
+ if(file==='index.html'){
+  // The old isolation predicate has an outer preview-host restriction.
+  // An admitted public HTTPS pilot must get the same isolated storage,
+  // except for the explicitly selected persistent desk. Retain the existing
+  // namespace selection and storage facade verbatim.
+  const guard=html.match(/<script id="ui03-preview-storage">([\s\S]*?)<\/script>/);assert.ok(guard);
+  const head='if(!window.AstralPersistentWorkspace){\nif(';
+  assert.ok(guard[1].startsWith(head),'persistent wrapper and native guard');
+  const end=guard[1].indexOf('){',head.length);assert.ok(end>head.length);
+  const oldCondition=guard[1].slice(head.length,end);
+  const condition='('+oldCondition+')||(location.protocol==="https:"&&window.AstralMenuCorePilot===true)';
+  const updated=head+condition+guard[1].slice(end);
+  new vm.Script(updated);
+  for(const [query,pilot,preset,workspace,expected] of [
+   ['?view=3d&menuCore=1&menuSkin=1&astralPreset=house',true,'house',false,true],
+   ['?view=3d&menuCore=1&menuSkin=1&astralPreset=ufo',true,'ufo',false,true],
+   ['?view=3d&menuCore=1&menuSkin=1&workspace=1',true,null,true,false],
+   ['?view=3d&menuCore=1&menuSkin=1&terrain02=1',true,null,false,true],
+   ['?view=3d&menuCore=1&menuSkin=1&seikkailu01=1',true,null,false,true],
+   ['',false,null,false,false],
+   ['?astralPreset=unknown',false,null,false,false]
+  ]){
+   for(const hostname of ['astral-fusion2-alfa.vercel.app','example.invalid']){
+    const window={AstralMenuCorePilot:pilot,AstralPresetScope:preset,AstralPersistentWorkspace:workspace};
+    const admitted=vm.runInNewContext('!window.AstralPersistentWorkspace&&('+condition+')',{window,URLSearchParams,location:{protocol:'https:',hostname,search:query}});
+    assert.equal(admitted,expected,hostname+query);
+   }
+  }
+  html=once(html,guard[0],'<script id="ui03-preview-storage">'+updated+'</script>');
+ }
  fs.writeFileSync(dir+file,html);
 }
 const p=dir+'d17s-circus.js';let js=fs.readFileSync(p,'utf8');
