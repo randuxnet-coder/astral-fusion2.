@@ -508,8 +508,9 @@ def library_trial(page):
     expect(status).to_have_text('Työkalu tallennettu kirjastoon.')
     after=json.loads(page.evaluate(SNAPSHOT))
     key='astral.a4.tools.v1:'+project
-    assert json.loads(after['local'].pop(key))=={'version':1,'project':project,
-        'entries':[{'name':label,'steps':['edit.line']}]}
+    expected_library={'version':2,'project':project,
+        'entries':[{'id':1,'versions':[{'name':label,'steps':['edit.line']}]}]}
+    assert json.loads(after['local'].pop(key))==expected_library
     assert after==before and page.evaluate("AstralHeaderPrefs01.read()")==prefs
     save.click()
     expect(status).to_have_text('Kirjastossa on jo samanniminen työkalu.')
@@ -528,7 +529,7 @@ def library_trial(page):
     page.locator('#astral-a2-keep').click()
     expect(copy).to_be_visible()
     expect(page.get_by_role('button',name='Muokkaa: Eri nimi',exact=True)).to_be_visible()
-    assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))['entries'][0]['name']==label
+    assert json.loads(page.evaluate("(key)=>localStorage.getItem(key)",key))==expected_library
     assert page.evaluate("AstralActorUiCamera01.status().drawArmed") is False
     page.keyboard.press('Escape')
 
