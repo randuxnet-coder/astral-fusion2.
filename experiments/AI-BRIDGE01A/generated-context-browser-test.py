@@ -2,7 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlparse
 import mimetypes
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path("dist").resolve()
 ORIGIN = "https://menu-core-randuxnet-4977.vercel.app"
@@ -41,6 +41,16 @@ with sync_playwright() as p:
     assert page.evaluate("typeof window.AstralProjectLibraryD16ZK.aiA1TestScope==='undefined'")
     empty=page.evaluate(READ)
     assert empty["reason"]=="project-unavailable" and not empty["executionEnabled"],empty
+    edit = page.locator('#menu-core01-bar [data-root="edit"]')
+    catalog = page.locator('#astral-a1-catalog-open')
+    search = page.locator('#astral-a1-catalog-search')
+    edit.tap()
+    catalog.tap()
+    expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
+    page.locator('#astral-a1-catalog-back').tap()
+    expect(catalog).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(catalog).to_be_hidden()
     print("Empty native workspace PASS",flush=True)
     created=page.evaluate("window.AstralProjectLibraryD16ZK.newProject('A1 test project',true)")
     assert created.get("ok"),created
@@ -52,12 +62,47 @@ with sync_playwright() as p:
     assert "A1 test project" not in str(current)
     assert page.evaluate(READ)==current
     assert page.evaluate("() => window.AstralProjectLibraryD16ZK.readAIContext({project:'forged',executionEnabled:true})")==current
+    edit.tap()
+    catalog.tap()
+    expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
+    assert created['id'] not in page.locator('#menu-core01-actions').inner_text()
+    expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(50)
+    assert page.locator('dialog[open]').count()==1
+    assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
+    search.fill('KUMOA')
+    expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(1)
+    page.locator('[data-tool-id="edit.undo"]').tap()
+    expect(page.locator('#astral-a1-catalog-detail')).to_contain_text('Kumoa')
+    assert page.evaluate(SNAPSHOT)==before,"catalog changed native state"
+    search.fill('')
+    page.locator('#astral-a1-catalog-group').select_option('draft')
+    expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(4)
+    page.locator('[data-tool-id="group.transform"]').tap()
+    expect(page.locator('#astral-a1-catalog-detail')).to_contain_text('Ei suoritettavissa.')
+    page.keyboard.press('Escape')
+    expect(search).to_be_hidden()
     assert page.evaluate(SNAPSHOT)==before,"read modified native state"
     print("Native project after reload and read-only state PASS",flush=True)
     page.evaluate("history.replaceState(null, '', location.pathname+location.search+'&uiTest=1')")
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
+    edit.tap()
+    expect(page.locator('#menu-core01-panel')).to_be_visible()
+    expect(catalog).to_have_count(0)
     print("Existing project cannot bypass demo guard PASS",flush=True)
+    page.set_viewport_size({"width":800,"height":360})
+    page.goto(BASE,wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    before=page.evaluate(SNAPSHOT)
+    edit.tap()
+    catalog.tap()
+    expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
+    assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
+    assert page.locator('dialog[open]').count()==1
+    page.keyboard.press('Escape')
+    expect(search).to_be_hidden()
+    assert page.evaluate(SNAPSHOT)==before
+    print("Landscape native catalog and unchanged project PASS",flush=True)
     context.close()
     demo=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,service_workers="block")
     demo.route("**/*",asset)
@@ -66,6 +111,7 @@ with sync_playwright() as p:
     page.wait_for_function("typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'",timeout=45000)
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
+    assert page.locator('#astral-a1-catalog-open').count()==0
     print("Native demo scope blocked PASS",flush=True)
     demo.close()
     browser.close()

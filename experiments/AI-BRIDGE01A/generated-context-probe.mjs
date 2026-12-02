@@ -11,11 +11,13 @@ const moduleSource=fs.readFileSync(new URL('./native-context.mjs',import.meta.ur
 const reader=moduleSource.replace(/^export function /gm,'function ');
 assert.equal((moduleSource.match(/^export function /gm)||[]).length,2,'unexpected native module exports');
 assert.ok(!/^\s*(import|export)\s/m.test(reader),'native context must remain self-contained');
+const workspaceScope=`(()=>{
+ const q=new URLSearchParams(location.search);
+ return window.AstralMenuCorePilot===true&&q.get('menuSkin')==='1'&&!window.AstralPresetScope&&
+  !['astralPreset','rabbitLoad','sharkTest','terrain02','uiTest','placeTest','serviceHandoff','seikkailu01','sceneLaunch','diceBoard'].some(k=>q.has(k));
+})()`;
 const hook=`working:workingProject,readAIContext:(()=>{\n${reader}\n
- const scope=()=>{const q=new URLSearchParams(location.search);
-  return workingScope()&&window.AstralMenuCorePilot===true&&!window.AstralPresetScope&&
-   !['astralPreset','rabbitLoad','sharkTest','terrain02','uiTest','placeTest','serviceHandoff','seikkailu01','sceneLaunch','diceBoard'].some(k=>q.has(k))?'workspace':'unavailable';
- };
+ const scope=()=>workingScope()&&${workspaceScope}?'workspace':'unavailable';
  return ()=>readNativeContext({scope,library:window.AstralProjectLibraryD16ZK,board:window.AstralBoard3D,animation:window.AstralAnimationBridge});
 })(),`;
 const patched=source.replace(anchor,()=>hook);
@@ -23,3 +25,30 @@ assert.ok(!patched.includes('aiA1TestScope'),'test-only hook must not be present
 new vm.Script(patched);
 fs.writeFileSync(path,patched);
 console.log('A1 native read-only context integrated into the editor build');
+
+// Add the catalog to the existing native Edit menu, only in the A1 workspace.
+const menuPath='dist/liitutaulu/ui01c.js';
+const menuSource=fs.readFileSync(menuPath,'utf8');
+const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
+const parameters=readModule('./parameter-draft.mjs');
+const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
+const menu=readModule('./native-catalog-menu.mjs');
+assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
+const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
+const slot="if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'";
+assert.equal(menuSource.split(slot).length,2,'native Edit catalog slot must be unique');
+const integration=`if(!activeHeader&&state.panel==='edit'&&${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'){
+ const openCatalog=(()=>{
+ ${parameters}
+ ${catalog}
+ ${menu}
+ const source=${JSON.stringify(data)};
+ return ()=>renderNativeCatalog({list,button,el,tr,en,description,back:()=>{render();$('astral-a1-catalog-open')?.focus();},model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
+ })();
+ list.append(button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),openCatalog));
+}
+`;
+const integratedMenu=menuSource.replace(slot,()=>integration+slot);
+new vm.Script(integratedMenu);
+fs.writeFileSync(menuPath,integratedMenu);
+console.log('A1 tool catalog integrated into the existing Edit menu');
