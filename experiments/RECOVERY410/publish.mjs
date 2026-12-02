@@ -64,3 +64,5 @@ for (const [route,title,views] of models) {
  console.log('RECOVERY410 MENU-ROUTE: four dry-site entry links use existing unified menu.');
 
 await import('./persistent-workspace.mjs');
+
+await import('./adventure-menu.mjs');
