@@ -1,6 +1,6 @@
 // Populate the existing menu's action list; do not create a second panel,
 // call native commands, persist preferences or surface project identifiers.
-export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext}) {
+export function renderNativeCatalog({list, button, el, tr, en, description, back, model, readContext, eligibleIds=null, choose=null}) {
  model.language(en?'en':'fi');
  const language=model.status().lang;
  const search=el('input','astral-a1-catalog-search');
@@ -14,7 +14,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
  for(const item of model.categories()){
   const option=el('option',null,item.label);option.value=item.id;group.append(option);
  }
- const notice=el('p',null,tr('Työkalujen kuvaukset. Valinta ei suorita työkalua.','Tool descriptions. Selecting does not run a tool.'));
+ const notice=el('p',null,choose?tr('Valitse työkalu. Vahvista lisäys työkalupalkin asetuksissa.','Choose a tool, then confirm in toolbar settings.'):tr('Työkalujen kuvaukset. Valinta ei suorita työkalua.','Tool descriptions. Selecting does not run a tool.'));
  const status=el('p','astral-a1-catalog-status');
  status.setAttribute('role','status');
  const rows=el('div','astral-a1-catalog-rows');
@@ -37,10 +37,11 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    }
    detail.append(fields);
   }
+  if(choose&&eligibleIds.has(entry.id))detail.append(button('astral-a1-catalog-choose',tr('Valitse työkalupalkkiin','Choose for toolbar'),()=>choose(entry.id)));
   for(const item of rows.children)item.setAttribute('aria-pressed',String(item.dataset.toolId===entry.id));
  };
  const renderRows=()=>{
-  const entries=model.list();
+  const entries=model.list().filter(entry=>!eligibleIds||eligibleIds.has(entry.id));
   if(entries.length){
    rows.replaceChildren(...entries.map(entry=>{
     const item=button(null,entry.label[language],()=>{model.select(entry.id);renderDetail();});

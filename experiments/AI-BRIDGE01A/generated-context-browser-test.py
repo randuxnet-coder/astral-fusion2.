@@ -83,6 +83,28 @@ with sync_playwright() as p:
     expect(search).to_be_hidden()
     assert page.evaluate(SNAPSHOT)==before,"read modified native state"
     print("Native project after reload and read-only state PASS",flush=True)
+    read_prefs="window.AstralHeaderPrefs01.read()"
+    prefs_before=page.evaluate(read_prefs)
+    page.locator('#menu-core02-left').tap()
+    page.locator('#menu-core02-config').tap()
+    page.locator('#astral-a1-toolbar-browse').tap()
+    search.fill('group.transform')
+    expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(0)
+    search.fill('edit.line')
+    page.locator('[data-tool-id="edit.line"]').tap()
+    page.locator('#astral-a1-catalog-choose').tap()
+    expect(page.locator('#menu-core02-command-add')).to_have_value('edit.line')
+    assert page.evaluate('window.AstralActorUiCamera01.status().drawArmed') is False
+    assert page.evaluate(SNAPSHOT)==before,"choosing a toolbar tool changed the project"
+    assert page.evaluate(read_prefs)==prefs_before,"choosing a toolbar tool saved without confirmation"
+    page.locator('#menu-core02-add').tap()
+    stored=page.evaluate("JSON.parse("+read_prefs+")")
+    assert stored["left"][-1]=="edit.line",stored
+    assert page.evaluate('window.AstralActorUiCamera01.status().drawArmed') is False
+    assert page.evaluate(SNAPSHOT)==before,"toolbar confirmation changed project data"
+    page.keyboard.press('Escape')
+    expect(page.locator('#menu-core02-config-done')).to_be_hidden()
+    print("Catalog choice required native confirmation and saved only toolbar preferences PASS",flush=True)
     page.evaluate("history.replaceState(null, '', location.pathname+location.search+'&uiTest=1')")
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
