@@ -3665,3 +3665,53 @@ patch('ui01c.js',[
  ["plannedRoutes:false,actualRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});", "plannedRoutes:false,actualRoutes:false,possibleRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});"],
  ["const routeScopeSelect=viewSelect('menu-core02-route-scope'", "area.append(el('p',null,tr('Pisteviiva näyttää vain määritetyn nivelen liikerajan tai jatkuvan pyörimisen. Kaaren säde on opaste, ei osan kulkureitti.','Dotted guide shows only a defined joint limit or continuous rotation. Arc radius is a guide, not the path of a part.')));\n const routeScopeSelect=viewSelect('menu-core02-route-scope'"]
 ]);
+
+ // VIEW-LAYERS01f1: independent viewport display-state contract.
+ // Geometry, actor selection, camera, project and clock remain native/shared.
+ // No visible auxiliary switches until the renderer consumes this state.
+function createViewportLayerState(defaults){
+ const keys=Object.keys(defaults);
+ const enums={dependencyKind:['all','structure','magnet'],dependencyDepth:['all','one','two'],explosionScope:['all','selected'],routeScope:['all','selected']};
+ const valid=(key,value)=>{
+  if(typeof defaults[key]==='boolean')return typeof value==='boolean';
+  if(key==='opacity')return Number.isInteger(value)&&value>=5&&value<=100;
+  if(key==='explosion')return Number.isInteger(value)&&value>=0&&value<=100;
+  return !!enums[key]?.includes(value);
+ };
+ if(keys.some(k=>!valid(k,defaults[k])))throw Error('VIEW-LAYERS01f1 invalid default');
+ const baseline=Object.freeze({...defaults});
+ let aux={...baseline};
+ function normalize(current,delta){
+  if(!delta||typeof delta!=='object'||Array.isArray(delta))return null;
+  const next={...current};
+  for(const key of Object.keys(delta)){
+   if(!Object.hasOwn(baseline,key)||!valid(key,delta[key]))return null;
+   next[key]=delta[key];
+  }
+  return next;
+ }
+ return Object.freeze({
+  defaults:()=>({...baseline}),
+  normalize,
+  state:()=>({...aux}),
+  set(delta){const next=normalize(aux,delta);if(!next)return false;aux=next;return true;},
+  reset(){aux={...baseline};return {...aux};}
+ });
+}
+{
+ const base={bones:false,joints:false,magnets:false,motionAxes:false,explosion:0,dependencies:false,dependencyKind:'all',dependencyDepth:'all',explosionScope:'all',plannedRoutes:false,actualRoutes:false,possibleRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100};
+ const state=createViewportLayerState(base),before=JSON.stringify(base);
+ assert.ok(state.set({whole:false,bones:true,explosion:75,routeScope:'all',actualRoutes:true}));
+ assert.equal(state.state().explosion,75);assert.equal(base.explosion,0);
+ const copy=state.state();copy.explosion=11;assert.equal(state.state().explosion,75);
+ const saved=JSON.stringify(state.state());
+ for(const invalid of [{opacity:0},{explosion:101},{routeScope:'bad'},{bones:1},{camera:[0,0,0]},{whole:true,opacity:101},null]){assert.equal(state.set(invalid),false);assert.equal(JSON.stringify(state.state()),saved);}
+ assert.deepEqual(state.normalize(base,{opacity:35}),{...base,opacity:35});
+ assert.equal(JSON.stringify(base),before);assert.deepEqual(state.reset(),base);
+ console.log('VIEW-LAYERS01f1 PASS independent auxiliary view flags, immutable defaults/copies, atomic rejection, all layer scopes and exact reset');
+}
+patch('02cz-3d.js',[
+ ["function viewGuideCandidates(){",createViewportLayerState.toString()+"\nfunction viewGuideCandidates(){"],
+ ["window.AstralViewLayers01=Object.freeze({","const viewAuxLayerState=createViewportLayerState(viewLayerFlags);\nwindow.AstralViewLayers01=Object.freeze({\n  viewportState:viewport=>viewport==='main'?{...viewLayerFlags}:viewport==='aux'?viewAuxLayerState.state():null,\n  viewportDefaults:()=>viewAuxLayerState.defaults(),"],
+ ["set(next){if(!window.AstralMenuCorePilot||!next||","set(next){if(!window.AstralMenuCorePilot||!next||!viewAuxLayerState.normalize(viewLayerFlags,next)||"]
+]);
