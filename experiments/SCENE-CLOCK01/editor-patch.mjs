@@ -3604,3 +3604,64 @@ patch('ui01c.js',[
  ["plannedRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});", "plannedRoutes:false,actualRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});"],
  ["const routeScopeSelect=viewSelect('menu-core02-route-scope'", "area.append(el('p',null,tr('Yhtenäinen jälki näyttää toiston aikana mitatut XYZ-asennot. Aikajanan selaus ei luo jälkeä.','The solid trail shows XYZ positions sampled during playback. Seeking does not draw a trail.')));\n const routeScopeSelect=viewSelect('menu-core02-route-scope'"]
 ]);
+
+ // VIEW-LAYERS01e5a: a separate possible-motion layer, using only the verified
+ // native solver's local channel, angular zero, axis and defined limit or spin.
+ // Angular arcs are direction/range guides, not swept part volumes.
+function possibleJointGeometry(frames){
+ const faces=[],markers=[],valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+ const add=(a,b)=>a.map((v,k)=>v+b[k]),mul=(a,n)=>a.map(v=>v*n),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return n>1e-10&&Number.isFinite(n)?mul(a,1/n):null;};
+ const radius=.105,color=[.35,.86,.75];
+ const segment=(a,b)=>{
+  const d=unit(sub(b,a));if(!d)return;
+  const u=mul(unit(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),.003),w=cross(d,u);
+  const c=add(a,mul(sub(b,a),.46));
+  for(const v of [u,w]){const p=add(a,v),q=sub(a,v),r=add(c,v),s=sub(c,v);faces.push({v:[p,q,r],c:color,a:1},{v:[q,s,r],c:color,a:1});}
+ };
+ for(const f of frames||[]){
+  if(!valid(f?.pivot)||!valid(f.angularOrigin)||!Array.isArray(f.axes))continue;
+  for(const a of f.axes){
+   if(!a||!['rotate','spin','slide'].includes(a.kind)||!valid(a.direction)||!Number.isFinite(a.value))continue;
+   const d=unit(a.direction);if(!d)continue;
+   const range=Array.isArray(a.range)&&a.range.length===2&&a.range.every(Number.isFinite)&&a.range[0]<=a.range[1]?a.range.slice():null;
+   if(!range&&a.kind!=='spin')continue;
+   const origin=a.kind==='slide'?sub(f.pivot,mul(d,a.value)):f.angularOrigin.slice();
+   let point,bounds=range;
+   if(a.kind==='slide')point=v=>add(origin,mul(d,v));
+   else{if(!valid(a.reference))continue;const ref=unit(sub(a.reference,mul(d,dot(a.reference,d))));if(!ref)continue;const tangent=cross(d,ref);point=deg=>add(origin,add(mul(ref,radius*Math.cos(deg*Math.PI/180)),mul(tangent,radius*Math.sin(deg*Math.PI/180))));if(a.kind==='spin')bounds=[0,360];}
+   const n=Math.max(1,Math.min(72,Math.ceil(Math.abs(bounds[1]-bounds[0])/(a.kind==='slide'?.035:10))));
+   const pathPoints=Array.from({length:n+1},(_,i)=>point(bounds[0]+(bounds[1]-bounds[0])*i/n));
+   for(let i=1;i<pathPoints.length;i++)segment(pathPoints[i-1],pathPoints[i]);
+   markers.push({kind:a.kind,sourceId:f.sourceId,jointId:f.jointId,axis:a.axis,space:a.space,range:a.kind==='spin'?null:range,continuous:a.kind==='spin',value:a.value,origin,direction:d,axisEnd:add(origin,mul(d,radius)),limitPoints:a.kind==='spin'?[]:[pathPoints[0],pathPoints.at(-1)],currentPoint:point(a.value),pathPoints});
+  }
+ }
+ return {faces,markers};
+}
+{
+ const frame={sourceId:'arm',jointId:'j',pivot:[0,.3,0],angularOrigin:[0,0,0],axes:[{kind:'slide',axis:'y',direction:[0,1,0],range:[-.2,.4],value:.3},{kind:'rotate',axis:'z',direction:[0,0,1],reference:[1,0,0],range:[0,90],value:45},{kind:'spin',axis:'x',direction:[1,0,0],reference:[0,1,0],range:null,value:30},{kind:'rotate',axis:'x',direction:[1,0,0],reference:[0,1,0],range:null,value:0}]};
+ const before=JSON.stringify(frame),g=possibleJointGeometry([frame]),near=(a,b)=>a.every((v,k)=>Math.abs(v-b[k])<1e-8);
+ assert.equal(g.markers.length,3);assert.ok(g.faces.length>0);
+ assert.ok(near(g.markers[0].limitPoints[0],[0,-.2,0])&&near(g.markers[0].limitPoints[1],[0,.4,0]));
+ assert.ok(near(g.markers[1].limitPoints[1],[0,.105,0]));
+ assert.equal(g.markers[2].continuous,true);assert.equal(g.markers[2].limitPoints.length,0);
+ assert.equal(JSON.stringify(frame),before);
+ console.log('VIEW-LAYERS01e5a PASS defined local slide/rotation limits, explicit continuous spin, unknown limits omitted, read-only XYZ');
+}
+patch('02cz-3d.js',[
+ ["plannedRoutes:false,actualRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100},viewActualTrace=", "plannedRoutes:false,actualRoutes:false,possibleRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100},viewPossibleGeometry={faces:[],markers:[]},viewActualTrace="],
+ ["function viewGuideCandidates(){",possibleJointGeometry.toString()+"\nfunction viewGuideCandidates(){"],
+ ["  actualRouteStatus:()=>","  possibleRouteStatus:()=>({markers:viewPossibleGeometry.markers.length,faces:viewPossibleGeometry.faces.length}),\n  possibleRouteMarkers:()=>JSON.parse(JSON.stringify(viewPossibleGeometry.markers)),\n  actualRouteStatus:()=>"],
+ ["const actualRoutes=next.actualRoutes??viewLayerFlags.actualRoutes;if(typeof actualRoutes!=='boolean')return false;", "const actualRoutes=next.actualRoutes??viewLayerFlags.actualRoutes,possibleRoutes=next.possibleRoutes??viewLayerFlags.possibleRoutes;if(typeof actualRoutes!=='boolean'||typeof possibleRoutes!=='boolean')return false;\n   const possibleChanged=possibleRoutes!==viewLayerFlags.possibleRoutes;"],
+ ["plannedRoutes,actualRoutes,routeScope,interactiveGuides,whole:next.whole", "plannedRoutes,actualRoutes,possibleRoutes,routeScope,interactiveGuides,whole:next.whole"],
+ ["if(!viewLayerFlags.motionAxes)viewMotionCache=null;", "if(!viewLayerFlags.motionAxes&&!possibleRoutes)viewMotionCache=null;\n   if(possibleChanged&&possibleRoutes&&window.AstralAnimationBridge?.status?.().kind==='animate')window.AstralAnimator?.refreshViewLayers?.();"],
+ ["viewMotionCache=viewLayerFlags?.motionAxes?new Map():null;", "viewMotionCache=(viewLayerFlags?.motionAxes||viewLayerFlags?.possibleRoutes)?new Map():null;"],
+ ["function buildGeometryNative(){\n  viewActualGeometry=", "function buildGeometryNative(){\n  viewPossibleGeometry={faces:[],markers:[]};viewActualGeometry="],
+ ["limitPoints:m.limitPoints.map(point),currentPoint:m.currentPoint?point(m.currentPoint):null", "limitPoints:m.limitPoints.map(point),currentPoint:m.currentPoint?point(m.currentPoint):null,...(Array.isArray(m.pathPoints)?{pathPoints:m.pathPoints.map(point)}:{})"],
+ ["if(viewLayerFlags.motionAxes&&window.AstralJointD07f?.describeMotionFrames){", "if(viewLayerFlags.possibleRoutes&&window.AstralJointD07f?.describeMotionFrames){\n   const bridge=window.AstralAnimationBridge,selectedId=bridge?.selection?.()?.id,offsets=new Map();\n   for(const [i,shift] of viewExplosion.offsets){const p=assembledVisual[i];if(typeof p?._n3==='string'&&typeof p.sourceId==='string')offsets.set(p._n3+'\\0'+p.sourceId,shift);}\n   const parts=viewLayerFlags.routeScope==='all'?assembledVisual:assembledVisual.filter(p=>'group:'+p._n3===selectedId);\n   const status=bridge?.status?.();viewPossibleGeometry=viewMotionCollect(parts,status?.active?status.ids:[],viewMotionCache,window.AstralJointD07f.describeMotionFrames,possibleJointGeometry,viewMotionSamePoints,viewMotionWorld,offsets);\n   for(const f of viewPossibleGeometry.faces)skinPolygons.push(f);\n  }\n  if(viewLayerFlags.motionAxes&&window.AstralJointD07f?.describeMotionFrames){"],
+ ["if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes||viewLayerFlags?.actualRoutes) {buildGeometry();schedule();}", "if(viewLayerFlags?.explosion>0||viewLayerFlags?.plannedRoutes||viewLayerFlags?.actualRoutes||viewLayerFlags?.possibleRoutes) {buildGeometry();schedule();}"]
+]);
+patch('ui01c.js',[
+ ["['actualRoutes','Toteutunut liikerata','Actual motion trail'],['interactiveGuides'", "['actualRoutes','Toteutunut liikerata','Actual motion trail'],['possibleRoutes','Mahdollinen nivelliike','Possible joint motion'],['interactiveGuides'"],
+ ["plannedRoutes:false,actualRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});", "plannedRoutes:false,actualRoutes:false,possibleRoutes:false,routeScope:'selected',interactiveGuides:true,whole:true,opacity:100});"],
+ ["const routeScopeSelect=viewSelect('menu-core02-route-scope'", "area.append(el('p',null,tr('Pisteviiva näyttää vain määritetyn nivelen liikerajan tai jatkuvan pyörimisen. Kaaren säde on opaste, ei osan kulkureitti.','Dotted guide shows only a defined joint limit or continuous rotation. Arc radius is a guide, not the path of a part.')));\n const routeScopeSelect=viewSelect('menu-core02-route-scope'"]
+]);
