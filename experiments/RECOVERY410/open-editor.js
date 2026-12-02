@@ -14,6 +14,14 @@ function openEditor({prefix,route,draft,name}) {
   // Arm the existing legacy startup protection before writing any model data.
   sessionStorage.setItem('astral.k04w.desk-started.v1','1');
   sessionStorage.setItem('astral.k04h.open3d.once','1');
+  // The existing packet library reads this session-scoped database identifier.
+  // Initialize only this model's isolated scope, with a collision-resistant
+  // random token available even without secure-context randomUUID.
+  const scopeKey='astral.project.packets.scope.v1';
+  if(!sessionStorage.getItem(scopeKey)){
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    sessionStorage.setItem(scopeKey,Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''));
+  }
   const key = 'astral.3d.draft.02cl.v1';
   const identityKey='astral.menuCore02.activeProject.v1';
   // Same non-security local project ID convention as the existing project

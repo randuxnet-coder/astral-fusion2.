@@ -66,15 +66,25 @@ try{
    assert.deepEqual(q.legacy,[]);assert.equal(q.wrap,'nowrap');assert.equal(q.height,56);
    const model=await page.evaluate(k=>{const parts=JSON.parse(localStorage.getItem(k)).strokes;return {count:parts.filter(p=>p.printSector||p.puppetPart).length,identity:JSON.parse(localStorage.getItem('astral.menuCore02.activeProject.v1'))};},key);
    const detail=await page.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k)||'null'),s=window.AstralBoard3D?.getStatus?.();return {total:d?.strokes?.length,live:s?.strokes,loaded:s?.loaded,identity:window.AstralProjectLibraryD16ZK?.working?.(),first:d?.strokes?.[0]?{sourceId:d.strokes[0].sourceId,printSector:d.strokes[0].printSector,keys:Object.keys(d.strokes[0])}:null,trace:window.__recovery410DraftTrace};},key);
-   if(model.count!==counts[i]||detail.total!==detail.live||model.identity?.name!==name)console.error('RECOVERY410 DRAFT DIAGNOSTIC',JSON.stringify({name,expected:counts[i],model,detail}));
+   if(model.count!==counts[i]||detail.total!==detail.live||model.identity?.name!==name||detail.identity?.id!==model.identity?.id)console.error('RECOVERY410 DRAFT DIAGNOSTIC',JSON.stringify({name,expected:counts[i],model,detail}));
    assert.equal(model.count,counts[i]);assert.equal(detail.total,detail.live);assert.equal(model.identity.name,name);
    assert.deepEqual(detail.identity,model.identity);
+   const packetScope=await page.evaluate(()=>sessionStorage.getItem('astral.project.packets.scope.v1'));
+   assert.ok(packetScope,'isolated packet scope');
+   // Exercise the real named project library under the same menu and isolation.
+   if(i===0){
+    const saved=await page.evaluate(async name=>await window.AstralProjectLibraryD16ZK.save(name),'Mallin varmennustallenne');
+    assert.equal(saved.ok,true,JSON.stringify(saved));
+    const packet=await page.evaluate(id=>window.AstralProjectLibraryD16ZK.get(id),saved.id);
+    assert.equal(JSON.parse(packet.state[key]).strokes.filter(p=>p.printSector||p.puppetPart).length,counts[i]);
+   }
    assert.ok(detail.trace.some(x=>x.op==='set'&&x.key.endsWith('desk-started.v1')),'boot guard trace');
    assert.ok(!detail.trace.some(x=>x.key?.endsWith('draft.02cl.v1')&&x.value?.total===0),'no startup write of empty geometry');
    if(i===0){
     await page.reload();
     await page.waitForFunction(()=>window.AstralMenuCore02Skin?.status?.().active===true&&window.AstralBoard3D?.getStatus?.().active,null,{timeout:45000});
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('astral.menuCore02.activeProject.v1'))),model.identity);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('astral.project.packets.scope.v1')),packetScope);
    }
    console.log('RECOVERY410 MODEL MENU PASS '+name+' '+model.count);
    await page.getByRole('link',{name:'Palaa mallin valintaan'}).click();
