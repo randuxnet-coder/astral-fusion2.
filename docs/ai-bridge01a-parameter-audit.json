@@ -1,0 +1,325 @@
+{
+  "schemaVersion": "0.1.0-draft",
+  "status": "partial-static-native-parameter-inventory",
+  "sourceCommit": "e9fa325ad0a29cf31dde52435cd7604e762e2354",
+  "predecessor": "9cd305b9faaff091e1e3482e875f8cfaab846602",
+  "externalExecutionEnabled": false,
+  "scope": "First building-operation families; base source plus selected build patches, not full generated runtime inventory.",
+  "rules": [
+    "No second geometry engine.",
+    "Source parameter observations are not approved external schemas.",
+    "No UI clicks or arbitrary code in user tool packages.",
+    "Do not conflate native model units with millimeters.",
+    "No execution before validation, ownership, explicit user approval and atomic native history are verified."
+  ],
+  "operations": [
+    {
+      "id": "shape.create",
+      "fi": "Perusmuodon luonti",
+      "en": "Create primitive",
+      "source": [
+        {
+          "path": "board-source/board/liitutaulu/02cz-3d.js",
+          "lines": [
+            2889,
+            2900
+          ]
+        }
+      ],
+      "handler": "addShape(kind)",
+      "access": "internal",
+      "observed": {
+        "kind": [
+          "line",
+          "circle",
+          "plane",
+          "cube",
+          "sphere",
+          "cylinder",
+          "cone"
+        ],
+        "dimensions": "fixed native coordinates",
+        "style": "current ink and penWidth",
+        "limit": "2048 strokes in base source"
+      },
+      "missing": [
+        "explicit dimensions and center",
+        "stable output identity",
+        "safe allowlist and typed validation",
+        "runtime tests"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "object.transform",
+      "fi": "Kohteen muunnos",
+      "en": "Object transform",
+      "source": [
+        {
+          "path": "board-source/board/liitutaulu/02cz-3d.js",
+          "lines": [
+            2922,
+            2925
+          ]
+        }
+      ],
+      "handler": "transformObject(type,amount)",
+      "access": "internal",
+      "observed": {
+        "type": [
+          "move",
+          "scale",
+          "rotate"
+        ],
+        "amount": "translation units / factor / radians",
+        "axis": "current axis UI",
+        "target": "current selectedObject"
+      },
+      "missing": [
+        "explicit target and pivot",
+        "finite parameter validation",
+        "linked/rigged object handling"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "group.transform",
+      "fi": "Ryhmän muunnos",
+      "en": "Group transform",
+      "source": [
+        {
+          "path": "board-source/board/liitutaulu/02cz-3d.js",
+          "lines": [
+            2674,
+            2739
+          ]
+        }
+      ],
+      "handler": "AstralK055NScene.preview(v), commit(), cancel()",
+      "access": "internal-window-api",
+      "observed": {
+        "dx": {
+          "min": -10,
+          "max": 10
+        },
+        "dy": {
+          "min": -10,
+          "max": 10
+        },
+        "dz": {
+          "min": -10,
+          "max": 10
+        },
+        "degrees": {
+          "min": -180,
+          "max": 180
+        },
+        "scale": {
+          "min": 0.25,
+          "max": 2
+        },
+        "axis": [
+          0,
+          1,
+          2,
+          "x",
+          "y",
+          "z"
+        ],
+        "scaleAxis": [
+          null,
+          "x",
+          "y",
+          "z"
+        ],
+        "target": "current N3 selection",
+        "limits": "160 members / 12000 points; finite XYZ; abs coordinates <= 1e6 in base source; rig rejection",
+        "transaction": "preview modifies live points; commit adds undo; cancel restores initial points"
+      },
+      "missing": [
+        "strict numeric types before native coercion",
+        "stable explicit target selection",
+        "effective generated runtime bounds and ownership",
+        "whole-tool atomic rollback"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "object.duplicate",
+      "fi": "Kohteen kopiointi",
+      "en": "Duplicate object",
+      "source": [
+        {
+          "path": "board-source/board/liitutaulu/02cz-3d.js",
+          "lines": [
+            2758,
+            2770
+          ]
+        }
+      ],
+      "handler": "d14mDuplicate()",
+      "access": "internal",
+      "observed": {
+        "target": "current selected object",
+        "offset": [
+          0.17,
+          0,
+          0
+        ],
+        "constraints": "single unlinked shape; excludes rigs, groups, 3MF and linked geometry"
+      },
+      "missing": [
+        "general group duplication",
+        "explicit offset",
+        "runtime test"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "character.place",
+      "fi": "Hahmon sijoitus",
+      "en": "Place character",
+      "source": [
+        {
+          "path": "experiments/SCENE-CLOCK01/editor-patch.mjs",
+          "lines": [
+            1694,
+            1711
+          ]
+        },
+        {
+          "path": "experiments/SCENE-CLOCK01/editor-patch.mjs",
+          "lines": [
+            1819,
+            1820
+          ]
+        }
+      ],
+      "handler": "AstralPlace01Native.startCharacter(kind); characterPreview()",
+      "access": "generated-internal-window-api",
+      "observed": {
+        "kind": "catalog readiness checked",
+        "placement": "x,z, mode ground/absolute, offset, angles XYZ, scale in internal state",
+        "guards": "3D workspace, no competing pointer owner, no playback, transaction, object limit and overlap"
+      },
+      "missing": [
+        "final generated registry and parameter setters",
+        "explicit output IDs",
+        "preview/commit/cancel end-to-end"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "route.create",
+      "fi": "XYZ-reitin luonti",
+      "en": "Create XYZ route",
+      "source": [
+        {
+          "path": "board-source/board/liitutaulu/routes-d07a.js",
+          "lines": [
+            6,
+            66
+          ]
+        },
+        {
+          "path": "board-source/board/liitutaulu/routes-d07a.js",
+          "lines": [
+            237,
+            244
+          ]
+        }
+      ],
+      "handler": "AstralRoutesD07a.create(ownerId), append(id,xyz,at), move(id,index,xyz)",
+      "access": "internal-window-api",
+      "observed": {
+        "ownerId": "nonempty string <=210",
+        "xyz": "3 finite numbers abs <=12",
+        "at": "optional 0..12 seconds in base source, invalid omitted",
+        "index": "existing point",
+        "limits": "16 routes, 64 points, minimum append distance .055",
+        "history": "separate route history"
+      },
+      "missing": [
+        "verify owner exists",
+        "reject invalid optional time rather than silently omit",
+        "atomic history integration and persisted scene commit",
+        "effective runtime limits"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "joint.track",
+      "fi": "Nivelen liikeraita",
+      "en": "Joint motion track",
+      "source": [
+        {
+          "path": "board-source/board/liitutaulu/joint-d07f.js",
+          "lines": [
+            9,
+            39
+          ]
+        },
+        {
+          "path": "board-source/board/liitutaulu/joint-d07g.js",
+          "lines": [
+            45,
+            65
+          ]
+        },
+        {
+          "path": "experiments/SCENE-CLOCK01/editor-patch.mjs",
+          "lines": [
+            2025,
+            2032
+          ]
+        }
+      ],
+      "handler": "AstralJointD07f.sanitizeTracks(raw); prepareSceneRigEdit(...) in generated code",
+      "access": "internal-data-and-runtime-api",
+      "observed": {
+        "partId": "nonempty <=210 chars",
+        "axis": [
+          "x",
+          "y",
+          "z"
+        ],
+        "keys": "2..48; first t=0; strictly increasing t in 0..12 seconds; deg +/-100 in base sanitizer",
+        "loop": "boolean",
+        "limits": "18 tracks in base sanitizer; rejects/skips invalid tracks",
+        "rig": "generated hierarchy, mechanism tracks and rig overrides"
+      },
+      "missing": [
+        "strict package validation instead of dropping invalid tracks",
+        "verify actual part ID, hierarchy and joint-specific limits",
+        "effective generated time bounds",
+        "commit through native scene history"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    },
+    {
+      "id": "pipe.create",
+      "fi": "Onton putken luonti",
+      "en": "Create hollow pipe",
+      "source": [],
+      "handler": null,
+      "access": "not-verified",
+      "observed": {},
+      "missing": [
+        "native hollow geometry and wall thickness",
+        "diameter/length validation",
+        "native material/connection semantics",
+        "approved dependency resolution before implementation"
+      ],
+      "runtimeVerified": false,
+      "externalCallable": false
+    }
+  ],
+  "next": "Audit native identity and transaction contracts, then derive strict non-executable parameter definitions; production route gate remains."
+}
