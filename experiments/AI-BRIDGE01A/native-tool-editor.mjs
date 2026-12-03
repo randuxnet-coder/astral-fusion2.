@@ -4,7 +4,7 @@ import {sessionShapeChoices} from './session-ai-draft.mjs';
 import {renderLineAssembly} from './line-assembly.mjs';
 import {objectScaleValid} from './selected-object-draft.mjs';
 export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back,revisionMode=false,validateStep=()=>true}){
- const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
+ const working={name:initial?.name||'',steps:JSON.parse(JSON.stringify(initial?.steps||[]))};
  const history=[];
  const checkpoint=()=>{
   history.push(JSON.stringify({name:working.name,steps:working.steps}));
