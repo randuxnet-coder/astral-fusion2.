@@ -253,3 +253,12 @@ Roolimallia täsmennettiin erottamaan kolme vastuuta:
 CI-testit varmistavat, että migraattori ei voi tehdä DDL:ää suoraan ilman `SET ROLE`, mutta voi tehdä sen eksplisiittisesti omistajana; runtime ei voi vaihtaa kumpaankaan rooliin. Testi käyttää satunnaisia ajonaikaisia salasanoja erillisille yhteyksille. Tämä on yhä vain CI:n PostgreSQL 16 -malli, ei tuotantoon asennettava migraatio.
 
 Uuden mallin CI-ajot ovat käynnissä: [#157](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212526676), [#158](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212534636), [#159](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212556350).
+
+### Kolmen PostgreSQL-roolin CI-varmennus – Actions #157 (04.12.2026)
+
+- Actions [#157](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212526676) valmistui kokonaan SUCCESS-tilaan. Kaikki 17 päävaihetta onnistuivat, mukaan lukien PostgreSQL 16 -roolitesti, editorin build sekä molemmat selainregressiot.
+- Testattu roolijako: `astral_e4_owner` on NOLOGIN-omistaja; `astral_e4_migrator` on erillinen kirjautumisidentiteetti, joka ei peri omistajan oikeuksia vaan käyttää eksplisiittistä `SET ROLE` -vaihtoa; `astral_e4_runtime` on rajattu sovellusrooli.
+- Erillinen runtime-kirjautuminen ei voi lukea tai muuttaa maksuturvatauluja suoraan, luoda public-skeeman objekteja, muuttaa funktion omistajaa eikä siirtyä owner- tai migrator-rooliin. Se voi kutsua vain sille myönnettyä atomista hyväksyntäfunktiota.
+- Migraattori ei voi tehdä DDL:ää suoraan, mutta voi tehdä sen eksplisiittisesti owner-rooliin vaihtamisen jälkeen. Testi käyttää vain väliaikaista CI-PostgreSQL-palvelua ja satunnaisia testiaikaisia salasanoja.
+- Tämä vahvistaa testimallin oikeusrajat, ei tuotantotietokannan provisioningia, salaisuuksien hallintaa, sovelluspalvelimen käyttäjäsidontaa tai tuotantoympäristön asetuksia. API-reitti pysyy suljettuna.
+- Ei pysyvää tietokantaa, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
