@@ -525,11 +525,13 @@ def cube_command_trial(page, context):
                 document.addEventListener(type,bubble,false);
                 listeners.push([type,capture,bubble]);
               }
-              window.__astralMenuOpenTrace={events,listeners,showCalls:[],showDescriptor:Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'show'),rootHandler:null,transitionCalls:[]};
+              window.__astralMenuOpenTrace={events,listeners,showCalls:[],showDescriptor:Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'show'),rootHandler:null,rootHandlerSource:null,transitionCalls:[],transitionDescriptor:null,policyExtensible:null,transitionPatchApplied:false};
               const root=document.querySelector('#menu-core01-bar [data-root="edit"]');
-              if(root){const original=root.onclick;window.__astralMenuOpenTrace.rootHandler=typeof original;if(typeof original==='function')root.onclick=function(event){window.__astralMenuOpenTrace.rootInvoked=true;return original.call(this,event);};}
+              if(root){const original=root.onclick;window.__astralMenuOpenTrace.rootHandler=typeof original;window.__astralMenuOpenTrace.rootHandlerSource=String(original).slice(0,1200);if(typeof original==='function')root.onclick=function(event){window.__astralMenuOpenTrace.rootInvoked=true;return original.call(this,event);};}
               const policy=window.AstralQuickPolicyUI02a,transition=policy?.menuTransition;
-              if(policy&&typeof transition==='function')policy.menuTransition=function(...args){const result=transition.apply(this,args);window.__astralMenuOpenTrace.transitionCalls.push({event:args[1],ok:result?.ok,state:result?.state,reason:result?.reason});return result;};
+              window.__astralMenuOpenTrace.policyExtensible=policy?Object.isExtensible(policy):null;
+              window.__astralMenuOpenTrace.transitionDescriptor=policy?Object.getOwnPropertyDescriptor(policy,'menuTransition'):null;
+              if(policy&&typeof transition==='function'){try{policy.menuTransition=function(...args){const result=transition.apply(this,args);window.__astralMenuOpenTrace.transitionCalls.push({event:args[1],ok:result?.ok,state:result?.state,reason:result?.reason});return result;};window.__astralMenuOpenTrace.transitionPatchApplied=policy.menuTransition!==transition;}catch(error){window.__astralMenuOpenTrace.transitionPatchError=String(error);}}
               const panel=document.getElementById('menu-core01-panel'),nativeShow=panel?.show;
               if(panel&&typeof nativeShow==='function')panel.show=function(){
                 const entry={beforeOpen:this.open,connected:this.isConnected,owner:this.ownerDocument===document};
@@ -583,7 +585,7 @@ def cube_command_trial(page, context):
                   bodyOwner:document.body.dataset.menuCore01Owner,
                   statusText:[...document.querySelectorAll('[role="status"],#menu-core01-info')].map(e=>e.textContent).filter(Boolean).slice(-12)
                 };})(),
-                events:trace?.events||[],showCalls:trace?.showCalls||[],showDescriptor:trace?.showDescriptor||null,rootHandler:trace?.rootHandler||null,rootInvoked:!!trace?.rootInvoked,transitionCalls:trace?.transitionCalls||[]
+                events:trace?.events||[],showCalls:trace?.showCalls||[],showDescriptor:trace?.showDescriptor||null,rootHandler:trace?.rootHandler||null,rootHandlerSource:trace?.rootHandlerSource||null,rootInvoked:!!trace?.rootInvoked,transitionCalls:trace?.transitionCalls||[],transitionDescriptor:trace?.transitionDescriptor||null,policyExtensible:trace?.policyExtensible,transitionPatchApplied:trace?.transitionPatchApplied,transitionPatchError:trace?.transitionPatchError||null
               };
             }""")
             print('B3 NORMAL EDIT CLICK TRACE '+json.dumps({
