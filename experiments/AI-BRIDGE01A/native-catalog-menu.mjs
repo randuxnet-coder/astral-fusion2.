@@ -62,8 +62,12 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
   const tools=model.list().filter(tool=>['edit.select','edit.line','edit.free','edit.group','edit.transform'].includes(tool.id));
   const lineSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedLineDraft?.():null;
   const objectSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedObjectDraft?.():null;
-  const validLines=steps=>steps.every(step=>step.operation!=='xyz.line-template'||
-   (step.project===project&&window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(step.source.uid)));
+  const validLines=steps=>steps.every(step=>{
+   if(step.operation!=='xyz.line-template')return true;
+   if(step.project!==project||!step.source?.uid)return false;
+   const current=window.AstralChalkboardXYZ3D?.lineDraftSource?.(step.source.uid);
+   return !!current&&JSON.stringify(current)===JSON.stringify(step.source);
+  });
   const validObjects=steps=>steps.every(step=>{
    if(step.operation!=='xyz.object-template')return true;
    if(step.project!==project||!step.source?.uid)return false;
