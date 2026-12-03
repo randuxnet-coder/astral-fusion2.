@@ -495,7 +495,18 @@ def cube_command_trial(page, context):
                 dialogs:Array.from(document.querySelectorAll('dialog')).map(describe),
                 root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
                 panel:describe(document.getElementById('menu-core01-panel')),
-                button:describe(document.getElementById('astral-b3-open'))
+                button:describe(document.getElementById('astral-b3-open')),
+                runtime:(()=>{const m=window.AstralMenuCore01?.status?.()||{},i=window.AstralActorUiCamera01?.status?.()||{},g=window.AstralN3Group?.getStatus?.()||{},p=window.AstralPresentationD16D?.status?.()||{},s=window.AstralAnimator?.scene?.()||{};return {
+                  menu:{panel:m.panel,uiOwner:m.uiOwner,transaction:m.transaction},
+                  presenting:p.presenting,
+                  input:{drawArmed:i.drawArmed,routeMode:i.routeMode,strokeInProgress:i.strokeInProgress,placement:i.placement,explicitOwner:i.explicitOwner},
+                  groupMode:g.mode,
+                  pickArmed:!!window.AstralK055PSelection?.status?.().armed,
+                  magnetSelecting:!!window.AstralChalkboardB13A?.state?.().selecting,
+                  scene:{enabled:s.enabled,playing:s.playing,mode:s.mode},
+                  bodyOwner:document.body.dataset.menuCore01Owner,
+                  statusText:[...document.querySelectorAll('[role="status"],#menu-core01-info')].map(e=>e.textContent).filter(Boolean).slice(-12)
+                };})()
               };
             }""")
             page.evaluate("""() => {
@@ -550,6 +561,17 @@ def cube_command_trial(page, context):
                 root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
                 panel:describe(document.getElementById('menu-core01-panel')),
                 button:describe(document.getElementById('astral-b3-open')),
+                runtime:(()=>{const m=window.AstralMenuCore01?.status?.()||{},i=window.AstralActorUiCamera01?.status?.()||{},g=window.AstralN3Group?.getStatus?.()||{},p=window.AstralPresentationD16D?.status?.()||{},s=window.AstralAnimator?.scene?.()||{};return {
+                  menu:{panel:m.panel,uiOwner:m.uiOwner,transaction:m.transaction},
+                  presenting:p.presenting,
+                  input:{drawArmed:i.drawArmed,routeMode:i.routeMode,strokeInProgress:i.strokeInProgress,placement:i.placement,explicitOwner:i.explicitOwner},
+                  groupMode:g.mode,
+                  pickArmed:!!window.AstralK055PSelection?.status?.().armed,
+                  magnetSelecting:!!window.AstralChalkboardB13A?.state?.().selecting,
+                  scene:{enabled:s.enabled,playing:s.playing,mode:s.mode},
+                  bodyOwner:document.body.dataset.menuCore01Owner,
+                  statusText:[...document.querySelectorAll('[role="status"],#menu-core01-info')].map(e=>e.textContent).filter(Boolean).slice(-12)
+                };})(),
                 events:trace?.events||[]
               };
             }""")
