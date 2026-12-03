@@ -66,5 +66,4 @@ jobs:
         continue-on-error: true
         run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py
       - name: Catalog browser regression
-        if: always()
         run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
