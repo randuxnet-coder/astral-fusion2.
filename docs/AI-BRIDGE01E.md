@@ -106,5 +106,12 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Sovittimen tämänhetkinen vastaussopimus hyväksyy vain paikallisen, nollakustannuksisen mock-vastauksen (`externalCalls=0`, `costMicros=0)). Tämä ei vielä ole ulkoisen mallin integraatio eikä salli verkkokutsuja.
 - Lisätty `api/astral-ai-gateway.js`. Vercel-reitti on tarkoituksella suljettu: siinä ei ole provideria eikä palvelinpuolista projektinrevision resolveria. Se palauttaa oletuksena 503 eikä voi tehdä AI-kutsua, vaikka asiakkaalta tulisi hyväksyntäotsake. Lisäksi reitti rajaa POST-metodin, JSON-sisällön, 4096 merkin pyynnön, no-store-vastaukset ja turvallisuusotsakkeet.
 - Testit `server-gateway-adapter-test.mjs` kattavat oletussulun, kaksi ympäristöporttia, pyyntökohtaisen hyväksynnän, virheellisen/ylikokoisen pyynnön, providerin puuttumisen, kontekstin vaihtumisen, aikakatkaisun, peruutuksen, metadataan rajatun lokituksen sekä HTTP-reitin 405/413/415/503-vastaukset.
-- CI lisätty workflow'hun: sovittimen, testin ja API-reitin syntaksitarkistus sekä E2-turvallisuusregressio. Actions #117 ja #118 ovat tämän dokumentin päivityshetkellä käynnissä; hyväksyntää ei merkitä ennen koko ajon valmistumista.
+- CI lisätty workflow'hun: sovittimen, testin ja API-reitin syntaksitarkistus sekä E2-turvallisuusregressio. Actions #117 (commit `7ffd56735b057546182ba00d0c25555d5a09aa59`) ja #118 (commit `4e18236285bcd1dfd4fb1a8b83b1d9e88e68ff1a`) valmistuivat SUCCESS-tilaan. Molemmissa E2-turvallisuusregressio, aiemmat sopimus- ja regressiotestit, editorin koonti, generoitu editoriselainkoe ja luettelon selainkoe läpäisivät.
 - Ei API-avaimia, SDK:ta, ulkoista verkkopyyntöä, kustannusta, provider-konfiguraatiota eikä tuotantopromootiota. E2:n jatko edellyttää erikseen hyväksyttyä palvelinpuolista projektikontekstin lähdettä ja varsinaista provider-sopimusta ennen live-integraation suunnittelua.
+
+
+### E2 CI -lopputulos
+
+- Actions [#117](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47196591383): SUCCESS.
+- Actions [#118](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47196653678): SUCCESS.
+- Molemmissa kaikki varsinaiset vaiheet läpäisivät: syntaksi, paikalliset sopimus-/hylkäystestit, E2-sovittimen turvallisuustestit, admission-, parameter- ja session-regressiot, editorin koonti sekä molemmat selainregressiot. #118 vahvistaa dokumentoidun E2-kooditilan.
