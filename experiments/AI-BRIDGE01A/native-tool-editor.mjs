@@ -3,7 +3,7 @@ import {lineScaleValid} from './line-draft.mjs';
 import {sessionShapeChoices} from './session-ai-draft.mjs';
 import {renderLineAssembly} from './line-assembly.mjs';
 import {objectScaleValid} from './selected-object-draft.mjs';
-export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back,revisionMode=false}){
+export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back,revisionMode=false,validateStep=()=>true}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const history=[];
  const checkpoint=()=>{
@@ -49,7 +49,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32&&
      working.steps.every(s=>(s.operation!=='xyz.line-template'||lineScaleValid(s.scale))&&
      (s.operation!=='xyz.object-template'||objectScaleValid(s.scale))&&
-      (s.operation!=='xyz.line-assembly'||previewAssembly(s).ok))){
+      (s.operation!=='xyz.line-assembly'||previewAssembly(s).ok)&&validateStep(s))){
    const outcome=save({name:clean,steps:[...working.steps]},event);
    if(typeof outcome==='string')feedback.textContent=outcome;
    else if(outcome===false)
@@ -58,7 +58,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  });
  const checkConfirm=()=>{
   confirm.disabled=!name.value.trim()||!working.steps.length||
-   working.steps.some(s=>s.operation==='xyz.line-template'&&!lineScaleValid(s.scale)||
+   working.steps.some(s=>!validateStep(s)||s.operation==='xyz.line-template'&&!lineScaleValid(s.scale)||
      s.operation==='xyz.object-template'&&!objectScaleValid(s.scale)||
      s.operation==='xyz.line-assembly'&&!previewAssembly(s).ok);
  };
