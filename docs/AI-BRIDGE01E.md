@@ -187,3 +187,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - GitHub Actions [ajo #134](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47203922675), HEAD `efa11a2e92d51ab172445b09222135a492b0e9c4`: koko `local-mock`-job SUCCESS. Syntaksi, paikalliset sopimus-/hylkäystestit, E2-turvallisuusregressio, E4-maksuturvapolitiikan regressio, aiemmat admission-/parameter-/session-regressiot, editorin koonti sekä molemmat selainregressiot läpäisivät; myös siivous ja jobin päättäminen onnistuivat.
 - Tämä on edelleen vain testattu, dormantti käytäntömoduuli. `loadQuote`, `loadUserBudgetCap`, allekirjoitusten tarkistus ja atominen `consumeApprovals` ovat injektoitavia palvelinpalveluita, eikä niitä ole vielä toteutettu kestävänä tuotantotallennuksena tai kytketty API-reittiin.
 - Avoinna: turvallinen ja pysyvä palvelintallennus, allekirjoitusavainten hallinta/rotaatio, tarjous- ja maksurajapalvelut, atomisen hyväksyntöjen kulutuksen toteutus tietokannassa, kaksivaiheinen käyttöliittymä sekä erillinen maksulupa. Ei provideria, live-kutsua, API-avaimia, maksuja, mergeä eikä tuotantopromootiota.
+
+
+## E4 – pysyvän maksuturvatallennuksen sopimus (03.12.2026)
+
+- Lisätty erillinen suunnittelusopimus: `docs/AI-BRIDGE01E-PAID-STORAGE-CONTRACT.md`.
+- Määritelty palvelinpuolisten quote-/kulukattotietojen lähteet, allekirjoitetut vahvistukset sekä tietokantatransaktion atominen kertakulutus. Sopimus kattaa myös rinnakkaisten pyyntöjen kilpailun, replay-eston, rollbackin ja fail-closed-käyttäytymisen.
+- Repossa näkyvä `@vercel/blob` ei yksin tarjoa vaadittua transaktionaalista kertakulutusta; tarkistetussa `package.json`-tiedostossa ei ole valmista tietokanta-ajuria. En valinnut tai lisännyt uutta maksullista/pilvipalveluriippuvuutta.
+- Tämä on rajapinta- ja hyväksymistestisuunnitelma, ei pysyvän tallennuksen toteutus. Nykyinen E4-portti pysyy dormanttina eikä sitä ole kytketty API-reittiin tai provider-kutsuun.
+- Seuraava tekninen päätös ennen toteutusta: hyväksytty transaktionaalinen tietokanta ja sen käyttöoikeus-/kulurajat. Siihen asti ei avaimia, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
