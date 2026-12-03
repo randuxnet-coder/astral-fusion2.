@@ -1,4 +1,5 @@
 name: AI-BRIDGE01E local gateway mock
+# Isolated diagnostics branch: local-only regression validation; no deployment.
 on:
   push:
     branches: [experiments/ai-bridge01e-gateway-mock, experiments/ai-bridge01e-menu-diagnostics02]
