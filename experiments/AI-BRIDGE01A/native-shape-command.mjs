@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {createLocalGateway} from './gateway-mock.mjs';
 
 export function shapeCommandMenu({list,el,button,tr,back,saveVersion}){
  const library=window.AstralProjectLibraryD16ZK,board=window.AstralChalkboardXYZ3D;
+ const gateway=createLocalGateway({readContext:()=>library.readAIWorkspaceRevision()});
+ let requestSequence=0;
  const input=el('textarea','astral-b3-packet');
  input.maxLength=4096;input.rows=4;
  input.setAttribute('aria-label',tr('Paikallinen komentoluonnos','Local command draft'));
@@ -34,9 +37,14 @@ export function shapeCommandMenu({list,el,button,tr,back,saveVersion}){
   const rev=await library.readAIWorkspaceRevision();
   if(!input.isConnected||input.value!==previous)return;
   if(!rev.ok){status.textContent=tr('Projektin tila ei ole varmennettavissa.','Project state could not be verified.');return;}
-  input.value=JSON.stringify({schema:'astral.tool.draft.0.1',project:rev.project,revision:rev.revision,
-   steps:[{id:'cube',operation:'shape.create',dependsOn:[],params:{kind:'cube'}}]});
-  status.textContent=tr('Luonnos valmis. Näytä ensin esikatselu.','Draft ready. Show the preview first.');
+  const request={schema:'astral.ai.request.v1',requestId:'local-mock-'+String(++requestSequence).padStart(8,'0'),
+   task:'create-primitive',context:{project:rev.project,revision:rev.revision},
+   allowedOperations:['shape.create'],intent:{kind:'cube'},timeoutMs:1000};
+  const proposed=await gateway.respond(JSON.stringify(request));
+  if(!input.isConnected||input.value!==previous)return;
+  if(!proposed.ok){status.textContent=tr('Paikallinen ehdotus hylättiin. Tarkista työtila.','Local proposal was rejected. Check the workspace.');return;}
+  input.value=JSON.stringify(proposed.draft);
+  status.textContent=tr('Paikallinen AI-ehdotus valmis. Näytä ensin esikatselu.','Local AI proposal ready. Show the preview first.');
  });
  const preview=button('astral-b3-preview',tr('Esikatsele kuutio','Preview cube'),async event=>{
   confirm.disabled=true;
