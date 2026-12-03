@@ -1,6 +1,6 @@
 # AI-BRIDGE01E – AI Gateway -sovittimen rajaus
 
-Tila: E1-PAIKALLINEN MOCK TOTEUTETTU · CI SUCCESS · E2/E3 AVOIN
+Tila: E1-PAIKALLINEN MOCK + PERUUTUSSUOJA TOTEUTETTU · CI SUCCESS (#15) · E2/E3 AVOIN
 Päivä: 03.12.2026
 Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
 Työhaara: `experiments/ai-bridge01e-gateway-mock`
@@ -19,8 +19,9 @@ Toteutuksen tarkistuspiste 03.12.2026:
 - Ensimmäinen E1-tarkistuspiste oli sopimus-/mock-tasolla. Jatkossa mock sidottiin natiivin SHA-256-projektirevision muotoon ja kytkettiin `native-shape-command.mjs`-valikon luonnospainikkeeseen. Ehdotus kulkee olemassa olevaan `previewAIShape`-esikatseluun ja `confirmAIShape`-vahvistukseen; natiivi preview/commit tarkistaa projektirevision uudelleen. Käyttöliittymän nykyinen kokeilu rajautuu kuutioon.
 - Uusi testikierros [GitHub Actions #6](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47050375293) SUCCESS (commit `6e65f171ad3bd6ab2c2c6a10146feec8373e9e66`): syntaksitarkistus, paikallisen mockin sopimus/hylkäykset, komentoadmission-, parameter draft- ja session draft -regressiot, `npm run vercel-build`, generoitu editorin selaintesti sekä katalogin selaintesti kaikki PASS.
 - Uusi jatkovaihe 03.12.2026: paikalliseen gatewayyn lisättiin AbortSignal-peruutus molempien asynkronisten työtilalukujen ympärille. Natiivin kuutiokokeen Peruuta- ja syötteen muutos -polut keskeyttävät odottavan ehdotuksen. Käyttöliittymä tarkistaa lisäksi projektin ja SHA-256-revision uudelleen juuri ennen luonnoksen näyttämistä; vaihtuneen työtilan ehdotus hylätään.
-- `gateway-mock-test.mjs` sisältää nyt peruutustestit ennen ensimmäistä työtilalukua, toisen työtilatarkistuksen aikana sekä jo valmiiksi peruutetulle pyynnölle. Näiden uusien muutosten CI-ajoa ei ole vielä vahvistettu; älä merkitse niitä hyväksytyiksi ennen vihreää Actions-ajoa.
-- Avoinna seuraavaan hyväksyntävaiheeseen: Undo/Redo, paikallinen tallennus ja uudelleenavaus, projektinvaihdon ja peruutuksen täysi käyttöliittymäregressio, pysty-/vaakanäkymien manuaalinen QA sekä fyysinen puhelintesti. Automaattinen selaintesti ei yksin todista fyysistä laiteyhteensopivuutta. Ei tuotantopromootiota.
+- `gateway-mock-test.mjs` sisältää peruutustestit ennen ensimmäistä työtilalukua, toisen työtilatarkistuksen aikana sekä jo valmiiksi peruutetulle pyynnölle. Natiivikäyttöliittymä tarkistaa vielä projektin ja SHA-256-revision ennen ehdotuksen näyttämistä.
+- GitHub Actions [ajo #15](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47051558978) SUCCESS, commit `53f98d5ba2665b36430d7643342ad1f4fdd2a256`: syntaksi, paikallisen mockin sopimus/peruutustestit, komentoadmission-, parameter draft- ja session draft -regressiot, Vercel-build, generoitu editorin selaintesti ja katalogin selaintesti kaikki PASS. Tämä hyväksyntä koskee CI-tasoa, ei fyysistä laitetestiä.
+- Avoinna seuraavaan hyväksyntävaiheeseen: Undo/Redo, paikallinen tallennus ja uudelleenavaus, projektinvaihdon täysi käyttöliittymäregressio, pysty-/vaakanäkymien manuaalinen QA sekä fyysinen puhelintesti. Automaattinen selaintesti ei yksin todista fyysistä laiteyhteensopivuutta. Ei tuotantopromootiota.
 
 - Määritä versioitu pyyntömuoto: tehtävätyyppi, rajattu projektikonteksti, sallitut natiivikomentotyypit, pyyntötunniste ja aikaraja.
 - Määritä vastausmuoto: sama pyyntötunniste, sopimusversio, ehdotetut natiivikomennot, perustelut/varoitukset ja validoitava resurssiarvio.
