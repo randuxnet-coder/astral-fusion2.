@@ -54,8 +54,6 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           npm run vercel-build
-      - name: Restored original Edit-header catalog shortcut regression
-        run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py --launcher-only
       - name: Generated editor browser regression
         run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py
       - name: Catalog browser regression
