@@ -12,8 +12,8 @@ export async function authorizePaidAction({
  if(typeof loadApproval!=='function'||typeof verifyApproval!=='function')return denied('server-approval-verifier-required');
  let first,second;
  try{[first,second]=await Promise.all([loadApproval(firstApprovalId),loadApproval(secondApprovalId)]);}catch{return denied('approval-record-unavailable');}
- const matches=r=>r&&r.confirmed===true&&r.costDisclosed===true&&r.capDisclosed===true&&r.approvalId&&r.eventId&&r.actorId===authenticatedUserId&&r.actionDigest===actionDigest&&r.quoteId===quoteId&&r.currency===currency&&r.estimatedCostMicros===estimatedCostMicros&&r.userBudgetCapMicros===userBudgetCapMicros&&Number.isSafeInteger(r.createdAt)&&r.createdAt<=now();
- if(!matches(first)||!matches(second))return denied('approval-record-mismatch');
+ const matches=(r,expectedId)=>r&&r.approvalId===expectedId&&r.confirmed===true&&r.costDisclosed===true&&r.capDisclosed===true&&r.approvalId&&r.eventId&&r.actorId===authenticatedUserId&&r.actionDigest===actionDigest&&r.quoteId===quoteId&&r.currency===currency&&r.estimatedCostMicros===estimatedCostMicros&&r.userBudgetCapMicros===userBudgetCapMicros&&Number.isSafeInteger(r.createdAt)&&r.createdAt<=now();
+ if(!matches(first,firstApprovalId)||!matches(second,secondApprovalId))return denied('approval-record-mismatch');
  if(first.approvalId===second.approvalId||first.eventId===second.eventId)return denied('two-distinct-approvals-required');
  if(first.createdAt>=second.createdAt)return denied('sequential-confirmations-required');
  try{const [a,b]=await Promise.all([verifyApproval(first),verifyApproval(second)]);if(a!==true||b!==true)return denied('approval-signature-invalid');}catch{return denied('approval-signature-invalid');}
