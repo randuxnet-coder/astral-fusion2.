@@ -215,3 +215,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - CI-ajo on käynnissä; hyväksyntää ei merkitä ennen lopullista onnistunutta ajoa.
 - Ei provideria, API-avaimia, maksullisia kutsuja, pysyvää tietokantaa, mergeä eikä tuotantopromootiota.
 - Tietokannan käyttöönotto ja tuotantoroolien oikeudet vaativat myöhemmän erillisen hyväksynnän.
+
+
+### PostgreSQL CI -päivitys
+
+- Actions #141 valmistui koko workflow'n osalta SUCCESS.
+- Uusin testikoodi commitissa `3bad4c8593956e1ee00a9bf95c709bb4aa457598` läpäisi Actions #148:ssa PostgreSQL 16 -integraatiovaiheen: kahden yhteyden kilpailu, kertakulutus, digest-sidonta ja pakotetun kesken päivityksen tapahtuvan virheen rollback.
+- #148:n muu paikallinen regressiopaketti PASS; selainriippuvuuksien asennus oli vielä käynnissä dokumentointipäivityksen hetkellä, joten koko uusinta workflow'ta ei vielä merkitä valmiiksi.
+- Aiemmat delimiter-virheet on korjattu yksilöllisillä SQL-delimitereillä. Tarkempi erittely tallennussopimuksen dokumentissa.
+- Ei pysyvää tietokantaa, API-avaimia, provideria, maksullisia kutsuja, mergeä eikä tuotantopromootiota.
