@@ -120,7 +120,7 @@ fs.writeFileSync(path,patched);
 console.log('A1 native read-only context integrated into the editor build');
 
 // Add the catalog to the existing native Edit menu, only in the A1 workspace.
-const menuPath='dist/liitutaulu/02cz-3d.js';
+const menuPath='dist/liitutaulu/ui01c.js';
 const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
@@ -153,8 +153,10 @@ const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','ut
 const slot="if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'";
 assert.equal(menuSource.split(slot).length,2,'native Edit catalog slot must be unique');
 const renderSlot='function render(){';
+const navigateSlot='function navigate(event){';
 const toolbarSlot="list.append(button('menu-core02-defaults'";
 assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
+assert.equal(menuSource.split(navigateSlot).length,2,'native menu navigation handler must be unique');
 assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot must be unique');
 const helpers=`const createLocalGatewayForB3=(()=>{
  ${parameters}
@@ -210,7 +212,7 @@ const toolbar=`if(a1CatalogAvailable()&&add.options.length){
  })));
  }
 `;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot+catalogToolbar).replace(slot,()=>integration+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(navigateSlot,()=>navigateSlot+catalogToolbar).replace(slot,()=>integration+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog integrated into the existing Edit menu');
