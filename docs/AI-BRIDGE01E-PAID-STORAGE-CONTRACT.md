@@ -139,3 +139,14 @@ Lisätty:
 - GitHub Actions käyttää vain ajon ajaksi käynnistettyä PostgreSQL 16 -palvelukonttia. Se on tyhjä, eristetty CI-tietokanta, ei pysyvä palvelu eikä tuotantoresurssi. Testin tunnukset ovat vain CI-testikäyttöön.
 
 Hyväksyntä vaatii koko uuden Actions-ajon onnistumisen. Tämä CI-testi ei vielä kata valitun toimittajan tuotantoyhteyttä, avainhallintaa, roolien lopullista GRANT-mallia, varmuuskopiointia eikä oikean palvelinresolverin/providerin integraatiota. API-reitti pysyy suljettuna eikä maksullisia kutsuja tehdä.
+
+
+### PostgreSQL CI -tulokset ja korjaukset (03.12.2026)
+
+- Actions [#141](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47208152759) valmistui SUCCESS-tilaan. PostgreSQL 16 -integraatiotesti, aiemmat regressiot, build ja selainregressiot PASS. Tämä ajo varmisti perusmallin ennen PUBLIC-oikeuden poistoa.
+- Actions #142 ja #143 epäonnistuivat SQL-funktion dollar-merkinnän typistymiseen. Korjaus käyttää yksilöllistä `$astral_e4$`-delimiteriä.
+- Actions #146 ja #147 epäonnistuivat rollback-testin apufunktion dollar-merkintään. Korjaus käyttää yksilöllistä `$trigger_body$`-delimiteriä ja sekvenssiä, joka pakottaa poikkeuksen vasta ensimmäisen rivipäivityksen jälkeen.
+- Actions [#148](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47208693694), commit `3bad4c8593956e1ee00a9bf95c709bb4aa457598`: syntaksi, paikalliset sopimustestit, E2/E4-turvallisuustestit, PostgreSQL 16 -integraatiotesti sekä admission-, parameter- ja session-regressiot PASS. PostgreSQL-testin PASS sisältää kahden erillisen yhteyden kilpailutilanteen, kertakulutuksen, digest-sidonnan ja pakotetun kesken päivityksen tapahtuvan virheen rollbackin.
+- Actions #148:n koko workflow on tämän dokumentointipäivityksen hetkellä vielä käynnissä selaintestiriippuvuuksien asennuksessa. Koko CI:tä ei siksi merkitä vielä valmiiksi.
+
+Kaksi aiempaa epäonnistumista olivat testitiedostojen delimiter-virheitä, eivät hyväksyttyjä toiminnallisuustuloksia. Vasta #148 on ajanut uusimman rollback-testin onnistuneesti PostgreSQL:llä. Tuotantotietokantaa ei ole luotu.
