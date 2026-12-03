@@ -64,8 +64,12 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
   const objectSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedObjectDraft?.():null;
   const validLines=steps=>steps.every(step=>step.operation!=='xyz.line-template'||
    (step.project===project&&window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(step.source.uid)));
-  const validObjects=steps=>steps.every(step=>step.operation!=='xyz.object-template'||
-   (step.project===project&&window.AstralChalkboardXYZ3D?.hasObjectDraftSource?.(step.source.uid)));
+  const validObjects=steps=>steps.every(step=>{
+   if(step.operation!=='xyz.object-template')return true;
+   if(step.project!==project||!step.source?.uid)return false;
+   const current=window.AstralChalkboardXYZ3D?.objectDraftSource?.(step.source.uid);
+   return !!current&&JSON.stringify(current)===JSON.stringify(step.source);
+  });
   const hasSource=uid=>ownsWorkspace()&&!!window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(uid);
   const assemblySources=()=>{
    const result=new Map();
