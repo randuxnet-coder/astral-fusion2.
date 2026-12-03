@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { execFile as execFileCb, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -10,6 +11,12 @@ for (const key of ['PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD']) {
 const psqlArgs = ['-X', '-v', 'ON_ERROR_STOP=1', '-qAt'];
 function run(sql) {
   return execFileSync('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8' }).trim();
+}
+const runtimePassword = randomBytes(24).toString('hex');
+run(`ALTER ROLE astral_e4_runtime PASSWORD '${runtimePassword}';`);
+const runtimeEnv = { ...env, PGUSER: 'astral_e4_runtime', PGPASSWORD: runtimePassword };
+function runAsRuntime(sql) {
+  return execFileSync('psql', [...psqlArgs, '-c', sql], { env: runtimeEnv, encoding: 'utf8' }).trim();
 }
 async function runAsync(sql) {
   const { stdout } = await execFile('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8', timeout: 15000 });
@@ -82,17 +89,17 @@ assert.equal(roleAcl,'true','owner/runtime role split and least-privilege grants
 console.log('PASS: owner is NOLOGIN; runtime has EXECUTE only and no direct table privileges');
 
 for (const [sqlAttempt, label] of [
- [`SET ROLE astral_e4_runtime; UPDATE public.ai_paid_approvals SET consumed_at=clock_timestamp() WHERE approval_id='approval-a';`, 'runtime direct UPDATE'],
- [`SET ROLE astral_e4_runtime; DELETE FROM public.ai_paid_approvals WHERE approval_id='approval-a';`, 'runtime direct DELETE'],
- [`SET ROLE astral_e4_runtime; CREATE TABLE public.runtime_must_not_create(id integer);`, 'runtime schema CREATE'],
- [`SET ROLE astral_e4_runtime; ALTER FUNCTION public.ai_consume_paid_approvals(text,text,text,text[]) OWNER TO astral_e4_runtime;`, 'runtime function ownership change'],
- [`SET ROLE astral_e4_runtime; SET ROLE astral_e4_owner;`, 'runtime escalation to owner']
+ [`UPDATE public.ai_paid_approvals SET consumed_at=clock_timestamp() WHERE approval_id='approval-a';`, 'runtime direct UPDATE'],
+ [`DELETE FROM public.ai_paid_approvals WHERE approval_id='approval-a';`, 'runtime direct DELETE'],
+ [`CREATE TABLE public.runtime_must_not_create(id integer);`, 'runtime schema CREATE'],
+ [`ALTER FUNCTION public.ai_consume_paid_approvals(text,text,text,text[]) OWNER TO astral_e4_runtime;`, 'runtime function ownership change'],
+ [`SET ROLE astral_e4_owner;`, 'runtime escalation to owner']
 ]) {
  let denied = false;
- try { run(sqlAttempt); } catch { denied = true; }
+ try { runAsRuntime(sqlAttempt); } catch { denied = true; }
  assert.equal(denied, true, `${label} must be denied`);
 }
-console.log('PASS: runtime cannot write tables, create schema objects, alter function ownership or assume owner role');
+console.log('PASS: authenticated runtime connection cannot write tables, create schema objects, alter function ownership or assume owner role');
 
 // Force an error while the UPDATE is processing the second row. The SQL statement
 // must roll back the first row too; no partial approval consumption is acceptable.
@@ -140,7 +147,7 @@ INSERT INTO ai_paid_approvals(
  ('runtime-approval-a','runtime-event-a','runtime-test','quote-runtime','sha256:runtime-action','EUR',120000,250000,true,true,true,clock_timestamp()-interval '30 seconds',clock_timestamp()+interval '1 hour','runtime-signature-a','test-v1'),
  ('runtime-approval-b','runtime-event-b','runtime-test','quote-runtime','sha256:runtime-action','EUR',120000,250000,true,true,true,clock_timestamp()-interval '15 seconds',clock_timestamp()+interval '1 hour','runtime-signature-b','test-v1');
 `);
-assert.equal(run(`SET ROLE astral_e4_runtime; SELECT public.ai_consume_paid_approvals('runtime-test','quote-runtime','sha256:runtime-action',ARRAY['runtime-approval-a','runtime-approval-b']);`), 't',
+assert.equal(runAsRuntime(`SELECT public.ai_consume_paid_approvals('runtime-test','quote-runtime','sha256:runtime-action',ARRAY['runtime-approval-a','runtime-approval-b']);`), 't',
  'runtime must be able to invoke the narrowly granted atomic function');
 assert.equal(run(`SELECT count(*) FROM public.ai_paid_approvals WHERE approval_id LIKE 'runtime-approval-%' AND consumed_at IS NOT NULL;`), '2',
  'SECURITY DEFINER owner must atomically consume both rows for runtime');
