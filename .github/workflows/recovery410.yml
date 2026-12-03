@@ -1,8 +1,10 @@
 name: 410 legacy model isolated recovery
 on:
   push:
-    branches: [fix/410-legacy-model-recovery]
+    branches: [fix/410-legacy-model-recovery, release/ai-bridge01a-integration]
     paths:
+      - 'package.json'
+      - 'experiments/AI-BRIDGE01A/**'
       - 'experiments/RECOVERY410/**'
       - '.github/workflows/recovery410.yml'
   workflow_dispatch:
