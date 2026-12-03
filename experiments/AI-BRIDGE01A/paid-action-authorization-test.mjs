@@ -14,6 +14,7 @@ const undisclosed={...records['approval-2'],capDisclosed:false};
 assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async id=>id==='approval-2'?undisclosed:records[id]})).reason,'approval-record-mismatch');
 assert.equal((await authorizePaidAction({...base,...deps,verifyApproval:async()=>false})).reason,'approval-signature-invalid');
 assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async()=>null})).reason,'approval-record-mismatch');
+assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async id=>({...records[id],approvalId:'forged-id'})})).reason,'approval-record-mismatch');
 assert.equal((await authorizePaidAction({...base,authenticatedUserId:'other-user',...deps})).reason,'approval-record-mismatch');
 assert.equal((await authorizePaidAction({...base,firstApprovalId:'approval-2',secondApprovalId:'approval-1',...deps})).reason,'sequential-confirmations-required');
 assert.equal((await authorizePaidAction({...base})).reason,'server-approval-verifier-required');
