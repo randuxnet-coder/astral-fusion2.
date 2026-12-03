@@ -176,3 +176,14 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Avoinna ennen mitään mahdollista maksullista toimintoa: palvelinpuolinen hyväksyntätietueiden pysyvä tallennus, allekirjoitusavainten turvallinen hallinta, palvelimella hallittu euromääräinen maksuraja, kustannusarvion muodostus ja näyttö sekä kaksi erillistä, toisistaan riippumatonta vahvistusvaihetta. Tavallinen AI:n käyttöhyväksyntä ei ole maksulupa.
 - Omistajankin maksullinen toiminto edellyttää kahta erillistä nimenomaista vahvistusta kustannusarvion ja käyttäjän asettaman maksurajan näyttämisen jälkeen. Jos maksuton suoritus ei ole mahdollinen eikä erillistä maksulupaa ole, toiminto pysähtyy.
 - Ei mergeä, tuotantopromootiota, live-kutsua, API-avaimia eikä maksuja.
+
+
+### E4 jatkovarmennus – palvelintarjous, palvelinmaksuraja ja hyväksyntöjen kertakäyttö (03.12.2026)
+
+- Maksuvartijan rajapintaa tiukennettiin: kustannusarviota ei enää anneta hyväksyntäfunktiolle asiakkaan arvoina. Se haetaan palvelinpuolisesta `loadQuote`-palvelusta, ja sen on oltava käyttäjään ja toimintotiivisteeseen sidottu, EUR-valuuttainen sekä voimassa oleva.
+- Käyttäjän maksuraja haetaan palvelimelta `loadUserBudgetCap`-palvelulla. Hyväksyntä hylätään, jos palvelimen raja puuttuu, ei ole kelvollinen tai arvio ylittää sen.
+- Kaksi hyväksyntätietuetta tarkistetaan edelleen erikseen ja allekirjoitukset varmennetaan. Lisäksi `consumeApprovals`-palvelun on kulutettava molemmat hyväksynnät yhtenä atomisena kertatoimintona. Puuttuva tai epäonnistuva kertakulutus hylätään; tämä estää saman hyväksyntäparin uudelleenkäytön.
+- Testit kattavat palvelintarjouksen puuttumisen/vanhenemisen, valuuttapoikkeaman, puuttuvan palvelinmaksurajan, maksurajan ylityksen, virheelliset hyväksynnät, kertakulutuksen epäonnistumisen sekä hyväksyntäparin uudelleenkäyttöyrityksen.
+- GitHub Actions [ajo #134](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47203922675), HEAD `efa11a2e92d51ab172445b09222135a492b0e9c4`: koko `local-mock`-job SUCCESS. Syntaksi, paikalliset sopimus-/hylkäystestit, E2-turvallisuusregressio, E4-maksuturvapolitiikan regressio, aiemmat admission-/parameter-/session-regressiot, editorin koonti sekä molemmat selainregressiot läpäisivät; myös siivous ja jobin päättäminen onnistuivat.
+- Tämä on edelleen vain testattu, dormantti käytäntömoduuli. `loadQuote`, `loadUserBudgetCap`, allekirjoitusten tarkistus ja atominen `consumeApprovals` ovat injektoitavia palvelinpalveluita, eikä niitä ole vielä toteutettu kestävänä tuotantotallennuksena tai kytketty API-reittiin.
+- Avoinna: turvallinen ja pysyvä palvelintallennus, allekirjoitusavainten hallinta/rotaatio, tarjous- ja maksurajapalvelut, atomisen hyväksyntöjen kulutuksen toteutus tietokannassa, kaksivaiheinen käyttöliittymä sekä erillinen maksulupa. Ei provideria, live-kutsua, API-avaimia, maksuja, mergeä eikä tuotantopromootiota.
