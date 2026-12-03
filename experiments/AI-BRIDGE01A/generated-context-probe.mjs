@@ -127,7 +127,8 @@ const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').rep
 const parameters=readModule('./parameter-draft.mjs');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
 const localLibrary=readModule('./local-tool-library.mjs');
-const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'').replace("import {renderLineAssembly} from './line-assembly.mjs';",'');
+const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'').replace("import {renderLineAssembly} from './line-assembly.mjs';",'')
+ .replace("import {objectScaleValid} from './selected-object-draft.mjs';",'');
 const lineDraft=readModule('./line-draft.mjs');
 const selectedObjectDraft=readModule('./selected-object-draft.mjs');
 const sessionAI=readModule('./session-ai-draft.mjs').replace("import {parameterCatalog} from './parameter-draft.mjs';",'');
