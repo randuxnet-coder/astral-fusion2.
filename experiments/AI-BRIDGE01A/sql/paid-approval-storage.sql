@@ -198,6 +198,7 @@ GRANT EXECUTE ON FUNCTION public.ai_consume_paid_approvals(text, text, text, tex
 -- alter, delete, consume, or administer existing approvals.
 REVOKE ALL ON TABLE public.ai_user_budget_caps, public.ai_cost_quotes, public.ai_paid_approvals
   FROM astral_e4_issuer;
+GRANT USAGE ON SCHEMA public TO astral_e4_issuer;
 GRANT INSERT (
   approval_id, event_id, user_id, quote_id, action_digest, currency,
   estimated_cost_micros, user_budget_cap_micros, confirmed, cost_disclosed,
