@@ -45,7 +45,8 @@ assert.equal((await open.respond('x'.repeat(4097),{consent:true})).reason,'reque
 assert.equal(providerCalls,1);
 const noProvider=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext});
 assert.equal((await noProvider.respond(raw,{consent:true})).reason,'provider-unavailable');
-const stale=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext:async()=>++contextReads%2?context:{...context,revision:'native-packet-1:'+'b'.repeat(64)},provider});
+let staleReads=0;
+const stale=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext:async()=>++staleReads===1?context:{...context,revision:'native-packet-1:'+'b'.repeat(64)},provider});
 assert.equal((await stale.respond(raw,{consent:true})).reason,'context-changed');
 let logged=[];
 const broken=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext,
