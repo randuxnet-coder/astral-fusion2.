@@ -43,7 +43,7 @@ export function shapeCommandMenu({list,el,button,tr,back,saveVersion,createGatew
   if(!input.isConnected||input.value!==previous)return;
   if(!proposed.ok){status.textContent=tr('Paikallinen ehdotus hylättiin. Tarkista työtila.','Local proposal was rejected. Check the workspace.');return;}
   input.value=JSON.stringify(proposed.draft);
-  status.textContent=tr('Paikallinen AI-ehdotus valmis. Näytä ensin esikatselu.','Local AI proposal ready. Show the preview first.');
+  status.textContent=tr('Luonnos valmis: paikallinen AI-ehdotus. Näytä ensin esikatselu.','Draft ready: local AI proposal. Show the preview first.');
  });
  const preview=button('astral-b3-preview',tr('Esikatsele kuutio','Preview cube'),async event=>{
   confirm.disabled=true;
