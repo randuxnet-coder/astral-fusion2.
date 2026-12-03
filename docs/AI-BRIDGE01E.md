@@ -18,7 +18,9 @@ Toteutuksen tarkistuspiste 03.12.2026:
 - Testi: `gateway-mock-test.mjs`. GitHub Actions [ajo #3](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47049588428) SUCCESS: syntaksitarkistus, paikallisen sopimuksen ja hylkäysten testit, olemassa olevan komentoadmissionin regressio, parametriluettelon validointi sekä istuntoluonnoksen regressio.
 - Ensimmäinen E1-tarkistuspiste oli sopimus-/mock-tasolla. Jatkossa mock sidottiin natiivin SHA-256-projektirevision muotoon ja kytkettiin `native-shape-command.mjs`-valikon luonnospainikkeeseen. Ehdotus kulkee olemassa olevaan `previewAIShape`-esikatseluun ja `confirmAIShape`-vahvistukseen; natiivi preview/commit tarkistaa projektirevision uudelleen. Käyttöliittymän nykyinen kokeilu rajautuu kuutioon.
 - Uusi testikierros [GitHub Actions #6](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47050375293) SUCCESS (commit `6e65f171ad3bd6ab2c2c6a10146feec8373e9e66`): syntaksitarkistus, paikallisen mockin sopimus/hylkäykset, komentoadmission-, parameter draft- ja session draft -regressiot, `npm run vercel-build`, generoitu editorin selaintesti sekä katalogin selaintesti kaikki PASS.
-- Avoinna seuraavaan hyväksyntävaiheeseen: erillinen projektinvaihdon/peruutuksen ja tallennuksen kattavuuden tarkistus, pysty-/vaakanäkymien manuaalinen QA sekä fyysinen puhelintesti. Automaattinen selaintesti ei yksin todista fyysistä laiteyhteensopivuutta. Ei tuotantopromootiota.
+- Uusi jatkovaihe 03.12.2026: paikalliseen gatewayyn lisättiin AbortSignal-peruutus molempien asynkronisten työtilalukujen ympärille. Natiivin kuutiokokeen Peruuta- ja syötteen muutos -polut keskeyttävät odottavan ehdotuksen. Käyttöliittymä tarkistaa lisäksi projektin ja SHA-256-revision uudelleen juuri ennen luonnoksen näyttämistä; vaihtuneen työtilan ehdotus hylätään.
+- `gateway-mock-test.mjs` sisältää nyt peruutustestit ennen ensimmäistä työtilalukua, toisen työtilatarkistuksen aikana sekä jo valmiiksi peruutetulle pyynnölle. Näiden uusien muutosten CI-ajoa ei ole vielä vahvistettu; älä merkitse niitä hyväksytyiksi ennen vihreää Actions-ajoa.
+- Avoinna seuraavaan hyväksyntävaiheeseen: Undo/Redo, paikallinen tallennus ja uudelleenavaus, projektinvaihdon ja peruutuksen täysi käyttöliittymäregressio, pysty-/vaakanäkymien manuaalinen QA sekä fyysinen puhelintesti. Automaattinen selaintesti ei yksin todista fyysistä laiteyhteensopivuutta. Ei tuotantopromootiota.
 
 - Määritä versioitu pyyntömuoto: tehtävätyyppi, rajattu projektikonteksti, sallitut natiivikomentotyypit, pyyntötunniste ja aikaraja.
 - Määritä vastausmuoto: sama pyyntötunniste, sopimusversio, ehdotetut natiivikomennot, perustelut/varoitukset ja validoitava resurssiarvio.
@@ -50,7 +52,7 @@ Toteutuksen tarkistuspiste 03.12.2026:
 - Ei suoraa projektin tai geometrian kirjoitusta AI-adapterista.
 - Ei käyttäjän hyväksynnän ohitusta; natiivin komentoadmissionin ja Undo/Redo:n on pysyttävä ainoina soveltamispolkuina.
 - Ei live-kutsuja, avaimia, kustannuksia, Vercel-asetusmuutoksia, mergeä tai tuotantopromootiota ilman erillistä käyttäjän lupaa.
-- Aiemmat palautuspisteet ja PR #10:n odotuslaatikkotila säilytetään.
+- Aiemmat palautuspisteet säilytetään. PR #10 on jo aiemmin yhdistetty haaraan `fix/410-legacy-model-recovery`; tämä AI-BRIDGE01E-haara ei sisälly siihen eikä ole tuotannossa.
 
 ## Valmis kun
 
