@@ -139,4 +139,39 @@ $astral_e4$;
 -- Do not expose the privileged transaction function to PUBLIC by default.
 REVOKE ALL ON FUNCTION ai_consume_paid_approvals(text, text, text, text[]) FROM PUBLIC;
 
+-- CI-only least-privilege role model. The owner is never a runtime login.
+DO $astral_roles$
+BEGIN
+  CREATE ROLE astral_e4_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$astral_roles$;
+
+DO $astral_runtime$
+BEGIN
+  CREATE ROLE astral_e4_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$astral_runtime$;
+
+ALTER ROLE astral_e4_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE astral_e4_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
+-- Ownership is separated from the CI bootstrap/admin identity.
+GRANT CREATE ON SCHEMA public TO astral_e4_owner;
+ALTER TABLE public.ai_user_budget_caps OWNER TO astral_e4_owner;
+ALTER TABLE public.ai_cost_quotes OWNER TO astral_e4_owner;
+ALTER TABLE public.ai_paid_approvals OWNER TO astral_e4_owner;
+ALTER FUNCTION public.ai_consume_paid_approvals(text, text, text, text[]) OWNER TO astral_e4_owner;
+REVOKE CREATE ON SCHEMA public FROM astral_e4_owner, PUBLIC;
+
+-- Runtime receives only schema lookup and the one SECURITY DEFINER operation.
+REVOKE ALL ON TABLE public.ai_user_budget_caps, public.ai_cost_quotes, public.ai_paid_approvals
+  FROM PUBLIC, astral_e4_runtime;
+REVOKE ALL ON FUNCTION public.ai_consume_paid_approvals(text, text, text, text[])
+  FROM PUBLIC, astral_e4_runtime;
+GRANT USAGE ON SCHEMA public TO astral_e4_runtime;
+GRANT EXECUTE ON FUNCTION public.ai_consume_paid_approvals(text, text, text, text[])
+  TO astral_e4_runtime;
+
 COMMIT;
