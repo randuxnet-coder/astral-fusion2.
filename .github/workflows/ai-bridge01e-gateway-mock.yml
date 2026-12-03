@@ -13,6 +13,8 @@ on:
       - 'experiments/AI-BRIDGE01A/catalog-model.mjs'
       - 'experiments/AI-BRIDGE01A/catalog-browser-test.py'
       - 'experiments/AI-BRIDGE01A/generated-context-browser-test.py'
+      - 'experiments/UI03a/patch.mjs'
+      - 'experiments/UI03a/ui03a-policy.js'
       - 'package.json'
       - '.github/workflows/ai-bridge01e-gateway-mock.yml'
 permissions:
