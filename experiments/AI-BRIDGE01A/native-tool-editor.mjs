@@ -163,8 +163,6 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   if(retained.length!==working.steps.length){checkpoint();working.steps=retained;}
   refresh();
  });
- // Keep one pre-edit snapshot for a name change; undo remains session-local.
- name.addEventListener('focus',()=>checkpoint(),{once:false});
  name.oninput=refresh;
  list.replaceChildren(title,el('p',null,revisionMode?
   tr('Muokkaa kirjaston työkalua. Tallennus säilyttää aiemmat versiot.','Edit the library tool. Saving keeps previous versions.'):
