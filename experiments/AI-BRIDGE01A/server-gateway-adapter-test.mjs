@@ -41,7 +41,7 @@ const pendingContext=stalledContext.respond(raw,{consent:true,signal:resolverAbo
 await new Promise(resolve=>setTimeout(resolve,0));
 resolverAbort.abort();
 assert.equal((await pendingContext).reason,'request-cancelled');
-assert.equal(resolverSignal.aborted,false); // resolver receives the caller signal, not a mutable provider controller
+assert.equal(resolverSignal.aborted,true); // resolver receives the caller's cancellation signal
 const forgedRaw=JSON.stringify({...JSON.parse(raw),context:{project:'project-attacker',
  revision:'native-packet-1:'+'b'.repeat(64)}});
 const callsBeforeForgery=providerCalls;
