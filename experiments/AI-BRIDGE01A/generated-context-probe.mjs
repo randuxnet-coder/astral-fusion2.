@@ -150,7 +150,12 @@ fs.writeFileSync(engine,lineReader);
 const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'').replace("import {renderToolEditor} from './native-tool-editor.mjs';",'');
 assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
 const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
+const catalogShortcut=`if(state.panel==='edit'&&(!activeHeader||activeHeader==='left')&&a1CatalogAvailable()){
+ list.append(button('astral-a1-catalog-menu-open',tr('Työkalukatalogi','Tool catalog'),()=>a1Catalog(()=>{})));
+}
+`;
 const renderSlot='function render(){';
+const slot="if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'";
 assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
 const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
  catalogDialog.setAttribute('aria-label',tr('Työkalukatalogi','Tool catalog'));
@@ -174,6 +179,7 @@ const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
   setItem:(key,value)=>window.localStorage.setItem(key,value)
  });
  const picked=new WeakSet();
+ const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  const source=${JSON.stringify(data)};
  return (back,eligibleIds=null,choose=null)=>{
   if(!catalogDialog.open)catalogDialog.showModal();
@@ -191,7 +197,7 @@ const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==
  document.body.append(catalogButton);
 }
 `;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot).replace(slot,()=>catalogShortcut+slot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog installed as an independent modal, outside all native menus');
