@@ -59,8 +59,12 @@ export function validateGatewayResponse(response,request){
 
 export function createLocalGateway({readContext}){
  if(typeof readContext!=='function')throw new TypeError('readContext must be a function');
- async function respond(raw){
+ async function respond(raw,options={}){
+  const signal=options?.signal;
+  if(signal!==undefined&&(!signal||typeof signal.aborted!=='boolean'))return fail('request-cancelled');
+  if(signal?.aborted)return fail('request-cancelled');
   let context;try{context=await readContext();}catch{return fail('context-unavailable');}
+  if(signal?.aborted)return fail('request-cancelled');
   const request=validateGatewayRequest(raw,context);
   if(!request.ok)return request;
   const draft={schema:DRAFT_SCHEMA,project:request.project,revision:request.revision,
@@ -71,6 +75,7 @@ export function createLocalGateway({readContext}){
   const checked=validateGatewayResponse(response,request);
   if(!checked.ok)return checked;
   let latest;try{latest=await readContext();}catch{return fail('context-unavailable');}
+  if(signal?.aborted)return fail('request-cancelled');
   if(!validNativeContext(latest)||latest.project!==request.project||latest.revision!==request.revision)
    return fail('context-changed');
   return checked;
