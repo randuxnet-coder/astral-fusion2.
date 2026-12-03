@@ -124,6 +124,7 @@ const menuPath='dist/liitutaulu/ui01c.js';
 const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
+const gatewayMock=readModule('./gateway-mock.mjs').replace("import {validateDraft} from './parameter-draft.mjs';",'');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
 const localLibrary=readModule('./local-tool-library.mjs');
 const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'').replace("import {renderLineAssembly} from './line-assembly.mjs';",'');
@@ -157,6 +158,7 @@ assert.equal(menuSource.split(renderSlot).length,2,'native menu render function 
 assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot must be unique');
 const helpers=`const a1Catalog=(()=>{
  ${parameters}
+ ${gatewayMock}
  ${catalog}
  ${lineDraft}
  ${sessionAI}
