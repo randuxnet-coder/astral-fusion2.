@@ -78,3 +78,5 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Korjaus tehty työhaaraan commitissa `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad`: asetukset erotettu omille riveilleen. Korjausta ei ole vielä varmennettu uudella Actions-ajolla.
 - Actions #20:n selaintesti ei siis antanut B3a/B3b/B3c:lle hyväksyntää. Seuraava portti on saada korjattu commit ajettua GitHub Actionsissa; jos push-API ei käynnistä workflow'ta, tätä ei saa merkitä PASS-tilaan.
 - Ei mergeä, live-kutsua, API-avaimia eikä tuotantopromootiota.
+
+- Jatkotarkistus: korjatulle commitille `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad` käynnistyi GitHub Actions [ajo #21](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47058944249). Syntaksi-, mock-, admission-, parameter- ja session-testit PASS; Vercel-build on vielä käynnissä, selaintestit odottavat. Ei hyväksyntää ennen koko ajon valmistumista.
