@@ -56,7 +56,6 @@ def committed_group_trial(page, context):
     """Prove the native transaction boundary before using it for A2 capture."""
     stored = "() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
     undo_count = "() => AstralBoard3D.getStatus().undoCount"
-    edit = page.locator('#menu-core01-bar [data-root="edit"]')
     def command(name):
         edit.click()
         page.locator('[data-command="edit.' + name + '"]').click()
@@ -1011,7 +1010,7 @@ def chain_trial(page):
     expect(items).to_have_count(1)
     expect(items.first).to_contain_text('Suora viiva')
     page.locator('#astral-a2-cancel').tap()
-    assert page.locator('dialog[open]').count()==1
+    assert page.locator('#astral-a1-catalog-dialog[open]').count()==1
     assert page.evaluate('window.AstralActorUiCamera01.status().drawArmed') is False
 
 def ai_trial(page):
@@ -1203,10 +1202,8 @@ def assembly_trial(page, context):
 
 
 def library_trial(page):
-    edit=page.locator('#menu-core01-bar [data-root="edit"]')
     catalog=page.locator('#astral-a1-catalog-open')
     def open_catalog():
-        edit.click()
         catalog.click()
     label='Paikallinen viivatyökalu'
     open_catalog()
@@ -1418,10 +1415,10 @@ with sync_playwright() as p:
     assert page.evaluate("() => window.AstralProjectLibraryD16ZK.readAIContext({project:'forged',executionEnabled:true})")==current
     catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
-    assert created['id'] not in page.locator('#menu-core01-actions').inner_text()
+    assert created['id'] not in page.locator('#astral-a1-catalog-dialog').inner_text()
     expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(50)
-    assert page.locator('dialog[open]').count()==1
-    assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
+    assert page.locator('#astral-a1-catalog-dialog[open]').count()==1
+    assert page.locator('#astral-a1-catalog-dialog').evaluate('(p) => p.scrollWidth <= p.clientWidth')
     search.fill('KUMOA')
     expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(1)
     page.locator('[data-tool-id="edit.undo"]').tap()
@@ -1464,9 +1461,8 @@ with sync_playwright() as p:
     page.evaluate("history.replaceState(null, '', location.pathname+location.search+'&uiTest=1')")
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
-    edit.tap()
-    expect(page.locator('#menu-core01-panel')).to_be_visible()
     expect(catalog).to_have_count(0)
+    expect(page.locator('#astral-a1-catalog-dialog[open]')).to_have_count(0)
     print("Existing project cannot bypass demo guard PASS",flush=True)
     page.set_viewport_size({"width":800,"height":360})
     page.goto(BASE,wait_until="domcontentloaded")
@@ -1474,8 +1470,8 @@ with sync_playwright() as p:
     before=page.evaluate(SNAPSHOT)
     catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
-    assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
-    assert page.locator('dialog[open]').count()==1
+    assert page.locator('#astral-a1-catalog-dialog').evaluate('(p) => p.scrollWidth <= p.clientWidth')
+    assert page.locator('#astral-a1-catalog-dialog[open]').count()==1
     chain_trial(page)
     ai_trial(page)
     other_trials(page)
