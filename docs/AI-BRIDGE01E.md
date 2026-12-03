@@ -224,3 +224,13 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - #148:n muu paikallinen regressiopaketti PASS; selainriippuvuuksien asennus oli vielä käynnissä dokumentointipäivityksen hetkellä, joten koko uusinta workflow'ta ei vielä merkitä valmiiksi.
 - Aiemmat delimiter-virheet on korjattu yksilöllisillä SQL-delimitereillä. Tarkempi erittely tallennussopimuksen dokumentissa.
 - Ei pysyvää tietokantaa, API-avaimia, provideria, maksullisia kutsuja, mergeä eikä tuotantopromootiota.
+
+
+## E4 PostgreSQL CI – koko Actions #148 varmennettu (03.12.2026)
+
+- Actions [#148](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47208693694), HEAD `3bad4c8593956e1ee00a9bf95c709bb4aa457598`: koko `local-mock`-job valmistui SUCCESS-tilaan.
+- Kaikki 16 varsinaista vaihetta PASS: syntaksitarkistus, paikalliset sopimus-/hylkäystestit, E2-palvelinsovittimen turvallisuustestit, E4-maksuturvapolitiikan regressio, PostgreSQL 16 -transaktiotesti, admission-, parameter- ja session-regressiot, editorin koonti, generoitu editorin selainregressio sekä katalogin selainregressio.
+- PostgreSQL-testi varmisti kahden erillisen yhteyden kilpailun (vain yksi kulutus onnistuu), käytetyn hyväksyntäparin replay-eston, väärän digestin hylkäyksen sekä pakotetun kesken päivityksen virheen täyden rollbackin.
+- Aiempi dokumentin maininta siitä, että #148 oli vielä kesken, on vanhentunut. Koko CI on nyt valmis.
+- Tämä on eristetyn työhaaran CI-varmennus. Se ei ole fyysisen puhelimen QA eikä tuotantojulkaisu. Pysyvä tietokanta, tuotantoroolien GRANT-malli, avainhallinta/rotaatio, palvelinresolver ja provider ovat edelleen toteuttamatta. API-reitti pysyy suljettuna.
+- Ei live-kutsuja, API-avaimia, maksuja, tietokantapalvelun käyttöönottoa, mergeä eikä tuotantopromootiota.
