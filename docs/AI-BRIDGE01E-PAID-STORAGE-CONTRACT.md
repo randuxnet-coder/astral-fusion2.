@@ -208,3 +208,13 @@ Tärkeä tuotantotarkistus: nykyinen testiskeema luodaan CI:n yhdellä testikäy
 - HMAC-testit: kenttien eheys, aktiivisella avaimella allekirjoitus, vanhan avaimen määräaikainen tarkistus, rotaation päällekkäisikkunan päättyminen, välitön revokointi, tuntematon avainversio ja puutteellinen avainmateriaali.
 - PostgreSQL-testi: SECURITY DEFINER, kiinteä search_path, PUBLIC EXECUTE -eston ja PUBLIC-tauluoikeuksien puuttumisen tarkistus.
 - Nämä testit ovat paikallisia/CI-tason varmennuksia. HMAC-apumoduuli on edelleen dormantti eikä ole osa maksullisen toiminnon käynnistysketjua.
+
+
+### E4 avainrotaatio ja käyttöoikeusregressio – Actions #151/#152 (03.12.2026)
+
+- Lisätty HMAC-SHA-256 -apumoduuli `paid-approval-signatures.mjs`: allekirjoitus kattaa kiinteän kenttäjoukon; uusi aktiivinen avain allekirjoittaa, vanha `verify-only`-avain kelpaa vain määräaikaan asti ja revoked/unknown/expired avaimet hylätään.
+- Avainrotaatiotesti PASS Actions #151:ssä. Syntaksi, aiemmat E2/E4-politiikkatestit ja HMAC-rotaatiotesti PASS.
+- #151 epäonnistui PostgreSQL-testin uudessa ACL-testikyselyssä: SQL:n `NOT EXISTS`-lausekkeen tekstimuunnos oli sulutettu väärin. Tämä oli testikyselyn syntaks-/tyyppivirhe, ei tietokantafunktion transaktiovirhe. Korjattu commitissa `4d229c9c9c0f57e622a5f3a00b2b19695238e9fb`.
+- Actions [#152](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47209861333), HEAD `4d229c9c9c0f57e622a5f3a00b2b19695238e9fb`: syntaksi, paikalliset sopimustestit, E2/E4-politiikkatestit, HMAC-rotaatiotesti, PostgreSQL 16 -transaktiotesti sekä admission-, parameter- ja session-regressiot PASS. Selainriippuvuuksien asennus on vielä käynnissä; koko workflow'ta ei merkitä valmiiksi ennen lopputulosta.
+- PostgreSQL ACL -testi varmistaa nyt SECURITY DEFINER -asetuksen, kiinteän search_pathin, PUBLIC EXECUTE -eston sekä PUBLIC-tauluoikeuksien puuttumisen.
+- Ei pysyvää tietokantaa, tuotantorooleja, avainsalaisuuksia, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
