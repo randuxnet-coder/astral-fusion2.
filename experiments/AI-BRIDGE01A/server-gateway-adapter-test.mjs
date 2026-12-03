@@ -45,4 +45,8 @@ assert.deepEqual(Object.keys(logged[0]).sort(),['code','event','requestId']);
 assert.equal(JSON.stringify(logged).includes('sensitive'),false);
 const abort=new AbortController();abort.abort();
 assert.equal((await open.respond(raw,{consent:true,signal:abort.signal})).reason,'request-cancelled');
+const timeoutGateway=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},
+ resolveContext,provider:async()=>new Promise(()=>{})});
+const shortRaw=JSON.stringify({...JSON.parse(raw),timeoutMs:100});
+assert.equal((await timeoutGateway.respond(shortRaw,{consent:true})).reason,'request-timeout');
 console.log('E2 server adapter: default closed, dual server gates, explicit consent, bounded contract, zero-cost local provider, context recheck and metadata-only logging PASS');
