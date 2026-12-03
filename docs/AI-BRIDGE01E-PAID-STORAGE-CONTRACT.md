@@ -241,3 +241,15 @@ Tämän uuden roolitoteutuksen hyväksyntä odottaa omaa Actions-ajoaan.
 - Actions #156:n PostgreSQL-vaihe PASS: erillinen runtime-kirjautuminen, suorat UPDATE/DELETE-yritykset, skeeman CREATE, funktion omistajan muuttaminen ja owner-rooliin siirtyminen estyivät. Runtime pystyi kutsumaan ainoastaan sille myönnettyä atomista kulutusfunktiota.
 - #156:n koko workflow on tämän dokumentointipäivityksen hetkellä vielä editorin build -vaiheessa. Koko CI:tä ei merkitä valmiiksi ennen lopputulosta.
 - Actions [#155](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47211126066) ja [#156](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47211393972).
+
+
+### Erillinen migraatioidentiteetti (03.12.2026)
+
+Roolimallia täsmennettiin erottamaan kolme vastuuta:
+- `astral_e4_owner`: NOLOGIN-objektien omistaja.
+- `astral_e4_migrator`: erillinen rajattu kirjautumisidentiteetti. Se ei peri omistajan oikeuksia automaattisesti (`INHERIT FALSE)), mutta voi migraatioajossa eksplisiittisesti vaihtaa omistajarooliin (`SET TRUE`).
+- `astral_e4_runtime`: sovelluksen rajattu runtime-identiteetti. Ei jäsenyyttä omistaja- tai migraattoriroolissa; vain hyväksyntäfunktion EXECUTE.
+
+CI-testit varmistavat, että migraattori ei voi tehdä DDL:ää suoraan ilman `SET ROLE`, mutta voi tehdä sen eksplisiittisesti omistajana; runtime ei voi vaihtaa kumpaankaan rooliin. Testi käyttää satunnaisia ajonaikaisia salasanoja erillisille yhteyksille. Tämä on yhä vain CI:n PostgreSQL 16 -malli, ei tuotantoon asennettava migraatio.
+
+Uuden mallin CI-ajot ovat käynnissä: [#157](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212526676), [#158](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212534636), [#159](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212556350).
