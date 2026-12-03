@@ -89,3 +89,12 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Actions [#22](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47065672743), SHA `4bd56c871b5c4a8f2c07ffc91b587fbac1fabf20`: syntaksi, mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS. Selainregressio pysähtyi edelleen samaan piilossa olevaan `#astral-b3-open`-painikkeeseen. Tämä on testin UI-avauseste; ei näyttö varsinaisen AI-gatewayn toiminnallisesta virheestä eikä hyväksyntä B3-testeille.
 - Seuraava korjaus kohdistuu Edit-valikon tilan ja `#astral-b3-open`-painikkeen näkyvyyden selvittämiseen todellisessa generoidussa editorissa. Lisää diagnostiikka ennen seuraavaa korjausta; älä oleta valikon tilaa.
 - B3a/B3b/B3c pysyvät avoimina. Fyysinen puhelin sekä manuaalinen pysty-/vaakatestaus pysyvät avoimina. Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
+
+
+## Valikkotapahtumien diagnostiikka – Actions #25 (03.12.2026)
+
+- Testiskriptin diagnostiikkamuutos: commit `2f5f0779ae4046cc55233458129f0f128b02fc42`.
+- Muutos on vain tiedostossa `experiments/AI-BRIDGE01A/generated-context-browser-test.py`. Ennen ja jälkeen normaalin Muokkaa-klikkauksen tallennetaan avoimet dialogit, painikkeen/paneelin tila ja `AstralMenuCore01.status()`; klikkauksen pointerdown/pointerup/click-kohteet ja composedPath kirjataan.
+- Ei pakotettua dialogin avausta tai näkyvyyden muuttamista. Testi tekee tavallisen Playwright-klikkauksen.
+- Actions [#25](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47082179478) käynnistyi; tarkistushetkellä QUEUED. Juurisyy ja B3a/B3b/B3c eivät ole hyväksyttyjä.
+- Seuraava askel on lukea ajon tapahtumajälki ja korjata vain todettu syy. Ei live-kutsua, avaimia, mergeä eikä tuotantopromootiota.
