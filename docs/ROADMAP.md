@@ -1,8 +1,18 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.61 · 03.12.2026
+Versio 3.62 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
+
+## AI-BRIDGE01E – päivitetty tilanne ja seuraava portti (03.12.2026)
+
+- AI-yhteensopivuus ja paikallinen mock-polku pysyvät hyväksyttyinä aiempien CI-tulosten rajoissa. Actions #15 (SHA `53f98d5ba2665b36430d7643342ad1f4fdd2a256`) vahvisti mockin, peruutuksen, natiivin Undo/Redo:n sekä paikallisen tallennuksen ja uudelleenavauksen emuloidussa Chromium-ympäristössä.
+- Uusi päästä päähän -testilaajennus B3a/B3b (käyttöliittymäpyynnön peruutus kahdessa odotusvaiheessa) ja B3c (projektinvaihto odottavan pyynnön aikana) ei ole vielä hyväksytty.
+- Actions #20 (03.12.2026, [ajo](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47057205448)) valmistui FAILURE-tilaan: syntaksi-, mock-, admission-, parameter-, session-regressiot ja Vercel-build PASS; generoitu selaintesti ei käynnistynyt Python SyntaxErroriin tiedoston `experiments/AI-BRIDGE01A/generated-context-browser-test.py` rivillä 744. Kyseessä oli `geom_key`- ja `anim_key`-asetusten puuttuva rivinvaihto.
+- Korjaus tehtiin AI-BRIDGE01E-työhaaraan commitissa `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad`. Korjaus on dokumentoitu, mutta sitä ei ole vielä varmennettu uudella Actions-ajolla. B3a/B3b/B3c pysyvät avoimina, kunnes korjatun commitin workflow todella läpäisee.
+- Seuraava tehtävä: saada korjattu selaintesti ajettua luotettavasti, korjata mahdolliset varsinaiset UI-testivirheet ja kirjata tulokset Issue #2:een. Jos uutta Actions-ajoa ei saada käynnistettyä käytettävissä olevalla GitHub-yhteydellä, kirjataan tämä CI-estoksi eikä merkitä testiä PASS-tilaan.
+- Fyysisen puhelimen sekä manuaalisen pysty-/vaakatestauksen hyväksyntä on edelleen avoinna. Chromiumin emulointi ei korvaa laitetestausta.
+- Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota. Nykyinen tuotanto ja julkaisureitit jätetään muuttamatta.
 
 ## AI-YHTEENSOPIVUUS HYVÄKSYTTY – seuraava kehitysvaihe 03.12.2026
 
