@@ -1,6 +1,7 @@
 name: AI-BRIDGE01E local gateway mock · cancel-state diagnostics
 # Isolated diagnostics branch: local-only regression validation; no deployment.
 # Menu listener source inspection remains read-only and test-only.
+# E2 forged client project/revision rejection is included in the server adapter regression.
 on:
   push:
     branches: [experiments/ai-bridge01e-gateway-mock, experiments/ai-bridge01e-menu-diagnostics02]
