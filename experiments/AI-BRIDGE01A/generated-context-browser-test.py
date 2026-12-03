@@ -518,7 +518,7 @@ def cube_command_trial(page, context):
           window.__astralPendingProbe=probe;
           window.AstralProjectLibraryD16ZK=proxy;
           window.__astralRestoreLibrary=()=>{window.AstralProjectLibraryD16ZK=original;};
-        }""".replace('targetCall',String(target_call)),target_call)
+        }""".replace('targetCall',str(target_call)),target_call)
         open_trial()  # The menu captures the library object when it is created.
         example.click()
         page.wait_for_function("(target)=>window.__astralPendingProbe?.calls>=target && typeof window.__astralPendingProbe.resolve==='function'",arg=target_call)
@@ -697,8 +697,7 @@ def seagull_trial(page):
     actor='group:n3-xyz-ai-lokki'
     fixture=Path('experiments/AI-BRIDGE01A/Astral-Lokki-XYZ.json')
     packet=json.loads(fixture.read_text())
-    geom_key='astral.3d.draft.02cl.v1'
-    anim_key='astral.animation.scene.d05a.v1'
+    geom_key='astral.3d.draft.02cl.v1'    anim_key='astral.animation.scene.d05a.v1'
     data=json.loads(packet['state'][geom_key])
     parts=data['strokes']
     assert len(parts)==10 and len(set(p['sourceId'] for p in parts))==10
