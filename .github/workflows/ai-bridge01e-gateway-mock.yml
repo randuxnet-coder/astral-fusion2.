@@ -15,6 +15,7 @@ on:
       - 'experiments/AI-BRIDGE01A/generated-context-browser-test.py'
       - 'experiments/UI03a/patch.mjs'
       - 'experiments/UI03a/ui03a-policy.js'
+      - 'experiments/SCENE-CLOCK01/editor-patch.mjs'
       - 'package.json'
       - '.github/workflows/ai-bridge01e-gateway-mock.yml'
 permissions:
