@@ -1608,7 +1608,7 @@ patch('ui01c.js',[
   [
     "  const differentOpener=unifiedDismiss()&&event.type==='toggle'&&state.panel===event.root&&(activeHeader||null)!==(event.headerSlot||null);\\n  const next=P.menuTransition(differentOpener?{panel:null,group:null}:state,event,navigationContext);",
     "  if(unifiedDismiss()&&event.type==='toggle'&&event.root==='presets'&&!event.headerSlot&&!event.configureRoot){execute('presets.library');return;}\\n  const differentOpener=unifiedDismiss()&&event.type==='toggle'&&state.panel===event.root&&(activeHeader||null)!==(event.headerSlot||null);\\n  const next=P.menuTransition(differentOpener?{panel:null,group:null}:state,event,navigationContext);"
-    "  if(window.AstralPresentationD16D?.status?.().presenting){lastNavigation={event:{...event},blocked:'presenting'};return;}\\n  if(unifiedDismiss()&&event.type==='toggle'&&event.root==='presets'&&!event.headerSlot&&!event.configureRoot){execute('presets.library');return;}\\n  const navigationContext=context();"
+
   ],
   [
     "JSON.parse(localStorage.getItem('astral.menuCore02.header.v1')||'{}')",
