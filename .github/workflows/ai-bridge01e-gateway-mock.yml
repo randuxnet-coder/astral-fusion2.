@@ -1,0 +1,36 @@
+name: AI-BRIDGE01E local gateway mock
+on:
+  push:
+    branches: [experiments/ai-bridge01e-gateway-mock]
+    paths:
+      - 'experiments/AI-BRIDGE01A/gateway-mock.mjs'
+      - 'experiments/AI-BRIDGE01A/gateway-mock-test.mjs'
+      - 'experiments/AI-BRIDGE01A/command-admission.mjs'
+      - 'experiments/AI-BRIDGE01A/parameter-draft.mjs'
+      - '.github/workflows/ai-bridge01e-gateway-mock.yml'
+permissions:
+  contents: read
+jobs:
+  local-mock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Syntax validation
+        run: |
+          node --check experiments/AI-BRIDGE01A/gateway-mock.mjs
+          node --check experiments/AI-BRIDGE01A/gateway-mock-test.mjs
+      - name: Local contract and rejection tests
+        run: node experiments/AI-BRIDGE01A/gateway-mock-test.mjs
+      - name: Existing admission regression
+        run: node experiments/AI-BRIDGE01A/command-admission-test.mjs
+      - name: Existing parameter contract regression
+        run: |
+          node --input-type=module -e "import {verifyParameterDraft} from './experiments/AI-BRIDGE01A/parameter-draft.mjs'; console.log(verifyParameterDraft()+' parameter checks PASS');"
+      - name: Existing session draft regression
+        run: node experiments/AI-BRIDGE01A/session-ai-draft-test.mjs
