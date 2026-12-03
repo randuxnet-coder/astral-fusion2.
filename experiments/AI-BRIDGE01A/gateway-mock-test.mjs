@@ -66,6 +66,6 @@ for(const edit of [
 }
 assert.equal(validateGatewayResponse(response,req,{inspect:()=>({ok:false})}).ok,false);
 const implementation=readFileSync(fileURLToPath(new URL('./gateway-mock.mjs',import.meta.url)),'utf8');
-assert.doesNotMatch(implementation, /\\b(fetch|XMLHttpRequest|WebSocket|EventSource)\\b|https?:\\/\\//i,
- 'local mock must not contain network clients or URLs');
+for(const token of ['fetch(','XMLHttpRequest','WebSocket','EventSource','http://','https://'])
+ assert.equal(implementation.includes(token),false,'local mock must not contain '+token);
 console.log('AI-BRIDGE01E local gateway contract, bounds, deterministic mock, response admission, no-execution and no-network checks PASS');
