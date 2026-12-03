@@ -31,6 +31,32 @@ INSERT INTO ai_paid_approvals(
 
 const consume = `SELECT ai_consume_paid_approvals('owner-test','quote-test','sha256:test-action',ARRAY['approval-a','approval-b']);`;
 
+const functionAcl = run(`
+SELECT (
+ p.prosecdef
+ AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+ AND NOT EXISTS (
+   SELECT 1 FROM aclexplode(p.proacl) a
+   WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+ )
+)::text
+FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+WHERE n.nspname='public' AND p.proname='ai_consume_paid_approvals';
+`);
+assert.equal(functionAcl,'true','approval function must be SECURITY DEFINER, pin search_path and deny PUBLIC EXECUTE');
+const tableAcl = run(`
+SELECT NOT EXISTS (
+ SELECT 1
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace,
+ LATERAL aclexplode(COALESCE(c.relacl, acldefault('r',c.relowner))) a
+ WHERE n.nspname='public'
+   AND c.relname IN ('ai_user_budget_caps','ai_cost_quotes','ai_paid_approvals')
+   AND a.grantee=0
+)::text;
+`);
+assert.equal(tableAcl,'true','approval tables must not grant direct table privileges to PUBLIC');
+console.log('PASS: database function and table ACLs are fail-closed for PUBLIC');
+
 // Force an error while the UPDATE is processing the second row. The SQL statement
 // must roll back the first row too; no partial approval consumption is acceptable.
 run(`
