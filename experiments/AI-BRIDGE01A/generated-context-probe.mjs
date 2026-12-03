@@ -164,6 +164,7 @@ const a2ReadObject=(()=>{
 })();
 window.AstralChalkboardXYZ3D=Object.freeze({
  selectedLineDraft:()=>a2ReadLine(),
+ lineDraftSource:uid=>typeof uid==='string'?a2ReadLine(uid):null,
  hasLineDraftSource:uid=>typeof uid==='string'&&!!a2ReadLine(uid),
  selectedObjectDraft:()=>a2ReadObject.selected(),
  objectDraftSource:uid=>a2ReadObject.byUID(uid),
