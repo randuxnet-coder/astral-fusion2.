@@ -525,7 +525,14 @@ def cube_command_trial(page, context):
                 document.addEventListener(type,bubble,false);
                 listeners.push([type,capture,bubble]);
               }
-              window.__astralMenuOpenTrace={events,listeners};
+              window.__astralMenuOpenTrace={events,listeners,showCalls:[],showDescriptor:Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'show')};
+              const panel=document.getElementById('menu-core01-panel'),nativeShow=panel?.show;
+              if(panel&&typeof nativeShow==='function')panel.show=function(){
+                const entry={beforeOpen:this.open,connected:this.isConnected,owner:this.ownerDocument===document};
+                try{const result=nativeShow.call(this);entry.result='returned';entry.afterOpen=this.open;return result;}
+                catch(error){entry.error=String(error);entry.afterOpen=this.open;throw error;}
+                finally{window.__astralMenuOpenTrace.showCalls.push(entry);}
+              };
             }""")
             click_error=None
             try:
@@ -572,7 +579,7 @@ def cube_command_trial(page, context):
                   bodyOwner:document.body.dataset.menuCore01Owner,
                   statusText:[...document.querySelectorAll('[role="status"],#menu-core01-info')].map(e=>e.textContent).filter(Boolean).slice(-12)
                 };})(),
-                events:trace?.events||[]
+                events:trace?.events||[],showCalls:trace?.showCalls||[],showDescriptor:trace?.showDescriptor||null
               };
             }""")
             print('B3 NORMAL EDIT CLICK TRACE '+json.dumps({
