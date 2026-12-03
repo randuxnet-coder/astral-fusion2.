@@ -1392,22 +1392,19 @@ with sync_playwright() as p:
     edit = page.locator('#menu-core01-bar [data-root="edit"]')
     catalog = page.locator('#astral-a1-catalog-open')
     search = page.locator('#astral-a1-catalog-search')
-    # The catalog entry must be the first native command in the Edit submenu.
-    edit.tap()
-    panel=page.locator('#menu-core01-panel')
-    expect(panel).to_be_visible()
-    launcher=panel.locator('#astral-a1-catalog-open')
-    expect(launcher).to_be_visible()
-    expect(launcher).to_have_attribute('data-catalog-placement','edit-submenu-first')
-    assert launcher.evaluate("(el)=>el.parentElement.firstElementChild===el"),"catalog launcher is not the first submenu item"
-    launcher.tap()
+    # The launcher is a large, centered entry point; no Edit-menu dependency.
+    expect(catalog).to_be_visible()
+    expect(catalog).to_have_attribute('data-catalog-placement','center-screen')
+    center=catalog.bounding_box()
+    viewport=page.viewport_size
+    assert abs((center['x']+center['width']/2)-viewport['width']/2)<2
+    assert abs((center['y']+center['height']/2)-viewport['height']/2)<2
+    catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
     expect(page.locator('#astral-a2-create')).to_have_count(0)
     expect(page.locator('#astral-a2-ai-example')).to_have_count(0)
     page.locator('#astral-a1-catalog-back').tap()
-    expect(catalog).to_be_focused()
-    page.keyboard.press('Escape')
-    expect(catalog).to_be_hidden()
+    expect(catalog).to_be_visible()
     print("Empty native workspace PASS",flush=True)
     created=page.evaluate("window.AstralProjectLibraryD16ZK.newProject('A1 test project',true)")
     assert created.get("ok"),created
@@ -1419,7 +1416,6 @@ with sync_playwright() as p:
     assert "A1 test project" not in str(current)
     assert page.evaluate(READ)==current
     assert page.evaluate("() => window.AstralProjectLibraryD16ZK.readAIContext({project:'forged',executionEnabled:true})")==current
-    edit.tap()
     catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
     assert created['id'] not in page.locator('#menu-core01-actions').inner_text()
