@@ -115,3 +115,11 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Actions [#117](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47196591383): SUCCESS.
 - Actions [#118](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47196653678): SUCCESS.
 - Molemmissa kaikki varsinaiset vaiheet läpäisivät: syntaksi, paikalliset sopimus-/hylkäystestit, E2-sovittimen turvallisuustestit, admission-, parameter- ja session-regressiot, editorin koonti sekä molemmat selainregressiot. #118 vahvistaa dokumentoidun E2-kooditilan.
+
+
+### Jatkotarkistus 2026-12-03
+
+- Korjattu ajo `28a15f684a57ffdf870cecc2348f810e7572bdec` (Actions run ID `47197364511`) läpäisi syntaksin, paikalliset sopimustestit, E2-palvelinsovittimen turvallisuustestit, aiemmat regressiot, editorin koonnin sekä molemmat selainregressiot. Työn jälkisiivous oli viimeisessä tilannekyselyssä vielä käynnissä.
+- Uudempi ajo `7d1c35616e86d044065a4947e54cb4d6eef09f95` (Actions run ID `47197388018`) on läpäissyt syntaksin, paikalliset sopimustestit, E2-turvallisuustestit, aiemmat regressiot, riippuvuuksien asennuksen ja editorin koonnin. Generoidun editorin selainregressio on edelleen käynnissä; luettelon selainregressio ei ole vielä alkanut.
+- Korjaukset: väärentämistesti käyttää determinististä kontekstiversion muutosta; luettelon selainregressio ei enää ohita riippuvuuksien asennusvaihetta.
+- Vertailu alkuperäiseen epäonnistuneeseen pohjaan: 26 commitia edellä, 0 jäljessä. Muutokset rajautuvat AI-integraation kokeilu-/testitiedostoihin, API-suljettuun reittiin, dokumentaatioon ja CI-työnkulkuun. Tuotantokäyttöliittymää ei ole muutettu.
