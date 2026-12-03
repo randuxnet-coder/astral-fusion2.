@@ -89,3 +89,12 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Actions [#22](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47065672743), SHA `4bd56c871b5c4a8f2c07ffc91b587fbac1fabf20`: syntaksi, mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS. Selainregressio pysähtyi edelleen samaan piilossa olevaan `#astral-b3-open`-painikkeeseen. Tämä on testin UI-avauseste; ei näyttö varsinaisen AI-gatewayn toiminnallisesta virheestä eikä hyväksyntä B3-testeille.
 - Seuraava korjaus kohdistuu Edit-valikon tilan ja `#astral-b3-open`-painikkeen näkyvyyden selvittämiseen todellisessa generoidussa editorissa. Lisää diagnostiikka ennen seuraavaa korjausta; älä oleta valikon tilaa.
 - B3a/B3b/B3c pysyvät avoimina. Fyysinen puhelin sekä manuaalinen pysty-/vaakatestaus pysyvät avoimina. Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
+
+
+## E-vaiheen varmennus – Actions #115 ja #116 (03.12.2026)
+
+- Diagnostiikkahaara `experiments/ai-bridge01e-menu-diagnostics02` perustuu commitin `2f5f0779ae4046cc55233458129f0f128b02fc42` jälkeiseen erilliseen työtilaan. Vertailu tähän perustaan: 11 commitia edellä, 0 jäljessä; muutokset rajautuvat workflow-tiedostoon ja selaintestiin. Tuotantolähteitä ei muutettu.
+- Actions [#115](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47193565158), testikoodi commitissa `1042ea1f5231d4b91ba13b70a89a351a9049967e`: koko `local-mock`-job SUCCESS. Syntaksi, sopimus-/hylkäystestit, admission-, parameter- ja session-regressiot, Vercel-build sekä molemmat selainregressiot PASS.
+- Actions [#116](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47193623112), haaran HEAD `bf46446ac9c68ecb80a16585522bb252a92cce62`: koko job SUCCESS. Generoidun editorin selainkoe suoritti myös B3a (peruutus ensimmäisen revisionluvun aikana), B3b (peruutus gatewayn toisen kontekstintarkistuksen aikana) ja B3c (projektinvaihto odottavan pyynnön aikana); lisäksi kuution esikatselu, natiivi hyväksyntä, tallennusvirheen käsittely, atominen Undo/Redo ja C-vaiheen paikallinen tallennus/uudelleenavaus tarkistettiin.
+- Valikkodiagnostiikan koe ei enää estä eikä epäonnistu tässä ajossa. Aiempi non-blocking-asetus säilyy varmistuksena.
+- Tulos nostaa B3a/B3b/B3c:n CI-selaintestin osalta PASS-tilaan. Se ei korvaa fyysisen puhelimen eikä manuaalisen pysty-/vaakanäkymän QA:ta. Live-Gateway, API-avaimet, kustannukset, merge ja tuotantopromootio pysyvät suljettuina.
