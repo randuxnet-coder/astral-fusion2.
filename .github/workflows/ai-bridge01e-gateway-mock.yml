@@ -13,6 +13,8 @@ on:
       - 'experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs'
       - 'experiments/AI-BRIDGE01A/paid-action-authorization.mjs'
       - 'experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
+      - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
       - 'api/astral-ai-gateway.js'
       - 'experiments/AI-BRIDGE01A/command-admission.mjs'
       - 'experiments/AI-BRIDGE01A/parameter-draft.mjs'
@@ -29,7 +31,27 @@ permissions:
 jobs:
   local-mock:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: astral_ci
+          POSTGRES_PASSWORD: astral_ci_only_password
+          POSTGRES_DB: astral_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U astral_ci -d astral_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: astral_ci_test
+      PGUSER: astral_ci
+      PGPASSWORD: astral_ci_only_password
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -45,6 +67,7 @@ jobs:
           node --check experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
           node --check experiments/AI-BRIDGE01A/paid-action-authorization.mjs
           node --check experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
           node --check api/astral-ai-gateway.js
           node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
           node --check experiments/AI-BRIDGE01A/generated-context-probe.mjs
@@ -54,6 +77,12 @@ jobs:
         run: node experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
       - name: E4 paid-action authorization policy regression
         run: node experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs
+      - name: PostgreSQL approval transaction integration regression
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -X -v ON_ERROR_STOP=1 -f experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql
+          node experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
       - name: Existing admission regression
         run: node experiments/AI-BRIDGE01A/command-admission-test.mjs
       - name: Existing parameter contract regression
