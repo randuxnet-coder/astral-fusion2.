@@ -159,3 +159,52 @@ Kaksi aiempaa epäonnistumista olivat testitiedostojen delimiter-virheitä, eiv�
 - PostgreSQL-testissä kahden erillisen yhteyden kilpailusta vain yksi kulutus onnistui; replay ja väärä digest hylättiin; pakotettu virhe toisen rivin päivityksen jälkeen palautti koko transaktion.
 - Aiempi maininta koko workflow'n keskeneräisyydestä on vanhentunut. Testiympäristö oli ajonaikainen CI-kontti, ei pysyvä tietokanta.
 - Tämä ei vielä hyväksy tuotantotietokantaa tai sen käyttöoikeuksia. Tuotantoroolien GRANT-malli, avainhallinta/rotaatio, pysyvä tallennus ja provider-integraatio ovat edelleen avoinna. API-reitti pysyy suljettuna; ei live-kutsuja eikä maksuja.
+
+
+## E4 allekirjoitusavainten rotaatio ja tietokannan käyttöoikeudet (03.12.2026)
+
+### Allekirjoitusavainten rajattu toteutus
+
+Lisätty dormantti palvelinpuolen apumoduuli:
+- `experiments/AI-BRIDGE01A/paid-approval-signatures.mjs`
+- `experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs`
+
+Moduuli käyttää Node-ympäristön HMAC-SHA-256 -allekirjoitusta ja kiinteää kenttäjärjestystä. Allekirjoitus kattaa hyväksynnän tunnisteet, käyttäjän, toiminnon digestin, quote-tunnisteen, EUR-kustannuksen, käyttäjän kulukaton, molemmat näyttökuittaukset, vahvistus- ja vanhenemisajat sekä avainversion. Allekirjoitusta ei hyväksytä, jos jokin allekirjoitettu kenttä puuttuu tai muuttuu.
+
+Avaimen tilat:
+- `active`: ainoa avain, jolla uusia hyväksyntöjä voidaan allekirjoittaa.
+- `verify-only`: vanha avain, jolla voidaan tarkistaa aiemmin allekirjoitettuja hyväksyntöjä vain määräaikaiseen `verifyUntil`-hetkeen asti.
+- `revoked`: avain hylätään välittömästi.
+- tuntematon avainversio, liian lyhyt avainmateriaali, virheellinen allekirjoitus tai vanhentunut tarkistusikkuna: fail-closed.
+
+Rotaation suunniteltu järjestys:
+1. Lisää uusi avainversio salaisuuksien hallintaan ja merkitse se aktiiviseksi.
+2. Vanha avain muuttuu vain tarkistukseen kelpaavaksi rajatun päällekkäisajan ajaksi.
+3. Päällekkäisajan päätyttyä vanha avain poistetaan tarkistuskelpoisista avaimista tai merkitään revoked.
+4. Jos avain epäillään vuotaneeksi, se merkitään revoked heti; vanhoja allekirjoituksia ei hyväksytä sen perusteella, että niiden aikaleima olisi vanhempi.
+
+Moduuli ei luo avaimia, tallenna niitä, lue ympäristömuuttujia, ota yhteyttä salaisuuksien hallintaan eikä ole kytketty E4-porttiin, API-reittiin tai provider-kutsuun. Avaimen vähintään 32 tavun vaatimus on tekninen vähimmäisraja, ei avaimen luonti- tai säilytysohje. Tuotannossa avainrengas on injektoitava vain palvelinprosessiin salaisuuksien hallinnasta.
+
+### Tietokannan käyttöoikeusmalli
+
+PostgreSQL CI -integraatiotesti tarkistaa nyt myös:
+- kulutusfunktion `SECURITY DEFINER` -ominaisuuden;
+- kiinteän `search_path`-asetuksen;
+- ettei `PUBLIC`-roolilla ole kulutusfunktion EXECUTE-oikeutta;
+- ettei `PUBLIC`-roolilla ole suoria oikeuksia kolmeen maksuturvatauluun.
+
+Tuotantoon ehdotettava roolijako (ei vielä luotu):
+- omistajarooli omistaa skeeman, taulut ja funktiot; ei sovelluksen runtime-käyttöön;
+- migraatio-/ylläpitorooli saa vain erikseen hyväksytyt DDL-oikeudet;
+- sovelluksen runtime-roolilla ei ole suoraa INSERT/UPDATE/DELETE-oikeutta hyväksyntätauluihin eikä kulukatto-/quote-taulujen vapaata kirjoitusoikeutta;
+- runtime saa vain tarkasti rajatut SELECT-oikeudet ja EXECUTE-oikeuden yhteen hyväksyttyyn kulutusfunktioon;
+- hyväksyntöjen luonti ja allekirjoitus tehdään erillisellä palvelinpolulla, jonka oikeudet eivät anna hyväksyntöjen muokkaamista jälkikäteen;
+- avainten hallinta pidetään tietokannan ulkopuolisessa salaisuuksien hallinnassa.
+
+Tärkeä tuotantotarkistus: nykyinen testiskeema luodaan CI:n yhdellä testikäyttäjällä. Se todistaa PUBLIC-oikeuksien puuttumisen, mutta ei todista erillisten tuotantoroolien todellista eristystä, omistajaroolin turvallista hallintaa tai runtime-roolin vähimmän oikeuden mallia. Ne vaativat erillisen roolitestin valitussa tuotantoympäristössä ennen käyttöönottoa.
+
+### Uudet testit
+
+- HMAC-testit: kenttien eheys, aktiivisella avaimella allekirjoitus, vanhan avaimen määräaikainen tarkistus, rotaation päällekkäisikkunan päättyminen, välitön revokointi, tuntematon avainversio ja puutteellinen avainmateriaali.
+- PostgreSQL-testi: SECURITY DEFINER, kiinteä search_path, PUBLIC EXECUTE -eston ja PUBLIC-tauluoikeuksien puuttumisen tarkistus.
+- Nämä testit ovat paikallisia/CI-tason varmennuksia. HMAC-apumoduuli on edelleen dormantti eikä ole osa maksullisen toiminnon käynnistysketjua.
