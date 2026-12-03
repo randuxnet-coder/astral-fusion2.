@@ -99,7 +99,9 @@ SELECT (
  AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','SELECT')
  AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','UPDATE')
  AND NOT has_function_privilege('astral_e4_migrator','public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
- AND has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','INSERT')
+ AND has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','approval_id','INSERT')
+ AND has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','signature','INSERT')
+ AND NOT has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','consumed_at','INSERT')
  AND NOT has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','SELECT')
  AND NOT has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','UPDATE')
  AND NOT has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','DELETE')
@@ -148,6 +150,12 @@ runAsIssuer(`INSERT INTO public.ai_paid_approvals(
  confirmed,cost_disclosed,cap_disclosed,created_at,expires_at,signature,key_version
 ) VALUES ('issuer-approval','issuer-event','owner-test','quote-test','sha256:test-action','EUR',120000,250000,
  true,true,true,clock_timestamp(),clock_timestamp()+interval '1 hour','issuer-signature','test-v1');`);
+assert.throws(() => runAsIssuer(`INSERT INTO public.ai_paid_approvals(
+ approval_id,event_id,user_id,quote_id,action_digest,currency,estimated_cost_micros,user_budget_cap_micros,
+ confirmed,cost_disclosed,cap_disclosed,created_at,expires_at,signature,key_version,consumed_at
+) VALUES ('issuer-preconsumed','issuer-event-preconsumed','owner-test','quote-test','sha256:test-action','EUR',120000,250000,
+ true,true,true,clock_timestamp(),clock_timestamp()+interval '1 hour','issuer-signature','test-v1',clock_timestamp());`),
+  'issuer must not insert a pre-consumed approval');
 assert.throws(() => runAsIssuer(`UPDATE public.ai_paid_approvals SET consumed_at=clock_timestamp() WHERE approval_id='issuer-approval';`),
   'issuer must not update appended approvals');
 assert.throws(() => runAsIssuer(`DELETE FROM public.ai_paid_approvals WHERE approval_id='issuer-approval';`),
