@@ -1468,7 +1468,7 @@ with sync_playwright() as p:
     assert page.evaluate(SNAPSHOT)==before,"read modified native state"
     print("Native project after reload and read-only state PASS",flush=True)
     page.goto(BASE+"&uiTest=1",wait_until="domcontentloaded")
-    page.wait_for_function(READY,timeout=45000)
+    page.wait_for_function("typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'",timeout=45000)
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
     expect(catalog).to_have_count(0)
