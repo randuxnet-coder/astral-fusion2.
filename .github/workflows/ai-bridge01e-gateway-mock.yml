@@ -74,3 +74,5 @@ jobs:
         run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py
       - name: Catalog browser regression
         run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
+
+# E4 concurrency regression coverage: exercised by paid-action-authorization-test.mjs.
