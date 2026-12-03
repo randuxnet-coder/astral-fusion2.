@@ -69,3 +69,12 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Näitä uusia B3a/B3b/B3c-selainkokeita ei ole vielä varmennettu Actions-ajolla. Commit-haku ei palauttanut uutta push-triggeröityä ajoa; aiemman ajon #18 tulos ei kelpaa näiden muutosten hyväksynnäksi. Siksi E-vaiheen tarkistuspistettä ei nosteta.
 - Seuraava portti: aja kyseisen commitin koko workflow luotettavasti, korjaa mahdolliset selainregression virheet ja hyväksy B3c vain todellisen CI-tuloksen perusteella. Fyysinen puhelin sekä manuaalinen pysty-/vaakatestaus ovat edelleen avoinna.
 - Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
+
+
+## E-vaiheen testikorjaus – Actions #20 (03.12.2026)
+
+- Actions [#20](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47057205448) valmistui FAILURE-tilaan. Syntaksi-, paikallisen mockin, admission-, parameter-, session-regressiot sekä Vercel-build PASS.
+- Generoitu selaintesti ei käynnistynyt: `generated-context-browser-test.py` rivillä 744 kaksi muuttuja-asetusta oli samalla rivillä (`geom_key` ja `anim_key`). Kyse on testitiedoston Python-syntaksivirheestä, ei B3a/B3b/B3c-toiminnallisuuden testituloksesta.
+- Korjaus tehty työhaaraan commitissa `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad`: asetukset erotettu omille riveilleen. Korjausta ei ole vielä varmennettu uudella Actions-ajolla.
+- Actions #20:n selaintesti ei siis antanut B3a/B3b/B3c:lle hyväksyntää. Seuraava portti on saada korjattu commit ajettua GitHub Actionsissa; jos push-API ei käynnistä workflow'ta, tätä ei saa merkitä PASS-tilaan.
+- Ei mergeä, live-kutsua, API-avaimia eikä tuotantopromootiota.
