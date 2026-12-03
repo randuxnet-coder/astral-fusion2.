@@ -22,13 +22,15 @@ export function createServerGateway({env=process.env,resolveContext,provider=nul
   const abort=()=>controller.abort();
   signal?.addEventListener?.('abort',abort,{once:true});
   const timeout=Math.min(Math.max(request.timeoutMs,100),5000);
-  const timer=setTimeout(()=>controller.abort(),timeout);
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeout);
+  const interrupted=new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true}));
   try{
-   const response=await provider(Object.freeze({
+   const response=await Promise.race([Promise.resolve().then(()=>provider(Object.freeze({
     requestId:request.requestId,task:'create-primitive',project:request.project,
     revision:request.revision,kind:request.kind,allowedOperations:Object.freeze(['shape.create']),
     maxCostMicros:0,signal:controller.signal
-   }));
+   }))),interrupted]);
    if(isAbort(signal)||controller.signal.aborted)return disabled('request-cancelled');
    const checked=validateGatewayResponse(response,request);
    if(!checked.ok)return checked;
@@ -39,8 +41,8 @@ export function createServerGateway({env=process.env,resolveContext,provider=nul
    return checked;
   }catch(error){
    try{logger(Object.freeze({event:'astral_ai_gateway_error',requestId:request.requestId,
-    code:controller.signal.aborted?'timeout-or-cancel':'provider-error'}));}catch{}
-   return disabled(controller.signal.aborted?'request-timeout':'provider-error');
+    code:timedOut?'timeout':controller.signal.aborted?'cancelled':'provider-error'}));}catch{}
+   return disabled(timedOut?'request-timeout':controller.signal.aborted?'request-cancelled':'provider-error');
   }finally{
    clearTimeout(timer);
    signal?.removeEventListener?.('abort',abort);
