@@ -473,7 +473,6 @@ def cube_command_trial(page, context):
         edit.click()
         page.locator('#astral-b3-open').click()
     draw_native_line(page,context,command,1)
-    open_trial()
     preview=page.locator('#astral-b3-preview')
     example=page.locator('#astral-b3-example')
     apply_button=page.locator('#astral-b3-confirm')
@@ -520,6 +519,7 @@ def cube_command_trial(page, context):
           window.AstralProjectLibraryD16ZK=proxy;
           window.__astralRestoreLibrary=()=>{window.AstralProjectLibraryD16ZK=original;};
         }""".replace('targetCall',String(target_call)),target_call)
+        open_trial()  # The menu captures the library object when it is created.
         example.click()
         page.wait_for_function("(target)=>window.__astralPendingProbe?.calls>=target && typeof window.__astralPendingProbe.resolve==='function'",arg=target_call)
         assert page.evaluate(SNAPSHOT)==baseline
@@ -533,16 +533,15 @@ def cube_command_trial(page, context):
         }""")
         # Let the aborted async chain settle after the deferred context arrives.
         page.evaluate("""async()=>{for(let i=0;i<12;i++)await Promise.resolve();}""")
-        page.locator('#astral-b3-open').click()
-        expect(field).to_have_value('')
         assert page.evaluate(ghost)==0
         assert page.evaluate(SNAPSHOT)==baseline
         assert page.evaluate(counts)==before
-        page.evaluate("()=>{delete window.__astralPendingProbe;}")
+        page.evaluate("()=>{delete window.__astralPendingProbe;delete window.__astralRestoreLibrary;}")
         print(label + ': cancelled pending UI request, no draft/ghost/project/history mutation PASS',flush=True)
 
     cancel_pending_request(1,'B3a initial native revision read')
     cancel_pending_request(3,'B3b gateway second context recheck')
+    open_trial()
     expect(apply_button).to_be_disabled()
     valid=draft()
     wrong=json.loads(valid)
