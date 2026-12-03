@@ -50,8 +50,8 @@ CREATE OR REPLACE FUNCTION ai_consume_paid_approvals(
   p_approval_ids text[]
 ) RETURNS boolean
 LANGUAGE plpgsql
-SECURITY INVOKER
-SET search_path = public, pg_temp
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_quote ai_cost_quotes%ROWTYPE;
@@ -71,13 +71,13 @@ BEGIN
 
   -- Lock quote and cap in a stable order; this serializes attempts for one quote.
   SELECT * INTO v_quote
-    FROM ai_cost_quotes
+    FROM public.ai_cost_quotes
    WHERE quote_id = p_quote_id
    FOR UPDATE;
   IF NOT FOUND THEN RETURN false; END IF;
 
   SELECT * INTO v_cap
-    FROM ai_user_budget_caps
+    FROM public.ai_user_budget_caps
    WHERE user_id = p_user_id
    FOR UPDATE;
   IF NOT FOUND THEN RETURN false; END IF;
@@ -94,7 +94,7 @@ BEGIN
 
   -- Lock both approval rows deterministically. A competing transaction waits here.
   PERFORM 1
-    FROM ai_paid_approvals
+    FROM public.ai_paid_approvals
    WHERE approval_id = ANY (p_approval_ids)
    ORDER BY approval_id
    FOR UPDATE;
@@ -103,7 +103,7 @@ BEGIN
 
   SELECT count(*), min(created_at), max(created_at)
     INTO v_valid, v_first, v_second
-    FROM ai_paid_approvals
+    FROM public.ai_paid_approvals
    WHERE approval_id = ANY (p_approval_ids)
      AND user_id = p_user_id
      AND quote_id = p_quote_id
@@ -122,7 +122,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  UPDATE ai_paid_approvals
+  UPDATE public.ai_paid_approvals
      SET consumed_at = clock_timestamp()
    WHERE approval_id = ANY (p_approval_ids)
      AND consumed_at IS NULL;
