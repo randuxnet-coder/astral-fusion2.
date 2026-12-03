@@ -80,3 +80,12 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Ei mergeä, live-kutsua, API-avaimia eikä tuotantopromootiota.
 
 - Jatkotarkistus: korjatulle commitille `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad` käynnistyi GitHub Actions [ajo #21](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47058944249). Syntaksi-, mock-, admission-, parameter- ja session-testit PASS; Vercel-build on vielä käynnissä, selaintestit odottavat. Ei hyväksyntää ennen koko ajon valmistumista.
+
+
+## E-vaiheen testitulokset – Actions #21 ja #22 (03.12.2026)
+
+- Actions [#21](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47058944249), SHA `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad`: syntaksi, paikallinen mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS. Selainregressio epäonnistui B3a-testin avausvaiheessa, koska `#astral-b3-open` oli DOM:ssa mutta piilossa. B3a/B3b/B3c eivät tulleet suoritetuiksi.
+- Testin `open_trial()`-valikon käsittelyä muutettiin commitissa `4bd56c871b5c4a8f2c07ffc91b587fbac1fabf20`: valikon avaus riippuu painikkeen näkyvyydestä eikä pelkästä oletetusta valikkotilasta.
+- Actions [#22](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47065672743), SHA `4bd56c871b5c4a8f2c07ffc91b587fbac1fabf20`: syntaksi, mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS. Selainregressio pysähtyi edelleen samaan piilossa olevaan `#astral-b3-open`-painikkeeseen. Tämä on testin UI-avauseste; ei näyttö varsinaisen AI-gatewayn toiminnallisesta virheestä eikä hyväksyntä B3-testeille.
+- Seuraava korjaus kohdistuu Edit-valikon tilan ja `#astral-b3-open`-painikkeen näkyvyyden selvittämiseen todellisessa generoidussa editorissa. Lisää diagnostiikka ennen seuraavaa korjausta; älä oleta valikon tilaa.
+- B3a/B3b/B3c pysyvät avoimina. Fyysinen puhelin sekä manuaalinen pysty-/vaakatestaus pysyvät avoimina. Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
