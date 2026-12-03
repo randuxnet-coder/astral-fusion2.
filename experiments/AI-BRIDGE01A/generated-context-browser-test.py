@@ -645,6 +645,83 @@ def cube_command_trial(page, context):
     assert page.evaluate(strokes)==added and packet(v2)==second
     print('C native project versions: actual save/open UI, restored editable XYZ, distinct versions, JSON export, no command credentials PASS',flush=True)
 
+def seagull_trial(page):
+    name='Lokki · paikallinen XYZ-koe'
+    actor='group:n3-xyz-ai-lokki'
+    fixture=Path('experiments/AI-BRIDGE01A/Astral-Lokki-XYZ.json')
+    packet=json.loads(fixture.read_text())
+    geom_key='astral.3d.draft.02cl.v1'
+    anim_key='astral.animation.scene.d05a.v1'
+    data=json.loads(packet['state'][geom_key])
+    parts=data['strokes']
+    assert len(parts)==10 and len(set(p['sourceId'] for p in parts))==10
+    assert {p['_n3'] for p in parts}=={actor.removeprefix('group:')}
+    assert all(len(q)==3 for piece in parts for q in piece['points'])
+    assert len(json.loads(packet['state'][anim_key])['entries'][0]['jointTracks'])==2
+    assert all(packet['state'][k] is None for k in (
+      'astral.liitutaulu.luonnos2d.v1','astral.liitutaulu.shapes2d.v1'))
+    root=page.locator('#menu-core01-bar [data-root="project"]')
+    root.click()
+    page.locator('[data-command="project.library"]').click()
+    page.locator('#astral-d16zk-file').set_input_files(fixture)
+    row=page.locator('#astral-d16zk-list > div').filter(has=page.get_by_text(name,exact=True))
+    expect(row).to_be_visible(timeout=12000)
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.once('dialog',lambda dialog:dialog.accept())
+        row.get_by_role('button',name='Avaa',exact=True).click()
+    page.wait_for_function(READY,timeout=45000)
+    bridge='AstralAnimationBridge'
+    centers=f"id=>Object.fromEntries({bridge}.partCenters(id).map(p=>[p.sourceId,p.point]))"
+    state="key=>JSON.parse(localStorage.getItem(key))"
+    initial=page.evaluate(centers,actor)
+    part_ids={p['sourceId'] for p in parts}
+    assert set(initial)==part_ids
+    assert page.evaluate(f"id=>{bridge}.resolve(id).name",actor)=='Lokki'
+    stored=page.evaluate(state,geom_key)
+    assert [(p['sourceId'],p['points']) for p in stored['strokes']]==[(p['sourceId'],p['points']) for p in parts]
+    # The 2D view projects these same positions, not another saved drawing.
+    assert page.evaluate("AstralProjectionE2.select('top')") is True
+    assert page.evaluate("AstralProjectionE2.status().direction")=='top'
+    projected=page.evaluate("points=>Object.fromEntries(Object.entries(points).map(([id,q])=>[id,AstralProjectionE2.project(q)]))",initial)
+    assert all(isinstance(p['x'],(int,float)) and isinstance(p['y'],(int,float)) for p in projected.values())
+    assert abs(projected['ai-lokki-tip-l']['y']-projected['ai-lokki-tip-r']['y'])>20
+    assert page.evaluate(centers,actor)==initial and page.evaluate(state,geom_key)==stored
+    assert page.evaluate("AstralProjectionE2.exit()") is True
+    assert not page.evaluate("AstralProjectionE2.status().active")
+    assert page.evaluate(centers,actor)==initial
+    assert page.evaluate("AstralAnimator.savedClock09().clips[0].actors[0]")==actor
+    # In the optional shared timeline editor, place the real stored actor
+    # on the clock and seek both wing joints using the same clock input.
+    page.evaluate("AstralAnimator.enter()")
+    clock=page.locator('#astral-scene-clock08')
+    expect(clock).to_be_visible()
+    clock.locator('summary').click()
+    clock.get_by_role('combobox',name='Lisättävä kohtaus').select_option('actor/'+actor)
+    clock.get_by_role('button',name='Lisää kohtaus',exact=True).click()
+    assert page.evaluate("AstralClock07.duration()")==12
+    slider=clock.get_by_role('slider',name='Esitysaika')
+    def seek(seconds):
+        slider.evaluate("""(el,seconds)=>{
+          el.value=String(seconds);
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+        }""",seconds)
+        assert abs(page.evaluate("AstralAnimator.scene().time")-seconds)<.001
+        return page.evaluate(centers,actor)
+    start=seek(0)
+    up=seek(.3)
+    down=seek(.7)
+    for side in ('l','r'):
+        k='ai-lokki-tip-'+side
+        heights=[frame[k][1]-frame['ai-lokki-body'][1] for frame in (start,up,down)]
+        assert heights[1]>heights[0]+.2 and heights[2]<heights[0]-.12,(k,heights)
+    assert abs(up['ai-lokki-body'][1]-start['ai-lokki-body'][1])<.03  # native idle breathing
+    assert page.evaluate(state,geom_key)==stored
+    assert seek(0)==start
+    page.evaluate("AstralAnimator.exit()")
+    assert page.evaluate(centers,actor)==initial
+    assert page.evaluate(state,geom_key)==stored
+    print('D seagull: imported native XYZ group, same top projection and 3D, both wing joints driven by shared clock, original geometry unchanged PASS',flush=True)
+
 def transform_trial(page):
     page.locator('[data-tool-id="group.transform"]').tap()
     summary=page.locator('#astral-a1-summary')
@@ -1214,6 +1291,15 @@ with sync_playwright() as p:
     page.wait_for_function(READY,timeout=45000)
     cube_command_trial(page,cube)
     cube.close()
+    gull=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
+    gull.route("**/*",asset)
+    page=gull.new_page()
+    page.goto(BASE+"&clock08=1",wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
+    assert page.evaluate("AstralProjectLibraryD16ZK.newProject('D eristyskoe',true)").get("ok")
+    page.wait_for_function(READY,timeout=45000)
+    seagull_trial(page)
+    gull.close()
     assembly=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
     assembly.route("**/*",asset)
     page=assembly.new_page()
