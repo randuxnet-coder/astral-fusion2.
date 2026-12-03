@@ -533,6 +533,26 @@ def cube_command_trial(page, context):
               scripts:Array.from(document.scripts,s=>s.src||('inline:'+String(s.id||'').slice(0,60))),
               resources:performance.getEntriesByType('resource').map(x=>x.name).filter(x=>/\\.(?:js|mjs)(?:[?#]|$)/i.test(x)).slice(-100)
             })""")
+            # Resolve the listener source in the generated page bundle. This is
+            # read-only and records only the relevant handler region.
+            source_report=[]
+            try:
+                cdp.send("Debugger.enable")
+                for script_id in ("57","176"):
+                    try:
+                        source=cdp.send("Debugger.getScriptSource",{"scriptId":script_id}).get("scriptSource","")
+                        lines=source.splitlines()
+                        if script_id=="57":
+                            lo,hi=2325,2570
+                        else:
+                            lo,hi=0,min(len(lines),80)
+                        source_report.append({"scriptId":script_id,"lineCount":len(lines),
+                            "sourceLines":lines[max(0,lo-1):min(len(lines),hi)]})
+                    except Exception as exc:
+                        source_report.append({"scriptId":script_id,"error":str(exc)})
+            except Exception as exc:
+                source_report.append({"debuggerError":str(exc)})
+            before["listenerSource"]=source_report
             page.evaluate("""() => {
               const events=[];
               const record=phase=>e=>events.push({
