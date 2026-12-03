@@ -1,6 +1,6 @@
 # AI-BRIDGE01E – AI Gateway -sovittimen rajaus
 
-Tila: E1-PAIKALLINEN MOCK + PERUUTUSSUOJA TOTEUTETTU · E2 SULJETTU PALVELINRAJA TOTEUTETTU · E2 CI VARMENNUS KÄYNNISSÄ · E3 AVOIN
+Tila: E1-PAIKALLINEN MOCK VARMENNETTU · E2 SULJETTU PALVELINRAJA VARMENNETTU · E3 JATKUU
 Päivä: 03.12.2026
 Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
 Työhaara: `experiments/ai-bridge01e-gateway-mock`
@@ -124,3 +124,12 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Korjaukset: väärentämistesti käyttää determinististä kontekstiversion muutosta; luettelon selainregressio ei enää ohita riippuvuuksien asennusvaihetta.
 - Vertailu alkuperäiseen epäonnistuneeseen pohjaan: 26 commitia edellä, 0 jäljessä. Muutokset rajautuvat AI-integraation kokeilu-/testitiedostoihin, API-suljettuun reittiin, dokumentaatioon ja CI-työnkulkuun. Tuotantokäyttöliittymää ei ole muutettu.
 - Varmennettu lopputulos: Actions #119 SUCCESS, [ajo](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47197388018). Tämä on CI-varmennus kyseiselle työhaaralle, ei fyysisen laitteen QA eikä tuotantojulkaisu.
+
+
+## E2 lisäsuojaus – kontekstiresolverin aikakatkaisu ja peruutus (03.12.2026)
+
+- Tarkastuksessa havaittiin, että palvelinpuolinen projektikontekstin resolver saattoi jäädä odottamaan rajatta, vaikka provider-kutsulla oli aikakatkaisu.
+- `server-gateway-adapter.mjs` käyttää nyt rajattua kontekstihakua sekä ennen provideria että vastauksen jälkeisessä revision tarkistuksessa. Resolverille välitetään pyynnön AbortSignal; käyttäjän peruutus katkaisee odotuksen. Kontekstin luku päättyy viimeistään viiden sekunnin aikarajaan.
+- `server-gateway-adapter-test.mjs` sisältää testin, jossa resolver jää odottamaan ja pyyntö peruutetaan kesken odotuksen.
+- GitHub Actions [ajo #47198212429](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47198212429), HEAD `2740a28ecad8cec67d3728014fcf90565b82fce1`: SUCCESS. Kaikki vaiheet läpäisivät, mukaan lukien E2-turvallisuusregressio, editorin koonti, generoitu editorin selainregressio ja katalogin selainregressio.
+- Tämä vahvistaa kyseisen eristetyn haaran CI-testit. Se ei ole fyysisen puhelimen QA eikä tuotantojulkaisu. Live-provider, API-avaimet, ulkoiset kutsut ja kustannukset pysyvät poissa käytöstä.
