@@ -1,6 +1,6 @@
 # AI-BRIDGE01E – AI Gateway -sovittimen rajaus
 
-Tila: SUUNNITTELU / E1:n aloitus
+Tila: E1-PAIKALLINEN MOCK TOTEUTETTU · CI SUCCESS · E2/E3 AVOIN
 Päivä: 03.12.2026
 Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
 Työhaara: `experiments/ai-bridge01e-gateway-mock`
@@ -10,6 +10,13 @@ Työhaara: `experiments/ai-bridge01e-gateway-mock`
 Lisätä Astraliin palvelinpuolisen AI Gateway -sovittimen turvallinen rajapinta siten, että AI tuottaa vain validoituja natiivien Astral-komentojen ehdotuksia. Astralin nykyinen XYZ-projekti, tunnisteet, editori ja paikallinen tallennus säilyvät auktoritatiivisina. AI ei saa ohittaa editorin komentojen hyväksyntäketjua.
 
 ## E1 – paikallinen sopimus ja mock (ei verkkoyhteyttä)
+
+Toteutuksen tarkistuspiste 03.12.2026:
+- `experiments/AI-BRIDGE01A/gateway-mock.mjs` sisältää versioidut `astral.ai.request.v1`- ja `astral.ai.response.v1`-sopimukset sekä deterministisen paikallisen mockin.
+- Tässä ensimmäisessä rajauksessa sallitaan vain yksi `shape.create`-komento ja seitsemän ennalta määriteltyä perusmuotoa. Pyyntö on enintään 4096 merkkiä; aikaraja on 100–5000 ms. Vastaus sallii yhden ehdotuksen, enintään 8 rajattua varoitusta ja resurssiarvion, jossa ulkoiset kutsut ja kustannus ovat nolla.
+- Vastaus tarkistetaan uudelleen olemassa olevalla `createCommandAdmission`-portilla. Mock ei sisällä verkkokutsua, SDK:ta, avainta eikä suorituspolkua; `executionEnabled` pysyy epätotena.
+- Testi: `gateway-mock-test.mjs`. GitHub Actions [ajo #3](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47049588428) SUCCESS: syntaksitarkistus, paikallisen sopimuksen ja hylkäysten testit, olemassa olevan komentoadmissionin regressio, parametriluettelon validointi sekä istuntoluonnoksen regressio.
+- Toteutus on rajattu sopimus-/mock-tasolle. Se ei vielä kytke mockia käyttöliittymän esikatselu-/hyväksyntäpolkuun eikä todenna projektinvaihtoa, peruutusta, Undo/Redo:a, tallennusta tai mobiilinäkymiä.
 
 - Määritä versioitu pyyntömuoto: tehtävätyyppi, rajattu projektikonteksti, sallitut natiivikomentotyypit, pyyntötunniste ja aikaraja.
 - Määritä vastausmuoto: sama pyyntötunniste, sopimusversio, ehdotetut natiivikomennot, perustelut/varoitukset ja validoitava resurssiarvio.
