@@ -1606,8 +1606,8 @@ patch('ui01c.js',[
     "preview.textContent=[toolLocation(add.value),description(add.value),commandBlockReason(add.value)].filter(Boolean).join(' · ');"
   ],
   [
-    "  const differentOpener=unifiedDismiss()&&event.type==='toggle'&&state.panel===event.root&&(activeHeader||null)!==(event.headerSlot||null);\\n  const next=P.menuTransition(differentOpener?{panel:null,group:null}:state,event,navigationContext);",
-    "  if(unifiedDismiss()&&event.type==='toggle'&&event.root==='presets'&&!event.headerSlot&&!event.configureRoot){execute('presets.library');return;}\\n  const differentOpener=unifiedDismiss()&&event.type==='toggle'&&state.panel===event.root&&(activeHeader||null)!==(event.headerSlot||null);\\n  const next=P.menuTransition(differentOpener?{panel:null,group:null}:state,event,navigationContext);"
+    "  const next=P.menuTransition(state,event,navigationContext);",
+    "  if(unifiedDismiss()&&event.type==='toggle'&&event.root==='presets'&&!event.headerSlot&&!event.configureRoot){execute('presets.library');return;}\\n  const next=P.menuTransition(state,event,navigationContext);"
 
   ],
   [
