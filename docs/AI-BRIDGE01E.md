@@ -3,7 +3,7 @@
 Tila: E1-PAIKALLINEN MOCK VARMENNETTU · E2 SULJETTU PALVELINRAJA VARMENNETTU · E3 JATKUU
 Päivä: 03.12.2026
 Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
-Työhaara: `experiments/ai-bridge01e-gateway-mock`
+Työhaara: `experiments/ai-bridge01e-menu-diagnostics02`
 
 ## Tavoite
 
@@ -144,7 +144,7 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Selainregressio kattaa B3a/B3b-peruutuksen odottavan revisionluvun eri vaiheissa, B3c-projektinvaihdon, väärän luonnoksen hylkäyksen, vanhentuneen revision hylkäyksen, esikatselun peruuttamisen, tallennusvirheen ilman projektimuutosta, yhden atomisen Undo/Redo-askeleen sekä paikallisen projektiversion tallennuksen ja uudelleenavauksen.
 - Actions [#116](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47193623112) suoritti B3a/B3b/B3c-, esikatselu-, natiivi hyväksyntä-, tallennusvirhe-, Undo/Redo- ja uudelleenavaustestit onnistuneesti.
 - E2:n viimeisin koko CI-ajo [#47198212429](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47198212429) valmistui SUCCESS-tilaan. Kaikki vaiheet onnistuivat, mukaan lukien E2-turvallisuusregressio, editorin koonti, generoitu editoriselainregressio ja katalogin selainregressio. Generoidun editorin selainregressio on kuitenkin workflow'ssa tarkoituksella non-blocking, koska erillinen julkaistun valikon diagnostiikka ei ole tämän integraation julkaisun portti.
-- Haaran vertailu alkuperäiseen eristettyyn perustaan 2f5f0779ae4046cc55233458129f0f128b02fc42: 33 commitia edellä, 0 jäljessä. Työhaara: experiments/ai-bridge01e-menu-diagnostics02. Tuotantokäyttöliittymää, tuotantohaaraa tai julkaisuasetuksia ei ole muutettu.
+- Haaran vertailu alkuperäiseen eristettyyn perustaan 2f5f0779ae4046cc55233458129f0f128b02fc42: 34 commitia edellä, 0 jäljessä. Työhaara: experiments/ai-bridge01e-menu-diagnostics02. Tuotantokäyttöliittymää, tuotantohaaraa tai julkaisuasetuksia ei ole muutettu.
 
 ### Avoimet portit ennen mahdollista live-vaihetta
 
