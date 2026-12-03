@@ -1392,28 +1392,14 @@ with sync_playwright() as p:
     edit = page.locator('#menu-core01-bar [data-root="edit"]')
     catalog = page.locator('#astral-a1-catalog-open')
     search = page.locator('#astral-a1-catalog-search')
-    # The launcher is mounted on the persistent native top bar, not inside
-    # the Edit dialog. Close Edit before activating it to prove independence.
+    # The catalog entry must be the first native command in the Edit submenu.
     edit.tap()
-    launcher=page.locator('body #astral-a1-catalog-open')
-    if page.locator('#astral-a1-catalog-open').count()==0:
-        print('A1 LAUNCHER DIAGNOSTIC',json.dumps(page.evaluate("""() => ({
-          scripts:Array.from(document.scripts).map(s=>s.src).filter(Boolean),
-          menuPilot:window.AstralMenuCorePilot,
-          menuStatus:window.AstralMenuCore02Skin?.status?.(),
-          readContext:typeof window.AstralProjectLibraryD16ZK?.readAIContext,
-          menuPanel:!!document.querySelector('#menu-core01-panel'),
-          bodyIds:Array.from(document.body.querySelectorAll('[id]')).map(e=>e.id).filter(id=>id.includes('astral-a1'))
-        })"""),ensure_ascii=False),flush=True)
+    panel=page.locator('#menu-core01-panel')
+    expect(panel).to_be_visible()
+    launcher=panel.locator('#astral-a1-catalog-open')
     expect(launcher).to_be_visible()
-    expect(launcher).to_have_attribute('data-catalog-placement','full-screen')
-    bounds=launcher.bounding_box()
-    viewport=page.evaluate("() => ({width:innerWidth,height:innerHeight})")
-    assert bounds is not None and bounds['x']<=1 and bounds['y']<=1 and abs(bounds['width']-viewport['width'])<=2 and abs(bounds['height']-viewport['height'])<=2,(bounds,viewport)
-    expect(page.locator('#menu-core01-panel')).to_be_visible()
-    page.keyboard.press('Escape')
-    expect(page.locator('#menu-core01-panel')).to_be_hidden()
-    expect(launcher).to_be_visible()
+    expect(launcher).to_have_attribute('data-catalog-placement','edit-submenu-first')
+    assert launcher.evaluate("(el)=>el.parentElement.firstElementChild===el"),"catalog launcher is not the first submenu item"
     launcher.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
     expect(page.locator('#astral-a2-create')).to_have_count(0)
