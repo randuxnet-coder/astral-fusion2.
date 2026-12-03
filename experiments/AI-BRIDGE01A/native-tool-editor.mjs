@@ -2,6 +2,7 @@
 import {lineScaleValid} from './line-draft.mjs';
 import {sessionShapeChoices} from './session-ai-draft.mjs';
 import {renderLineAssembly} from './line-assembly.mjs';
+import {objectScaleValid} from './selected-object-draft.mjs';
 export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back,revisionMode=false}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const history=[];
@@ -47,6 +48,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   const clean=name.value.trim();
   if(clean&&clean.length<=80&&working.steps.length&&working.steps.length<=32&&
      working.steps.every(s=>(s.operation!=='xyz.line-template'||lineScaleValid(s.scale))&&
+     (s.operation!=='xyz.object-template'||objectScaleValid(s.scale))&&
       (s.operation!=='xyz.line-assembly'||previewAssembly(s).ok))){
    const outcome=save({name:clean,steps:[...working.steps]},event);
    if(typeof outcome==='string')feedback.textContent=outcome;
@@ -57,6 +59,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  const checkConfirm=()=>{
   confirm.disabled=!name.value.trim()||!working.steps.length||
    working.steps.some(s=>s.operation==='xyz.line-template'&&!lineScaleValid(s.scale)||
+     s.operation==='xyz.object-template'&&!objectScaleValid(s.scale)||
      s.operation==='xyz.line-assembly'&&!previewAssembly(s).ok);
  };
  const refresh=()=>{
@@ -72,9 +75,10 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   chain.replaceChildren();
   working.steps.forEach((id,index)=>{
    const tool=tools.find(item=>item.id===id);
-   const line=id.operation==='xyz.line-template', ai=id.operation==='ai.shape-example', assembly=id.operation==='xyz.line-assembly';
+   const line=id.operation==='xyz.line-template', object=id.operation==='xyz.object-template', ai=id.operation==='ai.shape-example', assembly=id.operation==='xyz.line-assembly';
    const item=el('li',null,(tool?tool.label[language]:line?tr('Viivaluonnos','Line draft'):ai?tr('Paikallinen AI-esimerkkiluonnos','Local AI example draft'):assembly?
-    tr('Viivayhdistelmän luonnos','Line assembly draft'):describe(id))+' ');
+    tr('Viivayhdistelmän luonnos','Line assembly draft'):object?
+    tr('Valitun XYZ-objektin luonnos','Selected XYZ object draft'):describe(id))+' ');
    if(line){
     const label=el('label',null,tr('Pituuskerroin (0,25–2)','Length factor (0.25–2)'));
     const input=el('input',null);input.type='number';input.min='0.25';input.max='2';input.step='any';
@@ -96,6 +100,28 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
      summarize(input.valueAsNumber);checkConfirm();
     };
     label.append(input);item.append(label,summary);
+   }
+   if(object){
+    const label=el('label',null,tr('Geometrian mittakaava (0,25–2)','Geometry scale (0.25–2)'));
+    const input=el('input',null);input.type='number';input.min='0.25';input.max='2';input.step='any';
+    input.className='astral-a2-object-scale';input.style.cssText='max-width:100%;min-height:44px;font:inherit';
+    input.value=Number.isFinite(id.scale)?String(id.scale):'';
+    const summary=el('p',null);
+    const geometry=id.source?.geometry;
+    const summarize=scale=>{
+     const valid=objectScaleValid(scale);
+     input.setAttribute('aria-invalid',String(!valid));
+     summary.textContent=valid&&geometry?tr('Kopioitu geometria: ','Copied geometry: ')+
+      geometry.points.length+' '+tr('XYZ-pistettä · mittakaava ','XYZ points · scale ')+scale:
+      tr('Geometrian lähde tai mittakaava ei kelpaa.','Geometry source or scale is invalid.');
+    };
+    summarize(id.scale);
+    input.oninput=()=>{
+     if(working.steps[index].scale!==input.valueAsNumber){checkpoint();working.steps[index]=Object.freeze({...working.steps[index],scale:input.valueAsNumber});}
+     summarize(input.valueAsNumber);checkConfirm();
+    };
+    label.append(input);item.append(label,summary,
+     el('p',null,tr('Luonnos käyttää vain lähteen lukukopiota. Alkuperäistä XYZ-objektia ei muuteta.','The draft uses a read-only source copy. The original XYZ object is not changed.')));
    }
    if(ai){
     const labels={line:'Viiva',circle:'Ympyrä',plane:'Taso',cube:'Kuutio',sphere:'Pallo',cylinder:'Sylinteri',cone:'Kartio'};
