@@ -482,14 +482,29 @@ def cube_command_trial(page, context):
                   hidden:e.hidden,display:s.display,visibility:s.visibility,opacity:s.opacity,
                   rect:[r.x,r.y,r.width,r.height]};
               };
-              let owner=null,ownerError=null;
-              try{owner=window.AstralMenuCore01?.status?.()??null;}catch(e){ownerError=String(e);}
+              const root=document.querySelector('#menu-core01-bar [data-root="edit"]');
+              const button=document.getElementById('astral-b3-open');
+              const ancestors=[];
+              for(let e=root;e&&ancestors.length<7;e=e.parentElement){
+                const style=getComputedStyle(e),rect=e.getBoundingClientRect();
+                ancestors.push({tag:e.tagName,id:e.id,cls:String(e.className||'').slice(0,120),
+                  position:style.position,transform:style.transform,overflow:style.overflow,
+                  display:style.display,visibility:style.visibility,
+                  rect:[rect.x,rect.y,rect.width,rect.height]});
+              }
+              const rect=root?.getBoundingClientRect();
+              const clickPoint=rect?{x:rect.x+rect.width/2,y:rect.y+rect.height/2}:null;
+              const hit=clickPoint&&clickPoint.x>=0&&clickPoint.y>=0&&clickPoint.x<innerWidth&&clickPoint.y<innerHeight
+                ?document.elementFromPoint(clickPoint.x,clickPoint.y):null;
               return {
+                viewport:{width:innerWidth,height:innerHeight,scrollX,scrollY},
                 dialogs:Array.from(document.querySelectorAll('dialog')).map(describe),
-                root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
+                root:describe(root),rootOuterHTML:root?.outerHTML?.slice(0,1200)||null,
+                rootDisabled:root?.disabled??null,rootAncestors:ancestors,clickPoint,
+                hitTest:hit?{tag:hit.tagName,id:hit.id,cls:String(hit.className||'').slice(0,120)}:null,
                 panel:describe(document.getElementById('menu-core01-panel')),
-                button:describe(document.getElementById('astral-b3-open')),
-                owner,ownerError
+                button:describe(button),buttonOuterHTML:button?.outerHTML?.slice(0,1200)||null,
+                buttonDisabled:button?.disabled??null
               };
             }""")
             page.evaluate("""() => {
@@ -508,6 +523,7 @@ def cube_command_trial(page, context):
               }
               window.__astralMenuOpenTrace={events,listeners};
             }""")
+            click_box=edit.bounding_box()
             click_error=None
             try:
                 edit.click(timeout=10000)
@@ -524,22 +540,37 @@ def cube_command_trial(page, context):
                   hidden:e.hidden,display:s.display,visibility:s.visibility,opacity:s.opacity,
                   rect:[r.x,r.y,r.width,r.height]};
               };
-              let owner=null,ownerError=null;
-              try{owner=window.AstralMenuCore01?.status?.()??null;}catch(e){ownerError=String(e);}
+              const root=document.querySelector('#menu-core01-bar [data-root="edit"]');
+              const button=document.getElementById('astral-b3-open');
+              const ancestors=[];
+              for(let e=root;e&&ancestors.length<7;e=e.parentElement){
+                const style=getComputedStyle(e),rect=e.getBoundingClientRect();
+                ancestors.push({tag:e.tagName,id:e.id,cls:String(e.className||'').slice(0,120),
+                  position:style.position,transform:style.transform,overflow:style.overflow,
+                  display:style.display,visibility:style.visibility,
+                  rect:[rect.x,rect.y,rect.width,rect.height]});
+              }
+              const rect=root?.getBoundingClientRect();
+              const clickPoint=rect?{x:rect.x+rect.width/2,y:rect.y+rect.height/2}:null;
+              const hit=clickPoint&&clickPoint.x>=0&&clickPoint.y>=0&&clickPoint.x<innerWidth&&clickPoint.y<innerHeight
+                ?document.elementFromPoint(clickPoint.x,clickPoint.y):null;
               if(trace)for(const [type,capture,bubble] of trace.listeners){
                 document.removeEventListener(type,capture,true);
                 document.removeEventListener(type,bubble,false);
               }
               return {
+                viewport:{width:innerWidth,height:innerHeight,scrollX,scrollY},
                 dialogs:Array.from(document.querySelectorAll('dialog')).map(describe),
-                root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
+                root:describe(root),rootOuterHTML:root?.outerHTML?.slice(0,1200)||null,
+                rootDisabled:root?.disabled??null,rootAncestors:ancestors,clickPoint,
+                hitTest:hit?{tag:hit.tagName,id:hit.id,cls:String(hit.className||'').slice(0,120)}:null,
                 panel:describe(document.getElementById('menu-core01-panel')),
-                button:describe(document.getElementById('astral-b3-open')),
-                owner,ownerError,events:trace?.events||[]
+                button:describe(button),buttonOuterHTML:button?.outerHTML?.slice(0,1200)||null,
+                buttonDisabled:button?.disabled??null,events:trace?.events||[]
               };
             }""")
             print('B3 NORMAL EDIT CLICK TRACE '+json.dumps({
-                'before':before,'after':after,'clickError':click_error
+                'before':before,'clickBox':click_box,'after':after,'clickError':click_error
             },ensure_ascii=False),flush=True)
             if click_error:
                 raise RuntimeError('Normal Muokkaa click failed: '+click_error)
