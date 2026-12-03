@@ -153,10 +153,8 @@ const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','ut
 const slot="if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'";
 assert.equal(menuSource.split(slot).length,2,'native Edit catalog slot must be unique');
 const renderSlot='function render(){';
-const navigateSlot='function navigate(event){';
 const toolbarSlot="list.append(button('menu-core02-defaults'";
 assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
-assert.equal(menuSource.split(navigateSlot).length,2,'native menu navigation handler must be unique');
 assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot must be unique');
 const helpers=`const createLocalGatewayForB3=(()=>{
  ${parameters}
@@ -188,16 +186,15 @@ const integration=`if(state.panel==='edit'&&a1CatalogAvailable()&&window.AstralP
  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save'),createGateway:createLocalGatewayForB3})));
 }
 `;
-const catalogToolbar=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&!$('astral-a1-catalog-open')){
+const catalogMenu=`if(state.panel==='edit'&&!activeHeader&&new URLSearchParams(location.search).get('menuSkin')==='1'){
  const openCatalog=()=>{
   state={panel:'edit',group:null};activeHeader=null;configuringHeader=false;
   render();
   a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();});
  };
- const catalogButton=button('astral-a1-catalog-open',tr('Avaa työkalukatalogi','Open tool catalog'),openCatalog);
- catalogButton.dataset.catalogPlacement='full-screen';
- Object.assign(catalogButton.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',minWidth:'100vw',minHeight:'100vh',maxWidth:'none',maxHeight:'none',margin:'0',padding:'24px',boxSizing:'border-box',display:'grid',placeItems:'center',textAlign:'center',whiteSpace:'normal',fontSize:'clamp(28px,8vw,64px)',fontWeight:'700',borderRadius:'0',zIndex:'2147483000',boxShadow:'none'});
- document.body.append(catalogButton);
+ const catalogButton=button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),openCatalog);
+ catalogButton.dataset.catalogPlacement='edit-submenu-first';
+ list.prepend(catalogButton);
 }
 `;
 const toolbar=`if(a1CatalogAvailable()&&add.options.length){
@@ -212,7 +209,7 @@ const toolbar=`if(a1CatalogAvailable()&&add.options.length){
  })));
  }
 `;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(navigateSlot,()=>navigateSlot+'queueMicrotask(()=>{'+catalogToolbar+'});').replace(slot,()=>integration+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(slot,()=>integration+catalogMenu+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog integrated into the existing Edit menu');
