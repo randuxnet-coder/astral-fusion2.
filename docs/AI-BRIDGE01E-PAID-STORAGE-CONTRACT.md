@@ -218,3 +218,18 @@ Tärkeä tuotantotarkistus: nykyinen testiskeema luodaan CI:n yhdellä testikäy
 - Actions [#152](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47209861333), HEAD `4d229c9c9c0f57e622a5f3a00b2b19695238e9fb`: syntaksi, paikalliset sopimustestit, E2/E4-politiikkatestit, HMAC-rotaatiotesti, PostgreSQL 16 -transaktiotesti sekä admission-, parameter- ja session-regressiot PASS. Selainriippuvuuksien asennus on vielä käynnissä; koko workflow'ta ei merkitä valmiiksi ennen lopputulosta.
 - PostgreSQL ACL -testi varmistaa nyt SECURITY DEFINER -asetuksen, kiinteän search_pathin, PUBLIC EXECUTE -eston sekä PUBLIC-tauluoikeuksien puuttumisen.
 - Ei pysyvää tietokantaa, tuotantorooleja, avainsalaisuuksia, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+### E4 erilliset PostgreSQL-omistaja- ja runtime-roolit (03.12.2026)
+
+Lisätty CI-testiskeemaan erillinen roolimalli:
+- `astral_e4_owner`: NOLOGIN, ei superuser-/tietokannanluonti-/roolinhallintaoikeuksia; omistaa kolme maksuturvataulua ja SECURITY DEFINER -kulutusfunktion.
+- `astral_e4_runtime`: LOGIN-rooli ilman superuser-, tietokannanluonti-, roolinhallinta- tai BYPASSRLS-oikeuksia. Sillä on vain skeeman USAGE ja EXECUTE-oikeus hyväksyttyyn kulutusfunktioon.
+- Runtime-roolilta puuttuvat suorat SELECT/INSERT/UPDATE/DELETE-oikeudet maksuturvatauluihin sekä CREATE-oikeus public-skeemaan. Runtime ei ole omistajaroolin jäsen.
+- Testi yrittää käytännössä kiellettyjä suoria kirjoituksia, skeemaobjektin luontia, funktion omistajan vaihtoa ja omistajarooliin siirtymistä. Lisäksi se todentaa, että runtime voi suorittaa rajatun atomisen kulutusfunktion, joka kuluttaa molemmat hyväksynnät.
+
+**Rajaus:** tämä on vain Actionsin kertakäyttöisessä PostgreSQL 16 -testikannassa tehtävä roolitesti. Se ei luo tuotantorooleja eikä pysyvää tietokantaa. Sovelluspalvelimen on edelleen sidottava tietokantafunktion käyttäjätunniste todennettuun istuntoon; jaettu runtime-tietokantatunnus ei yksin todista loppukäyttäjän henkilöllisyyttä. Tuotantoon tarvitaan lisäksi toimittajakohtainen roolien provisioning, salaisuuksien hallinta, yhteysasetukset ja tarkistettu migraatiopolku.
+
+Actions #152:n aiempi dokumentointimerkintä on korjattu: koko workflow valmistui SUCCESS-tilaan, kaikki 17 vaihetta mukaan lukien editorin build ja selainregressiot onnistuivat. Katso [Actions #152](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47209861333).
+
+Tämän uuden roolitoteutuksen hyväksyntä odottaa omaa Actions-ajoaan.
