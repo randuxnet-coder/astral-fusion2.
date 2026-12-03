@@ -496,7 +496,7 @@ def cube_command_trial(page, context):
                 root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
                 panel:describe(document.getElementById('menu-core01-panel')),
                 button:describe(document.getElementById('astral-b3-open')),
-                runtime:(()=>{const m=window.AstralMenuCore01?.status?.()||{},i=window.AstralActorUiCamera01?.status?.()||{},g=window.AstralN3Group?.getStatus?.()||{},p=window.AstralPresentationD16D?.status?.()||{},s=window.AstralAnimator?.scene?.()||{};return {
+                runtime:(()=>{const m={panel:document.getElementById('menu-core01-panel')?.hidden?'closed':'open',uiOwner:document.body.dataset.menuCore01Owner||null,transaction:null},i=window.AstralActorUiCamera01?.status?.()||{},g=window.AstralN3Group?.getStatus?.()||{},p=window.AstralPresentationD16D?.status?.()||{},s=window.AstralAnimator?.scene?.()||{};return {
                   menu:{panel:m.panel,uiOwner:m.uiOwner,transaction:m.transaction},
                   presenting:p.presenting,
                   input:{drawArmed:i.drawArmed,routeMode:i.routeMode,strokeInProgress:i.strokeInProgress,placement:i.placement,explicitOwner:i.explicitOwner},
