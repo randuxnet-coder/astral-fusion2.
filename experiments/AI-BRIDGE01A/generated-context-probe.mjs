@@ -2,6 +2,7 @@
 // Install one synchronous reader inside the native project-library closure.
 import fs from 'node:fs';
 import {installLineAssemblyPreview} from './line-assembly-preview.mjs';
+import {installShapeCommand} from './native-shape-command.mjs';
 
 import {installTransformCapture} from './transform-capture.mjs';
 import vm from 'node:vm';
@@ -150,6 +151,7 @@ const menu=readModule('./native-catalog-menu.mjs').replace("import {listParamete
 assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
 const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
 const renderSlot='function render(){';
+assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
 const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
  catalogDialog.setAttribute('aria-label',tr('Työkalukatalogi','Tool catalog'));
  Object.assign(catalogDialog.style,{position:'fixed',inset:'0',margin:'0',width:'100vw',height:'100dvh',maxWidth:'none',maxHeight:'none',border:'0',padding:'16px',boxSizing:'border-box',overflow:'auto'});
