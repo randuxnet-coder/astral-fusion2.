@@ -181,7 +181,7 @@ const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
  };
  })();
  `;
-const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&!$('astral-a1-catalog-open')){
+const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&(${workspaceScope})&&!$('astral-a1-catalog-open')){
  const catalogButton=button('astral-a1-catalog-open',tr('AVAA TYÖKALUKATALOGI','OPEN TOOL CATALOG'),()=>{
   catalogButton.hidden=true;
   a1Catalog(()=>{});
