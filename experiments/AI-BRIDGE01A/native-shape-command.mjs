@@ -41,9 +41,19 @@ export function shapeCommandMenu({list,el,button,tr,back,saveVersion,createGatew
    task:'create-primitive',context:{project:rev.project,revision:rev.revision},
    allowedOperations:['shape.create'],intent:{kind:'cube'},timeoutMs:1000};
   const proposed=await gateway.respond(JSON.stringify(request),{signal:controller.signal});
+  if(controller.signal.aborted||!input.isConnected||input.value!==previous)return;
+  if(!proposed.ok){
+   if(requestController===controller)requestController=null;
+   status.textContent=tr('Paikallinen ehdotus hylättiin. Tarkista työtila.','Local proposal was rejected. Check the workspace.');return;
+  }
+  // Re-read the native project revision immediately before showing the draft.
+  // This closes the gap between the gateway's final check and UI delivery.
+  const latest=await library.readAIWorkspaceRevision();
   if(requestController===controller)requestController=null;
   if(controller.signal.aborted||!input.isConnected||input.value!==previous)return;
-  if(!proposed.ok){status.textContent=tr('Paikallinen ehdotus hylättiin. Tarkista työtila.','Local proposal was rejected. Check the workspace.');return;}
+  if(!latest.ok||latest.project!==rev.project||latest.revision!==rev.revision){
+   status.textContent=tr('Työtila vaihtui. Vanhaa ehdotusta ei näytetty.','Workspace changed. The stale proposal was not shown.');return;
+  }
   input.value=JSON.stringify(proposed.draft);
   status.textContent=tr('Luonnos valmis: paikallinen AI-ehdotus. Näytä ensin esikatselu.','Draft ready: local AI proposal. Show the preview first.');
  });
