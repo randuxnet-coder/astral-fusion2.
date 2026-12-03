@@ -34,11 +34,12 @@ const consume = `SELECT ai_consume_paid_approvals('owner-test','quote-test','sha
 // Force an error while the UPDATE is processing the second row. The SQL statement
 // must roll back the first row too; no partial approval consumption is acceptable.
 run(`
-CREATE OR REPLACE FUNCTION test_fail_second_approval() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE SEQUENCE test_rollback_seq START 1;
+CREATE OR REPLACE FUNCTION test_fail_second_approval() RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
- IF NEW.approval_id = 'approval-b' THEN RAISE EXCEPTION 'injected rollback test'; END IF;
+ IF nextval('test_rollback_seq') = 2 THEN RAISE EXCEPTION 'injected rollback test after one row update'; END IF;
  RETURN NEW;
-END $$;
+END $;
 CREATE TRIGGER test_fail_second_approval
  BEFORE UPDATE OF consumed_at ON ai_paid_approvals
  FOR EACH ROW EXECUTE FUNCTION test_fail_second_approval();
@@ -48,7 +49,7 @@ try { run(consume); } catch { rollbackFailed = true; }
 assert.equal(rollbackFailed, true, 'injected second-row failure must abort the consume statement');
 assert.equal(run(`SELECT count(*) FROM ai_paid_approvals WHERE consumed_at IS NOT NULL;`), '0',
   'rollback must leave both approval rows unused');
-run(`DROP TRIGGER test_fail_second_approval ON ai_paid_approvals; DROP FUNCTION test_fail_second_approval();`);
+run(`DROP TRIGGER test_fail_second_approval ON ai_paid_approvals; DROP FUNCTION test_fail_second_approval(); DROP SEQUENCE test_rollback_seq;`);
 console.log('PASS: injected partial-update failure rolls back both approval rows');
 
 // Two independent psql processes race on the same pair. Exactly one can consume it.
