@@ -1606,11 +1606,6 @@ patch('ui01c.js',[
     "preview.textContent=[toolLocation(add.value),description(add.value),commandBlockReason(add.value)].filter(Boolean).join(' · ');"
   ],
   [
-    "  const next=P.menuTransition(state,event,navigationContext);",
-    "  if(unifiedDismiss()&&event.type==='toggle'&&event.root==='presets'&&!event.headerSlot&&!event.configureRoot){execute('presets.library');return;}\\n  const next=P.menuTransition(state,event,navigationContext);"
-
-  ],
-  [
     "JSON.parse(localStorage.getItem('astral.menuCore02.header.v1')||'{}')",
     "JSON.parse(window.AstralHeaderPrefs01?.read()||localStorage.getItem('astral.menuCore02.header.v1')||'{}')"
   ],
