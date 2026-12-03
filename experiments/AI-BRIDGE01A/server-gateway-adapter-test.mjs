@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServerGateway} from './server-gateway-adapter.mjs';
 import {gatewaySchemas} from './gateway-mock.mjs';
+import route from '../../api/astral-ai-gateway.js';
 
 const revision='native-packet-1:'+'a'.repeat(64);
 const context={ok:true,executionEnabled:false,project:'project-a',revision};
@@ -49,4 +50,22 @@ const timeoutGateway=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',
  resolveContext,provider:async()=>new Promise(()=>{})});
 const shortRaw=JSON.stringify({...JSON.parse(raw),timeoutMs:100});
 assert.equal((await timeoutGateway.respond(shortRaw,{consent:true})).reason,'request-timeout');
-console.log('E2 server adapter: default closed, dual server gates, explicit consent, bounded contract, zero-cost local provider, context recheck and metadata-only logging PASS');
+function responseStub(){return {headers:{},status:0,body:'',setHeader(k,v){this.headers[k]=v;},
+ writeHead(status,headers){this.status=status;Object.assign(this.headers,headers);},
+ end(body){this.body=String(body??'');}};}
+const httpClosed=responseStub();
+await route({method:'POST',headers:{'content-type':'application/json','x-astral-ai-consent':'true'},body:raw},httpClosed);
+assert.equal(httpClosed.status,503);
+assert.equal(JSON.parse(httpClosed.body).error,'gateway-disabled');
+assert.equal(httpClosed.headers['Cache-Control'],'no-store, max-age=0');
+const httpMethod=responseStub();
+await route({method:'GET',headers:{}},httpMethod);
+assert.equal(httpMethod.status,405);
+assert.equal(httpMethod.headers.Allow,'POST');
+const httpSize=responseStub();
+await route({method:'POST',headers:{'content-type':'application/json','content-length':'4097'},body:raw},httpSize);
+assert.equal(httpSize.status,413);
+const httpType=responseStub();
+await route({method:'POST',headers:{'content-type':'text/plain'},body:raw},httpType);
+assert.equal(httpType.status,415);
+console.log('E2 server adapter: default closed, dual server gates, explicit consent, bounded contract, zero-cost local provider, context recheck, timeout, metadata-only logging and disabled HTTP route PASS');
