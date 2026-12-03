@@ -52,7 +52,7 @@ CREATE OR REPLACE FUNCTION ai_consume_paid_approvals(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $$
+AS $astral_e4$
 DECLARE
   v_quote ai_cost_quotes%ROWTYPE;
   v_cap ai_user_budget_caps%ROWTYPE;
@@ -134,7 +134,7 @@ BEGIN
   END IF;
   RETURN true;
 END;
-$;
+$astral_e4$;
 
 -- Do not expose the privileged transaction function to PUBLIC by default.
 REVOKE ALL ON FUNCTION ai_consume_paid_approvals(text, text, text, text[]) FROM PUBLIC;
