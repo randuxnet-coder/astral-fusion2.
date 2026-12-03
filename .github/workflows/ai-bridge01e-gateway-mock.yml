@@ -75,4 +75,4 @@ jobs:
       - name: Catalog browser regression
         run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
 
-# E4 concurrency regression coverage: exercised by paid-action-authorization-test.mjs.
+# E4 concurrency + approval-expiry regression rerun marker: 2026-12-03.
