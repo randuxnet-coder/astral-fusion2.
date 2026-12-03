@@ -1386,7 +1386,6 @@ with sync_playwright() as p:
     assert page.evaluate("typeof window.AstralProjectLibraryD16ZK.aiA1TestScope==='undefined'")
     empty=page.evaluate(READ)
     assert empty["reason"]=="project-unavailable" and not empty["executionEnabled"],empty
-    edit = page.locator('#menu-core01-bar [data-root="edit"]')
     catalog = page.locator('#astral-a1-catalog-open')
     search = page.locator('#astral-a1-catalog-search')
     # The launcher is a large, centered entry point; no Edit-menu dependency.
@@ -1436,7 +1435,8 @@ with sync_playwright() as p:
     expect(search).to_be_hidden()
     assert page.evaluate(SNAPSHOT)==before,"read modified native state"
     print("Native project after reload and read-only state PASS",flush=True)
-    page.evaluate("history.replaceState(null, '', location.pathname+location.search+'&uiTest=1')")
+    page.goto(BASE+"&uiTest=1",wait_until="domcontentloaded")
+    page.wait_for_function(READY,timeout=45000)
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
     expect(catalog).to_have_count(0)
