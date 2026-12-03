@@ -1549,3 +1549,4 @@ with sync_playwright() as p:
     print("Native demo scope blocked PASS",flush=True)
     demo.close()
     browser.close()
+# AI-BRIDGE01E: rerun browser regression against the idempotent editor patch.
