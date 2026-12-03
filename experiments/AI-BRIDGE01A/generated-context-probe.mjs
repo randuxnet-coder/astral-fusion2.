@@ -186,15 +186,16 @@ const integration=`if(state.panel==='edit'&&a1CatalogAvailable()&&window.AstralP
  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save'),createGateway:createLocalGatewayForB3})));
 }
 `;
-const catalogMenu=`if(state.panel==='edit'&&!activeHeader&&new URLSearchParams(location.search).get('menuSkin')==='1'){
- const openCatalog=()=>{
+const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&!$('astral-a1-catalog-open')){
+ const catalogButton=button('astral-a1-catalog-open',tr('AVAA TYÖKALUKATALOGI','OPEN TOOL CATALOG'),()=>{
+  catalogButton.hidden=true;
   state={panel:'edit',group:null};activeHeader=null;configuringHeader=false;
   render();
-  a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();});
- };
- const catalogButton=button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),openCatalog);
- catalogButton.dataset.catalogPlacement='edit-submenu-first';
- list.prepend(catalogButton);
+  a1Catalog(()=>{render();catalogButton.hidden=false;catalogButton.focus();});
+ });
+ catalogButton.dataset.catalogPlacement='center-screen';
+ Object.assign(catalogButton.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',width:'min(88vw,440px)',minHeight:'116px',padding:'24px',boxSizing:'border-box',display:'grid',placeItems:'center',textAlign:'center',whiteSpace:'normal',fontSize:'clamp(24px,6vw,42px)',lineHeight:'1.15',fontWeight:'800',borderRadius:'18px',zIndex:'2147483000',boxShadow:'0 12px 40px rgba(0,0,0,.55)'});
+ document.body.append(catalogButton);
 }
 `;
 const toolbar=`if(a1CatalogAvailable()&&add.options.length){
@@ -209,7 +210,7 @@ const toolbar=`if(a1CatalogAvailable()&&add.options.length){
  })));
  }
 `;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(slot,()=>integration+catalogMenu+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot).replace(slot,()=>integration+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog integrated into the existing Edit menu');
