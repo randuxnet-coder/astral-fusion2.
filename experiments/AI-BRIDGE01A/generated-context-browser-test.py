@@ -510,6 +510,29 @@ def cube_command_trial(page, context):
                 buttonDisabled:button?.disabled??null
               };
             }""")
+            # Read-only CDP inspection: identify the actual native click handlers
+            # and the locally loaded scripts without invoking application internals.
+            cdp=context.new_cdp_session(page)
+            listener_report=[]
+            for label,expression in [
+                ("edit-root",'document.querySelector(\'#menu-core01-bar [data-root="edit"]\')'),
+                ("edit-parent",'document.querySelector(\'#menu-core01-bar [data-root="edit"]\')?.parentElement'),
+                ("menu-bar",'document.getElementById("menu-core01-bar")'),
+                ("document",'document')
+            ]:
+                remote=cdp.send("Runtime.evaluate",{"expression":expression,"returnByValue":False}).get("result",{})
+                object_id=remote.get("objectId")
+                if object_id:
+                    found=cdp.send("DOMDebugger.getEventListeners",{"objectId":object_id,"depth":4,"pierce":True})
+                    listener_report.append({"node":label,"listeners":[
+                        {k:item.get(k) for k in ("type","useCapture","passive","once","scriptId","lineNumber","columnNumber")}
+                        for item in found.get("listeners",[])
+                    ]})
+            before["nativeListeners"]=listener_report
+            before["scriptUrls"]=page.evaluate("""() => ({
+              scripts:Array.from(document.scripts,s=>s.src||('inline:'+String(s.id||'').slice(0,60))),
+              resources:performance.getEntriesByType('resource').map(x=>x.name).filter(x=>/\\.(?:js|mjs)(?:[?#]|$)/i.test(x)).slice(-100)
+            })""")
             page.evaluate("""() => {
               const events=[];
               const record=phase=>e=>events.push({
