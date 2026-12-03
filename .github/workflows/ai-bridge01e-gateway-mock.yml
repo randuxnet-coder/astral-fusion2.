@@ -1,4 +1,4 @@
-name: AI-BRIDGE01E local gateway mock
+name: AI-BRIDGE01E local gateway mock · cancel-state diagnostics
 # Isolated diagnostics branch: local-only regression validation; no deployment.
 # Menu listener source inspection remains read-only and test-only.
 on:
