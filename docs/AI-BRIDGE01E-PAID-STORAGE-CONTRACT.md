@@ -262,3 +262,16 @@ Uuden mallin CI-ajot ovat käynnissä: [#157](https://github.com/randuxnet-coder
 - Migraattori ei voi tehdä DDL:ää suoraan, mutta voi tehdä sen eksplisiittisesti owner-rooliin vaihtamisen jälkeen. Testi käyttää vain väliaikaista CI-PostgreSQL-palvelua ja satunnaisia testiaikaisia salasanoja.
 - Tämä vahvistaa testimallin oikeusrajat, ei tuotantotietokannan provisioningia, salaisuuksien hallintaa, sovelluspalvelimen käyttäjäsidontaa tai tuotantoympäristön asetuksia. API-reitti pysyy suljettuna.
 - Ei pysyvää tietokantaa, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+## Erillinen hyväksyntöjen kirjoittajarooli ja sarakekohtainen INSERT (04.12.2026)
+
+CI-testiskeemaan lisättiin `astral_e4_issuer`-rooli erottamaan hyväksyntöjen luonti sovelluksen runtime- ja kulutusrooleista. Issuer saa skeeman USAGE-oikeuden sekä sarakekohtaisen INSERT-oikeuden hyväksyntärivin sisältökenttiin. Sille ei anneta oikeutta asettaa `consumed_at`-kenttää, lukea tai muuttaa hyväksyntärivejä, kirjoittaa quote-/kulukattotauluihin tai suorittaa atomista kulutusfunktiota.
+
+Testi käyttää erillistä issuer-kirjautumista ja todentaa sallitun INSERTin sekä SELECT/UPDATE/DELETE-, kulutusfunktion ja valmiiksi kulutetun rivin lisäämisen estot. Ensimmäinen sarakeoikeuksien tarkistus epäonnistui (#163); skeeman USAGE ja tarkemmat ACL-tarkistukset lisättiin ennen hyväksyttyä ajoa.
+
+Actions [#165](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214052449) valmistui SUCCESS-tilaan: kaikki 17 päävaihetta onnistuivat, mukaan lukien PostgreSQL-integraatio ja roolirajat, editorin build sekä molemmat selainregressiot.
+
+**Allekirjoituksen luottamusraja:** tietokanta tallentaa allekirjoituksen mutta ei validoi HMACia. Luotetun palvelinpuolisen issuer-palvelun täytyy tarkistaa allekirjoitus ja avainversio ennen tietokantaan kirjoittamista. Issuerin tunnistetietoja ei saa paljastaa selaimelle. Tätä issuer-palvelua ei ole vielä toteutettu tai kytketty suljettuun API-reittiin.
+
+Tämä on vain kertakäyttöisen GitHub Actions PostgreSQL 16 -testikannan varmennus. Tuotantotietokantaa tai pysyvää issuer-palvelua ei ole luotu. Ei provideria, API-avaimia, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
