@@ -120,7 +120,7 @@ fs.writeFileSync(path,patched);
 console.log('A1 native read-only context integrated into the editor build');
 
 // Add the catalog to the existing native Edit menu, only in the A1 workspace.
-const menuPath='dist/liitutaulu/ui01c.js';
+const menuPath='dist/liitutaulu/02cz-3d.js';
 const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
