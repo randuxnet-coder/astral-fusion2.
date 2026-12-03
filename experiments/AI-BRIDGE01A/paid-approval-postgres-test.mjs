@@ -35,11 +35,11 @@ const consume = `SELECT ai_consume_paid_approvals('owner-test','quote-test','sha
 // must roll back the first row too; no partial approval consumption is acceptable.
 run(`
 CREATE SEQUENCE test_rollback_seq START 1;
-CREATE OR REPLACE FUNCTION test_fail_second_approval() RETURNS trigger LANGUAGE plpgsql AS $
+CREATE OR REPLACE FUNCTION test_fail_second_approval() RETURNS trigger LANGUAGE plpgsql AS $trigger_body$
 BEGIN
  IF nextval('test_rollback_seq') = 2 THEN RAISE EXCEPTION 'injected rollback test after one row update'; END IF;
  RETURN NEW;
-END $;
+END $trigger_body$;
 CREATE TRIGGER test_fail_second_approval
  BEFORE UPDATE OF consumed_at ON ai_paid_approvals
  FOR EACH ROW EXECUTE FUNCTION test_fail_second_approval();
