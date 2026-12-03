@@ -32,6 +32,16 @@ assert.equal(result.ok,true);
 assert.equal(result.executionEnabled,false);
 assert.equal(providerCalls,1);
 assert.equal(contextReads,2);
+// A stalled server-side project resolver must also be cancellable, not just the provider.
+let resolverSignal;
+const resolverAbort=new AbortController();
+const stalledContext=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},
+ resolveContext:({signal})=>{resolverSignal=signal;return new Promise(()=>{});},provider});
+const pendingContext=stalledContext.respond(raw,{consent:true,signal:resolverAbort.signal});
+await new Promise(resolve=>setTimeout(resolve,0));
+resolverAbort.abort();
+assert.equal((await pendingContext).reason,'request-cancelled');
+assert.equal(resolverSignal.aborted,false); // resolver receives the caller signal, not a mutable provider controller
 const forgedRaw=JSON.stringify({...JSON.parse(raw),context:{project:'project-attacker',
  revision:'native-packet-1:'+'b'.repeat(64)}});
 const callsBeforeForgery=providerCalls;
