@@ -472,7 +472,39 @@ def cube_command_trial(page, context):
     def open_trial():
         open_button=page.locator('#astral-b3-open')
         if not open_button.is_visible():
+            edit_state=page.evaluate("""() => {
+              const ids=['menu-core01-bar','menu-core01-panel','menu-core01-actions','astral-b3-open'];
+              const describe=id=>{
+                const e=document.getElementById(id);
+                if(!e)return null;
+                const s=getComputedStyle(e),r=e.getBoundingClientRect();
+                const chain=[];
+                for(let n=e;n&&chain.length<7;n=n.parentElement){
+                  const cs=getComputedStyle(n),b=n.getBoundingClientRect();
+                  chain.push({tag:n.tagName,id:n.id,cls:String(n.className||'').slice(0,120),
+                    hidden:n.hidden,display:cs.display,visibility:cs.visibility,opacity:cs.opacity,
+                    rect:[b.x,b.y,b.width,b.height],ariaHidden:n.getAttribute('aria-hidden')});
+                }
+                return {html:e.outerHTML.slice(0,1400),display:s.display,visibility:s.visibility,
+                  rect:[r.x,r.y,r.width,r.height],chain};
+              };
+              const roots=Array.from(document.querySelectorAll('#menu-core01-bar [data-root]'))
+                .map(e=>({root:e.dataset.root,html:e.outerHTML.slice(0,350)}));
+              return {menu:window.AstralMenuCore01?.status?.()||null,
+                menu02:window.AstralMenuCore02Skin?.status?.()||null,
+                panel:describe('menu-core01-panel'),bar:describe('menu-core01-bar'),
+                actions:describe('menu-core01-actions'),button:describe('astral-b3-open'),roots};
+            }""")
+            print('B3 OPEN DIAGNOSTIC '+json.dumps(edit_state,ensure_ascii=False),flush=True)
             edit.click()
+            if not open_button.is_visible():
+                edit_state=page.evaluate("""() => ({
+                  menu:window.AstralMenuCore01?.status?.()||null,
+                  panel:(()=>{const e=document.getElementById('menu-core01-panel');return e?e.outerHTML.slice(0,5000):null;})(),
+                  button:(()=>{const e=document.getElementById('astral-b3-open');return e?e.outerHTML:null;})(),
+                  roots:Array.from(document.querySelectorAll('#menu-core01-bar [data-root]')).map(e=>({root:e.dataset.root,html:e.outerHTML.slice(0,350)}))
+                })""")
+                print('B3 AFTER EDIT DIAGNOSTIC '+json.dumps(edit_state,ensure_ascii=False),flush=True)
         expect(open_button).to_be_visible()
         open_button.click()
     draw_native_line(page,context,command,1)
