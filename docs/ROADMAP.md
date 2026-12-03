@@ -1,7 +1,23 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.56 · 03.12.2026
+Versio 3.57 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
+
+
+## AI-YHTEENSOPIVUUS HYVÄKSYTTY – seuraava kehitysvaihe 03.12.2026
+
+Astralin AI-yhteensopivuus on todettu hyväksytyksi. Tämä hyväksyntä koskee arkkitehtuurin ja natiivin työkaluketjun yhteensopivuutta: AI ja ihminen käyttävät samoja natiiveja XYZ-komentoja ja projektin hallittuja tietoja. Se ei tarkoita, että ulkoiset live-kutsut, avaimet, automaattinen suoritus tai tuotantoon vienti olisivat käytössä tai hyväksyttyjä.
+
+**Seuraava kehitysvaihe: AI-BRIDGE01 / E – palvelinpuolinen AI Gateway -sovitin.**
+1. Määrittele rajattu, versioitu pyyntö- ja vastausmuoto, joka välittää vain tehtävän kannalta välttämättömän projektikontekstin.
+2. Toteuta ensin paikallinen mock-/simulaatiopolku ilman ulkoista verkkokutsua tai API-avainta.
+3. Lisää käyttäjän nimenomainen hyväksyntä ennen jokaista ulkoista pyyntöä, näkyvä kustannusraja sekä aikakatkaisu-, virhe-, peruutus- ja uudelleenyrityskäytös.
+4. Säilytä AI:n ehdotukset esikatseltavina ja käyttäjän hyväksyttävinä natiiveina komentoina. Ei mielivaltaista koodin suoritusta, ei suoraa projektin kirjoitusta, ei käyttäjän hyväksynnän ohittamista.
+5. Testaa pysty-/vaakanäkymissä, projektinvaihdossa, peruutuksessa, Undo/Redo:ssa ja paikallisen tallennuksen eristyksessä. Kirjaa jokainen tarkistuspiste Issue #2:een.
+
+**E-vaiheen rajat:** ulkoista live-kutsua ei tehdä, API-avainta ei luoda eikä käyttöön oteta, eikä kustannuksia synny ilman käyttäjän erillistä nimenomaista lupaa. Oletusarvoisesti yhteys on suljettu. E-vaiheen paikallinen toteutus ja testit eivät muuta tuotantoa. Julkaisu ja tuotantopromootio pysyvät erillisenä työjonona ja vaativat täsmällisen SHA:n hyväksynnän.
+
+Tämä päätös ei muuta aiempia palautuspisteitä, julkaisuhaaraa tai tuotannon alias-kohdistusta.
 
 ## 0. Liitutaulun tärkein ja lopullinen tavoite – LIITUTAULU-VISION01 (hyväksytty 02.12.2026)
 
