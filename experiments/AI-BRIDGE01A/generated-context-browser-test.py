@@ -470,8 +470,11 @@ def cube_command_trial(page, context):
         edit.click()
         page.locator('[data-command="edit.' + name + '"]').click()
     def open_trial():
-        edit.click()
-        page.locator('#astral-b3-open').click()
+        open_button=page.locator('#astral-b3-open')
+        if not open_button.is_visible():
+            edit.click()
+        expect(open_button).to_be_visible()
+        open_button.click()
     draw_native_line(page,context,command,1)
     preview=page.locator('#astral-b3-preview')
     example=page.locator('#astral-b3-example')
