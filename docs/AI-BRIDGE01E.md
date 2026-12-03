@@ -196,3 +196,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Repossa näkyvä `@vercel/blob` ei yksin tarjoa vaadittua transaktionaalista kertakulutusta; tarkistetussa `package.json`-tiedostossa ei ole valmista tietokanta-ajuria. En valinnut tai lisännyt uutta maksullista/pilvipalveluriippuvuutta.
 - Tämä on rajapinta- ja hyväksymistestisuunnitelma, ei pysyvän tallennuksen toteutus. Nykyinen E4-portti pysyy dormanttina eikä sitä ole kytketty API-reittiin tai provider-kutsuun.
 - Seuraava tekninen päätös ennen toteutusta: hyväksytty transaktionaalinen tietokanta ja sen käyttöoikeus-/kulurajat. Siihen asti ei avaimia, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+## E4 tallennusratkaisun esiselvitys (03.12.2026)
+
+- Tarkistettu repo: `package.json` sisältää vain tässä yhteydessä olennaisen `@vercel/blob`-tallennuksen; valmista SQL-/Postgres-ajuria tai tietokantakytkentää ei ole.
+- Vercel Postgres ei ole enää uusien tietokantojen tuote. Vercel Marketplace tarjoaa Postgres-vaihtoehtoina muun muassa Neonin ja Supabasen. Postgres soveltuu ACID-transaktioihin; Blob/KV ei korvaa kahden hyväksynnän atomista kertakulutusta.
+- Neon on alustava Vercel-ympäristöön sopiva ehdokas, mutta sitä ei ole valittu eikä asennettu. Neonin HTTP-kyselypolun transaktiorajoite huomioidaan ennen ajurin hyväksyntää.
+- Tarkempi lähteistetty vaihtoehtoarvio, kustannusrajat ja seuraavan vaiheen hyväksymiskriteerit: `docs/AI-BRIDGE01E-PAID-STORAGE-CONTRACT.md`.
+- Ei tietokannan luontia, riippuvuuksia, salaisuuksia, ympäristömuutoksia, maksuja, live-provideria, mergeä eikä tuotantopromootiota.
