@@ -4997,7 +4997,8 @@ const b12eShared3DRow=document.createElement('div');
 b12eShared3DRow.className='b5-actions';
 b12eShared3DRow.id='b12e-shared-3d-actions';
 threeDock.insertBefore(b12eShared3DRow,b5ThreeActions.nextSibling);
-b12eShared3DRow.append(magnetButton,redo,toolsButton);
+b12eShared3DRow.prepend(toolsButton);
+b12eShared3DRow.append(magnetButton,redo);
 
 /* ASTRAL_B13A_MOBILE_MODE_CONTROLS: same automatic/manual concept as 2D, separate 3D state. */
 const b13ContinueButton=b5Create(en?'Continue 3D line':'Jatka 3D-viivaa','b13a-continue-3d',()=>b13ToggleContinue());
@@ -5380,8 +5381,8 @@ b13cSyncUI();
 
 b13SyncUI();
 
-toolsButton.textContent=en?'3D shapes & edit':'Muodot · 3D';
-toolsButton.title=en?'Open 3D shapes and object editing':'Avaa 3D-perusmuodot ja objektien muokkaus';
+toolsButton.textContent=en?'Edit':'Muokkaa';
+toolsButton.title=en?'Open the 3D editor and object tools':'Avaa 3D-editori ja kohteen muokkaustyökalut';
 magnetButton.title=en?'Select 3D endpoints, corners, midpoints, segments or true spatial crossings':'Valitse 3D-päät, kulmat, keskipisteet, viivat tai aidot 3D-risteykset';
 toolsButton.addEventListener('click',()=>{
  if(!toolsPanel.hidden){b5DockContent.hidden=true;b5UpdateDock()}
