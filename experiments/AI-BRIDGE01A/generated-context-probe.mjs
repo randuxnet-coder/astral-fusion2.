@@ -210,9 +210,7 @@ const toolbar=`if(a1CatalogAvailable()&&add.options.length){
  })));
  }
 `;
-const panelShowSlot="if(!panel.open)panel.show();";
-assert.ok(menuSource.split(panelShowSlot).length>=2,'native menu show slot must exist in the render path');
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(slot,()=>integration+slot).replace(panelShowSlot,()=>catalogToolbar+panelShowSlot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot+catalogToolbar).replace(slot,()=>integration+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog integrated into the existing Edit menu');
