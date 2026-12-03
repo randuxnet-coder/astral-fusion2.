@@ -32,4 +32,30 @@ assert.equal((await authorizePaidAction({...base,firstApprovalId:'approval-2',se
 assert.equal((await authorizePaidAction({...base,...deps,verifyApproval:async()=>{throw Error('private');}})).reason,'approval-signature-invalid');
 assert.equal((await authorizePaidAction({...base})).reason,'server-authorization-services-required');
 assert.equal((await authorizePaidAction({...base,...deps,consumeApprovals:async()=>false})).reason,'approval-already-used-or-consume-failed');
+
+ 
+// Concurrency contract: a durable adapter must atomically consume both records.
+// This deterministic in-memory transaction mock exercises the policy's race handling;
+// it is not evidence of a production database transaction.
+const used=new Set();
+let failBeforeCommit=true;
+const atomicStore={
+ async consumeApprovals({approvalIds}){
+  if(approvalIds.some(id=>used.has(id)))return false;
+  if(failBeforeCommit)return false; // simulated transaction rollback: commit nothing
+  approvalIds.forEach(id=>used.add(id));
+  return true;
+ }
+};
+const rollbackResult=await authorizePaidAction({...base,...deps,consumeApprovals:atomicStore.consumeApprovals});
+assert.equal(rollbackResult.reason,'approval-already-used-or-consume-failed');
+assert.equal(used.size,0,'failed transaction must not partially consume approvals');
+failBeforeCommit=false;
+const concurrent=await Promise.all([
+ authorizePaidAction({...base,...deps,consumeApprovals:atomicStore.consumeApprovals}),
+ authorizePaidAction({...base,...deps,consumeApprovals:atomicStore.consumeApprovals})
+]);
+assert.equal(concurrent.filter(x=>x.ok).length,1,'only one concurrent request may consume an approval pair');
+assert.equal(used.size,2,'successful atomic consume marks both approvals used');
+
 console.log('E4 paid authorization policy: server quote, server budget cap, dual signed approvals, atomic one-time consumption and fail-closed checks PASS');
