@@ -112,4 +112,4 @@ jobs:
 
 # E4 PostgreSQL trigger delimiter correction rerun marker: 2026-12-03.
 
-# E4 ACL assertion cast correction rerun marker: 2026-12-03.
+# E4 isolated authenticated runtime-role regression rerun marker: 2026-12-03.
