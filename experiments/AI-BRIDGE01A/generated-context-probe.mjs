@@ -182,7 +182,7 @@ const helpers=`const createLocalGatewayForB3=(()=>{
  const b3Menu=${shapeCommandMenu.toString()};
  const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;
-const integration=`if(state.panel==='edit'&&(!activeHeader||activeHeader==='left')&&a1CatalogAvailable()){
+const integration=`if(state.panel==='edit'&&a1CatalogAvailable()){
  if(window.AstralProjectLibraryD16ZK.readAIContext()?.ok){
   list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save'),createGateway:createLocalGatewayForB3})));
  }
