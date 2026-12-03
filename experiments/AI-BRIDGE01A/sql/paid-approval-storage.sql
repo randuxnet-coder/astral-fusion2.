@@ -161,9 +161,17 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END
 $astral_runtime$;
 
+DO $astral_issuer$
+BEGIN
+  CREATE ROLE astral_e4_issuer LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$astral_issuer$;
+
 ALTER ROLE astral_e4_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE astral_e4_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE astral_e4_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE astral_e4_issuer LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 
 -- Only the migration identity may SET ROLE to the non-login owner.
 GRANT astral_e4_owner TO astral_e4_migrator WITH INHERIT FALSE, SET TRUE;
@@ -185,5 +193,13 @@ REVOKE ALL ON FUNCTION public.ai_consume_paid_approvals(text, text, text, text[]
 GRANT USAGE ON SCHEMA public TO astral_e4_runtime;
 GRANT EXECUTE ON FUNCTION public.ai_consume_paid_approvals(text, text, text, text[])
   TO astral_e4_runtime;
+
+-- The approval issuer may append signed approval records, but cannot read,
+-- alter, delete, consume, or administer existing approvals.
+REVOKE ALL ON TABLE public.ai_user_budget_caps, public.ai_cost_quotes, public.ai_paid_approvals
+  FROM astral_e4_issuer;
+GRANT INSERT ON TABLE public.ai_paid_approvals TO astral_e4_issuer;
+REVOKE ALL ON FUNCTION public.ai_consume_paid_approvals(text, text, text, text[])
+  FROM astral_e4_issuer;
 
 COMMIT;
