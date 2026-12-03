@@ -92,7 +92,12 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    const available=()=>ownsWorkspace()?(window.AstralK055NScene?.acceptedSteps()||[]).filter(step=>!picked.has(step)):[];
    const initial=copy??(seed?{name:'',steps:[seed]}:existing[index]);
    renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources:assemblySources(),previewAssembly,
-    back:returnToCatalog,save:definition=>{
+    back:returnToCatalog,
+    validateStep:step=>validLines([step])&&validObjects([step])&&
+     (step.operation!=='xyz.line-assembly'||previewAssembly(step).ok)&&
+     (step.operation!=='ai.shape-example'||(step.project===project&&
+      !!readSessionAIExample(buildSessionAIExample(step.project,step.shape),readContext()))),
+    save:definition=>{
     if(!ownsWorkspace())return back();
     if(!validLines(definition.steps)||!validObjects(definition.steps)||definition.steps.some(step=>
      step.operation==='xyz.line-assembly'&&!previewAssembly(step).ok))return false;
