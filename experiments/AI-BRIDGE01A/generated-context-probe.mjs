@@ -186,15 +186,15 @@ const integration=`if(state.panel==='edit'&&a1CatalogAvailable()&&window.AstralP
  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save'),createGateway:createLocalGatewayForB3})));
 }
 `;
-const catalogToolbar=`if(a1CatalogAvailable()&&!$('astral-a1-catalog-open')){
+const catalogToolbar=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&!$('astral-a1-catalog-open')){
  const openCatalog=()=>{
   state={panel:'edit',group:null};activeHeader=null;configuringHeader=false;
   render();
   a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();});
  };
- const catalogButton=button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),openCatalog);
- catalogButton.dataset.catalogPlacement='center-screen';
- Object.assign(catalogButton.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:'2147483000',minWidth:'220px',minHeight:'56px',fontSize:'18px',boxShadow:'0 8px 32px rgba(0,0,0,.35)'});
+ const catalogButton=button('astral-a1-catalog-open',tr('Avaa työkalukatalogi','Open tool catalog'),openCatalog);
+ catalogButton.dataset.catalogPlacement='full-screen';
+ Object.assign(catalogButton.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',minWidth:'100vw',minHeight:'100vh',maxWidth:'none',maxHeight:'none',margin:'0',padding:'24px',boxSizing:'border-box',display:'grid',placeItems:'center',textAlign:'center',whiteSpace:'normal',fontSize:'clamp(28px,8vw,64px)',fontWeight:'700',borderRadius:'0',zIndex:'2147483000',boxShadow:'none'});
  document.body.append(catalogButton);
 }
 `;
