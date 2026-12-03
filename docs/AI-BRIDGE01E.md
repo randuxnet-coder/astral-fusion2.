@@ -1,0 +1,48 @@
+# AI-BRIDGE01E – AI Gateway -sovittimen rajaus
+
+Tila: SUUNNITTELU / E1:n aloitus
+Päivä: 03.12.2026
+Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
+Työhaara: `experiments/ai-bridge01e-gateway-mock`
+
+## Tavoite
+
+Lisätä Astraliin palvelinpuolisen AI Gateway -sovittimen turvallinen rajapinta siten, että AI tuottaa vain validoituja natiivien Astral-komentojen ehdotuksia. Astralin nykyinen XYZ-projekti, tunnisteet, editori ja paikallinen tallennus säilyvät auktoritatiivisina. AI ei saa ohittaa editorin komentojen hyväksyntäketjua.
+
+## E1 – paikallinen sopimus ja mock (ei verkkoyhteyttä)
+
+- Määritä versioitu pyyntömuoto: tehtävätyyppi, rajattu projektikonteksti, sallitut natiivikomentotyypit, pyyntötunniste ja aikaraja.
+- Määritä vastausmuoto: sama pyyntötunniste, sopimusversio, ehdotetut natiivikomennot, perustelut/varoitukset ja validoitava resurssiarvio.
+- Hylkää tuntematon versio, ylimääräiset kentät, puuttuvat tunnisteet, virheelliset XYZ-arvot, liian suuret listat ja tuntemattomat komentotyypit.
+- Mock palauttaa deterministisen testivastauksen paikallisesti. Se ei käytä fetchiä, verkkoyhteyttä, avainta, SDK:ta tai ulkoista mallia.
+- Mock-vastaus kulkee saman esikatselu-, hyväksyntä-, Undo/Redo- ja natiivin komentoadmission-polun kautta kuin tuleva palvelinvastaus.
+
+## E2 – suojattu palvelinsovitin (ei aktivoida live-kutsua)
+
+- Palvelinpuolen adapteriraja erotetaan selaimesta; salaisuuksia ei koskaan toimiteta asiakkaalle.
+- Yhteys oletusarvoisesti suljettu. Live-tila vaatii eksplisiittisen palvelinpuolen konfiguraation ja käyttäjän erillisen hyväksynnän.
+- Pyyntökohtainen kustannusraja, aikakatkaisu, peruutus, virhetilat ja lokitus ilman projektigeometriaa tai henkilötietoja.
+- Ei API-avaimen luontia, gateway-budjetin muutosta, live-pyyntöä tai kustannusta tässä vaiheessa.
+
+## E3 – hyväksyntätestit
+
+1. Mock-pyyntö/vastaus on deterministinen ja sopimusversion mukainen.
+2. Virheellinen tai liian suuri pyyntö hylätään ennen adapteria.
+3. Hylätty, peruttu tai muokkaamaton ehdotus ei muuta projektia.
+4. Esikatselun hyväksyntä luo vain validoidun natiivin komentoehdotuksen; käyttäjän natiivi hyväksyntä vaaditaan soveltamiseen.
+5. Undo/Redo ei monista eikä kadota komentoa.
+6. Projektinvaihto katkaisee vanhaan projektiin sidotun pyynnön.
+7. Pysty-, vaaka- ja työpöytänäkymät eivät muuta sopimuksen semantiikkaa.
+8. Paikallinen tallennus ja uudelleenavaus säilyvät AI-yhteydestä riippumattomina.
+
+## Turvallisuus- ja julkaisurajat
+
+- Ei mielivaltaista koodia, evalia, skriptien suorittamista tai ulkoisia työkalu-/verkko-oikeuksia.
+- Ei suoraa projektin tai geometrian kirjoitusta AI-adapterista.
+- Ei käyttäjän hyväksynnän ohitusta; natiivin komentoadmissionin ja Undo/Redo:n on pysyttävä ainoina soveltamispolkuina.
+- Ei live-kutsuja, avaimia, kustannuksia, Vercel-asetusmuutoksia, mergeä tai tuotantopromootiota ilman erillistä käyttäjän lupaa.
+- Aiemmat palautuspisteet ja PR #10:n odotuslaatikkotila säilytetään.
+
+## Valmis kun
+
+E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hylkäystestit läpäisevät, verkkokutsujen puuttuminen on todennettu staattisesti ja testiajossa, eikä nykyinen tuotanto tai sen asetukset ole muuttuneet.
