@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {createLocalGateway,gatewaySchemas,validateGatewayRequest,validateGatewayResponse} from './gateway-mock.mjs';
 let context={ok:true,executionEnabled:false,project:'project-a',revision:7};
 const gateway=createLocalGateway({readContext:()=>context});
@@ -63,4 +65,7 @@ for(const edit of [
  assert.equal(validateGatewayResponse(forged,req,admission).ok,false);
 }
 assert.equal(validateGatewayResponse(response,req,{inspect:()=>({ok:false})}).ok,false);
-console.log('AI-BRIDGE01E local gateway contract, bounds, deterministic mock, response admission and no-execution checks PASS');
+const implementation=readFileSync(fileURLToPath(new URL('./gateway-mock.mjs',import.meta.url)),'utf8');
+assert.doesNotMatch(implementation, /\\b(fetch|XMLHttpRequest|WebSocket|EventSource)\\b|https?:\\/\\//i,
+ 'local mock must not contain network clients or URLs');
+console.log('AI-BRIDGE01E local gateway contract, bounds, deterministic mock, response admission, no-execution and no-network checks PASS');
