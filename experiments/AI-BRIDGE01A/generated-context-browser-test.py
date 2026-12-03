@@ -741,7 +741,8 @@ def seagull_trial(page):
     actor='group:n3-xyz-ai-lokki'
     fixture=Path('experiments/AI-BRIDGE01A/Astral-Lokki-XYZ.json')
     packet=json.loads(fixture.read_text())
-    geom_key='astral.3d.draft.02cl.v1'    anim_key='astral.animation.scene.d05a.v1'
+    geom_key='astral.3d.draft.02cl.v1'
+    anim_key='astral.animation.scene.d05a.v1'
     data=json.loads(packet['state'][geom_key])
     parts=data['strokes']
     assert len(parts)==10 and len(set(p['sourceId'] for p in parts))==10
