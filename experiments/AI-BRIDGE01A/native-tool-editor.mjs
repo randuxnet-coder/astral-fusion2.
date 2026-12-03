@@ -4,6 +4,20 @@ import {sessionShapeChoices} from './session-ai-draft.mjs';
 import {renderLineAssembly} from './line-assembly.mjs';
 export function renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources=[],previewAssembly,save,back,revisionMode=false}){
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
+ const history=[];
+ const checkpoint=()=>{
+  history.push(JSON.stringify({name:name.value,steps:working.steps}));
+  if(history.length>50)history.shift();
+  undo.disabled=history.length===0;
+ };
+ const undoLast=()=>{
+  const previous=history.pop();if(!previous)return;
+  const restored=JSON.parse(previous);
+  working.name=restored.name;working.steps=restored.steps;
+  name.value=working.name;refresh();
+  feedback.textContent=tr('Edellinen muutos kumottu tässä istunnossa.','Previous change undone in this session.');
+  undo.disabled=history.length===0;
+ };
  const title=el('h2',null,tr('Työkalueditori','Tool editor'));
  const nameLabel=el('label',null,tr('Työkalun nimi','Tool name'));
  const name=el('input','astral-a2-name');
@@ -16,6 +30,8 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  }
  const chain=el('ol','astral-a2-chain');
  const feedback=el('p','astral-a2-feedback');feedback.setAttribute('role','status');
+ const undo=button('astral-a2-undo',tr('Kumoa viimeisin muutos','Undo last change'),undoLast);
+ undo.disabled=true;
  const captures=el('div','astral-a2-captures');
  const describe=step=>{
   const p=step.params;
@@ -23,7 +39,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
    ' · XYZ ('+[p.dx,p.dy,p.dz].join(', ')+') · '+p.axis.toUpperCase()+' '+p.degrees+'° · '+(p.scaleAxis?.toUpperCase()||'XYZ')+' ×'+p.scale;
  };
  const add=button('astral-a2-add',tr('Lisää työvaihe','Add step'),()=>{
-  if(working.steps.length<32&&tools.some(tool=>tool.id===choices.value))working.steps.push(choices.value);
+  if(working.steps.length<32&&tools.some(tool=>tool.id===choices.value)){checkpoint();working.steps.push(choices.value);}
   refresh();
  });
  const confirm=button('astral-a2-keep',revisionMode?tr('Tallenna uusi versio','Save new version'):tr('Säilytä istunnossa','Keep for this session'),event=>{
@@ -48,7 +64,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   for(const step of available()){
    if(working.steps.includes(step))continue;
    const pick=button(null,tr('Poimi: ','Capture: ')+describe(step),()=>{
-    if(available().includes(step)&&!working.steps.includes(step)&&working.steps.length<32)working.steps.push(step);
+    if(available().includes(step)&&!working.steps.includes(step)&&working.steps.length<32){checkpoint();working.steps.push(step);}
     refresh();
    });
    pick.disabled=working.steps.length>=32;captures.append(pick);
@@ -76,7 +92,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
     };
     summarize(id.scale);
     input.oninput=()=>{
-     working.steps[index]=Object.freeze({...working.steps[index],scale:input.valueAsNumber});
+     if(working.steps[index].scale!==input.valueAsNumber){checkpoint();working.steps[index]=Object.freeze({...working.steps[index],scale:input.valueAsNumber});}
      summarize(input.valueAsNumber);checkConfirm();
     };
     label.append(input);item.append(label,summary);
@@ -91,8 +107,9 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
     }
     control.value=id.shape;
     control.onchange=()=>{
-     if(sessionShapeChoices().includes(control.value))
-      working.steps[index]=Object.freeze({...working.steps[index],shape:control.value});
+     if(sessionShapeChoices().includes(control.value)&&working.steps[index].shape!==control.value){
+      checkpoint();working.steps[index]=Object.freeze({...working.steps[index],shape:control.value});
+     }
     };
     label.append(control);
     item.append(label,el('p',null,tr('Esimerkki ei ota yhteyttä tekoälypalveluun eikä piirrä taululle.',
@@ -102,13 +119,13 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
     showOnBoard:(event,step)=>window.AstralChalkboardXYZ3D?.previewLineAssembly?.(event,step),
     clearOnBoard:()=>window.AstralChalkboardXYZ3D?.cancelLineAssemblyPreview?.(),
     confirmOnBoard:event=>window.AstralChalkboardXYZ3D?.confirmLineAssembly?.(event),
-    update:next=>{working.steps[index]=next;checkConfirm();}}));
+    update:next=>{checkpoint();working.steps[index]=next;checkConfirm();}}));
    const up=button(null,tr('Ylös','Up'),()=>{
-    if(index>0)[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];
+    if(index>0){checkpoint();[working.steps[index-1],working.steps[index]]=[working.steps[index],working.steps[index-1]];}
     refresh();
    });
    up.disabled=index===0;
-   const remove=button(null,tr('Poista','Remove'),()=>{working.steps.splice(index,1);refresh();});
+   const remove=button(null,tr('Poista','Remove'),()=>{checkpoint();working.steps.splice(index,1);refresh();});
    item.append(up,remove);chain.append(item);
   });
   checkConfirm();
@@ -123,7 +140,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  list.replaceChildren(title,el('p',null,revisionMode?
   tr('Muokkaa kirjaston työkalua. Tallennus säilyttää aiemmat versiot.','Edit the library tool. Saving keeps previous versions.'):
   tr('Järjestä työvaiheet. Määrittely säilyy tämän sivun istunnossa.','Arrange the steps. The definition stays in this page session.')),
-  nameLabel,choicesLabel,add,captures,chain,feedback,confirm,button('astral-a2-cancel',tr('Peruuta','Cancel'),back));
+  nameLabel,choicesLabel,add,undo,captures,chain,feedback,confirm,button('astral-a2-cancel',tr('Peruuta','Cancel'),back));
  for(const item of list.children)item.style.gridColumn='1 / -1';
  for(const item of [nameLabel,choicesLabel])item.style.cssText+=';display:grid;min-width:0';
  for(const item of [name,choices])item.style.cssText='max-width:100%;min-width:0;min-height:44px;font:inherit';
