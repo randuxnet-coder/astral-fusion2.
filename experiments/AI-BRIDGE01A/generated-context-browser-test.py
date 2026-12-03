@@ -476,20 +476,26 @@ def cube_command_trial(page, context):
               const describe=e=>{
                 if(!e)return null;
                 const s=getComputedStyle(e),r=e.getBoundingClientRect();
+                const chain=[];
+                for(let n=e;n&&chain.length<7;n=n.parentElement){
+                  const cs=getComputedStyle(n),b=n.getBoundingClientRect();
+                  chain.push({tag:n.tagName,id:n.id,cls:String(n.className||'').slice(0,100),
+                    display:cs.display,visibility:cs.visibility,pointerEvents:cs.pointerEvents,
+                    position:cs.position,transform:cs.transform,rect:[b.x,b.y,b.width,b.height]});
+                }
                 return {tag:e.tagName,id:e.id,cls:String(e.className||'').slice(0,120),
-                  open:('open' in e)?e.open:null,openAttr:e.hasAttribute('open'),
+                  html:e.outerHTML.slice(0,900),disabled:('disabled' in e)?e.disabled:null,
+                  tabIndex:e.tabIndex,open:('open' in e)?e.open:null,openAttr:e.hasAttribute('open'),
                   ariaExpanded:e.getAttribute('aria-expanded'),ariaHidden:e.getAttribute('aria-hidden'),
                   hidden:e.hidden,display:s.display,visibility:s.visibility,opacity:s.opacity,
-                  rect:[r.x,r.y,r.width,r.height]};
+                  pointerEvents:s.pointerEvents,position:s.position,transform:s.transform,
+                  rect:[r.x,r.y,r.width,r.height],chain};
               };
-              let owner=null,ownerError=null;
-              try{owner=window.AstralMenuCore01?.status?.()??null;}catch(e){ownerError=String(e);}
               return {
                 dialogs:Array.from(document.querySelectorAll('dialog')).map(describe),
                 root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
                 panel:describe(document.getElementById('menu-core01-panel')),
-                button:describe(document.getElementById('astral-b3-open')),
-                owner,ownerError
+                button:describe(document.getElementById('astral-b3-open'))
               };
             }""")
             page.evaluate("""() => {
@@ -497,6 +503,8 @@ def cube_command_trial(page, context):
               const record=phase=>e=>events.push({
                 phase,type:e.type,target:e.target?.id||e.target?.tagName||null,
                 path:e.composedPath().slice(0,10).map(n=>n?.id||n?.tagName||null),
+                client:[e.clientX,e.clientY],
+                root:e.target?.closest?.('[data-root]')?.getAttribute('data-root')||null,
                 defaultPrevented:e.defaultPrevented,cancelBubble:e.cancelBubble
               });
               const listeners=[];
