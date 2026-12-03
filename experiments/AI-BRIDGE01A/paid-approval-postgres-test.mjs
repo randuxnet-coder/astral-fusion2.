@@ -13,10 +13,15 @@ function run(sql) {
   return execFileSync('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8' }).trim();
 }
 const runtimePassword = randomBytes(24).toString('hex');
-run(`ALTER ROLE astral_e4_runtime PASSWORD '${runtimePassword}';`);
+const migratorPassword = randomBytes(24).toString('hex');
+run(`ALTER ROLE astral_e4_runtime PASSWORD '${runtimePassword}'; ALTER ROLE astral_e4_migrator PASSWORD '${migratorPassword}';`);
 const runtimeEnv = { ...env, PGUSER: 'astral_e4_runtime', PGPASSWORD: runtimePassword };
+const migratorEnv = { ...env, PGUSER: 'astral_e4_migrator', PGPASSWORD: migratorPassword };
 function runAsRuntime(sql) {
   return execFileSync('psql', [...psqlArgs, '-c', sql], { env: runtimeEnv, encoding: 'utf8' }).trim();
+}
+function runAsMigrator(sql) {
+  return execFileSync('psql', [...psqlArgs, '-c', sql], { env: migratorEnv, encoding: 'utf8' }).trim();
 }
 async function runAsync(sql) {
   const { stdout } = await execFile('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8', timeout: 15000 });
@@ -70,7 +75,12 @@ SELECT (
     FROM pg_roles WHERE rolname='astral_e4_owner')
  AND (SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls
     FROM pg_roles WHERE rolname='astral_e4_runtime')
+ AND (SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls
+    FROM pg_roles WHERE rolname='astral_e4_migrator')
+ AND pg_has_role('astral_e4_migrator','astral_e4_owner','MEMBER')
+ AND NOT pg_has_role('astral_e4_migrator','astral_e4_owner','USAGE')
  AND NOT pg_has_role('astral_e4_runtime','astral_e4_owner','MEMBER')
+ AND NOT pg_has_role('astral_e4_runtime','astral_e4_migrator','MEMBER')
  AND has_function_privilege('astral_e4_runtime',
    'public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
  AND NOT has_table_privilege('astral_e4_runtime','public.ai_user_budget_caps','SELECT')
@@ -79,6 +89,12 @@ SELECT (
  AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','INSERT')
  AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','UPDATE')
  AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','DELETE')
+ AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','SELECT')
+ AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','UPDATE')
+ AND NOT has_function_privilege('astral_e4_migrator','public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
+ AND has_schema_privilege('astral_e4_owner','public','CREATE')
+ AND NOT has_schema_privilege('astral_e4_runtime','public','CREATE')
+ AND NOT has_schema_privilege('astral_e4_migrator','public','CREATE')
  AND (SELECT pg_get_userbyid(proowner)='astral_e4_owner'
       FROM pg_proc WHERE oid='public.ai_consume_paid_approvals(text,text,text,text[])'::regprocedure)
  AND (SELECT pg_get_userbyid(relowner)='astral_e4_owner'
@@ -86,7 +102,7 @@ SELECT (
 )::text;
 `);
 assert.equal(roleAcl,'true','owner/runtime role split and least-privilege grants must hold');
-console.log('PASS: owner is NOLOGIN; runtime has EXECUTE only and no direct table privileges');
+console.log('PASS: NOLOGIN owner, non-inheriting migrator membership, and runtime least-privilege ACLs');
 
 for (const [sqlAttempt, label] of [
  [`UPDATE public.ai_paid_approvals SET consumed_at=clock_timestamp() WHERE approval_id='approval-a';`, 'runtime direct UPDATE'],
@@ -100,6 +116,16 @@ for (const [sqlAttempt, label] of [
  assert.equal(denied, true, `${label} must be denied`);
 }
 console.log('PASS: authenticated runtime connection cannot write tables, create schema objects, alter function ownership or assume owner role');
+
+// Migration credentials cannot inherit owner powers implicitly, but can explicitly
+// assume the non-login owner role to create and drop a schema object.
+assert.throws(() => runAsMigrator(`CREATE TABLE public.migrator_direct_probe(id integer);`),
+  'migrator must not create objects without SET ROLE');
+assert.equal(runAsMigrator(`SET ROLE astral_e4_owner; CREATE TABLE public.migrator_role_probe(id integer); DROP TABLE public.migrator_role_probe; RESET ROLE; SELECT 'ok';`), 'ok',
+  'migrator must be able to perform schema DDL only after explicitly assuming owner');
+assert.throws(() => runAsMigrator(`SET ROLE astral_e4_runtime;`),
+  'migrator must not assume runtime role');
+console.log('PASS: migrator must explicitly SET ROLE to perform owner DDL; role boundaries remain separate');
 
 // Force an error while the UPDATE is processing the second row. The SQL statement
 // must roll back the first row too; no partial approval consumption is acceptable.
