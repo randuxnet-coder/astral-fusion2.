@@ -467,7 +467,8 @@ def workspace_revision_trial(page, context):
 def cube_command_trial(page, context):
     edit=page.locator('#menu-core01-bar [data-root="edit"]')
     def command(name):
-        edit.click()
+        # The regression uses a touch-enabled phone viewport; exercise the real touch path.
+        edit.tap()
         page.locator('[data-command="edit.' + name + '"]').click()
     def open_trial():
         # Reset horizontal menu scrolling so the real Edit root is inside the phone viewport.
@@ -528,7 +529,7 @@ def cube_command_trial(page, context):
             click_box=edit.bounding_box()
             click_error=None
             try:
-                edit.click(timeout=10000)
+                edit.tap(timeout=10000)
             except Exception as exc:
                 click_error=str(exc)
             after=page.evaluate("""() => {
