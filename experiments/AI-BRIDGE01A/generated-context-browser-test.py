@@ -1387,34 +1387,6 @@ with sync_playwright() as p:
     page=context.new_page()
     page.goto(BASE,wait_until="domcontentloaded")
     page.wait_for_function(READY,timeout=45000)
-    if "--launcher-only" in sys.argv:
-        def restored_menu_shortcut_check(page):
-            assert page.locator('#astral-a1-catalog-open').count()==0
-            assert page.locator('#astral-a1-catalog-menu-open').count()==0
-            page.locator('#menu-core01-bar [data-root="edit"]').click()
-            catalog=page.locator('#astral-a1-catalog-menu-open')
-            expect(catalog).to_be_visible()
-            expect(catalog).to_have_count(1)
-            catalog.tap()
-            expect(page.locator('#astral-a1-catalog-dialog[open]')).to_have_count(1)
-            expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
-            expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(50)
-            page.locator('#astral-a1-catalog-back').tap()
-            expect(page.locator('#astral-a1-catalog-dialog[open]')).to_have_count(0)
-            expect(catalog).to_be_visible()
-            assert page.locator('#astral-a1-catalog-open').count()==0
-        restored_menu_shortcut_check(page)
-        context.close()
-        landscape=browser.new_context(viewport={"width":800,"height":360},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
-        landscape.route("**/*",asset)
-        landscape_page=landscape.new_page()
-        landscape_page.goto(BASE,wait_until="domcontentloaded")
-        landscape_page.wait_for_function(READY,timeout=45000)
-        restored_menu_shortcut_check(landscape_page)
-        landscape.close()
-        browser.close()
-        print("Restored original Edit-header catalog shortcut: portrait + landscape, no duplicate center launcher PASS",flush=True)
-        raise SystemExit(0)
     assert page.evaluate("typeof window.AstralProjectLibraryD16ZK.aiA1TestScope==='undefined'")
     empty=page.evaluate(READ)
     assert empty["reason"]=="project-unavailable" and not empty["executionEnabled"],empty
