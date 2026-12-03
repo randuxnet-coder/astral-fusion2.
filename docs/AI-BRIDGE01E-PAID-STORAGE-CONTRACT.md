@@ -113,7 +113,7 @@ Yksi tietokantafunktio suorittaa yhden transaktion sisällä seuraavan järjesty
 2. Lukitse quote- ja käyttäjän katto-rivi ja tarkista käyttäjä, digest, EUR, kustannus, voimassaolo sekä kustannus <= palvelimelle tallennettu katto.
 3. Lukitse molemmat hyväksyntärivit järjestyksessä `ORDER BY approval_id FOR UPDATE`.
 4. Varmista, että rivejä on täsmälleen kaksi ja molemmat ovat käyttämättömiä, voimassa olevia, samaan käyttäjään/quoteen/digestiin/kustannukseen/kattoon sidottuja sekä sisältävät molemmat näyttökuittaukset. Varmista ensimmäisen vahvistuksen aikaleima ennen toista.
-5. Päivitä molemmat `consumed_at)-kentät samassa transaktiossa. Jos päivittyneiden rivien määrä ei ole kaksi, nosta virhe niin, että koko transaktio peruuntuu.
+5. Päivitä molemmat `consumed_at`-kentät samassa transaktiossa. Jos päivittyneiden rivien määrä ei ole kaksi, nosta virhe niin, että koko transaktio peruuntuu.
 6. Palauta onnistuminen vain, jos molemmat kulutettiin. Kilpaileva tai uudelleen toistettu pyyntö näkee käytetyt rivit tai lukituksen jälkeen nolla/alle kaksi kelvollista riviä ja epäonnistuu.
 
 Funktio ei tee allekirjoituksen kryptografista tarkistusta; palvelin tarkistaa allekirjoituksen ja avainversion ennen kulutusfunktiota. Tietokannan käyttöoikeudet ja muuttumattomuusrajoitteet estävät allekirjoitettujen kenttien muuttamisen tarkistuksen ja kulutuksen välissä. Tuotantototeutus tarvitsee lisäksi aikarajat, yhteyden katkaisun käsittelyn ja tietokannan omat samanaikaisuustestit.
