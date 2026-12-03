@@ -598,73 +598,6 @@ function b13cChoose(which){
  // Selecting B must discard any unfinished gesture, never finish a stroke from A.
  drawing=null;resumeAnchor=null;pointers.clear();twoGesture=false;lastPinch=0;
 
-/* ASTRAL_EDITOR01_NATIVE_WORKSPACE:
-   A real editor workspace over the existing XYZ scene and undo/save APIs.
-   No parallel geometry model, canvas, or duplicate toolbar is introduced. */
-const editor01Style=document.createElement('style');
-editor01Style.id='astral-editor01-workspace-css';
-editor01Style.textContent=[
- '#cz-editor01{border:1px solid #d5bd80;border-radius:10px;padding:8px;margin:5px 0 9px;background:#172b43;color:#ffedc9}',
- '#cz-editor01 h3{font-size:14px;margin:0 0 4px}',
- '#cz-editor01 p{font-size:11px;line-height:1.35;margin:4px 0;color:#d9e3e1}',
- '#cz-editor01 .e01-row{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0;align-items:center}',
- '#cz-editor01 select{flex:1 1 100%;min-width:0;min-height:38px;background:#263c55;color:#fff0cf;border:1px solid #b6a477;border-radius:7px;padding:5px}',
- '#cz-editor01 button{flex:1 1 72px;min-width:0;min-height:37px}',
- '#cz-editor01 output{display:block;font:11px/1.5 ui-monospace,monospace;color:#cce9d9;overflow-wrap:anywhere}',
- '#cz-editor01 .e01-status{min-height:16px;color:#ffe0a2}'
-].join('\n');
-document.head.append(editor01Style);
-const editor01=document.createElement('section');editor01.id='cz-editor01';
-editor01.setAttribute('aria-label',en?'Native 3D editor workspace':'Natiivi 3D-editorin työtila');
-const editor01Heading=document.createElement('h3');
-editor01Heading.textContent=en?'Editor · 3D workspace':'Editori · 3D-työtila';
-const editor01Intro=document.createElement('p');
-editor01Intro.textContent=en?'Edits the actual XYZ objects on this board. Changes use the native undo history and local save.':'Muokkaa taulun oikeita XYZ-kohteita. Muutokset käyttävät natiivia kumoushistoriaa ja paikallista tallennusta.';
-const editor01Row=document.createElement('div');editor01Row.className='e01-row';
-const editor01Select=document.createElement('select');
-editor01Select.id='cz-editor01-object';
-editor01Select.setAttribute('aria-label',en?'Select 3D object':'Valitse 3D-kohde');
-const editor01Info=document.createElement('output');
-const editor01Status=document.createElement('p');editor01Status.className='e01-status';editor01Status.setAttribute('role','status');editor01Status.setAttribute('aria-live','polite');
-const editor01Actions=document.createElement('div');editor01Actions.className='e01-row';
-const editor01Button=(fi,english,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=en?english:fi;b.addEventListener('click',fn);editor01Actions.append(b);return b;};
-function editor01Refresh(message=''){
- const previous=editor01Select.value;
- editor01Select.replaceChildren();
- const empty=document.createElement('option');empty.value='';empty.textContent=en?'Choose object':'Valitse kohde';editor01Select.append(empty);
- strokes.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=(s.name||s.shape||((en?'Object ':'Kohde ')+(i+1)))+' · '+(s.points?.length||0)+' XYZ';editor01Select.append(o);});
- if(selectedObject>=0&&strokes[selectedObject])editor01Select.value=String(selectedObject);
- else if(previous&&strokes[Number(previous)])editor01Select.value=previous;
- const s=strokes[selectedObject];
- if(!s||!Array.isArray(s.points)||!s.points.length){editor01Info.textContent=en?'No object selected.':'Kohdetta ei ole valittu.';}
- else{
-  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
-  let valid=0;
-  for(const p of s.points){if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))continue;valid++;for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);}}
-  editor01Info.textContent=valid?(en?'XYZ bounds · ':'XYZ-rajat · ')+['X','Y','Z'].map((a,k)=>a+' '+(Math.round(lo[k]*1000)/1000)+'…'+(Math.round(hi[k]*1000)/1000)).join('  |  ')+'\n'+valid+' '+(en?'valid vertices':'kelvollista pistettä'):'XYZ data invalid';
- }
- if(message)editor01Status.textContent=message;
-}
-editor01Select.addEventListener('change',()=>{
- const i=Number(editor01Select.value);
- if(Number.isInteger(i)&&strokes[i]){selectedObject=i;objects.value=String(i);objects.dispatchEvent(new Event('change'));updateObjects();n3Update();buildGeometry();schedule();editor01Refresh(en?'Object selected':'Kohde valittu');}
-});
-editor01Button('Kohdista','Focus',()=>{const ok=window.AstralShortcutNativeD14M?.focus?.();editor01Refresh(ok?(en?'View focused on geometry':'Näkymä kohdistettu geometriaan'):(en?'Could not focus geometry':'Geometriaa ei voitu kohdistaa'));});
-editor01Button('Monista','Duplicate',()=>{const ok=window.AstralShortcutNativeD14M?.duplicate?.();updateObjects();n3Update();buildGeometry();schedule();editor01Refresh(ok?(en?'Native XYZ object duplicated':'Natiivi XYZ-kohde monistettu'):(en?'This object cannot be duplicated with the quick command':'Tätä kohdetta ei voi monistaa pikatoiminnolla'));});
-editor01Button('Kumoa','Undo',()=>{const ok=window.AstralShortcutNativeD14M?.undo?.();updateObjects();editor01Refresh(ok?(en?'Change undone':'Muutos kumottu'):(en?'Nothing to undo':'Ei kumottavaa'));});
-editor01Button('Tee uudelleen','Redo',()=>{const ok=window.AstralShortcutNativeD14M?.redo?.();updateObjects();editor01Refresh(ok?(en?'Change restored':'Muutos palautettu'):(en?'Nothing to redo':'Ei palautettavaa'));});
-editor01Button('Tallenna','Save',()=>{const ok=window.AstralShortcutNativeD14M?.save?.();editor01Refresh(ok?(en?'Saved locally':'Tallennettu paikallisesti'):(en?'Save failed':'Tallennus epäonnistui'));});
-editor01Row.append(editor01Select);
-editor01.append(editor01Heading,editor01Intro,editor01Row,editor01Info,editor01Actions,editor01Status);
-toolsPanel.insertBefore(editor01,toolsPanel.firstChild);
-editor01Refresh();
-objects.addEventListener('change',()=>editor01Refresh());
-document.addEventListener('astral:n3-focused',()=>editor01Refresh());
-window.AstralEditorWorkspaceD01=Object.freeze({
- version:'D01',refresh:editor01Refresh,
- status:()=>({active:!toolsPanel.hidden,selectedObject,objectCount:strokes.length,usesNativeXYZ:true,
-  usesNativeUndo:true,usesNativeSave:true})
-});
 
  setTool('free');
  // 3D anchor selection must use touch drawing mode, not rotation.
@@ -6897,6 +6830,74 @@ window.AstralMagnetB13C4=Object.freeze({routeEnabled:()=>abRouteMode,routePrevie
   }catch(e){honeyNote.textContent='Tukiverkon muodostaminen estettiin: '+String(e.message||e).slice(0,240);}
   finally{honeyBusy=false;honeyMake.disabled=false;}
  });
+
+/* ASTRAL_EDITOR01_NATIVE_WORKSPACE:
+   A real editor workspace over the existing XYZ scene and undo/save APIs.
+   No parallel geometry model, canvas, or duplicate toolbar is introduced. */
+const editor01Style=document.createElement('style');
+editor01Style.id='astral-editor01-workspace-css';
+editor01Style.textContent=[
+ '#cz-editor01{border:1px solid #d5bd80;border-radius:10px;padding:8px;margin:5px 0 9px;background:#172b43;color:#ffedc9}',
+ '#cz-editor01 h3{font-size:14px;margin:0 0 4px}',
+ '#cz-editor01 p{font-size:11px;line-height:1.35;margin:4px 0;color:#d9e3e1}',
+ '#cz-editor01 .e01-row{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0;align-items:center}',
+ '#cz-editor01 select{flex:1 1 100%;min-width:0;min-height:38px;background:#263c55;color:#fff0cf;border:1px solid #b6a477;border-radius:7px;padding:5px}',
+ '#cz-editor01 button{flex:1 1 72px;min-width:0;min-height:37px}',
+ '#cz-editor01 output{display:block;font:11px/1.5 ui-monospace,monospace;color:#cce9d9;overflow-wrap:anywhere}',
+ '#cz-editor01 .e01-status{min-height:16px;color:#ffe0a2}'
+].join('\n');
+document.head.append(editor01Style);
+const editor01=document.createElement('section');editor01.id='cz-editor01';
+editor01.setAttribute('aria-label',en?'Native 3D editor workspace':'Natiivi 3D-editorin työtila');
+const editor01Heading=document.createElement('h3');
+editor01Heading.textContent=en?'Editor · 3D workspace':'Editori · 3D-työtila';
+const editor01Intro=document.createElement('p');
+editor01Intro.textContent=en?'Edits the actual XYZ objects on this board. Changes use the native undo history and local save.':'Muokkaa taulun oikeita XYZ-kohteita. Muutokset käyttävät natiivia kumoushistoriaa ja paikallista tallennusta.';
+const editor01Row=document.createElement('div');editor01Row.className='e01-row';
+const editor01Select=document.createElement('select');
+editor01Select.id='cz-editor01-object';
+editor01Select.setAttribute('aria-label',en?'Select 3D object':'Valitse 3D-kohde');
+const editor01Info=document.createElement('output');
+const editor01Status=document.createElement('p');editor01Status.className='e01-status';editor01Status.setAttribute('role','status');editor01Status.setAttribute('aria-live','polite');
+const editor01Actions=document.createElement('div');editor01Actions.className='e01-row';
+const editor01Button=(fi,english,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=en?english:fi;b.addEventListener('click',fn);editor01Actions.append(b);return b;};
+function editor01Refresh(message=''){
+ const previous=editor01Select.value;
+ editor01Select.replaceChildren();
+ const empty=document.createElement('option');empty.value='';empty.textContent=en?'Choose object':'Valitse kohde';editor01Select.append(empty);
+ strokes.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=(s.name||s.shape||((en?'Object ':'Kohde ')+(i+1)))+' · '+(s.points?.length||0)+' XYZ';editor01Select.append(o);});
+ if(selectedObject>=0&&strokes[selectedObject])editor01Select.value=String(selectedObject);
+ else if(previous&&strokes[Number(previous)])editor01Select.value=previous;
+ const s=strokes[selectedObject];
+ if(!s||!Array.isArray(s.points)||!s.points.length){editor01Info.textContent=en?'No object selected.':'Kohdetta ei ole valittu.';}
+ else{
+  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  let valid=0;
+  for(const p of s.points){if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))continue;valid++;for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);}}
+  editor01Info.textContent=valid?(en?'XYZ bounds · ':'XYZ-rajat · ')+['X','Y','Z'].map((a,k)=>a+' '+(Math.round(lo[k]*1000)/1000)+'…'+(Math.round(hi[k]*1000)/1000)).join('  |  ')+'\n'+valid+' '+(en?'valid vertices':'kelvollista pistettä'):'XYZ data invalid';
+ }
+ if(message)editor01Status.textContent=message;
+}
+editor01Select.addEventListener('change',()=>{
+ const i=Number(editor01Select.value);
+ if(Number.isInteger(i)&&strokes[i]){selectedObject=i;objects.value=String(i);objects.dispatchEvent(new Event('change'));updateObjects();n3Update();buildGeometry();schedule();editor01Refresh(en?'Object selected':'Kohde valittu');}
+});
+editor01Button('Kohdista','Focus',()=>{const ok=window.AstralShortcutNativeD14M?.focus?.();editor01Refresh(ok?(en?'View focused on geometry':'Näkymä kohdistettu geometriaan'):(en?'Could not focus geometry':'Geometriaa ei voitu kohdistaa'));});
+editor01Button('Monista','Duplicate',()=>{const ok=window.AstralShortcutNativeD14M?.duplicate?.();updateObjects();n3Update();buildGeometry();schedule();editor01Refresh(ok?(en?'Native XYZ object duplicated':'Natiivi XYZ-kohde monistettu'):(en?'This object cannot be duplicated with the quick command':'Tätä kohdetta ei voi monistaa pikatoiminnolla'));});
+editor01Button('Kumoa','Undo',()=>{const ok=window.AstralShortcutNativeD14M?.undo?.();updateObjects();editor01Refresh(ok?(en?'Change undone':'Muutos kumottu'):(en?'Nothing to undo':'Ei kumottavaa'));});
+editor01Button('Tee uudelleen','Redo',()=>{const ok=window.AstralShortcutNativeD14M?.redo?.();updateObjects();editor01Refresh(ok?(en?'Change restored':'Muutos palautettu'):(en?'Nothing to redo':'Ei palautettavaa'));});
+editor01Button('Tallenna','Save',()=>{const ok=window.AstralShortcutNativeD14M?.save?.();editor01Refresh(ok?(en?'Saved locally':'Tallennettu paikallisesti'):(en?'Save failed':'Tallennus epäonnistui'));});
+editor01Row.append(editor01Select);
+editor01.append(editor01Heading,editor01Intro,editor01Row,editor01Info,editor01Actions,editor01Status);
+toolsPanel.insertBefore(editor01,toolsPanel.firstChild);
+editor01Refresh();
+objects.addEventListener('change',()=>editor01Refresh());
+document.addEventListener('astral:n3-focused',()=>editor01Refresh());
+window.AstralEditorWorkspaceD01=Object.freeze({
+ version:'D01',refresh:editor01Refresh,
+ status:()=>({active:!toolsPanel.hidden,selectedObject,objectCount:strokes.length,usesNativeXYZ:true,
+  usesNativeUndo:true,usesNativeSave:true})
+});
 
  setTool('free');
  // Presentation entry must never inherit the default freehand tool.
