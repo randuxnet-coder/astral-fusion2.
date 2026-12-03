@@ -98,3 +98,13 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Ei pakotettua dialogin avausta tai näkyvyyden muuttamista. Testi tekee tavallisen Playwright-klikkauksen.
 - Actions [#25](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47082179478) käynnistyi; tarkistushetkellä QUEUED. Juurisyy ja B3a/B3b/B3c eivät ole hyväksyttyjä.
 - Seuraava askel on lukea ajon tapahtumajälki ja korjata vain todettu syy. Ei live-kutsua, avaimia, mergeä eikä tuotantopromootiota.
+
+
+## Actions #25 – tulos ja tarkennettu seuraava diagnostiikka (03.12.2026)
+
+- Actions #25 FAILURE: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47082179478, SHA `2f5f0779ae4046cc55233458129f0f128b02fc42`. Syntaksi, mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS; generoitu editorin selaintesti FAILURE; katalogitesti SKIPPED.
+- Normaali Playwright-klikkaus synnytti pointerdown/pointerup/click-tapahtumat. Kohde oli Muokkaa-painikkeen sisäinen SPAN ja tapahtumapolku kulki BUTTONin sekä `menu-core01-bar`-elementin kautta. Tapahtumia ei peruutettu.
+- Valikko pysyi suljettuna (`open=false`, `aria-expanded=false`), ja `#astral-b3-open` jäi piiloon. Painikkeen x-koordinaatti muuttui `-99.7 → 139.3`; liikettä ei ole selitetty.
+- `AstralMenuCore01.status()` ei tuottanut tilaa: Proxy-invariantin TypeError. Älä tulkitse tätä käyttöliittymän juurisyyksi.
+- Seuraavaksi poistetaan status-kutsu ja jäljitetään painikkeen outerHTML/disabled-tila, ancestorien sijainti/transform sekä klikkauskoordinaatti. Etsitään todellinen avauskäsittelijä ennen sovelluskoodin korjausta.
+- B3a/B3b/B3c eivät käynnistyneet. Ei live-kutsua, avaimia, mergeä eikä tuotantopromootiota.
