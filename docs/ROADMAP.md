@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.57 · 03.12.2026
+Versio 3.58 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 
@@ -16,6 +16,14 @@ Astralin AI-yhteensopivuus on todettu hyväksytyksi. Tämä hyväksyntä koskee 
 5. Testaa pysty-/vaakanäkymissä, projektinvaihdossa, peruutuksessa, Undo/Redo:ssa ja paikallisen tallennuksen eristyksessä. Kirjaa jokainen tarkistuspiste Issue #2:een.
 
 **E-vaiheen rajat:** ulkoista live-kutsua ei tehdä, API-avainta ei luoda eikä käyttöön oteta, eikä kustannuksia synny ilman käyttäjän erillistä nimenomaista lupaa. Oletusarvoisesti yhteys on suljettu. E-vaiheen paikallinen toteutus ja testit eivät muuta tuotantoa. Julkaisu ja tuotantopromootio pysyvät erillisenä työjonona ja vaativat täsmällisen SHA:n hyväksynnän.
+
+### E-vaiheen tarkistuspiste 1 – paikallinen mock (03.12.2026)
+
+- Toteutus työhaarassa `experiments/ai-bridge01e-gateway-mock`, SHA `0883a30c38aa60b683da60e7e635af8023c06e3f`.
+- Versioidut pyyntö-/vastaussopimukset ja deterministinen paikallinen mock toteutettu. Ensimmäinen sallittu toiminto on rajattu yhteen `shape.create`-ehdotukseen; vastaus kulkee olemassa olevan natiivin komentoadmissionin läpi. Ei verkkokutsua, avainta, SDK:ta eikä suorittamista.
+- GitHub Actions [ajo #3](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47049588428) SUCCESS: syntaksitarkistus, mockin sopimus- ja hylkäystestit sekä kolme aiempaa AI-validoinnin regressiotestiä.
+- Rajaus: tämä on sopimus-/mock-tason tarkistuspiste, ei vielä käyttöliittymäintegraatio. Esikatselun käyttäjähyväksyntä, projektinvaihto/peruutus, Undo/Redo, paikallinen tallennus ja mobiilinäkymät ovat edelleen avoimia E3-testejä.
+- Seuraava vaihe: kytkeä mock hallittuun esikatseluun ja käyttäjän hyväksymään natiivikomentoon ilman projektin suoraa kirjoitusta; testata samalla peruutus ja projektinvaihto. E2:n live-sovitin pysyy suljettuna.
 
 Tämä päätös ei muuta aiempia palautuspisteitä, julkaisuhaaraa tai tuotannon alias-kohdistusta.
 
