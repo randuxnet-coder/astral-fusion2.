@@ -147,6 +147,13 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END
 $astral_roles$;
 
+DO $astral_migrator$
+BEGIN
+  CREATE ROLE astral_e4_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END
+$astral_migrator$;
+
 DO $astral_runtime$
 BEGIN
   CREATE ROLE astral_e4_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
@@ -155,7 +162,11 @@ END
 $astral_runtime$;
 
 ALTER ROLE astral_e4_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE astral_e4_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE astral_e4_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
+-- Only the migration identity may SET ROLE to the non-login owner.
+GRANT astral_e4_owner TO astral_e4_migrator WITH INHERIT FALSE, SET TRUE;
 
 -- Ownership is separated from the CI bootstrap/admin identity.
 GRANT CREATE ON SCHEMA public TO astral_e4_owner;
@@ -163,7 +174,8 @@ ALTER TABLE public.ai_user_budget_caps OWNER TO astral_e4_owner;
 ALTER TABLE public.ai_cost_quotes OWNER TO astral_e4_owner;
 ALTER TABLE public.ai_paid_approvals OWNER TO astral_e4_owner;
 ALTER FUNCTION public.ai_consume_paid_approvals(text, text, text, text[]) OWNER TO astral_e4_owner;
-REVOKE CREATE ON SCHEMA public FROM astral_e4_owner, PUBLIC;
+-- The non-login owner may create/alter owned schema objects. Runtime and PUBLIC may not.
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 -- Runtime receives only schema lookup and the one SECURITY DEFINER operation.
 REVOKE ALL ON TABLE public.ai_user_budget_caps, public.ai_cost_quotes, public.ai_paid_approvals
