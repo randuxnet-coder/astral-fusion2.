@@ -150,9 +150,6 @@ const menu=readModule('./native-catalog-menu.mjs').replace("import {listParamete
 assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
 const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
 const renderSlot='function render(){';
-const toolbarSlot="list.append(button('menu-core02-defaults'";
-assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
-assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot must be unique');
 const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
  catalogDialog.setAttribute('aria-label',tr('Työkalukatalogi','Tool catalog'));
  Object.assign(catalogDialog.style,{position:'fixed',inset:'0',margin:'0',width:'100vw',height:'100dvh',maxWidth:'none',maxHeight:'none',border:'0',padding:'16px',boxSizing:'border-box',overflow:'auto'});
@@ -181,7 +178,6 @@ const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
   return renderNativeCatalog({list:catalogList,button,el,tr,en,description,back:()=>{if(catalogDialog.open)catalogDialog.close();back?.();},definitions,picked,library,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
  };
  })();
- const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;
 const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&!$('astral-a1-catalog-open')){
  const catalogButton=button('astral-a1-catalog-open',tr('AVAA TYÖKALUKATALOGI','OPEN TOOL CATALOG'),()=>{
@@ -193,19 +189,7 @@ const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==
  document.body.append(catalogButton);
 }
 `;
-const toolbar=`if(a1CatalogAvailable()&&add.options.length){
- const returnToSettings=()=>{render();$('astral-a1-toolbar-browse')?.focus();};
- list.append(button('astral-a1-toolbar-browse',tr('Selaa työkalukatalogia','Browse tool catalog'),()=>a1Catalog(returnToSettings,new Set(Array.from(add.options,o=>o.value)),id=>{
-  render();
-  const nativeChoice=$('menu-core02-command-add');
-  if(!nativeChoice||!Array.from(nativeChoice.options).some(o=>o.value===id))return;
-  nativeChoice.value=id;
-  nativeChoice.dispatchEvent(new Event('change'));
-  $('menu-core02-add')?.focus();
- })));
- }
-`;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
 console.log('A1 tool catalog installed as an independent modal, outside all native menus');
