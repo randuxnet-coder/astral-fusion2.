@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {createServerGateway} from './server-gateway-adapter.mjs';
+import {gatewaySchemas} from './gateway-mock.mjs';
+
+const revision='native-packet-1:'+'a'.repeat(64);
+const context={ok:true,executionEnabled:false,project:'project-a',revision};
+const raw=JSON.stringify({schema:gatewaySchemas.request,requestId:'request-0001',
+ task:'create-primitive',context:{project:'project-a',revision},
+ allowedOperations:['shape.create'],intent:{kind:'cube'},timeoutMs:1000});
+let providerCalls=0,contextReads=0;
+const provider=async req=>{
+ providerCalls++;
+ assert.equal(req.maxCostMicros,0);
+ assert.equal(req.signal.aborted,false);
+ return {schema:gatewaySchemas.response,requestId:req.requestId,status:'proposed',
+  proposals:[{draft:{schema:gatewaySchemas.draft,project:req.project,revision:req.revision,
+   steps:[{id:'local-mock',operation:'shape.create',dependsOn:[],params:{kind:req.kind}}]},
+   reason:'Deterministic local mock; no external model.'}],
+  warnings:[],resourceEstimate:{commands:1,geometryUnits:1,externalCalls:0,costMicros:0}};
+};
+const resolveContext=async()=>{contextReads++;return context;};
+const closed=createServerGateway({env:{},resolveContext,provider});
+assert.equal((await closed.respond(raw,{consent:true})).reason,'gateway-disabled');
+assert.equal(providerCalls,0);
+const missingConsent=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext,provider});
+assert.equal((await missingConsent.respond(raw)).reason,'gateway-disabled');
+assert.equal(providerCalls,0);
+const open=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext,provider});
+const result=await open.respond(raw,{consent:true});
+assert.equal(result.ok,true);
+assert.equal(result.executionEnabled,false);
+assert.equal(providerCalls,1);
+assert.equal(contextReads,2);
+assert.equal((await open.respond('x'.repeat(4097),{consent:true})).reason,'request-size');
+assert.equal(providerCalls,1);
+const noProvider=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext});
+assert.equal((await noProvider.respond(raw,{consent:true})).reason,'provider-unavailable');
+const stale=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext:async()=>++contextReads%2?context:{...context,revision:'native-packet-1:'+'b'.repeat(64)},provider});
+assert.equal((await stale.respond(raw,{consent:true})).reason,'context-changed');
+let logged=[];
+const broken=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext,
+ provider:async()=>{throw Error('sensitive provider detail');},logger:e=>logged.push(e)});
+assert.equal((await broken.respond(raw,{consent:true})).reason,'provider-error');
+assert.deepEqual(Object.keys(logged[0]).sort(),['code','event','requestId']);
+assert.equal(JSON.stringify(logged).includes('sensitive'),false);
+const abort=new AbortController();abort.abort();
+assert.equal((await open.respond(raw,{consent:true,signal:abort.signal})).reason,'request-cancelled');
+console.log('E2 server adapter: default closed, dual server gates, explicit consent, bounded contract, zero-cost local provider, context recheck and metadata-only logging PASS');
