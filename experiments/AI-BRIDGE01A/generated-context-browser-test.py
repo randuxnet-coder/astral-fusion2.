@@ -583,7 +583,12 @@ def cube_command_trial(page, context):
                   magnetSelecting:!!window.AstralChalkboardB13A?.state?.().selecting,
                   scene:{enabled:s.enabled,playing:s.playing,mode:s.mode},
                   bodyOwner:document.body.dataset.menuCore01Owner,
-                  statusText:[...document.querySelectorAll('[role="status"],#menu-core01-info')].map(e=>e.textContent).filter(Boolean).slice(-12)
+                  statusText:[...document.querySelectorAll('[role="status"],#menu-core01-info')].map(e=>e.textContent).filter(Boolean).slice(-12),
+                  menuInfo:document.getElementById('menu-core01-info')?.textContent||'',
+                  menuState:document.getElementById('menu-core01-state')?.textContent||'',
+                  openDialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.id||e.getAttribute('aria-label')||e.tagName),
+                  nativeLibraryPanels:['astral-d16s-panel','astral-d16r-panel','astral-architect-panel-d14n','astral-viewer-drawer-d14f','cz-panel','astral-light-panel-d14i','menu-core01-project-close','astral-d16zk-project-library','k04h-panel','k055g-panel'].filter(id=>{const e=document.getElementById(id);return e&&!e.hidden}),
+                  transactionSignals:{projectBusy:!!window.AstralProjectLibraryD16ZK?.busy?.(),importBusy:!!window.AstralMenuImport3MF?.status?.().busy,groupMode:g.mode,drawArmed:i.drawArmed,strokeInProgress:i.strokeInProgress,placement:i.placement,routeMode:i.routeMode,explicitOwner:i.explicitOwner,selectionArmed:!!window.AstralK055PSelection?.status?.().armed,magnetSelecting:!!window.AstralChalkboardB13A?.state?.().selecting,sceneActive:!!s.enabled}
                 };})(),
                 events:trace?.events||[],showCalls:trace?.showCalls||[],showDescriptor:trace?.showDescriptor||null,rootHandler:trace?.rootHandler||null,rootHandlerSource:trace?.rootHandlerSource||null,rootInvoked:!!trace?.rootInvoked,transitionCalls:trace?.transitionCalls||[],transitionDescriptor:trace?.transitionDescriptor||null,policyExtensible:trace?.policyExtensible,transitionPatchApplied:trace?.transitionPatchApplied,transitionPatchError:trace?.transitionPatchError||null
               };
