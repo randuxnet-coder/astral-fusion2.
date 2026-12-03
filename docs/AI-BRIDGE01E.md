@@ -59,3 +59,13 @@ Toteutuksen tarkistuspiste 03.12.2026:
 ## Valmis kun
 
 E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hylkäystestit läpäisevät, verkkokutsujen puuttuminen on todennettu staattisesti ja testiajossa, eikä nykyinen tuotanto tai sen asetukset ole muuttuneet.
+
+
+## E-vaiheen jatko – päästä päähän -peruutus ja projektinvaihto (03.12.2026)
+
+- Edellisen selainregression juurisyy oli testikoodin Python/JavaScript-tyyppivirhe: `String(target_call)` korjattiin muotoon `str(target_call)` commitissa `2b01f9ee93fd92b1e0a316809d6861d18163bd5e`.
+- Testiin lisättiin tämän jälkeen B3a/B3b: todellisen käyttöliittymän Peruuta-toiminto keskeyttää odottavan ensimmäisen natiivin revisioluvun ja yhdyskäytävän toisen kontekstintarkistuksen aikana. Lisäksi B3c vaihtaa projektin odottavan pyynnön aikana ja vapauttaa vanhan pyynnön vasta uuden projektin revision saatuaan; vanhan projektin ehdotus ei saa näkyä eikä uuden projektin geometria tai komentohistoria muuttua.
+- Uusi testikoodi on commitissa `8c4ba0c4321f76744277f50aa461b71109d35238`.
+- Näitä uusia B3a/B3b/B3c-selainkokeita ei ole vielä varmennettu Actions-ajolla. Commit-haku ei palauttanut uutta push-triggeröityä ajoa; aiemman ajon #18 tulos ei kelpaa näiden muutosten hyväksynnäksi. Siksi E-vaiheen tarkistuspistettä ei nosteta.
+- Seuraava portti: aja kyseisen commitin koko workflow luotettavasti, korjaa mahdolliset selainregression virheet ja hyväksy B3c vain todellisen CI-tuloksen perusteella. Fyysinen puhelin sekä manuaalinen pysty-/vaakatestaus ovat edelleen avoinna.
+- Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
