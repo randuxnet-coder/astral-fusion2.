@@ -91,3 +91,39 @@ Lähteet:
 Postgres on teknisesti sopiva tietomalli tälle vaatimukselle, mutta tietokantatoimittajaa ei vielä valita. Neon on alustavasti luonteva ehdokas Vercel-ympäristöön, ei hyväksytty hankinta. Ennen valintaa on verrattava todellista ilmaisen tason käyttörajaa, mahdollisia automaattisia ylityskuluja, varmuuskopiointia, säilytystä, aluevalintaa, yhteysrajoja ja transaktioajurin todellista toimintaa Vercel Node -funktiossa. Ei luoda resurssia, lisätä riippuvuutta, asettaa ympäristömuuttujia tai käynnistetä laskutusta tämän esiselvityksen perusteella.
 
 Seuraava toteutusta edeltävä askel on tehdä toimittajariippumaton PostgreSQL-skeema ja SQL-tason transaktiotesti (samanaikainen kulutus, kertakäyttöisyys ja rollback) paikallisesti, ilman yhteyttä ulkoiseen tietokantaan. Vasta tämän jälkeen voidaan pyytää erillinen lupa valitun tietokannan käyttöönottoon ja sen kustannuskattoon.
+
+
+## Ehdotettu PostgreSQL-tietomalli (luonnos, ei migraatio)
+
+Tämä on toimittajariippumaton skeemaluonnos. Sitä ei ole ajettu mihinkään tietokantaan eikä se luo resurssia.
+
+### Taulut ja rajoitteet
+
+- `ai_user_budget_caps`: yksi rivi käyttäjää kohden; `user_id` PRIMARY KEY, `currency='EUR'`, `cap_micros > 0`, päivitysaika.
+- `ai_cost_quotes`: `quote_id` PRIMARY KEY; käyttäjä, action digest, EUR, kustannus mikro-euroina, luonti- ja vanhenemisaika. Kustannuksen pitää olla positiivinen ja vanhenemisen luontiajan jälkeen. Yhdistelmäavain (quote_id, user_id, action_digest, currency, estimated_cost_micros) mahdollistaa vahvistusrivien koostetun viiteavaimen.
+- `ai_paid_approvals`: `approval_id` PRIMARY KEY, `event_id` UNIQUE, käyttäjä, quote- ja action digest -sidonta, EUR-kustannus, vahvistushetken katto, confirmed/cost_disclosed/cap_disclosed, luonti- ja vanhenemisaika, allekirjoitus, key_version sekä nullable `consumed_at`. Vahvistusrivi viittaa koostetulla FK:lla täsmälleen samaan quoteen, käyttäjään, digest-arvoon, valuuttaan ja kustannukseen.
+
+Allekirjoitetut kentät ovat muuttumattomia INSERTin jälkeen. Sovelluksen DB-roolilla ei ole yleistä UPDATE/DELETE-oikeutta hyväksyntäriveihin; kulutus tapahtuu vain rajatun tietokantafunktion kautta. Avaimen versio ja allekirjoitus säilytetään auditointia varten. Käyttäjän katto luetaan aina palvelimelta, ei selaimesta.
+
+### Atomisen kulutusfunktion algoritmi
+
+Yksi tietokantafunktio suorittaa yhden transaktion sisällä seuraavan järjestyksen:
+
+1. Hylkää, ellei hyväksyntä-ID-listassa ole täsmälleen kahta erillistä tunnistetta.
+2. Lukitse quote- ja käyttäjän katto-rivi ja tarkista käyttäjä, digest, EUR, kustannus, voimassaolo sekä kustannus <= palvelimelle tallennettu katto.
+3. Lukitse molemmat hyväksyntärivit järjestyksessä `ORDER BY approval_id FOR UPDATE`.
+4. Varmista, että rivejä on täsmälleen kaksi ja molemmat ovat käyttämättömiä, voimassa olevia, samaan käyttäjään/quoteen/digestiin/kustannukseen/kattoon sidottuja sekä sisältävät molemmat näyttökuittaukset. Varmista ensimmäisen vahvistuksen aikaleima ennen toista.
+5. Päivitä molemmat `consumed_at)-kentät samassa transaktiossa. Jos päivittyneiden rivien määrä ei ole kaksi, nosta virhe niin, että koko transaktio peruuntuu.
+6. Palauta onnistuminen vain, jos molemmat kulutettiin. Kilpaileva tai uudelleen toistettu pyyntö näkee käytetyt rivit tai lukituksen jälkeen nolla/alle kaksi kelvollista riviä ja epäonnistuu.
+
+Funktio ei tee allekirjoituksen kryptografista tarkistusta; palvelin tarkistaa allekirjoituksen ja avainversion ennen kulutusfunktiota. Tietokannan käyttöoikeudet ja muuttumattomuusrajoitteet estävät allekirjoitettujen kenttien muuttamisen tarkistuksen ja kulutuksen välissä. Tuotantototeutus tarvitsee lisäksi aikarajat, yhteyden katkaisun käsittelyn ja tietokannan omat samanaikaisuustestit.
+
+### Testit ennen hyväksyntää
+
+- Kahden erillisen DB-yhteyden yhtäaikainen kutsu samoilla kahdella approval ID:llä: yksi true, toinen false.
+- Yhden rivin puuttuminen tai jo kulutettu rivi: false, eikä toisen rivin tilaa muuteta.
+- Pakotettu virhe toisen päivityksen jälkeen: koko transaktio rollback, molemmat yhä käyttämättömiä.
+- Quote/katto/approval -tietueen muuttuminen tai vanheneminen: fail-closed.
+- Väärä DB-rooli ei voi muuttaa tai poistaa allekirjoitettuja kenttiä.
+
+Tämä luonnos ei vielä ole toteutus eikä todista transaktion toimintaa. Se on tarkistettava valitun Postgres-ajurin ja palveluntarjoajan oikeilla integraatiotesteillä ennen kuin sitä voi hyväksyä.
