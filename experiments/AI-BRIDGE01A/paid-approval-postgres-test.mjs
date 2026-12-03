@@ -57,6 +57,43 @@ SELECT (NOT EXISTS (
 assert.equal(tableAcl,'true','approval tables must not grant direct table privileges to PUBLIC');
 console.log('PASS: database function and table ACLs are fail-closed for PUBLIC');
 
+const roleAcl = run(`
+SELECT (
+ (SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
+    FROM pg_roles WHERE rolname='astral_e4_owner')
+ AND (SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls
+    FROM pg_roles WHERE rolname='astral_e4_runtime')
+ AND NOT pg_has_role('astral_e4_runtime','astral_e4_owner','MEMBER')
+ AND has_function_privilege('astral_e4_runtime',
+   'public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
+ AND NOT has_table_privilege('astral_e4_runtime','public.ai_user_budget_caps','SELECT')
+ AND NOT has_table_privilege('astral_e4_runtime','public.ai_cost_quotes','SELECT')
+ AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','SELECT')
+ AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','INSERT')
+ AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','UPDATE')
+ AND NOT has_table_privilege('astral_e4_runtime','public.ai_paid_approvals','DELETE')
+ AND (SELECT pg_get_userbyid(proowner)='astral_e4_owner'
+      FROM pg_proc WHERE oid='public.ai_consume_paid_approvals(text,text,text,text[])'::regprocedure)
+ AND (SELECT pg_get_userbyid(relowner)='astral_e4_owner'
+      FROM pg_class WHERE oid='public.ai_paid_approvals'::regclass)
+)::text;
+`);
+assert.equal(roleAcl,'true','owner/runtime role split and least-privilege grants must hold');
+console.log('PASS: owner is NOLOGIN; runtime has EXECUTE only and no direct table privileges');
+
+for (const [sqlAttempt, label] of [
+ [`SET ROLE astral_e4_runtime; UPDATE public.ai_paid_approvals SET consumed_at=clock_timestamp() WHERE approval_id='approval-a';`, 'runtime direct UPDATE'],
+ [`SET ROLE astral_e4_runtime; DELETE FROM public.ai_paid_approvals WHERE approval_id='approval-a';`, 'runtime direct DELETE'],
+ [`SET ROLE astral_e4_runtime; CREATE TABLE public.runtime_must_not_create(id integer);`, 'runtime schema CREATE'],
+ [`SET ROLE astral_e4_runtime; ALTER FUNCTION public.ai_consume_paid_approvals(text,text,text,text[]) OWNER TO astral_e4_runtime;`, 'runtime function ownership change'],
+ [`SET ROLE astral_e4_runtime; SET ROLE astral_e4_owner;`, 'runtime escalation to owner']
+]) {
+ let denied = false;
+ try { run(sqlAttempt); } catch { denied = true; }
+ assert.equal(denied, true, `${label} must be denied`);
+}
+console.log('PASS: runtime cannot write tables, create schema objects, alter function ownership or assume owner role');
+
 // Force an error while the UPDATE is processing the second row. The SQL statement
 // must roll back the first row too; no partial approval consumption is acceptable.
 run(`
@@ -89,5 +126,24 @@ assert.equal(run(`SELECT ai_consume_paid_approvals('owner-test','quote-test','sh
   'wrong action digest must be rejected');
 assert.equal(run(`SELECT ai_consume_paid_approvals('owner-test','quote-test','sha256:test-action',ARRAY['approval-a','approval-a']);`), 'f',
   'duplicate approval IDs must be rejected');
+
+// The runtime role can execute the approved SECURITY DEFINER operation, but cannot
+// read or mutate the underlying approval tables directly.
+run(`
+INSERT INTO ai_user_budget_caps(user_id,cap_micros) VALUES ('runtime-test',250000);
+INSERT INTO ai_cost_quotes(quote_id,user_id,action_digest,currency,estimated_cost_micros,created_at,expires_at)
+VALUES ('quote-runtime','runtime-test','sha256:runtime-action','EUR',120000,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 hour');
+INSERT INTO ai_paid_approvals(
+ approval_id,event_id,user_id,quote_id,action_digest,currency,estimated_cost_micros,user_budget_cap_micros,
+ confirmed,cost_disclosed,cap_disclosed,created_at,expires_at,signature,key_version
+) VALUES
+ ('runtime-approval-a','runtime-event-a','runtime-test','quote-runtime','sha256:runtime-action','EUR',120000,250000,true,true,true,clock_timestamp()-interval '30 seconds',clock_timestamp()+interval '1 hour','runtime-signature-a','test-v1'),
+ ('runtime-approval-b','runtime-event-b','runtime-test','quote-runtime','sha256:runtime-action','EUR',120000,250000,true,true,true,clock_timestamp()-interval '15 seconds',clock_timestamp()+interval '1 hour','runtime-signature-b','test-v1');
+`);
+assert.equal(run(`SET ROLE astral_e4_runtime; SELECT public.ai_consume_paid_approvals('runtime-test','quote-runtime','sha256:runtime-action',ARRAY['runtime-approval-a','runtime-approval-b']);`), 't',
+ 'runtime must be able to invoke the narrowly granted atomic function');
+assert.equal(run(`SELECT count(*) FROM public.ai_paid_approvals WHERE approval_id LIKE 'runtime-approval-%' AND consumed_at IS NOT NULL;`), '2',
+ 'SECURITY DEFINER owner must atomically consume both rows for runtime');
+console.log('PASS: runtime can invoke the approved atomic function without direct table access');
 
 console.log('E4 PostgreSQL integration: two-connection race, one-time consumption, digest binding and full rollback PASS');
