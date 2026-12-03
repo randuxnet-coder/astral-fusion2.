@@ -99,6 +99,7 @@ SELECT (
  AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','SELECT')
  AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','UPDATE')
  AND NOT has_function_privilege('astral_e4_migrator','public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
+ AND has_schema_privilege('astral_e4_issuer','public','USAGE')
  AND has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','approval_id','INSERT')
  AND has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','signature','INSERT')
  AND NOT has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','consumed_at','INSERT')
@@ -117,6 +118,21 @@ SELECT (
       FROM pg_class WHERE oid='public.ai_paid_approvals'::regclass)
 )::text;
 `);
+if (roleAcl !== 'true') {
+  const diagnostic = run(`SELECT concat_ws(', ',
+    'owner=' || (SELECT (NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole)::text FROM pg_roles WHERE rolname='astral_e4_owner'),
+    'migrator=' || (SELECT (rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls)::text FROM pg_roles WHERE rolname='astral_e4_migrator'),
+    'issuer_schema_usage=' || has_schema_privilege('astral_e4_issuer','public','USAGE')::text,
+    'issuer_insert_id=' || has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','approval_id','INSERT')::text,
+    'issuer_insert_signature=' || has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','signature','INSERT')::text,
+    'issuer_insert_consumed_at=' || has_column_privilege('astral_e4_issuer','public.ai_paid_approvals','consumed_at','INSERT')::text,
+    'issuer_select=' || has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','SELECT')::text,
+    'issuer_update=' || has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','UPDATE')::text,
+    'issuer_delete=' || has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','DELETE')::text,
+    'issuer_consume=' || has_function_privilege('astral_e4_issuer','public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')::text
+  );`);
+  console.error('Role ACL diagnostic:', diagnostic);
+}
 assert.equal(roleAcl,'true','owner/runtime role split and least-privilege grants must hold');
 console.log('PASS: NOLOGIN owner, non-inheriting migrator membership, and runtime least-privilege ACLs');
 
