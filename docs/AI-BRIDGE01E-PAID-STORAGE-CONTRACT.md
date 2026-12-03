@@ -67,3 +67,27 @@ Siksi tuotantotallennuksen toteutus odottaa erikseen hyväksyttyä tietokantarat
 - ei provideria, SDK:ta, API-avaimia tai live-kutsuja
 - ei maksuja eikä kulujen syntymistä
 - ei mergeä eikä tuotantopromootiota
+
+
+## Tallennusvaihtoehtojen esiselvitys (03.12.2026)
+
+Tarkistettu nykyinen repo ja Vercel Marketplace -dokumentaatio:
+
+- Repon `package.json` sisältää `@vercel/blob`-paketin, mutta ei Postgres-ajuria, SQL-kirjastoa, ORM:ää eikä tietokannan yhteysasetusta. Koodihakutarkistuksessa ei löytynyt Neon-, Supabase-, Prisma-, Drizzle- tai `DATABASE_URL`-kytkentää.
+- Vercel Postgres ei ole uusien projektien tuote; Vercel ohjaa uusiin Postgres-kantoihin Marketplacen integraatioiden kautta. Marketplace tarjoaa muun muassa Neonin ja Supabasen.
+- Vercelin oma dokumentaatio suosittelee Postgresia ACID-transaktioihin ja vierasavaimiin. KV/Redis sopii eri käyttötarkoituksiin eikä sitä valita tämän kaksiosaisen hyväksynnän ainoaksi atomiseksi tietolähteeksi.
+- Neon on Vercelin natiivi Postgres-integraatio ja listaa aloitustason hinnaksi $0. Sen serverless-ajurin HTTP `neon()`-kyselypolku ei yksin tue istuntoja eikä transaktioita; dokumentoitu `transaction()` tekee ei-interaktiivisen transaktion. Tuotantosovittimen on siksi käytettävä ajurimallia, joka todella tukee vaadittua atomista kulutusta ja kilpailutilannetta, tai toteutettava kulutus yhtenä tietokannan atomisena lauseena. Pelkkä paketin nimi ei riitä hyväksyntään.
+- Supabase tarjoaa Vercel Marketplace -Postgres-integraation; laskutus kulkee Vercelin kautta ja kustannus on sama kuin Supabasen omassa hinnoittelussa. Tämän vuoksi sitä ei asenneta tai luoda ilman erillistä kustannushyväksyntää.
+
+Lähteet:
+- Vercel Marketplace storage: https://vercel.com/docs/marketplace-storage
+- Vercel Postgres -tuotteen tila: https://vercel.com/docs/postgres
+- Neon Vercel Marketplace: https://vercel.com/marketplace/neon
+- Neon serverless-ajurin transaktiot: https://github.com/neondatabase/serverless
+- Supabase Vercel Marketplace -laskutus ja ympäristömuuttujat: https://supabase.com/docs/guides/integrations/vercel-marketplace
+
+### Esiselvityksen johtopäätös
+
+Postgres on teknisesti sopiva tietomalli tälle vaatimukselle, mutta tietokantatoimittajaa ei vielä valita. Neon on alustavasti luonteva ehdokas Vercel-ympäristöön, ei hyväksytty hankinta. Ennen valintaa on verrattava todellista ilmaisen tason käyttörajaa, mahdollisia automaattisia ylityskuluja, varmuuskopiointia, säilytystä, aluevalintaa, yhteysrajoja ja transaktioajurin todellista toimintaa Vercel Node -funktiossa. Ei luoda resurssia, lisätä riippuvuutta, asettaa ympäristömuuttujia tai käynnistetä laskutusta tämän esiselvityksen perusteella.
+
+Seuraava toteutusta edeltävä askel on tehdä toimittajariippumaton PostgreSQL-skeema ja SQL-tason transaktiotesti (samanaikainen kulutus, kertakäyttöisyys ja rollback) paikallisesti, ilman yhteyttä ulkoiseen tietokantaan. Vasta tämän jälkeen voidaan pyytää erillinen lupa valitun tietokannan käyttöönottoon ja sen kustannuskattoon.
