@@ -1,8 +1,17 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.65 · 03.12.2026
+Versio 3.66 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
+
+## AI-BRIDGE01E – Actions #25 valikkotapahtumien jäljitys (03.12.2026)
+
+- Työhaaran HEAD päivitetty commitiksi `2f5f0779ae4046cc55233458129f0f128b02fc42`; muutos rajautuu generoituun selaintestiin `experiments/AI-BRIDGE01A/generated-context-browser-test.py`.
+- Lisätty ei-muuttava ennen/jälkeen-jäljitys normaalille Muokkaa-klikkaukselle: kaikki dialogit, Muokkaa-juuripainikkeen ja paneelin tila, `AstralMenuCore01.status()` sekä pointerdown/pointerup/click-tapahtumien kohde, composedPath ja peruutustila.
+- Testi käyttää edelleen normaalia Playwright-klikkausta. Ei suoraa `showModal()`-avausta, CSS-pakotusta, `aria-expanded`-muutosta eikä synteettistä tapahtumaa.
+- GitHub Actions [#25](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47082179478) on käynnistynyt, tila tarkistushetkellä QUEUED. Diagnostiikan tuloksia tai juurisyytä ei ole vielä vahvistettu.
+- Seuraava portti: odota ajo #25 loppuun, lue tapahtumajälki ja tunnista normaalia klikkausta estävä tai ohjaava tila. Tee sovelluskoodiin korjaus vasta todistetun syyn perusteella. B3a/B3b/B3c pysyvät avoimina, kunnes ne suoritetaan hyväksytysti.
+- Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
 
 ## AI-BRIDGE01E – päivitetty tilanne ja seuraava portti (03.12.2026)
 
