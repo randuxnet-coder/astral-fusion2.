@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.58 · 03.12.2026
+Versio 3.59 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 
@@ -24,6 +24,13 @@ Astralin AI-yhteensopivuus on todettu hyväksytyksi. Tämä hyväksyntä koskee 
 - GitHub Actions [ajo #3](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47049588428) SUCCESS: syntaksitarkistus, mockin sopimus- ja hylkäystestit sekä kolme aiempaa AI-validoinnin regressiotestiä.
 - Rajaus: tämä on sopimus-/mock-tason tarkistuspiste, ei vielä käyttöliittymäintegraatio. Esikatselun käyttäjähyväksyntä, projektinvaihto/peruutus, Undo/Redo, paikallinen tallennus ja mobiilinäkymät ovat edelleen avoimia E3-testejä.
 - Seuraava vaihe: kytkeä mock hallittuun esikatseluun ja käyttäjän hyväksymään natiivikomentoon ilman projektin suoraa kirjoitusta; testata samalla peruutus ja projektinvaihto. E2:n live-sovitin pysyy suljettuna.
+
+### E-vaiheen tarkistuspiste 2 – editorikytkentä ja CI (03.12.2026)
+
+- Paikallinen AI-mock on sidottu natiivin SHA-256-projektirevisioon ja kytketty nykyiseen kuution luonnos-/esikatselupolkuun. Ehdotus kulkee natiivin esikatselun ja käyttäjän erillisen vahvistuksen kautta; adapteri ei kirjoita geometriaa suoraan.
+- GitHub Actions [ajo #6](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47050375293), commit `6e65f171ad3bd6ab2c2c6a10146feec8373e9e66`: SUCCESS. Syntaksi, mockin sopimus- ja hylkäystestit, komentoadmission-, parameter draft- ja session draft -regressiot, `npm run vercel-build`, generoitu editorin selaintesti ja katalogin selaintesti PASS.
+- Tämä vahvistaa CI:n generoituun editoriin asti. Se ei vielä korvaa projektinvaihdon/peruutuksen, Undo/Redo:n ja paikallisen tallennuksen kattavaa testiä eikä fyysistä puhelintestiä.
+- Seuraava vaihe: laajentaa integraatiotestit keskeytykseen ja projektinvaihtoon, tarkistaa Undo/Redo sekä paikallinen tallennus/uudelleenavaus ja tehdä mobiilin pysty-/vaakanäkymän QA. Live-sovitin ja tuotantopromootio pysyvät suljettuina.
 
 Tämä päätös ei muuta aiempia palautuspisteitä, julkaisuhaaraa tai tuotannon alias-kohdistusta.
 
