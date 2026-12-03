@@ -134,6 +134,9 @@ BEGIN
   END IF;
   RETURN true;
 END;
-$$;
+$;
+
+-- Do not expose the privileged transaction function to PUBLIC by default.
+REVOKE ALL ON FUNCTION ai_consume_paid_approvals(text, text, text, text[]) FROM PUBLIC;
 
 COMMIT;
