@@ -1,7 +1,7 @@
 name: AI-BRIDGE01E local gateway mock
 on:
   push:
-    branches: [experiments/ai-bridge01e-gateway-mock]
+    branches: [experiments/ai-bridge01e-gateway-mock, experiments/ai-bridge01e-menu-diagnostics02]
     paths:
       - 'experiments/AI-BRIDGE01A/gateway-mock.mjs'
       - 'experiments/AI-BRIDGE01A/gateway-mock-test.mjs'
