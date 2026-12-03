@@ -16,6 +16,16 @@ menu=once(menu,"closeOthers(g);active=g;schedule();","closeOthers(g);active=g;if
 menu=once(menu,"function finish(){closeOthers();mark(null);schedule();}","function finish(){requested=null;closeOthers();mark(null);schedule();}");
 menu=once(menu,"function mark(g){active=g;","function mark(g){if(ui03){for(const x of groups){const el=$(x.panel);if(el&&x.kind!=='details'&&el.inert===open(x))el.inert=!open(x);}}active=g;");
 fs.writeFileSync(p,quick);fs.writeFileSync(m,menu);fs.copyFileSync('experiments/UI03a/ui03a-policy.js',d+'ui02a-policy.js');
+// The editor coordinator reads the policy during its deferred script evaluation.
+// Load the extended UI03a policy before ui01c.js, not merely before place01-ui.js.
+let html=fs.readFileSync(d+'index.html','utf8');
+const policyTag='<script src="./ui02a-policy.js?v=UI02A" defer></script>';
+const menuTag='<script src="./ui01c.js?v=UI01C" defer></script>';
+assert.equal(html.split(policyTag).length,2,'unique UI03a policy script tag');
+assert.equal(html.split(menuTag).length,2,'unique UI01c coordinator script tag');
+html=html.replace(policyTag,'').replace(menuTag,policyTag+menuTag);
+assert.ok(html.indexOf(policyTag)<html.indexOf(menuTag),'UI03a policy must load before UI01c coordinator');
+fs.writeFileSync(d+'index.html',html);
 // For real browser regression on the local CI web server only. Existing
 // preview host behavior and production hostname remain unchanged.
 const host="location.hostname.endsWith('-randuxnet-4977.vercel.app')";
@@ -26,4 +36,4 @@ for(const file of [...fs.readdirSync(d).filter(n=>/\.(js|html)$/.test(n)).map(n=
  s=s.split(host).join(local);fs.writeFileSync(file,s);patched++;if(file.endsWith('.js'))cp.execFileSync(process.execPath,['--check',file]);
 }
 assert.ok(patched>=5);for(const file of [p,m,d+'ui02a-policy.js'])cp.execFileSync(process.execPath,['--check',file]);
-console.log('UI03a INTEGRATION PASS '+JSON.stringify({prioritizedQuickBar:true,existingMenuCoordinator:true,existingProviders:true,localTestGuards:patched,productionEnabled:false,browser:'NOT TESTED'}));
+console.log('UI03a INTEGRATION PASS '+JSON.stringify({prioritizedQuickBar:true,existingMenuCoordinator:true,existingProviders:true,policyBeforeMenuCoordinator:true,localTestGuards:patched,productionEnabled:false,browser:'NOT TESTED'}));
