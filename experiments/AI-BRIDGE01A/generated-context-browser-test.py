@@ -1392,23 +1392,12 @@ with sync_playwright() as p:
     edit = page.locator('#menu-core01-bar [data-root="edit"]')
     catalog = page.locator('#astral-a1-catalog-open')
     search = page.locator('#astral-a1-catalog-search')
-    edit.tap()
-    menu_probe=page.evaluate("""() => ({
-        pilot:window.AstralMenuCorePilot===true,
-        presetScope:!!window.AstralPresetScope,
-        menuSkin:new URLSearchParams(location.search).get('menuSkin'),
-        libraryReader:typeof window.AstralProjectLibraryD16ZK?.readAIContext,
-        panelOpen:!!document.querySelector('#menu-core01-panel')?.open,
-        heading:document.querySelector('#menu-core01-heading')?.textContent||'',
-        info:document.querySelector('#menu-core01-info')?.textContent||'',
-        owner:document.body.dataset.menuCore01Owner||'',
-        editExpanded:document.querySelector('#menu-core01-bar [data-root="edit"]')?.getAttribute('aria-expanded'),
-        catalogCount:document.querySelectorAll('#astral-a1-catalog-open').length
-    })""")
-    print("A1 edit-menu preflight:",menu_probe,flush=True)
-    assert menu_probe["panelOpen"],menu_probe
-    assert menu_probe["catalogCount"]==1,menu_probe
-    catalog.tap()
+    # The catalog launcher is intentionally outside the menu, on the persistent
+    # native top bar. It must open the catalog without first opening Edit.
+    launcher=page.locator('#menu-core01-bar #astral-a1-catalog-open')
+    expect(launcher).to_be_visible()
+    assert page.locator('#menu-core01-panel').evaluate('(p)=>!p.open')
+    launcher.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
     expect(page.locator('#astral-a2-create')).to_have_count(0)
     expect(page.locator('#astral-a2-ai-example')).to_have_count(0)
