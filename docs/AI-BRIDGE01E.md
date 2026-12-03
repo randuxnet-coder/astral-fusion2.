@@ -133,3 +133,24 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - `server-gateway-adapter-test.mjs` sisältää testin, jossa resolver jää odottamaan ja pyyntö peruutetaan kesken odotuksen.
 - GitHub Actions [ajo #47198212429](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47198212429), HEAD `2740a28ecad8cec67d3728014fcf90565b82fce1`: SUCCESS. Kaikki vaiheet läpäisivät, mukaan lukien E2-turvallisuusregressio, editorin koonti, generoitu editorin selainregressio ja katalogin selainregressio.
 - Tämä vahvistaa kyseisen eristetyn haaran CI-testit. Se ei ole fyysisen puhelimen QA eikä tuotantojulkaisu. Live-provider, API-avaimet, ulkoiset kutsut ja kustannukset pysyvät poissa käytöstä.
+
+
+## E3 – natiivin hyväksyntäketjun päästä päähän -varmennus (03.12.2026)
+
+Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-integraatio eikä tuotantojulkaisu.
+
+- Natiivin käyttöliittymän paikallinen AI-kuutiokoe käyttää vain createLocalGateway-mockia. Ehdotus sidotaan projektin natiiviin SHA-256-revisioon, tarkistetaan ennen luonnoksen näyttämistä ja tarkistetaan uudelleen esikatselussa sekä vahvistuksessa.
+- AI ei kirjoita projektia eikä suorita komentoja. Se voi tuottaa vain yhden rajatun shape.create-luonnoksen. Käyttäjä näkee natiivin XYZ-esikatselun; erillinen luotettu Vahvista-toiminto soveltaa sen Astralin oman tallennuksen ja komentohistorian kautta.
+- Selainregressio kattaa B3a/B3b-peruutuksen odottavan revisionluvun eri vaiheissa, B3c-projektinvaihdon, väärän luonnoksen hylkäyksen, vanhentuneen revision hylkäyksen, esikatselun peruuttamisen, tallennusvirheen ilman projektimuutosta, yhden atomisen Undo/Redo-askeleen sekä paikallisen projektiversion tallennuksen ja uudelleenavauksen.
+- Actions [#116](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47193623112) suoritti B3a/B3b/B3c-, esikatselu-, natiivi hyväksyntä-, tallennusvirhe-, Undo/Redo- ja uudelleenavaustestit onnistuneesti.
+- E2:n viimeisin koko CI-ajo [#47198212429](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47198212429) valmistui SUCCESS-tilaan. Kaikki vaiheet onnistuivat, mukaan lukien E2-turvallisuusregressio, editorin koonti, generoitu editoriselainregressio ja katalogin selainregressio. Generoidun editorin selainregressio on kuitenkin workflow'ssa tarkoituksella non-blocking, koska erillinen julkaistun valikon diagnostiikka ei ole tämän integraation julkaisun portti.
+- Haaran vertailu alkuperäiseen eristettyyn perustaan 2f5f0779ae4046cc55233458129f0f128b02fc42: 33 commitia edellä, 0 jäljessä. Työhaara: experiments/ai-bridge01e-menu-diagnostics02. Tuotantokäyttöliittymää, tuotantohaaraa tai julkaisuasetuksia ei ole muutettu.
+
+### Avoimet portit ennen mahdollista live-vaihetta
+
+1. Fyysisen Android-puhelimen QA sekä manuaalinen pysty-/vaakanäkymän tarkistus ovat tekemättä. CI-selainkoe ei korvaa laitetestiä.
+2. Vercel API -reitti on tarkoituksella suljettu: palvelinpuolista projektikontekstin resolveria ja provideria ei ole kytketty. Nykyinen sopimus hyväksyy vain nollakustannuksisen paikallisen mockin.
+3. Varsinaisen AI-palvelun provider-sopimus, palvelinpuolisen projektikontekstin turvallinen lähde ja kustannusrajan toteutus on määriteltävä ennen ulkoista kutsua. Niitä ei saa korvata keksityllä tai asiakkaan toimittamalla projektirevisiolla.
+4. Live-kutsut, avaimet, SDK/provider-asetukset, kustannukset, merge ja tuotantopromootio pysyvät suljettuina, kunnes niihin annetaan erillinen lupa.
+
+**Johtopäätös:** paikallinen AI-ehdotus → natiivi esikatselu → käyttäjän vahvistus → Astralin tallennus/Undo/Redo -ketju on toteutettu ja CI:ssä varmennettu. Seuraava tekninen työ on turvallisen palvelinkontekstin ja provider-sopimuksen suunnittelu; live-kytkentää ei tehdä tämän hyväksynnän perusteella.
