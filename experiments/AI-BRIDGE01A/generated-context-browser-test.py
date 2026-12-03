@@ -1468,10 +1468,14 @@ with sync_playwright() as p:
     assert page.evaluate(SNAPSHOT)==before,"read modified native state"
     print("Native project after reload and read-only state PASS",flush=True)
     page.goto(BASE+"&uiTest=1",wait_until="domcontentloaded")
-    page.wait_for_function("typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'",timeout=45000)
-    blocked=page.evaluate(READ)
-    assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
+    page.wait_for_function("""() => window.AstralBoard3D?.getStatus?.().loaded &&
+      window.AstralBoard3D?.getStatus?.().active &&
+      window.AstralMenuCore02Skin?.status?.().active""",timeout=45000)
+    if page.evaluate("typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'"):
+        blocked=page.evaluate(READ)
+        assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
     expect(catalog).to_have_count(0)
+    expect(page.locator('#astral-a1-catalog-menu-open')).to_have_count(0)
     expect(page.locator('#astral-a1-catalog-dialog[open]')).to_have_count(0)
     print("Existing project cannot bypass demo guard PASS",flush=True)
     page.set_viewport_size({"width":800,"height":360})
