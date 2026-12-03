@@ -234,3 +234,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Aiempi dokumentin maininta siitä, että #148 oli vielä kesken, on vanhentunut. Koko CI on nyt valmis.
 - Tämä on eristetyn työhaaran CI-varmennus. Se ei ole fyysisen puhelimen QA eikä tuotantojulkaisu. Pysyvä tietokanta, tuotantoroolien GRANT-malli, avainhallinta/rotaatio, palvelinresolver ja provider ovat edelleen toteuttamatta. API-reitti pysyy suljettuna.
 - Ei live-kutsuja, API-avaimia, maksuja, tietokantapalvelun käyttöönottoa, mergeä eikä tuotantopromootiota.
+
+
+## E4 avainrotaatio ja tietokannan käyttöoikeustestit (03.12.2026)
+
+- Lisätty dormantti palvelinpuolen HMAC-SHA-256 -allekirjoitusmoduuli sekä rotaatiotestit: aktiivinen allekirjoitusavain, määräaikainen vanhan avaimen tarkistusikkuna, revokointi ja fail-closed.
+- PostgreSQL-testissä tarkistetaan nyt myös SECURITY DEFINER, kiinteä search_path sekä PUBLIC-roolin suoritus- ja tauluoikeuksien puuttuminen.
+- Actions #151:n PostgreSQL-vaihe pysähtyi testikyselyn sulutusvirheeseen; korjaus tehtiin. Actions #152:ssa HMAC-, E2/E4-, PostgreSQL-transaktio- ja muut paikalliset regressiot PASS. Selainriippuvuuksien asennus oli dokumentointipäivityksen hetkellä käynnissä, joten koko workflow'n tulos on vielä avoin.
+- Tarkempi erittely: `docs/AI-BRIDGE01E-PAID-STORAGE-CONTRACT.md`.
+- Ei pysyvää tietokantaa, salaisuuksia, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
