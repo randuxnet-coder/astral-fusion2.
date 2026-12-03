@@ -129,6 +129,7 @@ const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
 const localLibrary=readModule('./local-tool-library.mjs');
 const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'').replace("import {renderLineAssembly} from './line-assembly.mjs';",'');
 const lineDraft=readModule('./line-draft.mjs');
+const selectedObjectDraft=readModule('./selected-object-draft.mjs');
 const sessionAI=readModule('./session-ai-draft.mjs').replace("import {parameterCatalog} from './parameter-draft.mjs';",'');
 const lineAssembly=readModule('./line-assembly.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'');
 const engine='dist/liitutaulu/02cz-3d.js';
@@ -142,9 +143,18 @@ const lineReader=engineCode.replace(lineAnchor,()=>`const a2ReadLine=(()=>{
   return readLineSource(strokes,selectedObject,uid);
  };
 })();
+const a2ReadObject=(()=>{
+ ${selectedObjectDraft}
+ return ()=> {
+  if(!(${workspaceScope})||!window.AstralProjectLibraryD16ZK?.readAIContext?.()?.ok)return null;
+  return readSelectedObjectSource(strokes,selectedObject);
+ };
+})();
 window.AstralChalkboardXYZ3D=Object.freeze({
  selectedLineDraft:()=>a2ReadLine(),
- hasLineDraftSource:uid=>typeof uid==='string'&&!!a2ReadLine(uid),`);
+ hasLineDraftSource:uid=>typeof uid==='string'&&!!a2ReadLine(uid),
+ selectedObjectDraft:()=>a2ReadObject(),
+ hasObjectDraftSource:uid=>typeof uid==='string'&&a2ReadObject()?.uid===uid,`);
 new vm.Script(lineReader);
 fs.writeFileSync(engine,lineReader);
 const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'').replace("import {renderToolEditor} from './native-tool-editor.mjs';",'');
