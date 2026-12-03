@@ -13,6 +13,8 @@ on:
       - 'experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs'
       - 'experiments/AI-BRIDGE01A/paid-action-authorization.mjs'
       - 'experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-signatures.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs'
       - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
       - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
       - 'api/astral-ai-gateway.js'
@@ -67,6 +69,8 @@ jobs:
           node --check experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
           node --check experiments/AI-BRIDGE01A/paid-action-authorization.mjs
           node --check experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-signatures.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs
           node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
           node --check api/astral-ai-gateway.js
           node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
@@ -77,6 +81,8 @@ jobs:
         run: node experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
       - name: E4 paid-action authorization policy regression
         run: node experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs
+      - name: E4 approval signature rotation regression
+        run: node experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs
       - name: PostgreSQL approval transaction integration regression
         run: |
           sudo apt-get update
