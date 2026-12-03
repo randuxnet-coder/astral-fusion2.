@@ -1396,6 +1396,15 @@ with sync_playwright() as p:
     # the Edit dialog. Close Edit before activating it to prove independence.
     edit.tap()
     launcher=page.locator('body #astral-a1-catalog-open')
+    if page.locator('#astral-a1-catalog-open').count()==0:
+        print('A1 LAUNCHER DIAGNOSTIC',json.dumps(page.evaluate("""() => ({
+          scripts:Array.from(document.scripts).map(s=>s.src).filter(Boolean),
+          menuPilot:window.AstralMenuCorePilot,
+          menuStatus:window.AstralMenuCore02Skin?.status?.(),
+          readContext:typeof window.AstralProjectLibraryD16ZK?.readAIContext,
+          menuPanel:!!document.querySelector('#menu-core01-panel'),
+          bodyIds:Array.from(document.body.querySelectorAll('[id]')).map(e=>e.id).filter(id=>id.includes('astral-a1'))
+        })"""),ensure_ascii=False),flush=True)
     expect(launcher).to_be_visible()
     expect(launcher).to_have_attribute('data-catalog-placement','full-screen')
     bounds=launcher.bounding_box()
