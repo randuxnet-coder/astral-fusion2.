@@ -539,8 +539,52 @@ def cube_command_trial(page, context):
         page.evaluate("()=>{delete window.__astralPendingProbe;delete window.__astralRestoreLibrary;}")
         print(label + ': cancelled pending UI request, no draft/ghost/project/history mutation PASS',flush=True)
 
+    def switch_project_during_request():
+        # Hold the gateway's final native revision read, switch projects, then
+        # release with the NEW revision. The old proposal must be rejected.
+        page.evaluate("""async target => {
+          const original=window.AstralProjectLibraryD16ZK;
+          const revision=await original.readAIWorkspaceRevision();
+          const probe={calls:0,resolve:null,original,revision};
+          const proxy=new Proxy(original,{get(target,key){
+            if(key==='readAIWorkspaceRevision')return function(){
+              probe.calls++;
+              if(probe.calls===3)return new Promise(resolve=>{probe.resolve=resolve;});
+              return target.readAIWorkspaceRevision();
+            };
+            const value=Reflect.get(target,key,target);
+            return typeof value==='function'?value.bind(target):value;
+          }});
+          window.__astralPendingProbe=probe;
+          window.AstralProjectLibraryD16ZK=proxy;
+          window.__astralRestoreLibrary=()=>{window.AstralProjectLibraryD16ZK=original;};
+        }""",None)
+        open_trial()
+        example.click()
+        page.wait_for_function("() => window.__astralPendingProbe?.calls>=3 && typeof window.__astralPendingProbe.resolve==='function'")
+        old_project=page.evaluate(READ)['project']
+        switched=page.evaluate("() => AstralProjectLibraryD16ZK.newProject('B3 project switch isolation',true)")
+        assert switched.get('ok') and switched['id']!=old_project,switched
+        page.wait_for_function(READY,timeout=45000)
+        switched_snapshot=page.evaluate(SNAPSHOT)
+        switched_counts=page.evaluate(counts)
+        page.evaluate("""async() => {
+          const p=window.__astralPendingProbe;
+          const current=await p.original.readAIWorkspaceRevision();
+          window.__astralRestoreLibrary();
+          p.resolve(current);
+        }""")
+        page.evaluate("async()=>{for(let i=0;i<16;i++)await Promise.resolve();}")
+        assert page.evaluate(READ)['project']==switched['id']
+        assert page.evaluate(ghost)==0
+        assert page.evaluate(SNAPSHOT)==switched_snapshot
+        assert page.evaluate(counts)==switched_counts
+        page.evaluate("()=>{delete window.__astralPendingProbe;delete window.__astralRestoreLibrary;}")
+        print('B3c project switch during pending request: old proposal rejected, new project and history unchanged PASS',flush=True)
+
     cancel_pending_request(1,'B3a initial native revision read')
     cancel_pending_request(3,'B3b gateway second context recheck')
+    switch_project_during_request()
     open_trial()
     expect(apply_button).to_be_disabled()
     valid=draft()
