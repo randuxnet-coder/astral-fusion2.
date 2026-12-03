@@ -261,3 +261,11 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Actions #156:n PostgreSQL-vaihe PASS: runtime ei voi lukea tai kirjoittaa maksuturvatauluja suoraan, luoda public-skeeman objekteja, muuttaa funktion omistajaa eikä siirtyä owner-rooliin. Rajattu atominen funktiokutsu toimii.
 - #156:n koko CI on vielä kesken editorin build -vaiheessa. Ei merkitä koko ajoa onnistuneeksi ennen viimeisiä selainregressioita.
 - [Actions #155](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47211126066) · [Actions #156](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47211393972).
+
+
+### Migraatio- ja runtime-identiteettien erottelu (03.12.2026)
+
+- PostgreSQL-testimalliin lisättiin kolmas rooli: NOLOGIN-omistaja, erillinen migraatiokirjautuminen sekä rajattu runtime.
+- Migraattori ei peri omistajan oikeuksia automaattisesti; sen on tehtävä eksplisiittinen `SET ROLE` DDL-toimia varten. Runtime ei voi siirtyä kumpaankaan rooliin.
+- Testaus käyttää vain kertakäyttöistä CI-tietokantaa ja satunnaisia testisalaisuuksia. Ei tuotantokäyttöönottoa.
+- CI-ajot #157–#159 ovat käynnissä: [#157](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212526676), [#158](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212534636), [#159](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47212556350).
