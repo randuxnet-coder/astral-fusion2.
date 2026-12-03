@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.64 · 03.12.2026
+Versio 3.65 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 
@@ -11,7 +11,10 @@ Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien l
 - Actions #20 ([ajo](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47057205448)) epäonnistui ennen selainkokeita Python-syntaksivirheeseen. Korjaus commitissa `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad` poisti syntaksivirheen.
 - Actions #21 ([ajo](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47058944249), SHA `8bfe865da4cfe69e27c15d4d89f8e7faf85eb8ad`) vahvisti syntaksin, mockin, admission-, parameter- ja session-regressiot sekä Vercel-buildin. Selainregressio pysähtyi B3a-testin avausvaiheessa: `#astral-b3-open` löytyi mutta jäi piiloon. B3a/B3b/B3c eivät käynnistyneet hyväksyttävästi.
 - Testin valikon avausta säädettiin commitissa `4bd56c871b5c4a8f2c07ffc91b587fbac1fabf20`. Actions #22 ([ajo](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47065672743)) vahvisti jälleen syntaksin, mockin, regressiot ja buildin, mutta selainregressio pysähtyi samaan piilossa olevaan `#astral-b3-open`-painikkeeseen. Tämä osoittaa, ettei testin avausongelmaa ole vielä ratkaistu; se ei yksin osoita varsinaisen AI-siltatoiminnon virhettä.
-- Seuraava tehtävä: selvittää Edit-valikon ja AI-kuutiokokeen painikkeen todellinen näkyvyys-/omistajuustila selainajossa, korjata testin avauspolku ja ajaa koko workflow uudelleen. Älä merkitse B3a/B3b/B3c PASS-tilaan ennen kuin niiden omat testit todella suoritetaan ja koko ajo onnistuu.
+- Actions #24 ([ajo](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47071517159), SHA `046960e463c208b030e740d311a34854794721f6`) valmistui FAILURE-tilaan. Syntaksi, paikallinen mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS. Generoidun editorin selainregressio pysähtyi `open_trial()`-avausvaiheeseen: `#astral-b3-open` löytyi DOMista, mutta ei ollut näkyvä.
+- Ajon #24 lokin tarkempi diagnostiikka osoittaa, että `#menu-core01-panel` oli suljettu (`display:none`), Muokkaa-juuripainikkeen `aria-expanded=false`, ja testin `edit.click()`-yrityksen jälkeen valikko pysyi suljettuna. AI-kuutiokokeen painike oli oikein Muokkaa-valikon sisällä; sitä ei kuitenkaan voitu käyttää suljetun dialogin kautta. Testi ei tallentanut kaikkien muiden avoinna olevien dialogien luetteloa eikä juuripainikkeen tapahtumaketjua, joten valikon avautumisen juurisyy on edelleen TUNNISTAMATTA. Tämä ei ole näyttö AI-mockin toimintahäiriöstä.
+- Seuraava vaihe on lisätä testiin ei-muuttava diagnostiikka ennen ja jälkeen Muokkaa-klikkauksen: kaikki `dialog[open]`-elementit, juuripainikkeen tila ja näkyvyys, tapahtuman kohde sekä `AstralMenuCore01`-omistajuustila. Testin on ensin osoitettava, että normaali käyttäjäklikkaus avaa valikon; vasta sen jälkeen B3a/B3b/B3c voidaan suorittaa. Älä avaa dialogia suoraan testikoodista, pakota näkyvyyttä CSS:llä tai muuta `aria-expanded`-arvoa testin läpäisemiseksi.
+- B3a/B3b/B3c pysyvät AVOINNA. Fyysinen puhelin sekä manuaalinen pysty-/vaakatestaus ovat edelleen avoinna. Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
 - Fyysisen puhelimen sekä manuaalisen pysty-/vaakatestauksen hyväksyntä on edelleen avoinna. Chromiumin emulointi ei korvaa laitetestausta.
 - Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota. Nykyinen tuotanto ja julkaisureitit jätetään muuttamatta.
 
