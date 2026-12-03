@@ -111,3 +111,5 @@ jobs:
         run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
 
 # E4 PostgreSQL trigger delimiter correction rerun marker: 2026-12-03.
+
+# E4 ACL assertion cast correction rerun marker: 2026-12-03.
