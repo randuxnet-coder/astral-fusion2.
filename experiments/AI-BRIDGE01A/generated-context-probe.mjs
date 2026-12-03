@@ -178,7 +178,7 @@ const helpers=`const a1Catalog=(()=>{
  `;
 const integration=`if(!activeHeader&&state.panel==='edit'&&a1CatalogAvailable()){
  if(window.AstralProjectLibraryD16ZK.readAIContext()?.ok){
-  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render})));
+  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save')})));
  }
  list.append(button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),()=>a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();})));
  }

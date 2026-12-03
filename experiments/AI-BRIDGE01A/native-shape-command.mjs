@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-export function shapeCommandMenu({list,el,button,tr,back}){
+export function shapeCommandMenu({list,el,button,tr,back,saveVersion}){
  const library=window.AstralProjectLibraryD16ZK,board=window.AstralChalkboardXYZ3D;
  const input=el('textarea','astral-b3-packet');
  input.maxLength=4096;input.rows=4;
@@ -9,11 +9,19 @@ export function shapeCommandMenu({list,el,button,tr,back}){
  input.style.cssText='max-width:100%;min-width:0;font:inherit';
  const status=el('p','astral-b3-status');status.setAttribute('role','status');
  const cancel=button('astral-b3-cancel',tr('Peruuta','Cancel'),()=>{board.cancelAIShape();back();});
+ const save=button('astral-c-save-version',tr('Tallenna projektiversio…','Save project version…'),event=>{
+  if(event?.isTrusted&&event.type==='click'&&!save.hidden)saveVersion();
+ });
+ save.hidden=true;
  const confirm=button('astral-b3-confirm',tr('Vahvista kuution lisäys','Confirm adding cube'),async event=>{
   const resultPromise=board.confirmAIShape(event);
   confirm.disabled=true;
   const result=await resultPromise;
   if(!confirm.isConnected)return;
+  if(result==='ok'){
+   input.value='';
+   save.hidden=false;
+  }
   status.textContent=result==='ok'?tr('Kuutio lisätty. Voit kumota lisäyksen.','Cube added. You can undo it.'):
    result==='storage'?tr('Tallennus epäonnistui. Projektia ei muutettu.','Save failed. The project did not change.'):
    tr('Luonnos ei ole enää käytettävissä. Luo uusi esikatselu.','Draft no longer available. Create a new preview.');
@@ -40,7 +48,7 @@ export function shapeCommandMenu({list,el,button,tr,back}){
  });
  list.replaceChildren(el('h3',null,tr('AI-kuutiokoe','AI cube trial')),
   el('p',null,tr('Yksi kuutio Astralin omalla 3D-työkalulla. Ei yhteyttä AI-palveluun.','One cube using the native 3D tool. No AI service connection.')),
-  input,example,preview,confirm,cancel,status);
+  input,example,preview,confirm,cancel,save,status);
  example.focus();
 }
 export function installShapeCommand({parameters,workspaceScope}){

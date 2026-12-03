@@ -560,6 +560,91 @@ def cube_command_trial(page, context):
     assert page.evaluate(strokes)==added
     print('B3 local cube: native XYZ preview, explicit confirmation, cancel/stale/save failure, one atomic undo/redo PASS',flush=True)
 
+    # C: follow the user-visible save handoff and use only Astral's existing
+    # local project library. Prove the reopened cube is still native geometry.
+    lib='AstralProjectLibraryD16ZK'
+    project_panel=page.locator('#astral-d16zk-project-library')
+    name_field=page.locator('#astral-d16zk-project-name')
+    save_button=page.locator('#astral-d16zk-save')
+    rows=page.locator('#astral-d16zk-list')
+    close=page.locator('#menu-core01-project-close')
+    project_menu=page.locator('#menu-core01-bar [data-root="project"]')
+    version1='Kuutiokoe · v1'
+    version2='Kuutiokoe · v2'
+    def row(name):
+        return rows.locator('div').filter(has=page.get_by_text(name,exact=True))
+    def save(name):
+        name_field.fill(name)
+        save_button.click()
+        expect(row(name)).to_be_visible()
+        return page.evaluate(f"async name=>(await {lib}.list()).find(row=>row.name===name).id",name)
+    def packet(pid):
+        return page.evaluate(f"id=>{lib}.get(id)",pid)
+    def library(command):
+        project_menu.click()
+        page.locator(f'[data-command="project.{command}"]').click()
+        expect(project_panel).to_be_visible()
+    def open_from_library(name,pid):
+        with page.expect_navigation(wait_until='domcontentloaded'):
+            page.once('dialog',lambda dialog:dialog.accept())
+            row(name).get_by_role('button',name='Avaa',exact=True).click()
+        page.wait_for_function(READY,timeout=45000)
+        assert page.evaluate(READ)['project']==pid
+    save_version=page.locator('#astral-c-save-version')
+    expect(save_version).to_be_visible()
+    expect(field).to_have_value('')
+    expect(project_panel).to_be_hidden()
+    save_version.evaluate('(button)=>button.click()')
+    expect(project_panel).to_be_hidden()   # navigation still requires a genuine click
+    save_version.click()
+    expect(project_panel).to_be_visible()
+    expect(name_field).to_be_focused()
+    expect(page.locator('#menu-core01-panel')).to_be_hidden()
+    v1=save(version1)
+    first=packet(v1)
+    assert json.loads(first['state']['astral.3d.draft.02cl.v1'])['strokes']==added
+    assert 'native-packet-1:' not in json.dumps(first) and 'shape.create' not in json.dumps(first)
+    close.click()
+    library('library')
+    open_from_library(version1,v1)
+    assert page.evaluate(strokes)==added
+
+    command('group')
+    group=page.locator('#astral-group-dialog')
+    group.locator('#cz-n3-object').select_option('1')
+    group.get_by_role('button',name='Luo ryhmä',exact=True).click()
+    transform=group.locator('#k055n-transform')
+    if not transform.evaluate('element=>element.open'):
+        transform.locator('summary').click()
+    transform.locator('#k055n-dx').fill('0.2')
+    transform.locator('#k055n-preview').click()
+    page.wait_for_function('AstralK055NScene.status().active')
+    transform.locator('#k055n-apply').click()
+    expect(transform.locator('#k055n-status')).to_have_text('Tallennettu yhtenä Kumoa-askeleena.')
+    edited=page.evaluate(strokes)
+    assert len(edited)==2 and edited[0]==added[0] and edited[1]['_b13cUID']==cube['_b13cUID']
+    assert edited[1]['edges']==cube['edges']
+    for old,new in zip(cube['points'],edited[1]['points']):
+        assert all(abs(new[i]-old[i]-(0.2 if i==0 else 0))<1e-6 for i in range(3))
+    page.keyboard.press('Escape')
+    expect(group).to_be_hidden()
+    library('save')
+    v2=save(version2)
+    assert v2!=v1 and packet(v1)==first
+    second=packet(v2)
+    assert json.loads(second['state']['astral.3d.draft.02cl.v1'])['strokes']==edited
+    assert 'native-packet-1:' not in json.dumps(second)
+    with page.expect_download() as downloaded:
+        row(version2).get_by_role('button',name='JSON',exact=True).click()
+    exported=json.loads(Path(downloaded.value.path()).read_text())
+    assert exported['state']==second['state'] and exported['resources']==second['resources']
+    open_from_library(version2,v2)
+    assert page.evaluate(strokes)==edited
+    library('library')
+    open_from_library(version1,v1)
+    assert page.evaluate(strokes)==added and packet(v2)==second
+    print('C native project versions: actual save/open UI, restored editable XYZ, distinct versions, JSON export, no command credentials PASS',flush=True)
+
 def transform_trial(page):
     page.locator('[data-tool-id="group.transform"]').tap()
     summary=page.locator('#astral-a1-summary')
