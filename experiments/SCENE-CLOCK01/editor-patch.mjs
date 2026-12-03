@@ -4302,3 +4302,13 @@ patch('ui01c.js',[
  ["Dashed line shows the authored route target. Pause playback and hide Whole model in the chosen viewport to tap a route time marker.","Dashed line shows the authored route target. Pause playback and hide Whole model in the main view to tap a route time marker. Advanced auxiliary guides and maintenance comparison are deferred."]
 ]);
 console.log('RELEASE-USER01 scope: maintenance comparison and advanced auxiliary guide interaction disabled; existing main view, native tools and storage retained');
+ 
+// AI-BRIDGE01E-DIAGNOSTIC01: opt-in, read-only trace at the real shared-menu transition.
+// The browser test supplies window.__astralMenuOpenTrace; normal users see no change.
+patch('ui01c.js',[
+ ["const next=P.menuTransition(differentOpener?{panel:null,group:null}:state,event,context());\\n  if(!next.ok){message(tr('Viimeistele avoin toiminto ensin.','Finish the open operation first.'));return;}\\n",
+  "const diagnostic=window.__astralMenuOpenTrace;\\n  const diagnosticPush=(phase,data={})=>{if(!diagnostic)return;try{(diagnostic.navigateCalls||(diagnostic.navigateCalls=[])).push({phase,...data});}catch{}};\\n  const diagnosticContext=context();\\n  diagnosticPush('navigate-entry',{event:{...event},state:{...state},context:{...diagnosticContext},panel:{open:panel.open,hidden:panel.hidden,display:getComputedStyle(panel).display}});\\n  const next=P.menuTransition(differentOpener?{panel:null,group:null}:state,event,diagnosticContext);\\n  diagnosticPush('transition-result',{ok:next?.ok,reason:next?.reason||null,nextState:next?.state?{...next.state}:null});\\n  if(!next.ok){diagnosticPush('transition-blocked',{reason:next?.reason||null,context:{...diagnosticContext}});message(tr('Viimeistele avoin toiminto ensin.','Finish the open operation first.'));return;}\\n"],
+ ["state=next.state;activeHeader=state.panel&&event.headerSlot?event.headerSlot:null;configuringHeader=!!(activeHeader&&event.configureHeader);render();refreshState();",
+  "state=next.state;activeHeader=state.panel&&event.headerSlot?event.headerSlot:null;configuringHeader=!!(activeHeader&&event.configureHeader);diagnosticPush('before-render',{state:{...state},activeHeader,panelOpen:panel.open});render();diagnosticPush('after-render',{state:{...state},panelOpen:panel.open,panelHidden:panel.hidden,display:getComputedStyle(panel).display});refreshState();diagnosticPush('after-refresh',{owner:document.body.dataset.menuCore01Owner||null,panelOpen:panel.open});"]
+]);
+console.log('AI-BRIDGE01E-DIAGNOSTIC01 added: opt-in transition/guard/render trace; no behavior change');
