@@ -61,8 +61,11 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
  if(!choose&&project){
   const tools=model.list().filter(tool=>['edit.select','edit.line','edit.free','edit.group','edit.transform'].includes(tool.id));
   const lineSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedLineDraft?.():null;
+  const objectSource=()=>ownsWorkspace()?window.AstralChalkboardXYZ3D?.selectedObjectDraft?.():null;
   const validLines=steps=>steps.every(step=>step.operation!=='xyz.line-template'||
    (step.project===project&&window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(step.source.uid)));
+  const validObjects=steps=>steps.every(step=>step.operation!=='xyz.object-template'||
+   (step.project===project&&window.AstralChalkboardXYZ3D?.hasObjectDraftSource?.(step.source.uid)));
   const hasSource=uid=>ownsWorkspace()&&!!window.AstralChalkboardXYZ3D?.hasLineDraftSource?.(uid);
   const assemblySources=()=>{
    const result=new Map();
@@ -87,7 +90,7 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
    renderToolEditor({list,el,button,tr,language,tools,available,initial,assemblySources:assemblySources(),previewAssembly,
     back:returnToCatalog,save:definition=>{
     if(!ownsWorkspace())return back();
-    if(!validLines(definition.steps)||definition.steps.some(step=>
+    if(!validLines(definition.steps)||!validObjects(definition.steps)||definition.steps.some(step=>
      step.operation==='xyz.line-assembly'&&!previewAssembly(step).ok))return false;
     const context=readContext();
     if(definition.steps.some(step=>step.operation==='ai.shape-example'&&
@@ -206,6 +209,12 @@ export function renderNativeCatalog({list, button, el, tr, en, description, back
   };
   const renderOwn=()=>{
    own.replaceChildren(button('astral-a2-create',tr('Luo uusi työkalu','Create new tool'),()=>openEditor()));
+   const object=objectSource();
+   if(object)own.append(button('astral-a2-from-object',tr('Tee valitusta XYZ-objektista luonnos','Draft from selected XYZ object'),()=>{
+    const current=objectSource();
+    if(current?.uid===object.uid&&current.geometry)
+     openEditor(null,Object.freeze({operation:'xyz.object-template',project,source:current,scale:1}));
+   }));
    const source=lineSource();
    if(source)own.append(button('astral-a2-from-line',tr('Tee valitusta viivasta työkalu','Make tool from selected line'),()=>{
     const current=lineSource();if(current?.uid===source.uid)
