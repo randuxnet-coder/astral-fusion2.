@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {createLocalGateway} from './gateway-mock.mjs';
 
-export function shapeCommandMenu({list,el,button,tr,back,saveVersion}){
+export function shapeCommandMenu({list,el,button,tr,back,saveVersion,createGateway}){
  const library=window.AstralProjectLibraryD16ZK,board=window.AstralChalkboardXYZ3D;
- const gateway=createLocalGateway({readContext:()=>library.readAIWorkspaceRevision()});
+ const gateway=createGateway({readContext:()=>library.readAIWorkspaceRevision()});
  let requestSequence=0;
  const input=el('textarea','astral-b3-packet');
  input.maxLength=4096;input.rows=4;
