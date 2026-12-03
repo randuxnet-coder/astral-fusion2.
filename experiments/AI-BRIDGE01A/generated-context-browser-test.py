@@ -504,17 +504,22 @@ def cube_command_trial(page, context):
         # Hold either the UI's first revision read (call 1), or the gateway's
         # second context recheck (call 3). Cancel through the real UI control.
         page.evaluate("""async target => {
-          const lib=window.AstralProjectLibraryD16ZK;
-          const original=lib.readAIWorkspaceRevision;
-          const revision=await original.call(lib);
-          window.__astralPendingProbe={calls:0,resolve:null,original,lib,revision,completed:false};
-          lib.readAIWorkspaceRevision=function(){
-            const probe=window.__astralPendingProbe;
-            probe.calls++;
-            if(probe.calls===target)return new Promise(resolve=>{probe.resolve=resolve;});
-            return original.call(lib);
-          };
-        }""",target_call)
+          const original=window.AstralProjectLibraryD16ZK;
+          const revision=await original.readAIWorkspaceRevision();
+          const probe={calls:0,resolve:null,original,revision};
+          const proxy=new Proxy(original,{get(target,key){
+            if(key==='readAIWorkspaceRevision')return function(){
+              probe.calls++;
+              if(probe.calls===targetCall)return new Promise(resolve=>{probe.resolve=resolve;});
+              return target.readAIWorkspaceRevision();
+            };
+            const value=Reflect.get(target,key,target);
+            return typeof value==='function'?value.bind(target):value;
+          }});
+          window.__astralPendingProbe=probe;
+          window.AstralProjectLibraryD16ZK=proxy;
+          window.__astralRestoreLibrary=()=>{window.AstralProjectLibraryD16ZK=original;};
+        }""".replace('targetCall',String(target_call)),target_call)
         example.click()
         page.wait_for_function("(target)=>window.__astralPendingProbe?.calls>=target && typeof window.__astralPendingProbe.resolve==='function'",arg=target_call)
         assert page.evaluate(SNAPSHOT)==baseline
@@ -523,7 +528,7 @@ def cube_command_trial(page, context):
         expect(page.locator('#astral-b3-open')).to_be_visible()
         page.evaluate("""() => {
           const p=window.__astralPendingProbe;
-          p.lib.readAIWorkspaceRevision=p.original;
+          window.__astralRestoreLibrary();
           p.resolve(p.revision);
         }""")
         # Let the aborted async chain settle after the deferred context arrives.
