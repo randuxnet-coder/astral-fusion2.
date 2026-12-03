@@ -233,3 +233,11 @@ Lisätty CI-testiskeemaan erillinen roolimalli:
 Actions #152:n aiempi dokumentointimerkintä on korjattu: koko workflow valmistui SUCCESS-tilaan, kaikki 17 vaihetta mukaan lukien editorin build ja selainregressiot onnistuivat. Katso [Actions #152](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47209861333).
 
 Tämän uuden roolitoteutuksen hyväksyntä odottaa omaa Actions-ajoaan.
+
+### Roolitestien CI-korjaus ja tulos (03.12.2026)
+
+- Actions #155 epäonnistui testin viimeisessä eskalaatiotarkistuksessa, koska testiyhteys käytti edelleen superuser-istuntoa. PostgreSQL-superuser voi vaihtaa roolia, joten tämä ei todistanut runtime-roolin rajoja. Kyse oli testiasetelmasta, ei tuotantokäyttöoikeuden ohituksesta.
+- Testi korjattiin kirjautumaan sisään erillisenä `astral_e4_runtime`-roolina satunnaisella, testin aikana asetettavalla salasanalla. Salasana ei ole tallennettu repositorioon eikä sitä käytetä tuotannossa.
+- Actions #156:n PostgreSQL-vaihe PASS: erillinen runtime-kirjautuminen, suorat UPDATE/DELETE-yritykset, skeeman CREATE, funktion omistajan muuttaminen ja owner-rooliin siirtyminen estyivät. Runtime pystyi kutsumaan ainoastaan sille myönnettyä atomista kulutusfunktiota.
+- #156:n koko workflow on tämän dokumentointipäivityksen hetkellä vielä editorin build -vaiheessa. Koko CI:tä ei merkitä valmiiksi ennen lopputulosta.
+- Actions [#155](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47211126066) ja [#156](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47211393972).
