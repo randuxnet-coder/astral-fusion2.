@@ -3,8 +3,8 @@ import {authorizePaidAction} from './paid-action-authorization.mjs';
 const base={authenticatedUserId:'owner-1',actionDigest:'sha256:action-1',quoteId:'quote-1',firstApprovalId:'approval-1',secondApprovalId:'approval-2',now:()=>3000};
 const quote={quoteId:'quote-1',userId:'owner-1',actionDigest:'sha256:action-1',currency:'EUR',estimatedCostMicros:120000,createdAt:500,expiresAt:4000};
 const records={
- 'approval-1':{approvalId:'approval-1',eventId:'event-1',actorId:'owner-1',actionDigest:'sha256:action-1',quoteId:'quote-1',currency:'EUR',estimatedCostMicros:120000,userBudgetCapMicros:200000,confirmed:true,costDisclosed:true,capDisclosed:true,createdAt:1000},
- 'approval-2':{approvalId:'approval-2',eventId:'event-2',actorId:'owner-1',actionDigest:'sha256:action-1',quoteId:'quote-1',currency:'EUR',estimatedCostMicros:120000,userBudgetCapMicros:200000,confirmed:true,costDisclosed:true,capDisclosed:true,createdAt:2000}
+ 'approval-1':{approvalId:'approval-1',eventId:'event-1',actorId:'owner-1',actionDigest:'sha256:action-1',quoteId:'quote-1',currency:'EUR',estimatedCostMicros:120000,userBudgetCapMicros:200000,confirmed:true,costDisclosed:true,capDisclosed:true,createdAt:1000,expiresAt:4000},
+ 'approval-2':{approvalId:'approval-2',eventId:'event-2',actorId:'owner-1',actionDigest:'sha256:action-1',quoteId:'quote-1',currency:'EUR',estimatedCostMicros:120000,userBudgetCapMicros:200000,confirmed:true,costDisclosed:true,capDisclosed:true,createdAt:2000,expiresAt:4000}
 };
 let consumed=false;
 const deps={
@@ -26,6 +26,7 @@ assert.equal((await authorizePaidAction({...base,...deps,loadUserBudgetCap:async
 assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async id=>id==='approval-2'?{...records[id],capDisclosed:false}:records[id]})).reason,'approval-record-mismatch');
 assert.equal((await authorizePaidAction({...base,...deps,verifyApproval:async()=>false})).reason,'approval-signature-invalid');
 assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async()=>null})).reason,'approval-record-mismatch');
+assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async id=>({...records[id],expiresAt:3000})})).reason,'approval-record-mismatch');
 assert.equal((await authorizePaidAction({...base,...deps,loadApproval:async id=>({...records[id],approvalId:'forged-id'})})).reason,'approval-record-mismatch');
 assert.equal((await authorizePaidAction({...base,authenticatedUserId:'other-user',...deps})).reason,'server-quote-invalid-or-expired');
 assert.equal((await authorizePaidAction({...base,firstApprovalId:'approval-2',secondApprovalId:'approval-1',...deps})).reason,'sequential-confirmations-required');
@@ -39,10 +40,16 @@ assert.equal((await authorizePaidAction({...base,...deps,consumeApprovals:async(
 // it is not evidence of a production database transaction.
 const used=new Set();
 let failBeforeCommit=true;
+let arrivals=0;
+let releaseBoth;
+let bothArrived=new Promise(resolve=>{releaseBoth=resolve;});
 const atomicStore={
  async consumeApprovals({approvalIds}){
-  if(approvalIds.some(id=>used.has(id)))return false;
   if(failBeforeCommit)return false; // simulated transaction rollback: commit nothing
+  arrivals++;
+  if(arrivals===2)releaseBoth();
+  await bothArrived; // force both requests to reach the transaction boundary together
+  if(approvalIds.some(id=>used.has(id)))return false;
   approvalIds.forEach(id=>used.add(id));
   return true;
  }
