@@ -243,3 +243,14 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Actions #151:n PostgreSQL-vaihe pysähtyi testikyselyn sulutusvirheeseen; korjaus tehtiin. Actions #152:ssa HMAC-, E2/E4-, PostgreSQL-transaktio- ja muut paikalliset regressiot PASS. Selainriippuvuuksien asennus oli dokumentointipäivityksen hetkellä käynnissä, joten koko workflow'n tulos on vielä avoin.
 - Tarkempi erittely: `docs/AI-BRIDGE01E-PAID-STORAGE-CONTRACT.md`.
 - Ei pysyvää tietokantaa, salaisuuksia, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+### E4 PostgreSQLin omistaja/runtime-eristys – toteutus ja testaus käynnissä (03.12.2026)
+
+- CI-testiskeemaan lisättiin erillinen NOLOGIN-omistajarooli ja rajattu runtime-rooli.
+- Runtime saa vain skeeman USAGE- ja atomisen hyväksyntäfunktion EXECUTE-oikeuden; suorat taulujen luku- ja kirjoitusoikeudet sekä skeeman CREATE-oikeus puuttuvat.
+- Testi yrittää myös omistajaoikeuksien väärinkäyttöä ja varmistaa, että rajattu funktiokutsu toimii.
+- Tämä on eristetty CI-testimuutos, ei tuotantotietokannan käyttöönotto. Uuden roolitestin CI-tulos on vielä vahvistettava.
+- Actions #152:n koko ajo on valmistunut SUCCESS-tilaan (17/17 vaihetta): [GitHub Actions #152](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47209861333).
+- Sovelluspalvelimen on tuotannossa sidottava käyttäjätunniste todennettuun istuntoon; tietokannan yhteinen runtime-rooli ei itsessään tunnista loppukäyttäjää.
+- Ei pysyvää tietokantaa, API-avaimia, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
