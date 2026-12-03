@@ -150,3 +150,12 @@ Hyväksyntä vaatii koko uuden Actions-ajon onnistumisen. Tämä CI-testi ei vie
 - Actions #148:n koko workflow on tämän dokumentointipäivityksen hetkellä vielä käynnissä selaintestiriippuvuuksien asennuksessa. Koko CI:tä ei siksi merkitä vielä valmiiksi.
 
 Kaksi aiempaa epäonnistumista olivat testitiedostojen delimiter-virheitä, eivät hyväksyttyjä toiminnallisuustuloksia. Vasta #148 on ajanut uusimman rollback-testin onnistuneesti PostgreSQL:llä. Tuotantotietokantaa ei ole luotu.
+
+
+### Actions #148 – koko workflow PASS (03.12.2026)
+
+- Actions [#148](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47208693694), HEAD `3bad4c8593956e1ee00a9bf95c709bb4aa457598`, valmistui kokonaan SUCCESS-tilaan.
+- Kaikki 16 varsinaista vaihetta onnistuivat, mukaan lukien PostgreSQL 16 -transaktiointegraatio, editorin koonti, generoitu editorin selainregressio ja katalogin selainregressio.
+- PostgreSQL-testissä kahden erillisen yhteyden kilpailusta vain yksi kulutus onnistui; replay ja väärä digest hylättiin; pakotettu virhe toisen rivin päivityksen jälkeen palautti koko transaktion.
+- Aiempi maininta koko workflow'n keskeneräisyydestä on vanhentunut. Testiympäristö oli ajonaikainen CI-kontti, ei pysyvä tietokanta.
+- Tämä ei vielä hyväksy tuotantotietokantaa tai sen käyttöoikeuksia. Tuotantoroolien GRANT-malli, avainhallinta/rotaatio, pysyvä tallennus ja provider-integraatio ovat edelleen avoinna. API-reitti pysyy suljettuna; ei live-kutsuja eikä maksuja.
