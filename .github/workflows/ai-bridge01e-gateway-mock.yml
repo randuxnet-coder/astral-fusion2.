@@ -113,3 +113,5 @@ jobs:
 # E4 PostgreSQL trigger delimiter correction rerun marker: 2026-12-03.
 
 # E4 explicit migration-owner-runtime role regression rerun marker: 2026-12-03.
+
+# E4 issuer column-level INSERT diagnostic rerun marker: 2026-12-04.
