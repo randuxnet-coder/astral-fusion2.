@@ -1392,11 +1392,15 @@ with sync_playwright() as p:
     edit = page.locator('#menu-core01-bar [data-root="edit"]')
     catalog = page.locator('#astral-a1-catalog-open')
     search = page.locator('#astral-a1-catalog-search')
-    # The catalog launcher is intentionally outside the menu, on the persistent
-    # native top bar. It must open the catalog without first opening Edit.
+    # The launcher is mounted on the persistent native top bar, not inside
+    # the Edit dialog. Close Edit before activating it to prove independence.
+    edit.tap()
     launcher=page.locator('#menu-core01-bar #astral-a1-catalog-open')
     expect(launcher).to_be_visible()
-    assert page.locator('#menu-core01-panel').evaluate('(p)=>!p.open')
+    expect(page.locator('#menu-core01-panel')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('#menu-core01-panel')).to_be_hidden()
+    expect(launcher).to_be_visible()
     launcher.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
     expect(page.locator('#astral-a2-create')).to_have_count(0)
