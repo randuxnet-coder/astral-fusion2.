@@ -2,7 +2,7 @@
 // Install one synchronous reader inside the native project-library closure.
 import fs from 'node:fs';
 import {installLineAssemblyPreview} from './line-assembly-preview.mjs';
-import {installShapeCommand,shapeCommandMenu} from './native-shape-command.mjs';
+
 import {installTransformCapture} from './transform-capture.mjs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -124,7 +124,6 @@ const menuPath='dist/liitutaulu/ui01c.js';
 const menuSource=fs.readFileSync(menuPath,'utf8');
 const readModule=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8').replace(/^export function /gm,'function ');
 const parameters=readModule('./parameter-draft.mjs');
-const gatewayMock=readModule('./gateway-mock.mjs').replace(/^export const /gm,'const ').replace("import {validateDraft} from './parameter-draft.mjs';",'');
 const catalog=readModule('./catalog-model.mjs').replace(/^import .*\n/m,'');
 const localLibrary=readModule('./local-tool-library.mjs');
 const toolEditor=readModule('./native-tool-editor.mjs').replace("import {lineScaleValid} from './line-draft.mjs';",'').replace("import {sessionShapeChoices} from './session-ai-draft.mjs';",'').replace("import {renderLineAssembly} from './line-assembly.mjs';",'');
@@ -150,17 +149,17 @@ fs.writeFileSync(engine,lineReader);
 const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'').replace("import {renderToolEditor} from './native-tool-editor.mjs';",'');
 assert.ok(!/^\s*(import|export)\s/m.test(parameters+'\n'+catalog+'\n'+menu),'native catalog modules must be self-contained');
 const data=JSON.parse(fs.readFileSync('docs/ai-bridge01a-catalog.draft.json','utf8'));
-const slot="if(activeHeader&&!configuringHeader)list.append(button('menu-core02-config'";
-assert.equal(menuSource.split(slot).length,2,'native Edit catalog slot must be unique');
 const renderSlot='function render(){';
 const toolbarSlot="list.append(button('menu-core02-defaults'";
 assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
 assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot must be unique');
-const helpers=`const createLocalGatewayForB3=(()=>{
- ${parameters}
- ${gatewayMock}
- return createLocalGateway;
- })();
+const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
+ catalogDialog.setAttribute('aria-label',tr('Työkalukatalogi','Tool catalog'));
+ Object.assign(catalogDialog.style,{position:'fixed',inset:'0',margin:'0',width:'100vw',height:'100dvh',maxWidth:'none',maxHeight:'none',border:'0',padding:'16px',boxSizing:'border-box',overflow:'auto'});
+ const catalogList=el('div','astral-a1-catalog-list');
+ Object.assign(catalogList.style,{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:'10px',width:'100%',minHeight:'100%',boxSizing:'border-box'});
+ catalogDialog.append(catalogList);document.body.append(catalogDialog);
+ catalogDialog.addEventListener('close',()=>{const launcher=$('astral-a1-catalog-open');if(launcher){launcher.hidden=false;launcher.focus();}});
  const a1Catalog=(()=>{
  ${parameters}
  ${catalog}
@@ -177,21 +176,17 @@ const helpers=`const createLocalGatewayForB3=(()=>{
  });
  const picked=new WeakSet();
  const source=${JSON.stringify(data)};
- return (back,eligibleIds=null,choose=null)=>renderNativeCatalog({list,button,el,tr,en,description,back,definitions,picked,library,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
+ return (back,eligibleIds=null,choose=null)=>{
+  if(!catalogDialog.open)catalogDialog.showModal();
+  return renderNativeCatalog({list:catalogList,button,el,tr,en,description,back:()=>{if(catalogDialog.open)catalogDialog.close();back?.();},definitions,picked,library,eligibleIds,choose,model:createCatalog(source),readContext:()=>window.AstralProjectLibraryD16ZK.readAIContext()});
+ };
  })();
- const b3Menu=${shapeCommandMenu.toString()};
  const a1CatalogAvailable=()=>${workspaceScope}&&typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function';
  `;
-const integration=`if(state.panel==='edit'&&a1CatalogAvailable()&&window.AstralProjectLibraryD16ZK.readAIContext()?.ok){
- list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save'),createGateway:createLocalGatewayForB3})));
-}
-`;
 const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&!$('astral-a1-catalog-open')){
  const catalogButton=button('astral-a1-catalog-open',tr('AVAA TYÖKALUKATALOGI','OPEN TOOL CATALOG'),()=>{
   catalogButton.hidden=true;
-  state={panel:'edit',group:null};activeHeader=null;configuringHeader=false;
-  render();
-  a1Catalog(()=>{render();catalogButton.hidden=false;catalogButton.focus();});
+  a1Catalog(()=>{});
  });
  catalogButton.dataset.catalogPlacement='center-screen';
  Object.assign(catalogButton.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',width:'min(88vw,440px)',minHeight:'116px',padding:'24px',boxSizing:'border-box',display:'grid',placeItems:'center',textAlign:'center',whiteSpace:'normal',fontSize:'clamp(24px,6vw,42px)',lineHeight:'1.15',fontWeight:'800',borderRadius:'18px',zIndex:'2147483000',boxShadow:'0 12px 40px rgba(0,0,0,.55)'});
@@ -210,10 +205,10 @@ const toolbar=`if(a1CatalogAvailable()&&add.options.length){
  })));
  }
 `;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot).replace(slot,()=>integration+slot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
-console.log('A1 tool catalog integrated into the existing Edit menu');
+console.log('A1 tool catalog installed as an independent modal, outside all native menus');
 
 installTransformCapture();
 installLineAssemblyPreview({lineDraft,lineAssembly,workspaceScope});
