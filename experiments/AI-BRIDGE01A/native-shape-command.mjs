@@ -4,13 +4,13 @@ import vm from 'node:vm';
 export function shapeCommandMenu({list,el,button,tr,back,saveVersion,createGateway}){
  const library=window.AstralProjectLibraryD16ZK,board=window.AstralChalkboardXYZ3D;
  const gateway=createGateway({readContext:()=>library.readAIWorkspaceRevision()});
- let requestSequence=0;
+ let requestSequence=0,requestController=null;
  const input=el('textarea','astral-b3-packet');
  input.maxLength=4096;input.rows=4;
  input.setAttribute('aria-label',tr('Paikallinen komentoluonnos','Local command draft'));
  input.style.cssText='max-width:100%;min-width:0;font:inherit';
  const status=el('p','astral-b3-status');status.setAttribute('role','status');
- const cancel=button('astral-b3-cancel',tr('Peruuta','Cancel'),()=>{board.cancelAIShape();back();});
+ const cancel=button('astral-b3-cancel',tr('Peruuta','Cancel'),()=>{noPreview();back();});
  const save=button('astral-c-save-version',tr('Tallenna projektiversio…','Save project version…'),event=>{
   if(event?.isTrusted&&event.type==='click'&&!save.hidden)saveVersion();
  });
@@ -29,18 +29,20 @@ export function shapeCommandMenu({list,el,button,tr,back,saveVersion,createGatew
    tr('Luonnos ei ole enää käytettävissä. Luo uusi esikatselu.','Draft no longer available. Create a new preview.');
  });
  confirm.disabled=true;
- const noPreview=()=>{board.cancelAIShape();confirm.disabled=true;};
+ const noPreview=()=>{requestController?.abort();requestController=null;board.cancelAIShape();confirm.disabled=true;};
  input.oninput=noPreview;
  const example=button('astral-b3-example',tr('Luo paikallinen esimerkki','Create local example'),async()=>{
   noPreview();const previous=input.value;
+  const controller=new AbortController();requestController=controller;
   const rev=await library.readAIWorkspaceRevision();
-  if(!input.isConnected||input.value!==previous)return;
+  if(controller.signal.aborted||!input.isConnected||input.value!==previous)return;
   if(!rev.ok){status.textContent=tr('Projektin tila ei ole varmennettavissa.','Project state could not be verified.');return;}
   const request={schema:'astral.ai.request.v1',requestId:'local-mock-'+String(++requestSequence).padStart(8,'0'),
    task:'create-primitive',context:{project:rev.project,revision:rev.revision},
    allowedOperations:['shape.create'],intent:{kind:'cube'},timeoutMs:1000};
-  const proposed=await gateway.respond(JSON.stringify(request));
-  if(!input.isConnected||input.value!==previous)return;
+  const proposed=await gateway.respond(JSON.stringify(request),{signal:controller.signal});
+  if(requestController===controller)requestController=null;
+  if(controller.signal.aborted||!input.isConnected||input.value!==previous)return;
   if(!proposed.ok){status.textContent=tr('Paikallinen ehdotus hylättiin. Tarkista työtila.','Local proposal was rejected. Check the workspace.');return;}
   input.value=JSON.stringify(proposed.draft);
   status.textContent=tr('Luonnos valmis: paikallinen AI-ehdotus. Näytä ensin esikatselu.','Draft ready: local AI proposal. Show the preview first.');
