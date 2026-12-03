@@ -233,7 +233,9 @@ function patch(name,edits) {
   const path=dir+name;
   let src=fs.readFileSync(path,'utf8');
   for(const [before,after] of edits) {
-    assert.equal(src.split(before).length,2,name+' '+before);
+    const matches=src.split(before).length-1;
+    if(matches===0&&src.includes(after))continue;
+    assert.equal(matches,1,name+' '+before);
     src=src.replace(before,()=>after);
   }
   if(name.endsWith('.js')) new vm.Script(src);
