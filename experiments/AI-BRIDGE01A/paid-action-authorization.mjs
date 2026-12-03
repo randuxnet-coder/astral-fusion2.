@@ -24,7 +24,7 @@ export async function authorizePaidAction({
  const matches=(r,expectedId)=>r&&r.approvalId===expectedId&&r.confirmed===true&&r.costDisclosed===true&&r.capDisclosed===true&&r.eventId&&
   r.actorId===authenticatedUserId&&r.actionDigest===actionDigest&&r.quoteId===quoteId&&r.currency==='EUR'&&
   r.estimatedCostMicros===quote.estimatedCostMicros&&r.userBudgetCapMicros===budgetCapMicros&&
-  Number.isSafeInteger(r.createdAt)&&r.createdAt<=timestamp;
+  Number.isSafeInteger(r.createdAt)&&r.createdAt<=timestamp&&Number.isSafeInteger(r.expiresAt)&&r.expiresAt>timestamp;
  if(!matches(first,firstApprovalId)||!matches(second,secondApprovalId))return denied('approval-record-mismatch');
  if(first.approvalId===second.approvalId||first.eventId===second.eventId)return denied('two-distinct-approvals-required');
  if(first.createdAt>=second.createdAt)return denied('sequential-confirmations-required');
