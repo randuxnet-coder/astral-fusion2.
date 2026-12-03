@@ -612,7 +612,11 @@ def cube_command_trial(page, context):
                 hitTest:hit?{tag:hit.tagName,id:hit.id,cls:String(hit.className||'').slice(0,120)}:null,
                 panel:describe(document.getElementById('menu-core01-panel')),
                 button:describe(button),buttonOuterHTML:button?.outerHTML?.slice(0,1200)||null,
-                buttonDisabled:button?.disabled??null,events:trace?.events||[]
+                buttonDisabled:button?.disabled??null,
+                menuStatus:document.getElementById('menu-core01-status')?.textContent?.trim()||null,
+                rootExpanded:root?.getAttribute('aria-expanded')||null,
+                quickUi:(()=>{try{return window.AstralQuickUI02a?.status?.()||null;}catch(e){return {error:String(e)};}})(),
+                events:trace?.events||[]
               };
             }""")
             print('B3 NORMAL EDIT CLICK TRACE '+json.dumps({
