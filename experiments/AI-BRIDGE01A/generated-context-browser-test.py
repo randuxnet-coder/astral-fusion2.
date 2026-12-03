@@ -58,7 +58,9 @@ def committed_group_trial(page, context):
     stored = "() => JSON.parse(localStorage.getItem('astral.3d.draft.02cl.v1')).strokes"
     undo_count = "() => AstralBoard3D.getStatus().undoCount"
     def command(name):
-        edit.click()
+        # Native geometry commands still use their own existing menu; the
+        # catalog launcher itself is tested separately with every menu closed.
+        page.locator('#menu-core01-bar [data-root="edit"]').click()
         page.locator('[data-command="edit.' + name + '"]').click()
     draw_native_line(page,context,command,1)
     # B2a: compare native live geometry with the original storage serializer.
