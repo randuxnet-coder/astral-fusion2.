@@ -500,6 +500,44 @@ def cube_command_trial(page, context):
         expect(status).to_contain_text('Kuutio näkyy 3D-esikatseluna')
         expect(apply_button).to_be_enabled()
         assert page.evaluate(ghost)==1
+    def cancel_pending_request(target_call, label):
+        # Hold either the UI's first revision read (call 1), or the gateway's
+        # second context recheck (call 3). Cancel through the real UI control.
+        page.evaluate("""async target => {
+          const lib=window.AstralProjectLibraryD16ZK;
+          const original=lib.readAIWorkspaceRevision;
+          const revision=await original.call(lib);
+          window.__astralPendingProbe={calls:0,resolve:null,original,lib,revision,completed:false};
+          lib.readAIWorkspaceRevision=function(){
+            const probe=window.__astralPendingProbe;
+            probe.calls++;
+            if(probe.calls===target)return new Promise(resolve=>{probe.resolve=resolve;});
+            return original.call(lib);
+          };
+        }""",target_call)
+        example.click()
+        page.wait_for_function("(target)=>window.__astralPendingProbe?.calls>=target && typeof window.__astralPendingProbe.resolve==='function'",arg=target_call)
+        assert page.evaluate(SNAPSHOT)==baseline
+        assert page.evaluate(counts)==before
+        cancel.click()
+        expect(page.locator('#astral-b3-open')).to_be_visible()
+        page.evaluate("""() => {
+          const p=window.__astralPendingProbe;
+          p.lib.readAIWorkspaceRevision=p.original;
+          p.resolve(p.revision);
+        }""")
+        # Let the aborted async chain settle after the deferred context arrives.
+        page.evaluate("""async()=>{for(let i=0;i<12;i++)await Promise.resolve();}""")
+        page.locator('#astral-b3-open').click()
+        expect(field).to_have_value('')
+        assert page.evaluate(ghost)==0
+        assert page.evaluate(SNAPSHOT)==baseline
+        assert page.evaluate(counts)==before
+        page.evaluate("()=>{delete window.__astralPendingProbe;}")
+        print(label + ': cancelled pending UI request, no draft/ghost/project/history mutation PASS',flush=True)
+
+    cancel_pending_request(1,'B3a initial native revision read')
+    cancel_pending_request(3,'B3b gateway second context recheck')
     expect(apply_button).to_be_disabled()
     valid=draft()
     wrong=json.loads(valid)
