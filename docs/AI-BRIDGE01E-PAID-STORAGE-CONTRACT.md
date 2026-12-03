@@ -127,3 +127,15 @@ Funktio ei tee allekirjoituksen kryptografista tarkistusta; palvelin tarkistaa a
 - Väärä DB-rooli ei voi muuttaa tai poistaa allekirjoitettuja kenttiä.
 
 Tämä luonnos ei vielä ole toteutus eikä todista transaktion toimintaa. Se on tarkistettava valitun Postgres-ajurin ja palveluntarjoajan oikeilla integraatiotesteillä ennen kuin sitä voi hyväksyä.
+
+
+## PostgreSQL CI -toteutus (03.12.2026, eristetty testiympäristö)
+
+Lisätty:
+- `experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql`: testiskeema kolmelle taululle (käyttäjän kulukatto, kustannusarvio ja allekirjoitetut hyväksynnät), uniikit approval/event-tunnisteet, quote-sidonnan vierasavain sekä atominen `ai_consume_paid_approvals`-funktio.
+- Funktio lukitsee quote- ja kulukattorivit sekä hyväksynnät, tarkistaa käyttäjän, toiminnon digestin, EUR-valuutan, kustannuskaton, kahden vahvistuksen erillisyyden/järjestyksen ja voimassaolon. Molemmat hyväksynnät merkitään käytetyiksi samassa UPDATE-operaatiossa; odottamaton rivimäärä aiheuttaa poikkeuksen ja transaktion rollbackin.
+- Funktio käyttää SECURITY DEFINER -rajausta, kiinteää search_path-asetusta ja PUBLIC-suoritusoikeus on poistettu. Tuotantoroolin eksplisiittistä GRANT-oikeutta ei ole lisätty.
+- `experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs`: oikea psql-integraatiotesti, joka käyttää kahta erillistä PostgreSQL-yhteyttä kilpailutilanteessa. Testi pakottaa myös toisen rivin päivityksen virheen ja tarkistaa, ettei ensimmäinen rivi jää kulutetuksi.
+- GitHub Actions käyttää vain ajon ajaksi käynnistettyä PostgreSQL 16 -palvelukonttia. Se on tyhjä, eristetty CI-tietokanta, ei pysyvä palvelu eikä tuotantoresurssi. Testin tunnukset ovat vain CI-testikäyttöön.
+
+Hyväksyntä vaatii koko uuden Actions-ajon onnistumisen. Tämä CI-testi ei vielä kata valitun toimittajan tuotantoyhteyttä, avainhallintaa, roolien lopullista GRANT-mallia, varmuuskopiointia eikä oikean palvelinresolverin/providerin integraatiota. API-reitti pysyy suljettuna eikä maksullisia kutsuja tehdä.
