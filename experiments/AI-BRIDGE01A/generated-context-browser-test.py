@@ -490,16 +490,13 @@ def cube_command_trial(page, context):
               };
               const roots=Array.from(document.querySelectorAll('#menu-core01-bar [data-root]'))
                 .map(e=>({root:e.dataset.root,html:e.outerHTML.slice(0,350)}));
-              return {menu:window.AstralMenuCore01?.status?.()||null,
-                menu02:window.AstralMenuCore02Skin?.status?.()||null,
-                panel:describe('menu-core01-panel'),bar:describe('menu-core01-bar'),
+              return {panel:describe('menu-core01-panel'),bar:describe('menu-core01-bar'),
                 actions:describe('menu-core01-actions'),button:describe('astral-b3-open'),roots};
             }""")
             print('B3 OPEN DIAGNOSTIC '+json.dumps(edit_state,ensure_ascii=False),flush=True)
             edit.click()
             if not open_button.is_visible():
                 edit_state=page.evaluate("""() => ({
-                  menu:window.AstralMenuCore01?.status?.()||null,
                   panel:(()=>{const e=document.getElementById('menu-core01-panel');return e?e.outerHTML.slice(0,5000):null;})(),
                   button:(()=>{const e=document.getElementById('astral-b3-open');return e?e.outerHTML:null;})(),
                   roots:Array.from(document.querySelectorAll('#menu-core01-bar [data-root]')).map(e=>({root:e.dataset.root,html:e.outerHTML.slice(0,350)}))
