@@ -12,6 +12,8 @@ export default async function handler(req,res){
   res.setHeader('Allow','POST');
   return reply(res,405,{error:'method_not_allowed',executionEnabled:false});
  }
+ const declared=Number(req.headers?.['content-length']||0);
+ if(Number.isFinite(declared)&&declared>4096)return reply(res,413,{error:'request_too_large',executionEnabled:false});
  const type=String(req.headers?.['content-type']||'').split(';')[0].trim().toLowerCase();
  if(type!=='application/json')return reply(res,415,{error:'content_type_required',executionEnabled:false});
  let raw;
