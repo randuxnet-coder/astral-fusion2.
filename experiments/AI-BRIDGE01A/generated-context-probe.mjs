@@ -187,20 +187,10 @@ const helpers=`const catalogDialog=el('dialog','astral-a1-catalog-dialog');
  };
  })();
  `;
-const centeredCatalog=`if(new URLSearchParams(location.search).get('menuSkin')==='1'&&(${workspaceScope})&&!$('astral-a1-catalog-open')){
- const catalogButton=button('astral-a1-catalog-open',tr('AVAA TYÖKALUKATALOGI','OPEN TOOL CATALOG'),()=>{
-  catalogButton.hidden=true;
-  a1Catalog(()=>{});
- });
- catalogButton.dataset.catalogPlacement='center-screen';
- Object.assign(catalogButton.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',width:'min(88vw,440px)',minHeight:'116px',padding:'24px',boxSizing:'border-box',display:'grid',placeItems:'center',textAlign:'center',whiteSpace:'normal',fontSize:'clamp(24px,6vw,42px)',lineHeight:'1.15',fontWeight:'800',borderRadius:'18px',zIndex:'2147483000',boxShadow:'0 12px 40px rgba(0,0,0,.55)'});
- document.body.append(catalogButton);
-}
-`;
-const integratedMenu=menuSource.replace(renderSlot,()=>helpers+centeredCatalog+renderSlot).replace(slot,()=>catalogShortcut+slot);
+const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(slot,()=>catalogShortcut+slot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
-console.log('A1 tool catalog installed as an independent modal, outside all native menus');
+console.log('A1 tool catalog shortcut restored to the original Edit header location');
 
 installTransformCapture();
 installLineAssemblyPreview({lineDraft,lineAssembly,workspaceScope});
