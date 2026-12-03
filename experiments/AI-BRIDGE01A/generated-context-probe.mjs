@@ -146,16 +146,28 @@ const lineReader=engineCode.replace(lineAnchor,()=>`const a2ReadLine=(()=>{
 })();
 const a2ReadObject=(()=>{
  ${selectedObjectDraft}
- return ()=> {
-  if(!(${workspaceScope})||!window.AstralProjectLibraryD16ZK?.readAIContext?.()?.ok)return null;
-  return readSelectedObjectSource(strokes,selectedObject);
+ const readByUID=uid=>{
+  if(typeof uid!=='string')return null;
+  const index=strokes.findIndex(item=>item?._b13cUID===uid);
+  return index<0?null:readSelectedObjectSource(strokes,index);
  };
+ return Object.freeze({
+  selected:()=> {
+   if(!(${workspaceScope})||!window.AstralProjectLibraryD16ZK?.readAIContext?.()?.ok)return null;
+   return readSelectedObjectSource(strokes,selectedObject);
+  },
+  byUID:uid=>{
+   if(!(${workspaceScope})||!window.AstralProjectLibraryD16ZK?.readAIContext?.()?.ok)return null;
+   return readByUID(uid);
+  }
+ });
 })();
 window.AstralChalkboardXYZ3D=Object.freeze({
  selectedLineDraft:()=>a2ReadLine(),
  hasLineDraftSource:uid=>typeof uid==='string'&&!!a2ReadLine(uid),
- selectedObjectDraft:()=>a2ReadObject(),
- hasObjectDraftSource:uid=>typeof uid==='string'&&a2ReadObject()?.uid===uid,`);
+ selectedObjectDraft:()=>a2ReadObject.selected(),
+ objectDraftSource:uid=>a2ReadObject.byUID(uid),
+ hasObjectDraftSource:uid=>typeof uid==='string'&&!!a2ReadObject.byUID(uid),`);
 new vm.Script(lineReader);
 fs.writeFileSync(engine,lineReader);
 const menu=readModule('./native-catalog-menu.mjs').replace("import {listParameterIssue} from './parameter-draft.mjs';",'').replace("import {renderToolEditor} from './native-tool-editor.mjs';",'');
