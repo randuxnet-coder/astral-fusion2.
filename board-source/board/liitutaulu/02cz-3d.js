@@ -6879,9 +6879,37 @@ function editor01Refresh(message=''){
  if(message)editor01Status.textContent=message;
 }
 editor01Select.addEventListener('change',()=>{
+ if(editor01Select.value==='')return;
  const i=Number(editor01Select.value);
  if(Number.isInteger(i)&&strokes[i]){selectedObject=i;objects.value=String(i);objects.dispatchEvent(new Event('change'));updateObjects();n3Update();buildGeometry();schedule();editor01Refresh(en?'Object selected':'Kohde valittu');}
 });
+const editor01Transform=document.createElement('div');editor01Transform.className='e01-row';
+function editor01Number(label,value,min,max,step){
+ const wrap=document.createElement('label');wrap.style.cssText='flex:1 1 62px;font:11px system-ui;display:flex;flex-direction:column;gap:3px;';
+ wrap.textContent=label;
+ const input=document.createElement('input');input.type='number';input.value=String(value);input.min=String(min);input.max=String(max);input.step=String(step);
+ input.style.cssText='box-sizing:border-box;width:100%;min-height:36px;border-radius:6px;padding:4px;';
+ wrap.append(input);editor01Transform.append(wrap);return input;
+}
+const editor01X=editor01Number('X · Δ',0,-100000,100000,.1);
+const editor01Y=editor01Number('Y · Δ',0,-100000,100000,.1);
+const editor01Z=editor01Number('Z · Δ',0,-100000,100000,.1);
+const editor01Angle=editor01Number(en?'Angle °':'Kulma °',15,-360,360,1);
+const editor01Scale=editor01Number(en?'Scale ×':'Skaala ×',1,.01,100,.01);
+function editor01Apply(kind){
+ if(!strokes[selectedObject]){editor01Refresh(en?'Select an object first':'Valitse ensin kohde');return;}
+ if(!n3Safe()){editor01Refresh(en?'Selection cannot be transformed':'Valittua kohdetta ei voi muuntaa');return;}
+ let value;
+ if(kind==='move')value=[editor01X,editor01Y,editor01Z].map(i=>Number(i.value));
+ else if(kind==='rotate'){const a=[0,0,0],k=Math.max(0,['X','Y','Z'].indexOf(axis.value));a[k]=1;value={axis:a,angle:Number(editor01Angle.value)*Math.PI/180};}
+ else value=Number(editor01Scale.value);
+ if((Array.isArray(value)&&!value.every(Number.isFinite))||(!Array.isArray(value)&&typeof value==='object'&&(!Number.isFinite(value.angle)||!value.axis.every(Number.isFinite)))||(kind==='scale'&&(!Number.isFinite(value)||value<=0))){editor01Refresh(en?'Enter valid transform values':'Anna kelvolliset muunnosarvot');return;}
+ remember();const ok=n3Apply(kind,value);editor01Refresh(ok?(en?'XYZ geometry updated':'XYZ-geometria päivitetty'):(en?'Transform failed':'Muunnos epäonnistui'));
+}
+editor01.append(editor01Transform);
+editor01Button('Siirrä XYZ','Move XYZ',()=>editor01Apply('move'));
+editor01Button('Kierrä','Rotate',()=>editor01Apply('rotate'));
+editor01Button('Skaalaa','Scale',()=>editor01Apply('scale'));
 editor01Button('Kohdista','Focus',()=>{const ok=window.AstralShortcutNativeD14M?.focus?.();editor01Refresh(ok?(en?'View focused on geometry':'Näkymä kohdistettu geometriaan'):(en?'Could not focus geometry':'Geometriaa ei voitu kohdistaa'));});
 editor01Button('Monista','Duplicate',()=>{const ok=window.AstralShortcutNativeD14M?.duplicate?.();updateObjects();n3Update();buildGeometry();schedule();editor01Refresh(ok?(en?'Native XYZ object duplicated':'Natiivi XYZ-kohde monistettu'):(en?'This object cannot be duplicated with the quick command':'Tätä kohdetta ei voi monistaa pikatoiminnolla'));});
 editor01Button('Kumoa','Undo',()=>{const ok=window.AstralShortcutNativeD14M?.undo?.();updateObjects();editor01Refresh(ok?(en?'Change undone':'Muutos kumottu'):(en?'Nothing to undo':'Ei kumottavaa'));});
