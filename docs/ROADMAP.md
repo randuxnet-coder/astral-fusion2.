@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.66 · 03.12.2026
+Versio 3.67 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 
@@ -12,6 +12,15 @@ Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien l
 - GitHub Actions [#25](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47082179478) on käynnistynyt, tila tarkistushetkellä QUEUED. Diagnostiikan tuloksia tai juurisyytä ei ole vielä vahvistettu.
 - Seuraava portti: odota ajo #25 loppuun, lue tapahtumajälki ja tunnista normaalia klikkausta estävä tai ohjaava tila. Tee sovelluskoodiin korjaus vasta todistetun syyn perusteella. B3a/B3b/B3c pysyvät avoimina, kunnes ne suoritetaan hyväksytysti.
 - Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
+
+## AI-BRIDGE01E – Actions #25 tulos ja valikon rajaus (03.12.2026)
+
+- Actions [#25](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47082179478), SHA `2f5f0779ae4046cc55233458129f0f128b02fc42`: syntaksi, paikallinen mock, admission-, parameter- ja session-regressiot sekä Vercel-build PASS. Generoitu editorin selaintesti FAILURE; katalogitesti SKIPPED.
+- Selaintesti suoritti normaalin Playwright-klikkauksen. Pointerdown, pointerup ja click tallentuivat; kohde oli Muokkaa-painikkeen sisäinen SPAN, polku kulki BUTTONin ja `menu-core01-bar`-elementin kautta. Tapahtumia ei merkitty peruutetuiksi.
+- Valikko pysyi suljettuna: `menu-core01-panel.open=false`, `aria-expanded=false`, `#astral-b3-open` jäi piiloon. Muokkaa-painikkeen bounding boxin x-koordinaatti muuttui ennen/jälkeen `-99.7 → 139.3`; syytä ei ole vielä todistettu.
+- Diagnostiikan `AstralMenuCore01.status()`-luku epäonnistui Proxy-invariantin TypeErroriin, joten valikon omistajuustilaa ei saatu. Tämä on diagnostiikkarajoite, ei osoitettu käyttöliittymän juurisyy.
+- Seuraava vaihe: poista virheellinen status-kutsu testistä ja lisää turvallinen havainto painikkeen outerHTML/disabled-tilasta, ancestorien sijainnista ja transformista sekä klikkauskoordinaatista. Selvitä todellinen avauskäsittelijä ja valikkopainikkeen liikkuva layout ennen sovelluskoodin muutosta.
+- B3a/B3b/B3c eivät käynnistyneet. Ei live-kutsua, API-avaimia, mergeä eikä tuotantopromootiota.
 
 ## AI-BRIDGE01E – päivitetty tilanne ja seuraava portti (03.12.2026)
 
