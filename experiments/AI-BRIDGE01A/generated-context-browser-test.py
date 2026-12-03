@@ -1472,7 +1472,6 @@ with sync_playwright() as p:
     page.goto(BASE,wait_until="domcontentloaded")
     page.wait_for_function(READY,timeout=45000)
     before=page.evaluate(SNAPSHOT)
-    edit.tap()
     catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Projekti tunnistettu. Vain luku.')
     assert page.locator('#menu-core01-panel').evaluate('(p) => p.scrollWidth <= p.clientWidth')
