@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { execFile as execFileCb, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFile = promisify(execFileCb);
+const env = { ...process.env };
+for (const key of ['PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD']) {
+  assert.ok(env[key], `missing ${key}; this test requires an isolated PostgreSQL database`);
+}
+const psqlArgs = ['-X', '-v', 'ON_ERROR_STOP=1', '-qAt'];
+function run(sql) {
+  return execFileSync('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8' }).trim();
+}
+async function runAsync(sql) {
+  const { stdout } = await execFile('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8', timeout: 15000 });
+  return stdout.trim();
+}
+
+run(`
+TRUNCATE ai_paid_approvals, ai_cost_quotes, ai_user_budget_caps CASCADE;
+INSERT INTO ai_user_budget_caps(user_id, cap_micros) VALUES ('owner-test', 250000);
+INSERT INTO ai_cost_quotes(quote_id,user_id,action_digest,currency,estimated_cost_micros,created_at,expires_at)
+VALUES ('quote-test','owner-test','sha256:test-action','EUR',120000,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 hour');
+INSERT INTO ai_paid_approvals(
+ approval_id,event_id,user_id,quote_id,action_digest,currency,estimated_cost_micros,user_budget_cap_micros,
+ confirmed,cost_disclosed,cap_disclosed,created_at,expires_at,signature,key_version
+) VALUES
+ ('approval-a','event-a','owner-test','quote-test','sha256:test-action','EUR',120000,250000,true,true,true,clock_timestamp()-interval '30 seconds',clock_timestamp()+interval '1 hour','test-signature-a','test-v1'),
+ ('approval-b','event-b','owner-test','quote-test','sha256:test-action','EUR',120000,250000,true,true,true,clock_timestamp()-interval '15 seconds',clock_timestamp()+interval '1 hour','test-signature-b','test-v1');
+`);
+
+const consume = `SELECT ai_consume_paid_approvals('owner-test','quote-test','sha256:test-action',ARRAY['approval-a','approval-b']);`;
+
+// Force an error while the UPDATE is processing the second row. The SQL statement
+// must roll back the first row too; no partial approval consumption is acceptable.
+run(`
+CREATE OR REPLACE FUNCTION test_fail_second_approval() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NEW.approval_id = 'approval-b' THEN RAISE EXCEPTION 'injected rollback test'; END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER test_fail_second_approval
+ BEFORE UPDATE OF consumed_at ON ai_paid_approvals
+ FOR EACH ROW EXECUTE FUNCTION test_fail_second_approval();
+`);
+let rollbackFailed = false;
+try { run(consume); } catch { rollbackFailed = true; }
+assert.equal(rollbackFailed, true, 'injected second-row failure must abort the consume statement');
+assert.equal(run(`SELECT count(*) FROM ai_paid_approvals WHERE consumed_at IS NOT NULL;`), '0',
+  'rollback must leave both approval rows unused');
+run(`DROP TRIGGER test_fail_second_approval ON ai_paid_approvals; DROP FUNCTION test_fail_second_approval();`);
+console.log('PASS: injected partial-update failure rolls back both approval rows');
+
+// Two independent psql processes race on the same pair. Exactly one can consume it.
+const results = await Promise.all([runAsync(consume), runAsync(consume)]);
+assert.equal(results.filter(x => x === 't').length, 1, `exactly one concurrent request must succeed: ${results}`);
+assert.equal(results.filter(x => x === 'f').length, 1, `the competing request must fail closed: ${results}`);
+assert.equal(run(`SELECT count(*) FROM ai_paid_approvals WHERE consumed_at IS NOT NULL;`), '2',
+  'the winning transaction must consume both approvals');
+assert.equal(run(consume), 'f', 'replay after successful consumption must be rejected');
+assert.equal(run(`SELECT ai_consume_paid_approvals('owner-test','quote-test','sha256:wrong',ARRAY['approval-a','approval-b']);`), 'f',
+  'wrong action digest must be rejected');
+assert.equal(run(`SELECT ai_consume_paid_approvals('owner-test','quote-test','sha256:test-action',ARRAY['approval-a','approval-a']);`), 'f',
+  'duplicate approval IDs must be rejected');
+
+console.log('E4 PostgreSQL integration: two-connection race, one-time consumption, digest binding and full rollback PASS');
