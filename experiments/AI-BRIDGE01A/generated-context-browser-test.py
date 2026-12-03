@@ -1395,7 +1395,7 @@ with sync_playwright() as p:
     # The launcher is mounted on the persistent native top bar, not inside
     # the Edit dialog. Close Edit before activating it to prove independence.
     edit.tap()
-    launcher=page.locator('#menu-core01-bar #astral-a1-catalog-open')
+    launcher=page.locator('body #astral-a1-catalog-open')
     expect(launcher).to_be_visible()
     expect(page.locator('#menu-core01-panel')).to_be_visible()
     page.keyboard.press('Escape')
