@@ -205,3 +205,13 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Neon on alustava Vercel-ympäristöön sopiva ehdokas, mutta sitä ei ole valittu eikä asennettu. Neonin HTTP-kyselypolun transaktiorajoite huomioidaan ennen ajurin hyväksyntää.
 - Tarkempi lähteistetty vaihtoehtoarvio, kustannusrajat ja seuraavan vaiheen hyväksymiskriteerit: `docs/AI-BRIDGE01E-PAID-STORAGE-CONTRACT.md`.
 - Ei tietokannan luontia, riippuvuuksia, salaisuuksia, ympäristömuutoksia, maksuja, live-provideria, mergeä eikä tuotantopromootiota.
+
+
+## E4 PostgreSQL -transaktiotesti (03.12.2026)
+
+- Lisätty toimittajariippumaton PostgreSQL-testiskeema ja atominen kahden hyväksynnän kulutusfunktio: `experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql`.
+- Lisätty kahden erillisen psql-yhteyden kilpailu- ja rollback-integraatiotesti: `experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs`.
+- GitHub Actions käynnistää testejä varten väliaikaisen PostgreSQL 16 -kontin. Tämä ei luo pysyvää tietokantaa tai tuotantoyhteyttä.
+- CI-ajo on käynnissä; hyväksyntää ei merkitä ennen lopullista onnistunutta ajoa.
+- Ei provideria, API-avaimia, maksullisia kutsuja, pysyvää tietokantaa, mergeä eikä tuotantopromootiota.
+- Tietokannan käyttöönotto ja tuotantoroolien oikeudet vaativat myöhemmän erillisen hyväksynnän.
