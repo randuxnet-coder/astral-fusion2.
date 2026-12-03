@@ -7,6 +7,9 @@ on:
     paths:
       - 'experiments/AI-BRIDGE01A/gateway-mock.mjs'
       - 'experiments/AI-BRIDGE01A/gateway-mock-test.mjs'
+      - 'experiments/AI-BRIDGE01A/server-gateway-adapter.mjs'
+      - 'experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs'
+      - 'api/astral-ai-gateway.js'
       - 'experiments/AI-BRIDGE01A/command-admission.mjs'
       - 'experiments/AI-BRIDGE01A/parameter-draft.mjs'
       - 'experiments/AI-BRIDGE01A/native-shape-command.mjs'
@@ -34,10 +37,15 @@ jobs:
         run: |
           node --check experiments/AI-BRIDGE01A/gateway-mock.mjs
           node --check experiments/AI-BRIDGE01A/gateway-mock-test.mjs
+          node --check experiments/AI-BRIDGE01A/server-gateway-adapter.mjs
+          node --check experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
+          node --check api/astral-ai-gateway.js
           node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
           node --check experiments/AI-BRIDGE01A/generated-context-probe.mjs
       - name: Local contract and rejection tests
         run: node experiments/AI-BRIDGE01A/gateway-mock-test.mjs
+      - name: E2 server adapter security regression
+        run: node experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
       - name: Existing admission regression
         run: node experiments/AI-BRIDGE01A/command-admission-test.mjs
       - name: Existing parameter contract regression
