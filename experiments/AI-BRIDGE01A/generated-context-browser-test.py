@@ -162,7 +162,7 @@ def committed_group_trial(page, context):
     source = page.evaluate(source_expr)
     assert source and source["uid"] == page.evaluate(stored)[0]["_b13cUID"], source
     assert source["points"] == page.evaluate(stored)[0]["points"]
-    catalog = page.locator('#astral-a1-catalog-open')
+    catalog = page.locator('#astral-a1-catalog-menu-open')
     line_action = page.locator('#astral-a2-from-line')
     baseline = page.evaluate(SNAPSHOT)
     for save_line in [False, True]:
@@ -263,7 +263,7 @@ def committed_group_trial(page, context):
     assert page.evaluate(stored)==after and page.evaluate(receipts)==accepted
     def open_tool():
         edit.click()
-        page.locator('#astral-a1-catalog-open').click()
+        page.locator('#astral-a1-catalog-menu-open').click()
         page.locator('#astral-a2-create').click()
     open_tool()
     picks=page.locator('#astral-a2-captures button')
@@ -1041,7 +1041,7 @@ def ai_trial(page):
 
 def assembly_trial(page, context):
     edit=page.locator('#menu-core01-bar [data-root="edit"]')
-    catalog=page.locator('#astral-a1-catalog-open')
+    catalog=page.locator('#astral-a1-catalog-menu-open')
     def command(name):
         edit.click()
         page.locator('[data-command="edit.' + name + '"]').click()
@@ -1205,8 +1205,9 @@ def assembly_trial(page, context):
 
 
 def library_trial(page):
-    catalog=page.locator('#astral-a1-catalog-open')
+    catalog=page.locator('#astral-a1-catalog-menu-open')
     def open_catalog():
+        page.locator('#menu-core01-bar [data-root="edit"]').click()
         catalog.click()
     label='Paikallinen viivatyökalu'
     open_catalog()
@@ -1387,48 +1388,42 @@ with sync_playwright() as p:
     page.goto(BASE,wait_until="domcontentloaded")
     page.wait_for_function(READY,timeout=45000)
     if "--launcher-only" in sys.argv:
-        def independent_launcher_check(page):
-            catalog=page.locator('#astral-a1-catalog-open')
+        def restored_menu_shortcut_check(page):
+            assert page.locator('#astral-a1-catalog-open').count()==0
+            assert page.locator('#astral-a1-catalog-menu-open').count()==0
+            page.locator('#menu-core01-bar [data-root="edit"]').click()
+            catalog=page.locator('#astral-a1-catalog-menu-open')
             expect(catalog).to_be_visible()
-            expect(catalog).to_have_attribute('data-catalog-placement','center-screen')
-            center=catalog.bounding_box()
-            viewport=page.viewport_size
-            assert abs((center['x']+center['width']/2)-viewport['width']/2)<2
-            assert abs((center['y']+center['height']/2)-viewport['height']/2)<2
-            assert page.locator('dialog[open]').count()==0
-            assert page.evaluate("""() => [...document.querySelectorAll('[id^="menu-core"][id$="-panel"]')].every(e => e.hidden || getComputedStyle(e).display === 'none')""")
+            expect(catalog).to_have_count(1)
             catalog.tap()
             expect(page.locator('#astral-a1-catalog-dialog[open]')).to_have_count(1)
             expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
             expect(page.locator('#astral-a1-catalog-rows button')).to_have_count(50)
-            assert page.evaluate("""() => [...document.querySelectorAll('[id^="menu-core"][id$="-panel"]')].every(e => e.hidden || getComputedStyle(e).display === 'none')""")
             page.locator('#astral-a1-catalog-back').tap()
             expect(page.locator('#astral-a1-catalog-dialog[open]')).to_have_count(0)
             expect(catalog).to_be_visible()
-        independent_launcher_check(page)
+            assert page.locator('#astral-a1-catalog-open').count()==0
+        restored_menu_shortcut_check(page)
         context.close()
         landscape=browser.new_context(viewport={"width":800,"height":360},is_mobile=True,has_touch=True,locale="fi-FI",service_workers="block")
         landscape.route("**/*",asset)
         landscape_page=landscape.new_page()
         landscape_page.goto(BASE,wait_until="domcontentloaded")
         landscape_page.wait_for_function(READY,timeout=45000)
-        independent_launcher_check(landscape_page)
+        restored_menu_shortcut_check(landscape_page)
         landscape.close()
         browser.close()
-        print("Independent centered catalog launcher: portrait + landscape, all native menu panels closed PASS",flush=True)
+        print("Restored original Edit-header catalog shortcut: portrait + landscape, no duplicate center launcher PASS",flush=True)
         raise SystemExit(0)
     assert page.evaluate("typeof window.AstralProjectLibraryD16ZK.aiA1TestScope==='undefined'")
     empty=page.evaluate(READ)
     assert empty["reason"]=="project-unavailable" and not empty["executionEnabled"],empty
-    catalog = page.locator('#astral-a1-catalog-open')
+    page.locator('#menu-core01-bar [data-root="edit"]').click()
+    catalog = page.locator('#astral-a1-catalog-menu-open')
     search = page.locator('#astral-a1-catalog-search')
-    # The launcher is a large, centered entry point; no Edit-menu dependency.
     expect(catalog).to_be_visible()
-    expect(catalog).to_have_attribute('data-catalog-placement','center-screen')
-    center=catalog.bounding_box()
-    viewport=page.viewport_size
-    assert abs((center['x']+center['width']/2)-viewport['width']/2)<2
-    assert abs((center['y']+center['height']/2)-viewport['height']/2)<2
+    expect(catalog).to_have_count(1)
+    assert page.locator('#astral-a1-catalog-open').count()==0
     catalog.tap()
     expect(page.locator('#astral-a1-catalog-status')).to_have_text('Ei aktiivista projektia.')
     expect(page.locator('#astral-a2-create')).to_have_count(0)
@@ -1558,7 +1553,7 @@ with sync_playwright() as p:
     page.wait_for_function("typeof window.AstralProjectLibraryD16ZK?.readAIContext==='function'",timeout=45000)
     blocked=page.evaluate(READ)
     assert blocked["reason"]=="workspace-unavailable" and not blocked["executionEnabled"],blocked
-    assert page.locator('#astral-a1-catalog-open').count()==0
+    assert page.locator('#astral-a1-catalog-menu-open').count()==0
     assert page.locator('#astral-a2-ai-example').count()==0
     print("Native demo scope blocked PASS",flush=True)
     demo.close()
