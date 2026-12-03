@@ -32,6 +32,15 @@ assert.equal(result.ok,true);
 assert.equal(result.executionEnabled,false);
 assert.equal(providerCalls,1);
 assert.equal(contextReads,2);
+const forgedRaw=JSON.stringify({...JSON.parse(raw),context:{project:'project-attacker',
+ revision:'native-packet-1:'+'b'.repeat(64)}});
+const callsBeforeForgery=providerCalls;
+assert.equal((await open.respond(forgedRaw,{consent:true})).reason,'request-context');
+assert.equal(providerCalls,callsBeforeForgery);
+const noRevision=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},
+ resolveContext:async()=>({ok:true,executionEnabled:false,project:'project-a',revision:null}),provider});
+assert.equal((await noRevision.respond(raw,{consent:true})).reason,'request-context');
+assert.equal(providerCalls,callsBeforeForgery);
 assert.equal((await open.respond('x'.repeat(4097),{consent:true})).reason,'request-size');
 assert.equal(providerCalls,1);
 const noProvider=createServerGateway({env:{ASTRAL_AI_GATEWAY_ENABLED:'true',ASTRAL_AI_LIVE_APPROVED:'true'},resolveContext});
