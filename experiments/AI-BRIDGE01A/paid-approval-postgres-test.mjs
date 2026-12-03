@@ -14,14 +14,19 @@ function run(sql) {
 }
 const runtimePassword = randomBytes(24).toString('hex');
 const migratorPassword = randomBytes(24).toString('hex');
-run(`ALTER ROLE astral_e4_runtime PASSWORD '${runtimePassword}'; ALTER ROLE astral_e4_migrator PASSWORD '${migratorPassword}';`);
+const issuerPassword = randomBytes(24).toString('hex');
+run(`ALTER ROLE astral_e4_runtime PASSWORD '${runtimePassword}'; ALTER ROLE astral_e4_migrator PASSWORD '${migratorPassword}'; ALTER ROLE astral_e4_issuer PASSWORD '${issuerPassword}';`);
 const runtimeEnv = { ...env, PGUSER: 'astral_e4_runtime', PGPASSWORD: runtimePassword };
 const migratorEnv = { ...env, PGUSER: 'astral_e4_migrator', PGPASSWORD: migratorPassword };
+const issuerEnv = { ...env, PGUSER: 'astral_e4_issuer', PGPASSWORD: issuerPassword };
 function runAsRuntime(sql) {
   return execFileSync('psql', [...psqlArgs, '-c', sql], { env: runtimeEnv, encoding: 'utf8' }).trim();
 }
 function runAsMigrator(sql) {
   return execFileSync('psql', [...psqlArgs, '-c', sql], { env: migratorEnv, encoding: 'utf8' }).trim();
+}
+function runAsIssuer(sql) {
+  return execFileSync('psql', [...psqlArgs, '-c', sql], { env: issuerEnv, encoding: 'utf8' }).trim();
 }
 async function runAsync(sql) {
   const { stdout } = await execFile('psql', [...psqlArgs, '-c', sql], { env, encoding: 'utf8', timeout: 15000 });
@@ -77,6 +82,8 @@ SELECT (
     FROM pg_roles WHERE rolname='astral_e4_runtime')
  AND (SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls
     FROM pg_roles WHERE rolname='astral_e4_migrator')
+ AND (SELECT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls
+    FROM pg_roles WHERE rolname='astral_e4_issuer')
  AND pg_has_role('astral_e4_migrator','astral_e4_owner','MEMBER')
  AND NOT pg_has_role('astral_e4_migrator','astral_e4_owner','USAGE')
  AND NOT pg_has_role('astral_e4_runtime','astral_e4_owner','MEMBER')
@@ -92,6 +99,13 @@ SELECT (
  AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','SELECT')
  AND NOT has_table_privilege('astral_e4_migrator','public.ai_paid_approvals','UPDATE')
  AND NOT has_function_privilege('astral_e4_migrator','public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
+ AND has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','INSERT')
+ AND NOT has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','SELECT')
+ AND NOT has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','UPDATE')
+ AND NOT has_table_privilege('astral_e4_issuer','public.ai_paid_approvals','DELETE')
+ AND NOT has_table_privilege('astral_e4_issuer','public.ai_cost_quotes','INSERT')
+ AND NOT has_table_privilege('astral_e4_issuer','public.ai_user_budget_caps','UPDATE')
+ AND NOT has_function_privilege('astral_e4_issuer','public.ai_consume_paid_approvals(text,text,text,text[])','EXECUTE')
  AND has_schema_privilege('astral_e4_owner','public','CREATE')
  AND NOT has_schema_privilege('astral_e4_runtime','public','CREATE')
  AND NOT has_schema_privilege('astral_e4_migrator','public','CREATE')
@@ -126,6 +140,23 @@ assert.equal(runAsMigrator(`SET ROLE astral_e4_owner; CREATE TABLE public.migrat
 assert.throws(() => runAsMigrator(`SET ROLE astral_e4_runtime;`),
   'migrator must not assume runtime role');
 console.log('PASS: migrator must explicitly SET ROLE to perform owner DDL; role boundaries remain separate');
+
+// The issuer has a separate authenticated login and may append one approval,
+// but cannot inspect or mutate existing records or invoke the consume function.
+runAsIssuer(`INSERT INTO public.ai_paid_approvals(
+ approval_id,event_id,user_id,quote_id,action_digest,currency,estimated_cost_micros,user_budget_cap_micros,
+ confirmed,cost_disclosed,cap_disclosed,created_at,expires_at,signature,key_version
+) VALUES ('issuer-approval','issuer-event','owner-test','quote-test','sha256:test-action','EUR',120000,250000,
+ true,true,true,clock_timestamp(),clock_timestamp()+interval '1 hour','issuer-signature','test-v1');`);
+assert.throws(() => runAsIssuer(`UPDATE public.ai_paid_approvals SET consumed_at=clock_timestamp() WHERE approval_id='issuer-approval';`),
+  'issuer must not update appended approvals');
+assert.throws(() => runAsIssuer(`DELETE FROM public.ai_paid_approvals WHERE approval_id='issuer-approval';`),
+  'issuer must not delete appended approvals');
+assert.throws(() => runAsIssuer(`SELECT * FROM public.ai_paid_approvals;`),
+  'issuer must not read approval records');
+assert.throws(() => runAsIssuer(`SELECT public.ai_consume_paid_approvals('owner-test','quote-test','sha256:test-action',ARRAY['approval-a','approval-b']);`),
+  'issuer must not consume approvals');
+console.log('PASS: approval issuer can INSERT only; SELECT, UPDATE, DELETE and consume are denied');
 
 // Force an error while the UPDATE is processing the second row. The SQL statement
 // must roll back the first row too; no partial approval consumption is acceptable.
