@@ -1,6 +1,6 @@
 # AI-BRIDGE01E – AI Gateway -sovittimen rajaus
 
-Tila: E1-PAIKALLINEN MOCK + PERUUTUSSUOJA TOTEUTETTU · CI SUCCESS (#15) · E2/E3 AVOIN
+Tila: E1-PAIKALLINEN MOCK + PERUUTUSSUOJA TOTEUTETTU · E2 SULJETTU PALVELINRAJA TOTEUTETTU · E2 CI VARMENNUS KÄYNNISSÄ · E3 AVOIN
 Päivä: 03.12.2026
 Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
 Työhaara: `experiments/ai-bridge01e-gateway-mock`
@@ -98,3 +98,13 @@ E1:n sopimus ja mock on toteutettu erilliseen työhaaraan, deterministiset ja hy
 - Actions [#116](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47193623112), haaran HEAD `bf46446ac9c68ecb80a16585522bb252a92cce62`: koko job SUCCESS. Generoidun editorin selainkoe suoritti myös B3a (peruutus ensimmäisen revisionluvun aikana), B3b (peruutus gatewayn toisen kontekstintarkistuksen aikana) ja B3c (projektinvaihto odottavan pyynnön aikana); lisäksi kuution esikatselu, natiivi hyväksyntä, tallennusvirheen käsittely, atominen Undo/Redo ja C-vaiheen paikallinen tallennus/uudelleenavaus tarkistettiin.
 - Valikkodiagnostiikan koe ei enää estä eikä epäonnistu tässä ajossa. Aiempi non-blocking-asetus säilyy varmistuksena.
 - Tulos nostaa B3a/B3b/B3c:n CI-selaintestin osalta PASS-tilaan. Se ei korvaa fyysisen puhelimen eikä manuaalisen pysty-/vaakanäkymän QA:ta. Live-Gateway, API-avaimet, kustannukset, merge ja tuotantopromootio pysyvät suljettuina.
+
+
+## E2 – suljettu palvelinsovittimen rajapinta (03.12.2026)
+
+- Lisätty `experiments/AI-BRIDGE01A/server-gateway-adapter.mjs`: palvelinpuolen sovitin validoi rajatun E1-pyynnön, vaatii kaksi erillistä palvelinympäristön lupaehtoa (`ASTRAL_AI_GATEWAY_ENABLED=true` ja `ASTRAL_AI_LIVE_APPROVED=true)) sekä pyyntökohtaisen `consent: true) -hyväksynnän. Se lukee projektikontekstin palvelinresolverilta, tarkistaa revision uudelleen vastauksen jälkeen, rajoittaa aikakatkaisun 100–5000 ms:iin, välittää peruutuksen ja kirjaa virheistä vain pyyntötunnisteen ja virhekoodin.
+- Sovittimen tämänhetkinen vastaussopimus hyväksyy vain paikallisen, nollakustannuksisen mock-vastauksen (`externalCalls=0`, `costMicros=0)). Tämä ei vielä ole ulkoisen mallin integraatio eikä salli verkkokutsuja.
+- Lisätty `api/astral-ai-gateway.js`. Vercel-reitti on tarkoituksella suljettu: siinä ei ole provideria eikä palvelinpuolista projektinrevision resolveria. Se palauttaa oletuksena 503 eikä voi tehdä AI-kutsua, vaikka asiakkaalta tulisi hyväksyntäotsake. Lisäksi reitti rajaa POST-metodin, JSON-sisällön, 4096 merkin pyynnön, no-store-vastaukset ja turvallisuusotsakkeet.
+- Testit `server-gateway-adapter-test.mjs` kattavat oletussulun, kaksi ympäristöporttia, pyyntökohtaisen hyväksynnän, virheellisen/ylikokoisen pyynnön, providerin puuttumisen, kontekstin vaihtumisen, aikakatkaisun, peruutuksen, metadataan rajatun lokituksen sekä HTTP-reitin 405/413/415/503-vastaukset.
+- CI lisätty workflow'hun: sovittimen, testin ja API-reitin syntaksitarkistus sekä E2-turvallisuusregressio. Actions #117 ja #118 ovat tämän dokumentin päivityshetkellä käynnissä; hyväksyntää ei merkitä ennen koko ajon valmistumista.
+- Ei API-avaimia, SDK:ta, ulkoista verkkopyyntöä, kustannusta, provider-konfiguraatiota eikä tuotantopromootiota. E2:n jatko edellyttää erikseen hyväksyttyä palvelinpuolista projektikontekstin lähdettä ja varsinaista provider-sopimusta ennen live-integraation suunnittelua.
