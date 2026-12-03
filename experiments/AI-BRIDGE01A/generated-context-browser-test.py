@@ -489,7 +489,12 @@ def cube_command_trial(page, context):
     def draft():
         example.click()
         expect(status).to_contain_text('Luonnos valmis')
-        return field.input_value()
+        raw=field.input_value()
+        packet=json.loads(raw)
+        assert packet['revision'].startswith('native-packet-1:')
+        assert packet['steps'][0]['operation']=='shape.create' and packet['steps'][0]['params']=={'kind':'cube'}
+        assert packet['steps'][0]['id']=='local-mock'
+        return raw
     def show():
         preview.click()
         expect(status).to_contain_text('Kuutio näkyy 3D-esikatseluna')
