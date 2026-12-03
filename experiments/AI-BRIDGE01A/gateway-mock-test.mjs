@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createLocalGateway,gatewaySchemas,validateGatewayRequest,validateGatewayResponse} from './gateway-mock.mjs';
+import {createCommandAdmission} from './command-admission.mjs';
 let context={ok:true,executionEnabled:false,project:'project-a',revision:7};
 const gateway=createLocalGateway({readContext:()=>context});
 const request={schema:gatewaySchemas.request,requestId:'request-0001',task:'create-primitive',
@@ -47,7 +48,7 @@ for(const next of [
 }
 context={ok:true,executionEnabled:false,project:'project-a',revision:7};
 const req=validateGatewayRequest(raw,context);
-const admission={inspect:()=>({ok:true,step:{id:'x',operation:'shape.create',params:{kind:'cube'}}})};
+const admission=createCommandAdmission(()=>context);
 const response={schema:gatewaySchemas.response,requestId:req.requestId,status:'proposed',
  proposals:[{draft:{schema:gatewaySchemas.draft,project:'project-a',revision:7,
  steps:[{id:'x',operation:'shape.create',dependsOn:[],params:{kind:'cube'}}]},
