@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.60 · 03.12.2026
+Versio 3.61 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 
@@ -764,3 +764,11 @@ Tämä on AI-BRIDGE01:n myöhempi kehitysvaihe, eikä se saa viivästyttää nyk
 - Testit kattavat peruutuksen ennen ensimmäistä työtilalukua, toisen työtilatarkistuksen aikana sekä valmiiksi peruutetun pyynnön.
 - GitHub Actions [ajo #15](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47051558978) SUCCESS, SHA `53f98d5ba2665b36430d7643342ad1f4fdd2a256`: syntaksi, mock/peruutustestit, admission-, parameter- ja session-regressiot, Vercel-build sekä kaksi selaintestiä PASS.
 - Seuraava vaihe: Undo/Redo sekä paikallisen tallennuksen ja uudelleenavauksen eristystestit. Fyysinen puhelin ja manuaalinen pysty-/vaakatestaus ovat edelleen avoinna. Ei live-kutsua, mergeä eikä tuotantopromootiota.
+
+
+### E-vaiheen tarkistuspiste 4 – natiivi Undo/Redo ja paikallinen palautus (03.12.2026)
+
+- Actions #15:n generoitu editorin selaintesti todentaa B3-kuution hyväksytyn natiivin komennon yhtenä atomisena Undo/Redo-askeleena. Peruutettu, vanhentunut tai tallennusvirheeseen päätyvä ehdotus ei muuta geometriaa eikä komentohistoriaa.
+- Sama testiajo todentaa paikallisen projektiversion tallennuksen, sulkemisen, uudelleenavauksen ja XYZ-geometrian palautumisen sekä erillisten versioiden säilymisen.
+- Varmennus: [Actions #15](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47051558978), SHA `53f98d5ba2665b36430d7643342ad1f4fdd2a256`, kaikki vaiheet PASS. Tämä on automatisoitu Chromium-selaintesti emuloidussa mobiilinäkymässä, ei fyysisen puhelimen hyväksyntä.
+- Seuraava avoin testi: natiivin käyttöliittymän odottavan pyynnön peruutus ja projektinvaihto päästä päähän. Manuaalinen pysty-/vaakatestaus ja fyysinen puhelin jäävät avoimiksi. Ei live-kutsua, mergeä eikä tuotantopromootiota.
