@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.59 · 03.12.2026
+Versio 3.60 · 03.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 
@@ -755,3 +755,12 @@ Tämä on AI-BRIDGE01:n myöhempi kehitysvaihe, eikä se saa viivästyttää nyk
 - Jatkokehitys: palveluntarjoajan vaihdettavuus, usean palvelun vertailu vain maksuttomuusrajan puitteissa, pyyntöjen esikatselu, vastausten turvallinen muunnos natiiveiksi XYZ-ehdotuksiksi, hyväksy/peruuta, Kumoa/Toista sekä käyttäjän hallitsema paikallinen historia. AI ei saa ohittaa natiiveja käyttöoikeus- tai vahvistusrajoja.
 - Julkaisu: LIVE-CALLS01 ei sisälly nykyiseen julkaisuun. Se toteutetaan vasta nykyisen julkaisutyön jälkeen omana hyväksyttävänä kehitysvaiheenaan. Tuotantoon vienti vaatii aina tarkan SHA:n erillisen hyväksynnän.
 
+
+
+### E-vaiheen tarkistuspiste 3 – peruutus ja työtilan toimitusvarmistus (03.12.2026)
+
+- Paikalliseen mock-gatewayhin lisättiin AbortSignal-peruutus. Käyttöliittymän Peruuta- ja syötteen muutos -polut keskeyttävät odottavan ehdotuksen.
+- Työtilan projektitunnus ja SHA-256-revisio tarkistetaan uudelleen juuri ennen ehdotuksen näyttämistä. Vanhan työtilan ehdotus hylätään.
+- Testit kattavat peruutuksen ennen ensimmäistä työtilalukua, toisen työtilatarkistuksen aikana sekä valmiiksi peruutetun pyynnön.
+- GitHub Actions [ajo #15](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47051558978) SUCCESS, SHA `53f98d5ba2665b36430d7643342ad1f4fdd2a256`: syntaksi, mock/peruutustestit, admission-, parameter- ja session-regressiot, Vercel-build sekä kaksi selaintestiä PASS.
+- Seuraava vaihe: Undo/Redo sekä paikallisen tallennuksen ja uudelleenavauksen eristystestit. Fyysinen puhelin ja manuaalinen pysty-/vaakatestaus ovat edelleen avoinna. Ei live-kutsua, mergeä eikä tuotantopromootiota.
