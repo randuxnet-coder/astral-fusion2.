@@ -15,3 +15,8 @@ edellytä verkkopyyntöä, kun tiedosto tuodaan.
 
 Luo täsmälleen sama tiedosto: `node experiments/AI-BRIDGE01A/seagull-fixture.mjs`.
 Tämä on paikallinen testiaineisto, ei päähaaran tai tuotannon julkaisu.
+
+
+## Tuotantolähteeseen integroinnin rajaus – 03.12.2026
+
+Tämä koe on siirretty erilliseen integraatiohaaraan, joka perustuu varmennettuun ALFA-lähteeseen 7d0079f70685d897c2008c89d3cbcb1a8e18966c. Tuotannon RECOVERY410-rakennusvaihe ja reittisäännöt säilytetään; AI-editorin rakennuskytkentä suoritetaan vasta niiden jälkeen. Lokki on edelleen paikallinen testiaineisto, ei ulkoiselta AI-palvelulta saatu tulos. Tämä dokumenttimerkintä ei julkaise eikä promotoi tuotantoa.
