@@ -278,3 +278,13 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Migraattori ei voi tehdä DDL:ää suoraan, mutta voi tehdä sen eksplisiittisesti owner-rooliin vaihtamisen jälkeen. Testi käyttää vain väliaikaista CI-PostgreSQL-palvelua ja satunnaisia testiaikaisia salasanoja.
 - Tämä vahvistaa testimallin oikeusrajat, ei tuotantotietokannan provisioningia, salaisuuksien hallintaa, sovelluspalvelimen käyttäjäsidontaa tai tuotantoympäristön asetuksia. API-reitti pysyy suljettuna.
 - Ei pysyvää tietokantaa, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+### Erillinen hyväksyntöjen kirjoittajarooli ja sarakekohtaiset oikeudet – Actions #162/#165 (04.12.2026)
+
+- CI-skeemaan lisättiin erillinen `astral_e4_issuer`-kirjautumisrooli. Se ei ole superuser eikä sillä ole tietokannan/roolien hallintaoikeuksia. Sille myönnetään vain skeeman USAGE ja sarakekohtainen INSERT hyväksyntärivin allekirjoitettuihin sisältökenttiin; `consumed_at` jää pois.
+- Rooli ei saa SELECT-, UPDATE- tai DELETE-oikeuksia hyväksyntätauluun, kirjoitusoikeuksia quote- tai kulukattotauluihin eikä EXECUTE-oikeutta kulutusfunktioon. Testi kirjautuu issuer-roolilla erilliseen PostgreSQL-yhteyteen, varmistaa sallitun INSERTin ja tarkistaa kielletyt operaatiot sekä yrityksen asettaa `consumed_at` jo INSERTissä.
+- Actions [#162](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47213412717) varmisti issuer-roolin perusrajauksen. Tiukennettu sarakekohtainen oikeustesti epäonnistui ensin (#163); korjauksessa lisättiin skeeman USAGE ja tarkemmat ACL-diagnostiikat.
+- Actions [#165](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214052449) valmistui kokonaan SUCCESS-tilaan. Kaikki 17 päävaihetta onnistuivat, mukaan lukien PostgreSQL-rooli- ja transaktiotesti, editorin build, generoitu editorin selainregressio ja katalogin selainregressio.
+- Tärkeä rajaus: PostgreSQL ei itse tarkista HMAC-allekirjoitusta. Luotetun palvelinpuolisen issuer-palvelun on tarkistettava allekirjoitus ja avainversio ennen INSERTiä. Issuer-tunnusta ei saa koskaan antaa selaimelle. Tätä palvelinpolkua ei ole vielä kytketty API-reittiin.
+- Tämä on eristetyn CI:n PostgreSQL 16 -testimalli, ei tuotantotietokannan käyttöönotto. Ei pysyvää tietokantaa, API-avaimia, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
