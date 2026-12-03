@@ -154,3 +154,14 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 4. Live-kutsut, avaimet, SDK/provider-asetukset, kustannukset, merge ja tuotantopromootio pysyvät suljettuina, kunnes niihin annetaan erillinen lupa.
 
 **Johtopäätös:** paikallinen AI-ehdotus → natiivi esikatselu → käyttäjän vahvistus → Astralin tallennus/Undo/Redo -ketju on toteutettu ja CI:ssä varmennettu. Seuraava tekninen työ on turvallisen palvelinkontekstin ja provider-sopimuksen suunnittelu; live-kytkentää ei tehdä tämän hyväksynnän perusteella.
+
+
+## E4 – maksullisen toiminnon kaksinkertainen hyväksyntä ja maksuraja (03.12.2026)
+
+- Lisätty erillinen, fail-closed käytäntömoduuli `paid-action-authorization.mjs`. Se ei ole kytketty API-reittiin eikä providerille; se ei voi käynnistää maksua.
+- Maksullisen toiminnon hyväksyntä edellyttää kahta erillistä palvelimelta haettua hyväksyntätietuetta. Tietueiden on oltava eri hyväksyntä- ja tapahtumatunnisteilla, saman tunnistetun käyttäjän, saman toiminnon tiivisteen ja saman kustannustarjouksen mukaisia sekä järjestyksessä vahvistettuja.
+- Molempien tietueiden allekirjoitukset tarkistetaan erillisellä palvelinpuolen verifier-funktiolla. Puuttuva tallennus, verifier, virheellinen allekirjoitus tai muu epäselvä tieto hylkää pyynnön.
+- Kustannusraja tulee palvelimen käyttäjäkohtaisesta asetuksesta, ei luoteta pyynnön mukana saapuvaan rajaan. Arvio ja raja ovat kokonaislukuisia mikro-euroja (EUR); arvio ei saa ylittää rajaa. Vahvistukset sidotaan täsmälleen samaan kustannusarvioon, rajaan, toiminnon tiivisteeseen ja tarjous-ID:hen.
+- Lisätty testit erillisille vahvistuksille, käyttäjä-/toimintosidonnalle, allekirjoituksen epäonnistumiselle, kustannusrajan ylitykselle, valuuttapoikkeamalle ja puuttuvalle palvelinpuolen hyväksyntäverifioinnille.
+- **Rajaus:** tämä on hyväksyntäpolitiikan koodattu vartija, ei vielä valmis maksujärjestelmä. Tarvitaan palvelinpuolinen hyväksyntätietueiden tallennus, allekirjoitusavainten hallinta, käyttäjän maksurajan hallittu tallennus sekä käyttöliittymä, joka näyttää euromääräisen arvion ja pyytää vahvistukset erillisinä vaiheina. Moduulia ei saa kytkeä maksulliseen provider-kutsuun ennen näiden toteutusta ja erillistä lupaa.
+- API-reitti pysyy suljettuna. Ei live-provideria, avaimia, ulkoisia kutsuja, maksuja, mergeä eikä tuotantopromootiota.
