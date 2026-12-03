@@ -7,7 +7,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
  const working={name:initial?.name||'',steps:[...(initial?.steps||[])]};
  const history=[];
  const checkpoint=()=>{
-  history.push(JSON.stringify({name:name.value,steps:working.steps}));
+  history.push(JSON.stringify({name:working.name,steps:working.steps}));
   if(history.length>50)history.shift();
   undo.disabled=history.length===0;
  };
@@ -163,7 +163,7 @@ export function renderToolEditor({list,el,button,tr,language,tools,available,ini
   if(retained.length!==working.steps.length){checkpoint();working.steps=retained;}
   refresh();
  });
- name.oninput=refresh;
+ name.oninput=()=>{if(name.value!==working.name){checkpoint();working.name=name.value;}refresh();};
  list.replaceChildren(title,el('p',null,revisionMode?
   tr('Muokkaa kirjaston työkalua. Tallennus säilyttää aiemmat versiot.','Edit the library tool. Saving keeps previous versions.'):
   tr('Järjestä työvaiheet. Määrittely säilyy tämän sivun istunnossa.','Arrange the steps. The definition stays in this page session.')),
