@@ -1,6 +1,6 @@
 # AI-BRIDGE01E – AI Gateway -sovittimen rajaus
 
-Tila: E1-PAIKALLINEN MOCK VARMENNETTU · E2 SULJETTU PALVELINRAJA VARMENNETTU · E3 JATKUU
+Tila: E1-PAIKALLINEN MOCK VARMENNETTU · E2 SULJETTU PALVELINRAJA VARMENNETTU · E3 CI-VARMENNETTU · E4 MAKSUTURVAVARTI CI-VARMENNETTU (DORMANTTI)
 Päivä: 03.12.2026
 Perusta: `release/ai-bridge01a-integration` / `0523b5ccb5a0fdf6a71f0b160d9902bdf7fe3e04`
 Työhaara: `experiments/ai-bridge01e-menu-diagnostics02`
@@ -165,3 +165,14 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Lisätty testit erillisille vahvistuksille, käyttäjä-/toimintosidonnalle, allekirjoituksen epäonnistumiselle, kustannusrajan ylitykselle, valuuttapoikkeamalle ja puuttuvalle palvelinpuolen hyväksyntäverifioinnille.
 - **Rajaus:** tämä on hyväksyntäpolitiikan koodattu vartija, ei vielä valmis maksujärjestelmä. Tarvitaan palvelinpuolinen hyväksyntätietueiden tallennus, allekirjoitusavainten hallinta, käyttäjän maksurajan hallittu tallennus sekä käyttöliittymä, joka näyttää euromääräisen arvion ja pyytää vahvistukset erillisinä vaiheina. Moduulia ei saa kytkeä maksulliseen provider-kutsuun ennen näiden toteutusta ja erillistä lupaa.
 - API-reitti pysyy suljettuna. Ei live-provideria, avaimia, ulkoisia kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+### E4 CI -lopputulos (03.12.2026)
+
+- GitHub Actions [ajo #47202037120](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47202037120), HEAD `139b910dadbbb37d0ab54a9e23a9091150a2a2d4`: koko `local-mock`-job SUCCESS.
+- Kaikki 14 varsinaista vaihetta onnistuivat: syntaksitarkistus, paikalliset sopimus-/hylkäystestit, E2-palvelinsovittimen turvallisuusregressio, E4-maksutoiminnon hyväksyntäpolitiikan regressio, admission-, parameter- ja session-regressiot, selaintestien riippuvuuksien asennus, natiivieditorin koonti, generoitu editorin selainregressio sekä katalogin selainregressio. Myös jobin siivous ja päättäminen onnistuivat.
+- E4:n hyväksyntäpolitiikan testit ovat siis CI:ssä PASS. Tämä vahvistaa vain dormantin politiikkamoduulin testit; se ei tarkoita maksutoiminnon käyttöönottoa.
+- Maksuvartija ei ole kytketty API-reittiin tai provider-kutsuun. API-reitti on edelleen oletusarvoisesti suljettu eikä käytössä ole provideria, avaimia, ulkoisia kutsuja tai maksupolkua.
+- Avoinna ennen mitään mahdollista maksullista toimintoa: palvelinpuolinen hyväksyntätietueiden pysyvä tallennus, allekirjoitusavainten turvallinen hallinta, palvelimella hallittu euromääräinen maksuraja, kustannusarvion muodostus ja näyttö sekä kaksi erillistä, toisistaan riippumatonta vahvistusvaihetta. Tavallinen AI:n käyttöhyväksyntä ei ole maksulupa.
+- Omistajankin maksullinen toiminto edellyttää kahta erillistä nimenomaista vahvistusta kustannusarvion ja käyttäjän asettaman maksurajan näyttämisen jälkeen. Jos maksuton suoritus ei ole mahdollinen eikä erillistä maksulupaa ole, toiminto pysähtyy.
+- Ei mergeä, tuotantopromootiota, live-kutsua, API-avaimia eikä maksuja.
