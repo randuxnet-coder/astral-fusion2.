@@ -472,36 +472,77 @@ def cube_command_trial(page, context):
     def open_trial():
         open_button=page.locator('#astral-b3-open')
         if not open_button.is_visible():
-            edit_state=page.evaluate("""() => {
-              const ids=['menu-core01-bar','menu-core01-panel','menu-core01-actions','astral-b3-open'];
-              const describe=id=>{
-                const e=document.getElementById(id);
+            before=page.evaluate("""() => {
+              const describe=e=>{
                 if(!e)return null;
                 const s=getComputedStyle(e),r=e.getBoundingClientRect();
-                const chain=[];
-                for(let n=e;n&&chain.length<7;n=n.parentElement){
-                  const cs=getComputedStyle(n),b=n.getBoundingClientRect();
-                  chain.push({tag:n.tagName,id:n.id,cls:String(n.className||'').slice(0,120),
-                    hidden:n.hidden,display:cs.display,visibility:cs.visibility,opacity:cs.opacity,
-                    rect:[b.x,b.y,b.width,b.height],ariaHidden:n.getAttribute('aria-hidden')});
-                }
-                return {html:e.outerHTML.slice(0,1400),display:s.display,visibility:s.visibility,
-                  rect:[r.x,r.y,r.width,r.height],chain};
+                return {tag:e.tagName,id:e.id,cls:String(e.className||'').slice(0,120),
+                  open:('open' in e)?e.open:null,openAttr:e.hasAttribute('open'),
+                  ariaExpanded:e.getAttribute('aria-expanded'),ariaHidden:e.getAttribute('aria-hidden'),
+                  hidden:e.hidden,display:s.display,visibility:s.visibility,opacity:s.opacity,
+                  rect:[r.x,r.y,r.width,r.height]};
               };
-              const roots=Array.from(document.querySelectorAll('#menu-core01-bar [data-root]'))
-                .map(e=>({root:e.dataset.root,html:e.outerHTML.slice(0,350)}));
-              return {panel:describe('menu-core01-panel'),bar:describe('menu-core01-bar'),
-                actions:describe('menu-core01-actions'),button:describe('astral-b3-open'),roots};
+              let owner=null,ownerError=null;
+              try{owner=window.AstralMenuCore01?.status?.()??null;}catch(e){ownerError=String(e);}
+              return {
+                dialogs:Array.from(document.querySelectorAll('dialog')).map(describe),
+                root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
+                panel:describe(document.getElementById('menu-core01-panel')),
+                button:describe(document.getElementById('astral-b3-open')),
+                owner,ownerError
+              };
             }""")
-            print('B3 OPEN DIAGNOSTIC '+json.dumps(edit_state,ensure_ascii=False),flush=True)
-            edit.click()
-            if not open_button.is_visible():
-                edit_state=page.evaluate("""() => ({
-                  panel:(()=>{const e=document.getElementById('menu-core01-panel');return e?e.outerHTML.slice(0,5000):null;})(),
-                  button:(()=>{const e=document.getElementById('astral-b3-open');return e?e.outerHTML:null;})(),
-                  roots:Array.from(document.querySelectorAll('#menu-core01-bar [data-root]')).map(e=>({root:e.dataset.root,html:e.outerHTML.slice(0,350)}))
-                })""")
-                print('B3 AFTER EDIT DIAGNOSTIC '+json.dumps(edit_state,ensure_ascii=False),flush=True)
+            page.evaluate("""() => {
+              const events=[];
+              const record=phase=>e=>events.push({
+                phase,type:e.type,target:e.target?.id||e.target?.tagName||null,
+                path:e.composedPath().slice(0,10).map(n=>n?.id||n?.tagName||null),
+                defaultPrevented:e.defaultPrevented,cancelBubble:e.cancelBubble
+              });
+              const listeners=[];
+              for(const type of ['pointerdown','pointerup','click']){
+                const capture=record('capture'),bubble=record('bubble');
+                document.addEventListener(type,capture,true);
+                document.addEventListener(type,bubble,false);
+                listeners.push([type,capture,bubble]);
+              }
+              window.__astralMenuOpenTrace={events,listeners};
+            }""")
+            click_error=None
+            try:
+                edit.click(timeout=10000)
+            except Exception as exc:
+                click_error=str(exc)
+            after=page.evaluate("""() => {
+              const trace=window.__astralMenuOpenTrace;
+              const describe=e=>{
+                if(!e)return null;
+                const s=getComputedStyle(e),r=e.getBoundingClientRect();
+                return {tag:e.tagName,id:e.id,cls:String(e.className||'').slice(0,120),
+                  open:('open' in e)?e.open:null,openAttr:e.hasAttribute('open'),
+                  ariaExpanded:e.getAttribute('aria-expanded'),ariaHidden:e.getAttribute('aria-hidden'),
+                  hidden:e.hidden,display:s.display,visibility:s.visibility,opacity:s.opacity,
+                  rect:[r.x,r.y,r.width,r.height]};
+              };
+              let owner=null,ownerError=null;
+              try{owner=window.AstralMenuCore01?.status?.()??null;}catch(e){ownerError=String(e);}
+              if(trace)for(const [type,capture,bubble] of trace.listeners){
+                document.removeEventListener(type,capture,true);
+                document.removeEventListener(type,bubble,false);
+              }
+              return {
+                dialogs:Array.from(document.querySelectorAll('dialog')).map(describe),
+                root:describe(document.querySelector('#menu-core01-bar [data-root="edit"]')),
+                panel:describe(document.getElementById('menu-core01-panel')),
+                button:describe(document.getElementById('astral-b3-open')),
+                owner,ownerError,events:trace?.events||[]
+              };
+            }""")
+            print('B3 NORMAL EDIT CLICK TRACE '+json.dumps({
+                'before':before,'after':after,'clickError':click_error
+            },ensure_ascii=False),flush=True)
+            if click_error:
+                raise RuntimeError('Normal Muokkaa click failed: '+click_error)
         expect(open_button).to_be_visible()
         open_button.click()
     draw_native_line(page,context,command,1)
