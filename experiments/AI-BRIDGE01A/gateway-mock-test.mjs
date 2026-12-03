@@ -68,6 +68,34 @@ for(const edit of [
 let reads=0;
 const stale=createLocalGateway({readContext:async()=>++reads===1?context:{...context,revision:'native-packet-1:'+'c'.repeat(64)}});
 assert.equal((await stale.respond(raw)).reason,'context-changed');
+// Abort before the first context read resolves: no proposal may escape.
+let releaseFirst,enteredFirst;
+const firstGate=new Promise(resolve=>releaseFirst=resolve);
+const firstEntered=new Promise(resolve=>enteredFirst=resolve);
+const firstAbortGateway=createLocalGateway({readContext:async()=>{enteredFirst();await firstGate;return context;}});
+const firstController=new AbortController();
+const firstPending=firstAbortGateway.respond(raw,{signal:firstController.signal});
+await firstEntered;firstController.abort();releaseFirst();
+assert.equal((await firstPending).reason,'request-cancelled');
+
+// Abort while the post-proposal context recheck is pending.
+let readsDuringSecond=0,releaseSecond,enteredSecond;
+const secondGate=new Promise(resolve=>releaseSecond=resolve);
+const secondEntered=new Promise(resolve=>enteredSecond=resolve);
+const secondAbortGateway=createLocalGateway({readContext:async()=>{
+ readsDuringSecond++;
+ if(readsDuringSecond===2){enteredSecond();await secondGate;}
+ return context;
+}});
+const secondController=new AbortController();
+const secondPending=secondAbortGateway.respond(raw,{signal:secondController.signal});
+await secondEntered;secondController.abort();releaseSecond();
+assert.equal((await secondPending).reason,'request-cancelled');
+
+const alreadyAborted=new AbortController();alreadyAborted.abort();
+assert.equal((await gateway.respond(raw,{signal:alreadyAborted.signal})).reason,'request-cancelled');
+assert.equal((await gateway.respond(raw,{signal:{}})).reason,'request-cancelled');
+
 const implementation=readFileSync(fileURLToPath(new URL('./gateway-mock.mjs',import.meta.url)),'utf8');
 for(const token of ['fetch(','XMLHttpRequest','WebSocket','EventSource','http://','https://'])
  assert.equal(implementation.includes(token),false,'local mock must not contain '+token);
