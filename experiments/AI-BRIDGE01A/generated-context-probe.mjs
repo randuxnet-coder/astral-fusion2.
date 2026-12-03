@@ -156,9 +156,13 @@ const renderSlot='function render(){';
 const toolbarSlot="list.append(button('menu-core02-defaults'";
 assert.equal(menuSource.split(renderSlot).length,2,'native menu render function must be unique');
 assert.equal(menuSource.split(toolbarSlot).length,2,'native toolbar catalog slot must be unique');
-const helpers=`const a1Catalog=(()=>{
+const helpers=`const createLocalGatewayForB3=(()=>{
  ${parameters}
  ${gatewayMock}
+ return createLocalGateway;
+ })();
+ const a1Catalog=(()=>{
+ ${parameters}
  ${catalog}
  ${lineDraft}
  ${sessionAI}
@@ -180,7 +184,7 @@ const helpers=`const a1Catalog=(()=>{
  `;
 const integration=`if(!activeHeader&&state.panel==='edit'&&a1CatalogAvailable()){
  if(window.AstralProjectLibraryD16ZK.readAIContext()?.ok){
-  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save')})));
+  list.append(button('astral-b3-open',tr('AI-kuutiokoe','AI cube trial'),()=>b3Menu({list,el,button,tr,back:render,saveVersion:()=>execute('project.save'),createGateway:createLocalGatewayForB3})));
  }
  list.append(button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),()=>a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();})));
  }
