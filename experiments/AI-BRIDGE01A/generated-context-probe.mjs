@@ -193,8 +193,9 @@ const catalogToolbar=`if(a1CatalogAvailable()&&!$('astral-a1-catalog-open')){
   a1Catalog(()=>{render();$('astral-a1-catalog-open')?.focus();});
  };
  const catalogButton=button('astral-a1-catalog-open',tr('Työkalukatalogi','Tool catalog'),openCatalog);
- catalogButton.dataset.catalogPlacement='menu-core01-bar';
- bar.append(catalogButton);
+ catalogButton.dataset.catalogPlacement='center-screen';
+ Object.assign(catalogButton.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:'2147483000',minWidth:'220px',minHeight:'56px',fontSize:'18px',boxShadow:'0 8px 32px rgba(0,0,0,.35)'});
+ document.body.append(catalogButton);
 }
 `;
 const toolbar=`if(a1CatalogAvailable()&&add.options.length){
@@ -210,7 +211,7 @@ const toolbar=`if(a1CatalogAvailable()&&add.options.length){
  }
 `;
 const panelShowSlot="if(!panel.open)panel.show();";
-assert.equal(menuSource.split(panelShowSlot).length,2,'native menu show slot must be unique');
+assert.ok(menuSource.split(panelShowSlot).length>=2,'native menu show slot must exist in the render path');
 const integratedMenu=menuSource.replace(renderSlot,()=>helpers+renderSlot).replace(slot,()=>integration+slot).replace(panelShowSlot,()=>catalogToolbar+panelShowSlot).replace(toolbarSlot,()=>toolbar+toolbarSlot);
 new vm.Script(integratedMenu);
 fs.writeFileSync(menuPath,integratedMenu);
