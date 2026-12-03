@@ -470,6 +470,8 @@ def cube_command_trial(page, context):
         edit.click()
         page.locator('[data-command="edit.' + name + '"]').click()
     def open_trial():
+        # Reset horizontal menu scrolling so the real Edit root is inside the phone viewport.
+        page.locator('#menu-core01-bar').evaluate("(bar)=>{bar.scrollLeft=0;}")
         open_button=page.locator('#astral-b3-open')
         if not open_button.is_visible():
             before=page.evaluate("""() => {
