@@ -18,8 +18,11 @@ const approvedExperimentPreview =
   env === "preview" &&
   ref === "experiments/ai-bridge01e-menu-diagnostics02";
 
+const approvedF2wPreview =
+  env === "preview" &&
+  ref === "f2w-integration-test";
+
 process.exit(
-  approvedOriginalRelease || approvedUser02Production || approvedExperimentPreview
-    ? 1
-    : 0
+  approvedOriginalRelease || approvedUser02Production ||
+  approvedExperimentPreview || approvedF2wPreview ? 1 : 0
 );
