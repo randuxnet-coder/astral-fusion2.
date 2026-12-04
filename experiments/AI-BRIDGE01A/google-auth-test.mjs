@@ -68,9 +68,14 @@ await handler({method:'GET',url:'/api/astral-auth-google-callback?action=callbac
 assert.match(nonceFailure.headers.Location,/login=failed/,'wrong OIDC nonce must fail closed');
 nonceOverride=null;
 const landing=fs.readFileSync(new URL('../../home/index.html',import.meta.url),'utf8');
+assert.ok(landing.includes('<details id="astral-google-account" class="auth-account">'),'landing account access must be an optional disclosure');
+assert.ok(landing.includes('<summary>Google-tili (valinnainen)</summary>'),'account access must be explicitly optional');
 assert.ok(landing.includes('id="astral-google-signin"')&&landing.includes('/api/astral-auth-google?action=start'));
 assert.ok(landing.includes('id="astral-google-signout"')&&landing.includes('action=logout'));
+assert.ok(landing.includes('id="astral-google-status"')&&landing.includes('aria-live="polite" hidden'));
 assert.ok(landing.includes('Kirjaudu Googlella')&&!landing.includes('Facebook'));
+assert.ok(landing.includes("account.addEventListener('toggle'"),'session check must be tied to opening the optional account disclosure');
+assert.ok(!landing.includes('Tarkistetaan kirjautumista…</span>'),'landing must not show an automatic sign-in status prompt');
 const sessionRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=session',headers:sessionRequest.headers},sessionRes);
 assert.equal(JSON.parse(sessionRes.body).authenticated,true);
