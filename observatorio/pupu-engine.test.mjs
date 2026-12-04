@@ -16,6 +16,20 @@ test("kolo vaihtaa pinnan ja maanalaisen välillä",()=>{
  assert.equal(n.scene,"underground");assert.equal(tileAt(n.scene,n.x,n.y),"H");
  const back=enterTunnel(n);assert.equal(back.scene,"surface");
 });
+test("molemmat tunneliparit toimivat molempiin suuntiin",()=>{
+ const left=createGame();left.x=1;left.y=2;
+ const leftIn=enterTunnel(left);assert.equal(leftIn.scene,"underground");assert.equal(tileAt(leftIn.scene,leftIn.x,leftIn.y),"H");
+ const leftOut=enterTunnel(leftIn);assert.equal(leftOut.scene,"surface");assert.equal(tileAt(leftOut.scene,leftOut.x,leftOut.y),"H");
+ const right=createGame();right.x=10;right.y=9;
+ const rightIn=enterTunnel(right);assert.equal(rightIn.scene,"underground");assert.equal(rightIn.x,16);assert.equal(rightIn.y,11);assert.equal(tileAt(rightIn.scene,rightIn.x,rightIn.y),"H");
+ const rightOut=enterTunnel(rightIn);assert.equal(rightOut.scene,"surface");assert.equal(rightOut.x,10);assert.equal(rightOut.y,9);assert.equal(tileAt(rightOut.scene,rightOut.x,rightOut.y),"H");
+});
+test("törmäys tarkistetaan pelaajan liikkeen jälkeen sekä parittomilla että parillisilla vuoroilla",()=>{
+ const odd=createGame();odd.foxes=[{x:3,y:2}];odd.snakes=[];
+ const oddHit=movePlayer(odd,"right");assert.equal(oddHit.lives,2);assert.equal(oddHit.x,2);assert.equal(oddHit.y,2);
+ const even=createGame();even.turn=1;even.foxes=[{x:4,y:2}];even.snakes=[];
+ const evenHit=movePlayer(even,"right");assert.equal(evenHit.lives,2);assert.equal(evenHit.x,2);assert.equal(evenHit.y,2);
+});
 test("suuri porkkana voidaan viedä pesään ja varastoida",()=>{
  const s=createGame();s.scene="underground";s.x=9;s.y=11;
  const carrying=movePlayer(s,"right");assert.equal(carrying.bigCarrot,true);
@@ -43,5 +57,5 @@ test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  assert.ok(landing.includes("pupu-ja-pako.html"));
  assert.ok(page.includes('from "./pupu-engine.mjs"'));
  assert.ok(page.includes("paikallinen, deterministinen AI-mock"));
- assert.equal(page.includes("fetch("),false);
+ assert.equal(/fetch\\s*\\(/.test(page),false);
 });
