@@ -60,7 +60,7 @@ function collide(s){
 }
 function moveHazards(s){
  const hazards=s.scene==="surface"?s.foxes:s.snakes;
- if(s.turn%2!==0)return;
+ if(s.turn%2!==0){collide(s);return;}
  for(const h of hazards){
   const options=[{x:h.x+Math.sign(s.x-h.x),y:h.y},{x:h.x,y:h.y+Math.sign(s.y-h.y)}]
     .filter(p=>isWalkable(s.scene,p.x,p.y));
@@ -86,7 +86,7 @@ export function enterTunnel(state){
  const s=clone(state);if(s.over||tileAt(s.scene,s.x,s.y)!=="H")return s;
  if(s.scene==="surface"){
   if(s.x===1){s.scene="underground";s.x=1;s.y=11;}
-  else{s.scene="underground";s.x=18;s.y=11;}
+  else{s.scene="underground";s.x=16;s.y=11;}
  }else{
   if(s.x===1){s.scene="surface";s.x=1;s.y=2;}
   else{s.scene="surface";s.x=10;s.y=9;}
