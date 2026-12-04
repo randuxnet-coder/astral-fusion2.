@@ -275,3 +275,12 @@ Actions [#165](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/4
 **Allekirjoituksen luottamusraja:** tietokanta tallentaa allekirjoituksen mutta ei validoi HMACia. Luotetun palvelinpuolisen issuer-palvelun täytyy tarkistaa allekirjoitus ja avainversio ennen tietokantaan kirjoittamista. Issuerin tunnistetietoja ei saa paljastaa selaimelle. Tätä issuer-palvelua ei ole vielä toteutettu tai kytketty suljettuun API-reittiin.
 
 Tämä on vain kertakäyttöisen GitHub Actions PostgreSQL 16 -testikannan varmennus. Tuotantotietokantaa tai pysyvää issuer-palvelua ei ole luotu. Ei provideria, API-avaimia, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+## Palvelinpuolinen hyväksynnän myöntäjä (04.12.2026)
+
+Toteutettiin eristetty helper `experiments/AI-BRIDGE01A/paid-approval-issuer.mjs`, joka muodostaa yhden hyväksyntätietueen. Se hakee hinnan ja käyttäjän kulukaton palvelinpuolisilla loader-funktioilla, tarkistaa tarjouksen käyttäjä-/toimintokytkennän ja voimassaolon, vaatii erilliset hyväksyntä-, kustannuksen näyttö- ja kulukaton näyttöehdot, allekirjoittaa tietueen HMACilla ja tarkistaa allekirjoituksen ennen injektoitua INSERT-sovittinta. Hyväksynnällä on lyhyt, rajattu voimassaoloaika. Testit kattavat hylkäävät tapaukset sekä onnistuneen allekirjoitetun tietueen.
+
+Actions [#168](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214856799) hyväksyi issuer-regression, PostgreSQL-kertakulutus-/roolitestit, editorin buildin ja selainregressiot.
+
+Tämä helper ei yksin toteuta kahden hyväksynnän koko ketjua: se myöntää yhden hyväksynnän kutsua kohti. Kaksi eri hyväksyntää on kerättävä erillisinä tapahtumina, ja olemassa oleva kulutusfunktio kuluttaa ne atomisesti vain kerran. Helperiä ei ole kytketty API-reittiin, käyttöliittymään tai maksupalveluun. Tuotannon avainvarasto, tunnistettu issuer-palvelu ja tietokannan käyttöoikeuksien tuotantokonfiguraatio puuttuvat edelleen. Ei live-kutsuja eikä maksuja.
