@@ -28,6 +28,8 @@ on:
       - 'api/astral-auth-google-callback.js'
       - 'home/index.html'
       - 'qa02-release01.mjs'
+      - 'scripts/vercel-ignore-build.mjs'
+      - 'experiments/AI-BRIDGE01A/vercel-ignore-build-test.mjs'
       - 'vercel.json'
       - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
       - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
@@ -97,10 +99,14 @@ jobs:
           node --check api/astral-auth-google.js
           node --check api/astral-auth-google-callback.js
           node --check qa02-release01.mjs
+          node --check scripts/vercel-ignore-build.mjs
+          node --check experiments/AI-BRIDGE01A/vercel-ignore-build-test.mjs
           node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
           node --check api/astral-ai-gateway.js
           node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
           node --check experiments/AI-BRIDGE01A/generated-context-probe.mjs
+      - name: Vercel ignored-build release gate regression
+        run: node experiments/AI-BRIDGE01A/vercel-ignore-build-test.mjs
       - name: Local contract and rejection tests
         run: node experiments/AI-BRIDGE01A/gateway-mock-test.mjs
       - name: E2 server adapter security regression
