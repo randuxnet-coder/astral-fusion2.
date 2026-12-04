@@ -79,6 +79,9 @@ assert.ok(landing.includes('id="astral-google-signout"')&&landing.includes('acti
 assert.ok(landing.includes('id="astral-google-status"')&&landing.includes('aria-live="polite" hidden'));
 assert.ok(!landing.includes('Facebook'));
 assert.ok(landing.includes("account.addEventListener('toggle'"),'session check must be tied to opening the optional account disclosure');
+assert.ok(landing.includes("error.status=response.status"),'HTTP status must be retained for session-check diagnostics');
+assert.ok(landing.includes('Kirjautumisen tilan tarkistus epäonnistui'),'HTTP failures must show a diagnostic message');
+assert.ok(landing.includes('Sulje ja avaa valikko yrittääksesi uudelleen.'),'failed checks must be retryable by reopening the account disclosure');
 assert.ok(!landing.includes('Tarkistetaan kirjautumista…</span>'),'landing must not show an automatic sign-in status prompt');
 const sessionRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=session',headers:sessionRequest.headers},sessionRes);
