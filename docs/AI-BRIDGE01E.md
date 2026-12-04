@@ -307,3 +307,13 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Uusi regressio testaa kelvollisen kahden hyväksynnän ketjun, saman hyväksynnän toistamisen eston, allekirjoitetun tietueen muuttamisen hylkäyksen ja puuttuvien palveluiden fail-closed-toiminnan.
 - Actions [#169](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47261462520) valmistui SUCCESS-tilaan. Kaikki 19 päävaihetta onnistuivat, mukaan lukien uusi yhdistelmätesti, PostgreSQL-kilpailu-/rollback-testi, editorin build ja selainregressiot.
 - Rajaus: tämä on edelleen injektoitava palvelinkerros. Se ei sisällä tuotannon istuntotodennusta, pysyvää salaisuuksien hallintaa tai tuotantotietokantayhteyttä eikä ole kytketty API-reittiin/provideriin. Ei live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+## E4 – luotetun palvelinistunnon identiteettiraja (04.12.2026)
+
+- Lisättiin `paid-session-boundary.mjs`, joka hakee käyttäjäidentiteetin vain injektoidulta palvelinpuoliselta istuntoresolverilta. Asiakkaan pyynnössä antama `authenticatedUserId` ohitetaan ja korvataan resolverin vahvistamalla tunnisteella.
+- Istunto hylätään, jos resolver puuttuu, todennus ei ole voimassa, käyttäjätunniste puuttuu/ei ole kelvollinen, istunto on vanhentunut tai resolver epäonnistuu. Sama identiteettiraja ympäröi sekä hyväksynnän myöntämisen että kahden hyväksynnän valtuutuksen.
+- Testit kattavat väärennetyn asiakastunnisteen ohituksen, tunnistamattoman ja vanhentuneen istunnon, puuttuvan resolverin sekä resolver-virheen.
+- Actions [#170](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47262197166), commit `8338b81f5d45d4f89bee07548efb7b132a6a39f2`: koko workflow SUCCESS. Kaikki 20 varsinaista vaihetta onnistuivat, mukaan lukien istuntorajan regressio, PostgreSQL-kilpailu-/rollback-testi, editorin build, generoitu editoriselainregressio ja katalogin selainregressio.
+- **Tuotantoraja:** resolver on edelleen injektoitava sopimus; oikeaa Astralin tuotantoistuntoa ei ole kytketty tähän helperiin. Testin `request.trustedSession` on vain testifixture, ei tuotannon todennusmekanismi. API-reitti pysyy suljettuna eikä käytä tätä istuntorajaa, issueria tai valtuutuspalvelua.
+- Ei provideria, API-avaimia, live-kutsuja, maksuja, pysyvää tuotantotietokantaa, mergeä eikä tuotantopromootiota. CI-menestys ei ole fyysisen puhelimen QA eikä tuotantojulkaisu.
