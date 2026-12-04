@@ -94,7 +94,7 @@ export function resolveGoogleSession(request,env=process.env,now=Date.now){
   !session.userId.startsWith('google:')||!Number.isSafeInteger(session.expiresAt)||
   session.expiresAt<=Math.floor(now()/1000)||typeof session.email!=='string')return null;
  return Object.freeze({authenticated:true,userId:session.userId,email:session.email,
-  name:typeof session.name==='string'?session.name:'',expiresAt:session.expiresAt});
+  name:typeof session.name==='string'?session.name:'',expiresAt:session.expiresAt*1000});
 }
 
 export function createGoogleAuthHandler({env=process.env,fetchImpl=globalThis.fetch,now=Date.now,random=randomBytes}={}){
