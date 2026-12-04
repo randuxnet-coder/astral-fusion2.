@@ -25,6 +25,7 @@ on:
       - 'experiments/AI-BRIDGE01A/google-auth-test.mjs'
       - 'experiments/AI-BRIDGE01A/google-session-resolver.mjs'
       - 'api/astral-auth-google.js'
+      - 'home/index.html'
       - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
       - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
       - 'api/astral-ai-gateway.js'
@@ -151,3 +152,5 @@ jobs:
 # E4 trusted server session identity boundary regression marker: 2026-12-04.
 
 # Google OIDC authorization-code + PKCE, signed server session and CSRF-state regression marker: 2026-12-04.
+
+# Google sign-in landing controls and nonce rejection test rerun marker: 2026-12-04.
