@@ -1,9 +1,9 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.68 · 04.12.2026
+Versio 3.69 · 05.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
-## AI-ROADMAP-PRIORITY01 – nykyinen työjärjestys (04.12.2026)
+## AI-ROADMAP-PRIORITY01 – nykyinen työjärjestys (05.12.2026)
 
 Oppimiskaari / ikäryhmäkohtainen opetuspolku (myös 3-vuotiaasta alkaen) säilyy pitkän aikavälin tavoitteena, mutta sitä EI toteuteta eikä suunnitella yksityiskohtaisesti ennen kuin Astralissa on valmis, toimiva ja opetettava kokonaisuus.
 
@@ -12,13 +12,57 @@ Oppimiskaari / ikäryhmäkohtainen opetuspolku (myös 3-vuotiaasta alkaen) säil
 1. **Nykyisen AI-BRIDGE01 E-vaiheen varmennus:** jatka nykyisestä kokeiluhaarasta ja viimeisimmästä tarkistuspisteestä. Selvitä E4:n todellinen tila ja ratkaise ensin valikon avautumisen selainregressio; vasta sen jälkeen aja B3a/B3b/B3c hyväksytysti. E4:n Undo/Redo- ja paikallisen tallennuksen aiempi CI-näyttö on emuloidun Chromiumin tulos, ei fyysisen laitteen hyväksyntä. Fyysinen mobiili- sekä pysty-/vaakatestaus ovat avoinna.
 2. **P0 maksuturva:** ennen ulkoisia/live-kutsuja varmista palvelinpuolen fail-closed-esto. Maksullinen kutsu vaatii kaksi erillistä nimenomaista hyväksyntää: (a) kustannusvaroitus ja hyväksyntä, (b) erillinen maksu- ja kulurajan vahvistus. Tavallinen AI-tehtävän hyväksyntä ei ole maksulupa. Ei automaattiveloituksia, uusimista eikä kulurajan ylitystä. Testaa negatiivisesti, että kutsu estyy ilman kumpaakin hyväksyntää. Tämä koskee kaikkia käyttäjiä, myös projektin omistajaa.
 3. **Yhteinen Astral AI -ydin:** vasta E-vaiheen ja turvaporttien jälkeen määritä yhteinen rajapinta, kontekstin hallinta ja tehtävien ketjutus. AI-tilat (ohjattu / puoliautomaattinen / itsenäinen) ovat käyttäjän valittavissa; itsenäinen tila ei koskaan ohita maksuturvaa, käyttöoikeuksia, palautettavuutta tai tuotantojulkaisun hyväksyntää.
-4. **Ensimmäinen konkreettinen AI-muokkaus:** aloita Liitutaulusta. Rajattu työnkulku: valitun 3D-mallin analyysi → muutosesitys → esikatselu → käyttäjän hyväksyntä → natiivin XYZ-komennon suoritus → Undo/Redo- ja paikallisen tallennuksen tarkistus. Alkuperäinen työ säilyy palautettavana; ei suoraa projektin kirjoitusta tai mielivaltaista koodin suoritusta.
-5. **Laajennus:** vasta ensimmäisen toimivan ja testatun muokkaustoiminnon jälkeen laajenna samaa ydintä Reaktoriin, Tarotille ja Observatorioon.
+4. **Ensimmäinen käytännön AI-integraation peli: Pupu ja pako Observatoriossa (OBS-CHASE02).** Tee Astral Chasesta oikeasti pelattava, itsenäisesti toimiva kokonaisuus ja samalla ensimmäinen käyttäjälle näkyvä AI-integraation testikohde. AI toimii pelaajan erikseen kutsumana oppaana/neuvonantajana: se saa vain kyseisen pelaajan kyseisen pelisession rajatun tilan, antaa tilanteeseen sopivia vihjeitä ja voi ehdottaa vain pelin sallimia, validoituja toimintoja. Pelaaja hyväksyy ehdotukset; AI ei saa ohittaa pelisääntöjä eikä muuttaa tallennetta suoraan. Pelin on toimittava myös ilman AI:ta. Aloita paikallisella mockilla ja synteettisillä pelitiedoilla; oikea ulkoinen AI-yhteys vasta maksuttomuuden, tietosuojan ja erillisen hyväksynnän porttien jälkeen.
+5. **Seuraava AI-muokkaus:** kun OBS-CHASE02:n AI-työnkulku ja eristystestit on hyväksytty, aloita Liitutaulusta rajattu 3D-mallin analyysi → muutosesitys → esikatselu → käyttäjän hyväksyntä → natiivin XYZ-komennon suoritus → Undo/Redo- ja paikallisen tallennuksen tarkistus. Alkuperäinen työ säilyy palautettavana; ei suoraa projektin kirjoitusta tai mielivaltaista koodin suoritusta.
+6. **Laajennus:** vasta ensimmäisen toimivan ja testatun käyttötapauksen jälkeen laajenna samaa ydintä Reaktoriin ja Tarotiin. Observatorioon ei tehdä rinnakkaista AI-moottoria: OBS-CHASE02 käyttää samaa yhteistä Astral AI -ydintä.
+7. **Oppimiskaari myöhemmin:** käynnistä ikäryhmäkohtaisen oppimisen suunnittelu vasta, kun vähintään yksi opetettava Astral-kokonaisuus toimii käytännössä. Kolmevuotiaiden käyttö edellyttää erillistä ikätasoista turvallisuus-, sisältö- ja aikuisen hallinnan suunnittelua.
 6. **Oppimiskaari myöhemmin:** käynnistä ikäryhmäkohtaisen oppimisen suunnittelu vasta, kun vähintään yksi opetettava Astral-kokonaisuus toimii käytännössä. Kolmevuotiaiden käyttö edellyttää erillistä ikätasoista turvallisuus-, sisältö- ja aikuisen hallinnan suunnittelua.
 
 **Säilyvät rajat:** ei live-kutsuja, API-avaimia, maksuja, tuotantoon vientiä tai tuotantoreittien muutoksia tämän tiekarttamerkinnän perusteella. Työ jatkuu erillisessä kehityshaarassa, pienet tarkistuspisteet kirjataan ja palautettavuus säilytetään. Julkaisu vaatii edelleen tarkan SHA:n erillisen hyväksynnän.
 
 
+
+
+## OBS-CHASE02 – Pupu ja pako: Observatorion pelattava AI-integraation testipeli (05.12.2026)
+
+**Tavoite:** Astral Chase toteutetaan Observatorion sisällä oikeaksi pelattavaksi peliksi, ei pelkäksi esittelyksi tai kuvalliseksi demoksi. Samalla se toimii ensimmäisenä kokonaisena, hallittuna AI-integraation käytännön testinä. Tämä muuttaa aiemman OBS-CHASE01-IDEA-suunnitelman toteutusjonossa priorisoiduksi suunnittelun ja eristetyn toteutuksen kohteeksi; se ei itsessään anna tuotantojulkaisulupaa.
+
+### Pelin pelattava perussilmukka
+
+- Pelaaja ohjaa pupua maanpinnan porkkanatarhan ja maanalaisen pesän välillä.
+- Maailmassa on monipuolinen maanpinta ja vähintään yhtä monipuolinen maanalainen sokkelo, jossa on useita sisäänkäyntejä ja koloja.
+- Ketut liikkuvat vain maanpinnalla. Käärmeet uhkaavat maanalaisissa käytävissä; ketut eivät pääse pesään.
+- Pienet porkkanat kerätään pisteiksi ja ne antavat hyppyvoimaa. Suuri porkkana kuljetetaan pesään kentän suorittamiseksi.
+- Pesä toimii porkkanoiden palautus- ja varastointipaikkana. Pesä voi kasvaa ja sitä voi sisustaa pelin edetessä.
+- Pakeneminen, vaarojen välttäminen, reitin valinta, porkkanoiden kerääminen ja suuren porkkanan tuominen pesään muodostavat toistettavan kenttäkohtaisen pelisilmukan.
+- Pelin on oltava pelattavissa ilman AI:ta. AI ei saa olla etenemisen, ohjauksen tai kentän suorittamisen pakollinen ehto.
+
+### AI-integraation testikäyttö
+
+- AI on pelaajan erikseen kutsuma pelikumppani/opas, ei taustalla automaattisesti toimiva agentti. Pelaaja voi pyytää esimerkiksi reittivihjettä, vaaran selitystä tai apua seuraavan tavoitteen hahmottamiseen.
+- AI:n konteksti rajataan aktiiviseen käyttäjään, aktiiviseen peliprojektiin ja kyseiseen pelisessioon. Palvelin varmistaa käyttäjän ja projektin omistajuuden; asiakkaan lähettämä käyttäjä- tai projektitunnus ei yksin riitä valtuutukseksi.
+- Jokaisen käyttäjän pelitila, keskusteluhistoria, projektitiedostot ja AI-konteksti ovat erillisiä. Käyttäjä A ei saa lukea, päätellä tai muuttaa käyttäjän B tietoja. Lisää positiiviset ja negatiiviset kahden käyttäjän eristystestit.
+- AI saa pelitilasta vain tehtävän minimikontekstin. Ei koko projektin tai muiden käyttäjien tietoja oletuksena, eikä pankkitunnuksia, salasanoja tai muita salaisuuksia koskaan testisyötteisiin.
+- AI:n vastaukset muunnetaan rajatuiksi, skeemavalidoiduiksi peliehdotuksiksi. Sallittuja ovat esimerkiksi vihjeen näyttäminen tai pelin säännöissä sallitun reittivaihtoehdon ehdottaminen. AI ei saa kirjoittaa pelitallennetta, muuttaa pistemäärää, siirtää hahmoa, poistaa esteitä tai myöntää palkintoja suoraan.
+- Pelaaja näkee ehdotuksen ja hyväksyy tai hylkää sen. Kaikki hyväksytyt muutokset kulkevat pelin natiivin sääntö- ja toimintarajapinnan kautta, ovat peruttavissa ja kirjataan paikalliseen pelihistoriaan.
+- Google-kirjautuminen on vain erikseen määritellyn julkaisuluvan tunnistamiseen. Se ei ole AI-palveluntarjoaja, AI:n identiteetti eikä AI:n käyttöoikeuden lähde. AI:n käyttäjä- ja projektioikeudet tarkistetaan Astralin omassa palvelinpuolen istunto- ja omistajuusrajassa.
+- Ensimmäinen toteutus ja testaus käyttää paikallista mockia sekä synteettisiä pelisessioita. Se todentaa aidon käyttöliittymästä palvelinrajapintaan kulkevan työnkulun ja eristyksen, mutta sitä ei saa nimetä oikeaksi ulkoiseksi live-AI-yhteydeksi.
+- Ulkoinen live-AI voidaan avata vasta, kun maksuttomuus ja palveluehdot on todennettu, tietojen käsittely arvioitu, fail-closed-kustannussuoja testattu ja käyttäjä on antanut erillisen nimenomaisen hyväksynnän. Ei maksullisia palveluja, maksukorttia, laskutustiliä, piilokuluja eikä automaattista siirtymistä maksulliseen käyttöön.
+
+### Toteutus- ja hyväksyntäportit
+
+1. **OBS-CHASE02A – pelattava ydinkenttä:** pupun liike ja kamera, maanpinta, maanalainen sokkelo ja useat kolot, ketut pinnalla, käärmeet alla, pienet ja suuri porkkana, pesään palautus, pisteet/hyppyvoima sekä kentän onnistumis- ja epäonnistumistilat.
+2. **OBS-CHASE02B – Observatorio-kytkentä:** peli avautuu Observatorion sisältä, paluu Observatorioon toimii, pelin tila ei sotke Reaktorin, Liitutaulun tai Tarotin tilaa. Peli ja sen tallennus pysyvät omassa rajatussa tilassaan.
+3. **OBS-CHASE02C – AI-mock päästä päähän:** pelaajan pyyntö → palvelinpuolen istunto- ja omistajuustarkistus → minimikonteksti → mock-vastaus → skeemavalidointi → ehdotuksen esikatselu → pelaajan hyväksyntä/hylkäys → natiivin pelitoiminnon suoritus tai ei muutosta.
+4. **OBS-CHASE02D – turvallisuus ja eristys:** kahden erillisen käyttäjän ja projektin synteettiset testit; väärä, puuttuva tai vanhentunut istunto; projektinvaihto ja peruutus odottavan pyynnön aikana; rajoittamaton tai virheellinen AI-vastaus; suora tallennekirjoitusyritys; kaikki hylätään turvallisesti.
+5. **OBS-CHASE02E – jatkuvuus ja laitteet:** pelin paikallinen tallennus ja uudelleenavaus, Undo/palautus soveltuvissa pelitoiminnoissa, mobiilin pysty- ja vaakasuuntainen käyttö sekä fyysisen Android-laitteen testaus.
+6. **OBS-CHASE02F – live-AI-portti:** ei käynnisty automaattisesti. Vasta maksuttomuuden, tietosuojan, palvelinpuolen valtuutuksen ja erillisen käyttäjän hyväksynnän jälkeen voidaan tehdä rajattu live-koe. Jos maksuttomuutta ei voida todentaa, mock jää käyttöön ja live-yhteys suljetuksi.
+
+### Hyväksymiskriteeri
+
+Peli hyväksytään AI-integraation käytännön testikohteeksi vasta, kun pelaaja voi suorittaa kentän alusta loppuun ilman AI:ta, kutsua AI-opasta itse, saada aktiivisen pelitilanteen perusteella rajatun ehdotuksen, hyväksyä tai hylätä sen ja jatkaa peliä ilman pelitilan korruptoitumista. Lisäksi kahden käyttäjän tietojen eristys, peruutus, projektinvaihto ja virhetilanteet on todennettu automatisoidusti. Mockin hyväksyntä ja ulkoisen live-AI:n hyväksyntä raportoidaan erillisinä.
+
+**Nykytila 05.12.2026:** hyväksytty tiekarttatavoite ja seuraava rajattu kehityskohde; pelin ja AI-integraation toteutusta tai hyväksyntätestejä ei tällä merkinnällä väitetä valmiiksi. Ei mergeä, tuotantoreittien muutosta, tuotantopromootiota, OAuth-salaisuuksien muutosta eikä maksullisen ympäristön käyttöönottoa.
 
 ## AI-BRIDGE01E – Actions #25 valikkotapahtumien jäljitys (03.12.2026)
 
