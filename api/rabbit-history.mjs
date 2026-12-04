@@ -1,7 +1,7 @@
 /* Storage adapter for Astral 02BH. Vercel Blob with compare-and-swap on the year index. */
 import {get,put,del,BlobPreconditionFailedError} from '@vercel/blob';
-import {sequencePath,framePath,appendPublication,refsForFrame,renderFrameSvg,visibleFrames,suppressFrame} from './rabbit-frames.js';
-import {dayPath} from './rabbit-core.js';
+import {sequencePath,framePath,appendPublication,refsForFrame,renderFrameSvg,visibleFrames,suppressFrame} from './rabbit-frames.mjs';
+import {dayPath} from './rabbit-core.mjs';
 const conflict=e=>e instanceof BlobPreconditionFailedError||/already exists|precondition|conflict/i.test(String(e?.message||''));
 export async function readSequence(year){
  const b=await get(sequencePath(year),{access:'private',useCache:false});
