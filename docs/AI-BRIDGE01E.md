@@ -288,3 +288,13 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Actions [#165](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214052449) valmistui kokonaan SUCCESS-tilaan. Kaikki 17 päävaihetta onnistuivat, mukaan lukien PostgreSQL-rooli- ja transaktiotesti, editorin build, generoitu editorin selainregressio ja katalogin selainregressio.
 - Tärkeä rajaus: PostgreSQL ei itse tarkista HMAC-allekirjoitusta. Luotetun palvelinpuolisen issuer-palvelun on tarkistettava allekirjoitus ja avainversio ennen INSERTiä. Issuer-tunnusta ei saa koskaan antaa selaimelle. Tätä palvelinpolkua ei ole vielä kytketty API-reittiin.
 - Tämä on eristetyn CI:n PostgreSQL 16 -testimalli, ei tuotantotietokannan käyttöönotto. Ei pysyvää tietokantaa, API-avaimia, provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+### Dormant palvelinpuolinen hyväksynnän myöntäjä – Actions #168 (04.12.2026)
+
+- Lisättiin `experiments/AI-BRIDGE01A/paid-approval-issuer.mjs`: hyväksyntä luodaan vain tunnistetulle käyttäjälle, erillisellä `confirmed`-, kustannuksen näyttö- ja maksurajan näyttöehdoilla.
+- Hinta-arvio ja käyttäjän euromääräinen kulukatto ladataan palvelinpuolisista lähteistä; asiakkaan antamaa hintaa tai kattoa ei hyväksytä. Hinta-arvion on oltava voimassa, EUR-määräinen ja sidottu käyttäjään sekä toimintotiivisteeseen. Arvio ei saa ylittää kattoa.
+- Myöntäjä muodostaa rajatun voimassaoloajan hyväksyntätietueen, allekirjoittaa sen olemassa olevalla HMAC-avaimenhallintarajapinnalla, tarkistaa allekirjoituksen itse ja välittää tietueen injektoidulle tallennussovittimelle. Tallennus epäonnistuessa toiminto sulkeutuu.
+- `paid-approval-issuer-test.mjs` testaa onnistumisen lisäksi puuttuvan hyväksynnän/ilmoitusten, virheellisen tai vanhentuneen tarjouksen, puuttuvan kulukaton, katon ylityksen, virheellisen elinajan ja tallennusvirheen hylkäämisen. CI ajaa testin ennen PostgreSQL-integraatiota.
+- Actions [#168](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214856799) valmistui SUCCESS-tilaan. Kaikki 18 varsinaista testaus-/build-vaihetta onnistuivat, mukaan lukien issuer-regressio, PostgreSQL, editorin build ja molemmat selainregressiot.
+- Rajaus: tämä on edelleen injektoitava, eristetty helper. Sitä ei ole kytketty API-reittiin, käyttöliittymään, pysyvään avainvarastoon tai tuotannon tietokantaan. Kahden eri hyväksyntätietueen luonti ja niiden atominen kertakulutus pysyvät erillisen valtuutusketjun vastuulla. Ei provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
