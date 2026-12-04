@@ -293,3 +293,12 @@ Tämä helper ei yksin toteuta kahden hyväksynnän koko ketjua: se myöntää y
 - Yhdistelmätesti varmisti onnistuvan kahden eri allekirjoitetun hyväksynnän ketjun, saman hyväksynnän tunnisteen hylkäyksen, allekirjoitetun kentän muuttamisen hylkäyksen ja puuttuvien palveluiden sulkevan oletuksen.
 - Actions [#169](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47261462520) SUCCESS, 19 päävaihetta.
 - Tämä ei vielä ole tuotantoadapteri: palvelut ovat injektoitavia, API-reitti on suljettu, eikä pysyvää tuotantotietokantaa, istuntotodennusta, avainvarastoa, provideria tai maksutoimintoa ole kytketty. PostgreSQL-ajo käyttää vain väliaikaista CI-palvelua.
+
+
+## Luotetun palvelinistunnon identiteettiraja (04.12.2026)
+
+`paid-session-boundary.mjs` ympäröi sekä hyväksynnän myöntämisen että kahden hyväksynnän valtuutuksen. Se hyväksyy käyttäjätunnisteen vain injektoidulta palvelinpuoliselta istuntoresolverilta ja ylikirjoittaa kaikki asiakkaan syöttämät käyttäjätunnisteet. Puuttuva, tunnistamaton, vanhentunut tai virheellinen istunto sulkee toiminnon.
+
+Actions [#170](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47262197166) valmistui SUCCESS-tilaan: kaikki 20 varsinaista vaihetta onnistuivat, mukaan lukien istuntoraja, PostgreSQL-transaktiointegraatio, editorin build ja selainregressiot.
+
+Tämä on helperin ja testisopimuksen CI-varmennus. Oikeaa tuotantoistuntoresolveria ei ole vielä toteutettu eikä kytketty API-reittiin; testin luotettu istunto on testifixture. API-reitti pysyy suljettuna. Ei tuotantotietokantaa, provideria, avaimia, live-kutsuja eikä maksuja.
