@@ -284,3 +284,12 @@ Toteutettiin eristetty helper `experiments/AI-BRIDGE01A/paid-approval-issuer.mjs
 Actions [#168](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214856799) hyväksyi issuer-regression, PostgreSQL-kertakulutus-/roolitestit, editorin buildin ja selainregressiot.
 
 Tämä helper ei yksin toteuta kahden hyväksynnän koko ketjua: se myöntää yhden hyväksynnän kutsua kohti. Kaksi eri hyväksyntää on kerättävä erillisinä tapahtumina, ja olemassa oleva kulutusfunktio kuluttaa ne atomisesti vain kerran. Helperiä ei ole kytketty API-reittiin, käyttöliittymään tai maksupalveluun. Tuotannon avainvarasto, tunnistettu issuer-palvelu ja tietokannan käyttöoikeuksien tuotantokonfiguraatio puuttuvat edelleen. Ei live-kutsuja eikä maksuja.
+
+
+## Kahden hyväksynnän palvelinvaltuutuskerros (04.12.2026)
+
+- `paid-authorization-service.mjs` kokoaa yhteen tunnistetun käyttäjän mukaiset hyväksyntä-/tarjouslataajat, palvelimelta haettavan kulukaton, HMAC-allekirjoitusten tarkistuksen ja tietokannan atomisen kertakulutusadapterin.
+- Palvelu ei hyväksy selaimen antamaa käyttäjätunnistetta todennuksen lähteeksi; kutsujan sopimus on toimittaa vain palvelimen vahvistamasta istunnosta saatu `authenticatedUserId`. Tämä identiteettisidonta on vielä toteutettava varsinaisessa API-/istuntokerroksessa ennen tuotantokäyttöä.
+- Yhdistelmätesti varmisti onnistuvan kahden eri allekirjoitetun hyväksynnän ketjun, saman hyväksynnän tunnisteen hylkäyksen, allekirjoitetun kentän muuttamisen hylkäyksen ja puuttuvien palveluiden sulkevan oletuksen.
+- Actions [#169](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47261462520) SUCCESS, 19 päävaihetta.
+- Tämä ei vielä ole tuotantoadapteri: palvelut ovat injektoitavia, API-reitti on suljettu, eikä pysyvää tuotantotietokantaa, istuntotodennusta, avainvarastoa, provideria tai maksutoimintoa ole kytketty. PostgreSQL-ajo käyttää vain väliaikaista CI-palvelua.
