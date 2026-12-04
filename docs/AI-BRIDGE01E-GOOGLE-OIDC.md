@@ -12,9 +12,13 @@ Tila: toteutus ja paikalliset regressiotestit lisätty; Google Cloud -tunnukset 
 - Astral luo Google `sub`-tunnisteesta sisäisen tunnisteen muodossa `google:<sub>`. Sähköposti on näyttötieto, ei pysyvä käyttäjäavain.
 - Istunto on Astralin oma HMAC-SHA-256-allekirjoitettu, HttpOnly-, Secure- ja SameSite=Lax-eväste. Istunnon enimmäiskesto on 8 tuntia.
 - `experiments/AI-BRIDGE01A/google-session-resolver.mjs`: sovitin, jonka voi injektoida aiemmin rakennettuun `paid-session-boundary`-rajapintaan.
-- `home/index.html`: suomenkielinen Google-kirjautumisen tila ja kirjautumis-/uloskirjautumiskontrollit.
+- `home/index.html`: hillitty, suljettu `Google-tili (valinnainen)` -valikko. Kirjautumistilaa ei kysellä sivun latautuessa; istunto tarkistetaan vasta, kun käyttäjä avaa valikon. Kirjautumislinkki ja uloskirjautuminen näkyvät vain valikon sisällä.
 - `experiments/AI-BRIDGE01A/google-auth-test.mjs`: mockatut OIDC-, PKCE-, nonce-, allekirjoitus-, istunto-, vanhenemis-, CSRF-uloskirjautumis- ja fail-closed-testit.
 - AI-BRIDGE CI:hin lisättiin Google-kirjautumisen syntaksi- ja regressiotestit.
+
+## Etusivun kirjautumiskokemus
+
+Google-kirjautuminen on vapaaehtoinen lisämahdollisuus. Etusivulla näkyy vain suljettu `Google-tili (valinnainen)` -valikko. Sivun lataus ei käynnistä istuntotarkistusta eikä näytä kirjautumattomuusviestiä. Käyttäjä avaa valikon itse; vasta silloin Astral tarkistaa istunnon ja näyttää kirjautumis- tai uloskirjautumisvaihtoehdon. Kirjautumispyyntöä ei näytetä automaattisesti eikä se estä Astralin normaalia käyttöä.
 
 ## Vercel-ympäristömuuttujat
 
