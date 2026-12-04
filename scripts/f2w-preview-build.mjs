@@ -4,6 +4,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 
 const branch = process.env.VERCEL_GIT_COMMIT_REF ?? '';
 const env = process.env.VERCEL_ENV ?? '';
@@ -83,6 +84,25 @@ const restoreTransferStorage = (html, label) => {
   return html.replace(re, '<script type="importmap">' + JSON.stringify(map) + '</script>');
 };
 
+const verifyTransferStorage = (html, label) => {
+  const match = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+  assert.ok(match, label + ' import map missing');
+  const map = JSON.parse(match[1]);
+  const moduleCode = (suffix) => {
+    const key = Object.keys(map.imports || {}).find(k => k.endsWith(suffix));
+    assert.ok(key, label + ' missing ' + suffix);
+    const value = map.imports[key];
+    assert.ok(typeof value === 'string' && value.startsWith('data:text/javascript;base64,'));
+    return Buffer.from(value.slice(value.indexOf(',') + 1), 'base64').toString('utf8');
+  };
+  const reactorTransfer = moduleCode('/cp-r2/transfer-reactor.mjs');
+  const deskTransfer = moduleCode('/cp-r2/transfer-chalkboard.mjs');
+  return reactorTransfer.includes('storage:sessionStorage') &&
+    deskTransfer.includes('storage:sessionStorage') &&
+    !reactorTransfer.includes('window.__ASTRAL_TRANSFER_STORAGE') &&
+    !deskTransfer.includes('window.__ASTRAL_TRANSFER_STORAGE');
+};
+
 try {
   fs.cpSync(source, workSource, {recursive:true});
   run('build.cjs');
@@ -147,9 +167,16 @@ try {
     branch,
     target: 'isolated /f2w/ preview route in the existing Astral Vercel project',
     source: {
-      reactorSha1: 'a3c458b93c28bfa43b6bedc93126cb906465ad6e',
-      editorSha1: '1eff4e608027a3575b1031daf95b408d1b57b29b',
-      entrySha1: '8f9a7b89c7c5700e5266d4ba0d9c66f403a7cd99'
+      reactorSha1: crypto.createHash('sha1').update(Buffer.concat(
+        JSON.parse(fs.readFileSync(path.join(workSource, 'manifest.json'), 'utf8')).chunks
+          .map(x => fs.readFileSync(path.join(workSource, x.file)))
+      )).digest('hex'),
+      editorSha1: crypto.createHash('sha1').update(
+        fs.readFileSync(path.join(workSource, 'recovered', 'suunnittelupoyta', 'index.html'))
+      ).digest('hex'),
+      entrySha1: crypto.createHash('sha1').update(
+        fs.readFileSync(entryPath)
+      ).digest('hex')
     },
     qa01c4d: {tests: qa.tests, passed: qa.tests.filter(t=>t.pass).length},
     integrationChecks: {
@@ -163,8 +190,8 @@ try {
       maintenanceTransferRoute: reactor.includes("const url='/f2w/suunnittelupoyta/?"),
       offlineJsonFallback: offline.includes('window.ASTRAL_OFFLINE=true') &&
         editor.includes('ASTRAL_F2X_DESIGN_TRANSFER_V1'),
-      cpR2CrossTabStorage: reactor.includes('sessionStorage') &&
-        editor.includes('sessionStorage')
+      cpR2CrossTabStorage: verifyTransferStorage(reactor, 'reactor') &&
+        verifyTransferStorage(editor, 'editor')
     },
     notVerified: ['real browser round-trip between tabs','physical Android/WebGL interaction','GPU-specific behavior'],
     productionChanged: false
