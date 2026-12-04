@@ -37,13 +37,14 @@ assert.equal(startRes.statusCode,303);
 const authUrl=new URL(startRes.headers.Location);
 assert.equal(authUrl.origin,'https://accounts.google.com');
 assert.equal(authUrl.searchParams.get('code_challenge_method'),'S256');
+assert.equal(authUrl.searchParams.get('redirect_uri'),env.ASTRAL_AUTH_BASE_URL+'/api/astral-auth-google-callback');
 const stateCookie=startRes.headers['Set-Cookie'][0];
 const cookieValue=decodeURIComponent(stateCookie.split(';')[0].split('=').slice(1).join('='));
 const encoded=cookieValue.split('.')[0];
 state=JSON.parse(Buffer.from(encoded,'base64url').toString('utf8'));
 assert.equal(authUrl.searchParams.get('code_challenge'),createHash('sha256').update(state.verifier).digest('base64url'));
 const callbackRes=response();
-await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=ok&state='+authUrl.searchParams.get('state'),
+await handler({method:'GET',url:'/api/astral-auth-google-callback?code=ok&state='+authUrl.searchParams.get('state'),
  headers:{cookie:stateCookie.split(';')[0]}},callbackRes);
 assert.equal(callbackRes.statusCode,303);
 assert.match(callbackRes.headers.Location,/login=success/);
@@ -57,7 +58,7 @@ assert.equal(resolveGoogleSession(sessionRequest,env,()=>now()+9*60*60*1000),nul
 assert.equal(resolveGoogleSession({headers:{cookie:'__Host-astral_session=forged'}},env,now),null,'forged session cookies must be rejected');
 nonceOverride='wrong-nonce';
 const nonceFailure=response();
-await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=second&state='+authUrl.searchParams.get('state'),headers:{cookie:stateCookie.split(';')[0]}},nonceFailure);
+await handler({method:'GET',url:'/api/astral-auth-google-callback?code=second&state='+authUrl.searchParams.get('state'),headers:{cookie:stateCookie.split(';')[0]}},nonceFailure);
 assert.match(nonceFailure.headers.Location,/login=failed/,'wrong OIDC nonce must fail closed');
 nonceOverride=null;
 const landing=fs.readFileSync(new URL('../../home/index.html',import.meta.url),'utf8');
@@ -68,7 +69,7 @@ const sessionRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=session',headers:sessionRequest.headers},sessionRes);
 assert.equal(JSON.parse(sessionRes.body).authenticated,true);
 const badState=response();
-await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=ok&state=wrong',
+await handler({method:'GET',url:'/api/astral-auth-google-callback?code=ok&state=wrong',
  headers:{cookie:stateCookie.split(';')[0]}},badState);
 assert.match(badState.headers.Location,/login=failed/);
 const logout=response();
