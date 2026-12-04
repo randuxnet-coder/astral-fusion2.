@@ -32,3 +32,10 @@ Tämä ei todista, ettei projektin ulkopuolella voisi olla Vercel-/DNS-/hosting-
 ## Rajaus
 
 Tämä auditointi ei muuta tuotantoa, API-reittiä, Vercel-asetuksia, tietokantaa tai käyttöliittymää. Ei luotu käyttäjätilejä, evästeitä, seurantaa, avaimia, ulkoisia yhteyksiä, live-AI-kutsuja eikä maksuja. Tuotantoon kytkeminen ja julkaisu vaativat erillisen hyväksynnän.
+
+
+## Jatkopäivitys: Google valittu ensimmäiseksi kirjautumistavaksi (04.12.2026)
+
+Käyttäjä valitsi Google-kirjautumisen toteutettavaksi nyt; Facebook jätetään myöhemmäksi mahdolliseksi lisäykseksi. Eristettyyn AI-kehityshaaraan lisättiin Google OIDC -toteutus, API-reitti, Astralin istuntoresolver ja suomenkielisen aloitussivun kirjautumisnäkymä. Toteutuksen yksityiskohdat ovat tiedostossa `AI-BRIDGE01E-GOOGLE-OIDC.md`.
+
+Tämä ei muuta alkuperäisen auditoinnin havaintoa: ennen tätä muutosta Astralissa ei ollut omaa käyttäjäistuntoa. Uusi Google-toteutus on nyt koodissa, mutta Google Cloud OAuth -asiakasta ja Vercelin Preview-ympäristömuuttujia ei ole asetettu. Kirjautumista ei voi vielä kokeilla oikealla Google-tilillä. AI-gateway ja maksupolku pysyvät suljettuina; resolveria ei ole kytketty niihin. Ei tuotantoon vientiä.
