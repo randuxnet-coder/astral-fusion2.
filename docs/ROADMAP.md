@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.67 · 03.12.2026
+Versio 3.68 · 04.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## AI-ROADMAP-PRIORITY01 – nykyinen työjärjestys (04.12.2026)
@@ -496,11 +496,61 @@ Kaikki 24 alkuperäistä tavoitetta ja hyväksytyt lisätehtävät (EDU01, DICE-
 | 20 MATERIAL | Materiaalit, tekstuurit, iho ja turkki | JONOSSA | Iho, turkki, vaatteet, pinnat, värit, materiaalien muokkaus | Rakentuu valaistus- ja geometriaperustalle. |
 | 21 OBS | Observatorion jatkokehitys | SUUNNITTELU | Yhteinen ympäristö, ideataulu, olemassa olevat paluureitit ja vesileimat säilyvät | Hyödyntää valmista yhteistä 3D-ympäristöä. |
 | 22 OBS-VOICE | Observatorion puhetoiminnot | SUUNNITTELU | Online-observatorion puhedemo, käyttäjän rajattu tunnistus, FI/EN-transkriptio; offline ei riipu puheesta | Valinnainen online-ominaisuus, ei ydintoimintojen edellytys. |
+| 21a OBS-CHASE01 | Astral Chase – ensimmäinen interaktiivinen 3D-peli (Observatorion ideakokonaisuus) | IDEA | Konseptisuunnittelu: kaksi monipuolista sokkelomaailmaa (maanpinta ja maanalainen kanin kolo), lukuisia sisään-/uloskäyntejä ympäri kenttää, maanpinnan ketut ja maanalaisten tunnelien käärmeet; pienet porkkanat pisteinä ja hyppyvoiman lähteenä, keskitarhan suuri porkkana palautetaan pesään kentän suorittamiseksi; pesän kasvu/sisustus, vaihdettava kamerakulma ja puhelimen gyroskooppi suunniteltuina ominaisuuksina. Kaikki yksityiskohdat ovat vielä ehdotuksia; kenttäsuunnittelu ennen taitojen ja ohjauksen määrittelyä. | Observatorioon kuuluva suunnittelukokonaisuus. Ei muuta nykyistä aktiivista työjärjestystä, ei keskeytä käynnissä olevaa työtä eikä anna toteutus- tai julkaisulupaa. Ei uutta Astral-projektia tai rinnakkaista pelimoottoria. |
 | 23 EDU01 | Kaksikielinen Astralin rakentamisen verkko-opas | OSITTAIN | fb072661 release/edu01-scene-routes, hyväksytty erillinen Opi tekemällä -kortti kohtausten jälkeen ennen huoltoa; alkuperäinen FI/EN-opas ja GitHub/Vercel-asetusten tuki. Hyväksytty suunnittelulaajennus: Sinun ideasi, sinun työsi / Your ideas, your creations; paikalliset tallenteet ja varmuuskopiot, tuleva AI-BRIDGE01 ja lokkiharjoitukset, nykyiset/tulevat toiminnot eroteltuina. Rakennus ja oikeat etusivulinkit testattava, toteutuslaajennuksen ja tuotannon lupa avoin. | Yhdistä 04:n reittikorjauksen julkaisuehdokkaaseen, ei keskeytä nykyistä sovellustyötä. |
 | 24 DICE-FREE-ROUTE01 | Vapaapiirtoreitti ryhmille | JONOSSA | [Issue #7](https://github.com/randuxnet-coder/astral-fusion2./issues/7): käytä D07a:n Piirrä-toimintoa; jatkuva XYZ-reitti, syvyys, magneetit, tasoitus, avainruudut, tallennus ja uudelleenavaus. Noppatestien suorat reitit eivät vielä todista tätä hyväksytyksi. | ROUTE-ATTACHin jatko; ei rinnakkaista reittimoottoria. |
 | 25 CI-PREBUILT01 | GitHubissa testatun rakenteen julkaisu ilman tuplarakennusta | JONOSSA | [Issue #8](https://github.com/randuxnet-coder/astral-fusion2./issues/8): erillinen preview-pilotti vasta noppatestin ja puhelinhyväksynnän jälkeen; mittaa rakennusaika, artefaktin siirto, tunnusten vähimmäisoikeudet ja julkaisuportit; todelliset palvelurajat, ei kumottua itse asetettua päivä-/aikarajaa. | P0-P2:n rajattu jatko, ei tuotantoa ilman lupaa. |
 
 Uudet tavoitteet lisätään tähän samaan taulukkoon pysyvällä ID:llä ja IDEA-tilalla, perusteluineen. Prioriteetti voidaan muuttaa ilman ID:n vaihtamista. Hyväksytyt tavoitteet merkitään HYVÄKSYTTY-tilaan, ei poisteta historiasta.
+
+### OBS-CHASE01 – Astral Chase -suunnittelupohja (04.12.2026; IDEA, ei toteutuslupaa)
+
+**Sijoitus:** Observatorion alainen ideointi- ja suunnittelukokonaisuus. Astral Chase on työnimi. Tämä merkintä tallentaa keskustelussa muodostuneen lähtöpohjan; se ei lukitse vielä kenttien geometriaa, sääntöjä, teknologiaa tai lopullista nimeä.
+
+**Perusidea ja tavoite**
+- 3D-seikkailu, jossa kani kerää pieniä porkkanoita ja hakee keskellä sijaitsevasta porkkanatarhasta suuren tavoiteporkkanan.
+- Suuri porkkana kuljetetaan takaisin maanalaiseen pesään; sen palauttaminen suorittaa kentän.
+- Pienet porkkanat ovat Pac-Manin pisteitä vastaavia kerättäviä kohteita. Ne kerryttävät pisteitä ja antavat hyppyvoimaa; käytetty hyppyvoima palautuu lisäksi vähitellen ajan myötä. Määrät, nopeudet ja tasapaino jätetään avoimiksi.
+
+**Kaksi rinnakkaista pelimaailmaa**
+- Maanpinta: laaja ja monipuolinen sokkelo, porkkanatarha, pienet porkkanat, tavoiteporkkanan tarha ja ketut.
+- Maanalainen maailma: maanpinnan kanssa yhtä monipuolinen sokkelo, jossa on tunneliverkosto, huoneita ja kanin pesä. Maanalainen maailma ei ole vain pieni turvahuone tai maanpäällisen kentän kopio.
+- Kanin koloon on lukuisia sisään- ja uloskäyntejä eri puolilla kenttää. Tunneliverkosto yhdistää niitä; pelaaja voi tulla maan alle yhdestä kohdasta ja nousta pintaan toisesta.
+- Maan alle meneminen ei ole pakollista. Se on pelaajan vapaaehtoinen reitti- ja selviytymisvalinta.
+- Ketut eivät pääse kanin koloon. Maanpinnalla kani voi ehdotuksen mukaan hypätä ketun yli; onnistumisen ajoitus ja vaikeus suunnitellaan myöhemmin.
+- Maan alla uhkana ovat käärmeet. Käärmeen yli ei voi hypätä; kiertäminen, odottaminen ja vaihtoehtoisen tunnelin etsiminen ovat mahdollisia suunnittelusuuntia.
+
+**Pesä ja eteneminen**
+- Maanalaisessa verkostossa on kanin pesä, johon suuret tavoiteporkkanat palautetaan ja pienet kerätyt porkkanat voivat kartuttaa varastoa.
+- Pesä voi kasvaa tai sen sisustus voi kehittyä. Pysyvän kodin ja kenttäkohtaisten muutosten yhdistelmä on avoin ehdotus, ei päätetty sääntö.
+- Pesän kehitys on pelin pitkäaikainen palkinto; sen tarkka vaikutus kenttien suorittamiseen ja etenemiseen määritellään myöhemmin.
+
+**Suunnitellut ominaisuudet**
+- Kamerakulmaa voi vaihtaa pelin aikana.
+- Puhelimen gyroskooppi on suunniteltu ohjausvaihtoehto; kosketusohjauksen tarve ja toteutus määritellään myöhemmin.
+- Vähintään kaksi pelitasoa/maailmakerrosta: maanpinta ja maanalainen kolo.
+
+**Avoimet suunnittelukysymykset**
+- Kenttien koko, geometria, reittien tiheys ja porkkanatarhan tarkka sijoittelu.
+- Sisäänkäyntien määrä, näkyvyys, sijoittelu ja maanalaisten yhteyksien rakenne.
+- Maanalaisen sokkelon huoneet, haarat, mahdolliset kerrokset ja käärmeiden sijoittelu.
+- Kettujen ja käärmeiden käyttäytyminen sekä reilu vaikeustason kasvu.
+- Pesän pysyvä/kenttäkohtainen kehitys ja porkkanavaraston rooli.
+- Kenttien suoritus-, pisteytys- ja etenemissäännöt.
+- Lopullinen nimi ja visuaalinen tyyli.
+
+**Suunnittelujärjestys**
+1. Maailman kokonaisrakenne.
+2. Maanpäällisten kenttien suunnittelu.
+3. Maanalaisten kenttien suunnittelu.
+4. Sisäänkäynnit ja maailmojen väliset siirtymät.
+5. Porkkanatarha, tavoiteporkkana ja kerättävien porkkanoiden sijoittelu.
+6. Pesä ja sen kehittyminen.
+7. Kettujen ja käärmeiden sijoittelu ja käyttäytyminen.
+8. Vasta kenttien selvittyä pupun taidot, hyppyjärjestelmä ja ohjaus.
+9. Prototyyppi, testaus ja vaikeustasapaino.
+
+**Rajaus:** kaikki yllä oleva on tässä vaiheessa suunnittelupohjaa ja ehdotuksia. Ei sovelluskoodin muutoksia, pelin toteutusta, uutta projektia, julkaisua tai nykyisen Astralin aktiivisen työjonon keskeytystä. Tavoite pysyy IDEA-tilassa, kunnes käyttäjä myöhemmin hyväksyy suunnittelun seuraavan vaiheen.
 
 ### Vertaisarvioitu vakautusjärjestys (P0-P2 ja ACTOR-UI, ei uusi jono)
 
@@ -715,6 +765,8 @@ Jokaisen toiminnallisen tarkistuspisteen yhteydessä päivitä Issue #2:n tapaht
 Lisää uusi tavoite suoraan luvun 3 ainoaan taulukkoon: pysyvä ID, tavoite, tila IDEA, hyväksynnän ydin ja perustelu/riippuvuus. Käyttäjän päätöksen jälkeen määrittele järjestys ja tilamuutos. Älä keskeytä keskeneräistä toteutusta ilman perusteltua tarvetta ja tallennettua palautuspistettä. Säilytä myös hyväksyttyjen tavoitteiden historia. Älä käytä erillisiä prioriteettilistoja; #2:n kommentit ovat tapahtumaloki ja tehtävävarauksia.
 
 ## 7. Muutoshistoria
+
+- 04.12.2026 · ROADMAP 3.68: lisätty Observatorion alle OBS-CHASE01 IDEA-tilassa. Tallennettu Astral Chasen keskustelussa muodostunut suunnittelupohja: kaksi rinnakkaista sokkelomaailmaa, lukuisat koloyhteydet, ketut/käärmeet, porkkanat, pesän kehitys, vaihdettava kamera ja suunniteltu gyroskooppi. Kaikki yksityiskohdat säilyvät ehdotuksina; ensin kenttäsuunnittelu, taidot vasta myöhemmin. Ei muutosta aktiiviseen prioriteettiin, sovelluskoodiin, toteutuslupaan tai tuotantoon.
 
 - 02.12.2026 · ROADMAP 3.19: 410-lukutarkistus, alias 410 vs yksilöllinen deployment 200; riippumaton selaintarkistus avoin. Ei tuotantomuutoksia.
 
