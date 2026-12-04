@@ -58,7 +58,7 @@ function config(env){
  try{parsed=new URL(base);}catch{return null;}
  if(parsed.protocol!=='https:' && parsed.hostname!=='localhost')return null;
  if(parsed.pathname!=='/'||parsed.search||parsed.hash)return null;
- return {clientId,clientSecret,sessionSecret,base:parsed.origin,redirectUri:parsed.origin+'/api/astral-auth-google?action=callback'};
+ return {clientId,clientSecret,sessionSecret,base:parsed.origin,redirectUri:parsed.origin+'/api/astral-auth-google-callback'};
 }
 async function verifyGoogleIdToken(idToken,{clientId,nonce,fetchImpl,now}){
  const parts=String(idToken||'').split('.');
