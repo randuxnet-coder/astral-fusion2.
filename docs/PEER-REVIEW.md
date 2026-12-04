@@ -1,6 +1,42 @@
 # Astral / Fusion 2 – vertaisarvioijan ajantasainen katselmointisivu
 
-Aloituslinkit päivitetty 02.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+Aloituslinkit päivitetty 05.12.2026; aiemmat katselmoinnit säilyvät päivättyinä. Julkinen lukupiste; **ei toteutuslupa, ei toinen työjono**. Käyttäjän hyväksymä toimintamalli: riippumaton arvioija lukee lähdekoodin ja testitulokset, ei kirjoita repoon, ei käynnistä CI:tä eikä julkaise. Toteuttava agentti varmentaa havainnot, tallentaa hyväksytyt päätökset ja päivittää tämän sivun merkittävillä tarkistuspisteillä. Käyttäjä hyväksyy merkittävät suunnanmuutokset.
+
+## OBS-CHASE02 – Pupu ja pako: lähdekoodikatselmus 05.12.2026
+
+**Tarkasteltu esikatselun lähde:** haara `feature/obs-chase02-playable`, commit [2642e6cd](https://github.com/randuxnet-coder/astral-fusion2./commit/2642e6cd67e56a73ae54fd5f3ba554c83fb2fabf). Tarkastetut tiedostot: `observatorio/pupu-engine.mjs`, `observatorio/pupu-engine.test.mjs`, `observatorio/pupu-ja-pako.html`, `observatorio/index.html` ja `qa02-obs02.mjs`; lisäksi OBS-CHASE02:n workflow. Tämä on toteuttajan tekemä lähdekoodikatselmus, ei ulkopuolisen riippumattoman arvioijan lausunto eikä selaimen tai fyysisen laitteen hyväksyntä.
+
+**Julkaisun näyttö:** Vercel Preview [dpl_DJxfnnsYCcpmKNCys3GKStMNZDdY](https://vercel.com/randuxnet-4977/astral-fusion2-alfa/dpl_DJxfnnsYCcpmKNCys3GKStMNZDdY) on READY, lähde-SHA 2642e6cd, target null (ei tuotanto). Esikatselun osoite: https://astral-fusion2-alfa-awscrgox0-randuxnet-4977.vercel.app/observatorio/pupu-ja-pako.html. GitHub Actions [47445550278](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47445550278) SUCCESS, 8/8 Node-testiä; testiajon tarkka SHA on b980063a253581f4eb07a4d2295e00155061731c. Nykyiseen Preview-SHA:han verrattuna pelimoottori ja pelisivu eivät muuttuneet, mutta testitiedoston neljä tarkistusriviä ja Observatorio-sivun käännöstekstit muuttuivat. Siksi 8/8 on moottorin aiemman tarkistuspisteen näyttö, ei uusi testiajo koko lopulliselle SHA:lle. Previewn READY ei itsessään ole selaimen hyväksyntä.
+
+### Varmennetut vahvuudet
+
+- Pelimoottorin tila on deterministinen ja erillään DOM-piirroksesta. Peli ei tarvitse AI-yhteyttä toimiakseen.
+- AI-osuus on selvästi merkitty paikalliseksi mockiksi. Käyttäjä pyytää vihjeen itse; hyväksytty ehdotus asettaa reittimerkin eikä siirrä pupua tai muuta pisteitä. Virheellinen ehdotustyyppi hylätään.
+- Pelisivun lähdekoodissa ei ole verkkopyyntöä. Paikallinen tallennus käyttää omaa avainta ja skeemaversiota; palautuksessa tarkistetaan tietotyyppejä ja kohtuullisia rajoja.
+- Molemmissa kartoissa on useita tunneleita, porkkanat, pesä ja vaarahahmot. Kosketuspainikkeiden vähimmäiskorkeus on 44 px.
+
+### Havaitut puutteet ja riskit
+
+| Taso | Havainto | Vaikutus ja vaadittu korjaus |
+|---|---|---|
+| **Korkea – pelin eteneminen** | Oikeanpuoleisen tunnelin koordinaatti ei täsmää karttaan. `enterTunnel()` siirtää pinnan oikeasta kolosta maanalaisiin koordinaatteihin x=18, y=11, mutta kartan `H`-ruutu on x=16, y=11. | Pupu ei päädy tunneliruutuun eikä voi käyttää samaa tarkistusta palatakseen. Korjaa koordinaatti ja lisää testit molempiin suuntiin kummastakin tunnelista. Nykyinen tunnelitesti kattaa vain vasemman reitin. |
+| **Korkea – törmäyslogiikka** | `moveHazards()` palautuu heti parittomalla vuorolla ennen `collide()`-tarkistusta. | Pelaaja voi astua vaarahahmon ruutuun vuorolla, jolloin vihollisia ei liikuteta, ilman että osuma rekisteröityy. Tarkista pelaajan osuma jokaisen askelen jälkeen ennen vihollisten vuoroa ja testaa parilliset/parittomat vuorot. |
+| **Keskitaso – testin turvaraja** | Lopullisessa testitiedostossa verkkokutsun staattinen esto käyttää `page.includes("fetch(")`; aiemmassa testissä oli whitespacea sietävä regex `/fetch\s*\(/`. | Nykyinen tarkistus ei tunnista esimerkiksi muotoa `fetch (`. Palauta whitespacea sietävä tarkistus ja lisää vastaava tarkistus muille käytetyille verkkorajapinnoille. Tämä on testin heikennys, ei havainto nykyisestä verkkokutsusta. |
+| **Keskitaso – kieliversio** | Pelisivu `pupu-ja-pako.html` on vain suomeksi (`lang="fi"`). Observatorion aloitussivulle lisättiin suomen- ja englanninkielinen pelikortti, mutta sama pelisivu avautuu kummastakin. | Englanninkielinen käyttäjäpolku vaihtuu pelissä suomeksi. Tee pelisivulle erillinen yhtenäinen englanninkielinen versio tai ohjaa kielivalinnan perusteella vastaavaan sivuun. Älä sekoita kieliä samalla näkymällä. |
+| **Keskitaso – vihollisten liike** | Viholliset valitsevat ahneen Manhattan-etäisyyttä pienentävän askeleen; kyse ei ole reittiä etsivästä polunhausta. | Seinät voivat pysäyttää tai lukita vihollisen. Kuvaa tämä nykyisen prototyypin rajoitteena tai toteuta ja testaa varsinainen polunhaku ennen kuin ominaisuutta kutsutaan valmiiksi. |
+| **Matala – paikallinen tallenne** | `restoreGame()` tarkistaa kenttien muodot ja rajat, mutta ei kaikkia keskinäisiä invariantteja, kuten pistemäärän, kerättyjen porkkanoiden ja jäljellä olevien porkkanoiden johdonmukaisuutta. | Käyttäjä voi muokata oman selaimensa tallennetta ja muuttaa paikallista pistetilaa. Tämä ei ole palvelin- tai käyttäjien välinen tietoturvaraja, koska tallennus on paikallinen. Lisää invarianttitarkistukset, jos tuloksilla on myöhemmin merkitystä palvelimella tai kilpailussa. |
+
+### AI-integraation turvallisuusraja
+
+Tässä Preview-versiossa ei ole palvelinpuolen AI-yhdyskäytävää, istunnon varmennusta, käyttäjä-/projektikohtaista omistajuustarkistusta eikä kahden käyttäjän eristystestiä. Nykyinen AI on paikallinen deterministinen mock, ei oikea AI-palvelu. Tämä on oikein merkitty käyttöliittymässä. Live-AI:n käyttöönotto edellyttää ensin palvelinpuolen istunto- ja omistajuusrajaa, ehdotusten skeemavalidointia palvelimella, hyväksy/hylkää-käyttöpolkua, synteettisiä kahden käyttäjän testejä sekä kustannuksettomuuden ja tietosuojan varmistusta. Ei oikeita pankkitunnuksia, ei maksullista ulkoista palvelua eikä automaattista AI-käskyjen suorittamista.
+
+### Hyväksyntäpäätös ja seuraavat portit
+
+**Päätös: Preview voidaan antaa rajattuun prototyypin kokeiluun, mutta OBS-CHASE02 ei ole vielä hyväksytty pelijulkaisu eikä AI-integraatio.** Ennen toiminnallista hyväksyntää korjataan vähintään oikean tunnelin koordinaatti ja törmäystarkistus; testataan molemmat tunnelireitit, vaarakosketukset ja pelin loppu-/palautumistilat. Sen jälkeen ajetaan täysi selainkäyttötesti pysty- ja vaakasuunnassa sekä fyysinen Android-testi. Englanninkielinen pelipolku ja testin verkkokutsutarkistus korjataan ennen kaksikielistä hyväksyntää.
+
+Palautuspiste ennen näitä jatkomuutoksia on Previewn lähde-SHA [2642e6cd](https://github.com/randuxnet-coder/astral-fusion2./commit/2642e6cd67e56a73ae54fd5f3ba554c83fb2fabf). Ei mergeä, tuotantoreittien muutosta, tuotantopromootiota, OAuth-muutoksia tai maksullisen palvelun käyttöönottoa tässä katselmuksessa. Tämä OBS-CHASE02-katselmus ei muuta AI-BRIDGE01E:n nykyistä tiekarttaprioriteettia.
+
+---
 
 ## AI-BRIDGE01A1/A2 – uusin varmennettu kehityspiste
 
