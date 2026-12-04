@@ -6,7 +6,8 @@ Tila: toteutus ja paikalliset regressiotestit lisätty; Google Cloud -tunnukset 
 
 ## Mitä toteutettiin
 
-- `api/astral-auth-google.js`: Vercel Node API -reitti Google-kirjautumiseen.
+- `api/astral-auth-google.js`: Vercel Node API -reitti kirjautumisen aloitukseen, istunnon kyselyyn ja uloskirjautumiseen.
+- `api/astral-auth-google-callback.js`: erillinen, kyselyparametritön OAuth-paluuosoite.
 - `experiments/AI-BRIDGE01A/google-auth.mjs`: OAuth 2.0 Authorization Code + PKCE (S256), allekirjoitettu state-eväste, OIDC nonce, Google ID-tokenin RS256-allekirjoituksen tarkistus Googlen JWKS-avaimella sekä issuer-, audience-, aikaleima- ja vahvistetun sähköpostin tarkistukset.
 - Astral luo Google `sub`-tunnisteesta sisäisen tunnisteen muodossa `google:<sub>`. Sähköposti on näyttötieto, ei pysyvä käyttäjäavain.
 - Istunto on Astralin oma HMAC-SHA-256-allekirjoitettu, HttpOnly-, Secure- ja SameSite=Lax-eväste. Istunnon enimmäiskesto on 8 tuntia.
@@ -26,14 +27,14 @@ Nämä pitää asettaa Vercelin Preview-ympäristöön ennen kirjautumisen todel
 
 Google Cloudin OAuth-asiakkaan sallittu uudelleenohjausosoite on täsmälleen:
 
-`https://<ASTRAL_AUTH_BASE_URL>/api/astral-auth-google?action=callback`
+`https://<ASTRAL_AUTH_BASE_URL>/api/astral-auth-google-callback`
 
 Preview- ja tuotanto-osoitteille pitää käyttää erikseen rekisteröityjä redirect URI -arvoja. Älä tallenna tunnuksia GitHubiin, lähdekoodiin tai selaimeen. Älä käytä tuotannon tunnuksia testiharaan.
 
 ## Reitit
 
 - `GET /api/astral-auth-google?action=start`: aloittaa Google-kirjautumisen.
-- `GET /api/astral-auth-google?action=callback`: tarkistaa state/nonce/PKCE ja Google ID-tokenin, luo Astral-istunnon.
+- `GET /api/astral-auth-google-callback`: tarkistaa state/nonce/PKCE ja Google ID-tokenin, luo Astral-istunnon.
 - `GET /api/astral-auth-google?action=session`: palauttaa vain kirjautumistilan ja julkiset käyttäjätiedot.
 - `POST /api/astral-auth-google?action=logout`: poistaa istuntoevästeen ja tarkistaa Origin-otsakkeen.
 
