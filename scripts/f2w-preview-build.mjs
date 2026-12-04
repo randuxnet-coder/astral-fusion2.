@@ -131,9 +131,8 @@ try {
     "new URL('/f2w/reaktori/',location.origin)", 'F2X editor route');
   if (editor.includes('<script type="importmap">')) {
     editor = restoreTransferStorage(editor, 'editor');
-  } else {
-    editor = editor.replaceAll('src="/cp-r2/', 'src="/f2w/cp-r2/');
   }
+  editor = editor.replaceAll('src="/cp-r2/', 'src="/f2w/cp-r2/');
   reactor = replaceExactly(reactor, '</body>',
     '<script>' + entry + '</script></body>', 'reactor entry injection');
 
