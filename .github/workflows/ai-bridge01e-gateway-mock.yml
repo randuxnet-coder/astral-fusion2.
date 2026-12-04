@@ -25,6 +25,7 @@ on:
       - 'experiments/AI-BRIDGE01A/google-auth-test.mjs'
       - 'experiments/AI-BRIDGE01A/google-session-resolver.mjs'
       - 'api/astral-auth-google.js'
+      - 'api/astral-auth-google-callback.js'
       - 'home/index.html'
       - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
       - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
@@ -92,6 +93,7 @@ jobs:
           node --check experiments/AI-BRIDGE01A/google-auth-test.mjs
           node --check experiments/AI-BRIDGE01A/google-session-resolver.mjs
           node --check api/astral-auth-google.js
+          node --check api/astral-auth-google-callback.js
           node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
           node --check api/astral-ai-gateway.js
           node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
