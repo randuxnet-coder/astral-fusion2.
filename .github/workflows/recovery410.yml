@@ -1,0 +1,47 @@
+name: 410 legacy model isolated recovery
+on:
+  push:
+    branches: [fix/410-legacy-model-recovery, release/ai-bridge01a-integration]
+    paths:
+      - 'package.json'
+      - 'experiments/AI-BRIDGE01A/**'
+      - 'experiments/RECOVERY410/**'
+      - '.github/workflows/recovery410.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install browser test dependency
+        run: |
+          mkdir -p "$RUNNER_TEMP/recovery410"
+          cd "$RUNNER_TEMP/recovery410"
+          npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Isolated real model and storage test
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/source-browser.mjs
+      - name: Build and verify both routes in the full editor
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run vercel-build
+          python3 -m http.server 8173 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/recovery410-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          RECOVERY_ORIGIN=http://127.0.0.1:8173 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/editor-browser.mjs
+          # Real local HTTPS for the online-only adventure: no crypto shims.
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=astral-fusion2-alfa.vercel.app' -addext 'subjectAltName=DNS:astral-fusion2-alfa.vercel.app,IP:127.0.0.1' -keyout "$RUNNER_TEMP/recovery410/key.pem" -out "$RUNNER_TEMP/recovery410/cert.pem" 2>/dev/null
+          python3 experiments/RECOVERY410/https-server.py "$RUNNER_TEMP/recovery410/cert.pem" "$RUNNER_TEMP/recovery410/key.pem" > "$RUNNER_TEMP/recovery410-https.log" 2>&1 &
+          https_pid=$!
+          trap 'kill "$server_pid" "$https_pid"' EXIT
+          for i in $(seq 1 30); do if curl -fkSs https://127.0.0.1:8174/ -o /dev/null; then break; fi; sleep 1; done
+          curl -fkSs https://127.0.0.1:8174/ -o /dev/null
+          RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/public-scene-browser.mjs
+          RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/menu-route-browser.mjs
+          RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/workspace-browser.mjs
+          RECOVERY_ORIGIN=https://127.0.0.1:8174 PLAYWRIGHT_MODULE="$RUNNER_TEMP/recovery410/node_modules/playwright" node experiments/RECOVERY410/adventure-browser.mjs

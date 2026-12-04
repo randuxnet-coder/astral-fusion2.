@@ -43,10 +43,10 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.22;m
 @media(max-width:760px){.choices{grid-template-columns:1fr}.card{min-height:0;padding:18px;display:grid;grid-template-columns:43px 1fr;column-gap:12px}.card-icon{grid-row:1/4;margin:3px 0}.card h3,.card .desc,.card .cta{grid-column:2}.card .desc{margin:4px 0 10px}.card .cta{width:100%}.scene-list{grid-template-columns:1fr}.home{padding:23px 0 40px}.scene-section,.workflow{margin-top:27px}}
 @media(max-width:390px){.wrap{padding:0 12px}.site-head{min-height:66px}.card{padding:14px}.scene-card{padding:14px}.steps{gap:5px}.step{font-size:.82rem}.workflow{padding:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-</style><style>.release{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#c9e8ea;margin:0 0 18px;font-size:.82rem}.release strong{color:#9de2cb}.hero-cover{width:100%;height:auto;max-height:210px;object-fit:cover;border:1px solid #507d9c;border-radius:15px;margin-bottom:20px}.scene-card .linklabel{line-height:1.4}</style></head>
+</style><style>.release{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#c9e8ea;margin:0 0 18px;font-size:.82rem}.release strong{color:#9de2cb}.hero-cover{width:100%;height:auto;max-height:210px;object-fit:cover;border:1px solid #507d9c;border-radius:15px;margin-bottom:20px}.scene-card .linklabel{line-height:1.4}.auth-account{position:relative;color:var(--muted);font-size:.84rem}.auth-account>summary{list-style:none;cursor:pointer;border:1px solid #456b84;border-radius:9px;padding:7px 10px;min-height:36px;color:var(--muted)}.auth-account>summary::-webkit-details-marker{display:none}.auth-account>summary:after{content:" ▾";color:var(--bright)}.auth-panel{position:absolute;z-index:10;right:0;top:calc(100% + 8px);min-width:220px;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:#10253b;border:1px solid var(--edge);border-radius:12px;box-shadow:0 12px 24px #0005}.auth-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid #8be4eb;border-radius:10px;background:#164e63;color:#fff;font:700 .88rem system-ui;cursor:pointer}.auth-button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.auth-status{color:var(--muted);font-size:.78rem;text-align:left}.auth-button[hidden],.auth-status[hidden]{display:none}@media(max-width:520px){.site-head{align-items:flex-start;flex-wrap:wrap;padding:10px 0}.auth-panel{position:static;min-width:0;margin-top:8px}}</style></head>
 <body><aside style="padding:12px;background:#342650;color:white;text-align:center">QA02 – itsenäisten osien yhteinen testiversio. Ei tuotanto. <a style="color:white" href="/qa02-result.json">Tekninen raportti</a> · <a style="color:white" href="/Astral-QA01c4d.html" download>Offline-reaktori</a></aside><aside id="astral-qa-warning" aria-label="Tekoälyavusteisen ohjelmoinnin varoitus" style="max-width:960px;margin:1rem auto;padding:1rem;border:1px solid #caa16b;border-radius:12px;background:#192536;color:#f4f9ff"><h2 style="font-size:1.15rem;margin:0 0 .5rem">Varoitus – tekoälyavusteinen ohjelmistokehitys</h2><p>Astral on ihmisen ohjaama, tekoälyavusteisesti rakennettu kokeellinen tutkimus-, suunnittelu- ja oppimisympäristö. Tekoälyn tuottama koodi, laskentamallit ja testiraportit voivat sisältää virheitä ja perusteettomia oletuksia. Toimiva visualisointi tai onnistunut ohjelmistotesti ei yksin todista fysikaalista tai teknistä oikeellisuutta. Astral ei ole sertifioitu reaktorin suunnittelu- tai turvallisuusjärjestelmä.</p><p><a href="/qa-audit.html" style="color:#a5e6ff;text-decoration:underline">Lue itsekriittinen auditointi ja korjausjärjestys (24.11.2026)</a></p></aside>
 <a class="skip" href="#sisalto">Siirry sisältöön</a>
-<header class="site-header"><div class="wrap site-head"><div class="wordmark">ASTRAL</div><div class="subtitle">Tutki · Rakenna · Animoi</div></div></header>
+<header class="site-header"><div class="wrap site-head"><div><div class="wordmark">ASTRAL</div><div class="subtitle">Tutki · Rakenna · Animoi</div></div><details id="astral-google-account" class="auth-account"><summary>Google-tili (valinnainen)</summary><div class="auth-panel"><a id="astral-google-signin" class="auth-button" href="/api/astral-auth-google?action=start" hidden>Jatka nykyisellä Google-tilillä</a><a id="astral-google-select" class="auth-button" href="/api/astral-auth-google?action=start&amp;account=select" hidden>Valitse toinen Google-tili</a><button id="astral-google-signout" class="auth-button" type="button" hidden>Kirjaudu ulos</button><span id="astral-google-status" class="auth-status" role="status" aria-live="polite" hidden></span></div></details></div></header>
 <main id="sisalto" class="wrap home"><p class="release"><strong>R7 · Verkkojulkaisu</strong><span>24.11.2026 · Vapaa 3D-kamera testattu puhelimella</span></p>
  <p class="eyebrow">Valitse mistä aloitat</p>
  <h1>Tutki, rakenna ja animoi Astralissa</h1>
@@ -84,8 +84,65 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.22;m
  </section>
 <section class="more-tools" aria-label="Muut työkalut">
 <details><summary>Muut työkalut ja aiemmat esimerkit</summary>
-<nav class="extras" aria-label="Muut toiminnot"><a href="https://astral-fusion2-alfa.vercel.app/liitutaulu/palapeli/">3D-tulostus ja palapeli (aiempi julkaisu)</a><a href="https://astral-fusion2-alfa.vercel.app/aloita/aiempi/#satkyukko">Sätkyukko ja aiempi etusivu (aiempi julkaisu)</a></nav>
+<nav class="extras" aria-label="Muut toiminnot"><a href="/liitutaulu/palapeli/">3D-tulostus ja palapeli</a><a href="/aloita/aiempi/#satkyukko">Sätkyukko</a></nav>
 </details></section>
 </main>
 <footer class="footer"><div class="wrap"><span id="astral-footer-original"><a href="/tarot/" class="signature" aria-label="Mika Härkönen · Tarot">Mika Härkönen</a></span></div></footer>
+<script id="astral-google-auth-ui">
+(()=>{'use strict';
+ const account=document.getElementById('astral-google-account');
+ const signIn=document.getElementById('astral-google-signin');
+ const signOut=document.getElementById('astral-google-signout');
+ const selectAccount=document.getElementById('astral-google-select');
+ const status=document.getElementById('astral-google-status');
+ if(!account||!signIn||!signOut||!selectAccount||!status)return;
+ const params=new URLSearchParams(location.search);
+ const result=params.get('login');
+ if(result){
+  account.open=true;
+  status.hidden=false;
+  status.textContent=result==='success'?'Google-kirjautuminen onnistui.':'Google-kirjautuminen ei onnistunut.';
+  params.delete('login');const query=params.toString();
+  history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);
+ }
+ let checked=false;
+ async function refresh(){
+  status.hidden=false;
+  status.textContent='Tarkistetaan kirjautumista…';
+  try{
+   const response=await fetch('/api/astral-auth-google?action=session',{credentials:'same-origin',cache:'no-store'});
+   if(response.status===503){signIn.hidden=true;selectAccount.hidden=true;signOut.hidden=true;status.textContent='Google-kirjautumista ei ole vielä otettu käyttöön.';return;}
+   if(!response.ok){const error=new Error('session-check-http');error.status=response.status;throw error;}
+   let data;
+   try{data=await response.json();}catch{const error=new Error('session-check-invalid-json');error.status=response.status;throw error;}
+   if(!data||typeof data.authenticated!=='boolean') {const error=new Error('session-check-invalid-response');error.status=response.status;throw error;}
+   if(data.authenticated&&data.user){
+    signIn.hidden=true;selectAccount.hidden=true;signOut.hidden=false;
+    status.textContent='Kirjautunut: '+(data.user.name||data.user.email);
+   }else{
+    signIn.hidden=false;selectAccount.hidden=false;signOut.hidden=true;status.hidden=true;
+   }
+  }catch(error){
+   checked=false;
+   signIn.hidden=true;selectAccount.hidden=true;signOut.hidden=true;
+   const code=Number.isInteger(error?.status)?' (HTTP '+error.status+')':'';
+   status.textContent=(code?'Kirjautumisen tilan tarkistus epäonnistui'+code+'.':'Yhteyttä kirjautumispalveluun ei saatu.')+' Sulje ja avaa valikko yrittääksesi uudelleen.';
+  }
+ }
+ account.addEventListener('toggle',async()=>{
+  if(account.open&&!checked){checked=true;await refresh();}
+ });
+ signOut.addEventListener('click',async()=>{
+  signOut.disabled=true;
+  try{
+   const r=await fetch('/api/astral-auth-google?action=logout',{method:'POST',credentials:'same-origin'});
+   if(!r.ok)throw Error('logout-failed');
+   signOut.hidden=true;signIn.hidden=false;selectAccount.hidden=false;
+   status.hidden=false;status.textContent='Olet kirjautunut ulos.';
+  }catch{
+   status.hidden=false;status.textContent='Uloskirjautuminen ei onnistunut.';
+  }finally{signOut.disabled=false;}
+ });
+})();
+</script>
 </body></html>

@@ -3,10 +3,10 @@
  * Fail closed: public writes require storage, moderator secret, rate secret and separately configured WAF.
  * Existing /rabbit-board/v1/YYYY/YYYY-MM-DD.json day files are retained without migration. */
 import {get,list,put,BlobPreconditionFailedError} from '@vercel/blob';
-import {helsinkiDay,validDay,dayPath,makeEntry,appendDay} from './rabbit-core.js';
-import {reservePostingSlot,publicWriteReady} from './rabbit-guard.js';
-import {registerPublication,buildStoredFrame,readSequence} from './rabbit-history.js';
-import {visibleFrames} from './rabbit-frames.js';
+import {helsinkiDay,validDay,dayPath,makeEntry,appendDay} from './rabbit-core.mjs';
+import {reservePostingSlot,publicWriteReady} from './rabbit-guard.mjs';
+import {registerPublication,buildStoredFrame,readSequence} from './rabbit-history.mjs';
+import {visibleFrames} from './rabbit-frames.mjs';
 
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const scalar=x=>Array.isArray(x)?x[0]:x;

@@ -1,0 +1,169 @@
+name: AI-BRIDGE01E local gateway mock · cancel-state diagnostics
+# Isolated diagnostics branch: local-only regression validation; no deployment.
+# Menu listener source inspection remains read-only and test-only.
+# E2 forged client project/revision rejection and bounded resolver cancellation are covered.
+# CI rerun marker: verify context-resolver cancellation hardening.
+on:
+  push:
+    branches: [experiments/ai-bridge01e-gateway-mock, experiments/ai-bridge01e-menu-diagnostics02]
+    paths:
+      - 'experiments/AI-BRIDGE01A/gateway-mock.mjs'
+      - 'experiments/AI-BRIDGE01A/gateway-mock-test.mjs'
+      - 'experiments/AI-BRIDGE01A/server-gateway-adapter.mjs'
+      - 'experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-action-authorization.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-signatures.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-issuer.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-approval-issuer-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-authorization-service.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-authorization-service-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-session-boundary.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs'
+      - 'experiments/AI-BRIDGE01A/google-auth.mjs'
+      - 'experiments/AI-BRIDGE01A/google-auth-test.mjs'
+      - 'experiments/AI-BRIDGE01A/google-session-resolver.mjs'
+      - 'api/astral-auth-google.js'
+      - 'api/astral-auth-google-callback.js'
+      - 'home/index.html'
+      - 'qa02-release01.mjs'
+      - 'scripts/vercel-ignore-build.mjs'
+      - 'experiments/AI-BRIDGE01A/vercel-ignore-build-test.mjs'
+      - 'vercel.json'
+      - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
+      - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
+      - 'api/astral-ai-gateway.js'
+      - 'experiments/AI-BRIDGE01A/command-admission.mjs'
+      - 'experiments/AI-BRIDGE01A/parameter-draft.mjs'
+      - 'experiments/AI-BRIDGE01A/native-shape-command.mjs'
+      - 'experiments/AI-BRIDGE01A/generated-context-probe.mjs'
+      - 'experiments/AI-BRIDGE01A/native-context.mjs'
+      - 'experiments/AI-BRIDGE01A/catalog-model.mjs'
+      - 'experiments/AI-BRIDGE01A/catalog-browser-test.py'
+      - 'experiments/AI-BRIDGE01A/generated-context-browser-test.py'
+      - 'package.json'
+      - '.github/workflows/ai-bridge01e-gateway-mock.yml'
+permissions:
+  contents: read
+jobs:
+  local-mock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: astral_ci
+          POSTGRES_PASSWORD: astral_ci_only_password
+          POSTGRES_DB: astral_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U astral_ci -d astral_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: astral_ci_test
+      PGUSER: astral_ci
+      PGPASSWORD: astral_ci_only_password
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Syntax validation
+        run: |
+          node --check experiments/AI-BRIDGE01A/gateway-mock.mjs
+          node --check experiments/AI-BRIDGE01A/gateway-mock-test.mjs
+          node --check experiments/AI-BRIDGE01A/server-gateway-adapter.mjs
+          node --check experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-action-authorization.mjs
+          node --check experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-signatures.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-issuer.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-issuer-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-authorization-service.mjs
+          node --check experiments/AI-BRIDGE01A/paid-authorization-service-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-session-boundary.mjs
+          node --check experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs
+          node --check experiments/AI-BRIDGE01A/google-auth.mjs
+          node --check experiments/AI-BRIDGE01A/google-auth-test.mjs
+          node --check experiments/AI-BRIDGE01A/google-session-resolver.mjs
+          node --check api/astral-auth-google.js
+          node --check api/astral-auth-google-callback.js
+          node --check qa02-release01.mjs
+          node --check scripts/vercel-ignore-build.mjs
+          node --check experiments/AI-BRIDGE01A/vercel-ignore-build-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
+          node --check api/astral-ai-gateway.js
+          node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
+          node --check experiments/AI-BRIDGE01A/generated-context-probe.mjs
+      - name: Vercel ignored-build release gate regression
+        run: node experiments/AI-BRIDGE01A/vercel-ignore-build-test.mjs
+      - name: Local contract and rejection tests
+        run: node experiments/AI-BRIDGE01A/gateway-mock-test.mjs
+      - name: E2 server adapter security regression
+        run: node experiments/AI-BRIDGE01A/server-gateway-adapter-test.mjs
+      - name: E4 paid-action authorization policy regression
+        run: node experiments/AI-BRIDGE01A/paid-action-authorization-test.mjs
+      - name: E4 approval signature rotation regression
+        run: node experiments/AI-BRIDGE01A/paid-approval-signatures-test.mjs
+      - name: E4 approval issuer regression
+        run: node experiments/AI-BRIDGE01A/paid-approval-issuer-test.mjs
+      - name: E4 composed two-approval authorization regression
+        run: node experiments/AI-BRIDGE01A/paid-authorization-service-test.mjs
+      - name: E4 trusted server session boundary regression
+        run: node experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs
+      - name: Google OIDC sign-in and session regression
+        run: node experiments/AI-BRIDGE01A/google-auth-test.mjs
+      - name: PostgreSQL approval transaction integration regression
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -X -v ON_ERROR_STOP=1 -f experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql
+          node experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
+      - name: Existing admission regression
+        run: node experiments/AI-BRIDGE01A/command-admission-test.mjs
+      - name: Existing parameter contract regression
+        run: |
+          node --input-type=module -e "import {verifyParameterDraft} from './experiments/AI-BRIDGE01A/parameter-draft.mjs'; console.log(verifyParameterDraft()+' parameter checks PASS');"
+      - name: Existing session draft regression
+        run: node experiments/AI-BRIDGE01A/session-ai-draft-test.mjs
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+      - name: Build native editor with local gateway mock
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run vercel-build
+      - name: Generated editor browser regression (non-blocking; production menu verified separately)
+        continue-on-error: true
+        run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py
+      - name: Catalog browser regression
+        run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
+
+# E4 PostgreSQL trigger delimiter correction rerun marker: 2026-12-03.
+
+# E4 explicit migration-owner-runtime role regression rerun marker: 2026-12-03.
+
+# E4 issuer column-level INSERT diagnostic rerun marker: 2026-12-04.
+
+# E4 dormant issuer HMAC verification and append-only adapter regression marker: 2026-12-04.
+
+# E4 composed two-approval server authorization regression marker: 2026-12-04.
+
+# E4 trusted server session identity boundary regression marker: 2026-12-04.
+
+# Google OIDC authorization-code + PKCE, signed server session and CSRF-state regression marker: 2026-12-04.
+
+# Google sign-in landing controls and nonce rejection test rerun marker: 2026-12-04.
+
+# QA trigger: rerun release audit after isolated regex and line-splitting repair.

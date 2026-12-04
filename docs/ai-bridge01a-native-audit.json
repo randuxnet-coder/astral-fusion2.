@@ -1,0 +1,589 @@
+{
+  "schemaVersion": "0.1.0-draft",
+  "status": "static-source-audit-not-runtime",
+  "sourceCommit": "e9fa325ad0a29cf31dde52435cd7604e762e2354",
+  "sourcePath": "experiments/SCENE-CLOCK01/editor-patch.mjs",
+  "sourceBlob": "0b3df6570b3946a0a88370492b2193305f01567b",
+  "catalogBlob": "9231ffa564c0cc4ee65f1165d436d167ab8f561f",
+  "executionEnabled": false,
+  "notes": [
+    "Source patch sequence inspected; not a generated-runtime or browser execution test.",
+    "Menu adapter receives only id; its guards and UI ownership must not be bypassed.",
+    "Even actual native state calls are not automatically parameterized geometry commands.",
+    "Maintenance has separate guarded paths and is not included in generic menu supported set.",
+    "No approved external command schema; do not infer geometry or editing effects from menu labels."
+  ],
+  "counts": {
+    "descriptors": 46,
+    "menuAdapter": 41,
+    "separateMaintenance": 5,
+    "externalExecutable": 0
+  },
+  "guards": {
+    "menuPolicy": "AstralQuickPolicyUI02a.menuCommandPermission: unknown command, open modal, transaction, missing target, editing during playback",
+    "execute": "Additional animation workspace, draw-armed, playback, native workspace and handoff conditions",
+    "projection": "Adapter changes availability/behavior when AstralProjectionE2 is active",
+    "maintenance": "Active structure/path, transaction/modal/playback guards, cancellation confirmation, dirty path blocks root return; per-entry checks require runtime audit"
+  },
+  "entries": [
+    {
+      "id": "camera.free",
+      "route": "menu-adapter",
+      "effect": "camera-state",
+      "sourceHandler": "AstralActorUiCamera01.idle()",
+      "sourceLines": [
+        1022,
+        1193
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.views",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "native view panel",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.eyes",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "character viewer drawer, not direct eyes command",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.find",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "character viewer drawer",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.pivot",
+      "route": "menu-adapter",
+      "effect": "display-state",
+      "sourceHandler": "AstralPivotVisibility01.toggle()",
+      "sourceLines": [
+        1588
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "models.character",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "AstralRabbitViewD14F.openCharacterLibrary()",
+      "sourceLines": [
+        1588,
+        1790
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.gyro",
+      "route": "menu-adapter",
+      "effect": "browser-ui",
+      "sourceHandler": "cz-gyro.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.zoomIn",
+      "route": "menu-adapter",
+      "effect": "camera-state",
+      "sourceHandler": "cz-zoom-in.click(); projection zoom(1.1) if active",
+      "sourceLines": [
+        1022,
+        1193
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.zoomOut",
+      "route": "menu-adapter",
+      "effect": "camera-state",
+      "sourceHandler": "cz-zoom-out.click(); projection zoom(1/1.1) if active",
+      "sourceLines": [
+        1022,
+        1193
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.reset",
+      "route": "menu-adapter",
+      "effect": "camera-state",
+      "sourceHandler": "AstralCameraControlsD08e.reset(); projection exit if active",
+      "sourceLines": [
+        1022,
+        1193
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "camera.fullscreen",
+      "route": "menu-adapter",
+      "effect": "browser-ui",
+      "sourceHandler": "enterFullscreen",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "models.library",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "k04h-toggle / k04h-panel",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "models.rooms",
+      "route": "menu-adapter",
+      "effect": "open-dialog",
+      "sourceHandler": "astral-d16b-launch",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "models.outfits",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "nativeLibraries[0]",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "models.import3mf",
+      "route": "menu-adapter",
+      "effect": "file-picker",
+      "sourceHandler": "astral-3mf-import.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.select",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "AstralK055PSelection.arm()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.draw",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "AstralToolMode.setMode('draw')",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.native",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "native tools panel",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.magnet",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "AstralChalkboardB13A.select()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.group",
+      "route": "menu-adapter",
+      "effect": "open-dialog",
+      "sourceHandler": "astral-group-dialog",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.joints",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "AstralToolMode.setMode('joints')",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.transform",
+      "route": "menu-adapter",
+      "effect": "open-dialog",
+      "sourceHandler": "astral-group-dialog + transform details",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.explode",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "AstralToolMode.setMode('explode'); AstralK055MUI.refresh()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "maintenance.return",
+      "route": "separate-maintenance-ui",
+      "effect": "protected-maintenance",
+      "sourceHandler": "returnMaintenanceNative(true)",
+      "sourceLines": [
+        2882
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "maintenance.cancel",
+      "route": "separate-maintenance-ui",
+      "effect": "protected-maintenance",
+      "sourceHandler": "cancelMaintenanceNative(true) after confirmation",
+      "sourceLines": [
+        2882
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "maintenance.root",
+      "route": "separate-maintenance-ui",
+      "effect": "protected-maintenance",
+      "sourceHandler": "returnCleanMaintenanceRoot() if path clean",
+      "sourceLines": [
+        2882
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "maintenance.enter",
+      "route": "separate-maintenance-ui",
+      "effect": "protected-maintenance",
+      "sourceHandler": "enterUfoMaintenance(actorId,subsystem,approved=false,partId=null)",
+      "sourceLines": [
+        2839,
+        2885
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "maintenance.nested",
+      "route": "separate-maintenance-ui",
+      "effect": "protected-maintenance",
+      "sourceHandler": "enterNativePartMaintenance(actorId,partId,approved=false)",
+      "sourceLines": [
+        2838,
+        2885
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.undo",
+      "route": "menu-adapter",
+      "effect": "ui-action",
+      "sourceHandler": "cz-undo.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.redo",
+      "route": "menu-adapter",
+      "effect": "ui-action",
+      "sourceHandler": "cz-redo.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.free",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "cz-free.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.line",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "cz-line.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.erase",
+      "route": "menu-adapter",
+      "effect": "arm-tool",
+      "sourceHandler": "cz-erase.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "edit.light",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "native light panel",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "animate.browser",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "native animation library panel",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "animate.workspace",
+      "route": "menu-adapter",
+      "effect": "workspace-state",
+      "sourceHandler": "AstralAnimator.enter()/exit()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "animate.tracks",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "AstralAnimator.enter(); timeline tab click",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "animate.route",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "AstralAnimator.enter(); route tab click",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "animate.sequence",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "AstralAnimator.enter(); sequence tab click",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "animate.presentation",
+      "route": "menu-adapter",
+      "effect": "presentation-state",
+      "sourceHandler": "AstralPresentationD16D.status(); astral-d16d-open.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "presets.library",
+      "route": "menu-adapter",
+      "effect": "open-dialog",
+      "sourceHandler": "astral-preset-toggle.click()",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "project.library",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "AstralProjectLibraryD16ZK.show('library')",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "project.save",
+      "route": "menu-adapter",
+      "effect": "open-panel",
+      "sourceHandler": "AstralProjectLibraryD16ZK.show('save'); not a save operation itself",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "project.import",
+      "route": "menu-adapter",
+      "effect": "file-picker",
+      "sourceHandler": "project library and import target click",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "project.recover",
+      "route": "menu-adapter",
+      "effect": "ui-action",
+      "sourceHandler": "project library and recover target click if visible",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    },
+    {
+      "id": "project.clear",
+      "route": "menu-adapter",
+      "effect": "open-dialog",
+      "sourceHandler": "k054-dialog; not direct clear",
+      "sourceLines": [
+        1022
+      ],
+      "runtimeVerified": false,
+      "parameterSchema": null,
+      "externalExecution": false
+    }
+  ]
+}

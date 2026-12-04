@@ -2,8 +2,8 @@
  * A moderator can remove abusive material without requesting the poster's identity. */
 import {timingSafeEqual} from 'node:crypto';
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
-import {validDay,dayPath} from './rabbit-core.js';
-import {suppressStoredFrame,invalidateAndRegenerate,buildStoredFrame} from './rabbit-history.js';
+import {validDay,dayPath} from './rabbit-core.mjs';
+import {suppressStoredFrame,invalidateAndRegenerate,buildStoredFrame} from './rabbit-history.mjs';
 const H={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const respond=(res,code,body)=>{res.writeHead(code,H);res.end(JSON.stringify(body));};
 function permitted(header,secret){
