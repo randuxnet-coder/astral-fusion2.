@@ -23,6 +23,7 @@ on:
       - 'experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs'
       - 'experiments/AI-BRIDGE01A/google-auth.mjs'
       - 'experiments/AI-BRIDGE01A/google-auth-test.mjs'
+      - 'experiments/AI-BRIDGE01A/google-session-resolver.mjs'
       - 'api/astral-auth-google.js'
       - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
       - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
@@ -88,6 +89,7 @@ jobs:
           node --check experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs
           node --check experiments/AI-BRIDGE01A/google-auth.mjs
           node --check experiments/AI-BRIDGE01A/google-auth-test.mjs
+          node --check experiments/AI-BRIDGE01A/google-session-resolver.mjs
           node --check api/astral-auth-google.js
           node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
           node --check api/astral-ai-gateway.js
