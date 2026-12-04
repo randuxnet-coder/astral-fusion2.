@@ -19,6 +19,8 @@ on:
       - 'experiments/AI-BRIDGE01A/paid-approval-issuer-test.mjs'
       - 'experiments/AI-BRIDGE01A/paid-authorization-service.mjs'
       - 'experiments/AI-BRIDGE01A/paid-authorization-service-test.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-session-boundary.mjs'
+      - 'experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs'
       - 'experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs'
       - 'experiments/AI-BRIDGE01A/sql/paid-approval-storage.sql'
       - 'api/astral-ai-gateway.js'
@@ -79,6 +81,8 @@ jobs:
           node --check experiments/AI-BRIDGE01A/paid-approval-issuer-test.mjs
           node --check experiments/AI-BRIDGE01A/paid-authorization-service.mjs
           node --check experiments/AI-BRIDGE01A/paid-authorization-service-test.mjs
+          node --check experiments/AI-BRIDGE01A/paid-session-boundary.mjs
+          node --check experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs
           node --check experiments/AI-BRIDGE01A/paid-approval-postgres-test.mjs
           node --check api/astral-ai-gateway.js
           node --check experiments/AI-BRIDGE01A/native-shape-command.mjs
@@ -95,6 +99,8 @@ jobs:
         run: node experiments/AI-BRIDGE01A/paid-approval-issuer-test.mjs
       - name: E4 composed two-approval authorization regression
         run: node experiments/AI-BRIDGE01A/paid-authorization-service-test.mjs
+      - name: E4 trusted server session boundary regression
+        run: node experiments/AI-BRIDGE01A/paid-session-boundary-test.mjs
       - name: PostgreSQL approval transaction integration regression
         run: |
           sudo apt-get update
@@ -131,3 +137,5 @@ jobs:
 # E4 dormant issuer HMAC verification and append-only adapter regression marker: 2026-12-04.
 
 # E4 composed two-approval server authorization regression marker: 2026-12-04.
+
+# E4 trusted server session identity boundary regression marker: 2026-12-04.
