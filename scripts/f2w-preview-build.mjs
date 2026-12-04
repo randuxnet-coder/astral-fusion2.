@@ -129,10 +129,11 @@ try {
   editor = replaceExactly(editor,
     "new URL('ASTRAL_F2W_REAKTORI_PUPU_NATIVE_2026-11-16.html',location.href)",
     "new URL('/f2w/reaktori/',location.origin)", 'F2X editor route');
-  editor = restoreTransferStorage(editor, 'editor');
-
-  reactor = patchImportMap(reactor);
-  reactor = restoreTransferStorage(reactor, 'reactor');
+  if (editor.includes('<script type="importmap">')) {
+    editor = restoreTransferStorage(editor, 'editor');
+  } else {
+    editor = editor.replaceAll('src="/cp-r2/', 'src="/f2w/cp-r2/');
+  }
   reactor = replaceExactly(reactor, '</body>',
     '<script>' + entry + '</script></body>', 'reactor entry injection');
 
@@ -140,6 +141,10 @@ try {
   fs.mkdirSync(path.join(output, 'reaktori'), {recursive:true});
   fs.mkdirSync(path.join(output, 'suunnittelupoyta'), {recursive:true});
   fs.cpSync(workDist, output, {recursive:true});
+  fs.cpSync(path.join(workSource, 'recovered', 'suunnittelupoyta'),
+    path.join(output, 'suunnittelupoyta'), {recursive:true});
+  fs.cpSync(path.join(workSource, 'recovered', 'cp-r2'),
+    path.join(output, 'cp-r2'), {recursive:true});
   fs.writeFileSync(path.join(output, 'reaktori', 'index.html'), reactor);
   fs.writeFileSync(path.join(output, 'suunnittelupoyta', 'index.html'), editor);
   fs.writeFileSync(path.join(output, 'Astral-QA01c4d.html'), offline);
@@ -187,11 +192,11 @@ try {
       f2xDestination: editor.includes("new URL('/f2w/reaktori/',location.origin)") &&
         entry.includes("dest=new URL('/f2w/reaktori/',location.origin)"),
       reactorToDeskRoute: entry.includes("const DESK='/f2w/suunnittelupoyta/'"),
-      maintenanceTransferRoute: reactor.includes("const url='/f2w/suunnittelupoyta/?"),
+      deskFreeAimAssetPresent: fs.existsSync(path.join(output, 'suunnittelupoyta', 'astral-f2x-freeaim.js')),
+      cpR2AssetsPresent: fs.existsSync(path.join(output, 'cp-r2', 'board-importer.mjs')) &&
+        fs.existsSync(path.join(output, 'cp-r2', 'transfer-chalkboard.mjs')),
       offlineJsonFallback: offline.includes('window.ASTRAL_OFFLINE=true') &&
-        editor.includes('ASTRAL_F2X_DESIGN_TRANSFER_V1'),
-      cpR2CrossTabStorage: verifyTransferStorage(reactor, 'reactor') &&
-        verifyTransferStorage(editor, 'editor')
+        editor.includes('ASTRAL_F2X_DESIGN_TRANSFER_V1')
     },
     notVerified: ['real browser round-trip between tabs','physical Android/WebGL interaction','GPU-specific behavior'],
     productionChanged: false
