@@ -62,6 +62,27 @@ const patchImportMap = (html) => {
   return html.replace(re, '<script type="importmap">' + JSON.stringify(map) + '</script>');
 };
 
+const restoreTransferStorage = (html, label) => {
+  const re = /<script type="importmap">([\s\S]*?)<\/script>/;
+  const match = html.match(re);
+  assert.ok(match, label + ' import map missing');
+  const map = JSON.parse(match[1]);
+  let changed = 0;
+  for (const [key, value] of Object.entries(map.imports || {})) {
+    if (!key.includes('/cp-r2/')) continue;
+    if (typeof value !== 'string' || !value.startsWith('data:text/javascript;base64,')) continue;
+    const prefix = 'data:text/javascript;base64,';
+    const code = Buffer.from(value.slice(prefix.length), 'base64').toString('utf8');
+    const restored = code.replaceAll('window.__ASTRAL_TRANSFER_STORAGE', 'sessionStorage');
+    if (restored !== code) {
+      map.imports[key] = prefix + Buffer.from(restored).toString('base64');
+      changed++;
+    }
+  }
+  assert.ok(changed > 0, label + ' CP-R2 session storage adapter was not found');
+  return html.replace(re, '<script type="importmap">' + JSON.stringify(map) + '</script>');
+};
+
 try {
   fs.cpSync(source, workSource, {recursive:true});
   run('build.cjs');
@@ -74,7 +95,9 @@ try {
   assert.ok(qa.tests.every(t => t.pass === true), 'QA01c4d contains a failed test');
 
   let reactor = fs.readFileSync(path.join(workDist, 'reaktori', 'index.html'), 'utf8');
-  let editor = extractEmbeddedEditor(reactor);
+  const offlinePath = path.join(workDist, 'Astral-QA01c4d.html');
+  let offline = fs.readFileSync(offlinePath, 'utf8');
+  let editor = extractEmbeddedEditor(offline);
   const entryPath = path.join(workSource, 'recovered', 'astral-entry-20261117.js');
   let entry = fs.readFileSync(entryPath, 'utf8');
   assert.ok(!entry.includes('</script'), 'entry script cannot be safely inlined');
@@ -86,14 +109,12 @@ try {
   editor = replaceExactly(editor,
     "new URL('ASTRAL_F2W_REAKTORI_PUPU_NATIVE_2026-11-16.html',location.href)",
     "new URL('/f2w/reaktori/',location.origin)", 'F2X editor route');
+  editor = restoreTransferStorage(editor, 'editor');
 
   reactor = patchImportMap(reactor);
+  reactor = restoreTransferStorage(reactor, 'reactor');
   reactor = replaceExactly(reactor, '</body>',
     '<script>' + entry + '</script></body>', 'reactor entry injection');
-  const offlinePath = path.join(workDist, 'Astral-QA01c4d.html');
-  let offline = fs.readFileSync(offlinePath, 'utf8');
-  offline = replaceExactly(offline, '</body>',
-    '<script>' + entry + '</script></body>', 'offline viewer injection');
 
   fs.rmSync(output, {recursive:true, force:true});
   fs.mkdirSync(path.join(output, 'reaktori'), {recursive:true});
@@ -140,7 +161,10 @@ try {
         entry.includes("dest=new URL('/f2w/reaktori/',location.origin)"),
       reactorToDeskRoute: entry.includes("const DESK='/f2w/suunnittelupoyta/'"),
       maintenanceTransferRoute: reactor.includes("const url='/f2w/suunnittelupoyta/?"),
-      offlineJsonFallback: offline.includes('ASTRAL_F2X_DESIGN_TRANSFER_V1')
+      offlineJsonFallback: offline.includes('window.ASTRAL_OFFLINE=true') &&
+        editor.includes('ASTRAL_F2X_DESIGN_TRANSFER_V1'),
+      cpR2CrossTabStorage: reactor.includes('sessionStorage') &&
+        editor.includes('sessionStorage')
     },
     notVerified: ['real browser round-trip between tabs','physical Android/WebGL interaction','GPU-specific behavior'],
     productionChanged: false
