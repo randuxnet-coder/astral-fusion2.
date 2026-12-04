@@ -102,7 +102,8 @@ export function createGoogleAuthHandler({env=process.env,fetchImpl=globalThis.fe
   const cfg=config(env);
   if(!cfg)return json(res,503,{error:'google_auth_not_configured'});
   const method=String(req.method||'GET').toUpperCase();
-  const action=String(new URL(req.url||'/',cfg.base).searchParams.get('action')||'');
+  const requestUrl=new URL(req.url||'/',cfg.base);
+  const action=String(requestUrl.searchParams.get('action')||'');
   if(action==='start'&&method==='GET'){
    const state=random(32).toString('base64url'),nonce=random(32).toString('base64url'),verifier=random(48).toString('base64url');
    const pkce=createHash('sha256').update(verifier).digest('base64url');
@@ -112,6 +113,9 @@ export function createGoogleAuthHandler({env=process.env,fetchImpl=globalThis.fe
    target.searchParams.set('response_type','code');target.searchParams.set('scope','openid email profile');
    target.searchParams.set('state',state);target.searchParams.set('nonce',nonce);
    target.searchParams.set('code_challenge',pkce);target.searchParams.set('code_challenge_method','S256');
+   // Default flow reuses Google's active browser session when available.
+   // Explicit alternate-account choice asks Google to show its account selector.
+   if(requestUrl.searchParams.get('account')==='select')target.searchParams.set('prompt','select_account');
    return redirect(res,target.toString(),[cookie(STATE_COOKIE,stateValue,STATE_TTL)]);
   }
   if(action==='callback'&&method==='GET'){
