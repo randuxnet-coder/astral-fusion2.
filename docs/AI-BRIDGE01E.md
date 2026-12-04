@@ -317,3 +317,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - Actions [#170](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47262197166), commit `8338b81f5d45d4f89bee07548efb7b132a6a39f2`: koko workflow SUCCESS. Kaikki 20 varsinaista vaihetta onnistuivat, mukaan lukien istuntorajan regressio, PostgreSQL-kilpailu-/rollback-testi, editorin build, generoitu editoriselainregressio ja katalogin selainregressio.
 - **Tuotantoraja:** resolver on edelleen injektoitava sopimus; oikeaa Astralin tuotantoistuntoa ei ole kytketty tähän helperiin. Testin `request.trustedSession` on vain testifixture, ei tuotannon todennusmekanismi. API-reitti pysyy suljettuna eikä käytä tätä istuntorajaa, issueria tai valtuutuspalvelua.
 - Ei provideria, API-avaimia, live-kutsuja, maksuja, pysyvää tuotantotietokantaa, mergeä eikä tuotantopromootiota. CI-menestys ei ole fyysisen puhelimen QA eikä tuotantojulkaisu.
+
+
+## E4 – nykyisen kirjautumisratkaisun lähdeauditointi (04.12.2026)
+
+- Tarkastetusta työhaarasta ei löytynyt sovelluksen käyttäjätili-, kirjautumis-, OAuth-, istuntoeväste- tai palvelinpuolista käyttäjäidentiteettiratkaisua eikä auth-palveluntarjoajan riippuvuutta.
+- Julkisen liitutaulun IP-pohjainen nopeusrajoitus on väärinkäytön esto, ei käyttäjän tunnistus. Moderointireitin jaettu Bearer-salaisuus on ylläpitotunniste, ei loppukäyttäjän istunto. Kumpaakaan ei käytetä E4:n käyttäjäidentiteettinä.
+- `paid-session-boundary.mjs` jää odottamaan hyväksyttyä, todellista palvelinpuolista identiteetin lähdettä. Uutta kirjautumispalvelua ei valita tai kytketä ilman erillistä päätöstä.
+- Tarkempi lähdekohtainen auditointi ja turvallinen jatkosuunnitelma: [AI-BRIDGE01E-SESSION-INTEGRATION-AUDIT.md](AI-BRIDGE01E-SESSION-INTEGRATION-AUDIT.md).
+- Auditointi oli vain lukuoperaatio; ei sovellus-, API-, Vercel- tai tuotantomuutoksia.
