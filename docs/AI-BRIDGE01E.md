@@ -326,3 +326,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - `paid-session-boundary.mjs` jää odottamaan hyväksyttyä, todellista palvelinpuolista identiteetin lähdettä. Uutta kirjautumispalvelua ei valita tai kytketä ilman erillistä päätöstä.
 - Tarkempi lähdekohtainen auditointi ja turvallinen jatkosuunnitelma: [AI-BRIDGE01E-SESSION-INTEGRATION-AUDIT.md](AI-BRIDGE01E-SESSION-INTEGRATION-AUDIT.md).
 - Auditointi oli vain lukuoperaatio; ei sovellus-, API-, Vercel- tai tuotantomuutoksia.
+
+
+## Google OIDC -kirjautuminen (04.12.2026)
+
+Google-kirjautumisen ensimmäinen toteutus lisätty erilliseen kehityshaaraan. Se käyttää OAuth Authorization Code + PKCE S256 -virtaa, allekirjoitettua statea, OIDC noncea, Google JWKS/RS256-ID-tokenin varmennusta ja Astralin omaa 8 tunnin HttpOnly/Secure-istuntoevästettä. Google `sub` on sisäinen pysyvä tunniste; sähköpostia ei käytetä käyttäjäavaimena. Suomenkieliseen aloitussivun lähteeseen lisättiin kirjautumis-/uloskirjautumisnäkymä.
+
+Google Cloud OAuth -asiakas ja Vercelin ympäristömuuttujat puuttuvat vielä. Istuntoresolver on olemassa mutta sitä ei ole kytketty AI-gatewayhin tai maksupolkuun. AI-gateway pysyy suljettuna, provideria ei ole, eikä maksullisia kutsuja tehdä. Istunto on tällä hetkellä tilaton; yksittäisen istunnon peruutus vaatii myöhemmän palvelinpuolisen istuntovaraston. Facebook jätetään pois.
+
+Toteutuksen asetukset ja rajaukset: `docs/AI-BRIDGE01E-GOOGLE-OIDC.md`.
