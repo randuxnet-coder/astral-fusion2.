@@ -27,8 +27,8 @@ const fetchImpl=async(url,options={})=>{
  if(String(url)=== 'https://www.googleapis.com/oauth2/v3/certs')return {ok:true,json:async()=>({keys:[jwk]})};
  throw new Error('unexpected network request');
 };
-let state={};
-const handler=createGoogleAuthHandler({env,fetchImpl,now,random:(n)=>Buffer.alloc(n,++state.counter||1)});
+let state={};let randomCounter=0;
+const handler=createGoogleAuthHandler({env,fetchImpl,now,random:(n)=>Buffer.alloc(n,++randomCounter)});
 const startRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=start',headers:{}},startRes);
 assert.equal(startRes.statusCode,303);
@@ -39,6 +39,7 @@ const stateCookie=startRes.headers['Set-Cookie'][0];
 const cookieValue=decodeURIComponent(stateCookie.split(';')[0].split('=').slice(1).join('='));
 const encoded=cookieValue.split('.')[0];
 state=JSON.parse(Buffer.from(encoded,'base64url').toString('utf8'));
+assert.equal(authUrl.searchParams.get('code_challenge'),createHash('sha256').update(state.verifier).digest('base64url'));
 const callbackRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=ok&state='+authUrl.searchParams.get('state'),
  headers:{cookie:stateCookie.split(';')[0]}},callbackRes);
@@ -50,6 +51,8 @@ const session=resolveGoogleSession(sessionRequest,env,now);
 assert.equal(session.authenticated,true);
 assert.equal(session.userId,'google:google-subject-123');
 assert.equal(session.email,'person@example.com');
+assert.equal(resolveGoogleSession(sessionRequest,env,()=>now()+9*60*60*1000),null,'expired Astral sessions must be rejected');
+assert.equal(resolveGoogleSession({headers:{cookie:'__Host-astral_session=forged'}},env,now),null,'forged session cookies must be rejected');
 const sessionRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=session',headers:sessionRequest.headers},sessionRes);
 assert.equal(JSON.parse(sessionRes.body).authenticated,true);
