@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, createPublicKey, verify as verifySignature } from 'node:crypto';
+import { createHmac, randomBytes, createPublicKey, verify as verifySignature, timingSafeEqual, createHash } from 'node:crypto';
 
 const SESSION_COOKIE='__Host-astral_session';
 const STATE_COOKIE='__Host-astral_google_state';
@@ -11,7 +11,6 @@ const GOOGLE_JWKS='https://www.googleapis.com/oauth2/v3/certs';
 const b64=value=>Buffer.from(value).toString('base64url');
 const unb64=value=>Buffer.from(value,'base64url').toString('utf8');
 const safeEqual=(a,b)=>{const x=Buffer.from(String(a));const y=Buffer.from(String(b));return x.length===y.length && timingSafeEqual(x,y);};
-import { timingSafeEqual } from 'node:crypto';
 
 function parseCookies(header=''){
  const out=Object.create(null);
@@ -106,9 +105,6 @@ export function createGoogleAuthHandler({env=process.env,fetchImpl=globalThis.fe
   const action=String(new URL(req.url||'/',cfg.base).searchParams.get('action')||'');
   if(action==='start'&&method==='GET'){
    const state=random(32).toString('base64url'),nonce=random(32).toString('base64url'),verifier=random(48).toString('base64url');
-   const challenge=b64(createHmac('sha256','astral-pkce-sha256').update(verifier).digest());
-   // PKCE S256 is SHA-256, not HMAC; derive it with the platform hash.
-   const {createHash}=await import('node:crypto');
    const pkce=createHash('sha256').update(verifier).digest('base64url');
    const stateValue=pack({state,nonce,verifier,expiresAt:Math.floor(now()/1000)+STATE_TTL},cfg.sessionSecret);
    const target=new URL(GOOGLE_AUTH);
@@ -116,7 +112,6 @@ export function createGoogleAuthHandler({env=process.env,fetchImpl=globalThis.fe
    target.searchParams.set('response_type','code');target.searchParams.set('scope','openid email profile');
    target.searchParams.set('state',state);target.searchParams.set('nonce',nonce);
    target.searchParams.set('code_challenge',pkce);target.searchParams.set('code_challenge_method','S256');
-   void challenge;
    return redirect(res,target.toString(),[cookie(STATE_COOKIE,stateValue,STATE_TTL)]);
   }
   if(action==='callback'&&method==='GET'){
