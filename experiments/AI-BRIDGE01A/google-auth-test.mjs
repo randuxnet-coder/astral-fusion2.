@@ -56,6 +56,7 @@ const session=resolveGoogleSession(sessionRequest,env,now);
 assert.equal(session.authenticated,true);
 assert.equal(session.userId,'google:google-subject-123');
 assert.equal(session.email,'person@example.com');
+assert.ok(session.expiresAt>now(),'session expiry is expressed in milliseconds for Astral boundary');
 const paidBoundary=createPaidSessionBoundary({resolveSession:req=>resolveAstralGoogleSession(req,env),issuer:async input=>({ok:true,userId:input.authenticatedUserId})});
 const identityProof=await paidBoundary.issue({request:sessionRequest,input:{authenticatedUserId:'forged-client-user'}});
 assert.equal(identityProof.userId,'google:google-subject-123','Google server session must override client-supplied identity');
