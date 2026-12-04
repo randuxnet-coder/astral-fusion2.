@@ -35,3 +35,13 @@ test("tallennus palautuu, mutta virheellinen data ei",()=>{
  const s=createGame();const saved=restoreGame(serializeGame(s));assert.equal(saved.scene,"surface");
  assert.equal(restoreGame('{"schema":"astral.chase.save.v1","x":999}'),null);
 });
+
+import {readFileSync} from "node:fs";
+test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
+ const landing=readFileSync(new URL("./index.html",import.meta.url),"utf8");
+ const page=readFileSync(new URL("./pupu-ja-pako.html",import.meta.url),"utf8");
+ assert.match(landing,/pupu-ja-pako\\.html/);
+ assert.match(page,/from "\\.\\/pupu-engine\\.mjs"/);
+ assert.match(page,/paikallinen, deterministinen AI-mock/i);
+ assert.doesNotMatch(page,/fetch\\s*\\(/);
+});
