@@ -57,5 +57,5 @@ test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  assert.ok(landing.includes("pupu-ja-pako.html"));
  assert.ok(page.includes('from "./pupu-engine.mjs"'));
  assert.ok(page.includes("paikallinen, deterministinen AI-mock"));
- assert.equal(/fetch\\s*\\(/.test(page),false);
+ assert.equal(/fetch\s*\(/.test(page),false);
 });
