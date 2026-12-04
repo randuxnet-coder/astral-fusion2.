@@ -60,3 +60,13 @@ Kirjautumisen eväste on välttämätön istunnon ylläpitoon; sitä ei käytet�
 - CI-testien tulos.
 - Preview-selaimella Android/desktop kirjautuminen, uloskirjautuminen ja evästeiden toiminta.
 - Vasta tämän jälkeen päätös tuotantoon viennistä erillisellä hyväksynnällä.
+
+
+## Google-istunnon jatkaminen ja tilin vaihtaminen
+
+Etusivun vapaaehtoisessa Google-tili-valikossa on kaksi erillistä käyttäjän valitsemaa tapaa:
+
+- **Jatka nykyisellä Google-tilillä**: Astral käynnistää tavallisen OAuth-kirjautumisen ilman pakotettua tilinvalintaa. Jos selaimessa on voimassa oleva Google-istunto, Google voi käyttää sitä ilman salasanan uudelleenkyselyä.
+- **Valitse toinen Google-tili**: Astral lisää OAuth-pyyntöön `prompt=select_account`, jolloin Google näyttää tilinvalinnan.
+
+Google voi silti pyytää lisävahvistusta esimerkiksi istunnon vanhenemisen tai Googlen omien suojausasetusten vuoksi. Astral ei voi luvata täysin salasanatonta kirjautumista. Google käsittelee salasanat ja vahvistukset; Astral ei koskaan pyydä Google-salasanaa. Peruuttaminen palauttaa käyttäjän Astraliin. Tilin valinta ei anna Drive-oikeuksia eikä ole AI-käyttö- tai maksulupa.
