@@ -112,17 +112,21 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.22;m
   try{
    const response=await fetch('/api/astral-auth-google?action=session',{credentials:'same-origin',cache:'no-store'});
    if(response.status===503){signIn.hidden=true;selectAccount.hidden=true;signOut.hidden=true;status.textContent='Google-kirjautumista ei ole vielä otettu käyttöön.';return;}
-   if(!response.ok)throw Error('session-check-failed');
-   const data=await response.json();
+   if(!response.ok){const error=new Error('session-check-http');error.status=response.status;throw error;}
+   let data;
+   try{data=await response.json();}catch{const error=new Error('session-check-invalid-json');error.status=response.status;throw error;}
+   if(!data||typeof data.authenticated!=='boolean') {const error=new Error('session-check-invalid-response');error.status=response.status;throw error;}
    if(data.authenticated&&data.user){
     signIn.hidden=true;selectAccount.hidden=true;signOut.hidden=false;
     status.textContent='Kirjautunut: '+(data.user.name||data.user.email);
    }else{
     signIn.hidden=false;selectAccount.hidden=false;signOut.hidden=true;status.hidden=true;
    }
-  }catch{
+  }catch(error){
+   checked=false;
    signIn.hidden=true;selectAccount.hidden=true;signOut.hidden=true;
-   status.textContent='Kirjautumisen tilaa ei voitu tarkistaa.';
+   const code=Number.isInteger(error?.status)?' (HTTP '+error.status+')':'';
+   status.textContent=(code?'Kirjautumisen tilan tarkistus epäonnistui'+code+'.':'Yhteyttä kirjautumispalveluun ei saatu.')+' Sulje ja avaa valikko yrittääksesi uudelleen.';
   }
  }
  account.addEventListener('toggle',async()=>{
