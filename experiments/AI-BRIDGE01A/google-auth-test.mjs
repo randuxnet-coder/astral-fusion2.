@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign,createHash} from 'node:crypto';
+import {createGoogleAuthHandler,resolveGoogleSession} from './google-auth.mjs';
+
+const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+const jwk=publicKey.export({format:'jwk'});jwk.kid='test-key';jwk.alg='RS256';jwk.use='sig';
+const now=()=>1_800_000_000_000;
+const env={GOOGLE_CLIENT_ID:'test-client.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-secret',
+ ASTRAL_AUTH_SESSION_SECRET:'s'.repeat(48),ASTRAL_AUTH_BASE_URL:'https://astral.example'};
+const headers={};
+const response=()=>({headers:{},setHeader(k,v){this.headers[k]=v;},end(v=''){this.body=v;}});
+const fetchImpl=async(url,options={})=>{
+ if(String(url).includes('/token')){
+  const form=new URLSearchParams(options.body);
+  assert.equal(form.get('client_id'),env.GOOGLE_CLIENT_ID);
+  assert.equal(form.get('code_verifier').length,64);
+  const nonce=state.nonce;
+  const claims={iss:'https://accounts.google.com',aud:env.GOOGLE_CLIENT_ID,azp:env.GOOGLE_CLIENT_ID,
+   exp:Math.floor(now()/1000)+3600,iat:Math.floor(now()/1000),nonce,sub:'google-subject-123',
+   email:'person@example.com',email_verified:true,name:'Astral User'};
+  const head=Buffer.from(JSON.stringify({alg:'RS256',kid:'test-key',typ:'JWT'})).toString('base64url');
+  const payload=Buffer.from(JSON.stringify(claims)).toString('base64url');
+  const data=head+'.'+payload;
+  const signature=sign('RSA-SHA256',Buffer.from(data),privateKey).toString('base64url');
+  return {ok:true,json:async()=>({id_token:data+'.'+signature})};
+ }
+ if(String(url)=== 'https://www.googleapis.com/oauth2/v3/certs')return {ok:true,json:async()=>({keys:[jwk]})};
+ throw new Error('unexpected network request');
+};
+let state={};
+const handler=createGoogleAuthHandler({env,fetchImpl,now,random:(n)=>Buffer.alloc(n,++state.counter||1)});
+const startRes=response();
+await handler({method:'GET',url:'/api/astral-auth-google?action=start',headers:{}},startRes);
+assert.equal(startRes.statusCode,303);
+const authUrl=new URL(startRes.headers.Location);
+assert.equal(authUrl.origin,'https://accounts.google.com');
+assert.equal(authUrl.searchParams.get('code_challenge_method'),'S256');
+const stateCookie=startRes.headers['Set-Cookie'][0];
+const cookieValue=decodeURIComponent(stateCookie.split(';')[0].split('=').slice(1).join('='));
+const encoded=cookieValue.split('.')[0];
+state=JSON.parse(Buffer.from(encoded,'base64url').toString('utf8'));
+const callbackRes=response();
+await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=ok&state='+authUrl.searchParams.get('state'),
+ headers:{cookie:stateCookie.split(';')[0]}},callbackRes);
+assert.equal(callbackRes.statusCode,303);
+assert.match(callbackRes.headers.Location,/login=success/);
+const sessionCookie=callbackRes.headers['Set-Cookie'][1];
+const sessionRequest={headers:{cookie:sessionCookie.split(';')[0]}};
+const session=resolveGoogleSession(sessionRequest,env,now);
+assert.equal(session.authenticated,true);
+assert.equal(session.userId,'google:google-subject-123');
+assert.equal(session.email,'person@example.com');
+const sessionRes=response();
+await handler({method:'GET',url:'/api/astral-auth-google?action=session',headers:sessionRequest.headers},sessionRes);
+assert.equal(JSON.parse(sessionRes.body).authenticated,true);
+const badState=response();
+await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=ok&state=wrong',
+ headers:{cookie:stateCookie.split(';')[0]}},badState);
+assert.match(badState.headers.Location,/login=failed/);
+const logout=response();
+await handler({method:'POST',url:'/api/astral-auth-google?action=logout',headers:{origin:env.ASTRAL_AUTH_BASE_URL}},logout);
+assert.equal(logout.statusCode,200);
+assert.match(logout.headers['Set-Cookie'],/Max-Age=0/);
+const wrongOrigin=response();
+await handler({method:'POST',url:'/api/astral-auth-google?action=logout',headers:{origin:'https://evil.example'}},wrongOrigin);
+assert.equal(wrongOrigin.statusCode,403);
+const closed=createGoogleAuthHandler({env:{},fetchImpl,now});
+const closedRes=response();
+await closed({method:'GET',url:'/?action=start',headers:{}},closedRes);
+assert.equal(closedRes.statusCode,503);
+console.log('Google OIDC OAuth/PKCE, nonce, signature, session, state rejection, logout and fail-closed tests PASS');
