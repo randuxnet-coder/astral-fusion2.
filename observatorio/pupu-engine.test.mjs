@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {MAPS,createGame,tileAt,movePlayer,enterTunnel,deliverLargeCarrot,
+ makeGuideProposal,acceptGuideProposal,serializeGame,restoreGame} from "./pupu-engine.mjs";
+test("molemmat maailmat ovat suorakulmaisia ja niissä on useita tunneleita",()=>{
+ for(const rows of Object.values(MAPS)){assert.equal(rows.length,13);assert.ok(rows.every(r=>r.length===20));}
+ assert.equal([...MAPS.surface.join("")].filter(c=>c==="H").length,2);
+ assert.equal([...MAPS.underground.join("")].filter(c=>c==="H").length,2);
+});
+test("pieni porkkana antaa pisteitä ja hyppyvoimaa",()=>{
+ const s=createGame();s.x=2;s.y=1;const n=movePlayer(s,"right");
+ assert.equal(n.score,10);assert.equal(n.smallCollected,1);assert.equal(n.boost,2);
+});
+test("kolo vaihtaa pinnan ja maanalaisen välillä",()=>{
+ const s=createGame();s.x=1;s.y=2;const n=enterTunnel(s);
+ assert.equal(n.scene,"underground");assert.equal(tileAt(n.scene,n.x,n.y),"H");
+ const back=enterTunnel(n);assert.equal(back.scene,"surface");
+});
+test("suuri porkkana voidaan viedä pesään ja varastoida",()=>{
+ const s=createGame();s.scene="underground";s.x=9;s.y=11;
+ const carrying=movePlayer(s,"right");assert.equal(carrying.bigCarrot,true);
+ carrying.x=2;carrying.y=1;const atNest=movePlayer(carrying,"left");
+ const done=deliverLargeCarrot(atNest);assert.equal(done.stored,1);assert.equal(done.won,true);
+});
+test("AI-mockin hyväksytty reittimerkki ei siirrä pupua eikä muuta pisteitä",()=>{
+ const s=createGame();const p=makeGuideProposal(s);const result=acceptGuideProposal(s,p);
+ assert.equal(result.ok,true);assert.equal(result.state.x,s.x);assert.equal(result.state.y,s.y);
+ assert.equal(result.state.score,s.score);assert.deepEqual(result.state.guideTarget,p.target);
+});
+test("virheellinen AI-ehdotus hylätään",()=>{
+ const s=createGame();const r=acceptGuideProposal(s,{schema:"astral.chase.proposal.v1",kind:"teleport",target:{scene:"surface",x:9,y:9},reason:"x"});
+ assert.equal(r.ok,false);assert.equal(r.state.x,s.x);
+});
+test("tallennus palautuu, mutta virheellinen data ei",()=>{
+ const s=createGame();const saved=restoreGame(serializeGame(s));assert.equal(saved.scene,"surface");
+ assert.equal(restoreGame('{"schema":"astral.chase.save.v1","x":999}'),null);
+});
