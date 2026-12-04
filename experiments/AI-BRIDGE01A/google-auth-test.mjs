@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import {createGoogleAuthHandler,resolveGoogleSession} from './google-auth.mjs';
 
 const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const jwk=publicKey.export({format:'jwk'});jwk.kid='test-key';jwk.alg='RS256';jwk.use='sig';
 const now=()=>1_800_000_000_000;
+let nonceOverride=null;
 const env={GOOGLE_CLIENT_ID:'test-client.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-secret',
  ASTRAL_AUTH_SESSION_SECRET:'s'.repeat(48),ASTRAL_AUTH_BASE_URL:'https://astral.example'};
 const headers={};
@@ -16,7 +18,7 @@ const fetchImpl=async(url,options={})=>{
   assert.equal(form.get('code_verifier').length,64);
   const nonce=state.nonce;
   const claims={iss:'https://accounts.google.com',aud:env.GOOGLE_CLIENT_ID,azp:env.GOOGLE_CLIENT_ID,
-   exp:Math.floor(now()/1000)+3600,iat:Math.floor(now()/1000),nonce,sub:'google-subject-123',
+   exp:Math.floor(now()/1000)+3600,iat:Math.floor(now()/1000),nonce:nonceOverride||nonce,sub:'google-subject-123',
    email:'person@example.com',email_verified:true,name:'Astral User'};
   const head=Buffer.from(JSON.stringify({alg:'RS256',kid:'test-key',typ:'JWT'})).toString('base64url');
   const payload=Buffer.from(JSON.stringify(claims)).toString('base64url');
@@ -53,6 +55,15 @@ assert.equal(session.userId,'google:google-subject-123');
 assert.equal(session.email,'person@example.com');
 assert.equal(resolveGoogleSession(sessionRequest,env,()=>now()+9*60*60*1000),null,'expired Astral sessions must be rejected');
 assert.equal(resolveGoogleSession({headers:{cookie:'__Host-astral_session=forged'}},env,now),null,'forged session cookies must be rejected');
+nonceOverride='wrong-nonce';
+const nonceFailure=response();
+await handler({method:'GET',url:'/api/astral-auth-google?action=callback&code=second&state='+authUrl.searchParams.get('state'),headers:{cookie:stateCookie.split(';')[0]}},nonceFailure);
+assert.match(nonceFailure.headers.Location,/login=failed/,'wrong OIDC nonce must fail closed');
+nonceOverride=null;
+const landing=fs.readFileSync(new URL('../../home/index.html',import.meta.url),'utf8');
+assert.ok(landing.includes('id="astral-google-signin"')&&landing.includes('/api/astral-auth-google?action=start'));
+assert.ok(landing.includes('id="astral-google-signout"')&&landing.includes('action=logout'));
+assert.ok(landing.includes('Kirjaudu Googlella')&&!landing.includes('Facebook'));
 const sessionRes=response();
 await handler({method:'GET',url:'/api/astral-auth-google?action=session',headers:sessionRequest.headers},sessionRes);
 assert.equal(JSON.parse(sessionRes.body).authenticated,true);
@@ -71,4 +82,4 @@ const closed=createGoogleAuthHandler({env:{},fetchImpl,now});
 const closedRes=response();
 await closed({method:'GET',url:'/?action=start',headers:{}},closedRes);
 assert.equal(closedRes.statusCode,503);
-console.log('Google OIDC OAuth/PKCE, nonce, signature, session, state rejection, logout and fail-closed tests PASS');
+console.log('Google OIDC OAuth/PKCE, nonce and signature checks, session expiry, state rejection, logout, landing controls and fail-closed tests PASS');
