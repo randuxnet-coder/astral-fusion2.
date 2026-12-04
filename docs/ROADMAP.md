@@ -1,6 +1,6 @@
 # ASTRAL / FUSION 2 – elävä tiekartta
 
-Versio 3.69 · 05.12.2026
+Versio 3.70 · 05.12.2026
 Tämä on yhteinen, jatkuvasti täydennettävä tavoitteiden ja prioriteettien lähde. Ei julkaisu- tai toteutuslupa sellaisenaan.
 
 ## AI-ROADMAP-PRIORITY01 – nykyinen työjärjestys (05.12.2026)
@@ -57,7 +57,7 @@ Oppimiskaari / ikäryhmäkohtainen opetuspolku (myös 3-vuotiaasta alkaen) säil
 ### Hyväksymiskriteeri
 Peli hyväksytään käytännön AI-testikohteeksi vasta, kun kenttä voidaan suorittaa alusta loppuun ilman AI:ta, pelaaja voi itse kutsua AI-opasta, saada pelitilanteeseen perustuvan rajatun ehdotuksen, hyväksyä tai hylätä sen ja jatkaa ilman pelitilan korruptoitumista. Lisäksi käyttäjäeristys, peruutus, projektinvaihto ja virhetilanteet on todennettu automaattisesti. Mockin ja ulkoisen live-AI:n hyväksynnät raportoidaan erikseen.
 
-**Nykytila 05.12.2026:** tiekarttatavoite ja seuraava rajattu kehityskohde; pelin tai AI-integraation toteutusta ei väitetä valmiiksi. Ei mergeä, tuotantoreittien muutosta, tuotantopromootiota, OAuth-salaisuuksien muutosta eikä maksullisen ympäristön käyttöönottoa.
+**Nykytila 05.12.2026:** erillisessä haarassa `feature/obs-chase02-playable` on toteutettu OBS-CHASE02A/B:n ensimmäinen pelattava paikallinen 2D-prototyyppi ja Observatorio-linkitys. Mukana ovat maanpinta ja maanalainen sokkelo, kaksi koloparia, ketut pinnalla, käärmeet alla, pienet porkkanat/pisteet/hyppyvoima, suuren porkkanan kuljetus pesään, mobiiliohjaus ja paikallinen tallennus. GitHub Actions: 8/8 pelimoottoritestiä PASS. Vercel Preview -rakennus: READY, SHA `2642e6cd67e56a73ae54fd5f3ba554c83fb2fabf`; [pelin esikatselu](https://astral-fusion2-alfa-awscrgox0-randuxnet-4977.vercel.app/observatorio/pupu-ja-pako.html). AI on tässä versiossa vain selaimessa toimiva deterministinen mock: palvelinpuolen istunto-/omistajuusraja, kahden käyttäjän eristystestit ja live-AI ovat vielä avoinna. Selain- ja fyysinen Android-hyväksyntä ovat avoinna. Tämä erillinen prototyyppi ei korvaa AI-BRIDGE01E:n nykyistä tiekarttaprioriteettia eikä sitä ole yhdistetty siihen. Ei mergeä, tuotantoreittien muutosta, tuotantopromootiota, OAuth-salaisuuksien muutosta eikä maksullisen ympäristön käyttöönottoa.
 
 ## AI-BRIDGE01E – Actions #25 valikkotapahtumien jäljitys (03.12.2026)
 
