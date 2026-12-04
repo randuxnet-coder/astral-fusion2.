@@ -298,3 +298,12 @@ Tila: **PAIKALLINEN E3-INTEGRAATIO VARMENNETTU CI:SSÄ**. Tämä ei ole live-AI-
 - `paid-approval-issuer-test.mjs` testaa onnistumisen lisäksi puuttuvan hyväksynnän/ilmoitusten, virheellisen tai vanhentuneen tarjouksen, puuttuvan kulukaton, katon ylityksen, virheellisen elinajan ja tallennusvirheen hylkäämisen. CI ajaa testin ennen PostgreSQL-integraatiota.
 - Actions [#168](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47214856799) valmistui SUCCESS-tilaan. Kaikki 18 varsinaista testaus-/build-vaihetta onnistuivat, mukaan lukien issuer-regressio, PostgreSQL, editorin build ja molemmat selainregressiot.
 - Rajaus: tämä on edelleen injektoitava, eristetty helper. Sitä ei ole kytketty API-reittiin, käyttöliittymään, pysyvään avainvarastoon tai tuotannon tietokantaan. Kahden eri hyväksyntätietueen luonti ja niiden atominen kertakulutus pysyvät erillisen valtuutusketjun vastuulla. Ei provideria, live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
+
+
+## E4 – kahden hyväksynnän palvelinvaltuutuksen yhdistäminen (04.12.2026)
+
+- Lisättiin `paid-authorization-service.mjs`, joka yhdistää hyväksyntöjen palvelinpuolisen latauksen, molempien HMAC-allekirjoitusten tarkistuksen sekä atomisen kertakulutuksen aiempaan fail-closed-valtuutusporttiin.
+- Hyväksyntä- ja tarjouslataajat rajataan tunnistetun käyttäjän tunnisteella. Kulukatto haetaan palvelimelta. Kulutusadapterille välitetään vain palvelimella muodostettu käyttäjä-/tarjous-/toimintokonteksti ja täsmälleen kaksi hyväksyntätunnistetta.
+- Uusi regressio testaa kelvollisen kahden hyväksynnän ketjun, saman hyväksynnän toistamisen eston, allekirjoitetun tietueen muuttamisen hylkäyksen ja puuttuvien palveluiden fail-closed-toiminnan.
+- Actions [#169](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/47261462520) valmistui SUCCESS-tilaan. Kaikki 19 päävaihetta onnistuivat, mukaan lukien uusi yhdistelmätesti, PostgreSQL-kilpailu-/rollback-testi, editorin build ja selainregressiot.
+- Rajaus: tämä on edelleen injektoitava palvelinkerros. Se ei sisällä tuotannon istuntotodennusta, pysyvää salaisuuksien hallintaa tai tuotantotietokantayhteyttä eikä ole kytketty API-reittiin/provideriin. Ei live-kutsuja, maksuja, mergeä eikä tuotantopromootiota.
