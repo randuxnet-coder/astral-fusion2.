@@ -4,7 +4,7 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
-import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights} from "./scene3d.mjs";
+import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh} from "./scene3d.mjs";
 const localWeights=buildRabbitSkinWeights({vertices:new Float32Array([0,0,0,1,0,0,.5,0,0])},[
  {name:"left",center:[0,0,0],radius:.3},{name:"right",center:[1,0,0],radius:.3}
 ]);
@@ -48,6 +48,12 @@ assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"rende
 assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
 assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)"),"rabbit torso must render as one merged skin mesh");
 const bodyMesh=buildRabbitBodyMesh(24);
+const topology=analyzeTriangleMesh(bodyMesh);
+assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
+assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open boundary edges");
+assert.equal(topology.nonManifoldEdges,0,"the merged rabbit skin must not contain non-manifold edges");
+assert.equal(topology.degenerateTriangles,0,"the merged rabbit skin must not contain zero-area triangles");
+
 const skinDeformer=buildRabbitSkinDeformer(bodyMesh,character.rig);
 const restSkin=skinDeformer(character.rig);
 const restVertices=restSkin.vertices.slice();
