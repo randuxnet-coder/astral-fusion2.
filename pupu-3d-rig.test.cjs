@@ -15,7 +15,8 @@ for(const file of [
  'board-source/board/liitutaulu/pupu-skeleton01.js',
  'board-source/board/liitutaulu/pupu-rig02.js',
  'board-source/board/liitutaulu/pupu-body03.js',
- 'board-source/board/liitutaulu/pupu-material04.js'
+ 'board-source/board/liitutaulu/pupu-material04.js',
+ 'board-source/board/liitutaulu/pupu-skin05.js'
 ])vm.runInContext(fs.readFileSync(require('node:path').join(root,file),'utf8'),context,{filename:file});
 const base=context.window.AstralPupuSkeleton01;
 const rig=context.window.AstralPupuRig02;
@@ -130,5 +131,45 @@ test('PUPU-04 material detail inserts as a small separate actor',()=>{
  assert.equal(result.ok,true);
  assert.ok(inserted>0&&inserted<=3);
  assert.equal(emitted.at(-1).type,'astral:pupu-materials-added');
+ context.window.AstralAnimationBridge=prior;
+});
+
+test('PUPU-02 rigidly binds tagged surface parts to the selected bone chain',()=>{
+ const posed=rig.poseBody(42,'shoulder-L');
+ assert.equal(posed.validation.finite,true);
+ assert.equal(posed.validation.edges,true);
+ assert.ok(posed.validation.movedParts>0);
+ const moved=posed.surfaceParts.find(p=>p.pupuSkinBone==='humerus-L');
+ const base=body.build().surfaceParts.find(p=>p.pupuSkinBone==='humerus-L');
+ assert.notEqual(JSON.stringify(moved.points),JSON.stringify(base.points));
+});
+const skin=context.window.AstralPupuSkin05;
+test('PUPU-05 binds all 12 controllable joint chains to body surfaces',()=>{
+ const r=skin.validate();
+ assert.equal(r.ok,true);
+ assert.equal(r.tests.length,12);
+ assert.ok(r.tests.every(t=>t.movedParts>0&&t.furStrands>0));
+});
+test('PUPU-05 builds rig and bound surfaces below the native part limit',()=>{
+ const m=skin.build('knee-L',-45);
+ assert.equal(m.skeleton.strokes.length,84);
+ assert.ok(m.bodyActor.length<100);
+ assert.equal(m.validation.bodyFinite,true);
+ assert.equal(m.validation.furFinite,true);
+ assert.equal(m.validation.rigidBindings,true);
+});
+test('PUPU-05 inserts the skeleton and bound body as separate actors',()=>{
+ let calls=0;
+ const prior=context.window.AstralAnimationBridge;
+ context.window.AstralBoard3D={getStatus:()=>({active:true})};
+ context.window.AstralCity={geometry(){}};
+ context.window.AstralAnimationBridge={
+  insertCharacter(parts,label){calls++;assert.ok(parts.length>0);assert.match(label,/Pupu|Rabbit/i);return{id:'pupu-rigged-'+calls};},
+  selectActor(id){assert.equal(id,'pupu-rigged-2');}
+ };
+ const result=skin.insert('shoulder-R',32);
+ assert.equal(result.ok,true);
+ assert.equal(calls,2);
+ assert.equal(emitted.at(-1).type,'astral:pupu-skin-added');
  context.window.AstralAnimationBridge=prior;
 });
