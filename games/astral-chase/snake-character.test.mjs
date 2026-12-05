@@ -52,5 +52,7 @@ const renderer=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(renderer.includes('import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs"'));
 assert.ok(renderer.includes('mode:near?"alert":"slither",facingYaw'),"game hazards must render articulated snakes that slither and react to nearby rabbits");
 assert.ok(renderer.includes('mode:near?"alert":"slither",facingYaw')&&renderer.includes("Math.abs(rabbit[0]-p[0])+Math.abs(rabbit[1]-p[1])<=3"),"nearby hazard snakes must turn toward and notice the rabbit");
+assert.ok(renderer.includes('fox=state.level==="surface"&&state.fox?state.fox.pos:null')&&renderer.includes("Math.min(rabbitDistance,foxDistance)<=3"),"snakes must also notice nearby foxes");
+assert.ok(renderer.includes("snakeThreat")&&renderer.includes('expression:snakeThreat?"cautious"')&&renderer.includes("focus=snakeThreat?point(snakeThreat.p,l):rabbitPoint"),"foxes must face and react cautiously to nearby snakes");
 assert.ok(renderer.includes('getSnakeTunnelProgress(state.tick+(l.kind==="underground"?90:0))')&&renderer.includes('mode:"tunnel",emergence:tunnelProgress'),"snake must emerge and retreat through existing surface-underground exits in sequence");
 console.log("Astral snake character tests passed");
