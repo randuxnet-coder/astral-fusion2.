@@ -31,16 +31,22 @@
     <button id="restart-game" class="restart" aria-label="Aloita peli alusta" title="Aloita alusta">↻</button>
   </section>
 </main>
-<script defer src="/liitutaulu/pupu-skeleton01.js"></script>
-<script defer src="/liitutaulu/pupu-rig02.js"></script>
-<script defer src="/liitutaulu/pupu-body03.js"></script>
-<script defer src="/liitutaulu/pupu-animation01.js"></script>
-<script defer src="/liitutaulu/pupu-animation22.js"></script>
-<script defer src="/liitutaulu/pupu-underground23.js"></script>
-<script defer src="/liitutaulu/pupu-material04.js"></script>
-<script defer src="/liitutaulu/pupu-skin05.js"></script>
-<script defer src="/liitutaulu/pupu-skin06.js"></script>
-<script defer src="/liitutaulu/pupu-texture07.js"></script>
+<script>
+window.astralPupuModuleError=function(file){
+ const e=document.getElementById('game-status');
+ if(e)e.textContent='Pupun moduulin lataus epäonnistui: '+file+'. Päivitä sivu tai tarkista verkkoyhteys.';
+};
+</script>
+<script defer src="/liitutaulu/pupu-skeleton01.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skeleton01.js')"></script>
+<script defer src="/liitutaulu/pupu-rig02.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-rig02.js')"></script>
+<script defer src="/liitutaulu/pupu-body03.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-body03.js')"></script>
+<script defer src="/liitutaulu/pupu-animation01.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-animation01.js')"></script>
+<script defer src="/liitutaulu/pupu-animation22.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-animation22.js')"></script>
+<script defer src="/liitutaulu/pupu-underground23.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-underground23.js')"></script>
+<script defer src="/liitutaulu/pupu-material04.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-material04.js')"></script>
+<script defer src="/liitutaulu/pupu-skin05.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skin05.js')"></script>
+<script defer src="/liitutaulu/pupu-skin06.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skin06.js')"></script>
+<script defer src="/liitutaulu/pupu-texture07.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-texture07.js')"></script>
 <script defer src="./game.js" onerror="document.getElementById('game-status').textContent='Pelin ohjelmatiedoston lataus epäonnistui. Päivitä sivu.'"></script>
 </body>
 </html>
