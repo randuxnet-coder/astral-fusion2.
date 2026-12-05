@@ -29,6 +29,14 @@ export function buildFoxRig(state={}){
  const blink=blinkOverride===null?autoBlink:blinkOverride;
  const eyeHeight=.045*Math.max(.06,1-blink*.96);
  const glintHeight=.013*Math.max(.06,1-blink*.96);
+ // Small, bounded ear response: only the ear nearest the sound turns slightly.
+ const soundDirection=Number.isFinite(state.soundDirection)?Math.max(-1,Math.min(1,state.soundDirection)):0;
+ const earTurnLeft=Math.max(0,-soundDirection)*.16;
+ const earTurnRight=Math.max(0,soundDirection)*.16;
+ // One brief, alternating ear flick every 240 ticks; no random timing or extra state.
+ const earCycle=tick%480;
+ const earFlickLeft=earCycle<6?Math.sin(earCycle/6*Math.PI)*.055:0;
+ const earFlickRight=earCycle>=240&&earCycle<246?Math.sin((earCycle-240)/6*Math.PI)*.055:0;
  const tailLift=expression.tailLift;
  add(bones,"root",null,[0,bodyBob,0],[0,0,0],[1,1,1],"fox","none");
  add(bones,"pelvis","root",[0,.90,.48],[0,0,0],[.32,.30,.34]);
@@ -49,8 +57,8 @@ export function buildFoxRig(state={}){
  add(bones,"eye_right","head",[.235,.055,-.20],[gazeY,gazeX,0],[.035,eyeHeight,.03],"black");
  add(bones,"eye_glint_left","head",[-.246+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,glintHeight,.01],"white");
  add(bones,"eye_glint_right","head",[.224+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,glintHeight,.01],"white");
- add(bones,"ear_left","head",[-.17,.23,.015],[0,0,expression.earL+(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
- add(bones,"ear_right","head",[.17,.23,.015],[0,0,expression.earR-(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
+ add(bones,"ear_left","head",[-.17,.23,.015],[0,-earTurnLeft,expression.earL+(moving?Math.sin(gait*2)*.035:0)+earFlickLeft],[.095,.27,.085],"fox");
+ add(bones,"ear_right","head",[.17,.23,.015],[0,earTurnRight,expression.earR-(moving?Math.sin(gait*2)*.035:0)+earFlickRight],[.095,.27,.085],"fox");
  add(bones,"ear_inner_left","ear_left",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
  add(bones,"ear_inner_right","ear_right",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
  add(bones,"tail_base","pelvis",[0,.10,.31],[tailLift,0,tail],[.20,.20,.27],"fox");
