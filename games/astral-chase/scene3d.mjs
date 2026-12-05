@@ -83,7 +83,7 @@ export function createScene3D(canvas){
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){
       const foxPoint=point(state.fox.pos,l),rabbitPoint=point(state.player.pos,l);
-      const snakeThreat=(l.hazards||[]).map(p=>({p,d:Math.abs(p[0]-state.fox.pos[0])+Math.abs(p[1]-state.fox.pos[1])})).filter(x=>x.d<=3).sort((a,b)=>a.d-b.d)[0]||null;
+      const snakeThreat=[...(l.hazards||[]),...(state.snake?.status==="active"?[state.snake.pos]:[])].map(p=>({p,d:Math.abs(p[0]-state.fox.pos[0])+Math.abs(p[1]-state.fox.pos[1])})).filter(x=>x.d<=3).sort((a,b)=>a.d-b.d)[0]||null;
       const focus=snakeThreat?point(snakeThreat.p,l):rabbitPoint;
       const dx=focus[0]-foxPoint[0],dz=focus[1]-foxPoint[1];
       const facingYaw=Math.atan2(-dx,-dz);
