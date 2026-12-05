@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs";
+import {buildSnakeRig,getSnakeTunnelProgress,getSnakeGardenEmergence} from "./snake-rig.mjs";
 import {buildSnakeCharacter,toLiitutauluSnakeStrokes,SNAKE_CHARACTER_ID,SNAKE_CHARACTER_SCHEMA,SNAKE_LIBRARY_KEY} from "./snake-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
 const character=buildSnakeCharacter({tick:12,mode:"slither"});
@@ -26,6 +26,9 @@ assert.ok(bone(buildSnakeRig({facingYaw:1}),"root").transform.rotation[1]===1);
 const alertPose=buildSnakeRig({tick:20,mode:"alert",facingYaw:.7});
 assert.equal(bone(alertPose,"root").transform.rotation[1],.7,"alert snake must face the nearby rabbit");
 assert.ok(bone(alertPose,"head").transform.rotation[0]>bone(slither,"head").transform.rotation[0],"alert snake must raise its head subtly");
+assert.equal(getSnakeGardenEmergence(10,10),0,"snake must start below the carrot garden soil");
+assert.ok(getSnakeGardenEmergence(22,10)>0&&getSnakeGardenEmergence(22,10)<1,"snake must gradually emerge from the carrot garden");
+assert.equal(getSnakeGardenEmergence(34,10),1,"snake must finish emerging before it moves again");
 assert.equal(getSnakeTunnelProgress(0),0);
 assert.ok(getSnakeTunnelProgress(30)>0&&getSnakeTunnelProgress(30)<1,"snake must be partway through emergence");
 assert.equal(getSnakeTunnelProgress(75),1,"snake pauses visibly above the opening");
