@@ -35,6 +35,15 @@ assert.ok(Math.abs(bone(transitionHalf,"upper_front_leg_left").transform.rotatio
 assert.equal(bone(transitionEnd,"upper_front_leg_left").transform.rotation[0],bone(runRig,"upper_front_leg_left").transform.rotation[0],"motion blend one must reach the requested run");
 const stopTransition=buildFoxCharacter({tick:2,motionFrom:"run",motionTo:"idle",motionBlend:.5}).rig;
 assert.ok(Math.abs(bone(stopTransition,"upper_front_leg_left").transform.rotation[0])<Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0]),"run-to-idle blend must settle the legs");
+const smoothHalf=buildFoxCharacter({tick:2,motionFrom:"idle",motionTo:"run",motionBlend:.5}).rig;
+assert.ok(Math.abs(bone(smoothHalf,"upper_front_leg_left").transform.rotation[0])>0,"smoothed acceleration must begin moving before full speed");
+const turnLeft=buildFoxCharacter({turnDirection:-1}).rig;
+const turnRight=buildFoxCharacter({turnDirection:1}).rig;
+assert.ok(bone(turnLeft,"root").transform.rotation[1]<0&&bone(turnRight,"root").transform.rotation[1]>0,"fox must turn left and right around the vertical axis");
+assert.ok(bone(turnLeft,"spine_mid").transform.rotation[2]>bone(idleRig,"spine_mid").transform.rotation[2],"body must lean gently into a left turn");
+assert.ok(bone(turnLeft,"tail_base").transform.rotation[2]<bone(idleRig,"tail_base").transform.rotation[2],"tail must counterbalance a left turn");
+const clampedTurn=buildFoxCharacter({turnDirection:8}).rig;
+assert.ok(bone(clampedTurn,"root").transform.rotation[1]<=.42,"turn input must be clamped");
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
 
