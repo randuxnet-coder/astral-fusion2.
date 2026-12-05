@@ -231,8 +231,8 @@ test('PUPU-08A carries UVs through native actor geometry and validated face meta
  assert.equal(native.length,1);
  assert.equal(native[0].pupuTexture07.version,1);
  assert.equal(native[0].pupuTexture07.faceUvs.length,2);
- const faces=[{v:[source.points[0],source.points[1],source.points[2]],c:[1,1,1]},
-  {v:[source.points[0],source.points[2],source.points[3]],c:[1,1,1]}];
+ const faces=[{v:[native[0].points[0],native[0].points[1],native[0].points[2]],c:[1,1,1]},
+  {v:[native[0].points[0],native[0].points[2],native[0].points[3]],c:[1,1,1]}];
  const attached=texture07.attachFaces(native[0],faces);
  assert.ok(attached.every((face,i)=>face.uv.length===3&&face.pupuMaterial==='fur'));
  assert.equal(JSON.stringify(source),before);
