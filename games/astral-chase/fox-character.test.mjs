@@ -170,6 +170,14 @@ assert.ok(sceneRenderer.includes("foxTextureSpecs.get(bone.name)||null"),"each a
 assert.ok(sceneRenderer.includes("const layer=Array.isArray(spec.layers)?spec.layers[0]:spec"),"game renderer must accept texture metadata exported by the Liitutaulu texture workshop");
 assert.ok(sceneRenderer.includes("foxTextureCacheRaw")&&sceneRenderer.includes("if(raw===foxTextureCacheRaw)return foxTextureCache"),"fox texture settings must be cached instead of reparsing local storage for every joint and frame");
 assert.ok(sceneRenderer.includes("gl.uniform1f(patternIntensityLoc")&&sceneRenderer.includes("gl.uniform1f(patternRotationLoc"),"game renderer must apply texture intensity and rotation to 3D surfaces");
+assert.ok(sceneRenderer.includes('astral.character.texture.library.v1')&&sceneRenderer.includes("foxImageLibrary"),"game renderer must resolve imported images from the shared texture image library");
+assert.ok(sceneRenderer.includes("imageData:typeof layer.imageId==="+"string"?"+"foxImageLibrary.get(layer.imageId)||null:null"),"fox texture layers must resolve their own image references without copying or mixing character libraries");
+assert.ok(sceneRenderer.includes("function foxImageTexture(spec)")&&sceneRenderer.includes("Promise.all(layers.map"),"game renderer must asynchronously compose imported image textures for the fox");
+assert.ok(sceneRenderer.includes("ctx.globalAlpha=layer.imageOpacity")&&sceneRenderer.includes("layer.imageScale"),"each imported image layer must preserve its own scale and opacity");
+assert.ok(sceneRenderer.includes("uImageTexture")&&sceneRenderer.includes("uUseImage")&&sceneRenderer.includes("gl.activeTexture(gl.TEXTURE1)"),"WebGL must sample the composed imported image texture on a separate texture unit");
+assert.ok(sceneRenderer.includes("uPattern2")&&sceneRenderer.includes("uPattern3")&&sceneRenderer.includes("patternIntensity2Loc")&&sceneRenderer.includes("patternIntensity3Loc"),"the game shader must combine up to three independent procedural surface layers");
+assert.ok(sceneRenderer.includes("const cacheKey=raw+"+"\\n"+"+imageRaw"),"adding or changing an imported image must invalidate the fox texture cache");
+
 
 const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-character.js","utf8");
 
