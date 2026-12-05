@@ -172,4 +172,5 @@ assert.ok(sharedEditor.includes("'fox-fur':'#d96b24'")&&sharedEditor.includes("'
 assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("Math.abs(v)<=180"),"shared editor must validate XYZ rotation limits");
 assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must apply real 3D XYZ rotation to part geometry");
 
-console.log("Astral fox character tests passed");
+await import("./snake-character.test.mjs");
+console.log("Astral fox and snake character tests passed");
