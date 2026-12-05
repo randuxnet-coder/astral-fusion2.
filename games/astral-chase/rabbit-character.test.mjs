@@ -108,6 +108,7 @@ assert.ok(bodyMesh.vertices.length/3<10000,"full rabbit skin must stay within a 
 assert.equal(bodyMesh.vertices.length%3,0,"indexed skin positions must contain complete XYZ vertices");
 assert.equal(bodyMesh.indices.length%3,0,"indexed skin must contain complete triangles");
 assert.ok(bodyMesh.indices.length>bodyMesh.vertices.length/3,"shared indices must reuse vertices across triangles");
+assert.ok(bodyMesh.indices instanceof Uint16Array&&bodyMesh.indices.every(index=>index<bodyMesh.vertices.length/3),"mobile WebGL 1 rendering must use valid 16-bit mesh indices");
 assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
 assert.equal(bodyMesh.colors.length/3,bodyMesh.vertices.length/3,"unified skin must carry a color for every surface vertex");
 assert.ok([...bodyMesh.vertices,...bodyMesh.uvs,...bodyMesh.colors].every(Number.isFinite),"body skin vertices, UVs and colors must be finite");
