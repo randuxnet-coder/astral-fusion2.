@@ -2,21 +2,45 @@ import {LEVELS,LEVEL_ORDER} from "./levels.mjs";
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},eq=(a,b)=>a[0]===b[0]&&a[1]===b[1],clone=x=>structuredClone(x);
 const blocked=(id,p)=>{const l=LEVELS[id];return p[0]<0||p[1]<0||p[0]>=l.width||p[1]>=l.height||l.walls.some(q=>eq(q,p));};
 function route(a,b,id){if(eq(a,b))return[];const q=[a],prev=new Map([[a.join(","),null]]);let found=false;for(let i=0;i<q.length;i++){const p=q[i];for(const d of Object.values(DIRS)){const n=[p[0]+d[0],p[1]+d[1]],k=n.join(",");if(blocked(id,n)||prev.has(k))continue;prev.set(k,p.join(","));if(eq(n,b)){found=true;break;}q.push(n);}if(found)break;}if(!found)return[];let at=b.join(","),out=[];while(at!==a.join(",")){out.unshift(at.split(",").map(Number));at=prev.get(at);}return out;}
-const SNAKE_GARDEN_START=[1,1],SNAKE_GARDEN_ROUTE=[[1,2],[1,3],[1,4],[1,5],[1,6],[1,7]],SNAKE_RESPAWN_DELAY=45;
-export function createGame({seed=0xA57A1,playerStart=null,level="surface"}={}){if(!LEVELS[level])throw Error("Unknown level");const l=LEVELS[level],p=playerStart||l.start;if(blocked(level,p))throw Error("Invalid start");return{version:"0.3",tick:0,seed:seed>>>0,level,player:{pos:[...p],facing:"right",jumping:false,carried:0,delivered:0},fox:{pos:[9,4],mode:"patrol",target:[9,4],lastSeen:null,patrolIndex:0,eatAt:null,eatPosition:null},snake:{pos:[...SNAKE_GARDEN_START],status:"active",routeIndex:0,respawnAt:null,respawnedAt:null,lastEatenAt:null,protectedUntil:0},status:"playing",events:[],collectibles:Object.fromEntries(LEVEL_ORDER.map(id=>[id,LEVELS[id].collectibles.map(p=>[...p])]))};}
+const SNAKE_GARDEN_START=[1,2],SNAKE_RESPAWN_DELAY=45;
+function findSpawnCell(levelId,preferred,occupied=[]){
+ const level=LEVELS[levelId],taken=new Set(occupied.map(p=>p.join(",")));
+ const cells=[];
+ for(let y=0;y<level.height;y++)for(let x=0;x<level.width;x++){
+  const p=[x,y],key=p.join(",");
+  if(!blocked(levelId,p)&&!taken.has(key))cells.push(p);
+ }
+ cells.sort((a,b)=>Math.abs(a[0]-preferred[0])+Math.abs(a[1]-preferred[1])-(Math.abs(b[0]-preferred[0])+Math.abs(b[1]-preferred[1]))||a[1]-b[1]||a[0]-b[0]);
+ return cells[0]||null;
+}
+function buildSnakeGardenRoute(start){
+ const goal=[1,7],outbound=route(start,goal,"surface");
+ if(!outbound.length)return[];
+ const inbound=route(goal,start,"surface");
+ return outbound.concat(inbound);
+}
+export function createGame({seed=0xA57A1,playerStart=null,level="surface"}={}){
+ if(!LEVELS[level])throw Error("Unknown level");
+ const l=LEVELS[level],p=playerStart||l.start;
+ if(blocked(level,p))throw Error("Invalid start");
+ const foxPos=findSpawnCell("surface",[9,4],[p])||[9,4];
+ const snakeStart=findSpawnCell("surface",SNAKE_GARDEN_START,[p,foxPos])||[...SNAKE_GARDEN_START];
+ const snakeRoute=buildSnakeGardenRoute(snakeStart);
+ return{version:"0.3",tick:0,seed:seed>>>0,level,player:{pos:[...p],facing:"right",jumping:false,carried:0,delivered:0},fox:{pos:[...foxPos],mode:"patrol",target:[...foxPos],lastSeen:null,patrolIndex:0,eatAt:null,eatPosition:null},snake:{pos:[...snakeStart],start:[...snakeStart],route:snakeRoute,status:"active",routeIndex:0,respawnAt:null,respawnedAt:null,lastEatenAt:null,protectedUntil:0},status:"playing",events:[],collectibles:Object.fromEntries(LEVEL_ORDER.map(id=>[id,LEVELS[id].collectibles.map(p=>[...p])]))};
+}
 const emit=(s,type,detail={})=>{s.events.push({tick:s.tick,type,...detail});if(s.events.length>24)s.events.shift();};
 function move(s,input){s.player.jumping=!!input.jump;const d=DIRS[input.direction];if(!d)return;s.player.facing=input.direction;const n=[s.player.pos[0]+d[0],s.player.pos[1]+d[1]],l=LEVELS[s.level];if(blocked(s.level,n))return;if(s.level==="surface"&&eq(n,s.fox.pos)&&!input.jump){s.status="caught";emit(s,"fox-caught");return;}s.player.pos=n;const items=s.collectibles[s.level],i=items.findIndex(p=>eq(p,n));if(i>=0){items.splice(i,1);if(s.level==="surface"||s.level==="deep")s.player.carried++;emit(s,"item-collected",{level:s.level});}if(l.hazards.some(p=>eq(p,n))){s.status="hazard-hit";emit(s,"hazard-hit");return;}if(l.den&&eq(n,l.den)&&s.player.carried){s.player.delivered+=s.player.carried;emit(s,"carrots-delivered");s.player.carried=0;}}
 function advanceSnake(s){
  const snake=s.snake;if(!snake)return;
  if(snake.status==="eaten"){
-  if(s.tick>=snake.respawnAt){snake.status="active";snake.pos=[...SNAKE_GARDEN_START];snake.routeIndex=0;snake.respawnAt=null;snake.respawnedAt=s.tick;snake.protectedUntil=s.tick+24;emit(s,"snake-respawned",{level:"surface",pos:[...snake.pos]});}
+  if(s.tick>=snake.respawnAt){snake.status="active";snake.pos=[...(snake.start||SNAKE_GARDEN_START)];snake.routeIndex=0;snake.respawnAt=null;snake.respawnedAt=s.tick;snake.protectedUntil=s.tick+24;emit(s,"snake-respawned",{level:"surface",pos:[...snake.pos]});}
   return;
  }
  if(s.tick<(snake.protectedUntil||0))return;
  if(s.tick%8!==0)return;
- const next=SNAKE_GARDEN_ROUTE[snake.routeIndex];
+ const next=snake.route?.[snake.routeIndex];
  if(next){snake.pos=[...next];snake.routeIndex++;}
- else{snake.routeIndex=0;snake.pos=[...SNAKE_GARDEN_START];}
+ else{snake.routeIndex=0;snake.pos=[...(snake.start||SNAKE_GARDEN_START)];}
 }
 function eatSnake(s){const snake=s.snake;if(!snake||snake.status!=="active"||!eq(s.fox.pos,snake.pos))return false;snake.status="eaten";snake.lastEatenAt=s.tick;snake.respawnAt=s.tick+SNAKE_RESPAWN_DELAY;s.fox.eatAt=s.tick;s.fox.eatPosition=[...snake.pos];emit(s,"fox-ate-snake",{respawnAt:snake.respawnAt,pos:[...snake.pos]});s.fox.mode="patrol";return true;}
 function fox(s){
