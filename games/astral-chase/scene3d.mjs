@@ -1,7 +1,7 @@
 import {buildGameRabbitRig,readEditedRabbitParts} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
 import {buildFoxRig} from "./fox-rig.mjs";
-import {buildSnakeRig} from "./snake-rig.mjs";
+import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
@@ -78,6 +78,8 @@ export function createScene3D(canvas){
     for(const e of l.exits){const q=point(e.at,l);draw("cube",q[0],.13,q[1],.34,.13,.34,colors.portal)}
     for(const p of state.collectibles[state.level]||[]){const q=point(p,l);draw("cone",q[0],.32,q[1],.24,.42,.24,colors.carrot);draw("sphere",q[0]-.12,.78,q[1],.12,.22,.12,colors.leaf);draw("sphere",q[0]+.12,.76,q[1],.12,.2,.12,colors.leaf)}
     for(const p of l.hazards){const q=point(p,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"slither"}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
+    const tunnelProgress=getSnakeTunnelProgress(state.tick);
+    for(const exit of l.exits||[]){const destination=levels[exit.to];if(!destination||!((l.kind==="surface"&&destination.kind==="underground")||(l.kind==="underground"&&destination.kind==="surface")))continue;if(tunnelProgress<.06)continue;const q=point(exit.at,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"tunnel",emergence:tunnelProgress}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){
       const foxPoint=point(state.fox.pos,l),rabbitPoint=point(state.player.pos,l);
