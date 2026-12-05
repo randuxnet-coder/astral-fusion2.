@@ -39,7 +39,7 @@ function save(kind){
 }
 function spec(){return{pattern:pattern.value,scale:Number(scale.value),intensity:Number(intensity.value)/100,rotation:Number(rotation.value),tint:tint.value.toLowerCase(),imageId:imageSelect?.value||null,imageScale:Number(imageScale?.value||1),imageOpacity:Number(imageOpacity?.value??85)/100}} 
 async function uploadImage(file){
- if(!file||!/^image\\/(png|jpeg|webp)$/.test(file.type)){say('Valitse PNG-, JPEG- tai WebP-kuva.','Choose a PNG, JPEG or WebP image.',true);return}
+ if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Valitse PNG-, JPEG- tai WebP-kuva.','Choose a PNG, JPEG or WebP image.',true);return}
  if(file.size>8*1024*1024){say('Kuva on liian suuri. Enimmäiskoko on 8 Mt.','Image is too large. Maximum size is 8 MB.',true);return}
  const url=URL.createObjectURL(file);
  try{
@@ -50,7 +50,7 @@ async function uploadImage(file){
   let dataUrl=canvas.toDataURL('image/webp',.78);if(dataUrl.length>210000)dataUrl=canvas.toDataURL('image/jpeg',.68);
   if(dataUrl.length>240000)throw Error('image-compress');
   const items=imageLibrary(),id='img-'+Date.now().toString(36);
-  const next=[...items,{id,name:String(file.name||'Oma kuva').replace(/[^\\p{L}\\p{N} ._-]/gu,'').slice(0,42)||'Oma kuva',width:canvas.width,height:canvas.height,dataUrl}];
+  const next=[...items,{id,name:String(file.name||'Oma kuva').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,42)||'Oma kuva',width:canvas.width,height:canvas.height,dataUrl}];
   const raw=JSON.stringify({version:1,items:next});
   if(next.length>8||raw.length>900000)throw Error('image-library-full');
   localStorage.setItem(IMAGE_KEY,raw);refreshImages(id);say('Kuva lisättiin pintakirjastoon. Valitse se ja käytä pintaan.','Image added to the surface library. Select it and apply it.');
