@@ -1,7 +1,7 @@
 import {LEVELS,LEVEL_ORDER} from "./levels.mjs";
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},eq=(a,b)=>a[0]===b[0]&&a[1]===b[1],clone=x=>structuredClone(x);
 const blocked=(id,p)=>{const l=LEVELS[id];return p[0]<0||p[1]<0||p[0]>=l.width||p[1]>=l.height||l.walls.some(q=>eq(q,p));};
-function route(a,b,id){if(eq(a,b))return[];const q=[a],prev=new Map([[a.join(","),null]]);let found=false;for(let i=0;i<q.length;i++){const p=q[i];for(const d of Object.values(DIRS)){const n=[p[0]+d[0],p[1]+d[1]],k=n.join(",");if(blocked(id,n)||prev.has(k))continue;prev.set(k,p.join(","));if(eq(n,b)){found=true;break;}q.push(n);}if(found)break;}if(!found)return[];let at=b.join(","),out=[];while(at!==a.join(",")){out.unshift(at.split(",").map(Number));at=prev.get(at);}return out;}
+function route(a,b,id,avoid=[]){if(eq(a,b))return[];const q=[a],prev=new Map([[a.join(","),null]]);let found=false;for(let i=0;i<q.length;i++){const p=q[i];for(const d of Object.values(DIRS)){const n=[p[0]+d[0],p[1]+d[1]],k=n.join(",");if(blocked(id,n)||avoid.some(p=>eq(p,n))||prev.has(k))continue;prev.set(k,p.join(","));if(eq(n,b)){found=true;break;}q.push(n);}if(found)break;}if(!found)return[];let at=b.join(","),out=[];while(at!==a.join(",")){out.unshift(at.split(",").map(Number));at=prev.get(at);}return out;}
 const SNAKE_GARDEN_START=[1,2],SNAKE_RESPAWN_DELAY=45;
 function findSpawnCell(levelId,preferred,occupied=[]){
  const level=LEVELS[levelId],taken=new Set(occupied.map(p=>p.join(",")));
@@ -25,7 +25,7 @@ export function createGame({seed=0xA57A1,playerStart=null,level="surface"}={}){
  if(blocked(level,p))throw Error("Invalid start");
  const foxPos=findSpawnCell("surface",[9,4],[p])||[9,4];
  const snakeStart=findSpawnCell("surface",SNAKE_GARDEN_START,[p,foxPos])||[...SNAKE_GARDEN_START];
- const snakeRoute=buildSnakeGardenRoute(snakeStart);
+ const snakeRoute=buildSnakeGardenRoute(snakeStart,[p,foxPos]);
  return{version:"0.3",tick:0,seed:seed>>>0,level,player:{pos:[...p],facing:"right",jumping:false,carried:0,delivered:0},fox:{pos:[...foxPos],mode:"patrol",target:[...foxPos],lastSeen:null,patrolIndex:0,eatAt:null,eatPosition:null},snake:{pos:[...snakeStart],start:[...snakeStart],route:snakeRoute,status:"active",routeIndex:0,respawnAt:null,respawnedAt:null,lastEatenAt:null,protectedUntil:0},status:"playing",events:[],collectibles:Object.fromEntries(LEVEL_ORDER.map(id=>[id,LEVELS[id].collectibles.map(p=>[...p])]))};
 }
 const emit=(s,type,detail={})=>{s.events.push({tick:s.tick,type,...detail});if(s.events.length>24)s.events.shift();};
