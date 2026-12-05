@@ -476,23 +476,30 @@ def cube_command_trial(page, context):
         open_button=page.locator('#astral-b3-open')
         def menu_state():
             return page.evaluate("""() => {
-              const edit=document.querySelector('#menu-core01-bar [data-root="edit"]');
+              const edits=[...document.querySelectorAll('#menu-core01-bar [data-root="edit"]')];
+              const edit=edits[0];
               const panel=document.querySelector('#menu-core01-panel');
               const entry=document.querySelector('#astral-b3-open');
+              const rect=e=>{if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+              const style=e=>e?{display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,pointerEvents:getComputedStyle(e).pointerEvents,position:getComputedStyle(e).position}:null;
               const dialogs=[...document.querySelectorAll('dialog')].map(d=>({id:d.id,open:d.open,hidden:d.hidden}));
               return {
-                editExpanded:edit?.getAttribute('aria-expanded'),
-                editClass:edit?.className,
-                panelHidden:panel?.hidden,
-                panelDisplay:panel?getComputedStyle(panel).display:null,
-                entryHidden:entry?.hidden,
-                entryDisplay:entry?getComputedStyle(entry).display:null,
-                entryRect:entry?(()=>{const r=entry.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})():null,
-                dialogs,
-                activeElement:document.activeElement?.id||document.activeElement?.tagName
+                editCount:edits.length,editExpanded:edit?.getAttribute('aria-expanded'),
+                editDisabled:edit?.disabled,editRect:rect(edit),editStyle:style(edit),
+                editParent:edit?.parentElement?.outerHTML?.slice(0,700),
+                panelHidden:panel?.hidden,panelDisplay:panel?getComputedStyle(panel).display:null,panelRect:rect(panel),
+                entryHidden:entry?.hidden,entryDisplay:entry?getComputedStyle(entry).display:null,entryRect:rect(entry),
+                dialogs,activeElement:document.activeElement?.id||document.activeElement?.tagName,
+                recentEvents:window.__b3MenuEvents||[]
               };
             }""")
         if not open_button.is_visible():
+            page.evaluate("""() => {
+              window.__b3MenuEvents=[];
+              for(const [target,name] of [[window,'window-capture'],[document,'document-capture'],[document,'document-bubble'],[window,'window-bubble']]){
+                target.addEventListener('click',e=>{if(e.composedPath().some(n=>n?.matches?.('#menu-core01-bar [data-root="edit"]')))window.__b3MenuEvents.push({name,target:e.target?.outerHTML?.slice(0,180),defaultPrevented:e.defaultPrevented});},name.includes('capture'));
+              }
+            }""")
             print('B3 menu before Edit open: '+json.dumps(menu_state(),ensure_ascii=False),flush=True)
             edit.tap(timeout=10000)
             page.wait_for_timeout(250)
