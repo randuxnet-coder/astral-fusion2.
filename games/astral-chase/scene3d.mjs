@@ -106,24 +106,35 @@ function rabbitJointWorld(rig){
 const RABBIT_SKIN_JOINTS=["pelvis","torso","chest","neck","head","shoulder_left","shoulder_right","upper_arm_left","upper_arm_right","hip_left","hip_right","thigh_left","thigh_right"];
 export function buildRabbitSkinDeformer(mesh,restRig){
  const restWorld=rabbitJointWorld(restRig),joints=RABBIT_SKIN_JOINTS.filter(name=>restWorld.has(name)).map(name=>({name,inverse:invertSkinMatrix(restWorld.get(name)),center:[restWorld.get(name)[12],restWorld.get(name)[13],restWorld.get(name)[14]]}));
- const influences=[];
- for(let i=0;i<mesh.vertices.length;i+=3){
-  const p=[mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2]];
-  const nearest=joints.map(j=>({j,d:Math.hypot(p[0]-j.center[0],p[1]-j.center[1],p[2]-j.center[2])})).sort((a,b)=>a.d-b.d).slice(0,4);
-  const raw=nearest.map(x=>1/Math.pow(Math.max(x.d,.055),2.2)),sum=raw.reduce((a,b)=>a+b,0)||1;
-  influences.push(nearest.map((x,k)=>({joint:x.j,weight:raw[k]/sum})));
+ const vertexCount=mesh.vertices.length/3,indices=new Uint8Array(vertexCount*4),weights=new Float32Array(vertexCount*4);
+ for(let vertex=0;vertex<vertexCount;vertex++){
+  const offset=vertex*3,p=[mesh.vertices[offset],mesh.vertices[offset+1],mesh.vertices[offset+2]];
+  const nearest=joints.map((joint,index)=>({index,d:Math.hypot(p[0]-joint.center[0],p[1]-joint.center[1],p[2]-joint.center[2])})).sort((a,b)=>a.d-b.d).slice(0,4);
+  const raw=nearest.map(item=>1/Math.pow(Math.max(item.d,.055),2.2)),sum=raw.reduce((a,b)=>a+b,0)||1;
+  for(let k=0;k<nearest.length;k++){indices[vertex*4+k]=nearest[k].index;weights[vertex*4+k]=raw[k]/sum}
  }
- const baseNormals=mesh.normals;
+ const baseNormals=mesh.normals,vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length),deltas=joints.map(()=>IDENTITY4()),result={vertices,uvs:mesh.uvs,normals};
  return currentRig=>{
-  const currentWorld=rabbitJointWorld(currentRig),deltas=new Map(joints.map(j=>[j.name,multiply(currentWorld.get(j.name)||IDENTITY4(),j.inverse)]));
-  const vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length);
-  for(let i=0;i<mesh.vertices.length;i+=3){
-   const p=[mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2]],n=[baseNormals[i],baseNormals[i+1],baseNormals[i+2]],weights=influences[i/3];
-   const out=[0,0,0],normal=[0,0,0];
-   for(const influence of weights){const matrix=deltas.get(influence.joint.name)||IDENTITY4(),v=transformSkinPoint(matrix,p),vn=transformSkinVector(matrix,n),w=influence.weight;for(let axis=0;axis<3;axis++){out[axis]+=v[axis]*w;normal[axis]+=vn[axis]*w}}
-   const unit=norm(normal);vertices.set(out,i);normals.set(unit,i);
+  const currentWorld=rabbitJointWorld(currentRig);
+  for(let j=0;j<joints.length;j++)deltas[j]=multiply(currentWorld.get(joints[j].name)||IDENTITY4(),joints[j].inverse);
+  for(let vertex=0;vertex<vertexCount;vertex++){
+   const offset=vertex*3,io=vertex*4,x=mesh.vertices[offset],y=mesh.vertices[offset+1],z=mesh.vertices[offset+2],nx=baseNormals[offset],ny=baseNormals[offset+1],nz=baseNormals[offset+2];
+   let px=0,py=0,pz=0,vx=0,vy=0,vz=0;
+   for(let k=0;k<4;k++){
+    const weight=weights[io+k];if(weight===0)continue;
+    const m=deltas[indices[io+k]];
+    px+=(m[0]*x+m[4]*y+m[8]*z+m[12])*weight;
+    py+=(m[1]*x+m[5]*y+m[9]*z+m[13])*weight;
+    pz+=(m[2]*x+m[6]*y+m[10]*z+m[14])*weight;
+    vx+=(m[0]*nx+m[4]*ny+m[8]*nz)*weight;
+    vy+=(m[1]*nx+m[5]*ny+m[9]*nz)*weight;
+    vz+=(m[2]*nx+m[6]*ny+m[10]*nz)*weight;
+   }
+   const length=Math.hypot(vx,vy,vz)||1;
+   vertices[offset]=px;vertices[offset+1]=py;vertices[offset+2]=pz;
+   normals[offset]=vx/length;normals[offset+1]=vy/length;normals[offset+2]=vz/length;
   }
-  return{vertices,uvs:mesh.uvs,normals};
+  return result;
  };
 }
 
