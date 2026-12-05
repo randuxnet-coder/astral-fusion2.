@@ -1,4 +1,4 @@
-import {buildRabbitCharacter} from "./rabbit-character.mjs";
+import {buildRabbitCharacter,readEditedRabbitParts} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
@@ -75,13 +75,19 @@ export function createScene3D(canvas){
     for(const p of l.hazards){const q=point(p,l);for(let i=0;i<3;i++)draw("sphere",q[0]+(i-1)*.19,.18+Math.sin(i*1.6)*.06,q[1]+(i%2)*.08,.22,.16,.18,colors.snake);draw("sphere",q[0]+.27,.2,q[1],.16,.14,.15,colors.snake)}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){const q=point(state.fox.pos,l);draw("sphere",q[0],.3,q[1],.48,.34,.3,colors.fox);draw("sphere",q[0]+.35,.42,q[1],.25,.24,.24,colors.fox);draw("sphere",q[0]+.42,.48,q[1]-.16,.1,.1,.08,colors.dark);draw("sphere",q[0]+.42,.48,q[1]+.16,.1,.1,.08,colors.dark);draw("sphere",q[0]-.52,.4,q[1],.28,.12,.12,colors.fox)}
-    const q=point(state.player.pos,l),character=buildRabbitCharacter(state),rig=character.rig,world=new Map();
-    for(const bone of rig){
-      const local=composeRabbitTransform(bone.transform);
-      const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
-      const matrix=bone.parent?multiply(parent,local):multiply(parent,local);
-      world.set(bone.name,matrix);
-      if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.rabbit,bone.fur);
+    const q=point(state.player.pos,l),edited=readEditedRabbitParts();
+    if(edited.length){
+      const rgba=hex=>{const h=String(hex).replace("#","");if(!/^[0-9a-f]{6}$/i.test(h))return colors.rabbit;return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,1]};
+      for(const part of edited)draw("sphere",q[0]+part.position[0],part.position[1],q[1]+part.position[2],...part.scale,rgba(part.color));
+    }else{
+      const character=buildRabbitCharacter(state),rig=character.rig,world=new Map();
+      for(const bone of rig){
+        const local=composeRabbitTransform(bone.transform);
+        const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
+        const matrix=multiply(parent,local);
+        world.set(bone.name,matrix);
+        if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.rabbit,bone.fur);
+      }
     }
   }
   canvas.addEventListener("wheel",e=>{e.preventDefault();distance=clamp(distance+Math.sign(e.deltaY),10,28)},{passive:false});
