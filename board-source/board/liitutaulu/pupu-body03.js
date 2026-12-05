@@ -29,6 +29,7 @@ function surface(name,center,radii,color,bone,material='fur',basis=null){
  addRing(mul(v,ry),mul(w,rz));
  const part={plane:1,shape:'sphere',name,color,width:.003,points,edges,
   pupuBody03:1,pupuSkinBone:bone,pupuMaterial:material,
+  pupuTextureFrame:{center:center.slice(),radii:radii.slice(),basis:axis.map(v=>v.slice())},
   metadata:{role:'pupu-volumetric-body-part',editableXYZ:true,skinBone:bone,material,anatomical:true}};
  if(window.AstralSkin?.fit){const skin=window.AstralSkin.fit(part,'solid');if(skin)part.skin=skin;}
  PARTS.push(part);return part;
