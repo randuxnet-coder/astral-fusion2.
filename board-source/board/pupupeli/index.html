@@ -9,26 +9,12 @@
 </head>
 <body>
 <main id="game" aria-label="Pupupeli">
-  <header class="topbar">
-    <a class="brand" href="/">ASTRAL</a>
-    <div class="game-name"><span aria-hidden="true">🐇</span><strong>Pupupeli</strong></div>
-    <a class="exit" href="/">Takaisin Astraliin</a>
-  </header>
   <section class="stage" aria-label="Pupun pelimaailma">
     <canvas id="pupu-world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas>
-    <div class="hud">
+    <div class="hud" aria-live="polite">
       <div class="counter"><span aria-hidden="true">🥕</span><span id="carrot-count">0 / 3</span></div>
-      <p id="game-status" role="status">Aloita peli ja kerää kolme porkkanaa.</p>
+      <p id="game-status" role="status">Kerää kolme porkkanaa!</p>
     </div>
-    <section class="welcome" id="welcome">
-      <div class="welcome-card">
-        <span class="big-bunny" aria-hidden="true">🐇</span>
-        <p class="eyebrow">ASTRAL · OMA PELI</p>
-        <h1>Pupun porkkanaretki</h1>
-        <p>Ohjaa pupua kolmiulotteisessa maailmassa ja kerää kaikki kolme porkkanaa.</p>
-        <button id="start-game" class="primary">Aloita peli</button>
-      </div>
-    </section>
     <div class="touch-controls" aria-label="Kosketusohjaimet">
       <div class="move-controls">
         <button data-control="left" aria-label="Vasemmalle">←</button>
@@ -36,10 +22,10 @@
         <button data-control="right" aria-label="Oikealle">→</button>
         <button data-control="back" aria-label="Taaksepäin">↓</button>
       </div>
-      <button data-control="jump" class="jump" aria-label="Hyppää">HYPPÄÄ</button>
+      <button data-control="jump" class="jump" aria-label="Hyppää">↑</button>
     </div>
+    <button id="restart-game" class="restart" aria-label="Aloita peli alusta" title="Aloita alusta">↻</button>
   </section>
-  <footer><span>Liikkuminen: WASD / nuolinäppäimet</span><button id="restart-game" class="quiet">Aloita alusta</button></footer>
 </main>
 <script defer src="/liitutaulu/pupu-skeleton01.js"></script>
 <script defer src="/liitutaulu/pupu-rig02.js"></script>
