@@ -307,8 +307,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "b146d2314476a3022c952fbb3e947eef8c31cdda",
-    "size": 30180
+    "sha": "7f8ccd32058f8f09ae37b1f7b853ee620c2efe65",
+    "size": 30225
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -506,5 +506,15 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
+  },
+  {
+    "file": "liitutaulu/pupu-skeleton01.js",
+    "sha": "83fdab57405f6212cc83393b371ff8c3e659f01d",
+    "size": 11161
+  },
+  {
+    "file": "liitutaulu/pupu-rig02.js",
+    "sha": "4902846f3d338bd3be510e0b607536df1b8354a6",
+    "size": 8429
   }
 ]
