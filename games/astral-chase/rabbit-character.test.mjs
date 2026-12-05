@@ -50,8 +50,8 @@ vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/d16zk-project-
 const projectLibrary=libraryContext.window.AstralProjectLibraryD16ZK;
 assert.ok(projectLibrary.keys().includes("astral.character.library.rabbit.v1"),"Astral project snapshots must include the rabbit character library");
 assert.equal(JSON.parse(projectLibrary.snapshot()["astral.character.library.rabbit.v1"]).id,RABBIT_CHARACTER_ID,"saved rabbit must survive project snapshot and restore/export");
-const gameParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes});
-assert.equal(gameParts.length,strokes.length,"game adapter must preserve every edited body part");
+const gameParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes:native});
+assert.equal(gameParts.length,strokes.length,"game adapter must preserve every Liitutaulu-native body part");
 assert.ok(gameParts.every(p=>p.position.length===3&&p.scale.length===3&&p.scale.every(v=>v>0)),"edited parts must become valid game-local ellipsoids");
 assert.ok(gameParts.some(p=>p.name==="head"),"edited head must remain identifiable in game geometry");
 for(const part of gameParts){
