@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import crypto from "node:crypto";
-import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
+import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
+import {composeRabbitTransform} from "./rabbit-rig.mjs";
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
@@ -63,6 +64,27 @@ for(const part of gameParts){
  assert.equal(part.libraryModel,RABBIT_CHARACTER_ID);
 }
 assert.deepEqual(readEditedRabbitParts(null),[],"game adapter must safely handle unavailable storage");
+const animatedRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},gameParts);
+assert.equal(animatedRig.length,character.rig.length,"edited character must retain the complete animation rig");
+for(const bone of animatedRig){
+ const source=character.rig.find(item=>item.name===bone.name);
+ assert.equal(bone.parent,source.parent,"edited rig must retain the original parent hierarchy");
+ const edited=gameParts.find(item=>item.jointName===bone.name);
+ if(edited)assert.deepEqual(Array.from(bone.transform.scale),edited.scale,"edited body-part proportions must be applied to its rig joint");
+}
+const mul=(a,b)=>{const o=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++)o[col*4+row]=a[row]*b[col*4]+a[4+row]*b[col*4+1]+a[8+row]*b[col*4+2]+a[12+row]*b[col*4+3];return o};
+const world=new Map();
+for(const bone of animatedRig){
+ const local=composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ world.set(bone.name,mul(parent,local));
+ const edited=gameParts.find(item=>item.jointName===bone.name);
+ if(edited){
+  const m=world.get(bone.name),center=[m[12],m[13],m[14]];
+  assert.ok(center.every((v,i)=>Math.abs(v-edited.position[i])<.0001),"edited joint centers must reconstruct in the animated skeleton at rest");
+ }
+}
+const jumpRig=buildGameRabbitRig({tick:12,player:{facing:"right",jumping:true}},gameParts);
+assert.ok(jumpRig.find(b=>b.name==="head").transform.scale.every(Number.isFinite),"edited head must remain valid in an animated pose");
 const editedPacket={schema:RABBIT_LIBRARY_KEY,strokes};
 const gameStorage={getItem:key=>key===RABBIT_LIBRARY_KEY?JSON.stringify(editedPacket):null};
 assert.equal(readEditedRabbitParts(gameStorage).length,strokes.length,"game must read the Liitutaulu-saved character packet");
