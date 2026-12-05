@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {buildSnakeRig} from "./snake-rig.mjs";
+import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs";
 import {buildSnakeCharacter,toLiitutauluSnakeStrokes,SNAKE_CHARACTER_ID,SNAKE_CHARACTER_SCHEMA,SNAKE_LIBRARY_KEY} from "./snake-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
 const character=buildSnakeCharacter({tick:12,mode:"slither"});
@@ -23,6 +23,13 @@ assert.notDeepEqual(bone(slither,"body_04").transform.position,bone(later,"body_
 assert.deepEqual(buildSnakeRig({tick:20,mode:"slither"}),slither,"same state must produce identical snake pose");
 assert.notDeepEqual(bone(buildSnakeRig({tick:3}),"tongue").transform.scale,bone(buildSnakeRig({tick:20}),"tongue").transform.scale,"tongue flick must be brief and time-driven");
 assert.ok(bone(buildSnakeRig({facingYaw:1}),"root").transform.rotation[1]===1);
+assert.equal(getSnakeTunnelProgress(0),0);
+assert.ok(getSnakeTunnelProgress(30)>0&&getSnakeTunnelProgress(30)<1,"snake must be partway through emergence");
+assert.equal(getSnakeTunnelProgress(75),1,"snake pauses visibly above the opening");
+assert.equal(getSnakeTunnelProgress(179),0,"snake returns fully below ground");
+const tunnelLow=buildSnakeRig({mode:"tunnel",emergence:0}),tunnelHigh=buildSnakeRig({mode:"tunnel",emergence:1});
+assert.ok(bone(tunnelHigh,"body_09").transform.position[1]>bone(tunnelLow,"body_09").transform.position[1],"head end must emerge before the tail");
+assert.ok(bone(tunnelHigh,"body_00").transform.position[1]>bone(tunnelLow,"body_00").transform.position[1],"tail follows through the same hole");
 const strokes=toLiitutauluSnakeStrokes(character);
 assert.equal(strokes.length,character.rig.filter(b=>b.shape!=="none").length);
 assert.ok(strokes.length>=15);
@@ -41,4 +48,5 @@ assert.ok(html.includes("d17sa-snake-character.js"),"Liitutaulu must load the sn
 const renderer=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(renderer.includes('import {buildSnakeRig} from "./snake-rig.mjs"'));
 assert.ok(renderer.includes('buildSnakeRig({tick:state.tick,mode:"slither"})'),"game hazards must render the articulated slithering snake");
+assert.ok(renderer.includes("getSnakeTunnelProgress(state.tick)")&&renderer.includes('mode:"tunnel",emergence:tunnelProgress'),"snake must emerge and retreat through existing surface-underground exits");
 console.log("Astral snake character tests passed");
