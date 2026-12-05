@@ -81,12 +81,12 @@ export function buildRabbitBodyMesh(resolution=24){
  const world=rabbitJointWorld(rig);
  const shapes=rig.filter(bone=>RABBIT_MERGED_SKIN_SET.has(bone.name)&&bone.shape!=="none").map(bone=>{
   const matrix=world.get(bone.name),inverse=invertSkinMatrix(matrix);
-  return{name:bone.name,inverse,radii:bone.transform.scale.slice(),blend:.17};
+  return{name:bone.name,inverse,center:[matrix[12],matrix[13],matrix[14]],radii:bone.transform.scale.slice(),blend:.17};
  });
  const bounds=[0,1,2].map(axis=>{
   let low=Infinity,high=-Infinity;
   for(const shape of shapes){
-   const center=[shape.inverse[12],shape.inverse[13],shape.inverse[14]];
+   const center=shape.center;
    const radius=Math.max(...shape.radii);
    low=Math.min(low,center[axis]-radius-.22);high=Math.max(high,center[axis]+radius+.22);
   }
