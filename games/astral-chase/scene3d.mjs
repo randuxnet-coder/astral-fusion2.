@@ -75,7 +75,7 @@ export function buildRabbitBodyMesh(resolution=24){
  const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
  const interp=(a,b,da,db)=>{const t=da/(da-db);return a.map((v,i)=>v+(b[i]-v)*t)};
  const normals=[];
- const emit=(a,b,c)=>{for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
+ const emit=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);if(area<1e-10)return;for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
  for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
   const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map(p=>field(...p));
   for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
