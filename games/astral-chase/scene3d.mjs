@@ -38,6 +38,19 @@ export function buildCubeVertices(){
 export function buildSphereVertices(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows*Math.PI,v1=(y+1)/rows*Math.PI;for(let x=0;x<cols;x++){const u0=x/cols*Math.PI*2,u1=(x+1)/cols*Math.PI*2;const at=(v,u)=>[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)];const a=at(v0,u0),b=at(v1,u0),c=at(v1,u1),d=at(v0,u1);p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
 export function buildSphereUVs(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows,v1=(y+1)/rows;for(let x=0;x<cols;x++){const u0=x/cols,u1=(x+1)/cols;const a=[u0,1-v0],b=[u0,1-v1],c=[u1,1-v1],d=[u1,1-v0];p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
 export function buildConeVertices(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
+export function buildCapsuleVertices(rows=12,cols=16){
+ const p=[],uv=[];
+ const rings=[[-1,0],[-.94,.34],[-.78,.68],[-.5,.82],[.5,.82],[.78,.68],[.94,.34],[1,0]];
+ for(let y=0;y<rings.length-1;y++)for(let x=0;x<cols;x++){
+  const u0=x/cols,u1=(x+1)/cols,a=u0*Math.PI*2,b=u1*Math.PI*2;
+  const point=(ring,angle)=>[Math.cos(angle)*ring[1],ring[0],Math.sin(angle)*ring[1]];
+  const v0=1-y/(rings.length-1),v1=1-(y+1)/(rings.length-1);
+  const a0=point(rings[y],a),b0=point(rings[y+1],a),c0=point(rings[y+1],b),d0=point(rings[y],b);
+  p.push(...a0,...b0,...c0,...a0,...c0,...d0);
+  uv.push(u0,v0,u0,v1,u1,v1,u0,v0,u1,v1,u1,v0);
+ }
+ return{vertices:new Float32Array(p),uvs:new Float32Array(uv)};
+}
 export function createScene3D(canvas){
   const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
@@ -45,7 +58,8 @@ export function createScene3D(canvas){
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
   const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
   const mesh=(data,uvs=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,count:data.length/3}};
-  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices())};
+  const capsule=buildCapsuleVertices();
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs)};
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   function createFurTexture(){
     const c=document.createElement("canvas");c.width=128;c.height=128;const ctx=c.getContext("2d");
@@ -111,6 +125,18 @@ export function createScene3D(canvas){
       const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
       const matrix=multiply(parent,local);
       world.set(bone.name,matrix);
+      if(bone.name==="root"){
+        const shell=(position,rotation,dimensions,color,fur=true)=>drawMatrix("sphere",multiply(matrix,composeRabbitTransform({position,rotation,scale:dimensions})),color,fur);
+        // A soft continuous body mantle bridges the pelvis, torso, chest and shoulder roots.
+        shell([0,.405,-.17],[.04,0,0],[.345,.405,.535],colors.rabbit,true);
+        shell([0,.285,.105],[.02,0,0],[.325,.285,.345],colors.rabbit,true);
+        shell([0,.475,-.405],[.04,0,0],[.265,.275,.245],colors.cream,true);
+        shell([0,.585,-.405],[.08,0,0],[.195,.215,.205],colors.rabbit,true);
+        for(const side of [-1,1]){
+          shell([side*.225,.43,-.255],[0,0,side*.08],[.155,.205,.205],colors.rabbit,true);
+          shell([side*.185,.255,.19],[0,0,side*.05],[.19,.235,.205],colors.rabbit,true);
+        }
+      }
       if(bone.shape!=="none"){
         const part=editedByJoint.get(bone.name);
         const color=part?rgba(part.color):(colors[bone.color]||colors.rabbit);
