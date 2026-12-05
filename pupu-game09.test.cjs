@@ -60,3 +60,24 @@ test('PUPU-LOAD-01 reports each failed module and blocks startup when any module
  assert.match(source,/const missing=required\.filter/);
  assert.match(source,/Pupun lataus jäi kesken/);
 });
+
+
+test('PUPU-21 character selector switches rabbit fox and snake without resetting game state',()=>{
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
+ for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
+ assert.match(source,/selectedCharacter='rabbit'/);
+ assert.match(source,/selectedCharacter=character;parts=next\.map/);
+ assert.match(source,/characterLibraryStatus/);
+ assert.match(source,/Pelin eteneminen säilyi/);
+ assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
+});
+test('PUPU-21 fox and snake fallback geometry retains stable source and rig hierarchy metadata',()=>{
+ const a=load(),p=a.strokesToGameParts([{name:'Pää',sourceId:'astral-fox-01:head',jointName:'head',parentJoint:'neck',material:'fox-fur',color:'#d96b24',points:[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]}])[0];
+ assert.equal(p.sourceId,'astral-fox-01:head');assert.equal(p.jointName,'head');assert.equal(p.parentJoint,'neck');assert.equal(p.bone,'head');assert.equal(p.material,'fox-fur');assert.ok(p.radii.every(Number.isFinite));
+});
+test('PUPU-21 cave exit is available by jump near either opening and auto-emerges on approach',()=>{
+ assert.match(source,/const leaveBurrow=\(\)=>\{if\(!st\.underground\|\|st\.burrow\)return false/);
+ assert.match(source,/burrows\.find\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<1\.12\)/);
+ assert.match(source,/if\(st\.underground\)leaveBurrow\(\)/);
+ assert.match(source,/if\(st\.underground&&travel>\.12\)\{leaveBurrow\(\);\}/);
+});
