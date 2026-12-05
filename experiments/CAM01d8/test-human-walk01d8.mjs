@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createGait} from './human-walk01d8.mjs';
+let count=0;const test=(name,fn)=>{fn();console.log('PASS '+name);count++};
+const opts={position:[0,0,0],stepLength:1,footSpacing:.2,clearance:.1};
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+test('zero distance freezes phase and targets',()=>{const g=createGait(opts);assert.deepEqual(g.advance([0,2,0]),g.snapshot());near(g.snapshot().distance,0)});
+test('stance foot remains fixed',()=>{const g=createGait(opts),s=g.snapshot();assert.deepEqual(g.advance([0,0,.5]).right,s.right)});
+test('swing lifts above floor',()=>{const g=createGait(opts);near(g.advance([0,0,.5]).left[1],.1)});
+test('feet alternate',()=>{const g=createGait(opts);assert.equal(g.advance([0,0,1]).swing,'right');assert.equal(g.advance([0,0,2]).swing,'left')});
+test('frame partition invariance on straight segment',()=>{const a=createGait(opts),b=createGait(opts);const x=a.advance([0,0,2.4]);for(let i=1;i<=24;i++)b.advance([0,0,i/10]);const y=b.snapshot();for(const k of ['left','right'])x[k].forEach((v,i)=>near(v,y[k][i]));near(x.phase,y.phase);near(x.distance,y.distance)});
+test('terrain sampled separately for each foot',()=>{const g=createGait({...opts,heightAt:(x,z)=>x+z*.2});const s=g.snapshot();near(s.left[1],-.1);near(s.right[1],.1);const t=g.advance([0,0,1]);near(t.left[1],t.left[0]+t.left[2]*.2)});
+test('swing clears sloping terrain',()=>{const h=(x,z)=>Math.sin(z*4)*.2;const g=createGait({...opts,heightAt:h});for(let i=1;i<10;i++){const {left}=g.advance([0,0,i/10]);assert.ok(left[1]>=h(left[0],left[2]))}});
+test('separate actor states',()=>{const a=createGait(opts),b=createGait(opts);a.advance([0,0,.3]);near(b.snapshot().distance,0)});
+test('invalid position rejected',()=>{const g=createGait(opts);assert.throws(()=>g.advance([0,NaN,0]));near(g.snapshot().distance,0)});
+test('invalid terrain update rolls back',()=>{let bad=false;const g=createGait({...opts,heightAt:()=>bad?NaN:0});const s=g.snapshot();bad=true;assert.throws(()=>g.advance([0,0,.3]));assert.deepEqual(g.snapshot(),s)});
+test('teleport rejected without changing state',()=>{const g=createGait(opts);assert.throws(()=>g.advance([0,0,1001]));near(g.snapshot().distance,0)});
+test('camera parameters absent; reverse heading supported',()=>{const g=createGait({...opts,heading:[0,0,-1]});const s=g.advance([0,0,-1]);assert.ok(s.left[2]<0)});
+console.log(`${count}/${count} passed`);
