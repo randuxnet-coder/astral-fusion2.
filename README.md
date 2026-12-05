@@ -7,6 +7,24 @@ Tässä haarassa on GIT04-palautuksen 466 alkuperäistä tiedostoa varsinaisessa
 - GIT05: onnistunut, run 45611843168, Node v24.22.3. Offline-HTML 6 002 028 tavua, ylittää alkuperäisen 2 Mt tavoitteen; puhelinkäyttö lentotilassa ei tässä versiossa varmennettu.
 - GIT06: esikatselu dpl_32B7sdVpLXCyjZQVycYGnRUMDFui, https://astral-fusion2-alfa-bb2tk5zjq-randuxnet-4977.vercel.app/ . Julkaistu palautetun lähdekoodin SHA-1-tiedostoviitteillä, ei natiivilla Git-kytkennällä. Tuotanto dpl_5tf3VfQz3YJL8z6vFiJYD8D1AqWv säilytetään.
 
+## Pupupeli ja Liitutaulu — yhteinen hahmomallipolku (tilanne 2026-12-05)
+
+### Pupu: kaksisuuntainen yhteys on toteutettu lähdekoodissa
+- Yhteinen pupumalli ja luuranko: `games/astral-chase/rabbit-character.mjs`; pelin animaatio käyttää samaa hahmorakennetta.
+- Liitutaulu tuo pupun 3D-työpöydälle erillisinä XYZ-osina. Osia voi valita, siirtää, skaalata ja vaihtaa niiden materiaalia; muutokset ovat kumottavissa.
+- Liitutaulun tallennus käyttää omaa selaimen paikallista avainta `astral.character.library.rabbit.v1`. Pupupeli lukee saman avaimen ja sovittaa muokatun geometrian animoituun pupurunkoon.
+- Projektin vienti-/palautuskirjasto ottaa pupun tallennuksen mukaan. Tallennus on paikallinen samaan selaimen alkuperään; tämä ei ole vielä palvelinpohjainen tai laitteiden välinen synkronointi.
+
+### Kettu: oma hahmo ja erillinen kirjasto
+- Ketulla on oma luuranko, kävely-/juoksurytmi ja Liitutaulu-vienti: `games/astral-chase/fox-rig.mjs` ja `fox-character.mjs`.
+- Liitutaulun kettu-editori käyttää omaa avainta `astral.character.library.fox.v1`; pupun tallennus ei korvaudu ketun tallennuksella eikä päinvastoin.
+- Ketun osien valinta, XYZ-siirto, koon muutos ja materiaalin vaihto käyttävät yhteistä 3D-osamuokkausrajapintaa. Ketun pelihahmoksi kytkentää ei ole vielä toteutettu: tällä hetkellä kettu on Liitutaulun hahmokirjastossa, ei pupupelin pelattava hahmo.
+
+### Varmennus ja avoimet kohdat
+- GitHub Actions -ajo `47556074385` läpäisi 17 tarkistusta (mm. pupun ja ketun hahmomoduulit, Liitutaulun sillat, geometriamuunnos ja staattinen pupupelin julkaisu). Tämä on lähdekoodi-/CI-varmennus, ei käyttöliittymän visuaalinen hyväksyntä.
+- Avoinna: selaimessa tehtävä todellinen lisäys–muokkaus–kumoa–tallenna–avaa-pupupeli uudelleen -testi; erillinen ketun vastaava tallennus- ja eristystesti; Android-/Galaxy-puhelimen kosketus- ja suorituskykytesti.
+- Ei vielä väitetä, että puhelin- tai selainkäyttö olisi varmennettu. PR #19 pysyy luonnoksena; tuotantoa ei ole muutettu eikä tätä kehityshaaraa ole yhdistetty.
+
 ## Jatko
 - GitHub on ensisijainen kehityslähde. Vercel vain erikseen valituille käyttötestiversioille ja hyväksytyille julkaisuille. Ei automaattisia Vercel-julkaisuja jokaisesta commitista.
 - Nykyinen lähtötaso CAM01d5. Uudempien checkpointien ja CAM01d8-prototyypin yhdistäminen erillisenä muutoksena; ei ominaisuuksien regressioita.
