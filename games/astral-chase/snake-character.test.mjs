@@ -61,4 +61,6 @@ assert.ok(renderer.includes('getSnakeTunnelProgress(state.tick+(l.kind==="underg
 assert.ok(renderer.includes("state.snake?.status")&&renderer.includes("snakeThreat=[...(l.hazards||[])"),"live garden snake must be rendered and included in fox awareness");
 assert.ok(renderer.includes("getSnakeGardenEmergence")&&renderer.includes("respawnedAt"),"snake must visibly emerge from the carrot garden after respawning");
 assert.ok(renderer.includes("fox-ate-snake")&&renderer.includes("eatPhase")&&renderer.includes("foxEatFramePending"),"renderer must animate the fox eating the snake");
+const gamePage=fs.readFileSync("games/astral-chase/prototype3d.html","utf8");
+assert.ok(gamePage.includes("Kettu söi käärmeen")&&gamePage.includes("Käärme palasi porkkanatarhaan"),"game HUD must announce the eat and return events even when the characters are off-screen");
 console.log("Astral snake character tests passed");
