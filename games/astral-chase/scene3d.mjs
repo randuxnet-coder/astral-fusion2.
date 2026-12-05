@@ -56,7 +56,7 @@ export function createScene3D(canvas){
   const furTexture=createFurTexture();
   let yaw=-.62,pitch=.62,distance=17;
   let foxCatchStart=null,foxCatchFramePending=false;
-  const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
+  const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],black:[.07,.08,.09,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
   function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
