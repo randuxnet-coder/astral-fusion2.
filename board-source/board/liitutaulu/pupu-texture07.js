@@ -38,6 +38,17 @@ function mapPart(part){
  return{...part,pupuTexture07:{version:1,material:materialFor(part),uv,faceUvs,
   seamFaces:faceUvs.filter(f=>Math.max(...f.uv.map(x=>x[0]))>1).length}};
 }
+function attachFaces(part,faces){
+ const texture=part?.pupuTexture07;
+ if(texture?.version!==1||!Array.isArray(texture.faceUvs)||!Array.isArray(faces)||!Array.isArray(part.points))return faces;
+ return faces.map(face=>{
+  if(!Array.isArray(face?.v)||face.v.length<3)return face;
+  const indices=face.v.map(point=>part.points.indexOf(point));
+  if(indices.some(i=>i<0))return face;
+  const entry=texture.faceUvs.find(candidate=>Array.isArray(candidate.indices)&&candidate.indices.length===indices.length&&candidate.indices.every((v,i)=>v===indices[i]));
+  return entry?{...face,uv:entry.uv.map(q=>q.slice()),pupuMaterial:texture.material.key}:face;
+ });
+}
 function build(model){
  const source=Array.isArray(model?.surfaceParts)?model.surfaceParts:[];
  const parts=source.map(mapPart).filter(Boolean),skipped=source.length-parts.length;
@@ -59,5 +70,5 @@ function validate(){
  return{ok:a.validation.finite&&a.validation.faces&&a.validation.materials&&a.validation.sourceUnchanged&&deterministic&&immutable,
   ...a.validation,deterministic,immutable,materialCount:a.materials.length};
 }
-window.AstralPupuTexture07=Object.freeze({version:'PUPU-07',materials:()=>({...MATERIALS}),mapPart,build,validate});
+window.AstralPupuTexture07=Object.freeze({version:'PUPU-07',materials:()=>({...MATERIALS}),mapPart,attachFaces,build,validate});
 })();
