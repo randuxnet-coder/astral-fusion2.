@@ -6,8 +6,12 @@ on:
       - experiments/astral-chase-3d01
       - experiments/astral-chase-burrow-menu01
       - experiments/astral-chase-rabbit-rig01
+      - experiments/astral-rabbit-shared-character01
     paths:
       - "games/astral-chase/**"
+      - "board-source/board/liitutaulu/d16zr-rabbit-character.js"
+      - "board-source/board/liitutaulu/02cz-3d.js"
+      - "board-source/board/liitutaulu/index.html"
       - ".github/workflows/astral-chase-core.yml"
   pull_request:
     paths:
@@ -27,6 +31,12 @@ jobs:
         run: node games/astral-chase/scene3d.test.mjs
       - name: Test articulated rabbit skeleton and poses
         run: node games/astral-chase/rabbit-rig.test.mjs
+      - name: Test shared rabbit character and editable library export
+        run: node games/astral-chase/rabbit-character.test.mjs
+      - name: Check Liitutaulu rabbit library bridge syntax
+        run: node --check board-source/board/liitutaulu/d16zr-rabbit-character.js
+      - name: Check native character geometry export syntax
+        run: node --check board-source/board/liitutaulu/02cz-3d.js
       - name: Check WebGL renderer syntax
         run: node --check games/astral-chase/scene3d.mjs
       - name: Check 3D page module syntax
