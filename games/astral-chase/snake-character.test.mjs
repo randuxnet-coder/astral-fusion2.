@@ -63,4 +63,10 @@ assert.ok(renderer.includes("getSnakeGardenEmergence")&&renderer.includes("respa
 assert.ok(renderer.includes("fox-ate-snake")&&renderer.includes("eatPhase")&&renderer.includes("foxEatFramePending"),"renderer must animate the fox eating the snake");
 const gamePage=fs.readFileSync("games/astral-chase/prototype3d.html","utf8");
 assert.ok(gamePage.includes("Kettu söi käärmeen")&&gamePage.includes("Käärme palasi porkkanatarhaan"),"game HUD must announce the eat and return events even when the characters are off-screen");
+
+assert.ok(renderer.includes('astral.character.library.snake.v1')&&renderer.includes("readSnakeTextureSpecs()"),"game renderer must read the snake-only saved texture settings");
+assert.ok(renderer.includes('part?.libraryModel!=="astral-snake-01"')&&renderer.includes("snakeImageLibrary.get(layer.imageId)"),"snake texture lookup must be isolated to snake geometry and resolve shared imported images");
+assert.ok(renderer.includes("snakeTextureSpecs.get(bone.name)||null"),"each animated snake segment and head must receive its own saved surface texture");
+assert.ok(renderer.includes("snakeImageLibraryRaw")&&renderer.includes("snakeTextureCacheRaw"),"snake texture and shared image changes must invalidate only the snake texture cache");
+assert.ok((renderer.match(/snakeTextureSpecs.get\(bone.name\)\|\|null/g)||[]).length===3,"hazard, garden and tunnel snakes must all receive saved 3D textures");
 console.log("Astral snake character tests passed");
