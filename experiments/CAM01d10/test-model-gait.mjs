@@ -1,6 +1,6 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';
 import '../../place01-transform.js';import '../../place01-attach.js';import '../../place01-relations.js';import '../../human-joints01d6.js';
-import {poseModel,inspectModel} from './model-gait.mjs';import {createModelGait} from '../CAM01d11/model-gait-adapter.mjs';import {createAssistantRigBridge} from '../CAM01d12/assistant-rig-bridge.mjs';import {createAssistantGaitRuntime} from '../CAM01d12/assistant-gait-runtime.mjs';import {createGait} from '../CAM01d8/human-walk01d8.mjs';
+import {poseModel,inspectModel} from './model-gait.mjs';import {createModelGait} from '../CAM01d11/model-gait-adapter.mjs';import {createAssistantRigBridge} from '../CAM01d12/assistant-rig-bridge.mjs';import {createAssistantGaitRuntime} from '../CAM01d12/assistant-gait-runtime.mjs';import {composeAssistantGait} from '../CAM01d12/assistant-gait-compose.mjs';import {createGait} from '../CAM01d8/human-walk01d8.mjs';
 const d='dist/liitutaulu/',s=fs.readFileSync(d+'02cz-3d.js','utf8');
 const Q=globalThis.AstralHumanJoints01d6,X=globalThis.AstralPlace01Transform,A=globalThis.AstralPlace01Attach,R=globalThis.AstralPlace01Relations,near=(a,b,msg='numeric')=>assert.ok(Math.abs(a-b)<1e-7,msg+': '+a+' '+b),dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));let uid=0;const ctx=vm.createContext({document:{readyState:'loading',documentElement:{lang:'fi'},addEventListener(){},querySelector:()=>true,getElementById:()=>null},localStorage:{getItem:()=>null},console,crypto:{randomUUID:()=>('00000000-0000-4000-8000-'+String(++uid).padStart(12,'0'))}});ctx.window=ctx;
 function extract(a,b){const i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i);return s.slice(i,j);}
@@ -75,4 +75,21 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
  }
  const bad=poseModel(parts,modelH,{left:[1e5,1e5,1e5],right:[1e5,1e5,1e5]},heading);assert.equal(bad.ok,false);assert.equal(JSON.stringify(parts),baseline);
 }
-console.log('CAM01d12a NATIVE_ASSISTANT_RIG_BRIDGE_PASS '+JSON.stringify({counts,sharedSolver:true,nativeModels:true,kneeSeam:true,shoeAndHeel:true,originalsUnchanged:true,adapterFrames:24,runtimeFrames:12,renderLoopIntegrated:false,physicalPhone:false}));
+// CAM01d12d: preserve the existing D16M upper-body pose while replacing only the native gait legs.
+{
+ const parts=ctx.AstralAssistantD16L.makeParts(false);
+ for(let i=0;i<parts.length;i++){parts[i].actorName='Taikurin apulainen';parts[i].sourceId='compose-'+i;}
+ const runtime=createAssistantGaitRuntime(parts,GH,{heading:[0,1],speed:.08,heightAt:()=>0});
+ const frame=runtime.frameAt(.12);assert.ok(frame.ok,'CAM01d12d source gait '+frame.reason);
+ const current=clone(parts),lower=/^(Vasen|Oikea) (reisi|sääri|juhlakengän kärki|kengän korko) · D16L$/;
+ const upper=current.find(p=>!lower.test(p.name));assert.ok(upper,'upper-body part exists');
+ upper.points=upper.points.map(q=>[q[0]+.123,q[1]-.045,q[2]+.067]);
+ const upperBefore=JSON.stringify(upper.points),currentBefore=JSON.stringify(current),sourceBefore=JSON.stringify(parts);
+ const composed=composeAssistantGait(current,frame.parts);assert.ok(composed.ok,'CAM01d12d compose '+composed.reason);
+ assert.equal(composed.replaced.length,8);
+ const resultUpper=composed.parts.find(p=>p.name===upper.name);assert.equal(JSON.stringify(resultUpper.points),upperBefore,'D16M upper-body pose preserved');
+ for(const name of composed.replaced){const a=composed.parts.find(p=>p.name===name),b=frame.parts.find(p=>p.name===name);assert.equal(JSON.stringify(a.points),JSON.stringify(b.points),'gait lower body copied '+name);}
+ assert.equal(JSON.stringify(current),currentBefore,'current D16M pose not mutated');assert.equal(JSON.stringify(parts),sourceBefore,'native source strokes not mutated');
+ assert.equal(composed.parts.length,current.length);
+}
+console.log('CAM01d12d ASSISTANT_GAIT_COMPOSITION_PASS '+JSON.stringify({counts,sharedSolver:true,nativeModels:true,kneeSeam:true,shoeAndHeel:true,originalsUnchanged:true,adapterFrames:24,runtimeFrames:12,renderLoopIntegrated:false,physicalPhone:false}));
