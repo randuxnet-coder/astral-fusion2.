@@ -4,7 +4,7 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
-import {buildRabbitBodyMesh} from "./scene3d.mjs";
+import {buildRabbitBodyMesh,buildRabbitSkinDeformer} from "./scene3d.mjs";
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
@@ -37,6 +37,18 @@ assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"rende
 assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
 assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)"),"rabbit torso must render as one merged skin mesh");
 const bodyMesh=buildRabbitBodyMesh(24);
+const skinDeformer=buildRabbitSkinDeformer(bodyMesh,character.rig);
+const restSkin=skinDeformer(character.rig);
+assert.equal(restSkin.vertices.length,bodyMesh.vertices.length,"skinning must preserve the complete continuous surface vertex count");
+assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must update the surface normals with the vertices");
+for(let i=0;i<bodyMesh.vertices.length;i++)assert.ok(Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i])<.0001,"zero pose must preserve the rest surface");
+assert.ok([...restSkin.vertices,...restSkin.normals].every(Number.isFinite),"skinned surface must remain finite");
+for(let i=0;i<restSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(restSkin.normals[i],restSkin.normals[i+1],restSkin.normals[i+2])-1)<.002,"deformed normals must remain normalized");
+const movingSkin=skinDeformer(hop.rig);
+assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restSkin.vertices[i])>.0005),"joint pose must deform the continuous body surface");
+assert.ok(movingSkin.vertices.every(Number.isFinite),"joint deformation must not create invalid vertices");
+assert.ok(rendererSource.includes("buildRabbitSkinDeformer")&&rendererSource.includes("bufferSubData"),"renderer must upload the deformed body surface each frame");
+
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
 assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete triangles");
 assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
