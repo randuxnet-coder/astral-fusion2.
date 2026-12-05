@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA} from "./rabbit-character.mjs";
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
@@ -28,6 +31,17 @@ assert.notDeepEqual(hop.rig.find(b=>b.name==="root").transform.position,characte
 assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="head").points,strokes.find(s=>s.jointName==="head").points,"game jump pose must export to editable library geometry");
 const idleAgain=buildRabbitCharacter(state);
 assert.deepEqual(toLiitutauluStrokes(idleAgain),strokes,"export must be deterministic");
+const cityContext={window:{},crypto};
+vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf8"),cityContext);
+const native=cityContext.window.AstralCity.geometry(strokes,character.name);
+assert.equal(native.length,strokes.length,"Liitutaulu must retain every body part");
+for(let i=0;i<native.length;i++){
+ assert.equal(native[i].sourceCharacterId,strokes[i].sourceId,"native geometry retains source joint id");
+ assert.equal(native[i].jointName,strokes[i].jointName);
+ assert.equal(native[i].material,strokes[i].material);
+}
+const secondImport=cityContext.window.AstralCity.geometry(native,character.name);
+for(let i=0;i<secondImport.length;i++)assert.equal(secondImport[i].sourceCharacterId,strokes[i].sourceId,"re-import must preserve original joint id");
 const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
 assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
 console.log("Astral shared rabbit character tests passed");
