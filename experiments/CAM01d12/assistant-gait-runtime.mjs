@@ -7,7 +7,7 @@ const cloneParts=parts=>parts.map(p=>({...p,points:p.points.map(q=>q.slice())}))
 const fail=reason=>({ok:false,reason});
 
 export function createAssistantGaitRuntime(parts,H,{
-  heading=[0,1],speed=.62,stepLength,footSpacing,clearance,heightAt=()=>0,bend
+  heading=[0,1],speed=.08,stepLength,footSpacing,clearance,heightAt=()=>0,bend
 }={}) {
   if(!Array.isArray(parts)||!parts.length||!validVector(heading)||Math.hypot(...heading)<1e-9)
     throw new TypeError('Invalid native assistant runtime input');
