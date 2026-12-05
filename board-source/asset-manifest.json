@@ -265,6 +265,10 @@
     "sha": "bb0930ca84e5360080ec9847651017c482f5a24f"
   },
   {
+    "file": "liitutaulu/d16zr-rabbit-character.js",
+    "sha": "1384a66746ef0fa8a552432156be60625644dce7"
+  },
+  {
     "file": "liitutaulu/d17s-circus.js",
     "sha": "2517e0697251655cd7bc070089a7711bc6bd45aa",
     "size": 4322
@@ -427,6 +431,11 @@
     "sha": "27de81117680bac044718a35fc742e97303766fc"
   },
   {
+    "file": "liitutaulu/pupu-animation22.js",
+    "sha": "332504a4e0e1b5954552c52284d03d3cc02bead5",
+    "size": 1910
+  },
+  {
     "file": "liitutaulu/pupu-body03.js",
     "sha": "e1a9bc25394bca1bc1e598e8811cd4c402810eca",
     "size": 10085
@@ -460,6 +469,11 @@
     "file": "liitutaulu/pupu-texture07.js",
     "sha": "e57e539ec5cd513a07808f50f723c200774d37b4",
     "size": 4722
+  },
+  {
+    "file": "liitutaulu/pupu-underground23.js",
+    "sha": "16474b87311196f6837483029fa784b68604c9c9",
+    "size": 1155
   },
   {
     "file": "liitutaulu/rabbit-tunnel-d08f.js",
@@ -560,15 +574,5 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
-  },
-  {
-    "file": "liitutaulu/pupu-animation22.js",
-    "sha": "332504a4e0e1b5954552c52284d03d3cc02bead5",
-    "size": 1910
-  },
-  {
-    "file": "liitutaulu/pupu-underground23.js",
-    "sha": "16474b87311196f6837483029fa784b68604c9c9",
-    "size": 1155
   }
 ]
