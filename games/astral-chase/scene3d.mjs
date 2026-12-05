@@ -1,5 +1,6 @@
 import {buildGameRabbitRig,readEditedRabbitParts} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
+import {buildFoxRig} from "./fox-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
@@ -54,6 +55,7 @@ export function createScene3D(canvas){
   }
   const furTexture=createFurTexture();
   let yaw=-.62,pitch=.62,distance=17;
+  let foxCatchStart=null,foxCatchFramePending=false;
   const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
   function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
@@ -62,6 +64,8 @@ export function createScene3D(canvas){
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
   function render(state,levels){
     const l=levels[state.level];if(!l)return;
+    if(state.status==="caught"){if(foxCatchStart===null)foxCatchStart=Date.now()}else foxCatchStart=null;
+    const catchPhase=foxCatchStart===null?0:clamp((Date.now()-foxCatchStart)/1250,0,1);
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
     gl.viewport(0,0,canvas.width,canvas.height);
     const clear=state.level==="surface"?[.52,.76,.83,1]:state.level==="sky"?[.29,.57,.79,1]:[.12,.13,.15,1];gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -74,7 +78,21 @@ export function createScene3D(canvas){
     for(const p of state.collectibles[state.level]||[]){const q=point(p,l);draw("cone",q[0],.32,q[1],.24,.42,.24,colors.carrot);draw("sphere",q[0]-.12,.78,q[1],.12,.22,.12,colors.leaf);draw("sphere",q[0]+.12,.76,q[1],.12,.2,.12,colors.leaf)}
     for(const p of l.hazards){const q=point(p,l);for(let i=0;i<3;i++)draw("sphere",q[0]+(i-1)*.19,.18+Math.sin(i*1.6)*.06,q[1]+(i%2)*.08,.22,.16,.18,colors.snake);draw("sphere",q[0]+.27,.2,q[1],.16,.14,.15,colors.snake)}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
-    if(state.level==="surface"&&state.fox){const q=point(state.fox.pos,l);draw("sphere",q[0],.3,q[1],.48,.34,.3,colors.fox);draw("sphere",q[0]+.35,.42,q[1],.25,.24,.24,colors.fox);draw("sphere",q[0]+.42,.48,q[1]-.16,.1,.1,.08,colors.dark);draw("sphere",q[0]+.42,.48,q[1]+.16,.1,.1,.08,colors.dark);draw("sphere",q[0]-.52,.4,q[1],.28,.12,.12,colors.fox)}
+    if(state.level==="surface"&&state.fox){
+      const foxPoint=point(state.fox.pos,l),rabbitPoint=point(state.player.pos,l);
+      const dx=rabbitPoint[0]-foxPoint[0],dz=rabbitPoint[1]-foxPoint[1];
+      const facingYaw=Math.atan2(-dx,-dz);
+      const foxPose=state.status==="caught"?"idle":state.fox.mode==="chase"?"run":state.fox.mode==="investigate"?"walk":"walk";
+      const foxRig=buildFoxRig({tick:state.tick,pose:foxPose,expression:state.status==="caught"?"alert":state.fox.mode==="chase"?"alert":"neutral",facingYaw,catchPhase});
+      const foxWorld=new Map();
+      for(const bone of foxRig){
+        const local=composeRabbitTransform(bone.transform);
+        const parent=bone.parent?foxWorld.get(bone.parent):model(foxPoint[0],0,foxPoint[1],1,1,1);
+        const matrix=multiply(parent,local);
+        foxWorld.set(bone.name,matrix);
+        if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.fox,bone.color==="fox"||bone.color==="cream");
+      }
+    }
     const q=point(state.player.pos,l),edited=readEditedRabbitParts();
     const editedByJoint=new Map(edited.filter(part=>part.jointName).map(part=>[part.jointName,part]));
     const rig=buildGameRabbitRig(state,edited),world=new Map();
@@ -90,6 +108,10 @@ export function createScene3D(canvas){
         const fur=part?(part.material==="rabbit-fur"||part.material==="rabbit-cream"):bone.fur;
         drawMatrix(bone.shape,matrix,color,fur);
       }
+    }
+    if(state.status==="caught"&&foxCatchStart!==null&&catchPhase<1&&typeof requestAnimationFrame==="function"&&!foxCatchFramePending){
+      foxCatchFramePending=true;
+      requestAnimationFrame(()=>{foxCatchFramePending=false;render(state,levels)});
     }
   }
   canvas.addEventListener("wheel",e=>{e.preventDefault();distance=clamp(distance+Math.sign(e.deltaY),10,28)},{passive:false});
