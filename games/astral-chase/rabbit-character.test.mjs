@@ -35,7 +35,7 @@ for(const joint of ["neck","upper_arm_left","upper_arm_right","forearm_left","fo
 const rendererSource=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"renderer must provide a smooth capsule mesh");
 assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
-assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs)"),"rabbit torso must render as one merged skin mesh");
+assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)"),"rabbit torso must render as one merged skin mesh");
 const bodyMesh=buildRabbitBodyMesh(24);
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
 assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete triangles");
