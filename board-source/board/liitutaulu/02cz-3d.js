@@ -2175,6 +2175,25 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   return Math.max(.006,Math.min(.035,Number(item.width)||.008));
  }
  let skinPolygons=[];
+ const D17TB_IMAGE_KEY='astral.character.texture.library.v1';
+ const d17mImageCache=new Map();
+ function d17mImageLibrary(){try{const x=JSON.parse(localStorage.getItem(D17TB_IMAGE_KEY)||'null');return x?.version===1&&Array.isArray(x.items)?x.items:[]}catch(_){return []}}
+ function d17mLoadImage(id){
+  if(!id)return null;
+  if(d17mImageCache.has(id))return d17mImageCache.get(id);
+  const entry=d17mImageLibrary().find(x=>x.id===id&&typeof x.dataUrl==='string');
+  if(!entry){d17mImageCache.set(id,null);return null}
+  const image=new Image(),pending={loading:true};d17mImageCache.set(id,pending);
+  image.onload=()=>{
+   try{const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+    const w=Math.min(256,image.naturalWidth||256),h=Math.min(256,image.naturalHeight||256);
+    canvas.width=w;canvas.height=h;ctx.drawImage(image,0,0,w,h);
+    const data=ctx.getImageData(0,0,w,h);const ready={width:w,height:h,pixels:data.data};
+    d17mImageCache.set(id,ready);if(active){buildGeometry();schedule();}
+   }catch(_){d17mImageCache.set(id,null)}
+  };
+  image.onerror=()=>d17mImageCache.set(id,null);image.src=entry.dataUrl;return pending;
+ }
  function d17mTextureColor(face,point,base){
   const t=face?.astralCharacterTexture;if(!t||t.pattern==='none')return base;
   const v=face.v||[],a=v[0]||point,b=v[1]||point,d=v[2]||point;
@@ -2198,6 +2217,13 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   const amount=t.intensity,shade=1+(pattern-1)*amount;
   let color=base.map(x=>Math.max(0,Math.min(1,x*shade)));
   if(t.tint){const tint=[1,3,5].map(i=>parseInt(t.tint.slice(i-1,i+1),16)/255);color=color.map((x,i)=>x*(1-amount*.22)+tint[i]*amount*.22)}
+  const image=face.astralCharacterImage;
+  if(image?.pixels&&image.width&&image.height){
+   const imageScale=Math.max(.25,Math.min(8,Number(t.imageScale)||1)),iu=((u*imageScale+.5)%1+1)%1,iv=((w*imageScale+.5)%1+1)%1;
+   const px=Math.min(image.width-1,Math.floor(iu*image.width)),py=Math.min(image.height-1,Math.floor(iv*image.height)),at=(py*image.width+px)*4;
+   const alpha=(Math.max(0,Math.min(1,Number(t.imageOpacity??.85)))*image.pixels[at+3])/255;
+   if(alpha>0)for(let i=0;i<3;i++)color[i]=color[i]*(1-alpha)+(image.pixels[at+i]/255)*alpha;
+  }
   return color;
  }
  function d17mTextureFaceColor(face,points,base){
@@ -2236,8 +2262,10 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   const spec=item.texture&&typeof item.texture==='object'?item.texture:{};
   const pattern=['none','fur','scales','stripes','spots','dots','checker','fabric','wood','stone','noise'].includes(spec.pattern)?spec.pattern:'none';
   if(pattern==='none')return faces;
-  const texture={pattern,scale:Number.isFinite(spec.scale)?Math.max(.5,Math.min(16,spec.scale)):4,intensity:Number.isFinite(spec.intensity)?Math.max(0,Math.min(1,spec.intensity)):.55,rotation:Number.isFinite(spec.rotation)?Math.max(-180,Math.min(180,spec.rotation)):0,tint:/^#[0-9a-f]{6}$/i.test(spec.tint||'')?spec.tint:null};
-  for(const face of faces)face.astralCharacterTexture=texture;
+  const imageId=typeof spec.imageId==='string'&&/^[a-z0-9-]{5,48}$/.test(spec.imageId)?spec.imageId:null;
+  const texture={pattern,scale:Number.isFinite(spec.scale)?Math.max(.5,Math.min(16,spec.scale)):4,intensity:Number.isFinite(spec.intensity)?Math.max(0,Math.min(1,spec.intensity)):.55,rotation:Number.isFinite(spec.rotation)?Math.max(-180,Math.min(180,spec.rotation)):0,tint:/^#[0-9a-f]{6}$/i.test(spec.tint||'')?spec.tint:null,imageId,imageScale:Number.isFinite(spec.imageScale)?Math.max(.25,Math.min(8,spec.imageScale)):1,imageOpacity:Number.isFinite(spec.imageOpacity)?Math.max(0,Math.min(1,spec.imageOpacity)):.85};
+  const image=imageId?d17mLoadImage(imageId):null;
+  for(const face of faces){face.astralCharacterTexture=texture;if(image&&!image.loading)face.astralCharacterImage=image;}
   return faces;
  }
  function d17mTriangles(item){
@@ -3666,8 +3694,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(Object.prototype.hasOwnProperty.call(patch,'texture')){
       const t=patch.texture;
       if(t===null)texture=null;
-      else if(!t||typeof t!=='object'||!['none','fur','scales','stripes','spots','dots','checker','fabric','wood','stone','noise'].includes(t.pattern)||!Number.isFinite(t.scale)||t.scale<.5||t.scale>16||!Number.isFinite(t.intensity)||t.intensity<0||t.intensity>1||!Number.isFinite(t.rotation)||t.rotation< -180||t.rotation>180||!(t.tint===null||/^#[0-9a-f]{6}$/i.test(t.tint)))return{ok:false,reason:'texture'};
-      else texture={pattern:t.pattern,scale:t.scale,intensity:t.intensity,rotation:t.rotation,tint:t.tint};
+      else if(!t||typeof t!=='object'||!['none','fur','scales','stripes','spots','dots','checker','fabric','wood','stone','noise'].includes(t.pattern)||!Number.isFinite(t.scale)||t.scale<.5||t.scale>16||!Number.isFinite(t.intensity)||t.intensity<0||t.intensity>1||!Number.isFinite(t.rotation)||t.rotation< -180||t.rotation>180||!(t.tint===null||/^#[0-9a-f]{6}$/i.test(t.tint))||!(t.imageId===undefined||t.imageId===null||typeof t.imageId==='string'&&/^[a-z0-9-]{5,48}$/.test(t.imageId))||!(t.imageScale===undefined||Number.isFinite(t.imageScale)&&t.imageScale>=.25&&t.imageScale<=8)||!(t.imageOpacity===undefined||Number.isFinite(t.imageOpacity)&&t.imageOpacity>=0&&t.imageOpacity<=1))return{ok:false,reason:'texture'};
+      else texture={pattern:t.pattern,scale:t.scale,intensity:t.intensity,rotation:t.rotation,tint:t.tint,imageId:t.imageId||null,imageScale:t.imageScale??1,imageOpacity:t.imageOpacity??.85};
     }
     remember();
     const centerPoint=center(part.points),radians=rotation.map(v=>v*Math.PI/180);
