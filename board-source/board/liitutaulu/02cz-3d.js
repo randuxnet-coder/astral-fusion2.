@@ -3604,7 +3604,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       return {name:String(p.name||'Osa '+i).slice(0,80),shape:p.shape==='sphere'?'sphere':'line',
         points:p.points.map(q=>q.slice()),edges:Array.isArray(p.edges)?p.edges.map(edge=>edge.slice()):[],
         color:typeof p.color==='string'?p.color:'#e8dcc8',actorName:String(p.actorName||e.name).slice(0,80),
-        sourceId:typeof p.sourceId==='string'?p.sourceId:'',libraryModel:typeof p.libraryModel==='string'?p.libraryModel:'',
+        sourceId:typeof p.sourceId==='string'?p.sourceId:'',sourceCharacterId:typeof p.sourceCharacterId==='string'?p.sourceCharacterId:'',libraryModel:typeof p.libraryModel==='string'?p.libraryModel:'',
         jointName:typeof p.jointName==='string'?p.jointName:'',parentJoint:typeof p.parentJoint==='string'?p.parentJoint:null,
         material:typeof p.material==='string'?p.material:'rabbit-fur',editable:true};
     });
