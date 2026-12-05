@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";import {createGame,stepGame,getGameSnapshot,LEVELS,LEVEL_ORDER} from "./core.mjs";
+let s=createGame();assert.equal(s.level,"surface");const a=stepGame(s,{direction:"right"});assert.deepEqual(a,stepGame(s,{direction:"right"}));assert.deepEqual(a.player.pos,[2,1]);
+assert.deepEqual(stepGame(createGame({playerStart:[3,1]}),{direction:"right"}).player.pos,[3,1]);
+assert.equal(stepGame(createGame({playerStart:[1,2]}),{direction:"right"}).player.carried,1);
+let cave=stepGame(createGame({playerStart:[1,6]}),{direction:"down"});assert.equal(cave.level,"burrow");assert.equal(getGameSnapshot(cave).fox,null);
+assert.equal(stepGame(createGame({level:"burrow",playerStart:[11,6]}),{direction:"down"}).level,"deep");
+assert.equal(stepGame(createGame({playerStart:[10,1]}),{direction:"right"}).level,"sky");
+assert.equal(stepGame(createGame({level:"burrow",playerStart:[3,2]}),{direction:"right",jump:true}).status,"hazard-hit");
+const j=createGame({playerStart:[8,4]});j.fox.pos=[9,4];assert.notEqual(stepGame(j,{direction:"right",jump:true}).status,"caught");
+assert.deepEqual(LEVEL_ORDER,["surface","burrow","deep","sky"]);assert.equal(Object.keys(LEVELS).length,4);console.log("Astral Chase multi-level core tests passed");
