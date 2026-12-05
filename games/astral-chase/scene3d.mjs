@@ -87,6 +87,30 @@ export function buildRabbitBodyMesh(resolution=24){
  return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs),normals:new Float32Array(normals)};
 }
 
+export function analyzeTriangleMesh(mesh,tolerance=1e-5){
+ const positions=mesh.vertices,vertexIds=new Map(),edges=new Map(),parent=[],rank=[];
+ const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
+ const unite=(a,b)=>{a=find(a);b=find(b);if(a===b)return;if(rank[a]<rank[b])[a,b]=[b,a];parent[b]=a;if(rank[a]===rank[b])rank[a]++};
+ const idAt=offset=>{
+  const x=Math.round(positions[offset]/tolerance),y=Math.round(positions[offset+1]/tolerance),z=Math.round(positions[offset+2]/tolerance),key=x+","+y+","+z;
+  if(!vertexIds.has(key)){const id=parent.length;vertexIds.set(key,id);parent.push(id);rank.push(0)}
+  return vertexIds.get(key);
+ };
+ let degenerateTriangles=0;
+ for(let i=0;i<positions.length;i+=9){
+  const ids=[idAt(i),idAt(i+3),idAt(i+6)];
+  const ax=positions[i+3]-positions[i],ay=positions[i+4]-positions[i+1],az=positions[i+5]-positions[i+2];
+  const bx=positions[i+6]-positions[i],by=positions[i+7]-positions[i+1],bz=positions[i+8]-positions[i+2];
+  if(Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx)<tolerance*tolerance)degenerateTriangles++;
+  for(const [a,b] of [[ids[0],ids[1]],[ids[1],ids[2]],[ids[2],ids[0]]]){
+   unite(a,b);const key=a<b?a+","+b:b+","+a;edges.set(key,(edges.get(key)||0)+1);
+  }
+ }
+ let boundaryEdges=0,nonManifoldEdges=0;
+ for(const count of edges.values()){if(count===1)boundaryEdges++;else if(count!==2)nonManifoldEdges++}
+ const components=new Set(parent.map((_,id)=>find(id))).size;
+ return{vertices:vertexIds.size,triangles:positions.length/9,edges:edges.size,components,boundaryEdges,nonManifoldEdges,degenerateTriangles};
+}
 const IDENTITY4=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function invertSkinMatrix(m){
  const a=m[0],b=m[4],c=m[8],d=m[1],e=m[5],f=m[9],g=m[2],h=m[6],i=m[10];
