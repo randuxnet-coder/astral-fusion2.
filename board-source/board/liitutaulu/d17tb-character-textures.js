@@ -9,7 +9,7 @@ const patterns=[
  ['checker','Ruudukko','Checker'],['fabric','Kangas','Fabric'],['wood','Puu','Wood'],
  ['stone','Kivi','Stone'],['noise','Luonnollinen rakeisuus','Natural grain']
 ];
-let panel=null,actor=null,part=null,pattern=null,scale=null,intensity=null,rotation=null,tint=null,status=null,imageSelect=null,imageScale=null,imageOpacity=null,imageFile=null;
+let panel=null,actor=null,part=null,pattern=null,scale=null,intensity=null,rotation=null,tint=null,status=null,imageSelect=null,imageScale=null,imageOpacity=null,imageFile=null,layerSelect=null,layerDraft=[];
 const el=(tag,txt,css)=>{const n=document.createElement(tag);if(txt!==null)n.textContent=txt;if(css)n.style.cssText=css;return n};
 const button=(txt,fn)=>{const b=el('button',txt,'min-height:38px;padding:7px 10px;border:1px solid #bba477;border-radius:8px;background:#293d55;color:#fff0d0;flex:1 1 125px');b.type='button';b.addEventListener('click',fn);return b};
 function bridge(){return window.AstralAnimationBridge}
@@ -26,18 +26,28 @@ function refreshActors(){
  options(actor,list.map(e=>({value:e.id,label:(e.name||'Hahmo')+' · '+(modelKind(e.geometry)==='rabbit'?'Pupu':modelKind(e.geometry)==='fox'?'Kettu':'Käärme')})),old);
  refreshParts();
 }
+function readLayer(layer){
+ const p=layer||{};pattern.value=p.pattern||'none';scale.value=String(p.scale??4);intensity.value=String(Math.round((p.intensity??.55)*100));rotation.value=String(p.rotation??0);tint.value=p.tint||'#ffffff';
+ if(imageSelect)imageSelect.value=p.imageId||'';if(imageScale)imageScale.value=String(p.imageScale??1);if(imageOpacity)imageOpacity.value=String(Math.round((p.imageOpacity??.85)*100));
+}
+function currentLayer(){return{pattern:pattern.value,scale:Number(scale.value),intensity:Number(intensity.value)/100,rotation:Number(rotation.value),tint:tint.value.toLowerCase(),imageId:imageSelect?.value||null,imageScale:Number(imageScale?.value||1),imageOpacity:Number(imageOpacity?.value??85)/100}}
+function syncLayer(){if(!layerDraft.length)layerDraft=[currentLayer()];const i=Math.max(0,Math.min(layerDraft.length-1,Number(layerSelect?.value)||0));layerDraft[i]=currentLayer()}
+function refreshLayerOptions(selected=0){if(!layerSelect)return;options(layerSelect,layerDraft.map((_,i)=>({value:String(i),label:tr('Kerros '+(i+1),'Layer '+(i+1))})),String(selected))}
 function refreshParts(){
  const e=current();if(!e||!part)return;
- const old=part.value;
- options(part,e.geometry.map(p=>({value:p.sourceId,label:(p.jointName||p.name||'Osa')+' · '+(p.material||'')})),old);
+ const old=part.value;options(part,e.geometry.map(p=>({value:p.sourceId,label:(p.jointName||p.name||'Osa')+' · '+(p.material||'')})),old);
  const p=e.geometry.find(x=>x.sourceId===part.value);
- if(p){bridge().selectActor?.(e.id);pattern.value=p.texture?.pattern||(p.material?.startsWith('snake-')?'scales':p.material?.includes('fur')?'fur':'none');scale.value=String(p.texture?.scale??4);intensity.value=String(Math.round((p.texture?.intensity??.55)*100));rotation.value=String(p.texture?.rotation??0);tint.value=p.texture?.tint||'#ffffff';if(imageSelect)imageSelect.value=p.texture?.imageId||'';if(imageScale)imageScale.value=String(p.texture?.imageScale??1);if(imageOpacity)imageOpacity.value=String(Math.round((p.texture?.imageOpacity??.85)*100));}
+ if(p){
+  bridge().selectActor?.(e.id);
+  layerDraft=Array.isArray(p.texture?.layers)&&p.texture.layers.length?p.texture.layers.slice(0,3).map(x=>({...x})):[{pattern:p.texture?.pattern||(p.material?.startsWith('snake-')?'scales':p.material?.includes('fur')?'fur':'none'),scale:p.texture?.scale??4,intensity:p.texture?.intensity??.55,rotation:p.texture?.rotation??0,tint:p.texture?.tint||'#ffffff',imageId:p.texture?.imageId||null,imageScale:p.texture?.imageScale??1,imageOpacity:p.texture?.imageOpacity??.85}];
+  refreshLayerOptions(0);readLayer(layerDraft[0]);refreshImages(layerDraft[0].imageId||'');
+ }
 }
 function save(kind){
  const api=kind==='rabbit'?window.AstralRabbitCharacterD16ZR:kind==='fox'?window.AstralFoxCharacterD16ZS:window.AstralSnakeCharacterD17SA;
  const result=api?.saveSelected?.();if(result?.ok===false)throw Error('save-failed');
 }
-function spec(){return{pattern:pattern.value,scale:Number(scale.value),intensity:Number(intensity.value)/100,rotation:Number(rotation.value),tint:tint.value.toLowerCase(),imageId:imageSelect?.value||null,imageScale:Number(imageScale?.value||1),imageOpacity:Number(imageOpacity?.value??85)/100}} 
+function spec(){syncLayer();const first=layerDraft[0]||currentLayer();return{...first,layers:layerDraft.map(x=>({...x}))}} 
 async function uploadImage(file){
  if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Valitse PNG-, JPEG- tai WebP-kuva.','Choose a PNG, JPEG or WebP image.',true);return}
  if(file.size>8*1024*1024){say('Kuva on liian suuri. Enimmäiskoko on 8 Mt.','Image is too large. Maximum size is 8 MB.',true);return}
@@ -48,11 +58,11 @@ async function uploadImage(file){
   canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
   let dataUrl=canvas.toDataURL('image/webp',.78);if(dataUrl.length>210000)dataUrl=canvas.toDataURL('image/jpeg',.68);
-  if(dataUrl.length>240000)throw Error('image-compress');
+  if(dataUrl.length>120000)throw Error('image-compress');
   const items=imageLibrary(),id='img-'+Date.now().toString(36);
   const next=[...items,{id,name:String(file.name||'Oma kuva').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,42)||'Oma kuva',width:canvas.width,height:canvas.height,dataUrl}];
   const raw=JSON.stringify({version:1,items:next});
-  if(next.length>8||raw.length>900000)throw Error('image-library-full');
+  if(next.length>6||raw.length>500000)throw Error('image-library-full');
   localStorage.setItem(IMAGE_KEY,raw);refreshImages(id);say('Kuva lisättiin pintakirjastoon. Valitse se ja käytä pintaan.','Image added to the surface library. Select it and apply it.');
  }catch(e){say('Kuvan tuonti epäonnistui: '+e.message,'Image import failed: '+e.message,true)}
  finally{URL.revokeObjectURL(url)}
@@ -80,6 +90,8 @@ function install(){
  const close=button('×',()=>panel.style.display='none');close.style.flex='0 0 38px';head.append(close);panel.append(head);
  const label=(txt,node)=>{const l=el('label',txt,'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0');l.append(node);panel.append(l);return node};
  actor=label(tr('Hahmo','Character'),el('select'));part=label(tr('Ruumiinosa','Body part'),el('select'));
+ layerSelect=label(tr('Pintakerros','Surface layer'),el('select'));layerDraft=[{pattern:'none',scale:4,intensity:.55,rotation:0,tint:'#ffffff',imageId:null,imageScale:1,imageOpacity:.85}];refreshLayerOptions();
+ const layerActions=el('div',null,'display:flex;gap:6px;margin:3px 0 7px');layerActions.append(button(tr('Lisää kerros','Add layer'),()=>{syncLayer();if(layerDraft.length>=3){say('Enintään kolme pintakerrosta.','Maximum three surface layers.',true);return}layerDraft.push({...layerDraft[Math.max(0,Number(layerSelect.value)||0)]});refreshLayerOptions(layerDraft.length-1);readLayer(layerDraft[layerDraft.length-1])}),button(tr('Poista kerros','Remove layer'),()=>{syncLayer();const i=Math.max(0,Number(layerSelect.value)||0);if(layerDraft.length===1)layerDraft=[{pattern:'none',scale:4,intensity:.55,rotation:0,tint:'#ffffff',imageId:null,imageScale:1,imageOpacity:.85}];else layerDraft.splice(i,1);const next=Math.min(i,layerDraft.length-1);refreshLayerOptions(next);readLayer(layerDraft[next])}));panel?.append(layerActions);
  pattern=label(tr('Pintakuvio','Surface pattern'),el('select'));
  options(pattern,patterns.map(([value,fi,en])=>({value,label:tr(fi,en)})),'none');
  scale=label(tr('Kuvion koko','Pattern scale'),el('input'));scale.type='range';scale.min='.5';scale.max='16';scale.step='.5';
@@ -99,6 +111,7 @@ function install(){
  status=el('p',tr('Valitse hahmo ja ruumiinosa. Muutokset tallennetaan hahmon omaan kirjastoon.','Choose a character and body part. Changes are saved to that character library.'),'margin:8px 0 0;min-height:18px');status.setAttribute('role','status');status.setAttribute('aria-live','polite');panel.append(status);
  actor.addEventListener('change',()=>{bridge()?.selectActor?.(actor.value);refreshParts()});
  part.addEventListener('change',refreshParts);
+ layerSelect.addEventListener('change',()=>{syncLayer();readLayer(layerDraft[Math.max(0,Number(layerSelect.value)||0)])});
  if(quick)host.append(panel);else host.append(panel);
  const open=button(tr('Pintatyöpaja','Surface tools'),()=>{panel.style.display=panel.style.display==='none'?'block':'none';refreshActors()});
  open.id='d17tb-texture-toggle';open.style.cssText+=';position:absolute;top:58px;left:8px;z-index:26;max-width:145px';
