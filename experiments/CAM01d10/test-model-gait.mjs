@@ -8,6 +8,7 @@ vm.runInContext('const b13c5Kinds=["sphere","cylinder","cone","line"].map(id=>({
 for(const n of ['xyz-skin.js','dragon-d01.js','dragon-joints.js','dragon-flight.js','dragon-fold01b1.js','terrain-feet01d2.js','terrain-body01d3.js','dragon-walk01b2.js','dragon-landing01c1.js','route-flight01f3c.js','attachment-d08a.js','d16zb-magician-model.js','d16w-finger-joints.js','rider01f3.js','place01-support.js','rider-contact01d5.js','human-joints01d6.js','rider-pose01d4.js','joint-d07f.js'])vm.runInContext(fs.readFileSync(d+n,'utf8'),ctx);
 const H=ctx.AstralHumanJoints01d6,GH=createAssistantRigBridge(H),rot=ctx.n3Rodrigues,D=ctx.AstralJointD07f,W=ctx.AstralRiderPose01d4;
 vm.runInContext(fs.readFileSync(d+'d16l-assistant.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync(d+'d16m-motion.js','utf8'),ctx);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const mul=(a,k)=>a.map(v=>v*k);
@@ -83,13 +84,19 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
  const runtime=createAssistantGaitRuntime(parts,GH,{heading:[0,1],speed:.08,heightAt:()=>0});
  const frame=runtime.frameAt(.12);assert.ok(frame.ok,'CAM01d12d source gait '+frame.reason);
  const current=clone(parts),lower=/^(Vasen|Oikea) (reisi|sääri|juhlakengän kärki|kengän korko) · D16L$/;
+ const beforeD16M=JSON.stringify(current);
+ assert.equal(ctx.AstralAssistantMotionD16M.pose(current,{clip:'walk',start:0},.4),true,'native D16M walk pose executes');
+ const currentBefore=JSON.stringify(current),sourceBefore=JSON.stringify(parts);
+ assert.notEqual(currentBefore,beforeD16M,'native D16M pose changes the character');
  const upper=current.find(p=>!lower.test(p.name));assert.ok(upper,'upper-body part exists');
- upper.points=upper.points.map(q=>[q[0]+.123,q[1]-.045,q[2]+.067]);
- const upperBefore=JSON.stringify(upper.points),currentBefore=JSON.stringify(current),sourceBefore=JSON.stringify(parts);
+ const upperBefore=JSON.stringify(upper.points);
+ const lowerBefore=parts.filter(p=>lower.test(p.name));
+ assert.ok(lowerBefore.some(p=>JSON.stringify(p.points)!==JSON.stringify(current.find(q=>q.name===p.name).points)),'D16M walk also poses the lower body');
  const composed=composeAssistantGait(current,frame.parts);assert.ok(composed.ok,'CAM01d12d compose '+composed.reason);
  assert.equal(composed.replaced.length,8);
- const resultUpper=composed.parts.find(p=>p.name===upper.name);assert.equal(JSON.stringify(resultUpper.points),upperBefore,'D16M upper-body pose preserved');
+ const resultUpper=composed.parts.find(p=>p.name===upper.name);assert.equal(JSON.stringify(resultUpper.points),upperBefore,'actual D16M upper-body pose preserved');
  for(const name of composed.replaced){const a=composed.parts.find(p=>p.name===name),b=frame.parts.find(p=>p.name===name);assert.equal(JSON.stringify(a.points),JSON.stringify(b.points),'gait lower body copied '+name);}
+ for(const p of current)if(!lower.test(p.name)){assert.equal(JSON.stringify(composed.parts.find(q=>q.name===p.name).points),JSON.stringify(p.points),'all non-leg D16M parts preserved '+p.name);}
  assert.equal(JSON.stringify(current),currentBefore,'current D16M pose not mutated');assert.equal(JSON.stringify(parts),sourceBefore,'native source strokes not mutated');
  assert.equal(composed.parts.length,current.length);
 }
