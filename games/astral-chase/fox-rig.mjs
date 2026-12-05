@@ -21,6 +21,15 @@ export function buildFoxRig(state={}){
  const headBob=moving?Math.sin(gait*2+.4)*motion.head:0;
  const turn=Number.isFinite(state.turnDirection)?clamp(state.turnDirection,-1,1):0;
  const turnAngle=turn*.42;
+ const catchPhase=Number.isFinite(state.catchPhase)?clamp(state.catchPhase,0,1):0;
+ const anticipation=catchPhase<.22?1-catchPhase/.22:0;
+ const jumpT=clamp((catchPhase-.18)/.52,0,1);
+ const jumpArc=catchPhase>=.18&&catchPhase<=.70?Math.sin(jumpT*Math.PI):0;
+ const landingT=clamp((catchPhase-.70)/.16,0,1);
+ const landingImpact=landingT>0&&landingT<1?Math.sin(landingT*Math.PI):0;
+ const jumpLift=jumpArc*.58;
+ const landingDip=landingImpact*.055;
+ const facingYaw=Number.isFinite(state.facingYaw)?state.facingYaw:0;
  const expressions={
   neutral:{earL:-.10,earR:.10,headRoll:0,jaw:0,tailLift:.15,mouth:0},
   alert:{earL:-.02,earR:.02,headRoll:0,jaw:-.015,tailLift:.30,mouth:.01},
@@ -48,12 +57,12 @@ export function buildFoxRig(state={}){
  const earCycle=tick%480;
  const earFlickLeft=earCycle<6?Math.sin(earCycle/6*Math.PI)*.055:0;
  const earFlickRight=earCycle>=240&&earCycle<246?Math.sin((earCycle-240)/6*Math.PI)*.055:0;
- const tailLift=expression.tailLift;
- add(bones,"root",null,[0,bodyBob,0],[0,turnAngle,0],[1,1,1],"fox","none");
+ const tailLift=expression.tailLift+jumpArc*.38;
+ add(bones,"root",null,[0,bodyBob-anticipation*.10+jumpLift-landingDip,-jumpArc*.30],[0,facingYaw+turnAngle,0],[1,1,1],"fox","none");
  add(bones,"pelvis","root",[0,.90,.48],[0,0,0],[.32,.30,.34]);
- add(bones,"spine_lower","pelvis",[0,.02,-.22],[moving?Math.sin(gait*2)*.025:0,0,-turn*.035],[.31,.27,.39]);
- add(bones,"spine_mid","spine_lower",[0,.02,-.31],[moving?Math.sin(gait*2+.5)*.035:0,0,-turn*.055],[.32,.28,.40]);
- add(bones,"chest","spine_mid",[0,.02,-.30],[moving?Math.sin(gait*2+1)*.025:0,0,0],[.34,.32,.30]);
+ add(bones,"spine_lower","pelvis",[0,.02,-.22],[moving?Math.sin(gait*2)*.025:0,-anticipation*.10+jumpArc*.10,-turn*.035],[.31,.27,.39]);
+ add(bones,"spine_mid","spine_lower",[0,.02,-.31],[moving?Math.sin(gait*2+.5)*.035:0,-anticipation*.08+jumpArc*.08,-turn*.055],[.32,.28,.40]);
+ add(bones,"chest","spine_mid",[0,.02,-.30],[moving?Math.sin(gait*2+1)*.025:0,jumpArc*.16,0],[.34,.32,.30]);
  add(bones,"chest_ruff","chest",[0,-.055,-.105],[.10,0,0],[.245,.255,.135],"cream");
  add(bones,"neck","chest",[0,.12,-.22],[.16+headBob,0,0],[.22,.25,.25]);
  add(bones,"head","neck",[0,.16,-.17],[headBob,0,expression.headRoll+turn*.035],[.285,.25,.30]);
@@ -82,10 +91,10 @@ export function buildFoxRig(state={}){
   // Diagonal trot: left-front/right-hind and right-front/left-hind move as pairs.
   const frontPhase=gait+(side<0?0:Math.PI);
   const hindPhase=frontPhase+Math.PI;
-  const frontSwing=moving?Math.sin(frontPhase)*amplitude:0;
-  const hindSwing=moving?Math.sin(hindPhase)*amplitude*.88:0;
-  const frontFlex=moving?Math.max(0,Math.sin(frontPhase+Math.PI*.35))*(.22+motion.amplitude*1.05):0;
-  const hindFlex=moving?Math.max(0,Math.sin(hindPhase+Math.PI*.25))*(.27+motion.amplitude*1.2):0;
+  const frontSwing=(moving?Math.sin(frontPhase)*amplitude:0)-jumpArc*.42;
+  const hindSwing=(moving?Math.sin(hindPhase)*amplitude*.88:0)+jumpArc*.20;
+  const frontFlex=(moving?Math.max(0,Math.sin(frontPhase+Math.PI*.35))*(.22+motion.amplitude*1.05):0)+jumpArc*.75;
+  const hindFlex=(moving?Math.max(0,Math.sin(hindPhase+Math.PI*.25))*(.27+motion.amplitude*1.2):0)+jumpArc*.28;
   add(bones,"shoulder_"+tag,"chest",[side*.235,-.12,-.08],[frontSwing*.45,0,side*.04],[.15,.17,.16]);
   add(bones,"upper_front_leg_"+tag,"shoulder_"+tag,[0,-.20,-.01],[frontSwing,0,0],[.12,.23,.13]);
   add(bones,"front_elbow_"+tag,"upper_front_leg_"+tag,[0,-.21,-.01],[frontFlex,0,0],[.095,.10,.10],"fox");
