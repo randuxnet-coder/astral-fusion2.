@@ -65,3 +65,28 @@ export function toLiitutauluStrokes(characterOrState={},options={}){
  }
  return strokes;
 }
+
+export const RABBIT_LIBRARY_KEY="astral.character.library.rabbit.v1";
+// Convert edited Liitutaulu body-part geometry into game-local ellipsoids.
+// The source drawing may be positioned anywhere on the board; normalize it
+// around its bounds so the rabbit keeps a predictable game scale.
+export function toGameRabbitParts(packet){
+ if(!packet||packet.schema!==RABBIT_LIBRARY_KEY||!Array.isArray(packet.strokes)||!packet.strokes.length)return [];
+ const valid=packet.strokes.filter(s=>Array.isArray(s.points)&&s.points.length>=3&&s.points.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)));
+ if(!valid.length)return [];
+ const all=valid.flatMap(s=>s.points),min=[0,1,2].map(i=>Math.min(...all.map(p=>p[i]))),max=[0,1,2].map(i=>Math.max(...all.map(p=>p[i])));
+ const center=min.map((v,i)=>(v+max[i])/2),height=Math.max(max[1]-min[1],.001),scale=1.55/height;
+ return valid.map(s=>{
+  const lo=[0,1,2].map(i=>Math.min(...s.points.map(p=>p[i]))),hi=[0,1,2].map(i=>Math.max(...s.points.map(p=>p[i])));
+  const c=lo.map((v,i)=>(v+hi[i])/2);
+  const radii=lo.map((v,i)=>Math.max((hi[i]-v)*.5*scale,.012));
+  const color=typeof s.color==="string"?s.color:"#e8dcc8";
+  return {name:s.jointName||s.name||"osa",position:[(c[0]-center[0])*scale,(c[1]-min[1])*scale+.08,-(c[2]-center[2])*scale],scale:radii,color};
+ });
+}
+export function readEditedRabbitParts(storage=globalThis.localStorage){
+ try{
+  const raw=storage?.getItem?.(RABBIT_LIBRARY_KEY);if(!raw)return [];
+  return toGameRabbitParts(JSON.parse(raw));
+ }catch(_){return []}
+}
