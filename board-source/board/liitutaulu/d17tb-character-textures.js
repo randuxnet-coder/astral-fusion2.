@@ -9,7 +9,7 @@ const patterns=[
  ['checker','Ruudukko','Checker'],['fabric','Kangas','Fabric'],['wood','Puu','Wood'],
  ['stone','Kivi','Stone'],['noise','Luonnollinen rakeisuus','Natural grain']
 ];
-let panel=null,actor=null,part=null,pattern=null,scale=null,intensity=null,rotation=null,tint=null,status=null,imageSelect=null,imageScale=null,imageOpacity=null,imageFile=null,layerSelect=null,layerDraft=[];
+let panel=null,actor=null,part=null,pattern=null,scale=null,intensity=null,rotation=null,tint=null,status=null,imageSelect=null,imageScale=null,imageOpacity=null,imageFile=null,layerSelect=null,layerDraft=[],activeLayerIndex=0;
 const el=(tag,txt,css)=>{const n=document.createElement(tag);if(txt!==null)n.textContent=txt;if(css)n.style.cssText=css;return n};
 const button=(txt,fn)=>{const b=el('button',txt,'min-height:38px;padding:7px 10px;border:1px solid #bba477;border-radius:8px;background:#293d55;color:#fff0d0;flex:1 1 125px');b.type='button';b.addEventListener('click',fn);return b};
 function bridge(){return window.AstralAnimationBridge}
@@ -31,8 +31,8 @@ function readLayer(layer){
  if(imageSelect)imageSelect.value=p.imageId||'';if(imageScale)imageScale.value=String(p.imageScale??1);if(imageOpacity)imageOpacity.value=String(Math.round((p.imageOpacity??.85)*100));
 }
 function currentLayer(){return{pattern:pattern.value,scale:Number(scale.value),intensity:Number(intensity.value)/100,rotation:Number(rotation.value),tint:tint.value.toLowerCase(),imageId:imageSelect?.value||null,imageScale:Number(imageScale?.value||1),imageOpacity:Number(imageOpacity?.value??85)/100}}
-function syncLayer(){if(!layerDraft.length)layerDraft=[currentLayer()];const i=Math.max(0,Math.min(layerDraft.length-1,Number(layerSelect?.value)||0));layerDraft[i]=currentLayer()}
-function refreshLayerOptions(selected=0){if(!layerSelect)return;options(layerSelect,layerDraft.map((_,i)=>({value:String(i),label:tr('Kerros '+(i+1),'Layer '+(i+1))})),String(selected))}
+function syncLayer(){if(!layerDraft.length)layerDraft=[currentLayer()];const i=Math.max(0,Math.min(layerDraft.length-1,activeLayerIndex));layerDraft[i]=currentLayer()}
+function refreshLayerOptions(selected=0){if(!layerSelect)return;activeLayerIndex=Math.max(0,Math.min(layerDraft.length-1,selected));options(layerSelect,layerDraft.map((_,i)=>({value:String(i),label:tr('Kerros '+(i+1),'Layer '+(i+1))})),String(activeLayerIndex))}
 function refreshParts(){
  const e=current();if(!e||!part)return;
  const old=part.value;options(part,e.geometry.map(p=>({value:p.sourceId,label:(p.jointName||p.name||'Osa')+' · '+(p.material||'')})),old);
@@ -91,7 +91,7 @@ function install(){
  const label=(txt,node)=>{const l=el('label',txt,'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0');l.append(node);panel.append(l);return node};
  actor=label(tr('Hahmo','Character'),el('select'));part=label(tr('Ruumiinosa','Body part'),el('select'));
  layerSelect=label(tr('Pintakerros','Surface layer'),el('select'));layerDraft=[{pattern:'none',scale:4,intensity:.55,rotation:0,tint:'#ffffff',imageId:null,imageScale:1,imageOpacity:.85}];refreshLayerOptions();
- const layerActions=el('div',null,'display:flex;gap:6px;margin:3px 0 7px');layerActions.append(button(tr('Lisää kerros','Add layer'),()=>{syncLayer();if(layerDraft.length>=3){say('Enintään kolme pintakerrosta.','Maximum three surface layers.',true);return}layerDraft.push({...layerDraft[Math.max(0,Number(layerSelect.value)||0)]});refreshLayerOptions(layerDraft.length-1);readLayer(layerDraft[layerDraft.length-1])}),button(tr('Poista kerros','Remove layer'),()=>{syncLayer();const i=Math.max(0,Number(layerSelect.value)||0);if(layerDraft.length===1)layerDraft=[{pattern:'none',scale:4,intensity:.55,rotation:0,tint:'#ffffff',imageId:null,imageScale:1,imageOpacity:.85}];else layerDraft.splice(i,1);const next=Math.min(i,layerDraft.length-1);refreshLayerOptions(next);readLayer(layerDraft[next])}));panel?.append(layerActions);
+ const layerActions=el('div',null,'display:flex;gap:6px;margin:3px 0 7px');layerActions.append(button(tr('Lisää kerros','Add layer'),()=>{syncLayer();if(layerDraft.length>=3){say('Enintään kolme pintakerrosta.','Maximum three surface layers.',true);return}layerDraft.push({...layerDraft[activeLayerIndex]});refreshLayerOptions(layerDraft.length-1);readLayer(layerDraft[layerDraft.length-1])}),button(tr('Poista kerros','Remove layer'),()=>{syncLayer();const i=activeLayerIndex;if(layerDraft.length===1)layerDraft=[{pattern:'none',scale:4,intensity:.55,rotation:0,tint:'#ffffff',imageId:null,imageScale:1,imageOpacity:.85}];else layerDraft.splice(i,1);const next=Math.min(i,layerDraft.length-1);refreshLayerOptions(next);readLayer(layerDraft[next])}));panel?.append(layerActions);
  pattern=label(tr('Pintakuvio','Surface pattern'),el('select'));
  options(pattern,patterns.map(([value,fi,en])=>({value,label:tr(fi,en)})),'none');
  scale=label(tr('Kuvion koko','Pattern scale'),el('input'));scale.type='range';scale.min='.5';scale.max='16';scale.step='.5';
@@ -111,7 +111,7 @@ function install(){
  status=el('p',tr('Valitse hahmo ja ruumiinosa. Muutokset tallennetaan hahmon omaan kirjastoon.','Choose a character and body part. Changes are saved to that character library.'),'margin:8px 0 0;min-height:18px');status.setAttribute('role','status');status.setAttribute('aria-live','polite');panel.append(status);
  actor.addEventListener('change',()=>{bridge()?.selectActor?.(actor.value);refreshParts()});
  part.addEventListener('change',refreshParts);
- layerSelect.addEventListener('change',()=>{syncLayer();readLayer(layerDraft[Math.max(0,Number(layerSelect.value)||0)])});
+ layerSelect.addEventListener('change',()=>{syncLayer();activeLayerIndex=Math.max(0,Math.min(layerDraft.length-1,Number(layerSelect.value)||0));readLayer(layerDraft[activeLayerIndex])});
  if(quick)host.append(panel);else host.append(panel);
  const open=button(tr('Pintatyöpaja','Surface tools'),()=>{panel.style.display=panel.style.display==='none'?'block':'none';refreshActors()});
  open.id='d17tb-texture-toggle';open.style.cssText+=';position:absolute;top:58px;left:8px;z-index:26;max-width:145px';
