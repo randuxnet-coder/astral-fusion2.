@@ -49,7 +49,7 @@ const catchAnticipation=buildFoxRig({catchPhase:0});
 const catchAirborne=buildFoxRig({catchPhase:.44});
 const catchLanding=buildFoxRig({catchPhase:.78});
 const catchSettled=buildFoxRig({catchPhase:1});
-assert.ok(bone(catchAnticipation,"root").transform.position[1]<bone(idleRig,"root").transform.position[1],"catch animation must begin with a small crouch");
+assert.ok(bone(catchAnticipation,"root").transform.position[1]<bone(idleRig,"root").transform.position[1],"catch animation must begin with a small crouch: "+JSON.stringify({catchRoot:bone(catchAnticipation,"root").transform.position,idleRoot:bone(idleRig,"root").transform.position}));
 assert.ok(bone(catchAirborne,"root").transform.position[1]>.45,"fox must rise visibly during the catch jump");
 assert.ok(bone(catchAirborne,"root").transform.position[2]<0,"catch jump must include a short forward lunge");
 assert.ok(bone(catchAirborne,"front_elbow_left").transform.rotation[0]>bone(idleRig,"front_elbow_left").transform.rotation[0],"front legs must tuck during the jump");
