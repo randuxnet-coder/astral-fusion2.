@@ -5,6 +5,7 @@ on:
       - experiments/astral-chase-core01
       - experiments/astral-chase-3d01
       - experiments/astral-chase-burrow-menu01
+      - experiments/astral-chase-rabbit-rig01
     paths:
       - "games/astral-chase/**"
       - ".github/workflows/astral-chase-core.yml"
@@ -24,6 +25,8 @@ jobs:
         run: node games/astral-chase/core.test.mjs
       - name: Test 3D primitive geometry
         run: node games/astral-chase/scene3d.test.mjs
+      - name: Test articulated rabbit skeleton and poses
+        run: node games/astral-chase/rabbit-rig.test.mjs
       - name: Check WebGL renderer syntax
         run: node --check games/astral-chase/scene3d.mjs
       - name: Check 3D page module syntax
