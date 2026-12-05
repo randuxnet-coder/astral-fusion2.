@@ -22,5 +22,5 @@ The shared 3D renderer currently uses vertex colours and does not expose UV coor
 - Production deployment: not performed.
 
 ## Next
-- PUPU-05: bind body surface parts to the PUPU-01 skeleton and make them follow PUPU-02 joint poses.
-- Later renderer work: UV coordinates, texture assets and material sampling.
+- PUPU-05 now provides rigid per-part binding from body surfaces to the PUPU-01 skeleton and PUPU-02 joint poses.
+- PUPU-06: smooth multi-bone weights, muscle deformation and true UV texture renderer support.
