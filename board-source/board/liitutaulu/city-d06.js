@@ -74,7 +74,7 @@ function geometry(data,label){
   if(!Array.isArray(edges)||edges.length>6000||!edges.every(e=>Array.isArray(e)&&e.length===2&&e.every(j=>Number.isInteger(j)&&j>=0&&j<s.points.length)))throw Error('edges');
   return {name:String(s.name||label).slice(0,80),actorName:label,sourceId:group+'-'+i,sourceCharacterId:typeof s.sourceCharacterId==='string'&&s.sourceCharacterId?s.sourceCharacterId:typeof s.sourceId==='string'?s.sourceId:'',_n3:group,
    libraryModel:typeof s.libraryModel==='string'?s.libraryModel:'',jointName:typeof s.jointName==='string'?s.jointName:'',
-   parentJoint:typeof s.parentJoint==='string'?s.parentJoint:null,material:typeof s.material==='string'?s.material:'',editable:s.editable===true,
+   parentJoint:typeof s.parentJoint==='string'?s.parentJoint:null,material:typeof s.material==='string'?s.material:'',texture:s.texture&&typeof s.texture==='object'?JSON.parse(JSON.stringify(s.texture)):null,editable:s.editable===true,
    shape:s.shape==='sphere'?'sphere':'line',points:s.points.map(p=>p.slice()),edges:edges.map(e=>e.slice()),width:.003,
    color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#cfdec9'};
  });
