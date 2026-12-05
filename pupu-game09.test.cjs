@@ -122,7 +122,7 @@ test('PUPU-25 rejects collapsed or incomplete saved fox packets and keeps the fu
 });
 
 test('PUPU-26 game renderer reads up to three D17TB procedural texture layers from shared Liitutaulu strokes',()=>{
- const r=load(),src=r.source;
+ const src=source;
  assert.match(src,/sourceStroke\?\.texture\?\.layers/);
  assert.match(src,/texturePattern=\{fur:1,scales:2,stripes:3/);
  assert.match(src,/layers\.slice\(0,3\)/);
