@@ -55,4 +55,5 @@ assert.ok(renderer.includes("target[0]-p[0]")&&renderer.includes("target[1]-p[1]
 assert.ok(renderer.includes('fox=state.level==="surface"&&state.fox?state.fox.pos:null')&&renderer.includes("Math.min(rabbitDistance,foxDistance)<=3"),"snakes must also notice nearby foxes");
 assert.ok(renderer.includes("snakeThreat")&&renderer.includes('expression:snakeThreat?"cautious"')&&renderer.includes("focus=snakeThreat?point(snakeThreat.p,l):rabbitPoint"),"foxes must face and react cautiously to nearby snakes");
 assert.ok(renderer.includes('getSnakeTunnelProgress(state.tick+(l.kind==="underground"?90:0))')&&renderer.includes('mode:"tunnel",emergence:tunnelProgress'),"snake must emerge and retreat through existing surface-underground exits in sequence");
+assert.ok(renderer.includes("state.snake?.status")&&renderer.includes("snakeThreat=[...(l.hazards||[])"),"live garden snake must be rendered and included in fox awareness");
 console.log("Astral snake character tests passed");
