@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b35">
+<title>Astral · Pupupeli</title>
+<link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<main id="game" aria-label="Pupupeli">
+  <header class="topbar">
+    <a class="brand" href="/">ASTRAL</a>
+    <div class="game-name"><span aria-hidden="true">🐇</span><strong>Pupupeli</strong></div>
+    <a class="exit" href="/">Takaisin Astraliin</a>
+  </header>
+  <section class="stage" aria-label="Pupun pelimaailma">
+    <canvas id="pupu-world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas>
+    <div class="hud">
+      <div class="counter"><span aria-hidden="true">🥕</span><span id="carrot-count">0 / 3</span></div>
+      <p id="game-status" role="status">Aloita peli ja kerää kolme porkkanaa.</p>
+    </div>
+    <section class="welcome" id="welcome">
+      <div class="welcome-card">
+        <span class="big-bunny" aria-hidden="true">🐇</span>
+        <p class="eyebrow">ASTRAL · OMA PELI</p>
+        <h1>Pupun porkkanaretki</h1>
+        <p>Ohjaa pupua kolmiulotteisessa maailmassa ja kerää kaikki kolme porkkanaa.</p>
+        <button id="start-game" class="primary">Aloita peli</button>
+      </div>
+    </section>
+    <div class="touch-controls" aria-label="Kosketusohjaimet">
+      <div class="move-controls">
+        <button data-control="left" aria-label="Vasemmalle">←</button>
+        <button data-control="forward" aria-label="Eteenpäin">↑</button>
+        <button data-control="right" aria-label="Oikealle">→</button>
+        <button data-control="back" aria-label="Taaksepäin">↓</button>
+      </div>
+      <button data-control="jump" class="jump" aria-label="Hyppää">HYPPÄÄ</button>
+    </div>
+  </section>
+  <footer><span>Liikkuminen: WASD / nuolinäppäimet</span><button id="restart-game" class="quiet">Aloita alusta</button></footer>
+</main>
+<script defer src="/liitutaulu/pupu-skeleton01.js"></script>
+<script defer src="/liitutaulu/pupu-rig02.js"></script>
+<script defer src="/liitutaulu/pupu-body03.js"></script>
+<script defer src="/liitutaulu/pupu-material04.js"></script>
+<script defer src="/liitutaulu/pupu-skin05.js"></script>
+<script defer src="/liitutaulu/pupu-skin06.js"></script>
+<script defer src="/liitutaulu/pupu-texture07.js"></script>
+<script defer src="./game.js"></script>
+</body>
+</html>
