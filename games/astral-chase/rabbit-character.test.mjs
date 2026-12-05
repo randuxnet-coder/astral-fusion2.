@@ -20,6 +20,7 @@ for(const stroke of strokes){
  assert.ok(stroke.points.every(p=>p.length===3&&p.every(Number.isFinite)));
  assert.ok(stroke.edges.every(([a,b])=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b<stroke.points.length));
  assert.ok(stroke.editable);
+ assert.ok(character.materials.some(m=>m.id===stroke.material),"every editable part must reference a declared material");
 }
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
 const hopStrokes=toLiitutauluStrokes(hop);
