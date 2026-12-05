@@ -95,6 +95,7 @@ $("level").addEventListener("change",e=>{game=createGame({level:e.target.value})
 $("camera").addEventListener("click",()=>{scene?.resetCamera();render()});
 window.addEventListener("keydown",e=>{const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};if(e.code==="Space"){e.preventDefault();jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."}else if(m[e.key]){e.preventDefault();move(m[e.key])}});
 render();
+window.addEventListener("storage",e=>{if(e.key==="astral.character.library.rabbit.v1")render()});
 window.addEventListener("resize",()=>render());
 </script>
 </body>
