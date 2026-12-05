@@ -11,7 +11,7 @@ const BASE_KEYS=Object.freeze([
  'astral.liitutaulu.luonnos2d.v1',
  'astral.liitutaulu.xyz-objects.v1'
 ]);
-const EXTRA_KEYS=Object.freeze(["astral.d16s.outfit.v1","astral.d16t.skin.v1","astral.d16u.facehair.v1","astral.d16v.magician.v1","astral.wizard.house.d15c.v1","astral.house.layout.d16j.v1","astral.house.links.d16c.v1","astral.house.objects.d16b.v1","astral.d16k.structure.v1","astral.terrain.d14b.v1","astral.terrain.xyz.v1","astral.lighting.d14i.v1","astral.excavation.d14e.v1","astral.liitutaulu.pinnat.xyz.v1","astral.liitutaulu.surfaceDrawings.v1","astral.character.library.rabbit.v1","astral.character.library.fox.v1"]);
+const EXTRA_KEYS=Object.freeze(["astral.d16s.outfit.v1","astral.d16t.skin.v1","astral.d16u.facehair.v1","astral.d16v.magician.v1","astral.wizard.house.d15c.v1","astral.house.layout.d16j.v1","astral.house.links.d16c.v1","astral.house.objects.d16b.v1","astral.d16k.structure.v1","astral.terrain.d14b.v1","astral.terrain.xyz.v1","astral.lighting.d14i.v1","astral.excavation.d14e.v1","astral.liitutaulu.pinnat.xyz.v1","astral.liitutaulu.surfaceDrawings.v1","astral.character.library.rabbit.v1","astral.character.library.fox.v1","astral.character.library.snake.v1"]);
 const KEYS=Object.freeze([...BASE_KEYS,...EXTRA_KEYS]);
 const INDEX='astral.project.library.d16zk.index.v1';
 const PREFIX='astral.project.library.d16zk.item.';
