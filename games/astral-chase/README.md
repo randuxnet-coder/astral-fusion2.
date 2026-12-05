@@ -10,6 +10,6 @@ Offline-first deterministic prototype. Environments are data-driven in `levels.m
 - The fox is local deterministic game logic and never enters underground levels.
 - Jumping can evade the fox, but does not bypass snakes.
 - `prototype3d.html` is the WebGL scene preview; it uses browser WebGL and no external libraries.
-- `scene3d.mjs` draws the early low-poly world using simple 3D primitives.
+- `scene3d.mjs` renders the world and an articulated rabbit rig from parented joints, with a deterministic procedural fur texture; the character remains a prototype rather than final art.
 
-Run `node games/astral-chase/core.test.mjs`. CI checks game rules, route selection, primitive geometry and page syntax. Offline; no external services.
+Run `node games/astral-chase/core.test.mjs`, `node games/astral-chase/scene3d.test.mjs` and `node games/astral-chase/rabbit-rig.test.mjs`. CI checks game rules, route selection, primitive geometry, the articulated rabbit rig, renderer syntax and page syntax. Offline; no external services.
