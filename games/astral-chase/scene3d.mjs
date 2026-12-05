@@ -51,6 +51,29 @@ export function buildCapsuleVertices(rows=12,cols=16){
  }
  return{vertices:new Float32Array(p),uvs:new Float32Array(uv)};
 }
+export function buildRabbitBodyMesh(resolution=18){
+ const shapes=[
+  {c:[0,.405,-.17],r:[.345,.405,.535]},{c:[0,.285,.105],r:[.325,.285,.345]},
+  {c:[0,.475,-.405],r:[.265,.275,.245]},{c:[0,.585,-.405],r:[.195,.215,.205]},
+  {c:[-.225,.43,-.255],r:[.155,.205,.205]},{c:[.225,.43,-.255],r:[.155,.205,.205]},
+  {c:[-.185,.255,.19],r:[.19,.235,.205]},{c:[.185,.255,.19],r:[.19,.235,.205]}
+ ];
+ const bounds=[[-.58,.58],[.015,1.02],[-.88,.62]],step=bounds.map(([a,b])=>(b-a)/resolution);
+ const dims=step.map((_,i)=>Math.ceil((bounds[i][1]-bounds[i][0])/step[i])+1);
+ const field=(x,y,z)=>{let d=Infinity;for(const q of shapes){const dx=(x-q.c[0])/q.r[0],dy=(y-q.c[1])/q.r[1],dz=(z-q.c[2])/q.r[2],k0=Math.hypot(dx,dy,dz),k1=Math.hypot(dx/q.r[0],dy/q.r[1],dz/q.r[2]),sd=k0*(k0-1)/(k1||1),h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(d-sd)/.17)):0;d=Number.isFinite(d)?sd*(1-h)+d*h-.17*h*(1-h):sd}return d};
+ const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+ const interp=(a,b,da,db)=>{const t=da/(da-db);return a.map((v,i)=>v+(b[i]-v)*t)};
+ const emit=(a,b,c)=>{for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5)}};
+ for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
+  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map(p=>field(...p));
+  for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
+   if(inside.length===1){const a=inside[0],p=outside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[1],p[2])}
+   else if(inside.length===3){const a=outside[0],p=inside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[2],p[1])}
+   else{const [a,b]=inside,[c,d]=outside,p=interp(pts[a],pts[c],ds[a],ds[c]),q=interp(pts[a],pts[d],ds[a],ds[d]),r=interp(pts[b],pts[c],ds[b],ds[c]),t=interp(pts[b],pts[d],ds[b],ds[d]);emit(p,q,r);emit(q,t,r)}
+  }
+ }
+ return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs)};
+}
 export function createScene3D(canvas){
   const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
@@ -59,7 +82,8 @@ export function createScene3D(canvas){
   const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
   const mesh=(data,uvs=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,count:data.length/3}};
   const capsule=buildCapsuleVertices();
-  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs)};
+  const rabbitBody=buildRabbitBodyMesh();
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs)};
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   function createFurTexture(){
     const c=document.createElement("canvas");c.width=128;c.height=128;const ctx=c.getContext("2d");
@@ -126,16 +150,8 @@ export function createScene3D(canvas){
       const matrix=multiply(parent,local);
       world.set(bone.name,matrix);
       if(bone.name==="root"){
-        const shell=(position,rotation,dimensions,color,fur=true)=>drawMatrix("sphere",multiply(matrix,composeRabbitTransform({position,rotation,scale:dimensions})),color,fur);
-        // A soft continuous body mantle bridges the pelvis, torso, chest and shoulder roots.
-        shell([0,.405,-.17],[.04,0,0],[.345,.405,.535],colors.rabbit,true);
-        shell([0,.285,.105],[.02,0,0],[.325,.285,.345],colors.rabbit,true);
-        shell([0,.475,-.405],[.04,0,0],[.265,.275,.245],colors.cream,true);
-        shell([0,.585,-.405],[.08,0,0],[.195,.215,.205],colors.rabbit,true);
-        for(const side of [-1,1]){
-          shell([side*.225,.43,-.255],[0,0,side*.08],[.155,.205,.205],colors.rabbit,true);
-          shell([side*.185,.255,.19],[0,0,side*.05],[.19,.235,.205],colors.rabbit,true);
-        }
+        // One implicit surface joins torso, chest, shoulder and hip masses without oval seams.
+        drawMatrix("rabbitBody",matrix,colors.rabbit,true);
       }
       if(bone.shape!=="none"){
         const part=editedByJoint.get(bone.name);
