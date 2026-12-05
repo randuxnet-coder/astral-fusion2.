@@ -11,4 +11,4 @@
     "test:build": "node tests/build01-runner.mjs",
     "test:rabbit-publish": "node games/astral-chase/publish.test.mjs"
   }
-}\n
+}
