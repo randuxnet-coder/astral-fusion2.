@@ -3596,6 +3596,19 @@ window.addEventListener('DOMContentLoaded',()=>{
       sourceId:typeof strokes[i].sourceId==='string'&&strokes[i].sourceId?strokes[i].sourceId:'index:'+i
     }));
   }
+  // Read-only geometry export for the editable character library.
+  function actorGeometry(id){
+    const e=resolve(id);if(!e)return null;
+    return e.indices.map(i=>{
+      const p=strokes[i];
+      return {name:String(p.name||'Osa '+i).slice(0,80),shape:p.shape==='sphere'?'sphere':'line',
+        points:p.points.map(q=>q.slice()),edges:Array.isArray(p.edges)?p.edges.map(edge=>edge.slice()):[],
+        color:typeof p.color==='string'?p.color:'#e8dcc8',actorName:String(p.actorName||e.name).slice(0,80),
+        sourceId:typeof p.sourceId==='string'?p.sourceId:'',libraryModel:typeof p.libraryModel==='string'?p.libraryModel:'',
+        jointName:typeof p.jointName==='string'?p.jointName:'',parentJoint:typeof p.parentJoint==='string'?p.parentJoint:null,
+        material:typeof p.material==='string'?p.material:'rabbit-fur',editable:true};
+    });
+  }
   function selectActor(id){
     const entity=resolve(id);
     if(!entity)return false;
@@ -4337,7 +4350,7 @@ function d16mApproachDoor(id,doorId){
 window.AstralAnimationBridge=Object.freeze({
     get previewActorCapacity(){return previewActorCapacity()},insertCharacterBatch,version:'R6',freezeUfoPose:()=>{activePreview=null;dynamic.clear();refresh();return true;},d16zbUpgrade,d16wUpgrade,d16wBend,d16wGrip,selection,resolve,entities,explode,animate,restore,insertCat,insertCharacter,frameCity,d16lFace,d16mJoint,d16mDoor,d16mApproachDoor,
     layerTypes:LAYER_TYPES,layersOf,project:projectEndpoint,screenWorld,invalidate,
-    placement,worldDrag,nearestAnchor,selectActor,actorParts,actorCenter,actorFrameCenter,actorRestCenter,partCenters,partPickAt,
+    placement,worldDrag,nearestAnchor,selectActor,actorParts,actorGeometry,actorCenter,actorFrameCenter,actorRestCenter,partCenters,partPickAt,
     presets:PRESETS,
     status:()=>({active:!!activePreview,kind:activePreview?.kind||null,ids:activePreview?.ids||[],selected:selectedObject})
   });
