@@ -1486,6 +1486,46 @@ patch('ui01c.js',[["localStorage.getItem(rootOrderKey)||'null'","window.AstralRo
 new vm.Script(fs.readFileSync(dir+'ui01c.js','utf8'));
 console.log('MENU-ORDER02 isolated persistent root preference syntax PASS');
 
+ 
+// MENU-DIAG01: preview-only runtime evidence for frozen menu reports.
+{
+ const code = String.raw\`(()=>{'use strict';
+ const q=new URLSearchParams(location.search);
+ if(!location.hostname.endsWith('-randuxnet-4977.vercel.app')||q.get('menuDiag')!=='1'||window.AstralMenuCorePilot!==true)return;
+ const events=[];
+ const snapshot=()=>{
+  const panel=document.getElementById('menu-core01-panel');
+  const board=window.AstralBoard3D?.getStatus?.();
+  const menu=window.AstralMenuCore01?.status?.()||null;
+  const roots=[...document.querySelectorAll('#menu-core01-bar button[data-root]')].map(b=>({root:b.dataset.root,disabled:b.disabled,expanded:b.getAttribute('aria-expanded'),rect:(()=>{const r=b.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]})()}));
+  return {checkpoint:'MENU-DIAG01',scope:window.AstralMenuCorePilot,storage:window.AstralPreviewStorageUI03b?.isolated===true,persistentWorkspace:window.AstralPersistentWorkspace===true,policy:!!window.AstralQuickPolicyUI02a?.menuTransition,menu,owner:document.body.dataset.menuCore01Owner||null,bodyClasses:document.body.className,board:board?{active:board.active,loaded:board.loaded,renderer:board.renderer}:null,roots,panel:panel?{open:panel.open,hidden:panel.hidden,display:getComputedStyle(panel).display,rect:(()=>{const r=panel.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]})()}:null,dialogs:[...document.querySelectorAll('dialog[open]')].map(x=>x.id||'(unnamed)'),events:events.slice(-12)};
+ };
+ document.addEventListener('click',e=>{
+  const b=e.target?.closest?.('#menu-core01-bar button[data-root],#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views');
+  if(!b)return;
+  events.push({phase:'capture',target:b.id||b.dataset.root||b.textContent,disabled:!!b.disabled});
+  queueMicrotask(()=>events.push({phase:'after-click',target:b.id||b.dataset.root||b.textContent,menu:window.AstralMenuCore01?.status?.()||null,panelOpen:!!document.getElementById('menu-core01-panel')?.open,bodyOwner:document.body.dataset.menuCore01Owner||null}));
+ },true);
+ function mount(){
+  if(document.getElementById('menu-diag01'))return;
+  const wrap=document.createElement('section');wrap.id='menu-diag01';
+  wrap.style.cssText='position:fixed;right:8px;bottom:8px;z-index:2147483647;max-width:min(94vw,560px);max-height:48vh;overflow:auto;background:#10273d;color:#fff0d0;border:1px solid #bca476;border-radius:8px;padding:8px;font:12px system-ui;box-shadow:0 2px 12px #0009';
+  const btn=document.createElement('button');btn.type='button';btn.textContent='Valikkodiagnostiikka';btn.style.cssText='min-height:44px;padding:8px;background:#28465c;color:#fff0d0;border:1px solid #bca476;border-radius:6px;font:600 13px system-ui';
+  const out=document.createElement('textarea');out.readOnly=true;out.hidden=true;out.rows=12;out.style.cssText='display:block;width:min(88vw,520px);max-height:36vh;margin-top:8px;background:#071525;color:#fff0d0;font:11px monospace;white-space:pre;overflow:auto';
+  btn.onclick=()=>{out.hidden=!out.hidden;if(!out.hidden){out.value=JSON.stringify(snapshot(),null,2);out.focus();out.select();}};
+  wrap.append(btn,out);document.body.append(wrap);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+ window.AstralMenuDiag01=Object.freeze({snapshot});
+})();\`;
+ const html='</body>';
+ const injected='<script>'+code+'</script></body>';
+ patch('index.html',[[html,injected]]);
+ new vm.Script(code);
+ console.log('MENU-DIAG01 preview-only diagnostics syntax PASS');
+}
+
+
 // MENU-BOOT01: don't wait for unrelated image loads; show a scoped startup diagnosis.
 patch('ui01c.js',[["};if(document.readyState!=='complete')window.addEventListener('load',start,{once:true});else start();return;}","};if(document.readyState==='complete')start();else{document.addEventListener('DOMContentLoaded',start,{once:true});window.addEventListener('load',start,{once:true});}return;}"]]);
 patch('index.html',[["<script id=\"astral-preset-scope\">","<script id=\"menu-core02-startup\">(()=>{'use strict';if(!document.documentElement.classList.contains('menu-core02-unified-entry'))return;\n const failures=[];const add=v=>{const s=String(v||'').slice(0,200);if(s&&!failures.includes(s)&&failures.length<8)failures.push(s);};\n window.addEventListener('error',e=>add(e.message||e.target?.src||'asset error'),true);\n window.addEventListener('unhandledrejection',e=>add(e.reason?.message||e.reason));\n const start=Date.now();let pane,label,copy,retry,timer;\n const report=()=>{let board;try{board=window.AstralBoard3D?.getStatus?.();}catch(e){add(e.message);}\n return {checkpoint:'MENU-BOOT01',ready:document.readyState,scope:window.AstralMenuCorePilot===true,storage:window.AstralPreviewStorageUI03b?.isolated===true,policy:!!window.AstralQuickPolicyUI02a?.menuTransition,menu:!!window.AstralMenuCore01,skin:!!window.AstralMenuCore02Skin?.status?.()?.active,board:!!board,loaded:!!board?.loaded,active:!!board?.active,renderer:board?.renderer||'none',errors:failures.slice()};};\n function init(){if(pane||!document.body)return;const en=new URLSearchParams(location.search).get('lang')==='en';\n pane=document.createElement('section');pane.id='menu-core02-startup-status';pane.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#0b1028;color:#fff0d0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;font:16px system-ui';pane.setAttribute('role','status');\n label=document.createElement('p');copy=document.createElement('button');retry=document.createElement('button');\n for(const b of [copy,retry]){b.type='button';b.style.cssText='min-height:44px;background:#28465c;color:#fff0d0;border:1px solid #a78e60;border-radius:8px;font:inherit';b.hidden=true;}\n retry.textContent=en?'Retry loading':'Lataa uudelleen';retry.onclick=()=>location.reload();\n copy.textContent=en?'Show diagnostics':'Näytä käynnistystiedot';copy.onclick=()=>{const out=document.createElement('textarea');out.readOnly=true;out.rows=9;out.value=JSON.stringify(report(),null,2);out.style.cssText='width:100%;max-width:90vw;box-sizing:border-box';pane.append(out);out.focus();out.select();copy.disabled=true;};\n pane.append(label,retry,copy);document.body.append(pane);const tick=()=>{const r=report();if(r.menu&&r.skin&&r.loaded&&r.active){clearInterval(timer);pane.remove();return;}const overdue=Date.now()-start>12000;label.textContent=overdue?(en?'The editor did not start. Retry or show diagnostics.':'Liitutaulu ei käynnistynyt. Yritä uudelleen tai näytä käynnistystiedot.'):(en?'Opening the editor…':'Avataan liitutaulua…');retry.hidden=copy.hidden=!overdue;};timer=setInterval(tick,250);tick();\n }\n document.addEventListener('DOMContentLoaded',init,{once:true});\n window.AstralMenuBoot01=Object.freeze({report});\n})();</script><script id=\"astral-preset-scope\">"],["if(document.readyState===\"complete\")start();else window.addEventListener(\"load\",start,{once:true});","if(document.readyState===\"loading\")document.addEventListener(\"DOMContentLoaded\",start,{once:true});else start();"]]);
