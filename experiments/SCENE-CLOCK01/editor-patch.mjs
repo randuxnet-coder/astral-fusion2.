@@ -1509,7 +1509,7 @@ console.log('MENU-ORDER02 isolated persistent root preference syntax PASS');
  function mount(){
   if(document.getElementById('menu-diag01'))return;
   const wrap=document.createElement('section');wrap.id='menu-diag01';
-  wrap.style.cssText='position:fixed;right:8px;bottom:8px;z-index:2147483647;max-width:min(94vw,560px);max-height:48vh;overflow:auto;background:#10273d;color:#fff0d0;border:1px solid #bca476;border-radius:8px;padding:8px;font:12px system-ui;box-shadow:0 2px 12px #0009';
+  wrap.style.cssText='position:fixed;right:8px;top:8px;z-index:2147483647;max-width:min(94vw,560px);max-height:30vh;overflow:auto;background:#10273d;color:#fff0d0;border:1px solid #bca476;border-radius:8px;padding:8px;font:12px system-ui;box-shadow:0 2px 12px #0009';
   const btn=document.createElement('button');btn.type='button';btn.textContent='Valikkodiagnostiikka';btn.style.cssText='min-height:44px;padding:8px;background:#28465c;color:#fff0d0;border:1px solid #bca476;border-radius:6px;font:600 13px system-ui';
   const out=document.createElement('textarea');out.readOnly=true;out.hidden=true;out.rows=12;out.style.cssText='display:block;width:min(88vw,520px);max-height:36vh;margin-top:8px;background:#071525;color:#fff0d0;font:11px monospace;white-space:pre;overflow:auto';
   btn.onclick=()=>{out.hidden=!out.hidden;if(!out.hidden){out.value=JSON.stringify(snapshot(),null,2);out.focus();out.select();}};
