@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import crypto from "node:crypto";
 import {buildFoxCharacter,toLiitutauluFoxStrokes,FOX_CHARACTER_ID,FOX_CHARACTER_SCHEMA,FOX_LIBRARY_KEY} from "./fox-character.mjs";
 const character=buildFoxCharacter({tick:4,pose:"walk"});
 assert.equal(character.schema,FOX_CHARACTER_SCHEMA);
@@ -35,4 +38,24 @@ assert.deepEqual(again,strokes,"fox geometry export must be deterministic");
 const placed=toLiitutauluFoxStrokes(character,{scale:.5,origin:[1,2,3]});
 assert.notDeepEqual(placed[0].points[0],strokes[0].points[0],"fox library placement options must apply");
 assert.equal(FOX_LIBRARY_KEY,"astral.character.library.fox.v1");
+
+const cityContext={window:{},crypto};
+vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf8"),cityContext);
+const native=cityContext.window.AstralCity.geometry(strokes,character.name);
+assert.equal(native.length,strokes.length,"Liitutaulu conversion must preserve every fox part");
+for(let i=0;i<native.length;i++){
+ assert.equal(native[i].sourceCharacterId,strokes[i].sourceId);
+ assert.equal(native[i].jointName,strokes[i].jointName);
+ assert.equal(native[i].material,strokes[i].material);
+ assert.equal(native[i].libraryModel,FOX_CHARACTER_ID);
+}
+const saved=new Map([[FOX_LIBRARY_KEY,JSON.stringify({schema:FOX_LIBRARY_KEY,id:FOX_CHARACTER_ID,strokes:native})]]);
+const libraryContext={window:{},document:{readyState:"loading",addEventListener(){}},
+ localStorage:{getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)},
+ console,URL,Blob,setTimeout(){}};
+vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/d16zk-project-library.js","utf8"),libraryContext);
+const projectLibrary=libraryContext.window.AstralProjectLibraryD16ZK;
+assert.ok(projectLibrary.keys().includes(FOX_LIBRARY_KEY),"project snapshots must include the independent fox library");
+assert.equal(JSON.parse(projectLibrary.snapshot()[FOX_LIBRARY_KEY]).id,FOX_CHARACTER_ID,"fox must survive project snapshot/export");
+
 console.log("Astral fox character tests passed");
