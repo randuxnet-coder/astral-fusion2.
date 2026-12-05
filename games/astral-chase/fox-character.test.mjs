@@ -169,6 +169,20 @@ const sharedEditor=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","u
 assert.ok(sharedEditor.includes("function characterSpawnOffset(items)"),"new characters must receive an automatic placement offset");
 assert.ok(sharedEditor.includes("const occupied=[]")&&sharedEditor.includes("const collision=occupied.some"),"placement must test existing scene bounds and avoid overlaps");
 assert.ok(sharedEditor.includes("const offset=characterSpawnOffset(items)")&&sharedEditor.includes("p[0]+offset[0]")&&sharedEditor.includes("p[2]+offset[2]"),"placement must translate all inserted geometry in the X/Z ground plane");
+const spawnStart=sharedEditor.indexOf("  function characterSpawnOffset(items){");
+const spawnEnd=sharedEditor.indexOf("\n  function insertCharacter(parts,label){",spawnStart);
+assert.ok(spawnStart>=0&&spawnEnd>spawnStart,"placement helper must be available as a bounded unit");
+const spawnSource=sharedEditor.slice(spawnStart,spawnEnd).trim();
+const spawnOffsetFactory=new Function("entities","strokes","return ("+spawnSource+");");
+const emptySpawn=spawnOffsetFactory(()=>[],[])([ {points:[[-1,0,-1],[1,1,1]]} ]);
+assert.deepEqual(emptySpawn,[0,0,0],"first character should be centered when the scene has no occupied objects");
+const occupiedScene=[{points:[[-1,0,-1],[1,1,1]]}];
+const nextSpawn=spawnOffsetFactory(()=>[{indices:[0]}],occupiedScene)([{points:[[-1,0,-1],[1,1,1]]}]);
+assert.ok(nextSpawn[0]!==0||nextSpawn[2]!==0,"next character must move away from an occupied center");
+const movedBounds=[[-1+nextSpawn[0],-1+nextSpawn[2]],[1+nextSpawn[0],1+nextSpawn[2]]];
+assert.ok(movedBounds[0][0]>1.275||movedBounds[0][1]<-1.275||movedBounds[1][0]>1.275||movedBounds[1][1]<-1.275,
+ "translated character bounds must clear the existing character with the configured gap");
+
 assert.ok(foxBridge.includes("astral.character.library.fox.v1"),"fox must use its own storage key");
 assert.ok(foxBridge.includes("updateActorPart"),"fox editor must use the shared per-part editor");
 assert.ok(foxBridge.includes("rotation:rotationInputs.map"),"fox editor must send all three local rotation axes");
