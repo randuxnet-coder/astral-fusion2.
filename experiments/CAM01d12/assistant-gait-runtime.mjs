@@ -18,7 +18,8 @@ export function createAssistantGaitRuntime(parts,H,{
   let lastTime=0;
   function frameAt(seconds){
     if(!Number.isFinite(seconds)||seconds<0||seconds>3600)return fail('time');
-    if(seconds<lastTime-1e-9)return fail('non-monotonic-time');
+    // Timeline scrubbing may move backwards; rebuild deterministic gait state and replay.
+    if(seconds<lastTime-1e-9)reset();
     const frame=gait.frame(seconds*speed);
     if(!frame.ok)return frame;
     lastTime=seconds;
