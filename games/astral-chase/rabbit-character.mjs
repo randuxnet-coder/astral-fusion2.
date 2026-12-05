@@ -151,35 +151,38 @@ export function buildGameRabbitRig(state={},parts=[]){
   position:[restRootTransform.position[0],restRootTransform.position[1]+((animatedRoot?.transform.position?.[1])||0)*modelScale,restRootTransform.position[2]],
   rotation:animatedRoot?.transform.rotation||[0,0,0]
  };
- const normalizedRestWorld=new Map();
- for(const bone of rest){
-  const transform=bone.parent?bone.transform:restRootTransform;
-  const local=composeRabbitTransform(transform);
-  const parent=bone.parent?normalizedRestWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  normalizedRestWorld.set(bone.name,multiply(parent,local));
- }
  const byJoint=new Map(parts.filter(p=>p&&typeof p.jointName==="string").map(p=>[p.jointName,p]));
- const currentWorld=new Map(),out=[];
- for(const bone of animated){
-  const edited=byJoint.get(bone.name);
-  let transform=bone.parent?bone.transform:rootTransform;
+ const retargetedRestWorld=new Map(),retargetedLocal=new Map();
+ for(const bone of rest){
+  if(!bone.parent){
+   retargetedLocal.set(bone.name,restRootTransform);
+   retargetedRestWorld.set(bone.name,composeRabbitTransform(restRootTransform));
+   continue;
+  }
+  const edited=byJoint.get(bone.name),parentRest=retargetedRestWorld.get(bone.parent);
+  let transform=bone.transform;
   if(edited&&edited.position?.length===3&&edited.scale?.length===3){
-   const parentRest=bone.parent?normalizedRestWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-   const inverse=parentRest&&invertAffine(parentRest);
+   const inverse=invertAffine(parentRest);
    const localPosition=inverse?transformPosition(inverse,edited.position):bone.transform.position;
-   const baseMatrix=normalizedRestWorld.get(bone.name);
-   const basePoints=baseMatrix?ellipsoidLines(baseMatrix).points:[];
+   const before=multiply(parentRest,composeRabbitTransform(bone.transform));
+   const basePoints=ellipsoidLines(before).points;
    const baseMin=[0,1,2].map(i=>Math.min(...basePoints.map(p=>p[i])));
    const baseMax=[0,1,2].map(i=>Math.max(...basePoints.map(p=>p[i])));
    const baseRadii=baseMin.map((v,i)=>Math.max((baseMax[i]-v)*.5,.001));
    const scale=bone.transform.scale.map((v,i)=>v*Math.max(.05,Math.min(10,edited.scale[i]/baseRadii[i])));
-   transform={...transform,position:localPosition,scale};
+   transform={...bone.transform,position:localPosition,scale};
   }
+  retargetedLocal.set(bone.name,transform);
+  retargetedRestWorld.set(bone.name,multiply(parentRest,composeRabbitTransform(transform)));
+ }
+ const currentWorld=new Map(),out=[];
+ for(const bone of animated){
+  const restTransform=retargetedLocal.get(bone.name)||bone.transform;
+  const transform=bone.parent?{...restTransform,rotation:bone.transform.rotation}:rootTransform;
   const next={...bone,transform};
   const local=composeRabbitTransform(transform);
   const parent=bone.parent?currentWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
   currentWorld.set(bone.name,multiply(parent,local));
   out.push(next);
- }
- return out;
+ } return out;
 }
