@@ -56,6 +56,8 @@ jobs:
         run: node --check board-source/board/liitutaulu/d16zr-rabbit-character.js
       - name: Check Liitutaulu fox library bridge syntax
         run: node --check board-source/board/liitutaulu/d16zs-fox-character.js
+      - name: Check new Liitutaulu character launcher UI syntax
+        run: node --check board-source/board/liitutaulu/d16z-visible-characters.js
       - name: Check fox skeleton and character module syntax
         run: node --check games/astral-chase/fox-rig.mjs && node --check games/astral-chase/fox-character.mjs
       - name: Check native character geometry export syntax
