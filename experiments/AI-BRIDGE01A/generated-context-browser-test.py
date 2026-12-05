@@ -538,11 +538,13 @@ def cube_command_trial(page, context):
             source_report=[]
             try:
                 cdp.send("Debugger.enable")
-                for script_id in ("57","176"):
+                for script_id in ("65","57","176"):
                     try:
                         source=cdp.send("Debugger.getScriptSource",{"scriptId":script_id}).get("scriptSource","")
                         lines=source.splitlines()
-                        if script_id=="57":
+                        if script_id=="65":
+                            lo,hi=2330,2395
+                        elif script_id=="57":
                             lo,hi=2325,2570
                         else:
                             lo,hi=0,min(len(lines),80)
