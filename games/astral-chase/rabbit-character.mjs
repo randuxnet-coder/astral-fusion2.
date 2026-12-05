@@ -57,7 +57,7 @@ export function toLiitutauluStrokes(characterOrState={},options={}){
   const points=geometry.points.map(p=>p.map((v,i)=>+(v*factor+origin[i]).toFixed(6)));
   const label=LABELS[bone.name]||bone.name.replaceAll("_"," ");
   strokes.push({
-   name:label+" · Pupu",shape:"line",points,edges:geometry.edges,color:bone.color==="rabbit"?"#e8dcc8":bone.color==="cream"?"#fff0dc":bone.color==="pink"?"#e87991":bone.color==="dark"?"#302a29":"#ffffff",
+   name:label+" · Pupu",shape:"sphere",points,edges:geometry.edges,color:bone.color==="rabbit"?"#e8dcc8":bone.color==="cream"?"#fff0dc":bone.color==="pink"?"#e87991":bone.color==="dark"?"#302a29":"#ffffff",
    actorName:character.name,sourceId:"astral-rabbit-01:"+bone.name,libraryModel:RABBIT_CHARACTER_ID,
    jointName:bone.name,parentJoint:bone.parent,material:bone.fur?"rabbit-fur":"rabbit-detail",
    editable:true
