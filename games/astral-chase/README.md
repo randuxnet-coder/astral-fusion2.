@@ -11,6 +11,6 @@ Offline-first deterministic prototype. Four connected environments are data-driv
 - `prototype3d.html` is the first 3D WebGL scene preview; it uses the browser's built-in WebGL and no external libraries.
 - `scene3d.mjs` draws the rabbit, fox, carrots, snakes, walls, den and level exits as simple 3D primitives. Drag to orbit the camera; use the wheel to zoom.
 
-Files: `levels.mjs` (level data), `core.mjs` (game rules), `scene3d.mjs` (WebGL renderer), `prototype3d.html` (3D preview), `prototype.html` (2D preview), `core.test.mjs` (rules tests).
+Files: `levels.mjs` (level data), `core.mjs` (game rules), `scene3d.mjs` (WebGL renderer), `prototype3d.html` (3D preview), `prototype.html` (2D preview), `core.test.mjs` (rules tests), `scene3d.test.mjs` (3D primitive geometry tests).
 
-Run `node games/astral-chase/core.test.mjs`. CI also checks the renderer and embedded page-module syntax. Offline; no external services.
+Run `node games/astral-chase/core.test.mjs`. CI checks the game rules, primitive geometry, renderer syntax and embedded page-module syntax. Offline; no external services.
