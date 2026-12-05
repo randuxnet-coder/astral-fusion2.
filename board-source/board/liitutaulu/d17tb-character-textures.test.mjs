@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const renderer=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8");
+const converter=fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf8");
+const panel=fs.readFileSync("board-source/board/liitutaulu/d17tb-character-textures.js","utf8");
+const html=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
+
+const patterns=["none","fur","scales","stripes","spots","dots","checker","fabric","wood","stone","noise"];
+for(const pattern of patterns){
+ assert.ok(renderer.includes("'"+pattern+"'"),"renderer must support "+pattern+" surface pattern");
+ assert.ok(panel.includes("['"+pattern+"'"),"texture workshop must offer "+pattern);
+}
+for(const model of ["astral-rabbit-01","astral-fox-01","astral-snake-01"]){
+ assert.ok(renderer.includes(model),"renderer must allow texture on "+model);
+}
+assert.ok(renderer.includes("astralCharacterTexture"),"3D faces must carry character texture metadata");
+assert.ok(renderer.includes("d17mTextureColor(face"),"WebGL vertex colors must render procedural surface detail");
+assert.ok(renderer.includes("d17mTextureFaceColor(face"),"Canvas fallback must render procedural surface detail");
+assert.ok(renderer.includes("patch.texture"),"per-part editor must accept texture changes");
+assert.ok(renderer.includes("texture:p.texture"),"geometry export must preserve texture settings");
+assert.ok(converter.includes("texture:s.texture"),"3D geometry conversion must preserve texture settings");
+assert.ok(panel.includes("Apply to same material")&&panel.includes("Käytä saman materiaalin osiin"),"workshop must apply a pattern across matching-material parts");
+assert.ok(panel.includes("saveSelected"),"texture changes must be saved through the character's own library bridge");
+assert.ok(html.includes("d17tb-character-textures.js"),"Liitutaulu must load the texture workshop");
+console.log("Astral character texture tests passed");
