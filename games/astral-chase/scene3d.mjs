@@ -154,6 +154,15 @@ function rabbitJointWorld(rig){
  for(const bone of rig){const local=bone.name==="root"?identity:composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):identity;world.set(bone.name,multiply(parent,local))}
  return world;
 }
+export function analyzeRabbitSkinBind(rig){
+ const world=rabbitJointWorld(rig);
+ return RABBIT_MERGED_SKIN_PARTS.map(name=>{
+  const matrix=world.get(name);if(!matrix)return{name,missing:true,delta:Infinity};
+  const identity=multiply(matrix,invertSkinMatrix(matrix));
+  let delta=0;for(let i=0;i<16;i++)delta=Math.max(delta,Math.abs(identity[i]-(i%5===0?1:0)));
+  return{name,delta};
+ });
+}
 const RABBIT_SKIN_JOINTS=RABBIT_MERGED_SKIN_PARTS;
 
 export function buildRabbitSkinWeights(mesh,joints){
