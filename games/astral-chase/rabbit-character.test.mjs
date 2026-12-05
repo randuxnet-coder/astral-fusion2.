@@ -4,7 +4,7 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
-import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh} from "./scene3d.mjs";
+import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh,RABBIT_MERGED_SKIN_PARTS} from "./scene3d.mjs";
 const localWeights=buildRabbitSkinWeights({vertices:new Float32Array([0,0,0,1,0,0,.5,0,0])},[
  {name:"left",center:[0,0,0],radius:.3},{name:"right",center:[1,0,0],radius:.3}
 ]);
@@ -47,7 +47,15 @@ const rendererSource=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"renderer must provide a smooth capsule mesh");
 assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
 assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)"),"rabbit torso must render as one merged skin mesh");
+assert.ok(rendererSource.includes('bone.shape!=="none"&&!RABBIT_MERGED_SKIN_SET.has(bone.name)'),"merged anatomical parts must not be redrawn as detached primitive ellipsoids");
 const bodyMesh=buildRabbitBodyMesh(24);
+for(const part of ["head","muzzle","ear_left","ear_right","forearm_left","forearm_right","shin_left","shin_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right","tail"]){
+ assert.ok(RABBIT_MERGED_SKIN_PARTS.includes(part),part+" must belong to the continuous rabbit skin");
+}
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v>1.0),"the unified skin must reach the top of both ears");
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===2&&v<-.95),"the unified skin must include the complete head and muzzle");
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<-.25),"the unified skin must include the lower paws");
+
 const topology=analyzeTriangleMesh(bodyMesh);
 console.log("Rabbit body topology:",JSON.stringify(topology));
 assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
