@@ -39,6 +39,7 @@ assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBod
 const bodyMesh=buildRabbitBodyMesh(24);
 const skinDeformer=buildRabbitSkinDeformer(bodyMesh,character.rig);
 const restSkin=skinDeformer(character.rig);
+const restVertices=restSkin.vertices.slice();
 assert.equal(restSkin.vertices.length,bodyMesh.vertices.length,"skinning must preserve the complete continuous surface vertex count");
 assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must update the surface normals with the vertices");
 for(let i=0;i<bodyMesh.vertices.length;i++)assert.ok(Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i])<.0001,"zero pose must preserve the rest surface");
@@ -51,9 +52,11 @@ assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete trian
 assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
 assert.ok([...bodyMesh.vertices,...bodyMesh.uvs].every(Number.isFinite),"body skin vertices and UVs must be finite");
 assert.ok(bodyMesh.vertices.some(v=>v<-.3)&&bodyMesh.vertices.some(v=>v>.3),"body skin must span both sides of the torso");
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<0),"unified skin must extend below the pelvis into the upper hind legs");
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
 const movingSkin=skinDeformer(hop.rig);
-assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restSkin.vertices[i])>.0005),"joint pose must deform the continuous body surface");
+assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restVertices[i])>.0005),"joint pose must deform the continuous body surface");
+assert.strictEqual(movingSkin.vertices,restSkin.vertices,"mobile renderer must reuse the skinned vertex buffer instead of allocating every frame");
 assert.ok(movingSkin.vertices.every(Number.isFinite),"joint deformation must not create invalid vertices");
 
 const hopStrokes=toLiitutauluStrokes(hop);
