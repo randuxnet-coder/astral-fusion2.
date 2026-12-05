@@ -33,4 +33,6 @@ assert.ok(converter.includes("texture:s.texture"),"3D geometry conversion must p
 assert.ok(panel.includes("Apply to same material")&&panel.includes("Käytä saman materiaalin osiin"),"workshop must apply a pattern across matching-material parts");
 assert.ok(panel.includes("saveSelected"),"texture changes must be saved through the character's own library bridge");
 assert.ok(html.includes("d17tb-character-textures.js"),"Liitutaulu must load the texture workshop");
+assert.ok(panel.includes("#astral-d16z-model-quick"),"texture workshop must attach directly to the new Liitutaulu character controls");
+assert.ok(panel.includes("position:relative;z-index:26;max-width:100%"),"new UI texture toggle must be inline rather than floating over the 3D canvas");
 console.log("Astral character texture tests passed");
