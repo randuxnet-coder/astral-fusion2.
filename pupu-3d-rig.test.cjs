@@ -7,6 +7,7 @@ const emitted=[];
 const context={
  window:{dispatchEvent(event){emitted.push(event);}},
  document:{documentElement:{lang:'fi'},readyState:'complete',getElementById(){return null;}},
+ crypto:{randomUUID(){return 'pupu-test-actor';}},
  setInterval(){return 1;},clearInterval(){},
  console
 };
@@ -18,7 +19,8 @@ for(const file of [
  'board-source/board/liitutaulu/pupu-material04.js',
  'board-source/board/liitutaulu/pupu-skin05.js',
  'board-source/board/liitutaulu/pupu-skin06.js',
- 'board-source/board/liitutaulu/pupu-texture07.js'
+ 'board-source/board/liitutaulu/pupu-texture07.js',
+ 'board-source/board/liitutaulu/city-d06.js'
 ])vm.runInContext(fs.readFileSync(require('node:path').join(root,file),'utf8'),context,{filename:file});
 const base=context.window.AstralPupuSkeleton01;
 const rig=context.window.AstralPupuRig02;
@@ -207,6 +209,7 @@ test('PUPU-06 regenerates deterministic fur from the softly deformed body',()=>{
 });
 
 const texture07=context.window.AstralPupuTexture07;
+const nativeCity=context.window.AstralCity;
 test('PUPU-07 creates deterministic bounded UV coordinates for every volumetric rabbit surface',()=>{
  const result=texture07.validate();
  assert.equal(result.ok,true);
@@ -218,6 +221,25 @@ test('PUPU-07 creates deterministic bounded UV coordinates for every volumetric 
  assert.ok(result.parts>=30);
  assert.ok(result.materialCount>=7);
 });
+test('PUPU-08A carries UVs through native actor geometry and validated face metadata',()=>{
+ const source={pupuBody03:1,shape:'sphere',name:'test rabbit surface',color:'#e9e4d7',
+  points:[[1,0,0],[0,1,0],[-1,0,0],[0,-1,0]],edges:[[0,1],[1,2],[2,3],[3,0]],
+  pupuTextureFrame:{center:[0,0,0],radii:[1,1,1],basis:[[1,0,0],[0,1,0],[0,0,1]]},
+  skin:{kind:'solid',layout:'faces',faces:[[0,1,2],[0,2,3]]}};
+ const before=JSON.stringify(source);
+ const native=nativeCity.geometry([source],'PUPU-08A');
+ assert.equal(native.length,1);
+ assert.equal(native[0].pupuTexture07.version,1);
+ assert.equal(native[0].pupuTexture07.faceUvs.length,2);
+ const faces=[{v:[source.points[0],source.points[1],source.points[2]],c:[1,1,1]},
+  {v:[source.points[0],source.points[2],source.points[3]],c:[1,1,1]}];
+ const attached=texture07.attachFaces(native[0],faces);
+ assert.ok(attached.every((face,i)=>face.uv.length===3&&face.pupuMaterial==='fur'));
+ assert.equal(JSON.stringify(source),before);
+ const ordinary=texture07.attachFaces({points:source.points},faces);
+ assert.ok(ordinary.every(face=>!face.uv));
+});
+
 test('PUPU-07 keeps UV data separate from the existing vertex-colour renderer contract',()=>{
  const model=body.build(),mapped=texture07.build(model);
  assert.ok(mapped.parts.every(p=>p.pupuTexture07.version===1));
