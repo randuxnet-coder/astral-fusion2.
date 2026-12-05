@@ -1,4 +1,5 @@
-import {buildRabbitRig,composeRabbitTransform} from "./rabbit-rig.mjs";
+import {buildRabbitCharacter} from "./rabbit-character.mjs";
+import {composeRabbitTransform} from "./rabbit-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
@@ -74,7 +75,7 @@ export function createScene3D(canvas){
     for(const p of l.hazards){const q=point(p,l);for(let i=0;i<3;i++)draw("sphere",q[0]+(i-1)*.19,.18+Math.sin(i*1.6)*.06,q[1]+(i%2)*.08,.22,.16,.18,colors.snake);draw("sphere",q[0]+.27,.2,q[1],.16,.14,.15,colors.snake)}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){const q=point(state.fox.pos,l);draw("sphere",q[0],.3,q[1],.48,.34,.3,colors.fox);draw("sphere",q[0]+.35,.42,q[1],.25,.24,.24,colors.fox);draw("sphere",q[0]+.42,.48,q[1]-.16,.1,.1,.08,colors.dark);draw("sphere",q[0]+.42,.48,q[1]+.16,.1,.1,.08,colors.dark);draw("sphere",q[0]-.52,.4,q[1],.28,.12,.12,colors.fox)}
-    const q=point(state.player.pos,l),rig=buildRabbitRig(state),world=new Map();
+    const q=point(state.player.pos,l),character=buildRabbitCharacter(state),rig=character.rig,world=new Map();
     for(const bone of rig){
       const local=composeRabbitTransform(bone.transform);
       const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
