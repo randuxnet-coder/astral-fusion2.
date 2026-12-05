@@ -3,7 +3,7 @@ import './test-ui03a.mjs';
 const d='dist/liitutaulu/',p=d+'ui02a-quick.js',m=d+'ui01c.js';
 function once(s,a,b){assert.equal(s.split(a).length,2,'anchor '+a.slice(0,140));return s.replace(a,b);}
 let quick=fs.readFileSync(p,'utf8'),menu=fs.readFileSync(m,'utf8');
-const enabled="new URLSearchParams(location.search).get('uiTest')==='1'";
+const enabled="false";
 quick=once(quick,"const $=id=>","const ui03="+enabled+";let diagnostics={faults:[],conflicts:[]};\nconst $=id=>");
 quick=once(quick,"if(available){try{next=P.normalize(P.choose([...providers.values()]));}catch(e){console.warn('UI02a provider',e);}}","if(available){try{if(ui03){const resolved=P.choosePrioritized([...providers.entries()],current?.providerId);next=resolved.selected;diagnostics={faults:resolved.faults,conflicts:resolved.conflicts};}else next=P.normalize(P.choose([...providers.values()]));}catch(e){console.warn('UI02a provider',e);}}");
 quick=once(quick,"caption.textContent=next.title;","caption.textContent=next.title+(ui03&&diagnostics.conflicts.length?tr(' · Keskeneräinen toiminto',' · Transaction in progress'):'');");
