@@ -82,6 +82,47 @@ export function buildRabbitBodyMesh(resolution=24){
  }
  return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs),normals:new Float32Array(normals)};
 }
+
+const IDENTITY4=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function invertSkinMatrix(m){
+ const a=m[0],b=m[4],c=m[8],d=m[1],e=m[5],f=m[9],g=m[2],h=m[6],i=m[10];
+ const A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=c*h-b*i,E=a*i-c*g,F=b*g-a*h,G=b*f-c*e,H=c*d-a*f,I=a*e-b*d,det=a*A+b*B+c*C;
+ if(!Number.isFinite(det)||Math.abs(det)<1e-10)return IDENTITY4();
+ const q=1/det,o=IDENTITY4();
+ o[0]=A*q;o[4]=D*q;o[8]=G*q;o[1]=B*q;o[5]=E*q;o[9]=H*q;o[2]=C*q;o[6]=F*q;o[10]=I*q;
+ const x=m[12],y=m[13],z=m[14];o[12]=-(o[0]*x+o[4]*y+o[8]*z);o[13]=-(o[1]*x+o[5]*y+o[9]*z);o[14]=-(o[2]*x+o[6]*y+o[10]*z);return o;
+}
+const transformSkinPoint=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+const transformSkinVector=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2],m[1]*p[0]+m[5]*p[1]+m[9]*p[2],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]];
+function rabbitJointWorld(rig){
+ const world=new Map(),identity=IDENTITY4();
+ for(const bone of rig){const local=bone.name==="root"?identity:composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):identity;world.set(bone.name,multiply(parent,local))}
+ return world;
+}
+const RABBIT_SKIN_JOINTS=["pelvis","torso","chest","neck","shoulder_left","shoulder_right","hip_left","hip_right"];
+export function buildRabbitSkinDeformer(mesh,restRig){
+ const restWorld=rabbitJointWorld(restRig),joints=RABBIT_SKIN_JOINTS.filter(name=>restWorld.has(name)).map(name=>({name,inverse:invertSkinMatrix(restWorld.get(name)),center:[restWorld.get(name)[12],restWorld.get(name)[13],restWorld.get(name)[14]]}));
+ const influences=[];
+ for(let i=0;i<mesh.vertices.length;i+=3){
+  const p=[mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2]];
+  const nearest=joints.map(j=>({j,d:Math.hypot(p[0]-j.center[0],p[1]-j.center[1],p[2]-j.center[2])})).sort((a,b)=>a.d-b.d).slice(0,4);
+  const raw=nearest.map(x=>1/Math.pow(Math.max(x.d,.055),2.2)),sum=raw.reduce((a,b)=>a+b,0)||1;
+  influences.push(nearest.map((x,k)=>({joint:x.j,weight:raw[k]/sum})));
+ }
+ const baseNormals=mesh.normals;
+ return currentRig=>{
+  const currentWorld=rabbitJointWorld(currentRig),deltas=joints.map(j=>({name:j.name,matrix:multiply(currentWorld.get(j.name)||IDENTITY4(),j.inverse)}));
+  const vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length);
+  for(let i=0;i<mesh.vertices.length;i+=3){
+   const p=[mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2]],n=[baseNormals[i],baseNormals[i+1],baseNormals[i+2]],weights=influences[i/3];
+   const out=[0,0,0],normal=[0,0,0];
+   for(const influence of weights){const matrix=deltas.find(d=>d.name===influence.joint.name)?.matrix||IDENTITY4(),v=transformSkinPoint(matrix,p),vn=transformSkinVector(matrix,n),w=influence.weight;for(let axis=0;axis<3;axis++){out[axis]+=v[axis]*w;normal[axis]+=vn[axis]*w}}
+   const unit=norm(normal);vertices.set(out,i);normals.set(unit,i);
+  }
+  return{vertices,uvs:mesh.uvs,normals};
+ };
+}
+
 export function createScene3D(canvas){
   const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
@@ -91,6 +132,8 @@ export function createScene3D(canvas){
   const mesh=(data,uvs=null,normals=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,normalBuffer:nb,count:data.length/3}};
   const capsule=buildCapsuleVertices();
   const rabbitBody=buildRabbitBodyMesh();
+  const rabbitRestRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},[]);
+  const deformRabbitBody=buildRabbitSkinDeformer(rabbitBody,rabbitRestRig);
   const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs(),buildSphereNormals()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)};
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   function createFurTexture(){
@@ -163,7 +206,11 @@ export function createScene3D(canvas){
       const matrix=multiply(parent,local);
       world.set(bone.name,matrix);
       if(bone.name==="root"){
-        // One implicit surface joins torso, chest, shoulder and hip masses without oval seams.
+        // Deform one continuous implicit skin against the current articulated skeleton.
+        const skinned=deformRabbitBody(rig);
+        const body=meshes.rabbitBody;
+        gl.bindBuffer(gl.ARRAY_BUFFER,body.buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,skinned.vertices);
+        gl.bindBuffer(gl.ARRAY_BUFFER,body.normalBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,skinned.normals);
         drawMatrix("rabbitBody",matrix,colors.rabbit,true);
       }
       if(bone.shape!=="none"){
