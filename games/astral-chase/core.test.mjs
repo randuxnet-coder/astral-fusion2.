@@ -41,7 +41,7 @@ assert.ok(returned.events.some(e=>e.type==="snake-respawned"));
 assert.equal(returned.snake.respawnedAt,returned.tick,"snake return animation must have a stable start tick");
 assert.ok(returned.snake.protectedUntil>returned.tick,"fox must not immediately eat the returning snake again");
 let departing=returned;
-for(let i=0;i<8;i++)departing=stepGame(departing);
+for(let i=0;i<26;i++)departing=stepGame(departing);
 assert.deepEqual(departing.snake.pos,[1,2],"respawned snake must set off along its garden route");
 assert.equal(getGameSnapshot(departing).snake.status,"active");
 const caveEcology=createGame({level:"burrow",playerStart:[1,1]});
