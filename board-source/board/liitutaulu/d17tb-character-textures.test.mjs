@@ -21,8 +21,12 @@ assert.ok(renderer.includes("d17mTextureFaceColor(face"),"Canvas fallback must r
 assert.ok(renderer.includes("patch.texture"),"per-part editor must accept texture changes");
 assert.ok(renderer.includes("d17mLoadImage")&&renderer.includes("astral.character.texture.library.v1"),"renderer must load custom images from the local texture library");
 assert.ok(renderer.includes("astralCharacterImage")&&renderer.includes("imageOpacity"),"custom image pixels must blend onto the actual 3D mesh surface");
+assert.ok(renderer.includes("Array.isArray(t.layers)")&&renderer.includes("t.layers.length>3"),"renderer must composite up to three independent surface layers");
+assert.ok(renderer.includes("texture-layers"),"editor must reject invalid or excessive texture layer stacks");
 assert.ok(panel.includes("uploadImage")&&panel.includes("image/png,image/jpeg,image/webp"),"workshop must import common local image formats");
 assert.ok(panel.includes("Kuvan peittävyys")&&panel.includes("Kuvan toisto"),"custom image mapping must expose opacity and repeat controls");
+assert.ok(panel.includes("Lisää kerros")&&panel.includes("Poista kerros")&&panel.includes("Enintään kolme pintakerrosta"),"workshop must expose a bounded three-layer editor");
+assert.ok(panel.includes("removeImage")&&panel.includes("Poista kuva kirjastosta"),"workshop must safely remove unused images from the local library");
 assert.ok(project.includes("astral.character.texture.library.v1"),"project snapshots must preserve the shared image texture library");
 assert.ok(renderer.includes("texture:p.texture"),"geometry export must preserve texture settings");
 assert.ok(converter.includes("texture:s.texture"),"3D geometry conversion must preserve texture settings");
