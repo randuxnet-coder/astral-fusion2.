@@ -1,0 +1,21 @@
+name: Astral Chase core tests
+on:
+  push:
+    branches:
+      - experiments/astral-chase-core01
+    paths:
+      - "games/astral-chase/**"
+      - ".github/workflows/astral-chase-core.yml"
+  pull_request:
+    paths:
+      - "games/astral-chase/**"
+      - ".github/workflows/astral-chase-core.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node games/astral-chase/core.test.mjs
