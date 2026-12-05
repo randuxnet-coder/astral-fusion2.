@@ -124,6 +124,8 @@ export function buildRabbitSkinWeights(mesh,joints){
 export function buildRabbitSkinDeformer(mesh,restRig){
  const restWorld=rabbitJointWorld(restRig),joints=RABBIT_SKIN_JOINTS.filter(name=>restWorld.has(name)).map(name=>({name,inverse:invertSkinMatrix(restWorld.get(name)),center:[restWorld.get(name)[12],restWorld.get(name)[13],restWorld.get(name)[14]],radius:RABBIT_SKIN_RADIUS[name]||.5}));
  const vertexCount=mesh.vertices.length/3,{indices,weights}=buildRabbitSkinWeights(mesh,joints);
+ const deltas=joints.map(()=>IDENTITY4()),normalDeltas=joints.map(()=>IDENTITY4());
+ const baseNormals=mesh.normals,vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length),result={vertices,uvs:mesh.uvs,normals};
  return currentRig=>{
   const currentWorld=rabbitJointWorld(currentRig);
   for(let j=0;j<joints.length;j++){deltas[j]=multiply(currentWorld.get(joints[j].name)||IDENTITY4(),joints[j].inverse);normalDeltas[j]=invertSkinMatrix(deltas[j]);}
