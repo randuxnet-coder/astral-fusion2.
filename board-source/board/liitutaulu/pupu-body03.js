@@ -83,6 +83,7 @@ function build(){
   }
  }
  ball('Nena',V(0,.755,1.015),[.034,.026,.025],COLORS.nose,'mandible','nose');
+ ball('Hannan tyven pehmea pinta',V(0,.60,-.59),[.105,.095,.14],COLORS.fur,'tail-base');
  ball('Hanta',V(0,.61,-.69),[.095,.095,.105],COLORS.furLight,'tail-tip');
  // Small claws on all four paws, separate from fur geometry.
  for(const s of [-1,1])for(let i=0;i<3;i++){
