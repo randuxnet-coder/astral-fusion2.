@@ -1,12 +1,17 @@
 import {buildRabbitRig,composeRabbitTransform} from "./rabbit-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
+attribute vec2 aUv;
 uniform mat4 uVP;
 uniform mat4 uModel;
-void main(){ gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
+varying vec2 vUv;
+void main(){ vUv=aUv; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
 const FRAG = `precision mediump float;
 uniform vec4 uColor;
-void main(){ gl_FragColor = uColor; }`;
+uniform sampler2D uTexture;
+uniform float uUseTexture;
+varying vec2 vUv;
+void main(){ vec4 texel=texture2D(uTexture,vUv); gl_FragColor=uColor*mix(vec4(1.0),texel,uUseTexture); }`;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -36,9 +41,17 @@ export function createScene3D(canvas){
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
   const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
-  const mesh=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return{buffer:b,count:data.length/3}};
-  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices()),cone:mesh(buildConeVertices())};
-  gl.enableVertexAttribArray(pos);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
+  const mesh=(data,uvs=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,count:data.length/3}};
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices())};
+  gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
+  function createFurTexture(){
+    const c=document.createElement("canvas");c.width=128;c.height=128;const ctx=c.getContext("2d");
+    ctx.fillStyle="#fff8eb";ctx.fillRect(0,0,128,128);
+    let seed=0x5a17c9;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+    for(let i=0;i<1150;i++){const x=random()*128,y=random()*128,r=.25+random()*1.25,v=Math.floor(218+random()*34);ctx.fillStyle="rgba("+v+","+Math.floor(v*.965)+","+Math.floor(v*.90)+","+(.12+random()*.22)+")";ctx.beginPath();ctx.ellipse(x,y,r*.45,r,random()*Math.PI,0,Math.PI*2);ctx.fill()}
+    const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;
+  }
+  const furTexture=createFurTexture();
   let yaw=-.62,pitch=.62,distance=17;
   const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
