@@ -70,7 +70,7 @@ assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v>1.0),"the unified skin must r
 assert.ok(bodyMesh.vertices.some((v,i)=>i%3===2&&v<-.95),"the unified skin must include the complete head and muzzle");
 assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<-.25),"the unified skin must include the lower paws");
 
-const topology=analyzeTriangleMesh(bodyMesh);console.log("Rabbit topology after joint alignment:",JSON.stringify(topology));
+const topology=analyzeTriangleMesh(bodyMesh);
 
 assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
 assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open boundary edges");
@@ -103,6 +103,7 @@ for(let tick=0;tick<96;tick+=4){
 }
 
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
+assert.ok(bodyMesh.vertices.length/3<10000,"full rabbit skin must stay within a mobile-friendly vertex budget");
 assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete triangles");
 assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
 assert.equal(bodyMesh.colors.length/3,bodyMesh.vertices.length/3,"unified skin must carry a color for every surface vertex");
@@ -113,6 +114,10 @@ assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<0),"unified skin must extend 
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
 const movingSkin=skinDeformer(hop.rig);
 assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restVertices[i])>.0005),"joint pose must deform the continuous body surface");
+const movedRegion=predicate=>{for(let i=0;i<restVertices.length;i+=3){const p=[restVertices[i],restVertices[i+1],restVertices[i+2]];if(predicate(p)&&Math.hypot(movingSkin.vertices[i]-p[0],movingSkin.vertices[i+1]-p[1],movingSkin.vertices[i+2]-p[2])>.001)return true}return false};
+assert.ok(movedRegion(p=>p[1]>.82&&p[2]<-.55&&Math.abs(p[0])<.30),"ear surfaces must follow their animated joints");
+assert.ok(movedRegion(p=>p[2]>.28&&Math.abs(p[0])<.20),"tail surface must follow its wagging joint");
+
 assert.strictEqual(movingSkin.vertices,restSkin.vertices,"mobile renderer must reuse the skinned vertex buffer instead of allocating every frame");
 assert.ok(movingSkin.vertices.every(Number.isFinite),"joint deformation must not create invalid vertices");
 
