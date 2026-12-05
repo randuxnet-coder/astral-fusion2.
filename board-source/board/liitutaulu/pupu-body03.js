@@ -93,7 +93,7 @@ function build(){
  if(!skeleton)throw Error('PUPU-01 is not loaded');
  const strokes=[...skeleton.strokes,...PARTS.map(p=>({...p,
   points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}))];
- return {bones:skeleton.bones,joints:skeleton.joints,strokes,bodyParts:PARTS.length,
+ return {bones:skeleton.bones,joints:skeleton.joints,strokes,surfaceParts:PARTS.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())})),bodyParts:PARTS.length,
   validation:{finite:strokes.every(s=>s.points.every(p=>p.length===3&&p.every(Number.isFinite))),
    edges:strokes.every(s=>s.edges.every(e=>e.length===2&&e.every(i=>i>=0&&i<s.points.length))),
    skinTagged:PARTS.every(p=>typeof p.pupuSkinBone==='string'&&p.pupuSkinBone.length>0),
@@ -106,7 +106,7 @@ function insert(){
  const model=build();
  if(!model.validation.finite||!model.validation.edges||!model.validation.skinTagged)
   return{ok:false,reason:'geometry-validation'};
- const result=bridge.insertCharacter(model.strokes,tr('Uusi pupu · PUPU-03 vartalomalli','New rabbit · PUPU-03 body model'));
+ const result=bridge.insertCharacter(model.surfaceParts,tr('Pupun vartalopinnat · PUPU-03','Rabbit body surfaces · PUPU-03'));
  if(!result?.id)return{ok:false,reason:'insert-failed'};
  bridge.selectActor?.(result.id);
  window.dispatchEvent(new CustomEvent('astral:pupu-body-added',{detail:{actorId:result.id,
@@ -121,9 +121,9 @@ function install(){
  const card=document.createElement('section');card.id='pupu-body03-card';
  card.style.cssText='margin:10px 0;padding:10px;border:1px solid #b5a2cc;border-radius:11px;background:#10273be8;color:#f5e8ce;font:13px/1.45 system-ui';
  const title=document.createElement('strong');title.textContent=tr('PUPU-03 · 3D-vartalomalli','PUPU-03 · 3D body model');
- const desc=document.createElement('p');desc.textContent=tr('Luuranko ja nivelet yhdistetään uuteen tilavuusgeometriaan. Osat ovat erillisiä XYZ-pintoja, joihin merkitään tuleva luukiinnitys.','Skeleton and joints are combined with new volumetric geometry. Parts are separate XYZ surfaces tagged for future bone binding.');
+ const desc=document.createElement('p');desc.textContent=tr('PUPU-01-luurangon päälle lisättävä pintakerros: erilliset XYZ-tilavuusosat ja luukiinnitysmerkinnät. Lisää ensin luuranko, jotta osat asettuvat samaan näkymään.','Surface layer for the PUPU-01 skeleton: separate XYZ volumes with bone-binding tags. Add the skeleton first so both appear in the same scene.');
  desc.style.cssText='font-size:12px;color:#d5e0e8;margin:6px 0';
- const button=document.createElement('button');button.type='button';button.textContent=tr('Lisää uusi 3D-pupu työpöydälle','Add new 3D rabbit to workspace');
+ const button=document.createElement('button');button.type='button';button.textContent=tr('Lisää pupun vartalopinnat 3D-työpöydälle','Add rabbit body surfaces to 3D workspace');
  button.style.cssText='width:100%;min-height:42px;border:1px solid #b5a2cc;border-radius:8px;background:#3c3858;color:#fff2d6;padding:7px;font:650 13px system-ui';
  const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='font-size:12px;margin:6px 0 0;color:#f1d89c';
  button.addEventListener('click',()=>{const r=insert();status.textContent=r.ok?
