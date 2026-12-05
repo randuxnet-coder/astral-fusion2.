@@ -46,6 +46,7 @@ test('PUPU-22 swept collision prevents diagonal high-speed tunnelling through ca
  assert.equal(a.pointInsideBurrow(result.x,result.z),true,'resolved position remains inside the cave');
  assert.ok(result.blockedX||result.blockedZ,'wall contact is reported');
  assert.ok(Math.hypot(result.x-start.x,result.z-start.z)<Math.hypot(8.9,-8),'movement is stopped at the wall');
+ assert.throws(()=>a.resolveBurrowMotion(start,{x:1000,z:-1000}),/burrow-motion-too-large/);
 });
 test('PUPU-22 collision permits tangential sliding instead of freezing all movement',()=>{
  const a=load(),start={x:-3.3428742677,z:3.5859273772},result=a.resolveBurrowMotion(start,{x:1.0704403155,z:-.1554269311});
