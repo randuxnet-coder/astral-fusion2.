@@ -1,0 +1,24 @@
+name: Astral shared character bridge tests
+on:
+  push:
+    branches:
+      - "integration/**"
+    paths:
+      - "games/astral-chase/shared-character-bridge.mjs"
+      - "games/astral-chase/shared-character-bridge.test.mjs"
+      - ".github/workflows/shared-character-bridge.yml"
+  pull_request:
+    paths:
+      - "games/astral-chase/shared-character-bridge.mjs"
+      - "games/astral-chase/shared-character-bridge.test.mjs"
+      - ".github/workflows/shared-character-bridge.yml"
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate shared character storage contract
+        run: node --test games/astral-chase/shared-character-bridge.test.mjs
