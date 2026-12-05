@@ -28,7 +28,7 @@ export function buildRabbitRig(state={}){
  add("pelvis","root",[0,.30,0],[crouch,0,0],[.31,.27,.38]);
  add("torso","pelvis",[0,.06,-.12],[.02,0,-stride*.12],[.34,.34,.48]);
  add("chest","torso",[0,.06,-.30],[0,0,0],[.28,.29,.27]);
- add("neck","chest",[0,.12,-.20],[.10,0,0],[.17,.20,.18]);
+ add("neck","chest",[0,.12,-.20],[.10,0,0],[.17,.20,.18],"rabbit",true,"capsule");
  add("head","neck",[0,.14,-.12],[Math.sin(phase*.5)*.035+startle*.12,0,startle*.035],[.285,.275,.29]);
  add("muzzle","head",[0,-.075,-.22],[0,0,0],[.16,.105,.12],"cream",true);
  add("nose","muzzle",[0,.005,-.115],[0,0,0],[.052,.038,.045],"pink",false);
@@ -44,14 +44,14 @@ export function buildRabbitRig(state={}){
  for(const side of [-1,1]){
   const tag=side<0?"left":"right";
   add("shoulder_"+tag,"torso",[side*.245,.13,-.25],[stride*.55,0,side*.08],[.125,.125,.13]);
-  add("upper_arm_"+tag,"shoulder_"+tag,[0,-.105,0],[stride,0,side*.04],[.105,.19,.105]);
+  add("upper_arm_"+tag,"shoulder_"+tag,[0,-.105,0],[stride,0,side*.04],[.105,.19,.105],"rabbit",true,"capsule");
   add("elbow_"+tag,"upper_arm_"+tag,[0,-.17,0],[0,0,0],[.085,.085,.085]);
-  add("forearm_"+tag,"elbow_"+tag,[0,-.09,0],[-stride*.45,0,0],[.082,.16,.085]);
+  add("forearm_"+tag,"elbow_"+tag,[0,-.09,0],[-stride*.45,0,0],[.082,.16,.085],"rabbit",true,"capsule");
   add("front_paw_"+tag,"forearm_"+tag,[0,-.15,-.025],[0,0,0],[.105,.075,.15],"cream",true);
   add("hip_"+tag,"pelvis",[side*.205,-.07,.20],[-stride*.65,0,side*.06],[.16,.16,.16]);
-  add("thigh_"+tag,"hip_"+tag,[0,-.13,.015],[stride,0,side*.05],[.145,.22,.16]);
+  add("thigh_"+tag,"hip_"+tag,[0,-.13,.015],[stride,0,side*.05],[.145,.22,.16],"rabbit",true,"capsule");
   add("knee_"+tag,"thigh_"+tag,[0,-.19,0],[0,0,0],[.105,.105,.105]);
-  add("shin_"+tag,"knee_"+tag,[0,-.10,0],[-stride*.55,0,0],[.095,.17,.10]);
+  add("shin_"+tag,"knee_"+tag,[0,-.10,0],[-stride*.55,0,0],[.095,.17,.10],"rabbit",true,"capsule");
   add("hind_paw_"+tag,"shin_"+tag,[0,-.16,-.035],[0,0,0],[.13,.075,.19],"cream",true);
  }
  for(let i=0;i<3;i++){
