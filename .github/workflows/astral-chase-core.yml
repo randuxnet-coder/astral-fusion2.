@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Test deterministic game rules
+      - name: Test rabbit static publishing\n        run: node games/astral-chase/publish.test.mjs\n      - name: Test deterministic game rules
         run: node games/astral-chase/core.test.mjs
       - name: Test 3D primitive geometry
         run: node games/astral-chase/scene3d.test.mjs
