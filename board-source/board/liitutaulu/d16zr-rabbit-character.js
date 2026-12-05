@@ -19,7 +19,7 @@ async function addRabbit(){
   const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
   const inserted=bridge.insertCharacter(parts,'Astralin pupu');if(!inserted?.id)throw Error('insert');
   const geometry=bridge.actorGeometry(inserted.id);if(!Array.isArray(geometry)||!geometry.length)throw Error('geometry-export');
-  const packet={schema:KEY,name:'Astralin pupu',version:1,updated:new Date().toISOString(),editable:true,materials:[{id:'rabbit-fur',name:'Pupun turkki',texture:'procedural-fur'},{id:'rabbit-cream',name:'Vaalea turkki'},{id:'rabbit-pink',name:'Korvien sisus ja nenä'}],strokes:geometry};
+  const packet={schema:KEY,name:'Astralin pupu',version:1,updated:new Date().toISOString(),editable:true,materials:[{id:'rabbit-fur',name:'Pupun turkki',color:'#e8dcc8',texture:'procedural-fur'},{id:'rabbit-cream',name:'Vaalea turkki',color:'#fff0dc',texture:'procedural-fur'},{id:'rabbit-pink',name:'Vaaleanpunainen',color:'#e87991'},{id:'rabbit-dark',name:'Silmät ja yksityiskohdat',color:'#302a29'},{id:'rabbit-white',name:'Valoheijastus',color:'#ffffff'}],strokes:geometry};
   save(packet);bridge.selectActor?.(inserted.id);
   note('Pupu lisättiin 3D-työpöydälle ja tallennettiin paikalliseen hahmokirjastoon. Osat ovat erikseen muokattavissa.','Rabbit added to the 3D desk and saved to the local character library. Parts are individually editable.');
   return{ok:true,id:inserted.id,parts:geometry.length};
