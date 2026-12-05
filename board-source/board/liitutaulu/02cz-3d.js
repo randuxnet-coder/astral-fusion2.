@@ -3596,6 +3596,46 @@ window.addEventListener('DOMContentLoaded',()=>{
       sourceId:typeof strokes[i].sourceId==='string'&&strokes[i].sourceId?strokes[i].sourceId:'index:'+i
     }));
   }
+  // Read-only geometry export for the editable character library.
+  function actorGeometry(id){
+    const e=resolve(id);if(!e)return null;
+    return e.indices.map(i=>{
+      const p=strokes[i];
+      return {name:String(p.name||'Osa '+i).slice(0,80),shape:p.shape==='sphere'?'sphere':'line',
+        points:p.points.map(q=>q.slice()),edges:Array.isArray(p.edges)?p.edges.map(edge=>edge.slice()):[],
+        color:typeof p.color==='string'?p.color:'#e8dcc8',actorName:String(p.actorName||e.name).slice(0,80),
+        sourceId:typeof p.sourceId==='string'?p.sourceId:'',sourceCharacterId:typeof p.sourceCharacterId==='string'?p.sourceCharacterId:'',libraryModel:typeof p.libraryModel==='string'?p.libraryModel:'',
+        jointName:typeof p.jointName==='string'?p.jointName:'',parentJoint:typeof p.parentJoint==='string'?p.parentJoint:null,
+        material:typeof p.material==='string'?p.material:'rabbit-fur',editable:true};
+    });
+  }
+  // D16ZR: safe, undoable edits to one shared rabbit body part.
+  function updateActorPart(actorId,sourceId,patch={}){
+    const entity=resolve(actorId);
+    if(!entity||typeof sourceId!=='string'||!patch||typeof patch!=='object')return{ok:false,reason:'part'};
+    const index=entity.indices.find(i=>strokes[i]?.sourceId===sourceId);
+    if(index===undefined)return{ok:false,reason:'part'};
+    const part=strokes[index];
+    if(!['astral-rabbit-01','astral-fox-01'].includes(part.libraryModel)||part.editable!==true||!Array.isArray(part.points)||!part.points.length)return{ok:false,reason:'not-editable-character'};
+    const offset=Array.isArray(patch.offset)?patch.offset:[0,0,0],rotation=Array.isArray(patch.rotation)?patch.rotation:[0,0,0],factor=Number.isFinite(patch.scale)?patch.scale:1;
+    if(offset.length!==3||!offset.every(v=>Number.isFinite(v)&&Math.abs(v)<=.75)||rotation.length!==3||!rotation.every(v=>Number.isFinite(v)&&Math.abs(v)<=180)||!Number.isFinite(factor)||factor<.25||factor>3)return{ok:false,reason:'range'};
+    const materialColors={'rabbit-fur':'#e8dcc8','rabbit-cream':'#fff0dc','rabbit-pink':'#e87991','rabbit-dark':'#302a29','rabbit-white':'#ffffff','fox-fur':'#d96b24','fox-cream':'#f5e4c8','fox-white':'#fffaf0','fox-dark':'#302723','fox-pink':'#d98791','fox-black':'#17191d'};
+    const material=typeof patch.material==='string'?patch.material:part.material;
+    if(!Object.prototype.hasOwnProperty.call(materialColors,material))return{ok:false,reason:'material'};
+    remember();
+    const centerPoint=center(part.points),radians=rotation.map(v=>v*Math.PI/180);
+    part.points=part.points.map(p=>{
+      let x=(p[0]-centerPoint[0])*factor,y=(p[1]-centerPoint[1])*factor,z=(p[2]-centerPoint[2])*factor;
+      let nextY=y*Math.cos(radians[0])-z*Math.sin(radians[0]),nextZ=y*Math.sin(radians[0])+z*Math.cos(radians[0]);y=nextY;z=nextZ;
+      let nextX=x*Math.cos(radians[1])+z*Math.sin(radians[1]);nextZ=-x*Math.sin(radians[1])+z*Math.cos(radians[1]);x=nextX;z=nextZ;
+      nextX=x*Math.cos(radians[2])-y*Math.sin(radians[2]);nextY=x*Math.sin(radians[2])+y*Math.cos(radians[2]);x=nextX;y=nextY;
+      return [+(centerPoint[0]+x+offset[0]).toFixed(8),+(centerPoint[1]+y+offset[1]).toFixed(8),+(centerPoint[2]+z+offset[2]).toFixed(8)];
+    });
+    part.material=material;part.color=materialColors[material];
+    if(part.shape==='sphere'&&window.AstralSkin?.fit)part.skin=window.AstralSkin.fit(part,'solid');
+    changed();
+    return{ok:true,joint:part.jointName||part.name,material:part.material,scale:factor,offset,rotation};
+  }
   function selectActor(id){
     const entity=resolve(id);
     if(!entity)return false;
@@ -4337,7 +4377,7 @@ function d16mApproachDoor(id,doorId){
 window.AstralAnimationBridge=Object.freeze({
     get previewActorCapacity(){return previewActorCapacity()},insertCharacterBatch,version:'R6',freezeUfoPose:()=>{activePreview=null;dynamic.clear();refresh();return true;},d16zbUpgrade,d16wUpgrade,d16wBend,d16wGrip,selection,resolve,entities,explode,animate,restore,insertCat,insertCharacter,frameCity,d16lFace,d16mJoint,d16mDoor,d16mApproachDoor,
     layerTypes:LAYER_TYPES,layersOf,project:projectEndpoint,screenWorld,invalidate,
-    placement,worldDrag,nearestAnchor,selectActor,actorParts,actorCenter,actorFrameCenter,actorRestCenter,partCenters,partPickAt,
+    placement,worldDrag,nearestAnchor,selectActor,actorParts,actorGeometry,updateActorPart,actorCenter,actorFrameCenter,actorRestCenter,partCenters,partPickAt,
     presets:PRESETS,
     status:()=>({active:!!activePreview,kind:activePreview?.kind||null,ids:activePreview?.ids||[],selected:selectedObject})
   });

@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import crypto from "node:crypto";
+import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
+import {composeRabbitTransform} from "./rabbit-rig.mjs";
+const state={tick:8,player:{facing:"right",jumping:false}};
+const character=buildRabbitCharacter(state);
+assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
+assert.equal(character.id,RABBIT_CHARACTER_ID);
+assert.equal(character.name,"Astralin pupu");
+assert.equal(character.metadata.editable,true);
+assert.ok(character.rig.length>=35);
+assert.equal(character.metadata.jointCount,character.rig.length);
+const strokes=toLiitutauluStrokes(character);
+assert.ok(strokes.length>=35,"native library export must include separate editable body parts");
+assert.equal(new Set(strokes.map(s=>s.sourceId)).size,strokes.length,"every body part needs a stable source id");
+for(const stroke of strokes){
+ assert.equal(stroke.shape,"sphere","Liitutaulu parts must be eligible for native solid skin generation");
+ assert.equal(stroke.actorName,character.name);
+ assert.equal(stroke.libraryModel,RABBIT_CHARACTER_ID);
+ assert.ok(stroke.points.length>=36);
+ assert.ok(stroke.edges.length>=36);
+ assert.ok(stroke.points.every(p=>p.length===3&&p.every(Number.isFinite)));
+ assert.ok(stroke.edges.every(([a,b])=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b<stroke.points.length));
+ assert.ok(stroke.editable);
+ assert.ok(character.materials.some(m=>m.id===stroke.material),"every editable part must reference a declared material");
+}
+const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
+const hopStrokes=toLiitutauluStrokes(hop);
+assert.notDeepEqual(hop.rig.find(b=>b.name==="root").transform.position,character.rig.find(b=>b.name==="root").transform.position,"jump pose must be reflected in shared root rig");
+assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="head").points,strokes.find(s=>s.jointName==="head").points,"game jump pose must export to editable library geometry");
+const idleAgain=buildRabbitCharacter(state);
+assert.deepEqual(toLiitutauluStrokes(idleAgain),strokes,"export must be deterministic");
+const cityContext={window:{},crypto};
+vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf8"),cityContext);
+const native=cityContext.window.AstralCity.geometry(strokes,character.name);
+assert.equal(native.length,strokes.length,"Liitutaulu must retain every body part");
+for(let i=0;i<native.length;i++){
+ assert.equal(native[i].sourceCharacterId,strokes[i].sourceId,"native geometry retains source joint id");
+ assert.equal(native[i].jointName,strokes[i].jointName);
+ assert.equal(native[i].material,strokes[i].material);
+}
+const secondImport=cityContext.window.AstralCity.geometry(native,character.name);
+for(let i=0;i<secondImport.length;i++)assert.equal(secondImport[i].sourceCharacterId,strokes[i].sourceId,"re-import must preserve original joint id");
+const storage=new Map([["astral.character.library.rabbit.v1",JSON.stringify({schema:RABBIT_CHARACTER_SCHEMA,id:RABBIT_CHARACTER_ID,strokes})]]);
+const libraryContext={window:{},document:{readyState:"loading",addEventListener(){}},
+ localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+ console,URL,Blob,setTimeout(){}};
+vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/d16zk-project-library.js","utf8"),libraryContext);
+const projectLibrary=libraryContext.window.AstralProjectLibraryD16ZK;
+assert.ok(projectLibrary.keys().includes("astral.character.library.rabbit.v1"),"Astral project snapshots must include the rabbit character library");
+assert.equal(JSON.parse(projectLibrary.snapshot()["astral.character.library.rabbit.v1"]).id,RABBIT_CHARACTER_ID,"saved rabbit must survive project snapshot and restore/export");
+const gameParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes:native});
+assert.equal(gameParts.length,strokes.length,"game adapter must preserve every Liitutaulu-native body part");
+assert.ok(gameParts.every(p=>p.position.length===3&&p.scale.length===3&&p.scale.every(v=>v>0)),"edited parts must become valid game-local ellipsoids");
+assert.ok(gameParts.some(p=>p.name==="head"),"edited head must remain identifiable in game geometry");
+for(const part of gameParts){
+ const source=strokes.find(s=>s.jointName===part.jointName);
+ assert.ok(source,"game adapter must preserve each source joint");
+ assert.equal(part.parentJoint,source.parentJoint,"joint parent relationship must survive the Liitutaulu-to-game transfer");
+ assert.equal(part.sourceCharacterId,source.sourceId,"stable source id must survive the round trip");
+ assert.equal(part.material,source.material,"material identity must survive the round trip");
+ assert.equal(part.libraryModel,RABBIT_CHARACTER_ID);
+}
+assert.deepEqual(readEditedRabbitParts(null),[],"game adapter must safely handle unavailable storage");
+const editedStrokes=strokes.map(s=>({...s,points:s.points.map(p=>p.slice()),edges:s.edges.map(e=>e.slice())}));
+const editedHead=editedStrokes.find(s=>s.jointName==="head");
+editedHead.points=editedHead.points.map(p=>[p[0]+.12,p[1],p[2]]);
+editedHead.material="rabbit-pink";editedHead.color="#e87991";
+const editedMuzzle=editedStrokes.find(s=>s.jointName==="torso");
+const muzzleCenter=[0,1,2].map(axis=>editedMuzzle.points.reduce((sum,p)=>sum+p[axis],0)/editedMuzzle.points.length);
+editedMuzzle.points=editedMuzzle.points.map(p=>[muzzleCenter[0]+(p[0]-muzzleCenter[0])*10,p[1],p[2]]);
+const editedParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes:editedStrokes});
+const baselineDirectParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes});
+const originalHead=baselineDirectParts.find(p=>p.jointName==="head"),changedHead=editedParts.find(p=>p.jointName==="head");
+const originalMuzzle=baselineDirectParts.find(p=>p.jointName==="torso"),changedMuzzle=editedParts.find(p=>p.jointName==="torso");
+assert.ok(changedHead.position[0]>originalHead.position[0]+.05,"moving the head in Liitutaulu must move the corresponding game joint");
+assert.equal(changedHead.material,"rabbit-pink","material edits in Liitutaulu must reach the game character");
+assert.ok(changedMuzzle.scale[0]>originalMuzzle.scale[0]*1.2,"scaling the torso width in Liitutaulu must change its game proportions");
+const movedRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},editedParts);
+assert.equal(movedRig.find(b=>b.name==="head").parent,character.rig.find(b=>b.name==="head").parent,"editing a joint must not break its parent relationship");
+const animatedRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},gameParts);
+assert.equal(animatedRig.length,character.rig.length,"edited character must retain the complete animation rig");
+for(const bone of animatedRig){
+ const source=character.rig.find(item=>item.name===bone.name);
+ assert.equal(bone.parent,source.parent,"edited rig must retain the original parent hierarchy");
+ const edited=gameParts.find(item=>item.jointName===bone.name);
+ if(edited)assert.ok(bone.transform.scale.every(v=>Number.isFinite(v)&&v>0),"edited body-part proportions must produce valid local joint scales");
+}
+const mul=(a,b)=>{const o=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++)o[col*4+row]=a[row]*b[col*4]+a[4+row]*b[col*4+1]+a[8+row]*b[col*4+2]+a[12+row]*b[col*4+3];return o};
+const world=new Map();
+for(const bone of animatedRig){
+ const local=composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ world.set(bone.name,mul(parent,local));
+ const edited=gameParts.find(item=>item.jointName===bone.name);
+ if(edited){
+  const m=world.get(bone.name),center=[m[12],m[13],m[14]];
+  assert.ok(center.every((v,i)=>Math.abs(v-edited.position[i])<.001),`edited joint center mismatch for ${bone.name}: actual=${center.join(",")} expected=${edited.position.join(",")}`);
+ }
+}
+const jumpRig=buildGameRabbitRig({tick:12,player:{facing:"right",jumping:true}},gameParts);
+assert.ok(jumpRig.find(b=>b.name==="head").transform.scale.every(Number.isFinite),"edited head must remain valid in an animated pose");
+assert.ok(jumpRig[0].transform.position[1]>animatedRig[0].transform.position[1],"edited rabbit must retain root jump motion");
+const editedPacket={schema:RABBIT_LIBRARY_KEY,strokes};
+const gameStorage={getItem:key=>key===RABBIT_LIBRARY_KEY?JSON.stringify(editedPacket):null};
+const firstRead=readEditedRabbitParts(gameStorage);
+assert.equal(firstRead.length,strokes.length,"game must read the Liitutaulu-saved character packet");
+assert.equal(readEditedRabbitParts(gameStorage),firstRead,"unchanged saved geometry must reuse the cached game adapter result");
+const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
+assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
+console.log("Astral shared rabbit character tests passed");
