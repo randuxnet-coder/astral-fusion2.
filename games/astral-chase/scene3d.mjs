@@ -308,9 +308,10 @@ export function createScene3D(canvas){
   function readFoxTextureSpecs(){
     try{
       const raw=globalThis.localStorage?.getItem("astral.character.library.fox.v1")||"";
-      if(raw===foxTextureCacheRaw)return foxTextureCache;
-      foxTextureCacheRaw=raw;foxTextureCache=new Map();
       const imageRaw=globalThis.localStorage?.getItem("astral.character.texture.library.v1")||"";
+      const cacheKey=raw+"\\n"+imageRaw;
+      if(cacheKey===foxTextureCacheRaw)return foxTextureCache;
+      foxTextureCacheRaw=cacheKey;foxTextureCache=new Map();
       if(imageRaw!==foxImageLibraryRaw){foxImageLibraryRaw=imageRaw;const packet=JSON.parse(imageRaw||"null");foxImageLibrary=new Map((packet?.version===1&&Array.isArray(packet.items)?packet.items:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.dataUrl==="string").map(x=>[x.id,x.dataUrl]));}
       const packet=JSON.parse(raw||"null");
       if(packet?.schema!=="astral.character.library.fox.v1"||!Array.isArray(packet.strokes))return foxTextureCache;
