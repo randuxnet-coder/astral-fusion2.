@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {buildRabbitCharacter,toLiitutauluStrokes,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA} from "./rabbit-character.mjs";
+const state={tick:8,player:{facing:"right",jumping:false}};
+const character=buildRabbitCharacter(state);
+assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
+assert.equal(character.id,RABBIT_CHARACTER_ID);
+assert.equal(character.name,"Astralin pupu");
+assert.equal(character.metadata.editable,true);
+assert.ok(character.rig.length>=35);
+assert.equal(character.metadata.jointCount,character.rig.length);
+const strokes=toLiitutauluStrokes(character);
+assert.ok(strokes.length>=35,"native library export must include separate editable body parts");
+assert.equal(new Set(strokes.map(s=>s.sourceId)).size,strokes.length,"every body part needs a stable source id");
+for(const stroke of strokes){
+ assert.equal(stroke.shape,"line");
+ assert.equal(stroke.actorName,character.name);
+ assert.equal(stroke.libraryModel,RABBIT_CHARACTER_ID);
+ assert.ok(stroke.points.length>=36);
+ assert.ok(stroke.edges.length>=36);
+ assert.ok(stroke.points.every(p=>p.length===3&&p.every(Number.isFinite)));
+ assert.ok(stroke.edges.every(([a,b])=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b<stroke.points.length));
+ assert.ok(stroke.editable);
+}
+const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
+const hopStrokes=toLiitutauluStrokes(hop);
+assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="root"),undefined);
+const idleAgain=buildRabbitCharacter(state);
+assert.deepEqual(toLiitutauluStrokes(idleAgain),strokes,"export must be deterministic");
+const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
+assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
+console.log("Astral shared rabbit character tests passed");
