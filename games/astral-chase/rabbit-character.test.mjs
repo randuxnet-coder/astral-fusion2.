@@ -109,6 +109,6 @@ assert.equal(firstRead.length,strokes.length,"game must read the Liitutaulu-save
 assert.equal(readEditedRabbitParts(gameStorage),firstRead,"unchanged saved geometry must reuse the cached game adapter result");
 const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
 assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
-const rabbitBridge=await import("node:fs").then(fs=>fs.readFileSync("board-source/board/liitutaulu/d16zr-rabbit-character.js","utf8"));
+const rabbitBridge=fs.readFileSync("board-source/board/liitutaulu/d16zr-rabbit-character.js","utf8");
 assert.ok(rabbitBridge.includes("rotationInputs.map")&&rabbitBridge.includes("Rotation (degrees)"),"rabbit Liitutaulu editor must expose all three joint rotation axes");
 console.log("Astral shared rabbit character tests passed");
