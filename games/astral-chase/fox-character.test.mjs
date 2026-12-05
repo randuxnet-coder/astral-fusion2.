@@ -149,6 +149,8 @@ assert.equal(JSON.parse(projectLibrary.snapshot()[FOX_LIBRARY_KEY]).id,FOX_CHARA
 const sceneRenderer=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(sceneRenderer.includes('import {buildFoxRig} from "./fox-rig.mjs"'),"3D game renderer must use the articulated fox rig");
 assert.ok(sceneRenderer.includes('state.status==="caught"')&&sceneRenderer.includes("catchPhase"),"fox catch event must drive the catch animation phase");
+assert.ok(sceneRenderer.includes("foxCatchStart===null?-1"),"fox catch anticipation must remain inactive outside the catch event");
+assert.ok(sceneRenderer.includes("buildGameRabbitRig({...state,catchPhase},edited)"),"rabbit reaction must share the exact catch-event clock with the fox jump");
 assert.ok(sceneRenderer.includes("requestAnimationFrame"),"catch animation must continue rendering until its landing is complete");
 assert.ok(sceneRenderer.includes('bone.color==="black"')||sceneRenderer.includes("black:[.07,.08,.09,1]"),"fox eyes must render with a dark eye color");
 const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-character.js","utf8");
