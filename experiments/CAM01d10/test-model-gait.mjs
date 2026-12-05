@@ -42,7 +42,8 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
    runtimeFrames++;
   }
   assert.equal(runtimeFrames,12);
-  assert.equal(runtime.frameAt(.5).reason,'non-monotonic-time');
+  assert.ok(runtime.frameAt(.5).ok,'runtime must support backward timeline seek');
+  assert.equal(runtime.snapshot().time,.5);
   assert.equal(runtime.reset(),true);
   assert.ok(runtime.frameAt(.12).ok,'runtime reset must restart timeline');
  }
