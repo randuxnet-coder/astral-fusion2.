@@ -1,6 +1,7 @@
 import {buildGameRabbitRig,readEditedRabbitParts} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
 import {buildFoxRig} from "./fox-rig.mjs";
+import {buildSnakeRig} from "./snake-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
@@ -56,7 +57,7 @@ export function createScene3D(canvas){
   const furTexture=createFurTexture();
   let yaw=-.62,pitch=.62,distance=17;
   let foxCatchStart=null,foxCatchFramePending=false;
-  const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],black:[.07,.08,.09,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
+  const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],black:[.07,.08,.09,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],"snake-light":[.44,.72,.47,1],"snake-head":[.26,.56,.36,1],"snake-eye":[.06,.08,.08,1],"snake-white":[1,1,1,1],"snake-tongue":[.86,.28,.40,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
   function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
@@ -76,7 +77,7 @@ export function createScene3D(canvas){
     for(const p of l.walls){const q=point(p,l);draw("cube",q[0],.55,q[1],.48,.78,.48,state.kind==="underground"?colors.rock:state.kind==="sky"?[.72,.83,.88,1]:colors.wall)}
     for(const e of l.exits){const q=point(e.at,l);draw("cube",q[0],.13,q[1],.34,.13,.34,colors.portal)}
     for(const p of state.collectibles[state.level]||[]){const q=point(p,l);draw("cone",q[0],.32,q[1],.24,.42,.24,colors.carrot);draw("sphere",q[0]-.12,.78,q[1],.12,.22,.12,colors.leaf);draw("sphere",q[0]+.12,.76,q[1],.12,.2,.12,colors.leaf)}
-    for(const p of l.hazards){const q=point(p,l);for(let i=0;i<3;i++)draw("sphere",q[0]+(i-1)*.19,.18+Math.sin(i*1.6)*.06,q[1]+(i%2)*.08,.22,.16,.18,colors.snake);draw("sphere",q[0]+.27,.2,q[1],.16,.14,.15,colors.snake)}
+    for(const p of l.hazards){const q=point(p,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"slither"}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){
       const foxPoint=point(state.fox.pos,l),rabbitPoint=point(state.player.pos,l);
