@@ -30,8 +30,12 @@ export function createModelGait(parts,H,{heading=[0,1],stepLength,footSpacing,cl
     let sample;
     try{sample=gait.advance([center[0]+heading[0]*nextDistance,0,center[2]+heading[1]*nextDistance]);}
     catch(e){return fail('terrain:'+String(e?.message||e));}
+    // Move the character root with the gait. Without this translation, a stationary
+    // pelvis forces each leg to reach progressively farther and eventually fails IK.
+    const rootDelta=[heading[0]*nextDistance,0,heading[1]*nextDistance];
     const targets={left:add(rig.legs[0].ankle,sub(sample.left,initial.left)),right:add(rig.legs[1].ankle,sub(sample.right,initial.right))};
-    const posed=poseModel(copy(parts),H,targets,bendDirection,{soleTargets:true});
+    const translated=copy(parts).map(p=>({...p,points:p.points.map(q=>add(q,rootDelta))}));
+    const posed=poseModel(translated,H,targets,bendDirection,{soleTargets:true});
     if(!posed.ok)return fail(posed.reason);
     distance=nextDistance;
     return {ok:true,kind:rig.kind,distance,phase:sample.phase,swing:sample.swing,targets,joints:posed.joints,parts:posed.parts};
