@@ -165,8 +165,8 @@ for(const bone of animatedRig){
 const mul=(a,b)=>{const o=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++)o[col*4+row]=a[row]*b[col*4]+a[4+row]*b[col*4+1]+a[8+row]*b[col*4+2]+a[12+row]*b[col*4+3];return o};
 const world=new Map();
 for(const bone of animatedRig){
- const local=composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
- world.set(bone.name,mul(parent,local));
+ const local=composeRabbitTransform(bone.transform),jointLocal=bone.name==="root"?local:composeRabbitJointTransform(bone.transform),parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ world.set(bone.name,mul(parent,jointLocal));
  const edited=gameParts.find(item=>item.jointName===bone.name);
  if(edited){
   const m=world.get(bone.name),center=[m[12],m[13],m[14]];
