@@ -42,7 +42,7 @@ test('PUPU-22 uses a clearance-aware cave boundary for the chamber and tunnel',(
  assert.equal(a.pointInsideBurrow(-2.664,3.446),false,'rabbit clearance keeps its body away from tunnel wall');
 });
 test('PUPU-22 swept collision prevents diagonal high-speed tunnelling through cave walls',()=>{
- const a=load(),start={x:-3.065,z:3.0},result=a.resolveBurrowMotion(start,{x:8.9,z:-8});
+ const a=load(),start={x:-3.065,z:3.0},result=a.resolveBurrowMotion(start,{x:8.9,z:8});
  assert.equal(a.pointInsideBurrow(result.x,result.z),true,'resolved position remains inside the cave');
  assert.ok(result.blockedX||result.blockedZ,'wall contact is reported');
  assert.ok(Math.hypot(result.x-start.x,result.z-start.z)<Math.hypot(8.9,-8),'movement is stopped at the wall');
