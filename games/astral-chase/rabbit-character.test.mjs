@@ -69,7 +69,7 @@ const restSkin=skinDeformer(restRig);
 const restVertices=restSkin.vertices.slice();
 assert.equal(restSkin.vertices.length,bodyMesh.vertices.length,"skinning must preserve the complete continuous surface vertex count");
 assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must update the surface normals with the vertices");
-for(let i=0;i<bodyMesh.vertices.length;i++)assert.ok(Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i])<.0001,"zero pose must preserve the rest surface");
+let maxRestDelta=0;for(let i=0;i<bodyMesh.vertices.length;i++)maxRestDelta=Math.max(maxRestDelta,Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i]));console.log("Rabbit rest skin max delta:",maxRestDelta);assert.ok(maxRestDelta<.0001,"zero pose must preserve the rest surface");
 assert.ok([...restSkin.vertices,...restSkin.normals].every(Number.isFinite),"skinned surface must remain finite");
 for(let i=0;i<restSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(restSkin.normals[i],restSkin.normals[i+1],restSkin.normals[i+2])-1)<.002,"deformed normals must remain normalized");
 assert.ok(rendererSource.includes("buildRabbitSkinDeformer")&&rendererSource.includes("bufferSubData"),"renderer must upload the deformed body surface each frame");
