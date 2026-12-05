@@ -104,7 +104,9 @@ for(let tick=0;tick<96;tick+=4){
 
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
 assert.ok(bodyMesh.vertices.length/3<10000,"full rabbit skin must stay within a mobile-friendly vertex budget");
-assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete triangles");
+assert.equal(bodyMesh.vertices.length%3,0,"indexed skin positions must contain complete XYZ vertices");
+assert.equal(bodyMesh.indices.length%3,0,"indexed skin must contain complete triangles");
+assert.ok(bodyMesh.indices.length>bodyMesh.vertices.length/3,"shared indices must reuse vertices across triangles");
 assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
 assert.equal(bodyMesh.colors.length/3,bodyMesh.vertices.length/3,"unified skin must carry a color for every surface vertex");
 assert.ok([...bodyMesh.vertices,...bodyMesh.uvs,...bodyMesh.colors].every(Number.isFinite),"body skin vertices, UVs and colors must be finite");
