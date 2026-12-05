@@ -1489,7 +1489,7 @@ console.log('MENU-ORDER02 isolated persistent root preference syntax PASS');
  
 // MENU-DIAG01: preview-only runtime evidence for frozen menu reports.
 {
- const code = String.raw\`(()=>{'use strict';
+ const code = String.raw`(()=>{'use strict';
  const q=new URLSearchParams(location.search);
  if(!location.hostname.endsWith('-randuxnet-4977.vercel.app')||q.get('menuDiag')!=='1'||window.AstralMenuCorePilot!==true)return;
  const events=[];
@@ -1517,7 +1517,7 @@ console.log('MENU-ORDER02 isolated persistent root preference syntax PASS');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  window.AstralMenuDiag01=Object.freeze({snapshot});
-})();\`;
+})();`;
  const html='</body>';
  const injected='<script>'+code+'</script></body>';
  patch('index.html',[[html,injected]]);
