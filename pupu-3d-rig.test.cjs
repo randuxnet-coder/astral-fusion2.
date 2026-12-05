@@ -248,15 +248,17 @@ test('PUPU-07 keeps UV data separate from the existing vertex-colour renderer co
 });
 
 
-test('PUPU-08B renders UV-driven procedural rabbit materials in the WebGL shader',()=>{
+test('PUPU-08B carries UVs and rabbit material IDs into the WebGL shader',()=>{
  const source=fs.readFileSync(root+'/board-source/board/liitutaulu/02cz-3d.js','utf8');
- assert.match(source,/attribute vec2 a_uv;attribute float a_pupu/);
- assert.match(source,/varying vec2 v_uv;varying float v_pupu/);
- assert.match(source,/v_uv=a_uv;v_pupu=a_pupu/);
- assert.match(source,/v_uv\\.y\\*220\\.0/);
- assert.match(source,/pupuMaterialId=key=>\\(\\{fur:1,belly:2/);
- assert.match(source,/vertexAttribPointer\\(uv,2,gl\\.FLOAT,false,44,28\\)/);
- assert.match(source,/vertexAttribPointer\\(pupu,1,gl\\.FLOAT,false,44,36\\)/);
- assert.match(source,/uv\\?\\.\\[i\\]/);
- assert.match(source,/gl_FragColor=c/);
+ for(const fragment of [
+  'attribute vec2 a_uv;attribute float a_pupu',
+  'varying vec2 v_uv;varying float v_pupu',
+  'v_uv=a_uv;v_pupu=a_pupu',
+  'v_uv.y*220.0',
+  'pupuMaterialId=key=>({fur:1,belly:2',
+  'vertexAttribPointer(uv,2,gl.FLOAT,false,44,28)',
+  'vertexAttribPointer(pupu,1,gl.FLOAT,false,44,36)',
+  'uv?.[i]',
+  'gl_FragColor=c'
+ ])assert.ok(source.includes(fragment),'Missing renderer contract: '+fragment);
 });
