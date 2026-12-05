@@ -77,6 +77,21 @@ function addPose(){
   say(tr('Asentonäyte lisätty. Muokattuja luusegmenttejä: ','Pose preview added. Modified bone segments: ')+result.validation.movedBones+'. '+tr('Alkuperäinen luuranko säilyi.','Original skeleton preserved.'));
  }catch(e){say(tr('Asentoa ei voitu lisätä: ','Could not add pose: ')+e.message);}
 }
+function poseBody(angle,jointId){
+ const body=window.AstralPupuBody03?.build?.();
+ if(!body)throw Error('PUPU-03 is not loaded');
+ const spec=JOINTS.find(j=>j.id===jointId);if(!spec)throw Error('Unknown joint');
+ const deg=clamp(Number(angle)||0,spec.min,spec.max),a=rad(deg);
+ const boneIds=descendants(body.bones,spec.roots);
+ const pivot=spec.pivot,axis=spec.axis;
+ const transform=p=>rotate(p,pivot,axis,a).map(v=>+v.toFixed(5));
+ const surfaceParts=body.surfaceParts.map(part=>boneIds.has(part.pupuSkinBone)
+  ?{...part,points:part.points.map(transform)}:part);
+ return {...body,surfaceParts,jointId,angle:deg,
+  validation:{finite:surfaceParts.every(p=>p.points.every(q=>q.length===3&&q.every(Number.isFinite))),
+   edges:surfaceParts.every(p=>p.edges.every(e=>e.length===2&&e.every(i=>i>=0&&i<p.points.length))),
+   movedParts:surfaceParts.filter((p,i)=>boneIds.has(body.surfaceParts[i].pupuSkinBone)).length}};
+}
 function install(){
  if(document.getElementById('pupu-rig02-card'))return true;
  panel=document.getElementById('k04h-panel');if(!panel)return false;
@@ -99,6 +114,6 @@ function install(){
 }
 let tries=0;const timer=setInterval(()=>{if(install()||++tries>80)clearInterval(timer)},150);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
-window.AstralPupuRig02=Object.freeze({version:'PUPU-02',joints:()=>JOINTS.map(j=>({...j})),pose,
+window.AstralPupuRig02=Object.freeze({version:'PUPU-02',joints:()=>JOINTS.map(j=>({...j})),pose,poseBody,
  validate:()=>{const results=JOINTS.map(j=>{const p=pose((j.min+j.max)/2,j.id);return{id:j.id,ok:p.validation.finite&&p.validation.edges,movedBones:p.validation.movedBones};});return{ok:results.every(x=>x.ok&&x.movedBones>0),tests:results.length,results};}});
 })();
