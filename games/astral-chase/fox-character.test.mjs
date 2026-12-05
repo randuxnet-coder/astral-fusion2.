@@ -74,9 +74,13 @@ const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-charact
 const sharedEditor=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8");
 assert.ok(foxBridge.includes("astral.character.library.fox.v1"),"fox must use its own storage key");
 assert.ok(foxBridge.includes("updateActorPart"),"fox editor must use the shared per-part editor");
+assert.ok(foxBridge.includes("rotation:rotationInputs.map"),"fox editor must send all three local rotation axes");
+assert.ok(foxBridge.includes("Rotation (degrees)"),"fox editor must expose an explicit rotation control");
 assert.ok(foxBridge.includes("Tallenna kettu hahmokirjastoon"),"fox save action must be present in Finnish");
 assert.ok(foxBridge.includes("🦊 Kettu · hahmokirjasto"),"fox panel must identify the fox, not the rabbit");
 assert.ok(sharedEditor.includes("['astral-rabbit-01','astral-fox-01'].includes(part.libraryModel)"),"shared editor must explicitly allow both rabbit and fox");
 assert.ok(sharedEditor.includes("'fox-fur':'#d96b24'")&&sharedEditor.includes("'fox-black':'#17191d'"),"shared editor must accept the fox material palette");
+assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("Math.abs(v)<=180"),"shared editor must validate XYZ rotation limits");
+assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must apply real 3D XYZ rotation to part geometry");
 
 console.log("Astral fox character tests passed");
