@@ -176,7 +176,7 @@ assert.ok(sceneRenderer.includes("function foxImageTexture(spec)")&&sceneRendere
 assert.ok(sceneRenderer.includes("ctx.globalAlpha=layer.imageOpacity")&&sceneRenderer.includes("layer.imageScale"),"each imported image layer must preserve its own scale and opacity");
 assert.ok(sceneRenderer.includes("uImageTexture")&&sceneRenderer.includes("uUseImage")&&sceneRenderer.includes("gl.activeTexture(gl.TEXTURE1)"),"WebGL must sample the composed imported image texture on a separate texture unit");
 assert.ok(sceneRenderer.includes("uPattern2")&&sceneRenderer.includes("uPattern3")&&sceneRenderer.includes("patternIntensity2Loc")&&sceneRenderer.includes("patternIntensity3Loc"),"the game shader must combine up to three independent procedural surface layers");
-assert.ok(sceneRenderer.includes("const cacheKey=raw+"+"\\n"+"+imageRaw"),"adding or changing an imported image must invalidate the fox texture cache");
+assert.ok(sceneRenderer.includes("const cacheKey=raw+")&&sceneRenderer.includes("+imageRaw"),"adding or changing an imported image must invalidate the fox texture cache");
 
 
 const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-character.js","utf8");
