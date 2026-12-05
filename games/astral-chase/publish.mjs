@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import assert from "node:assert/strict";
 
 const here=path.dirname(fileURLToPath(import.meta.url));
-const required=["core.mjs","levels.mjs","scene3d.mjs","rabbit-rig.mjs","rabbit-character.mjs","fox-rig.mjs","fox-character.mjs"];
+const required=["core.mjs","levels.mjs","scene3d.mjs","rabbit-rig.mjs","rabbit-character.mjs","fox-rig.mjs","fox-character.mjs","snake-rig.mjs","snake-character.mjs"];
 export function publish({source=here,root="dist",copy=(a,b)=>fs.copyFileSync(a,b)}={}){
  const gameDir=path.join(root,"pupupeli");
  const sharedDir=path.join(root,"games","astral-chase");
@@ -25,9 +25,11 @@ export function publish({source=here,root="dist",copy=(a,b)=>fs.copyFileSync(a,b
  for(const name of ["./core.mjs","./scene3d.mjs"])assert.ok(entry.includes(name),"Missing game import "+name);
  const character=fs.readFileSync(path.join(sharedDir,"rabbit-character.mjs"),"utf8");
  const fox=fs.readFileSync(path.join(sharedDir,"fox-character.mjs"),"utf8");
+ const snake=fs.readFileSync(path.join(sharedDir,"snake-character.mjs"),"utf8");
  assert.ok(fox.includes('"./fox-rig.mjs"'),"Shared fox rig import missing");
  assert.ok(character.includes('"./rabbit-rig.mjs"'),"Shared character rig import missing");
- return {gameEntry:"/pupupeli/",sharedCharacter:"/games/astral-chase/rabbit-character.mjs",sharedFox:"/games/astral-chase/fox-character.mjs",files:required.length+1};
+ assert.ok(snake.includes('"./snake-rig.mjs"'),"Shared snake rig import missing");
+ return {gameEntry:"/pupupeli/",sharedCharacter:"/games/astral-chase/rabbit-character.mjs",sharedFox:"/games/astral-chase/fox-character.mjs",sharedSnake:"/games/astral-chase/snake-character.mjs",files:required.length+1};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const result=publish();console.log("ASTRAL-RABBIT-PUBLISH PASS "+JSON.stringify(result));
