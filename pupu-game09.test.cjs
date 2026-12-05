@@ -80,7 +80,7 @@ test('PUPU-21 fox and snake fallback geometry retains stable source and rig hier
 test('PUPU-21 cave exit requires reaching an opening and cannot loop at the entrance',()=>{
  assert.match(source,/const leaveBurrow=\(\)=>\{if\(selectedCharacter!=='rabbit'\|\|!st\.underground\|\|st\.burrow\)return false/);
  assert.match(source,/burrows\.find\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)/);
- assert.match(source,/if\(st\.underground\)leaveBurrow\(\)/);
+ assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
  assert.match(source,/burrowCooldown<=0/);
  assert.match(source,/heading>\.05/);
  assert.match(source,/if\(st\.underground&&travel>\.12&&burrows\.some\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)\)\{leaveBurrow\(\);\}/);
