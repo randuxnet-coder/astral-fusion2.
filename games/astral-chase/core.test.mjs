@@ -30,6 +30,7 @@ assert.equal(eaten.snake.status,"eaten","fox must eat a snake when it reaches th
 assert.ok(eaten.snake.respawnAt>eaten.tick,"eaten snake must receive a deterministic respawn tick");
 assert.ok(eaten.events.some(e=>e.type==="fox-ate-snake"));
 let waiting=eaten;
+waiting.fox.pos=[9,4];
 for(let i=0;i<44;i++)waiting=stepGame(waiting);
 assert.equal(waiting.snake.status,"eaten","snake must remain absent during its return delay");
 const returned=stepGame(waiting);
