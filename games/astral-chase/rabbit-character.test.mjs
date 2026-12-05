@@ -46,6 +46,17 @@ for(let i=0;i<bodyMesh.vertices.length;i++)assert.ok(Math.abs(restSkin.vertices[
 assert.ok([...restSkin.vertices,...restSkin.normals].every(Number.isFinite),"skinned surface must remain finite");
 for(let i=0;i<restSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(restSkin.normals[i],restSkin.normals[i+1],restSkin.normals[i+2])-1)<.002,"deformed normals must remain normalized");
 assert.ok(rendererSource.includes("buildRabbitSkinDeformer")&&rendererSource.includes("bufferSubData"),"renderer must upload the deformed body surface each frame");
+assert.ok(rendererSource.includes("normalDeltas[j]=invertSkinMatrix(deltas[j])")&&rendererSource.includes("normal[0]*nx+normal[1]*ny+normal[2]*nz"),"skinned normals must use each joint's inverse-transpose deformation matrix");
+const scaledPose=character.rig.map(bone=>({...bone,transform:{...bone.transform,scale:bone.transform.scale.map((v,i)=>bone.name==="upper_arm_left"?v*[1.35,.72,1.1][i]:v)}}));
+const scaledSkin=skinDeformer(scaledPose);
+assert.ok([...scaledSkin.vertices,...scaledSkin.normals].every(Number.isFinite),"non-uniformly scaled joints must not create invalid surface data");
+for(let i=0;i<scaledSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(scaledSkin.normals[i],scaledSkin.normals[i+1],scaledSkin.normals[i+2])-1)<.002,"inverse-transpose normals must remain normalized after non-uniform scaling");
+for(let tick=0;tick<96;tick+=4){
+ const pose=buildRabbitCharacter({tick,player:{facing:tick%8===0?"left":"right",jumping:tick%12<4}});
+ const sample=skinDeformer(pose.rig);
+ assert.ok([...sample.vertices,...sample.normals].every(Number.isFinite),"motion sweep at tick "+tick+" must keep the continuous skin finite");
+ for(let i=0;i<sample.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(sample.normals[i],sample.normals[i+1],sample.normals[i+2])-1)<.002,"motion sweep normals must stay normalized at tick "+tick);
+}
 
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
 assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete triangles");
