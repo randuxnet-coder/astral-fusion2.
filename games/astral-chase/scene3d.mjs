@@ -106,10 +106,10 @@ export function analyzeTriangleMesh(mesh,tolerance=1e-5){
    unite(a,b);const key=a<b?a+","+b:b+","+a;edges.set(key,(edges.get(key)||0)+1);
   }
  }
- let boundaryEdges=0,nonManifoldEdges=0;
- for(const count of edges.values()){if(count===1)boundaryEdges++;else if(count!==2)nonManifoldEdges++}
+ let boundaryEdges=0,nonManifoldEdges=0;const problemEdges=[];const keys=[...vertexIds.keys()];
+ for(const [key,count] of edges){if(count===1)boundaryEdges++;else if(count!==2)nonManifoldEdges++;if(count!==2)problemEdges.push({key,count,points:key.split(",").map(id=>keys[Number(id)])})}
  const components=new Set(parent.map((_,id)=>find(id))).size;
- return{vertices:vertexIds.size,triangles:positions.length/9,edges:edges.size,components,boundaryEdges,nonManifoldEdges,degenerateTriangles};
+ return{vertices:vertexIds.size,triangles:positions.length/9,edges:edges.size,components,boundaryEdges,nonManifoldEdges,degenerateTriangles,problemEdges};
 }
 const IDENTITY4=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function invertSkinMatrix(m){
