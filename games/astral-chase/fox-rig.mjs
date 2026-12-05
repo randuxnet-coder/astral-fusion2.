@@ -1,15 +1,23 @@
 // Astral fox — independent quadruped skeleton with articulated tail, ears and paws.
 const add=(bones,name,parent,position,rotation,scale,color="fox",shape="sphere")=>bones.push({name,parent,transform:{position,rotation,scale},color,shape});
+const MOTION={idle:{amplitude:0,rate:.7,bob:0,tail:.08,head:0},walk:{amplitude:.12,rate:.82,bob:.018,tail:.20,head:.012},trot:{amplitude:.19,rate:1.18,bob:.030,tail:.25,head:.018},run:{amplitude:.26,rate:1.55,bob:.045,tail:.30,head:.025}};
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function motionSettings(state){
+ const to=state.motionTo||state.pose||(state.walking===true?"walk":"idle");
+ const from=state.motionFrom||to;
+ const a=MOTION[from]||MOTION.idle,b=MOTION[to]||MOTION.idle;
+ const blend=Number.isFinite(state.motionBlend)?clamp(state.motionBlend,0,1):1;
+ const mix=key=>a[key]+(b[key]-a[key])*blend;
+ return{from,to,blend,amplitude:mix("amplitude"),rate:mix("rate"),bob:mix("bob"),tail:mix("tail"),head:mix("head")};
+}
 export function buildFoxRig(state={}){
- const bones=[],phase=Number.isFinite(state.tick)?state.tick*.52:0;
- const moving=state.pose==="walk"||state.pose==="run"||state.walking===true;
- const running=state.pose==="run";
- const amplitude=running?.24:.14;
- const gaitRate=running?1.55:1;
- const gait=phase*gaitRate;
- const bodyBob=moving?Math.abs(Math.sin(gait*2))* (running?.045:.018):0;
- const tail= moving?Math.sin(gait*.7)* (running?.30:.20):Math.sin(phase*.35)*.08;
- const headBob=moving?Math.sin(gait*2+.4)*(running?.025:.012):0;
+ const bones=[],phase=Number.isFinite(state.tick)?state.tick*.52:0,motion=motionSettings(state);
+ const moving=motion.amplitude>0.001;
+ const amplitude=motion.amplitude;
+ const gait=phase*motion.rate;
+ const bodyBob=moving?Math.abs(Math.sin(gait*2))*motion.bob:0;
+ const tail= moving?Math.sin(gait*.7)*motion.tail:Math.sin(phase*.35)*.08;
+ const headBob=moving?Math.sin(gait*2+.4)*motion.head:0;
  const expressions={
   neutral:{earL:-.10,earR:.10,headRoll:0,jaw:0,tailLift:.15,mouth:0},
   alert:{earL:-.02,earR:.02,headRoll:0,jaw:-.015,tailLift:.30,mouth:.01},
@@ -73,8 +81,8 @@ export function buildFoxRig(state={}){
   const hindPhase=frontPhase+Math.PI;
   const frontSwing=moving?Math.sin(frontPhase)*amplitude:0;
   const hindSwing=moving?Math.sin(hindPhase)*amplitude*.88:0;
-  const frontFlex=moving?Math.max(0,Math.sin(frontPhase+Math.PI*.35))*(running?.48:.28):0;
-  const hindFlex=moving?Math.max(0,Math.sin(hindPhase+Math.PI*.25))*(running?.58:.34):0;
+  const frontFlex=moving?Math.max(0,Math.sin(frontPhase+Math.PI*.35))*(.22+motion.amplitude*1.05):0;
+  const hindFlex=moving?Math.max(0,Math.sin(hindPhase+Math.PI*.25))*(.27+motion.amplitude*1.2):0;
   add(bones,"shoulder_"+tag,"chest",[side*.235,-.12,-.08],[frontSwing*.45,0,side*.04],[.15,.17,.16]);
   add(bones,"upper_front_leg_"+tag,"shoulder_"+tag,[0,-.20,-.01],[frontSwing,0,0],[.12,.23,.13]);
   add(bones,"front_elbow_"+tag,"upper_front_leg_"+tag,[0,-.21,-.01],[frontFlex,0,0],[.095,.10,.10],"fox");
