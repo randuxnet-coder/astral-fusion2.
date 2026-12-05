@@ -19,6 +19,11 @@ for(let vertex=0;vertex<3;vertex++){
 const childTransform={position:[0,-.17,0],rotation:[0,0,0],scale:[.1,.1,.1]};
 assert.ok(Math.abs(composeRabbitJointTransform(childTransform)[13]+.17)<1e-6,"joint offsets must not be compressed by the parent's mesh scale");
 assert.ok(Math.abs(composeRabbitTransform(childTransform)[13]*.1+.017)<1e-6,"a scaled parent would compress a shape-space child offset");
+const idlePose=buildRabbitCharacter({tick:0,player:{facing:"right",jumping:false}}).rig;
+const hopPose=buildRabbitCharacter({tick:2,player:{facing:"right",jumping:true}}).rig;
+for(const part of ["ear_left","ear_right","tail"]){
+ assert.notDeepEqual(hopPose.find(b=>b.name===part).transform.rotation,idlePose.find(b=>b.name===part).transform.rotation,part+" must follow the rabbit's movement cycle");
+}
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
