@@ -6,19 +6,22 @@ import {buildSnakeRig,getSnakeTunnelProgress,getSnakeGardenEmergence} from "./sn
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
 attribute vec3 aNormal;
+attribute vec3 aColor;
 uniform mat4 uVP;
 uniform mat4 uModel;
 uniform mat3 uNormalMatrix;
 varying vec2 vUv;
 varying vec3 vNormal;
-void main(){ vUv=aUv; vNormal=uNormalMatrix*aNormal; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
+varying vec3 vColor;
+void main(){ vUv=aUv; vNormal=uNormalMatrix*aNormal; vColor=aColor; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
 const FRAG = `precision mediump float;
 uniform vec4 uColor;
 uniform sampler2D uTexture;
 uniform float uUseTexture;
 varying vec2 vUv;
 varying vec3 vNormal;
-void main(){ vec4 texel=texture2D(uTexture,vUv); vec3 n=normalize(vNormal); float light=.42+.58*max(dot(n,normalize(vec3(-.4,.8,.5))),0.0); gl_FragColor=vec4(uColor.rgb*mix(vec3(1.0),texel.rgb,uUseTexture)*light,uColor.a*mix(1.0,texel.a,uUseTexture)); }`;
+varying vec3 vColor;
+void main(){ vec4 texel=texture2D(uTexture,vUv); vec3 n=normalize(vNormal); float light=.42+.58*max(dot(n,normalize(vec3(-.4,.8,.5))),0.0); gl_FragColor=vec4(uColor.rgb*vColor*mix(vec3(1.0),texel.rgb,uUseTexture)*light,uColor.a*mix(1.0,texel.a,uUseTexture)); }`;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -99,10 +102,12 @@ export function buildRabbitBodyMesh(resolution=24){
  const bounds=[[-.58,.58],[-.58,1.32],[-1.25,.62]],step=bounds.map(([a,b])=>(b-a)/resolution);
  const dims=step.map((_,i)=>Math.ceil((bounds[i][1]-bounds[i][0])/step[i])+1);
  const field=(x,y,z)=>{let d=Infinity;for(const q of shapes){const dx=(x-q.c[0])/q.r[0],dy=(y-q.c[1])/q.r[1],dz=(z-q.c[2])/q.r[2],k0=Math.hypot(dx,dy,dz),k1=Math.hypot(dx/q.r[0],dy/q.r[1],dz/q.r[2]),sd=k0*(k0-1)/(k1||1),h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/.17)):0;d=Number.isFinite(d)?sd*(1-h)+d*h-.17*h*(1-h):sd}return d};
- const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+ const vertices=[],uvs=[],colors=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
  const interp=(a,b,da,db)=>{const t=da/(da-db);return a.map((v,i)=>v+(b[i]-v)*t)};
  const normals=[];
- const emit=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);if(area<1e-10)return;for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[1]+.58)/1.90);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
+ const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+ const blob=(p,c,r)=>{const d=Math.hypot((p[0]-c[0])/r[0],(p[1]-c[1])/r[1],(p[2]-c[2])/r[2]);return 1-smooth(1.0,1.34,d)};
+ const emit=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);if(area<1e-10)return;for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[1]+.58)/1.90);const cream=Math.max(blob(p,[0,.605,-.96],[.17,.12,.13]),blob(p,[-.245,-.025,-.395],[.12,.09,.16]),blob(p,[.245,-.025,-.395],[.12,.09,.16]),blob(p,[-.205,-.35,.18],[.145,.09,.20]),blob(p,[.205,-.35,.18],[.145,.09,.20]),blob(p,[0,.40,.34],[.17,.17,.17]));colors.push(.91+.09*cream,.84+.10*cream,.69+.13*cream);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
  for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
   const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-4;return field(...p)+jitter});
   for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
@@ -111,7 +116,7 @@ export function buildRabbitBodyMesh(resolution=24){
    else{const [a,b]=inside,[c,d]=outside,p=interp(pts[a],pts[c],ds[a],ds[c]),q=interp(pts[a],pts[d],ds[a],ds[d]),r=interp(pts[b],pts[c],ds[b],ds[c]),t=interp(pts[b],pts[d],ds[b],ds[d]);emit(p,q,r);emit(q,t,r)}
   }
  }
- return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs),normals:new Float32Array(normals)};
+ return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs),normals:new Float32Array(normals),colors:new Float32Array(colors)};
 }
 
 export function analyzeTriangleMesh(mesh,tolerance=1e-5){
@@ -216,14 +221,14 @@ export function createScene3D(canvas){
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
-  const mesh=(data,uvs=null,normals=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,normalBuffer:nb,count:data.length/3}};
+  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),colorAttrLoc=gl.getAttribLocation(program,"aColor"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
+  const mesh=(data,uvs=null,normals=null,colors=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);const cb=gl.createBuffer(),colorData=colors||new Float32Array(data.length).fill(1);gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.bufferData(gl.ARRAY_BUFFER,colorData,gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,normalBuffer:nb,colorBuffer:cb,count:data.length/3}};
   const capsule=buildCapsuleVertices();
   const rabbitBody=buildRabbitBodyMesh();
   const rabbitRestRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},[]);
   const deformRabbitBody=buildRabbitSkinDeformer(rabbitBody,rabbitRestRig);
-  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs(),buildSphereNormals()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)};
-  gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs(),buildSphereNormals()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals,rabbitBody.colors)};
+  gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enableVertexAttribArray(colorAttrLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   function createFurTexture(){
     const c=document.createElement("canvas");c.width=128;c.height=128;const ctx=c.getContext("2d");
     ctx.fillStyle="#fff8eb";ctx.fillRect(0,0,128,128);
@@ -241,7 +246,7 @@ export function createScene3D(canvas){
     const c00=e*i-f*h,c01=f*g-d*i,c02=d*h-e*g,c10=c*h-b*i,c11=a*i-c*g,c12=b*g-a*h,c20=b*f-c*e,c21=c*d-a*f,c22=a*e-b*d,det=a*c00+b*c01+c*c02||1;
     return new Float32Array([c00,c10,c20,c01,c11,c21,c02,c12,c22].map(v=>v/det));
   };
-  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.colorBuffer);gl.vertexAttribPointer(colorAttrLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
   function drawMatrix(kind,matrix,color,fur=false){bindAndDraw(kind,matrix,color,fur)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
