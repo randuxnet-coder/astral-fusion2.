@@ -40,7 +40,7 @@ export function buildSphereUVs(rows=12,cols=16){const p=[];for(let y=0;y<rows;y+
 export function buildConeVertices(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
 export function buildCapsuleVertices(rows=12,cols=16){
  const p=[],uv=[];
- const rings=[[-1,0],[-.94,.34],[-.78,.68],[-.5,.82],[.5,.82],[.78,.68],[.94,.34],[1,0]];
+ const rings=[[-1,0],[-.94,.34],[-.78,.85],[-.5,1],[.5,1],[.78,.85],[.94,.34],[1,0]];
  for(let y=0;y<rings.length-1;y++)for(let x=0;x<cols;x++){
   const u0=x/cols,u1=(x+1)/cols,a=u0*Math.PI*2,b=u1*Math.PI*2;
   const point=(ring,angle)=>[Math.cos(angle)*ring[1],ring[0],Math.sin(angle)*ring[1]];
