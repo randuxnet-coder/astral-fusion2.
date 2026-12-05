@@ -43,9 +43,24 @@ function refreshParts(){
   refreshLayerOptions(0);readLayer(layerDraft[0]);refreshImages(layerDraft[0].imageId||'');
  }
 }
-function save(kind){
+function save(kind,actorId,expectedGeometry){
  const api=kind==='rabbit'?window.AstralRabbitCharacterD16ZR:kind==='fox'?window.AstralFoxCharacterD16ZS:window.AstralSnakeCharacterD17SA;
- const result=api?.saveSelected?.();if(result?.ok===false)throw Error('save-failed');
+ const key=kind==='rabbit'?'astral.character.library.rabbit.v1':kind==='fox'?'astral.character.library.fox.v1':'astral.character.library.snake.v1';
+ if(!api?.saveSelected||!bridge()?.selectActor?.(actorId))throw Error('save-target');
+ const selected=bridge()?.selection?.();
+ const expectedName=kind==='rabbit'?/pupu|rabbit/i:kind==='fox'?/kettu|fox/i:/käärme|snake/i;
+ if(!selected||!expectedName.test(selected.name||''))throw Error('save-selection');
+ const result=api.saveSelected();
+ if(result?.ok!==true)throw Error('save-failed');
+ let packet=null;try{packet=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
+ const saved=Array.isArray(packet?.strokes)?packet.strokes:[];
+ if(!Array.isArray(expectedGeometry)||saved.length!==expectedGeometry.length)throw Error('save-readback-count');
+ const byId=new Map(saved.map(p=>[p.sourceId,p]));
+ for(const part of expectedGeometry){
+  const copy=byId.get(part.sourceId);
+  if(!copy||JSON.stringify(copy.texture??null)!==JSON.stringify(part.texture??null)||copy.material!==part.material)throw Error('save-readback-part');
+ }
+ return result;
 }
 function spec(){syncLayer();const first=layerDraft[0]||currentLayer();return{...first,layers:layerDraft.map(x=>({...x}))}} 
 function removeImage(){
@@ -81,7 +96,7 @@ function apply(all=false,clear=false){
  try{
   b.selectActor?.(e.id);
   for(const p of targets){const r=b.updateActorPart(e.id,p.sourceId,{material:p.material,texture:clear?null:spec()});if(!r?.ok)throw Error(r?.reason||'texture-update')}
-  save(modelKind(e.geometry));refreshParts();
+  const expected=b.actorGeometry?.(e.id);save(modelKind(e.geometry),e.id,expected);refreshParts();
   say(all?'Pintakuvio tallennettu kaikkiin saman materiaalin osiin.':'Pintakuvio tallennettu valittuun osaan.',all?'Texture saved to all parts using this material.':'Texture saved to the selected part.');
  }catch(err){say('Tekstuuria ei voitu tallentaa: '+err.message,'Could not save texture: '+err.message,true)}
 }
