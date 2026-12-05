@@ -28,7 +28,7 @@ function refreshParts(){
  const old=part.value;
  options(part,e.geometry.map(p=>({value:p.sourceId,label:(p.jointName||p.name||'Osa')+' · '+(p.material||'')})),old);
  const p=e.geometry.find(x=>x.sourceId===part.value);
- if(p){bridge().selectActor?.(e.id);pattern.value=p.texture?.pattern||'none';scale.value=String(p.texture?.scale??4);intensity.value=String(Math.round((p.texture?.intensity??.55)*100));rotation.value=String(p.texture?.rotation??0);tint.value=p.texture?.tint||'#ffffff';}
+ if(p){bridge().selectActor?.(e.id);pattern.value=p.texture?.pattern||(p.material?.startsWith('snake-')?'scales':p.material?.includes('fur')?'fur':'none');scale.value=String(p.texture?.scale??4);intensity.value=String(Math.round((p.texture?.intensity??.55)*100));rotation.value=String(p.texture?.rotation??0);tint.value=p.texture?.tint||'#ffffff';}
 }
 function save(kind){
  const api=kind==='rabbit'?window.AstralRabbitCharacterD16ZR:kind==='fox'?window.AstralFoxCharacterD16ZS:window.AstralSnakeCharacterD17SA;
