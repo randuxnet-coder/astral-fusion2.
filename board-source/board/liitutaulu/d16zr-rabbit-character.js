@@ -3,6 +3,7 @@
 if(window.AstralRabbitCharacterD16ZR)return;
 const KEY='astral.character.library.rabbit.v1',tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
 const active=()=>document.body.id==='astral-3d-active'&&!!window.AstralBoard3D?.getStatus?.().active;
+async function ensureActive(){const api=window.AstralBoard3D;if(api?.getStatus?.().active)return true;try{if(typeof api?.activate==='function')await api.activate();else document.getElementById('board-3d-toggle')?.click()}catch(_){}return !!window.AstralBoard3D?.getStatus?.().active}
 let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[],rotationInputs=[];
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x?.schema==='astral.character.library.rabbit.v1'&&Array.isArray(x.strokes)?x:null}catch(_){return null}}
 function note(fi,en,bad=false){if(status){status.textContent=tr(fi,en);status.dataset.error=bad?'true':'false'}}
@@ -29,7 +30,7 @@ async function sourceStrokes(){
  const mod=await loading;return mod.toLiitutauluStrokes();
 }
 async function addRabbit(){
- if(!active())return{ok:false,reason:'open-3d'};
+ if(!await ensureActive())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
  try{
   const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
