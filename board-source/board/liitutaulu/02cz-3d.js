@@ -2175,6 +2175,36 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   return Math.max(.006,Math.min(.035,Number(item.width)||.008));
  }
  let skinPolygons=[];
+ function d17mTextureColor(face,point,base){
+  const t=face?.astralCharacterTexture;if(!t||t.pattern==='none')return base;
+  const v=face.v||[],a=v[0]||point,b=v[1]||point,d=v[2]||point;
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
+  const nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx);
+  const u=nx>=ny&&nx>=nz?point[1]:point[0],w=nx>=ny&&nx>=nz?point[2]:point[1];
+  const angle=t.rotation*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle),scale=t.scale*7;
+  const X=(u*cs-w*sn)*scale,Y=(u*sn+w*cs)*scale,fx=X-Math.floor(X),fy=Y-Math.floor(Y),ix=Math.floor(X),iy=Math.floor(Y);
+  const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+  let pattern=.5;
+  if(t.pattern==='fur')pattern=.72+.28*(.5+.5*Math.sin(Y*5+Math.sin(X*2.2)*1.7));
+  else if(t.pattern==='scales'){const diamond=Math.abs(fx-.5)+Math.abs(fy-.5);pattern=diamond>.43?.58:.88+.12*hash(ix,iy)}
+  else if(t.pattern==='stripes')pattern=.62+.38*(.5+.5*Math.sin(X*2.4));
+  else if(t.pattern==='spots'){const dx=fx-.5,dy=fy-.5;pattern=dx*dx+dy*dy<.075?.58:.96}
+  else if(t.pattern==='dots')pattern=hash(ix,iy)>.78?.58:.98;
+  else if(t.pattern==='checker')pattern=((ix+iy)&1)?.68:1;
+  else if(t.pattern==='fabric')pattern=.76+.24*(Math.sin(X*8)*Math.sin(Y*8)>0?1:.45);
+  else if(t.pattern==='wood')pattern=.72+.28*(.5+.5*Math.sin(Math.hypot(X,Y*.34)*2.1));
+  else if(t.pattern==='stone')pattern=.72+.28*hash(Math.floor(X*2),Math.floor(Y*2));
+  else if(t.pattern==='noise')pattern=.72+.28*hash(Math.floor(X*5),Math.floor(Y*5));
+  const amount=t.intensity,shade=1+(pattern-1)*amount;
+  let color=base.map(x=>Math.max(0,Math.min(1,x*shade)));
+  if(t.tint){const tint=[1,3,5].map(i=>parseInt(t.tint.slice(i-1,i+1),16)/255);color=color.map((x,i)=>x*(1-amount*.22)+tint[i]*amount*.22)}
+  return color;
+ }
+ function d17mTextureFaceColor(face,points,base){
+  if(!face?.astralCharacterTexture)return base;
+  const colors=points.map(point=>d17mTextureColor(face,point,base));
+  return base.map((_,i)=>colors.reduce((sum,c)=>sum+c[i],0)/Math.max(1,colors.length));
+ }
  // D17P: stable implicit line topology cache. Stores no points, materials or actor copies.
  const d17pEdgesById=new Map(),d17pEdgesByObject=new WeakMap(),d17pColorCache=new Map();
  function d17pImplicitEdges(item){
@@ -2201,13 +2231,22 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
  // D17M: Cache triangulation for the house's static material geometry only.
  // Edits automatically invalidate by rechecking every XYZ point and material.
  const d17mHouseTriCache=new Map();
+ function d17mTextureFaces(item,faces){
+  if(!item||!['astral-rabbit-01','astral-fox-01','astral-snake-01'].includes(item.libraryModel))return faces;
+  const spec=item.texture&&typeof item.texture==='object'?item.texture:{};
+  const pattern=['none','fur','scales','stripes','spots','dots','checker','fabric','wood','stone','noise'].includes(spec.pattern)?spec.pattern:'none';
+  if(pattern==='none')return faces;
+  const texture={pattern,scale:Number.isFinite(spec.scale)?Math.max(.5,Math.min(16,spec.scale)):4,intensity:Number.isFinite(spec.intensity)?Math.max(0,Math.min(1,spec.intensity)):.55,rotation:Number.isFinite(spec.rotation)?Math.max(-180,Math.min(180,spec.rotation)):0,tint:/^#[0-9a-f]{6}$/i.test(spec.tint||'')?spec.tint:null};
+  for(const face of faces)face.astralCharacterTexture=texture;
+  return faces;
+ }
  function d17mTriangles(item){
   if(!item.skin)return [];
   const glass=item.ufoGroup==='glass';
   const group=String(item.actorName||'');
   const stillHouse=/^(Taikurin talo · pintamateriaalit|Wizard house · materials) [12]$/.test(group);
   if(!stillHouse){
-   const faces=window.AstralSkin.polygons(item);
+   const faces=d17mTextureFaces(item,window.AstralSkin.polygons(item));
    if(glass)for(const face of faces)face.a=.32;
    return faces;
   }
@@ -2221,7 +2260,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    if(!prev||pt[0]!==prev[0]||pt[1]!==prev[1]||pt[2]!==prev[2]){matching=false;break;}
   }
   if(matching)return old.faces;
-  const faces=window.AstralSkin.polygons(item);
+  const faces=d17mTextureFaces(item,window.AstralSkin.polygons(item));
   if(d17mHouseTriCache.size>250)d17mHouseTriCache.clear();
   d17mHouseTriCache.set(key,{count:n,color:item.color,skin:item.skin?.kind,
    points:points.map(q=>q.slice()),faces});
@@ -2331,9 +2370,10 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    const a=face.v[0],r=c[0],g=c[1],b=c[2];
    for(let i=1;i<face.v.length-1;i++){
     const q=face.v[i],e=face.v[i+1];
-    v(a[0],a[1],a[2],r,g,b,opacity);
-    v(q[0],q[1],q[2],r,g,b,opacity);
-    v(e[0],e[1],e[2],r,g,b,opacity);
+    const ca=d17mTextureColor(face,a,c),cq=d17mTextureColor(face,q,c),ce=d17mTextureColor(face,e,c);
+    v(a[0],a[1],a[2],ca[0],ca[1],ca[2],opacity);
+    v(q[0],q[1],q[2],cq[0],cq[1],cq[2],opacity);
+    v(e[0],e[1],e[2],ce[0],ce[1],ce[2],opacity);
    }
   }
   const floats=new Float32Array(data);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,floats,gl.STATIC_DRAW);count=data.length/7;
@@ -2379,8 +2419,8 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    for(const face of skinPolygons){
     const points=face.v.map(project);
     if(points.some(p=>p[2]>=3.59))continue;
-    visible.push({points,color:window.AstralDayNightD14I?.shade?.(face)||face.c,
-      depth:points.reduce((sum,p)=>sum+p[2],0)/points.length});
+    const base=window.AstralDayNightD14I?.shade?.(face)||face.c;
+    visible.push({points,color:d17mTextureFaceColor(face,face.v,base),depth:points.reduce((sum,p)=>sum+p[2],0)/points.length});
    }
    visible.sort((a,b)=>a.depth-b.depth);
    for(const face of visible){
@@ -3606,7 +3646,7 @@ window.addEventListener('DOMContentLoaded',()=>{
         color:typeof p.color==='string'?p.color:'#e8dcc8',actorName:String(p.actorName||e.name).slice(0,80),
         sourceId:typeof p.sourceId==='string'?p.sourceId:'',sourceCharacterId:typeof p.sourceCharacterId==='string'?p.sourceCharacterId:'',libraryModel:typeof p.libraryModel==='string'?p.libraryModel:'',
         jointName:typeof p.jointName==='string'?p.jointName:'',parentJoint:typeof p.parentJoint==='string'?p.parentJoint:null,
-        material:typeof p.material==='string'?p.material:'rabbit-fur',editable:true};
+        material:typeof p.material==='string'?p.material:'rabbit-fur',texture:p.texture&&typeof p.texture==='object'?JSON.parse(JSON.stringify(p.texture)):null,editable:true};
     });
   }
   // D16ZR: safe, undoable edits to one shared rabbit body part.
@@ -3622,6 +3662,13 @@ window.addEventListener('DOMContentLoaded',()=>{
     const materialColors={'rabbit-fur':'#e8dcc8','rabbit-cream':'#fff0dc','rabbit-pink':'#e87991','rabbit-dark':'#302a29','rabbit-white':'#ffffff','fox-fur':'#d96b24','fox-cream':'#f5e4c8','fox-white':'#fffaf0','fox-dark':'#302723','fox-pink':'#d98791','fox-black':'#17191d','snake-scales':'#398c58','snake-light':'#70b978','snake-head':'#438e5b','snake-eye':'#20272a','snake-white':'#ffffff','snake-tongue':'#dc6475'};
     const material=typeof patch.material==='string'?patch.material:part.material;
     if(!Object.prototype.hasOwnProperty.call(materialColors,material))return{ok:false,reason:'material'};
+    let texture=part.texture||null;
+    if(Object.prototype.hasOwnProperty.call(patch,'texture')){
+      const t=patch.texture;
+      if(t===null)texture=null;
+      else if(!t||typeof t!=='object'||!['none','fur','scales','stripes','spots','dots','checker','fabric','wood','stone','noise'].includes(t.pattern)||!Number.isFinite(t.scale)||t.scale<.5||t.scale>16||!Number.isFinite(t.intensity)||t.intensity<0||t.intensity>1||!Number.isFinite(t.rotation)||t.rotation< -180||t.rotation>180||!(t.tint===null||/^#[0-9a-f]{6}$/i.test(t.tint)))return{ok:false,reason:'texture'};
+      else texture={pattern:t.pattern,scale:t.scale,intensity:t.intensity,rotation:t.rotation,tint:t.tint};
+    }
     remember();
     const centerPoint=center(part.points),radians=rotation.map(v=>v*Math.PI/180);
     part.points=part.points.map(p=>{
@@ -3631,10 +3678,10 @@ window.addEventListener('DOMContentLoaded',()=>{
       nextX=x*Math.cos(radians[2])-y*Math.sin(radians[2]);nextY=x*Math.sin(radians[2])+y*Math.cos(radians[2]);x=nextX;y=nextY;
       return [+(centerPoint[0]+x+offset[0]).toFixed(8),+(centerPoint[1]+y+offset[1]).toFixed(8),+(centerPoint[2]+z+offset[2]).toFixed(8)];
     });
-    part.material=material;part.color=materialColors[material];
+    part.material=material;part.color=materialColors[material];part.texture=texture;
     if(part.shape==='sphere'&&window.AstralSkin?.fit)part.skin=window.AstralSkin.fit(part,'solid');
     changed();
-    return{ok:true,joint:part.jointName||part.name,material:part.material,scale:factor,offset,rotation};
+    return{ok:true,joint:part.jointName||part.name,material:part.material,texture:part.texture||null,scale:factor,offset,rotation};
   }
   function selectActor(id){
     const entity=resolve(id);
