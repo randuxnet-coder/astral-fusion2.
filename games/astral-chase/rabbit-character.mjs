@@ -81,12 +81,23 @@ export function toGameRabbitParts(packet){
   const c=lo.map((v,i)=>(v+hi[i])/2);
   const radii=lo.map((v,i)=>Math.max((hi[i]-v)*.5*scale,.012));
   const color=typeof s.color==="string"?s.color:"#e8dcc8";
-  return {name:s.jointName||s.name||"osa",position:[(c[0]-center[0])*scale,(c[1]-min[1])*scale+.08,-(c[2]-center[2])*scale],scale:radii,color};
+  return {
+   name:s.jointName||s.name||"osa",
+   jointName:s.jointName||null,
+   parentJoint:s.parentJoint||null,
+   sourceCharacterId:s.sourceCharacterId||s.sourceId||null,
+   libraryModel:s.libraryModel||RABBIT_CHARACTER_ID,
+   material:s.material||"rabbit-fur",
+   editable:s.editable!==false,
+   position:[(c[0]-center[0])*scale,(c[1]-min[1])*scale+.08,-(c[2]-center[2])*scale],
+   scale:radii,color
+  };
  });
 }
-export function readEditedRabbitParts(storage=globalThis.localStorage){
+export function readEditedRabbitParts(storage){
  try{
-  const raw=storage?.getItem?.(RABBIT_LIBRARY_KEY);if(!raw)return [];
+  const source=storage??globalThis.localStorage;
+  const raw=source?.getItem?.(RABBIT_LIBRARY_KEY);if(!raw)return [];
   return toGameRabbitParts(JSON.parse(raw));
  }catch(_){return []}
 }
