@@ -10,6 +10,18 @@ export function buildFoxRig(state={}){
  const bodyBob=moving?Math.abs(Math.sin(gait*2))* (running?.045:.018):0;
  const tail= moving?Math.sin(gait*.7)* (running?.30:.20):Math.sin(phase*.35)*.08;
  const headBob=moving?Math.sin(gait*2+.4)*(running?.025:.012):0;
+ const expressions={
+  neutral:{earL:-.10,earR:.10,headRoll:0,jaw:0,tailLift:.15,mouth:0},
+  alert:{earL:-.02,earR:.02,headRoll:0,jaw:-.015,tailLift:.30,mouth:.01},
+  curious:{earL:-.34,earR:.16,headRoll:-.12,jaw:0,tailLift:.12,mouth:0},
+  happy:{earL:-.18,earR:.18,headRoll:0,jaw:-.10,tailLift:.38,mouth:.035},
+  cautious:{earL:.34,earR:-.34,headRoll:.04,jaw:0,tailLift:-.20,mouth:-.02}
+ };
+ const expression=expressions[state.expression]||expressions.neutral;
+ const gaze=Array.isArray(state.gaze)?state.gaze:[0,0];
+ const gazeX=Math.max(-.35,Math.min(.35,Number.isFinite(gaze[0])?gaze[0]:0));
+ const gazeY=Math.max(-.25,Math.min(.25,Number.isFinite(gaze[1])?gaze[1]:0));
+ const tailLift=expression.tailLift;
  add(bones,"root",null,[0,bodyBob,0],[0,0,0],[1,1,1],"fox","none");
  add(bones,"pelvis","root",[0,.90,.48],[0,0,0],[.32,.30,.34]);
  add(bones,"spine_lower","pelvis",[0,.02,-.22],[moving?Math.sin(gait*2)*.025:0,0,0],[.31,.27,.39]);
@@ -17,22 +29,24 @@ export function buildFoxRig(state={}){
  add(bones,"chest","spine_mid",[0,.02,-.30],[moving?Math.sin(gait*2+1)*.025:0,0,0],[.34,.32,.30]);
  add(bones,"chest_ruff","chest",[0,-.055,-.105],[.10,0,0],[.245,.255,.135],"cream");
  add(bones,"neck","chest",[0,.12,-.22],[.16+headBob,0,0],[.22,.25,.25]);
- add(bones,"head","neck",[0,.16,-.17],[headBob,0,0],[.285,.25,.30]);
+ add(bones,"head","neck",[0,.16,-.17],[headBob,0,expression.headRoll],[.285,.25,.30]);
  add(bones,"muzzle_upper","head",[0,-.045,-.30],[.04,0,0],[.155,.115,.31],"cream");
- add(bones,"muzzle_lower","head",[0,-.13,-.27],[0,0,0],[.13,.055,.23],"cream");
+ add(bones,"muzzle_lower","head",[0,-.13,-.27],[expression.jaw,0,0],[.13,.055,.23],"cream");
  add(bones,"nose","muzzle_upper",[0,.015,-.29],[0,0,0],[.065,.05,.07],"dark");
+ add(bones,"mouth_left","muzzle_upper",[-.065,-.095,-.22],[0,0,-expression.mouth],[.055,.012,.018],"dark");
+ add(bones,"mouth_right","muzzle_upper",[.065,-.095,-.22],[0,0,expression.mouth],[.055,.012,.018],"dark");
  add(bones,"cheek_left","head",[-.18,-.075,-.12],[0,0,-.08],[.12,.10,.14],"cream");
  add(bones,"cheek_right","head",[.18,-.075,-.12],[0,0,.08],[.12,.10,.14],"cream");
- add(bones,"eye_left","head",[-.235,.055,-.20],[0,0,0],[.035,.045,.03],"black");
- add(bones,"eye_right","head",[.235,.055,-.20],[0,0,0],[.035,.045,.03],"black");
- add(bones,"eye_glint_left","head",[-.246,.073,-.224],[0,0,0],[.012,.013,.01],"white");
- add(bones,"eye_glint_right","head",[.224,.073,-.224],[0,0,0],[.012,.013,.01],"white");
- add(bones,"ear_left","head",[-.17,.23,.015],[0,0,-.10+(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
- add(bones,"ear_right","head",[.17,.23,.015],[0,0,.10-(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
+ add(bones,"eye_left","head",[-.235,.055,-.20],[gazeY,gazeX,0],[.035,.045,.03],"black");
+ add(bones,"eye_right","head",[.235,.055,-.20],[gazeY,gazeX,0],[.035,.045,.03],"black");
+ add(bones,"eye_glint_left","head",[-.246+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,.013,.01],"white");
+ add(bones,"eye_glint_right","head",[.224+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,.013,.01],"white");
+ add(bones,"ear_left","head",[-.17,.23,.015],[0,0,expression.earL+(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
+ add(bones,"ear_right","head",[.17,.23,.015],[0,0,expression.earR-(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
  add(bones,"ear_inner_left","ear_left",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
  add(bones,"ear_inner_right","ear_right",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
- add(bones,"tail_base","pelvis",[0,.10,.31],[.15,0,tail],[.20,.20,.27],"fox");
- add(bones,"tail_mid","tail_base",[0,.02,.34],[.10,0,tail*.7],[.19,.19,.38],"cream");
+ add(bones,"tail_base","pelvis",[0,.10,.31],[tailLift,0,tail],[.20,.20,.27],"fox");
+ add(bones,"tail_mid","tail_base",[0,.02,.34],[tailLift*.55,0,tail*.7],[.19,.19,.38],"cream");
  add(bones,"tail_tip","tail_mid",[0,.02,.39],[.04,0,tail*.4],[.16,.16,.28],"white");
  add(bones,"tail_tuft_left","tail_tip",[-.085,0,.005],[0,0,-.18],[.105,.12,.17],"white");
  add(bones,"tail_tuft_right","tail_tip",[.085,0,.005],[0,0,.18],[.105,.12,.17],"white");
