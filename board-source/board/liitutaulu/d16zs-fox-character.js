@@ -59,8 +59,8 @@ function saveSelected(){
 function install(){
  if(panel)return true;const quick=document.getElementById('astral-d16z-model-quick');if(!quick)return false;
  panel=document.createElement('details');panel.id='astral-d16zs-fox-library';panel.style.cssText='border-top:1px solid #718477;margin-top:8px;padding:7px 0';
- const summary=document.createElement('summary');summary.textContent=tr('🐇 Kettu · hahmokirjasto','🐇 Fox · character library');summary.style.cssText='cursor:pointer;font-weight:600;padding:5px';panel.append(summary);
- const help=document.createElement('p');help.textContent=tr('Sama ketun luuranko palvelee peliä ja Liitutaulua. Lisää kettu muokattavaksi tai tallenna valitun ketun muutokset hahmokirjastoon.','The same fox rig serves the game and the 3D desk. Add an editable fox or save changes to the character library.');help.style.cssText='font-size:12px;margin:6px 0';panel.append(help);
+ const summary=document.createElement('summary');summary.textContent=tr('🦊 Kettu · hahmokirjasto','🐇 Fox · character library');summary.style.cssText='cursor:pointer;font-weight:600;padding:5px';panel.append(summary);
+ const help=document.createElement('p');help.textContent=tr('Ketulla on oma nivelöity luuranko ja erillinen hahmokirjaston tallennus. Lisää kettu 3D-työpöydälle ja muokkaa sen osia yksitellen.','The fox has its own articulated skeleton and separate character-library save. Add it to the 3D desk and edit its parts individually.');help.style.cssText='font-size:12px;margin:6px 0';panel.append(help);
  const editBox=document.createElement('div');editBox.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:7px;border:1px solid #718477;border-radius:8px';
  const partLabel=document.createElement('label');partLabel.textContent=tr('Muokattava ruumiinosa','Body part');partLabel.style.cssText='font-size:11px;display:grid;gap:3px';
  partSelect=document.createElement('select');partSelect.style.cssText='min-width:0;width:100%;padding:6px;border-radius:6px';partLabel.append(partSelect);editBox.append(partLabel);
@@ -84,7 +84,7 @@ function install(){
  });
  const row=document.createElement('div');row.className='astral-d16z-actions';
  const add=document.createElement('button');add.type='button';add.textContent=tr('Lisää kettu työpöydälle','Add fox to desk');add.addEventListener('click',addFox);
- const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna ja päivitä kettupeliin','Save and update fox game');saveButton.addEventListener('click',saveSelected);
+ const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna kettu hahmokirjastoon','Save fox to character library');saveButton.addEventListener('click',saveSelected);
  row.append(add,saveButton);panel.append(editBox,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
  const existing=read();note(existing?'Hahmokirjastossa on tallennettu kettumalli.':'Kettumalli lisätään hahmokirjastoon ensimmäisellä käyttökerralla.','A fox model is saved in the character library.');quick.append(panel);return true;
 }
