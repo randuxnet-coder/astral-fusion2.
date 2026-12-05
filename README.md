@@ -18,7 +18,7 @@ Tässä haarassa on GIT04-palautuksen 466 alkuperäistä tiedostoa varsinaisessa
 ### Kettu: oma hahmo ja erillinen kirjasto
 - Ketulla on oma luuranko, kävely-/juoksurytmi ja Liitutaulu-vienti: `games/astral-chase/fox-rig.mjs` ja `fox-character.mjs`.
 - Liitutaulun kettu-editori käyttää omaa avainta `astral.character.library.fox.v1`; pupun tallennus ei korvaudu ketun tallennuksella eikä päinvastoin.
-- Ketun osien valinta, XYZ-siirto, koon muutos ja materiaalin vaihto käyttävät yhteistä 3D-osamuokkausrajapintaa. Ketun pelihahmoksi kytkentää ei ole vielä toteutettu: tällä hetkellä kettu on Liitutaulun hahmokirjastossa, ei pupupelin pelattava hahmo.
+- Ketun osien valinta, XYZ-siirto, XYZ-kierto (asteina), koon muutos ja materiaalin vaihto käyttävät yhteistä 3D-osamuokkausrajapintaa. Kierto tehdään oikeille 3D-pisteille osan keskipisteen ympäri. Ketun pelihahmoksi kytkentää ei ole vielä toteutettu: tällä hetkellä kettu on Liitutaulun hahmokirjastossa, ei pupupelin pelattava hahmo.
 
 ### Varmennus ja avoimet kohdat
 - GitHub Actions -ajo `47557659843` läpäisi 17 tarkistusta (sekä saman commitin push-ajo `47557652782`) (mm. pupun ja ketun hahmomoduulit, Liitutaulun sillat, geometriamuunnos ja staattinen pupupelin julkaisu). Tämä on lähdekoodi-/CI-varmennus, ei käyttöliittymän visuaalinen hyväksyntä.
