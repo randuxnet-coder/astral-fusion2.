@@ -73,7 +73,8 @@ function geometry(data,label){
   const edges=s.edges??s.points.slice(1).map((_,j)=>[j,j+1]);
   if(!Array.isArray(edges)||edges.length>6000||!edges.every(e=>Array.isArray(e)&&e.length===2&&e.every(j=>Number.isInteger(j)&&j>=0&&j<s.points.length)))throw Error('edges');
   return {name:String(s.name||label).slice(0,80),actorName:label,sourceId:group+'-'+i,_n3:group,shape:s.shape==='sphere'?'sphere':'line',
-   points:s.points.map(p=>p.slice()),edges:edges.map(e=>e.slice()),width:.003,color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#cfdec9'};
+   points:s.points.map(p=>p.slice()),edges:edges.map(e=>e.slice()),width:.003,color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#cfdec9',
+   ...(s.pupuBody03===1&&window.AstralPupuTexture07?.mapPart?{pupuTexture07:window.AstralPupuTexture07.mapPart(s)?.pupuTexture07}: {})};
  });
 }
 function orbit(point,center,time,motion){
