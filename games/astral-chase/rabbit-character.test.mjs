@@ -42,6 +42,14 @@ for(let i=0;i<native.length;i++){
 }
 const secondImport=cityContext.window.AstralCity.geometry(native,character.name);
 for(let i=0;i<secondImport.length;i++)assert.equal(secondImport[i].sourceCharacterId,strokes[i].sourceId,"re-import must preserve original joint id");
+const storage=new Map([["astral.character.library.rabbit.v1",JSON.stringify({schema:RABBIT_CHARACTER_SCHEMA,id:RABBIT_CHARACTER_ID,strokes})]]);
+const libraryContext={window:{},document:{readyState:"loading",addEventListener(){}},
+ localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+ console,URL,Blob,setTimeout(){}};
+vm.runInNewContext(fs.readFileSync("board-source/board/liitutaulu/d16zk-project-library.js","utf8"),libraryContext);
+const projectLibrary=libraryContext.window.AstralProjectLibraryD16ZK;
+assert.ok(projectLibrary.keys().includes("astral.character.library.rabbit.v1"),"Astral project snapshots must include the rabbit character library");
+assert.equal(JSON.parse(projectLibrary.snapshot()["astral.character.library.rabbit.v1"]).id,RABBIT_CHARACTER_ID,"saved rabbit must survive project snapshot and restore/export");
 const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
 assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
 console.log("Astral shared rabbit character tests passed");
