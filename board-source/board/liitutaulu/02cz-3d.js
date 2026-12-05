@@ -2208,8 +2208,9 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   const stillHouse=/^(Taikurin talo · pintamateriaalit|Wizard house · materials) [12]$/.test(group);
   if(!stillHouse){
    const faces=window.AstralSkin.polygons(item);
-   if(glass)for(const face of faces)face.a=.32;
-   return faces;
+   const mapped=window.AstralPupuTexture07?.attachFaces?.(item,faces)||faces;
+   if(glass)for(const face of mapped)face.a=.32;
+   return mapped;
   }
   const key=item.sourceId||group+':'+item.name;
   const points=item.points;
