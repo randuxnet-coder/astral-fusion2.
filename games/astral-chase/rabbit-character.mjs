@@ -128,22 +128,47 @@ export function buildGameRabbitRig(state={},parts=[]){
  const animated=buildRabbitRig(state);
  if(!Array.isArray(parts)||!parts.length)return animated;
  const rest=buildRabbitRig({tick:0,player:{facing:"right",jumping:false}});
- const restWorld=new Map();
+ const originalWorld=new Map(),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
  for(const bone of rest){
   const local=composeRabbitTransform(bone.transform);
-  const parent=bone.parent?restWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  restWorld.set(bone.name,multiply(parent,local));
+  const parent=bone.parent?originalWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  const matrix=multiply(parent,local);originalWorld.set(bone.name,matrix);
+  if(bone.shape==="none")continue;
+  for(const p of ellipsoidLines(matrix).points)for(let axis=0;axis<3;axis++){
+   bounds.min[axis]=Math.min(bounds.min[axis],p[axis]);
+   bounds.max[axis]=Math.max(bounds.max[axis],p[axis]);
+  }
+ }
+ const modelScale=1.55/Math.max(bounds.max[1]-bounds.min[1],.001);
+ const centerX=(bounds.min[0]+bounds.max[0])/2,centerZ=(bounds.min[2]+bounds.max[2])/2;
+ const rootTransform={
+  position:[-centerX*modelScale,.08-bounds.min[1]*modelScale+((animated[0]?.transform.position?.[1])||0)*modelScale,centerZ*modelScale],
+  rotation:animated[0]?.transform.rotation||[0,0,0],
+  scale:[modelScale,modelScale,-modelScale]
+ };
+ const normalizedRestWorld=new Map();
+ for(const bone of rest){
+  const transform=bone.parent?bone.transform:rootTransform;
+  const local=composeRabbitTransform(transform);
+  const parent=bone.parent?normalizedRestWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  normalizedRestWorld.set(bone.name,multiply(parent,local));
  }
  const byJoint=new Map(parts.filter(p=>p&&typeof p.jointName==="string").map(p=>[p.jointName,p]));
  const currentWorld=new Map(),out=[];
  for(const bone of animated){
   const edited=byJoint.get(bone.name);
-  let transform=bone.transform;
+  let transform=bone.parent?bone.transform:rootTransform;
   if(edited&&edited.position?.length===3&&edited.scale?.length===3){
-   const parentRest=bone.parent?restWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+   const parentRest=bone.parent?normalizedRestWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
    const inverse=parentRest&&invertAffine(parentRest);
    const localPosition=inverse?transformPosition(inverse,edited.position):bone.transform.position;
-   transform={...bone.transform,position:localPosition,scale:edited.scale};
+   const baseMatrix=normalizedRestWorld.get(bone.name);
+   const basePoints=baseMatrix?ellipsoidLines(baseMatrix).points:[];
+   const baseMin=[0,1,2].map(i=>Math.min(...basePoints.map(p=>p[i])));
+   const baseMax=[0,1,2].map(i=>Math.max(...basePoints.map(p=>p[i])));
+   const baseRadii=baseMin.map((v,i)=>Math.max((baseMax[i]-v)*.5,.001));
+   const scale=bone.transform.scale.map((v,i)=>v*Math.max(.05,Math.min(10,edited.scale[i]/baseRadii[i])));
+   transform={...transform,position:localPosition,scale};
   }
   const next={...bone,transform};
   const local=composeRabbitTransform(transform);
