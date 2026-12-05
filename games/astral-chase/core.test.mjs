@@ -35,7 +35,7 @@ assert.equal(waiting.snake.status,"eaten","snake must remain absent during its r
 const returned=stepGame(waiting);
 assert.equal(returned.snake.status,"active","snake must return after the fixed delay");
 assert.deepEqual(returned.snake.pos,[1,1],"snake must respawn at the carrot garden start");
-assert.ok(returned.events.some(e=>e.type==="snake-respawned"));
+assert.ok(returned.events.some(e=>e.type==="snake-respawned"));\nassert.ok(returned.snake.protectedUntil>returned.tick,"fox must not immediately eat the returning snake again");
 let departing=returned;
 for(let i=0;i<8;i++)departing=stepGame(departing);
 assert.deepEqual(departing.snake.pos,[1,2],"respawned snake must set off along its garden route");
