@@ -2208,7 +2208,22 @@ patch('xyz-skin.js',[
 ]);
 {
  const file=dir+'02cz-3d.js';let source=fs.readFileSync(file,'utf8');
- const replace=(a,b)=>{assert.equal(source.split(a).length,2,'RIG01d2 '+a);source=source.replace(a,()=>b);};
+ const replace=(a,b)=>{
+  const count=source.split(a).length-1;
+  if(count===1){source=source.replace(a,()=>b);return;}
+  const legacy='precision mediump float;varying vec4 v_col;void main(){gl_FragColor=v_col;}';
+  assert.equal(a,legacy,'RIG01d2 unexpected replacement target');
+  assert.equal(count,0,'RIG01d2 duplicate shader target');
+  const marker="const fs=compile(gl.FRAGMENT_SHADER,'",start=source.indexOf(marker),end=source.indexOf("');",start);
+  assert.ok(start>=0&&end>start,'RIG01d2 native fragment shader');
+  let shader=source.slice(start+marker.length,end);
+  assert.ok(shader.startsWith('precision mediump float;')&&shader.includes('void main(){vec4 c=v_col;'),'RIG01d2 compatible native shader body');
+  shader=shader.replace('precision mediump float;','precision mediump float;uniform sampler2D u_puppetImage;uniform float u_puppetReady;');
+  shader=shader.replace('void main(){vec4 c=v_col;','void main(){if(v_col.b<0.0){vec3 paper=vec3(.816,.71,.55);vec3 rgb=paper;if(u_puppetReady>0.5){vec4 texel=texture2D(u_puppetImage,vec2(v_col.r,1.0-v_col.g));rgb=mix(texel.rgb,vec3(.81,.70,.53),.16);}gl_FragColor=vec4(rgb,1.0);}else{vec4 c=v_col;');
+  shader=shader.replace('gl_FragColor=c;}','gl_FragColor=c;}}');
+  assert.ok(shader.includes('u_puppetImage')&&shader.includes('v_pupu>0.5')&&shader.endsWith('}}'),'RIG01d2 combined puppet and rabbit shader');
+  source=source.slice(0,start+marker.length)+shader+source.slice(end);
+ };
  replace('let skinPolygons=[];',`let skinPolygons=[];
  const puppetTexture=(${puppetTextureRuntime.toString()})();window.AstralPuppetTexture01=puppetTexture;`);
  replace('precision mediump float;varying vec4 v_col;void main(){gl_FragColor=v_col;}','precision mediump float;varying vec4 v_col;uniform sampler2D u_puppetImage;uniform float u_puppetReady;void main(){if(v_col.b<0.0){vec3 paper=vec3(.816,.71,.55);vec3 rgb=paper;if(u_puppetReady>0.5){vec4 texel=texture2D(u_puppetImage,vec2(v_col.r,1.0-v_col.g));rgb=mix(texel.rgb,vec3(.81,.70,.53),.16);}gl_FragColor=vec4(rgb,1.0);}else gl_FragColor=v_col;}');
