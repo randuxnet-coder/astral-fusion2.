@@ -2195,7 +2195,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   image.onerror=()=>d17mImageCache.set(id,null);image.src=entry.dataUrl;return pending;
  }
  function d17mTextureColor(face,point,base){
-  const t=face?.astralCharacterTexture;if(!t||t.pattern==='none')return base;
+  const t=face?.astralCharacterTexture;if(!t||(t.pattern==='none'&&!face.astralCharacterImage))return base;
   const v=face.v||[],a=v[0]||point,b=v[1]||point,d=v[2]||point;
   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
   const nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx);
@@ -2261,10 +2261,10 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   if(!item||!['astral-rabbit-01','astral-fox-01','astral-snake-01'].includes(item.libraryModel))return faces;
   const spec=item.texture&&typeof item.texture==='object'?item.texture:{};
   const pattern=['none','fur','scales','stripes','spots','dots','checker','fabric','wood','stone','noise'].includes(spec.pattern)?spec.pattern:'none';
-  if(pattern==='none')return faces;
   const imageId=typeof spec.imageId==='string'&&/^[a-z0-9-]{5,48}$/.test(spec.imageId)?spec.imageId:null;
   const texture={pattern,scale:Number.isFinite(spec.scale)?Math.max(.5,Math.min(16,spec.scale)):4,intensity:Number.isFinite(spec.intensity)?Math.max(0,Math.min(1,spec.intensity)):.55,rotation:Number.isFinite(spec.rotation)?Math.max(-180,Math.min(180,spec.rotation)):0,tint:/^#[0-9a-f]{6}$/i.test(spec.tint||'')?spec.tint:null,imageId,imageScale:Number.isFinite(spec.imageScale)?Math.max(.25,Math.min(8,spec.imageScale)):1,imageOpacity:Number.isFinite(spec.imageOpacity)?Math.max(0,Math.min(1,spec.imageOpacity)):.85};
   const image=imageId?d17mLoadImage(imageId):null;
+  if(pattern==='none'&&!imageId)return faces;
   for(const face of faces){face.astralCharacterTexture=texture;if(image&&!image.loading)face.astralCharacterImage=image;}
   return faces;
  }
