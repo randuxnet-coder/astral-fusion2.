@@ -49,6 +49,7 @@ assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,cap
 assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)"),"rabbit torso must render as one merged skin mesh");
 const bodyMesh=buildRabbitBodyMesh(24);
 const topology=analyzeTriangleMesh(bodyMesh);
+console.log("Rabbit body topology:",topology);
 assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
 assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open boundary edges");
 assert.equal(topology.nonManifoldEdges,0,"the merged rabbit skin must not contain non-manifold edges");
