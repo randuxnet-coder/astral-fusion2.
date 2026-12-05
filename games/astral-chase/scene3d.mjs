@@ -18,10 +18,40 @@ const FRAG = `precision mediump float;
 uniform vec4 uColor;
 uniform sampler2D uTexture;
 uniform float uUseTexture;
+uniform float uPattern;
+uniform float uPatternScale;
+uniform float uPatternIntensity;
+uniform float uPatternRotation;
+uniform vec3 uPatternTint;
+uniform float uPatternTintEnabled;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vColor;
-void main(){ vec4 texel=texture2D(uTexture,vUv); vec3 n=normalize(vNormal); float light=.42+.58*max(dot(n,normalize(vec3(-.4,.8,.5))),0.0); gl_FragColor=vec4(uColor.rgb*vColor*mix(vec3(1.0),texel.rgb,uUseTexture)*light,uColor.a*mix(1.0,texel.a,uUseTexture)); }`;
+float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+ vec4 texel=texture2D(uTexture,vUv);
+ vec2 p=vUv*uPatternScale;
+ float cs=cos(uPatternRotation),sn=sin(uPatternRotation);
+ p=mat2(cs,-sn,sn,cs)*p;
+ vec2 cell=fract(p),grid=floor(p);
+ float shade=1.0;
+ if(uPattern<1.5) shade=.82+.18*(.5+.5*sin(p.y*18.0+sin(p.x*7.0)*1.5));
+ else if(uPattern<2.5){float d=abs(cell.x-.5)+abs(cell.y-.5);shade=d>.43?.62:.9+.1*hash21(grid);}
+ else if(uPattern<3.5)shade=.62+.38*(.5+.5*sin(p.x*6.0));
+ else if(uPattern<4.5){vec2 d=cell-.5;shade=dot(d,d)<.075?.62:.97;}
+ else if(uPattern<5.5)shade=hash21(grid)>.78?.62:.98;
+ else if(uPattern<6.5)shade=mod(grid.x+grid.y,2.0)<1.0?1.0:.68;
+ else if(uPattern<7.5)shade=.76+.24*(sin(p.x*18.0)*sin(p.y*18.0)>.0?1.0:.45);
+ else if(uPattern<8.5)shade=.72+.28*(.5+.5*sin(length(vec2(p.x,p.y*.34))*5.0));
+ else if(uPattern<9.5)shade=.72+.28*hash21(floor(p*2.0));
+ else if(uPattern<10.5)shade=.72+.28*hash21(floor(p*5.0));
+ vec3 base=uColor.rgb*vColor*mix(vec3(1.0),texel.rgb,uUseTexture);
+ base*=mix(1.0,shade,uPatternIntensity);
+ base=mix(base,base*uPatternTint,uPatternTintEnabled*uPatternIntensity*.22);
+ vec3 n=normalize(vNormal);
+ float light=.42+.58*max(dot(n,normalize(vec3(-.4,.8,.5))),0.0);
+ gl_FragColor=vec4(base*light,uColor.a*mix(1.0,texel.a,uUseTexture));
+}`;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -233,7 +263,7 @@ export function createScene3D(canvas){
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),colorAttrLoc=gl.getAttribLocation(program,"aColor"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
+  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),colorAttrLoc=gl.getAttribLocation(program,"aColor"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture"),patternLoc=gl.getUniformLocation(program,"uPattern"),patternScaleLoc=gl.getUniformLocation(program,"uPatternScale"),patternIntensityLoc=gl.getUniformLocation(program,"uPatternIntensity"),patternRotationLoc=gl.getUniformLocation(program,"uPatternRotation"),patternTintLoc=gl.getUniformLocation(program,"uPatternTint"),patternTintEnabledLoc=gl.getUniformLocation(program,"uPatternTintEnabled");
   const mesh=(data,uvs=null,normals=null,colors=null,indices=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);const cb=gl.createBuffer(),colorData=colors||new Float32Array(data.length).fill(1);gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.bufferData(gl.ARRAY_BUFFER,colorData,gl.STATIC_DRAW);const ib=indices?gl.createBuffer():null;if(ib){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)}return{buffer:b,uvBuffer:ub,normalBuffer:nb,colorBuffer:cb,indicesBuffer:ib,indexType:gl.UNSIGNED_SHORT,count:indices?indices.length:data.length/3}};
   const capsule=buildCapsuleVertices();
   const rabbitBody=buildRabbitBodyMesh();
@@ -258,9 +288,22 @@ export function createScene3D(canvas){
     const c00=e*i-f*h,c01=f*g-d*i,c02=d*h-e*g,c10=c*h-b*i,c11=a*i-c*g,c12=b*g-a*h,c20=b*f-c*e,c21=c*d-a*f,c22=a*e-b*d,det=a*c00+b*c01+c*c02||1;
     return new Float32Array([c00,c10,c20,c01,c11,c21,c02,c12,c22].map(v=>v/det));
   };
-  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.colorBuffer);gl.vertexAttribPointer(colorAttrLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);if(m.indicesBuffer){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indicesBuffer);gl.drawElements(gl.TRIANGLES,m.count,m.indexType,0)}else gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  const texturePatterns={none:0,fur:1,scales:2,stripes:3,spots:4,dots:5,checker:6,fabric:7,wood:8,stone:9,noise:10};
+  function foxTextureForJoint(jointName){
+    try{
+      const packet=JSON.parse(globalThis.localStorage?.getItem("astral.character.library.fox.v1")||"null");
+      if(packet?.schema!=="astral.character.library.fox.v1"||!Array.isArray(packet.strokes))return null;
+      const part=packet.strokes.find(item=>item?.jointName===jointName&&item?.libraryModel==="astral-fox-01");
+      const spec=part?.texture;
+      if(!spec||typeof spec!=="object")return null;
+      const layer=Array.isArray(spec.layers)?spec.layers[0]:spec;
+      if(!layer||typeof layer!=="object")return null;
+      return{pattern:texturePatterns[layer.pattern]??0,scale:clamp(Number(layer.scale)||4,.5,16),intensity:clamp(Number(layer.intensity??.55),0,1),rotation:(clamp(Number(layer.rotation)||0,-180,180))*Math.PI/180,tint:/^#[0-9a-f]{6}$/i.test(layer.tint||"")?[parseInt(layer.tint.slice(1,3),16)/255,parseInt(layer.tint.slice(3,5),16)/255,parseInt(layer.tint.slice(5,7),16)/255]:[1,1,1],tintEnabled:/^#[0-9a-f]{6}$/i.test(layer.tint||"")?1:0};
+    }catch(_){return null}
+  }
+  function bindAndDraw(kind,matrix,color,fur=false,textureSpec=null){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.colorBuffer);gl.vertexAttribPointer(colorAttrLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);const spec=textureSpec||null;gl.uniform1f(patternLoc,spec?spec.pattern:(fur?1:0));gl.uniform1f(patternScaleLoc,spec?.scale||4);gl.uniform1f(patternIntensityLoc,spec?.intensity??(fur?.28:0));gl.uniform1f(patternRotationLoc,spec?.rotation||0);gl.uniform3fv(patternTintLoc,spec?.tint||[1,1,1]);gl.uniform1f(patternTintEnabledLoc,spec?.tintEnabled||0);if(m.indicesBuffer){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indicesBuffer);gl.drawElements(gl.TRIANGLES,m.count,m.indexType,0)}else gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
-  function drawMatrix(kind,matrix,color,fur=false){bindAndDraw(kind,matrix,color,fur)}
+  function drawMatrix(kind,matrix,color,fur=false,textureSpec=null){bindAndDraw(kind,matrix,color,fur,textureSpec)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
   function render(state,levels){
     const l=levels[state.level];if(!l)return;
@@ -298,7 +341,7 @@ export function createScene3D(canvas){
         const parent=bone.parent?foxWorld.get(bone.parent):model(foxPoint[0],0,foxPoint[1],1,1,1);
         const matrix=multiply(parent,local);
         foxWorld.set(bone.name,matrix);
-        if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.fox,bone.color==="fox"||bone.color==="cream");
+        if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.fox,bone.color==="fox"||bone.color==="cream",foxTextureForJoint(bone.name));
       }
     }
     const q=point(state.player.pos,l),edited=readEditedRabbitParts();
