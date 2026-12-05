@@ -104,16 +104,26 @@ function rabbitJointWorld(rig){
  return world;
 }
 const RABBIT_SKIN_JOINTS=["pelvis","torso","chest","neck","head","shoulder_left","shoulder_right","upper_arm_left","upper_arm_right","hip_left","hip_right","thigh_left","thigh_right"];
-export function buildRabbitSkinDeformer(mesh,restRig){
- const restWorld=rabbitJointWorld(restRig),joints=RABBIT_SKIN_JOINTS.filter(name=>restWorld.has(name)).map(name=>({name,inverse:invertSkinMatrix(restWorld.get(name)),center:[restWorld.get(name)[12],restWorld.get(name)[13],restWorld.get(name)[14]]}));
+const RABBIT_SKIN_RADIUS={pelvis:.76,torso:.88,chest:.72,neck:.58,head:.58,shoulder_left:.48,shoulder_right:.48,upper_arm_left:.46,upper_arm_right:.46,hip_left:.48,hip_right:.48,thigh_left:.50,thigh_right:.50};
+export function buildRabbitSkinWeights(mesh,joints){
  const vertexCount=mesh.vertices.length/3,indices=new Uint8Array(vertexCount*4),weights=new Float32Array(vertexCount*4);
  for(let vertex=0;vertex<vertexCount;vertex++){
   const offset=vertex*3,p=[mesh.vertices[offset],mesh.vertices[offset+1],mesh.vertices[offset+2]];
-  const nearest=joints.map((joint,index)=>({index,d:Math.hypot(p[0]-joint.center[0],p[1]-joint.center[1],p[2]-joint.center[2])})).sort((a,b)=>a.d-b.d).slice(0,4);
-  const raw=nearest.map(item=>1/Math.pow(Math.max(item.d,.055),2.2)),sum=raw.reduce((a,b)=>a+b,0)||1;
-  for(let k=0;k<nearest.length;k++){indices[vertex*4+k]=nearest[k].index;weights[vertex*4+k]=raw[k]/sum}
+  const candidates=joints.map((joint,index)=>{
+   const d=Math.hypot(p[0]-joint.center[0],p[1]-joint.center[1],p[2]-joint.center[2]),radius=joint.radius||.5;
+   const falloff=Math.max(0,1-(d/radius)*(d/radius));
+   return{index,d,score:falloff*falloff/Math.pow(Math.max(d,.045),2.0)};
+  }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,4);
+  // A vertex outside every anatomical influence region still receives a stable nearest-joint fallback.
+  const selected=candidates.length?candidates:joints.map((joint,index)=>({index,d:Math.hypot(p[0]-joint.center[0],p[1]-joint.center[1],p[2]-joint.center[2]),score:0})).sort((a,b)=>a.d-b.d).slice(0,4);
+  const raw=selected.map(item=>item.score>0?item.score:1/Math.pow(Math.max(item.d,.055),2.2)),sum=raw.reduce((a,b)=>a+b,0)||1;
+  for(let k=0;k<selected.length;k++){indices[vertex*4+k]=selected[k].index;weights[vertex*4+k]=raw[k]/sum}
  }
- const baseNormals=mesh.normals,vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length),deltas=joints.map(()=>IDENTITY4()),normalDeltas=joints.map(()=>IDENTITY4()),result={vertices,uvs:mesh.uvs,normals};
+ return{indices,weights};
+}
+export function buildRabbitSkinDeformer(mesh,restRig){
+ const restWorld=rabbitJointWorld(restRig),joints=RABBIT_SKIN_JOINTS.filter(name=>restWorld.has(name)).map(name=>({name,inverse:invertSkinMatrix(restWorld.get(name)),center:[restWorld.get(name)[12],restWorld.get(name)[13],restWorld.get(name)[14]],radius:RABBIT_SKIN_RADIUS[name]||.5}));
+ const vertexCount=mesh.vertices.length/3,{indices,weights}=buildRabbitSkinWeights(mesh,joints);
  return currentRig=>{
   const currentWorld=rabbitJointWorld(currentRig);
   for(let j=0;j<joints.length;j++){deltas[j]=multiply(currentWorld.get(joints[j].name)||IDENTITY4(),joints[j].inverse);normalDeltas[j]=invertSkinMatrix(deltas[j]);}
