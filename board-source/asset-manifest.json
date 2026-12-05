@@ -519,8 +519,8 @@
   },
   {
     "file": "liitutaulu/pupu-body03.js",
-    "sha": "95a736b6aa206c6def8739a26537297c2e09221d",
-    "size": 9966
+    "sha": "e1a9bc25394bca1bc1e598e8811cd4c402810eca",
+    "size": 10085
   },
   {
     "file": "liitutaulu/pupu-material04.js",
@@ -536,5 +536,10 @@
     "file": "liitutaulu/pupu-skin06.js",
     "sha": "f6b9753cf859d5bc0b671b7bec5208e07c7dcfe7",
     "size": 7360
+  },
+  {
+    "file": "liitutaulu/pupu-texture07.js",
+    "sha": "e1c4bc0013d03a32baa198267807b1619833057d",
+    "size": 4055
   }
 ]
