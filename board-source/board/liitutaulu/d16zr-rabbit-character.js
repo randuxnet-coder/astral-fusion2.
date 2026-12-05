@@ -45,7 +45,7 @@ function refreshParts(){
  const bridge=window.AstralAnimationBridge;if(!partSelect||!currentActorId||!bridge?.actorGeometry)return;
  const geometry=bridge.actorGeometry(currentActorId)||[],previous=partSelect.value;partSelect.replaceChildren();
  for(const part of geometry){const option=document.createElement('option');option.value=part.sourceId;option.textContent=(part.jointName||part.name||'Osa')+' · '+(part.material||'');partSelect.append(option)}
- if(partSelect.options.length){partSelect.value=geometry.some(p=>p.sourceId===previous)?previous:partSelect.options[0].value;bridge.selectActor?.('stroke:'+partSelect.value)}
+ if(partSelect.options.length){partSelect.value=geometry.some(p=>p.sourceId===previous)?previous:partSelect.options[0].value;const chosen=geometry.find(p=>p.sourceId===partSelect.value);if(chosen&&materialSelect)materialSelect.value=chosen.material||'rabbit-fur';bridge.selectActor?.('stroke:'+partSelect.value)}
 }
 function saveSelected(){
  if(!active())return{ok:false,reason:'open-3d'};
@@ -73,7 +73,7 @@ function install(){
  const offsetBox=document.createElement('div');offsetBox.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:3px';
  for(const axis of ['X','Y','Z']){const label=document.createElement('label');label.textContent=axis;label.style.cssText='font-size:10px;display:grid;gap:2px';const input=document.createElement('input');input.type='number';input.min='-.3';input.max='.3';input.step='.01';input.value='0';input.style.cssText='width:100%;min-width:0;padding:4px';label.append(input);offsetInputs.push(input);offsetBox.append(label)}editBox.append(offsetBox);
  const apply=document.createElement('button');apply.type='button';apply.textContent=tr('Käytä osan muutoksia','Apply part changes');apply.style.cssText='grid-column:1/-1;min-height:36px';editBox.append(apply);
- partSelect.addEventListener('change',()=>{if(currentActorId&&partSelect.value)window.AstralAnimationBridge?.selectActor?.('stroke:'+partSelect.value)});
+ partSelect.addEventListener('change',()=>{if(currentActorId&&partSelect.value){const bridge=window.AstralAnimationBridge,part=bridge?.actorGeometry?.(currentActorId)?.find(p=>p.sourceId===partSelect.value);if(part&&materialSelect)materialSelect.value=part.material||'rabbit-fur';bridge?.selectActor?.('stroke:'+partSelect.value)}});
  apply.addEventListener('click',()=>{
   const bridge=window.AstralAnimationBridge;if(!currentActorId||!partSelect?.value||!bridge?.updateActorPart){note('Pupu ei ole työpöydällä. Lisää pupu ensin.','Rabbit is not on the desk. Add it first.',true);return}
   const offset=offsetInputs.map(input=>Number(input.value));
