@@ -575,6 +575,12 @@ def cube_command_trial(page, context):
                 edit.tap(timeout=10000)
             except Exception as exc:
                 click_error=str(exc)
+            # After a native dialog has just been cancelled, Playwright's
+            # touch tap can dispatch pointer/click events without reopening
+            # the menu in this emulated mobile context. Retry with a normal
+            # click before treating the B3 test as blocked by the menu.
+            if not open_button.is_visible():
+                edit.click(timeout=10000)
             after=page.evaluate("""() => {
               const trace=window.__astralMenuOpenTrace;
               const describe=e=>{
