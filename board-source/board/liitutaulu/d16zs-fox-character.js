@@ -51,7 +51,7 @@ function saveSelected(){
  if(!active())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge,selected=bridge?.selection?.();
  if(!selected||!(/kettu|fox/i.test(selected.name||''))){note('Valitse ensin kettu 3D-työpöydältä.','Select the fox on the 3D desk first.',true);return{ok:false,reason:'select-fox'}}
- const actorId=currentActorId&&bridge.resolve?.(currentActorId)?currentActorId:selected.id;
+ const actorId=selected.id;
  const geometry=bridge.actorGeometry?.(actorId);try{validateGeometry(geometry)}catch(e){note('Kettua ei tallennettu: osien tarkistus epäonnistui ('+String(e.message||e)+'). Edellinen tallennus säilyi.','Fox was not saved: part validation failed ('+String(e.message||e)+'). Previous save was preserved.',true);return{ok:false,reason:String(e.message||e)}}
  try{const old=read()||{};save({...old,schema:KEY,name:'Astralin kettu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:fox-updated',{detail:{version:2,parts:geometry.length}}));note('Kettu tallennettiin Liitutaulun omaan hahmokirjastoon. Pupun tallennus säilyy erillään.','Fox saved to the Liitutaulu character library. The rabbit save remains separate.');return{ok:true,parts:geometry.length,libraryUpdated:true}}
  catch(e){note('Tallennus ei onnistunut: '+String(e.message||e),'Save failed: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}
