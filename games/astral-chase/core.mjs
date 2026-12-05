@@ -17,7 +17,7 @@ function advanceSnake(s){
  if(next){snake.pos=[...next];snake.routeIndex++;}
  else{snake.routeIndex=0;snake.pos=[...SNAKE_GARDEN_START];}
 }
-function eatSnake(s){const snake=s.snake;if(!snake||snake.status!=="active"||s.level!=="surface"||!eq(s.fox.pos,snake.pos))return false;snake.status="eaten";snake.lastEatenAt=s.tick;snake.respawnAt=s.tick+SNAKE_RESPAWN_DELAY;emit(s,"fox-ate-snake",{respawnAt:snake.respawnAt});s.fox.mode="patrol";return true;}
+function eatSnake(s){const snake=s.snake;if(!snake||snake.status!=="active"||!eq(s.fox.pos,snake.pos))return false;snake.status="eaten";snake.lastEatenAt=s.tick;snake.respawnAt=s.tick+SNAKE_RESPAWN_DELAY;emit(s,"fox-ate-snake",{respawnAt:snake.respawnAt});s.fox.mode="patrol";return true;}
 function fox(s){
  const f=s.fox,snake=s.snake;
  if(snake?.status==="active"){
