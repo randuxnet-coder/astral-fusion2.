@@ -102,3 +102,14 @@ test("adapts saved Liitutaulu ellipsoid geometry without dropping rig metadata",
   assert.ok(Math.abs(ratios[0]/ratios[1]-2)<.03);
   assert.ok(Math.abs(ratios[1]/ratios[2]-2)<.03);
 });
+
+test("adapts fox and snake libraries through the same lossless packet contract", () => {
+  for (const character of ["fox","snake"]) {
+    const source=packet(character);
+    const result=toGameCharacterParts(source,character);
+    assert.equal(result.ok,true,character);
+    assert.equal(result.parts.length,1,character);
+    assert.equal(result.parts[0].sourceCharacterId,source.strokes[0].sourceId);
+    assert.deepEqual(result.parts[0].sourceStroke,source.strokes[0]);
+  }
+});
