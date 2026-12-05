@@ -3,7 +3,7 @@
 if(window.AstralRabbitCharacterD16ZR)return;
 const KEY='astral.character.library.rabbit.v1',tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
 const active=()=>document.body.id==='astral-3d-active'&&!!window.AstralBoard3D?.getStatus?.().active;
-let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[];
+let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[],rotationInputs=[];
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x?.schema==='astral.character.library.rabbit.v1'&&Array.isArray(x.strokes)?x:null}catch(_){return null}}
 function note(fi,en,bad=false){if(status){status.textContent=tr(fi,en);status.dataset.error=bad?'true':'false'}}
 function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');localStorage.setItem(KEY,raw);return raw.length}
@@ -72,14 +72,17 @@ function install(){
  scaleInput=document.createElement('input');scaleInput.type='range';scaleInput.min='.5';scaleInput.max='2';scaleInput.step='.05';scaleInput.value='1';scaleInput.style.width='100%';scaleLabel.append(scaleInput);editBox.append(scaleLabel);
  const offsetBox=document.createElement('div');offsetBox.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:3px';
  for(const axis of ['X','Y','Z']){const label=document.createElement('label');label.textContent=axis;label.style.cssText='font-size:10px;display:grid;gap:2px';const input=document.createElement('input');input.type='number';input.min='-.3';input.max='.3';input.step='.01';input.value='0';input.style.cssText='width:100%;min-width:0;padding:4px';label.append(input);offsetInputs.push(input);offsetBox.append(label)}editBox.append(offsetBox);
+ const rotationBox=document.createElement('div');rotationBox.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:3px;grid-column:1/-1';
+ const rotationTitle=document.createElement('div');rotationTitle.textContent=tr('Kierto (astetta)','Rotation (degrees)');rotationTitle.style.cssText='grid-column:1/-1;font-size:10px';rotationBox.append(rotationTitle);
+ for(const axis of ['X','Y','Z']){const label=document.createElement('label');label.textContent=axis;label.style.cssText='font-size:10px;display:grid;gap:2px';const input=document.createElement('input');input.type='number';input.min='-180';input.max='180';input.step='5';input.value='0';input.style.cssText='width:100%;min-width:0;padding:4px';label.append(input);rotationInputs.push(input);rotationBox.append(label)}editBox.append(rotationBox);
  const apply=document.createElement('button');apply.type='button';apply.textContent=tr('Käytä osan muutoksia','Apply part changes');apply.style.cssText='grid-column:1/-1;min-height:36px';editBox.append(apply);
  partSelect.addEventListener('change',()=>{if(currentActorId&&partSelect.value){const bridge=window.AstralAnimationBridge,part=bridge?.actorGeometry?.(currentActorId)?.find(p=>p.sourceId===partSelect.value);if(part&&materialSelect)materialSelect.value=part.material||'rabbit-fur';bridge?.selectActor?.('stroke:'+partSelect.value)}});
  apply.addEventListener('click',()=>{
   const bridge=window.AstralAnimationBridge;if(!currentActorId||!partSelect?.value||!bridge?.updateActorPart){note('Pupu ei ole työpöydällä. Lisää pupu ensin.','Rabbit is not on the desk. Add it first.',true);return}
   const offset=offsetInputs.map(input=>Number(input.value));
-  const result=bridge.updateActorPart(currentActorId,partSelect.value,{offset,scale:Number(scaleInput.value),material:materialSelect.value});
+  const result=bridge.updateActorPart(currentActorId,partSelect.value,{offset,rotation:rotationInputs.map(input=>Number(input.value)),scale:Number(scaleInput.value),material:materialSelect.value});
   if(!result?.ok){note('Osan muutos epäonnistui: '+(result?.reason||'tuntematon virhe'),'Part edit failed: '+(result?.reason||'unknown error'),true);return}
-  scaleInput.value='1';offsetInputs.forEach(input=>input.value='0');refreshParts();
+  scaleInput.value='1';offsetInputs.forEach(input=>input.value='0');rotationInputs.forEach(input=>input.value='0');refreshParts();
   note('Osa päivitetty. Muutos on kumottavissa Kumoa-toiminnolla.','Part updated. The edit can be reverted with Undo.');
  });
  const row=document.createElement('div');row.className='astral-d16z-actions';
