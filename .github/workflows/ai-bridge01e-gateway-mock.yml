@@ -144,8 +144,7 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           npm run vercel-build
-      - name: Generated editor browser regression (non-blocking; production menu verified separately)
-        continue-on-error: true
+      - name: Generated editor browser regression (blocking release gate)
         run: python experiments/AI-BRIDGE01A/generated-context-browser-test.py
       - name: Catalog browser regression
         run: python experiments/AI-BRIDGE01A/catalog-browser-test.py
