@@ -87,7 +87,7 @@ function apply(all=false,clear=false){
 }
 function install(){
  if(panel)return true;
- const quick=document.querySelector('#quick-models,#quick-model-panel,#k04h-panel,[data-astral-quick-models]');
+ const quick=document.querySelector('#astral-d16z-model-quick,#quick-models,#quick-model-panel,#k04h-panel,[data-astral-quick-models]');
  const host=quick||document.getElementById('board-wrap');if(!host)return false;
  panel=el('section',null,'position:relative;z-index:25;margin:8px 0;padding:9px;border:1px solid #9db4b4;border-radius:10px;background:#102638f5;color:#f5efdf;font:12px/1.35 system-ui;display:none;max-height:42vh;overflow:auto;overscroll-behavior:contain');
  panel.id='d17tb-character-textures';
@@ -121,7 +121,7 @@ function install(){
  layerSelect.addEventListener('change',()=>{syncLayer();activeLayerIndex=Math.max(0,Math.min(layerDraft.length-1,Number(layerSelect.value)||0));readLayer(layerDraft[activeLayerIndex])});
  if(quick)host.append(panel);else host.append(panel);
  const open=button(tr('Pintatyöpaja','Surface tools'),()=>{panel.style.display=panel.style.display==='none'?'block':'none';refreshActors()});
- open.id='d17tb-texture-toggle';open.style.cssText+=';position:absolute;top:58px;left:8px;z-index:26;max-width:145px';
+ open.id='d17tb-texture-toggle';open.style.cssText+=quick?';position:relative;z-index:26;max-width:100%;margin:6px 0':';position:absolute;top:58px;left:8px;z-index:26;max-width:145px';
  host.append(open);
  refreshActors();
  return true;
