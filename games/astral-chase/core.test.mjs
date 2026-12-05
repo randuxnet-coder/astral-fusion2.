@@ -8,6 +8,7 @@ const customStart=createGame({playerStart:[1,2]});
 assert.notDeepEqual(customStart.player.pos,customStart.snake.pos,"snake spawn must move when a custom rabbit start occupies its preferred cell");
 assert.notDeepEqual(customStart.player.pos,customStart.fox.pos,"fox spawn must avoid a custom rabbit start");
 assert.notDeepEqual(customStart.snake.pos,customStart.fox.pos,"all surface actors must have distinct spawn cells");
+assert.ok(!customStart.snake.route.some(p=>p[0]===customStart.player.pos[0]&&p[1]===customStart.player.pos[1]),"snake patrol route must not cross the rabbit initial spawn cell");
 const a=stepGame(s,{direction:"right"});assert.deepEqual(a,stepGame(s,{direction:"right"}));assert.deepEqual(a.player.pos,[2,1]);
 assert.deepEqual(stepGame(createGame({playerStart:[3,1]}),{direction:"right"}).player.pos,[3,1]);
 assert.equal(stepGame(createGame({playerStart:[1,2]}),{direction:"right"}).player.carried,1);
