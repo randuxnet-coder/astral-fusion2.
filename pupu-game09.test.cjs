@@ -112,3 +112,11 @@ test('PUPU-24 hides rabbit-only carrot progress while fox or snake is selected a
  assert.match(source,/Porkkanat kuuluvat pupulle/);
  assert.match(source,/Käärme ohjattavana: liiku ja hyppää vapaasti/);
 });
+
+test('PUPU-25 rejects collapsed or incomplete saved fox packets and keeps the full Liitutaulu rig',()=>{
+ const a=load(),valid=Array.from({length:42},(_,i)=>({center:[Math.sin(i)*.7,(i%7)*.12,Math.cos(i)*.8],radii:[.1,.12,.14],basis:[[1,0,0],[0,1,0],[0,0,1]],color:['#d96b24','#f5e4c8','#302723'][i%3]}));
+ assert.equal(a.isUsableFoxParts(valid),true);
+ assert.equal(a.isUsableFoxParts(valid.slice(0,1)),false);
+ assert.equal(a.isUsableFoxParts(valid.map(p=>({...p,center:[0,.2,0]}))),false);
+ assert.equal(a.isUsableFoxParts(valid.map(p=>({...p,color:'#d96b24'}))),false);
+});
