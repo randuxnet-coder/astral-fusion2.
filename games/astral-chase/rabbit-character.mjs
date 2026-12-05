@@ -1,0 +1,67 @@
+// Shared Astral rabbit character definition.
+// One rig drives the game renderer and exports editable native Liitutaulu strokes.
+import {buildRabbitRig,composeRabbitTransform} from "./rabbit-rig.mjs";
+const multiply=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+const transformPoint=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+const LABELS=Object.freeze({
+ pelvis:"Lantio",torso:"Vartalo",chest:"Rintakehä",neck:"Kaula",head:"Pää",muzzle:"Kuono",nose:"Nenä",
+ eye_left:"Vasen silmä",eye_right:"Oikea silmä",eye_glint_left:"Vasemman silmän valo",eye_glint_right:"Oikean silmän valo",
+ ear_left:"Vasen korva",ear_right:"Oikea korva",ear_inner_left:"Vasemman korvan sisus",ear_inner_right:"Oikean korvan sisus",
+ tail:"Häntä",shoulder_left:"Vasen olkapää",shoulder_right:"Oikea olkapää",upper_arm_left:"Vasen yläeturaaja",
+ upper_arm_right:"Oikea yläeturaaja",elbow_left:"Vasen kyynärnivel",elbow_right:"Oikea kyynärnivel",
+ forearm_left:"Vasen etusääri",forearm_right:"Oikea etusääri",front_paw_left:"Vasen etutassu",front_paw_right:"Oikea etutassu",
+ hip_left:"Vasen lonkka",hip_right:"Oikea lonkka",thigh_left:"Vasen reisiosa",thigh_right:"Oikea reisiosa",
+ knee_left:"Vasen polvi",knee_right:"Oikea polvi",shin_left:"Vasen takasääri",shin_right:"Oikea takasääri",
+ hind_paw_left:"Vasen takatassu",hind_paw_right:"Oikea takatassu"
+});
+export const RABBIT_CHARACTER_SCHEMA="astral.character.rabbit.v1";
+export const RABBIT_CHARACTER_ID="astral-rabbit-01";
+export function buildRabbitCharacter(state={}){
+ const rig=buildRabbitRig(state);
+ return Object.freeze({
+  schema:RABBIT_CHARACTER_SCHEMA,id:RABBIT_CHARACTER_ID,name:"Astralin pupu",
+  version:1,rig,materials:[
+   {id:"rabbit-fur",name:"Pupun turkki",color:"#e8dcc8",texture:"procedural-fur"},
+   {id:"rabbit-cream",name:"Vaalea turkki",color:"#fff0dc",texture:"procedural-fur"},
+   {id:"rabbit-pink",name:"Vaaleanpunainen",color:"#e87991",texture:null},
+   {id:"rabbit-dark",name:"Silmät ja yksityiskohdat",color:"#302a29",texture:null},
+   {id:"rabbit-white",name:"Valoheijastus",color:"#ffffff",texture:null}
+  ],
+  metadata:{editable:true,rigType:"parented-skeleton",jointCount:rig.length,source:"Astral Chase"}
+ });
+}
+function ellipsoidLines(matrix,segments=12){
+ const points=[],edges=[];
+ for(const plane of [0,1,2]){
+  const start=points.length;
+  for(let i=0;i<segments;i++){
+   const a=i*Math.PI*2/segments,c=Math.cos(a),s=Math.sin(a);
+   const p=plane===0?[c,s,0]:plane===1?[c,0,s]:[0,c,s];
+   points.push(transformPoint(matrix,p));
+   edges.push([start+i,start+(i+1)%segments]);
+  }
+ }
+ return{points,edges};
+}
+export function toLiitutauluStrokes(characterOrState={},options={}){
+ const character=characterOrState?.schema===RABBIT_CHARACTER_SCHEMA?characterOrState:buildRabbitCharacter(characterOrState);
+ const factor=Number.isFinite(options.scale)&&options.scale>0?options.scale:.43;
+ const origin=Array.isArray(options.origin)&&options.origin.length===3?options.origin:[0,0,0];
+ const world=new Map(),strokes=[];
+ for(const bone of character.rig){
+  const local=composeRabbitTransform(bone.transform);
+  const parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  const matrix=multiply(parent,local);world.set(bone.name,matrix);
+  if(bone.shape==="none")continue;
+  const geometry=ellipsoidLines(matrix);
+  const points=geometry.points.map(p=>p.map((v,i)=>+(v*factor+origin[i]).toFixed(6)));
+  const label=LABELS[bone.name]||bone.name.replaceAll("_"," ");
+  strokes.push({
+   name:label+" · Pupu",shape:"line",points,edges:geometry.edges,color:bone.color==="rabbit"?"#e8dcc8":bone.color==="cream"?"#fff0dc":bone.color==="pink"?"#e87991":bone.color==="dark"?"#302a29":"#ffffff",
+   actorName:character.name,sourceId:"astral-rabbit-01:"+bone.name,libraryModel:RABBIT_CHARACTER_ID,
+   jointName:bone.name,parentJoint:bone.parent,material:bone.fur?"rabbit-fur":"rabbit-detail",
+   editable:true
+  });
+ }
+ return strokes;
+}
