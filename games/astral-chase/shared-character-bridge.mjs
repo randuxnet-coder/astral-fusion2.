@@ -76,19 +76,77 @@ export function readCharacterPacket(storage, character) {
   catch { return { ok: false, packet: null, errors: ["storage-read-failed"] }; }
 }
 
+const recoveryKey = character => `${characterKey(character)}.recovery.v1`;
+const pendingKey = character => `${characterKey(character)}.pending.v1`;
+
 export function writeCharacterPacket(storage, character, packet) {
-  if (!storage || typeof storage.setItem !== "function") return { ok: false, errors: ["storage-unavailable"] };
+  if (!storage || typeof storage.getItem !== "function" ||
+      typeof storage.setItem !== "function" || typeof storage.removeItem !== "function") {
+    return { ok: false, errors: ["storage-unavailable"] };
+  }
   const key = characterKey(character);
   const next = clone(packet);
   next.schema = key;
   next.updated = new Date().toISOString();
   const validation = validateCharacterPacket(next, character);
   if (!validation.ok) return { ok: false, errors: validation.errors };
+  let before = null;
   try {
+    before = storage.getItem(key);
+    // K04W pattern: establish a recovery point before changing the live model.
+    const recovery = { schema: "astral.character.recovery.v1", character,
+      exists: before !== null, raw: before, savedAt: new Date().toISOString() };
+    storage.setItem(recoveryKey(character), JSON.stringify(recovery));
+    storage.setItem(pendingKey(character), JSON.stringify(next));
     storage.setItem(key, JSON.stringify(next));
-    return { ok: true, key, packet: next, parts: validation.parts, bytes: validation.bytes };
+    const verified = readCharacterPacket(storage, character);
+    if (!verified.ok || JSON.stringify(verified.packet.strokes) !== JSON.stringify(next.strokes)) {
+      throw new Error("write-verification-failed");
+    }
+    storage.removeItem(pendingKey(character));
+    return { ok: true, key, packet: next, parts: validation.parts,
+      bytes: validation.bytes, recovery: true, verified: true };
+  } catch (error) {
+    // Restore the exact previous bytes if any part of the transaction failed.
+    try {
+      if (before === null) storage.removeItem(key);
+      else storage.setItem(key, before);
+      storage.removeItem(pendingKey(character));
+    } catch { /* retain recovery record for manual repair */ }
+    return { ok: false, errors: [error?.message || "storage-write-failed"] };
+  }
+}
+
+export function restoreCharacterPacket(storage, character) {
+  if (!storage || typeof storage.getItem !== "function" ||
+      typeof storage.setItem !== "function" || typeof storage.removeItem !== "function") {
+    return { ok: false, errors: ["storage-unavailable"] };
+  }
+  try {
+    const raw = storage.getItem(recoveryKey(character));
+    if (!raw) return { ok: false, errors: ["no-recovery-point"] };
+    const recovery = JSON.parse(raw);
+    if (recovery?.schema !== "astral.character.recovery.v1" ||
+        recovery.character !== character ||
+        (recovery.exists && typeof recovery.raw !== "string")) {
+      return { ok: false, errors: ["invalid-recovery-point"] };
+    }
+    const current = storage.getItem(characterKey(character));
+    if (recovery.exists) {
+      const previous = parseCharacterPacket(recovery.raw, character);
+      if (!previous.ok) return { ok: false, errors: ["recovery-packet-invalid", ...previous.errors] };
+    }
+    // Swap current and recovery bytes so a mistaken restore can be reversed.
+    storage.setItem(recoveryKey(character), JSON.stringify({
+      schema: "astral.character.recovery.v1", character,
+      exists: current !== null, raw: current, savedAt: new Date().toISOString()
+    }));
+    if (recovery.exists) storage.setItem(characterKey(character), recovery.raw);
+    else storage.removeItem(characterKey(character));
+    storage.removeItem(pendingKey(character));
+    return { ok: true, restored: recovery.exists, packet: readCharacterPacket(storage, character) };
   } catch {
-    return { ok: false, errors: ["storage-write-failed"] };
+    return { ok: false, errors: ["recovery-failed"] };
   }
 }
 
