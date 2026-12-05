@@ -14,10 +14,21 @@ on:
       - "board-source/board/liitutaulu/d16zk-project-library.js"
       - "board-source/board/liitutaulu/02cz-3d.js"
       - "board-source/board/liitutaulu/index.html"
+      - "board-source/board/liitutaulu/d17tb-character-textures.js"
+      - "board-source/board/liitutaulu/d17tb-character-textures.test.mjs"
+      - "board-source/board/liitutaulu/d17sa-snake-character.js"
+      - "board-source/board/liitutaulu/city-d06.js"
       - ".github/workflows/astral-chase-core.yml"
   pull_request:
     paths:
       - "games/astral-chase/**"
+      - "board-source/board/liitutaulu/d17tb-character-textures.js"
+      - "board-source/board/liitutaulu/d17tb-character-textures.test.mjs"
+      - "board-source/board/liitutaulu/d17sa-snake-character.js"
+      - "board-source/board/liitutaulu/02cz-3d.js"
+      - "board-source/board/liitutaulu/city-d06.js"
+      - "board-source/board/liitutaulu/d16zk-project-library.js"
+      - "board-source/board/liitutaulu/index.html"
       - ".github/workflows/astral-chase-core.yml"
 jobs:
   test:
@@ -47,6 +58,8 @@ jobs:
         run: node --check games/astral-chase/fox-rig.mjs && node --check games/astral-chase/fox-character.mjs
       - name: Check native character geometry export syntax
         run: node --check board-source/board/liitutaulu/02cz-3d.js
+      - name: Check character texture workshop syntax
+        run: node --check board-source/board/liitutaulu/d17tb-character-textures.js
       - name: Check shared Liitutaulu geometry converter syntax
         run: node --check board-source/board/liitutaulu/city-d06.js
       - name: Check Astral project library integration syntax
