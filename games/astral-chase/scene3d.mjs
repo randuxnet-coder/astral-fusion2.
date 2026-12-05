@@ -51,7 +51,7 @@ export function buildCapsuleVertices(rows=12,cols=16){
  }
  return{vertices:new Float32Array(p),uvs:new Float32Array(uv)};
 }
-export function buildRabbitBodyMesh(resolution=18){
+export function buildRabbitBodyMesh(resolution=24){
  const shapes=[
   {c:[0,.405,-.17],r:[.345,.405,.535]},{c:[0,.285,.105],r:[.325,.285,.345]},
   {c:[0,.475,-.405],r:[.265,.275,.245]},{c:[0,.585,-.405],r:[.195,.215,.205]},
