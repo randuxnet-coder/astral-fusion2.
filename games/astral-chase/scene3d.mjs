@@ -58,27 +58,70 @@ export function buildCapsuleVertices(rows=12,cols=16){
  }
  return{vertices:new Float32Array(p),uvs:new Float32Array(uv),normals:new Float32Array(normals)};
 }
+export const RABBIT_MERGED_SKIN_PARTS=Object.freeze([
+ "pelvis","torso","chest","neck","head","muzzle","ear_left","ear_right",
+ "shoulder_left","shoulder_right","upper_arm_left","upper_arm_right",
+ "elbow_left","elbow_right","forearm_left","forearm_right",
+ "hip_left","hip_right","thigh_left","thigh_right","knee_left","knee_right",
+ "shin_left","shin_right","front_paw_left","front_paw_right",
+ "hind_paw_left","hind_paw_right","tail"
+]);
+const RABBIT_MERGED_SKIN_SET=new Set(RABBIT_MERGED_SKIN_PARTS);
+const RABBIT_SKIN_RADIUS={
+ pelvis:.72,torso:.82,chest:.68,neck:.54,head:.64,muzzle:.42,
+ ear_left:.48,ear_right:.48,shoulder_left:.42,shoulder_right:.42,
+ upper_arm_left:.44,upper_arm_right:.44,elbow_left:.38,elbow_right:.38,
+ forearm_left:.43,forearm_right:.43,hip_left:.44,hip_right:.44,
+ thigh_left:.52,thigh_right:.52,knee_left:.40,knee_right:.40,
+ shin_left:.44,shin_right:.44,front_paw_left:.40,front_paw_right:.40,
+ hind_paw_left:.44,hind_paw_right:.44,tail:.38
+};
 export function buildRabbitBodyMesh(resolution=24){
- const shapes=[
-  {c:[0,.405,-.17],r:[.345,.405,.535]},{c:[0,.285,.105],r:[.325,.285,.345]},
-  {c:[0,.475,-.405],r:[.265,.275,.245]},{c:[0,.585,-.405],r:[.195,.215,.205]},
-  {c:[-.225,.43,-.255],r:[.155,.205,.205]},{c:[.225,.43,-.255],r:[.155,.205,.205]},
-  {c:[-.185,.255,.19],r:[.19,.235,.205]},{c:[.185,.255,.19],r:[.19,.235,.205]},
-  // Proximal limb and neck roots are part of the same implicit skin, not floating capsules.
-  {c:[-.245,.385,-.37],r:[.118,.205,.125]},{c:[.245,.385,-.37],r:[.118,.205,.125]},
-  {c:[-.205,.105,.215],r:[.145,.225,.155]},{c:[.205,.105,.215],r:[.145,.225,.155]},
-  {c:[0,.635,-.535],r:[.17,.245,.18]}
- ];
- const bounds=[[-.58,.58],[-.22,1.02],[-.88,.62]],step=bounds.map(([a,b])=>(b-a)/resolution);
+ const rig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},[]);
+ const world=rabbitJointWorld(rig);
+ const shapes=rig.filter(bone=>RABBIT_MERGED_SKIN_SET.has(bone.name)&&bone.shape!=="none").map(bone=>{
+  const matrix=world.get(bone.name),inverse=invertSkinMatrix(matrix);
+  return{name:bone.name,inverse,radii:bone.transform.scale.slice(),blend:.17};
+ });
+ const bounds=[0,1,2].map(axis=>{
+  let low=Infinity,high=-Infinity;
+  for(const shape of shapes){
+   const center=[shape.inverse[12],shape.inverse[13],shape.inverse[14]];
+   const radius=Math.max(...shape.radii);
+   low=Math.min(low,center[axis]-radius-.22);high=Math.max(high,center[axis]+radius+.22);
+  }
+  return[low,high];
+ });
+ const step=bounds.map(([a,b])=>(b-a)/resolution);
  const dims=step.map((_,i)=>Math.ceil((bounds[i][1]-bounds[i][0])/step[i])+1);
- const field=(x,y,z)=>{let d=Infinity;for(const q of shapes){const dx=(x-q.c[0])/q.r[0],dy=(y-q.c[1])/q.r[1],dz=(z-q.c[2])/q.r[2],k0=Math.hypot(dx,dy,dz),k1=Math.hypot(dx/q.r[0],dy/q.r[1],dz/q.r[2]),sd=k0*(k0-1)/(k1||1),h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/.17)):0;d=Number.isFinite(d)?sd*(1-h)+d*h-.17*h*(1-h):sd}return d};
+ const field=(x,y,z)=>{
+  let d=Infinity;
+  for(const shape of shapes){
+   const m=shape.inverse,lx=m[0]*x+m[4]*y+m[8]*z+m[12],ly=m[1]*x+m[5]*y+m[9]*z+m[13],lz=m[2]*x+m[6]*y+m[10]*z+m[14];
+   const k=Math.hypot(lx,ly,lz),sd=(k-1)*Math.min(...shape.radii);
+   const h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/shape.blend)):0;
+   d=Number.isFinite(d)?sd*(1-h)+d*h-shape.blend*h*(1-h):sd;
+  }
+  return d;
+ };
  const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
  const interp=(a,b,da,db)=>{const t=da/(da-db);return a.map((v,i)=>v+(b[i]-v)*t)};
  const normals=[];
- const emit=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);if(area<1e-10)return;for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
+ const emit=(a,b,c)=>{
+  const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);
+  if(area<1e-10)return;
+  for(const p of [a,b,c]){
+   vertices.push(...p);uvs.push((p[0]+1.0)/2.0,(p[1]-bounds[1][0])/(bounds[1][1]-bounds[1][0]));
+   const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;
+   normals.push(g[0]/length,g[1]/length,g[2]/length);
+  }
+ };
  for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
-  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-4;return field(...p)+jitter});
-  for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
+  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]);
+  const ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-4;return field(...p)+jitter});
+  for(const ids of tetra){
+   const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);
+   if(!inside.length||!outside.length)continue;
    if(inside.length===1){const a=inside[0],p=outside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[1],p[2])}
    else if(inside.length===3){const a=outside[0],p=inside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[2],p[1])}
    else{const [a,b]=inside,[c,d]=outside,p=interp(pts[a],pts[c],ds[a],ds[c]),q=interp(pts[a],pts[d],ds[a],ds[d]),r=interp(pts[b],pts[c],ds[b],ds[c]),t=interp(pts[b],pts[d],ds[b],ds[d]);emit(p,q,r);emit(q,t,r)}
@@ -127,8 +170,8 @@ function rabbitJointWorld(rig){
  for(const bone of rig){const local=bone.name==="root"?identity:composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):identity;world.set(bone.name,multiply(parent,local))}
  return world;
 }
-const RABBIT_SKIN_JOINTS=["pelvis","torso","chest","neck","head","shoulder_left","shoulder_right","upper_arm_left","upper_arm_right","hip_left","hip_right","thigh_left","thigh_right"];
-const RABBIT_SKIN_RADIUS={pelvis:.76,torso:.88,chest:.72,neck:.58,head:.58,shoulder_left:.48,shoulder_right:.48,upper_arm_left:.46,upper_arm_right:.46,hip_left:.48,hip_right:.48,thigh_left:.50,thigh_right:.50};
+const RABBIT_SKIN_JOINTS=RABBIT_MERGED_SKIN_PARTS;
+
 export function buildRabbitSkinWeights(mesh,joints){
  const vertexCount=mesh.vertices.length/3,indices=new Uint8Array(vertexCount*4),weights=new Float32Array(vertexCount*4);
  for(let vertex=0;vertex<vertexCount;vertex++){
@@ -265,7 +308,7 @@ export function createScene3D(canvas){
         gl.bindBuffer(gl.ARRAY_BUFFER,body.normalBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,skinned.normals);
         drawMatrix("rabbitBody",matrix,colors.rabbit,true);
       }
-      if(bone.shape!=="none"){
+      if(bone.shape!=="none"&&!RABBIT_MERGED_SKIN_SET.has(bone.name)){
         const part=editedByJoint.get(bone.name);
         const color=part?rgba(part.color):(colors[bone.color]||colors.rabbit);
         const fur=part?(part.material==="rabbit-fur"||part.material==="rabbit-cream"):bone.fur;
