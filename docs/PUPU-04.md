@@ -14,6 +14,13 @@ PUPU-04 adds deterministic, grouped 3D fur-strand geometry and colour accents to
 ## Renderer limitation
 The shared 3D renderer currently uses vertex colours and does not expose UV coordinates or a texture sampler. PUPU-04 therefore creates visible procedural fur geometry and material-colour variation, not image-based UV texture maps. A true UV texture pipeline requires a later renderer extension and must be tested separately.
 
+## Verification
+- Preview deployment `dpl_Ewfcz5WmdVwPtjjz3DwLiQhw63E3` completed READY on branch `pupu-rebuild-01` (commit `3fb2ae2`).
+- Combined Node test run: 21/21 passed, including PUPU-04 deterministic fur and insertion tests.
+- All 53 ordered BUILD01 stages passed.
+- Browser visual and Android verification: pending.
+- Production deployment: not performed.
+
 ## Next
 - PUPU-05: bind body surface parts to the PUPU-01 skeleton and make them follow PUPU-02 joint poses.
 - Later renderer work: UV coordinates, texture assets and material sampling.
