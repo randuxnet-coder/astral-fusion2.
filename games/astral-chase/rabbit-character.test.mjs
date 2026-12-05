@@ -85,6 +85,7 @@ for(const bone of animatedRig){
 }
 const jumpRig=buildGameRabbitRig({tick:12,player:{facing:"right",jumping:true}},gameParts);
 assert.ok(jumpRig.find(b=>b.name==="head").transform.scale.every(Number.isFinite),"edited head must remain valid in an animated pose");
+assert.ok(jumpRig[0].transform.position[1]>animatedRig[0].transform.position[1],"edited rabbit must retain root jump motion");
 const editedPacket={schema:RABBIT_LIBRARY_KEY,strokes};
 const gameStorage={getItem:key=>key===RABBIT_LIBRARY_KEY?JSON.stringify(editedPacket):null};
 assert.equal(readEditedRabbitParts(gameStorage).length,strokes.length,"game must read the Liitutaulu-saved character packet");
