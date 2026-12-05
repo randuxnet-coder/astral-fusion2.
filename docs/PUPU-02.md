@@ -20,7 +20,9 @@ PUPU-02 adds a non-destructive joint-pose preview on top of PUPU-01. It is not a
 - Device/browser verification is pending.
 
 ## Verification
-- Build preview was started for branch `pupu-rebuild-01`.
-- Existing rabbit-engine test suite in the build output: 10/10 passed; these tests validate the game engine, not the new 3D rig.
-- PUPU-02 browser runtime tests and Android tests: pending.
+- Preview deployment `dpl_3CJZ617hUEkanGzscgY8XRTg3zrn` completed READY on branch `pupu-rebuild-01` (commit `d9b71c5`).
+- Preview build passed all 53 ordered BUILD01 stages.
+- Combined Node test run: 15/15 passed (10 existing rabbit-engine tests plus 5 PUPU-01/02 tests).
+- A sixth native insertion-bridge test and PUPU-03 geometry tests were added afterward; they are pending the next preview build.
+- Browser visual verification and Android tests: pending.
 - Production deployment: not performed.
