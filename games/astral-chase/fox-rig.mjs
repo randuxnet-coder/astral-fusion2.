@@ -46,9 +46,9 @@ export function buildFoxRig(state={}){
  add(bones,"cheek_left","head",[-.18,-.075,-.12],[0,0,-.08],[.12,.10,.14],"cream");
  add(bones,"cheek_right","head",[.18,-.075,-.12],[0,0,.08],[.12,.10,.14],"cream");
  add(bones,"eye_left","head",[-.235,.055,-.20],[gazeY,gazeX,0],[.035,eyeHeight,.03],"black");
- add(bones,"eye_right","head",[.235,.055,-.20],[gazeY,gazeX,0],[.035,.045,.03],"black");
+ add(bones,"eye_right","head",[.235,.055,-.20],[gazeY,gazeX,0],[.035,eyeHeight,.03],"black");
  add(bones,"eye_glint_left","head",[-.246+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,glintHeight,.01],"white");
- add(bones,"eye_glint_right","head",[.224+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,.013,.01],"white");
+ add(bones,"eye_glint_right","head",[.224+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,glintHeight,.01],"white");
  add(bones,"ear_left","head",[-.17,.23,.015],[0,0,expression.earL+(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
  add(bones,"ear_right","head",[.17,.23,.015],[0,0,expression.earR-(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
  add(bones,"ear_inner_left","ear_left",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
