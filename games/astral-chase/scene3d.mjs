@@ -1,5 +1,5 @@
 import {buildGameRabbitRig,readEditedRabbitParts} from "./rabbit-character.mjs";
-import {composeRabbitTransform} from "./rabbit-rig.mjs";
+import {composeRabbitTransform,composeRabbitJointTransform} from "./rabbit-rig.mjs";
 import {buildFoxRig} from "./fox-rig.mjs";
 import {buildSnakeRig,getSnakeTunnelProgress,getSnakeGardenEmergence} from "./snake-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
@@ -151,7 +151,7 @@ const transformSkinPoint=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m
 const transformSkinVector=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2],m[1]*p[0]+m[5]*p[1]+m[9]*p[2],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]];
 function rabbitJointWorld(rig){
  const world=new Map(),identity=IDENTITY4();
- for(const bone of rig){const local=bone.name==="root"?identity:composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):identity;world.set(bone.name,multiply(parent,local))}
+ for(const bone of rig){const local=bone.name==="root"?identity:composeRabbitJointTransform(bone.transform),parent=bone.parent?world.get(bone.parent):identity;world.set(bone.name,multiply(parent,local))}
  return world;
 }
 export function analyzeRabbitSkinBind(rig){
@@ -289,10 +289,10 @@ export function createScene3D(canvas){
     const rig=buildGameRabbitRig({...state,catchPhase},edited),world=new Map();
     const rgba=hex=>{const h=String(hex).replace("#","");if(!/^[0-9a-f]{6}$/i.test(h))return colors.rabbit;return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,1]};
     for(const bone of rig){
-      const local=composeRabbitTransform(bone.transform);
+      const local=composeRabbitTransform(bone.transform),jointLocal=composeRabbitJointTransform(bone.transform);
       const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
-      const matrix=multiply(parent,local);
-      world.set(bone.name,matrix);
+      const matrix=multiply(parent,local),jointMatrix=multiply(parent,jointLocal);
+      world.set(bone.name,jointMatrix);
       if(bone.name==="root"){
         // Deform one continuous implicit skin against the current articulated skeleton.
         const skinned=deformRabbitBody(rig);
