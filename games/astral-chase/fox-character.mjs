@@ -1,9 +1,10 @@
 // Shared editable Astral fox model for the Liitutaulu character library.
 import {buildFoxRig} from "./fox-rig.mjs";
+import {composeRabbitTransform} from "./rabbit-rig.mjs";
 const ID="astral-fox-01",SCHEMA="astral.character.fox.v1";
 const multiply=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
 const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-function compose(t){const [x,y,z]=t.position,[rx,ry,rz]=t.rotation,[sx,sy,sz]=t.scale,cx=Math.cos(rx),xx=Math.sin(rx),cy=Math.cos(ry),xy=Math.sin(ry),cz=Math.cos(rz),xz=Math.sin(rz);const r=new Float32Array([cz*cy, xz*cy, -xy,0,cz*xy*xx-xz*cx,xz*xy*xx+cz*cx,cy*xx,0,cz*xy*cx+xz*xx,xz*xy*cx-cz*xx,cy*cx,0,0,0,0,1]);r[0]*=sx;r[1]*=sx;r[2]*=sx;r[4]*=sy;r[5]*=sy;r[6]*=sy;r[8]*=sz;r[9]*=sz;r[10]*=sz;r[12]=x;r[13]=y;r[14]=z;return r}
+const compose=composeRabbitTransform;
 const point=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
 const LABELS={pelvis:"Lantio",spine_lower:"Alaselkä",spine_mid:"Selkä",chest:"Rintakehä",neck:"Kaula",head:"Pää",muzzle_upper:"Yläkuono",muzzle_lower:"Alakuono",nose:"Nenä",cheek_left:"Vasen poski",cheek_right:"Oikea poski",eye_left:"Vasen silmä",eye_right:"Oikea silmä",eye_glint_left:"Vasemman silmän valo",eye_glint_right:"Oikean silmän valo",ear_left:"Vasen korva",ear_right:"Oikea korva",ear_inner_left:"Vasemman korvan sisus",ear_inner_right:"Oikean korvan sisus",tail_base:"Hännän tyvi",tail_mid:"Hännän keskiosa",tail_tip:"Hännän kärki"};
 const MATERIALS=[
