@@ -533,13 +533,13 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "a7c90474399582dca2b791d23861daec45214dba",
-    "size": 22497
+    "sha": "3120839b6491d7ed2b6794d21fa38e2ec9bff4a9",
+    "size": 24005
   },
   {
     "file": "pupupeli/index.html",
-    "sha": "f6cd45c686243c88d404e95293d6ed350218eb5b",
-    "size": 7692
+    "sha": "a86a6b863daecd0c6d430f92cea5aaea707f0424",
+    "size": 7756
   },
   {
     "file": "qa-audit.html",
@@ -565,5 +565,10 @@
     "file": "liitutaulu/pupu-animation22.js",
     "sha": "0af4adbedfb7ce8ada352aa9a020f5ef4ddb8cec",
     "size": 1907
+  },
+  {
+    "file": "liitutaulu/pupu-underground23.js",
+    "sha": "16474b87311196f6837483029fa784b68604c9c9",
+    "size": 1155
   }
 ]
