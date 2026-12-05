@@ -1,0 +1,28 @@
+name: PUPU tunnel camera and collision preview checks
+on:
+  pull_request:
+    branches:
+      - "release/pupu-astral-home01"
+    paths:
+      - "board-source/board/pupupeli/game.js"
+      - "board-source/board/liitutaulu/pupu-underground23.js"
+      - "pupu-game09.test.cjs"
+      - ".github/workflows/pupu-tunnel-preview.yml"
+  push:
+    branches:
+      - "fix/pupu-tunnel-camera-collision01"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tunnel-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check PUPU game syntax
+        run: node --check board-source/board/pupupeli/game.js
+      - name: Test PUPU animation and game physics
+        run: node --test pupu-animation01.test.cjs pupu-game09.test.cjs
