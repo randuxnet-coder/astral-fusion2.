@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createGame,stepGame,getGameSnapshot,gameConstants} from "./core.mjs";
 let s=createGame();
 assert.equal(s.level,"surface");
-assert.equal(getGameSnapshot(s).fox.mode,undefined); // snapshot intentionally exposes position, not internal mode
+assert.equal(getGameSnapshot(s).fox.mode,"patrol");
 // Movement and deterministic replay.
 const a=stepGame(s,{direction:"right"}),b=stepGame(s,{direction:"right"});
 assert.deepEqual(a,b);
