@@ -26,6 +26,16 @@ for(const stroke of strokes){
  assert.ok(stroke.editable);
  assert.ok(character.materials.some(m=>m.id===stroke.material),"every editable part must reference a declared material");
 }
+const rigSource=fs.readFileSync("games/astral-chase/rabbit-rig.mjs","utf8");
+for(const joint of ["neck","upper_arm_left","upper_arm_right","forearm_left","forearm_right","thigh_left","thigh_right","shin_left","shin_right"]){
+ const bone=character.rig.find(item=>item.name===joint);
+ assert.equal(bone.shape,"capsule",joint+" must use a rounded continuous limb form instead of a separate oval");
+}
+const rendererSource=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
+assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"renderer must provide a smooth capsule mesh");
+assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
+assert.ok(rendererSource.includes("continuous body mantle")&&rendererSource.includes("shell([0,.405,-.17]"),"rabbit torso must receive a continuous body mantle bridging major anatomy");
+assert.ok(rendererSource.includes("shell([side*.225,.43,-.255]")&&rendererSource.includes("shell([side*.185,.255,.19]"),"shoulder and hip transitions must be blended into the body silhouette");
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
 const hopStrokes=toLiitutauluStrokes(hop);
 assert.notDeepEqual(hop.rig.find(b=>b.name==="root").transform.position,character.rig.find(b=>b.name==="root").transform.position,"jump pose must be reflected in shared root rig");
