@@ -21,7 +21,7 @@ const j=createGame({playerStart:[8,4]});j.fox.pos=[9,4];assert.notEqual(stepGame
 assert.deepEqual(LEVEL_ORDER,["surface","burrow","deep","sky"]);assert.equal(Object.keys(LEVELS).length,4);
 console.log("Astral Chase route selection tests passed");
 
-const encounter=createGame({playerStart:[12,8]});
+const encounter=createGame({playerStart:[0,8]});
 encounter.fox.pos=[1,1];
 encounter.snake.pos=[1,2];
 encounter.snake.routeIndex=1;
@@ -33,7 +33,6 @@ let waiting=eaten;
 waiting.fox.pos=[9,4];
 for(let i=0;i<44;i++)waiting=stepGame(waiting);
 assert.equal(waiting.snake.status,"eaten","snake must remain absent during its return delay");
-console.log("SNAKE-RESPAWN-DEBUG",JSON.stringify({tick:waiting.tick,respawnAt:waiting.snake.respawnAt,fox:waiting.fox,snake:waiting.snake}));
 const returned=stepGame(waiting);
 assert.equal(returned.snake.status,"active","snake must return after the fixed delay");
 assert.deepEqual(returned.snake.pos,[1,1],"snake must respawn at the carrot garden start");
