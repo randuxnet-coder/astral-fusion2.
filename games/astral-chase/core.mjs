@@ -13,10 +13,10 @@ function findSpawnCell(levelId,preferred,occupied=[]){
  cells.sort((a,b)=>Math.abs(a[0]-preferred[0])+Math.abs(a[1]-preferred[1])-(Math.abs(b[0]-preferred[0])+Math.abs(b[1]-preferred[1]))||a[1]-b[1]||a[0]-b[0]);
  return cells[0]||null;
 }
-function buildSnakeGardenRoute(start){
- const goal=[1,7],outbound=route(start,goal,"surface");
+function buildSnakeGardenRoute(start,avoid=[]){
+ const goal=findSpawnCell("surface",[1,7],[...avoid,start])||start,outbound=route(start,goal,"surface",avoid);
  if(!outbound.length)return[];
- const inbound=route(goal,start,"surface");
+ const inbound=route(goal,start,"surface",avoid);
  return outbound.concat(inbound);
 }
 export function createGame({seed=0xA57A1,playerStart=null,level="surface"}={}){
