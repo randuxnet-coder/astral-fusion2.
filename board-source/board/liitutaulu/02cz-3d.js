@@ -2658,7 +2658,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   selected:()=>selectedObject
  });
  document.addEventListener('astral:d16s-style',()=>{if(active){buildGeometry();schedule();}});
- window.AstralBoard3D=Object.freeze({version:'02CZ',getStatus:()=>({camera:window.AstralCameraControlsD08e?.status?.(),active,loaded,entries:events.length,cutPercent,selectedLayer:selected,focusOnly,playing,refreshing,gyroEnabled,webglReady:!!gl,renderer:gl?'webgl':software?'canvas':'none',drawMode,planeId,planes:planes.length,strokes:strokes.length,saveError,magnetOn,shapeTool,planeLocked,selectedObject,undoCount:undoStack.length,redoCount:redoStack.length,writes:0})});
+ window.AstralBoard3D=Object.freeze({version:'02CZ',activate:()=>activate(),getStatus:()=>({camera:window.AstralCameraControlsD08e?.status?.(),active,loaded,entries:events.length,cutPercent,selectedLayer:selected,focusOnly,playing,refreshing,gyroEnabled,webglReady:!!gl,renderer:gl?'webgl':software?'canvas':'none',drawMode,planeId,planes:planes.length,strokes:strokes.length,saveError,magnetOn,shapeTool,planeLocked,selectedObject,undoCount:undoStack.length,redoCount:redoStack.length,writes:0})});
  // 02CZ: shared, real controls and editable wireframe drawing aids.
  let ink='#ffe36a',penWidth=.008,shapeTool='free',eraseMode=false,planeLocked=false,selectedObject=-1;
  const undoStack=[],redoStack=[];
