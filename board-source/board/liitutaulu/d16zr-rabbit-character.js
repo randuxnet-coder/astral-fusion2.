@@ -43,9 +43,9 @@ async function addRabbit(){
 }
 function refreshParts(){
  const bridge=window.AstralAnimationBridge;if(!partSelect||!currentActorId||!bridge?.actorGeometry)return;
- const geometry=bridge.actorGeometry(currentActorId)||[];partSelect.replaceChildren();
+ const geometry=bridge.actorGeometry(currentActorId)||[],previous=partSelect.value;partSelect.replaceChildren();
  for(const part of geometry){const option=document.createElement('option');option.value=part.sourceId;option.textContent=(part.jointName||part.name||'Osa')+' · '+(part.material||'');partSelect.append(option)}
- if(partSelect.options.length){partSelect.selectedIndex=0;bridge.selectActor?.('stroke:'+partSelect.value)}
+ if(partSelect.options.length){partSelect.value=geometry.some(p=>p.sourceId===previous)?previous:partSelect.options[0].value;bridge.selectActor?.('stroke:'+partSelect.value)}
 }
 function saveSelected(){
  if(!active())return{ok:false,reason:'open-3d'};
@@ -79,7 +79,7 @@ function install(){
   const offset=offsetInputs.map(input=>Number(input.value));
   const result=bridge.updateActorPart(currentActorId,partSelect.value,{offset,scale:Number(scaleInput.value),material:materialSelect.value});
   if(!result?.ok){note('Osan muutos epäonnistui: '+(result?.reason||'tuntematon virhe'),'Part edit failed: '+(result?.reason||'unknown error'),true);return}
-  refreshParts();if(partSelect)partSelect.value=partSelect.value;
+  scaleInput.value='1';offsetInputs.forEach(input=>input.value='0');refreshParts();
   note('Osa päivitetty. Muutos on kumottavissa Kumoa-toiminnolla.','Part updated. The edit can be reverted with Undo.');
  });
  const row=document.createElement('div');row.className='astral-d16z-actions';
