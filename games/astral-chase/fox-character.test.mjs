@@ -42,6 +42,15 @@ assert.equal(bone(looking,"eye_right").transform.rotation[0],-.15,"vertical gaze
 const clampedGaze=buildFoxCharacter({gaze:[9,-9]}).rig;
 assert.equal(bone(clampedGaze,"eye_left").transform.rotation[1],.35,"horizontal gaze must be clamped");
 assert.equal(bone(clampedGaze,"eye_right").transform.rotation[0],-.25,"vertical gaze must be clamped");
+const openEyes=buildFoxCharacter({tick:0}).rig;
+const closedEyes=buildFoxCharacter({tick:3.5}).rig;
+const forcedBlink=buildFoxCharacter({tick:40,blink:1}).rig;
+const forcedOpen=buildFoxCharacter({tick:40,blink:0}).rig;
+assert.ok(bone(closedEyes,"eye_left").transform.scale[1]<bone(openEyes,"eye_left").transform.scale[1],"automatic blink must close the eye geometry");
+assert.equal(bone(closedEyes,"eye_left").transform.scale[1],bone(closedEyes,"eye_right").transform.scale[1],"both eyes must blink synchronously");
+assert.ok(bone(closedEyes,"eye_glint_left").transform.scale[1]<bone(openEyes,"eye_glint_left").transform.scale[1],"eye highlights must follow the blink");
+assert.ok(bone(forcedBlink,"eye_left").transform.scale[1]<bone(forcedOpen,"eye_left").transform.scale[1],"authored blink override must control eye closure");
+assert.ok(bone(forcedBlink,"eye_left").transform.scale[1]>=.045*.06,"blink must never collapse eye geometry to zero");
 
 const strokes=toLiitutauluFoxStrokes(character);
 assert.equal(strokes.length,character.rig.filter(b=>b.shape!=="none").length);
