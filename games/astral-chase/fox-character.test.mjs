@@ -99,6 +99,12 @@ assert.ok(foxBridge.includes("rotation:rotationInputs.map"),"fox editor must sen
 assert.ok(foxBridge.includes("Rotation (degrees)"),"fox editor must expose an explicit rotation control");
 assert.ok(foxBridge.includes("Tallenna kettu hahmokirjastoon"),"fox save action must be present in Finnish");
 assert.ok(foxBridge.includes("🦊 Kettu · hahmokirjasto"),"fox panel must identify the fox, not the rabbit");
+
+assert.ok(foxBridge.includes("Neutraali")&&foxBridge.includes("Valpas")&&foxBridge.includes("Utelias")&&foxBridge.includes("Iloinen")&&foxBridge.includes("Varautunut"),"Liitutaulu must offer the five Finnish fox expression presets");
+assert.ok(foxBridge.includes("addFox(poseSelect.value)"),"selected expression must create a separate new fox model");
+assert.ok(foxBridge.includes("sourceStrokes(expressionPreset||'neutral',!!expressionPreset)"),"expression presets must build from the base rig instead of overwriting saved custom geometry");
+assert.ok(foxBridge.includes("if(!expressionPreset)save(packet)"),"temporary expression models must not overwrite the saved fox library until explicitly saved");
+
 assert.ok(sharedEditor.includes("['astral-rabbit-01','astral-fox-01'].includes(part.libraryModel)"),"shared editor must explicitly allow both rabbit and fox");
 assert.ok(sharedEditor.includes("'fox-fur':'#d96b24'")&&sharedEditor.includes("'fox-black':'#17191d'"),"shared editor must accept the fox material palette");
 assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("Math.abs(v)<=180"),"shared editor must validate XYZ rotation limits");
