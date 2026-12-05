@@ -31,7 +31,7 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
  assert.equal(adapterFrames,12);assert.equal(JSON.stringify(parts),baseline);
  assert.equal(adapter.reset(),true);
  if(kind==='assistant'){
-  const runtime=createAssistantGaitRuntime(parts,GH,{heading:[0,1],speed:.62,heightAt:()=>0});
+  const runtime=createAssistantGaitRuntime(parts,GH,{heading:[Math.sin(yaw*Math.PI/180),Math.cos(yaw*Math.PI/180)],speed:.08,heightAt:()=>0});
   let runtimeFrames=0;
   for(let tick=1;tick<=12;tick++){
    const before=JSON.stringify(parts),frame=runtime.frameAt(tick*.12);
