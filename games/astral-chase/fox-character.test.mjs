@@ -44,6 +44,17 @@ assert.ok(bone(turnLeft,"spine_mid").transform.rotation[2]>bone(idleRig,"spine_m
 assert.ok(bone(turnLeft,"tail_base").transform.rotation[2]<bone(idleRig,"tail_base").transform.rotation[2],"tail must counterbalance a left turn");
 const clampedTurn=buildFoxCharacter({turnDirection:8}).rig;
 assert.ok(bone(clampedTurn,"root").transform.rotation[1]<=.42,"turn input must be clamped");
+const catchAnticipation=buildFoxCharacter({catchPhase:0}).rig;
+const catchAirborne=buildFoxCharacter({catchPhase:.44}).rig;
+const catchLanding=buildFoxCharacter({catchPhase:.78}).rig;
+const catchSettled=buildFoxCharacter({catchPhase:1}).rig;
+assert.ok(bone(catchAnticipation,"root").transform.position[1]<bone(idleRig,"root").transform.position[1],"catch animation must begin with a small crouch");
+assert.ok(bone(catchAirborne,"root").transform.position[1]>.45,"fox must rise visibly during the catch jump");
+assert.ok(bone(catchAirborne,"root").transform.position[2]<0,"catch jump must include a short forward lunge");
+assert.ok(bone(catchAirborne,"front_elbow_left").transform.rotation[0]>bone(idleRig,"front_elbow_left").transform.rotation[0],"front legs must tuck during the jump");
+assert.ok(bone(catchLanding,"root").transform.position[1]<bone(catchAirborne,"root").transform.position[1],"fox must descend into the landing");
+assert.ok(Math.abs(bone(catchSettled,"root").transform.position[1])<.001,"catch animation must finish at the normal standing height");
+assert.notEqual(bone(catchAirborne,"tail_base").transform.rotation[0],bone(idleRig,"tail_base").transform.rotation[0],"tail must lift to balance the jump");
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
 
