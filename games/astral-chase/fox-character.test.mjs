@@ -168,7 +168,7 @@ assert.ok(sceneRenderer.includes("const texturePatterns={none:0,fur:1,scales:2,s
 assert.ok(sceneRenderer.includes('astral.character.library.fox.v1')&&sceneRenderer.includes("readFoxTextureSpecs()"),"game renderer must read the fox-only saved texture settings");
 assert.ok(sceneRenderer.includes("foxTextureSpecs.get(bone.name)||null"),"each animated fox joint must receive its own saved surface texture");
 assert.ok(sceneRenderer.includes("const layers=(Array.isArray(spec.layers)?spec.layers:[spec]).slice(0,3)"),"game renderer must accept up to three texture layers exported by the Liitutaulu texture workshop");
-assert.ok(sceneRenderer.includes("foxTextureCacheRaw")&&sceneRenderer.includes("if(raw===foxTextureCacheRaw)return foxTextureCache"),"fox texture settings must be cached instead of reparsing local storage for every joint and frame");
+assert.ok(sceneRenderer.includes("foxTextureCacheRaw")&&sceneRenderer.includes("if(cacheKey===foxTextureCacheRaw)return foxTextureCache"),"fox texture settings and imported images must be cached instead of reparsing local storage for every joint and frame");
 assert.ok(sceneRenderer.includes("gl.uniform1f(patternIntensityLoc")&&sceneRenderer.includes("gl.uniform1f(patternRotationLoc"),"game renderer must apply texture intensity and rotation to 3D surfaces");
 assert.ok(sceneRenderer.includes('astral.character.texture.library.v1')&&sceneRenderer.includes("foxImageLibrary"),"game renderer must resolve imported images from the shared texture image library");
 assert.ok(sceneRenderer.includes("imageData:typeof layer.imageId")&&sceneRenderer.includes("foxImageLibrary.get(layer.imageId)"),"fox texture layers must resolve their own image references without copying or mixing character libraries");
