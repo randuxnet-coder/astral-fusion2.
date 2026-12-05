@@ -164,6 +164,10 @@ assert.ok(sceneRenderer.includes("buildGameRabbitRig({...state,catchPhase},edite
 assert.ok(sceneRenderer.includes("requestAnimationFrame"),"catch animation must continue rendering until its landing is complete");
 assert.ok(sceneRenderer.includes('bone.color==="black"')||sceneRenderer.includes("black:[.07,.08,.09,1]"),"fox eyes must render with a dark eye color");
 const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-character.js","utf8");
+
+assert.ok(sharedEditor.includes("function characterSpawnOffset(items)"),"new characters must receive an automatic placement offset");
+assert.ok(sharedEditor.includes("const occupied=[]")&&sharedEditor.includes("const collision=occupied.some"),"placement must test existing scene bounds and avoid overlaps");
+assert.ok(sharedEditor.includes("const offset=characterSpawnOffset(items)")&&sharedEditor.includes("p[0]+offset[0]")&&sharedEditor.includes("p[2]+offset[2]"),"placement must translate all inserted geometry in the X/Z ground plane");
 const sharedEditor=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8");
 assert.ok(foxBridge.includes("astral.character.library.fox.v1"),"fox must use its own storage key");
 assert.ok(foxBridge.includes("updateActorPart"),"fox editor must use the shared per-part editor");
