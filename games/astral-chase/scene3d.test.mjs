@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {buildCubeVertices,buildSphereVertices,buildSphereUVs,buildConeVertices} from "./scene3d.mjs";
+import {buildCubeVertices,buildSphereVertices,buildSphereUVs,buildConeVertices,buildRabbitBodyMesh} from "./scene3d.mjs";
 const cube=buildCubeVertices();
 const sphere=buildSphereVertices();
 const cone=buildConeVertices();
@@ -10,6 +10,16 @@ assert.equal(sphere.length/3,12*16*6,"sphere triangle count");
 assert.equal(uv.length/2,sphere.length/3,"sphere UV coordinates must match every vertex");
 assert.ok([...uv].every(v=>Number.isFinite(v)&&v>=0&&v<=1),"sphere UV coordinates must be finite and normalized");
 assert.equal(cone.length/3,16*6,"cone triangle count");
+const body=buildRabbitBodyMesh(24);
+assert.equal(body.normals.length,body.vertices.length,"merged rabbit surface must have one smooth normal per vertex");
+assert.ok([...body.normals].every(Number.isFinite),"surface normals must be finite");
+for(let i=0;i<body.normals.length;i+=3){
+ const n=Math.hypot(body.normals[i],body.normals[i+1],body.normals[i+2]);
+ assert.ok(n>.98&&n<1.02,"surface normals must be normalized for stable lighting");
+}
+const rendererSource=(await import("node:fs")).readFileSync("games/astral-chase/scene3d.mjs","utf8");
+assert.ok(rendererSource.includes("varying vec3 vNormal")&&rendererSource.includes("dot(n,normalize(vec3(-.4,.8,.5)))"),"3D renderer must shade continuous surfaces using their normals");
+
 for(const [name,data] of [["cube",cube],["sphere",sphere],["cone",cone]]){
   assert.ok([...data].every(Number.isFinite),name+" geometry must contain finite coordinates");
 }
