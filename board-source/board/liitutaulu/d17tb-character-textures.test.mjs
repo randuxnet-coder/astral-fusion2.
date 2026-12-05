@@ -32,6 +32,11 @@ assert.ok(renderer.includes("texture:p.texture"),"geometry export must preserve 
 assert.ok(converter.includes("texture:s.texture"),"3D geometry conversion must preserve texture settings");
 assert.ok(panel.includes("Apply to same material")&&panel.includes("Käytä saman materiaalin osiin"),"workshop must apply a pattern across matching-material parts");
 assert.ok(panel.includes("saveSelected"),"texture changes must be saved through the character's own library bridge");
+assert.ok(panel.includes("result?.ok!==true"),"the workshop must not report success when the character bridge did not confirm a save");
+assert.ok(panel.includes("save-readback-count")&&panel.includes("save-readback-part"),"the workshop must read the character library back and verify each saved part");
+assert.ok(panel.includes("astral.character.library.rabbit.v1")&&panel.includes("astral.character.library.fox.v1")&&panel.includes("astral.character.library.snake.v1"),"readback verification must target three independent character libraries");
+assert.ok(panel.includes("JSON.stringify(copy.texture??null)")&&panel.includes("copy.material!==part.material"),"texture and material layers must survive the save round-trip unchanged");
+assert.ok(panel.includes("b.actorGeometry?.(e.id)")&&panel.includes("save(modelKind(e.geometry),e.id,expected)"),"the saved geometry must be verified against the selected character instance");
 assert.ok(html.includes("d17tb-character-textures.js"),"Liitutaulu must load the texture workshop");
 assert.ok(panel.includes("#astral-d16z-model-quick"),"texture workshop must attach directly to the new Liitutaulu character controls");
 assert.ok(panel.includes("position:relative;z-index:26;max-width:100%"),"new UI texture toggle must be inline rather than floating over the 3D canvas");
