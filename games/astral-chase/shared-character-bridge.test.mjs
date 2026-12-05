@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   CHARACTER_LIBRARY, characterKey, validateCharacterPacket,
   parseCharacterPacket, readCharacterPacket, writeCharacterPacket,
-  cloneCharacterPacket, characterLibraryStatus, toGameCharacterParts
+  cloneCharacterPacket, characterLibraryStatus, toGameCharacterParts,
+  restoreCharacterPacket
 } from "./shared-character-bridge.mjs";
 
 const packet = (character) => ({
@@ -21,7 +22,7 @@ const packet = (character) => ({
 });
 const memoryStorage = () => {
   const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
 };
 
 test("keeps the three character libraries isolated", () => {
@@ -112,4 +113,41 @@ test("adapts fox and snake libraries through the same lossless packet contract",
     assert.equal(result.parts[0].sourceCharacterId,source.strokes[0].sourceId);
     assert.deepEqual(result.parts[0].sourceStroke,source.strokes[0]);
   }
+});
+
+
+test("writes a recovery point before replacing a shared character", () => {
+  const storage = memoryStorage(), original = packet("rabbit");
+  assert.equal(writeCharacterPacket(storage, "rabbit", original).ok, true);
+  const updated = packet("rabbit");
+  updated.strokes[0].name = "edited head";
+  const saved = writeCharacterPacket(storage, "rabbit", updated);
+  assert.equal(saved.ok, true);
+  assert.equal(saved.verified, true);
+  assert.equal(saved.recovery, true);
+  assert.equal(readCharacterPacket(storage, "rabbit").packet.strokes[0].name, "edited head");
+  const restored = restoreCharacterPacket(storage, "rabbit");
+  assert.equal(restored.ok, true);
+  assert.equal(readCharacterPacket(storage, "rabbit").packet.strokes[0].name, "test part");
+});
+
+test("rolls back the live character if a storage write fails", () => {
+  const storage = memoryStorage(), original = packet("fox");
+  assert.equal(writeCharacterPacket(storage, "fox", original).ok, true);
+  const before = storage.getItem(characterKey("fox"));
+  let fail = true;
+  const failing = {
+    getItem: key => storage.getItem(key),
+    setItem: (key, value) => {
+      if (key === characterKey("fox") && fail) { fail = false; throw new Error("quota"); }
+      storage.setItem(key, value);
+    },
+    removeItem: key => storage.removeItem(key)
+  };
+  const changed = packet("fox");
+  changed.strokes[0].name = "must not replace";
+  const result = writeCharacterPacket(failing, "fox", changed);
+  assert.equal(result.ok, false);
+  assert.equal(storage.getItem(characterKey("fox")), before);
+  assert.equal(readCharacterPacket(storage, "fox").ok, true);
 });
