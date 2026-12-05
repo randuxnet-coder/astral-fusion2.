@@ -48,6 +48,12 @@ function save(kind){
  const result=api?.saveSelected?.();if(result?.ok===false)throw Error('save-failed');
 }
 function spec(){syncLayer();const first=layerDraft[0]||currentLayer();return{...first,layers:layerDraft.map(x=>({...x}))}} 
+function removeImage(){
+ const id=imageSelect?.value;if(!id){say('Valitse ensin poistettava oma kuva.','Choose a custom image to remove.',true);return}
+ const used=entities().some(e=>e.geometry.some(p=>p.texture?.imageId===id||(Array.isArray(p.texture?.layers)&&p.texture.layers.some(layer=>layer.imageId===id))));
+ if(used){say('Kuva on käytössä hahmossa. Poista se ensin kaikista sitä käyttävistä pintakerroksista.','This image is in use. Remove it from every character surface layer first.',true);return}
+ const items=imageLibrary().filter(x=>x.id!==id);localStorage.setItem(IMAGE_KEY,JSON.stringify({version:1,items}));refreshImages('');say('Kuva poistettiin pintakirjastosta.','Image removed from the surface library.');
+}
 async function uploadImage(file){
  if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Valitse PNG-, JPEG- tai WebP-kuva.','Choose a PNG, JPEG or WebP image.',true);return}
  if(file.size>8*1024*1024){say('Kuva on liian suuri. Enimmäiskoko on 8 Mt.','Image is too large. Maximum size is 8 MB.',true);return}
@@ -104,6 +110,7 @@ function install(){
  imageFile=el('input',null,'display:none');imageFile.type='file';imageFile.accept='image/png,image/jpeg,image/webp';imageFile.addEventListener('change',()=>{const file=imageFile.files?.[0];imageFile.value='';if(file)uploadImage(file)});
  const actions=el('div',null,'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px');
  actions.append(button(tr('Tuo oma kuva','Import an image'),()=>imageFile.click()));
+ actions.append(button(tr('Poista kuva kirjastosta','Remove image from library'),removeImage));
  actions.append(button(tr('Käytä valittuun osaan','Apply to selected part'),()=>apply(false,false)));
  actions.append(button(tr('Käytä saman materiaalin osiin','Apply to same material'),()=>apply(true,false)));
  actions.append(button(tr('Poista pintakuvio','Remove pattern'),()=>apply(false,true)));
