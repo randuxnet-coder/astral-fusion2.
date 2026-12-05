@@ -14,7 +14,18 @@ const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
 function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far),o=new Float32Array(16);o[0]=f/aspect;o[5]=f;o[10]=(far+near)*nf;o[11]=-1;o[14]=2*far*near*nf;return o}
 function lookAt(eye,target,up){const z=norm(sub(eye,target)),x=norm(cross(up,z)),y=cross(z,x),o=new Float32Array(16);o[0]=x[0];o[1]=y[0];o[2]=z[0];o[4]=x[1];o[5]=y[1];o[6]=z[1];o[8]=x[2];o[9]=y[2];o[10]=z[2];o[12]=-dot(x,eye);o[13]=-dot(y,eye);o[14]=-dot(z,eye);o[15]=1;return o}
 function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
-function cube(){const p=[-1,-1,-1,1,-1,-1,1,1,-1,-1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,-1,1,1,1,1,1,-1,-1,1,1,1,1,1,-1,1,-1,-1,-1,-1,1,-1,1,1,-1,-1,-1,-1,1,-1,1,1,1,1,1,-1,-1,1,1,1,-1,1,-1,-1,-1,-1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,1,-1,1,-1,-1,1];return new Float32Array(p)}
+function cube(){
+  const faces=[
+    [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+    [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
+    [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],
+    [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],
+    [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],
+    [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]
+  ];
+  const p=[];for(const [a,b,c,d] of faces)p.push(...a,...b,...c,...a,...c,...d);
+  return new Float32Array(p);
+}
 function sphere(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows*Math.PI,v1=(y+1)/rows*Math.PI;for(let x=0;x<cols;x++){const u0=x/cols*Math.PI*2,u1=(x+1)/cols*Math.PI*2;const at=(v,u)=>[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)];const a=at(v0,u0),b=at(v1,u0),c=at(v1,u1),d=at(v0,u1);p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
 function cone(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
 export function createScene3D(canvas){
