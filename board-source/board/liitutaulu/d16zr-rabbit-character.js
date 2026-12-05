@@ -30,7 +30,7 @@ function saveSelected(){
  const bridge=window.AstralAnimationBridge,selected=bridge?.selection?.();
  if(!selected||!(/pupu|rabbit/i.test(selected.name||''))){note('Valitse ensin pupu 3D-työpöydältä.','Select the rabbit on the 3D desk first.',true);return{ok:false,reason:'select-rabbit'}}
  const geometry=bridge.actorGeometry?.(selected.id);if(!Array.isArray(geometry)||!geometry.length)return{ok:false,reason:'geometry-export'};
- try{const old=read()||{};save({...old,schema:KEY,name:'Astralin pupu',version:1,updated:new Date().toISOString(),editable:true,strokes:geometry});note('Valitun pupun muokatut osat tallennettiin hahmokirjastoon.','Edited rabbit parts saved to the character library.');return{ok:true,parts:geometry.length}}
+ try{const old=read()||{};save({...old,schema:KEY,name:'Astralin pupu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:rabbit-updated',{detail:{version:2,parts:geometry.length}}));note('Pupu tallennettiin ja sen muokattu geometria päivitettiin pelin käyttöön. Avaa tai lataa pupupeli uudelleen nähdäksesi muutokset.','Rabbit saved and edited geometry updated for the game. Reopen or reload the rabbit game to see the changes.');return{ok:true,parts:geometry.length,gameUpdated:true}}
  catch(e){note('Tallennus ei onnistunut: '+String(e.message||e),'Save failed: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}
 }
 function install(){
@@ -40,7 +40,7 @@ function install(){
  const help=document.createElement('p');help.textContent=tr('Sama pupun luuranko palvelee peliä ja Liitutaulua. Lisää pupu muokattavaksi tai tallenna valitun pupun muutokset hahmokirjastoon.','The same rabbit rig serves the game and the 3D desk. Add an editable rabbit or save changes to the character library.');help.style.cssText='font-size:12px;margin:6px 0';panel.append(help);
  const row=document.createElement('div');row.className='astral-d16z-actions';
  const add=document.createElement('button');add.type='button';add.textContent=tr('Lisää pupu työpöydälle','Add rabbit to desk');add.addEventListener('click',addRabbit);
- const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna muokattu pupu','Save edited rabbit');saveButton.addEventListener('click',saveSelected);
+ const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna ja päivitä pupupeliin','Save and update rabbit game');saveButton.addEventListener('click',saveSelected);
  row.append(add,saveButton);panel.append(row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
  const existing=read();note(existing?'Hahmokirjastossa on tallennettu pupumalli.':'Pupumalli lisätään hahmokirjastoon ensimmäisellä käyttökerralla.','A rabbit model is saved in the character library.');quick.append(panel);return true;
 }
