@@ -307,8 +307,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "9daec497a4d38bbd2c4f07e4e971d335b4222dcd",
-    "size": 30343
+    "sha": "148e0adf626bfc0a18795f6f91856e9a06a1926d",
+    "size": 30400
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -514,17 +514,22 @@
   },
   {
     "file": "liitutaulu/pupu-rig02.js",
-    "sha": "fa597b30a202e46df33ae855674f9db8b80953c4",
-    "size": 8497
+    "sha": "d276231de06ebd684fec85f33d880ff7b4032988",
+    "size": 9427
   },
   {
     "file": "liitutaulu/pupu-body03.js",
-    "sha": "dc5ec045c89fe24dfcff29c9e281468d9ac3b2f6",
-    "size": 9878
+    "sha": "4fd98136491c4b1a03e3b35dc8bfc9ef81d94cf8",
+    "size": 9877
   },
   {
     "file": "liitutaulu/pupu-material04.js",
     "sha": "3c869f6a8d9d4fe8142cc3085d300becdd45bb8e",
     "size": 6300
+  },
+  {
+    "file": "liitutaulu/pupu-skin05.js",
+    "sha": "28a52b00a4b916a73ed832ae1f00bfe62c6713e2",
+    "size": 6446
   }
 ]
