@@ -101,3 +101,55 @@ export function readEditedRabbitParts(storage){
   return toGameRabbitParts(JSON.parse(raw));
  }catch(_){return []}
 }
+
+const invertAffine=m=>{
+ const a=m[0],b=m[4],c=m[8],d=m[1],e=m[5],f=m[9],g=m[2],h=m[6],i=m[10];
+ const A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=c*h-b*i,E=a*i-c*g,F=b*g-a*h,G=b*f-c*e,H=c*d-a*f,I=a*e-b*d;
+ const det=a*A+b*B+c*C;
+ if(!Number.isFinite(det)||Math.abs(det)<1e-10)return null;
+ const q=1/det,o=new Float32Array(16);
+ o[0]=A*q;o[4]=D*q;o[8]=G*q;
+ o[1]=B*q;o[5]=E*q;o[9]=H*q;
+ o[2]=C*q;o[6]=F*q;o[10]=I*q;
+ const x=m[12],y=m[13],z=m[14];
+ o[12]=-(o[0]*x+o[4]*y+o[8]*z);
+ o[13]=-(o[1]*x+o[5]*y+o[9]*z);
+ o[14]=-(o[2]*x+o[6]*y+o[10]*z);
+ o[15]=1;return o;
+};
+const transformPosition=(m,p)=>[
+ m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],
+ m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],
+ m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]
+];
+// Rebuild editable geometry as local joint transforms. This keeps the original
+// animation rig active while applying the edited joint centers and proportions.
+export function buildGameRabbitRig(state={},parts=[]){
+ const animated=buildRabbitRig(state);
+ if(!Array.isArray(parts)||!parts.length)return animated;
+ const rest=buildRabbitRig({tick:0,player:{facing:"right",jumping:false}});
+ const restWorld=new Map();
+ for(const bone of rest){
+  const local=composeRabbitTransform(bone.transform);
+  const parent=bone.parent?restWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  restWorld.set(bone.name,multiply(parent,local));
+ }
+ const byJoint=new Map(parts.filter(p=>p&&typeof p.jointName==="string").map(p=>[p.jointName,p]));
+ const currentWorld=new Map(),out=[];
+ for(const bone of animated){
+  const edited=byJoint.get(bone.name);
+  let transform=bone.transform;
+  if(edited&&edited.position?.length===3&&edited.scale?.length===3){
+   const parentRest=bone.parent?restWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+   const inverse=parentRest&&invertAffine(parentRest);
+   const localPosition=inverse?transformPosition(inverse,edited.position):bone.transform.position;
+   transform={...bone.transform,position:localPosition,scale:edited.scale};
+  }
+  const next={...bone,transform};
+  const local=composeRabbitTransform(transform);
+  const parent=bone.parent?currentWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  currentWorld.set(bone.name,multiply(parent,local));
+  out.push(next);
+ }
+ return out;
+}
