@@ -105,3 +105,10 @@ test('PUPU-24 fox cannot be transported through rabbit burrow entrances or colle
  assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.carrots\)for\(const c of carrots\)/);
  assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
 });
+
+test('PUPU-24 hides rabbit-only carrot progress while fox or snake is selected and gives clear character guidance',()=>{
+ assert.match(source,/counterEl\.hidden=selectedCharacter!=='rabbit'/);
+ assert.match(source,/Kettu ohjattavana: liiku, käänny ja hyppää/);
+ assert.match(source,/Porkkanat kuuluvat pupulle/);
+ assert.match(source,/Käärme ohjattavana: liiku ja hyppää vapaasti/);
+});
