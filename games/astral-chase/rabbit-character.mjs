@@ -141,14 +141,19 @@ export function buildGameRabbitRig(state={},parts=[]){
  }
  const modelScale=1.55/Math.max(bounds.max[1]-bounds.min[1],.001);
  const centerX=(bounds.min[0]+bounds.max[0])/2,centerZ=(bounds.min[2]+bounds.max[2])/2;
+ const restRootTransform={
+  position:[-centerX*modelScale,.08-bounds.min[1]*modelScale,centerZ*modelScale],
+  rotation:[0,0,0],scale:[modelScale,modelScale,-modelScale]
+ };
+ const animatedRoot=animated[0];
  const rootTransform={
-  position:[-centerX*modelScale,.08-bounds.min[1]*modelScale+((animated[0]?.transform.position?.[1])||0)*modelScale,centerZ*modelScale],
-  rotation:animated[0]?.transform.rotation||[0,0,0],
-  scale:[modelScale,modelScale,-modelScale]
+  ...restRootTransform,
+  position:[restRootTransform.position[0],restRootTransform.position[1]+((animatedRoot?.transform.position?.[1])||0)*modelScale,restRootTransform.position[2]],
+  rotation:animatedRoot?.transform.rotation||[0,0,0]
  };
  const normalizedRestWorld=new Map();
  for(const bone of rest){
-  const transform=bone.parent?bone.transform:rootTransform;
+  const transform=bone.parent?bone.transform:restRootTransform;
   const local=composeRabbitTransform(transform);
   const parent=bone.parent?normalizedRestWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
   normalizedRestWorld.set(bone.name,multiply(parent,local));
