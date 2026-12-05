@@ -69,7 +69,7 @@ const editedHead=editedStrokes.find(s=>s.jointName==="head");
 editedHead.points=editedHead.points.map(p=>[p[0]+.12,p[1],p[2]]);
 const editedMuzzle=editedStrokes.find(s=>s.jointName==="torso");
 const muzzleCenter=[0,1,2].map(axis=>editedMuzzle.points.reduce((sum,p)=>sum+p[axis],0)/editedMuzzle.points.length);
-editedMuzzle.points=editedMuzzle.points.map(p=>[muzzleCenter[0]+(p[0]-muzzleCenter[0])*1.6,p[1],p[2]]);
+editedMuzzle.points=editedMuzzle.points.map(p=>[muzzleCenter[0]+(p[0]-muzzleCenter[0])*10,p[1],p[2]]);
 const editedParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes:editedStrokes});
 const baselineDirectParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes});
 const originalHead=baselineDirectParts.find(p=>p.jointName==="head"),changedHead=editedParts.find(p=>p.jointName==="head");
