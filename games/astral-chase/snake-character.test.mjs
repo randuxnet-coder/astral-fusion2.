@@ -14,9 +14,9 @@ const names=character.rig.map(x=>x.name),seen=new Set();
 assert.equal(new Set(names).size,names.length);
 for(const b of character.rig){if(b.parent)assert.ok(seen.has(b.parent),b.name+" parent must precede child");seen.add(b.name);const m=composeRabbitTransform(b.transform);assert.equal(m.length,16);assert.ok([...m].every(Number.isFinite));assert.ok(b.transform.scale.every(v=>v>0))}
 for(let i=0;i<10;i++)assert.ok(names.includes("body_"+String(i).padStart(2,"0")));
-for(let i=0;i<10;i++){const segment=bone(character.rig,"body_"+String(i).padStart(2,"0"));assert.equal(segment.color,i<2||i%3===0?"snake-light":"snake","body bands must be deterministic and alternate at a readable interval");}
 for(const n of ["head","eye_left","eye_right","tongue_left","tongue_right"])assert.ok(names.includes(n));
 const bone=(rig,n)=>rig.find(b=>b.name===n);
+for(let i=0;i<10;i++){const segment=bone(character.rig,"body_"+String(i).padStart(2,"0"));assert.equal(segment.color,i<2||i%3===0?"snake-light":"snake","body bands must be deterministic and alternate at a readable interval");}
 const idle=buildSnakeRig({tick:20,mode:"idle"}),slither=buildSnakeRig({tick:20,mode:"slither"}),later=buildSnakeRig({tick:28,mode:"slither"});
 assert.notDeepEqual(bone(slither,"body_04").transform.position,bone(idle,"body_04").transform.position,"slither must animate the articulated spine");
 assert.notDeepEqual(bone(slither,"body_04").transform.position,bone(later,"body_04").transform.position,"slither must be deterministic and tick-driven");
