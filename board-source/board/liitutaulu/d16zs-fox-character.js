@@ -59,7 +59,7 @@ function saveSelected(){
 function install(){
  if(panel)return true;const quick=document.getElementById('astral-d16z-model-quick');if(!quick)return false;
  panel=document.createElement('details');panel.id='astral-d16zs-fox-library';panel.style.cssText='border-top:1px solid #718477;margin-top:8px;padding:7px 0';
- const summary=document.createElement('summary');summary.textContent=tr('🦊 Kettu · hahmokirjasto','🐇 Fox · character library');summary.style.cssText='cursor:pointer;font-weight:600;padding:5px';panel.append(summary);
+ const summary=document.createElement('summary');summary.textContent=tr('🦊 Kettu · hahmokirjasto','🦊 Fox · character library');summary.style.cssText='cursor:pointer;font-weight:600;padding:5px';panel.append(summary);
  const help=document.createElement('p');help.textContent=tr('Ketulla on oma nivelöity luuranko ja erillinen hahmokirjaston tallennus. Lisää kettu 3D-työpöydälle ja muokkaa sen osia yksitellen.','The fox has its own articulated skeleton and separate character-library save. Add it to the 3D desk and edit its parts individually.');help.style.cssText='font-size:12px;margin:6px 0';panel.append(help);
  const editBox=document.createElement('div');editBox.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:7px;border:1px solid #718477;border-radius:8px';
  const partLabel=document.createElement('label');partLabel.textContent=tr('Muokattava ruumiinosa','Body part');partLabel.style.cssText='font-size:11px;display:grid;gap:3px';
