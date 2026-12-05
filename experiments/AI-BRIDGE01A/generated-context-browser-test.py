@@ -471,12 +471,36 @@ def cube_command_trial(page, context):
         edit.tap()
         page.locator('[data-command="edit.' + name + '"]').click()
     def open_trial():
-        # Cancel returns to the already-open Edit root. Only toggle it when
-        # the B3 entry point is actually hidden; an unconditional tap would
-        # close the root and make the test reopen/close it again.
+        # Inspect the real menu state at each retry boundary. Cancellation can
+        # leave the entry point hidden even when the previous assertion saw it.
         open_button=page.locator('#astral-b3-open')
+        def menu_state():
+            return page.evaluate("""() => {
+              const edit=document.querySelector('#menu-core01-bar [data-root="edit"]');
+              const panel=document.querySelector('#menu-core01-panel');
+              const entry=document.querySelector('#astral-b3-open');
+              const dialogs=[...document.querySelectorAll('dialog')].map(d=>({id:d.id,open:d.open,hidden:d.hidden}));
+              return {
+                editExpanded:edit?.getAttribute('aria-expanded'),
+                editClass:edit?.className,
+                panelHidden:panel?.hidden,
+                panelDisplay:panel?getComputedStyle(panel).display:null,
+                entryHidden:entry?.hidden,
+                entryDisplay:entry?getComputedStyle(entry).display:null,
+                entryRect:entry?(()=>{const r=entry.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})():null,
+                dialogs,
+                activeElement:document.activeElement?.id||document.activeElement?.tagName
+              };
+            }""")
         if not open_button.is_visible():
+            print('B3 menu before Edit open: '+json.dumps(menu_state(),ensure_ascii=False),flush=True)
             edit.tap(timeout=10000)
+            page.wait_for_timeout(250)
+            print('B3 menu after Edit tap: '+json.dumps(menu_state(),ensure_ascii=False),flush=True)
+            if not open_button.is_visible():
+                edit.click(timeout=10000)
+                page.wait_for_timeout(250)
+                print('B3 menu after Edit click: '+json.dumps(menu_state(),ensure_ascii=False),flush=True)
             expect(open_button).to_be_visible(timeout=5000)
         open_button.click()
     draw_native_line(page,context,command,1)
