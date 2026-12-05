@@ -14,7 +14,7 @@ assert.equal(character.metadata.jointCount,character.rig.length);
 const names=new Set(character.rig.map(b=>b.name));
 assert.equal(names.size,character.rig.length,"joint names must be unique");
 for(const bone of character.rig){if(bone.parent)assert.ok(names.has(bone.parent),"every joint parent must exist: "+bone.name)}
-for(const required of ["pelvis","spine_lower","spine_mid","chest","neck","head","muzzle_upper","muzzle_lower","nose","ear_left","ear_right","tail_base","tail_mid","tail_tip","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right"])assert.ok(names.has(required),"missing fox anatomy: "+required);
+for(const required of ["pelvis","spine_lower","spine_mid","chest","chest_ruff","neck","head","muzzle_upper","muzzle_lower","nose","ear_left","ear_right","tail_base","tail_mid","tail_tip","tail_tuft_left","tail_tuft_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right"])assert.ok(names.has(required),"missing fox anatomy: "+required);
 const idleRig=buildFoxCharacter({tick:4,pose:"idle"}).rig;
 const walkRig=buildFoxCharacter({tick:4,pose:"walk"}).rig;
 const runRig=buildFoxCharacter({tick:2,pose:"run"}).rig;
@@ -43,6 +43,10 @@ for(const stroke of strokes){
 assert.ok(character.materials.some(m=>m.id==="fox-fur"&&m.texture==="procedural-fur"));
 assert.ok(character.materials.some(m=>m.id==="fox-cream"&&m.texture==="procedural-fur"));
 assert.ok(strokes.some(s=>s.jointName==="tail_tip"&&s.material==="fox-white"),"tail tip must have a separate white material");
+assert.ok(strokes.some(s=>s.jointName==="tail_tuft_left"&&s.material==="fox-white")&&strokes.some(s=>s.jointName==="tail_tuft_right"&&s.material==="fox-white"),"tail tip must have a fuller two-sided silhouette");
+assert.ok(strokes.some(s=>s.jointName==="chest_ruff"&&s.material==="fox-cream"),"fox must have a separate cream chest ruff");
+assert.ok(strokes.filter(s=>s.jointName.startsWith("front_paw_")||s.jointName.startsWith("hind_paw_")).every(s=>s.material==="fox-dark"),"all four paws must use the dark paw material");
+assert.ok(strokes.filter(s=>s.jointName.startsWith("eye_")&&!s.jointName.startsWith("eye_glint")).every(s=>s.material==="fox-black"),"eyes must use the dedicated black material");
 assert.ok(strokes.some(s=>s.jointName==="ear_inner_left"&&s.material==="fox-pink"),"inner ears must have a separate pink material");
 const again=toLiitutauluFoxStrokes(buildFoxCharacter({tick:4,pose:"walk"}));
 assert.deepEqual(again,strokes,"fox geometry export must be deterministic");
