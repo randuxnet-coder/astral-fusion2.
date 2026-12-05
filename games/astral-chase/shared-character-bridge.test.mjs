@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   CHARACTER_LIBRARY, characterKey, validateCharacterPacket,
   parseCharacterPacket, readCharacterPacket, writeCharacterPacket,
-  cloneCharacterPacket, characterLibraryStatus
+  cloneCharacterPacket, characterLibraryStatus, toGameCharacterParts
 } from "./shared-character-bridge.mjs";
 
 const packet = (character) => ({
@@ -72,4 +72,33 @@ test("reports each character library independently", () => {
   assert.equal(status.rabbit.saved, true);
   assert.equal(status.fox.saved, false);
   assert.equal(status.snake.saved, true);
+});
+
+test("adapts saved Liitutaulu ellipsoid geometry without dropping rig metadata", () => {
+  const angle = .61, c = Math.cos(angle), s = Math.sin(angle);
+  const rotate = p => [c*p[0]+s*p[2], p[1], -s*p[0]+c*p[2]];
+  const points = [];
+  for (const plane of [0,1,2]) for (let i=0;i<12;i+=1) {
+    const a=i*Math.PI*2/12;
+    const p=plane===0?[2*Math.cos(a),Math.sin(a),0]:
+      plane===1?[2*Math.cos(a),0,.5*Math.sin(a)]:
+      [0,Math.sin(a),.5*Math.cos(a)];
+    points.push(rotate(p));
+  }
+  const source=packet("rabbit");
+  source.strokes[0].points=points;
+  source.strokes[0].parentJoint="torso";
+  source.strokes[0].sourceId="astral-rabbit-01:head";
+  source.strokes[0].libraryModel="astral-rabbit-01";
+  const result=toGameCharacterParts(source,"rabbit");
+  assert.equal(result.ok,true);
+  assert.equal(result.parts.length,1);
+  const part=result.parts[0];
+  assert.equal(part.sourceCharacterId,"astral-rabbit-01:head");
+  assert.equal(part.parentJoint,"torso");
+  assert.equal(part.jointName,"head");
+  assert.ok(part.basis.every(axis=>axis.length===3&&axis.every(Number.isFinite)));
+  const ratios=part.radii.slice().sort((a,b)=>b-a);
+  assert.ok(Math.abs(ratios[0]/ratios[1]-2)<.03);
+  assert.ok(Math.abs(ratios[1]/ratios[2]-2)<.03);
 });
