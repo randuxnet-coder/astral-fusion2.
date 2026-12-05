@@ -3,8 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const root=__dirname;
+const emitted=[];
 const context={
- window:{},
+ window:{dispatchEvent(event){emitted.push(event);}},
  document:{documentElement:{lang:'fi'},readyState:'complete',getElementById(){return null;}},
  setInterval(){return 1;},clearInterval(){},
  console
@@ -51,4 +52,20 @@ test('the preview carries joint metadata and never writes to the saved board dra
  assert.ok(posed.joints.some(j=>j.id==='ear-mid-R'));
  assert.equal(context.localStorage,undefined);
  assert.equal(posed.validation.finite,true);
+});
+
+test('PUPU-01 uses the native Astral character insertion bridge',()=>{
+ let inserted=0,selected='';
+ context.window.AstralBoard3D={getStatus:()=>({active:true})};
+ context.window.AstralCity={geometry(){}};
+ context.window.AstralAnimationBridge={
+  insertCharacter(strokes,label){inserted=strokes.length;assert.match(label,/Pupu|pupu/i);return{id:'pupu-test-actor'};},
+  selectActor(id){selected=id;}
+ };
+ context.CustomEvent=function(type,init){this.type=type;this.detail=init.detail;};
+ const result=base.insert();
+ assert.equal(result.ok,true);
+ assert.equal(inserted,84);
+ assert.equal(selected,'pupu-test-actor');
+ assert.equal(emitted.at(-1).type,'astral:pupu-skeleton-added');
 });
