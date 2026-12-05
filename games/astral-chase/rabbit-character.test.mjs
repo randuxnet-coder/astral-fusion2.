@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,cap
 assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals,rabbitBody.colors)"),"rabbit anatomy must render as one merged skin mesh with per-vertex materials");
 assert.ok(rendererSource.includes("attribute vec3 aColor")&&rendererSource.includes("vColor=aColor")&&rendererSource.includes("m.colorBuffer"),"WebGL must shade per-vertex material colors on the unified skin");
 assert.ok(rendererSource.includes('bone.shape!=="none"&&!RABBIT_MERGED_SKIN_SET.has(bone.name)'),"merged anatomical parts must not be redrawn as detached primitive ellipsoids");
-const bodyMesh=buildRabbitBodyMesh(24);
+const bodyMesh=buildRabbitBodyMesh(30);
 for(const part of ["head","muzzle","ear_left","ear_right","forearm_left","forearm_right","shin_left","shin_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right","tail"]){
  assert.ok(RABBIT_MERGED_SKIN_PARTS.includes(part),part+" must belong to the continuous rabbit skin");
 }
