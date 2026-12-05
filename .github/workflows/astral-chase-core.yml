@@ -10,6 +10,8 @@ on:
     paths:
       - "games/astral-chase/**"
       - "board-source/board/liitutaulu/d16zr-rabbit-character.js"
+      - "board-source/board/liitutaulu/d16zs-fox-character.js"
+      - "board-source/board/liitutaulu/d16zk-project-library.js"
       - "board-source/board/liitutaulu/02cz-3d.js"
       - "board-source/board/liitutaulu/index.html"
       - ".github/workflows/astral-chase-core.yml"
@@ -35,8 +37,14 @@ jobs:
         run: node games/astral-chase/rabbit-rig.test.mjs
       - name: Test shared rabbit character and editable library export
         run: node games/astral-chase/rabbit-character.test.mjs
+      - name: Test fox skeleton and editable Liitutaulu export
+        run: node games/astral-chase/fox-character.test.mjs
       - name: Check Liitutaulu rabbit library bridge syntax
         run: node --check board-source/board/liitutaulu/d16zr-rabbit-character.js
+      - name: Check Liitutaulu fox library bridge syntax
+        run: node --check board-source/board/liitutaulu/d16zs-fox-character.js
+      - name: Check fox skeleton and character module syntax
+        run: node --check games/astral-chase/fox-rig.mjs && node --check games/astral-chase/fox-character.mjs
       - name: Check native character geometry export syntax
         run: node --check board-source/board/liitutaulu/02cz-3d.js
       - name: Check shared Liitutaulu geometry converter syntax
