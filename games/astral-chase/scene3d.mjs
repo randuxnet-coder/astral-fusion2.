@@ -1,7 +1,7 @@
 import {buildGameRabbitRig,readEditedRabbitParts} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
 import {buildFoxRig} from "./fox-rig.mjs";
-import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs";
+import {buildSnakeRig,getSnakeTunnelProgress,getSnakeGardenEmergence} from "./snake-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
@@ -56,7 +56,7 @@ export function createScene3D(canvas){
   }
   const furTexture=createFurTexture();
   let yaw=-.62,pitch=.62,distance=17;
-  let foxCatchStart=null,foxCatchFramePending=false;
+  let foxCatchStart=null,foxCatchFramePending=false,foxEatStart=null,foxEatEventTick=null,foxEatPosition=null,foxEatFramePending=false;
   const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],black:[.07,.08,.09,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],"snake-light":[.44,.72,.47,1],"snake-head":[.26,.56,.36,1],"snake-eye":[.06,.08,.08,1],"snake-white":[1,1,1,1],"snake-tongue":[.86,.28,.40,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
   function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
@@ -67,6 +67,9 @@ export function createScene3D(canvas){
     const l=levels[state.level];if(!l)return;
     if(state.status==="caught"){if(foxCatchStart===null)foxCatchStart=Date.now()}else foxCatchStart=null;
     const catchPhase=foxCatchStart===null?-1:clamp((Date.now()-foxCatchStart)/1250,0,1);
+    const eatEvent=(state.events||[]).find(event=>event.type==="fox-ate-snake");
+    if(eatEvent&&eatEvent.tick!==foxEatEventTick){foxEatEventTick=eatEvent.tick;foxEatStart=Date.now();foxEatPosition=eatEvent.pos||state.fox?.pos||null;}
+    const eatPhase=foxEatStart===null?-1:clamp((Date.now()-foxEatStart)/1100,0,1);
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
     gl.viewport(0,0,canvas.width,canvas.height);
     const clear=state.level==="surface"?[.52,.76,.83,1]:state.level==="sky"?[.29,.57,.79,1]:[.12,.13,.15,1];gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -78,7 +81,7 @@ export function createScene3D(canvas){
     for(const e of l.exits){const q=point(e.at,l);draw("cube",q[0],.13,q[1],.34,.13,.34,colors.portal)}
     for(const p of state.collectibles[state.level]||[]){const q=point(p,l);draw("cone",q[0],.32,q[1],.24,.42,.24,colors.carrot);draw("sphere",q[0]-.12,.78,q[1],.12,.22,.12,colors.leaf);draw("sphere",q[0]+.12,.76,q[1],.12,.2,.12,colors.leaf)}
     for(const p of l.hazards){const q=point(p,l),rabbit=state.player.pos,fox=state.level==="surface"&&state.fox?state.fox.pos:null,rabbitDistance=Math.abs(rabbit[0]-p[0])+Math.abs(rabbit[1]-p[1]),foxDistance=fox?Math.abs(fox[0]-p[0])+Math.abs(fox[1]-p[1]):Infinity,target=foxDistance<rabbitDistance&&foxDistance<=3?fox:rabbit,near=Math.min(rabbitDistance,foxDistance)<=3,dx=target[0]-p[0],dz=target[1]-p[1],facingYaw=near?Math.atan2(-dx,-dz):0,snakeRig=buildSnakeRig({tick:state.tick,mode:near?"alert":"slither",facingYaw}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
-    if(state.level==="surface"&&state.snake?.status==="active"){const q=point(state.snake.pos,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"slither"}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
+    if(state.level==="surface"&&state.snake?.status==="active"){const q=point(state.snake.pos,l),emergence=getSnakeGardenEmergence(state.tick,state.snake.respawnedAt),snakeRig=buildSnakeRig({tick:state.tick,mode:emergence<1?"tunnel":"slither",emergence}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
     const tunnelProgress=getSnakeTunnelProgress(state.tick+(l.kind==="underground"?90:0));
     for(const exit of l.exits||[]){const destination=levels[exit.to];if(!destination||!((l.kind==="surface"&&destination.kind==="underground")||(l.kind==="underground"&&destination.kind==="surface")))continue;if(tunnelProgress<.06)continue;const q=point(exit.at,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"tunnel",emergence:tunnelProgress}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
@@ -88,8 +91,8 @@ export function createScene3D(canvas){
       const focus=snakeThreat?point(snakeThreat.p,l):rabbitPoint;
       const dx=focus[0]-foxPoint[0],dz=focus[1]-foxPoint[1];
       const facingYaw=Math.atan2(-dx,-dz);
-      const foxPose=state.status==="caught"||snakeThreat?"idle":state.fox.mode==="chase"?"run":state.fox.mode==="investigate"?"walk":"walk";
-      const foxRig=buildFoxRig({tick:state.tick,pose:foxPose,expression:snakeThreat?"cautious":state.status==="caught"?"alert":state.fox.mode==="chase"?"alert":"neutral",soundDirection:snakeThreat?Math.sign(snakeThreat.p[0]-state.fox.pos[0]):0,facingYaw,catchPhase});
+      const foxPose=state.status==="caught"||snakeThreat||eatPhase>=0?"idle":state.fox.mode==="chase"?"run":state.fox.mode==="investigate"?"walk":"walk";
+      const foxRig=buildFoxRig({tick:state.tick,pose:foxPose,expression:eatPhase>=0?"happy":snakeThreat?"cautious":state.status==="caught"?"alert":state.fox.mode==="chase"?"alert":"neutral",soundDirection:snakeThreat?Math.sign(snakeThreat.p[0]-state.fox.pos[0]):0,facingYaw,catchPhase,eatPhase});
       const foxWorld=new Map();
       for(const bone of foxRig){
         const local=composeRabbitTransform(bone.transform);
