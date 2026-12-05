@@ -98,6 +98,106 @@ export function cloneCharacterPacket(packet, character) {
   return { ok: true, packet: clone(packet), parts: validation.parts };
 }
 
+
+const GAME_BONE = Object.freeze({
+  pelvis: "sacrum", torso: "thoracic-spine", chest: "thoracic-spine",
+  neck: "cervical-spine", head: "skull-base", muzzle: "skull-base", nose: "skull-base",
+  eye_left: "skull-base", eye_right: "skull-base", eye_glint_left: "skull-base", eye_glint_right: "skull-base",
+  ear_left: "ear-base-L", ear_right: "ear-base-R",
+  shoulder_left: "scapula-L", shoulder_right: "scapula-R",
+  upper_arm_left: "humerus-L", upper_arm_right: "humerus-R",
+  elbow_left: "radius-ulna-L", elbow_right: "radius-ulna-R",
+  forearm_left: "radius-ulna-L", forearm_right: "radius-ulna-R",
+  front_paw_left: "metacarpal-L", front_paw_right: "metacarpal-R",
+  hip_left: "femur-L", hip_right: "femur-R",
+  thigh_left: "femur-L", thigh_right: "femur-R",
+  knee_left: "tibia-fibula-L", knee_right: "tibia-fibula-R",
+  shin_left: "tibia-fibula-L", shin_right: "tibia-fibula-R",
+  hind_paw_left: "metatarsal-hind-L", hind_paw_right: "metatarsal-hind-R",
+  tail: "tail-tip"
+});
+
+function eigenSymmetric3(matrix) {
+  const a = matrix.map(row => row.slice());
+  const v = [[1,0,0],[0,1,0],[0,0,1]];
+  for (let iteration = 0; iteration < 32; iteration += 1) {
+    let p = 0, q = 1, largest = Math.abs(a[0][1]);
+    for (const [i,j] of [[0,2],[1,2]]) {
+      if (Math.abs(a[i][j]) > largest) { p=i; q=j; largest=Math.abs(a[i][j]); }
+    }
+    if (largest < 1e-12) break;
+    const angle = .5 * Math.atan2(2*a[p][q], a[q][q]-a[p][p]);
+    const cosine = Math.cos(angle), sine = Math.sin(angle);
+    const app = cosine*cosine*a[p][p] - 2*sine*cosine*a[p][q] + sine*sine*a[q][q];
+    const aqq = sine*sine*a[p][p] + 2*sine*cosine*a[p][q] + cosine*cosine*a[q][q];
+    for (let k=0;k<3;k+=1) {
+      if (k!==p && k!==q) {
+        const akp=a[k][p], akq=a[k][q];
+        a[k][p]=a[p][k]=cosine*akp-sine*akq;
+        a[k][q]=a[q][k]=sine*akp+cosine*akq;
+      }
+      const vkp=v[k][p], vkq=v[k][q];
+      v[k][p]=cosine*vkp-sine*vkq;
+      v[k][q]=sine*vkp+cosine*vkq;
+    }
+    a[p][p]=app; a[q][q]=aqq; a[p][q]=a[q][p]=0;
+  }
+  return [0,1,2].map(index => ({
+    value: Math.max(0,a[index][index]),
+    vector: [v[0][index],v[1][index],v[2][index]]
+  })).sort((left,right)=>right.value-left.value);
+}
+
+function fitEllipsoid(points) {
+  const center=[0,1,2].map(axis=>points.reduce((sum,p)=>sum+p[axis],0)/points.length);
+  const covariance=[[0,0,0],[0,0,0],[0,0,0]];
+  for (const point of points) {
+    const d=point.map((value,axis)=>value-center[axis]);
+    for(let row=0;row<3;row+=1)for(let column=0;column<3;column+=1)covariance[row][column]+=d[row]*d[column]/points.length;
+  }
+  const eigen=eigenSymmetric3(covariance);
+  const radii=eigen.map(item=>Math.sqrt(item.value*3));
+  if (radii.some(value=>!Number.isFinite(value)||value<1e-5)) return null;
+  return {center,radii,basis:eigen.map(item=>item.vector)};
+}
+
+export function toGameCharacterParts(packet, character="rabbit") {
+  const validation=validateCharacterPacket(packet,character);
+  if(!validation.ok)return {ok:false,errors:validation.errors,parts:[]};
+  const source=packet.strokes;
+  const all=source.flatMap(part=>part.points);
+  const min=[0,1,2].map(axis=>Math.min(...all.map(point=>point[axis])));
+  const max=[0,1,2].map(axis=>Math.max(...all.map(point=>point[axis])));
+  const height=Math.max(max[1]-min[1],1e-4),scale=1.55/height;
+  const centerX=(min[0]+max[0])/2,centerZ=(min[2]+max[2])/2;
+  const parts=[];
+  for(const stroke of source){
+    const fitted=fitEllipsoid(stroke.points);
+    if(!fitted) return {ok:false,errors:["ellipsoid-fit-failed"],parts:[]};
+    const center=[
+      (fitted.center[0]-centerX)*scale,
+      (fitted.center[1]-min[1])*scale+.08,
+      -(fitted.center[2]-centerZ)*scale
+    ];
+    const basis=fitted.basis.map(vector=>[vector[0],vector[1],-vector[2]]);
+    parts.push({
+      name:stroke.jointName||stroke.name||"osa",
+      material:stroke.material||"rabbit-fur",
+      color:stroke.color||"#e8dcc8",
+      center,
+      radii:fitted.radii.map(value=>value*scale),
+      basis,
+      bone:GAME_BONE[stroke.jointName]||null,
+      jointName:stroke.jointName,
+      parentJoint:stroke.parentJoint??null,
+      sourceCharacterId:stroke.sourceCharacterId||stroke.sourceId,
+      libraryModel:stroke.libraryModel||character,
+      sourceStroke:clone(stroke)
+    });
+  }
+  return {ok:true,parts,sourceParts:source.length,sourceBytes:validation.bytes};
+}
+
 export function characterLibraryStatus(storage) {
   return Object.fromEntries(Object.keys(CHARACTER_LIBRARY).map(character => {
     const result = readCharacterPacket(storage, character);
