@@ -14,7 +14,7 @@ const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
 function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far),o=new Float32Array(16);o[0]=f/aspect;o[5]=f;o[10]=(far+near)*nf;o[11]=-1;o[14]=2*far*near*nf;return o}
 function lookAt(eye,target,up){const z=norm(sub(eye,target)),x=norm(cross(up,z)),y=cross(z,x),o=new Float32Array(16);o[0]=x[0];o[1]=y[0];o[2]=z[0];o[4]=x[1];o[5]=y[1];o[6]=z[1];o[8]=x[2];o[9]=y[2];o[10]=z[2];o[12]=-dot(x,eye);o[13]=-dot(y,eye);o[14]=-dot(z,eye);o[15]=1;return o}
 function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
-function cube(){
+export function buildCubeVertices(){
   const faces=[
     [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
     [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
@@ -26,8 +26,8 @@ function cube(){
   const p=[];for(const [a,b,c,d] of faces)p.push(...a,...b,...c,...a,...c,...d);
   return new Float32Array(p);
 }
-function sphere(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows*Math.PI,v1=(y+1)/rows*Math.PI;for(let x=0;x<cols;x++){const u0=x/cols*Math.PI*2,u1=(x+1)/cols*Math.PI*2;const at=(v,u)=>[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)];const a=at(v0,u0),b=at(v1,u0),c=at(v1,u1),d=at(v0,u1);p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
-function cone(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
+export function buildSphereVertices(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows*Math.PI,v1=(y+1)/rows*Math.PI;for(let x=0;x<cols;x++){const u0=x/cols*Math.PI*2,u1=(x+1)/cols*Math.PI*2;const at=(v,u)=>[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)];const a=at(v0,u0),b=at(v1,u0),c=at(v1,u1),d=at(v0,u1);p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
+export function buildConeVertices(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
 export function createScene3D(canvas){
   const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
@@ -35,7 +35,7 @@ export function createScene3D(canvas){
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
   const pos=gl.getAttribLocation(program,"aPosition"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor");
   const mesh=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return{buffer:b,count:data.length/3}};
-  const meshes={cube:mesh(cube()),sphere:mesh(sphere()),cone:mesh(cone())};
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices()),cone:mesh(buildConeVertices())};
   gl.enableVertexAttribArray(pos);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   let yaw=-.62,pitch=.62,distance=17;
   const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
