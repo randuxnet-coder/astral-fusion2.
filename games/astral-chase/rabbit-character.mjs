@@ -49,11 +49,11 @@ export function toLiitutauluStrokes(characterOrState={},options={}){
  const origin=Array.isArray(options.origin)&&options.origin.length===3?options.origin:[0,0,0];
  const world=new Map(),strokes=[];
  for(const bone of character.rig){
-  const local=composeRabbitTransform(bone.transform);
   const parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  const matrix=multiply(parent,local);world.set(bone.name,matrix);
+  const frame=multiply(parent,composeRabbitTransform({...bone.transform,scale:[1,1,1]}));world.set(bone.name,frame);
   if(bone.shape==="none")continue;
-  const geometry=ellipsoidLines(matrix);
+  const shape=multiply(frame,composeRabbitTransform({...bone.transform,position:[0,0,0],rotation:[0,0,0]}));
+  const geometry=ellipsoidLines(shape);
   const points=geometry.points.map(p=>p.map((v,i)=>+(v*factor+origin[i]).toFixed(6)));
   const label=LABELS[bone.name]||bone.name.replaceAll("_"," ");
   strokes.push({
