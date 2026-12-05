@@ -3892,11 +3892,46 @@ window.addEventListener('DOMContentLoaded',()=>{
     selectedObject=actors[actors.length-1].indices[0];
     changed();n3Update();return actors;
   }
+  // Place each newly inserted character in an unoccupied ground-plane slot.
+  // Character models use Y as their vertical axis; X/Z are the placement plane.
+  function characterSpawnOffset(items){
+    const points=items.flatMap(item=>Array.isArray(item.points)?item.points:[]).filter(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite));
+    if(!points.length)return[0,0,0];
+    const bounds=axis=>[Math.min(...points.map(p=>p[axis])),Math.max(...points.map(p=>p[axis]))];
+    const bx=bounds(0),bz=bounds(2),width=Math.max(.35,bx[1]-bx[0]),depth=Math.max(.35,bz[1]-bz[0]);
+    const cx=(bx[0]+bx[1])/2,cz=(bz[0]+bz[1])/2,gap=.55,stepX=width+gap,stepZ=depth+gap;
+    const occupied=[];
+    for(const entity of entities()){
+      const ps=entity.indices.flatMap(i=>strokes[i]?.points||[]).filter(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite));
+      if(!ps.length)continue;
+      const ex=[Math.min(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[0]))],ez=[Math.min(...ps.map(p=>p[2])),Math.max(...ps.map(p=>p[2]))];
+      // Ignore oversized scene/terrain geometry; it is not a character placement obstacle.
+      if(ex[1]-ex[0]>18||ez[1]-ez[0]>18)continue;
+      occupied.push({x:ex,z:ez});
+    }
+    const candidates=[[0,0]];
+    for(let ring=1;ring<=16;ring++){
+      for(let x=-ring;x<=ring;x++)candidates.push([x, -ring],[x,ring]);
+      for(let z=-ring+1;z<ring;z++)candidates.push([-ring,z],[ring,z]);
+    }
+    for(const [gx,gz] of candidates){
+      const targetX=gx*stepX,targetZ=gz*stepZ;
+      const boxX=[targetX-width/2-gap/2,targetX+width/2+gap/2],boxZ=[targetZ-depth/2-gap/2,targetZ+depth/2+gap/2];
+      const collision=occupied.some(o=>boxX[0]<o.x[1]+gap/2&&boxX[1]>o.x[0]-gap/2&&boxZ[0]<o.z[1]+gap/2&&boxZ[1]>o.z[0]-gap/2);
+      if(!collision)return[+(targetX-cx).toFixed(8),0,+(targetZ-cz).toFixed(8)];
+    }
+    return[+(17*stepX-cx).toFixed(8),0,-cz];
+  }
   function insertCharacter(parts,label){
     const items=window.AstralCity.geometry(parts,label);
     if(strokes.length+items.length>2048)return null;
+    const offset=characterSpawnOffset(items);
     restore();stopStroke();remember();selectedObject=strokes.length;
-    for(const part of items){if(part.shape==='sphere')part.skin=window.AstralSkin.fit(part,'solid');part.plane=planeId;strokes.push(part);b13c7Attach(part);}
+    for(const part of items){
+      part.points=part.points.map(p=>[+(p[0]+offset[0]).toFixed(8),+(p[1]+offset[1]).toFixed(8),+(p[2]+offset[2]).toFixed(8)]);
+      if(part.shape==='sphere')part.skin=window.AstralSkin.fit(part,'solid');
+      part.plane=planeId;strokes.push(part);b13c7Attach(part);
+    }
     changed();n3Update();return selection();
   }
      function frameCity(points){
