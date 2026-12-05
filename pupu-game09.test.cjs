@@ -50,3 +50,12 @@ const undergroundSource=fs.readFileSync(__dirname+'/board-source/board/liitutaul
 function loadUnderground(){const c={window:{}};vm.createContext(c);vm.runInContext(undergroundSource,c,{filename:'pupu-underground23.js'});return c.window.AstralPupuUnderground23;}
 test('PUPU-UNDERGROUND-23 defines one bounded cave chamber and one connecting tunnel',()=>{const u=loadUnderground();assert.equal(u.version,'PUPU-UNDERGROUND-23');assert.equal(u.tunnel.length,7);assert.ok(u.chamber.radiusX<3&&u.chamber.radiusZ<3);assert.ok(u.sample(2.5).visible);assert.equal(u.sample(0).visible,false);});
 test('Underground scene is loaded and replaces the surface terrain while rabbit is below ground',()=>{assert.match(fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),/pupu-underground23\.js/);assert.match(source,/AstralPupuUnderground23/);assert.match(source,/if\(!undergroundActive\)draw\(terrainMesh/);assert.match(source,/for\(const c of cave\.crystals\)/);});
+
+test('PUPU-LOAD-01 reports each failed module and blocks startup when any module is missing',()=>{
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
+ const names=['pupu-skeleton01.js','pupu-rig02.js','pupu-body03.js','pupu-animation01.js','pupu-animation22.js','pupu-underground23.js','pupu-material04.js','pupu-skin05.js','pupu-skin06.js','pupu-texture07.js'];
+ for(const name of names){assert.match(html,new RegExp(name.replaceAll('.','\\.')+'.*onerror='));assert.match(source,new RegExp(name.replaceAll('.','\\.')));}
+ assert.match(html,/astralPupuModuleError/);
+ assert.match(source,/const missing=required\.filter/);
+ assert.match(source,/Pupun lataus jäi kesken/);
+});
