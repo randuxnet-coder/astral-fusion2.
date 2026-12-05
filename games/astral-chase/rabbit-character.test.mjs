@@ -60,20 +60,22 @@ assert.ok(bodyMesh.vertices.some((v,i)=>i%3===2&&v<-.95),"the unified skin must 
 assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<-.25),"the unified skin must include the lower paws");
 
 const topology=analyzeTriangleMesh(bodyMesh);
-console.log("Rabbit body topology:",JSON.stringify(topology));
+
 assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
 assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open boundary edges");
 assert.equal(topology.nonManifoldEdges,0,"the merged rabbit skin must not contain non-manifold edges");
 assert.equal(topology.degenerateTriangles,0,"the merged rabbit skin must not contain zero-area triangles");
 
 const restRig=buildRabbitCharacter({tick:0,player:{facing:"right",jumping:false}}).rig;
-console.log("Rabbit bind matrix deltas:",JSON.stringify(analyzeRabbitSkinBind(restRig)));
+const bindDeltas=analyzeRabbitSkinBind(restRig);
+assert.equal(bindDeltas.length,RABBIT_MERGED_SKIN_PARTS.length,"every merged anatomical part must have a skin bind matrix");
+assert.ok(bindDeltas.every(item=>!item.missing&&item.delta<.00001),"every anatomical joint must invert its rest bind matrix accurately");
 const skinDeformer=buildRabbitSkinDeformer(bodyMesh,restRig);
 const restSkin=skinDeformer(restRig);
 const restVertices=restSkin.vertices.slice();
 assert.equal(restSkin.vertices.length,bodyMesh.vertices.length,"skinning must preserve the complete continuous surface vertex count");
 assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must update the surface normals with the vertices");
-let maxRestDelta=0;for(let i=0;i<bodyMesh.vertices.length;i++)maxRestDelta=Math.max(maxRestDelta,Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i]));console.log("Rabbit rest skin max delta:",maxRestDelta);assert.ok(maxRestDelta<.0001,"zero pose must preserve the rest surface");
+let maxRestDelta=0;for(let i=0;i<bodyMesh.vertices.length;i++)maxRestDelta=Math.max(maxRestDelta,Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i]));assert.ok(maxRestDelta<.0001,"zero pose must preserve the rest surface");
 assert.ok([...restSkin.vertices,...restSkin.normals].every(Number.isFinite),"skinned surface must remain finite");
 for(let i=0;i<restSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(restSkin.normals[i],restSkin.normals[i+1],restSkin.normals[i+2])-1)<.002,"deformed normals must remain normalized");
 assert.ok(rendererSource.includes("buildRabbitSkinDeformer")&&rendererSource.includes("bufferSubData"),"renderer must upload the deformed body surface each frame");
