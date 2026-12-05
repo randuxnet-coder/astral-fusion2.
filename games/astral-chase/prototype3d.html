@@ -11,7 +11,7 @@
 main{max-width:1100px;margin:auto}.top,.stats,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(1.35rem,4vw,2rem);margin:.1rem 0}.muted{color:#bdcbbf;font-size:.92rem}
 select,button{font:inherit;color:#fff;background:#29483b;border:1px solid #718c7a;border-radius:12px;padding:10px 13px}
-button{touch-action:manipulation;cursor:pointer}button:active{background:#52735e;transform:translateY(1px)}
+button{touch-action:manipulation;cursor:pointer}button:active{background:#52735e;transform:translateY(1px)}button:focus-visible{outline:3px solid #f3ce68;outline-offset:2px}
 .panel{background:#1d342a;border:1px solid #4d6d5b;border-radius:17px;padding:12px;margin-top:12px}
 .stage{height:min(62vh,610px);min-height:310px;position:relative;overflow:hidden;border-radius:13px;background:#304b3d}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -24,7 +24,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .event{min-height:1.4em;color:#f3ce68;text-align:center;margin:8px 0 0}
 .note{font-size:.82rem;color:#bdcbbf;margin:.7rem 0 0}
 .error{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#291c1c;color:#fff}
+.route-panel{margin-top:10px;background:#14271e;border:1px solid #78917e;border-radius:13px;padding:12px}
+.route-panel[hidden]{display:none}.route-list{display:grid;gap:8px;margin-top:9px}.route-list button{text-align:left;width:100%}.route-hint{color:#bdcbbf;font-size:.86rem;margin:5px 0 0}
 @media(max-width:680px){.layout{grid-template-columns:1fr}.stage{height:52vh;min-height:280px}.controls{grid-template-columns:repeat(3,64px)}.controls button{min-height:58px}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side .panel{margin:0}}
+@media(max-width:390px){.side{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -47,36 +50,48 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <span></span><button data-dir="up" aria-label="Ylös">↑</button><span></span>
           <button data-dir="left" aria-label="Vasemmalle">←</button><button data-dir="down" aria-label="Alas">↓</button><button data-dir="right" aria-label="Oikealle">→</button>
         </div>
-        <div class="actions"><button id="jump">Hyppää</button><button id="reset">Alusta</button></div>
-        <p class="note">Nuolinäppäimet tai painikkeet liikuttavat pupua. Hyppy valmistellaan ennen seuraavaa liikettä. Paina ja vedä 3D-näkymää kameran kääntämiseksi.</p>
+        <div class="actions"><button id="jump">Hyppää</button><button id="routeButton" hidden>Koloon</button><button id="reset">Alusta</button></div>
+        <div id="routePanel" class="route-panel" hidden aria-live="polite"><strong id="routeTitle">Valitse reitti</strong><p class="route-hint" id="routeHint">Valitse tunnelin suuaukko, johon haluat siirtyä.</p><div id="routeList" class="route-list"></div><div class="actions"><button id="closeRoutes">Sulje</button></div></div>
+        <p class="note">Nuolinäppäimet tai painikkeet liikuttavat pupua. Suuaukon vieressä voit avata reittikartan. Hyppy väistää kettua, mutta ei käärmeitä.</p>
       </section>
       <section class="panel">
         <strong>Kamera</strong>
         <div class="actions"><button id="camera">Palauta kuvakulma</button></div>
-        <p class="note">Kameraa voi pyörittää sormella tai hiirellä. Zoomaus onnistuu vierittämällä tai nipistämällä selaimen zoomausta.</p>
+        <p class="note">Kameraa voi pyörittää sormella tai hiirellä. Zoomaus onnistuu vierittämällä.</p>
       </section>
     </aside>
   </div>
 </main>
 <script type="module">
-import {createGame,stepGame,LEVELS,LEVEL_ORDER} from "./core.mjs";
+import {createGame,stepGame,getNearbyExits,travelThroughExit,LEVELS,LEVEL_ORDER} from "./core.mjs";
 import {createScene3D} from "./scene3d.mjs";
 const $=id=>document.getElementById(id);
 let game=createGame(),jump=false,scene;
 for(const id of LEVEL_ORDER){const o=document.createElement("option");o.value=id;o.textContent=LEVELS[id].name;$("level").append(o)}
 try{scene=createScene3D($("world"))}catch(e){$("error").hidden=false;$("error").textContent="3D-näkymää ei voitu käynnistää: "+e.message}
 function render(){
-  const l=LEVELS[game.level];$("level").value=game.level;$("levelName").textContent=l.name;$("description").textContent=l.description;
+  const l=LEVELS[game.level],nearby=getNearbyExits(game);$("level").value=game.level;$("levelName").textContent=l.name;$("description").textContent=l.description;
   $("carry").textContent=game.player.carried;$("delivered").textContent=game.player.delivered;
   $("status").textContent=game.status==="playing"?"Pelaa":game.status==="caught"?"Kettu sai pupun kiinni":"Osuit vaaraan";
+  $("routeButton").hidden=nearby.length===0;
+  if(nearby.length){const underground=nearby.some(e=>e.destinationKind==="underground"),surface=nearby.some(e=>e.destinationKind==="surface");$("routeButton").textContent=game.level==="surface"&&underground?"Koloon":game.level!=="surface"&&surface?"Ulos": "Tunnelireitti";}
   if(scene)scene.render(game,LEVELS);
   const e=game.events.at(-1);$("event").textContent=e?({"level-changed":"Siirryit: "+LEVELS[e.level].name,"item-collected":"Keräsit porkkanan!","carrots-delivered":"Porkkanat toimitettu pesään!","hazard-hit":"Käärme osui pupuun – aloita uudelleen.","fox-caught":"Kettu sai pupun kiinni!","fox-evaded":"Väistit ketun hypyllä."}[e.type]||""):"";
+  if($("routePanel").hidden===false)showRoutes();
+}
+function showRoutes(){
+  const list=$("routeList");list.replaceChildren();const exits=getNearbyExits(game);
+  $("routeTitle").textContent=game.level==="surface"?"Valitse tunnelin suuaukko":"Valitse tunnelireitti tai uloskäynti";
+  $("routeHint").textContent="Valitse reitti, johon pupu siirtyy. Vain lähistöllä olevat suuaukot näkyvät.";
+  for(const exit of exits){const b=document.createElement("button");b.type="button";b.textContent=exit.label+" → "+exit.destination;b.addEventListener("click",()=>{const next=travelThroughExit(game,exit.index);if(next){game=next;jump=false;$("routePanel").hidden=true;render()}});list.append(b)}
 }
 function move(direction){if(game.status!=="playing")return;game=stepGame(game,{direction,jump});jump=false;render()}
 document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
 $("jump").addEventListener("click",()=>{jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."});
-$("reset").addEventListener("click",()=>{game=createGame();jump=false;render()});
-$("level").addEventListener("change",e=>{game=createGame({level:e.target.value});jump=false;render()});
+$("routeButton").addEventListener("click",()=>{showRoutes();$("routePanel").hidden=false});
+$("closeRoutes").addEventListener("click",()=>{$("routePanel").hidden=true});
+$("reset").addEventListener("click",()=>{game=createGame();jump=false;$("routePanel").hidden=true;render()});
+$("level").addEventListener("change",e=>{game=createGame({level:e.target.value});jump=false;$("routePanel").hidden=true;render()});
 $("camera").addEventListener("click",()=>{scene?.resetCamera();render()});
 window.addEventListener("keydown",e=>{const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};if(e.code==="Space"){e.preventDefault();jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."}else if(m[e.key]){e.preventDefault();move(m[e.key])}});
 render();
