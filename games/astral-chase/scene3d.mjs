@@ -291,7 +291,7 @@ export function createScene3D(canvas){
     for(const bone of rig){
       const local=composeRabbitTransform(bone.transform),jointLocal=composeRabbitJointTransform(bone.transform);
       const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
-      const matrix=multiply(parent,local),jointMatrix=multiply(parent,jointLocal);
+      const matrix=multiply(parent,local),jointMatrix=multiply(parent,bone.name==="root"?local:jointLocal);
       world.set(bone.name,jointMatrix);
       if(bone.name==="root"){
         // Deform one continuous implicit skin against the current articulated skeleton.
