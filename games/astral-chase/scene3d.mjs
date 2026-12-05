@@ -63,9 +63,13 @@ export function buildRabbitBodyMesh(resolution=24){
   {c:[0,.405,-.17],r:[.345,.405,.535]},{c:[0,.285,.105],r:[.325,.285,.345]},
   {c:[0,.475,-.405],r:[.265,.275,.245]},{c:[0,.585,-.405],r:[.195,.215,.205]},
   {c:[-.225,.43,-.255],r:[.155,.205,.205]},{c:[.225,.43,-.255],r:[.155,.205,.205]},
-  {c:[-.185,.255,.19],r:[.19,.235,.205]},{c:[.185,.255,.19],r:[.19,.235,.205]}
+  {c:[-.185,.255,.19],r:[.19,.235,.205]},{c:[.185,.255,.19],r:[.19,.235,.205]},
+  // Proximal limb and neck roots are part of the same implicit skin, not floating capsules.
+  {c:[-.245,.385,-.37],r:[.118,.205,.125]},{c:[.245,.385,-.37],r:[.118,.205,.125]},
+  {c:[-.205,.105,.215],r:[.145,.225,.155]},{c:[.205,.105,.215],r:[.145,.225,.155]},
+  {c:[0,.635,-.535],r:[.17,.245,.18]}
  ];
- const bounds=[[-.58,.58],[.015,1.02],[-.88,.62]],step=bounds.map(([a,b])=>(b-a)/resolution);
+ const bounds=[[-.58,.58],[-.22,1.02],[-.88,.62]],step=bounds.map(([a,b])=>(b-a)/resolution);
  const dims=step.map((_,i)=>Math.ceil((bounds[i][1]-bounds[i][0])/step[i])+1);
  const field=(x,y,z)=>{let d=Infinity;for(const q of shapes){const dx=(x-q.c[0])/q.r[0],dy=(y-q.c[1])/q.r[1],dz=(z-q.c[2])/q.r[2],k0=Math.hypot(dx,dy,dz),k1=Math.hypot(dx/q.r[0],dy/q.r[1],dz/q.r[2]),sd=k0*(k0-1)/(k1||1),h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/.17)):0;d=Number.isFinite(d)?sd*(1-h)+d*h-.17*h*(1-h):sd}return d};
  const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
@@ -99,7 +103,7 @@ function rabbitJointWorld(rig){
  for(const bone of rig){const local=bone.name==="root"?identity:composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):identity;world.set(bone.name,multiply(parent,local))}
  return world;
 }
-const RABBIT_SKIN_JOINTS=["pelvis","torso","chest","neck","shoulder_left","shoulder_right","hip_left","hip_right"];
+const RABBIT_SKIN_JOINTS=["pelvis","torso","chest","neck","head","shoulder_left","shoulder_right","upper_arm_left","upper_arm_right","hip_left","hip_right","thigh_left","thigh_right"];
 export function buildRabbitSkinDeformer(mesh,restRig){
  const restWorld=rabbitJointWorld(restRig),joints=RABBIT_SKIN_JOINTS.filter(name=>restWorld.has(name)).map(name=>({name,inverse:invertSkinMatrix(restWorld.get(name)),center:[restWorld.get(name)[12],restWorld.get(name)[13],restWorld.get(name)[14]]}));
  const influences=[];
@@ -111,12 +115,12 @@ export function buildRabbitSkinDeformer(mesh,restRig){
  }
  const baseNormals=mesh.normals;
  return currentRig=>{
-  const currentWorld=rabbitJointWorld(currentRig),deltas=joints.map(j=>({name:j.name,matrix:multiply(currentWorld.get(j.name)||IDENTITY4(),j.inverse)}));
+  const currentWorld=rabbitJointWorld(currentRig),deltas=new Map(joints.map(j=>[j.name,multiply(currentWorld.get(j.name)||IDENTITY4(),j.inverse)]));
   const vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length);
   for(let i=0;i<mesh.vertices.length;i+=3){
    const p=[mesh.vertices[i],mesh.vertices[i+1],mesh.vertices[i+2]],n=[baseNormals[i],baseNormals[i+1],baseNormals[i+2]],weights=influences[i/3];
    const out=[0,0,0],normal=[0,0,0];
-   for(const influence of weights){const matrix=deltas.find(d=>d.name===influence.joint.name)?.matrix||IDENTITY4(),v=transformSkinPoint(matrix,p),vn=transformSkinVector(matrix,n),w=influence.weight;for(let axis=0;axis<3;axis++){out[axis]+=v[axis]*w;normal[axis]+=vn[axis]*w}}
+   for(const influence of weights){const matrix=deltas.get(influence.joint.name)||IDENTITY4(),v=transformSkinPoint(matrix,p),vn=transformSkinVector(matrix,n),w=influence.weight;for(let axis=0;axis<3;axis++){out[axis]+=v[axis]*w;normal[axis]+=vn[axis]*w}}
    const unit=norm(normal);vertices.set(out,i);normals.set(unit,i);
   }
   return{vertices,uvs:mesh.uvs,normals};
