@@ -76,7 +76,7 @@ let tries=0;const timer=setInterval(()=>{if(install()||++tries>80)clearInterval(
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 window.AstralPupuSkin06=Object.freeze({version:'PUPU-06',build,insert,
  validate:()=>{const joints=window.AstralPupuRig02?.joints?.()||[];
-  const tests=joints.map(j=>{const m=build(j.id,(j.min+j.max)/2,.18);return{id:j.id,
+  const tests=joints.map(j=>{const midpoint=(j.min+j.max)/2,probeAngle=midpoint===0?(j.min/2):midpoint;const m=build(j.id,probeAngle,.18);return{id:j.id,
    ok:Object.values(m.validation).every(Boolean),blendedVertices:m.body.validation.blendedVertices,
    parentParts:m.body.validation.parentParts,childParts:m.body.validation.childParts,
    furStrands:m.fur.strands};});
