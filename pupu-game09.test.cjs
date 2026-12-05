@@ -66,7 +66,7 @@ test('PUPU-21 character selector switches rabbit fox and snake without resetting
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
  for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
  assert.match(source,/selectedCharacter='fox'/);assert.match(source,/actorWorld\.selected='fox'/);
- assert.match(source,/selectedCharacter=character;parts=next\.map/);
+ assert.match(source,/selectedCharacter=character;updateCharacterHud\(\);parts=next\.map/);
  assert.match(source,/characterLibraryStatus/);
  assert.match(source,/Pelin eteneminen säilyi/);
  assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
@@ -78,7 +78,7 @@ test('PUPU-21 fox and snake fallback geometry retains stable source and rig hier
  assert.equal(p.sourceId,'astral-fox-01:head');assert.equal(p.jointName,'head');assert.equal(p.parentJoint,'neck');assert.equal(p.bone,'head');assert.equal(p.material,'fox-fur');assert.ok(p.radii.every(Number.isFinite));
 });
 test('PUPU-21 cave exit requires reaching an opening and cannot loop at the entrance',()=>{
- assert.match(source,/const leaveBurrow=\(\)=>\{if\(!st\.underground\|\|st\.burrow\)return false/);
+ assert.match(source,/const leaveBurrow=\(\)=>\{if\(selectedCharacter!=='rabbit'\|\|!st\.underground\|\|st\.burrow\)return false/);
  assert.match(source,/burrows\.find\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)/);
  assert.match(source,/if\(st\.underground\)leaveBurrow\(\)/);
  assert.match(source,/burrowCooldown<=0/);
