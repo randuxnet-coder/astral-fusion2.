@@ -2,19 +2,22 @@
 (()=>{'use strict';
 if(window.AstralCharacterTexturesD17TB)return;
 const tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
+const IMAGE_KEY='astral.character.texture.library.v1';
 const patterns=[
  ['none','Ei kuviota','No pattern'],['fur','Turkki','Fur'],['scales','Suomut','Scales'],
  ['stripes','Raidat','Stripes'],['spots','Täplät','Spots'],['dots','Pisteet','Dots'],
  ['checker','Ruudukko','Checker'],['fabric','Kangas','Fabric'],['wood','Puu','Wood'],
  ['stone','Kivi','Stone'],['noise','Luonnollinen rakeisuus','Natural grain']
 ];
-let panel=null,actor=null,part=null,pattern=null,scale=null,intensity=null,rotation=null,tint=null,status=null;
+let panel=null,actor=null,part=null,pattern=null,scale=null,intensity=null,rotation=null,tint=null,status=null,imageSelect=null,imageScale=null,imageOpacity=null,imageFile=null;
 const el=(tag,txt,css)=>{const n=document.createElement(tag);if(txt!==null)n.textContent=txt;if(css)n.style.cssText=css;return n};
 const button=(txt,fn)=>{const b=el('button',txt,'min-height:38px;padding:7px 10px;border:1px solid #bba477;border-radius:8px;background:#293d55;color:#fff0d0;flex:1 1 125px');b.type='button';b.addEventListener('click',fn);return b};
 function bridge(){return window.AstralAnimationBridge}
 function modelKind(g){const id=g?.[0]?.libraryModel;return id==='astral-rabbit-01'?'rabbit':id==='astral-fox-01'?'fox':id==='astral-snake-01'?'snake':null}
 function entities(){const b=bridge();return (b?.entities?.()||[]).map(e=>({...e,geometry:b.actorGeometry?.(e.id)||[]})).filter(e=>modelKind(e.geometry))}
 function current(){return entities().find(e=>e.id===actor?.value)||null}
+function imageLibrary(){try{const x=JSON.parse(localStorage.getItem(IMAGE_KEY)||'null');return x?.version===1&&Array.isArray(x.items)?x.items:[]}catch(_){return []}}
+function refreshImages(selected){if(!imageSelect)return;const items=imageLibrary();options(imageSelect,[{value:'',label:tr('Ei omaa kuvaa','No custom image')},...items.map(x=>({value:x.id,label:x.name||x.id}))],selected??imageSelect.value)}
 function say(fi,en,bad=false){if(status){status.textContent=tr(fi,en);status.style.color=bad?'#ffb3a8':'#d8efdf'}}
 function options(select,items,selected){select.replaceChildren();for(const item of items){const o=el('option',item.label);o.value=item.value;select.append(o)}if(items.some(x=>x.value===selected))select.value=selected;else if(items.length)select.value=items[0].value}
 function refreshActors(){
@@ -28,13 +31,33 @@ function refreshParts(){
  const old=part.value;
  options(part,e.geometry.map(p=>({value:p.sourceId,label:(p.jointName||p.name||'Osa')+' · '+(p.material||'')})),old);
  const p=e.geometry.find(x=>x.sourceId===part.value);
- if(p){bridge().selectActor?.(e.id);pattern.value=p.texture?.pattern||(p.material?.startsWith('snake-')?'scales':p.material?.includes('fur')?'fur':'none');scale.value=String(p.texture?.scale??4);intensity.value=String(Math.round((p.texture?.intensity??.55)*100));rotation.value=String(p.texture?.rotation??0);tint.value=p.texture?.tint||'#ffffff';}
+ if(p){bridge().selectActor?.(e.id);pattern.value=p.texture?.pattern||(p.material?.startsWith('snake-')?'scales':p.material?.includes('fur')?'fur':'none');scale.value=String(p.texture?.scale??4);intensity.value=String(Math.round((p.texture?.intensity??.55)*100));rotation.value=String(p.texture?.rotation??0);tint.value=p.texture?.tint||'#ffffff';if(imageSelect)imageSelect.value=p.texture?.imageId||'';if(imageScale)imageScale.value=String(p.texture?.imageScale??1);if(imageOpacity)imageOpacity.value=String(Math.round((p.texture?.imageOpacity??.85)*100));}
 }
 function save(kind){
  const api=kind==='rabbit'?window.AstralRabbitCharacterD16ZR:kind==='fox'?window.AstralFoxCharacterD16ZS:window.AstralSnakeCharacterD17SA;
  const result=api?.saveSelected?.();if(result?.ok===false)throw Error('save-failed');
 }
-function spec(){return{pattern:pattern.value,scale:Number(scale.value),intensity:Number(intensity.value)/100,rotation:Number(rotation.value),tint:tint.value.toLowerCase()}}
+function spec(){return{pattern:pattern.value,scale:Number(scale.value),intensity:Number(intensity.value)/100,rotation:Number(rotation.value),tint:tint.value.toLowerCase(),imageId:imageSelect?.value||null,imageScale:Number(imageScale?.value||1),imageOpacity:Number(imageOpacity?.value??85)/100}} 
+async function uploadImage(file){
+ if(!file||!/^image\\/(png|jpeg|webp)$/.test(file.type)){say('Valitse PNG-, JPEG- tai WebP-kuva.','Choose a PNG, JPEG or WebP image.',true);return}
+ if(file.size>8*1024*1024){say('Kuva on liian suuri. Enimmäiskoko on 8 Mt.','Image is too large. Maximum size is 8 MB.',true);return}
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('image-decode'));image.src=url});
+  const max=384,ratio=Math.min(1,max/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+  const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  let dataUrl=canvas.toDataURL('image/webp',.78);if(dataUrl.length>210000)dataUrl=canvas.toDataURL('image/jpeg',.68);
+  if(dataUrl.length>240000)throw Error('image-compress');
+  const items=imageLibrary(),id='img-'+Date.now().toString(36);
+  const next=[...items,{id,name:String(file.name||'Oma kuva').replace(/[^\\p{L}\\p{N} ._-]/gu,'').slice(0,42)||'Oma kuva',width:canvas.width,height:canvas.height,dataUrl}];
+  const raw=JSON.stringify({version:1,items:next});
+  if(next.length>8||raw.length>900000)throw Error('image-library-full');
+  localStorage.setItem(IMAGE_KEY,raw);refreshImages(id);say('Kuva lisättiin pintakirjastoon. Valitse se ja käytä pintaan.','Image added to the surface library. Select it and apply it.');
+ }catch(e){say('Kuvan tuonti epäonnistui: '+e.message,'Image import failed: '+e.message,true)}
+ finally{URL.revokeObjectURL(url)}
+}
+
 function apply(all=false,clear=false){
  const e=current(),b=bridge();if(!e||!b?.updateActorPart){say('Lisää ensin hahmo 3D-työpöydälle.','Add a character to the 3D desk first.',true);return}
  const selected=e.geometry.find(p=>p.sourceId===part.value);if(!selected)return;
@@ -63,11 +86,16 @@ function install(){
  intensity=label(tr('Voimakkuus','Strength'),el('input'));intensity.type='range';intensity.min='0';intensity.max='100';intensity.step='5';
  rotation=label(tr('Kuvion kierto','Pattern rotation'),el('input'));rotation.type='range';rotation.min='-180';rotation.max='180';rotation.step='5';
  tint=label(tr('Sävyn lisäväri','Tint'),el('input'));tint.type='color';tint.value='#ffffff';
+ imageSelect=label(tr('Oma kuvatekstuuri','Custom image texture'),el('select'));refreshImages('');
+ imageScale=label(tr('Kuvan toisto','Image repeat'),el('input'));imageScale.type='range';imageScale.min='.25';imageScale.max='8';imageScale.step='.25';imageScale.value='1';
+ imageOpacity=label(tr('Kuvan peittävyys','Image opacity'),el('input'));imageOpacity.type='range';imageOpacity.min='0';imageOpacity.max='100';imageOpacity.step='5';imageOpacity.value='85';
+ imageFile=el('input',null,'display:none');imageFile.type='file';imageFile.accept='image/png,image/jpeg,image/webp';imageFile.addEventListener('change',()=>{const file=imageFile.files?.[0];imageFile.value='';if(file)uploadImage(file)});
  const actions=el('div',null,'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px');
+ actions.append(button(tr('Tuo oma kuva','Import an image'),()=>imageFile.click()));
  actions.append(button(tr('Käytä valittuun osaan','Apply to selected part'),()=>apply(false,false)));
  actions.append(button(tr('Käytä saman materiaalin osiin','Apply to same material'),()=>apply(true,false)));
  actions.append(button(tr('Poista pintakuvio','Remove pattern'),()=>apply(false,true)));
- panel.append(actions);
+ panel.append(actions,imageFile);
  status=el('p',tr('Valitse hahmo ja ruumiinosa. Muutokset tallennetaan hahmon omaan kirjastoon.','Choose a character and body part. Changes are saved to that character library.'),'margin:8px 0 0;min-height:18px');status.setAttribute('role','status');status.setAttribute('aria-live','polite');panel.append(status);
  actor.addEventListener('change',()=>{bridge()?.selectActor?.(actor.value);refreshParts()});
  part.addEventListener('change',refreshParts);
@@ -80,5 +108,5 @@ function install(){
 }
 function boot(){if(install())return;const o=new MutationObserver(()=>{if(install())o.disconnect()});o.observe(document.body,{childList:true,subtree:true})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.AstralCharacterTexturesD17TB=Object.freeze({version:'D17TB.1',install,refresh:refreshActors,status:()=>({installed:!!panel,patterns:patterns.map(x=>x[0]),characters:entities().length})});
+window.AstralCharacterTexturesD17TB=Object.freeze({version:'D17TB.2',install,refresh:refreshActors,status:()=>({installed:!!panel,patterns:patterns.map(x=>x[0]),characters:entities().length,images:imageLibrary().length,imageLibraryKey:IMAGE_KEY})});
 })();
