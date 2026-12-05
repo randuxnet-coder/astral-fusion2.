@@ -63,8 +63,9 @@ assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open 
 assert.equal(topology.nonManifoldEdges,0,"the merged rabbit skin must not contain non-manifold edges");
 assert.equal(topology.degenerateTriangles,0,"the merged rabbit skin must not contain zero-area triangles");
 
-const skinDeformer=buildRabbitSkinDeformer(bodyMesh,character.rig);
-const restSkin=skinDeformer(character.rig);
+const restRig=buildRabbitCharacter({tick:0,player:{facing:"right",jumping:false}}).rig;
+const skinDeformer=buildRabbitSkinDeformer(bodyMesh,restRig);
+const restSkin=skinDeformer(restRig);
 const restVertices=restSkin.vertices.slice();
 assert.equal(restSkin.vertices.length,bodyMesh.vertices.length,"skinning must preserve the complete continuous surface vertex count");
 assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must update the surface normals with the vertices");
