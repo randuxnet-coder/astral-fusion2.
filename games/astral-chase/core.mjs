@@ -12,7 +12,6 @@ function advanceSnake(s){
   if(s.tick>=snake.respawnAt){snake.status="active";snake.pos=[...SNAKE_GARDEN_START];snake.routeIndex=0;snake.respawnAt=null;snake.protectedUntil=s.tick+24;emit(s,"snake-respawned",{level:"surface",pos:[...snake.pos]});}
   return;
  }
- if(s.level!=="surface")return;
  if(s.tick%8!==0)return;
  const next=SNAKE_GARDEN_ROUTE[snake.routeIndex];
  if(next){snake.pos=[...next];snake.routeIndex++;}
@@ -20,8 +19,7 @@ function advanceSnake(s){
 }
 function eatSnake(s){const snake=s.snake;if(!snake||snake.status!=="active"||s.level!=="surface"||!eq(s.fox.pos,snake.pos))return false;snake.status="eaten";snake.lastEatenAt=s.tick;snake.respawnAt=s.tick+SNAKE_RESPAWN_DELAY;emit(s,"fox-ate-snake",{respawnAt:snake.respawnAt});s.fox.mode="patrol";return true;}
 function fox(s){
- if(s.level!=="surface")return;
- const f=s.fox,p=s.player.pos,snake=s.snake;
+ const f=s.fox,snake=s.snake;
  if(snake?.status==="active"){
   const sd=Math.abs(snake.pos[0]-f.pos[0])+Math.abs(snake.pos[1]-f.pos[1]);
   if(sd<=3&&s.tick>=(snake.protectedUntil||0)){f.mode="hunt-snake";f.target=[...snake.pos];}
@@ -33,6 +31,8 @@ function fox(s){
   if(eq(f.pos,snake.pos))return;
   return;
  }
+ if(s.level!=="surface")return;
+ const p=s.player.pos;
  const d=Math.abs(p[0]-f.pos[0])+Math.abs(p[1]-f.pos[1]);
  if(d<=5){f.mode=d<=3?"chase":"investigate";f.target=[...p];f.lastSeen=[...p];}
  else if(f.lastSeen){f.target=[...f.lastSeen];f.mode="investigate";if(eq(f.pos,f.target)){f.lastSeen=null;f.mode="patrol";}}
