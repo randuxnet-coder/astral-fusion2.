@@ -90,3 +90,18 @@ test('PUPU-03 body parts reference existing PUPU-01 bones',()=>{
  assert.ok(model.surfaceParts.every(p=>ids.has(p.pupuSkinBone)), 'all surface parts must have a valid bone ID');
  assert.ok(model.surfaceParts.length<100, 'native Astral character geometry limit is 100 parts');
 });
+
+test('PUPU-03 inserts the body as a bounded surface actor',()=>{
+ let inserted=0;
+ const prior=context.window.AstralAnimationBridge;
+ context.window.AstralAnimationBridge={
+  insertCharacter(parts,label){inserted=parts.length;assert.match(label,/PUPU-03/);return{id:'pupu-body-test'};},
+  selectActor(id){assert.equal(id,'pupu-body-test');}
+ };
+ const result=body.insert();
+ assert.equal(result.ok,true);
+ assert.equal(inserted,result.bodyParts);
+ assert.ok(inserted<100);
+ assert.equal(emitted.at(-1).type,'astral:pupu-body-added');
+ context.window.AstralAnimationBridge=prior;
+});
