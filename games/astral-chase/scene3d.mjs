@@ -77,7 +77,7 @@ export function buildRabbitBodyMesh(resolution=24){
  const normals=[];
  const emit=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);if(area<1e-10)return;for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
  for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
-  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-7;return field(...p)+jitter});
+  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-4;return field(...p)+jitter});
   for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
    if(inside.length===1){const a=inside[0],p=outside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[1],p[2])}
    else if(inside.length===3){const a=outside[0],p=inside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[2],p[1])}
