@@ -51,7 +51,7 @@ function pose(angle,jointId){
   if(s.pupuJointId&&markerIds.has(s.pupuJointId))return {...s,points:s.points.map(transform)};
   return s;
  });
- return {bones,joints:base.joints,strokes,jointId,angle:deg,
+ return {bones,joints:base.joints.map(j=>markerIds.has(j.id)?{...j,position:transform(j.position)}:j),strokes,jointId,angle:deg,
   validation:{finite:strokes.every(s=>s.points.every(p=>p.length===3&&p.every(Number.isFinite))),
    edges:strokes.every(s=>s.edges.every(e=>e.length===2&&e.every(i=>i>=0&&i<s.points.length))),
    movedBones:boneIds.size}};
