@@ -21,8 +21,8 @@ export function buildFoxRig(state={}){
  const headBob=moving?Math.sin(gait*2+.4)*motion.head:0;
  const turn=Number.isFinite(state.turnDirection)?clamp(state.turnDirection,-1,1):0;
  const turnAngle=turn*.42;
- const catchPhase=Number.isFinite(state.catchPhase)?clamp(state.catchPhase,0,1):0;
- const anticipation=catchPhase<.22?1-catchPhase/.22:0;
+ const catchPhase=Number.isFinite(state.catchPhase)?clamp(state.catchPhase,0,1):-1;
+ const anticipation=catchPhase>=0&&catchPhase<.22?1-catchPhase/.22:0;
  const jumpT=clamp((catchPhase-.18)/.52,0,1);
  const jumpArc=catchPhase>=.18&&catchPhase<=.70?Math.sin(jumpT*Math.PI):0;
  const landingT=clamp((catchPhase-.70)/.16,0,1);
