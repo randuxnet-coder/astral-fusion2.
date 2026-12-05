@@ -13,7 +13,7 @@ const norm=a=>Math.hypot(...a)||1,unit=a=>mul(a,1/norm(a));
 const round=p=>p.map(v=>+v.toFixed(5));
 function rng(seed){let x=seed>>>0;return()=>{x=(1664525*x+1013904223)>>>0;return x/4294967296;};}
 function build(options={}){
- const body=window.AstralPupuBody03?.build?.();if(!body)throw Error('PUPU-03 is not loaded');
+ const body=options.body||window.AstralPupuBody03?.build?.();if(!body)throw Error('PUPU-03 is not loaded');
  const eligible=body.surfaceParts.filter(p=>['fur','furLight'].includes(p.pupuMaterial));
  const totalEdges=eligible.reduce((n,p)=>n+p.edges.length,0);
  const maxStrands=Math.max(80,Math.min(900,Number(options.maxStrands)||480));
