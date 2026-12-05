@@ -269,9 +269,21 @@
     "sha": "97525eccc1643d7cceef701ecbc3e62024f55bf0"
   },
   {
+    "file": "liitutaulu/d16zs-fox-character.js",
+    "sha": "bf53b3000292b4650c477aaab7222d801f7df7ed"
+  },
+  {
     "file": "liitutaulu/d17s-circus.js",
     "sha": "2517e0697251655cd7bc070089a7711bc6bd45aa",
     "size": 4322
+  },
+  {
+    "file": "liitutaulu/d17sa-snake-character.js",
+    "sha": "2dccafc9f21a6749317f779da7037b4b61011ac1"
+  },
+  {
+    "file": "liitutaulu/d17tb-character-textures.js",
+    "sha": "43eca953958882e29c179474a76e0f2183dba13a"
   },
   {
     "file": "liitutaulu/daynight-d14i.js",
@@ -311,7 +323,7 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "b8ea1f5c3af1e05c6c7c53e2a1650d047c000b50",
+    "sha": "501acd10add77e8342f9e97d50db155e8ee13df1",
     "size": 30180
   },
   {
