@@ -54,6 +54,15 @@ const gameParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes});
 assert.equal(gameParts.length,strokes.length,"game adapter must preserve every edited body part");
 assert.ok(gameParts.every(p=>p.position.length===3&&p.scale.length===3&&p.scale.every(v=>v>0)),"edited parts must become valid game-local ellipsoids");
 assert.ok(gameParts.some(p=>p.name==="head"),"edited head must remain identifiable in game geometry");
+for(const part of gameParts){
+ const source=strokes.find(s=>s.jointName===part.jointName);
+ assert.ok(source,"game adapter must preserve each source joint");
+ assert.equal(part.parentJoint,source.parentJoint,"joint parent relationship must survive the Liitutaulu-to-game transfer");
+ assert.equal(part.sourceCharacterId,source.sourceId,"stable source id must survive the round trip");
+ assert.equal(part.material,source.material,"material identity must survive the round trip");
+ assert.equal(part.libraryModel,RABBIT_CHARACTER_ID);
+}
+assert.deepEqual(readEditedRabbitParts(null),[],"game adapter must safely handle unavailable storage");
 const editedPacket={schema:RABBIT_LIBRARY_KEY,strokes};
 const gameStorage={getItem:key=>key===RABBIT_LIBRARY_KEY?JSON.stringify(editedPacket):null};
 assert.equal(readEditedRabbitParts(gameStorage).length,strokes.length,"game must read the Liitutaulu-saved character packet");
