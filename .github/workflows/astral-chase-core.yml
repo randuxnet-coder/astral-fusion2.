@@ -37,6 +37,8 @@ jobs:
         run: node --check board-source/board/liitutaulu/d16zr-rabbit-character.js
       - name: Check native character geometry export syntax
         run: node --check board-source/board/liitutaulu/02cz-3d.js
+      - name: Check shared Liitutaulu geometry converter syntax
+        run: node --check board-source/board/liitutaulu/city-d06.js
       - name: Check WebGL renderer syntax
         run: node --check games/astral-chase/scene3d.mjs
       - name: Check 3D page module syntax
