@@ -33,6 +33,7 @@ let waiting=eaten;
 waiting.fox.pos=[9,4];
 for(let i=0;i<44;i++)waiting=stepGame(waiting);
 assert.equal(waiting.snake.status,"eaten","snake must remain absent during its return delay");
+console.log("SNAKE-RESPAWN-DEBUG",JSON.stringify({tick:waiting.tick,respawnAt:waiting.snake.respawnAt,fox:waiting.fox,snake:waiting.snake}));
 const returned=stepGame(waiting);
 assert.equal(returned.snake.status,"active","snake must return after the fixed delay");
 assert.deepEqual(returned.snake.pos,[1,1],"snake must respawn at the carrot garden start");
