@@ -19,7 +19,8 @@ PUPU-05 adds a first safe binding pass: each PUPU-03 surface part follows its ta
 - Browser and Android visual tests remain pending.
 
 ## Verification
-- Automated test suite for the PUPU-05 branch: 25/25 passed, including all 12 joint chains, surface pose transforms and two-actor insertion.
-- Full preview build is running through the ordered 53-stage pipeline.
+- Preview deployment `dpl_9bscghVjpDEmussKJLFeBVJ8nUoP` completed READY on branch `pupu-rebuild-01` (commit `47af472`).
+- Automated test suite: 25/25 passed, including all 12 joint chains, surface pose transforms and two-actor insertion.
+- Full preview build passed all 53 ordered BUILD01 stages.
 - Browser visual and Android verification: pending.
 - Production deployment: not performed.
