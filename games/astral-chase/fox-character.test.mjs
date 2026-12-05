@@ -14,7 +14,7 @@ assert.equal(character.metadata.jointCount,character.rig.length);
 const names=new Set(character.rig.map(b=>b.name));
 assert.equal(names.size,character.rig.length,"joint names must be unique");
 for(const bone of character.rig){if(bone.parent)assert.ok(names.has(bone.parent),"every joint parent must exist: "+bone.name)}
-for(const required of ["pelvis","spine_lower","spine_mid","chest","chest_ruff","neck","head","muzzle_upper","muzzle_lower","nose","ear_left","ear_right","tail_base","tail_mid","tail_tip","tail_tuft_left","tail_tuft_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right"])assert.ok(names.has(required),"missing fox anatomy: "+required);
+for(const required of ["pelvis","spine_lower","spine_mid","chest","chest_ruff","neck","head","muzzle_upper","muzzle_lower","nose","mouth_left","mouth_right","ear_left","ear_right","tail_base","tail_mid","tail_tip","tail_tuft_left","tail_tuft_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right"])assert.ok(names.has(required),"missing fox anatomy: "+required);
 const idleRig=buildFoxCharacter({tick:4,pose:"idle"}).rig;
 const walkRig=buildFoxCharacter({tick:4,pose:"walk"}).rig;
 const runRig=buildFoxCharacter({tick:2,pose:"run"}).rig;
@@ -26,6 +26,23 @@ assert.equal(bone(idleRig,"upper_front_leg_left").transform.rotation[0],0,"idle 
 assert.ok(Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0])>Math.abs(bone(walkAmplitudeRig,"upper_front_leg_left").transform.rotation[0]),"run gait must have a larger swing amplitude than walking");
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
+
+const neutralFace=buildFoxCharacter({expression:"neutral"}).rig;
+const alertFace=buildFoxCharacter({expression:"alert"}).rig;
+const curiousFace=buildFoxCharacter({expression:"curious"}).rig;
+const happyFace=buildFoxCharacter({expression:"happy"}).rig;
+const cautiousFace=buildFoxCharacter({expression:"cautious"}).rig;
+assert.notEqual(bone(alertFace,"ear_left").transform.rotation[2],bone(neutralFace,"ear_left").transform.rotation[2],"alert expression must raise the ears");
+assert.notEqual(bone(curiousFace,"ear_left").transform.rotation[2],bone(curiousFace,"ear_right").transform.rotation[2],"curious expression must tilt ears independently");
+assert.ok(Math.abs(bone(happyFace,"muzzle_lower").transform.rotation[0])>0,"happy expression must articulate the lower jaw");
+assert.notEqual(bone(cautiousFace,"tail_base").transform.rotation[0],bone(neutralFace,"tail_base").transform.rotation[0],"cautious expression must lower the tail");
+const looking=buildFoxCharacter({gaze:[.2,-.15]}).rig;
+assert.equal(bone(looking,"eye_left").transform.rotation[1],.2,"gaze must reach the eyes");
+assert.equal(bone(looking,"eye_right").transform.rotation[0],-.15,"vertical gaze must reach both eyes");
+const clampedGaze=buildFoxCharacter({gaze:[9,-9]}).rig;
+assert.equal(bone(clampedGaze,"eye_left").transform.rotation[1],.35,"horizontal gaze must be clamped");
+assert.equal(bone(clampedGaze,"eye_right").transform.rotation[0],-.25,"vertical gaze must be clamped");
+
 const strokes=toLiitutauluFoxStrokes(character);
 assert.equal(strokes.length,character.rig.filter(b=>b.shape!=="none").length);
 assert.ok(strokes.length>=44);
