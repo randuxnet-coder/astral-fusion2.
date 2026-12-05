@@ -20,7 +20,7 @@ const walkRig=buildFoxCharacter({tick:4,pose:"walk"}).rig;
 const runRig=buildFoxCharacter({tick:4,pose:"run"}).rig;
 const bone=(rig,name)=>rig.find(item=>item.name===name);
 assert.notEqual(bone(walkRig,"upper_front_leg_left").transform.rotation[0],bone(walkRig,"upper_front_leg_right").transform.rotation[0],"left and right front legs must alternate in the trot");
-assert.notEqual(bone(walkRig,"upper_front_leg_left").transform.rotation[0],bone(walkRig,"thigh_right").transform.rotation[0],"diagonal front/hind legs must share a gait phase");
+assert.ok(bone(walkRig,"upper_front_leg_left").transform.rotation[0]*bone(walkRig,"thigh_right").transform.rotation[0]>0,"diagonal front/hind legs must swing in the same phase");
 assert.equal(bone(idleRig,"upper_front_leg_left").transform.rotation[0],0,"idle front legs must rest");
 assert.ok(Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0])>=Math.abs(bone(walkRig,"upper_front_leg_left").transform.rotation[0]),"run gait must have at least the walk swing amplitude");
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
