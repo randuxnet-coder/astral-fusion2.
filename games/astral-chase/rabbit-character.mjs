@@ -94,11 +94,14 @@ export function toGameRabbitParts(packet){
   };
  });
 }
+let cachedStorage=null,cachedRaw=null,cachedEditedParts=[];
 export function readEditedRabbitParts(storage){
  try{
   const source=storage??globalThis.localStorage;
   const raw=source?.getItem?.(RABBIT_LIBRARY_KEY);if(!raw)return [];
-  return toGameRabbitParts(JSON.parse(raw));
+  if(source===cachedStorage&&raw===cachedRaw)return cachedEditedParts;
+  cachedStorage=source;cachedRaw=raw;cachedEditedParts=toGameRabbitParts(JSON.parse(raw));
+  return cachedEditedParts;
  }catch(_){return []}
 }
 
@@ -124,9 +127,8 @@ const transformPosition=(m,p)=>[
 ];
 // Rebuild editable geometry as local joint transforms. This keeps the original
 // animation rig active while applying the edited joint centers and proportions.
-export function buildGameRabbitRig(state={},parts=[]){
- const animated=buildRabbitRig(state);
- if(!Array.isArray(parts)||!parts.length)return animated;
+const editedRigCache=new WeakMap();
+function buildRetargetedRabbitRest(parts){
  const rest=buildRabbitRig({tick:0,player:{facing:"right",jumping:false}});
  const originalWorld=new Map(),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
  for(const bone of rest){
@@ -144,12 +146,6 @@ export function buildGameRabbitRig(state={},parts=[]){
  const restRootTransform={
   position:[-centerX*modelScale,.08-bounds.min[1]*modelScale,centerZ*modelScale],
   rotation:[0,0,0],scale:[modelScale,modelScale,-modelScale]
- };
- const animatedRoot=animated[0];
- const rootTransform={
-  ...restRootTransform,
-  position:[restRootTransform.position[0],restRootTransform.position[1]+((animatedRoot?.transform.position?.[1])||0)*modelScale,restRootTransform.position[2]],
-  rotation:animatedRoot?.transform.rotation||[0,0,0]
  };
  const byJoint=new Map(parts.filter(p=>p&&typeof p.jointName==="string").map(p=>[p.jointName,p]));
  const retargetedRestWorld=new Map(),retargetedLocal=new Map();
@@ -175,14 +171,22 @@ export function buildGameRabbitRig(state={},parts=[]){
   retargetedLocal.set(bone.name,transform);
   retargetedRestWorld.set(bone.name,multiply(parentRest,composeRabbitTransform(transform)));
  }
- const currentWorld=new Map(),out=[];
- for(const bone of animated){
-  const restTransform=retargetedLocal.get(bone.name)||bone.transform;
+ return {restRootTransform,retargetedLocal};
+}
+export function buildGameRabbitRig(state={},parts=[]){
+ const animated=buildRabbitRig(state);
+ if(!Array.isArray(parts)||!parts.length)return animated;
+ let cached=editedRigCache.get(parts);
+ if(!cached){cached=buildRetargetedRabbitRest(parts);editedRigCache.set(parts,cached)}
+ const root=cached.restRootTransform,animatedRoot=animated[0];
+ const rootTransform={
+  ...root,
+  position:[root.position[0],root.position[1]+((animatedRoot?.transform.position?.[1])||0)*root.scale[1],root.position[2]],
+  rotation:animatedRoot?.transform.rotation||[0,0,0]
+ };
+ return animated.map(bone=>{
+  const restTransform=cached.retargetedLocal.get(bone.name)||bone.transform;
   const transform=bone.parent?{...restTransform,rotation:bone.transform.rotation}:rootTransform;
-  const next={...bone,transform};
-  const local=composeRabbitTransform(transform);
-  const parent=bone.parent?currentWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  currentWorld.set(bone.name,multiply(parent,local));
-  out.push(next);
- } return out;
+  return {...bone,transform};
+ });
 }
