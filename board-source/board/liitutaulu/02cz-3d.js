@@ -2149,8 +2149,8 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false});
    if(!gl)throw Error('WebGL unavailable');
    const vs=compile(gl.VERTEX_SHADER,
-    'attribute vec3 a_pos;attribute vec4 a_col;uniform float u_yaw;uniform float u_pitch;uniform float u_zoom;uniform float u_aspect,u_viewDistance,u_cameraTravel;uniform vec3 u_viewFocus;varying vec4 v_col;void main(){vec3 p=a_pos-u_viewFocus;float cy=cos(u_yaw),sy=sin(u_yaw);p=vec3(cy*p.x+sy*p.z,p.y,-sy*p.x+cy*p.z);float cx=cos(u_pitch),sx=sin(u_pitch);p=vec3(p.x,cx*p.y-sx*p.z,sx*p.y+cx*p.z);float near=u_viewDistance-p.z;gl_Position=vec4(p.x*3.2*u_zoom/u_aspect,p.y*3.2*u_zoom,near-.16,near);v_col=a_col;}');
-   const fs=compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 v_col;void main(){gl_FragColor=v_col;}');
+    'attribute vec3 a_pos;attribute vec4 a_col;attribute vec2 a_uv;attribute float a_pupu;varying vec2 v_uv;varying float v_pupu;uniform float u_yaw;uniform float u_pitch;uniform float u_zoom;uniform float u_aspect,u_viewDistance,u_cameraTravel;uniform vec3 u_viewFocus;varying vec4 v_col;void main(){vec3 p=a_pos-u_viewFocus;float cy=cos(u_yaw),sy=sin(u_yaw);p=vec3(cy*p.x+sy*p.z,p.y,-sy*p.x+cy*p.z);float cx=cos(u_pitch),sx=sin(u_pitch);p=vec3(p.x,cx*p.y-sx*p.z,sx*p.y+cx*p.z);float near=u_viewDistance-p.z;gl_Position=vec4(p.x*3.2*u_zoom/u_aspect,p.y*3.2*u_zoom,near-.16,near);v_col=a_col;v_uv=a_uv;v_pupu=a_pupu;}');
+   const fs=compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 v_col;varying vec2 v_uv;varying float v_pupu;void main(){vec4 c=v_col;if(v_pupu>0.5){float fur=0.5+0.5*sin(v_uv.y*220.0+sin(v_uv.x*42.0)*2.8);float grain=0.5+0.5*sin(v_uv.x*173.0+v_uv.y*91.0);if(v_pupu<1.5)c.rgb*=0.86+0.14*fur+0.05*grain;else if(v_pupu<2.5)c.rgb=mix(c.rgb,vec3(0.82,0.70,0.64),0.16);else if(v_pupu<3.5)c.rgb=mix(c.rgb,vec3(0.92,0.48,0.55),0.34);else if(v_pupu<4.5)c.rgb=mix(c.rgb,vec3(0.18,0.12,0.13),0.28);else if(v_pupu<5.5)c.rgb=mix(c.rgb,vec3(0.22,0.12,0.13),0.34);else if(v_pupu<6.5)c.rgb*=0.88+0.12*fur;}gl_FragColor=c;}');
    program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Could not link WebGL program');
    buffer=gl.createBuffer();gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearDepth(1);
@@ -2268,7 +2268,8 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   if(!gl)return;
   const drawn=!isolatedStudy&&historyShown?events.filter(e=>Array.isArray(e.segments)&&e.segments.length):[],first=Math.max(0,Math.round((drawn.length-1)*cutPercent/100));
   const visible=drawn.slice(first),newest=drawn.length-1,data=[],maxSegments=16000;let added=0;
-  function v(x,y,z,r,g,b,a){data.push(x,y,z,r,g,b,a)}
+  const pupuMaterialId=key=>({fur:1,belly:2,'inner-ear':3,eye:4,nose:5,paw:6,claw:7,whisker:8}[key]||0);
+  function v(x,y,z,r,g,b,a,uv=null,pupu=0){data.push(x,y,z,r,g,b,a,uv?.[0]??0,uv?.[1]??0,pupu)}
   function line(ax,ay,bx,by,z,width,color){
    const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
    const wx=-dy/len*width*.0032,wy=dx/len*width*.0032;
@@ -2329,12 +2330,12 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   for(const face of skinPolygons){
    const c=window.AstralDayNightD14I?.shade?.(face)||face.c;
    const opacity=Number.isFinite(face.a)?face.a:1;
-   const a=face.v[0],r=c[0],g=c[1],b=c[2];
+   const a=face.v[0],r=c[0],g=c[1],b=c[2],uv=Array.isArray(face.uv)?face.uv:null,pupu=pupuMaterialId(face.pupuMaterial);
    for(let i=1;i<face.v.length-1;i++){
     const q=face.v[i],e=face.v[i+1];
-    v(a[0],a[1],a[2],r,g,b,opacity);
-    v(q[0],q[1],q[2],r,g,b,opacity);
-    v(e[0],e[1],e[2],r,g,b,opacity);
+    v(a[0],a[1],a[2],r,g,b,opacity,uv?.[0],pupu);
+    v(q[0],q[1],q[2],r,g,b,opacity,uv?.[i],pupu);
+    v(e[0],e[1],e[2],r,g,b,opacity,uv?.[i+1],pupu);
    }
   }
   const floats=new Float32Array(data);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,floats,gl.STATIC_DRAW);count=data.length/7;
@@ -2350,7 +2351,10 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   const pos=gl.getAttribLocation(program,'a_pos'),col=gl.getAttribLocation(program,'a_col');
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(col);
-  gl.vertexAttribPointer(pos,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(col,4,gl.FLOAT,false,28,12);
+  const uv=gl.getAttribLocation(program,'a_uv'),pupu=gl.getAttribLocation(program,'a_pupu');
+  gl.enableVertexAttribArray(uv);gl.enableVertexAttribArray(pupu);
+  gl.vertexAttribPointer(pos,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(col,4,gl.FLOAT,false,44,12);
+  gl.vertexAttribPointer(uv,2,gl.FLOAT,false,44,28);gl.vertexAttribPointer(pupu,1,gl.FLOAT,false,44,36)
   gl.uniform1f(gl.getUniformLocation(program,'u_yaw'),yaw);
   gl.uniform1f(gl.getUniformLocation(program,'u_pitch'),pitch);
   gl.uniform1f(gl.getUniformLocation(program,'u_zoom'),zoom);gl.uniform1f(gl.getUniformLocation(program,'u_aspect'),w/h);
