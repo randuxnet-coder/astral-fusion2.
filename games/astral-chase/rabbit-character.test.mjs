@@ -88,7 +88,9 @@ assert.ok(jumpRig.find(b=>b.name==="head").transform.scale.every(Number.isFinite
 assert.ok(jumpRig[0].transform.position[1]>animatedRig[0].transform.position[1],"edited rabbit must retain root jump motion");
 const editedPacket={schema:RABBIT_LIBRARY_KEY,strokes};
 const gameStorage={getItem:key=>key===RABBIT_LIBRARY_KEY?JSON.stringify(editedPacket):null};
-assert.equal(readEditedRabbitParts(gameStorage).length,strokes.length,"game must read the Liitutaulu-saved character packet");
+const firstRead=readEditedRabbitParts(gameStorage);
+assert.equal(firstRead.length,strokes.length,"game must read the Liitutaulu-saved character packet");
+assert.equal(readEditedRabbitParts(gameStorage),firstRead,"unchanged saved geometry must reuse the cached game adapter result");
 const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
 assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
 console.log("Astral shared rabbit character tests passed");
