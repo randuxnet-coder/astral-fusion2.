@@ -17,12 +17,13 @@ for(const bone of character.rig){if(bone.parent)assert.ok(names.has(bone.parent)
 for(const required of ["pelvis","spine_lower","spine_mid","chest","neck","head","muzzle_upper","muzzle_lower","nose","ear_left","ear_right","tail_base","tail_mid","tail_tip","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right"])assert.ok(names.has(required),"missing fox anatomy: "+required);
 const idleRig=buildFoxCharacter({tick:4,pose:"idle"}).rig;
 const walkRig=buildFoxCharacter({tick:4,pose:"walk"}).rig;
-const runRig=buildFoxCharacter({tick:4,pose:"run"}).rig;
+const runRig=buildFoxCharacter({tick:2,pose:"run"}).rig;
+const walkAmplitudeRig=buildFoxCharacter({tick:2,pose:"walk"}).rig;
 const bone=(rig,name)=>rig.find(item=>item.name===name);
 assert.notEqual(bone(walkRig,"upper_front_leg_left").transform.rotation[0],bone(walkRig,"upper_front_leg_right").transform.rotation[0],"left and right front legs must alternate in the trot");
 assert.ok(bone(walkRig,"upper_front_leg_left").transform.rotation[0]*bone(walkRig,"thigh_right").transform.rotation[0]>0,"diagonal front/hind legs must swing in the same phase");
 assert.equal(bone(idleRig,"upper_front_leg_left").transform.rotation[0],0,"idle front legs must rest");
-assert.ok(Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0])>=Math.abs(bone(walkRig,"upper_front_leg_left").transform.rotation[0]),"run gait must have at least the walk swing amplitude");
+assert.ok(Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0])>Math.abs(bone(walkAmplitudeRig,"upper_front_leg_left").transform.rotation[0]),"run gait must have a larger swing amplitude than walking");
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
 const strokes=toLiitutauluFoxStrokes(character);
