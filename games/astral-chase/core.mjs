@@ -12,6 +12,7 @@ function advanceSnake(s){
   if(s.tick>=snake.respawnAt){snake.status="active";snake.pos=[...SNAKE_GARDEN_START];snake.routeIndex=0;snake.respawnAt=null;snake.respawnedAt=s.tick;snake.protectedUntil=s.tick+24;emit(s,"snake-respawned",{level:"surface",pos:[...snake.pos]});}
   return;
  }
+ if(s.tick<(snake.protectedUntil||0))return;
  if(s.tick%8!==0)return;
  const next=SNAKE_GARDEN_ROUTE[snake.routeIndex];
  if(next){snake.pos=[...next];snake.routeIndex++;}
