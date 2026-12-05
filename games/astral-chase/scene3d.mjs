@@ -289,23 +289,32 @@ export function createScene3D(canvas){
     return new Float32Array([c00,c10,c20,c01,c11,c21,c02,c12,c22].map(v=>v/det));
   };
   const texturePatterns={none:0,fur:1,scales:2,stripes:3,spots:4,dots:5,checker:6,fabric:7,wood:8,stone:9,noise:10};
-  function foxTextureForJoint(jointName){
+  let foxTextureCacheRaw=null,foxTextureCache=new Map();
+  function readFoxTextureSpecs(){
     try{
-      const packet=JSON.parse(globalThis.localStorage?.getItem("astral.character.library.fox.v1")||"null");
-      if(packet?.schema!=="astral.character.library.fox.v1"||!Array.isArray(packet.strokes))return null;
-      const part=packet.strokes.find(item=>item?.jointName===jointName&&item?.libraryModel==="astral-fox-01");
-      const spec=part?.texture;
-      if(!spec||typeof spec!=="object")return null;
-      const layer=Array.isArray(spec.layers)?spec.layers[0]:spec;
-      if(!layer||typeof layer!=="object")return null;
-      return{pattern:texturePatterns[layer.pattern]??0,scale:clamp(Number(layer.scale)||4,.5,16),intensity:clamp(Number(layer.intensity??.55),0,1),rotation:(clamp(Number(layer.rotation)||0,-180,180))*Math.PI/180,tint:/^#[0-9a-f]{6}$/i.test(layer.tint||"")?[parseInt(layer.tint.slice(1,3),16)/255,parseInt(layer.tint.slice(3,5),16)/255,parseInt(layer.tint.slice(5,7),16)/255]:[1,1,1],tintEnabled:/^#[0-9a-f]{6}$/i.test(layer.tint||"")?1:0};
-    }catch(_){return null}
+      const raw=globalThis.localStorage?.getItem("astral.character.library.fox.v1")||"";
+      if(raw===foxTextureCacheRaw)return foxTextureCache;
+      foxTextureCacheRaw=raw;foxTextureCache=new Map();
+      const packet=JSON.parse(raw||"null");
+      if(packet?.schema!=="astral.character.library.fox.v1"||!Array.isArray(packet.strokes))return foxTextureCache;
+      for(const part of packet.strokes){
+        if(part?.libraryModel!=="astral-fox-01"||typeof part.jointName!=="string")continue;
+        const spec=part.texture;
+        if(!spec||typeof spec!=="object")continue;
+        const layer=Array.isArray(spec.layers)?spec.layers[0]:spec;
+        if(!layer||typeof layer!=="object")continue;
+        const tintValid=/^#[0-9a-f]{6}$/i.test(layer.tint||"");
+        foxTextureCache.set(part.jointName,{pattern:texturePatterns[layer.pattern]??0,scale:clamp(Number(layer.scale)||4,.5,16),intensity:clamp(Number(layer.intensity??.55),0,1),rotation:clamp(Number(layer.rotation)||0,-180,180)*Math.PI/180,tint:tintValid?[parseInt(layer.tint.slice(1,3),16)/255,parseInt(layer.tint.slice(3,5),16)/255,parseInt(layer.tint.slice(5,7),16)/255]:[1,1,1],tintEnabled:tintValid?1:0});
+      }
+      return foxTextureCache;
+    }catch(_){foxTextureCacheRaw=null;foxTextureCache=new Map();return foxTextureCache}
   }
   function bindAndDraw(kind,matrix,color,fur=false,textureSpec=null){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.colorBuffer);gl.vertexAttribPointer(colorAttrLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);const spec=textureSpec||null;gl.uniform1f(patternLoc,spec?spec.pattern:(fur?1:0));gl.uniform1f(patternScaleLoc,spec?.scale||4);gl.uniform1f(patternIntensityLoc,spec?.intensity??(fur?.28:0));gl.uniform1f(patternRotationLoc,spec?.rotation||0);gl.uniform3fv(patternTintLoc,spec?.tint||[1,1,1]);gl.uniform1f(patternTintEnabledLoc,spec?.tintEnabled||0);if(m.indicesBuffer){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indicesBuffer);gl.drawElements(gl.TRIANGLES,m.count,m.indexType,0)}else gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
   function drawMatrix(kind,matrix,color,fur=false,textureSpec=null){bindAndDraw(kind,matrix,color,fur,textureSpec)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
   function render(state,levels){
+    const foxTextureSpecs=readFoxTextureSpecs();
     const l=levels[state.level];if(!l)return;
     if(state.status==="caught"){if(foxCatchStart===null)foxCatchStart=Date.now()}else foxCatchStart=null;
     const catchPhase=foxCatchStart===null?-1:clamp((Date.now()-foxCatchStart)/1250,0,1);
@@ -341,7 +350,7 @@ export function createScene3D(canvas){
         const parent=bone.parent?foxWorld.get(bone.parent):model(foxPoint[0],0,foxPoint[1],1,1,1);
         const matrix=multiply(parent,local);
         foxWorld.set(bone.name,matrix);
-        if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.fox,bone.color==="fox"||bone.color==="cream",foxTextureForJoint(bone.name));
+        if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.fox,bone.color==="fox"||bone.color==="cream",foxTextureSpecs.get(bone.name)||null);
       }
     }
     const q=point(state.player.pos,l),edited=readEditedRabbitParts();
