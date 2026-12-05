@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import {createGame,stepGame,getGameSnapshot,getNearbyExits,travelThroughExit,LEVELS,LEVEL_ORDER} from "./core.mjs";
-let s=createGame();assert.equal(s.level,"surface");\nassert.notDeepEqual(s.player.pos,s.snake.pos,"rabbit and snake must never share their initial surface tile");\nassert.notDeepEqual(s.player.pos,s.fox.pos,"rabbit and fox must never share their initial surface tile");\nassert.notDeepEqual(s.snake.pos,s.fox.pos,"snake and fox must never share their initial surface tile");\nconst customStart=createGame({playerStart:[1,2]});\nassert.notDeepEqual(customStart.player.pos,customStart.snake.pos,"snake spawn must move when a custom rabbit start occupies its preferred cell");\nassert.notDeepEqual(customStart.player.pos,customStart.fox.pos,"fox spawn must avoid a custom rabbit start");\nassert.notDeepEqual(customStart.snake.pos,customStart.fox.pos,"all surface actors must have distinct spawn cells");\nconst a=stepGame(s,{direction:"right"});assert.deepEqual(a,stepGame(s,{direction:"right"}));assert.deepEqual(a.player.pos,[2,1]);
+let s=createGame();assert.equal(s.level,"surface");
+assert.notDeepEqual(s.player.pos,s.snake.pos,"rabbit and snake must never share their initial surface tile");
+assert.notDeepEqual(s.player.pos,s.fox.pos,"rabbit and fox must never share their initial surface tile");
+assert.notDeepEqual(s.snake.pos,s.fox.pos,"snake and fox must never share their initial surface tile");
+const customStart=createGame({playerStart:[1,2]});
+assert.notDeepEqual(customStart.player.pos,customStart.snake.pos,"snake spawn must move when a custom rabbit start occupies its preferred cell");
+assert.notDeepEqual(customStart.player.pos,customStart.fox.pos,"fox spawn must avoid a custom rabbit start");
+assert.notDeepEqual(customStart.snake.pos,customStart.fox.pos,"all surface actors must have distinct spawn cells");
+const a=stepGame(s,{direction:"right"});assert.deepEqual(a,stepGame(s,{direction:"right"}));assert.deepEqual(a.player.pos,[2,1]);
 assert.deepEqual(stepGame(createGame({playerStart:[3,1]}),{direction:"right"}).player.pos,[3,1]);
 assert.equal(stepGame(createGame({playerStart:[1,2]}),{direction:"right"}).player.carried,1);
 // Walking onto an entrance no longer switches levels automatically.
