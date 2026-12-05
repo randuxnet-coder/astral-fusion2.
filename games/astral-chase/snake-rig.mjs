@@ -1,6 +1,7 @@
 // Astral snake — compact articulated 3D spine with deterministic slither motion.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function getSnakeTunnelProgress(tick){const phase=((Math.trunc(tick)%180)+180)%180;if(phase<60){const t=phase/60;return t*t*(3-2*t)}if(phase<90)return 1;if(phase<150){const t=(phase-90)/60;return 1-t*t*(3-2*t)}return 0;}
+export function getSnakeGardenEmergence(tick,respawnedAt,duration=24){if(!Number.isFinite(respawnedAt))return 1;const t=clamp((tick-respawnedAt)/Math.max(1,duration),0,1);return t*t*(3-2*t);}
 export function buildSnakeRig(state={}){
  const tick=Number.isFinite(state.tick)?state.tick:0,mode=state.mode||"slither";
  const active=mode==="slither"||mode==="alert",tunnel=mode==="tunnel",emergence=clamp(Number.isFinite(state.emergence)?state.emergence:0,0,1),phase=tick*.16,bones=[];
