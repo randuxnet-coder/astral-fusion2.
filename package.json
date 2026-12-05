@@ -6,7 +6,7 @@
     "@vercel/blob": "2.4.0"
   },
   "scripts": {
-    "vercel-build": "node build.mjs && node experiments/UI03a/patch.mjs && node experiments/UI03b/patch.mjs && node experiments/ANALYTICS01/test.mjs && node experiments/ANALYTICS01/patch.mjs && node experiments/UI03c/patch.mjs",
+    "vercel-build": "node build.mjs && node experiments/CAM01d10/test-model-gait.mjs && node experiments/UI03a/patch.mjs && node experiments/UI03b/patch.mjs && node experiments/ANALYTICS01/test.mjs && node experiments/ANALYTICS01/patch.mjs && node experiments/UI03c/patch.mjs",
     "test:build": "node tests/build01-runner.mjs"
   }
 }
