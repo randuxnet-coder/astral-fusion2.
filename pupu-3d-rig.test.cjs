@@ -16,7 +16,8 @@ for(const file of [
  'board-source/board/liitutaulu/pupu-rig02.js',
  'board-source/board/liitutaulu/pupu-body03.js',
  'board-source/board/liitutaulu/pupu-material04.js',
- 'board-source/board/liitutaulu/pupu-skin05.js'
+ 'board-source/board/liitutaulu/pupu-skin05.js',
+ 'board-source/board/liitutaulu/pupu-skin06.js'
 ])vm.runInContext(fs.readFileSync(require('node:path').join(root,file),'utf8'),context,{filename:file});
 const base=context.window.AstralPupuSkeleton01;
 const rig=context.window.AstralPupuRig02;
@@ -172,4 +173,34 @@ test('PUPU-05 inserts the skeleton and bound body as separate actors',()=>{
  assert.equal(calls,2);
  assert.equal(emitted.at(-1).type,'astral:pupu-skin-added');
  context.window.AstralAnimationBridge=prior;
+});
+
+const softSkin=context.window.AstralPupuSkin06;
+test('PUPU-06 smoothly blends parent and child surfaces for all 12 joints',()=>{
+ const r=softSkin.validate();
+ assert.equal(r.ok,true);
+ assert.equal(r.tests.length,12);
+ assert.ok(r.tests.every(t=>t.parentParts>0&&t.childParts>0&&t.blendedVertices>0&&t.furStrands>0));
+});
+test('PUPU-06 applies a bounded smooth transition without changing the source model',()=>{
+ const original=body.build();
+ const before=JSON.stringify(original.surfaceParts);
+ const posed=rig.poseBodyWeighted(42,'shoulder-L',.18);
+ assert.equal(posed.validation.finite,true);
+ assert.equal(posed.validation.edges,true);
+ assert.equal(posed.validation.radiusValid,true);
+ assert.ok(posed.validation.parentParts>0);
+ assert.ok(posed.validation.childParts>0);
+ assert.ok(posed.validation.blendedVertices>0);
+ assert.notEqual(JSON.stringify(posed.surfaceParts),before);
+ assert.equal(JSON.stringify(body.build().surfaceParts),before);
+});
+test('PUPU-06 regenerates deterministic fur from the softly deformed body',()=>{
+ const a=softSkin.build('knee-R',-42,.22),b=softSkin.build('knee-R',-42,.22);
+ assert.equal(a.validation.bodyFinite,true);
+ assert.equal(a.validation.parentBlend,true);
+ assert.equal(a.validation.childSkin,true);
+ assert.equal(a.validation.furFinite,true);
+ assert.ok(a.bodyActor.length<100);
+ assert.equal(JSON.stringify(a.fur.groups),JSON.stringify(b.fur.groups));
 });
