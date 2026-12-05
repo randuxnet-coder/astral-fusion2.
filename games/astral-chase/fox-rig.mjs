@@ -6,7 +6,8 @@ function motionSettings(state){
  const to=state.motionTo||state.pose||(state.walking===true?"walk":"idle");
  const from=state.motionFrom||to;
  const a=MOTION[from]||MOTION.idle,b=MOTION[to]||MOTION.idle;
- const blend=Number.isFinite(state.motionBlend)?clamp(state.motionBlend,0,1):1;
+ const rawBlend=Number.isFinite(state.motionBlend)?clamp(state.motionBlend,0,1):1;
+ const blend=rawBlend*rawBlend*(3-2*rawBlend);
  const mix=key=>a[key]+(b[key]-a[key])*blend;
  return{from,to,blend,amplitude:mix("amplitude"),rate:mix("rate"),bob:mix("bob"),tail:mix("tail"),head:mix("head")};
 }
@@ -18,6 +19,8 @@ export function buildFoxRig(state={}){
  const bodyBob=moving?Math.abs(Math.sin(gait*2))*motion.bob:0;
  const tail= moving?Math.sin(gait*.7)*motion.tail:Math.sin(phase*.35)*.08;
  const headBob=moving?Math.sin(gait*2+.4)*motion.head:0;
+ const turn=Number.isFinite(state.turnDirection)?clamp(state.turnDirection,-1,1):0;
+ const turnAngle=turn*.42;
  const expressions={
   neutral:{earL:-.10,earR:.10,headRoll:0,jaw:0,tailLift:.15,mouth:0},
   alert:{earL:-.02,earR:.02,headRoll:0,jaw:-.015,tailLift:.30,mouth:.01},
@@ -46,14 +49,14 @@ export function buildFoxRig(state={}){
  const earFlickLeft=earCycle<6?Math.sin(earCycle/6*Math.PI)*.055:0;
  const earFlickRight=earCycle>=240&&earCycle<246?Math.sin((earCycle-240)/6*Math.PI)*.055:0;
  const tailLift=expression.tailLift;
- add(bones,"root",null,[0,bodyBob,0],[0,0,0],[1,1,1],"fox","none");
+ add(bones,"root",null,[0,bodyBob,0],[0,turnAngle,0],[1,1,1],"fox","none");
  add(bones,"pelvis","root",[0,.90,.48],[0,0,0],[.32,.30,.34]);
- add(bones,"spine_lower","pelvis",[0,.02,-.22],[moving?Math.sin(gait*2)*.025:0,0,0],[.31,.27,.39]);
- add(bones,"spine_mid","spine_lower",[0,.02,-.31],[moving?Math.sin(gait*2+.5)*.035:0,0,0],[.32,.28,.40]);
+ add(bones,"spine_lower","pelvis",[0,.02,-.22],[moving?Math.sin(gait*2)*.025:0,0,-turn*.035],[.31,.27,.39]);
+ add(bones,"spine_mid","spine_lower",[0,.02,-.31],[moving?Math.sin(gait*2+.5)*.035:0,0,-turn*.055],[.32,.28,.40]);
  add(bones,"chest","spine_mid",[0,.02,-.30],[moving?Math.sin(gait*2+1)*.025:0,0,0],[.34,.32,.30]);
  add(bones,"chest_ruff","chest",[0,-.055,-.105],[.10,0,0],[.245,.255,.135],"cream");
  add(bones,"neck","chest",[0,.12,-.22],[.16+headBob,0,0],[.22,.25,.25]);
- add(bones,"head","neck",[0,.16,-.17],[headBob,0,expression.headRoll],[.285,.25,.30]);
+ add(bones,"head","neck",[0,.16,-.17],[headBob,0,expression.headRoll+turn*.035],[.285,.25,.30]);
  add(bones,"muzzle_upper","head",[0,-.045,-.30],[.04,0,0],[.155,.115,.31],"cream");
  add(bones,"muzzle_lower","head",[0,-.13,-.27],[expression.jaw,0,0],[.13,.055,.23],"cream");
  add(bones,"nose","muzzle_upper",[0,.015,-.29],[0,0,0],[.065,.05,.07],"dark");
@@ -69,7 +72,7 @@ export function buildFoxRig(state={}){
  add(bones,"ear_right","head",[.17,.23,.015],[0,earTurnRight,expression.earR-(moving?Math.sin(gait*2)*.035:0)+earFlickRight],[.095,.27,.085],"fox");
  add(bones,"ear_inner_left","ear_left",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
  add(bones,"ear_inner_right","ear_right",[0,0,-.10],[0,0,0],[.48,.76,.30],"pink");
- add(bones,"tail_base","pelvis",[0,.10,.31],[tailLift,0,tail],[.20,.20,.27],"fox");
+ add(bones,"tail_base","pelvis",[0,.10,.31],[tailLift,0,tail+turn*.10],[.20,.20,.27],"fox");
  add(bones,"tail_mid","tail_base",[0,.02,.34],[tailLift*.55,0,tail*.7],[.19,.19,.38],"cream");
  add(bones,"tail_tip","tail_mid",[0,.02,.39],[.04,0,tail*.4],[.16,.16,.28],"white");
  add(bones,"tail_tuft_left","tail_tip",[-.085,0,.005],[0,0,-.18],[.105,.12,.17],"white");
