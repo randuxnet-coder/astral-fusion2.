@@ -13,7 +13,7 @@ const surface=travelThroughExit(cave,0);assert.equal(surface.level,"surface");as
 // The deeper cave is reached through the second burrow exit, by explicit route selection.
 const burrowDeep= createGame({level:"burrow",playerStart:[11,6]});
 assert.equal(getNearbyExits(burrowDeep).length,1);
-assert.equal(travelThroughExit(burrowDeep,0).level,"deep");
+assert.equal(travelThroughExit(burrowDeep,getNearbyExits(burrowDeep)[0].index).level,"deep");
 assert.equal(getNearbyExits(createGame()).length,0);
 assert.equal(travelThroughExit(createGame(),0),null);
 assert.equal(stepGame(createGame({level:"burrow",playerStart:[3,2]}),{direction:"right",jump:true}).status,"hazard-hit");
