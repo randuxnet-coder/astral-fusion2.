@@ -1,3 +1,4 @@
+import {buildRabbitRig,composeRabbitTransform} from "./rabbit-rig.mjs";
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 uniform mat4 uVP;
@@ -27,20 +28,23 @@ export function buildCubeVertices(){
   return new Float32Array(p);
 }
 export function buildSphereVertices(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows*Math.PI,v1=(y+1)/rows*Math.PI;for(let x=0;x<cols;x++){const u0=x/cols*Math.PI*2,u1=(x+1)/cols*Math.PI*2;const at=(v,u)=>[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)];const a=at(v0,u0),b=at(v1,u0),c=at(v1,u1),d=at(v0,u1);p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
+export function buildSphereUVs(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows,v1=(y+1)/rows;for(let x=0;x<cols;x++){const u0=x/cols,u1=(x+1)/cols;const a=[u0,1-v0],b=[u0,1-v1],c=[u1,1-v1],d=[u1,1-v0];p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
 export function buildConeVertices(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
 export function createScene3D(canvas){
   const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,"aPosition"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor");
+  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
   const mesh=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return{buffer:b,count:data.length/3}};
   const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices()),cone:mesh(buildConeVertices())};
   gl.enableVertexAttribArray(pos);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   let yaw=-.62,pitch=.62,distance=17;
-  const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
+  const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
-  function draw(kind,x,y,z,sx,sy,sz,color){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,model(x,y,z,sx,sy,sz));gl.uniform4fv(colorLoc,color);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
+  function drawMatrix(kind,matrix,color,fur=false){bindAndDraw(kind,matrix,color,fur)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
   function render(state,levels){
     const l=levels[state.level];if(!l)return;
@@ -57,14 +61,14 @@ export function createScene3D(canvas){
     for(const p of l.hazards){const q=point(p,l);for(let i=0;i<3;i++)draw("sphere",q[0]+(i-1)*.19,.18+Math.sin(i*1.6)*.06,q[1]+(i%2)*.08,.22,.16,.18,colors.snake);draw("sphere",q[0]+.27,.2,q[1],.16,.14,.15,colors.snake)}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){const q=point(state.fox.pos,l);draw("sphere",q[0],.3,q[1],.48,.34,.3,colors.fox);draw("sphere",q[0]+.35,.42,q[1],.25,.24,.24,colors.fox);draw("sphere",q[0]+.42,.48,q[1]-.16,.1,.1,.08,colors.dark);draw("sphere",q[0]+.42,.48,q[1]+.16,.1,.1,.08,colors.dark);draw("sphere",q[0]-.52,.4,q[1],.28,.12,.12,colors.fox)}
-    const q=point(state.player.pos,l);
-    draw("sphere",q[0],.36,q[1],.35,.31,.48,colors.rabbit);
-    draw("sphere",q[0]+.03,.72,q[1]-.28,.28,.28,.28,colors.rabbit);
-    draw("sphere",q[0]+.04,.78,q[1]-.51,.045,.045,.045,colors.dark);
-    draw("cube",q[0]-.13,1.02,q[1]-.34,.075,.29,.09,colors.rabbit);
-    draw("cube",q[0]+.14,1.02,q[1]-.34,.075,.29,.09,colors.rabbit);
-    draw("sphere",q[0]-.16,.12,q[1]+.2,.13,.13,.16,colors.rabbit);
-    draw("sphere",q[0]+.16,.12,q[1]+.2,.13,.13,.16,colors.rabbit);
+    const q=point(state.player.pos,l),rig=buildRabbitRig(state),world=new Map();
+    for(const bone of rig){
+      const local=composeRabbitTransform(bone.transform);
+      const parent=bone.parent?world.get(bone.parent):model(q[0],0,q[1],1,1,1);
+      const matrix=bone.parent?multiply(parent,local):multiply(parent,local);
+      world.set(bone.name,matrix);
+      if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.rabbit,bone.fur);
+    }
   }
   canvas.addEventListener("wheel",e=>{e.preventDefault();distance=clamp(distance+Math.sign(e.deltaY),10,28)},{passive:false});
   let dragging=false,lastX=0,lastY=0;canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener("pointermove",e=>{if(!dragging)return;yaw+=(e.clientX-lastX)*.008;pitch=clamp(pitch+(e.clientY-lastY)*.006,.18,1.18);lastX=e.clientX;lastY=e.clientY});canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
