@@ -3,7 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
-import {composeRabbitTransform} from "./rabbit-rig.mjs";
+import {composeRabbitTransform,composeRabbitJointTransform} from "./rabbit-rig.mjs";
 import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh,RABBIT_MERGED_SKIN_PARTS,analyzeRabbitSkinBind} from "./scene3d.mjs";
 const localWeights=buildRabbitSkinWeights({vertices:new Float32Array([0,0,0,1,0,0,.5,0,0])},[
  {name:"left",center:[0,0,0],radius:.3},{name:"right",center:[1,0,0],radius:.3}
@@ -16,6 +16,9 @@ for(let vertex=0;vertex<3;vertex++){
  const total=localWeights.weights.slice(vertex*4,vertex*4+4).reduce((sum,value)=>sum+value,0);
  assert.ok(Math.abs(total-1)<.00001,"each vertex must have normalized skin weights");
 }
+const childTransform={position:[0,-.17,0],rotation:[0,0,0],scale:[.1,.1,.1]};
+assert.ok(Math.abs(composeRabbitJointTransform(childTransform)[13]+.17)<1e-6,"joint offsets must not be compressed by the parent's mesh scale");
+assert.ok(Math.abs(composeRabbitTransform(childTransform)[13]+.017)<1e-6,"shape transforms must retain their own mesh scale");
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
