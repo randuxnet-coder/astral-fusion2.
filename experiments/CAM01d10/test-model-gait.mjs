@@ -1,12 +1,12 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';
 import '../../place01-transform.js';import '../../place01-attach.js';import '../../place01-relations.js';import '../../human-joints01d6.js';
-import {poseModel,inspectModel} from './model-gait.mjs';import {createModelGait} from '../CAM01d11/model-gait-adapter.mjs';import {createGait} from '../CAM01d8/human-walk01d8.mjs';
+import {poseModel,inspectModel} from './model-gait.mjs';import {createModelGait} from '../CAM01d11/model-gait-adapter.mjs';import {createAssistantRigBridge} from '../CAM01d12/assistant-rig-bridge.mjs';import {createGait} from '../CAM01d8/human-walk01d8.mjs';
 const d='dist/liitutaulu/',s=fs.readFileSync(d+'02cz-3d.js','utf8');
 const Q=globalThis.AstralHumanJoints01d6,X=globalThis.AstralPlace01Transform,A=globalThis.AstralPlace01Attach,R=globalThis.AstralPlace01Relations,near=(a,b,msg='numeric')=>assert.ok(Math.abs(a-b)<1e-7,msg+': '+a+' '+b),dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));let uid=0;const ctx=vm.createContext({document:{readyState:'loading',documentElement:{lang:'fi'},addEventListener(){},querySelector:()=>true,getElementById:()=>null},localStorage:{getItem:()=>null},console,crypto:{randomUUID:()=>('00000000-0000-4000-8000-'+String(++uid).padStart(12,'0'))}});ctx.window=ctx;
 function extract(a,b){const i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i);return s.slice(i,j);}
 vm.runInContext('const b13c5Kinds=["sphere","cylinder","cone","line"].map(id=>({id}));'+extract('function b13c5Compute(','function b13c5PreviewUpdate()')+';window.AstralLinkedGeometryB13C5={compute:b13c5Compute};'+extract('function n3Rodrigues(','function n3Apply('),ctx);
 for(const n of ['xyz-skin.js','dragon-d01.js','dragon-joints.js','dragon-flight.js','dragon-fold01b1.js','terrain-feet01d2.js','terrain-body01d3.js','dragon-walk01b2.js','dragon-landing01c1.js','route-flight01f3c.js','attachment-d08a.js','d16zb-magician-model.js','d16w-finger-joints.js','rider01f3.js','place01-support.js','rider-contact01d5.js','human-joints01d6.js','rider-pose01d4.js','joint-d07f.js'])vm.runInContext(fs.readFileSync(d+n,'utf8'),ctx);
-const H=ctx.AstralHumanJoints01d6,rot=ctx.n3Rodrigues,D=ctx.AstralJointD07f,W=ctx.AstralRiderPose01d4;
+const H=ctx.AstralHumanJoints01d6,GH=createAssistantRigBridge(H),rot=ctx.n3Rodrigues,D=ctx.AstralJointD07f,W=ctx.AstralRiderPose01d4;
 vm.runInContext(fs.readFileSync(d+'d16l-assistant.js','utf8'),ctx);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
@@ -19,8 +19,8 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
  const placement=X.plan(parts,[0,0,0],[0,yaw,0],scale,'absolute',()=>0);assert.ok(placement);
  for(let i=0;i<parts.length;i++)parts[i].points=placement.points[i];
  if(kind==='magician')assert.ok(H.commit(H.upgrade(parts)));
- const rig=inspectModel(parts,H);assert.equal(rig.kind,kind);const baseline=JSON.stringify(parts);
- const adapter=createModelGait(parts,H,{heading:[0,1]});let adapterFrames=0;
+ const modelH=kind==='assistant'?GH:H;const rig=inspectModel(parts,modelH);assert.equal(rig.kind,kind);const baseline=JSON.stringify(parts);
+ const adapter=createModelGait(parts,modelH,{heading:[0,1]});let adapterFrames=0;
  for(let step=1;step<=12;step++){
   const before=JSON.stringify(parts),frame=adapter.frame(adapter.stepLength*step*.08);
   assert.ok(frame.ok,kind+' CAM01d11 '+step+' '+frame.reason);
@@ -41,10 +41,10 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
   const body=clone(parts);for(const p of body)p.points=p.points.map(q=>add(q,[move[0],-L*.13,move[2]]));
   const targets={};
   for(const l of rig.legs){const off=delta(frame[l.side],init[l.side]);targets[l.side]=add(l.ankle,off);}
-  const before=JSON.stringify(body),result=poseModel(body,H,targets,heading);
+  const before=JSON.stringify(body),result=poseModel(body,modelH,targets,heading);
   assert.ok(result.ok,kind+' '+yaw+' '+scale+' '+k+' '+result.reason);
   assert.equal(JSON.stringify(body),before);assert.equal(JSON.stringify(parts),baseline);
-  const posed=inspectModel(result.parts,H),base=inspectModel(body,H);
+  const posed=inspectModel(result.parts,modelH),base=inspectModel(body,modelH);
   for(const leg of posed.legs){
    const old=base.legs.find(l=>l.side===leg.side);
    near(dist(leg.hip,leg.knee),dist(old.hip,old.knee),'upper');
@@ -57,6 +57,6 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
   for(let i=0;i<body.length;i++)if(!affected.has(body[i]))assert.equal(JSON.stringify(result.parts[i]),JSON.stringify(body[i]));
   counts[kind]++;
  }
- const bad=poseModel(parts,H,{left:[1e5,1e5,1e5],right:[1e5,1e5,1e5]},heading);assert.equal(bad.ok,false);assert.equal(JSON.stringify(parts),baseline);
+ const bad=poseModel(parts,modelH,{left:[1e5,1e5,1e5],right:[1e5,1e5,1e5]},heading);assert.equal(bad.ok,false);assert.equal(JSON.stringify(parts),baseline);
 }
-console.log('CAM01d11 IMMUTABLE_MODEL_GAIT_ADAPTER_PASS '+JSON.stringify({counts,sharedSolver:true,nativeModels:true,kneeSeam:true,shoeAndHeel:true,originalsUnchanged:true,adapterFrames:24,renderLoopIntegrated:false,physicalPhone:false}));
+console.log('CAM01d12a NATIVE_ASSISTANT_RIG_BRIDGE_PASS '+JSON.stringify({counts,sharedSolver:true,nativeModels:true,kneeSeam:true,shoeAndHeel:true,originalsUnchanged:true,adapterFrames:24,renderLoopIntegrated:false,physicalPhone:false}));
