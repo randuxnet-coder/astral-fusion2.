@@ -65,7 +65,7 @@ export function createScene3D(canvas){
   function render(state,levels){
     const l=levels[state.level];if(!l)return;
     if(state.status==="caught"){if(foxCatchStart===null)foxCatchStart=Date.now()}else foxCatchStart=null;
-    const catchPhase=foxCatchStart===null?0:clamp((Date.now()-foxCatchStart)/1250,0,1);
+    const catchPhase=foxCatchStart===null?-1:clamp((Date.now()-foxCatchStart)/1250,0,1);
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
     gl.viewport(0,0,canvas.width,canvas.height);
     const clear=state.level==="surface"?[.52,.76,.83,1]:state.level==="sky"?[.29,.57,.79,1]:[.12,.13,.15,1];gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -95,7 +95,7 @@ export function createScene3D(canvas){
     }
     const q=point(state.player.pos,l),edited=readEditedRabbitParts();
     const editedByJoint=new Map(edited.filter(part=>part.jointName).map(part=>[part.jointName,part]));
-    const rig=buildGameRabbitRig(state,edited),world=new Map();
+    const rig=buildGameRabbitRig({...state,catchPhase},edited),world=new Map();
     const rgba=hex=>{const h=String(hex).replace("#","");if(!/^[0-9a-f]{6}$/i.test(h))return colors.rabbit;return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,1]};
     for(const bone of rig){
       const local=composeRabbitTransform(bone.transform);
