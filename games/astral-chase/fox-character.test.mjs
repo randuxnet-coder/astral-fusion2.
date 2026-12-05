@@ -163,6 +163,14 @@ assert.ok(sceneRenderer.includes("foxCatchStart===null?-1"),"fox catch anticipat
 assert.ok(sceneRenderer.includes("buildGameRabbitRig({...state,catchPhase},edited)"),"rabbit reaction must share the exact catch-event clock with the fox jump");
 assert.ok(sceneRenderer.includes("requestAnimationFrame"),"catch animation must continue rendering until its landing is complete");
 assert.ok(sceneRenderer.includes('bone.color==="black"')||sceneRenderer.includes("black:[.07,.08,.09,1]"),"fox eyes must render with a dark eye color");
+assert.ok(sceneRenderer.includes("uniform float uPattern;")&&sceneRenderer.includes("uniform float uPatternIntensity;"),"game renderer must expose procedural surface texture controls in its WebGL shader");
+assert.ok(sceneRenderer.includes("const texturePatterns={none:0,fur:1,scales:2,stripes:3,spots:4,dots:5,checker:6,fabric:7,wood:8,stone:9,noise:10}"),"game renderer must support the shared eleven procedural surface patterns");
+assert.ok(sceneRenderer.includes('astral.character.library.fox.v1')&&sceneRenderer.includes("readFoxTextureSpecs()"),"game renderer must read the fox-only saved texture settings");
+assert.ok(sceneRenderer.includes("foxTextureSpecs.get(bone.name)||null"),"each animated fox joint must receive its own saved surface texture");
+assert.ok(sceneRenderer.includes("const layer=Array.isArray(spec.layers)?spec.layers[0]:spec"),"game renderer must accept texture metadata exported by the Liitutaulu texture workshop");
+assert.ok(sceneRenderer.includes("foxTextureCacheRaw")&&sceneRenderer.includes("if(raw===foxTextureCacheRaw)return foxTextureCache"),"fox texture settings must be cached instead of reparsing local storage for every joint and frame");
+assert.ok(sceneRenderer.includes("gl.uniform1f(patternIntensityLoc")&&sceneRenderer.includes("gl.uniform1f(patternRotationLoc"),"game renderer must apply texture intensity and rotation to 3D surfaces");
+
 const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-character.js","utf8");
 
 const sharedEditor=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8");
