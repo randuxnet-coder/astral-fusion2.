@@ -204,3 +204,22 @@ test('PUPU-06 regenerates deterministic fur from the softly deformed body',()=>{
  assert.ok(a.bodyActor.length<100);
  assert.equal(JSON.stringify(a.fur.groups),JSON.stringify(b.fur.groups));
 });
+
+const texture07=context.window.AstralPupuTexture07;
+test('PUPU-07 creates deterministic bounded UV coordinates for every volumetric rabbit surface',()=>{
+ const result=texture07.validate();
+ assert.equal(result.ok,true);
+ assert.equal(result.finite,true);
+ assert.equal(result.faces,true);
+ assert.equal(result.materials,true);
+ assert.equal(result.deterministic,true);
+ assert.equal(result.immutable,true);
+ assert.ok(result.parts>=30);
+ assert.ok(result.materialCount>=7);
+});
+test('PUPU-07 keeps UV data separate from the existing vertex-colour renderer contract',()=>{
+ const model=body.build(),mapped=texture07.build(model);
+ assert.ok(mapped.parts.every(p=>p.pupuTexture07.version===1));
+ assert.ok(mapped.parts.every(p=>p.pupuTexture07.uv.length===p.points.length));
+ assert.ok(mapped.parts.every(p=>p.color&&p.points.length>0));
+});
