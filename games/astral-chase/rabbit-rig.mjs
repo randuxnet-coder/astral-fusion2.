@@ -11,6 +11,11 @@ export function composeRabbitTransform(t){
  const p=t.position||[0,0,0],r=t.rotation||[0,0,0],s=t.scale||[1,1,1];
  return mul(mul(mul(mul(mul(translate(...p),rz(r[2])),ry(r[1])),rx(r[0])),scale(...s)),I());
 }
+// Parent joints use rigid transforms: a bone mesh scale must not shrink its child joint offsets.
+export function composeRabbitJointTransform(t){
+ const p=t.position||[0,0,0],r=t.rotation||[0,0,0];
+ return mul(mul(mul(translate(...p),rz(r[2])),ry(r[1])),rx(r[0]));
+}
 export function buildRabbitRig(state={}){
  const player=state.player||{},tick=Number.isFinite(state.tick)?state.tick:0;
  const hopping=!!player.jumping,phase=tick*.72;
