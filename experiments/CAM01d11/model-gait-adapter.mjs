@@ -12,10 +12,10 @@ const fail=reason=>({ok:false,reason});
 export function createModelGait(parts,H,{heading=[0,1],stepLength,footSpacing,clearance,heightAt=()=>0,bend}={}) {
   const rig=inspectModel(parts,H);
   if(!rig||!['magician','assistant'].includes(rig.kind))throw new TypeError('Unsupported native character rig');
-  if(!valid(heading)||Math.hypot(heading[0],heading[1])<1e-9)throw new RangeError('Invalid local heading');
+  if(!Array.isArray(heading)||heading.length!==2||!heading.every(Number.isFinite)||Math.hypot(heading[0],heading[1])<1e-9)throw new RangeError('Invalid local heading');
   const soleY=leg=>Math.min(...leg.shoes.flatMap(s=>s.points.map(p=>p[1])));
   const soles={left:soleY(rig.legs[0]),right:soleY(rig.legs[1])};
-  const center=[(soles.left+soles.right)/2,0,(rig.legs[0].ankle[2]+rig.legs[1].ankle[2])/2];
+  const center=[(rig.legs[0].ankle[0]+rig.legs[1].ankle[0])/2,0,(rig.legs[0].ankle[2]+rig.legs[1].ankle[2])/2];
   const spacing=footSpacing??Math.max(.02,Math.hypot(rig.legs[0].ankle[0]-rig.legs[1].ankle[0],rig.legs[0].ankle[2]-rig.legs[1].ankle[2]));
   const stride=stepLength??Math.max(.04,(length(sub(rig.legs[0].ankle,rig.legs[0].hip))+length(sub(rig.legs[1].ankle,rig.legs[1].hip)))*.12);
   const floor=(x,z)=>heightAt(x,z);
