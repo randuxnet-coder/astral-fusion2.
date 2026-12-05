@@ -182,6 +182,17 @@ assert.ok(sharedEditor.includes("'fox-fur':'#d96b24'")&&sharedEditor.includes("'
 assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("Math.abs(v)<=180"),"shared editor must validate XYZ rotation limits");
 assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must apply real 3D XYZ rotation to part geometry");
 
+const rabbitBridge=fs.readFileSync("board-source/board/liitutaulu/d16zr-rabbit-character.js","utf8");
+const snakeBridge=fs.readFileSync("board-source/board/liitutaulu/d17sa-snake-character.js","utf8");
+const boardIndex=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
+assert.ok(sharedEditor.includes("activate:()=>activate()"),"3D board must expose its existing activation path to library launchers");
+for(const [name,source] of [["rabbit",rabbitBridge],["fox",foxBridge],["snake",snakeBridge]]){
+ assert.ok(source.includes("async function ensureActive()"),name+" launcher must be able to enter 3D mode");
+ assert.ok(source.includes("await ensureActive()"),name+" library add action must activate the board before inserting the saved model");
+}
+for(const script of ["d16zr-rabbit-character.js","d16zs-fox-character.js","d17sa-snake-character.js","d17tb-character-textures.js"]){
+ assert.ok(boardIndex.includes(script),script+" must be loaded by the Liitutaulu page");
+}
 await import("./snake-character.test.mjs");
 await import("../../board-source/board/liitutaulu/d17tb-character-textures.test.mjs");
 console.log("Astral fox and snake character tests passed");
