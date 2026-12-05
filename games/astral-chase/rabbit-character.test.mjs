@@ -49,7 +49,8 @@ for(const joint of ["neck","upper_arm_left","upper_arm_right","forearm_left","fo
 const rendererSource=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"renderer must provide a smooth capsule mesh");
 assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
-assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)"),"rabbit torso must render as one merged skin mesh");
+assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals,rabbitBody.colors)"),"rabbit anatomy must render as one merged skin mesh with per-vertex materials");
+assert.ok(rendererSource.includes("attribute vec3 aColor")&&rendererSource.includes("vColor=aColor")&&rendererSource.includes("m.colorBuffer"),"WebGL must shade per-vertex material colors on the unified skin");
 assert.ok(rendererSource.includes('bone.shape!=="none"&&!RABBIT_MERGED_SKIN_SET.has(bone.name)'),"merged anatomical parts must not be redrawn as detached primitive ellipsoids");
 const bodyMesh=buildRabbitBodyMesh(24);
 for(const part of ["head","muzzle","ear_left","ear_right","forearm_left","forearm_right","shin_left","shin_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right","tail"]){
@@ -94,7 +95,9 @@ for(let tick=0;tick<96;tick+=4){
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
 assert.equal(bodyMesh.vertices.length%9,0,"body skin must contain complete triangles");
 assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
-assert.ok([...bodyMesh.vertices,...bodyMesh.uvs].every(Number.isFinite),"body skin vertices and UVs must be finite");
+assert.equal(bodyMesh.colors.length/3,bodyMesh.vertices.length/3,"unified skin must carry a color for every surface vertex");
+assert.ok([...bodyMesh.vertices,...bodyMesh.uvs,...bodyMesh.colors].every(Number.isFinite),"body skin vertices, UVs and colors must be finite");
+assert.ok(bodyMesh.colors.some((v,i)=>i%3===0&&v>.98),"muzzle, paws and tail must retain their cream material on the unified skin");
 assert.ok(bodyMesh.vertices.some(v=>v<-.3)&&bodyMesh.vertices.some(v=>v>.3),"body skin must span both sides of the torso");
 assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<0),"unified skin must extend below the pelvis into the upper hind legs");
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
