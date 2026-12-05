@@ -77,51 +77,35 @@ const RABBIT_SKIN_RADIUS={
  hind_paw_left:.44,hind_paw_right:.44,tail:.38
 };
 export function buildRabbitBodyMesh(resolution=24){
- const rig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},[]);
- const world=rabbitJointWorld(rig);
- const shapes=rig.filter(bone=>RABBIT_MERGED_SKIN_SET.has(bone.name)&&bone.shape!=="none").map(bone=>{
-  const matrix=world.get(bone.name),inverse=invertSkinMatrix(matrix);
-  return{name:bone.name,inverse,center:[matrix[12],matrix[13],matrix[14]],radii:bone.transform.scale.slice(),blend:.17};
- });
- const bounds=[0,1,2].map(axis=>{
-  let low=Infinity,high=-Infinity;
-  for(const shape of shapes){
-   const center=shape.center;
-   const radius=Math.max(...shape.radii);
-   low=Math.min(low,center[axis]-radius-.22);high=Math.max(high,center[axis]+radius+.22);
-  }
-  return[low,high];
- });
- const step=bounds.map(([a,b])=>(b-a)/resolution);
+ const shapes=[
+  {c:[0,.405,-.17],r:[.345,.405,.535]},{c:[0,.285,.105],r:[.325,.285,.345]},
+  {c:[0,.475,-.405],r:[.265,.275,.245]},{c:[0,.54,-.62],r:[.17,.20,.18]},
+  {c:[-.245,.49,-.37],r:[.155,.205,.205]},{c:[.245,.49,-.37],r:[.155,.205,.205]},
+  {c:[-.205,.23,.20],r:[.19,.235,.205]},{c:[.205,.23,.20],r:[.19,.235,.205]},
+  {c:[-.245,.385,-.37],r:[.118,.205,.125]},{c:[.245,.385,-.37],r:[.118,.205,.125]},
+  {c:[-.205,.10,.215],r:[.145,.225,.155]},{c:[.205,.10,.215],r:[.145,.225,.155]},
+  // Head, muzzle and both ears are part of the same deformable skin.
+  {c:[0,.68,-.74],r:[.285,.275,.29]},{c:[0,.605,-.96],r:[.16,.105,.12]},
+  {c:[-.12,.925,-.725],r:[.085,.30,.075]},{c:[.12,.925,-.725],r:[.085,.30,.075]},
+  // Elbows, forearms, knees, shins and paws close the limb transitions.
+  {c:[-.245,.215,-.37],r:[.085,.085,.085]},{c:[.245,.215,-.37],r:[.085,.085,.085]},
+  {c:[-.245,.125,-.37],r:[.082,.16,.085]},{c:[.245,.125,-.37],r:[.082,.16,.085]},
+  {c:[-.205,-.09,.215],r:[.105,.105,.105]},{c:[.205,-.09,.215],r:[.105,.105,.105]},
+  {c:[-.205,-.19,.215],r:[.095,.17,.10]},{c:[.205,-.19,.215],r:[.095,.17,.10]},
+  {c:[-.245,-.025,-.395],r:[.105,.075,.15]},{c:[.245,-.025,-.395],r:[.105,.075,.15]},
+  {c:[-.205,-.35,.18],r:[.13,.075,.19]},{c:[.205,-.35,.18],r:[.13,.075,.19]},
+  {c:[0,.40,.34],r:[.16,.16,.16]}
+ ];
+ const bounds=[[-.58,.58],[-.58,1.32],[-1.25,.62]],step=bounds.map(([a,b])=>(b-a)/resolution);
  const dims=step.map((_,i)=>Math.ceil((bounds[i][1]-bounds[i][0])/step[i])+1);
- const field=(x,y,z)=>{
-  let d=Infinity;
-  for(const shape of shapes){
-   const m=shape.inverse,lx=m[0]*x+m[4]*y+m[8]*z+m[12],ly=m[1]*x+m[5]*y+m[9]*z+m[13],lz=m[2]*x+m[6]*y+m[10]*z+m[14];
-   const k=Math.hypot(lx,ly,lz),sd=(k-1)*Math.min(...shape.radii);
-   const h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/shape.blend)):0;
-   d=Number.isFinite(d)?sd*(1-h)+d*h-shape.blend*h*(1-h):sd;
-  }
-  return d;
- };
+ const field=(x,y,z)=>{let d=Infinity;for(const q of shapes){const dx=(x-q.c[0])/q.r[0],dy=(y-q.c[1])/q.r[1],dz=(z-q.c[2])/q.r[2],k0=Math.hypot(dx,dy,dz),k1=Math.hypot(dx/q.r[0],dy/q.r[1],dz/q.r[2]),sd=k0*(k0-1)/(k1||1),h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/.17)):0;d=Number.isFinite(d)?sd*(1-h)+d*h-.17*h*(1-h):sd}return d};
  const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
  const interp=(a,b,da,db)=>{const t=da/(da-db);return a.map((v,i)=>v+(b[i]-v)*t)};
  const normals=[];
- const emit=(a,b,c)=>{
-  const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);
-  if(area<1e-10)return;
-  for(const p of [a,b,c]){
-   vertices.push(...p);uvs.push((p[0]+1.0)/2.0,(p[1]-bounds[1][0])/(bounds[1][1]-bounds[1][0]));
-   const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;
-   normals.push(g[0]/length,g[1]/length,g[2]/length);
-  }
- };
+ const emit=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],area=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);if(area<1e-10)return;for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[1]+.58)/1.90);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
  for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
-  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]);
-  const ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-4;return field(...p)+jitter});
-  for(const ids of tetra){
-   const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);
-   if(!inside.length||!outside.length)continue;
+  const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map((p,i)=>{const [cx,cy,cz]=corners[i],gridIndex=(x+cx)+dims[0]*((y+cy)+dims[1]*(z+cz)),jitter=((Math.imul(gridIndex+1,2654435761)>>>0)/4294967295-.5)*1e-4;return field(...p)+jitter});
+  for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
    if(inside.length===1){const a=inside[0],p=outside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[1],p[2])}
    else if(inside.length===3){const a=outside[0],p=inside.map(b=>interp(pts[a],pts[b],ds[a],ds[b]));emit(p[0],p[2],p[1])}
    else{const [a,b]=inside,[c,d]=outside,p=interp(pts[a],pts[c],ds[a],ds[c]),q=interp(pts[a],pts[d],ds[a],ds[d]),r=interp(pts[b],pts[c],ds[b],ds[c]),t=interp(pts[b],pts[d],ds[b],ds[d]);emit(p,q,r);emit(q,t,r)}
