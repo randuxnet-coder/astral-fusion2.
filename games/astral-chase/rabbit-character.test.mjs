@@ -24,6 +24,11 @@ const hopPose=buildRabbitCharacter({tick:2,player:{facing:"right",jumping:true}}
 for(const part of ["ear_left","ear_right","tail"]){
  assert.notDeepEqual(hopPose.find(b=>b.name===part).transform.rotation,idlePose.find(b=>b.name===part).transform.rotation,part+" must follow the rabbit's movement cycle");
 }
+const blinkPose=buildRabbitCharacter({tick:1,player:{facing:"right",jumping:false}}).rig;
+assert.ok(blinkPose.find(b=>b.name==="eye_left").transform.scale[1]<idlePose.find(b=>b.name==="eye_left").transform.scale[1],"rabbit eyes must blink without a random timer");
+const breathePose=buildRabbitCharacter({tick:20,player:{facing:"right",jumping:false}}).rig;
+assert.notEqual(breathePose.find(b=>b.name==="torso").transform.scale[0],idlePose.find(b=>b.name==="torso").transform.scale[0],"rabbit torso must have a subtle deterministic breathing cycle");
+
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
