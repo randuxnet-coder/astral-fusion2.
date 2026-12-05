@@ -44,9 +44,6 @@ assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must upda
 for(let i=0;i<bodyMesh.vertices.length;i++)assert.ok(Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i])<.0001,"zero pose must preserve the rest surface");
 assert.ok([...restSkin.vertices,...restSkin.normals].every(Number.isFinite),"skinned surface must remain finite");
 for(let i=0;i<restSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(restSkin.normals[i],restSkin.normals[i+1],restSkin.normals[i+2])-1)<.002,"deformed normals must remain normalized");
-const movingSkin=skinDeformer(hop.rig);
-assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restSkin.vertices[i])>.0005),"joint pose must deform the continuous body surface");
-assert.ok(movingSkin.vertices.every(Number.isFinite),"joint deformation must not create invalid vertices");
 assert.ok(rendererSource.includes("buildRabbitSkinDeformer")&&rendererSource.includes("bufferSubData"),"renderer must upload the deformed body surface each frame");
 
 assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
@@ -55,6 +52,10 @@ assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must ha
 assert.ok([...bodyMesh.vertices,...bodyMesh.uvs].every(Number.isFinite),"body skin vertices and UVs must be finite");
 assert.ok(bodyMesh.vertices.some(v=>v<-.3)&&bodyMesh.vertices.some(v=>v>.3),"body skin must span both sides of the torso");
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
+const movingSkin=skinDeformer(hop.rig);
+assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restSkin.vertices[i])>.0005),"joint pose must deform the continuous body surface");
+assert.ok(movingSkin.vertices.every(Number.isFinite),"joint deformation must not create invalid vertices");
+
 const hopStrokes=toLiitutauluStrokes(hop);
 assert.notDeepEqual(hop.rig.find(b=>b.name==="root").transform.position,character.rig.find(b=>b.name==="root").transform.position,"jump pose must be reflected in shared root rig");
 assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="head").points,strokes.find(s=>s.jointName==="head").points,"game jump pose must export to editable library geometry");
