@@ -30,6 +30,31 @@ test('PUPU-18 places the temporary size slider beside speed on the right edge',(
 test('PUPU-19 includes inline critical styles and all three camera modes',()=>{const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');assert.match(html,/<style id="pupu-critical-style">/);assert.match(html,/data-camera-mode="free"/);assert.match(html,/data-camera-mode="follow"/);assert.match(html,/data-camera-mode="eyes"/);assert.match(source,/st\.cameraBlend/);assert.match(source,/cameraMode==='eyes'/);assert.match(source,/cameraMode==='follow'/);});
 
 test('PUPU-20 maps left and right joystick movement to the intended screen directions',()=>{const a=load();assert.ok(a.joystickDirection(-1,0).x>0);assert.ok(a.joystickDirection(1,0).x<0);assert.equal(a.joystickDirection(0,-1).z,-1);assert.equal(a.joystickDirection(0,1).z,1);assert.match(source,/direction=joystickDirection\(dx,dy\)/);});
+test('PUPU-21 keeps the free camera zoom range at 7–70, including underground',()=>{
+ assert.match(source,/cameraMode==='free'\)st\.cameraDistance=Math\.max\(7,Math\.min\(70/);
+ assert.match(source,/dist=follow\?\(undergroundActive\?5\.2:8\):st\.cameraDistance/);
+ assert.match(source,/st\.cameraDistance=Math\.max\(7,Math\.min\(70/);
+});
+test('PUPU-22 uses a clearance-aware cave boundary for the chamber and tunnel',()=>{
+ const a=load();
+ assert.equal(a.pointInsideBurrow(.05,.18),true,'chamber center is traversable');
+ assert.equal(a.pointInsideBurrow(-3.065,3.0),true,'tunnel centerline is traversable');
+ assert.equal(a.pointInsideBurrow(-2.664,3.446),false,'rabbit clearance keeps its body away from tunnel wall');
+});
+test('PUPU-22 swept collision prevents diagonal high-speed tunnelling through cave walls',()=>{
+ const a=load(),start={x:-3.065,z:3.0},result=a.resolveBurrowMotion(start,{x:8.9,z:8});
+ assert.equal(a.pointInsideBurrow(result.x,result.z),true,'resolved position remains inside the cave');
+ assert.ok(result.blockedX||result.blockedZ,'wall contact is reported');
+ assert.ok(Math.hypot(result.x-start.x,result.z-start.z)<Math.hypot(8.9,-8),'movement is stopped at the wall');
+ assert.throws(()=>a.resolveBurrowMotion(start,{x:1000,z:-1000}),/burrow-motion-too-large/);
+});
+test('PUPU-22 collision permits tangential sliding instead of freezing all movement',()=>{
+ const a=load(),start={x:-3.3428742677,z:3.5859273772},result=a.resolveBurrowMotion(start,{x:1.0704403155,z:-.1554269311});
+ assert.equal(a.pointInsideBurrow(result.x,result.z),true);
+ assert.ok(result.blockedX||result.blockedZ,'outward component meets the wall');
+ assert.ok(Math.hypot(result.x-start.x,result.z-start.z)>.1,'legal tangential movement is preserved');
+});
+
 
 const animationSource=fs.readFileSync(__dirname+'/board-source/board/liitutaulu/pupu-animation01.js','utf8');
 function loadAnimation(){const c={window:{}};vm.createContext(c);vm.runInContext(animationSource,c,{filename:'pupu-animation01.js'});return c.window.AstralPupuAnimation01;}
