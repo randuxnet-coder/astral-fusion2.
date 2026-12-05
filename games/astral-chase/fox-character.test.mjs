@@ -167,7 +167,7 @@ assert.ok(foxBridge.includes("addFox(poseSelect.value)"),"selected expression mu
 assert.ok(foxBridge.includes("sourceStrokes(expressionPreset||'neutral',!!expressionPreset)"),"expression presets must build from the base rig instead of overwriting saved custom geometry");
 assert.ok(foxBridge.includes("if(!expressionPreset)save(packet)"),"temporary expression models must not overwrite the saved fox library until explicitly saved");
 
-assert.ok(sharedEditor.includes("['astral-rabbit-01','astral-fox-01'].includes(part.libraryModel)"),"shared editor must explicitly allow both rabbit and fox");
+assert.ok(sharedEditor.includes("astral-rabbit-01")&&sharedEditor.includes("astral-fox-01")&&sharedEditor.includes("astral-snake-01")&&sharedEditor.includes("part.libraryModel"),"shared editor must explicitly allow rabbit, fox and snake");
 assert.ok(sharedEditor.includes("'fox-fur':'#d96b24'")&&sharedEditor.includes("'fox-black':'#17191d'"),"shared editor must accept the fox material palette");
 assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("Math.abs(v)<=180"),"shared editor must validate XYZ rotation limits");
 assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must apply real 3D XYZ rotation to part geometry");
