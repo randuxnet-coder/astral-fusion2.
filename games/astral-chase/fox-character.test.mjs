@@ -24,6 +24,17 @@ assert.notEqual(bone(walkRig,"upper_front_leg_left").transform.rotation[0],bone(
 assert.ok(bone(walkRig,"upper_front_leg_left").transform.rotation[0]*bone(walkRig,"thigh_right").transform.rotation[0]>0,"diagonal front/hind legs must swing in the same phase");
 assert.equal(bone(idleRig,"upper_front_leg_left").transform.rotation[0],0,"idle front legs must rest");
 assert.ok(Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0])>Math.abs(bone(walkAmplitudeRig,"upper_front_leg_left").transform.rotation[0]),"run gait must have a larger swing amplitude than walking");
+const trotRig=buildFoxCharacter({tick:2,pose:"trot"}).rig;
+assert.ok(Math.abs(bone(trotRig,"upper_front_leg_left").transform.rotation[0])>Math.abs(bone(walkAmplitudeRig,"upper_front_leg_left").transform.rotation[0]),"trot must be more energetic than walking");
+assert.ok(Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0])>Math.abs(bone(trotRig,"upper_front_leg_left").transform.rotation[0]),"running must be more energetic than trotting");
+const transitionStart=buildFoxCharacter({tick:2,motionFrom:"idle",motionTo:"run",motionBlend:0}).rig;
+const transitionHalf=buildFoxCharacter({tick:2,motionFrom:"idle",motionTo:"run",motionBlend:.5}).rig;
+const transitionEnd=buildFoxCharacter({tick:2,motionFrom:"idle",motionTo:"run",motionBlend:1}).rig;
+assert.equal(bone(transitionStart,"upper_front_leg_left").transform.rotation[0],bone(idleRig,"upper_front_leg_left").transform.rotation[0],"motion blend zero must preserve idle");
+assert.ok(Math.abs(bone(transitionHalf,"upper_front_leg_left").transform.rotation[0])>0&&Math.abs(bone(transitionHalf,"upper_front_leg_left").transform.rotation[0])<Math.abs(bone(transitionEnd,"upper_front_leg_left").transform.rotation[0]),"half blend must smoothly increase the gait");
+assert.equal(bone(transitionEnd,"upper_front_leg_left").transform.rotation[0],bone(runRig,"upper_front_leg_left").transform.rotation[0],"motion blend one must reach the requested run");
+const stopTransition=buildFoxCharacter({tick:2,motionFrom:"run",motionTo:"idle",motionBlend:.5}).rig;
+assert.ok(Math.abs(bone(stopTransition,"upper_front_leg_left").transform.rotation[0])<Math.abs(bone(runRig,"upper_front_leg_left").transform.rotation[0]),"run-to-idle blend must settle the legs");
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
 
