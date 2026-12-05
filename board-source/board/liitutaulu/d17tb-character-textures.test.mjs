@@ -5,6 +5,7 @@ const renderer=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8"
 const converter=fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf8");
 const panel=fs.readFileSync("board-source/board/liitutaulu/d17tb-character-textures.js","utf8");
 const html=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
+const project=fs.readFileSync("board-source/board/liitutaulu/d16zk-project-library.js","utf8");
 
 const patterns=["none","fur","scales","stripes","spots","dots","checker","fabric","wood","stone","noise"];
 for(const pattern of patterns){
@@ -18,6 +19,11 @@ assert.ok(renderer.includes("astralCharacterTexture"),"3D faces must carry chara
 assert.ok(renderer.includes("d17mTextureColor(face"),"WebGL vertex colors must render procedural surface detail");
 assert.ok(renderer.includes("d17mTextureFaceColor(face"),"Canvas fallback must render procedural surface detail");
 assert.ok(renderer.includes("patch.texture"),"per-part editor must accept texture changes");
+assert.ok(renderer.includes("d17mLoadImage")&&renderer.includes("astral.character.texture.library.v1"),"renderer must load custom images from the local texture library");
+assert.ok(renderer.includes("astralCharacterImage")&&renderer.includes("imageOpacity"),"custom image pixels must blend onto the actual 3D mesh surface");
+assert.ok(panel.includes("uploadImage")&&panel.includes("image/png,image/jpeg,image/webp"),"workshop must import common local image formats");
+assert.ok(panel.includes("Kuvan peittävyys")&&panel.includes("Kuvan toisto"),"custom image mapping must expose opacity and repeat controls");
+assert.ok(project.includes("astral.character.texture.library.v1"),"project snapshots must preserve the shared image texture library");
 assert.ok(renderer.includes("texture:p.texture"),"geometry export must preserve texture settings");
 assert.ok(converter.includes("texture:s.texture"),"3D geometry conversion must preserve texture settings");
 assert.ok(panel.includes("Apply to same material")&&panel.includes("Käytä saman materiaalin osiin"),"workshop must apply a pattern across matching-material parts");
