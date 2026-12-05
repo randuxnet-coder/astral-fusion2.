@@ -20,3 +20,24 @@ assert.equal(stepGame(createGame({level:"burrow",playerStart:[3,2]}),{direction:
 const j=createGame({playerStart:[8,4]});j.fox.pos=[9,4];assert.notEqual(stepGame(j,{direction:"right",jump:true}).status,"caught");
 assert.deepEqual(LEVEL_ORDER,["surface","burrow","deep","sky"]);assert.equal(Object.keys(LEVELS).length,4);
 console.log("Astral Chase route selection tests passed");
+
+const encounter=createGame({playerStart:[12,8]});
+encounter.fox.pos=[1,1];
+encounter.snake.pos=[1,2];
+encounter.snake.routeIndex=1;
+let eaten=stepGame(encounter);
+assert.equal(eaten.snake.status,"eaten","fox must eat a snake when it reaches the same tile");
+assert.ok(eaten.snake.respawnAt>eaten.tick,"eaten snake must receive a deterministic respawn tick");
+assert.ok(eaten.events.some(e=>e.type==="fox-ate-snake"));
+let waiting=eaten;
+for(let i=0;i<43;i++)waiting=stepGame(waiting);
+assert.equal(waiting.snake.status,"eaten","snake must remain absent during its return delay");
+const returned=stepGame(waiting);
+assert.equal(returned.snake.status,"active","snake must return after the fixed delay");
+assert.deepEqual(returned.snake.pos,[1,1],"snake must respawn at the carrot garden start");
+assert.ok(returned.events.some(e=>e.type==="snake-respawned"));
+let departing=returned;
+for(let i=0;i<8;i++)departing=stepGame(departing);
+assert.deepEqual(departing.snake.pos,[1,2],"respawned snake must set off along its garden route");
+assert.equal(getGameSnapshot(departing).snake.status,"active");
+console.log("Astral fox-snake lifecycle tests passed");
