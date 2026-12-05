@@ -92,6 +92,32 @@ function poseBody(angle,jointId){
    edges:surfaceParts.every(p=>p.edges.every(e=>e.length===2&&e.every(i=>i>=0&&i<p.points.length))),
    movedParts:surfaceParts.filter((p,i)=>boneIds.has(body.surfaceParts[i].pupuSkinBone)).length}};
 }
+function poseBodyWeighted(angle,jointId,blendRadius=.18){
+ const body=window.AstralPupuBody03?.build?.();if(!body)throw Error('PUPU-03 is not loaded');
+ const spec=JOINTS.find(j=>j.id===jointId);if(!spec)throw Error('Unknown joint');
+ const deg=clamp(Number(angle)||0,spec.min,spec.max),radius=clamp(Number(blendRadius)||.18,.06,.35);
+ const byId=new Map(body.bones.map(b=>[b.id,b]));
+ const childIds=descendants(body.bones,spec.roots);
+ const parentIds=new Set(spec.roots.map(id=>byId.get(id)?.parent).filter(Boolean));
+ const smooth=t=>{const x=clamp(t,0,1);return x*x*(3-2*x);};
+ const distance=p=>Math.hypot(p[0]-spec.pivot[0],p[1]-spec.pivot[1],p[2]-spec.pivot[2]);
+ const transform=(p,w)=>rotate(p,spec.pivot,spec.axis,rad(deg*w)).map(v=>+v.toFixed(5));
+ const surfaceParts=body.surfaceParts.map(part=>{
+  const child=childIds.has(part.pupuSkinBone),parent=parentIds.has(part.pupuSkinBone);
+  if(!child&&!parent)return {...part,points:part.points.map(p=>p.slice())};
+  return {...part,points:part.points.map(p=>{
+   const t=smooth(distance(p)/radius),weight=child?t:1-t;
+   return weight<.0005?p.slice():transform(p,weight);
+  })};
+ });
+ return {...body,surfaceParts,jointId,angle:deg,blendRadius:radius,
+  validation:{finite:surfaceParts.every(p=>p.points.every(q=>q.length===3&&q.every(Number.isFinite))),
+   edges:surfaceParts.every(p=>p.edges.every(e=>e.length===2&&e.every(i=>i>=0&&i<p.points.length))),
+   childParts:surfaceParts.filter(p=>childIds.has(p.pupuSkinBone)).length,
+   parentParts:surfaceParts.filter(p=>parentIds.has(p.pupuSkinBone)).length,
+   blendedVertices:surfaceParts.reduce((n,p,i)=>n+p.points.filter((q,j)=>JSON.stringify(q)!==JSON.stringify(body.surfaceParts[i].points[j])).length,0),
+   radiusValid:radius>=.06&&radius<=.35}};
+}
 function install(){
  if(document.getElementById('pupu-rig02-card'))return true;
  panel=document.getElementById('k04h-panel');if(!panel)return false;
@@ -114,6 +140,6 @@ function install(){
 }
 let tries=0;const timer=setInterval(()=>{if(install()||++tries>80)clearInterval(timer)},150);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
-window.AstralPupuRig02=Object.freeze({version:'PUPU-02',joints:()=>JOINTS.map(j=>({...j})),pose,poseBody,
+window.AstralPupuRig02=Object.freeze({version:'PUPU-02',joints:()=>JOINTS.map(j=>({...j})),pose,poseBody,poseBodyWeighted,
  validate:()=>{const results=JOINTS.map(j=>{const p=pose((j.min+j.max)/2,j.id);return{id:j.id,ok:p.validation.finite&&p.validation.edges,movedBones:p.validation.movedBones};});return{ok:results.every(x=>x.ok&&x.movedBones>0),tests:results.length,results};}});
 })();
