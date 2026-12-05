@@ -27,6 +27,22 @@ function addMagician(){
  else message(tr('Taikuria ei voitu lisätä: ','Unable to add magician: ')+(result.reason||'?'),true);
  return result;
 }
+function addLibraryCharacter(kind){
+ const map={
+  rabbit:{api:'AstralRabbitCharacterD16ZR',method:'add',fi:'Pupu',en:'Rabbit'},
+  fox:{api:'AstralFoxCharacterD16ZS',method:'add',fi:'Kettu',en:'Fox'},
+  snake:{api:'AstralSnakeCharacterD17SA',method:'add',fi:'Käärme',en:'Snake'}
+ };
+ const item=map[kind];if(!item)return{ok:false,reason:'unknown-character'};
+ const bridge=window[item.api];
+ let result;
+ try{result=bridge?.[item.method]?.()||{ok:false,reason:'library-unavailable'};}
+ catch(e){result={ok:false,reason:String(e?.message||e)}}
+ const ok=!!result?.ok;
+ message(ok?tr(item.fi+' avattiin uuteen 3D-työpöytään.',item.en+' opened on the new 3D desk.'):
+  tr(item.fi+' ei auennut: ','Unable to open '+item.en+': ')+(result?.reason||'?'),!ok);
+ return result;
+}
 function addAssistant(){
  if(!is3d())return{ok:false,reason:'open-3d'};
  hideOther();
@@ -55,8 +71,13 @@ function tidyModels(){
  const quick=document.createElement('section');quick.id='astral-d16z-model-quick';
  const heading=document.createElement('strong');heading.textContent=tr('Aloita hahmosta','Start with a character');
  const row=document.createElement('div');row.className='astral-d16z-actions';
- row.append(control('🎩 Lisää taikuri','🎩 Add magician','astral-d16z-model-magician',addMagician),
-            control('👩 Lisää apulainen','👩 Add assistant','astral-d16z-model-assistant',addAssistant));
+ row.append(
+  control('🐇 Lisää pupu','🐇 Add rabbit','astral-d16z-model-rabbit',()=>addLibraryCharacter('rabbit')),
+  control('🦊 Lisää kettu','🦊 Add fox','astral-d16z-model-fox',()=>addLibraryCharacter('fox')),
+  control('🐍 Lisää käärme','🐍 Add snake','astral-d16z-model-snake',()=>addLibraryCharacter('snake')),
+  control('🎩 Lisää taikuri','🎩 Add magician','astral-d16z-model-magician',addMagician),
+  control('👩 Lisää apulainen','👩 Add assistant','astral-d16z-model-assistant',addAssistant)
+ );
  const details=document.createElement('details');details.id='astral-d16z-more-models';
  const summary=document.createElement('summary');summary.textContent=tr('Muut mallit ja asetukset','Other models and settings');
  details.append(summary);
