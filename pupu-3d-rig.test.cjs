@@ -14,7 +14,8 @@ vm.createContext(context);
 for(const file of [
  'board-source/board/liitutaulu/pupu-skeleton01.js',
  'board-source/board/liitutaulu/pupu-rig02.js',
- 'board-source/board/liitutaulu/pupu-body03.js'
+ 'board-source/board/liitutaulu/pupu-body03.js',
+ 'board-source/board/liitutaulu/pupu-material04.js'
 ])vm.runInContext(fs.readFileSync(require('node:path').join(root,file),'utf8'),context,{filename:file});
 const base=context.window.AstralPupuSkeleton01;
 const rig=context.window.AstralPupuRig02;
@@ -103,5 +104,31 @@ test('PUPU-03 inserts the body as a bounded surface actor',()=>{
  assert.equal(inserted,result.bodyParts);
  assert.ok(inserted<100);
  assert.equal(emitted.at(-1).type,'astral:pupu-body-added');
+ context.window.AstralAnimationBridge=prior;
+});
+
+const materials=context.window.AstralPupuMaterials04;
+test('PUPU-04 creates deterministic bounded 3D fur strands',()=>{
+ const a=materials.build(),b=materials.build();
+ assert.ok(a.strands>0);
+ assert.ok(a.groups.length>0&&a.groups.length<=3);
+ assert.equal(JSON.stringify(a.groups),JSON.stringify(b.groups));
+ assert.equal(a.validation.finite,true);
+ assert.equal(a.validation.edges,true);
+ assert.equal(a.validation.bounded,true);
+ assert.equal(a.validation.uvTextureMaps,false);
+ assert.ok(a.groups.every(g=>g.points.length<=3200&&g.edges.length<=6000));
+});
+test('PUPU-04 material detail inserts as a small separate actor',()=>{
+ let inserted=0;
+ const prior=context.window.AstralAnimationBridge;
+ context.window.AstralAnimationBridge={
+  insertCharacter(parts,label){inserted=parts.length;assert.match(label,/PUPU-04/);return{id:'pupu-fur-test'};},
+  selectActor(id){assert.equal(id,'pupu-fur-test');}
+ };
+ const result=materials.insert();
+ assert.equal(result.ok,true);
+ assert.ok(inserted>0&&inserted<=3);
+ assert.equal(emitted.at(-1).type,'astral:pupu-materials-added');
  context.window.AstralAnimationBridge=prior;
 });
