@@ -18,7 +18,7 @@ function validateGeometry(geometry){
   ids.add(id);
   if(!Array.isArray(part.points)||part.points.length<36||part.points.some(p=>!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(v))))throw Error('fox-points');
   if(!Array.isArray(part.edges)||part.edges.length<36||part.edges.some(e=>!Array.isArray(e)||e.length!==2||e.some(i=>!Number.isInteger(i)||i<0||i>=part.points.length)))throw Error('fox-edges');
-  if(typeof part.material!=='string'||!['fox-fur','fox-cream','fox-pink','fox-dark','fox-white'].includes(part.material))throw Error('fox-material');
+  if(typeof part.material!=='string'||!['fox-fur','fox-cream','fox-pink','fox-dark','fox-white','fox-black'].includes(part.material))throw Error('fox-material');
  }
  if(!joints.has('head')||!joints.has('pelvis'))throw Error('fox-core-joints');
  return {parts:geometry.length,joints:joints.size};
@@ -35,7 +35,7 @@ async function addFox(){
   const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
   const inserted=bridge.insertCharacter(parts,'Astralin kettu');if(!inserted?.id)throw Error('insert');
   const geometry=bridge.actorGeometry(inserted.id);validateGeometry(geometry);
-  const packet={schema:KEY,name:'Astralin kettu',version:1,updated:new Date().toISOString(),editable:true,materials:[{id:'fox-fur',name:'Ketun turkki',color:'#d96b24',texture:'procedural-fur'},{id:'fox-cream',name:'Vaalea turkki',color:'#f5e4c8',texture:'procedural-fur'},{id:'fox-pink',name:'Vaaleanpunainen',color:'#d98791'},{id:'fox-dark',name:'Silmät ja yksityiskohdat',color:'#302723'},{id:'fox-white',name:'Valoheijastus',color:'#fffaf0'}],strokes:geometry};
+  const packet={schema:KEY,name:'Astralin kettu',version:1,updated:new Date().toISOString(),editable:true,materials:[{id:'fox-fur',name:'Ketun turkki',color:'#d96b24',texture:'procedural-fur'},{id:'fox-cream',name:'Vaalea turkki',color:'#f5e4c8',texture:'procedural-fur'},{id:'fox-pink',name:'Vaaleanpunainen',color:'#d98791'},{id:'fox-dark',name:'Silmät ja yksityiskohdat',color:'#302723'},{id:'fox-white',name:'Hännän valkoinen kärki',color:'#fffaf0'},{id:'fox-black',name:'Musta silmä',color:'#17191d'}],strokes:geometry};
   save(packet);currentActorId=inserted.id;bridge.selectActor?.(inserted.id);refreshParts();
   note('Kettu lisättiin 3D-työpöydälle ja tallennettiin paikalliseen hahmokirjastoon. Osat ovat erikseen muokattavissa.','Fox added to the 3D desk and saved to the local character library. Parts are individually editable.');
   return{ok:true,id:inserted.id,parts:geometry.length};
@@ -53,7 +53,7 @@ function saveSelected(){
  if(!selected||!(/kettu|fox/i.test(selected.name||''))){note('Valitse ensin kettu 3D-työpöydältä.','Select the fox on the 3D desk first.',true);return{ok:false,reason:'select-fox'}}
  const actorId=currentActorId&&bridge.resolve?.(currentActorId)?currentActorId:selected.id;
  const geometry=bridge.actorGeometry?.(actorId);try{validateGeometry(geometry)}catch(e){note('Kettua ei tallennettu: osien tarkistus epäonnistui ('+String(e.message||e)+'). Edellinen tallennus säilyi.','Fox was not saved: part validation failed ('+String(e.message||e)+'). Previous save was preserved.',true);return{ok:false,reason:String(e.message||e)}}
- try{const old=read()||{};save({...old,schema:KEY,name:'Astralin kettu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:fox-updated',{detail:{version:2,parts:geometry.length}}));note('Kettu tallennettiin ja sen muokattu geometria päivitettiin pelin käyttöön. Avaa tai lataa kettupeli uudelleen nähdäksesi muutokset.','Fox saved and edited geometry updated for the game. Reopen or reload the fox game to see the changes.');return{ok:true,parts:geometry.length,gameUpdated:true}}
+ try{const old=read()||{};save({...old,schema:KEY,name:'Astralin kettu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:fox-updated',{detail:{version:2,parts:geometry.length}}));note('Kettu tallennettiin Liitutaulun omaan hahmokirjastoon. Pupun tallennus säilyy erillään.','Fox saved to the Liitutaulu character library. The rabbit save remains separate.');return{ok:true,parts:geometry.length,libraryUpdated:true}}
  catch(e){note('Tallennus ei onnistunut: '+String(e.message||e),'Save failed: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}
 }
 function install(){
