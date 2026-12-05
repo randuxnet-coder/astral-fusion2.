@@ -3616,10 +3616,10 @@ window.addEventListener('DOMContentLoaded',()=>{
     const index=entity.indices.find(i=>strokes[i]?.sourceId===sourceId);
     if(index===undefined)return{ok:false,reason:'part'};
     const part=strokes[index];
-    if(part.libraryModel!=='astral-rabbit-01'||part.editable!==true||!Array.isArray(part.points)||!part.points.length)return{ok:false,reason:'not-rabbit'};
+    if(!['astral-rabbit-01','astral-fox-01'].includes(part.libraryModel)||part.editable!==true||!Array.isArray(part.points)||!part.points.length)return{ok:false,reason:'not-editable-character'};
     const offset=Array.isArray(patch.offset)?patch.offset:[0,0,0],factor=Number.isFinite(patch.scale)?patch.scale:1;
     if(offset.length!==3||!offset.every(v=>Number.isFinite(v)&&Math.abs(v)<=.75)||!Number.isFinite(factor)||factor<.25||factor>3)return{ok:false,reason:'range'};
-    const materialColors={'rabbit-fur':'#e8dcc8','rabbit-cream':'#fff0dc','rabbit-pink':'#e87991','rabbit-dark':'#302a29','rabbit-white':'#ffffff'};
+    const materialColors={'rabbit-fur':'#e8dcc8','rabbit-cream':'#fff0dc','rabbit-pink':'#e87991','rabbit-dark':'#302a29','rabbit-white':'#ffffff','fox-fur':'#d96b24','fox-cream':'#f5e4c8','fox-white':'#fffaf0','fox-dark':'#302723','fox-pink':'#d98791','fox-black':'#17191d'};
     const material=typeof patch.material==='string'?patch.material:part.material;
     if(!Object.prototype.hasOwnProperty.call(materialColors,material))return{ok:false,reason:'material'};
     remember();
