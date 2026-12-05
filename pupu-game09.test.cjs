@@ -48,9 +48,10 @@ test('PUPU-22 swept collision prevents diagonal high-speed tunnelling through ca
  assert.ok(Math.hypot(result.x-start.x,result.z-start.z)<Math.hypot(8.9,-8),'movement is stopped at the wall');
 });
 test('PUPU-22 collision permits tangential sliding instead of freezing all movement',()=>{
- const a=load(),start={x:-4.1,z:3.93},result=a.resolveBurrowMotion(start,{x:1.2,z:-1.08});
+ const a=load(),start={x:-3.3428742677,z:3.5859273772},result=a.resolveBurrowMotion(start,{x:1.0704403155,z:-.1554269311});
  assert.equal(a.pointInsideBurrow(result.x,result.z),true);
- assert.ok(Math.hypot(result.x-start.x,result.z-start.z)>.05,'some legal movement is preserved');
+ assert.ok(result.blockedX||result.blockedZ,'outward component meets the wall');
+ assert.ok(Math.hypot(result.x-start.x,result.z-start.z)>.1,'legal tangential movement is preserved');
 });
 
 
