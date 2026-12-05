@@ -23,6 +23,9 @@ assert.notDeepEqual(bone(slither,"body_04").transform.position,bone(later,"body_
 assert.deepEqual(buildSnakeRig({tick:20,mode:"slither"}),slither,"same state must produce identical snake pose");
 assert.notDeepEqual(bone(buildSnakeRig({tick:3}),"tongue").transform.scale,bone(buildSnakeRig({tick:20}),"tongue").transform.scale,"tongue flick must be brief and time-driven");
 assert.ok(bone(buildSnakeRig({facingYaw:1}),"root").transform.rotation[1]===1);
+const alertPose=buildSnakeRig({tick:20,mode:"alert",facingYaw:.7});
+assert.equal(bone(alertPose,"root").transform.rotation[1],.7,"alert snake must face the nearby rabbit");
+assert.ok(bone(alertPose,"head").transform.rotation[0]>bone(slither,"head").transform.rotation[0],"alert snake must raise its head subtly");
 assert.equal(getSnakeTunnelProgress(0),0);
 assert.ok(getSnakeTunnelProgress(30)>0&&getSnakeTunnelProgress(30)<1,"snake must be partway through emergence");
 assert.equal(getSnakeTunnelProgress(75),1,"snake pauses visibly above the opening");
@@ -48,5 +51,6 @@ assert.ok(html.includes("d17sa-snake-character.js"),"Liitutaulu must load the sn
 const renderer=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
 assert.ok(renderer.includes('import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs"'));
 assert.ok(renderer.includes('buildSnakeRig({tick:state.tick,mode:"slither"})'),"game hazards must render the articulated slithering snake");
+assert.ok(renderer.includes('mode:near?"alert":"slither",facingYaw')&&renderer.includes("Math.abs(rabbit[0]-p[0])+Math.abs(rabbit[1]-p[1])<=3"),"nearby hazard snakes must turn toward and notice the rabbit");
 assert.ok(renderer.includes('getSnakeTunnelProgress(state.tick+(l.kind==="underground"?90:0))')&&renderer.includes('mode:"tunnel",emergence:tunnelProgress'),"snake must emerge and retreat through existing surface-underground exits in sequence");
 console.log("Astral snake character tests passed");
