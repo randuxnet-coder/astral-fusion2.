@@ -5,16 +5,19 @@ import {buildSnakeRig,getSnakeTunnelProgress,getSnakeGardenEmergence} from "./sn
 // Astral Chase 3D renderer — dependency-free WebGL prototype.
 const VERT = `attribute vec3 aPosition;
 attribute vec2 aUv;
+attribute vec3 aNormal;
 uniform mat4 uVP;
 uniform mat4 uModel;
 varying vec2 vUv;
-void main(){ vUv=aUv; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
+varying vec3 vNormal;
+void main(){ vUv=aUv; vNormal=mat3(uModel)*aNormal; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
 const FRAG = `precision mediump float;
 uniform vec4 uColor;
 uniform sampler2D uTexture;
 uniform float uUseTexture;
 varying vec2 vUv;
-void main(){ vec4 texel=texture2D(uTexture,vUv); gl_FragColor=uColor*mix(vec4(1.0),texel,uUseTexture); }`;
+varying vec3 vNormal;
+void main(){ vec4 texel=texture2D(uTexture,vUv); vec3 n=normalize(vNormal); float light=.42+.58*max(dot(n,normalize(vec3(-.4,.8,.5))),0.0); gl_FragColor=vec4(uColor.rgb*mix(vec3(1.0),texel.rgb,uUseTexture)*light,uColor.a*mix(1.0,texel.a,uUseTexture)); }`;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -63,7 +66,8 @@ export function buildRabbitBodyMesh(resolution=24){
  const field=(x,y,z)=>{let d=Infinity;for(const q of shapes){const dx=(x-q.c[0])/q.r[0],dy=(y-q.c[1])/q.r[1],dz=(z-q.c[2])/q.r[2],k0=Math.hypot(dx,dy,dz),k1=Math.hypot(dx/q.r[0],dy/q.r[1],dz/q.r[2]),sd=k0*(k0-1)/(k1||1),h=Number.isFinite(d)?Math.max(0,Math.min(1,.5+.5*(sd-d)/.17)):0;d=Number.isFinite(d)?sd*(1-h)+d*h-.17*h*(1-h):sd}return d};
  const vertices=[],uvs=[],tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
  const interp=(a,b,da,db)=>{const t=da/(da-db);return a.map((v,i)=>v+(b[i]-v)*t)};
- const emit=(a,b,c)=>{for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5)}};
+ const normals=[];
+ const emit=(a,b,c)=>{for(const p of [a,b,c]){vertices.push(...p);uvs.push((p[0]+.58)/1.16,(p[2]+.88)/1.5);const e=Math.min(...step)*.45,g=[field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)],length=Math.hypot(...g)||1;normals.push(g[0]/length,g[1]/length,g[2]/length)}};
  for(let z=0;z<dims[2]-1;z++)for(let y=0;y<dims[1]-1;y++)for(let x=0;x<dims[0]-1;x++){
   const pts=corners.map(([cx,cy,cz])=>[bounds[0][0]+(x+cx)*step[0],bounds[1][0]+(y+cy)*step[1],bounds[2][0]+(z+cz)*step[2]]),ds=pts.map(p=>field(...p));
   for(const ids of tetra){const inside=ids.filter(i=>ds[i]<0),outside=ids.filter(i=>ds[i]>=0);if(!inside.length||!outside.length)continue;
@@ -72,18 +76,18 @@ export function buildRabbitBodyMesh(resolution=24){
    else{const [a,b]=inside,[c,d]=outside,p=interp(pts[a],pts[c],ds[a],ds[c]),q=interp(pts[a],pts[d],ds[a],ds[d]),r=interp(pts[b],pts[c],ds[b],ds[c]),t=interp(pts[b],pts[d],ds[b],ds[d]);emit(p,q,r);emit(q,t,r)}
   }
  }
- return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs)};
+ return{vertices:new Float32Array(vertices),uvs:new Float32Array(uvs),normals:new Float32Array(normals)};
 }
 export function createScene3D(canvas){
   const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
-  const mesh=(data,uvs=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,count:data.length/3}};
+  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
+  const mesh=(data,uvs=null,normals=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,normalBuffer:nb,count:data.length/3}};
   const capsule=buildCapsuleVertices();
   const rabbitBody=buildRabbitBodyMesh();
-  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs)};
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)};
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   function createFurTexture(){
     const c=document.createElement("canvas");c.width=128;c.height=128;const ctx=c.getContext("2d");
@@ -97,7 +101,7 @@ export function createScene3D(canvas){
   let foxCatchStart=null,foxCatchFramePending=false,foxEatStart=null,foxEatEventTick=null,foxEatPosition=null,foxEatFramePending=false;
   const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],black:[.07,.08,.09,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],"snake-light":[.44,.72,.47,1],"snake-head":[.26,.56,.36,1],"snake-eye":[.06,.08,.08,1],"snake-white":[1,1,1,1],"snake-tongue":[.86,.28,.40,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
-  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
   function drawMatrix(kind,matrix,color,fur=false){bindAndDraw(kind,matrix,color,fur)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
