@@ -79,7 +79,7 @@ const RABBIT_SKIN_RADIUS={
  shin_left:.44,shin_right:.44,front_paw_left:.40,front_paw_right:.40,
  hind_paw_left:.44,hind_paw_right:.44,tail:.38
 };
-export function buildRabbitBodyMesh(resolution=24){
+export function buildRabbitBodyMesh(resolution=30){
  const shapes=[
   {c:[0,.405,-.17],r:[.345,.405,.535]},{c:[0,.285,.105],r:[.325,.285,.345]},
   {c:[0,.475,-.405],r:[.265,.275,.245]},{c:[0,.54,-.62],r:[.17,.20,.18]},
