@@ -12,7 +12,7 @@ const strokes=toLiitutauluStrokes(character);
 assert.ok(strokes.length>=35,"native library export must include separate editable body parts");
 assert.equal(new Set(strokes.map(s=>s.sourceId)).size,strokes.length,"every body part needs a stable source id");
 for(const stroke of strokes){
- assert.equal(stroke.shape,"line");
+ assert.equal(stroke.shape,"sphere","Liitutaulu parts must be eligible for native solid skin generation");
  assert.equal(stroke.actorName,character.name);
  assert.equal(stroke.libraryModel,RABBIT_CHARACTER_ID);
  assert.ok(stroke.points.length>=36);
