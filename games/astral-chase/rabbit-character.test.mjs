@@ -4,7 +4,18 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
-import {buildRabbitBodyMesh,buildRabbitSkinDeformer} from "./scene3d.mjs";
+import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights} from "./scene3d.mjs";
+const localWeights=buildRabbitSkinWeights({vertices:new Float32Array([0,0,0,1,0,0,.5,0,0])},[
+ {name:"left",center:[0,0,0],radius:.3},{name:"right",center:[1,0,0],radius:.3}
+]);
+assert.equal(localWeights.indices[0],0,"vertices inside the left anatomical region must bind to the left joint");
+assert.equal(localWeights.indices[4],1,"vertices inside the right anatomical region must bind to the right joint");
+assert.ok(Math.abs(localWeights.weights[0]-1)<.00001&&Math.abs(localWeights.weights[4]-1)<.00001,"distant joints outside an influence radius must not smear the surface");
+assert.ok(localWeights.weights[8]>0&&localWeights.weights[9]>0,"overlapping anatomical regions must blend smoothly near their boundary");
+for(let vertex=0;vertex<3;vertex++){
+ const total=localWeights.weights.slice(vertex*4,vertex*4+4).reduce((sum,value)=>sum+value,0);
+ assert.ok(Math.abs(total-1)<.00001,"each vertex must have normalized skin weights");
+}
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
