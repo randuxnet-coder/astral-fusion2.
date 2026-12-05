@@ -21,7 +21,9 @@ jobs:
           node-version: 22
       - name: Test deterministic game rules
         run: node games/astral-chase/core.test.mjs
-      - name: Test 3D primitive geometry\n        run: node games/astral-chase/scene3d.test.mjs\n      - name: Check WebGL renderer syntax
+      - name: Test 3D primitive geometry
+        run: node games/astral-chase/scene3d.test.mjs
+      - name: Check WebGL renderer syntax
         run: node --check games/astral-chase/scene3d.mjs
       - name: Check 3D page module syntax
         run: sed -n '/<script type="module">/,/<\/script>/p' games/astral-chase/prototype3d.html | sed '1d;$d' | node --check --input-type=module
