@@ -8,9 +8,10 @@ attribute vec2 aUv;
 attribute vec3 aNormal;
 uniform mat4 uVP;
 uniform mat4 uModel;
+uniform mat3 uNormalMatrix;
 varying vec2 vUv;
 varying vec3 vNormal;
-void main(){ vUv=aUv; vNormal=mat3(uModel)*aNormal; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
+void main(){ vUv=aUv; vNormal=uNormalMatrix*aNormal; gl_Position = uVP * uModel * vec4(aPosition,1.0); }`;
 const FRAG = `precision mediump float;
 uniform vec4 uColor;
 uniform sampler2D uTexture;
@@ -40,9 +41,10 @@ export function buildCubeVertices(){
 }
 export function buildSphereVertices(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows*Math.PI,v1=(y+1)/rows*Math.PI;for(let x=0;x<cols;x++){const u0=x/cols*Math.PI*2,u1=(x+1)/cols*Math.PI*2;const at=(v,u)=>[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)];const a=at(v0,u0),b=at(v1,u0),c=at(v1,u1),d=at(v0,u1);p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
 export function buildSphereUVs(rows=12,cols=16){const p=[];for(let y=0;y<rows;y++){const v0=y/rows,v1=(y+1)/rows;for(let x=0;x<cols;x++){const u0=x/cols,u1=(x+1)/cols;const a=[u0,1-v0],b=[u0,1-v1],c=[u1,1-v1],d=[u1,1-v0];p.push(...a,...b,...c,...a,...c,...d)}}return new Float32Array(p)}
+export function buildSphereNormals(rows=12,cols=16){const p=buildSphereVertices(rows,cols),n=new Float32Array(p.length);for(let i=0;i<p.length;i+=3){const length=Math.hypot(p[i],p[i+1],p[i+2])||1;n[i]=p[i]/length;n[i+1]=p[i+1]/length;n[i+2]=p[i+2]/length}return n}
 export function buildConeVertices(segments=16){const p=[];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;p.push(0,.65,0,Math.cos(a)*.42,-.55,Math.sin(a)*.42,Math.cos(b)*.42,-.55,Math.sin(b)*.42,0,-.55,0,Math.cos(b)*.42,-.55,Math.sin(b)*.42,Math.cos(a)*.42,-.55,Math.sin(a)*.42)}return new Float32Array(p)}
 export function buildCapsuleVertices(rows=12,cols=16){
- const p=[],uv=[];
+ const p=[],uv=[],normals=[];
  const rings=[[-1,0],[-.94,.34],[-.78,.85],[-.5,1],[.5,1],[.78,.85],[.94,.34],[1,0]];
  for(let y=0;y<rings.length-1;y++)for(let x=0;x<cols;x++){
   const u0=x/cols,u1=(x+1)/cols,a=u0*Math.PI*2,b=u1*Math.PI*2;
@@ -51,8 +53,10 @@ export function buildCapsuleVertices(rows=12,cols=16){
   const a0=point(rings[y],a),b0=point(rings[y+1],a),c0=point(rings[y+1],b),d0=point(rings[y],b);
   p.push(...a0,...b0,...c0,...a0,...c0,...d0);
   uv.push(u0,v0,u0,v1,u1,v1,u0,v0,u1,v1,u1,v0);
+  const normal=(index,angle)=>{const prev=rings[Math.max(0,index-1)],next=rings[Math.min(rings.length-1,index+1)],slope=(next[1]-prev[1])/(next[0]-prev[0]||1),v=[Math.cos(angle),-slope,Math.sin(angle)],length=Math.hypot(...v)||1;return v.map(x=>x/length)};
+  for(const [index,angle] of [[y,a],[y+1,a],[y+1,b],[y,a],[y+1,b],[y,b]])normals.push(...normal(index,angle));
  }
- return{vertices:new Float32Array(p),uvs:new Float32Array(uv)};
+ return{vertices:new Float32Array(p),uvs:new Float32Array(uv),normals:new Float32Array(normals)};
 }
 export function buildRabbitBodyMesh(resolution=24){
  const shapes=[
@@ -83,11 +87,11 @@ export function createScene3D(canvas){
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
+  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture");
   const mesh=(data,uvs=null,normals=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);return{buffer:b,uvBuffer:ub,normalBuffer:nb,count:data.length/3}};
   const capsule=buildCapsuleVertices();
   const rabbitBody=buildRabbitBodyMesh();
-  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)};
+  const meshes={cube:mesh(buildCubeVertices()),sphere:mesh(buildSphereVertices(),buildSphereUVs(),buildSphereNormals()),cone:mesh(buildConeVertices()),capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals),rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals)};
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uvLoc);gl.enable(gl.DEPTH_TEST);gl.clearDepth(1);
   function createFurTexture(){
     const c=document.createElement("canvas");c.width=128;c.height=128;const ctx=c.getContext("2d");
@@ -101,7 +105,12 @@ export function createScene3D(canvas){
   let foxCatchStart=null,foxCatchFramePending=false,foxEatStart=null,foxEatEventTick=null,foxEatPosition=null,foxEatFramePending=false;
   const colors={grass:[.27,.48,.25,1],soil:[.25,.21,.17,1],sky:[.34,.66,.82,1],wall:[.25,.36,.28,1],rock:[.34,.31,.27,1],cloud:[.82,.9,.91,1],rabbit:[.92,.86,.68,1],cream:[1,.94,.82,1],white:[1,1,1,1],pink:[.9,.48,.53,1],fox:[.83,.34,.12,1],black:[.07,.08,.09,1],dark:[.13,.1,.08,1],carrot:[1,.38,.07,1],leaf:[.2,.55,.18,1],snake:[.23,.7,.42,1],"snake-light":[.44,.72,.47,1],"snake-head":[.26,.56,.36,1],"snake-eye":[.06,.08,.08,1],"snake-white":[1,1,1,1],"snake-tongue":[.86,.28,.40,1],basket:[.55,.32,.13,1],portal:[.96,.72,.24,1]};
   const model=(x,y,z,sx,sy,sz)=>{const m=new Float32Array(16);m[0]=sx;m[5]=sy;m[10]=sz;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m};
-  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  const normalMatrix=matrix=>{
+    const a=matrix[0],b=matrix[4],c=matrix[8],d=matrix[1],e=matrix[5],f=matrix[9],g=matrix[2],h=matrix[6],i=matrix[10];
+    const c00=e*i-f*h,c01=f*g-d*i,c02=d*h-e*g,c10=c*h-b*i,c11=a*i-c*g,c12=b*g-a*h,c20=b*f-c*e,c21=c*d-a*f,c22=a*e-b*d,det=a*c00+b*c01+c*c02||1;
+    return new Float32Array([c00,c10,c20,c01,c11,c21,c02,c12,c22].map(v=>v/det));
+  };
+  function bindAndDraw(kind,matrix,color,fur=false){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
   function drawMatrix(kind,matrix,color,fur=false){bindAndDraw(kind,matrix,color,fur)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
