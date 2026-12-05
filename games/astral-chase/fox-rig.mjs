@@ -15,6 +15,7 @@ export function buildFoxRig(state={}){
  add(bones,"spine_lower","pelvis",[0,.02,-.22],[moving?Math.sin(gait*2)*.025:0,0,0],[.31,.27,.39]);
  add(bones,"spine_mid","spine_lower",[0,.02,-.31],[moving?Math.sin(gait*2+.5)*.035:0,0,0],[.32,.28,.40]);
  add(bones,"chest","spine_mid",[0,.02,-.30],[moving?Math.sin(gait*2+1)*.025:0,0,0],[.34,.32,.30]);
+ add(bones,"chest_ruff","chest",[0,-.055,-.105],[.10,0,0],[.245,.255,.135],"cream");
  add(bones,"neck","chest",[0,.12,-.22],[.16+headBob,0,0],[.22,.25,.25]);
  add(bones,"head","neck",[0,.16,-.17],[headBob,0,0],[.285,.25,.30]);
  add(bones,"muzzle_upper","head",[0,-.045,-.30],[.04,0,0],[.155,.115,.31],"cream");
@@ -22,8 +23,8 @@ export function buildFoxRig(state={}){
  add(bones,"nose","muzzle_upper",[0,.015,-.29],[0,0,0],[.065,.05,.07],"dark");
  add(bones,"cheek_left","head",[-.18,-.075,-.12],[0,0,-.08],[.12,.10,.14],"cream");
  add(bones,"cheek_right","head",[.18,-.075,-.12],[0,0,.08],[.12,.10,.14],"cream");
- add(bones,"eye_left","head",[-.235,.055,-.20],[0,0,0],[.035,.045,.03],"dark");
- add(bones,"eye_right","head",[.235,.055,-.20],[0,0,0],[.035,.045,.03],"dark");
+ add(bones,"eye_left","head",[-.235,.055,-.20],[0,0,0],[.035,.045,.03],"black");
+ add(bones,"eye_right","head",[.235,.055,-.20],[0,0,0],[.035,.045,.03],"black");
  add(bones,"eye_glint_left","head",[-.246,.073,-.224],[0,0,0],[.012,.013,.01],"white");
  add(bones,"eye_glint_right","head",[.224,.073,-.224],[0,0,0],[.012,.013,.01],"white");
  add(bones,"ear_left","head",[-.17,.23,.015],[0,0,-.10+(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
@@ -33,6 +34,8 @@ export function buildFoxRig(state={}){
  add(bones,"tail_base","pelvis",[0,.10,.31],[.15,0,tail],[.20,.20,.27],"fox");
  add(bones,"tail_mid","tail_base",[0,.02,.34],[.10,0,tail*.7],[.19,.19,.38],"cream");
  add(bones,"tail_tip","tail_mid",[0,.02,.39],[.04,0,tail*.4],[.16,.16,.28],"white");
+ add(bones,"tail_tuft_left","tail_tip",[-.085,0,.005],[0,0,-.18],[.105,.12,.17],"white");
+ add(bones,"tail_tuft_right","tail_tip",[.085,0,.005],[0,0,.18],[.105,.12,.17],"white");
  for(const side of [-1,1]){
   const tag=side<0?"left":"right";
   // Diagonal trot: left-front/right-hind and right-front/left-hind move as pairs.
@@ -46,14 +49,14 @@ export function buildFoxRig(state={}){
   add(bones,"upper_front_leg_"+tag,"shoulder_"+tag,[0,-.20,-.01],[frontSwing,0,0],[.12,.23,.13]);
   add(bones,"front_elbow_"+tag,"upper_front_leg_"+tag,[0,-.21,-.01],[frontFlex,0,0],[.095,.10,.10],"fox");
   add(bones,"front_lower_leg_"+tag,"front_elbow_"+tag,[0,-.19,-.015],[-frontSwing*.45-frontFlex*.35,0,0],[.085,.20,.09],"dark");
-  add(bones,"front_paw_"+tag,"front_lower_leg_"+tag,[0,-.19,-.07],[0,0,0],[.13,.075,.19],"cream");
-  for(let toe=0;toe<3;toe++)add(bones,"front_toe_"+tag+"_"+toe,"front_paw_"+tag,[(toe-1)*.065,-.015,-.12],[0,0,0],[.035,.045,.09],"cream");
+  add(bones,"front_paw_"+tag,"front_lower_leg_"+tag,[0,-.19,-.07],[0,0,0],[.13,.075,.19],"dark");
+  for(let toe=0;toe<3;toe++)add(bones,"front_toe_"+tag+"_"+toe,"front_paw_"+tag,[(toe-1)*.065,-.015,-.12],[0,0,0],[.035,.045,.09],"dark");
   add(bones,"hip_"+tag,"pelvis",[side*.21,-.11,.20],[hindSwing,0,side*.04],[.17,.18,.17]);
   add(bones,"thigh_"+tag,"hip_"+tag,[0,-.16,.08],[hindSwing,0,0],[.16,.25,.17],"fox");
   add(bones,"hind_knee_"+tag,"thigh_"+tag,[0,-.20,-.02],[hindFlex,0,0],[.105,.11,.11]);
   add(bones,"hind_lower_leg_"+tag,"hind_knee_"+tag,[0,-.19,-.015],[-hindSwing*.5-hindFlex*.3,0,0],[.09,.20,.095],"dark");
-  add(bones,"hind_paw_"+tag,"hind_lower_leg_"+tag,[0,-.19,-.07],[0,0,0],[.14,.075,.20],"cream");
-  for(let toe=0;toe<3;toe++)add(bones,"hind_toe_"+tag+"_"+toe,"hind_paw_"+tag,[(toe-1)*.07,-.012,-.13],[0,0,0],[.038,.043,.095],"cream");
+  add(bones,"hind_paw_"+tag,"hind_lower_leg_"+tag,[0,-.19,-.07],[0,0,0],[.14,.075,.20],"dark");
+  for(let toe=0;toe<3;toe++)add(bones,"hind_toe_"+tag+"_"+toe,"hind_paw_"+tag,[(toe-1)*.07,-.012,-.13],[0,0,0],[.038,.043,.095],"dark");
  }
  for(let i=0;i<3;i++){
   add(bones,"whisker_left_"+i,"muzzle_upper",[-.13,-.08,-.18-i*.035],[0,0,-.18-i*.08],[.13,.009,.009],"cream");
