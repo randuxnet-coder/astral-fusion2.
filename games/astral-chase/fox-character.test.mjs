@@ -185,6 +185,14 @@ assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must appl
 const rabbitBridge=fs.readFileSync("board-source/board/liitutaulu/d16zr-rabbit-character.js","utf8");
 const snakeBridge=fs.readFileSync("board-source/board/liitutaulu/d17sa-snake-character.js","utf8");
 const boardIndex=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
+const newUi=fs.readFileSync("board-source/board/liitutaulu/d16z-visible-characters.js","utf8");
+assert.ok(newUi.includes("function addLibraryCharacter(kind)")&&newUi.includes("await bridge?.[item.method]?.()"),"new UI must await each character library insertion");
+for(const [kind,id] of [["rabbit","astral-d16z-model-rabbit"],["fox","astral-d16z-model-fox"],["snake","astral-d16z-model-snake"]]){
+ assert.ok(newUi.includes(id),kind+" must have a direct launcher in the new UI character row");
+}
+assert.ok(newUi.includes("AstralRabbitCharacterD16ZR")&&newUi.includes("AstralFoxCharacterD16ZS")&&newUi.includes("AstralSnakeCharacterD17SA"),"new UI must call the three independent character libraries");
+assert.ok(newUi.includes("Start with a character"),"character launchers must live in the new character-first UI, not only the legacy model catalog");
+
 assert.ok(sharedEditor.includes("activate:()=>activate()"),"3D board must expose its existing activation path to library launchers");
 for(const [name,source] of [["rabbit",rabbitBridge],["fox",foxBridge],["snake",snakeBridge]]){
  assert.ok(source.includes("async function ensureActive()"),name+" launcher must be able to enter 3D mode");
