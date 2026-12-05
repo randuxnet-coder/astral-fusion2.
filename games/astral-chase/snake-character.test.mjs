@@ -52,7 +52,7 @@ assert.ok(editor.includes("'astral-snake-01'")&&editor.includes("'snake-scales':
 const html=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
 assert.ok(html.includes("d17sa-snake-character.js"),"Liitutaulu must load the snake library bridge");
 const renderer=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
-assert.ok(renderer.includes('import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs"'));
+assert.ok(renderer.includes('import {buildSnakeRig,getSnakeTunnelProgress,getSnakeGardenEmergence} from "./snake-rig.mjs"'));
 assert.ok(renderer.includes('mode:near?"alert":"slither",facingYaw')&&renderer.includes("rabbitDistance")&&renderer.includes("foxDistance"),"game hazards must render snakes that react to nearby rabbits and foxes");
 assert.ok(renderer.includes("target[0]-p[0]")&&renderer.includes("target[1]-p[1]")&&renderer.includes("Math.min(rabbitDistance,foxDistance)<=3"),"nearby hazard snakes must turn toward the closest rabbit or fox");
 assert.ok(renderer.includes('fox=state.level==="surface"&&state.fox?state.fox.pos:null')&&renderer.includes("Math.min(rabbitDistance,foxDistance)<=3"),"snakes must also notice nearby foxes");
