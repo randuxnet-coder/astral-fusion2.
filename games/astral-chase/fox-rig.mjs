@@ -21,6 +21,14 @@ export function buildFoxRig(state={}){
  const gaze=Array.isArray(state.gaze)?state.gaze:[0,0];
  const gazeX=Math.max(-.35,Math.min(.35,Number.isFinite(gaze[0])?gaze[0]:0));
  const gazeY=Math.max(-.25,Math.min(.25,Number.isFinite(gaze[1])?gaze[1]:0));
+ // A short, deterministic blink pulse; callers may override it for authored animation.
+ const tick=Number.isFinite(state.tick)?Math.max(0,state.tick):0;
+ const blinkOverride=Number.isFinite(state.blink)?Math.max(0,Math.min(1,state.blink)):null;
+ const blinkPhase=tick%210;
+ const autoBlink=blinkPhase<7?Math.sin((blinkPhase/7)*Math.PI):0;
+ const blink=blinkOverride===null?autoBlink:blinkOverride;
+ const eyeHeight=.045*Math.max(.06,1-blink*.96);
+ const glintHeight=.013*Math.max(.06,1-blink*.96);
  const tailLift=expression.tailLift;
  add(bones,"root",null,[0,bodyBob,0],[0,0,0],[1,1,1],"fox","none");
  add(bones,"pelvis","root",[0,.90,.48],[0,0,0],[.32,.30,.34]);
@@ -37,9 +45,9 @@ export function buildFoxRig(state={}){
  add(bones,"mouth_right","muzzle_upper",[.065,-.095,-.22],[0,0,expression.mouth],[.055,.012,.018],"dark");
  add(bones,"cheek_left","head",[-.18,-.075,-.12],[0,0,-.08],[.12,.10,.14],"cream");
  add(bones,"cheek_right","head",[.18,-.075,-.12],[0,0,.08],[.12,.10,.14],"cream");
- add(bones,"eye_left","head",[-.235,.055,-.20],[gazeY,gazeX,0],[.035,.045,.03],"black");
+ add(bones,"eye_left","head",[-.235,.055,-.20],[gazeY,gazeX,0],[.035,eyeHeight,.03],"black");
  add(bones,"eye_right","head",[.235,.055,-.20],[gazeY,gazeX,0],[.035,.045,.03],"black");
- add(bones,"eye_glint_left","head",[-.246+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,.013,.01],"white");
+ add(bones,"eye_glint_left","head",[-.246+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,glintHeight,.01],"white");
  add(bones,"eye_glint_right","head",[.224+gazeX*.025,.073+gazeY*.025,-.224],[0,0,0],[.012,.013,.01],"white");
  add(bones,"ear_left","head",[-.17,.23,.015],[0,0,expression.earL+(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
  add(bones,"ear_right","head",[.17,.23,.015],[0,0,expression.earR-(moving?Math.sin(gait*2)*.035:0)],[.095,.27,.085],"fox");
