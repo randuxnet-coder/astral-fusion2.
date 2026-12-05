@@ -23,7 +23,8 @@ for(const stroke of strokes){
 }
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
 const hopStrokes=toLiitutauluStrokes(hop);
-assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="root"),undefined);
+assert.notDeepEqual(hop.rig.find(b=>b.name==="root").transform.position,character.rig.find(b=>b.name==="root").transform.position,"jump pose must be reflected in shared root rig");
+assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="head").points,strokes.find(s=>s.jointName==="head").points,"game jump pose must export to editable library geometry");
 const idleAgain=buildRabbitCharacter(state);
 assert.deepEqual(toLiitutauluStrokes(idleAgain),strokes,"export must be deterministic");
 const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
