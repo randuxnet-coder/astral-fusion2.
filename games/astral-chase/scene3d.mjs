@@ -17,37 +17,52 @@ void main(){ vUv=aUv; vNormal=uNormalMatrix*aNormal; vColor=aColor; gl_Position 
 const FRAG = `precision mediump float;
 uniform vec4 uColor;
 uniform sampler2D uTexture;
+uniform sampler2D uImageTexture;
 uniform float uUseTexture;
+uniform float uUseImage;
 uniform float uPattern;
 uniform float uPatternScale;
 uniform float uPatternIntensity;
 uniform float uPatternRotation;
 uniform vec3 uPatternTint;
 uniform float uPatternTintEnabled;
+uniform float uPattern2;
+uniform float uPatternScale2;
+uniform float uPatternIntensity2;
+uniform float uPatternRotation2;
+uniform float uPattern3;
+uniform float uPatternScale3;
+uniform float uPatternIntensity3;
+uniform float uPatternRotation3;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vColor;
 float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float patternShade(vec2 uv,float pattern,float scale,float rotation){
+ vec2 p=uv*scale;float cs=cos(rotation),sn=sin(rotation);p=mat2(cs,-sn,sn,cs)*p;
+ vec2 cell=fract(p),grid=floor(p);float shade=1.0;
+ if(pattern>0.5&&pattern<1.5)shade=.82+.18*(.5+.5*sin(p.y*18.0+sin(p.x*7.0)*1.5));
+ else if(pattern<2.5&&pattern>1.5){float d=abs(cell.x-.5)+abs(cell.y-.5);shade=d>.43?.62:.9+.1*hash21(grid);}
+ else if(pattern<3.5&&pattern>2.5)shade=.62+.38*(.5+.5*sin(p.x*6.0));
+ else if(pattern<4.5&&pattern>3.5){vec2 d=cell-.5;shade=dot(d,d)<.075?.62:.97;}
+ else if(pattern<5.5&&pattern>4.5)shade=hash21(grid)>.78?.62:.98;
+ else if(pattern<6.5&&pattern>5.5)shade=mod(grid.x+grid.y,2.0)<1.0?1.0:.68;
+ else if(pattern<7.5&&pattern>6.5)shade=.76+.24*(sin(p.x*18.0)*sin(p.y*18.0)>.0?1.0:.45);
+ else if(pattern<8.5&&pattern>7.5)shade=.72+.28*(.5+.5*sin(length(vec2(p.x,p.y*.34))*5.0));
+ else if(pattern<9.5&&pattern>8.5)shade=.72+.28*hash21(floor(p*2.0));
+ else if(pattern<10.5&&pattern>9.5)shade=.72+.28*hash21(floor(p*5.0));
+ return shade;
+}
 void main(){
  vec4 texel=texture2D(uTexture,vUv);
- vec2 p=vUv*uPatternScale;
- float cs=cos(uPatternRotation),sn=sin(uPatternRotation);
- p=mat2(cs,-sn,sn,cs)*p;
- vec2 cell=fract(p),grid=floor(p);
- float shade=1.0;
- if(uPattern<1.5) shade=.82+.18*(.5+.5*sin(p.y*18.0+sin(p.x*7.0)*1.5));
- else if(uPattern<2.5){float d=abs(cell.x-.5)+abs(cell.y-.5);shade=d>.43?.62:.9+.1*hash21(grid);}
- else if(uPattern<3.5)shade=.62+.38*(.5+.5*sin(p.x*6.0));
- else if(uPattern<4.5){vec2 d=cell-.5;shade=dot(d,d)<.075?.62:.97;}
- else if(uPattern<5.5)shade=hash21(grid)>.78?.62:.98;
- else if(uPattern<6.5)shade=mod(grid.x+grid.y,2.0)<1.0?1.0:.68;
- else if(uPattern<7.5)shade=.76+.24*(sin(p.x*18.0)*sin(p.y*18.0)>.0?1.0:.45);
- else if(uPattern<8.5)shade=.72+.28*(.5+.5*sin(length(vec2(p.x,p.y*.34))*5.0));
- else if(uPattern<9.5)shade=.72+.28*hash21(floor(p*2.0));
- else if(uPattern<10.5)shade=.72+.28*hash21(floor(p*5.0));
+ vec4 imageTexel=texture2D(uImageTexture,vUv);
+ float shade=patternShade(vUv,uPattern,uPatternScale,uPatternRotation);
+ shade*=mix(1.0,patternShade(vUv,uPattern2,uPatternScale2,uPatternRotation2),uPatternIntensity2);
+ shade*=mix(1.0,patternShade(vUv,uPattern3,uPatternScale3,uPatternRotation3),uPatternIntensity3);
  vec3 base=uColor.rgb*vColor*mix(vec3(1.0),texel.rgb,uUseTexture);
  base*=mix(1.0,shade,uPatternIntensity);
  base=mix(base,base*uPatternTint,uPatternTintEnabled*uPatternIntensity*.22);
+ base=mix(base,imageTexel.rgb,imageTexel.a*uUseImage);
  vec3 n=normalize(vNormal);
  float light=.42+.58*max(dot(n,normalize(vec3(-.4,.8,.5))),0.0);
  gl_FragColor=vec4(base*light,uColor.a*mix(1.0,texel.a,uUseTexture));
@@ -263,7 +278,7 @@ export function createScene3D(canvas){
   if(!gl)throw new Error("WebGL ei ole käytettävissä tässä selaimessa.");
   const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),colorAttrLoc=gl.getAttribLocation(program,"aColor"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture"),patternLoc=gl.getUniformLocation(program,"uPattern"),patternScaleLoc=gl.getUniformLocation(program,"uPatternScale"),patternIntensityLoc=gl.getUniformLocation(program,"uPatternIntensity"),patternRotationLoc=gl.getUniformLocation(program,"uPatternRotation"),patternTintLoc=gl.getUniformLocation(program,"uPatternTint"),patternTintEnabledLoc=gl.getUniformLocation(program,"uPatternTintEnabled");
+  const pos=gl.getAttribLocation(program,"aPosition"),uvLoc=gl.getAttribLocation(program,"aUv"),normalLoc=gl.getAttribLocation(program,"aNormal"),colorAttrLoc=gl.getAttribLocation(program,"aColor"),vpLoc=gl.getUniformLocation(program,"uVP"),modelLoc=gl.getUniformLocation(program,"uModel"),normalMatrixLoc=gl.getUniformLocation(program,"uNormalMatrix"),colorLoc=gl.getUniformLocation(program,"uColor"),textureLoc=gl.getUniformLocation(program,"uTexture"),imageTextureLoc=gl.getUniformLocation(program,"uImageTexture"),useTextureLoc=gl.getUniformLocation(program,"uUseTexture"),useImageLoc=gl.getUniformLocation(program,"uUseImage"),patternLoc=gl.getUniformLocation(program,"uPattern"),patternScaleLoc=gl.getUniformLocation(program,"uPatternScale"),patternIntensityLoc=gl.getUniformLocation(program,"uPatternIntensity"),patternRotationLoc=gl.getUniformLocation(program,"uPatternRotation"),patternTintLoc=gl.getUniformLocation(program,"uPatternTint"),patternTintEnabledLoc=gl.getUniformLocation(program,"uPatternTintEnabled"),pattern2Loc=gl.getUniformLocation(program,"uPattern2"),patternScale2Loc=gl.getUniformLocation(program,"uPatternScale2"),patternIntensity2Loc=gl.getUniformLocation(program,"uPatternIntensity2"),patternRotation2Loc=gl.getUniformLocation(program,"uPatternRotation2"),pattern3Loc=gl.getUniformLocation(program,"uPattern3"),patternScale3Loc=gl.getUniformLocation(program,"uPatternScale3"),patternIntensity3Loc=gl.getUniformLocation(program,"uPatternIntensity3"),patternRotation3Loc=gl.getUniformLocation(program,"uPatternRotation3");
   const mesh=(data,uvs=null,normals=null,colors=null,indices=null)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,uvs||new Float32Array(data.length/3*2),gl.STATIC_DRAW);const generated=normals||new Float32Array(data.length);if(!normals){for(let i=0;i<data.length;i+=9){const ax=data[i+3]-data[i],ay=data[i+4]-data[i+1],az=data[i+5]-data[i+2],bx=data[i+6]-data[i],by=data[i+7]-data[i+1],bz=data[i+8]-data[i+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,len=Math.hypot(nx,ny,nz)||1;for(let j=0;j<3;j++)generated.set([nx/len,ny/len,nz/len],i+j*3)}}const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,generated,gl.STATIC_DRAW);const cb=gl.createBuffer(),colorData=colors||new Float32Array(data.length).fill(1);gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.bufferData(gl.ARRAY_BUFFER,colorData,gl.STATIC_DRAW);const ib=indices?gl.createBuffer():null;if(ib){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)}return{buffer:b,uvBuffer:ub,normalBuffer:nb,colorBuffer:cb,indicesBuffer:ib,indexType:gl.UNSIGNED_SHORT,count:indices?indices.length:data.length/3}};
   const capsule=buildCapsuleVertices();
   const rabbitBody=buildRabbitBodyMesh();
@@ -289,27 +304,56 @@ export function createScene3D(canvas){
     return new Float32Array([c00,c10,c20,c01,c11,c21,c02,c12,c22].map(v=>v/det));
   };
   const texturePatterns={none:0,fur:1,scales:2,stripes:3,spots:4,dots:5,checker:6,fabric:7,wood:8,stone:9,noise:10};
-  let foxTextureCacheRaw=null,foxTextureCache=new Map();
+  let foxTextureCacheRaw=null,foxTextureCache=new Map(),foxImageTextureCache=new Map(),foxImageLibraryRaw=null,foxImageLibrary=new Map();
   function readFoxTextureSpecs(){
     try{
       const raw=globalThis.localStorage?.getItem("astral.character.library.fox.v1")||"";
       if(raw===foxTextureCacheRaw)return foxTextureCache;
       foxTextureCacheRaw=raw;foxTextureCache=new Map();
+      const imageRaw=globalThis.localStorage?.getItem("astral.character.texture.library.v1")||"";
+      if(imageRaw!==foxImageLibraryRaw){foxImageLibraryRaw=imageRaw;const packet=JSON.parse(imageRaw||"null");foxImageLibrary=new Map((packet?.version===1&&Array.isArray(packet.items)?packet.items:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.dataUrl==="string").map(x=>[x.id,x.dataUrl]));}
       const packet=JSON.parse(raw||"null");
       if(packet?.schema!=="astral.character.library.fox.v1"||!Array.isArray(packet.strokes))return foxTextureCache;
       for(const part of packet.strokes){
         if(part?.libraryModel!=="astral-fox-01"||typeof part.jointName!=="string")continue;
-        const spec=part.texture;
-        if(!spec||typeof spec!=="object")continue;
-        const layer=Array.isArray(spec.layers)?spec.layers[0]:spec;
-        if(!layer||typeof layer!=="object")continue;
-        const tintValid=/^#[0-9a-f]{6}$/i.test(layer.tint||"");
-        foxTextureCache.set(part.jointName,{pattern:texturePatterns[layer.pattern]??0,scale:clamp(Number(layer.scale)||4,.5,16),intensity:clamp(Number(layer.intensity??.55),0,1),rotation:clamp(Number(layer.rotation)||0,-180,180)*Math.PI/180,tint:tintValid?[parseInt(layer.tint.slice(1,3),16)/255,parseInt(layer.tint.slice(3,5),16)/255,parseInt(layer.tint.slice(5,7),16)/255]:[1,1,1],tintEnabled:tintValid?1:0});
+        const spec=part.texture;if(!spec||typeof spec!=="object")continue;
+        const layers=(Array.isArray(spec.layers)?spec.layers:[spec]).slice(0,3).filter(x=>x&&typeof x==="object").map(layer=>{
+          const tintValid=/^#[0-9a-f]{6}$/i.test(layer.tint||"");
+          return{pattern:texturePatterns[layer.pattern]??0,scale:clamp(Number(layer.scale)||4,.5,16),intensity:clamp(Number(layer.intensity??.55),0,1),rotation:clamp(Number(layer.rotation)||0,-180,180)*Math.PI/180,tint:tintValid?[parseInt(layer.tint.slice(1,3),16)/255,parseInt(layer.tint.slice(3,5),16)/255,parseInt(layer.tint.slice(5,7),16)/255]:[1,1,1],tintEnabled:tintValid?1:0,imageData:typeof layer.imageId==="string"?foxImageLibrary.get(layer.imageId)||null:null,imageScale:clamp(Number(layer.imageScale)||1,.25,8),imageOpacity:clamp(Number(layer.imageOpacity??.85),0,1)};
+        });
+        if(layers.length)foxTextureCache.set(part.jointName,{layers});
       }
       return foxTextureCache;
     }catch(_){foxTextureCacheRaw=null;foxTextureCache=new Map();return foxTextureCache}
   }
-  function bindAndDraw(kind,matrix,color,fur=false,textureSpec=null){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.colorBuffer);gl.vertexAttribPointer(colorAttrLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);const spec=textureSpec||null;gl.uniform1f(patternLoc,spec?spec.pattern:(fur?1:0));gl.uniform1f(patternScaleLoc,spec?.scale||4);gl.uniform1f(patternIntensityLoc,spec?.intensity??(fur?.28:0));gl.uniform1f(patternRotationLoc,spec?.rotation||0);gl.uniform3fv(patternTintLoc,spec?.tint||[1,1,1]);gl.uniform1f(patternTintEnabledLoc,spec?.tintEnabled||0);if(m.indicesBuffer){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indicesBuffer);gl.drawElements(gl.TRIANGLES,m.count,m.indexType,0)}else gl.drawArrays(gl.TRIANGLES,0,m.count)}
+  function foxImageTexture(spec){
+    const layers=(spec?.layers||[]).filter(x=>x.imageData&&x.imageOpacity>0);
+    if(!layers.length)return null;
+    const key=layers.map(x=>x.imageData+"|"+x.imageScale+"|"+x.imageOpacity).join(";");
+    if(foxImageTextureCache.has(key))return foxImageTextureCache.get(key);
+    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,0]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    foxImageTextureCache.set(key,texture);
+    Promise.all(layers.map(layer=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve({img,layer});img.onerror=()=>resolve(null);img.src=layer.imageData}))).then(loaded=>{
+      const valid=loaded.filter(Boolean);if(!valid.length)return;
+      const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+      const ctx=canvas.getContext("2d");if(!ctx)return;
+      for(const item of valid){
+        const {img,layer}=item,tile=Math.max(8,Math.round(256/layer.imageScale));
+        ctx.globalAlpha=layer.imageOpacity;
+        for(let y=0;y<256;y+=tile)for(let x=0;x<256;x+=tile)ctx.drawImage(img,x,y,tile,tile);
+      }
+      ctx.globalAlpha=1;
+      gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    });
+    if(foxImageTextureCache.size>24){const first=foxImageTextureCache.keys().next().value;const old=foxImageTextureCache.get(first);if(old)gl.deleteTexture(old);foxImageTextureCache.delete(first);}
+    return texture;
+  }
+  function bindAndDraw(kind,matrix,color,fur=false,textureSpec=null){const m=meshes[kind];gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.uvBuffer);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.normalBuffer);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.colorBuffer);gl.vertexAttribPointer(colorAttrLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(modelLoc,false,matrix);gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(matrix));gl.uniform4fv(colorLoc,color);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,furTexture);gl.uniform1i(textureLoc,0);gl.uniform1f(useTextureLoc,fur?1:0);const layers=textureSpec?.layers||[];const first=layers[0]||null,second=layers[1]||null,third=layers[2]||null;gl.uniform1f(patternLoc,first?first.pattern:(fur?1:0));gl.uniform1f(patternScaleLoc,first?.scale||4);gl.uniform1f(patternIntensityLoc,first?.intensity??(fur?.28:0));gl.uniform1f(patternRotationLoc,first?.rotation||0);gl.uniform3fv(patternTintLoc,first?.tint||[1,1,1]);gl.uniform1f(patternTintEnabledLoc,first?.tintEnabled||0);gl.uniform1f(pattern2Loc,second?.pattern||0);gl.uniform1f(patternScale2Loc,second?.scale||4);gl.uniform1f(patternIntensity2Loc,second?.intensity||0);gl.uniform1f(patternRotation2Loc,second?.rotation||0);gl.uniform1f(pattern3Loc,third?.pattern||0);gl.uniform1f(patternScale3Loc,third?.scale||4);gl.uniform1f(patternIntensity3Loc,third?.intensity||0);gl.uniform1f(patternRotation3Loc,third?.rotation||0);const imageTexture=foxImageTexture(textureSpec);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,imageTexture);gl.uniform1i(imageTextureLoc,1);gl.uniform1f(useImageLoc,imageTexture?1:0);if(m.indicesBuffer){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indicesBuffer);gl.drawElements(gl.TRIANGLES,m.count,m.indexType,0)}else gl.drawArrays(gl.TRIANGLES,0,m.count)}
   function draw(kind,x,y,z,sx,sy,sz,color){bindAndDraw(kind,model(x,y,z,sx,sy,sz),color,false)}
   function drawMatrix(kind,matrix,color,fur=false,textureSpec=null){bindAndDraw(kind,matrix,color,fur,textureSpec)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
