@@ -86,3 +86,22 @@ test('PUPU-21 cave exit requires reaching an opening and cannot loop at the entr
  assert.match(source,/if\(st\.underground&&travel>\.12&&burrows\.some\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)\)\{leaveBurrow\(\);\}/);
  assert.match(source,/st\.burrowCooldown=1\.0/);
 });
+
+test('PUPU-24 gives fox the same movement, jump and camera controls while reserving cave and carrot tasks for rabbit',()=>{
+ const a=load(),fox=a.characterCapabilities('fox'),rabbit=a.characterCapabilities('rabbit'),snake=a.characterCapabilities('snake');
+ assert.deepEqual(JSON.parse(JSON.stringify(fox)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(rabbit)),{movement:true,jump:true,camera:true,burrows:true,carrots:true});
+ assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
+ assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
+ assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
+ assert.match(source,/selectedCharacter!=='rabbit'\|\|!st\.underground/);
+ assert.match(source,/cameraMode==='free'/);
+ assert.match(source,/data-control="jump"/);
+ assert.match(source,/speedValue\(st\.speedControl\)/);
+ assert.match(source,/st\.rabbitScale/);
+});
+test('PUPU-24 fox cannot be transported through rabbit burrow entrances or collect carrots',()=>{
+ assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.burrows&&!st\.underground/);
+ assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.carrots\)for\(const c of carrots\)/);
+ assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
+});
