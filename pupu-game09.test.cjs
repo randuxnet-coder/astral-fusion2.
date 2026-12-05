@@ -65,12 +65,13 @@ test('PUPU-LOAD-01 reports each failed module and blocks startup when any module
 test('PUPU-21 character selector switches rabbit fox and snake without resetting game state',()=>{
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
  for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
- assert.match(source,/selectedCharacter='rabbit'/);
+ assert.match(source,/selectedCharacter='fox'/);assert.match(source,/actorWorld\.selected='fox'/);
  assert.match(source,/selectedCharacter=character;parts=next\.map/);
  assert.match(source,/characterLibraryStatus/);
  assert.match(source,/Pelin eteneminen säilyi/);
  assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
 });
+test('PUPU-22 starts with the authored fox 3D rig and refuses a placeholder fox',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/selectedCharacter='fox'/);assert.match(source,/parts=actorParts\.fox\.map/);});
 test('PUPU-21 fox and snake fallback geometry retains stable source and rig hierarchy metadata',()=>{
  const a=load(),p=a.strokesToGameParts([{name:'Pää',sourceId:'astral-fox-01:head',jointName:'head',parentJoint:'neck',material:'fox-fur',color:'#d96b24',points:[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]}])[0];
  assert.equal(p.sourceId,'astral-fox-01:head');assert.equal(p.jointName,'head');assert.equal(p.parentJoint,'neck');assert.equal(p.bone,'head');assert.equal(p.material,'fox-fur');assert.ok(p.radii.every(Number.isFinite));
