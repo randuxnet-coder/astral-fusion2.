@@ -382,7 +382,8 @@ export function createScene3D(canvas){
   function drawMatrix(kind,matrix,color,fur=false,textureSpec=null){bindAndDraw(kind,matrix,color,fur,textureSpec)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
   function render(state,levels){
-    const foxTextureSpecs=readFoxTextureSpecs();\n    const snakeTextureSpecs=readSnakeTextureSpecs();
+    const foxTextureSpecs=readFoxTextureSpecs();
+    const snakeTextureSpecs=readSnakeTextureSpecs();
     const l=levels[state.level];if(!l)return;
     if(state.status==="caught"){if(foxCatchStart===null)foxCatchStart=Date.now()}else foxCatchStart=null;
     const catchPhase=foxCatchStart===null?-1:clamp((Date.now()-foxCatchStart)/1250,0,1);
