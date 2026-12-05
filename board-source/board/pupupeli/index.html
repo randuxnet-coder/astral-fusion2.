@@ -24,7 +24,7 @@
       </div>
       <button data-control="jump" class="jump" aria-label="Hyppää">↑</button>
     </div>
-    <div class="speed-controls" role="group" aria-label="Pupun nopeus"><button data-speed="slow" aria-pressed="false">Hidas</button><button data-speed="normal" aria-pressed="true">Normaali</button><button data-speed="fast" aria-pressed="false">Nopea</button></div>
+    <div class="speed-controls" aria-label="Pupun nopeus"><label for="speed-slider">NOPEUS</label><input id="speed-slider" type="range" min="0" max="100" step="1" value="48" orient="vertical" aria-label="Säädä pupun nopeutta"><span id="speed-value">Normaali</span></div>
     <div class="camera-controls"><button id="camera-toggle" aria-pressed="false">Vapaa kamera</button><button id="center-rabbit">Keskitä pupuun</button></div>
     <button id="restart-game" class="restart" aria-label="Aloita peli alusta" title="Aloita alusta">↻</button>
   </section>
