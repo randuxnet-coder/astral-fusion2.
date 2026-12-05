@@ -46,7 +46,7 @@ assert.ok(editor.includes("'astral-snake-01'")&&editor.includes("'snake-scales':
 const html=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
 assert.ok(html.includes("d17sa-snake-character.js"),"Liitutaulu must load the snake library bridge");
 const renderer=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
-assert.ok(renderer.includes('import {buildSnakeRig} from "./snake-rig.mjs"'));
+assert.ok(renderer.includes('import {buildSnakeRig,getSnakeTunnelProgress} from "./snake-rig.mjs"'));
 assert.ok(renderer.includes('buildSnakeRig({tick:state.tick,mode:"slither"})'),"game hazards must render the articulated slithering snake");
 assert.ok(renderer.includes("getSnakeTunnelProgress(state.tick)")&&renderer.includes('mode:"tunnel",emergence:tunnelProgress'),"snake must emerge and retreat through existing surface-underground exits");
 console.log("Astral snake character tests passed");
