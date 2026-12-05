@@ -1,6 +1,6 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';
 import '../../place01-transform.js';import '../../place01-attach.js';import '../../place01-relations.js';import '../../human-joints01d6.js';
-import {poseModel,inspectModel} from './model-gait.mjs';import {createModelGait} from '../CAM01d11/model-gait-adapter.mjs';import {createAssistantRigBridge} from '../CAM01d12/assistant-rig-bridge.mjs';import {createGait} from '../CAM01d8/human-walk01d8.mjs';
+import {poseModel,inspectModel} from './model-gait.mjs';import {createModelGait} from '../CAM01d11/model-gait-adapter.mjs';import {createAssistantRigBridge} from '../CAM01d12/assistant-rig-bridge.mjs';import {createAssistantGaitRuntime} from '../CAM01d12/assistant-gait-runtime.mjs';import {createGait} from '../CAM01d8/human-walk01d8.mjs';
 const d='dist/liitutaulu/',s=fs.readFileSync(d+'02cz-3d.js','utf8');
 const Q=globalThis.AstralHumanJoints01d6,X=globalThis.AstralPlace01Transform,A=globalThis.AstralPlace01Attach,R=globalThis.AstralPlace01Relations,near=(a,b,msg='numeric')=>assert.ok(Math.abs(a-b)<1e-7,msg+': '+a+' '+b),dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));let uid=0;const ctx=vm.createContext({document:{readyState:'loading',documentElement:{lang:'fi'},addEventListener(){},querySelector:()=>true,getElementById:()=>null},localStorage:{getItem:()=>null},console,crypto:{randomUUID:()=>('00000000-0000-4000-8000-'+String(++uid).padStart(12,'0'))}});ctx.window=ctx;
 function extract(a,b){const i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i);return s.slice(i,j);}
@@ -30,6 +30,22 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
  }
  assert.equal(adapterFrames,12);assert.equal(JSON.stringify(parts),baseline);
  assert.equal(adapter.reset(),true);
+ if(kind==='assistant'){
+  const runtime=createAssistantGaitRuntime(parts,GH,{heading:[0,1],speed:.62,heightAt:()=>0});
+  let runtimeFrames=0;
+  for(let tick=1;tick<=12;tick++){
+   const before=JSON.stringify(parts),frame=runtime.frameAt(tick*.12);
+   assert.ok(frame.ok,'CAM01d12b runtime '+tick+' '+frame.reason);
+   assert.equal(frame.kind,'assistant');assert.equal(frame.time,tick*.12);
+   assert.ok(frame.parts.every(p=>p.points.every(q=>q.every(Number.isFinite))));
+   assert.equal(JSON.stringify(parts),before,'runtime must not mutate native strokes');
+   runtimeFrames++;
+  }
+  assert.equal(runtimeFrames,12);
+  assert.equal(runtime.frameAt(.5).reason,'non-monotonic-time');
+  assert.equal(runtime.reset(),true);
+  assert.ok(runtime.frameAt(.12).ok,'runtime reset must restart timeline');
+ }
 
  const heading=[Math.sin(yaw*Math.PI/180),0,Math.cos(yaw*Math.PI/180)];
  const L=Math.min(...rig.legs.map(l=>dist(l.hip,l.knee)+dist(l.knee,l.ankle)));
@@ -59,4 +75,4 @@ for(const kind of ['magician','assistant'])for(const yaw of [0,45,90,180])for(co
  }
  const bad=poseModel(parts,modelH,{left:[1e5,1e5,1e5],right:[1e5,1e5,1e5]},heading);assert.equal(bad.ok,false);assert.equal(JSON.stringify(parts),baseline);
 }
-console.log('CAM01d12a NATIVE_ASSISTANT_RIG_BRIDGE_PASS '+JSON.stringify({counts,sharedSolver:true,nativeModels:true,kneeSeam:true,shoeAndHeel:true,originalsUnchanged:true,adapterFrames:24,renderLoopIntegrated:false,physicalPhone:false}));
+console.log('CAM01d12a NATIVE_ASSISTANT_RIG_BRIDGE_PASS '+JSON.stringify({counts,sharedSolver:true,nativeModels:true,kneeSeam:true,shoeAndHeel:true,originalsUnchanged:true,adapterFrames:24,runtimeFrames:12,renderLoopIntegrated:false,physicalPhone:false}));
