@@ -5,7 +5,7 @@ export function buildFoxRig(state={}){
  const walk=state.pose==="walk"||state.walking===true?Math.sin(phase)*.12:0;
  const tail=state.pose==="walk"||state.walking===true?Math.sin(phase*.7)*.22:Math.sin(phase*.35)*.08;
  add(bones,"root",null,[0,0,0],[0,0,0],[1,1,1],"fox","none");
- add(bones,"pelvis","root",[0,.52,.48],[0,0,0],[.32,.30,.34]);
+ add(bones,"pelvis","root",[0,.90,.48],[0,0,0],[.32,.30,.34]);
  add(bones,"spine_lower","pelvis",[0,.02,-.22],[0,0,0],[.31,.27,.39]);
  add(bones,"spine_mid","spine_lower",[0,.02,-.31],[0,0,0],[.32,.28,.40]);
  add(bones,"chest","spine_mid",[0,.02,-.30],[0,0,0],[.34,.32,.30]);
