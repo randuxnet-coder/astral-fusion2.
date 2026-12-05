@@ -70,7 +70,7 @@ assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v>1.0),"the unified skin must r
 assert.ok(bodyMesh.vertices.some((v,i)=>i%3===2&&v<-.95),"the unified skin must include the complete head and muzzle");
 assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<-.25),"the unified skin must include the lower paws");
 
-const topology=analyzeTriangleMesh(bodyMesh);
+const topology=analyzeTriangleMesh(bodyMesh);console.log("Rabbit topology after joint alignment:",JSON.stringify(topology));
 
 assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
 assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open boundary edges");
