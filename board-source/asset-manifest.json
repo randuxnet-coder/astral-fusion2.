@@ -423,6 +423,45 @@
     "sha": "47d618a5e49a22c74e82dba43e29b9ae1ea0e9aa"
   },
   {
+    "file": "liitutaulu/pupu-animation01.js",
+    "sha": "27de81117680bac044718a35fc742e97303766fc"
+  },
+  {
+    "file": "liitutaulu/pupu-body03.js",
+    "sha": "e1a9bc25394bca1bc1e598e8811cd4c402810eca",
+    "size": 10085
+  },
+  {
+    "file": "liitutaulu/pupu-material04.js",
+    "sha": "a308dfff0c4f9991c6ece118ece85ad1f50601b7",
+    "size": 6337
+  },
+  {
+    "file": "liitutaulu/pupu-rig02.js",
+    "sha": "dfaccd3d9d8a4355b6d702ea59c6e7fab6d80c43",
+    "size": 11251
+  },
+  {
+    "file": "liitutaulu/pupu-skeleton01.js",
+    "sha": "83fdab57405f6212cc83393b371ff8c3e659f01d",
+    "size": 11186
+  },
+  {
+    "file": "liitutaulu/pupu-skin05.js",
+    "sha": "28a52b00a4b916a73ed832ae1f00bfe62c6713e2",
+    "size": 6478
+  },
+  {
+    "file": "liitutaulu/pupu-skin06.js",
+    "sha": "f6b9753cf859d5bc0b671b7bec5208e07c7dcfe7",
+    "size": 7403
+  },
+  {
+    "file": "liitutaulu/pupu-texture07.js",
+    "sha": "e57e539ec5cd513a07808f50f723c200774d37b4",
+    "size": 4722
+  },
+  {
     "file": "liitutaulu/rabbit-tunnel-d08f.js",
     "sha": "ae19822ada7f871c223b53b0c244853f9856a48b"
   },
@@ -488,6 +527,21 @@
     "sha": "82aa0bcedab94abbb4e77ca31f9dd9d8e628a4ac"
   },
   {
+    "file": "pupupeli/game.css",
+    "sha": "2447d6a42588bf62ada00129d96f7c02e37cad3d",
+    "size": 4803
+  },
+  {
+    "file": "pupupeli/game.js",
+    "sha": "cfacf933ce50f76155d75447ed3312688c78383d",
+    "size": 24194
+  },
+  {
+    "file": "pupupeli/index.html",
+    "sha": "a86a6b863daecd0c6d430f92cea5aaea707f0424",
+    "size": 7756
+  },
+  {
     "file": "qa-audit.html",
     "sha": "e20fb4037d3b8e7d369c15434a3fd282862ccb8f",
     "size": 3948
@@ -506,5 +560,15 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
+  },
+  {
+    "file": "liitutaulu/pupu-animation22.js",
+    "sha": "332504a4e0e1b5954552c52284d03d3cc02bead5",
+    "size": 1910
+  },
+  {
+    "file": "liitutaulu/pupu-underground23.js",
+    "sha": "16474b87311196f6837483029fa784b68604c9c9",
+    "size": 1155
   }
 ]
