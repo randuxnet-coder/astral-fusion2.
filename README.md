@@ -21,7 +21,7 @@ Tässä haarassa on GIT04-palautuksen 466 alkuperäistä tiedostoa varsinaisessa
 - Ketun osien valinta, XYZ-siirto, koon muutos ja materiaalin vaihto käyttävät yhteistä 3D-osamuokkausrajapintaa. Ketun pelihahmoksi kytkentää ei ole vielä toteutettu: tällä hetkellä kettu on Liitutaulun hahmokirjastossa, ei pupupelin pelattava hahmo.
 
 ### Varmennus ja avoimet kohdat
-- GitHub Actions -ajo `47556074385` läpäisi 17 tarkistusta (mm. pupun ja ketun hahmomoduulit, Liitutaulun sillat, geometriamuunnos ja staattinen pupupelin julkaisu). Tämä on lähdekoodi-/CI-varmennus, ei käyttöliittymän visuaalinen hyväksyntä.
+- GitHub Actions -ajo `47557659843` läpäisi 17 tarkistusta (sekä saman commitin push-ajo `47557652782`) (mm. pupun ja ketun hahmomoduulit, Liitutaulun sillat, geometriamuunnos ja staattinen pupupelin julkaisu). Tämä on lähdekoodi-/CI-varmennus, ei käyttöliittymän visuaalinen hyväksyntä.
 - Avoinna: selaimessa tehtävä todellinen lisäys–muokkaus–kumoa–tallenna–avaa-pupupeli uudelleen -testi; erillinen ketun vastaava tallennus- ja eristystesti; Android-/Galaxy-puhelimen kosketus- ja suorituskykytesti.
 - Ei vielä väitetä, että puhelin- tai selainkäyttö olisi varmennettu. PR #19 pysyy luonnoksena; tuotantoa ei ole muutettu eikä tätä kehityshaaraa ole yhdistetty.
 
