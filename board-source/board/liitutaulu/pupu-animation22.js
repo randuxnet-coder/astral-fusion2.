@@ -14,7 +14,7 @@ function sample(input={}){
  a['shoulder-L']=-.42*reach+.055*wave;a['shoulder-R']=-.42*reach-.055*wave;a['elbow-L']=-.34-.09*Math.max(0,wave);a['elbow-R']=-.34-.09*Math.max(0,-wave);
  a['hip-L']=.20*tuck;a['hip-R']=.20*tuck;a['knee-L']=-.48*tuck;a['knee-R']=-.48*tuck;a.neck=-.25*tuck;a['ear-L']=-.48*tuck;a['ear-R']=-.45*tuck;a['tail-root']=.28*tuck;a['spine-pitch']=.20*tuck;a['body-bounce']=underground?0:.008*Math.abs(wave);}
  else if(phase==='recover'){const t=1-smooth(u);a['spine-pitch']=.10*t;a.neck=-.07*t;a['ear-L']=-.13*t;a['ear-R']=-.12*t;a['tail-root']=.10*t;}
- const rootDrop=phase==='underground'?-.72:phase==='enter'?-.72*smooth(u):phase==='emerge'?-.72*(1-smooth(u)):0;
+ const rootDrop=phase==='underground'?-1.05:phase==='enter'?-1.05*smooth(u):phase==='emerge'?-1.05*(1-smooth(u)):0;
  return Object.freeze({phase,angles:Object.freeze(a),rootDrop});
 }
 window.AstralPupuAnimation22=Object.freeze({version:'PUPU-ANIM-22',sample});
