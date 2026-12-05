@@ -64,6 +64,16 @@ for(const part of gameParts){
  assert.equal(part.libraryModel,RABBIT_CHARACTER_ID);
 }
 assert.deepEqual(readEditedRabbitParts(null),[],"game adapter must safely handle unavailable storage");
+const editedStrokes=strokes.map(s=>({...s,points:s.points.map(p=>p.slice()),edges:s.edges.map(e=>e.slice())}));
+const editedHead=editedStrokes.find(s=>s.jointName==="head");
+const headCenter=[0,1,2].map(axis=>editedHead.points.reduce((sum,p)=>sum+p[axis],0)/editedHead.points.length);
+editedHead.points=editedHead.points.map(p=>[headCenter[0]+(p[0]-headCenter[0])*1.2+.12,headCenter[1]+(p[1]-headCenter[1])*1.2,headCenter[2]+(p[2]-headCenter[2])*1.2]);
+const editedParts=toGameRabbitParts({schema:RABBIT_LIBRARY_KEY,strokes:editedStrokes});
+const originalHead=gameParts.find(p=>p.jointName==="head"),changedHead=editedParts.find(p=>p.jointName==="head");
+assert.ok(changedHead.position[0]>originalHead.position[0]+.05,"moving the head in Liitutaulu must move the corresponding game joint");
+assert.ok(changedHead.scale.some((v,i)=>v>originalHead.scale[i]*1.08),"scaling the head in Liitutaulu must change its game proportions");
+const movedRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},editedParts);
+assert.equal(movedRig.find(b=>b.name==="head").parent,character.rig.find(b=>b.name==="head").parent,"editing a joint must not break its parent relationship");
 const animatedRig=buildGameRabbitRig({tick:0,player:{facing:"right",jumping:false}},gameParts);
 assert.equal(animatedRig.length,character.rig.length,"edited character must retain the complete animation rig");
 for(const bone of animatedRig){
