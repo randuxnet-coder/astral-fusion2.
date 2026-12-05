@@ -2203,7 +2203,7 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
   const angle=t.rotation*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle),scale=t.scale*7;
   const X=(u*cs-w*sn)*scale,Y=(u*sn+w*cs)*scale,fx=X-Math.floor(X),fy=Y-Math.floor(Y),ix=Math.floor(X),iy=Math.floor(Y);
   const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
-  let pattern=.5;
+  let pattern=t.pattern==='none'?1:.5;
   if(t.pattern==='fur')pattern=.72+.28*(.5+.5*Math.sin(Y*5+Math.sin(X*2.2)*1.7));
   else if(t.pattern==='scales'){const diamond=Math.abs(fx-.5)+Math.abs(fy-.5);pattern=diamond>.43?.58:.88+.12*hash(ix,iy)}
   else if(t.pattern==='stripes')pattern=.62+.38*(.5+.5*Math.sin(X*2.4));
