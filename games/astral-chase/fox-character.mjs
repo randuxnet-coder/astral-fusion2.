@@ -15,8 +15,8 @@ const MATERIALS=[
  {id:"fox-pink",name:"Korvan vaaleanpunainen",color:"#d98791"},
  {id:"fox-black",name:"Silmä ja yksityiskohta",color:"#17191d"}
 ];
-const colorBy=Object.freeze({"fox":"#d96b24","cream":"#f5e4c8","white":"#fffaf0","dark":"#302723","pink":"#d98791"});
-const materialBy=Object.freeze({"fox":"fox-fur","cream":"fox-cream","white":"fox-white","dark":"fox-dark","pink":"fox-pink"});
+const colorBy=Object.freeze({"fox":"#d96b24","cream":"#f5e4c8","white":"#fffaf0","dark":"#302723","pink":"#d98791","black":"#17191d"});
+const materialBy=Object.freeze({"fox":"fox-fur","cream":"fox-cream","white":"fox-white","dark":"fox-dark","pink":"fox-pink","black":"fox-black"});
 export const FOX_CHARACTER_ID=ID,FOX_CHARACTER_SCHEMA=SCHEMA,FOX_LIBRARY_KEY="astral.character.library.fox.v1";
 export function buildFoxCharacter(state={}){const rig=buildFoxRig(state);return Object.freeze({schema:SCHEMA,id:ID,name:"Astralin kettu",version:1,rig,materials:MATERIALS,metadata:{editable:true,rigType:"parented-quadruped-skeleton",jointCount:rig.length,source:"Astral Liitutaulu"}})}
 function rings(matrix,segments=12){const points=[],edges=[];for(const plane of [0,1,2]){const start=points.length;for(let i=0;i<segments;i++){const a=i*Math.PI*2/segments,c=Math.cos(a),s=Math.sin(a),p=plane===0?[c,s,0]:plane===1?[c,0,s]:[0,c,s];points.push(point(matrix,p));edges.push([start+i,start+(i+1)%segments])}}return{points,edges}}
