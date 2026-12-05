@@ -327,6 +327,29 @@ export function createScene3D(canvas){
       return foxTextureCache;
     }catch(_){foxTextureCacheRaw=null;foxTextureCache=new Map();return foxTextureCache}
   }
+  let snakeTextureCacheRaw=null,snakeTextureCache=new Map(),snakeImageLibraryRaw=null,snakeImageLibrary=new Map();
+  function readSnakeTextureSpecs(){
+    try{
+      const raw=globalThis.localStorage?.getItem("astral.character.library.snake.v1")||"";
+      const imageRaw=globalThis.localStorage?.getItem("astral.character.texture.library.v1")||"";
+      const cacheKey=raw+"\\n"+imageRaw;
+      if(cacheKey===snakeTextureCacheRaw)return snakeTextureCache;
+      snakeTextureCacheRaw=cacheKey;snakeTextureCache=new Map();
+      if(imageRaw!==snakeImageLibraryRaw){snakeImageLibraryRaw=imageRaw;const packet=JSON.parse(imageRaw||"null");snakeImageLibrary=new Map((packet?.version===1&&Array.isArray(packet.items)?packet.items:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.dataUrl==="string").map(x=>[x.id,x.dataUrl]));}
+      const packet=JSON.parse(raw||"null");
+      if(packet?.schema!=="astral.character.library.snake.v1"||!Array.isArray(packet.strokes))return snakeTextureCache;
+      for(const part of packet.strokes){
+        if(part?.libraryModel!=="astral-snake-01"||typeof part.jointName!=="string")continue;
+        const spec=part.texture;if(!spec||typeof spec!=="object")continue;
+        const layers=(Array.isArray(spec.layers)?spec.layers:[spec]).slice(0,3).filter(x=>x&&typeof x==="object").map(layer=>{
+          const tintValid=/^#[0-9a-f]{6}$/i.test(layer.tint||"");
+          return{pattern:texturePatterns[layer.pattern]??0,scale:clamp(Number(layer.scale)||4,.5,16),intensity:clamp(Number(layer.intensity??.55),0,1),rotation:clamp(Number(layer.rotation)||0,-180,180)*Math.PI/180,tint:tintValid?[parseInt(layer.tint.slice(1,3),16)/255,parseInt(layer.tint.slice(3,5),16)/255,parseInt(layer.tint.slice(5,7),16)/255]:[1,1,1],tintEnabled:tintValid?1:0,imageData:typeof layer.imageId==="string"?snakeImageLibrary.get(layer.imageId)||null:null,imageScale:clamp(Number(layer.imageScale)||1,.25,8),imageOpacity:clamp(Number(layer.imageOpacity??.85),0,1)};
+        });
+        if(layers.length)snakeTextureCache.set(part.jointName,{layers});
+      }
+      return snakeTextureCache;
+    }catch(_){snakeTextureCacheRaw=null;snakeTextureCache=new Map();return snakeTextureCache}
+  }
   function foxImageTexture(spec){
     const layers=(spec?.layers||[]).filter(x=>x.imageData&&x.imageOpacity>0);
     if(!layers.length)return null;
@@ -359,7 +382,7 @@ export function createScene3D(canvas){
   function drawMatrix(kind,matrix,color,fur=false,textureSpec=null){bindAndDraw(kind,matrix,color,fur,textureSpec)}
   const point=(p,l)=>[p[0]-(l.width-1)/2,p[1]-(l.height-1)/2];
   function render(state,levels){
-    const foxTextureSpecs=readFoxTextureSpecs();
+    const foxTextureSpecs=readFoxTextureSpecs();\n    const snakeTextureSpecs=readSnakeTextureSpecs();
     const l=levels[state.level];if(!l)return;
     if(state.status==="caught"){if(foxCatchStart===null)foxCatchStart=Date.now()}else foxCatchStart=null;
     const catchPhase=foxCatchStart===null?-1:clamp((Date.now()-foxCatchStart)/1250,0,1);
@@ -376,10 +399,10 @@ export function createScene3D(canvas){
     for(const p of l.walls){const q=point(p,l);draw("cube",q[0],.55,q[1],.48,.78,.48,state.kind==="underground"?colors.rock:state.kind==="sky"?[.72,.83,.88,1]:colors.wall)}
     for(const e of l.exits){const q=point(e.at,l);draw("cube",q[0],.13,q[1],.34,.13,.34,colors.portal)}
     for(const p of state.collectibles[state.level]||[]){const q=point(p,l);draw("cone",q[0],.32,q[1],.24,.42,.24,colors.carrot);draw("sphere",q[0]-.12,.78,q[1],.12,.22,.12,colors.leaf);draw("sphere",q[0]+.12,.76,q[1],.12,.2,.12,colors.leaf)}
-    for(const p of l.hazards){const q=point(p,l),rabbit=state.player.pos,fox=state.level==="surface"&&state.fox?state.fox.pos:null,rabbitDistance=Math.abs(rabbit[0]-p[0])+Math.abs(rabbit[1]-p[1]),foxDistance=fox?Math.abs(fox[0]-p[0])+Math.abs(fox[1]-p[1]):Infinity,target=foxDistance<rabbitDistance&&foxDistance<=3?fox:rabbit,near=Math.min(rabbitDistance,foxDistance)<=3,dx=target[0]-p[0],dz=target[1]-p[1],facingYaw=near?Math.atan2(-dx,-dz):0,snakeRig=buildSnakeRig({tick:state.tick,mode:near?"alert":"slither",facingYaw}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
-    if(state.level==="surface"&&state.snake?.status==="active"){const q=point(state.snake.pos,l),emergence=getSnakeGardenEmergence(state.tick,state.snake.respawnedAt),snakeRig=buildSnakeRig({tick:state.tick,mode:emergence<1?"tunnel":"slither",emergence}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
+    for(const p of l.hazards){const q=point(p,l),rabbit=state.player.pos,fox=state.level==="surface"&&state.fox?state.fox.pos:null,rabbitDistance=Math.abs(rabbit[0]-p[0])+Math.abs(rabbit[1]-p[1]),foxDistance=fox?Math.abs(fox[0]-p[0])+Math.abs(fox[1]-p[1]):Infinity,target=foxDistance<rabbitDistance&&foxDistance<=3?fox:rabbit,near=Math.min(rabbitDistance,foxDistance)<=3,dx=target[0]-p[0],dz=target[1]-p[1],facingYaw=near?Math.atan2(-dx,-dz):0,snakeRig=buildSnakeRig({tick:state.tick,mode:near?"alert":"slither",facingYaw}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake,false,snakeTextureSpecs.get(bone.name)||null)}}
+    if(state.level==="surface"&&state.snake?.status==="active"){const q=point(state.snake.pos,l),emergence=getSnakeGardenEmergence(state.tick,state.snake.respawnedAt),snakeRig=buildSnakeRig({tick:state.tick,mode:emergence<1?"tunnel":"slither",emergence}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake,false,snakeTextureSpecs.get(bone.name)||null)}}
     const tunnelProgress=getSnakeTunnelProgress(state.tick+(l.kind==="underground"?90:0));
-    for(const exit of l.exits||[]){const destination=levels[exit.to];if(!destination||!((l.kind==="surface"&&destination.kind==="underground")||(l.kind==="underground"&&destination.kind==="surface")))continue;if(tunnelProgress<.06)continue;const q=point(exit.at,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"tunnel",emergence:tunnelProgress}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake)}}
+    for(const exit of l.exits||[]){const destination=levels[exit.to];if(!destination||!((l.kind==="surface"&&destination.kind==="underground")||(l.kind==="underground"&&destination.kind==="surface")))continue;if(tunnelProgress<.06)continue;const q=point(exit.at,l),snakeRig=buildSnakeRig({tick:state.tick,mode:"tunnel",emergence:tunnelProgress}),snakeWorld=new Map();for(const bone of snakeRig){const local=composeRabbitTransform(bone.transform),parent=bone.parent?snakeWorld.get(bone.parent):model(q[0],.10,q[1],1,1,1),matrix=multiply(parent,local);snakeWorld.set(bone.name,matrix);if(bone.shape!=="none")drawMatrix(bone.shape,matrix,colors[bone.color]||colors.snake,false,snakeTextureSpecs.get(bone.name)||null)}}
     if(l.den){const q=point(l.den,l);draw("cube",q[0],.18,q[1],.43,.2,.43,colors.basket);draw("cube",q[0],.42,q[1]-.38,.46,.07,.07,[.73,.52,.25,1])}
     if(state.level==="surface"&&state.fox){
       const foxPoint=point(state.fox.pos,l),rabbitPoint=point(state.player.pos,l);
