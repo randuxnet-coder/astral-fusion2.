@@ -27,7 +27,7 @@ function addMagician(){
  else message(tr('Taikuria ei voitu lisätä: ','Unable to add magician: ')+(result.reason||'?'),true);
  return result;
 }
-function addLibraryCharacter(kind){
+async function addLibraryCharacter(kind){
  const map={
   rabbit:{api:'AstralRabbitCharacterD16ZR',method:'add',fi:'Pupu',en:'Rabbit'},
   fox:{api:'AstralFoxCharacterD16ZS',method:'add',fi:'Kettu',en:'Fox'},
@@ -36,7 +36,7 @@ function addLibraryCharacter(kind){
  const item=map[kind];if(!item)return{ok:false,reason:'unknown-character'};
  const bridge=window[item.api];
  let result;
- try{result=bridge?.[item.method]?.()||{ok:false,reason:'library-unavailable'};}
+ try{result=await bridge?.[item.method]?.()||{ok:false,reason:'library-unavailable'};}
  catch(e){result={ok:false,reason:String(e?.message||e)}}
  const ok=!!result?.ok;
  message(ok?tr(item.fi+' avattiin uuteen 3D-työpöytään.',item.en+' opened on the new 3D desk.'):
