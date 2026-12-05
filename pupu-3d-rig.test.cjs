@@ -13,7 +13,8 @@ const context={
 vm.createContext(context);
 for(const file of [
  'board-source/board/liitutaulu/pupu-skeleton01.js',
- 'board-source/board/liitutaulu/pupu-rig02.js'
+ 'board-source/board/liitutaulu/pupu-rig02.js',
+ 'board-source/board/liitutaulu/pupu-body03.js'
 ])vm.runInContext(fs.readFileSync(require('node:path').join(root,file),'utf8'),context,{filename:file});
 const base=context.window.AstralPupuSkeleton01;
 const rig=context.window.AstralPupuRig02;
@@ -68,4 +69,24 @@ test('PUPU-01 uses the native Astral character insertion bridge',()=>{
  assert.equal(inserted,84);
  assert.equal(selected,'pupu-test-actor');
  assert.equal(emitted.at(-1).type,'astral:pupu-skeleton-added');
+});
+
+const body=context.window.AstralPupuBody03;
+test('PUPU-03 builds bounded volumetric XYZ body surfaces',()=>{
+ const r=body.validate();
+ assert.equal(r.ok,true);
+ assert.ok(r.bodyParts>=30&&r.bodyParts<100);
+ assert.equal(r.boneCount,43);
+ assert.equal(r.jointCount,26);
+ const model=body.build();
+ assert.equal(model.surfaceParts.length,r.bodyParts);
+ assert.ok(model.surfaceParts.every(p=>p.shape==='sphere'||p.shape==='line'));
+ assert.ok(model.surfaceParts.every(p=>p.points.every(v=>v.length===3&&v.every(Number.isFinite))));
+ assert.ok(model.surfaceParts.every(p=>p.edges.every(e=>e.length===2&&e.every(i=>i>=0&&i<p.points.length))));
+});
+test('PUPU-03 body parts reference existing PUPU-01 bones',()=>{
+ const model=body.build();
+ const ids=new Set(model.bones.map(b=>b.id));
+ assert.ok(model.surfaceParts.every(p=>ids.has(p.pupuSkinBone)), 'all surface parts must have a valid bone ID');
+ assert.ok(model.surfaceParts.length<100, 'native Astral character geometry limit is 100 parts');
 });
