@@ -14,22 +14,24 @@ const joints=[];
 const strokes=[];
 function joint(id,name,p,r=.026,group='axial'){
  joints.push({id,name,position:p.slice(),radius:r,group});
+ const points=[],edges=[];
  const axes=[
   [[1,0,0],[0,1,0]],[[1,0,0],[0,0,1]],[[0,1,0],[0,0,1]]
  ];
- axes.forEach((basis,k)=>{
-  const [u,v]=basis,N=10,points=Array.from({length:N},(_,i)=>{
+ axes.forEach(([u,v])=>{
+  const N=10,offset=points.length;
+  for(let i=0;i<N;i++){
    const a=2*Math.PI*i/N;
-   return V(p[0]+r*(u[0]*Math.cos(a)+v[0]*Math.sin(a)),
+   points.push(V(p[0]+r*(u[0]*Math.cos(a)+v[0]*Math.sin(a)),
     p[1]+r*(u[1]*Math.cos(a)+v[1]*Math.sin(a)),
-    p[2]+r*(u[2]*Math.cos(a)+v[2]*Math.sin(a)));
-  });
-  strokes.push({plane:1,shape:'line',name:'Nivel · '+name+' · '+(k+1),
-   color:group==='ear'?'#d99cae':group==='limb'?'#83c8d3':'#f0d39a',
-   width:.006,points,edges:points.map((_,i)=>[i,(i+1)%N]),
-   pupuRig01:1,pupuJointId:id,pupuPart:'joint',
-   metadata:{role:'pupu-skeleton-joint',editableXYZ:true,anatomical:true}});
+    p[2]+r*(u[2]*Math.cos(a)+v[2]*Math.sin(a))));
+   edges.push([offset+i,offset+(i+1)%N]);
+  }
  });
+ strokes.push({plane:1,shape:'line',name:'Nivel · '+name,
+  color:group==='ear'?'#d99cae':group==='limb'?'#83c8d3':'#f0d39a',
+  width:.006,points,edges,pupuRig01:1,pupuJointId:id,pupuPart:'joint',
+  metadata:{role:'pupu-skeleton-joint',editableXYZ:true,anatomical:true}});
 }
 function bone(id,name,parent,a,b,group='axial',thickness=.009){
  const points=[a.slice(),mid(a,b),b.slice()];
