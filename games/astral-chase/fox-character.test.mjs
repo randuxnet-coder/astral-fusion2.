@@ -68,6 +68,10 @@ assert.notEqual(bone(alertFace,"ear_left").transform.rotation[2],bone(neutralFac
 assert.notEqual(bone(curiousFace,"ear_left").transform.rotation[2],bone(curiousFace,"ear_right").transform.rotation[2],"curious expression must tilt ears independently");
 assert.ok(Math.abs(bone(happyFace,"muzzle_lower").transform.rotation[0])>0,"happy expression must articulate the lower jaw");
 assert.notEqual(bone(cautiousFace,"tail_base").transform.rotation[0],bone(neutralFace,"tail_base").transform.rotation[0],"cautious expression must lower the tail");
+const foxNoticesSnake=buildFoxRig({tick:24,pose:"idle",expression:"cautious",soundDirection:1,facingYaw:.4});
+assert.equal(bone(foxNoticesSnake,"root").transform.rotation[1],.4,"cautious fox must face the nearby snake");
+assert.ok(bone(foxNoticesSnake,"tail_base").transform.rotation[0]<bone(neutralFace,"tail_base").transform.rotation[0],"fox must lower its tail when a snake is nearby");
+assert.ok(bone(foxNoticesSnake,"ear_right").transform.rotation[1]>bone(neutralFace,"ear_right").transform.rotation[1],"fox must turn its ear toward the nearby snake");
 const soundLeft=buildFoxCharacter({soundDirection:-1}).rig;
 const soundRight=buildFoxCharacter({soundDirection:1}).rig;
 assert.ok(bone(soundLeft,"ear_left").transform.rotation[1]<bone(neutralFace,"ear_left").transform.rotation[1],"left-side sound must turn the left ear slightly toward the source");
