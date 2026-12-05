@@ -266,11 +266,13 @@
   },
   {
     "file": "liitutaulu/d16zr-rabbit-character.js",
-    "sha": "97525eccc1643d7cceef701ecbc3e62024f55bf0"
+    "sha": "97525eccc1643d7cceef701ecbc3e62024f55bf0",
+    "size": 13175
   },
   {
     "file": "liitutaulu/d16zs-fox-character.js",
-    "sha": "bf53b3000292b4650c477aaab7222d801f7df7ed"
+    "sha": "bf53b3000292b4650c477aaab7222d801f7df7ed",
+    "size": 14496
   },
   {
     "file": "liitutaulu/d17s-circus.js",
@@ -279,11 +281,13 @@
   },
   {
     "file": "liitutaulu/d17sa-snake-character.js",
-    "sha": "2dccafc9f21a6749317f779da7037b4b61011ac1"
+    "sha": "2dccafc9f21a6749317f779da7037b4b61011ac1",
+    "size": 9569
   },
   {
     "file": "liitutaulu/d17tb-character-textures.js",
-    "sha": "43eca953958882e29c179474a76e0f2183dba13a"
+    "sha": "43eca953958882e29c179474a76e0f2183dba13a",
+    "size": 14123
   },
   {
     "file": "liitutaulu/daynight-d14i.js",
@@ -324,7 +328,7 @@
   {
     "file": "liitutaulu/index.html",
     "sha": "501acd10add77e8342f9e97d50db155e8ee13df1",
-    "size": 30180
+    "size": 30496
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -559,8 +563,8 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "88d339077a57ec80bd38d0a60a624ec7b6e9b34a",
-    "size": 24949
+    "sha": "1fb09cb85fbc437495f9c7656bce97d1c8fe7f22",
+    "size": 26152
   },
   {
     "file": "pupupeli/index.html",
