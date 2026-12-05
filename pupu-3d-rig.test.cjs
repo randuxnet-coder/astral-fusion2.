@@ -17,7 +17,8 @@ for(const file of [
  'board-source/board/liitutaulu/pupu-body03.js',
  'board-source/board/liitutaulu/pupu-material04.js',
  'board-source/board/liitutaulu/pupu-skin05.js',
- 'board-source/board/liitutaulu/pupu-skin06.js'
+ 'board-source/board/liitutaulu/pupu-skin06.js',
+ 'board-source/board/liitutaulu/pupu-texture07.js'
 ])vm.runInContext(fs.readFileSync(require('node:path').join(root,file),'utf8'),context,{filename:file});
 const base=context.window.AstralPupuSkeleton01;
 const rig=context.window.AstralPupuRig02;
