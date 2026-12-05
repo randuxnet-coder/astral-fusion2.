@@ -113,22 +113,23 @@ export function buildRabbitSkinDeformer(mesh,restRig){
   const raw=nearest.map(item=>1/Math.pow(Math.max(item.d,.055),2.2)),sum=raw.reduce((a,b)=>a+b,0)||1;
   for(let k=0;k<nearest.length;k++){indices[vertex*4+k]=nearest[k].index;weights[vertex*4+k]=raw[k]/sum}
  }
- const baseNormals=mesh.normals,vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length),deltas=joints.map(()=>IDENTITY4()),result={vertices,uvs:mesh.uvs,normals};
+ const baseNormals=mesh.normals,vertices=new Float32Array(mesh.vertices.length),normals=new Float32Array(baseNormals.length),deltas=joints.map(()=>IDENTITY4()),normalDeltas=joints.map(()=>IDENTITY4()),result={vertices,uvs:mesh.uvs,normals};
  return currentRig=>{
   const currentWorld=rabbitJointWorld(currentRig);
-  for(let j=0;j<joints.length;j++)deltas[j]=multiply(currentWorld.get(joints[j].name)||IDENTITY4(),joints[j].inverse);
+  for(let j=0;j<joints.length;j++){deltas[j]=multiply(currentWorld.get(joints[j].name)||IDENTITY4(),joints[j].inverse);normalDeltas[j]=invertSkinMatrix(deltas[j]);}
   for(let vertex=0;vertex<vertexCount;vertex++){
    const offset=vertex*3,io=vertex*4,x=mesh.vertices[offset],y=mesh.vertices[offset+1],z=mesh.vertices[offset+2],nx=baseNormals[offset],ny=baseNormals[offset+1],nz=baseNormals[offset+2];
    let px=0,py=0,pz=0,vx=0,vy=0,vz=0;
    for(let k=0;k<4;k++){
     const weight=weights[io+k];if(weight===0)continue;
-    const m=deltas[indices[io+k]];
+    const m=deltas[indices[io+k]],normal=normalDeltas[indices[io+k]];
     px+=(m[0]*x+m[4]*y+m[8]*z+m[12])*weight;
     py+=(m[1]*x+m[5]*y+m[9]*z+m[13])*weight;
     pz+=(m[2]*x+m[6]*y+m[10]*z+m[14])*weight;
-    vx+=(m[0]*nx+m[4]*ny+m[8]*nz)*weight;
-    vy+=(m[1]*nx+m[5]*ny+m[9]*nz)*weight;
-    vz+=(m[2]*nx+m[6]*ny+m[10]*nz)*weight;
+    // Normals use the inverse-transpose of each joint's deformation matrix.
+    vx+=(normal[0]*nx+normal[1]*ny+normal[2]*nz)*weight;
+    vy+=(normal[4]*nx+normal[5]*ny+normal[6]*nz)*weight;
+    vz+=(normal[8]*nx+normal[9]*ny+normal[10]*nz)*weight;
    }
    const length=Math.hypot(vx,vy,vz)||1;
    vertices[offset]=px;vertices[offset+1]=py;vertices[offset+2]=pz;
