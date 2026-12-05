@@ -19,7 +19,8 @@ function resolveBurrowMotion(start,delta,clearance=.32){
  let x=Number(start.x),z=Number(start.z),blockedX=false,blockedZ=false;
  const dx=Number(delta.x),dz=Number(delta.z),distance=Math.hypot(dx,dz);
  if(![x,z,dx,dz,clearance].every(Number.isFinite)||clearance<0||clearance>=.68)throw Error('invalid-burrow-motion');
- const steps=Math.max(1,Math.min(4096,Math.ceil(distance/.06))),sx=dx/steps,sz=dz/steps;
+ if(distance>100)throw Error('burrow-motion-too-large');
+ const steps=Math.max(1,Math.ceil(distance/.06)),sx=dx/steps,sz=dz/steps;
  for(let i=0;i<steps;i++){
   const nx=x+sx,nz=z+sz;
   if(pointInsideBurrow(nx,nz,clearance)){x=nx;z=nz;continue;}
