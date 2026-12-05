@@ -13,10 +13,11 @@ PUPU-05 adds a first safe binding pass: each PUPU-03 surface part follows its ta
 - Runtime validation API: `window.AstralPupuSkin05.validate()`.
 
 ## Limitations
-- Binding is rigid per part; it is not yet smooth multi-bone skin weighting.
+- PUPU-05 itself uses rigid per-part binding; PUPU-06 adds a first smooth parent/child transition.
 - A pose preview creates two editable actors. They are aligned in XYZ but are not yet a single skinned mesh.
 - Fur detail is regenerated from the posed surface; true UV image textures remain unsupported by the current vertex-colour renderer.
 - Browser and Android visual tests remain pending.
+- PUPU-06 supersedes the rigid-only preview with a bounded smooth XYZ transition; see `docs/PUPU-06.md`.
 
 ## Verification
 - Preview deployment `dpl_9bscghVjpDEmussKJLFeBVJ8nUoP` completed READY on branch `pupu-rebuild-01` (commit `47af472`).
