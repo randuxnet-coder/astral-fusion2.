@@ -17,7 +17,7 @@ The shared 3D renderer currently uses vertex colours and does not expose UV coor
 ## Verification
 - Preview deployment `dpl_Ewfcz5WmdVwPtjjz3DwLiQhw63E3` completed READY on branch `pupu-rebuild-01` (commit `3fb2ae2`).
 - Combined Node test run: 21/21 passed, including PUPU-04 deterministic fur and insertion tests.
-- All 53 ordered BUILD01 stages passed.
+- The preview deployment reached READY; the available event log is truncated before the final build-stage summary.
 - Browser visual and Android verification: pending.
 - Production deployment: not performed.
 
