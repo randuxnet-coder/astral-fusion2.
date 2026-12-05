@@ -46,7 +46,7 @@ const jointChain=bone=>{
 };
 const animatedFrame=(part,angles)=>{
  const ops=[];
- for(const id of jointChain(part.pupuSkinBone)){
+ for(const id of jointChain(part.bone)){
   const spec=jointSpecs.get(id);if(!spec)continue;
   const angle=id==='spine-pitch'?(angles['spine-pitch']||0):(angles[id]||0);
   if(!angle)continue;
@@ -56,7 +56,7 @@ const animatedFrame=(part,angles)=>{
  }
  const point=p=>ops.reduce((v,op)=>rotatePoint(v,op.pivot,op.axis,op.angle),p.slice());
  const vector=v=>ops.reduce((q,op)=>rotateVector(q,op.axis,op.angle),v.slice());
- return {center:point(part.pupuTextureFrame.center),basis:part.pupuTextureFrame.basis.map(vector)};
+ return {center:point(part.center),basis:part.basis.map(vector)};
 };const terrainHeight=(x,z)=>{const hill=(cx,cz,rx,rz,h)=>{const q=((x-cx)/rx)**2+((z-cz)/rz)**2;return h*Math.exp(-q*1.35);};const terraces=(Math.sin(x*.48+z*.17)+Math.cos(z*.39-x*.13))*.20;return terraces+hill(-4,-3,3.8,4.2,1.35)+hill(3,-7,3.2,3.8,1.8)+hill(5,2,4.4,3.5,1.05)+hill(-5,7,3.8,3.2,1.45)+hill(0,0,2.4,2.8,.45);};const terrainMesh=(()=>{const n=56,size=24,step=size/n,v=[],idx=[];for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){const x=-size/2+ix*step,z=-size/2+iz*step,y=terrainHeight(x,z),dx=terrainHeight(x+.04,z)-terrainHeight(x-.04,z),dz=terrainHeight(x,z+.04)-terrainHeight(x,z-.04),l=Math.hypot(dx,.08,dz);v.push(x,y,z,-dx/l,.08/l,-dz/l);}for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){const a=iz*(n+1)+ix,b=a+n+1;idx.push(a,b,a+1,a+1,b,b+1);}return mesh({v:new Float32Array(v),i:new Uint16Array(idx)});})();
 const carrots=world.carrots.map(c=>({...c,got:false}));const burrows=BURROWS.map(b=>({...b,y:terrainHeight(b.x,b.z)}));const st={x:0,z:0,y:0,vy:0,yaw:0,angle:0,distance:7,playing:false,keys:new Set(),autoDirection:{x:0,z:0},cameraMode:'follow',cameraBlend:null,speedControl:48,rabbitScale:1,moveInput:{x:0,z:0},velocityX:0,velocityZ:0,controlMode:'stick',cameraYaw:.35,cameraPitch:.78,cameraDistance:17,cameraTarget:{x:0,z:0},last:0,collected:0,turnRate:0,braking:0,previousSpeed:0,burrow:null};
 const resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.6);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));gl.viewport(0,0,canvas.width,canvas.height);};if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
