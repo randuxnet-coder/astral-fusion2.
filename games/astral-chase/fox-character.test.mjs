@@ -183,4 +183,5 @@ assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("M
 assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must apply real 3D XYZ rotation to part geometry");
 
 await import("./snake-character.test.mjs");
+await import("../../board-source/board/liitutaulu/d17tb-character-textures.test.mjs");
 console.log("Astral fox and snake character tests passed");
