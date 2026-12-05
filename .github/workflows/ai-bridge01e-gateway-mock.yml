@@ -5,7 +5,7 @@ name: AI-BRIDGE01E local gateway mock · cancel-state diagnostics
 # CI rerun marker: verify context-resolver cancellation hardening.
 on:
   push:
-    branches: [experiments/ai-bridge01e-gateway-mock, experiments/ai-bridge01e-menu-diagnostics02]
+    branches: [experiments/ai-bridge01e-gateway-mock, experiments/ai-bridge01e-menu-diagnostics02, experiments/release-user02-qa]
     paths:
       - 'experiments/AI-BRIDGE01A/gateway-mock.mjs'
       - 'experiments/AI-BRIDGE01A/gateway-mock-test.mjs'
