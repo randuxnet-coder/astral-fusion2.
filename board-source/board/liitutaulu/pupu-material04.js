@@ -29,7 +29,7 @@ function build(options={}){
    const [ia,ib]=part.edges[ei],a=part.points[ia],b=part.points[ib],tangent=unit(sub(b,a));
    const t=.28+.44*random(),base=add(a,mul(sub(b,a),t));
    let outward=sub(base,centroid);outward=sub(outward,mul(tangent,dot(outward,tangent)));
-   if(norm(outward)<1e-5)outward=cross(tangent,Math.abs(tangent[1])<.9?[0,1,0]:[1,0,0]);
+   if(Math.hypot(...outward)<1e-5)outward=cross(tangent,Math.abs(tangent[1])<.9?[0,1,0]:[1,0,0]);
    outward=unit(outward);const lateral=unit(cross(outward,tangent));
    const len=.009+random()*.009,lean=(random()-.5)*.55;
    const p1=add(base,add(mul(outward,len*.55),mul(lateral,lean*len*.35)));
