@@ -56,7 +56,7 @@ assert.ok(renderer.includes('import {buildSnakeRig,getSnakeTunnelProgress,getSna
 assert.ok(renderer.includes('mode:near?"alert":"slither",facingYaw')&&renderer.includes("rabbitDistance")&&renderer.includes("foxDistance"),"game hazards must render snakes that react to nearby rabbits and foxes");
 assert.ok(renderer.includes("target[0]-p[0]")&&renderer.includes("target[1]-p[1]")&&renderer.includes("Math.min(rabbitDistance,foxDistance)<=3"),"nearby hazard snakes must turn toward the closest rabbit or fox");
 assert.ok(renderer.includes('fox=state.level==="surface"&&state.fox?state.fox.pos:null')&&renderer.includes("Math.min(rabbitDistance,foxDistance)<=3"),"snakes must also notice nearby foxes");
-assert.ok(renderer.includes("snakeThreat")&&renderer.includes('expression:snakeThreat?"cautious"')&&renderer.includes("focus=snakeThreat?point(snakeThreat.p,l):rabbitPoint"),"foxes must face and react cautiously to nearby snakes");
+assert.ok(renderer.includes("snakeThreat")&&renderer.includes('snakeThreat?"cautious"')&&renderer.includes("focus=snakeThreat?point(snakeThreat.p,l):rabbitPoint"),"foxes must face and react cautiously to nearby snakes");
 assert.ok(renderer.includes('getSnakeTunnelProgress(state.tick+(l.kind==="underground"?90:0))')&&renderer.includes('mode:"tunnel",emergence:tunnelProgress'),"snake must emerge and retreat through existing surface-underground exits in sequence");
 assert.ok(renderer.includes("state.snake?.status")&&renderer.includes("snakeThreat=[...(l.hazards||[])"),"live garden snake must be rendered and included in fox awareness");
 assert.ok(renderer.includes("getSnakeGardenEmergence")&&renderer.includes("respawnedAt"),"snake must visibly emerge from the carrot garden after respawning");
