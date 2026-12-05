@@ -4,7 +4,7 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
 import {composeRabbitTransform} from "./rabbit-rig.mjs";
-import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh,RABBIT_MERGED_SKIN_PARTS} from "./scene3d.mjs";
+import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh,RABBIT_MERGED_SKIN_PARTS,analyzeRabbitSkinBind} from "./scene3d.mjs";
 const localWeights=buildRabbitSkinWeights({vertices:new Float32Array([0,0,0,1,0,0,.5,0,0])},[
  {name:"left",center:[0,0,0],radius:.3},{name:"right",center:[1,0,0],radius:.3}
 ]);
@@ -64,6 +64,7 @@ assert.equal(topology.nonManifoldEdges,0,"the merged rabbit skin must not contai
 assert.equal(topology.degenerateTriangles,0,"the merged rabbit skin must not contain zero-area triangles");
 
 const restRig=buildRabbitCharacter({tick:0,player:{facing:"right",jumping:false}}).rig;
+console.log("Rabbit bind matrix deltas:",JSON.stringify(analyzeRabbitSkinBind(restRig)));
 const skinDeformer=buildRabbitSkinDeformer(bodyMesh,restRig);
 const restSkin=skinDeformer(restRig);
 const restVertices=restSkin.vertices.slice();
