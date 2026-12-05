@@ -23,21 +23,21 @@ function validateGeometry(geometry){
  if(!joints.has('head')||!joints.has('pelvis'))throw Error('fox-core-joints');
  return {parts:geometry.length,joints:joints.size};
 }
-async function sourceStrokes(){
- const saved=read();if(saved)return saved.strokes.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}));
+async function sourceStrokes(expression='neutral',freshPose=false){
+ const saved=!freshPose&&read();if(saved)return saved.strokes.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}));
  if(!loading)loading=import('/games/astral-chase/fox-character.mjs');
- const mod=await loading;return mod.toLiitutauluFoxStrokes();
+ const mod=await loading;return mod.toLiitutauluFoxStrokes({expression});
 }
-async function addFox(){
+async function addFox(expressionPreset=null){
  if(!active())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
  try{
-  const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
+  const parts=await sourceStrokes(expressionPreset||'neutral',!!expressionPreset);if(!parts.length||parts.length>100)throw Error('parts');
   const inserted=bridge.insertCharacter(parts,'Astralin kettu');if(!inserted?.id)throw Error('insert');
   const geometry=bridge.actorGeometry(inserted.id);validateGeometry(geometry);
   const packet={schema:KEY,name:'Astralin kettu',version:1,updated:new Date().toISOString(),editable:true,materials:[{id:'fox-fur',name:'Ketun turkki',color:'#d96b24',texture:'procedural-fur'},{id:'fox-cream',name:'Vaalea turkki',color:'#f5e4c8',texture:'procedural-fur'},{id:'fox-pink',name:'Vaaleanpunainen',color:'#d98791'},{id:'fox-dark',name:'Silmät ja yksityiskohdat',color:'#302723'},{id:'fox-white',name:'Hännän valkoinen kärki',color:'#fffaf0'},{id:'fox-black',name:'Musta silmä',color:'#17191d'}],strokes:geometry};
-  save(packet);currentActorId=inserted.id;bridge.selectActor?.(inserted.id);refreshParts();
-  note('Kettu lisättiin 3D-työpöydälle ja tallennettiin paikalliseen hahmokirjastoon. Osat ovat erikseen muokattavissa.','Fox added to the 3D desk and saved to the local character library. Parts are individually editable.');
+  if(!expressionPreset)save(packet);currentActorId=inserted.id;bridge.selectActor?.(inserted.id);refreshParts();
+  note(expressionPreset?'Kettu lisättiin työpöydälle valitulla ilmeellä. Tallenna se erikseen, jos haluat säilyttää tämän version.':'Kettu lisättiin 3D-työpöydälle ja tallennettiin paikalliseen hahmokirjastoon. Osat ovat erikseen muokattavissa.',expressionPreset?'Fox added to the desk with the selected expression. Save it separately to keep this version.':'Fox added to the 3D desk and saved to the local character library. Parts are individually editable.');
   return{ok:true,id:inserted.id,parts:geometry.length};
  }catch(e){note('Kettua ei voitu lisätä: '+String(e.message||e),'Could not add fox: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}
 }
@@ -85,10 +85,15 @@ function install(){
   scaleInput.value='1';offsetInputs.forEach(input=>input.value='0');rotationInputs.forEach(input=>input.value='0');refreshParts();
   note('Osa päivitetty. Muutos on kumottavissa Kumoa-toiminnolla.','Part updated. The edit can be reverted with Undo.');
  });
+ const poseBox=document.createElement('label');poseBox.textContent=tr('Ketun ilme','Fox expression');poseBox.style.cssText='display:grid;gap:4px;font-size:11px;margin:6px 0';
+ const poseSelect=document.createElement('select');poseSelect.style.cssText='width:100%;padding:7px;border-radius:6px';
+ const poses=[['neutral','Neutraali','Neutral'],['alert','Valpas','Alert'],['curious','Utelias','Curious'],['happy','Iloinen','Happy'],['cautious','Varautunut','Cautious']];
+ for(const [id,fiName,enName] of poses){const option=document.createElement('option');option.value=id;option.textContent=tr(fiName,enName);poseSelect.append(option)}poseBox.append(poseSelect);
  const row=document.createElement('div');row.className='astral-d16z-actions';
- const add=document.createElement('button');add.type='button';add.textContent=tr('Lisää kettu työpöydälle','Add fox to desk');add.addEventListener('click',addFox);
+ const add=document.createElement('button');add.type='button';add.textContent=tr('Lisää kettu työpöydälle','Add fox to desk');add.addEventListener('click',()=>addFox());
+ const addPose=document.createElement('button');addPose.type='button';addPose.textContent=tr('Lisää valittu ilme uutena mallina','Add selected expression as a new model');addPose.addEventListener('click',()=>addFox(poseSelect.value));
  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna kettu hahmokirjastoon','Save fox to character library');saveButton.addEventListener('click',saveSelected);
- row.append(add,saveButton);panel.append(editBox,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
+ row.append(add,addPose,saveButton);panel.append(poseBox,editBox,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
  const existing=read();note(existing?'Hahmokirjastossa on tallennettu kettumalli.':'Kettumalli lisätään hahmokirjastoon ensimmäisellä käyttökerralla.','A fox model is saved in the character library.');quick.append(panel);return true;
 }
 function boot(){install();if(!panel){const observer=new MutationObserver(()=>{if(install())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true});}}
