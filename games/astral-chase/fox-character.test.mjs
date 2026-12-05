@@ -59,6 +59,12 @@ assert.notEqual(bone(catchAirborne,"tail_base").transform.rotation[0],bone(idleR
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
 
+const eating=buildFoxRig({eatPhase:.5});
+const eatingHead=bone(eating,"head"),eatingJaw=bone(eating,"muzzle_lower"),normalHead=bone(idleRig,"head"),normalJaw=bone(idleRig,"muzzle_lower");
+assert.ok(eatingHead.transform.rotation[0]>normalHead.transform.rotation[0],"fox must dip its head while eating the snake");
+assert.ok(eatingJaw.transform.rotation[0]>normalJaw.transform.rotation[0],"fox must visibly open and chew its jaw");
+const eatingCrouch=buildFoxRig({eatPhase:.12});
+assert.ok(bone(eatingCrouch,"root").transform.position[1]<bone(idleRig,"root").transform.position[1],"fox must crouch into the eating animation");
 const neutralFace=buildFoxCharacter({expression:"neutral"}).rig;
 const alertFace=buildFoxCharacter({expression:"alert"}).rig;
 const curiousFace=buildFoxCharacter({expression:"curious"}).rig;
