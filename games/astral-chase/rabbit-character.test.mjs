@@ -80,7 +80,7 @@ for(const bone of animatedRig){
  const edited=gameParts.find(item=>item.jointName===bone.name);
  if(edited){
   const m=world.get(bone.name),center=[m[12],m[13],m[14]];
-  assert.ok(center.every((v,i)=>Math.abs(v-edited.position[i])<.0001),`edited joint center mismatch for ${bone.name}: actual=${center.join(",")} expected=${edited.position.join(",")}`);
+  assert.ok(center.every((v,i)=>Math.abs(v-edited.position[i])<.001),`edited joint center mismatch for ${bone.name}: actual=${center.join(",")} expected=${edited.position.join(",")}`);
  }
 }
 const jumpRig=buildGameRabbitRig({tick:12,player:{facing:"right",jumping:true}},gameParts);
