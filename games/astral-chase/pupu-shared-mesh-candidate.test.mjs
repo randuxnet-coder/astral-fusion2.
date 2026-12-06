@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { buildPupuSharedCandidate } from "./pupu-shared-mesh-candidate.mjs";
 
 const fixture=()=>({
@@ -53,4 +56,28 @@ test("Pupu candidate refuses missing rig parents and unsafe grid settings",()=>{
  f.skeleton.bones[1].parent="missing";
  assert.throws(()=>buildPupuSharedCandidate({...f,resolution:.06}),/pupu-missing-bone-parent/);
  assert.throws(()=>buildPupuSharedCandidate({...fixture(),resolution:.01}),/pupu-resolution-out-of-range/);
+});
+
+
+test("real PUPU-01/03/07 source builds a contract-valid candidate without changing source",()=>{
+ const files=[
+  "board-source/board/liitutaulu/pupu-skeleton01.js",
+  "board-source/board/liitutaulu/pupu-body03.js",
+  "board-source/board/liitutaulu/pupu-texture07.js"
+ ];
+ const window={};
+ const document={documentElement:{lang:"fi"},readyState:"loading",getElementById:()=>null,addEventListener:()=>{}};
+ const context={window,document,setInterval:()=>0,clearInterval:()=>{},CustomEvent:class{}};
+ const before=files.map(file=>fs.readFileSync(file,"utf8"));
+ for(const source of before)vm.runInNewContext(source,context);
+ const body=window.AstralPupuBody03.build();
+ const skeleton=window.AstralPupuSkeleton01.build();
+ const materials=window.AstralPupuTexture07.materials();
+ const checksum=createHash("sha256").update(before.join("\n")).digest("hex");
+ const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:materials,resolution:.065,sourceChecksum:"sha256:"+checksum});
+ assert.equal(result.validation.ok,true);
+ assert.equal(result.validation.sourceParts,body.surfaceParts.length);
+ assert.ok(result.validation.whiskersIncluded);
+ assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-fur-light"));
+ assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-01"&&binding.jointId==="humerus-L"));
 });
