@@ -45,6 +45,8 @@ test('shared character contract is included in the independent build', () => {
   assert.match(sharedContract, /SHARED_CHARACTER_SCHEMA/);
   assert.ok(build.includes('\'games/astral-chase/pupu-shared-mesh-candidate.mjs\''));
   assert.match(pupuCandidate, /buildPupuSharedCandidate/);
+  assert.match(pupuCandidate, /AstralPupuSharedMesh08/);
+  assert.ok(board.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
 });
 
 test('saved dragon restoration is lossless and fails closed', () => {
