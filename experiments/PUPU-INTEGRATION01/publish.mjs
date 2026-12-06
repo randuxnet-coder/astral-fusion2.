@@ -6,12 +6,12 @@ import { execFileSync } from 'node:child_process';
 const source='board-source/board/',out='dist/';
 const modules=['liitutaulu/pupu-skeleton01.js','liitutaulu/pupu-rig02.js','liitutaulu/pupu-body03.js','liitutaulu/pupu-animation01.js','liitutaulu/pupu-animation22.js','liitutaulu/pupu-underground23.js','liitutaulu/pupu-material04.js','liitutaulu/pupu-skin05.js','liitutaulu/pupu-skin06.js','liitutaulu/pupu-texture07.js','liitutaulu/d16zr-rabbit-character.js','liitutaulu/d16zs-fox-character.js','liitutaulu/d17sa-snake-character.js','liitutaulu/d17tb-character-textures.js','liitutaulu/d17tc-character-handoff.js','liitutaulu/dragon-joints.js','liitutaulu/dragon-character-export.js'];
 const game=['pupupeli/index.html','pupupeli/game.css','pupupeli/game.js','pupupeli/pupu-candidate-preview.html'];
-const shared=['games/astral-chase/shared-character-bridge.mjs','games/astral-chase/rabbit-character.mjs','games/astral-chase/rabbit-rig.mjs','games/astral-chase/fox-character.mjs','games/astral-chase/fox-rig.mjs','games/astral-chase/snake-character.mjs','games/astral-chase/snake-rig.mjs','games/astral-chase/cave-encounter.mjs','games/astral-chase/actor-simulation.mjs','games/astral-chase/dragon-character-package.mjs','games/astral-chase/dragon-mesh-renderer.mjs','games/astral-chase/shared-character-contract.mjs','games/astral-chase/pupu-shared-mesh-candidate.mjs'];
+const shared=['games/astral-chase/shared-character-bridge.mjs','games/astral-chase/rabbit-character.mjs','games/astral-chase/rabbit-rig.mjs','games/astral-chase/fox-character.mjs','games/astral-chase/fox-rig.mjs','games/astral-chase/snake-character.mjs','games/astral-chase/snake-rig.mjs','games/astral-chase/cave-encounter.mjs','games/astral-chase/actor-simulation.mjs','games/astral-chase/dragon-character-package.mjs','games/astral-chase/dragon-mesh-renderer.mjs','games/astral-chase/shared-character-contract.mjs','games/astral-chase/pupu-shared-mesh-candidate.mjs','games/astral-chase/pupu-shared-mesh-runtime.mjs'];
 for(const rel of [...modules,...game]){const from=path.join(source,rel),to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing PUPU source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
 for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing shared character source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
 const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
-for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
+for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
 const previewHtml=fs.readFileSync(path.join(out,'pupupeli/pupu-candidate-preview.html'),'utf8');
 const previewModule=previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(previewModule,'Pupu candidate preview module missing');
@@ -20,7 +20,8 @@ assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.m
 const gameHtml=fs.readFileSync(path.join(out,'pupupeli/index.html'),'utf8');
 const gameJs=fs.readFileSync(path.join(out,'pupupeli/game.js'),'utf8');
 assert.ok(gameHtml.includes('data-character="dragon"'),'Pupupeli dragon selector missing');
-for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
+assert.ok(gameJs.includes('uploadPupuRuntimeMeshes')&&gameJs.includes('updatePupuRuntimeMeshes'),'Pupupeli live shared Pupu mesh runtime missing');
+for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
 const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false;
 if(qaOnly){
  assert.ok(fs.existsSync(home),'QA landing page missing');
