@@ -17,6 +17,8 @@ const editor = read('board-source/board/liitutaulu/02cz-3d.js');
 const packageSource = read('games/astral-chase/dragon-character-package.mjs');
 const sharedContract = read('games/astral-chase/shared-character-contract.mjs');
 const pupuCandidate = read('games/astral-chase/pupu-shared-mesh-candidate.mjs');
+const pupuRuntime = read('games/astral-chase/pupu-shared-mesh-runtime.mjs');
+const rabbitEditor = read('board-source/board/liitutaulu/d16zr-rabbit-character.js');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -76,7 +78,8 @@ test('animated Pupu preview dependencies form a clean independent output', () =>
   ];
   const sharedFiles = [
     'games/astral-chase/pupu-shared-mesh-candidate.mjs',
-    'games/astral-chase/shared-character-contract.mjs'
+    'games/astral-chase/shared-character-contract.mjs',
+    'games/astral-chase/pupu-shared-mesh-runtime.mjs'
   ];
   const copy = (from, relative) => {
     const target = path.join(root, relative);
@@ -109,6 +112,19 @@ test('shared character contract is included in the independent build', () => {
   assert.match(pupuCandidate, /buildPupuSharedCandidate/);
   assert.match(pupuCandidate, /AstralPupuSharedMesh08/);
   assert.ok(board.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
+});
+
+test('Liitutaulu publishes a validated shared Pupu mesh and Pupupeli consumes it live',()=>{
+  for(const token of ['writePupuRuntimePacket','PUPU-01–07-lähteistä','Päivitä pelin yhteinen 3D-malli','Avaa mesh-vertailu']){
+    assert.ok(rabbitEditor.includes(token),'Liitutaulu shared mesh control missing '+token);
+  }
+  for(const token of ['readPupuRuntimePacket','uploadPupuRuntimeMeshes','updatePupuRuntimeMeshes','PUPU-ANIM-01','PUPU-ANIM-22','PUPU_RUNTIME_PACKET_KEY']){
+    assert.ok(game.includes(token),'Pupupeli live mesh runtime missing '+token);
+  }
+  for(const token of ['writePupuRuntimePacket','readPupuRuntimePacket','PUPU_RUNTIME_BACKUP_KEY','pupu-runtime-packet-readback-failed']){
+    assert.ok(pupuRuntime.includes(token),'Shared packet handoff missing '+token);
+  }
+  assert.ok(build.includes("'games/astral-chase/pupu-shared-mesh-runtime.mjs'"));
 });
 
 test('saved dragon restoration is lossless and fails closed', () => {
