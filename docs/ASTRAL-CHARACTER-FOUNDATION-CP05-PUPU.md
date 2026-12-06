@@ -111,3 +111,18 @@ Status: **SOURCE-DRIVEN CPU ANIMATION PATH TESTED — BROWSER PREVIEW AND GAME R
 - **Ei vielä vahvistettu:** selainrenderöinti, visuaalinen niveldeformaatio, GPU-skinning, todellinen Pupupelin runtime-kytkentä, puhelimen suorituskyky tai Liitutaulun ja Pupupelin tallennus-/palautuskierros. Nykyinen Pupupelin aktiivinen Pupu säilyy ennallaan.
 
 Seuraava CP05f: lisää erilliseen vertailusivuun CPU-pohjainen kävely-/kaivautumisasennon esikatselu samoilla lähdesamplereilla. Esikatselun pitää deformoida vain kandidaattimallia eikä tallentaa tai korvata aktiivista pelihahmoa. Sen jälkeen tarkistetaan sivun oikea selain- ja puhelintoiminta.
+
+
+## CP05f — CPU-animaatioesikatselu vertailusivulla — 2026-12-06
+
+Status: **ANIMATED PREVIEW IMPLEMENTED AND CI-VALIDATED — REAL BROWSER / DEVICE VISUAL QA OPEN**
+
+- Päivitetty erillinen pupu-candidate-preview.html: oikeanpuoleiselle kandidaattimallille voi valita bind-asennon, kävelyasennon ja kaivautumisasennon.
+- Esikatselu lataa oikeat PUPU-02-, PUPU-ANIM-01- ja PUPU-ANIM-22-lähdemoduulit, muodostaa lähdekanavista pose-matriisit, deformoi kandidaatin CPU:lla ja päivittää vain oikeanpuoleisen kandidaatin WebGL-puskurit. Vasemmanpuoleinen PUPU-03-lähdemalli pysyy muuttumattomana.
+- Esikatselun alaviite kertoo, että root-tason liikkeet (body-bounce, body-lean, spine-pitch ja rootDrop) eivät sisälly tähän nivelten skinning-vertailuun.
+- Lisätty esikatselusivu asset-manifestiin SHA-1-tarkisteella ja tavumäärällä. Itsenäinen Pupupeli-koonti kopioi jo valmiiksi kaikki tarvittavat PUPU-02- ja animaatiolähteet sekä esikatselusivun.
+- Päivitetty koontisopimustesti tarkistamaan esikatselun lähdemoduulit, kävely-/kaivautumispainikkeet, CPU-matriisi- ja deformaatiorajapinnat sekä moduulikoodin syntaksi.
+- **Vahvistettu:** GitHub Actions run **322**, commit 81d399428240ffb6e5cf029f00b0a3fd3431d66c, onnistui: **49/49 testiä**, syntaksitarkistukset sekä QA01b:n **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- **Ei vielä vahvistettu:** esikatselusivua ei ole avattu oikeassa selaimessa eikä puhelimessa. Siksi animaation visuaalista laatua, pintojen repeämättömyyttä, nivelten anatomista käyttäytymistä tai mobiilisuorituskykyä ei voi vielä hyväksyä. Pupupelin aktiivista hahmoa, tallennuksia tai tuotantoa ei muutettu.
+
+Seuraava CP05g: tarkista riippumattoman Pupupeli-koonnin todellinen tulos (ei vain tiedostolista ja syntaksi), ja suorita visuaalinen selain-/puhelintarkistus ennen kuin CPU-deformaatio siirretään Pupupelin varsinaiseen renderöijään.
