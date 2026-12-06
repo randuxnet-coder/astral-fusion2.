@@ -168,3 +168,12 @@ test('Liitutaulu exposes explicit non-activating Pupu gallery candidate registra
   assert.match(objectRegistry, /registerStoredPupuRuntimePacket/);
   assert.ok(build.includes("'games/astral-chase/shared-object-registry.mjs'"));
 });
+
+
+test('CP06d Fox source audit is in the independent build and blocks premature gallery registration', () => {
+  const audit = read('games/astral-chase/fox-gallery-audit.mjs');
+  assert.ok(build.includes("'games/astral-chase/fox-gallery-audit.mjs'"));
+  assert.match(audit, /auditFoxGallerySourcePacket/);
+  assert.match(audit, /triangle-mesh-not-yet-generated/);
+  assert.match(audit, /registrationReady/);
+});
