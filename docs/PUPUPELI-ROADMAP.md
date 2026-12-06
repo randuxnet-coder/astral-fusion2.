@@ -24,7 +24,7 @@ Yhteinen ohjausydin ei saa sisältää hahmon nimeen perustuvia erikoistapauksia
 
 Kykykuvauksen tulee sisältää vähintään liikkumistavat, nopeusrajat, kääntyminen, maasto- ja esteominaisuudet, reitityksen vaatimukset, sallitut toiminnot sekä animaatioiden sidonnat myöhempää vaihetta varten. Vanhoille hahmotiedoille määritellään yhteensopivat oletusarvot ja versionhallinta.
 
-Nykyiset hahmot: Pupu, Kettu ja Käärme. Lohikäärme lisätään seuraavaksi. Taikuri ja Avustaja ovat myöhempiä yhteisen rajapinnan käyttäjiä.
+Nykyiset hahmot: Pupu, Kettu ja Käärme. Lohikäärme tuodaan seuraavaksi kokonaisena Liitutaulun yhteisestä hahmomallista. Taikuri ja Avustaja ovat myöhempiä yhteisen rajapinnan käyttäjiä.
 
 ## 3. Käyttäjän valittavat ohjaustavat
 
@@ -129,29 +129,39 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Tarkista vanhojen hahmotietojen ja kolmen nykyisen hahmokirjaston yhteensopivuus.
 - Dokumentoi riippuvuudet ennen refaktorointia.
 
-### Vaihe B – yhteinen ohjausydin
+### Vaihe B – lohikäärmeen täydellinen tuonti ja rekisteröinti
+- Tunnista Liitutaulun lohikäärmeen ensisijainen, ajantasainen hahmomalli ja sen vientirakenne.
+- Tuo Pupupeliin koko malli yhteisestä lähteestä: kaikki geometriset osat, materiaalit, tekstuurit, luuranko, nivelet, sidokset ja pysyvät tunnisteet.
+- Älä korvaa mallia pallolla, yksinkertaistetulla korvikkeella tai irrallisella esikatselulla.
+- Rekisteröi lohikäärme samalla yleisellä hahmorekisterillä kuin Pupu, Kettu ja Käärme; älä lisää hahmon nimeen perustuvia ohjaushaaroja.
+- Varmista, että Liitutaulun ja Pupupelin käyttämä hahmotietue on sama versioitu lähde eikä erillinen vanheneva kopio.
+- Lisää tuontipaketin eheystarkistukset: osamäärät, geometriat, materiaalit, tekstuuriviitteet, luuranko/nivelet, tunnisteiden yksikäsitteisyys ja puuttuvat resurssit.
+- Hyväksy tuonti vasta, kun koko lohikäärme latautuu Pupupelissä ja kaikki osat ovat mukana. Tee tästä oma palautuspiste.
+
+### Vaihe C – yhteinen kykyrajapinta ja liikkumissovitin
 - Määrittele versioitu hahmon kykyrajapinta ja liikkumissovittimen sopimus.
+- Vahvista lohikäärmeen maassa liikkumisen, lennon, pystysuuntaisen liikkeen, peruuttamisen ja laskeutumisen kyvyt vasta täydellisen tuonnin jälkeen.
 - Irrota hahmokohtaiset haarat yhteisestä syöte- ja ohjausytimestä.
 - Säilytä Pupu-, Kettu- ja Käärme-toiminnot sekä niiden itsenäinen tekoäly.
 
-### Vaihe C – ohjaustavat ja kosketusvälitys
+### Vaihe D – ohjaustavat ja kosketusvälitys
 - Toteuta kohdepiste-, ele- ja joystick-tilojen yksiselitteinen syöte-erottelu.
 - Erota kameran ja hahmon tila.
 - Varmista ohjaustavan vaihto liikkeen aikana ilman kohteen/reitin menetystä.
 
-### Vaihe D – lohikäärmeen liikkumissovitin
-- Rekisteröi lohikäärmeen lento- ja maaliikkumiskyvyt.
-- Kytke olemassa oleva kameran osoitussuuntaan perustuva lento-ohjaus yhteiseen ohjauskomentoon.
+### Vaihe E – lohikäärmeen lento ja kohdepisteohjaus
+- Kytke olemassa oleva kameran osoitussuuntaan perustuva lento-ohjaus lohikäärmeen liikkumissovittimeen.
 - Toteuta kohdepisteen 3D-reititys, pitkä lentomatka, kävellen lähestyminen ja turvallinen laskeutuminen.
 - Lisää käyttäjän liikkumistavan ohitus ja kohteen vaihtaminen kesken lennon.
 
-### Vaihe E – ohjausprofiilit
+### Vaihe F – ohjausprofiilit
 - Lisää valmiit profiilit ja omien profiilien tallennus.
 - Varmista, että kameran ja hahmon asetukset voidaan yhdistää itsenäisesti.
 
-### Vaihe F – testaus ja hyväksyntä
+### Vaihe G – testaus ja hyväksyntä
 - Yksikkötestit reititykselle, kosketusvälitykselle, tilakoneelle ja kykyrajapinnalle.
 - Regressiotestit Pupu/Kettu/Käärme-toiminnoille ja itsenäiselle tekoälylle.
+- Lohikäärmeen täydellisen hahmomallin lataus ja eheys ennen liikkumistestejä.
 - Lohikäärmeen lento kaikkiin suuntiin, peruuttaminen, kohteen vaihto, kävelylähestyminen ja laskeutumisen este-/turvallisuustarkistukset.
 - Testaa ohjaustavan vaihto kesken liikkeen ja kameran riippumattomuus.
 - Testaa puhelimen pysty- ja vaakasuunta sekä monikosketus.
