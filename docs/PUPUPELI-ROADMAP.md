@@ -1,0 +1,166 @@
+# Pupupeli – ohjausjärjestelmän ja lohikäärmeen tiekartta
+
+Päivitetty: 2026-12-06  
+Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
+Tila: **suunnitelma hyväksytty; toteutus ja testaus eivät vielä kuulu tähän päivitykseen.**
+
+Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
+
+## 1. Tavoite ja rajaus
+
+Rakennetaan yksi hahmoista riippumaton ohjausjärjestelmä, jota nykyiset ja tulevat hahmot käyttävät. Ohjausjärjestelmä käsittelee käyttäjän aikomuksen; hahmon kykykuvaus ja liikkumissovitin ratkaisevat, miten komento toteutetaan.
+
+Tässä vaiheessa keskitytään ohjausvalintoihin, ohjaustilojen yhteensovittamiseen, reititykseen ja ohjausprofiileihin. Hahmojen nykyinen liukumiseen perustuva liike jätetään ennalleen. Kävelyanimaatioita, lentoliikkeitä, siipien liikettä tai muuta liikkeen visuaalista viimeistelyä ei toteuteta tässä vaiheessa.
+
+## 2. Yhteinen ohjausarkkitehtuuri
+
+Erota kolme kerrosta:
+
+1. **Käyttäjän ohjauskomento** – mitä käyttäjä pyytää: liiku, valitse kohde, peruuta, lennä, laskeudu.
+2. **Hahmon kyvyt ja liikkumissovitin** – mitä hahmo osaa ja miten se suorittaa komennon: kävely, lento, pystysuuntainen liike, peruuttaminen, laskeutuminen, esteiden väistö ja sallitut vuorovaikutukset.
+3. **Hahmon oma tekoäly** – hahmon itsenäinen toiminta, joka säilyy erillään käyttäjän ohjauksesta.
+
+Yhteinen ohjausydin ei saa sisältää hahmon nimeen perustuvia erikoistapauksia. Uusi hahmo liitetään järjestelmään kykykuvauksella ja omalla sovittimellaan; ohjaus- tai kamerakoodia ei rakenneta uudelleen hahmokohtaisesti.
+
+Kykykuvauksen tulee sisältää vähintään liikkumistavat, nopeusrajat, kääntyminen, maasto- ja esteominaisuudet, reitityksen vaatimukset, sallitut toiminnot sekä animaatioiden sidonnat myöhempää vaihetta varten. Vanhoille hahmotiedoille määritellään yhteensopivat oletusarvot ja versionhallinta.
+
+Nykyiset hahmot: Pupu, Kettu ja Käärme. Lohikäärme lisätään seuraavaksi. Taikuri ja Avustaja ovat myöhempiä yhteisen rajapinnan käyttäjiä.
+
+## 3. Käyttäjän valittavat ohjaustavat
+
+### 3.1 Kohdepisteohjaus
+
+- Kohde valitaan pitkällä painalluksella pelialueen maastosta.
+- Lyhyt napautus ei aseta liikkumiskohdetta.
+- Uusi pitkä painallus korvaa aktiivisen kohteen ja päivittää reitin liikkeen aikana.
+- Hahmo laskee reitin kykyjensä ja ympäristön perusteella.
+- Jos kohde ei ole saavutettavissa, hahmo pysähtyy turvallisesti ja käyttäjälle näytetään ymmärrettävä ilmoitus.
+- Käyttöliittymä, valikot, joystick ja kameran ohjausalue eivät saa välittää kosketusta maaston kohdevalintaan.
+- Pitkän painalluksen aikaraja ja liikkeen sallittu poikkeama jätetään säädettäviksi testauksen jälkeen; alustava 550 ms / 12 px on vain testattava lähtöarvo, ei lopullinen lukittu vaatimus.
+
+### 3.2 Eleohjaus
+
+- Eleohjaus käyttää kosketusta hahmon liikesuunnan ohjaamiseen.
+- Eleohjaus ei voi olla samanaikaisesti vapaan kameran eleohjauksen kanssa, koska syöte olisi monitulkintainen.
+- Eleohjauksen aikana kamera seuraa hahmoa tai käyttää käyttäjän valitsemaa kiinteää kohdistettua näkymää.
+- Kameran seurannan voimakkuus, viive, etäisyys, katselukulma ja käännöksen pehmennys ovat säädettäviä.
+
+### 3.3 Joystick-ohjaus
+
+- Joystick ohjaa vain hahmoa ja toimii kaikkien kameratilojen kanssa.
+- Kameran eleet ohjaavat vain kameraa.
+- Joystickin pitkä painallus ei koskaan aseta maastoon kohdepistettä.
+- Joystickin ja kameran syötteet käsitellään erillisinä kosketusalueina.
+
+## 4. Kameran ja hahmon ohjauksen erottaminen
+
+- Kamera ja hahmon liike ovat erillisiä järjestelmiä ja niillä on erillinen tila.
+- Vapaassa kameratilassa kameran liikuttaminen ei muuta hahmon reittiä, suuntaa, nopeutta tai kohdetta.
+- Hahmon liike ei siirrä kameraa, ellei seuranta ole erikseen valittu.
+- Seurannan kameraliike ei saa vahingossa muuttaa hahmon ohjausvektoria.
+- Ohjaustavan vaihto kesken liikkeen ei pysäytä hahmoa eikä hävitä aktiivista kohdetta tai reittiä. Syötteen vaihdossa nollataan vanhan ohjaustavan keskeneräiset kosketus-/eletilat, jotta siirtymä ei aiheuta tahatonta liikettä.
+
+## 5. Lohikäärmeen lento ja kohteeseen laskeutuminen
+
+Lohikäärme liitetään samaan hahmorekisteriin ja yhteiseen ohjausjärjestelmään. Sen kykykuvaus sisältää vähintään maassa liikkumisen, lentämisen, kolmiulotteisen ohjauksen, peruuttamisen ja laskeutumisen.
+
+### 5.1 Vapaa lento
+
+- Lento-ohjauksen ollessa aktiivinen kamera seuraa lohikäärmettä.
+- Kameran tarkoituksellinen osoitussuunta muodostaa lentosuunnan kaikissa kolmessa ulottuvuudessa: syvyys, korkeus, oikea ja vasen.
+- Lohikäärme voi lentää myös taaksepäin/peruuttaa.
+- Kameran seuranta-aseman laskenta pidetään erillään lentosuunnan laskennasta, jotta liikkeestä ei synny palautesilmukkaa.
+- Tavallinen vapaa kameratila ei ohjaa lohikäärmettä; lentoa ohjaava kameran suunta on nimenomainen lento-ohjaustila.
+
+### 5.2 Kohdepistelento ja automaattinen liikkumistavan valinta
+
+- Käyttäjä valitsee laskeutumispaikan kartalta pitkällä painalluksella.
+- Lohikäärme lentää pitkät matkat kolmiulotteista reittiä kohti kohdetta.
+- Oletuksena lähestyminen tapahtuu kävellen: lennon jälkeen lohikäärme laskeutuu turvalliseen lähestymiskohtaan ja kävelee loppumatkan valittuun pisteeseen.
+- Käyttäjä voi ohittaa oletuksen ja valita koko matkan lentämisen tai muun lohikäärmeen kykyjen salliman liikkumistavan.
+- Lohikäärme tarkistaa lentoreitin esteet, lähestymiskorkeuden sekä laskeutumisalueen riittävän tilan ja turvallisuuden.
+- Laskeutuminen tapahtuu hallitusti. Jos laskeutumispaikka on esteen alla, liian ahdas tai muuten saavuttamaton, lohikäärme ei yritä väkisin laskeutua siihen vaan jää turvalliseen lentotilaan ja ilmoittaa ongelmasta.
+- Uusi pitkä painallus lennon tai lähestymisen aikana korvaa aiemman kohteen ja reitti lasketaan nykyisestä sijainnista.
+- Jos kohde ei kelpaa, aiempi kelvollinen kohde voidaan säilyttää; käyttäjälle kerrotaan, miksi uusi kohde hylättiin.
+
+### 5.3 Tilakone
+
+Suunniteltu lohikäärmeen liikkumisen tilaketju:
+
+`maassa → lentoonlähtö → lento → lähestyminen → laskeutuminen → maassa`
+
+Lähestyminen voi sisältää oletuksena siirtymisen lentämisestä kävelyyn. Käyttäjän valitsema liikkumistapa ohittaa automatiikan vain silloin, kun hahmon kyvyt ja ympäristö sallivat sen. Ohjaustavan vaihto ei itsessään nollaa tilakonetta tai aktiivista kohdetta.
+
+## 6. Ohjausprofiilit
+
+Tarjotaan valmiit profiilit sekä käyttäjän omat yhdistelmät:
+
+- **Nopea**
+- **Varovainen**
+- **Tarkka**
+- **Vapaa**
+- **Omat profiilit**
+
+Liikkumisen ja kameran asetukset ovat toisistaan riippumattomia. Käyttäjä voi esimerkiksi valita nopean liikkumisen ja varovaisen kameraseurannan.
+
+Laajennettavat asetukset:
+
+- kohteen valinta ja pitkän painalluksen tunnistus
+- reittipreferenssi: lyhin, turvallisin tai vapaa
+- nopeus sekä kiihdytys ja hidastus
+- kääntymisen nopeus ja pehmennys
+- esteiden väistö
+- kohteeseen saapumisen ja pysähtymisen toiminta
+- automaattinen tai käyttäjän valitsema liikkumistapa
+- kameran vapaa tila, seuranta tai lukittu näkymä
+- kameran herkkyys, zoomaus ja seurannan voimakkuus
+
+Käyttöliittymä pidetään yksinkertaisena: perusvalinnat näkyvät heti ja edistyneet asetukset avautuvat erikseen. Valikot eivät saa peittää toisiaan tai pelialueen keskeisiä ohjaimia.
+
+## 7. Kosketussyötteen erottelu ja monikosketus
+
+Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei koskaan välitä kosketusta maastoon. Jos kosketus muuttuu eleeksi ennen pitkän painalluksen vahvistumista, kohdevalinta perutaan. Monikosketuksen käytös määritellään ja testataan erikseen ennen toteutusta. Joystickin kosketukset eivät voi muuttua maaston kohdevalinnoiksi.
+
+## 8. Toteutusjärjestys ja hyväksymistestit
+
+### Vaihe A – nykytilan auditointi
+- Selvitä nykyisen hahmorekisterin, kykykuvausten, kameran, kosketussyötteen ja reitityskoodin todellinen käyttö.
+- Paikanna ja tarkista olemassa oleva lohikäärmeen kameraohjattu lento-ohjaus; säilytä se uudelleenkäytettävänä lähtökohtana.
+- Tarkista vanhojen hahmotietojen ja kolmen nykyisen hahmokirjaston yhteensopivuus.
+- Dokumentoi riippuvuudet ennen refaktorointia.
+
+### Vaihe B – yhteinen ohjausydin
+- Määrittele versioitu hahmon kykyrajapinta ja liikkumissovittimen sopimus.
+- Irrota hahmokohtaiset haarat yhteisestä syöte- ja ohjausytimestä.
+- Säilytä Pupu-, Kettu- ja Käärme-toiminnot sekä niiden itsenäinen tekoäly.
+
+### Vaihe C – ohjaustavat ja kosketusvälitys
+- Toteuta kohdepiste-, ele- ja joystick-tilojen yksiselitteinen syöte-erottelu.
+- Erota kameran ja hahmon tila.
+- Varmista ohjaustavan vaihto liikkeen aikana ilman kohteen/reitin menetystä.
+
+### Vaihe D – lohikäärmeen liikkumissovitin
+- Rekisteröi lohikäärmeen lento- ja maaliikkumiskyvyt.
+- Kytke olemassa oleva kameran osoitussuuntaan perustuva lento-ohjaus yhteiseen ohjauskomentoon.
+- Toteuta kohdepisteen 3D-reititys, pitkä lentomatka, kävellen lähestyminen ja turvallinen laskeutuminen.
+- Lisää käyttäjän liikkumistavan ohitus ja kohteen vaihtaminen kesken lennon.
+
+### Vaihe E – ohjausprofiilit
+- Lisää valmiit profiilit ja omien profiilien tallennus.
+- Varmista, että kameran ja hahmon asetukset voidaan yhdistää itsenäisesti.
+
+### Vaihe F – testaus ja hyväksyntä
+- Yksikkötestit reititykselle, kosketusvälitykselle, tilakoneelle ja kykyrajapinnalle.
+- Regressiotestit Pupu/Kettu/Käärme-toiminnoille ja itsenäiselle tekoälylle.
+- Lohikäärmeen lento kaikkiin suuntiin, peruuttaminen, kohteen vaihto, kävelylähestyminen ja laskeutumisen este-/turvallisuustarkistukset.
+- Testaa ohjaustavan vaihto kesken liikkeen ja kameran riippumattomuus.
+- Testaa puhelimen pysty- ja vaakasuunta sekä monikosketus.
+- Laitetestaus merkitään hyväksytyksi vasta, kun käyttäjä on vahvistanut sen oikealla laitteella.
+
+## 9. Rajaukset, julkaisupolku ja palautus
+
+- Tämä tiedosto päivittää tiekartan; se ei väitä ominaisuuksia toteutetuiksi tai testatuiksi.
+- Hahmojen nykyinen liukuminen säilytetään tämän ohjausvaiheen ajan.
+- Liikkeen visuaalinen viimeistely ja animaatiot ovat myöhempi erillinen vaihe.
+- Älä tee tuotantoon julkaisuja, mergeä tai alias-/osoitemuutoksia ilman käyttäjän nimenomaista hyväksyntää.
+- Säilytä aiemmat checkpointit ja palautuspaketit muuttumattomina. Jokaisesta toteutus- ja testausvaiheesta tehdään erillinen checkpoint sekä raportti: suunniteltu, toteutettu, automaattisesti testattu, laitteella vahvistettu, julkaistu ja avoimet asiat.
