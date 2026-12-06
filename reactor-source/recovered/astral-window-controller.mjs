@@ -134,7 +134,7 @@ import {
     state = setAstralWindowRect(state, {
       ...drag.rect, x:drag.rect.x + e.clientX-drag.x, y:drag.rect.y + e.clientY-drag.y
     }, v);
-    moves++; apply();
+    moves++; const dock=$('astral-window-dock');if(dock)dock.value='floating';const max=$('astral-window-maximize');if(max)max.textContent='Suurenna';apply();
     e.preventDefault();
   }
   function endDrag(e) {
@@ -153,7 +153,7 @@ import {
     const width = Math.max(280, resize.rect.width + e.clientX-resize.x);
     const height = Math.max(220, resize.rect.height + e.clientY-resize.y);
     state = setAstralWindowRect(state, {...resize.rect,width,height},v);
-    moves++; apply(); e.preventDefault();
+    moves++; const dock=$('astral-window-dock');if(dock)dock.value='floating';apply(); e.preventDefault();
   }
   function endResize(e) {
     if (!resize || (e?.pointerId != null && resize.id !== e.pointerId)) return;
@@ -168,7 +168,7 @@ import {
   function onViewportChange() {
     if (!root) return;
     const v = viewport();
-    state = setAstralWindowRect(state, state.rect, v);
+    if (state.mode === 'floating') state = setAstralWindowRect(state, state.rect, v);
     apply(); persist();
   }
   window.addEventListener('astral-cp209-service-state', sync);
