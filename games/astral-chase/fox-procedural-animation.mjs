@@ -18,6 +18,39 @@ function qFromEuler([x=0,y=0,z=0]){
   const sx=Math.sin(x/2),cx=Math.cos(x/2),sy=Math.sin(y/2),cy=Math.cos(y/2),sz=Math.sin(z/2),cz=Math.cos(z/2);
   return qNormalize(qMul(qMul([0,0,sz,cz],[0,sy,0,cy]),[sx,0,0,cx]));
 }
+function matrixFromPose(transform){
+  const q=qFromEuler(transform.rotation||[0,0,0]),[x,y,z,w]=q;
+  const px=(transform.position||[0,0,0]).map(v=>v*SCALE);
+  return [
+    1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,
+    2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,
+    2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,
+    px[0],px[1],px[2],1
+  ];
+}
+function multiply4(a,b){
+  const out=Array(16).fill(0);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++)
+    out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return out;
+}
+function inverseRigid(m){
+  const r00=m[0],r01=m[4],r02=m[8],r10=m[1],r11=m[5],r12=m[9],r20=m[2],r21=m[6],r22=m[10];
+  const x=m[12],y=m[13],z=m[14];
+  return [
+    r00,r01,r02,0,r10,r11,r12,0,r20,r21,r22,0,
+    -(r00*x+r10*y+r20*z),-(r01*x+r11*y+r21*z),-(r02*x+r12*y+r22*z),1
+  ];
+}
+function qFromMatrix(m){
+  const r00=m[0],r01=m[4],r02=m[8],r10=m[1],r11=m[5],r12=m[9],r20=m[2],r21=m[6],r22=m[10];
+  const trace=r00+r11+r22;let x,y,z,w;
+  if(trace>0){const s=Math.sqrt(trace+1)*2;w=.25*s;x=(r21-r12)/s;y=(r02-r20)/s;z=(r10-r01)/s;}
+  else if(r00>r11&&r00>r22){const s=Math.sqrt(1+r00-r11-r22)*2;w=(r21-r12)/s;x=.25*s;y=(r01+r10)/s;z=(r02+r20)/s;}
+  else if(r11>r22){const s=Math.sqrt(1+r11-r00-r22)*2;w=(r02-r20)/s;x=(r01+r10)/s;y=.25*s;z=(r12+r21)/s;}
+  else{const s=Math.sqrt(1+r22-r00-r11)*2;w=(r10-r01)/s;x=(r02+r20)/s;y=(r12+r21)/s;z=.25*s;}
+  return qNormalize([x,y,z,w]);
+}
 const round5=value=>+Number(value).toFixed(5);
 function sampleRig(state){
   return buildFoxCharacter({...NEUTRAL,...state}).rig;
@@ -57,15 +90,13 @@ export function buildFoxProceduralAnimationData(bindJoints){
       for(const bone of bones){
         const bind=bindByName.get(bone.name),base=baseByName.get(bone.name);
         if(!bind||!base)throw new TypeError("fox-animation-joint-map-missing:"+bone.name);
-        const basePosition=base.transform.position||[0,0,0];
-        const posePosition=bone.transform.position||[0,0,0];
-        const deltaPosition=posePosition.map((value,i)=>(value-basePosition[i])*SCALE);
-        const translation=bind.bindPosition.map((value,i)=>round5(value+deltaPosition[i]));
-        const baseRotation=qFromEuler(base.transform.rotation||[0,0,0]);
-        const poseRotation=qFromEuler(bone.transform.rotation||[0,0,0]);
-        const deltaRotation=qMul(qInverse(baseRotation),poseRotation);
-        const bindRotation=bind.bindRotation;
-        const rotation=qNormalize(qMul(bindRotation,deltaRotation)).map(round5);
+        if(!Array.isArray(bind.bindLocalMatrix)||bind.bindLocalMatrix.length!==16)
+          throw new TypeError("fox-animation-bind-local-matrix-missing:"+bone.name);
+        const baseLocal=matrixFromPose(base.transform),poseLocal=matrixFromPose(bone.transform);
+        const localDelta=multiply4(inverseRigid(baseLocal),poseLocal);
+        const animatedLocal=multiply4(bind.bindLocalMatrix,localDelta);
+        const translation=animatedLocal.slice(12,15).map(round5);
+        const rotation=qFromMatrix(animatedLocal).map(round5);
         joints.push({jointId:bind.id,translation,rotation,scale:[1,1,1]});
       }
       keyframes.push({tick:entry.tick,timeSeconds:round5(entry.tick/60),joints});
