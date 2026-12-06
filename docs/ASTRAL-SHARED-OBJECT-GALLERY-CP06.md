@@ -133,3 +133,5 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 - Animaatiokanavia ei vielä sidota. Ketun nykyinen liike on proseduraalinen, ja seuraava vaihe on näytteistää neutraali-, kävely-, ravi-, juoksu-, hyppy-, syönti- ja ilmetilat yhteiseksi nivelkanavamuodoksi. Ennen sitä ei hyväksytä hahmoa eikä rekisteröidä ehdokkaaksi.
 - Koko Ketun malli koostuu edelleen erillisistä ellipsoidipinnoista. Yhtä saumattomasti jatkuvaa anatomista pintaa ei ole vielä rakennettu.
 - Ei rekisteröintiä, hyväksyntää, Pupupelin runtime-vaihtoa eikä tuotantojulkaisua.
+
+- **CI-vahvistus CP06d-D:** GitHub Actions run **483**, commit `bdbafd664480f37247cc9a87b6d203b6a86a3e8a`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
