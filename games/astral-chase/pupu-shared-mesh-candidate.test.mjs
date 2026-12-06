@@ -4,6 +4,9 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
 import { buildPupuSharedCandidate, deformSharedMeshParts, buildSharedSkinMatrices, buildSharedAnimationPoseChannels } from "./pupu-shared-mesh-candidate.mjs";
+import { toLiitutauluStrokes } from "./rabbit-character.mjs";
+import { toGameCharacterParts } from "./shared-character-bridge.mjs";
+import { buildPupuBodyFromLibraryParts, buildPupuTextureMaterialsFromLibraryParts } from "./pupu-shared-mesh-runtime.mjs";
 
 const fixture=()=>({
  body:{surfaceParts:[
@@ -181,4 +184,39 @@ test("animation pose helper ignores root-only channels and filters by clip",()=>
  assert.deepEqual(Object.keys(pose),["femur"]);
  assert.equal(pose.femur.angle,.3);
  assert.deepEqual(buildSharedAnimationPoseChannels(bindings,{clipId:"other",angles:{hip:.3}}),{});
+});
+
+
+test("edited Liitutaulu rabbit library can produce a valid animated shared mesh packet",()=>{
+ const files=[
+  "board-source/board/liitutaulu/pupu-skeleton01.js",
+  "board-source/board/liitutaulu/pupu-rig02.js",
+  "board-source/board/liitutaulu/pupu-animation01.js",
+  "board-source/board/liitutaulu/pupu-animation22.js",
+  "board-source/board/liitutaulu/pupu-texture07.js",
+  "board-source/board/liitutaulu/pupu-material04.js"
+ ];
+ const window={};
+ const document={documentElement:{lang:"fi"},readyState:"loading",getElementById:()=>null,addEventListener:()=>{}};
+ const context={window,document,setInterval:()=>0,clearInterval:()=>{},CustomEvent:class{}};
+ for(const file of files)vm.runInNewContext(fs.readFileSync(file,"utf8"),context);
+ const strokes=toLiitutauluStrokes();
+ const library={schema:"astral.character.library.rabbit.v1",version:2,updated:"2026-12-06T00:00:00.000Z",strokes};
+ const converted=toGameCharacterParts(library,"rabbit");
+ assert.equal(converted.ok,true,converted.errors?.join(","));
+ assert.ok(converted.parts.length>=30);
+ const body=buildPupuBodyFromLibraryParts(converted.parts);
+ const skeleton=window.AstralPupuSkeleton01.build();
+ const textureMaterials=buildPupuTextureMaterialsFromLibraryParts(window.AstralPupuTexture07.materials(),converted.parts);
+ const furDetails=window.AstralPupuMaterials04.build({body});
+ const result=buildPupuSharedCandidate({body,skeleton,textureMaterials,furDetails,jointControls:window.AstralPupuRig02.joints(),resolution:.07,sourceChecksum:"liitutaulu-library:test"});
+ assert.equal(result.validation.ok,true,result.validation.errors?.join(","));
+ assert.ok(result.validation.vertices>1000);
+ assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-highlight"));
+ assert.equal(result.packet.animationBindings.length,24);
+ const sample=window.AstralPupuAnimation01.sample({time:.5,speed:2.4,maxSpeed:5.5});
+ const pose=buildSharedAnimationPoseChannels(result.packet.animationBindings,{clipId:"PUPU-ANIM-01",angles:sample.angles});
+ const matrices=buildSharedSkinMatrices(result.packet.rig.joints,pose);
+ const deformed=deformSharedMeshParts(result.packet.meshParts,matrices);
+ assert.equal(deformed.vertices,result.validation.vertices);
 });
