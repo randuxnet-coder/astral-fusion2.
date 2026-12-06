@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun jatkuva mesh-kandidaatti, lähdeanimaatioiden CPU-nivelmatriisit ja kävely-/kaivautumisesikatselu toteutettu kehityshaarassa; 50/50 testiä ja QA01b 145/145 resurssia läpäisty; selain-, laite-, täysi projektikoonti ja aktiivisen peliruntime-kytkentä vielä avoinna.**
+Tila: **Pupun jatkuva mesh-kandidaatti, lähdeanimaatioiden CPU-nivelmatriisit, animoitu esikatselu ja integroitu Liitutaulu–Pupupeli QA-koonti läpäisevät 50/50 testit sekä QA01b 145/145 resurssia; selain-/laitetestaus, tuotannon jaettu aloitussivu ja aktiivisen peliruntime-kytkentä vielä avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -416,4 +416,15 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Vahvistettu:** GitHub Actions run **326**, commit 6768f0d5142d7cf62689b088fc5408f4e901533c: **50/50 testiä**, syntaksitarkistukset sekä QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
 - Tämä ei vielä ole koko Astral-julkaisukoonti. publish.mjs-koko skriptiä ei ajettu, koska se odottaa ensin tuotettua dist/index.html-aloitussivua. Jaetun aloitussivun oikea build-lähtö pitää selvittää ennen koko koonnin ajamista.
 - **Avoinna:** selain-/puhelinvisuaalinen tarkistus, koko projektin koonti, GPU-skinning ja Pupupelin aktiivisen hahmon runtime-kytkentä. Tuotantoa ei muutettu.
-- **Seuraava CP05h:** varmista koko itsenäisen projektin koontipolku ja jaetun aloitussivun lähde; sen jälkeen suorita oikea koonti sekä selaimen ja puhelimen visuaalinen hyväksyntä.
+- CP05h: integroitu Liitutaulu–Pupupeli QA-koonti on nyt ajettu CI:ssä QA01b-aloitussivulla. Se ei muuta oikeaa jaettua aloitussivua eikä julkaise.
+- **Seuraava CP05i:** avaa animoitu vertailusivu oikeassa selaimessa ja puhelimessa; tarkista nivelten anatominen liike, pinnan jatkuvuus ja suorituskyky ennen GPU-skinningin tai aktiivisen peliruntime-kytkennän hyväksymistä.
+
+
+### CP05h – integroitu Liitutaulu–Pupupeli QA-koonti – 2026-12-06
+
+- Lisätty build-qa.mjs, joka rakentaa puhtaan QA-kokonaisuuden: se suorittaa Liitutaulun asset-verifioinnin, kopioi QA-tuloksen uuteen dist-hakemistoon ja ajaa PUPU-INTEGRATION01-koontiskriptin ASTRAL_QA_BUILD-tilassa.
+- QA-koonti sisältää Liitutaulun, Pupupelin, yhteiset hahmomoduulit ja animoidun Pupu-esikatselun. Tuloksessa tarkistetaan 17 Liitutaulun integraatiomoduulia, 4 Pupupelin tiedostoa, 13 yhteistä hahmomoduulia sekä esikatselun 7 lähdeskriptiä.
+- QA-tila säilyttää QA01b-aloitussivun eikä muuta tuotannon jaettua aloitussivua. Koonti ei julkaise eikä tee Vercel-muutoksia.
+- **Vahvistettu:** GitHub Actions run **339**, commit e79a9602664955de4d10ffac6d325e1f52cb22ed: **50/50 testiä**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua. Integroitu koonti tulosti PUPU-INTEGRATION01 PASS ja PUPU_INTEGRATED_QA_BUILD_PASS.
+- **Avoinna:** selain-/puhelinvisuaalinen hyväksyntä, tekstuurikuvien näytteistys, GPU-skinning Pupupelin pelirenderöijässä ja aktiivisen Pupun runtime-vaihto. Nykyistä aktiivista hahmoa, tallennuksia, tuotannon aloitussivua tai tuotantoa ei muutettu.
+- **Seuraava CP05i:** visuaalinen selain-/puhelintarkistus ennen GPU-skinningin ja aktiivisen peliruntime-kytkennän toteutusta.
