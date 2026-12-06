@@ -31,6 +31,7 @@ assert.ok(project.includes("astral.character.texture.library.v1"),"project snaps
 assert.ok(project.includes("MAX_ITEMS=8")&&project.includes("MAX_INDEX_ITEMS=128"),"project library must enforce its advertised eight-project limit while still reading older indexes");
 assert.ok(project.includes("save-readback")&&project.includes("index-readback"),"project save must verify its stored snapshot and index before reporting success");
 assert.ok(project.includes("import-readback")&&project.includes("import-index-readback"),"project import must verify the imported snapshot and index");
+assert.ok((project.match(/if\(previousIndex===null\)localStorage\.removeItem\(INDEX\);else localStorage\.setItem\(INDEX,previousIndex\);/g)||[]).length===2,"failed project save or import must restore the prior index atomically");
 assert.ok(project.includes("restore-readback:"),"project restore must read every restored key back before accepting the restore");
 assert.ok(project.includes("RECOVERY")&&project.includes("Pre-open recovery is written BEFORE"),"restore must preserve a recovery snapshot before replacing the current work");
 assert.ok(renderer.includes("texture:p.texture"),"geometry export must preserve texture settings");
