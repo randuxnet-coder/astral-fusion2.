@@ -537,3 +537,20 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - **CI-vahvistus CP06d-F:** GitHub Actions run **525**, commit `850b16881b145471a1248a54aada1bdd6618bd1b`: **103/103 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Integroitu QA-koonti sisältää nyt 21 jaettua hahmo-/runtime-moduulia. Ei tuotantojulkaisua.
 - **Avoinna:** selain-/puhelinvisuaalinen QA, WebGL-kolmioverkon piirtäjä, hyväksytyn version rekisteröinti ja Ketun liittäminen varsinaiseen hahmovalintaan. Nykyinen CPU-deformaatio on testattu automaattisesti, ei visuaalisesti.
 - Seuraava CP06d-G: toteuta yhteisen kolmioverkon WebGL-renderöintipolku ja kytke se Pupupelin pääajoon hyväksytyn galleria-version kautta. Ehdokasta ei saa käyttää pelissä ennen hyväksyntäporttia.
+
+
+## CP06d-G – nykyisen reaktorikammion WebGL-moottorin yhteiskäyttö (2026-12-06)
+
+Käyttäjän päätös: Pupupeliin ei rakenneta uutta WebGL-moottoria eikä erillistä kamerajärjestelmää. Käytetään nykyistä reaktorikammion WebGL-renderöijää ja sen 3D-tilan kameran ohjauslogiikkaa mahdollisimman tehokkaasti.
+
+Lähdekooditarkastuksessa moottori löytyi palautetun reaktorin tiedostoista reactor-source/recovered/reaktori/index.html.part001 ja .part002. Se sisältää nykyisen shader-/GL-putken, kolmioiden piirron, matriisilaskennan, yhden alkuperäisen canvasin, 1–2 sormen kameran eleet, dynaamisen kohdistuksen, 3D-poiminnan ja gyro-tuen. AstralF2WNative osoittaa jo käytännössä lisäpiirtopassin mallin samalla GL-kontekstilla ja shaderilla ilman uutta canvasia.
+
+**Arkkitehtuurikorjaus:** renderer ja kamera ovat vielä inline-skriptin sisäisiä. Koska Pupupeli ja reaktori ovat eri sivuja, niiden WebGL-kontekstia ei voi jakaa suoraan. Nykyinen moottori modularisoidaan hallitusti yhdeksi yhteiseksi koodipoluksi, jota molemmat sivut käyttävät. Kummallakin sivulla on oma selaimen vaatima GL-konteksti, mutta moottori, shader-perusta, kameraohjaus ja renderöintisopimus ovat samat. Tämä ei ole uuden moottorin rakentamista.
+
+Vaiheet: G1 moottorin ja kameran rajapinnan kartoitus ja reaktorin regressiobaseline; G2 nykyisen renderer-/camera-ytimen modulaaristaminen ilman toiminnallista uudelleenkirjoitusta; G3 eristetty objektien piirto-pass; G4 Pupupelin kytkentä samaan renderöijään ja kameraytimeen; G5 yhteisten meshien ja jo testatun CPU-skinnaus-runtime-toiston kytkentä; G6 selain-, mobiili-, konteksti- ja reaktoriregressiotestit.
+
+Nykyinen CP06d-F animaation runtime jää käyttöön. Sen CPU-deformaatio syöttää ensimmäisen version dynaamisia vertex-/normal-puskureita. GPU-skinning on mahdollinen myöhempi optimointi vain nykyisen shaderin laajennuksena, jos suorituskykymittaus sitä edellyttää. Hahmopassi ei saa muuttaa reaktorin laskentaa, fysiikkaa, poimintaa, BVH:tä, leikkaustasoja eikä alkuperäistä mesh-listaa.
+
+Kameran nykyinen yhden sormen orbit, kahden sormen zoomaus/pan, kohdepisteen säilytys zoomissa, valinta, dynaaminen kohdistus, gyro ja palautus säilytetään ja testataan. Pupupelin kamera ja hahmon liike pysyvät erillisinä ohjauskerroksina; lohikäärmeen lentosuunta käyttää kamera-aimia vain erillisessä lentotilassa.
+
+Tila: lähdekoodin kartoitus valmis; modulaaristamista, yhteistä renderöintipassia tai Pupupelin siirtoa ei ole vielä toteutettu. Ei visuaalista selain-/puhelin-QA:ta eikä tuotantojulkaisua. Seuraava konkreettinen työ on G1:n rajapinta- ja regressiobaseline, ei uuden rendererin kirjoittaminen.
