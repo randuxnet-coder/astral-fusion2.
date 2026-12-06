@@ -5,6 +5,7 @@ export const DRAGON_MODEL_ID = "astral-dragon-d01";
 const UUID_PREFIX = /^dragon-[0-9a-f-]{36}-(.+)$/i;
 const finite3 = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 const clone = value => JSON.parse(JSON.stringify(value));
+const MAX_PACKET_BYTES = 1_500_000;
 
 function stablePartId(sourceId) {
   if (typeof sourceId !== "string") return null;
@@ -103,7 +104,7 @@ export function validateDragonCharacterPacket(packet) {
     if (!ids.has(binding?.part)) errors.push("owner-missing-part");
     if (binding?.joint != null && !jointIds.has(binding.joint)) errors.push("owner-missing-joint");
   }
-  return { ok: errors.length === 0, errors, parts: parts.length, joints: jointIds.size };
+  let bytes = Infinity;\n  try { bytes = new TextEncoder().encode(JSON.stringify(packet)).byteLength; } catch { /* invalid serializable packet */ }\n  if (bytes > MAX_PACKET_BYTES) errors.push("packet-too-large");\n  return { ok: errors.length === 0, errors, parts: parts.length, joints: jointIds.size, bytes };
 }
 
 // Creates game-space mesh data without fitting or replacing it with ellipsoids.
@@ -133,4 +134,46 @@ export function toDragonMeshParts(packet, targetHeight = 1.55) {
     };
   });
   return { ok: true, parts, joints: clone(packet.joints), owners: clone(packet.owners), scale };
+}
+
+
+const DRAGON_RECOVERY_KEY = `${DRAGON_SCHEMA}.recovery.v1`;
+export function saveDragonCharacterPacket(storage, packet) {
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function" || typeof storage.removeItem !== "function") {
+    return { ok: false, errors: ["storage-unavailable"] };
+  }
+  const validation = validateDragonCharacterPacket(packet);
+  if (!validation.ok) return { ok: false, errors: validation.errors };
+  let before = null;
+  try {
+    before = storage.getItem(DRAGON_SCHEMA);
+    storage.setItem(DRAGON_RECOVERY_KEY, JSON.stringify({
+      schema: "astral.character.recovery.v1", character: "dragon",
+      exists: before !== null, raw: before, savedAt: new Date().toISOString()
+    }));
+    const serialized = JSON.stringify(packet);
+    storage.setItem(DRAGON_SCHEMA, serialized);
+    const verified = readDragonCharacterPacket(storage);
+    if (!verified.ok || JSON.stringify(verified.packet.parts) !== JSON.stringify(packet.parts)) throw new Error("write-verification-failed");
+    return { ok: true, key: DRAGON_SCHEMA, parts: validation.parts, bytes: validation.bytes, recovery: true, verified: true };
+  } catch (error) {
+    try {
+      if (before === null) storage.removeItem(DRAGON_SCHEMA);
+      else storage.setItem(DRAGON_SCHEMA, before);
+    } catch { /* recovery record remains available */ }
+    return { ok: false, errors: [error?.message || "storage-write-failed"] };
+  }
+}
+
+export function readDragonCharacterPacket(storage) {
+  if (!storage || typeof storage.getItem !== "function") return { ok: false, packet: null, errors: ["storage-unavailable"] };
+  try {
+    const raw = storage.getItem(DRAGON_SCHEMA);
+    if (!raw) return { ok: false, packet: null, errors: ["character-not-saved"] };
+    const packet = JSON.parse(raw);
+    const validation = validateDragonCharacterPacket(packet);
+    return validation.ok ? { ...validation, packet: clone(packet) } : { ...validation, packet: null };
+  } catch {
+    return { ok: false, packet: null, errors: ["storage-read-failed"] };
+  }
 }
