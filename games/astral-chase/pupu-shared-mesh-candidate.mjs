@@ -47,7 +47,7 @@ function gridBounds(shapes,step,padding){
  return{origin,dims};
 }
 
-function nearestBones(p,bones,children){
+function nearestBones(p,bones,children,maxInfluences=2){
  const distances=bones.map(b=>{
   const ab=sub(b.end,b.start),den=dot(ab,ab)||1,t=clamp(dot(sub(p,b.start),ab)/den,0,1);
   return{bone:b,distance:norm(sub(p,add(b.start,mul(ab,t))))};
@@ -58,7 +58,7 @@ function nearestBones(p,bones,children){
  for(const child of children.get(first.bone.id)||[])candidates.push(child);
  const unique=[...new Map(candidates.map(b=>[b.id,b])).values()];
  const selected=unique.map(b=>({bone:b,distance:distances.find(d=>d.bone.id===b.id)?.distance??Infinity}))
-  .sort((a,b)=>a.distance-b.distance).slice(0,2);
+  .sort((a,b)=>a.distance-b.distance).slice(0,maxInfluences);
  const raw=selected.map(x=>1/Math.pow(x.distance+.035,2)),sum=raw.reduce((a,b)=>a+b,0)||1;
  return selected.map((x,i)=>({jointId:x.bone.id,weight:raw[i]/sum}));
 }
@@ -245,7 +245,50 @@ function addWhiskerMeshes(sourceParts,bones,children,materials,step){
  return mesh;
 }
 
-export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceChecksum="sha256:unverified",resolution=.045,version=1}={}){
+
+function addFurStrandMeshes(furDetails,bones,children,materials){
+ const groups=Array.isArray(furDetails?.groups)?furDetails.groups:[],meshParts=[];
+ let strands=0;
+ groups.forEach((source,index)=>{
+  if(!Array.isArray(source.points)||!Array.isArray(source.edges)||!source.points.length)return;
+  const materialId="pupu-fur-strands-"+index;
+  materials.push({id:materialId,key:"fur-strands-"+index,baseColor:hexColor(source.color),roughness:.94,metallic:0,
+   textures:[],pattern:"procedural-fur-strand",patternScale:1});
+  const mesh={id:"pupu-fur-strands-"+index,materialId,vertices:[],triangles:[],normals:[],uvs:[],skinWeights:[]};
+  const edges=source.edges;
+  for(let e=0;e+1<edges.length;e+=2){
+   const first=edges[e],second=edges[e+1];
+   if(!Array.isArray(first)||!Array.isArray(second)||first[1]!==second[0])continue;
+   const ids=[first[0],first[1],second[1]];
+   if(ids.some(id=>!Number.isInteger(id)||!finite3(source.points[id])))continue;
+   const points=ids.map(id=>source.points[id]),tangent=unit(sub(points[2],points[0]));
+   const center=mul(points.reduce(add,[0,0,0]),1/3),outward=unit(sub(center,[0,.64,0]));
+   let side=unit(cross(tangent,outward));
+   if(norm(side)<1e-5)side=unit(cross(tangent,[1,0,0]));
+   const normal=unit(cross(tangent,side)),radius=.00135,base=mesh.vertices.length;
+   for(let i=0;i<3;i++){
+    for(const sign of [-1,1]){
+     const p=add(points[i],mul(side,radius*sign));
+     mesh.vertices.push(p);mesh.normals.push(normal);mesh.uvs.push([sign<0?0:1,i/2]);
+     mesh.skinWeights.push(nearestBones(p,bones,children,1));
+    }
+   }
+   for(let segment=0;segment<2;segment++){
+    const a=base+segment*2,b=a+2,c=b+1,d=a+1;
+    const addFace=(x,y,z)=>{
+     const pa=mesh.vertices[x],pb=mesh.vertices[y],pc=mesh.vertices[z];
+     mesh.triangles.push(dot(cross(sub(pb,pa),sub(pc,pa)),normal)<0?[x,z,y]:[x,y,z]);
+    };
+    addFace(a,b,c);addFace(a,c,d);
+   }
+   strands++;
+  }
+  if(mesh.triangles.length)meshParts.push(mesh);
+ });
+ return{meshParts,strands};
+}
+
+export function buildPupuSharedCandidate({body,skeleton,textureMaterials,furDetails=null,sourceChecksum="sha256:unverified",resolution=.07,version=1}={}){
  if(!body||!Array.isArray(body.surfaceParts)||!skeleton||!Array.isArray(skeleton.bones)||!skeleton.bones.length)throw Error("pupu-source-missing");
  if(!Number.isFinite(resolution)||resolution<.025||resolution>.09)throw Error("pupu-resolution-out-of-range");
  const {shapes,field}=makeField(body.surfaceParts),bounds=gridBounds(shapes,resolution,resolution*1.5);
@@ -253,7 +296,8 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  const volume=buildVolumeMeshes(shapes,field,bounds,skeleton.bones,rig.children,materials,resolution);
  const details=addDetailMeshes(body.surfaceParts,skeleton.bones,rig.children,materials);
  const whiskers=addWhiskerMeshes(body.surfaceParts,skeleton.bones,rig.children,materials,resolution);
- const meshParts=[...volume,...details.meshParts,...(whiskers?[whiskers]:[])];
+ const fur=addFurStrandMeshes(furDetails,skeleton.bones,rig.children,materials);
+ const meshParts=[...volume,...details.meshParts,...(whiskers?[whiskers]:[]),...fur.meshParts];
  const animationMap={
   "shoulder-L":"humerus-L","shoulder-R":"humerus-R",
   "elbow-L":"radius-ulna-L","elbow-R":"radius-ulna-R",
@@ -275,7 +319,7 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  };
  const validation=validateSharedCharacterPacket(packet);
  if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid: "+validation.errors.join(",")+"; bytes="+validation.bytes),{details:validation.errors});
- return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,detailParts:details.detailParts,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
+ return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,detailParts:details.detailParts,whiskersIncluded:!!whiskers,furStrands:fur.strands,sourceParts:body.surfaceParts.length}};
 }
 
 if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
