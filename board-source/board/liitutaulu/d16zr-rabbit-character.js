@@ -7,7 +7,7 @@ async function ensureActive(){const api=window.AstralBoard3D;if(api?.getStatus?.
 let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[],rotationInputs=[];
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x?.schema==='astral.character.library.rabbit.v1'&&Array.isArray(x.strokes)?x:null}catch(_){return null}}
 function note(fi,en,bad=false){if(status){status.textContent=tr(fi,en);status.dataset.error=bad?'true':'false'}}
-function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');localStorage.setItem(KEY,raw);return raw.length}
+function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,raw);if(localStorage.getItem(KEY)!==raw)throw Error('character-save-readback')}catch(e){try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous)}catch(_){}throw e}return raw.length}
 function validateGeometry(geometry){
  if(!Array.isArray(geometry)||geometry.length<30||geometry.length>100)throw Error('rabbit-part-count');
  const joints=new Set(),ids=new Set();
