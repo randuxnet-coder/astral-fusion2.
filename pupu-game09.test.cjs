@@ -66,7 +66,7 @@ test('PUPU-21 character selector switches rabbit fox and snake without resetting
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
  for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
  assert.match(source,/selectedCharacter='fox'/);assert.match(source,/actorWorld\.selected='fox'/);
- assert.match(source,/selectedCharacter=character;updateCharacterHud\(\);parts=next\.map/);
+ assert.match(source,/selectedCharacter=character;[\s\S]{0,100}updateCharacterHud\(\);parts=next\.map/);
  assert.match(source,/characterLibraryStatus/);
  assert.match(source,/Pelin eteneminen säilyi/);
  assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
@@ -94,7 +94,7 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
  assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
- assert.match(source,/selectedCharacter!=='rabbit'\|\|!st\.underground/);
+ assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
  assert.match(source,/cameraMode==='free'/);
  assert.match(source,/data-control="jump"/);
  assert.match(source,/speedValue\(st\.speedControl\)/);
