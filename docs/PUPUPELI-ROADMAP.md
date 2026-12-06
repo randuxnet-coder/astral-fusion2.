@@ -322,3 +322,9 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Tärkeä rajaus:** pelkkä nykyisten ellipsoidiosien vienti erillisinä kolmioverkkoina säilyttäisi niiden päällekkäiset saumat eikä täyttäisi yhteisen anatomisen pintamallin tavoitetta. CP05:n lopullista mallia ei siksi hyväksytä ennen jatkuvan rungon remesh-vaihetta ja viiksien putkigeometriaa.
 - **Valmis:** lähdeauditointi ja hyväksymisporttien määrittely. **Ei vielä toteutettu:** jatkuva pintaverkko, bind-matriisit, pysyvät vertex-painot, yhteinen UV-/tekstuuripiirtäjä tai Pupun runtime-vaihto.
 - Seuraava toteutus: erillinen testattava kandidaatigeneraattori, joka muodostaa rungon jatkuvan pinnan nykyisistä XYZ-ellipsoidilähteistä, säilyttää materiaalialueet aliverkkoina ja muuntaa viikset kolmioiduiksi putkiksi. Vanha Pupupeli-malli pysyy käytössä siihen asti, kunnes kaikki hyväksymistestit ja visuaalinen vertailu läpäisevät.
+
+### CP04:n koontiin kytkentä – 2026-12-06
+
+- Lisätty `shared-character-contract.mjs` myös Pupupelin itsenäisen koonnin jaettujen moduulien kopiointilistaan. Koontisopimustesti varmistaa, että tiedosto sisältyy koontiin.
+- **Vahvistettu:** GitHub Actions run **213**, commit `f402623b1f60415587596579d2fa974a1d3e28d2`, onnistui. Yksikkö-/sopimustestit, syntaksitarkistukset ja Liitutaulun resurssitarkistus läpäistiin.
+- Ensimmäinen CP04-koontitestiajo epäonnistui uuden testin rivinvaihtojen virheellisen muotoilun vuoksi; testitiedosto korjattiin ja seuraava ajo läpäisi kaikki vaiheet. Tuotantoon tai esikatselujulkaisuun ei tehty muutoksia.
