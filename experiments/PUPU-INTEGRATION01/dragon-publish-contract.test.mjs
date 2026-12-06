@@ -16,6 +16,7 @@ const handoff = read('board-source/board/liitutaulu/d17tc-character-handoff.js')
 const editor = read('board-source/board/liitutaulu/02cz-3d.js');
 const packageSource = read('games/astral-chase/dragon-character-package.mjs');
 const sharedContract = read('games/astral-chase/shared-character-contract.mjs');
+const objectCatalog = read('games/astral-chase/shared-object-catalog.mjs');
 const pupuCandidate = read('games/astral-chase/pupu-shared-mesh-candidate.mjs');
 const pupuRuntime = read('games/astral-chase/pupu-shared-mesh-runtime.mjs');
 const rabbitEditor = read('board-source/board/liitutaulu/d16zr-rabbit-character.js');
@@ -79,6 +80,7 @@ test('animated Pupu preview dependencies form a clean independent output', () =>
   const sharedFiles = [
     'games/astral-chase/pupu-shared-mesh-candidate.mjs',
     'games/astral-chase/shared-character-contract.mjs',
+    'games/astral-chase/shared-object-catalog.mjs',
     'games/astral-chase/pupu-shared-mesh-runtime.mjs'
   ];
   const copy = (from, relative) => {
@@ -108,6 +110,9 @@ test('animated Pupu preview dependencies form a clean independent output', () =>
 test('shared character contract is included in the independent build', () => {
   assert.ok(build.includes('\'games/astral-chase/shared-character-contract.mjs\''));
   assert.match(sharedContract, /SHARED_CHARACTER_SCHEMA/);
+  assert.ok(build.includes('\'games/astral-chase/shared-object-catalog.mjs\''));
+  assert.match(objectCatalog, /ASTRAL_OBJECT_SCHEMA/);
+  assert.match(objectCatalog, /validateAstralObjectDescriptor/);
   assert.ok(build.includes('\'games/astral-chase/pupu-shared-mesh-candidate.mjs\''));
   assert.match(pupuCandidate, /buildPupuSharedCandidate/);
   assert.match(pupuCandidate, /AstralPupuSharedMesh08/);
