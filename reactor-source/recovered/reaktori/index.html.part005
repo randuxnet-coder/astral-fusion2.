@@ -1,4 +1,9 @@
-derers:0};
+241G128Watermark=Object.freeze({getStatus:()=>{
+    const win=document.getElementById('astral-3d-float-window'),wm=document.querySelector('.v152-watermark'),label=wm?.querySelector('.wm-label');
+    return {configured,sharedSignature:!!wm&&!!label,at3DBottom:!!win?.contains(wm)&&getComputedStyle(wm).order==='99',
+      rootVisible:!!wm&&!win?.contains(wm),tarotClickReady:label?.getAttribute('role')==='button',
+      hologramModule:!!window.AstralWatermarkEggBetaV01,oneWebGLCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
+      physicsWrites:0,newRenderers:0};
   }});
 })();
 </script>
