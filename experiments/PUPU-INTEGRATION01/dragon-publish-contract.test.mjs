@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const read = file => fs.readFileSync(file, 'utf8');
 const build = read('experiments/PUPU-INTEGRATION01/publish.mjs');
@@ -45,6 +46,9 @@ test('Pupu candidate preview is included in the independent build', () => {
   assert.ok(build.includes('\'pupupeli/pupu-candidate-preview.html\''));
   assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
   assert.match(previewHtml, /Nykyinen Pupu/);
+  const moduleSource = previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
+  assert.ok(moduleSource, 'preview module missing');
+  execFileSync(process.execPath, ['--check', '--input-type=module'], { input: moduleSource[1], stdio: 'pipe' });
 });
 
 test('shared character contract is included in the independent build', () => {
