@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-E: Ketun proseduraaliset liikkeet on näytteistetty yhteisiksi nivelkanaviksi ja paketti läpäisee 98/98 CI-testit. Pupupelin runtime-toisto, saumaton anatominen pinta, visuaalinen selain-/laite-QA ja hyväksyntä ovat avoinna.**
+Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-F: yhteinen animaation näytteistys- ja CPU-deformaatioruntime on liitetty Pupupelin pääajoon. Ketun WebGL-kolmioverkon piirtäjä, hyväksytty galleriarekisteröinti, saumaton anatominen pinta ja visuaalinen selain-/laite-QA ovat avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -526,3 +526,14 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - Seuraavaksi toteutetaan vain runtime-deformaation ja animaatiotoiston esikatselu/testaus; käyttöönotto odottaa visuaalista ja laitetestausta.
 
 - **Uusimman kooditilan CI-vahvistus:** GitHub Actions run **514**, commit `2f0a6b97b01ac96d53f26a83743281dad1a09d3a`: **98/98 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
+
+
+### CP06d-F – yhteinen animaation näytteistys ja CPU-deformaatio Pupupelin pääajossa – 2026-12-06
+
+- Lisätty yleiskäyttöinen `games/astral-chase/shared-character-animation-runtime.mjs`. Se näytteistää yhteisen sopimuksen kompaktit animaatioklipit, interpoloi sijainnit ja kiertotiedot (kvaternionien SLERP), laskee nivelhierarkian maailmamatriisit ja käänteisiin bind-matriiseihin perustuvat skin-matriisit.
+- Sama moduuli deformoi kolmioverkon kärjet ja normaalit nivelpainotusten perusteella. Lähdepakettia ei muuteta; virheelliset klipit, puuttuvat nivelmatriisit ja virheelliset painotukset pysäyttävät käsittelyn virheeseen.
+- Pupupelin pääajon `game.js` lataa yhteisen runtime-moduulin ja tarjoaa rajatun `evaluateSharedCharacterAnimation`-rajapinnan. Nykyisten aktiivisten hahmojen ohjausta tai renderöintiä ei vaihdettu, eikä hyväksymätöntä Kettua aktivoida automaattisesti.
+- Testit tarkistavat bind-pose-matriisien identiteetin, muuttumattoman lähdegeometrian, kävelyklipin todellisen verteksideformaation, interpoloinnin, silmukoinnin ja virhetilanteet.
+- **CI-vahvistus CP06d-F:** GitHub Actions run **525**, commit `850b16881b145471a1248a54aada1bdd6618bd1b`: **103/103 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Integroitu QA-koonti sisältää nyt 21 jaettua hahmo-/runtime-moduulia. Ei tuotantojulkaisua.
+- **Avoinna:** selain-/puhelinvisuaalinen QA, WebGL-kolmioverkon piirtäjä, hyväksytyn version rekisteröinti ja Ketun liittäminen varsinaiseen hahmovalintaan. Nykyinen CPU-deformaatio on testattu automaattisesti, ei visuaalisesti.
+- Seuraava CP06d-G: toteuta yhteisen kolmioverkon WebGL-renderöintipolku ja kytke se Pupupelin pääajoon hyväksytyn galleria-version kautta. Ehdokasta ei saa käyttää pelissä ennen hyväksyntäporttia.
