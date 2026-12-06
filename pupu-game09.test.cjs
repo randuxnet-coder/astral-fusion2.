@@ -78,7 +78,7 @@ test('PUPU-21 fox and snake fallback geometry retains stable source and rig hier
  assert.equal(p.sourceId,'astral-fox-01:head');assert.equal(p.jointName,'head');assert.equal(p.parentJoint,'neck');assert.equal(p.bone,'head');assert.equal(p.material,'fox-fur');assert.ok(p.radii.every(Number.isFinite));
 });
 test('PUPU-21 cave exit requires reaching an opening and cannot loop at the entrance',()=>{
- assert.match(source,/const leaveBurrow=\(\)=>\{if\(selectedCharacter!=='rabbit'\|\|!st\.underground\|\|st\.burrow\)return false/);
+ assert.match(source,/const leaveBurrow=\(\)=>\{if\(!\['rabbit','snake'\]\.includes\(selectedCharacter\)\|\|!st\.underground\|\|st\.burrow\)return false/);
  assert.match(source,/burrows\.find\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)/);
  assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
  assert.match(source,/burrowCooldown<=0/);
@@ -134,3 +134,5 @@ test('PUPU-21 keeps surface and cave characters on their own render layers',()=>
 test('PUPU-21 cuts the terrain around the selected underground character, not around the free camera',()=>{assert.match(source,/varying vec3 worldPos/);assert.match(source,/worldPos=\(model\*vec4\(p,1\.0\)\)\.xyz/);assert.match(source,/smoothstep\(cutawayRadius-cutawaySoftness,cutawayRadius\+cutawaySoftness,d\)/);assert.match(source,/center:\[st\.x,st\.z\]/);assert.match(source,/radius:3\.7,softness:\.72/);assert.match(source,/draw\(terrainMesh,mul\(vp,I\(\)\),I\(\),\[\.25,\.43,\.34\],null,cutaway\)/);});
 
 test('PUPU-27 disables jumping for snake while retaining shared movement, camera, speed and size controls',()=>{const snake=load().characterCapabilities('snake');assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});assert.match(source,/characterCapabilities\(selectedCharacter\)\.jump\)\{if\(st\.underground/);assert.match(source,/jumpButton\.disabled=!enabled/);assert.match(source,/jumpButton\.setAttribute\('aria-disabled'/);assert.match(source,/speedValue\(st\.speedControl\)/);assert.match(source,/st\.rabbitScale=Number\(sizeSlider\.value\)\/100/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);});
+
+test('PUPU-27 lets snake leave the cave through an opening without a jump impulse',()=>{assert.match(source,/!\['rabbit','snake'\]\.includes\(selectedCharacter\)/);assert.match(source,/st\.vy=selectedCharacter==='rabbit'\?2\.8:0/);assert.match(source,/Käärme nousi pinnalle aukon kautta/);});
