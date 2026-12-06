@@ -8,16 +8,16 @@ import {
 } from "./pupupeli-reactor-coordinate-map.mjs";
 
 test("playfield center maps to reactor scene origin", () => {
-  assert.deepEqual(mapPupupeliPointToReactor([0, 0, 4.15]), [0, 0, 0]);
+  assert.deepEqual(mapPupupeliPointToReactor([0, 0, 12]), [0, 0, 0]);
   assert.equal(PUPU_REACTOR_COORDINATES.status, "INITIAL_VISUAL_MAPPING_NOT_DEVICE_VALIDATED");
 });
 
 test("game distances and character scales use the same visual scale", () => {
-  assert.equal(mapPupupeliDistanceToReactor(8), 3.36);
+  assert.equal(mapPupupeliDistanceToReactor(8), 0.64);
   assert.deepEqual(mapPupupeliRootToReactor({
-    position: [1, 0.5, 5.15], rotation: [0, 0, 0, 1], scale: [1, 1, 1]
+    position: [1, 0.5, 13.15], rotation: [0, 0, 0, 1], scale: [1, 1, 1]
   }), {
-    position: [0.42, 0.21, 0.42], rotation: [0, 0, 0, 1], scale: [0.42, 0.42, 0.42]
+    position: [0.08, 0.04, 0.092], rotation: [0, 0, 0, 1], scale: [0.08, 0.08, 0.08]
   });
 });
 
