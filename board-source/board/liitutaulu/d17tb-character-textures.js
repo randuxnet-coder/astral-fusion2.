@@ -136,7 +136,7 @@ function install(){
  part.addEventListener('change',refreshParts);
  layerSelect.addEventListener('change',()=>{syncLayer();activeLayerIndex=Math.max(0,Math.min(layerDraft.length-1,Number(layerSelect.value)||0));readLayer(layerDraft[activeLayerIndex])});
  if(quick)host.append(panel);else host.append(panel);
- const open=button(tr('Pintatyöpaja','Surface tools'),()=>{panel.style.display=panel.style.display==='none'?'block':'none';refreshActors()});
+ const open=button(tr('Pintatyöpaja','Surface tools'),()=>{\n  const opening=panel.style.display==='none';\n  if(opening){\n   for(const [buttonId,panelId] of [['astral-d16s-toggle','astral-d16s-panel'],['astral-d16r-toggle','astral-d16r-panel']]){\n    const toggle=document.getElementById(buttonId),other=document.getElementById(panelId);\n    if(toggle&&other&&!other.hidden)toggle.click();\n   }\n  }\n  panel.style.display=opening?'block':'none';refreshActors();\n });\n const modelToggle=document.getElementById('k04h-toggle'),modelPanel=document.getElementById('k04h-panel');\n modelToggle?.addEventListener('click',()=>{if(modelPanel?.hidden)panel.style.display='none'});
  open.id='d17tb-texture-toggle';open.style.cssText+=quick?';position:relative;z-index:26;max-width:100%;margin:6px 0':';position:absolute;top:58px;left:8px;z-index:26;max-width:145px';
  host.append(open);
  refreshActors();
