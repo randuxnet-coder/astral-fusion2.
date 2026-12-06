@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17251e">
-<title>Astral Chase – 3D-prototyyppi</title>
+<title>Astral Chase – 3D- ja 2D-seikkailu</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#14231d;color:#f5f0dc}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:clamp(10px,2vw,22px)}
@@ -15,7 +15,7 @@ button{touch-action:manipulation;cursor:pointer}button:active{background:#52735e
 .panel{background:#1d342a;border:1px solid #4d6d5b;border-radius:17px;padding:12px;margin-top:12px}
 .stage{height:min(62vh,610px);min-height:310px;position:relative;overflow:hidden;border-radius:13px;background:#304b3d}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:2}
 .hud span{background:#102019d9;padding:7px 10px;border-radius:10px;font-size:.88rem}
 .controls{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center}
 .controls button{font-size:1.35rem;min-height:52px;padding:5px}
@@ -23,20 +23,38 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 205px;gap:12px;align-items:start}
 .event{min-height:1.4em;color:#f3ce68;text-align:center;margin:8px 0 0}
 .note{font-size:.82rem;color:#bdcbbf;margin:.7rem 0 0}
-.error{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#291c1c;color:#fff}
+.error{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#291c1c;color:#fff;z-index:3}
+.underground-board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:3px;padding:9px;background:radial-gradient(ellipse at 50% 35%,#77654d,#40392f 58%,#1b2020)}
+.underground-board[hidden]{display:none}
+.tunnel-cell{display:grid;place-items:center;min-width:0;min-height:0;border-radius:6px;background:#b49a7024;font-size:clamp(13px,3.2vw,27px);position:relative}
+.tunnel-cell.wall{background:linear-gradient(145deg,#78664e,#443d34);box-shadow:inset 0 0 0 1px #b49a7040}
+.tunnel-cell.exit{outline:2px dashed #ffe28a;outline-offset:-3px}
+.tunnel-cell.den{background:#8c653b}
+.tunnel-cell.crawler{background:#e8d39a;color:#342719}
+.tunnel-cell.crawler span{display:block;transform:translateY(3px) scaleY(.52);transform-origin:center center;filter:drop-shadow(0 2px 1px #23190f)}
+.tunnel-cell .mark{line-height:1}
+.tunnel-legend{position:absolute;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:1}
+.tunnel-legend span{background:#171b18df;padding:6px 9px;border-radius:9px;font-size:.8rem}
 @media(max-width:680px){.layout{grid-template-columns:1fr}.stage{height:52vh;min-height:280px}.controls{grid-template-columns:repeat(3,64px)}.controls button{min-height:58px}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side .panel{margin:0}}
+@media(max-width:390px){.side{grid-template-columns:1fr}.underground-board{gap:2px;padding:6px}.tunnel-cell{font-size:clamp(12px,3.7vw,20px)}}
 </style>
 </head>
 <body>
 <main>
   <header class="top">
-    <div><h1>🐇 Astral Chase – 3D</h1><div class="muted">Ensimmäinen WebGL-maailmaprototyyppi · neljä vaihdettavaa ympäristöä</div></div>
+    <div><h1>🐇 Pupupeli – kaksi maailmaa</h1><div class="muted">Ylhäällä 3D-seikkailu · maan alla 2D-tunnelimaailma</div></div>
     <label>Maisema<br><select id="level" aria-label="Vaihda maisemaa"></select></label>
   </header>
   <div class="layout">
     <section class="panel">
       <div class="stats"><strong id="levelName">Porkkanatarha</strong><span>Mukana: <b id="carry">0</b> 🥕 · Pesään: <b id="delivered">0</b></span></div>
-      <div class="stage"><canvas id="world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas><div class="hud"><span id="status">Pelaa</span><span>Vedä: pyöritä · vieritä: zoomaa</span></div><div id="error" class="error" hidden></div></div>
+      <div class="stage" id="stage">
+        <canvas id="world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas>
+        <div id="undergroundBoard" class="underground-board" aria-label="Kaksiulotteinen tunnelikartta" hidden></div>
+        <div class="hud"><span id="status">Pelaa</span><span id="mode">3D-maailma</span></div>
+        <div id="error" class="error" hidden></div>
+        <div id="tunnelLegend" class="tunnel-legend" hidden><span>🐇 Pupu ryömii matalana</span><span>🐍 Vaara · 🕳️ Reitti</span></div>
+      </div>
       <p class="event" id="event" aria-live="polite"></p>
       <p class="note" id="description"></p>
     </section>
@@ -48,12 +66,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <button data-dir="left" aria-label="Vasemmalle">←</button><button data-dir="down" aria-label="Alas">↓</button><button data-dir="right" aria-label="Oikealle">→</button>
         </div>
         <div class="actions"><button id="jump">Hyppää</button><button id="reset">Alusta</button></div>
-        <p class="note">Nuolinäppäimet tai painikkeet liikuttavat pupua. Hyppy valmistellaan ennen seuraavaa liikettä. Paina ja vedä 3D-näkymää kameran kääntämiseksi.</p>
+        <p class="note">Nuolinäppäimet tai painikkeet liikuttavat pupua. Ylämaailmassa voi hypätä. Ahtaassa tunnelimaailmassa pupu kulkee matalana ja ryömii.</p>
       </section>
       <section class="panel">
         <strong>Kamera</strong>
         <div class="actions"><button id="camera">Palauta kuvakulma</button></div>
-        <p class="note">Kameraa voi pyörittää sormella tai hiirellä. Zoomaus onnistuu vierittämällä tai nipistämällä selaimen zoomausta.</p>
+        <p class="note">3D-maailmassa vedä näkymää kameran kääntämiseksi ja vieritä zoomataksesi.</p>
       </section>
     </aside>
   </div>
@@ -63,24 +81,44 @@ import {createGame,stepGame,LEVELS,LEVEL_ORDER} from "./core.mjs";
 import {createScene3D} from "./scene3d.mjs";
 const $=id=>document.getElementById(id);
 let game=createGame(),jump=false,scene;
-for(const id of LEVEL_ORDER){const o=document.createElement("option");o.value=id;o.textContent=LEVELS[id].name;$("level").append(o)}
+for(const id of LEVEL_ORDER){const o=document.createElement("option");o.value=id;o.textContent=LEVELS[id].name; $("level").append(o)}
 try{scene=createScene3D($("world"))}catch(e){$("error").hidden=false;$("error").textContent="3D-näkymää ei voitu käynnistää: "+e.message}
+function renderUnderground(level){
+  const board=$("undergroundBoard");board.replaceChildren();
+  const walls=new Set(level.walls.map(p=>p.join(",")));
+  const hazards=new Set(level.hazards.map(p=>p.join(",")));
+  const items=new Set(game.collectibles[game.level].map(p=>p.join(",")));
+  const exits=new Set(level.exits.map(e=>e.at.join(",")));
+  for(let y=0;y<level.height;y++)for(let x=0;x<level.width;x++){
+    const key=x+","+y,cell=document.createElement("div");cell.className="tunnel-cell";
+    if(walls.has(key))cell.classList.add("wall");
+    if(exits.has(key))cell.classList.add("exit");
+    if(level.den&&level.den[0]===x&&level.den[1]===y)cell.classList.add("den");
+    let mark=items.has(key)?"🥕":hazards.has(key)?"🐍":level.den&&level.den[0]===x&&level.den[1]===y?"🧺":exits.has(key)?"🕳️":"";
+    if(game.player.pos[0]===x&&game.player.pos[1]===y){cell.classList.add("crawler");mark="<span aria-label='Ryömivä pupu'>🐇</span>";}
+    if(mark.startsWith("<"))cell.innerHTML=mark;else cell.textContent=mark;
+    board.append(cell);
+  }
+}
 function render(){
-  const l=LEVELS[game.level];$("level").value=game.level;$("levelName").textContent=l.name;$("description").textContent=l.description;
+  const l=LEVELS[game.level],underground=l.kind==="underground";
+  $("level").value=game.level;$("levelName").textContent=l.name;$("description").textContent=l.description+(underground?" Pupu ryömii matalana tunnelissa.":"");
   $("carry").textContent=game.player.carried;$("delivered").textContent=game.player.delivered;
-  $("status").textContent=game.status==="playing"?"Pelaa":game.status==="caught"?"Kettu sai pupun kiinni":"Osuit vaaraan";
-  if(scene)scene.render(game,LEVELS);
+  $("status").textContent=game.status!=="playing"?(game.status==="caught"?"Kettu sai pupun kiinni":"Osuit vaaraan"):(underground?"Ryömii tunnelissa":"Pelaa");
+  $("mode").textContent=underground?"2D-tunnelimaailma":"3D-ylämaailma";
+  $("world").hidden=underground;$("undergroundBoard").hidden=!underground;$("tunnelLegend").hidden=!underground;
+  $("stage").dataset.world=underground?"2d":"3d";
+  if(underground)renderUnderground(l);else if(scene)scene.render(game,LEVELS);
   const e=game.events.at(-1);$("event").textContent=e?({"level-changed":"Siirryit: "+LEVELS[e.level].name,"item-collected":"Keräsit porkkanan!","carrots-delivered":"Porkkanat toimitettu pesään!","hazard-hit":"Käärme osui pupuun – aloita uudelleen.","fox-caught":"Kettu sai pupun kiinni!","fox-evaded":"Väistit ketun hypyllä."}[e.type]||""):"";
 }
-function move(direction){if(game.status!=="playing")return;game=stepGame(game,{direction,jump});jump=false;render()}
+function move(direction){if(game.status!=="playing")return;const underground=LEVELS[game.level].kind==="underground";game=stepGame(game,{direction,jump:underground?false:jump});jump=false;render()}
 document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
-$("jump").addEventListener("click",()=>{jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."});
+$("jump").addEventListener("click",()=>{if(LEVELS[game.level].kind==="underground"){$("event").textContent="Tunnelissa pupu ryömii matalana – hyppy ei ole käytössä.";return;}jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."});
 $("reset").addEventListener("click",()=>{game=createGame();jump=false;render()});
 $("level").addEventListener("change",e=>{game=createGame({level:e.target.value});jump=false;render()});
 $("camera").addEventListener("click",()=>{scene?.resetCamera();render()});
-window.addEventListener("keydown",e=>{const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};if(e.code==="Space"){e.preventDefault();jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."}else if(m[e.key]){e.preventDefault();move(m[e.key])}});
-render();
-window.addEventListener("resize",()=>render());
+window.addEventListener("keydown",e=>{const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};if(e.code==="Space"){e.preventDefault();if(LEVELS[game.level].kind==="underground")$("event").textContent="Tunnelissa pupu ryömii matalana – hyppy ei ole käytössä.";else{jump=true;$("event").textContent="Hyppy valmiina – liiku seuraavaksi."}}else if(m[e.key]){e.preventDefault();move(m[e.key])}});
+render();window.addEventListener("resize",()=>render());
 </script>
 </body>
 </html>
