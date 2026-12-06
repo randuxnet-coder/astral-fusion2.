@@ -15,7 +15,7 @@ test('independent Pupupeli build includes both dragon runtime modules', () => {
   ]) {
     assert.ok(build.includes("'" + file + "'"), 'build copy list missing ' + file);
     assert.ok(fs.existsSync(file), 'source module missing ' + file);
-    assert.match(game, new RegExp(file.split('/').pop().replaceAll('.', '\\\\.') + "'"));
+    assert.ok(game.includes("import('/games/astral-chase/" + file.split('/').pop() + "')"), 'Pupupeli import missing ' + file);
   }
 });
 
