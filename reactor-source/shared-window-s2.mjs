@@ -36,15 +36,27 @@ export function installAstralSharedWindow(doc = document, win = window) {
   let toggles = 0;
   let restoreCount = 0;
   const storage = (() => { try { return win.localStorage; } catch { return null; } })();
-  try { state = restoreAstralWindowLayout(storage, { rect: { x: 8, y: 8, width: 390, height: 520 } }); }
-  catch { state = createAstralWindowState({ rect: { x: 8, y: 8, width: 390, height: 520 } }); }
+  const mobileViewport = () => (win.innerWidth || 0) <= 699;
+  const initialViewport = {
+    width: Math.max(280, host.getBoundingClientRect().width || win.innerWidth || 280),
+    height: Math.max(220, host.getBoundingClientRect().height || win.innerHeight || 220)
+  };
+  // On phones, keep the service controls in a compact lower-corner panel so
+  // the original WebGL chamber and detached part remain visible above it.
+  const defaultRect = mobileViewport()
+    ? { x: 8, y: Math.max(8, initialViewport.height - 258),
+        width: Math.min(340, initialViewport.width - 16), height: Math.min(250, initialViewport.height - 16) }
+    : { x: 16, y: 72, width: 380, height: 340 };
+  try { state = restoreAstralWindowLayout(storage, { rect: defaultRect }); }
+  catch { state = createAstralWindowState({ rect: defaultRect }); }
 
   const style = doc.createElement('style');
   style.id = 'astral-shared-window-s2-style';
   style.textContent = `
     #cp209-service-window.astral-shared-window-hidden{display:none!important}
-    #cp209-service-window.astral-shared-window-floating{inset:auto!important;right:auto!important;bottom:auto!important;box-sizing:border-box!important;max-width:calc(100% - 12px)!important;max-height:calc(100% - 12px)!important;overflow:hidden!important;resize:none!important}
-    #cp209-service-window #astral-shared-window-grip{position:absolute;right:5px;bottom:5px;z-index:12020;width:34px;height:34px;min-width:34px;min-height:34px;border:1px solid #9de3d0;border-radius:8px;background:#145d59;color:#fff;font:700 18px system-ui;touch-action:none;pointer-events:auto;cursor:nwse-resize}
+    #cp209-service-window.astral-shared-window-floating{inset:auto!important;right:auto!important;bottom:auto!important;box-sizing:border-box!important;max-width:calc(100% - 12px)!important;max-height:calc(100% - 12px)!important;overflow:auto!important;overscroll-behavior:contain!important;resize:none!important;background:rgba(5,20,30,.16)!important}
+    #cp209-service-window.astral-shared-window-floating > :first-child{position:sticky;top:0;z-index:12010}
+    #cp209-service-window #astral-shared-window-grip{position:sticky;float:right;right:5px;bottom:5px;z-index:12020;width:34px;height:34px;min-width:34px;min-height:34px;border:1px solid #9de3d0;border-radius:8px;background:#145d59;color:#fff;font:700 18px system-ui;touch-action:none;pointer-events:auto;cursor:nwse-resize}
     #cp209-service-window #astral-shared-window-grip:focus-visible,#astral-shared-window-toggle:focus-visible{outline:3px solid #ffe39a;outline-offset:2px}
     #cp209-service-window.astral-shared-window-floating #astral-shared-window-grip{display:block}
     #astral-shared-window-toggle{position:absolute;right:9px;bottom:9px;z-index:12030;min-height:44px;max-width:calc(100% - 18px);padding:7px 12px;border:2px solid #a6e5d4;border-radius:10px;background:#145d59;color:#fff;font:700 13px system-ui;touch-action:manipulation;pointer-events:auto}
@@ -110,6 +122,16 @@ export function installAstralSharedWindow(doc = document, win = window) {
     if (shown) {
       panel.classList.remove('astral-shared-window-hidden');
       if (!panel.classList.contains('astral-shared-window-floating')) applyRect(state.rect);
+      // A compact window must not cover the chamber's focal area on phones.
+      if (mobileViewport() && !state._phonePlaced) {
+        const v = viewport();
+        const r = { ...state.rect,
+          width: Math.min(state.rect.width, Math.max(280, v.width - 16), 340),
+          height: Math.min(state.rect.height, Math.max(220, v.height - 16), 250),
+          x: 8, y: Math.max(8, v.height - Math.min(state.rect.height, 250) - 8) };
+        const placed = applyRect(r);
+        state = { ...state, rect: placed, _phonePlaced: true };
+      }
       state = openAstralWindow(state);
     } else {
       panel.classList.add('astral-shared-window-hidden');
