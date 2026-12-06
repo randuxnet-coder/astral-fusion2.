@@ -2,7 +2,7 @@
 
 Date: 2026-12-06  
 Branch: integration/liitutaulu-pupupeli-bridge01  
-Status: **CP06b PASSED — 78/78 tests; integrated QA build passed**
+Status: **CP06c PASSED — 84/84 tests; integrated QA build passed**
 
 ## Goal
 
@@ -57,3 +57,15 @@ Only one checkpoint is active at a time. Each checkpoint has a narrow deliverabl
 - **Verified:** GitHub Actions push run **420**, commit `d39c1769cbc55acb91ea6dc4428ded717457fbff`: **78/78 tests**, syntax checks, QA01b **145/145** resources, zero missing/external resources, zero build network fetches; integrated QA build passed. No deployment.
 - **Scope boundary:** no live gallery UI, no Pupupeli runtime lookup, no Liitutaulu save-path change, no other character/object registration, and no browser/device QA in this checkpoint.
 - **Next:** CP06c will connect only the existing Pupu packet to the registry in a non-activating development path.
+
+
+## CP06c — actual Pupu packet adapter and explicit candidate registration — 2026-12-06
+
+- Added `createPupuGalleryDescriptor()` and `stagePupuRuntimePacket()` to the registry adapter. They accept only the actual shared-character packet schema, stable identity `astral-pupu`, and the existing model ID `astral-pupu-anatomy`. The registry version is monotonically assigned independently of the runtime packet's internal version field.
+- Added `registerStoredPupuRuntimePacket()`: reads the existing `astral.character.shared-mesh.pupu.v1` packet from same-origin storage, validates the complete mesh/rig/material/skin contract, stages a candidate, persists the registry with backup/readback verification, and verifies the packet checksum again.
+- Registry records store only a stable asset reference and deterministic content checksum; they do not duplicate the large mesh packet. `verifyPupuGalleryAsset()` detects missing, invalid or changed source packets. Identical content cannot be registered twice; changed content receives the next gallery version.
+- Added an explicit Liitutaulu button **“Rekisteröi galleriaan ehdokkaana”**. It is separate from “Tallenna ja päivitä pupupeliin”. Registration never approves or activates a version and does not change Pupupeli's renderer or current model.
+- Updated the Liitutaulu asset manifest for the changed D16ZR script and added independent build-contract coverage.
+- **Verified:** GitHub Actions push run **433**, commit `a421b2eafa26f9bf86546b7bf1142201730e74fc`: **84/84 tests**, syntax checks, asset manifest/QA01b **145/145** resources, zero missing/external resources, zero build network fetches; integrated QA build passed. No deployment.
+- **Still open:** browser and phone interaction tests for the new Liitutaulu button and same-origin registry persistence. No visual or device QA is claimed.
+- **Next:** CP06d audit/register Fox, Snake and Dragon one at a time; each requires its own packet adapter and compatibility tests. Do not mix in Wizard, Assistant, UFO or Shark yet.
