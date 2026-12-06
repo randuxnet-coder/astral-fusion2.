@@ -2,7 +2,7 @@
 
 Date: 2026-12-06  
 Branch: integration/liitutaulu-pupupeli-bridge01  
-Status: **CP06a PASSED — 66/66 tests; integrated QA build passed**
+Status: **CP06b IMPLEMENTED — registry and Pupu candidate added; CI validation pending**
 
 ## Goal
 
@@ -44,3 +44,15 @@ The validator rejects class/capability mismatches, vehicle-flight on non-vehicle
 ## Scope discipline
 
 Only one checkpoint is active at a time. Each checkpoint has a narrow deliverable, explicit tests and a report separating implemented, automated-tested, browser-tested, device-confirmed and published status. Do not start the next checkpoint until the current one is validated. Do not modify production, merge the development branch, change aliases or deploy without explicit user approval.
+
+
+## CP06b — versioned registry and first Pupu candidate — 2026-12-06
+
+- Added `games/astral-chase/shared-object-registry.mjs`, a storage- and renderer-neutral registry layered over the CP06a object descriptor. It tracks stable object IDs, immutable version records, asset references, deterministic content checksums, candidate/approved/superseded states, approval history and registry revision.
+- Added explicit staging, compatibility-gated approval, approved-version lookup and rollback operations. A candidate is never returned as the approved version; a failed compatibility check leaves the registry unchanged. Rollback changes the approved pointer without deleting either model version.
+- Added guarded persistence helpers for same-origin storage: schema validation, readback verification, previous-registry backup and validated restore. The registry stores references and checksums, not a second copy of the geometry/rig/material payload.
+- Added the first Pupu gallery record as a candidate fixture using stable ID `astral-pupu` and the existing shared Pupu mesh storage reference. It is not marked approved and does not change Pupupeli's active renderer or current saved model.
+- Added registry tests for empty state, Pupu candidate registration, duplicate/non-increasing versions, invalid assets, compatibility-gated approval, non-activation of new candidates, rollback, checksum stability and persistence recovery.
+- Added the registry module to the independent Pupupeli build list and added CI syntax/test/build-contract coverage.
+- **Scope boundary:** no live gallery UI, no Pupupeli runtime lookup, no Liitutaulu save-path change, no other character/object registration, and no browser/device QA in this checkpoint.
+- **Next:** CP06b validation in GitHub Actions; after it passes, CP06c will connect only the existing Pupu packet to the registry in a non-activating development path.
