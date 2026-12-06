@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-C: Ketun Liitutaulu-lähteestä voidaan muodostaa yhteisen hahmosopimuksen ehdokaspaketti; rig-/animaatio- ja saumattoman anatomisen pinnan hyväksyntä on avoinna. Selain-/laitetestaus on edelleen avoinna.**
+Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-D: Ketun muokattuun lähdegeometriaan sidotut bind-kehykset ja käänteiset bind-matriisit on toteutettu ja automaattitestattu. Animaatiokanavat, saumaton anatominen pinta, selain-/laite-QA ja hyväksyntä ovat avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -502,3 +502,13 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - Seuraava vaihe CP06d-D: ratkaise todellisten bind-asentojen, nivelkiertojen ja animaatiokanavien muunnos; arvioi jatkuvan anatomisen pinnan rakentaminen ennen rekisteröintiporttia.
 
 - **CI-vahvistus CP06d-C:** GitHub Actions run **474**, commit `266f962abece89ffff57a88669773a2fcf0ece51`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
+
+
+### CP06d-D – Kettu: bind-asennon ja nivelkehysten tarkennus – 2026-12-06
+
+- Pintageneraattori tuottaa jokaiselle Kettu-osalle keskipisteen, ortonormaalit akselit ja mitat sisältävän pintakehyksen.
+- Yhteinen sovitin johtaa nivelten maailmakehykset näistä tallennetusta XYZ-geometriasta uudelleen muodostetuista pintakehyksistä. Lapsinivelten paikalliset bind-asennot lasketaan vanhemman kehyksen suhteen.
+- Käänteiset bind-matriisit lasketaan todellisista nivelkehyksistä. Testit tarkistavat matriisin ja käänteisen tulon identiteetiksi sekä nivelkiertojen kvaternionien normalisoinnin.
+- Tämä korvaa CP06d-C:n alustavan siirtomatriisimallin. Se ei vielä ole valmis yhteinen GPU-skinning tai animaatioiden runtime-sidonta.
+- Animaatiokanavat ovat edelleen tyhjät; Ketun nykyiset liikkeet ovat proseduraalisia. Seuraava vaihe on näytteistää olemassa olevat liikkeet yhteiseksi nivelkanavamuodoksi.
+- Kettu muodostuu yhä erillisistä ellipsoidipinnoista, ei yhdestä saumattomasta anatomisesta pinnasta. Ei rekisteröintiä, hyväksyntää, runtime-vaihtoa tai tuotantojulkaisua.
