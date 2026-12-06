@@ -28,6 +28,11 @@ assert.ok(panel.includes("Kuvan peittävyys")&&panel.includes("Kuvan toisto"),"c
 assert.ok(panel.includes("Lisää kerros")&&panel.includes("Poista kerros")&&panel.includes("Enintään kolme pintakerrosta"),"workshop must expose a bounded three-layer editor");
 assert.ok(panel.includes("removeImage")&&panel.includes("Poista kuva kirjastosta"),"workshop must safely remove unused images from the local library");
 assert.ok(project.includes("astral.character.texture.library.v1"),"project snapshots must preserve the shared image texture library");
+assert.ok(project.includes("MAX_ITEMS=8")&&project.includes("MAX_INDEX_ITEMS=128"),"project library must enforce its advertised eight-project limit while still reading older indexes");
+assert.ok(project.includes("save-readback")&&project.includes("index-readback"),"project save must verify its stored snapshot and index before reporting success");
+assert.ok(project.includes("import-readback")&&project.includes("import-index-readback"),"project import must verify the imported snapshot and index");
+assert.ok(project.includes("restore-readback:"),"project restore must read every restored key back before accepting the restore");
+assert.ok(project.includes("RECOVERY")&&project.includes("Pre-open recovery is written BEFORE"),"restore must preserve a recovery snapshot before replacing the current work");
 assert.ok(renderer.includes("texture:p.texture"),"geometry export must preserve texture settings");
 assert.ok(converter.includes("texture:s.texture"),"3D geometry conversion must preserve texture settings");
 assert.ok(panel.includes("Apply to same material")&&panel.includes("Käytä saman materiaalin osiin"),"workshop must apply a pattern across matching-material parts");
