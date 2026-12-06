@@ -136,3 +136,14 @@ test('PUPU-21 cuts the terrain around the selected underground character, not ar
 test('PUPU-27 disables jumping for snake while retaining shared movement, camera, speed and size controls',()=>{const snake=load().characterCapabilities('snake');assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});assert.match(source,/characterCapabilities\(selectedCharacter\)\.jump\)\{if\(st\.underground/);assert.match(source,/jumpButton\.disabled=!enabled/);assert.match(source,/jumpButton\.setAttribute\('aria-disabled'/);assert.match(source,/speedValue\(st\.speedControl\)/);assert.match(source,/st\.rabbitScale=Number\(sizeSlider\.value\)\/100/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);});
 
 test('PUPU-27 lets snake leave the cave through an opening without a jump impulse',()=>{assert.match(source,/!\['rabbit','snake'\]\.includes\(selectedCharacter\)/);assert.match(source,/st\.vy=selectedCharacter==='rabbit'\?2\.8:0/);assert.match(source,/Käärme nousi pinnalle aukon kautta/);});
+
+test('PUPU-28 preserves the snake as a full segmented 3D model without inherited scale collapse',async()=>{
+ const snake=await import('./games/astral-chase/snake-character.mjs'),strokes=snake.toLiitutauluSnakeStrokes(),parts=load().strokesToGameParts(strokes,1.55,2);
+ assert.ok(strokes.length>=14, 'snake rig must contain body, head and facial geometry');
+ assert.ok(parts.length>=14, 'snake conversion must preserve the articulated parts');
+ const extent=(p,axis)=>Math.sqrt(p.basis.reduce((sum,v,i)=>sum+(v[axis]*p.radii[i])**2,0));
+ const low=Math.min(...parts.map(p=>p.center[2]-extent(p,2))),high=Math.max(...parts.map(p=>p.center[2]+extent(p,2)));
+ assert.ok(high-low>=1.45&&high-low<=1.75, 'snake body length must be normalized on its longitudinal axis');
+ assert.ok(new Set(parts.map(p=>p.color)).size>=3, 'snake must retain head, scale and detail colors');
+ assert.ok(parts.every(p=>p.sourceStroke&&p.sourceId?.startsWith('astral-snake-01:')&&p.jointName&&p.basis.length===3));
+});
