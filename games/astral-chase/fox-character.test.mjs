@@ -231,6 +231,8 @@ assert.ok(sharedEditor.includes("activate:()=>activate()"),"3D board must expose
 for(const [name,source] of [["rabbit",rabbitBridge],["fox",foxBridge],["snake",snakeBridge]]){
  assert.ok(source.includes("async function ensureActive()"),name+" launcher must be able to enter 3D mode");
  assert.ok(source.includes("await ensureActive()"),name+" library add action must activate the board before inserting the saved model");
+ assert.ok(source.includes("bridge.entities?.()?.find")||source.includes("b.entities?.()?.find"),name+" launcher must detect an already-open character");
+ assert.ok(source.includes("existing:true"),name+" launcher must select an existing character instead of duplicating it");
 }
 for(const script of ["d16zr-rabbit-character.js","d16zs-fox-character.js","d17sa-snake-character.js","d17tb-character-textures.js"]){
  assert.ok(boardIndex.includes(script),script+" must be loaded by the Liitutaulu page");
