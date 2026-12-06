@@ -146,3 +146,62 @@ export function restorePupuRuntimePacket(storage, validate) {
   }
   return { ok: true, bytes: backup.length, key: PUPU_RUNTIME_PACKET_KEY };
 }
+
+export function buildPupuBodyFromLibraryParts(parts) {
+  if (!Array.isArray(parts) || parts.length < 30 || parts.length > 120) {
+    throw new Error("pupu-library-part-count-invalid");
+  }
+  const axes = [[0,1],[0,2],[1,2]], segments = 16;
+  const surfaceParts = parts.map((part, index) => {
+    const frame = { center: part?.center, radii: part?.radii, basis: part?.basis };
+    if (!Array.isArray(frame.center) || frame.center.length !== 3 || !frame.center.every(Number.isFinite) ||
+        !Array.isArray(frame.radii) || frame.radii.length !== 3 || !frame.radii.every(v => Number.isFinite(v) && v > 0) ||
+        !Array.isArray(frame.basis) || frame.basis.length !== 3 ||
+        frame.basis.some(axis => !Array.isArray(axis) || axis.length !== 3 || !axis.every(Number.isFinite))) {
+      throw new Error("pupu-library-frame-invalid:" + index);
+    }
+    const points = [], edges = [];
+    for (const [u, v] of axes) {
+      const start = points.length;
+      for (let i = 0; i < segments; i++) {
+        const angle = i * Math.PI * 2 / segments;
+        const p = [0,1,2].map(axis => frame.center[axis] +
+          frame.basis[u][axis] * frame.radii[u] * Math.cos(angle) +
+          frame.basis[v][axis] * frame.radii[v] * Math.sin(angle));
+        points.push(p);
+        edges.push([start + i, start + (i + 1) % segments]);
+      }
+    }
+    const source = part.sourceStroke || {};
+    const material = String(part.material || source.material || "rabbit-fur");
+    const label = String(source.name || part.name || "").toLowerCase();
+    const pupuMaterial = material === "rabbit-fur" ? "fur" :
+      material === "rabbit-cream" || material === "rabbit-white" ? "furLight" :
+      material === "rabbit-pink" ? (/nena|nose/.test(label) ? "nose" : "inner-ear") :
+      material === "rabbit-dark" ? "eye" : "fur";
+    return {
+      plane: 1, shape: "sphere", name: part.name || source.name || "Pupun osa " + (index + 1),
+      color: part.color || source.color || "#e8dcc8", points, edges,
+      pupuBody03: 1, pupuSkinBone: null, pupuMaterial,
+      pupuTextureFrame: frame,
+      metadata: { role: "pupu-library-surface", editableXYZ: true, material: pupuMaterial,
+        sourceId: source.sourceId || part.sourceCharacterId || null }
+    };
+  });
+  if (!surfaceParts.some(part => part.pupuMaterial === "fur")) throw new Error("pupu-library-core-fur-missing");
+  return { version: "PUPU-LIBRARY-ADAPTER-01", surfaceParts };
+}
+
+export function buildPupuTextureMaterialsFromLibraryParts(baseMaterials, parts) {
+  const materials = { ...(baseMaterials || {}) };
+  const colorFor = material => parts?.find(part => part.material === material && /^#[0-9a-f]{6}$/i.test(part.color || ""))?.color;
+  const fur = colorFor("rabbit-fur"), cream = colorFor("rabbit-cream") || colorFor("rabbit-white");
+  const pink = colorFor("rabbit-pink"), dark = colorFor("rabbit-dark");
+  if (materials.fur && fur) materials.fur = { ...materials.fur, base: fur };
+  if (materials.furLight && cream) materials.furLight = { ...materials.furLight, base: cream };
+  else if (materials.fur && cream) materials.furLight = { ...materials.fur, base: cream };
+  if (materials["inner-ear"] && pink) materials["inner-ear"] = { ...materials["inner-ear"], base: pink };
+  if (materials.nose && pink) materials.nose = { ...materials.nose, base: pink };
+  if (materials.eye && dark) materials.eye = { ...materials.eye, base: dark };
+  return materials;
+}
