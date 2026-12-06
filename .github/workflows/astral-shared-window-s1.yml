@@ -24,3 +24,4 @@ jobs:
       - run: node --test games/astral-chase/astral-window-core.test.mjs reactor-source/astral-window-controller.test.mjs
       - run: node --check reactor-source/recovered/astral-window-controller.mjs
       - run: node --check reactor-source/qa-final.cjs
+      - run: cd reactor-source && node qa-final.cjs
