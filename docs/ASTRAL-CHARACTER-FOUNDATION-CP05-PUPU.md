@@ -88,3 +88,11 @@ Status: **SOURCE-DRIVEN CANDIDATE GENERATED AND CONTRACT-VALIDATED — NOT YET A
 - Actual source candidate metrics at 0.07 grid resolution: **6,961 vertices**, **11 mesh parts**, **43 rig joints**, **456 fur strands**, **17 detail-surface groups**, **1,066,624-byte packet**. The candidate passed the CP04 contract.
 - Fur strands are ribbon meshes, not round tubes. Whiskers remain tubular meshes.
 - Remaining acceptance gates are still browser rendering and visual comparison, texture sampling in the game renderer, animation playback, mobile performance and actual Liitutaulu–Pupupeli transfer. No active Pupupeli character was replaced and no production deployment was made.
+
+## CP05c–CP05d — preview and deformation foundation — 2026-12-06
+
+- Added `pupu-candidate-preview.html` to the independent Pupupeli build list. It provides a side-by-side WebGL bind-pose view of the old PUPU-03 source and the shared candidate, with shared orbit/zoom controls. It is an isolated QA page; no production link or active character is changed.
+- Added `deformSharedMeshParts()` to apply caller-supplied combined joint skin matrices to candidate vertices and normals. It returns cloned mesh data and fails closed if any required influence matrix is missing.
+- Added tests for weighted position changes, normal handling, no source mutation and missing-matrix rejection.
+- **Verified:** GitHub Actions run **300**, commit `ebb5609d14118fa944161ec6b71b0d490917e0a5`, passed **44/44 tests**, syntax checks (including the independent build script and preview module), and QA01b asset verification (144/144, no missing or external resources).
+- **Not yet verified:** the preview page has not been opened in a real browser or phone. The deformation helper is not yet connected to PUPU-ANIM-01/22 pose matrices or Pupupeli's GPU renderer. It does not yet prove animated skinning.
