@@ -44,7 +44,11 @@
       return { ok: false, errors: ["dragon-source-modules-unavailable"] };
     }
     try {
-      const scene = window.AstralDragonJoints.exportScene();
+      let scene = window.AstralDragonJoints.exportScene();
+      if (!scene?.ok && scene.errors?.includes("dragon-not-in-scene") && typeof window.astralInsertDragon === "function") {
+        if (!window.astralInsertDragon()) return { ok: false, errors: ["dragon-template-insert-failed"] };
+        scene = window.AstralDragonJoints.exportScene();
+      }
       if (!scene?.ok) return scene || { ok: false, errors: ["dragon-scene-unavailable"] };
       const parts = scene.parts;
       if (!Array.isArray(parts) || parts.length < 50) throw new Error("Aktiivinen lohikäärme ei ole kokonainen.");
@@ -73,7 +77,7 @@
     button.type = "button";
     button.id = BUTTON_ID;
     button.textContent = "Vie lohikäärme hahmokirjastoon";
-    button.title = "Vie Liitutaulun koko lohikäärmemalli Pupupelin yhteiseen hahmokirjastoon";
+    button.title = "Tallenna aktiivinen lohikäärme. Jos sitä ei vielä ole taululla, lisää ensin kokonainen mallipohja."
     button.style.cssText = "display:block;max-width:100%;margin:7px 0;padding:8px 11px;border:1px solid #6fae9a;border-radius:9px;background:#174d42;color:#fff;font:700 12px system-ui;white-space:normal";
     button.addEventListener("click", async () => {
       button.disabled = true;
