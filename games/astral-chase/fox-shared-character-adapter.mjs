@@ -141,6 +141,6 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
     source:{project:"liitutaulu",modelId:"astral-fox-01",version:sourcePacket.version,checksum:sourceChecksum(sourcePacket)}
   };
   const validation=validateSharedCharacterPacket(packet);
-  if(!validation.ok)throw new TypeError("fox-shared-packet-invalid:"+validation.errors.join(",")+";bytes="+validation.bytes);
+  if(!validation.ok)throw new TypeError("fox-shared-packet-invalid:"+validation.errors.join(","));
   return {packet,validation,sourceAudit,meshBuild:generated.meshBuild,animationReady:true,animationDataReady:true,runtimeAnimationReady:false,bindPoseReady:true};
 }
