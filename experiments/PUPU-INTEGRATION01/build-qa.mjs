@@ -18,7 +18,10 @@ const required = [
   'dist/pupupeli/pupu-candidate-preview.html',
   'dist/games/astral-chase/pupu-shared-mesh-candidate.mjs',
   'dist/games/astral-chase/pupu-shared-mesh-runtime.mjs',
-  'dist/games/astral-chase/shared-character-contract.mjs'
+  'dist/games/astral-chase/shared-character-contract.mjs',
+  'dist/games/astral-chase/shared-character-animation-bridge.mjs',
+  'dist/games/astral-chase/pupu-shared-animation-adapter.mjs',
+  'dist/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'
 ];
 for (const file of required) {
   if (!fs.existsSync(file) || fs.statSync(file).size < 100) {
@@ -28,6 +31,9 @@ for (const file of required) {
 const preview = fs.readFileSync('dist/pupupeli/pupu-candidate-preview.html', 'utf8');
 const game = fs.readFileSync('dist/pupupeli/game.js', 'utf8');
 if (!game.includes('uploadPupuRuntimeMeshes') || !game.includes('updatePupuRuntimeMeshes')) throw new Error('Live Pupupeli shared mesh runtime was not built');
+for (const module of ['shared-character-animation-bridge.mjs','pupu-shared-animation-adapter.mjs','pupupeli-reactor-coordinate-map.mjs']) if (!game.includes('/games/astral-chase/' + module)) throw new Error('Pupupeli shared renderer module missing: ' + module);
+const gameHtml = fs.readFileSync('dist/pupupeli/index.html', 'utf8');
+if (!gameHtml.includes('data-astral-reactor-renderer') || !gameHtml.includes('/reaktori/?astralEmbedded=PUPUPELI')) throw new Error('Original reactor renderer iframe host missing');
 const editor = fs.readFileSync('dist/liitutaulu/d16zr-rabbit-character.js', 'utf8');
 if (!editor.includes('writePupuRuntimePacket') || !editor.includes('Päivitä pelin yhteinen 3D-malli')) throw new Error('Liitutaulu shared Pupu mesh publishing control missing');
 for (const relative of [
