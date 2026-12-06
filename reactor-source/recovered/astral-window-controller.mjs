@@ -1,6 +1,7 @@
 import {
   createAstralWindowState, restoreAstralWindowLayout, saveAstralWindowLayout,
-  setAstralWindowRect, openAstralWindow, closeAstralWindow
+  setAstralWindowRect, openAstralWindow, closeAstralWindow,
+  dockAstralWindow, maximizeAstralWindow
 } from '/games/astral-chase/astral-window-core.mjs';
 
 (() => {
@@ -29,16 +30,24 @@ import {
     const r = state.rect;
     root.style.position = 'absolute';
     root.style.inset = 'auto';
-    root.style.left = Math.round(r.x) + 'px';
-    root.style.top = Math.round(r.y) + 'px';
-    root.style.right = 'auto';
-    root.style.bottom = 'auto';
-    root.style.width = Math.max(260, Math.min(r.width, v.width - 12)) + 'px';
-    root.style.height = Math.max(190, Math.min(r.height, v.height - 12)) + 'px';
-    root.style.maxWidth = 'calc(100% - 12px)';
-    root.style.maxHeight = 'calc(100% - 12px)';
+    root.style.maxWidth = '100%';
+    root.style.maxHeight = '100%';
     root.style.boxSizing = 'border-box';
     root.style.overflow = 'visible';
+    if (state.mode === 'maximized') {
+      Object.assign(root.style,{left:'0px',top:'0px',right:'auto',bottom:'auto',width:v.width+'px',height:v.height+'px'});
+    } else if (state.mode === 'docked' && state.dock === 'left') {
+      Object.assign(root.style,{left:'0px',top:'0px',right:'auto',bottom:'auto',width:Math.min(440,v.width*.42)+'px',height:v.height+'px'});
+    } else if (state.mode === 'docked' && state.dock === 'right') {
+      Object.assign(root.style,{left:'auto',top:'0px',right:'0px',bottom:'auto',width:Math.min(440,v.width*.42)+'px',height:v.height+'px'});
+    } else if (state.mode === 'docked' && state.dock === 'bottom') {
+      Object.assign(root.style,{left:'0px',top:'auto',right:'0px',bottom:'0px',width:v.width+'px',height:Math.min(320,v.height*.42)+'px'});
+    } else {
+      Object.assign(root.style,{left:Math.round(r.x)+'px',top:Math.round(r.y)+'px',right:'auto',bottom:'auto',
+        width:Math.max(260,Math.min(r.width,v.width-12))+'px',
+        height:Math.max(190,Math.min(r.height,v.height-12))+'px'});
+    }
+    if (resizeHandle) resizeHandle.hidden = state.mode !== 'floating';
     root.dataset.astralWindowMode = state.mode;
     root.dataset.astralWindowOpen = String(state.open);
   }
@@ -62,6 +71,34 @@ import {
         e.stopPropagation();
       }, { passive: true });
     }
+    const maxButton = document.createElement('button');
+    maxButton.type = 'button';
+    maxButton.id = 'astral-window-maximize';
+    maxButton.textContent = 'Suurenna';
+    maxButton.setAttribute('aria-label','Suurenna tai palauta huoltoikkuna');
+    maxButton.style.cssText = 'min-height:40px;border:1px solid #9bd9bc;background:#15556b;border-radius:7px;padding:7px 10px;color:white;font:600 12px system-ui;';
+    maxButton.addEventListener('click', () => {
+      state = state.mode === 'maximized' ? setAstralWindowRect(state,state.rect,viewport()) : maximizeAstralWindow(state);
+      maxButton.textContent = state.mode === 'maximized' ? 'Palauta koko' : 'Suurenna';
+      apply(); persist();
+    });
+    const dockSelect = document.createElement('select');
+    dockSelect.id = 'astral-window-dock';
+    dockSelect.setAttribute('aria-label','Huoltoikkunan sijoitus');
+    dockSelect.style.cssText = 'min-height:40px;max-width:132px;border:1px solid #9bd9bc;background:#15556b;border-radius:7px;padding:6px;color:white;font:600 12px system-ui;';
+    for (const [value,label] of [['floating','Kelluva'],['left','Vasen reuna'],['right','Oikea reuna'],['bottom','Alareuna']]) {
+      const option=document.createElement('option');option.value=value;option.textContent=label;dockSelect.append(option);
+    }
+    dockSelect.value = state.mode === 'docked' ? state.dock : 'floating';
+    dockSelect.addEventListener('change', () => {
+      state = dockSelect.value === 'floating'
+        ? setAstralWindowRect(state,state.rect,viewport())
+        : dockAstralWindow(state,dockSelect.value);
+      maxButton.textContent = state.mode === 'maximized' ? 'Palauta koko' : 'Suurenna';
+      apply(); persist();
+    });
+    header.insertBefore(dockSelect, $('cp209-close'));
+    header.insertBefore(maxButton, $('cp209-close'));
     const close = $('cp209-close');
     close?.addEventListener('click', () => {
       state = closeAstralWindow(state);
@@ -80,6 +117,7 @@ import {
     resizeHandle.addEventListener('pointerdown', e => e.stopPropagation());
     const status = window.AstralCP209Maintenance?.getStatus?.();
     if (status?.active) state = openAstralWindow(state);
+    maxButton.textContent = state.mode === 'maximized' ? 'Palauta koko' : 'Suurenna';
     apply();
     return true;
   }
