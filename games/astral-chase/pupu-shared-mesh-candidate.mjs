@@ -111,13 +111,14 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
   ]);group.skinWeights.push(nearestBones(p,bones,children));
   cache.set(cacheKey,idx);return idx;
  };
- const addTriangle=(ids,positions,vals,gridIds)=>{
-  const center=mul(ids.map(i=>positions[i]).reduce(add,[0,0,0]),1/3);
+ const addTriangle=(edges,positions,vals,gridIds)=>{
+  const points=edges.map(([a,b])=>{const t=clamp(vals[a]/(vals[a]-vals[b]),0,1);return add(positions[a],mul(sub(positions[b],positions[a]),t));});
+  const center=mul(points.reduce(add,[0,0,0]),1/3);
   const nearest=shapes.map(s=>({s,distance:Math.abs((norm(s.basis.map((axis,i)=>dot(sub(center,s.center),axis)/s.radii[i]))-1)*s.minRadius)})).sort((a,b)=>a.distance-b.distance)[0].s;
   const material=materials.find(m=>m.key===nearest.part.pupuMaterial)?.material;
   if(!material)throw Error("pupu-unknown-material");
   let g=groups.get(material.id);if(!g){g={id:"pupu-core-"+material.id,materialId:material.id,vertices:[],normals:[],uvs:[],triangles:[],skinWeights:[]};groups.set(material.id,g);}
-  let tri=ids.map(i=>edgeVertex(gridIds[i[0]],gridIds[i[1]],positions[i[0]],positions[i[1]],vals[i[0]],vals[i[1]],g));
+  let tri=edges.map(([a,b])=>edgeVertex(gridIds[a],gridIds[b],positions[a],positions[b],vals[a],vals[b],g));
   const a=g.vertices[tri[0]],b=g.vertices[tri[1]],c=g.vertices[tri[2]],normal=gradient(center);
   if(dot(cross(sub(b,a),sub(c,a)),normal)<0)tri=[tri[0],tri[2],tri[1]];
   if(new Set(tri).size===3)g.triangles.push(tri);
@@ -128,13 +129,17 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
   const val=gids.map(i=>values[i]);
   if(val.every(v=>v>=0)||val.every(v=>v<0))continue;
   for(const tet of tetra){
-   const crossings=[];
-   for(const [ea,eb] of tetraEdges){const ia=tet[ea],ib=tet[eb];if((val[ia]<0)!==(val[ib]<0))crossings.push([ia,ib]);}
-   if(crossings.length<3)continue;
-   const triangles=crossings.length===3?[[0,1,2]]:[[0,1,2],[0,2,3]];
-   const local=crossings.map(([a,b])=>[a,b]);
-   const triIndices=local.map(([a,b])=>[a,b]);
-   for(const tri of triangles)addTriangle(tri.map(i=>triIndices[i]),pos,val,gids);
+   const inside=tet.filter(i=>val[i]<0),outside=tet.filter(i=>val[i]>=0);
+   if(!inside.length||!outside.length)continue;
+   if(inside.length===1||outside.length===1){
+    const pivot=inside.length===1?inside[0]:outside[0],others=inside.length===1?outside:inside;
+    addTriangle(others.map(i=>[pivot,i]),pos,val,gids);
+   }else{
+    const [a,b]=inside,[c,d]=outside;
+    const quad=[[a,c],[a,d],[b,d],[b,c]];
+    addTriangle([quad[0],quad[1],quad[2]],pos,val,gids);
+    addTriangle([quad[0],quad[2],quad[3]],pos,val,gids);
+   }
   }
  }
  return [...groups.values()].filter(g=>g.triangles.length).map(g=>({
