@@ -582,3 +582,17 @@ G1:n jälkeen tehty rakennuspolun ja iframe-/lisäpiirtorajapinnan tarkempi tark
 - Selain-/puhelin-QA: tekemättä. Tuotanto: muuttamaton.
 
 Tämä tarkennus korvaa G1-dokumentin aiemman oletuksen siitä, että renderer pitäisi ensisijaisesti eriyttää sivujen yhteiseksi moduuliksi. Käytetään ensin alkuperäistä moottori-instanssia iframe-hostin kautta, koska se säilyttää myös nykyisen kameran todellisen toteutuksen eikä vaadi rinnakkaista renderer-koodia.
+
+
+## 10. Astralin yhteinen työtilaikkuna – S1 (2026-12-06)
+
+Käyttäjän hyväksymä suunta: mukautuva kelluva/telakoitava ikkuna, yhteinen Astral-alusta ja käyttäjän viimeisimmän asettelun muistaminen. Reaktorin huoltoikkunan avauksen ja sulkemisen tulee olla yhtä helppoa kuin Liitutaulun Pupun 2D/3D-näkymän vaihto: yksi selkeä avauspainike, yksi sulkemispainike ja nopea paluu kammioon. Sulkeminen piilottaa ikkunan mutta ei nollaa huollon valittua osaa tai keskeneräistä työtä.
+
+- **S1 valmis lähdekooditasolla:** lisätty `games/astral-chase/astral-window-core.mjs`, joka hallitsee ikkunan avointa/suljettua tilaa, kelluvaa/telakoitua/suurennettua tilaa, sijaintia, kokoa, läpinäkyvyyttä sekä asettelun tallennusta ja palautusta.
+- Asettelu palautetaan suljettuna, jotta huoltoikkuna ei peitä reaktorikammion avautuessa.
+- Sisältötila, reaktorin laskenta, geometria, huolto-osan tallennus ja WebGL-kamera pysyvät ikkunaytimen ulkopuolella.
+- Testit: `games/astral-chase/astral-window-core.test.mjs`; erillinen GitHub Actions -työnkulku `.github/workflows/astral-shared-window-s1.yml`.
+- **CI-vahvistus:** GitHub Actions run 1 / workflow 443061637, commit `882fc737bc171d290195001f34b0c1aad8e372be`: syntaksitarkistus ja S1-yksikkötestit läpäisivät.
+- **Tärkeä nykytilan havainto:** reaktorin alkuperäisessä käyttöliittymässä on jo CP209:n 3D-huoltoikkuna, Sulje ikkuna -painike ja CP210:n huoltopaikan uudelleenavauspainike. S1 ei korvaa niitä. Seuraava vaihe sovittaa yhteisen tilaytimen olemassa olevaan ikkunaan ja varmistaa, että avaaminen/sulkeminen ei nollaa CP209-huoltotilaa.
+- **Avoinna:** yhteisen tilaytimen DOM-/kosketuskytkentä, ikkunan siirto ja koonmuutos, puhelimen mukautuminen, asettelun tallennus käyttöliittymästä sekä Liitutaulun nykyisen näkymänvaihtoikkunan tarkka yhteiskäyttö.
+- Ei vielä selain-/laite-QA:ta eikä tuotantomuutoksia. Ei mergeä, alias-promootiota tai julkaisua.
