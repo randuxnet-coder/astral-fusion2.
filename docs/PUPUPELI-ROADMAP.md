@@ -26,6 +26,18 @@ Kykykuvauksen tulee sisältää vähintään liikkumistavat, nopeusrajat, kään
 
 Nykyiset hahmot: Pupu, Kettu ja Käärme. Lohikäärme tuodaan seuraavaksi kokonaisena Liitutaulun yhteisestä hahmomallista. Taikuri ja Avustaja ovat myöhempiä yhteisen rajapinnan käyttäjiä.
 
+## 2.1 Liike- ja animaatiomoduulien uudelleenkäyttö myöhemmin
+
+Liitutaulussa jo olevat lohikäärmeen lento-, kävely-, nivel-, taitto- ja laskeutumismoduulit kannattaa auditoida myöhemmin myös yhteisen hahmoanimaation näkökulmasta. Niistä voidaan mahdollisuuksien mukaan erottaa uudelleenkäytettäviä, hahmosta riippumattomia osia (esimerkiksi liikeratojen näytteistys, nivelketjujen käsittely, liikkeen tilakoneet ja laskeutumisen tarkistukset) muidenkin hahmojen käyttöön.
+
+Tämä ei kuitenkaan laajenna ensimmäisen vaiheen tehtävää eikä saa viivästyttää lohikäärmeen tuontia. Työjärjestys on ehdoton:
+
+1. Tuo lohikäärme ensin kokonaisena Pupupeliin ja yhteiseen hahmokirjastoon.
+2. Varmista mallin geometrian, materiaalien, tekstuurien, luurangon, nivelten ja tunnisteiden eheys.
+3. Vasta tämän jälkeen arvioi, mitkä olemassa olevista liike- ja animaatiomoduuleista voidaan irrottaa yleiskäyttöisiksi ja jakaa muiden hahmojen kanssa.
+
+Yhteisiä moduuleja ei saa ottaa käyttöön muilla hahmoilla ennen kuin niiden rajapinnat, riippuvuudet ja vaikutukset nykyisiin hahmoihin on testattu. Hahmokohtaiset kyvyt ja liikkeen luonne säilyvät kykykuvauksissa ja sovittimissa. Liikkeen visuaalinen viimeistely pysyy tämänhetkisen toteutusvaiheen ulkopuolella.
+
 ## 3. Käyttäjän valittavat ohjaustavat
 
 ### 3.1 Kohdepisteohjaus
