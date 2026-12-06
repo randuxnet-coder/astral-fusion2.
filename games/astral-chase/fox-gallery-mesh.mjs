@@ -55,14 +55,14 @@ function buildEllipsoidSurface(points, options={}) {
     if(lat>0)triangles.push([a,c,b]);
     if(lat<latitudes-1)triangles.push([b,c,d]);
   }
-  return {vertices,normals,uvs,triangles,topology:"ellipsoid-surface-from-edited-xyz",sourcePointCount:points.length};
+  return {vertices,normals,uvs,triangles,frame:{center:center.slice(),axes:axes.map(axis=>axis.slice()),radii:radii.slice()},topology:"ellipsoid-surface-from-edited-xyz",sourcePointCount:points.length};
 }
 
 export function triangulateFoxLibraryPacket(packet, options={}) {
   if(!packet||typeof packet!=="object"||!Array.isArray(packet.strokes)||!packet.strokes.length)throw new TypeError("fox-library-packet-invalid");
   const strokes=packet.strokes.map((part,index)=>{
     const surface=buildEllipsoidSurface(part?.points,options);
-    return {...part,triangles:surface.triangles,surfaceVertices:surface.vertices,normals:surface.normals,uvs:surface.uvs,surfaceTopology:surface.topology,surfaceSourcePointCount:surface.sourcePointCount};
+    return {...part,triangles:surface.triangles,surfaceVertices:surface.vertices,normals:surface.normals,uvs:surface.uvs,surfaceFrame:surface.frame,surfaceTopology:surface.topology,surfaceSourcePointCount:surface.sourcePointCount};
   });
   return {...packet,strokes,meshBuild:{schema:"astral.fox.surface.v1",source:"edited-xyz-guide-rings",parts:strokes.length,triangleParts:strokes.length,vertexCount:strokes.reduce((n,p)=>n+p.surfaceVertices.length,0),triangleCount:strokes.reduce((n,p)=>n+p.triangles.length,0)}};
 }
