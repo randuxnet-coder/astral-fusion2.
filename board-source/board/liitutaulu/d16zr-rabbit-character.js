@@ -73,6 +73,15 @@ async function publishSharedMesh(){
   return{ok:true,validation:result.validation,saved};
  }catch(error){note('Yhteistä 3D-mallia ei päivitetty: '+String(error?.message||error)+'. Aiempi paketti säilyi.','Shared 3D model was not updated: '+String(error?.message||error)+'. Previous packet was preserved.',true);return{ok:false,reason:String(error?.message||error)};}
 }
+async function restoreSharedMesh(){
+ try{
+  const [runtime,contract]=await Promise.all([import('/games/astral-chase/pupu-shared-mesh-runtime.mjs'),import('/games/astral-chase/shared-character-contract.mjs')]);
+  const restored=runtime.restorePupuRuntimePacket(localStorage,contract.validateSharedCharacterPacket);
+  if(!restored.ok){note('Edellistä yhteistä pelimallia ei ole palautettavissa.','No previous shared game model is available to restore.',true);return restored;}
+  note('Edellinen yhteinen pelimalli palautettiin. Avoinna oleva Pupupeli vastaanottaa version tallennustapahtumasta.','Previous shared game model restored. An open Pupupeli receives the version through the storage event.');
+  return restored;
+ }catch(error){note('Palautus epäonnistui: '+String(error?.message||error),'Rollback failed: '+String(error?.message||error),true);return{ok:false,reason:String(error?.message||error)};}
+}
 function install(){
  if(panel)return true;const quick=document.getElementById('astral-d16z-model-quick');if(!quick)return false;
  panel=document.createElement('details');panel.id='astral-d16zr-rabbit-library';panel.style.cssText='border-top:1px solid #718477;margin-top:8px;padding:7px 0';
@@ -107,8 +116,9 @@ function install(){
  const add=document.createElement('button');add.type='button';add.textContent=tr('Lisää pupu työpöydälle','Add rabbit to desk');add.addEventListener('click',addRabbit);
  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna ja päivitä pupupeliin','Save and update rabbit game');saveButton.addEventListener('click',saveSelected);
  const meshButton=document.createElement('button');meshButton.type='button';meshButton.textContent=tr('Päivitä pelin yhteinen 3D-malli','Update shared game 3D model');meshButton.addEventListener('click',publishSharedMesh);
+ const restoreButton=document.createElement('button');restoreButton.type='button';restoreButton.textContent=tr('Palauta edellinen pelimalli','Restore previous game model');restoreButton.addEventListener('click',restoreSharedMesh);
  const previewButton=document.createElement('button');previewButton.type='button';previewButton.textContent=tr('Avaa mesh-vertailu','Open mesh comparison');previewButton.addEventListener('click',()=>{const tab=window.open('/pupupeli/pupu-candidate-preview.html','_blank');if(!tab)note('Salli uusi välilehti vertailun avaamiseksi.','Allow a new tab to open the comparison.',true);});
- row.append(add,saveButton,meshButton,previewButton);panel.append(editBox,meshInfo,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
+ row.append(add,saveButton,meshButton,restoreButton,previewButton);panel.append(editBox,meshInfo,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
  const existing=read();note(existing?'Hahmokirjastossa on tallennettu pupumalli.':'Pupumalli lisätään hahmokirjastoon ensimmäisellä käyttökerralla.','A rabbit model is saved in the character library.');quick.append(panel);return true;
 }
 function boot(){install();if(!panel){const observer=new MutationObserver(()=>{if(install())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true});}}
