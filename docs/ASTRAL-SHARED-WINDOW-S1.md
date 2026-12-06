@@ -45,6 +45,9 @@ Lähdekoodin yksikkötestit eivät korvaa selain- tai laite-QA:ta.
 
 - **CI-vahvistus S2-kytkennälle:** GitHub Actions run 3 (`47661234399`), commit `1972fc77f3b25fcfa2cc3ed892d667cae1915b32`: yhteisen ytimen testit, CP209-kontrollerin testit, moduulien syntaksitarkistukset sekä `reactor-source/qa-final.cjs` -rakennusketju läpäisivät.
 
+
+- **Toistettu CI-vahvistus:** GitHub Actions run 4 (`47661315285`), commit `ab6356699606f80a0c0ffd0ee4a168401e850bd6`: kaikki vaiheet onnistuivat, mukaan lukien täysi `qa-final.cjs`-rakennusketju.
+
 ### S2:n tämänhetkiset rajat
 
 - Ei vielä selain- tai puhelintestausta. Erityisesti kosketusalueiden erottelu on vahvistettava oikeassa selaimessa.
