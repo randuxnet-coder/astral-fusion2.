@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDragonCharacterPacket, validateDragonCharacterPacket, toDragonMeshParts } from "./dragon-character-package.mjs";
+import { createDragonCharacterPacket, validateDragonCharacterPacket, toDragonMeshParts, saveDragonCharacterPacket, readDragonCharacterPacket, DRAGON_SCHEMA } from "./dragon-character-package.mjs";
 
 const rawPart = (id, points, faces = [[0,1,2]]) => ({
   sourceId: `dragon-12345678-1234-1234-1234-123456789abc-${id}`,
@@ -33,4 +33,25 @@ test("dragon validator rejects invalid face indices", () => {
   const result = createDragonCharacterPacket(parts,rig);
   assert.equal(result.ok,false);
   assert.ok(result.errors.some(error=>error.endsWith("-faces")));
+});
+
+
+test("dragon packet writes and reads back from the shared library key", () => {
+  const values = new Map();
+  const storage = {
+    getItem:key=>values.has(key)?values.get(key):null,
+    setItem:(key,value)=>values.set(key,value),
+    removeItem:key=>values.delete(key)
+  };
+  const parts = Array.from({length:50},(_,i)=>rawPart(`part${i}`,[[i,0,0],[i+1,0,0],[i,1,0]]));
+  parts.forEach((part,i)=>{ part.sourceId = `dragon-12345678-1234-1234-1234-123456789abc-part${i}`; });
+  const rig = { joints:new Map([["spine",{id:"spine",parent:null,axis:[0,1,0],offset:[0,0,0],limit:30}]]),
+    owners:new Map(parts.map((part,i)=>[`part${i}`,"spine"])) };
+  const built = createDragonCharacterPacket(parts,rig);
+  assert.equal(built.ok,true);
+  const saved = saveDragonCharacterPacket(storage,built.packet);
+  assert.equal(saved.ok,true);
+  assert.equal(saved.verified,true);
+  assert.equal(values.has(DRAGON_SCHEMA),true);
+  assert.equal(readDragonCharacterPacket(storage).ok,true);
 });
