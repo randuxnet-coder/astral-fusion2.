@@ -16,7 +16,7 @@ execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
 const reactorManifest=JSON.parse(fs.readFileSync('reactor-source/manifest.json','utf8'));
 const reactorParts=reactorManifest.chunks.map(chunk=>{
  const data=fs.readFileSync(path.join('reactor-source',chunk.file));
- const blobHash=crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+data.length+'\\0'),data])).digest('hex');
+ const blobHash=crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+data.length+'\0'),data])).digest('hex');
  assert.equal(blobHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
  assert.equal(data.length,chunk.size,'Reactor source chunk size mismatch: '+chunk.file);
  return data;
@@ -25,7 +25,7 @@ const reactorSource=Buffer.concat(reactorParts);
 assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
 assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
 const reactorHtml=reactorSource.toString('utf8');
-const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\\s\\S]*?)<\\/script>/);
+const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
 assert.ok(reactorScript,'Original reactor renderer script missing');
 const reactorCheck='dist/qa-reactor-renderer-check.js';
 fs.writeFileSync(reactorCheck,reactorScript[1]);
