@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = file => fs.readFileSync(file, 'utf8');
+const build = read('experiments/PUPU-INTEGRATION01/publish.mjs');
+const board = read('board-source/board/liitutaulu/index.html');
+const game = read('board-source/board/pupupeli/game.js');
+const gameHtml = read('board-source/board/pupupeli/index.html');
+
+test('independent Pupupeli build includes both dragon runtime modules', () => {
+  for (const file of [
+    'games/astral-chase/dragon-character-package.mjs',
+    'games/astral-chase/dragon-mesh-renderer.mjs'
+  ]) {
+    assert.ok(build.includes("'" + file + "'"), 'build copy list missing ' + file);
+    assert.ok(fs.existsSync(file), 'source module missing ' + file);
+    assert.match(game, new RegExp(file.split('/').pop().replaceAll('.', '\\\\.') + "'"));
+  }
+});
+
+test('Liitutaulu build includes the dragon editor and export scripts', () => {
+  for (const file of ['dragon-joints.js', 'dragon-character-export.js', 'd17tc-character-handoff.js']) {
+    assert.ok(build.includes("'liitutaulu/" + file + "'"), 'build copy list missing ' + file);
+    assert.ok(board.includes('./' + file), 'Liitutaulu HTML does not load ' + file);
+    assert.ok(fs.existsSync('board-source/board/liitutaulu/' + file), 'source missing ' + file);
+  }
+});
+
+test('Pupupeli declares a dragon choice and consumes the native mesh package', () => {
+  assert.match(gameHtml, /data-character="dragon"/);
+  assert.match(game, /toDragonMeshParts/);
+  assert.match(game, /buildDragonMeshBuffers/);
+});
