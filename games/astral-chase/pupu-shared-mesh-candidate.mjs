@@ -80,7 +80,7 @@ function quatFromY(direction){
  const d=unit(direction),dotY=clamp(d[1],-1,1);
  if(dotY>1-1e-8)return[0,0,0,1];
  if(dotY< -1+1e-8)return[1,0,0,0];
- const axis=unit([-d[2],0,d[0]]),s=Math.sqrt((1+dotY)*2);
+ const axis=unit([d[2],0,-d[0]]),s=Math.sqrt((1+dotY)*2);
  return[axis[0]*s/2,axis[1]*s/2,axis[2]*s/2,s/2];
 }
 function matrixFromInversePose(q,position){
@@ -89,9 +89,9 @@ function matrixFromInversePose(q,position){
  const ty=-(2*(x*y+z*w)*position[0]+(1-2*(x*x+z*z))*position[1]+2*(y*z-x*w)*position[2]);
  const tz=-(2*(x*z-y*w)*position[0]+2*(y*z+x*w)*position[1]+(1-2*(x*x+y*y))*position[2]);
  return[
-  1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),0,
-  2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),0,
-  2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y),0,
+  1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,
+  2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,
+  2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,
   tx,ty,tz,1
  ];
 }
