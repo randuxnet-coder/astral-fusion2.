@@ -107,3 +107,15 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 
 - CI-vahvistus CP06d-B: GitHub Actions run 463 läpäisi 92/92 testiä, syntaksitarkistukset ja integroidun QA-koonnin. Resurssitarkistus: 145/145, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. QA-koonti ei julkaissut tuotantoon.
 - Rajaus: nykyinen pintageneraattori sovittaa jokaisen lähdeosien XYZ-pistejoukon ellipsoidipinnaksi ja kolmioi sen. Se säilyttää muokattavan lähteen, mutta ei vielä muodosta koko ketusta yhtä anatomisesti jatkuvaa, saumattomasti suljettua pintaa. Se ei myöskään vielä tuota yhteisen sopimuksen rig-painotettua mesh-pakettia eikä aktivoi Kettua Pupupelissä.
+
+
+### CP06d-C – Kettu yhteisen hahmosopimuksen ehdokaspaketti – 2026-12-06
+
+- Lisätty `fox-shared-character-adapter.mjs`, joka muuntaa Liitutaulun tallennetun Kettu-kirjaston yhteisen `astral.character.shared.v1`-sopimuksen mukaiseksi ehdokaspaketiksi.
+- Sovitin rakentaa pintaverkot aina uudelleen tallennetuista XYZ-pisteistä; vanhaa generoituja pintatietoja ei käytetä lähteenä. Lähteen pisteet, reunat, osatunnisteet, nivel-/vanhempisidokset ja materiaalit säilyvät myös `editableSource`-osassa.
+- Paketti sisältää validoitavat kolmioverkot, normaalit, UV:t, materiaalit, luurankohierarkian, kullekin verteksille normalisoidut 1–2 nivelvaikutusta, bind-matriisit sekä lähdeversion tarkisteen. Liitutaulun tallennetun XYZ-muutoksen vaikutus uuteen peligeometriaan tarkistetaan testissä.
+- Animaatiokanavia ei ole vielä sidottu: Ketun nykyinen rig on tilapohjainen/proseduraalinen, eikä adapteri väitä sitä valmiiksi yhteiseksi animaatioklipiksi. Paketin `animationReady` on epätosi ja `animationBindings` tyhjä. Tämä on hyväksyntäportti, ei ohitettava huomautus.
+- Pintaverkko on edelleen osakohtainen ellipsoidipohjainen pinta, ei yksi saumaton koko Ketun anatominen pinta. Nykyiset bind-matriisit käyttävät osakeskipisteisiin perustuvaa siirtosidontaa; nivelen todelliset kiertoakselit ja animaatiokanavat vaativat seuraavan tarkennuksen ennen hyväksyntää.
+- Paketti validoidaan yhteistä sopimusta vasten ja sen 1,5 MB:n kokoraja tarkistetaan. Se ei rekisteröidy automaattisesti, sitä ei hyväksytä eikä se muuta Pupupelin aktiivista Kettua.
+- Adapteri ja testit lisätty itsenäiseen QA-koontiin ja GitHub Actions -putkeen. Selain-/puhelinvisuaalinen QA ja tuotantojulkaisu ovat edelleen tekemättä.
+- Seuraava CP06d-D: tarkenna Ketun luurangon todelliset bind-asennot ja proseduraalisten liikkeiden animaatiosidokset; tutki anatomisesti jatkuvan pinnan muodostus. Rekisteröinti ehdokkaaksi vasta näiden ehtojen ja yhteensopivuustestien jälkeen.
