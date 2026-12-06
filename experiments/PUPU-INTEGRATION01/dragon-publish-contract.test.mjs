@@ -210,6 +210,6 @@ test('Fox procedural animation sampler is included in independent builds',()=>{
   assert.ok(fs.existsSync(file));
   assert.match(foxSharedAdapter,/animationClips:animation\.clips/);
   assert.match(foxSharedAdapter,/animationBindings:animation\.bindings/);
-  assert.match(foxAnimation,/fox-walk/);
-  assert.match(foxAnimation,/fox-run/);
+  assert.match(foxAnimation,/id:\"fox-\"\+mode/);
+  assert.match(foxAnimation,/locomotion=\[\"idle\",\"walk\",\"trot\",\"run\"\]/);
 });
