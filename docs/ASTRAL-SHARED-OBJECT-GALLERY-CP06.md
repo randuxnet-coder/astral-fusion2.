@@ -83,3 +83,24 @@ Only one checkpoint is active at a time. Each checkpoint has a narrow deliverabl
 - **Tämä tarkastuspiste ei vielä rekisteröi Kettua.** Se tekee näkyväksi todellisen esteen eikä ohita sitä nimeämällä rengasviivoja meshiksi.
 - **Seuraava CP06d-B:** tuota Kettu-osista oikeat kolmioidut pintaverkot säilyttäen osien XYZ-muokkaukset, materiaalit ja luusiteet. Lisää vertailu- ja eheystestit; rekisteröi ehdokkaana vasta kun kaikki osat läpäisevät kolmioverkon tarkistuksen.
 - Ei selain-/puhelin-QA:ta eikä tuotantojulkaisua tässä vaiheessa.
+
+
+## Yhteinen laatuehto kaikille hahmoille ja objekteille — vahvistettu 2026-12-06
+
+Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, Lohikäärme, Taikuri, Avustaja, UFO, Hai, Haiallas sekä myöhemmin lisättävät objektit.
+
+- Muokattava lähdegeometria, XYZ-koordinaatit, osat, tunnisteet, materiaalit, tekstuurit, nivel-/rig-sidokset ja objektin omat ominaisuudet säilytetään.
+- Pelkkä pistejoukko, rengasviiva, ellipsoidikuvaus tai kapseli ei kelpaa lopulliseksi meshiksi. Mallista on muodostettava oikea kolmioitu pintageometria, jonka indeksit, normaalit, UV:t ja materiaaliviitteet voidaan validoida.
+- Elävillä hahmoilla tarkistetaan lisäksi luuranko, nivelhierarkia, painotukset ja animaatiosidokset. Ajoneuvoilla, kiinteillä objekteilla ja ympäristöillä tarkistetaan niiden omat geometria-, fysiikka-, liike- ja ympäristöominaisuudet; niille ei pakoteta biologista luurankoa.
+- Muunnos ei saa hävittää Liitutaulussa tehtyjä muutoksia. Jokainen lähdeversio sidotaan tarkisteeseen ja yhteensopivuustarkistukseen. Ehdokas ei korvaa hyväksyttyä mallia ennen erillistä hyväksyntää.
+- Jokainen hahmo ja objektityyppi käsitellään omana pienoisvaiheenaan. Yhden mallin onnistuminen ei merkitse muiden mallien hyväksyntää.
+- Automaattitestit, visuaalinen selain-/laitetestaus ja tuotantohyväksyntä ovat erillisiä vaiheita.
+
+## CP06d-B — Kettu: kolmioidun pintageometrian rakentaja
+
+- Lisätty `games/astral-chase/fox-gallery-mesh.mjs`. Se muodostaa jokaisesta muokattavasta XYZ-rengasjoukosta kolmioidun ellipsoidipinnan PCA-pohjaisella suunnan ja mittojen sovituksella.
+- Lähteen `points` ja `edges` säilyvät muuttumattomina. Pintaverkko lisätään erillisinä `surfaceVertices`, `triangles`, `normals` ja `uvs` -kenttinä. Nivel-, vanhempi- ja materiaalitunnisteet säilyvät.
+- Auditointi tarkistaa myös pintaverkon pisteet, kolmioindeksit, normaalit ja UV:t. Pelkkä `triangles`-kentän olemassaolo ei riitä rekisteröintivalmiuteen.
+- Testit tarkistavat jokaisen osan pintaverkon, lähdegeometrian säilymisen, XYZ-muutoksen vaikutuksen uuteen pintaan sekä virheellisen/degeneroituneen lähteen hylkäämisen.
+- Rakentaja on lisätty itsenäisen QA-koonnin tiedostolistaan. Se ei vielä kytke Kettua Pupupelin aktiiviseen renderöijään eikä rekisteröi tai hyväksy mallia.
+- Seuraava vaihe: CI-tulosten perusteella tarkennetaan geometriaa ja rakennetaan Kettu yhteisen hahmosopimuksen rig-/skin-/materiaalimuotoon.
