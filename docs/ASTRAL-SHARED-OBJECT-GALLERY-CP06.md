@@ -2,7 +2,7 @@
 
 Date: 2026-12-06  
 Branch: integration/liitutaulu-pupupeli-bridge01  
-Status: **CP06b IMPLEMENTED — registry and Pupu candidate added; CI validation pending**
+Status: **CP06b PASSED — 78/78 tests; integrated QA build passed**
 
 ## Goal
 
@@ -52,7 +52,8 @@ Only one checkpoint is active at a time. Each checkpoint has a narrow deliverabl
 - Added explicit staging, compatibility-gated approval, approved-version lookup and rollback operations. A candidate is never returned as the approved version; a failed compatibility check leaves the registry unchanged. Rollback changes the approved pointer without deleting either model version.
 - Added guarded persistence helpers for same-origin storage: schema validation, readback verification, previous-registry backup and validated restore. The registry stores references and checksums, not a second copy of the geometry/rig/material payload.
 - Added the first Pupu gallery record as a candidate fixture using stable ID `astral-pupu` and the existing shared Pupu mesh storage reference. It is not marked approved and does not change Pupupeli's active renderer or current saved model.
-- Added registry tests for empty state, Pupu candidate registration, duplicate/non-increasing versions, invalid assets, compatibility-gated approval, non-activation of new candidates, rollback, checksum stability and persistence recovery.
+- Added registry tests for empty state, Pupu candidate registration, duplicate/non-increasing versions, invalid assets, compatibility-gated approval, non-activation of new candidates, rollback, checksum stability and persistence recovery. Also verifies that rollback is refused when only one version has been approved.
 - Added the registry module to the independent Pupupeli build list and added CI syntax/test/build-contract coverage.
+- **Verified:** GitHub Actions push run **420**, commit `d39c1769cbc55acb91ea6dc4428ded717457fbff`: **78/78 tests**, syntax checks, QA01b **145/145** resources, zero missing/external resources, zero build network fetches; integrated QA build passed. No deployment.
 - **Scope boundary:** no live gallery UI, no Pupupeli runtime lookup, no Liitutaulu save-path change, no other character/object registration, and no browser/device QA in this checkpoint.
-- **Next:** CP06b validation in GitHub Actions; after it passes, CP06c will connect only the existing Pupu packet to the registry in a non-activating development path.
+- **Next:** CP06c will connect only the existing Pupu packet to the registry in a non-activating development path.
