@@ -21,9 +21,15 @@ const gameHtml=fs.readFileSync(path.join(out,'pupupeli/index.html'),'utf8');
 const gameJs=fs.readFileSync(path.join(out,'pupupeli/game.js'),'utf8');
 assert.ok(gameHtml.includes('data-character="dragon"'),'Pupupeli dragon selector missing');
 for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
-const home='dist/index.html';let html=fs.readFileSync(home,'utf8');const marker='<!-- PUPU-INTEGRATION01 -->';
-const card='<a class="card" href="/pupupeli/"><span class="card-icon" aria-hidden="true">🐇</span><h3>Pupupeli</h3><p class="desc">Ohjaa pupua, kerää porkkanoita ja tutki rajattua maanalaista kammiota.</p><span class="cta">Avaa pupupeli</span></a>';
-if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
-html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
-fs.writeFileSync(home,html);assert.equal(html.split(marker).length,2);assert.ok(html.includes('href="/pupupeli/"'));assert.ok(fs.existsSync('dist/pupupeli/index.html'));
-console.log('PUPU-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,dragonRuntimeFiles:4,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard:true,tarotSeparate:true,deployment:false}));
+const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false;
+if(qaOnly){
+ assert.ok(fs.existsSync(home),'QA landing page missing');
+}else{
+ let html=fs.readFileSync(home,'utf8');const marker='<!-- PUPU-INTEGRATION01 -->';
+ const card='<a class="card" href="/pupupeli/"><span class="card-icon" aria-hidden="true">🐇</span><h3>Pupupeli</h3><p class="desc">Ohjaa pupua, kerää porkkanoita ja tutki rajattua maanalaista kammiota.</p><span class="cta">Avaa pupupeli</span></a>';
+ if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\\n '+card+'\\n '+html.slice(end);}
+ html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
+ fs.writeFileSync(home,html);assert.equal(html.split(marker).length,2);assert.ok(html.includes('href="/pupupeli/"'));homeCard=true;
+}
+assert.ok(fs.existsSync('dist/pupupeli/index.html'));
+console.log('PUPU-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,dragonRuntimeFiles:4,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,qaOnly,deployment:false}));
