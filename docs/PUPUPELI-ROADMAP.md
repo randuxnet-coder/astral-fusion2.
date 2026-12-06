@@ -1,12 +1,52 @@
 # Pupupeli – ohjausjärjestelmän ja lohikäärmeen tiekartta
 
-Päivitetty: 2026-12-06  
+Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
 Tila: **lohikäärmeen aktiivisen Liitutaulu-mallin vienti, kolmioverkkopiirtäjä ja Pupupelin hahmovalikkokytkentä toteutettu kehityshaarassa; selain- ja laitetestaus vielä avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
-## 1. Tavoite ja rajaus
+## 1. Yhteinen tavoite: itsenäiset projektit, yksi ajantasainen hahmolähde
+
+Liitutaulun erillinen kehityslinja on tässä vaiheessa tauolla. Hahmojen luuranko-, nivel-, geometria-, iho- ja tekstuurityötä jatketaan tässä tiekartassa yhteisenä Liitutaulu–Pupupeli-integraatiokokonaisuutena. Tämä ei yhdistä projekteja yhdeksi sovellukseksi eikä poista niiden itsenäisyyttä.
+
+### Projektien vastuunjako
+
+- **Liitutaulu on hahmojen luonti- ja muokkausympäristö.** Se omistaa hahmon lähdegeometrian, anatomian, luurangon, nivelet, pintaverkon, UV-kartat, materiaalit, tekstuurit sekä mallin muokkauksen ja viennin.
+- **Pupupeli on itsenäinen peliprojekti.** Se omistaa pelimaailman, fysiikan, ohjauksen, reitityksen, pelitilan, hahmojen käyttäytymisen ja pelikohtaisen animaatioiden käytön. Se ei saa ylläpitää omia käsin päivitettyjä kopioita hahmojen lähdemalleista.
+- **Yhteinen, versioitu hahmosopimus ja kirjasto** määrittävät, miten projektit vaihtavat hahmomalleja, rig-tietoja, materiaaleja, tekstuureja, animaatiosidontoja ja kykykuvauksia. Integraatio on rajapinta projektien välillä, ei niiden välinen kova lähdekoodiriippuvuus.
+
+Kummankin projektin pitää voida rakentua, testautua ja kehittyä itsenäisesti. Liitutaulun muutos ei saa rikkoa Pupupelin rakennusta, eikä Pupupelin pelilogiikan muutos saa muuttaa Liitutaulun lähdemallia. Yhteensopivuus tarkistetaan rajapinnan ja sopimustestien kautta.
+
+### Ajantasaisuus, versiot ja hyväksyntä
+
+- Hahmomallilla on pysyvä tunniste, lähdeversio, sopimusversio ja sisältötarkiste. Geometria, rig, materiaalit ja tekstuuriviitteet kuuluvat samaan versioituun julkaistavaan kokonaisuuteen.
+- Projektit käyttävät uusinta **yhteensopivuustarkistuksen läpäissyttä** hahmoversiota. Pelkkä uusin tallennus tai keskeneräinen muokkaus ei automaattisesti korvaa käytössä olevaa hyväksyttyä versiota.
+- Uusi versio validoidaan ennen käyttöönottoa: skeema, osatunnisteet, verkkoindeksit, pintojen eheys, luuranko/nivelet, painotukset, materiaalit, tekstuuriviitteet, kykykuvaus ja resurssien saatavuus.
+- Käyttöönotto on atominen: peli vaihtaa koko hahmopaketin yhteen versioon, ei sekoita uuden geometrian ja vanhan rig-/materiaalitiedon osia.
+- Säilytetään viimeisin hyväksytty versio sekä palautuspiste. Jos uusi versio ei läpäise tarkistuksia tai aiheuttaa regressioita, palataan viimeiseen hyväksyttyyn versioon.
+- Kehityshaara, esikatselu ja tuotanto ovat erillisiä hyväksyntäympäristöjä. Tuotantoa ei päivitetä automaattisesti uuden hahmomallin tallennuksesta tai CI:n läpäisystä.
+
+### Yhteisen hahmomallin tekninen sisältö
+
+Yhteisen sopimuksen tulee tukea vähintään anatomista 3D-geometriaa ja kolmioverkkoja, pintojen normaalitietoja, UV-koordinaatteja, materiaaleja ja tekstuureja, luurankoa ja nivelhierarkiaa, kärkipainotuksia, animaatiosidontoja sekä hahmon kykykuvausta. LOD-/tarkkuustasot voivat olla johdettuja esityksiä; yksityiskohtainen lähdemalli säilyy Liitutaulun omistamana.
+
+Lohikäärmeen nykyinen kolmioverkko toimii vertailu- ja säilytettävänä lähdemallina. Pupu, Kettu ja Käärme uudistetaan samaan pintaverkkostandardiin omien anatomisten muotojensa mukaisesti. Pallomaisiin ellipsoideihin perustuva peliesitys ei ole uuden hahmojärjestelmän hyväksyttävä lopputulos.
+
+### Yhdistetty työjärjestys
+
+1. Auditoi kaikkien nykyisten hahmojen luurangot, nivelet, nivelketjut, liikerajat ja nykyiset animaatiosidonnat. Älä oleta, että hahmon rig on valmis ilman tarkistusta.
+2. Korjaa lohikäärmeen julkaisupolku ja turvallinen muokkaussiirto, jotta sama tallennettu malli kulkee Liitutaulun ja Pupupelin välillä ilman oletusmallilla ylikirjoitusta.
+3. Määrittele ja testaa yhteinen, versioitu hahmosopimus sekä luurangon ja pintaverkon painotus-/deformaatiorajapinta.
+4. Viimeistele tarvittavat luurangot ja nivelet ennen kuin niiden päälle rakennetaan uudet pintaverkot.
+5. Tee Pupusta ensimmäinen kokonainen uuden standardin mukainen vertailuhahmo; siirrä sen jälkeen Kettu ja Käärme samaan järjestelmään.
+6. Sovita Lohikäärme yhteiseen sopimukseen säilyttäen sen alkuperäinen geometria, siivet, häntä ja osarakenteet. Älä rakenna sitä uudelleen.
+7. Testaa kummankin projektin itsenäiset rakennukset ja niiden välinen mallin vienti, tuonti, muokkaus, versionvaihto ja palautus.
+8. Vasta hyväksytyn mallinsiirron ja visuaalisen tarkistuksen jälkeen jatka lohikäärmeen lento-/laskeutumisohjausta ja muiden hahmojen animaatioiden yhteiskäyttöä.
+
+Tämä yhteinen työjärjestys ohittaa tämän dokumentin myöhemmissä kohdissa olevat aiemmat vaihejärjestykset siltä osin kuin ne ovat ristiriidassa sen kanssa. Vanhoja toteutusmerkintöjä ei poisteta: ne ovat kehityshistoriaa, eivät todiste siitä, että uudet integraatiovaiheet olisivat valmiit.
+
+## 2. Pupupelin ohjausjärjestelmän tavoite ja rajaus
 
 Rakennetaan yksi hahmoista riippumaton ohjausjärjestelmä, jota nykyiset ja tulevat hahmot käyttävät. Ohjausjärjestelmä käsittelee käyttäjän aikomuksen; hahmon kykykuvaus ja liikkumissovitin ratkaisevat, miten komento toteutetaan.
 
