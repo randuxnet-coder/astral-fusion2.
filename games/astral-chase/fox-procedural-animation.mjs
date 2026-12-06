@@ -86,7 +86,7 @@ export function buildFoxProceduralAnimationData(bindJoints){
   for(const spec of clipSpec()){
     const keyframes=[];
     for(const entry of spec.states){
-      const bones=sampleRig(entry.state),joints=[];
+      const bones=sampleRig(entry.state),translations=[],rotations=[];
       for(const bone of bones){
         const bind=bindByName.get(bone.name),base=baseByName.get(bone.name);
         if(!bind||!base)throw new TypeError("fox-animation-joint-map-missing:"+bone.name);
@@ -97,17 +97,16 @@ export function buildFoxProceduralAnimationData(bindJoints){
         const animatedLocal=multiply4(bind.bindLocalMatrix,localDelta);
         const translation=animatedLocal.slice(12,15).map(round5);
         const rotation=qFromMatrix(animatedLocal).map(round5);
-        joints.push({jointId:bind.id,translation,rotation,scale:[1,1,1]});
+        translations.push(...translation);rotations.push(...rotation);
       }
-      keyframes.push({tick:entry.tick,timeSeconds:round5(entry.tick/60),joints});
+      keyframes.push({tick:entry.tick,timeSeconds:round5(entry.tick/60),translations,rotations});
     }
     clips.push({
-      id:spec.id,kind:spec.kind,source:"buildFoxRig",timeUnit:"tick",
+      id:spec.id,kind:spec.kind,source:"buildFoxRig",timeUnit:"tick",jointOrder:bindJoints.map(joint=>joint.id),
       durationTicks:keyframes[keyframes.length-1]?.tick||0,interpolation:"linear",
       keyframes
     });
-    for(const joint of bindJoints)for(const channel of ["translation","rotation"])
-      bindings.push({clipId:spec.id,channel,jointId:joint.id});
+    for(const joint of bindJoints)bindings.push({clipId:spec.id,channel:"transform",jointId:joint.id});
   }
   return {
     clips,bindings,
