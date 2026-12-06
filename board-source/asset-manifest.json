@@ -290,8 +290,17 @@
     "size": 14123
   },
   {
+    "file": "liitutaulu/d17tc-character-handoff.js",
+    "sha": "a3ef4bb7317307b1271eb30bc3fc25fb1dc15b08",
+    "size": 4077
+  },
+  {
     "file": "liitutaulu/daynight-d14i.js",
     "sha": "cd96035f3248f5f4437cf446b03b5273437ee639"
+  },
+  {
+    "file": "liitutaulu/dragon-character-export.js",
+    "sha": "7119ffcc04a7cb8a4f2fba8b9a354b85f42c269a"
   },
   {
     "file": "liitutaulu/dragon-d01.js",
@@ -327,7 +336,7 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "f2d85645e1ae9573cfe46d9c252d8bc1fbdaf6fb",
+    "sha": "8d4e5a4e367e0610bf74fda471cb55db9212ec3a",
     "size": 30570
   },
   {
@@ -590,10 +599,5 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
-  },
-  {
-    "file": "liitutaulu/d17tc-character-handoff.js",
-    "sha": "a3ef4bb7317307b1271eb30bc3fc25fb1dc15b08",
-    "size": 4077
   }
 ]
