@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildPupuRuntimePacket, packPupuRuntimePart, uploadPupuRuntimeMeshes,
-  updatePupuRuntimeMeshes, disposePupuRuntimeMeshes
+  updatePupuRuntimeMeshes, disposePupuRuntimeMeshes,
+  writePupuRuntimePacket, readPupuRuntimePacket, PUPU_RUNTIME_PACKET_KEY, PUPU_RUNTIME_BACKUP_KEY
 } from "./pupu-shared-mesh-runtime.mjs";
 
 const part = {
@@ -59,4 +60,19 @@ test("GPU upload and CPU skin updates preserve topology and dispose buffers",()=
 test("upload fails closed when material references are missing",()=>{
   const gl=mockGl();
   assert.throws(()=>uploadPupuRuntimeMeshes(gl,{...packet,materials:[]}),/material-missing/);
+});
+
+test("shared packet save is validated, read back and preserves a rollback copy",()=>{
+  const values=new Map();
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+  const validate=value=>({ok:value?.schema==="shared-pupu",errors:[]});
+  const first={schema:"shared-pupu",version:1};
+  const second={schema:"shared-pupu",version:2};
+  assert.equal(writePupuRuntimePacket(storage,first,validate).ok,true);
+  assert.equal(readPupuRuntimePacket(storage,validate).packet.version,1);
+  assert.equal(writePupuRuntimePacket(storage,second,validate).backup,true);
+  assert.equal(readPupuRuntimePacket(storage,validate).packet.version,2);
+  assert.equal(JSON.parse(storage.getItem(PUPU_RUNTIME_BACKUP_KEY)).version,1);
+  assert.equal(JSON.parse(storage.getItem(PUPU_RUNTIME_PACKET_KEY)).version,2);
+  assert.throws(()=>writePupuRuntimePacket(storage,{schema:"bad"},validate),/packet-invalid/);
 });
