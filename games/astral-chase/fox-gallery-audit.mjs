@@ -1,7 +1,7 @@
 // CP06d-A: strict source audit for the existing editable Fox library packet.
 // The audit intentionally refuses gallery registration until the source has
 // real triangle faces; XYZ guide rings/edges alone are not a renderable mesh.
-import { buildFoxCharacter, FOX_CHARACTER_SCHEMA, FOX_LIBRARY_KEY, toLiitutauluFoxStrokes } from "./fox-character.mjs";
+import { buildFoxCharacter, FOX_LIBRARY_KEY, toLiitutauluFoxStrokes } from "./fox-character.mjs";
 
 const MATERIAL_IDS = new Set(["fox-fur","fox-cream","fox-white","fox-dark","fox-pink","fox-black"]);
 const isObject = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -21,7 +21,6 @@ export function createCanonicalFoxLibraryPacket() {
 export function auditFoxGallerySourcePacket(packet) {
   const errors = [];
   if (!isObject(packet)) return { ok: false, registrationReady: false, errors: ["packet-not-object"] };
-  if (packet.schema !== FOX_CHARACTER_SCHEMA) errors.push("schema-mismatch");
   if (packet.schema !== FOX_LIBRARY_KEY) errors.push("library-key-mismatch");
   if (!Number.isInteger(packet.version) || packet.version < 1) errors.push("packet-version");
   if (!Array.isArray(packet.materials) || packet.materials.length < 1) errors.push("materials-missing");
@@ -77,7 +76,7 @@ export function auditFoxGallerySourcePacket(packet) {
     registrationReady,
     errors,
     sourceRepresentation: registrationReady ? "triangle-mesh-parts" : "editable-ellipsoid-strokes",
-    reason: structuralOk && !registrationReady ? "triangle-mesh-not-yet-generated" : null,
+    reason: !structuralOk ? "source-packet-invalid" : !registrationReady ? "triangle-mesh-not-yet-generated" : null,
     parts: strokes.length,
     rigJoints: rig.length,
     boundJoints: jointNames.size,
