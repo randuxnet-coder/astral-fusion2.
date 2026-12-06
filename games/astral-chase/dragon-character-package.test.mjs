@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createDragonCharacterPacket, validateDragonCharacterPacket, toDragonMeshParts } from "./dragon-character-package.mjs";
+
+const rawPart = (id, points, faces = [[0,1,2]]) => ({
+  sourceId: `dragon-12345678-1234-1234-1234-123456789abc-${id}`,
+  name: id, shape: "polyline", points, edges: [[0,1],[1,2],[2,0]],
+  color: "#63c5a6", skin: { kind: "solid", layout: "faces", faces }
+});
+
+test("dragon packet assigns stable IDs and preserves native faces", () => {
+  const parts = Array.from({length:50},(_,i)=>rawPart(`part${i}`,[[i,0,0],[i+1,0,0],[i,1,0]]));
+  const rig = { joints:new Map([["spine",{id:"spine",parent:null,axis:[0,1,0],offset:[0,0,0],limit:30}]]),
+    owners:new Map(parts.map((part,i)=>[`part${i}`,"spine"])) };
+  // Match source part keys to the stable source suffix used by the joint map.
+  parts.forEach((part,i)=>{ part.sourceId = part.sourceId.replace(/.*-/, `dragon-12345678-1234-1234-1234-123456789abc-part${i}`); });
+  const result = createDragonCharacterPacket(parts,rig);
+  assert.equal(result.ok,true);
+  assert.equal(result.packet.parts[0].sourceId,"astral-dragon-01:part0");
+  assert.deepEqual(result.packet.parts[0].skin.faces,[[0,1,2]]);
+  assert.equal(validateDragonCharacterPacket(result.packet).ok,true);
+  const game = toDragonMeshParts(result.packet);
+  assert.equal(game.ok,true);
+  assert.deepEqual(game.parts[0].faces,[[0,1,2]]);
+  assert.equal(game.parts.length,50);
+});
+
+test("dragon validator rejects invalid face indices", () => {
+  const parts = Array.from({length:50},(_,i)=>rawPart(`part${i}`,[[i,0,0],[i+1,0,0],[i,1,0]],[[0,1,99]]));
+  const rig = { joints:new Map([["spine",{id:"spine",parent:null,axis:[0,1,0],offset:[0,0,0],limit:30}]]),
+    owners:new Map(parts.map((part,i)=>[`part${i}`,"spine"])) };
+  parts.forEach((part,i)=>{ part.sourceId = `dragon-12345678-1234-1234-1234-123456789abc-part${i}`; });
+  const result = createDragonCharacterPacket(parts,rig);
+  assert.equal(result.ok,false);
+  assert.ok(result.errors.some(error=>error.endsWith("-faces")));
+});
