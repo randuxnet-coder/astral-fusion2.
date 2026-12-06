@@ -4418,6 +4418,25 @@ const reportStatusEl = $('astral-development-report-status');
  const svg=$('reactor-cutaway-expanded-svg'),status=$('reactor-3d-status-v0130'),inspector=$('reactor-3d-inspector-v0130');
  const mode2=$('cutaway-mode-2d-v0130'),mode3=$('cutaway-mode-3d-v0130');
  if(!canvas||!panel||!svg)return;
+ const astralEmbeddedMode=new URLSearchParams(location.search).get('astralEmbedded')==='PUPUPELI';
+ if(astralEmbeddedMode){
+  document.documentElement.style.cssText='width:100%;height:100%;overflow:hidden;background:#020b14';
+  document.body.style.cssText='position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;background:#020b14';
+  panel.classList.remove('hidden');panel.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#020b14!important;z-index:1!important;display:block!important';
+  let node=canvas;
+  while(node&&node!==document.body){
+   const parent=node.parentElement;
+   if(!parent)break;
+   for(const sibling of [...parent.children])if(sibling!==node)sibling.style.setProperty('display','none','important');
+   node.style.setProperty('position','absolute','important');node.style.setProperty('inset','0','important');
+   node.style.setProperty('width','100%','important');node.style.setProperty('height','100%','important');
+   node.style.setProperty('margin','0','important');node.style.setProperty('padding','0','important');
+   node=parent;
+  }
+  canvas.style.setProperty('display','block','important');canvas.style.setProperty('width','100%','important');
+  canvas.style.setProperty('height','100%','important');canvas.style.setProperty('touch-action','none','important');
+  window.__ASTRAL_EMBEDDED_RENDERER__='PUPUPELI';
+ }
  const svgViewport=svg.parentElement,layerStatus=$('cutaway-layer-status');
  let selected='first-wall',clipEnabled=false,sceneGeometry='',scene=[],gl=null,program=null,locations=null;
  let sectionMode='radial-front';
