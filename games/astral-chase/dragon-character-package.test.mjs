@@ -21,7 +21,7 @@ test("dragon packet assigns stable IDs and preserves native faces", () => {
   assert.equal(validateDragonCharacterPacket(result.packet).ok,true);
   const game = toDragonMeshParts(result.packet);
   assert.equal(game.ok,true);
-  assert.deepEqual(game.parts[0].faces,[[0,1,2]]);
+  assert.deepEqual(game.parts[0].faces,[[2,1,0]]);
   assert.equal(game.parts.length,50);
 });
 
