@@ -119,3 +119,13 @@ test("registry storage refuses invalid data and reports empty storage without in
   assert.equal(readAstralObjectRegistry(storage).empty, true);
   assert.throws(() => writeAstralObjectRegistry(storage, { schema: "bad" }), /registry-invalid/);
 });
+
+
+test("refuses rollback when Pupu has only one approved version", () => {
+  let registry = stage(createAstralObjectRegistry(), 1);
+  registry = approveAstralObjectVersion(registry, "astral-pupu", 1, () => true);
+  const result = rollbackAstralObjectVersion(registry, "astral-pupu");
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "no-previous-approved-version");
+  assert.equal(getApprovedAstralObjectVersion(result.registry, "astral-pupu").version.version, 1);
+});
