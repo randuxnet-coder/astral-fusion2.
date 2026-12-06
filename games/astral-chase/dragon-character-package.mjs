@@ -58,7 +58,7 @@ export function createDragonCharacterPacket(nativeParts, rig) {
     copy.libraryModel = DRAGON_MODEL_ID;
     copy.jointName = owner || part.name || sourceId.split(":").pop();
     copy.parentJoint = parentJoint;
-    copy.material = part.material || "dragon-skin";
+    copy.material = part.material || (part.color === "#f3d795" ? "dragon-bone" : part.color === "#e68155" ? "dragon-crest" : "dragon-skin");
     // Runtime-only instance tokens are replaced with deterministic library IDs.
     if (typeof copy._n3 === "string") copy._n3 = `n3-astral-dragon-d01-${copy._n3.split("-").pop()}`;
     return copy;
@@ -123,7 +123,7 @@ export function toDragonMeshParts(packet, targetHeight = 1.55) {
       (point[1] - low[1]) * scale + .08,
       -(point[2] - midZ) * scale
     ]);
-    const faces = sourcePart.skin?.faces || [];
+    const faces = (sourcePart.skin?.faces || []).map(face => face.slice().reverse());
     return {
       id: sourcePart.sourceId, name: sourcePart.name, color: sourcePart.color || "#63c5a6",
       material: sourcePart.material, points, edges: clone(sourcePart.edges || []),
