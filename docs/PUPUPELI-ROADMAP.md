@@ -582,3 +582,15 @@ G1:n jälkeen tehty rakennuspolun ja iframe-/lisäpiirtorajapinnan tarkempi tark
 - Selain-/puhelin-QA: tekemättä. Tuotanto: muuttamaton.
 
 Tämä tarkennus korvaa G1-dokumentin aiemman oletuksen siitä, että renderer pitäisi ensisijaisesti eriyttää sivujen yhteiseksi moduuliksi. Käytetään ensin alkuperäistä moottori-instanssia iframe-hostin kautta, koska se säilyttää myös nykyisen kameran todellisen toteutuksen eikä vaadi rinnakkaista renderer-koodia.
+
+
+## 1.2 Susi – neljäs hahmo, ensimmäinen toteutuscheckpoint (2026-12-06)
+
+Susi lisätään yhteiseen hahmogalleriaan neljäntenä nelijalkaisena hahmona. Hyväksytty ulkoasun suunta käyttää käyttäjän toimittamaa muotokuvaa vain tyylillisenä viitteenä: harmaasävyinen susi, vahvempi kulmakarvojen muoto ja selkeä harmaa partamainen leukaturkki. Hahmo ei käytä valokuvaa tekstuurina.
+
+- Nykyiset lähdetiedostot: `games/astral-chase/wolf-rig.mjs` ja `games/astral-chase/wolf-character.mjs`.
+- CP-WOLF-01 lisäsi erillisen kolmioverkon muodostajan `wolf-gallery-mesh.mjs`, joka säilyttää muokattavan XYZ-ohjegeometrian ja tuottaa osakohtaiset verteksit, normaalit, UV:t ja kolmiot.
+- Suden rigissä on nelijalkainen nivelhierarkia, korvat, raajat, häntä ja kasvojen osat. Muotokuvasta johdettu partamainen leukaturkki on lisätty omana materiaalinaan.
+- `wolf-character.test.mjs` sisältää rig-, materiaalikytkentä-, UV-/kolmioverkko- ja virheellisen lähdegeometrian testit.
+- **Avoinna:** testejä ei ole vielä ajettu tässä työvaiheessa; WebGL-piirtäjän kytkentä, yhteisen hahmorekisterin hyväksytty rekisteröinti, jatkuva anatominen pintaverkko sekä selain- ja laite-QA puuttuvat. Nykyinen osakohtainen ellipsoidipintojen muodostus on välivaihe, ei hyväksytty lopullinen anatominen pinta.
+- Tuotantoa ei muuteta. Susi pysyy kehityshaaran kokeellisena hahmona, kunnes kaikki sopimus-, renderöinti- ja visuaaliset tarkistukset on hyväksytty.
