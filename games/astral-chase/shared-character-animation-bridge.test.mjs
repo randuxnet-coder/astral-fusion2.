@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSharedAnimationDriver, SHARED_ANIMATION_FRAME_SCHEMA } from "./shared-character-animation-bridge.mjs";
+import { createSharedAnimationDriver, publishSharedAnimationFrame, SHARED_ANIMATION_FRAME_SCHEMA } from "./shared-character-animation-bridge.mjs";
 
 const packet = () => ({
   schema: "astral.character.shared.v1",
@@ -48,4 +48,35 @@ test("shared animation driver fails closed for invalid root transforms and unkno
   driver.register(packet());
   assert.equal(driver.update({ characterId: "missing", clipId: "fox-idle", tick: 0, nowMs: 0 }).reason, "character-not-registered");
   assert.equal(driver.update({ characterId: "astral-kettu", clipId: "fox-idle", tick: 0, nowMs: 0, root: { scale: [0, 1, 1] } }).ok, false);
+});
+
+test("shared frame publisher forwards only to a same-origin original renderer iframe", () => {
+  const prior = globalThis.CustomEvent;
+  globalThis.CustomEvent = class CustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init?.detail; }
+  };
+  try {
+    let received = null, eventReceived = null;
+    const iframe = { contentWindow: {
+      location: { origin: "https://astral.test" },
+      AstralSharedAnimationSceneV1: { setFrame(frame) { received = frame; return { ok: true, parts: 1 }; } }
+    } };
+    const target = {
+      location: { origin: "https://astral.test" },
+      document: { querySelector: selector => selector === "iframe[data-astral-reactor-renderer]" ? iframe : null },
+      dispatchEvent(event) { eventReceived = event; }
+    };
+    const frame = { schema: SHARED_ANIMATION_FRAME_SCHEMA, characterId: "astral-pupu", clipId: "PUPU-ANIM-01" };
+    const result = publishSharedAnimationFrame(target, frame);
+    assert.equal(result.rendererConnected, true);
+    assert.equal(result.rendererResult.ok, true);
+    assert.equal(received, frame);
+    assert.equal(eventReceived.detail, frame);
+    iframe.contentWindow.location.origin = "https://other.example";
+    const blocked = publishSharedAnimationFrame(target, frame);
+    assert.equal(blocked.rendererConnected, false);
+  } finally {
+    if (prior === undefined) delete globalThis.CustomEvent;
+    else globalThis.CustomEvent = prior;
+  }
 });
