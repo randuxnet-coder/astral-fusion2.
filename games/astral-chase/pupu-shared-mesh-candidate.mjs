@@ -115,7 +115,7 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
   const points=edges.map(([a,b])=>{const t=clamp(vals[a]/(vals[a]-vals[b]),0,1);return add(positions[a],mul(sub(positions[b],positions[a]),t));});
   const center=mul(points.reduce(add,[0,0,0]),1/3);
   const nearest=shapes.map(s=>({s,distance:Math.abs((norm(s.basis.map((axis,i)=>dot(sub(center,s.center),axis)/s.radii[i]))-1)*s.minRadius)})).sort((a,b)=>a.distance-b.distance)[0].s;
-  const material=materials.find(m=>m.key===nearest.part.pupuMaterial)?.material;
+  const material=materials.find(m=>m.key===nearest.part.pupuMaterial);
   if(!material)throw Error("pupu-unknown-material");
   let g=groups.get(material.id);if(!g){g={id:"pupu-core-"+material.id,materialId:material.id,vertices:[],normals:[],uvs:[],triangles:[],skinWeights:[]};groups.set(material.id,g);}
   let tri=edges.map(([a,b])=>edgeVertex(gridIds[a],gridIds[b],positions[a],positions[b],vals[a],vals[b],g));
@@ -150,7 +150,7 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
 function addWhiskerMeshes(sourceParts,bones,children,materials,step){
  const whiskers=sourceParts.filter(p=>p?.metadata?.role==="pupu-whisker"),material=materials.find(m=>m.key==="whisker");
  if(!whiskers.length||!material)return null;
- const mesh={id:"pupu-whiskers",materialId:material.material.id,vertices:[],triangles:[],normals:[],uvs:[],skinWeights:[]};
+ const mesh={id:"pupu-whiskers",materialId:material.id,vertices:[],triangles:[],normals:[],uvs:[],skinWeights:[]};
  const sides=6,radius=Math.max(.0008,step*.045);
  for(const line of whiskers)for(const edge of line.edges){
   const a=line.points[edge[0]],b=line.points[edge[1]],axis=unit(sub(b,a)),ref=Math.abs(axis[1])<.9?[0,1,0]:[1,0,0],u=unit(cross(axis,ref)),v=unit(cross(axis,u)),base=mesh.vertices.length;
