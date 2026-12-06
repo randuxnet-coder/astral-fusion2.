@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun yhteinen mesh on nyt kytketty Pupupelin varsinaiseen WebGL-renderöintipolkuun ja Liitutaulussa on mesh-paketin päivitys-/palautustoiminnot; 57/57 testiä sekä QA01b 145/145 resurssia läpäisty. Selain-/laitetestaus ja D16ZR:n käsin muokattujen osien mesh-siirto ovat avoinna.**
+Tila: **Pupun yhteinen mesh on kytketty varsinaiseen Pupupelin WebGL-renderöintiin, ja myös D16ZR:n tallennettu muokattu geometria siirtyy yhteiseen mesh-pakettiin; 59/59 testiä ja QA01b 145/145 resurssia läpäisty. Selain-/laitetestaus on avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -417,8 +417,9 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Tämä ei vielä ole koko Astral-julkaisukoonti. publish.mjs-koko skriptiä ei ajettu, koska se odottaa ensin tuotettua dist/index.html-aloitussivua. Jaetun aloitussivun oikea build-lähtö pitää selvittää ennen koko koonnin ajamista.
 - **Avoinna:** selain-/puhelinvisuaalinen tarkistus, koko projektin koonti, GPU-skinning ja Pupupelin aktiivisen hahmon runtime-kytkentä. Tuotantoa ei muutettu.
 - CP05h: integroitu Liitutaulu–Pupupeli QA-koonti läpäisi CI:n QA01b-aloitussivulla.
-- CP05i: yhteinen mesh-runtime on liitetty varsinaiseen Pupupelin renderöintiin CPU-skinningillä; Liitutaulun D16ZR-pupupaneeli voi julkaista validoidun PUPU-01–07 mesh-paketin, avata vertailun ja palauttaa edellisen paketin. Pupupeli vastaanottaa tallennetun paketin storage-tapahtumalla. Vanha pelimalli säilyy varareittinä.
-- **Seuraava CP05j:** testaa varsinainen renderöinti selaimessa ja puhelimessa; tarkista bind-/kävely-/kaivautumisasennot, pinnan saumattomuus ja mobiilisuorituskyky. Yhdistä tämän jälkeen D16ZR:n käsin muokatut osat uuteen mesh-pakettiin ennen kuin siirrytään ketun ja käärmeen migraatioon.
+- CP05i: yhteinen mesh-runtime on liitetty varsinaiseen Pupupelin renderöintiin CPU-skinningillä; Liitutaulussa on mesh-paketin julkaisu, vertailu ja palautus.
+- CP05j: D16ZR:n tallennettu muokattu geometria muunnetaan nyt suoraan yhteisen mesh-generaattorin lähdepinnaksi. Tallennus päivittää mesh-paketin automaattisesti; virheessä aiempi mesh säilyy. Pupupeli käyttää myös olemassa olevaa muokattua hahmokirjastoa ensikäynnistyksessä, jos mesh-pakettia ei vielä ole.
+- **Seuraava CP05k:** testaa muokattu pupumalli oikeassa selaimessa ja puhelimessa; tarkista korvat, kuono, silmät, tassut, häntä, materiaalirajat, bind-/kävely-/kaivautumisasennot ja mobiilisuorituskyky. Sen jälkeen voidaan siirtyä ketun ja käärmeen migraatioon.
 
 
 ### CP05h – integroitu Liitutaulu–Pupupeli QA-koonti – 2026-12-06
@@ -442,3 +443,15 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Avoinna:** selain-/puhelinvisuaalinen QA, mobiilin ruudunpäivitys, pinnan saumattomuus sekä D16ZR:n erikseen käsin muokattujen osien siirto uuteen mesh-pakettiin. UV-kuvatekstuurien näytteistys ei ole vielä käytössä.
 - Tuotantoa, aktiivisia tallennuksia tai jaettua aloitussivua ei muutettu; Vercel-julkaisua ei tehty.
 - **Seuraava CP05j:** selain-/puhelintestaus, D16ZR-osamuutosten turvallinen mesh-siirto ja hyväksynnän jälkeen ketun ja käärmeen jatkuvan mesh-verkon migraatio.
+
+
+### CP05j – D16ZR:n muokattu geometria yhteiseen mesh-pakettiin – 2026-12-06
+
+- Liitutaulun D16ZR-kirjaston tallennetut osat muunnetaan pelikoordinaatistoon ja rekonstruoidaan yhteisen mesh-generaattorin XYZ-pintalähteeksi. Muutettu osa ei jää pelkäksi vanhan ellipsoidiesityksen tallennukseksi.
+- Materiaalit rabbit-fur, rabbit-cream, rabbit-pink, rabbit-dark ja rabbit-white säilyvät yhteisen mesh-paketin turkki-, vaalea turkki-, sisäkorva-/nenä-, silmä- ja valokorostusmateriaaleina.
+- D16ZR:n tallennus rakentaa ja tallentaa yhteisen mesh-paketin automaattisesti. Jos mesh-rakennus epäonnistuu, edellinen mesh-paketti säilyy eikä Pupupeliä vaihdeta osittaisella mallilla.
+- Pupupeli käyttää olemassa olevaa D16ZR-kirjastoa myös ensikäynnistyksessä, jos yhteistä mesh-pakettia ei ole vielä luotu.
+- Lähdetesti muuttaa yhden oikean Liitutaulun Pupun osan XYZ-pisteitä, muuntaa kirjaston pelikoordinaatistoon, rakentaa mesh-paketin ja tarkistaa animaatiodeformaation.
+- **Vahvistettu:** GitHub Actions run **396** (push) ja **397** (pull request), commit `658516ac0166ec6cf60b52028eddf1504e73f058`: **59/59 testiä**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua. Integroitu QA-koonti läpäisi.
+- **Avoinna:** selain-/puhelinvisuaalinen hyväksyntä, materiaalirajojen ja nivelten visuaalinen tarkistus sekä mobiilisuorituskyky. Tuotantoa ei muutettu.
+- **Seuraava CP05k:** visuaalinen QA muokatulla pupumallilla ennen GPU-skinningin viimeistelyä ja ketun/käärmeen yhteiseen mesh-migraatioon siirtymistä.
