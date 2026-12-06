@@ -7,6 +7,7 @@ const converter=fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf
 const panel=fs.readFileSync("board-source/board/liitutaulu/d17tb-character-textures.js","utf8");
 const html=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
 const project=fs.readFileSync("board-source/board/liitutaulu/d16zk-project-library.js","utf8");
+const snake=fs.readFileSync("board-source/board/liitutaulu/d17sa-snake-character.js","utf8");
 
 const patterns=["none","fur","scales","stripes","spots","dots","checker","fabric","wood","stone","noise"];
 for(const pattern of patterns){
@@ -45,6 +46,9 @@ assert.ok(panel.includes("save-readback-geometry")&&panel.includes("copy.jointNa
 assert.ok(panel.includes("astral.character.library.rabbit.v1")&&panel.includes("astral.character.library.fox.v1")&&panel.includes("astral.character.library.snake.v1"),"readback verification must target three independent character libraries");
 assert.ok(panel.includes("JSON.stringify(copy.texture??null)")&&panel.includes("copy.material!==part.material"),"texture and material layers must survive the save round-trip unchanged");
 assert.ok(panel.includes("b.actorGeometry?.(e.id)")&&panel.includes("save(modelKind(e.geometry),e.id,expected)"),"the saved geometry must be verified against the selected character instance");
+assert.ok(snake.includes("const previous=localStorage.getItem(KEY)")&&snake.includes("localStorage.getItem(KEY)!==raw"),"snake save must read its own character library back before confirming");
+assert.ok(snake.includes("snake-save-readback")&&snake.includes("if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous)"),"failed snake save verification must roll back only the snake library");
+assert.ok(snake.includes("return{bytes:raw.length,parts:g.length}"),"snake library write must return a verified save result");
 assert.ok(html.includes("d17tb-character-textures.js"),"Liitutaulu must load the texture workshop");
 assert.ok(panel.includes("#astral-d16z-model-quick"),"texture workshop must attach directly to the new Liitutaulu character controls");
 assert.ok(panel.includes("position:relative;z-index:26;max-width:100%"),"new UI texture toggle must be inline rather than floating over the 3D canvas");
