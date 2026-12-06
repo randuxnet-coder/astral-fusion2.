@@ -152,4 +152,41 @@ for(const spec of bridgeSpecs){
  assert.equal(isolatedStore.get(spec.key),isolatedOriginal.get(spec.key),spec.name+" library must remain intact after all other character saves");
 }
 
+
+/* Runtime rollback: force the first post-write readback to mismatch, then require exact restoration. */
+for(const spec of bridgeSpecs){
+ const oldPacket={schema:spec.key,name:"previous-"+spec.name,version:7,strokes:[{sourceId:"previous:"+spec.name,points:[[9,8,7]],texture:{pattern:"previous"}}]};
+ const oldRaw=JSON.stringify(oldPacket);
+ const failedStore=new Map([[spec.key,oldRaw],["unrelated.library.v1","untouched"]]);
+ let corruptNextRead=false,writeCount=0;
+ const fakeWindow={
+  AstralBoard3D:{getStatus:()=>({active:true})},
+  AstralAnimationBridge:{selection:()=>({id:spec.name+"_rollback_actor",name:spec.name==="rabbit"?"Astralin pupu":spec.name==="fox"?"Astralin kettu":"Astralin käärme"}),actorGeometry:()=>rollbackGeometry},
+  dispatchEvent:()=>{}
+ };
+ const rollbackGeometry=Array.from({length:spec.parts},(_,i)=>({
+  sourceId:spec.prefix+"rollback_"+i,sourceCharacterId:spec.prefix+"rollback_"+i,
+  jointName:i===0?"head":i===1?spec.joints[1]:"segment_"+i,parentJoint:i===0?null:"head",
+  material:spec.materials[i%spec.materials.length],
+  points:Array.from({length:36},(_,j)=>[i,j,j/10]),edges:Array.from({length:36},(_,j)=>[j,(j+1)%36]),
+  texture:{pattern:spec.name==="rabbit"?"fur":spec.name==="fox"?"spots":"scales",layers:[{pattern:"dots"}]}
+ }));
+ const runtime={
+  window:fakeWindow,document:{documentElement:{lang:"fi"},body:{id:"astral-3d-active"},readyState:"loading",addEventListener(){}},
+  localStorage:{
+   getItem:key=>{if(key===spec.key&&corruptNextRead){corruptNextRead=false;return "corrupt-readback"}return failedStore.has(key)?failedStore.get(key):null},
+   setItem:(key,value)=>{writeCount++;failedStore.set(key,String(value));if(key===spec.key&&writeCount===1)corruptNextRead=true},
+   removeItem:key=>failedStore.delete(key)
+  },
+  CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},console,Date,JSON,Map,Set
+ };
+ vm.runInNewContext(fs.readFileSync(spec.file,"utf8"),runtime);
+ const api=fakeWindow[spec.api];assert.ok(api,spec.name+" rollback bridge must install");
+ const result=api.saveSelected();
+ assert.equal(result.ok,false,spec.name+" must reject a mismatched write readback");
+ assert.equal(failedStore.get(spec.key),oldRaw,spec.name+" must restore the exact previous library packet");
+ assert.equal(failedStore.get("unrelated.library.v1"),"untouched",spec.name+" rollback must not touch unrelated libraries");
+ assert.ok(writeCount>=2,spec.name+" must attempt the new write and rollback write");
+}
+
 console.log("Astral character texture tests passed");
