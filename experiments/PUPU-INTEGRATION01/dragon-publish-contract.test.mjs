@@ -30,5 +30,5 @@ test('Liitutaulu build includes the dragon editor and export scripts', () => {
 test('Pupupeli declares a dragon choice and consumes the native mesh package', () => {
   assert.match(gameHtml, /data-character="dragon"/);
   assert.match(game, /toDragonMeshParts/);
-  assert.match(game, /buildDragonMeshBuffers/);
+  assert.match(game, /createDragonMeshBuffers/);
 });
