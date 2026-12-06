@@ -14,6 +14,8 @@ test("adapts the canonical Fox source into a validated shared mesh and rig packe
   assert.ok(result.packet.rig.joints.length>40);
   assert.equal(result.packet.materials.length,6);
   assert.ok(result.packet.animationBindings.length>0);
+  assert.equal(result.meshBuild.vertexCount,source.strokes.length*208);
+  assert.equal(result.meshBuild.triangleCount,source.strokes.length*352);
   assert.equal(result.animationReady,true);
   assert.equal(result.animationDataReady,true);
   assert.equal(result.runtimeAnimationReady,false);
