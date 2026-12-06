@@ -104,7 +104,10 @@ export function validateDragonCharacterPacket(packet) {
     if (!ids.has(binding?.part)) errors.push("owner-missing-part");
     if (binding?.joint != null && !jointIds.has(binding.joint)) errors.push("owner-missing-joint");
   }
-  let bytes = Infinity;\n  try { bytes = new TextEncoder().encode(JSON.stringify(packet)).byteLength; } catch { /* invalid serializable packet */ }\n  if (bytes > MAX_PACKET_BYTES) errors.push("packet-too-large");\n  return { ok: errors.length === 0, errors, parts: parts.length, joints: jointIds.size, bytes };
+  let bytes = Infinity;
+  try { bytes = new TextEncoder().encode(JSON.stringify(packet)).byteLength; } catch { /* invalid serializable packet */ }
+  if (bytes > MAX_PACKET_BYTES) errors.push("packet-too-large");
+  return { ok: errors.length === 0, errors, parts: parts.length, joints: jointIds.size, bytes };
 }
 
 // Creates game-space mesh data without fitting or replacing it with ellipsoids.
