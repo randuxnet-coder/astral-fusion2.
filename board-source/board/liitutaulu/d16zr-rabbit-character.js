@@ -50,8 +50,8 @@ function refreshParts(){
 function saveSelected(){
  if(!active())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge,selected=bridge?.selection?.();
- if(!selected||!(/pupu|rabbit/i.test(selected.name||''))){note('Valitse ensin pupu 3D-työpöydältä.','Select the rabbit on the 3D desk first.',true);return{ok:false,reason:'select-rabbit'}}
- const actorId=selected.id;
+ const actorId=selected&&(/pupu|rabbit/i.test(selected.name||''))?selected.id:currentActorId;
+ if(!actorId||!bridge?.actorGeometry?.(actorId)){note('Pupua ei löydy työpöydältä.','Rabbit is not on the desk.',true);return{ok:false,reason:'select-rabbit'}}
  const geometry=bridge.actorGeometry?.(actorId);try{validateGeometry(geometry)}catch(e){note('Pupua ei tallennettu: osien tarkistus epäonnistui ('+String(e.message||e)+'). Edellinen tallennus säilyi.','Rabbit was not saved: part validation failed ('+String(e.message||e)+'). Previous save was preserved.',true);return{ok:false,reason:String(e.message||e)}}
  try{const old=read()||{};save({...old,schema:KEY,name:'Astralin pupu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:rabbit-updated',{detail:{version:2,parts:geometry.length}}));note('Pupu tallennettiin ja sen muokattu geometria päivitettiin pelin käyttöön. Avaa tai lataa pupupeli uudelleen nähdäksesi muutokset.','Rabbit saved and edited geometry updated for the game. Reopen or reload the rabbit game to see the changes.');return{ok:true,parts:geometry.length,gameUpdated:true}}
  catch(e){note('Tallennus ei onnistunut: '+String(e.message||e),'Save failed: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}
