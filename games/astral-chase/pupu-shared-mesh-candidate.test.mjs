@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
-import { buildPupuSharedCandidate, deformSharedMeshParts } from "./pupu-shared-mesh-candidate.mjs";
+import { buildPupuSharedCandidate, deformSharedMeshParts, buildSharedSkinMatrices } from "./pupu-shared-mesh-candidate.mjs";
 
 const fixture=()=>({
  body:{surfaceParts:[
@@ -106,4 +106,35 @@ test("shared mesh deformation applies weighted joint matrices without mutating b
 test("shared mesh deformation fails closed when an influence matrix is missing",()=>{
  const source=[{vertices:[[0,0,0]],skinWeights:[[{jointId:"missing",weight:1}]]}];
  assert.throws(()=>deformSharedMeshParts(source,{}),/shared-mesh-skin-matrix-missing/);
+});
+
+
+test("shared rig pose builder produces identity skin matrices in bind pose",()=>{
+ const f=fixture(),candidate=buildPupuSharedCandidate({...f,resolution:.06,sourceChecksum:"sha256:pose-test"});
+ const matrices=buildSharedSkinMatrices(candidate.packet.rig.joints);
+ for(const matrix of Object.values(matrices)){
+  assert.equal(matrix.length,16);
+  const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  matrix.forEach((value,index)=>assert.ok(Math.abs(value-identity[index])<1e-5,`bind matrix element ${index}: ${value}`));
+ }
+});
+
+test("shared rig pose builder rotates a child bone around its own bind pivot",()=>{
+ const f=fixture(),candidate=buildPupuSharedCandidate({...f,resolution:.06,sourceChecksum:"sha256:pose-test"});
+ const half=Math.SQRT1_2;
+ const matrices=buildSharedSkinMatrices(candidate.packet.rig.joints,{
+  "thoracic-spine":{rotation:[half,0,0,half]}
+ });
+ const mesh=[{id:"test-vertex",vertices:[[0,0,.4]],normals:[[0,1,0]],
+  skinWeights:[[{jointId:"thoracic-spine",weight:1}]],triangles:[]}];
+ const moved=deformSharedMeshParts(mesh,matrices).meshParts[0].vertices[0];
+ assert.ok(Math.abs(moved[0])<1e-5);
+ assert.ok(Math.abs(moved[1]+.2)<1e-5);
+ assert.ok(Math.abs(moved[2]-.2)<1e-5);
+});
+
+test("shared rig pose builder rejects unknown joints and malformed rotations",()=>{
+ const f=fixture(),candidate=buildPupuSharedCandidate({...f,resolution:.06,sourceChecksum:"sha256:pose-test"});
+ assert.throws(()=>buildSharedSkinMatrices(candidate.packet.rig.joints,{"not-a-joint":{rotation:[0,0,0,1]}}),/shared-pose-joint-unknown/);
+ assert.throws(()=>buildSharedSkinMatrices(candidate.packet.rig.joints,{root:{rotation:[0,0,0,0]}}),/shared-pose-quaternion-zero/);
 });
