@@ -37,17 +37,19 @@
   }
 
   async function exportDragon() {
-    if (typeof window.AstralDragonParts !== "function" ||
+    if (typeof window.AstralDragonJoints?.exportScene !== "function" ||
         typeof window.AstralDragonJoints?.bindings !== "function" ||
         typeof window.AstralSkin?.fit !== "function" ||
         typeof window.AstralSkin?.polygons !== "function") {
       return { ok: false, errors: ["dragon-source-modules-unavailable"] };
     }
     try {
-      const parts = window.AstralDragonParts(false);
-      if (!Array.isArray(parts) || parts.length < 50) throw new Error("Lohikäärmeen osaluettelo on puutteellinen.");
+      const scene = window.AstralDragonJoints.exportScene();
+      if (!scene?.ok) return scene || { ok: false, errors: ["dragon-scene-unavailable"] };
+      const parts = scene.parts;
+      if (!Array.isArray(parts) || parts.length < 50) throw new Error("Aktiivinen lohikäärme ei ole kokonainen.");
       for (const part of parts) makeRenderMesh(part);
-      const rig = window.AstralDragonJoints.bindings();
+      const rig = scene.rig || window.AstralDragonJoints.bindings();
       const module = await import(MODULE_URL);
       const built = module.createDragonCharacterPacket(parts, rig);
       if (!built.ok) return built;
@@ -65,12 +67,12 @@
   window.AstralDragonLibraryExport = Object.freeze({ exportDragon });
   function installButton() {
     if (document.getElementById(BUTTON_ID)) return true;
-    const host = document.getElementById("k055g-tools") || document.getElementById("k04h-panel");
+    const host = document.getElementById("k055g-panel") || document.getElementById("k055g-tools") || document.getElementById("k04h-panel");
     if (!host) return false;
     const button = document.createElement("button");
     button.type = "button";
     button.id = BUTTON_ID;
-    button.textContent = "Tallenna lohikäärme hahmokirjastoon";
+    button.textContent = "Vie lohikäärme hahmokirjastoon";
     button.title = "Vie Liitutaulun koko lohikäärmemalli Pupupelin yhteiseen hahmokirjastoon";
     button.style.cssText = "display:block;max-width:100%;margin:7px 0;padding:8px 11px;border:1px solid #6fae9a;border-radius:9px;background:#174d42;color:#fff;font:700 12px system-ui;white-space:normal";
     button.addEventListener("click", async () => {
@@ -83,7 +85,7 @@
         say("Lohikäärmeen vienti epäonnistui: " + (result.errors || []).join(", "));
         return;
       }
-      button.textContent = "Lohikäärme tallennettu yhteiseen kirjastoon";
+        button.textContent = "Lohikäärme tallennettu";
       say("Lohikäärmeen " + result.parts + " osaa tallennettiin ja lukutarkistus onnistui.");
     });
     host.append(button);
@@ -95,7 +97,6 @@
       if (installButton()) observer.disconnect();
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    setTimeout(() => observer.disconnect(), 15000);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
