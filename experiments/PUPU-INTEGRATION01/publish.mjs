@@ -27,7 +27,7 @@ if(qaOnly){
 }else{
  let html=fs.readFileSync(home,'utf8');const marker='<!-- PUPU-INTEGRATION01 -->';
  const card='<a class="card" href="/pupupeli/"><span class="card-icon" aria-hidden="true">🐇</span><h3>Pupupeli</h3><p class="desc">Ohjaa pupua, kerää porkkanoita ja tutki rajattua maanalaista kammiota.</p><span class="cta">Avaa pupupeli</span></a>';
- if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\\n '+card+'\\n '+html.slice(end);}
+ if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
  html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
  fs.writeFileSync(home,html);assert.equal(html.split(marker).length,2);assert.ok(html.includes('href="/pupupeli/"'));homeCard=true;
 }
