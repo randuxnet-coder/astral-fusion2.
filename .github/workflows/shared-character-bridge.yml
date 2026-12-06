@@ -17,6 +17,7 @@ on:
       - "board-source/board/pupupeli/game.js"
       - "board-source/board/pupupeli/index.html"
       - "board-source/board/liitutaulu/dragon-character-export.js"
+      - "board-source/board/liitutaulu/dragon-joints.js"
       - ".github/workflows/shared-character-bridge.yml"
   pull_request:
     paths:
@@ -43,4 +44,4 @@ jobs:
       - name: Validate shared character storage contract
         run: node --test games/astral-chase/shared-character-bridge.test.mjs games/astral-chase/cave-defense-ai.test.mjs games/astral-chase/actor-simulation.test.mjs games/astral-chase/dragon-character-package.test.mjs games/astral-chase/dragon-mesh-renderer.test.mjs
       - name: Syntax-check Liitutaulu and Pupupeli integration
-        run: node --check board-source/board/liitutaulu/dragon-character-export.js && node --check board-source/board/pupupeli/game.js
+        run: node --check board-source/board/liitutaulu/dragon-character-export.js && node --check board-source/board/liitutaulu/dragon-joints.js && node --check board-source/board/pupupeli/game.js
