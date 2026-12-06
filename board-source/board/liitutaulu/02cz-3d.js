@@ -3772,16 +3772,23 @@ window.addEventListener('DOMContentLoaded',()=>{
       Array.isArray(part.edges)&&part.skin&&((Array.isArray(part.skin.faces)&&part.skin.faces.length>=1)||(Array.isArray(part.renderMesh?.faces)&&part.renderMesh.faces.length>=1)));
     if(!valid)return {ok:false,errors:['dragon-part-integrity']};
     stopStroke();restore();remember();
-    const first=strokes.length;
-    for(const source of parts){
-      const part=JSON.parse(JSON.stringify(source));
-      part.plane=planeId;
-      strokes.push(part);b13c7Attach(part);
+    const first=strokes.length,previousSelected=selectedObject;
+    try{
+      for(const source of parts){
+        const part=JSON.parse(JSON.stringify(source));
+        part.plane=planeId;
+        strokes.push(part);b13c7Attach(part);
+      }
+      selectedObject=first;
+      changed();n3Update();
+      frameCity(parts.flatMap(part=>part.points));
+      return {ok:true,instance:parts[0].sourceId.slice(0,43),parts:parts.length};
+    }catch(error){
+      strokes.splice(first);
+      selectedObject=previousSelected;
+      try{changed();n3Update();}catch(_){}
+      return {ok:false,errors:['dragon-scene-insert-failed',String(error?.message||error)]};
     }
-    selectedObject=first;
-    changed();n3Update();
-    frameCity(parts.flatMap(part=>part.points));
-    return {ok:true,instance:parts[0].sourceId.slice(0,43),parts:parts.length};
   }
   function insertCharacter(parts,label){
     const items=window.AstralCity.geometry(parts,label);
