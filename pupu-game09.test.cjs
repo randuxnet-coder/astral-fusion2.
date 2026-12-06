@@ -91,7 +91,7 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
  const a=load(),fox=a.characterCapabilities('fox'),rabbit=a.characterCapabilities('rabbit'),snake=a.characterCapabilities('snake');
  assert.deepEqual(JSON.parse(JSON.stringify(fox)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
  assert.deepEqual(JSON.parse(JSON.stringify(rabbit)),{movement:true,jump:true,camera:true,burrows:true,carrots:true});
- assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
  assert.match(source,/selectedCharacter!=='rabbit'\|\|!st\.underground/);
@@ -110,7 +110,7 @@ test('PUPU-24 hides rabbit-only carrot progress while fox or snake is selected a
  assert.match(source,/counterEl\.hidden=selectedCharacter!=='rabbit'/);
  assert.match(source,/Kettu ohjattavana: liiku, käänny ja hyppää/);
  assert.match(source,/Porkkanat kuuluvat pupulle/);
- assert.match(source,/Käärme ohjattavana: liiku ja hyppää vapaasti/);
+ assert.match(source,/Käärme ohjattavana: liiku kaikilla kuljettavilla pinnoilla/);
 });
 
 test('PUPU-25 rejects collapsed or incomplete saved fox packets and keeps the full Liitutaulu rig',()=>{
@@ -132,3 +132,5 @@ test('PUPU-26 game renderer reads up to three D17TB procedural texture layers fr
 
 test('PUPU-21 keeps surface and cave characters on their own render layers',()=>{assert.match(source,/actorLayer===activeLayer/);assert.match(source,/actor\.zone==='cave'\?'cave':'surface'/);assert.match(source,/layer==='cave'\?\-\(undergroundWorld\?\.depth\|\|1\.38\):\.22/);});
 test('PUPU-21 cuts the terrain around the selected underground character, not around the free camera',()=>{assert.match(source,/varying vec3 worldPos/);assert.match(source,/worldPos=\(model\*vec4\(p,1\.0\)\)\.xyz/);assert.match(source,/smoothstep\(cutawayRadius-cutawaySoftness,cutawayRadius\+cutawaySoftness,d\)/);assert.match(source,/center:\[st\.x,st\.z\]/);assert.match(source,/radius:3\.7,softness:\.72/);assert.match(source,/draw\(terrainMesh,mul\(vp,I\(\)\),I\(\),\[\.25,\.43,\.34\],null,cutaway\)/);});
+
+test('PUPU-27 disables jumping for snake while retaining shared movement, camera, speed and size controls',()=>{const snake=load().characterCapabilities('snake');assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});assert.match(source,/characterCapabilities\(selectedCharacter\)\.jump\)\{if\(st\.underground/);assert.match(source,/jumpButton\.disabled=!enabled/);assert.match(source,/jumpButton\.setAttribute\('aria-disabled'/);assert.match(source,/speedValue\(st\.speedControl\)/);assert.match(source,/st\.rabbitScale=Number\(sizeSlider\.value\)\/100/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);});
