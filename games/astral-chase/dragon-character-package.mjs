@@ -1,0 +1,136 @@
+// Lossless Liitutaulu -> Pupupeli dragon package adapter.
+// Native meshes, surface faces, attachment links and joint metadata stay intact.
+export const DRAGON_SCHEMA = "astral.character.library.dragon.v1";
+export const DRAGON_MODEL_ID = "astral-dragon-d01";
+const UUID_PREFIX = /^dragon-[0-9a-f-]{36}-(.+)$/i;
+const finite3 = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+const clone = value => JSON.parse(JSON.stringify(value));
+
+function stablePartId(sourceId) {
+  if (typeof sourceId !== "string") return null;
+  const match = UUID_PREFIX.exec(sourceId);
+  return match ? `astral-dragon-01:${match[1]}` : null;
+}
+
+function validatePart(part, index, ids) {
+  const errors = [];
+  if (!part || typeof part !== "object") return [`part-${index}-invalid`];
+  if (typeof part.sourceId !== "string" || !part.sourceId.startsWith("astral-dragon-01:")) errors.push(`part-${index}-id`);
+  else if (ids.has(part.sourceId)) errors.push(`part-${index}-duplicate-id`);
+  else ids.add(part.sourceId);
+  if (!Array.isArray(part.points) || part.points.length < 3 || part.points.some(p => !finite3(p))) errors.push(`part-${index}-points`);
+  const count = Array.isArray(part.points) ? part.points.length : 0;
+  if (!Array.isArray(part.edges) || part.edges.some(e => !Array.isArray(e) || e.length !== 2 || e.some(n => !Number.isInteger(n) || n < 0 || n >= count))) errors.push(`part-${index}-edges`);
+  const faces = part.skin?.faces;
+  if (faces != null && (!Array.isArray(faces) || faces.some(face => !Array.isArray(face) || face.length < 3 || face.some(n => !Number.isInteger(n) || n < 0 || n >= count)))) errors.push(`part-${index}-faces`);
+  if (part.wingAttachments != null && (!Array.isArray(part.wingAttachments) || part.wingAttachments.some(link => !Array.isArray(link) || link.length !== 2 || typeof link[0] !== "string" || !Number.isInteger(link[1]) || link[1] < 0))) errors.push(`part-${index}-wing-links`);
+  if (part.tailSeam != null && (typeof part.tailSeam.child !== "string" || !Number.isInteger(part.tailSeam.start) || !Number.isInteger(part.tailSeam.count) || part.tailSeam.start < 0 || part.tailSeam.start + part.tailSeam.count > count)) errors.push(`part-${index}-tail-seam`);
+  if (typeof part.material !== "string" || !part.material) errors.push(`part-${index}-material`);
+  if (typeof part.jointName !== "string" || !part.jointName) errors.push(`part-${index}-joint`);
+  return errors;
+}
+
+export function createDragonCharacterPacket(nativeParts, rig) {
+  if (!Array.isArray(nativeParts) || !rig?.joints || !rig?.owners) return { ok: false, errors: ["dragon-source-unavailable"] };
+  const idMap = new Map();
+  for (const part of nativeParts) {
+    const id = stablePartId(part?.sourceId);
+    if (!id || idMap.has(part.sourceId)) return { ok: false, errors: ["unstable-or-duplicate-source-id"] };
+    idMap.set(part.sourceId, id);
+  }
+  const joints = [...rig.joints.values()].map(spec => ({
+    id: spec.id, parent: spec.parent ?? null, axis: clone(spec.axis),
+    offset: clone(spec.offset), limit: spec.limit
+  }));
+  const owners = [...rig.owners.entries()].map(([partKey, jointId]) => ({
+    part: `astral-dragon-01:${partKey}`, joint: jointId ?? null
+  }));
+  const jointParents = new Map(joints.map(joint => [joint.id, joint.parent]));
+  const ownerByPart = new Map(owners.map(binding => [binding.part, binding.joint]));
+  const parts = nativeParts.map(part => {
+    const sourceId = idMap.get(part.sourceId);
+    const owner = ownerByPart.get(sourceId) ?? null;
+    const parentJoint = owner ? jointParents.get(owner) ?? null : null;
+    const copy = clone(part);
+    copy.sourceId = sourceId;
+    copy.sourceCharacterId = sourceId;
+    copy.libraryModel = DRAGON_MODEL_ID;
+    copy.jointName = owner || part.name || sourceId.split(":").pop();
+    copy.parentJoint = parentJoint;
+    copy.material = part.material || "dragon-skin";
+    // Runtime-only instance tokens are replaced with deterministic library IDs.
+    if (typeof copy._n3 === "string") copy._n3 = `n3-astral-dragon-d01-${copy._n3.split("-").pop()}`;
+    return copy;
+  });
+  const packet = {
+    schema: DRAGON_SCHEMA, character: "dragon", modelId: DRAGON_MODEL_ID,
+    version: 1, parts, joints, owners,
+    coordinateSystem: "liitutaulu-right-handed-y-up",
+    updated: new Date().toISOString()
+  };
+  const validation = validateDragonCharacterPacket(packet);
+  return validation.ok ? { ok: true, packet, parts: parts.length } : { ok: false, errors: validation.errors };
+}
+
+export function validateDragonCharacterPacket(packet) {
+  const errors = [];
+  if (!packet || typeof packet !== "object" || packet.schema !== DRAGON_SCHEMA) errors.push("schema-mismatch");
+  if (packet?.modelId !== DRAGON_MODEL_ID || packet?.character !== "dragon") errors.push("model-identity");
+  if (!Array.isArray(packet?.parts) || packet.parts.length < 50 || packet.parts.length > 200) errors.push("part-count");
+  const parts = Array.isArray(packet?.parts) ? packet.parts : [];
+  const ids = new Set();
+  parts.forEach((part, index) => errors.push(...validatePart(part, index, ids)));
+  const jointIds = new Set();
+  if (!Array.isArray(packet?.joints)) errors.push("joints-not-array");
+  for (const joint of packet?.joints || []) {
+    if (!joint || typeof joint.id !== "string" || jointIds.has(joint.id)) errors.push("joint-id");
+    else jointIds.add(joint.id);
+    if (joint?.parent != null && typeof joint.parent !== "string") errors.push(`joint-${joint.id}-parent`);
+    if (joint?.parent != null && !((packet.joints || []).some(candidate => candidate.id === joint.parent))) errors.push(`joint-${joint.id}-missing-parent`);
+    if (!finite3(joint?.axis) || !finite3(joint?.offset) || !Number.isFinite(joint?.limit)) errors.push(`joint-${joint?.id || "unknown"}-transform`);
+  }
+  for (const part of parts) {
+    if (part?.parentJoint && !jointIds.has(part.parentJoint)) errors.push(`part-${part.sourceId}-missing-parent-joint`);
+    for (const link of part?.wingAttachments || []) {
+      const target = parts.find(candidate => candidate.sourceId === `astral-dragon-01:${link[0]}`);
+      if (!target || link[1] >= (target.points?.length || 0)) errors.push(`part-${part.sourceId}-broken-wing-attachment`);
+    }
+    const seam = part?.tailSeam;
+    if (seam && !ids.has(`astral-dragon-01:${seam.child}`)) errors.push(`part-${part.sourceId}-missing-tail-child`);
+  }
+  if (!Array.isArray(packet?.owners)) errors.push("owners-not-array");
+  for (const binding of packet?.owners || []) {
+    if (!ids.has(binding?.part)) errors.push("owner-missing-part");
+    if (binding?.joint != null && !jointIds.has(binding.joint)) errors.push("owner-missing-joint");
+  }
+  return { ok: errors.length === 0, errors, parts: parts.length, joints: jointIds.size };
+}
+
+// Creates game-space mesh data without fitting or replacing it with ellipsoids.
+// Faces and all native per-part data are retained in sourcePart.
+export function toDragonMeshParts(packet, targetHeight = 1.55) {
+  const validation = validateDragonCharacterPacket(packet);
+  if (!validation.ok) return { ok: false, errors: validation.errors, parts: [] };
+  const all = packet.parts.flatMap(part => part.points);
+  const low = [0,1,2].map(axis => Math.min(...all.map(point => point[axis])));
+  const high = [0,1,2].map(axis => Math.max(...all.map(point => point[axis])));
+  const height = Math.max(high[1] - low[1], 1e-5), scale = targetHeight / height;
+  const midX = (low[0] + high[0]) / 2, midZ = (low[2] + high[2]) / 2;
+  const parts = packet.parts.map(sourcePart => {
+    const points = sourcePart.points.map(point => [
+      (point[0] - midX) * scale,
+      (point[1] - low[1]) * scale + .08,
+      -(point[2] - midZ) * scale
+    ]);
+    const faces = sourcePart.skin?.faces || [];
+    return {
+      id: sourcePart.sourceId, name: sourcePart.name, color: sourcePart.color || "#63c5a6",
+      material: sourcePart.material, points, edges: clone(sourcePart.edges || []),
+      faces: clone(faces), shape: sourcePart.shape, skin: clone(sourcePart.skin || null),
+      jointName: sourcePart.jointName, parentJoint: sourcePart.parentJoint,
+      wingAttachments: clone(sourcePart.wingAttachments || null),
+      tailSeam: clone(sourcePart.tailSeam || null), sourcePart: clone(sourcePart)
+    };
+  });
+  return { ok: true, parts, joints: clone(packet.joints), owners: clone(packet.owners), scale };
+}
