@@ -371,3 +371,12 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Avoinna:** esikatselusivua ei ole vielä avattu selaimessa eikä puhelimessa. Siksi siluettia, pintojen suuntaa, värejä, kameran käytettävyyttä tai mobiilisuorituskykyä ei vielä hyväksytä.
 - Sivua ei ole julkaistu tuotantoon eikä aktiiviseen Pupupeliin ole lisätty linkkiä. Se kuuluu vain kehityksen erilliseen vertailupolkuun.
 - **Seuraava CP05d:** tarkista esikatselusivun todellinen selaintoiminta ja korjaa mahdolliset renderöinti-/geometriapoikkeamat. Sen jälkeen voidaan kytkeä yhteinen deformaatio- ja animaatiotesti kandidaattiin, edelleen ilman aktiivisen pelihahmon vaihtoa.
+
+### CP05d – yhteisen vertex-skinningin CPU-vertailuraja – 2026-12-06
+
+- Lisätty `deformSharedMeshParts()` yhteiseen Pupu-kandidaattimoduuliin. Se vastaanottaa luukohtaiset yhdistetyt skin-matriisit, soveltaa enintään neljän vaikutuksen painot verteksiin ja normaaliin sekä palauttaa uuden mesh-kopion muuttamatta bind-pose-lähdettä.
+- Liitutaulun selainkäyttöön paljastettu rajapinta sisältää nyt `build`- ja `deform`-toiminnot. Tämä on yleinen deformaatioapu, ei vielä pelin GPU-skinning eikä animaatiosamplerin automaattinen kytkentä.
+- Lisätty testit painotetulle siirrolle, normaalien säilymiselle, lähdemeshin muuttumattomuudelle sekä puuttuvan luumatriisin turvalliselle hylkäykselle.
+- **Vahvistettu:** GitHub Actions run **300**, commit `ebb5609d14118fa944161ec6b71b0d490917e0a5`, onnistui: **44/44 testiä**, syntaksitarkistukset sekä QA01b:n 144/144 resurssin tarkistus.
+- **Avoinna:** luukohtaisten pose-matriisien muodostaminen PUPU-ANIM-01/22:n jokaiselle kanavalle, GPU-skinning Pupupelin renderöijässä ja liike-/animaatiotesti selaimessa.
+- Seuraava vaihe: kytke bind pose -hierarkia ja animaatiokanavat pose-matriisien muodostukseen. Testaa ensin CPU:lla staattinen bind pose ja tunnetut nivelkulmat; vasta sen jälkeen arvioi GPU-toteutus.
