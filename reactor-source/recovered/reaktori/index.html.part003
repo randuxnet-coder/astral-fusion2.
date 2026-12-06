@@ -1,4 +1,15 @@
-urn fail('CONVERSION_ENERGY_NOT_CLOSED',['Yhdistetty lämpö–sähkömuunnos ei säilytä energiaa.']);
+ng.length)return fail('EXPLICIT_ALLOCATION_REQUIRED',missing,{coverage:{nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,driverRecoveredMJ}});
+ const recoveredAssignedMJ=driverKeys.reduce((q,k)=>q+driver[k],0);
+ if(!near(recoveredAssignedMJ,driverRecoveredMJ))return fail('DRIVER_HEAT_NOT_CLOSED',['Ajurin talteen otettu hukkalämpö ei vastaa sykliin siirtyvää + varastoitua + hävinnyttä + tuntematonta.'],{expectedMJ:driverRecoveredMJ,enteredMJ:recoveredAssignedMJ});
+ const baseAuxMJ=ext.auxElectricalMJ*pulses;
+ if(v.pumpInAux==='included'&&v.pumpElectricalMJ>baseAuxMJ+1e-7)return fail('PUMP_INCLUDED_EXCEEDS_AUX',['CP128:n ilmoitettu apusähkö ei voi sisältää sitä suurempaa pumpun kulutusta.']);
+ if(driver.toCycleMJ>0&&v.driverHeatGradeConfirmed!==true)return fail('DRIVER_HEAT_GRADE_OPEN',['Ajurin hukkalämmön lämpötilatason soveltuminen samaan sykliin on erikseen vahvistettava tutkimusoletuksena.']);
+ const unresolvedTotalMJ=unresolvedNuclear+unresolvedBranch+driver.unresolvedMJ;
+ const otherNuclearMJ=a.totalDest.escape,driverUnrecoveredMJ=ext.driverWasteUnrecoveredMJ*pulses;
+ const totalHeatMJ=s.totalCycleHeatMJ+driver.toCycleMJ;
+ const turbineMJ=totalHeatMJ*s.etaThermal,shaftMJ=turbineMJ*s.etaShaft,grossMJ=shaftMJ*s.etaGenerator;
+ const rejectedMJ=totalHeatMJ-turbineMJ,mechLossMJ=turbineMJ-shaftMJ,genLossMJ=shaftMJ-grossMJ;
+ if(!near(totalHeatMJ,grossMJ+rejectedMJ+mechLossMJ+genLossMJ))return fail('CONVERSION_ENERGY_NOT_CLOSED',['Yhdistetty lämpö–sähkömuunnos ei säilytä energiaa.']);
  const pumpAdditionalMJ=v.pumpInAux==='excluded'?v.pumpElectricalMJ:0;
  const allAuxMJ=baseAuxMJ+pumpAdditionalMJ+v.extraAuxElectricalMJ;
  const conditionalNetMJ=grossMJ-driverElectricalMJ-allAuxMJ;
@@ -10709,10 +10720,4 @@ if(typeof document!=='undefined'){if(document.readyState==='loading')document.ad
   for(const chip of [shotChip59,plantChip59])chip.style.cssText='background:#0f2537cf;border:1px solid #37556e;border-radius:7px;padding:4px 7px;';
   shotChip59.textContent='⚡ Yksittäinen laukaus';plantChip59.textContent='♨ Lämpövoimalaitos / useat pulssit';
   timeLayers59.append(shotChip59,plantChip59);caption.appendChild(timeLayers59);
-  const hud=document.createElement('div');hud.id='astral-cycle38-controls';hud.innerHTML='<div id="astral-cycle38-progress"><i></i></div><div id="astral-cycle58-energy" aria-label="Energiansiirron vaiheet"></div><div id="astral-cycle38-buttons"><span id="astral-cycle38-number">1/8</span><button id="astral-cycle38-prev" type="button" title="Edellinen vaihe">◀</button><button id="astral-cycle38-play" type="button" title="Keskeytä tai jatka" aria-pressed="true">Ⅱ Tauko</button><button id="astral-cycle38-next" type="button" title="Seuraava vaihe">▶</button><button id="astral-cycle38-speed" type="button" title="Havainnollisen animaation nopeus">1×</button><button id="astral-cycle38-loop" type="button" aria-pressed="true">Silmukka ✓</button><button id="astral-cycle38-skip" class="astral-cycle38-skip" type="button" title="Ohita aloitus">Ohita</button></div>';overlay.appendChild(hud);
-  // CP60: persistent, dimensionless thermal-response illustration. NOT joules, seconds of plant operation, temperatures, efficiency or reactor readiness.
-  const thermalBox60=document.createElement('section');thermalBox60.id='astral-cycle60-thermal';thermalBox60.setAttribute('role','group');thermalBox60.setAttribute('aria-label','Usean pulssin lämpövasteen havainne');
-  thermalBox60.innerHTML='<div class="cycle60-head"><strong>♨ Lämpövaste · havainne</strong><span id="cycle60-shots">Pulssit 0</span><span id="cycle60-ready">Uusi laukaus: ei arvioitu</span></div><div class="cycle60-bars"><div><span>Kammio / vaippa</span><i><b id="cycle60-chamber"></b></i></div><div><span>Lämmönvaihdin</span><i><b id="cycle60-exchanger"></b></i></div><div><span>Sähkövaste</span><i><b id="cycle60-electric"></b></i></div></div><div id="cycle60-readouts">Laskimen ehdolliset arvot: Q_eff — · P_net —</div>';
-  hud.insertBefore(thermalBox60,$('astral-cycle38-buttons'));
-  // CP61: read-only separation of conditional solver SCREEN from real reactor readiness.
-  const topGate61=document.createElement('div');topGate61.id=
+  const hud=document.createElement('div');hud.id='astral-cycle38-controls';hud.innerHTML='<div id="astral-cycle38-progress"><i></i></div><div id="astral-cycle58-energy" aria-label="Energiansiirron vaiheet"></div><div id="astral-cycle38-buttons"><span id="astral-cycle38-number">1/8</span><button id="astral-cycle38-prev" type="button" title="Edellinen vaihe">◀</button><button id="astral-cycle38-play" type="button" title="Keskeytä tai jatka" aria-pressed="true">Ⅱ Tauko</button><button id="astral-cycle38-next" type="button" title="Seuraava vaihe">▶</button><button id=
