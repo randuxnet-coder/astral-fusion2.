@@ -43,6 +43,7 @@ function validateEvaluatedFrame(characterId, packet, clipId, tick, evaluated, ro
     root: normalizeRoot(root),
     pose: evaluated.pose,
     skinMatrices: evaluated.skinMatrices,
+    materials: Array.isArray(packet.materials) ? packet.materials : [],
     meshParts: evaluated.meshParts,
     vertexCount: vertices
   };
