@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ASTRAL_OBJECT_CLASSES, createAstralObjectDescriptor } from "./shared-object-catalog.mjs";
+import { SHARED_CHARACTER_SCHEMA, SHARED_CHARACTER_COORDINATES } from "./shared-character-contract.mjs";
 import {
   ASTRAL_OBJECT_REGISTRY_KEY, ASTRAL_OBJECT_REGISTRY_BACKUP_KEY,
   createAstralObjectRegistry, validateAstralObjectRegistry, checksumAstralAsset,
   stageAstralObjectVersion, approveAstralObjectVersion, rollbackAstralObjectVersion,
   getApprovedAstralObjectVersion, writeAstralObjectRegistry, readAstralObjectRegistry,
-  restoreAstralObjectRegistry
+  restoreAstralObjectRegistry, PUPU_GALLERY_ASSET_REF, stagePupuRuntimePacket,
+  registerStoredPupuRuntimePacket, verifyPupuGalleryAsset
 } from "./shared-object-registry.mjs";
 
 const asset = version => ({ schema: "test-pupu-mesh", version, meshParts: [{ id: "body", vertices: 3 }] });
@@ -128,4 +130,84 @@ test("refuses rollback when Pupu has only one approved version", () => {
   assert.equal(result.ok, false);
   assert.equal(result.reason, "no-previous-approved-version");
   assert.equal(getApprovedAstralObjectVersion(result.registry, "astral-pupu").version.version, 1);
+});
+
+
+const realPupuPacket = () => ({
+  schema: SHARED_CHARACTER_SCHEMA, characterId: "astral-pupu",
+  modelId: "astral-pupu-anatomy", version: 1,
+  coordinateSystem: SHARED_CHARACTER_COORDINATES,
+  rig: { joints: [{
+    id: "root", parent: null, bindPosition: [0,0,0], bindRotation: [0,0,0,1],
+    bindScale: [1,1,1], inverseBindMatrix: [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+  }] },
+  materials: [{ id: "fur", baseColor: [.8,.7,.6,1], roughness: .8, metallic: 0, textures: [] }],
+  meshParts: [{ id: "body", materialId: "fur",
+    vertices: [[0,0,0],[1,0,0],[0,1,0]], triangles: [[0,1,2]],
+    normals: [[0,0,1],[0,0,1],[0,0,1]], uvs: [[0,0],[1,0],[0,1]],
+    skinWeights: Array.from({length:3},()=>[{jointId:"root",weight:1}]) }],
+  animationBindings: [],
+  source: { project: "liitutaulu", modelId: "pupu-body03", version: 3, checksum: "source:pupu-fixture" }
+});
+const memoryStorage = () => {
+  const values = new Map();
+  return { getItem: key => values.get(key) ?? null, setItem: (key,value) => values.set(key,value),
+    removeItem: key => values.delete(key), values };
+};
+
+test("stages the actual shared Pupu mesh packet as a gallery candidate without approving it", () => {
+  const packet = realPupuPacket();
+  let registry = stagePupuRuntimePacket(createAstralObjectRegistry(), packet);
+  const entry = registry.entries.find(item => item.objectId === "astral-pupu");
+  assert.equal(entry.versions.length, 1);
+  assert.equal(entry.versions[0].status, "candidate");
+  assert.equal(entry.versions[0].assetRef, PUPU_GALLERY_ASSET_REF);
+  assert.equal(entry.versions[0].checksum, checksumAstralAsset(packet));
+  assert.equal(entry.versions[0].descriptor.model.modelId, packet.modelId);
+  assert.equal(entry.versions[0].descriptor.objectClass, ASTRAL_OBJECT_CLASSES.livingCharacter);
+  assert.equal(entry.approvedVersion, null);
+});
+
+test("rejects non-Pupu or invalid shared packets at the gallery adapter boundary", () => {
+  const wrong = realPupuPacket();
+  wrong.characterId = "astral-fox";
+  assert.throws(() => stagePupuRuntimePacket(createAstralObjectRegistry(), wrong), /identity-mismatch/);
+  const invalid = realPupuPacket();
+  invalid.meshParts[0].triangles = [[0,1,9]];
+  assert.throws(() => stagePupuRuntimePacket(createAstralObjectRegistry(), invalid), /packet-invalid/);
+});
+
+test("real Pupu packet verification detects changed or missing geometry after registration", () => {
+  const storage = memoryStorage(), packet = realPupuPacket();
+  storage.setItem(PUPU_GALLERY_ASSET_REF.replace("local-storage:", ""), JSON.stringify(packet));
+  const result = registerStoredPupuRuntimePacket(storage);
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "candidate");
+  assert.equal(result.approvedVersion, null);
+  assert.equal(verifyPupuGalleryAsset(storage, result.version).ok, true);
+  const changed = { ...packet, meshParts: packet.meshParts.map(part => ({ ...part, vertices: [[0,0,0],[2,0,0],[0,1,0]] })) };
+  storage.setItem(PUPU_GALLERY_ASSET_REF.replace("local-storage:", ""), JSON.stringify(changed));
+  assert.equal(verifyPupuGalleryAsset(storage, result.version).reason, "shared-pupu-packet-changed");
+});
+
+test("re-registering identical Pupu geometry is rejected; changed geometry gets next candidate version", () => {
+  const storage = memoryStorage(), packet = realPupuPacket();
+  const key = PUPU_GALLERY_ASSET_REF.replace("local-storage:", "");
+  storage.setItem(key, JSON.stringify(packet));
+  const first = registerStoredPupuRuntimePacket(storage);
+  assert.equal(first.ok, true);
+  assert.equal(registerStoredPupuRuntimePacket(storage).reason, "pupu-gallery-content-already-registered");
+  const changed = { ...packet, meshParts: packet.meshParts.map(part => ({ ...part, vertices: [[0,0,0],[1.2,0,0],[0,1,0]] })) };
+  storage.setItem(key, JSON.stringify(changed));
+  const second = registerStoredPupuRuntimePacket(storage);
+  assert.equal(second.ok, true);
+  assert.equal(second.version, first.version + 1);
+  assert.equal(second.status, "candidate");
+  assert.equal(second.approvedVersion, null);
+});
+
+test("stored Pupu registration refuses to create a registry entry when no real mesh packet exists", () => {
+  const storage = memoryStorage();
+  assert.equal(registerStoredPupuRuntimePacket(storage).reason, "shared-pupu-packet-missing");
+  assert.equal(storage.getItem("astral.object.gallery.registry.v1"), null);
 });
