@@ -11,7 +11,7 @@ const shared=['games/astral-chase/shared-character-bridge.mjs','games/astral-cha
 for(const rel of [...modules,...game]){const from=path.join(source,rel),to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing PUPU source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
 for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing shared character source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
-const animationTests=['games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs'];
+const animationTests=['games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/pupupeli-dragon-default.test.mjs'];
 execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
 const reactorManifest=JSON.parse(fs.readFileSync('reactor-source/manifest.json','utf8'));
 const reactorParts=reactorManifest.chunks.map(chunk=>{
