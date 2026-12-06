@@ -22,34 +22,41 @@ test("adapts the canonical Fox source into a validated shared mesh and rig packe
   assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-run"));
   assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-jump"));
   assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-eat"));
-  const idleStart=result.packet.animationClips.find(clip=>clip.id==="fox-idle").keyframes[0];
-  for(const pose of idleStart.joints){
-    const bind=result.packet.rig.joints.find(joint=>joint.id===pose.jointId);
-    for(let axis=0;axis<3;axis++)assert.ok(Math.abs(pose.translation[axis]-bind.bindPosition[axis])<1e-4);
-    const dot=Math.abs(pose.rotation.reduce((sum,value,i)=>sum+value*bind.bindRotation[i],0));
-    assert.ok(Math.abs(dot-1)<1e-4,"neutral sample must reproduce bind rotation: "+pose.jointId);
+  const idle=result.packet.animationClips.find(clip=>clip.id==="fox-idle");
+  const idleStart=idle.keyframes[0];
+  for(let i=0;i<idle.jointOrder.length;i++){
+    const bind=result.packet.rig.joints.find(joint=>joint.id===idle.jointOrder[i]);
+    for(let axis=0;axis<3;axis++)assert.ok(Math.abs(idleStart.translations[i*3+axis]-bind.bindPosition[axis])<1e-4);
+    const rotation=idleStart.rotations.slice(i*4,i*4+4);
+    const dot=Math.abs(rotation.reduce((sum,value,j)=>sum+value*bind.bindRotation[j],0));
+    assert.ok(Math.abs(dot-1)<1e-4,"neutral sample must reproduce bind rotation: "+bind.id);
   }
   for(const clip of result.packet.animationClips){
     assert.ok(clip.keyframes.length>=1);
     for(const frame of clip.keyframes){
-      assert.equal(frame.joints.length,result.packet.rig.joints.length);
-      for(const pose of frame.joints){
-        assert.equal(pose.translation.length,3);
-        assert.equal(pose.rotation.length,4);
-        assert.ok(Math.abs(Math.hypot(...pose.rotation)-1)<1e-4);
-        assert.equal(pose.scale.length,3);
+      assert.equal(frame.translations.length,result.packet.rig.joints.length*3);
+      assert.equal(frame.rotations.length,result.packet.rig.joints.length*4);
+      for(let i=0;i<result.packet.rig.joints.length;i++){
+        const rotation=frame.rotations.slice(i*4,i*4+4);
+        assert.ok(Math.abs(Math.hypot(...rotation)-1)<1e-4);
       }
     }
   }
   assert.equal(result.packet.editableSource.parts.length,source.strokes.length);
   assert.equal(result.bindPoseReady,true);
+  const worldMatrices=new Map();
+  const byId=new Map(result.packet.rig.joints.map(joint=>[joint.id,joint]));
+  const multiply=(a,b)=>{const out=Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++)out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return out;};
   for(const joint of result.packet.rig.joints){
-    assert.equal(joint.bindWorldMatrix.length,16);
+    const parent=joint.parent?worldMatrices.get(joint.parent):[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+    worldMatrices.set(joint.id,multiply(parent,joint.bindLocalMatrix));
+  }
+  for(const joint of result.packet.rig.joints){
     assert.equal(joint.inverseBindMatrix.length,16);
     assert.equal(joint.bindLocalMatrix.length,16);
     const q=joint.bindRotation;
     assert.ok(Math.abs(Math.hypot(...q)-1)<1e-4);
-    const product=Array(16).fill(0),a=joint.inverseBindMatrix,b=joint.bindWorldMatrix;
+    const product=Array(16).fill(0),a=joint.inverseBindMatrix,b=worldMatrices.get(joint.id);
     for(let c=0;c<4;c++)for(let r=0;r<4;r++)
       product[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
     for(let i=0;i<16;i++)assert.ok(Math.abs(product[i]-(i%5===0?1:0))<1e-4, joint.id+" inverse bind mismatch at "+i);
