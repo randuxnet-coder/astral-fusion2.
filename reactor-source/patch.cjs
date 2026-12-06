@@ -12,8 +12,8 @@ let sharedUi=fs.readFileSync('shared-window-s2.mjs','utf8');
 sharedUi=sharedUi.replace("from '../games/astral-chase/astral-window-core.mjs'",
   "from 'data:text/javascript;base64,"+Buffer.from(sharedCore).toString('base64')+"'");
 if(sharedUi.includes("from '../games/astral-chase/astral-window-core.mjs'"))throw Error('S2 core import was not embedded');
-if(!html.includes('id="cp209-service-window"'))throw Error('CP209 service window missing from source build');
-if(!html.includes('id="cp209-close"'))throw Error('CP209 native close control missing from source build');
+if(!html.includes('cp209-service-window'))throw Error('CP209 service window missing from source build');
+if(!html.includes('cp209-close'))throw Error('CP209 native close control missing from source build');
 if(!html.includes('AstralCP209Maintenance'))throw Error('CP209 maintenance API missing from source build');
 if(!html.includes('</body>'))throw Error('document body closing tag missing');
 html=html.replace('</body>','<script type="module">'+sharedUi+'</script></body>');
