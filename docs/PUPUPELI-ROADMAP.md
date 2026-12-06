@@ -1,8 +1,8 @@
-# Pupupeli – ohjausjärjestelmän ja lohikäärmeen tiekartta
+# Pupupeli ja Astralin yhteinen 3D-hahmo- ja oliogalleria – tiekartta
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun yhteinen mesh on kytketty varsinaiseen Pupupelin WebGL-renderöintiin, ja myös D16ZR:n tallennettu muokattu geometria siirtyy yhteiseen mesh-pakettiin; 59/59 testiä ja QA01b 145/145 resurssia läpäisty. Selain-/laitetestaus on avoinna.**
+Tila: **Pupun yhteinen mesh ja D16ZR:n muokattu geometria on kytketty kehitysversion Pupupeli-renderöintiin (CP05j: 59/59 CI-testiä). CP06a:n yhteisen 3D-oliogallerian luokkamalli ja testit on lisätty kehityshaaraan; uusi CI-ajo odottaa. Selain-/laitetestaus on edelleen avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -455,3 +455,16 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Vahvistettu:** GitHub Actions run **396** (push) ja **397** (pull request), commit `658516ac0166ec6cf60b52028eddf1504e73f058`: **59/59 testiä**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua. Integroitu QA-koonti läpäisi.
 - **Avoinna:** selain-/puhelinvisuaalinen hyväksyntä, materiaalirajojen ja nivelten visuaalinen tarkistus sekä mobiilisuorituskyky. Tuotantoa ei muutettu.
 - **Seuraava CP05k:** visuaalinen QA muokatulla pupumallilla ennen GPU-skinningin viimeistelyä ja ketun/käärmeen yhteiseen mesh-migraatioon siirtymistä.
+
+### CP06a – yhteisen 3D-oliogallerian luokkamalli – 2026-12-06
+
+- Käyttäjän hyväksymä laajennus: hahmogalleriasta tehdään yhteinen 3D-olio- ja sisältögalleria. Luokat erotetaan toisistaan: elävät ohjattavat hahmot, kulkuneuvot, kiinteät esineet, itsenäiset ympäristöhahmot ja kootut ympäristöt.
+- Luokkien ensimmäiset esimerkit: Pupu/Kettu/Käärme/Lohikäärme/Taikuri/Avustaja (elävät hahmot), UFO (kulkuneuvo), Hai (ympäristöhahmo), Haiallas (ympäristö).
+- Lisätty games/astral-chase/shared-object-catalog.mjs. Versioitu astral.object.v1-deskriptori määrittää pysyvän tunnisteen, mallin version, luokan, kyvyt, liikkumistavan, ohjaustavat, fysiikan, geometriareferenssin sekä tarvittaessa rigin, materiaalipaketin ja ympäristön sisältöviitteet.
+- Geometriaa, luurankoa, materiaaleja tai tekstuureja ei kopioida uuteen luokkamalliin: deskriptori viittaa olemassa olevaan yhteiseen mallipakettiin. Näin ajoneuvoa ei pakoteta biologiseksi hahmoksi eikä haiallasta yksittäiseksi hahmoksi.
+- Validaattori sulkee pois mm. ajoneuvon lentotilan väärästä luokasta, ohjattavaksi merkityn staattisen esineen, puuttuvat mallireferenssit, virheelliset ohjaustavat ja virheelliset ympäristön sisältöviitteet.
+- Lisätty shared-object-catalog.test.mjs. Testit kattavat elävän hahmon, vapaasti lennettävän UFO-tyyppisen ajoneuvon, kiinteän esineen, kootun ympäristön sekä virheelliset luokka-/kyky-yhdistelmät.
+- GitHub Actions -työnkulkuun lisätty uusi moduuli ja testit sekä push- että pull request -tarkistuksiin. CI-ajon tulos tarkistetaan ennen CP06a:n hyväksymistä.
+- **Rajaus:** tämä vaihe ei vielä rekisteröi olemassa olevia hahmoja, muuta Pupupelin runtimea, toteuta UFO:n lentoa eikä lisää Taikuria, Avustajaa, Haita tai Haiallasta aktiivisiin peliversioihin. Ei selain-/laite-QA:ta eikä tuotantojulkaisua.
+- **Seuraava rajattu vaihe CP06b:** versionhallittu gallerian rekisteri, jossa on yksilöllinen ID, malliversio, hyväksytyn version valinta ja palautus. Ensin rekisteröidään vain Pupu testitietueena; muita kohteita ei vielä siirretä.
+- Työ pysyy kehityshaarassa. Tuotantoa, tuotantolinkkiä, julkaisuhaaraa, mergeä tai Vercel-julkaisua ei muutettu.
