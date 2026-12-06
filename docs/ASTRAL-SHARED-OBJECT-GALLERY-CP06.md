@@ -121,3 +121,15 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 - Seuraava CP06d-D: tarkenna Ketun luurangon todelliset bind-asennot ja proseduraalisten liikkeiden animaatiosidokset; tutki anatomisesti jatkuvan pinnan muodostus. Rekisteröinti ehdokkaaksi vasta näiden ehtojen ja yhteensopivuustestien jälkeen.
 
 - **CI-vahvistus CP06d-C:** GitHub Actions run **474**, commit `266f962abece89ffff57a88669773a2fcf0ece51`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. Resurssitarkistus 145/145, 0 puuttuvaa, 0 ulkoista, 0 koonnin verkkohakua. QA-koonti ei julkaissut tuotantoon.
+
+
+### CP06d-D – Kettu: bind-asennon matriisit todellisista pintakehyksistä – 2026-12-06
+
+- Ketun pintageneraattori palauttaa nyt kullekin muokattavasta XYZ-geometriasta muodostetulle osapinnalle myös sovitetun paikallisen kehyksen: keskipisteen, kolme ortonormaalia akselia ja mitat.
+- Yhteisen hahmosopimuksen sovitin rakentaa neutraalin lähtötilan ja muodostaa nivelten maailmakehykset näistä todellisista pintakehyksistä. Lapsinivelen paikallinen bind-asento lasketaan suhteessa vanhemman maailmakehykseen; bind-kierto muunnetaan normalisoiduksi kvaternioniksi.
+- Kullekin nivelelle lasketaan käänteinen bind-matriisi maailmakehyksestä. Testi kertoo matriisin ja sen käänteisen tulon identiteetiksi kaikissa 43+ nivelessä sekä tarkistaa kvaternionien normalisoinnin.
+- Painotukset käyttävät nyt samaa lähteestä johdettua nivelkeskusta ja parent-suhdetta. Tämä korvaa CP06d-C:n alustavan pelkän siirtomatriisin; se on edelleen pintakohtainen bind-ratkaisu, ei vielä valmis deformaatio-/animaatiojärjestelmä.
+- Lisätty pintakehyksen akselien yksikköpituuden ja kehyksen rakenteen testit. Tallennetut XYZ-pisteet ja reunat säilyvät; pintakehykset generoidaan aina uudelleen tallennetusta lähteestä.
+- Animaatiokanavia ei vielä sidota. Ketun nykyinen liike on proseduraalinen, ja seuraava vaihe on näytteistää neutraali-, kävely-, ravi-, juoksu-, hyppy-, syönti- ja ilmetilat yhteiseksi nivelkanavamuodoksi. Ennen sitä ei hyväksytä hahmoa eikä rekisteröidä ehdokkaaksi.
+- Koko Ketun malli koostuu edelleen erillisistä ellipsoidipinnoista. Yhtä saumattomasti jatkuvaa anatomista pintaa ei ole vielä rakennettu.
+- Ei rekisteröintiä, hyväksyntää, Pupupelin runtime-vaihtoa eikä tuotantojulkaisua.
