@@ -96,9 +96,18 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  const walk=window.AstralPupuAnimation01.sample({time:.4,speed:2.5,maxSpeed:5.5});
  const walkPose=buildSharedAnimationPoseChannels(result.packet.animationBindings,{clipId:"PUPU-ANIM-01",angles:walk.angles});
  assert.equal(Object.keys(walkPose).length,12);
+ const walkMatrices=buildSharedSkinMatrices(result.packet.rig.joints,walkPose);
+ const walkMesh=deformSharedMeshParts(result.packet.meshParts,walkMatrices);
+ const bindVertices=result.packet.meshParts.flatMap(part=>part.vertices);
+ const walkVertices=walkMesh.meshParts.flatMap(part=>part.vertices);
+ assert.ok(walkVertices.some((point,index)=>Math.hypot(...point.map((v,axis)=>v-bindVertices[index][axis]))>1e-4),
+  "real PUPU-ANIM-01 sample must deform the source-driven shared mesh");
  const crawl=window.AstralPupuAnimation22.sample({time:.4,phase:"enter",progress:.5});
  const crawlPose=buildSharedAnimationPoseChannels(result.packet.animationBindings,{clipId:"PUPU-ANIM-22",angles:crawl.angles});
  assert.equal(Object.keys(crawlPose).length,12);
+ const crawlMatrices=buildSharedSkinMatrices(result.packet.rig.joints,crawlPose);
+ const crawlMesh=deformSharedMeshParts(result.packet.meshParts,crawlMatrices);
+ assert.ok(crawlMesh.vertices>0);
  assert.ok(Number.isFinite(crawl.rootDrop));
 });
 
