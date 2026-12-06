@@ -2,7 +2,7 @@
 
 Date: 2026-12-06  
 Branch: integration/liitutaulu-pupupeli-bridge01  
-Status: **CP06a implementation added to development branch — automated CI validation pending**
+Status: **CP06a PASSED — 66/66 tests; integrated QA build passed**
 
 ## Goal
 
@@ -27,6 +27,8 @@ The validator rejects class/capability mismatches, vehicle-flight on non-vehicle
 - Added the object-class taxonomy and descriptor validator.
 - Added tests for living characters, free-flight vehicles, fixed props, composed environments, invalid capability combinations and descriptor creation.
 - No existing character, game control, saved model or runtime renderer is changed.
+- The catalog module is included in the independent Pupupeli/QA build copy list and guarded by the build contract test.
+- GitHub Actions push run 408 and pull-request run 409 passed: 66/66 tests, syntax checks, QA01b 145/145 resources, zero missing/external resources, zero build network fetches; integrated QA build passed.
 - No browser/device QA or production deployment is claimed.
 
 ## Incremental implementation sequence
