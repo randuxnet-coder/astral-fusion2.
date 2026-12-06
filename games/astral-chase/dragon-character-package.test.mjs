@@ -55,3 +55,17 @@ test("dragon packet writes and reads back from the shared library key", () => {
   assert.equal(values.has(DRAGON_SCHEMA),true);
   assert.equal(readDragonCharacterPacket(storage).ok,true);
 });
+
+
+test("dragon packet rejects broken render-mesh face indices", () => {
+  const parts = Array.from({length:50},(_,i)=>rawPart(`part${i}`,[[i,0,0],[i+1,0,0],[i,1,0]]));
+  parts.forEach((part,i)=>{
+    part.sourceId = `dragon-12345678-1234-1234-1234-123456789abc-part${i}`;
+    part.renderMesh = {points:[[0,0,0],[1,0,0],[0,1,0]],faces:[[0,1,4]]};
+  });
+  const rig = { joints:new Map([["spine",{id:"spine",parent:null,axis:[0,1,0],offset:[0,0,0],limit:30]]),
+    owners:new Map(parts.map((part,i)=>[`part${i}`,"spine"])) };
+  const result = createDragonCharacterPacket(parts,rig);
+  assert.equal(result.ok,false);
+  assert.ok(result.errors.some(error=>error.endsWith("-render-faces")));
+});
