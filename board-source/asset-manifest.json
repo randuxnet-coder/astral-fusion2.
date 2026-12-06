@@ -337,7 +337,7 @@
   {
     "file": "liitutaulu/index.html",
     "sha": "8d4e5a4e367e0610bf74fda471cb55db9212ec3a",
-    "size": 30570
+    "size": 30629
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -573,12 +573,12 @@
   {
     "file": "pupupeli/game.js",
     "sha": "a0dd557b19c82632daecb2239b863307938de8fc",
-    "size": 47972
+    "size": 48083
   },
   {
     "file": "pupupeli/index.html",
     "sha": "f0f9ac4f748b9646a87cb8968ad21d7fb77526a5",
-    "size": 9848
+    "size": 9879
   },
   {
     "file": "qa-audit.html",
