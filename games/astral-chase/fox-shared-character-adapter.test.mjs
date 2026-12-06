@@ -39,6 +39,7 @@ test("adapts the canonical Fox source into a validated shared mesh and rig packe
   for(const joint of result.packet.rig.joints){
     assert.equal(joint.bindWorldMatrix.length,16);
     assert.equal(joint.inverseBindMatrix.length,16);
+    assert.equal(joint.bindLocalMatrix.length,16);
     const q=joint.bindRotation;
     assert.ok(Math.abs(Math.hypot(...q)-1)<1e-4);
     const product=Array(16).fill(0),a=joint.inverseBindMatrix,b=joint.bindWorldMatrix;
