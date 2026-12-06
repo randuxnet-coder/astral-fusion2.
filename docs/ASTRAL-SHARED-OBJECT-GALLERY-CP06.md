@@ -161,3 +161,36 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 - **CI-vahvistus CP06d-F:** GitHub Actions run **525**, commit `850b16881b145471a1248a54aada1bdd6618bd1b`: **103/103 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Integroitu QA-koonti sisältää nyt 21 jaettua hahmo-/runtime-moduulia. Ei tuotantojulkaisua.
 - **Avoinna:** selain-/puhelinvisuaalinen QA, WebGL-kolmioverkon piirtäjä, hyväksytyn version rekisteröinti ja Ketun liittäminen varsinaiseen hahmovalintaan. Nykyinen CPU-deformaatio on testattu automaattisesti, ei visuaalisesti.
 - Seuraava CP06d-G: toteuta yhteisen kolmioverkon WebGL-renderöintipolku ja kytke se Pupupelin pääajoon hyväksytyn galleria-version kautta. Ehdokasta ei saa käyttää pelissä ennen hyväksyntäporttia.
+
+
+### CP06d-G – renderöinti nykyisen reaktorikammion WebGL-moottorilla (suunnitelman tarkennus, 2026-12-06)
+
+Käyttäjän nimenomainen arkkitehtuuripäätös: **ei uutta WebGL-moottoria eikä rinnakkaista kamerajärjestelmää.** Pupupelin ja yhteisen hahmogallerian 3D-renderöinti rakennetaan nykyisen Astralin reaktorikammion WebGL-moottorin päälle. Nykyisen moottorin lähde on reaktorin palautetun HTML:n osissa reactor-source/recovered/reaktori/index.html.part001 ja .part002.
+
+Lähdekooditarkastuksessa tunnistetut uudelleenkäytettävät osat:
+- nykyinen WebGL 1 -konteksti ja shader-ohjelma (initGL), kärki-/normaalipuskurit, kolmioiden piirto, perspektiivi-, look-at- ja matriisikertolaskut;
+- nykyinen kamera: azimuth, elevation, distance, camera() ja sama alkuperäinen #reactor-3d-canvas-v0130;
+- yhden sormen orbit-ohjaus, kahden sormen zoomaus ja pan, napautuspohjainen 3D-osan valinta, dynaaminen kohdistus sekä gyro-ohjaus;
+- AstralCP198DynamicCamera-rajapinnan nykyiset tila-, ele- ja palautustoiminnot;
+- AstralF2WNative-laajennuspassi esimerkkinä siitä, miten lisägeometria piirretään alkuperäisellä shaderilla, MVP-matriisilla ja samalla GL-kontekstilla ilman lisäcanvasia tai muutoksia fysiikkaan, poimintaan tai alkuperäiseen mesh-listaan.
+
+Tärkeä tekninen havainto: reaktorin renderöijä ja kamera ovat tällä hetkellä suuren inline-skriptin suljetussa näkyvyysalueessa. Pupupeli on erillinen sivu, joten se ei voi käyttää toisen sivun WebGL-kontekstia suoraan. Siksi yhteinen toteutus tehdään **nykyisen moottorin hallittuna modulaaristamisena**, ei uutena moottorina: ensin rajataan nykyisestä toteutuksesta uudelleenkäytettävä renderöinti- ja kameraydin säilyttäen nykyinen reaktorikäyttäytyminen, sitten sekä reaktori että Pupupeli käyttävät samaa lähdekoodia ja samaa rajapintaa. Jokaisella sivulla on selaimen vaatima oma konteksti, mutta ei kahta erillistä moottoritoteutusta.
+
+Toteutusjärjestys:
+1. CP06d-G1: dokumentoi ja testaa nykyisen kammion rendererin sekä kameran rajapinnat; ota talteen muuttumattoman reaktorin vertailutaso. Ei vielä renderöinnin muutosta.
+2. CP06d-G2: eriytä nykyisestä moottorista yhteinen renderer-/camera-moduulirajapinta ilman shaderin tai kameran käyttäytymisen uudelleenkirjoittamista. Reaktorin on käytettävä tätä samaa koodia ja säilytettävä yksi canvas, nykyinen poiminta, leikkaustasot, lämpökartta ja kameratoiminnot.
+3. CP06d-G3: lisää samaan renderöijään eristetty objektipiirron lisäpassi. Se käyttää olemassa olevia shader-/GL-resursseja, MVP:tä, valoa ja materiaaliasetuksia. Hahmopassi ei muuta reaktorin mesh-listaa, BVH-poimintaa, fysiikkaa eikä laskentaa.
+4. CP06d-G4: kytke Pupupeli samaan jaettuun renderer- ja camera-moduuliin. Peli saa oman pelimaailman kameratilan, mutta eleiden käsittely, kameramatematiikka, zoomaus/pan/orbit ja kontekstin palautus tulevat samasta moottorista. Hahmon liike ja kamera pysyvät erillisinä ohjauskerroksina.
+5. CP06d-G5: syötä yhteisen hahmosopimuksen meshit nykyisen moottorin piirto-passiin. Ensimmäinen vaihe käyttää jo testattua CPU-skinnausta ja dynaamisia puskuripäivityksiä; ei lisätä toista shader-/WebGL-moottoria. Mahdollinen GPU-skinning on myöhempi optimointi vain nykyisen shaderin laajennuksena, jos mobiilimittaus osoittaa tarpeen.
+6. CP06d-G6: testaa kontekstin menetys/palautus, puskurien vapautus, materiaalit, kameran eleet, valinta, suorituskyky ja reaktorin regressiot. Vasta tämän jälkeen jatketaan Kettu-ehdokkaan visuaalista hyväksyntää.
+
+Rajaukset ja ehdot:
+- Älä luo Pupupeliin uutta getContext('webgl')-/shader-/render loop -toteutusta yhteisille hahmoille. Nykyinen vanha piirto saa jäädä väliaikaiseksi fallbackiksi vain siihen asti, kun jaettu moottoripolku on validoitu.
+- Älä kopioi kammion shaderia toiseen tiedostoon ja kutsu sitä uudeksi moottoriksi. Yhteinen toteutus on yksi ylläpidetty koodipolku.
+- Reaktorin kameraohjausta ei muuteta huomaamatta. Orbit, kahden sormen pinch+pan, kohdepisteen säilyminen zoomissa, valinta, gyro ja palautus testataan ennen/ jälkeen.
+- Hahmojen materiaalit sovitetaan nykyiseen shaderiin hallitusti. Reaktorin leikkaus-, lämpö-, portti- ja teollisuusmateriaalitoiminnot eivät saa vuotaa hahmoihin tai päinvastoin.
+- CPU-skinnaus on ensimmäinen yhteensopiva ratkaisu, koska nykyinen shader ei vielä sisällä yhteisen hahmosopimuksen nivelpainoattribuutteja. GPU-skinning lisätään vain nykyiseen moottoriin ja mitatun tarpeen perusteella.
+- Pupupelin kamera käyttää samaa kameraohjausydintä, mutta pelin kamera-asetukset eivät saa ohjata hahmon liikettä vahingossa. Lohikäärmeen erillinen lentosuuntatila on nimenomainen poikkeus.
+- Ei tuotantojulkaisua, mergeä tai alias-muutosta ilman erillistä hyväksyntää.
+
+Lähdekoodin tarkastus on tehty; tämä suunnitelman tarkennus ei vielä tarkoita, että renderer olisi modulaaristettu tai Pupupeli olisi siirretty siihen. Selain-/puhelinvisuaalinen QA puuttuu edelleen.
