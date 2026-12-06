@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCanonicalFoxLibraryPacket } from "./fox-gallery-audit.mjs";
+import { buildFoxSharedCharacterPacket } from "./fox-shared-character-adapter.mjs";
+import { validateSharedCharacterPacket } from "./shared-character-contract.mjs";
+
+test("adapts the canonical Fox source into a validated shared mesh and rig packet",()=>{
+  const source=createCanonicalFoxLibraryPacket();
+  const result=buildFoxSharedCharacterPacket(source);
+  assert.equal(result.validation.ok,true,result.validation.errors.join(","));
+  assert.equal(validateSharedCharacterPacket(result.packet).ok,true);
+  assert.equal(result.packet.characterId,"astral-kettu");
+  assert.equal(result.packet.meshParts.length,source.strokes.length);
+  assert.ok(result.packet.rig.joints.length>40);
+  assert.equal(result.packet.materials.length,6);
+  assert.equal(result.packet.animationBindings.length,0);
+  assert.equal(result.animationReady,false);
+  assert.equal(result.packet.animationMetadata.status,"not-bound");
+  assert.equal(result.packet.editableSource.parts.length,source.strokes.length);
+  for(const part of result.packet.meshParts){
+    assert.ok(part.vertices.length>50);
+    assert.ok(part.triangles.length>50);
+    assert.equal(part.normals.length,part.vertices.length);
+    assert.equal(part.uvs.length,part.vertices.length);
+    assert.equal(part.skinWeights.length,part.vertices.length);
+    for(const weights of part.skinWeights){
+      assert.ok(weights.length>=1&&weights.length<=2);
+      assert.ok(Math.abs(weights.reduce((sum,item)=>sum+item.weight,0)-1)<1e-4);
+    }
+  }
+});
+
+test("saved Liitutaulu XYZ edits change the shared Fox mesh and remain in editable provenance",()=>{
+  const source=createCanonicalFoxLibraryPacket();
+  const edited=structuredClone(source);
+  const target=edited.strokes.find(part=>part.jointName==="head");
+  target.points=target.points.map(p=>[p[0]+.21,p[1]-.08,p[2]+.13]);
+  const before=buildFoxSharedCharacterPacket(source).packet;
+  const after=buildFoxSharedCharacterPacket(edited).packet;
+  const beforePart=before.meshParts.find(part=>part.sourceJointName==="head");
+  const afterPart=after.meshParts.find(part=>part.sourceJointName==="head");
+  const centroid=vertices=>vertices.reduce((sum,p)=>sum.map((v,i)=>v+p[i]/vertices.length),[0,0,0]);
+  const a=centroid(beforePart.vertices),b=centroid(afterPart.vertices);
+  assert.ok(Math.hypot(b[0]-a[0]-.21,b[1]-a[1]+.08,b[2]-a[2]-.13)<1e-4);
+  assert.deepEqual(after.editableSource.parts.find(part=>part.jointName==="head").points,target.points);
+  assert.notEqual(after.source.checksum,before.source.checksum);
+});
+
+test("rejects invalid Fox source geometry before creating a shared candidate packet",()=>{
+  const source=createCanonicalFoxLibraryPacket();
+  source.strokes[0].points[0][0]=Number.NaN;
+  assert.throws(()=>buildFoxSharedCharacterPacket(source),/fox-library-source-invalid/);
+});
+
+test("shared Fox packet stays below the contract size limit",()=>{
+  const result=buildFoxSharedCharacterPacket(createCanonicalFoxLibraryPacket());
+  assert.ok(result.validation.bytes<1_500_000, "packet bytes: "+result.validation.bytes);
+});
