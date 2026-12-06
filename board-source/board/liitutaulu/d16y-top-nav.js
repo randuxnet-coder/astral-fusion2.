@@ -36,6 +36,7 @@ function install(){
  const exclusive=(own,other,otherPanel)=>{
   if(!is3D())return;
   if(!own.hidden){
+   closeIfOpen($('astral-d16r-toggle'),$('astral-d16r-panel'));
    const texturePanel=$('d17tb-character-textures');
    if(texturePanel)texturePanel.style.display='none';
    closeIfOpen(other,otherPanel);
@@ -48,11 +49,12 @@ function install(){
  const model=$('k04h-toggle');
  if(model)model.addEventListener('click',()=>{
   const panel=$('k04h-panel');
-  if(panel&&!panel.hidden){closeIfOpen(outfits,outfitPanel);closeIfOpen(tricks,trickPanel)}
+  if(panel&&!panel.hidden){closeIfOpen($('astral-d16r-toggle'),$('astral-d16r-panel'));closeIfOpen(outfits,outfitPanel);closeIfOpen(tricks,trickPanel)}
  });
  for(const button of nav.querySelectorAll('button')){
   if(button===outfits||button===tricks||button===model)continue;
   button.addEventListener('click',()=>{
+   closeIfOpen($('astral-d16r-toggle'),$('astral-d16r-panel'));
    closeIfOpen(outfits,outfitPanel);closeIfOpen(tricks,trickPanel);
    const models=$('k04h-panel'),modelToggle=$('k04h-toggle');
    closeIfOpen(modelToggle,models);
