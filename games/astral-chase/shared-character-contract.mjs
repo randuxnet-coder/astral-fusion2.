@@ -1,4 +1,5 @@
 // Versioned neutral contract shared by Liitutaulu and Pupupeli character models.
+// This schema is a validation boundary; it does not migrate or rewrite legacy models.
 export const SHARED_CHARACTER_SCHEMA = "astral.character.shared.v1";
 export const SHARED_CHARACTER_COORDINATES = "astral-right-handed-y-up";
 const MAX_PACKET_BYTES = 1_500_000;
