@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildPupuRuntimePacket, packPupuRuntimePart, uploadPupuRuntimeMeshes,
+  updatePupuRuntimeMeshes, disposePupuRuntimeMeshes
+} from "./pupu-shared-mesh-runtime.mjs";
+
+const part = {
+  id: "mesh-body", materialId: "fur", vertices: [[0,0,0],[1,0,0],[0,1,0]],
+  normals: [[0,0,1],[0,0,1],[0,0,1]], triangles: [[0,1,2]],
+  skinWeights: [[{jointId:"root",weight:1}],[{jointId:"root",weight:1}],[{jointId:"root",weight:1}]]
+};
+const packet = {rig:{joints:[{id:"root"}]},materials:[{id:"fur",baseColor:[.8,.7,.6,1]}],meshParts:[part]};
+function mockGl() {
+  let next=0;
+  return {
+    ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,DYNAMIC_DRAW:3,STATIC_DRAW:4,
+    created:[],deleted:[],uploads:[],
+    createBuffer(){const b={id:++next};this.created.push(b);return b;},
+    bindBuffer(target,buffer){this.bound={target,buffer};},
+    bufferData(target,data,usage){this.uploads.push({target,usage,length:data.length,buffer:this.bound?.buffer});},
+    deleteBuffer(buffer){this.deleted.push(buffer);}
+  };
+}
+
+test("runtime candidate builder rejects missing API and returns validated packet",()=>{
+  assert.throws(()=>buildPupuRuntimePacket({},{}),/builder-missing/);
+  const result=buildPupuRuntimePacket({body:{},skeleton:{},textureMaterials:{},furDetails:{},jointControls:[]},{
+    build(source){assert.equal(source.resolution,.07);return{packet,validation:{ok:true,vertices:3}};}
+  });
+  assert.equal(result.packet,packet);
+});
+
+test("mesh packing creates finite interleaved vertices and indexed triangles",()=>{
+  const packed=packPupuRuntimePart(part);
+  assert.deepEqual([...packed.vertices],[0,0,0,0,0,1,1,0,0,0,0,1,0,1,0,0,0,1]);
+  assert.deepEqual([...packed.indices],[0,1,2]);
+  assert.equal(packed.count,3);
+  assert.throws(()=>packPupuRuntimePart({...part,triangles:[[0,1,4]]}),/triangle-invalid/);
+  assert.throws(()=>packPupuRuntimePart({...part,normals:[[0,0,1]]}),/shape-invalid/);
+});
+
+test("GPU upload and CPU skin updates preserve topology and dispose buffers",()=>{
+  const gl=mockGl();
+  const meshes=uploadPupuRuntimeMeshes(gl,packet);
+  assert.equal(meshes.length,1);
+  assert.equal(meshes[0].count,3);
+  const updated=updatePupuRuntimeMeshes(gl,meshes,packet,{},{ 
+    buildSkinMatrices(joints,pose){assert.equal(joints.length,1);return{root:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]};},
+    deform(parts){return{vertices:3,meshParts:parts.map(p=>({...p,vertices:p.vertices.map(v=>[v[0]+.25,v[1],v[2]])}))};}
+  });
+  assert.equal(updated,3);
+  assert.equal(gl.uploads.length,2);
+  assert.equal(gl.uploads[1].usage,gl.DYNAMIC_DRAW);
+  disposePupuRuntimeMeshes(meshes);
+  assert.equal(gl.deleted.length,2);
+});
+
+test("upload fails closed when material references are missing",()=>{
+  const gl=mockGl();
+  assert.throws(()=>uploadPupuRuntimeMeshes(gl,{...packet,materials:[]}),/material-missing/);
+});
