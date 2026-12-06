@@ -15,7 +15,7 @@ const hexColor=value=>{const m=/^#([0-9a-f]{6})$/i.exec(value||"");if(!m)return[
 const stableId=value=>String(value).toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 
 function makeField(parts){
- const ellipsoids=parts.filter(p=>p?.pupuTextureFrame&&Array.isArray(p.points)&&p.points.length>=12);
+ const ellipsoids=parts.filter(p=>p?.pupuTextureFrame&&p.pupuMaterial==="fur"&&Array.isArray(p.points)&&p.points.length>=12);
  if(!ellipsoids.length)throw Error("pupu-no-volumes");
  const shapes=ellipsoids.map(part=>{
   const f=part.pupuTextureFrame;
@@ -192,6 +192,43 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
  }));
 }
 
+
+function addDetailMeshes(sourceParts,bones,children,materials){
+ const groups=new Map(),rings=8,segments=12;
+ const appendTriangle=(group,a,b,c)=>{
+  const pa=group.vertices[a],pb=group.vertices[b],pc=group.vertices[c],na=group.normals[a],nb=group.normals[b],nc=group.normals[c];
+  const normal=unit(add(add(na,nb),nc));
+  group.triangles.push(dot(cross(sub(pb,pa),sub(pc,pa)),normal)<0?[a,c,b]:[a,b,c]);
+ };
+ let detailParts=0;
+ for(const part of sourceParts){
+  const frame=part?.pupuTextureFrame;
+  if(!frame||part.pupuMaterial==="fur")continue;
+  const key=part.pupuMaterial==="furLight"?"furLight":part.pupuMaterial,material=materials.find(m=>m.key===key);
+  if(!material)throw Error("pupu-detail-material-missing:"+key);
+  let group=groups.get(material.id);
+  if(!group){group={id:"pupu-detail-"+material.id,materialId:material.id,vertices:[],triangles:[],normals:[],uvs:[],skinWeights:[]};groups.set(material.id,group);}
+  const offset=group.vertices.length,center=frame.center,radii=frame.radii,basis=frame.basis;
+  for(let i=0;i<=rings;i++){
+   const phi=Math.PI*i/rings,sp=Math.sin(phi),cp=Math.cos(phi);
+   for(let j=0;j<=segments;j++){
+    const theta=Math.PI*2*j/segments,local=[sp*Math.cos(theta),cp,sp*Math.sin(theta)];
+    const p=add(center,basis.map((axis,k)=>mul(axis,radii[k]*local[k])).reduce(add,[0,0,0]));
+    const normal=unit(basis.map((axis,k)=>mul(axis,local[k]/radii[k])).reduce(add,[0,0,0]));
+    group.vertices.push(p);group.normals.push(normal);group.uvs.push([j/segments,i/rings]);group.skinWeights.push(nearestBones(p,bones,children));
+   }
+  }
+  for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){
+   const a=offset+i*(segments+1)+j,b=offset+(i+1)*(segments+1)+j,c=b+1,d=a+1;
+   if(i===0)appendTriangle(group,b,c,d);
+   else if(i===rings-1)appendTriangle(group,a,b,d);
+   else{appendTriangle(group,a,b,d);appendTriangle(group,b,c,d);}
+  }
+  detailParts++;
+ }
+ return{meshParts:[...groups.values()],detailParts};
+}
+
 function addWhiskerMeshes(sourceParts,bones,children,materials,step){
  const whiskers=sourceParts.filter(p=>p?.metadata?.role==="pupu-whisker"),material=materials.find(m=>m.key==="whisker");
  if(!whiskers.length||!material)return null;
@@ -214,8 +251,9 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  const {shapes,field}=makeField(body.surfaceParts),bounds=gridBounds(shapes,resolution,resolution*1.5);
  const rig=bindRig(skeleton.bones),materials=materialTable(textureMaterials);
  const volume=buildVolumeMeshes(shapes,field,bounds,skeleton.bones,rig.children,materials,resolution);
+ const details=addDetailMeshes(body.surfaceParts,skeleton.bones,rig.children,materials);
  const whiskers=addWhiskerMeshes(body.surfaceParts,skeleton.bones,rig.children,materials,resolution);
- const meshParts=[...volume,...(whiskers?[whiskers]:[])];
+ const meshParts=[...volume,...details.meshParts,...(whiskers?[whiskers]:[])];
  const animationMap={
   "shoulder-L":"humerus-L","shoulder-R":"humerus-R",
   "elbow-L":"radius-ulna-L","elbow-R":"radius-ulna-R",
@@ -237,7 +275,7 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  };
  const validation=validateSharedCharacterPacket(packet);
  if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid: "+validation.errors.join(",")),{details:validation.errors});
- return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
+ return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,detailParts:details.detailParts,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
 }
 
 if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
