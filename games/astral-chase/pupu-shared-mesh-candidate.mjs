@@ -74,6 +74,11 @@ function quatMultiply(a,b){
  ];
 }
 function quatConjugate(q){return[-q[0],-q[1],-q[2],q[3]];}
+function quatFromAxisAngle(axis,angle){
+ if(!finite3(axis)||!Number.isFinite(angle)||norm(axis)<1e-8)throw Error("shared-pose-axis-angle-invalid");
+ const half=angle/2,s=Math.sin(half),n=unit(axis);
+ return[n[0]*s,n[1]*s,n[2]*s,Math.cos(half)];
+}
 function quatRotate(q,v){
  const p=[v[0],v[1],v[2],0],r=quatMultiply(quatMultiply(q,p),quatConjugate(q));
  return r.slice(0,3);
@@ -311,28 +316,32 @@ function addFurStrandMeshes(furDetails,bones,children,materials){
  return{meshParts,strands};
 }
 
-export function buildPupuSharedCandidate({body,skeleton,textureMaterials,furDetails=null,sourceChecksum="sha256:unverified",resolution=.07,version=1}={}){
+export function buildPupuSharedCandidate({body,skeleton,textureMaterials,furDetails=null,jointControls=[],sourceChecksum="sha256:unverified",resolution=.07,version=1}={}){
  if(!body||!Array.isArray(body.surfaceParts)||!skeleton||!Array.isArray(skeleton.bones)||!skeleton.bones.length)throw Error("pupu-source-missing");
  if(!Number.isFinite(resolution)||resolution<.025||resolution>.09)throw Error("pupu-resolution-out-of-range");
  const {shapes,field}=makeField(body.surfaceParts),bounds=gridBounds(shapes,resolution,resolution*1.5);
+ if(!Array.isArray(jointControls))throw Error("pupu-joint-controls-invalid");
  const rig=bindRig(skeleton.bones),materials=materialTable(textureMaterials);
  const volume=buildVolumeMeshes(shapes,field,bounds,skeleton.bones,rig.children,materials,resolution);
  const details=addDetailMeshes(body.surfaceParts,skeleton.bones,rig.children,materials);
  const whiskers=addWhiskerMeshes(body.surfaceParts,skeleton.bones,rig.children,materials,resolution);
  const fur=addFurStrandMeshes(furDetails,skeleton.bones,rig.children,materials);
  const meshParts=[...volume,...details.meshParts,...(whiskers?[whiskers]:[]),...fur.meshParts];
- const animationMap={
-  "shoulder-L":"humerus-L","shoulder-R":"humerus-R",
+ const animationAnchors={
+  "shoulder-L":"scapula-L","shoulder-R":"scapula-R",
   "elbow-L":"radius-ulna-L","elbow-R":"radius-ulna-R",
   "hip-L":"femur-L","hip-R":"femur-R",
   "knee-L":"tibia-fibula-L","knee-R":"tibia-fibula-R",
-  neck:"cervical-spine","ear-L":"ear-base-L","ear-R":"ear-base-R","tail-root":"tail-base",
-  "spine-pitch":"thoracic-spine","body-bounce":"thoracic-spine","body-lean":"thoracic-spine"
+  neck:"cervical-spine","ear-L":"ear-base-L","ear-R":"ear-base-R","tail-root":"tail-base"
  };
  const animationBindings=[];
- for(const [channel,jointId] of Object.entries(animationMap))if(rig.joints.some(j=>j.id===jointId)){
-  animationBindings.push({clipId:"PUPU-ANIM-01",channel,jointId});
-  animationBindings.push({clipId:"PUPU-ANIM-22",channel,jointId});
+ for(const control of jointControls){
+  const jointId=animationAnchors[control.id],anchor=rig.joints.find(j=>j.id===jointId),bone=skeleton.bones.find(b=>b.id===jointId);
+  if(!jointId||!anchor||!bone||!finite3(control.axis)||!finite3(control.pivot))continue;
+  const pivotMatches=[bone.start,bone.end].some(point=>norm(sub(point,control.pivot))<.001);
+  if(!pivotMatches)throw Error("pupu-animation-pivot-mismatch:"+control.id);
+  for(const clipId of ["PUPU-ANIM-01","PUPU-ANIM-22"])
+   animationBindings.push({clipId,channel:control.id,controlId:control.id,jointId,axis:control.axis.slice(),pivot:control.pivot.slice()});
  }
  const packet={
   schema:SHARED_CHARACTER_SCHEMA,characterId:"astral-pupu",modelId:"astral-pupu-anatomy",
@@ -384,11 +393,23 @@ export function deformSharedMeshParts(meshParts,skinMatrices){
  return{meshParts:output,vertices:output.reduce((sum,part)=>sum+part.vertices.length,0)};
 }
 
+export function buildSharedAnimationPoseChannels(animationBindings,{clipId,angles}={}){
+ if(typeof clipId!=="string"||!clipId||!angles||typeof angles!=="object")throw Error("shared-animation-sample-invalid");
+ const channels={};
+ for(const binding of animationBindings||[]){
+  if(binding.clipId!==clipId||!Object.prototype.hasOwnProperty.call(angles,binding.channel))continue;
+  const angle=Number(angles[binding.channel]);
+  if(!Number.isFinite(angle))throw Error("shared-animation-angle-invalid:"+binding.channel);
+  channels[binding.jointId]={axis:binding.axis.slice(),pivot:binding.pivot.slice(),angle};
+ }
+ return channels;
+}
+
 export function buildSharedSkinMatrices(rigJoints,poseChannels={}){
  if(!Array.isArray(rigJoints)||!rigJoints.length)throw Error("shared-rig-joints-missing");
- const byId=new Map(),world=new Map(),skinMatrices={},visiting=new Set();
+ const byId=new Map(),resolved=new Map(),visiting=new Set(),skinMatrices={};
  for(const joint of rigJoints){
-  if(!joint||typeof joint.id!=="string"||byId.has(joint.id)||!Array.isArray(joint.bindPosition)||joint.bindPosition.length!==3||!joint.bindPosition.every(Number.isFinite)||
+  if(!joint||typeof joint.id!=="string"||byId.has(joint.id)||!finite3(joint.bindPosition)||
    !Array.isArray(joint.bindRotation)||joint.bindRotation.length!==4||!joint.bindRotation.every(Number.isFinite)||
    !Array.isArray(joint.inverseBindMatrix)||joint.inverseBindMatrix.length!==16||!joint.inverseBindMatrix.every(Number.isFinite))
    throw Error("shared-rig-joint-invalid");
@@ -396,26 +417,50 @@ export function buildSharedSkinMatrices(rigJoints,poseChannels={}){
  }
  const getPose=id=>poseChannels instanceof Map?poseChannels.get(id):poseChannels?.[id];
  const resolve=id=>{
-  if(world.has(id))return world.get(id);
+  if(resolved.has(id))return resolved.get(id);
   if(visiting.has(id))throw Error("shared-rig-cycle");
   const joint=byId.get(id);if(!joint)throw Error("shared-rig-parent-missing:"+id);
   visiting.add(id);
-  const delta=getPose(id),deltaRotation=delta?.rotation?normalizeQuaternion(delta.rotation):[0,0,0,1];
-  const localRotation=normalizeQuaternion(quatMultiply(joint.bindRotation,deltaRotation));
-  const local=matrixFromPose(localRotation,joint.bindPosition);
-  const parent=joint.parent==null?null:resolve(joint.parent);
-  const currentWorld=parent?multiplyMatrices(parent,local):local;
-  const skin=multiplyMatrices(currentWorld,joint.inverseBindMatrix);
+  const parentBind=joint.parent==null?null:resolve(joint.parent);
+  const bindPosition=parentBind
+   ?add(parentBind.bindPosition,quatRotate(parentBind.bindRotation,joint.bindPosition))
+   :joint.bindPosition.slice();
+  const bindRotation=parentBind?quatMultiply(parentBind.bindRotation,joint.bindRotation):joint.bindRotation.slice();
+  const channel=getPose(id);
+  let localPosition=joint.bindPosition.slice(),localRotation=joint.bindRotation.slice();
+  if(channel?.axis){
+   if(!finite3(channel.pivot)||!Number.isFinite(channel.angle))throw Error("shared-pose-pivot-invalid:"+id);
+   const delta=quatFromAxisAngle(channel.axis,channel.angle);
+   const desiredPosition=add(channel.pivot,quatRotate(delta,sub(bindPosition,channel.pivot)));
+   const desiredRotation=quatMultiply(delta,bindRotation);
+   if(parentBind){
+    const inverseParent=quatConjugate(parentBind.bindRotation);
+    localPosition=quatRotate(inverseParent,sub(desiredPosition,parentBind.bindPosition));
+    localRotation=quatMultiply(inverseParent,desiredRotation);
+   }else{localPosition=desiredPosition;localRotation=desiredRotation;}
+  }else if(channel?.rotation){
+   localRotation=quatMultiply(joint.bindRotation,normalizeQuaternion(channel.rotation));
+  }
+  const parentCurrent=joint.parent==null?null:resolved.get(joint.parent).current;
+  const currentPosition=parentCurrent
+   ?add(parentCurrent.position,quatRotate(parentCurrent.rotation,localPosition))
+   :localPosition;
+  const currentRotation=parentCurrent
+   ?quatMultiply(parentCurrent.rotation,localRotation)
+   :localRotation;
+  const currentMatrix=matrixFromPose(currentRotation,currentPosition);
+  const skin=multiplyMatrices(currentMatrix,joint.inverseBindMatrix);
   if(!skin.every(Number.isFinite))throw Error("shared-skin-matrix-non-finite:"+id);
-  visiting.delete(id);world.set(id,currentWorld);skinMatrices[id]=skin;
-  return currentWorld;
+  const result={bindPosition,bindRotation,current:{position:currentPosition,rotation:currentRotation},matrix:currentMatrix};
+  resolved.set(id,result);skinMatrices[id]=skin;visiting.delete(id);
+  return result;
  };
  for(const joint of rigJoints)resolve(joint.id);
- for(const id of Object.keys(poseChannels instanceof Map?Object.fromEntries(poseChannels):poseChannels||{}))
-  if(!byId.has(id))throw Error("shared-pose-joint-unknown:"+id);
+ const supplied=poseChannels instanceof Map?[...poseChannels.keys()]:Object.keys(poseChannels||{});
+ for(const id of supplied)if(!byId.has(id))throw Error("shared-pose-joint-unknown:"+id);
  return skinMatrices;
 }
 
 if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
- version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate,deform:deformSharedMeshParts,buildSkinMatrices:buildSharedSkinMatrices
+ version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate,deform:deformSharedMeshParts,buildSkinMatrices:buildSharedSkinMatrices,buildAnimationPoseChannels:buildSharedAnimationPoseChannels
 });
