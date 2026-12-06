@@ -2,7 +2,7 @@
 // This module is deliberately storage- and renderer-neutral: registering a candidate
 // never changes the active Pupupeli model. Activation is an explicit approval step.
 import { ASTRAL_OBJECT_CLASSES, createAstralObjectDescriptor, validateAstralObjectDescriptor } from "./shared-object-catalog.mjs";
-import { validateSharedCharacterPacket, SHARED_CHARACTER_SCHEMA } from "./shared-character-contract.mjs";
+import { validateSharedCharacterPacket } from "./shared-character-contract.mjs";
 
 export const ASTRAL_OBJECT_REGISTRY_SCHEMA = "astral.object-registry.v1";
 export const ASTRAL_OBJECT_REGISTRY_KEY = "astral.object.gallery.registry.v1";
@@ -228,6 +228,8 @@ export function createPupuGalleryDescriptor(packet, version) {
 }
 
 export function stagePupuRuntimePacket(registry, packet) {
+  const registryCheck = validateAstralObjectRegistry(registry);
+  if (!registryCheck.ok) throw new TypeError("invalid-astral-object-registry:" + registryCheck.errors.join(","));
   const checked = validateSharedCharacterPacket(packet);
   if (!checked.ok) throw new TypeError("pupu-gallery-packet-invalid:" + checked.errors.join(","));
   if (packet.characterId !== PUPU_GALLERY_OBJECT_ID || packet.modelId !== "astral-pupu-anatomy") {
