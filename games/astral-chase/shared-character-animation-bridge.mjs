@@ -58,7 +58,7 @@ export function createSharedAnimationDriver(runtime, options = {}) {
   const lastFrameAt = new Map();
   const latestFrames = new Map();
 
-  function register(packet, validate) {
+  function register(packet, validate, evaluator) {
     if (!packet || typeof packet.characterId !== "string" ||
         typeof packet.modelId !== "string" || !Number.isInteger(packet.version) ||
         !Array.isArray(packet.meshParts) || !Array.isArray(packet.animationClips)) {
@@ -67,15 +67,17 @@ export function createSharedAnimationDriver(runtime, options = {}) {
     if (typeof validate === "function" && !validate(packet)?.ok) {
       throw new TypeError("shared-animation-packet-validation-failed");
     }
-    packets.set(packet.characterId, packet);
+    if (evaluator != null && typeof evaluator !== "function") throw new TypeError("shared-animation-evaluator-invalid");
+    packets.set(packet.characterId, { packet, evaluator: evaluator || null });
     latestFrames.delete(packet.characterId);
     lastFrameAt.delete(packet.characterId);
     return { ok: true, characterId: packet.characterId, modelId: packet.modelId, version: packet.version };
   }
 
-  function update({ characterId, clipId, tick, nowMs, root } = {}) {
-    const packet = packets.get(characterId);
-    if (!packet) return { ok: false, reason: "character-not-registered" };
+  function update({ characterId, clipId, tick, nowMs, root, poseChannels } = {}) {
+    const entry = packets.get(characterId);
+    if (!entry) return { ok: false, reason: "character-not-registered" };
+    const { packet, evaluator } = entry;
     if (typeof clipId !== "string" || !Number.isFinite(tick) || !Number.isFinite(nowMs)) {
       return { ok: false, reason: "animation-clock-invalid" };
     }
@@ -84,7 +86,9 @@ export function createSharedAnimationDriver(runtime, options = {}) {
       return { ok: true, skipped: true, frame: latestFrames.get(characterId) || null };
     }
     try {
-      const evaluated = runtime.evaluateSharedCharacterAnimation(packet, clipId, tick);
+      const evaluated = evaluator
+        ? evaluator(packet, clipId, tick, poseChannels)
+        : runtime.evaluateSharedCharacterAnimation(packet, clipId, tick);
       const frame = validateEvaluatedFrame(characterId, packet, clipId, tick, evaluated, root);
       lastFrameAt.set(characterId, nowMs);
       latestFrames.set(characterId, frame);
