@@ -1,7 +1,7 @@
 import {
   createAstralWindowState, openAstralWindow, closeAstralWindow,
   setAstralWindowRect, saveAstralWindowLayout, restoreAstralWindowLayout
-} from './astral-window-core.mjs';
+} from '../games/astral-chase/astral-window-core.mjs';
 
 export const ASTRAL_SHARED_WINDOW_UI_VERSION = 'S2.1';
 
