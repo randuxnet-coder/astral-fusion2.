@@ -22,6 +22,13 @@ test("adapts the canonical Fox source into a validated shared mesh and rig packe
   assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-run"));
   assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-jump"));
   assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-eat"));
+  const idleStart=result.packet.animationClips.find(clip=>clip.id==="fox-idle").keyframes[0];
+  for(const pose of idleStart.joints){
+    const bind=result.packet.rig.joints.find(joint=>joint.id===pose.jointId);
+    for(let axis=0;axis<3;axis++)assert.ok(Math.abs(pose.translation[axis]-bind.bindPosition[axis])<1e-4);
+    const dot=Math.abs(pose.rotation.reduce((sum,value,i)=>sum+value*bind.bindRotation[i],0));
+    assert.ok(Math.abs(dot-1)<1e-4,"neutral sample must reproduce bind rotation: "+pose.jointId);
+  }
   for(const clip of result.packet.animationClips){
     assert.ok(clip.keyframes.length>=1);
     for(const frame of clip.keyframes){
