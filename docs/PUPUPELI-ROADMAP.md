@@ -276,3 +276,15 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Liikkeen visuaalinen viimeistely ja animaatiot ovat myöhempi erillinen vaihe.
 - Älä tee tuotantoon julkaisuja, mergeä tai alias-/osoitemuutoksia ilman käyttäjän nimenomaista hyväksyntää.
 - Säilytä aiemmat checkpointit ja palautuspaketit muuttumattomina. Jokaisesta toteutus- ja testausvaiheesta tehdään erillinen checkpoint sekä raportti: suunniteltu, toteutettu, automaattisesti testattu, laitteella vahvistettu, julkaistu ja avoimet asiat.
+
+### Vaihe B – CP02: lohikäärmeen itsenäinen koontipolku – 2026-12-06
+
+- Päivitetty `experiments/PUPU-INTEGRATION01/publish.mjs`: Liitutaulun koontiin kopioidaan nyt lohikäärmeen nivel- ja vientiskriptit (`dragon-joints.js`, `dragon-character-export.js`).
+- Pupupelin itsenäiseen koontiin kopioidaan nyt myös `dragon-character-package.mjs` ja `dragon-mesh-renderer.mjs`. Ne sijoitetaan `dist/games/astral-chase/`-polkuun, jota Pupupelin dynaamiset tuonnit käyttävät.
+- Koontiskriptiin lisättiin puuttuvien ja tyhjien tiedostojen tarkistus, kopioitujen JavaScript-moduulien syntaksitarkistus sekä HTML:n ja Pupupelin dynaamisten tuontien polkutarkistukset. Skripti ei julkaise eikä deployaa.
+- Lisätty `experiments/PUPU-INTEGRATION01/dragon-publish-contract.test.mjs`, joka tarkistaa koontilistat, Liitutaulun script-viittaukset sekä Pupupelin lohikäärmeen mesh-latauspolun.
+- CI päivitettiin suorittamaan uudet sopimustestit ja tarkistamaan myös handoff-skriptin sekä lohikäärmeen moduulien syntaksit.
+- **Vahvistettu:** GitHub Actions run **176**, commit `2dac9f7b9548c4f547b2f64138667e99ce4a3a9e`, onnistui. Kaikki työn vaiheet onnistuivat: yksikkö- ja sopimustestit, syntaksitarkistukset sekä Liitutaulun resurssimanifestin tarkistus.
+- **Rajaus:** koontiskriptin varsinaista `dist/`-rakennusta ei ajettu tässä vaiheessa, koska käytettävissä ei ollut valmista paikallista `dist/index.html`-lähtöartefaktia. Koontiskriptin kopiointi- ja syntaksitarkistukset ovat koodissa, mutta niiden ajonaikainen toteutuminen varmistetaan seuraavassa koontiajossa.
+- **Seuraava CP03:** toteuta lohikäärmeen turvallinen edestakainen muokkaussiirto. Ensin pitää tuoda olemassa oleva tallennettu paketti Liitutaulun aktiiviseen 3D-kohtaukseen säilyttäen alkuperäinen geometria, osatunnisteet, materiaalit ja nivelkytkennät. Jos tuonti ei onnistu, vanhaa tallennusta ei saa korvata eikä uutta oletuslohikäärmettä saa lisätä automaattisesti.
+- Selain-/puhelintestausta ei ole tehty. Tuotantoa, tuotantolinkkiä, julkaisuhaaraa tai Vercel-julkaisua ei muutettu.
