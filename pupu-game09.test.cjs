@@ -129,3 +129,6 @@ test('PUPU-26 game renderer reads up to three D17TB procedural texture layers fr
  assert.match(src,/textureUniforms\(p\|\|\{\}\)/);
  assert.match(src,/draw\(ball,mul\(vp,m\),m,hex\(p\.color\),p\)/);assert.match(src,/resolveImageTexture/);assert.match(src,/astral\.character\.texture\.library\.v1/);assert.match(src,/draw\(ball,mul\(vp,model\),model,q\.color,p\)/);assert.match(src,/characterDefaults\.rabbit/);
 });
+
+test('PUPU-21 keeps surface and cave characters on their own render layers',()=>{assert.match(source,/actorLayer===activeLayer/);assert.match(source,/actor\.zone==='cave'\?'cave':'surface'/);assert.match(source,/layer==='cave'\?\-\(undergroundWorld\?\.depth\|\|1\.38\):\.22/);});
+test('PUPU-21 cuts the terrain around the selected underground character, not around the free camera',()=>{assert.match(source,/varying vec3 worldPos/);assert.match(source,/worldPos=\(model\*vec4\(p,1\.0\)\)\.xyz/);assert.match(source,/smoothstep\(cutawayRadius-cutawaySoftness,cutawayRadius\+cutawaySoftness,d\)/);assert.match(source,/center:\[st\.x,st\.z\]/);assert.match(source,/radius:3\.7,softness:\.72/);assert.match(source,/draw\(terrainMesh,mul\(vp,I\(\)\),I\(\),\[\.25,\.43,\.34\],null,cutaway\)/);});
