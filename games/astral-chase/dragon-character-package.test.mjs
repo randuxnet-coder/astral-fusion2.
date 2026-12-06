@@ -15,7 +15,7 @@ test("dragon packet assigns stable IDs and preserves native faces", () => {
   // Match source part keys to the stable source suffix used by the joint map.
   parts.forEach((part,i)=>{ part.sourceId = part.sourceId.replace(/.*-/, `dragon-12345678-1234-1234-1234-123456789abc-part${i}`); });
   const result = createDragonCharacterPacket(parts,rig);
-  assert.equal(result.ok,true);
+  assert.equal(result.ok,true,JSON.stringify(result.errors));
   assert.equal(result.packet.parts[0].sourceId,"astral-dragon-01:part0");
   assert.deepEqual(result.packet.parts[0].skin.faces,[[0,1,2]]);
   assert.equal(validateDragonCharacterPacket(result.packet).ok,true);
