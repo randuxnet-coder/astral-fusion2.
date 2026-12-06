@@ -75,6 +75,7 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  const materials=window.AstralPupuTexture07.materials();
  const checksum=createHash("sha256").update(before.join("\n")).digest("hex");
  const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:materials,resolution:.065,sourceChecksum:"sha256:"+checksum});
+ console.log("PUPU_CANDIDATE_STATS "+JSON.stringify(result.validation));
  assert.equal(result.validation.ok,true);
  assert.equal(result.validation.sourceParts,body.surfaceParts.length);
  assert.ok(result.validation.whiskersIncluded);
