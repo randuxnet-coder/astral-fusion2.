@@ -78,3 +78,13 @@ Status: **SOURCE-DRIVEN CANDIDATE GENERATED AND CONTRACT-VALIDATED — NOT YET A
 - UV coordinates and material descriptors are present, but image texture sampling is not implemented or visually verified in the Pupupeli renderer.
 - The candidate is not saved as the approved shared character version and Pupupeli does not load it as the active rabbit. Existing game model and user controls remain unchanged.
 - The actual Liitutaulu-to-Pupupeli round trip, animation playback and device test are still open.
+
+## CP05b — PUPU-04 fur detail included — 2026-12-06
+
+- Added `addFurStrandMeshes()`: PUPU-04's actual deterministic strand output is converted into thin, two-sided XYZ ribbon meshes. Each strand retains its three source points and gets a single normalized nearest-bone influence so the extra detail stays compact.
+- The source-driven test now also executes `pupu-material04.js` and passes its real output into the candidate builder. The result includes the source's fur-strand groups instead of leaving PUPU-04 outside the candidate.
+- Numeric payload is quantized to five decimal places for positions, normals and UVs, and skin weights are compacted to five decimals. This keeps the complete candidate within the existing 1.5 MB shared-contract packet limit without reducing the 43-bone hierarchy or dropping the 61 source body records.
+- **Verified:** GitHub Actions run **277**, commit `38795a71f12c7a23c4b64004c610cfbfab19cb60`, passed **41/41 tests**, syntax checks and the QA01b asset/resource verification (144/144, 0 missing, 0 external, 0 network fetches).
+- Actual source candidate metrics at 0.07 grid resolution: **6,961 vertices**, **11 mesh parts**, **43 rig joints**, **456 fur strands**, **17 detail-surface groups**, **1,066,624-byte packet**. The candidate passed the CP04 contract.
+- Fur strands are ribbon meshes, not round tubes. Whiskers remain tubular meshes.
+- Remaining acceptance gates are still browser rendering and visual comparison, texture sampling in the game renderer, animation playback, mobile performance and actual Liitutaulu–Pupupeli transfer. No active Pupupeli character was replaced and no production deployment was made.
