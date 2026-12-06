@@ -131,13 +131,6 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
     coordinateSystem:SHARED_CHARACTER_COORDINATES,
     rig:{joints},materials,meshParts,animationBindings:animation.bindings,animationClips:animation.clips,
     animationMetadata:animation.metadata,
-    editableSource:{
-      schema:sourcePacket.schema,version:sourcePacket.version,
-      parts:generated.strokes.map(part=>({
-        sourceId:part.sourceId,jointName:part.jointName,parentJoint:part.parentJoint,material:part.material,
-        points:part.points.map(p=>p.map(round5)),edges:part.edges.map(edge=>edge.slice())
-      }))
-    },
     source:{project:"liitutaulu",modelId:"astral-fox-01",version:sourcePacket.version,checksum:sourceChecksum(sourcePacket)}
   };
   const validation=validateSharedCharacterPacket(packet);
