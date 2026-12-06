@@ -11,6 +11,7 @@ const joints = read('board-source/board/liitutaulu/dragon-joints.js');
 const handoff = read('board-source/board/liitutaulu/d17tc-character-handoff.js');
 const editor = read('board-source/board/liitutaulu/02cz-3d.js');
 const packageSource = read('games/astral-chase/dragon-character-package.mjs');
+const sharedContract = read('games/astral-chase/shared-character-contract.mjs');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -38,7 +39,7 @@ test('Pupupeli declares a dragon choice and consumes the native mesh package', (
 });
 
 
-test('saved dragon restoration is lossless and fails closed', () => {
+test('shared character contract is included in the independent build', () => {\n  assert.ok(build.includes('\'games/astral-chase/shared-character-contract.mjs\''));\n  assert.match(sharedContract, /SHARED_CHARACTER_SCHEMA/);\n});\n\ntest('saved dragon restoration is lossless and fails closed', () => {
   assert.match(packageSource, /toLiitutauluDragonParts/);
   assert.match(joints, /async function importPacket/);
   assert.match(joints, /toLiitutauluDragonParts\(packet,crypto\.randomUUID\(\)\)/);
