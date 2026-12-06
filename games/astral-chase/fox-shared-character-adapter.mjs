@@ -103,7 +103,7 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
     return {
       id:"fox-"+cleanId(bone.name),parent:bone.parent?"fox-"+cleanId(bone.parent):null,
       bindPosition:local.slice(12,15).map(round5),bindRotation:quaternionFromMatrix(local),bindScale:[1,1,1],
-      bindLocalMatrix:local.map(round5),inverseBindMatrix:inverseRigid(world),bindWorldMatrix:world.map(round5)
+      bindLocalMatrix:local.map(round5),inverseBindMatrix:inverseRigid(world)
     };
   });
   const materials=sourcePacket.materials.map(item=>({
@@ -121,8 +121,7 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
       triangles:part.triangles.map(face=>face.slice()),
       normals:part.normals.map(n=>n.map(round5)),uvs:part.uvs.map(uv=>uv.map(round5)),
       skinWeights:vertices.map(point=>normalizedWeights(point,part.jointName,bone.parent,centers)),
-      sourcePartId:part.sourceId,sourceJointName:part.jointName,sourceParentJoint:part.parentJoint,
-      bindFrame:part.surfaceFrame
+      sourcePartId:part.sourceId,sourceJointName:part.jointName,sourceParentJoint:part.parentJoint
     };
   });
   const animation=buildFoxProceduralAnimationData(joints);
