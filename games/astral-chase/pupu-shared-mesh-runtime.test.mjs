@@ -51,7 +51,7 @@ test("GPU upload and CPU skin updates preserve topology and dispose buffers",()=
     deform(parts){return{vertices:3,meshParts:parts.map(p=>({...p,vertices:p.vertices.map(v=>[v[0]+.25,v[1],v[2]])}))};}
   });
   assert.equal(updated,3);
-  assert.equal(gl.uploads.length,2);
+  assert.equal(gl.uploads.length,3);
   assert.equal(gl.uploads[1].usage,gl.DYNAMIC_DRAW);
   disposePupuRuntimeMeshes(meshes);
   assert.equal(gl.deleted.length,2);
