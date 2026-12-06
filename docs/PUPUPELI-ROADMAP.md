@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **lohikäärmeen tuonnin tekninen toteutus aloitettu kehityshaarassa; käyttöliittymäkytkentä, renderöinti ja testien suoritus ovat vielä kesken.**
+Tila: **lohikäärmeen aktiivisen Liitutaulu-mallin vienti, kolmioverkkopiirtäjä ja Pupupelin hahmovalikkokytkentä toteutettu kehityshaarassa; selain- ja laitetestaus vielä avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -149,6 +149,19 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Varmista, että Liitutaulun ja Pupupelin käyttämä hahmotietue on sama versioitu lähde eikä erillinen vanheneva kopio.
 - Lisää tuontipaketin eheystarkistukset: osamäärät, geometriat, materiaalit, tekstuuriviitteet, luuranko/nivelet, tunnisteiden yksikäsitteisyys ja puuttuvat resurssit.
 - Hyväksy tuonti vasta, kun koko lohikäärme latautuu Pupupelissä ja kaikki osat ovat mukana. Tee tästä oma palautuspiste.
+
+### Vaiheen B toinen toteutuspiste – 2026-12-06
+
+- Liitutaulun nivelmoduuli tarjoaa nyt `AstralDragonJoints.exportScene()`-rajapinnan, joka vie **aktiivisen, muokatun lohikäärme-instanssin**. Vienti ei enää rakenna uutta oletusmallia muokatun mallin tilalle.
+- Jos taululla ei ole lohikäärmettä, vientipainike lisää ensin Liitutaulun täydellisen alkuperäisen lohikäärmemallin `astralInsertDragon()`-toiminnolla. Jos taululla on useita lohikäärmeitä, valinta ratkaistaan aktiivisen valinnan perusteella; epäselvää kohdetta ei viedä.
+- Pinnan muodostus säilyttää alkuperäiset XYZ-pisteet, reunat ja ihon pintatiedot sekä muodostaa erillisen `renderMesh`-kolmioverkon. Putkimaiset pinnat muodostetaan Liitutaulun omalla `AstralSkin.polygons()`-toiminnolla.
+- Pupupeli lukee saman alkuperästä riippumattoman, versionoidun paikallisen hahmokirjastotietueen. Lohikäärmeen mesh-osat piirretään WebGL-kolmioverkoilla; niitä ei soviteta ellipsoideiksi.
+- Hahmovalikossa on Lohikäärme. Valinta avautuu vasta tallennetun ja kelvollisen mallin latauduttua. Lohikäärmeen liikkuminen on tarkoituksella lukittu tässä vaiheessa: lento- ja laskeutumisohjaus toteutetaan vasta mallin tuonnin hyväksynnän jälkeen.
+- Automaattitestaus: **27/27 testiä läpäissyt** (pakettieheys, tallennus/lukeminen, pintaverkon kolmiointi, virheelliset indeksit, nykyisten hahmojen regressiot ja autonominen toiminta).
+- JavaScriptin syntaksitarkistus läpäissyt Liitutaulun vientiskriptissä, nivelmoduulissa ja Pupupelin peliskriptissä.
+- Asset-manifestin ja kaikkien paikallisten Liitutaulu-resurssien erillinen CI-tarkistus on lisätty; sen tulos odottaa tämänhetkistä ajokertaa.
+- **Avoinna:** selainajon visuaalinen tarkistus, kaikkien osien näkyvyys, todellisen tallennuksen tekeminen Liitutaulussa, mallin lataus Pupupelissä sekä käyttäjän laitetestaus. Näitä ei merkitä valmiiksi automaattitestien perusteella.
+- Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei ole muutettu.
 
 ### Vaiheen B toteutuksen välitarkistus – 2026-12-06
 
