@@ -6180,6 +6180,83 @@ const cp241g42VesselSections={
    return true;
   }catch(e){f2wError=String(e.message||e);f2wFree();return false;}
  }
+ // Shared animated character pass: uses the original reactor WebGL context,
+ // shader, MVP, camera and render loop. It is isolated from reactor scene/picking/physics.
+ let sharedAnimationFrame=null,sharedAnimationBuffers=[],sharedAnimationDraws=0,sharedAnimationError=null;
+ const sharedAnimationSchema='astral.character.frame.v1';
+ function sharedAnimationColor(part,frame){
+  const material=(frame.materials||[]).find(item=>item.id===part.materialId);
+  const value=material?.baseColor||material?.color||part.color;
+  if(Array.isArray(value)&&value.length>=3&&value.slice(0,3).every(Number.isFinite))return value.slice(0,3).map(v=>Math.max(0,Math.min(1,v)));
+  if(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value))return [1,3,5].map(n=>parseInt(value.slice(n,n+2),16)/255);
+  return [.78,.82,.86];
+ }
+ function sharedAnimationTransform(point,root,normal=false){
+  const q=root.rotation||[0,0,0,1],scale=root.scale||[1,1,1],p=root.position||[0,0,0];
+  const x=point[0]*scale[0],y=point[1]*scale[1],z=point[2]*scale[2];
+  const qx=q[0],qy=q[1],qz=q[2],qw=q[3];
+  const tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);
+  const rx=x+qw*tx+(qy*tz-qz*ty),ry=y+qw*ty+(qz*tx-qx*tz),rz=z+qw*tz+(qx*ty-qy*tx);
+  const out=normal?[rx,ry,rz]:[rx+p[0],ry+p[1],rz+p[2]];
+  if(normal){const length=Math.hypot(...out)||1;return out.map(v=>v/length);}
+  return out;
+ }
+ function sharedAnimationFree(){
+  if(gl)for(const item of sharedAnimationBuffers){try{gl.deleteBuffer(item.pb);gl.deleteBuffer(item.nb);}catch(_){}}
+  sharedAnimationBuffers=[];
+ }
+ function sharedAnimationSetFrame(frame){
+  try{
+   if(!gl||!shaderReady||gl.isContextLost?.())throw new Error('renderer-not-ready');
+   if(!frame||frame.schema!==sharedAnimationSchema||typeof frame.characterId!=='string'||
+      !Array.isArray(frame.meshParts)||!frame.meshParts.length)throw new Error('frame-schema-invalid');
+   const root=frame.root||{position:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]};
+   const next=[];let total=0;
+   for(const part of frame.meshParts){
+    if(!Array.isArray(part.vertices)||!Array.isArray(part.normals)||
+       part.vertices.length!==part.normals.length||!Array.isArray(part.triangles))throw new Error('mesh-shape-invalid');
+    const indices=part.triangles.flat();
+    if(!indices.length||indices.length%3||indices.some(index=>!Number.isInteger(index)||index<0||index>=part.vertices.length))throw new Error('mesh-indices-invalid');
+    total+=indices.length;if(total>600000)throw new Error('mesh-index-limit');
+    const positions=new Float32Array(indices.length*3),normals=new Float32Array(indices.length*3);
+    for(let i=0;i<indices.length;i++){
+     const index=indices[i],p=sharedAnimationTransform(part.vertices[index],root,false),n=sharedAnimationTransform(part.normals[index],root,true);
+     positions.set(p,i*3);normals.set(n,i*3);
+    }
+    const pb=gl.createBuffer(),nb=gl.createBuffer();if(!pb||!nb)throw new Error('gpu-buffer-allocation-failed');
+    gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,positions,gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,normals,gl.DYNAMIC_DRAW);
+    next.push({pb,nb,count:indices.length,color:sharedAnimationColor(part,frame)});
+   }
+   sharedAnimationFree();sharedAnimationBuffers=next;sharedAnimationFrame={characterId:frame.characterId,clipId:frame.clipId,tick:frame.tick,modelId:frame.modelId,modelVersion:frame.modelVersion};
+   sharedAnimationError=null;requestRender();
+   return {ok:true,characterId:frame.characterId,parts:next.length,indices:total};
+  }catch(error){sharedAnimationError=String(error?.message||error);return {ok:false,reason:sharedAnimationError};}
+ }
+ function drawSharedAnimationFrames(){
+  if(!sharedAnimationBuffers.length||!gl||!shaderReady||plantView!=='reactor'||gl.isContextLost?.())return;
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+  gl.uniform1f(locations.clip,0);gl.uniform1f(locations.cp195Bore,0);gl.uniform1f(locations.cp241WallBore,0);
+  gl.uniform1f(locations.cp137On,0);gl.uniform1f(locations.heatEnabled,0);gl.uniform1f(locations.locatePulse,0);
+  gl.uniform1f(locations.explode,0);gl.uniform1f(locations.sectorCap,0);gl.uniform1f(locations.cycleScale,1);
+  gl.uniform1f(locations.plantSpin,0);gl.uniform3fv(locations.offset,new Float32Array([0,0,0]));
+  gl.uniform4f(locations.surface,0,0,0,0);
+  for(const item of sharedAnimationBuffers){
+   gl.bindBuffer(gl.ARRAY_BUFFER,item.pb);gl.vertexAttribPointer(locations.pos,3,gl.FLOAT,false,0,0);
+   gl.bindBuffer(gl.ARRAY_BUFFER,item.nb);gl.vertexAttribPointer(locations.normal,3,gl.FLOAT,false,0,0);
+   gl.uniform4f(locations.color,item.color[0],item.color[1],item.color[2],1);
+   gl.drawArrays(gl.TRIANGLES,0,item.count);
+  }
+  sharedAnimationDraws++;
+ }
+ window.AstralSharedAnimationSceneV1=Object.freeze({
+  schema:sharedAnimationSchema,setFrame:sharedAnimationSetFrame,clear:()=>{sharedAnimationFree();sharedAnimationFrame=null;requestRender();return true;},
+  getStatus:()=>({schema:sharedAnimationSchema,renderer:'original-reactor-webgl',nativeCanvas:canvas?.id||null,
+   contextReady:!!gl&&!!shaderReady,characterId:sharedAnimationFrame?.characterId||null,
+   clipId:sharedAnimationFrame?.clipId||null,parts:sharedAnimationBuffers.length,
+   draws:sharedAnimationDraws,error:sharedAnimationError,extraCanvasCount:0,extraCameraCount:0,
+   reactorSceneMutations:0,physicsWrites:0,pickingWrites:0})
+ });
  function f2wDraw(){
   if(!f2wVisible||!f2wCompiled||!gl||!shaderReady||plantView!=='reactor'||f2wCompiled.geometry!==sceneGeometry)return;
   if(!f2wBuffers.length&&!f2wBuild())return;
