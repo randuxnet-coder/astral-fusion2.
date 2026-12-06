@@ -95,8 +95,8 @@ test("rollback restores the previous validated mesh packet and swaps the backup"
 
 test("edited Liitutaulu rabbit library parts adapt to shared Pupu source surfaces",()=>{
   const parts=Array.from({length:30},(_,index)=>({
-    name:"part-"+index,material:index===0?"rabbit-fur":index===1?"rabbit-cream":index===2?"rabbit-pink":"rabbit-dark",
-    color:index===0?"#c8b9a2":index===1?"#f5e8d8":index===2?"#df8da1":"#302a29",
+    name:"part-"+index,material:index===0?"rabbit-fur":index===1?"rabbit-cream":index===2?"rabbit-pink":index===3?"rabbit-dark":"rabbit-white",
+    color:index===0?"#c8b9a2":index===1?"#f5e8d8":index===2?"#df8da1":index===3?"#302a29":"#ffffff",
     center:[index*.01,.5,index*.02],radii:[.1,.08,.12],
     basis:[[1,0,0],[0,1,0],[0,0,1]],
     sourceStroke:{name:index===2?"inner ear":"part",sourceId:"astral-rabbit-01:"+index}
@@ -106,6 +106,7 @@ test("edited Liitutaulu rabbit library parts adapt to shared Pupu source surface
   assert.equal(body.surfaceParts[0].pupuMaterial,"fur");
   assert.equal(body.surfaceParts[1].pupuMaterial,"furLight");
   assert.equal(body.surfaceParts[2].pupuMaterial,"inner-ear");
+  assert.equal(body.surfaceParts[4].pupuMaterial,"highlight");
   assert.equal(body.surfaceParts[0].points.length,48);
   assert.equal(body.surfaceParts[0].edges.length,48);
   assert.ok(body.surfaceParts.every(part=>part.points.every(p=>p.every(Number.isFinite))));
@@ -115,5 +116,6 @@ test("edited Liitutaulu rabbit library parts adapt to shared Pupu source surface
   assert.equal(materials.fur.base,"#c8b9a2");
   assert.equal(materials.furLight.base,"#f5e8d8");
   assert.equal(materials["inner-ear"].base,"#df8da1");
+  assert.equal(materials.highlight.base,"#ffffff");
   assert.throws(()=>buildPupuBodyFromLibraryParts(parts.slice(0,5)),/part-count-invalid/);
 });
