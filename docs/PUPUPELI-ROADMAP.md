@@ -586,6 +586,17 @@ Tämä tarkennus korvaa G1-dokumentin aiemman oletuksen siitä, että renderer p
 
 ## 10. Astralin yhteinen työtilaikkuna – S1 (2026-12-06)
 
+### S2 – Reaktorin CP209-huoltoikkunan ensimmäinen kytkentä
+
+- Yhteinen S1-tilaydin kytketään olemassa olevaan CP209-huoltoikkunaan erillisellä kontrollerilla.
+- Otsikkopalkista siirto ja alakulman kahvasta koonmuutos; tallennus käyttää S1-tilaydintä.
+- Nykyinen CP209-sulkeminen ja CP210:n nopea uudelleenavaus säilytetään.
+- Reaktorin QA-rakennusketju kopioi yhteisen tilaytimen ja kontrollerin reaktorin julkaisuhakemistoon.
+- Lähdekoodin testit ja rakennusketju lisätään erilliseen GitHub Actions -työnkulkuun.
+- Avoinna: selain-/puhelin-QA, telakointi- ja suurennuspainikkeet, tarkempi kameran ja kosketusten testaus. S2 ei ole vielä visuaalisesti hyväksytty.
+- Tuotanto pysyy muuttumattomana; ei mergeä eikä julkaisua.
+
+
 Käyttäjän hyväksymä suunta: mukautuva kelluva/telakoitava ikkuna, yhteinen Astral-alusta ja käyttäjän viimeisimmän asettelun muistaminen. Reaktorin huoltoikkunan avauksen ja sulkemisen tulee olla yhtä helppoa kuin Liitutaulun Pupun 2D/3D-näkymän vaihto: yksi selkeä avauspainike, yksi sulkemispainike ja nopea paluu kammioon. Sulkeminen piilottaa ikkunan mutta ei nollaa huollon valittua osaa tai keskeneräistä työtä.
 
 - **S1 valmis lähdekooditasolla:** lisätty `games/astral-chase/astral-window-core.mjs`, joka hallitsee ikkunan avointa/suljettua tilaa, kelluvaa/telakoitua/suurennettua tilaa, sijaintia, kokoa, läpinäkyvyyttä sekä asettelun tallennusta ja palautusta.
