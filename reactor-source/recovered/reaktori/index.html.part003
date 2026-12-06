@@ -1,4 +1,10 @@
-ng.length)return fail('EXPLICIT_ALLOCATION_REQUIRED',missing,{coverage:{nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,driverRecoveredMJ}});
+n ja CP128:n apusähkön rajat eivät täsmää.']);
+ const driver=v.driverRecovery||{},missing=[];
+ for(const k of driverKeys)if(!N(driver[k]))missing.push('Ajurin talteen otetun lämmön reitti '+k+' (anna myös nolla).');
+ if(!N(v.pumpElectricalMJ))missing.push('Pumpun jakson sähköenergia MJ (anna myös nolla).');
+ if(!N(v.extraAuxElectricalMJ))missing.push('Muiden, CP128:n ulkopuolisten apulaitteiden sähköenergia MJ (anna myös nolla).');
+ if(!['included','excluded'].includes(v.pumpInAux))missing.push('Valitse sisältyykö pumppu CP128:n apusähköön.');
+ if(missing.length)return fail('EXPLICIT_ALLOCATION_REQUIRED',missing,{coverage:{nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,driverRecoveredMJ}});
  const recoveredAssignedMJ=driverKeys.reduce((q,k)=>q+driver[k],0);
  if(!near(recoveredAssignedMJ,driverRecoveredMJ))return fail('DRIVER_HEAT_NOT_CLOSED',['Ajurin talteen otettu hukkalämpö ei vastaa sykliin siirtyvää + varastoitua + hävinnyttä + tuntematonta.'],{expectedMJ:driverRecoveredMJ,enteredMJ:recoveredAssignedMJ});
  const baseAuxMJ=ext.auxElectricalMJ*pulses;
@@ -10719,5 +10725,4 @@ if(typeof document!=='undefined'){if(document.readyState==='loading')document.ad
   const shotChip59=document.createElement('span'),plantChip59=document.createElement('span');
   for(const chip of [shotChip59,plantChip59])chip.style.cssText='background:#0f2537cf;border:1px solid #37556e;border-radius:7px;padding:4px 7px;';
   shotChip59.textContent='⚡ Yksittäinen laukaus';plantChip59.textContent='♨ Lämpövoimalaitos / useat pulssit';
-  timeLayers59.append(shotChip59,plantChip59);caption.appendChild(timeLayers59);
-  const hud=document.createElement('div');hud.id='astral-cycle38-controls';hud.innerHTML='<div id="astral-cycle38-progress"><i></i></div><div id="astral-cycle58-energy" aria-label="Energiansiirron vaiheet"></div><div id="astral-cycle38-buttons"><span id="astral-cycle38-number">1/8</span><button id="astral-cycle38-prev" type="button" title="Edellinen vaihe">◀</button><button id="astral-cycle38-play" type="button" title="Keskeytä tai jatka" aria-pressed="true">Ⅱ Tauko</button><button id="astral-cycle38-next" type="button" title="Seuraava vaihe">▶</button><button id=
+  timeLayers59.append(shotChip59,plantChip59);caption.appendChild(timeLayers59)
