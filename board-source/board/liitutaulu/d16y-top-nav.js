@@ -36,6 +36,8 @@ function install(){
  const exclusive=(own,other,otherPanel)=>{
   if(!is3D())return;
   if(!own.hidden){
+   const texturePanel=$('d17tb-character-textures');
+   if(texturePanel)texturePanel.style.display='none';
    closeIfOpen(other,otherPanel);
    const models=$('k04h-panel'),modelToggle=$('k04h-toggle');
    closeIfOpen(modelToggle,models);
