@@ -11,5 +11,5 @@ test('S2 UI helper enforces minimum dimensions and non-negative position', () =>
     {x:0,y:0,width:280,height:220});
 });
 test('S2 exposes a versioned UI integration entry point', () => {
-  assert.equal(ASTRAL_SHARED_WINDOW_UI_VERSION, 'S2.1');
+  assert.equal(ASTRAL_SHARED_WINDOW_UI_VERSION, 'S2.2');
 });
