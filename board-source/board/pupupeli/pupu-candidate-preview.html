@@ -23,18 +23,21 @@ footer{font-size:12px;color:#9eb0bf;margin:10px 0}
 <body>
 <main>
 <h1>Pupun yhteisen mesh-mallin vertailu</h1>
-<p class="note">Vasen: nykyinen PUPU-03:n lähdemalli. Oikea: yhteisen hahmosopimuksen kolmioverkkokandidaatti, mukaan lukien PUPU-04-turkkidetaljit. Tämä on staattinen bind pose -vertailu: se ei tallenna eikä vaihda Pupupelin aktiivista hahmoa.</p>
-<div class="toolbar"><button id="reset" type="button">Palauta kuvakulma</button><span id="status" role="status">Ladataan lähdemallia…</span></div>
+<p class="note">Vasen: nykyinen PUPU-03:n lähdemalli. Oikea: yhteisen hahmosopimuksen kolmioverkkokandidaatti. Valitse oikealle bind-asento, kävely tai kaivautuminen. Esikatselu deformoi vain kandidaattia eikä tallenna tai vaihda Pupupelin aktiivista hahmoa.</p>
+<div class="toolbar"><button id="reset" type="button">Palauta kuvakulma</button><button id="pose-bind" type="button" aria-pressed="true">Bind-asento</button><button id="pose-walk" type="button" aria-pressed="false">Kävely</button><button id="pose-burrow" type="button" aria-pressed="false">Kaivautuminen</button><span id="status" role="status">Ladataan lähdemallia…</span></div>
 <div class="labels"><span>Nykyinen Pupu · lähdegeometria</span><span>Uusi Pupu · yhteinen mesh</span></div>
 <canvas id="compare" width="1200" height="560" aria-label="Pupun nykyisen ja uuden mesh-mallin rinnakkainen 3D-vertailu"></canvas>
-<footer>Vedä kuvaa kiertääksesi molempia malleja. Vieritys muuttaa etäisyyttä. Vertailu ei vielä hyväksy mallia tuotantokäyttöön.</footer>
+<footer>Vedä kuvaa kiertääksesi molempia malleja. Vieritys muuttaa etäisyyttä. Kävely ja kaivautuminen käyttävät oikeita lähdesamplereita ja CPU-skinningiä; hahmon juuritason liikkeet eivät sisälly tähän nivelvertailuun. Vertailu ei vielä hyväksy mallia tuotantokäyttöön.</footer>
 </main>
 <script src="/liitutaulu/pupu-skeleton01.js" defer></script>
+<script src="/liitutaulu/pupu-rig02.js" defer></script>
+<script src="/liitutaulu/pupu-animation01.js" defer></script>
+<script src="/liitutaulu/pupu-animation22.js" defer></script>
 <script src="/liitutaulu/pupu-body03.js" defer></script>
 <script src="/liitutaulu/pupu-texture07.js" defer></script>
 <script src="/liitutaulu/pupu-material04.js" defer></script>
 <script type="module">
-import {buildPupuSharedCandidate} from "/games/astral-chase/pupu-shared-mesh-candidate.mjs";
+import {buildPupuSharedCandidate,buildSharedSkinMatrices,buildSharedAnimationPoseChannels,deformSharedMeshParts} from "/games/astral-chase/pupu-shared-mesh-candidate.mjs";
 if(!window.AstralPupuBody03)await new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
 const canvas=document.getElementById("compare"),status=document.getElementById("status"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 if(!gl){status.textContent="WebGL ei ole käytettävissä tässä selaimessa.";throw Error("webgl-unavailable");}
@@ -64,18 +67,41 @@ function sphereMesh(frame,tint){const rings=8,segments=12,positions=[],normals=[
 function lineMesh(points,edges,tint){const positions=[],normals=[],indices=[];for(const e of edges){for(const id of e){positions.push(points[id]);normals.push([0,1,0]);indices.push(indices.length);}}return upload(positions,normals,indices,color(tint),gl.LINES);}
 function packetMesh(part,materials){const mat=materials.find(m=>m.id===part.materialId),indices=part.triangles.flat();return upload(part.vertices,part.normals,indices,mat?.baseColor||[.8,.8,.8,1]);}
 const oldMeshes=[],candidateMeshes=[];
-function compile(){const body=window.AstralPupuBody03?.build?.(),skeleton=window.AstralPupuSkeleton01?.build?.(),textures=window.AstralPupuTexture07?.materials?.(),fur=body&&window.AstralPupuMaterials04?.build?.({body});
- if(!body||!skeleton||!textures||!fur)throw Error("PUPU-source-modules-missing");
+let candidatePacket=null,candidateMaterials=[];
+function compile(){const body=window.AstralPupuBody03?.build?.(),skeleton=window.AstralPupuSkeleton01?.build?.(),textures=window.AstralPupuTexture07?.materials?.(),fur=body&&window.AstralPupuMaterials04?.build?.({body}),jointControls=window.AstralPupuRig02?.joints?.();
+ if(!body||!skeleton||!textures||!fur||!jointControls||!window.AstralPupuAnimation01||!window.AstralPupuAnimation22)throw Error("PUPU-source-modules-missing");
  for(const part of body.surfaceParts){if(part.pupuTextureFrame)oldMeshes.push(sphereMesh(part.pupuTextureFrame,part.color));else if(part.shape==="line")oldMeshes.push(lineMesh(part.points,part.edges,part.color));}
  for(const group of fur.groups)oldMeshes.push(lineMesh(group.points,group.edges,group.color));
- const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:textures,furDetails:fur,resolution:.07,sourceChecksum:"sha256:preview-only"});
+ const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:textures,furDetails:fur,jointControls,resolution:.07,sourceChecksum:"sha256:preview-only"});
  if(!result.validation.ok)throw Error("PUPU-candidate-contract-failed");
- for(const part of result.packet.meshParts)candidateMeshes.push(packetMesh(part,result.packet.materials));
+ candidatePacket=result.packet;candidateMaterials=result.packet.materials;
+ for(const part of candidatePacket.meshParts)candidateMeshes.push(packetMesh(part,candidateMaterials));
  return result.validation;
 }
 let stats;
 try{stats=compile();status.textContent="Kandidaatti hyväksyi sopimuksen: "+stats.vertices+" verteksiä · "+stats.meshParts+" mesh-osaa · "+stats.furStrands+" turkkisäiettä · "+stats.bytes+" tavua. Tämä ei ole visuaalinen hyväksyntä.";}
 catch(error){status.textContent="Vertailua ei voitu käynnistää: "+(error?.message||error);throw error;}
+function clearCandidateBuffers(){for(const mesh of candidateMeshes){gl.deleteBuffer(mesh.vb);gl.deleteBuffer(mesh.ib);}candidateMeshes.length=0;}
+function setPose(mode){
+ try{
+  let poseChannels={},label="Bind-asento";
+  if(mode==="walk"){
+   const sample=window.AstralPupuAnimation01.sample({time:.72,speed:2.7,maxSpeed:5.5,airborne:false,verticalVelocity:0,turnRate:.35,braking:0});
+   poseChannels=buildSharedAnimationPoseChannels(candidatePacket.animationBindings,{clipId:"PUPU-ANIM-01",angles:sample.angles});label="Kävelyasento";
+  }else if(mode==="burrow"){
+   const sample=window.AstralPupuAnimation22.sample({time:.72,phase:"enter",progress:.55});
+   poseChannels=buildSharedAnimationPoseChannels(candidatePacket.animationBindings,{clipId:"PUPU-ANIM-22",angles:sample.angles});label="Kaivautumisasento";
+  }
+  const matrices=buildSharedSkinMatrices(candidatePacket.rig.joints,poseChannels);
+  const posed=deformSharedMeshParts(candidatePacket.meshParts,matrices);
+  clearCandidateBuffers();
+  for(const part of posed.meshParts)candidateMeshes.push(packetMesh(part,candidateMaterials));
+  for(const [id,value] of [["pose-bind",mode==="bind"],["pose-walk",mode==="walk"],["pose-burrow",mode==="burrow"]]){
+   const button=document.getElementById(id);if(button)button.setAttribute("aria-pressed",String(value));
+  }
+  status.textContent=label+": "+posed.vertices+" verteksiä deformoitu CPU:lla. Vasemmanpuoleinen lähdemalli pysyy muuttumattomana.";
+ }catch(error){status.textContent="Asentoa ei voitu muodostaa: "+(error?.message||error);}
+}
 let yaw=.85,pitch=.18,distance=3.5,drag=null;
 const center=[0,.76,.08];
 function drawMeshes(meshes,mvp){for(const mesh of meshes){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vb);gl.enableVertexAttribArray(A.p);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(A.n);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);gl.uniformMatrix4fv(A.m,false,mvp);gl.uniform4fv(A.c,mesh.tint);gl.drawElements(mesh.mode,mesh.count,gl.UNSIGNED_SHORT,0);}}
@@ -88,6 +114,10 @@ canvas.addEventListener("pointermove",event=>{if(!drag)return;const dx=event.cli
 canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
 canvas.addEventListener("wheel",event=>{event.preventDefault();distance=Math.max(2,Math.min(7,distance+event.deltaY*.003));},{passive:false});
 document.getElementById("reset").addEventListener("click",()=>{yaw=.85;pitch=.18;distance=3.5;});
+document.getElementById("pose-bind").addEventListener("click",()=>setPose("bind"));
+document.getElementById("pose-walk").addEventListener("click",()=>setPose("walk"));
+document.getElementById("pose-burrow").addEventListener("click",()=>setPose("burrow"));
+setPose("bind");
 frame();
 </script>
 </body>
