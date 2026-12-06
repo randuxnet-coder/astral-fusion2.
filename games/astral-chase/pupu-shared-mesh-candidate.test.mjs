@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
-import { buildPupuSharedCandidate } from "./pupu-shared-mesh-candidate.mjs";
+import { buildPupuSharedCandidate, deformSharedMeshParts } from "./pupu-shared-mesh-candidate.mjs";
 
 const fixture=()=>({
  body:{surfaceParts:[
@@ -88,4 +88,22 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-paw"));
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-eye"));
  assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-01"&&binding.jointId==="humerus-L"));
+});
+
+
+test("shared mesh deformation applies weighted joint matrices without mutating bind mesh",()=>{
+ const source=[{id:"triangle",vertices:[[1,2,3],[0,0,0],[-1,1,0]],normals:[[0,1,0],[0,1,0],[0,1,0]],
+  skinWeights:Array.from({length:3},()=>[{jointId:"root",weight:1}]),triangles:[[0,1,2]]}];
+ const before=JSON.stringify(source);
+ const translate=[1,0,0,0,0,1,0,0,0,0,1,0,2,0,0,1];
+ const result=deformSharedMeshParts(source,{root:translate});
+ assert.deepEqual(result.meshParts[0].vertices,[[3,2,3],[2,0,0],[1,1,0]]);
+ assert.deepEqual(result.meshParts[0].normals,[[0,1,0],[0,1,0],[0,1,0]]);
+ assert.equal(result.vertices,3);
+ assert.equal(JSON.stringify(source),before);
+});
+
+test("shared mesh deformation fails closed when an influence matrix is missing",()=>{
+ const source=[{vertices:[[0,0,0]],skinWeights:[[{jointId:"missing",weight:1}]]}];
+ assert.throws(()=>deformSharedMeshParts(source,{}),/shared-mesh-skin-matrix-missing/);
 });
