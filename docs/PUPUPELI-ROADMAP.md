@@ -524,3 +524,5 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - **Ei vielä runtime-animaatio:** Pupupelin klippitoistoa tai GPU-skinningiä ei ole kytketty. `runtimePlaybackReady:false`. Kettua ei rekisteröidä eikä aktivoida. Pintaverkko koostuu yhä erillisistä osapinnoista.
 - CI run **512**, commit `2ba34c4238a925743dec51653ed944427d5efcc1`: **98/98 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
 - Seuraavaksi toteutetaan vain runtime-deformaation ja animaatiotoiston esikatselu/testaus; käyttöönotto odottaa visuaalista ja laitetestausta.
+
+- **Uusimman kooditilan CI-vahvistus:** GitHub Actions run **514**, commit `2f0a6b97b01ac96d53f26a83743281dad1a09d3a`: **98/98 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
