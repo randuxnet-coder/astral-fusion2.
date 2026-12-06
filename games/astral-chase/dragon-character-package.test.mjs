@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDragonCharacterPacket, validateDragonCharacterPacket, toDragonMeshParts, saveDragonCharacterPacket, readDragonCharacterPacket, DRAGON_SCHEMA } from "./dragon-character-package.mjs";
+import { createDragonCharacterPacket, validateDragonCharacterPacket, toDragonMeshParts, toLiitutauluDragonParts, saveDragonCharacterPacket, readDragonCharacterPacket, DRAGON_SCHEMA } from "./dragon-character-package.mjs";
 
 const rawPart = (id, points, faces = [[0,1,2]]) => ({
   sourceId: `dragon-12345678-1234-1234-1234-123456789abc-${id}`,
@@ -68,4 +68,30 @@ test("dragon packet rejects broken render-mesh face indices", () => {
   const result = createDragonCharacterPacket(parts,rig);
   assert.equal(result.ok,false);
   assert.ok(result.errors.some(error=>error.endsWith("-render-faces")));
+});
+
+
+test("saved dragon packet restores native Liitutaulu parts without losing mesh or stable IDs", () => {
+  const parts = Array.from({length:50},(_,i)=>rawPart(`part${i}`,[[i,0,0],[i+1,0,0],[i,1,0]]));
+  parts.forEach((part,i)=>{
+    part.sourceId = `dragon-12345678-1234-1234-1234-123456789abc-part${i}`;
+    part.renderMesh = {points:[[i,0,0],[i+1,0,0],[i,1,0]],faces:[[0,1,2]]};
+    part._n3 = "n3-astral-dragon-d01-body";
+  });
+  const rig = {
+    joints:new Map([["spine",{id:"spine",parent:null,axis:[0,1,0],offset:[0,0,0],limit:30}]]),
+    owners:new Map(parts.map((part,i)=>[`part${i}`,"spine"]))
+  };
+  const built = createDragonCharacterPacket(parts,rig);
+  assert.equal(built.ok,true);
+  const restored = toLiitutauluDragonParts(built.packet,"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+  assert.equal(restored.ok,true);
+  assert.equal(restored.parts.length,50);
+  assert.equal(restored.parts[0].sourceId,"dragon-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee-part0");
+  assert.equal(restored.parts[0].sourceCharacterId,"astral-dragon-01:part0");
+  assert.equal(restored.parts[0].libraryModel,"astral-dragon-d01");
+  assert.deepEqual(restored.parts[0].skin.faces,[[0,1,2]]);
+  assert.deepEqual(restored.parts[0].renderMesh.faces,[[0,1,2]]);
+  assert.equal(restored.parts[0]._n3,"n3-dragon-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee-body");
+  assert.equal(toLiitutauluDragonParts(built.packet,"bad-token").ok,false);
 });
