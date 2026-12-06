@@ -7,7 +7,7 @@ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const norm=a=>Math.hypot(...a);
 const scale=(a,s)=>a.map(v=>v*s);
 const normalize=a=>{const n=norm(a);return n>1e-10?scale(a,1/n):[1,0,0]};
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
 function principalAxes(points) {
   const center=points.reduce((sum,p)=>add(sum,p),[0,0,0]).map(v=>v/points.length);
