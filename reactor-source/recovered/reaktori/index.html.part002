@@ -4460,6 +4460,21 @@ window.AstralPowerFlow3DV0187=Object.freeze({
    originalCanvasCount:document.querySelectorAll('#reactor-3d-canvas-v0130').length,
    actualAndroidTouchValidated:false,readOnlyPhysics:true}),
   planGesture:input=>cp198PinchPlan(input),
+  setPose:pose=>{if(!pose||typeof pose!=='object')return false;
+   const target=pose.target;
+   if(target!==undefined&&(!Array.isArray(target)||target.length!==3||!target.every(Number.isFinite)))return false;
+   for(const key of ['azimuth','elevation','distance'])if(pose[key]!==undefined&&!Number.isFinite(pose[key]))return false;
+   cp198StopFocusTween();cp198DynamicFocus=false;focusSelection82=null;
+   if(target)focusTarget82=target.slice();
+   if(Number.isFinite(pose.azimuth))azimuth=pose.azimuth;
+   if(Number.isFinite(pose.elevation))elevation=clamp(pose.elevation,-1.48,1.48);
+   if(Number.isFinite(pose.distance))distance=clamp(pose.distance,zoomMinDistance(),zoomMaxDistance());
+   syncThumbZoom();requestRender();return {ok:true,target:camera().target.slice(),distance,azimuth,elevation};},
+  setTarget:target=>window.AstralCP198DynamicCamera.setPose({target}),
+  setViewPreset:preset=>{if(!['front','side','top','free'].includes(preset))return false;
+   if(preset==='free')return true;
+   azimuth=preset==='side'?Math.PI/2:0;elevation=preset==='top'?1.45:0;
+   cp198DynamicFocus=false;focusSelection82=null;syncThumbZoom();requestRender();return true;},
   resetFocus:()=>{cp198StopFocusTween();cp198DynamicFocus=false;focusSelection82=null;
    if(plantView==='overview')return cp197FitOverview();
    focusTarget82=null;azimuth=plantView==='reactor'?.56:.46;elevation=plantView==='reactor'?.28:.26;
