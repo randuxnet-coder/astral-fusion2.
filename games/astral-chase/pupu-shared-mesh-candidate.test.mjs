@@ -4,7 +4,7 @@ import { buildPupuSharedCandidate } from "./pupu-shared-mesh-candidate.mjs";
 
 const fixture=()=>({
  body:{surfaceParts:[
-  {name:"body",pupuMaterial:"fur",pupuTextureFrame:{center:[0,0,0],radii:[.3,.24,.42],basis:[[1,0,0],[0,1,0],[0,0,1]]},points:[[.3,0,0],[0,.24,0],[0,0,.42]],edges:[]},
+  {name:"body",pupuMaterial:"fur",pupuTextureFrame:{center:[0,0,0],radii:[.3,.24,.42],basis:[[1,0,0],[0,1,0],[0,0,1]]},points:Array.from({length:16},(_,i)=>[.3*Math.cos(i*Math.PI/8),.24*Math.sin(i*Math.PI/8),.42*Math.sin(i*Math.PI/8)]),edges:[]},
   {name:"whisker",pupuMaterial:"whisker",metadata:{role:"pupu-whisker"},points:[[.2,.1,.2],[.4,.1,.2]],edges:[[0,1]]}
  ]},
  skeleton:{bones:[
