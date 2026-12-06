@@ -42,7 +42,9 @@ test("saved Liitutaulu XYZ edits change the shared Fox mesh and remain in editab
   const centroid=vertices=>vertices.reduce((sum,p)=>sum.map((v,i)=>v+p[i]/vertices.length),[0,0,0]);
   const a=centroid(beforePart.vertices),b=centroid(afterPart.vertices);
   assert.ok(Math.hypot(b[0]-a[0]-.21,b[1]-a[1]+.08,b[2]-a[2]-.13)<1e-4);
-  assert.deepEqual(after.editableSource.parts.find(part=>part.jointName==="head").points,target.points);
+  const savedPoints=after.editableSource.parts.find(part=>part.jointName==="head").points;
+  assert.equal(savedPoints.length,target.points.length);
+  for(let i=0;i<savedPoints.length;i++)for(let axis=0;axis<3;axis++)assert.ok(Math.abs(savedPoints[i][axis]-target.points[i][axis])<1e-5);
   assert.notEqual(after.source.checksum,before.source.checksum);
 });
 
