@@ -39,7 +39,12 @@ test('Pupupeli declares a dragon choice and consumes the native mesh package', (
 });
 
 
-test('shared character contract is included in the independent build', () => {\n  assert.ok(build.includes('\'games/astral-chase/shared-character-contract.mjs\''));\n  assert.match(sharedContract, /SHARED_CHARACTER_SCHEMA/);\n});\n\ntest('saved dragon restoration is lossless and fails closed', () => {
+test('shared character contract is included in the independent build', () => {
+  assert.ok(build.includes('\'games/astral-chase/shared-character-contract.mjs\''));
+  assert.match(sharedContract, /SHARED_CHARACTER_SCHEMA/);
+});
+
+test('saved dragon restoration is lossless and fails closed', () => {
   assert.match(packageSource, /toLiitutauluDragonParts/);
   assert.match(joints, /async function importPacket/);
   assert.match(joints, /toLiitutauluDragonParts\(packet,crypto\.randomUUID\(\)\)/);
