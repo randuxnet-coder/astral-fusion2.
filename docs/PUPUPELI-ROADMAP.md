@@ -500,3 +500,5 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - **Ei vielä hyväksytty:** adapterin bind-asennot ovat osakeskipisteisiin perustuva ensimmäinen siirtomalli, eivät lopullinen nivelkiertojen bind-ratkaisu. Ketun nykyiset liikkeet ovat proseduraalisia eikä yhteisiä animaatiokanavia ole vielä sidottu (`animationReady:false`). Osapinnat eivät muodosta yhtä saumattoman jatkuvaa anatomista pintaa.
 - Uusi sovitin ja testit lisätty itsenäiseen QA-koontiin sekä CI:n testaus- ja syntaksitarkistuksiin. Ehdokasta ei rekisteröidä eikä aktivoida vielä. Tuotantoa ei muuteta.
 - Seuraava vaihe CP06d-D: ratkaise todellisten bind-asentojen, nivelkiertojen ja animaatiokanavien muunnos; arvioi jatkuvan anatomisen pinnan rakentaminen ennen rekisteröintiporttia.
+
+- **CI-vahvistus CP06d-C:** GitHub Actions run **474**, commit `266f962abece89ffff57a88669773a2fcf0ece51`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
