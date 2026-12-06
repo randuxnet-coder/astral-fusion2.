@@ -100,4 +100,56 @@ assert.equal(lib.recover().reason,"approval-required","recovery must require exp
 assert.equal(lib.recover(true).ok,true,"approved recovery must succeed");
 assert.deepEqual(JSON.parse(store.get("astral.character.library.rabbit.v1")),liveRabbit,"recovery must restore the exact pre-open character library");
 
+
+/* Runtime isolation: save edited rabbit, fox and snake in turn; each bridge may touch only its own library. */
+const bridgeSpecs=[
+ {name:"rabbit",file:"board-source/board/liitutaulu/d16zr-rabbit-character.js",api:"AstralRabbitCharacterD16ZR",key:"astral.character.library.rabbit.v1",prefix:"astral-rabbit-01:",parts:30,materials:["rabbit-fur","rabbit-cream","rabbit-pink","rabbit-dark","rabbit-white"],joints:["head","pelvis"]},
+ {name:"fox",file:"board-source/board/liitutaulu/d16zs-fox-character.js",api:"AstralFoxCharacterD16ZS",key:"astral.character.library.fox.v1",prefix:"astral-fox-01:",parts:30,materials:["fox-fur","fox-cream","fox-pink","fox-dark","fox-white","fox-black"],joints:["head","pelvis"]},
+ {name:"snake",file:"board-source/board/liitutaulu/d17sa-snake-character.js",api:"AstralSnakeCharacterD17SA",key:"astral.character.library.snake.v1",prefix:"astral-snake-01:",parts:12,materials:["snake-scales","snake-light","snake-head","snake-eye","snake-white","snake-tongue"],joints:["head","body_00"]}
+];
+const isolatedStore=new Map();
+const isolatedOriginal=new Map();
+for(const spec of bridgeSpecs){
+ const geometry=Array.from({length:spec.parts},(_,i)=>({
+  sourceId:spec.prefix+"part_"+i,sourceCharacterId:spec.prefix+"part_"+i,
+  jointName:i===0?"head":i===1?spec.joints[1]:"segment_"+i,
+  parentJoint:i===0?null:"head",material:spec.materials[i%spec.materials.length],
+  points:Array.from({length:36},(_,j)=>[i,j,j/10]),
+  edges:Array.from({length:36},(_,j)=>[j,(j+1)%36]),
+  texture:{pattern:spec.name==="rabbit"?"fur":spec.name==="fox"?"spots":"scales",layers:[{pattern:"dots",scale:1.2}]}
+ }));
+ const selected={id:spec.name+"_actor",name:spec.name==="rabbit"?"Astralin pupu":spec.name==="fox"?"Astralin kettu":"Astralin käärme"};
+ const fakeWindow={
+  AstralBoard3D:{getStatus:()=>({active:true})},
+  AstralAnimationBridge:{selection:()=>selected,actorGeometry:id=>id===selected.id?geometry:null},
+  dispatchEvent:()=>{}
+ };
+ const fakeDocument={documentElement:{lang:"fi"},body:{id:"astral-3d-active"},readyState:"loading",addEventListener(){}};
+ const runtime={window:fakeWindow,document:fakeDocument,localStorage:{
+  getItem:key=>isolatedStore.has(key)?isolatedStore.get(key):null,
+  setItem:(key,value)=>isolatedStore.set(key,String(value)),
+  removeItem:key=>isolatedStore.delete(key)
+ },CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},console,Date,JSON,Map,Set};
+ vm.runInNewContext(fs.readFileSync(spec.file,"utf8"),runtime);
+ const api=fakeWindow[spec.api];assert.ok(api,"bridge API must install for "+spec.name);
+ const before=new Map([...isolatedStore.entries()]);
+ const result=api.saveSelected();
+ assert.equal(result.ok,true,spec.name+" saveSelected must confirm a valid edited character");
+ const saved=JSON.parse(isolatedStore.get(spec.key));
+ assert.equal(saved.schema,spec.key,spec.name+" must write only its own schema");
+ assert.equal(saved.strokes.length,spec.parts,spec.name+" must preserve its own part count");
+ assert.deepEqual(saved.strokes[0].points,geometry[0].points,spec.name+" must persist real XYZ geometry");
+ assert.deepEqual(saved.strokes[0].texture,geometry[0].texture,spec.name+" must persist texture layers");
+ for(const [key,value] of before)if(key!==spec.key)assert.equal(isolatedStore.get(key),value,spec.name+" save must not alter "+key);
+ isolatedOriginal.set(spec.key,isolatedStore.get(spec.key));
+}
+/* Failed readback must preserve the previous character packet, not partially overwrite it. */
+for(const spec of bridgeSpecs){
+ const source=fs.readFileSync(spec.file,"utf8");
+ assert.ok(source.includes("localStorage.getItem(KEY)!==raw"),spec.name+" must verify write readback");
+ assert.ok(source.includes("character-save-readback")||source.includes("snake-save-readback"),spec.name+" must reject a failed readback");
+ assert.ok(source.includes("if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous)"),spec.name+" must roll back only its own previous packet");
+ assert.equal(isolatedStore.get(spec.key),isolatedOriginal.get(spec.key),spec.name+" library must remain intact after all other character saves");
+}
+
 console.log("Astral character texture tests passed");
