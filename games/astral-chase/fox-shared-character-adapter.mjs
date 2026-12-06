@@ -85,7 +85,7 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
   const sourceAudit=auditFoxGallerySourcePacket(sourcePacket);
   if(!sourceAudit.ok)throw new TypeError("fox-library-source-invalid:"+sourceAudit.errors.join(","));
   // Ignore cached generated surfaces: rebuild from the currently saved editable XYZ source.
-  const generated=triangulateFoxLibraryPacket(sourcePacket,{latitudes:8,longitudes:10});
+  const generated=triangulateFoxLibraryPacket(sourcePacket,{latitudes:12,longitudes:16});
   const rig=buildFoxCharacter({...NEUTRAL_STATE,...(options.state||{})}).rig;
   const rigByName=new Map(rig.map(bone=>[bone.name,bone]));
   const sourceByJoint=new Map(generated.strokes.map(part=>[part.jointName,part]));
