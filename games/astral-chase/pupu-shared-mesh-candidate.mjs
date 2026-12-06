@@ -182,3 +182,7 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid"),{details:validation.errors});
  return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
 }
+
+if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
+ version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate
+});
