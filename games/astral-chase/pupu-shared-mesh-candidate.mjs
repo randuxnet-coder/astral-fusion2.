@@ -63,27 +63,70 @@ function nearestBones(p,bones,children){
  return selected.map((x,i)=>({jointId:x.bone.id,weight:raw[i]/sum}));
 }
 
+function quatMultiply(a,b){
+ return[
+  a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+  a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+  a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+  a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]
+ ];
+}
+function quatConjugate(q){return[-q[0],-q[1],-q[2],q[3]];}
+function quatRotate(q,v){
+ const p=[v[0],v[1],v[2],0],r=quatMultiply(quatMultiply(q,p),quatConjugate(q));
+ return r.slice(0,3);
+}
+function quatFromY(direction){
+ const d=unit(direction),dotY=clamp(d[1],-1,1);
+ if(dotY>1-1e-8)return[0,0,0,1];
+ if(dotY< -1+1e-8)return[1,0,0,0];
+ const axis=unit([-d[2],0,d[0]]),s=Math.sqrt((1+dotY)*2);
+ return[axis[0]*s/2,axis[1]*s/2,axis[2]*s/2,s/2];
+}
+function matrixFromInversePose(q,position){
+ const x=q[0],y=q[1],z=q[2],w=q[3];
+ const tx=-((1-2*(y*y+z*z))*position[0]+2*(x*y-z*w)*position[1]+2*(x*z+y*w)*position[2]);
+ const ty=-(2*(x*y+z*w)*position[0]+(1-2*(x*x+z*z))*position[1]+2*(y*z-x*w)*position[2]);
+ const tz=-(2*(x*z-y*w)*position[0]+2*(y*z+x*w)*position[1]+(1-2*(x*x+y*y))*position[2]);
+ return[
+  1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),0,
+  2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),0,
+  2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y),0,
+  tx,ty,tz,1
+ ];
+}
 function bindRig(bones){
- const ids=new Set(),children=new Map();
+ const ids=new Set(),children=new Map(),byId=new Map();
  for(const b of bones){
   if(!b||typeof b.id!=="string"||ids.has(b.id)||!finite3(b.start)||!finite3(b.end))throw Error("pupu-invalid-bone");
-  ids.add(b.id);
+  ids.add(b.id);byId.set(b.id,b);
   if(b.parent!=null){if(!children.has(b.parent))children.set(b.parent,[]);children.get(b.parent).push(b);}
  }
  for(const b of bones)if(b.parent!=null&&!ids.has(b.parent))throw Error("pupu-missing-bone-parent");
- const joints=bones.map(b=>({
-  id:b.id,parent:b.parent??null,bindPosition:b.start.slice(),bindRotation:[0,0,0,1],bindScale:[1,1,1],
-  inverseBindMatrix:[1,0,0,0,0,1,0,0,0,0,1,0,-b.start[0],-b.start[1],-b.start[2],1]
- }));
+ const world=new Map(),visiting=new Set();
+ const resolve=id=>{
+  if(world.has(id))return world.get(id);
+  if(visiting.has(id))throw Error("pupu-bone-cycle");
+  visiting.add(id);
+  const bone=byId.get(id),orientation=quatFromY(sub(bone.end,bone.start));
+  const result={position:bone.start.slice(),rotation:orientation};
+  world.set(id,result);visiting.delete(id);return result;
+ };
+ const joints=bones.map(b=>{
+  const worldPose=resolve(b.id),parent=b.parent?resolve(b.parent):null;
+  const localRotation=parent?quatMultiply(quatConjugate(parent.rotation),worldPose.rotation):worldPose.rotation;
+  const localPosition=parent?quatRotate(quatConjugate(parent.rotation),sub(b.start,parent.position)):b.start.slice();
+  return{id:b.id,parent:b.parent??null,bindPosition:localPosition,bindRotation:localRotation,bindScale:[1,1,1],
+   inverseBindMatrix:matrixFromInversePose(quatConjugate(worldPose.rotation),worldPose.position)};
+ });
  return{joints,children};
 }
-
 function materialTable(textureMaterials){
  const source=textureMaterials||{};
  const entries=Object.entries(source);
  if(!entries.length)throw Error("pupu-materials-missing");
  return entries.map(([key,m])=>({id:"pupu-"+stableId(key),key,baseColor:hexColor(m.base),roughness:clamp(Number(m.roughness??.9),0,1),metallic:0,
-  textures:[],pattern:m.pattern||"source-material"}));
+  textures:[],pattern:m.pattern||"source-material",patternScale:Number(m.scale)||1}));
 }
 
 function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
@@ -171,7 +214,11 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  const volume=buildVolumeMeshes(shapes,field,bounds,skeleton.bones,rig.children,materials,resolution);
  const whiskers=addWhiskerMeshes(body.surfaceParts,skeleton.bones,rig.children,materials,resolution);
  const meshParts=[...volume,...(whiskers?[whiskers]:[])];
- const animationBindings=rig.joints.flatMap(joint=>["rotation"].map(channel=>({clipId:"pupu-locomotion",channel,jointId:joint.id})));
+ const locomotionChannels=["shoulder-L","shoulder-R","elbow-L","elbow-R","hip-L","hip-R","knee-L","knee-R","neck","ear-L","ear-R","tail-root"];
+ const animationBindings=locomotionChannels.filter(id=>rig.joints.some(j=>j.id===id)).map(jointId=>({clipId:"PUPU-ANIM-01",channel:"rotation",jointId}));
+ animationBindings.push(...["spine-pitch","body-bounce","body-lean"].map(()=>({clipId:"PUPU-ANIM-01",channel:"rotation",jointId:"thoracic-spine"})));
+ animationBindings.push(...locomotionChannels.filter(id=>rig.joints.some(j=>j.id===id)).map(jointId=>({clipId:"PUPU-ANIM-22",channel:"rotation",jointId})));
+ animationBindings.push({clipId:"PUPU-ANIM-22",channel:"rotation",jointId:"thoracic-spine"});
  const packet={
   schema:SHARED_CHARACTER_SCHEMA,characterId:"astral-pupu",modelId:"astral-pupu-anatomy",
   version,coordinateSystem:SHARED_CHARACTER_COORDINATES,rig:{joints:rig.joints},materials,
