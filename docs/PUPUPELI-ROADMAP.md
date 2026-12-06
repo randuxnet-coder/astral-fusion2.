@@ -567,3 +567,18 @@ Pupupelissä on edelleen oma WebGL 1 -konteksti, shader, bufferit ja render loop
 Toteutusvaatimus: nykyinen renderer-/camera-ydin modularisoidaan yhdeksi lähdekoodiksi, jota sekä reaktori että Pupupeli käyttävät omissa sivukohtaisissa GL-konteksteissaan. Ei kopioitua toista moottoria. Seuraava vaihe G2 eriyttää nykyisen moottorin ytimen reaktorin toiminnallisuutta muuttamatta; sen jälkeen G3 lisää yleisen mesh/material-passin ja G4 siirtää Pupupelin samaan runtimeen. UV-tekstuurit, alpha/culling, GL-tilan turvallinen palautus, kontekstin menetys/palautus ja täysi mesh-/materiaalirajapinta ovat tunnistetut laajennukset. CP06d-F CPU-skinnaus-runtime pysyy ensimmäisenä deformaatioratkaisuna.
 
 Tila: G1 kartoitus valmis, ei vielä rendererin siirtoa, Pupupelin moottorinvaihtoa, visuaalista selain-/puhelin-QA:ta tai tuotantojulkaisua. Reaktorin nykyinen toiminta ja tuotanto säilytetään.
+
+
+## 9. CP06d-G2 – reaktorin nykyisen WebGL-moottorin yhteiskäyttö (2026-12-06)
+
+G1:n jälkeen tehty rakennuspolun ja iframe-/lisäpiirtorajapinnan tarkempi tarkistus on kirjattu dokumenttiin [ASTRAL-REACTOR-WEBGL-ENGINE-G2A.md](./ASTRAL-REACTOR-WEBGL-ENGINE-G2A.md).
+
+- **G2A valmis:** reaktorin todellinen build-ketju on jäljitetty `build.mjs` → `qa02-repeatable.mjs` → `qa02.mjs` → `reactor-source/qa-final.cjs` → `dist/reaktori/index.html`. Muutokset on tehtävä palautetun lähteen/patch-ketjun kautta, ei vain `dist`-tiedostoon.
+- **Tärkeä korjaus aiempaan oletukseen:** `AstralF2WNative` on nykyisellään viivapohjainen X-ray-lisäpassi, ei yleinen kolmioverkko-/hahmopiirturi. Se odottaa `AstralF2WGeometry.prepare`-toimintoa, jonka tarjoajaa ei löytynyt aktiivisesta tiedostopuusta tai reaktorin manifestista. Sitä ei saa pitää valmiina hahmojen tuontirajapintana.
+- **Kamera:** alkuperäinen orbit/pinch/pan-elepolku on reaktorin canvasissa. `AstralCP198DynamicCamera` tarjoaa tilanluvun ja resetin, mutta ei yleistä julkista kameran asetusrajapintaa.
+- **Iframe-havainto:** Liitutaulun K04X käyttää sama-origin iframe-mallia, mutta sen nykyinen URL osoittaa juureen `/?astralEmbedded=K04X`, jonka rakennettu dokumentti on aloitussivu. Reaktoricanvasta ei löydy siitä. K04X:n ajonaikaista toimivuutta ei ole vahvistettu; reaktorireitti `/reaktori/` on testattava erikseen.
+- **Päivitetty tavoite:** Pupupeli käyttää mahdollisuuksien mukaan reaktoridokumentin iframe-hostia, jolloin alkuperäinen GL-konteksti, shader, kamera ja renderöintikello ovat aidosti käytössä. Pelilogiikka/fysiikka jää Pupupeliin. Reaktorin sulkeumaan tehdään rajattu yleinen kolmioverkko-/materiaalipassi, joka ei muuta reaktorin scene-listaa, fysiikkaa eikä BVH-poimintaa.
+- **G2B seuraavaksi:** toteuta ensin alkuperäiseen renderer-sulkeumaan erillinen testikolmion piirtävä rajapinta ja sen turvallinen resurssienhallinta. Älä vielä kytke Pupupelin koko peliä tai poista vanhaa rendereröijää.
+- Selain-/puhelin-QA: tekemättä. Tuotanto: muuttamaton.
+
+Tämä tarkennus korvaa G1-dokumentin aiemman oletuksen siitä, että renderer pitäisi ensisijaisesti eriyttää sivujen yhteiseksi moduuliksi. Käytetään ensin alkuperäistä moottori-instanssia iframe-hostin kautta, koska se säilyttää myös nykyisen kameran todellisen toteutuksen eikä vaadi rinnakkaista renderer-koodia.
