@@ -147,3 +147,11 @@ test('PUPU-28 preserves the snake as a full segmented 3D model without inherited
  assert.ok(new Set(parts.map(p=>p.color)).size>=3, 'snake must retain head, scale and detail colors');
  assert.ok(parts.every(p=>p.sourceStroke&&p.sourceId?.startsWith('astral-snake-01:')&&p.jointName&&p.basis.length===3));
 });
+
+test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated rig',async()=>{
+ const game=load(),snake=await import('./games/astral-chase/snake-character.mjs');
+ const full=game.strokesToGameParts(snake.toLiitutauluSnakeStrokes(),1.55,2);
+ const stale=[{center:[0,0,0],radii:[.5,.5,.5],basis:[[1,0,0],[0,1,0],[0,0,1]],color:'#398c58',sourceId:'astral-snake-01:root',jointName:'root'}];
+ assert.equal(game.isUsableSnakeParts(stale),false,'single green sphere must not be accepted as the snake');
+ assert.equal(game.isUsableSnakeParts(full),true,'generated articulated snake must pass validation');
+});
