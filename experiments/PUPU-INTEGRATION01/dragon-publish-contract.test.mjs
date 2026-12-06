@@ -7,6 +7,10 @@ const build = read('experiments/PUPU-INTEGRATION01/publish.mjs');
 const board = read('board-source/board/liitutaulu/index.html');
 const game = read('board-source/board/pupupeli/game.js');
 const gameHtml = read('board-source/board/pupupeli/index.html');
+const joints = read('board-source/board/liitutaulu/dragon-joints.js');
+const handoff = read('board-source/board/liitutaulu/d17tc-character-handoff.js');
+const editor = read('board-source/board/liitutaulu/02cz-3d.js');
+const packageSource = read('games/astral-chase/dragon-character-package.mjs');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -31,4 +35,19 @@ test('Pupupeli declares a dragon choice and consumes the native mesh package', (
   assert.match(gameHtml, /data-character="dragon"/);
   assert.match(game, /toDragonMeshParts/);
   assert.match(game, /createDragonMeshBuffers/);
+});
+
+
+test('saved dragon restoration is lossless and fails closed', () => {
+  assert.match(packageSource, /toLiitutauluDragonParts/);
+  assert.match(joints, /async function importPacket/);
+  assert.match(joints, /toLiitutauluDragonParts\(packet,crypto\.randomUUID\(\)\)/);
+  assert.match(joints, /dragon-already-on-board/);
+  assert.match(editor, /insertParts:insertDragonParts/);
+  assert.match(editor, /function insertDragonParts\(parts\)/);
+  assert.match(editor, /dragon-scene-insert-failed/);
+  assert.match(handoff, /readDragonCharacterPacket/);
+  assert.match(handoff, /character-not-saved/);
+  assert.match(handoff, /AstralDragonLibraryExport\?\.exportDragon/);
+  assert.match(handoff, /aiempi tallennus säilyi/i);
 });
