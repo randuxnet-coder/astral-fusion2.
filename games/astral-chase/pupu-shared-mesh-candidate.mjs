@@ -58,7 +58,7 @@ function nearestBones(p,bones,children){
  for(const child of children.get(first.bone.id)||[])candidates.push(child);
  const unique=[...new Map(candidates.map(b=>[b.id,b])).values()];
  const selected=unique.map(b=>({bone:b,distance:distances.find(d=>d.bone.id===b.id)?.distance??Infinity}))
-  .sort((a,b)=>a.distance-b.distance).slice(0,4);
+  .sort((a,b)=>a.distance-b.distance).slice(0,2);
  const raw=selected.map(x=>1/Math.pow(x.distance+.035,2)),sum=raw.reduce((a,b)=>a+b,0)||1;
  return selected.map((x,i)=>({jointId:x.bone.id,weight:raw[i]/sum}));
 }
@@ -194,7 +194,7 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
 
 
 function addDetailMeshes(sourceParts,bones,children,materials){
- const groups=new Map(),rings=8,segments=12;
+ const groups=new Map(),rings=6,segments=10;
  const appendTriangle=(group,a,b,c)=>{
   const pa=group.vertices[a],pb=group.vertices[b],pc=group.vertices[c],na=group.normals[a],nb=group.normals[b],nc=group.normals[c];
   const normal=unit(add(add(na,nb),nc));
@@ -274,7 +274,7 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
   source:{project:"liitutaulu",modelId:"pupu-body03",version:3,checksum:sourceChecksum}
  };
  const validation=validateSharedCharacterPacket(packet);
- if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid: "+validation.errors.join(",")),{details:validation.errors});
+ if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid: "+validation.errors.join(",")+"; bytes="+validation.bytes),{details:validation.errors});
  return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,detailParts:details.detailParts,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
 }
 
