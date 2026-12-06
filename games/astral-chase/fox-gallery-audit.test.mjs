@@ -18,7 +18,7 @@ test("Fox source audit refuses gallery registration while parts have guide rings
   const result = auditFoxGallerySourcePacket(createCanonicalFoxLibraryPacket());
   assert.equal(result.registrationReady, false);
   assert.equal(result.sourceRepresentation, "editable-xyz-guide-rings");
-  assert.equal(result.reason, "triangle-mesh-not-yet-generated");
+  assert.equal(result.reason, "triangle-mesh-not-yet-generated-or-invalid");
   assert.equal(result.triangleParts, 0);
 });
 
