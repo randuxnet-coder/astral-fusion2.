@@ -324,6 +324,45 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,furDeta
  return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,detailParts:details.detailParts,whiskersIncluded:!!whiskers,furStrands:fur.strands,sourceParts:body.surfaceParts.length}};
 }
 
+
+export function deformSharedMeshParts(meshParts,skinMatrices){
+ if(!Array.isArray(meshParts)||!meshParts.length)throw Error("shared-mesh-parts-missing");
+ const getMatrix=id=>skinMatrices instanceof Map?skinMatrices.get(id):skinMatrices?.[id];
+ const transform=(matrix,point,normal=false)=>{
+  const x=point[0],y=point[1],z=point[2];
+  return normal?[
+   matrix[0]*x+matrix[4]*y+matrix[8]*z,
+   matrix[1]*x+matrix[5]*y+matrix[9]*z,
+   matrix[2]*x+matrix[6]*y+matrix[10]*z
+  ]:[
+   matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12],
+   matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13],
+   matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14]
+  ];
+ };
+ const output=meshParts.map(part=>{
+  if(!Array.isArray(part?.vertices)||!Array.isArray(part?.skinWeights)||part.vertices.length!==part.skinWeights.length)throw Error("shared-mesh-weight-count");
+  const vertices=[],normals=[];
+  for(let i=0;i<part.vertices.length;i++){
+   const point=part.vertices[i],weights=part.skinWeights[i];
+   if(!finite3(point)||!Array.isArray(weights)||!weights.length||weights.length>4)throw Error("shared-mesh-weight-invalid");
+   let p=[0,0,0],n=[0,0,0];
+   for(const influence of weights){
+    const matrix=getMatrix(influence?.jointId);
+    if(!Array.isArray(matrix)&&!(matrix instanceof Float32Array))throw Error("shared-mesh-skin-matrix-missing:"+influence?.jointId);
+    if(matrix.length!==16||!Array.from(matrix).every(Number.isFinite)||!Number.isFinite(influence.weight)||influence.weight<0)throw Error("shared-mesh-skin-matrix-invalid");
+    const moved=transform(matrix,point),weighted=mul(moved,influence.weight);
+    p=add(p,weighted);
+    if(Array.isArray(part.normals)&&part.normals[i])n=add(n,mul(transform(matrix,part.normals[i],true),influence.weight));
+   }
+   vertices.push(p.map(round5));
+   if(Array.isArray(part.normals)&&part.normals[i])normals.push(unit(n).map(round5));
+  }
+  return{...part,vertices,normals:Array.isArray(part.normals)?normals:part.normals};
+ });
+ return{meshParts:output,vertices:output.reduce((sum,part)=>sum+part.vertices.length,0)};
+}
+
 if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
  version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate
 });
