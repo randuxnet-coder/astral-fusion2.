@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun yhteinen mesh ja D16ZR:n muokattu geometria on kytketty kehitysversion Pupupeli-renderöintiin (CP05j: 59/59 CI-testiä). CP06a:n yhteisen 3D-oliogallerian luokkamalli ja testit on lisätty kehityshaaraan; uusi CI-ajo odottaa. Selain-/laitetestaus on edelleen avoinna.**
+Tila: **Pupun yhteinen mesh ja D16ZR:n muokattu geometria on kytketty kehitysversion Pupupeli-renderöintiin (CP05j: 59/59 CI-testiä). CP06a:n yhteisen 3D-oliogallerian luokkamalli läpäisi 66/66 CI-testiä (run 408/409) ja integroitu QA-koonti läpäisi. Selain-/laitetestaus on edelleen avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -464,7 +464,8 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Geometriaa, luurankoa, materiaaleja tai tekstuureja ei kopioida uuteen luokkamalliin: deskriptori viittaa olemassa olevaan yhteiseen mallipakettiin. Näin ajoneuvoa ei pakoteta biologiseksi hahmoksi eikä haiallasta yksittäiseksi hahmoksi.
 - Validaattori sulkee pois mm. ajoneuvon lentotilan väärästä luokasta, ohjattavaksi merkityn staattisen esineen, puuttuvat mallireferenssit, virheelliset ohjaustavat ja virheelliset ympäristön sisältöviitteet.
 - Lisätty shared-object-catalog.test.mjs. Testit kattavat elävän hahmon, vapaasti lennettävän UFO-tyyppisen ajoneuvon, kiinteän esineen, kootun ympäristön sekä virheelliset luokka-/kyky-yhdistelmät.
-- GitHub Actions -työnkulkuun lisätty uusi moduuli ja testit sekä push- että pull request -tarkistuksiin. CI-ajon tulos tarkistetaan ennen CP06a:n hyväksymistä.
+- Yhteinen oliokatalogimoduuli lisätty myös itsenäisen koonnin jaettujen tiedostojen listaan; koontisopimustesti varmistaa sen mukanaolon ja lähdemoduulin sisällön.
+- GitHub Actions push run **408** ja pull request run **409** läpäisivät: **66/66 testiä**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia, 0 koonnin verkkohakua. Integroitu QA-koonti tulosti PUPU_INTEGRATED_QA_BUILD_PASS.
 - **Rajaus:** tämä vaihe ei vielä rekisteröi olemassa olevia hahmoja, muuta Pupupelin runtimea, toteuta UFO:n lentoa eikä lisää Taikuria, Avustajaa, Haita tai Haiallasta aktiivisiin peliversioihin. Ei selain-/laite-QA:ta eikä tuotantojulkaisua.
 - **Seuraava rajattu vaihe CP06b:** versionhallittu gallerian rekisteri, jossa on yksilöllinen ID, malliversio, hyväksytyn version valinta ja palautus. Ensin rekisteröidään vain Pupu testitietueena; muita kohteita ei vielä siirretä.
 - Työ pysyy kehityshaarassa. Tuotantoa, tuotantolinkkiä, julkaisuhaaraa, mergeä tai Vercel-julkaisua ei muutettu.
