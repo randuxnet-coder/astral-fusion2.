@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   buildPupuRuntimePacket, packPupuRuntimePart, uploadPupuRuntimeMeshes,
   updatePupuRuntimeMeshes, disposePupuRuntimeMeshes,
-  writePupuRuntimePacket, readPupuRuntimePacket, restorePupuRuntimePacket, PUPU_RUNTIME_PACKET_KEY, PUPU_RUNTIME_BACKUP_KEY
+  writePupuRuntimePacket, readPupuRuntimePacket, restorePupuRuntimePacket, PUPU_RUNTIME_PACKET_KEY, PUPU_RUNTIME_BACKUP_KEY,
+  buildPupuBodyFromLibraryParts, buildPupuTextureMaterialsFromLibraryParts
 } from "./pupu-shared-mesh-runtime.mjs";
 
 const part = {
@@ -90,4 +91,29 @@ test("rollback restores the previous validated mesh packet and swaps the backup"
   assert.equal(readPupuRuntimePacket(storage,validate).packet.version,1);
   assert.equal(JSON.parse(storage.getItem(PUPU_RUNTIME_BACKUP_KEY)).version,2);
   assert.equal(restorePupuRuntimePacket({getItem:()=>null,setItem(){},removeItem(){}},validate).reason,"rollback-not-available");
+});
+
+test("edited Liitutaulu rabbit library parts adapt to shared Pupu source surfaces",()=>{
+  const parts=Array.from({length:30},(_,index)=>({
+    name:"part-"+index,material:index===0?"rabbit-fur":index===1?"rabbit-cream":index===2?"rabbit-pink":"rabbit-dark",
+    color:index===0?"#c8b9a2":index===1?"#f5e8d8":index===2?"#df8da1":"#302a29",
+    center:[index*.01,.5,index*.02],radii:[.1,.08,.12],
+    basis:[[1,0,0],[0,1,0],[0,0,1]],
+    sourceStroke:{name:index===2?"inner ear":"part",sourceId:"astral-rabbit-01:"+index}
+  }));
+  const body=buildPupuBodyFromLibraryParts(parts);
+  assert.equal(body.surfaceParts.length,30);
+  assert.equal(body.surfaceParts[0].pupuMaterial,"fur");
+  assert.equal(body.surfaceParts[1].pupuMaterial,"furLight");
+  assert.equal(body.surfaceParts[2].pupuMaterial,"inner-ear");
+  assert.equal(body.surfaceParts[0].points.length,48);
+  assert.equal(body.surfaceParts[0].edges.length,48);
+  assert.ok(body.surfaceParts.every(part=>part.points.every(p=>p.every(Number.isFinite))));
+  const materials=buildPupuTextureMaterialsFromLibraryParts({
+    fur:{base:"#ffffff"},furLight:{base:"#eeeeee"},"inner-ear":{base:"#ff00ff"},nose:{base:"#ff00ff"},eye:{base:"#111111"}
+  },parts);
+  assert.equal(materials.fur.base,"#c8b9a2");
+  assert.equal(materials.furLight.base,"#f5e8d8");
+  assert.equal(materials["inner-ear"].base,"#df8da1");
+  assert.throws(()=>buildPupuBodyFromLibraryParts(parts.slice(0,5)),/part-count-invalid/);
 });
