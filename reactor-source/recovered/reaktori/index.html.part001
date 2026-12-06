@@ -6229,10 +6229,13 @@ const cp241g42VesselSections={
    if(!frame||frame.schema!==sharedAnimationSchema||typeof frame.characterId!=='string'||
       !Array.isArray(frame.meshParts)||!frame.meshParts.length)throw new Error('frame-schema-invalid');
    const root=frame.root||{position:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]};
+   if(!Array.isArray(root.position)||root.position.length!==3||!root.position.every(Number.isFinite)||!Array.isArray(root.rotation)||root.rotation.length!==4||!root.rotation.every(Number.isFinite)||!Array.isArray(root.scale)||root.scale.length!==3||!root.scale.every(value=>Number.isFinite(value)&&value>0&&value<=100))throw new Error('root-transform-invalid');
    const previousSet=sharedAnimationBuffers.get(frame.characterId)||[],next=[];let total=0;
    for(const part of frame.meshParts){
     if(!Array.isArray(part.vertices)||!Array.isArray(part.normals)||
-       part.vertices.length!==part.normals.length||!Array.isArray(part.triangles))throw new Error('mesh-shape-invalid');
+       part.vertices.length!==part.normals.length||!Array.isArray(part.triangles)||
+       part.vertices.some(point=>!Array.isArray(point)||point.length!==3||!point.every(Number.isFinite))||
+       part.normals.some(normal=>!Array.isArray(normal)||normal.length!==3||!normal.every(Number.isFinite)))throw new Error('mesh-shape-invalid');
     const indices=part.triangles.flat();
     if(!indices.length||indices.length%3||indices.some(index=>!Number.isInteger(index)||index<0||index>=part.vertices.length))throw new Error('mesh-indices-invalid');
     total+=indices.length;if(total>600000)throw new Error('mesh-index-limit');
