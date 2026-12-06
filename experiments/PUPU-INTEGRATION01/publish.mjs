@@ -31,7 +31,7 @@ const reactorCheck='dist/qa-reactor-renderer-check.js';
 fs.writeFileSync(reactorCheck,reactorScript[1]);
 execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
 fs.unlinkSync(reactorCheck);
-for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();',\"setPose:pose=>\",\"get('astralEmbedded')==='PUPUPELI'\"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
 
 const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
 for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
