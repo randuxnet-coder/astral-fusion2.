@@ -80,6 +80,29 @@ export function createDragonCharacterPacket(nativeParts, rig) {
   return validation.ok ? { ok: true, packet, parts: parts.length } : { ok: false, errors: validation.errors };
 }
 
+export function toLiitutauluDragonParts(packet, instanceToken) {
+  const validation = validateDragonCharacterPacket(packet);
+  if (!validation.ok) return { ok: false, errors: validation.errors, parts: [] };
+  if (typeof instanceToken !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(instanceToken)) {
+    return { ok: false, errors: ["invalid-instance-token"], parts: [] };
+  }
+  const prefix = "astral-dragon-01:";
+  const parts = packet.parts.map(source => {
+    const part = clone(source);
+    const stableId = part.sourceId;
+    const partKey = stableId.slice(prefix.length);
+    part.sourceCharacterId = stableId;
+    part.sourceId = `dragon-${instanceToken}-${partKey}`;
+    part.libraryModel = DRAGON_MODEL_ID;
+    if (typeof part._n3 === "string") {
+      const group = part._n3.split("-").pop();
+      part._n3 = `n3-dragon-${instanceToken}-${group}`;
+    }
+    return part;
+  });
+  return { ok: true, parts, joints: clone(packet.joints), owners: clone(packet.owners), modelId: packet.modelId };
+}
+
 export function validateDragonCharacterPacket(packet) {
   const errors = [];
   if (!packet || typeof packet !== "object" || packet.schema !== DRAGON_SCHEMA) errors.push("schema-mismatch");
