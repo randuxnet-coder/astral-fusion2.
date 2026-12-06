@@ -10,6 +10,8 @@ const shared=['games/astral-chase/shared-character-bridge.mjs','games/astral-cha
 for(const rel of [...modules,...game]){const from=path.join(source,rel),to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing PUPU source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
 for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing shared character source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
+const animationTests=['games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs'];
+execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
 const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
 for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
 const previewHtml=fs.readFileSync(path.join(out,'pupupeli/pupu-candidate-preview.html'),'utf8');
