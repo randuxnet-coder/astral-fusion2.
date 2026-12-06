@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const renderer=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8");
 const converter=fs.readFileSync("board-source/board/liitutaulu/city-d06.js","utf8");
@@ -47,4 +48,52 @@ assert.ok(panel.includes("b.actorGeometry?.(e.id)")&&panel.includes("save(modelK
 assert.ok(html.includes("d17tb-character-textures.js"),"Liitutaulu must load the texture workshop");
 assert.ok(panel.includes("#astral-d16z-model-quick"),"texture workshop must attach directly to the new Liitutaulu character controls");
 assert.ok(panel.includes("position:relative;z-index:26;max-width:100%"),"new UI texture toggle must be inline rather than floating over the 3D canvas");
+
+/* Runtime project round-trip: restore saved character libraries and preserve a pre-open recovery copy. */
+const store=new Map();
+const baseState={
+ "astral.3d.draft.02cl.v1":{version:1,items:[]},
+ "astral.animation.scene.d05a.v1":{version:1,entries:[]},
+ "astral.d16l.character.v1":{version:1},
+ "astral.liitutaulu.local-draft.v1":{version:1},
+ "astral.liitutaulu.luonnos2d.v1":[],
+ "astral.liitutaulu.xyz-objects.v1":{version:1}
+};
+for(const [key,value] of Object.entries(baseState))store.set(key,JSON.stringify(value));
+const rabbitSaved={schema:"astral.character.library.rabbit.v1",strokes:[{sourceId:"astral-rabbit-01:head",jointName:"head",parentJoint:null,material:"rabbit-fur",points:[[0,0,0],[1,0,0],[0,1,0]],edges:[[0,1],[1,2],[2,0]],texture:{pattern:"fur",layers:[{pattern:"fur"}]}}]};
+const foxSaved={schema:"astral.character.library.fox.v1",strokes:[{sourceId:"astral-fox-01:head",jointName:"head",parentJoint:null,material:"fox-fur",points:[[0,0,0],[1,0,0],[0,1,0]],edges:[[0,1],[1,2],[2,0]],texture:{pattern:"spots"}}]};
+const snakeSaved={schema:"astral.character.library.snake.v1",strokes:[{sourceId:"astral-snake-01:head",jointName:"head",parentJoint:null,material:"snake-head",points:[[0,0,0],[1,0,0],[0,1,0]],edges:[[0,1],[1,2],[2,0]],texture:{pattern:"scales"}}]};
+store.set("astral.character.library.rabbit.v1",JSON.stringify(rabbitSaved));
+store.set("astral.character.library.fox.v1",JSON.stringify(foxSaved));
+store.set("astral.character.library.snake.v1",JSON.stringify(snakeSaved));
+store.set("astral.character.texture.library.v1",JSON.stringify({version:1,items:[{id:"fur-image"}]}));
+const fakeWindow={};
+const fakeDocument={documentElement:{lang:"fi"},readyState:"loading",addEventListener(){}};
+const runtime={window:fakeWindow,document:fakeDocument,localStorage:{
+ getItem:key=>store.has(key)?store.get(key):null,
+ setItem:(key,value)=>store.set(key,String(value)),
+ removeItem:key=>store.delete(key)
+},URL,Blob,setTimeout,console};
+vm.runInNewContext(project,runtime);
+const lib=fakeWindow.AstralProjectLibraryD16ZK;
+assert.ok(lib,"project library runtime API must install");
+const savedProject=lib.save("Hahmojen palautustesti");
+assert.equal(savedProject.ok,true,"runtime project save must succeed");
+const liveRabbit={schema:"astral.character.library.rabbit.v1",strokes:[{sourceId:"astral-rabbit-01:changed",jointName:"head",material:"rabbit-dark"}]};
+store.set("astral.character.library.rabbit.v1",JSON.stringify(liveRabbit));
+store.set("astral.character.library.fox.v1",JSON.stringify({schema:"astral.character.library.fox.v1",strokes:[]}));
+store.set("astral.character.library.snake.v1",JSON.stringify({schema:"astral.character.library.snake.v1",strokes:[]}));
+store.set("astral.character.texture.library.v1",JSON.stringify({version:1,items:[]}));
+assert.equal(lib.open(savedProject.id).reason,"approval-required","opening must require explicit approval");
+const opened=lib.open(savedProject.id,true);
+assert.equal(opened.ok,true,"approved project open must restore saved state");
+assert.deepEqual(JSON.parse(store.get("astral.character.library.rabbit.v1")),rabbitSaved,"rabbit library must restore its geometry, joints, materials and texture metadata");
+assert.deepEqual(JSON.parse(store.get("astral.character.library.fox.v1")),foxSaved,"fox library must restore independently");
+assert.deepEqual(JSON.parse(store.get("astral.character.library.snake.v1")),snakeSaved,"snake library must restore independently");
+assert.deepEqual(JSON.parse(store.get("astral.character.texture.library.v1")),{version:1,items:[{id:"fur-image"}]},"shared image texture library must restore");
+assert.ok(store.has("astral.project.library.d16zk.previous"),"project opening must preserve a pre-open recovery snapshot");
+assert.equal(lib.recover().reason,"approval-required","recovery must require explicit approval");
+assert.equal(lib.recover(true).ok,true,"approved recovery must succeed");
+assert.deepEqual(JSON.parse(store.get("astral.character.library.rabbit.v1")),liveRabbit,"recovery must restore the exact pre-open character library");
+
 console.log("Astral character texture tests passed");
