@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildPupuRuntimePacket, packPupuRuntimePart, uploadPupuRuntimeMeshes,
   updatePupuRuntimeMeshes, disposePupuRuntimeMeshes,
-  writePupuRuntimePacket, readPupuRuntimePacket, PUPU_RUNTIME_PACKET_KEY, PUPU_RUNTIME_BACKUP_KEY
+  writePupuRuntimePacket, readPupuRuntimePacket, restorePupuRuntimePacket, PUPU_RUNTIME_PACKET_KEY, PUPU_RUNTIME_BACKUP_KEY
 } from "./pupu-shared-mesh-runtime.mjs";
 
 const part = {
@@ -77,4 +77,17 @@ test("shared packet save is validated, read back and preserves a rollback copy",
   assert.equal(JSON.parse(storage.getItem(PUPU_RUNTIME_BACKUP_KEY)).version,1);
   assert.equal(JSON.parse(storage.getItem(PUPU_RUNTIME_PACKET_KEY)).version,2);
   assert.throws(()=>writePupuRuntimePacket(storage,{schema:"bad"},validate),/packet-invalid/);
+});
+
+test("rollback restores the previous validated mesh packet and swaps the backup",()=>{
+  const values=new Map();
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+  const validate=value=>({ok:value?.schema==="shared-pupu",errors:[]});
+  writePupuRuntimePacket(storage,{schema:"shared-pupu",version:1},validate);
+  writePupuRuntimePacket(storage,{schema:"shared-pupu",version:2},validate);
+  const restored=restorePupuRuntimePacket(storage,validate);
+  assert.equal(restored.ok,true);
+  assert.equal(readPupuRuntimePacket(storage,validate).packet.version,1);
+  assert.equal(JSON.parse(storage.getItem(PUPU_RUNTIME_BACKUP_KEY)).version,2);
+  assert.equal(restorePupuRuntimePacket({getItem:()=>null,setItem(){},removeItem(){}},validate).reason,"rollback-not-available");
 });
