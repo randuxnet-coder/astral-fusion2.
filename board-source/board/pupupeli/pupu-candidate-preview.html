@@ -37,8 +37,8 @@ footer{font-size:12px;color:#9eb0bf;margin:10px 0}
 import {buildPupuSharedCandidate} from "/games/astral-chase/pupu-shared-mesh-candidate.mjs";
 const canvas=document.getElementById("compare"),status=document.getElementById("status"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 if(!gl){status.textContent="WebGL ei ole käytettävissä tässä selaimessa.";throw Error("webgl-unavailable");}
-const vertexSource="attribute vec3 aPosition;attribute vec3 aNormal;\\nuniform mat4 uMvp;uniform vec4 uColor;\\nvarying vec4 vColor;\\nvoid main(){float light=.32+.68*max(dot(normalize(aNormal),normalize(vec3(.35,.82,.48))),0.0);vColor=vec4(uColor.rgb*light,uColor.a);gl_Position=uMvp*vec4(aPosition,1.0);}";
-const fragmentSource="precision mediump float;varying vec4 vColor;\\nvoid main(){gl_FragColor=vColor;}";
+const vertexSource="attribute vec3 aPosition;attribute vec3 aNormal;\nuniform mat4 uMvp;uniform vec4 uColor;\nvarying vec4 vColor;\nvoid main(){float light=.32+.68*max(dot(normalize(aNormal),normalize(vec3(.35,.82,.48))),0.0);vColor=vec4(uColor.rgb*light,uColor.a);gl_Position=uMvp*vec4(aPosition,1.0);}";
+const fragmentSource="precision mediump float;varying vec4 vColor;\nvoid main(){gl_FragColor=vColor;}";
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexSource));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentSource));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
