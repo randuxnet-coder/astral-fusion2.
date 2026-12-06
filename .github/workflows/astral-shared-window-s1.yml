@@ -6,6 +6,9 @@ on:
     paths:
       - 'games/astral-chase/astral-window-core.mjs'
       - 'games/astral-chase/astral-window-core.test.mjs'
+      - 'reactor-source/recovered/astral-window-controller.mjs'
+      - 'reactor-source/astral-window-controller.test.mjs'
+      - 'reactor-source/qa-final.cjs'
       - '.github/workflows/astral-shared-window-s1.yml'
   pull_request:
     paths:
