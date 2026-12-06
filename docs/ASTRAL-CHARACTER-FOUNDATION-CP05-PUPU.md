@@ -153,3 +153,33 @@ Status: **INTEGRATED LIITUTAULU + PUPUPELI QA OUTPUT BUILT IN CI — PRODUCTION 
 - **Ei vielä vahvistettu:** selaimen/puhelimen visuaalinen animaatiotesti, GPU-skinning Pupupelin varsinaisessa pelirenderöijässä, tekstuurikuvien näytteistys tai aktiivisen pelihahmon vaihto.
 
 Seuraava CP05i: avaa animoitu vertailusivu oikeassa selaimessa ja puhelimessa, tarkista nivelten anatominen liike, pinnan jatkuvuus ja suorituskyky. Vasta hyväksytyn visuaalisen testin jälkeen jatketaan GPU-skinningin ja peliruntime-kytkennän toteutukseen.
+
+
+## CP05i — yhteinen Pupu-mesh varsinaisissa Liitutaulun ja Pupupelin versioissa — 2026-12-06
+
+Status: **LIVE GAME RENDERER PATH IMPLEMENTED; LIITUTAULU PUBLISH / ROLLBACK CONTROLS IMPLEMENTED; BROWSER AND DEVICE VISUAL QA OPEN**
+
+### Varsinaiseen Liitutauluun
+- D16ZR-pupun hahmokirjastoon lisätty painike, joka rakentaa yhteisen versionoidun mesh-paketin todellisista PUPU-01/02/03/04/07-lähdemoduuleista ja tarkistaa sen CP04-sopimuksella ennen tallennusta.
+- Paketti tallennetaan samaan alkuperään Pupupelin kanssa avaimella `astral.character.shared-mesh.pupu.v1`. Tallennus tarkistetaan lukemalla se takaisin; aiempi paketti säilytetään erillisessä palautusavaimessa.
+- Lisätty erillinen mesh-vertailun avaus sekä yhden painalluksen edellisen mesh-paketin palautus. Virheellinen tai sopimusta rikkova paketti ei korvaa toimivaa versiota.
+- Käyttöliittymä kertoo näkyvästi, että nykyinen mesh-paketti rakennetaan PUPU-01–07-lähdemallista. D16ZR:n erikseen käsin muokattujen vanhan kirjastomallin osien automaattinen siirto tähän uuteen mesh-pakettiin ei ole vielä valmis.
+
+### Varsinaiseen Pupupeliin
+- Pelin käynnistys lataa yhteisen mesh-runtime-sovittimen. Pupu-hahmon valinnan yhteydessä peli käyttää tallennettua, sopimuksella validoitua Liitutaulun mesh-pakettia tai muodostaa turvallisen PUPU-01–07-lähdemallin varapaketin.
+- Uusi mesh ladataan WebGL-puskureihin ja piirretään Pupupelin varsinaisessa pelinäkymässä. Jos lataus tai validointi epäonnistuu, peli säilyttää aiemman ellipsoidipohjaisen Pupu-mallin varareittinä.
+- Kävelyn PUPU-ANIM-01- ja kaivautumisen PUPU-ANIM-22-kanavat muodostavat yhteiset nivelmatriisit; CPU-skinning päivittää mesh-puskureita enintään noin 30 kertaa sekunnissa. Nykyinen pelin ohjaus, kamera, porkkanat ja tunnelitoiminnot jätetään ennalleen.
+- Pupupeli kuuntelee saman alkuperän tallennustapahtumaa ja voi vaihtaa uuteen mesh-versioon ilman, että pelin lähdekoodia tai tuotantoa tarvitsee julkaista uudelleen.
+
+### Testit ja rajaus
+- Lisätty `pupu-shared-mesh-runtime.mjs`: mesh-pakkaus, WebGL-puskureiden luonti/päivitys, CPU-deformaatio, validointi, tallennuksen readback, rollback ja palautus.
+- Testit kattavat indeksien ja verteksien validoinnin, materiaaliviitteet, GPU-bufferien päivityksen, tallennuksen, backup-vaihdon ja palautuksen.
+- **Vahvistettu:** GitHub Actions run **374** (push) ja **375** (pull request), commit `d2edd429667bed6405ab2c542554bfc61455c359`: **57/57 testiä**, syntaksitarkistukset, asset-manifest **145/145**, 0 puuttuvaa, 0 ulkoista resurssia, 0 koonnin verkkohakua. Integroitu QA-koonti läpäisi `PUPU-INTEGRATION01 PASS` ja `PUPU_INTEGRATED_QA_BUILD_PASS`.
+- **Ei vielä vahvistettu:** oikean selaimen visuaalinen mesh-renderöinti, kävely-/kaivautumisanimaation pinnan jatkuvuus, WebGL-suorituskyky mobiilissa tai todellinen Liitutaulu–Pupupeli-välilehtien tallennus-/storage-tapahtuma.
+- **Ei muutettu:** aktiivinen tuotannon Pupupeli, vanhat tallennukset, tuotannon jaettu aloitussivu, Vercel-julkaisu tai julkaistut alias-osoitteet.
+
+### CP05j – seuraava vaihe
+1. Aja oikea selain- ja puhelintesti, tarkista bind-/kävely-/kaivautumisasennot, pinnan saumattomuus ja mobiilin ruudunpäivitys.
+2. Kytke D16ZR:n muokattujen hahmo-osien geometria yhteiseen mesh-pakettiin niin, että osamuutokset säilyvät eikä vanha kirjastoversio katoa.
+3. Lisää materiaalien/UV-kuvatekstuurien näytteistys yhteiseen mesh-renderöijään vasta erillisillä vertailutesteillä.
+4. Siirry sen jälkeen ketun ja käärmeen vastaavaan yhteiseen jatkuvan mesh-verkon migraatioon.
