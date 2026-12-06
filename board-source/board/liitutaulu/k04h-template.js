@@ -107,7 +107,18 @@ function install(){
  dragon.type='button';dragon.id='astral-d01-add';dragon.textContent=tr('Lisää lohikäärme','Add dragon');
  dragon.onclick=()=>{if(window.astralInsertDragon()){panel.hidden=true;open.setAttribute('aria-expanded','false')}};
  panel.append(h,dragon,tower,surface,item,back,document.createElement('hr'),link,document.createElement('br'),close,note);stage.append(panel);
- open.onclick=()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden));back.hidden=!localStorage.getItem(BACKUP)};
+ open.onclick=()=>{
+ const opening=panel.hidden;
+ if(opening){
+  for(const [buttonId,panelId] of [['astral-d16s-toggle','astral-d16s-panel'],['astral-d16r-toggle','astral-d16r-panel']]){
+   const button=$(buttonId),other=$(panelId);if(button&&other&&!other.hidden)button.click();
+  }
+  const animationToggle=$('astral-d16r-toggle'),animationPanel=$('astral-d16r-panel');
+  if(animationToggle&&animationPanel&&!animationPanel.hidden)animationToggle.click();
+  const texture=$('d17tb-character-textures');if(texture)texture.style.display='none';
+ }
+ panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden));back.hidden=!localStorage.getItem(BACKUP);
+};
  for(const type of ['pointerdown','pointerup','click'])panel.addEventListener(type,e=>e.stopPropagation());
  back.hidden=!localStorage.getItem(BACKUP);
  return true;

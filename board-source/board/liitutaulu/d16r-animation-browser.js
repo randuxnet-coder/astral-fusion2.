@@ -206,8 +206,16 @@ function playAssistantJuggling(){
  ready();return result||{ok:false,reason:'missing-module'};
 }
 
+function closeOtherPanels(){
+ for(const [buttonId,panelId] of [['astral-d16s-toggle','astral-d16s-panel'],['astral-d16r-toggle','astral-d16r-panel'],['k04h-toggle','k04h-panel']]){
+  const button=document.getElementById(buttonId),other=document.getElementById(panelId);
+  if(button&&other&&!other.hidden&&button!==toggle)button.click();
+ }
+ const texture=document.getElementById('d17tb-character-textures');
+ if(texture)texture.style.display='none';
+}
 function togglePanel(){
- if(panel.hidden){closeLegacyTools();chooseActors();render();panel.hidden=false;}
+ if(panel.hidden){closeOtherPanels();closeLegacyTools();chooseActors();render();panel.hidden=false;}
  else panel.hidden=true;
  ready();
 }

@@ -76,7 +76,7 @@ function render(){
   $("routeButton").hidden=nearby.length===0;
   if(nearby.length){const underground=nearby.some(e=>e.destinationKind==="underground"),surface=nearby.some(e=>e.destinationKind==="surface");$("routeButton").textContent=game.level==="surface"&&underground?"Koloon":game.level!=="surface"&&surface?"Ulos": "Tunnelireitti";}
   if(scene)scene.render(game,LEVELS);
-  const e=game.events.at(-1);$("event").textContent=e?({"level-changed":"Siirryit: "+LEVELS[e.level].name,"item-collected":"Keräsit porkkanan!","carrots-delivered":"Porkkanat toimitettu pesään!","hazard-hit":"Käärme osui pupuun – aloita uudelleen.","fox-caught":"Kettu sai pupun kiinni!","fox-evaded":"Väistit ketun hypyllä."}[e.type]||""):"";
+  const e=game.events.at(-1);$("event").textContent=e?({"level-changed":"Siirryit: "+LEVELS[e.level].name,"item-collected":"Keräsit porkkanan!","carrots-delivered":"Porkkanat toimitettu pesään!","hazard-hit":"Käärme osui pupuun – aloita uudelleen.","fox-caught":"Kettu sai pupun kiinni!","fox-evaded":"Väistit ketun hypyllä.","fox-ate-snake":"Kettu söi käärmeen. Käärme palaa porkkanatarhaan.","snake-respawned":"Käärme palasi porkkanatarhaan ja lähti uudelleen liikkeelle."}[e.type]||""):"";
   if($("routePanel").hidden===false)showRoutes();
 }
 function showRoutes(){

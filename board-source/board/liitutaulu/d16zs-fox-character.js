@@ -3,10 +3,11 @@
 if(window.AstralFoxCharacterD16ZS)return;
 const KEY='astral.character.library.fox.v1',tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
 const active=()=>document.body.id==='astral-3d-active'&&!!window.AstralBoard3D?.getStatus?.().active;
+async function ensureActive(){const api=window.AstralBoard3D;if(api?.getStatus?.().active)return true;try{if(typeof api?.activate==='function')await api.activate();else document.getElementById('board-3d-toggle')?.click()}catch(_){}return !!window.AstralBoard3D?.getStatus?.().active}
 let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[],rotationInputs=[];
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x?.schema==='astral.character.library.fox.v1'&&Array.isArray(x.strokes)?x:null}catch(_){return null}}
 function note(fi,en,bad=false){if(status){status.textContent=tr(fi,en);status.dataset.error=bad?'true':'false'}}
-function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');localStorage.setItem(KEY,raw);return raw.length}
+function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,raw);if(localStorage.getItem(KEY)!==raw)throw Error('character-save-readback')}catch(e){try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous)}catch(_){}throw e}return raw.length}
 function validateGeometry(geometry){
  if(!Array.isArray(geometry)||geometry.length<30||geometry.length>100)throw Error('fox-part-count');
  const joints=new Set(),ids=new Set();
@@ -23,14 +24,17 @@ function validateGeometry(geometry){
  if(!joints.has('head')||!joints.has('pelvis'))throw Error('fox-core-joints');
  return {parts:geometry.length,joints:joints.size};
 }
+function findExistingCharacter(bridge){return bridge.entities?.()?.find(entity=>{if(!entity?.id)return false;const geometry=bridge.actorGeometry?.(entity.id);return Array.isArray(geometry)&&geometry.length>=30&&geometry.every(part=>(part.sourceCharacterId||'').startsWith('astral-fox-01:'));})||null}
 async function sourceStrokes(expression='neutral',freshPose=false){
  const saved=!freshPose&&read();if(saved)return saved.strokes.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}));
  if(!loading)loading=import('/games/astral-chase/fox-character.mjs');
  const mod=await loading;return mod.toLiitutauluFoxStrokes({expression});
 }
 async function addFox(expressionPreset=null){
- if(!active())return{ok:false,reason:'open-3d'};
+ if(!await ensureActive())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
+ const existing=findExistingCharacter(bridge);
+ if(existing?.id){currentActorId=existing.id;bridge.selectActor?.(existing.id);refreshParts();note('Tallennettu kettu valittiin jo avoimelta 3D-työpöydältä.','Saved fox selected on the existing 3D desk.');return{ok:true,id:existing.id,existing:true}}
  try{
   const parts=await sourceStrokes(expressionPreset||'neutral',!!expressionPreset);if(!parts.length||parts.length>100)throw Error('parts');
   const inserted=bridge.insertCharacter(parts,'Astralin kettu');if(!inserted?.id)throw Error('insert');
@@ -51,7 +55,7 @@ function saveSelected(){
  if(!active())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge,selected=bridge?.selection?.();
  if(!selected||!(/kettu|fox/i.test(selected.name||''))){note('Valitse ensin kettu 3D-työpöydältä.','Select the fox on the 3D desk first.',true);return{ok:false,reason:'select-fox'}}
- const actorId=currentActorId&&bridge.resolve?.(currentActorId)?currentActorId:selected.id;
+ const actorId=selected.id;
  const geometry=bridge.actorGeometry?.(actorId);try{validateGeometry(geometry)}catch(e){note('Kettua ei tallennettu: osien tarkistus epäonnistui ('+String(e.message||e)+'). Edellinen tallennus säilyi.','Fox was not saved: part validation failed ('+String(e.message||e)+'). Previous save was preserved.',true);return{ok:false,reason:String(e.message||e)}}
  try{const old=read()||{};save({...old,schema:KEY,name:'Astralin kettu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:fox-updated',{detail:{version:2,parts:geometry.length}}));note('Kettu tallennettiin Liitutaulun omaan hahmokirjastoon. Pupun tallennus säilyy erillään.','Fox saved to the Liitutaulu character library. The rabbit save remains separate.');return{ok:true,parts:geometry.length,libraryUpdated:true}}
  catch(e){note('Tallennus ei onnistunut: '+String(e.message||e),'Save failed: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}

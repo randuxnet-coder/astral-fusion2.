@@ -11,14 +11,14 @@ const BASE_KEYS=Object.freeze([
  'astral.liitutaulu.luonnos2d.v1',
  'astral.liitutaulu.xyz-objects.v1'
 ]);
-const EXTRA_KEYS=Object.freeze(["astral.d16s.outfit.v1","astral.d16t.skin.v1","astral.d16u.facehair.v1","astral.d16v.magician.v1","astral.wizard.house.d15c.v1","astral.house.layout.d16j.v1","astral.house.links.d16c.v1","astral.house.objects.d16b.v1","astral.d16k.structure.v1","astral.terrain.d14b.v1","astral.terrain.xyz.v1","astral.lighting.d14i.v1","astral.excavation.d14e.v1","astral.liitutaulu.pinnat.xyz.v1","astral.liitutaulu.surfaceDrawings.v1","astral.character.library.rabbit.v1","astral.character.library.fox.v1"]);
+const EXTRA_KEYS=Object.freeze(["astral.d16s.outfit.v1","astral.d16t.skin.v1","astral.d16u.facehair.v1","astral.d16v.magician.v1","astral.wizard.house.d15c.v1","astral.house.layout.d16j.v1","astral.house.links.d16c.v1","astral.house.objects.d16b.v1","astral.d16k.structure.v1","astral.terrain.d14b.v1","astral.terrain.xyz.v1","astral.lighting.d14i.v1","astral.excavation.d14e.v1","astral.liitutaulu.pinnat.xyz.v1","astral.liitutaulu.surfaceDrawings.v1","astral.character.library.rabbit.v1","astral.character.library.fox.v1","astral.character.library.snake.v1","astral.character.texture.library.v1"]);
 const KEYS=Object.freeze([...BASE_KEYS,...EXTRA_KEYS]);
 const INDEX='astral.project.library.d16zk.index.v1';
 const PREFIX='astral.project.library.d16zk.item.';
 const RECOVERY='astral.project.library.d16zk.previous';
 const SCHEMA='astral.project.scene.d16zk.v1';
 // IndexedDB project count guard; live localStorage payload guards remain separate.
-const MAX_ITEMS=128,MAX_VALUE=1700000,MAX_TOTAL=1950000;
+const MAX_ITEMS=8,MAX_INDEX_ITEMS=128,MAX_VALUE=1700000,MAX_TOTAL=1950000;
 const textSafe=(v,max=56)=>String(v||'').trim().slice(0,max);
 const clone=obj=>JSON.parse(JSON.stringify(obj));
 let panel=null,notice=null,projectList=null,projectName=null,backup=null;
@@ -26,7 +26,7 @@ function readIndex(){
  const raw=localStorage.getItem(INDEX);
  if(!raw)return [];
  const v=JSON.parse(raw);
- if(v?.version!==1||!Array.isArray(v.items)||v.items.length>MAX_ITEMS)throw Error('invalid-library-index');
+ if(v?.version!==1||!Array.isArray(v.items)||v.items.length>MAX_INDEX_ITEMS)throw Error('invalid-library-index');
  const ids=new Set();
  return v.items.map(x=>{
   if(!x||typeof x.id!=='string'||!/^[a-z0-9-]{5,44}$/.test(x.id)||ids.has(x.id))throw Error('invalid-item');
@@ -74,12 +74,21 @@ function saved(name){
  try{
   const current=readIndex();
   if(current.length>=MAX_ITEMS)throw Error('library-full');
+  const previousIndex=localStorage.getItem(INDEX);
   const doc=make(name);
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
   const raw=JSON.stringify(doc);
   localStorage.setItem(PREFIX+id,raw);
-  try{localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...current,{id,name:doc.name,created:doc.created}]}));}
-  catch(e){localStorage.removeItem(PREFIX+id);throw e}
+  try{
+   const stored=localStorage.getItem(PREFIX+id);
+   if(stored!==raw||JSON.stringify(validate(JSON.parse(stored)))!==JSON.stringify(doc))throw Error('save-readback');
+   localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...current,{id,name:doc.name,created:doc.created}]}));
+   if(!readIndex().some(x=>x.id===id)||localStorage.getItem(PREFIX+id)!==raw)throw Error('index-readback');
+  }catch(e){
+   localStorage.removeItem(PREFIX+id);
+   if(previousIndex===null)localStorage.removeItem(INDEX);else localStorage.setItem(INDEX,previousIndex);
+   throw e;
+  }
   render();
   note('Projekti tallennettiin tähän laitteeseen.','Project saved on this device.');
   return{ok:true,id,name:doc.name,bytes:raw.length};
@@ -106,6 +115,10 @@ function atomicRestore(packet){
    if(!Object.prototype.hasOwnProperty.call(doc.state,key))continue; // Legacy D16ZK project leaves later material fields untouched.
    if(doc.state[key]===null)localStorage.removeItem(key);
    else localStorage.setItem(key,doc.state[key]);
+  }
+  for(const key of KEYS){
+   if(!Object.prototype.hasOwnProperty.call(doc.state,key))continue;
+   if(localStorage.getItem(key)!==doc.state[key])throw Error('restore-readback:'+key);
   }
  }catch(e){
   for(const key of KEYS){
@@ -147,10 +160,18 @@ function importPacket(packet){
  try{
   const doc=validate(packet),cur=readIndex();
   if(cur.length>=MAX_ITEMS)throw Error('library-full');
+  const previousIndex=localStorage.getItem(INDEX);
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
-  localStorage.setItem(PREFIX+id,JSON.stringify(doc));
-  try{localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...cur,{id,name:doc.name,created:doc.created}]}));}
-  catch(e){localStorage.removeItem(PREFIX+id);throw e}
+  const raw=JSON.stringify(doc);localStorage.setItem(PREFIX+id,raw);
+  try{
+   if(localStorage.getItem(PREFIX+id)!==raw||JSON.stringify(validate(JSON.parse(raw)))!==JSON.stringify(doc))throw Error('import-readback');
+   localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...cur,{id,name:doc.name,created:doc.created}]}));
+   if(!readIndex().some(x=>x.id===id))throw Error('import-index-readback');
+  }catch(e){
+   localStorage.removeItem(PREFIX+id);
+   if(previousIndex===null)localStorage.removeItem(INDEX);else localStorage.setItem(INDEX,previousIndex);
+   throw e;
+  }
   render();return{ok:true,id};
  }catch(e){note('Tuonti ei onnistunut.','Import failed.',true);return{ok:false,reason:e.message}}
 }

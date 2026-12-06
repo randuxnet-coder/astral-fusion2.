@@ -11,6 +11,11 @@ export function composeRabbitTransform(t){
  const p=t.position||[0,0,0],r=t.rotation||[0,0,0],s=t.scale||[1,1,1];
  return mul(mul(mul(mul(mul(translate(...p),rz(r[2])),ry(r[1])),rx(r[0])),scale(...s)),I());
 }
+// Parent joints use rigid transforms: a bone mesh scale must not shrink its child joint offsets.
+export function composeRabbitJointTransform(t){
+ const p=t.position||[0,0,0],r=t.rotation||[0,0,0];
+ return mul(mul(mul(translate(...p),rz(r[2])),ry(r[1])),rx(r[0]));
+}
 export function buildRabbitRig(state={}){
  const player=state.player||{},tick=Number.isFinite(state.tick)?state.tick:0;
  const hopping=!!player.jumping,phase=tick*.72;
@@ -18,6 +23,10 @@ export function buildRabbitRig(state={}){
  const startle=catchPhase<0?0:catchPhase<.16?catchPhase/.16:catchPhase<.72?1:Math.max(0,1-(catchPhase-.72)/.28);
  const bounce=hopping?.18:Math.sin(phase)*.018+startle*.035;
  const stride=hopping?.48:Math.sin(phase)*.10;
+ const earFlop=hopping?Math.sin(phase*1.1)*.16:Math.sin(phase*.45)*.035;
+ const tailWag=Math.sin(phase*.7)*.10+(hopping?-.12:0);
+ const breath=1+Math.sin(phase*.16)*.012;
+ const blinkTick=tick%96,blink=blinkTick<3?Math.sin(blinkTick/3*Math.PI):0,eyeOpen=1-blink*.92;
  const crouch=hopping?-.12:-startle*.10;
  const yaw=player.facing==="left"?Math.PI:player.facing==="up"?-.55:player.facing==="down"?.55:0;
  const bones=[];
@@ -26,32 +35,32 @@ export function buildRabbitRig(state={}){
  });
  add("root",null,[0,bounce,0],[0,yaw,-startle*.055],[1,1,1],"rabbit",false,"none");
  add("pelvis","root",[0,.30,0],[crouch,0,0],[.31,.27,.38]);
- add("torso","pelvis",[0,.06,-.12],[.02,0,-stride*.12],[.34,.34,.48]);
- add("chest","torso",[0,.06,-.30],[0,0,0],[.28,.29,.27]);
- add("neck","chest",[0,.12,-.20],[.10,0,0],[.17,.20,.18]);
+ add("torso","pelvis",[0,.06,-.12],[.02,0,-stride*.12],[.34*breath,.34*breath,.48*breath]);
+ add("chest","torso",[0,.06,-.30],[0,0,0],[.28*breath,.29*breath,.27*breath]);
+ add("neck","chest",[0,.12,-.20],[.10,0,0],[.17,.20,.18],"rabbit",true,"capsule");
  add("head","neck",[0,.14,-.12],[Math.sin(phase*.5)*.035+startle*.12,0,startle*.035],[.285,.275,.29]);
  add("muzzle","head",[0,-.075,-.22],[0,0,0],[.16,.105,.12],"cream",true);
  add("nose","muzzle",[0,.005,-.115],[0,0,0],[.052,.038,.045],"pink",false);
- add("eye_left","head",[-.205,.045,-.075],[0,0,0],[.045,.055,.035],"dark",false);
- add("eye_right","head",[.205,.045,-.075],[0,0,0],[.045,.055,.035],"dark",false);
- add("eye_glint_left","head",[-.215,.065,-.104],[0,0,0],[.014,.016,.012],"white",false);
- add("eye_glint_right","head",[.195,.065,-.104],[0,0,0],[.014,.016,.012],"white",false);
- add("ear_left","head",[-.12,.245,.015],[0,0,-.12-startle*.30],[.085,.30,.075]);
- add("ear_right","head",[.12,.245,.015],[0,0,.12+startle*.30],[.085,.30,.075]);
+ add("eye_left","head",[-.205,.045,-.075],[0,0,0],[.045,.055*eyeOpen,.035],"dark",false);
+ add("eye_right","head",[.205,.045,-.075],[0,0,0],[.045,.055*eyeOpen,.035],"dark",false);
+ add("eye_glint_left","head",[-.215,.065,-.104],[0,0,0],[.014,.016*eyeOpen,.012],"white",false);
+ add("eye_glint_right","head",[.195,.065,-.104],[0,0,0],[.014,.016*eyeOpen,.012],"white",false);
+ add("ear_left","head",[-.12,.245,.015],[0,0,-.12-startle*.30+earFlop],[.085,.30,.075]);
+ add("ear_right","head",[.12,.245,.015],[0,0,.12+startle*.30-earFlop],[.085,.30,.075]);
  add("ear_inner_left","ear_left",[0,0,-.91],[0,0,0],[.48,.78,.28],"pink",false);
  add("ear_inner_right","ear_right",[0,0,-.91],[0,0,0],[.48,.78,.28],"pink",false);
- add("tail","pelvis",[0,.10,.34],[0,0,0],[.16,.16,.16],"cream",true);
+ add("tail","pelvis",[0,.10,.34],[tailWag,0,0],[.16,.16,.16],"cream",true);
  for(const side of [-1,1]){
   const tag=side<0?"left":"right";
   add("shoulder_"+tag,"torso",[side*.245,.13,-.25],[stride*.55,0,side*.08],[.125,.125,.13]);
-  add("upper_arm_"+tag,"shoulder_"+tag,[0,-.105,0],[stride,0,side*.04],[.105,.19,.105]);
+  add("upper_arm_"+tag,"shoulder_"+tag,[0,-.105,0],[stride,0,side*.04],[.105,.19,.105],"rabbit",true,"capsule");
   add("elbow_"+tag,"upper_arm_"+tag,[0,-.17,0],[0,0,0],[.085,.085,.085]);
-  add("forearm_"+tag,"elbow_"+tag,[0,-.09,0],[-stride*.45,0,0],[.082,.16,.085]);
+  add("forearm_"+tag,"elbow_"+tag,[0,-.09,0],[-stride*.45,0,0],[.082,.16,.085],"rabbit",true,"capsule");
   add("front_paw_"+tag,"forearm_"+tag,[0,-.15,-.025],[0,0,0],[.105,.075,.15],"cream",true);
   add("hip_"+tag,"pelvis",[side*.205,-.07,.20],[-stride*.65,0,side*.06],[.16,.16,.16]);
-  add("thigh_"+tag,"hip_"+tag,[0,-.13,.015],[stride,0,side*.05],[.145,.22,.16]);
+  add("thigh_"+tag,"hip_"+tag,[0,-.13,.015],[stride,0,side*.05],[.145,.22,.16],"rabbit",true,"capsule");
   add("knee_"+tag,"thigh_"+tag,[0,-.19,0],[0,0,0],[.105,.105,.105]);
-  add("shin_"+tag,"knee_"+tag,[0,-.10,0],[-stride*.55,0,0],[.095,.17,.10]);
+  add("shin_"+tag,"knee_"+tag,[0,-.10,0],[-stride*.55,0,0],[.095,.17,.10],"rabbit",true,"capsule");
   add("hind_paw_"+tag,"shin_"+tag,[0,-.16,-.035],[0,0,0],[.13,.075,.19],"cream",true);
  }
  for(let i=0;i<3;i++){

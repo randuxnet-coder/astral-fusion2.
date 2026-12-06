@@ -59,6 +59,12 @@ assert.notEqual(bone(catchAirborne,"tail_base").transform.rotation[0],bone(idleR
 assert.notEqual(bone(walkRig,"tail_base").transform.rotation[2],bone(idleRig,"tail_base").transform.rotation[2],"tail must react to gait");
 assert.notEqual(bone(walkRig,"head").transform.rotation[0],bone(idleRig,"head").transform.rotation[0],"head must respond subtly to gait");
 
+const eating=buildFoxRig({eatPhase:.5});
+const eatingHead=bone(eating,"head"),eatingJaw=bone(eating,"muzzle_lower"),normalHead=bone(idleRig,"head"),normalJaw=bone(idleRig,"muzzle_lower");
+assert.ok(eatingHead.transform.rotation[0]>normalHead.transform.rotation[0],"fox must dip its head while eating the snake");
+assert.ok(eatingJaw.transform.rotation[0]>normalJaw.transform.rotation[0],"fox must visibly open and chew its jaw");
+const eatingCrouch=buildFoxRig({eatPhase:.12});
+assert.ok(bone(eatingCrouch,"root").transform.position[1]<bone(idleRig,"root").transform.position[1],"fox must crouch into the eating animation");
 const neutralFace=buildFoxCharacter({expression:"neutral"}).rig;
 const alertFace=buildFoxCharacter({expression:"alert"}).rig;
 const curiousFace=buildFoxCharacter({expression:"curious"}).rig;
@@ -68,6 +74,10 @@ assert.notEqual(bone(alertFace,"ear_left").transform.rotation[2],bone(neutralFac
 assert.notEqual(bone(curiousFace,"ear_left").transform.rotation[2],bone(curiousFace,"ear_right").transform.rotation[2],"curious expression must tilt ears independently");
 assert.ok(Math.abs(bone(happyFace,"muzzle_lower").transform.rotation[0])>0,"happy expression must articulate the lower jaw");
 assert.notEqual(bone(cautiousFace,"tail_base").transform.rotation[0],bone(neutralFace,"tail_base").transform.rotation[0],"cautious expression must lower the tail");
+const foxNoticesSnake=buildFoxRig({tick:24,pose:"idle",expression:"cautious",soundDirection:1,facingYaw:.4});
+assert.equal(bone(foxNoticesSnake,"root").transform.rotation[1],.4,"cautious fox must face the nearby snake");
+assert.ok(bone(foxNoticesSnake,"tail_base").transform.rotation[0]<bone(neutralFace,"tail_base").transform.rotation[0],"fox must lower its tail when a snake is nearby");
+assert.ok(bone(foxNoticesSnake,"ear_right").transform.rotation[1]>bone(neutralFace,"ear_right").transform.rotation[1],"fox must turn its ear toward the nearby snake");
 const soundLeft=buildFoxCharacter({soundDirection:-1}).rig;
 const soundRight=buildFoxCharacter({soundDirection:1}).rig;
 assert.ok(bone(soundLeft,"ear_left").transform.rotation[1]<bone(neutralFace,"ear_left").transform.rotation[1],"left-side sound must turn the left ear slightly toward the source");
@@ -153,8 +163,42 @@ assert.ok(sceneRenderer.includes("foxCatchStart===null?-1"),"fox catch anticipat
 assert.ok(sceneRenderer.includes("buildGameRabbitRig({...state,catchPhase},edited)"),"rabbit reaction must share the exact catch-event clock with the fox jump");
 assert.ok(sceneRenderer.includes("requestAnimationFrame"),"catch animation must continue rendering until its landing is complete");
 assert.ok(sceneRenderer.includes('bone.color==="black"')||sceneRenderer.includes("black:[.07,.08,.09,1]"),"fox eyes must render with a dark eye color");
+assert.ok(sceneRenderer.includes("uniform float uPattern;")&&sceneRenderer.includes("uniform float uPatternIntensity;"),"game renderer must expose procedural surface texture controls in its WebGL shader");
+assert.ok(sceneRenderer.includes("const texturePatterns={none:0,fur:1,scales:2,stripes:3,spots:4,dots:5,checker:6,fabric:7,wood:8,stone:9,noise:10}"),"game renderer must support the shared eleven procedural surface patterns");
+assert.ok(sceneRenderer.includes('astral.character.library.fox.v1')&&sceneRenderer.includes("readFoxTextureSpecs()"),"game renderer must read the fox-only saved texture settings");
+assert.ok(sceneRenderer.includes("foxTextureSpecs.get(bone.name)||null"),"each animated fox joint must receive its own saved surface texture");
+assert.ok(sceneRenderer.includes("const layers=(Array.isArray(spec.layers)?spec.layers:[spec]).slice(0,3)"),"game renderer must accept up to three texture layers exported by the Liitutaulu texture workshop");
+assert.ok(sceneRenderer.includes("foxTextureCacheRaw")&&sceneRenderer.includes("if(cacheKey===foxTextureCacheRaw)return foxTextureCache"),"fox texture settings and imported images must be cached instead of reparsing local storage for every joint and frame");
+assert.ok(sceneRenderer.includes("gl.uniform1f(patternIntensityLoc")&&sceneRenderer.includes("gl.uniform1f(patternRotationLoc"),"game renderer must apply texture intensity and rotation to 3D surfaces");
+assert.ok(sceneRenderer.includes('astral.character.texture.library.v1')&&sceneRenderer.includes("foxImageLibrary"),"game renderer must resolve imported images from the shared texture image library");
+assert.ok(sceneRenderer.includes("imageData:typeof layer.imageId")&&sceneRenderer.includes("foxImageLibrary.get(layer.imageId)"),"fox texture layers must resolve their own image references without copying or mixing character libraries");
+assert.ok(sceneRenderer.includes("function foxImageTexture(spec)")&&sceneRenderer.includes("Promise.all(layers.map"),"game renderer must asynchronously compose imported image textures for the fox");
+assert.ok(sceneRenderer.includes("ctx.globalAlpha=layer.imageOpacity")&&sceneRenderer.includes("layer.imageScale"),"each imported image layer must preserve its own scale and opacity");
+assert.ok(sceneRenderer.includes("uImageTexture")&&sceneRenderer.includes("uUseImage")&&sceneRenderer.includes("gl.activeTexture(gl.TEXTURE1)"),"WebGL must sample the composed imported image texture on a separate texture unit");
+assert.ok(sceneRenderer.includes("uPattern2")&&sceneRenderer.includes("uPattern3")&&sceneRenderer.includes("patternIntensity2Loc")&&sceneRenderer.includes("patternIntensity3Loc"),"the game shader must combine up to three independent procedural surface layers");
+assert.ok(sceneRenderer.includes("const cacheKey=raw+")&&sceneRenderer.includes("+imageRaw"),"adding or changing an imported image must invalidate the fox texture cache");
+
+
 const foxBridge=fs.readFileSync("board-source/board/liitutaulu/d16zs-fox-character.js","utf8");
+
 const sharedEditor=fs.readFileSync("board-source/board/liitutaulu/02cz-3d.js","utf8");
+assert.ok(sharedEditor.includes("function characterSpawnOffset(items)"),"new characters must receive an automatic placement offset");
+assert.ok(sharedEditor.includes("const occupied=[]")&&sharedEditor.includes("const collision=occupied.some"),"placement must test existing scene bounds and avoid overlaps");
+assert.ok(sharedEditor.includes("const offset=characterSpawnOffset(items)")&&sharedEditor.includes("p[0]+offset[0]")&&sharedEditor.includes("p[2]+offset[2]"),"placement must translate all inserted geometry in the X/Z ground plane");
+const spawnStart=sharedEditor.indexOf("  function characterSpawnOffset(items){");
+const spawnEnd=sharedEditor.indexOf("\n  function insertCharacter(parts,label){",spawnStart);
+assert.ok(spawnStart>=0&&spawnEnd>spawnStart,"placement helper must be available as a bounded unit");
+const spawnSource=sharedEditor.slice(spawnStart,spawnEnd).trim();
+const spawnOffsetFactory=new Function("entities","strokes","return ("+spawnSource+");");
+const emptySpawn=spawnOffsetFactory(()=>[],[])([ {points:[[-1,0,-1],[1,1,1]]} ]);
+assert.deepEqual(emptySpawn,[0,0,0],"first character should be centered when the scene has no occupied objects");
+const occupiedScene=[{points:[[-1,0,-1],[1,1,1]]}];
+const nextSpawn=spawnOffsetFactory(()=>[{indices:[0]}],occupiedScene)([{points:[[-1,0,-1],[1,1,1]]}]);
+assert.ok(nextSpawn[0]!==0||nextSpawn[2]!==0,"next character must move away from an occupied center");
+const movedBounds=[[-1+nextSpawn[0],-1+nextSpawn[2]],[1+nextSpawn[0],1+nextSpawn[2]]];
+assert.ok(movedBounds[0][0]>1.275||movedBounds[0][1]<-1.275||movedBounds[1][0]>1.275||movedBounds[1][1]<-1.275,
+ "translated character bounds must clear the existing character with the configured gap");
+
 assert.ok(foxBridge.includes("astral.character.library.fox.v1"),"fox must use its own storage key");
 assert.ok(foxBridge.includes("updateActorPart"),"fox editor must use the shared per-part editor");
 assert.ok(foxBridge.includes("rotation:rotationInputs.map"),"fox editor must send all three local rotation axes");
@@ -167,9 +211,35 @@ assert.ok(foxBridge.includes("addFox(poseSelect.value)"),"selected expression mu
 assert.ok(foxBridge.includes("sourceStrokes(expressionPreset||'neutral',!!expressionPreset)"),"expression presets must build from the base rig instead of overwriting saved custom geometry");
 assert.ok(foxBridge.includes("if(!expressionPreset)save(packet)"),"temporary expression models must not overwrite the saved fox library until explicitly saved");
 
-assert.ok(sharedEditor.includes("['astral-rabbit-01','astral-fox-01'].includes(part.libraryModel)"),"shared editor must explicitly allow both rabbit and fox");
+assert.ok(sharedEditor.includes("astral-rabbit-01")&&sharedEditor.includes("astral-fox-01")&&sharedEditor.includes("astral-snake-01")&&sharedEditor.includes("part.libraryModel"),"shared editor must explicitly allow rabbit, fox and snake");
 assert.ok(sharedEditor.includes("'fox-fur':'#d96b24'")&&sharedEditor.includes("'fox-black':'#17191d'"),"shared editor must accept the fox material palette");
 assert.ok(sharedEditor.includes("rotation.length!==3")&&sharedEditor.includes("Math.abs(v)<=180"),"shared editor must validate XYZ rotation limits");
 assert.ok(sharedEditor.includes("radians=rotation.map"),"shared editor must apply real 3D XYZ rotation to part geometry");
 
-console.log("Astral fox character tests passed");
+const rabbitBridge=fs.readFileSync("board-source/board/liitutaulu/d16zr-rabbit-character.js","utf8");
+const snakeBridge=fs.readFileSync("board-source/board/liitutaulu/d17sa-snake-character.js","utf8");
+const boardIndex=fs.readFileSync("board-source/board/liitutaulu/index.html","utf8");
+const newUi=fs.readFileSync("board-source/board/liitutaulu/d16z-visible-characters.js","utf8");
+assert.ok(newUi.includes("function addLibraryCharacter(kind)")&&newUi.includes("await bridge?.[item.method]?.()"),"new UI must await each character library insertion");
+for(const [kind,id] of [["rabbit","astral-d16z-model-rabbit"],["fox","astral-d16z-model-fox"],["snake","astral-d16z-model-snake"]]){
+ assert.ok(newUi.includes(id),kind+" must have a direct launcher in the new UI character row");
+}
+assert.ok(newUi.includes("AstralRabbitCharacterD16ZR")&&newUi.includes("AstralFoxCharacterD16ZS")&&newUi.includes("AstralSnakeCharacterD17SA"),"new UI must call the three independent character libraries");
+assert.ok(newUi.includes("Start with a character"),"character launchers must live in the new character-first UI, not only the legacy model catalog");
+
+assert.ok(sharedEditor.includes("activate:()=>activate()"),"3D board must expose its existing activation path to library launchers");
+for(const [name,source] of [["rabbit",rabbitBridge],["fox",foxBridge],["snake",snakeBridge]]){
+ assert.ok(source.includes("async function ensureActive()"),name+" launcher must be able to enter 3D mode");
+ assert.ok(source.includes("await ensureActive()"),name+" library add action must activate the board before inserting the saved model");
+ assert.ok(source.includes("function findExistingCharacter("),name+" launcher must locate existing models by geometry identity");
+ const minimum=name==="snake"?"geometry.length>=12":"geometry.length>=30";
+ assert.ok(source.includes("actorGeometry?.(entity.id)")&&source.includes("sourceCharacterId")&&source.includes(minimum)&&source.includes("geometry.every"),name+" duplicate detection must verify its own full character geometry, not only its display name");
+ if(name==="snake")assert.ok(source.includes("geometry.length<=40"),"snake duplicate detection must respect its 12–40 part model range");
+ assert.ok(source.includes("existing:true"),name+" launcher must select an existing character instead of duplicating it");
+}
+for(const script of ["d16zr-rabbit-character.js","d16zs-fox-character.js","d17sa-snake-character.js","d17tb-character-textures.js"]){
+ assert.ok(boardIndex.includes(script),script+" must be loaded by the Liitutaulu page");
+}
+await import("./snake-character.test.mjs");
+await import("../../board-source/board/liitutaulu/d17tb-character-textures.test.mjs");
+console.log("Astral fox and snake character tests passed");

@@ -3,7 +3,32 @@ import fs from "node:fs";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import {buildRabbitCharacter,toLiitutauluStrokes,toGameRabbitParts,readEditedRabbitParts,buildGameRabbitRig,RABBIT_CHARACTER_ID,RABBIT_CHARACTER_SCHEMA,RABBIT_LIBRARY_KEY} from "./rabbit-character.mjs";
-import {composeRabbitTransform} from "./rabbit-rig.mjs";
+import {composeRabbitTransform,composeRabbitJointTransform} from "./rabbit-rig.mjs";
+import {buildRabbitBodyMesh,buildRabbitSkinDeformer,buildRabbitSkinWeights,analyzeTriangleMesh,RABBIT_MERGED_SKIN_PARTS,analyzeRabbitSkinBind} from "./scene3d.mjs";
+const localWeights=buildRabbitSkinWeights({vertices:new Float32Array([0,0,0,1,0,0,.5,0,0])},[
+ {name:"left",center:[0,0,0],radius:.3},{name:"right",center:[1,0,0],radius:.3}
+]);
+assert.equal(localWeights.indices[0],0,"vertices inside the left anatomical region must bind to the left joint");
+assert.equal(localWeights.indices[4],1,"vertices inside the right anatomical region must bind to the right joint");
+assert.ok(Math.abs(localWeights.weights[0]-1)<.00001&&Math.abs(localWeights.weights[4]-1)<.00001,"distant joints outside an influence radius must not smear the surface");
+assert.ok(localWeights.weights[8]>0&&localWeights.weights[9]>0,"overlapping anatomical regions must blend smoothly near their boundary");
+for(let vertex=0;vertex<3;vertex++){
+ const total=localWeights.weights.slice(vertex*4,vertex*4+4).reduce((sum,value)=>sum+value,0);
+ assert.ok(Math.abs(total-1)<.00001,"each vertex must have normalized skin weights");
+}
+const childTransform={position:[0,-.17,0],rotation:[0,0,0],scale:[.1,.1,.1]};
+assert.ok(Math.abs(composeRabbitJointTransform(childTransform)[13]+.17)<1e-6,"joint offsets must not be compressed by the parent's mesh scale");
+assert.ok(Math.abs(composeRabbitTransform(childTransform)[13]*.1+.017)<1e-6,"a scaled parent would compress a shape-space child offset");
+const idlePose=buildRabbitCharacter({tick:0,player:{facing:"right",jumping:false}}).rig;
+const hopPose=buildRabbitCharacter({tick:2,player:{facing:"right",jumping:true}}).rig;
+for(const part of ["ear_left","ear_right","tail"]){
+ assert.notDeepEqual(hopPose.find(b=>b.name===part).transform.rotation,idlePose.find(b=>b.name===part).transform.rotation,part+" must follow the rabbit's movement cycle");
+}
+const blinkPose=buildRabbitCharacter({tick:1,player:{facing:"right",jumping:false}}).rig;
+assert.ok(blinkPose.find(b=>b.name==="eye_left").transform.scale[1]<idlePose.find(b=>b.name==="eye_left").transform.scale[1],"rabbit eyes must blink without a random timer");
+const breathePose=buildRabbitCharacter({tick:20,player:{facing:"right",jumping:false}}).rig;
+assert.notEqual(breathePose.find(b=>b.name==="torso").transform.scale[0],idlePose.find(b=>b.name==="torso").transform.scale[0],"rabbit torso must have a subtle deterministic breathing cycle");
+
 const state={tick:8,player:{facing:"right",jumping:false}};
 const character=buildRabbitCharacter(state);
 assert.equal(character.schema,RABBIT_CHARACTER_SCHEMA);
@@ -26,7 +51,80 @@ for(const stroke of strokes){
  assert.ok(stroke.editable);
  assert.ok(character.materials.some(m=>m.id===stroke.material),"every editable part must reference a declared material");
 }
+const rigSource=fs.readFileSync("games/astral-chase/rabbit-rig.mjs","utf8");
+for(const joint of ["neck","upper_arm_left","upper_arm_right","forearm_left","forearm_right","thigh_left","thigh_right","shin_left","shin_right"]){
+ const bone=character.rig.find(item=>item.name===joint);
+ assert.equal(bone.shape,"capsule",joint+" must use a rounded continuous limb form instead of a separate oval");
+}
+const rendererSource=fs.readFileSync("games/astral-chase/scene3d.mjs","utf8");
+assert.ok(rendererSource.includes("export function buildCapsuleVertices"),"renderer must provide a smooth capsule mesh");
+assert.ok(rendererSource.includes('capsule:mesh(capsule.vertices,capsule.uvs,capsule.normals)'),"capsule anatomy must be rendered as a dedicated 3D mesh");
+assert.ok(rendererSource.includes("rabbitBody:mesh(rabbitBody.vertices,rabbitBody.uvs,rabbitBody.normals,rabbitBody.colors,rabbitBody.indices)"),"rabbit anatomy must render as one merged skin mesh with per-vertex materials");
+assert.ok(rendererSource.includes("attribute vec3 aColor")&&rendererSource.includes("vColor=aColor")&&rendererSource.includes("m.colorBuffer"),"WebGL must shade per-vertex material colors on the unified skin");
+assert.ok(rendererSource.includes("gl.drawElements(gl.TRIANGLES,m.count,m.indexType,0)"),"WebGL must draw the indexed shared skin rather than duplicate every triangle vertex");
+assert.ok(rendererSource.includes('bone.shape!=="none"&&!RABBIT_MERGED_SKIN_SET.has(bone.name)'),"merged anatomical parts must not be redrawn as detached primitive ellipsoids");
+const bodyMesh=buildRabbitBodyMesh(30);
+for(const part of ["head","muzzle","ear_left","ear_right","forearm_left","forearm_right","shin_left","shin_right","front_paw_left","front_paw_right","hind_paw_left","hind_paw_right","tail"]){
+ assert.ok(RABBIT_MERGED_SKIN_PARTS.includes(part),part+" must belong to the continuous rabbit skin");
+}
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v>1.0),"the unified skin must reach the top of both ears");
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===2&&v<-.95),"the unified skin must include the complete head and muzzle");
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<-.25),"the unified skin must include the lower paws");
+
+const topology=analyzeTriangleMesh(bodyMesh);
+
+assert.equal(topology.components,1,"the merged rabbit body must be one connected surface, not disconnected anatomical islands");
+assert.equal(topology.boundaryEdges,0,"the merged rabbit skin must have no open boundary edges");
+assert.equal(topology.nonManifoldEdges,0,"the merged rabbit skin must not contain non-manifold edges");
+assert.equal(topology.degenerateTriangles,0,"the merged rabbit skin must not contain zero-area triangles");
+
+const restRig=buildRabbitCharacter({tick:0,player:{facing:"right",jumping:false}}).rig;
+const bindDeltas=analyzeRabbitSkinBind(restRig);
+assert.equal(bindDeltas.length,RABBIT_MERGED_SKIN_PARTS.length,"every merged anatomical part must have a skin bind matrix");
+assert.ok(bindDeltas.every(item=>!item.missing&&item.delta<.00001),"every anatomical joint must invert its rest bind matrix accurately");
+const skinDeformer=buildRabbitSkinDeformer(bodyMesh,restRig);
+const restSkin=skinDeformer(restRig);
+const restVertices=restSkin.vertices.slice();
+assert.equal(restSkin.vertices.length,bodyMesh.vertices.length,"skinning must preserve the complete continuous surface vertex count");
+assert.equal(restSkin.normals.length,bodyMesh.normals.length,"skinning must update the surface normals with the vertices");
+let maxRestDelta=0;for(let i=0;i<bodyMesh.vertices.length;i++)maxRestDelta=Math.max(maxRestDelta,Math.abs(restSkin.vertices[i]-bodyMesh.vertices[i]));assert.ok(maxRestDelta<.0001,"zero pose must preserve the rest surface");
+assert.ok([...restSkin.vertices,...restSkin.normals].every(Number.isFinite),"skinned surface must remain finite");
+for(let i=0;i<restSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(restSkin.normals[i],restSkin.normals[i+1],restSkin.normals[i+2])-1)<.002,"deformed normals must remain normalized");
+assert.ok(rendererSource.includes("buildRabbitSkinDeformer")&&rendererSource.includes("bufferSubData"),"renderer must upload the deformed body surface each frame");
+assert.ok(rendererSource.includes("normalDeltas[j]=invertSkinMatrix(deltas[j])")&&rendererSource.includes("normal[0]*nx+normal[1]*ny+normal[2]*nz"),"skinned normals must use each joint's inverse-transpose deformation matrix");
+const scaledPose=character.rig.map(bone=>({...bone,transform:{...bone.transform,scale:bone.transform.scale.map((v,i)=>bone.name==="upper_arm_left"?v*[1.35,.72,1.1][i]:v)}}));
+const scaledSkin=skinDeformer(scaledPose);
+assert.ok([...scaledSkin.vertices,...scaledSkin.normals].every(Number.isFinite),"non-uniformly scaled joints must not create invalid surface data");
+for(let i=0;i<scaledSkin.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(scaledSkin.normals[i],scaledSkin.normals[i+1],scaledSkin.normals[i+2])-1)<.002,"inverse-transpose normals must remain normalized after non-uniform scaling");
+for(let tick=0;tick<96;tick+=4){
+ const pose=buildRabbitCharacter({tick,player:{facing:tick%8===0?"left":"right",jumping:tick%12<4}});
+ const sample=skinDeformer(pose.rig);
+ assert.ok([...sample.vertices,...sample.normals].every(Number.isFinite),"motion sweep at tick "+tick+" must keep the continuous skin finite");
+ for(let i=0;i<sample.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(sample.normals[i],sample.normals[i+1],sample.normals[i+2])-1)<.002,"motion sweep normals must stay normalized at tick "+tick);
+}
+
+assert.ok(bodyMesh.vertices.length>1500,"merged body skin must contain a real triangulated 3D surface");
+assert.ok(bodyMesh.vertices.length/3<10000,"full rabbit skin must stay within a mobile-friendly vertex budget");
+assert.equal(bodyMesh.vertices.length%3,0,"indexed skin positions must contain complete XYZ vertices");
+assert.equal(bodyMesh.indices.length%3,0,"indexed skin must contain complete triangles");
+assert.ok(bodyMesh.indices.length>bodyMesh.vertices.length/3,"shared indices must reuse vertices across triangles");
+assert.ok(bodyMesh.indices instanceof Uint16Array&&bodyMesh.indices.every(index=>index<bodyMesh.vertices.length/3),"mobile WebGL 1 rendering must use valid 16-bit mesh indices");
+assert.equal(bodyMesh.uvs.length/2,bodyMesh.vertices.length/3,"body skin must have one UV per vertex");
+assert.equal(bodyMesh.colors.length/3,bodyMesh.vertices.length/3,"unified skin must carry a color for every surface vertex");
+assert.ok([...bodyMesh.vertices,...bodyMesh.uvs,...bodyMesh.colors].every(Number.isFinite),"body skin vertices, UVs and colors must be finite");
+assert.ok(bodyMesh.colors.some((v,i)=>i%3===0&&v>.98),"muzzle, paws and tail must retain their cream material on the unified skin");
+assert.ok(bodyMesh.vertices.some(v=>v<-.3)&&bodyMesh.vertices.some(v=>v>.3),"body skin must span both sides of the torso");
+assert.ok(bodyMesh.vertices.some((v,i)=>i%3===1&&v<0),"unified skin must extend below the pelvis into the upper hind legs");
 const hop=buildRabbitCharacter({tick:8,player:{facing:"right",jumping:true}});
+const movingSkin=skinDeformer(hop.rig);
+assert.ok(movingSkin.vertices.some((v,i)=>Math.abs(v-restVertices[i])>.0005),"joint pose must deform the continuous body surface");
+const movedRegion=predicate=>{for(let i=0;i<restVertices.length;i+=3){const p=[restVertices[i],restVertices[i+1],restVertices[i+2]];if(predicate(p)&&Math.hypot(movingSkin.vertices[i]-p[0],movingSkin.vertices[i+1]-p[1],movingSkin.vertices[i+2]-p[2])>.001)return true}return false};
+assert.ok(movedRegion(p=>p[1]>.82&&p[2]<-.55&&Math.abs(p[0])<.30),"ear surfaces must follow their animated joints");
+assert.ok(movedRegion(p=>p[2]>.28&&Math.abs(p[0])<.20),"tail surface must follow its wagging joint");
+
+assert.strictEqual(movingSkin.vertices,restSkin.vertices,"mobile renderer must reuse the skinned vertex buffer instead of allocating every frame");
+assert.ok(movingSkin.vertices.every(Number.isFinite),"joint deformation must not create invalid vertices");
+
 const hopStrokes=toLiitutauluStrokes(hop);
 assert.notDeepEqual(hop.rig.find(b=>b.name==="root").transform.position,character.rig.find(b=>b.name==="root").transform.position,"jump pose must be reflected in shared root rig");
 assert.notDeepEqual(hopStrokes.find(s=>s.jointName==="head").points,strokes.find(s=>s.jointName==="head").points,"game jump pose must export to editable library geometry");
@@ -91,8 +189,8 @@ for(const bone of animatedRig){
 const mul=(a,b)=>{const o=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++)o[col*4+row]=a[row]*b[col*4]+a[4+row]*b[col*4+1]+a[8+row]*b[col*4+2]+a[12+row]*b[col*4+3];return o};
 const world=new Map();
 for(const bone of animatedRig){
- const local=composeRabbitTransform(bone.transform),parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
- world.set(bone.name,mul(parent,local));
+ const local=composeRabbitTransform(bone.transform),jointLocal=bone.name==="root"?local:composeRabbitJointTransform(bone.transform),parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ world.set(bone.name,mul(parent,jointLocal));
  const edited=gameParts.find(item=>item.jointName===bone.name);
  if(edited){
   const m=world.get(bone.name),center=[m[12],m[13],m[14]];
@@ -109,4 +207,6 @@ assert.equal(firstRead.length,strokes.length,"game must read the Liitutaulu-save
 assert.equal(readEditedRabbitParts(gameStorage),firstRead,"unchanged saved geometry must reuse the cached game adapter result");
 const custom=toLiitutauluStrokes(character,{scale:.5,origin:[1,2,3]});
 assert.notDeepEqual(custom[0].points[0],strokes[0].points[0],"library placement options must apply");
+const rabbitBridge=fs.readFileSync("board-source/board/liitutaulu/d16zr-rabbit-character.js","utf8");
+assert.ok(rabbitBridge.includes("rotationInputs.map")&&rabbitBridge.includes("Rotation (degrees)"),"rabbit Liitutaulu editor must expose all three joint rotation axes");
 console.log("Astral shared rabbit character tests passed");

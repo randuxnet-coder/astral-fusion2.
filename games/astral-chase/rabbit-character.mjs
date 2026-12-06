@@ -1,6 +1,6 @@
 // Shared Astral rabbit character definition.
 // One rig drives the game renderer and exports editable native Liitutaulu strokes.
-import {buildRabbitRig,composeRabbitTransform} from "./rabbit-rig.mjs";
+import {buildRabbitRig,composeRabbitTransform,composeRabbitJointTransform} from "./rabbit-rig.mjs";
 const multiply=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
 const transformPoint=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
 const LABELS=Object.freeze({
@@ -49,9 +49,10 @@ export function toLiitutauluStrokes(characterOrState={},options={}){
  const origin=Array.isArray(options.origin)&&options.origin.length===3?options.origin:[0,0,0];
  const world=new Map(),strokes=[];
  for(const bone of character.rig){
-  const local=composeRabbitTransform(bone.transform);
   const parent=bone.parent?world.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  const matrix=multiply(parent,local);world.set(bone.name,matrix);
+  const matrix=multiply(parent,composeRabbitTransform(bone.transform));
+  const jointLocal=bone.name==="root"?composeRabbitTransform(bone.transform):composeRabbitJointTransform(bone.transform);
+  world.set(bone.name,multiply(parent,jointLocal));
   if(bone.shape==="none")continue;
   const geometry=ellipsoidLines(matrix);
   const points=geometry.points.map(p=>p.map((v,i)=>+(v*factor+origin[i]).toFixed(6)));
@@ -132,9 +133,10 @@ function buildRetargetedRabbitRest(parts){
  const rest=buildRabbitRig({tick:0,player:{facing:"right",jumping:false}});
  const originalWorld=new Map(),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
  for(const bone of rest){
-  const local=composeRabbitTransform(bone.transform);
   const parent=bone.parent?originalWorld.get(bone.parent):new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  const matrix=multiply(parent,local);originalWorld.set(bone.name,matrix);
+  const matrix=multiply(parent,composeRabbitTransform(bone.transform));
+  const jointLocal=bone.name==="root"?composeRabbitTransform(bone.transform):composeRabbitJointTransform(bone.transform);
+  originalWorld.set(bone.name,multiply(parent,jointLocal));
   if(bone.shape==="none")continue;
   for(const p of ellipsoidLines(matrix).points)for(let axis=0;axis<3;axis++){
    bounds.min[axis]=Math.min(bounds.min[axis],p[axis]);
@@ -169,7 +171,7 @@ function buildRetargetedRabbitRest(parts){
    transform={...bone.transform,position:localPosition,scale};
   }
   retargetedLocal.set(bone.name,transform);
-  retargetedRestWorld.set(bone.name,multiply(parentRest,composeRabbitTransform(transform)));
+  retargetedRestWorld.set(bone.name,multiply(parentRest,composeRabbitJointTransform(transform)));
  }
  return {restRootTransform,retargetedLocal};
 }

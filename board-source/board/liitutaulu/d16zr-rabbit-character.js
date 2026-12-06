@@ -3,10 +3,11 @@
 if(window.AstralRabbitCharacterD16ZR)return;
 const KEY='astral.character.library.rabbit.v1',tr=(fi,en)=>document.documentElement.lang==='en'?en:fi;
 const active=()=>document.body.id==='astral-3d-active'&&!!window.AstralBoard3D?.getStatus?.().active;
-let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[];
+async function ensureActive(){const api=window.AstralBoard3D;if(api?.getStatus?.().active)return true;try{if(typeof api?.activate==='function')await api.activate();else document.getElementById('board-3d-toggle')?.click()}catch(_){}return !!window.AstralBoard3D?.getStatus?.().active}
+let panel=null,status=null,loading=null,currentActorId=null,partSelect=null,materialSelect=null,scaleInput=null,offsetInputs=[],rotationInputs=[];
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x?.schema==='astral.character.library.rabbit.v1'&&Array.isArray(x.strokes)?x:null}catch(_){return null}}
 function note(fi,en,bad=false){if(status){status.textContent=tr(fi,en);status.dataset.error=bad?'true':'false'}}
-function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');localStorage.setItem(KEY,raw);return raw.length}
+function save(packet){const raw=JSON.stringify(packet);if(raw.length>1500000)throw Error('library-size');const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,raw);if(localStorage.getItem(KEY)!==raw)throw Error('character-save-readback')}catch(e){try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous)}catch(_){}throw e}return raw.length}
 function validateGeometry(geometry){
  if(!Array.isArray(geometry)||geometry.length<30||geometry.length>100)throw Error('rabbit-part-count');
  const joints=new Set(),ids=new Set();
@@ -23,14 +24,17 @@ function validateGeometry(geometry){
  if(!joints.has('head')||!joints.has('pelvis'))throw Error('rabbit-core-joints');
  return {parts:geometry.length,joints:joints.size};
 }
+function findExistingCharacter(bridge){return bridge.entities?.()?.find(entity=>{if(!entity?.id)return false;const geometry=bridge.actorGeometry?.(entity.id);return Array.isArray(geometry)&&geometry.length>=30&&geometry.every(part=>(part.sourceCharacterId||'').startsWith('astral-rabbit-01:'));})||null}
 async function sourceStrokes(){
  const saved=read();if(saved)return saved.strokes.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}));
  if(!loading)loading=import('/games/astral-chase/rabbit-character.mjs');
  const mod=await loading;return mod.toLiitutauluStrokes();
 }
 async function addRabbit(){
- if(!active())return{ok:false,reason:'open-3d'};
+ if(!await ensureActive())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
+ const existing=findExistingCharacter(bridge);
+ if(existing?.id){currentActorId=existing.id;bridge.selectActor?.(existing.id);refreshParts();note('Tallennettu pupu valittiin jo avoimelta 3D-työpöydältä.','Saved rabbit selected on the existing 3D desk.');return{ok:true,id:existing.id,existing:true}}
  try{
   const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
   const inserted=bridge.insertCharacter(parts,'Astralin pupu');if(!inserted?.id)throw Error('insert');
@@ -51,7 +55,7 @@ function saveSelected(){
  if(!active())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge,selected=bridge?.selection?.();
  if(!selected||!(/pupu|rabbit/i.test(selected.name||''))){note('Valitse ensin pupu 3D-työpöydältä.','Select the rabbit on the 3D desk first.',true);return{ok:false,reason:'select-rabbit'}}
- const actorId=currentActorId&&bridge.resolve?.(currentActorId)?currentActorId:selected.id;
+ const actorId=selected.id;
  const geometry=bridge.actorGeometry?.(actorId);try{validateGeometry(geometry)}catch(e){note('Pupua ei tallennettu: osien tarkistus epäonnistui ('+String(e.message||e)+'). Edellinen tallennus säilyi.','Rabbit was not saved: part validation failed ('+String(e.message||e)+'). Previous save was preserved.',true);return{ok:false,reason:String(e.message||e)}}
  try{const old=read()||{};save({...old,schema:KEY,name:'Astralin pupu',version:2,updated:new Date().toISOString(),editable:true,source:'liitutaulu',strokes:geometry});window.dispatchEvent(new CustomEvent('astral:rabbit-updated',{detail:{version:2,parts:geometry.length}}));note('Pupu tallennettiin ja sen muokattu geometria päivitettiin pelin käyttöön. Avaa tai lataa pupupeli uudelleen nähdäksesi muutokset.','Rabbit saved and edited geometry updated for the game. Reopen or reload the rabbit game to see the changes.');return{ok:true,parts:geometry.length,gameUpdated:true}}
  catch(e){note('Tallennus ei onnistunut: '+String(e.message||e),'Save failed: '+String(e.message||e),true);return{ok:false,reason:String(e.message||e)}}
@@ -72,14 +76,17 @@ function install(){
  scaleInput=document.createElement('input');scaleInput.type='range';scaleInput.min='.5';scaleInput.max='2';scaleInput.step='.05';scaleInput.value='1';scaleInput.style.width='100%';scaleLabel.append(scaleInput);editBox.append(scaleLabel);
  const offsetBox=document.createElement('div');offsetBox.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:3px';
  for(const axis of ['X','Y','Z']){const label=document.createElement('label');label.textContent=axis;label.style.cssText='font-size:10px;display:grid;gap:2px';const input=document.createElement('input');input.type='number';input.min='-.3';input.max='.3';input.step='.01';input.value='0';input.style.cssText='width:100%;min-width:0;padding:4px';label.append(input);offsetInputs.push(input);offsetBox.append(label)}editBox.append(offsetBox);
+ const rotationBox=document.createElement('div');rotationBox.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:3px;grid-column:1/-1';
+ const rotationTitle=document.createElement('div');rotationTitle.textContent=tr('Kierto (astetta)','Rotation (degrees)');rotationTitle.style.cssText='grid-column:1/-1;font-size:10px';rotationBox.append(rotationTitle);
+ for(const axis of ['X','Y','Z']){const label=document.createElement('label');label.textContent=axis;label.style.cssText='font-size:10px;display:grid;gap:2px';const input=document.createElement('input');input.type='number';input.min='-180';input.max='180';input.step='5';input.value='0';input.style.cssText='width:100%;min-width:0;padding:4px';label.append(input);rotationInputs.push(input);rotationBox.append(label)}editBox.append(rotationBox);
  const apply=document.createElement('button');apply.type='button';apply.textContent=tr('Käytä osan muutoksia','Apply part changes');apply.style.cssText='grid-column:1/-1;min-height:36px';editBox.append(apply);
  partSelect.addEventListener('change',()=>{if(currentActorId&&partSelect.value){const bridge=window.AstralAnimationBridge,part=bridge?.actorGeometry?.(currentActorId)?.find(p=>p.sourceId===partSelect.value);if(part&&materialSelect)materialSelect.value=part.material||'rabbit-fur';bridge?.selectActor?.('stroke:'+partSelect.value)}});
  apply.addEventListener('click',()=>{
   const bridge=window.AstralAnimationBridge;if(!currentActorId||!partSelect?.value||!bridge?.updateActorPart){note('Pupu ei ole työpöydällä. Lisää pupu ensin.','Rabbit is not on the desk. Add it first.',true);return}
   const offset=offsetInputs.map(input=>Number(input.value));
-  const result=bridge.updateActorPart(currentActorId,partSelect.value,{offset,scale:Number(scaleInput.value),material:materialSelect.value});
+  const result=bridge.updateActorPart(currentActorId,partSelect.value,{offset,rotation:rotationInputs.map(input=>Number(input.value)),scale:Number(scaleInput.value),material:materialSelect.value});
   if(!result?.ok){note('Osan muutos epäonnistui: '+(result?.reason||'tuntematon virhe'),'Part edit failed: '+(result?.reason||'unknown error'),true);return}
-  scaleInput.value='1';offsetInputs.forEach(input=>input.value='0');refreshParts();
+  scaleInput.value='1';offsetInputs.forEach(input=>input.value='0');rotationInputs.forEach(input=>input.value='0');refreshParts();
   note('Osa päivitetty. Muutos on kumottavissa Kumoa-toiminnolla.','Part updated. The edit can be reverted with Undo.');
  });
  const row=document.createElement('div');row.className='astral-d16z-actions';

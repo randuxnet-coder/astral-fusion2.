@@ -7,17 +7,37 @@ on:
       - experiments/astral-chase-burrow-menu01
       - experiments/astral-chase-rabbit-rig01
       - experiments/astral-rabbit-shared-character01
+      - experiments/astral-snake-character01
     paths:
       - "games/astral-chase/**"
       - "board-source/board/liitutaulu/d16zr-rabbit-character.js"
       - "board-source/board/liitutaulu/d16zs-fox-character.js"
+      - "board-source/board/liitutaulu/d16z-visible-characters.js"
+      - "board-source/board/liitutaulu/d16h-menus.js"
+      - "board-source/board/liitutaulu/d16y-top-nav.js"
+      - "board-source/board/liitutaulu/d16h-menu-layout.test.mjs"
       - "board-source/board/liitutaulu/d16zk-project-library.js"
       - "board-source/board/liitutaulu/02cz-3d.js"
       - "board-source/board/liitutaulu/index.html"
+      - "board-source/board/liitutaulu/d17tb-character-textures.js"
+      - "board-source/board/liitutaulu/d17tb-character-textures.test.mjs"
+      - "board-source/board/liitutaulu/d17sa-snake-character.js"
+      - "board-source/board/liitutaulu/d16z-visible-characters.js"
+      - "board-source/board/liitutaulu/city-d06.js"
       - ".github/workflows/astral-chase-core.yml"
   pull_request:
     paths:
       - "games/astral-chase/**"
+      - "board-source/board/liitutaulu/d17tb-character-textures.js"
+      - "board-source/board/liitutaulu/d17tb-character-textures.test.mjs"
+      - "board-source/board/liitutaulu/d17sa-snake-character.js"
+      - "board-source/board/liitutaulu/d16h-menus.js"
+      - "board-source/board/liitutaulu/d16y-top-nav.js"
+      - "board-source/board/liitutaulu/d16h-menu-layout.test.mjs"
+      - "board-source/board/liitutaulu/02cz-3d.js"
+      - "board-source/board/liitutaulu/city-d06.js"
+      - "board-source/board/liitutaulu/d16zk-project-library.js"
+      - "board-source/board/liitutaulu/index.html"
       - ".github/workflows/astral-chase-core.yml"
 jobs:
   test:
@@ -39,14 +59,30 @@ jobs:
         run: node games/astral-chase/rabbit-character.test.mjs
       - name: Test fox skeleton and editable Liitutaulu export
         run: node games/astral-chase/fox-character.test.mjs
+      - name: Test snake skeleton and editable Liitutaulu export
+        run: node games/astral-chase/snake-character.test.mjs
+      - name: Test Liitutaulu character texture, save readback and isolation
+        run: node board-source/board/liitutaulu/d17tb-character-textures.test.mjs
       - name: Check Liitutaulu rabbit library bridge syntax
         run: node --check board-source/board/liitutaulu/d16zr-rabbit-character.js
       - name: Check Liitutaulu fox library bridge syntax
         run: node --check board-source/board/liitutaulu/d16zs-fox-character.js
+      - name: Check Liitutaulu snake library bridge syntax
+        run: node --check board-source/board/liitutaulu/d17sa-snake-character.js
+      - name: Check new Liitutaulu character launcher UI syntax
+        run: node --check board-source/board/liitutaulu/d16z-visible-characters.js
+      - name: Test Liitutaulu menu overlap and exclusivity
+        run: node board-source/board/liitutaulu/d16h-menu-layout.test.mjs
+      - name: Check Liitutaulu quick tools menu syntax
+        run: node --check board-source/board/liitutaulu/d16h-menus.js && node --check board-source/board/liitutaulu/d16y-top-nav.js
       - name: Check fox skeleton and character module syntax
         run: node --check games/astral-chase/fox-rig.mjs && node --check games/astral-chase/fox-character.mjs
+      - name: Check snake skeleton and character module syntax
+        run: node --check games/astral-chase/snake-rig.mjs && node --check games/astral-chase/snake-character.mjs
       - name: Check native character geometry export syntax
         run: node --check board-source/board/liitutaulu/02cz-3d.js
+      - name: Check character texture workshop syntax
+        run: node --check board-source/board/liitutaulu/d17tb-character-textures.js
       - name: Check shared Liitutaulu geometry converter syntax
         run: node --check board-source/board/liitutaulu/city-d06.js
       - name: Check Astral project library integration syntax
