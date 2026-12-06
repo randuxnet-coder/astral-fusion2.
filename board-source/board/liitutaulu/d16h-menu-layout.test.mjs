@@ -7,6 +7,7 @@ const quickTools = read("d16h-menus.js");
 const topNav = read("d16y-top-nav.js");
 const visibleCharacters = read("d16z-visible-characters.js");
 const modelPanel = read("k04h-template.js");
+const textureWorkshop = read("d17tb-character-textures.js");
 
 assert.match(quickTools, /body#astral-3d-active\.d16c-expanded #astral-d16h-menu\{display:grid!important\}/);
 assert.match(quickTools, /body#astral-3d-active\.d16c-expanded #board-3d-choice\{display:none!important\}/);
@@ -14,6 +15,9 @@ assert.match(quickTools, /body:not\(#astral-3d-active\) #astral-d16h-menu\{displ
 
 assert.match(topNav, /exclusive\(outfitPanel,tricks,trickPanel\)/);
 assert.match(topNav, /exclusive\(trickPanel,outfits,outfitPanel\)/);
+assert.match(topNav, /const texturePanel=\$\('d17tb-character-textures'\);\s*if\(texturePanel\)texturePanel\.style\.display='none';/);
+assert.match(textureWorkshop, /const opening=panel\.style\.display==='none';[\s\S]*?if\(opening\)[\s\S]*?astral-d16s-toggle[\s\S]*?astral-d16r-toggle/);
+assert.match(textureWorkshop, /modelToggle\?\.addEventListener\('click',[\s\S]*?if\(modelPanel\?\.hidden\)panel\.style\.display='none'/);
 assert.match(topNav, /closeIfOpen\(modelToggle,models\)/);
 assert.match(topNav, /closeIfOpen\(outfits,outfitPanel\);closeIfOpen\(tricks,trickPanel\)/);
 assert.match(topNav, /const models=\$\('k04h-panel'\),modelToggle=\$\('k04h-toggle'\);\s*closeIfOpen\(modelToggle,models\);/);
