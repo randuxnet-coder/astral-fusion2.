@@ -1,9 +1,10 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const source=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.js','utf8');
-function load(){const body={build(){return{surfaceParts:Array.from({length:34},(_,i)=>({name:'part-'+i,color:'#e9e4d7',pupuMaterial:'fur',pupuSkinBone:'bone-'+i,pupuTextureFrame:{center:[i/10,.5,0],radii:[.2,.3,.4],basis:[[1,0,0],[0,1,0],[0,0,1]]}}))};}};const c={window:{AstralPupuBody03:body},document:{getElementById(){return null;},readyState:'complete'},console};vm.createContext(c);vm.runInContext(source,c,{filename:'pupupeli/game.js'});return c.window.AstralPupuGame09;}
-test('PUPU-09 exposes a standalone game API without opening the editor',()=>{const a=load();assert.equal(a.version,'PUPU-09');assert.equal(a.validate().ok,true);assert.equal(a.validate().editorLoaded,false);});
-test('PUPU-09 uses shared volumetric rabbit anatomy and preserves bone/material tags',()=>{const w=load().buildWorld();assert.equal(w.source,'shared-pupu-body03');assert.equal(w.parts.length,34);assert.equal(w.parts[0].bone,'bone-0');assert.equal(w.parts[0].material,'fur');assert.deepEqual(Array.from(w.parts[0].center),[0,.5,0]);});
-test('PUPU-09 has its own collect-three-carrots objective and touch controls',()=>{const w=load().buildWorld();assert.equal(w.objective.target,3);assert.equal(w.carrots.length,3);assert.ok(w.controls.includes('touch'));assert.ok(w.controls.includes('W'));});
-test('PUPU-09 does not import the Liitutaulu editor or use editor persistence',()=>{assert.doesNotMatch(source,/AstralBoard3D|AstralAnimationBridge|localStorage|indexedDB|document\.write|fetch\(/);assert.match(source,/AstralPupuBody03/);assert.match(source,/pupu-world/);});
+function load(bridge=null,storage=null){const body={build(){return{surfaceParts:Array.from({length:34},(_,i)=>({name:'part-'+i,color:'#e9e4d7',pupuMaterial:'fur',pupuSkinBone:'bone-'+i,pupuTextureFrame:{center:[i/10,.5,0],radii:[.2,.3,.4],basis:[[1,0,0],[0,1,0],[0,0,1]]}}))};}};const c={window:{AstralPupuBody03:body,AstralSharedCharacterBridge:bridge},localStorage:storage,document:{getElementById(){return null;},readyState:'complete'},console};vm.createContext(c);vm.runInContext(source,c,{filename:'pupupeli/game.js'});return c.window.AstralPupuGame09;}
+test('PUPU-10 exposes a standalone game API without opening the editor',()=>{const a=load();assert.equal(a.version,'PUPU-10');assert.equal(a.validate().ok,true);assert.equal(a.validate().editorLoaded,false);});
+test('PUPU-10 uses shared volumetric rabbit anatomy and preserves bone/material tags',()=>{const w=load().buildWorld();assert.equal(w.source,'shared-pupu-body03');assert.equal(w.parts.length,34);assert.equal(w.parts[0].bone,'bone-0');assert.equal(w.parts[0].material,'fur');assert.deepEqual(Array.from(w.parts[0].center),[0,.5,0]);});
+test('PUPU-10 has its own collect-three-carrots objective and touch controls',()=>{const w=load().buildWorld();assert.equal(w.objective.target,3);assert.equal(w.carrots.length,3);assert.ok(w.controls.includes('touch'));assert.ok(w.controls.includes('W'));});
+test('PUPU-10 delegates rabbit fox and snake loading to the shared character bridge',()=>{const calls=[],storage={};const bridge={readCharacterPacket(_storage,character){calls.push(character);return{ok:true,packet:{schema:'astral.character.library.'+character+'.v1',strokes:[{jointName:'head',sourceId:'astral-'+character+'-01:head'}]}};},toGameCharacterParts(packet,character){return{ok:true,parts:Array.from({length:character==='rabbit'?34:1},(_,i)=>({sourceCharacterId:character+':'+i,center:[0,0,0],radii:[1,1,1],basis:[[1,0,0],[0,1,0],[0,0,1]]}))};},characterLibraryStatus(){return{rabbit:{saved:true},fox:{saved:true},snake:{saved:true}};}};const a=load(bridge,storage);for(const character of ['rabbit','fox','snake'])assert.equal(a.loadSharedCharacter(character).ok,true);assert.deepEqual(calls,['rabbit','fox','snake']);assert.equal(a.characterLibraryStatus().snake.saved,true);assert.equal(a.buildWorld().source,'shared-character-library');});
+test('PUPU-10 reads only the shared character contract and never imports the Liitutaulu editor runtime',()=>{assert.doesNotMatch(source,/AstralBoard3D|AstralAnimationBridge|indexedDB|document\.write|fetch\(/);assert.match(source,/AstralSharedCharacterBridge/);assert.match(source,/readCharacterPacket/);assert.match(source,/AstralPupuBody03/);assert.match(source,/pupu-world/);});
 test('PUPU-10 launches as a full-screen world with only translucent game controls',()=>{const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');const css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');assert.match(html,/id="pupu-world"/);assert.doesNotMatch(html,/<header|<footer|id="welcome"|id="start-game"/);assert.match(html,/data-control="jump"/);assert.match(css,/#game,\.stage\{position:fixed;inset:0/);assert.match(css,/opacity:\.78/);assert.match(source,/updateCameraUI\(\);start\(\);/);});
 
 test('PUPU-11 provides multi-level terrain and terrain-aware carrot placement',()=>{assert.match(source,/const terrainHeight=/);assert.match(source,/const terrainMesh=/);assert.match(source,/terrainHeight\(st\.x,st\.z\)/);assert.match(source,/terrainHeight\(c\.x,c\.z\)/);assert.match(source,/draw\(terrainMesh/);});
@@ -20,8 +21,8 @@ test('PUPU-15 keeps the translucent vertical speed slider vertical',()=>{const h
 test('PUPU-16 keeps the rabbit at its original visible scale and uses the selected speed on both axes',()=>{assert.match(source,/rabbitScale:1/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);assert.match(source,/st\.z\+st\.velocityZ\*dt/);assert.doesNotMatch(source,/speedValue\(st\.speedMode\)/);});
 test('PUPU-16 places the vertical speed slider at the right edge above the jump control',()=>{const css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');assert.match(css,/\.speed-controls\{position:absolute;right:14px;bottom:calc\(var\(--safe-bottom\) \+ 90px\)/);assert.doesNotMatch(css,/\.speed-controls\{position:absolute;left:/);});
 
-test('PUPU-17 adds a temporary continuous rabbit-size slider with a neutral 100 percent default',()=>{const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');const css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');assert.match(html,/id="size-slider" type="range" min="50" max="150" step="1" value="100"/);assert.match(html,/aria-label="Pupun koko"/);assert.match(css,/\.size-controls\{position:absolute;right:64px;bottom:/);assert.match(css,/\.size-controls input\{appearance:slider-vertical/);assert.match(source,/rabbitScale:1/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);assert.match(source,/st\.rabbitScale=Number\(sizeSlider\.value\)\/100/);});
-test('PUPU-17 resets temporary rabbit size to 100 percent when restarting the game',()=>{assert.match(source,/st\.rabbitScale=1;updateSizeUI\(\);st\.keys\.clear\(\)/);assert.doesNotMatch(source,/localStorage|indexedDB/);});
+test('PUPU-17 adds a temporary continuous character-size slider with a neutral 100 percent default',()=>{const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');const css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');assert.match(html,/id="size-slider" type="range" min="50" max="150" step="1" value="100"/);assert.match(html,/aria-label="Hahmon koko"/);assert.match(css,/\.size-controls\{position:absolute;right:64px;bottom:/);assert.match(css,/\.size-controls input\{appearance:slider-vertical/);assert.match(source,/rabbitScale:1/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);assert.match(source,/st\.rabbitScale=Number\(sizeSlider\.value\)\/100/);});
+test('PUPU-17 resets temporary character size to 100 percent when restarting the game without writing to shared character storage',()=>{assert.match(source,/st\.rabbitScale=1;updateSizeUI\(\);st\.keys\.clear\(\)/);assert.doesNotMatch(source,/localStorage\.setItem|indexedDB/);});
 
 test('PUPU-18 normalizes analog input for continuous 360-degree movement',()=>{const a=load();for(const deg of [0,17,45,63,90,128,180,274,315]){const r=deg*Math.PI/180,v=a.normalizeInput(Math.cos(r),Math.sin(r));assert.ok(Math.abs(Math.hypot(v.x,v.z)-1)<1e-10);}assert.deepEqual(JSON.parse(JSON.stringify(a.normalizeInput(0,0))),{x:0,z:0});});
 test('PUPU-18 camera-relative input and smooth turning support intermediate angles',()=>{const a=load(),v=a.cameraRelativeDirection(0,-1,0);assert.ok(Math.abs(v.x)<1e-10);assert.ok(Math.abs(v.z+1)<1e-10);const q=a.smoothAngle(3.1,-3.1,.5);assert.ok(Math.abs(Math.abs(q)-Math.PI)<.1);assert.match(source,/move-stick/);assert.match(source,/controlMode==='swipe'/);assert.match(source,/st\.velocityX/);});
@@ -49,7 +50,7 @@ test('PUPU game loads and consumes PUPU-ANIM-22 through the shared joint pose re
 const undergroundSource=fs.readFileSync(__dirname+'/board-source/board/liitutaulu/pupu-underground23.js','utf8');
 function loadUnderground(){const c={window:{}};vm.createContext(c);vm.runInContext(undergroundSource,c,{filename:'pupu-underground23.js'});return c.window.AstralPupuUnderground23;}
 test('PUPU-UNDERGROUND-23 defines one bounded cave chamber and one connecting tunnel',()=>{const u=loadUnderground();assert.equal(u.version,'PUPU-UNDERGROUND-23');assert.equal(u.tunnel.length,7);assert.ok(u.chamber.radiusX<3&&u.chamber.radiusZ<3);assert.ok(u.sample(2.5).visible);assert.equal(u.sample(0).visible,false);});
-test('Underground scene is loaded and replaces the surface terrain while rabbit is below ground',()=>{assert.match(fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),/pupu-underground23\.js/);assert.match(source,/AstralPupuUnderground23/);assert.match(source,/if\(!undergroundActive\)draw\(terrainMesh/);assert.match(source,/for\(const c of cave\.crystals\)/);});
+test('Underground scene is loaded and replaces the surface terrain while rabbit is below ground',()=>{assert.match(fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),/pupu-underground23\.js/);assert.match(source,/AstralPupuUnderground23/);assert.match(source,/draw\(terrainMesh,mul\(vp,I\(\)\),I\(\),\[\.25,\.43,\.34\],null,cutaway\)/);assert.match(source,/for\(const c of cave\.crystals\)/);});
 
 test('PUPU-LOAD-01 reports each failed module and blocks startup when any module is missing',()=>{
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
@@ -58,4 +59,99 @@ test('PUPU-LOAD-01 reports each failed module and blocks startup when any module
  assert.match(html,/astralPupuModuleError/);
  assert.match(source,/const missing=required\.filter/);
  assert.match(source,/Pupun lataus jäi kesken/);
+});
+
+
+test('PUPU-21 character selector switches rabbit fox and snake without resetting game state',()=>{
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
+ for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
+ assert.match(source,/selectedCharacter='fox'/);assert.match(source,/actorWorld\.selected='fox'/);
+ assert.match(source,/selectedCharacter=character;[\s\S]{0,120}updateCharacterHud\(\);[\s\S]{0,80}parts=next\.map/);
+ assert.match(source,/characterLibraryStatus/);
+ assert.match(source,/Pelin eteneminen säilyi/);
+ assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
+});
+test('PUPU-22 starts with the authored fox 3D rig and refuses a placeholder fox',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/selectedCharacter='fox'/);assert.match(source,/parts=actorParts\.fox\.map/);});
+test('PUPU-23 scales the authored fox rig to a full character instead of a tiny orange clump',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();const parts=load().strokesToGameParts(strokes);assert.ok(parts.length>=40);const extent=(p,axis)=>Math.sqrt(p.basis.reduce((sum,v,i)=>sum+(v[axis]*p.radii[i])**2,0));const low=Math.min(...parts.map(p=>p.center[1]-extent(p,1))),high=Math.max(...parts.map(p=>p.center[1]+extent(p,1)));assert.ok(high-low>=1.5&&high-low<=1.6,`fox height ${high-low}`);const left=Math.min(...parts.map(p=>p.center[0]-extent(p,0))),right=Math.max(...parts.map(p=>p.center[0]+extent(p,0)));assert.ok(right-left>.5);assert.ok(parts.every(p=>p.sourceStroke&&p.basis.length===3));assert.ok(new Set(parts.map(p=>p.color)).size>=4);});
+test('PUPU-21 fox and snake fallback geometry retains stable source and rig hierarchy metadata',()=>{
+ const a=load(),p=a.strokesToGameParts([{name:'Pää',sourceId:'astral-fox-01:head',jointName:'head',parentJoint:'neck',material:'fox-fur',color:'#d96b24',points:[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]}])[0];
+ assert.equal(p.sourceId,'astral-fox-01:head');assert.equal(p.jointName,'head');assert.equal(p.parentJoint,'neck');assert.equal(p.bone,'head');assert.equal(p.material,'fox-fur');assert.ok(p.radii.every(Number.isFinite));
+});
+test('PUPU-21 cave exit requires reaching an opening and cannot loop at the entrance',()=>{
+ assert.match(source,/const leaveBurrow=\(\)=>\{if\(!\['rabbit','snake'\]\.includes\(selectedCharacter\)\|\|!st\.underground\|\|st\.burrow\)return false/);
+ assert.match(source,/burrows\.find\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)/);
+ assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
+ assert.match(source,/burrowCooldown<=0/);
+ assert.match(source,/heading>\.05/);
+ assert.match(source,/if\(st\.underground&&travel>\.12&&burrows\.some\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)\)\{leaveBurrow\(\);\}/);
+ assert.match(source,/st\.burrowCooldown=1\.0/);
+});
+
+test('PUPU-24 gives fox the same movement, jump and camera controls while reserving cave and carrot tasks for rabbit',()=>{
+ const a=load(),fox=a.characterCapabilities('fox'),rabbit=a.characterCapabilities('rabbit'),snake=a.characterCapabilities('snake');
+ assert.deepEqual(JSON.parse(JSON.stringify(fox)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(rabbit)),{movement:true,jump:true,camera:true,burrows:true,carrots:true});
+ assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
+ assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
+ assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
+ assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
+ assert.match(source,/cameraMode==='free'/);
+ assert.match(source,/data-control="jump"/);
+ assert.match(source,/speedValue\(st\.speedControl\)/);
+ assert.match(source,/st\.rabbitScale/);
+});
+test('PUPU-24 fox cannot be transported through rabbit burrow entrances or collect carrots',()=>{
+ assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.burrows&&!st\.underground/);
+ assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.carrots\)for\(const c of carrots\)/);
+ assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
+});
+
+test('PUPU-24 hides rabbit-only carrot progress while fox or snake is selected and gives clear character guidance',()=>{
+ assert.match(source,/counterEl\.hidden=selectedCharacter!=='rabbit'/);
+ assert.match(source,/Kettu ohjattavana: liiku, käänny ja hyppää/);
+ assert.match(source,/Porkkanat kuuluvat pupulle/);
+ assert.match(source,/Käärme ohjattavana: liiku kaikilla kuljettavilla pinnoilla/);
+});
+
+test('PUPU-25 rejects collapsed or incomplete saved fox packets and keeps the full Liitutaulu rig',()=>{
+ const a=load(),valid=Array.from({length:42},(_,i)=>({center:[Math.sin(i)*.7,(i%7)*.12,Math.cos(i)*.8],radii:[.1,.12,.14],basis:[[1,0,0],[0,1,0],[0,0,1]],color:['#d96b24','#f5e4c8','#302723'][i%3]}));
+ assert.equal(a.isUsableFoxParts(valid),true);
+ assert.equal(a.isUsableFoxParts(valid.slice(0,1)),false);
+ assert.equal(a.isUsableFoxParts(valid.map(p=>({...p,center:[0,.2,0]}))),false);
+ assert.equal(a.isUsableFoxParts(valid.map(p=>({...p,color:'#d96b24'}))),false);
+});
+
+test('PUPU-26 game renderer reads up to three D17TB procedural texture layers from shared Liitutaulu strokes',()=>{
+ const src=source;
+ assert.match(src,/sourceStroke\?\.texture\?\.layers/);
+ assert.match(src,/texturePattern=\{fur:1,scales:2,stripes:3/);
+ assert.match(src,/layers\.slice\(0,3\)/);
+ assert.match(src,/textureUniforms\(p\|\|\{\}\)/);
+ assert.match(src,/draw\(ball,mul\(vp,m\),m,hex\(p\.color\),p\)/);assert.match(src,/resolveImageTexture/);assert.match(src,/astral\.character\.texture\.library\.v1/);assert.match(src,/draw\(ball,mul\(vp,model\),model,q\.color,p\)/);assert.match(src,/characterDefaults\.rabbit/);
+});
+
+test('PUPU-21 keeps surface and cave characters on their own render layers',()=>{assert.match(source,/actorLayer===activeLayer/);assert.match(source,/actor\.zone==='cave'\?'cave':'surface'/);assert.match(source,/layer==='cave'\?\-\(undergroundWorld\?\.depth\|\|1\.38\):\.22/);});
+test('PUPU-21 cuts the terrain around the selected underground character, not around the free camera',()=>{assert.match(source,/varying vec3 worldPos/);assert.match(source,/worldPos=\(model\*vec4\(p,1\.0\)\)\.xyz/);assert.match(source,/smoothstep\(cutawayRadius-cutawaySoftness,cutawayRadius\+cutawaySoftness,d\)/);assert.match(source,/center:\[st\.x,st\.z\]/);assert.match(source,/radius:3\.7,softness:\.72/);assert.match(source,/draw\(terrainMesh,mul\(vp,I\(\)\),I\(\),\[\.25,\.43,\.34\],null,cutaway\)/);});
+
+test('PUPU-27 disables jumping for snake while retaining shared movement, camera, speed and size controls',()=>{const snake=load().characterCapabilities('snake');assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});assert.match(source,/characterCapabilities\(selectedCharacter\)\.jump\)\{if\(st\.underground/);assert.match(source,/jumpButton\.disabled=!enabled/);assert.match(source,/jumpButton\.setAttribute\('aria-disabled'/);assert.match(source,/speedValue\(st\.speedControl\)/);assert.match(source,/st\.rabbitScale=Number\(sizeSlider\.value\)\/100/);assert.match(source,/S\(st\.rabbitScale,st\.rabbitScale,st\.rabbitScale\)/);});
+
+test('PUPU-27 lets snake leave the cave through an opening without a jump impulse',()=>{assert.match(source,/!\['rabbit','snake'\]\.includes\(selectedCharacter\)/);assert.match(source,/st\.vy=selectedCharacter==='rabbit'\?2\.8:0/);assert.match(source,/Käärme nousi pinnalle aukon kautta/);});
+
+test('PUPU-28 preserves the snake as a full segmented 3D model without inherited scale collapse',async()=>{
+ const snake=await import('./games/astral-chase/snake-character.mjs'),strokes=snake.toLiitutauluSnakeStrokes(),parts=load().strokesToGameParts(strokes,1.55,2);
+ assert.ok(strokes.length>=14, 'snake rig must contain body, head and facial geometry');
+ assert.ok(parts.length>=14, 'snake conversion must preserve the articulated parts');
+ const extent=(p,axis)=>Math.sqrt(p.basis.reduce((sum,v,i)=>sum+(v[axis]*p.radii[i])**2,0));
+ const low=Math.min(...parts.map(p=>p.center[2]-extent(p,2))),high=Math.max(...parts.map(p=>p.center[2]+extent(p,2)));
+ assert.ok(high-low>=1.45&&high-low<=1.75, 'snake body length must be normalized on its longitudinal axis');
+ assert.ok(new Set(parts.map(p=>p.color)).size>=3, 'snake must retain head, scale and detail colors');
+ assert.ok(parts.every(p=>p.sourceStroke&&p.sourceId?.startsWith('astral-snake-01:')&&p.jointName&&p.basis.length===3));
+});
+
+test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated rig',async()=>{
+ const game=load(),snake=await import('./games/astral-chase/snake-character.mjs');
+ const full=game.strokesToGameParts(snake.toLiitutauluSnakeStrokes(),1.55,2);
+ const stale=[{center:[0,0,0],radii:[.5,.5,.5],basis:[[1,0,0],[0,1,0],[0,0,1]],color:'#398c58',sourceId:'astral-snake-01:root',jointName:'root'}];
+ assert.equal(game.isUsableSnakeParts(stale),false,'single green sphere must not be accepted as the snake');
+ assert.equal(game.isUsableSnakeParts(full),true,'generated articulated snake must pass validation');
 });

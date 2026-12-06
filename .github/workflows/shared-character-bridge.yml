@@ -1,0 +1,101 @@
+name: Astral shared character bridge tests
+on:
+  push:
+    branches:
+      - "integration/**"
+    paths:
+      - "games/astral-chase/shared-character-bridge.mjs"
+      - "games/astral-chase/shared-character-bridge.test.mjs"
+      - "games/astral-chase/cave-defense-ai.mjs"
+      - "games/astral-chase/cave-defense-ai.test.mjs"
+      - "games/astral-chase/dragon-character-package.mjs"
+      - "games/astral-chase/dragon-character-package.test.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.test.mjs"
+      - "games/astral-chase/actor-simulation.mjs"
+      - "games/astral-chase/actor-simulation.test.mjs"
+      - "games/astral-chase/shared-character-contract.mjs"
+      - "games/astral-chase/shared-object-catalog.mjs"
+      - "games/astral-chase/shared-object-catalog.test.mjs"
+      - "games/astral-chase/shared-object-registry.mjs"
+      - "games/astral-chase/shared-object-registry.test.mjs"
+      - "games/astral-chase/shared-character-contract.test.mjs"
+      - "games/astral-chase/pupu-shared-mesh-candidate.mjs"
+      - "games/astral-chase/pupu-shared-mesh-candidate.test.mjs"
+      - "games/astral-chase/pupu-shared-mesh-runtime.mjs"
+      - "games/astral-chase/pupu-shared-mesh-runtime.test.mjs"
+      - "games/astral-chase/fox-gallery-audit.mjs"
+      - "games/astral-chase/fox-gallery-audit.test.mjs"
+      - "games/astral-chase/fox-gallery-mesh.mjs"
+      - "games/astral-chase/fox-gallery-mesh.test.mjs"
+      - "games/astral-chase/fox-shared-character-adapter.mjs"
+      - "games/astral-chase/fox-shared-character-adapter.test.mjs"
+      - "games/astral-chase/fox-procedural-animation.mjs"
+      - "games/astral-chase/shared-character-animation-runtime.mjs"
+      - "games/astral-chase/shared-character-animation-runtime.test.mjs"
+      - "board-source/board/liitutaulu/d16zr-rabbit-character.js"
+      - "board-source/board/pupupeli/game.js"
+      - "board-source/board/pupupeli/index.html"
+      - "board-source/board/pupupeli/pupu-candidate-preview.html"
+      - "board-source/board/liitutaulu/index.html"
+      - "board-source/board/liitutaulu/dragon-character-export.js"
+      - "board-source/board/liitutaulu/dragon-joints.js"
+      - "board-source/board/liitutaulu/d17tc-character-handoff.js"
+      - "board-source/board/liitutaulu/02cz-3d.js"
+      - "board-source/asset-manifest.json"
+      - "board-source/verify.cjs"
+      - "experiments/PUPU-INTEGRATION01/publish.mjs"
+      - "experiments/PUPU-INTEGRATION01/build-qa.mjs"
+      - "experiments/PUPU-INTEGRATION01/dragon-publish-contract.test.mjs"
+      - ".github/workflows/shared-character-bridge.yml"
+  pull_request:
+    paths:
+      - "games/astral-chase/shared-character-bridge.mjs"
+      - "games/astral-chase/shared-character-bridge.test.mjs"
+      - "games/astral-chase/dragon-character-package.mjs"
+      - "games/astral-chase/dragon-character-package.test.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.test.mjs"
+      - "games/astral-chase/actor-simulation.mjs"
+      - "games/astral-chase/actor-simulation.test.mjs"
+      - "board-source/board/pupupeli/game.js"
+      - "board-source/board/pupupeli/index.html"
+      - "board-source/board/liitutaulu/index.html"
+      - "games/astral-chase/shared-character-contract.mjs"
+      - "games/astral-chase/shared-object-catalog.mjs"
+      - "games/astral-chase/shared-object-catalog.test.mjs"
+      - "games/astral-chase/pupu-shared-mesh-candidate.mjs"
+      - "games/astral-chase/pupu-shared-mesh-candidate.test.mjs"
+      - "games/astral-chase/pupu-shared-mesh-runtime.mjs"
+      - "games/astral-chase/pupu-shared-mesh-runtime.test.mjs"
+      - "games/astral-chase/fox-gallery-audit.mjs"
+      - "games/astral-chase/fox-gallery-audit.test.mjs"
+      - "games/astral-chase/fox-gallery-mesh.mjs"
+      - "games/astral-chase/fox-gallery-mesh.test.mjs"
+      - "games/astral-chase/fox-shared-character-adapter.mjs"
+      - "games/astral-chase/fox-shared-character-adapter.test.mjs"
+      - "board-source/board/liitutaulu/d16zr-rabbit-character.js"
+      - "board-source/board/liitutaulu/dragon-character-export.js"
+      - "board-source/board/liitutaulu/dragon-joints.js"
+      - "board-source/board/liitutaulu/d17tc-character-handoff.js"
+      - "board-source/board/liitutaulu/02cz-3d.js"
+      - "experiments/PUPU-INTEGRATION01/publish.mjs"
+      - "experiments/PUPU-INTEGRATION01/build-qa.mjs"
+      - "experiments/PUPU-INTEGRATION01/dragon-publish-contract.test.mjs"
+      - ".github/workflows/shared-character-bridge.yml"
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate shared character storage contract
+        run: node --test games/astral-chase/shared-character-bridge.test.mjs games/astral-chase/cave-defense-ai.test.mjs games/astral-chase/actor-simulation.test.mjs games/astral-chase/dragon-character-package.test.mjs games/astral-chase/dragon-mesh-renderer.test.mjs games/astral-chase/shared-character-contract.test.mjs games/astral-chase/shared-object-catalog.test.mjs games/astral-chase/shared-object-registry.test.mjs games/astral-chase/pupu-shared-mesh-candidate.test.mjs games/astral-chase/pupu-shared-mesh-runtime.test.mjs games/astral-chase/fox-gallery-audit.test.mjs games/astral-chase/fox-gallery-mesh.test.mjs games/astral-chase/fox-shared-character-adapter.test.mjs games/astral-chase/shared-character-animation-runtime.test.mjs experiments/PUPU-INTEGRATION01/dragon-publish-contract.test.mjs
+      - name: Syntax-check Liitutaulu and Pupupeli integration
+        run: node --check board-source/board/liitutaulu/dragon-character-export.js && node --check board-source/board/liitutaulu/dragon-joints.js && node --check board-source/board/liitutaulu/d17tc-character-handoff.js && node --check board-source/board/liitutaulu/02cz-3d.js && node --check board-source/board/liitutaulu/d16zr-rabbit-character.js && node --check board-source/board/pupupeli/game.js && node --check games/astral-chase/dragon-character-package.mjs && node --check games/astral-chase/dragon-mesh-renderer.mjs && node --check games/astral-chase/shared-object-catalog.mjs && node --check games/astral-chase/shared-object-registry.mjs && node --check games/astral-chase/pupu-shared-mesh-candidate.mjs && node --check games/astral-chase/pupu-shared-mesh-runtime.mjs && node --check games/astral-chase/fox-gallery-audit.mjs && node --check games/astral-chase/fox-gallery-mesh.mjs && node --check games/astral-chase/fox-shared-character-adapter.mjs && node --check games/astral-chase/fox-procedural-animation.mjs && node --check games/astral-chase/shared-character-animation-runtime.mjs && node --check experiments/PUPU-INTEGRATION01/publish.mjs && node --check experiments/PUPU-INTEGRATION01/build-qa.mjs
+      - name: Verify Liitutaulu asset manifest and local resources
+        run: cd board-source && node verify.cjs
+      - name: Build integrated Astral QA output (no deployment)
+        run: node experiments/PUPU-INTEGRATION01/build-qa.mjs

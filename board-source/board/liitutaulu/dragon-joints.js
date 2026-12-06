@@ -15,7 +15,7 @@
   const model='astral-dragon-d01';
   const instance=p=>p?.libraryModel===model && /^dragon-[a-f0-9-]{36}-/.test(p.sourceId)?p.sourceId.slice(0,43):null;
   const key=p=>p.sourceId.slice(44);
-  let definition;
+  let definition, sceneReader=null, selectedReader=null;
   function bindings(){
     if(definition)return definition;
     const template=new Map(window.AstralDragonParts(false).map(p=>[key(p),p]));
@@ -190,7 +190,8 @@
     if(!poses.length)return null;
     return {poses,changes:copies.flatMap((p,i)=>p.points===parts[i].points?[]:[{p:parts[i],points:p.points}])};
   }
-  function install({getScene,getSelected,remember,changed,attach,rotate,en,active,canvas,project,camera,orbit,preview}){
+  function install({getScene,getSelected,remember,changed,attach,rotate,en,active,canvas,project,camera,orbit,preview,insertParts}){
+    sceneReader=getScene;selectedReader=getSelected;
     const tr=(fi,eng)=>en?eng:fi;
     const bar=document.createElement('div');
     bar.id='dragon-pose-bar';bar.setAttribute('role','group');
@@ -451,5 +452,38 @@
       mode.value='free';opener=b;b.closest('#k055g-tools').append(bar);document.body.append(highlight,marker,handle);refresh();
     },true);
   }
-  window.AstralDragonJoints={bindings,instance,prepare,prepareFree,solveTip,install};
+  async function importPacket(packet){
+    try{
+      const module=await import('/games/astral-chase/dragon-character-package.mjs');
+      const validation=module.validateDragonCharacterPacket(packet);
+      if(!validation.ok)return {ok:false,errors:validation.errors};
+      if(typeof sceneReader!=='function'||typeof insertParts!=='function')return {ok:false,errors:['dragon-scene-not-ready']};
+      const scene=sceneReader();
+      if(!Array.isArray(scene))return {ok:false,errors:['dragon-scene-unavailable']};
+      const existing=[...new Set(scene.map(instance).filter(Boolean))];
+      if(existing.length)return {ok:false,errors:[existing.length>1?'select-one-dragon-instance':'dragon-already-on-board']};
+      const restored=module.toLiitutauluDragonParts(packet,crypto.randomUUID());
+      if(!restored.ok)return {ok:false,errors:restored.errors};
+      const rig={joints:new Map(restored.joints.map(joint=>[joint.id,{...joint}])),
+        owners:new Map(restored.owners.map(binding=>[binding.part.slice('astral-dragon-01:'.length),binding.joint]))};
+      const inserted=insertParts(restored.parts);
+      if(!inserted?.ok)return inserted||{ok:false,errors:['dragon-scene-insert-failed']};
+      definition=rig;
+      return {ok:true,existing:false,instance:inserted.instance,parts:restored.parts.length};
+    }catch(error){return {ok:false,errors:[error?.message||'dragon-import-failed']};}
+  }
+  function exportScene(){
+    if(typeof sceneReader!=='function')return {ok:false,errors:['dragon-scene-not-ready']};
+    const scene=sceneReader();
+    if(!Array.isArray(scene))return {ok:false,errors:['dragon-scene-unavailable']};
+    const ids=[...new Set(scene.map(instance).filter(Boolean))];
+    const selected=typeof selectedReader==='function'?selectedReader():null;
+    const target=instance(selected)||(ids.length===1?ids[0]:null);
+    if(!target)return {ok:false,errors:[ids.length?'select-one-dragon-instance':'dragon-not-in-scene']};
+    const parts=scene.filter(part=>instance(part)===target);
+    if(parts.length<50)return {ok:false,errors:['dragon-scene-incomplete']};
+    const copies=parts.map(part=>JSON.parse(JSON.stringify(part)));
+    return {ok:true,parts:copies,rig:bindings(),instance:target};
+  }
+  window.AstralDragonJoints={bindings,instance,prepare,prepareFree,solveTip,install,importPacket,exportScene};
 })();
