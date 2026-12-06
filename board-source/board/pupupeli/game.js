@@ -35,9 +35,18 @@ const mesh=d=>{const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.
    const saved=sharedPupuRuntime.readPupuRuntimePacket(globalThis.localStorage,sharedPupuContract.validateSharedCharacterPacket);
    if(saved.ok){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}
    else{
-    const body=window.AstralPupuBody03.build(),skeleton=window.AstralPupuSkeleton01.build();
-    const result=sharedPupuRuntime.buildPupuRuntimePacket({body,skeleton,textureMaterials:window.AstralPupuTexture07.materials(),furDetails:window.AstralPupuMaterials04.build({body}),jointControls:window.AstralPupuRig02.joints(),resolution:.07,sourceChecksum:'runtime:PUPU-01-07'},sharedPupuMeshApi);
-    packet=result.packet;sharedPupuSource='PUPU-01–07-lähdemalli';
+    const skeleton=window.AstralPupuSkeleton01.build(),savedRabbit=loadSharedCharacter('rabbit');
+    let body,textureMaterials,sourceChecksum;
+    if(savedRabbit?.ok&&savedRabbit.parts.length>=30){
+     body=sharedPupuRuntime.buildPupuBodyFromLibraryParts(savedRabbit.parts);
+     textureMaterials=sharedPupuRuntime.buildPupuTextureMaterialsFromLibraryParts(window.AstralPupuTexture07.materials(),savedRabbit.parts);
+     sourceChecksum='runtime:liitutaulu-rabbit-library';sharedPupuSource='Liitutaulun muokattu hahmokirjasto';
+    }else{
+     body=window.AstralPupuBody03.build();textureMaterials=window.AstralPupuTexture07.materials();
+     sourceChecksum='runtime:PUPU-01-07';sharedPupuSource='PUPU-01–07-lähdemalli';
+    }
+    const result=sharedPupuRuntime.buildPupuRuntimePacket({body,skeleton,textureMaterials,furDetails:window.AstralPupuMaterials04.build({body}),jointControls:window.AstralPupuRig02.joints(),resolution:.07,sourceChecksum},sharedPupuMeshApi);
+    packet=result.packet;
    }
    const next=sharedPupuRuntime.uploadPupuRuntimeMeshes(gl,packet);
    sharedPupuPacket=packet;sharedPupuMeshes=next;
