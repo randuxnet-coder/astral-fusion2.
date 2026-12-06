@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 const source='board-source/board/',out='dist/';
 const modules=['liitutaulu/pupu-skeleton01.js','liitutaulu/pupu-rig02.js','liitutaulu/pupu-body03.js','liitutaulu/pupu-animation01.js','liitutaulu/pupu-animation22.js','liitutaulu/pupu-underground23.js','liitutaulu/pupu-material04.js','liitutaulu/pupu-skin05.js','liitutaulu/pupu-skin06.js','liitutaulu/pupu-texture07.js','liitutaulu/d16zr-rabbit-character.js','liitutaulu/d16zs-fox-character.js','liitutaulu/d17sa-snake-character.js','liitutaulu/d17tb-character-textures.js','liitutaulu/d17tc-character-handoff.js','liitutaulu/dragon-joints.js','liitutaulu/dragon-character-export.js'];
@@ -12,6 +13,26 @@ for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.exist
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
 const animationTests=['games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs'];
 execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
+const reactorManifest=JSON.parse(fs.readFileSync('reactor-source/manifest.json','utf8'));
+const reactorParts=reactorManifest.chunks.map(chunk=>{
+ const data=fs.readFileSync(path.join('reactor-source',chunk.file));
+ const blobHash=crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+data.length+'\\0'),data])).digest('hex');
+ assert.equal(blobHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
+ assert.equal(data.length,chunk.size,'Reactor source chunk size mismatch: '+chunk.file);
+ return data;
+});
+const reactorSource=Buffer.concat(reactorParts);
+assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
+assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
+const reactorHtml=reactorSource.toString('utf8');
+const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\\s\\S]*?)<\\/script>/);
+assert.ok(reactorScript,'Original reactor renderer script missing');
+const reactorCheck='dist/qa-reactor-renderer-check.js';
+fs.writeFileSync(reactorCheck,reactorScript[1]);
+execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
+fs.unlinkSync(reactorCheck);
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();',\"setPose:pose=>\",\"get('astralEmbedded')==='PUPUPELI'\"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
+
 const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
 for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
 const previewHtml=fs.readFileSync(path.join(out,'pupupeli/pupu-candidate-preview.html'),'utf8');
