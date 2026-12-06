@@ -8,11 +8,19 @@ on:
       - "games/astral-chase/shared-character-bridge.test.mjs"
       - "games/astral-chase/cave-defense-ai.mjs"
       - "games/astral-chase/cave-defense-ai.test.mjs"
+      - "games/astral-chase/dragon-character-package.mjs"
+      - "games/astral-chase/dragon-character-package.test.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.test.mjs"
       - ".github/workflows/shared-character-bridge.yml"
   pull_request:
     paths:
       - "games/astral-chase/shared-character-bridge.mjs"
       - "games/astral-chase/shared-character-bridge.test.mjs"
+      - "games/astral-chase/dragon-character-package.mjs"
+      - "games/astral-chase/dragon-character-package.test.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.mjs"
+      - "games/astral-chase/dragon-mesh-renderer.test.mjs"
       - ".github/workflows/shared-character-bridge.yml"
 jobs:
   contract:
@@ -23,4 +31,4 @@ jobs:
         with:
           node-version: 22
       - name: Validate shared character storage contract
-        run: node --test games/astral-chase/shared-character-bridge.test.mjs games/astral-chase/cave-defense-ai.test.mjs
+        run: node --test games/astral-chase/shared-character-bridge.test.mjs games/astral-chase/cave-defense-ai.test.mjs games/astral-chase/dragon-character-package.test.mjs games/astral-chase/dragon-mesh-renderer.test.mjs
