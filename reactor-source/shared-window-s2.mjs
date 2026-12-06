@@ -54,9 +54,9 @@ export function installAstralSharedWindow(doc = document, win = window) {
   style.id = 'astral-shared-window-s2-style';
   style.textContent = `
     #cp209-service-window.astral-shared-window-hidden{display:none!important}
-    #cp209-service-window.astral-shared-window-floating{inset:auto!important;right:auto!important;bottom:auto!important;box-sizing:border-box!important;max-width:calc(100% - 12px)!important;max-height:calc(100% - 12px)!important;overflow:auto!important;overscroll-behavior:contain!important;resize:none!important;background:rgba(5,20,30,.16)!important}
+    #cp209-service-window.astral-shared-window-floating{inset:auto!important;right:auto!important;bottom:auto!important;box-sizing:border-box!important;max-width:calc(100% - 12px)!important;max-height:calc(100% - 12px)!important;overflow:auto!important;overscroll-behavior:contain!important;resize:none!important;padding-bottom:44px!important;background:rgba(5,20,30,.16)!important}
     #cp209-service-window.astral-shared-window-floating > :first-child{position:sticky;top:0;z-index:12010}
-    #cp209-service-window #astral-shared-window-grip{position:sticky;float:right;right:5px;bottom:5px;z-index:12020;width:34px;height:34px;min-width:34px;min-height:34px;border:1px solid #9de3d0;border-radius:8px;background:#145d59;color:#fff;font:700 18px system-ui;touch-action:none;pointer-events:auto;cursor:nwse-resize}
+    #cp209-service-window #astral-shared-window-grip{position:absolute;right:5px;bottom:5px;z-index:12020;width:34px;height:34px;min-width:34px;min-height:34px;border:1px solid #9de3d0;border-radius:8px;background:#145d59;color:#fff;font:700 18px system-ui;touch-action:none;pointer-events:auto;cursor:nwse-resize}
     #cp209-service-window #astral-shared-window-grip:focus-visible,#astral-shared-window-toggle:focus-visible{outline:3px solid #ffe39a;outline-offset:2px}
     #cp209-service-window.astral-shared-window-floating #astral-shared-window-grip{display:block}
     #astral-shared-window-toggle{position:absolute;right:9px;bottom:9px;z-index:12030;min-height:44px;max-width:calc(100% - 18px);padding:7px 12px;border:2px solid #a6e5d4;border-radius:10px;background:#145d59;color:#fff;font:700 13px system-ui;touch-action:manipulation;pointer-events:auto}
