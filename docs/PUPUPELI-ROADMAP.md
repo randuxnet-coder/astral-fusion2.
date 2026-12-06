@@ -594,3 +594,15 @@ Susi lisätään yhteiseen hahmogalleriaan neljäntenä nelijalkaisena hahmona. 
 - `wolf-character.test.mjs` sisältää rig-, materiaalikytkentä-, UV-/kolmioverkko- ja virheellisen lähdegeometrian testit.
 - **Avoinna:** testejä ei ole vielä ajettu tässä työvaiheessa; WebGL-piirtäjän kytkentä, yhteisen hahmorekisterin hyväksytty rekisteröinti, jatkuva anatominen pintaverkko sekä selain- ja laite-QA puuttuvat. Nykyinen osakohtainen ellipsoidipintojen muodostus on välivaihe, ei hyväksytty lopullinen anatominen pinta.
 - Tuotantoa ei muuteta. Susi pysyy kehityshaaran kokeellisena hahmona, kunnes kaikki sopimus-, renderöinti- ja visuaaliset tarkistukset on hyväksytty.
+
+
+## 1.3 Ihmissusi – CP-WOLF-02 (2026-12-06)
+
+Käyttäjän hyväksymä suunta: sudesta tehdään pystyasennossa liikkuva ihmissusi, jonka kasvojen tyyli ottaa viitteitä käyttäjän toimittamasta muotokuvasta. Kuvaa ei käytetä suoraan tekstuurina eikä siitä kopioida valokuvapintaa.
+
+- `wolf-rig.mjs`: lisätty valittava `form: "werewolf"` -rig. Se sisältää pystyn lantio–selkäranka–rintakehä–kaula–pää-ketjun, olkavarret, kyynärpäät, kyynärvarret, kädet, sormikynnet, reidet, polvet, kintereet, nilkat, jalat, varvaskynnet ja hännän.
+- Ihmissuden jalat käyttävät digitigrade-/kintere-rakennetta; hahmon kädet ja kynnet ovat erillisiä nivelhierarkian osia.
+- `wolf-character.mjs`: `buildWolfCharacter({form:"werewolf"})` palauttaa nimen `Astralin ihmissusi` ja humanoidisen rig-tyypin metatiedon. Nelijalkainen susimuoto säilyy erillisenä oletusmuotona.
+- `wolf-character.test.mjs`: lisätty testi pystyrungolle, nivelten vanhemmille, kintereille, kynsille ja muodon materiaalille.
+- **Testaus ei ole vielä ajettu.** WebGL-renderöinti, saumaton anatominen pintaverkko, galleriaan rekisteröinti sekä selain-/laite-QA ovat edelleen avoimia. Nykyinen ohjegeometriaan perustuva osakohtainen pintamuodostus ei vielä ole valmis ihmissuden lopullinen malli.
+- Tuotanto pysyy koskemattomana; CP-WOLF-02 on kehityshaaran toteutus.
