@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun jatkuva mesh-kandidaatti, lähdeanimaatioiden CPU-nivelmatriisit, animoitu esikatselu ja integroitu Liitutaulu–Pupupeli QA-koonti läpäisevät 50/50 testit sekä QA01b 145/145 resurssia; selain-/laitetestaus, tuotannon jaettu aloitussivu ja aktiivisen peliruntime-kytkentä vielä avoinna.**
+Tila: **Pupun yhteinen mesh on nyt kytketty Pupupelin varsinaiseen WebGL-renderöintipolkuun ja Liitutaulussa on mesh-paketin päivitys-/palautustoiminnot; 57/57 testiä sekä QA01b 145/145 resurssia läpäisty. Selain-/laitetestaus ja D16ZR:n käsin muokattujen osien mesh-siirto ovat avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -416,8 +416,9 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Vahvistettu:** GitHub Actions run **326**, commit 6768f0d5142d7cf62689b088fc5408f4e901533c: **50/50 testiä**, syntaksitarkistukset sekä QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
 - Tämä ei vielä ole koko Astral-julkaisukoonti. publish.mjs-koko skriptiä ei ajettu, koska se odottaa ensin tuotettua dist/index.html-aloitussivua. Jaetun aloitussivun oikea build-lähtö pitää selvittää ennen koko koonnin ajamista.
 - **Avoinna:** selain-/puhelinvisuaalinen tarkistus, koko projektin koonti, GPU-skinning ja Pupupelin aktiivisen hahmon runtime-kytkentä. Tuotantoa ei muutettu.
-- CP05h: integroitu Liitutaulu–Pupupeli QA-koonti on nyt ajettu CI:ssä QA01b-aloitussivulla. Se ei muuta oikeaa jaettua aloitussivua eikä julkaise.
-- **Seuraava CP05i:** avaa animoitu vertailusivu oikeassa selaimessa ja puhelimessa; tarkista nivelten anatominen liike, pinnan jatkuvuus ja suorituskyky ennen GPU-skinningin tai aktiivisen peliruntime-kytkennän hyväksymistä.
+- CP05h: integroitu Liitutaulu–Pupupeli QA-koonti läpäisi CI:n QA01b-aloitussivulla.
+- CP05i: yhteinen mesh-runtime on liitetty varsinaiseen Pupupelin renderöintiin CPU-skinningillä; Liitutaulun D16ZR-pupupaneeli voi julkaista validoidun PUPU-01–07 mesh-paketin, avata vertailun ja palauttaa edellisen paketin. Pupupeli vastaanottaa tallennetun paketin storage-tapahtumalla. Vanha pelimalli säilyy varareittinä.
+- **Seuraava CP05j:** testaa varsinainen renderöinti selaimessa ja puhelimessa; tarkista bind-/kävely-/kaivautumisasennot, pinnan saumattomuus ja mobiilisuorituskyky. Yhdistä tämän jälkeen D16ZR:n käsin muokatut osat uuteen mesh-pakettiin ennen kuin siirrytään ketun ja käärmeen migraatioon.
 
 
 ### CP05h – integroitu Liitutaulu–Pupupeli QA-koonti – 2026-12-06
@@ -428,3 +429,16 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Vahvistettu:** GitHub Actions run **339**, commit e79a9602664955de4d10ffac6d325e1f52cb22ed: **50/50 testiä**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua. Integroitu koonti tulosti PUPU-INTEGRATION01 PASS ja PUPU_INTEGRATED_QA_BUILD_PASS.
 - **Avoinna:** selain-/puhelinvisuaalinen hyväksyntä, tekstuurikuvien näytteistys, GPU-skinning Pupupelin pelirenderöijässä ja aktiivisen Pupun runtime-vaihto. Nykyistä aktiivista hahmoa, tallennuksia, tuotannon aloitussivua tai tuotantoa ei muutettu.
 - **Seuraava CP05i:** visuaalinen selain-/puhelintarkistus ennen GPU-skinningin ja aktiivisen peliruntime-kytkennän toteutusta.
+
+
+### CP05i – yhteinen mesh varsinaisissa Liitutaulun ja Pupupelin versioissa – 2026-12-06
+
+- Liitutaulun pupun hahmokirjastoon lisätty toiminto rakentaa ja tallentaa yhteinen mesh-paketti PUPU-01/02/03/04/07-lähteistä. Tallennus tarkistetaan sopimusta vasten ja lukemalla takaisin; edellinen paketti jää palautusavaimeen.
+- Liitutaulun paneelissa on nyt myös mesh-vertailun avaus sekä edellisen paketin palautus.
+- Pupupelin varsinaiseen game.js-renderöintiin lisätty yhteisen mesh-paketin lataus ja WebGL-piirto. Peli käyttää validoitua Liitutaulun tallennusta tai rakentaa PUPU-01–07-varapaketin. Virhetilanteessa vanha ellipsoidimalli jää käyttöön.
+- PUPU-ANIM-01/22:n animaatiokanavat muuntuvat yhteisiksi nivelmatriiseiksi; CPU-skinning päivittää mesh-puskureita noin 30 Hz:n enimmäistaajuudella. Pelin ohjaus ja kamerakäyttäytyminen jätettiin ennalleen.
+- Liitutaulun tallennus- ja Pupupelin storage-kuuntelupolku mahdollistaa saman alkuperän välilehtien välisen mesh-version päivityksen. Paketti on localStorage-pohjainen, joten synkronointi ei ulotu eri selaimiin tai laitteisiin.
+- **Vahvistettu:** GitHub Actions run **374** (push) ja **375** (pull request), commit `d2edd429667bed6405ab2c542554bfc61455c359`: **57/57 testiä**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua. Integroitu QA-koonti läpäisi.
+- **Avoinna:** selain-/puhelinvisuaalinen QA, mobiilin ruudunpäivitys, pinnan saumattomuus sekä D16ZR:n erikseen käsin muokattujen osien siirto uuteen mesh-pakettiin. UV-kuvatekstuurien näytteistys ei ole vielä käytössä.
+- Tuotantoa, aktiivisia tallennuksia tai jaettua aloitussivua ei muutettu; Vercel-julkaisua ei tehty.
+- **Seuraava CP05j:** selain-/puhelintestaus, D16ZR-osamuutosten turvallinen mesh-siirto ja hyväksynnän jälkeen ketun ja käärmeen jatkuvan mesh-verkon migraatio.
