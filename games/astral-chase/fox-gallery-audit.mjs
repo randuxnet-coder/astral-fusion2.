@@ -1,6 +1,5 @@
-// CP06d-A: strict source audit for the existing editable Fox library packet.
-// The audit intentionally refuses gallery registration until the source has
-// real triangle faces; XYZ guide rings/edges alone are not a renderable mesh.
+// CP06d: strict source and generated-surface audit for the editable Fox library.
+// Editable XYZ guide rings remain intact alongside the generated triangle surface.
 import { buildFoxCharacter, FOX_LIBRARY_KEY, toLiitutauluFoxStrokes } from "./fox-character.mjs";
 
 const MATERIAL_IDS = new Set(["fox-fur","fox-cream","fox-white","fox-dark","fox-pink","fox-black"]);
@@ -67,7 +66,11 @@ export function auditFoxGallerySourcePacket(packet) {
           edge.some(index => !Number.isInteger(index) || index < 0 || index >= (part.points?.length || 0)))) {
       errors.push("part-edges-invalid");
     } else edgeCount += part.edges.length;
-    if (Array.isArray(part.triangles) && part.triangles.length) triangleParts += 1;
+    const vertices = part.surfaceVertices;
+    const faces = part.triangles;
+    const surfaceOk = Array.isArray(vertices) && vertices.length >= 100 && vertices.every(point => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite)) && Array.isArray(faces) && faces.length >= 100 && faces.every(face => Array.isArray(face) && face.length === 3 && face.every(index => Number.isInteger(index) && index >= 0 && index < vertices.length) && new Set(face).size === 3) && Array.isArray(part.normals) && part.normals.length === vertices.length && part.normals.every(normal => Array.isArray(normal) && normal.length === 3 && normal.every(Number.isFinite)) && Array.isArray(part.uvs) && part.uvs.length === vertices.length && part.uvs.every(uv => Array.isArray(uv) && uv.length === 2 && uv.every(Number.isFinite));
+    if (surfaceOk) triangleParts += 1;
+    else if (part.triangles != null || part.surfaceVertices != null) errors.push("surface-mesh-invalid");
   }
   const structuralOk = errors.length === 0;
   const registrationReady = structuralOk && triangleParts === strokes.length;
@@ -75,8 +78,8 @@ export function auditFoxGallerySourcePacket(packet) {
     ok: structuralOk,
     registrationReady,
     errors,
-    sourceRepresentation: registrationReady ? "triangle-mesh-parts" : "editable-ellipsoid-strokes",
-    reason: !structuralOk ? "source-packet-invalid" : !registrationReady ? "triangle-mesh-not-yet-generated" : null,
+    sourceRepresentation: registrationReady ? "triangle-mesh-parts-with-editable-source" : "editable-xyz-guide-rings",
+    reason: !structuralOk ? "source-packet-invalid" : !registrationReady ? "triangle-mesh-not-yet-generated-or-invalid" : null,
     parts: strokes.length,
     rigJoints: rig.length,
     boundJoints: jointNames.size,
