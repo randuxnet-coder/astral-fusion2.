@@ -34,6 +34,7 @@ assert.ok(panel.includes("Apply to same material")&&panel.includes("Käytä sama
 assert.ok(panel.includes("saveSelected"),"texture changes must be saved through the character's own library bridge");
 assert.ok(panel.includes("result?.ok!==true"),"the workshop must not report success when the character bridge did not confirm a save");
 assert.ok(panel.includes("save-readback-count")&&panel.includes("save-readback-part"),"the workshop must read the character library back and verify each saved part");
+assert.ok(panel.includes("save-readback-geometry")&&panel.includes("copy.jointName!==part.jointName")&&panel.includes("JSON.stringify(copy.points)!==JSON.stringify(part.points)"),"joint hierarchy and real XYZ geometry must survive save and readback");
 assert.ok(panel.includes("astral.character.library.rabbit.v1")&&panel.includes("astral.character.library.fox.v1")&&panel.includes("astral.character.library.snake.v1"),"readback verification must target three independent character libraries");
 assert.ok(panel.includes("JSON.stringify(copy.texture??null)")&&panel.includes("copy.material!==part.material"),"texture and material layers must survive the save round-trip unchanged");
 assert.ok(panel.includes("b.actorGeometry?.(e.id)")&&panel.includes("save(modelKind(e.geometry),e.id,expected)"),"the saved geometry must be verified against the selected character instance");
