@@ -52,7 +52,9 @@ test("GPU upload and CPU skin updates preserve topology and dispose buffers",()=
   });
   assert.equal(updated,3);
   assert.equal(gl.uploads.length,3);
-  assert.equal(gl.uploads[1].usage,gl.DYNAMIC_DRAW);
+  assert.equal(gl.uploads[0].usage,gl.DYNAMIC_DRAW);
+  assert.equal(gl.uploads[1].usage,gl.STATIC_DRAW);
+  assert.equal(gl.uploads[2].usage,gl.DYNAMIC_DRAW);
   disposePupuRuntimeMeshes(meshes);
   assert.equal(gl.deleted.length,2);
 });
