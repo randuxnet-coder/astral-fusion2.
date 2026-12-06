@@ -63,7 +63,8 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  const files=[
   "board-source/board/liitutaulu/pupu-skeleton01.js",
   "board-source/board/liitutaulu/pupu-body03.js",
-  "board-source/board/liitutaulu/pupu-texture07.js"
+  "board-source/board/liitutaulu/pupu-texture07.js",
+  "board-source/board/liitutaulu/pupu-material04.js"
  ];
  const window={};
  const document={documentElement:{lang:"fi"},readyState:"loading",getElementById:()=>null,addEventListener:()=>{}};
@@ -73,12 +74,16 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  const body=window.AstralPupuBody03.build();
  const skeleton=window.AstralPupuSkeleton01.build();
  const materials=window.AstralPupuTexture07.materials();
+ const furDetails=window.AstralPupuMaterials04.build({body});
  const checksum=createHash("sha256").update(before.join("\n")).digest("hex");
- const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:materials,resolution:.065,sourceChecksum:"sha256:"+checksum});
+ const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:materials,furDetails,resolution:.07,sourceChecksum:"sha256:"+checksum});
  console.log("PUPU_CANDIDATE_STATS "+JSON.stringify(result.validation));
  assert.equal(result.validation.ok,true);
  assert.equal(result.validation.sourceParts,body.surfaceParts.length);
  assert.ok(result.validation.whiskersIncluded);
+ assert.equal(result.validation.furStrands,furDetails.strands);
+ assert.ok(result.validation.furStrands>0);
+ assert.ok(result.packet.meshParts.some(part=>part.id.startsWith("pupu-fur-strands-")));
  assert.ok(result.validation.detailParts>0);
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-paw"));
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-eye"));
