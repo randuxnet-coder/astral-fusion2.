@@ -46,6 +46,31 @@ Lohikäärmeen nykyinen kolmioverkko toimii vertailu- ja säilytettävänä läh
 
 Tämä yhteinen työjärjestys ohittaa tämän dokumentin myöhemmissä kohdissa olevat aiemmat vaihejärjestykset siltä osin kuin ne ovat ristiriidassa sen kanssa. Vanhoja toteutusmerkintöjä ei poisteta: ne ovat kehityshistoriaa, eivät todiste siitä, että uudet integraatiovaiheet olisivat valmiit.
 
+## 1.1 Foundation Checkpoint 01 – lähdekoodiauditoinnin tulos (2026-12-06)
+
+Auditoinnin yksityiskohtainen raportti: [ASTRAL-CHARACTER-FOUNDATION-CP01.md](./ASTRAL-CHARACTER-FOUNDATION-CP01.md).
+
+- **Pupu:** anatominen XYZ-luuranko ja nivelposeeraus löytyvät (PUPU-01/02). PUPU-03:n vartalo koostuu kuitenkin erillisistä pallomaisista/ellipsoidimaisista pintakappaleista. PUPU-05 tarjoaa jäykän osasidonnan esikatselun ja PUPU-06 pehmeän nivelalueen pistepainotuksen esikatselun; kumpikaan ei vielä ole yleinen reaaliaikainen GPU-skinning-putki.
+- **Kettu:** hierarkkinen nelijalkainen rig, liike, korvat, raajat ja häntä ovat olemassa. Liitutaulun geometria muodostetaan ellipsoidien rengasviivoista; jatkuva anatominen kolmioverkko ja yleinen painotettu deformaatio puuttuvat.
+- **Käärme:** kymmenen selkärankasegmentin rig ja luikertelun liike ovat olemassa. Geometria on edelleen erillisten segmenttien sarja, ei jatkuva taipuva pintaverkko.
+- **Lohikäärme:** moniosainen kolmioverkkolähdemalli, nivelhierarkia, osien sidokset, vientipaketti ja WebGL-piirtäjä löytyvät kehityshaarasta. Sen sidonta ei vielä ole kaikkien hahmojen yhteinen kärkipainotettu deformaatiorajapinta.
+- **Tekstuurit:** pupun UV-koordinaattien metatietoa tuotetaan, mutta nykyinen piirturi on dokumentoitu kärkipisteväripohjaiseksi ilman UV-kuvatekstuurien näytteenottoa. Turkkisäikeet ovat erillistä geometriaa.
+- **Handoff:** `d17tc-character-handoff.js` sallii vain pupun, ketun ja käärmeen; lohikäärme puuttuu.
+- **Julkaisupolku:** `experiments/PUPU-INTEGRATION01/publish.mjs` ei kopioi lohikäärmeen paketti- ja mesh-renderöintimoduuleja eikä Liitutaulun vienti-/nivelmoduuleja. Build-polku on korjattava ja tarkistettava rakennetuista tiedostoista.
+- **Versiointi:** hahmoilla on erillisiä skeemoja ja paikallisia tallennusavaimia. Yhteinen hyväksytyn version manifesti, joka sitoo geometrian, rigin, materiaalit ja tekstuurit atomiseksi paketiksi, puuttuu.
+
+Auditointi perustuu kehityshaaran lähdekoodiin. Se ei ole selain- tai laitetesti eikä vahvista näkyvää lopputulosta.
+
+### Seuraava toteutusjärjestys auditoinnin perusteella
+
+1. **CP02:** korjaa lohikäärmeen julkaisuassetit ja Liitutaulun resurssipolku; lisää rakennettujen moduulien polku- ja latauskelpoisuustarkistukset.
+2. **CP03:** lisää lohikäärmeen turvallinen muokkaussiirto; tuo olemassa oleva tallennettu malli ja estä oletusmallilla ylikirjoitus.
+3. **CP04:** määrittele yhteinen rig-/mesh-sopimus, bind pose, vertex weights, deformaatio, UV-/materiaalitiedot ja animaatiosidonnat.
+4. **CP05:** viimeistele pupun luuranko ja tee ensimmäinen jatkuva anatominen kolmioverkkopinta.
+5. **CP06:** siirrä kettu ja käärme samaan pintaverkko- ja deformaatiorajapintaan.
+6. **CP07:** sovita lohikäärmeen nykyinen lähdemalli yhteiseen sopimukseen ilman geometrian uudelleenrakennusta.
+7. **CP08:** testaa itsenäiset buildit, edestakainen mallinsiirto, versiointi, palautus, materiaalit, tekstuurit ja animaatiot selaimessa sekä käyttäjän laitteella.
+
 ## 2. Pupupelin ohjausjärjestelmän tavoite ja rajaus
 
 Rakennetaan yksi hahmoista riippumaton ohjausjärjestelmä, jota nykyiset ja tulevat hahmot käyttävät. Ohjausjärjestelmä käsittelee käyttäjän aikomuksen; hahmon kykykuvaus ja liikkumissovitin ratkaisevat, miten komento toteutetaan.
