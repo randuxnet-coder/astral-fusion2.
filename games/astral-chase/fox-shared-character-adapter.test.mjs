@@ -13,9 +13,27 @@ test("adapts the canonical Fox source into a validated shared mesh and rig packe
   assert.equal(result.packet.meshParts.length,source.strokes.length);
   assert.ok(result.packet.rig.joints.length>40);
   assert.equal(result.packet.materials.length,6);
-  assert.equal(result.packet.animationBindings.length,0);
-  assert.equal(result.animationReady,false);
-  assert.equal(result.packet.animationMetadata.status,"not-bound");
+  assert.ok(result.packet.animationBindings.length>0);
+  assert.equal(result.animationReady,true);
+  assert.equal(result.animationDataReady,true);
+  assert.equal(result.runtimeAnimationReady,false);
+  assert.equal(result.packet.animationMetadata.status,"procedural-sampled");
+  assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-walk"));
+  assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-run"));
+  assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-jump"));
+  assert.ok(result.packet.animationClips.some(clip=>clip.id==="fox-eat"));
+  for(const clip of result.packet.animationClips){
+    assert.ok(clip.keyframes.length>=1);
+    for(const frame of clip.keyframes){
+      assert.equal(frame.joints.length,result.packet.rig.joints.length);
+      for(const pose of frame.joints){
+        assert.equal(pose.translation.length,3);
+        assert.equal(pose.rotation.length,4);
+        assert.ok(Math.abs(Math.hypot(...pose.rotation)-1)<1e-4);
+        assert.equal(pose.scale.length,3);
+      }
+    }
+  }
   assert.equal(result.packet.editableSource.parts.length,source.strokes.length);
   assert.equal(result.bindPoseReady,true);
   for(const joint of result.packet.rig.joints){
