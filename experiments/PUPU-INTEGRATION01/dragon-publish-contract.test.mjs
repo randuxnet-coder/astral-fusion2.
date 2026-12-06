@@ -7,6 +7,7 @@ const build = read('experiments/PUPU-INTEGRATION01/publish.mjs');
 const board = read('board-source/board/liitutaulu/index.html');
 const game = read('board-source/board/pupupeli/game.js');
 const gameHtml = read('board-source/board/pupupeli/index.html');
+const previewHtml = read('board-source/board/pupupeli/pupu-candidate-preview.html');
 const joints = read('board-source/board/liitutaulu/dragon-joints.js');
 const handoff = read('board-source/board/liitutaulu/d17tc-character-handoff.js');
 const editor = read('board-source/board/liitutaulu/02cz-3d.js');
@@ -39,6 +40,12 @@ test('Pupupeli declares a dragon choice and consumes the native mesh package', (
   assert.match(game, /createDragonMeshBuffers/);
 });
 
+
+test('Pupu candidate preview is included in the independent build', () => {
+  assert.ok(build.includes('\'pupupeli/pupu-candidate-preview.html\''));
+  assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
+  assert.match(previewHtml, /Nykyinen Pupu/);
+});
 
 test('shared character contract is included in the independent build', () => {
   assert.ok(build.includes('\'games/astral-chase/shared-character-contract.mjs\''));
