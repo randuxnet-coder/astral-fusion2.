@@ -53,6 +53,7 @@ on:
       - "board-source/board/liitutaulu/d17tc-character-handoff.js"
       - "board-source/board/liitutaulu/02cz-3d.js"
       - "experiments/PUPU-INTEGRATION01/publish.mjs"
+      - "experiments/PUPU-INTEGRATION01/build-qa.mjs"
       - "experiments/PUPU-INTEGRATION01/dragon-publish-contract.test.mjs"
       - ".github/workflows/shared-character-bridge.yml"
 jobs:
