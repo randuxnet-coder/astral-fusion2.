@@ -606,3 +606,17 @@ Käyttäjän hyväksymä suunta: sudesta tehdään pystyasennossa liikkuva ihmis
 - `wolf-character.test.mjs`: lisätty testi pystyrungolle, nivelten vanhemmille, kintereille, kynsille ja muodon materiaalille.
 - **Testaus ei ole vielä ajettu.** WebGL-renderöinti, saumaton anatominen pintaverkko, galleriaan rekisteröinti sekä selain-/laite-QA ovat edelleen avoimia. Nykyinen ohjegeometriaan perustuva osakohtainen pintamuodostus ei vielä ole valmis ihmissuden lopullinen malli.
 - Tuotanto pysyy koskemattomana; CP-WOLF-02 on kehityshaaran toteutus.
+
+
+## 1.4 Taikuri-ihmissusi Pupupelin hahmoksi – CP-WM-01 (2026-12-06)
+
+Yhdistetty hahmo lisättiin Pupupelin kehityshaaraan uutena valittavana hahmona. Taikurin lähtökohtana käytetään Liitutaulun olemassa olevaa D16V/D16ZB-hahmodesignia; ihmissuden pohjana käytetään CP-WOLF-02:n pystyrunkoista digitigrade-rigiä.
+
+- Uusi lähde: `games/astral-chase/werewolf-magician-character.mjs`.
+- Yhdistää ihmissuden pään, leukaturkin, kädet, kynnet, digitigrade-jalat ja hännän taikurin kaapuun, viittaan, hattuun, kultakoristeisiin sekä oikeaan käteen sidottuun taikasauvaan ja valopalloon.
+- Lisää oman hahmotunnisteen `astral-werewolf-magician`, oman materiaalijoukon ja Pupupelin living-character-descriptorin.
+- Hahmogallerian rekisteröinti luo vain `candidate)-version. Se ei hyväksy tai aktivoi mallia automaattisesti.
+- Pupupelin `index.html) sisältää uuden Taikuri-ihmissusi-valinnan. `game.js) lataa hahmon omasta moduulista, muuntaa sen nykyiseen pelin osapohjaiseen piirtoformaattiin ja lisää liikkumis-/hyppykyvyt. `actor-simulation.mjs) sisältää sille oman pelaajatilan.
+- Testit: `werewolf-magician-character.test.mjs` tarkistaa rungon, lisäosien nivelvanhemmat, materiaalit, pelihahmodescriptorin ja ehdokasrekisteröinnin.
+- **Avoinna:** testejä ei ole ajettu tässä työvaiheessa eikä selain-/puhelin-QA:ta ole tehty. Nykyinen Pupupelin piirtopolku muuntaa ohjegeometrian ellipsoidiosiksi; tämä ei vielä ole yhtenäinen anatominen ihmissusi-/kaapukolmioverkko eikä vahvista lopullista ulkonäköä. Liitutaulun suora muokkaushandoff tälle uudelle yhdistelmälle ei ole vielä kytketty.
+- Tuotantoa ei muuteta. Hahmo on kehityshaaran valintapolussa, mutta sitä ei merkitä tuotannossa julkaistuksi tai hyväksytyksi.
