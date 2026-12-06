@@ -1,0 +1,30 @@
+name: Astral shared window S2
+on:
+  push:
+    branches:
+      - feature/astral-shared-window-s2
+    paths:
+      - 'games/astral-chase/astral-window-core.mjs'
+      - 'reactor-source/shared-window-s2.mjs'
+      - 'reactor-source/shared-window-s2.test.mjs'
+      - 'reactor-source/patch.cjs'
+      - '.github/workflows/astral-shared-window-s2.yml'
+  pull_request:
+    paths:
+      - 'games/astral-chase/astral-window-core.mjs'
+      - 'reactor-source/shared-window-s2.mjs'
+      - 'reactor-source/shared-window-s2.test.mjs'
+      - 'reactor-source/patch.cjs'
+      - '.github/workflows/astral-shared-window-s2.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check games/astral-chase/astral-window-core.mjs
+      - run: node --check reactor-source/shared-window-s2.mjs
+      - run: node --check reactor-source/patch.cjs
+      - run: node --test games/astral-chase/astral-window-core.test.mjs reactor-source/shared-window-s2.test.mjs
