@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
+fs.rmSync('board-source/dist', { recursive: true, force: true });
 execFileSync(process.execPath, ['verify.cjs'], { cwd: 'board-source', stdio: 'inherit' });
 fs.rmSync('dist', { recursive: true, force: true });
 fs.cpSync('board-source/dist', 'dist', { recursive: true });
