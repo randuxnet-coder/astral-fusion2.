@@ -24,6 +24,9 @@ const coreEnd='function energyClosureAudit';const core=before.slice(0,before.ind
 const online=patchHtml(original);
 check('shared animation scene API uses original reactor renderer',online.html.includes('AstralSharedAnimationSceneV1')&&online.html.includes('drawSharedAnimationFrames()')&&online.html.includes("renderer:'original-reactor-webgl'"));
 check('Pupupeli embedded mode retains the original reactor canvas',online.html.includes("get('astralEmbedded')==='PUPUPELI'")&&online.html.includes('nativeCanvas:canvas?.id'));
+check('shared scene pass supports terrain and multiple characters',online.html.includes('sharedAnimationBuffers=new Map()')&&online.html.includes('sharedAnimationBuffers.set(frame.characterId,next)')&&online.html.includes('sharedAnimationBuffers.values()'));
+check('Pupupeli can drive the original camera without a second camera',online.html.includes('setPose:pose=>')&&online.html.includes('setViewPreset:preset=>'));
+
 
 const ctx={console,localStorage:{getItem:()=>null,setItem:()=>{}},sessionStorage:{getItem:()=>null,setItem:()=>{}},window:{},document:{getElementById:()=>null},location:{search:'',hash:''},URLSearchParams};vm.createContext(ctx);
 const probes=vm.runInContext(online.core+helper+String.raw`
