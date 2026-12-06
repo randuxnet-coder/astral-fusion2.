@@ -49,9 +49,10 @@ export function createDragonCharacterPacket(nativeParts, rig) {
     id: spec.id, parent: spec.parent ?? null, axis: clone(spec.axis),
     offset: clone(spec.offset), limit: spec.limit
   }));
-  const owners = [...rig.owners.entries()].map(([partKey, jointId]) => ({
-    part: `astral-dragon-01:${partKey}`, joint: jointId ?? null
-  }));
+  const stablePartByKey = new Map(nativeParts.map(part => [part.sourceId.slice(44), idMap.get(part.sourceId)]));
+  const owners = [...rig.owners.entries()]
+    .filter(([partKey]) => stablePartByKey.has(partKey))
+    .map(([partKey, jointId]) => ({ part: stablePartByKey.get(partKey), joint: jointId ?? null }));
   const jointParents = new Map(joints.map(joint => [joint.id, joint.parent]));
   const ownerByPart = new Map(owners.map(binding => [binding.part, binding.joint]));
   const parts = nativeParts.map(part => {
