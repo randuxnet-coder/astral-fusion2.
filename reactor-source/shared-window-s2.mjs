@@ -176,7 +176,7 @@ export function installAstralSharedWindow(doc = document, win = window) {
   grip.addEventListener('pointerup', endResize);
   grip.addEventListener('pointercancel', endResize);
 
-  win.addEventListener('astral-cp209-service-state', () => { if (!userHidden) sync(); else { toggle.hidden = !isOccupied(activeStatus()); } });
+  win.addEventListener('astral-cp209-service-state', sync);
   win.addEventListener('resize', () => {
     if (!panel.classList.contains('astral-shared-window-hidden') && panel.classList.contains('astral-shared-window-floating')) {
       const next = applyRect(state.rect); state = { ...state, rect: next }; persist();
