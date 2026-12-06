@@ -32,6 +32,8 @@ async function sourceStrokes(){
 async function addRabbit(){
  if(!await ensureActive())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
+ const existing=bridge.entities?.()?.find(e=>e.name==='Astralin pupu');
+ if(existing?.id){currentActorId=existing.id;bridge.selectActor?.(existing.id);refreshParts();note('Tallennettu pupu valittiin jo avoimelta 3D-työpöydältä.','Saved rabbit selected on the existing 3D desk.');return{ok:true,id:existing.id,existing:true}}
  try{
   const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
   const inserted=bridge.insertCharacter(parts,'Astralin pupu');if(!inserted?.id)throw Error('insert');
