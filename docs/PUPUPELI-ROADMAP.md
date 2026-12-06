@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun yhteinen mesh ja D16ZR:n muokattu geometria on kytketty kehitysversion Pupupeli-renderöintiin (CP05j: 59/59 CI-testiä). CP06a:n yhteisen 3D-oliogallerian luokkamalli läpäisi 66/66 CI-testiä (run 408/409) ja integroitu QA-koonti läpäisi. Selain-/laitetestaus on edelleen avoinna.**
+Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-C: Ketun Liitutaulu-lähteestä voidaan muodostaa yhteisen hahmosopimuksen ehdokaspaketti; rig-/animaatio- ja saumattoman anatomisen pinnan hyväksyntä on avoinna. Selain-/laitetestaus on edelleen avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -490,3 +490,13 @@ Jokainen tarkastuspiste pidetään pienenä. Ehdokas ei korvaa hyväksyttyä mal
 ## Kaikkia hahmoja ja objekteja koskeva yhteinen hyväksymisehto (2026-12-06)
 
 Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometria ja sen tunnisteet, mutta yhteiseen galleriaan ei hyväksytä pelkkää piste-/rengas-/ellipsoidiesitystä: tarvitaan validoitu kolmioitu pintaverkko, normaalit, UV:t ja materiaaliviitteet. Hahmoilta tarkistetaan lisäksi rig, nivelhierarkia, painotukset ja animaatiosidokset. Ajoneuvoilta, kiinteiltä objekteilta ja ympäristöiltä tarkistetaan niiden omat liike-, fysiikka- ja rakennemäärittelyt ilman tarpeetonta biologista rig-vaatimusta. Jokainen malli käsitellään erillisenä tarkastuspisteenä; automaattitestit, visuaalinen laite-QA ja hyväksyntä ovat erillisiä. Muunnos ei saa hävittää Liitutaulussa tehtyjä muutoksia eikä ehdokas korvata hyväksyttyä versiota automaattisesti.
+
+
+### CP06d-C – Kettu yhteisen hahmosopimuksen sovitin – 2026-12-06
+
+- Lisätty `games/astral-chase/fox-shared-character-adapter.mjs`. Sovitin ottaa syötteeksi Liitutaulun tallennetun Kettu-kirjaston, muodostaa pintaverkot uudelleen tallennetuista XYZ-pisteistä ja tuottaa yhteisen hahmosopimuksen mukaisen paketin.
+- Muokattava lähdegeometria säilyy paketissa osatunnisteineen, pisteineen, reunoineen, nivel-/vanhempisidoksineen ja materiaaleineen. Runtime-meshissä on kolmioindeksit, normaalit, UV:t ja normalisoidut 1–2 nivelpainotusta verteksiä kohti.
+- Mukana on yli 40 nivelen hierarkia ja lähdeversion tarkiste. Testi varmistaa, että Liitutaulun XYZ-muutos siirtyy uuden mesh-paketin koordinaatteihin.
+- **Ei vielä hyväksytty:** adapterin bind-asennot ovat osakeskipisteisiin perustuva ensimmäinen siirtomalli, eivät lopullinen nivelkiertojen bind-ratkaisu. Ketun nykyiset liikkeet ovat proseduraalisia eikä yhteisiä animaatiokanavia ole vielä sidottu (`animationReady:false`). Osapinnat eivät muodosta yhtä saumattoman jatkuvaa anatomista pintaa.
+- Uusi sovitin ja testit lisätty itsenäiseen QA-koontiin sekä CI:n testaus- ja syntaksitarkistuksiin. Ehdokasta ei rekisteröidä eikä aktivoida vielä. Tuotantoa ei muuteta.
+- Seuraava vaihe CP06d-D: ratkaise todellisten bind-asentojen, nivelkiertojen ja animaatiokanavien muunnos; arvioi jatkuvan anatomisen pinnan rakentaminen ennen rekisteröintiporttia.
