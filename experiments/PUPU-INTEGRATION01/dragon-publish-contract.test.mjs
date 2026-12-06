@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const read = file => fs.readFileSync(file, 'utf8');
@@ -58,6 +60,46 @@ test('Pupu candidate preview is included in the independent build', () => {
   const moduleSource = previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
   assert.ok(moduleSource, 'preview module missing');
   execFileSync(process.execPath, ['--check', '--input-type=module'], { input: moduleSource[1], stdio: 'pipe' });
+});
+
+test('animated Pupu preview dependencies form a clean independent output', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'astral-pupu-preview-'));
+  const boardFiles = [
+    'liitutaulu/pupu-skeleton01.js',
+    'liitutaulu/pupu-rig02.js',
+    'liitutaulu/pupu-animation01.js',
+    'liitutaulu/pupu-animation22.js',
+    'liitutaulu/pupu-body03.js',
+    'liitutaulu/pupu-texture07.js',
+    'liitutaulu/pupu-material04.js',
+    'pupupeli/pupu-candidate-preview.html'
+  ];
+  const sharedFiles = [
+    'games/astral-chase/pupu-shared-mesh-candidate.mjs',
+    'games/astral-chase/shared-character-contract.mjs'
+  ];
+  const copy = (from, relative) => {
+    const target = path.join(root, relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(from, target);
+    assert.ok(fs.statSync(target).size > 100, 'empty built asset: ' + relative);
+  };
+  try {
+    for (const relative of boardFiles) copy(path.join('board-source/board', relative), relative);
+    for (const relative of sharedFiles) copy(relative, relative);
+    const builtPreview = read(path.join(root, 'pupupeli/pupu-candidate-preview.html'));
+    for (const match of builtPreview.matchAll(/src="(\/liitutaulu\/[^"]+)"/g)) {
+      assert.ok(fs.existsSync(path.join(root, match[1].slice(1))), 'built preview script missing: ' + match[1]);
+    }
+    for (const match of builtPreview.matchAll(/from\s+["'](\/games\/[^"']+)["']/g)) {
+      assert.ok(fs.existsSync(path.join(root, match[1].slice(1))), 'built preview module missing: ' + match[1]);
+    }
+    const candidate = read(path.join(root, 'games/astral-chase/pupu-shared-mesh-candidate.mjs'));
+    assert.match(candidate, /from "\.\/shared-character-contract\.mjs"/);
+    assert.ok(fs.existsSync(path.join(root, 'games/astral-chase/shared-character-contract.mjs')));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('shared character contract is included in the independent build', () => {
