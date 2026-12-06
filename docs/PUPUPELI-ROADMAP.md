@@ -313,3 +313,12 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Rajaus:** Pupu-, Kettu-, Käärme- ja Lohikäärme-mallit eivät vielä tuota tätä uutta yhteistä pakettimuotoa. Nykyiset tallennukset ja renderöintipolut pysyvät ennallaan. Seuraava vaihe on tehdä ensin yksi häviötön adapteri ja vertailutestit, ennen kuin yhtäkään hahmoa vaihdetaan uuteen runtimeen.
 - **Seuraava CP05:** kartoita Pupun nykyiset verteksi-/luurankotiedot ja rakenna sen ensimmäinen yhteiseen sopimukseen perustuva kolmioverkko- ja painotusadapteri. Nykyistä Pupupelin Pupua ei vaihdeta ennen kuin alkuperäisen mallin geometria, osat, nivelhierarkia, materiaalit ja animaatiot on vertailtu.
 - Tuotantoa, tuotantolinkkiä, julkaisuhaaraa tai Vercel-julkaisua ei muutettu.
+
+### Vaihe C – CP05, Pupun yhteisen mesh-siirron lähdeauditointi – 2026-12-06
+
+- Lisätty `docs/ASTRAL-CHARACTER-FOUNDATION-CP05-PUPU.md`, joka dokumentoi PUPU-01…PUPU-07-lähteiden todellisen geometrian, luurangon, nivelpainotuksen, UV-tiedot, materiaalit ja animaatiokanavat.
+- Auditoinnin perusteella nykyinen PUPU-03 rakentaa 61 näkyvää osatietuetta: 55 erillistä ellipsoidimaista pintaa ja kuusi viiksien viivapolkua. Pintapala sisältää kolme 16 pisteen rengasta, XYZ-pisteet, reunat, luukiinnityksen, materiaalin ja UV-kehyksen.
+- PUPU-02:n `poseBodyWeighted()` on smoothstep-pohjainen nivelasennon esikatselu. Se ei vielä tuota pysyviä, normalisoituja GPU-vertex-painoja. PUPU-07 tuottaa UV- ja pintamateriaalimetatietoa, mutta nykyinen WebGL-piirtäjä ei vielä näytteistä UV-kuvatekstuureja.
+- **Tärkeä rajaus:** pelkkä nykyisten ellipsoidiosien vienti erillisinä kolmioverkkoina säilyttäisi niiden päällekkäiset saumat eikä täyttäisi yhteisen anatomisen pintamallin tavoitetta. CP05:n lopullista mallia ei siksi hyväksytä ennen jatkuvan rungon remesh-vaihetta ja viiksien putkigeometriaa.
+- **Valmis:** lähdeauditointi ja hyväksymisporttien määrittely. **Ei vielä toteutettu:** jatkuva pintaverkko, bind-matriisit, pysyvät vertex-painot, yhteinen UV-/tekstuuripiirtäjä tai Pupun runtime-vaihto.
+- Seuraava toteutus: erillinen testattava kandidaatigeneraattori, joka muodostaa rungon jatkuvan pinnan nykyisistä XYZ-ellipsoidilähteistä, säilyttää materiaalialueet aliverkkoina ja muuntaa viikset kolmioiduiksi putkiksi. Vanha Pupupeli-malli pysyy käytössä siihen asti, kunnes kaikki hyväksymistestit ja visuaalinen vertailu läpäisevät.
