@@ -4,6 +4,7 @@ on:
     branches:
       - experiments/astral-chase-core01
       - experiments/astral-chase-3d01
+      - feature/pupupeli-hybrid-world-test01
     paths:
       - "games/astral-chase/**"
       - ".github/workflows/astral-chase-core.yml"
