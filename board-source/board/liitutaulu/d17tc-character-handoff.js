@@ -23,7 +23,7 @@ function finish(){
  const save=api()?.saveSelected?.();
  if(!save?.ok){say('Hahmon tallennus epäonnistui. Peliä ei avattu ennen onnistunutta tallennusta.','Character save failed. The game was not reopened because saving did not complete.',true);return;}
  say('Hahmo tallennettu. Palataan Pupupeliin…','Character saved. Returning to Pupupeli…');
- try{if(window.opener&&!window.opener.closed){window.close();return;}}catch(_){}
+ try{if(window.opener&&!window.opener.closed){window.opener.postMessage({schema:'astral.character.updated.v1',character},location.origin);window.close();return;}}catch(_){}
  location.href='/pupupeli/';
 }
 function show(){
