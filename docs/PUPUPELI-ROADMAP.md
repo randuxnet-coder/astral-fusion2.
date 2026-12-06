@@ -360,3 +360,14 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Avoinna ennen hyväksyntää:** selaimen visuaalinen vertailu vanhaan Pupuun, UV-kuvatekstuurien näytteistys, pelin runtime-deformaatio, animaatioiden todellinen toisto, puhelimen suorituskyky ja Liitutaulun–Pupupelin käytännön tallennus-/palautuskierros.
 - **Käyttöönottoraja:** kandidaatti ei ole vielä hyväksytty hahmoversio. Pupupelin aktiivista Pupua, vanhoja tallennuksia tai käyttäjän ohjaimia ei ole vaihdettu. Tuotantoa tai Vercel-julkaisua ei muutettu.
 - **Seuraava CP05c:** lisää kandidaatin rinnakkaisvertailun renderöintituki (vanha Pupu vs. uusi yhteinen mesh) ilman tuotantomallin korvaamista. Tarkista erityisesti siluetti, silmien ja tassujen sijainti, saumattomuus, turkin ulkonäkö ja mobiilisuorituskyky.
+
+### CP05c – vanhan ja uuden Pupun rinnakkaisvertailun esikatselusivu – 2026-12-06
+
+- Lisätty erillinen kehityksen esikatselusivu `board-source/board/pupupeli/pupu-candidate-preview.html`. Se näyttää nykyisen PUPU-03-lähdemallin ja yhteisen mesh-kandidaatin rinnakkain WebGL-näkymässä.
+- Vasemmalla piirretään nykyiset PUPU-03:n ellipsoidiosat ja PUPU-04:n alkuperäiset säiepolut. Oikealla piirretään CP05b:n sopimuksen validoimat kolmioverkot, anatomiset yksityiskohdat, viikset ja turkkisäie-ribbonit.
+- Molemmilla näkymillä on yhteinen kiertävä kuvakulma ja etäisyyssäätö. Esikatselu on staattinen bind pose: se ei tallenna mallia, muuta aktiivista Pupupeli-hahmoa eikä vielä testaa animaatiodeformaatiota.
+- Esikatselusivu lisätty Pupupelin itsenäisen koonnin tiedostolistaan. Koontiskripti tarkistaa myös sivun sisäisen moduulikoodin syntaksin. CI testaa sivun riippuvuudet ja mukanaolon koontilistassa.
+- **Vahvistettu:** GitHub Actions run **293**, commit `961866e35c0e32f2efea92cba8c00f478d0fdfb3`, onnistui: **42/42 testiä**, lähdemoduulien ja koontiskriptin syntaksitarkistukset sekä QA01b:n 144/144 resurssin tarkistus.
+- **Avoinna:** esikatselusivua ei ole vielä avattu selaimessa eikä puhelimessa. Siksi siluettia, pintojen suuntaa, värejä, kameran käytettävyyttä tai mobiilisuorituskykyä ei vielä hyväksytä.
+- Sivua ei ole julkaistu tuotantoon eikä aktiiviseen Pupupeliin ole lisätty linkkiä. Se kuuluu vain kehityksen erilliseen vertailupolkuun.
+- **Seuraava CP05d:** tarkista esikatselusivun todellinen selaintoiminta ja korjaa mahdolliset renderöinti-/geometriapoikkeamat. Sen jälkeen voidaan kytkeä yhteinen deformaatio- ja animaatiotesti kandidaattiin, edelleen ilman aktiivisen pelihahmon vaihtoa.
