@@ -302,3 +302,14 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Avoinna ennen hyväksyntää:** selaimessa ei ole vielä suoritettu todellista tallennetun lohikäärmeen tuontia, osien muokkausta, vientiä ja Pupupelin uudelleenlatausta. Myöskään siipien, hännän, nivelten, materiaalien ja tekstuurien visuaalista vastaavuutta ei ole vahvistettu puhelimella. CI ei korvaa näitä testejä.
 - **Seuraava CP04:** määrittele yhteinen luuranko-/mesh-sopimus (bind pose, vertex weights, deformaatiopolku, UV-/materiaalitiedot ja animaatiosidokset). Pupu-, Kettu-, Käärme- ja Lohikäärme-mallien siirto samaan deformaatiorakenteeseen aloitetaan vasta sopimuksen testattua perustaa vasten.
 - Tuotantoa, tuotantolinkkiä, julkaisuhaaraa tai Vercel-julkaisua ei muutettu.
+
+### Vaihe C – CP04, yhteisen hahmosopimuksen perustaso – 2026-12-06
+
+- Lisätty `games/astral-chase/shared-character-contract.mjs`: neutraali ja versionoitu `astral.character.shared.v1`-sopimus Liitutaulun ja Pupupelin välille. Tämä on validointiraja, ei vielä vanhojen hahmojen automaattinen muunnin.
+- Sopimus määrittelee pysyvän hahmo-/mallitunnisteen, version ja koordinaatiston; luurangon bind position/rotation/scale- sekä inverse bind matrix -tiedot; kolmioidun XYZ-meshin; vertex-kohtaiset enintään neljän nivelen painot; materiaalien perusvärit, karheus/metallisuus ja UV-tekstuuriviitteet; animaatiokanavien nivelsidokset sekä lähdemallin version ja tarkistussumman.
+- Validaattori tarkistaa tunnisteiden yksikäsitteisyyden, nivelhierarkian vanhemmat ja syklit, matriisi-/vektoritiedot, kolmioiden indeksit, UV-/normaalimäärät, materiaaliviitteet, painojen summan (1 ± 0,0001), animaatiosidokset ja paketin enimmäiskoon.
+- Lisätty neljä sopimustestiä: kelvollinen bind pose + mesh + skin + materiaalit, virheelliset painosummat, puuttuvat/sykliset nivelviitteet sekä virheelliset kolmio- ja tekstuuriviitteet.
+- CI sisältää uuden sopimusmoduulin ja testit. **Vahvistettu:** GitHub Actions run **204**, commit `5fce7cbf30fca8b1cf9ebdeb92bb71372b9e7683`, onnistui. Yksikkö-/sopimustestit, syntaksitarkistukset ja asset-manifestin tarkistus läpäistiin.
+- **Rajaus:** Pupu-, Kettu-, Käärme- ja Lohikäärme-mallit eivät vielä tuota tätä uutta yhteistä pakettimuotoa. Nykyiset tallennukset ja renderöintipolut pysyvät ennallaan. Seuraava vaihe on tehdä ensin yksi häviötön adapteri ja vertailutestit, ennen kuin yhtäkään hahmoa vaihdetaan uuteen runtimeen.
+- **Seuraava CP05:** kartoita Pupun nykyiset verteksi-/luurankotiedot ja rakenna sen ensimmäinen yhteiseen sopimukseen perustuva kolmioverkko- ja painotusadapteri. Nykyistä Pupupelin Pupua ei vaihdeta ennen kuin alkuperäisen mallin geometria, osat, nivelhierarkia, materiaalit ja animaatiot on vertailtu.
+- Tuotantoa, tuotantolinkkiä, julkaisuhaaraa tai Vercel-julkaisua ei muutettu.
