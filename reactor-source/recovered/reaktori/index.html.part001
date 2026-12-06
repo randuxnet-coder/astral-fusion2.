@@ -6199,7 +6199,7 @@ const cp241g42VesselSections={
    return true;
   }catch(e){f2wError=String(e.message||e);f2wFree();return false;}
  }
- let sharedAnimationFrame=null,sharedAnimationBuffers=[],sharedAnimationDraws=0,sharedAnimationError=null;
+ let sharedAnimationFrames=new Map(),sharedAnimationBuffers=new Map(),sharedAnimationDraws=0,sharedAnimationError=null;
  const sharedAnimationSchema='astral.character.frame.v1';
  function sharedAnimationColor(part,frame){
   const material=(frame.materials||[]).find(item=>item.id===part.materialId);
@@ -6218,9 +6218,10 @@ const cp241g42VesselSections={
   if(normal){const length=Math.hypot(...out)||1;return out.map(v=>v/length);}
   return out;
  }
- function sharedAnimationFree(){
-  if(gl)for(const item of sharedAnimationBuffers){try{gl.deleteBuffer(item.pb);gl.deleteBuffer(item.nb);}catch(_){}}
-  sharedAnimationBuffers=[];
+ function sharedAnimationFree(characterId){
+  const keys=characterId?[characterId]:[...sharedAnimationBuffers.keys()];
+  if(gl)for(const key of keys)for(const item of sharedAnimationBuffers.get(key)||[]){try{gl.deleteBuffer(item.pb);gl.deleteBuffer(item.nb);}catch(_){}}
+  for(const key of keys){sharedAnimationBuffers.delete(key);sharedAnimationFrames.delete(key);}
  }
  function sharedAnimationSetFrame(frame){
   try{
@@ -6228,7 +6229,7 @@ const cp241g42VesselSections={
    if(!frame||frame.schema!==sharedAnimationSchema||typeof frame.characterId!=='string'||
       !Array.isArray(frame.meshParts)||!frame.meshParts.length)throw new Error('frame-schema-invalid');
    const root=frame.root||{position:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]};
-   const next=[];let total=0;
+   const previousSet=sharedAnimationBuffers.get(frame.characterId)||[],next=[];let total=0;
    for(const part of frame.meshParts){
     if(!Array.isArray(part.vertices)||!Array.isArray(part.normals)||
        part.vertices.length!==part.normals.length||!Array.isArray(part.triangles))throw new Error('mesh-shape-invalid');
@@ -6240,28 +6241,28 @@ const cp241g42VesselSections={
      const index=indices[i],p=sharedAnimationTransform(part.vertices[index],root,false),n=sharedAnimationTransform(part.normals[index],root,true);
      positions.set(p,i*3);normals.set(n,i*3);
     }
-    const previous=sharedAnimationBuffers[next.length],reuse=previous&&previous.count===indices.length;
+    const previous=previousSet[next.length],reuse=previous&&previous.count===indices.length;
     const pb=reuse?previous.pb:gl.createBuffer(),nb=reuse?previous.nb:gl.createBuffer();
     if(!pb||!nb)throw new Error('gpu-buffer-allocation-failed');
     gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,positions,gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,normals,gl.DYNAMIC_DRAW);
     next.push({pb,nb,count:indices.length,color:sharedAnimationColor(part,frame),reused:!!reuse});
    }
-   for(let i=0;i<sharedAnimationBuffers.length;i++){const old=sharedAnimationBuffers[i];if(!next.includes(old)&&!next.some(item=>item.pb===old.pb)){try{gl.deleteBuffer(old.pb);gl.deleteBuffer(old.nb);}catch(_){}}}
-   sharedAnimationBuffers=next;sharedAnimationFrame={characterId:frame.characterId,clipId:frame.clipId,tick:frame.tick,modelId:frame.modelId,modelVersion:frame.modelVersion};
+   for(let i=0;i<previousSet.length;i++){const old=previousSet[i];if(!next.some(item=>item.pb===old.pb)){try{gl.deleteBuffer(old.pb);gl.deleteBuffer(old.nb);}catch(_){}}}
+   sharedAnimationBuffers.set(frame.characterId,next);sharedAnimationFrames.set(frame.characterId,{characterId:frame.characterId,clipId:frame.clipId,tick:frame.tick,modelId:frame.modelId,modelVersion:frame.modelVersion});
    sharedAnimationError=null;requestRender();
    return {ok:true,characterId:frame.characterId,parts:next.length,indices:total};
   }catch(error){sharedAnimationError=String(error?.message||error);return {ok:false,reason:sharedAnimationError};}
  }
  function drawSharedAnimationFrames(){
-  if(!sharedAnimationBuffers.length||!gl||!shaderReady||plantView!=='reactor'||gl.isContextLost?.())return;
+  if(!sharedAnimationBuffers.size||!gl||!shaderReady||plantView!=='reactor'||gl.isContextLost?.())return;
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
   gl.uniform1f(locations.clip,0);gl.uniform1f(locations.cp195Bore,0);gl.uniform1f(locations.cp241WallBore,0);
   gl.uniform1f(locations.cp137On,0);gl.uniform1f(locations.heatEnabled,0);gl.uniform1f(locations.locatePulse,0);
   gl.uniform1f(locations.explode,0);gl.uniform1f(locations.sectorCap,0);gl.uniform1f(locations.cycleScale,1);
   gl.uniform1f(locations.plantSpin,0);gl.uniform3fv(locations.offset,new Float32Array([0,0,0]));
   gl.uniform4f(locations.surface,0,0,0,0);
-  for(const item of sharedAnimationBuffers){
+  for(const items of sharedAnimationBuffers.values())for(const item of items){
    gl.bindBuffer(gl.ARRAY_BUFFER,item.pb);gl.vertexAttribPointer(locations.pos,3,gl.FLOAT,false,0,0);
    gl.bindBuffer(gl.ARRAY_BUFFER,item.nb);gl.vertexAttribPointer(locations.normal,3,gl.FLOAT,false,0,0);
    gl.uniform4f(locations.color,item.color[0],item.color[1],item.color[2],1);
@@ -6270,10 +6271,10 @@ const cp241g42VesselSections={
   sharedAnimationDraws++;
  }
  window.AstralSharedAnimationSceneV1=Object.freeze({
-  schema:sharedAnimationSchema,setFrame:sharedAnimationSetFrame,clear:()=>{sharedAnimationFree();sharedAnimationFrame=null;requestRender();return true;},
+  schema:sharedAnimationSchema,setFrame:sharedAnimationSetFrame,clear:characterId=>{sharedAnimationFree(characterId);requestRender();return true;},
   getStatus:()=>({schema:sharedAnimationSchema,renderer:'original-reactor-webgl',nativeCanvas:canvas?.id||null,
-   contextReady:!!gl&&!!shaderReady,characterId:sharedAnimationFrame?.characterId||null,
-   clipId:sharedAnimationFrame?.clipId||null,parts:sharedAnimationBuffers.length,
+   contextReady:!!gl&&!!shaderReady,characters:[...sharedAnimationFrames.values()],
+   parts:[...sharedAnimationBuffers.values()].reduce((sum,items)=>sum+items.length,0),
    draws:sharedAnimationDraws,error:sharedAnimationError,extraCanvasCount:0,extraCameraCount:0,
    reactorSceneMutations:0,physicsWrites:0,pickingWrites:0})
  });
