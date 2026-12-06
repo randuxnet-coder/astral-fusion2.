@@ -123,3 +123,26 @@ export function readPupuRuntimePacket(storage, validate) {
     return { ok: false, reason: "packet-read-failed", errors: [String(error?.message || error)] };
   }
 }
+
+export function restorePupuRuntimePacket(storage, validate) {
+  if (!storage?.getItem || !storage?.setItem || typeof validate !== "function") {
+    throw new Error("pupu-runtime-storage-unavailable");
+  }
+  const backup = storage.getItem(PUPU_RUNTIME_BACKUP_KEY);
+  if (!backup) return { ok: false, reason: "rollback-not-available" };
+  let packet;
+  try { packet = JSON.parse(backup); } catch { return { ok: false, reason: "rollback-packet-invalid" }; }
+  const checked = validate(packet);
+  if (!checked?.ok) return { ok: false, reason: "rollback-packet-invalid", errors: checked?.errors || [] };
+  const current = storage.getItem(PUPU_RUNTIME_PACKET_KEY);
+  if (current) storage.setItem(PUPU_RUNTIME_BACKUP_KEY, current);
+  storage.setItem(PUPU_RUNTIME_PACKET_KEY, backup);
+  const readback = storage.getItem(PUPU_RUNTIME_PACKET_KEY);
+  if (readback !== backup || !validate(JSON.parse(readback))?.ok) {
+    if (current == null) storage.removeItem(PUPU_RUNTIME_PACKET_KEY);
+    else storage.setItem(PUPU_RUNTIME_PACKET_KEY, current);
+    if (current) storage.setItem(PUPU_RUNTIME_BACKUP_KEY, backup);
+    throw new Error("pupu-runtime-rollback-readback-failed");
+  }
+  return { ok: true, bytes: backup.length, key: PUPU_RUNTIME_PACKET_KEY };
+}
