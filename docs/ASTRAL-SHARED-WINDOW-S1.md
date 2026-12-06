@@ -30,3 +30,21 @@ Tämä vaihe ei vielä lisää painiketta reaktorin näkymään eikä muuta Liit
 6. Reaktorin WebGL-konteksti ja renderöintikello eivät käynnisty uudelleen ikkunan sulkemisen/avaamisen vuoksi.
 
 Lähdekoodin yksikkötestit eivät korvaa selain- tai laite-QA:ta.
+
+
+## S2 – CP209-huoltoikkunan kytkentä (kehitysvaihe)
+
+- `reactor-source/recovered/astral-window-controller.mjs` kytkee yhteisen tilaytimen olemassa olevaan CP209-huoltoikkunaan.
+- Otsikkopalkista voi siirtää ikkunaa Pointer Events -tapahtumilla; alakulman kahvasta voi muuttaa kokoa.
+- Kosketus- ja osoitintapahtumat pysäytetään otsikkopalkin alueella, jotta ne eivät päädy reaktorikameralle. Painikkeet ja valitsimet säilyttävät omat toimintonsa.
+- Sulkeminen käyttää nykyistä CP209-sulkemistoimintoa; CP210:n olemassa olevaa huoltopaikan uudelleenavauspainiketta ei korvata.
+- Asettelu tallennetaan yhteisen S1-tilaytimen kautta. Huollon sisältöä, osan geometriaa, laskentatilaa tai WebGL-resursseja ei tallenneta eikä muuteta ikkunakontrollerissa.
+- `reactor-source/qa-final.cjs` kopioi yhteisen tilaytimen ja kontrollerin reaktorin QA-julkaisuhakemistoon sekä lisää moduuliskriptin rakennettuun reaktoridokumenttiin.
+- Testit: `reactor-source/astral-window-controller.test.mjs`; työnkulku tarkistaa syntaksin, yksikkötestit ja reaktorin QA-rakennusketjun.
+
+### S2:n tämänhetkiset rajat
+
+- Ei vielä selain- tai puhelintestausta. Erityisesti kosketusalueiden erottelu on vahvistettava oikeassa selaimessa.
+- Telakointi ja suurennus ovat tilaytimessä, mutta niiden näkyvää käyttöliittymää ei ole vielä kytketty.
+- Otsikkopalkin siirto ja kulmakahvan koonmuutos ovat alustava toteutus; eri näyttökokojen käyttäytyminen vaatii QA:n.
+- Ei tuotantojulkaisua, mergeä eikä alias-muutoksia.
