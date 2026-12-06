@@ -24,6 +24,7 @@ function validateGeometry(geometry){
  if(!joints.has('head')||!joints.has('pelvis'))throw Error('fox-core-joints');
  return {parts:geometry.length,joints:joints.size};
 }
+function findExistingCharacter(bridge){return bridge.entities?.()?.find(entity=>{if(!entity?.id)return false;const geometry=bridge.actorGeometry?.(entity.id);return Array.isArray(geometry)&&geometry.length>=30&&geometry.every(part=>(part.sourceCharacterId||'').startsWith('astral-fox-01:'));})||null}
 async function sourceStrokes(expression='neutral',freshPose=false){
  const saved=!freshPose&&read();if(saved)return saved.strokes.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}));
  if(!loading)loading=import('/games/astral-chase/fox-character.mjs');
@@ -32,7 +33,7 @@ async function sourceStrokes(expression='neutral',freshPose=false){
 async function addFox(expressionPreset=null){
  if(!await ensureActive())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
- const existing=bridge.entities?.()?.find(e=>e.name==='Astralin kettu');
+ const existing=findExistingCharacter(bridge);
  if(existing?.id){currentActorId=existing.id;bridge.selectActor?.(existing.id);refreshParts();note('Tallennettu kettu valittiin jo avoimelta 3D-työpöydältä.','Saved fox selected on the existing 3D desk.');return{ok:true,id:existing.id,existing:true}}
  try{
   const parts=await sourceStrokes(expressionPreset||'neutral',!!expressionPreset);if(!parts.length||parts.length>100)throw Error('parts');
