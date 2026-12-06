@@ -40,3 +40,17 @@ test("wolf guide rings generate finite UV triangle surfaces",()=>{
 test("wolf mesh rejects malformed source geometry",()=>{
  assert.throws(()=>triangulateWolfLibraryPacket({strokes:[{points:[[0,0,0]]}]}),/wolf-source-points-invalid/);
 });
+
+test("werewolf form has an upright humanoid rig, digitigrade legs and claws",()=>{
+ const wolf=buildWolfCharacter({form:"werewolf",pose:"walk",tick:8});
+ assert.equal(wolf.form,"werewolf");
+ assert.equal(wolf.name,"Astralin ihmissusi");
+ assert.equal(wolf.metadata.rigType,"parented-humanoid-digitigrade-skeleton");
+ const names=new Set(wolf.rig.map(b=>b.name));
+ for(const name of ["spine_mid","upper_arm_left","elbow_right","hand_left","claw_left_1","thigh_right","knee_left","digitigrade_hock_right","foot_left","toe_claw_right_2","tail_tip","chin_beard"])assert.ok(names.has(name),`missing werewolf anatomy: ${name}`);
+ for(const bone of wolf.rig)if(bone.parent!==null)assert.ok(names.has(bone.parent),`missing parent: ${bone.name}`);
+ const strokes=toLiitutauluWolfStrokes(wolf);
+ assert.ok(strokes.length>=40);
+ assert.ok(strokes.some(stroke=>stroke.name.includes("claw")));
+ assert.ok(wolf.materials.some(material=>material.id==="wolf-claw"));
+});
