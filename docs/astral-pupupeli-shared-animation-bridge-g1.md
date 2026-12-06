@@ -24,7 +24,7 @@ Status: development branch only. Production is unchanged.
 ### G2C — embedded host and coordinate mapping
 - [x] Added a same-origin reactor iframe host in Pupupeli at `/reaktori/?astralEmbedded=PUPUPELI`.
 - [x] Embedded reactor mode keeps the original reactor canvas and hides the surrounding reactor UI.
-- [x] Pupupeli waits for the original renderer and WebGL readiness before switching; only then does it lose its legacy WebGL context and hide its old canvas.
+- [x] Pupupeli waits for the original renderer and WebGL readiness before creating any fallback context; connected mode creates no second Pupupeli WebGL context. The legacy renderer is initialized only if the reactor iframe fails to become ready.
 - [x] Pupupeli follow/eyes camera modes drive the original CP198 camera; free mode leaves the original camera gestures in control.
 - [x] Added explicit first-pass playfield-to-reactor visual coordinate mapping: scale 0.08, origin [0,0,0].
 - [x] Added the full static Pupupeli terrain mesh as a separate scene layer in the original renderer.
@@ -58,7 +58,9 @@ The initial mapping scales the 24-unit Pupupeli playfield to a 1.92-unit visual 
 
 ## Current limitations and honest QA status
 - The terrain, burrow entrances, carrots, cave/tunnel geometry, rocks/crystals and animated Pupu/Fox meshes are now routed to the original renderer.
+- Connected mode creates no parallel Pupupeli WebGL context; the legacy renderer is a timeout fallback only.
 - Burrow/cave geometry and pickups are not yet routed; connected mode currently suppresses the legacy game renderer, so those omitted objects will not appear until G2D is complete.
 - The parent camera controls use the original reactor camera API, but actual touch interaction and visual framing have not been verified in a browser.
-- No browser, Android device, or Vercel build/CI run has yet been confirmed for this branch.
-- The development branch has not been merged or deployed.
+- GitHub Actions run 557 passed: 103 existing shared-character tests, 10 new animation/adapter/coordinate tests, board asset-manifest verification, reactor chunk integrity and renderer-script syntax, and the integrated QA build. The QA build explicitly reports `deployment:false`.
+- No browser or Android device visual/touch QA has been performed; camera framing, depth, clipping and mobile performance remain unverified.
+- No Vercel deployment has been triggered. The development branch has not been merged or published.
