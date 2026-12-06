@@ -141,6 +141,8 @@ function install(){
   if(opening){
    const animationToggle=document.getElementById('astral-d16r-toggle'),animationPanel=document.getElementById('astral-d16r-panel');
    if(animationToggle&&animationPanel&&!animationPanel.hidden)animationToggle.click();
+   const modelToggle=document.getElementById('k04h-toggle'),modelPanel=document.getElementById('k04h-panel');
+   if(modelToggle&&modelPanel&&!modelPanel.hidden)modelToggle.click();
    for(const [buttonId,panelId] of [['astral-d16s-toggle','astral-d16s-panel'],['astral-d16r-toggle','astral-d16r-panel']]){
     const toggle=document.getElementById(buttonId),other=document.getElementById(panelId);
     if(toggle&&other&&!other.hidden)toggle.click();
