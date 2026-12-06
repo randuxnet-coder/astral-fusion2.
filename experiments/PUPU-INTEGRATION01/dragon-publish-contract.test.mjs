@@ -23,6 +23,7 @@ const pupuRuntime = read('games/astral-chase/pupu-shared-mesh-runtime.mjs');
 const rabbitEditor = read('board-source/board/liitutaulu/d16zr-rabbit-character.js');
 const foxSharedAdapter = read('games/astral-chase/fox-shared-character-adapter.mjs');
 const foxAnimation = read('games/astral-chase/fox-procedural-animation.mjs');
+const sharedAnimationRuntime = read('games/astral-chase/shared-character-animation-runtime.mjs');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -212,4 +213,14 @@ test('Fox procedural animation sampler is included in independent builds',()=>{
   assert.match(foxSharedAdapter,/animationBindings:animation\.bindings/);
   assert.match(foxAnimation,/id:\"fox-\"\+mode/);
   assert.match(foxAnimation,/locomotion=\[\"idle\",\"walk\",\"trot\",\"run\"\]/);
+});
+
+
+test('Pupupeli main runtime loads the shared character animation evaluator without auto-activating a candidate',()=>{
+  assert.ok(build.includes("'games/astral-chase/shared-character-animation-runtime.mjs'"));
+  assert.match(game,/shared-character-animation-runtime\.mjs/);
+  assert.match(game,/evaluateSharedCharacterAnimation/);
+  assert.match(sharedAnimationRuntime,/buildSharedCharacterSkinMatrices/);
+  assert.match(sharedAnimationRuntime,/deformSharedCharacterMesh/);
+  assert.match(game,/shared-animation-runtime-unavailable/);
 });
