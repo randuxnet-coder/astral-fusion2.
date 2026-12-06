@@ -124,6 +124,7 @@ function bindRig(bones){
 function materialTable(textureMaterials){
  const source=textureMaterials||{};
  const entries=Object.entries(source);
+ if(source.fur&&!source.furLight)entries.push(["furLight",{...source.fur,base:"#f7f2e8"}]);
  if(!entries.length)throw Error("pupu-materials-missing");
  return entries.map(([key,m])=>({id:"pupu-"+stableId(key),key,baseColor:hexColor(m.base),roughness:clamp(Number(m.roughness??.9),0,1),metallic:0,
   textures:[],pattern:m.pattern||"source-material",patternScale:Number(m.scale)||1}));
@@ -158,7 +159,8 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
   const points=edges.map(([a,b])=>{const t=clamp(vals[a]/(vals[a]-vals[b]),0,1);return add(positions[a],mul(sub(positions[b],positions[a]),t));});
   const center=mul(points.reduce(add,[0,0,0]),1/3);
   const nearest=shapes.map(s=>({s,distance:Math.abs((norm(s.basis.map((axis,i)=>dot(sub(center,s.center),axis)/s.radii[i]))-1)*s.minRadius)})).sort((a,b)=>a.distance-b.distance)[0].s;
-  const material=materials.find(m=>m.key===nearest.part.pupuMaterial);
+  const materialKey=nearest.part.pupuMaterial==="furLight"?"furLight":nearest.part.pupuMaterial;
+  const material=materials.find(m=>m.key===materialKey);
   if(!material)throw Error("pupu-unknown-material");
   let g=groups.get(material.id);if(!g){g={id:"pupu-core-"+material.id,materialId:material.id,vertices:[],normals:[],uvs:[],triangles:[],skinWeights:[]};groups.set(material.id,g);}
   let tri=edges.map(([a,b])=>edgeVertex(gridIds[a],gridIds[b],positions[a],positions[b],vals[a],vals[b],g));
