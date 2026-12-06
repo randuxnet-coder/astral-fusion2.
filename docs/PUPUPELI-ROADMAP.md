@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **lohikäärmeen kehityshaara-vienti ja mesh-piirtäjä toteutettu; Pupun jatkuva mesh-kandidaatti sekä PUPU-ANIM-01/22:n CPU-nivelmatriisipolku läpäisevät 49/49 testit; selain-, laite- ja aktiivisen peliruntime-kytkentä vielä avoinna.**
+Tila: **Pupun jatkuva mesh-kandidaatti, lähdeanimaatioiden CPU-nivelmatriisit ja kävely-/kaivautumisesikatselu toteutettu kehityshaarassa; 49/49 testiä ja QA01b 145/145 resurssia läpäisty; selain-, laite- ja aktiivisen peliruntime-kytkentä vielä avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -394,3 +394,15 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Kandidaatin tulos: **6 961 verteksiä, 11 mesh-osaa, 43 luuta/niveltä, 456 turkkisäiettä, 17 yksityiskohtaverkkoryhmää, 24 animaatiosidosta ja 1 067 666 tavua**. 1,5 MB:n sopimusraja ei ylity.
 - **Ei vielä hyväksytty:** esikatselusivua ei ole tarkistettu selaimessa/puhelimessa; GPU-skinning ja Pupupelin aktiivisen hahmon runtime-kytkentä puuttuvat. Nykyistä Pupupelin Pupua, tallennuksia tai tuotantoa ei muutettu.
 - **Seuraava CP05f:** lisää erilliseen vertailusivuun CPU-pohjainen kävely- ja kaivautumisasennon animaatioesikatselu. Sen jälkeen tarkista oikea selain- ja puhelintoiminta ennen GPU-/runtime-integraatiota.
+
+
+### CP05f – animoitu CPU-esikatselu yhteiselle Pupun meshille – 2026-12-06
+
+- Vertailusivulle lisätty kolme asentovalintaa: bind-asento, kävely ja kaivautuminen. Vasen vanha PUPU-03-lähdemalli pysyy muuttumattomana; vain oikeanpuoleinen yhteinen mesh-kandidaatti deformoidaan.
+- Esikatselu käyttää PUPU-02:n oikeita nivelakseleita ja nivelpisteitä sekä PUPU-ANIM-01/22:n todellisia sampler-näytteitä. CPU muodostaa pose-matriisit, deformoi mesh-verteksit ja päivittää kandidaatin WebGL-puskurit.
+- Root-tason liikkeet body-bounce, body-lean, spine-pitch ja rootDrop on rajattu erilleen luuston skinningistä. Ne eivät ole yksittäisten luun nivelkulmia.
+- Esikatselusivu lisätty asset-manifestiin tarkisteineen. Pupupelin itsenäinen koonti sisältää jo kaikki PUPU-02- ja animaatiomoduulit sekä esikatselusivun.
+- Koontisopimustesti tarkistaa lähdeskriptit, animaatiopainikkeet, pose-/deformaatiokutsut ja moduulikoodin syntaksin.
+- **Vahvistettu:** GitHub Actions run **322**, commit 81d399428240ffb6e5cf029f00b0a3fd3431d66c: **49/49 testiä**, syntaksitarkistukset sekä QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- **Avoinna:** esikatselua ei ole avattu oikeassa selaimessa tai puhelimessa. Animaation visuaalinen laatu, saumattomuus ja mobiilisuorituskyky ovat hyväksymättä. Aktiivinen Pupupeli-hahmo, vanhat tallennukset ja tuotanto pysyvät muuttumattomina.
+- **Seuraava CP05g:** tarkista riippumattoman Pupupeli-koonnin todellinen rakennettu tulos sekä esikatselun selain-/puhelintoiminta ennen GPU-skinningin tai aktiivisen peliruntime-kytkennän hyväksymistä.
