@@ -6180,8 +6180,6 @@ const cp241g42VesselSections={
    return true;
   }catch(e){f2wError=String(e.message||e);f2wFree();return false;}
  }
- // Shared animated character pass: uses the original reactor WebGL context,
- // shader, MVP, camera and render loop. It is isolated from reactor scene/picking/physics.
  let sharedAnimationFrame=null,sharedAnimationBuffers=[],sharedAnimationDraws=0,sharedAnimationError=null;
  const sharedAnimationSchema='astral.character.frame.v1';
  function sharedAnimationColor(part,frame){
@@ -6260,9 +6258,7 @@ const cp241g42VesselSections={
  function f2wDraw(){
   if(!f2wVisible||!f2wCompiled||!gl||!shaderReady||plantView!=='reactor'||f2wCompiled.geometry!==sceneGeometry)return;
   if(!f2wBuffers.length&&!f2wBuild())return;
-  // Draw with the existing camera MVP currently bound to the SAME shader.
-  // This display-only X-ray layer intentionally does not affect the depth buffer.
-  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.uniform1f(locations.clip,0);
+   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.uniform1f(locations.clip,0);
   gl.uniform1f(locations.cp195Bore,0);gl.uniform1f(locations.cp241WallBore,0);
   gl.uniform1f(locations.cp137On,0);gl.uniform1f(locations.heatEnabled,0);
   gl.uniform1f(locations.locatePulse,0);gl.uniform1f(locations.explode,0);
