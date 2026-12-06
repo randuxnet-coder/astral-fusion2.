@@ -176,7 +176,7 @@ export function buildPupuBodyFromLibraryParts(parts) {
     const material = String(part.material || source.material || "rabbit-fur");
     const label = String(source.name || part.name || "").toLowerCase();
     const pupuMaterial = material === "rabbit-fur" ? "fur" :
-      material === "rabbit-cream" || material === "rabbit-white" ? "furLight" :
+      material === "rabbit-cream" ? "furLight" : material === "rabbit-white" ? "highlight" :
       material === "rabbit-pink" ? (/nena|nose/.test(label) ? "nose" : "inner-ear") :
       material === "rabbit-dark" ? "eye" : "fur";
     return {
@@ -195,13 +195,15 @@ export function buildPupuBodyFromLibraryParts(parts) {
 export function buildPupuTextureMaterialsFromLibraryParts(baseMaterials, parts) {
   const materials = { ...(baseMaterials || {}) };
   const colorFor = material => parts?.find(part => part.material === material && /^#[0-9a-f]{6}$/i.test(part.color || ""))?.color;
-  const fur = colorFor("rabbit-fur"), cream = colorFor("rabbit-cream") || colorFor("rabbit-white");
-  const pink = colorFor("rabbit-pink"), dark = colorFor("rabbit-dark");
+  const fur = colorFor("rabbit-fur"), cream = colorFor("rabbit-cream");
+  const pink = colorFor("rabbit-pink"), dark = colorFor("rabbit-dark"), white = colorFor("rabbit-white");
   if (materials.fur && fur) materials.fur = { ...materials.fur, base: fur };
   if (materials.furLight && cream) materials.furLight = { ...materials.furLight, base: cream };
   else if (materials.fur && cream) materials.furLight = { ...materials.fur, base: cream };
   if (materials["inner-ear"] && pink) materials["inner-ear"] = { ...materials["inner-ear"], base: pink };
   if (materials.nose && pink) materials.nose = { ...materials.nose, base: pink };
   if (materials.eye && dark) materials.eye = { ...materials.eye, base: dark };
+  if (!materials.highlight) materials.highlight = { ...(materials.furLight || materials.fur || {}), base: "#ffffff", roughness: .35, pattern: "gloss", scale: 1 };
+  if (white) materials.highlight = { ...materials.highlight, base: white };
   return materials;
 }
