@@ -21,7 +21,8 @@ const required = [
   'dist/games/astral-chase/shared-character-contract.mjs',
   'dist/games/astral-chase/shared-character-animation-bridge.mjs',
   'dist/games/astral-chase/pupu-shared-animation-adapter.mjs',
-  'dist/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'
+  'dist/games/astral-chase/pupupeli-reactor-coordinate-map.mjs',
+  'dist/games/astral-chase/snake-shared-animation-adapter.mjs'
 ];
 for (const file of required) {
   if (!fs.existsSync(file) || fs.statSync(file).size < 100) {
