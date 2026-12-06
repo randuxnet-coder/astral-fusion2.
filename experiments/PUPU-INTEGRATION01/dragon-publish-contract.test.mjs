@@ -177,3 +177,12 @@ test('CP06d Fox source audit is in the independent build and blocks premature ga
   assert.match(audit, /triangle-mesh-not-yet-generated/);
   assert.match(audit, /registrationReady/);
 });
+
+
+test('CP06d Fox mesh builder is included in independent builds', () => {
+  const mesh = read('games/astral-chase/fox-gallery-mesh.mjs');
+  assert.ok(build.includes("'games/astral-chase/fox-gallery-mesh.mjs'"));
+  assert.match(mesh, /triangulateFoxLibraryPacket/);
+  assert.match(mesh, /surfaceVertices/);
+  assert.match(mesh, /sourcePointCount/);
+});
