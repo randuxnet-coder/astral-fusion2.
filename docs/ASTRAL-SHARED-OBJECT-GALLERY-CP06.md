@@ -119,3 +119,5 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 - Paketti validoidaan yhteistä sopimusta vasten ja sen 1,5 MB:n kokoraja tarkistetaan. Se ei rekisteröidy automaattisesti, sitä ei hyväksytä eikä se muuta Pupupelin aktiivista Kettua.
 - Adapteri ja testit lisätty itsenäiseen QA-koontiin ja GitHub Actions -putkeen. Selain-/puhelinvisuaalinen QA ja tuotantojulkaisu ovat edelleen tekemättä.
 - Seuraava CP06d-D: tarkenna Ketun luurangon todelliset bind-asennot ja proseduraalisten liikkeiden animaatiosidokset; tutki anatomisesti jatkuvan pinnan muodostus. Rekisteröinti ehdokkaaksi vasta näiden ehtojen ja yhteensopivuustestien jälkeen.
+
+- **CI-vahvistus CP06d-C:** GitHub Actions run **474**, commit `266f962abece89ffff57a88669773a2fcf0ece51`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. Resurssitarkistus 145/145, 0 puuttuvaa, 0 ulkoista, 0 koonnin verkkohakua. QA-koonti ei julkaissut tuotantoon.
