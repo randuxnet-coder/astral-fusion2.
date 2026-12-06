@@ -121,7 +121,7 @@ test('shared character contract is included in the independent build', () => {
 });
 
 test('Liitutaulu publishes a validated shared Pupu mesh and Pupupeli consumes it live',()=>{
-  for(const token of ['writePupuRuntimePacket','toGameCharacterParts','buildPupuBodyFromLibraryParts','Päivitä pelin yhteinen 3D-malli','Avaa mesh-vertailu','restoreSharedMesh','Palauta edellinen pelimalli']){
+  for(const token of ['writePupuRuntimePacket','toGameCharacterParts','buildPupuBodyFromLibraryParts','Päivitä pelin yhteinen 3D-malli','Avaa mesh-vertailu','restoreSharedMesh','Palauta edellinen pelimalli','registerPupuGalleryCandidate','Rekisteröi galleriaan ehdokkaana']){
     assert.ok(rabbitEditor.includes(token),'Liitutaulu shared mesh control missing '+token);
   }
   for(const token of ['readPupuRuntimePacket','uploadPupuRuntimeMeshes','updatePupuRuntimeMeshes','buildPupuBodyFromLibraryParts','buildPupuTextureMaterialsFromLibraryParts','PUPU-ANIM-01','PUPU-ANIM-22','PUPU_RUNTIME_PACKET_KEY']){
@@ -157,4 +157,14 @@ test('shared object registry is included in independent build and preserves Pupu
   assert.match(objectRegistry, /ASTRAL_OBJECT_REGISTRY_BACKUP_KEY/);
   assert.match(objectRegistry, /validateAstralObjectDescriptor/);
   assert.ok(fs.existsSync('games/astral-chase/shared-object-registry.test.mjs'));
+});
+
+
+test('Liitutaulu exposes explicit non-activating Pupu gallery candidate registration', () => {
+  assert.match(rabbitEditor, /registerStoredPupuRuntimePacket\(localStorage\)/);
+  assert.match(rabbitEditor, /ei hyväksytty eikä aktivoitu/i);
+  assert.match(objectRegistry, /stagePupuRuntimePacket/);
+  assert.match(objectRegistry, /verifyPupuGalleryAsset/);
+  assert.match(objectRegistry, /registerStoredPupuRuntimePacket/);
+  assert.ok(build.includes("'games/astral-chase/shared-object-registry.mjs'"));
 });
