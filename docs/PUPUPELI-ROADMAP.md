@@ -512,3 +512,5 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - Tämä korvaa CP06d-C:n alustavan siirtomatriisimallin. Se ei vielä ole valmis yhteinen GPU-skinning tai animaatioiden runtime-sidonta.
 - Animaatiokanavat ovat edelleen tyhjät; Ketun nykyiset liikkeet ovat proseduraalisia. Seuraava vaihe on näytteistää olemassa olevat liikkeet yhteiseksi nivelkanavamuodoksi.
 - Kettu muodostuu yhä erillisistä ellipsoidipinnoista, ei yhdestä saumattomasta anatomisesta pinnasta. Ei rekisteröintiä, hyväksyntää, runtime-vaihtoa tai tuotantojulkaisua.
+
+- **CI-vahvistus CP06d-D:** GitHub Actions run **483**, commit `bdbafd664480f37247cc9a87b6d203b6a86a3e8a`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
