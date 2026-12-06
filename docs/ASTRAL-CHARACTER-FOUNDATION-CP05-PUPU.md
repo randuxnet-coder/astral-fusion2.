@@ -139,3 +139,17 @@ Status: **PREVIEW DEPENDENCY SUB-BUILD VERIFIED — FULL PROJECT BUILD AND BROWS
 - **Ei vielä vahvistettu:** selain- ja puhelinrenderöinti, visuaalinen animaatiotulos, mobiilisuorituskyky, GPU-skinning tai aktiivisen Pupupeli-hahmon runtime-kytkentä. Tuotantoa ei muutettu.
 
 Seuraava CP05h: selvitä ja suorita koko projektin oikea itsenäinen koontipolku niin, että jaettu aloitussivu säilyy mukana; tämän jälkeen tarvitaan esikatselun selain-/puhelintarkistus ennen runtime-vaihtoa.
+
+
+## CP05h — yhdistetty Astral QA-koonti — 2026-12-06
+
+Status: **INTEGRATED LIITUTAULU + PUPUPELI QA OUTPUT BUILT IN CI — PRODUCTION LANDING / BROWSER QA NOT CHANGED**
+
+- Lisätty build-qa.mjs, joka poistaa vanhat QA-koontihakemistot, suorittaa Liitutaulun 145 resurssin tarkistuksen, kopioi QA-tuloksen puhtaaseen dist-hakemistoon ja ajaa PUPU-INTEGRATION01-koontiskriptin erillisessä ASTRAL_QA_BUILD-tilassa.
+- publish.mjs:n QA-tila rakentaa Liitutaulun ja Pupupelin tiedostot sekä yhteiset hahmomoduulit, mutta jättää QA01b-aloitussivun ennalleen. Se ei yritä muuttaa oikeaa jaettua aloitussivua eikä julkaise mitään.
+- **Rakennettu tulos:** 17 Liitutaulun integraatiomoduulia, 4 Pupupelin tiedostoa ja 13 yhteistä hahmomoduulia; esikatselusivu ja sen 7 PUPU-lähdeskriptiä löytyvät koontituloksesta. Vaaditut 6 ydintulostiedostoa tarkistetaan.
+- **Vahvistettu:** GitHub Actions run **339**, commit e79a9602664955de4d10ffac6d325e1f52cb22ed, onnistui. Testit **50/50**, syntaksitarkistukset, QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua. Integroitu QA-koonti tulosti PUPU-INTEGRATION01 PASS ja PUPU_INTEGRATED_QA_BUILD_PASS.
+- **Rajaus:** tämä on todellinen integroitu QA-koonti, mutta sen aloitussivu on tarkoituksella QA01b:n testisivu. Oikean tuotannon jaetun aloitussivun korttia ei rakennettu eikä tuotantokoontia tai Vercel-julkaisua tehty.
+- **Ei vielä vahvistettu:** selaimen/puhelimen visuaalinen animaatiotesti, GPU-skinning Pupupelin varsinaisessa pelirenderöijässä, tekstuurikuvien näytteistys tai aktiivisen pelihahmon vaihto.
+
+Seuraava CP05i: avaa animoitu vertailusivu oikeassa selaimessa ja puhelimessa, tarkista nivelten anatominen liike, pinnan jatkuvuus ja suorituskyky. Vasta hyväksytyn visuaalisen testin jälkeen jatketaan GPU-skinningin ja peliruntime-kytkennän toteutukseen.
