@@ -34,6 +34,7 @@ async function addLibraryCharacter(kind){
   snake:{api:'AstralSnakeCharacterD17SA',method:'add',fi:'Käärme',en:'Snake'}
  };
  const item=map[kind];if(!item)return{ok:false,reason:'unknown-character'};
+ hideOther();
  const bridge=window[item.api];
  let result;
  try{result=await bridge?.[item.method]?.()||{ok:false,reason:'library-unavailable'};}
