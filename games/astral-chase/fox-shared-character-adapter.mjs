@@ -103,7 +103,7 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
     return {
       id:"fox-"+cleanId(bone.name),parent:bone.parent?"fox-"+cleanId(bone.parent):null,
       bindPosition:local.slice(12,15).map(round5),bindRotation:quaternionFromMatrix(local),bindScale:[1,1,1],
-      inverseBindMatrix:inverseRigid(world),bindWorldMatrix:world.map(round5)
+      bindLocalMatrix:local.map(round5),inverseBindMatrix:inverseRigid(world),bindWorldMatrix:world.map(round5)
     };
   });
   const materials=sourcePacket.materials.map(item=>({
