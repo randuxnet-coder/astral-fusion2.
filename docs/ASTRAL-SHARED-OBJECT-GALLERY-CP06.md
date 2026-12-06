@@ -69,3 +69,17 @@ Only one checkpoint is active at a time. Each checkpoint has a narrow deliverabl
 - **Verified:** GitHub Actions push run **437**, commit `9d292785fc93eafd97890e23b09725c5075a7c97`: **84/84 tests**, syntax checks, asset manifest/QA01b **145/145** resources, zero missing/external resources, zero build network fetches; integrated QA build passed. No deployment.
 - **Still open:** browser and phone interaction tests for the new Liitutaulu button and same-origin registry persistence. No visual or device QA is claimed.
 - **Next:** CP06d audit/register Fox, Snake and Dragon one at a time; each requires its own packet adapter and compatibility tests. Do not mix in Wizard, Assistant, UFO or Shark yet.
+
+
+## CP06d-A — Kettu: lähdemallin yhteensopivuusauditointi — 2026-12-06
+
+- Aloitettu CP06d vain Ketulla. Käärmeen ja lohikäärmeen siirtoa ei aloitettu.
+- Lisätty `games/astral-chase/fox-gallery-audit.mjs`, joka tarkastaa Liitutaulun kettukirjaston todellisen tallennusrakenteen: XYZ-pisteet, reunat, yksilölliset lähdetunnisteet, nivelten nimet ja vanhempi–lapsi-sidokset, materiaalit sekä lähdeluurangon hierarkian.
+- Auditointi käyttää Kettu-mallin todellista `buildFoxCharacter()`-luurankoa ja `toLiitutauluFoxStrokes()`-geometriaa. Se ei rakenna synteettistä esimerkkihahmoa eikä muuta olemassa olevaa tallennusta.
+- **Tärkeä yhteensopivuushavainto:** nykyinen Kettu-kirjasto tallentaa osat kolmen ortogonaalisen XYZ-rengasjoukon ja reunojen avulla. Tallennetuissa osissa ei ole kolmioindeksejä/pintakolmioita. Siksi nykyistä Kettu-pakettia ei saa vielä rekisteröidä yhteisen mesh-gallerian hyväksyttävänä mallikandidaattina eikä nimetä jatkuvaksi kolmioverkoksi.
+- Auditointi palauttaa erikseen rakenteellisen kelpoisuuden ja rekisteröintivalmiuden. Kelvollinen XYZ-/rig-/materiaalipaketti voi olla rakenteellisesti kunnossa mutta silti estetty rekisteröinniltä, kunnes todellinen kolmioverkkogeometria on rakennettu.
+- Lisätty kolme testiä: kanonisen lähteen rakenteellinen eheys, kolmioverkon puuttumisen aiheuttama rekisteröintiesto sekä virheellisten pisteiden/nivelten/materiaalien hylkäys.
+- Auditointimoduuli lisätty itsenäisen koonnin jaettuun tiedostolistaan, syntaksitarkistukseen ja CI-testiajoon. Pupu-runtimea, Kettu-runtimea, aktiivisia hahmoja tai tallennuksia ei vaihdettu.
+- **Tämä tarkastuspiste ei vielä rekisteröi Kettua.** Se tekee näkyväksi todellisen esteen eikä ohita sitä nimeämällä rengasviivoja meshiksi.
+- **Seuraava CP06d-B:** tuota Kettu-osista oikeat kolmioidut pintaverkot säilyttäen osien XYZ-muokkaukset, materiaalit ja luusiteet. Lisää vertailu- ja eheystestit; rekisteröi ehdokkaana vasta kun kaikki osat läpäisevät kolmioverkon tarkistuksen.
+- Ei selain-/puhelin-QA:ta eikä tuotantojulkaisua tässä vaiheessa.
