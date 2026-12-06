@@ -17,6 +17,17 @@ test("adapts the canonical Fox source into a validated shared mesh and rig packe
   assert.equal(result.animationReady,false);
   assert.equal(result.packet.animationMetadata.status,"not-bound");
   assert.equal(result.packet.editableSource.parts.length,source.strokes.length);
+  assert.equal(result.bindPoseReady,true);
+  for(const joint of result.packet.rig.joints){
+    assert.equal(joint.bindWorldMatrix.length,16);
+    assert.equal(joint.inverseBindMatrix.length,16);
+    const q=joint.bindRotation;
+    assert.ok(Math.abs(Math.hypot(...q)-1)<1e-4);
+    const product=Array(16).fill(0),a=joint.inverseBindMatrix,b=joint.bindWorldMatrix;
+    for(let c=0;c<4;c++)for(let r=0;r<4;r++)
+      product[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+    for(let i=0;i<16;i++)assert.ok(Math.abs(product[i]-(i%5===0?1:0))<1e-4, joint.id+" inverse bind mismatch at "+i);
+  }
   for(const part of result.packet.meshParts){
     assert.ok(part.vertices.length>50);
     assert.ok(part.triangles.length>50);
