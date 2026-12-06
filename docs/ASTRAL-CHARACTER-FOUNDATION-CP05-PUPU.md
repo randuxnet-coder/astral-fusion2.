@@ -51,3 +51,30 @@ This checkpoint inspects the current PUPU-01…PUPU-07 source pipeline against t
 CP05 source audit is complete. The current Pupu model has useful anatomical source geometry, joint tags, UV metadata and deterministic animation samplers, but the missing continuous surface and persistent vertex weights are substantive gaps. No Pupu runtime or saved model was replaced.
 
 Next: implement the continuous-surface candidate generator as a separate, testable module, beginning with core body geometry. Keep it outside the active game path until all acceptance gates pass.
+
+## CP05 implementation result — 2026-12-06
+
+Status: **SOURCE-DRIVEN CANDIDATE GENERATED AND CONTRACT-VALIDATED — NOT YET A RUNTIME REPLACEMENT**
+
+### Implemented
+- Added `games/astral-chase/pupu-shared-mesh-candidate.mjs`, a separate candidate adapter. It reads the existing PUPU-03 XYZ source and does not mutate or replace it.
+- Core fur volumes are combined into a continuous implicit union surface and polygonized with marching tetrahedra. This is not a relabeling of the old ellipsoids as separate final body parts.
+- Anatomical detail surfaces with their own materials (eyes, paws, nose, claws, inner ear and other non-core regions) are retained as separate low-poly triangle submeshes. This avoids hiding small details inside the continuous core union.
+- Six whisker paths are converted to tubular triangle geometry.
+- Each mesh vertex receives up to two normalized influences selected from the nearest bone and its parent/child neighborhood. Bind transforms use bone-axis quaternions, parent-local positions/rotations and inverse bind matrices.
+- UV coordinates are generated for both the continuous core and detail surfaces. PUPU-07 material base colours, roughness and pattern descriptors are carried into the candidate.
+- PUPU-ANIM-01 and PUPU-ANIM-22 channels are mapped to actual PUPU skeleton bone IDs rather than guessed joint names.
+- Candidate packet is validated by the CP04 shared contract, including mesh indices, normals, UVs, weights, bind hierarchy, materials and packet size.
+- Liitutaulu loads the adapter as a module. The independent build script copies it to `dist/games/astral-chase/`; the Liitutaulu QA verifier now validates and copies root-level `/games/` shared modules into its own QA output.
+
+### Source-driven verification
+- Added a Node VM test that executes the actual `pupu-skeleton01.js`, `pupu-body03.js` and `pupu-texture07.js` sources in an isolated test context, then builds and validates a candidate from their real output.
+- Candidate test also checks deterministic output, no mutation of source records, closed core mesh edges, tube whiskers, anatomical detail materials, bind orientation, parent-local bind positions and real animation-to-bone mappings.
+- **Verified:** GitHub Actions run **267**, commit `4ccec931f111a063f948a50e56962b5259363b1a`, passed **41/41 tests**. Syntax checks passed. QA01b asset verifier passed **144/144** assets, 0 missing resources, 0 external resources, 0 build network fetches; it also confirmed the shared Pupu module was copied into the QA output.
+
+### Still open — no premature acceptance
+- PUPU-04 procedural fur strands are not yet merged into the candidate packet; they remain a separate detail stage.
+- The candidate has not yet been rendered beside the existing Pupu in a browser. Silhouette, seam visibility, eye/paw placement, shading and mobile performance still require visual QA.
+- UV coordinates and material descriptors are present, but image texture sampling is not implemented or visually verified in the Pupupeli renderer.
+- The candidate is not saved as the approved shared character version and Pupupeli does not load it as the active rabbit. Existing game model and user controls remain unchanged.
+- The actual Liitutaulu-to-Pupupeli round trip, animation playback and device test are still open.
