@@ -21,4 +21,6 @@ jobs:
         with:
           node-version: 22
       - run: node --check games/astral-chase/astral-window-core.mjs
-      - run: node --test games/astral-chase/astral-window-core.test.mjs
+      - run: node --test games/astral-chase/astral-window-core.test.mjs reactor-source/astral-window-controller.test.mjs
+      - run: node --check reactor-source/recovered/astral-window-controller.mjs
+      - run: node --check reactor-source/qa-final.cjs
