@@ -349,3 +349,14 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Avoinna:** PUPU-04:n turkkisäikeiden liittäminen, selaimessa tehtävä visuaalinen vertailu, UV-kuvatekstuurien oikea näytteistys, mobiilisuorituskyky, animaation toisto, Liitutaulu–Pupupeli-kierros sekä puhelintestaus.
 - **Ei tehty:** kandidaattia ei tallennettu hyväksytyksi hahmoversioksi eikä Pupupelin aktiivista Pupua vaihdettu. Nykyinen hahmo ja ohjaimet säilyvät ennallaan. Tuotantoa tai Vercel-julkaisua ei muutettu.
 - **Seuraava CP05b:** liitä PUPU-04:n turkkidetaljit kandidaattiin ja lisää geometrinen poikkeama-/topologiaraportti. Sen jälkeen rakennetaan erillinen vertailunäkymä, jossa vanha Pupu ja kandidaatti voidaan tarkistaa rinnakkain ennen mitään hyväksyntä- tai käyttöönottopäätöstä.
+
+### CP05b – PUPU-04-turkkidetaljit ja paketin kokoraja – 2026-12-06
+
+- Liitetty myös PUPU-04:n oikea, deterministinen turkkisäieaineisto yhteiseen Pupun kandidaattiin. 456 lähdesäiettä muunnetaan ohuiksi kaksipuolisiksi XYZ-ribbon-kolmioverkoiksi. Viikset säilyvät putkiverkkoina.
+- Vertex-painot, bind pose -tiedot, UV:t ja materiaalitiedot säilyvät yhteisessä sopimuksessa. Geometrian numeeriset arvot tiivistetään viiden desimaalin tarkkuuteen, jotta paketti pysyy 1,5 MB:n sopimusrajan sisällä.
+- Oikeista PUPU-01/03/04/07-lähdetiedostoista muodostettu kandidaatti: **6 961 verteksiä, 11 mesh-osaa, 43 nivel-/luutietuetta, 456 turkkisäiettä, 17 yksityiskohtaverkkoryhmää ja 1 066 624 tavun paketti**. Grid resolution 0,07.
+- **Vahvistettu:** GitHub Actions run **277**, commit `38795a71f12c7a23c4b64004c610cfbfab19cb60`, onnistui: **41/41 testiä**, syntaksitarkistukset sekä QA01b:n 144/144 resurssin tarkistus, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- Testi suorittaa oikeat PUPU-01-, PUPU-03-, PUPU-04- ja PUPU-07-lähteet eristetyssä Node-ympäristössä ja rakentaa kandidaatin niiden todellisista tuloksista. Lähdemallia ei muuteta.
+- **Avoinna ennen hyväksyntää:** selaimen visuaalinen vertailu vanhaan Pupuun, UV-kuvatekstuurien näytteistys, pelin runtime-deformaatio, animaatioiden todellinen toisto, puhelimen suorituskyky ja Liitutaulun–Pupupelin käytännön tallennus-/palautuskierros.
+- **Käyttöönottoraja:** kandidaatti ei ole vielä hyväksytty hahmoversio. Pupupelin aktiivista Pupua, vanhoja tallennuksia tai käyttäjän ohjaimia ei ole vaihdettu. Tuotantoa tai Vercel-julkaisua ei muutettu.
+- **Seuraava CP05c:** lisää kandidaatin rinnakkaisvertailun renderöintituki (vanha Pupu vs. uusi yhteinen mesh) ilman tuotantomallin korvaamista. Tarkista erityisesti siluetti, silmien ja tassujen sijainti, saumattomuus, turkin ulkonäkö ja mobiilisuorituskyky.
