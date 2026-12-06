@@ -554,3 +554,16 @@ Nykyinen CP06d-F animaation runtime jää käyttöön. Sen CPU-deformaatio syöt
 Kameran nykyinen yhden sormen orbit, kahden sormen zoomaus/pan, kohdepisteen säilytys zoomissa, valinta, dynaaminen kohdistus, gyro ja palautus säilytetään ja testataan. Pupupelin kamera ja hahmon liike pysyvät erillisinä ohjauskerroksina; lohikäärmeen lentosuunta käyttää kamera-aimia vain erillisessä lentotilassa.
 
 Tila: lähdekoodin kartoitus valmis; modulaaristamista, yhteistä renderöintipassia tai Pupupelin siirtoa ei ole vielä toteutettu. Ei visuaalista selain-/puhelin-QA:ta eikä tuotantojulkaisua. Seuraava konkreettinen työ on G1:n rajapinta- ja regressiobaseline, ei uuden rendererin kirjoittaminen.
+
+
+## CP06d-G1 – nykyisen kammion WebGL-moottorin rajapintakartoitus (2026-12-06)
+
+G1 lähdekartoitus on dokumentoitu tiedostoon `docs/ASTRAL-REACTOR-WEBGL-ENGINE-MAP-G1.md`. Reaktorin nykyinen renderer sijaitsee `reactor-source/recovered/reaktori/index.html.part001/.part002`: WebGL 1, alkuperäinen `reactor-3d-canvas-v0130`, `initGL()` shader-ohjelmineen, `gpuMesh()` position-/normal-buffereineen, nykyinen perspektiivi/lookAt/multiply-matriisipolku, kamera `azimuth/elevation/distance`, pointer-eleet, `pickPart()` raycast/BVH ja `AstralCP198DynamicCamera`. Renderöintikierros käyttää `requestRender()`-RAF-yhdistelyä ja `resize()` DPR-/pikselibudjettia.
+
+Nykyinen `AstralF2WNative` on konkreettinen lisäpiirtopassi: käyttää samaa canvasia, GL-kontekstia, shaderia, MVP:tä ja renderöintikierrosta; lisäpuskurit pidetään erillään reaktorin scene-listasta ja fysiikasta. Tätä käytetään hahmo-/objektipassin mallina.
+
+Pupupelissä on edelleen oma WebGL 1 -konteksti, shader, bufferit ja render loop. Moottoria ei ole vielä yhteiskäytössä. Reaktorin shaderissa on tällä hetkellä position/normal-attribuutit mutta ei yleistä UV-/tekstuurinäytteistystä. GL-konteksti ja kameran sulkeuman sisäinen tila eivät ole sivujen välillä suoraan jaettavissa.
+
+Toteutusvaatimus: nykyinen renderer-/camera-ydin modularisoidaan yhdeksi lähdekoodiksi, jota sekä reaktori että Pupupeli käyttävät omissa sivukohtaisissa GL-konteksteissaan. Ei kopioitua toista moottoria. Seuraava vaihe G2 eriyttää nykyisen moottorin ytimen reaktorin toiminnallisuutta muuttamatta; sen jälkeen G3 lisää yleisen mesh/material-passin ja G4 siirtää Pupupelin samaan runtimeen. UV-tekstuurit, alpha/culling, GL-tilan turvallinen palautus, kontekstin menetys/palautus ja täysi mesh-/materiaalirajapinta ovat tunnistetut laajennukset. CP06d-F CPU-skinnaus-runtime pysyy ensimmäisenä deformaatioratkaisuna.
+
+Tila: G1 kartoitus valmis, ei vielä rendererin siirtoa, Pupupelin moottorinvaihtoa, visuaalista selain-/puhelin-QA:ta tai tuotantojulkaisua. Reaktorin nykyinen toiminta ja tuotanto säilytetään.
