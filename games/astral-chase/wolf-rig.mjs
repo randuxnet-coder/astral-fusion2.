@@ -18,6 +18,9 @@ export function buildWolfRig(state={}){
  add(bones,"head","neck",[0,.17,-.18],[0,0,turn*.025],[.29,.25,.30]);
  add(bones,"muzzle_upper","head",[0,-.045,-.30],[.04,0,0],[.16,.12,.31],"cream");
  add(bones,"muzzle_lower","head",[0,-.13,-.27],[0,0,0],[.14,.06,.23],"cream");
+ add(bones,"chin_beard","head",[0,-.205,-.205],[.08,0,0],[.17,.105,.15],"beard");
+ add(bones,"beard_left","head",[-.105,-.145,-.17],[0,0,-.16],[.09,.12,.13],"beard");
+ add(bones,"beard_right","head",[.105,-.145,-.17],[0,0,.16],[.09,.12,.13],"beard");
  add(bones,"nose","muzzle_upper",[0,.015,-.29],[0,0,0],[.065,.05,.07],"dark");
  add(bones,"cheek_left","head",[-.18,-.075,-.12],[0,0,-.08],[.13,.11,.14],"cream");
  add(bones,"cheek_right","head",[.18,-.075,-.12],[0,0,.08],[.13,.11,.14],"cream");
