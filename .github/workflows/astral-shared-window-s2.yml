@@ -28,3 +28,4 @@ jobs:
       - run: node --check reactor-source/shared-window-s2.mjs
       - run: node --check reactor-source/patch.cjs
       - run: node --test games/astral-chase/astral-window-core.test.mjs reactor-source/shared-window-s2.test.mjs
+      - run: cd reactor-source && node patch.cjs
