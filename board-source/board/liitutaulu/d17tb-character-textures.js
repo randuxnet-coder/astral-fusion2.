@@ -59,6 +59,7 @@ function save(kind,actorId,expectedGeometry){
  for(const part of expectedGeometry){
   const copy=byId.get(part.sourceId);
   if(!copy||JSON.stringify(copy.texture??null)!==JSON.stringify(part.texture??null)||copy.material!==part.material)throw Error('save-readback-part');
+  if(copy.jointName!==part.jointName||copy.parentJoint!==part.parentJoint||JSON.stringify(copy.points)!==JSON.stringify(part.points)||JSON.stringify(copy.edges)!==JSON.stringify(part.edges))throw Error('save-readback-geometry');
  }
  return result;
 }
