@@ -65,13 +65,13 @@ test('PUPU-LOAD-01 reports each failed module and blocks startup when any module
 test('PUPU-21 character selector switches rabbit fox and snake without resetting game state',()=>{
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
  for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
- assert.match(source,/selectedCharacter='fox'/);assert.match(source,/actorWorld\.selected='fox'/);
+ assert.match(source,/selectedCharacter=dragonRenderParts\.length\?'dragon':'fox'/);assert.match(source,/actorWorld\.selected=selectedCharacter/);
  assert.match(source,/selectedCharacter=character;[\s\S]{0,120}updateCharacterHud\(\);[\s\S]{0,80}parts=next\.map/);
  assert.match(source,/characterLibraryStatus/);
  assert.match(source,/Pelin eteneminen säilyi/);
  assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
 });
-test('PUPU-22 starts with the authored fox 3D rig and refuses a placeholder fox',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/selectedCharacter='fox'/);assert.match(source,/parts=actorParts\.fox\.map/);});
+test('PUPU-22 keeps the authored fox as fallback while preferring the saved native dragon',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/selectedCharacter=dragonRenderParts\.length\?'dragon':'fox'/);assert.match(source,/parts=selectedCharacter==='dragon'\?\[\]:actorParts\.fox\.map/);});
 test('PUPU-23 scales the authored fox rig to a full character instead of a tiny orange clump',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();const parts=load().strokesToGameParts(strokes);assert.ok(parts.length>=40);const extent=(p,axis)=>Math.sqrt(p.basis.reduce((sum,v,i)=>sum+(v[axis]*p.radii[i])**2,0));const low=Math.min(...parts.map(p=>p.center[1]-extent(p,1))),high=Math.max(...parts.map(p=>p.center[1]+extent(p,1)));assert.ok(high-low>=1.5&&high-low<=1.6,`fox height ${high-low}`);const left=Math.min(...parts.map(p=>p.center[0]-extent(p,0))),right=Math.max(...parts.map(p=>p.center[0]+extent(p,0)));assert.ok(right-left>.5);assert.ok(parts.every(p=>p.sourceStroke&&p.basis.length===3));assert.ok(new Set(parts.map(p=>p.color)).size>=4);});
 test('PUPU-21 fox and snake fallback geometry retains stable source and rig hierarchy metadata',()=>{
  const a=load(),p=a.strokesToGameParts([{name:'Pää',sourceId:'astral-fox-01:head',jointName:'head',parentJoint:'neck',material:'fox-fur',color:'#d96b24',points:[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]}])[0];
@@ -92,6 +92,7 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
  assert.deepEqual(JSON.parse(JSON.stringify(fox)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
  assert.deepEqual(JSON.parse(JSON.stringify(rabbit)),{movement:true,jump:true,camera:true,burrows:true,carrots:true});
  assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
+ const dragon=a.characterCapabilities('dragon');assert.deepEqual(JSON.parse(JSON.stringify(dragon)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
