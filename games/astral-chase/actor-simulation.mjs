@@ -10,6 +10,7 @@ export function createActorWorld(){
   rabbit:{id:"rabbit",x:-2.8,z:-1.6,vx:0,vz:0,yaw:0,zone:"surface",state:"seeking"},
   fox:{id:"fox",x:2.7,z:-1.8,vx:0,vz:0,yaw:0,zone:"surface",state:"patrolling"},
   snake:{id:"snake",x:.05,z:.18,vx:0,vz:0,yaw:0,zone:"cave",state:"resting"},
+  dragon:{id:"dragon",x:0,z:4.8,vx:0,vz:0,yaw:0,zone:"surface",state:"resting"},
   selected:"rabbit",carrots:[{x:-1.7,z:2.1,got:false},{x:1.8,z:4.1,got:false},{x:-.2,z:6.2,got:false}],
   encounter:"calm",lastEscape:null
  };
