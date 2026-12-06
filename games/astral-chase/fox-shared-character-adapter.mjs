@@ -35,12 +35,12 @@ function sourceChecksum(packet){
   for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,0x01000193);}
   return "fnv1a32:"+((hash>>>0).toString(16).padStart(8,"0"));
 }
-function normalizedWeights(point,jointId,parentId,centers){
-  const primary=centers.get(jointId);
-  if(!primary)throw new TypeError("fox-shared-joint-center-missing:"+jointId);
-  if(!parentId)return [{jointId,weight:1}];
-  const parent=centers.get(parentId);
-  if(!parent)throw new TypeError("fox-shared-parent-center-missing:"+parentId);
+function normalizedWeights(point,jointName,parentName,centers){
+  const primary=centers.get(jointName),jointId="fox-"+cleanId(jointName);
+  if(!primary)throw new TypeError("fox-shared-joint-center-missing:"+jointName);
+  if(!parentName)return [{jointId,weight:1}];
+  const parent=centers.get(parentName),parentId="fox-"+cleanId(parentName);
+  if(!parent)throw new TypeError("fox-shared-parent-center-missing:"+parentName);
   const a=1/Math.pow(distance(point,primary)+.025,2);
   const b=1/Math.pow(distance(point,parent)+.025,2);
   const sum=a+b;
@@ -84,7 +84,7 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
       id:cleanId(part.sourceId),materialId:part.material,vertices,
       triangles:part.triangles.map(face=>face.slice()),
       normals:part.normals.map(n=>n.map(round5)),uvs:part.uvs.map(uv=>uv.map(round5)),
-      skinWeights:vertices.map(point=>normalizedWeights(point,jointId,bone.parent?"fox-"+cleanId(bone.parent):null,centers)),
+      skinWeights:vertices.map(point=>normalizedWeights(point,part.jointName,bone.parent,centers)),
       sourcePartId:part.sourceId,sourceJointName:part.jointName,sourceParentJoint:part.parentJoint
     };
   });
