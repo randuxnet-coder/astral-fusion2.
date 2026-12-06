@@ -11,6 +11,8 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const norm=a=>Math.hypot(...a);
 const unit=a=>{const n=norm(a)||1;return mul(a,1/n);};
 const finite3=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+const round5=value=>+Number(value).toFixed(5);
+const compactWeights=weights=>weights.map(item=>({jointId:item.jointId,weight:round5(item.weight)}));
 const hexColor=value=>{const m=/^#([0-9a-f]{6})$/i.exec(value||"");if(!m)return[.8,.8,.8,1];const n=parseInt(m[1],16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,1];};
 const stableId=value=>String(value).toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 
@@ -150,9 +152,9 @@ function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
   if(cache.has(cacheKey))return cache.get(cacheKey);
   const t=clamp(va/(va-vb),0,1),p=add(pa,mul(sub(pb,pa),t)),n=gradient(p);
   const idx=group.vertices.length;
-  group.vertices.push(p);group.normals.push(n);group.uvs.push([
-   clamp((p[0]-origin[0])/((nx-1)*step),0,1),clamp((p[2]-origin[2])/((nz-1)*step),0,1)
-  ]);group.skinWeights.push(nearestBones(p,bones,children));
+  group.vertices.push(p.map(round5));group.normals.push(n.map(round5));group.uvs.push([
+   round5(clamp((p[0]-origin[0])/((nx-1)*step),0,1)),round5(clamp((p[2]-origin[2])/((nz-1)*step),0,1))
+  ]);group.skinWeights.push(compactWeights(nearestBones(p,bones,children)));
   cache.set(cacheKey,idx);return idx;
  };
  const addTriangle=(edges,positions,vals,gridIds)=>{
@@ -215,7 +217,7 @@ function addDetailMeshes(sourceParts,bones,children,materials){
     const theta=Math.PI*2*j/segments,local=[sp*Math.cos(theta),cp,sp*Math.sin(theta)];
     const p=add(center,basis.map((axis,k)=>mul(axis,radii[k]*local[k])).reduce(add,[0,0,0]));
     const normal=unit(basis.map((axis,k)=>mul(axis,local[k]/radii[k])).reduce(add,[0,0,0]));
-    group.vertices.push(p);group.normals.push(normal);group.uvs.push([j/segments,i/rings]);group.skinWeights.push(nearestBones(p,bones,children));
+    group.vertices.push(p.map(round5));group.normals.push(normal.map(round5));group.uvs.push([round5(j/segments),round5(i/rings)]);group.skinWeights.push(compactWeights(nearestBones(p,bones,children)));
    }
   }
   for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){
@@ -238,7 +240,7 @@ function addWhiskerMeshes(sourceParts,bones,children,materials,step){
   const a=line.points[edge[0]],b=line.points[edge[1]],axis=unit(sub(b,a)),ref=Math.abs(axis[1])<.9?[0,1,0]:[1,0,0],u=unit(cross(axis,ref)),v=unit(cross(axis,u)),base=mesh.vertices.length;
   for(const p of [a,b])for(let i=0;i<sides;i++){
    const angle=i/sides*Math.PI*2,n=unit(add(mul(u,Math.cos(angle)),mul(v,Math.sin(angle))));
-   mesh.vertices.push(add(p,mul(n,radius)));mesh.normals.push(n);mesh.uvs.push([i/sides,p===a?0:1]);mesh.skinWeights.push(nearestBones(p,bones,children));
+   mesh.vertices.push(add(p,mul(n,radius)).map(round5));mesh.normals.push(n.map(round5));mesh.uvs.push([round5(i/sides),p===a?0:1]);mesh.skinWeights.push(compactWeights(nearestBones(p,bones,children)));
   }
   for(let i=0;i<sides;i++){const j=(i+1)%sides;mesh.triangles.push([base+i,base+j,base+sides+j],[base+i,base+sides+j,base+sides+i]);}
  }
@@ -269,8 +271,8 @@ function addFurStrandMeshes(furDetails,bones,children,materials){
    for(let i=0;i<3;i++){
     for(const sign of [-1,1]){
      const p=add(points[i],mul(side,radius*sign));
-     mesh.vertices.push(p);mesh.normals.push(normal);mesh.uvs.push([sign<0?0:1,i/2]);
-     mesh.skinWeights.push(nearestBones(p,bones,children,1));
+     mesh.vertices.push(p.map(round5));mesh.normals.push(normal.map(round5));mesh.uvs.push([sign<0?0:1,round5(i/2)]);
+     mesh.skinWeights.push(compactWeights(nearestBones(p,bones,children,1)));
     }
    }
    for(let segment=0;segment<2;segment++){
