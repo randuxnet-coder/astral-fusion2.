@@ -328,3 +328,10 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Lisätty `shared-character-contract.mjs` myös Pupupelin itsenäisen koonnin jaettujen moduulien kopiointilistaan. Koontisopimustesti varmistaa, että tiedosto sisältyy koontiin.
 - **Vahvistettu:** GitHub Actions run **213**, commit `f402623b1f60415587596579d2fa974a1d3e28d2`, onnistui. Yksikkö-/sopimustestit, syntaksitarkistukset ja Liitutaulun resurssitarkistus läpäistiin.
 - Ensimmäinen CP04-koontitestiajo epäonnistui uuden testin rivinvaihtojen virheellisen muotoilun vuoksi; testitiedosto korjattiin ja seuraava ajo läpäisi kaikki vaiheet. Tuotantoon tai esikatselujulkaisuun ei tehty muutoksia.
+
+### Työjatko – CP05:n toteutus käynnistetty – 2026-12-06
+
+- CP05:n lähdeauditointi ja hyväksymisportit on tallennettu erilliseen raporttiin.
+- Toteutus jatkuu erillisenä kandidaattigeneraattorina. Nykyinen Pupupelin hahmo ja sen tallennus pysyvät koskemattomina; yhteiseen runtimeen ei tehdä vaihtoa tämän vaiheen aikana.
+- Tekninen toteutusrajaus: nykyiset PUPU-03:n päällekkäiset ellipsoidipalat yhdistetään jatkuvaksi pintakandidaatiksi (ei vain nimetä erillisiä ellipsoideja uudelleen). Viikset muunnetaan putkikolmioiksi. Kandidaatti saa bind-pose-, nivelpaino-, UV-, materiaali- ja animaatiosidokset CP04:n sopimuksen mukaisesti.
+- Hyväksyntä vaatii automaattiset geometrian, topologian, painojen, materiaalien ja determinismin testit. Selaimen visuaalinen vertailu ja puhelintestaus jäävät erillisiksi hyväksyntäporteiksi.
