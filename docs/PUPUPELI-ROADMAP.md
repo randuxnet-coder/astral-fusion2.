@@ -605,6 +605,7 @@ Käyttäjän hyväksymä suunta: mukautuva kelluva/telakoitava ikkuna, yhteinen 
 - Nykyinen CP209-sulkeminen ja CP210:n nopea uudelleenavaus säilytetään.
 - Reaktorin QA-rakennusketju kopioi yhteisen tilaytimen ja kontrollerin reaktorin julkaisuhakemistoon.
 - Lähdekoodin testit ja rakennusketju lisätään erilliseen GitHub Actions -työnkulkuun.
+- **CI läpäisty:** GitHub Actions run 4 (`47661315285`): tilaytimen ja kontrollerin testit, syntaksitarkistukset sekä reaktorin QA-rakennusketju onnistuivat.
 - Avoinna: selain-/puhelin-QA, telakointi- ja suurennuspainikkeet, tarkempi kameran ja kosketusten testaus. S2 ei ole vielä visuaalisesti hyväksytty.
 - Tuotanto pysyy muuttumattomana; ei mergeä eikä julkaisua.
 
