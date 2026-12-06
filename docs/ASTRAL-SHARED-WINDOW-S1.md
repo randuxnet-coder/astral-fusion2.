@@ -42,6 +42,9 @@ Lähdekoodin yksikkötestit eivät korvaa selain- tai laite-QA:ta.
 - `reactor-source/qa-final.cjs` kopioi yhteisen tilaytimen ja kontrollerin reaktorin QA-julkaisuhakemistoon sekä lisää moduuliskriptin rakennettuun reaktoridokumenttiin.
 - Testit: `reactor-source/astral-window-controller.test.mjs`; työnkulku tarkistaa syntaksin, yksikkötestit ja reaktorin QA-rakennusketjun.
 
+
+- **CI-vahvistus S2-kytkennälle:** GitHub Actions run 3 (`47661234399`), commit `1972fc77f3b25fcfa2cc3ed892d667cae1915b32`: yhteisen ytimen testit, CP209-kontrollerin testit, moduulien syntaksitarkistukset sekä `reactor-source/qa-final.cjs` -rakennusketju läpäisivät.
+
 ### S2:n tämänhetkiset rajat
 
 - Ei vielä selain- tai puhelintestausta. Erityisesti kosketusalueiden erottelu on vahvistettava oikeassa selaimessa.
