@@ -3,7 +3,7 @@ import {
   setAstralWindowRect, saveAstralWindowLayout, restoreAstralWindowLayout
 } from '../games/astral-chase/astral-window-core.mjs';
 
-export const ASTRAL_SHARED_WINDOW_UI_VERSION = 'S2.1';
+export const ASTRAL_SHARED_WINDOW_UI_VERSION = 'S2.2';
 
 export function clampSharedWindowRect(rect, viewport) {
   const vw = Math.max(280, Number(viewport?.width) || 280);
