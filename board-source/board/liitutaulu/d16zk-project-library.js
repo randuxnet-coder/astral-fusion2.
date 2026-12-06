@@ -74,6 +74,7 @@ function saved(name){
  try{
   const current=readIndex();
   if(current.length>=MAX_ITEMS)throw Error('library-full');
+  const previousIndex=localStorage.getItem(INDEX);
   const doc=make(name);
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
   const raw=JSON.stringify(doc);
@@ -83,7 +84,11 @@ function saved(name){
    if(stored!==raw||JSON.stringify(validate(JSON.parse(stored)))!==JSON.stringify(doc))throw Error('save-readback');
    localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...current,{id,name:doc.name,created:doc.created}]}));
    if(!readIndex().some(x=>x.id===id)||localStorage.getItem(PREFIX+id)!==raw)throw Error('index-readback');
-  }catch(e){localStorage.removeItem(PREFIX+id);throw e}
+  }catch(e){
+   localStorage.removeItem(PREFIX+id);
+   if(previousIndex===null)localStorage.removeItem(INDEX);else localStorage.setItem(INDEX,previousIndex);
+   throw e;
+  }
   render();
   note('Projekti tallennettiin tähän laitteeseen.','Project saved on this device.');
   return{ok:true,id,name:doc.name,bytes:raw.length};
@@ -155,13 +160,18 @@ function importPacket(packet){
  try{
   const doc=validate(packet),cur=readIndex();
   if(cur.length>=MAX_ITEMS)throw Error('library-full');
+  const previousIndex=localStorage.getItem(INDEX);
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
   const raw=JSON.stringify(doc);localStorage.setItem(PREFIX+id,raw);
   try{
    if(localStorage.getItem(PREFIX+id)!==raw||JSON.stringify(validate(JSON.parse(raw)))!==JSON.stringify(doc))throw Error('import-readback');
    localStorage.setItem(INDEX,JSON.stringify({version:1,items:[...cur,{id,name:doc.name,created:doc.created}]}));
    if(!readIndex().some(x=>x.id===id))throw Error('import-index-readback');
-  }catch(e){localStorage.removeItem(PREFIX+id);throw e}
+  }catch(e){
+   localStorage.removeItem(PREFIX+id);
+   if(previousIndex===null)localStorage.removeItem(INDEX);else localStorage.setItem(INDEX,previousIndex);
+   throw e;
+  }
   render();return{ok:true,id};
  }catch(e){note('Tuonti ei onnistunut.','Import failed.',true);return{ok:false,reason:e.message}}
 }
