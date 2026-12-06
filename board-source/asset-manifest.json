@@ -266,13 +266,13 @@
   },
   {
     "file": "liitutaulu/d16zr-rabbit-character.js",
-    "sha": "97525eccc1643d7cceef701ecbc3e62024f55bf0",
-    "size": 13175
+    "sha": "c9c66967878d729eba06769d12b94e3f0283b2c3",
+    "size": 13213
   },
   {
     "file": "liitutaulu/d16zs-fox-character.js",
-    "sha": "bf53b3000292b4650c477aaab7222d801f7df7ed",
-    "size": 14496
+    "sha": "ff34bc785c6d59f6a0faa2926937c7b3610551b3",
+    "size": 14534
   },
   {
     "file": "liitutaulu/d17s-circus.js",
@@ -281,8 +281,8 @@
   },
   {
     "file": "liitutaulu/d17sa-snake-character.js",
-    "sha": "2dccafc9f21a6749317f779da7037b4b61011ac1",
-    "size": 9569
+    "sha": "6dacde10fbb2859cf822ba31554e4066b0f94d7c",
+    "size": 9589
   },
   {
     "file": "liitutaulu/d17tb-character-textures.js",
