@@ -52,6 +52,8 @@ function install(){
   if(button===outfits||button===tricks||button===model)continue;
   button.addEventListener('click',()=>{
    closeIfOpen(outfits,outfitPanel);closeIfOpen(tricks,trickPanel);
+   const models=$('k04h-panel'),modelToggle=$('k04h-toggle');
+   closeIfOpen(modelToggle,models);
   });
  }
  installed=true;
