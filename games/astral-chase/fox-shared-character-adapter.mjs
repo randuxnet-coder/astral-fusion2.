@@ -1,5 +1,6 @@
 // CP06d-D: bind Fox's shared rig to the actual edited XYZ-derived mesh frames.
 // This produces a validated candidate only; it does not register, approve or activate Fox.
+// editableSource remains canonical in Liitutaulu; this runtime packet carries its versioned checksum, not a duplicate copy.
 import { buildFoxCharacter } from "./fox-character.mjs";
 import { auditFoxGallerySourcePacket } from "./fox-gallery-audit.mjs";
 import { triangulateFoxLibraryPacket } from "./fox-gallery-mesh.mjs";
@@ -85,7 +86,7 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
   const sourceAudit=auditFoxGallerySourcePacket(sourcePacket);
   if(!sourceAudit.ok)throw new TypeError("fox-library-source-invalid:"+sourceAudit.errors.join(","));
   // Ignore cached generated surfaces: rebuild from the currently saved editable XYZ source.
-  const generated=triangulateFoxLibraryPacket(sourcePacket,{latitudes:8,longitudes:10});
+  const generated=triangulateFoxLibraryPacket(sourcePacket,{latitudes:9,longitudes:10});
   const rig=buildFoxCharacter({...NEUTRAL_STATE,...(options.state||{})}).rig;
   const rigByName=new Map(rig.map(bone=>[bone.name,bone]));
   const sourceByJoint=new Map(generated.strokes.map(part=>[part.jointName,part]));
@@ -131,13 +132,6 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
     coordinateSystem:SHARED_CHARACTER_COORDINATES,
     rig:{joints},materials,meshParts,animationBindings:animation.bindings,animationClips:animation.clips,
     animationMetadata:animation.metadata,
-    editableSource:{
-      schema:sourcePacket.schema,version:sourcePacket.version,
-      parts:generated.strokes.map(part=>({
-        sourceId:part.sourceId,jointName:part.jointName,parentJoint:part.parentJoint,material:part.material,
-        points:part.points.map(p=>p.map(round5)),edges:part.edges.map(edge=>edge.slice())
-      }))
-    },
     source:{project:"liitutaulu",modelId:"astral-fox-01",version:sourcePacket.version,checksum:sourceChecksum(sourcePacket)}
   };
   const validation=validateSharedCharacterPacket(packet);
