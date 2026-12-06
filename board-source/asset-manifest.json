@@ -1,8 +1,8 @@
 [
   {
     "file": "liitutaulu/02cz-3d.js",
-    "sha": "4b771626e354a1a465d19596683db5b4c17b3371",
-    "size": 461421
+    "sha": "9672a7fb541191882c9d5283b0102257acb9943d",
+    "size": 462926
   },
   {
     "file": "liitutaulu/02cz.css",
@@ -291,8 +291,8 @@
   },
   {
     "file": "liitutaulu/d17tc-character-handoff.js",
-    "sha": "a3ef4bb7317307b1271eb30bc3fc25fb1dc15b08",
-    "size": 4077
+    "sha": "b7d71f9bfcbdc0f783972009c842df4db40b6c97",
+    "size": 6118
   },
   {
     "file": "liitutaulu/daynight-d14i.js",
@@ -312,7 +312,8 @@
   },
   {
     "file": "liitutaulu/dragon-joints.js",
-    "sha": "99c60ecbf263d94823f555186bc38117b7b7aaa9"
+    "sha": "645d483f7617d257327cc598167ac674659a030b",
+    "size": 25505
   },
   {
     "file": "liitutaulu/dragon-rider-d10.js",
