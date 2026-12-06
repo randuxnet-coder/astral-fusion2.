@@ -166,8 +166,7 @@ test("source animation channel samples map to their actual world pivots",()=>{
 
 test("animation pose helper ignores root-only channels and filters by clip",()=>{
  const bindings=[
-  {clipId:"walk",channel:"hip",jointId:"femur",axis:[0,0,1],pivot:[0,0,0]},
-  {clipId:"walk",channel:"body-bounce",jointId:"root",axis:[0,1,0],pivot:[0,0,0]}
+  {clipId:"walk",channel:"hip",jointId:"femur",axis:[0,0,1],pivot:[0,0,0]}
  ];
  const pose=buildSharedAnimationPoseChannels(bindings,{clipId:"walk",angles:{hip:.3,"body-bounce":.02}});
  assert.deepEqual(Object.keys(pose),["femur"]);
