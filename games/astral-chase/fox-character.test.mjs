@@ -232,7 +232,9 @@ for(const [name,source] of [["rabbit",rabbitBridge],["fox",foxBridge],["snake",s
  assert.ok(source.includes("async function ensureActive()"),name+" launcher must be able to enter 3D mode");
  assert.ok(source.includes("await ensureActive()"),name+" library add action must activate the board before inserting the saved model");
  assert.ok(source.includes("function findExistingCharacter("),name+" launcher must locate existing models by geometry identity");
- assert.ok(source.includes("actorGeometry?.(entity.id)")&&source.includes("sourceCharacterId")&&source.includes("geometry.length>=30")&&source.includes("geometry.every"),name+" duplicate detection must verify full character geometry, not only its display name");
+ const minimum=name==="snake"?"geometry.length>=12":"geometry.length>=30";
+ assert.ok(source.includes("actorGeometry?.(entity.id)")&&source.includes("sourceCharacterId")&&source.includes(minimum)&&source.includes("geometry.every"),name+" duplicate detection must verify its own full character geometry, not only its display name");
+ if(name==="snake")assert.ok(source.includes("geometry.length<=40"),"snake duplicate detection must respect its 12–40 part model range");
  assert.ok(source.includes("existing:true"),name+" launcher must select an existing character instead of duplicating it");
 }
 for(const script of ["d16zr-rabbit-character.js","d16zs-fox-character.js","d17sa-snake-character.js","d17tb-character-textures.js"]){
