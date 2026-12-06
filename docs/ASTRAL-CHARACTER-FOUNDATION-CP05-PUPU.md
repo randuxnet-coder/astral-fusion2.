@@ -126,3 +126,16 @@ Status: **ANIMATED PREVIEW IMPLEMENTED AND CI-VALIDATED — REAL BROWSER / DEVIC
 - **Ei vielä vahvistettu:** esikatselusivua ei ole avattu oikeassa selaimessa eikä puhelimessa. Siksi animaation visuaalista laatua, pintojen repeämättömyyttä, nivelten anatomista käyttäytymistä tai mobiilisuorituskykyä ei voi vielä hyväksyä. Pupupelin aktiivista hahmoa, tallennuksia tai tuotantoa ei muutettu.
 
 Seuraava CP05g: tarkista riippumattoman Pupupeli-koonnin todellinen tulos (ei vain tiedostolista ja syntaksi), ja suorita visuaalinen selain-/puhelintarkistus ennen kuin CPU-deformaatio siirretään Pupupelin varsinaiseen renderöijään.
+
+
+## CP05g — erillisen esikatselupaketin riippuvuustesti — 2026-12-06
+
+Status: **PREVIEW DEPENDENCY SUB-BUILD VERIFIED — FULL PROJECT BUILD AND BROWSER QA STILL OPEN**
+
+- Lisätty automaattinen erillinen alikoontitesti, joka kopioi animoidun esikatselusivun ja kaikki sen PUPU-lähdemoduulit sekä yhteiset mesh-/sopimusmoduulit puhtaaseen väliaikaiseen koontihakemistoon.
+- Testi tarkistaa rakennetun HTML:n kaikki /liitutaulu/-skriptipolut ja /games/-moduulipolut, kandidaattimoduulin suhteellisen sopimusriippuvuuden sekä tiedostojen todellisen olemassaolon koontituloksessa. Väliaikainen koontihakemisto poistetaan testin jälkeen.
+- **Vahvistettu:** GitHub Actions run **326**, commit 6768f0d5142d7cf62689b088fc5408f4e901533c, onnistui: **50/50 testiä**, syntaksitarkistukset sekä QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- Tämä on esikatselun riippuvuuksien alikoonti, ei koko Astral-julkaisukoonti. experiments/PUPU-INTEGRATION01/publish.mjs -koko skriptiä ei ole ajettu, koska se edellyttää ensin valmiiksi tuotettua dist/index.html -aloitussivua.
+- **Ei vielä vahvistettu:** selain- ja puhelinrenderöinti, visuaalinen animaatiotulos, mobiilisuorituskyky, GPU-skinning tai aktiivisen Pupupeli-hahmon runtime-kytkentä. Tuotantoa ei muutettu.
+
+Seuraava CP05h: selvitä ja suorita koko projektin oikea itsenäinen koontipolku niin, että jaettu aloitussivu säilyy mukana; tämän jälkeen tarvitaan esikatselun selain-/puhelintarkistus ennen runtime-vaihtoa.
