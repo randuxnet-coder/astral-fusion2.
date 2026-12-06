@@ -17,6 +17,7 @@ const editor = read('board-source/board/liitutaulu/02cz-3d.js');
 const packageSource = read('games/astral-chase/dragon-character-package.mjs');
 const sharedContract = read('games/astral-chase/shared-character-contract.mjs');
 const objectCatalog = read('games/astral-chase/shared-object-catalog.mjs');
+const objectRegistry = read('games/astral-chase/shared-object-registry.mjs');
 const pupuCandidate = read('games/astral-chase/pupu-shared-mesh-candidate.mjs');
 const pupuRuntime = read('games/astral-chase/pupu-shared-mesh-runtime.mjs');
 const rabbitEditor = read('board-source/board/liitutaulu/d16zr-rabbit-character.js');
@@ -144,4 +145,16 @@ test('saved dragon restoration is lossless and fails closed', () => {
   assert.match(handoff, /character-not-saved/);
   assert.match(handoff, /AstralDragonLibraryExport\?\.exportDragon/);
   assert.match(handoff, /aiempi tallennus säilyi/i);
+});
+
+
+test('shared object registry is included in independent build and preserves Pupu activation boundary', () => {
+  assert.ok(build.includes("'games/astral-chase/shared-object-registry.mjs'"));
+  assert.match(objectRegistry, /stageAstralObjectVersion/);
+  assert.match(objectRegistry, /approveAstralObjectVersion/);
+  assert.match(objectRegistry, /rollbackAstralObjectVersion/);
+  assert.match(objectRegistry, /getApprovedAstralObjectVersion/);
+  assert.match(objectRegistry, /ASTRAL_OBJECT_REGISTRY_BACKUP_KEY/);
+  assert.match(objectRegistry, /validateAstralObjectDescriptor/);
+  assert.ok(fs.existsSync('games/astral-chase/shared-object-registry.test.mjs'));
 });
