@@ -139,6 +139,8 @@ function install(){
  const open=button(tr('Pintatyöpaja','Surface tools'),()=>{
   const opening=panel.style.display==='none';
   if(opening){
+   const animationToggle=document.getElementById('astral-d16r-toggle'),animationPanel=document.getElementById('astral-d16r-panel');
+   if(animationToggle&&animationPanel&&!animationPanel.hidden)animationToggle.click();
    for(const [buttonId,panelId] of [['astral-d16s-toggle','astral-d16s-panel'],['astral-d16r-toggle','astral-d16r-panel']]){
     const toggle=document.getElementById(buttonId),other=document.getElementById(panelId);
     if(toggle&&other&&!other.hidden)toggle.click();
@@ -147,7 +149,7 @@ function install(){
   panel.style.display=opening?'block':'none';refreshActors();
  });
  const modelToggle=document.getElementById('k04h-toggle'),modelPanel=document.getElementById('k04h-panel');
- modelToggle?.addEventListener('click',()=>{if(modelPanel?.hidden)panel.style.display='none'});
+ modelToggle?.addEventListener('click',()=>{if(modelPanel&&!modelPanel.hidden)panel.style.display='none'});
  open.id='d17tb-texture-toggle';open.style.cssText+=quick?';position:relative;z-index:26;max-width:100%;margin:6px 0':';position:absolute;top:58px;left:8px;z-index:26;max-width:145px';
  host.append(open);
  refreshActors();
