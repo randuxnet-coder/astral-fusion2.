@@ -46,6 +46,15 @@ test('Pupu candidate preview is included in the independent build', () => {
   assert.ok(build.includes('\'pupupeli/pupu-candidate-preview.html\''));
   assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
   assert.match(previewHtml, /Nykyinen Pupu/);
+  for (const file of ['pupu-rig02.js', 'pupu-animation01.js', 'pupu-animation22.js']) {
+    assert.ok(previewHtml.includes('/liitutaulu/' + file), 'preview source script missing ' + file);
+    assert.ok(build.includes("'liitutaulu/" + file + "'"), 'independent build missing ' + file);
+  }
+  assert.match(previewHtml, /buildSharedSkinMatrices/);
+  assert.match(previewHtml, /buildSharedAnimationPoseChannels/);
+  assert.match(previewHtml, /deformSharedMeshParts/);
+  assert.match(previewHtml, /pose-walk/);
+  assert.match(previewHtml, /pose-burrow/);
   const moduleSource = previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
   assert.ok(moduleSource, 'preview module missing');
   execFileSync(process.execPath, ['--check', '--input-type=module'], { input: moduleSource[1], stdio: 'pipe' });
