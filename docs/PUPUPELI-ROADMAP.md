@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **suunnitelma hyväksytty; toteutus ja testaus eivät vielä kuulu tähän päivitykseen.**
+Tila: **lohikäärmeen tuonnin tekninen toteutus aloitettu kehityshaarassa; käyttöliittymäkytkentä, renderöinti ja testien suoritus ovat vielä kesken.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -149,6 +149,17 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Varmista, että Liitutaulun ja Pupupelin käyttämä hahmotietue on sama versioitu lähde eikä erillinen vanheneva kopio.
 - Lisää tuontipaketin eheystarkistukset: osamäärät, geometriat, materiaalit, tekstuuriviitteet, luuranko/nivelet, tunnisteiden yksikäsitteisyys ja puuttuvat resurssit.
 - Hyväksy tuonti vasta, kun koko lohikäärme latautuu Pupupelissä ja kaikki osat ovat mukana. Tee tästä oma palautuspiste.
+
+### Vaiheen B toteutuksen välitarkistus – 2026-12-06
+
+- Lisätty `games/astral-chase/dragon-character-package.mjs`: Liitutaulun satunnaiset instanssitunnisteet muunnetaan pysyviksi `astral-dragon-01:<osa>`-tunnisteiksi.
+- Paketti säilyttää alkuperäiset pisteet, reunat, pintapinnat (`skin.faces`), siipikalvon sidokset, hännän saumakytkennät, materiaalit sekä nivel- ja omistussidokset.
+- Mukana on paketin eheystarkistus ja pelikoordinaatistoon skaalaava muunnos, joka ei sovita osia ellipsoideiksi.
+- Lisätty jaettu tallennusavain `astral.character.library.dragon.v1`, palautuspiste ennen tallennusta sekä tallennuksen jälkeinen lukutarkistus.
+- Lisätty testit pysyville tunnisteille, pintojen säilymiselle, virheellisten pintaviitteiden hylkäämiselle ja tallennuksen lukutarkistukselle.
+- **Ei vielä kytketty Liitutaulun vientipainikkeeseen eikä Pupupelin hahmorekisteriin.** Pupupelin nykyinen piirtopolku piirtää ellipsoideja; lohikäärmeelle tarvitaan erillinen kolmioverkkojen WebGL-piirtopolku.
+- Testitiedostot on lisätty, mutta niitä ei ole vielä suoritettu tässä ympäristössä. Ei väitetä läpäistyä testitulosta.
+- Tuotantoon, tuotantolinkkiin tai julkaisuhaaraan ei ole tehty muutoksia.
 
 ### Vaihe C – yhteinen kykyrajapinta ja liikkumissovitin
 - Määrittele versioitu hahmon kykyrajapinta ja liikkumissovittimen sopimus.
