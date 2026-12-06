@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
-import { buildPupuSharedCandidate, deformSharedMeshParts, buildSharedSkinMatrices } from "./pupu-shared-mesh-candidate.mjs";
+import { buildPupuSharedCandidate, deformSharedMeshParts, buildSharedSkinMatrices, buildSharedAnimationPoseChannels } from "./pupu-shared-mesh-candidate.mjs";
 
 const fixture=()=>({
  body:{surfaceParts:[
@@ -31,8 +31,6 @@ test("Pupu candidate creates a closed continuous triangle surface and tube whisk
  const rig=result.packet.rig.joints;
  assert.ok(Math.abs(rig[0].bindRotation[0]-Math.SQRT1_2)<1e-6,"root bone orientation must follow its XYZ axis");
  assert.ok(Math.abs(rig[1].bindPosition[1]-.2)<1e-6,"child bind position must be parent-local");
- assert.ok(result.packet.animationBindings.some(b=>b.clipId==="PUPU-ANIM-01"&&b.channel==="shoulder-L"&&b.jointId==="humerus-L"));
- assert.ok(result.packet.animationBindings.some(b=>b.clipId==="PUPU-ANIM-22"&&b.channel==="tail-root"&&b.jointId==="tail-base"));
  const core=result.packet.meshParts.find(p=>p.id.startsWith("pupu-core-"));
  assert.ok(core);
  const edges=new Map();
@@ -62,7 +60,10 @@ test("Pupu candidate refuses missing rig parents and unsafe grid settings",()=>{
 test("real PUPU-01/03/07 source builds a contract-valid candidate without changing source",()=>{
  const files=[
   "board-source/board/liitutaulu/pupu-skeleton01.js",
+  "board-source/board/liitutaulu/pupu-rig02.js",
   "board-source/board/liitutaulu/pupu-body03.js",
+  "board-source/board/liitutaulu/pupu-animation01.js",
+  "board-source/board/liitutaulu/pupu-animation22.js",
   "board-source/board/liitutaulu/pupu-texture07.js",
   "board-source/board/liitutaulu/pupu-material04.js"
  ];
@@ -76,7 +77,8 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  const materials=window.AstralPupuTexture07.materials();
  const furDetails=window.AstralPupuMaterials04.build({body});
  const checksum=createHash("sha256").update(before.join("\n")).digest("hex");
- const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:materials,furDetails,resolution:.07,sourceChecksum:"sha256:"+checksum});
+ const jointControls=window.AstralPupuRig02.joints();
+ const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:materials,furDetails,jointControls,resolution:.07,sourceChecksum:"sha256:"+checksum});
  console.log("PUPU_CANDIDATE_STATS "+JSON.stringify(result.validation));
  assert.equal(result.validation.ok,true);
  assert.equal(result.validation.sourceParts,body.surfaceParts.length);
@@ -87,7 +89,17 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  assert.ok(result.validation.detailParts>0);
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-paw"));
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-eye"));
- assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-01"&&binding.jointId==="humerus-L"));
+ assert.equal(result.packet.animationBindings.length,24);
+ assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-01"&&binding.channel==="shoulder-L"&&binding.jointId==="scapula-L"));
+ assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-22"&&binding.channel==="neck"&&binding.jointId==="cervical-spine"));
+ assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-22"&&binding.channel==="tail-root"&&binding.jointId==="tail-base"));
+ const walk=window.AstralPupuAnimation01.sample({time:.4,speed:2.5,maxSpeed:5.5});
+ const walkPose=buildSharedAnimationPoseChannels(result.packet.animationBindings,{clipId:"PUPU-ANIM-01",angles:walk.angles});
+ assert.equal(Object.keys(walkPose).length,12);
+ const crawl=window.AstralPupuAnimation22.sample({time:.4,phase:"enter",progress:.5});
+ const crawlPose=buildSharedAnimationPoseChannels(result.packet.animationBindings,{clipId:"PUPU-ANIM-22",angles:crawl.angles});
+ assert.equal(Object.keys(crawlPose).length,12);
+ assert.ok(Number.isFinite(crawl.rootDrop));
 });
 
 
@@ -137,4 +149,28 @@ test("shared rig pose builder rejects unknown joints and malformed rotations",()
  const f=fixture(),candidate=buildPupuSharedCandidate({...f,resolution:.06,sourceChecksum:"sha256:pose-test"});
  assert.throws(()=>buildSharedSkinMatrices(candidate.packet.rig.joints,{"not-a-joint":{rotation:[0,0,0,1]}}),/shared-pose-joint-unknown/);
  assert.throws(()=>buildSharedSkinMatrices(candidate.packet.rig.joints,{root:{rotation:[0,0,0,0]}}),/shared-pose-quaternion-zero/);
+});
+
+
+test("source animation channel samples map to their actual world pivots",()=>{
+ const f=fixture(),candidate=buildPupuSharedCandidate({...f,resolution:.06,sourceChecksum:"sha256:pose-test"});
+ const pose=buildSharedSkinMatrices(candidate.packet.rig.joints,{
+  "thoracic-spine":{axis:[1,0,0],pivot:[0,0,.2],angle:Math.PI/2}
+ });
+ const mesh=[{vertices:[[0,0,.4]],normals:[[0,1,0]],skinWeights:[[{jointId:"thoracic-spine",weight:1}]],triangles:[]}];
+ const moved=deformSharedMeshParts(mesh,pose).meshParts[0].vertices[0];
+ assert.ok(Math.abs(moved[0])<1e-5);
+ assert.ok(Math.abs(moved[1]+.2)<1e-5);
+ assert.ok(Math.abs(moved[2]-.2)<1e-5);
+});
+
+test("animation pose helper ignores root-only channels and filters by clip",()=>{
+ const bindings=[
+  {clipId:"walk",channel:"hip",jointId:"femur",axis:[0,0,1],pivot:[0,0,0]},
+  {clipId:"walk",channel:"body-bounce",jointId:"root",axis:[0,1,0],pivot:[0,0,0]}
+ ];
+ const pose=buildSharedAnimationPoseChannels(bindings,{clipId:"walk",angles:{hip:.3,"body-bounce":.02}});
+ assert.deepEqual(Object.keys(pose),["femur"]);
+ assert.equal(pose.femur.angle,.3);
+ assert.deepEqual(buildSharedAnimationPoseChannels(bindings,{clipId:"other",angles:{hip:.3}}),{});
 });
