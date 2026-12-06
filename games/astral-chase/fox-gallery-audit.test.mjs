@@ -17,7 +17,7 @@ test("canonical Fox source contains real XYZ parts, rig bindings and all materia
 test("Fox source audit refuses gallery registration while parts have guide rings but no triangle faces", () => {
   const result = auditFoxGallerySourcePacket(createCanonicalFoxLibraryPacket());
   assert.equal(result.registrationReady, false);
-  assert.equal(result.sourceRepresentation, "editable-ellipsoid-strokes");
+  assert.equal(result.sourceRepresentation, "editable-xyz-guide-rings");
   assert.equal(result.reason, "triangle-mesh-not-yet-generated");
   assert.equal(result.triangleParts, 0);
 });
