@@ -87,3 +87,39 @@ export function updatePupuRuntimeMeshes(gl, gpuMeshes, packet, poseChannels, mes
 export function disposePupuRuntimeMeshes(meshes) {
   for (const item of meshes || []) item.dispose?.();
 }
+
+export const PUPU_RUNTIME_PACKET_KEY = "astral.character.shared-mesh.pupu.v1";
+export const PUPU_RUNTIME_BACKUP_KEY = "astral.character.shared-mesh.pupu.backup.v1";
+
+export function writePupuRuntimePacket(storage, packet, validate) {
+  if (!storage?.getItem || !storage?.setItem || typeof validate !== "function") {
+    throw new Error("pupu-runtime-storage-unavailable");
+  }
+  const checked = validate(packet);
+  if (!checked?.ok) throw new Error("pupu-runtime-packet-invalid:" + (checked?.errors || []).join(","));
+  const raw = JSON.stringify(packet);
+  if (raw.length > 1500000) throw new Error("pupu-runtime-packet-too-large");
+  const previous = storage.getItem(PUPU_RUNTIME_PACKET_KEY);
+  if (previous) storage.setItem(PUPU_RUNTIME_BACKUP_KEY, previous);
+  storage.setItem(PUPU_RUNTIME_PACKET_KEY, raw);
+  const saved = storage.getItem(PUPU_RUNTIME_PACKET_KEY);
+  if (saved !== raw || !validate(JSON.parse(saved))?.ok) {
+    if (previous == null) storage.removeItem(PUPU_RUNTIME_PACKET_KEY);
+    else storage.setItem(PUPU_RUNTIME_PACKET_KEY, previous);
+    throw new Error("pupu-runtime-packet-readback-failed");
+  }
+  return { ok: true, bytes: raw.length, backup: previous != null, key: PUPU_RUNTIME_PACKET_KEY };
+}
+
+export function readPupuRuntimePacket(storage, validate) {
+  if (!storage?.getItem || typeof validate !== "function") return { ok: false, reason: "storage-unavailable" };
+  try {
+    const raw = storage.getItem(PUPU_RUNTIME_PACKET_KEY);
+    if (!raw) return { ok: false, reason: "character-not-saved" };
+    const packet = JSON.parse(raw), checked = validate(packet);
+    if (!checked?.ok) return { ok: false, reason: "packet-invalid", errors: checked?.errors || [] };
+    return { ok: true, packet, bytes: raw.length };
+  } catch (error) {
+    return { ok: false, reason: "packet-read-failed", errors: [String(error?.message || error)] };
+  }
+}
