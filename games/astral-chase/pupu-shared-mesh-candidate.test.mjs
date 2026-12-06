@@ -26,6 +26,8 @@ test("Pupu candidate creates a closed continuous triangle surface and tube whisk
  const rig=result.packet.rig.joints;
  assert.ok(Math.abs(rig[0].bindRotation[0]-Math.SQRT1_2)<1e-6,"root bone orientation must follow its XYZ axis");
  assert.ok(Math.abs(rig[1].bindPosition[1]-.2)<1e-6,"child bind position must be parent-local");
+ assert.ok(result.packet.animationBindings.some(b=>b.clipId==="PUPU-ANIM-01"&&b.channel==="shoulder-L"&&b.jointId==="humerus-L"));
+ assert.ok(result.packet.animationBindings.some(b=>b.clipId==="PUPU-ANIM-22"&&b.channel==="tail-root"&&b.jointId==="tail-base"));
  const core=result.packet.meshParts.find(p=>p.id.startsWith("pupu-core-"));
  assert.ok(core);
  const edges=new Map();
