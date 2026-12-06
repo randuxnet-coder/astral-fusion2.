@@ -214,11 +214,19 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
  const volume=buildVolumeMeshes(shapes,field,bounds,skeleton.bones,rig.children,materials,resolution);
  const whiskers=addWhiskerMeshes(body.surfaceParts,skeleton.bones,rig.children,materials,resolution);
  const meshParts=[...volume,...(whiskers?[whiskers]:[])];
- const locomotionChannels=["shoulder-L","shoulder-R","elbow-L","elbow-R","hip-L","hip-R","knee-L","knee-R","neck","ear-L","ear-R","tail-root"];
- const animationBindings=locomotionChannels.filter(id=>rig.joints.some(j=>j.id===id)).map(jointId=>({clipId:"PUPU-ANIM-01",channel:"rotation",jointId}));
- animationBindings.push(...["spine-pitch","body-bounce","body-lean"].map(()=>({clipId:"PUPU-ANIM-01",channel:"rotation",jointId:"thoracic-spine"})));
- animationBindings.push(...locomotionChannels.filter(id=>rig.joints.some(j=>j.id===id)).map(jointId=>({clipId:"PUPU-ANIM-22",channel:"rotation",jointId})));
- animationBindings.push({clipId:"PUPU-ANIM-22",channel:"rotation",jointId:"thoracic-spine"});
+ const animationMap={
+  "shoulder-L":"humerus-L","shoulder-R":"humerus-R",
+  "elbow-L":"radius-ulna-L","elbow-R":"radius-ulna-R",
+  "hip-L":"femur-L","hip-R":"femur-R",
+  "knee-L":"tibia-fibula-L","knee-R":"tibia-fibula-R",
+  neck:"cervical-spine","ear-L":"ear-base-L","ear-R":"ear-base-R","tail-root":"tail-base",
+  "spine-pitch":"thoracic-spine","body-bounce":"thoracic-spine","body-lean":"thoracic-spine"
+ };
+ const animationBindings=[];
+ for(const [channel,jointId] of Object.entries(animationMap))if(rig.joints.some(j=>j.id===jointId)){
+  animationBindings.push({clipId:"PUPU-ANIM-01",channel,jointId});
+  animationBindings.push({clipId:"PUPU-ANIM-22",channel,jointId});
+ }
  const packet={
   schema:SHARED_CHARACTER_SCHEMA,characterId:"astral-pupu",modelId:"astral-pupu-anatomy",
   version,coordinateSystem:SHARED_CHARACTER_COORDINATES,rig:{joints:rig.joints},materials,
@@ -226,7 +234,7 @@ export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceC
   source:{project:"liitutaulu",modelId:"pupu-body03",version:3,checksum:sourceChecksum}
  };
  const validation=validateSharedCharacterPacket(packet);
- if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid"),{details:validation.errors});
+ if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid: "+validation.errors.join(",")),{details:validation.errors});
  return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
 }
 
