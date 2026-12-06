@@ -161,6 +161,7 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - JavaScriptin syntaksitarkistus läpäissyt Liitutaulun vientiskriptissä, nivelmoduulissa ja Pupupelin peliskriptissä. CI:n kokonaisuus: 27/27 yksikkötestiä sekä staattinen resurssitarkistus läpäisty commitissa `449eaa77d11fc2a333cc804825edcbeb409b002b`.
 - Asset-manifestin ja kaikkien paikallisten Liitutaulu-resurssien CI-tarkistus läpäisi: 144/144 resurssia, 0 puuttuvaa resurssia, 0 ulkoista HTML-resurssia ja 3 aiempaa syntaksitarkistusta läpäisty. Rakennus ei tehnyt verkkohakuja.
 - **Avoinna:** selainajon visuaalinen tarkistus, kaikkien osien näkyvyys, todellisen tallennuksen tekeminen Liitutaulussa, mallin lataus Pupupelissä sekä käyttäjän laitetestaus. Näitä ei merkitä valmiiksi automaattitestien perusteella.
+- Vercel-tarkistus: haaran viimeisin löytynyt esikatselujulkaisu on edelleen vanha commit `7075224`; uudelle koodicommitille `449eaa7` ei vielä löytynyt esikatselujulkaisua. Siksi selainpohjaista visuaalista tarkistusta ei ole tehty eikä vanhaa esikatselulinkkiä pidä käyttää tämän lohikäärmetoteutuksen hyväksymiseen.
 - Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei ole muutettu.
 
 ### Vaiheen B toteutuksen välitarkistus – 2026-12-06
