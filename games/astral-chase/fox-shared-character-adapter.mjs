@@ -1,6 +1,6 @@
 // CP06d-D: bind Fox's shared rig to the actual edited XYZ-derived mesh frames.
 // This produces a validated candidate only; it does not register, approve or activate Fox.
-// EditableSource remains canonical in Liitutaulu; this runtime packet carries its versioned checksum, not a duplicate copy.
+// editableSource remains canonical in Liitutaulu; this runtime packet carries its versioned checksum, not a duplicate copy.
 import { buildFoxCharacter } from "./fox-character.mjs";
 import { auditFoxGallerySourcePacket } from "./fox-gallery-audit.mjs";
 import { triangulateFoxLibraryPacket } from "./fox-gallery-mesh.mjs";
