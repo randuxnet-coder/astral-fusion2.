@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **lohikäärmeen aktiivisen Liitutaulu-mallin vienti, kolmioverkkopiirtäjä ja Pupupelin hahmovalikkokytkentä toteutettu kehityshaarassa; selain- ja laitetestaus vielä avoinna.**
+Tila: **lohikäärmeen kehityshaara-vienti ja mesh-piirtäjä toteutettu; Pupun jatkuva mesh-kandidaatti sekä PUPU-ANIM-01/22:n CPU-nivelmatriisipolku läpäisevät 49/49 testit; selain-, laite- ja aktiivisen peliruntime-kytkentä vielä avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -341,7 +341,7 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Toteutettu `games/astral-chase/pupu-shared-mesh-candidate.mjs`. Se muodostaa PUPU-03:n alkuperäisistä XYZ-ellipsoideista jatkuvan turkkirungon implisiittisen union-kentän ja marching-tetrahedra-polygonisoinnin avulla.
 - Pienet anatomiset yksityiskohdat eivät huku rungon union-pintaan: silmät, tassut, nenä, kynnet, korvan sisäpinnat ja muut erilliset materiaalialueet muodostetaan omiksi kolmioiduiksi yksityiskohtaverkoiksi. Viiksien kuusi XYZ-polkugeometriaa muutetaan putkiverkoiksi.
 - Vertex-painotus käyttää enintään kahta vaikutusta: lähintä luuta sekä sen anatomisesti viereistä vanhempi-/lapsiluuta. Painot normalisoidaan. Bind pose muodostaa luun suunnan mukaisen quaternionin, vanhemman paikalliset sijainnit/rotaatiot ja inverse-bind-matriisit.
-- PUPU-07:n UV-koordinaatit, materiaalien perusvärit, karheus ja pintakuviometatiedot kulkevat kandidaattiin. PUPU-ANIM-01:n ja PUPU-ANIM-22:n kanavat on sidottu todellisiin luutunnisteisiin.
+- PUPU-07:n UV-koordinaatit, materiaalien perusvärit, karheus ja pintakuviometatiedot kulkevat kandidaattiin. PUPU-ANIM-01:n ja PUPU-ANIM-22:n todelliset nivelkanavat on sidottu lähderigin nivelpisteisiin CP05e-tarkistuksessa.
 - Kandidaatti validoidaan CP04:n yhteisellä hahmosopimuksella ennen palautusta. Liitutaulun HTML lataa adapterimoduulin, ja itsenäinen koonti kopioi sen `dist/games/astral-chase/`-polkuun.
 - Liitutaulun QA-verifioijaa päivitettiin: se tunnistaa nyt HTML:n `/games/`-juuripolun, tarkistaa lähdemoduulin ja kopioi yhteisen moduulin QA-koontiin. Näin erillinen Liitutaulun QA-koonti ei enää hylkää yhteistä juuritason moduulia.
 - **Vahvistettu:** GitHub Actions run **267**, commit `4ccec931f111a063f948a50e56962b5259363b1a`, onnistui: **41/41 testiä**, syntaksitarkistukset sekä Liitutaulun resurssiverifiointi. QA01b: 144/144 manifestiresurssia, 0 puuttuvaa, 0 ulkoista resurssia, 0 koonnin verkkohakua. QA-koonti vahvisti myös yhteisen Pupu-moduulin kopioinnin.
@@ -378,5 +378,19 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Liitutaulun selainkäyttöön paljastettu rajapinta sisältää nyt `build`- ja `deform`-toiminnot. Tämä on yleinen deformaatioapu, ei vielä pelin GPU-skinning eikä animaatiosamplerin automaattinen kytkentä.
 - Lisätty testit painotetulle siirrolle, normaalien säilymiselle, lähdemeshin muuttumattomuudelle sekä puuttuvan luumatriisin turvalliselle hylkäykselle.
 - **Vahvistettu:** GitHub Actions run **300**, commit `ebb5609d14118fa944161ec6b71b0d490917e0a5`, onnistui: **44/44 testiä**, syntaksitarkistukset sekä QA01b:n 144/144 resurssin tarkistus.
-- **Avoinna:** luukohtaisten pose-matriisien muodostaminen PUPU-ANIM-01/22:n jokaiselle kanavalle, GPU-skinning Pupupelin renderöijässä ja liike-/animaatiotesti selaimessa.
-- Seuraava vaihe: kytke bind pose -hierarkia ja animaatiokanavat pose-matriisien muodostukseen. Testaa ensin CPU:lla staattinen bind pose ja tunnetut nivelkulmat; vasta sen jälkeen arvioi GPU-toteutus.
+- CP05e: bind pose -hierarkian pose-matriisit sekä lähteistä luetut PUPU-ANIM-01/22-kanavat on nyt kytketty CPU-deformaatiotesteihin. Molempien samplerien todelliset näytteet deformoivat kandidaattiverkkoa testissä.
+- **Avoinna:** animoitu selaimen vertailuesikatselu, GPU-skinning Pupupelin renderöijässä, aktiivisen peliruntime-kytkentä ja visuaalinen selain-/puhelintestaus.
+- Seuraava vaihe CP05f: lisää kävely- ja kaivautumisasennon CPU-esikatselu erilliselle vanha vs. uusi Pupu -vertailusivulle. Älä vaihda aktiivista pelihahmoa.
+
+
+### CP05e – PUPU-ANIM-01/22:n lähdekanavat ja CPU-nivelmatriisit – 2026-12-06
+
+- Lisätty yhteiseen kandidaattimoduuliin buildSharedSkinMatrices(): bind-hierarkian maailmanasennot, nivelkierto nivelpisteen ympäri sekä currentWorld × inverseBind -skin-matriisit lasketaan deterministisesti.
+- Lisätty buildSharedAnimationPoseChannels(), joka muuntaa valitun klipin oikeat kulmakanavat nivelkohtaisiksi akseli-, nivelpiste- ja kulmatiedoiksi.
+- Tarkistettu PUPU-02:n 12 nivelsäädintä, PUPU-ANIM-01/22:n samplereiden todelliset kanavat sekä Pupupelin animatedFrame()-nivelketjut. Molempien klippien 12 yhteistä nivelkanavaa sidotaan 24 sopimussidokseksi. Olkapään kierto ankkuroidaan lapaluuhun, niskan kierto kaularankaan ja hännän tyven kierto hännän tyveen.
+- body-bounce, body-lean, spine-pitch ja burrow-samplerin rootDrop pysyvät hahmon juuritason muunnoksina eivätkä virheellisesti luuston yksittäisinä skin-kanavina.
+- Lähdetesti suorittaa oikeat PUPU-01/02/03/04/07- ja animaatiomoduulit eristetyssä Node-ympäristössä. Se rakentaa todellisista PUPU-ANIM-01- ja PUPU-ANIM-22-näytteistä pose-matriisit ja deformoi kandidaatin mesh-geometrian.
+- **Vahvistettu:** GitHub Actions run **314**, commit e26b844cb4925d4f40256c1bad80aef189720d08: **49/49 testiä**, syntaksitarkistukset sekä QA01b:n **144/144** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- Kandidaatin tulos: **6 961 verteksiä, 11 mesh-osaa, 43 luuta/niveltä, 456 turkkisäiettä, 17 yksityiskohtaverkkoryhmää, 24 animaatiosidosta ja 1 067 666 tavua**. 1,5 MB:n sopimusraja ei ylity.
+- **Ei vielä hyväksytty:** esikatselusivua ei ole tarkistettu selaimessa/puhelimessa; GPU-skinning ja Pupupelin aktiivisen hahmon runtime-kytkentä puuttuvat. Nykyistä Pupupelin Pupua, tallennuksia tai tuotantoa ei muutettu.
+- **Seuraava CP05f:** lisää erilliseen vertailusivuun CPU-pohjainen kävely- ja kaivautumisasennon animaatioesikatselu. Sen jälkeen tarkista oikea selain- ja puhelintoiminta ennen GPU-/runtime-integraatiota.
