@@ -30,7 +30,7 @@ Status: development branch only. Production is unchanged.
 - [x] Added the full static Pupupeli terrain mesh as a separate scene layer in the original renderer.
 
 ### G2D — remaining game-world and character integration
-- [ ] Add burrow entrances, cave/tunnel geometry, rocks/crystals, carrots and other world props as renderer-neutral scene layers.
+- [x] Add burrow entrances, cave/tunnel geometry, rocks/crystals and carrots as renderer-neutral scene layers.
 - [ ] Add dragon and snake to the shared animation frame contract; retain generic character capability metadata.
 - [ ] Validate model bounds, clipping, draw ordering, depth and material colors in the actual embedded renderer.
 - [ ] Ensure scene layers are removed/replaced cleanly on character changes and iframe/context lifecycle changes.
@@ -57,7 +57,7 @@ Status: development branch only. Production is unchanged.
 The initial mapping scales the 24-unit Pupupeli playfield to a 1.92-unit visual span, centered on the reactor scene origin. This is a visual fit assumption, not a measured physical scale or validated CAD dimension. It must be reviewed in browser/device QA before approval.
 
 ## Current limitations and honest QA status
-- The terrain and animated Pupu/Fox meshes are now routed to the original renderer.
+- The terrain, burrow entrances, carrots, cave/tunnel geometry, rocks/crystals and animated Pupu/Fox meshes are now routed to the original renderer.
 - Burrow/cave geometry and pickups are not yet routed; connected mode currently suppresses the legacy game renderer, so those omitted objects will not appear until G2D is complete.
 - The parent camera controls use the original reactor camera API, but actual touch interaction and visual framing have not been verified in a browser.
 - No browser, Android device, or Vercel build/CI run has yet been confirmed for this branch.
