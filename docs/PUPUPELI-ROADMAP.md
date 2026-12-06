@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-D: Ketun muokattuun lähdegeometriaan sidotut bind-kehykset ja käänteiset bind-matriisit on toteutettu ja automaattitestattu. Animaatiokanavat, saumaton anatominen pinta, selain-/laite-QA ja hyväksyntä ovat avoinna.**
+Tila: **CP05j Pupun muokattu yhteinen mesh on kytketty kehitysversion Pupupeli-renderöintiin. CP06d-E: Ketun proseduraaliset liikkeet on näytteistetty yhteisiksi nivelkanaviksi ja paketti läpäisee 98/98 CI-testit. Pupupelin runtime-toisto, saumaton anatominen pinta, visuaalinen selain-/laite-QA ja hyväksyntä ovat avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -514,3 +514,13 @@ Kaikkien hahmojen ja objektien kohdalla säilytetään muokattava lähdegeometri
 - Kettu muodostuu yhä erillisistä ellipsoidipinnoista, ei yhdestä saumattomasta anatomisesta pinnasta. Ei rekisteröintiä, hyväksyntää, runtime-vaihtoa tai tuotantojulkaisua.
 
 - **CI-vahvistus CP06d-D:** GitHub Actions run **483**, commit `bdbafd664480f37247cc9a87b6d203b6a86a3e8a`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
+
+
+### CP06d-E – Kettu: proseduraalinen animaatiodata yhteiseen sopimukseen – 2026-12-06
+
+- Lisätty Foxin olemassa olevasta proseduraalisesta rigistä näytteistävä moduuli. Se muodostaa idle-, walk-, trot-, run-, jump- ja eat-klipit sekä viisi ilmetilaa.
+- Klippien jokainen näyte sisältää kaikkien nivelten sijainti- ja kiertokanavat. Näytteet retargetoidaan bind-local-matriisien kautta, joten neutraalin animaation aloitusnäytteen on vastattava muokatun lähdemallin bind-asentoa.
+- Animaatiodata pakataan niveljärjestykseen sidotuiksi taulukoiksi; sopimusrajan 1,5 MB ylitys estetään testillä.
+- **Ei vielä runtime-animaatio:** Pupupelin klippitoistoa tai GPU-skinningiä ei ole kytketty. `runtimePlaybackReady:false`. Kettua ei rekisteröidä eikä aktivoida. Pintaverkko koostuu yhä erillisistä osapinnoista.
+- CI run **512**, commit `2ba34c4238a925743dec51653ed944427d5efcc1`: **98/98 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
+- Seuraavaksi toteutetaan vain runtime-deformaation ja animaatiotoiston esikatselu/testaus; käyttöönotto odottaa visuaalista ja laitetestausta.
