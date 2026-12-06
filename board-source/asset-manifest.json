@@ -563,8 +563,8 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "8ff1671e230a908e90aea31a2a33dd91da74a944",
-    "size": 41432
+    "sha": "8236f481b19b08989dc9e759c199759ad514e41a",
+    "size": 42345
   },
   {
     "file": "pupupeli/index.html",
@@ -590,5 +590,10 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
+  },
+  {
+    "file": "liitutaulu/d17tc-character-handoff.js",
+    "sha": "b12afe0204cf04a68f508102916b13dee5a1b1ca",
+    "size": 3985
   }
 ]
