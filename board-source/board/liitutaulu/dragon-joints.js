@@ -461,15 +461,7 @@
       const scene=sceneReader();
       if(!Array.isArray(scene))return {ok:false,errors:['dragon-scene-unavailable']};
       const existing=[...new Set(scene.map(instance).filter(Boolean))];
-      if(existing.length===1){
-        const current=scene.filter(part=>instance(part)===existing[0]);
-        if(current.length<50)return {ok:false,errors:['dragon-existing-scene-incomplete']};
-        const rig={joints:new Map(packet.joints.map(joint=>[joint.id,{...joint}])),
-          owners:new Map(packet.owners.map(binding=>[binding.part.slice('astral-dragon-01:'.length),binding.joint]))};
-        definition=rig;
-        return {ok:true,existing:true,instance:existing[0],parts:current.length};
-      }
-      if(existing.length>1)return {ok:false,errors:['select-one-dragon-instance']};
+      if(existing.length)return {ok:false,errors:[existing.length>1?'select-one-dragon-instance':'dragon-already-on-board']};
       const restored=module.toLiitutauluDragonParts(packet,crypto.randomUUID());
       if(!restored.ok)return {ok:false,errors:restored.errors};
       const rig={joints:new Map(restored.joints.map(joint=>[joint.id,{...joint}])),
