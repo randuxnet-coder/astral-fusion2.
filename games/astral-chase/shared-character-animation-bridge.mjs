@@ -117,5 +117,14 @@ export function publishSharedAnimationFrame(target, frame) {
     : null;
   if (!event) return { ok: false, reason: "custom-event-unavailable" };
   target.dispatchEvent(event);
-  return { ok: true, characterId: frame.characterId, clipId: frame.clipId };
+  let renderer = null;
+  try {
+    const iframe = target.document?.querySelector?.("iframe[data-astral-reactor-renderer]");
+    if (iframe?.contentWindow && iframe.contentWindow.location.origin === target.location.origin) {
+      renderer = iframe.contentWindow.AstralSharedAnimationSceneV1 || null;
+    }
+  } catch (_) { renderer = null; }
+  const rendererResult = renderer?.setFrame?.(frame) || null;
+  return { ok: true, characterId: frame.characterId, clipId: frame.clipId,
+    rendererConnected: !!renderer, rendererResult };
 }
