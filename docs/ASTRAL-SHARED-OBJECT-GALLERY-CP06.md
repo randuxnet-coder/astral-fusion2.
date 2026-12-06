@@ -104,3 +104,6 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 - Testit tarkistavat jokaisen osan pintaverkon, lähdegeometrian säilymisen, XYZ-muutoksen vaikutuksen uuteen pintaan sekä virheellisen/degeneroituneen lähteen hylkäämisen.
 - Rakentaja on lisätty itsenäisen QA-koonnin tiedostolistaan. Se ei vielä kytke Kettua Pupupelin aktiiviseen renderöijään eikä rekisteröi tai hyväksy mallia.
 - Seuraava vaihe: CI-tulosten perusteella tarkennetaan geometriaa ja rakennetaan Kettu yhteisen hahmosopimuksen rig-/skin-/materiaalimuotoon.
+
+- CI-vahvistus CP06d-B: GitHub Actions run 463 läpäisi 92/92 testiä, syntaksitarkistukset ja integroidun QA-koonnin. Resurssitarkistus: 145/145, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. QA-koonti ei julkaissut tuotantoon.
+- Rajaus: nykyinen pintageneraattori sovittaa jokaisen lähdeosien XYZ-pistejoukon ellipsoidipinnaksi ja kolmioi sen. Se säilyttää muokattavan lähteen, mutta ei vielä muodosta koko ketusta yhtä anatomisesti jatkuvaa, saumattomasti suljettua pintaa. Se ei myöskään vielä tuota yhteisen sopimuksen rig-painotettua mesh-pakettia eikä aktivoi Kettua Pupupelissä.
