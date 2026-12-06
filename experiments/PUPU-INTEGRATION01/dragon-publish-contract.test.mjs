@@ -12,6 +12,7 @@ const handoff = read('board-source/board/liitutaulu/d17tc-character-handoff.js')
 const editor = read('board-source/board/liitutaulu/02cz-3d.js');
 const packageSource = read('games/astral-chase/dragon-character-package.mjs');
 const sharedContract = read('games/astral-chase/shared-character-contract.mjs');
+const pupuCandidate = read('games/astral-chase/pupu-shared-mesh-candidate.mjs');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -42,6 +43,8 @@ test('Pupupeli declares a dragon choice and consumes the native mesh package', (
 test('shared character contract is included in the independent build', () => {
   assert.ok(build.includes('\'games/astral-chase/shared-character-contract.mjs\''));
   assert.match(sharedContract, /SHARED_CHARACTER_SCHEMA/);
+  assert.ok(build.includes('\'games/astral-chase/pupu-shared-mesh-candidate.mjs\''));
+  assert.match(pupuCandidate, /buildPupuSharedCandidate/);
 });
 
 test('saved dragon restoration is lossless and fails closed', () => {
