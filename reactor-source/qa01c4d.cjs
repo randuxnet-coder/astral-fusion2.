@@ -22,6 +22,12 @@ rep("    if (margin > 30) setHint('fr-hint-fmax'", "    if (margin===null) setHi
 const tHits=s.split('\n').map((line,i)=>({i:i+1,line:line.trim().slice(0,450)})).filter(x=>/t_double|doubling|kaksinkertaistum/i.test(x.line)).slice(0,50);
 const coreEnd='function energyClosureAudit';const core=before.slice(0,before.indexOf(coreEnd));check('laskentaydin bitilleen sama',core===s.slice(0,s.indexOf(coreEnd)));fs.writeFileSync('qa-check.js',s);cp.execFileSync(process.execPath,['--check','qa-check.js']);return {html:html.slice(0,m.index)+m[0].replace(before,()=>s)+html.slice(m.index+m[0].length),core,edits,tHits,scriptSha:sha(s)};}
 const online=patchHtml(original);
+check('shared animation scene API uses original reactor renderer',online.html.includes('AstralSharedAnimationSceneV1')&&online.html.includes('drawSharedAnimationFrames()')&&online.html.includes("renderer:'original-reactor-webgl'"));
+check('Pupupeli embedded mode retains the original reactor canvas',online.html.includes("get('astralEmbedded')==='PUPUPELI'")&&online.html.includes('nativeCanvas:canvas?.id'));
+check('shared scene pass supports terrain and multiple characters',online.html.includes('sharedAnimationBuffers=new Map()')&&online.html.includes('sharedAnimationBuffers.set(frame.characterId,next)')&&online.html.includes('sharedAnimationBuffers.values()'));
+check('Pupupeli can drive the original camera without a second camera',online.html.includes('setPose:pose=>')&&online.html.includes('setViewPreset:preset=>'));
+
+
 const ctx={console,localStorage:{getItem:()=>null,setItem:()=>{}},sessionStorage:{getItem:()=>null,setItem:()=>{}},window:{},document:{getElementById:()=>null},location:{search:'',hash:''},URLSearchParams};vm.createContext(ctx);
 const probes=vm.runInContext(online.core+helper+String.raw`
 ;[0,0.000001,1,5,10].map(f=>{const st={...DEFAULT_STATE,f};const m=physicsCore(st);return {f,Q_req:String(m.Q_req_avg),t_double:String(m.t_double),P_net:m.P_net_avg,fi:qa01c4dBoundaryResults(m,st,'fi'),en:qa01c4dBoundaryResults(m,st,'en')}})
