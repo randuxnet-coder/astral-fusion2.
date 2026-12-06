@@ -135,3 +135,16 @@ Tämä ehto koskee kaikkia nykyisiä ja tulevia malleja: Pupu, Kettu, Käärme, 
 - Ei rekisteröintiä, hyväksyntää, Pupupelin runtime-vaihtoa eikä tuotantojulkaisua.
 
 - **CI-vahvistus CP06d-D:** GitHub Actions run **483**, commit `bdbafd664480f37247cc9a87b6d203b6a86a3e8a`: **97/97 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
+
+
+### CP06d-E – Kettu: proseduraalisten liikkeiden yhteiset animaatiokanavat – 2026-12-06
+
+- Lisätty `games/astral-chase/fox-procedural-animation.mjs`. Se näytteistää nykyisen `fox-rig.mjs`-luurangon todelliset tilapohjaiset/proseduraaliset liikkeet yhteisen hahmosopimuksen nivelkanaviksi.
+- Ehdokaspakettiin tuotetaan neljä liikkumisklippiä (idle, walk, trot, run), kaksi toimintaklippiä (jump, eat) sekä viisi ilmetilaa (neutral, alert, curious, happy, cautious).
+- Jokaisessa näytteessä on kaikille rig-nivelille sidottu sijainti- ja kiertotieto. Näytteet retargetoidaan lähderigin neutraalin paikallismatriisin ja geometriasta johdetun bind-local-matriisin erotuksena. Tämä säilyttää muokatun mallin bind-asennon; erillinen testi varmistaa, että idle-klipin ensimmäinen näyte vastaa täsmälleen bind-asentoa.
+- Animaatiokanavat pakataan niveljärjestyksen mukaisiin numeerisiin taulukoihin. Yhteinen sopimus validoi klippien sidokset, ja ehdokaspaketti pysyy 1,5 MB:n sopimusrajan sisällä.
+- Liitutaulun XYZ-lähdegeometria ja sen tarkiste säilyvät. Pintaverkko on edelleen osakohtainen; animaatiodatan luonti ei tee siitä yhtä jatkuvaa anatomista pintaa.
+- **Tärkeä rajaus:** klipit on muodostettu ja validoitu, mutta Pupupelin runtime-toistoa, GPU-skinningiä, visuaalista liiketestiä tai mobiilitestausta ei ole vielä kytketty/todennettu. `runtimePlaybackReady` pysyy epätotena. Kettua ei rekisteröidä eikä aktivoida.
+- Uusi animaatiomoduuli sisältyy itsenäiseen QA-koontiin, syntaksitarkistukseen ja CI-putkeen.
+- **CI-vahvistus CP06d-E:** GitHub Actions run **512**, commit `2ba34c4238a925743dec51653ed944427d5efcc1`: **98/98 testiä**, syntaksitarkistukset ja integroitu QA-koonti läpäisivät. QA01b: 145/145 resurssia, 0 puuttuvaa, 0 ulkoista, 0 build-verkkohakua. Ei tuotantojulkaisua.
+- Seuraava vaihe: liitä klippien näytteistys testattavaan Pupupelin runtime-deformaatioon erillisessä kehityksen esikatselussa; mittaa nivelten liike ja geometrian eheys. Älä aktivoi Kettua pelissä ennen visuaalista ja laitetestausta.
