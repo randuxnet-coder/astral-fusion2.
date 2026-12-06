@@ -183,3 +183,24 @@ Status: **LIVE GAME RENDERER PATH IMPLEMENTED; LIITUTAULU PUBLISH / ROLLBACK CON
 2. Kytke D16ZR:n muokattujen hahmo-osien geometria yhteiseen mesh-pakettiin niin, että osamuutokset säilyvät eikä vanha kirjastoversio katoa.
 3. Lisää materiaalien/UV-kuvatekstuurien näytteistys yhteiseen mesh-renderöijään vasta erillisillä vertailutesteillä.
 4. Siirry sen jälkeen ketun ja käärmeen vastaavaan yhteiseen jatkuvan mesh-verkon migraatioon.
+
+
+## CP05j — D16ZR:n oikea muokattu geometria yhteiseen mesh-pakettiin — 2026-12-06
+
+Status: **EDITED LIITUTAULU GEOMETRY NOW FEEDS THE LIVE PUPU MESH PACKET — BROWSER / DEVICE VISUAL QA OPEN**
+
+- Lisätty `buildPupuBodyFromLibraryParts()`, joka muuntaa D16ZR-hahmokirjaston tallennetut 3D-osat pelikoordinaatistoon ja rekonstruoi niiden XYZ-pintarenkaat yhteisen mesh-generaattorin lähdepinnaksi.
+- Tallennettu osa- ja materiaalitieto säilyy: rabbit-fur, cream, pink, dark ja white mapataan yhteisen mesh-järjestelmän turkki-, vaalea turkki-, sisäkorva-/nenä-, silmä- ja valokorostusmateriaaleihin. Valkoiset silmäheijastukset eivät huku vaalean turkin materiaaliin.
+- Geometria painotetaan yhteisen PUPU-01-luurangon lähimpiin anatomisiin luihin; PUPU-ANIM-01/22 käyttävät samoja 24 hyväksyttyä animaatiosidosta. Vanha D16ZR-kirjastopaketti säilyy omassa tallennusavaimessaan.
+- D16ZR:n `saveSelected()` on nyt asynkroninen: se tallentaa muokatun kirjastogeometrian, muodostaa sen jälkeen yhteisen mesh-paketin ja päivittää Pupupelin version. Jos mesh-muunnos epäonnistuu, vanha mesh-paketti säilyy ja tallennustoiminto ilmoittaa virheestä; peliä ei vaihdeta osittaisella paketilla.
+- Pupupeli muodostaa ensikäynnistyksellä yhteisen mesh-paketin myös olemassa olevasta D16ZR-kirjastosta, jos uutta mesh-pakettia ei vielä ole. Näin tallennettu muokattu geometria ei jää vain Liitutaulun paikalliseksi malliksi.
+- Lisätty lähdetesti, joka käyttää oikeaa `rabbit-character.mjs`-mallia, `shared-character-bridge.mjs`-muunnosta ja muuttaa yhden Liitutaulun osan XYZ-pisteitä ennen mesh-paketin rakentamista. Testi varmistaa, että muutos näkyy pelikoordinaatiston geometriassa ja että lopullinen paketti läpäisee yhteisen sopimuksen ja animaatiodeformaation.
+- **Vahvistettu:** GitHub Actions run **396** (push) ja **397** (pull request), commit `658516ac0166ec6cf60b52028eddf1504e73f058`: **59/59 testiä**, syntaksitarkistukset, asset-manifest **145/145**, 0 puuttuvaa, 0 ulkoista resurssia, 0 koonnin verkkohakua. Integroitu Liitutaulu–Pupupeli QA-koonti läpäisi.
+- **Ei vielä vahvistettu:** oikean selaimen visuaalinen vastaavuus D16ZR-muokkaukseen, pinnan saumattomuus kävelyssä/kaivautumisessa, mobiilin ruudunpäivitys ja kahden oikean selainvälilehden storage-tapahtuma.
+- **Ei muutettu:** tuotanto, jaettu aloitussivu, Vercel-julkaisu tai julkaistut osoitteet.
+
+### CP05k — seuraava vaihe
+1. Visuaalinen selain-/puhelintesti muokatulla pupumallilla, ei vain alkuperäisellä lähdemallilla.
+2. Tarkista erityisesti korvat, kuono, silmät, tassut, hännän tyvi, materiaalirajat ja nivelten liike.
+3. Mittaa CPU-skinningin ruudunpäivitys mobiilissa; tarvittaessa siirrä vain hyväksytty deformaatio GPU-skinningiin.
+4. Kun Pupu on visuaalisesti hyväksytty, siirrä Kettu ja Käärme samaan yhteiseen jatkuvan mesh-verkon ja materiaalien sopimukseen.
