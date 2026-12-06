@@ -596,3 +596,14 @@ Käyttäjän hyväksymä suunta: mukautuva kelluva/telakoitava ikkuna, yhteinen 
 - **Tärkeä nykytilan havainto:** reaktorin alkuperäisessä käyttöliittymässä on jo CP209:n 3D-huoltoikkuna, Sulje ikkuna -painike ja CP210:n huoltopaikan uudelleenavauspainike. S1 ei korvaa niitä. Seuraava vaihe sovittaa yhteisen tilaytimen olemassa olevaan ikkunaan ja varmistaa, että avaaminen/sulkeminen ei nollaa CP209-huoltotilaa.
 - **Avoinna:** yhteisen tilaytimen DOM-/kosketuskytkentä, ikkunan siirto ja koonmuutos, puhelimen mukautuminen, asettelun tallennus käyttöliittymästä sekä Liitutaulun nykyisen näkymänvaihtoikkunan tarkka yhteiskäyttö.
 - Ei vielä selain-/laite-QA:ta eikä tuotantomuutoksia. Ei mergeä, alias-promootiota tai julkaisua.
+
+
+## 11. Astralin yhteinen työtilaikkuna – S2 (2026-12-06)
+
+S2:n lähdekooditoteutus ja erillinen QA-rakennus on kirjattu dokumenttiin [ASTRAL-SHARED-WINDOW-S2.md](./ASTRAL-SHARED-WINDOW-S2.md). Yhteinen ikkuna-sovitin käyttää olemassa olevaa CP209/CP210-huoltotilaa: erillinen Piilota/Avaa-toiminto ei sulje huoltoa eikä vapauta varattua osaa. Ikkunaa voi siirtää ja sen kokoa muuttaa; asettelu tallennetaan paikallisesti.
+
+- S1-tilaydin: 6 yksikkötestiä.
+- S2-asettelusovitin: 3 yksikkötestiä.
+- S2 CI: syntaksi-, yksikkötesti- ja QA-rakennusvaihe.
+- S2 ei muuta tuotantoa, päähaaraa eikä Vercel-aliasta.
+- Selain-/puhelin-QA ja Liitutaulun varsinaisen näkymänvaihtoikkunan yhteisen toteutuskomponentin todentaminen ovat edelleen avoinna. CI:n läpäisy ei ole laitehyväksyntä.
