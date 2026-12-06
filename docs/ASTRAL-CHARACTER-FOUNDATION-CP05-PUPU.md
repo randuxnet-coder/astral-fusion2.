@@ -96,3 +96,18 @@ Status: **SOURCE-DRIVEN CANDIDATE GENERATED AND CONTRACT-VALIDATED — NOT YET A
 - Added tests for weighted position changes, normal handling, no source mutation and missing-matrix rejection.
 - **Verified:** GitHub Actions run **300**, commit `ebb5609d14118fa944161ec6b71b0d490917e0a5`, passed **44/44 tests**, syntax checks (including the independent build script and preview module), and QA01b asset verification (144/144, no missing or external resources).
 - **Not yet verified:** the preview page has not been opened in a real browser or phone. The deformation helper is not yet connected to PUPU-ANIM-01/22 pose matrices or Pupupeli's GPU renderer. It does not yet prove animated skinning.
+
+## CP05e — todelliset animaatiokanavat ja nivelmatriisit — 2026-12-06
+
+Status: **SOURCE-DRIVEN CPU ANIMATION PATH TESTED — BROWSER PREVIEW AND GAME RUNTIME STILL OPEN**
+
+- Lisätty buildSharedSkinMatrices(): se rakentaa hierarkian bind-asennot, yhdistää nivelten paikalliset ja maailmanasennot, käsittelee nivelkierron oikean nivelpisteen ympäri ja muodostaa currentWorld × inverseBind -skin-matriisit.
+- Lisätty buildSharedAnimationPoseChannels(), joka muuntaa valitun animaatioklipin kulmakanavat nivelkohtaisiksi akseli-/nivelpiste-/kulmaohjauksiksi.
+- Tarkistettiin oikeat lähteet pupu-rig02.js, pupu-animation01.js, pupu-animation22.js sekä Pupupelin nykyinen animatedFrame()-ketju. Sidoksia ei enää arvata: molempien klippien 12 nivelkanavaa mapataan 24 sopimussidokseksi. Esimerkiksi olkapään kierto ankkuroidaan lapaluuhun, niskan kierto kaularankaan ja hännän tyven kierto hännän tyveen, jotta nykyisen pelin nivelketjut ja nivelpisteet säilyvät.
+- body-bounce, body-lean, spine-pitch ja PUPU-ANIM-22:n rootDrop jätetään tarkoituksella luuston skin-kanavien ulkopuolelle. Nykyinen Pupupeli soveltaa niitä hahmon juuritason siirtymänä/kiertona; niiden sitominen yksittäiseen luuhun olisi virheellinen muunnos.
+- CPU-matriisitestit varmistavat bind-asennon identiteetin, tunnetun nivelkierron vaikutuksen, virheellisten nivelten hylkäyksen ja lähdegeometrian muuttumattomuuden. Testi suorittaa oikeat PUPU-ANIM-01- ja PUPU-ANIM-22-samplereiden näytteet, rakentaa niiden nivelmatriisit ja deformoi kandidaatin mesh-geometrian.
+- **Vahvistettu:** GitHub Actions run 314, commit e26b844cb4925d4f40256c1bad80aef189720d08, onnistui: **49/49 testiä**, syntaksitarkistukset sekä QA01b:n **144/144** resurssin tarkistus, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- Lähteistä rakennettu kandidaatti: **6 961 verteksiä, 11 mesh-osaa, 43 luuta/niveltä, 456 turkkisäiettä, 17 yksityiskohtaverkkoryhmää, 24 animaatiosidosta ja 1 067 666 tavun paketti**. Paketti läpäisee edelleen 1,5 MB:n sopimusrajan.
+- **Ei vielä vahvistettu:** selainrenderöinti, visuaalinen niveldeformaatio, GPU-skinning, todellinen Pupupelin runtime-kytkentä, puhelimen suorituskyky tai Liitutaulun ja Pupupelin tallennus-/palautuskierros. Nykyinen Pupupelin aktiivinen Pupu säilyy ennallaan.
+
+Seuraava CP05f: lisää erilliseen vertailusivuun CPU-pohjainen kävely-/kaivautumisasennon esikatselu samoilla lähdesamplereilla. Esikatselun pitää deformoida vain kandidaattimallia eikä tallentaa tai korvata aktiivista pelihahmoa. Sen jälkeen tarkistetaan sivun oikea selain- ja puhelintoiminta.
