@@ -79,7 +79,7 @@ test("real PUPU-01/03/07 source builds a contract-valid candidate without changi
  assert.equal(result.validation.sourceParts,body.surfaceParts.length);
  assert.ok(result.validation.whiskersIncluded);
  assert.ok(result.validation.detailParts>0);
- assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-fur-light"));
+ assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-furlight"));
  assert.ok(result.packet.meshParts.some(part=>part.materialId==="pupu-eye"));
  assert.ok(result.packet.animationBindings.some(binding=>binding.clipId==="PUPU-ANIM-01"&&binding.jointId==="humerus-L"));
 });
