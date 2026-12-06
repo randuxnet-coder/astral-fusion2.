@@ -3,7 +3,7 @@
 export const PUPU_REACTOR_COORDINATES = Object.freeze({
   schema: "astral.pupupeli-reactor-coordinates.v1",
   scale: 0.08,
-  origin: Object.freeze([0, 0, 12]),
+  origin: Object.freeze([0, 0, 0]),
   status: "INITIAL_VISUAL_MAPPING_NOT_DEVICE_VALIDATED"
 });
 
