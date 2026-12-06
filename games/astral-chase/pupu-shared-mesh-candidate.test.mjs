@@ -200,11 +200,16 @@ test("edited Liitutaulu rabbit library can produce a valid animated shared mesh 
  const document={documentElement:{lang:"fi"},readyState:"loading",getElementById:()=>null,addEventListener:()=>{}};
  const context={window,document,setInterval:()=>0,clearInterval:()=>{},CustomEvent:class{}};
  for(const file of files)vm.runInNewContext(fs.readFileSync(file,"utf8"),context);
+ const originalStrokes=toLiitutauluStrokes();
+ const original=toGameCharacterParts({schema:"astral.character.library.rabbit.v1",strokes:originalStrokes},"rabbit");
+ assert.equal(original.ok,true);
  const strokes=toLiitutauluStrokes();
+ strokes[0]={...strokes[0],points:strokes[0].points.map(point=>[point[0]+.08,point[1],point[2]])};
  const library={schema:"astral.character.library.rabbit.v1",version:2,updated:"2026-12-06T00:00:00.000Z",strokes};
  const converted=toGameCharacterParts(library,"rabbit");
  assert.equal(converted.ok,true,converted.errors?.join(","));
  assert.ok(converted.parts.length>=30);
+ assert.notDeepEqual(converted.parts[0].center,original.parts[0].center,"edited Liitutaulu geometry must reach the game-space adapter");
  const body=buildPupuBodyFromLibraryParts(converted.parts);
  const skeleton=window.AstralPupuSkeleton01.build();
  const textureMaterials=buildPupuTextureMaterialsFromLibraryParts(window.AstralPupuTexture07.materials(),converted.parts);
