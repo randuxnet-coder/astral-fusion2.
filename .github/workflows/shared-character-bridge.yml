@@ -18,6 +18,8 @@ on:
       - "board-source/board/pupupeli/index.html"
       - "board-source/board/liitutaulu/dragon-character-export.js"
       - "board-source/board/liitutaulu/dragon-joints.js"
+      - "board-source/asset-manifest.json"
+      - "board-source/verify.cjs"
       - ".github/workflows/shared-character-bridge.yml"
   pull_request:
     paths:
@@ -45,3 +47,5 @@ jobs:
         run: node --test games/astral-chase/shared-character-bridge.test.mjs games/astral-chase/cave-defense-ai.test.mjs games/astral-chase/actor-simulation.test.mjs games/astral-chase/dragon-character-package.test.mjs games/astral-chase/dragon-mesh-renderer.test.mjs
       - name: Syntax-check Liitutaulu and Pupupeli integration
         run: node --check board-source/board/liitutaulu/dragon-character-export.js && node --check board-source/board/liitutaulu/dragon-joints.js && node --check board-source/board/pupupeli/game.js
+      - name: Verify Liitutaulu asset manifest and local resources
+        run: cd board-source && node verify.cjs
