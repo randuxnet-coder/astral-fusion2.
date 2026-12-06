@@ -3769,7 +3769,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       /^dragon-[a-f0-9-]{36}-.+$/i.test(part.sourceId||'')&&
       typeof part.sourceCharacterId==='string'&&part.sourceCharacterId.startsWith('astral-dragon-01:')&&
       Array.isArray(part.points)&&part.points.length>=3&&part.points.every(point=>Array.isArray(point)&&point.length===3&&point.every(Number.isFinite))&&
-      Array.isArray(part.edges)&&part.skin&&Array.isArray(part.skin.faces));
+      Array.isArray(part.edges)&&part.skin&&((Array.isArray(part.skin.faces)&&part.skin.faces.length>=1)||(Array.isArray(part.renderMesh?.faces)&&part.renderMesh.faces.length>=1)));
     if(!valid)return {ok:false,errors:['dragon-part-integrity']};
     stopStroke();restore();remember();
     const first=strokes.length;
