@@ -115,13 +115,13 @@ test('shared character contract is included in the independent build', () => {
 });
 
 test('Liitutaulu publishes a validated shared Pupu mesh and Pupupeli consumes it live',()=>{
-  for(const token of ['writePupuRuntimePacket','PUPU-01–07-lähteistä','Päivitä pelin yhteinen 3D-malli','Avaa mesh-vertailu']){
+  for(const token of ['writePupuRuntimePacket','PUPU-01–07-lähteistä','Päivitä pelin yhteinen 3D-malli','Avaa mesh-vertailu','restoreSharedMesh','Palauta edellinen pelimalli']){
     assert.ok(rabbitEditor.includes(token),'Liitutaulu shared mesh control missing '+token);
   }
   for(const token of ['readPupuRuntimePacket','uploadPupuRuntimeMeshes','updatePupuRuntimeMeshes','PUPU-ANIM-01','PUPU-ANIM-22','PUPU_RUNTIME_PACKET_KEY']){
     assert.ok(game.includes(token),'Pupupeli live mesh runtime missing '+token);
   }
-  for(const token of ['writePupuRuntimePacket','readPupuRuntimePacket','PUPU_RUNTIME_BACKUP_KEY','pupu-runtime-packet-readback-failed']){
+  for(const token of ['writePupuRuntimePacket','readPupuRuntimePacket','PUPU_RUNTIME_BACKUP_KEY','restorePupuRuntimePacket','pupu-runtime-packet-readback-failed']){
     assert.ok(pupuRuntime.includes(token),'Shared packet handoff missing '+token);
   }
   assert.ok(build.includes("'games/astral-chase/pupu-shared-mesh-runtime.mjs'"));
