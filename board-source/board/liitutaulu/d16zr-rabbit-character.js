@@ -24,6 +24,7 @@ function validateGeometry(geometry){
  if(!joints.has('head')||!joints.has('pelvis'))throw Error('rabbit-core-joints');
  return {parts:geometry.length,joints:joints.size};
 }
+function findExistingCharacter(bridge){return bridge.entities?.()?.find(entity=>{if(!entity?.id)return false;const geometry=bridge.actorGeometry?.(entity.id);return Array.isArray(geometry)&&geometry.length>=30&&geometry.every(part=>(part.sourceCharacterId||'').startsWith('astral-rabbit-01:'));})||null}
 async function sourceStrokes(){
  const saved=read();if(saved)return saved.strokes.map(p=>({...p,points:p.points.map(q=>q.slice()),edges:p.edges.map(e=>e.slice())}));
  if(!loading)loading=import('/games/astral-chase/rabbit-character.mjs');
@@ -32,7 +33,7 @@ async function sourceStrokes(){
 async function addRabbit(){
  if(!await ensureActive())return{ok:false,reason:'open-3d'};
  const bridge=window.AstralAnimationBridge;if(!bridge?.insertCharacter||!bridge?.actorGeometry)return{ok:false,reason:'bridge'};
- const existing=bridge.entities?.()?.find(e=>e.name==='Astralin pupu');
+ const existing=findExistingCharacter(bridge);
  if(existing?.id){currentActorId=existing.id;bridge.selectActor?.(existing.id);refreshParts();note('Tallennettu pupu valittiin jo avoimelta 3D-työpöydältä.','Saved rabbit selected on the existing 3D desk.');return{ok:true,id:existing.id,existing:true}}
  try{
   const parts=await sourceStrokes();if(!parts.length||parts.length>100)throw Error('parts');
