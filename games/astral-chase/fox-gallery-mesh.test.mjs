@@ -20,6 +20,10 @@ test("Fox XYZ parts become indexed triangle surfaces while editable source data 
     assert.ok(after.triangles.length>100);
     assert.equal(after.normals.length,after.surfaceVertices.length);
     assert.equal(after.uvs.length,after.surfaceVertices.length);
+    assert.equal(after.surfaceFrame.center.length,3);
+    assert.equal(after.surfaceFrame.axes.length,3);
+    assert.equal(after.surfaceFrame.radii.length,3);
+    for(const axis of after.surfaceFrame.axes)assert.ok(Math.abs(Math.hypot(...axis)-1)<1e-5);
   }
 });
 
