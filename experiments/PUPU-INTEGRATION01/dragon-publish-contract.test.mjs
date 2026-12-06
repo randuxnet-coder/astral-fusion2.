@@ -21,6 +21,7 @@ const objectRegistry = read('games/astral-chase/shared-object-registry.mjs');
 const pupuCandidate = read('games/astral-chase/pupu-shared-mesh-candidate.mjs');
 const pupuRuntime = read('games/astral-chase/pupu-shared-mesh-runtime.mjs');
 const rabbitEditor = read('board-source/board/liitutaulu/d16zr-rabbit-character.js');
+const foxSharedAdapter = read('games/astral-chase/fox-shared-character-adapter.mjs');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -185,4 +186,15 @@ test('CP06d Fox mesh builder is included in independent builds', () => {
   assert.match(mesh, /triangulateFoxLibraryPacket/);
   assert.match(mesh, /surfaceVertices/);
   assert.match(mesh, /sourcePointCount/);
+});
+
+
+test('Fox shared character adapter is included in independent builds and retains explicit animation gate',()=>{
+  const file='games/astral-chase/fox-shared-character-adapter.mjs';
+  assert.ok(build.includes("'"+file+"'"));
+  assert.ok(fs.existsSync(file));
+  assert.match(foxSharedAdapter,/buildFoxSharedCharacterPacket/);
+  assert.match(foxSharedAdapter,/editableSource/);
+  assert.match(foxSharedAdapter,/animationReady:false/);
+  assert.match(foxSharedAdapter,/validateSharedCharacterPacket/);
 });
