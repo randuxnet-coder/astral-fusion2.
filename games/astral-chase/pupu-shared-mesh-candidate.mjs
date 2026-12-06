@@ -85,6 +85,27 @@ function quatFromY(direction){
  const axis=unit([d[2],0,-d[0]]),s=Math.sqrt((1+dotY)*2);
  return[axis[0]*s/2,axis[1]*s/2,axis[2]*s/2,s/2];
 }
+function matrixFromPose(q,position){
+ const [x,y,z,w]=q;
+ return[
+  1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,
+  2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,
+  2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,
+  position[0],position[1],position[2],1
+ ];
+}
+function multiplyMatrices(a,b){
+ const out=new Array(16).fill(0);
+ for(let column=0;column<4;column++)for(let row=0;row<4;row++)
+  for(let k=0;k<4;k++)out[column*4+row]+=a[k*4+row]*b[column*4+k];
+ return out;
+}
+function normalizeQuaternion(q){
+ if(!Array.isArray(q)||q.length!==4||!q.every(Number.isFinite))throw Error("shared-pose-quaternion-invalid");
+ const length=Math.hypot(...q);
+ if(length<1e-8)throw Error("shared-pose-quaternion-zero");
+ return q.map(value=>value/length);
+}
 function matrixFromInversePose(q,position){
  const x=q[0],y=q[1],z=q[2],w=q[3];
  const tx=-((1-2*(y*y+z*z))*position[0]+2*(x*y-z*w)*position[1]+2*(x*z+y*w)*position[2]);
@@ -363,6 +384,38 @@ export function deformSharedMeshParts(meshParts,skinMatrices){
  return{meshParts:output,vertices:output.reduce((sum,part)=>sum+part.vertices.length,0)};
 }
 
+export function buildSharedSkinMatrices(rigJoints,poseChannels={}){
+ if(!Array.isArray(rigJoints)||!rigJoints.length)throw Error("shared-rig-joints-missing");
+ const byId=new Map(),world=new Map(),skinMatrices={},visiting=new Set();
+ for(const joint of rigJoints){
+  if(!joint||typeof joint.id!=="string"||byId.has(joint.id)||!Array.isArray(joint.bindPosition)||joint.bindPosition.length!==3||!joint.bindPosition.every(Number.isFinite)||
+   !Array.isArray(joint.bindRotation)||joint.bindRotation.length!==4||!joint.bindRotation.every(Number.isFinite)||
+   !Array.isArray(joint.inverseBindMatrix)||joint.inverseBindMatrix.length!==16||!joint.inverseBindMatrix.every(Number.isFinite))
+   throw Error("shared-rig-joint-invalid");
+  byId.set(joint.id,joint);
+ }
+ const getPose=id=>poseChannels instanceof Map?poseChannels.get(id):poseChannels?.[id];
+ const resolve=id=>{
+  if(world.has(id))return world.get(id);
+  if(visiting.has(id))throw Error("shared-rig-cycle");
+  const joint=byId.get(id);if(!joint)throw Error("shared-rig-parent-missing:"+id);
+  visiting.add(id);
+  const delta=getPose(id),deltaRotation=delta?.rotation?normalizeQuaternion(delta.rotation):[0,0,0,1];
+  const localRotation=normalizeQuaternion(quatMultiply(joint.bindRotation,deltaRotation));
+  const local=matrixFromPose(localRotation,joint.bindPosition);
+  const parent=joint.parent==null?null:resolve(joint.parent);
+  const currentWorld=parent?multiplyMatrices(parent,local):local;
+  const skin=multiplyMatrices(currentWorld,joint.inverseBindMatrix);
+  if(!skin.every(Number.isFinite))throw Error("shared-skin-matrix-non-finite:"+id);
+  visiting.delete(id);world.set(id,currentWorld);skinMatrices[id]=skin;
+  return currentWorld;
+ };
+ for(const joint of rigJoints)resolve(joint.id);
+ for(const id of Object.keys(poseChannels instanceof Map?Object.fromEntries(poseChannels):poseChannels||{}))
+  if(!byId.has(id))throw Error("shared-pose-joint-unknown:"+id);
+ return skinMatrices;
+}
+
 if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
- version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate,deform:deformSharedMeshParts
+ version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate,deform:deformSharedMeshParts,buildSkinMatrices:buildSharedSkinMatrices
 });
