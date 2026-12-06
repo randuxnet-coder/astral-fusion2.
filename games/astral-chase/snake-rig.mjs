@@ -8,14 +8,15 @@ export function buildSnakeRig(state={}){
  const add=(name,parent,position,rotation,scale,color="snake",shape="sphere")=>bones.push({name,parent,transform:{position,rotation,scale},color,shape});
  add("root",null,[0,0,0],[tunnel?(1-emergence)*.12:0,Number.isFinite(state.facingYaw)?state.facingYaw:0,0],[1,1,1],"snake","none");
  let parent="root";
- for(let i=0;i<10;i++){
-  const t=i/9,side=active?Math.sin(phase-i*.48)*(.10+t*.055):Math.sin(i*.22)*.012;
+ for(let i=0;i<11;i++){
+  const t=i/10,side=active?Math.sin(phase-i*.48)*(.10+t*.055):Math.sin(i*.22)*.012;
   const tunnelLift=tunnel?clamp((emergence-(1-t)*.42)/.58,0,1)*.62:0;
   const lift=tunnel?-.58+tunnelLift:active?Math.sin(phase-i*.48+.7)*.035:0,width=.19*(1-t*.72),height=.13*(1-t*.55),length=i===0?.23:.27;
   const name="body_"+String(i).padStart(2,"0");
   add(name,parent,[side,lift,-length],[0,0,active?Math.sin(phase-i*.48)*.14:0],[width,height,length*.82],i<2||i%3===0?"snake-light":"snake");
   parent=name;
  }
+ add("tail_tip",parent,[0,0,-.22],[0,0,0],[.045,.04,.16],"snake-light");
  add("head",parent,[0,tunnel?.05+emergence*.12:0,-.24],[mode==="alert"?.12+Math.sin(phase*.45)*.025:active?Math.sin(phase-4.8)*.04:0,0,0],[.22,.16,.25],"snake-head");
  add("eye_left","head",[-.16,.075,-.12],[0,0,0],[.035,.04,.025],"snake-eye");
  add("eye_right","head",[.16,.075,-.12],[0,0,0],[.035,.04,.025],"snake-eye");
