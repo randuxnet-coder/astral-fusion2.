@@ -1,7 +1,8 @@
 // Versioned registry for the shared Astral 3D object gallery.
 // This module is deliberately storage- and renderer-neutral: registering a candidate
 // never changes the active Pupupeli model. Activation is an explicit approval step.
-import { validateAstralObjectDescriptor } from "./shared-object-catalog.mjs";
+import { ASTRAL_OBJECT_CLASSES, createAstralObjectDescriptor, validateAstralObjectDescriptor } from "./shared-object-catalog.mjs";
+import { validateSharedCharacterPacket, SHARED_CHARACTER_SCHEMA } from "./shared-character-contract.mjs";
 
 export const ASTRAL_OBJECT_REGISTRY_SCHEMA = "astral.object-registry.v1";
 export const ASTRAL_OBJECT_REGISTRY_KEY = "astral.object.gallery.registry.v1";
@@ -196,4 +197,100 @@ export function restoreAstralObjectRegistry(storage) {
     throw new Error("astral-object-registry-restore-readback-failed");
   }
   return { ok: true, registry: clone(registry), revision: registry.revision };
+}
+
+
+// CP06c: adapter for the actual shared Pupu runtime packet. The registry stores
+// a stable reference and checksum; it never duplicates or activates the mesh.
+export const PUPU_GALLERY_OBJECT_ID = "astral-pupu";
+export const PUPU_GALLERY_ASSET_REF = "local-storage:astral.character.shared-mesh.pupu.v1";
+export const PUPU_GALLERY_REGISTRY_KEY = ASTRAL_OBJECT_REGISTRY_KEY;
+
+export function createPupuGalleryDescriptor(packet, version) {
+  const checked = validateSharedCharacterPacket(packet);
+  if (!checked.ok) throw new TypeError("pupu-gallery-packet-invalid:" + checked.errors.join(","));
+  if (packet.characterId !== PUPU_GALLERY_OBJECT_ID || packet.modelId !== "astral-pupu-anatomy") {
+    throw new TypeError("pupu-gallery-packet-identity-mismatch");
+  }
+  return createAstralObjectDescriptor({
+    id: PUPU_GALLERY_OBJECT_ID, modelId: packet.modelId, version,
+    objectClass: ASTRAL_OBJECT_CLASSES.livingCharacter, displayName: "Pupu",
+    capabilities: ["player-control", "ai-control", "ground-movement"],
+    motion: { mode: "ground", controllable: true },
+    controlModes: ["waypoint", "gesture", "joystick"],
+    physics: { collision: true, bodyType: "dynamic" },
+    model: {
+      geometryRef: PUPU_GALLERY_ASSET_REF, geometryType: "triangle-mesh",
+      rigRef: PUPU_GALLERY_ASSET_REF + "#rig",
+      materialSetRef: PUPU_GALLERY_ASSET_REF + "#materials"
+    }
+  });
+}
+
+export function stagePupuRuntimePacket(registry, packet) {
+  const checked = validateSharedCharacterPacket(packet);
+  if (!checked.ok) throw new TypeError("pupu-gallery-packet-invalid:" + checked.errors.join(","));
+  if (packet.characterId !== PUPU_GALLERY_OBJECT_ID || packet.modelId !== "astral-pupu-anatomy") {
+    throw new TypeError("pupu-gallery-packet-identity-mismatch");
+  }
+  const existing = registry.entries.find(entry => entry.objectId === PUPU_GALLERY_OBJECT_ID);
+  const versions = existing?.versions || [];
+  const contentChecksum = checksumAstralAsset(packet);
+  if (versions.some(item => item.checksum === contentChecksum)) {
+    throw new Error("pupu-gallery-content-already-registered");
+  }
+  const nextVersion = versions.reduce((max, item) => Math.max(max, item.version), 0) + 1;
+  const descriptor = createPupuGalleryDescriptor(packet, nextVersion);
+  return stageAstralObjectVersion(registry, descriptor, packet, {
+    assetRef: PUPU_GALLERY_ASSET_REF,
+    validateAsset: value => validateSharedCharacterPacket(value)
+  });
+}
+
+export function verifyPupuGalleryAsset(storage, version) {
+  if (!storage?.getItem) return { ok: false, reason: "storage-unavailable" };
+  const registryResult = readAstralObjectRegistry(storage);
+  if (!registryResult.ok) return registryResult;
+  const entry = registryResult.registry.entries.find(item => item.objectId === PUPU_GALLERY_OBJECT_ID);
+  const record = entry?.versions.find(item => item.version === version);
+  if (!record) return { ok: false, reason: "gallery-version-not-found" };
+  if (record.assetRef !== PUPU_GALLERY_ASSET_REF) return { ok: false, reason: "asset-reference-mismatch" };
+  try {
+    const raw = storage.getItem(PUPU_GALLERY_ASSET_REF.replace("local-storage:", ""));
+    if (!raw) return { ok: false, reason: "shared-pupu-packet-missing" };
+    const packet = JSON.parse(raw);
+    const checked = validateSharedCharacterPacket(packet);
+    if (!checked.ok) return { ok: false, reason: "shared-pupu-packet-invalid", errors: checked.errors };
+    const checksum = checksumAstralAsset(packet);
+    if (checksum !== record.checksum) return { ok: false, reason: "shared-pupu-packet-changed", expected: record.checksum, actual: checksum };
+    return { ok: true, version, checksum, validation: checked };
+  } catch (error) {
+    return { ok: false, reason: "shared-pupu-packet-read-failed", errors: [String(error?.message || error)] };
+  }
+}
+
+export function registerStoredPupuRuntimePacket(storage) {
+  if (!storage?.getItem || !storage?.setItem) return { ok: false, reason: "storage-unavailable" };
+  const packetKey = PUPU_GALLERY_ASSET_REF.replace("local-storage:", "");
+  let packet;
+  try {
+    const raw = storage.getItem(packetKey);
+    if (!raw) return { ok: false, reason: "shared-pupu-packet-missing" };
+    packet = JSON.parse(raw);
+  } catch (error) {
+    return { ok: false, reason: "shared-pupu-packet-read-failed", errors: [String(error?.message || error)] };
+  }
+  const current = readAstralObjectRegistry(storage);
+  if (!current.ok) return current;
+  try {
+    const registry = stagePupuRuntimePacket(current.registry, packet);
+    const saved = writeAstralObjectRegistry(storage, registry);
+    const entry = registry.entries.find(item => item.objectId === PUPU_GALLERY_OBJECT_ID);
+    const candidate = entry.versions.find(item => item.version === entry.versions.reduce((max, item) => Math.max(max, item.version), 0));
+    const verified = verifyPupuGalleryAsset(storage, candidate.version);
+    if (!verified.ok) throw new Error("pupu-gallery-asset-readback-failed:" + verified.reason);
+    return { ok: true, version: candidate.version, checksum: candidate.checksum, registryRevision: saved.revision, approvedVersion: entry.approvedVersion, status: candidate.status };
+  } catch (error) {
+    return { ok: false, reason: String(error?.message || error) };
+  }
 }
