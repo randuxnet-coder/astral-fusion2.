@@ -3,6 +3,7 @@
 import { buildFoxCharacter } from "./fox-character.mjs";
 import { auditFoxGallerySourcePacket } from "./fox-gallery-audit.mjs";
 import { triangulateFoxLibraryPacket } from "./fox-gallery-mesh.mjs";
+import { buildFoxProceduralAnimationData } from "./fox-procedural-animation.mjs";
 import {
   SHARED_CHARACTER_SCHEMA, SHARED_CHARACTER_COORDINATES, validateSharedCharacterPacket
 } from "./shared-character-contract.mjs";
@@ -124,12 +125,13 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
       bindFrame:part.surfaceFrame
     };
   });
+  const animation=buildFoxProceduralAnimationData(joints);
   const version=Number.isInteger(sourcePacket.version)&&sourcePacket.version>0?sourcePacket.version:1;
   const packet={
     schema:SHARED_CHARACTER_SCHEMA,characterId:"astral-kettu",modelId:"astral-fox-01",version,
     coordinateSystem:SHARED_CHARACTER_COORDINATES,
-    rig:{joints},materials,meshParts,animationBindings:[],
-    animationMetadata:{status:"not-bound",reason:"procedural fox state sampling and shared clip binding are a separate CP06d-E gate"},
+    rig:{joints},materials,meshParts,animationBindings:animation.bindings,animationClips:animation.clips,
+    animationMetadata:animation.metadata,
     editableSource:{
       schema:sourcePacket.schema,version:sourcePacket.version,
       parts:generated.strokes.map(part=>({
@@ -141,5 +143,5 @@ export function buildFoxSharedCharacterPacket(sourcePacket,options={}){
   };
   const validation=validateSharedCharacterPacket(packet);
   if(!validation.ok)throw new TypeError("fox-shared-packet-invalid:"+validation.errors.join(","));
-  return {packet,validation,sourceAudit,meshBuild:generated.meshBuild,animationReady:false,bindPoseReady:true};
+  return {packet,validation,sourceAudit,meshBuild:generated.meshBuild,animationReady:true,animationDataReady:true,runtimeAnimationReady:false,bindPoseReady:true};
 }
