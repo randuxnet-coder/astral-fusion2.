@@ -36,6 +36,7 @@ Lähdekoodin yksikkötestit eivät korvaa selain- tai laite-QA:ta.
 
 - `reactor-source/recovered/astral-window-controller.mjs` kytkee yhteisen tilaytimen olemassa olevaan CP209-huoltoikkunaan.
 - Otsikkopalkista voi siirtää ikkunaa Pointer Events -tapahtumilla; alakulman kahvasta voi muuttaa kokoa.
+- Otsikkopalkkiin lisättiin sijoittelun valinta (kelluva / vasen / oikea / alareuna) ja suurenna-/palauta-koko-painike. Telakointi ja suurennus säilyttävät kelluvan asettelun palautusta varten.
 - Kosketus- ja osoitintapahtumat pysäytetään otsikkopalkin alueella, jotta ne eivät päädy reaktorikameralle. Painikkeet ja valitsimet säilyttävät omat toimintonsa.
 - Sulkeminen käyttää nykyistä CP209-sulkemistoimintoa; CP210:n olemassa olevaa huoltopaikan uudelleenavauspainiketta ei korvata.
 - Asettelu tallennetaan yhteisen S1-tilaytimen kautta. Huollon sisältöä, osan geometriaa, laskentatilaa tai WebGL-resursseja ei tallenneta eikä muuteta ikkunakontrollerissa.
