@@ -95,6 +95,22 @@ async function publishSharedMesh(){
   return{ok:true,validation:result.validation,saved};
  }catch(error){note('Yhteistä 3D-mallia ei päivitetty: '+String(error?.message||error)+'. Aiempi paketti säilyi.','Shared 3D model was not updated: '+String(error?.message||error)+'. Previous packet was preserved.',true);return{ok:false,reason:String(error?.message||error)};}
 }
+async function registerPupuGalleryCandidate(){
+ try{
+  const gallery=await import('/games/astral-chase/shared-object-registry.mjs');
+  const result=gallery.registerStoredPupuRuntimePacket(localStorage);
+  if(!result.ok){
+   const reason=String(result.reason||'rekisterointi-epaonnistui');
+   note('Pupua ei lisätty galleriaan ehdokkaaksi: '+reason+'. Pelin nykyistä mallia ei muutettu.','Rabbit was not staged in the gallery: '+reason+'. The game model was not changed.',true);
+   return result;
+  }
+  note('Pupu rekisteröitiin galleriaan ehdokkaaksi v'+result.version+'. Tarkiste '+result.checksum+'. Mallia ei hyväksytty eikä aktivoitu.','Rabbit registered in the gallery as candidate v'+result.version+'. Checksum '+result.checksum+'. The model was not approved or activated.');
+  return result;
+ }catch(error){
+  note('Galleriaan rekisteröinti epäonnistui: '+String(error?.message||error),'Gallery registration failed: '+String(error?.message||error),true);
+  return{ok:false,reason:String(error?.message||error)};
+ }
+}
 async function restoreSharedMesh(){
  try{
   const [runtime,contract]=await Promise.all([import('/games/astral-chase/pupu-shared-mesh-runtime.mjs'),import('/games/astral-chase/shared-character-contract.mjs')]);
@@ -138,12 +154,13 @@ function install(){
  const add=document.createElement('button');add.type='button';add.textContent=tr('Lisää pupu työpöydälle','Add rabbit to desk');add.addEventListener('click',addRabbit);
  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=tr('Tallenna ja päivitä pupupeliin','Save and update rabbit game');saveButton.addEventListener('click',saveSelected);
  const meshButton=document.createElement('button');meshButton.type='button';meshButton.textContent=tr('Päivitä pelin yhteinen 3D-malli','Update shared game 3D model');meshButton.addEventListener('click',publishSharedMesh);
+ const galleryButton=document.createElement('button');galleryButton.type='button';galleryButton.textContent=tr('Rekisteröi galleriaan ehdokkaana','Register as gallery candidate');galleryButton.addEventListener('click',registerPupuGalleryCandidate);
  const restoreButton=document.createElement('button');restoreButton.type='button';restoreButton.textContent=tr('Palauta edellinen pelimalli','Restore previous game model');restoreButton.addEventListener('click',restoreSharedMesh);
  const previewButton=document.createElement('button');previewButton.type='button';previewButton.textContent=tr('Avaa mesh-vertailu','Open mesh comparison');previewButton.addEventListener('click',()=>{const tab=window.open('/pupupeli/pupu-candidate-preview.html','_blank');if(!tab)note('Salli uusi välilehti vertailun avaamiseksi.','Allow a new tab to open the comparison.',true);});
- row.append(add,saveButton,meshButton,restoreButton,previewButton);panel.append(editBox,meshInfo,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
+ row.append(add,saveButton,meshButton,galleryButton,restoreButton,previewButton);panel.append(editBox,meshInfo,row);status=document.createElement('p');status.style.cssText='font-size:11px;margin:6px 0;overflow-wrap:anywhere';status.setAttribute('aria-live','polite');panel.append(status);
  const existing=read();note(existing?'Hahmokirjastossa on tallennettu pupumalli.':'Pupumalli lisätään hahmokirjastoon ensimmäisellä käyttökerralla.','A rabbit model is saved in the character library.');quick.append(panel);return true;
 }
 function boot(){install();if(!panel){const observer=new MutationObserver(()=>{if(install())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true});}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.AstralRabbitCharacterD16ZR=Object.freeze({version:'D16ZR.3',add:addRabbit,saveSelected,install,status:()=>({saved:!!read(),parts:read()?.strokes?.length||0})});
+window.AstralRabbitCharacterD16ZR=Object.freeze({version:'D16ZR.4',add:addRabbit,saveSelected,install,status:()=>({saved:!!read(),parts:read()?.strokes?.length||0})});
 })();
