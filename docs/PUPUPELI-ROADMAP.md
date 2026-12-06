@@ -586,16 +586,6 @@ Tämä tarkennus korvaa G1-dokumentin aiemman oletuksen siitä, että renderer p
 
 ## 10. Astralin yhteinen työtilaikkuna – S1 (2026-12-06)
 
-### S2 – Reaktorin CP209-huoltoikkunan ensimmäinen kytkentä
-
-- Yhteinen S1-tilaydin kytketään olemassa olevaan CP209-huoltoikkunaan erillisellä kontrollerilla.
-- Otsikkopalkista siirto ja alakulman kahvasta koonmuutos; tallennus käyttää S1-tilaydintä.
-- Nykyinen CP209-sulkeminen ja CP210:n nopea uudelleenavaus säilytetään.
-- Reaktorin QA-rakennusketju kopioi yhteisen tilaytimen ja kontrollerin reaktorin julkaisuhakemistoon.
-- Lähdekoodin testit ja rakennusketju lisätään erilliseen GitHub Actions -työnkulkuun.
-- Avoinna: selain-/puhelin-QA, telakointi- ja suurennuspainikkeet, tarkempi kameran ja kosketusten testaus. S2 ei ole vielä visuaalisesti hyväksytty.
-- Tuotanto pysyy muuttumattomana; ei mergeä eikä julkaisua.
-
 
 Käyttäjän hyväksymä suunta: mukautuva kelluva/telakoitava ikkuna, yhteinen Astral-alusta ja käyttäjän viimeisimmän asettelun muistaminen. Reaktorin huoltoikkunan avauksen ja sulkemisen tulee olla yhtä helppoa kuin Liitutaulun Pupun 2D/3D-näkymän vaihto: yksi selkeä avauspainike, yksi sulkemispainike ja nopea paluu kammioon. Sulkeminen piilottaa ikkunan mutta ei nollaa huollon valittua osaa tai keskeneräistä työtä.
 
@@ -607,3 +597,14 @@ Käyttäjän hyväksymä suunta: mukautuva kelluva/telakoitava ikkuna, yhteinen 
 - **Tärkeä nykytilan havainto:** reaktorin alkuperäisessä käyttöliittymässä on jo CP209:n 3D-huoltoikkuna, Sulje ikkuna -painike ja CP210:n huoltopaikan uudelleenavauspainike. S1 ei korvaa niitä. Seuraava vaihe sovittaa yhteisen tilaytimen olemassa olevaan ikkunaan ja varmistaa, että avaaminen/sulkeminen ei nollaa CP209-huoltotilaa.
 - **Avoinna:** yhteisen tilaytimen DOM-/kosketuskytkentä, ikkunan siirto ja koonmuutos, puhelimen mukautuminen, asettelun tallennus käyttöliittymästä sekä Liitutaulun nykyisen näkymänvaihtoikkunan tarkka yhteiskäyttö.
 - Ei vielä selain-/laite-QA:ta eikä tuotantomuutoksia. Ei mergeä, alias-promootiota tai julkaisua.
+
+### S2 – Reaktorin CP209-huoltoikkunan ensimmäinen kytkentä
+
+- Yhteinen S1-tilaydin kytketään olemassa olevaan CP209-huoltoikkunaan erillisellä kontrollerilla.
+- Otsikkopalkista siirto ja alakulman kahvasta koonmuutos; tallennus käyttää S1-tilaydintä.
+- Nykyinen CP209-sulkeminen ja CP210:n nopea uudelleenavaus säilytetään.
+- Reaktorin QA-rakennusketju kopioi yhteisen tilaytimen ja kontrollerin reaktorin julkaisuhakemistoon.
+- Lähdekoodin testit ja rakennusketju lisätään erilliseen GitHub Actions -työnkulkuun.
+- Avoinna: selain-/puhelin-QA, telakointi- ja suurennuspainikkeet, tarkempi kameran ja kosketusten testaus. S2 ei ole vielä visuaalisesti hyväksytty.
+- Tuotanto pysyy muuttumattomana; ei mergeä eikä julkaisua.
+
