@@ -158,8 +158,8 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Pupupeli lukee saman alkuperästä riippumattoman, versionoidun paikallisen hahmokirjastotietueen. Lohikäärmeen mesh-osat piirretään WebGL-kolmioverkoilla; niitä ei soviteta ellipsoideiksi.
 - Hahmovalikossa on Lohikäärme. Valinta avautuu vasta tallennetun ja kelvollisen mallin latauduttua. Lohikäärmeen liikkuminen on tarkoituksella lukittu tässä vaiheessa: lento- ja laskeutumisohjaus toteutetaan vasta mallin tuonnin hyväksynnän jälkeen.
 - Automaattitestaus: **27/27 testiä läpäissyt** (pakettieheys, tallennus/lukeminen, pintaverkon kolmiointi, virheelliset indeksit, nykyisten hahmojen regressiot ja autonominen toiminta).
-- JavaScriptin syntaksitarkistus läpäissyt Liitutaulun vientiskriptissä, nivelmoduulissa ja Pupupelin peliskriptissä.
-- Asset-manifestin ja kaikkien paikallisten Liitutaulu-resurssien erillinen CI-tarkistus on lisätty; sen tulos odottaa tämänhetkistä ajokertaa.
+- JavaScriptin syntaksitarkistus läpäissyt Liitutaulun vientiskriptissä, nivelmoduulissa ja Pupupelin peliskriptissä. CI:n kokonaisuus: 27/27 yksikkötestiä sekä staattinen resurssitarkistus läpäisty commitissa `449eaa77d11fc2a333cc804825edcbeb409b002b`.
+- Asset-manifestin ja kaikkien paikallisten Liitutaulu-resurssien CI-tarkistus läpäisi: 144/144 resurssia, 0 puuttuvaa resurssia, 0 ulkoista HTML-resurssia ja 3 aiempaa syntaksitarkistusta läpäisty. Rakennus ei tehnyt verkkohakuja.
 - **Avoinna:** selainajon visuaalinen tarkistus, kaikkien osien näkyvyys, todellisen tallennuksen tekeminen Liitutaulussa, mallin lataus Pupupelissä sekä käyttäjän laitetestaus. Näitä ei merkitä valmiiksi automaattitestien perusteella.
 - Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei ole muutettu.
 
