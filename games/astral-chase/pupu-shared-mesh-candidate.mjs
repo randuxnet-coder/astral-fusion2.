@@ -364,5 +364,5 @@ export function deformSharedMeshParts(meshParts,skinMatrices){
 }
 
 if(typeof window!=="undefined")window.AstralPupuSharedMesh08=Object.freeze({
- version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate
+ version:"PUPU-SHARED-MESH-08",build:buildPupuSharedCandidate,deform:deformSharedMeshParts
 });
