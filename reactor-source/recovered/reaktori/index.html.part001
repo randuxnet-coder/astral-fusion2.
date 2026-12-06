@@ -6191,7 +6191,7 @@ const cp241g42VesselSections={
  }
  function sharedAnimationTransform(point,root,normal=false){
   const q=root.rotation||[0,0,0,1],scale=root.scale||[1,1,1],p=root.position||[0,0,0];
-  const x=point[0]*scale[0],y=point[1]*scale[1],z=point[2]*scale[2];
+  const x=normal?point[0]/scale[0]:point[0]*scale[0],y=normal?point[1]/scale[1]:point[1]*scale[1],z=normal?point[2]/scale[2]:point[2]*scale[2];
   const qx=q[0],qy=q[1],qz=q[2],qw=q[3];
   const tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);
   const rx=x+qw*tx+(qy*tz-qz*ty),ry=y+qw*ty+(qz*tx-qx*tz),rz=z+qw*tz+(qx*ty-qy*tx);
@@ -6221,12 +6221,15 @@ const cp241g42VesselSections={
      const index=indices[i],p=sharedAnimationTransform(part.vertices[index],root,false),n=sharedAnimationTransform(part.normals[index],root,true);
      positions.set(p,i*3);normals.set(n,i*3);
     }
-    const pb=gl.createBuffer(),nb=gl.createBuffer();if(!pb||!nb)throw new Error('gpu-buffer-allocation-failed');
+    const previous=sharedAnimationBuffers[next.length],reuse=previous&&previous.count===indices.length;
+    const pb=reuse?previous.pb:gl.createBuffer(),nb=reuse?previous.nb:gl.createBuffer();
+    if(!pb||!nb)throw new Error('gpu-buffer-allocation-failed');
     gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,positions,gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,normals,gl.DYNAMIC_DRAW);
-    next.push({pb,nb,count:indices.length,color:sharedAnimationColor(part,frame)});
+    next.push({pb,nb,count:indices.length,color:sharedAnimationColor(part,frame),reused:!!reuse});
    }
-   sharedAnimationFree();sharedAnimationBuffers=next;sharedAnimationFrame={characterId:frame.characterId,clipId:frame.clipId,tick:frame.tick,modelId:frame.modelId,modelVersion:frame.modelVersion};
+   for(let i=0;i<sharedAnimationBuffers.length;i++){const old=sharedAnimationBuffers[i];if(!next.includes(old)&&!next.some(item=>item.pb===old.pb)){try{gl.deleteBuffer(old.pb);gl.deleteBuffer(old.nb);}catch(_){}}}
+   sharedAnimationBuffers=next;sharedAnimationFrame={characterId:frame.characterId,clipId:frame.clipId,tick:frame.tick,modelId:frame.modelId,modelVersion:frame.modelVersion};
    sharedAnimationError=null;requestRender();
    return {ok:true,characterId:frame.characterId,parts:next.length,indices:total};
   }catch(error){sharedAnimationError=String(error?.message||error);return {ok:false,reason:sharedAnimationError};}
