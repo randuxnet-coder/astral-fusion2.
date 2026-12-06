@@ -1,0 +1,179 @@
+import {
+  SHARED_CHARACTER_SCHEMA, SHARED_CHARACTER_COORDINATES, validateSharedCharacterPacket
+} from "./shared-character-contract.mjs";
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const mul=(a,k)=>a.map(v=>v*k);
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>Math.hypot(...a);
+const unit=a=>{const n=norm(a)||1;return mul(a,1/n);};
+const finite3=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+const hexColor=value=>{const m=/^#([0-9a-f]{6})$/i.exec(value||"");if(!m)return[.8,.8,.8,1];const n=parseInt(m[1],16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,1];};
+const stableId=value=>String(value).toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+
+function makeField(parts){
+ const ellipsoids=parts.filter(p=>p?.pupuTextureFrame&&Array.isArray(p.points)&&p.points.length>=12);
+ if(!ellipsoids.length)throw Error("pupu-no-volumes");
+ const shapes=ellipsoids.map(part=>{
+  const f=part.pupuTextureFrame;
+  if(!finite3(f.center)||!Array.isArray(f.radii)||f.radii.length!==3||f.radii.some(r=>!Number.isFinite(r)||r<=0)||!Array.isArray(f.basis)||f.basis.length!==3||f.basis.some(a=>!finite3(a)))throw Error("pupu-invalid-ellipsoid");
+  return{part,center:f.center,radii:f.radii,basis:f.basis,minRadius:Math.min(...f.radii)};
+ });
+ const field=p=>{
+  let best=Infinity;
+  for(const s of shapes){
+   const d=sub(p,s.center),q=s.basis.map((axis,i)=>dot(d,axis)/s.radii[i]),r=norm(q);
+   const sdf=(r-1)*s.minRadius;
+   if(sdf<best)best=sdf;
+  }
+  return best;
+ };
+ return{shapes,field};
+}
+
+function gridBounds(shapes,step,padding){
+ const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(const s of shapes)for(let axis=0;axis<3;axis++){
+  const extent=Math.hypot(...s.basis.map((v,i)=>v[axis]*s.radii[i]));
+  lo[axis]=Math.min(lo[axis],s.center[axis]-extent-padding);
+  hi[axis]=Math.max(hi[axis],s.center[axis]+extent+padding);
+ }
+ const origin=lo.map(v=>Math.floor(v/step)*step);
+ const dims=lo.map((v,i)=>Math.ceil((hi[i]-origin[i])/step)+1);
+ if(dims.some(v=>v<2||v>180))throw Error("pupu-grid-bounds");
+ return{origin,dims};
+}
+
+function nearestBones(p,bones,children){
+ const distances=bones.map(b=>{
+  const ab=sub(b.end,b.start),den=dot(ab,ab)||1,t=clamp(dot(sub(p,b.start),ab)/den,0,1);
+  return{bone:b,distance:norm(sub(p,add(b.start,mul(ab,t))))};
+ }).sort((a,b)=>a.distance-b.distance);
+ const first=distances[0];
+ const candidates=[first.bone];
+ if(first.bone.parent){const parent=bones.find(b=>b.id===first.bone.parent);if(parent)candidates.push(parent);}
+ for(const child of children.get(first.bone.id)||[])candidates.push(child);
+ const unique=[...new Map(candidates.map(b=>[b.id,b])).values()];
+ const selected=unique.map(b=>({bone:b,distance:distances.find(d=>d.bone.id===b.id)?.distance??Infinity}))
+  .sort((a,b)=>a.distance-b.distance).slice(0,4);
+ const raw=selected.map(x=>1/Math.pow(x.distance+.035,2)),sum=raw.reduce((a,b)=>a+b,0)||1;
+ return selected.map((x,i)=>({jointId:x.bone.id,weight:raw[i]/sum}));
+}
+
+function bindRig(bones){
+ const ids=new Set(),children=new Map();
+ for(const b of bones){
+  if(!b||typeof b.id!=="string"||ids.has(b.id)||!finite3(b.start)||!finite3(b.end))throw Error("pupu-invalid-bone");
+  ids.add(b.id);
+  if(b.parent!=null){if(!children.has(b.parent))children.set(b.parent,[]);children.get(b.parent).push(b);}
+ }
+ for(const b of bones)if(b.parent!=null&&!ids.has(b.parent))throw Error("pupu-missing-bone-parent");
+ const joints=bones.map(b=>({
+  id:b.id,parent:b.parent??null,bindPosition:b.start.slice(),bindRotation:[0,0,0,1],bindScale:[1,1,1],
+  inverseBindMatrix:[1,0,0,0,0,1,0,0,0,0,1,0,-b.start[0],-b.start[1],-b.start[2],1]
+ }));
+ return{joints,children};
+}
+
+function materialTable(textureMaterials){
+ const source=textureMaterials||{};
+ const entries=Object.entries(source);
+ if(!entries.length)throw Error("pupu-materials-missing");
+ return entries.map(([key,m])=>({id:"pupu-"+stableId(key),key,baseColor:hexColor(m.base),roughness:clamp(Number(m.roughness??.9),0,1),metallic:0,
+  textures:[],pattern:m.pattern||"source-material"}));
+}
+
+function buildVolumeMeshes(shapes,field,bounds,bones,children,materials,step){
+ const [nx,ny,nz]=bounds.dims,origin=bounds.origin;
+ const gridId=(x,y,z)=>(x*ny+y)*nz+z;
+ const values=new Float32Array(nx*ny*nz);
+ const point=(x,y,z)=>[origin[0]+x*step,origin[1]+y*step,origin[2]+z*step];
+ for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)values[gridId(x,y,z)]=field(point(x,y,z));
+ const corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+ const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+ const tetraEdges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+ const cache=new Map(),groups=new Map();
+ const gradient=p=>{const e=step*.22;return unit([
+  field([p[0]+e,p[1],p[2]])-field([p[0]-e,p[1],p[2]]),
+  field([p[0],p[1]+e,p[2]])-field([p[0],p[1]-e,p[2]]),
+  field([p[0],p[1],p[2]+e])-field([p[0],p[1],p[2]-e])
+ ]);};
+ const edgeVertex=(a,b,pa,pb,va,vb,group)=>{
+  const key=a<b?a+":"+b:b+":"+a,cacheKey=group.id+":"+key;
+  if(cache.has(cacheKey))return cache.get(cacheKey);
+  const t=clamp(va/(va-vb),0,1),p=add(pa,mul(sub(pb,pa),t)),n=gradient(p);
+  const idx=group.vertices.length;
+  group.vertices.push(p);group.normals.push(n);group.uvs.push([
+   clamp((p[0]-origin[0])/((nx-1)*step),0,1),clamp((p[2]-origin[2])/((nz-1)*step),0,1)
+  ]);group.skinWeights.push(nearestBones(p,bones,children));
+  cache.set(cacheKey,idx);return idx;
+ };
+ const addTriangle=(ids,positions,vals,gridIds)=>{
+  const center=mul(ids.map(i=>positions[i]).reduce(add,[0,0,0]),1/3);
+  const nearest=shapes.map(s=>({s,distance:Math.abs((norm(s.basis.map((axis,i)=>dot(sub(center,s.center),axis)/s.radii[i]))-1)*s.minRadius)})).sort((a,b)=>a.distance-b.distance)[0].s;
+  const material=materials.find(m=>m.key===nearest.part.pupuMaterial)?.material;
+  if(!material)throw Error("pupu-unknown-material");
+  let g=groups.get(material.id);if(!g){g={id:"pupu-core-"+material.id,materialId:material.id,vertices:[],normals:[],uvs:[],triangles:[],skinWeights:[]};groups.set(material.id,g);}
+  let tri=ids.map(i=>edgeVertex(gridIds[i[0]],gridIds[i[1]],positions[i[0]],positions[i[1]],vals[i[0]],vals[i[1]],g));
+  const a=g.vertices[tri[0]],b=g.vertices[tri[1]],c=g.vertices[tri[2]],normal=gradient(center);
+  if(dot(cross(sub(b,a),sub(c,a)),normal)<0)tri=[tri[0],tri[2],tri[1]];
+  if(new Set(tri).size===3)g.triangles.push(tri);
+ };
+ for(let x=0;x<nx-1;x++)for(let y=0;y<ny-1;y++)for(let z=0;z<nz-1;z++){
+  const pos=corners.map(([dx,dy,dz])=>point(x+dx,y+dy,z+dz));
+  const gids=corners.map(([dx,dy,dz])=>gridId(x+dx,y+dy,z+dz));
+  const val=gids.map(i=>values[i]);
+  if(val.every(v=>v>=0)||val.every(v=>v<0))continue;
+  for(const tet of tetra){
+   const crossings=[];
+   for(const [ea,eb] of tetraEdges){const ia=tet[ea],ib=tet[eb];if((val[ia]<0)!==(val[ib]<0))crossings.push([ia,ib]);}
+   if(crossings.length<3)continue;
+   const triangles=crossings.length===3?[[0,1,2]]:[[0,1,2],[0,2,3]];
+   const local=crossings.map(([a,b])=>[a,b]);
+   const triIndices=local.map(([a,b])=>[a,b]);
+   for(const tri of triangles)addTriangle(tri.map(i=>triIndices[i]),pos,val,gids);
+  }
+ }
+ return [...groups.values()].filter(g=>g.triangles.length).map(g=>({
+  id:g.id,materialId:g.materialId,vertices:g.vertices,triangles:g.triangles,normals:g.normals,uvs:g.uvs,skinWeights:g.skinWeights
+ }));
+}
+
+function addWhiskerMeshes(sourceParts,bones,children,materials,step){
+ const whiskers=sourceParts.filter(p=>p?.metadata?.role==="pupu-whisker"),material=materials.find(m=>m.key==="whisker");
+ if(!whiskers.length||!material)return null;
+ const mesh={id:"pupu-whiskers",materialId:material.material.id,vertices:[],triangles:[],normals:[],uvs:[],skinWeights:[]};
+ const sides=6,radius=Math.max(.0008,step*.045);
+ for(const line of whiskers)for(const edge of line.edges){
+  const a=line.points[edge[0]],b=line.points[edge[1]],axis=unit(sub(b,a)),ref=Math.abs(axis[1])<.9?[0,1,0]:[1,0,0],u=unit(cross(axis,ref)),v=unit(cross(axis,u)),base=mesh.vertices.length;
+  for(const p of [a,b])for(let i=0;i<sides;i++){
+   const angle=i/sides*Math.PI*2,n=unit(add(mul(u,Math.cos(angle)),mul(v,Math.sin(angle))));
+   mesh.vertices.push(add(p,mul(n,radius)));mesh.normals.push(n);mesh.uvs.push([i/sides,p===a?0:1]);mesh.skinWeights.push(nearestBones(p,bones,children));
+  }
+  for(let i=0;i<sides;i++){const j=(i+1)%sides;mesh.triangles.push([base+i,base+j,base+sides+j],[base+i,base+sides+j,base+sides+i]);}
+ }
+ return mesh;
+}
+
+export function buildPupuSharedCandidate({body,skeleton,textureMaterials,sourceChecksum="sha256:unverified",resolution=.045,version=1}={}){
+ if(!body||!Array.isArray(body.surfaceParts)||!skeleton||!Array.isArray(skeleton.bones)||!skeleton.bones.length)throw Error("pupu-source-missing");
+ if(!Number.isFinite(resolution)||resolution<.025||resolution>.09)throw Error("pupu-resolution-out-of-range");
+ const {shapes,field}=makeField(body.surfaceParts),bounds=gridBounds(shapes,resolution,resolution*1.5);
+ const rig=bindRig(skeleton.bones),materials=materialTable(textureMaterials);
+ const volume=buildVolumeMeshes(shapes,field,bounds,skeleton.bones,rig.children,materials,resolution);
+ const whiskers=addWhiskerMeshes(body.surfaceParts,skeleton.bones,rig.children,materials,resolution);
+ const meshParts=[...volume,...(whiskers?[whiskers]:[])];
+ const animationBindings=rig.joints.flatMap(joint=>["rotation"].map(channel=>({clipId:"pupu-locomotion",channel,jointId:joint.id})));
+ const packet={
+  schema:SHARED_CHARACTER_SCHEMA,characterId:"astral-pupu",modelId:"astral-pupu-anatomy",
+  version,coordinateSystem:SHARED_CHARACTER_COORDINATES,rig:{joints:rig.joints},materials,
+  meshParts,animationBindings,
+  source:{project:"liitutaulu",modelId:"pupu-body03",version:3,checksum:sourceChecksum}
+ };
+ const validation=validateSharedCharacterPacket(packet);
+ if(!validation.ok)throw Object.assign(Error("pupu-shared-contract-invalid"),{details:validation.errors});
+ return{packet,validation:{...validation,resolution,bounds:bounds.dims,volumeParts:volume.length,whiskersIncluded:!!whiskers,sourceParts:body.surfaceParts.length}};
+}
