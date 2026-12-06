@@ -85,7 +85,7 @@
         say("Lohikäärmeen vienti epäonnistui: " + (result.errors || []).join(", "));
         return;
       }
-        button.textContent = "Lohikäärme tallennettu";
+      button.textContent = "Lohikäärme tallennettu";
       say("Lohikäärmeen " + result.parts + " osaa tallennettiin ja lukutarkistus onnistui.");
     });
     host.append(button);
