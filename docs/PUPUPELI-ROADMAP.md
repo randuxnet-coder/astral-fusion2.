@@ -469,3 +469,19 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - **Rajaus:** tämä vaihe ei vielä rekisteröi olemassa olevia hahmoja, muuta Pupupelin runtimea, toteuta UFO:n lentoa eikä lisää Taikuria, Avustajaa, Haita tai Haiallasta aktiivisiin peliversioihin. Ei selain-/laite-QA:ta eikä tuotantojulkaisua.
 - **Seuraava rajattu vaihe CP06b:** versionhallittu gallerian rekisteri, jossa on yksilöllinen ID, malliversio, hyväksytyn version valinta ja palautus. Ensin rekisteröidään vain Pupu testitietueena; muita kohteita ei vielä siirretä.
 - Työ pysyy kehityshaarassa. Tuotantoa, tuotantolinkkiä, julkaisuhaaraa, mergeä tai Vercel-julkaisua ei muutettu.
+
+
+## 8. Yhteinen 3D-oliogalleria — CP06
+
+CP06 laajentaa hahmokirjaston yhteiseksi 3D-olio- ja sisältögalleriaksi. Luokat pidetään erillään: elävät hahmot, kulkuneuvot, kiinteät esineet, itsenäiset ympäristöhahmot ja kootut ympäristöt. UFO on ajoneuvo, Hai ympäristöhahmo ja Haiallas ympäristöpaketti. Taikuri ja Avustaja ovat eläviä hahmoja.
+
+- **CP06a valmis:** `shared-object-catalog.mjs` määrittää viisi olioluokkaa ja validoi kykyjen, liikkeen, ohjaustapojen, fysiikan sekä malliviitteiden yhteensopivuuden. GitHub Actions 408/409 läpäisi 66/66 testiä ja integroidun QA-koonnin.
+- **CP06b toteutettu, CI odottaa:** `shared-object-registry.mjs` lisää pysyvät oliotunnisteet, versioidut ehdokas-/hyväksytty-/vanhentunut-tilat, sisältötarkisteet, yhteensopivuusehdon, hyväksytyn version haun ja palautuksen. Pupu on ensimmäinen rekisteröity ehdokas (`astral-pupu`), ei vielä hyväksytty aktiivinen versio. Rekisteri ei muuta Pupupelin renderöijää.
+- **CP06c seuraavaksi:** kytke olemassa oleva Pupu-paketti rekisteriin vain kehityspolussa; varmista että aktiivinen pelimalli säilyy muuttumattomana ennen erillistä hyväksyntää.
+- **CP06d:** Kettu, Käärme ja Lohikäärme rekisteröidään vasta omien yhteensopivuustarkistustensa jälkeen.
+- **CP06e:** Taikuri ja Avustaja kartoitetaan ja rekisteröidään, kun niiden geometria-, rig- ja materiaaliviitteet ovat kelvolliset.
+- **CP06f:** ajoneuvojen yleinen ohjauskykysopimus ja UFO:n vapaa XYZ-lento Pupupelissä.
+- **CP06g:** Hai itsenäisenä ympäristöhahmona ja Haiallas koottuna ympäristönä.
+- **CP06h:** kaikkien luokkien riippumattomat buildit, palautus-, selain- ja laitetestit.
+
+Jokainen tarkastuspiste pidetään pienenä. Ehdokas ei korvaa hyväksyttyä mallia, automaattinen testi ei ole visuaalinen hyväksyntä, eikä CI tai rekisteröinti julkaise tuotantoon. Tuotanto, merge, alias ja Vercel-julkaisu pysyvät erillisen käyttäjän hyväksynnän takana.
