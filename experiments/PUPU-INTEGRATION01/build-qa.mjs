@@ -17,6 +17,7 @@ const required = [
   'dist/pupupeli/index.html',
   'dist/pupupeli/pupu-candidate-preview.html',
   'dist/games/astral-chase/pupu-shared-mesh-candidate.mjs',
+  'dist/games/astral-chase/pupu-shared-mesh-runtime.mjs',
   'dist/games/astral-chase/shared-character-contract.mjs'
 ];
 for (const file of required) {
@@ -25,6 +26,10 @@ for (const file of required) {
   }
 }
 const preview = fs.readFileSync('dist/pupupeli/pupu-candidate-preview.html', 'utf8');
+const game = fs.readFileSync('dist/pupupeli/game.js', 'utf8');
+if (!game.includes('uploadPupuRuntimeMeshes') || !game.includes('updatePupuRuntimeMeshes')) throw new Error('Live Pupupeli shared mesh runtime was not built');
+const editor = fs.readFileSync('dist/liitutaulu/d16zr-rabbit-character.js', 'utf8');
+if (!editor.includes('writePupuRuntimePacket') || !editor.includes('Päivitä pelin yhteinen 3D-malli')) throw new Error('Liitutaulu shared Pupu mesh publishing control missing');
 for (const relative of [
   'pupu-skeleton01.js', 'pupu-rig02.js', 'pupu-animation01.js',
   'pupu-animation22.js', 'pupu-body03.js', 'pupu-texture07.js', 'pupu-material04.js'
