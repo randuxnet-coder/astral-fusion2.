@@ -2,7 +2,54 @@
 const add=(bones,name,parent,position,rotation,scale,color="wolf",shape="sphere")=>bones.push({name,parent,transform:{position,rotation,scale},color,shape});
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const GAIT={idle:{amplitude:0,rate:.7,bob:0,tail:.07},walk:{amplitude:.11,rate:.8,bob:.016,tail:.15},trot:{amplitude:.19,rate:1.15,bob:.028,tail:.22},run:{amplitude:.25,rate:1.5,bob:.04,tail:.28}};
+function buildWerewolfRig(state={}){
+ const bones=[],phase=Number.isFinite(state.tick)?state.tick*.48:0,pose=state.pose||"idle",moving=pose!=="idle",turn=clamp(Number.isFinite(state.turnDirection)?state.turnDirection:0,-1,1);
+ const sway=moving?Math.sin(phase)*.045:Math.sin(phase*.25)*.012,armSwing=moving?Math.sin(phase)*.34:0,legSwing=moving?Math.sin(phase+Math.PI)*.28:0;
+ const ear=state.expression==="alert"?.06:0;
+ add(bones,"root",null,[0,0,0],[0,(Number.isFinite(state.facingYaw)?state.facingYaw:0)+turn*.28,0],[1,1,1],"wolf","none");
+ add(bones,"pelvis","root",[0,.98,0],[sway,0,0],[.31,.34,.23]);
+ add(bones,"spine_lower","pelvis",[0,.25,0],[sway,0,0],[.29,.34,.22]);
+ add(bones,"spine_mid","spine_lower",[0,.29,-.015],[sway*.5,0,0],[.34,.38,.24]);
+ add(bones,"chest","spine_mid",[0,.28,-.015],[-.06,0,0],[.43,.39,.27]);
+ add(bones,"chest_ruff","chest",[0,-.08,-.16],[.08,0,0],[.33,.30,.13],"cream");
+ add(bones,"neck","chest",[0,.27,-.015],[-.12,0,0],[.23,.27,.22]);
+ add(bones,"head","neck",[0,.23,-.035],[0,0,turn*.03],[.29,.29,.28]);
+ add(bones,"muzzle_upper","head",[0,-.07,-.25],[.10,0,0],[.16,.13,.29],"cream");
+ add(bones,"muzzle_lower","head",[0,-.16,-.22],[0,0,0],[.14,.07,.22],"cream");
+ add(bones,"chin_beard","head",[0,-.23,-.17],[.12,0,0],[.18,.12,.15],"beard");
+ add(bones,"beard_left","head",[-.11,-.17,-.14],[0,0,-.16],[.09,.13,.13],"beard");
+ add(bones,"beard_right","head",[.11,-.17,-.14],[0,0,.16],[.09,.13,.13],"beard");
+ add(bones,"nose","muzzle_upper",[0,.015,-.27],[0,0,0],[.065,.05,.07],"dark");
+ add(bones,"eye_left","head",[-.23,.07,-.19],[0,0,0],[.04,.05,.035],"dark");
+ add(bones,"eye_right","head",[.23,.07,-.19],[0,0,0],[.04,.05,.035],"dark");
+ add(bones,"ear_left","head",[-.17,.25,.015],[0,0,-.13-ear],[.09,.27,.08],"wolf");
+ add(bones,"ear_right","head",[.17,.25,.015],[0,0,.13+ear],[.09,.27,.08],"wolf");
+ add(bones,"brow_left","head",[-.19,.13,-.17],[0,0,-.08],[.10,.05,.05],"dark");
+ add(bones,"brow_right","head",[.19,.13,-.17],[0,0,.08],[.10,.05,.05],"dark");
+ add(bones,"jaw","head",[0,-.17,-.18],[0,0,0],[.13,.07,.15],"dark");
+ add(bones,"tail_base","pelvis",[0,.05,.22],[.18,0,.08],[.18,.18,.25],"wolf");
+ add(bones,"tail_mid","tail_base",[0,-.01,.31],[.12,0,.08],[.17,.17,.31],"wolf");
+ add(bones,"tail_tip","tail_mid",[0,-.01,.29],[.08,0,.04],[.13,.13,.24],"dark");
+ for(const side of [-1,1]){
+  const tag=side<0?"left":"right",arm=armSwing*(side<0?1:-1),leg=legSwing*(side<0?1:-1);
+  add(bones,"shoulder_"+tag,"chest",[side*.38,.10,0],[0,0,side*.08],[.20,.22,.21]);
+  add(bones,"upper_arm_"+tag,"shoulder_"+tag,[side*.02,-.25,0],[arm,0,side*.08],[.15,.29,.15]);
+  add(bones,"elbow_"+tag,"upper_arm_"+tag,[0,-.25,-.01],[arm*.25,0,0],[.12,.13,.12]);
+  add(bones,"forearm_"+tag,"elbow_"+tag,[0,-.21,-.015],[-arm*.2,0,0],[.12,.25,.12],"wolf");
+  add(bones,"hand_"+tag,"forearm_"+tag,[0,-.23,-.045],[0,0,0],[.14,.12,.12],"dark");
+  for(let digit=0;digit<3;digit++)add(bones,"claw_"+tag+"_"+digit,"hand_"+tag,[(digit-1)*.075,-.09,-.055],[.18,0,(digit-1)*.12],[.035,.11,.035],"cream");
+  add(bones,"hip_"+tag,"pelvis",[side*.20,-.17,0],[leg,0,side*.04],[.19,.22,.19]);
+  add(bones,"thigh_"+tag,"hip_"+tag,[0,-.25,0],[leg,0,0],[.19,.34,.19]);
+  add(bones,"knee_"+tag,"thigh_"+tag,[0,-.28,-.015],[-leg*.25,0,0],[.13,.14,.13]);
+  add(bones,"digitigrade_hock_"+tag,"knee_"+tag,[0,-.23,.06],[leg*.2,0,0],[.11,.20,.11],"dark");
+  add(bones,"ankle_"+tag,"digitigrade_hock_"+tag,[0,-.18,-.045],[0,0,0],[.09,.10,.09],"dark");
+  add(bones,"foot_"+tag,"ankle_"+tag,[0,-.07,-.12],[0,0,0],[.15,.10,.22],"dark");
+  for(let digit=0;digit<3;digit++)add(bones,"toe_claw_"+tag+"_"+digit,"foot_"+tag,[(digit-1)*.085,-.015,-.17],[.12,0,(digit-1)*.10],[.04,.055,.12],"cream");
+ }
+ return bones;
+}
 export function buildWolfRig(state={}){
+ if(state.form==="werewolf")return buildWerewolfRig(state);
  const bones=[],phase=Number.isFinite(state.tick)?state.tick*.52:0,pose=GAIT[state.pose]||GAIT.idle;
  const moving=pose.amplitude>0.001,gait=phase*pose.rate,turn=clamp(Number.isFinite(state.turnDirection)?state.turnDirection:0,-1,1);
  const bob=moving?Math.abs(Math.sin(gait*2))*pose.bob:0,tail=moving?Math.sin(gait*.7)*pose.tail:Math.sin(phase*.3)*.07;
