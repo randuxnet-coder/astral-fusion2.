@@ -163,7 +163,7 @@ test("stages the actual shared Pupu mesh packet as a gallery candidate without a
   assert.equal(entry.versions[0].status, "candidate");
   assert.equal(entry.versions[0].assetRef, PUPU_GALLERY_ASSET_REF);
   assert.equal(entry.versions[0].checksum, checksumAstralAsset(packet));
-  assert.equal(entry.versions[0].descriptor.model.modelId, packet.modelId);
+  assert.equal(entry.versions[0].descriptor.modelId, packet.modelId);
   assert.equal(entry.versions[0].descriptor.objectClass, ASTRAL_OBJECT_CLASSES.livingCharacter);
   assert.equal(entry.approvedVersion, null);
 });
