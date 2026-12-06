@@ -573,13 +573,13 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "32c8bd6bf6fd4018006dbcd9a5bec4b9ff395bf4",
-    "size": 65465
+    "sha": "5a20f9d9cd9c22834884915c80d36be7915d6623",
+    "size": 66021
   },
   {
     "file": "pupupeli/index.html",
-    "sha": "97f2547ea5a2d58112110eea34eba4910a56a3ce",
-    "size": 10410
+    "sha": "a291a7140f0b05bfebac3497899184978cc345ce",
+    "size": 10352
   },
   {
     "file": "pupupeli/pupu-candidate-preview.html",
