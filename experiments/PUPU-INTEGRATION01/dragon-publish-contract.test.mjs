@@ -22,6 +22,7 @@ const pupuCandidate = read('games/astral-chase/pupu-shared-mesh-candidate.mjs');
 const pupuRuntime = read('games/astral-chase/pupu-shared-mesh-runtime.mjs');
 const rabbitEditor = read('board-source/board/liitutaulu/d16zr-rabbit-character.js');
 const foxSharedAdapter = read('games/astral-chase/fox-shared-character-adapter.mjs');
+const foxAnimation = read('games/astral-chase/fox-procedural-animation.mjs');
 
 test('independent Pupupeli build includes both dragon runtime modules', () => {
   for (const file of [
@@ -195,6 +196,20 @@ test('Fox shared character adapter is included in independent builds and retains
   assert.ok(fs.existsSync(file));
   assert.match(foxSharedAdapter,/buildFoxSharedCharacterPacket/);
   assert.match(foxSharedAdapter,/editableSource/);
-  assert.match(foxSharedAdapter,/animationReady:false/);
+  assert.match(foxSharedAdapter,/buildFoxProceduralAnimationData/);
+  assert.match(foxSharedAdapter,/runtimeAnimationReady:false/);
+  assert.match(foxAnimation,/buildFoxProceduralAnimationData/);
+  assert.match(foxAnimation,/fox-jump/);
   assert.match(foxSharedAdapter,/validateSharedCharacterPacket/);
+});
+
+
+test('Fox procedural animation sampler is included in independent builds',()=>{
+  const file='games/astral-chase/fox-procedural-animation.mjs';
+  assert.ok(build.includes("'"+file+"'"));
+  assert.ok(fs.existsSync(file));
+  assert.match(foxSharedAdapter,/animationClips:animation\.clips/);
+  assert.match(foxSharedAdapter,/animationBindings:animation\.bindings/);
+  assert.match(foxAnimation,/fox-walk/);
+  assert.match(foxAnimation,/fox-run/);
 });
