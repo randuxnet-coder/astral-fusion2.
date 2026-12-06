@@ -24,6 +24,12 @@ function validatePart(part, index, ids) {
   if (!Array.isArray(part.edges) || part.edges.some(e => !Array.isArray(e) || e.length !== 2 || e.some(n => !Number.isInteger(n) || n < 0 || n >= count))) errors.push(`part-${index}-edges`);
   const faces = part.skin?.faces;
   if (faces != null && (!Array.isArray(faces) || faces.some(face => !Array.isArray(face) || face.length < 3 || face.some(n => !Number.isInteger(n) || n < 0 || n >= count)))) errors.push(`part-${index}-faces`);
+  if (part.renderMesh != null) {
+    const meshPoints = part.renderMesh.points;
+    const meshFaces = part.renderMesh.faces;
+    if (!Array.isArray(meshPoints) || meshPoints.length < 3 || meshPoints.some(p => !finite3(p))) errors.push(`part-${index}-render-points`);
+    if (!Array.isArray(meshFaces) || meshFaces.length < 1 || meshFaces.some(face => !Array.isArray(face) || face.length < 3 || face.some(n => !Number.isInteger(n) || n < 0 || n >= (meshPoints?.length || 0)))) errors.push(`part-${index}-render-faces`);
+  }
   if (part.wingAttachments != null && (!Array.isArray(part.wingAttachments) || part.wingAttachments.some(link => !Array.isArray(link) || link.length !== 2 || typeof link[0] !== "string" || !Number.isInteger(link[1]) || link[1] < 0))) errors.push(`part-${index}-wing-links`);
   if (part.tailSeam != null && (typeof part.tailSeam.child !== "string" || !Number.isInteger(part.tailSeam.start) || !Number.isInteger(part.tailSeam.count) || part.tailSeam.start < 0 || part.tailSeam.start + part.tailSeam.count > count)) errors.push(`part-${index}-tail-seam`);
   if (typeof part.material !== "string" || !part.material) errors.push(`part-${index}-material`);
@@ -121,12 +127,13 @@ export function toDragonMeshParts(packet, targetHeight = 1.55) {
   const height = Math.max(high[1] - low[1], 1e-5), scale = targetHeight / height;
   const midX = (low[0] + high[0]) / 2, midZ = (low[2] + high[2]) / 2;
   const parts = packet.parts.map(sourcePart => {
-    const points = sourcePart.points.map(point => [
+    const meshSource = sourcePart.renderMesh || { points: sourcePart.points, faces: sourcePart.skin?.faces || [] };
+    const points = meshSource.points.map(point => [
       (point[0] - midX) * scale,
       (point[1] - low[1]) * scale + .08,
       -(point[2] - midZ) * scale
     ]);
-    const faces = (sourcePart.skin?.faces || []).map(face => face.slice().reverse());
+    const faces = (meshSource.faces || []).map(face => face.slice().reverse());
     return {
       id: sourcePart.sourceId, name: sourcePart.name, color: sourcePart.color || "#63c5a6",
       material: sourcePart.material, points, edges: clone(sourcePart.edges || []),
