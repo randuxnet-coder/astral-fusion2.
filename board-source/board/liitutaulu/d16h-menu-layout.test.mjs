@@ -19,6 +19,8 @@ assert.match(topNav, /exclusive\(trickPanel,outfits,outfitPanel\)/);
 assert.match(topNav, /closeIfOpen\(\$\('astral-d16r-toggle'\),\$\('astral-d16r-panel'\)\)/);
 assert.match(animationBrowser, /function closeOtherPanels\(\)[\s\S]*?k04h-toggle[\s\S]*?d17tb-character-textures/);
 assert.match(animationBrowser, /if\(panel\.hidden\)\{closeOtherPanels\(\);closeLegacyTools\(\)/);
+assert.match(modelPanel, /open\.onclick=\(\)=>\{\s*const opening=panel\.hidden;[\s\S]*?d17tb-character-textures[\s\S]*?panel\.hidden=!panel\.hidden/);
+assert.match(textureWorkshop, /modelToggle&&modelPanel&&!modelPanel\.hidden\)modelToggle\.click\(\)/);
 assert.match(topNav, /const texturePanel=\$\('d17tb-character-textures'\);\s*if\(texturePanel\)texturePanel\.style\.display='none';/);
 assert.match(textureWorkshop, /const opening=panel\.style\.display==='none';[\s\S]*?if\(opening\)[\s\S]*?astral-d16s-toggle[\s\S]*?astral-d16r-toggle/);
 assert.match(textureWorkshop, /modelToggle\?\.addEventListener\('click',[\s\S]*?if\(modelPanel&&!modelPanel\.hidden\)panel\.style\.display='none'/);
