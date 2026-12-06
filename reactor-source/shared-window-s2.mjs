@@ -200,3 +200,23 @@ export function installAstralSharedWindow(doc = document, win = window) {
   });
   return win.AstralSharedWindowS2.getStatus();
 }
+
+
+// The native CP209 panel is created by the original page after parsing.
+// Wait for its DOMContentLoaded setup, then observe until the native controls exist.
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  const boot = () => {
+    const attempt = () => {
+      const result = installAstralSharedWindow(document, window);
+      if (result?.ready) return true;
+      return false;
+    };
+    if (attempt()) return;
+    const observer = new MutationObserver(() => {
+      if (attempt()) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+}
