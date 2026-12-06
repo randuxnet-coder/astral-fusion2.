@@ -1,4 +1,4 @@
-tkiviivat ovat mahdollisia reittiviitteitä, eivät valmistusgeometriaa. Sisähalkaisijaa, sisään-/ulosmenoja, virtausta, painetta, lämmönsiirtoa tai lämpötilajakaumaa ei ole laskettu.'}),
+ct.freeze({componentId:'CLT-001',meshKey:'cooling',title:'Jäähdytysreitit',system:'Lämmönsiirto / jäähdytys',status:'SCHEMATIC · FLOW / HEAT TRANSFER NOT MODELED',geometryStatus:'GUIDE_LINES_ONLY',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Siniset putkiviivat ovat mahdollisia reittiviitteitä, eivät valmistusgeometriaa. Sisähalkaisijaa, sisään-/ulosmenoja, virtausta, painetta, lämmönsiirtoa tai lämpötilajakaumaa ei ole laskettu.'}),
   coil:Object.freeze({componentId:'COIL-VIS-001',meshKey:'coil',title:'Hajautetut kelamoduulit',system:'Magneettinen tutkimuskerros',status:'VISUAL CONCEPT · NOT FIELD SOLUTION',geometryStatus:'TOPOLOGICAL_DEMONSTRATION',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Visuaalisesti erotellut kelamoduulit. Tämä EI oleta tokamakia eikä kuvaa vahvistettua käyttäjän kelageometriaa. Kenttävoimakkuus, plasmaohjaus ja vikasietoisuus eivät ratkea tässä.'}),
   diagnostic:Object.freeze({componentId:'DIAG-VIS-001',meshKey:'diagnostic',title:'Diagnostiikkaportti',system:'Mittaustekniikka',status:'VISUAL CONCEPT',geometryStatus:'NOT_CAD_VALIDATED',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Koneistettu diagnostiikkaportti on visuaalinen sijoituspaikka, ei todistetun mittalaitteen rakenne.'}),
   service:Object.freeze({componentId:'SVC-VIS-001',meshKey:'service',title:'Huoltoportti',system:'Vaihdetttavat moduulit / etähuolto',status:'VISUAL CONCEPT',geometryStatus:'NOT_CAD_VALIDATED',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Huoltoportti ja vaihdettava rakenne ovat konseptiesitys, eivät huoltokelpoisuussuunnitelma.'})
@@ -10719,15 +10719,4 @@ function audit(v={}){
  if(!N(v.pumpElectricalMJ))missing.push('Pumpun jakson sähköenergia MJ (anna myös nolla).');
  if(!N(v.extraAuxElectricalMJ))missing.push('Muiden, CP128:n ulkopuolisten apulaitteiden sähköenergia MJ (anna myös nolla).');
  if(!['included','excluded'].includes(v.pumpInAux))missing.push('Valitse sisältyykö pumppu CP128:n apusähköön.');
- if(missing.length)return fail('EXPLICIT_ALLOCATION_REQUIRED',missing,{coverage:{nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,driverRecoveredMJ}});
- const recoveredAssignedMJ=driverKeys.reduce((q,k)=>q+driver[k],0);
- if(!near(recoveredAssignedMJ,driverRecoveredMJ))return fail('DRIVER_HEAT_NOT_CLOSED',['Ajurin talteen otettu hukkalämpö ei vastaa sykliin siirtyvää + varastoitua + hävinnyttä + tuntematonta.'],{expectedMJ:driverRecoveredMJ,enteredMJ:recoveredAssignedMJ});
- const baseAuxMJ=ext.auxElectricalMJ*pulses;
- if(v.pumpInAux==='included'&&v.pumpElectricalMJ>baseAuxMJ+1e-7)return fail('PUMP_INCLUDED_EXCEEDS_AUX',['CP128:n ilmoitettu apusähkö ei voi sisältää sitä suurempaa pumpun kulutusta.']);
- if(driver.toCycleMJ>0&&v.driverHeatGradeConfirmed!==true)return fail('DRIVER_HEAT_GRADE_OPEN',['Ajurin hukkalämmön lämpötilatason soveltuminen samaan sykliin on erikseen vahvistettava tutkimusoletuksena.']);
- const unresolvedTotalMJ=unresolvedNuclear+unresolvedBranch+driver.unresolvedMJ;
- const otherNuclearMJ=a.totalDest.escape,driverUnrecoveredMJ=ext.driverWasteUnrecoveredMJ*pulses;
- const totalHeatMJ=s.totalCycleHeatMJ+driver.toCycleMJ;
- const turbineMJ=totalHeatMJ*s.etaThermal,shaftMJ=turbineMJ*s.etaShaft,grossMJ=shaftMJ*s.etaGenerator;
- const rejectedMJ=totalHeatMJ-turbineMJ,mechLossMJ=turbineMJ-shaftMJ,genLossMJ=shaftMJ-grossMJ;
- if(!near(totalHeatMJ,grossMJ+rejectedMJ+mechLossMJ+genLossMJ))ret
+ if(missi
