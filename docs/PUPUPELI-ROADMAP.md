@@ -2,7 +2,7 @@
 
 Päivitetty: 2026-12-06 (Liitutaulu–Pupupeli-yhteistavoite)  
 Kehityshaara: `integration/liitutaulu-pupupeli-bridge01`  
-Tila: **Pupun jatkuva mesh-kandidaatti, lähdeanimaatioiden CPU-nivelmatriisit ja kävely-/kaivautumisesikatselu toteutettu kehityshaarassa; 49/49 testiä ja QA01b 145/145 resurssia läpäisty; selain-, laite- ja aktiivisen peliruntime-kytkentä vielä avoinna.**
+Tila: **Pupun jatkuva mesh-kandidaatti, lähdeanimaatioiden CPU-nivelmatriisit ja kävely-/kaivautumisesikatselu toteutettu kehityshaarassa; 50/50 testiä ja QA01b 145/145 resurssia läpäisty; selain-, laite-, täysi projektikoonti ja aktiivisen peliruntime-kytkentä vielä avoinna.**
 
 Tämä tiekartta määrittää Pupupelin yhteisen hahmo-ohjauksen seuraavat kehitysvaiheet. Tuotantoa, tuotantolinkkiä tai julkaisuhaaraa ei muuteta tämän suunnitelmapäivityksen perusteella.
 
@@ -405,4 +405,15 @@ Syötealueet erotellaan: maasto, joystick, kamera ja käyttöliittymä. UI ei ko
 - Koontisopimustesti tarkistaa lähdeskriptit, animaatiopainikkeet, pose-/deformaatiokutsut ja moduulikoodin syntaksin.
 - **Vahvistettu:** GitHub Actions run **322**, commit 81d399428240ffb6e5cf029f00b0a3fd3431d66c: **49/49 testiä**, syntaksitarkistukset sekä QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
 - **Avoinna:** esikatselua ei ole avattu oikeassa selaimessa tai puhelimessa. Animaation visuaalinen laatu, saumattomuus ja mobiilisuorituskyky ovat hyväksymättä. Aktiivinen Pupupeli-hahmo, vanhat tallennukset ja tuotanto pysyvät muuttumattomina.
-- **Seuraava CP05g:** tarkista riippumattoman Pupupeli-koonnin todellinen rakennettu tulos sekä esikatselun selain-/puhelintoiminta ennen GPU-skinningin tai aktiivisen peliruntime-kytkennän hyväksymistä.
+- CP05g: esikatselun riippuvuuksista on nyt tehty puhtaaseen väliaikaiseen kansioon kopioiva alikoontitesti. Se tarkistaa kaikki HTML:n skripti- ja moduulipolut rakennetussa hakemistossa.
+- **Seuraava CP05h:** selvitä ja suorita koko projektin oikea itsenäinen koontipolku niin, että jaettu aloitussivu säilyy mukana; tämän jälkeen tarvitaan esikatselun selain-/puhelintarkistus ennen GPU-skinningin tai aktiivisen peliruntime-kytkennän hyväksymistä.
+
+
+### CP05g – animoidun esikatselun riippuvuuksien alikoonti – 2026-12-06
+
+- Lisätty CI-testin puhdas väliaikainen koontihakemisto. Testi kopioi animoidun Pupun esikatselusivun, seitsemän PUPU-lähdemoduulia sekä yhteisen mesh- ja sopimusmoduulin erilliseen output-hakemistoon.
+- Rakennetusta HTML:stä tarkistetaan kaikki /liitutaulu/-skriptipolut ja /games/-moduulipolut. Lisäksi tarkistetaan kandidaatin suhteellinen riippuvuus yhteiseen hahmosopimukseen ja kopioitujen tiedostojen todellinen olemassaolo.
+- **Vahvistettu:** GitHub Actions run **326**, commit 6768f0d5142d7cf62689b088fc5408f4e901533c: **50/50 testiä**, syntaksitarkistukset sekä QA01b **145/145** resurssia, 0 puuttuvaa, 0 ulkoista resurssia ja 0 koonnin verkkohakua.
+- Tämä ei vielä ole koko Astral-julkaisukoonti. publish.mjs-koko skriptiä ei ajettu, koska se odottaa ensin tuotettua dist/index.html-aloitussivua. Jaetun aloitussivun oikea build-lähtö pitää selvittää ennen koko koonnin ajamista.
+- **Avoinna:** selain-/puhelinvisuaalinen tarkistus, koko projektin koonti, GPU-skinning ja Pupupelin aktiivisen hahmon runtime-kytkentä. Tuotantoa ei muutettu.
+- **Seuraava CP05h:** varmista koko itsenäisen projektin koontipolku ja jaetun aloitussivun lähde; sen jälkeen suorita oikea koonti sekä selaimen ja puhelimen visuaalinen hyväksyntä.
