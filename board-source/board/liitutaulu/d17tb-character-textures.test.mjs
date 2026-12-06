@@ -189,4 +189,41 @@ for(const spec of bridgeSpecs){
  assert.ok(writeCount>=2,spec.name+" must attempt the new write and rollback write");
 }
 
+
+/* First-save rollback: if there was no previous packet, a failed readback must remove the new entry. */
+for(const spec of bridgeSpecs){
+ const failedStore=new Map([["unrelated.library.v1","untouched"]]);
+ let corruptNextRead=false,writeCount=0,removed=false;
+ const rollbackGeometry=Array.from({length:spec.parts},(_,i)=>({
+  sourceId:spec.prefix+"first_save_"+i,sourceCharacterId:spec.prefix+"first_save_"+i,
+  jointName:i===0?"head":i===1?spec.joints[1]:"segment_"+i,parentJoint:i===0?null:"head",
+  material:spec.materials[i%spec.materials.length],
+  points:Array.from({length:36},(_,j)=>[i,j,j/10]),edges:Array.from({length:36},(_,j)=>[j,(j+1)%36]),
+  texture:{pattern:spec.name==="rabbit"?"fur":spec.name==="fox"?"spots":"scales",layers:[{pattern:"dots"}]}
+ }));
+ const selected={id:spec.name+"_first_save_actor",name:spec.name==="rabbit"?"Astralin pupu":spec.name==="fox"?"Astralin kettu":"Astralin käärme"};
+ const fakeWindow={
+  AstralBoard3D:{getStatus:()=>({active:true})},
+  AstralAnimationBridge:{selection:()=>selected,actorGeometry:()=>rollbackGeometry},
+  dispatchEvent:()=>{}
+ };
+ const runtime={
+  window:fakeWindow,document:{documentElement:{lang:"fi"},body:{id:"astral-3d-active"},readyState:"loading",addEventListener(){}},
+  localStorage:{
+   getItem:key=>{if(key===spec.key&&corruptNextRead){corruptNextRead=false;return "corrupt-first-save-readback"}return failedStore.has(key)?failedStore.get(key):null},
+   setItem:(key,value)=>{writeCount++;failedStore.set(key,String(value));if(key===spec.key&&writeCount===1)corruptNextRead=true},
+   removeItem:key=>{removed=true;failedStore.delete(key)}
+  },
+  CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},console,Date,JSON,Map,Set
+ };
+ vm.runInNewContext(fs.readFileSync(spec.file,"utf8"),runtime);
+ const api=fakeWindow[spec.api];assert.ok(api,spec.name+" first-save bridge must install");
+ const result=api.saveSelected();
+ assert.equal(result.ok,false,spec.name+" first save must reject mismatched readback");
+ assert.equal(failedStore.has(spec.key),false,spec.name+" failed first save must leave no partial character packet");
+ assert.equal(removed,true,spec.name+" failed first save must remove its newly written packet");
+ assert.equal(failedStore.get("unrelated.library.v1"),"untouched",spec.name+" first-save rollback must not touch unrelated libraries");
+ assert.ok(writeCount>=1,spec.name+" first-save test must exercise a write");
+}
+
 console.log("Astral character texture tests passed");
