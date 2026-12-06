@@ -9,7 +9,9 @@ const fixture=()=>({
  ]},
  skeleton:{bones:[
   {id:"root",parent:null,start:[0,0,0],end:[0,0,.2]},
-  {id:"head",parent:"root",start:[0,0,.2],end:[0,0,.4]}
+  {id:"thoracic-spine",parent:"root",start:[0,0,.2],end:[0,0,.3]},
+  {id:"humerus-L",parent:"thoracic-spine",start:[0,0,.3],end:[.1,0,.3]},
+  {id:"tail-base",parent:"root",start:[0,0,0],end:[0,0,-.2]}
  ]},
  textureMaterials:{
   fur:{base:"#e9e4d7",roughness:.92,pattern:"short-fur"},
