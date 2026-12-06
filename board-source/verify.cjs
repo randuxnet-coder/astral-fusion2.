@@ -13,12 +13,12 @@ for(const file of expected){
 
 const html=fs.readFileSync('board/liitutaulu/index.html','utf8');
 const missing=[],external=[],shared=[];
-for(const tag of html.matchAll(/<(?:script|link)\\b[^>]*>/gi)){
- const match=tag[0].match(/\\b(?:src|href)\\s*=\\s*["']([^"']+)["']/i);
+for(const tag of html.matchAll(/<(?:script|link)\b[^>]*>/gi)){
+ const match=tag[0].match(/\b(?:src|href)\s*=\s*["']([^"']+)["']/i);
  if(!match)continue;
  const url=match[1].split(/[?#]/)[0];
  if(!url)continue;
- if(/^(?:https?:|\\/\\/|data:)/i.test(url)){external.push(url);continue;}
+ if(/^(?:https?:|\/\/|data:)/i.test(url)){external.push(url);continue;}
  if(url.startsWith('/games/')){
   const relative=path.posix.normalize(url.slice(1));
   if(!fs.existsSync(path.join('..',relative)))missing.push(relative);
