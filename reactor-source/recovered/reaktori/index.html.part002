@@ -1,4 +1,99 @@
- const clear=angle-Math.asin(a.footprint)-Math.asin(b.footprint);
+ visuaalinen rajaus. Paineastiaa, kantavia rakenteita, portteja, liitoksia tai valmistettavaa rakennetta ei ole mitoitettu.'}),
+  driver:Object.freeze({componentId:'DRV-001',meshKey:'driver',title:'Ajurilinjat',system:'Energian toimitus',status:'SCHEMATIC · PORT GEOMETRY NOT MODELED',geometryStatus:'DIRECTION_CUE_ONLY',solverContractRef:'laser',regionalLoadBinding:'NOT_APPLICABLE',description:'Kaksi vastakkaista linjaa havainnollistaa ajurin tulosuuntaa. Lukumäärä, optinen geometria, porttien sijoitus ja säteiden kulku eivät ole suunnittelutietoja.'}),
+  cooling:Object.freeze({componentId:'CLT-001',meshKey:'cooling',title:'Jäähdytysreitit',system:'Lämmönsiirto / jäähdytys',status:'SCHEMATIC · FLOW / HEAT TRANSFER NOT MODELED',geometryStatus:'GUIDE_LINES_ONLY',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Siniset putkiviivat ovat mahdollisia reittiviitteitä, eivät valmistusgeometriaa. Sisähalkaisijaa, sisään-/ulosmenoja, virtausta, painetta, lämmönsiirtoa tai lämpötilajakaumaa ei ole laskettu.'}),
+  coil:Object.freeze({componentId:'COIL-VIS-001',meshKey:'coil',title:'Hajautetut kelamoduulit',system:'Magneettinen tutkimuskerros',status:'VISUAL CONCEPT · NOT FIELD SOLUTION',geometryStatus:'TOPOLOGICAL_DEMONSTRATION',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Visuaalisesti erotellut kelamoduulit. Tämä EI oleta tokamakia eikä kuvaa vahvistettua käyttäjän kelageometriaa. Kenttävoimakkuus, plasmaohjaus ja vikasietoisuus eivät ratkea tässä.'}),
+  diagnostic:Object.freeze({componentId:'DIAG-VIS-001',meshKey:'diagnostic',title:'Diagnostiikkaportti',system:'Mittaustekniikka',status:'VISUAL CONCEPT',geometryStatus:'NOT_CAD_VALIDATED',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Koneistettu diagnostiikkaportti on visuaalinen sijoituspaikka, ei todistetun mittalaitteen rakenne.'}),
+  service:Object.freeze({componentId:'SVC-VIS-001',meshKey:'service',title:'Huoltoportti',system:'Vaihdetttavat moduulit / etähuolto',status:'VISUAL CONCEPT',geometryStatus:'NOT_CAD_VALIDATED',solverContractRef:null,regionalLoadBinding:'NOT_BOUND',description:'Huoltoportti ja vaihdettava rakenne ovat konseptiesitys, eivät huoltokelpoisuussuunnitelma.'})
+ });
+ window.Astral3DGeometryContractV0142=Object.freeze({schema:'ASTRAL_FW_GEOMETRY_CONTRACT_V1',resolve:input=>resolveFirstWallGeometryV0142(input)});
+ window.Astral3DComponentRegistryV0141={
+  schema:'ASTRAL_3D_COMPONENT_REGISTRY_V1',version:'v0.14.5',mode:'READ_ONLY_UI_MAPPING',
+  getRegistry:()=>JSON.parse(JSON.stringify(componentRegistry)),
+  getSelectedId:()=>selected,
+  getSelectedSnapshot:()=>{const r=componentRegistry[selected]||componentRegistry['first-wall'];return {componentId:r.componentId,meshKey:r.meshKey,geometryRef:r.geometryRef||null,title:r.title,status:r.status,geometryStatus:r.geometryStatus,solverContractRef:r.solverContractRef,regionalLoadBinding:r.regionalLoadBinding};}
+ };
+
+ function cutawaySphereShellData(inner,outer,lat=28,lon=64){
+  const p=[],n=[];
+  function tri(a,b,c,na,nb,nc){p.push(...a,...b,...c);n.push(...na,...nb,...nc);}
+  function surf(r,flip){
+   for(let i=0;i<lat;i++)for(let j=0;j<lon;j++){
+    const pt=(ii,jj)=>{const t=Math.PI*ii/lat,q=2*Math.PI*jj/lon;return [r*Math.sin(t)*Math.cos(q),r*Math.cos(t),r*Math.sin(t)*Math.sin(q)];};
+    const a=pt(i,j),b=pt(i+1,j),c=pt(i+1,j+1),d=pt(i,j+1);
+    const vn=v=>mul(norm(v),flip);
+    if(flip>0){tri(a,b,c,vn(a),vn(b),vn(c));tri(a,c,d,vn(a),vn(c),vn(d));}
+    else {tri(c,b,a,vn(c),vn(b),vn(a));tri(d,c,a,vn(d),vn(c),vn(a));}
+   }
+  }
+  surf(outer,1);surf(inner,-1);
+  return {p,n};
+ }
+ function translated(data,at){const p=data.p.slice();for(let i=0;i<p.length;i+=3){p[i]+=at[0];p[i+1]+=at[1];p[i+2]+=at[2];}return {p,n:data.n.slice()};}
+ function openTube(points,r=.018,segs=8){
+  const p=[],n=[];if(points.length<2)return {p,n};const rings=[];
+  for(let i=0;i<points.length;i++){
+   const ta=norm(sub(points[Math.min(i+1,points.length-1)],points[Math.max(i-1,0)]));
+   const ref=Math.abs(ta[2])>.85?[0,1,0]:[0,0,1];const u=norm(cross(ta,ref)),v=norm(cross(ta,u)),ring=[];
+   for(let j=0;j<segs;j++){const phi=2*Math.PI*j/segs,normal=add(mul(u,Math.cos(phi)),mul(v,Math.sin(phi)));ring.push({pos:add(points[i],mul(normal,r)),normal});}
+   rings.push(ring);
+  }
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<segs;j++){
+   const k=(j+1)%segs,a=rings[i][j],b=rings[i+1][j],c=rings[i+1][k],d=rings[i][k];
+   for(const q of [a,b,c,a,c,d]){p.push(...q.pos);n.push(...q.normal);}
+  }return {p,n};
+ }
+ function linkTube(start,end,r=.025){return openTube([start,end],r,10);}
+ function annularPanelData(ri,ro,t0,t1,p0,p1){
+  const p=[],n=[];const pt=(r,t,q)=>[r*Math.sin(t)*Math.cos(q),r*Math.cos(t),r*Math.sin(t)*Math.sin(q)];
+  const tri=(a,b,c,nv)=>{p.push(...a,...b,...c);for(let k=0;k<3;k++)n.push(...nv);};
+  const q0=pt(ro,t0,p0),q1=pt(ro,t1,p0),q2=pt(ro,t1,p1),q3=pt(ro,t0,p1);
+  const a=pt(ri,t0,p0),b=pt(ri,t1,p0),c=pt(ri,t1,p1),d=pt(ri,t0,p1);
+  tri(q0,q1,q2,norm(add(add(q0,q1),q2)));tri(q0,q2,q3,norm(add(add(q0,q2),q3)));
+  tri(c,b,a,mul(norm(add(add(a,b),c)),-1));tri(d,c,a,mul(norm(add(add(a,c),d)),-1));
+  for(const [x,y,z,w] of [[q0,a,b,q1],[q3,q2,c,d],[q0,q3,d,a],[q1,b,c,q2]]){
+    const nv=norm(cross(sub(y,x),sub(z,x)));tri(x,y,z,nv);tri(x,z,w,nv);
+  }return {p,n};
+ }
+ function ringTube(r,z,tubeR=.012){const points=[];for(let i=0;i<64;i++){const a=i*2*Math.PI/64;points.push([r*Math.cos(a),r*Math.sin(a),z]);}return tubePathData(points,tubeR,7);}
+
+ const surfaceLook=Object.freeze({
+  steel:[.78,.31,.32,0], steelDark:[.68,.57,.12,0], ceramic:[.04,.88,.0,0],
+  blanket:[.62,.46,.22,0], coolant:[.36,.25,.09,0], copper:[.83,.30,.40,0],
+  optics:[.18,.18,.05,0], gasket:[.12,.91,0,0], warm:[.10,.45,0,.56],
+  default:[.25,.58,0,0]
+ });
+ function flangeTube(position,axis,radius=.05,thickness=.008){
+  const tangent=norm(axis),ref=Math.abs(tangent[2])>.87?[0,1,0]:[0,0,1];
+  const u=norm(cross(tangent,ref)),v=norm(cross(tangent,u)),pts=[];
+  for(let k=0;k<24;k++){const a=2*Math.PI*k/24;pts.push(add(position,add(mul(u,radius*Math.cos(a)),mul(v,radius*Math.sin(a)))));}
+  return tubePathData(pts,thickness,6);
+ }
+ function fastenerGroup(radius=1.03,count=24,z=.055){
+  const meshes=[];for(let k=0;k<count;k++){
+   const a=2*Math.PI*k/count,p=[radius*Math.cos(a),radius*Math.sin(a),z];
+   meshes.push(translated(cylinderData(.011,.006,8,'z'),p));
+  }return mergeMeshData(meshes);
+ }
+ /* CP50 / CUTAWAY-17: read-only normalized 3D mounting registry, not a drilling/CAD model. */
+ const sphereMounts50=(()=>{
+  const roles=[...Array(10).fill('driver'),...Array(8).fill('coil'),...Array(6).fill('cooling'),...Array(14).fill('brace'),'service','diagnostic'];
+  const profile={driver:[.069,.62,1.47],coil:[.135,.88,1.06],cooling:[.065,.72,1.18],brace:[.025,.865,1.11],service:[.122,.88,1.39],diagnostic:[.074,.90,1.34]};
+  const slots=roles.map((_,k)=>{
+   const index=(k*7)%roles.length,role=roles[index],theta=Math.acos(1-2*(k+.5)/roles.length);
+   const phi=((k*Math.PI*(3-Math.sqrt(5))+Math.PI)%(2*Math.PI))-Math.PI;
+   const n=[Math.sin(theta)*Math.cos(phi),Math.cos(theta),Math.sin(theta)*Math.sin(phi)];
+   const pole=Math.abs(n[1])>.92?[1,0,0]:[0,1,0];
+   const tangent=norm(cross(pole,n)),bitangent=norm(cross(n,tangent));
+   const [footprint,rMin,rMax]=profile[role];
+   return Object.freeze({id:role.toUpperCase()+'-'+String(roles.slice(0,index+1).filter(x=>x===role).length).padStart(2,'0'),role,theta,phi,
+    center:Object.freeze(mul(n,1.001)),normal:Object.freeze(n),tangent:Object.freeze(tangent),bitangent:Object.freeze(bitangent),
+    footprint,rMin,rMax,unit:'normalized visual units',provenance:'CP50 schematic arrangement, not engineer-specified'});
+  });
+  const clearanceWarnings=[];let minAngularGap=Infinity;
+  for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){
+   const a=slots[i],b=slots[j];
+   const angle=Math.acos(clamp(dot(a.normal,b.normal),-1,1));
+   const clear=angle-Math.asin(a.footprint)-Math.asin(b.footprint);
    if(clear<minAngularGap)minAngularGap=clear;
    if(clear<.045)clearanceWarnings.push(Object.freeze({a:a.id,b:b.id,clearanceRad:clear}));
   }
@@ -4152,7 +4247,7 @@ window.AstralPowerFlow3DV0187=Object.freeze({
     const e=o.id==='driver'?0:explode*[0,.10,.20,.30,.40][o.explodeRank]||0;const dx=o.id==='driver'&&sceneGeometry!=='sphere'?[o.pickCenter[0]>0?explode*.12:-explode*.12,0,0]:[0,0,0];
     gl.uniform1f(locations.explode,e);gl.uniform3fv(locations.offset,new Float32Array(dx));gl.uniform4f(locations.surface,0,.8,0,0);gl.uniform1f(locations.locatePulse,locatePulse56);gl.uniform4f(locations.color,1,.87,.25,.06+.11*locatePulse56);gl.drawArrays(gl.TRIANGLES,0,o.mesh.count);
    }gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-  }gl.uniform1f(locations.cp195Bore,0);gl.uniform1f(locations.cp241WallBore,0);gl.uniform4f(locations.cp241g31FuelPort,0,0,0,0);gl.uniform4f(locations.cp241g32CylinderFeedPort,0,0,0,0);gl.uniform1f(locations.locatePulse,0);if(!cp209Active){drawCoolingFlow88();drawCycle3d();drawFlow41();}f2wDraw();window.AstralWatermarkEggBetaV01?.draw(c,w,h);gl.depthMask(true);scheduleCooling88();if(locatePulse56>0||cp241g42PulseVisible())queueLocateFrame56();lastRenderCpuMs=Math.round((performance.now()-renderCpuStart)*100)/100;cp102Perf.renderCalls++;cp102Perf.renderSamples++;cp102Perf.cpuMsTotal+=lastRenderCpuMs;cp102Perf.cpuMsPeak=Math.max(cp102Perf.cpuMsPeak,lastRenderCpuMs);adaptiveSample71(lastRenderCpuMs);cp104RecordDraw(lastRenderCpuMs);
+  }gl.uniform1f(locations.cp195Bore,0);gl.uniform1f(locations.cp241WallBore,0);gl.uniform4f(locations.cp241g31FuelPort,0,0,0,0);gl.uniform4f(locations.cp241g32CylinderFeedPort,0,0,0,0);gl.uniform1f(locations.locatePulse,0);if(!cp209Active){drawCoolingFlow88();drawCycle3d();drawFlow41();}drawSharedAnimationFrames();f2wDraw();window.AstralWatermarkEggBetaV01?.draw(c,w,h);gl.depthMask(true);scheduleCooling88();if(locatePulse56>0||cp241g42PulseVisible())queueLocateFrame56();lastRenderCpuMs=Math.round((performance.now()-renderCpuStart)*100)/100;cp102Perf.renderCalls++;cp102Perf.renderSamples++;cp102Perf.cpuMsTotal+=lastRenderCpuMs;cp102Perf.cpuMsPeak=Math.max(cp102Perf.cpuMsPeak,lastRenderCpuMs);adaptiveSample71(lastRenderCpuMs);cp104RecordDraw(lastRenderCpuMs);
  }
  function rayTriangle(origin,dir,a,b,c){const e1=sub(b,a),e2=sub(c,a),h=cross(dir,e2),det=dot(e1,h);if(Math.abs(det)<1e-8)return null;const inv=1/det,s=sub(origin,a),u=inv*dot(s,h);if(u<0||u>1)return null;const q=cross(s,e1),v=inv*dot(dir,q);if(v<0||u+v>1)return null;const t=inv*dot(e2,q);return t>1e-5?t:null;}
  function rayForTap(x,y,rect,cam){
@@ -4367,6 +4462,21 @@ window.AstralPowerFlow3DV0187=Object.freeze({
    originalCanvasCount:document.querySelectorAll('#reactor-3d-canvas-v0130').length,
    actualAndroidTouchValidated:false,readOnlyPhysics:true}),
   planGesture:input=>cp198PinchPlan(input),
+  setPose:pose=>{if(!pose||typeof pose!=='object')return false;
+   const target=pose.target;
+   if(target!==undefined&&(!Array.isArray(target)||target.length!==3||!target.every(Number.isFinite)))return false;
+   for(const key of ['azimuth','elevation','distance'])if(pose[key]!==undefined&&!Number.isFinite(pose[key]))return false;
+   cp198StopFocusTween();cp198DynamicFocus=false;focusSelection82=null;
+   if(target)focusTarget82=target.slice();
+   if(Number.isFinite(pose.azimuth))azimuth=pose.azimuth;
+   if(Number.isFinite(pose.elevation))elevation=clamp(pose.elevation,-1.48,1.48);
+   if(Number.isFinite(pose.distance))distance=clamp(pose.distance,zoomMinDistance(),zoomMaxDistance());
+   syncThumbZoom();requestRender();return {ok:true,target:camera().target.slice(),distance,azimuth,elevation};},
+  setTarget:target=>window.AstralCP198DynamicCamera.setPose({target}),
+  setViewPreset:preset=>{if(!['front','side','top','free'].includes(preset))return false;
+   if(preset==='free')return true;
+   azimuth=preset==='side'?Math.PI/2:0;elevation=preset==='top'?1.45:0;
+   cp198DynamicFocus=false;focusSelection82=null;syncThumbZoom();requestRender();return true;},
   resetFocus:()=>{cp198StopFocusTween();cp198DynamicFocus=false;focusSelection82=null;
    if(plantView==='overview')return cp197FitOverview();
    focusTarget82=null;azimuth=plantView==='reactor'?.56:.46;elevation=plantView==='reactor'?.28:.26;
@@ -10605,76 +10715,4 @@ function audit(v={}){
  if(!near(ext.driverElectricalMJ,ext.laserAtTargetMJ+ext.driverWasteMJ)||!near(ext.driverWasteMJ,ext.driverWasteRecoveryMJ+ext.driverWasteUnrecoveredMJ))return fail('DRIVER_ENERGY_MISMATCH',['Ajurin sähkö-/optinen-/häviöenergiatase ei sulkeudu.']);
  const driverElectricalMJ=ext.driverElectricalMJ*pulses,laserAtTargetMJ=ext.laserAtTargetMJ*pulses,driverWasteMJ=ext.driverWasteMJ*pulses,driverRecoveredMJ=ext.driverWasteRecoveryMJ*pulses;
  if(w.driverElectricalMJ!==null&&w.driverElectricalMJ!==undefined&&!near(w.driverElectricalMJ,driverElectricalMJ))return fail('DRIVER_SOURCE_RECONCILIATION',['CP129:n ja CP128:n ajurin sähköenergia ovat eri järjestelmärajoista.']);
- if(w.auxiliaryElectricMJ!==null&&w.auxiliaryElectricMJ!==undefined&&!near(w.auxiliaryElectricMJ,ext.auxElectricalMJ*pulses))return fail('AUX_SOURCE_RECONCILIATION',['CP129:n ja CP128:n apusähkön rajat eivät täsmää.']);
- const driver=v.driverRecovery||{},missing=[];
- for(const k of driverKeys)if(!N(driver[k]))missing.push('Ajurin talteen otetun lämmön reitti '+k+' (anna myös nolla).');
- if(!N(v.pumpElectricalMJ))missing.push('Pumpun jakson sähköenergia MJ (anna myös nolla).');
- if(!N(v.extraAuxElectricalMJ))missing.push('Muiden, CP128:n ulkopuolisten apulaitteiden sähköenergia MJ (anna myös nolla).');
- if(!['included','excluded'].includes(v.pumpInAux))missing.push('Valitse sisältyykö pumppu CP128:n apusähköön.');
- if(missing.length)return fail('EXPLICIT_ALLOCATION_REQUIRED',missing,{coverage:{nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,driverRecoveredMJ}});
- const recoveredAssignedMJ=driverKeys.reduce((q,k)=>q+driver[k],0);
- if(!near(recoveredAssignedMJ,driverRecoveredMJ))return fail('DRIVER_HEAT_NOT_CLOSED',['Ajurin talteen otettu hukkalämpö ei vastaa sykliin siirtyvää + varastoitua + hävinnyttä + tuntematonta.'],{expectedMJ:driverRecoveredMJ,enteredMJ:recoveredAssignedMJ});
- const baseAuxMJ=ext.auxElectricalMJ*pulses;
- if(v.pumpInAux==='included'&&v.pumpElectricalMJ>baseAuxMJ+1e-7)return fail('PUMP_INCLUDED_EXCEEDS_AUX',['CP128:n ilmoitettu apusähkö ei voi sisältää sitä suurempaa pumpun kulutusta.']);
- if(driver.toCycleMJ>0&&v.driverHeatGradeConfirmed!==true)return fail('DRIVER_HEAT_GRADE_OPEN',['Ajurin hukkalämmön lämpötilatason soveltuminen samaan sykliin on erikseen vahvistettava tutkimusoletuksena.']);
- const unresolvedTotalMJ=unresolvedNuclear+unresolvedBranch+driver.unresolvedMJ;
- const otherNuclearMJ=a.totalDest.escape,driverUnrecoveredMJ=ext.driverWasteUnrecoveredMJ*pulses;
- const totalHeatMJ=s.totalCycleHeatMJ+driver.toCycleMJ;
- const turbineMJ=totalHeatMJ*s.etaThermal,shaftMJ=turbineMJ*s.etaShaft,grossMJ=shaftMJ*s.etaGenerator;
- const rejectedMJ=totalHeatMJ-turbineMJ,mechLossMJ=turbineMJ-shaftMJ,genLossMJ=shaftMJ-grossMJ;
- if(!near(totalHeatMJ,grossMJ+rejectedMJ+mechLossMJ+genLossMJ))return fail('CONVERSION_ENERGY_NOT_CLOSED',['Yhdistetty lämpö–sähkömuunnos ei säilytä energiaa.']);
- const pumpAdditionalMJ=v.pumpInAux==='excluded'?v.pumpElectricalMJ:0;
- const allAuxMJ=baseAuxMJ+pumpAdditionalMJ+v.extraAuxElectricalMJ;
- const conditionalNetMJ=grossMJ-driverElectricalMJ-allAuxMJ;
- const open=[];
- if(unresolvedTotalMJ>1e-7)open.push('Fuusiolähteessä, materiaalihaaroissa tai ajurin lämpöreiteissä on ratkaisematon energia.');
- if(v.opticalEnergyBoundaryConfirmed!==true)open.push('Kohteeseen toimitetun laserenergian myöhempi talteenotto on avoin; konservatiivista ulosrajausta ei ole vahvistettu.');
- if(v.allBoundaryAssumptionsConfirmed!==true)open.push('Yhteistä, vain tutkimusskenaarion sähkönlaskentarajaa ei ole vahvistettu.');
- const netReady=open.length===0;
- const result={geometry:geo,pulses,horizonS:s.horizonS,sourceFusionMJ:fusionMJ,nuclearEscapeMJ:otherNuclearMJ,nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,
-  driverElectricalMJ,laserAtTargetMJ,driverWasteMJ,driverRecoveredMJ,driverUnrecoveredMJ,driverRecoveredToCycleMJ:driver.toCycleMJ,driverRecoveredStoredMJ:driver.storedMJ,driverRecoveredLostMJ:driver.lostMJ,driverRecoveredUnresolvedMJ:driver.unresolvedMJ,
-  wallBlanketShieldToCycleMJ:s.totalCycleHeatMJ,conditionalTotalHeatToCycleMJ:totalHeatMJ,thermalRejectedMJ:rejectedMJ,mechanicalLossMJ:mechLossMJ,generatorLossMJ:genLossMJ,
-  grossElectricScenarioMJ:grossMJ,auxElectricBaseMJ:baseAuxMJ,pumpElectricalMJ:v.pumpElectricalMJ,pumpAdditionalMJ,extraAuxElectricalMJ:v.extraAuxElectricalMJ,allAuxElectricalMJ:allAuxMJ,
-  netElectricScenarioMJ:netReady?conditionalNetMJ:null,grossAverageScenarioMW:grossMJ/s.horizonS,netAverageScenarioMW:netReady?conditionalNetMJ/s.horizonS:null,
-  comparisonCP131GrossMJ:s.grossElectricMJ,cp131GrossIsReplaced:true,cp127GrossIsNotAdded:true,
-  fullPlantValidatedNetMJ:null,fullPlantValidatedGrossMJ:null,conditionalNetIsMeasured:false,unresolvedEnergyMJ:unresolvedTotalMJ,
-  driverElectricalNotDoubleSubtracted:true,laserOpticalNotDoubleSubtracted:true,pumpNotDoubleSubtracted:true,readOnly:true};
- return Object.freeze({schema:'ASTRAL_CP132_PLANT_BOUNDARY_V1',version:'v0.27.8',ready:true,netReady,status:netReady?'SYNTHETIC_OR_ASSUMPTION_BOUND_NET_AVAILABLE':'SOURCES_AUDITED_NET_BLOCKED',missing:open,readOnly:true,solverWrites:0,physicalValidation:false,sourceProvenance:'EXPLICIT_SCENARIO_ONLY',result});
-}
-function runSyntheticTest(geometry='torus'){
- if(!['sphere','cylinder','torus'].includes(geometry))return fail('DEMO_GEOMETRY_INVALID',['Synteettisen testin geometria on pallo, sylinteri tai torus.']);
- const aApi=window.AstralCP128V0274,wApi=window.AstralCP129V0275,bApi=window.AstralCP130V0276,sApi=window.AstralCP131V0277;
- if(!aApi||!wApi||!bApi||!sApi)return fail('DEMO_MODULES_MISSING',['CP128, CP130 tai CP131 laskentamoduuli puuttuu.']);
- const sourceMJ={neutrons:80,charged:20,photons:0,other:0};
- const zeros={wall:0,blanket:0,shield:0,escape:100,unresolved:0};
- const allocPercent={neutrons:{wall:25,blanket:60,shield:10,escape:5,unresolved:0},charged:{wall:50,blanket:40,shield:10,escape:0,unresolved:0},photons:zeros,other:zeros};
- const cp128=aApi.solve({fusionMJ:100,pulses:2,sourceMJ,allocPercent,geometry:geometry,driverElectricalMJ:20,laserAtTargetMJ:5,driverWasteRecoveryMJ:5,auxElectricalMJ:1});
- // CP129's REAL production boundary-audit function is used here. Every upstream
- // snapshot is SYNTHETIC; no IFE calculator or reactor was run or measured.
- const cp129=wApi.audit({cp121:{pulseFusionMJ:100,pulseLaserMJ:5,fHz:2,nCh:1},cp128,
-  cp123:{ready:true,result:{pulses:2,pulseIntervalS:.5,observationTimeS:1,pulseEnergyMJ:30,totalInputMJ:60,storedMJ:10,removedToCoolantMJ:50}},
-  cp126:{ready:true,result:{geometry:geometry,horizonS:1,wallBoundaryMJ:50,laggedInTransitMJ:0,bufferChangeMJ:0,storageChangeMJ:0,cycleHeatMJ:50,hxThermalLossMJ:0,storageThermalLossMJ:0,residualMJ:0,primaryHXExtractMJ:50,secondaryDeliveredMJ:50}},
-  cp127Transport:{ready:true,result:{primaryHXEnergyMJ:50,secondaryHXEnergyMJ:50}},
-  cp127Electric:{ready:true,result:{grossElectricMJ:5,cycleHeatMJ:50,horizonS:1,thermalRejectionMJ:45,shaftLossMJ:0,generatorLossMJ:0,energyResidualMJ:0}},
-  selectedGeometry:geometry,displayedGeometry:geometry});
- const cp130=bApi.solve({cp128,cp129,geometry:geometry,pulseHz:2,branches:{blanket:{toCoolantMJ:100,retainedMJ:12,directLossMJ:0,unresolvedMJ:0,toSecondaryMJ:90,fluidInventoryMJ:10,transportLossMJ:0,transportUnresolvedMJ:0},shield:{toCoolantMJ:16,retainedMJ:4,directLossMJ:0,unresolvedMJ:0,toSecondaryMJ:12,fluidInventoryMJ:4,transportLossMJ:0,transportUnresolvedMJ:0}}});
- const cp131=sApi.solve({cp129,cp130,geometry:geometry,replacesWallCycle:true,thermalCompatibilityConfirmed:true,branches:{blanket:{toCommonCycleMJ:80,storedSecondaryMJ:10,hxLossMJ:0,unresolvedSecondaryMJ:0},shield:{toCommonCycleMJ:8,storedSecondaryMJ:4,hxLossMJ:0,unresolvedSecondaryMJ:0}},hotK:700,coldK:300,etaThermal:.25,etaShaft:.96,etaGenerator:.95});
- const cp132=audit({cp128,cp129,cp130,cp131,geometry:geometry,driverRecovery:{toCycleMJ:4,storedMJ:3,lostMJ:3,unresolvedMJ:0},pumpElectricalMJ:.4,extraAuxElectricalMJ:.6,pumpInAux:'excluded',driverHeatGradeConfirmed:true,opticalEnergyBoundaryConfirmed:true,allBoundaryAssumptionsConfirmed:true});
- const checks={cp128Source:cp128.ready,cp129Boundary:cp129.ready,cp130Branch:cp130.ready,cp131Shared:cp131.ready,cp132Ledger:cp132.ready,conditionalNet:cp132.netReady,negativeNet:cp132.netReady&&cp132.result.netElectricScenarioMJ<0,
-   expectedGross:cp132.ready&&near(cp132.result.grossElectricScenarioMJ,32.376),expectedNet:cp132.netReady&&near(cp132.result.netElectricScenarioMJ,-10.624),
-   oneSourceNuclear:cp128.ready&&near(cp128.result.totalDest.wall+cp128.result.totalDest.blanket+cp128.result.totalDest.shield+cp128.result.totalDest.escape+cp128.result.totalDest.unresolved,200),
-   notReactorValidation:cp132.physicalValidation===false&&cp132.result?.fullPlantValidatedNetMJ===null};
- return Object.freeze({schema:'ASTRAL_CP132_SYNTHETIC_FIXTURE_V1',synthetic:true,measuredData:false,originalIFEMutated:false,realReactorRequired:false,partialIntegration:true,
-  geometry,cp129UsesSyntheticUpstream:true,cp129AuditExecuted:true,fullyOriginalEndToEndTested:false,checks,passed:Object.values(checks).every(Boolean),summary:cp132,
-  description:'100 MJ fuusiopulssi, 2 pulssia, 700/300 K ovat kuvitteellisia. CP129:n aito rajatarkistus lasketaan synteettisistä CP121/CP123/CP126/CP127-snapshotteista, ei alkuperäisen IFE-laskimen ajosta.'});
-}
-window.AstralCP132V0278=Object.freeze({version:'v0.27.8',audit,runSyntheticTest,driverKeys,getStatus:()=>({readOnly:true,solverWrites:0,oneCalculator:true,extraCanvases:0,reactorValidation:false})});
-})();
-
-</script>
-<script id="astral-cp132-ui">
-/* CP132: scenario-bound plant audit; source 3D mesh remains the only WebGL canvas. */
-(()=>{'use strict';
-const $=id=>document.getElementById(id);
-const E=(tag,txt='',cls='')=>{const v=document.createElement(tag);v.textContent=txt;if(cls)v.className=cls;return v;};
-const fmt=(v,u='')=>Number.isFinite(v)?v.toLocaleString('fi-FI',{
+ if(w.auxiliaryElectricMJ!==null&&w.auxiliaryElectricMJ!==undefined&&!near(w.auxiliaryElectricMJ,ext.auxElectricalMJ*pulses))return fail('AUX_SOURCE_RECONCILIATION',['CP129:
