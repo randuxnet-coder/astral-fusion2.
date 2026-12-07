@@ -1,8 +1,17 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 7.12.2026
+Päivitetty: 7.12.2026 (ilta, Vercel-uusintatarkistus)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-/haaratietoihin ja Vercelin projektien sekä deploymentien tarkistukseen. READY tarkoittaa Vercelin rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
+
+## 0. Iltatarkistus 7.12.2026 — ajantasainen korjaustilanne
+
+- Ensisijaisen projektin tuotanto on edelleen READY: `dpl_Cp4Nkfzwuux9w5sDjS3Zb1QDLP4A`, URL `https://astral-fusion2-alfa.vercel.app/`, lähdehaara `main`, commit `4ca7216aee622fd450acfa630ae32e5a5947e3c6`. Tuotantoa ei muutettu tässä työssä.
+- Yhteisen integraatiohaaran aiempi preview `dpl_Li65EwUkSW6Kesgdo538vkv63yu9` epäonnistui buildissä: `SyntaxError: Unexpected identifier 'ChaseRootToReactor'`. Syy oli integraatioskriptin liian laaja `Pupupeli` → `Astral Chase` -tekstikorvaus myös JavaScript-tiedostossa, jolloin sisäisiä tunnisteita rikottiin.
+- Korjaus tehtiin integraatiohaaraan commitilla `e6a4b505d62685ce5c9a46dd6c617beccc11e336`: näkyvät HTML-otsikko-/aria-tekstit brändätään täsmällisillä korvauksilla; pelin JavaScriptin teknisiä tunnisteita ei enää muuteta.
+- Korjauksen Vercel-preview `dpl_D3a8pHTgBAkbdEZ5AkBbZBCununB` oli tarkistushetkellä BUILDING, URL `https://astral-fusion2-alfa-d3mi5kosw-randuxnet-4977.vercel.app/`. Sitä ei vielä merkitä READYksi eikä selain- tai puhelintestatuksi.
+- Erillinen `astral-chase-preview` on yhä olemassa; sen tuotantodeployment `dpl_5GtsoCwk6973PfuhJTpyn7Kqie84` on READY ja projektissa on SSO-suojaus. Projektien yhdistäminen ei siis ole valmis.
+- Viimeisin aiemmin READYksi todettu yhteisen WebGL-lohikäärmeen preview on `dpl_Avrqk8uzuiZci7iz5bXWhqPHbBCc` / commit `1d3edb79803919226f4ad31a79dc80381d6a1b2d`. Se ei korvaa uudemman integraatiohaaran build- ja selaintestausta.
 
 ## 1. Lukittu arkkitehtuuripäätös
 
@@ -17,7 +26,7 @@ Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-
 | Kohde | Varmennettu tila |
 |---|---|
 | Ensisijainen projekti | `astral-fusion2-alfa` — `prj_etg2FUOQ10rqrcvrD6HJ5QNpWHM3` |
-| Nykyinen tuotanto | READY `dpl_3tApQgfQmn2k6ZSwN5FwwZEgZbMt`, haara `integration/liitutaulu-pupupeli-bridge01`, commit `7075224347b1a7e88c38f1069173b0ae5d0ec36b` |
+| Nykyinen tuotanto | READY `dpl_Cp4Nkfzwuux9w5sDjS3Zb1QDLP4A`, haara `main`, commit `4ca7216aee622fd450acfa630ae32e5a5947e3c6` |
 | Uusin yhteisen projektin preview | READY `dpl_Avrqk8uzuiZci7iz5bXWhqPHbBCc`, haara `fix/pupupeli-dragon-shared-renderer01`, commit `1d3edb79803919226f4ad31a79dc80381d6a1b2d`; ei tuotanto |
 | Erillinen Astral Chase -Vercel-projekti | `astral-chase-preview` — `prj_DpihYgMUZrX7b9W3zcdLkfjKmpBj`; sillä on oma READY tuotantodeployment `dpl_5GtsoCwk6973PfuhJTpyn7Kqie84` ja SSO-suojaus |
 | Projektien yhdistäminen | EI VALMIS. Erillinen `astral-chase-preview` on yhä olemassa; sen sisältöä ja reititystä ei ole osoitettu kokonaisuudessaan siirretyksi ensisijaiseen projektiin. |
