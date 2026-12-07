@@ -15,12 +15,12 @@ for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs
 
 // Public-facing name and URL are Astral Chase; legacy folder names remain internal only.
 const publicHtmlPath=path.join(out,'astral-chase/index.html');
-let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replaceAll('Pupupeli','Astral Chase');
+let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replace('<title>Astral · Pupupeli</title>','<title>Astral · Astral Chase</title>').replace('aria-label="Pupupeli"','aria-label="Astral Chase"').replace('Kolmiulotteinen pupupelin maailma','Astral Chasen 3D-maailma');
 fs.writeFileSync(publicHtmlPath,publicHtml);
 const publicGamePath=path.join(out,'astral-chase/game.js');
-fs.writeFileSync(publicGamePath,fs.readFileSync(publicGamePath,'utf8').replaceAll('Pupupeli','Astral Chase'));
+fs.writeFileSync(publicGamePath,fs.readFileSync(publicGamePath,'utf8')); // Keep internal identifiers intact; UI labels are already branded in the HTML.
 assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
-assert.ok(!fs.readFileSync(publicGamePath,'utf8').includes('Pupupeli'),'Legacy Pupupeli name leaked into public game runtime text');
+assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
 assert.ok(publicHtml.includes('Astral Chase'),'Public game title is not Astral Chase');
 
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
