@@ -19,6 +19,9 @@ let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replaceAll('Pupupeli','Ast
 fs.writeFileSync(publicHtmlPath,publicHtml);
 const publicGamePath=path.join(out,'astral-chase/game.js');
 fs.writeFileSync(publicGamePath,fs.readFileSync(publicGamePath,'utf8').replaceAll('Pupupeli','Astral Chase'));
+assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
+assert.ok(!fs.readFileSync(publicGamePath,'utf8').includes('Pupupeli'),'Legacy Pupupeli name leaked into public game runtime text');
+assert.ok(publicHtml.includes('Astral Chase'),'Public game title is not Astral Chase');
 
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
 const animationTests=['pupu-animation01.test.cjs','pupu-game09.test.cjs','games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/dragon-renderer-bridge.test.mjs','games/astral-chase/pupupeli-dragon-default.test.mjs'];
