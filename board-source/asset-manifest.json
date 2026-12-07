@@ -265,13 +265,43 @@
     "sha": "bb0930ca84e5360080ec9847651017c482f5a24f"
   },
   {
+    "file": "liitutaulu/d16zr-rabbit-character.js",
+    "sha": "bac00a7150e137fb0d32aac35eb4ccec6f6bccbf",
+    "size": 19969
+  },
+  {
+    "file": "liitutaulu/d16zs-fox-character.js",
+    "sha": "2b77fc9199ab319b062f5cadf85239211799734a",
+    "size": 14459
+  },
+  {
     "file": "liitutaulu/d17s-circus.js",
     "sha": "2517e0697251655cd7bc070089a7711bc6bd45aa",
     "size": 4322
   },
   {
+    "file": "liitutaulu/d17sa-snake-character.js",
+    "sha": "28089b24d5e0fb82b1395b3c83b59d00bb2b8b2d",
+    "size": 9512
+  },
+  {
+    "file": "liitutaulu/d17tb-character-textures.js",
+    "sha": "aabb005f4b2c927e029266573bea49c86229332e",
+    "size": 14083
+  },
+  {
+    "file": "liitutaulu/d17tc-character-handoff.js",
+    "sha": "9978b01865ec6d7e2543dd8faf271e478b0082fe",
+    "size": 6052
+  },
+  {
     "file": "liitutaulu/daynight-d14i.js",
     "sha": "cd96035f3248f5f4437cf446b03b5273437ee639"
+  },
+  {
+    "file": "liitutaulu/dragon-character-export.js",
+    "sha": "621d587f4685b82920addcaa7d73be03733d4d7d",
+    "size": 5281
   },
   {
     "file": "liitutaulu/dragon-d01.js",
@@ -423,6 +453,56 @@
     "sha": "47d618a5e49a22c74e82dba43e29b9ae1ea0e9aa"
   },
   {
+    "file": "liitutaulu/pupu-animation01.js",
+    "sha": "4647984c6165d32f89d06bbfa5c31a9114930754",
+    "size": 2212
+  },
+  {
+    "file": "liitutaulu/pupu-animation22.js",
+    "sha": "245ffbfa1033de5e763ebc8917691f322ba22a46",
+    "size": 1908
+  },
+  {
+    "file": "liitutaulu/pupu-body03.js",
+    "sha": "00144dad461af3fdc9cd2c6d1077027a30403b0c",
+    "size": 10059
+  },
+  {
+    "file": "liitutaulu/pupu-material04.js",
+    "sha": "91a1e911631679de4a1d46950b90ac546fd0491f",
+    "size": 6314
+  },
+  {
+    "file": "liitutaulu/pupu-rig02.js",
+    "sha": "24fc1461d4ae9104c633b828a74f53e845047eee",
+    "size": 11208
+  },
+  {
+    "file": "liitutaulu/pupu-skeleton01.js",
+    "sha": "9b31ea2951cf65b910a64cb1802c116209d4f63b",
+    "size": 11161
+  },
+  {
+    "file": "liitutaulu/pupu-skin05.js",
+    "sha": "72ccc2c78871071428b89da1b2194f9ac46f417e",
+    "size": 6446
+  },
+  {
+    "file": "liitutaulu/pupu-skin06.js",
+    "sha": "19d8a5ec10e1b92241a32aa287408744cbade888",
+    "size": 7360
+  },
+  {
+    "file": "liitutaulu/pupu-texture07.js",
+    "sha": "004f383951575304ed02bd73239c3d3df731ad53",
+    "size": 4720
+  },
+  {
+    "file": "liitutaulu/pupu-underground23.js",
+    "sha": "6e0b94f6421d45823ba361b04261ede9b151157b",
+    "size": 1153
+  },
+  {
     "file": "liitutaulu/rabbit-tunnel-d08f.js",
     "sha": "ae19822ada7f871c223b53b0c244853f9856a48b"
   },
@@ -486,6 +566,21 @@
   {
     "file": "liitutaulu/xyz-skin.js",
     "sha": "82aa0bcedab94abbb4e77ca31f9dd9d8e628a4ac"
+  },
+  {
+    "file": "pupupeli/game.css",
+    "sha": "e4262a3771a94c1552d163e2d636cdf351269baf",
+    "size": 5920
+  },
+  {
+    "file": "pupupeli/game.js",
+    "sha": "2e21a12801983816d5caaa82e2a375021298a07d",
+    "size": 68870
+  },
+  {
+    "file": "pupupeli/index.html",
+    "sha": "4f10b52e963b6e289241a092b7ed0648e63a5a6a",
+    "size": 10320
   },
   {
     "file": "qa-audit.html",
