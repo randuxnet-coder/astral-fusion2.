@@ -26,9 +26,10 @@ assert.ok(publicHtml.includes('Astral Chase'),'Public game title is not Astral C
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
 const animationTests=['pupu-animation01.test.cjs','pupu-game09.test.cjs','games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/dragon-renderer-bridge.test.mjs','games/astral-chase/pupupeli-dragon-default.test.mjs'];
 execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
-const reactorManifest=JSON.parse(fs.readFileSync('reactor-source/manifest.json','utf8'));
+const reactorOverlayRoot='reactor-source/overlays/astral-shared-renderer/';
+const reactorManifest=JSON.parse(fs.readFileSync(path.join(reactorOverlayRoot,'manifest.json'),'utf8'));
 const reactorParts=reactorManifest.chunks.map(chunk=>{
- const data=fs.readFileSync(path.join('reactor-source',chunk.file));
+ const data=fs.readFileSync(path.join(reactorOverlayRoot,chunk.file));
  const rawHash=crypto.createHash('sha1').update(data).digest('hex');
  assert.equal(rawHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
  assert.equal(data.length,chunk.size,'Reactor source chunk size mismatch: '+chunk.file);
