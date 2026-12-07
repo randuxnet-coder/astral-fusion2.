@@ -83,3 +83,15 @@ Tärkeä reitityshavainto: `main`-haaran `vercel.json` ei tällä hetkellä sis�
 ## 6. Työskentelysäännöt
 
 GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyttyjen julkaisujen ympäristö. Älä tee tuotantoon testimuutoksia, älä siivoa vanhoja koonteja tai palautuspisteitä ennen niiden riippuvuuksien tarkistusta, äläkä merkitse selaimessa tai puhelimessa testaamatonta ominaisuutta hyväksytyksi.
+
+
+## 7. Astral Chase -integraation toteutus 7.12.2026
+
+- Toteutushaara: `integration/astral-chase-single-project01`.
+- Draft PR: [#39 — Integrate Astral Chase into the shared Astral project](../pull/39).
+- Yhteiseen buildiin on siirretty nykyisen WebGL-peliversion lähdekoodi: 17 Liitutaulun hahmo-/runtime-moduulia, 3 pelitiedostoa, 26 yhteisen hahmo-/animaatiorajapinnan moduulia sekä sisäänrakennettu lohikäärmeen mallipaketti.
+- Julkinen reitti on `/astral-chase/`; aloitussivulle lisätään Astral Chase -kortti. `pupupeli` säilyy vain sisäisenä lähdekoodin kansiona ja teknisissä tunnisteissa.
+- Buildiin lisättiin automaattiset tarkistukset: lähdetiedostojen olemassaolo ja JavaScript-syntaksi, hahmo-/animaatiosovittimien testit, lohikäärmeen 71 osan / 32 nivelen mesh-validointi, alkuperäisen Reaktorin renderöijän käyttö ja yhteisen aloitussivun reittikortti.
+- `board-source/asset-manifest.json` päivitettiin 20 uudella lähdeassetilla.
+- **Tila:** lähdekoodi ja build-integraatio ovat PR:ssä; Vercel-previewn build-tulos ja selaintestaus odottavat. PR ei ole yhdistetty eikä tuotantoa ole muutettu.
+- Erillinen `astral-chase-preview`-Vercel-projekti säilytetään palautus-/vertailupisteenä. Sen deploymentin Git-lähdettä ei ole Vercelin metatiedoista voitu todentaa, joten sitä ei poisteta eikä sen aliaksia muuteta ennen yhteisen previewn hyväksyntää.
