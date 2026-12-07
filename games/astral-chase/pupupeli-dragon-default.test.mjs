@@ -16,5 +16,6 @@ test("dragon receives movement and camera controls but not rabbit burrows or car
 test("dragon mesh renderer is used and the picker is enabled until runtime checks model availability", () => {
   assert.match(html, /data-character="dragon" aria-pressed="false">Lohikäärme/);
   assert.match(game, /dragonButton\.disabled=!available/);
-  assert.match(game, /selectedCharacter==='dragon'\)\{for\(const q of dragonRenderParts/);\n  assert.match(game, /createDragonSharedFrame\(dragonSharedMesh,dragonRoot/);
+  assert.match(game, /selectedCharacter==='dragon'\)\{for\(const q of dragonRenderParts/);
+  assert.match(game, /createDragonSharedFrame\(dragonSharedMesh,dragonRoot/);
 });
