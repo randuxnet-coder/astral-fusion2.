@@ -26,7 +26,7 @@ test("built-in native Liitutaulu dragon has full mesh and articulated rig", () =
 test("built-in dragon is loaded when no saved native dragon exists", () => {
   assert.match(game, /loadBuiltInDragonPacket/);
   assert.match(game, /dragon-default-packet\.gz\.b64/);
-  assert.match(game, /const packet=saved\?\.ok\?saved\.packet:await loadBuiltInDragonPacket\(\)/);
+  assert.match(game, /const packet=saved\.ok\?saved\.packet:await loadBuiltInDragonPacket\(\)/);
   assert.match(game, /new DecompressionStream\('gzip'\)/);
 });
 test("saved or built-in native dragon becomes the initial character", () => {
