@@ -12,3 +12,7 @@ Tässä haarassa on GIT04-palautuksen 466 alkuperäistä tiedostoa varsinaisessa
 - Nykyinen lähtötaso CAM01d5. Uudempien checkpointien ja CAM01d8-prototyypin yhdistäminen erillisenä muutoksena; ei ominaisuuksien regressioita.
 - Galaxy A16: kammio, kamera, laskin, huolto–liitutaulu–paluu, Tarot, observatorio, animaatiot ja offline-reaktori erikseen.
 - Google Drivea ei siivota ennen palautus- ja käyttötestien hyväksyntää. Omistajan avainta ei siirretä GitHubiin.
+
+## Ajantasainen tiekartta
+
+Projektien yhdistämisen, GitHub-PR:ien, Vercel-tilanteen ja julkaisun hyväksymiskriteerien ajantasainen seuranta on tiedostossa [docs/ROADMAP.md](docs/ROADMAP.md). Päivitetty 7.12.2026. GitHub on ensisijainen lähde; Vercelin preview ei tarkoita tuotantojulkaisua.
