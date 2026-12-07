@@ -1,4 +1,71 @@
- '+pnet+( /^\s*[−-]\s*\d/.test(pnet)?' · Negatiivinen nettoteho: ei nettosähkön tuotantoa':' · Ei animaatiosta laskettu');
+;
+  const hud=document.createElement('div');hud.id='astral-cycle38-controls';hud.innerHTML='<div id="astral-cycle38-progress"><i></i></div><div id="astral-cycle58-energy" aria-label="Energiansiirron vaiheet"></div><div id="astral-cycle38-buttons"><span id="astral-cycle38-number">1/8</span><button id="astral-cycle38-prev" type="button" title="Edellinen vaihe">◀</button><button id="astral-cycle38-play" type="button" title="Keskeytä tai jatka" aria-pressed="true">Ⅱ Tauko</button><button id="astral-cycle38-next" type="button" title="Seuraava vaihe">▶</button><button id="astral-cycle38-speed" type="button" title="Havainnollisen animaation nopeus">1×</button><button id="astral-cycle38-loop" type="button" aria-pressed="true">Silmukka ✓</button><button id="astral-cycle38-skip" class="astral-cycle38-skip" type="button" title="Ohita aloitus">Ohita</button></div>';overlay.appendChild(hud);
+  // CP60: persistent, dimensionless thermal-response illustration. NOT joules, seconds of plant operation, temperatures, efficiency or reactor readiness.
+  const thermalBox60=document.createElement('section');thermalBox60.id='astral-cycle60-thermal';thermalBox60.setAttribute('role','group');thermalBox60.setAttribute('aria-label','Usean pulssin lämpövasteen havainne');
+  thermalBox60.innerHTML='<div class="cycle60-head"><strong>♨ Lämpövaste · havainne</strong><span id="cycle60-shots">Pulssit 0</span><span id="cycle60-ready">Uusi laukaus: ei arvioitu</span></div><div class="cycle60-bars"><div><span>Kammio / vaippa</span><i><b id="cycle60-chamber"></b></i></div><div><span>Lämmönvaihdin</span><i><b id="cycle60-exchanger"></b></i></div><div><span>Sähkövaste</span><i><b id="cycle60-electric"></b></i></div></div><div id="cycle60-readouts">Laskimen ehdolliset arvot: Q_eff — · P_net —</div>';
+  hud.insertBefore(thermalBox60,$('astral-cycle38-buttons'));
+  // CP61: read-only separation of conditional solver SCREEN from real reactor readiness.
+  const topGate61=document.createElement('div');topGate61.id='cycle61-top-gate';topGate61.style.cssText='color:#fde68a;font:700 10px/1.4 system-ui;background:#422006b0;border:1px solid #92400e;border-radius:7px;padding:3px 6px;margin-top:4px';topGate61.textContent='Laukaisuvalmius EI VAHVISTETTU · f-seula arvioimatta';caption.appendChild(topGate61);
+  const technical61=document.createElement('section');technical61.id='astral-cycle61-technical';
+  technical61.setAttribute('role','group');technical61.setAttribute('aria-label','Tekninen laukaisuseula, vain luku');
+  technical61.style.cssText='border:1px solid #9a6d37;border-radius:9px;background:#1e2a32ed;padding:7px 9px;color:#e2e8f0;font:500 11px/1.5 system-ui;max-height:180px;overflow:auto;';
+  technical61.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center"><strong style="color:#fcd34d">Laukaisuvalmius: EI VAHVISTETTU</strong><span id="cycle61-rate">f-raja: arvioimatta</span></div><div id="cycle61-brief" style="font-size:10px;color:#cbd5e1">Animaation loppuminen ei hyväksy seuraavaa laukausta.</div><details id="cycle61-more" style="margin-top:5px"><summary style="cursor:pointer;color:#7dd3fc;font-weight:700">Seulan ehdot ja energiaketju (vain luku)</summary><div id="cycle61-details" style="font:500 10px/1.6 system-ui;white-space:pre-line;overflow-wrap:anywhere;margin-top:5px"></div><div style="font-size:10px;color:#fde68a">Fysiikan, clearingin, turvallisuuden ja seuraavan pelletin valmius vaatii erilliset mittaukset; pelkkä laskimen PASS_SCREEN ei ole hyväksyntä.</div></details>';
+  hud.insertBefore(technical61,$('astral-cycle38-buttons'));
+  const num61=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const fmt61=(v,n=2)=>num61(v)===null?'—':v.toFixed(n);
+  let technicalStatus61=Object.freeze({source:'NOT_AVAILABLE',screen:'NOT_EVALUATED',reactorReady:'NOT_VERIFIED',modelWrites:0});
+  function refreshTechnical61(){
+   let st=null,model=null;
+   try{if(window.IFE?.getState&&window.IFE?.getModel){st=window.IFE.getState();model=window.IFE.getModel();}}catch(_){model=null;}
+   const M=model?.M, f=num61(st?.f),fMax=num61(M?.f_max),clearMs=num61(M?.fmaxData?.assumedDebrisClearMs);
+   const wallTemp=num61(M?.T_first_wall_C),windowT=Array.isArray(M?.wall?.T_window)?M.wall.T_window:null;
+   const geometry=st?.chamberGeom||'UNKNOWN',screenKnown=f!==null&&fMax!==null&&Number.isFinite(fMax)&&fMax>=0&&typeof M?.rep_rate_ok==='boolean';
+   const screen=geometry==='torus'?'GEOMETRY_NOT_VERIFIED':!screenKnown?'NOT_EVALUATED':M.rep_rate_ok?'PASS_SCREEN_ONLY':'LIMIT_EXCEEDED';
+   technicalStatus61=Object.freeze({source:model?.basis||'NOT_AVAILABLE',screen,reactorReady:'NOT_VERIFIED',geometry,requestedHz:f,screenMaximumHz:fMax,assumedClearingMs:clearMs,firstWallInputC:wallTemp,wallWindowC:windowT?[...windowT]:null,firstWallScreenPass:typeof M?.wall_T_ok==='boolean'?M.wall_T_ok:null,modelWrites:0,physicalValidation:false});
+   $('cycle61-rate').textContent='f '+fmt61(f)+' / f_max '+fmt61(fMax)+' Hz · '+(screen==='PASS_SCREEN_ONLY'?'taajuusseula OK':screen==='LIMIT_EXCEEDED'?'taajuusraja YLITTYI':screen==='GEOMETRY_NOT_VERIFIED'?'torus: raja ei validoitu':'seula ei arvioitu');
+   topGate61.textContent='Laukaisuvalmius EI VAHVISTETTU · '+(screen==='PASS_SCREEN_ONLY'?'f-seula OK, ei hyväksyntä':screen==='LIMIT_EXCEEDED'?'f-raja ylitetty':screen==='GEOMETRY_NOT_VERIFIED'?'torus-seula varmistamatta':'seula puuttuu');
+   $('cycle61-brief').textContent='Clearing-oletus '+fmt61(clearMs,0)+' ms · seinäsyöte '+fmt61(wallTemp,0)+' °C · EI mitattu laukaisuvalmius';
+   const power=['E_L',fmt61(num61(M?.E_laser_MJ_per_shot),3)+' MJ/pulssi','E_fusion',fmt61(num61(M?.E_fusion_MJ_per_shot),3)+' MJ/pulssi','P_fusion',fmt61(num61(M?.P_fus_avg),3)+' MW','P_thermal',fmt61(num61(M?.P_th_avg),3)+' MW','P_gross',fmt61(num61(M?.P_gross_avg),3)+' MW','P_net',fmt61(num61(M?.P_net_avg),3)+' MW'];
+   const ledger=model?.thermal_neutron_ledger_screen;
+   const lines=[
+    'f_max: mallin ehdollinen raja (ajuri / ionit / kaasu / injektio), EI turvallinen käyttötaajuus',
+    'Clearing '+fmt61(clearMs,0)+' ms: arkkitehtuurin OLETUS, ei kammiomittaus',
+    'Ensiseinä '+fmt61(wallTemp,0)+' °C: syöte · materiaalin seulaikkuna '+(windowT?'['+windowT.join(', ')+'] °C':'—')+' · '+(M?.wall_T_ok===true?'PASS_SCREEN':M?.wall_T_ok===false?'NO_GO_SCREEN':'NOT_EVALUATED'),
+    'Q_eff '+fmt61(num61(M?.Q_eff),3)+' · kohderajan ehdollinen gain, ei laitoksen nettogain',
+    power[0]+' '+power[1]+' → '+power[2]+' '+power[3],
+    power[4]+' '+power[5]+' → '+power[6]+' '+power[7]+' → '+power[8]+' '+power[9]+' → '+power[10]+' '+power[11],
+    'Neutroni/vaippalämmön kirjanpito: '+String(ledger?.status||'NOT_AVAILABLE')+' · '+String(ledger?.physical_validation_status||'NOT_VALIDATED'),
+    'Clearing, seuraavan kohteen injektio, pulssien todelliset viiveet ja termiset transientit: EI VALIDOITU'
+   ];
+   $('cycle61-details').textContent=lines.join('\n');
+   $('cycle60-ready').textContent='Uusi laukaus: EI VAHVISTETTU';
+  }
+  // The snapshot is refreshed on the solver's existing state-changed event, NOT each animation frame.
+  window.addEventListener('ife-state-updated',refreshTechnical61);
+
+  const meter60={chamber:thermalBox60.querySelector('#cycle60-chamber'),exchanger:thermalBox60.querySelector('#cycle60-exchanger'),electric:thermalBox60.querySelector('#cycle60-electric')};
+  const thermal60={chamber:0,primary:0,exchanger:0,turbine:0,electric:0,pulses:0,visualTimeSec:0,pulseCycle:-1};
+  const approach60=(x,target,dt,tau)=>x+(target-x)*(1-Math.exp(-dt/tau));
+  function advanceThermal60(deltaMs){
+   const dt=clamp(Number(deltaMs)||0,0,500)/1000;
+   if(dt===0)return;
+   // Causal, bounded visual smoothing, deliberately NOT a physical or energy-conserving integrator.
+   thermal60.chamber=approach60(thermal60.chamber,0,dt,19);
+   thermal60.primary=approach60(thermal60.primary,thermal60.chamber*.86,dt,3.5);
+   thermal60.exchanger=approach60(thermal60.exchanger,thermal60.primary*.88,dt,5.2);
+   thermal60.turbine=approach60(thermal60.turbine,thermal60.exchanger*.85,dt,6.8);
+   thermal60.electric=approach60(thermal60.electric,thermal60.turbine*.80,dt,4.2);
+   thermal60.visualTimeSec+=dt;
+  }
+  function resetThermal60(){for(const k of ['chamber','primary','exchanger','turbine','electric','visualTimeSec','pulses'])thermal60[k]=0;thermal60.pulseCycle=-1;}
+  function pulseThermal60(){if(thermal60.pulseCycle===iteration)return;thermal60.pulseCycle=iteration;thermal60.pulses++;thermal60.chamber=clamp(thermal60.chamber+.56,0,1);}
+  const metric60=id=>{const v=$(id)?.textContent?.replace(/\s+/g,' ').trim();return v&&v!=='--'&&v!=='—'&&v!=='NaN'?v.slice(0,35):'—';};
+  function updateThermal60(){
+   for(const [k,name] of [['chamber','chamber'],['exchanger','exchanger'],['electric','electric']])meter60[k].style.width=(100*clamp(thermal60[name],0,1)).toFixed(1)+'%';
+   $('cycle60-shots').textContent='Pulssit '+thermal60.pulses;
+   $('cycle60-ready').textContent='Uusi laukaus: EI VAHVISTETTU';
+   const pnet=metric60('fr-pnet');
+   $('cycle60-readouts').textContent='Laskimen ehdolliset arvot: Q_eff '+metric60('fr-qeff')+' · P_net '+pnet+( /^\s*[−-]\s*\d/.test(pnet)?' · Negatiivinen nettoteho: ei nettosähkön tuotantoa':' · Ei animaatiosta laskettu');
   }
   preview.appendChild(overlay);refreshTechnical61();
   const fallbackPanel=$('astral-fallback43-screen')||$('cutaway-expanded-panel');
@@ -10556,188 +10623,4 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function begin(){if(setup())return;const ob=new MutationObserver(()=>{if(setup())ob.disconnect();});ob.observe(document.body,{childList:true,subtree:true});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});else begin();
-  window.AstralCP241G128Watermark=Object.freeze({getStatus:()=>{
-    const win=document.getElementById('astral-3d-float-window'),wm=document.querySelector('.v152-watermark'),label=wm?.querySelector('.wm-label');
-    return {configured,sharedSignature:!!wm&&!!label,at3DBottom:!!win?.contains(wm)&&getComputedStyle(wm).order==='99',
-      rootVisible:!!wm&&!win?.contains(wm),tarotClickReady:label?.getAttribute('role')==='button',
-      hologramModule:!!window.AstralWatermarkEggBetaV01,oneWebGLCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
-      physicsWrites:0,newRenderers:0};
-  }});
-})();
-</script>
-
-<!-- ASTRAL CP241G129: LISÄÄ-VALIKON TEHTÄVÄRYHMITTELY / ALKUPERÄISET OHJAIMET -->
-<style id="astral-cp241g129-overflow-style">
-/* Only the existing More panel is restyled. The CP241G72 layer coordinator
-   retains exclusive control of other 3D drawers and escape transitions. */
-#cp159-overflow{
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:7px!important;
-  max-height:min(53dvh,430px)!important;
-  overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior:contain;
-  scrollbar-gutter:stable;
-}
-#cp159-overflow>#cp241g126-menu-head{grid-column:1/-1!important;min-width:0;}
-#cp159-overflow>#cp241g129-view,
-#cp159-overflow>#cp241g56-diagnostics{
-  grid-column:1/-1!important;
-  min-width:0!important;
-  border:1px solid #406d84!important;
-  border-radius:8px!important;
-  background:#0a283b!important;
-  padding:2px 7px 7px!important;
-}
-#cp159-overflow>#cp241g129-view>summary,
-#cp159-overflow>#cp241g56-diagnostics>summary{
-  min-height:44px!important;box-sizing:border-box;
-  cursor:pointer;display:list-item;
-  padding:11px 5px!important;
-  font:650 13px/1.3 system-ui,sans-serif!important;
-  color:#e5f4ff!important;
-  touch-action:manipulation;
-}
-#cp159-overflow summary:focus-visible,
-#cp159-overflow .cp241g129-view-actions>button:focus-visible{
-  outline:2px solid #facc15!important;outline-offset:1px;
-}
-#cp241g129-view .cp241g129-view-actions{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:7px!important;
-  padding-top:3px;
-}
-#cp159-overflow #cp241g129-view .cp241g129-view-actions>button,
-#cp159-overflow #cp241g56-diagnostics>button{
-  box-sizing:border-box!important;display:block!important;
-  min-width:0!important;width:100%!important;
-  min-height:44px!important;
-  padding:7px 5px!important;
-  background:#143c55!important;color:#fff!important;
-  border:1px solid #517b91!important;border-radius:8px!important;
-  font:650 12px/1.25 system-ui,sans-serif!important;
-  white-space:normal!important;overflow-wrap:anywhere;
-  touch-action:manipulation;
-}
-#cp159-overflow #cp241g56-diagnostics>button{margin:4px 0!important;}
-#cp159-overflow>#cp241g129-help{
-  grid-column:1/-1!important;margin:1px 1px 2px!important;
-  padding:6px 5px!important;
-  color:#bcd9e8!important;
-  font:12px/1.4 system-ui,sans-serif!important;
-  white-space:normal!important;
-}
-/* Older center control stays connected for any legacy fallback, but the
-   selected-part-aware top bar is the only visible center command. */
-#cp159-overflow #astral-opening40-center{display:none!important;}
-@media(max-height:620px){#cp159-overflow{max-height:47dvh!important;}}
-</style>
-<script id="astral-cp241g129-overflow-runtime">
-/* Presentation only: move existing controls, never duplicate their handlers.
-   CP241G72 is the sole layer coordinator and CP241G56 owns test disclosure. */
-(()=>{'use strict';
-  if(window.AstralCP241G129Overflow)return;
-  const $=id=>document.getElementById(id);
-  const isFi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
-  let ready=false,localeCount=0,closeCount=0,openCount=0;
-  let menu,view,summary,actions,hint,oldCenter,compact,chain,tests;
-  const copy={
-    fi:{view:'Näkymä ja ikkuna',help:'Tarkastus ja Sisäosat löytyvät 3D-näkymän alariviltä. Ylärivin ⌖ kohdistaa valittuun osaan.',
-       compact:'Pienennä 3D-ikkuna',chain:'Näytä energiaketju'},
-    en:{view:'View and window',help:'Inspection and Interiors are on the 3D bottom bar. The top ⌖ focuses the selected part.',
-       compact:'Minimize 3D window',chain:'Show energy chain'}
-  };
-  function translate(){if(!ready)return;
-    const x=copy[isFi()?'fi':'en'];
-    summary.textContent=x.view;hint.textContent=x.help;
-    compact.textContent=isFi()?'Pienennä':'Minimize';compact.title=x.compact;
-    chain.textContent=isFi()?'Energiaketju':'Energy chain';chain.title=x.chain;
-    localeCount++;
-  }
-  function install(){if(ready)return true;
-    menu=$('cp159-overflow');oldCenter=$('astral-opening40-center');
-    compact=$('astral-3d-float-compact');chain=$('cp121-float-trigger');
-    tests=$('cp241g56-diagnostics');
-    const more=$('cp159-more');
-    if(!menu||!oldCenter||!compact||!chain||!tests||!more||
-       !menu.contains(compact)||!menu.contains(chain)||!menu.contains(tests)||
-       !window.AstralCP241G72Layers?.getStatus?.().ready||
-       !window.AstralCP241G126Navigation?.getStatus?.().ready)return false;
-    view=document.createElement('details');view.id='cp241g129-view';view.open=true;
-    summary=document.createElement('summary');
-    actions=document.createElement('div');actions.className='cp241g129-view-actions';
-    view.append(summary,actions);
-    // Preserve the two ORIGINAL elements and their native event listeners.
-    // The center control stays in the DOM for old code that dispatches click().
-    actions.append(chain,compact);
-    oldCenter.hidden=true;oldCenter.setAttribute('aria-hidden','true');oldCenter.tabIndex=-1;
-    tests.before(view);
-    hint=document.createElement('p');hint.id='cp241g129-help';
-    tests.after(hint);
-    view.addEventListener('toggle',()=>{if(view.open)openCount++;});
-    // No additional Escape/click handler. CP241G72 closes the actual panel.
-    // Reset scroll to make the next entry predictable on small phones.
-    new MutationObserver(()=>{if(menu.hidden){menu.scrollTop=0;closeCount++;}})
-      .observe(menu,{attributes:true,attributeFilter:['hidden']});
-    ready=true;translate();
-    const lang=$('langBtn');if(lang)new MutationObserver(translate)
-      .observe(lang,{subtree:true,childList:true,characterData:true});
-    window.AstralCP241G129Overflow=Object.freeze({
-      schema:'ASTRAL_CP241G129_OVERFLOW_TASK_GROUPS_V1',
-      getStatus:()=>({ready,language:isFi()?'fi':'en',viewOpen:view.open,
-        openCount,closeCount,localeCount,originalControls:
-          actions.contains(chain)&&actions.contains(compact)&&
-          document.querySelectorAll('#cp121-float-trigger').length===1&&
-          document.querySelectorAll('#astral-3d-float-compact').length===1,
-        legacyCenterConnected:oldCenter.isConnected,
-        centerDuplicatedVisible:false,
-        testsPreserved:menu.contains(tests)&&tests.querySelectorAll('button').length===2,
-        inspectionOriginal:$('cp192-open')?.isConnected===true,
-        interiorsOriginal:$('cp194-floating-inspector-toggle')?.isConnected===true,
-        lastLayer:window.AstralCP241G72Layers?.getStatus?.().active,
-        oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
-        originalSignature:document.querySelectorAll('.v152-watermark').length===1,
-        solverWrites:0,rendererWrites:0,extraCalculators:0})});
-    return true;
-  }
-  function start(){if(install())return;
-    const obs=new MutationObserver(()=>{if(install())obs.disconnect();});
-    obs.observe(document.body,{subtree:true,childList:true});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
-</script>
-
-<!-- ASTRAL CP241G130: TARKASTUS JA SISÄOSAT / EI UUTTA OHJAUSKERROSTA -->
-<style id="astral-cp241g130-drawers-style">
-/* The existing G72 coordinator still owns opening and closing. This stylesheet
-   only tidies native <details> sections in the two existing drawers. */
-#cp241g10-quick-panel #cp241g130-tests,
-#cp194-floating-inspector-panel #cp241g130-chamber{
-  display:block;min-width:0;box-sizing:border-box;
-  margin:7px 0;padding:3px 8px 7px;
-  background:#0b2a3e;border:1px solid #407b93;border-radius:9px;
-}
-#cp241g10-quick-panel #cp241g130-tests>summary,
-#cp194-floating-inspector-panel #cp241g130-chamber>summary{
-  display:list-item;min-height:44px;box-sizing:border-box;
-  padding:11px 4px;cursor:pointer;touch-action:manipulation;
-  color:#effbff;font:650 13px/1.4 system-ui,sans-serif;
-}
-#cp241g130-tests>summary:focus-visible,
-#cp241g130-chamber>summary:focus-visible{
-  outline:2px solid #facc15;outline-offset:1px;
-}
-#cp241g10-quick-panel #cp241g130-tests #cp241g97-test-center{
-  margin:3px 0 0;min-width:0;box-sizing:border-box;
-  border-color:rgba(91,166,189,.45);
-}
-#cp194-floating-inspector-panel #cp241g130-chamber #cp241g38-inside-chamber{
-  margin:3px 0 0;max-width:100%;box-sizing:border-box;
-}
-.cp241g53-groups>#cp241g109-view-controls{max-width:100%;box-sizing:border-box;}
-.cp241g53-groups>#cp241g130-tests{max-width:100%;}
-/* Keep the original close buttons visible while the user scrolls long menus. */
-#cp241g10-quick-panel>.cp241g10-head,
-#cp194-floating-inspector-panel>#cp241g55-drawer-head{
-  position:stic
+  window.AstralCP
