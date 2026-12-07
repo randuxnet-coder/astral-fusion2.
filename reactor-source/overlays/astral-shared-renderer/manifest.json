@@ -1,0 +1,39 @@
+{
+  "version": "ASTRAL-SHARED-RENDERER-OVERLAY01",
+  "sourceBranch": "fix/pupupeli-dragon-shared-renderer01",
+  "sourceManifestSha": "11f086d71a15abae76cd3761bb04dc0c42466ffb",
+  "chunks": [
+    {
+      "file": "index.html.part000",
+      "sha": "e0754fa995e29ea16f618a06135fc35665d5fd62",
+      "size": 1000000
+    },
+    {
+      "file": "index.html.part001",
+      "sha": "d6ede56e0cbc639c68a84aa83ca4fb78d1a4a423",
+      "size": 1000000
+    },
+    {
+      "file": "index.html.part002",
+      "sha": "f1fbd4b264856785280249dbc12aa7bc5887eb4a",
+      "size": 1000000
+    },
+    {
+      "file": "index.html.part003",
+      "sha": "a4d3e6238bad81953f7b903ece6328a08c0d82d0",
+      "size": 1000000
+    },
+    {
+      "file": "index.html.part004",
+      "sha": "de4b1343627773b27c2e44262b1a14cf38a04776",
+      "size": 1000000
+    },
+    {
+      "file": "index.html.part005",
+      "sha": "b68c902d533ce9415370ebbdd82b3899ed77a928",
+      "size": 48349
+    }
+  ],
+  "reactorSha": "35ab9172a8f8d351796b45efd8dc0bbf99fb49e6",
+  "reactorBytes": 5048349
+}
