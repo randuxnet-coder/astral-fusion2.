@@ -1,76 +1,4 @@
-n ja CP128:n apusähkön rajat eivät täsmää.']);
- const driver=v.driverRecovery||{},missing=[];
- for(const k of driverKeys)if(!N(driver[k]))missing.push('Ajurin talteen otetun lämmön reitti '+k+' (anna myös nolla).');
- if(!N(v.pumpElectricalMJ))missing.push('Pumpun jakson sähköenergia MJ (anna myös nolla).');
- if(!N(v.extraAuxElectricalMJ))missing.push('Muiden, CP128:n ulkopuolisten apulaitteiden sähköenergia MJ (anna myös nolla).');
- if(!['included','excluded'].includes(v.pumpInAux))missing.push('Valitse sisältyykö pumppu CP128:n apusähköön.');
- if(missing.length)return fail('EXPLICIT_ALLOCATION_REQUIRED',missing,{coverage:{nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,driverRecoveredMJ}});
- const recoveredAssignedMJ=driverKeys.reduce((q,k)=>q+driver[k],0);
- if(!near(recoveredAssignedMJ,driverRecoveredMJ))return fail('DRIVER_HEAT_NOT_CLOSED',['Ajurin talteen otettu hukkalämpö ei vastaa sykliin siirtyvää + varastoitua + hävinnyttä + tuntematonta.'],{expectedMJ:driverRecoveredMJ,enteredMJ:recoveredAssignedMJ});
- const baseAuxMJ=ext.auxElectricalMJ*pulses;
- if(v.pumpInAux==='included'&&v.pumpElectricalMJ>baseAuxMJ+1e-7)return fail('PUMP_INCLUDED_EXCEEDS_AUX',['CP128:n ilmoitettu apusähkö ei voi sisältää sitä suurempaa pumpun kulutusta.']);
- if(driver.toCycleMJ>0&&v.driverHeatGradeConfirmed!==true)return fail('DRIVER_HEAT_GRADE_OPEN',['Ajurin hukkalämmön lämpötilatason soveltuminen samaan sykliin on erikseen vahvistettava tutkimusoletuksena.']);
- const unresolvedTotalMJ=unresolvedNuclear+unresolvedBranch+driver.unresolvedMJ;
- const otherNuclearMJ=a.totalDest.escape,driverUnrecoveredMJ=ext.driverWasteUnrecoveredMJ*pulses;
- const totalHeatMJ=s.totalCycleHeatMJ+driver.toCycleMJ;
- const turbineMJ=totalHeatMJ*s.etaThermal,shaftMJ=turbineMJ*s.etaShaft,grossMJ=shaftMJ*s.etaGenerator;
- const rejectedMJ=totalHeatMJ-turbineMJ,mechLossMJ=turbineMJ-shaftMJ,genLossMJ=shaftMJ-grossMJ;
- if(!near(totalHeatMJ,grossMJ+rejectedMJ+mechLossMJ+genLossMJ))return fail('CONVERSION_ENERGY_NOT_CLOSED',['Yhdistetty lämpö–sähkömuunnos ei säilytä energiaa.']);
- const pumpAdditionalMJ=v.pumpInAux==='excluded'?v.pumpElectricalMJ:0;
- const allAuxMJ=baseAuxMJ+pumpAdditionalMJ+v.extraAuxElectricalMJ;
- const conditionalNetMJ=grossMJ-driverElectricalMJ-allAuxMJ;
- const open=[];
- if(unresolvedTotalMJ>1e-7)open.push('Fuusiolähteessä, materiaalihaaroissa tai ajurin lämpöreiteissä on ratkaisematon energia.');
- if(v.opticalEnergyBoundaryConfirmed!==true)open.push('Kohteeseen toimitetun laserenergian myöhempi talteenotto on avoin; konservatiivista ulosrajausta ei ole vahvistettu.');
- if(v.allBoundaryAssumptionsConfirmed!==true)open.push('Yhteistä, vain tutkimusskenaarion sähkönlaskentarajaa ei ole vahvistettu.');
- const netReady=open.length===0;
- const result={geometry:geo,pulses,horizonS:s.horizonS,sourceFusionMJ:fusionMJ,nuclearEscapeMJ:otherNuclearMJ,nuclearUnresolvedMJ:unresolvedNuclear,branchUnresolvedMJ:unresolvedBranch,
-  driverElectricalMJ,laserAtTargetMJ,driverWasteMJ,driverRecoveredMJ,driverUnrecoveredMJ,driverRecoveredToCycleMJ:driver.toCycleMJ,driverRecoveredStoredMJ:driver.storedMJ,driverRecoveredLostMJ:driver.lostMJ,driverRecoveredUnresolvedMJ:driver.unresolvedMJ,
-  wallBlanketShieldToCycleMJ:s.totalCycleHeatMJ,conditionalTotalHeatToCycleMJ:totalHeatMJ,thermalRejectedMJ:rejectedMJ,mechanicalLossMJ:mechLossMJ,generatorLossMJ:genLossMJ,
-  grossElectricScenarioMJ:grossMJ,auxElectricBaseMJ:baseAuxMJ,pumpElectricalMJ:v.pumpElectricalMJ,pumpAdditionalMJ,extraAuxElectricalMJ:v.extraAuxElectricalMJ,allAuxElectricalMJ:allAuxMJ,
-  netElectricScenarioMJ:netReady?conditionalNetMJ:null,grossAverageScenarioMW:grossMJ/s.horizonS,netAverageScenarioMW:netReady?conditionalNetMJ/s.horizonS:null,
-  comparisonCP131GrossMJ:s.grossElectricMJ,cp131GrossIsReplaced:true,cp127GrossIsNotAdded:true,
-  fullPlantValidatedNetMJ:null,fullPlantValidatedGrossMJ:null,conditionalNetIsMeasured:false,unresolvedEnergyMJ:unresolvedTotalMJ,
-  driverElectricalNotDoubleSubtracted:true,laserOpticalNotDoubleSubtracted:true,pumpNotDoubleSubtracted:true,readOnly:true};
- return Object.freeze({schema:'ASTRAL_CP132_PLANT_BOUNDARY_V1',version:'v0.27.8',ready:true,netReady,status:netReady?'SYNTHETIC_OR_ASSUMPTION_BOUND_NET_AVAILABLE':'SOURCES_AUDITED_NET_BLOCKED',missing:open,readOnly:true,solverWrites:0,physicalValidation:false,sourceProvenance:'EXPLICIT_SCENARIO_ONLY',result});
-}
-function runSyntheticTest(geometry='torus'){
- if(!['sphere','cylinder','torus'].includes(geometry))return fail('DEMO_GEOMETRY_INVALID',['Synteettisen testin geometria on pallo, sylinteri tai torus.']);
- const aApi=window.AstralCP128V0274,wApi=window.AstralCP129V0275,bApi=window.AstralCP130V0276,sApi=window.AstralCP131V0277;
- if(!aApi||!wApi||!bApi||!sApi)return fail('DEMO_MODULES_MISSING',['CP128, CP130 tai CP131 laskentamoduuli puuttuu.']);
- const sourceMJ={neutrons:80,charged:20,photons:0,other:0};
- const zeros={wall:0,blanket:0,shield:0,escape:100,unresolved:0};
- const allocPercent={neutrons:{wall:25,blanket:60,shield:10,escape:5,unresolved:0},charged:{wall:50,blanket:40,shield:10,escape:0,unresolved:0},photons:zeros,other:zeros};
- const cp128=aApi.solve({fusionMJ:100,pulses:2,sourceMJ,allocPercent,geometry:geometry,driverElectricalMJ:20,laserAtTargetMJ:5,driverWasteRecoveryMJ:5,auxElectricalMJ:1});
- // CP129's REAL production boundary-audit function is used here. Every upstream
- // snapshot is SYNTHETIC; no IFE calculator or reactor was run or measured.
- const cp129=wApi.audit({cp121:{pulseFusionMJ:100,pulseLaserMJ:5,fHz:2,nCh:1},cp128,
-  cp123:{ready:true,result:{pulses:2,pulseIntervalS:.5,observationTimeS:1,pulseEnergyMJ:30,totalInputMJ:60,storedMJ:10,removedToCoolantMJ:50}},
-  cp126:{ready:true,result:{geometry:geometry,horizonS:1,wallBoundaryMJ:50,laggedInTransitMJ:0,bufferChangeMJ:0,storageChangeMJ:0,cycleHeatMJ:50,hxThermalLossMJ:0,storageThermalLossMJ:0,residualMJ:0,primaryHXExtractMJ:50,secondaryDeliveredMJ:50}},
-  cp127Transport:{ready:true,result:{primaryHXEnergyMJ:50,secondaryHXEnergyMJ:50}},
-  cp127Electric:{ready:true,result:{grossElectricMJ:5,cycleHeatMJ:50,horizonS:1,thermalRejectionMJ:45,shaftLossMJ:0,generatorLossMJ:0,energyResidualMJ:0}},
-  selectedGeometry:geometry,displayedGeometry:geometry});
- const cp130=bApi.solve({cp128,cp129,geometry:geometry,pulseHz:2,branches:{blanket:{toCoolantMJ:100,retainedMJ:12,directLossMJ:0,unresolvedMJ:0,toSecondaryMJ:90,fluidInventoryMJ:10,transportLossMJ:0,transportUnresolvedMJ:0},shield:{toCoolantMJ:16,retainedMJ:4,directLossMJ:0,unresolvedMJ:0,toSecondaryMJ:12,fluidInventoryMJ:4,transportLossMJ:0,transportUnresolvedMJ:0}}});
- const cp131=sApi.solve({cp129,cp130,geometry:geometry,replacesWallCycle:true,thermalCompatibilityConfirmed:true,branches:{blanket:{toCommonCycleMJ:80,storedSecondaryMJ:10,hxLossMJ:0,unresolvedSecondaryMJ:0},shield:{toCommonCycleMJ:8,storedSecondaryMJ:4,hxLossMJ:0,unresolvedSecondaryMJ:0}},hotK:700,coldK:300,etaThermal:.25,etaShaft:.96,etaGenerator:.95});
- const cp132=audit({cp128,cp129,cp130,cp131,geometry:geometry,driverRecovery:{toCycleMJ:4,storedMJ:3,lostMJ:3,unresolvedMJ:0},pumpElectricalMJ:.4,extraAuxElectricalMJ:.6,pumpInAux:'excluded',driverHeatGradeConfirmed:true,opticalEnergyBoundaryConfirmed:true,allBoundaryAssumptionsConfirmed:true});
- const checks={cp128Source:cp128.ready,cp129Boundary:cp129.ready,cp130Branch:cp130.ready,cp131Shared:cp131.ready,cp132Ledger:cp132.ready,conditionalNet:cp132.netReady,negativeNet:cp132.netReady&&cp132.result.netElectricScenarioMJ<0,
-   expectedGross:cp132.ready&&near(cp132.result.grossElectricScenarioMJ,32.376),expectedNet:cp132.netReady&&near(cp132.result.netElectricScenarioMJ,-10.624),
-   oneSourceNuclear:cp128.ready&&near(cp128.result.totalDest.wall+cp128.result.totalDest.blanket+cp128.result.totalDest.shield+cp128.result.totalDest.escape+cp128.result.totalDest.unresolved,200),
-   notReactorValidation:cp132.physicalValidation===false&&cp132.result?.fullPlantValidatedNetMJ===null};
- return Object.freeze({schema:'ASTRAL_CP132_SYNTHETIC_FIXTURE_V1',synthetic:true,measuredData:false,originalIFEMutated:false,realReactorRequired:false,partialIntegration:true,
-  geometry,cp129UsesSyntheticUpstream:true,cp129AuditExecuted:true,fullyOriginalEndToEndTested:false,checks,passed:Object.values(checks).every(Boolean),summary:cp132,
-  description:'100 MJ fuusiopulssi, 2 pulssia, 700/300 K ovat kuvitteellisia. CP129:n aito rajatarkistus lasketaan synteettisistä CP121/CP123/CP126/CP127-snapshotteista, ei alkuperäisen IFE-laskimen ajosta.'});
-}
-window.AstralCP132V0278=Object.freeze({version:'v0.27.8',audit,runSyntheticTest,driverKeys,getStatus:()=>({readOnly:true,solverWrites:0,oneCalculator:true,extraCanvases:0,reactorValidation:false})});
-})();
-
-</script>
-<script id="astral-cp132-ui">
-/* CP132: scenario-bound plant audit; source 3D mesh remains the only WebGL canvas. */
-(()=>{'use strict';
-const $=id=>document.getElementById(id);
-const E=(tag,txt='',cls='')=>{const v=document.createElement(tag);v.textContent=txt;if(cls)v.className=cls;return v;};
-const fmt=(v,u='')=>Number.isFinite(v)?v.toLocaleString('fi-FI',{maximumFractionDigits:6})+(u?' '+u:''):'ei ratkaistu';
+maximumFractionDigits:6})+(u?' '+u:''):'ei ratkaistu';
 let mounted=false,panel,status,output,demoStatus,demoOutput,snapshot=null,synthetic=null,tint=false,demoTint=false,selected='all';
 const inputs={};let pumpMode,grade,optical,boundary;
 const fields=[['toCycleMJ','Ajurin talteen otetusta lämmöstä yhteiseen lämpösykliin (MJ)'],['storedMJ','Ajurin talteen otetusta lämmöstä varastoon (MJ)'],['lostMJ','Ajurin talteen otetusta lämmöstä häviöksi (MJ)'],['unresolvedMJ','Ajurin lämmön tuntematon osuus (MJ)'],['pumpElectricalMJ','Pumpun sähköenergia koko tarkastelujaksolla (MJ)'],['extraAuxElectricalMJ','CP128:n ulkopuoliset apulaitteet samalla jaksolla (MJ)']];
@@ -10725,4 +10653,71 @@ if(typeof document!=='undefined'){if(document.readyState==='loading')document.ad
   const shotChip59=document.createElement('span'),plantChip59=document.createElement('span');
   for(const chip of [shotChip59,plantChip59])chip.style.cssText='background:#0f2537cf;border:1px solid #37556e;border-radius:7px;padding:4px 7px;';
   shotChip59.textContent='⚡ Yksittäinen laukaus';plantChip59.textContent='♨ Lämpövoimalaitos / useat pulssit';
-  timeLayers59.append(shotChip59,plantChip59);caption.appendChild(timeLayers59)
+  timeLayers59.append(shotChip59,plantChip59);caption.appendChild(timeLayers59);
+  const hud=document.createElement('div');hud.id='astral-cycle38-controls';hud.innerHTML='<div id="astral-cycle38-progress"><i></i></div><div id="astral-cycle58-energy" aria-label="Energiansiirron vaiheet"></div><div id="astral-cycle38-buttons"><span id="astral-cycle38-number">1/8</span><button id="astral-cycle38-prev" type="button" title="Edellinen vaihe">◀</button><button id="astral-cycle38-play" type="button" title="Keskeytä tai jatka" aria-pressed="true">Ⅱ Tauko</button><button id="astral-cycle38-next" type="button" title="Seuraava vaihe">▶</button><button id="astral-cycle38-speed" type="button" title="Havainnollisen animaation nopeus">1×</button><button id="astral-cycle38-loop" type="button" aria-pressed="true">Silmukka ✓</button><button id="astral-cycle38-skip" class="astral-cycle38-skip" type="button" title="Ohita aloitus">Ohita</button></div>';overlay.appendChild(hud);
+  // CP60: persistent, dimensionless thermal-response illustration. NOT joules, seconds of plant operation, temperatures, efficiency or reactor readiness.
+  const thermalBox60=document.createElement('section');thermalBox60.id='astral-cycle60-thermal';thermalBox60.setAttribute('role','group');thermalBox60.setAttribute('aria-label','Usean pulssin lämpövasteen havainne');
+  thermalBox60.innerHTML='<div class="cycle60-head"><strong>♨ Lämpövaste · havainne</strong><span id="cycle60-shots">Pulssit 0</span><span id="cycle60-ready">Uusi laukaus: ei arvioitu</span></div><div class="cycle60-bars"><div><span>Kammio / vaippa</span><i><b id="cycle60-chamber"></b></i></div><div><span>Lämmönvaihdin</span><i><b id="cycle60-exchanger"></b></i></div><div><span>Sähkövaste</span><i><b id="cycle60-electric"></b></i></div></div><div id="cycle60-readouts">Laskimen ehdolliset arvot: Q_eff — · P_net —</div>';
+  hud.insertBefore(thermalBox60,$('astral-cycle38-buttons'));
+  // CP61: read-only separation of conditional solver SCREEN from real reactor readiness.
+  const topGate61=document.createElement('div');topGate61.id='cycle61-top-gate';topGate61.style.cssText='color:#fde68a;font:700 10px/1.4 system-ui;background:#422006b0;border:1px solid #92400e;border-radius:7px;padding:3px 6px;margin-top:4px';topGate61.textContent='Laukaisuvalmius EI VAHVISTETTU · f-seula arvioimatta';caption.appendChild(topGate61);
+  const technical61=document.createElement('section');technical61.id='astral-cycle61-technical';
+  technical61.setAttribute('role','group');technical61.setAttribute('aria-label','Tekninen laukaisuseula, vain luku');
+  technical61.style.cssText='border:1px solid #9a6d37;border-radius:9px;background:#1e2a32ed;padding:7px 9px;color:#e2e8f0;font:500 11px/1.5 system-ui;max-height:180px;overflow:auto;';
+  technical61.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center"><strong style="color:#fcd34d">Laukaisuvalmius: EI VAHVISTETTU</strong><span id="cycle61-rate">f-raja: arvioimatta</span></div><div id="cycle61-brief" style="font-size:10px;color:#cbd5e1">Animaation loppuminen ei hyväksy seuraavaa laukausta.</div><details id="cycle61-more" style="margin-top:5px"><summary style="cursor:pointer;color:#7dd3fc;font-weight:700">Seulan ehdot ja energiaketju (vain luku)</summary><div id="cycle61-details" style="font:500 10px/1.6 system-ui;white-space:pre-line;overflow-wrap:anywhere;margin-top:5px"></div><div style="font-size:10px;color:#fde68a">Fysiikan, clearingin, turvallisuuden ja seuraavan pelletin valmius vaatii erilliset mittaukset; pelkkä laskimen PASS_SCREEN ei ole hyväksyntä.</div></details>';
+  hud.insertBefore(technical61,$('astral-cycle38-buttons'));
+  const num61=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const fmt61=(v,n=2)=>num61(v)===null?'—':v.toFixed(n);
+  let technicalStatus61=Object.freeze({source:'NOT_AVAILABLE',screen:'NOT_EVALUATED',reactorReady:'NOT_VERIFIED',modelWrites:0});
+  function refreshTechnical61(){
+   let st=null,model=null;
+   try{if(window.IFE?.getState&&window.IFE?.getModel){st=window.IFE.getState();model=window.IFE.getModel();}}catch(_){model=null;}
+   const M=model?.M, f=num61(st?.f),fMax=num61(M?.f_max),clearMs=num61(M?.fmaxData?.assumedDebrisClearMs);
+   const wallTemp=num61(M?.T_first_wall_C),windowT=Array.isArray(M?.wall?.T_window)?M.wall.T_window:null;
+   const geometry=st?.chamberGeom||'UNKNOWN',screenKnown=f!==null&&fMax!==null&&Number.isFinite(fMax)&&fMax>=0&&typeof M?.rep_rate_ok==='boolean';
+   const screen=geometry==='torus'?'GEOMETRY_NOT_VERIFIED':!screenKnown?'NOT_EVALUATED':M.rep_rate_ok?'PASS_SCREEN_ONLY':'LIMIT_EXCEEDED';
+   technicalStatus61=Object.freeze({source:model?.basis||'NOT_AVAILABLE',screen,reactorReady:'NOT_VERIFIED',geometry,requestedHz:f,screenMaximumHz:fMax,assumedClearingMs:clearMs,firstWallInputC:wallTemp,wallWindowC:windowT?[...windowT]:null,firstWallScreenPass:typeof M?.wall_T_ok==='boolean'?M.wall_T_ok:null,modelWrites:0,physicalValidation:false});
+   $('cycle61-rate').textContent='f '+fmt61(f)+' / f_max '+fmt61(fMax)+' Hz · '+(screen==='PASS_SCREEN_ONLY'?'taajuusseula OK':screen==='LIMIT_EXCEEDED'?'taajuusraja YLITTYI':screen==='GEOMETRY_NOT_VERIFIED'?'torus: raja ei validoitu':'seula ei arvioitu');
+   topGate61.textContent='Laukaisuvalmius EI VAHVISTETTU · '+(screen==='PASS_SCREEN_ONLY'?'f-seula OK, ei hyväksyntä':screen==='LIMIT_EXCEEDED'?'f-raja ylitetty':screen==='GEOMETRY_NOT_VERIFIED'?'torus-seula varmistamatta':'seula puuttuu');
+   $('cycle61-brief').textContent='Clearing-oletus '+fmt61(clearMs,0)+' ms · seinäsyöte '+fmt61(wallTemp,0)+' °C · EI mitattu laukaisuvalmius';
+   const power=['E_L',fmt61(num61(M?.E_laser_MJ_per_shot),3)+' MJ/pulssi','E_fusion',fmt61(num61(M?.E_fusion_MJ_per_shot),3)+' MJ/pulssi','P_fusion',fmt61(num61(M?.P_fus_avg),3)+' MW','P_thermal',fmt61(num61(M?.P_th_avg),3)+' MW','P_gross',fmt61(num61(M?.P_gross_avg),3)+' MW','P_net',fmt61(num61(M?.P_net_avg),3)+' MW'];
+   const ledger=model?.thermal_neutron_ledger_screen;
+   const lines=[
+    'f_max: mallin ehdollinen raja (ajuri / ionit / kaasu / injektio), EI turvallinen käyttötaajuus',
+    'Clearing '+fmt61(clearMs,0)+' ms: arkkitehtuurin OLETUS, ei kammiomittaus',
+    'Ensiseinä '+fmt61(wallTemp,0)+' °C: syöte · materiaalin seulaikkuna '+(windowT?'['+windowT.join(', ')+'] °C':'—')+' · '+(M?.wall_T_ok===true?'PASS_SCREEN':M?.wall_T_ok===false?'NO_GO_SCREEN':'NOT_EVALUATED'),
+    'Q_eff '+fmt61(num61(M?.Q_eff),3)+' · kohderajan ehdollinen gain, ei laitoksen nettogain',
+    power[0]+' '+power[1]+' → '+power[2]+' '+power[3],
+    power[4]+' '+power[5]+' → '+power[6]+' '+power[7]+' → '+power[8]+' '+power[9]+' → '+power[10]+' '+power[11],
+    'Neutroni/vaippalämmön kirjanpito: '+String(ledger?.status||'NOT_AVAILABLE')+' · '+String(ledger?.physical_validation_status||'NOT_VALIDATED'),
+    'Clearing, seuraavan kohteen injektio, pulssien todelliset viiveet ja termiset transientit: EI VALIDOITU'
+   ];
+   $('cycle61-details').textContent=lines.join('\n');
+   $('cycle60-ready').textContent='Uusi laukaus: EI VAHVISTETTU';
+  }
+  // The snapshot is refreshed on the solver's existing state-changed event, NOT each animation frame.
+  window.addEventListener('ife-state-updated',refreshTechnical61);
+
+  const meter60={chamber:thermalBox60.querySelector('#cycle60-chamber'),exchanger:thermalBox60.querySelector('#cycle60-exchanger'),electric:thermalBox60.querySelector('#cycle60-electric')};
+  const thermal60={chamber:0,primary:0,exchanger:0,turbine:0,electric:0,pulses:0,visualTimeSec:0,pulseCycle:-1};
+  const approach60=(x,target,dt,tau)=>x+(target-x)*(1-Math.exp(-dt/tau));
+  function advanceThermal60(deltaMs){
+   const dt=clamp(Number(deltaMs)||0,0,500)/1000;
+   if(dt===0)return;
+   // Causal, bounded visual smoothing, deliberately NOT a physical or energy-conserving integrator.
+   thermal60.chamber=approach60(thermal60.chamber,0,dt,19);
+   thermal60.primary=approach60(thermal60.primary,thermal60.chamber*.86,dt,3.5);
+   thermal60.exchanger=approach60(thermal60.exchanger,thermal60.primary*.88,dt,5.2);
+   thermal60.turbine=approach60(thermal60.turbine,thermal60.exchanger*.85,dt,6.8);
+   thermal60.electric=approach60(thermal60.electric,thermal60.turbine*.80,dt,4.2);
+   thermal60.visualTimeSec+=dt;
+  }
+  function resetThermal60(){for(const k of ['chamber','primary','exchanger','turbine','electric','visualTimeSec','pulses'])thermal60[k]=0;thermal60.pulseCycle=-1;}
+  function pulseThermal60(){if(thermal60.pulseCycle===iteration)return;thermal60.pulseCycle=iteration;thermal60.pulses++;thermal60.chamber=clamp(thermal60.chamber+.56,0,1);}
+  const metric60=id=>{const v=$(id)?.textContent?.replace(/\s+/g,' ').trim();return v&&v!=='--'&&v!=='—'&&v!=='NaN'?v.slice(0,35):'—';};
+  function updateThermal60(){
+   for(const [k,name] of [['chamber','chamber'],['exchanger','exchanger'],['electric','electric']])meter60[k].style.width=(100*clamp(thermal60[name],0,1)).toFixed(1)+'%';
+   $('cycle60-shots').textContent='Pulssit '+thermal60.pulses;
+   $('cycle60-ready').textContent='Uusi laukaus: EI VAHVISTETTU';
+   const pnet=metric60('fr-pnet');
+   $('cycle60-readouts').textContent='Laskimen ehdolliset arvot: Q_eff '+metric60('fr-qeff')+' · P_net
