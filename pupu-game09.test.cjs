@@ -155,3 +155,5 @@ test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated
  assert.equal(game.isUsableSnakeParts(stale),false,'single green sphere must not be accepted as the snake');
  assert.equal(game.isUsableSnakeParts(full),true,'generated articulated snake must pass validation');
 });
+
+test('PUPU-30 skips local viewport updates when the original reactor renderer owns WebGL',()=>{assert.match(source,/if\(gl\)gl\.viewport\(0,0,canvas\.width,canvas\.height\)/);});
