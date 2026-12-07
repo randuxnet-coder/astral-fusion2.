@@ -103,3 +103,11 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Korjaus tehty: 21 manifestimerkintää (20 uutta pelin/lähdemoduulien assettia ja päivitetty Liitutaulun HTML) laskettiin uudelleen raakasisällöstä oikeilla UTF-8-tavukooilla.
 - Lisäksi Liitutaulun HTML:ään lisättiin lohikäärmeen vienti- ja yhteisten pupu/kettu-hahmojen latausmoduulit, joita buildin integraatiotesti edellyttää.
 - Epäonnistunutta previewta ei käytetä julkaisuun. Seuraava preview tehdään korjatusta commitista.
+
+
+### Reaktorin yhteisen WebGL-renderöijän lähde
+
+- Buildin lisävalidointi paljasti, että Astral Chase -pelin integrointiin tarvittava `AstralSharedAnimationSceneV1` ei vielä sisältynyt `main)-haaran Reaktorin lähdepakettiin.
+- Siirsin yhteisen renderöijän kanssa validoidun Reaktorin kuusi lähdechunkia ja niitä vastaavan `reactor-source/manifest.json`-tiedoston samasta lähdehaarasta kuin nykyinen lohikäärme-/hahmointegraatio.
+- Näin pelin iframe voi käyttää Reaktorin alkuperäistä WebGL-kontekstia; rinnakkaista toista renderöijää ei tehdä oletukseksi.
+- Seuraava preview testaa nyt myös tämän Reaktori–Astral Chase -rajapinnan. Tuotanto pysyy koskemattomana.
