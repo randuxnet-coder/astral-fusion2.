@@ -95,3 +95,11 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - `board-source/asset-manifest.json` päivitettiin 20 uudella lähdeassetilla.
 - **Tila:** lähdekoodi ja build-integraatio ovat PR:ssä; Vercel-previewn build-tulos ja selaintestaus odottavat. PR ei ole yhdistetty eikä tuotantoa ole muutettu.
 - Erillinen `astral-chase-preview`-Vercel-projekti säilytetään palautus-/vertailupisteenä. Sen deploymentin Git-lähdettä ei ole Vercelin metatiedoista voitu todentaa, joten sitä ei poisteta eikä sen aliaksia muuteta ennen yhteisen previewn hyväksyntää.
+
+
+### Buildin ensimmäinen palautesykli
+
+- Ensimmäinen yhteisen projektin preview-build `dpl_GYUewY2cLceYNuS6ZgkaPzzPGsBr` pysähtyi `board-source/verify.cjs`-tarkistukseen: uudet manifestirivit käyttivät Git-blob-SHA:ta, vaikka projektin tarkistin odottaa tiedoston raakasisällön SHA-1:tä.
+- Korjaus tehty: 21 manifestimerkintää (20 uutta pelin/lähdemoduulien assettia ja päivitetty Liitutaulun HTML) laskettiin uudelleen raakasisällöstä oikeilla UTF-8-tavukooilla.
+- Lisäksi Liitutaulun HTML:ään lisättiin lohikäärmeen vienti- ja yhteisten pupu/kettu-hahmojen latausmoduulit, joita buildin integraatiotesti edellyttää.
+- Epäonnistunutta previewta ei käytetä julkaisuun. Seuraava preview tehdään korjatusta commitista.
