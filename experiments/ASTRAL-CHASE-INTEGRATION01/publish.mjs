@@ -1,0 +1,78 @@
+// PUPU-INTEGRATION01 — narrow build integration; this script never deploys.
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+const source='board-source/board/',out='dist/';
+const modules=['liitutaulu/pupu-skeleton01.js','liitutaulu/pupu-rig02.js','liitutaulu/pupu-body03.js','liitutaulu/pupu-animation01.js','liitutaulu/pupu-animation22.js','liitutaulu/pupu-underground23.js','liitutaulu/pupu-material04.js','liitutaulu/pupu-skin05.js','liitutaulu/pupu-skin06.js','liitutaulu/pupu-texture07.js','liitutaulu/d16zr-rabbit-character.js','liitutaulu/d16zs-fox-character.js','liitutaulu/d17sa-snake-character.js','liitutaulu/d17tb-character-textures.js','liitutaulu/d17tc-character-handoff.js','liitutaulu/dragon-joints.js','liitutaulu/dragon-character-export.js'];
+const game=['pupupeli/index.html','pupupeli/game.css','pupupeli/game.js'];
+const shared=['games/astral-chase/shared-character-bridge.mjs','games/astral-chase/rabbit-character.mjs','games/astral-chase/rabbit-rig.mjs','games/astral-chase/fox-character.mjs','games/astral-chase/fox-rig.mjs','games/astral-chase/snake-character.mjs','games/astral-chase/snake-rig.mjs','games/astral-chase/cave-encounter.mjs','games/astral-chase/actor-simulation.mjs','games/astral-chase/dragon-character-package.mjs','games/astral-chase/dragon-mesh-renderer.mjs','games/astral-chase/dragon-renderer-bridge.mjs','games/astral-chase/shared-character-contract.mjs','games/astral-chase/shared-object-catalog.mjs','games/astral-chase/shared-object-registry.mjs','games/astral-chase/pupu-shared-mesh-candidate.mjs','games/astral-chase/pupu-shared-mesh-runtime.mjs','games/astral-chase/fox-gallery-audit.mjs','games/astral-chase/fox-gallery-mesh.mjs','games/astral-chase/fox-shared-character-adapter.mjs','games/astral-chase/fox-procedural-animation.mjs','games/astral-chase/shared-character-animation-runtime.mjs','games/astral-chase/shared-character-animation-bridge.mjs','games/astral-chase/pupu-shared-animation-adapter.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.mjs','games/astral-chase/snake-shared-animation-adapter.mjs'];
+const staticAssets=['games/astral-chase/dragon-default-packet.gz.b64'];
+for(const rel of [...modules,...game]){const from=path.join(source,rel),to=path.join(out,rel.startsWith('pupupeli/')?'astral-chase/'+rel.slice('pupupeli/'.length):rel);assert.ok(fs.existsSync(from),'Missing PUPU source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
+for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing shared character source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
+for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing static character asset: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);assert.ok(fs.statSync(to).size>1000,'Static character asset is empty: '+rel);}
+
+// Public-facing name and URL are Astral Chase; legacy folder names remain internal only.
+const publicHtmlPath=path.join(out,'astral-chase/index.html');
+let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replaceAll('Pupupeli','Astral Chase');
+fs.writeFileSync(publicHtmlPath,publicHtml);
+const publicGamePath=path.join(out,'astral-chase/game.js');
+fs.writeFileSync(publicGamePath,fs.readFileSync(publicGamePath,'utf8').replaceAll('Pupupeli','Astral Chase'));
+
+for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
+const animationTests=['pupu-animation01.test.cjs','pupu-game09.test.cjs','games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/dragon-renderer-bridge.test.mjs','games/astral-chase/pupupeli-dragon-default.test.mjs'];
+execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
+const reactorManifest=JSON.parse(fs.readFileSync('reactor-source/manifest.json','utf8'));
+const reactorParts=reactorManifest.chunks.map(chunk=>{
+ const data=fs.readFileSync(path.join('reactor-source',chunk.file));
+ const blobHash=crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+data.length+'\0'),data])).digest('hex');
+ assert.equal(blobHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
+ assert.equal(data.length,chunk.size,'Reactor source chunk size mismatch: '+chunk.file);
+ return data;
+});
+const reactorSource=Buffer.concat(reactorParts);
+assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
+assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
+const reactorHtml=reactorSource.toString('utf8');
+const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
+assert.ok(reactorScript,'Original reactor renderer script missing');
+const reactorCheck='dist/qa-reactor-renderer-check.js';
+fs.writeFileSync(reactorCheck,reactorScript[1]);
+execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
+fs.unlinkSync(reactorCheck);
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
+
+const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
+for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
+const previewHtml=fs.readFileSync(path.join(source,'pupupeli/pupu-candidate-preview.html'),'utf8');
+const previewModule=previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
+assert.ok(previewModule,'Pupu candidate preview module missing');
+execFileSync(process.execPath,['--check','--input-type=module'],{input:previewModule[1],stdio:'pipe'});
+assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
+const gameHtml=fs.readFileSync(path.join(out,'astral-chase/index.html'),'utf8');
+const gameJs=fs.readFileSync(path.join(out,'astral-chase/game.js'),'utf8');
+assert.ok(gameHtml.includes('data-character="dragon"'),'Pupupeli dragon selector missing');
+assert.ok(gameJs.includes('/games/astral-chase/dragon-default-packet.gz.b64'),'Built-in native dragon default packet loader missing');
+assert.ok(fs.existsSync(path.join(out,'games/astral-chase/dragon-default-packet.gz.b64')),'Built-in native dragon packet missing from preview output');
+assert.ok(gameJs.includes('uploadPupuRuntimeMeshes')&&gameJs.includes('updatePupuRuntimeMeshes'),'Pupupeli live shared Pupu mesh runtime missing');
+assert.ok(gameJs.includes('/games/astral-chase/shared-character-animation-bridge.mjs'),'Pupupeli shared animation bridge missing');
+assert.ok(gameJs.includes('/games/astral-chase/pupu-shared-animation-adapter.mjs'),'Pupu shared animation adapter missing');
+assert.ok(gameJs.includes('/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'),'Pupupeli reactor coordinate map missing');
+assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mjs')&&gameJs.includes("characterId:'astral-snake'"),'Snake shared animation runtime integration missing');
+assert.ok(gameJs.includes('reactorRendererConnected=await waitForOriginalRenderer()')&&gameJs.includes('const gl=reactorRendererConnected?null:canvas.getContext(\'webgl\''),'Pupupeli must wait for the original renderer before creating a fallback WebGL context');
+assert.ok(!gameJs.includes('WEBGL_lose_context'),'Pupupeli must not create and later discard a parallel WebGL context');
+assert.ok(gameHtml.includes('data-astral-reactor-renderer')&&gameHtml.includes('/reaktori/?astralEmbedded=PUPUPELI'),'Original reactor renderer iframe host missing');
+for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','dragon-renderer-bridge.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
+const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false;
+if(qaOnly){
+ assert.ok(fs.existsSync(home),'QA landing page missing');
+}else{
+ let html=fs.readFileSync(home,'utf8');const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
+ const card='<a class="card" href="/astral-chase/"><span class="card-icon" aria-hidden="true">🐉</span><h3>Astral Chase</h3><p class="desc">Ohjaa Astralin 3D-hahmoja yhteisessä pelimaailmassa.</p><span class="cta">Avaa Astral Chase</span></a>';
+ if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
+ html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
+ fs.writeFileSync(home,html);assert.equal(html.split(marker).length,2);assert.ok(html.includes('href="/astral-chase/"'));homeCard=true;
+}
+assert.ok(fs.existsSync('dist/astral-chase/index.html'));
+console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:4,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,qaOnly,deployment:false}));
