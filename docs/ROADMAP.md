@@ -22,6 +22,9 @@ Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-
 | Erillinen Astral Chase -Vercel-projekti | `astral-chase-preview` — `prj_DpihYgMUZrX7b9W3zcdLkfjKmpBj`; sillä on oma READY tuotantodeployment `dpl_5GtsoCwk6973PfuhJTpyn7Kqie84` ja SSO-suojaus |
 | Projektien yhdistäminen | EI VALMIS. Erillinen `astral-chase-preview` on yhä olemassa; sen sisältöä ja reititystä ei ole osoitettu kokonaisuudessaan siirretyksi ensisijaiseen projektiin. |
 
+
+
+Lähdekoodikartoitus 7.12.2026: GitHub-repossa on Astral Chase -pelin `games/astral-chase/core.mjs`, `levels.mjs` ja `prototype.html` haaroissa `experiments/astral-chase-core01` ja `experiments/astral-chase-3d01`. Tarkistetut SHA:t ovat vastaavasti `d840cbbd7e4e950e43a1c5bfbff9b9c894adf9c1`, `3483b20ba5042bc0a0e2eca904aa81acfec52861` ja `5cf925048cd1c93222226b4432f9833f81534024`; samat tiedostot ovat samoilla SHA-tarkistussummilla molemmissa haaroissa. Erillisen Vercel-deploymentin lähdetiedostopuuta ei saatu Vercelin tiedostopuu-rajapinnasta (404 / file tree not found), joten sen täsmällistä sisältöä ei voi vielä verrata suoraan. Ennen siirtoa on hankittava tai vahvistettava erillisen projektin lähdepaketti sekä Git-kytkentä.
 Tärkeä reitityshavainto: `main)-haaran `vercel.json` ei tällä hetkellä sisällä Astral Chase / Pupupeli -reittiä. `release/astral-chase-public-name01` sisältää teknisen `/pupupeli/`-reitin, mutta se ei ole tuotantoon yhdistetty julkaisu. Siksi erillisen pelin preview tai READY-tila ei todista, että peli olisi Astralin yhteisellä aloitussivulla.
 
 ## 3. GitHub-työn tämänhetkinen tila
