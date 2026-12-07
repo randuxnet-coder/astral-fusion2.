@@ -29,8 +29,8 @@ execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
 const reactorManifest=JSON.parse(fs.readFileSync('reactor-source/manifest.json','utf8'));
 const reactorParts=reactorManifest.chunks.map(chunk=>{
  const data=fs.readFileSync(path.join('reactor-source',chunk.file));
- const blobHash=crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+data.length+'\0'),data])).digest('hex');
- assert.equal(blobHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
+ const rawHash=crypto.createHash('sha1').update(data).digest('hex');
+ assert.equal(rawHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
  assert.equal(data.length,chunk.size,'Reactor source chunk size mismatch: '+chunk.file);
  return data;
 });
