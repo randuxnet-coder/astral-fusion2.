@@ -172,3 +172,14 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Preview: https://astral-fusion2-alfa-m1f4c685b-randuxnet-4977.vercel.app/astral-chase/
 - Tämä on lähdekoodin, geometria-/animaatiotestien ja preview-buildin hyväksyntä, ei visuaalinen selain- tai laitehyväksyntä. Selaimen visuaalinen tarkistus ja Android/Galaxy A16 -testi ovat edelleen avoinna.
 - **Tuotantoa ei muutettu:** tuotantoalias ja erilliset tuotantoreitit säilyvät ennallaan. PR #39 pysyy avoimena, kunnes selain- ja laitetestit on hyväksytty.
+
+
+### Astral Chase — käynnistysvirheen juurisyy ja korjaus — 8.12.2026
+
+- Käyttäjän ilmoittama käynnistyskaatuminen käsitellään julkaisun estävänä. Aiempi 86/86-testitulos ei ollut selaimen käynnistystesti.
+- Toistettu previewn selaimessa Playwright/Chromiumilla. Pelin HTML, kaikki kymmenen Pupun riippuvuusmoduulia sekä yhteisen animaation/ketun moduulit latautuvat HTTP 200; pelisivulla ei ollut JS pageerror-virheitä tässä testissä.
+- Todellinen integraatiovirhe löytyi piilotetusta Reaktori-iframe:sta: `/reaktori/` palautti vanhan CP241G126-sivun, jossa `AstralCutawayV1` ja WebGL olivat valmiina, mutta `AstralSharedAnimationSceneV1` puuttui. Peli odotti tätä API:a 8 sekuntia ja siirtyi sitten omaan canvas-WebGL-renderöintiin, vaikka iframe:n oma WebGL-konteksti jäi käyntiin. Tämä aiheuttaa tarpeettoman rinnakkaisen WebGL-kuorman ja on uskottava mobiilin käynnistyskaatumisen syy.
+- Build-skripti `experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs` validoi kuudesta SHA/size-tarkistetusta lähdechunkista kootun uuden Reaktori-overlayn, mutta ei aiemmin kopioinut sitä `dist/reaktori/index.html`-tiedostoon. Siksi preview julkaisi vanhan Reaktorin vaikka integraatiotesti tarkisti uuden lähdekoodin.
+- Korjaus commitissa `dec8c7047f7142894a0e9a5071d1a91f621631ee`: julkaise täsmälleen validoitu `reactorHtml` Reaktorin dist-sivuksi ja tarkista julkaistusta tiedostosta samat neljä integraatiomerkkiä. Tämä estää testejä hyväksymästä pelkkää lähde-overlayta, jota käyttäjä ei oikeasti saa.
+- Korjaus on integraatiohaarassa; uusi preview-build ja selaimen iframe-API:n käynnistystarkistus odottavat. Tuotantoa tai tuotantoaliaksia ei muuteta. PR #39 pysyy avoinna.
+- Avoin hyväksyntä: uuden previewn on ladattava `AstralSharedAnimationSceneV1`, raportoitava `contextReady=true` ja `glReady=true`, pelin on valittava Reaktorin renderöijä ilman toista WebGL-kontekstia; tämän jälkeen Android/Galaxy A16 -testi.
