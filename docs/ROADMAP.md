@@ -131,3 +131,14 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Siksi muuttuva tick/clipId ei yksin todista siipien, raajojen tai hännän liikettä. Lohikäärmeen 3D-meshin ja renderer-yhteyden build-tuki on olemassa, mutta nivelletty lentoanimaatio on edelleen OPEN.
 - Seuraava tekninen työ: deterministinen lohikäärmeen pose-evaluator 32 nivelelle; siipikalvojen wingAttachments- ja hännän tailSeam-yhteyksien säilytys; 71 osan deformointi ja yhteiseen renderer-frameen julkaisu; testit, jotka todistavat nivelasentojen ja verteksien muuttuvan ajan mukana sekä osamäärän, materiaalien ja geometrian pysyvän validina.
 - Tämä löydös on kirjattu PR #39 keskusteluun. Se on korjattava ennen kuin lohikäärmeen animaatiotila voidaan hyväksyä. Tuotanto pysyy koskemattomana.
+
+
+### Lohikäärmeen nivelanimaatio ja uusi build-kierros — 8.12.2026
+
+- Lisätty `games/astral-chase/dragon-animation-runtime.mjs`: deterministinen nivelhierarkian arviointi ja alkuperäisen kolmioverkon vertex-deformaatio liike-/idle-tilassa. Geometriaa ei korvata ellipsoideilla.
+- Pelin 30 Hz yhteiseen renderöintiin kytkettiin animaatioruntime; renderöintisilta välittää nyt myös laskettujen nivelten pose-tiedot.
+- Lisätty animaation geometria- ja determinismitestit. Testit on kytketty sekä Astral Chase -integraation build-tarkistukseen että `test:astral-chase`-komentoon.
+- Päivitetty `board-source/asset-manifest.json` vastaamaan muuttuneen `pupupeli/game.js`-tiedoston raakasisällön SHA-1:tä ja UTF-8-kokoa. SHA-1-laskenta tarkistettiin vanhan lähdeversion tunnettua tarkistussummaa vasten ennen manifestin päivitystä.
+- Ensimmäinen uusi Vercel-build pysähtyi lähdemanifestin vanhaan SHA-1-tietueeseen; syy korjattiin. Toinen build-kierros on käynnistetty commitista `1ef81133035fc3b008e1ef85254e8873fae63011`, deployment `dpl_3HTyZSVyq8VUzhjN9gru9hxfWtRz`. Sen testitulosta ei ole vielä vahvistettu.
+- **Avoimet hyväksyntätestit:** 71 osan todellinen nivel-/siipigeometrian liike, siipikalvojen kiinnitysten ja hännän saumojen käyttäytyminen, visuaalinen selain-QA ja Galaxy A16 -kosketus/WebGL-QA.
+- Tuotantoaliasia ei muutettu. PR #39 pysyy avoimena; aiempi READY-preview ei sisällä tätä uutta animaatiototeutusta.
