@@ -92,8 +92,8 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
  const a=load(),fox=a.characterCapabilities('fox'),rabbit=a.characterCapabilities('rabbit'),snake=a.characterCapabilities('snake');
  assert.deepEqual(JSON.parse(JSON.stringify(fox)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
  assert.deepEqual(JSON.parse(JSON.stringify(rabbit)),{movement:true,jump:true,camera:true,burrows:true,carrots:true});
- assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,flight:true,camera:true,burrows:false,carrots:false});
- const dragon=a.characterCapabilities('dragon');assert.deepEqual(JSON.parse(JSON.stringify(dragon)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
+ const dragon=a.characterCapabilities('dragon');assert.deepEqual(JSON.parse(JSON.stringify(dragon)),{movement:true,jump:false,flight:true,camera:true,burrows:false,carrots:false});
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
@@ -105,7 +105,7 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
 test('PUPU-24 fox cannot be transported through rabbit burrow entrances or collect carrots',()=>{
  assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.burrows&&!st\.underground/);
  assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.carrots\)for\(const c of carrots\)/);
- assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
+ assert.match(source,/if\(st\.underground&&caps\.burrows\)leaveBurrow\(\)/);
 });
 
 test('PUPU-24 hides rabbit-only carrot progress while fox or snake is selected and gives clear character guidance',()=>{
