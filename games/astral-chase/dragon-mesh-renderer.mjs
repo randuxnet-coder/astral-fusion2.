@@ -16,7 +16,7 @@ export function buildDragonMeshData(part) {
       !Array.isArray(faces) || !faces.length) {
     return { ok:false, errors:["mesh-source-invalid"], vertices:new Float32Array(), indices:new Uint16Array(), triangles:0 };
   }
-  const vertices = [], indices = [];
+  const vertices = [], indices = [], sourcePointIndices = [];
   for (const face of faces) {
     if (!Array.isArray(face) || face.length < 3 ||
         face.some(index=>!Number.isInteger(index)||index<0||index>=points.length)) {
@@ -26,15 +26,17 @@ export function buildDragonMeshData(part) {
       const triangle = [points[face[0]],points[face[corner]],points[face[corner+1]]];
       const normal = normalize(cross(sub(triangle[1],triangle[0]),sub(triangle[2],triangle[0])));
       if (!normal) continue;
-      for (const point of triangle) {
+      for (const pointIndex of [face[0],face[corner],face[corner+1]]) {
+        const point = points[pointIndex];
         vertices.push(point[0],point[1],point[2],normal[0],normal[1],normal[2]);
         indices.push(indices.length);
+        sourcePointIndices.push(pointIndex);
       }
     }
   }
   if (!indices.length) return { ok:false, errors:["mesh-has-no-valid-triangles"], vertices:new Float32Array(), indices:new Uint16Array(), triangles:0 };
   if (indices.length > 65535) return { ok:false, errors:["mesh-index-limit"], vertices:new Float32Array(), indices:new Uint16Array(), triangles:0 };
-  return { ok:true, errors:[], vertices:new Float32Array(vertices), indices:new Uint16Array(indices), triangles:indices.length/3 };
+  return { ok:true, errors:[], vertices:new Float32Array(vertices), indices:new Uint16Array(indices), sourcePointIndices, triangles:indices.length/3 };
 }
 
 export function createDragonMeshBuffers(gl, part) {
