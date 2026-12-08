@@ -1,16 +1,20 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 8.12.2026 (Chase-integraation build- ja QA-päivitys)
+Päivitetty: 8.12.2026 (Chase-preview READY, 53/53 build ja reittitarkistus)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-/haaratietoihin ja Vercelin projektien sekä deploymentien tarkistukseen. READY tarkoittaa Vercelin rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
 
 ## 0. Varmennettu nykytila 8.12.2026
 
 ### Yhteinen Astral-projekti ja Astral Chase
-- Yhteisen projektin Chase-preview on READY: deployment `dpl_5yeQTF6a7u3aRicMUiBfA9xvR3CB`, haara `integration/astral-chase-single-project01`, commit `544092883f413b7ec5678b810a56feb563099f8e`.
-- Previewn build-loki: BUILD01 53/53, Astral Chase -testit 86/86, `ASTRAL-CHASE-INTEGRATION01 PASS`. Tämä osoittaa buildin ja automaattitestit, ei koko visuaalista tai laitetason hyväksyntää.
+- Uusin yhteisen Astral-projektin Chase-preview on READY: deployment `dpl_GdLnHV5vU9mpK3sP38kBF2xEjChL`, URL `https://astral-fusion2-alfa-7ihc62ypv-randuxnet-4977.vercel.app`, haara `integration/astral-chase-single-project01`, commit `64425bb42d5118c78a47ec8df21f2350b8d2b46b`.
+- GitHub Actions run `48154033809` on PASS. Vercelin preview-loki vahvistaa yhden `npm run build` -ajon, yhden `BUILD01 PASS 53/53 stages` -tuloksen, Chase-testit 86/86 (0 epäonnistumista) ja `ASTRAL-CHASE-INTEGRATION01 PASS`. Tämä osoittaa buildin ja automaattitestit, ei koko visuaalista tai laitetason hyväksyntää.
 - Aiemmasta korjaus-previewsta on Playwright/Chromium-smoke-tulos: Reaktorin yhteinen renderer valmis, `extraCanvasCount=0`, `extraCameraCount=0`, `error=null`, 76 hahmo-osaa renderöinnissä. Tämä smoke ei ole fyysisen Android-laitteen testi eikä sitä pidä siirtää automaattisesti uusimman SHA:n hyväksynnäksi.
 - Fyysinen Android / Samsung Galaxy A16 -kosketus-, WebGL- ja suorituskykytesti sekä nykyisen previewn visuaalinen hyväksyntä ovat edelleen AVOINNA.
+- Uuden previewn HTTP-tarkistus palautti 200 reiteille /, /reaktori/, /liitutaulu/, /observatorio/, /astral-chase/ ja /tarot/. Chasen game.js, lohikäärmeen animaatiomoduuli, ketun malli ja käärmeen animaatiosilta palauttivat myös 200.
+- Chase-animaation lähdetestien avoimet rajaukset on säilytettävä näkyvissä: ratsastajan istuma-asento ja tapahtumajaksoanimaatio puuttuvat, maastokävely-/laskeutumis- ja yksittäisten jalkojen IK-ominaisuuksissa on keskeneräisiä kohtia. Kaikki 86 automaattitestiä läpäisivät, mutta tämä ei tarkoita kaikkien suunniteltujen liikkeiden olevan valmiita.
+- Aiempi selain-smoke (784deb1, deployment dpl_2ZwuqwRoui81y3h6y8u8iNhU3fdc) vahvisti yhteisen Reaktori-renderöijän käynnistyksen vain kyseisellä vanhemmalla SHA:lla. Sitä ei pidä tulkita uuden 64425bb-previewn visuaaliseksi hyväksynnäksi.
+- Uusi preview ja aiempi tuotanto on tarkistettu erikseen: tuotanto on yhä READY deploymentissa dpl_ECXjrM5uZ5mqoLyWustv7ijbeezC, commit 97be302741dcdbcefaa74bd5d4e511985ad39209. Tuotantoaliasia ei muutettu.
 - PR #39 pysyy avoimena. Tuotanto on edelleen aiemmassa deploymentissa; tuotantoaliasia tai Vercel-projektiasetuksia ei muuteta tässä työssä.
 
 ### Build-ketju ja julkaisukoko
@@ -28,7 +32,7 @@ Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-
 - Reaktorin alkuperäinen WebGL-renderöijä on yhteisen 3D-esityksen auktoriteetti. Pelin logiikka voi pysyä omana moduulina, mutta rinnakkaista vanhaa pelirenderöijää ei hyväksytä lopulliseksi integraatioksi.
 - Vercelissä ei tehdä tuotantoaliasin vaihtoa, tuotantojulkaisua eikä erillisen projektin poistoa tämän tiekartan päivityksen perusteella.
 
-## 2. Vercel-tilanne 7.12.2026
+## 2. Vercel-tilanne 7.12.2026 (historiallinen lähtötilanne)
 
 | Kohde | Varmennettu tila |
 |---|---|
