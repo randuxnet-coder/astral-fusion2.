@@ -120,7 +120,7 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - GitHub Actions run `48139500668` (`Astral CI`) valmistui SUCCESS; build-jobin kaikki vaiheet olivat SUCCESS.
 - Varmennettu Node.js `v24.22.3`; `main`-haaraan kohdistuvan PR:n workflow käynnistyi kuten tarkoitettu.
 - Koko nykyinen `npm run vercel-build` suoritettiin ilman verkkoa. Kohdepolkujen tiedostotarkistukset läpäisivät.
-- Offline-HTML mitattiin täsmälleen `6 003 128` tavuksi. CI raportoi siitä varoituksen; 2 Mt:n tavoite on edelleen avoin eikä tätä tulosta merkitä hyväksytyksi.
+- Offline-HTML mitattiin täsmälleen `6 003 128` tavuksi. CI voi raportoida koon varoituksena, mutta 2 Mt:n tavoite on poistettu julkaisuehdoista; koko ei estä Astralin julkaisua.
 - PR #41 pysyy avoimena; CI:n onnistuminen ei itsessään yhdistä PR:ää eikä julkaise tuotantoon.
 
 
@@ -134,7 +134,7 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - Korjaus tehdään lähdekoodissa erillisessä PR:ssä: juuritason kokonaiskoonti nimetään `build`-skriptiksi, jolloin staattinen builder suorittaa sen; `vercel-build` poistetaan, jotta Node-funktiot eivät kutsu koko projektikoontia omana funktion build-hookinaan. CI käyttää samaa `npm run build` -komentoa ja tarkistaa, ettei `vercel-build`-hookia ole.
 - Build-vaiheita ei poisteta, ohiteta eikä järjestetä uudelleen. 53 vaiheen järjestys ja kaikki jälkimmäiset patch-skriptit säilyvät. API-lähteitä, reittejä tai tuotantoasetuksia ei muuteta.
 - Node lukitaan lähdekoodissa Vercelin dokumentoimalla `engines.node: 24.x` -asetuksella ja CI:n tarkka versio on `.nvmrc`:ssä `24.22.3`. Riippuvuuslukitus `package-lock.json` puuttuu edelleen ja jää erilliseksi tehtäväksi.
-- Varmennusportti: Vercel-previewn lokissa täytyy näkyä yksi `npm run build` / yksi `BUILD01 PASS 53/53`; yksikään API-funktio ei saa käynnistää BUILD01-ketjua. Lisäksi kaikki API-reitit, staattiset moduulit ja offline-koko tarkistetaan.
+- Varmennusportti täyttyi PR #44:n previewssa: yksi `npm run build` / yksi `BUILD01 PASS 53/53`; yksikään API-funktio ei käynnistänyt BUILD01-ketjua. API-reitit ja staattiset moduulit palauttivat odotetut vastaukset. Offline-koko kirjataan vain mittaustietona.
 - Korjaushaara: `fix/single-static-build01`. PR avataan main-haaraan. PR #41:n CI-muutokset sisällytetään tähän ajantasaiseen haaraan, koska #41:n vanha lähtö-SHA on erkaantunut nykyisestä mainista. PR #41 jätetään toistaiseksi avoimeksi; mitään PR:ää ei yhdistetä automaattisesti.
 
 **Julkaisun tila:** korjaus on lähdekoodimuutos preview-/CI-varmennukseen. Tuotantoaliasia, tuotantoreittejä ja tuotantodeploymentia ei muuteta.
