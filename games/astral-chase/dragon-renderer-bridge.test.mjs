@@ -39,11 +39,13 @@ test("dragon shared mesh fails closed for invalid native geometry", () => {
   assert.ok(result.errors.some(error => error.includes("mesh-has-no-valid-triangles")));
 });
 
-test("Pupupeli publishes the dragon through the original renderer and guards non-dragon actors", async () => {
+test("Astral Chase renders the animated native dragon through its local WebGL canvas", async () => {
   const game = await readFile(new URL("../../board-source/board/pupupeli/game.js", import.meta.url), "utf8");
-  assert.match(game, /animateDragonSharedMesh\(dragonSharedMesh,dragonCharacter,dragonClip,dragonTick\)/);
-  assert.match(game, /createDragonSharedFrame\(animatedDragonMesh,dragonRoot,dragonTick,dragonClip\)/);
-  assert.match(game, /publishSharedAnimationFrame\(window,frame\)/);
-  assert.match(game, /scene\.clear\('astral-dragon'\)/);
-  assert.match(game, /if\(controlled\)\{controlled\.x=st\.x/);
+  const html = await readFile(new URL("../../board-source/board/pupupeli/index.html", import.meta.url), "utf8");
+  assert.ok(game.includes("animateDragonSharedMesh(dragonSharedMesh,dragonCharacter,dragonClip,dragonTick)"));
+  assert.ok(game.includes("const gl=canvas.getContext('webgl'"));
+  assert.ok(game.includes("if(!reactorRendererConnected){if(selectedCharacter==='dragon')"));
+  assert.ok(!game.includes('waitForOriginalRenderer'));
+  assert.ok(!html.includes('astral-reactor-renderer'));
+  assert.ok(!html.includes('<iframe'));
 });
