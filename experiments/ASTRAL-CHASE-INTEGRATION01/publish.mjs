@@ -39,14 +39,17 @@ const reactorSource=Buffer.concat(reactorParts);
 assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
 assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
 let reactorHtml=reactorSource.toString('utf8');
-// Astral Chase needs the original WebGL context, not the Reaktor chamber scene.
-// In embedded mode, keep the same camera/shader/context and draw only the shared
-// character frames. This avoids exposing the reactor chamber or its overlays.
+// Astral Chase needs the original WebGL context, not the Reaktor chamber scene or controls.
+// In embedded mode, hide every Reaktor DOM control (including controls injected later)
+// while keeping the original canvas visible; the shared renderer draws only game characters.
 const renderOnlyAnchor='gl.uniform3fv(locations.eye,new Float32Array(c.eye));const cycleOpening=';
-const renderOnlyPatch='gl.uniform3fv(locations.eye,new Float32Array(c.eye));if(astralEmbeddedMode){gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);drawSharedAnimationFrames();return;}const cycleOpening=';
+const renderOnlyPatch='gl.uniform3fv(locations.eye,new Float32Array(c.eye));if(astralEmbeddedMode){document.body.classList.add(\'astral-game-embed\');if(!document.getElementById(\'astral-game-embed-style\')){const style=document.createElement(\'style\');style.id=\'astral-game-embed-style\';style.textContent=\'body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}\';document.head.appendChild(style);}gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);drawSharedAnimationFrames();return;}const cycleOpening=';
 assert.equal(reactorHtml.split(renderOnlyAnchor).length,2,'Embedded render-only insertion point must occur exactly once');
 reactorHtml=reactorHtml.replace(renderOnlyAnchor,renderOnlyPatch);
-assert.ok(reactorHtml.includes('if(astralEmbeddedMode){gl.clearColor(0.008,0.025,0.055,1)'),'Embedded render-only branch missing');
+assert.ok(reactorHtml.includes("document.body.classList.add('astral-game-embed')"),'Embedded game-only DOM isolation missing');
+assert.ok(reactorHtml.includes('body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}'),'Reactor controls are not hidden in embedded game mode');
+assert.ok(reactorHtml.includes('body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}'),'Shared WebGL canvas is not retained in embedded game mode');
+assert.ok(reactorHtml.includes('if(astralEmbeddedMode){document.body.classList.add(\\'astral-game-embed\\')'),'Embedded render-only branch missing');
 const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
 assert.ok(reactorScript,'Original reactor renderer script missing');
 const reactorCheck='dist/qa-reactor-renderer-check.js';
