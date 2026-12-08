@@ -111,3 +111,15 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Siirsin yhteisen renderöijän kanssa validoidun Reaktorin kuusi lähdechunkia ja niitä vastaavan `reactor-source/manifest.json`-tiedoston samasta lähdehaarasta kuin nykyinen lohikäärme-/hahmointegraatio.
 - Näin pelin iframe voi käyttää Reaktorin alkuperäistä WebGL-kontekstia; rinnakkaista toista renderöijää ei tehdä oletukseksi.
 - Seuraava preview testaa nyt myös tämän Reaktori–Astral Chase -rajapinnan. Tuotanto pysyy koskemattomana.
+
+
+### Previewn toinen palautesykli ja animaatiotilan eteneminen — 8.12.2026
+
+- Yhteisen projektin Vercel-preview on valmistunut tilaan **READY**: deployment dpl_7Q8T3TTa7JWwvWN6KHxchwNJzJZ1.
+- Preview-URL: https://astral-fusion2-alfa-r53yi0vy9-randuxnet-4977.vercel.app
+- Deploymentin lähdehaara: integration/astral-chase-single-project01; commit: 97be302741dcdbcefaa74bd5d4e511985ad39209; commit-viesti: use validated shared-renderer overlay as Astral Chase reactor host.
+- Tämä vahvistaa yhteisen projektin buildin valmistumisen, ei vielä selainkäytön, reittien, hahmojen tai mobiilin hyväksyntää. Julkista reittiä /astral-chase/ ei ole vielä varmennettu selaimessa.
+- Aiempi GitHub Actions -ajo 609 (47830495009) on PASS haaran fix/pupupeli-dragon-shared-renderer01 commitille 1d3edb79803919226f4ad31a79dc80381d6a1b2d; se ei ole sama commit kuin yllä oleva yhteisen projektin preview, joten sitä ei kirjata integraatiobranchin CI-hyväksynnäksi.
+- Vercelin deploymentin lisätietojen ja runtime-/build-lokien lukeminen palautti käyttöoikeusvirheen 403. READY-tila on vahvistettu preview-kortista; lokien sisältöä ei väitetä tarkistetuksi.
+- **Seuraava työ:** selain-QA yhteisen previewn aloitussivulle ja /astral-chase/-reitille; tarkista oletuslohikäärme, oikea kettuverkko, hahmonvaihto, kameran ja kosketusohjainten toiminta sekä Reaktori–Liitutaulu–Chase-renderöijän yhteys. Sen jälkeen Galaxy A16 -testi.
+- Tuotantoalias, nykyinen tuotanto ja erillinen astral-chase-preview säilyvät koskemattomina. PR #39 pysyy avoimena, kunnes hyväksymisportit on läpäisty.
