@@ -137,3 +137,11 @@ PR #41:n main-haaraan kohdistuva GitHub Actions -ajo #20 (run `48139500668`) val
 - Nykyisen previewn `dpl_5yeQTF6a7u3aRicMUiBfA9xvR3CB` lokista varmistettiin yksi `Running "npm run vercel-build"` -aloitus ja yksi `BUILD01 PASS 53/53 stages`; Astral Chase -integraatiotesti PASS. Tämä vahvistaa, että nykyinen eristys poistaa 11-kertaisen toiston kyseisessä previewssa.
 - PR #43 lisää pysyvän regressiotestin `verify-vercel-build-scope.mjs`, joka varmistaa yhden root static builderin ja sen, ettei API-paketissa ole `vercel-build`-hookia. PR on avoin ja odottaa preview-varmennusta: https://github.com/randuxnet-coder/astral-fusion2./pull/43.
 - Legacy-patch-vaiheiden järjestystä ei muutettu. Buildin yksittäinen läpimeno ja riippuvuuksien determinismi ovat edelleen erillisiä hyväksyntäkohtia.
+
+
+### PR #43:n Vercel-preview hyväksytty build-tasolla
+
+- Preview READY: `dpl_6xXirKZnmZY6ZsbQCwkpWNL7QyWR`, commit `df741caba5fd0b6b25dd2626469f13050c8036ca`.
+- Lokissa `VERCEL-BUILD-SCOPE01 PASS`: 1 root static builder, 1 API wildcard, 10 API entrypointia ja API build hook eristetty.
+- Samassa deploymentissa oli täsmälleen yksi `Running "npm run vercel-build"` ja yksi `BUILD01 PASS 53/53 stages`. Tämä varmistaa build-toiston korjauksen tässä haarassa.
+- PR #43:n preview on build-tasolla READY; selaimen, puhelimen ja API-runtime-reittien smoke-testit ovat vielä erillisiä hyväksyntäportteja. Tuotantoalias pysyi aiemmassa deploymentissa.
