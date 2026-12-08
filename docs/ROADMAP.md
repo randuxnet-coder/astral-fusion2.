@@ -151,3 +151,12 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Edellinen build saavutti 53/53 yleistä projektivaihetta, mutta integraation oma Node-testisarja pysähtyi vanhaan renderöintisiltatestin staattiseen kutsuodotukseen. Testi päivitettiin tarkistamaan animoitu mesh ja uusi frame-kutsu. Tämä ei ollut renderöijän tai tuotannon virhe.
 - Uusi preview-build käynnissä commitista `1d5a95d5733bb96e69ffbd5521efd98da20b6750`, deployment `dpl_6bpMzZB9AsAzxygW5zgB6Qd5TND5`. Testitulosta ja selaimen visuaalista QA:ta ei ole vielä vahvistettu.
 - Tuotantoaliasia ei muutettu. Selain-, Android- ja Galaxy A16 -testit ovat edelleen avoinna.
+
+
+### Lohikäärmeen nivelruntime — hyväksytty preview-build — 8.12.2026
+
+- Korjattu molemmista animaation integraatiotesteistä kirjaimellinen `\\n`-rivinvaihto syntaksivirheeksi oikeaksi rivinvaihdoksi. Testitiedostot: `pupupeli-dragon-default.test.mjs` ja `dragon-renderer-bridge.test.mjs`.
+- Vercel preview-build `dpl_3PwuWxjwL18QBr84pJwSePfFJU5B` on **READY** commitista `d252b4abe64c65084a429869a61f500330ca38b8`. Koonti: 53/53 projektivaihetta läpi; Astral Chase -integraatiotesti 82/82 läpi, 0 epäonnistumista; `ASTRAL-CHASE-INTEGRATION01 PASS`.
+- Lohikäärmeen testitulokset: 71 osaa / 32 niveltä; geometria muuttuu, topologia säilyy, idle on deterministinen, siipikalvot seuraavat kiinnityspisteitä ja hännän saumapisteet pysyvät yhtenäisinä. Yhteisen renderöintisillan ja pelin kutsupolun testit läpäisty.
+- Preview: `https://astral-fusion2-alfa-lsn0d4o1b-randuxnet-4977.vercel.app/astral-chase/`. Vercelin build on valmis, mutta selainpohjainen visuaalinen QA ei ollut saatavilla tässä tarkistuksessa (esikatselureitti ei auennut selaintyökalulla). Android/Galaxy A16 -testi on edelleen tekemättä.
+- **Ei tuotantojulkaisua:** tuotantoalias ja erilliset tuotantoreitit jätettiin ennalleen.
