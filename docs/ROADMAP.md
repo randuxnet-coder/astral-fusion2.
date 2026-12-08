@@ -1,8 +1,24 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 7.12.2026
+Päivitetty: 8.12.2026 (Chase-integraation build- ja QA-päivitys)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-/haaratietoihin ja Vercelin projektien sekä deploymentien tarkistukseen. READY tarkoittaa Vercelin rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
+
+## 0. Varmennettu nykytila 8.12.2026
+
+### Yhteinen Astral-projekti ja Astral Chase
+- Yhteisen projektin Chase-preview on READY: deployment `dpl_5yeQTF6a7u3aRicMUiBfA9xvR3CB`, haara `integration/astral-chase-single-project01`, commit `544092883f413b7ec5678b810a56feb563099f8e`.
+- Previewn build-loki: BUILD01 53/53, Astral Chase -testit 86/86, `ASTRAL-CHASE-INTEGRATION01 PASS`. Tämä osoittaa buildin ja automaattitestit, ei koko visuaalista tai laitetason hyväksyntää.
+- Aiemmasta korjaus-previewsta on Playwright/Chromium-smoke-tulos: Reaktorin yhteinen renderer valmis, `extraCanvasCount=0`, `extraCameraCount=0`, `error=null`, 76 hahmo-osaa renderöinnissä. Tämä smoke ei ole fyysisen Android-laitteen testi eikä sitä pidä siirtää automaattisesti uusimman SHA:n hyväksynnäksi.
+- Fyysinen Android / Samsung Galaxy A16 -kosketus-, WebGL- ja suorituskykytesti sekä nykyisen previewn visuaalinen hyväksyntä ovat edelleen AVOINNA.
+- PR #39 pysyy avoimena. Tuotanto on edelleen aiemmassa deploymentissa; tuotantoaliasia tai Vercel-projektiasetuksia ei muuteta tässä työssä.
+
+### Build-ketju ja julkaisukoko
+- Vanhan 11 × 53 -toiston syy on tunnistettu: API-funktiot perivät juuritason `vercel-build`-hookin. `api/package.json` eristää API-buildit, ja tämän haaran korjaus siirtää root-koonnin `build`-skriptiin.
+- Tähän haaraan lisätään regressiotesti: yksi static builder, yksi API-wildcard builder, rootissa ei `vercel-build`-hookia ja API-paketissa ei omaa build-hookia.
+- Astralin kokonaiskoko tai aiempi 2 Mt offline-HTML-tavoite eivät ole julkaisun esteitä. Offline-tiedoston kokoa voidaan raportoida mittaustietona; todelliset resurssi-, reitti-, toiminta- ja alustarajat testataan erikseen.
+- `package-lock.json` puuttuu edelleen. Riippuvuuksien lukitus käsitellään erillisenä tehtävänä; tätä build-korjausta ei pidä esittää lukitun riippuvuusgraafin hyväksyntänä.
+
 
 ## 1. Lukittu arkkitehtuuripäätös
 
