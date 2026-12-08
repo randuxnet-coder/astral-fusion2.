@@ -142,3 +142,12 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Ensimmäinen uusi Vercel-build pysähtyi lähdemanifestin vanhaan SHA-1-tietueeseen; syy korjattiin. Toinen build-kierros on käynnistetty commitista `1ef81133035fc3b008e1ef85254e8873fae63011`, deployment `dpl_3HTyZSVyq8VUzhjN9gru9hxfWtRz`. Sen testitulosta ei ole vielä vahvistettu.
 - **Avoimet hyväksyntätestit:** 71 osan todellinen nivel-/siipigeometrian liike, siipikalvojen kiinnitysten ja hännän saumojen käyttäytyminen, visuaalinen selain-QA ja Galaxy A16 -kosketus/WebGL-QA.
 - Tuotantoaliasia ei muutettu. PR #39 pysyy avoimena; aiempi READY-preview ei sisällä tätä uutta animaatiototeutusta.
+
+
+### Lohikäärmeen geometriakiinnitykset ja testien yhteensovitus — 8.12.2026
+
+- Jaettu mesh-silta säilyttää nyt jokaisen kolmioverkon kärjen alkuperäisen pisteindeksin (`sourcePointIndices`). Animaatioruntime käyttää tätä tietoa siipikalvojen `wingAttachments`-kiinnitysten seuraamiseen ja hännän `tailSeam`-saumojen sulkemiseen.
+- Lisätty erillinen synteettinen testi siipikalvon liikkeelle ja hännän saumapisteen yhtäsuuruudelle viereisen segmentin kanssa. Koko 71-osaisen / 32-nivelisen oletuslohikäärmeen testi tarkistaa lisäksi muuttuvan geometrian ja säilyvän topologian.
+- Edellinen build saavutti 53/53 yleistä projektivaihetta, mutta integraation oma Node-testisarja pysähtyi vanhaan renderöintisiltatestin staattiseen kutsuodotukseen. Testi päivitettiin tarkistamaan animoitu mesh ja uusi frame-kutsu. Tämä ei ollut renderöijän tai tuotannon virhe.
+- Uusi preview-build käynnissä commitista `1d5a95d5733bb96e69ffbd5521efd98da20b6750`, deployment `dpl_6bpMzZB9AsAzxygW5zgB6Qd5TND5`. Testitulosta ja selaimen visuaalista QA:ta ei ole vielä vahvistettu.
+- Tuotantoaliasia ei muutettu. Selain-, Android- ja Galaxy A16 -testit ovat edelleen avoinna.
