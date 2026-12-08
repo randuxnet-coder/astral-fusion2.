@@ -238,3 +238,13 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Vercel Preview: READY (`dpl_6bck7s678oMUgTGBLpgPnNCNRyNU`), commit `9918bfdf8ab69df1b4b6a086340bc1a8dd84dc34`.
 - Build: 53/53 vaihetta onnistui. Pupupeli/Astral Chase -testit: 87/87 läpi, 0 virhettä. `ASTRAL-CHASE-INTEGRATION01 PASS` (17 moduulia, 27 jaettua hahmotiedostoa, 5 lohikäärmeen runtime-tiedostoa).
 - Esikatselujulkaisu on valmis, mutta selainpohjainen visuaalinen hyväksyntä ja fyysinen Android-kosketustesti ovat vielä tekemättä. Tuotantoon ei ole julkaistu eikä tuotantoaliaksia muutettu.
+
+
+### Astral Chase — mobiililennon ja silmäkameran korjauskierros — 8.12.2026
+
+- Puhelintestissä preview käynnistyi, mutta lohikäärmeen lentoonlähtö ei aktivoitunut luotettavasti ja `Hahmon silmät` -kamera näytti siipeä/kehoa sivusta. Tämä on hyväksyntätestin havainto; tuotantoon ei tehdä muutosta.
+- `game.js`: lohikäärmeen silmäkameran silmäpistettä siirrettiin eteen ja ylemmäs sekä katselupistettä kauemmas eteen; lentotilan painike käyttää nyt mobiilissa `click`-tapahtumaa ja yhteistä lentotilan vaihtofunktiota. Lentokorkeuden katto pidettiin aiemman pelisopimuksen mukaisena 2,8 yksikössä.
+- Lentokyky rajataan vain lohikäärmeen capability-olioon, jotta pupun, ketun ja käärmeen vanhat ohjaussopimukset eivät muutu. `asset-manifest.json` päivitettiin vastaamaan täsmälleen muokattua `game.js`-tiedostoa.
+- Ensimmäinen korjaus-CI (#56) epäonnistui: vanhat testit odottivat aiempaa 2,8-korkeuden lentoa, aiempaa `leaveBurrow`-lähdekoodimuotoa sekä capability-olion vanhaa rakennetta. Korjasin pelin yhteensopivuuden ja päivitin regressiotestit näihin todellisiin sopimuksiin. Uuden korjauscommitin CI-tulos odottaa vielä GitHub Actions -ajoa.
+- Viimeisimmät korjauscommitit: `38962cc9989d9d0015e73855278c5fba30b6cb6e` (pelikoodi), `6e589ad824159b45e775091e227c4c20945d6d8e` (pelin tarkistussumma manifestissa) ja `32c7e4cc2220483b2f1e59344c7ecfca88737ddb` (regressiotestit).
+- Seuraavat hyväksyntäportit: (1) CI/build + kaikki testit, (2) uusi Vercel Preview ja julkaistujen assettien/manifestin tarkistus, (3) selaimen silmäkameran ja lentopainikkeen visuaalinen QA, (4) fyysinen puhelintesti. Vasta käyttäjän hyväksymän puhelintestin jälkeen voidaan julkaista loppukäyttäjille. Tuotantoaliaksia ei ole muutettu.
