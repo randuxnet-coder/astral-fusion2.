@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { validateDragonCharacterPacket, toDragonMeshParts } from "./dragon-character-package.mjs";
 import { buildDragonMeshData } from "./dragon-mesh-renderer.mjs";
 import { buildDragonSharedMesh } from "./dragon-renderer-bridge.mjs";
+import { animateDragonSharedMesh } from "./dragon-animation-runtime.mjs";
 const game = await readFile(new URL("../../board-source/board/pupupeli/game.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../../board-source/board/pupupeli/index.html", import.meta.url), "utf8");
 const encodedDefaultDragon = await readFile(new URL("./dragon-default-packet.gz.b64", import.meta.url), "utf8");
@@ -22,6 +23,22 @@ test("built-in native Liitutaulu dragon has full mesh and articulated rig", () =
   assert.equal(shared.ok, true, shared.errors?.join(", "));
   assert.equal(shared.meshParts.length, 71);
   assert.ok(shared.vertexCount >= 16000);
+});
+test("built-in 71-part dragon deforms through its 32-joint rig", () => {
+  const converted = toDragonMeshParts(defaultDragonPacket);
+  const shared = buildDragonSharedMesh(converted, { buildDragonMeshData });
+  const animated = animateDragonSharedMesh(shared, converted, "dragon-move", 15);
+  assert.equal(animated.meshParts.length, 71);
+  assert.equal(animated.animation.jointCount, 32);
+  assert.equal(Object.keys(animated.pose.joints).length, 32);
+  assert.equal(animated.vertexCount, shared.vertexCount);
+  const before = shared.meshParts.flatMap(part => part.vertices.flat());
+  const after = animated.meshParts.flatMap(part => part.vertices.flat());
+  assert.equal(after.length, before.length);
+  assert.ok(after.some((value, index) => Math.abs(value - before[index]) > 1e-6));
+  assert.deepEqual(animated.meshParts.map(part => part.triangles), shared.meshParts.map(part => part.triangles));
+  assert.ok(converted.parts.some(part => Array.isArray(part.wingAttachments) && part.wingAttachments.length));
+  assert.ok(converted.parts.some(part => part.tailSeam));
 });
 test("built-in dragon is loaded when no saved native dragon exists", () => {
   assert.match(game, /loadBuiltInDragonPacket/);
