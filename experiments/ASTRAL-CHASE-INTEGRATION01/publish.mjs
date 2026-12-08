@@ -57,7 +57,8 @@ fs.writeFileSync(reactorCheck,reactorScript[1]);
 execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
 fs.unlinkSync(reactorCheck);
 for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
-assert.ok(reactorHtml.includes('if(astralEmbeddedMode){gl.clearColor(0.008,0.025,0.055,1)'),'Reactor embedded render-only mode missing');
+assert.ok(reactorHtml.includes("if(astralEmbeddedMode){document.body.classList.add('astral-game-embed');"),'Reactor embedded render-only mode missing');
+assert.ok(reactorHtml.includes('gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);drawSharedAnimationFrames();return;'),'Embedded game-only render path missing');
 // Publish the exact renderer source that was just integrity-checked above.
 // Without this copy, /reaktori/ would remain the older build page and the game
 // would create a second WebGL context instead of connecting to the shared one.
