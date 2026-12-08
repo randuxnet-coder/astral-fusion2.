@@ -41,7 +41,7 @@ assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),react
 let reactorHtml=reactorSource.toString('utf8');
 // Astral Chase renders on its own visible canvas and does not embed Reaktor.
 // Normalize a literal escaped newline that otherwise appears as text before this style node.
-let reactorHtml=reactorSource.toString('utf8');
+
 const escapedStyle='\\n<style id="astral-learning-style"';
 const escapedStyleCount=reactorHtml.split(escapedStyle).length-1;
 assert.equal(escapedStyleCount,1,'Expected one escaped newline before the Reaktor learning style');
