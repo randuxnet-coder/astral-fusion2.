@@ -16,7 +16,7 @@ test("native dragon triangles become an Astral shared WebGL frame", () => {
   assert.equal(mesh.characterId, "astral-dragon");
   assert.equal(mesh.meshParts.length, 1);
   assert.deepEqual(mesh.meshParts[0].triangles, [[0,1,2]]);
-  assert.equal(mesh.meshParts[0].vertices.length, 3);
+  assert.equal(mesh.meshParts[0].vertices.length, 3);\n  assert.deepEqual(mesh.meshParts[0].sourcePointIndices, [0,1,2]);
   assert.equal(mesh.materials[0].baseColor[0], 1);
   assert.equal(mesh.materials[0].baseColor[1], 128 / 255);
   const root = { position: [2,3,4], rotation: [0,0,0,1], scale: [1,1,1] };
@@ -40,7 +40,7 @@ test("dragon shared mesh fails closed for invalid native geometry", () => {
 
 test("Pupupeli publishes the dragon through the original renderer and guards non-dragon actors", async () => {
   const game = await readFile(new URL("../../board-source/board/pupupeli/game.js", import.meta.url), "utf8");
-  assert.match(game, /createDragonSharedFrame\(dragonSharedMesh,dragonRoot/);
+  assert.match(game, /animateDragonSharedMesh\(dragonSharedMesh,dragonCharacter,dragonClip,dragonTick\)/);\n  assert.match(game, /createDragonSharedFrame\(animatedDragonMesh,dragonRoot,dragonTick,dragonClip\)/);
   assert.match(game, /publishSharedAnimationFrame\(window,frame\)/);
   assert.match(game, /scene\.clear\('astral-dragon'\)/);
   assert.match(game, /if\(controlled\)\{controlled\.x=st\.x/);
