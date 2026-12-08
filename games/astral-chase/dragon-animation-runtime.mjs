@@ -75,15 +75,28 @@ function makeJointTransforms(character,clipId,tick){
   }
   return {transforms:result,pose};
 }
-function transformPartVertices(meshPart,owner,character,transforms){
-  const chain=[];let current=owner;const joints=new Map((character.joints||[]).map(j=>[j.id,j]));
-  while(current){const transform=transforms.get(current);if(transform)chain.unshift(transform);current=joints.get(current)?.parent||null;}
-  if(!chain.length)return meshPart.vertices.map(v=>v.slice());
-  return meshPart.vertices.map(vertex=>{
+function jointChain(owner,character,transforms){
+  const chain=[],joints=new Map((character.joints||[]).map(j=>[j.id,j]));
+  let current=owner;
+  while(current){
+    const transform=transforms.get(current);
+    if(transform)chain.unshift(transform);
+    current=joints.get(current)?.parent||null;
+  }
+  return chain;
+}
+function transformPoints(points,chain){
+  return points.map(vertex=>{
     let point=vertex.slice();
     for(const transform of chain)point=rotatePoint(point,transform.pivot,transform.axis,transform.angle);
     return point;
   });
+}
+function resolvePartId(value,partsById){
+  if(typeof value!=="string")return null;
+  if(partsById.has(value))return value;
+  const stable="astral-dragon-01:"+value;
+  return partsById.has(stable)?stable:null;
 }
 function recalculateNormals(vertices,triangles){
   const normals=Array.from({length:vertices.length},()=>[0,0,0]);
@@ -94,13 +107,45 @@ function recalculateNormals(vertices,triangles){
   return normals;
 }
 export function animateDragonSharedMesh(mesh,character,clipId,tick){
-  if(!mesh?.ok||!Array.isArray(mesh.meshParts)||!character?.ok||!Array.isArray(character.joints)||!Number.isFinite(tick)||typeof clipId!=="string")
+  if(!mesh?.ok||!Array.isArray(mesh.meshParts)||!character?.ok||!Array.isArray(character.joints)||!Array.isArray(character.parts)||!Number.isFinite(tick)||typeof clipId!=="string")
     throw new TypeError("dragon-animation-input-invalid");
   const {transforms,pose}=makeJointTransforms(character,clipId,tick);
   const owners=new Map((character.owners||[]).map(x=>[x.part,x.joint]));
+  const partsById=new Map(character.parts.map(part=>[part.id,part]));
+  const transformedSources=new Map();
+  for(const source of character.parts){
+    const owner=owners.get(source.id)||null;
+    transformedSources.set(source.id,transformPoints(source.points,jointChain(owner,character,transforms)));
+  }
   const meshParts=mesh.meshParts.map(part=>{
+    const source=partsById.get(part.id);
     const owner=owners.get(part.id)||null;
-    const vertices=transformPartVertices(part,owner,character,transforms);
+    let vertices=transformPoints(part.vertices,jointChain(owner,character,transforms));
+    const sourceIndices=part.sourcePointIndices;
+    if(source&&Array.isArray(sourceIndices)&&sourceIndices.length===vertices.length){
+      const attachments=source.wingAttachments;
+      if(Array.isArray(attachments)){
+        vertices=vertices.map((vertex,vertexIndex)=>{
+          const link=attachments[sourceIndices[vertexIndex]];
+          if(!Array.isArray(link)||link.length!==2)return vertex;
+          const boneId=resolvePartId(link[0],partsById),bone=boneId&&partsById.get(boneId);
+          const moved=boneId&&transformedSources.get(boneId),pointIndex=link[1];
+          if(!bone||!moved||!Number.isInteger(pointIndex)||!bone.points[pointIndex]||!moved[pointIndex])return vertex;
+          const delta=sub(moved[pointIndex],bone.points[pointIndex]);
+          return vertex.map((value,k)=>value+delta[k]);
+        });
+      }
+      const seam=source.tailSeam;
+      if(seam&&Number.isInteger(seam.start)&&Number.isInteger(seam.count)){
+        const childId=resolvePartId(seam.child,partsById),child=childId&&transformedSources.get(childId);
+        if(child)vertices=vertices.map((vertex,vertexIndex)=>{
+          const sourceIndex=sourceIndices[vertexIndex];
+          if(sourceIndex<seam.start||sourceIndex>=seam.start+seam.count)return vertex;
+          const childIndex=2+(sourceIndex-seam.start);
+          return child[childIndex]?child[childIndex].slice():vertex;
+        });
+      }
+    }
     return {...part,vertices,normals:recalculateNormals(vertices,part.triangles)};
   });
   return {...mesh,meshParts,pose:{joints:pose},animation:{clipId,tick,jointCount:transforms.size}};
