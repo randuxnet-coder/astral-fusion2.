@@ -70,3 +70,14 @@ test("game starts on its own visible WebGL canvas without a hidden Reaktor ifram
   assert.ok(!html.includes('<iframe'));
   assert.ok(html.includes('<canvas id="pupu-world"'));
 });
+
+test("dragon first-person camera clears the head and looks well ahead", () => {
+  assert.match(game, /eye=\[x\+forward\[0\]\*2\.35,ground\+y\+1\.92,z\+forward\[1\]\*2\.35\]/);
+  assert.match(game, /center:\[x\+forward\[0\]\*10\.5,ground\+y\+1\.62,z\+forward\[1\]\*10\.5\]/);
+});
+test("dragon flight can be toggled by a real mobile click and keyboard space", () => {
+  assert.match(game, /function toggleDragonFlight\(\)/);
+  assert.match(game, /jumpButton\?\.addEventListener\('click'/);
+  assert.match(game, /if\(caps\.flight\)toggleDragonFlight\(\)/);
+  assert.match(game, /const target=3\.6;state\.y=Math\.min\(target,Math\.max\(0,state\.y\)\+5\.2\*t\)/);
+});
