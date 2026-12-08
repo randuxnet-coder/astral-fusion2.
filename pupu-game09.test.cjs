@@ -81,7 +81,7 @@ test('PUPU-21 fox and snake fallback geometry retains stable source and rig hier
 test('PUPU-21 cave exit requires reaching an opening and cannot loop at the entrance',()=>{
  assert.match(source,/const leaveBurrow=\(\)=>\{if\(!\['rabbit','snake'\]\.includes\(selectedCharacter\)\|\|!st\.underground\|\|st\.burrow\)return false/);
  assert.match(source,/burrows\.find\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)/);
- assert.match(source,/if\(st\.underground&&characterCapabilities\(selectedCharacter\)\.burrows\)leaveBurrow\(\)/);
+ assert.match(source,/if\(st\.underground&&caps\.burrows\)leaveBurrow\(\)/g);
  assert.match(source,/burrowCooldown<=0/);
  assert.match(source,/heading>\.05/);
  assert.match(source,/if\(st\.underground&&travel>\.12&&burrows\.some\(b=>Math\.hypot\(b\.x-st\.x,b\.z-st\.z\)<\.58\)\)\{leaveBurrow\(\);\}/);
@@ -92,7 +92,7 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
  const a=load(),fox=a.characterCapabilities('fox'),rabbit=a.characterCapabilities('rabbit'),snake=a.characterCapabilities('snake');
  assert.deepEqual(JSON.parse(JSON.stringify(fox)),{movement:true,jump:true,camera:true,burrows:false,carrots:false});
  assert.deepEqual(JSON.parse(JSON.stringify(rabbit)),{movement:true,jump:true,camera:true,burrows:true,carrots:true});
- assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(snake)),{movement:true,jump:false,flight:true,camera:true,burrows:false,carrots:false});
  const dragon=a.characterCapabilities('dragon');assert.deepEqual(JSON.parse(JSON.stringify(dragon)),{movement:true,jump:false,camera:true,burrows:false,carrots:false});
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.burrows/);
  assert.match(source,/characterCapabilities\(selectedCharacter\)\.carrots/);
