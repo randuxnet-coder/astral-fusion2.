@@ -194,3 +194,11 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Reaktorin yhteinen kohtaus raportoi 76 osaa ja lohikäärmeen animaatiokehyksen; selainkäynnistys ei enää käytä vanhaa rinnakkaisen WebGL:n fallback-polkuansa.
 - **Hyväksytty:** korjatun previewn selainkäynnistys ja Reaktorin yhteisen renderöijän yhteys. **Avoin:** käyttäjän todellisen Android/Galaxy A16 -laitteen kosketus-/GPU-testi ja visuaalinen hyväksyntä. Tämä headless-smoketesti ei korvaa laitetestiä.
 - Tuotantoaliasia ei muutettu. PR #39 pysyy avoinna.
+
+
+### Astral Chase — Reaktorin kammionäkymän erottaminen pelistä — 8.12.2026
+
+- Syy löytyi: pelin iframe käyttää parametria `astralEmbedded=PUPUPELI`, jonka nykyinen Reaktorin upotustila nostaa Reaktorin 3D-paneelin koko näytölle ja näyttää sen kammiorenderöinnin. Sama WebGL-konteksti piirtää myöhemmin pelihahmot, mutta aiemmin myös Reaktorin omat meshit ja näkymä piirtyivät ensin.
+- Korjaus commitissa `2753daa28d5661adb77388097f6cdd8a8be03e59`: build-skripti lisää upotettuun renderöintitilaan erillisen haaran. Se käyttää alkuperäistä Reaktorin WebGL-kontekstia, kameraa ja shaderia, tyhjentää näkymän ja piirtää vain `AstralSharedAnimationSceneV1)-rajapinnan hahmoframet. Reaktorin kammion osat, lämpö-/jäähdytys- ja muut Reaktorin overlay-piirrot ohitetaan tässä tilassa. Normaali Reaktorin sivu ei muutu.
+- Build tarkistaa, että render-only-haara on mukana julkaistussa Reaktorin HTML:ssä. Seuraava vaihe on preview-build sekä selain-QA: varmista, että Astral Chase näyttää pelimaailman/hahmot eikä Reaktorin kammiota, ja että hahmojen animaatio, kamera sekä peliohjaimet säilyvät.
+- Tila: lähdekoodikorjaus tehty integraatiohaaraan; preview- ja selainvarmennus odottavat. Samsung Galaxy A16 -testi on tämän jälkeen yhä erillinen hyväksyntäportti. Tuotantoa tai tuotantoaliaksia ei muutettu.
