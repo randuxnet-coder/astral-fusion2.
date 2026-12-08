@@ -123,3 +123,11 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Vercelin deploymentin lisätietojen ja runtime-/build-lokien lukeminen palautti käyttöoikeusvirheen 403. READY-tila on vahvistettu preview-kortista; lokien sisältöä ei väitetä tarkistetuksi.
 - **Seuraava työ:** selain-QA yhteisen previewn aloitussivulle ja /astral-chase/-reitille; tarkista oletuslohikäärme, oikea kettuverkko, hahmonvaihto, kameran ja kosketusohjainten toiminta sekä Reaktori–Liitutaulu–Chase-renderöijän yhteys. Sen jälkeen Galaxy A16 -testi.
 - Tuotantoalias, nykyinen tuotanto ja erillinen astral-chase-preview säilyvät koskemattomina. PR #39 pysyy avoimena, kunnes hyväksymisportit on läpäisty.
+
+
+### Lohikäärmeen nivelletyn animaation auditointi — 8.12.2026
+
+- Kooditarkistus löysi animaatiointegraatiosta avoimen aukon: Chase-pelin game.js julkaisee lohikäärmeen yhteiseen WebGL-renderöijään noin 30 Hz, mutta kutsuu createDragonSharedFrame-apuria staattisella dragonSharedMesh-mallilla. Apuri muodostaa pose-kentän tyhjänä (joints: {}); game.js ei tällä hetkellä evaluoi lohikäärmeen 32 nivelen asentoa eikä deformoi 71 mesh-osaa animaatiokellon perusteella.
+- Siksi muuttuva tick/clipId ei yksin todista siipien, raajojen tai hännän liikettä. Lohikäärmeen 3D-meshin ja renderer-yhteyden build-tuki on olemassa, mutta nivelletty lentoanimaatio on edelleen OPEN.
+- Seuraava tekninen työ: deterministinen lohikäärmeen pose-evaluator 32 nivelelle; siipikalvojen wingAttachments- ja hännän tailSeam-yhteyksien säilytys; 71 osan deformointi ja yhteiseen renderer-frameen julkaisu; testit, jotka todistavat nivelasentojen ja verteksien muuttuvan ajan mukana sekä osamäärän, materiaalien ja geometrian pysyvän validina.
+- Tämä löydös on kirjattu PR #39 keskusteluun. Se on korjattava ennen kuin lohikäärmeen animaatiotila voidaan hyväksyä. Tuotanto pysyy koskemattomana.
