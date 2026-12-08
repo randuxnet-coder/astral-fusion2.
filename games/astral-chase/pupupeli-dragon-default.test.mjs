@@ -79,5 +79,5 @@ test("dragon flight can be toggled by a real mobile click and keyboard space", (
   assert.match(game, /function toggleDragonFlight\(\)/);
   assert.match(game, /jumpButton\?\.addEventListener\('click'/);
   assert.match(game, /if\(caps\.flight\)toggleDragonFlight\(\)/);
-  assert.match(game, /const target=3\.6;state\.y=Math\.min\(target,Math\.max\(0,state\.y\)\+5\.2\*t\)/);
+  assert.match(game, /const target=2\.8;state\.y=Math\.min\(target,Math\.max\(0,state\.y\)\+5\.2\*t\)/);
 });
