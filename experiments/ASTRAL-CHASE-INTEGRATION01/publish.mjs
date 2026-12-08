@@ -67,7 +67,7 @@ assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mj
 assert.ok(gameJs.includes('reactorRendererConnected=await waitForOriginalRenderer()')&&gameJs.includes('const gl=reactorRendererConnected?null:canvas.getContext(\'webgl\''),'Pupupeli must wait for the original renderer before creating a fallback WebGL context');
 assert.ok(!gameJs.includes('WEBGL_lose_context'),'Pupupeli must not create and later discard a parallel WebGL context');
 assert.ok(gameHtml.includes('data-astral-reactor-renderer')&&gameHtml.includes('/reaktori/?astralEmbedded=PUPUPELI'),'Original reactor renderer iframe host missing');
-for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','dragon-renderer-bridge.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
+for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','dragon-renderer-bridge.mjs','dragon-animation-runtime.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
 const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false;
 if(qaOnly){
  assert.ok(fs.existsSync(home),'QA landing page missing');
