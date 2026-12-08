@@ -128,3 +128,12 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 ### CI-ajon tulos
 
 PR #41:n main-haaraan kohdistuva GitHub Actions -ajo #20 (run `48139500668`) valmistui SUCCESS 8.12.2026. Node v24.22.3 varmennettiin; 53/53 build-vaihetta suoritettiin ja tarvittavat dist-kohdetiedostot löytyivät. Offline-HTML oli 6 003 128 tavua, joten 2 Mt:n tavoite pysyy avoimena. Tämä muutos ei muuta sovelluskoodia eikä julkaise tuotantoon.
+
+
+### BUILD01:n 11-kertainen ajo — juurisyy ja regressiosuoja
+
+- Vercelin build-konfiguraatio käytti `builds`-taulukossa yhtä `package.json` → `@vercel/static-build` -rakentajaa sekä `api/*.js` → `@vercel/node` -rakentajaa. 26.11. commitissa `d52232f` API-hakemistossa oli 10 osuvaa `.js`-entrypointia. Vercelin dokumentaation mukaan glob osuu jokaiseen tiedostoon ja jokaisesta syntyy oma build; Node-funktioiden lähin `package.json` määrittää niiden build-hookin. Koska tuolloin `api/package.json` puuttui, API-funktiot perivät juuren `vercel-build`-hookin. Yksi staattinen build + 10 API-buildia = 11 täyttä 53 vaiheen suoritusta.
+- Korjaava eristys oli jo lisätty commitissa `3ddea634c1acd7dd380c4b5c0afe98ad912d741d` (26.11. 15:01Z): `api/package.json` määrittelee API-paketin ESM-tilan mutta ei juuren `vercel-build`-skriptiä.
+- Nykyisen previewn `dpl_5yeQTF6a7u3aRicMUiBfA9xvR3CB` lokista varmistettiin yksi `Running "npm run vercel-build"` -aloitus ja yksi `BUILD01 PASS 53/53 stages`; Astral Chase -integraatiotesti PASS. Tämä vahvistaa, että nykyinen eristys poistaa 11-kertaisen toiston kyseisessä previewssa.
+- PR #43 lisää pysyvän regressiotestin `verify-vercel-build-scope.mjs`, joka varmistaa yhden root static builderin ja sen, ettei API-paketissa ole `vercel-build`-hookia. PR on avoin ja odottaa preview-varmennusta: https://github.com/randuxnet-coder/astral-fusion2./pull/43.
+- Legacy-patch-vaiheiden järjestystä ei muutettu. Buildin yksittäinen läpimeno ja riippuvuuksien determinismi ovat edelleen erillisiä hyväksyntäkohtia.
