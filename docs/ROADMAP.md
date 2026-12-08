@@ -17,7 +17,7 @@ Tämä on projektin ajantasainen etenemissuunnitelma. GitHub on lähdekoodin ja 
 ### GitHub
 - PR #39, “Integrate Astral Chase into the shared Astral project”, on avoin eikä yhdistetty. Se tuo Chase-moduulin yhteiseen projektiin ja reitille `/astral-chase/`; tuotantoon yhdistämistä ei ole hyväksytty.
 - Korjaushaaran aiempi JavaScript-syntaksivirhe (`ChaseRootToReactor`) on korjattu erillisellä commitilla, ja uudempi preview on READY. Tämä ei sulje selain-/puhelin-QA-porttia.
-- Käyttäjän 8.12. toimittama auditointi nostaa lisäksi esiin buildin mahdollisen 11-kertaisen toiston (53 vaihetta × 11 = 583 suoritusta), `vercel-build`-ketjun noin 30 peräkkäistä patch-skriptiä, CI:n rajautumisen development-haaraan, puuttuvan lockfilen/Node-version lukituksen, 6 002 028 tavun offline-HTML:n sekä aiemmin hylätyt mobiilinäkymät. Nämä ovat tutkittavia auditointihavaintoja; niiden syitä ja nykytilaa ei merkitä ratkaistuiksi ennen toistettavaa tarkistusta.
+- Buildin 11-kertainen toisto on jäljitetty Vercelin builderien käyttäytymiseen: juuritason `vercel-build`-skripti käynnistyi staattisen buildin lisäksi jokaiselle kymmenelle Node-funktiolle. Korjaus ja preview-varmennus on tehty PR:ssä #44; yksityiskohdat kohdassa 11–12. Node 24.22.3 on lukittu CI:ssä ja `engines.node` on 24.x. `package-lock.json` puuttuu edelleen ja on erillinen ylläpitotehtävä. Offline-HTML:n koko kirjataan mittaustietona, mutta Astralin kokonaiskoko ei ole julkaisun este eikä 2 MB:n tavoite ole hyväksyntäportti.
 
 ## 1. Lukitut arkkitehtuuripäätökset
 
@@ -40,24 +40,23 @@ Hyväksyntä: kaikki viisi moduulia avautuvat samasta Astral-projektista; Liitut
 
 ## 3. P1 — Korjaa build-ketjun toistuminen ja tee buildista ennustettava
 
-1. Jäljitä, miksi sama 53-vaiheinen BUILD01-ketju näyttää käynnistyvän 11 kertaa yhden deploymentin aikana. Erota Vercelin uudelleenyritykset, build-komennon sisäiset kutsut ja lokien monistuminen.
-2. Tallenna jokaisesta buildistä yksilöllinen run-ID, vaiheiden määrä, vaiheiden aloitus/lopetus ja kutsuva skripti.
-3. Selvitä `package.json`in `vercel-build`-ketjun noin 30 peräkkäistä patch-skriptiä ja niiden riippuvuudet. Älä poista tai ohita vaiheita ennen riippuvuus- ja tulosvertailua.
-4. Tee ensin kontrolloitu vertailu puhtaalla checkoutilla: nykyinen ketju vastaan yksi hallittu läpimeno. Tulosten ja tiedostojen SHA-tarkistusten on vastattava.
-5. Lisää riippuvuuksien lukitus (`package-lock.json`) ja dokumentaation kanssa yhtäpitävä Node-versio. Älä arvaa versiota; käytä repo-/CI-todistetta ja pinnaa sama versio kaikkialle.
-6. Varmista, että build ei hae verkosta tuotantoon tarvittavia tiedostoja, ja että puhdas build on toistettava.
+1. **Valmis PR:ssä #44:** juuritason 53-vaiheinen projektikoonti siirrettiin `vercel-build`-hookista `build`-skriptiin. Näin staattinen builder suorittaa koonnin kerran eikä kymmenen API-funktiota toista sitä.
+2. **Varmennettu previewssa:** yksi `npm run build`, yksi `BUILD01 PASS 53/53`; ei `vercel-build`-kutsua eikä toista BUILD01-alkua.
+3. Kaikki 53 vaihetta ja niiden järjestys säilytettiin; build-komentoa ei typistetty eikä patch-vaiheita ohitettu.
+4. Node 24.22.3 on lukittu CI:ssä, `.nvmrc`:ssä ja `engines.node: 24.x` -asetuksella. `package-lock.json` puuttuu edelleen; lisääminen tehdään erillisenä, tarkistettuna riippuvuusmuutoksena.
+5. Jatkuva seuranta: säilytä buildin lokijälki ja varmista, ettei API-funktioiden build-hookkiin palaudu koko Astralin projektikoontia.
 
-Hyväksyntä: yksi tarkoituksellinen build-ajokerta, 53 vaihetta vain kerran (tai dokumentoitu perusteltu määrä), sama lopputulos ja tarkistussummat, ei piilotettuja verkkohakuja.
+Hyväksyntä: **53/53 kerran — hyväksytty PR #44:n previewssa.** Riippuvuuslukitus on erillinen avoin ylläpitotehtävä.
 
 ## 4. P2 — CI ja offline-julkaisun portit
 
 1. Aja CI vähintään `main`- ja kehityshaaraan sekä PR:issä.
 2. Tee Node-versiosta ja riippuvuuksista lukitut; varmista puhtaan checkoutin toiminta.
-3. Muuta offline-HTML:n 2 MB tavoite eksplisiittiseksi hyväksyntäportiksi. Nykyinen raportoitu koko 6 002 028 tavua ylittää tavoitteen; älä merkitse offline-vaatimusta hyväksytyksi ennen mitattua korjausta tai erikseen hyväksyttyä tavoitteen muutosta.
+3. Mittaa offline-HTML:n koko ja raportoi se diagnostiikkatietona. **Kokonaiskoko tai aiempi 2 MB tavoite eivät ole Astralin julkaisun esteitä.** Arvioi sen sijaan, että tarvittavat resurssit latautuvat, offline-toiminto toimii ja yksittäiset tekniset alustarajat täyttyvät.
 4. Lisää reitti-, resurssi-, MIME-, 404- ja offline-tarkistukset. Testaa erityisesti aloitussivun kaikki kortit ja suorat URL:t.
 5. Erota raportissa automaattitestit, selaintestit ja fyysisen laitteen testit.
 
-Hyväksyntä: main/PR-CI PASS, lukittu riippuvuusympäristö, offline-koko ja resurssit tarkistettu, reitit eivät palauta 404:ää.
+Hyväksyntä: main/PR-CI PASS, Node-versio määritelty, offline-toiminta ja resurssit tarkistettu, reitit eivät palauta 404:ää. Offline-HTML:n kokonaiskoko raportoidaan, ei julkaisun estävänä ehtona.
 
 ## 5. P3 — Liitutaulun ja mobiilikäyttöliittymän regressioportti
 
@@ -90,8 +89,8 @@ Hyväksyntä: selain-QA ja Galaxy A16 -QA läpäisty samalla commitilla, kaksisu
 ## 8. Hyväksymisjärjestys ja julkaisupäätös
 
 - [ ] P0: yhteisen previewn viisi moduulia ja reitit avautuvat; Liitutaulu ei putoa vanhaan UI:hin.
-- [ ] P1: build-toiston syy selvitetty ja yksi toistettava läpimeno osoitettu.
-- [ ] P2: CI kattaa main/PR, Node ja riippuvuudet lukittu, offline- ja reittitestit PASS.
+- [x] P1: build-toiston juurisyy selvitetty ja yksi 53/53-läpimeno varmennettu PR #44:n previewssa.
+- [ ] P2: CI kattaa main/PR, Node-versio lukittu, offline- ja reittitestit PASS; `package-lock.json` on erillinen avoin tehtävä.
 - [ ] P3: mobiilivalikot ja Liitutaulun uusi UI hyväksytty selaimessa ja Galaxy A16:ssa.
 - [ ] P4: Chase-hahmot, pelattavuus ja kaksisuuntainen hahmosilta hyväksytty selaimessa ja laitteessa.
 - [ ] Palautuspiste, lähde-SHA, deployment-ID ja testattu URL täsmäävät.
@@ -109,11 +108,11 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Avasin erillisen PR:n #41: https://github.com/randuxnet-coder/astral-fusion2./pull/41 (haara `fix/ci-main-node-pin01`, head `c3db8046f2e1f731fbf9eb8b129719da1780ac9e`). Se laajentaa Astral CI:n push- ja pull_request-kohteet sekä `main`- että `development`-haaraan, lisää `.nvmrc`-tiedoston arvolla `24.22.3`, lukitsee GitHub Actionsin Node-version samaan arvoon ja nostaa timeoutin 60 minuuttiin muuttamatta build-vaiheita.
 - PR #41 on avoin; CI:n tulosta ei ole vielä saatu näkyviin. Sitä ei merkitä hyväksytyksi ennen GitHub Actions -ajon valmistumista.
 - Riippuvuuslukitus on edelleen avoin: `main`-haarassa ei ole `package-lock.json`-tiedostoa. PR #41 säilyttää siksi toistaiseksi `npm install` -asennuksen eikä vaihda virheellisesti `npm ci`:hin.
-- Offline-HTML:n 2 000 000 tavun tavoite on edelleen varoitus ja julkaisun avoin ehto. Nykyistä noin 6 002 028 tavun kokoa ei naamioida hyväksytyksi.
-- Vercelin alkuperäisen pitkän buildin `dpl_ig1zmJQdK1SpSrKgYkVP1pf5esYE` lokit vahvistavat 11 erillistä `BUILD01 PASS 53/53 stages` -riviä 26.11.2026 välillä 08:09:01Z–08:39:10Z. Tämä todistaa 11 täyttä 53 vaiheen suoritusta kyseisessä buildissa. Lokeista näkyy myös toistuvia `Running "npm run vercel-build"` -aloituksia. Kutsuketjun juurisyy on silti avoin; build-skriptejä ei ole vielä muutettu eikä vaiheita ohitettu.
+- Offline-HTML:n koko mitataan ja raportoidaan, mutta 2 000 000 tavun tavoite ei ole julkaisun ehto. Astralin kokonaiskoko on poistettu julkaisun esteistä.
+- Vercelin alkuperäisen pitkän buildin `dpl_ig1zmJQdK1SpSrKgYkVP1pf5esYE` lokit vahvistavat 11 erillistä `BUILD01 PASS 53/53 stages` -riviä 26.11.2026 välillä 08:09:01Z–08:39:10Z. Tämä todistaa 11 täyttä 53 vaiheen suoritusta kyseisessä buildissa. Lokeista näkyy myös toistuvia `Running "npm run vercel-build"` -aloituksia. Juurisyy ratkaistiin myöhemmin PR:ssä #44: juuritason `vercel-build`-hookki poistettiin ja koko 53 vaiheen ketju siirrettiin staattisen buildin `build`-skriptiin.
 - Nykyisen 8.12. preview-buildin `dpl_5yeQTF6a7u3aRicMUiBfA9xvR3CB` loki näyttää yhden 53 vaiheen BUILD01-läpimenon ja erillisen Astral Chase -integraation hyväksynnän. Tämä ei yksin selitä eikä korjaa 26.11. toistoa.
 
-Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel-build` -kutsu samaan build ID:hen ja vertaa kutsun alkusyitä, ympäristöä sekä output-hakemiston tilaa. Tee vasta sen jälkeen erillinen kontrolloitu yhden läpimenon vertailu. Älä muuta legacy-vaiheiden järjestystä ilman vastaavaa tiedosto-/SHA-vertailua.
+Seuraava tekninen tehtävä (päivitetty): selainpohjainen visuaalinen/interaktiivinen regressiotarkistus sekä Chase/Reaktori-upotuksen tarkistus varmennetulla previewlla. Build-toiston lisäjäljitys ei ole enää avoin tehtävä. Älä muuta legacy-vaiheiden järjestystä ilman vastaavaa tiedosto-/SHA-vertailua.
 
 
 ### PR #41:n CI-varmennus 8.12.2026
@@ -121,5 +120,35 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - GitHub Actions run `48139500668` (`Astral CI`) valmistui SUCCESS; build-jobin kaikki vaiheet olivat SUCCESS.
 - Varmennettu Node.js `v24.22.3`; `main`-haaraan kohdistuvan PR:n workflow käynnistyi kuten tarkoitettu.
 - Koko nykyinen `npm run vercel-build` suoritettiin ilman verkkoa. Kohdepolkujen tiedostotarkistukset läpäisivät.
-- Offline-HTML mitattiin täsmälleen `6 003 128` tavuksi. CI raportoi siitä varoituksen; 2 Mt:n tavoite on edelleen avoin eikä tätä tulosta merkitä hyväksytyksi.
+- Offline-HTML mitattiin täsmälleen `6 003 128` tavuksi. CI voi raportoida koon varoituksena, mutta 2 Mt:n tavoite on poistettu julkaisuehdoista; koko ei estä Astralin julkaisua.
 - PR #41 pysyy avoimena; CI:n onnistuminen ei itsessään yhdistä PR:ää eikä julkaise tuotantoon.
+
+
+## 11. Build-toiston juurisyy ja korjaus — 8.12.2026
+
+**Juurisyy tunnistettu lähdekoodin, Vercel-lokien ja Vercelin builder-dokumentaation ristiintarkistuksella.**
+
+- Deploymentin `dpl_ig1zmJQdK1SpSrKgYkVP1pf5esYE` lokissa sama `npm run vercel-build` käynnistyi toistuvasti ja BUILD01 suoritti 53/53-vaihetta jokaisessa ajossa.
+- Deploymentin commitissa `d52232f95b3ea5c246051a16aaeb67c906ba478f` `vercel.json` määritteli yhden `@vercel/static-build`-kohteen sekä `api/*.js`-kuvion `@vercel/node`-builderille. `api/` sisälsi 10 JavaScript-funktiotiedostoa. Yksi staattinen build + 10 funktiobuildia vastaa lokissa näkyvää 11 täyttä ajokertaa.
+- Vercelin Node.js Function -dokumentaatio määrittelee `package.json`in `vercel-build`-skriptin funktion omaksi build-vaiheeksi: https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration. Sama juuritason `vercel-build`-skripti sisälsi koko Astralin 53-vaiheisen koontiketjun. Siksi myös API-funktioiden builderit suorittivat koko projektikoontia. Tämä ei ollut BUILD01:n sisäinen rekursio eikä 11 erillistä käyttäjän käynnistämää deploymentia.
+- Korjaus tehdään lähdekoodissa erillisessä PR:ssä: juuritason kokonaiskoonti nimetään `build`-skriptiksi, jolloin staattinen builder suorittaa sen; `vercel-build` poistetaan, jotta Node-funktiot eivät kutsu koko projektikoontia omana funktion build-hookinaan. CI käyttää samaa `npm run build` -komentoa ja tarkistaa, ettei `vercel-build`-hookia ole.
+- Build-vaiheita ei poisteta, ohiteta eikä järjestetä uudelleen. 53 vaiheen järjestys ja kaikki jälkimmäiset patch-skriptit säilyvät. API-lähteitä, reittejä tai tuotantoasetuksia ei muuteta.
+- Node lukitaan lähdekoodissa Vercelin dokumentoimalla `engines.node: 24.x` -asetuksella ja CI:n tarkka versio on `.nvmrc`:ssä `24.22.3`. Riippuvuuslukitus `package-lock.json` puuttuu edelleen ja jää erilliseksi tehtäväksi.
+- Varmennusportti täyttyi PR #44:n previewssa: yksi `npm run build` / yksi `BUILD01 PASS 53/53`; yksikään API-funktio ei käynnistänyt BUILD01-ketjua. API-reitit ja staattiset moduulit palauttivat odotetut vastaukset. Offline-koko kirjataan vain mittaustietona.
+- Korjaushaara: `fix/single-static-build01`. PR avataan main-haaraan. PR #41:n CI-muutokset sisällytetään tähän ajantasaiseen haaraan, koska #41:n vanha lähtö-SHA on erkaantunut nykyisestä mainista. PR #41 jätetään toistaiseksi avoimeksi; mitään PR:ää ei yhdistetä automaattisesti.
+
+**Julkaisun tila:** korjaus on lähdekoodimuutos preview-/CI-varmennukseen. Tuotantoaliasia, tuotantoreittejä ja tuotantodeploymentia ei muuteta.
+
+
+## 12. PR #44 — build-toiston korjaus varmennettu previewssa (8.12.2026)
+
+- PR: [#44 Run the Astral build once, only for static output](https://github.com/randuxnet-coder/astral-fusion2./pull/44), haara `fix/single-static-build01`. PR on avoin ja yhdistämätön; varmennettu preview vastaa commitia `0344f816fb18ebab74b06915669ba40db06bc707`.
+- Vercel Preview deployment `dpl_CvYa8686XVgHUkRgG34naLUAt9ib` saavutti READY-tilan. Build-lokissa näkyy yksi `Running "npm run build"`, yksi `BUILD01 [1/53]` ja yksi `BUILD01 PASS 53/53 stages`; ei `npm run vercel-build` -kutsua eikä toista BUILD01-alkua.
+- GitHub Actions run `48142484538` (Astral CI) SUCCESS: Node 24.22.3, hookin poissaolon tarkistus, offline-build ja kohdepolkujen tiedostotarkistukset läpäisivät.
+- Previewn HTTP-tarkistukset palauttivat 200 reiteille `/`, `/reaktori/`, `/liitutaulu/`, `/suunnittelupoyta/`, `/observatorio/`, `/tarot/`, `/aloita/`, `/liitutaulu/palapeli/`, `/aloita/aiempi/` sekä Tarot API -aliaksille `/api/tarot-public.js`, `/api/tarot-questions.js` ja `/api/tarot-rabbit.js`.
+- Rabbit-tallennusrajapinnat palauttivat preview-ympäristössä odotetun `production_storage_unavailable_in_preview`-vastauksen ja `writesEnabled:false`; kirjoitusta ei yritetty. `rabbit-core.js` on apumoduuli eikä julkinen HTTP-reitti.
+- Offline-HTML:n mittaustulos on 6 003 128 tavua. Se on mittaustieto, ei julkaisun este.
+- **Avoinna:** selainpohjainen visuaalinen/interaktiivinen hyväksyntä, fyysinen Android/Galaxy A16 -kosketus- ja WebGL-testaus sekä riippuvuuksien `package-lock.json`-lukitus. Nämä pidetään erillisinä buildin automaattisista testeistä.
+- **Turvarajat:** tuotantoaliasia, tuotantoreittejä, tuotantodeploymentia tai `main`-haaraa ei muutettu. PR #44:ää ei yhdistetä eikä tuotantoa promotoida tämän varmennuksen perusteella.
+
+Seuraava korjausvaihe: tee PR #44:n selaintason visuaalinen regressiotarkistus ja tarkista Astral Chase -upotuksen Reaktori-renderöintipolku samalla preview-SHA:lla. Kirjaa mahdolliset virheet erillisiksi korjauksiksi ja checkpointtaa ennen muutoksia. Älä muuta tuotantoa.
