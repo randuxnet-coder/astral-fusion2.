@@ -123,3 +123,19 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - Koko nykyinen `npm run vercel-build` suoritettiin ilman verkkoa. Kohdepolkujen tiedostotarkistukset läpäisivät.
 - Offline-HTML mitattiin täsmälleen `6 003 128` tavuksi. CI raportoi siitä varoituksen; 2 Mt:n tavoite on edelleen avoin eikä tätä tulosta merkitä hyväksytyksi.
 - PR #41 pysyy avoimena; CI:n onnistuminen ei itsessään yhdistä PR:ää eikä julkaise tuotantoon.
+
+
+## 11. Build-toiston juurisyy ja korjaus — 8.12.2026
+
+**Juurisyy tunnistettu lähdekoodin, Vercel-lokien ja Vercelin builder-dokumentaation ristiintarkistuksella.**
+
+- Deploymentin `dpl_ig1zmJQdK1SpSrKgYkVP1pf5esYE` lokissa sama `npm run vercel-build` käynnistyi toistuvasti ja BUILD01 suoritti 53/53-vaihetta jokaisessa ajossa.
+- Deploymentin commitissa `d52232f95b3ea5c246051a16aaeb67c906ba478f` `vercel.json` määritteli yhden `@vercel/static-build`-kohteen sekä `api/*.js`-kuvion `@vercel/node`-builderille. `api/` sisälsi 10 JavaScript-funktiotiedostoa. Yksi staattinen build + 10 funktiobuildia vastaa lokissa näkyvää 11 täyttä ajokertaa.
+- Vercelin Node.js Function -dokumentaatio määrittelee `package.json`in `vercel-build`-skriptin funktion omaksi build-vaiheeksi: https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration. Sama juuritason `vercel-build`-skripti sisälsi koko Astralin 53-vaiheisen koontiketjun. Siksi myös API-funktioiden builderit suorittivat koko projektikoontia. Tämä ei ollut BUILD01:n sisäinen rekursio eikä 11 erillistä käyttäjän käynnistämää deploymentia.
+- Korjaus tehdään lähdekoodissa erillisessä PR:ssä: juuritason kokonaiskoonti nimetään `build`-skriptiksi, jolloin staattinen builder suorittaa sen; `vercel-build` poistetaan, jotta Node-funktiot eivät kutsu koko projektikoontia omana funktion build-hookinaan. CI käyttää samaa `npm run build` -komentoa ja tarkistaa, ettei `vercel-build`-hookia ole.
+- Build-vaiheita ei poisteta, ohiteta eikä järjestetä uudelleen. 53 vaiheen järjestys ja kaikki jälkimmäiset patch-skriptit säilyvät. API-lähteitä, reittejä tai tuotantoasetuksia ei muuteta.
+- Node lukitaan lähdekoodissa Vercelin dokumentoimalla `engines.node: 24.x` -asetuksella ja CI:n tarkka versio on `.nvmrc`:ssä `24.22.3`. Riippuvuuslukitus `package-lock.json` puuttuu edelleen ja jää erilliseksi tehtäväksi.
+- Varmennusportti: Vercel-previewn lokissa täytyy näkyä yksi `npm run build` / yksi `BUILD01 PASS 53/53`; yksikään API-funktio ei saa käynnistää BUILD01-ketjua. Lisäksi kaikki API-reitit, staattiset moduulit ja offline-koko tarkistetaan.
+- Korjaushaara: `fix/single-static-build01`. PR avataan main-haaraan. PR #41:n CI-muutokset sisällytetään tähän ajantasaiseen haaraan, koska #41:n vanha lähtö-SHA on erkaantunut nykyisestä mainista. PR #41 jätetään toistaiseksi avoimeksi; mitään PR:ää ei yhdistetä automaattisesti.
+
+**Julkaisun tila:** korjaus on lähdekoodimuutos preview-/CI-varmennukseen. Tuotantoaliasia, tuotantoreittejä ja tuotantodeploymentia ei muuteta.
