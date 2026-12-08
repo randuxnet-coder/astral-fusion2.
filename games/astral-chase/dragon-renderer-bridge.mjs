@@ -18,7 +18,7 @@ export function buildDragonSharedMesh(character, meshRenderer) {
     const part = character.parts[index];
     const built = meshRenderer.buildDragonMeshData(part);
     if (!built?.ok) return { ok: false, errors: (built?.errors || ["dragon-mesh-build-failed"]).map(error => "part-" + index + ":" + error) };
-    const vertices = [], normals = [], triangles = [];
+    const vertices = [], normals = [], triangles = [], sourcePointIndices = built.sourcePointIndices || [];
     for (let offset = 0; offset < built.vertices.length; offset += 6) {
       vertices.push([built.vertices[offset], built.vertices[offset + 1], built.vertices[offset + 2]]);
       normals.push([built.vertices[offset + 3], built.vertices[offset + 4], built.vertices[offset + 5]]);
@@ -35,7 +35,7 @@ export function buildDragonSharedMesh(character, meshRenderer) {
     materials.push({ id: materialId, baseColor: colorToLinearRgb(part.color) });
     meshParts.push({
       id: typeof part.id === "string" ? part.id : "dragon-part-" + index,
-      materialId, vertices, normals, triangles
+      materialId, vertices, normals, triangles, sourcePointIndices
     });
   }
   return { ok: true, characterId: DRAGON_SHARED_CHARACTER_ID, modelId: "astral-dragon-d01",
