@@ -183,3 +183,14 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Korjaus commitissa `dec8c7047f7142894a0e9a5071d1a91f621631ee`: julkaise täsmälleen validoitu `reactorHtml` Reaktorin dist-sivuksi ja tarkista julkaistusta tiedostosta samat neljä integraatiomerkkiä. Tämä estää testejä hyväksymästä pelkkää lähde-overlayta, jota käyttäjä ei oikeasti saa.
 - Korjaus on integraatiohaarassa; uusi preview-build ja selaimen iframe-API:n käynnistystarkistus odottavat. Tuotantoa tai tuotantoaliaksia ei muuteta. PR #39 pysyy avoinna.
 - Avoin hyväksyntä: uuden previewn on ladattava `AstralSharedAnimationSceneV1`, raportoitava `contextReady=true` ja `glReady=true`, pelin on valittava Reaktorin renderöijä ilman toista WebGL-kontekstia; tämän jälkeen Android/Galaxy A16 -testi.
+
+
+### Astral Chase — korjatun previewn selainkäynnistys — 8.12.2026
+
+- Korjaus julkaistu previewyn: `dpl_2ZwuqwRoui81y3h6y8u8iNhU3fdc`, READY, commit `784deb12005bb389e49705f727c32c154918b469`.
+- Build läpäisi 53/53 projektivaihetta, Astral Chase -testit 86/86 (0 fail) ja `ASTRAL-CHASE-INTEGRATION01 PASS`.
+- Playwright/Chromium-smoketesti 390×844-viewportilla: `/astral-chase/` HTTP 200; pelisivun JS-virheet 0; epäonnistuneet pyynnöt 0; HTTP-virheet 0.
+- Reaktori-iframe: `AstralSharedAnimationSceneV1` löytyy, `contextReady=true`, `glReady=true`; alkuperäinen Reaktorin WebGL on käytössä. Pelin oma canvas on piilotettu (`display:none`), renderöijän `extraCanvasCount=0`, `extraCameraCount=0`, virhe `null`, Reaktorin fysiikka-/poimintakirjoituksia 0.
+- Reaktorin yhteinen kohtaus raportoi 76 osaa ja lohikäärmeen animaatiokehyksen; selainkäynnistys ei enää käytä vanhaa rinnakkaisen WebGL:n fallback-polkuansa.
+- **Hyväksytty:** korjatun previewn selainkäynnistys ja Reaktorin yhteisen renderöijän yhteys. **Avoin:** käyttäjän todellisen Android/Galaxy A16 -laitteen kosketus-/GPU-testi ja visuaalinen hyväksyntä. Tämä headless-smoketesti ei korvaa laitetestiä.
+- Tuotantoaliasia ei muutettu. PR #39 pysyy avoinna.
