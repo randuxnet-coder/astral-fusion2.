@@ -43,7 +43,7 @@ let reactorHtml=reactorSource.toString('utf8');
 // In embedded mode, hide every Reaktor DOM control (including controls injected later)
 // while keeping the original canvas visible; the shared renderer draws only game characters.
 const renderOnlyAnchor='gl.uniform3fv(locations.eye,new Float32Array(c.eye));const cycleOpening=';
-const renderOnlyPatch='gl.uniform3fv(locations.eye,new Float32Array(c.eye));if(astralEmbeddedMode){document.body.classList.add(\'astral-game-embed\');if(!document.getElementById(\'astral-game-embed-style\')){const style=document.createElement(\'style\');style.id=\'astral-game-embed-style\';style.textContent=\'body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}\';document.head.appendChild(style);}gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);drawSharedAnimationFrames();return;}const cycleOpening=';
+const renderOnlyPatch='gl.uniform3fv(locations.eye,new Float32Array(c.eye));if(astralEmbeddedMode){document.body.classList.add(\'astral-game-embed\');if(!document.getElementById(\'astral-game-embed-style\')){const style=document.createElement(\'style\');style.id=\'astral-game-embed-style\';style.textContent=\'body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}\';document.head.appendChild(style);}if(!window.__astralGameEmbedObserver){const hideGameChrome=()=>{for(const element of document.body.querySelectorAll("*")){if(element.id==="reactor-3d-canvas-v0130"||element.tagName==="SCRIPT"||element.tagName==="STYLE")continue;if(element.style.getPropertyValue("visibility")!=="hidden"||element.style.getPropertyPriority("visibility")!=="important")element.style.setProperty("visibility","hidden","important");if(element.style.getPropertyValue("pointer-events")!=="none"||element.style.getPropertyPriority("pointer-events")!=="important")element.style.setProperty("pointer-events","none","important");}const gameCanvas=document.getElementById("reactor-3d-canvas-v0130");if(gameCanvas){gameCanvas.style.setProperty("visibility","visible","important");gameCanvas.style.setProperty("pointer-events","auto","important");}};hideGameChrome();const observer=new MutationObserver(hideGameChrome);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]});window.__astralGameEmbedObserver=observer;}gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);gl.uniform3fv(locations.plantPivot,new Float32Array([0,0,0]));gl.uniform3fv(locations.cp241SpinAxis,new Float32Array([0,1,0]));drawSharedAnimationFrames();return;}const cycleOpening=';
 assert.equal(reactorHtml.split(renderOnlyAnchor).length,2,'Embedded render-only insertion point must occur exactly once');
 reactorHtml=reactorHtml.replace(renderOnlyAnchor,renderOnlyPatch);
 assert.ok(reactorHtml.includes("document.body.classList.add('astral-game-embed')"),'Embedded game-only DOM isolation missing');
@@ -58,7 +58,7 @@ execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
 fs.unlinkSync(reactorCheck);
 for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
 assert.ok(reactorHtml.includes("if(astralEmbeddedMode){document.body.classList.add('astral-game-embed');"),'Reactor embedded render-only mode missing');
-assert.ok(reactorHtml.includes('gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);drawSharedAnimationFrames();return;'),'Embedded game-only render path missing');
+assert.ok(reactorHtml.includes('gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);gl.uniform3fv(locations.plantPivot,new Float32Array([0,0,0]));gl.uniform3fv(locations.cp241SpinAxis,new Float32Array([0,1,0]));drawSharedAnimationFrames();return;'),'Embedded game-only render path missing');
 // Publish the exact renderer source that was just integrity-checked above.
 // Without this copy, /reaktori/ would remain the older build page and the game
 // would create a second WebGL context instead of connecting to the shared one.
@@ -68,7 +68,37 @@ fs.writeFileSync(reactorOutput,reactorHtml);
 const publishedReactorHtml=fs.readFileSync(reactorOutput,'utf8');
 for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(publishedReactorHtml.includes(marker),'Published reactor integration marker missing: '+marker);
 
+// The direct-edit handoff requires all editable character adapters.
 const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
+for(const rel of ['d16zr-rabbit-character.js','d16zs-fox-character.js','d17sa-snake-character.js','d17tb-character-textures.js','d17tc-character-handoff.js','dragon-joints.js','dragon-character-export.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
+const board3dPath=path.join(out,'liitutaulu/02cz-3d.js');
+let board3d=fs.readFileSync(board3dPath,'utf8');
+const actorGeometryFn="  function actorGeometry(id){\n    const entity=resolve(id);if(!entity)return [];\n    return entity.indices.slice(0,100).map(index=>{\n      const source=strokes[index];\n      return {...source,\n        points:Array.isArray(source.points)?source.points.map(point=>point.slice()):[],\n        edges:Array.isArray(source.edges)?source.edges.map(edge=>edge.slice()):[],\n        skin:source.skin&&typeof source.skin==='object'?{...source.skin,faces:Array.isArray(source.skin.faces)?source.skin.faces.map(face=>face.slice()):source.skin.faces}:source.skin\n      };\n    });\n  }\n";
+const selectAnchor='  function selectActor(id){';
+assert.equal(board3d.split(selectAnchor).length,2,'Liitutaulu actor geometry insertion point must occur exactly once');
+assert.ok(!board3d.includes('function actorGeometry(id){'),'Unexpected duplicate actorGeometry implementation');
+board3d=board3d.replace(selectAnchor,actorGeometryFn+selectAnchor);
+const apiAnchor='actorParts,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter';
+assert.equal(board3d.split(apiAnchor).length,2,'Liitutaulu animation bridge API insertion point must occur exactly once');
+board3d=board3d.replace(apiAnchor,'actorParts,actorGeometry,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter');
+const characterInsertAnchor="    const items=window.AstralCity.geometry(parts,label);";
+const characterInsertMetadata="\n    for(let i=0;i<Math.min(parts.length,items.length);i++){\n      const source=parts[i],target=items[i];if(!source||!target)continue;\n      for(const key of ['sourceId','sourceCharacterId','libraryModel','jointName','parentJoint','material','editable'])\n        if(source[key]!==undefined)target[key]=source[key];\n    }";
+const characterInsertAt=board3d.indexOf(characterInsertAnchor);
+assert.ok(characterInsertAt>=0,'Character insertion metadata anchor is missing');
+board3d=board3d.slice(0,characterInsertAt)+board3d.slice(characterInsertAt).replace(characterInsertAnchor,characterInsertAnchor+characterInsertMetadata);
+const dragonInsertStart=board3d.indexOf('  function insertDragonParts(parts){');
+assert.ok(dragonInsertStart>=0,'Dragon packet insertion function missing');
+const dragonInsertCharacter=board3d.indexOf('  function insertCharacter(parts,label){',dragonInsertStart);
+assert.ok(dragonInsertCharacter>dragonInsertStart,'Dragon packet insertion export point missing');
+board3d=board3d.slice(0,dragonInsertCharacter)+'  window.AstralInsertDragonPartsD04=insertDragonParts;\n'+board3d.slice(dragonInsertCharacter);
+assert.equal(board3d.split('insertParts:insertDragonParts').length,2,'Dragon insertion callback anchor must occur exactly once');
+board3d=board3d.replace('insertParts:insertDragonParts','insertParts:window.AstralInsertDragonPartsD04');
+assert.ok(board3d.includes('window.AstralInsertDragonPartsD04=insertDragonParts;'),'Dragon packet insertion callback is not exported');
+assert.ok(board3d.includes('function actorGeometry(id){'),'Editable actor geometry API missing');
+assert.ok(board3d.includes('actorParts,actorGeometry,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter'),'Editable actor geometry API is not exported');
+fs.writeFileSync(board3dPath,board3d);
+execFileSync(process.execPath,['--check',board3dPath],{stdio:'pipe'});
+
 for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
 const previewHtml=fs.readFileSync(path.join(source,'pupupeli/pupu-candidate-preview.html'),'utf8');
 const previewModule=previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
