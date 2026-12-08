@@ -231,3 +231,10 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Reaktorin julkaistun HTML-koonnin kirjaimellinen `\\n<style`-tekstisolmu normalisoidaan ja sille lisättiin build-esto. Tämä poistaa kuvassa näkyneen ylimääräisen `\\n`-tekstin.
 - Lisätty regressiotestit, jotka varmistavat yhden näkyvän WebGL-canvasin, iframe-riippuvuuden poistumisen ja natiivin lohikäärmeen paikallisen mesh-renderöinnin.
 - Tämä on lähdekoodikorjaus integraatiohaarassa. Preview-build, selainkuva/visuaalinen QA ja fyysinen Android-testi ovat vielä suoritettava; tuotantoa ei muuteta.
+
+
+### Astral Chase — preview-buildin hyväksyntä — 8.12.2026
+
+- Vercel Preview: READY (`dpl_6bck7s678oMUgTGBLpgPnNCNRyNU`), commit `9918bfdf8ab69df1b4b6a086340bc1a8dd84dc34`.
+- Build: 53/53 vaihetta onnistui. Pupupeli/Astral Chase -testit: 87/87 läpi, 0 virhettä. `ASTRAL-CHASE-INTEGRATION01 PASS` (17 moduulia, 27 jaettua hahmotiedostoa, 5 lohikäärmeen runtime-tiedostoa).
+- Esikatselujulkaisu on valmis, mutta selainpohjainen visuaalinen hyväksyntä ja fyysinen Android-kosketustesti ovat vielä tekemättä. Tuotantoon ei ole julkaistu eikä tuotantoaliaksia muutettu.
