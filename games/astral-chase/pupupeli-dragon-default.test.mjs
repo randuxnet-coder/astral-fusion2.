@@ -47,7 +47,7 @@ test("built-in dragon is loaded when no saved native dragon exists", () => {
   assert.match(game, /new DecompressionStream\('gzip'\)/);
 });
 test("saved or built-in native dragon becomes the initial character", () => {
-  assert.match(game, /let selectedCharacter=dragonCharacter\?\.ok&&\(reactorRendererConnected\?!!dragonSharedMesh:dragonRenderParts\.length>0\)\?'dragon':'fox'/);
+  assert.ok(game.includes("let selectedCharacter=dragonCharacter?.ok&&dragonRenderParts.length>0?'dragon':'fox'"));
   assert.match(game, /if\(actorWorld\)actorWorld\.selected=selectedCharacter/);
   assert.match(game, /b\.dataset\.character===selectedCharacter/);
 });
@@ -62,4 +62,11 @@ test("dragon mesh renderer is used and the picker is enabled until runtime check
   assert.match(game, /selectedCharacter==='dragon'\)\{for\(const q of dragonRenderParts/);
   assert.match(game, /animateDragonSharedMesh\(dragonSharedMesh,dragonCharacter,dragonClip,dragonTick\)/);
   assert.match(game, /createDragonSharedFrame\(animatedDragonMesh,dragonRoot,dragonTick,dragonClip\)/);
+});
+
+test("game starts on its own visible WebGL canvas without a hidden Reaktor iframe", () => {
+  assert.ok(game.includes("const reactorFrame=null;reactorRendererConnected=false;const gl=canvas.getContext('webgl'"));
+  assert.ok(!html.includes('astral-reactor-renderer'));
+  assert.ok(!html.includes('<iframe'));
+  assert.ok(html.includes('<canvas id="pupu-world"'));
 });
