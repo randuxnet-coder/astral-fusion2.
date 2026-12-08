@@ -55,7 +55,7 @@ export function createDragonSharedFrame(mesh, root, tick, clipId = "dragon-idle"
     modelVersion: mesh.modelVersion,
     clipId, tick,
     root: { position: transform.position.slice(), rotation: transform.rotation.slice(), scale: transform.scale.slice() },
-    pose: { joints: {} },
+    pose: mesh.pose || { joints: {} },
     materials: mesh.materials,
     meshParts: mesh.meshParts,
     vertexCount: mesh.vertexCount
