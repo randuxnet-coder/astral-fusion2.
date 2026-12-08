@@ -49,3 +49,47 @@ test("idle dragon pose is deterministic for the same tick", () => {
   const b = animateDragonSharedMesh(mesh, character, "dragon-idle", 12);
   assert.deepEqual(a.meshParts[0].vertices, b.meshParts[0].vertices);
 });
+
+test("wing membranes follow bone attachments and tail seams stay joined", () => {
+  const part = (id, extra={}) => ({
+    id, shape:"box", points:[[0,0,0],[1,0,0],[0,1,0]], ...extra
+  });
+  const character = {
+    ok:true,
+    joints:[
+      {id:"spine",parent:null,axis:[0,0,1],offset:[0,0,0],limit:30},
+      {id:"humerusL",parent:"spine",axis:[1,0,0],offset:[0,0,0],limit:65},
+      {id:"tail1",parent:null,axis:[0,0,1],offset:[0,0,0],limit:65},
+      {id:"tail2",parent:"tail1",axis:[0,0,1],offset:[0,0,0],limit:65}
+    ],
+    owners:[
+      {part:"astral-dragon-01:spine",joint:"spine"},
+      {part:"astral-dragon-01:wing-left",joint:"humerusL"},
+      {part:"astral-dragon-01:tail1",joint:"tail1"},
+      {part:"astral-dragon-01:tail2",joint:"tail2"}
+    ],
+    parts:[
+      part("astral-dragon-01:spine"),
+      part("astral-dragon-01:wing-left"),
+      part("astral-dragon-01:wing-membrane",{wingAttachments:[
+        ["wing-left",0],["wing-left",1],["wing-left",2]
+      ]}),
+      part("astral-dragon-01:tail1",{tailSeam:{child:"tail2",start:0,count:1}}),
+      part("astral-dragon-01:tail2")
+    ]
+  };
+  const makeMeshPart = id => ({
+    id,vertices:[[0,0,0],[1,0,0],[0,1,0]],normals:[[0,0,1],[0,0,1],[0,0,1]],
+    triangles:[[0,1,2]],sourcePointIndices:[0,1,2]
+  });
+  const mesh={ok:true,meshParts:[
+    makeMeshPart("astral-dragon-01:wing-left"),
+    makeMeshPart("astral-dragon-01:wing-membrane"),
+    makeMeshPart("astral-dragon-01:tail1"),
+    makeMeshPart("astral-dragon-01:tail2")
+  ]};
+  const frame=animateDragonSharedMesh(mesh,character,"dragon-move",15);
+  const byId=new Map(frame.meshParts.map(item=>[item.id,item]));
+  assert.notDeepEqual(byId.get("astral-dragon-01:wing-membrane").vertices[2],mesh.meshParts[1].vertices[2]);
+  assert.deepEqual(byId.get("astral-dragon-01:tail1").vertices[0],byId.get("astral-dragon-01:tail2").vertices[2]);
+});
