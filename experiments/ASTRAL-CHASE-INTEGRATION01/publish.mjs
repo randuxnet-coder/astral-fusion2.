@@ -38,7 +38,15 @@ const reactorParts=reactorManifest.chunks.map(chunk=>{
 const reactorSource=Buffer.concat(reactorParts);
 assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
 assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
-const reactorHtml=reactorSource.toString('utf8');
+let reactorHtml=reactorSource.toString('utf8');
+// Astral Chase needs the original WebGL context, not the Reaktor chamber scene.
+// In embedded mode, keep the same camera/shader/context and draw only the shared
+// character frames. This avoids exposing the reactor chamber or its overlays.
+const renderOnlyAnchor='gl.uniform3fv(locations.eye,new Float32Array(c.eye));const cycleOpening=';
+const renderOnlyPatch='gl.uniform3fv(locations.eye,new Float32Array(c.eye));if(astralEmbeddedMode){gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);drawSharedAnimationFrames();return;}const cycleOpening=';
+assert.equal(reactorHtml.split(renderOnlyAnchor).length,2,'Embedded render-only insertion point must occur exactly once');
+reactorHtml=reactorHtml.replace(renderOnlyAnchor,renderOnlyPatch);
+assert.ok(reactorHtml.includes('if(astralEmbeddedMode){gl.clearColor(0.008,0.025,0.055,1)'),'Embedded render-only branch missing');
 const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
 assert.ok(reactorScript,'Original reactor renderer script missing');
 const reactorCheck='dist/qa-reactor-renderer-check.js';
@@ -46,6 +54,7 @@ fs.writeFileSync(reactorCheck,reactorScript[1]);
 execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
 fs.unlinkSync(reactorCheck);
 for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
+assert.ok(reactorHtml.includes('if(astralEmbeddedMode){gl.clearColor(0.008,0.025,0.055,1)'),'Reactor embedded render-only mode missing');
 // Publish the exact renderer source that was just integrity-checked above.
 // Without this copy, /reaktori/ would remain the older build page and the game
 // would create a second WebGL context instead of connecting to the shared one.
