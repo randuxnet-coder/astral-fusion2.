@@ -222,3 +222,12 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Korjaus commitissa `2753daa28d5661adb77388097f6cdd8a8be03e59`: build-skripti lisää upotettuun renderöintitilaan erillisen haaran. Se käyttää alkuperäistä Reaktorin WebGL-kontekstia, kameraa ja shaderia, tyhjentää näkymän ja piirtää vain `AstralSharedAnimationSceneV1)-rajapinnan hahmoframet. Reaktorin kammion osat, lämpö-/jäähdytys- ja muut Reaktorin overlay-piirrot ohitetaan tässä tilassa. Normaali Reaktorin sivu ei muutu.
 - Build tarkistaa, että render-only-haara on mukana julkaistussa Reaktorin HTML:ssä. Seuraava vaihe on preview-build sekä selain-QA: varmista, että Astral Chase näyttää pelimaailman/hahmot eikä Reaktorin kammiota, ja että hahmojen animaatio, kamera sekä peliohjaimet säilyvät.
 - Tila: lähdekoodikorjaus tehty integraatiohaaraan; preview- ja selainvarmennus odottavat. Samsung Galaxy A16 -testi on tämän jälkeen yhä erillinen hyväksyntäportti. Tuotantoa tai tuotantoaliaksia ei muutettu.
+
+
+### Astral Chase — yhden WebGL-näkymän käynnistyskorjaus — 8.12.2026
+
+- Poistettu pelin käynnistyksestä piilotettu Reaktori-iframe ja sen rinnakkainen WebGL-konteksti. Peli käyttää nyt suoraan näkyvää `#pupu-world`-canvas-näkymää; renderöijän ennenaikainen valmiustila ei voi enää piilottaa ainoaa näkyvää pelikuvaa.
+- Sisäänrakennettu 71-osainen lohikäärme valitaan oletukseksi vain, kun sen paikalliset WebGL-meshit on luotu. Sama paikallinen renderöintipolku piirtää pelimaailman ja animaation.
+- Reaktorin julkaistun HTML-koonnin kirjaimellinen `\\n<style`-tekstisolmu normalisoidaan ja sille lisättiin build-esto. Tämä poistaa kuvassa näkyneen ylimääräisen `\\n`-tekstin.
+- Lisätty regressiotestit, jotka varmistavat yhden näkyvän WebGL-canvasin, iframe-riippuvuuden poistumisen ja natiivin lohikäärmeen paikallisen mesh-renderöinnin.
+- Tämä on lähdekoodikorjaus integraatiohaarassa. Preview-build, selainkuva/visuaalinen QA ja fyysinen Android-testi ovat vielä suoritettava; tuotantoa ei muuteta.
