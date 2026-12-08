@@ -107,7 +107,7 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 ## 10. Toteutusjatko 8.12.2026 — CI-portti ja build-toiston lokijälki
 
 - Avasin erillisen PR:n #41: https://github.com/randuxnet-coder/astral-fusion2./pull/41 (haara `fix/ci-main-node-pin01`, head `c3db8046f2e1f731fbf9eb8b129719da1780ac9e`). Se laajentaa Astral CI:n push- ja pull_request-kohteet sekä `main`- että `development`-haaraan, lisää `.nvmrc`-tiedoston arvolla `24.22.3`, lukitsee GitHub Actionsin Node-version samaan arvoon ja nostaa timeoutin 60 minuuttiin muuttamatta build-vaiheita.
-- PR #41 on avoin; CI:n tulosta ei ole vielä saatu näkyviin. Sitä ei merkitä hyväksytyksi ennen GitHub Actions -ajon valmistumista.
+- PR #41 on avoin. GitHub Actions run `48139500668` valmistui SUCCESS; Node v24.22.3, build-ketju ja reittitiedostojen tarkistukset läpäisivät. Offline-HTML oli 6 003 128 tavua, joten 2 Mt:n tavoite ei läpäissyt hyväksyntää.
 - Riippuvuuslukitus on edelleen avoin: `main`-haarassa ei ole `package-lock.json`-tiedostoa. PR #41 säilyttää siksi toistaiseksi `npm install` -asennuksen eikä vaihda virheellisesti `npm ci`:hin.
 - Offline-HTML:n 2 000 000 tavun tavoite on edelleen varoitus ja julkaisun avoin ehto. Nykyistä noin 6 002 028 tavun kokoa ei naamioida hyväksytyksi.
 - Vercelin alkuperäisen pitkän buildin `dpl_ig1zmJQdK1SpSrKgYkVP1pf5esYE` lokit vahvistavat 11 erillistä `BUILD01 PASS 53/53 stages` -riviä 26.11.2026 välillä 08:09:01Z–08:39:10Z. Tämä todistaa 11 täyttä 53 vaiheen suoritusta kyseisessä buildissa. Lokeista näkyy myös toistuvia `Running "npm run vercel-build"` -aloituksia. Kutsuketjun juurisyy on silti avoin; build-skriptejä ei ole vielä muutettu eikä vaiheita ohitettu.
@@ -123,3 +123,25 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - Koko nykyinen `npm run vercel-build` suoritettiin ilman verkkoa. Kohdepolkujen tiedostotarkistukset läpäisivät.
 - Offline-HTML mitattiin täsmälleen `6 003 128` tavuksi. CI raportoi siitä varoituksen; 2 Mt:n tavoite on edelleen avoin eikä tätä tulosta merkitä hyväksytyksi.
 - PR #41 pysyy avoimena; CI:n onnistuminen ei itsessään yhdistä PR:ää eikä julkaise tuotantoon.
+
+
+### CI-ajon tulos
+
+PR #41:n main-haaraan kohdistuva GitHub Actions -ajo #20 (run `48139500668`) valmistui SUCCESS 8.12.2026. Node v24.22.3 varmennettiin; 53/53 build-vaihetta suoritettiin ja tarvittavat dist-kohdetiedostot löytyivät. Offline-HTML oli 6 003 128 tavua, joten 2 Mt:n tavoite pysyy avoimena. Tämä muutos ei muuta sovelluskoodia eikä julkaise tuotantoon.
+
+
+### BUILD01:n 11-kertainen ajo — juurisyy ja regressiosuoja
+
+- Vercelin build-konfiguraatio käytti `builds`-taulukossa yhtä `package.json` → `@vercel/static-build` -rakentajaa sekä `api/*.js` → `@vercel/node` -rakentajaa. 26.11. commitissa `d52232f` API-hakemistossa oli 10 osuvaa `.js`-entrypointia. Vercelin dokumentaation mukaan glob osuu jokaiseen tiedostoon ja jokaisesta syntyy oma build; Node-funktioiden lähin `package.json` määrittää niiden build-hookin. Koska tuolloin `api/package.json` puuttui, API-funktiot perivät juuren `vercel-build`-hookin. Yksi staattinen build + 10 API-buildia = 11 täyttä 53 vaiheen suoritusta.
+- Korjaava eristys oli jo lisätty commitissa `3ddea634c1acd7dd380c4b5c0afe98ad912d741d` (26.11. 15:01Z): `api/package.json` määrittelee API-paketin ESM-tilan mutta ei juuren `vercel-build`-skriptiä.
+- Nykyisen previewn `dpl_5yeQTF6a7u3aRicMUiBfA9xvR3CB` lokista varmistettiin yksi `Running "npm run vercel-build"` -aloitus ja yksi `BUILD01 PASS 53/53 stages`; Astral Chase -integraatiotesti PASS. Tämä vahvistaa, että nykyinen eristys poistaa 11-kertaisen toiston kyseisessä previewssa.
+- PR #43 lisää pysyvän regressiotestin `verify-vercel-build-scope.mjs`, joka varmistaa yhden root static builderin ja sen, ettei API-paketissa ole `vercel-build`-hookia. PR on avoin ja odottaa preview-varmennusta: https://github.com/randuxnet-coder/astral-fusion2./pull/43.
+- Legacy-patch-vaiheiden järjestystä ei muutettu. Buildin yksittäinen läpimeno ja riippuvuuksien determinismi ovat edelleen erillisiä hyväksyntäkohtia.
+
+
+### PR #43:n Vercel-preview hyväksytty build-tasolla
+
+- Preview READY: `dpl_6xXirKZnmZY6ZsbQCwkpWNL7QyWR`, commit `df741caba5fd0b6b25dd2626469f13050c8036ca`.
+- Lokissa `VERCEL-BUILD-SCOPE01 PASS`: 1 root static builder, 1 API wildcard, 10 API entrypointia ja API build hook eristetty.
+- Samassa deploymentissa oli täsmälleen yksi `Running "npm run vercel-build"` ja yksi `BUILD01 PASS 53/53 stages`. Tämä varmistaa build-toiston korjauksen tässä haarassa.
+- PR #43:n preview on build-tasolla READY; selaimen, puhelimen ja API-runtime-reittien smoke-testit ovat vielä erillisiä hyväksyntäportteja. Tuotantoalias pysyi aiemmassa deploymentissa.
