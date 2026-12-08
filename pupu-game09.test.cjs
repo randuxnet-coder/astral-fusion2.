@@ -167,3 +167,11 @@ test('PUPU-31 routes free-camera touch gestures before swipe movement in either 
  assert.match(down,/if\(st\.cameraMode==='free'\)\{[\s\S]*?return;\}if\(st\.controlMode==='swipe'\)/);
  assert.match(move,/if\(st\.cameraMode==='free'&&gesture&&!gesture\.swipe\)[\s\S]*?return;\}if\(gesture\?\.swipe\)/);
 });
+
+
+test('PUPU-32 prefers the authored native rabbit geometry over the legacy PUPU-01–07 fallback',()=>{
+ assert.match(source,/else if\(characterDefaults\.rabbit\?\.length>=30\)\{[\s\S]*?buildPupuBodyFromLibraryParts\(characterDefaults\.rabbit\)/);
+ assert.match(source,/runtime:astral-rabbit-character-default/);
+ assert.match(source,/character==='rabbit'&&characterDefaults\.rabbit\?\.length>=30\?characterDefaults\.rabbit/);
+ assert.match(source,/selectedCharacter==='rabbit'&&sharedPupuMeshes\.length/);
+});
