@@ -60,5 +60,6 @@ test("dragon mesh renderer is used and the picker is enabled until runtime check
   assert.match(html, /data-character="dragon" aria-pressed="false">Lohikäärme/);
   assert.match(game, /dragonButton\.disabled=!available/);
   assert.match(game, /selectedCharacter==='dragon'\)\{for\(const q of dragonRenderParts/);
-  assert.match(game, /animateDragonSharedMesh\(dragonSharedMesh,dragonCharacter,dragonClip,dragonTick\)/);\n  assert.match(game, /createDragonSharedFrame\(animatedDragonMesh,dragonRoot,dragonTick,dragonClip\)/);
+  assert.match(game, /animateDragonSharedMesh\(dragonSharedMesh,dragonCharacter,dragonClip,dragonTick\)/);
+  assert.match(game, /createDragonSharedFrame\(animatedDragonMesh,dragonRoot,dragonTick,dragonClip\)/);
 });
