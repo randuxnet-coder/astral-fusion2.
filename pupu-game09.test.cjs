@@ -159,3 +159,11 @@ test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated
 });
 
 test('PUPU-30 skips local viewport updates when the original reactor renderer owns WebGL',()=>{assert.match(source,/if\(gl\)gl\.viewport\(0,0,canvas\.width,canvas\.height\)/);});
+
+
+test('PUPU-31 routes free-camera touch gestures before swipe movement in either control mode',()=>{
+ const down=source.slice(source.indexOf("canvas.addEventListener('pointerdown'"),source.indexOf("canvas.addEventListener('pointermove'"));
+ const move=source.slice(source.indexOf("canvas.addEventListener('pointermove'"),source.indexOf("const endPointer"));
+ assert.match(down,/if\(st\.cameraMode==='free'\)\{[\s\S]*?return;\}if\(st\.controlMode==='swipe'\)/);
+ assert.match(move,/if\(st\.cameraMode==='free'&&gesture&&!gesture\.swipe\)[\s\S]*?return;\}if\(gesture\?\.swipe\)/);
+});
