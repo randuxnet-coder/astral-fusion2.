@@ -2,9 +2,9 @@ name: Astral CI
 
 on:
   push:
-    branches: [main, development]
+    branches: [main, development, integration/astral-chase-single-project01]
   pull_request:
-    branches: [main, development]
+    branches: [main, development, integration/astral-chase-single-project01]
   workflow_dispatch:
 
 permissions:
