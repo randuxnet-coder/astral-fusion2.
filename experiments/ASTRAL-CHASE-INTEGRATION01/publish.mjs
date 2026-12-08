@@ -46,6 +46,14 @@ fs.writeFileSync(reactorCheck,reactorScript[1]);
 execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
 fs.unlinkSync(reactorCheck);
 for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
+// Publish the exact renderer source that was just integrity-checked above.
+// Without this copy, /reaktori/ would remain the older build page and the game
+// would create a second WebGL context instead of connecting to the shared one.
+const reactorOutput=path.join(out,'reaktori/index.html');
+assert.ok(fs.existsSync(reactorOutput),'Built reactor page missing before shared-renderer overlay');
+fs.writeFileSync(reactorOutput,reactorHtml);
+const publishedReactorHtml=fs.readFileSync(reactorOutput,'utf8');
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(publishedReactorHtml.includes(marker),'Published reactor integration marker missing: '+marker);
 
 const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
 for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
