@@ -11,7 +11,8 @@ test("Fox source becomes a complete editable multi-part triangle mesh", () => {
   const source = createCanonicalFoxLibraryPacket();
   const audit = auditFoxGallerySourcePacket(source);
   assert.equal(audit.ok, true, audit.errors.join(","));
-  assert.equal(audit.registrationReady, false);\n  assert.equal(audit.sourceRepresentation, "editable-xyz-guide-rings");
+  assert.equal(audit.registrationReady, false);
+  assert.equal(audit.sourceRepresentation, "editable-xyz-guide-rings");
   assert.ok(audit.parts >= 40, `expected a full fox rig, received ${audit.parts} parts`);
 
   const generated = triangulateFoxLibraryPacket(source, { latitudes: 9, longitudes: 10 });
@@ -33,7 +34,8 @@ test("Fox shared packet keeps its full articulated rig, materials and per-vertex
   const source = createCanonicalFoxLibraryPacket();
   const built = buildFoxSharedCharacterPacket(source);
   assert.equal(built.validation.ok, true, built.validation.errors.join(","));
-  assert.equal(built.sourceAudit.ok, true);\n  assert.equal(built.meshBuild.triangleParts, source.strokes.length);
+  assert.equal(built.sourceAudit.ok, true);
+  assert.equal(built.meshBuild.triangleParts, source.strokes.length);
   assert.equal(built.packet.characterId, "astral-kettu");
   assert.ok(built.packet.rig.joints.length >= 40);
   assert.equal(built.packet.meshParts.length, source.strokes.length);
