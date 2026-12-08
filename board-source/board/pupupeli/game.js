@@ -46,9 +46,13 @@ const mesh=d=>{if(!gl)return{vb:null,ib:null,count:d.i.length,source:d};const vb
      body=sharedPupuRuntime.buildPupuBodyFromLibraryParts(savedRabbit.parts);
      textureMaterials=sharedPupuRuntime.buildPupuTextureMaterialsFromLibraryParts(window.AstralPupuTexture07.materials(),savedRabbit.parts);
      sourceChecksum='runtime:liitutaulu-rabbit-library';sharedPupuSource='Liitutaulun muokattu hahmokirjasto';
+    }else if(characterDefaults.rabbit?.length>=30){
+     body=sharedPupuRuntime.buildPupuBodyFromLibraryParts(characterDefaults.rabbit);
+     textureMaterials=sharedPupuRuntime.buildPupuTextureMaterialsFromLibraryParts(window.AstralPupuTexture07.materials(),characterDefaults.rabbit);
+     sourceChecksum='runtime:astral-rabbit-character-default';sharedPupuSource='Astralin natiivi pupuhahmo';
     }else{
      body=window.AstralPupuBody03.build();textureMaterials=window.AstralPupuTexture07.materials();
-     sourceChecksum='runtime:PUPU-01-07';sharedPupuSource='PUPU-01–07-lähdemalli';
+     sourceChecksum='runtime:PUPU-01-07';sharedPupuSource='PUPU-01–07-varalähdemalli';
     }
     const result=sharedPupuRuntime.buildPupuRuntimePacket({body,skeleton,textureMaterials,furDetails:window.AstralPupuMaterials04.build({body}),jointControls:window.AstralPupuRig02.joints(),resolution:.06,sourceChecksum},sharedPupuMeshApi);
     packet=result.packet;
@@ -85,7 +89,7 @@ let selectedCharacter=dragonCharacter?.ok&&dragonRenderParts.length>0?'dragon':'
   if(!dragonCharacter?.ok||!(reactorRendererConnected?!!dragonSharedMesh:dragonRenderParts.length>0)){say('Lohikäärmeen natiivia 3D-mallia ei saatu ladattua Liitutaulusta.');return;}
  }else{
   const result=loadSharedCharacter(character);
-  next=result?.ok?result.parts:actorParts[character]||[];
+  next=result?.ok?result.parts:(character==='rabbit'&&characterDefaults.rabbit?.length>=30?characterDefaults.rabbit:actorParts[character]||[]);
   if(character==='fox'&&!isUsableFoxParts(next))next=actorParts.fox;
   if(character==='snake'&&!isUsableSnakeParts(next))next=characterDefaults.snake?.length>=14?characterDefaults.snake:actorParts.snake;
   if(!next.length){say(characterNames[character]+'-hahmomallia ei saatu ladattua. Tallenna hahmo ensin Liitutaulussa.');return;}
