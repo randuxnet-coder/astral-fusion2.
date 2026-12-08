@@ -160,3 +160,15 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Lohikäärmeen testitulokset: 71 osaa / 32 niveltä; geometria muuttuu, topologia säilyy, idle on deterministinen, siipikalvot seuraavat kiinnityspisteitä ja hännän saumapisteet pysyvät yhtenäisinä. Yhteisen renderöintisillan ja pelin kutsupolun testit läpäisty.
 - Preview: `https://astral-fusion2-alfa-lsn0d4o1b-randuxnet-4977.vercel.app/astral-chase/`. Vercelin build on valmis, mutta selainpohjainen visuaalinen QA ei ollut saatavilla tässä tarkistuksessa (esikatselureitti ei auennut selaintyökalulla). Android/Galaxy A16 -testi on edelleen tekemättä.
 - **Ei tuotantojulkaisua:** tuotantoalias ja erilliset tuotantoreitit jätettiin ennalleen.
+
+
+
+### Astral Chase -kettuverkon ja yhteisen renderöinnin testit — 8.12.2026
+
+- Korjattu `board-source/asset-manifest.json`-tiedoston `pupupeli/game.js`-tietue vastaamaan tiedoston raakasisällön SHA-1:tä ja UTF-8-kokoa. Tarkistussumman laskenta ristiintarkistettiin tunnetulla lähdetiedostolla.
+- Lisätty `games/astral-chase/fox-shared-character-adapter.test.mjs`: neljä testiä tarkistaa ketun 40+ osan lähdemallin, kolmioverkon muodostuksen, yhteisen nivelskeletin ja materiaalit, verteksikohtaiset skinning-painot, kävelyanimaation geometriamuutoksen sekä renderöintikehyksen julkaisemisen.
+- Uusi testitiedosto on kytketty sekä `test:astral-chase`-komentoon että `ASTRAL-CHASE-INTEGRATION01`-preview-buildiin. PUPU-24:n olemassa olevat testit varmistavat ketun liikkumisen, hypyn ja kameran; pupun pesä- ja porkkanatehtävät jäävät vain pupulle.
+- Vercel-preview `dpl_Ca5EisujRc5xVuee6PpqLAPpsxLK` on **READY** commitista `979c8b3b8439398b030c54fff9177c825b3306e0`. Build: 53/53 vaihetta; Astral Chase -testisarja: **86/86 läpi, 0 epäonnistumista**; `ASTRAL-CHASE-INTEGRATION01 PASS`.
+- Preview: https://astral-fusion2-alfa-m1f4c685b-randuxnet-4977.vercel.app/astral-chase/
+- Tämä on lähdekoodin, geometria-/animaatiotestien ja preview-buildin hyväksyntä, ei visuaalinen selain- tai laitehyväksyntä. Selaimen visuaalinen tarkistus ja Android/Galaxy A16 -testi ovat edelleen avoinna.
+- **Tuotantoa ei muutettu:** tuotantoalias ja erilliset tuotantoreitit säilyvät ennallaan. PR #39 pysyy avoimena, kunnes selain- ja laitetestit on hyväksytty.
