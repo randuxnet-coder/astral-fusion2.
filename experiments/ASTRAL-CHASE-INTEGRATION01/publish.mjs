@@ -49,7 +49,7 @@ reactorHtml=reactorHtml.replace(renderOnlyAnchor,renderOnlyPatch);
 assert.ok(reactorHtml.includes("document.body.classList.add('astral-game-embed')"),'Embedded game-only DOM isolation missing');
 assert.ok(reactorHtml.includes('body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}'),'Reactor controls are not hidden in embedded game mode');
 assert.ok(reactorHtml.includes('body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}'),'Shared WebGL canvas is not retained in embedded game mode');
-assert.ok(reactorHtml.includes('if(astralEmbeddedMode){document.body.classList.add(\\'astral-game-embed\\')'),'Embedded render-only branch missing');
+assert.ok(reactorHtml.includes("if(astralEmbeddedMode){document.body.classList.add('astral-game-embed')}"),'Embedded render-only branch missing');
 const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
 assert.ok(reactorScript,'Original reactor renderer script missing');
 const reactorCheck='dist/qa-reactor-renderer-check.js';
