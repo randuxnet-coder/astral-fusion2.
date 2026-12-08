@@ -142,7 +142,7 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 
 ## 12. PR #44 — build-toiston korjaus varmennettu previewssa (8.12.2026)
 
-- PR: [#44 Run the Astral build once, only for static output](https://github.com/randuxnet-coder/astral-fusion2./pull/44), haara `fix/single-static-build01`, head `0344f816fb18ebab74b06915669ba40db06bc707`. PR on avoin ja yhdistämätön.
+- PR: [#44 Run the Astral build once, only for static output](https://github.com/randuxnet-coder/astral-fusion2./pull/44), haara `fix/single-static-build01`, tiekarttapäivityksen nykyinen head `b58e2f4c8bb92f22ad30eeae78dcd43972392601`. PR on avoin ja yhdistämätön.
 - Vercel Preview deployment `dpl_CvYa8686XVgHUkRgG34naLUAt9ib` saavutti READY-tilan. Build-lokissa näkyy yksi `Running "npm run build"`, yksi `BUILD01 [1/53]` ja yksi `BUILD01 PASS 53/53 stages`; ei `npm run vercel-build` -kutsua eikä toista BUILD01-alkua.
 - GitHub Actions run `48142484538` (Astral CI) SUCCESS: Node 24.22.3, hookin poissaolon tarkistus, offline-build ja kohdepolkujen tiedostotarkistukset läpäisivät.
 - Previewn HTTP-tarkistukset palauttivat 200 reiteille `/`, `/reaktori/`, `/liitutaulu/`, `/suunnittelupoyta/`, `/observatorio/`, `/tarot/`, `/aloita/`, `/liitutaulu/palapeli/`, `/aloita/aiempi/` sekä Tarot API -aliaksille `/api/tarot-public.js`, `/api/tarot-questions.js` ja `/api/tarot-rabbit.js`.
