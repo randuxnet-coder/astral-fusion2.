@@ -39,29 +39,24 @@ const reactorSource=Buffer.concat(reactorParts);
 assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
 assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
 let reactorHtml=reactorSource.toString('utf8');
-// Astral Chase needs the original WebGL context, not the Reaktor chamber scene or controls.
-// In embedded mode, hide every Reaktor DOM control (including controls injected later)
-// while keeping the original canvas visible; the shared renderer draws only game characters.
-const renderOnlyAnchor='gl.uniform3fv(locations.eye,new Float32Array(c.eye));const cycleOpening=';
-const renderOnlyPatch='gl.uniform3fv(locations.eye,new Float32Array(c.eye));if(astralEmbeddedMode){document.body.classList.add(\'astral-game-embed\');if(!document.getElementById(\'astral-game-embed-style\')){const style=document.createElement(\'style\');style.id=\'astral-game-embed-style\';style.textContent=\'body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}\';document.head.appendChild(style);}if(!window.__astralGameEmbedObserver){const hideGameChrome=()=>{for(const element of document.body.querySelectorAll("*")){if(element.id==="reactor-3d-canvas-v0130"||element.tagName==="SCRIPT"||element.tagName==="STYLE")continue;if(element.style.getPropertyValue("visibility")!=="hidden"||element.style.getPropertyPriority("visibility")!=="important")element.style.setProperty("visibility","hidden","important");if(element.style.getPropertyValue("pointer-events")!=="none"||element.style.getPropertyPriority("pointer-events")!=="important")element.style.setProperty("pointer-events","none","important");}const gameCanvas=document.getElementById("reactor-3d-canvas-v0130");if(gameCanvas){gameCanvas.style.setProperty("visibility","visible","important");gameCanvas.style.setProperty("pointer-events","auto","important");}};hideGameChrome();const observer=new MutationObserver(hideGameChrome);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]});window.__astralGameEmbedObserver=observer;}gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);gl.uniform3fv(locations.plantPivot,new Float32Array([0,0,0]));gl.uniform3fv(locations.cp241SpinAxis,new Float32Array([0,1,0]));drawSharedAnimationFrames();return;}const cycleOpening=';
-assert.equal(reactorHtml.split(renderOnlyAnchor).length,2,'Embedded render-only insertion point must occur exactly once');
-reactorHtml=reactorHtml.replace(renderOnlyAnchor,renderOnlyPatch);
-assert.ok(reactorHtml.includes("document.body.classList.add('astral-game-embed')"),'Embedded game-only DOM isolation missing');
-assert.ok(reactorHtml.includes('body.astral-game-embed *{visibility:hidden!important;pointer-events:none!important}'),'Reactor controls are not hidden in embedded game mode');
-assert.ok(reactorHtml.includes('body.astral-game-embed #reactor-3d-canvas-v0130{visibility:visible!important;pointer-events:auto!important}'),'Shared WebGL canvas is not retained in embedded game mode');
-assert.ok(reactorHtml.includes("if(astralEmbeddedMode){document.body.classList.add('astral-game-embed');"),'Embedded render-only branch missing');
+// Astral Chase renders on its own visible canvas and does not embed Reaktor.
+// Normalize a literal escaped newline that otherwise appears as text before this style node.
+let reactorHtml=reactorSource.toString('utf8');
+const escapedStyle='\\n<style id="astral-learning-style"';
+const escapedStyleCount=reactorHtml.split(escapedStyle).length-1;
+assert.equal(escapedStyleCount,1,'Expected one escaped newline before the Reaktor learning style');
+reactorHtml=reactorHtml.replace(escapedStyle,'\n<style id="astral-learning-style"');
+assert.ok(!reactorHtml.includes(escapedStyle),'Escaped newline text leaked into Reaktor HTML');
 const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
 assert.ok(reactorScript,'Original reactor renderer script missing');
 const reactorCheck='dist/qa-reactor-renderer-check.js';
 fs.writeFileSync(reactorCheck,reactorScript[1]);
 execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
 fs.unlinkSync(reactorCheck);
-for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(reactorHtml.includes(marker),'Reactor integration marker missing: '+marker);
-assert.ok(reactorHtml.includes("if(astralEmbeddedMode){document.body.classList.add('astral-game-embed');"),'Reactor embedded render-only mode missing');
-assert.ok(reactorHtml.includes('gl.clearColor(0.008,0.025,0.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enableVertexAttribArray(locations.pos);gl.enableVertexAttribArray(locations.normal);gl.uniform3fv(locations.plantPivot,new Float32Array([0,0,0]));gl.uniform3fv(locations.cp241SpinAxis,new Float32Array([0,1,0]));drawSharedAnimationFrames();return;'),'Embedded game-only render path missing');
-// Publish the exact renderer source that was just integrity-checked above.
-// Without this copy, /reaktori/ would remain the older build page and the game
-// would create a second WebGL context instead of connecting to the shared one.
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>'])assert.ok(reactorHtml.includes(marker),'Reaktor shared renderer marker missing: '+marker);
+assert.ok(!reactorHtml.includes(escapedStyle),'Published Reaktor HTML contains escaped newline markup');
+// Publish the exact integrity-checked Reaktor source with the escaped text node normalized.
+// Astral Chase itself owns its WebGL context and does not embed this page.
 const reactorOutput=path.join(out,'reaktori/index.html');
 assert.ok(fs.existsSync(reactorOutput),'Built reactor page missing before shared-renderer overlay');
 fs.writeFileSync(reactorOutput,reactorHtml);
@@ -115,9 +110,9 @@ assert.ok(gameJs.includes('/games/astral-chase/shared-character-animation-bridge
 assert.ok(gameJs.includes('/games/astral-chase/pupu-shared-animation-adapter.mjs'),'Pupu shared animation adapter missing');
 assert.ok(gameJs.includes('/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'),'Pupupeli reactor coordinate map missing');
 assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mjs')&&gameJs.includes("characterId:'astral-snake'"),'Snake shared animation runtime integration missing');
-assert.ok(gameJs.includes('reactorRendererConnected=await waitForOriginalRenderer()')&&gameJs.includes('const gl=reactorRendererConnected?null:canvas.getContext(\'webgl\''),'Pupupeli must wait for the original renderer before creating a fallback WebGL context');
-assert.ok(!gameJs.includes('WEBGL_lose_context'),'Pupupeli must not create and later discard a parallel WebGL context');
-assert.ok(gameHtml.includes('data-astral-reactor-renderer')&&gameHtml.includes('/reaktori/?astralEmbedded=PUPUPELI'),'Original reactor renderer iframe host missing');
+assert.ok(gameJs.includes("const reactorFrame=null;reactorRendererConnected=false;const gl=canvas.getContext('webgl',{antialias:true,alpha:false})"),'Astral Chase must start its own visible WebGL canvas');
+assert.ok(!gameHtml.includes('astral-reactor-renderer')&&!gameHtml.includes('<iframe'),'Astral Chase must not embed a second WebGL page');
+assert.ok(!gameJs.includes('waitForOriginalRenderer'),'Legacy hidden-renderer startup gate must be removed');
 for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','dragon-renderer-bridge.mjs','dragon-animation-runtime.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
 const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false;
 if(qaOnly){
