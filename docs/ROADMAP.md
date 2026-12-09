@@ -258,3 +258,14 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Käyttäjän viimeisimmät käyttöhuomiot: vapaa kamera lukittuu yhteen paikkaan ja pupu renderöityy valittuna virheellisesti. Nämä ovat toistettavuutta ja visuaalista tarkistusta vaativia avoimia vikoja; onnistunut CI ei osoita niiden korjaantuneen. Lohikäärmeen lento-/silmäkamera-korjausten selain- ja fyysisen laitteen hyväksyntä pysyy erillisenä.
 - Preview: viimeisin roadmapissa yksilöity READY-preview on aiempi build; tälle `cda89885...`-headille ei tässä ajossa varmennettu uutta Vercel Preview -deploymentia. Preview-tilaa ei siten merkitä tämän SHA:n osalta hyväksytyksi.
 - Seuraava konkreettinen vaihe: toista kamera- ja pupun renderöintivirheet nykyisellä preview-headillä, tarkista kameran päivitys-/ohjauspolku sekä valitun hahmon mesh- ja scene-tilan synkronointi, lisää kummallekin regressiotesti ja varmista julkaistut assetit. Älä merkitse puhelintestiä läpäistyksi ilman fyysistä laitetta.
+
+
+## 5. TESTI33 — alkuperäinen 2D-peli yhteisellä etusivulla (9.12.2026)
+
+- TESTI33 on alkuperäinen erillinen 2D-peli, ei Astral Chasen 3D-versio. Säilytettävät lähteet ovat `observatorio/pupu-ja-pako.html` ja `observatorio/pupu-engine.mjs`; pelisivu käyttää omaa 2D Canvas -näkymää ja omaa determinististä pelimoottoria.
+- Pelin ominaisuuksiin kuuluvat porkkanoiden kerääminen, maanalainen pesä/tunnelit, ketut, käärmeet, hyppyvoima, paikallinen tallennus sekä käyttäjän erikseen kutsuma paikallinen AI-mock. Pelisivun koodi ei tee verkkokutsuja; tämä on erotettava Astral Chasen 3D-renderöijästä ja sen hahmomoduuleista.
+- Integraatiohaaraan on lisätty Vercelin erillinen `/testi33/`-reitti, joka palvelee alkuperäistä 2D-pelisivua osoitteesta `/observatorio/pupu-ja-pako.html`. Pelin engine pysyy omana tiedostonaan ja suhteellinen moduulituonti säilyy.
+- Yhteisen etusivun build-skripti lisää omat kortit sekä Astral Chaselle (`/astral-chase/`) että Testi33 2D -pelille (`/testi33/`); kortit lisätään sekä juurietusivulle että vanhalle `/aloita/`-reitille. Tarot-kortin nimi erotetaan pupupelistä.
+- Build-skriptiin lisättiin sulkeutuvat tarkistukset: 2D-sivun ja engine-tiedoston olemassaolo, moduulituonnin ja canvasin tunnisteet, paikallisen AI-mockin ilmoitus, verkkokutsujen puuttuminen, engine-moduulin Node-syntaksitarkistus sekä molempien etusivukorttien reittitarkistus.
+- **Tila:** GitHub-muutokset ovat integraatiohaarassa. Vercel Preview -buildia, julkaistun `/testi33/`-reitin HTTP-vastausta, etusivun visuaalista selaintarkistusta ja Android-laitetestiä ei ole vielä tämän tiekarttamerkinnän yhteydessä varmennettu. Älä merkitse julkaisuvalmiiksi ennen näitä tarkistuksia.
+- **Tuotanto:** tuotantoaliasia ei muuteta tässä työvaiheessa. Julkaisu etenee vasta kun preview-build, molempien pelireittien HTTP-smoke, 2D-pelin pelattavuus ja yhteisen etusivun selaintarkistus on hyväksytty. Fyysinen Android-testi raportoidaan erillisenä porttina.
