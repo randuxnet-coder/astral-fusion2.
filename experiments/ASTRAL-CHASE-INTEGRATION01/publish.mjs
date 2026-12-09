@@ -32,6 +32,12 @@ publicGame=replaceOnce(publicGame,oldCameraDown,newCameraDown,'free-camera point
 publicGame=replaceOnce(publicGame,oldCameraMove,newCameraMove,'free-camera pointermove');
 publicGame=replaceOnce(publicGame,oldRabbitFallback,newRabbitFallback,'native rabbit mesh source');
 publicGame=replaceOnce(publicGame,oldRabbitSelect,newRabbitSelect,'native rabbit selection fallback');
+const oldSavedMesh="if(saved.ok){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}";
+const newSavedMesh="if(saved.ok&&saved.packet?.source?.checksum!=='runtime:PUPU-01-07'){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}";
+const oldRefreshMesh="const saved=sharedPupuRuntime.readPupuRuntimePacket(globalThis.localStorage,sharedPupuContract.validateSharedCharacterPacket);\n  if(!saved.ok)return false;";
+const newRefreshMesh="const saved=sharedPupuRuntime.readPupuRuntimePacket(globalThis.localStorage,sharedPupuContract.validateSharedCharacterPacket);\n  if(!saved.ok||saved.packet?.source?.checksum==='runtime:PUPU-01-07')return false;";
+publicGame=replaceOnce(publicGame,oldSavedMesh,newSavedMesh,'stale generated rabbit mesh cache');
+publicGame=replaceOnce(publicGame,oldRefreshMesh,newRefreshMesh,'stale generated rabbit mesh refresh');
 fs.writeFileSync(publicGamePath,publicGame);
 assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
 assert.ok(!publicHtml.includes('Pupun pelimaailma'),'Legacy Pupun pelimaailma label leaked into public game HTML');
