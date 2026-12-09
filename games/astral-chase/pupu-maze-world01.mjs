@@ -25,7 +25,7 @@ export function createMazeField({cellSize=1.4,wallHeight=1.8}={}) {
   if(!Number.isFinite(wallHeight)||wallHeight<=0) throw new TypeError("wallHeight must be a positive number");
   const rows=GRID.length,cols=GRID[0].length;
   if(GRID.some(row=>row.length!==cols)) throw new Error("Maze rows must have equal width");
-  const grid=GRID.map(row=>row.split("").map(Number));
+  const grid=Object.freeze(GRID.map(row=>Object.freeze(row.split("").map(Number))));
   const field={
     id:"pupu-maze-world01",
     schema:"astral.pupu.maze-world.v1",
@@ -33,8 +33,8 @@ export function createMazeField({cellSize=1.4,wallHeight=1.8}={}) {
     grid,
     start:{...START},
     goal:{...GOAL},
-    carrots:DEFAULT_CARROTS.map(c=>({...c})),
-    origin:{x:-(cols-1)*cellSize/2,z:-(rows-1)*cellSize/2}
+    carrots:Object.freeze(DEFAULT_CARROTS.map(c=>Object.freeze({...c}))),
+    origin:Object.freeze({x:-(cols-1)*cellSize/2,z:-(rows-1)*cellSize/2})
   };
   return Object.freeze(field);
 }
