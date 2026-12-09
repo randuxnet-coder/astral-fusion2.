@@ -144,7 +144,7 @@ assert.ok(gameJs.includes("const reactorFrame=null;reactorRendererConnected=fals
 assert.ok(!gameHtml.includes('astral-reactor-renderer')&&!gameHtml.includes('<iframe'),'Astral Chase must not embed a second WebGL page');
 assert.ok(!gameJs.includes('waitForOriginalRenderer'),'Legacy hidden-renderer startup gate must be removed');
 for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','dragon-renderer-bridge.mjs','dragon-animation-runtime.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
-const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false,testi33Card=false;
+const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false,pupuCardAdded=false;
 const testiPagePath='dist/observatorio/pupu-ja-pako.html',testiEnginePath='dist/observatorio/pupu-engine.mjs';
 assert.ok(fs.existsSync(testiPagePath),'Original TESTI33 2D game page missing from build output');
 assert.ok(fs.existsSync(testiEnginePath),'Original TESTI33 2D game engine missing from build output');
@@ -174,14 +174,14 @@ if(qaOnly){
   const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
  const card='<a class="card" href="/astral-chase/"><span class="card-icon" aria-hidden="true">🐉</span><h3>Astral Chase</h3><p class="desc">Ohjaa Astralin 3D-hahmoja yhteisessä pelimaailmassa.</p><span class="cta">Avaa Astral Chase</span></a>';
  if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
- const testiMarker='<!-- TESTI33-2D-INTEGRATION01 -->';
- const testiCard='<a class="card" href="/testi33/"><span class="card-icon" aria-hidden="true">🐇</span><h3>Testi33 · 2D-peli</h3><p class="desc">Alkuperäinen Pupu ja pako -seikkailu: kerää porkkanoita, väistä vaaroja ja löydä reitti pesään.</p><span class="cta">Avaa 2D-peli</span></a>';
- if(!html.includes(testiMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+testiMarker+'\n '+testiCard+'\n '+html.slice(end);}
+ const pupuMarker='<!-- PUPU-JA-PAKO-HOME-INTEGRATION01 -->';
+ const pupuCard='<a class="card" href="/observatorio/pupu-ja-pako.html"><span class="card-icon" aria-hidden="true">🐇</span><h3>Pupu ja pako</h3><p class="desc">Kerää porkkanoita, väistä vaaroja ja löydä reitti pesään.</p><span class="cta">Avaa Pupu ja pako</span></a>';
+ if(!html.includes(pupuMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+pupuMarker+'\\n '+pupuCard+'\\n '+html.slice(end);}
   html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
-  assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/testi33/"'));assert.ok(html.includes('Testi33 · 2D-peli'));assert.ok(html.includes('Astral Chase'));
-  fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(testiMarker).length,2);
+  assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/observatorio/pupu-ja-pako.html"'));assert.ok(html.includes('Pupu ja pako'));assert.ok(html.includes('Astral Chase'));
+  fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(pupuMarker).length,2);
  }
- homeCard=true;testi33Card=true;
+ homeCard=true;pupuCardAdded=true;
 }
 assert.ok(fs.existsSync('dist/astral-chase/index.html'));
 console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:5,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,testi33Card,testi33EngineSyntax:true,testi33LocalOnly:true,qaOnly,deployment:false}));
