@@ -13,7 +13,7 @@ h1{font-size:clamp(1.35rem,4vw,2rem);margin:.1rem 0}.muted{color:#bdcbbf;font-si
 select,button{font:inherit;color:#fff;background:#29483b;border:1px solid #718c7a;border-radius:12px;padding:10px 13px}
 button{touch-action:manipulation;cursor:pointer}button:active{background:#52735e;transform:translateY(1px)}
 .panel{background:#1d342a;border:1px solid #4d6d5b;border-radius:17px;padding:12px;margin-top:12px}
-.stage{height:min(62vh,610px);min-height:310px;position:relative;overflow:hidden;border-radius:13px;background:#304b3d}
+.stage{height:min(62vh,610px);min-height:310px;position:relative;overflow:hidden;border-radius:13px;background:#304b3d}.mini-toggle{position:absolute;right:10px;bottom:10px;z-index:5}.mini-window{position:absolute;right:10px;bottom:54px;z-index:6;width:min(340px,calc(100% - 20px));height:275px;background:#102019;border:1px solid #9bb9a3;border-radius:13px;overflow:hidden;box-shadow:0 8px 28px #0009}.mini-window[hidden]{display:none}.mini-window header{height:34px;display:flex;align-items:center;justify-content:space-between;padding:3px 8px;background:#1d342a;font-size:.82rem}.mini-window iframe{display:block;width:100%;height:calc(100% - 34px);border:0;background:#10251f}.mini-window header button{padding:3px 9px;font-size:.8rem}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .hud span{background:#102019d9;padding:7px 10px;border-radius:10px;font-size:.88rem}
@@ -36,7 +36,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div class="layout">
     <section class="panel">
       <div class="stats"><strong id="levelName">Porkkanatarha</strong><span>Mukana: <b id="carry">0</b> 🥕 · Pesään: <b id="delivered">0</b></span></div>
-      <div class="stage"><canvas id="world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas><div class="hud"><span id="status">Pelaa</span><span>Vedä: pyöritä · vieritä: zoomaa</span></div><div id="error" class="error" hidden></div></div>
+      <div class="stage"><canvas id="world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas><div class="hud"><span id="status">Pelaa</span><span>Vedä: pyöritä · vieritä: zoomaa</span></div><button class="mini-toggle" id="miniToggle" type="button" aria-expanded="false">Avaa 2D-pikkuikkuna</button><section class="mini-window" id="miniWindow" hidden aria-label="2D-pelin pikkuikkuna"><header><strong>2D-peli · <span id="miniLevelName">Taivas</span></strong><button id="miniClose" type="button" aria-label="Sulje 2D-pikkuikkuna">Sulje</button></header><iframe id="miniGame" title="Astral Chase 2D -peli" loading="lazy"></iframe></section><div id="error" class="error" hidden></div></div>
       <p class="event" id="event" aria-live="polite"></p>
       <p class="note" id="description"></p>
     </section>
@@ -62,11 +62,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 import {createGame,stepGame,LEVELS,LEVEL_ORDER} from "./core.mjs";
 import {createScene3D} from "./scene3d.mjs";
 const $=id=>document.getElementById(id);
-let game=createGame(),jump=false,scene;
+let game=createGame(),jump=false,scene;const miniWindow=$("miniWindow"),miniFrame=$("miniGame"),miniToggle=$("miniToggle");function syncMiniLevel(){if(!miniFrame.src||miniFrame.dataset.level!==game.level){miniFrame.src="./prototype.html?mini=1&level="+encodeURIComponent(game.level);miniFrame.dataset.level=game.level}$("miniLevelName").textContent=LEVELS[game.level].name}miniToggle.addEventListener("click",()=>{const opening=miniWindow.hidden;miniWindow.hidden=!opening;miniToggle.setAttribute("aria-expanded",String(opening));miniToggle.textContent=opening?"Sulje 2D-pikkuikkuna":"Avaa 2D-pikkuikkuna";if(opening)syncMiniLevel()});$("miniClose").addEventListener("click",()=>{miniWindow.hidden=true;miniToggle.setAttribute("aria-expanded","false");miniToggle.textContent="Avaa 2D-pikkuikkuna"});
 for(const id of LEVEL_ORDER){const o=document.createElement("option");o.value=id;o.textContent=LEVELS[id].name;$("level").append(o)}
 try{scene=createScene3D($("world"))}catch(e){$("error").hidden=false;$("error").textContent="3D-näkymää ei voitu käynnistää: "+e.message}
 function render(){
-  const l=LEVELS[game.level];$("level").value=game.level;$("levelName").textContent=l.name;$("description").textContent=l.description;
+  const l=LEVELS[game.level];$("level").value=game.level;$("miniLevelName").textContent=l.name;$("levelName").textContent=l.name;$("description").textContent=l.description;
   $("carry").textContent=game.player.carried;$("delivered").textContent=game.player.delivered;
   $("status").textContent=game.status==="playing"?"Pelaa":game.status==="caught"?"Kettu sai pupun kiinni":"Osuit vaaraan";
   if(scene)scene.render(game,LEVELS);
