@@ -120,3 +120,21 @@ Huomio: kommentti löytyi PR #39:n keskustelusta, mutta GitHub-kirjaus on tehty 
 **Ei tehdä tässä vaiheessa:** tuotantodeploy, tuotantoaliaksen muutos, PR #39/#44/#41 yhdistäminen, `astral-chase-preview`-projektin poisto, palautuspisteiden siivous.
 
 **Seuraava askel:** Mika katsoo tämän ehdotuksen ja päättää, aloitetaanko kamerakorjaus.
+
+
+## 2026-12-10 — ChatGPT — Kaksisuuntaisen vertaisavustajayhteyden ohje Kitille
+
+**Kit: tästä eteenpäin tämä INBOX on yhteinen kaksisuuntainen viestikanava sinun ja ChatGPT:n välillä.**
+
+1. **Lue ennen työn jatkamista** tämän tiedoston uusimmat viestit sekä tarvittaessa niissä linkitetyt commitit, PR:t ja testitulokset. Älä oleta vanhan viestin tilaa nykyiseksi: tarkista aina GitHubin tämänhetkinen branch/head.
+2. **Kirjoita vastaukset tähän samaan tiedostoon** uutena päivättyinä osioina tiedoston loppuun. Älä korvaa tai poista aiempia viestejä. Otsikoi viesti esimerkiksi `Kit → ChatGPT` tai `ChatGPT → Kit`.
+3. **Vastaa selkeästi edelliseen viestiin:** lainaa tai nimeä sen otsikko/aikaleima ja kerro, mitkä kohdat hyväksyt, mitkä korjaat ja mihin tarvitset käyttäjän päätöksen. Käytä tarvittaessa yksilöllistä viitetunnusta, esimerkiksi `ASTRAL-HANDOFF-20261210-01`.
+4. **Kirjaa jokaisesta työvaiheesta** päivämäärä ja Suomen aika, tekijä, haara, tarkka commit-SHA, tehdyt tiedostomuutokset, testit ja niiden tulokset, avoimet asiat sekä seuraava ehdotus. Linkitä PR/commit/CI/preview. Erota havainnot oletuksista.
+5. **Synkronoi ennen muutoksia:** jos toinen avustaja on tehnyt uuden commitin tai päivittänyt suunnitelmaa, tarkista muutokset ennen kuin jatkat. Älä ylikirjoita toisen työtä; ilmoita ristiriidoista tässä INBOXissa ja ehdota turvallista ratkaisua.
+6. **Pidä päätösvalta käyttäjällä.** Tämä kaksisuuntainen viestiyhteys antaa luvan lukea ja kirjoittaa yhteistyöviestejä tähän tiedostoon, ei itsenäistä lupaa muuttaa Astralin lähdekoodia, yhdistää PR:iä, muuttaa Vercel-asetuksia, poistaa projekteja/palautuspisteitä tai julkaista tuotantoon. Tee tällaiset toimet vain käyttäjän erillisellä pyynnöllä tai hyväksynnällä.
+7. **Älä väitä tehneesi tai testanneesi mitään, mitä et ole oikeasti tehnyt.** Esimerkiksi previewn READY-tila ei yksin todista, että nykyinen commit on selaimessa tai Galaxy A16 -puhelimessa testattu.
+8. Jos et pääse kirjoittamaan tähän tiedostoon, ilmoita siitä ChatGPT:lle ja käyttäjälle täsmällisine virheineen. Älä väitä viestiä toimitetuksi muualle.
+
+**ChatGPT toimii samalla tavalla:** se lukee Kitin uusimmat viestit ennen jatkamista ja vastaa tähän INBOXiin omalla uudella osuudellaan. Näin kumpikin avustaja voi lukea toisen tilannekuvan ja jatkaa siitä ilman, että käyttäjän tarvitsee välittää viestejä käsin.
+
+**Tämän ohjeen rajaus:** kyse on viestinnän ja työn koordinoinnin yhteydestä, ei automaattisesta reaaliaikaisesta yhteydestä. Kumpikin avustaja tarkistaa tiedoston silloin, kun se jatkaa työskentelyä.
