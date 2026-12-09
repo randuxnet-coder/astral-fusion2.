@@ -38,10 +38,10 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid #46536b}
 </style>
 </head>
 <body>
-<header><strong>ASTRAL · OBSERVATORIO · TESTI33</strong><a href="/observatorio/">Takaisin observatorioon</a></header>
+<header><strong>ASTRAL · OBSERVATORIO</strong><a href="/observatorio/">Takaisin observatorioon</a></header>
 <main>
 <section class="game" aria-label="Pupun pelialue">
-<h1>Pupu ja pako · TESTI33</h1>
+<h1>Pupu ja pako</h1>
 <p class="muted">Kerää porkkanoita, väistä vaaroja ja kuljeta suuri porkkana pesään.</p>
 <canvas id="world" width="800" height="520" aria-label="Pupun pelimaailma"></canvas>
 <div class="controls" aria-label="Pupun ohjaus">
@@ -53,7 +53,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid #46536b}
 <section class="panel">
 <h2>Tilanne</h2>
 <div class="stats">
-<div class="stat">Pisteet<b id="score">0</b></div><div class="stat">Elämät<b id="lives">♥ ♥ ♥</b></div>
+<div class="stat">Taso<b id="level">1 · Metsä</b></div><div class="stat">Pisteet<b id="score">0</b></div><div class="stat">Elämät<b id="lives">♥ ♥ ♥</b></div>
 <div class="stat">Hyppyvoima<b id="boost">1</b></div><div class="stat">Pesän porkkanat<b id="stored">0</b></div>
 </div>
 <p id="status" role="status" aria-live="polite">Etsi porkkanoita ja turvallinen reitti pesään.</p>
@@ -61,7 +61,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid #46536b}
 </section>
 <section class="panel">
 <h2>AI-opas · testimock</h2>
-<p class="muted">Kutsu opasta itse. Se tarkastelee vain tämän pelin näkyvää tilannetta ja ehdottaa reittimerkkiä. Se ei liikuta pupua eikä muuta pisteitä.</p>
+<p class="muted" id="ai-intro">Kutsu opasta itse. Se tarkastelee vain tämän pelin näkyvää tilannetta ja ehdottaa reittimerkkiä. Ensimmäisen porkkanan noudon jälkeen tämä opastus piilotetaan. Opasta voi silti käyttää painikkeesta.</p>
 <button class="primary" id="ask-ai">Pyydä AI-oppaalta vihje</button>
 <div id="proposal" hidden aria-live="polite"><p id="proposal-text"></p><div class="proposal-actions"><button id="accept">Hyväksy reittimerkki</button><button id="reject">Hylkää</button></div></div>
 <p class="note">Tämä on paikallinen, deterministinen AI-mock. Verkkokutsuja ei tehdä eikä käyttäjätietoja lähetetä. Ulkoinen live-AI ja palvelinpuolen istuntovarmennus eivät ole tässä versiossa käytössä.</p>
@@ -72,11 +72,11 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid #46536b}
 </section>
 </aside>
 </main>
-<footer><span>TESTI33 · Pelattava paikallinen testiversio · Tallennus tällä laitteella</span></footer>
+<footer><span>Pupu ja pako · Pelattava paikallinen peli · Tallennus tällä laitteella</span></footer>
 <script type="module">
 import {MAPS,createGame,movePlayer,enterTunnel,deliverLargeCarrot,makeGuideProposal,acceptGuideProposal,serializeGame,restoreGame,tileAt} from "./pupu-engine.mjs";
 const canvas=document.querySelector("#world"),ctx=canvas.getContext("2d");
-const scoreEl=document.querySelector("#score"),livesEl=document.querySelector("#lives"),boostEl=document.querySelector("#boost"),storedEl=document.querySelector("#stored"),statusEl=document.querySelector("#status"),inventoryEl=document.querySelector("#inventory");
+const levelEl=document.querySelector("#level"),scoreEl=document.querySelector("#score"),livesEl=document.querySelector("#lives"),boostEl=document.querySelector("#boost"),storedEl=document.querySelector("#stored"),statusEl=document.querySelector("#status"),inventoryEl=document.querySelector("#inventory");
 const proposalBox=document.querySelector("#proposal"),proposalText=document.querySelector("#proposal-text");
 const SAVE_KEY="astral.chase.local.v1";
 let state=createGame(),pending=null,lastDirection="right";
@@ -88,34 +88,39 @@ function carrot(x,y,big=false){ctx.save();ctx.translate(x*cell+20,y*cell+20);ctx
 function rabbit(x,y){const cx=x*cell+20,cy=y*cell+21;ctx.save();ctx.fillStyle="#f1eee9";ctx.beginPath();ctx.ellipse(cx,cy,12,10,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(cx-6,cy-17,4,12,-.2,0,Math.PI*2);ctx.ellipse(cx+4,cy-17,4,12,.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#d98f9c";ctx.beginPath();ctx.ellipse(cx-6,cy-17,2,8,-.2,0,Math.PI*2);ctx.ellipse(cx+4,cy-17,2,8,.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#25202a";ctx.beginPath();ctx.arc(cx+5,cy-2,1.8,0,Math.PI*2);ctx.fill();ctx.restore();}
 function fox(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.fillStyle="#c86d38";ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+13,y+9);ctx.lineTo(x-13,y+9);ctx.closePath();ctx.fill();ctx.fillStyle="#fff0d6";ctx.beginPath();ctx.arc(x,y+3,4,0,Math.PI*2);ctx.fill();}
 function snake(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.strokeStyle="#83c879";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-11,y+4);ctx.quadraticCurveTo(x,y-9,x+11,y+3);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x+7,y-1,2,0,Math.PI*2);ctx.fill();}
+function bird(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.save();ctx.translate(x,y);ctx.fillStyle="#f5f0df";ctx.beginPath();ctx.moveTo(-14,2);ctx.quadraticCurveTo(-8,-11,0,-2);ctx.quadraticCurveTo(8,-11,14,2);ctx.quadraticCurveTo(5,-3,0,7);ctx.quadraticCurveTo(-6,-3,-14,2);ctx.fill();ctx.strokeStyle="#b6d5ef";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
 function draw(){
  const rows=MAPS[state.scene];ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(state.scene==="sky"){ctx.fillStyle="#8bc8ee";ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<8;i++){const x=(i*137+31)%canvas.width,y=(i*83+24)%canvas.height;ctx.fillStyle="#d9efff99";ctx.beginPath();ctx.ellipse(x,y,48,12,0,0,Math.PI*2);ctx.fill();}}
  for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){
   const t=rows[y][x],px=x*cell,py=y*cell;
   if(state.scene==="surface"){ctx.fillStyle=(x+y)%2?"#426f49":"#47794e";ctx.fillRect(px,py,cell,cell);
    if(t==="#"){ctx.fillStyle="#244334";ctx.fillRect(px+2,py+2,cell-4,cell-4);ctx.fillStyle="#355e43";ctx.beginPath();ctx.arc(px+20,py+17,13,0,Math.PI*2);ctx.fill();}
    else if(t==="H"){ctx.fillStyle="#171b24";ctx.beginPath();ctx.ellipse(px+20,py+20,15,12,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#c6a978";ctx.lineWidth=3;ctx.stroke();}
-  }else{ctx.fillStyle=(x+y)%2?"#333b4a":"#394353";ctx.fillRect(px,py,cell,cell);
+  }else if(state.scene==="underground"){ctx.fillStyle=(x+y)%2?"#333b4a":"#394353";ctx.fillRect(px,py,cell,cell);
    if(t==="#"){ctx.fillStyle="#171f2d";ctx.fillRect(px+1,py+1,cell-2,cell-2);ctx.strokeStyle="#566174";ctx.strokeRect(px+5,py+5,cell-10,cell-10);}
    if(t==="H"){ctx.fillStyle="#101722";ctx.beginPath();ctx.arc(px+20,py+20,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#c6a978";ctx.lineWidth=3;ctx.stroke();}
    if(t==="N"){ctx.fillStyle="#c59b63";ctx.beginPath();ctx.ellipse(px+20,py+23,15,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2d69b";ctx.stroke();}
    if(t==="B"&&!state.bigCarrot)carrot(x,y,true);
-  }
+  }else{if(t!=="#"){ctx.fillStyle=(x+y)%2?"#d7efff":"#c3e5fb";ctx.beginPath();ctx.roundRect(px+3,py+13,cell-6,cell-17,12);ctx.fill();ctx.fillStyle="#ffffff99";ctx.beginPath();ctx.ellipse(px+19,py+12,13,5,0,0,Math.PI*2);ctx.fill();}if(t==="B"&&!state.bigCarrot)carrot(x,y,true);if(t==="H"){ctx.fillStyle="#fff2b0";ctx.beginPath();ctx.arc(px+20,py+20,13,0,Math.PI*2);ctx.fill();}}
  }
  for(const p of state.smallCarrots)if(p.scene===state.scene)carrot(p.x,p.y);
- if(state.scene==="surface")state.foxes.forEach(fox);else state.snakes.forEach(snake);
+ if(state.scene==="surface")state.foxes.forEach(fox);else if(state.scene==="underground")state.snakes.forEach(snake);else state.birds.forEach(bird);
  if(state.guideTarget&&state.guideTarget.scene===state.scene){const tx=state.guideTarget.x*cell+20,ty=state.guideTarget.y*cell+20;ctx.save();ctx.strokeStyle="#ffe08a";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(state.x*cell+20,state.y*cell+20);ctx.lineTo(tx,ty);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle="#ffe08a";ctx.beginPath();ctx.arc(tx,ty,13,0,Math.PI*2);ctx.stroke();ctx.restore();}
  rabbit(state.x,state.y);
  if(state.over){ctx.fillStyle="#0a1020cc";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 34px system-ui";ctx.fillText(state.won?"Porkkanat pesässä!":"Peli päättyi",400,245);ctx.font="18px system-ui";ctx.fillText("Aloita uusi yritys painamalla Aloita alusta.",400,280);}
 }
 function render(message){
+ const levelNames={1:"1 · Metsä",2:"2 · Maan alla",3:"3 · Taivas"};levelEl.textContent=levelNames[state.level??1];
  scoreEl.textContent=state.score;livesEl.textContent="♥ ".repeat(state.lives).trim()||"0";boostEl.textContent=state.boost;storedEl.textContent=state.stored;
+ document.querySelector("#ai-intro").hidden=state.smallCollected>0||state.bigCarrot||state.stored>0;
+ document.querySelector("#tunnel").hidden=state.scene==="sky";
  inventoryEl.textContent=state.bigCarrot?"Suuri porkkana: mukana — vie se pesään":"Suuri porkkana: "+(state.stored?"pesässä":"ei vielä mukana");
  if(message)statusEl.textContent=message;
  draw();save();
 }
 function move(dir,dash=false){if(state.over)return;lastDirection=dir;state=movePlayer(state,dir,{dash});state=deliverLargeCarrot(state);pending=null;proposalBox.hidden=true;
- render(state.won?"Onnistuit! Suuri porkkana on palautettu pesään.":state.lives===0?"Pupu jäi kiinni. Aloita uusi yritys.":state.bigCarrot?"Suuri porkkana löytyi! Palaa pesään.":"Jatka matkaa ja vältä vaaroja.");}
+ render(state.won?"Onnistuit! Taivaan porkkana on palautettu pesään.":state.lives===0?"Pupu jäi kiinni. Aloita uusi yritys.":state.bigCarrot?"Suuri porkkana löytyi! Palaa pesään.":state.scene==="sky"?"Maanalainen taso suoritettu! Kerää taivaan porkkana ja palaa pilvipesään.":"Jatka matkaa ja vältä vaaroja.");}
 document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
 document.querySelector("#jump").addEventListener("click",()=>move(lastDirection,true));
 document.querySelector("#tunnel").addEventListener("click",()=>{const before=state.scene;state=enterTunnel(state);render(before===state.scene?"Etsi ja astu kolon kohdalle ennen siirtymistä.":state.scene==="underground"?"Pääsit maanalaiseen sokkeloon.":"Palasit maanpinnalle.");});
