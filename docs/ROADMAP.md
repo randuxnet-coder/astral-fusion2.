@@ -270,3 +270,31 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - **Tila (9.12.2026):** GitHub CI PASS: 53/53 build-vaihetta, 96/96 Astral Chase -testiä ja 10/10 alkuperäisen 2D-pelimoottorin testiä. Vercel Preview READY commitilla `816562ba4794f55ad081b25a50ac6636a13eec00`: `https://astral-fusion2-alfa-m2043r8dy-randuxnet-4977.vercel.app/`. HTTP-smoke PASS (200): `/`, `/aloita/`, `/testi33/`, `/observatorio/pupu-engine.mjs` ja `/astral-chase/`. Molemmat pelikortit löytyvät yhteiseltä etusivulta; sisäinen ALFA-testibanneri, tekniset QA-linkit ja vanhentunut puhelintestausväite on poistettu, AI-avusteisen ohjelmoinnin varoitus säilytetty.
 - **Avoinna:** fyysistä Android-laitetestiä ja pelien varsinaista vuorovaikutteista selain-/kosketustestausta ei ole tehty tässä työvaiheessa. HTTP 200 ja automaattiset testit eivät todista pelattavuutta puhelimella.
 - **Tuotanto:** tuotantoaliasia ei ole muutettu. Preview on valmis puhelintestiä varten; tuotantoon siirto tehdään vasta laitetestin hyväksynnän jälkeen.
+
+
+## 6. Julkaisutilanne ja pelien erillinen työjono — 9.12.2026
+Tämä osio on uusin tilannekuva ja syrjäyttää aiemmat vanhentuneet julkaisu-/reititysväitteet siltä osin kuin ne ovat ristiriidassa tämän osion kanssa.
+
+### Yhteinen Astral-julkaisu (vain aidosti yhteiset muutokset)
+- Yksi Astral-projekti ja yhteinen aloitussivu säilyvät. Pupu ja pako sekä Astral Chase ovat kaksi eri peliä, omilla sivuillaan, pelimoottoreillaan, ohjauksillaan ja hyväksymistesteillään.
+- Yhteiseen aloitussivuun ja julkaisuputkeen tehdyt yhteiset korjaukset koskevat molempia: molemmilla on oma kortti/linkki, näkyvät \`\\n\`-rivinvaihtomerkit on korjattu oikeiksi rivinvaihdoiksi, julkisen sivun sisäinen ALFA/QA-teksti on poistettu ja AI-avusteisen ohjelmoinnin varoitus on säilytetty.
+- Pysyvä tuotanto-osoite https://astral-fusion2-alfa.vercel.app/ on päivitetty viimeisimpään hyväksyttyyn yhteisen etusivun julkaisuun. Julkaisun lähdecommit: 306941dc180ca5bd3b77a23a2df938f9a94d3e7f. Julkaisun HTTP-tarkistukset: /, /aloita/, /observatorio/pupu-ja-pako.html, /astral-chase/ ja /observatorio/pupu-engine.mjs palauttivat 200. Tämä todistaa reittien latautumisen, ei pelien kaikkien toimintojen hyväksyntää.
+- Molempien pelien julkaisukortit ovat käyttäjän mukaan näkyvissä tuotannossa. Pelien omia toiminnallisia korjauksia ei saa kuitata yhteisen etusivun tai julkaisupolun korjauksilla.
+
+### Peli A — Pupu ja pako (alkuperäinen 2D-peli)
+- Käyttäjälle näkyvä nimi on **Pupu ja pako**. Se on alkuperäinen 2D-peli omalla sivullaan ja omalla moottorillaan; sitä ei nimetä Astral Chaseksi eikä sen ohjauslogiikkaa yhdistetä Astral Chasen 3D-ohjaukseen.
+- Julkaisusivun dokumenttiotsikko on korjattu muotoon "Astral · Pupu ja pako"; tekninen TESTI33-nimi ei ole käyttäjän näkyvä otsikko.
+- **AVOIN UI-korjaus:** pelin AI-ohje jää näkyviin porkkanan noudon jälkeen. Ohjeen tulee poistua tai päivittyä, kun porkkana on noudettu; tarkka käyttäytyminen validoidaan pelitilasta.
+- **AVOIN, erillinen myöhempi työvaihe:** Pupu ja pako -pelin omat ohjausongelmat. Ne ratkaistaan ja testataan tässä 2D-pelissä erikseen. Niitä ei saa sekoittaa Astral Chasen ohjaimiin.
+- Näitä kahta pelikohtaista korjausta ei ole toteutettu tai varmennettu tässä julkaisutyössä. Aiemmat moottorin automaattitestit eivät todista AI-ohjeen tai käyttäjän ohjausongelmien korjaantumista.
+
+### Peli B — Astral Chase (3D-peli)
+- Astral Chase on erillinen 3D-peli. Se käyttää omaa pelitilaansa ja 3D-hahmo-/kamera-/ohjauspolkua; sitä ei saa yhdistää Pupu ja pako -pelin 2D-moottoriin.
+- Astral Chasen aiemmin raportoidut kamera-, hahmon renderöinti- ja ohjaushavainnot pysyvät Astral Chase -työjonossa. Ne eivät ole Pupu ja pako -pelin vikoja eivätkä ratkea automaattisesti Pupu ja pako -pelin muutoksilla.
+- Astral Chasen hyväksyntä vaatii omat selain- ja laitetestit. Pupu ja pako -pelin testituloksia ei saa käyttää niiden korvikkeena.
+
+### Muutosten kohdistussääntö
+- Jos muutos koskee vain yhtä peliä (AI-ohje, porkkanan keruu, 2D-ohjaimet, 3D-kamera, 3D-hahmomallit tai pelikohtainen animaatio), toteuta ja testaa se vain kyseisessä pelissä.
+- Jos muutos aidosti koskee yhteistä infrastruktuuria (aloitussivu, yhteinen navigaatio, julkaisuputki, jaetut saavutettavuus- tai turvallisuusvaatimukset), toteuta se molempien pelien osalta ja lisää regressiotestit kummankin pelin reiteille.
+- Jokaisessa tiekarttamerkinnässä ilmoitetaan selvästi kohde: **Yhteinen**, **Pupu ja pako** tai **Astral Chase**. Yhden pelin PASS ei ole toisen pelin PASS.
+- Peli- ja laitetestit raportoidaan erikseen: build/HTTP, selainkäyttö, kosketusohjaus ja fyysisen laitteen hyväksyntä eivät ole sama asia.
