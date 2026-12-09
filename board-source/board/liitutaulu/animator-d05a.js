@@ -1183,7 +1183,6 @@ function renderCircus(){
  window.AstralArchitectureD14A?.render?.(toolsPane);
  window.AstralWizardResidenceD15C?.render?.(toolsPane);
  window.AstralDayNightD14I?.render?.(toolsPane);
- window.AstralTerrainD14C?.render?.(toolsPane);
  window.AstralCircusShowD08d?.render?.(toolsPane,{addAudience});
  window.AstralObserverD13B?.render?.(toolsPane,{
   addAudience,
@@ -1235,6 +1234,7 @@ function renderPane(){
  window.AstralRoutesD07a?.setVisible?.(enabled&&panelMode==='route');
  if(panelMode==='closed'){quickButtons();return;}
  unifiedHeader(toolsPane);
+ window.AstralTerrainD14C?.render?.(toolsPane);
  if(panelMode==='circus'){
   renderCircus();
  }else if(panelMode==='sequence'){
