@@ -336,3 +336,25 @@ Näitä ei ratkaista vanhan tilannekuvan perusteella; tarkista PR:ien ja projekt
 4. Pehmeän siirtymän tuntumatesti.
 
 Vasta näiden jälkeen arvioidaan PR #39:n mergeä, erillisellä hyväksynnällä.
+
+## 2026-12-10 01:02 EET — Kit — Selaintesti previewlla e29c46e
+
+**Preview:** `dpl_RmeuMyZVxuoHtW5841AYpoJmcYX7`, https://astral-fusion2-alfa-cj0k1ajho-randuxnet-4977.vercel.app — SHA vahvistettu `e29c46ebb72c03f34e1c7364adefd41428e42ce3`.
+**Testi:** selaimen savutesti 2026-12-10 klo 00:58–01:02 EET.
+
+**Läpi:**
+- Etusivu latautuu, Astral Chase -kortti näkyy ("Avaa Astral Chase" -nappi; tekstiä "Pelaa Astral Chasea" ei etusivulla).
+- `/astral-chase/`: latausilmaisin näkyy ja katoaa näkyvistä, 3D-canvas renderöityy, lohikäärme oletuksena kokonaan ruudussa.
+- Hahmonvaihto ilman "Keskitä": pupu, kettu ja käärme kaikki kokonaan ruudussa heti vaihdon jälkeen — kameran rajauskorjaus toimii rajauksen osalta.
+- Lohikäärmeen lento toimii, lohikäärme pysyy lennossa kokonaan ruudussa, kamera seuraa.
+- Hyppynapit: pupu "Hyppää", kettu "Hyppää", käärme "Käärme ei voi hypätä" (disabled).
+
+**Ongelmia — korjattavaa:**
+1. Siirtymä hahmonvaihdossa ei ole pehmeä: kamera hyppää heti uuteen kulmaan/etäisyyteen, erityisen jyrkästi käärmeellä (ylhäältä kuvattu näkymä). Eksponentiaalinen tasaus ei näy liukuna tässä testissä — tarkistettava, onko blend oikeasti käytössä vai nollaantuuko se vaihdossa.
+2. Bugi: lennon, laskeutumisen ja hahmonvaihtojen jälkeen lohikäärmeeseen palatessa "Hyppää"-nappia ei enää näy sivulla lainkaan, vain "Lähde lentoon". Tuoreella latauksella nappi näkyy. Tutkittava lentosyklin jälkeinen napin tila.
+3. Latausilmaisimen teksti jää ilmeisesti DOMiin piilossa (30 s odotus aikakatkaistiin, vaikka teksti ei näy ruudulla).
+4. Maailman objekteja (muut hahmot, vaaleanpunainen pallo/korvaelementti, porkkanat) näkyy ruudun reunoilla osin leikkautuneina — valittu hahmo ei leikkaudu, mutta näkymä on levoton.
+
+**Tekemättä:** Galaxy A16 -testi, konsolilokin suora tarkistus, pehmeän siirtymän tuntumatesti (kohta 1 liittyy tähän).
+
+**Tuotantoportti yhä kiinni.** PR #39:n mergeä ei arvioida ennen kuin kohdat 1–2 on tutkittu.
