@@ -23,7 +23,7 @@ export const MAPS = Object.freeze({
     "#.#####.#.#####.##.#",
     "#.....#.#.....#....#",
     "#####.#.#####.####.#",
-    "#.....#.....#......#",
+    "#U....#.....#.....D#",
     "#.#########.#.####.#",
     "#...s.....#.#...s..#",
     "###.#####.#.###.##.#",
@@ -44,12 +44,43 @@ export const MAPS = Object.freeze({
     "#..............#...#",
     "#H.................#",
     "####################"
+  ]),
+  heaven: Object.freeze([
+    "####################",
+    "#R....#............#",
+    "#.##..#.####.###...#",
+    "#....##......#.....#",
+    "####....####.#.###.#",
+    "#......#....#...#..#",
+    "#.####.#.##.###.#..#",
+    "#....#.#....#......#",
+    "###..#.####.#.####.#",
+    "#....#......#......#",
+    "#.######.####.###..#",
+    "#..................#",
+    "####################"
+  ]),
+  hell: Object.freeze([
+    "####################",
+    "#....#.............#",
+    "#.##.#.########.##.#",
+    "#....#......#......#",
+    "####.######.#.####.#",
+    "#......#....#......#",
+    "#.####.#.##.####.#.#",
+    "#......#....#......#",
+    "#.#########.#.####.#",
+    "#.........#.#......#",
+    "###.#####.#.######.#",
+    "#.................R#",
+    "####################"
   ])
 });
 export const TILE = 40;
 const FOX_START = [{x:16,y:2},{x:3,y:9}];
 const SNAKE_START = [{x:4,y:9},{x:15,y:9}];
 const BIRD_START = [{x:13,y:3},{x:6,y:8}];
+const BRANCH_SCENES = Object.freeze(["heaven","hell"]);
 const SMALL_START = Object.entries(MAPS).flatMap(([scene,rows]) =>
   rows.flatMap((row,y)=>[...row].flatMap((c,x)=>c==="c"?[{scene,x,y}]:[])));
 const clone = s => ({...s, foxes:(s.foxes??[]).map(p=>({...p})),
@@ -70,11 +101,11 @@ function collectAt(s){
  if(s.scene==="underground"&&s.x===10&&s.y===11&&!s.bigCarrot)s.bigCarrot=true;
  if(s.scene==="sky"&&s.x===18&&s.y===1&&!s.bigCarrot)s.bigCarrot=true;
 }
-function hazardsFor(s){return s.scene==="surface"?s.foxes:s.scene==="underground"?s.snakes:s.birds;}
+function hazardsFor(s){return s.scene==="surface"?s.foxes:s.scene==="underground"?s.snakes:s.scene==="sky"?s.birds:[];}
 function respawn(s){
  if(s.scene==="surface"){s.x=2;s.y=2;}
  else if(s.scene==="underground"){s.x=1;s.y=11;}
- else{s.x=1;s.y=11;}
+ else if(s.scene==="sky"){s.x=1;s.y=11;}else if(s.scene==="heaven"){s.x=1;s.y=1;}else{s.x=18;s.y=11;}
 }
 function collide(s){
  if(!hazardsFor(s).some(p=>p.x===s.x&&p.y===s.y))return;
@@ -107,12 +138,17 @@ export function movePlayer(state,direction,{dash=false}={}){
  return s;
 }
 export function enterTunnel(state){
- const s=clone(state);if(s.over||tileAt(s.scene,s.x,s.y)!=="H")return s;
- if(s.scene==="surface"){
+ const s=clone(state);const marker=tileAt(s.scene,s.x,s.y);
+ if(s.over||!["H","U","D","R"].includes(marker))return s;
+ if(s.scene==="underground"&&marker==="U"){s.scene="heaven";s.level=4;s.x=1;s.y=1;}
+ else if(s.scene==="underground"&&marker==="D"){s.scene="hell";s.level=5;s.x=18;s.y=11;}
+ else if(s.scene==="heaven"&&marker==="R"){s.scene="underground";s.level=2;s.x=1;s.y=7;}
+ else if(s.scene==="hell"&&marker==="R"){s.scene="underground";s.level=2;s.x=18;s.y=7;}
+ else if(s.scene==="surface"){
   if(s.x===1){s.scene="underground";s.x=1;s.y=11;}
   else{s.scene="underground";s.x=16;s.y=11;}
   s.level=2;
- }else if(s.scene==="underground"){
+ }else if(s.scene==="underground"&&marker==="H"){
   if(s.x===1){s.scene="surface";s.x=1;s.y=2;}
   else{s.scene="surface";s.x=10;s.y=9;}
   s.level=1;
@@ -138,6 +174,14 @@ export function makeGuideProposal(state){
  }else if(state.scene==="sky"){
   target=state.bigCarrot?{scene:"sky",x:1,y:11}:{scene:"sky",x:18,y:1};
   reason=state.bigCarrot?"Kuljeta taivaan porkkana pilvipesään.":"Etsi suuri porkkana korkealta taivaalta.";
+ }else if(BRANCH_SCENES.includes(state.scene)){
+  const exits=state.scene==="heaven"?[{scene:"heaven",x:1,y:1}]:[{scene:"hell",x:18,y:11}];
+  const carrots=state.smallCarrots.filter(p=>p.scene===state.scene);
+  const choices=carrots.length?carrots:exits;
+  const nearest=choices.reduce((best,p)=>!best||Math.abs(p.x-state.x)+Math.abs(p.y-state.y)<
+    Math.abs(best.x-state.x)+Math.abs(best.y-state.y)?p:best,null);
+  target={scene:state.scene,x:nearest.x,y:nearest.y};
+  reason=carrots.length?"Kerää kentän porkkanat.":"Etsi paluuaukko takaisin maanalaiseen sokkeloon.";
  }else{
   const carrots=state.smallCarrots.filter(p=>p.scene==="surface");
   const holes=[{scene:"surface",x:1,y:2},{scene:"surface",x:10,y:9}];
@@ -158,7 +202,7 @@ export function acceptGuideProposal(state,proposal){
  const next=clone(state);next.guideTarget={...proposal.target};return {ok:true,state:next};
 }
 export function serializeGame(state){
- return JSON.stringify({schema:"astral.chase.save.v1",scene:state.scene,level:state.level??(state.scene==="surface"?1:state.scene==="underground"?2:3),
+ return JSON.stringify({schema:"astral.chase.save.v1",scene:state.scene,level:state.level??(state.scene==="surface"?1:state.scene==="underground"?2:state.scene==="sky"?3:state.scene==="heaven"?4:5),
   x:state.x,y:state.y,lives:state.lives,score:state.score,boost:state.boost,smallCollected:state.smallCollected,
   smallCarrots:state.smallCarrots,bigCarrot:state.bigCarrot,stored:state.stored,turn:state.turn,over:state.over,won:state.won});
 }
@@ -166,17 +210,17 @@ export function restoreGame(raw){
  try{
   if(typeof raw!=="string"||raw.length>16000)return null;
   const v=JSON.parse(raw);
-  if(!v||v.schema!=="astral.chase.save.v1"||!["surface","underground","sky"].includes(v.scene)||
+  if(!v||v.schema!=="astral.chase.save.v1"||!["surface","underground","sky","heaven","hell"].includes(v.scene)||
     !Number.isInteger(v.x)||!Number.isInteger(v.y)||!isWalkable(v.scene,v.x,v.y)||
     !Number.isInteger(v.lives)||v.lives<0||v.lives>3||!Number.isInteger(v.score)||v.score<0||
     !Number.isInteger(v.boost)||v.boost<0||v.boost>5||!Number.isInteger(v.smallCollected)||
     !Array.isArray(v.smallCarrots)||v.smallCarrots.length>60||
-    !v.smallCarrots.every(p=>p&&["surface","underground","sky"].includes(p.scene)&&Number.isInteger(p.x)&&
+    !v.smallCarrots.every(p=>p&&["surface","underground","sky","heaven","hell"].includes(p.scene)&&Number.isInteger(p.x)&&
       Number.isInteger(p.y)&&isWalkable(p.scene,p.x,p.y))||
     typeof v.bigCarrot!=="boolean"||!Number.isInteger(v.stored)||v.stored<0||
     !Number.isInteger(v.turn)||v.turn<0||typeof v.over!=="boolean"||typeof v.won!=="boolean")return null;
   const level=v.level??(v.scene==="surface"?1:v.scene==="underground"?2:3);
-  if(!Number.isInteger(level)||level<1||level>3)return null;
+  if(!Number.isInteger(level)||level<1||level>5)return null;
   return {...createGame(),...v,level,foxes:FOX_START.map(p=>({...p})),
     snakes:SNAKE_START.map(p=>({...p})),birds:BIRD_START.map(p=>({...p})),guideTarget:null};
  }catch{return null;}
