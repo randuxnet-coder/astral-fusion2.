@@ -15,7 +15,7 @@ for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs
 
 // Public-facing name and URL are Astral Chase; legacy folder names remain internal only.
 const publicHtmlPath=path.join(out,'astral-chase/index.html');
-let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replace('<title>Astral · Pupupeli</title>','<title>Astral · Astral Chase</title>').replace('aria-label="Pupupeli"','aria-label="Astral Chase"').replace('Kolmiulotteinen pupupelin maailma','Astral Chasen 3D-maailma');
+let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replace('<title>Astral · Pupupeli</title>','<title>Astral · Astral Chase</title>').replace('aria-label="Pupupeli"','aria-label="Astral Chase"').replace('Kolmiulotteinen pupupelin maailma','Astral Chasen 3D-maailma').replace('aria-label="Pupun pelimaailma"','aria-label="Astral Chasen pelimaailma"').replace('aria-label="Säädä pupun nopeutta"','aria-label="Säädä hahmon nopeutta"').replace('Pupun moduulin lataus epäonnistui','Astral Chasen moduulin lataus epäonnistui');
 fs.writeFileSync(publicHtmlPath,publicHtml);
 const publicGamePath=path.join(out,'astral-chase/game.js');
 let publicGame=fs.readFileSync(publicGamePath,'utf8');
@@ -34,7 +34,8 @@ publicGame=replaceOnce(publicGame,oldRabbitFallback,newRabbitFallback,'native ra
 publicGame=replaceOnce(publicGame,oldRabbitSelect,newRabbitSelect,'native rabbit selection fallback');
 fs.writeFileSync(publicGamePath,publicGame);
 assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
-assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
+assert.ok(!publicHtml.includes('Pupun pelimaailma'),'Legacy Pupun pelimaailma label leaked into public game HTML');
+assert.ok(!publicHtml.includes('pupun'),'Legacy pupun label leaked into public game HTML');
 assert.ok(publicHtml.includes('Astral Chase'),'Public game title is not Astral Chase');
 
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
@@ -117,6 +118,7 @@ assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.m
 const gameHtml=fs.readFileSync(path.join(out,'astral-chase/index.html'),'utf8');
 const gameJs=fs.readFileSync(path.join(out,'astral-chase/game.js'),'utf8');
 assert.ok(gameHtml.includes('data-character="dragon"'),'Pupupeli dragon selector missing');
+assert.ok(gameHtml.includes('id="astral-loading"'),'Astral Chase loading indicator missing');
 assert.ok(gameJs.includes('/games/astral-chase/dragon-default-packet.gz.b64'),'Built-in native dragon default packet loader missing');
 assert.ok(fs.existsSync(path.join(out,'games/astral-chase/dragon-default-packet.gz.b64')),'Built-in native dragon packet missing from preview output');
 assert.ok(gameJs.includes('uploadPupuRuntimeMeshes')&&gameJs.includes('updatePupuRuntimeMeshes'),'Pupupeli live shared Pupu mesh runtime missing');
