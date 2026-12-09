@@ -139,6 +139,20 @@ test('PUPU-27 disables jumping for snake while retaining shared movement, camera
 
 test('PUPU-27 lets snake leave the cave through an opening without a jump impulse',()=>{assert.match(source,/!\['rabbit','snake'\]\.includes\(selectedCharacter\)/);assert.match(source,/st\.vy=selectedCharacter==='rabbit'\?2\.8:0/);assert.match(source,/Käärme nousi pinnalle aukon kautta/);});
 
+test('PUPU-31 jump control names the selected character and shows a loading state while the 3D view starts',()=>{
+ assert.match(source,/jumpButton\.title=caps\.flight\?\(st\.flying\?'Laskeudu':'Lähde lentoon'\):enabled\?'Hyppää':selectedCharacter==='dragon'\?'Lohikäärme ei voi hypätä':'Käärme ei voi hypätä'/);
+ assert.match(source,/jumpButton\.setAttribute\('aria-label',jumpButton\.title\)/);
+ assert.doesNotMatch(source,/'Hyppää':'Käärme ei voi hypätä'/);
+ assert.match(source,/document\.getElementById\('astral-loading'\)\?\.remove\(\)/);
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
+ assert.match(html,/id="astral-loading"/);
+ assert.match(html,/Ladataan Astral Chasen 3D-näkymää/);
+ const publish=fs.readFileSync(__dirname+'/experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs','utf8');
+ assert.ok(publish.includes('.replace(\'aria-label="Pupun pelimaailma"\',\'aria-label="Astral Chasen pelimaailma"\')'));
+ assert.ok(publish.includes("!publicHtml.includes('Pupun pelimaailma')"));
+ assert.ok(publish.includes('id="astral-loading"'));
+});
+
 test('PUPU-28 preserves the snake as a full segmented 3D model without inherited scale collapse',async()=>{
  const snake=await import('./games/astral-chase/snake-character.mjs'),strokes=snake.toLiitutauluSnakeStrokes(),parts=load().strokesToGameParts(strokes,1.55,2);
  assert.ok(strokes.length>=14, 'snake rig must contain body, head and facial geometry');
