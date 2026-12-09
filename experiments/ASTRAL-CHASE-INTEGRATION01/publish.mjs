@@ -155,14 +155,19 @@ execFileSync(process.execPath,['--check','--input-type=module'],{input:testiEngi
 if(qaOnly){
  assert.ok(fs.existsSync(home),'QA landing page missing');
 }else{
- let html=fs.readFileSync(home,'utf8');const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
+ const homeFiles=[home,'dist/aloita/index.html'];
+ for(const homeFile of homeFiles){
+  assert.ok(fs.existsSync(homeFile),'Shared Astral home missing: '+homeFile);
+  let html=fs.readFileSync(homeFile,'utf8');const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
  const card='<a class="card" href="/astral-chase/"><span class="card-icon" aria-hidden="true">🐉</span><h3>Astral Chase</h3><p class="desc">Ohjaa Astralin 3D-hahmoja yhteisessä pelimaailmassa.</p><span class="cta">Avaa Astral Chase</span></a>';
  if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
  const testiMarker='<!-- TESTI33-2D-INTEGRATION01 -->';
  const testiCard='<a class="card" href="/testi33/"><span class="card-icon" aria-hidden="true">🐇</span><h3>Testi33 · 2D-peli</h3><p class="desc">Alkuperäinen Pupu ja pako -seikkailu: kerää porkkanoita, väistä vaaroja ja löydä reitti pesään.</p><span class="cta">Avaa 2D-peli</span></a>';
  if(!html.includes(testiMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+testiMarker+'\n '+testiCard+'\n '+html.slice(end);}
- html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
- fs.writeFileSync(home,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(testiMarker).length,2);assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/testi33/"'));homeCard=true;testi33Card=true;
+  html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
+  fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(testiMarker).length,2);assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/testi33/"'));
+ }
+ homeCard=true;testi33Card=true;
 }
 assert.ok(fs.existsSync('dist/astral-chase/index.html'));
 console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:5,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,testi33Card,testi33EngineSyntax:true,testi33LocalOnly:true,qaOnly,deployment:false}));
