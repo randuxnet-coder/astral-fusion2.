@@ -90,6 +90,10 @@ test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  assert.ok(page.includes("document.querySelector(\"#ai-intro\").hidden=state.smallCollected>0"));
  assert.ok(page.includes("3 · Taivas"));
  assert.ok(page.includes("function bird(p)"));
+ assert.ok(page.includes('if(big){'));
+ assert.ok(page.includes('ctx.fillText("SUURI",0,31)'));
+ assert.ok(page.includes('ctx.shadowColor="#ffd45c"'));
+ assert.ok(page.includes('ctx.fillStyle="#f5a623"'));
  assert.equal(page.includes("Pupu ja pako · TESTI33"),false);
  assert.equal(/fetch\s*\(/.test(page),false);
 });
