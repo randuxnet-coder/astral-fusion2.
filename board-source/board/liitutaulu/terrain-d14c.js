@@ -207,16 +207,21 @@ function render(parent){
  const applySetting=()=>t.setBrush(original.brush[0],original.brush[1],radius,strength);
  slider(say('Säde','Radius'),.2,2.2,.1,radius,v=>{radius=v;applySetting()});
  slider(say('Voima','Power'),.03,.4,.01,strength,v=>{strength=v;applySetting()});
+ const add=(row,a,b,fn)=>{const el=document.createElement('button');el.type='button';el.textContent=say(a,b);
+  el.style.cssText='min-height:40px;touch-action:manipulation;flex:1 1 120px';el.addEventListener('click',()=>{
+   const ok=fn();report(ok?say('Maisema ladattu maastoon.','Landscape loaded into terrain.'):say('Ei muutosta.','No change.'));
+  });row.append(el);};
+ const library=document.createElement('details');library.open=true;
+ const libraryHeading=document.createElement('summary');libraryHeading.textContent=say('Maisemakirjasto','Landscape library');library.append(libraryHeading);
+ const libraryRow=document.createElement('div');libraryRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;padding:7px 0';
+ add(libraryRow,'☁ Taivas 3D','☁ Heaven 3D',()=>t.applyLandscape('heaven'));
+ add(libraryRow,'🔥 Helvetti 3D','🔥 Hell 3D',()=>t.applyLandscape('hell'));
+ library.append(libraryRow);config.append(library);
  const extra=document.createElement('details');const extraHeading=document.createElement('summary');
  extraHeading.textContent=say('Kumoa ja palautus','Undo and reset');extra.append(extraHeading);
  const row=document.createElement('div');row.style.cssText='display:flex;gap:5px;flex-wrap:wrap;padding:5px 0';
- const add=(a,b,fn)=>{const el=document.createElement('button');el.type='button';el.textContent=say(a,b);
-  el.style.cssText='min-height:38px;touch-action:manipulation';el.addEventListener('click',()=>{
-   const ok=fn();report(ok?say('Maasto päivitetty.','Terrain updated.'):say('Ei muutosta.','No change.'));
-  });row.append(el);};
- add('Taivas 3D','Heaven 3D',()=>t.applyLandscape('heaven'));add('Helvetti 3D','Hell 3D',()=>t.applyLandscape('hell'));
- add('Kumoa','Undo',()=>t.undo());add('Tee uudelleen','Redo',()=>t.redo());
- add('Palauta maasto','Reset terrain',()=>{
+ add(row,'Kumoa','Undo',()=>t.undo());add(row,'Tee uudelleen','Redo',()=>t.redo());
+ add(row,'Palauta maasto','Reset terrain',()=>{
   if(typeof window.confirm==='function'&&!window.confirm(say('Palautetaanko alkuperäinen maasto?','Reset original terrain?')))return false;
   return t.reset();
  });
