@@ -47,7 +47,7 @@ export const MAPS = Object.freeze({
   ]),
   heaven: Object.freeze([
     "####################",
-    "#R....#............#",
+    "#.....#............#",
     "#.##..#.####.###...#",
     "#....##......#.....#",
     "####....####.#.###.#",
@@ -57,12 +57,12 @@ export const MAPS = Object.freeze({
     "###..#.####.#.####.#",
     "#....#......#......#",
     "#.######.####.###..#",
-    "#..................#",
+    "#.................R#",
     "####################"
   ]),
   hell: Object.freeze([
     "####################",
-    "#....#.............#",
+    "#R...#.............#",
     "#.##.#.########.##.#",
     "#....#......#......#",
     "####.######.#.####.#",
@@ -72,7 +72,7 @@ export const MAPS = Object.freeze({
     "#.#########.#.####.#",
     "#.........#.#......#",
     "###.#####.#.######.#",
-    "#.................R#",
+    "#..................#",
     "####################"
   ])
 });
@@ -175,7 +175,7 @@ export function makeGuideProposal(state){
   target=state.bigCarrot?{scene:"sky",x:1,y:11}:{scene:"sky",x:18,y:1};
   reason=state.bigCarrot?"Kuljeta taivaan porkkana pilvipesään.":"Etsi suuri porkkana korkealta taivaalta.";
  }else if(BRANCH_SCENES.includes(state.scene)){
-  const exits=state.scene==="heaven"?[{scene:"heaven",x:1,y:1}]:[{scene:"hell",x:18,y:11}];
+  const exits=state.scene==="heaven"?[{scene:"heaven",x:18,y:11}]:[{scene:"hell",x:1,y:1}];
   const carrots=state.smallCarrots.filter(p=>p.scene===state.scene);
   const choices=carrots.length?carrots:exits;
   const nearest=choices.reduce((best,p)=>!best||Math.abs(p.x-state.x)+Math.abs(p.y-state.y)<
