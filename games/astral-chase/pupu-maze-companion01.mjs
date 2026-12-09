@@ -49,6 +49,7 @@ export function createMazeCompanion({host,field,onWaypoint=()=>{},initiallyOpen=
     if(!resolved){hint.textContent="Reittiä ei löydy tästä ruudusta.";waypoint=null;draw();return;}
     waypoint=resolved;hint.textContent="Reittivihje asetettu — ei teleporttausta.";draw();onWaypoint(resolved);
   }
-  close.addEventListener("click",()=>setOpen(false));toggle.addEventListener("click",()=>setOpen(true));canvas.addEventListener("click",click);
-  return Object.freeze({element:panel,canvas,update,setOpen,getWaypoint:()=>waypoint,destroy(){close.removeEventListener("click",()=>setOpen(false));toggle.removeEventListener("click",()=>setOpen(true));canvas.removeEventListener("click",click);panel.remove();toggle.remove();}});
+  const hide=()=>setOpen(false),show=()=>setOpen(true);
+  close.addEventListener("click",hide);toggle.addEventListener("click",show);canvas.addEventListener("click",click);
+  return Object.freeze({element:panel,canvas,update,setOpen,getWaypoint:()=>waypoint,destroy(){close.removeEventListener("click",hide);toggle.removeEventListener("click",show);canvas.removeEventListener("click",click);panel.remove();toggle.remove();}});
 }
