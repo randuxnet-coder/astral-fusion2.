@@ -160,14 +160,26 @@ if(qaOnly){
  const homeFiles=[home,'dist/aloita/index.html'];
  for(const homeFile of homeFiles){
   assert.ok(fs.existsSync(homeFile),'Shared Astral home missing: '+homeFile);
-  let html=fs.readFileSync(homeFile,'utf8');const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
+  let html=fs.readFileSync(homeFile,'utf8');
+  // Strip internal QA/developer chrome from the public landing page, while retaining the AI-assisted-development safety notice.
+  html=html.replace(/<aside style="padding:12px;background:#342650;color:white;text-align:center">ALFA – koko Astralin kokeellinen testiversio\.[\\s\\S]*?<\\/aside>/,'');
+  html=html.replace(/<p class="release"><strong>R7 · Verkkojulkaisu<\\/strong><span>24\\.11\\.2026 · Vapaa 3D-kamera testattu puhelimella<\\/span><\\/p>\\s*/,'');
+  html=html.replace(/<section aria-label="Projektien kehitystilanne"[\\s\\S]*?<\\/section>\\s*/,'');
+  html=html.replace(/<p><a href="\\/qa-audit\\.html"[\\s\\S]*?<\\/p>/,'');
+  html=html.replace('ASTRAL – ALFA','ASTRAL').replace('Kuiva maasto · ALFA','Kuiva maasto');
+  assert.ok(!html.includes('ALFA – koko Astralin kokeellinen testiversio'),'Developer test banner remains on public home');
+  assert.ok(!html.includes('qa02-result.json')&&!html.includes('Astral-QA01c4d.html'),'Internal QA/offline links remain on public home');
+  assert.ok(!html.includes('Vapaa 3D-kamera testattu puhelimella'),'Outdated phone-test claim remains on public home');
+  assert.ok(html.includes('Varoitus – tekoälyavusteinen ohjelmistokehitys'),'Public AI-assisted development warning must remain');
+  const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
  const card='<a class="card" href="/astral-chase/"><span class="card-icon" aria-hidden="true">🐉</span><h3>Astral Chase</h3><p class="desc">Ohjaa Astralin 3D-hahmoja yhteisessä pelimaailmassa.</p><span class="cta">Avaa Astral Chase</span></a>';
  if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
  const testiMarker='<!-- TESTI33-2D-INTEGRATION01 -->';
  const testiCard='<a class="card" href="/testi33/"><span class="card-icon" aria-hidden="true">🐇</span><h3>Testi33 · 2D-peli</h3><p class="desc">Alkuperäinen Pupu ja pako -seikkailu: kerää porkkanoita, väistä vaaroja ja löydä reitti pesään.</p><span class="cta">Avaa 2D-peli</span></a>';
  if(!html.includes(testiMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+testiMarker+'\n '+testiCard+'\n '+html.slice(end);}
   html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
-  fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(testiMarker).length,2);assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/testi33/"'));
+  assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/testi33/"'));assert.ok(html.includes('Testi33 · 2D-peli'));assert.ok(html.includes('Astral Chase'));
+  fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(testiMarker).length,2);
  }
  homeCard=true;testi33Card=true;
 }
