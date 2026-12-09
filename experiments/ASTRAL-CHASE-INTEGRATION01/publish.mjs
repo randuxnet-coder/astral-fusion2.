@@ -69,11 +69,13 @@ let reactorHtml=reactorSource.toString('utf8');
 // Astral Chase renders on its own visible canvas and does not embed Reaktor.
 // Normalize a literal escaped newline that otherwise appears as text before this style node.
 
-const escapedStyle='\n<style id="astral-learning-style"';
+const escapedStyle=String.raw`\n<style id="astral-learning-style"`;
+const actualStyle='\n<style id="astral-learning-style"';
 const escapedStyleCount=reactorHtml.split(escapedStyle).length-1;
-assert.equal(escapedStyleCount,1,'Expected one escaped newline before the Reaktor learning style');
-reactorHtml=reactorHtml.replace(escapedStyle,'\n<style id="astral-learning-style"');
+assert.ok(escapedStyleCount===0||escapedStyleCount===1,'Unexpected escaped newline count before the Reaktor learning style: '+escapedStyleCount);
+if(escapedStyleCount===1)reactorHtml=reactorHtml.replace(escapedStyle,actualStyle);
 assert.ok(!reactorHtml.includes(escapedStyle),'Escaped newline text leaked into Reaktor HTML');
+assert.ok(reactorHtml.includes(actualStyle),'Reaktor learning style is missing');
 const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
 assert.ok(reactorScript,'Original reactor renderer script missing');
 const reactorCheck='dist/qa-reactor-renderer-check.js';
