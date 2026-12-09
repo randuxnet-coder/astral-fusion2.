@@ -94,14 +94,14 @@ test("Taivas ja Helvetti ovat erilliset, saavutettavat ylä- ja alahaarat",()=>{
  for(const scene of ["heaven","hell"]){assert.equal(MAPS[scene].length,13);assert.ok(MAPS[scene].every(r=>r.length===20));}
  assert.ok(reachable("underground",{x:1,y:11},{x:1,y:7}));
  assert.ok(reachable("underground",{x:1,y:11},{x:18,y:7}));
- assert.ok(reachable("heaven",{x:1,y:1},{x:1,y:11}));
- assert.ok(reachable("hell",{x:18,y:11},{x:1,y:11}));
+ assert.ok(reachable("heaven",{x:1,y:1},{x:18,y:11}));
+ assert.ok(reachable("hell",{x:18,y:11},{x:1,y:1}));
  const up=createGame();up.scene="underground";up.level=2;up.x=1;up.y=7;
  const heaven=enterTunnel(up);assert.equal(heaven.scene,"heaven");assert.equal(heaven.level,4);
- const backUp=enterTunnel(heaven);assert.equal(backUp.scene,"underground");assert.equal(backUp.x,1);assert.equal(backUp.y,7);
+ const atHeavenExit={...heaven,x:18,y:11};const backUp=enterTunnel(atHeavenExit);assert.equal(backUp.scene,"underground");assert.equal(backUp.x,1);assert.equal(backUp.y,7);
  const down=createGame();down.scene="underground";down.level=2;down.x=18;down.y=7;
  const hell=enterTunnel(down);assert.equal(hell.scene,"hell");assert.equal(hell.level,5);
- const backDown=enterTunnel(hell);assert.equal(backDown.scene,"underground");assert.equal(backDown.x,18);assert.equal(backDown.y,7);
+ const atHellExit={...hell,x:1,y:1};const backDown=enterTunnel(atHellExit);assert.equal(backDown.scene,"underground");assert.equal(backDown.x,18);assert.equal(backDown.y,7);
  assert.equal(restoreGame(serializeGame(heaven)).scene,"heaven");
  assert.equal(restoreGame(serializeGame(hell)).level,5);
 });
