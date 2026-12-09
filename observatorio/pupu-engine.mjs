@@ -219,7 +219,7 @@ export function restoreGame(raw){
       Number.isInteger(p.y)&&isWalkable(p.scene,p.x,p.y))||
     typeof v.bigCarrot!=="boolean"||!Number.isInteger(v.stored)||v.stored<0||
     !Number.isInteger(v.turn)||v.turn<0||typeof v.over!=="boolean"||typeof v.won!=="boolean")return null;
-  const level=v.level??(v.scene==="surface"?1:v.scene==="underground"?2:3);
+  const level=v.level??(v.scene==="surface"?1:v.scene==="underground"?2:v.scene==="sky"?3:v.scene==="heaven"?4:5);
   if(!Number.isInteger(level)||level<1||level>5)return null;
   return {...createGame(),...v,level,foxes:FOX_START.map(p=>({...p})),
     snakes:SNAKE_START.map(p=>({...p})),birds:BIRD_START.map(p=>({...p})),guideTarget:null};
