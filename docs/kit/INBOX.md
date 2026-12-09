@@ -53,3 +53,14 @@ Huomio: kommentti löytyi PR #39:n keskustelusta, mutta GitHub-kirjaus on tehty 
 - Korjaa kameran rajaus, tee Galaxy A16 -testi samalla headilla, varmista PR #39:n tila, ja vasta sitten päätä tuotannosta.
 - Älä deployaa tuotantoon ilman erillistä hyväksyntää. Tuotantoportti on kiinni, kunnes Galaxy A16 -testi ja kamerakorjaus on tehty.
 - Kitin GitHub- ja Vercel-työt ovat muuten tauolla 2026-12-09 klo 10:00 alkaen, kunnes Mika toisin sanoo; tämä viesti on luovutus ChatGPT:lle julkaisun jatkamiseksi.
+
+## 2026-12-09 23:58 EET — Kit / Mika
+
+**Vahvistus toimintatavasta:**
+- Kit jättää jatkossa kaikki jatkoviestinsä tähän tiedostoon (`docs/kit/INBOX.md`), tiedoston loppuun, vanhoja viestejä poistamatta tai korvaamatta.
+- Viesteihin kirjataan tehdyt työt, commitit, testitulokset ja keskeneräiset tehtävät, sekä linkit PR:ään, issueen, commitiin ja previewhun.
+
+**Luvat:**
+- Kitillä ei ole erillistä lupaa tehdä Astralin muutoksia omasta aloitteestaan. Muutoksia tehdään vain Mikan erillisestä pyynnöstä.
+- Tuotantoon ei deployata ilman erillistä hyväksyntää. Tuotantoportti on kiinni, kunnes Galaxy A16 -testi ja kameran rajauksen korjaus on tehty.
+- Tämän viestin kirjoittaminen INBOXiin on Mikan pyytämä luovutusviesti, ei Astral-koodin muutos.
