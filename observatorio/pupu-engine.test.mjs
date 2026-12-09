@@ -79,6 +79,33 @@ test("tallennus palautuu, mutta virheellinen data ei",()=>{
  assert.equal(restoreGame('{"schema":"astral.chase.save.v1","x":999}'),null);
 });
 
+
+test("Taivas ja Helvetti ovat erilliset, saavutettavat ylä- ja alahaarat",()=>{
+ const reachable=(scene,start,target)=>{
+  const queue=[start],seen=new Set([start.x+","+start.y]);
+  for(let i=0;i<queue.length;i++){
+   const p=queue[i];if(p.x===target.x&&p.y===target.y)return true;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const x=p.x+dx,y=p.y+dy,key=x+","+y;
+    if(!seen.has(key)&&isWalkable(scene,x,y)){seen.add(key);queue.push({x,y});}
+   }
+  }return false;
+ };
+ for(const scene of ["heaven","hell"]){assert.equal(MAPS[scene].length,13);assert.ok(MAPS[scene].every(r=>r.length===20));}
+ assert.ok(reachable("underground",{x:1,y:11},{x:1,y:7}));
+ assert.ok(reachable("underground",{x:1,y:11},{x:18,y:7}));
+ assert.ok(reachable("heaven",{x:1,y:1},{x:1,y:11}));
+ assert.ok(reachable("hell",{x:18,y:11},{x:1,y:11}));
+ const up=createGame();up.scene="underground";up.level=2;up.x=1;up.y=7;
+ const heaven=enterTunnel(up);assert.equal(heaven.scene,"heaven");assert.equal(heaven.level,4);
+ const backUp=enterTunnel(heaven);assert.equal(backUp.scene,"underground");assert.equal(backUp.x,1);assert.equal(backUp.y,7);
+ const down=createGame();down.scene="underground";down.level=2;down.x=18;down.y=7;
+ const hell=enterTunnel(down);assert.equal(hell.scene,"hell");assert.equal(hell.level,5);
+ const backDown=enterTunnel(hell);assert.equal(backDown.scene,"underground");assert.equal(backDown.x,18);assert.equal(backDown.y,7);
+ assert.equal(restoreGame(serializeGame(heaven)).scene,"heaven");
+ assert.equal(restoreGame(serializeGame(hell)).level,5);
+});
+
 import {readFileSync} from "node:fs";
 test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  const landing=readFileSync(new URL("./index.html",import.meta.url),"utf8");
@@ -89,6 +116,9 @@ test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  assert.ok(page.includes("id=\"ai-intro\""));
  assert.ok(page.includes("document.querySelector(\"#ai-intro\").hidden=state.smallCollected>0"));
  assert.ok(page.includes("3 · Taivas"));
+ assert.ok(page.includes("4 · Taivaan haara"));
+ assert.ok(page.includes("5 · Helvetin haara"));
+ assert.ok(page.includes("Nousit Taivaan sokkeloon."));
  assert.ok(page.includes("function bird(p)"));
  assert.ok(page.includes('if(big){'));
  assert.ok(page.includes('ctx.shadowColor="#ffd45c"'));
