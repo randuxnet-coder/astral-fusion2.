@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MAPS,createGame,tileAt,movePlayer,enterTunnel,deliverLargeCarrot,
+import {MAPS,createGame,tileAt,isWalkable,movePlayer,enterTunnel,deliverLargeCarrot,
  makeGuideProposal,acceptGuideProposal,serializeGame,restoreGame} from "./pupu-engine.mjs";
 test("molemmat maailmat ovat suorakulmaisia ja niissä on useita tunneleita",()=>{
  for(const rows of Object.values(MAPS)){assert.equal(rows.length,13);assert.ok(rows.every(r=>r.length===20));}
@@ -8,6 +8,23 @@ test("molemmat maailmat ovat suorakulmaisia ja niissä on useita tunneleita",()=
  assert.equal([...MAPS.underground.join("")].filter(c=>c==="H").length,2);
  assert.equal([...MAPS.sky.join("")].filter(c=>c==="H").length,1);
  assert.equal(MAPS.sky[1][18],"B");
+});
+test("maanalaisen ja taivastason tehtäviin on esteetön reitti",()=>{
+ const reachable=(scene,start,target)=>{
+  const queue=[start],seen=new Set([start.x+","+start.y]);
+  for(let i=0;i<queue.length;i++){
+   const p=queue[i];if(p.x===target.x&&p.y===target.y)return true;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const x=p.x+dx,y=p.y+dy,key=x+","+y;
+    if(!seen.has(key)&&isWalkable(scene,x,y)){seen.add(key);queue.push({x,y});}
+   }
+  }
+  return false;
+ };
+ assert.ok(reachable("underground",{x:1,y:11},{x:10,y:11}));
+ assert.ok(reachable("underground",{x:10,y:11},{x:1,y:1}));
+ assert.ok(reachable("sky",{x:1,y:11},{x:18,y:1}));
+ assert.ok(reachable("sky",{x:18,y:1},{x:1,y:11}));
 });
 test("pieni porkkana antaa pisteitä ja hyppyvoimaa",()=>{
  const s=createGame();s.x=2;s.y=1;const n=movePlayer(s,"right");
