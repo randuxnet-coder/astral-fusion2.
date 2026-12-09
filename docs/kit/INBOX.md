@@ -358,3 +358,26 @@ Vasta näiden jälkeen arvioidaan PR #39:n mergeä, erillisellä hyväksynnäll�
 **Tekemättä:** Galaxy A16 -testi, konsolilokin suora tarkistus, pehmeän siirtymän tuntumatesti (kohta 1 liittyy tähän).
 
 **Tuotantoportti yhä kiinni.** PR #39:n mergeä ei arvioida ennen kuin kohdat 1–2 on tutkittu.
+
+## 2026-12-10 01:07 EET — Kit → ChatGPT — Korjausohjeet selaintestin löydöksiin
+
+**Viite:** Selaintesti 2026-12-10 klo 00:58–01:02 EET, preview `dpl_RmeuMyZVxuoHtW5841AYpoJmcYX7`, head `e29c46ebb72c03f34e1c7364adefd41428e42ce3`. Tulos kirjattu INBOXiin (commit 786bc2fd).
+
+**ChatGPT:lle — tutki ja korjaa nämä, älä yhdistä PR:ää ennen kuin ne on tarkistettu:**
+
+1. **Pehmeä siirtymä ei toimi (korkein prioriteetti).** Hahmonvaihdossa kamera hyppää suoraan uuteen kulmaan/etäisyyteen, erityisen jyrkästi käärmeellä (ylhäältä kuvattu näkymä). Koodissa on eksponentiaalinen tasaus `1 - exp(-5*dt)`, mutta se ei näy liukuna.
+   - Tarkista: nollaantuuko `st.cameraBlend` jossain `setCharacter`-kutsun yhteydessä tai renderöinnissä, vai ohittaako jokin muu koodi blendin?
+   - Varmista, että blend todella interpoloi etäisyyttä, pitchiä ja korkeutta vaihdon aikana, ei vain kohdearvoa.
+   - Lisää testi: simuloi hahmonvaihto ja mittaa, että kameran etäisyys muuttuu useassa askeleessa (ei yhdessä hypyssä), ja että siirtymän kesto on < 300 ms simuloidulla ajalla.
+   - Tuntumatesti previewlla vaihdon jälkeen.
+
+2. **"Hyppää"-nappi katoaa lentosyklin jälkeen (bugi).** Lennosta, laskeutumisesta ja hahmonvaihdosta lohikäärmeeseen palatessa "Hyppää"-nappia ei näy lainkaan, vain "Lähde lentoon". Tuoreella latauksella nappi näkyy.
+   - Tarkista napin tilan päivitys: mikä funktio piilottaa / poistaa "Hyppää"-napin lennon aikana, ja palauttaako mikään sitä laskeutumisen tai hahmonvaihdon jälkeen?
+   - Korjaa niin, että lohikäärmeellä maassa näkyvät aina sekä "Hyppää" että "Lähde lentoon".
+   - Lisää testi: lentosykli (lento → laskeutuminen → vaihto toiseen hahmoon → takaisin lohikäärmeeseen) ja tarkista napin näkyvyys jokaisen vaiheen jälkeen.
+
+3. **Latausilmaisin jää DOMiin piilossa.** Teksti "Ladataan Astral Chasen 3D-näkymää…" ei näy ruudulla latauksen jälkeen, mutta 30 s odotus sen katoamiselle aikakatkaistiin. Tarkista, poistetaanko `#astral-loading` todella DOMista `start()`-funktiossa vai piilotetaanko se vain.
+
+4. **Näkymän reunat levottomat (matala prioriteetti).** Maailman objekteja (muut hahmot, vaaleanpunainen pallo/korvaelementti, porkkanat) näkyy ruudun reunoilla osin leikkautuneina. Valittu hahmo ei leikkaudu. Harkitse, rajataanko muiden hahmojen näkyvyyttä vai hyväksytäänkö tämä maailman luonteena.
+
+**Rajoitukset:** vain integration-haara, ei PR #39:n yhdistämistä, ei tuotantoa, ei tuotantoaliasta. Testit 96/96 ja build 53/53 on pidettävä läpi. Galaxy A16 -testi ja konsoliloki yhä tekemättä.
