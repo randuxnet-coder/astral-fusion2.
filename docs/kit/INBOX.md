@@ -88,3 +88,35 @@ Huomio: kommentti löytyi PR #39:n keskustelusta, mutta GitHub-kirjaus on tehty 
 **Tuotantoportti: KIINNI.** Älä deployaa tuotantoon ilman erillistä hyväksyntää, ennen kuin kamerakorjaus ja Galaxy A16 -testi on tehty samalla headilla.
 
 **Seuraavaksi:** korjaa kameran rajaus, tee Galaxy A16 -testi, varmista PR #39:n tila, tarkista Vercelin GitHub-webhook, ja kirjaa tulokset tähän INBOXiin.
+
+## 2026-12-10 00:02 EET — Kit / Mika — Ehdotus toteutukseen
+
+**Perusta:** head `6c78c52e596be8ee7b231cc66fe940c645b25beb`, PR #39, preview `dpl_8FMXiYCRQMefazbLVVDzZZ8GC24J` READY, selaintesti läpäisty 2026-12-09. Tuotantoportti kiinni.
+
+**Ehdotettu etenemisjärjestys:**
+
+1. **Kameran rajaus kaikille hahmoille ja lentotilalle (ensin)**
+   - Kohde: `board-source/board/pupupeli/game.js` — kameralogiikka (`updateCameraUI`, `centerButton`, `cameraDistance`, `cameraTarget`, `cameraYaw`/`cameraPitch`, hahmonvaihto `setCharacter`).
+   - Ongelma selaintestistä: käärmeeseen vaihtaessa kamera liian lähellä (vain segmenttejä näkyy), pupuun vaihtaessa kamera hahmon sisällä, lennossa lohikäärme osin ulkona yläreunasta.
+   - Ehdotus: hahmokohtainen oletusetäisyys ja -korkeus (pupu/kettu/käärme/lohikäärme), etäisyyden minimi hahmon koon mukaan, pehmeä siirtymä hahmonvaihdossa (älä hyppää suoraan), lennossa korkeampi seuranta ja ylärajan nosto niin ettei hahmo katoa.
+   - Hyväksyntä: jokainen hahmo näkyy kokonaan vaihdon jälkeen ilman "Keskitä"-napin painamista; lohikäärme pysyy kuvassa lennon aikana; "Keskitä" toimii yhä.
+   - Testit: lisää / päivitä `pupu-game09.test.cjs` kameran oletusarvoille; selaintesti samalla previewlla, kuvakaappaukset jokaisesta hahmosta + lennosta.
+
+2. **Galaxy A16 -testi samalla headilla**
+   - Sama commit `6c78c52e` (tai kamerakorjauksen uusi head, jos korjaus tehdään ensin — testaa aina se head, joka on GitHubissa).
+   - Tarkista: kosketusohjaimet, WebGL-käynnistys ilman kaatumista, valikot, reitit pysty/vaaka, kameran rajaus puhelimella.
+
+3. **Konsoliloki ja 404-sivu**
+   - Konsoliloki: tarkista suoraan selaimen konsolista / Vercelin build- ja runtime-lokeista, kirjaa virheet tai "ei virheitä".
+   - 404: tee Astralin oma brändätty 404-sivu `vercel.json`-reitityksen kautta (ei Vercelin oletussivua), testaa /ei-ole-olemassa/.
+
+4. **Vercelin automaattisen preview-käynnistyksen selvitys**
+   - GitHub-push headille `6c78c52e` ei käynnistänyt previewta; preview piti käynnistää käsin `create_deployment`-kutsulla.
+   - Tarkista Vercelin GitHub-integraatio / webhook tälle repolle ja projektille `astral-fusion2-alfa`.
+
+5. **PR #39:n yhdistämiskelpoisuus**
+   - Tarkista `mergeable` / `mergeable_state`, onko haara jäljessä mainista, tarvitaanko rebase/merge. Älä yhdistä ennen kuin kohdat 1–2 on tehty ja Mika hyväksyy erikseen.
+
+**Ei tehdä tässä vaiheessa:** tuotantodeploy, tuotantoaliaksen muutos, PR #39/#44/#41 yhdistäminen, `astral-chase-preview`-projektin poisto, palautuspisteiden siivous.
+
+**Seuraava askel:** Mika katsoo tämän ehdotuksen ja päättää, aloitetaanko kamerakorjaus.
