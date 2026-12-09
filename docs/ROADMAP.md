@@ -181,3 +181,17 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. PUPU-2VIEW-MAZE01 — apurin ylhäältä-sokkelo + 3D-seikkailu (10.12.2026)
+
+Uusi yhteinen Pupupelin näkymärakenne on määritelty tiedostossa [docs/PUPU-2VIEW-MAZE01.md](PUPU-2VIEW-MAZE01.md).
+
+- Apuri-ikkuna näyttää aktiivisen kentän ylhäältä sokkelokarttana.
+- Pääikkuna on suuri pelattava 3D-seikkailu.
+- Molemmat näkymät käyttävät yhtä kenttädataa, koordinaatistoa ja pelitilaa. Kartta on 3D-kentän ylhäältä-projektio, ei erillinen rinnakkaiskenttä.
+- Kartan reittipisteet ja vihjeet ohjaavat pelaajaa, mutta eivät teleporttaa hahmoa tai ohita pelin fysiikkaa/törmäyksiä.
+- Puhelimessa 3D-peli pysyy ensisijaisena; apuri on pienennettävä eikä saa peittää kosketusohjaimia.
+- Sisältö ja geometria tuotetaan §12:n mukaisesti Astralin omalla Liitutaululla. Puuttuvat työkalutoiminnot rakennetaan ja testataan ensin.
+- Toteutusvaiheet: yhteinen kenttäsopimus → karttanäkymä → tilan synkronointi → reittiopastus → mobiili-/regressio-QA.
+- Tämä on tässä vaiheessa suunnittelumääritys. Pelin lähdekoodia ei ole muutettu eikä uutta peliversiota vielä rakennettu. Ei uutta Vercel-projektia, mergeä tai tuotantojulkaisua.
