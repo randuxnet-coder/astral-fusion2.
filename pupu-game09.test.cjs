@@ -153,6 +153,34 @@ test('PUPU-31 jump control names the selected character and shows a loading stat
  assert.ok(publish.includes('id="astral-loading"'));
 });
 
+test('PUPU-32 frames each character with its own follow distance and keeps long characters whole',()=>{
+ const a=load(),r=a.cameraFollowFrame('rabbit',false,1),f=a.cameraFollowFrame('fox',false,1),sn=a.cameraFollowFrame('snake',false,1),d=a.cameraFollowFrame('dragon',false,1);
+ assert.ok(r.distance>8&&r.distance<12);
+ assert.ok(sn.distance>r.distance&&sn.distance>=12);
+ assert.ok(d.distance>f.distance&&d.distance>=14);
+ assert.ok(a.cameraMinDistance('snake',1)>a.cameraMinDistance('rabbit',1));
+ assert.ok(a.cameraMinDistance('dragon',1)>a.cameraMinDistance('fox',1));
+ assert.ok(a.cameraMinDistance('rabbit',1.5)>a.cameraMinDistance('rabbit',1));
+ assert.match(source,/const frame=cameraFollowFrame\(selectedCharacter,st\.flying,st\.rabbitScale\)/);
+ assert.match(source,/frame\.height\+st\.y/);
+ assert.match(source,/dist=follow\?\(undergroundActive\?5\.2:frame\.distance\):st\.cameraDistance/);
+ assert.match(source,/cameraMinDistance\(selectedCharacter,st\.rabbitScale\),Math\.min\(70,st\.cameraDistance/);
+});
+test('PUPU-32 follows the dragon up in flight instead of leaving it above the frame',()=>{
+ const a=load(),ground=a.cameraFollowFrame('dragon',false,1),flying=a.cameraFollowFrame('dragon',true,1);
+ assert.ok(flying.distance>ground.distance);
+ assert.ok(flying.pitch<=ground.pitch);
+ assert.match(source,/pitch:flying\?Math\.min\(f\.pitch,\.5\):f\.pitch/);
+ assert.match(source,/cameraTarget=\{x:st\.x,z:st\.z\}/);
+});
+test('PUPU-32 eases the camera on character switch instead of snapping it',()=>{
+ const setCharacter=source.slice(source.indexOf('const setCharacter='),source.indexOf('const animationSampler='));
+ assert.doesNotMatch(setCharacter,/st\.cameraBlend=null/);
+ assert.match(source,/st\.cameraBlend\.eye\[i\]\+=\(eye\[i\]-st\.cameraBlend\.eye\[i\]\)\*blend/);
+ const publish=fs.readFileSync(__dirname+'/experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs','utf8');
+ assert.ok(publish.includes('cameraMinDistance(selectedCharacter,st.rabbitScale)'));
+});
+
 test('PUPU-28 preserves the snake as a full segmented 3D model without inherited scale collapse',async()=>{
  const snake=await import('./games/astral-chase/snake-character.mjs'),strokes=snake.toLiitutauluSnakeStrokes(),parts=load().strokesToGameParts(strokes,1.55,2);
  assert.ok(strokes.length>=14, 'snake rig must contain body, head and facial geometry');
