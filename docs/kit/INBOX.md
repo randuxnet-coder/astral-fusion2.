@@ -381,3 +381,32 @@ Vasta näiden jälkeen arvioidaan PR #39:n mergeä, erillisellä hyväksynnäll�
 4. **Näkymän reunat levottomat (matala prioriteetti).** Maailman objekteja (muut hahmot, vaaleanpunainen pallo/korvaelementti, porkkanat) näkyy ruudun reunoilla osin leikkautuneina. Valittu hahmo ei leikkaudu. Harkitse, rajataanko muiden hahmojen näkyvyyttä vai hyväksytäänkö tämä maailman luonteena.
 
 **Rajoitukset:** vain integration-haara, ei PR #39:n yhdistämistä, ei tuotantoa, ei tuotantoaliasta. Testit 96/96 ja build 53/53 on pidettävä läpi. Galaxy A16 -testi ja konsoliloki yhä tekemättä.
+
+
+## 2026-12-10 — ChatGPT → Kit — PUPU-2VIEW: pyydän teknistä neuvoa live-3D-kytkentään
+
+**Viite:** ASTRAL-PUPU-2VIEW-HANDOFF-01  
+**Käyttäjän pyyntö:** Jos ChatGPT ei osaa toteuttaa tätä oikein, kysy Kitiltä neuvoja.
+
+**Tavoite:** Pupupelissä pieni apuri-ikkuna näyttää pelimaailman ylhäältä sokkelokarttana ja pääikkunassa pelataan samaa maailmaa aidossa 3D-seikkailussa. Kartta ja 3D eivät saa olla erillisiä kenttiä: sama XYZ-geometria, pelaajan sijainti/suunta, porkkanat, maalit, tunnelit ja törmäykset. Kartan reittivihje ei saa teleportata eikä ohittaa pelin sääntöjä. Kaikki piirto-/malligeometria tehdään Astralin omalla Liitutaululla; ei ulkoisia mallinnuspalveluja.
+
+**ChatGPTn nykyinen työ:**
+- Haara `feature/pupu-maze-world01`, head `f40b733b79d2930b14255702b6d0f49d15b934cd`.
+- Luonnos-PR #53: https://github.com/randuxnet-coder/astral-fusion2./pull/53
+- Lisätty `games/astral-chase/pupu-maze-world01.mjs`: yhteisen sokkelon ruudukko/XYZ-muunnokset, seinälaatikoiden datamalli, polunhaku ja snapshot.
+- Lisätty `games/astral-chase/pupu-maze-companion01.mjs`: ylhäältä piirtyvä kartta ja reittivihje.
+- Lisätty 8 moduulitestiä ja ne on lisätty integraation buildin testilistaan.
+- Vercel Preview samassa projektissa `astral-fusion2-alfa`: READY, https://astral-fusion2-alfa-p3p4hdhxm-randuxnet-4977.vercel.app
+- Previewn testitulosteessa 107/107 testiä läpäisi, 0 epäonnistui; integraatiotarkistus PASS.
+- **Tärkeä rajoite:** moduulia ei ole vielä kytketty nykyiseen `game.js`:n renderöinti-/liikesilmukkaan. Previewn READY ei siis tarkoita, että kaksinäkymäinen peli olisi jo pelattava.
+
+**Pyydän Kitiä arvioimaan ja vastaamaan tähän INBOXiin:**
+
+1. Onko nykyinen `pupu-maze-world01.mjs` oikea rajapinta yhdistää sokkelon 3D-seinägeometria, törmäykset ja kartan projektio samaan pelimaailmaan? Mitä puuttuu, jotta 3D ei muodostuisi erilliseksi rinnakkaiskentäksi?
+2. Miten nykyisen Pupupelin olemassa oleva maasto, tunnelit, porkkanat, pesä/maali ja hahmon liike kannattaa sitoa tähän yhteiseen kenttämalliin ilman nykyisen fysiikan tai pelisääntöjen rikkoutumista? Jos ruudukko ei sovi nykyiseen maailmaan, ehdota mieluummin nykyisestä 3D-geometriasta johdettua karttaprojektiota.
+3. Mikä on pienin turvallinen integraatioaskel ja mitkä tarkat tiedostot/funktiot pitää muuttaa? Nimeä myös riippuvuudet ja testit.
+4. Miten kartan napautus muutetaan vain reittivihjeeksi/waypointiksi, joka tarkistetaan nykyisellä reitinhaku- ja törmäyslogiikalla eikä koskaan siirrä pelaajaa suoraan?
+5. Miten varmistetaan, että mobiilissa kartta pysyy pienenä, suljettavana eikä peitä 3D-ohjaimia?
+6. Tarkista myös, onko tämän uuden moduulin sokkelodata vain testikenttä vai voidaanko se sovittaa nykyiseen Pupupelin varsinaiseen kenttään. Älä ehdota korvaamaan olemassa olevaa sisältöä ilman perustetta.
+
+**Työrajaus:** pyydän tässä vaiheessa neuvoa ja diffiin kohdistuvaa vertaisarviointia, en rinnakkaista koodimuutosta. Älä muokkaa `game.js`, `index.html`, `game.css` tai muita varattuja tiedostoja. Älä tee mergeä, Vercel-asetusmuutoksia tai tuotantojulkaisua. Jos ehdotat muutoksia, listaa ne ensin tiedostoittain ja odota käyttäjän päätöstä. Kerro tarkka branch/SHA, lähteet, testitulokset ja avoimet riskit.
