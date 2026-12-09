@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2c">
+<title>Astral · Pupun mesh-vertailu</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101b2c;color:#edf3f7}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:radial-gradient(circle at 50% 0,#233951,#101b2c 65%)}
+main{max-width:1100px;margin:auto}h1{font-size:clamp(20px,4vw,30px);margin:4px 0 8px}
+p{line-height:1.45;color:#cbd7e0}.note{padding:10px 12px;border:1px solid #53677a;border-radius:10px;background:#1a2a3b}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+button{border:1px solid #7e9ab2;background:#29445d;color:#fff;border-radius:9px;padding:10px 14px;font-weight:650;min-height:42px}
+#status{font-size:13px;color:#d7e5ef}
+.labels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px;text-align:center;font-weight:700}
+.labels span{padding:8px;background:#21374b;border:1px solid #526c82;border-radius:8px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1200/560;border:1px solid #607b91;border-radius:12px;background:#101c2b;touch-action:pan-y}
+footer{font-size:12px;color:#9eb0bf;margin:10px 0}
+@media(max-width:600px){body{padding:10px}.labels{font-size:12px}.toolbar{gap:8px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Pupun yhteisen mesh-mallin vertailu</h1>
+<p class="note">Vasen: nykyinen PUPU-03:n lähdemalli. Oikea: yhteisen hahmosopimuksen kolmioverkkokandidaatti. Valitse oikealle bind-asento, kävely tai kaivautuminen. Esikatselu deformoi vain kandidaattia eikä tallenna tai vaihda Pupupelin aktiivista hahmoa.</p>
+<div class="toolbar"><button id="reset" type="button">Palauta kuvakulma</button><button id="pose-bind" type="button" aria-pressed="true">Bind-asento</button><button id="pose-walk" type="button" aria-pressed="false">Kävely</button><button id="pose-burrow" type="button" aria-pressed="false">Kaivautuminen</button><span id="status" role="status">Ladataan lähdemallia…</span></div>
+<div class="labels"><span>Nykyinen Pupu · lähdegeometria</span><span>Uusi Pupu · yhteinen mesh</span></div>
+<canvas id="compare" width="1200" height="560" aria-label="Pupun nykyisen ja uuden mesh-mallin rinnakkainen 3D-vertailu"></canvas>
+<footer>Vedä kuvaa kiertääksesi molempia malleja. Vieritys muuttaa etäisyyttä. Kävely ja kaivautuminen käyttävät oikeita lähdesamplereita ja CPU-skinningiä; hahmon juuritason liikkeet eivät sisälly tähän nivelvertailuun. Vertailu ei vielä hyväksy mallia tuotantokäyttöön.</footer>
+</main>
+<script src="/liitutaulu/pupu-skeleton01.js" defer></script>
+<script src="/liitutaulu/pupu-rig02.js" defer></script>
+<script src="/liitutaulu/pupu-animation01.js" defer></script>
+<script src="/liitutaulu/pupu-animation22.js" defer></script>
+<script src="/liitutaulu/pupu-body03.js" defer></script>
+<script src="/liitutaulu/pupu-texture07.js" defer></script>
+<script src="/liitutaulu/pupu-material04.js" defer></script>
+<script type="module">
+import {buildPupuSharedCandidate,buildSharedSkinMatrices,buildSharedAnimationPoseChannels,deformSharedMeshParts} from "/games/astral-chase/pupu-shared-mesh-candidate.mjs";
+if(!window.AstralPupuBody03)await new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
+const canvas=document.getElementById("compare"),status=document.getElementById("status"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
+if(!gl){status.textContent="WebGL ei ole käytettävissä tässä selaimessa.";throw Error("webgl-unavailable");}
+const vertexSource="attribute vec3 aPosition;attribute vec3 aNormal;\nuniform mat4 uMvp;uniform vec4 uColor;\nvarying vec4 vColor;\nvoid main(){float light=.32+.68*max(dot(normalize(aNormal),normalize(vec3(.35,.82,.48))),0.0);vColor=vec4(uColor.rgb*light,uColor.a);gl_Position=uMvp*vec4(aPosition,1.0);}";
+const fragmentSource="precision mediump float;varying vec4 vColor;\nvoid main(){gl_FragColor=vColor;}";
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexSource));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentSource));gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const A={p:gl.getAttribLocation(program,"aPosition"),n:gl.getAttribLocation(program,"aNormal"),m:gl.getUniformLocation(program,"uMvp"),c:gl.getUniformLocation(program,"uColor")};
+gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>Math.hypot(...a)||1,unit=a=>mul(a,1/norm(a));
+function matMul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]);}
+function lookAt(eye,target,up){const z=unit(sub(eye,target)),x=unit(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1]);}
+function color(hex){const m=/^#([0-9a-f]{6})$/i.exec(hex||"");if(!m)return[.8,.8,.8,1];const n=parseInt(m[1],16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,1];}
+function upload(positions,normals,indices,tint,mode=gl.TRIANGLES){const interleaved=new Float32Array(positions.length*6);for(let i=0;i<positions.length;i++){interleaved[i*6]=positions[i][0];interleaved[i*6+1]=positions[i][1];interleaved[i*6+2]=positions[i][2];interleaved[i*6+3]=normals[i][0];interleaved[i*6+4]=normals[i][1];interleaved[i*6+5]=normals[i][2];}
+ const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,interleaved,gl.STATIC_DRAW);
+ const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+ return{vb,ib,count:indices.length,tint,mode};}
+function sphereMesh(frame,tint){const rings=8,segments=12,positions=[],normals=[],indices=[],center=frame.center,radii=frame.radii,basis=frame.basis;
+ for(let i=0;i<=rings;i++){const phi=Math.PI*i/rings,sp=Math.sin(phi),cp=Math.cos(phi);for(let j=0;j<=segments;j++){const theta=Math.PI*2*j/segments,local=[sp*Math.cos(theta),cp,sp*Math.sin(theta)],p=add(center,basis.map((axis,k)=>mul(axis,radii[k]*local[k])).reduce(add,[0,0,0])),n=unit(basis.map((axis,k)=>mul(axis,local[k]/radii[k])).reduce(add,[0,0,0]));positions.push(p);normals.push(n);}}
+ for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){const a=i*(segments+1)+j,b=(i+1)*(segments+1)+j,c=b+1,d=a+1;if(i===0)indices.push(b,c,d);else if(i===rings-1)indices.push(a,b,d);else indices.push(a,b,d,b,c,d);}
+ return upload(positions,normals,indices,color(tint));}
+function lineMesh(points,edges,tint){const positions=[],normals=[],indices=[];for(const e of edges){for(const id of e){positions.push(points[id]);normals.push([0,1,0]);indices.push(indices.length);}}return upload(positions,normals,indices,color(tint),gl.LINES);}
+function packetMesh(part,materials){const mat=materials.find(m=>m.id===part.materialId),indices=part.triangles.flat();return upload(part.vertices,part.normals,indices,mat?.baseColor||[.8,.8,.8,1]);}
+const oldMeshes=[],candidateMeshes=[];
+let candidatePacket=null,candidateMaterials=[];
+function compile(){const body=window.AstralPupuBody03?.build?.(),skeleton=window.AstralPupuSkeleton01?.build?.(),textures=window.AstralPupuTexture07?.materials?.(),fur=body&&window.AstralPupuMaterials04?.build?.({body}),jointControls=window.AstralPupuRig02?.joints?.();
+ if(!body||!skeleton||!textures||!fur||!jointControls||!window.AstralPupuAnimation01||!window.AstralPupuAnimation22)throw Error("PUPU-source-modules-missing");
+ for(const part of body.surfaceParts){if(part.pupuTextureFrame)oldMeshes.push(sphereMesh(part.pupuTextureFrame,part.color));else if(part.shape==="line")oldMeshes.push(lineMesh(part.points,part.edges,part.color));}
+ for(const group of fur.groups)oldMeshes.push(lineMesh(group.points,group.edges,group.color));
+ const result=buildPupuSharedCandidate({body,skeleton,textureMaterials:textures,furDetails:fur,jointControls,resolution:.07,sourceChecksum:"sha256:preview-only"});
+ if(!result.validation.ok)throw Error("PUPU-candidate-contract-failed");
+ candidatePacket=result.packet;candidateMaterials=result.packet.materials;
+ for(const part of candidatePacket.meshParts)candidateMeshes.push(packetMesh(part,candidateMaterials));
+ return result.validation;
+}
+let stats;
+try{stats=compile();status.textContent="Kandidaatti hyväksyi sopimuksen: "+stats.vertices+" verteksiä · "+stats.meshParts+" mesh-osaa · "+stats.furStrands+" turkkisäiettä · "+stats.bytes+" tavua. Tämä ei ole visuaalinen hyväksyntä.";}
+catch(error){status.textContent="Vertailua ei voitu käynnistää: "+(error?.message||error);throw error;}
+function clearCandidateBuffers(){for(const mesh of candidateMeshes){gl.deleteBuffer(mesh.vb);gl.deleteBuffer(mesh.ib);}candidateMeshes.length=0;}
+function setPose(mode){
+ try{
+  let poseChannels={},label="Bind-asento";
+  if(mode==="walk"){
+   const sample=window.AstralPupuAnimation01.sample({time:.72,speed:2.7,maxSpeed:5.5,airborne:false,verticalVelocity:0,turnRate:.35,braking:0});
+   poseChannels=buildSharedAnimationPoseChannels(candidatePacket.animationBindings,{clipId:"PUPU-ANIM-01",angles:sample.angles});label="Kävelyasento";
+  }else if(mode==="burrow"){
+   const sample=window.AstralPupuAnimation22.sample({time:.72,phase:"enter",progress:.55});
+   poseChannels=buildSharedAnimationPoseChannels(candidatePacket.animationBindings,{clipId:"PUPU-ANIM-22",angles:sample.angles});label="Kaivautumisasento";
+  }
+  const matrices=buildSharedSkinMatrices(candidatePacket.rig.joints,poseChannels);
+  const posed=deformSharedMeshParts(candidatePacket.meshParts,matrices);
+  clearCandidateBuffers();
+  for(const part of posed.meshParts)candidateMeshes.push(packetMesh(part,candidateMaterials));
+  for(const [id,value] of [["pose-bind",mode==="bind"],["pose-walk",mode==="walk"],["pose-burrow",mode==="burrow"]]){
+   const button=document.getElementById(id);if(button)button.setAttribute("aria-pressed",String(value));
+  }
+  status.textContent=label+": "+posed.vertices+" verteksiä deformoitu CPU:lla. Vasemmanpuoleinen lähdemalli pysyy muuttumattomana.";
+ }catch(error){status.textContent="Asentoa ei voitu muodostaa: "+(error?.message||error);}
+}
+let yaw=.85,pitch=.18,distance=3.5,drag=null;
+const center=[0,.76,.08];
+function drawMeshes(meshes,mvp){for(const mesh of meshes){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vb);gl.enableVertexAttribArray(A.p);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(A.n);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);gl.uniformMatrix4fv(A.m,false,mvp);gl.uniform4fv(A.c,mesh.tint);gl.drawElements(mesh.mode,mesh.count,gl.UNSIGNED_SHORT,0);}}
+function frame(){const w=canvas.width,h=canvas.height,half=Math.floor(w/2),eye=[center[0]+Math.sin(yaw)*distance,center[1]+pitch*distance,center[2]+Math.cos(yaw)*distance],view=lookAt(eye,center,[0,1,0]);
+ gl.clearColor(.055,.09,.14,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.SCISSOR_TEST);
+ for(let side=0;side<2;side++){const x=side*half,width=side===0?half:w-half;gl.viewport(x,0,width,h);gl.scissor(x,0,width,h);const proj=perspective(Math.PI/4,width/h,.05,30),mvp=matMul(proj,view);drawMeshes(side===0?oldMeshes:candidateMeshes,mvp);}
+ gl.disable(gl.SCISSOR_TEST);requestAnimationFrame(frame);}
+canvas.addEventListener("pointerdown",event=>{drag={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);});
+canvas.addEventListener("pointermove",event=>{if(!drag)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;drag={x:event.clientX,y:event.clientY};yaw+=dx*.008;pitch=Math.max(-.55,Math.min(.65,pitch+dy*.006));});
+canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
+canvas.addEventListener("wheel",event=>{event.preventDefault();distance=Math.max(2,Math.min(7,distance+event.deltaY*.003));},{passive:false});
+document.getElementById("reset").addEventListener("click",()=>{yaw=.85;pitch=.18;distance=3.5;});
+document.getElementById("pose-bind").addEventListener("click",()=>setPose("bind"));
+document.getElementById("pose-walk").addEventListener("click",()=>setPose("walk"));
+document.getElementById("pose-burrow").addEventListener("click",()=>setPose("burrow"));
+setPose("bind");
+frame();
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+// PUPU-INTEGRATION01 — narrow build integration; this script never deploys.
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+const source='board-source/board/',out='dist/';
+const modules=['liitutaulu/pupu-skeleton01.js','liitutaulu/pupu-rig02.js','liitutaulu/pupu-body03.js','liitutaulu/pupu-animation01.js','liitutaulu/pupu-animation22.js','liitutaulu/pupu-underground23.js','liitutaulu/pupu-material04.js','liitutaulu/pupu-skin05.js','liitutaulu/pupu-skin06.js','liitutaulu/pupu-texture07.js','liitutaulu/d16zr-rabbit-character.js','liitutaulu/d16zs-fox-character.js','liitutaulu/d17sa-snake-character.js','liitutaulu/d17tb-character-textures.js','liitutaulu/d17tc-character-handoff.js','liitutaulu/dragon-joints.js','liitutaulu/dragon-character-export.js'];
+const game=['pupupeli/index.html','pupupeli/game.css','pupupeli/game.js'];
+const shared=['games/astral-chase/dragon-animation-runtime.mjs','games/astral-chase/shared-character-bridge.mjs','games/astral-chase/rabbit-character.mjs','games/astral-chase/rabbit-rig.mjs','games/astral-chase/fox-character.mjs','games/astral-chase/fox-rig.mjs','games/astral-chase/snake-character.mjs','games/astral-chase/snake-rig.mjs','games/astral-chase/cave-encounter.mjs','games/astral-chase/actor-simulation.mjs','games/astral-chase/dragon-character-package.mjs','games/astral-chase/dragon-mesh-renderer.mjs','games/astral-chase/dragon-renderer-bridge.mjs','games/astral-chase/shared-character-contract.mjs','games/astral-chase/shared-object-catalog.mjs','games/astral-chase/shared-object-registry.mjs','games/astral-chase/pupu-shared-mesh-candidate.mjs','games/astral-chase/pupu-shared-mesh-runtime.mjs','games/astral-chase/fox-gallery-audit.mjs','games/astral-chase/fox-gallery-mesh.mjs','games/astral-chase/fox-shared-character-adapter.mjs','games/astral-chase/fox-procedural-animation.mjs','games/astral-chase/shared-character-animation-runtime.mjs','games/astral-chase/shared-character-animation-bridge.mjs','games/astral-chase/pupu-shared-animation-adapter.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.mjs','games/astral-chase/snake-shared-animation-adapter.mjs'];
+const staticAssets=['games/astral-chase/dragon-default-packet.gz.b64'];
+for(const rel of [...modules,...game]){const from=path.join(source,rel),to=path.join(out,rel.startsWith('pupupeli/')?'astral-chase/'+rel.slice('pupupeli/'.length):rel);assert.ok(fs.existsSync(from),'Missing PUPU source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
+for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing shared character source: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);}
+for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing static character asset: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);assert.ok(fs.statSync(to).size>1000,'Static character asset is empty: '+rel);}
+
+// Public-facing name and URL are Astral Chase; legacy folder names remain internal only.
+const publicHtmlPath=path.join(out,'astral-chase/index.html');
+let publicHtml=fs.readFileSync(publicHtmlPath,'utf8').replace('<title>Astral · Pupupeli</title>','<title>Astral · Astral Chase</title>').replace('aria-label="Pupupeli"','aria-label="Astral Chase"').replace('Kolmiulotteinen pupupelin maailma','Astral Chasen 3D-maailma').replace('aria-label="Pupun pelimaailma"','aria-label="Astral Chasen pelimaailma"').replace('aria-label="Säädä pupun nopeutta"','aria-label="Säädä hahmon nopeutta"').replace('Pupun moduulin lataus epäonnistui','Astral Chasen moduulin lataus epäonnistui');
+fs.writeFileSync(publicHtmlPath,publicHtml);
+const publicGamePath=path.join(out,'astral-chase/game.js');
+let publicGame=fs.readFileSync(publicGamePath,'utf8');
+const replaceOnce=(input,before,after,label)=>{const index=input.indexOf(before);assert.ok(index>=0,'Missing '+label+' patch anchor');assert.equal(input.indexOf(before,index+before.length),-1,'Duplicate '+label+' patch anchor');return input.slice(0,index)+after+input.slice(index+before.length);};
+const oldCameraDown="canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(st.controlMode==='swipe'){gesture={x:e.clientX,y:e.clientY,swipe:true};return;}if(pointers.size===1)gesture={x:e.clientX,y:e.clientY,yaw:st.cameraYaw,pitch:st.cameraPitch,target:{...st.cameraTarget}};else if(pointers.size===2){const a=[...pointers.values()];gesture={distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},zoom:st.cameraDistance,target:{...st.cameraTarget}};}});";
+const newCameraDown="canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(st.cameraMode==='free'){if(pointers.size===1)gesture={x:e.clientX,y:e.clientY,yaw:st.cameraYaw,pitch:st.cameraPitch,target:{...st.cameraTarget}};else if(pointers.size===2){const a=[...pointers.values()];gesture={distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},zoom:st.cameraDistance,target:{...st.cameraTarget}};}return;}if(st.controlMode==='swipe'){gesture={x:e.clientX,y:e.clientY,swipe:true};return;}if(pointers.size===1)gesture={x:e.clientX,y:e.clientY,yaw:st.cameraYaw,pitch:st.cameraPitch,target:{...st.cameraTarget}};else if(pointers.size===2){const a=[...pointers.values()];gesture={distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},zoom:st.cameraDistance,target:{...st.cameraTarget}};}});";
+const oldCameraMove="canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gesture?.swipe){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(Math.hypot(dx,dy)>18){const v=normalizeInput(dx,-dy);st.autoDirection={x:v.x,z:v.z};}return;}if(st.cameraMode!=='free'||!gesture)return;if(pointers.size===1){st.cameraYaw=gesture.yaw-(e.clientX-gesture.x)*.006;st.cameraPitch=Math.max(.12,Math.min(1.48,gesture.pitch-(e.clientY-gesture.y)*.004));}else if(pointers.size===2){const a=[...pointers.values()],dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};st.cameraDistance=Math.max(7,Math.min(70,gesture.zoom*gesture.distance/Math.max(1,dist)));st.cameraTarget={x:gesture.target.x-(mid.x-gesture.mid.x)*.018,z:gesture.target.z+(mid.y-gesture.mid.y)*.018};}});";
+const newCameraMove="canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(st.cameraMode==='free'&&gesture&&!gesture.swipe){if(pointers.size===1){st.cameraYaw=gesture.yaw-(e.clientX-gesture.x)*.006;st.cameraPitch=Math.max(.12,Math.min(1.48,gesture.pitch-(e.clientY-gesture.y)*.004));}else if(pointers.size===2){const a=[...pointers.values()],dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};st.cameraDistance=Math.max(7,Math.min(70,gesture.zoom*gesture.distance/Math.max(1,dist)));st.cameraTarget={x:gesture.target.x-(mid.x-gesture.mid.x)*.018,z:gesture.target.z+(mid.y-gesture.mid.y)*.018};}return;}if(gesture?.swipe){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(Math.hypot(dx,dy)>18){const v=normalizeInput(dx,-dy);st.autoDirection={x:v.x,z:v.z};}return;}});";
+const oldRabbitFallback="    }else{\n     body=window.AstralPupuBody03.build();textureMaterials=window.AstralPupuTexture07.materials();\n     sourceChecksum='runtime:PUPU-01-07';sharedPupuSource='PUPU-01–07-lähdemalli';\n    }";
+const newRabbitFallback="    }else if(characterDefaults.rabbit?.length>=30){\n     body=sharedPupuRuntime.buildPupuBodyFromLibraryParts(characterDefaults.rabbit);\n     textureMaterials=sharedPupuRuntime.buildPupuTextureMaterialsFromLibraryParts(window.AstralPupuTexture07.materials(),characterDefaults.rabbit);\n     sourceChecksum='runtime:astral-rabbit-character-default';sharedPupuSource='Astralin natiivi pupuhahmo';\n    }else{\n     body=window.AstralPupuBody03.build();textureMaterials=window.AstralPupuTexture07.materials();\n     sourceChecksum='runtime:PUPU-01-07';sharedPupuSource='PUPU-01–07-varalähdemalli';\n    }";
+const oldRabbitSelect="  const result=loadSharedCharacter(character);\n  next=result?.ok?result.parts:actorParts[character]||[];\n  if(character==='fox'&&!isUsableFoxParts(next))next=actorParts.fox;\n  if(character==='snake'&&!isUsableSnakeParts(next))next=characterDefaults.snake?.length>=14?characterDefaults.snake:actorParts.snake;";
+const newRabbitSelect="  const result=loadSharedCharacter(character);\n  next=result?.ok?result.parts:(character==='rabbit'&&characterDefaults.rabbit?.length>=30?characterDefaults.rabbit:actorParts[character]||[]);\n  if(character==='fox'&&!isUsableFoxParts(next))next=actorParts.fox;\n  if(character==='snake'&&!isUsableSnakeParts(next))next=characterDefaults.snake?.length>=14?characterDefaults.snake:actorParts.snake;";
+publicGame=replaceOnce(publicGame,oldCameraDown,newCameraDown,'free-camera pointerdown');
+publicGame=replaceOnce(publicGame,oldCameraMove,newCameraMove,'free-camera pointermove');
+publicGame=replaceOnce(publicGame,oldRabbitFallback,newRabbitFallback,'native rabbit mesh source');
+publicGame=replaceOnce(publicGame,oldRabbitSelect,newRabbitSelect,'native rabbit selection fallback');
+const oldRabbitSelectedDraw="else if(selectedCharacter==='rabbit'&&sharedPupuMeshes.length){for(const q of sharedPupuMeshes){const model=root;draw(q,mul(vp,model),model,q.color||[.8,.8,.8,1],{},cutaway);}}";
+const newRabbitSelectedDraw="";
+publicGame=replaceOnce(publicGame,oldRabbitSelectedDraw,newRabbitSelectedDraw,'selected rabbit native geometry renderer');
+assert.ok(!publicGame.includes("selectedCharacter==='rabbit'&&sharedPupuMeshes.length"),'Selected rabbit must use the same authored ellipsoid geometry as the correct non-selected preview');
+assert.ok(publicGame.includes("const playerScale=selectedCharacter==='rabbit'?st.rabbitScale:1"),'Selected rabbit scale control must remain active');
+
+const oldSavedMesh="if(saved.ok){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}";
+const newSavedMesh="if(saved.ok&&saved.packet?.source?.checksum!=='runtime:PUPU-01-07'){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}";
+const oldRefreshMesh="const saved=sharedPupuRuntime.readPupuRuntimePacket(globalThis.localStorage,sharedPupuContract.validateSharedCharacterPacket);\n  if(!saved.ok)return false;";
+const newRefreshMesh="const saved=sharedPupuRuntime.readPupuRuntimePacket(globalThis.localStorage,sharedPupuContract.validateSharedCharacterPacket);\n  if(!saved.ok||saved.packet?.source?.checksum==='runtime:PUPU-01-07')return false;";
+publicGame=replaceOnce(publicGame,oldSavedMesh,newSavedMesh,'stale generated rabbit mesh cache');
+publicGame=replaceOnce(publicGame,oldRefreshMesh,newRefreshMesh,'stale generated rabbit mesh refresh');
+fs.writeFileSync(publicGamePath,publicGame);
+assert.ok(!publicHtml.includes('Pupupeli'),'Legacy Pupupeli name leaked into public game HTML');
+assert.ok(!publicHtml.includes('Pupun pelimaailma'),'Legacy Pupun pelimaailma label leaked into public game HTML');
+assert.ok(!publicHtml.includes('pupun'),'Legacy pupun label leaked into public game HTML');
+assert.ok(publicHtml.includes('Astral Chase'),'Public game title is not Astral Chase');
+
+for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
+const animationTests=['pupu-animation01.test.cjs','pupu-game09.test.cjs','games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/dragon-renderer-bridge.test.mjs','games/astral-chase/dragon-animation-runtime.test.mjs','games/astral-chase/pupupeli-dragon-default.test.mjs','games/astral-chase/fox-shared-character-adapter.test.mjs','experiments/ASTRAL-CHASE-INTEGRATION01/runtime-fixes.test.mjs'];
+execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
+const reactorOverlayRoot='reactor-source/overlays/astral-shared-renderer/';
+const reactorManifest=JSON.parse(fs.readFileSync(path.join(reactorOverlayRoot,'manifest.json'),'utf8'));
+const reactorParts=reactorManifest.chunks.map(chunk=>{
+ const data=fs.readFileSync(path.join(reactorOverlayRoot,chunk.file));
+ const rawHash=crypto.createHash('sha1').update(data).digest('hex');
+ assert.equal(rawHash,chunk.sha,'Reactor source chunk SHA mismatch: '+chunk.file);
+ assert.equal(data.length,chunk.size,'Reactor source chunk size mismatch: '+chunk.file);
+ return data;
+});
+const reactorSource=Buffer.concat(reactorParts);
+assert.equal(reactorSource.length,reactorManifest.reactorBytes,'Reactor source byte count mismatch');
+assert.equal(crypto.createHash('sha1').update(reactorSource).digest('hex'),reactorManifest.reactorSha,'Reactor source SHA mismatch');
+let reactorHtml=reactorSource.toString('utf8');
+// Astral Chase renders on its own visible canvas and does not embed Reaktor.
+// Normalize a literal escaped newline that otherwise appears as text before this style node.
+
+const escapedStyle=String.raw`\n<style id="astral-learning-style"`;
+const actualStyle='\n<style id="astral-learning-style"';
+const escapedStyleCount=reactorHtml.split(escapedStyle).length-1;
+assert.ok(escapedStyleCount===0||escapedStyleCount===1,'Unexpected escaped newline count before the Reaktor learning style: '+escapedStyleCount);
+if(escapedStyleCount===1)reactorHtml=reactorHtml.replace(escapedStyle,actualStyle);
+assert.ok(!reactorHtml.includes(escapedStyle),'Escaped newline text leaked into Reaktor HTML');
+assert.ok(reactorHtml.includes(actualStyle),'Reaktor learning style is missing');
+const reactorScript=reactorHtml.match(/<script id="reactor-webgl-3d-v0131">([\s\S]*?)<\/script>/);
+assert.ok(reactorScript,'Original reactor renderer script missing');
+const reactorCheck='dist/qa-reactor-renderer-check.js';
+fs.writeFileSync(reactorCheck,reactorScript[1]);
+execFileSync(process.execPath,['--check',reactorCheck],{stdio:'pipe'});
+fs.unlinkSync(reactorCheck);
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>'])assert.ok(reactorHtml.includes(marker),'Reaktor shared renderer marker missing: '+marker);
+assert.ok(!reactorHtml.includes(escapedStyle),'Published Reaktor HTML contains escaped newline markup');
+// Publish the exact integrity-checked Reaktor source with the escaped text node normalized.
+// Astral Chase itself owns its WebGL context and does not embed this page.
+const reactorOutput=path.join(out,'reaktori/index.html');
+assert.ok(fs.existsSync(reactorOutput),'Built reactor page missing before shared-renderer overlay');
+fs.writeFileSync(reactorOutput,reactorHtml);
+const publishedReactorHtml=fs.readFileSync(reactorOutput,'utf8');
+for(const marker of ['AstralSharedAnimationSceneV1','drawSharedAnimationFrames();f2wDraw();','setPose:pose=>',"get('astralEmbedded')==='PUPUPELI'"])assert.ok(publishedReactorHtml.includes(marker),'Published reactor integration marker missing: '+marker);
+
+// The direct-edit handoff requires all editable character adapters.
+const boardHtml=fs.readFileSync(path.join(out,'liitutaulu/index.html'),'utf8');
+for(const rel of ['d16zr-rabbit-character.js','d16zs-fox-character.js','d17sa-snake-character.js','d17tb-character-textures.js','d17tc-character-handoff.js','dragon-joints.js','dragon-character-export.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
+const board3dPath=path.join(out,'liitutaulu/02cz-3d.js');
+let board3d=fs.readFileSync(board3dPath,'utf8');
+const actorGeometryFn="  function actorGeometry(id){\n    const entity=resolve(id);if(!entity)return [];\n    return entity.indices.slice(0,100).map(index=>{\n      const source=strokes[index];\n      return {...source,\n        points:Array.isArray(source.points)?source.points.map(point=>point.slice()):[],\n        edges:Array.isArray(source.edges)?source.edges.map(edge=>edge.slice()):[],\n        skin:source.skin&&typeof source.skin==='object'?{...source.skin,faces:Array.isArray(source.skin.faces)?source.skin.faces.map(face=>face.slice()):source.skin.faces}:source.skin\n      };\n    });\n  }\n";
+const selectAnchor='  function selectActor(id){';
+assert.equal(board3d.split(selectAnchor).length,2,'Liitutaulu actor geometry insertion point must occur exactly once');
+assert.ok(!board3d.includes('function actorGeometry(id){'),'Unexpected duplicate actorGeometry implementation');
+board3d=board3d.replace(selectAnchor,actorGeometryFn+selectAnchor);
+const apiAnchor='actorParts,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter';
+assert.equal(board3d.split(apiAnchor).length,2,'Liitutaulu animation bridge API insertion point must occur exactly once');
+board3d=board3d.replace(apiAnchor,'actorParts,actorGeometry,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter');
+const characterInsertAnchor="    const items=window.AstralCity.geometry(parts,label);";
+const characterInsertMetadata="\n    for(let i=0;i<Math.min(parts.length,items.length);i++){\n      const source=parts[i],target=items[i];if(!source||!target)continue;\n      for(const key of ['sourceId','sourceCharacterId','libraryModel','jointName','parentJoint','material','editable'])\n        if(source[key]!==undefined)target[key]=source[key];\n    }";
+const characterInsertAt=board3d.indexOf(characterInsertAnchor);
+assert.ok(characterInsertAt>=0,'Character insertion metadata anchor is missing');
+board3d=board3d.slice(0,characterInsertAt)+board3d.slice(characterInsertAt).replace(characterInsertAnchor,characterInsertAnchor+characterInsertMetadata);
+const dragonInsertStart=board3d.indexOf('  function insertDragonParts(parts){');
+assert.ok(dragonInsertStart>=0,'Dragon packet insertion function missing');
+const dragonInsertCharacter=board3d.indexOf('  function insertCharacter(parts,label){',dragonInsertStart);
+assert.ok(dragonInsertCharacter>dragonInsertStart,'Dragon packet insertion export point missing');
+board3d=board3d.slice(0,dragonInsertCharacter)+'  window.AstralInsertDragonPartsD04=insertDragonParts;\n'+board3d.slice(dragonInsertCharacter);
+assert.equal(board3d.split('insertParts:insertDragonParts').length,2,'Dragon insertion callback anchor must occur exactly once');
+board3d=board3d.replace('insertParts:insertDragonParts','insertParts:window.AstralInsertDragonPartsD04');
+assert.ok(board3d.includes('window.AstralInsertDragonPartsD04=insertDragonParts;'),'Dragon packet insertion callback is not exported');
+assert.ok(board3d.includes('function actorGeometry(id){'),'Editable actor geometry API missing');
+assert.ok(board3d.includes('actorParts,actorGeometry,rigParts,rigPivotCandidates,rigPivotPoint,actorCenter'),'Editable actor geometry API is not exported');
+fs.writeFileSync(board3dPath,board3d);
+execFileSync(process.execPath,['--check',board3dPath],{stdio:'pipe'});
+
+for(const rel of ['dragon-joints.js','dragon-character-export.js','d17tc-character-handoff.js','d16zr-rabbit-character.js'])assert.ok(boardHtml.includes('./'+rel),'Liitutaulu HTML does not load '+rel);
+const previewHtml=fs.readFileSync(path.join(source,'pupupeli/pupu-candidate-preview.html'),'utf8');
+const previewModule=previewHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
+assert.ok(previewModule,'Pupu candidate preview module missing');
+execFileSync(process.execPath,['--check','--input-type=module'],{input:previewModule[1],stdio:'pipe'});
+assert.ok(previewHtml.includes('/games/astral-chase/pupu-shared-mesh-candidate.mjs'));
+const gameHtml=fs.readFileSync(path.join(out,'astral-chase/index.html'),'utf8');
+const gameJs=fs.readFileSync(path.join(out,'astral-chase/game.js'),'utf8');
+assert.ok(gameHtml.includes('data-character="dragon"'),'Pupupeli dragon selector missing');
+assert.ok(gameHtml.includes('id="astral-loading"'),'Astral Chase loading indicator missing');
+assert.ok(gameJs.includes('/games/astral-chase/dragon-default-packet.gz.b64'),'Built-in native dragon default packet loader missing');
+assert.ok(fs.existsSync(path.join(out,'games/astral-chase/dragon-default-packet.gz.b64')),'Built-in native dragon packet missing from preview output');
+assert.ok(gameJs.includes('uploadPupuRuntimeMeshes')&&gameJs.includes('updatePupuRuntimeMeshes'),'Pupupeli live shared Pupu mesh runtime missing');
+assert.ok(gameJs.includes('/games/astral-chase/shared-character-animation-bridge.mjs'),'Pupupeli shared animation bridge missing');
+assert.ok(gameJs.includes('/games/astral-chase/pupu-shared-animation-adapter.mjs'),'Pupu shared animation adapter missing');
+assert.ok(gameJs.includes('/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'),'Pupupeli reactor coordinate map missing');
+assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mjs')&&gameJs.includes("characterId:'astral-snake'"),'Snake shared animation runtime integration missing');
+assert.ok(gameJs.includes("const reactorFrame=null;reactorRendererConnected=false;const gl=canvas.getContext('webgl',{antialias:true,alpha:false})"),'Astral Chase must start its own visible WebGL canvas');
+assert.ok(!gameHtml.includes('astral-reactor-renderer')&&!gameHtml.includes('<iframe'),'Astral Chase must not embed a second WebGL page');
+assert.ok(!gameJs.includes('waitForOriginalRenderer'),'Legacy hidden-renderer startup gate must be removed');
+for(const rel of ['dragon-character-package.mjs','dragon-mesh-renderer.mjs','dragon-renderer-bridge.mjs','dragon-animation-runtime.mjs','pupu-shared-mesh-candidate.mjs','pupu-shared-mesh-runtime.mjs','shared-character-contract.mjs'])assert.ok(gameJs.includes('/games/astral-chase/'+rel),'Pupupeli does not load '+rel);
+const home='dist/index.html',qaOnly=process.env.ASTRAL_QA_BUILD==='1';let homeCard=false,pupuCardAdded=false;
+const testiPagePath='dist/observatorio/pupu-ja-pako.html',testiEnginePath='dist/observatorio/pupu-engine.mjs';
+assert.ok(fs.existsSync(testiPagePath),'Original TESTI33 2D game page missing from build output');
+assert.ok(fs.existsSync(testiEnginePath),'Original TESTI33 2D game engine missing from build output');
+const testiPage=fs.readFileSync(testiPagePath,'utf8'),testiEngine=fs.readFileSync(testiEnginePath,'utf8');
+assert.ok(testiPage.includes('from "./pupu-engine.mjs"'),'TESTI33 page must load its own 2D engine');
+assert.ok(testiPage.includes('<canvas id="world"'),'TESTI33 2D canvas missing');
+assert.ok(testiPage.includes('paikallinen, deterministinen AI-mock'),'TESTI33 local-only guide disclosure missing');
+assert.ok(!/\bfetch\s*\(/.test(testiPage),'TESTI33 must remain local-only');
+execFileSync(process.execPath,['--check','--input-type=module'],{input:testiEngine,stdio:'pipe'});
+if(qaOnly){
+ assert.ok(fs.existsSync(home),'QA landing page missing');
+}else{
+ const homeFiles=[home,'dist/aloita/index.html'];
+ for(const homeFile of homeFiles){
+  assert.ok(fs.existsSync(homeFile),'Shared Astral home missing: '+homeFile);
+  let html=fs.readFileSync(homeFile,'utf8');
+  // Strip internal QA/developer chrome from the public landing page, while retaining the AI-assisted-development safety notice.
+  html=html.replace(/<aside style="padding:12px;background:#342650;color:white;text-align:center">ALFA – koko Astralin kokeellinen testiversio\.[\s\S]*?<\/aside>/,'');
+  html=html.replace(/<p class="release"><strong>R7 · Verkkojulkaisu<\/strong><span>24\.11\.2026 · Vapaa 3D-kamera testattu puhelimella<\/span><\/p>\s*/,'');
+  html=html.replace(/<section aria-label="Projektien kehitystilanne"[\s\S]*?<\/section>\s*/,'');
+  html=html.replace(/<p><a href="\/qa-audit\.html"[\s\S]*?<\/p>/,'');
+  html=html.replace('ASTRAL – ALFA','ASTRAL').replace('Kuiva maasto · ALFA','Kuiva maasto');
+  assert.ok(!html.includes('ALFA – koko Astralin kokeellinen testiversio'),'Developer test banner remains on public home');
+  assert.ok(!html.includes('qa02-result.json')&&!html.includes('Astral-QA01c4d.html'),'Internal QA/offline links remain on public home');
+  assert.ok(!html.includes('Vapaa 3D-kamera testattu puhelimella'),'Outdated phone-test claim remains on public home');
+  assert.ok(html.includes('Varoitus – tekoälyavusteinen ohjelmistokehitys'),'Public AI-assisted development warning must remain');
+  const marker='<!-- ASTRAL-CHASE-INTEGRATION01 -->';
+ const card='<a class="card" href="/astral-chase/"><span class="card-icon" aria-hidden="true">🐉</span><h3>Astral Chase</h3><p class="desc">Ohjaa Astralin 3D-hahmoja yhteisessä pelimaailmassa.</p><span class="cta">Avaa Astral Chase</span></a>';
+ if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
+ const pupuMarker='<!-- PUPU-JA-PAKO-HOME-INTEGRATION01 -->';
+ const pupuCard='<a class="card" href="/observatorio/pupu-ja-pako.html"><span class="card-icon" aria-hidden="true">🐇</span><h3>Pupu ja pako</h3><p class="desc">Kerää porkkanoita, väistä vaaroja ja löydä reitti pesään.</p><span class="cta">Avaa Pupu ja pako</span></a>';
+ if(!html.includes(pupuMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+pupuMarker+'\n '+pupuCard+'\n '+html.slice(end);}
+  html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
+  assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/observatorio/pupu-ja-pako.html"'));assert.ok(html.includes('Pupu ja pako'));assert.ok(html.includes('Astral Chase'));
+  fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(pupuMarker).length,2);
+ }
+ homeCard=true;pupuCardAdded=true;
+}
+assert.ok(fs.existsSync('dist/astral-chase/index.html'));
+console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:5,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,pupuCardAdded,testi33EngineSyntax:true,testi33LocalOnly:true,qaOnly,deployment:false}));

@@ -1,0 +1,692 @@
+241G128Watermark=Object.freeze({getStatus:()=>{
+    const win=document.getElementById('astral-3d-float-window'),wm=document.querySelector('.v152-watermark'),label=wm?.querySelector('.wm-label');
+    return {configured,sharedSignature:!!wm&&!!label,at3DBottom:!!win?.contains(wm)&&getComputedStyle(wm).order==='99',
+      rootVisible:!!wm&&!win?.contains(wm),tarotClickReady:label?.getAttribute('role')==='button',
+      hologramModule:!!window.AstralWatermarkEggBetaV01,oneWebGLCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
+      physicsWrites:0,newRenderers:0};
+  }});
+})();
+</script>
+
+<!-- ASTRAL CP241G129: LISÄÄ-VALIKON TEHTÄVÄRYHMITTELY / ALKUPERÄISET OHJAIMET -->
+<style id="astral-cp241g129-overflow-style">
+/* Only the existing More panel is restyled. The CP241G72 layer coordinator
+   retains exclusive control of other 3D drawers and escape transitions. */
+#cp159-overflow{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:7px!important;
+  max-height:min(53dvh,430px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#cp159-overflow>#cp241g126-menu-head{grid-column:1/-1!important;min-width:0;}
+#cp159-overflow>#cp241g129-view,
+#cp159-overflow>#cp241g56-diagnostics{
+  grid-column:1/-1!important;
+  min-width:0!important;
+  border:1px solid #406d84!important;
+  border-radius:8px!important;
+  background:#0a283b!important;
+  padding:2px 7px 7px!important;
+}
+#cp159-overflow>#cp241g129-view>summary,
+#cp159-overflow>#cp241g56-diagnostics>summary{
+  min-height:44px!important;box-sizing:border-box;
+  cursor:pointer;display:list-item;
+  padding:11px 5px!important;
+  font:650 13px/1.3 system-ui,sans-serif!important;
+  color:#e5f4ff!important;
+  touch-action:manipulation;
+}
+#cp159-overflow summary:focus-visible,
+#cp159-overflow .cp241g129-view-actions>button:focus-visible{
+  outline:2px solid #facc15!important;outline-offset:1px;
+}
+#cp241g129-view .cp241g129-view-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+  padding-top:3px;
+}
+#cp159-overflow #cp241g129-view .cp241g129-view-actions>button,
+#cp159-overflow #cp241g56-diagnostics>button{
+  box-sizing:border-box!important;display:block!important;
+  min-width:0!important;width:100%!important;
+  min-height:44px!important;
+  padding:7px 5px!important;
+  background:#143c55!important;color:#fff!important;
+  border:1px solid #517b91!important;border-radius:8px!important;
+  font:650 12px/1.25 system-ui,sans-serif!important;
+  white-space:normal!important;overflow-wrap:anywhere;
+  touch-action:manipulation;
+}
+#cp159-overflow #cp241g56-diagnostics>button{margin:4px 0!important;}
+#cp159-overflow>#cp241g129-help{
+  grid-column:1/-1!important;margin:1px 1px 2px!important;
+  padding:6px 5px!important;
+  color:#bcd9e8!important;
+  font:12px/1.4 system-ui,sans-serif!important;
+  white-space:normal!important;
+}
+/* Older center control stays connected for any legacy fallback, but the
+   selected-part-aware top bar is the only visible center command. */
+#cp159-overflow #astral-opening40-center{display:none!important;}
+@media(max-height:620px){#cp159-overflow{max-height:47dvh!important;}}
+</style>
+<script id="astral-cp241g129-overflow-runtime">
+/* Presentation only: move existing controls, never duplicate their handlers.
+   CP241G72 is the sole layer coordinator and CP241G56 owns test disclosure. */
+(()=>{'use strict';
+  if(window.AstralCP241G129Overflow)return;
+  const $=id=>document.getElementById(id);
+  const isFi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
+  let ready=false,localeCount=0,closeCount=0,openCount=0;
+  let menu,view,summary,actions,hint,oldCenter,compact,chain,tests;
+  const copy={
+    fi:{view:'Näkymä ja ikkuna',help:'Tarkastus ja Sisäosat löytyvät 3D-näkymän alariviltä. Ylärivin ⌖ kohdistaa valittuun osaan.',
+       compact:'Pienennä 3D-ikkuna',chain:'Näytä energiaketju'},
+    en:{view:'View and window',help:'Inspection and Interiors are on the 3D bottom bar. The top ⌖ focuses the selected part.',
+       compact:'Minimize 3D window',chain:'Show energy chain'}
+  };
+  function translate(){if(!ready)return;
+    const x=copy[isFi()?'fi':'en'];
+    summary.textContent=x.view;hint.textContent=x.help;
+    compact.textContent=isFi()?'Pienennä':'Minimize';compact.title=x.compact;
+    chain.textContent=isFi()?'Energiaketju':'Energy chain';chain.title=x.chain;
+    localeCount++;
+  }
+  function install(){if(ready)return true;
+    menu=$('cp159-overflow');oldCenter=$('astral-opening40-center');
+    compact=$('astral-3d-float-compact');chain=$('cp121-float-trigger');
+    tests=$('cp241g56-diagnostics');
+    const more=$('cp159-more');
+    if(!menu||!oldCenter||!compact||!chain||!tests||!more||
+       !menu.contains(compact)||!menu.contains(chain)||!menu.contains(tests)||
+       !window.AstralCP241G72Layers?.getStatus?.().ready||
+       !window.AstralCP241G126Navigation?.getStatus?.().ready)return false;
+    view=document.createElement('details');view.id='cp241g129-view';view.open=true;
+    summary=document.createElement('summary');
+    actions=document.createElement('div');actions.className='cp241g129-view-actions';
+    view.append(summary,actions);
+    // Preserve the two ORIGINAL elements and their native event listeners.
+    // The center control stays in the DOM for old code that dispatches click().
+    actions.append(chain,compact);
+    oldCenter.hidden=true;oldCenter.setAttribute('aria-hidden','true');oldCenter.tabIndex=-1;
+    tests.before(view);
+    hint=document.createElement('p');hint.id='cp241g129-help';
+    tests.after(hint);
+    view.addEventListener('toggle',()=>{if(view.open)openCount++;});
+    // No additional Escape/click handler. CP241G72 closes the actual panel.
+    // Reset scroll to make the next entry predictable on small phones.
+    new MutationObserver(()=>{if(menu.hidden){menu.scrollTop=0;closeCount++;}})
+      .observe(menu,{attributes:true,attributeFilter:['hidden']});
+    ready=true;translate();
+    const lang=$('langBtn');if(lang)new MutationObserver(translate)
+      .observe(lang,{subtree:true,childList:true,characterData:true});
+    window.AstralCP241G129Overflow=Object.freeze({
+      schema:'ASTRAL_CP241G129_OVERFLOW_TASK_GROUPS_V1',
+      getStatus:()=>({ready,language:isFi()?'fi':'en',viewOpen:view.open,
+        openCount,closeCount,localeCount,originalControls:
+          actions.contains(chain)&&actions.contains(compact)&&
+          document.querySelectorAll('#cp121-float-trigger').length===1&&
+          document.querySelectorAll('#astral-3d-float-compact').length===1,
+        legacyCenterConnected:oldCenter.isConnected,
+        centerDuplicatedVisible:false,
+        testsPreserved:menu.contains(tests)&&tests.querySelectorAll('button').length===2,
+        inspectionOriginal:$('cp192-open')?.isConnected===true,
+        interiorsOriginal:$('cp194-floating-inspector-toggle')?.isConnected===true,
+        lastLayer:window.AstralCP241G72Layers?.getStatus?.().active,
+        oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
+        originalSignature:document.querySelectorAll('.v152-watermark').length===1,
+        solverWrites:0,rendererWrites:0,extraCalculators:0})});
+    return true;
+  }
+  function start(){if(install())return;
+    const obs=new MutationObserver(()=>{if(install())obs.disconnect();});
+    obs.observe(document.body,{subtree:true,childList:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
+<!-- ASTRAL CP241G130: TARKASTUS JA SISÄOSAT / EI UUTTA OHJAUSKERROSTA -->
+<style id="astral-cp241g130-drawers-style">
+/* The existing G72 coordinator still owns opening and closing. This stylesheet
+   only tidies native <details> sections in the two existing drawers. */
+#cp241g10-quick-panel #cp241g130-tests,
+#cp194-floating-inspector-panel #cp241g130-chamber{
+  display:block;min-width:0;box-sizing:border-box;
+  margin:7px 0;padding:3px 8px 7px;
+  background:#0b2a3e;border:1px solid #407b93;border-radius:9px;
+}
+#cp241g10-quick-panel #cp241g130-tests>summary,
+#cp194-floating-inspector-panel #cp241g130-chamber>summary{
+  display:list-item;min-height:44px;box-sizing:border-box;
+  padding:11px 4px;cursor:pointer;touch-action:manipulation;
+  color:#effbff;font:650 13px/1.4 system-ui,sans-serif;
+}
+#cp241g130-tests>summary:focus-visible,
+#cp241g130-chamber>summary:focus-visible{
+  outline:2px solid #facc15;outline-offset:1px;
+}
+#cp241g10-quick-panel #cp241g130-tests #cp241g97-test-center{
+  margin:3px 0 0;min-width:0;box-sizing:border-box;
+  border-color:rgba(91,166,189,.45);
+}
+#cp194-floating-inspector-panel #cp241g130-chamber #cp241g38-inside-chamber{
+  margin:3px 0 0;max-width:100%;box-sizing:border-box;
+}
+.cp241g53-groups>#cp241g109-view-controls{max-width:100%;box-sizing:border-box;}
+.cp241g53-groups>#cp241g130-tests{max-width:100%;}
+/* Keep the original close buttons visible while the user scrolls long menus. */
+#cp241g10-quick-panel>.cp241g10-head,
+#cp194-floating-inspector-panel>#cp241g55-drawer-head{
+  position:sticky!important;top:0!important;z-index:4;
+  background:#082639!important;
+}
+@media(max-width:370px){
+  #cp241g10-quick-panel #cp241g130-tests>summary,
+  #cp194-floating-inspector-panel #cp241g130-chamber>summary{font-size:12px;}
+}
+</style>
+<script id="astral-cp241g130-drawers-runtime">
+/* Presentation only. Reuse original test center, structure controls, chamber
+   selector, 3D renderer, original menu coordinator and original listeners. */
+(()=>{'use strict';
+ if(window.AstralCP241G130Menus)return;
+ const $=id=>document.getElementById(id);
+ const fi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
+ const copy={fi:{tests:'Laitetestit ja rakenneviitteet',chamber:'Kammio ja polttoainekapseli'},
+             en:{tests:'Device tests and structure evidence',chamber:'Chamber and fuel capsule'}};
+ let ready=false,quick,inside,tests,view,groups,fold,header,chamber,changed=0,opened=0,closed=0,locale=0;
+ const peerIds=['cp241g53-camera','cp241g53-structures','cp241g53-diagnostics','cp241g109-view-controls'];
+ const peers=()=>peerIds.map($).filter(Boolean);
+ function translate(){if(!ready)return;const x=copy[fi()?'fi':'en'];
+  tests.firstElementChild.textContent=x.tests;fold.firstElementChild.textContent=x.chamber;locale++;
+ }
+ function activeTour(){const el=$('astral-cycle38-overlay');return !!el&&!el.hidden&&el.getClientRects().length>0;}
+ function install(){if(ready)return true;
+  quick=$('cp241g10-quick-panel');inside=$('cp194-floating-inspector-panel');
+  const existing=$('cp241g97-test-center'),orig=$('cp241g109-view-controls');
+  chamber=$('cp241g38-inside-chamber');header=$('cp241g55-drawer-head');
+  groups=quick?.querySelector('.cp241g53-groups');
+  if(!quick||!inside||!existing||!orig||!chamber||!header||!groups||
+     !quick.contains(existing)||!quick.contains(orig)||!inside.contains(chamber)||
+     peers().length!==4||!window.AstralCP241G110InspectionCleanup?.getStatus?.().ready||
+     !window.AstralCP241G72Layers?.getStatus?.().ready||
+     !window.AstralCP241G129Overflow?.getStatus?.().ready)return false;
+  tests=document.createElement('details');tests.id='cp241g130-tests';
+  const testHead=document.createElement('summary');tests.append(testHead,existing);
+  // CP109's old independent accordion stays independent (G110 observes it).
+  $('cp241g53-diagnostics').before(orig);
+  groups.append(tests);
+  fold=document.createElement('details');fold.id='cp241g130-chamber';
+  fold.open=activeTour();
+  const chamberHead=document.createElement('summary');fold.append(chamberHead,chamber);
+  header.after(fold);
+  // CP224 stays inside its original CP97 parent. No nesting inside G110's
+  // observed sibling details: that would hide the live evidence on open.
+  tests.addEventListener('toggle',()=>{if(tests.open){opened++;for(const p of peers())p.open=false;}else closed++;});
+  const ob=new MutationObserver(records=>{
+    if(tests.open&&records.some(r=>r.target.open))tests.open=false;
+  });
+  for(const p of peers())ob.observe(p,{attributes:true,attributeFilter:['open']});
+  new MutationObserver(()=>{if(quick.hidden&&tests.open)tests.open=false;})
+    .observe(quick,{attributes:true,attributeFilter:['hidden']});
+  const tour=$('astral-cycle38-overlay');
+  if(tour)new MutationObserver(()=>{if(activeTour())fold.open=true;})
+    .observe(tour,{attributes:true,attributeFilter:['hidden']});
+  ready=true;translate();
+  const lang=$('langBtn');if(lang)new MutationObserver(translate)
+    .observe(lang,{subtree:true,childList:true,characterData:true});
+  window.AstralCP241G130Menus=Object.freeze({schema:'ASTRAL_CP241G130_REUSE_NATIVE_DRAWERS_V1',
+   getStatus:()=>({ready,language:fi()?'fi':'en',testsExpanded:tests.open,chamberExpanded:fold.open,
+    testCenterMoved:tests.contains(existing),evidenceInsideCenter:existing.contains($('cp224-evidence-panel')),
+    standaloneViewControls:groups.contains(orig)&&orig.parentElement===groups,
+    chamberControlsMoved:fold.contains(chamber)&&chamber.contains($('cp237-chamber-quick')),
+    originalCloseButtons:!!quick.querySelector('.cp241g10-head button')&&!!$('cp241g55-drawer-close'),
+    movedNodes:3,testOpenCount:opened,testCloseCount:closed,localeUpdates:locale,
+    originalTopCoordinator:!!window.AstralCP241G72Layers?.getStatus?.().ready,
+    originalCP110Sections:peers().length,otherSectionsOpen:peers().filter(x=>x.open).map(x=>x.id),
+    oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
+    watermarkNodes:document.querySelectorAll('.v152-watermark').length,
+    solverWrites:0,rendererWrites:0,newPanels:0,newCalculators:0})});
+  return true;
+ }
+ function start(){if(install())return;const ob=new MutationObserver(()=>{if(install())ob.disconnect();});ob.observe(document.body,{childList:true,subtree:true});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
+
+<script>
+/* CP241G132 — existing 3D controls: Finnish/English parity.
+   No cloned controls, camera writes, physics writes, WebGL contexts or event-handler replacement. */
+(()=>{
+ 'use strict';
+ if(window.AstralCP241G132Locale)return;
+ const $=id=>document.getElementById(id);
+ const isFi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
+ const L=(fi,en)=>isFi()?fi:en;
+ let ready=false,updates=0,noticeUpdates=0,busy=false;
+ const set=(el,prop,value)=>{if(el&&el[prop]!==value){el[prop]=value;return true;}return false;};
+ const noticePairs=[
+  ['Kohdistus ei ole tässä 3D-tilassa käytettävissä.','Focus is unavailable in this 3D view.'],
+  ['Valittu osa on jo 3D-huoltoikkunassa.','The selected part is already in the 3D service view.'],
+  ['Valittu osa avattu 3D-huoltonäkymään.','The selected part was opened in the 3D service view.'],
+  ['Huoltotilan valinta ei ole käytettävissä.','Maintenance mode is unavailable.'],
+  ['Huoltotila valittu. Valitse yksittäinen osa 3D:stä; osaa ei irroteta.','Maintenance mode selected. Choose an individual part in 3D; it will not be detached.'],
+  ['Huoltotila valittu. Irrotus- ja palautustoiminnot löytyvät Sisäosat-valikon Huolto-osiosta.','Maintenance mode selected. Detach and restore are in Interiors > Maintenance.'],
+  ['Ryhmävalinta palautettu.','Group selection restored.'],
+ ];
+ function translateNotice(){
+  const node=$('cp241g11-feedback');if(!node)return;
+  const current=node.textContent||'';
+  let next=current;
+  for(const [fi,en] of noticePairs){if(current===fi||current===en){next=L(fi,en);break;}}
+  const prefixes=[
+    ['Kohdistus ei onnistunut: ','Focus failed: '],
+    ['Kohdistettu: ','Focused: '],
+    ['Huollossa olevan osan avaaminen ei onnistunut: ','Could not open the selected service part: ']
+  ];
+  for(const [fi,en] of prefixes){
+    if(current.startsWith(fi)||current.startsWith(en)){
+      const rest=current.slice((current.startsWith(fi)?fi:en).length);
+      let normalized=rest.replace(/\. Katselusuunta sovitettu kohteeseen\.$|\. View direction adjusted to the target\.$/,
+        L('. Katselusuunta sovitettu kohteeseen.','. View direction adjusted to the target.'));
+      normalized=normalized.replace(/\. Katselusuunta säilytetty\.$|\. View direction preserved\.$/,
+        L('. Katselusuunta säilytetty.','. View direction preserved.'));
+      next=L(fi,en)+normalized;
+      break;
+    }
+  }
+  if(set(node,'textContent',next))noticeUpdates++;
+ }
+ function sync(){
+  if(!ready||busy)return;
+  busy=true;
+  try{
+   const service=$('cp241g11-service-toggle');
+   const isService=window.AstralCP202GroupInspection?.getStatus?.()?.mode==='service';
+   const short=window.innerWidth<360;
+   const inside=$('cp194-floating-inspector-toggle'),inspection=$('cp192-open');
+   const fold=$('cp241g90-dock-fold'),dock=$('cp241g11-bottom-bar');
+   const collapsed=!!$('astral-3d-float-window')?.classList.contains('cp241g90-dock-collapsed');
+   set(inside,'textContent',L('▤ Sisäosat','▤ Interiors'));
+   set(inside,'title',L('Avaa sisäosat ja rullakammion asetukset','Open interiors and roller chamber settings'));
+   set(inspection,'textContent',L('⌕ Tarkastus','⌕ Inspection'));
+   set(service,'textContent',isService?L('🔧 Huolto ✓','🔧 Service ✓'):
+      short?L('🔧 Huolto','🔧 Service'):L('🔧 Huoltotila','🔧 Maintenance'));
+   set(service,'title',isService?L('Huoltotila käytössä. Palaa ryhmätilaan painamalla uudelleen.',
+       'Maintenance mode active. Press again for group mode.'):
+       L('Valitse yksittäinen osa. Valinta ei irrota osaa.','Select an individual part without detaching it.'));
+   service?.setAttribute('aria-label',L('Huoltotila','Maintenance mode'));
+   set($('cp241g11-focus-selected'),'textContent',L('⌖ Kohdista','⌖ Focus'));
+   set($('cp241g11-focus-selected'),'title',L('Kohdista valittuun osaan, zoomaa ja avaa leikkaus',
+      'Focus the selected part, zoom and open a cutaway'));
+   const quick=document.querySelector('[data-cp241g11-action="focus"]');
+   set(quick,'textContent',L('⌖ Kohdista valittuun + leikkaus','⌖ Focus selected + cutaway'));
+   set(document.querySelector('[data-cp241g11-action="restore"]'),'textContent',
+      L('↶ Palauta kameran näkymä','↶ Restore camera view'));
+   if(dock)dock.setAttribute('aria-label',L('3D-näkymän alareunan ohjaimet','3D bottom controls'));
+   if(fold){
+    fold.setAttribute('aria-label',collapsed?
+       L('Näytä alareunan ohjaimet','Show bottom controls'):
+       L('Pienennä alareunan ohjaimet','Collapse bottom controls'));
+    fold.title=collapsed?L('Näytä alareunan ohjaimet','Show bottom controls'):
+       L('Pienennä alareunan ohjaimet','Collapse bottom controls');
+   }
+   set($('cp208-two-step-restore'),'title',L('Palauta näkymä (3D-tarkastuksen pikavalikossa)',
+      'Restore view (3D inspection quick menu)'));
+   translateNotice();
+   updates++;
+  }finally{busy=false;}
+ }
+ function install(){
+  if(ready)return true;
+  const ids=['cp241g11-service-toggle','cp241g90-dock-fold','cp241g11-focus-selected',
+             'cp194-floating-inspector-toggle','cp192-open','cp241g11-feedback'];
+  if(ids.some(id=>!$(id))||!window.AstralCP241G11Controls?.getStatus?.().installed)return false;
+  ready=true;sync();
+  const lang=$('langBtn');
+  if(lang)new MutationObserver(sync).observe(lang,{subtree:true,childList:true,characterData:true});
+  const btn=$('cp241g11-service-toggle');
+  new MutationObserver(sync).observe(btn,{childList:true,characterData:true});
+  const feedback=$('cp241g11-feedback');
+  new MutationObserver(translateNotice).observe(feedback,{childList:true,characterData:true});
+  const fold=$('astral-3d-float-window');
+  new MutationObserver(sync).observe(fold,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('astral-cp201-selection-changed',()=>queueMicrotask(sync));
+  window.addEventListener('astral-cp209-service-state',()=>queueMicrotask(sync));
+  window.addEventListener('resize',()=>queueMicrotask(sync),{passive:true});
+  window.AstralCP241G132Locale=Object.freeze({
+   schema:'ASTRAL_CP241G132_BILINGUAL_NATIVE_3D_CONTROLS_V1',
+   refresh:sync,
+   getStatus:()=>({ready,language:isFi()?'fi':'en',updates,noticeUpdates,
+    originalBottomDock:!!$('cp241g11-bottom-bar'),
+    oneFold:document.querySelectorAll('#cp241g90-dock-fold').length===1,
+    oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,
+    menuCoordinator:!!window.AstralCP241G72Layers?.getStatus?.().ready,
+    noAddedPanels:true,noNewRenderer:true,solverWrites:0,physicsWrites:0})
+  });
+  return true;
+ }
+ function start(){
+  if(install())return;
+  const obs=new MutationObserver(()=>{if(install())obs.disconnect();});
+  obs.observe(document.body,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
+<style id="astral-cp241g133-style">
+/* CP241G133: one collapsed read-only section inside existing Sisäosat panel. */
+#cp194-floating-inspector-panel #cp241g133-focus-check{
+  margin:3px 0 9px;padding:0 8px;border:1px solid #426f85;
+  border-radius:9px;background:#102d40;color:#e5f6fd;max-width:100%;
+}
+#cp194-floating-inspector-panel #cp241g133-focus-check>summary{
+  cursor:pointer;min-height:43px;padding:11px 2px;
+  font:700 13px/1.4 system-ui;touch-action:manipulation;
+}
+#cp194-floating-inspector-panel #cp241g133-focus-check>summary:focus-visible{
+  outline:2px solid #ffe18a;outline-offset:1px;
+}
+#cp194-floating-inspector-panel .cp241g133-body{
+  padding:3px 0 9px;max-height:36dvh;overflow-y:auto;
+}
+#cp194-floating-inspector-panel .cp241g133-line{
+  display:flex;align-items:start;justify-content:space-between;gap:10px;
+  padding:5px 2px;border-top:1px solid #244457;font:12px/1.35 system-ui;
+}
+#cp194-floating-inspector-panel .cp241g133-line span{min-width:35%;color:#a3d5e5;}
+#cp194-floating-inspector-panel .cp241g133-line strong{text-align:right;overflow-wrap:anywhere;font-weight:600;}
+#cp194-floating-inspector-panel #cp241g133-refresh{
+  width:100%;min-height:42px;border:1px solid #5aadc3;
+  border-radius:8px;background:#17475d;color:#fff;font:600 12px system-ui;
+  touch-action:manipulation;
+}
+
+</style>
+<script id="astral-cp241g133-focus-check">
+/* CP241G133 — read-only 3D selection and camera focus verification.
+   Uses existing component, maintenance and camera APIs. Does not move camera,
+   create a renderer, calculate physics, or duplicate selection handlers. */
+(()=>{'use strict';
+ if(window.AstralCP241G133FocusCheck)return;
+ const $=id=>document.getElementById(id);
+ const isFi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
+ const T=(fi,en)=>isFi()?fi:en;
+ let mounted=false,card=null,summary=null,status=null,refreshButton=null,updates=0;
+ function read(){
+  const groupApi=window.AstralCP217TopGroupSelect?.getStatus?.()||{};
+  const controlApi=window.AstralCP241G11Controls?.getStatus?.()||{};
+  const m=window.AstralCP209Maintenance?.getStatus?.()||{};
+  const camera=window.AstralCP241G44Focus?.getStatus?.()||{};
+  const facility=window.AstralCP194VisualInspection?.getStatus?.()||{};
+  const instance=groupApi.instance||controlApi.selected||null;
+  const group=groupApi.group||null;
+  const candidate=(groupApi.members||[]).find(x=>x.id===instance);
+  const name=(instance||group)?(candidate?.label||window.AstralCP241G17Names?.nameOf?.(instance||group)||instance||group):null;
+  const last=controlApi.lastFocus||null;
+  const focused=!!last&&!!instance&&last.id===instance;
+  const sameGroup=!!last&&!instance&&!!group&&last.id===group;
+  return {instance,group,name,mode:groupApi.mode||controlApi.maintenanceMode||'group',
+   focusState:focused||sameGroup?'matching':last?'other':'none',lastFocus:last,
+   servicePart:m.slot?.id||null,view:facility.view||null,
+   orientationAvailable:!!camera.last,cam:camera.current||null,
+   oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1};
+ }
+ function refresh(){
+  if(!mounted)return false;
+  const d=read();
+  summary.textContent=T('Valittu osa ja kameran kohdistus','Selected part and camera focus');
+  refreshButton.textContent=T('Päivitä tiedot','Refresh details');
+  refreshButton.title=T('Lue olemassa olevan 3D-näkymän tila','Read current 3D view state');
+  const selection=d.name||T('Ei valintaa','No selection');
+  const mode=d.mode==='service'?T('Yksittäisen osan huolto','Individual-part maintenance'):T('Ryhmävalinta','Group selection');
+  const view={reactor:T('Reaktori','Reactor'),plant:T('Voimalaitos','Power plant'),overview:T('Koko laitos','Whole facility')}[d.view]||T('Ei avattu','Not opened');
+  const focus=d.focusState==='matching'?T('Viimeksi kohdistettu tähän osaan','Last focused on this part'):
+    d.focusState==='other'?T('Viimeinen kohdistus on eri kohteeseen','Last focus is on another target'):
+    T('Ei vielä kohdistusta','No focus yet');
+  const slot=d.servicePart?(T('Huoltopaikassa: ','In service slot: ')+d.servicePart):T('Huoltopaikka vapaa','Service slot empty');
+  const labels=[
+   [T('Valinta','Selection'),selection],
+   [T('Tila','Mode'),mode],
+   [T('Näkymä','View'),view],
+   [T('Kohdista','Focus'),focus],
+   [T('Huolto','Maintenance'),slot]
+  ];
+  status.replaceChildren();
+  for(const [label,value] of labels){const row=document.createElement('div');row.className='cp241g133-line';
+   const lab=document.createElement('span');lab.textContent=label;
+   const val=document.createElement('strong');val.textContent=value;
+   row.append(lab,val);status.append(row);}
+  updates++;
+  return true;
+ }
+ function mount(){
+  if(mounted)return true;
+  const panel=$('cp194-floating-inspector-panel');
+  if(!panel||!window.AstralCP241G11Controls||!window.AstralCP217TopGroupSelect)return false;
+  card=document.createElement('details');card.id='cp241g133-focus-check';card.className='cp241g133-focus-check';card.open=false;
+  summary=document.createElement('summary');card.append(summary);
+  const content=document.createElement('div');content.className='cp241g133-body';
+  status=document.createElement('div');status.id='cp241g133-focus-state';status.setAttribute('aria-live','polite');
+  refreshButton=document.createElement('button');refreshButton.type='button';refreshButton.id='cp241g133-refresh';
+  refreshButton.addEventListener('click',refresh);
+  content.append(status,refreshButton);card.append(content);
+  const first=panel.firstElementChild;first?.after(card);if(!first)panel.append(card);
+  mounted=true;refresh();
+  window.addEventListener('astral-cp201-selection-changed',()=>{if(card.open)refresh()});
+  window.addEventListener('astral-cp209-service-state',()=>{if(card.open)refresh()});
+  document.addEventListener('click',e=>{
+   if(e.target?.closest?.('#langBtn'))queueMicrotask(refresh);
+   if(e.target?.closest?.('#cp241g11-focus-selected,[data-cp241g11-action="focus"],#cp217-top-focus')){
+    // Read after the original focus handler. The existing camera tween is untouched.
+    setTimeout(()=>{if(card.open)refresh()},450);
+   }
+  });
+  card.addEventListener('toggle',()=>{if(card.open)refresh()});
+  return true;
+ }
+ function start(){if(mount())return;const obs=new MutationObserver(()=>{if(mount())obs.disconnect()});obs.observe(document.body,{childList:true,subtree:true});}
+ window.AstralCP241G133FocusCheck=Object.freeze({schema:'ASTRAL_CP241G133_FOCUS_READBACK_V1',
+  getStatus:()=>({...read(),mounted,updates,oneRenderer:true,solverWrites:0,physicsWrites:0}),refresh});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+
+</script>
+
+
+<!-- ASTRAL CP241G134: 3D FACILITY HEAT CHAIN GUIDED INSPECTION -->
+<style id="astral-cp241g134-style">
+/* CP241G134: collapsed, responsive inspector inside existing Sisäosat drawer. */
+#cp194-floating-inspector-panel #cp241g134-heat-tour{margin:6px 0 9px;padding:0 9px;border:1px solid #387f8c;border-radius:9px;background:#0c2c3b;max-width:100%;color:#e7f8fc}
+#cp241g134-heat-tour>summary{cursor:pointer;min-height:44px;padding:11px 2px;font:700 13px/1.4 system-ui}
+#cp241g134-heat-tour>summary:focus-visible{outline:2px solid #ffd985;outline-offset:2px}
+#cp241g134-heat-tour .cp241g134-body{padding:0 0 8px;font:12px/1.5 system-ui;max-height:46dvh;overflow:auto;overscroll-behavior:contain}
+#cp241g134-heat-tour .cp241g134-note{margin:6px 0 9px;color:#b9dce4}
+#cp241g134-heat-tour .cp241g134-label{display:block;font-weight:700}
+#cp241g134-heat-tour select{display:block;width:100%;min-height:44px;border:1px solid #5fb2be;background:#092334;color:#fff;border-radius:7px;padding:7px;font:600 13px system-ui}
+#cp241g134-heat-tour .cp241g134-branch{font-weight:750;color:#a6f2d5;margin:9px 0 3px}
+#cp241g134-heat-tour .cp241g134-desc{margin:4px 0 12px;min-height:40px}
+#cp241g134-heat-tour .cp241g134-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#cp241g134-heat-tour button{width:100%;min-height:44px;padding:7px 5px;border:1px solid #5aadc3;border-radius:7px;color:#f3fdff;background:#14536b;font:650 12px/1.3 system-ui;overflow-wrap:anywhere;touch-action:manipulation}
+#cp241g134-heat-tour #cp241g134-focus{background:#28687e}
+#cp241g134-heat-tour .cp241g134-state{margin:10px 0 3px;border-top:1px solid #305567;padding-top:8px;color:#b8d9e3}
+#cp241g134-heat-tour .cp241g134-feedback{margin:5px 0;color:#f6dba4;min-height:16px}
+
+</style>
+<script id="astral-cp241g134-heat-tour">
+/* CP241G134 — existing facility 3D heat-chain guided inspection.
+   One native drawer section. Read-only until the user explicitly presses Focus.
+   No new canvas, flow control, calculation, scene mesh or maintenance action. */
+(()=>{'use strict';
+ if(window.AstralCP241G134HeatTour)return;
+ const $=id=>document.getElementById(id);
+ const isFi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
+ const T=(fi,en)=>isFi()?fi:en;
+ const steps=Object.freeze([
+  {id:'primary',target:'plant-primary',fi:'1. Primääripiiri',en:'1. Primary circuit',fiD:'Kammion seinästä vastaanotettu lämpö siirretään primääripiirin kautta lämmönvaihtimelle. Virtaamia ei ole mitattu.',enD:'Heat received from the chamber wall is transferred through the primary circuit to the exchanger. Flow rates have not been measured.',branch:'heat'},
+  {id:'hx',target:'plant-exchanger',fi:'2. Lämmönvaihdin',en:'2. Heat exchanger',fiD:'Primäärinen ja sekundäärinen jäähdyte pysyvät mallissa erillään. Siirtyvä lämpö vaatii erillisen tasearvion.',enD:'The primary and secondary coolants remain separate in the model. Transferred heat requires a separate energy-balance assessment.',branch:'heat'},
+  {id:'steam',target:'plant-steam',fi:'3. Sekundäärinen höyry',en:'3. Secondary steam',fiD:'Havainnollinen höyrypiiri johtaa lämpöenergiaa turbiinille. Tämä ei määritä todellista höyrytilaa.',enD:'The schematic steam circuit conveys thermal energy to the turbine. This does not establish actual steam conditions.',branch:'heat'},
+  {id:'turbine',target:'plant-turbine',fi:'4. Turbiini',en:'4. Turbine',fiD:'Turbiini kuvaa lämpöenergian muuttumista mekaaniseksi työksi, ei validoitua hyötysuhdetta.',enD:'The turbine depicts conversion of thermal energy into mechanical work, not a validated efficiency.',branch:'mechanical'},
+  {id:'generator',target:'plant-generator',fi:'5. Generaattori',en:'5. Generator',fiD:'Generaattori havainnollistaa akselitehon sähköistä muunnosta. Kytkentä ei ole tuotantosuunnitelma.',enD:'The generator depicts conversion of shaft work to electrical energy. The connection is not a production design.',branch:'electric'},
+  {id:'grid',target:'plant-electrical',fi:'6. Sähköhaara',en:'6. Electrical branch',fiD:'Sähkön ulostulon havainnepolku. Sähköhaara päättyy tähän; seuraavaksi tarkastellaan erillistä paluukiertoa.',enD:'Schematic electrical output path. The electrical branch ends here; the remaining steps inspect a separate return loop.',branch:'electric'},
+  {id:'condenser',target:'plant-condenser',fi:'7. Lauhdutin · paluukierto',en:'7. Condenser · return loop',fiD:'Turbiinin jälkeisen lämmön poistuminen kuuluu erilliseen paluukiertoon. Lauhduttimen toteutustarve on mallinnusoletus.',enD:'Heat rejected after the turbine belongs to a separate return loop. The need for this condenser is a modelling assumption.',branch:'return'},
+  {id:'cooling',target:'plant-cooling',fi:'8. Lämmönpoisto',en:'8. Heat rejection',fiD:'Jäljelle jäävän lämmön poistoon tarvitaan suunniteltu loppunielu. Malli ei osoita riittävää jäähdytystehoa.',enD:'Residual heat requires a designed final heat sink. This model does not establish sufficient cooling capacity.',branch:'return'},
+  {id:'pumps',target:'plant-pumps',fi:'9. Pumput ja paluu',en:'9. Pumps and return',fiD:'Pumput sulkevat havainnollisen kierron. Mitoitus ja pumpputeho edellyttävät erillistä laskentaa.',enD:'The pumps close the illustrative loop. Their sizing and power requirement need separate calculations.',branch:'return'}
+ ]);
+ let mounted=false,root=null,select=null,selectLabel=null,desc=null,branch=null,health=null,feedback=null;
+ let focus=null,prev=null,next=null,overview=null,index=0,focusCalls=0,focusSuccess=0,lastFocus=null,refreshes=0;
+ const branches={heat:['Lämpöketju','Thermal path'],mechanical:['Mekaaninen työ','Mechanical work'],electric:['Sähköhaara','Electrical branch'],return:['Erillinen paluukierto','Separate return loop']};
+ function readOnlyStatus(){
+  const flow=window.AstralPowerFlow3DV0187?.getStatus?.()||{};
+  const hx=window.AstralHX3DV0271?.getStatus?.()||{};
+  const plant=window.AstralCP194VisualInspection?.getStatus?.()||{};
+  const service=window.AstralCP209Maintenance?.getStatus?.()||{};
+  return {view:plant.view||null,plantInteriorsLoaded:!!plant.plantInteriorsLoaded,plantInteriorErrors:(plant.plantInteriorErrors||[]).length,
+    trackCount:flow.anchoredTrackCount||0,flowReady:!!flow.ready,hxReady:!!hx.hxReady,serviceOpen:!!service.windowOpen,
+    oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1};
+ }
+ function update(){
+  if(!mounted)return false;
+  const v=steps[index],st=readOnlyStatus();
+  root.querySelector('summary').textContent=T('Lämmön talteenoton 3D-kierros','3D heat recovery tour');
+  selectLabel.firstChild.textContent=T('Vaihe','Step')+' ';
+  select.setAttribute('aria-label',T('Laitoskierron vaihe','Facility cycle step'));
+  select.replaceChildren();steps.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=T(s.fi,s.en);select.append(o);});select.value=String(index);
+  branch.textContent=T(...branches[v.branch]);
+  desc.textContent=T(v.fiD,v.enD);
+  prev.textContent=T('Edellinen','Previous');next.textContent=T('Seuraava','Next');
+  focus.textContent=T('Kohdista valittuun 3D-osaan','Focus selected 3D part');
+  overview.textContent=T('Koko laitos','Whole facility');
+  health.textContent=T('3D-reitit: ','3D paths: ')+(st.trackCount?String(st.trackCount):'—')+' · '+
+   T('lämmönvaihdin: ','exchanger: ')+(st.hxReady?T('laskettu skenaario','scenario calculated'):T('ei ajettua laskentaa','no calculation run'))+
+   ' · '+T('näkymä: ','view: ')+(st.view||'—');
+  root.querySelector('.cp241g134-note').textContent=T(
+   'Havainnollinen 3D-laitoskierto. Vaiheen valinta ei liikuta kameraa. Kohdista käyttää alkuperäistä 3D-kameraa. Ei mitattuja virtaamia, ei uusia fysiikkalaskuja.',
+   'Schematic 3D facility tour. Choosing a step does not move the camera. Focus uses the original 3D camera. No measured flows or new physics calculations.');
+  refreshes++;return true;
+ }
+ function setStep(i){index=(i+steps.length)%steps.length;feedback.textContent='';return update();}
+ function doFocus(target){
+  const api=window.AstralCP217TopGroupSelect;
+  if(!api?.focusTarget){feedback.textContent=T('3D-kohdistus ei vielä käytettävissä.','3D focus is not available yet.');return {ok:false,reason:'API_MISSING'};}
+  focusCalls++;let r;
+  try{r=api.focusTarget(target);}catch(e){r={ok:false,reason:String(e.message||e)}}
+  lastFocus={target,ok:!!r?.ok,reason:r?.reason||null};
+  if(r?.ok){focusSuccess++;feedback.textContent=T('3D-kamera kohdistettu; voit jatkaa katselua sormella.','3D camera focused; continue exploring by touch.');}
+  else{const reasons={HUOLTOIKKUNA_AVOIN:T('Sulje ensin huoltoikkuna.','Close maintenance first.'),WEBGL_UNAVAILABLE:T('3D-renderöinti ei ole käynnissä.','3D renderer is not running.'),TUNTEMATON_KOHDE:T('Osaa ei löydy nykyisestä mallista.','The part is missing from the current model.'),NAKYMAN_VAIHTO_EPAONNISTUI:T('Laitosnäkymää ei saatu avattua.','Could not open the facility view.')};
+   feedback.textContent=reasons[r?.reason]||T('Kohdistus ei onnistunut.','Could not focus the component.');}
+  update();return r;
+ }
+ function mount(){
+  if(mounted)return true;
+  const panel=$('cp194-floating-inspector-panel');
+  if(!panel||!window.AstralCP217TopGroupSelect?.focusTarget)return false;
+  root=document.createElement('details');root.id='cp241g134-heat-tour';
+  const summary=document.createElement('summary');root.append(summary);
+  const body=document.createElement('div');body.className='cp241g134-body';
+  const note=document.createElement('p');note.className='cp241g134-note';
+  selectLabel=document.createElement('label');selectLabel.className='cp241g134-label';
+  selectLabel.textContent=T('Vaihe','Step')+' ';select=document.createElement('select');select.id='cp241g134-stage';select.setAttribute('aria-label',T('Laitoskierron vaihe','Facility cycle step'));selectLabel.append(select);
+  branch=document.createElement('p');branch.className='cp241g134-branch';
+  desc=document.createElement('p');desc.className='cp241g134-desc';
+  const buttons=document.createElement('div');buttons.className='cp241g134-buttons';
+  prev=document.createElement('button');prev.type='button';next=document.createElement('button');next.type='button';
+  focus=document.createElement('button');focus.type='button';focus.id='cp241g134-focus';
+  overview=document.createElement('button');overview.type='button';overview.id='cp241g134-overview';
+  buttons.append(prev,next,focus,overview);
+  health=document.createElement('p');health.className='cp241g134-state';health.setAttribute('aria-live','polite');
+  feedback=document.createElement('p');feedback.className='cp241g134-feedback';feedback.setAttribute('role','status');
+  body.append(note,selectLabel,branch,desc,buttons,health,feedback);root.append(body);
+  const anchor=$('cp241g133-focus-check');if(anchor&&panel.contains(anchor))anchor.after(root);else panel.append(root);
+  select.addEventListener('change',()=>setStep(Number(select.value)||0));
+  prev.addEventListener('click',()=>setStep(index-1));next.addEventListener('click',()=>setStep(index+1));
+  focus.addEventListener('click',()=>doFocus(steps[index].target));
+  overview.addEventListener('click',()=>doFocus('facility-all'));
+  root.addEventListener('toggle',()=>{if(root.open)update()});
+  document.addEventListener('click',e=>{if(e.target?.closest?.('#langBtn'))queueMicrotask(update)});
+  mounted=true;update();return true;
+ }
+ function start(){if(mount())return;const obs=new MutationObserver(()=>{if(mount())obs.disconnect()});obs.observe(document.body,{childList:true,subtree:true});}
+ window.AstralCP241G134HeatTour=Object.freeze({schema:'ASTRAL_CP241G134_EXISTING_3D_HEAT_CHAIN_V1',
+  getStatus:()=>({mounted,stage:steps[index].id,index,focusCalls,focusSuccess,lastFocus,refreshes,
+    renderer:readOnlyStatus(),newCanvases:0,solverWrites:0,physicsWrites:0,automaticCameraMoves:0,automaticThermalRuns:0}),
+  setStep,refresh:update,focusSelected:()=>doFocus(steps[index].target),stages:()=>steps.map(({id,target,branch})=>({id,target,branch}))});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+
+</script>
+
+<script id="astral-cp241g135-heat-ledger">
+/* CP241G135: read-only 3D heat-path + existing calculated energy results. */
+(()=>{'use strict';
+if(window.AstralCP241G135HeatLedger)return;
+const $=id=>document.getElementById(id);
+const fi=()=>String($('langBtn')?.textContent||'EN').trim()!=='FI';
+const tr=(a,b)=>fi()?a:b;
+const stages=[
+ ['primary','plant-primary',8,'Primääripiiri','Primary circuit','Lämpö kammion seinästä lämmönvaihtimelle.','Heat from chamber wall to the exchanger.'],
+ ['hx','plant-exchanger',8,'Lämmönvaihdin','Heat exchanger','Primääri- ja sekundääripiirit eivät sekoitu.','Primary and secondary circuits remain separate.'],
+ ['steam','plant-steam',9,'Sekundäärinen höyry','Secondary steam','Lämpö siirtyy sekundääripiirissä turbiinille.','Secondary-loop heat is conveyed to the turbine.'],
+ ['turbine','plant-turbine',9,'Turbiini','Turbine','Lämpöenergiasta havainnollista mekaanista työtä.','Heat to schematic mechanical work.'],
+ ['generator','plant-generator',10,'Generaattori','Generator','Akselityön muuntuminen sähköksi.','Shaft work to electricity.'],
+ ['grid','plant-electrical',10,'Sähköhaara','Electrical branch','Sähköteho lähtee generaattorilta, ei lauhduttimesta.','Electric output leaves the generator, not the condenser.'],
+ ['condenser','plant-condenser',11,'Lauhdutin','Condenser','Erillinen lämmönpoisto- ja paluukierto.','Separate thermal rejection and return circuit.'],
+ ['cooling','plant-cooling',11,'Lämmönpoisto','Heat rejection','Jäännöslämmölle tarvitaan erillinen loppunielu.','Residual heat requires an independent sink.'],
+ ['pumps','plant-pumps',11,'Pumput ja paluu','Pumps and return','Paluuvirtaus sulkee havainnollisen kierron.','Return flow completes the schematic loop.']
+];
+const e=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
+const css=e('style');css.textContent='#cp241g135-panel{margin:10px 0;border:1px solid #568da0;border-radius:10px;padding:8px;background:#0b2738;color:#e7f4ff}#cp241g135-panel>summary{padding:9px 2px;font-weight:700;cursor:pointer}#cp241g135-panel .cp135-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#cp241g135-panel select{width:100%;min-height:44px;background:#f7fbff;color:#10212b;border-radius:7px;padding:8px}#cp241g135-panel button{flex:1 1 130px;min-height:42px;background:#164c67;color:#fff;border:1px solid #8ebed4;border-radius:8px;padding:8px}#cp241g135-panel button:focus-visible{outline:3px solid #f2c978}#cp241g135-panel .cp135-info{font-size:12px;line-height:1.5;color:#d4e7ee}#cp241g135-panel .cp135-ledger{font-size:12px;margin-top:6px;border-top:1px solid #486c7b}#cp241g135-panel .cp135-ledger div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #365366;padding:6px 0}#cp241g135-panel .cp135-ledger strong{text-align:right}#cp241g135-panel .cp135-message{min-height:20px;color:#c8ebff}';document.head.append(css);
+let mounted=false,idx=0,root,choice,desc,path,ledger,message,help,focus,prev,next,refresh,readouts=0,focusCalls=0,focusOK=0;
+const safe=(f)=>{try{return f()}catch{return null}};
+const fmt=(n,unit)=>Number.isFinite(n)?n.toLocaleString(fi()?'fi-FI':'en-US',{maximumSignificantDigits:5})+' '+unit:tr('ei laskettua arvoa','not calculated');
+function show(){if(!mounted)return;
+ const st=stages[idx],api=window.AstralPowerFlow3DV0187;
+ const tracks=safe(()=>api.getStoryTracks())||[];
+ const matches=tracks.filter(x=>x.component===st[1]&&x.stages?.includes(st[2]));
+ root.querySelector('summary').textContent=tr('Lämpöreitit ja laskentatulokset','3D heat paths and calculated results');
+ help.textContent=tr('Valinta ei muuta kameraa eikä laskentaa. Kohdistus tehdään vain painikkeella.','Selection does not change the camera or calculations. Focus is manual.');
+ choice.replaceChildren(...stages.map((s,i)=>{const o=e('option');o.value=i;o.textContent=(i+1)+'. '+tr(s[3],s[4]);return o}));choice.value=String(idx);
+ desc.textContent=tr(st[5],st[6]);
+ path.textContent=tr('Alkuperäinen 3D-reitti: ','Existing 3D route: ')+(matches.length?matches.map(x=>x.id).join(', '):tr('ei erillistä reittimerkkiä','no dedicated path marker'))+' · '+tr('Kaikki virtausreittimerkinnät: ','All route markers: ')+tracks.length;
+ prev.textContent=tr('Edellinen','Previous');next.textContent=tr('Seuraava','Next');focus.textContent=tr('Kohdista valittuun 3D-osaan','Focus selected 3D part');refresh.textContent=tr('Päivitä tulokset','Refresh results');
+ const electric=safe(()=>window.AstralCP127UIV0273?.getElectric?.());
+ const vals=electric?.ready?electric.result:null;
+ const hx=safe(()=>window.AstralHX3DV0271?.getSnapshot?.());
+ const lines=[
+  [tr('Lämpösyklille','Heat to cycle'),fmt(vals?.cycleHeatMJ,'MJ')],
+  [tr('Turbiinin mekaaninen työ','Turbine mechanical work'),fmt(vals?.turbineMechanicalWorkMJ,'MJ')],
+  [tr('Bruttosähkö','Gross electricity'),fmt(vals?.grossElectricMJ,'MJ')],
+  [tr('Lämmön hylkäys','Thermal rejection'),fmt(vals?.thermalRejectionMJ,'MJ')],
+  [tr('Muunnoksen tasejäännös','Conversion residual'),fmt(vals?.energyResidualMJ,'MJ')],
+  [tr('HX-skenaario','HX scenario'),hx?.ready?tr('laskettu – ei validoitu','calculated – not validated'):tr('ei laskettu','not calculated')]
+ ];
+ ledger.replaceChildren(...lines.map(([key,value])=>{const row=e('div');row.append(e('span','',key),e('strong','',value));return row}));
+ const caption=e('p','cp135-info',tr('Arvot luetaan olemassa olevista CP127- ja CP125-skenaarioista. Tietojen puuttumista ei täytetä oletuksilla. Yksikään arvo ei ole laitoksen mitattu tai fysikaalisesti validoitu tulos.','Values are read from existing CP127 and CP125 scenarios. Missing results are not estimated. No value is a measured or physically validated plant result.'));
+ const old=root.querySelector('[data-cp135="notice"]');if(old)old.remove();caption.dataset.cp135='notice';ledger.after(caption);readouts++;
+}
+function step(n){idx=(n+stages.length)%stages.length;message.textContent='';show()}
+function mount(){if(mounted)return true;const parent=$('cp194-floating-inspector-panel');if(!parent)return false;
+ root=e('details');root.id='cp241g135-panel';root.append(e('summary'));
+ const box=e('div');help=e('p','cp135-info');
+ choice=e('select');choice.setAttribute('aria-label',tr('Valitse laitoskierron vaihe','Select facility step'));
+ desc=e('p','cp135-info');path=e('p','cp135-info');const controls=e('div','cp135-row');prev=e('button');next=e('button');focus=e('button');refresh=e('button');for(const b of [prev,next,focus,refresh]){b.type='button';controls.append(b)}
+ ledger=e('div','cp135-ledger');message=e('p','cp135-message');message.setAttribute('role','status');box.append(help,choice,desc,path,controls,ledger,message);root.append(box);
+ const tour=$('cp241g134-heat-tour'),inside=tour?.querySelector('.cp241g134-body');
+ if(inside)inside.append(root);else {const after=$('cp241g133-focus-check');if(after&&parent.contains(after))after.after(root);else parent.append(root)};
+ choice.addEventListener('change',()=>step(Number(choice.value)||0));prev.addEventListener('click',()=>step(idx-1));next.addEventListener('click',()=>step(idx+1));refresh.addEventListener('click',show);
+ focus.addEventListener('click',()=>{focusCalls++;const r=safe(()=>window.AstralCP217TopGroupSelect?.focusTarget?.(stages[idx][1]));if(r?.ok)focusOK++;message.textContent=r?.ok?tr('Kohdistettu nykyisellä 3D-kameralla.','Focused with the existing 3D camera.'):tr('Kohdistus ei onnistunut tai huoltotila on avoinna.','Focus unavailable or maintenance is active.');show()});
+ root.addEventListener('toggle',()=>{if(root.open)show()});document.addEventListener('click',ev=>{if(ev.target?.closest?.('#langBtn'))queueMicrotask(show)});
+ mounted=true;show();return true}
+ function start(){if(mount())return;const obs=new MutationObserver(()=>{if(mount())obs.disconnect()});obs.observe(document.body,{childList:true,subtree:true})}
+ window.AstralCP241G135HeatLedger=Object.freeze({schema:'ASTRAL_CP241G135_READ_ONLY_EXISTING_3D_AND_LEDGER_V1',getStatus:()=>({mounted,stage:stages[idx][0],readouts,focusCalls,focusOK,oneCanvas:document.querySelectorAll('#reactor-3d-canvas-v0130').length===1,newCalculators:0,physicsWrites:0,automaticCameraMoves:0}),selectStep:step,refresh:show});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+
+</script>

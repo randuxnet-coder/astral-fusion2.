@@ -2,7 +2,7 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111a2b"><title>Astral · TESTI33 – Pupu ja pako</title>
+<meta name="theme-color" content="#111a2b"><title>Astral · Pupu ja pako</title>
 <style>
 :root{color-scheme:dark;--gold:#f2d69b;--panel:#1a2740;--line:#52617b;--ink:#f6f1e7;--muted:#c5d0df}
 *{box-sizing:border-box}body{margin:0;background:#101827;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
@@ -38,22 +38,22 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid #46536b}
 </style>
 </head>
 <body>
-<header><strong>ASTRAL · OBSERVATORIO · TESTI33</strong><a href="/observatorio/">Takaisin observatorioon</a></header>
+<header><strong>ASTRAL · OBSERVATORIO</strong><a href="/observatorio/">Takaisin observatorioon</a></header>
 <main>
 <section class="game" aria-label="Pupun pelialue">
-<h1>Pupu ja pako · TESTI33</h1>
+<h1>Pupu ja pako</h1>
 <p class="muted">Kerää porkkanoita, väistä vaaroja ja kuljeta suuri porkkana pesään.</p>
 <canvas id="world" width="800" height="520" aria-label="Pupun pelimaailma"></canvas>
 <div class="controls" aria-label="Pupun ohjaus">
 <button data-dir="up" aria-label="Ylös">↑</button><button data-dir="left" aria-label="Vasemmalle">←</button><button data-dir="down" aria-label="Alas">↓</button><button data-dir="right" aria-label="Oikealle">→</button>
 </div>
-<div class="actions"><button id="jump">Hyppy / syöksy</button><button id="tunnel">Kulje kolosta</button><button id="reset">Aloita alusta</button></div>
+<div class="actions"><button id="jump">Hyppy / syöksy</button><button id="tunnel">Kulje aukosta</button><button id="reset">Aloita alusta</button></div>
 </section>
 <aside>
 <section class="panel">
 <h2>Tilanne</h2>
 <div class="stats">
-<div class="stat">Pisteet<b id="score">0</b></div><div class="stat">Elämät<b id="lives">♥ ♥ ♥</b></div>
+<div class="stat">Taso<b id="level">1 · Metsä</b></div><div class="stat">Pisteet<b id="score">0</b></div><div class="stat">Elämät<b id="lives">♥ ♥ ♥</b></div>
 <div class="stat">Hyppyvoima<b id="boost">1</b></div><div class="stat">Pesän porkkanat<b id="stored">0</b></div>
 </div>
 <p id="status" role="status" aria-live="polite">Etsi porkkanoita ja turvallinen reitti pesään.</p>
@@ -61,22 +61,22 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid #46536b}
 </section>
 <section class="panel">
 <h2>AI-opas · testimock</h2>
-<p class="muted">Kutsu opasta itse. Se tarkastelee vain tämän pelin näkyvää tilannetta ja ehdottaa reittimerkkiä. Se ei liikuta pupua eikä muuta pisteitä.</p>
+<p class="muted" id="ai-intro">Kutsu opasta itse. Se tarkastelee vain tämän pelin näkyvää tilannetta ja ehdottaa reittimerkkiä. Ensimmäisen porkkanan noudon jälkeen tämä opastus piilotetaan. Opasta voi silti käyttää painikkeesta.</p>
 <button class="primary" id="ask-ai">Pyydä AI-oppaalta vihje</button>
 <div id="proposal" hidden aria-live="polite"><p id="proposal-text"></p><div class="proposal-actions"><button id="accept">Hyväksy reittimerkki</button><button id="reject">Hylkää</button></div></div>
 <p class="note">Tämä on paikallinen, deterministinen AI-mock. Verkkokutsuja ei tehdä eikä käyttäjätietoja lähetetä. Ulkoinen live-AI ja palvelinpuolen istuntovarmennus eivät ole tässä versiossa käytössä.</p>
 </section>
 <section class="panel">
 <h2>Ohje</h2>
-<p class="muted">Liiku nuolinäppäimillä tai WASD:llä. Kosketa koloa ja valitse “Kulje kolosta”. Hyppy kuluttaa yhden hyppyvoiman ja siirtää kaksi ruutua. Ketut ovat vain maanpinnalla, käärmeet vain tunneleissa.</p>
+<p class="muted">Liiku nuolinäppäimillä tai WASD:llä. Kosketa koloa ja valitse “Kulje kolosta”. Hyppy kuluttaa yhden hyppyvoiman ja siirtää kaksi ruutua. Ketut ovat vain maanpinnalla ja käärmeet tunneleissa. Maanalaisesta sokkelosta pääsee ylöspäin Taivaaseen ja alaspäin Helvettiin.</p>
 </section>
 </aside>
 </main>
-<footer><span>TESTI33 · Pelattava paikallinen testiversio · Tallennus tällä laitteella</span></footer>
+<footer><span>Pupu ja pako · Pelattava paikallinen peli · Tallennus tällä laitteella</span></footer>
 <script type="module">
 import {MAPS,createGame,movePlayer,enterTunnel,deliverLargeCarrot,makeGuideProposal,acceptGuideProposal,serializeGame,restoreGame,tileAt} from "./pupu-engine.mjs";
 const canvas=document.querySelector("#world"),ctx=canvas.getContext("2d");
-const scoreEl=document.querySelector("#score"),livesEl=document.querySelector("#lives"),boostEl=document.querySelector("#boost"),storedEl=document.querySelector("#stored"),statusEl=document.querySelector("#status"),inventoryEl=document.querySelector("#inventory");
+const levelEl=document.querySelector("#level"),scoreEl=document.querySelector("#score"),livesEl=document.querySelector("#lives"),boostEl=document.querySelector("#boost"),storedEl=document.querySelector("#stored"),statusEl=document.querySelector("#status"),inventoryEl=document.querySelector("#inventory");
 const proposalBox=document.querySelector("#proposal"),proposalText=document.querySelector("#proposal-text");
 const SAVE_KEY="astral.chase.local.v1";
 let state=createGame(),pending=null,lastDirection="right";
@@ -84,41 +84,66 @@ try{const raw=localStorage.getItem(SAVE_KEY);const restored=raw&&restoreGame(raw
 const cell=40;
 function save(){try{localStorage.setItem(SAVE_KEY,serializeGame(state));}catch{statusEl.textContent="Paikallinen tallennus ei ole käytettävissä tässä selaimessa.";}}
 function rounded(x){return Math.round(x*100)/100;}
-function carrot(x,y,big=false){ctx.save();ctx.translate(x*cell+20,y*cell+20);ctx.rotate(.25);ctx.fillStyle=big?"#ff8a28":"#f5a623";ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(8,-7);ctx.lineTo(1,11);ctx.closePath();ctx.fill();ctx.strokeStyle="#ffe0a0";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#67b85b";ctx.beginPath();ctx.ellipse(-3,-11,4,8,-.6,0,Math.PI*2);ctx.ellipse(4,-12,4,7,.6,0,Math.PI*2);ctx.fill();ctx.restore();}
+function carrot(x,y,big=false){
+ ctx.save();ctx.translate(x*cell+20,y*cell+20);
+ if(big){
+  // Suuri porkkana on tarkoituksella selvästi eri kokoinen ja muotoinen kuin kerättävät pikkuporkkanat.
+  ctx.shadowColor="#ffd45c";ctx.shadowBlur=15;
+  ctx.fillStyle="#ffd45c";ctx.beginPath();ctx.arc(0,1,18,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.rotate(.18);
+  const g=ctx.createLinearGradient(-12,-13,13,16);g.addColorStop(0,"#fff0a0");g.addColorStop(.45,"#ff9b27");g.addColorStop(1,"#d94c16");
+  ctx.fillStyle=g;ctx.strokeStyle="#fff1b0";ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-12,-13);ctx.quadraticCurveTo(13,-18,13,-5);ctx.lineTo(3,18);ctx.quadraticCurveTo(0,23,-3,17);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#b94716";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-6,-5);ctx.lineTo(5,-3);ctx.moveTo(-3,4);ctx.lineTo(3,5);ctx.stroke();
+  ctx.fillStyle="#398c45";ctx.strokeStyle="#b9ef8b";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(-2,-13);ctx.quadraticCurveTo(-16,-28,-17,-17);ctx.quadraticCurveTo(-10,-12,-2,-10);ctx.moveTo(0,-13);ctx.quadraticCurveTo(-3,-32,7,-27);ctx.quadraticCurveTo(9,-18,2,-10);ctx.moveTo(2,-12);ctx.quadraticCurveTo(17,-26,18,-15);ctx.quadraticCurveTo(10,-10,2,-10);ctx.fill();ctx.stroke();
+ }else{
+  ctx.rotate(.25);ctx.fillStyle="#f5a623";ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(8,-7);ctx.lineTo(1,11);ctx.closePath();ctx.fill();ctx.strokeStyle="#ffe0a0";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#67b85b";ctx.beginPath();ctx.ellipse(-3,-11,4,8,-.6,0,Math.PI*2);ctx.ellipse(4,-12,4,7,.6,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
 function rabbit(x,y){const cx=x*cell+20,cy=y*cell+21;ctx.save();ctx.fillStyle="#f1eee9";ctx.beginPath();ctx.ellipse(cx,cy,12,10,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(cx-6,cy-17,4,12,-.2,0,Math.PI*2);ctx.ellipse(cx+4,cy-17,4,12,.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#d98f9c";ctx.beginPath();ctx.ellipse(cx-6,cy-17,2,8,-.2,0,Math.PI*2);ctx.ellipse(cx+4,cy-17,2,8,.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#25202a";ctx.beginPath();ctx.arc(cx+5,cy-2,1.8,0,Math.PI*2);ctx.fill();ctx.restore();}
 function fox(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.fillStyle="#c86d38";ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+13,y+9);ctx.lineTo(x-13,y+9);ctx.closePath();ctx.fill();ctx.fillStyle="#fff0d6";ctx.beginPath();ctx.arc(x,y+3,4,0,Math.PI*2);ctx.fill();}
 function snake(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.strokeStyle="#83c879";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-11,y+4);ctx.quadraticCurveTo(x,y-9,x+11,y+3);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x+7,y-1,2,0,Math.PI*2);ctx.fill();}
+function bird(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.save();ctx.translate(x,y);ctx.fillStyle="#f5f0df";ctx.beginPath();ctx.moveTo(-14,2);ctx.quadraticCurveTo(-8,-11,0,-2);ctx.quadraticCurveTo(8,-11,14,2);ctx.quadraticCurveTo(5,-3,0,7);ctx.quadraticCurveTo(-6,-3,-14,2);ctx.fill();ctx.strokeStyle="#b6d5ef";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
 function draw(){
  const rows=MAPS[state.scene];ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(state.scene==="sky"){ctx.fillStyle="#8bc8ee";ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<8;i++){const x=(i*137+31)%canvas.width,y=(i*83+24)%canvas.height;ctx.fillStyle="#d9efff99";ctx.beginPath();ctx.ellipse(x,y,48,12,0,0,Math.PI*2);ctx.fill();}}
+ else if(state.scene==="heaven"){ctx.fillStyle="#a9ddff";ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<9;i++){const x=(i*113+27)%canvas.width,y=(i*71+35)%canvas.height;ctx.fillStyle="#fff9";ctx.beginPath();ctx.ellipse(x,y,54,15,0,0,Math.PI*2);ctx.fill();}}
+ else if(state.scene==="hell"){ctx.fillStyle="#29151d";ctx.fillRect(0,0,canvas.width,canvas.height);const glow=ctx.createRadialGradient(400,300,30,400,300,520);glow.addColorStop(0,"#a83b25");glow.addColorStop(1,"#29151d");ctx.fillStyle=glow;ctx.fillRect(0,0,canvas.width,canvas.height);}
  for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){
   const t=rows[y][x],px=x*cell,py=y*cell;
   if(state.scene==="surface"){ctx.fillStyle=(x+y)%2?"#426f49":"#47794e";ctx.fillRect(px,py,cell,cell);
    if(t==="#"){ctx.fillStyle="#244334";ctx.fillRect(px+2,py+2,cell-4,cell-4);ctx.fillStyle="#355e43";ctx.beginPath();ctx.arc(px+20,py+17,13,0,Math.PI*2);ctx.fill();}
    else if(t==="H"){ctx.fillStyle="#171b24";ctx.beginPath();ctx.ellipse(px+20,py+20,15,12,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#c6a978";ctx.lineWidth=3;ctx.stroke();}
-  }else{ctx.fillStyle=(x+y)%2?"#333b4a":"#394353";ctx.fillRect(px,py,cell,cell);
+  }else if(state.scene==="underground"){ctx.fillStyle=(x+y)%2?"#333b4a":"#394353";ctx.fillRect(px,py,cell,cell);
    if(t==="#"){ctx.fillStyle="#171f2d";ctx.fillRect(px+1,py+1,cell-2,cell-2);ctx.strokeStyle="#566174";ctx.strokeRect(px+5,py+5,cell-10,cell-10);}
    if(t==="H"){ctx.fillStyle="#101722";ctx.beginPath();ctx.arc(px+20,py+20,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#c6a978";ctx.lineWidth=3;ctx.stroke();}
-   if(t==="N"){ctx.fillStyle="#c59b63";ctx.beginPath();ctx.ellipse(px+20,py+23,15,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2d69b";ctx.stroke();}
+   if(t==="N"){ctx.fillStyle="#c59b63";ctx.beginPath();ctx.ellipse(px+20,py+23,15,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f2d69b";ctx.stroke();}if(t==="U"||t==="D"){ctx.fillStyle=t==="U"?"#fff0a8":"#ff7043";ctx.beginPath();ctx.arc(px+20,py+20,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#25202a";ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t==="U"?"↑":"↓",px+20,py+20);}
    if(t==="B"&&!state.bigCarrot)carrot(x,y,true);
-  }
+  }else if(state.scene==="sky"){if(t!=="#"){ctx.fillStyle=(x+y)%2?"#d7efff":"#c3e5fb";ctx.beginPath();ctx.roundRect(px+3,py+13,cell-6,cell-17,12);ctx.fill();ctx.fillStyle="#ffffff99";ctx.beginPath();ctx.ellipse(px+19,py+12,13,5,0,0,Math.PI*2);ctx.fill();}if(t==="B"&&!state.bigCarrot)carrot(x,y,true);if(t==="H"){ctx.fillStyle="#fff2b0";ctx.beginPath();ctx.arc(px+20,py+20,13,0,Math.PI*2);ctx.fill();}}
+  else{if(t==="#"){ctx.fillStyle=state.scene==="heaven"?"#6ca4c7":"#3d2029";ctx.fillRect(px+1,py+1,cell-2,cell-2);ctx.strokeStyle=state.scene==="heaven"?"#d9f3ff":"#b95a38";ctx.strokeRect(px+5,py+5,cell-10,cell-10);}else{ctx.fillStyle=state.scene==="heaven"?"#d9f2ff":"#71352b";ctx.fillRect(px+2,py+2,cell-4,cell-4);}if(t==="R"||t==="U"||t==="D"){ctx.fillStyle=t==="D"?"#ff693b":"#fff0a8";ctx.beginPath();ctx.arc(px+20,py+20,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#2a2630";ctx.font="bold 16px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t==="U"?"↑":t==="D"?"↓":"↩",px+20,py+20);}}
  }
  for(const p of state.smallCarrots)if(p.scene===state.scene)carrot(p.x,p.y);
- if(state.scene==="surface")state.foxes.forEach(fox);else state.snakes.forEach(snake);
+ if(state.scene==="surface")state.foxes.forEach(fox);else if(state.scene==="underground")state.snakes.forEach(snake);else if(state.scene==="sky")state.birds.forEach(bird);
  if(state.guideTarget&&state.guideTarget.scene===state.scene){const tx=state.guideTarget.x*cell+20,ty=state.guideTarget.y*cell+20;ctx.save();ctx.strokeStyle="#ffe08a";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(state.x*cell+20,state.y*cell+20);ctx.lineTo(tx,ty);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle="#ffe08a";ctx.beginPath();ctx.arc(tx,ty,13,0,Math.PI*2);ctx.stroke();ctx.restore();}
  rabbit(state.x,state.y);
  if(state.over){ctx.fillStyle="#0a1020cc";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 34px system-ui";ctx.fillText(state.won?"Porkkanat pesässä!":"Peli päättyi",400,245);ctx.font="18px system-ui";ctx.fillText("Aloita uusi yritys painamalla Aloita alusta.",400,280);}
 }
 function render(message){
+ const levelNames={1:"1 · Metsä",2:"2 · Maan alla",3:"3 · Pilvitaso",4:"4 · Taivas",5:"5 · Helvetti"};levelEl.textContent=levelNames[state.level??1];
  scoreEl.textContent=state.score;livesEl.textContent="♥ ".repeat(state.lives).trim()||"0";boostEl.textContent=state.boost;storedEl.textContent=state.stored;
+ document.querySelector("#ai-intro").hidden=state.smallCollected>0||state.bigCarrot||state.stored>0;
+ document.querySelector("#tunnel").hidden=!["H","U","D","R"].includes(tileAt(state.scene,state.x,state.y));
  inventoryEl.textContent=state.bigCarrot?"Suuri porkkana: mukana — vie se pesään":"Suuri porkkana: "+(state.stored?"pesässä":"ei vielä mukana");
  if(message)statusEl.textContent=message;
  draw();save();
 }
 function move(dir,dash=false){if(state.over)return;lastDirection=dir;state=movePlayer(state,dir,{dash});state=deliverLargeCarrot(state);pending=null;proposalBox.hidden=true;
- render(state.won?"Onnistuit! Suuri porkkana on palautettu pesään.":state.lives===0?"Pupu jäi kiinni. Aloita uusi yritys.":state.bigCarrot?"Suuri porkkana löytyi! Palaa pesään.":"Jatka matkaa ja vältä vaaroja.");}
+ render(state.won?"Onnistuit! Taivaan porkkana on palautettu pesään.":state.lives===0?"Pupu jäi kiinni. Aloita uusi yritys.":state.bigCarrot?"Suuri porkkana löytyi! Palaa pesään.":state.scene==="sky"?"Maanalainen taso suoritettu! Kerää taivaan porkkana ja palaa pilvipesään.":"Jatka matkaa ja vältä vaaroja.");}
 document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
 document.querySelector("#jump").addEventListener("click",()=>move(lastDirection,true));
-document.querySelector("#tunnel").addEventListener("click",()=>{const before=state.scene;state=enterTunnel(state);render(before===state.scene?"Etsi ja astu kolon kohdalle ennen siirtymistä.":state.scene==="underground"?"Pääsit maanalaiseen sokkeloon.":"Palasit maanpinnalle.");});
+document.querySelector("#tunnel").addEventListener("click",()=>{const before=state.scene;const marker=tileAt(state.scene,state.x,state.y);state=enterTunnel(state);const messages={heaven:"Nousit Taivaaseen.",hell:"Laskeuduit Helvettiin.",underground:before==="heaven"||before==="hell"?"Palasit haaraovesta maanalaiseen sokkeloon.":"Pääsit maanalaiseen sokkeloon.",surface:"Palasit maanpinnalle."};render(before===state.scene?"Et ole vielä kulkuaukon kohdalla.":messages[state.scene]||"Siirryit uuteen kenttään.");});
 document.querySelector("#reset").addEventListener("click",()=>{state=createGame();pending=null;proposalBox.hidden=true;render("Uusi pakomatka alkaa!");});
 document.querySelector("#ask-ai").addEventListener("click",()=>{pending=makeGuideProposal(state);proposalText.textContent="Paikallinen mock ehdottaa: "+pending.reason+" Reittimerkki kohteeseen ("+(pending.target.x+1)+", "+(pending.target.y+1)+").";proposalBox.hidden=false;});
 document.querySelector("#accept").addEventListener("click",()=>{if(!pending)return;const r=acceptGuideProposal(state,pending);if(r.ok){state=r.state;render("Reittimerkki hyväksytty. Pupu pysyy paikallaan.");}else render("Ehdotus hylättiin: se ei vastannut pelin sallittua toimintoa.");pending=null;proposalBox.hidden=true;});

@@ -207,15 +207,21 @@ function render(parent){
  const applySetting=()=>t.setBrush(original.brush[0],original.brush[1],radius,strength);
  slider(say('Säde','Radius'),.2,2.2,.1,radius,v=>{radius=v;applySetting()});
  slider(say('Voima','Power'),.03,.4,.01,strength,v=>{strength=v;applySetting()});
+ const add=(row,a,b,fn)=>{const el=document.createElement('button');el.type='button';el.textContent=say(a,b);
+  el.style.cssText='min-height:40px;touch-action:manipulation;flex:1 1 120px';el.addEventListener('click',()=>{
+   const ok=fn();report(ok?say('Maisema ladattu maastoon.','Landscape loaded into terrain.'):say('Ei muutosta.','No change.'));
+  });row.append(el);};
+ const library=document.createElement('details');library.open=true;
+ const libraryHeading=document.createElement('summary');libraryHeading.textContent=say('Maisemakirjasto','Landscape library');library.append(libraryHeading);
+ const libraryRow=document.createElement('div');libraryRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;padding:7px 0';
+ add(libraryRow,'☁ Taivas 3D','☁ Heaven 3D',()=>t.applyLandscape('heaven'));
+ add(libraryRow,'🔥 Helvetti 3D','🔥 Hell 3D',()=>t.applyLandscape('hell'));
+ library.append(libraryRow);config.append(library);
  const extra=document.createElement('details');const extraHeading=document.createElement('summary');
  extraHeading.textContent=say('Kumoa ja palautus','Undo and reset');extra.append(extraHeading);
  const row=document.createElement('div');row.style.cssText='display:flex;gap:5px;flex-wrap:wrap;padding:5px 0';
- const add=(a,b,fn)=>{const el=document.createElement('button');el.type='button';el.textContent=say(a,b);
-  el.style.cssText='min-height:38px;touch-action:manipulation';el.addEventListener('click',()=>{
-   const ok=fn();report(ok?say('Maasto päivitetty.','Terrain updated.'):say('Ei muutosta.','No change.'));
-  });row.append(el);};
- add('Kumoa','Undo',()=>t.undo());add('Tee uudelleen','Redo',()=>t.redo());
- add('Palauta maasto','Reset terrain',()=>{
+ add(row,'Kumoa','Undo',()=>t.undo());add(row,'Tee uudelleen','Redo',()=>t.redo());
+ add(row,'Palauta maasto','Reset terrain',()=>{
   if(typeof window.confirm==='function'&&!window.confirm(say('Palautetaanko alkuperäinen maasto?','Reset original terrain?')))return false;
   return t.reset();
  });
@@ -232,4 +238,21 @@ window.AstralTerrainD14C=Object.freeze({
   xyzVertices:t.status().vertices,twoChoices:Object.keys(displayButtons).length}),
  testing:{hit,commit,points:()=>points.slice()}
 });
+/* D16ZZ — direct entry in the main editor toolbar; independent of the hidden animation dock. */
+function installLandscapeLibraryEntry(){
+ const bar=document.getElementById('board-3d-choice');
+ if(!bar||document.getElementById('astral-landscape-library-entry'))return false;
+ const details=document.createElement('details');details.id='astral-landscape-library-entry';
+ details.style.cssText='position:relative;display:inline-block;vertical-align:middle;z-index:92';
+ const summary=document.createElement('summary');summary.textContent=say('🏔 Maisemat','🏔 Landscapes');
+ summary.style.cssText='list-style:none;cursor:pointer;min-height:38px;display:flex;align-items:center;padding:5px 9px;border:1px solid #c6ad7a;border-radius:7px;background:#263d51;color:#fff0d0;font:600 12px system-ui';
+ const panel=document.createElement('div');panel.style.cssText='position:absolute;top:calc(100% + 5px);right:0;min-width:190px;padding:8px;background:#17283a;border:1px solid #c6ad7a;border-radius:9px;box-shadow:0 6px 20px #0009';
+ const heading=document.createElement('strong');heading.textContent=say('Maisemakirjasto · 3D','Landscape library · 3D');heading.style.cssText='display:block;margin:2px 3px 7px;color:#f2d69b;font:600 12px system-ui';panel.append(heading);
+ const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='min-height:16px;margin:5px 3px;color:#c5d0df;font:11px system-ui';
+ const add=(fiText,enText,id)=>{const button=document.createElement('button');button.type='button';button.textContent=say(fiText,enText);button.style.cssText='display:block;width:100%;min-height:40px;margin:5px 0;padding:7px 9px;border:1px solid #8794aa;border-radius:7px;background:#263653;color:#fff;font:600 12px system-ui';button.addEventListener('click',()=>{const ok=t.applyLandscape(id);status.textContent=ok?say('Maisema ladattu.','Landscape loaded.'):say('Maisemaa ei voitu ladata.','Could not load landscape.');});panel.append(button);};
+ add('☁ Taivas · kelluvat saaret','☁ Heaven · floating islands','heaven');
+ add('🔥 Helvetti · laavakuilut','🔥 Hell · lava ravines','hell');
+ panel.append(status);details.append(summary,panel);bar.append(details);return true;
+}
+installLandscapeLibraryEntry();
 })();

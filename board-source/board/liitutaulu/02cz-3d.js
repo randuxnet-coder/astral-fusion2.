@@ -3379,7 +3379,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     orbit:(dx,dy,ratio)=>{
       yaw=Math.max(-1.8,Math.min(1.8,yaw+dx*.012));pitch=Math.max(-1.15,Math.min(1.15,pitch+dy*.009));
       zoom=Math.max(.65,Math.min(2.4,zoom*ratio));schedule();
-    },preview:()=>{buildGeometry();schedule();},remember,changed,attach:b13c7Attach,rotate:n3Rodrigues,en});
+    },preview:()=>{buildGeometry();schedule();},remember,changed,attach:b13c7Attach,rotate:n3Rodrigues,en,insertParts:insertDragonParts});
 },{once:true});
 /* ASTRAL D04/D05a – scene-owned, reversible model poses.
    Loaded inside the EXISTING 02CZ editor closure, not in a second canvas.
@@ -3759,6 +3759,36 @@ window.addEventListener('DOMContentLoaded',()=>{
     }
     selectedObject=actors[actors.length-1].indices[0];
     changed();n3Update();return actors;
+  }
+  function insertDragonParts(parts){
+    if(!active)return {ok:false,errors:['open-3d']};
+    if(!Array.isArray(parts)||parts.length<50||parts.length>200)return {ok:false,errors:['dragon-part-count']};
+    if(strokes.length+parts.length>2048)return {ok:false,errors:['scene-capacity']};
+    if(strokes.some(part=>part.libraryModel==='astral-dragon-d01'))return {ok:false,errors:['dragon-already-on-board']};
+    const valid=parts.every(part=>part&&part.libraryModel==='astral-dragon-d01'&&
+      /^dragon-[a-f0-9-]{36}-.+$/i.test(part.sourceId||'')&&
+      typeof part.sourceCharacterId==='string'&&part.sourceCharacterId.startsWith('astral-dragon-01:')&&
+      Array.isArray(part.points)&&part.points.length>=3&&part.points.every(point=>Array.isArray(point)&&point.length===3&&point.every(Number.isFinite))&&
+      Array.isArray(part.edges)&&part.skin&&((Array.isArray(part.skin.faces)&&part.skin.faces.length>=1)||(Array.isArray(part.renderMesh?.faces)&&part.renderMesh.faces.length>=1)));
+    if(!valid)return {ok:false,errors:['dragon-part-integrity']};
+    stopStroke();restore();remember();
+    const first=strokes.length,previousSelected=selectedObject;
+    try{
+      for(const source of parts){
+        const part=JSON.parse(JSON.stringify(source));
+        part.plane=planeId;
+        strokes.push(part);b13c7Attach(part);
+      }
+      selectedObject=first;
+      changed();n3Update();
+      frameCity(parts.flatMap(part=>part.points));
+      return {ok:true,instance:parts[0].sourceId.slice(0,43),parts:parts.length};
+    }catch(error){
+      strokes.splice(first);
+      selectedObject=previousSelected;
+      try{changed();n3Update();}catch(_){}
+      return {ok:false,errors:['dragon-scene-insert-failed',String(error?.message||error)]};
+    }
   }
   function insertCharacter(parts,label){
     const items=window.AstralCity.geometry(parts,label);
