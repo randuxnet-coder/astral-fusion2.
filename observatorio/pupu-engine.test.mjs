@@ -6,6 +6,8 @@ test("molemmat maailmat ovat suorakulmaisia ja niissä on useita tunneleita",()=
  for(const rows of Object.values(MAPS)){assert.equal(rows.length,13);assert.ok(rows.every(r=>r.length===20));}
  assert.equal([...MAPS.surface.join("")].filter(c=>c==="H").length,2);
  assert.equal([...MAPS.underground.join("")].filter(c=>c==="H").length,2);
+ assert.equal([...MAPS.sky.join("")].filter(c=>c==="H").length,1);
+ assert.equal(MAPS.sky[1][18],"B");
 });
 test("pieni porkkana antaa pisteitä ja hyppyvoimaa",()=>{
  const s=createGame();s.x=2;s.y=1;const n=movePlayer(s,"right");
@@ -30,11 +32,20 @@ test("törmäys tarkistetaan pelaajan liikkeen jälkeen sekä parittomilla että
  const even=createGame();even.turn=1;even.foxes=[{x:4,y:2}];even.snakes=[];
  const evenHit=movePlayer(even,"right");assert.equal(evenHit.lives,2);assert.equal(evenHit.x,2);assert.equal(evenHit.y,2);
 });
-test("suuri porkkana voidaan viedä pesään ja varastoida",()=>{
- const s=createGame();s.scene="underground";s.x=9;s.y=11;
+test("maanalaisen tason porkkana avaa taivastason ja taivaan porkkana päättää pelin",()=>{
+ const s=createGame();s.scene="underground";s.level=2;s.x=9;s.y=11;s.snakes=[];
  const carrying=movePlayer(s,"right");assert.equal(carrying.bigCarrot,true);
  carrying.x=2;carrying.y=1;const atNest=movePlayer(carrying,"left");
- const done=deliverLargeCarrot(atNest);assert.equal(done.stored,1);assert.equal(done.won,true);
+ const sky=deliverLargeCarrot(atNest);assert.equal(sky.stored,1);assert.equal(sky.won,false);
+ assert.equal(sky.scene,"sky");assert.equal(sky.level,3);assert.equal(sky.x,1);assert.equal(sky.y,11);
+ sky.birds=[];sky.x=17;sky.y=1;const skyCarrot=movePlayer(sky,"right");assert.equal(skyCarrot.bigCarrot,true);
+ skyCarrot.x=2;skyCarrot.y=11;const skyNest=movePlayer(skyCarrot,"left");
+ const done=deliverLargeCarrot(skyNest);assert.equal(done.stored,2);assert.equal(done.won,true);assert.equal(done.over,true);
+});
+test("taivastason AI-opas ehdottaa taivaan porkkanaa ja paluupesää",()=>{
+ const s=createGame();s.scene="sky";s.level=3;s.birds=[];
+ const carrot=makeGuideProposal(s);assert.deepEqual(carrot.target,{scene:"sky",x:18,y:1});
+ s.bigCarrot=true;const home=makeGuideProposal(s);assert.deepEqual(home.target,{scene:"sky",x:1,y:11});
 });
 test("AI-mockin hyväksytty reittimerkki ei siirrä pupua eikä muuta pisteitä",()=>{
  const s=createGame();const p=makeGuideProposal(s);const result=acceptGuideProposal(s,p);
@@ -47,6 +58,7 @@ test("virheellinen AI-ehdotus hylätään",()=>{
 });
 test("tallennus palautuu, mutta virheellinen data ei",()=>{
  const s=createGame();const saved=restoreGame(serializeGame(s));assert.equal(saved.scene,"surface");
+ const sky=restoreGame(serializeGame({...s,scene:"sky",level:3,x:1,y:11}));assert.equal(sky.scene,"sky");assert.equal(sky.level,3);
  assert.equal(restoreGame('{"schema":"astral.chase.save.v1","x":999}'),null);
 });
 
@@ -57,5 +69,10 @@ test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  assert.ok(landing.includes("pupu-ja-pako.html"));
  assert.ok(page.includes('from "./pupu-engine.mjs"'));
  assert.ok(page.includes("paikallinen, deterministinen AI-mock"));
+ assert.ok(page.includes("id=\"ai-intro\""));
+ assert.ok(page.includes("document.querySelector(\"#ai-intro\").hidden=state.smallCollected>0"));
+ assert.ok(page.includes("3 · Taivas"));
+ assert.ok(page.includes("function bird(p)"));
+ assert.equal(page.includes("Pupu ja pako · TESTI33"),false);
  assert.equal(/fetch\s*\(/.test(page),false);
 });
