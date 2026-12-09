@@ -181,7 +181,8 @@ function ellipse(center,rx,rz,y,col,rings=28){
 function waterFaces(){
  if(!model.water)return[];
  const liquid=model.palette?.liquid||color.lake;
- const result=ellipse(model.lake,model.lakeSize[0],model.lakeSize[1],-.588,liquid,40);
+ const result=ellipse(model.lake,model.lakeSize[0],model.lakeSize[1],-.588,color.lake,40);
+ result.forEach(face=>{face.c=liquid;});
  // Keep island exposed above lake water by cutting away central lake triangles.
  const filtered=result.filter(f=>{
   const cx=f.v.reduce((a,p)=>a+p[0],0)/3,cz=f.v.reduce((a,p)=>a+p[2],0)/3;
@@ -358,7 +359,7 @@ function d14cPaintPath(pts,operation='raise'){
 }
 
 
-window.AstralTerrainD14B=Object.freeze({version:'D16ZZ',applyLandscape,landscapeLibrary,holeState:d14dHole,sample,polygons,parts,edit,paintPath:d14cPaintPath,
+window.AstralTerrainD14B=Object.freeze({version:'D14d',applyLandscape,landscapeLibrary,holeState:d14dHole,sample,polygons,parts,edit,paintPath:d14cPaintPath,
  setBrush,undo,redo,reset,render,exportData,status:()=>({
   version:'D14b',visible:model.visible,water:model.water,brush:model.brush.slice(),
   lake:model.lake.slice(),riverShift:model.riverShift,vertices:N*N,
