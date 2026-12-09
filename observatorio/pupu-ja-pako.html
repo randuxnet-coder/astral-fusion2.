@@ -131,7 +131,7 @@ function draw(){
  if(state.over){ctx.fillStyle="#0a1020cc";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 34px system-ui";ctx.fillText(state.won?"Porkkanat pesässä!":"Peli päättyi",400,245);ctx.font="18px system-ui";ctx.fillText("Aloita uusi yritys painamalla Aloita alusta.",400,280);}
 }
 function render(message){
- const levelNames={1:"1 · Metsä",2:"2 · Maan alla",3:"3 · Taivas",4:"4 · Taivaan haara",5:"5 · Helvetin haara"};levelEl.textContent=levelNames[state.level??1];
+ const levelNames={1:"1 · Metsä",2:"2 · Maan alla",3:"3 · Pilvitaso",4:"4 · Taivas",5:"5 · Helvetti"};levelEl.textContent=levelNames[state.level??1];
  scoreEl.textContent=state.score;livesEl.textContent="♥ ".repeat(state.lives).trim()||"0";boostEl.textContent=state.boost;storedEl.textContent=state.stored;
  document.querySelector("#ai-intro").hidden=state.smallCollected>0||state.bigCarrot||state.stored>0;
  document.querySelector("#tunnel").hidden=!["H","U","D","R"].includes(tileAt(state.scene,state.x,state.y));
@@ -143,7 +143,7 @@ function move(dir,dash=false){if(state.over)return;lastDirection=dir;state=moveP
  render(state.won?"Onnistuit! Taivaan porkkana on palautettu pesään.":state.lives===0?"Pupu jäi kiinni. Aloita uusi yritys.":state.bigCarrot?"Suuri porkkana löytyi! Palaa pesään.":state.scene==="sky"?"Maanalainen taso suoritettu! Kerää taivaan porkkana ja palaa pilvipesään.":"Jatka matkaa ja vältä vaaroja.");}
 document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
 document.querySelector("#jump").addEventListener("click",()=>move(lastDirection,true));
-document.querySelector("#tunnel").addEventListener("click",()=>{const before=state.scene;const marker=tileAt(state.scene,state.x,state.y);state=enterTunnel(state);const messages={heaven:"Nousit Taivaan sokkeloon.",hell:"Laskeuduit Helvetin sokkeloon.",underground:before==="heaven"||before==="hell"?"Palasit haaraovesta maanalaiseen sokkeloon.":"Pääsit maanalaiseen sokkeloon.",surface:"Palasit maanpinnalle."};render(before===state.scene?"Et ole vielä aukon kohdalla.":messages[state.scene]||"Siirryit uuteen kenttään.");});
+document.querySelector("#tunnel").addEventListener("click",()=>{const before=state.scene;const marker=tileAt(state.scene,state.x,state.y);state=enterTunnel(state);const messages={heaven:"Nousit Taivaaseen.",hell:"Laskeuduit Helvettiin.",underground:before==="heaven"||before==="hell"?"Palasit haaraovesta maanalaiseen sokkeloon.":"Pääsit maanalaiseen sokkeloon.",surface:"Palasit maanpinnalle."};render(before===state.scene?"Et ole vielä kulkuaukon kohdalla.":messages[state.scene]||"Siirryit uuteen kenttään.");});
 document.querySelector("#reset").addEventListener("click",()=>{state=createGame();pending=null;proposalBox.hidden=true;render("Uusi pakomatka alkaa!");});
 document.querySelector("#ask-ai").addEventListener("click",()=>{pending=makeGuideProposal(state);proposalText.textContent="Paikallinen mock ehdottaa: "+pending.reason+" Reittimerkki kohteeseen ("+(pending.target.x+1)+", "+(pending.target.y+1)+").";proposalBox.hidden=false;});
 document.querySelector("#accept").addEventListener("click",()=>{if(!pending)return;const r=acceptGuideProposal(state,pending);if(r.ok){state=r.state;render("Reittimerkki hyväksytty. Pupu pysyy paikallaan.");}else render("Ehdotus hylättiin: se ei vastannut pelin sallittua toimintoa.");pending=null;proposalBox.hidden=true;});
