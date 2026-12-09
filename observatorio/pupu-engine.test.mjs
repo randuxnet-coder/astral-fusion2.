@@ -116,9 +116,9 @@ test("Observatorio avaa pelin ja AI pysyy paikallisena mockina",()=>{
  assert.ok(page.includes("id=\"ai-intro\""));
  assert.ok(page.includes("document.querySelector(\"#ai-intro\").hidden=state.smallCollected>0"));
  assert.ok(page.includes("3 · Taivas"));
- assert.ok(page.includes("4 · Taivaan haara"));
- assert.ok(page.includes("5 · Helvetin haara"));
- assert.ok(page.includes("Nousit Taivaan sokkeloon."));
+ assert.ok(page.includes("4 · Taivas"));
+ assert.ok(page.includes("5 · Helvetti"));
+ assert.ok(page.includes("Nousit Taivaaseen."));
  assert.ok(page.includes("function bird(p)"));
  assert.ok(page.includes('if(big){'));
  assert.ok(page.includes('ctx.shadowColor="#ffd45c"'));
