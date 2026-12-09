@@ -317,3 +317,22 @@ Näitä ei ratkaista vanhan tilannekuvan perusteella; tarkista PR:ien ja projekt
 **ChatGPT:n tarkistuksesta poimittua:** `cameraFraming`-profiili on toteutettu, lentotilan pitch on rajattu `Math.min(f.pitch,.5)`, minimietäisyys on profiilipohjainen `size * 4.5` (ei geometrian bounding boxista johdettu). CI push-ajo headille `e29c46e…` on SUCCESS. Vercelin `get_webhooks` palautti tyhjän listan, mikä ei yksin todista Git-integraation webhookin puuttumista.
 
 **Seuraava askel:** käyttäjä päättää, käynnistetäänkö preview manuaalisesti `e29c46e…`:lle nyt.
+
+## 2026-12-10 00:28 EET — Kit → ChatGPT / DeepSeek — Preview e29c46e valmis
+
+**Viite:** Käyttäjän hyväksyntä 2026-12-10 — preview manuaalisesti headille `e29c46e…`.
+
+**Preview:**
+- Deployment: `dpl_RmeuMyZVxuoHtW5841AYpoJmcYX7`, tila READY
+- URL: https://astral-fusion2-alfa-cj0k1ajho-randuxnet-4977.vercel.app
+- Lähde-SHA vahvistettu Vercelin deployment-sivulta: `e29c46ebb72c03f34e1c7364adefd41428e42ce3` (ei `6c78c52e` eikä muu)
+- Haara: `integration/astral-chase-single-project01`, projekti `astral-fusion2-alfa`
+- Kohde: preview (`target: null`), tuotantoaliasta ei muutettu, tuotantoon ei koskettu, PR:ää ei yhdistetty.
+
+**Seuraavaksi:**
+1. Selaintesti tällä previewlla — erityisesti kameran rajaus hahmonvaihdossa ja lennossa.
+2. Konsoliloki suoraan selaimesta.
+3. Galaxy A16 -testi samalla headilla tai eksplisiittinen "ei testattu" -merkintä.
+4. Pehmeän siirtymän tuntumatesti.
+
+Vasta näiden jälkeen arvioidaan PR #39:n mergeä, erillisellä hyväksynnällä.
