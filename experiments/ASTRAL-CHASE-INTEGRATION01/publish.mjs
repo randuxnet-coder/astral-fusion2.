@@ -32,6 +32,12 @@ publicGame=replaceOnce(publicGame,oldCameraDown,newCameraDown,'free-camera point
 publicGame=replaceOnce(publicGame,oldCameraMove,newCameraMove,'free-camera pointermove');
 publicGame=replaceOnce(publicGame,oldRabbitFallback,newRabbitFallback,'native rabbit mesh source');
 publicGame=replaceOnce(publicGame,oldRabbitSelect,newRabbitSelect,'native rabbit selection fallback');
+const oldRabbitSelectedDraw="else if(selectedCharacter==='rabbit'&&sharedPupuMeshes.length){for(const q of sharedPupuMeshes){const model=root;draw(q,mul(vp,model),model,q.color||[.8,.8,.8,1],{},cutaway);}}";
+const newRabbitSelectedDraw="";
+publicGame=replaceOnce(publicGame,oldRabbitSelectedDraw,newRabbitSelectedDraw,'selected rabbit native geometry renderer');
+assert.ok(!publicGame.includes("selectedCharacter==='rabbit'&&sharedPupuMeshes.length"),'Selected rabbit must use the same authored ellipsoid geometry as the correct non-selected preview');
+assert.ok(publicGame.includes("const playerScale=selectedCharacter==='rabbit'?st.rabbitScale:1"),'Selected rabbit scale control must remain active');
+
 const oldSavedMesh="if(saved.ok){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}";
 const newSavedMesh="if(saved.ok&&saved.packet?.source?.checksum!=='runtime:PUPU-01-07'){packet=saved.packet;sharedPupuSource='Liitutaulun tallennettu mesh-paketti';}";
 const oldRefreshMesh="const saved=sharedPupuRuntime.readPupuRuntimePacket(globalThis.localStorage,sharedPupuContract.validateSharedCharacterPacket);\n  if(!saved.ok)return false;";
