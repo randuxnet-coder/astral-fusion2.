@@ -78,6 +78,8 @@ function sample(x,z){
 const face=(a,b,c,col)=>({v:[a,b,c],c:col});
 function point(x,z,y=sample(x,z)){return[x,y??-.57,z]}
 function colorAt(h,x,z){
+ const palette=model.palette;
+ if(palette){if(h>.42)return palette.high;if(h>.04)return palette.mid;if(h>-.42)return palette.low;return palette.base;}
  if(h>.30)return color.snow;
  if(h>-.06)return color.mountain;
  if(h>-.38)return color.hill;
@@ -123,6 +125,38 @@ function d14dHolePatch(h){
 }
 
 
+const LANDSCAPE_LIBRARY_KEY='astral.terrain.library.d16zz.v1';
+function fantasyPreset(id){
+ const sky=id==='heaven',heights=[];
+ for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){
+  const [x,z]=where(index(ix,iz)),g=(cx,cz,rx,rz)=>Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2)*1.7);
+  let h=sky?-.88:-.78;
+  if(sky)h+=1.02*g(-2.8,-2.4,1.35,1.2)+.88*g(2.6,-1.7,1.45,1.25)+.78*g(-.2,2.7,1.65,1.25)+.42*g(-2.8,-2.4,.62,.55)+.35*g(2.6,-1.7,.7,.6)+.32*g(-.2,2.7,.8,.6);
+  else h+=1.05*g(-2.8,-2.7,1.6,1.3)+.92*g(2.7,-1.4,1.55,1.2)+.84*g(.2,2.8,1.8,1.25)-.40*Math.exp(-Math.pow((x-(.65+.35*Math.sin(z*1.1)))/.32,2))-.24*g(-2.2,1.8,.65,.7);
+  heights.push(+clamp(h,MIN,MAX).toFixed(5));
+ }
+ const palette=sky?{base:[.55,.72,.86],low:[.63,.82,.94],mid:[.82,.91,.98],high:[.96,.98,1],liquid:[.68,.88,1]}:{base:[.20,.12,.15],low:[.34,.16,.13],mid:[.55,.20,.12],high:[.78,.34,.12],liquid:[1,.19,.035]};
+ return{version:1,heights,lake:sky?[0,0]:[.65,0],lakeSize:sky?[.75,.55]:[.48,1.9],island:sky?[0,0]:[.65,0],riverShift:sky?0:-.1,brush:[0,0],radius:.72,strength:.16,visible:true,water:true,marker:false,palette,landscapeId:id};
+}
+function landscapeLibrary(){
+ try{const x=JSON.parse(localStorage.getItem(LANDSCAPE_LIBRARY_KEY)||'null');if(x?.schema==='astral.terrain.library.v1'&&x.items?.length===2)return x;}catch(_){}
+ const x={schema:'astral.terrain.library.v1',items:[{id:'heaven',name:'Taivas · kelluvat saaret',geometry:'XYZ-heightmesh',model:fantasyPreset('heaven')},{id:'hell',name:'Helvetti · laavakuilut',geometry:'XYZ-heightmesh',model:fantasyPreset('hell')}]};
+ try{localStorage.setItem(LANDSCAPE_LIBRARY_KEY,JSON.stringify(x));}catch(_){} return x;
+}
+function applyLandscape(id){
+ const item=landscapeLibrary().items.find(x=>x.id===id);if(!item||!validModel(item.model))return false;
+ const next=JSON.parse(JSON.stringify(item.model));lastChange='landscape-'+id;return setModel(next,true);
+}
+function ellipsoidFaces(cx,cy,cz,rx,ry,rz,col){
+ const out=[],rings=7,sectors=16;
+ for(let r=0;r<rings;r++)for(let q=0;q<sectors;q++){
+  const a=Math.PI*(-.5+r/rings),b=Math.PI*(-.5+(r+1)/rings),u=2*Math.PI*q/sectors,v=2*Math.PI*(q+1)/sectors;
+  const pt=(lat,lon)=>[cx+rx*Math.cos(lat)*Math.cos(lon),cy+ry*Math.sin(lat),cz+rz*Math.cos(lat)*Math.sin(lon)];
+  const p1=pt(a,u),p2=pt(b,u),p3=pt(a,v),p4=pt(b,v);
+  out.push(face(p1,p2,p3,col),face(p3,p2,p4,col));
+ }
+ return out;
+}
 function land(hole=null){
  const out=[];
  for(let iz=0;iz<N-1;iz++)for(let ix=0;ix<N-1;ix++){
@@ -132,6 +166,7 @@ function land(hole=null){
   out.push(face(a,b,c,landColor),face(b,d,c,landColor));
  }
  if(hole&&!window.AstralArchitectD14N?.section?.())out.push(...d14dHolePatch(hole));
+ if(model.landscapeId==='heaven'){const rock=model.palette.low;out.push(...ellipsoidFaces(-2.8,-.25,-2.4,.78,.38,.72,rock),...ellipsoidFaces(2.6,-.28,-1.7,.82,.34,.68,rock),...ellipsoidFaces(-.2,-.30,2.7,.92,.36,.72,rock));}
  return out;
 }
 function ellipse(center,rx,rz,y,col,rings=28){
@@ -145,7 +180,8 @@ function ellipse(center,rx,rz,y,col,rings=28){
 }
 function waterFaces(){
  if(!model.water)return[];
- const result=ellipse(model.lake,model.lakeSize[0],model.lakeSize[1],-.588,color.lake,40);
+ const liquid=model.palette?.liquid||color.lake;
+ const result=ellipse(model.lake,model.lakeSize[0],model.lakeSize[1],-.588,liquid,40);
  // Keep island exposed above lake water by cutting away central lake triangles.
  const filtered=result.filter(f=>{
   const cx=f.v.reduce((a,p)=>a+p[0],0)/3,cz=f.v.reduce((a,p)=>a+p[2],0)/3;
@@ -156,7 +192,7 @@ function waterFaces(){
   const z=-4.9+i*9.8/ribbons,z1=-4.9+(i+1)*9.8/ribbons;
   const x=riverLine(z,shift),x1=riverLine(z1,shift),y=-.585;
   const a=[x-width,y,z],b=[x+width,y,z],c=[x1-width,y,z1],d=[x1+width,y,z1];
-  filtered.push(face(a,b,c,color.river),face(b,d,c,color.river));
+  filtered.push(face(a,b,c,liquid),face(b,d,c,liquid));
  }
  return filtered;
 }
@@ -294,6 +330,7 @@ function render(parent){
  d.append(bar,info);parent.append(d);return d;
 }
 load();
+landscapeLibrary();
 /* D14c: one reversible XYZ height-edit per entire gesture, not a 2D image or extra scene. */
 function d14cPaintPath(pts,operation='raise'){
  if(!Array.isArray(pts)||!pts.length||pts.length>512||
@@ -321,7 +358,7 @@ function d14cPaintPath(pts,operation='raise'){
 }
 
 
-window.AstralTerrainD14B=Object.freeze({version:'D14d',holeState:d14dHole,sample,polygons,parts,edit,paintPath:d14cPaintPath,
+window.AstralTerrainD14B=Object.freeze({version:'D16ZZ',applyLandscape,landscapeLibrary,holeState:d14dHole,sample,polygons,parts,edit,paintPath:d14cPaintPath,
  setBrush,undo,redo,reset,render,exportData,status:()=>({
   version:'D14b',visible:model.visible,water:model.water,brush:model.brush.slice(),
   lake:model.lake.slice(),riverShift:model.riverShift,vertices:N*N,
