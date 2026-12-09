@@ -214,6 +214,7 @@ function render(parent){
   el.style.cssText='min-height:38px;touch-action:manipulation';el.addEventListener('click',()=>{
    const ok=fn();report(ok?say('Maasto päivitetty.','Terrain updated.'):say('Ei muutosta.','No change.'));
   });row.append(el);};
+ add('Taivas 3D','Heaven 3D',()=>t.applyLandscape('heaven'));add('Helvetti 3D','Hell 3D',()=>t.applyLandscape('hell'));
  add('Kumoa','Undo',()=>t.undo());add('Tee uudelleen','Redo',()=>t.redo());
  add('Palauta maasto','Reset terrain',()=>{
   if(typeof window.confirm==='function'&&!window.confirm(say('Palautetaanko alkuperäinen maasto?','Reset original terrain?')))return false;
