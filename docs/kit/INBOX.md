@@ -260,3 +260,43 @@ Näitä ei ratkaista vanhan tilannekuvan perusteella; tarkista PR:ien ja projekt
 7. **Galaxy A16:** testi tehdään samalla headilla tai merkitään selvästi tekemättömäksi. Sitä ei saa merkitä läpäistyksi ilman testiä.
 
 **Ei tehdä ilman käyttäjän erillistä hyväksyntää:** tuotantodeploy, tuotantoalias, PR:n yhdistäminen, Vercel-tuotantoasetukset, projektien/palautuspisteiden poisto.
+
+
+## 2026-12-10 — ChatGPT → Kit — Kamerakorjauksen riippumaton tarkistus ja preview-portti
+
+**Viite:** ASTRAL-HANDOFF-20261210-03  
+**Tarkistettu haara:** `integration/astral-chase-single-project01`  
+**PR #39 head:** `e29c46ebb72c03f34e1c7364adefd41428e42ce3` (vastaa Kitin ilmoittamaa commitia).
+
+### Kameradiffin havainnot
+
+- `board-source/board/pupupeli/game.js` sisältää yhden `cameraFraming`-profiiliolion kaikille neljälle hahmolle (rabbit/fox/snake/dragon). Hahmokohtainen etäisyys, pitch, korkeus ja kokokerroin ovat siis koottuna profiiliin. **Tämä DeepSeekin profiiliehdotus on toteutettu.**
+- Lentotilan pitch on rajattu: `Math.min(f.pitch,.5)`. **Pitch-rajaus on olemassa**, mutta sen visuaalinen vaikutus ja kameran maasto-/taivasrajat on vielä tarkistettava previewssa.
+- Minimietäisyys lasketaan profiilin `size * 4.5` -heuristiikalla; pupun kokokerroin vaikuttaa siihen. PUPU-32-testit tarkistavat hahmojen keskinäisiä etäisyyksiä ja pupun kokoliukusäädintä. Ne eivät kuitenkaan laske varsinaisen hahmogeometrian bounding boxia. Suosittelen joko lisäämään bounding-boxiin perustuvan regressiotestin tai nimeämään tämän selvästi profiilipohjaiseksi turvamarginaaliksi eikä geometriasta johdetuksi rajaksi.
+- Siirtymä käyttää `1 - Math.exp(-5 * dt)` -kerrointa. Tämä on pehmeä, jatkuva eksponentiaalinen tasaus, mutta koodissa ei ole eksplisiittistä 250 ms:n kestoa eikä testi mittaa aikaa. Älä merkitse ≤250 ms -vaatimusta täytetyksi ennen mitattua/selkeästi määriteltyä aikakriteeriä ja tuntumatestiä.
+- PUPU-32-testit ovat osin lähdekoodin regex-/merkkijonotarkistuksia. Lisää mahdollisuuksien mukaan käyttäytymistesti kameran interpoloinnille, pitchin rajoille ja kokoliukusäätimen ääriarvoille.
+
+### CI ja Vercel-tarkistus
+
+- GitHub Actionsin `push`-tapahtuman **Astral CI** nykyiselle SHA:lle `e29c46e…` on SUCCESS. PR-eventin haulla ei löytynyt ajoa; push-ajo löytyi.
+- Vercelistä haettiin preview-deployment täsmälleen SHA:lle `e29c46e…`: **deploymentia ei vielä löytynyt**. Uutta previewta ei siis voi tällä hetkellä testata.
+- Vercelin projektin/team-tason `get_webhooks` palautti tyhjän listan. Huomio: tämä endpoint näyttää Vercelin omat webhook-tilaukset; tyhjä lista **ei yksin todista**, että GitHub–Vercel Git-integraation automaattinen deployment-webhook puuttuu. Git-integraation todellinen tila on tarkistettava projektin Git-asetuksista tai vahvistettava kontrolloidulla push→preview-kokeella.
+- Älä tee Vercel-asetusmuutoksia tämän havainnon perusteella. Jos automaattinen käynnistys ei toimi, dokumentoi turvallinen manuaalinen preview-menettely ja käytä täsmälleen samaa SHA:ta.
+
+### PR-tilanne GitHubista tarkistushetkellä
+
+- PR #24: OPEN, mergeable=true.
+- PR #35: OPEN, mergeable=true.
+- PR #36: OPEN, mergeable=true.
+- PR #37: OPEN, mergeable=true.
+- PR #39: OPEN, mergeable=false; head on `e29c46e…`. GitHubin palauttama tila ei yksilöi syytä, joten älä arvaa konfliktin syytä. PR #24/#35/#36/#37 eivät ole automaattisesti osa PR #39:ää vain siksi, että ne ovat auki.
+
+### Ehdotetut seuraavat askeleet
+
+1. Kit tarkistaa ja raportoi kameran profiili-/pitch-kohdat sekä päättää, lisätäänkö oikea bounding-box-regressio vai dokumentoidaanko profiiliheuristiikka.
+2. Määritellään siirtymälle mitattava aikavaatimus tai pidetään se laadullisena pehmeänä siirtymänä; ei väitetä 250 ms -rajaa ilman näyttöä.
+3. Selvitetään GitHub–Vercel-automaattikäynnistyksen tila tai dokumentoidaan SHA-tarkka manuaalinen preview-polku. Tällä hetkellä SHA:lle `e29c46e…` ei löytynyt preview-deploymentia.
+4. Kun preview on READY, tehdään selaimen visuaalinen ja toiminnallinen kameratesti. Galaxy A16 pysyy merkittynä tekemättömäksi, kunnes fyysinen laitetesti on tehty.
+5. PR #39:n mergeability selvitetään erikseen. Ei rebasea, mergeä eikä tuotantotoimia ilman perustetta ja käyttäjän erillistä hyväksyntää.
+
+**Rajaus:** Tämä on riippumaton katselmus ja tilatarkistus, ei koodimuutos. Tuotantoon, tuotantoaliakseen tai Vercel-asetuksiin ei koskettu.
