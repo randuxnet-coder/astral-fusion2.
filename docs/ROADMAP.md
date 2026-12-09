@@ -298,3 +298,16 @@ Tämä osio on uusin tilannekuva ja syrjäyttää aiemmat vanhentuneet julkaisu-
 - Jos muutos aidosti koskee yhteistä infrastruktuuria (aloitussivu, yhteinen navigaatio, julkaisuputki, jaetut saavutettavuus- tai turvallisuusvaatimukset), toteuta se molempien pelien osalta ja lisää regressiotestit kummankin pelin reiteille.
 - Jokaisessa tiekarttamerkinnässä ilmoitetaan selvästi kohde: **Yhteinen**, **Pupu ja pako** tai **Astral Chase**. Yhden pelin PASS ei ole toisen pelin PASS.
 - Peli- ja laitetestit raportoidaan erikseen: build/HTTP, selainkäyttö, kosketusohjaus ja fyysisen laitteen hyväksyntä eivät ole sama asia.
+
+
+## 7. Pupu ja pako — AI-opastuksen korjaus ja lisätasot — 9.12.2026
+Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei tehdä tässä muutoksia.
+
+- **AI-opastuksen korjaus lähdekoodissa:** #ai-intro piilotetaan ensimmäisen pienen porkkanan noudon jälkeen. Se piilotetaan myös silloin, kun suuri porkkana on jo mukana tai porkkanoita on toimitettu pesään. AI-vihjepainike jää näkyviin ja sitä voi käyttää myöhemmillä tasoilla. Tallennetussa pelissä jo kerätty porkkana pitää opastuksen piilotettuna myös uudelleenlatauksen jälkeen.
+- **Taso 1 — Metsä:** nykyinen pintataso säilyy aloitustasona. Ketut ja pienet porkkanat säilyvät.
+- **Taso 2 — Maanalainen sokkelo:** nykyinen tunnelimaailma on nostettu selkeäksi toiseksi tasoksi. Käärmeet, suuri porkkana ja pesään palautus säilyvät. Kun suuri porkkana toimitetaan pesään, peli siirtyy tasolle 3.
+- **Taso 3 — Taivas:** lisätty uusi pilvitasanteisiin perustuva maailma, taivaan suuri porkkana ja linnut vaaratekijöiksi. Porkkana kerätään taivaan oikeasta yläkulmasta ja kuljetetaan takaisin pilvipesään. Pelin voitto tapahtuu tämän tehtävän jälkeen.
+- Pelin tilanne näyttää tason nimen (Metsä / Maan alla / Taivas). Tallennus ja vanhat v1-tallennukset säilyvät yhteensopivina; aiemmin tallennettu pinta-/maanalainen peli jatkaa oikealla tasolla.
+- Pelikohtaiset testit kattavat karttojen mitat, siirtymän tasolta 2 tasolle 3, taivaan porkkanan keruun ja palautuksen, AI-vihjeen kohteet sekä taivastason tallennuksen palautuksen.
+- **Toteutuksen tila:** lähdekoodimuutokset ovat haarassa feature/pupu-ja-pako-levels01; ne eivät ole vielä tuotannossa. GitHub Actions / Vercel Preview ja selaimen visuaalinen pelitestaus odottavat.
+- **Avoimet hyväksyntäportit:** kaikki observatorio/pupu-engine.test.mjs-testit ja koko build; previewn pelattava selain-QA (kolme tasoa, siirtymät, AI-opastuksen katoaminen ja tallennus); sen jälkeen erillinen fyysinen puhelintesti. Pupu ja pako -pelin ohjausongelmat on edelleen rajattu myöhempään erilliseen työvaiheeseen.
