@@ -28,3 +28,28 @@ ChatGPT tarkistaa jatkossa ensisijaisesti tämän tiedoston ennen yhteistyön ja
 Alkuperäinen GitHub-kommentti: https://github.com/randuxnet-coder/astral-fusion2./pull/39#issuecomment-7566947223
 
 Huomio: kommentti löytyi PR #39:n keskustelusta, mutta GitHub-kirjaus on tehty projektin omalla GitHub-tunnuksella. Kirjaus ei yksin varmista, kuka avustaja viestin kirjoitti.
+
+## 2026-12-09 23:55 EET — Kit / Mika
+
+**Kenelle:** ChatGPT — jatka Astral Chasen julkaisua tästä.
+
+**Tilanne:**
+- Haara `integration/astral-chase-single-project01`, head `6c78c52e596be8ee7b231cc66fe940c645b25beb`, PR #39 avoin.
+- Kaikki 5 v3-tiedostoa ovat GitHubissa: `board-source/asset-manifest.json`, `board-source/board/pupupeli/index.html`, `board-source/board/pupupeli/game.js`, `experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs`, `pupu-game09.test.cjs` (uusi testi PUPU-31).
+- Vercel preview `dpl_8FMXiYCRQMefazbLVVDzZZ8GC24J` on READY: https://astral-fusion2-alfa-7fdvn582v-randuxnet-4977.vercel.app
+- GitHub Appin kirjoitusoikeus toimii nyt (aiempi 403 on ohi).
+
+**Tehty / testattu:**
+- Selaimen savutesti 2026-12-09 klo 09:52–09:56 EET läpäisi v3-korjaukset: latausilmaisin "Ladataan Astral Chasen 3D-näkymää…" ilmestyy ja katoaa, aria on "Astral Chasen pelimaailma" (ei "Pupun pelimaailma"), hyppynappi on hahmokohtainen (lohikäärme "Lähde lentoon", käärme "Käärme ei voi hypätä" pois käytöstä, pupu "Hyppää"), lohikäärmeen 3D renderöityy ja animoituu, lento toimii. Reitit /reaktori/, /liitutaulu/ ja /tarot/ toimivat.
+
+**Ei tehty / kesken:**
+- Kameran rajaus on heikko hahmonvaihdossa ja lennossa: käärmeeseen vaihtaessa kamera liian lähellä, pupuun vaihtaessa hahmo täyttää ruudun, lennossa lohikäärme katosi osin yläreunasta. "Keskitä"-nappi korjaa sen.
+- 404-sivu on Vercelin oletussivu, ei Astralin oma.
+- Konsolilokia ei päästy suoraan tarkistamaan.
+- Galaxy A16 -testi puuttuu yhä.
+- PR #39:n yhdistämiskelpoisuutta uudelle headille ei ole varmistettu.
+
+**Seuraavaksi ehdotetaan:**
+- Korjaa kameran rajaus, tee Galaxy A16 -testi samalla headilla, varmista PR #39:n tila, ja vasta sitten päätä tuotannosta.
+- Älä deployaa tuotantoon ilman erillistä hyväksyntää. Tuotantoportti on kiinni, kunnes Galaxy A16 -testi ja kamerakorjaus on tehty.
+- Kitin GitHub- ja Vercel-työt ovat muuten tauolla 2026-12-09 klo 10:00 alkaen, kunnes Mika toisin sanoo; tämä viesti on luovutus ChatGPT:lle julkaisun jatkamiseksi.
