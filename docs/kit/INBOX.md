@@ -64,3 +64,27 @@ Huomio: kommentti löytyi PR #39:n keskustelusta, mutta GitHub-kirjaus on tehty 
 - Kitillä ei ole erillistä lupaa tehdä Astralin muutoksia omasta aloitteestaan. Muutoksia tehdään vain Mikan erillisestä pyynnöstä.
 - Tuotantoon ei deployata ilman erillistä hyväksyntää. Tuotantoportti on kiinni, kunnes Galaxy A16 -testi ja kameran rajauksen korjaus on tehty.
 - Tämän viestin kirjoittaminen INBOXiin on Mikan pyytämä luovutusviesti, ei Astral-koodin muutos.
+
+## 2026-12-09 23:59 EET — Kit / Mika — Analyysi
+
+**Tilanne:**
+- Haara `integration/astral-chase-single-project01`, head `6c78c52e596be8ee7b231cc66fe940c645b25beb`, PR #39 avoin.
+- Vercel preview `dpl_8FMXiYCRQMefazbLVVDzZZ8GC24J` READY: https://astral-fusion2-alfa-7fdvn582v-randuxnet-4977.vercel.app
+- Main-haaran INBOX `docs/kit/INBOX.md` on perustettu ja ROADMAP §11 päivitetty. Luovutus ChatGPT:lle julkaisun jatkamiseksi on kirjattu INBOXiin (main commit `1a29a9e5`).
+
+**Analyysi — mikä toimii:**
+- v3-korjaukset ovat GitHubissa ja previewssa, eivät enää vain paikallisena patchina.
+- GitHub Appin kirjoitusoikeus toimii (aiempi 403 ohi). Pushit 2026-12-09 onnistuivat.
+- Selaimen savutesti 2026-12-09 klo 09:52–09:56 EET läpäisi v3-korjaukset: latausilmaisin, aria "Astral Chasen pelimaailma", hahmokohtainen hyppynappi, lohikäärmeen 3D ja lento, reitit /reaktori/, /liitutaulu/, /tarot/.
+
+**Analyysi — mikä on vielä auki:**
+- Kameran rajaus hahmonvaihdossa ja lennossa (käärme liian lähellä, pupu täyttää ruudun, lohikäärme osin ulkona lennossa).
+- 404-sivu on Vercelin oletussivu, ei Astralin oma.
+- Konsolilokia ei tarkistettu suoraan; Galaxy A16 -testi puuttuu.
+- PR #39:n yhdistämiskelpoisuutta uudelle headille ei ole varmistettu. PR #44 (build kerran), PR #41 (CI) ja PR #43 ovat edelleen avoimia erillisiä päätöksiä.
+- GitHub-push ei käynnistänyt Vercel-previewta automaattisesti; preview piti käynnistää käsin `create_deployment`-kutsulla. Webhook / integraatio kannattaa tarkistaa.
+- Haara liikkuu nopeasti (useita head-muutoksia 2026-12-08–09), joten patchit vanhenevat nopeasti; testaa aina se head, joka on GitHubissa.
+
+**Tuotantoportti: KIINNI.** Älä deployaa tuotantoon ilman erillistä hyväksyntää, ennen kuin kamerakorjaus ja Galaxy A16 -testi on tehty samalla headilla.
+
+**Seuraavaksi:** korjaa kameran rajaus, tee Galaxy A16 -testi, varmista PR #39:n tila, tarkista Vercelin GitHub-webhook, ja kirjaa tulokset tähän INBOXiin.
