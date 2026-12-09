@@ -46,12 +46,12 @@ export function createScene3D(canvas){
     const l=levels[state.level];if(!l)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
     gl.viewport(0,0,canvas.width,canvas.height);
-    const clear=state.level==="surface"?[.52,.76,.83,1]:state.level==="sky"?[.29,.57,.79,1]:[.12,.13,.15,1];gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const clear=state.level==="surface"?[.52,.76,.83,1]:state.level==="sky"||state.level==="taivas"?[.29,.57,.79,1]:state.level==="helvetti"?[.22,.055,.07,1]:[.12,.13,.15,1];gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const cp=Math.cos(pitch),eye=[Math.sin(yaw)*distance*cp,Math.sin(pitch)*distance,Math.cos(yaw)*distance*cp],vp=multiply(perspective(Math.PI/4,canvas.width/canvas.height,.1,100),lookAt(eye,[0,0,0],[0,1,0]));gl.uniformMatrix4fv(vpLoc,false,vp);
-    const floor=state.level==="surface"?colors.grass:state.level==="sky"?colors.cloud:colors.soil;
+    const floor=state.level==="surface"?colors.grass:state.level==="sky"||state.level==="taivas"?colors.cloud:state.level==="helvetti"?[.34,.12,.08,1]:colors.soil;
     draw("cube",0,-.28,0,l.width/2,.25,l.height/2,floor);
-    for(let y=0;y<l.height;y++)for(let x=0;x<l.width;x++){const p=[x-(l.width-1)/2,-.015,y-(l.height-1)/2];draw("cube",p[0],p[1],p[2],.485,.025,.485,state.level==="sky"?[.77,.88,.92,1]:state.level==="surface"?[.32,.54,.29,1]:[.31,.27,.23,1])}
-    for(const p of l.walls){const q=point(p,l);draw("cube",q[0],.55,q[1],.48,.78,.48,state.kind==="underground"?colors.rock:state.kind==="sky"?[.72,.83,.88,1]:colors.wall)}
+    for(let y=0;y<l.height;y++)for(let x=0;x<l.width;x++){const p=[x-(l.width-1)/2,-.015,y-(l.height-1)/2];draw("cube",p[0],p[1],p[2],.485,.025,.485,state.level==="sky"||state.level==="taivas"?[.77,.88,.92,1]:state.level==="helvetti"?[.48,.18,.1,1]:state.level==="surface"?[.32,.54,.29,1]:[.31,.27,.23,1])}
+    for(const p of l.walls){const q=point(p,l);draw("cube",q[0],.55,q[1],.48,.78,.48,state.kind==="underground"?(state.level==="helvetti"?[.43,.16,.13,1]:colors.rock):state.kind==="sky"?[.72,.83,.88,1]:colors.wall)}
     for(const e of l.exits){const q=point(e.at,l);draw("cube",q[0],.13,q[1],.34,.13,.34,colors.portal)}
     for(const p of state.collectibles[state.level]||[]){const q=point(p,l);draw("cone",q[0],.32,q[1],.24,.42,.24,colors.carrot);draw("sphere",q[0]-.12,.78,q[1],.12,.22,.12,colors.leaf);draw("sphere",q[0]+.12,.76,q[1],.12,.2,.12,colors.leaf)}
     for(const p of l.hazards){const q=point(p,l);for(let i=0;i<3;i++)draw("sphere",q[0]+(i-1)*.19,.18+Math.sin(i*1.6)*.06,q[1]+(i%2)*.08,.22,.16,.18,colors.snake);draw("sphere",q[0]+.27,.2,q[1],.16,.14,.15,colors.snake)}
