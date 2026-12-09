@@ -184,4 +184,4 @@ if(qaOnly){
  homeCard=true;pupuCardAdded=true;
 }
 assert.ok(fs.existsSync('dist/astral-chase/index.html'));
-console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:5,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,testi33Card,testi33EngineSyntax:true,testi33LocalOnly:true,qaOnly,deployment:false}));
+console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:5,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,pupuCardAdded,testi33EngineSyntax:true,testi33LocalOnly:true,qaOnly,deployment:false}));
