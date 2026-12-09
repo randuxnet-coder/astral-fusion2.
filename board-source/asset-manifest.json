@@ -575,13 +575,13 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "6e589ad824159b45e775091e227c4c20945d6d8e",
-    "size": 70417
+    "sha": "d4db1db58e90b4f5bb1c7b2971fac1b4219156c6",
+    "size": 70535
   },
   {
     "file": "pupupeli/index.html",
-    "sha": "9cc3ec6bf3a3db19254a27221f00db6e9e3cd5d1",
-    "size": 10000
+    "sha": "e4d99a6e9e9364b59ba03927f0855a1a4a90a3e6",
+    "size": 10356
   },
   {
     "file": "qa-audit.html",
