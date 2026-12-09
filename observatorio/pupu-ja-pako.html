@@ -84,7 +84,25 @@ try{const raw=localStorage.getItem(SAVE_KEY);const restored=raw&&restoreGame(raw
 const cell=40;
 function save(){try{localStorage.setItem(SAVE_KEY,serializeGame(state));}catch{statusEl.textContent="Paikallinen tallennus ei ole käytettävissä tässä selaimessa.";}}
 function rounded(x){return Math.round(x*100)/100;}
-function carrot(x,y,big=false){ctx.save();ctx.translate(x*cell+20,y*cell+20);ctx.rotate(.25);ctx.fillStyle=big?"#ff8a28":"#f5a623";ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(8,-7);ctx.lineTo(1,11);ctx.closePath();ctx.fill();ctx.strokeStyle="#ffe0a0";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#67b85b";ctx.beginPath();ctx.ellipse(-3,-11,4,8,-.6,0,Math.PI*2);ctx.ellipse(4,-12,4,7,.6,0,Math.PI*2);ctx.fill();ctx.restore();}
+function carrot(x,y,big=false){
+ ctx.save();ctx.translate(x*cell+20,y*cell+20);
+ if(big){
+  // Suuri porkkana on tarkoituksella selvästi eri kokoinen ja muotoinen kuin kerättävät pikkuporkkanat.
+  ctx.shadowColor="#ffd45c";ctx.shadowBlur=15;
+  ctx.fillStyle="#ffd45c";ctx.beginPath();ctx.arc(0,1,18,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.rotate(.18);
+  const g=ctx.createLinearGradient(-12,-13,13,16);g.addColorStop(0,"#fff0a0");g.addColorStop(.45,"#ff9b27");g.addColorStop(1,"#d94c16");
+  ctx.fillStyle=g;ctx.strokeStyle="#fff1b0";ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-12,-13);ctx.quadraticCurveTo(13,-18,13,-5);ctx.lineTo(3,18);ctx.quadraticCurveTo(0,23,-3,17);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#b94716";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-6,-5);ctx.lineTo(5,-3);ctx.moveTo(-3,4);ctx.lineTo(3,5);ctx.stroke();
+  ctx.fillStyle="#398c45";ctx.strokeStyle="#b9ef8b";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(-2,-13);ctx.quadraticCurveTo(-16,-28,-17,-17);ctx.quadraticCurveTo(-10,-12,-2,-10);ctx.moveTo(0,-13);ctx.quadraticCurveTo(-3,-32,7,-27);ctx.quadraticCurveTo(9,-18,2,-10);ctx.moveTo(2,-12);ctx.quadraticCurveTo(17,-26,18,-15);ctx.quadraticCurveTo(10,-10,2,-10);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#fff8d8";ctx.font="bold 9px system-ui";ctx.textAlign="center";ctx.fillText("SUURI",0,31);
+ }else{
+  ctx.rotate(.25);ctx.fillStyle="#f5a623";ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(8,-7);ctx.lineTo(1,11);ctx.closePath();ctx.fill();ctx.strokeStyle="#ffe0a0";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#67b85b";ctx.beginPath();ctx.ellipse(-3,-11,4,8,-.6,0,Math.PI*2);ctx.ellipse(4,-12,4,7,.6,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
 function rabbit(x,y){const cx=x*cell+20,cy=y*cell+21;ctx.save();ctx.fillStyle="#f1eee9";ctx.beginPath();ctx.ellipse(cx,cy,12,10,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(cx-6,cy-17,4,12,-.2,0,Math.PI*2);ctx.ellipse(cx+4,cy-17,4,12,.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#d98f9c";ctx.beginPath();ctx.ellipse(cx-6,cy-17,2,8,-.2,0,Math.PI*2);ctx.ellipse(cx+4,cy-17,2,8,.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#25202a";ctx.beginPath();ctx.arc(cx+5,cy-2,1.8,0,Math.PI*2);ctx.fill();ctx.restore();}
 function fox(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.fillStyle="#c86d38";ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+13,y+9);ctx.lineTo(x-13,y+9);ctx.closePath();ctx.fill();ctx.fillStyle="#fff0d6";ctx.beginPath();ctx.arc(x,y+3,4,0,Math.PI*2);ctx.fill();}
 function snake(p){const x=p.x*cell+20,y=p.y*cell+20;ctx.strokeStyle="#83c879";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-11,y+4);ctx.quadraticCurveTo(x,y-9,x+11,y+3);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x+7,y-1,2,0,Math.PI*2);ctx.fill();}
