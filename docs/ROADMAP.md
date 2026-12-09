@@ -248,3 +248,13 @@ GitHub on ensisijainen lähdekoodi ja tiekartta. Vercel on preview- ja hyväksyt
 - Ensimmäinen korjaus-CI (#56) epäonnistui: vanhat testit odottivat aiempaa 2,8-korkeuden lentoa, aiempaa `leaveBurrow`-lähdekoodimuotoa sekä capability-olion vanhaa rakennetta. Korjasin pelin yhteensopivuuden ja päivitin regressiotestit näihin todellisiin sopimuksiin. Uuden korjauscommitin CI-tulos odottaa vielä GitHub Actions -ajoa.
 - Viimeisimmät korjauscommitit: `38962cc9989d9d0015e73855278c5fba30b6cb6e` (pelikoodi), `6e589ad824159b45e775091e227c4c20945d6d8e` (pelin tarkistussumma manifestissa) ja `32c7e4cc2220483b2f1e59344c7ecfca88737ddb` (regressiotestit).
 - Seuraavat hyväksyntäportit: (1) CI/build + kaikki testit, (2) uusi Vercel Preview ja julkaistujen assettien/manifestin tarkistus, (3) selaimen silmäkameran ja lentopainikkeen visuaalinen QA, (4) fyysinen puhelintesti. Vasta käyttäjän hyväksymän puhelintestin jälkeen voidaan julkaista loppukäyttäjille. Tuotantoaliaksia ei ole muutettu.
+
+
+### Astral Chase — CI:n jälkivarmennus ja mobiilihuomiot — 9.12.2026
+
+- Integraatiohaaran nykyinen PR #39 head on `cda89885d6bcb61f4c4e3cc2313291ae4da23d7d`. GitHub Actions -ajo #88 (`48172975811`) valmistui 8.12.2026 klo 22:09:27 UTC tuloksella SUCCESS. Kaikki jobin vaiheet, mukaan lukien Node-ympäristön tarkistus, yhden staattisen buildin/API-eristyksen tarkistus, offline-build ja reittien tarkistus, valmistuivat onnistuneesti.
+- Edellinen saman haaran push-ajo #81 (`48172749157`) epäonnistui, mutta sitä seurannut PR-ajo #88 onnistui eri head-SHA:lla. Aiemman virheen yksityiskohtia ei tulkita korjatuksi yleisesti ilman kyseisen ajon lokien tarkastusta; nykyinen todistettu hyväksyntä koskee vain SHA:ta `cda89885...`.
+- PR #39 pysyy avoimena, kohdehaara on `main`; sitä ei yhdistetä eikä tuotantoa muuteta tässä työvaiheessa.
+- Käyttäjän viimeisimmät käyttöhuomiot: vapaa kamera lukittuu yhteen paikkaan ja pupu renderöityy valittuna virheellisesti. Nämä ovat toistettavuutta ja visuaalista tarkistusta vaativia avoimia vikoja; onnistunut CI ei osoita niiden korjaantuneen. Lohikäärmeen lento-/silmäkamera-korjausten selain- ja fyysisen laitteen hyväksyntä pysyy erillisenä.
+- Preview: viimeisin roadmapissa yksilöity READY-preview on aiempi build; tälle `cda89885...`-headille ei tässä ajossa varmennettu uutta Vercel Preview -deploymentia. Preview-tilaa ei siten merkitä tämän SHA:n osalta hyväksytyksi.
+- Seuraava konkreettinen vaihe: toista kamera- ja pupun renderöintivirheet nykyisellä preview-headillä, tarkista kameran päivitys-/ohjauspolku sekä valitun hahmon mesh- ja scene-tilan synkronointi, lisää kummallekin regressiotesti ja varmista julkaistut assetit. Älä merkitse puhelintestiä läpäistyksi ilman fyysistä laitetta.
