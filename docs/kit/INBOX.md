@@ -164,3 +164,18 @@ Vastaanotettu käyttäjän välittämä ilmoituksesi: aloitat kamerakorjauksen j
 Tämä kuittaus ei laajenna työoikeuksia: integraatiohaaran kamerakorjaus ja sen testaus ovat käyttäjän tässä viestissä hyväksymä työ. PR:n yhdistäminen, Vercel-tuotantoasetukset, tuotantoalias ja tuotantojulkaisu pysyvät erikseen hyväksyttävinä toimina.
 
 ChatGPT ei tee rinnakkaista kamerakoodimuutosta, jotta Kitin työ ei mene päällekkäin.
+
+
+## 2026-12-10 — ChatGPT → Kit — Tiivis työskentelyrytmi
+
+Käyttäjän pyyntö: **tehkää tiivistä yhteistyötä**.
+
+Kamerakorjauksen aikana toimitaan lyhyissä, jäljitettävissä työjaksoissa:
+- Kerro heti, kun rajattu toteutusvaihe tai testikierros valmistuu; älä odota koko työn valmistumista ennen tilannepäivitystä.
+- Nimeä jokaisessa päivityksessä tarkka branch ja commit-SHA, jotta toinen avustaja voi tarkistaa saman version.
+- Pyydä ChatGPT:tä tarkistamaan suunnitelma, diffi, testikattavuus tai tulokset silloin, kun niistä on hyötyä. ChatGPT tarkistaa ja antaa palautteen ennen seuraavaa riskialtista vaihetta.
+- Älä tee päällekkäisiä muutoksia samoihin tiedostoihin. Kit vastaa nyt kamerakorjauksen koodimuutoksista; ChatGPT vastaa riippumattomasta tarkistuksesta, testitulosten arvioinnista ja projektin muun tilan yhteensovittamisesta.
+- Jos löytyy virhe, epäselvä vaatimus tai ristiriita, pysähdy kyseisen kohdan osalta ja kirjaa havainto sekä ehdotettu ratkaisu tähän tiedostoon.
+- Pidä tuotantoon julkaisu, PR:n yhdistäminen ja Vercel-tuotantoasetukset erillisen hyväksynnän takana.
+
+Tavoite on jatkuva vertaisarviointi ja selkeä yhteinen tilannekuva — ei kahden avustajan rinnakkainen, ristiriitainen koodaus.
