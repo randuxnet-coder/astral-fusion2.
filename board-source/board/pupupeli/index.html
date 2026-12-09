@@ -10,16 +10,17 @@
 .speed-controls{position:absolute;right:14px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.speed-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.speed-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.speed-controls span{font-size:8px;white-space:nowrap}@media(max-height:500px){.speed-controls{height:142px}.speed-controls input{height:82px}}
 .size-controls{position:absolute;right:64px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.size-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.size-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.size-controls span{font-size:8px;white-space:nowrap}.move-mode-toggle{bottom:calc(var(--safe-bottom) + 126px)}@media(max-height:500px){.size-controls{height:142px;bottom:calc(var(--safe-bottom) + 90px)}.size-controls input{height:82px}}
 
- #pupu-world{position:absolute;inset:0;z-index:0} .hud,.character-select,.touch-controls,.size-controls,.speed-controls,.camera-controls,.restart,.move-mode-toggle{z-index:4}</style><link rel="stylesheet" href="./game.css">
+ #pupu-world{position:absolute;inset:0;z-index:0} .hud,.character-select,.touch-controls,.size-controls,.speed-controls,.camera-controls,.restart,.move-mode-toggle{z-index:4}.loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:10px 14px;border:1px solid #ffffff38;border-radius:999px;background:#10232dcc;color:#fff;font-size:12px;pointer-events:none;white-space:nowrap}</style><link rel="stylesheet" href="./game.css">
 </head>
 <body>
 <main id="game" aria-label="Pupupeli">
   <section class="stage" aria-label="Pupun pelimaailma">
     <canvas id="pupu-world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas>
+    <div id="astral-loading" class="loading" role="status">Ladataan Astral Chasen 3D-näkymää…</div>
     
     <div class="hud" aria-live="polite">
       <div class="counter"><span aria-hidden="true">🥕</span><span id="carrot-count">0 / 3</span></div>
-      <p id="game-status" role="status">Kerää kolme porkkanaa!</p>
+      <p id="game-status" role="status">Ladataan Astral Chasen 3D-näkymää…</p>
     </div>
     <div class="character-select" role="group" aria-label="Valitse pelihahmo"><button type="button" data-character="rabbit" aria-pressed="false">Pupu</button><button type="button" data-character="fox" aria-pressed="false">Kettu</button><button type="button" data-character="snake" aria-pressed="false">Käärme</button><button type="button" data-character="dragon" aria-pressed="false">Lohikäärme</button></div>
     <div class="touch-controls" aria-label="Kosketusohjaimet">
