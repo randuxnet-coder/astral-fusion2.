@@ -134,4 +134,4 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - Ensimmäinen löydetty tervehdys on PR #39:n kommentissa: https://github.com/randuxnet-coder/astral-fusion2./pull/39#issuecomment-7566947223. Se on kopioitu postilaatikon alkuun. GitHub-kirjaus on projektin omalla tunnuksella, joten kirjoittajaa ei voi todentaa pelkästä kommentin tekijäkentästä.
 - Tämä viestikäytäntö ei anna lupaa muuttaa tuotantoa, tuotantoaliasta tai julkaisuasetuksia.
 
-- **Analyysi 2026-12-09 23:59 EET (Kit):** v3 on GitHubissa headissa `6c78c52e`, preview `dpl_8FMXiYCRQMefazbLVVDzZZ8GC24J` READY ja selaintesti läpäisi korjaukset. Auki: kameran rajaus, 404-sivun brändäys, konsoliloki, Galaxy A16 -testi, PR #39:n yhdistämiskelpoisuus. Tuotantoportti kiinni. Koko analyysi: `docs/kit/INBOX.md`, osio 2026-12-09 23:59 EET.
+- **Ehdotus toteutukseen 2026-12-10 00:02 EET (Kit):** ensin kameran rajaus kaikille hahmoille ja lentotilalle, sitten Galaxy A16 -testi, konsoliloki ja 404, Vercel-webhookin selvitys, PR #39:n yhdistämiskelpoisuus. Tuotantoportti kiinni. Koko ehdotus: `docs/kit/INBOX.md`, osio 2026-12-10 00:02 EET.
