@@ -162,10 +162,10 @@ if(qaOnly){
   assert.ok(fs.existsSync(homeFile),'Shared Astral home missing: '+homeFile);
   let html=fs.readFileSync(homeFile,'utf8');
   // Strip internal QA/developer chrome from the public landing page, while retaining the AI-assisted-development safety notice.
-  html=html.replace(/<aside style="padding:12px;background:#342650;color:white;text-align:center">ALFA – koko Astralin kokeellinen testiversio\.[\\s\\S]*?<\\/aside>/,'');
-  html=html.replace(/<p class="release"><strong>R7 · Verkkojulkaisu<\\/strong><span>24\\.11\\.2026 · Vapaa 3D-kamera testattu puhelimella<\\/span><\\/p>\\s*/,'');
-  html=html.replace(/<section aria-label="Projektien kehitystilanne"[\\s\\S]*?<\\/section>\\s*/,'');
-  html=html.replace(/<p><a href="\\/qa-audit\\.html"[\\s\\S]*?<\\/p>/,'');
+  html=html.replace(/<aside style="padding:12px;background:#342650;color:white;text-align:center">ALFA – koko Astralin kokeellinen testiversio\.[\s\S]*?<\/aside>/,'');
+  html=html.replace(/<p class="release"><strong>R7 · Verkkojulkaisu<\/strong><span>24\.11\.2026 · Vapaa 3D-kamera testattu puhelimella<\/span><\/p>\s*/,'');
+  html=html.replace(/<section aria-label="Projektien kehitystilanne"[\s\S]*?<\/section>\s*/,'');
+  html=html.replace(/<p><a href="\/qa-audit\.html"[\s\S]*?<\/p>/,'');
   html=html.replace('ASTRAL – ALFA','ASTRAL').replace('Kuiva maasto · ALFA','Kuiva maasto');
   assert.ok(!html.includes('ALFA – koko Astralin kokeellinen testiversio'),'Developer test banner remains on public home');
   assert.ok(!html.includes('qa02-result.json')&&!html.includes('Astral-QA01c4d.html'),'Internal QA/offline links remain on public home');
