@@ -1,4 +1,4 @@
-// OBS-CHASE02A — deterministic, local-only rabbit game engine.
+// PUPU-LEVELS01 — deterministic, local-only 2D game engine.
 export const MAPS = Object.freeze({
   surface: Object.freeze([
     "####################",
@@ -29,37 +29,61 @@ export const MAPS = Object.freeze({
     "###.#####.#.###.##.#",
     "#H........B.....H..#",
     "####################"
+  ]),
+  sky: Object.freeze([
+    "####################",
+    "#.................B#",
+    "#..#...............#",
+    "#...........#......#",
+    "#......#...........#",
+    "#...c........c.....#",
+    "#..............#...#",
+    "#..#...............#",
+    "#........#.........#",
+    "#.....c............#",
+    "#..............#...#",
+    "#H.................#",
+    "####################"
   ])
 });
 export const TILE = 40;
 const FOX_START = [{x:16,y:2},{x:3,y:9}];
 const SNAKE_START = [{x:4,y:9},{x:15,y:9}];
+const BIRD_START = [{x:13,y:3},{x:6,y:8}];
 const SMALL_START = Object.entries(MAPS).flatMap(([scene,rows]) =>
   rows.flatMap((row,y)=>[...row].flatMap((c,x)=>c==="c"?[{scene,x,y}]:[])));
-const clone = s => ({...s, foxes:s.foxes.map(p=>({...p})), snakes:s.snakes.map(p=>({...p})),
-  smallCarrots:s.smallCarrots.map(p=>({...p})), guideTarget:s.guideTarget?{...s.guideTarget}:null});
+const clone = s => ({...s, foxes:(s.foxes??[]).map(p=>({...p})),
+  snakes:(s.snakes??[]).map(p=>({...p})), birds:(s.birds??BIRD_START).map(p=>({...p})),
+  smallCarrots:(s.smallCarrots??[]).map(p=>({...p})),
+  guideTarget:s.guideTarget?{...s.guideTarget}:null});
 export function tileAt(scene,x,y){return MAPS[scene]?.[y]?.[x]??"#";}
 export function isWalkable(scene,x,y){return scene in MAPS && tileAt(scene,x,y)!=="#";}
 export function createGame(){
- return {schema:"astral.chase.save.v1",scene:"surface",x:2,y:2,lives:3,score:0,boost:1,
+ return {schema:"astral.chase.save.v1",scene:"surface",level:1,x:2,y:2,lives:3,score:0,boost:1,
   smallCollected:0,smallCarrots:SMALL_START.map(p=>({...p})),bigCarrot:false,stored:0,
   foxes:FOX_START.map(p=>({...p})),snakes:SNAKE_START.map(p=>({...p})),
-  turn:0,over:false,won:false,guideTarget:null};
+  birds:BIRD_START.map(p=>({...p})),turn:0,over:false,won:false,guideTarget:null};
 }
 function collectAt(s){
  const i=s.smallCarrots.findIndex(p=>p.scene===s.scene&&p.x===s.x&&p.y===s.y);
  if(i>=0){s.smallCarrots.splice(i,1);s.score+=10;s.smallCollected++;s.boost=Math.min(5,s.boost+1);}
- if(s.scene==="underground"&&s.x===10&&s.y===11&&!s.bigCarrot){s.bigCarrot=true;}
+ if(s.scene==="underground"&&s.x===10&&s.y===11&&!s.bigCarrot)s.bigCarrot=true;
+ if(s.scene==="sky"&&s.x===18&&s.y===1&&!s.bigCarrot)s.bigCarrot=true;
+}
+function hazardsFor(s){return s.scene==="surface"?s.foxes:s.scene==="underground"?s.snakes:s.birds;}
+function respawn(s){
+ if(s.scene==="surface"){s.x=2;s.y=2;}
+ else if(s.scene==="underground"){s.x=1;s.y=11;}
+ else{s.x=1;s.y=11;}
 }
 function collide(s){
- const hazards=s.scene==="surface"?s.foxes:s.snakes;
- if(!hazards.some(p=>p.x===s.x&&p.y===s.y))return;
+ if(!hazardsFor(s).some(p=>p.x===s.x&&p.y===s.y))return;
  s.lives=Math.max(0,s.lives-1);s.guideTarget=null;
  if(s.lives===0){s.over=true;return;}
- if(s.scene==="surface"){s.x=2;s.y=2;}else{s.x=1;s.y=1;}
+ respawn(s);
 }
 function moveHazards(s){
- const hazards=s.scene==="surface"?s.foxes:s.snakes;
+ const hazards=hazardsFor(s);
  if(s.turn%2!==0){collide(s);return;}
  for(const h of hazards){
   const options=[{x:h.x+Math.sign(s.x-h.x),y:h.y},{x:h.x,y:h.y+Math.sign(s.y-h.y)}]
@@ -87,34 +111,42 @@ export function enterTunnel(state){
  if(s.scene==="surface"){
   if(s.x===1){s.scene="underground";s.x=1;s.y=11;}
   else{s.scene="underground";s.x=16;s.y=11;}
- }else{
+  s.level=2;
+ }else if(s.scene==="underground"){
   if(s.x===1){s.scene="surface";s.x=1;s.y=2;}
   else{s.scene="surface";s.x=10;s.y=9;}
- }
+  s.level=1;
+ }else return s;
  s.guideTarget=null;return s;
 }
 export function deliverLargeCarrot(state){
  const s=clone(state);
- if(!s.over&&s.scene==="underground"&&s.x===1&&s.y===1&&s.bigCarrot){
-  s.bigCarrot=false;s.stored++;s.score+=100;s.won=true;s.over=true;
+ if(s.over||!s.bigCarrot)return s;
+ if(s.scene==="underground"&&s.x===1&&s.y===1){
+  s.bigCarrot=false;s.stored++;s.score+=100;s.scene="sky";s.level=3;s.x=1;s.y=11;
+  s.turn=0;s.birds=BIRD_START.map(p=>({...p}));s.guideTarget=null;
+ }else if(s.scene==="sky"&&s.x===1&&s.y===11){
+  s.bigCarrot=false;s.stored++;s.score+=150;s.won=true;s.over=true;s.guideTarget=null;
  }
  return s;
 }
 export function makeGuideProposal(state){
- let target;
- if(state.scene==="underground"&&state.bigCarrot)target={scene:"underground",x:1,y:1};
- else if(state.scene==="underground")target={scene:"underground",x:10,y:11};
- else{
+ let target,reason;
+ if(state.scene==="underground"){
+  target=state.bigCarrot?{scene:"underground",x:1,y:1}:{scene:"underground",x:10,y:11};
+  reason=state.bigCarrot?"Vie suuri porkkana pesään.":"Etsi suuri porkkana sokkelon keskiosasta.";
+ }else if(state.scene==="sky"){
+  target=state.bigCarrot?{scene:"sky",x:1,y:11}:{scene:"sky",x:18,y:1};
+  reason=state.bigCarrot?"Kuljeta taivaan porkkana pilvipesään.":"Etsi suuri porkkana korkealta taivaalta.";
+ }else{
   const carrots=state.smallCarrots.filter(p=>p.scene==="surface");
   const holes=[{scene:"surface",x:1,y:2},{scene:"surface",x:10,y:9}];
   const choices=carrots.length?carrots:holes;
-  target=choices.reduce((best,p)=>!best||Math.abs(p.x-state.x)+Math.abs(p.y-state.y)<
+  const nearest=choices.reduce((best,p)=>!best||Math.abs(p.x-state.x)+Math.abs(p.y-state.y)<
     Math.abs(best.x-state.x)+Math.abs(best.y-state.y)?p:best,null);
-  target={scene:"surface",x:target.x,y:target.y};
+  target={scene:"surface",x:nearest.x,y:nearest.y};
+  reason=carrots.length?"Kerää pieniä porkkanoita tai etsi lähin kolo.":"Etsi kolo ja siirry maanalaiseen tasoon.";
  }
- const reason=state.scene==="underground"&&state.bigCarrot?"Vie suuri porkkana pesään."
-  :state.scene==="underground"?"Etsi suuri porkkana sokkelon keskiosasta."
-  :"Kerää pieniä porkkanoita tai etsi lähin kolo.";
  return Object.freeze({schema:"astral.chase.proposal.v1",kind:"mark-route",target:Object.freeze(target),reason});
 }
 export function acceptGuideProposal(state,proposal){
@@ -126,24 +158,26 @@ export function acceptGuideProposal(state,proposal){
  const next=clone(state);next.guideTarget={...proposal.target};return {ok:true,state:next};
 }
 export function serializeGame(state){
- return JSON.stringify({schema:"astral.chase.save.v1",scene:state.scene,x:state.x,y:state.y,
-  lives:state.lives,score:state.score,boost:state.boost,smallCollected:state.smallCollected,
-  smallCarrots:state.smallCarrots,bigCarrot:state.bigCarrot,stored:state.stored,turn:state.turn,
-  over:state.over,won:state.won});
+ return JSON.stringify({schema:"astral.chase.save.v1",scene:state.scene,level:state.level??(state.scene==="surface"?1:state.scene==="underground"?2:3),
+  x:state.x,y:state.y,lives:state.lives,score:state.score,boost:state.boost,smallCollected:state.smallCollected,
+  smallCarrots:state.smallCarrots,bigCarrot:state.bigCarrot,stored:state.stored,turn:state.turn,over:state.over,won:state.won});
 }
 export function restoreGame(raw){
  try{
-  if(typeof raw!=="string"||raw.length>12000)return null;
+  if(typeof raw!=="string"||raw.length>16000)return null;
   const v=JSON.parse(raw);
-  if(!v||v.schema!=="astral.chase.save.v1"||!["surface","underground"].includes(v.scene)||
+  if(!v||v.schema!=="astral.chase.save.v1"||!["surface","underground","sky"].includes(v.scene)||
     !Number.isInteger(v.x)||!Number.isInteger(v.y)||!isWalkable(v.scene,v.x,v.y)||
     !Number.isInteger(v.lives)||v.lives<0||v.lives>3||!Number.isInteger(v.score)||v.score<0||
     !Number.isInteger(v.boost)||v.boost<0||v.boost>5||!Number.isInteger(v.smallCollected)||
-    !Array.isArray(v.smallCarrots)||v.smallCarrots.length>40||
-    !v.smallCarrots.every(p=>p&&["surface","underground"].includes(p.scene)&&Number.isInteger(p.x)&&
+    !Array.isArray(v.smallCarrots)||v.smallCarrots.length>60||
+    !v.smallCarrots.every(p=>p&&["surface","underground","sky"].includes(p.scene)&&Number.isInteger(p.x)&&
       Number.isInteger(p.y)&&isWalkable(p.scene,p.x,p.y))||
     typeof v.bigCarrot!=="boolean"||!Number.isInteger(v.stored)||v.stored<0||
     !Number.isInteger(v.turn)||v.turn<0||typeof v.over!=="boolean"||typeof v.won!=="boolean")return null;
-  return {...createGame(),...v,foxes:FOX_START.map(p=>({...p})),snakes:SNAKE_START.map(p=>({...p})),guideTarget:null};
+  const level=v.level??(v.scene==="surface"?1:v.scene==="underground"?2:3);
+  if(!Number.isInteger(level)||level<1||level>3)return null;
+  return {...createGame(),...v,level,foxes:FOX_START.map(p=>({...p})),
+    snakes:SNAKE_START.map(p=>({...p})),birds:BIRD_START.map(p=>({...p})),guideTarget:null};
  }catch{return null;}
 }
