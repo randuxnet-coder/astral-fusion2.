@@ -262,7 +262,7 @@
   },
   {
     "file": "liitutaulu/d16zk-project-library.js",
-    "sha": "bb0930ca84e5360080ec9847651017c482f5a24f"
+    "sha": "d25f5cc3590a3f285ac4045e0f0a3c0d8c30ab7b"
   },
   {
     "file": "liitutaulu/d16zr-rabbit-character.js",
@@ -537,11 +537,11 @@
   },
   {
     "file": "liitutaulu/terrain-d14b.js",
-    "sha": "2a42b2607a96932f2e5a59a6726f49b9d9de7ff0"
+    "sha": "19ecb81c7ff1bb75f0dbb5b9627448fccb8f110a"
   },
   {
     "file": "liitutaulu/terrain-d14c.js",
-    "sha": "2403580c7ca954beb9448c40a1d8d42738c4e1f7"
+    "sha": "e970bb3b6471904700b8f2cc016bce8302f06ce0"
   },
   {
     "file": "liitutaulu/three-mf-d12.js",
