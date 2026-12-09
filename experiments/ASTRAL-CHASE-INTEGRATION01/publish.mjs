@@ -176,7 +176,7 @@ if(qaOnly){
  if(!html.includes(marker)){const start=html.indexOf('<nav class="choices"'),end=html.indexOf('</nav>',start);assert.ok(start>=0&&end>start,'Home choices navigation missing');html=html.slice(0,end)+marker+'\n '+card+'\n '+html.slice(end);}
  const pupuMarker='<!-- PUPU-JA-PAKO-HOME-INTEGRATION01 -->';
  const pupuCard='<a class="card" href="/observatorio/pupu-ja-pako.html"><span class="card-icon" aria-hidden="true">🐇</span><h3>Pupu ja pako</h3><p class="desc">Kerää porkkanoita, väistä vaaroja ja löydä reitti pesään.</p><span class="cta">Avaa Pupu ja pako</span></a>';
- if(!html.includes(pupuMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+pupuMarker+'\\n '+pupuCard+'\\n '+html.slice(end);}
+ if(!html.includes(pupuMarker)){const end=html.indexOf('</nav>',html.indexOf('<nav class="choices"'));assert.ok(end>0,'Home choices closing navigation missing');html=html.slice(0,end)+pupuMarker+'\n '+pupuCard+'\n '+html.slice(end);}
   html=html.replace('<h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p>','<h3>Tarot</h3><p class="desc">Tutustu Astralin Tarot-kokonaisuuteen.</p>');
   assert.ok(html.includes('href="/astral-chase/"'));assert.ok(html.includes('href="/observatorio/pupu-ja-pako.html"'));assert.ok(html.includes('Pupu ja pako'));assert.ok(html.includes('Astral Chase'));
   fs.writeFileSync(homeFile,html);assert.equal(html.split(marker).length,2);assert.equal(html.split(pupuMarker).length,2);
