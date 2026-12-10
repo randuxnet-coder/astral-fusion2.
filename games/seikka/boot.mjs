@@ -68,7 +68,12 @@ function installPreviewShell(documentRef) {
   documentRef.body.append(title);
 }
 
-if (new URLSearchParams(globalThis.location?.search || "").get("seikka") === "1") {
+export function isSeikkaPreviewRequested(search = globalThis.location?.search || "") {
+  const params = new URLSearchParams(search);
+  return params.get("seikka") === "1" || params.get("seikkailu01") === "1";
+}
+
+if (isSeikkaPreviewRequested()) {
   installPreviewShell(globalThis.document);
   const result = launchSeikkaPreview();
   const title = globalThis.document.getElementById("seikka-preview-title");
