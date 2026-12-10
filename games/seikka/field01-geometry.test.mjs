@@ -57,6 +57,15 @@ test("Taivas and Helvetti are separate, substantial native XYZ maze environments
   assert.equal(new Set([...sky, ...hell].map(item => item.sourceId)).size, sky.length + hell.length);
 });
 
+test("the first Preview is one atomic field containing the shared hub gates and Taivas", () => {
+  const parts = buildSeikkaField01Geometry({ scope: "preview" });
+  validateNativeParts(parts);
+  assert.ok(parts.some(item => item.name.includes("Taivaan portti")));
+  assert.ok(parts.some(item => item.name.includes("Helvetin portti")));
+  assert.ok(parts.some(item => item.name.includes("Taivas ·")));
+  assert.ok(parts.every(item => item.sourceId.startsWith("seikka.field01.preview.xyz.")));
+});
+
 test("all geometry is editable solid XYZ and contains no image-backed surfaces", () => {
   for (const scope of ["hub", "sky", "hell"]) {
     const parts = buildSeikkaField01Geometry({ scope });
