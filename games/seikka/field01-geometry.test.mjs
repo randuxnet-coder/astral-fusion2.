@@ -54,6 +54,7 @@ test("Taivas and Helvetti are separate, substantial native XYZ maze environments
     [...new Set(sky.map(item => item.color))].sort(),
     [...new Set(hell.map(item => item.color))].sort()
   );
+  assert.equal(new Set([...sky, ...hell].map(item => item.sourceId)).size, sky.length + hell.length);
 });
 
 test("all geometry is editable solid XYZ and contains no image-backed surfaces", () => {
@@ -66,7 +67,10 @@ test("all geometry is editable solid XYZ and contains no image-backed surfaces",
 
 test("installation uses the existing Liitutaulu addParts API and guards repeats in one runtime", () => {
   const calls = [];
-  const editor = { addParts(parts) { calls.push(parts); return true; } };
+  const editor = {
+    planeId: () => "active-plane",
+    addParts(parts) { calls.push(parts); return true; }
+  };
   const first = installSeikkaField01Geometry(editor, { scope: "sky" });
   const second = installSeikkaField01Geometry(editor, { scope: "sky" });
   const otherRealm = installSeikkaField01Geometry(editor, { scope: "hell" });
@@ -77,6 +81,7 @@ test("installation uses the existing Liitutaulu addParts API and guards repeats 
   assert.equal(otherRealm.ok, true);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].length, first.added);
+  assert.ok(calls[0].every(item => item.plane === "active-plane"));
 });
 
 test("installation fails closed when Liitutaulu is unavailable or rejects geometry", () => {
@@ -98,4 +103,17 @@ test("geometry status identifies the existing renderer and its runtime-only dupl
     scopes: ["hub", "sky", "hell"],
     duplicateGuard: "current-runtime-only"
   });
+});
+
+
+test("installation checks the existing editor's 2048-part limit before writing", () => {
+  let called = false;
+  const editor = {
+    count: () => 2000,
+    addParts: () => { called = true; return true; }
+  };
+  const result = installSeikkaField01Geometry(editor, { scope: "sky" });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "editor-capacity");
+  assert.equal(called, false);
 });
