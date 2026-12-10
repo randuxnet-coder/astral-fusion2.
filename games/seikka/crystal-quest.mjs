@@ -1,6 +1,8 @@
 /**
  * Seikka crystal quest — dragon searches the sky, gathers three crystals,
  * then returns to its home marker in the shared Liitutaulu XYZ world.
+ * Pickup geometry is removed through the existing editor selection/delete UI;
+ * the protected Liitutaulu core and its SHA-1 manifest remain unchanged.
  */
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
@@ -30,6 +32,25 @@ export function buildSeikkaCrystalGeometry(home){
  for(const crystal of CRYSTALS)parts.push(...crystalFaces(crystal,home.map((v,i)=>v+crystal.offset[i])));
  return parts;
 }
+export function removeSeikkaCrystalParts(editor,crystalId,{windowRef=globalThis.window,documentRef=globalThis.document}={}){
+ const crystal=CRYSTALS.find(item=>item.id===crystalId);
+ if(!crystal||!editor)return false;
+ if(typeof editor.removePartsBySourceIds==="function")return editor.removePartsBySourceIds(["seikka.crystal."+crystalId+"."])===true;
+ const skinEditor=windowRef?.AstralSkinEditor;
+ if(typeof skinEditor?.objects!=="function"||typeof skinEditor?.select!=="function"||typeof documentRef?.querySelectorAll!=="function")return false;
+ const deleteButton=Array.from(documentRef.querySelectorAll("button")).find(button=>
+  ["Poista valittu","Delete selected"].includes(String(button.textContent||"").trim()));
+ if(!deleteButton)return false;
+ for(let face=0;face<4;face++){
+  const name="Seikka · "+crystal.name+" · särmä "+(face+1);
+  const index=skinEditor.objects().indexOf(name);
+  if(index<0)return false;
+  skinEditor.select(index);
+  deleteButton.click();
+  if(skinEditor.objects().includes(name))return false;
+ }
+ return true;
+}
 export function createSeikkaCrystalQuest({home,crystals=CRYSTALS,collectRadius=2.7,homeRadius=3.4,removeParts=()=>true}={}){
  if(!validPoint(home))throw new TypeError("Crystal quest needs a finite home XYZ point");
  const remaining=new Set(crystals.map(item=>item.id)),collected=[];let complete=false;
@@ -37,20 +58,27 @@ export function createSeikkaCrystalQuest({home,crystals=CRYSTALS,collectRadius=2
   if(!validPoint(position))return status();
   for(const crystal of crystals)if(remaining.has(crystal.id)){
    const target=home.map((v,i)=>v+crystal.offset[i]);
-   if(distance(position,target)<=collectRadius){remaining.delete(crystal.id);collected.push(crystal.id);removeParts(["seikka.crystal."+crystal.id+"."]);}
+   if(distance(position,target)<=collectRadius){
+    if(removeParts(["seikka.crystal."+crystal.id+"."])===false)continue;
+    remaining.delete(crystal.id);collected.push(crystal.id);
+   }
   }
   if(remaining.size===0&&landed===true&&distance(position,home)<=homeRadius)complete=true;
   return status();
  }
  function status(){return Object.freeze({total:crystals.length,collected:collected.length,remaining:[...remaining],collectedIds:[...collected],home:home.slice(),complete});}
- return Object.freeze({step,status});
+ const framePoints=()=>[home.slice(),...crystals.map(item=>home.map((v,i)=>v+item.offset[i]))];
+ return Object.freeze({step,status,framePoints});
 }
-export function installSeikkaCrystalQuest(editor,{home}={}){
- if(!editor||typeof editor.addParts!=="function"||typeof editor.removePartsBySourceIds!=="function")return {ok:false,reason:"crystal-geometry-api-unavailable"};
+export function installSeikkaCrystalQuest(editor,{home,windowRef=globalThis.window,documentRef=globalThis.document}={}){
+ if(!editor||typeof editor.addParts!=="function")return {ok:false,reason:"crystal-geometry-api-unavailable"};
  if(installedQuests.has(editor))return installedQuests.get(editor);
  const parts=buildSeikkaCrystalGeometry(home);
  if(editor.addParts(parts)!==true)return {ok:false,reason:"crystal-geometry-insertion-failed"};
- const quest=createSeikkaCrystalQuest({home,removeParts:prefixes=>editor.removePartsBySourceIds(prefixes)});
+ const quest=createSeikkaCrystalQuest({home,removeParts:prefixes=>{
+  const id=String(prefixes[0]||"").match(/^seikka\.crystal\.(azure|violet|gold)\.$/)?.[1];
+  return id?removeSeikkaCrystalParts(editor,id,{windowRef,documentRef}):false;
+ }});
  const installed={ok:true,home:home.slice(),crystals:CRYSTALS.map(item=>item.id),quest};
  installedQuests.set(editor,installed);return installed;
 }
