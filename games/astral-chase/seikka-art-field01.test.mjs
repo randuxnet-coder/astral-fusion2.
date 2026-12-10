@@ -18,7 +18,8 @@ for(const scene of ["heaven","hell"]){
   assert.deepEqual({x:route.path.at(-1).x,y:route.path.at(-1).y,z:route.path.at(-1).z},{x:exit.x,y:exit.y,z:exit.z});
   assert.ok(field.floorMesh.vertices.length>0&&field.floorMesh.indices.length>0);
   assert.ok(field.wallMesh.vertices.length>0&&field.wallMesh.indices.length>0);
-  assert.ok(field.blockers.length>100);
+  assert.equal(field.blockers.length,0);
+  assert.ok(field.wallBlockers.length>100);
   assert.equal(field.containsWalkable(...Object.values(seikkaPixelToWorld([30,30]))),false);
   const navigation=createSeikkaTerrainNavigation({terrainHeight:flat,bounds:field.bounds,cellSize:field.cellSize,maxSlope:1.05,blockers:field.blockers,surfaceWalkable:field.containsWalkable});
   for(let i=1;i<route.path.length;i++){const from=route.path[i-1],to=route.path[i],mid={x:(from.x+to.x)/2,z:(from.z+to.z)/2};assert.equal(navigation.canMove(from,to),true,scene+" route segment "+i+" "+JSON.stringify(from)+" -> "+JSON.stringify(to)+" occupy="+navigation.canOccupy(from)+"/"+navigation.canOccupy(to)+" midpointBlocked="+navigation.blocked(mid.x,mid.z));}
