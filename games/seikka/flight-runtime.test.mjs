@@ -35,3 +35,19 @@ test("pilot uses the shared animation pose and returns to idle after landing", (
 test("pilot rejects missing shared runtime APIs", () => {
   assert.throws(() => createSeikkaFlightPilot({ bridge: {}, camera: {}, actorId: "x", origin: [0, 0, 0] }), TypeError);
 });
+
+test("pilot places the dragon at the shared hub spawn rather than the model insertion point", () => {
+  const calls = [];
+  const bridge = {
+    animate(entries) { calls.push(entries[0]); return { ok: true }; },
+    actorCenter: () => [0, -.17, 4]
+  };
+  const camera = { trackTarget: () => true };
+  const pilot = createSeikkaFlightPilot({
+    bridge, camera, actorId: "dragon:test",
+    origin: [24, 0, 0], spawnPosition: [0, -.17, 4]
+  });
+  const result = pilot.update({}, 0, 0);
+  assert.deepEqual(result.state.position, [0, -.17, 4]);
+  assert.deepEqual(calls[0].position, [-24, -.17, 4]);
+});
