@@ -509,3 +509,10 @@ Valokuvasta rakennetun aktiivisen kentän liikesilmukka käyttää nyt `seikka-c
 Pupun koloon meno ja porkkanoiden kerääminen tarkistetaan nyt myös hahmoprofiilin sallittujen toimintojen kautta. Kettu ei saa pupun toimintoja. Käärmeen matalan tilan vapaa korkeus puuttuu valokuvakentän datasta, joten käärmeen liike estetään tässä kenttätyypissä tarkoituksella, kunnes korkeus/kattoaineisto on määritelty. Hain uintisyvyyttä ei arvata eikä hain runtimea aktivoida. UFO:n ja lohikäärmeen täysi lento-/laskeutumisjärjestelmä ei ole tämän muutoksen perusteella valmis.
 
 `board-source/asset-manifest.json` päivitettiin `game.js`-tiedoston SHA-1-tarkisteen ja koon osalta. Tämä on lähdekoodikytkentä; selaimen WebGL- ja fyysisen Android-laitteen testit ovat vielä erilliset hyväksyntäportit. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
+
+
+## Hain vesialueen syvyysdata — 10.12.2026
+
+Kenttäeditoriin lisättiin vesiruudun manuaalinen uintisyvyyden määritys metreinä. Jokainen siniseksi tunnistettu vesiruutu saa aluksi arvon `null`; sininen väri ei siis tarkoita uintikelpoisuutta. Valittu vesiruutu voidaan määrittää erikseen (0,1–20 m), arvo kuuluu luonnoksen XYZ-kenttädataan ja vientiin, ja muutos on peruttavissa. Kun vesiruutu muutetaan toiseksi maastotyypiksi, sen syvyysarvo tyhjennetään.
+
+Hain liikeportti lukee syvyyden kyseisen vesiruudun kenttädatasta ja estää liikkeen, jos arvo puuttuu. Yhtenäinen vesialue ilmoitetaan syvyydeltään määritellyksi vasta, kun jokaisella sen ruudulla on positiivinen syvyys. Rantaan siirtyminen, veden pinnan ja pohjan geometria sekä fyysisen hain liike/uintianimaatio ovat edelleen erillisiä jatkotöitä. Ei tuotantojulkaisua eikä laitetestausta.
