@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {SEIKKA_ACTOR_PROFILES,evaluateSeikkaActorSupport} from "./seikka-actor-profiles01.mjs";
 import {buildSeikkaActorField,canSeikkaActorOccupyAirspace} from "./seikka-actor-field01.mjs";
-test("Seikka field design includes all nine existing Astral characters",()=>{
+test("Seikka field design includes all eight existing Astral characters",()=>{
  assert.deepEqual(Object.keys(SEIKKA_ACTOR_PROFILES),["ufo","dragon","shark","assistant","magician","rabbit","fox","snake"]);
  assert.equal(SEIKKA_ACTOR_PROFILES.assistant.motion,"ground-companion");
  assert.equal(SEIKKA_ACTOR_PROFILES.magician.motion,"ground-character");
