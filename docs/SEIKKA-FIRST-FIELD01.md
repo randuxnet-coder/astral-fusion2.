@@ -174,3 +174,12 @@ Checkpoint 04:n auditoinnin jälkeen lentoharjoitus kytkettiin Seikan Preview-k�
 **Testaus:** GitHub Actions #115 vahvisti edellisen integraatioversion 36/36 testillä. Uusimmat kieli- ja käynnistystestimuutokset odottavat omaa CI-ajoaan. Automaattitestit eivät korvaa selaimessa tehtävää lentokoetta: lentoradan tuntuma, kameran orbitointi, kosketusohjainten osumat ja mobiilinäytön asettelu ovat vielä selain-/Android-QA:ssa avoinna.
 
 **Ei julkaistu:** tuotantoa, Vercel-aliasta tai asset-manifestiä ei muutettu. PR pysyy luonnoksena.
+
+## Lähtöpaikka ja lennon päättäminen — checkpoint 06
+
+- Lohikäärme sijoitetaan aloitusmaailman keskelle maaston todellisesta `AstralTerrainD14B.sample(0, 4)`-korkeudesta laskettuun lähtökorkeuteen. Myös porttien korkeus sidotaan samaan olemassa olevaan maastoon.
+- Lohikäärmeen mallin alkuperäinen lisäyspaikka ei jää pelaajan lähtöpaikaksi: lentosovitin siirtää saman actorin lähtöalueelle ensimmäisellä kehyksellä.
+- `Lopeta lento` palauttaa hahmon aloituspaikkaan ja jättää sen näkyviin kentälle. Sivulta poistuttaessa väliaikainen animaatiogeometria palautetaan, minkä jälkeen Preview-luonnoseristys palauttaa käyttäjän aiemman luonnoksen.
+- Automaattitestit kattavat nyt myös lähtöpaikan siirron ja lentoharjoituksen nollauksen.
+
+Selain- ja Android-varmennus on edelleen avoinna. Automaattinen testi ei vielä todista, että hahmon jalat osuvat visuaalisesti maastoon tai että lentokamera tuntuu oikealta fyysisellä puhelimella.
