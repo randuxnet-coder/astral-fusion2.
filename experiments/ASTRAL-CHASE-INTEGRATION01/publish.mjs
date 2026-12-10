@@ -96,7 +96,7 @@ async function startSeikkaGameSession(){
   };
   seikkaGameSession=createSeikkaWorldGameSession({host:seikkaRuntimeHost,dependencies,storage,onChange:event=>renderSeikkaQuest(event.snapshot),onError:error=>say('Seikan tallennus tai tehtävä epäonnistui: '+(error?.message||'tuntematon virhe'))});
   const snapshot=await seikkaGameSession.start();renderSeikkaQuest(snapshot);
-  window.addEventListener('pagehide',()=>{try{seikkaGameSession?.dispose();}catch(error){say('Pelitilan tallennus epäonnistui: '+(error?.message||'tuntematon virhe'));}},{once:true});
+  window.addEventListener('pagehide',()=>{try{seikkaGameSession?.save();}catch(error){say('Pelitilan tallennus epäonnistui: '+(error?.message||'tuntematon virhe'));}},{once:true});
  }catch(error){say('Seikan pelitilaa ei voitu käynnistää: '+(error?.message||'tuntematon virhe'));}
 }
 fieldButtons.forEach(button=>button.addEventListener('click',()=>{
