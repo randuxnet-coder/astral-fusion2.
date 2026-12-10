@@ -649,3 +649,50 @@ Käytetään nykyisen Astral-projektin Seikka-moduuleja, Liitutaulun olemassa ol
 **Tärkeä nykytilan rajaus:** aiemmat Taivas-/Helvetti-kenttien geometria-, reitti- ja tulivuorimerkinnät kuvaavat vain niissä erikseen mainittua toteutusta. Ne eivät todista yhteistä kolmen maailman tehtäväketjua, maailmansiirtymiä, palkintotaloutta tai tallennusta valmiiksi. Näitä ei ole tässä dokumenttipäivityksessä toteutettu eikä testattu.
 
 Ei koodimuutoksia, ei tuotantoa, ei main-yhdistämistä, ei etusivumuutoksia eikä deployta.
+
+## Kolmen maailman lähdekoodiauditointi — 10.12.2026
+
+Auditointi tehtiin kehityshaaran nykyisistä lähteistä. Tämä erottaa jo olemassa olevat uudelleenkäytettävät osat niistä P0-ominaisuuksista, joita ei vielä ole.
+
+### 1. Maanpäällinen maailma
+
+- `board-source/board/pupupeli/game.js` sisältää nykyisen pelin avoimen 3D-maaston, pelaajan, kameran, ohjaimet ja navigoinnin. Avoin maasto on nykyisen pelin oletustila.
+- `board-source/board/liitutaulu/terrain-d14b.js` sisältää erillisen Liitutaulun XYZ-korkeusverkon, jossa on maasto, joki, järvi ja saari. Sen omassa lähdekommentissa todetaan, ettei maaston törmäyksiä, hydrodynamiikkaa tai geotekniikkaa simuloida.
+- `observatorio/pupu-engine.mjs` sisältää `surface`-ruudukon, mutta kyseinen moottori on 2D-referenssi eikä nykyisen Seikan 3D-maanpintamaailman auktoriteetti.
+- **Johtopäätös:** käyttökelpoinen 3D-aloitusmaasto ja Liitutaulun muokattava XYZ-maasto ovat olemassa, mutta niistä ei vielä muodostu tallennettavaa, tehtävillä kehittyvää Seikan maanpäällistä maailmaa. P0:ssa on valittava yksi niistä pelimaailman auktoriteetiksi ja tuotava siihen rajattu pelialue, tehtäväpiste sekä tallennettava muutos.
+
+### 2. Taivas
+
+- `terrain-d14b.js` sisältää `fantasyPreset('heaven')` -korkeusmallin sekä Taivaan kelluvien saarten paletin ja maaston. `terrain-d14c.js` tuo Taivas 3D -valinnan samaan Liitutaulun XYZ-renderöijään.
+- `seikka-art-field01.mjs` tuottaa lisäksi Taivas-nimisen, karttakuvasta jäljitetyn kuljettavan 3D-sokkeloalueen, seinät, lattiat ja navigointiprojektion.
+- Pelin `game.js` valitsee tällä hetkellä `open`-, `heaven`- tai `hell`-kentän. Taivas-valinta aktivoi sokkelokentän; se ei vielä lataa Liitutaulun `fantasyPreset('heaven')` -maastoa pelimaailmaksi.
+- **Johtopäätös:** Taivaalla on kaksi erillistä uudelleenkäytettävää lähdettä (Liitutaulun kelluva XYZ-maasto ja Seikan sokkelokenttä), mutta niiden pelikäyttöä ei ole yhdistetty yhdeksi saaren rakentamis- ja etenemismaailmaksi.
+
+### 3. Helvetti
+
+- `seikka-art-field01.mjs` tuottaa Helvetin karttakuvasta jäljitetyn 3D-sokkeloalueen ja navigoinnin.
+- `seikka-volcano01.mjs` tuottaa tulivuoren, kraatterin, laavavirran tilavuus-/estemallin ja deterministisen purkaustapahtuman.
+- `game.js` rakentaa Helvetti-kentän tulivuori- ja laavameshit sekä ajastetun visuaalisen purkauksen. Aiemmin kirjattu rajaus säilyy: purkauksen lämpövaaroja ei ole vielä kytketty hahmojen liikkeen estoon tai dynaamiseen reittisuunnitteluun; laavavirran eteneminen ei vielä näy asteittain.
+- Liitutaulun `fantasyPreset('hell')` on oma XYZ-korkeusmallinsa, mutta nykyinen pelin Helvetti-valinta käyttää art-field-sokkeloa ja sen tulivuorikytkentää, ei tätä Liitutaulun preset-maastoa.
+- **Johtopäätös:** Helvetissä on jo peliruntimeen kytkettyä 3D-kenttä- ja tulivuorityötä, mutta ei vielä palkintoa, joka muuttaisi Taivaan tai maanpinnan pelitilaa.
+
+### 4. Yhteinen eteneminen — P0:n suurin puuttuva osa
+
+- Nykyisessä pelissä on rajattu keräilytavoite (porkkanat), kentän uloskäyntitavoite sekä hahmon ja maailman paikallisia tilamuuttujia.
+- `observatorio/pupu-engine.mjs` serialisoi vanhan 2D-pelin kentän, pisteet ja keräilytilan. Se ei ole kolmen 3D-maailman yhteinen tallennusmalli.
+- Nykyisestä Seikan `game.js`-runtime-lähteestä ei löytynyt yhteistä kolmen maailman tehtävä-/palkintomallia, maailmojen välisiä siirtymäportteja eikä Helvetin palkinnon vaikutusta Taivaan rakennelmiin tai maailmantilaan.
+- Nykyinen Taivas/Helvetti-kenttävalinta vaihtaa aktiivista kenttää ohjelmallisesti; se ei vielä toteuta pelaajan maailmassa käyttämää, etenemisen säilyttävää porttia.
+- **Johtopäätös:** P0:n tärkein uusi tekninen osa ei ole kolmas maisemamesh, vaan yhteinen etenemisydin: maailmatunnisteet, porttisiirtymä, tehtävätila, palkinnon myöntäminen, Taivaan kehityksen lukituksen avaus sekä validoitu tallennus/palautus.
+
+### 5. P0:n toteutusjärjestys auditoinnin perusteella
+
+1. Määritä yksi versionoitu ja validoitu `seikka-world-state`, joka sisältää aktiivisen maailman, avatun porttiverkon, tehtävien tilat, palkinnot/resurssit ja maailmakohtaiset kehityslukitukset.
+2. Tee puhdas progression-moduuli ja automaattitestit ennen renderöintikytkentää: tehtävän ehdot, palkinnon myöntäminen vain kerran, Helvetin palkinnon kulutus/avaus Taivaassa, virheellisen tallennusdatan hylkäys sekä tallennuksen round-trip.
+3. Kytke kolme pientä aluetta nykyiseen peliruntimeen: avoin 3D-maanpinta, Taivaan kelluvan saaren XYZ-presetin rajattu peliversio ja nykyinen Helvetin 3D-sokkelo/tulivuori.
+4. Lisää näkyvät maailmassa käytettävät siirtymäkohteet; vaihto ei saa nollata tehtävätilaa eikä antaa pelaajan ohittaa lukittua porttia.
+5. Lisää yksi päästä päähän tehtäväketju: maanpinnan vihje/piirustus → Taivaan laite/portti → Helvetin energiakomponentti → Taivaan rakennelman tai saaren kehitys.
+6. Vasta tämän jälkeen laajenna rakentamista, NPC-toimintaa ja kahdeksan hahmon kykyjä.
+
+**Arkkitehtuuripäätös:** `terrain-d14b.js`-tiedoston Liitutaulu-preset ei yksinään ole pelin tallennus- tai törmäysauktoriteetti. Sen XYZ-data pitää tuoda Seikan kenttä-/geometriakerrokseen niin, että sama hyväksytty maailmantila ohjaa renderöintiä, törmäyksiä, navigointia ja tallennusta. Vanhaa 2D-moottoria käytetään vain vertailu-/referenssidatana.
+
+**Auditoinnin tila:** lähdetiedostot luettu ja rajapintojen nykytila tarkistettu. Tämä ei ole selain-, WebGL- eikä Android-pelitesti. Auditointi ei muuttanut pelin lähdekoodia. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
