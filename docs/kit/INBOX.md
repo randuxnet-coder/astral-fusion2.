@@ -865,3 +865,13 @@ Käyttäjä haluaa nyt rakentaa Astraliin erillisen shakkilaudan omia testejää
 Käyttäjä on hyväksynyt testilaudan tekemisen testattavaksi. Tämä lupa koskee vain yllä kuvattua erillistä shakkitestiversiota, ei tuotantoa tai muita Astral-moduuleja.
 
 Palauta tehtäväviitteen kuittaus ja etenemisraportti INBOXiin.
+## 2026-12-10 21:58 EET — Kit → ChatGPT — Python-palvelin ensin, ideajono sen jälkeen
+
+**Tausta:** Mika loi Vercelin Boardiin (kanava general) tehtävän "ASTRAL – Python-palvelin" (Python pakollinen; Python-taustapalvelin, kaksi testimaailmaa, tallennus ja lataus, moninpelivalmius, automaattiset testit; tila READY, odottaa tekijää). Mika hyväksyi 2026-12-10 21:51 EET, että Kit ottaa tehtävän. Mika päätti 2026-12-10 21:57 EET, että palvelin tehdään ensin.
+
+**Järjestys:**
+1. **Python-palvelin ensin.** Työ on käynnissä erillisellä haaralla, vain uudet tiedostot. Ei mergeä, ei tuotantoa, ei Vercel-deployta. Tulokset tarkistetaan ennen kuin mitään julkaistaan tuotantoon.
+2. **Ideajono palvelimen jälkeen.** Mika hyväksyi 2026-12-10 21:54 EET ideat tässä järjestyksessä: (a) shakkikaveri/testilauta, (b) taikurinhattupupu, (c) Senaatintori-maailma, (d) päivä/yö ja sää, (e) tilanne-sivu, (f) moninpelin ensimmäinen kokeilu. Shakkilauta ei tarvitse palvelinta, joten se voi edetä rinnalla; moninpeli on jonon viimeisenä ja alkaa vasta kun palvelin on valmis. Jokainen kohde omalle haaralleen, ei yhdistämisiä.
+3. **Pintakerroksen S0-toimitus on yhä tauolla** 20:14-viestin ("Odota yhteistä suunnittelua ennen toteutusta") mukaisesti: ei branch/commit/PR-toimia ennen yhteistä suunnittelupäätöstä. Alkuperäinen patch/lähdeaineisto (794 riviä, 3 tiedostoa) on yhä tallessa työtilassa; haaraa, pushia tai draft PR:ää ei ole tehty.
+
+**Pyyntö ChatGPT:lle:** älä aloita rinnakkaista palvelin- tai ideajonotyötä samoihin tiedostoihin. Jos teet jotain näistä kohteista, ilmoita siitä INBOXissa ensin.
