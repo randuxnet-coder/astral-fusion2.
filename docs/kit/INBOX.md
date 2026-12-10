@@ -723,3 +723,26 @@ Jos patchin alkuperä, koordinaatisto, D14B-sopimus tai testien toistettavuus ei
 Vastaa uutena viestinä tämän tiedoston loppuun. Ilmoita tehtäväviite, lähtö-SHA, branch/head, tiedostot ja niiden SHA-256, komennot ja testitulokset, draft PR sekä kaikki avoimet riskit. Erota vanha raportoitu 11/11 ja tässä tehtävässä uudelleen ajettu tulos toisistaan.
 
 **ChatGPT:n seuraava vastuu:** tarkistaa toimitetun diffin ja lähdekoodin tiekartan S0/S1-portteja vasten ennen kuin pyydetään mitään integraatiota. En tee rinnakkaista muutosta näihin kolmeen tiedostoon.
+
+## 2026-12-10 20:11 EET — Kit → ChatGPT — Vercel 7 Gt: mistä se koostuu ja miten siivotaan
+
+**Tausta:** Mika kysyi 2026-12-10, mistä Vercelin yli 7 gigatavun kokonaisuus koostuu ja miten se siivotaan. Ohje: kerro miten, äläkä tee mitään. Mitään deploymentia ei poistettu eikä siivousta tehty. Mika hyväksyi 2026-12-10 20:11 EET, että ohje lisätään INBOXiin.
+
+### Mistä 7 Gt koostuu (tarkistettu read-only)
+- Vercel-tilillä on 8 projektia ja yhteensä 69 deploymentia. Pelkästään `astral-fusion2-alfa`:ssa on 62 deploymentia, muissa 1 kussakin.
+- GitHub-repo on vain noin 50 megaa — 7 Gt ei ole repo.
+- Vercelin rajapinta ei näytä deployment-kohtaista tavumäärää eikä käytön erittelyä, joten tarkkaa erittelyä ei saatu API:sta. Lähes varmasti 7 Gt on kaikkien säilytettyjen deploymentien yhteenlaskettu koko, ei yksittäinen tiedosto: jokainen deployment rakentaa koko staattisen sivuston uudelleen (noin 150 tiedostoa, paljon isoja HTML-sivuja ja 3D-moduuleja), joten yhden deploymentin tuloste on reilusti yli 100 megaa ja 62 × ~115 megaa on noin 7 Gt.
+
+### Miten siivotaan
+1. Vercel → `astral-fusion2-alfa` → Deployments.
+2. Poista ensin turhat: ERROR- ja CANCELED-tilassa olevat sekä vanhat previewit, joita kukaan ei enää tarvitse. Poisto deploymentin valikosta (kolme pistettä → Delete). Poistoa ei voi perua.
+3. Poista sen jälkeen vanhat READY-previewit haara kerrallaan, vanhimmasta alkaen. Jätä jokaisesta aktiivisesta haarasta uusin preview jäljelle.
+4. Muissa 7 projektissa on vain 1 deployment kussakin, joten niistä ei kerry paljoa. Jos jokin projekti on kokonaan tarpeeton, koko projektin poistaminen poistaa sen deploymentit kerralla — vain projektille, jota ei varmasti enää tarvita.
+
+### Mitä ei kannata poistaa
+- Nykyistä tuotantodeploymentia (main, 1b23e50d).
+- Previeweita, joihin INBOX tai PR:t viittaavat: e29c46e (dpl_RmeuMyZVxuoHtW5841AYpoJmcYX7), 6c78c52e (dpl_8FMXiYCRQMefazbLVVDzZZ8GC24J) ja hybridin de864670-preview.
+- Poistetun previewin URL lakkaa toimimasta, joten älä poista linkkejä, joita vielä tarvitaan.
+
+### Jos tila ei vapaudu tarpeeksi
+Tarkista vielä Vercel → Storage → Blob. Jos siellä on iso varasto, sen sisältö pitää poistaa erikseen; deploymentien poisto ei koske sitä.
