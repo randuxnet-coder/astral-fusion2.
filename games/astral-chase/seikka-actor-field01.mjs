@@ -16,10 +16,11 @@ function connectedRegions(grid,tile){
  }
  return regions;
 }
-export function buildSeikkaActorField({grid,heights,origin={x:0,z:0},cellSize=.35,wallHeight=1.6,airspaceClearance=4,start=null,exit=null}={}){
+export function buildSeikkaActorField({grid,heights,waterDepths=null,origin={x:0,z:0},cellSize=.35,wallHeight=1.6,airspaceClearance=4,start=null,exit=null}={}){
  if(!Array.isArray(grid)||!grid.length||!grid[0]?.length||!grid.every(row=>Array.isArray(row)&&row.length===grid[0].length&&row.every(tile=>[".","#","W","L"].includes(tile))))throw new TypeError("seikka-actor-grid-invalid");
  const rows=grid.length,cols=grid[0].length;
  if(!Array.isArray(heights)||heights.length!==rows||!heights.every(row=>Array.isArray(row)&&row.length===cols&&row.every(finite)))throw new TypeError("seikka-actor-heights-invalid");
+ if(waterDepths!==null&&(!Array.isArray(waterDepths)||waterDepths.length!==rows||!waterDepths.every((row,r)=>Array.isArray(row)&&row.length===cols&&row.every((depth,c)=>depth===null||(finite(depth)&&depth>0&&depth<=20&&(grid[r][c]==="W")) ))))throw new TypeError("seikka-actor-water-depths-invalid");
  if(![origin.x,origin.z,cellSize,wallHeight,airspaceClearance].every(finite)||cellSize<=0||wallHeight<=0||airspaceClearance<=0)throw new RangeError("seikka-actor-field-settings-invalid");
  const world=(row,col)=>({x:origin.x+col*cellSize,z:origin.z+row*cellSize,y:heights[row][col]});
  const airspaceCells=[],flightBlockers=[];
@@ -31,12 +32,12 @@ export function buildSeikkaActorField({grid,heights,origin={x:0,z:0},cellSize=.3
  const waterBodies=connectedRegions(grid,"W").map((cells,index)=>{
   const shoreCells=[];
   for(const p of cells)for(const [dr,dc] of DIRECTIONS){const row=p.row+dr,col=p.col+dc;if(row>=0&&row<rows&&col>=0&&col<cols&&grid[row][col]==="."&&!shoreCells.some(s=>s.row===row&&s.col===col))shoreCells.push({row,col});}
-  return Object.freeze({id:"water-"+(index+1),connected:true,cells:Object.freeze(cells.map(p=>Object.freeze({...p,...world(p.row,p.col)}))),shoreCells:Object.freeze(shoreCells.map(p=>Object.freeze({...p,...world(p.row,p.col)}))),depth:null,depthStatus:"not-authored"});
+  const depths=cells.map(p=>waterDepths?.[p.row]?.[p.col]??null),complete=depths.length>0&&depths.every(d=>finite(d)&&d>0);return Object.freeze({id:"water-"+(index+1),connected:true,cells:Object.freeze(cells.map(p=>Object.freeze({...p,...world(p.row,p.col),depth:waterDepths?.[p.row]?.[p.col]??null}))),shoreCells:Object.freeze(shoreCells.map(p=>Object.freeze({...p,...world(p.row,p.col)}))),depth:complete?Object.freeze({min:Math.min(...depths),max:Math.max(...depths)}):null,depthStatus:complete?"authored":"incomplete"});
  });
  const walkableRegions=connectedRegions(grid,".");
  const flightCorridors=walkableRegions.map((cells,index)=>Object.freeze({id:"flight-corridor-"+(index+1),cells:Object.freeze(cells.map(p=>Object.freeze({...p,...world(p.row,p.col)}))),clearance:airspaceClearance,collisionReady:false}));
  const landingCandidates=[start,exit].filter(Boolean).map((p,index)=>Object.freeze({id:"landing-candidate-"+(index+1),row:p.row,col:p.col,...world(p.row,p.col),status:"unverified",requiresFlatnessAndClearanceCheck:true}));
- return Object.freeze({schema:"astral.seikka.actor-field.v1",cellSize,rows,cols,grid:Object.freeze(grid.map(row=>Object.freeze([...row]))),heights:Object.freeze(heights.map(row=>Object.freeze([...row]))),bounds:Object.freeze({minX:origin.x,maxX:origin.x+(cols-1)*cellSize,minZ:origin.z,maxZ:origin.z+(rows-1)*cellSize}),airspace:Object.freeze({cells:Object.freeze(airspaceCells),clearance:airspaceClearance,collisionReady:false}),flightBlockers:Object.freeze(flightBlockers),flightCorridors:Object.freeze(flightCorridors),landingCandidates:Object.freeze(landingCandidates),waterBodies:Object.freeze(waterBodies),waterDepthAuthored:false,shoreTransitionsAuthored:false});
+ return Object.freeze({schema:"astral.seikka.actor-field.v1",cellSize,rows,cols,grid:Object.freeze(grid.map(row=>Object.freeze([...row]))),heights:Object.freeze(heights.map(row=>Object.freeze([...row]))),bounds:Object.freeze({minX:origin.x,maxX:origin.x+(cols-1)*cellSize,minZ:origin.z,maxZ:origin.z+(rows-1)*cellSize}),airspace:Object.freeze({cells:Object.freeze(airspaceCells),clearance:airspaceClearance,collisionReady:false}),flightBlockers:Object.freeze(flightBlockers),flightCorridors:Object.freeze(flightCorridors),landingCandidates:Object.freeze(landingCandidates),waterBodies:Object.freeze(waterBodies),waterDepths:waterDepths?Object.freeze(waterDepths.map(row=>Object.freeze([...row]))):null,waterDepthAuthored:waterBodies.length>0&&waterBodies.every(body=>body.depthStatus==="authored"),shoreTransitionsAuthored:false});
 }
 
 export function canSeikkaActorOccupyAirspace(actorField,position,{radius=0}={}){
