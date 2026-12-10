@@ -62,3 +62,18 @@ test("the agreed seikkailu01 route flag and the legacy alias both enable Preview
   assert.equal(isSeikkaPreviewRequested("?view=3d&seikka=1"), true);
   assert.equal(isSeikkaPreviewRequested("?view=3d"), false);
 });
+
+test("Seikka starts the shared dragon flight lesson after the field is ready", () => {
+  const h = harness();
+  const result = launchSeikkaPreview({
+    ...h,
+    flightInstaller: ({ windowRef, documentRef }) => {
+      h.calls.push(["flight", windowRef === h.windowRef, documentRef === h.documentRef]);
+      return { ok: true, actorId: "dragon:test", mode: "shared-xyz-dragon" };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.flight, { ok: true, actorId: "dragon:test", mode: "shared-xyz-dragon" });
+  assert.equal(result.camera, "shared-free-follow-camera");
+  assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "flight" && call[1] && call[2]));
+});
