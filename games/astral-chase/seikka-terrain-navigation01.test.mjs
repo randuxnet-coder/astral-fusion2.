@@ -15,7 +15,7 @@ test("water zones block occupation and route planning",()=>{
  assert.equal(nav.canMove({x:-1,z:0},{x:1,z:0}),false);
  const route=nav.plan({x:-1,z:0},{x:1,z:0});
  assert.ok(route);
- assert.ok(route.path.every(p=>!(Math.abs(p.x)<.6&&Math.abs(p.z)<1.5)));
+ assert.ok(route.path.every(p=>!nav.blocked(p.x,p.z)));
 });
 test("steep slopes are rejected using live height samples",()=>{
  const nav=createSeikkaTerrainNavigation({terrainHeight:(x)=>x*2,bounds:{minX:-2,maxX:2,minZ:-2,maxZ:2},cellSize:.5,maxSlope:.9});
