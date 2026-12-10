@@ -12,6 +12,7 @@
  const K='astral.3d.draft.02cl.v1',B='astral.k04w.before-clean.v1',
    I='astral.k04w.desk-started.v1',P='astral.k04w.pending.v1';
  const q=new URLSearchParams(location.search);
+ const valid=d=>d?.version===1&&Array.isArray(d?.planes)&&Array.isArray(d?.strokes)&&d.strokes.length<2000;
  const PREVIEW_BACKUP='astral.seikka.preview.backup.v1',NULL_DRAFT='__ASTRAL_NULL_DRAFT__';
  const restorePreviewDraft=()=>{
    const saved=localStorage.getItem(PREVIEW_BACKUP);
@@ -29,7 +30,6 @@
    }catch(e){window.AstralSeikkaStorageIsolationFailed=true;console.warn('Seikka: 3D-luonnoksen eristys epäonnistui',e);}
    return;
  }
- const valid=d=>d?.version===1&&Array.isArray(d?.planes)&&Array.isArray(d?.strokes)&&d.strokes.length<2000;
  try{
    const pending=sessionStorage.getItem(P);
    if(pending){
