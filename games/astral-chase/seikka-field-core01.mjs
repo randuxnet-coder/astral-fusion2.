@@ -21,7 +21,7 @@ export function createSeikkaField({bounds, cellSize=0.5, terrainHeight, isWalkab
     cellSize,rows,cols,cells:Object.freeze(cells.map(row=>Object.freeze(row)))});
 }
 export function worldToFieldCell(field, point) {
-  if (!field || !finite(point?.x) || !finite(point?.z)) return null;
+  if (!field || !finite(point?.x) || !finite(point?.z) || point.x<field.bounds.minX || point.x>field.bounds.maxX || point.z<field.bounds.minZ || point.z>field.bounds.maxZ) return null;
   const col=Math.round((point.x-field.bounds.minX)/field.cellSize);
   const row=Math.round((point.z-field.bounds.minZ)/field.cellSize);
   if(row<0||row>=field.rows||col<0||col>=field.cols)return null;
