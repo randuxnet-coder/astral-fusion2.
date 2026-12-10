@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {analyzeSeikkaPhoto,setSeikkaPhotoEndpoints,editSeikkaPhotoCell,buildSeikkaPhotoField} from "./seikka-photo-field-editor01.mjs";
+import {analyzeSeikkaPhoto,setSeikkaPhotoEndpoints,setSeikkaPhotoWaterDepth,editSeikkaPhotoCell,buildSeikkaPhotoField} from "./seikka-photo-field-editor01.mjs";
 
 function photo(width=24,height=24){
  const data=new Uint8ClampedArray(width*height*4);
@@ -57,4 +57,18 @@ test("invalid images, modes, endpoints and disconnected fields fail closed",()=>
  const ready=setSeikkaPhotoEndpoints(draft,{row:12,col:1},{row:12,col:22});
  const cut=editSeikkaPhotoCell(ready,{row:12,col:12},"#");
  assert.throws(()=>buildSeikkaPhotoField(cut),/route-not-connected/);
+});
+
+test("water depth is manually authored per water cell, retained through build, and never inferred from photo color",()=>{
+ const p=photo(),idx=(6*p.width+6)*4;p.data.set([0,80,255,255],idx);
+ const draft=analyzeSeikkaPhoto(p,{cols:24,rows:24,mode:"light-paths",elevationScale:0});
+ const waterCell={row:6,col:6};assert.equal(draft.grid[6][6],"W");
+ const authored=setSeikkaPhotoWaterDepth(draft,waterCell,1.4);
+ assert.equal(authored.waterDepths[6][6],1.4);assert.equal(draft.waterDepths[6][6],null);
+ const undone=setSeikkaPhotoWaterDepth(authored,waterCell,null);assert.equal(undone.waterDepths[6][6],null);
+ assert.throws(()=>setSeikkaPhotoWaterDepth(draft,{row:5,col:5},1),/water-cell-required/);
+ assert.throws(()=>setSeikkaPhotoWaterDepth(draft,waterCell,0),/water-depth-invalid/);
+ const ready=setSeikkaPhotoEndpoints(authored,{row:12,col:1},{row:12,col:22});
+ const field=buildSeikkaPhotoField(ready);assert.equal(field.actorField.waterDepths[6][6],1.4);
+ assert.equal(field.actorField.waterDepthAuthored,false);
 });
