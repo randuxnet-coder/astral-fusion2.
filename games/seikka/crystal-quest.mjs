@@ -4,6 +4,7 @@
  */
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+const installedQuests=new WeakMap();
 const CRYSTALS=Object.freeze([
  Object.freeze({id:"azure",name:"Sininen kristalli",offset:[-8,5,-12],color:"#65dcff"}),
  Object.freeze({id:"violet",name:"Violetti kristalli",offset:[10,7,-20],color:"#c59aff"}),
@@ -46,8 +47,10 @@ export function createSeikkaCrystalQuest({home,crystals=CRYSTALS,collectRadius=2
 }
 export function installSeikkaCrystalQuest(editor,{home}={}){
  if(!editor||typeof editor.addParts!=="function"||typeof editor.removePartsBySourceIds!=="function")return {ok:false,reason:"crystal-geometry-api-unavailable"};
+ if(installedQuests.has(editor))return installedQuests.get(editor);
  const parts=buildSeikkaCrystalGeometry(home);
  if(editor.addParts(parts)!==true)return {ok:false,reason:"crystal-geometry-insertion-failed"};
  const quest=createSeikkaCrystalQuest({home,removeParts:prefixes=>editor.removePartsBySourceIds(prefixes)});
- return {ok:true,home:home.slice(),crystals:CRYSTALS.map(item=>item.id),quest};
+ const installed={ok:true,home:home.slice(),crystals:CRYSTALS.map(item=>item.id),quest};
+ installedQuests.set(editor,installed);return installed;
 }
