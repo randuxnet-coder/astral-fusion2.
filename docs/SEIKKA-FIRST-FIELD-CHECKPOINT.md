@@ -540,3 +540,12 @@ Laava ja tulivuorenpurkaukset rakennetaan alusta:
 - Purkaus muuttaa kulkukelpoisuutta ja vaaravyöhykkeitä. Hahmojen pitää pystyä reagoimaan varoitukseen ja siirtymään validoiduille turvareiteille.
 
 Tämänhetkinen koodiauditointi: seikka-environment-mesh01.mjs tuottaa laavalle vain yksinkertaisen trianguloidun pintameshin ja estemerkinnän; game.js:ssä ei löytynyt tulivuorta tai purkaustilakonetta. Näitä ei siis merkitä toteutetuiksi. Seuraava tekninen vaihe on vesialtaan toteutuksen rajapinnan auditointi ja sen jälkeen laavan/tulivuoren oma geometria- ja tapahtumarunko. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+
+
+## Tulivuoren ja laavavirran geometriaydin — 10.12.2026
+
+Lisätty `games/astral-chase/seikka-volcano01.mjs` ja sen testit `games/astral-chase/seikka-volcano01.test.mjs`.
+
+Toteutettu kooditasolla: tulivuoren kartio/kraatteri/aukko; laavavirran pinta ja syvyys sekä sivukuori; segmenttikohtaiset lämpövaarat ja ei-kuljettavat tilavuusesteet; deterministinen purkauksen vaihekone, heitteiden toistettavat lähtöparametrit ja ajan mukaan laskettavat tila-/efektitiedot. Uusi moduuli ja testit kuuluvat nyt Astral Chase -buildin kopiointi- ja testilistaan.
+
+Ei vielä toteutettu: pelin WebGL-renderöintikytkentä ja materiaalit, purkaussavu/tuhka/partikkelit, kenttäeditorin tulivuorityökalut, dynaamisen laavavirran lisääminen aktiiviseen navigointiin/törmäyksiin sekä hahmojen väistö- ja turvareittireaktiot. Haialtaan olemassa oleva vesi säilytettiin ennallaan. Fyysistä Android-laitetestiä ei ole tehty.
