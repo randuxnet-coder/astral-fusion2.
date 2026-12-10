@@ -795,3 +795,17 @@ Testitiedosto `seikka-world-session01.test.mjs` kattaa valitun maailman lataamis
 **Rajaus:** Session koordinaattori ja runtime-adapterit ovat vielä erillään nykyisen `pupupeli/game.js)-käynnistyksen maailmavalitsimesta. Nykyinen pelikäynnistys rakentaa Taivas- ja Helvetti-kenttiä edelleen ennakkoon; siksi laiska runtime-lataus ei ole vielä todistettu varsinaisessa pelissä. Seuraava integraatiovaihe korvaa tämän ennakkorakennuksen valitun maailman asynkronisella latauksella ja kytkee hostin nykyiseen renderöinti-/törmäys-/navigaatiorajapintaan. Selain/WebGL- ja fyysinen Android-testaus ovat edelleen tekemättä.
 
 Tuotantoa, päähaaraa tai aloitussivua ei muutettu.
+
+
+## Moninpelin tiekarttapäätös — 10.12.2026
+
+Moninpeli lisättiin Astralin ROADMAP.md-tiekarttaan vaiheina MP0–MP3. Periaate on yksi auktoritatiivinen, palvelimella validoitu huonetila, mutta maailmojen renderöinti ja käyttöliittymä säilyvät erillisinä asiakaspuolen moduuleina. Vain aktiivisen maailman runtime ladataan.
+
+- MP0: versionoidut huone-, pelaaja-, rooli-, revisio- ja komentorajapinnat sekä virheellisten, toistettujen ja vanhentuneiden pyyntöjen testit.
+- MP1: yksityinen kutsuhuone kahdelle pelaajalle, yhteinen tehtäväketju, synkronoidut liikkeet ja vuorovaikutukset, yhteyden katkeaminen ja takaisin liittyminen.
+- MP2: yhteisrakentaminen, omistajan oikeudet, muutoshistoria ja kahdeksan hahmon yhteistyö.
+- MP3: suuremmat yhteisöt ja pysyvät jaetut maailmat vasta kuormitus- ja turvallisuustestien jälkeen.
+
+Ensimmäiseen verkkopeliversioon ei kuulu julkinen matchmaking, avoin keskustelu, äänen tallennus, puheentunnistus eikä ääniohjaus. Ei evästepohjaista seurantaa. Yksinpeli säilyy käynnistettävänä ja tallennettavana ilman verkkoyhteyttä.
+
+Moninpeli on tässä vaiheessa suunniteltu ja tiekarttaan kirjattu, ei toteutettu verkkotoiminnoksi. MP1:n aloitusportti on nykyisen yksinpelin runtime-integraatio ja tallennuksen/maailmansiirtymien hyväksyntä. Tuotantoa, päähaaraa, aloitussivua tai julkaisuja ei muutettu.
