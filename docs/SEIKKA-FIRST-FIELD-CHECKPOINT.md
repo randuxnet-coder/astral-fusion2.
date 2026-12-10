@@ -831,7 +831,7 @@ Aktiivisen pelin kenttärakennus siirrettiin lähdetiedoston sijasta Astral Chas
 - Tulivuoren purkaus käyttää moduulin muodostamaa omaa venttiä ja determinististä tapahtumaa.
 - Build-patch tarkistaa muokatun pelitiedoston JavaScript-syntaksin ja hylkää muutoksen, jos lähdekoodin ankkurit eivät vastaa odotettua rakennetta.
 
-**Todennettu:** lähdetiedoston palautuksen jälkeinen CI-ajo 48559060695 läpäisi koko build- ja reittitarkistuksen. Laiskan runtime-patchin sisältävät CI-ajot olivat checkpoint-merkintää kirjoitettaessa vielä käynnissä; niitä ei merkitä hyväksytyiksi ennen valmistumista.
+**Todennettu:** lähdetiedoston palautuksen jälkeinen CI-ajo 48559060695 läpäisi koko build- ja reittitarkistuksen. Laiskan runtime-patchin sisältävä CI-ajo 48559166993 valmistui myös onnistuneesti: kaikki Seikka-testiryhmät läpäisivät (Surface 2, Sky 2, Hell 2, sopimus 1, moduulit/tila 13, runtime 5, session 4, moninpeli 5), Astral Chase -alkuperäistestit 137/137 ja erillinen lisätestiryhmä 126/126. Paketointitesti raportoi ASTRAL-CHASE-INTEGRATION01 PASS. CI:n reitti- ja offline-build-vaihe valmistui onnistuneesti. Tämä on automaattinen build-/testitulos, ei selain- tai laitehyväksyntä.
 
 **Avoinna:** nykyinen muutos kytkee Sky- ja Hell-runtimejen kenttärakennuksen pelin valitsimeen, mutta ei vielä kytke seikka-world-session01.mjs-koordinaattoria aktiiviseen pelisilmukkaan, Surface-runtimea, tehtäväpalkintoja tai session tallennusta käyttöliittymään. Renderöinnin ja törmäysten selain/WebGL-tarkistus sekä fyysinen Samsung Galaxy A16 -testi ovat tekemättä.
 
