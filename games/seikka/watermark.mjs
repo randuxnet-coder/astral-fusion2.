@@ -37,11 +37,11 @@ export function installSeikkaWatermark({
     "border:1px solid #546575",
     "border-radius:6px",
     "background:#101e2a",
-    "color:#dae6eb",
-    "font:italic 600 13px Georgia,serif",
+    "color:rgba(218,230,235,.72)",
+    "font:italic 600 18px \"Brush Script MT\",\"Segoe Script\",cursive",
     "letter-spacing:.04em",
     "text-decoration:none",
-    "opacity:.88",
+    "opacity:.62",
     "touch-action:manipulation"
   ].join(";");
 
