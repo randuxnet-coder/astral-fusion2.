@@ -73,16 +73,20 @@ export function editSeikkaPhotoCell(draft,cell,tile){
  return Object.freeze(next);
 }
 function wallMesh(grid,cellSize,bounds,heightAt,wallHeight){
- const vertices=[],indices=[],blockers=[],rows=grid.length,cols=grid[0].length;
+ const meshes=[],blockers=[],rows=grid.length,cols=grid[0].length;
+ let vertices=[],indices=[];
+ const flush=()=>{if(!indices.length)return;meshes.push({vertices:new Float32Array(vertices),indices:new Uint16Array(indices)});vertices=[];indices=[];};
  const face=(pts,n)=>{const base=vertices.length/6;for(const p of pts)vertices.push(...p,...n);indices.push(base,base+1,base+2,base,base+2,base+3);};
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(grid[r][c]==="#"){
+  if(vertices.length/6+20>60000)flush();
   const x=bounds.minX+(c+.5)*cellSize,z=bounds.minZ+(r+.5)*cellSize,h=cellSize*.49,y=heightAt(x,z),x0=x-h,x1=x+h,z0=z-h,z1=z+h,y1=y+wallHeight;
   face([[x0,y,z0],[x1,y,z0],[x1,y1,z0],[x0,y1,z0]],[0,0,-1]);face([[x1,y,z1],[x0,y,z1],[x0,y1,z1],[x1,y1,z1]],[0,0,1]);
   face([[x0,y,z1],[x0,y,z0],[x0,y1,z0],[x0,y1,z1]],[-1,0,0]);face([[x1,y,z0],[x1,y,z1],[x1,y1,z1],[x1,y1,z0]],[1,0,0]);
   face([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[0,1,0]);
   blockers.push({type:"box",minX:x0,maxX:x1,minZ:z0,maxZ:z1});
  }
- return {mesh:{vertices:new Float32Array(vertices),indices:new Uint32Array(indices)},blockers};
+ flush();
+ return {meshes,blockers};
 }
 export function buildSeikkaPhotoField(draft,{cellSize=.35,origin={x:0,z:0},wallHeight=1.6,maxSlope=1.05}={}){
  if(!draft||draft.schema!=="astral.seikka.photo-draft.v1"||!draft.start||!draft.exit)throw new TypeError("seikka-photo-endpoints-required");
@@ -101,5 +105,5 @@ export function buildSeikkaPhotoField(draft,{cellSize=.35,origin={x:0,z:0},wallH
  if(!route.length)throw new Error("seikka-photo-xyz-route-invalid");
  const walls=wallMesh(draft.grid,cellSize,bounds,heightAt,wallHeight);
  for(let r=0;r<draft.rows;r++)for(let c=0;c<draft.cols;c++){const x=origin.x+c*cellSize,z=origin.z+r*cellSize,t=draft.grid[r][c];if(t==="W")water.push({x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});if(t==="L")lava.push({x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});}
- return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),wallMesh:walls.mesh,blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
+ return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),wallMeshes:Object.freeze(walls.meshes),wallMesh:walls.meshes[0]||{vertices:new Float32Array(),indices:new Uint16Array()},blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
 }
