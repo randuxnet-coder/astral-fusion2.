@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Astral-moninpelikokeilu — kaksi pelaajaa (Niitty)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 1em auto; }
+  canvas { border: 1px solid #888; background: #e8f5d8; display: block; }
+  button { margin: 0.2em; }
+  pre { background: #f4f4f4; padding: 0.5em; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Astral-moninpelikokeilu</h1>
+<p><strong>EI selaintestattu.</strong> Pieni kokeilusivu, joka puhuu
+Python-palvelimelle (<code>http://127.0.0.1:8765</code>) fetchilla.
+Kayta ensin <code>run_kokeilu.sh</code>:ta tai kaynnista palvelin
+itse; sivu ei kaynnista palvelinta. Sama rajapinta kuin
+<code>multiplayer_client.py</code>:ssa, katso README.md.</p>
+<p>
+  <button id="btn-room">1. Luo huone (Niitty)</button>
+  <button id="btn-join" disabled>2. Liitä Aada + Papu</button>
+  <button id="btn-a" disabled>Aada → porkkana-1 ja kerää</button>
+  <button id="btn-b" disabled>Papu → yritä samaa porkkanaa</button>
+</p>
+<canvas id="map" width="500" height="500"></canvas>
+<pre id="log">Valmis. Luo ensin huone.</pre>
+<script>
+// D14B: x,z in [-5,5] -> canvas 500x500.
+const BASE = "http://127.0.0.1:8765";
+let roomId = null, room = null;
+const logEl = document.getElementById("log");
+function log(t) { logEl.textContent += "\n" + t; }
+async function api(method, path, body) {
+  const r = await fetch(BASE + path, {
+    method, headers: {"Content-Type": "application/json"},
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  if (!r.ok) throw new Error(r.status + " " + (j.error || "?") + " " + (j.detail || ""));
+  return j;
+}
+function draw() {
+  const c = document.getElementById("map").getContext("2d");
+  c.clearRect(0, 0, 500, 500);
+  const px = x => (x + 5) / 10 * 500, pz = z => (z + 5) / 10 * 500;
+  if (!room) return;
+  for (const it of room.items) {
+    c.fillStyle = it.collected_by ? "#aaa" : "#f80";
+    c.beginPath(); c.arc(px(it.x), pz(it.z), 10, 0, 7); c.fill();
+    c.fillStyle = "#000";
+    c.fillText(it.id + (it.collected_by ? " (" + it.collected_by + ")" : ""), px(it.x) + 12, pz(it.z) + 4);
+  }
+  const colors = {"pelaaja-a": "blue", "pelaaja-b": "green"};
+  for (const [id, p] of Object.entries(room.players)) {
+    c.fillStyle = colors[id] || "red";
+    c.beginPath(); c.arc(px(p.x), pz(p.z), 8, 0, 7); c.fill();
+    c.fillStyle = "#000";
+    c.fillText(id + " (" + p.character + ")", px(p.x) + 10, pz(p.z) - 10);
+  }
+  c.fillText("version " + room.version, 8, 16);
+}
+async function refresh() { room = await api("GET", "/api/rooms/" + roomId); draw(); }
+async function walkTo(player, tx, tz) {
+  // Hae korkeus palvelimelta ja astu 0.3 m kerrallaan kohti kohdetta.
+  for (let n = 0; n < 40; n++) {
+    const p = room.players[player];
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+    if (d <= 0.62) break;
+    const s = Math.min(0.3, d), x = p.x + dx / d * s, z = p.z + dz / d * s;
+    const h = await api("GET", `/api/worlds/niitty01/height?x=${x}&z=${z}`);
+    room = (await api("POST", `/api/rooms/${roomId}/players/${player}/state`,
+      {x, y: h.height, z})).room;
+    draw();
+  }
+}
+document.getElementById("btn-room").onclick = async () => {
+  try {
+    room = await api("POST", "/api/rooms", {world_id: "niitty01"});
+    roomId = room.room_id;
+    log("Huone " + roomId + " luotu (version " + room.version + ").");
+    document.getElementById("btn-join").disabled = false; draw();
+  } catch (e) { log("VIRHE: " + e.message + " — onko palvelin paalla?"); }
+};
+document.getElementById("btn-join").onclick = async () => {
+  try {
+    await api("POST", `/api/rooms/${roomId}/join`, {player_id: "pelaaja-a", character: "rabbit", name: "Aada"});
+    await api("POST", `/api/rooms/${roomId}/join`, {player_id: "pelaaja-b", character: "fox", name: "Papu"});
+    await refresh();
+    log("Aada (rabbit) ja Papu (fox) liittyivat.");
+    document.getElementById("btn-a").disabled = false;
+    document.getElementById("btn-b").disabled = false;
+  } catch (e) { log("VIRHE: " + e.message); }
+};
+document.getElementById("btn-a").onclick = async () => {
+  try {
+    await walkTo("pelaaja-a", -1.7, 2.1);
+    const r = await api("POST", `/api/rooms/${roomId}/collect`, {player_id: "pelaaja-a", item_id: "carrot-1"});
+    room = r.room; draw();
+    log("Aada kerasi carrot-1:n (kerasi: " + r.item.collected_by + ").");
+  } catch (e) { log("VIRHE: " + e.message); }
+};
+document.getElementById("btn-b").onclick = async () => {
+  try {
+    await walkTo("pelaaja-b", -1.7, 2.1);
+    await api("POST", `/api/rooms/${roomId}/collect`, {player_id: "pelaaja-b", item_id: "carrot-1"});
+    log("ODOTTAMATONTA: Papu sai kerattua jo keratyn porkkanan!");
+  } catch (e) {
+    await refresh();
+    log("Papun kerays estettiin odotetusti: " + e.message);
+  }
+};
+</script>
+</body>
+</html>
