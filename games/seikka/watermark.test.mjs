@@ -34,7 +34,8 @@ test("installer creates one accessible fixed watermark", () => {
   assert.equal(result.element.textContent, "Mika Härkönen");
   assert.equal(result.element.attributes["aria-label"], "Avaa Astralin etusivu");
   assert.match(result.element.style.cssText, /position:fixed/);
-  assert.match(result.element.style.cssText, /cursive/);
+  assert.match(result.element.style.cssText, /Segoe Script.*Brush Script MT.*cursive/);
+  assert.match(result.element.style.cssText, /text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0/);
   assert.match(result.element.style.cssText, /opacity:\.62/);
   assert.equal(documentRef.elements.length, 1);
 });
