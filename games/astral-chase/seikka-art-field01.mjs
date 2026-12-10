@@ -71,7 +71,7 @@ function distanceToSegmentPx(p,a,b){
  return Math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dy));
 }
 function containsPixel(config,x,y,safe=true){
- const p=[x,y],corridorRadius=safe?13:19,ringMargin=safe?8:0,plazaMargin=safe?8:0;
+ const p=[x,y],corridorRadius=safe?13:19,ringMargin=safe?6:0,plazaMargin=safe?8:0;
  if(config.paths.some(path=>path.slice(1).some((b,i)=>distanceToSegmentPx(p,path[i],b)<=corridorRadius)))return true;
  if(config.rings.some(r=>Math.abs(Math.hypot(x-r.center[0],y-r.center[1])-r.radius)<=Math.max(4,r.halfWidth-ringMargin)))return true;
  return config.plazas.some(q=>Math.hypot(x-q.center[0],y-q.center[1])<=Math.max(8,q.radius-plazaMargin));
@@ -119,10 +119,10 @@ function buildWallData(config,terrainHeight){
    blockers.push({type:"capsule",a:sideA,b:sideB,radius:collisionRadius});
   }
  };
- for(const path of config.paths)for(let i=1;i<path.length;i++)addSegment(path[i-1],path[i],19);
+ for(const path of config.paths)for(let i=1;i<path.length;i++)addSegment(path[i-1],path[i],21);
  const ringSegments=48;
  for(const ring of config.rings){
-  for(const radiusPx of [ring.radius-ring.halfWidth,ring.radius+ring.halfWidth]){
+  for(const radiusPx of [ring.radius-ring.halfWidth-3,ring.radius+ring.halfWidth+3]){
    for(let i=0;i<ringSegments;i++){
     const a0=i/ringSegments*Math.PI*2,a1=(i+1)/ringSegments*Math.PI*2,mid=(a0+a1)/2;
     if(ring.openings.some(angle=>Math.abs(Math.atan2(Math.sin(mid-angle),Math.cos(mid-angle)))<.28))continue;
