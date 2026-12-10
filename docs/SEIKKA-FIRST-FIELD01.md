@@ -93,3 +93,14 @@ Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä t�
 - `AstralSkin.polygons(item)` muodostaa `skin.kind = "solid"` -pintojen täytetyn geometrian nykyiselle renderöijälle. Tämä mahdollistaa käytävien, seinien, siltojen ja porttien tekemisen oikeina XYZ-pintoina ilman kuvatiedostoja tai uutta renderöijää.
 - Tämä API on varmennettu lähdekoodista, mutta Seikan kenttäosia ei ole vielä lisätty Liitutauluun. Se on seuraava toteutusvaihe.
 - `board-source/asset-manifest.json` kuuluu edelleen avoimen PR #56:n muutoksiin. Sitä ei muuteta tämän varauksen aikana. Liitutaulun scriptin lataus ja asset-manifest päivitys tehdään vasta, kun kyseinen varaus on vapautettu tai muutoksesta sovitaan saman työjonon kautta.
+
+
+## Native XYZ geometry — implementation checkpoint 01
+
+- Added \`games/seikka/field01-geometry.mjs\`: it builds the open-world entrance gates and separate Taivas/Helvetti maze structures as four-point solid XYZ faces.
+- The geometry uses the existing Liitutaulu face format (\`points\`, \`skin.kind = "solid"\`, \`skin.faces\`) and is inserted through the existing \`Astral3MFEditorD12.addParts(parts)\` API. It does not create a second renderer, image-based terrain, or a parallel map canvas.
+- The field generator produces separate scopes: \`hub\`, \`sky\`, and \`hell\`. The two maze scopes are separate environments; they are not layered on top of each other.
+- The hub entrance gates sample the existing D14B terrain height. Maze corridors follow the route-node elevations, with solid platforms, corridor decks, walls, landmarks, and separate Sky/ Hell materials.
+- The adapter is explicit and requires the existing Liitutaulu editor API. It fails closed if the editor is unavailable or rejects the geometry. Its duplicate guard is runtime-local only; it is not an automatic boot integration and must not be called again after a reload if the saved parts are already present.
+- Automated checks are in \`games/seikka/field01-geometry.test.mjs\`; the Seikka workflow runs both field-contract and native-geometry tests.
+- **Not yet complete:** no Seikka browser route or live game boot integration has been connected; no rendered browser QA or physical Android QA has been performed. The exact existing Pupun helper-window component remains blocked on the PR #57 audit. No Vercel configuration, asset manifest, production alias, or production deployment is changed by this checkpoint.
