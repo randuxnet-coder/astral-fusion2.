@@ -30,11 +30,13 @@ test("Seikka opens the existing 3D runtime and installs Taivas geometry", () => 
   const h = harness();
   const result = launchSeikkaPreview(h);
   assert.equal(result.ok, true);
-  assert.equal(result.world, "Taivas");
+  assert.equal(result.world, "Avoin aloitusalue");
+  assert.deepEqual(result.entryGates, ["Taivas", "Helvetti"]);
+  assert.equal(result.firstRealm, "Taivas");
   assert.equal(result.renderer, "shared-Astral-WebGL");
   assert.ok(h.calls.includes("activate"));
   assert.ok(h.calls.includes("invalidate"));
-  assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "geometry" && call[2] === "sky"));
+  assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "geometry" && call[2] === "preview"));
   assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "watermark"));
 });
 
