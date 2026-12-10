@@ -20,3 +20,37 @@
  .character-select{top:calc(var(--safe-top) + 86px)}
  .restart{top:calc(var(--safe-top) + 84px)}
 }
+
+/* Seikka: mobile control rows must never overlap. */
+.seikka-field-select{
+  top:calc(var(--safe-top) + 146px);
+  left:12px;
+  right:12px;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+  z-index:6;
+  min-width:0;
+}
+.seikka-field-select button{
+  min-width:0;
+  min-height:40px;
+  padding:7px 4px;
+  overflow:hidden;
+  text-overflow:clip;
+  white-space:nowrap;
+  font-size:clamp(9px,2.55vw,11px);
+  line-height:1.15;
+  text-align:center;
+}
+@media(max-width:420px){
+  .camera-controls{top:calc(var(--safe-top) + 52px)}
+  .character-select{top:calc(var(--safe-top) + 96px)}
+  .restart{top:calc(var(--safe-top) + 94px)}
+  .seikka-field-select{top:calc(var(--safe-top) + 146px)}
+}
+@media(max-height:560px){
+  .seikka-field-select{top:calc(var(--safe-top) + 132px)}
+  .seikka-field-select button{min-height:34px;padding:5px 3px}
+}
+
