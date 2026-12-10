@@ -549,3 +549,10 @@ Lisätty `games/astral-chase/seikka-volcano01.mjs` ja sen testit `games/astral-c
 Toteutettu kooditasolla: tulivuoren kartio/kraatteri/aukko; laavavirran pinta ja syvyys sekä sivukuori; segmenttikohtaiset lämpövaarat ja ei-kuljettavat tilavuusesteet; deterministinen purkauksen vaihekone, heitteiden toistettavat lähtöparametrit ja ajan mukaan laskettavat tila-/efektitiedot. Uusi moduuli ja testit kuuluvat nyt Astral Chase -buildin kopiointi- ja testilistaan.
 
 Ei vielä toteutettu: pelin WebGL-renderöintikytkentä ja materiaalit, purkaussavu/tuhka/partikkelit, kenttäeditorin tulivuorityökalut, dynaamisen laavavirran lisääminen aktiiviseen navigointiin/törmäyksiin sekä hahmojen väistö- ja turvareittireaktiot. Haialtaan olemassa oleva vesi säilytettiin ennallaan. Fyysistä Android-laitetestiä ei ole tehty.
+
+
+## Helvetti-kentän tulivuoren ensimmäinen renderöintikytkentä — 10.12.2026
+
+`board-source/board/pupupeli/game.js` lataa nyt Seikan tulivuorimoduulin ja rakentaa Helvetti-kenttään tulivuoren kartio-/kraatterigeometrian sekä laavavirran geometrian. Kentässä näkyy ajastettu purkausvaiheistus, kraatterin hehku, heitteiden pallogeometria sekä yksinkertaistetut savu- ja tuhkapilvet. Laavavirta tulee näkyviin virtausvaiheen alkaessa ja muuttuu jäähtyessä. Tulivuori sijoitettiin sokkelon varsinaisen pääreitin sivuun, jotta se ei tuki aloitusreittiä.
+
+**Tämän vaiheen rajat:** savun ja tuhkan muodot ovat vielä yksinkertaisia pallomaisia paikkamerkkejä; laavavirta näytetään kokonaisena virtausvaiheen alkaessa eikä sen etenemistä vielä porrasteta solmu kerrallaan. Purkauksen lämpövaaroja ei vielä kytketty pelihahmojen liikkeen estoon tai dynaamiseen reittisuunnitteluun. Haialtaan vesimateriaalia ei muutettu. Selain-/WebGL-ajotestiä ja fyysistä Android-testiä ei ole vahvistettu.
