@@ -7,8 +7,10 @@ test("world/map projection round-trips the live game bounds",()=>{
   assert.ok(Math.abs(back.x-p.x)<1e-9);assert.ok(Math.abs(back.z-p.z)<1e-9);
  }
 });
-test("map taps clamp to the actual playable world, not a second grid",()=>{
+test("map taps clamp to the actual playable world and accept authored field bounds",()=>{
  assert.deepEqual(mapToWorld({x:-2,y:3}),{x:-10,z:10});
+ const fieldBounds={minX:-11.2,maxX:11.2,minZ:-8.4,maxZ:8.4};
+ assert.deepEqual(mapToWorld({x:.5,y:.5},fieldBounds),{x:0,z:0});
  assert.equal(PUPU_HYBRID_BOUNDS.maxX,10);assert.equal(PUPU_HYBRID_BOUNDS.minZ,-10);
 });
 test("helper hint suggests the nearest uncollected carrot without changing player state",()=>{
