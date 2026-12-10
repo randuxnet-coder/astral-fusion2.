@@ -75,6 +75,6 @@ test("Seikka starts the shared dragon flight lesson after the field is ready", (
   });
   assert.equal(result.ok, true);
   assert.deepEqual(result.flight, { ok: true, actorId: "dragon:test", mode: "shared-xyz-dragon" });
-  assert.equal(result.camera, "shared-free-follow-camera");
+  assert.equal(result.camera, "shared-free-orbit-camera");
   assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "flight" && call[1] && call[2]));
 });
