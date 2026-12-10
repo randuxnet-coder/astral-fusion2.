@@ -296,3 +296,31 @@ Temppelin ja aloitusportin 3D-kolmioverkot sekä niiden kulkupintaan sisällytet
 Hyväksyntä ei vielä korvaa selaimen WebGL-visuaalitarkistusta tai fyysisen puhelimen kosketustestiä. Reaktorin jaetun renderöijän käyttö pysyy estettynä, kunnes sen erillinen seinä-, lattia- ja landmark-siirtotesti on tehty. Ei tuotantoon julkaisemista, haarojen yhdistämistä eikä deployta.
 
 CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48523810725
+
+
+## Ympäristögeometrian ensimmäinen moduuli 10.12.2026
+
+Lisätty:
+- `games/astral-chase/seikka-environment-mesh01.mjs`
+- `games/astral-chase/seikka-environment-mesh01.test.mjs`
+
+Moduuli muodostaa erillisistä kenttäkohtaisista vyöhykemäärittelyistä:
+- vesialueiden trianguloidut XYZ-pinnat;
+- laavavirtojen trianguloidut XYZ-pinnat;
+- korotettujen sivusaarten 3D-pinnat;
+- askel kerrallaan nousevat portaiden XYZ-meshit ja niiden rajauslaatikot.
+
+Vesi- ja laavavyöhykkeet palautetaan samalla datalla, jota navigoinnin kulkukelpoisuus käyttää. Pinnat eivät ole kuljettavia. Saari- ja porrasgeometria tuotetaan vain annetuista kenttäkohtaisista koordinaateista; tässä vaiheessa ei ole keksitty alkuperäiskarttaan kuulumattomia sijainteja.
+
+Build-polku:
+- uusi moduuli lisättiin Astral Chase -buildin kopioitaviin runtime-lähteisiin;
+- uusi testitiedosto lisättiin `npm run test:astral-chase`-kokonaisuuteen.
+
+Tarkka rajaus:
+- moduuli ja testit ovat nyt kehityshaarassa, mutta niitä ei ole vielä kytketty aktiivisen kentän renderöijän draw-kutsuihin;
+- Taivas/Helvetti-kentille ei ole vielä lukittu alkuperäiskuvan perusteella mitattuja vesi-, laava-, saari- tai porraskohtaisia koordinaatteja;
+- siksi mitään näistä ympäristöpinnoista ei vielä väitetä näkyvän pelissä;
+- selaimen WebGL- ja fyysisen puhelimen testit ovat edelleen tekemättä;
+- ei tuotantojulkaisua, haarojen yhdistämistä, etusivumuutoksia eikä deployta.
+
+Automaattinen CI-ajo käynnistyy kehityshaaran pushista. Tulokset kirjataan tähän tarkistuspisteeseen vasta ajon valmistuttua.
