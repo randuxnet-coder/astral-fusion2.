@@ -20,12 +20,12 @@ test("route finder returns only walkable cells and reaches a reachable target",(
  const path=findSeikkaPath(field,{x:0,z:0},{x:4,z:4});
  assert.ok(path.length>0);
  assert.deepEqual(path[0],{x:0,y:0,z:0});
- assert.deepEqual(path.at(-1),{x:4,y:.6,z:4});
+ assert.equal(path.at(-1).x,4);assert.equal(path.at(-1).z,4);assert.ok(Math.abs(path.at(-1).y-.6)<1e-9);
  for(const p of path)assert.equal(isFieldCellWalkable(field,worldToFieldCell(field,p)),true);
 });
 test("blocked or out-of-bounds targets have no route",()=>{
  assert.deepEqual(findSeikkaPath(field,{x:0,z:0},{x:2,z:1}),[]);
- assert.deepEqual(findSeikkaPath(field,{x:0,z:0},{x:8,z:8}),[]);
+ assert.deepEqual(findSeikkaPath(field,{x:0,z:0},{x:8,z:8}),[]);assert.equal(worldToFieldCell(field,{x:4.1,z:4}),null);
 });
 test("waypoint planning never mutates the live player position",()=>{
  const player={x:0,y:0,z:0},before={...player};
