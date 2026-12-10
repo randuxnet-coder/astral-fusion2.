@@ -778,3 +778,20 @@ Lisätty runtime-testisarja `seikka-world-runtime01.test.mjs` ja komento `npm ru
 **Rajat:** tämä erottaa kentän rakennus-/runtime-adapterit ja elinkaaren, mutta ei vielä kytke niitä aktiiviseen `game.js`-pelisilmukkaan, kameran ohjaukseen, pelaajan siirtoon, UI-portteihin tai tallennuksen käyttöliittymään. Maanpinnan adapteri tarvitsee vielä peliruntimen tarjoaman yhteensopivan XYZ-terrain providerin. Taivaan ja Helvetin kenttärakennus käyttää olemassa olevia Seikka-geometrioita, mutta browser/WebGL- ja Galaxy A16 -testit ovat tekemättä.
 
 CI-ajo käynnistyi uusille committeille; hyväksyntää ei kirjata ennen kuin testit ja koko työnkulku valmistuvat. Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
+
+
+## Seikan maailmasession koordinointi — 2026-12-10
+
+Lisätty `games/astral-chase/seikka-world-session01.mjs`, joka yhdistää valitun maailman runtime-adapterin ja yhteisen kolmen maailman etenemistilan. Session vastuulla ovat:
+- vain valitun maailman lataaminen ja liittäminen hostiin;
+- lukittujen maailmojen siirtymien estäminen ennen nykyisen maailman irrottamista;
+- nykyisen maailman irrotus ja uuden liittäminen sekä palautusyritys, jos uuden maailman liittäminen epäonnistuu;
+- maailmakohtaisten paikallisten tilojen säilyttäminen erillään yhteisestä quest-/palkintotilasta;
+- yhteisten tehtävien palkintojen synkronointi vastaavan maailman paikalliseen tilaan (Helvetin energiasydän -> Taivaan energiavoimala; saaren kasvatus);
+- session tallennus ja palautus skeema- ja maailmakohtaisella validoinnilla.
+
+Testitiedosto `seikka-world-session01.test.mjs` kattaa valitun maailman lataamisen, lukitun siirtymän, Surface -> Sky -> Hell -> Sky -tehtäväketjun, palkinnon vaikutuksen Taivaaseen sekä session tallennuksen/palautuksen ja virheellisen tallenteen hylkäyksen. Komento `npm run test:seikka:session` sisältyy `test:seikka:all)-kokonaisuuteen.
+
+**Rajaus:** Session koordinaattori ja runtime-adapterit ovat vielä erillään nykyisen `pupupeli/game.js)-käynnistyksen maailmavalitsimesta. Nykyinen pelikäynnistys rakentaa Taivas- ja Helvetti-kenttiä edelleen ennakkoon; siksi laiska runtime-lataus ei ole vielä todistettu varsinaisessa pelissä. Seuraava integraatiovaihe korvaa tämän ennakkorakennuksen valitun maailman asynkronisella latauksella ja kytkee hostin nykyiseen renderöinti-/törmäys-/navigaatiorajapintaan. Selain/WebGL- ja fyysinen Android-testaus ovat edelleen tekemättä.
+
+Tuotantoa, päähaaraa tai aloitussivua ei muutettu.
