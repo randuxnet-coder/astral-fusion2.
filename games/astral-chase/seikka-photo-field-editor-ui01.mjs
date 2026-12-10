@@ -73,7 +73,8 @@ if(root&&!root.dataset.ready){
   catch(e){say("Kuvan tulkinta epäonnistui: "+e.message);}
  }
  $("spe-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){say("Valitse kuvatiedosto.");return;}try{sourceImage=await createImageBitmap(file);say("Kuva ladattu paikallisesti. Käynnistä tulkinta.");}catch(_){say("Kuvaa ei voitu avata.");}});
- $("spe-threshold").addEventListener("input",e=>$("spe-threshold-value").textContent=e.target.value);\n $("spe-elevation").addEventListener("input",e=>$("spe-elevation-value").textContent=Number(e.target.value).toFixed(1));
+ $("spe-threshold").addEventListener("input",e=>$("spe-threshold-value").textContent=e.target.value);
+ $("spe-elevation").addEventListener("input",e=>$("spe-elevation-value").textContent=Number(e.target.value).toFixed(1));
  $("spe-analyze").addEventListener("click",analyze);
  $("spe-undo").addEventListener("click",()=>{if(!history.length)return;draft=history.pop();$("spe-undo").disabled=!history.length;proposal=null;built=null;draw();updateHelper();say("Viimeisin muutos peruttu.");});
  $("spe-palette").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.tile){tool=b.dataset.tile;pointMode=null;root.querySelectorAll("[data-tile]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));}if(b.dataset.point)pointMode=b.dataset.point;});
