@@ -262,7 +262,7 @@
   },
   {
     "file": "liitutaulu/d16zk-project-library.js",
-    "sha": "bb0930ca84e5360080ec9847651017c482f5a24f"
+    "sha": "14f713a32c3e02e580b5b9e2d05ac33e16593ce8"
   },
   {
     "file": "liitutaulu/d17s-circus.js",
@@ -307,8 +307,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "b146d2314476a3022c952fbb3e947eef8c31cdda",
-    "size": 30180
+    "sha": "1faaf51b2a1e02816c6afb319af5d9b72f9147fa",
+    "size": 30239
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -401,6 +401,11 @@
   {
     "file": "liitutaulu/magnet-xyz-b13c7.js",
     "sha": "0e57a0c351b977885e8b4d7e65a3497f8a80e6f1"
+  },
+  {
+    "file": "liitutaulu/maze-levels-01.js",
+    "sha": "d75caebff6b6b7616fdbb465024040edf741022f",
+    "size": 8030
   },
   {
     "file": "liitutaulu/models-d16b.js",
