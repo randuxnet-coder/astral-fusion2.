@@ -861,3 +861,27 @@ Lisättiin `seikka-world-game-session01.mjs`, joka tarjoaa pelille rajatun käyt
 - Tallennusrajapinta annetaan sovittimelle eksplisiittisesti. Evästeitä, analytiikkaa tai verkkopyyntöjä ei lisätä.
 
 Sovitin kopioidaan Astral Chase -rakennukseen ja sen testit ovat mukana `test:seikka:all`-ketjussa. **Tämä on pelisession sovitin, ei vielä näkyvä tehtäväkäyttöliittymä eikä aktiivisen kenttävalitsimen korvaus.** Seuraava toteutusaskel on kytkeä sovitin pelin käynnistykseen, kenttävalitsimeen ja pelaajan saavutettaviin tehtävätoimintoihin; lukittuja maailmoja ei pidä näyttää avattuina ennen palkintoa.
+
+## Pelisession kytkentä aktiiviseen peliin — 10.12.2026
+
+Edellisen kohdan avoin tehtävä on nyt toteutettu kehityshaaran build-patchissa:
+
+- Pelin käynnistys luo seikka-world-game-session01.mjs-sovittimen ja palauttaa tallennetun session tai aloittaa Maanpinnalta.
+- Nykyinen Taivas/Helvetti/Maanpinta-valitsin kulkee nyt session enterWorld-rajapinnan kautta. Lukitut maailmat näkyvät pois käytöstä olevina; valinta ei voi ohittaa etenemistilan lukituksia.
+- Session runtime välittää rakennetut maailman assetit nykyiselle pelirenderöijälle hostin mountWorld-kutsun kautta. Sama aktiivinen kenttä asetetaan pelaajan törmäys-, navigointi- ja karttakytkentöjen käyttöön.
+- Pelinäkymään lisättiin kokoontaitettava suomenkielinen **Seikkailun tehtävät** -paneeli. Se näyttää aktiivisen maailman tehtävät ja resurssit sekä antaa etenemistilan validoimat tehtävätoiminnot.
+- Tehtävän tai maailmanvaihdon tila tallennetaan vasta hyväksytyn tilasiirtymän jälkeen eksplisiittisesti annettuun localStorage-adapteriin. Sivun pagehide tallentaa tilan sulkematta runtimea, jotta selaimen takaisin-/eteenpäin-välimuisti ei jätä palautettua sivua käytöstä.
+- Tallennus ei käytä evästeitä, analytiikkaa eikä verkkopyyntöjä. Yksinpelin tallennus toimii paikallisesti.
+
+**Tärkeä pelillinen rajaus:** tehtäväpaneelin toiminnot päivittävät nyt oikeaa, validoitua ja tallennettavaa etenemistilaa. Piirustuksen, siemenen ja energiaytimen fyysiset 3D-kohteet, niiden lähestymiseen perustuvat vuorovaikutukset sekä porttien näkyvät maailmakohteet eivät vielä ole valmiita. Paneelin tehtäväpainikkeet ovat tämän vaiheen eksplisiittisiä etenemistoimintoja, eivät väite siitä, että esineiden poiminta olisi jo toteutettu maailmassa.
+
+**Automaattinen hyväksyntä:** Astral CI run 48571727961 — kaikki vaiheet PASS, mukaan lukien runtime/build-tarkistukset, koko alkuperäinen testi- ja build-ketju, Astral Chase -integraation tarkistukset, julkaisureittien staattiset tarkistukset ja offline-HTML:n mittaus.
+
+- Commit: 463478ec5536b21d035bd5ecbf74ca7beaa217f7
+- CI: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48571727961
+- Muutokset ovat vain haarassa feature/seikka-first-field-preservation01.
+- Alkuperäistä board-source/board/pupupeli/game.js-lähdettä ei muokattu; integraatio tehdään build-patchissa.
+- Selain-/WebGL-visuaalista testiä, kahden selaimen testiä tai fyysistä Samsung Galaxy A16 -testiä ei ole tehty.
+- Ei tuotantojulkaisua, päähaaraan yhdistämistä, etusivumuutoksia eikä Vercel-deployta.
+
+**Seuraava toteutus:** korvataan tehtäväpaneelin suorat etenemistoiminnot maailmassa sijaitsevilla 3D-kohteilla ja vuorovaikutuksilla. Sen jälkeen testataan todelliset porttisiirtymät, tallennuksen palautus ja liikkeen/törmäysten toiminta selaimessa sekä fyysisellä Android-laitteella.
