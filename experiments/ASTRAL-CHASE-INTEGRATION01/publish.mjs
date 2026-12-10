@@ -161,7 +161,7 @@ assert.ok(seikkaGame.includes("scene==='open'?'surface':scene==='heaven'?'sky':'
 assert.ok(seikkaGame.includes('mountWorld(worldId,assets)')&&seikkaGame.includes('seikkaWorldMountHandler=mountSeikkaSessionWorld')&&seikkaGame.includes('nextRuntime.mount(seikkaRuntimeHost)'),'Seikka session host and runtime mount lifecycle are not connected');
 assert.ok(seikkaGame.includes('createSeikkaWorldGameSession')&&seikkaGame.includes('startSeikkaGameSession()'),'Persistent Seikka game session is not connected to startup');
 assert.ok(seikkaGame.includes('mountSeikkaSessionWorld')&&seikkaGame.includes('seikkaGameSession.enterWorld(worldId)'),'World selection does not use the shared session coordinator');
-assert.ok(seikkaGame.includes('completeAction(id)')&&seikkaGame.includes('Seikkailun tehtävät'),'Visible quest actions are not connected to accepted session actions');
+assert.ok(seikkaGame.includes('completeAction(actionId)')&&seikkaGame.includes('Seikkailun tehtävät'),'Visible quest actions are not connected to accepted session actions');
 assert.ok(seikkaGame.includes('seikka-world-interaction01.mjs')&&seikkaGame.includes('evaluateSeikkaWorldInteraction'),'World actions are not proximity-gated by the interaction module');
 assert.ok(seikkaGame.includes('findNearbySeikkaInteractable')&&seikkaGame.includes('seikkaInteractableWorld'),'World objects are not positioned and proximity-checked');
 assert.ok(seikkaGame.includes('describeSeikkaWorldObjectVisual')&&seikkaGame.includes('draw(shape,mul(vp,model),model,part.color)'),'Distinct multi-part 3D world-object rendering is missing');
