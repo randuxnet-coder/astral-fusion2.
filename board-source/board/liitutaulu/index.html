@@ -294,7 +294,7 @@ body#astral-3d-active #board-3d-choice{z-index:22}
 
 <script id="astral-b13c7-one-time-test-canvas-clean">
 /* B13C7: user-approved one-time clear of ACTIVE LOCAL test canvases only. */
-(()=>{'use strict';if(new URLSearchParams(location.search).get('seikka')==='1')return;const done='astral.liitutaulu.b13c7.testclean.v1';try{
+(()=>{'use strict';const previewQuery=new URLSearchParams(location.search);if(previewQuery.get('seikka')==='1'||previewQuery.get('seikkailu01')==='1')return;const done='astral.liitutaulu.b13c7.testclean.v1';try{
  if(localStorage.getItem(done))return;
  const drops=[
   'astral.liitutaulu.luonnos2d.v1',
