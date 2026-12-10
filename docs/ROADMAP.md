@@ -371,3 +371,8 @@ Ei tuotantojulkaisua, main-haaran muutosta eikä PR:n yhdistämistä.
 Valokuvakentän aktiivinen pelisilmukka käyttää nyt hahmoprofiilin liikeporttia ennen siirtymän hyväksymistä. Maastohahmojen liike vaatii kuljettavan ruudun, lohikäärmeen liike tarkistetaan kentän ilmatilan ja korkeuden suhteen. X- ja Z-akselin erilliset liike-ehdotukset tarkistetaan myös erikseen. Pupun kolo- ja keräilytoiminnot sidottiin profiilin sallittuihin toimintoihin.
 
 Turvalliset puuttuvat tiedot estävät liikkeen: käärmeen kattovapaus, hain uintisyvyys ja UFO:n lento-/laskeutumisvalmius eivät ole valokuvakentästä automaattisesti pääteltävissä. Kahdeksan hahmon profiilit ovat kentässä, mutta tämä runtime-kytkentä ei tee kaikista kahdeksasta vielä pelattavia. Uusi CI-ajo tarkistaa kytkennän ja regressiotestit. Selaimen WebGL- ja fyysisen Android-laitteen hyväksyntä ovat edelleen avoinna.
+
+
+### Seikka: hain syvyysmalli
+
+Kenttäeditori tukee nyt vesiruutukohtaista, käyttäjän määrittämää uintisyvyyttä (metreinä). Kuvan sininen sävy luokittelee vain vesialueen; se ei tuota syvyysarvoa. Hain liikeportti lukee positiivisen syvyyden samasta XYZ-kenttädatasta ja pysähtyy tuntemattoman syvyyden kohdalla. Rantasiirtymät ja veden 3D-pohjageometria ovat vielä avoinna.
