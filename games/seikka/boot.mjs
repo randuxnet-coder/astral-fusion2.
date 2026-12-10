@@ -12,6 +12,9 @@ export function launchSeikkaPreview({
   watermarkInstaller = installSeikkaWatermark
 } = {}) {
   if (!windowRef || !documentRef) return { ok: false, reason: "browser-unavailable" };
+  if (windowRef.AstralSeikkaStorageIsolationFailed === true) {
+    return { ok: false, reason: "preview-storage-isolation-failed" };
+  }
 
   const button = documentRef.getElementById("board-3d-toggle");
   const editor = windowRef.Astral3MFEditorD12;
