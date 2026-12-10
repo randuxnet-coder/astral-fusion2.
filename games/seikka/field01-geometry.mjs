@@ -191,6 +191,12 @@ export function buildSeikkaField01Geometry({ scope = "sky", terrainSample } = {}
   let parts;
   if (scope === "hub") {
     parts = buildHub(terrainSample);
+  } else if (scope === "preview") {
+    // One atomic editor insertion: the shared-world gates and the first playable realm.
+    parts = [
+      ...buildHub(terrainSample),
+      ...buildRealm(SEIKKA_FIELD01.realms.find(item => item.id === "seikka.field01.sky"), THEMES.sky)
+    ];
   } else {
     const realm = SEIKKA_FIELD01.realms.find(item => item.id === "seikka.field01." + scope);
     if (!realm || !THEMES[scope]) throw new RangeError("Unknown Seikka Field 01 geometry scope: " + scope);
@@ -236,7 +242,7 @@ export function getSeikkaField01GeometryStatus() {
     source: "Liitutaulu-XYZ",
     renderer: "existing-Astral-WebGL",
     editableFaces: true,
-    scopes: Object.freeze(["hub", "sky", "hell"]),
+    scopes: Object.freeze(["hub", "sky", "hell", "preview"]),
     duplicateGuard: "current-runtime-only"
   });
 }
