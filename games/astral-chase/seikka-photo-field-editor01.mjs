@@ -1,7 +1,8 @@
 // ASTRAL – SEIKKA photo-to-playable-field editor core 01
 // Converts a user-provided raster map into editable terrain cells, XYZ height
 // samples, collision blockers and a validated route. No remote image upload.
-import {createSeikkaField,findSeikkaPath,isFieldCellWalkable} from "./seikka-field-core01.mjs";
+import {createSeikkaField,findSeikkaPath} from "./seikka-field-core01.mjs";
+import {createSeikkaEnvironmentMeshes} from "./seikka-environment-mesh01.mjs";
 
 const finite=Number.isFinite;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -72,6 +73,17 @@ export function editSeikkaPhotoCell(draft,cell,tile){
  if(next.start&&next.exit)next.routeExists=hasRoute(next.grid,next.start,next.exit);
  return Object.freeze(next);
 }
+function floorMeshes(grid,cellSize,bounds,heightAt){
+ const out=[];let vertices=[],indices=[];
+ const flush=()=>{if(!indices.length)return;out.push({vertices:new Float32Array(vertices),indices:new Uint16Array(indices)});vertices=[];indices=[];};
+ for(let r=0;r<grid.length;r++)for(let c=0;c<grid[r].length;c++)if(grid[r][c]==="."){
+  if(vertices.length/6+4>60000)flush();
+  const x=bounds.minX+c*cellSize,z=bounds.minZ+r*cellSize,h=cellSize*.5,y=heightAt(x,z)+.035,base=vertices.length/6;
+  vertices.push(x-h,y,z-h,0,1,0,x+h,y,z-h,0,1,0,x+h,y,z+h,0,1,0,x-h,y,z+h,0,1,0);
+  indices.push(base,base+1,base+2,base,base+2,base+3);
+ }
+ flush();return out;
+}
 function wallMesh(grid,cellSize,bounds,heightAt,wallHeight){
  const meshes=[],blockers=[],rows=grid.length,cols=grid[0].length;
  let vertices=[],indices=[];
@@ -104,6 +116,7 @@ export function buildSeikkaPhotoField(draft,{cellSize=.35,origin={x:0,z:0},wallH
  const route=findSeikkaPath(terrainField,start,exit);
  if(!route.length)throw new Error("seikka-photo-xyz-route-invalid");
  const walls=wallMesh(draft.grid,cellSize,bounds,heightAt,wallHeight);
- for(let r=0;r<draft.rows;r++)for(let c=0;c<draft.cols;c++){const x=origin.x+c*cellSize,z=origin.z+r*cellSize,t=draft.grid[r][c];if(t==="W")water.push({x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});if(t==="L")lava.push({x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});}
- return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),wallMeshes:Object.freeze(walls.meshes),wallMesh:walls.meshes[0]||{vertices:new Float32Array(),indices:new Uint16Array()},blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
+ for(let r=0;r<draft.rows;r++)for(let c=0;c<draft.cols;c++){const x=origin.x+c*cellSize,z=origin.z+r*cellSize,t=draft.grid[r][c];if(t==="W")water.push({type:"ellipse",x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});if(t==="L")lava.push({type:"ellipse",x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});}
+ const environmentMeshes=createSeikkaEnvironmentMeshes({terrainHeight:heightAt,waterZones:water,lavaZones:lava});
+ return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),wallMeshes:Object.freeze(walls.meshes),wallMesh:walls.meshes[0]||{vertices:new Float32Array(),indices:new Uint16Array()},floorMeshes:Object.freeze(floorMeshes(draft.grid,cellSize,bounds,heightAt)),environmentMeshes,blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
 }
