@@ -82,7 +82,7 @@ export function createSeikkaEnvironmentMeshes({terrainHeight,waterZones=[],lavaZ
  if(typeof terrainHeight!=="function")throw new TypeError("seikka-environment-terrain-height-required");
  const water=waterZones.map(zone=>({zone,mesh:surfaceMesh(zonePolygon(zone),terrainHeight,.035),material:"water",walkable:false}));
  const lava=lavaZones.map(zone=>({zone,mesh:surfaceMesh(zonePolygon(zone),terrainHeight,.055),material:"lava",walkable:false}));
- const islandParts=islands.map(island=>({mesh:islandMesh(island,terrainHeight),material:"island",walkable:false}));
+ const islandParts=islands.map(island=>({mesh:islandMesh(island,terrainHeight),material:"island",walkable:false,blocker:{type:"circle",x:island.x,z:island.z,radius:Math.max(island.radiusX,island.radiusZ)}}));
  const stairParts=stairs.map(stair=>{const result=boxMesh(stair.from,stair.to,stair.width??.9,terrainHeight,stair.rise??.16);return{...result,material:"stone-stairs",walkable:true};});
- return Object.freeze({water:Object.freeze(water),lava:Object.freeze(lava),islands:Object.freeze(islandParts),stairs:Object.freeze(stairParts),blockers:Object.freeze([...waterZones,...lavaZones]),stairBlockers:Object.freeze(stairParts.flatMap(part=>part.blockers))});
+ return Object.freeze({water:Object.freeze(water),lava:Object.freeze(lava),islands:Object.freeze(islandParts),stairs:Object.freeze(stairParts),blockers:Object.freeze([...waterZones,...lavaZones]),islandBlockers:Object.freeze(islandParts.map(part=>part.blocker)),stairBlockers:Object.freeze(stairParts.flatMap(part=>part.blockers))});
 }
