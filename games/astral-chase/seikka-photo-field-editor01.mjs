@@ -57,7 +57,7 @@ export function analyzeSeikkaPhoto(imageData,{cols=64,rows=48,mode="light-paths"
   }
   grid.push(line);heights.push(heightLine);colors.push(colorLine);
  }
- return Object.freeze({schema:"astral.seikka.photo-draft.v1",rows,cols,sourceWidth:imageData.width,sourceHeight:imageData.height,threshold:cutoff,mode,grid:Object.freeze(grid.map(r=>Object.freeze(r))),heights:Object.freeze(heights.map(r=>Object.freeze(r))),colors:Object.freeze(colors.map(r=>Object.freeze(r.map(c=>Object.freeze(c))))),start:null,exit:null,reviewRequired:true});
+ return Object.freeze({schema:"astral.seikka.photo-draft.v1",rows,cols,waterDepths:Object.freeze(grid.map(row=>Object.freeze(row.map(()=>null)))),sourceWidth:imageData.width,sourceHeight:imageData.height,threshold:cutoff,mode,grid:Object.freeze(grid.map(r=>Object.freeze(r))),heights:Object.freeze(heights.map(r=>Object.freeze(r))),colors:Object.freeze(colors.map(r=>Object.freeze(r.map(c=>Object.freeze(c))))),start:null,exit:null,reviewRequired:true});
 }
 export function setSeikkaPhotoEndpoints(draft,start,exit){
  if(!draft||draft.schema!=="astral.seikka.photo-draft.v1")throw new TypeError("seikka-photo-draft-invalid");
@@ -68,11 +68,18 @@ export function setSeikkaPhotoEndpoints(draft,start,exit){
  next.routeExists=hasRoute(next.grid,next.start,next.exit);
  return Object.freeze(next);
 }
+export function setSeikkaPhotoWaterDepth(draft,cell,depth){
+ if(!draft||draft.schema!=="astral.seikka.photo-draft.v1")throw new TypeError("seikka-photo-draft-invalid");
+ if(!cell||!Number.isInteger(cell.row)||!Number.isInteger(cell.col)||cell.row<0||cell.row>=draft.rows||cell.col<0||cell.col>=draft.cols||draft.grid[cell.row][cell.col]!=="W")throw new TypeError("seikka-photo-water-cell-required");
+ if(depth!==null&&(!finite(depth)||depth<=0||depth>20))throw new RangeError("seikka-photo-water-depth-invalid");
+ const waterDepths=(draft.waterDepths||draft.grid.map(row=>row.map(()=>null))).map(row=>[...row]);waterDepths[cell.row][cell.col]=depth;
+ return Object.freeze({...draft,waterDepths:Object.freeze(waterDepths.map(row=>Object.freeze(row))),reviewRequired:true});
+}
 export function editSeikkaPhotoCell(draft,cell,tile){
  if(!draft||draft.schema!=="astral.seikka.photo-draft.v1")throw new TypeError("seikka-photo-draft-invalid");
  if(!cell||!Number.isInteger(cell.row)||!Number.isInteger(cell.col)||cell.row<0||cell.row>=draft.rows||cell.col<0||cell.col>=draft.cols||![".","#","W","L"].includes(tile))throw new TypeError("seikka-photo-cell-edit-invalid");
  const grid=draft.grid.map(row=>[...row]);grid[cell.row][cell.col]=tile;
- const next={...draft,grid:Object.freeze(grid.map(r=>Object.freeze(r))),reviewRequired:true};
+ const next={...draft,grid:Object.freeze(grid.map(r=>Object.freeze(r))),waterDepths:draft.waterDepths,reviewRequired:true};
  if(next.start&&next.exit)next.routeExists=hasRoute(next.grid,next.start,next.exit);
  return Object.freeze(next);
 }
@@ -121,6 +128,6 @@ export function buildSeikkaPhotoField(draft,{cellSize=.35,origin={x:0,z:0},wallH
  const walls=wallMesh(draft.grid,cellSize,bounds,heightAt,wallHeight);
  for(let r=0;r<draft.rows;r++)for(let c=0;c<draft.cols;c++){const x=origin.x+c*cellSize,z=origin.z+r*cellSize,t=draft.grid[r][c];if(t==="W")water.push({type:"ellipse",x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});if(t==="L")lava.push({type:"ellipse",x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});}
  const environmentMeshes=createSeikkaEnvironmentMeshes({terrainHeight:heightAt,waterZones:water,lavaZones:lava});
- const actorField=buildSeikkaActorField({grid:draft.grid,heights:draft.heights,origin,cellSize,wallHeight,start:draft.start,exit:draft.exit});
+ const actorField=buildSeikkaActorField({grid:draft.grid,heights:draft.heights,waterDepths:draft.waterDepths,origin,cellSize,wallHeight,start:draft.start,exit:draft.exit});
  return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),actorProfiles:Object.freeze(Object.keys(SEIKKA_ACTOR_PROFILES)),actorSupport:Object.freeze(evaluateSeikkaActorSupport({waterZones:water,wallHeight})),actorField,wallMeshes:Object.freeze(walls.meshes),wallMesh:walls.meshes[0]||{vertices:new Float32Array(),indices:new Uint16Array()},floorMeshes:Object.freeze(floorMeshes(draft.grid,cellSize,bounds,heightAt)),environmentMeshes,blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
 }
