@@ -9,21 +9,21 @@ test("Seikka pilot applies the existing flight state to the shared dragon actor"
     actorCenter() { return [1, 2, 3]; },
     restore() {}
   };
-  const camera = { trackTarget(point) { targets.push(point.slice()); return true; } };
+  const camera = { frameUfo(points) { targets.push(points.map(point => point.slice())); return true; } };
   const pilot = createSeikkaFlightPilot({ bridge, camera, actorId: "dragon:test", origin: [1, 2, 3] });
   let result;
   for (let i = 0; i < 100; i++) result = pilot.update({ throttle: 1, lift: 1 }, .05, i * .05);
   assert.equal(result.state.airborne, true);
   assert.equal(calls.at(-1).entries[0].id, "dragon:test");
   assert.equal(calls.at(-1).entries[0].clip, "fly");
-  assert.equal(result.cameraTracked, true);
-  assert.deepEqual(targets.at(-1), [1, 2, 3]);
+  assert.equal(result.rendered.ok, true);
+  assert.equal(targets.length, 0);
 });
 
 test("pilot uses the shared animation pose and returns to idle after landing", () => {
   const calls = [];
   const bridge = { animate(entries) { calls.push(entries[0]); return { ok: true }; }, actorCenter: () => [0, 0, 0] };
-  const camera = { trackTarget: () => true };
+  const camera = { frameUfo: () => true };
   const pilot = createSeikkaFlightPilot({ bridge, camera, actorId: "dragon:test", origin: [0, 0, 0] });
   for (let i = 0; i < 100; i++) pilot.update({ throttle: 1, lift: 1 }, .05, i * .05);
   assert.equal(calls.at(-1).clip, "fly");
@@ -42,7 +42,7 @@ test("pilot places the dragon at the shared hub spawn rather than the model inse
     animate(entries) { calls.push(entries[0]); return { ok: true }; },
     actorCenter: () => [0, -.17, 4]
   };
-  const camera = { trackTarget: () => true };
+  const camera = { frameUfo: () => true };
   const pilot = createSeikkaFlightPilot({
     bridge, camera, actorId: "dragon:test",
     origin: [24, 0, 0], spawnPosition: [0, -.17, 4]
@@ -58,7 +58,7 @@ test("pilot reset returns the dragon to its starting hub spawn", () => {
     animate(entries) { calls.push(entries[0]); return { ok: true }; },
     actorCenter: () => [0, -.17, 4], restore() {}
   };
-  const camera = { trackTarget(point) { targets.push(point.slice()); return true; } };
+  const camera = { frameUfo(points) { targets.push(points.map(point => point.slice())); return true; } };
   const pilot = createSeikkaFlightPilot({
     bridge, camera, actorId: "dragon:test",
     origin: [24, 0, 0], spawnPosition: [0, -.17, 4]
@@ -68,7 +68,7 @@ test("pilot reset returns the dragon to its starting hub spawn", () => {
   pilot.update({}, 0, 0);
   assert.deepEqual(reset.position, [0, -.17, 4]);
   assert.deepEqual(calls.at(-1).position, [-24, -.17, 4]);
-  assert.deepEqual(targets.at(-1), [0, -.17, 4]);
+  assert.deepEqual(targets.at(-1), [[0, -.17, 4]]);
 });
 
 
