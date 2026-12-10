@@ -849,3 +849,15 @@ Session-koordinaattoriin lisättiin eksplisiittinen selainvaraston adapteri:
 - Palautuksen virhetilanteessa aiempi session etenemistila ja maailmakohtaiset tilat palautetaan, jos runtime-liittäminen epäonnistuu.
 
 Lisätestit kattavat tallennuksen/palautuksen, tyhjän tallennuspaikan, virheellisen JSONin sekä puuttuvan Storage-rajapinnan. Muutos on session API:n ja sen testien tasolla: **pelikäynnistyksen automaattista tallennus-/palautuskytkentää ei vielä merkitä tehdyksi**. Seuraava vaihe on kytkeä tämä adapteri todelliseen käynnistykseen ja tehtävien vuorovaikutuksiin niin, että lukitut portit avautuvat vain pelissä ansaituilla palkinnoilla.
+
+
+## Pelikäyttöön tarkoitettu session-sovitin — 10.12.2026
+
+Lisättiin `seikka-world-game-session01.mjs`, joka tarjoaa pelille rajatun käyttöliittymän session koordinaattoriin:
+- `start()` palauttaa tallennetun session tai käynnistää uuden Maanpinnalta.
+- `enterWorld(id)` käyttää koordinaattorin lukitus- ja runtime-tarkistuksia.
+- `completeAction(id)` välittää tehtävätoiminnon koordinaattorille ja tallentaa vasta onnistuneen tilasiirtymän jälkeen.
+- `onChange` välittää tilannekuvan käyttöliittymälle; `onError` vastaanottaa epäonnistumiset.
+- Tallennusrajapinta annetaan sovittimelle eksplisiittisesti. Evästeitä, analytiikkaa tai verkkopyyntöjä ei lisätä.
+
+Sovitin kopioidaan Astral Chase -rakennukseen ja sen testit ovat mukana `test:seikka:all`-ketjussa. **Tämä on pelisession sovitin, ei vielä näkyvä tehtäväkäyttöliittymä eikä aktiivisen kenttävalitsimen korvaus.** Seuraava toteutusaskel on kytkeä sovitin pelin käynnistykseen, kenttävalitsimeen ja pelaajan saavutettaviin tehtävätoimintoihin; lukittuja maailmoja ei pidä näyttää avattuina ennen palkintoa.
