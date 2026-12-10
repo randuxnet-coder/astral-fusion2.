@@ -256,7 +256,7 @@ Tarkistin Libraryssa olevan alkuperäisen yhdistelmäkuvan `Taivaan ja helvetin 
 
 Uusi `games/astral-chase/seikka-art-field01.mjs` jäljittää molempien 2D-karttojen pääkäytävät, rengasreitit ja aukiot lähdekuvan 640×480 kartta-alueen koordinaateista. Sama lähde tuottaa nyt:
 - todelliset XYZ-kulkupintojen kolmiot;
-- 3D-seinien kolmiot ja kapselitörmäykset;
+- 3D-seinien kolmioverkot ja seinälinjojen törmäysrajat;
 - 0,25 yksikön reitinhakuprojektion;
 - saman geometrisen rajauksen manuaaliselle liikkeelle ja apukartan kohdevalinnalle;
 - aloitus- ja uloskäyntimerkit.
@@ -272,13 +272,13 @@ Hyväksytty koodiversio: `06ef675365225aa26c264d6d50662f93acaf3da9`.
 
 GitHub Actions -ajo 48522916176 hyväksyi koko kehityspolun:
 - Observatorio-moottori 13/13 PASS.
-- `npm run test:astral-chase` 125/125 PASS, mukaan lukien Taivas/Helvetti-karttakoordinaatit, reitit, 3D-lattia- ja seinämeshien muodostus sekä reittisegmenttien liikkumiskelpoisuus.
+- `npm run test:astral-chase` 125/125 PASS, mukaan lukien Taivas/Helvetti-karttakoordinaatit, reitit, 3D-lattia- ja seinäkolmioverkkojen muodostus sekä reittisegmenttien liikkumiskelpoisuus.
 - Buildin 53/53 QA- ja integraatiovaihetta PASS.
 - Astral Chase -integraation 106/106 testiä PASS.
 - Julkaisureittien staattiset tiedostotarkistukset PASS; CI:n tulos ilmoittaa `deployment:false`.
 
 Tarkennus törmäysmalliin: reitinhaku ja pelihahmon liikkeen jatkuva segmenttitarkistus käyttävät samaa lähdekartasta johdettua `containsWalkable`-pintaa sekä Liitutaulun korkeuskenttää. Seinämesh ja seinien kapselirajat tuotetaan samasta polkugeometriasta; liikkeen rajaus ei kuitenkaan nojaa erilliseen kapseliluetteloon, vaan samaan kulkupintamaskiin, jotta kaartuvien käytävien liitokset eivät sulkeudu väärin.
 
-Tämä hyväksyntä koskee lähdekoodia ja automaattista build/test-polkuа. Selaimen todellinen WebGL-kuvanlaatu, kosketusohjaus fyysisellä puhelimella, koristeelliset 3D-rakennelmat sekä kentän siirto Reaktorin jaettuun renderöijään ovat edelleen avoimia. Reaktorin jaetussa renderöijässä kenttä pysyy turvallisesti pois käytöstä. Ei tuotantojulkaisua, haarojen yhdistämistä eikä deployta.
+Tämä hyväksyntä koskee lähdekoodia ja automaattista build/test-polkua. Selaimen todellinen WebGL-kuvanlaatu, kosketusohjaus fyysisellä puhelimella, koristeelliset 3D-rakennelmat sekä kentän siirto Reaktorin jaettuun renderöijään ovat edelleen avoimia. Reaktorin jaetussa renderöijässä kenttä pysyy turvallisesti pois käytöstä. Ei tuotantojulkaisua, haarojen yhdistämistä eikä deployta.
 
 CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48522916176
