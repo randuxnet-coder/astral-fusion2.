@@ -10,6 +10,7 @@ function harness({ active = false, webglReady = true, geometryOk = true } = {}) 
   };
   const editor = {
     addParts() { return true; },
+    removePartsBySourceIds() { return true; },
     invalidate() { calls.push("invalidate"); }
   };
   const board = { getStatus: () => ({ active: active || calls.includes("activate"), webglReady }) };
