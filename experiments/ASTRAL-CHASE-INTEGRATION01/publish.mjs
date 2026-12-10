@@ -55,7 +55,7 @@ function mountSeikkaSessionWorld(worldId,assets){
  say(worldId==='surface'?'Maanpinta käytössä. Etsi taivaskoneen piirustus ja kerää taivaansiemen.':worldId==='sky'?'Taivas käytössä. Rakenna portti, asenna energiaydin ja kasvata saarta.':'Helvetti käytössä. Etsi tulivuoren energiaydin.');
 }
 seikkaWorldMountHandler=mountSeikkaSessionWorld;
-let seikkaGameSession=null,seikkaQuestPanel=null,seikkaQuestContent=null;
+let seikkaGameSession=null,seikkaQuestPanel=null,seikkaQuestContent=null,seikkaInteractionModule=null,seikkaWorldInteractables=[],seikkaInteractableWorld=null,seikkaInteractionRefreshAt=0;
 function createSeikkaQuestPanel(){
  const stage=document.querySelector('.stage');if(!stage||seikkaQuestPanel)return;
  const panel=document.createElement('details');panel.id='seikka-quest-panel';panel.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 145px);right:12px;z-index:6;max-width:min(248px,calc(100vw - 24px));color:#fff;font-size:12px;';
@@ -63,9 +63,26 @@ function createSeikkaQuestPanel(){
  const content=document.createElement('div');content.style.cssText='margin-top:6px;padding:10px;border:1px solid #ffffff44;border-radius:12px;background:#10232df2;max-height:42vh;overflow:auto;display:grid;gap:7px;';
  panel.append(summary,content);stage.append(panel);seikkaQuestPanel=panel;seikkaQuestContent=content;
 }
+function refreshSeikkaInteractionAvailability(){
+ if(!seikkaInteractionModule)return;
+ const nearby=seikkaInteractionModule.findNearbySeikkaInteractable(seikkaWorldInteractables,{x:st.x,z:st.z});
+ for(const button of seikkaQuestContent?.querySelectorAll?.('[data-seikka-action]')||[]){
+  const id=button.dataset.seikkaAction,item=seikkaWorldInteractables.find(entry=>entry.actionId===id);
+  const ready=!!nearby&&nearby.actionId===id&&!!item;
+  button.disabled=!ready;
+  button.textContent=ready?'Käytä: '+item.label:(item?item.label+' · lähesty kohdetta':'Kohdetta ei voitu sijoittaa');
+  button.title=ready?'Olet kohteen vieressä. Käytä sitä.':'Etsi hohtava kohde maailmasta ja lähesty sitä.';
+  button.style.opacity=ready?'1':'.68';
+ }
+}
 function renderSeikkaQuest(snapshot){
  if(!snapshot||!seikkaQuestContent)return;
  const p=snapshot.progression,world=snapshot.activeWorld,done=new Set(p.completedActions),inv=p.inventory||{};
+ if(seikkaInteractionModule){
+  const previous=seikkaInteractableWorld===world?new Map(seikkaWorldInteractables.map(item=>[item.actionId,item])):new Map();
+  const placed=seikkaInteractionModule.createSeikkaWorldInteractables({snapshot,field:seikkaNavigation?.field,start:{x:st.x,z:st.z}});
+  seikkaWorldInteractables=placed.map(item=>previous.get(item.actionId)||item);seikkaInteractableWorld=world;
+ }
  const labels={surface:'Maanpinta',sky:'Taivas',hell:'Helvetti'};
  const tasks=[];
  if(world==='surface'){
@@ -81,13 +98,15 @@ function renderSeikkaQuest(snapshot){
  const inventory=document.createElement('div');inventory.textContent='Piirustus: '+(inv['sky-blueprint']?'kyllä':'ei')+' · Siemen: '+(inv['sky-seed']||0)+' · Energiaydin: '+(inv['hell-core']||0);inventory.style.cssText='opacity:.82;font-size:11px;line-height:1.45';seikkaQuestContent.append(inventory);
  if(p.worldProgress.sky.energyPlantOnline){const plant=document.createElement('div');plant.textContent='Energiavoimala toiminnassa · saaren kasvutaso '+p.worldProgress.sky.islandGrowthLevel;seikkaQuestContent.append(plant);}
  if(!tasks.length){const empty=document.createElement('div');empty.textContent='Tämän maailman näkyvät tehtävät on tehty. Siirry seuraavaan avattuun maailmaan.';empty.style.cssText='opacity:.85;line-height:1.4';seikkaQuestContent.append(empty);}
- for(const [id,label] of tasks){const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='width:100%;padding:8px 9px;border:1px solid #d8e6d7;border-radius:9px;background:#315c6b;color:white;text-align:left;font:inherit;font-weight:700;';button.addEventListener('click',()=>{if(!seikkaGameSession)return;button.disabled=true;seikkaGameSession.completeAction(id).catch(error=>{say('Tehtävä ei onnistunut: '+(error?.message||'tuntematon virhe'));button.disabled=false;});});seikkaQuestContent.append(button);}
+ for(const [id,label] of tasks){const button=document.createElement('button');button.type='button';button.dataset.seikkaAction=id;button.textContent=label;button.style.cssText='width:100%;padding:8px 9px;border:1px solid #d8e6d7;border-radius:9px;background:#315c6b;color:white;text-align:left;font:inherit;font-weight:700;';button.addEventListener('click',()=>{if(!seikkaGameSession||!seikkaInteractionModule)return;const result=seikkaInteractionModule.evaluateSeikkaWorldInteraction({snapshot:seikkaGameSession.getSnapshot(),interactables:seikkaWorldInteractables,player:{x:st.x,z:st.z},actionId:id});if(!result.accepted){say('Lähesty ensin maailmassa näkyvää kohdetta.');refreshSeikkaInteractionAvailability();return;}button.disabled=true;seikkaGameSession.completeAction(id).catch(error=>{say('Kohteen käyttö epäonnistui: '+(error?.message||'tuntematon virhe'));button.disabled=false;});});seikkaQuestContent.append(button);}
  for(const button of fieldButtons){const id=button.dataset.seikkaField==='open'?'surface':button.dataset.seikkaField==='heaven'?'sky':'hell';const unlocked=p.unlockedWorlds.includes(id);button.disabled=!unlocked;button.setAttribute('aria-disabled',String(!unlocked));button.title=unlocked?'Avaa '+labels[id]:'Maailma avautuu tehtävästä';button.style.opacity=unlocked?'':'0.35';}
+ refreshSeikkaInteractionAvailability();
 }
 async function startSeikkaGameSession(){
  createSeikkaQuestPanel();
  try{
-  const {createSeikkaWorldGameSession}=await import('/games/astral-chase/seikka-world-game-session01.mjs');
+  const [{createSeikkaWorldGameSession},interactionModule]=await Promise.all([import('/games/astral-chase/seikka-world-game-session01.mjs'),import('/games/astral-chase/seikka-world-interaction01.mjs')]);
+  seikkaInteractionModule=interactionModule;
   const storage=window.localStorage;
   const dependencies={
    surface:{terrainAdapter:{buildRegion:()=>({schema:'astral.seikka.surface-terrain.v1',heightAt:terrainHeight,mesh:terrainMesh.source,bounds:{minX:-12,maxX:12,minZ:-12,maxZ:12}})}},
@@ -109,6 +128,13 @@ startSeikkaGameSession();
 const fieldListener="fieldButtons.forEach(button=>button.addEventListener('click',()=>selectSeikkaField(button.dataset.seikkaField)));";
 assert.ok(seikkaGame.includes(fieldListener),'Seikka field button listener missing');
 seikkaGame=seikkaGame.replace(fieldListener,seikkaQuestIntegration);
+const renderLoopAnchor="const render=now=>{const dt=Math.min(.04,(now-st.last)/1000||0);";
+assert.ok(seikkaGame.includes(renderLoopAnchor),'Seikka render loop anchor missing');
+seikkaGame=seikkaGame.replace(renderLoopAnchor,"const render=now=>{if(seikkaInteractionModule&&now-seikkaInteractionRefreshAt>180){seikkaInteractionRefreshAt=now;refreshSeikkaInteractionAvailability();}const dt=Math.min(.04,(now-st.last)/1000||0);");
+const worldObjectDrawAnchor="if(activeSeikkaField?.exit){const ex=";
+assert.ok(seikkaGame.includes(worldObjectDrawAnchor),'Seikka exit render anchor missing');
+seikkaGame=seikkaGame.replace(worldObjectDrawAnchor,"if(seikkaInteractionModule&&seikkaInteractableWorld){for(const [index,item] of seikkaWorldInteractables.entries()){if(seikkaInteractableWorld!==item.world)continue;const p=item.position,bob=Math.sin(now*.004+index)*.08,model=mul(T(p.x,p.y+.48+bob,p.z),S(.22,.22,.22)),color=item.kind==='blueprint'?[.22,.78,1]:item.kind==='seed'||item.kind==='island-seed'?[.25,.95,.42]:item.kind==='gateway'?[1,.72,.18]:[1,.3,.08];draw(ball,mul(vp,model),model,color);}}if(activeSeikkaField?.exit){const ex=");
+
 const oldGate="if(scene!=='open'&&!seikkaGridFields[scene]){say('Kenttää ei voitu ladata.');return false;}";
 const newGate="try{await ensureSeikkaGridScene(scene);const nextRuntime=seikkaWorldRuntimeCache.get(scene);if(activeSeikkaRuntime!==nextRuntime){if(activeSeikkaRuntime)activeSeikkaRuntime.unmount();nextRuntime.mount(seikkaRuntimeHost);activeSeikkaRuntime=nextRuntime;}}catch(error){say('Maailmaa ei voitu ladata: '+(error?.message||'tuntematon virhe'));return false;}";
 assert.ok(seikkaGame.includes(oldGate),'Seikka selector readiness gate changed; refusing unsafe patch');
