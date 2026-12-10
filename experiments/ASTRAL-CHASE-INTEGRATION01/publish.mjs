@@ -23,7 +23,7 @@ seikkaGame=seikkaGame.slice(0,eagerAt)+lazyBuild+seikkaGame.slice(eagerEndAt+eag
 assert.ok(seikkaGame.includes("function selectSeikkaField(scene)"),'Seikka field selector anchor missing');
 seikkaGame=seikkaGame.replace("function selectSeikkaField(scene)","async function selectSeikkaField(scene)");
 seikkaGame=seikkaGame.replace("if(!field||field.schema!==\"astral.seikka.photo-field.v1\"||!field.terrainField||!field.start||!field.exit||!field.route?.length)throw new Error(\"Kenttäluonnos ei ole pelikelpoinen.\");","if(!field||field.schema!==\"astral.seikka.photo-field.v1\"||!field.terrainField||!field.start||!field.exit||!field.route?.length)throw new Error(\"Kenttäluonnos ei ole pelikelpoinen.\");if(activeSeikkaRuntime){activeSeikkaRuntime.unmount();activeSeikkaRuntime=null;}");
-seikkaGame=seikkaGame.replace("
+const seikkaQuestIntegration=String.raw`
 function mountSeikkaSessionWorld(worldId,assets){
  const scene=worldId==='surface'?'open':worldId==='sky'?'heaven':'hell';
  photoFieldMeshes=null;activeSeikkaVolcano=null;
@@ -105,7 +105,10 @@ fieldButtons.forEach(button=>button.addEventListener('click',()=>{
  seikkaGameSession.enterWorld(worldId).then(renderSeikkaQuest).catch(error=>say(error?.message==='seikka-world-locked'?'Tämä maailma ei ole vielä avattu.':'Maailman vaihto epäonnistui: '+(error?.message||'tuntematon virhe')));
 }));
 startSeikkaGameSession();
-","fieldButtons.forEach(button=>button.addEventListener('click',()=>selectSeikkaField(button.dataset.seikkaField)));");
+`;
+const fieldListener="fieldButtons.forEach(button=>button.addEventListener('click',()=>selectSeikkaField(button.dataset.seikkaField)));";
+assert.ok(seikkaGame.includes(fieldListener),'Seikka field button listener missing');
+seikkaGame=seikkaGame.replace(fieldListener,seikkaQuestIntegration);
 const oldGate="if(scene!=='open'&&!seikkaGridFields[scene]){say('Kenttää ei voitu ladata.');return false;}";
 const newGate="try{await ensureSeikkaGridScene(scene);const nextRuntime=seikkaWorldRuntimeCache.get(scene);if(activeSeikkaRuntime!==nextRuntime){if(activeSeikkaRuntime)activeSeikkaRuntime.unmount();nextRuntime.mount(seikkaRuntimeHost);activeSeikkaRuntime=nextRuntime;}}catch(error){say('Maailmaa ei voitu ladata: '+(error?.message||'tuntematon virhe'));return false;}";
 assert.ok(seikkaGame.includes(oldGate),'Seikka selector readiness gate changed; refusing unsafe patch');
