@@ -465,3 +465,24 @@ Lisätty `seikka-actor-field01.mjs` ja liitetty se valokuvakentän rakentajaan. 
 Editorin tarkistusviesti näyttää ilmatilan solujen, lentoesteiden, käytäväalueiden, laskeutumisehdokkaiden ja yhtenäisten vesistöjen määrät. Build-kopioiden luetteloon lisättiin uusi moduuli. Testit kattavat yhtenäisten vesistöjen erottelun, lentokäytävä- ja estegeometrian, laskeutumisehdokkaiden tilan sekä virheelliset korkeuskartat.
 
 **Avoinna:** tämä on kentän yhteinen XYZ-rakenne, ei vielä valmis lentävä/uiva peliruntime. Nykyinen törmäysruntime ei vielä käsittele lentokorkeutta; hain vesistön syvyyttä ja rantasiirtymää ei ole vielä määritelty pohjakuvasta; laskeutumispaikkoja ei ole validoitu. Uuden muutossarjan CI ja selaimen/WebGL-/Android-pelitestit ovat vahvistamatta. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+
+
+## Hahmolaajennus 10.12.2026 — kahdeksan Astral-hahmoa
+
+Seikan yhteinen kenttäprofiili sisältää nyt kahdeksan hahmoa: UFO, lohikäärme, hai, avustaja, taikuri, pupu, kettu ja käärme. Uusia rinnakkaisia hahmomalleja ei luoda; profiilien lähteet osoittavat olemassa oleviin Astral-/Liitutaulu-malleihin ja animaatiosiltoihin.
+
+Hahmokohtaiset kenttävaatimukset:
+- UFO: jatkuva ilmatila, laskeutumisalueet ja korkeustietoinen törmäystarkistus.
+- Lohikäärme: lentokäytävät, pystysuuntainen vapaa tila ja korkeustietoinen törmäystarkistus.
+- Hai: yhtenäinen vesistö, syvyys ja rantasiirtymä.
+- Avustaja: kuljettava maastoreitti ja vuorovaikutuspisteet.
+- Taikuri: kuljettava maastoreitti, vuorovaikutuspisteet ja esiintymisalueet.
+- Pupu: kuljettava reitti, kolojen sisäänkäynnit ja kerättävien kohteiden alueet.
+- Kettu: kuljettava reitti ja eläinhahmon vaatima kulkuvara.
+- Käärme: kuljettava matala reitti ja matalan tilan törmäystarkistus.
+
+Toteutus: seikka-actor-profiles01.mjs määrittää kaikki kahdeksan profiilia; seikka-photo-field-editor01.mjs liittää ne kenttäluonnokseen; kenttäeditori ilmoittaa hahmojen määrän ja keskeneräiset vaatimukset. publish.mjs ajaa profiilien ja valokuvakenttäeditorin regressiotestit.
+
+Rajaus: maastohahmojen profiilit käyttävät olemassa olevaa kuljettavan kentän reittimallia, mutta avustajan seuraaminen, taikurin esiintymistoiminnot, pupun kolot/keräily, ketun kulkuvara ja käärmeen matala törmäysmalli eivät tämän profiilipäivityksen perusteella ole vielä runtime-hyväksyttyjä. UFO:n, lohikäärmeen ja hain aiemmat avoimet puutteet säilyvät. Automaattitestit, selaintesti ja fyysisen Android-laitteen testi ovat erilliset hyväksyntäportit.
+
+Ei tuotantoa, ei main-haaraa, ei PR-yhdistämistä.
