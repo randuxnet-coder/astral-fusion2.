@@ -364,3 +364,10 @@ Seikan kenttäsuunnittelu kattaa nyt kahdeksan olemassa olevaa Astral-hahmoa: UF
 Kenttäeditorin luomassa kenttäluonnoksessa on nyt kaikkien kahdeksan hahmon profiilit ja tilaraportti. Build-varmistus ajaa myös hahmoprofiilien sekä valokuvakenttäeditorin testit. Tämä ei vielä tarkoita, että kaikki kahdeksan hahmoa olisivat pelattavissa jokaisessa kentässä: puuttuvat liike-, törmäys-, vesi-, lento- ja vuorovaikutusominaisuudet pidetään näkyvästi keskeneräisinä.
 
 Ei tuotantojulkaisua, main-haaran muutosta eikä PR:n yhdistämistä.
+
+
+### Seikan hahmokohtaisen liikkeen runtime-kytkentä — 10.12.2026
+
+Valokuvakentän aktiivinen pelisilmukka käyttää nyt hahmoprofiilin liikeporttia ennen siirtymän hyväksymistä. Maastohahmojen liike vaatii kuljettavan ruudun, lohikäärmeen liike tarkistetaan kentän ilmatilan ja korkeuden suhteen. X- ja Z-akselin erilliset liike-ehdotukset tarkistetaan myös erikseen. Pupun kolo- ja keräilytoiminnot sidottiin profiilin sallittuihin toimintoihin.
+
+Turvalliset puuttuvat tiedot estävät liikkeen: käärmeen kattovapaus, hain uintisyvyys ja UFO:n lento-/laskeutumisvalmius eivät ole valokuvakentästä automaattisesti pääteltävissä. Kahdeksan hahmon profiilit ovat kentässä, mutta tämä runtime-kytkentä ei tee kaikista kahdeksasta vielä pelattavia. Uusi CI-ajo tarkistaa kytkennän ja regressiotestit. Selaimen WebGL- ja fyysisen Android-laitteen hyväksyntä ovat edelleen avoinna.
