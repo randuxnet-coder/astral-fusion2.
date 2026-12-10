@@ -36,7 +36,7 @@ test("hub geometry creates two separate physical entrance gates on the shared te
   assert.ok(parts.some(item => item.name.includes("Taivaan portti")));
   assert.ok(parts.some(item => item.name.includes("Helvetin portti")));
   const skyGate = parts.find(item => item.name.includes("Taivaan portti") && item.name.includes("vasen pylväs") && item.name.includes("alapinta"));
-  const hellGate = parts.find(item => item.name.includes("Helvetin portti") && item.name.includes("vasen pylväs") && item.name.includes("yläpinta"));
+  const hellGate = parts.find(item => item.name.includes("Helvetin portti") && item.name.includes("vasen pylväs") && item.name.includes("alapinta"));
   assert.ok(skyGate.points.some(point => point[1] > 0.2));
   assert.ok(hellGate.points.some(point => point[1] > -0.3 && point[1] < 0));
 });
