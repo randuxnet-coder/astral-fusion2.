@@ -43,7 +43,7 @@ export function launchSeikkaPreview({
   watermarkInstaller({ documentRef, target: documentRef.body });
   const ground = terrainSample(0, 4);
   const home = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
-  const crystalQuest = installSeikkaCrystalQuest(editor, { home });
+  const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef });
   if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
   const flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
   return {
