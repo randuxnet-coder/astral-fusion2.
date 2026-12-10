@@ -14,6 +14,18 @@ for(const rel of shared){const from=rel,to=path.join(out,rel);assert.ok(fs.exist
 
 const seikkaGamePath=path.join(out,'astral-chase/game.js');
 let seikkaGame=fs.readFileSync(seikkaGamePath,'utf8');
+const chaseReplacements=[
+ ["actorWorld=actorSimulation?.createActorWorld?.()||null;if(actorWorld){actorWorld.rabbit.x=-2.8;actorWorld.rabbit.z=-1.6;actorWorld.fox.x=0;actorWorld.fox.z=0;actorWorld.fox.yaw=Math.PI;actorWorld.snake.x=1.7;actorWorld.snake.z=1.3;actorWorld.selected='fox';}",
+  "actorWorld=actorSimulation?.createActorWorld?.()||null;if(actorWorld){actorWorld.rabbit.x=-2.8;actorWorld.rabbit.z=-1.6;actorWorld.fox.x=2.7;actorWorld.fox.z=-1.8;actorWorld.fox.yaw=Math.PI;actorWorld.fox2.x=-3.8;actorWorld.fox2.z=3.2;actorWorld.snake.x=1.7;actorWorld.snake.z=1.3;actorWorld.selected='rabbit';}"],
+ ["let selectedCharacter=dragonCharacter?.ok&&dragonRenderParts.length>0?'dragon':'fox';let parts=selectedCharacter==='dragon'?[]:actorParts.fox.map(p=>({p,color:hex(p.color)}));",
+  "let selectedCharacter='rabbit';let parts=actorParts.rabbit.map(p=>({p,color:hex(p.color)}));"],
+ ["const modelParts=actorParts[kind]||[];","const modelParts=actorParts[kind==='fox2'?'fox':kind]||[];"],
+ ["for(const kind of ['rabbit','fox','snake']){const actor=actorWorld[kind]","for(const kind of ['rabbit','fox','fox2','snake']){const actor=actorWorld[kind]"]
+];
+for(const [before,after] of chaseReplacements){
+ assert.ok(seikkaGame.includes(before),'Two-fox integration anchor missing: '+before.slice(0,90));
+ seikkaGame=seikkaGame.replace(before,after);
+}
 const primitiveAnchor="const ball=mesh(sphere());";
 assert.ok(seikkaGame.includes(primitiveAnchor),'Seikka primitive insertion anchor missing');
 const primitiveMeshes=`const ball=mesh(sphere());const seikkaBox=mesh((()=>{const v=[],i=[],faces=[[[0,0,-1],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5]]],[[0,0,1],[[-.5,-.5,.5],[-.5,.5,.5],[.5,.5,.5],[.5,-.5,.5]]],[[-1,0,0],[[-.5,-.5,.5],[-.5,-.5,-.5],[-.5,.5,-.5],[-.5,.5,.5]]],[[1,0,0],[[.5,-.5,-.5],[.5,-.5,.5],[.5,.5,.5],[.5,.5,-.5]]],[[0,1,0],[[-.5,.5,-.5],[.5,.5,-.5],[.5,.5,.5],[-.5,.5,.5]]],[[0,-1,0],[[-.5,-.5,.5],[.5,-.5,.5],[.5,-.5,-.5],[-.5,-.5,-.5]]]];for(const [n,q] of faces){const b=v.length/6;for(const p of q)v.push(...p,...n);i.push(b,b+1,b+2,b,b+2,b+3);}return{v:new Float32Array(v),i:new Uint16Array(i)};})());const seikkaCylinder=mesh((()=>{const v=[],i=[],n=20;for(let y=0;y<2;y++)for(let k=0;k<=n;k++){const a=k/n*Math.PI*2,x=Math.cos(a),z=Math.sin(a);v.push(x*.5,y-.5,z*.5,x,0,z);}for(let k=0;k<n;k++){const a=k,b=k+1,c=n+1+k,d=c+1;i.push(a,c,b,b,c,d);}return{v:new Float32Array(v),i:new Uint16Array(i)};})());const seikkaTorus=mesh((()=>{const v=[],i=[],major=16,tube=8;for(let a=0;a<=major;a++)for(let b=0;b<=tube;b++){const u=a/major*Math.PI*2,w=b/tube*Math.PI*2,cs=Math.cos(w),sn=Math.sin(w),x=(.5+.09*cs)*Math.cos(u),y=(.5+.09*cs)*Math.sin(u),z=.09*sn,nx=cs*Math.cos(u),ny=cs*Math.sin(u),nz=sn;v.push(x,y,z,nx,ny,nz);}for(let a=0;a<major;a++)for(let b=0;b<tube;b++){const p=a*(tube+1)+b,q=p+tube+1;i.push(p,q,p+1,p+1,q,q+1);}return{v:new Float32Array(v),i:new Uint16Array(i)};})());`;
