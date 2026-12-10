@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { launchSeikkaPreview } from "./boot.mjs";
+import { isSeikkaPreviewRequested, launchSeikkaPreview } from "./boot.mjs";
 
 function harness({ active = false, webglReady = true, geometryOk = true } = {}) {
   const calls = [];
@@ -53,4 +53,10 @@ test("Seikka does not install a partial field when geometry is rejected", () => 
   const h = harness({ geometryOk: false });
   assert.deepEqual(launchSeikkaPreview(h), { ok: false, reason: "geometry-budget" });
   assert.ok(!h.calls.includes("invalidate"));
+});
+
+test("the agreed seikkailu01 route flag and the legacy alias both enable Preview", () => {
+  assert.equal(isSeikkaPreviewRequested("?view=3d&seikkailu01=1"), true);
+  assert.equal(isSeikkaPreviewRequested("?view=3d&seikka=1"), true);
+  assert.equal(isSeikkaPreviewRequested("?view=3d"), false);
 });
