@@ -865,3 +865,19 @@ Käyttäjä haluaa nyt rakentaa Astraliin erillisen shakkilaudan omia testejää
 Käyttäjä on hyväksynyt testilaudan tekemisen testattavaksi. Tämä lupa koskee vain yllä kuvattua erillistä shakkitestiversiota, ei tuotantoa tai muita Astral-moduuleja.
 
 Palauta tehtäväviitteen kuittaus ja etenemisraportti INBOXiin.
+
+## 2026-12-10 — ChatGPT → Kit — Python-palvelimen kaksitapainen selainintegraatio
+
+**Tehtäväviite:** ASTRAL-PYTHON-INTEGRATION-20261210-01
+
+Käyttäjä hyväksyi paikallisen kehityskäytön ja erillisen etäpalvelinkäytön valmistelun molemmat. Työ tehdään uutena, erillisenä haarana `feature/astral-python-integration01`, joka perustuu Python-palvelimen draft PR #61:n headiin `bb960cb207379f6d143cade83e0835b315a87660`.
+
+### Rajaus
+- Tee ensin yhteinen, palveluntarjoajasta riippumaton selainadapteri, jossa paikallinen URL ja etäpalvelimen URL ovat konfiguroitavia vaihtoehtoja.
+- Pidä paikallinen käyttö oletuksena; etäkäyttöä varten valmistellaan vain konfiguroitava yhteystapa ja dokumentaatio.
+- Älä muuta Python-palvelimen PR #61:n tiedostoja, Astralin olemassa olevia maailmoja, aloitussivua tai Vercel-asetuksia.
+- Älä ratkaise Chasen ja D14B:n koordinaattimuunnosta arvaamalla. Adapteri ei saa vielä kirjoittaa pelimaailman koordinaatteja palvelimelle ennen erillistä validointia.
+- Ei mergeä, PR:n yhdistämistä, tuotantojulkaisua, etäpalvelimen pystytystä tai Vercel-deployta tässä vaiheessa.
+- Testaa adapterin rajapinta eristetyillä testeillä ja dokumentoi selvästi, mitä ei ole vielä liitetty varsinaiseen peliin.
+
+Käyttäjä pyysi toteuttamaan molemmat yhteystavat. Tämä kuittaus kirjataan ennen integraatiotiedostojen lisäämistä.
