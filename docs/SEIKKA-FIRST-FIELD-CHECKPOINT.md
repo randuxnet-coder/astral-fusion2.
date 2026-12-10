@@ -936,3 +936,21 @@ GitHub Actions -ajot näille kolmelle commitille käynnistyivät; viimeisimmän 
 Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta. Selain-/kahden laitteen moninpelitesti ja Samsung Galaxy A16 -testi ovat tekemättä.
 
 **Seuraava portti:** hyväksy ensin MP0:n automaattitestit. Vasta sen jälkeen suunnitellaan MP1:n oikea verkkotransportti ja kahden erillisen selaimen huonetesti; tähän paikalliseen testipalvelimeen ei lisätä verkkoyhteyttä huomaamatta.
+
+## Astralverse-esikatselujulkaisu — 10.12.2026
+
+Seikan ensimmäisen kentän 3D-kohteet ja lähivuorovaikutus on paketoitu samaan Astral-projektiin ja julkaistu erillisenä Vercel Preview -versiona.
+
+- Kehityshaara: `feature/seikka-first-field-preservation01`
+- Commit: `8974b40706f6d8f43aeb55e14c8be3501ae2c851`
+- GitHub Actions CI run #459: `48627587478` — build/test-työ onnistui; kaikki kahdeksan työvaihetta PASS.
+- Vercel deployment: `dpl_5gtjz2e2GhiqzzBJdXgdS9iYmE2Y` — READY, preview.
+- Esikatselun URL: https://astral-fusion2-alfa-1luj2do5x-randuxnet-4977.vercel.app/
+- Etusivun HTTP-tulos 200; Astral Chase -pelireitin HTTP-tulos 200; /aloita/ palauttaa saman etusivun HTTP 200.
+- Etusivun Astral Chase -kortti on näkyvä. Pelisivun HTML sisältää kenttävalinnat Taivas, Helvetti ja Avoin maasto. Pelin game.js sekä Seikan runtime-loader ja 3D-kohteiden visuaalimoduuli palautuvat HTTP 200.
+- Tavallisessa preview-osoitteessa Vercel Insights -seuranta ei käynnisty; preview-testiseuranta vaatisi erillisen `analyticsTest=1`-parametrin, jota ei käytetty. Evästeitä ei lisätty.
+- Vercel asetti previewn noindex-tilaan. Tuotantoalias ja tuotantojulkaisu pysyivät ennallaan.
+
+**Avoinna:** HTTP-reittien tarkistus ei ole selaimen visuaalinen/WebGL-testi eikä kosketustesti. Fyysistä Android-/Samsung Galaxy A16 -testiä ei ole tehty. Pelin maailmanvalitsimen toiminta ja 3D-renderöinti on vielä käyttäjän testattava previewssä.
+
+**Julkaisuraja:** `main` ja tämä kehityshaara ovat erkaantuneet (mainista 570 commitia edellä ja 36 commitia jäljessä). Niitä ei yhdistetty eikä tuotantoa vaihdettu. Tuotantojulkaisu vaatii erillisen, tarkistetun integraation nykyiseen main-haaraan.
