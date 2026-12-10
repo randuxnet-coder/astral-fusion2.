@@ -4,7 +4,7 @@
  */
 export const SEIKKA_WATERMARK = Object.freeze({
   label: "Mika Härkönen",
-  href: "/",
+  href: "/aloita/",
   ariaLabel: "Avaa Astralin etusivu",
   selector: "[data-astral-seikka-watermark]"
 });
