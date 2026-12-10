@@ -86,7 +86,7 @@ export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},in
  }
  function update(snapshot){latest=snapshot||null;const now=Date.now();if(now-lastDraw>=100){draw();lastDraw=now;}}
  function setHint(message){note.textContent=String(message||"Kartta näyttää saman 3D-maaston. Sinä ohjaat.");}
- function click(event){if(!latest)return;const rect=canvas.getBoundingClientRect();const point=mapToWorld({x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height});if(!point)return;target=point;setHint("Pupu saa nyt suuntakomennon kohti merkittyä kohdetta. Voit ohittaa sen omilla ohjaimilla.");onTarget({...point});draw();}
+ function click(event){if(!latest)return;const rect=canvas.getBoundingClientRect();const point=mapToWorld({x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height});if(!point)return;target=point;setHint("Hahmo saa suuntakomennon kohti merkittyä kohdetta. Voit ohittaa sen omilla ohjaimilla.");onTarget({...point});draw();}
  function giveHint(){const hint=nearestCarrotHint(latest?.player,latest?.carrots||[]);setHint(hint.text);}
  function clearTarget(){target=null;setHint("Liike pysäytetty. Sinä päätät seuraavan suunnan.");onTarget(null);draw();}
  const hide=()=>setOpen(false),show=()=>setOpen(true),escape=e=>{if(e.key==="Escape"&&open)hide();};
