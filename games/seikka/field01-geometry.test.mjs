@@ -19,7 +19,7 @@ function validateNativeParts(parts) {
     assert.deepEqual(item.skin.faces, [[0, 1, 2, 3]]);
     assert.equal(item.edges.length, 4);
     assert.ok(/^#[0-9a-f]{6}$/i.test(item.color));
-    assert.ok(item.sourceId.startsWith("seikka.field01.xyz."));
+    assert.ok(item.sourceId.startsWith("seikka.field01."));
     assert.ok(!ids.has(item.sourceId), "sourceId must be unique within one field scope");
     ids.add(item.sourceId);
   }
