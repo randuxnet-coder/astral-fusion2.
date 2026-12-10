@@ -2,7 +2,7 @@
 export const PUPU_HYBRID_BOUNDS=Object.freeze({minX:-10,maxX:10,minZ:-10,maxZ:10});
 export const PUPU_COMPANION_STORAGE_KEY="astral.pupu.helper.v1";
 export function readPupuCompanionPreferences(storage){
- const fallback={corner:0,width:null,height:null,minimized:false,open:true};
+ const fallback={corner:0,width:null,height:null,minimized:false,open:null};
  try{
   const raw=storage?.getItem?.(PUPU_COMPANION_STORAGE_KEY);if(!raw)return fallback;
   const value=JSON.parse(raw);if(!value||typeof value!=="object")return fallback;
@@ -82,11 +82,12 @@ export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},in
  const note=doc.createElement("p");note.className="pupu-hybrid-note";note.textContent="Kartta ja 3D ovat sama maailma. Vedä otsikosta siirtääksesi; kulmakahvasta muutat kokoa. Sinä päätät.";
  const actions=doc.createElement("div");actions.className="pupu-hybrid-actions";const hintButton=doc.createElement("button");hintButton.type="button";hintButton.textContent="Anna vinkki";const clearButton=doc.createElement("button");clearButton.type="button";clearButton.textContent="Pysäytä";clearButton.setAttribute("aria-label","Pysäytä pupun automaattinen liike");const resizeHandle=doc.createElement("button");resizeHandle.type="button";resizeHandle.className="pupu-hybrid-resize";resizeHandle.textContent="◢";resizeHandle.setAttribute("aria-label","Muuta apuikkunan kokoa");
  header.append(title,positionButton,minimizeButton,close);actions.append(hintButton,clearButton);panel.append(header,canvas,note,actions,resizeHandle);host.append(toggle,panel);
- const prefs=readPupuCompanionPreferences(globalThis.localStorage);
- const ctx=canvas.getContext("2d");let latest=null,target=null,open=prefs.open??initiallyOpen,lastDraw=0,corner=prefs.corner||0,drag=null,resize=null,minimized=!!prefs.minimized;
+ let storage=null;try{storage=globalThis.localStorage;}catch(_){}
+ const prefs=readPupuCompanionPreferences(storage);
+ const ctx=canvas.getContext("2d");let latest=null,target=null,open=typeof prefs.open==="boolean"?prefs.open:initiallyOpen,lastDraw=0,corner=prefs.corner||0,drag=null,resize=null,minimized=!!prefs.minimized;
  if(prefs.width)panel.style.width=prefs.width+"px";if(prefs.height)panel.style.height=prefs.height+"px";
  panel.classList.toggle("pupu-hybrid-minimized",minimized);panel.hidden=!open;toggle.hidden=open;
- const persist=()=>writePupuCompanionPreferences(globalThis.localStorage,{corner,width:panel.getBoundingClientRect().width||prefs.width,height:panel.getBoundingClientRect().height||prefs.height,minimized,open});
+ const persist=()=>writePupuCompanionPreferences(storage,{corner,width:parseFloat(panel.style.width)||panel.getBoundingClientRect().width||prefs.width,height:parseFloat(panel.style.height)||panel.getBoundingClientRect().height||prefs.height,minimized,open});
  const hostRect=()=>host.getBoundingClientRect();
  const clampPanel=()=>{const r=hostRect(),p=panel.getBoundingClientRect(),left=clamp(p.left-r.left,8,Math.max(8,r.width-p.width-8)),top=clamp(p.top-r.top,8,Math.max(8,r.height-p.height-8));panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.bottom="auto";};
  const placeCorner=index=>{corner=(index+4)%4;const r=hostRect(),p=panel.getBoundingClientRect(),left=corner%2?8:Math.max(8,r.width-p.width-8),top=corner<2?Math.min(r.height-p.height-8,146):Math.max(8,r.height-p.height-8);panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.bottom="auto";};
@@ -109,20 +110,21 @@ export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},in
   if(target){const p=px(target);ctx.strokeStyle="#ffe28a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.stroke();}
   if(latest.player){const p=px(latest.player);ctx.fillStyle="#f8f5e9";ctx.strokeStyle="#193039";ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();ctx.stroke();const yaw=Number(latest.player.yaw)||0;ctx.strokeStyle="#f8f5e9";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+Math.sin(yaw)*17,p.y+Math.cos(yaw)*17);ctx.stroke();}
  }
- function update(snapshot){latest=snapshot||null;if(minimized&&latest?.player){const yaw=Number(latest.player.yaw)||0;const dirs=["↑ pohjoinen","↗ koillinen","→ itä","↘ kaakko","↓ etelä","↙ lounas","← länsi","↖ luode"];const index=((Math.round(yaw/(Math.PI/4))+8)%8);note.textContent="Pupun suunta: "+dirs[index];}const now=Date.now();if(now-lastDraw>=100){draw();lastDraw=now;}}
+ function update(snapshot){latest=snapshot||null;if(minimized&&latest?.player){const yaw=Number(latest.player.yaw)||0;const dirs=["↓ etelä","↘ kaakko","→ itä","↗ koillinen","↑ pohjoinen","↖ luode","← länsi","↙ lounas"];const index=((Math.round(yaw/(Math.PI/4))+8)%8);note.textContent="Pupun suunta: "+dirs[index];}const now=Date.now();if(now-lastDraw>=100){draw();lastDraw=now;}}
  function setHint(message){note.textContent=String(message||"Kartta näyttää saman 3D-maaston. Sinä ohjaat.");}
  function click(event){if(!latest)return;const rect=canvas.getBoundingClientRect();const point=mapToWorld({x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height});if(!point)return;target=point;setHint("Pupu saa nyt suuntakomennon kohti merkittyä kohdetta. Voit ohittaa sen omilla ohjaimilla.");onTarget({...point});draw();}
  function giveHint(){const hint=nearestCarrotHint(latest?.player,latest?.carrots||[]);setHint(hint.text);}
  function clearTarget(){target=null;setHint("Liike pysäytetty. Sinä päätät seuraavan suunnan.");onTarget(null);draw();}
  const setMinimized=value=>{minimized=!!value;panel.classList.toggle("pupu-hybrid-minimized",minimized);minimizeButton.textContent=minimized?"＋":"−";minimizeButton.setAttribute("aria-label",minimized?"Palauta apuikkuna":"Pienennä apuikkuna");persist();};
  minimizeButton.textContent=minimized?"＋":"−";minimizeButton.setAttribute("aria-label",minimized?"Palauta apuikkuna":"Pienennä apuikkuna");
- const hide=()=>setOpen(false),show=()=>setOpen(true),escape=e=>{if(e.key==="Escape"&&open)hide();};
+ const hide=()=>setOpenAndPersist(false),show=()=>setOpenAndPersist(true),escape=e=>{if(e.key==="Escape"&&open)hide();};
  const dragStart=e=>{if(e.target.closest("button"))return;e.preventDefault();const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};header.setPointerCapture(e.pointerId);};
  const dragMove=e=>{if(!drag||drag.id!==e.pointerId)return;const r=hostRect(),p=panel.getBoundingClientRect();panel.style.left=clamp(drag.left-r.left+e.clientX-drag.x,8,Math.max(8,r.width-p.width-8))+"px";panel.style.top=clamp(drag.top-r.top+e.clientY-drag.y,8,Math.max(8,r.height-p.height-8))+"px";panel.style.right="auto";panel.style.bottom="auto";};
  const dragEnd=e=>{if(drag&&drag.id===e.pointerId){drag=null;persist();}};
  const resizeStart=e=>{e.preventDefault();e.stopPropagation();const r=panel.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,width:r.width,height:r.height};resizeHandle.setPointerCapture(e.pointerId);};
  const resizeMove=e=>{if(!resize||resize.id!==e.pointerId)return;const r=hostRect();panel.style.width=clamp(resize.width+e.clientX-resize.x,126,Math.max(126,r.width-16))+"px";panel.style.height=clamp(resize.height+e.clientY-resize.y,140,Math.max(140,r.height-16))+"px";panel.style.maxHeight="calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px)";clampPanel();};
  const resizeEnd=e=>{if(resize&&resize.id===e.pointerId){resize=null;persist();}};
+ if(open)placeCorner(corner);
  const cyclePosition=()=>{placeCorner(corner+1);persist();};
  const minimizeClick=()=>setMinimized(!minimized);
  close.addEventListener("click",hide);toggle.addEventListener("click",show);minimizeButton.addEventListener("click",minimizeClick);canvas.addEventListener("click",click);hintButton.addEventListener("click",giveHint);clearButton.addEventListener("click",clearTarget);positionButton.addEventListener("click",cyclePosition);header.addEventListener("pointerdown",dragStart);header.addEventListener("pointermove",dragMove);header.addEventListener("pointerup",dragEnd);header.addEventListener("pointercancel",dragEnd);resizeHandle.addEventListener("pointerdown",resizeStart);resizeHandle.addEventListener("pointermove",resizeMove);resizeHandle.addEventListener("pointerup",resizeEnd);resizeHandle.addEventListener("pointercancel",resizeEnd);doc.addEventListener("keydown",escape);globalThis.addEventListener?.("resize",clampPanel);
