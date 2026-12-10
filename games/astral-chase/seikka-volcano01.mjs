@@ -27,10 +27,10 @@ export function buildSeikkaLavaFlow({id="lava-flow-01",path,width=1.2,depth=.7,t
  return Object.freeze({schema:"astral.seikka.lava-flow.v1",id,path:Object.freeze(points.map(Object.freeze)),width,depth,surface:surface.finish(),crust:crust.finish(),hazards:Object.freeze(hazards),blockers:Object.freeze(blockers),segments:Object.freeze(expanded),walkable:false});
 }
 function rng(seed){let state=(seed>>>0)||0x6d2b79f5;return()=>{state=(state+0x6d2b79f5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
-export function createSeikkaEruption({seed=1,vent={x:0,y:4,z:0},warningMs=4000,pressureMs=2500,blastMs=1800,flowMs=9000,coolMs=12000,projectileCount=12,blastRadius=4,flowPath=[],flowWidth=1.4,flowDepth=.8}={}){
+export function createSeikkaEruption({seed=1,vent={x:0,y:4,z:0},warningMs=4000,pressureMs=2500,blastMs=1800,flowMs=9000,coolMs=12000,projectileCount=12,blastRadius=4,flowPath=[],flowWidth=1.4,flowDepth=.8,terrainHeight=()=>0}={}){
  if(!Number.isInteger(seed)||!vent||![vent.x,vent.y,vent.z,warningMs,pressureMs,blastMs,flowMs,coolMs,blastRadius,flowWidth,flowDepth].every(finite)||[warningMs,pressureMs,blastMs,flowMs,coolMs].some(v=>v<=0)||!Number.isInteger(projectileCount)||projectileCount<0||projectileCount>64||blastRadius<=0||flowWidth<=0||flowDepth<=0)throw new RangeError("seikka-eruption-settings-invalid");
  const random=rng(seed),projectiles=Array.from({length:projectileCount},(_,i)=>{const angle=random()*TAU,speed=2+random()*5,vertical=3+random()*5;return Object.freeze({id:"ejecta-"+(i+1),velocity:Object.freeze({x:Math.cos(angle)*speed,y:vertical,z:Math.sin(angle)*speed}),radius:.08+random()*.16});});
- const flow=flowPath.length>=2?buildSeikkaLavaFlow({id:"eruption-flow-"+seed,path:flowPath,width:flowWidth,depth:flowDepth}):null;
+ const flow=flowPath.length>=2?buildSeikkaLavaFlow({id:"eruption-flow-"+seed,path:flowPath,width:flowWidth,depth:flowDepth,terrainHeight}):null;
  return Object.freeze({schema:"astral.seikka.eruption.v1",seed,vent:Object.freeze({...vent}),durations:Object.freeze({warningMs,pressureMs,blastMs,flowMs,coolMs}),totalMs:warningMs+pressureMs+blastMs+flowMs+coolMs,projectiles:Object.freeze(projectiles),blastRadius,flow});
 }
 export function sampleSeikkaEruption(event,elapsedMs){
