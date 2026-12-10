@@ -2572,6 +2572,14 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    for(const p of parts){strokes.push(p);b13c7Attach(p);}
    selectedObject=first;changed();n3Update();return true;
   },
+  removePartsBySourceIds(prefixes){
+   if(!Array.isArray(prefixes)||!prefixes.length||!prefixes.every(p=>typeof p==="string"&&p.length))return false;
+   const matches=stroke=>typeof stroke.sourceId==="string"&&prefixes.some(prefix=>stroke.sourceId===prefix||stroke.sourceId.startsWith(prefix));
+   const indices=[];for(let i=0;i<strokes.length;i++)if(matches(strokes[i]))indices.push(i);
+   if(!indices.length)return false;
+   stopStroke();remember();for(let i=indices.length-1;i>=0;i--)strokes.splice(indices[i],1);
+   selectedObject=Math.min(selectedObject,strokes.length-1);changed();n3Update();return true;
+  },
   invalidate:()=>{buildGeometry();schedule();},
   count:()=>strokes.length,
   selected:()=>selectedObject
