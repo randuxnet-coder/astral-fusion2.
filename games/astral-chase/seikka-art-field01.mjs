@@ -9,7 +9,7 @@ const point=(x,y)=>({x:(x-320)*SCALE,z:(y-240)*SCALE});
 const pxPoint=p=>({x:p[0],y:p[1]});
 const configs={
  heaven:{
-  start:[90,230],exit:[320,160],palette:{floor:[0.78,0.86,0.91],wall:[0.78,0.88,0.96]},
+  start:[90,230],exit:[320,160],palette:{floor:[0.78,0.86,0.91],wall:[0.78,0.88,0.96],stone:[0.80,0.88,0.94],accent:[1.0,0.72,0.24]},
   paths:[
    [[320,42],[320,68]],
    [[250,92],[225,105],[205,125],[205,155],[185,170],[150,170],[120,170],[82,170],[82,205],[105,225],[150,230],[200,230],[230,230],[245,215],[245,185],[245,160]],
@@ -35,7 +35,7 @@ const configs={
   plazas:[{center:[320,160],radius:58},{center:[100,310],radius:19},{center:[560,280],radius:20},{center:[400,350],radius:18}]
  },
  hell:{
-  start:[80,245],exit:[320,170],palette:{floor:[0.29,0.24,0.21],wall:[0.20,0.15,0.13]},
+  start:[80,245],exit:[320,170],palette:{floor:[0.29,0.24,0.21],wall:[0.20,0.15,0.13],stone:[0.25,0.19,0.16],accent:[0.95,0.25,0.06]},
   paths:[
    [[320,40],[320,65],[320,85]],
    [[240,105],[205,85],[165,85],[125,100],[85,125],[80,165],[115,175],[155,175],[195,175],[220,185]],
@@ -134,6 +134,45 @@ function buildWallData(config,terrainHeight){
  }
  return {vertices:new Float32Array(vertices),indices:new Uint16Array(indices),blockers};
 }
+function addTriangle(v,idx,points,normal){
+ const base=v.length/6;
+ for(const p of points)v.push(p[0],p[1],p[2],normal[0],normal[1],normal[2]);
+ idx.push(base,base+1,base+2);
+}
+function addCylinder(v,idx,x,z,baseY,radius,height,segments=16){
+ for(let i=0;i<segments;i++){
+  const a0=i/segments*Math.PI*2,a1=(i+1)/segments*Math.PI*2,mid=(a0+a1)/2;
+  const p0=[x+Math.cos(a0)*radius,baseY,z+Math.sin(a0)*radius];
+  const p1=[x+Math.cos(a1)*radius,baseY,z+Math.sin(a1)*radius];
+  const p2=[p1[0],baseY+height,p1[2]],p3=[p0[0],baseY+height,p0[2]];
+  const normal=[Math.cos(mid),0,Math.sin(mid)];
+  addFace(v,idx,[p0,p1,p2,p3],normal);
+  addTriangle(v,idx,[[x,baseY+height,z],p3,p2],[0,1,0]);
+  addTriangle(v,idx,[[x,baseY,z],p1,p0],[0,-1,0]);
+ }
+}
+function buildLandmarkMeshes(config,terrainHeight){
+ const center=point(...config.exit),base=terrainHeight(center.x,center.z);
+ const stoneV=[],stoneI=[],accentV=[],accentI=[],blockers=[];
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2,x=center.x+Math.cos(a)*1.02,z=center.z+Math.sin(a)*1.02,y=terrainHeight(x,z);
+  addCylinder(stoneV,stoneI,x,z,y,.13,1.58,12);
+  blockers.push({type:"circle",x,z,radius:.22});
+ }
+ addCylinder(stoneV,stoneI,center.x,center.z,base+1.52,1.48,.22,32);
+ addCylinder(accentV,accentI,center.x,center.z,base+.35,.28,1.25,20);
+ const entrance=point(...config.start),entryY=terrainHeight(entrance.x,entrance.z);
+ for(const sign of [-1,1]){
+  const x=entrance.x,z=entrance.z+sign*.57,y=terrainHeight(x,z);
+  addCylinder(stoneV,stoneI,x,z,y,.12,1.34,12);
+  blockers.push({type:"circle",x,z,radius:.20});
+ }
+ addWallBox(accentV,accentI,{x:entrance.x,z:entrance.z-.68},{x:entrance.x,z:entrance.z+.68},entryY+1.22,.18,.22);
+ return {meshes:[
+  {vertices:new Float32Array(stoneV),indices:new Uint16Array(stoneI),color:config.palette.stone},
+  {vertices:new Float32Array(accentV),indices:new Uint16Array(accentI),color:config.palette.accent}
+ ],blockers};
+}
 function buildFloorMesh(field,terrainHeight,config){
  const vertices=[],indices=[],size=field.cellSize,offset=.045;
  for(let row=0;row<field.rows;row++)for(let col=0;col<field.cols;col++){
@@ -152,8 +191,8 @@ export function seikkaWorldToPixel(world){if(!world||!Number.isFinite(world.x)||
 export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
  const config=configs[scene];if(!config)throw new TypeError("seikka-art-scene-unknown");
  if(typeof terrainHeight!=="function")throw new TypeError("seikka-art-terrain-height-required");
- const bounds={minX:-11.2,maxX:11.2,minZ:-8.4,maxZ:8.4};
- const containsWalkable=(x,z)=>{const p=seikkaWorldToPixel({x,z});return p[0]>=0&&p[0]<=MAP.width&&p[1]>=0&&p[1]<=MAP.height&&containsPixel(config,p[0],p[1])&&!blockedByWater(x,z,waterZones);};
+ const bounds={minX:-11.2,maxX:11.2,minZ:-8.4,maxZ:8.4},landmarks=buildLandmarkMeshes(config,terrainHeight);
+ const containsWalkable=(x,z)=>{const p=seikkaWorldToPixel({x,z});return p[0]>=0&&p[0]<=MAP.width&&p[1]>=0&&p[1]<=MAP.height&&containsPixel(config,p[0],p[1])&&!blockedByWater(x,z,waterZones)&&!landmarks.blockers.some(b=>Math.hypot(x-b.x,z-b.z)<=b.radius);};
  const terrainField=createSeikkaField({bounds,cellSize:CELL,terrainHeight,isWalkable:(x,z,y)=>{if(!Number.isFinite(y)||!containsWalkable(x,z))return false;const probe=CELL*.25;for(const [sx,sz] of [[x+probe,z],[x-probe,z],[x,z+probe],[x,z-probe]]){const h=terrainHeight(sx,sz);if(!Number.isFinite(h)||Math.abs(h-y)/probe>1.05)return false;}return true;}});
  const startPoint=point(...config.start),exitPoint=point(...config.exit);
  const start=worldToFieldCell(terrainField,startPoint),exit=worldToFieldCell(terrainField,exitPoint);
@@ -164,7 +203,7 @@ export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
  return Object.freeze({id:"seikka-art-"+scene,scene,bounds,cellSize:CELL,rows:terrainField.rows,cols:terrainField.cols,
   origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},markers:[{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"}],exitCell:exit,
   startWorld,exitWorld,
-  wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,blockers:Object.freeze([]),wallBlockers:Object.freeze(walls.blockers),
+  wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,landmarkMeshes:landmarks.meshes,blockers:Object.freeze(landmarks.blockers),wallBlockers:Object.freeze(walls.blockers),landmarkBlockers:Object.freeze(landmarks.blockers),
   containsWalkable,palette:config.palette});
 }
 export function findSeikkaGridRoute(field,from,to){const result=field?.terrainField?resolveSeikkaWaypoint(field.terrainField,from,to):null;return result?.path?.length?result:null;}
