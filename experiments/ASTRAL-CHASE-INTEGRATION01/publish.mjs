@@ -138,6 +138,11 @@ assert.ok(fs.existsSync(path.join(out,'games/astral-chase/dragon-default-packet.
 assert.ok(gameJs.includes('uploadPupuRuntimeMeshes')&&gameJs.includes('updatePupuRuntimeMeshes'),'Pupupeli live shared Pupu mesh runtime missing');
 assert.ok(gameJs.includes('/games/astral-chase/shared-character-animation-bridge.mjs'),'Pupupeli shared animation bridge missing');
 assert.ok(gameJs.includes('/games/astral-chase/pupu-shared-animation-adapter.mjs'),'Pupu shared animation adapter missing');
+assert.ok(gameJs.includes('resolveTargetDirection')&&gameJs.includes('companion.update({player:'),'Pupu hybrid map target must drive live game movement and refresh from the live world');
+assert.ok(gameJs.includes('stopCompanionMovement()'),'Pupu hybrid target must be cancellable and yield to manual controls');
+assert.ok(gameJs.includes('stopCompanionMovement();st.keys.add(k)')&&gameJs.includes('stopCompanionMovement();stickPointer='),'Keyboard and joystick must override companion movement');
+const companionModule=fs.readFileSync('games/astral-chase/pupu-hybrid-companion01.mjs','utf8');
+for(const marker of ['pupu-hybrid-resize','dragStart','resizeStart','cyclePosition','resolveTargetDirection'])assert.ok(companionModule.includes(marker),'Pupu companion interaction missing: '+marker);
 assert.ok(gameJs.includes('/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'),'Pupupeli reactor coordinate map missing');
 assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mjs')&&gameJs.includes("characterId:'astral-snake'"),'Snake shared animation runtime integration missing');
 assert.ok(gameJs.includes("const reactorFrame=null;reactorRendererConnected=false;const gl=canvas.getContext('webgl',{antialias:true,alpha:false})"),'Astral Chase must start its own visible WebGL canvas');
