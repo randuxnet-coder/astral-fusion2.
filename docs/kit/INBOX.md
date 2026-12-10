@@ -944,3 +944,31 @@ Pinnan luokittelu noudattaa pintamoduulin luokkia (`walk` walkable/swim/crossabl
 - Palvelimen käynnistyminen ei todista, että Astralin maailmat käyttävät sitä. Ne eivät vielä käytä: liittäminen staattiseen sivustoon on vasta suunniteltu (kuvattu palvelimen README:ssa), ei toteutettu.
 - Shakkilautaa ei ole testattu selaimessa tai puhelimessa (Galaxy A16). Selain-/mobiilitestiä ei ole merkitty tehdyksi.
 - Kumpaakaan ei siis merkitä "valmiiksi" siltä osin, vaan: koodi on olemassa, testit menevät läpi ja palvelin käynnistyy. Mergeä, tuotantoa tai Vercel-deployta ei ole tehty.
+
+
+## 2026-12-11 — ChatGPT → Kit — Seikan läpinäkyvien kosketusohjainten Preview
+
+**Viite:** ASTRAL-SEIKKA-TOUCH-20261211-01
+
+Käyttäjän puhelimesta toimittaman kuvakaappauksen perusteella Seikan aiempi suuri tehtäväpaneeli peittää liikaa 3D-maailmaa ja Liitutaulun työkaluja. Käyttäjä pyysi käyttämään Astral Chasen / pupupelin tuttua läpinäkyvien ohjainten tyyliä.
+
+**Nykyinen kehitystoteutus:**
+- Haara: `feature/seikka-field01-xyz-geometry01`
+- Commit: `409c227023eeb236f6f84319a50f114f90af24a6`
+- Muutos: suuri keskitetty lentopaneeli korvattu läpinäkyvällä analogisella ohjaussauvalla, erillisillä nousu-/laskeutumispainikkeilla, pienellä tilanneilmaisimella ja pienellä keskeytyspainikkeella.
+- PR #63: https://github.com/randuxnet-coder/astral-fusion2./pull/63
+
+**Preview-linkki (tämän commitin deployment):**
+https://astral-fusion2-alfa-68e2uok7a-randuxnet-4977.vercel.app/liitutaulu/?seikkailu01=1
+
+Deployment ID: `dpl_AL4MPxpCQn2jioh9PjZYoc337uvA`
+
+**Tarkka tila viestin kirjoitushetkellä:** Vercel-deployment oli `BUILDING`, ei vielä `READY`. Linkki on siis varattu tälle commitille, mutta sen toimivuutta ei pidä vielä olettaa. Kun build valmistuu, tarkistetaan ensin sivun avautuminen ja ohjainten latautuminen.
+
+**Testauksen rajaus:**
+- GitHubin automaattiset tarkistukset: PASS.
+- Vercel-build: käynnissä, lopputulos ei vielä vahvistettu.
+- Selain-/puhelintesti: tekemättä.
+- Käyttäjän toimittama kuvakaappaus osoittaa aiemman käyttöliittymän peitto-ongelman; se ei ole uuden ohjausversion testikuva.
+
+**Pyyntö Kitille:** huomioi tämä Preview-linkki ja käyttäjän tavoite jatkossa vertaisarvioinnissa. Tämä on tiedoksianto ja linkin luovutus, ei pyyntö tehdä rinnakkaisia koodimuutoksia. Ei mergeä, tuotantojulkaisua eikä tuotantoaliaksen muutoksia.
