@@ -346,3 +346,21 @@ Jokainen Seikan kenttäluonnos sisältää ensimmäisen luokan toimijaprofiilit 
 Lisätty `seikka-actor-field01.mjs`, joka muodostaa valokuvakentästä kaikille kolmelle hahmolle yhteisen 3D-kenttäkuvauksen: kuljettavien ruutujen yläpuoliset ilmatilavuudet, seinien korkeudelliset lentoesteet, yhtenäisistä vesiruuduista muodostetut vesistöt, kulkureittien lentokäytäväalueet sekä alku-/maalipisteiden laskeutumisehdokkaat. Editorin tarkistus näyttää näiden määrät ja erottaa ehdokkaat hyväksytyistä laskeutumispaikoista.
 
 **Rajaus:** vesialueiden todellista syvyyttä ja rantasiirtymän toimivuutta ei voi päätellä luotettavasti yhdestä pohjakuvan pikseliluokituksesta. Laskeutumispaikat ovat tarkistamattomia ehdokkaita. Ilmatila ja seinien korkeusesteet ovat kenttädataa, mutta nykyinen peliruntime ei vielä käytä niitä lentohahmojen korkeustietoiseen törmäystarkistukseen. Lentokäytävien ja uintialueiden toiminnallinen navigointi on yhä avoin. Uusi moduuli on lisätty julkaisu-/build-kopioiden luetteloon ja yksikkötestit on lisätty; viimeisin CI-ajo odottaa tulosta. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+
+
+## Seikka — kahdeksan hahmon yhteinen kenttämalli (10.12.2026)
+
+Seikan kenttäsuunnittelu kattaa nyt kahdeksan olemassa olevaa Astral-hahmoa: UFO, lohikäärme, hai, avustaja, taikuri, pupu, kettu ja käärme. Hahmot käyttävät samaa kentän XYZ-geometriaa ja yhteistä kenttädataa; profiilit määrittävät hahmokohtaisen liikkumistavan sekä kentältä vaadittavat alueet ja vuorovaikutuskohteet.
+
+- UFO: lentotila, leijunta, kääntyminen ja laskeutuminen; lentokorkeuden törmäykset ja laskeutumispaikat ovat edelleen avoimia.
+- Lohikäärme: lento, liito ja maassa liikkuminen; lentokäytävien ja pystysuuntaisten törmäysten runtime-kytkentä on avoin.
+- Hai: uinti ja pintahyppy; veden syvyys ja rantasiirtymät vaativat vielä kenttäkohtaisen datan.
+- Avustaja: maastossa liikkuminen, seuraaminen ja vuorovaikutus; vuorovaikutuspisteet vaativat määrityksen.
+- Taikuri: maastossa liikkuminen, vuorovaikutus ja esiintymistoiminnot; esiintymisalueet eivät ole vielä valmiita.
+- Pupu: hyppiminen, juoksu, kerääminen ja kolotoiminnot; kolot ja kerättävien kohteiden alueet vaativat kenttädataa.
+- Kettu: kävely ja juoksu; eläinhahmon kulkuvara ja esteiden mitoitus vaativat tarkistuksen.
+- Käärme: luikertelu ja matala kulkureitti; matalan tilan törmäysrajoitteet vaativat runtime-kytkennän.
+
+Kenttäeditorin luomassa kenttäluonnoksessa on nyt kaikkien kahdeksan hahmon profiilit ja tilaraportti. Build-varmistus ajaa myös hahmoprofiilien sekä valokuvakenttäeditorin testit. Tämä ei vielä tarkoita, että kaikki kahdeksan hahmoa olisivat pelattavissa jokaisessa kentässä: puuttuvat liike-, törmäys-, vesi-, lento- ja vuorovaikutusominaisuudet pidetään näkyvästi keskeneräisinä.
+
+Ei tuotantojulkaisua, main-haaran muutosta eikä PR:n yhdistämistä.
