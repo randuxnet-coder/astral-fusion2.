@@ -696,3 +696,30 @@ Auditointi tehtiin kehityshaaran nykyisistä lähteistä. Tämä erottaa jo olem
 **Arkkitehtuuripäätös:** `terrain-d14b.js`-tiedoston Liitutaulu-preset ei yksinään ole pelin tallennus- tai törmäysauktoriteetti. Sen XYZ-data pitää tuoda Seikan kenttä-/geometriakerrokseen niin, että sama hyväksytty maailmantila ohjaa renderöintiä, törmäyksiä, navigointia ja tallennusta. Vanhaa 2D-moottoria käytetään vain vertailu-/referenssidatana.
 
 **Auditoinnin tila:** lähdetiedostot luettu ja rajapintojen nykytila tarkistettu. Tämä ei ole selain-, WebGL- eikä Android-pelitesti. Auditointi ei muuttanut pelin lähdekoodia. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
+
+## P0 progression-moduuli 01 — yhteinen maailmantila (10.12.2026)
+
+Toteutettu erillinen renderöijästä riippumaton moduuli `games/astral-chase/seikka-world-state01.mjs` ja testit `games/astral-chase/seikka-world-state01.test.mjs`.
+
+### Moduulin tämänhetkinen toiminta
+
+- Versionoitu `astral.seikka.world-state.v1` -tila: aktiivinen maailma, avatut maailmat, inventaario, tehtävätilat, suoritetut toiminnot ja maailmakohtainen eteneminen.
+- Uusi peli alkaa maanpinnalta. Taivas ja Helvetti ovat aluksi lukittuja.
+- Maanpinnan piirustus avaa Taivaan ja antaa Taivaan portin aktivointiin tarvittavan piirustuksen.
+- Maanpinnan oma siemenpalkinto säilyy erillisenä resurssina.
+- Taivaan portin aktivointi avaa Helvetin.
+- Helvetin ydinkomponentti voidaan ansaita vain Helvetissä.
+- Ytimen asentaminen Taivaaseen kuluttaa komponentin, käynnistää Taivaan energiakoneiston ja avaa saaren kasvattamisen. Näin Helvetin palkinto muuttaa Taivaan tallennettavaa pelitilaa konkreettisesti.
+- Saaren kasvatus kuluttaa maanpinnalta saadun siemenen ja kasvattaa tallennettavaa kasvutasoa.
+- Maailmansiirtymät estävät lukittuun maailmaan siirtymisen.
+- Toiminnot ovat maailmakohtaisia, vaativat resurssit, ne voidaan suorittaa vain kerran ja epäonnistunut toiminto ei muuta alkuperäistä tilaa.
+- Tallennus/palautus käyttää versionoitua JSON-kirjekuorta; virheellinen, liian suuri tai ristiriitainen data hylätään. Tila palautetaan jäädytettynä/immutable-tyyppisenä.
+- Moduuli lisättiin Astral Chasen testikomentoon ja integraation julkaisu-/kopiointilistaan.
+
+### Automaattitestit ja rehellinen tila
+
+Uusi testisarja sisältää kahdeksan tapausta: aloitustila, lukitut siirtymät, maanpinnan palkinnot, kolmen maailman päästä päähän -ketju, väärä maailma/puuttuva resurssi/toistotoiminto, tallennuksen round-trip, virheellisen tallennuksen hylkäys sekä epäonnistuneen toiminnon muuttumaton alkutila.
+
+Ensimmäinen CI-ajokerta paljasti kaksi epäonnistunutta päästä päähän -testiä. Syy korjattiin erottamalla Helvetin ytimen asentamisen avaama energiakoneisto saaren varsinaisesta kasvatusvaiheesta ja tarkentamalla kasvatus-/kulutusvalidointia. Korjausten jälkeinen CI-ajo on tarkistettava erikseen; sitä ei merkitä hyväksytyksi ennen kuin GitHub Actions vahvistaa onnistumisen.
+
+**Rajaus:** moduuli on toteutettu ja kytketty testaus-/paketointilistaan, mutta sitä ei ole vielä liitetty `game.js`-peliruntimeen, käyttöliittymään, oikeisiin porttiobjekteihin tai renderöityihin saari-/energiakoneistogeometrioihin. Ei selain/WebGL- tai fyysistä Android-testiä. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
