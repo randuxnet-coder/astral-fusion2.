@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildSeikkaCrystalGeometry,createSeikkaCrystalQuest,installSeikkaCrystalQuest} from "./crystal-quest.mjs";
+import {buildSeikkaCrystalGeometry,createSeikkaCrystalQuest,installSeikkaCrystalQuest,removeSeikkaCrystalParts} from "./crystal-quest.mjs";
 const home=[0,0,4],crystals=[{id:"azure",offset:[-8,5,-12]},{id:"violet",offset:[10,7,-20]},{id:"gold",offset:[16,4,0]}];
 test("crystal quest creates real four-point XYZ faces for home and three sky crystals",()=>{
  const parts=buildSeikkaCrystalGeometry(home);assert.equal(parts.length,17);
@@ -33,4 +33,15 @@ test("install adds the field geometry once and exposes a fresh quest state",()=>
  assert.equal(first.ok,true);assert.equal(second,first);
  assert.equal(inserted.length,17);
  assert.equal(first.quest.status().collected,0);
+});
+
+test("pickup removes only its four crystal faces through the existing editor delete action",()=>{
+ const names=Array.from({length:4},(_,i)=>"Seikka · Sininen kristalli · särmä "+(i+1));
+ let selected=-1;
+ const skinEditor={objects:()=>names.slice(),select:index=>{selected=index;}};
+ const deleteButton={textContent:"Poista valittu",click(){names.splice(selected,1);selected=-1;}};
+ const windowRef={AstralSkinEditor:skinEditor};
+ const documentRef={querySelectorAll:()=>[deleteButton]};
+ assert.equal(removeSeikkaCrystalParts({},"azure",{windowRef,documentRef}),true);
+ assert.equal(names.length,0);
 });
