@@ -66,7 +66,7 @@ export function validateSeikkaWorldState(state) {
       sky.gatewayActivated !== state.completedActions.includes("activate-sky-gateway") ||
       hell.coreRecovered !== state.completedActions.includes("recover-hell-core") ||
       sky.hellCoreInstalled !== state.completedActions.includes("install-hell-core") ||
-      (sky.islandGrowthLevel > 1) !== state.completedActions.includes("grow-sky-island")) return false;
+      (sky.islandGrowthLevel > 0) !== state.completedActions.includes("grow-sky-island")) return false;
   return true;
 }
 export function createSeikkaWorldState() {
