@@ -67,7 +67,7 @@ export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},in
  const setOpen=value=>{open=!!value;panel.hidden=!open;toggle.hidden=open;if(open&&panel.style.left==="")placeCorner(corner);};
  function draw(){
   if(!ctx||!latest)return;
-  const w=canvas.width,h=canvas.height,b=PUPU_HYBRID_BOUNDS,cols=40,rows=30;
+  const w=canvas.width,h=canvas.height,b=gridField?.bounds||PUPU_HYBRID_BOUNDS,cols=40,rows=30;
   ctx.clearRect(0,0,w,h);ctx.fillStyle="#233b3d";ctx.fillRect(0,0,w,h);
   const cellW=w/cols,cellH=h/rows;
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
