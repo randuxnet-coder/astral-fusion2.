@@ -340,3 +340,9 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 ### Seikan hahmot alusta asti: UFO, lohikäärme ja hai
 
 Jokainen Seikan kenttäluonnos sisältää ensimmäisen luokan toimijaprofiilit UFOlle, lohikäärmeelle ja hai-hahmolle. Profiilit viittaavat Astralin olemassa oleviin UFO-gallerian, Liitutaulun lohikäärmeen (astral-dragon-d01) ja hain liike-/ympäristötyön lähteisiin; malleja ei kopioida uusiksi erillisiksi hahmoiksi. Kenttäeditori näyttää toimijakohtaiset puuttuvat kenttäehdot ennen pelitestiä. UFO tarvitsee yhtenäisen lentotilan ja laskeutumisalueet, lohikäärme lentokäytävät sekä korkeustietoisen törmäystarkistuksen, hai yhtenäisen riittävän syvän vesireitin ja rantasiirtymän. Näitä ei merkitä valmiiksi ennen kuin navigointi ja törmäykset on toteutettu ja testattu.
+
+### Seikan kolmen hahmon yhteinen XYZ-kenttä — 10.12.2026
+
+Lisätty `seikka-actor-field01.mjs`, joka muodostaa valokuvakentästä kaikille kolmelle hahmolle yhteisen 3D-kenttäkuvauksen: kuljettavien ruutujen yläpuoliset ilmatilavuudet, seinien korkeudelliset lentoesteet, yhtenäisistä vesiruuduista muodostetut vesistöt, kulkureittien lentokäytäväalueet sekä alku-/maalipisteiden laskeutumisehdokkaat. Editorin tarkistus näyttää näiden määrät ja erottaa ehdokkaat hyväksytyistä laskeutumispaikoista.
+
+**Rajaus:** vesialueiden todellista syvyyttä ja rantasiirtymän toimivuutta ei voi päätellä luotettavasti yhdestä pohjakuvan pikseliluokituksesta. Laskeutumispaikat ovat tarkistamattomia ehdokkaita. Ilmatila ja seinien korkeusesteet ovat kenttädataa, mutta nykyinen peliruntime ei vielä käytä niitä lentohahmojen korkeustietoiseen törmäystarkistukseen. Lentokäytävien ja uintialueiden toiminnallinen navigointi on yhä avoin. Uusi moduuli on lisätty julkaisu-/build-kopioiden luetteloon ja yksikkötestit on lisätty; viimeisin CI-ajo odottaa tulosta. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
