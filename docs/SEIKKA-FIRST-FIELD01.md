@@ -1,0 +1,95 @@
+# SEIKKA-FIELD01 — Taivas ja Helvetti
+
+**Peli:** Seikka  
+**Tila:** ensimmäisen kentän tietomalli ja reittitopologia aloitettu. 3D-geometriaa tai live-pelinäkymää ei vielä merkitä valmiiksi.  
+**GitHub-tehtävä:** [#58](https://github.com/randuxnet-coder/astral-fusion2./issues/58)  
+**Kehityshaara:** `feature/seikka-first-field01`
+
+## Kentän kokonaisuus
+
+<escape>Taivas ja Helvetti</escape> on tämän ensimmäisen kenttäkokonaisuuden nimi; se ei vielä määritä tehtävien tarkkaa järjestystä tai lukituslogiikkaa.
+
+Ensimmäinen kenttä muodostuu yhdestä avoimesta lähtömaailmasta ja kahdesta erillisestä sokkelomaailmasta:
+
+1. **Avoin lähtömaailma** käyttää Liitutaulun olemassa olevaa XYZ-maastoa. Siinä on fyysiset sisäänkäynnit kumpaankin sokkelomaailmaan.
+2. **Taivas** on vaalea, kelluville saarille rakennettu sokkelomaailma: kiviset käytävät, puutarhat, vesialueet, pyöreä keskuskortteli ja kultainen porttialue.
+3. **Helvetti** on erillinen tumma tuliperäinen sokkelomaailma: basalttikäytävät, laavareitit, tulisydän, tuhkapuutarhat ja obsidiaaniset portit.
+
+Kuvien tehtävä on toimia sommittelun ja tunnelman suunnittelureferenssinä. Niitä ei käytetä pelin taustakuvina, tekstuureina tai mallien korvikkeina. Kaikki näkyvä geometria rakennetaan Astralin omilla Liitutaulun työkaluilla.
+
+## Kokonaiskartta
+
+```mermaid
+flowchart TD
+  HUB["Avoin lähtömaailma<br/>Liitutaulun yhteinen XYZ-maasto"]
+  SKY["TAIVAS<br/>Kelluvat saaret · kivikäytävät<br/>puutarhat · vesialueet · aurinkopiha"]
+  HELL["HELVETTI<br/>Basaltti · laavareitit<br/>tulisydän · tuhkapuutarhat"]
+  HUB -->|"Taivaan sisäänkäynti"| SKY
+  HUB -->|"Helvetin sisäänkäynti"| HELL
+```
+
+Taivas ja Helvetti ovat omia karttojaan, eivät vain saman kentän värinvaihtoja. Pelaajan ei tarvitse kulkea niitä samassa järjestyksessä. Siirtymä tukee neljää jo sovittua tapaa: kaikki hahmot yhdessä, valittu osajoukko, muiden jättäminen odottamaan ja hahmojen myöhempi kutsuminen.
+
+## Taivaan reittiverkko
+
+- Sisääntulo pilvitasanteelle.
+- Ulompi puutarha ja läntinen vesipiha.
+- Pohjoinen kaari ja keskuksen aurinkopiha.
+- Keskuksen ympärillä useita vaihtoehtoisia yhteyksiä, ei yhtä pakollista suoraa käytävää.
+- Itäinen terassi ja suihkulähde.
+- Eteläinen puutarha, silta ja salainen sivusaari.
+- Pohjoinen pyhäkkö ja uloskäynti.
+- Kartan reittiverkko sisältää silmukoita ja vaihtoehtoisia yhteyksiä; yksittäinen umpikujareitti ei saa sulkea muuta kenttää.
+
+## Helvetin reittiverkko
+
+- Sisääntulo tuhka-alueelle.
+- Luutarha ja läntinen obsidiaanikäytävä.
+- Pohjoiset kalliot ja keskuksen tulipiha.
+- Tulisydän keskuksen maamerkkinä.
+- Itäinen laavasilta, kalloterassi ja vaarallinen sivuhaara.
+- Eteläinen tuhkapuutarha, musta silta ja salainen ahjo.
+- Pohjoinen uloskäynti.
+- Myös tässä verkossa on vaihtoehtoisia silmukoita; laava-alueen vaarasäännöt toteutetaan erillisenä pelimekaniikkana, ei pelkkänä karttavärinä.
+
+## Hahmot ja tekoäly
+
+- Pupu, kettu ja lohikäärme ovat ensimmäisen kentän hahmosopimuksen piirissä.
+- Pelaaja ohjaa aktiivisesti valitsemaansa hahmoa.
+- Tekoäly ohjaa muita vapaita hahmoja: se voi tutkia, vartioida, seurata ja auttaa.
+- Pelaajan suora ohjaus tai antama tehtävä ohittaa tekoälyn oman valinnan.
+- Kerääminen, rakentaminen, resurssien käyttäminen ja maailman muuttaminen edellyttävät vastaavaa pelaajan myöntämää lupaa.
+- Pelaaja voi ottaa minkä tahansa hahmon suoraan ohjaukseensa.
+
+## Apuikkuna ja 2D/3D
+
+- Käytetään Liitutaulun olemassa olevaa Pupun apuikkunaa. Uutta karttaikkunaa tai rinnakkaista companion-järjestelmää ei rakenneta.
+- Apuikkuna on oletuksena näkyvä; sen voi pienentää tai sulkea ja avata uudelleen.
+- Tavoite on, että kartta on saman XYZ-geometrian ylhäältä-projektio eikä erillinen maailma. Tässä ensimmäisessä koodivaiheessa projektio sisältää vasta XYZ-reittipisteet ja niiden yhteydet; koko 3D-geometrian projektio tulee vasta, kun kentän geometria on luotu Liitutaulussa.
+- Liitutaulun tarkan olemassa olevan ikkunakomponentin/API:n tunnistus on edelleen auditoinnissa PR #57. Sitä ei saa korvata PR #56:n tai #53:n uudella paneelilla.
+
+## Toteutuksen portit
+
+| Vaihe | Tila | Hyväksymisehto |
+|---|---|---|
+| Kentän tunnisteet ja reittitopologia | Aloitettu | Molemmat reittiverkot eheät ja saavutettavat |
+| Hahmojen ohjausvastuu ja AI-oikeudet | Aloitettu | Pelaajan etusija ja AI:n oikeusrajat testattu |
+| Liitutaulun XYZ-geometria | Avoin | Kaikki näkyvät osat ovat muokattavaa Liitutaulu-geometriaa |
+| Olemassa olevan apuikkunan kytkentä | Avoin | Täsmälleen sama Liitutaulun apuikkuna, ei uutta paneelia |
+| 3D-renderöinti ja kartan projektio | Avoin | Molemmat käyttävät samaa kenttägeometriaa |
+| Selain- ja Android-QA | Avoin | Testattu commit-SHA ja fyysinen laite kirjattu erikseen |
+
+## Ensimmäisen kehitysvaiheen rajaus
+
+Tämän haaran ensimmäinen koodivaihe lisää kentän yhteisen tietosopimuksen, kahden kartan reittiverkot, reittipisteiden ylhäältä-projektion tietorakenteen, hahmojen ohjausvastuun ja siirtymätilat sekä niille automaattitestit. Reittipisteiden projektio ei vielä ole koko 3D-geometrian karttanäkymä. Se ei vielä lisää renderöintiin uusia 3D-malleja, muuta olemassa olevaa apuikkunaa eikä muuta tuotantoa.
+
+Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä tämä kenttäsopimus niiden todellisiin geometria-ID:ihin. Vasta sen jälkeen rakennetaan näkyvä kenttä ja kytketään se yhteiseen 3D-renderöijään.
+
+
+## Liitutaulun geometria-API — lähdekoodista varmennettu
+
+- Liitutaulun nykyinen 3D-työpöytä käyttää yhtä olemassa olevaa WebGL-renderöijää ja yhteistä XYZ-objektivarastoa (`02cz-3d.js`).
+- `Astral3MFEditorD12.addParts(parts)` lisää editoriin muokattavia XYZ-osia ja tallentaa ne saman undo-/redo-historian kautta. Rajapinta hyväksyy neljän XYZ-pisteen pintapaloja.
+- `AstralSkin.polygons(item)` muodostaa `skin.kind = "solid"` -pintojen täytetyn geometrian nykyiselle renderöijälle. Tämä mahdollistaa käytävien, seinien, siltojen ja porttien tekemisen oikeina XYZ-pintoina ilman kuvatiedostoja tai uutta renderöijää.
+- Tämä API on varmennettu lähdekoodista, mutta Seikan kenttäosia ei ole vielä lisätty Liitutauluun. Se on seuraava toteutusvaihe.
+- `board-source/asset-manifest.json` kuuluu edelleen avoimen PR #56:n muutoksiin. Sitä ei muuteta tämän varauksen aikana. Liitutaulun scriptin lataus ja asset-manifest päivitys tehdään vasta, kun kyseinen varaus on vapautettu tai muutoksesta sovitaan saman työjonon kautta.
