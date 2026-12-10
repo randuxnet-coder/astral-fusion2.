@@ -31,6 +31,10 @@ seikkaGame=seikkaGame.replace(oldGate,newGate);
 fs.writeFileSync(seikkaGamePath,seikkaGame);
 execFileSync(process.execPath,['--check',seikkaGamePath],{stdio:'pipe'});
 assert.ok(seikkaGame.includes('ensureSeikkaGridScene(scene)')&&seikkaGame.includes('seikka-world-runtime-loader01.mjs'),'Lazy Seikka runtime integration missing');
+assert.ok(seikkaGame.includes("scene==='open'?'surface':scene==='heaven'?'sky':'hell'")&&seikkaGame.includes('terrainAdapter:{buildRegion:'),'Surface XYZ runtime adapter is not connected');
+assert.ok(seikkaGame.includes('runtime.mount(seikkaRuntimeHost)')&&seikkaGame.includes('activeSeikkaRuntime.unmount()'),'Seikka runtime mount/unmount lifecycle is not connected');
+assert.ok(seikkaGame.includes("ensureSeikkaGridScene('open')"),'Surface runtime is not selected at startup');
+assert.ok(!seikkaGame.includes("for(const scene of ['heaven','hell'])"),'Legacy eager Sky/Hell field construction remains');
 
 for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing static character asset: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);assert.ok(fs.statSync(to).size>1000,'Static character asset is empty: '+rel);}
 
