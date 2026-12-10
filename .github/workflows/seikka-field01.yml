@@ -17,5 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
+      - name: Syntax-check shared runtime and Seikka modules
+        run: node --check board-source/board/liitutaulu/02cz-3d.js && node --check games/seikka/boot.mjs && node --check games/seikka/flight-runtime.mjs
       - name: Test Seikka field, native XYZ geometry and home watermark
         run: node --test games/seikka/field01.test.mjs games/seikka/field01-geometry.test.mjs games/seikka/watermark.test.mjs games/seikka/boot.test.mjs games/seikka/flight-training.test.mjs games/seikka/flight-runtime.test.mjs
