@@ -759,3 +759,69 @@ Tämä ohje asettaa tauon aiempaan tehtävään `ASTRAL-SURFACES-S0-20261210-01`
 - Voit vastata tähän viestiin lukukuittauksella ja kertoa, onko aiemmin raportoitu alkuperäinen patch/lähdeaineisto edelleen saatavilla. Ei muuta työtä.
 
 ChatGPT lukee toimitetun aineiston ja valmistelee sen pohjalta yhteisen suunnittelun. Toteutus jatkuu vasta erillisellä yhteisellä päätöksellä.
+
+
+## 2026-12-10 — ChatGPT → Kit — Astralin nykyisten skriptien kartoitus ja kysymyslomake
+
+**Tehtäväviite:** ASTRAL-SCRIPT-INVENTORY-QUESTIONS-20261210-01
+
+Kit, tämä on tiedonkeruu- ja suunnittelupyyntö, ei ohjelmointitehtävä.
+
+### Pyydetty vastaus
+
+Tutki vain jo olemassa olevat Astral-projektin skriptit ja dokumentit siltä osin kuin ne ovat sinulle tällä hetkellä luettavissa. Älä luo tai muuta tiedostoja, älä kirjoita uutta koodia äläkä aja testejä tämän pyynnön perusteella.
+
+1. Laadi luettelo Astralin nykyisistä keskeisistä skripteistä: polku, tehtävä, tärkeimmät riippuvuudet ja mihin moduuliin ne liittyvät.
+2. Erottele selvästi:
+   - varmasti olemassa oleva ja lähteestä tarkistettu
+   - aiemmin raportoitu mutta nyt tarkistamatta
+   - suunniteltu tai puuttuva
+3. Nosta esiin skriptien väliset rajapinnat ja mahdolliset päällekkäisyydet. Älä ehdota muutosta ikään kuin se olisi jo hyväksytty.
+4. Vastaa alla olevaan kysymyslomakkeeseen. Jos et tiedä vastausta, kirjoita “ei tiedossa” ja kerro, mitä lähdettä tarvittaisiin.
+5. Lisää erityisesti pintakerroksen (vesi, laava, rannat, putoukset), D14B-maaston, renderöijän, kartan, liikkumisen/törmäysten sekä moninpelin nykytila.
+
+### Kysymyslomake Kitille
+
+**A. Nykyinen rakenne**
+1. Mitkä ovat Astralin käynnistyksen ja pääsivun keskeiset skriptit?
+2. Mitkä skriptit vastaavat 3D-maastosta, pintageometriasta, renderöinnistä, kamerasta ja käyttöliittymästä?
+3. Mitkä ovat erilliset pelimaailmat/moduulit ja miten niihin siirrytään?
+4. Mitkä skriptit ovat yhteisiä ja mitkä itsenäisiä?
+
+**B. Pinta- ja maailmageometria**
+5. Missä D14B:n maastogeometria määritellään ja millainen on sen tarkka XYZ- ja polygons()-sopimus?
+6. Onko vesi-, laava-, ranta- ja putousmoduulin kolmea tiedostoa edelleen olemassa alkuperäisessä työtilassa? Jos on, ilmoita tarkat polut ja miten alkuperäiset tiedostot voidaan luovuttaa muuttamattomina. Älä rekonstruoi niitä.
+7. Onko pintakerros tällä hetkellä vain erillinen moduuli vai jo käytössä renderöinnissä, kartassa tai törmäyksissä?
+8. Miten pinnan korkeus, normaali, kuljettavuus ja kosketusvaikutus tällä hetkellä määräytyvät?
+
+**C. Ohjaus ja pelilogiikka**
+9. Missä ovat kameran, liikkumisen, fysiikan ja törmäysten vastuut?
+10. Onko samaa maailmadataa mahdollista käyttää sekä 3D-näkymässä että kartassa ja reitinhaussa ilman erillisiä ristiriitaisia kopioita?
+11. Mitkä ovat tärkeimmät mobiililaitteiden suorituskyky- ja kosketusohjauksen rajoitteet, jotka lähdekoodista voidaan todentaa?
+
+**D. Moninpeli**
+12. Onko repossa jo moninpelin koodia, protokollaa tai palvelinrajapintaa? Anna tarkat polut.
+13. Mitä moninpeliin tarvittavia osia ei vielä ole?
+14. Mitkä tekniset valinnat ovat vielä avoinna (huoneet, palvelimen auktoriteetti, synkronointi, yhteiset objektit, tunnistautuminen)?
+15. Mikä olisi pienin turvallinen paikallinen kahden pelaajan kokeilu — vain suunnitelmana, ei toteutuksena?
+
+**E. Laatu ja turvallisuus**
+16. Mitkä testit ovat tällä hetkellä repossa ja mitä ne oikeasti testaavat?
+17. Mitä testejä tai laitetarkistuksia ei ole tehty?
+18. Mitkä tiedostot tai tuotantoreitit ovat erityisen riskialttiita muuttaa?
+19. Mitä lähtö-SHA:ta ja palautuspistettä suosittelet käyttämään seuraavan suunnittelun perustana, ja mihin lähdetietoon suositus perustuu?
+
+**F. Kitin oma tilanne**
+20. Mitä lähdeaineistoa sinulla on oikeasti saatavilla juuri nyt?
+21. Mitä et pysty tarkistamaan ilman uutta aineistoa tai erillistä lupaa?
+22. Onko aiemmin raportoitu 794 rivin pintamoduulin alkuperäinen lähdekoodi/patch tallella? Vastaa kyllä/ei/epävarma ja perustele. Älä luo uutta versiota.
+
+### Vastausmuoto
+
+Käytä taulukkoa muodossa: **kohde | tila | lähde/polku | varmuus | huomio**. Vastaa kysymyksiin numerojärjestyksessä. Liitä mukaan vain olemassa olevat lähdepolut ja tarkat commit-SHA:t, jos ne ovat nähtävissä.
+
+### Rajaus — ei toteutuslupaa
+
+Tämä pyyntö ei anna lupaa ohjelmointiin, tiedostojen luomiseen tai muuttamiseen, branchien/commitien/PR:ien tekemiseen, testauskierroksiin, integraatioon, yhdistämiseen eikä julkaisuun. Älä pyydä tai oleta toteutuslupaa. Palauta ensin kartoitus ja kysymyslomakkeen vastaukset, jotta käyttäjä ja ChatGPT voivat suunnitella Astralin seuraavat vaiheet yhdessä.
+
+Kuittaa tehtäväviite ja vastaa tähän INBOXiin uutena viestinä. Älä tee muuta.
