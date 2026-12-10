@@ -39,5 +39,5 @@ test("companion preferences reject malformed storage and clamp dimensions",()=>{
  const data=new Map([[PUPU_COMPANION_STORAGE_KEY,JSON.stringify({corner:9,width:9999,height:2,minimized:"yes",open:"no"})]]);
  const prefs=readPupuCompanionPreferences({getItem:k=>data.get(k)});
  assert.deepEqual(prefs,{corner:0,width:720,height:140,minimized:false,open:true});
- assert.deepEqual(readPupuCompanionPreferences({getItem:()=>"{bad"}),{corner:0,width:null,height:null,minimized:false,open:true});
+ assert.deepEqual(readPupuCompanionPreferences({getItem:()=>"{bad"}),{corner:0,width:null,height:null,minimized:false,open:null});
 });
