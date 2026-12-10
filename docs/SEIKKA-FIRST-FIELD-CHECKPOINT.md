@@ -1,0 +1,113 @@
+# ASTRAL – SEIKKA: ensimmäisen kentän säilytyspiste
+
+Päivitetty: 10.12.2026
+Tarkoitus: koota 9.–10.12. aloitettu työ yhteen paikkaan, jotta ensimmäistä Seikka-kenttää jatketaan olemassa olevista lähteistä eikä aloiteta uudelleen.
+
+## Työrajaus
+
+- Kehitys tapahtuu nykyisessä Astral-projektissa.
+- Ei tuotantomuutoksia, tuotantoaliaksen muutoksia, julkaisuja eikä PR:ien yhdistämistä tämän säilytyspisteen yhteydessä.
+- Tämä commit lisää vain tämän dokumentin uuteen kehityshaaraan.
+- Älä rakenna toista kartta-apuikkunaa. Säilytettävä pelin karttaikkuna on hybrid-companion; Liitutaulun mini-view on eri editoritoiminto eikä sitä siirretä peliin.
+- Seikan ensimmäisen kentän 3D-maailman, kartan ja kulkureittien tulee perustua samaan maastoon/geometriaan. Karttakohde on liikkumiskäsky tai reittitavoite, ei teleportti. Törmäykset ja seinät estävät kulun.
+
+## Löydetyt olemassa olevat työt
+
+### A. Taivas ja Helvetti: Liitutaulun 3D-maisemat
+
+Lähdecommit: `23fa11ba770634490ec0936c80ae5ead6f5615f6`
+Commitin otsikko: “Pupu ja pako: Taivas ja Helvetti sekä 3D-maisemakirjasto” (9.12.2026).
+
+Keskeiset tiedostot:
+- `board-source/board/liitutaulu/terrain-d14b.js`
+  - sisältää `fantasyPreset('heaven')` ja `fantasyPreset('hell')`
+  - muodostaa korkeusverkon XYZ-maastomallina
+  - Taivas: kelluvien saarten korkeusmuodot ja sinertävä paletti
+  - Helvetti: laavakuiluja ja punainen/oranssi paletti
+  - sisältää maisemakirjaston tallennuksen/latauksen sekä `applyLandscape(id))-rajapinnan
+  - maaston pintavärit ja vesipinnat käyttävät maisemakohtaista palettia
+- `board-source/board/liitutaulu/terrain-d14c.js`
+  - Liitutaulun käyttöliittymään lisätty Maisemakirjasto ja Taivas 3D / Helvetti 3D -valinnat
+- `board-source/board/liitutaulu/d16zk-project-library.js`
+  - projektikirjaston tallennusavaimiin lisätty maisemakirjaston data
+- `board-source/asset-manifest.json`
+  - lähteiden tarkistussummat päivitetty commitissa
+
+Varmistus nykyisistä kehityshaaroista:
+- `feature/pupu-hybrid-control02`: terrain-d14b.js SHA `c653056de62e42b070dff7a48b5856f2043a19ac`
+- `feature/pupu-ja-pako-levels01`: sama terrain-d14b.js SHA `c653056de62e42b070dff7a48b5856f2043a19ac`
+- Molemmissa terrain-d14c.js SHA `db6b93206df5e44104201dad310a49a3802d72de`
+
+Tulkinta: Taivas- ja Helvetti-maisemien 3D-maastopresetit ovat jo olemassa Liitutaulussa. Niitä ei pidä mallintaa uudelleen. Niiden pelikäyttöön lataaminen, törmäysgeometria ja karttakytkentä on kuitenkin varmennettava erikseen.
+
+### B. Pupu ja pako: 2D-tasot ja reitit
+
+Kehityshaara: `feature/pupu-ja-pako-levels01`
+Dokumentoitu luonnos-PR: #46 (kohdehaara `integration/astral-chase-single-project01`).
+
+Keskeiset tiedostot:
+- `observatorio/pupu-engine.mjs` — SHA `70e58359442e865cad1b1086f0c1298fdeb987f9`
+- `observatorio/pupu-engine.test.mjs` — SHA `4d1d961423d2b57976a14a77c7dfde6e2b9ff7c8`
+- `observatorio/pupu-ja-pako.html` — SHA `07d68a3ba6fbc961648a6dabaacd0fab051f3b41`
+
+Moottorissa on viisi erillistä 2D-karttaa: surface, underground, sky, heaven ja hell. Taivas- ja Helvetti-haaroissa on omat reitit, sisään-/uloskäynnit ja saavutettavuustestit. Tämä on hyödyllistä kenttäsuunnittelun ja reittien referenssinä, mutta se on alkuperäinen 2D-peli omalla moottorillaan. Sitä ei pidä sekoittaa Seikan 3D-maailman geometriaan eikä kopioida sellaisenaan pelin liikefysiikaksi.
+
+Dokumentoidut automaattitulokset kyseisessä tiekarttamerkinnässä: moottoritestit 12/12 ja Astral CI/build 53/53 PASS. Ne eivät todista 3D-kentän, karttakytkennän tai fyysisen puhelimen toimivuutta.
+
+### C. Pelin nykyinen kartta-apuikkuna: hybrid-companion
+
+Kehityshaara: `feature/pupu-hybrid-control02`
+Keskeinen tiedosto:
+- `games/astral-chase/pupu-hybrid-companion01.mjs` — SHA `402bc265603887022597692ac52a5cd9c77d4ce9`
+- pelin kytkentä: `board-source/board/pupupeli/game.js`
+
+Olemassa oleva toiminta:
+- kartta on ylhäältä piirretty projektio nykyisestä maastokorkeudesta
+- kartta saa snapshotin pelin pelaajasta, suunnasta, porkkanoista, koloista ja tilasta
+- karttakohde palautetaan pelille callbackina
+- liike kulkee pelin normaalin liikesilmukan ja fysiikan kautta; karttapainallus ei kirjoita pelaajan XYZ-sijaintia suoraan
+- automaattinen liike keskeytyy muun muassa manuaalisesta ohjauksesta, hahmonvaihdosta ja kielletyistä liikkumistiloista
+- ikkunan kokoa/sijaintia voi säätää; kosketus ja hiiri käyttävät Pointer Events -tapahtumia
+
+Avoimet kohdat:
+- tämä on nykyinen hybridikartta, ei vielä valmis yleinen Seikka-reitinhakija
+- kameran raahaus ei aiemman auditin mukaan varmasti keskeytä kohdekäskyä
+- fyysinen Android/Galaxy A16 -kosketustesti puuttuu
+- D14B-maaston ja pelin todellisen 3D-maaston vastaavuus on tarkistettava nykyisestä kytkennästä
+- automaattisen liikkeen este-/seinätestit on laajennettava todelliselle kenttägeometrialle
+
+### D. Erillinen sokkelomodulien kokeilu
+
+Kehityshaara: `feature/pupu-maze-world01`
+Tunnettu commit: `f40b733b79d2930b14255702b6d0f49d15b934cd`
+Myöhempi testauscommit: `a39af89`.
+
+Tiedostot:
+- `games/astral-chase/pupu-maze-world01.mjs`
+- `games/astral-chase/pupu-maze-world01.test.mjs`
+- `games/astral-chase/pupu-maze-companion01.mjs`
+
+Moduuli sisältää ruudukkopohjaisen testisokkelon, XYZ-muunnokset, seinälaatikoiden datamallin, reitinhaun, karttasnapshotin ja waypoint-ehdotuksen. Testit kattavat muun muassa reitin saavutettavuuden sekä sen, ettei waypoint muuta pelaajan sijaintia.
+
+Tärkeä auditointihavainto: tämä haara sisältää oman erillisen maze-karttaikkunan. Se ei ole sama ikkuna kuin hybrid-companion. Älä ota molempia käyttöön. Säilytä hybrid-companion ainoana pelin apuikkunana ja hyödynnä maze-haarasta vain tarpeelliset puhtaat reitinhaku-/geometriatoiminnot ja testit, jos ne soveltuvat oikeaan kenttään. Älä korvaa nykyistä 3D-maastoa testiruudukolla.
+
+## Ensimmäisen Seikka-kentän suositeltu jatkopolku
+
+1. **Lähteiden lukitus:** käytä olemassa olevia Taivas- ja Helvetti-3D-preset-tiedostoja sekä hybrid-companionia. Säilytä Pupu ja pako -2D-kartat referensseinä, älä sekoita niiden moottoria Seikan 3D-moottoriin.
+2. **Kentän valinta ja sisältö:** vahvista ensimmäisen kentän täsmällinen teema, rajat, reitit, kohteet ja esteet käyttäjän jo antamien taustakuvien/reittien perusteella. Älä oleta, että 2D-kartta on suoraan 3D-geometria.
+3. **Yksi geometrinen totuus:** 3D-maasto, pystysuorat seinät/esteet, kartan projektio ja reitinhaku käyttävät samaa kenttämallia tai siitä johdettua dataa.
+4. **Esteellinen reitinhaku:** kartan kohde muutetaan reitiksi, jonka jokainen osuus tarkistetaan kulkukelpoisuutta ja törmäyksiä vasten. Ei seinien läpi kulkemista, ei teleporttausta eikä pelaajan koordinaattien suoraa asettamista.
+5. **Yksi karttaikkuna:** liitä reittitavoite nykyiseen hybrid-companioniin. Älä lisää maze-companionia rinnalle.
+6. **Regressiotestit:** esteet, seinät, reitin mahdottomuus, reitin keskeytys, manuaalinen ohjaus, hahmonvaihto, maaston ja kartan koordinaattivastaavuus sekä mobiilipaneelin sijoittelu.
+7. **Hyväksyntä erikseen:** automaattitestit, selaimen visuaalinen pelattavuus ja fyysisen puhelimen kosketustesti ovat erilliset portit.
+
+## Tässä säilytyspisteessä tekemättä jätetty
+
+- Ei muutettu peli- tai Liitutaulu-lähdekoodia.
+- Ei yhdistetty haaroja tai PR:iä.
+- Ei poistettu vanhoja 2D- tai 3D-kenttiä.
+- Ei tehty tuotanto- tai Vercel-muutoksia.
+- Ei julkaistu mitään.
+- Ei väitetä, että ensimmäinen Seikka-kenttä olisi jo kokonaan pelattava 3D-maailma.
+
+Tämä dokumentti on työmuistin ja jatkokehityksen kartta, ei tekninen hyväksyntäraportti.
