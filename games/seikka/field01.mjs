@@ -204,11 +204,11 @@ export function findRealmRoute(realm, startId, targetId) {
   return path.reverse();
 }
 
-export function buildRealmMapProjection(realm) {
+export function buildRealmRouteProjection(realm) {
   return Object.freeze({
     fieldId: SEIKKA_FIELD01.id,
     realmId: realm.id,
-    source: "same-xyz-geometry",
+    source: "same-xyz-route-anchors",
     nodes: realm.nodes.map(item => Object.freeze({
       id: item.id, x: item.xyz[0], z: item.xyz[2], kind: item.kind
     })),
@@ -244,7 +244,7 @@ export function resolveCharacterTransfer(characterIds, mode, selectedIds = []) {
   if (mode === "all") return { moved: all, stay: [] };
   if (mode === "subset") return { moved: selected, stay: all.filter(id => !selected.includes(id)) };
   if (mode === "leave-behind") return { moved: all.filter(id => !selected.includes(id)), stay: selected };
-  if (mode === "summon") return { moved: selected, stay: all.filter(id => !selected.includes(id)) };
+  if (mode === "summon") return { moved: [...new Set(selectedIds)], stay: all };
   throw new RangeError("Unknown character transfer mode");
 }
 
