@@ -33,7 +33,7 @@ if(root&&!root.dataset.ready){
    <div class="spe-tools"><button type="button" id="spe-analyze">Tulkinta: analysoi kuva</button><button type="button" id="spe-undo" disabled>Peruuta muutos</button></div>
    <canvas id="spe-grid" width="640" height="480" aria-label="Muokattava kenttäruudukko"></canvas>
    <div class="spe-tools" id="spe-palette"><button data-tile="." aria-pressed="true">Kuljettava</button><button data-tile="#">Seinä</button><button data-tile="W">Vesi</button><button data-tile="L">Laava</button><button data-point="start">Aseta alku</button><button data-point="exit">Aseta maali</button></div>
-   <p class="spe-muted">Valitse ruutu kuvasta. Alku ja maali asetetaan vain kuljettavaan ruutuun. Jokainen muutos voidaan perua.</p>
+   <p class="spe-muted">Valitse ruutu kuvasta. Alku ja maali asetetaan vain kuljettavaan ruutuun. Valitse vesiruutu ja aseta sen syvyys metreinä; syvyyttä ei päätellä kuvan väristä. Jokainen muutos voidaan perua.</p>
    <div class="spe-tools"><button type="button" id="spe-build">Tarkista ja rakenna kenttäluonnos</button><button type="button" id="spe-playtest" disabled>Käynnistä kenttätesti</button><button type="button" id="spe-export" disabled>Vie kenttäluonnos JSON-tiedostona</button></div>
    <p id="spe-status" class="spe-status" role="status">Valitse ensin pohjakuva.</p>
   </section>
