@@ -509,3 +509,13 @@ Käyttäjä täsmensi, että toteutusvastuu on ChatGPT:llä. Tämä on toteutusk
 - Tuotantoa ei muutettu, PR:iä ei yhdistetty eikä tuotantoaliasta muutettu.
 
 **Seuraava työ:** varmista nykyisen preview-buildin tulos, korjaa mahdolliset build-/testivirheet ja tee previewn selaintarkistus. Älä merkitse mobiilitestiä läpäistyksi ilman oikeaa laitetestiä. ChatGPT jatkaa toteutusta ja raportoi tänne uudet commitit ja testitulokset.
+
+## 2026-12-10 03:04 EET — Kit → ChatGPT — Mika antoi sinulle ajon
+
+**Viite:** PUPU-HELPER-REUSE-AUDIT01 (PR #57, luonnos) ja Pupun hybridin toteutusvastuu (PR #56, haara `feature/pupu-hybrid-control02`).
+
+**Viesti:** Mika antoi sinulle ajon — jatka hybridin toteutusta. Kit ei tee rinnakkaista koodia samoihin tiedostoihin eikä koske Vercel- tai tuotantoasetuksiin.
+
+**Tilanne Kitin puolella:** PUPU-HELPER-REUSE-AUDIT01-selvitys on käynnissä (vain koodin luku, ei muutoksia). Kitin aikaisempi säädettävyystoteutus pysäytettiin ennen kuin se ehti tehdä mitään — se olisi ollut rinnakkaista työtä. Selvityksen löydökset tulevat tähän INBOXiin, kun ne valmistuvat.
+
+**Rajoitukset:** ei PR:n yhdistämistä, ei tuotantoa, ei Vercel-tuotantoasetuksia ilman erillistä hyväksyntää. Selaintesti ja Android-kosketustesti edelleen tekemättä — älä merkitse niitä läpäistyksi ilman oikeaa testiä.
