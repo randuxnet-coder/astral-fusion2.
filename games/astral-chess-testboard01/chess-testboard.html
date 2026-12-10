@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Astral — Shakin testilauta</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #1e1e24; color: #f0ead8; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 12px 12px 24px; gap: 10px;
+  }
+  h1 { font-size: 1.25rem; margin: 4px 0 0; text-align: center; }
+  .sub { font-size: .85rem; opacity: .75; text-align: center; margin: 0; }
+  #tila {
+    min-height: 1.6em; font-weight: 600; text-align: center;
+    background: #2c2c36; border-radius: 8px; padding: 6px 12px; width: min(92vw, 480px);
+  }
+  #tila.shakki { background: #7a2e2e; }
+  #tila.loppu { background: #2e5d3a; }
+  #lauta {
+    display: grid; grid-template-columns: repeat(8, 1fr);
+    width: min(92vw, 480px); aspect-ratio: 1;
+    border: 3px solid #5b4636; border-radius: 6px; overflow: hidden;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  .ruutu {
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(28px, 10.5vw, 52px); line-height: 1; cursor: pointer;
+    position: relative; padding: 0; border: 0; background: none;
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
+  }
+  .ruutu.vaalea { background: #f0d9b5; color: #222; }
+  .ruutu.tumma { background: #b58863; color: #222; }
+  .ruutu.valittu { outline: 3px solid #2f7de1; outline-offset: -3px; }
+  .ruutu.shakissa { outline: 3px solid #d33; outline-offset: -3px; }
+  .ruutu .piste {
+    position: absolute; width: 26%; height: 26%; border-radius: 50%;
+    background: rgba(47, 125, 225, .55); pointer-events: none;
+  }
+  .ruutu .rengas {
+    position: absolute; inset: 4%; border-radius: 50%;
+    border: 4px solid rgba(47, 125, 225, .65); pointer-events: none;
+  }
+  .ruutu .koord {
+    position: absolute; font-size: 10px; opacity: .6; pointer-events: none;
+  }
+  .ruutu .koord.kulma { left: 3px; top: 2px; }
+  .napit { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button.toiminto {
+    font-size: 1rem; padding: 10px 16px; border-radius: 8px; border: 0;
+    background: #3a3a46; color: #f0ead8; cursor: pointer; min-height: 44px;
+  }
+  button.toiminto:active { background: #55556a; }
+  button.toiminto:disabled { opacity: .4; cursor: default; }
+  #historia {
+    width: min(92vw, 480px); background: #2c2c36; border-radius: 8px;
+    padding: 8px 12px; min-height: 3em; font-size: .95rem; line-height: 1.6;
+    max-height: 30vh; overflow-y: auto;
+  }
+  #historia h2 { font-size: .85rem; margin: 0 0 4px; opacity: .75; }
+  #historia .siirto { display: inline-block; margin-right: .5em; }
+  #korotus-valikko {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center; z-index: 10;
+  }
+  #korotus-valikko.auki { display: flex; }
+  #korotus-valikko .kortti {
+    background: #2c2c36; border-radius: 12px; padding: 16px; text-align: center;
+  }
+  #korotus-valikko .kortti p { margin: 0 0 12px; font-weight: 600; }
+  #korotus-valikko .valinta {
+    font-size: 2.4rem; padding: 8px 14px; margin: 0 4px; border-radius: 8px;
+    border: 0; background: #f0d9b5; cursor: pointer; min-width: 56px; min-height: 56px;
+  }
+  .huom { font-size: .8rem; opacity: .6; text-align: center; max-width: 480px; }
+</style>
+</head>
+<body>
+<h1>Shakin testilauta</h1>
+<p class="sub">Sinä pelaat valkoisilla, paikallinen vastustaja mustilla.</p>
+<div id="tila" role="status" aria-live="polite">Valkoisen vuoro</div>
+<div id="lauta" role="grid" aria-label="Shakilauta"></div>
+<div class="napit">
+  <button class="toiminto" id="uusi-peli" type="button">Uusi peli</button>
+  <button class="toiminto" id="kumoa" type="button">Kumoa siirto</button>
+</div>
+<div id="historia"><h2>Siirtohistoria</h2><div id="historia-lista">—</div></div>
+<div id="korotus-valikko" role="dialog" aria-modal="true" aria-label="Korota sotilas">
+  <div class="kortti">
+    <p>Korota sotilas:</p>
+    <button class="valinta" type="button" data-korotus="Q" aria-label="Kuningatar">♕</button>
+    <button class="valinta" type="button" data-korotus="R" aria-label="Torni">♖</button>
+    <button class="valinta" type="button" data-korotus="B" aria-label="Lähetti">♗</button>
+    <button class="valinta" type="button" data-korotus="N" aria-label="Ratsu">♘</button>
+  </div>
+</div>
+<p class="huom">Testilauta toimii kokonaan paikallisesti: ei kirjautumista, evästeitä,
+analytiikkaa eikä verkkoyhteyttä.</p>
+<script type="module">
+import {
+  applyMove, createGame, findLegalMove, gameStatus, legalMoves,
+  parseSquare, squareName, toSAN, undoMove,
+} from './chess-engine.mjs';
+import { chooseMove } from './chess-opponent.mjs';
+
+const GLYPH = {
+  K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+  k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟',
+};
+const NIMI = {
+  K: 'kuningas', Q: 'kuningatar', R: 'torni', B: 'lähetti', N: 'ratsu', P: 'sotilas',
+};
+
+const lautaEl = document.getElementById('lauta');
+const tilaEl = document.getElementById('tila');
+const historiaEl = document.getElementById('historia-lista');
+const kumoaBtn = document.getElementById('kumoa');
+const korotusEl = document.getElementById('korotus-valikko');
+
+let game = createGame();
+let historia = []; // { san, undo }
+let valittu = -1; // valitun ruudun indeksi tai -1
+let valitutSiirrot = []; // valitun nappulan lailliset siirrot
+let odottaaKorotusta = null; // { from, to }
+let vastustajaAjastettu = false;
+
+function ruudut() {
+  return [...lautaEl.querySelectorAll('.ruutu')];
+}
+
+function rakennaLauta() {
+  lautaEl.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const sq = r * 8 + f;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ruutu ' + ((r + f) % 2 === 0 ? 'vaalea' : 'tumma');
+      btn.dataset.ruutu = sq;
+      btn.setAttribute('role', 'gridcell');
+      btn.addEventListener('click', () => klikkaaRuutua(sq));
+      lautaEl.appendChild(btn);
+    }
+  }
+}
+
+function piirra() {
+  const status = gameStatus(game);
+  for (const btn of ruudut()) {
+    const sq = Number(btn.dataset.ruutu);
+    const piece = game.board[sq];
+    btn.innerHTML = '';
+    if (piece) {
+      btn.textContent = GLYPH[piece];
+      btn.setAttribute('aria-label',
+        squareName(sq) + ' ' + (piece === piece.toUpperCase() ? 'valkoinen ' : 'musta ')
+        + NIMI[piece.toUpperCase()]);
+    } else {
+      btn.setAttribute('aria-label', squareName(sq) + ' tyhjä');
+    }
+    btn.classList.toggle('valittu', sq === valittu);
+    const inCheck = status.inCheck && game.turn === 'w'
+      && piece === 'K';
+    btn.classList.toggle('shakissa', inCheck);
+    // Kohderuudun merkit
+    const kohde = valitutSiirrot.find((m) => m.to === sq);
+    if (kohde) {
+      const merkki = document.createElement('span');
+      merkki.className = kohde.captured || kohde.isEnPassant ? 'rengas' : 'piste';
+      btn.appendChild(merkki);
+    }
+    // Koordinaatit reunaruduille
+    if (sq % 8 === 0) {
+      const k = document.createElement('span');
+      k.className = 'koord kulma';
+      k.textContent = String(8 - Math.floor(sq / 8));
+      btn.appendChild(k);
+    }
+  }
+  // Tila-teksti
+  tilaEl.classList.remove('shakki', 'loppu');
+  if (status.status === 'checkmate') {
+    tilaEl.textContent = status.winner === 'w'
+      ? 'Matti! Valkoinen voitti.' : 'Matti! Musta voitti.';
+    tilaEl.classList.add('loppu');
+  } else if (status.status === 'stalemate') {
+    tilaEl.textContent = 'Patti — tasapeli.';
+    tilaEl.classList.add('loppu');
+  } else if (status.status === 'draw-fifty') {
+    tilaEl.textContent = 'Tasapeli — 50 siirron sääntö.';
+    tilaEl.classList.add('loppu');
+  } else if (status.status === 'draw-material') {
+    tilaEl.textContent = 'Tasapeli — riittämätön materiaali.';
+    tilaEl.classList.add('loppu');
+  } else if (status.inCheck) {
+    tilaEl.textContent = game.turn === 'w'
+      ? 'Shakki! Valkoisen vuoro.' : 'Shakki! Mustan vuoro.';
+    tilaEl.classList.add('shakki');
+  } else {
+    tilaEl.textContent = game.turn === 'w' ? 'Valkoisen vuoro' : 'Mustan vuoro…';
+  }
+  // Historia
+  if (historia.length === 0) {
+    historiaEl.textContent = '—';
+  } else {
+    historiaEl.innerHTML = '';
+    historia.forEach((h, i) => {
+      if (i % 2 === 0) {
+        const nro = document.createElement('span');
+        nro.className = 'siirto';
+        nro.textContent = (Math.floor(i / 2) + 1) + '.';
+        historiaEl.appendChild(nro);
+      }
+      const s = document.createElement('span');
+      s.className = 'siirto';
+      s.textContent = h.san;
+      historiaEl.appendChild(s);
+    });
+  }
+  kumoaBtn.disabled = historia.length === 0 || odottaaKorotusta !== null;
+}
+
+function pelaaSiirto(move) {
+  const san = toSAN(game, move);
+  const undo = applyMove(game, move);
+  historia.push({ san, undo });
+  valittu = -1;
+  valitutSiirrot = [];
+  piirra();
+  if (game.turn === 'b' && gameStatus(game).status === 'ongoing'
+    && !vastustajaAjastettu) {
+    vastustajaAjastettu = true;
+    // Pieni viive, jotta käyttäjä näkee oman siirtonsa.
+    setTimeout(() => {
+      vastustajaAjastettu = false;
+      const vastaus = chooseMove(game);
+      if (vastaus) pelaaSiirto(vastaus);
+    }, 350);
+  }
+}
+
+function klikkaaRuutua(sq) {
+  if (gameStatus(game).status !== 'ongoing') return;
+  if (game.turn !== 'w' || vastustajaAjastettu) return;
+  if (odottaaKorotusta) return;
+  // Kohderuutu valitulle nappulalle?
+  const kohde = valitutSiirrot.find((m) => m.to === sq);
+  if (kohde) {
+    const korotukset = valitutSiirrot.filter(
+      (m) => m.from === kohde.from && m.to === kohde.to && m.promotion);
+    if (korotukset.length > 0) {
+      odottaaKorotusta = { from: kohde.from, to: kohde.to };
+      korotusEl.classList.add('auki');
+      piirra();
+      return;
+    }
+    pelaaSiirto(kohde);
+    return;
+  }
+  // Oman nappulan valinta (tai valinnan purku).
+  const piece = game.board[sq];
+  if (piece && piece === piece.toUpperCase()) {
+    if (valittu === sq) {
+      valittu = -1;
+      valitutSiirrot = [];
+    } else {
+      valittu = sq;
+      valitutSiirrot = legalMoves(game).filter((m) => m.from === sq);
+    }
+    piirra();
+  } else {
+    valittu = -1;
+    valitutSiirrot = [];
+    piirra();
+  }
+}
+
+korotusEl.querySelectorAll('.valinta').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!odottaaKorotusta) return;
+    const { from, to } = odottaaKorotusta;
+    odottaaKorotusta = null;
+    korotusEl.classList.remove('auki');
+    const move = findLegalMove(game, from, to, btn.dataset.korotus);
+    if (move) pelaaSiirto(move);
+    else piirra();
+  });
+});
+
+document.getElementById('uusi-peli').addEventListener('click', () => {
+  game = createGame();
+  historia = [];
+  valittu = -1;
+  valitutSiirrot = [];
+  odottaaKorotusta = null;
+  korotusEl.classList.remove('auki');
+  piirra();
+});
+
+kumoaBtn.addEventListener('click', () => {
+  // Kumotaan yksi täysi kierros (mustan + valkoisen siirto), jos mahdollista.
+  if (historia.length === 0) return;
+  const viimeinen = historia.pop();
+  undoMove(game, viimeinen.undo);
+  if (historia.length > 0 && game.turn === 'b') {
+    const edellinen = historia.pop();
+    undoMove(game, edellinen.undo);
+  }
+  valittu = -1;
+  valitutSiirrot = [];
+  piirra();
+});
+
+rakennaLauta();
+piirra();
+</script>
+</body>
+</html>
