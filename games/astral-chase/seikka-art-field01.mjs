@@ -205,7 +205,7 @@ export function createSeikkaGridField({scene,terrainHeight,waterZones=[],lavaZon
  return Object.freeze({id:"seikka-art-"+scene,scene,bounds,cellSize:CELL,rows:terrainField.rows,cols:terrainField.cols,
   origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},markers:[{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"}],exitCell:exit,
   startWorld,exitWorld,
-  wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,landmarkMeshes:landmarks.meshes,blockers:Object.freeze([...landmarks.blockers,...walls.blockers,...environmentMeshes.blockers,...environmentMeshes.stairBlockers]),wallBlockers:Object.freeze(walls.blockers),landmarkBlockers:Object.freeze(landmarks.blockers),environmentMeshes,
+  wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,landmarkMeshes:landmarks.meshes,blockers:Object.freeze([...landmarks.blockers,...environmentMeshes.blockers,...environmentMeshes.stairBlockers]),wallBlockers:Object.freeze(walls.blockers),landmarkBlockers:Object.freeze(landmarks.blockers),environmentMeshes,
   containsWalkable,palette:config.palette});
 }
 export function findSeikkaGridRoute(field,from,to){const result=field?.terrainField?resolveSeikkaWaypoint(field.terrainField,from,to):null;return result?.path?.length?result:null;}
