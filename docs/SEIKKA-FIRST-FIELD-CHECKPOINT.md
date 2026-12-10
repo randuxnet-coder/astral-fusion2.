@@ -439,3 +439,10 @@ Tarkistetun kenttäluonnoksen käynnistäminen on erotettu kentän rakentamisest
 Korkeuskartan runtime-näytteistys käyttää erillistä seikkaRuntimeHeight-funktiota, jotta alkuperäisen Pupupeli-terrainHeight-sopimuksen regressiotesti säilyy. Vesi- ja laava-alueet välitetään navigoinnin estäviksi alueiksi ja seinäruudut törmäysesteiksi.
 
 **Hyväksyntätila:** lähdekytkentä on toteutettu kehityshaaraan. CI-ajot 48531250792 ja 48531275310 ovat käynnissä; aiempi ajo 48530885881 paljasti testin odottavan alkuperäistä terrainHeight-lähdekoodirajapintaa. Rajapinta palautettiin alkuperäiseen muotoon ja kentän korkeuskartta erotettiin runtime-näytteistykseen. Selain/WebGL-pelitesti ja fyysinen Android-testi ovat edelleen avoinna. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+
+
+## Apuikkunan reittikorjaus ja erillinen pelitesti — 10.12.2026
+
+Apuikkuna voi nyt etsiä alku- ja maalipisteen välille lyhimmän ruutureitin myös seinäruutujen läpi ja ehdottaa vain reitin avaamiseen tarvittavien seinäruutujen muuttamista kuljettaviksi. Vesi- ja laavaruudut pysyvät korjausehdotuksessa esteinä. Ehdotus näytetään ennen muutosta; hyväksyminen tekee koko korjauksen yhtenä peruttavana muutoksena. Ruutukohtainen avausehdotus on edelleen erillinen.
+
+Kentän rakentaminen ja kentän pelitesti ovat nyt erilliset toiminnot: ensin validoidaan XYZ-kenttäluonnos, vasta sen jälkeen käyttäjä käynnistää sen pelimaailmassa erillisellä painikkeella. Muokkaukset mitätöivät aiemman pelitestin hyväksyntätilan, jolloin kenttä on rakennettava uudelleen.
