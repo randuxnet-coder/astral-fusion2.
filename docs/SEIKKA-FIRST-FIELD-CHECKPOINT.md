@@ -486,3 +486,17 @@ Toteutus: seikka-actor-profiles01.mjs määrittää kaikki kahdeksan profiilia; 
 Rajaus: maastohahmojen profiilit käyttävät olemassa olevaa kuljettavan kentän reittimallia, mutta avustajan seuraaminen, taikurin esiintymistoiminnot, pupun kolot/keräily, ketun kulkuvara ja käärmeen matala törmäysmalli eivät tämän profiilipäivityksen perusteella ole vielä runtime-hyväksyttyjä. UFO:n, lohikäärmeen ja hain aiemmat avoimet puutteet säilyvät. Automaattitestit, selaintesti ja fyysisen Android-laitteen testi ovat erilliset hyväksyntäportit.
 
 Ei tuotantoa, ei main-haaraa, ei PR-yhdistämistä.
+
+
+## Hahmokohtaisen liikkeen turvarajat 10.12.2026
+
+Lisätty `seikka-character-movement01.mjs`: yhteinen tarkistusrajapinta, joka hyväksyy liikkeen vain, jos kenttädata todistaa sen sallituksi. Se käyttää kentän XYZ-ruudukkoa, korkeuksia ja lentotilan törmäystarkistusta.
+
+- UFO ja lohikäärme: liike tarkistetaan ilmatilan rajojen ja seinien korkeuden suhteen.
+- Hai: liike sallitaan vain vesiruuduissa, ja syvyys on annettava erikseen; valokuvasta tunnistettu vesialue ei yksin todista uintisyvyyttä.
+- Avustaja, taikuri, pupu, kettu ja käärme: maaliike edellyttää kuljettavaa ruutua.
+- Käärme: matalan tilan vapaa korkeus on annettava, muuten liike estetään.
+- Kettu: liiallinen kulkuvaran säde estetään.
+- Hahmokohtaiset toiminnot tarkistetaan profiilin sallittujen toimintojen listasta; esimerkiksi pupun koloon meno ja porkkanoiden kerääminen eivät periydy ketulle tai käärmeelle.
+
+Tämä moduuli on nyt testattu itsenäisenä liikkeen hyväksyntärajana, mutta sitä ei vielä ole kytketty kaikkiin pelin liike-inputteihin ja renderöintisilmukkaan. Siksi tämä ei vielä ole kahdeksan hahmon runtime-pelattavuuden hyväksyntä. Buildiin lisättiin moduulin kopiointi ja regressiotestit. CI:n tulos odottaa uutta ajoa.
