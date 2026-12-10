@@ -10,7 +10,7 @@ test("Seikka Field 01 contains the open hub and two independent maze realms", ()
   assert.equal(SEIKKA_FIELD01.world.kind, "open-world-hub");
   assert.deepEqual(SEIKKA_FIELD01.realms.map(realm => realm.name), ["Taivas", "Helvetti"]);
   assert.equal(SEIKKA_FIELD01.world.geometrySource, "Liitutaulu-XYZ");
-  assert.equal(SEIKKA_FIELD01.world.mapProjection, "top-down-from-shared-xyz");
+  assert.equal(SEIKKA_FIELD01.world.mapProjection, "top-down-from-shared-xyz-route-anchors");
   assert.equal(validateSeikkaField().valid, true);
 });
 
