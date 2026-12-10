@@ -98,8 +98,8 @@ function addWallBox(v,idx,a,b,baseY,thickness,height){
   corner(-l,-d,y0),corner(l,-d,y0),corner(l,d,y0),corner(-l,d,y0),
   corner(-l,-d,y1),corner(l,-d,y1),corner(l,d,y1),corner(-l,d,y1)
  ];
- addFace(v,idx,[p[0],p[1],p[5],p[4]],[nx,0,nz]);
- addFace(v,idx,[p[2],p[3],p[7],p[6]],[-nx,0,-nz]);
+ addFace(v,idx,[p[0],p[1],p[5],p[4]],[-nx,0,-nz]);
+ addFace(v,idx,[p[2],p[3],p[7],p[6]],[nx,0,nz]);
  addFace(v,idx,[p[1],p[2],p[6],p[5]],[tx,0,tz]);
  addFace(v,idx,[p[3],p[0],p[4],p[7]],[-tx,0,-tz]);
  addFace(v,idx,[p[4],p[5],p[6],p[7]],[0,1,0]);
