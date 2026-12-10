@@ -263,7 +263,7 @@ Uusi `games/astral-chase/seikka-art-field01.mjs` jäljittää molempien 2D-kartt
 
 Olemassa oleva siirrettävä/kooltaan muutettava apuikkuna säilyy yhtenä kappaleena. Sen karttanäkymä ja kohdeklikkaus käyttävät nyt aktiivisen kentän omia rajoja. Reaktorin jaetun renderöijän käyttö pysyy edelleen estettynä, kunnes seinä- ja lattiamallien siirto on erikseen testattu.
 
-Tämä on kuvan pohjalta jäljitetty ensimmäinen pelattava geometrinen prototyyppi, ei vielä lopullinen visuaalinen jäljennös: yksityiskohtaiset temppelit, portit, pylväät, kasvillisuus, laava-/vesiefektit, kelluvat saaret ja mobiilin selaimen visuaalinen testaus ovat vielä avoinna. Uusi testikokonaisuus sisältää myös reitin jokaisen liikesegmentin törmäystarkistuksen; CI-tulos odottaa tämän muutossarjan valmistumista.
+Tämä on kuvan pohjalta jäljitetty ensimmäinen pelattava geometrinen prototyyppi, ei vielä lopullinen visuaalinen jäljennös. Keskelle on lisätty ensimmäinen 3D-temppeli pylväineen ja kattorakenteineen sekä aloitusportti. Yksityiskohtaiset portaat, koristeet, sivurakennelmat, kasvillisuus, laava-/vesiefektit, kelluvat saaret ja mobiiliselaimen visuaalinen testaus ovat vielä avoinna. Reitin jokainen liikesegmentti tarkistetaan samaa kulkupintaa vasten.
 
 
 ## Alkuperäiskarttaan jäljitetyn XYZ-kentän CI-hyväksyntä 10.12.2026
@@ -282,3 +282,17 @@ Tarkennus törmäysmalliin: reitinhaku ja pelihahmon liikkeen jatkuva segmenttit
 Tämä hyväksyntä koskee lähdekoodia ja automaattista build/test-polkua. Selaimen todellinen WebGL-kuvanlaatu, kosketusohjaus fyysisellä puhelimella, koristeelliset 3D-rakennelmat sekä kentän siirto Reaktorin jaettuun renderöijään ovat edelleen avoimia. Reaktorin jaetussa renderöijässä kenttä pysyy turvallisesti pois käytöstä. Ei tuotantojulkaisua, haarojen yhdistämistä eikä deployta.
 
 CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48522916176
+
+
+## Temppeli- ja porttigeometrian CI-hyväksyntä 10.12.2026
+
+Temppelin ja aloitusportin 3D-kolmioverkot sekä niiden kulkupintaan sisällytetyt pylväsesteet on lisätty. GitHub Actions -ajo 48523810725 hyväksyi tämän koodiversion koko build-polun:
+- Observatorio-moottori 13/13 PASS.
+- Astral Chase -testit 125/125 PASS.
+- Buildin QA-/integraatiovaiheet 53/53 PASS.
+- Astral Chase -integraatiotestit 106/106 PASS.
+- Staattisten julkaisureittien tarkistus PASS; `deployment:false`.
+
+Hyväksyntä ei vielä korvaa selaimen WebGL-visuaalitarkistusta tai fyysisen puhelimen kosketustestiä. Reaktorin jaetun renderöijän käyttö pysyy estettynä, kunnes sen erillinen seinä-, lattia- ja landmark-siirtotesti on tehty. Ei tuotantoon julkaisemista, haarojen yhdistämistä eikä deployta.
+
+CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48523810725
