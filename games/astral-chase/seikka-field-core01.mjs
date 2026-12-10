@@ -49,16 +49,18 @@ export function findSeikkaPath(field,startPoint,targetPoint,{maxVisited=field?.r
   const start=worldToFieldCell(field,startPoint),target=worldToFieldCell(field,targetPoint);
   if(!start||!target||!isFieldCellWalkable(field,start)||!isFieldCellWalkable(field,target))return [];
   const startKey=key(start),targetKey=key(target);
-  const queue=[{...start}],cameFrom=new Map([[startKey,null]]),cost=new Map([[startKey,0]]);
+  const queue=[{...start}],cameFrom=new Map([[startKey,null]]),cost=new Map([[startKey,0]]),closed=new Set();
+  const heuristic=cell=>(Math.abs(cell.row-target.row)+Math.abs(cell.col-target.col))*field.cellSize;
   let visited=0;
   while(queue.length&&visited<maxVisited){
-    queue.sort((a,b)=>(cost.get(key(a))+Math.abs(a.row-target.row)+Math.abs(a.col-target.col))-
-      (cost.get(key(b))+Math.abs(b.row-target.row)+Math.abs(b.col-target.col)));
-    const current=queue.shift(),currentKey=key(current);visited++;
+    queue.sort((a,b)=>(cost.get(key(a))+heuristic(a))-(cost.get(key(b))+heuristic(b)));
+    const current=queue.shift(),currentKey=key(current);
+    if(closed.has(currentKey))continue;
+    closed.add(currentKey);visited++;
     if(currentKey===targetKey)return reconstruct(cameFrom,current).map(cell=>fieldCellToWorld(field,cell));
     for(const [dr,dc] of DIRECTIONS){
       const next={row:current.row+dr,col:current.col+dc},nextKey=key(next);
-      if(!isFieldCellWalkable(field,next)||cameFrom.has(nextKey))continue;
+      if(!isFieldCellWalkable(field,next)||closed.has(nextKey))continue;
       const a=field.cells[current.row][current.col],b=field.cells[next.row][next.col];
       const step=Math.hypot(b.x-a.x,b.z-a.z)+Math.abs(b.y-a.y)*0.25;
       const nextCost=cost.get(currentKey)+step;
