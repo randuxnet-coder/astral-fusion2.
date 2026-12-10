@@ -3,6 +3,7 @@
 // The source image is a design reference; this module builds actual XYZ floors,
 // raised corridor walls, blockers and a matching walkability projection.
 import {createSeikkaField,fieldCellToWorld,worldToFieldCell,isFieldCellWalkable,resolveSeikkaWaypoint} from "./seikka-field-core01.mjs";
+import {createSeikkaEnvironmentMeshes} from "./seikka-environment-mesh01.mjs";
 
 const SCALE=0.035, MAP={width:640,height:480}, CELL=0.25, WALL_HEIGHT=1.55, WALL_THICKNESS=0.18;
 const point=(x,y)=>({x:(x-320)*SCALE,z:(y-240)*SCALE});
@@ -189,11 +190,11 @@ function buildFloorMesh(field,terrainHeight,config){
 }
 export function seikkaPixelToWorld(pixel){if(!Array.isArray(pixel)||pixel.length!==2||!pixel.every(Number.isFinite))throw new TypeError("seikka-pixel-invalid");return point(pixel[0],pixel[1]);}
 export function seikkaWorldToPixel(world){if(!world||!Number.isFinite(world.x)||!Number.isFinite(world.z))throw new TypeError("seikka-world-invalid");return [world.x/SCALE+320,world.z/SCALE+240];}
-export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
+export function createSeikkaGridField({scene,terrainHeight,waterZones=[],lavaZones=[],islands=[],stairs=[]}={}){
  const config=configs[scene];if(!config)throw new TypeError("seikka-art-scene-unknown");
  if(typeof terrainHeight!=="function")throw new TypeError("seikka-art-terrain-height-required");
- const bounds={minX:-11.2,maxX:11.2,minZ:-8.4,maxZ:8.4},landmarks=buildLandmarkMeshes(config,terrainHeight);
- const containsWalkable=(x,z)=>{const p=seikkaWorldToPixel({x,z});return p[0]>=0&&p[0]<=MAP.width&&p[1]>=0&&p[1]<=MAP.height&&containsPixel(config,p[0],p[1])&&!blockedByWater(x,z,waterZones)&&!landmarks.blockers.some(b=>Math.hypot(x-b.x,z-b.z)<=b.radius);};
+ const bounds={minX:-11.2,maxX:11.2,minZ:-8.4,maxZ:8.4},landmarks=buildLandmarkMeshes(config,terrainHeight),environmentMeshes=createSeikkaEnvironmentMeshes({terrainHeight,waterZones,lavaZones,islands,stairs});
+ const containsWalkable=(x,z)=>{const p=seikkaWorldToPixel({x,z});return p[0]>=0&&p[0]<=MAP.width&&p[1]>=0&&p[1]<=MAP.height&&containsPixel(config,p[0],p[1])&&!blockedByWater(x,z,[...waterZones,...lavaZones])&&!landmarks.blockers.some(b=>Math.hypot(x-b.x,z-b.z)<=b.radius)&&!environmentMeshes.stairBlockers.some(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ);};
  const terrainField=createSeikkaField({bounds,cellSize:CELL,terrainHeight,isWalkable:(x,z,y)=>{if(!Number.isFinite(y)||!containsWalkable(x,z))return false;const probe=CELL*.25;for(const [sx,sz] of [[x+probe,z],[x-probe,z],[x,z+probe],[x,z-probe]]){const h=terrainHeight(sx,sz);if(!Number.isFinite(h)||Math.abs(h-y)/probe>1.05)return false;}return true;}});
  const startPoint=point(...config.start),exitPoint=point(...config.exit);
  const start=worldToFieldCell(terrainField,startPoint),exit=worldToFieldCell(terrainField,exitPoint);
@@ -204,7 +205,7 @@ export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
  return Object.freeze({id:"seikka-art-"+scene,scene,bounds,cellSize:CELL,rows:terrainField.rows,cols:terrainField.cols,
   origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},markers:[{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"}],exitCell:exit,
   startWorld,exitWorld,
-  wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,landmarkMeshes:landmarks.meshes,blockers:Object.freeze(landmarks.blockers),wallBlockers:Object.freeze(walls.blockers),landmarkBlockers:Object.freeze(landmarks.blockers),
+  wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,landmarkMeshes:landmarks.meshes,blockers:Object.freeze([...landmarks.blockers,...walls.blockers,...environmentMeshes.blockers,...environmentMeshes.stairBlockers]),wallBlockers:Object.freeze(walls.blockers),landmarkBlockers:Object.freeze(landmarks.blockers),environmentMeshes,
   containsWalkable,palette:config.palette});
 }
 export function findSeikkaGridRoute(field,from,to){const result=field?.terrainField?resolveSeikkaWaypoint(field.terrainField,from,to):null;return result?.path?.length?result:null;}
