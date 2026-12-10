@@ -38,7 +38,7 @@ test("hub geometry creates two separate physical entrance gates on the shared te
   const skyGate = parts.find(item => item.name.includes("Taivaan portti") && item.name.includes("vasen pylväs") && item.name.includes("yläpinta"));
   const hellGate = parts.find(item => item.name.includes("Helvetin portti") && item.name.includes("vasen pylväs") && item.name.includes("yläpinta"));
   assert.ok(skyGate.points.some(point => point[1] > 0.2));
-  assert.ok(hellGate.points.some(point => point[1] < -0.3));
+  assert.ok(hellGate.points.some(point => point[1] > -0.3 && point[1] < 0));
 });
 
 test("Taivas and Helvetti are separate, substantial native XYZ maze environments", () => {
