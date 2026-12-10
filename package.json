@@ -21,7 +21,7 @@
     "test:seikka:multiplayer": "node --test games/astral-chase/seikka-multiplayer-contract01.test.mjs games/astral-chase/seikka-multiplayer-local-room01.test.mjs",
     "test:seikka:game-session": "node --test games/astral-chase/seikka-world-game-session01.test.mjs",
     "test:seikka:interaction": "node --test games/astral-chase/seikka-world-interaction01.test.mjs && node --test games/astral-chase/seikka-world-object-visuals01.test.mjs",
-    "test:seikka:fox-chase": "node --test games/astral-chase/actor-simulation.test.mjs experiments/ASTRAL-CHASE-INTEGRATION01/two-fox-runtime-integration.test.mjs"
+    "test:seikka:fox-chase": "node --check experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs && node --test games/astral-chase/actor-simulation.test.mjs experiments/ASTRAL-CHASE-INTEGRATION01/two-fox-runtime-integration.test.mjs"
   },
   "engines": {
     "node": "24.x"
