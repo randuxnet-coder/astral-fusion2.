@@ -170,8 +170,9 @@ export function installSeikkaFlightRuntime({
       s.phase === "climb" ? tr("Nousu", "Climb") : s.phase === "glide" ? tr("Liito", "Glide") :
       s.phase === "descent" ? tr("Laskeutuminen", "Descent") : s.phase === "landed" ? tr("Maassa", "Landed") : tr("Kiihdytys", "Acceleration");
     const quest = questRuntime?.step?.(s.position, { landed: !s.airborne && (s.phase === "landed" || s.phase === "grounded") }) || null;
+    const cargo = quest ? " · 💎 " + quest.collected + "/" + quest.total : "";
     const questText = quest ? (quest.complete ? tr("Kristallit toimitettu kotiin! 🏠", "Crystals delivered home! 🏠") :
-      tr("Kristallit ", "Crystals ") + quest.collected + "/" + quest.total + (quest.remaining.length ? tr(" · etsi taivaalta", " · find them in the sky") : tr(" · palaa kotiin ja laskeudu", " · return home and land"))) : "";
+      tr("Kerää kaikki kristallit", "Collect every crystal") + cargo + (quest.remaining.length ? tr(" · etsi taivaalta", " · search the sky") : tr(" · palaa kotiin ja laskeudu", " · return home and land"))) : "";
     status.textContent = phase + " · " + tr("nopeus ", "speed ") + s.speed.toFixed(1) +
       " · " + tr("korkeus ", "altitude ") + Math.max(0, s.position[1] - s.groundY).toFixed(1) + (questText ? " · " + questText : "");
     raf = windowRef.requestAnimationFrame(tick);
