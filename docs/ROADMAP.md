@@ -388,3 +388,31 @@ Käyttäjän täsmennys: vesi on läpinäkyvää, eikä laava ole vain väri. N�
 - **Seuraavat tekniset portit:** veden läpinäkyvä WebGL-materiaali ja pohjan näkyvyys; veden pinnan/pohjan meshit; laavan tilavuus-/pintageometria ja vaaravaikutus; yhteiset törmäys-/navigointitestit; lopuksi selain- ja Android-laitetestaus.
 
 **Tila:** vaatimus kirjattu tiekarttaan. Nykyinen editori tunnistaa vesi-/laavaruutuja ja rakentaa ympäristöalueiden perustietoja, ja hain syvyys voidaan määrittää käsin. Läpinäkyvää vesimateriaalia, vedenalaisen pohjan renderöintiä tai laavan lämpö-/tilavuusfysiikkaa ei ole vielä tämän kirjauksen perusteella toteutettu tai hyväksytty. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+
+
+## Täsmennys: haialtaan vesi uudelleenkäyttöön, laava ja tulivuorenpurkaukset uutena järjestelmänä — 10.12.2026
+
+Käyttäjän tarkennus korvaa edellisen veden toteutusjärjestyksen:
+
+### Vesi — ei uutta rinnakkaistoteutusta
+- Haialtaassa on jo veden toteutus. Se on Seikan veden visuaalinen ja toiminnallinen lähtökohta; sitä ei kirjoiteta uudelleen eikä korvata ympäristömesh-moduulin geneerisellä läpinäkymättömällä pinnalla.
+- Ennen kytkentää auditoidaan haialtaan nykyinen pinta, materiaalin läpinäkyvyys, vedenalaisen pohjan näkyvyys, syvyys, uinti-/törmäysrajat ja renderöintijärjestys. Seikan tulee käyttää samaa hyväksyttyä vesikomponenttia tai yhteistä sovitinta siihen.
+- Valokuvakentän ruutukohtainen syvyysdata täydentää olemassa olevaa vesitoteutusta; kuvan sinisestä väristä ei päätellä syvyyttä.
+
+### Laava ja tulivuorenpurkaukset — rakennetaan alusta
+- Laavalle tehdään oma 3D-geometria ja materiaali: hehkuva/itsevalaiseva pinta, epätasainen virtaava pinta, reuna-/kuorikerros sekä määritettävä syvyys tai tilavuus. Laava ei ole pelkkä punainen/oranssi ruutuluokka tai tasainen väripinta.
+- Laavavirrat ovat kentän muotoon sidottuja kolmiulotteisia alueita. Niillä on erillinen renderöinti, navigointieste, törmäysalue ja lämpövaaran kenttä. Vaaran pitää toimia myös ilman näkyvää hehkua.
+- Tulivuori on oma maastonmuotonsa: kartiomainen runko, kraatterin reuna ja sisäosa sekä kraatteriin sidottu laavan lähde. Geometrian tulee liittyä olemassa olevaan XYZ-maastoon ja säilyttää kentän koordinaatisto.
+- Purkaus on ajastettu tapahtumajärjestelmä, ei jatkuva koristeanimaatio. Tilat: lepo/esivaroitus, paineen nousu, purkaus, laavan/sirpaleiden lentoradat, laavavirran eteneminen ja jäähtyminen/pysähtyminen. Tapahtuman pitää olla deterministisesti toistettava ja testattava.
+- Purkaus tuottaa näkyvät savun/tuhkan ja hehkuvien kappaleiden efektit, mutta pelimekaniikka perustuu erillisiin osuma-, lämpö- ja vaaravyöhyketietoihin. Hahmot voivat havaita varoituksen ja poistua; turvalliset alueet ja poistumisreitit validoidaan ennen tapahtumaa.
+- Purkaus voi muuttaa kentän kulkukelpoisuutta: uusi laavavirta lisää esteen ja vaaran, jäähtynyt alue voi saada erillisen myöhemmän tilan. Muutos päivittyy renderöintiin, navigointiin ja törmäyksiin samasta tapahtumadatasta.
+
+### Toteutusportit
+1. Auditoi haialtaan vesikoodi ja määritä uudelleenkäytettävä vesirajapinta; älä muuta vesitoteutusta ennen vertailutestiä.
+2. Rakenna laavan XYZ-meshit, materiaali, syvyys/tilavuus ja lämpö-/törmäysalueet.
+3. Rakenna tulivuoren kartio/kraatteri ja sen laavalähde.
+4. Rakenna purkauksen tilakone, varoitus, heitteet, savuefektit, laavavirran eteneminen ja jäähtyminen.
+5. Kytke tapahtuman vaikutukset samaan navigointi-/törmäysdataan; testaa determinismi, kenttärajat, hahmojen vaarareaktiot ja turvalliset reitit.
+6. Tee selain/WebGL-visuaalinen QA ja fyysisen Android-laitteen suorituskyky-/ohjaustesti.
+
+**Nykyinen varmennettu rajaus:** seikka-environment-mesh01.mjs sisältää tällä hetkellä veden ja laavan yksinkertaiset trianguloidut pinnat ja estemerkinnät; game.js käyttää erillistä Liitutaulun D14B-vesialueiden lähdettä. Koodista ei löytynyt tulivuori- tai purkaustilakonetta. Näitä nykyisiä yksinkertaisia laavapintoja ei hyväksytä valmiiksi laavajärjestelmäksi. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
