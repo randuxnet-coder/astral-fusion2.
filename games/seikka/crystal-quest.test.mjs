@@ -5,7 +5,7 @@ const home=[0,0,4],crystals=[{id:"azure",offset:[-8,5,-12]},{id:"violet",offset:
 test("crystal quest creates real four-point XYZ faces for home and three sky crystals",()=>{
  const parts=buildSeikkaCrystalGeometry(home);assert.equal(parts.length,17);
  assert.ok(parts.every(p=>p.points.length===4&&p.points.flat().every(Number.isFinite)));
- assert.equal(parts.filter(p=>p.sourceId.startsWith("seikka.crystal.")).length,12);
+ assert.equal(parts.filter(p=>/^seikka\\.crystal\\.(azure|violet|gold)\\./.test(p.sourceId)).length,12);
 });
 test("dragon collects crystals only within flight range and removes each pickup geometry",()=>{
  const removed=[],quest=createSeikkaCrystalQuest({home,crystals,removeParts:ids=>removed.push(...ids)});
