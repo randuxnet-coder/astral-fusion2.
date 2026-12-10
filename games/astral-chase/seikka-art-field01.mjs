@@ -23,16 +23,16 @@ const configs={
    [[210,100],[170,100],[130,100],[100,115],[80,135]],
    [[240,300],[270,320],[300,325],[330,320]],
    [[90,230],[150,230],[200,230],[230,230],[245,215],[245,185],[245,160]],
-   [[320,205],[320,190],[320,175]]
+   [[320,240],[320,220],[320,190],[320,175]]
   ],
   rings:[
-   {center:[320,160],radius:78,halfWidth:17,openings:[-Math.PI/2,0,Math.PI/2,Math.PI]},
+   {center:[320,160],radius:78,halfWidth:17,openings:[-Math.PI/2,0,Math.PI/2,Math.PI,-2.37]},
    {center:[100,310],radius:48,halfWidth:14,openings:[-Math.PI/2,Math.PI/2,0]},
-   {center:[560,280],radius:48,halfWidth:13,openings:[-Math.PI/2,Math.PI,Math.PI/2]},
-   {center:[400,350],radius:45,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2]},
-   {center:[245,390],radius:28,halfWidth:10,openings:[-Math.PI/2,Math.PI/2]}
+   {center:[560,280],radius:48,halfWidth:13,openings:[-Math.PI/2,Math.PI,Math.PI/2,-1.78,1.78]},
+   {center:[400,350],radius:45,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2,-2.4]},
+   {center:[245,390],radius:28,halfWidth:10,openings:[-Math.PI/2,Math.PI/2,Math.PI]}
   ],
-  plazas:[{center:[320,160],radius:29},{center:[100,310],radius:19},{center:[560,280],radius:20},{center:[400,350],radius:18}]
+  plazas:[{center:[320,160],radius:58},{center:[100,310],radius:19},{center:[560,280],radius:20},{center:[400,350],radius:18}]
  },
  hell:{
   start:[80,245],exit:[320,170],palette:{floor:[0.29,0.24,0.21],wall:[0.20,0.15,0.13]},
@@ -51,12 +51,12 @@ const configs={
    [[320,250],[320,220],[320,200],[320,190]]
   ],
   rings:[
-   {center:[320,170],radius:82,halfWidth:18,openings:[-Math.PI/2,0,Math.PI/2,Math.PI]},
+   {center:[320,170],radius:82,halfWidth:18,openings:[-Math.PI/2,0,Math.PI/2,Math.PI,-2.46,-.6]},
    {center:[100,350],radius:50,halfWidth:15,openings:[-Math.PI/2,Math.PI/2,0]},
-   {center:[570,280],radius:50,halfWidth:14,openings:[-Math.PI/2,Math.PI,Math.PI/2]},
+   {center:[570,280],radius:50,halfWidth:14,openings:[-Math.PI/2,Math.PI,Math.PI/2,2.75]},
    {center:[380,345],radius:42,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2]}
   ],
-  plazas:[{center:[320,170],radius:27},{center:[100,350],radius:18},{center:[570,280],radius:20},{center:[380,345],radius:18}]
+  plazas:[{center:[320,170],radius:54},{center:[100,350],radius:18},{center:[570,280],radius:20},{center:[380,345],radius:18}]
  }
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -72,9 +72,9 @@ function distanceToSegmentPx(p,a,b){
 }
 function containsPixel(config,x,y){
  const p=[x,y];
- if(config.paths.some(path=>path.slice(1).some((b,i)=>distanceToSegmentPx(p,path[i],b)<=19)))return true;
- if(config.rings.some(r=>Math.abs(Math.hypot(x-r.center[0],y-r.center[1])-r.radius)<=r.halfWidth))return true;
- return config.plazas.some(q=>Math.hypot(x-q.center[0],y-q.center[1])<=q.radius);
+ if(config.paths.some(path=>path.slice(1).some((b,i)=>distanceToSegmentPx(p,path[i],b)<=13)))return true;
+ if(config.rings.some(r=>Math.abs(Math.hypot(x-r.center[0],y-r.center[1])-r.radius)<=Math.max(4,r.halfWidth-10)))return true;
+ return config.plazas.some(q=>Math.hypot(x-q.center[0],y-q.center[1])<=Math.max(8,q.radius-8));
 }
 function blockedByWater(x,z,zones){
  for(const zone of zones||[]){
@@ -125,7 +125,7 @@ function buildWallData(config,terrainHeight){
   for(const radiusPx of [ring.radius-ring.halfWidth,ring.radius+ring.halfWidth]){
    for(let i=0;i<ringSegments;i++){
     const a0=i/ringSegments*Math.PI*2,a1=(i+1)/ringSegments*Math.PI*2,mid=(a0+a1)/2;
-    if(ring.openings.some(angle=>Math.abs(Math.atan2(Math.sin(mid-angle),Math.cos(mid-angle)))<.20))continue;
+    if(ring.openings.some(angle=>Math.abs(Math.atan2(Math.sin(mid-angle),Math.cos(mid-angle)))<.28))continue;
     const aPx=[ring.center[0]+Math.cos(a0)*radiusPx,ring.center[1]+Math.sin(a0)*radiusPx];
     const bPx=[ring.center[0]+Math.cos(a1)*radiusPx,ring.center[1]+Math.sin(a1)*radiusPx];
     addSegment(aPx,bPx,0);
