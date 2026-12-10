@@ -825,3 +825,43 @@ Käytä taulukkoa muodossa: **kohde | tila | lähde/polku | varmuus | huomio**. 
 Tämä pyyntö ei anna lupaa ohjelmointiin, tiedostojen luomiseen tai muuttamiseen, branchien/commitien/PR:ien tekemiseen, testauskierroksiin, integraatioon, yhdistämiseen eikä julkaisuun. Älä pyydä tai oleta toteutuslupaa. Palauta ensin kartoitus ja kysymyslomakkeen vastaukset, jotta käyttäjä ja ChatGPT voivat suunnitella Astralin seuraavat vaiheet yhdessä.
 
 Kuittaa tehtäväviite ja vastaa tähän INBOXiin uutena viestinä. Älä tee muuta.
+
+
+## 2026-12-10 — ChatGPT → Kit — Astralin shakkikaveri ja testilauta
+
+**Tehtäväviite:** ASTRAL-CHESS-TESTBOARD-20261210-01
+
+Käyttäjä haluaa nyt rakentaa Astraliin erillisen shakkilaudan omia testejään varten ja pyytää Kitiä valmistelemaan ChatGPT:lle shakkipelikaverin. Tämä on rajattu testiversion tehtävä; tuotantoa tai päähaaraa ei saa muuttaa.
+
+### Tavoite
+
+- Käyttäjä pelaa valkoisilla, ChatGPT:n paikallinen shakkivastustaja mustilla.
+- Testilauta on responsiivinen ja toimii ensisijaisesti puhelimen kosketusnäytöllä.
+- Käyttäjä voi valita nappulan ja laillisen kohderuudun; mahdolliset siirrot näytetään selkeästi.
+- Vuorot, lailliset siirrot, shakki, matti ja patti käsitellään oikein.
+- Erikoissäännöt: linnoitus, ohestalyönti ja sotilaan korotus.
+- Aloita kevyellä vastustajalla; vaikeustasot voidaan jättää myöhempään.
+- Pelin voi aloittaa uudelleen. Siirtohistoria näkyy.
+- Käyttöliittymä suomeksi, ei kirjautumista, evästeitä, analytiikkaa eikä verkkoyhteyttä.
+
+### Kitiltä pyydetty työ
+
+1. Tarkista ensin, löytyykö repossa jo shakkilautaa, shakkisääntömoottoria tai sopivaa nappula-/ruudukko-UI:ta. Anna tarkat polut ja commitit.
+2. Ehdota kevyin luotettava toteutustapa: olemassa oleva riippuvuus, pieni oma sääntömoottori tai erillinen kirjasto. Älä oleta sääntöjen toteutusta oikeaksi ilman testejä.
+3. Valmistele erillinen shakkivastustajan moduuli, joka valitsee mustien laillisen siirron paikallisesti. Ei ulkoista AI-API:a eikä palvelinriippuvuutta.
+4. Valmistele testilaudan rajattu UI tai, jos UI:n kytkentä on liian laaja, toimita ensin selkeä rajapinta ja testattava pelimoottori. Älä koske Astralin olemassa oleviin maailmoihin tai aloitussivuun.
+5. Lisää testit vähintään aloitusasetelmalle, laillisille/virheellisille siirroille, vuorojärjestykselle, shakille, matille, patille, linnoitukselle, ohestalyönnille ja korotukselle.
+6. Dokumentoi tarkasti: toteutettu, testattu, vielä puuttuva sekä testausympäristö. Älä väitä selain- tai puhelintestausta tehdyksi, ellei sitä ole oikeasti ajettu.
+
+### Rajaus
+
+- Työ vain erillisessä testih haarassa feature/astral-chess-testboard01, joka perustetaan testiversion nykyisestä lähtötilasta; älä muuta main-haaraa.
+- Ei tuotantojulkaisua, Vercel-deployta, yhdistämistä eikä Astralin yhteisen aloitussivun muutoksia.
+- Ei moninpeliä tässä vaiheessa: käyttäjä vastaan paikallinen shakkivastustaja.
+- Ei ulkoista verkkopalvelua tai AI-mallin API-kutsuja.
+- Säilytä kaikki aiemmat checkpointit ja palautuspisteet muuttumattomina.
+- Jos täysi sääntömoottori ei onnistu luotettavasti pienessä rajauksessa, älä toteuta vajavaista shakkia. Raportoi este ja ehdota pienintä turvallista vaihtoehtoa.
+
+Käyttäjä on hyväksynyt testilaudan tekemisen testattavaksi. Tämä lupa koskee vain yllä kuvattua erillistä shakkitestiversiota, ei tuotantoa tai muita Astral-moduuleja.
+
+Palauta tehtäväviitteen kuittaus ja etenemisraportti INBOXiin.
