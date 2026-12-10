@@ -324,3 +324,28 @@ Tarkka rajaus:
 - ei tuotantojulkaisua, haarojen yhdistämistä, etusivumuutoksia eikä deployta.
 
 Automaattinen CI-ajo käynnistyy kehityshaaran pushista. Tulokset kirjataan tähän tarkistuspisteeseen vasta ajon valmistuttua.
+
+
+## Kentän ympäristögeometrian renderöinti-integraatio 10.12.2026
+
+Toteutettu nykyisessä kehityshaarassa:
+- `seikka-art-field01.mjs` muodostaa nyt ympäristömeshit osana samaa Taivas/Helvetti-kenttäoliota.
+- Vesien ja laavan vyöhykkeet vaikuttavat kentän kulkukelpoisuuteen.
+- Korotetuille sivusaarille tuotetaan XYZ-mesh ja erillinen kulkueste, jotta hahmo ei kulje visuaalisen saaren alla.
+- Portaille tuotetaan askelittainen XYZ-mesh ja rajauslaatikot. Portaat eivät vielä muodosta kuljettavaa korkeuseroreittiä; ne pidetään toistaiseksi turvallisesti kulkuesteinä, kunnes korkeusprofiili ja askelkohtainen liike voidaan testata.
+- `game.js` luo kenttäkohtaiset WebGL-meshit ja piirtää saaret, portaat, veden ja laavan saman aktiivisen kentän renderöintipolussa.
+- `publish.mjs` kopioi ympäristömoduulin buildiin.
+- `asset-manifest.json` lähdetiedoston tarkistussumma päivitettiin `game.js`-muutoksen jälkeen.
+
+Regressiohavainto ja korjaus:
+- Ensimmäinen CI-ajo paljasti, että visuaaliset seinäkuoret eivät saa päätyä suoraan navigoinnin yleiseen estelistaan: se rikkoi reittisegmenttien liikkumistestit.
+- Seinien visuaaliset meshit ja navigoinnin varsinaiset esteet erotettiin. Seuraava testi-ajo hyväksyi Astral Chase -testit 131/131, mutta build pysähtyi vanhentuneeseen `pupupeli/game.js` SHA-1 -merkintään.
+- Tarkistussumma ja tiedostokoko päivitettiin `board-source/asset-manifest.json)-tiedostoon.
+- CI-ajo 248 testaa tämän korjauksen. Myöhemmät sivusaarien estelistaa ja testivarmistusta täydentävät commitit ovat vielä oman CI-varmistuksensa tarpeessa.
+
+Avoin ja tarkoituksella tekemättä:
+- Aktiivisten Taivas/Helvetti-kenttien vesi-, laava-, saari- ja porrasvyöhykkeiden tarkat koordinaatit. Niitä ei täytetä arvauksilla: alkuperäisen karttakuvan tarkka lähdetiedosto ei ollut käytettävissä tässä työvaiheessa.
+- Portaisiin liittyvä askelkohtainen korkeudenmuutos ja kuljettava navigointi.
+- Selaimen WebGL-visuaalinen tarkistus ja fyysisen puhelimen kosketustestaus.
+
+Ei tuotantojulkaisua, haarojen yhdistämistä eikä etusivumuutoksia.
