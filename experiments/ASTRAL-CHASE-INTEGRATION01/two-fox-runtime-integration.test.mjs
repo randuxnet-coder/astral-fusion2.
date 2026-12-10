@@ -19,7 +19,7 @@ test("build integration renders both foxes with the shared fox model",()=>{
  assert.ok(patch.includes("for(const kind of ['rabbit','fox','fox2','snake'])"));
 });
 
-test("both AI foxes are in the runtime simulation and local test suite",()=>{
+test("both AI foxes are in the runtime simulation and local test suite",async()=>{
  assert.ok(source.includes("actorSimulation?.stepActorWorld"));
  assert.ok(patch.includes("actorWorld.fox2.x=-3.8"));
  const packageJson=JSON.parse(await readFile(new URL("../../package.json",import.meta.url),"utf8"));
