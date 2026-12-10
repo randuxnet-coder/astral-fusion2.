@@ -52,11 +52,13 @@ function addOrientedBox(parts, name, a, b, width, bottom, height, colors) {
   const length = Math.hypot(dx, dz);
   if (length < 0.05) return;
   const nx = -dz / length * width / 2, nz = dx / length * width / 2;
+  const [bottomA, bottomB] = Array.isArray(bottom) ? bottom : [bottom, bottom];
+  const topA = bottomA + height, topB = bottomB + height;
   const p = [
-    [a[0]+nx,bottom,a[2]+nz], [a[0]-nx,bottom,a[2]-nz],
-    [b[0]-nx,bottom,b[2]-nz], [b[0]+nx,bottom,b[2]+nz],
-    [a[0]+nx,bottom+height,a[2]+nz], [a[0]-nx,bottom+height,a[2]-nz],
-    [b[0]-nx,bottom+height,b[2]-nz], [b[0]+nx,bottom+height,b[2]+nz]
+    [a[0]+nx,bottomA,a[2]+nz], [a[0]-nx,bottomA,a[2]-nz],
+    [b[0]-nx,bottomB,b[2]-nz], [b[0]+nx,bottomB,b[2]+nz],
+    [a[0]+nx,topA,a[2]+nz], [a[0]-nx,topA,a[2]-nz],
+    [b[0]-nx,topB,b[2]-nz], [b[0]+nx,topB,b[2]+nz]
   ];
   const [top, side = top, end = side, underside = side] = colors;
   addQuad(parts, name + " · kansi", [p[4],p[5],p[6],p[7]], top);
@@ -98,7 +100,8 @@ function buildHub(terrainSample) {
     { id: "Helvetin portti", x: 3.35, color: ["#b75d3e","#57313a","#e28a4f"] }
   ];
   for (const gate of gates) {
-    const y = Number.isFinite(sample(gate.x, 0.35)) ? sample(gate.x, 0.35) + 0.04 : -0.53;
+    const sampled = sample(gate.x, 0.35);
+    const y = Number.isFinite(sampled) ? sampled + 0.04 : -0.53;
     addGate(parts, gate.id, gate.x, y, 0.35, gate.color, 2.7, 2.9);
     addBox(parts, gate.id + " · nimikivi", [gate.x, y+2.55, -0.12], [1.25, 0.48, 0.22], gate.color);
     addOrientedBox(parts, gate.id + " · lähestymissilta",
@@ -158,7 +161,7 @@ function buildRealm(realm, theme) {
     const start = [ax, ay-0.08, az], end = [bx, by-0.08, bz];
     const midY = (ay + by) / 2 - 0.08;
     addOrientedBox(parts, realm.name + " · reitti " + edge.from + "–" + edge.to,
-      start, end, 2.45, midY-0.24, 0.24, corridor);
+      start, end, 2.45, [ay-0.32, by-0.32], 0.24, corridor);
 
     const dx = bx-ax, dz = bz-az, length = Math.hypot(dx,dz);
     if (length > 5.2) {
@@ -171,14 +174,14 @@ function buildRealm(realm, theme) {
         const p = [a[0]+left[0]*shift, midY, a[2]+left[1]*shift];
         const q = [b[0]+left[0]*shift, midY, b[2]+left[1]*shift];
         addOrientedBox(parts, realm.name + " · sokkelon seinä " + edge.from + "–" + edge.to,
-          p, q, 0.24, midY, edge.kind === "optional-branch" ? 1.05 : 1.45, wall);
+          p, q, 0.24, [ay-0.08, by-0.08], edge.kind === "optional-branch" ? 1.05 : 1.45, wall);
       }
     }
 
     if (edge.kind === "optional-branch" && realm.id.endsWith(".hell")) {
       const lava = [theme.water, theme.accent, theme.trim, theme.dark];
       addOrientedBox(parts, "Helvetti · laavareitti " + edge.from + "–" + edge.to,
-        [ax, midY+0.015, az], [bx, midY+0.015, bz], 0.48, midY-0.015, 0.03, lava);
+        [ax, ay-0.095, az], [bx, by-0.095, bz], 0.48, [ay-0.095, by-0.095], 0.03, lava);
     }
   }
 
