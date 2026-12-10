@@ -516,3 +516,13 @@ Pupun koloon meno ja porkkanoiden kerääminen tarkistetaan nyt myös hahmoprofi
 Kenttäeditoriin lisättiin vesiruudun manuaalinen uintisyvyyden määritys metreinä. Jokainen siniseksi tunnistettu vesiruutu saa aluksi arvon `null`; sininen väri ei siis tarkoita uintikelpoisuutta. Valittu vesiruutu voidaan määrittää erikseen (0,1–20 m), arvo kuuluu luonnoksen XYZ-kenttädataan ja vientiin, ja muutos on peruttavissa. Kun vesiruutu muutetaan toiseksi maastotyypiksi, sen syvyysarvo tyhjennetään.
 
 Hain liikeportti lukee syvyyden kyseisen vesiruudun kenttädatasta ja estää liikkeen, jos arvo puuttuu. Yhtenäinen vesialue ilmoitetaan syvyydeltään määritellyksi vasta, kun jokaisella sen ruudulla on positiivinen syvyys. Rantaan siirtyminen, veden pinnan ja pohjan geometria sekä fyysisen hain liike/uintianimaatio ovat edelleen erillisiä jatkotöitä. Ei tuotantojulkaisua eikä laitetestausta.
+
+
+## Ympäristön visuaalinen ja fysikaalinen määrittely — 10.12.2026
+
+- Vesi on läpinäkyvä 3D-pinta: vedenalaisen pohjan ja syvyyden pitää näkyä pinnan läpi. Materiaalin läpinäkyvyys ei saa vaikuttaa törmäyksiin, uintialueeseen tai ruutukohtaiseen syvyysdataan.
+- Laava on oma 3D-ympäristöelementtinsä, ei pelkkä punainen/oranssi väri. Sen tulee sisältää pinta ja syvyys/tilavuus, lämpöä säteilevä/hehkuva materiaali sekä kenttädataan sidottu vaaravaikutus ja kulun esto.
+- Kuvan väri ei todista veden syvyyttä eikä laavan vaaran fysikaalista ulottuvuutta. Tuntemattomat arvot pysyvät tuntemattomina, kunnes käyttäjä määrittää tai hyväksyy ne editorissa.
+- Renderöinti, törmäykset, navigointi ja hahmojen reaktiot käyttävät samaa ympäristömallia.
+
+**Tila:** vaatimukset on kirjattu. Läpinäkyvä vesimateriaali, vedenalaisen pohjan näkyvyys sekä laavan tilavuus-/lämpömalli ja vaaravaikutus ovat toteutus- ja testausjonossa; niitä ei merkitä valmiiksi nykyisen CI:n perusteella.
