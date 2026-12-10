@@ -31,7 +31,8 @@ export function launchSeikkaPreview({
     return { ok: false, reason: "shared-webgl-runtime-not-ready" };
   }
 
-  const installed = geometryInstaller(editor, { scope: "preview" });
+  const terrainSample = (x, z) => windowRef.AstralTerrainD14B?.sample?.(x, z);
+  const installed = geometryInstaller(editor, { scope: "preview", terrainSample });
   if (!installed.ok) return { ok: false, reason: installed.reason || "field-geometry-failed" };
   editor.invalidate?.();
 
