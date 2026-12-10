@@ -33,6 +33,7 @@
     <div class="camera-controls" role="group" aria-label="Kameratilat"><button type="button" data-camera-mode="free">Vapaa</button><button type="button" data-camera-mode="follow" aria-pressed="true">Seuraa</button><button type="button" data-camera-mode="eyes">Hahmon silmät</button><button id="center-rabbit" type="button">Keskitä</button></div>
     <button id="restart-game" class="restart" aria-label="Aloita peli alusta" title="Aloita alusta">↻</button>
   </section>
+  <div id="pupu-companion-host" class="pupu-hybrid-host" aria-live="polite"></div>
 </main>
 <script>
 window.astralPupuModuleError=function(file){
@@ -50,6 +51,7 @@ window.astralPupuModuleError=function(file){
 <script defer src="/liitutaulu/pupu-skin05.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skin05.js')"></script>
 <script defer src="/liitutaulu/pupu-skin06.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skin06.js')"></script>
 <script defer src="/liitutaulu/pupu-texture07.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-texture07.js')"></script>
+<script defer src="/liitutaulu/terrain-d14b.js"></script>
 <script defer src="./game.js" onerror="document.getElementById('game-status').textContent='Pelin ohjelmatiedoston lataus epäonnistui. Päivitä sivu.'"></script>
 </body>
 </html>
