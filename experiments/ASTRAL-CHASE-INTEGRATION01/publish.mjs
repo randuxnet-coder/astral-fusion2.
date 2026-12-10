@@ -117,7 +117,7 @@ fs.writeFileSync(seikkaGamePath,seikkaGame);
 execFileSync(process.execPath,['--check',seikkaGamePath],{stdio:'pipe'});
 assert.ok(seikkaGame.includes('ensureSeikkaGridScene(scene)')&&seikkaGame.includes('seikka-world-runtime-loader01.mjs'),'Lazy Seikka runtime integration missing');
 assert.ok(seikkaGame.includes("scene==='open'?'surface':scene==='heaven'?'sky':'hell'")&&seikkaGame.includes('terrainAdapter:{buildRegion:'),'Surface XYZ runtime adapter is not connected');
-assert.ok(seikkaGame.includes('runtime.mount(seikkaRuntimeHost)')&&seikkaGame.includes('activeSeikkaRuntime.unmount()'),'Seikka runtime mount/unmount lifecycle is not connected');
+assert.ok(seikkaGame.includes('mountWorld(worldId,assets)')&&seikkaGame.includes('seikkaWorldMountHandler=mountSeikkaSessionWorld')&&seikkaGame.includes('nextRuntime.mount(seikkaRuntimeHost)'),'Seikka session host and runtime mount lifecycle are not connected');
 assert.ok(seikkaGame.includes('createSeikkaWorldGameSession')&&seikkaGame.includes('startSeikkaGameSession()'),'Persistent Seikka game session is not connected to startup');
 assert.ok(seikkaGame.includes('mountSeikkaSessionWorld')&&seikkaGame.includes('seikkaGameSession.enterWorld(worldId)'),'World selection does not use the shared session coordinator');
 assert.ok(seikkaGame.includes('completeAction(id)')&&seikkaGame.includes('Seikkailun tehtävät'),'Visible quest actions are not connected to accepted session actions');
