@@ -10,7 +10,7 @@ const distanceToSegment=(px,pz,a,b)=>{
 };
 export function createSeikkaTerrainNavigation({
  terrainHeight,bounds={minX:-10,maxX:10,minZ:-10,maxZ:10},
- cellSize=.5,maxSlope=.9,slopeProbe=.25,waterZones=[],blockers=[]
+ cellSize=.5,maxSlope=.9,slopeProbe=.25,waterZones=[],blockers=[],surfaceWalkable=null
 }={}){
  if(typeof terrainHeight!=="function")throw new TypeError("terrainHeight must be a function");
  if(!finite(maxSlope)||maxSlope<=0||!finite(slopeProbe)||slopeProbe<=0)throw new TypeError("Invalid slope settings");
@@ -30,6 +30,7 @@ export function createSeikkaTerrainNavigation({
  };
  const isWalkable=(x,z,y)=>{
   if(blocked(x,z))return false;
+  if(typeof surfaceWalkable==="function"&&!surfaceWalkable(x,z))return false;
   const samples=[[x+slopeProbe,z],[x-slopeProbe,z],[x,z+slopeProbe],[x,z-slopeProbe]];
   for(const [sx,sz] of samples){
    const h=terrainHeight(sx,sz);
