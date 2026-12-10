@@ -723,3 +723,36 @@ Uusi testisarja sisältää kahdeksan tapausta: aloitustila, lukitut siirtymät,
 Ensimmäinen CI-ajokerta paljasti kaksi epäonnistunutta päästä päähän -testiä. Syy korjattiin erottamalla Helvetin ytimen asentamisen avaama energiakoneisto saaren varsinaisesta kasvatusvaiheesta ja tarkentamalla kasvatus-/kulutusvalidointia. Korjausten jälkeinen CI-ajo on tarkistettava erikseen; sitä ei merkitä hyväksytyksi ennen kuin GitHub Actions vahvistaa onnistumisen.
 
 **Rajaus:** moduuli on toteutettu ja kytketty testaus-/paketointilistaan, mutta sitä ei ole vielä liitetty `game.js`-peliruntimeen, käyttöliittymään, oikeisiin porttiobjekteihin tai renderöityihin saari-/energiakoneistogeometrioihin. Ei selain/WebGL- tai fyysistä Android-testiä. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
+
+## P0-arkkitehtuuri: kolme itsenäistä maailmamoduulia (10.12.2026)
+
+Lisätty yhteinen rajapintasopimus ja laiskasti ladattava moduulirajapinta:
+
+- `games/astral-chase/seikka-world-contract01.mjs` — yhteinen minimisopimus ja moduulin validointi.
+- `games/astral-chase/seikka-world-loader01.mjs` — lataa vain pyydetyn maailman dynaamisella importilla.
+- `games/astral-chase/seikka-world-surface01.mjs` — Maanpinnan oma tila ja paikkojen/kylän kehitystoiminnot.
+- `games/astral-chase/seikka-world-sky01.mjs` — Taivaan oma tila, energiakoneisto, saaren kasvu ja rakenteet.
+- `games/astral-chase/seikka-world-hell01.mjs` — Helvetin oma tila, purkaukset, luolat ja ydinkomponentti.
+
+Jokainen maailmamoduuli riippuu vain yhteisestä sopimuksesta. Maailmat eivät tuo toistensa toteutuksia staattisina riippuvuuksina. Loader tuo ajonaikaisesti vain valitun maailman. Yhteinen etenemistila (`seikka-world-state01.mjs`) säilyy erillisenä koordinaattorina, eikä maailmakohtaisia ominaisuuksia pidä lisätä siihen, jos ne kuuluvat yksittäisen maailman sisäiseen tilaan.
+
+### Erillinen kehitys ja testaus
+
+Lisätty omat testit:
+- `seikka-world-surface01.test.mjs`
+- `seikka-world-sky01.test.mjs`
+- `seikka-world-hell01.test.mjs`
+- `seikka-world-contract01.test.mjs`
+
+Pakettikomentojen rajaus:
+- `npm run test:seikka:surface`
+- `npm run test:seikka:sky`
+- `npm run test:seikka:hell`
+- `npm run test:seikka:contract`
+- `npm run test:seikka:all`
+
+Näin yhden maailman ominaisuusmuutoksen ensitestaus voidaan ajaa vain kyseisen maailman omalla testikomennolla. Yhteinen sopimus ja koko Seikan integraatio ajetaan erikseen ennen yhdistämistä. Julkaisupaketin kopiointilistaan lisättiin moduulit, mutta tuotantoon ei julkaistu.
+
+**Nykyinen raja:** nämä ovat toimivia itsenäisiä domain-/etenemismoduuleja ja testirajoja, eivät vielä kolmen maailman täydellisiä renderöinti-, maasto-, fysiikka- tai käyttöliittymäpaketteja. Seuraava vaihe on erottaa myös kunkin maailman kentän luonti ja runtime-adapteri omiin moduuleihinsa ja kytkeä ne yhteisen maailman elinkaarirajapinnan kautta. Nykyisiä Liitutaulun XYZ-maisemia, Helvetin tulivuorimoduulia ja vesijärjestelmää käytetään lähteinä; niitä ei korvata.
+
+Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
