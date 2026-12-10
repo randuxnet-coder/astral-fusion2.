@@ -46,7 +46,7 @@ export function analyzeSeikkaPhoto(imageData,{cols=64,rows=48,mode="light-paths"
  for(let row=0;row<rows;row++){const line=[],heightLine=[],colorLine=[];
   for(let col=0;col<cols;col++){
    const x=(col+.5)*imageData.width/cols,y=(row+.5)*imageData.height/rows,p=sample(imageData,x,y),l=luminance(p.r,p.g,p.b),h=rgbHue(p.r,p.g,p.b),max=Math.max(p.r,p.g,p.b),min=Math.min(p.r,p.g,p.b),sat=max?((max-min)/max):0;
-   let tile=(mode==="light-paths"?l>=cutoff:l<cutoff)?".":"#";
+   let tile=(mode==="light-paths"?l>cutoff:l<=cutoff)?".":"#";
    if(p.a<24)tile="#";
    if(waterColor&&sat>.32&&h>=185&&h<=250)tile="W";
    if(lavaColor&&sat>.38&&h<=42)tile="L";
