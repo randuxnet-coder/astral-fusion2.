@@ -756,3 +756,25 @@ Näin yhden maailman ominaisuusmuutoksen ensitestaus voidaan ajaa vain kyseisen 
 **Nykyinen raja:** nämä ovat toimivia itsenäisiä domain-/etenemismoduuleja ja testirajoja, eivät vielä kolmen maailman täydellisiä renderöinti-, maasto-, fysiikka- tai käyttöliittymäpaketteja. Seuraava vaihe on erottaa myös kunkin maailman kentän luonti ja runtime-adapteri omiin moduuleihinsa ja kytkeä ne yhteisen maailman elinkaarirajapinnan kautta. Nykyisiä Liitutaulun XYZ-maisemia, Helvetin tulivuorimoduulia ja vesijärjestelmää käytetään lähteinä; niitä ei korvata.
 
 Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
+
+## P0-runtime-eriytys: maailmojen omat runtime-adapterit (10.12.2026)
+
+Lisätty maailmojen elinkaari- ja runtime-sopimus:
+
+- `games/astral-chase/seikka-world-runtime-contract01.mjs`
+- `games/astral-chase/seikka-world-runtime-loader01.mjs`
+- `games/astral-chase/seikka-world-runtime-surface01.mjs`
+- `games/astral-chase/seikka-world-runtime-sky01.mjs`
+- `games/astral-chase/seikka-world-runtime-hell01.mjs`
+
+Jokaisella runtime-adapterilla on erilliset `build`, `mount`, `unmount`, `dispose`, `getState` ja `setState` -rajapinnat. Yhteinen host tarjoaa vain maailman liittämisen/irrottamisen; se ei omista maailmakohtaista geometriaa tai sääntöjä. Runtime-loader lataa valitun adapterin dynaamisella importilla.
+
+- **Maanpinta:** vastaanottaa olemassa olevan Astral XYZ-maaston provider-adapterina. Tämä säilyttää nykyisen Liitutaulun maastolähteen; selaimen globaalia maastokoodia ei kopioida tai korvata.
+- **Taivas:** rakentaa oman 3D-kentän olemassa olevasta Seikan art-field-geometriasta ja annetuista XYZ-korkeustiedoista.
+- **Helvetti:** rakentaa oman kentän sekä käyttää nykyistä tulivuori-/laavamoduulia. Muiden maailmojen runtimeja ei tuoda sen mukana.
+
+Lisätty runtime-testisarja `seikka-world-runtime01.test.mjs` ja komento `npm run test:seikka:runtime`; se liitettiin `test:seikka:all`-kokonaisuuteen. Testit kattavat erillisen rakentamisen, host mount/unmount -elinkaaren, maailmakohtaisen tilan validoinnin ja tuntemattoman maailman hylkäyksen. Paketointilistaan lisättiin runtime-moduulit.
+
+**Rajat:** tämä erottaa kentän rakennus-/runtime-adapterit ja elinkaaren, mutta ei vielä kytke niitä aktiiviseen `game.js`-pelisilmukkaan, kameran ohjaukseen, pelaajan siirtoon, UI-portteihin tai tallennuksen käyttöliittymään. Maanpinnan adapteri tarvitsee vielä peliruntimen tarjoaman yhteensopivan XYZ-terrain providerin. Taivaan ja Helvetin kenttärakennus käyttää olemassa olevia Seikka-geometrioita, mutta browser/WebGL- ja Galaxy A16 -testit ovat tekemättä.
+
+CI-ajo käynnistyi uusille committeille; hyväksyntää ei kirjata ennen kuin testit ja koko työnkulku valmistuvat. Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
