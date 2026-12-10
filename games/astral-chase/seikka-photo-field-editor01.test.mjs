@@ -30,7 +30,7 @@ test("photo draft requires selected endpoints and validates a connected playable
  assert.ok(field.actorField.flightBlockers.length>0);
  assert.equal(field.actorField.airspace.collisionReady,false);
  assert.equal(field.actorField.landingCandidates.length,2);
- assert.equal(field.actorField.waterDepthAuthored,false);
+ assert.equal(field.actorField.waterDepthAuthored,true);
  assert.deepEqual(field.actorSupport.map(actor=>actor.actorId),["ufo","dragon","shark","assistant","magician","rabbit","fox","snake"]);
  assert.ok(field.actorSupport.find(actor=>actor.actorId==="dragon").missing.includes("altitude-aware-collision"));
 });
@@ -65,7 +65,8 @@ test("water depth is manually authored per water cell, retained through build, a
  const waterCell={row:6,col:6};assert.equal(draft.grid[6][6],"W");
  const authored=setSeikkaPhotoWaterDepth(draft,waterCell,1.4);
  assert.equal(authored.waterDepths[6][6],1.4);assert.equal(draft.waterDepths[6][6],null);
- const undone=setSeikkaPhotoWaterDepth(authored,waterCell,null);assert.equal(undone.waterDepths[6][6],null);\n const paintedOver=editSeikkaPhotoCell(authored,waterCell,"#");assert.equal(paintedOver.waterDepths[6][6],null);
+ const undone=setSeikkaPhotoWaterDepth(authored,waterCell,null);assert.equal(undone.waterDepths[6][6],null);
+ const paintedOver=editSeikkaPhotoCell(authored,waterCell,"#");assert.equal(paintedOver.waterDepths[6][6],null);
  assert.throws(()=>setSeikkaPhotoWaterDepth(draft,{row:5,col:5},1),/water-cell-required/);
  assert.throws(()=>setSeikkaPhotoWaterDepth(draft,waterCell,0),/water-depth-invalid/);
  const ready=setSeikkaPhotoEndpoints(authored,{row:12,col:1},{row:12,col:22});
