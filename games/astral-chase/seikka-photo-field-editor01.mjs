@@ -61,6 +61,7 @@ export function setSeikkaPhotoEndpoints(draft,start,exit){
  if(!draft||draft.schema!=="astral.seikka.photo-draft.v1")throw new TypeError("seikka-photo-draft-invalid");
  const valid=p=>p&&Number.isInteger(p.row)&&Number.isInteger(p.col)&&p.row>=0&&p.row<draft.rows&&p.col>=0&&p.col<draft.cols;
  if(!valid(start)||!valid(exit))throw new RangeError("seikka-photo-endpoint-invalid");
+ if(draft.grid[start.row]?.[start.col]!=="."||draft.grid[exit.row]?.[exit.col]!==".")throw new RangeError("seikka-photo-endpoint-not-walkable");
  const next={...draft,start:{...start},exit:{...exit}};
  next.routeExists=hasRoute(next.grid,next.start,next.exit);
  return Object.freeze(next);
