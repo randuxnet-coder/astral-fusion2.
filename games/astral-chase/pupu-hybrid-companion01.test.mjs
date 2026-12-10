@@ -27,3 +27,17 @@ test("top-down projection samples the supplied shared 3D height function",()=>{
 });
 
 test("map target produces a normalized real movement direction and stops at arrival",()=>{const d=resolveTargetDirection({x:0,z:0},{x:3,z:4});assert.ok(Math.abs(d.x-.6)<1e-9);assert.ok(Math.abs(d.z-.8)<1e-9);assert.equal(resolveTargetDirection({x:3,z:4},{x:3.2,z:4.1}),null);assert.equal(resolveTargetDirection({x:0,z:0},null),null);});
+
+import {readPupuCompanionPreferences,writePupuCompanionPreferences,PUPU_COMPANION_STORAGE_KEY} from "./pupu-hybrid-companion01.mjs";
+test("companion preferences persist corner, size, minimized and open state",()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+ assert.equal(writePupuCompanionPreferences(storage,{corner:3,width:180,height:210,minimized:true,open:false}),true);
+ assert.equal(data.has(PUPU_COMPANION_STORAGE_KEY),true);
+ assert.deepEqual(readPupuCompanionPreferences(storage),{corner:3,width:180,height:210,minimized:true,open:false});
+});
+test("companion preferences reject malformed storage and clamp dimensions",()=>{
+ const data=new Map([[PUPU_COMPANION_STORAGE_KEY,JSON.stringify({corner:9,width:9999,height:2,minimized:"yes",open:"no"})]]);
+ const prefs=readPupuCompanionPreferences({getItem:k=>data.get(k)});
+ assert.deepEqual(prefs,{corner:0,width:720,height:140,minimized:false,open:true});
+ assert.deepEqual(readPupuCompanionPreferences({getItem:()=>"{bad"}),{corner:0,width:null,height:null,minimized:false,open:true});
+});
