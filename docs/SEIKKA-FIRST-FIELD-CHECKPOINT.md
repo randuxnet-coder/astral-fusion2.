@@ -446,3 +446,10 @@ Korkeuskartan runtime-näytteistys käyttää erillistä seikkaRuntimeHeight-fun
 Apuikkuna voi nyt etsiä alku- ja maalipisteen välille lyhimmän ruutureitin myös seinäruutujen läpi ja ehdottaa vain reitin avaamiseen tarvittavien seinäruutujen muuttamista kuljettaviksi. Vesi- ja laavaruudut pysyvät korjausehdotuksessa esteinä. Ehdotus näytetään ennen muutosta; hyväksyminen tekee koko korjauksen yhtenä peruttavana muutoksena. Ruutukohtainen avausehdotus on edelleen erillinen.
 
 Kentän rakentaminen ja kentän pelitesti ovat nyt erilliset toiminnot: ensin validoidaan XYZ-kenttäluonnos, vasta sen jälkeen käyttäjä käynnistää sen pelimaailmassa erillisellä painikkeella. Muokkaukset mitätöivät aiemman pelitestin hyväksyntätilan, jolloin kenttä on rakennettava uudelleen.
+
+
+## UFO, lohikäärme ja hai mukana kenttäsuunnittelussa — 10.12.2026
+
+Lisätty `seikka-actor-profiles01.mjs`: UFO (3D-ajoneuvolento, leijunta, laskeutuminen ja matkustajat), lohikäärme (lento/liito/maassa liikkuminen) ja hai (uinti, kääntyminen ja pintahyppy) ovat kentän pakolliset toimijaprofiilit. Valokuvakentän rakentaja lisää kaikki kolme profiilia ja palauttaa toimijakohtaisen valmiusarvion. Editorin tarkistusviesti kertoo, mitä kentästä puuttuu kunkin toimijan käyttöön.
+
+Tärkeä rajaus: tämä tekee kenttärakenteesta kolmen liikkumistavan huomioivan, mutta ei väitä lento- tai uintinavigointia valmiiksi. Lohikäärmeen ja UFOn korkeustietoinen törmäystarkistus sekä lentotila/laskeutumisalueet, hain yhtenäinen syvä vesireitti ja rantasiirtymä ovat vielä toteutettavia ja testattavia vaatimuksia. Olemassa olevia Astral-malleja ja animaatiotyötä käytetään lähteinä; ei luoda rinnakkaisia korvaavia malleja.
