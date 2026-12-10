@@ -809,3 +809,14 @@ Moninpeli lisättiin Astralin ROADMAP.md-tiekarttaan vaiheina MP0–MP3. Periaat
 Ensimmäiseen verkkopeliversioon ei kuulu julkinen matchmaking, avoin keskustelu, äänen tallennus, puheentunnistus eikä ääniohjaus. Ei evästepohjaista seurantaa. Yksinpeli säilyy käynnistettävänä ja tallennettavana ilman verkkoyhteyttä.
 
 Moninpeli on tässä vaiheessa suunniteltu ja tiekarttaan kirjattu, ei toteutettu verkkotoiminnoksi. MP1:n aloitusportti on nykyisen yksinpelin runtime-integraatio ja tallennuksen/maailmansiirtymien hyväksyntä. Tuotantoa, päähaaraa, aloitussivua tai julkaisuja ei muutettu.
+
+
+## Moninpelin MP0-sopimus — 10.12.2026
+
+Lisätty versionoitu moninpelin tietosopimus tiedostoon games/astral-chase/seikka-multiplayer-contract01.mjs. Se määrittelee yksityisen huoneen, omistajan ja osallistujien roolit, enintään kahdeksan osallistujaa sekä versionoidut komentoviestit. Mukana on komentojen järjestysnumeron, maailman revision, huoneen, pelaajan, roolin ja duplikaattitunnisteen validointi.
+
+Erillinen testisarja games/astral-chase/seikka-multiplayer-contract01.test.mjs tarkistaa huoneen rakenteen, virheelliset osallistujat, viestikoon, vanhentuneen revision, toistetun komennon, katkenneen yhteyden ja roolien oikeudet. Komento npm run test:seikka:multiplayer lisättiin erilliseksi ja liitettiin test:seikka:all-kokonaisuuteen. Sopimus lisättiin myös Astral Chase -paketointilistaan.
+
+**Tärkeä rajaus:** tämä on MP0:n versionoitu protokolla- ja validointiperusta, ei verkkopalvelin eikä toimiva moninpeli. Tunnistautuminen, kutsulinkit, verkkoyhteys, palvelinpuolen auktoritatiivinen fysiikka, viestien lähetys, reaaliaikainen synkronointi ja yhteyden palautus ovat vielä toteuttamatta. Asiakkaan validointi ei korvaa palvelimen tarkistuksia.
+
+Moninpelin MP1-portti pysyy: ensin nykyisen yksinpelin runtime liitetään pelin käynnistykseen, ja maailmansiirtymät sekä tallennus hyväksytään automaatti-, selain- ja laitetesteissä. Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
