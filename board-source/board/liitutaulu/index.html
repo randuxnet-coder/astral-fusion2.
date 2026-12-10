@@ -20,7 +20,7 @@
    localStorage.removeItem(PREVIEW_BACKUP);
  };
  try{if(localStorage.getItem(PREVIEW_BACKUP)!==null)restorePreviewDraft();}catch(e){console.warn('Seikka: aiemman 3D-luonnoksen palautus epäonnistui',e);}
- if(q.get('seikka')==='1'){
+ if(q.get('seikka')==='1'||q.get('seikkailu01')==='1'){
    try{
      const current=localStorage.getItem(K);
      localStorage.setItem(PREVIEW_BACKUP,current===null?NULL_DRAFT:current);
