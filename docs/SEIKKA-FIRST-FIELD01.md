@@ -84,3 +84,12 @@ Taivas ja Helvetti ovat omia karttojaan, eivät vain saman kentän värinvaihtoj
 Tämän haaran ensimmäinen koodivaihe lisää kentän yhteisen tietosopimuksen, kahden kartan reittiverkot, reittipisteiden ylhäältä-projektion tietorakenteen, hahmojen ohjausvastuun ja siirtymätilat sekä niille automaattitestit. Reittipisteiden projektio ei vielä ole koko 3D-geometrian karttanäkymä. Se ei vielä lisää renderöintiin uusia 3D-malleja, muuta olemassa olevaa apuikkunaa eikä muuta tuotantoa.
 
 Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä tämä kenttäsopimus niiden todellisiin geometria-ID:ihin. Vasta sen jälkeen rakennetaan näkyvä kenttä ja kytketään se yhteiseen 3D-renderöijään.
+
+
+## Liitutaulun geometria-API — lähdekoodista varmennettu
+
+- Liitutaulun nykyinen 3D-työpöytä käyttää yhtä olemassa olevaa WebGL-renderöijää ja yhteistä XYZ-objektivarastoa (`02cz-3d.js`).
+- `Astral3MFEditorD12.addParts(parts)` lisää editoriin muokattavia XYZ-osia ja tallentaa ne saman undo-/redo-historian kautta. Rajapinta hyväksyy neljän XYZ-pisteen pintapaloja.
+- `AstralSkin.polygons(item)` muodostaa `skin.kind = "solid"` -pintojen täytetyn geometrian nykyiselle renderöijälle. Tämä mahdollistaa käytävien, seinien, siltojen ja porttien tekemisen oikeina XYZ-pintoina ilman kuvatiedostoja tai uutta renderöijää.
+- Tämä API on varmennettu lähdekoodista, mutta Seikan kenttäosia ei ole vielä lisätty Liitutauluun. Se on seuraava toteutusvaihe.
+- `board-source/asset-manifest.json` kuuluu edelleen avoimen PR #56:n muutoksiin. Sitä ei muuteta tämän varauksen aikana. Liitutaulun scriptin lataus ja asset-manifest päivitys tehdään vasta, kun kyseinen varaus on vapautettu tai muutoksesta sovitaan saman työjonon kautta.
