@@ -994,7 +994,7 @@ function d16eVerticalCamera(step){
    cameraTravelActive=true;cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);
    r7UfoCamera=true;r7Touches.clear();r7GestureCount=0;canvas.style.touchAction='none';
    cameraStatus();buildGeometry();schedule();return true;
- },enable:cameraEnable,enter:()=>cameraDoor(true),exit:()=>cameraDoor(false),move:cameraMove,vertical:d16eVerticalCamera,
+ },trackTarget:(point)=>{if(!cameraNavEnabled||!cameraTravelActive||!cameraLib()?.valid?.(point))return false;cameraFocus=point.slice();cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);cameraStatus();schedule();return true;},enable:cameraEnable,enter:()=>cameraDoor(true),exit:()=>cameraDoor(false),move:cameraMove,vertical:d16eVerticalCamera,
    reset:()=>{cameraResetState();yaw=-.12;pitch=-.16;zoom=1;buildGeometry();schedule();},
    status:()=>({navigation:cameraNavEnabled,travel:cameraTravelActive,eye:cameraEye(),focus:cameraFocus.slice(),distance:cameraDistance,
       tent:cameraTent()?cameraLib().status(cameraTent(),cameraEye()):'none'})});
