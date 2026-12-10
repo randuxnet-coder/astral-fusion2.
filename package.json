@@ -15,10 +15,11 @@
     "test:seikka:sky": "node --test games/astral-chase/seikka-world-sky01.test.mjs",
     "test:seikka:hell": "node --test games/astral-chase/seikka-world-hell01.test.mjs",
     "test:seikka:contract": "node --test games/astral-chase/seikka-world-contract01.test.mjs",
-    "test:seikka:all": "npm run test:seikka:surface && npm run test:seikka:sky && npm run test:seikka:hell && npm run test:seikka:contract && node --test games/astral-chase/seikka-world-modules01.test.mjs games/astral-chase/seikka-world-state01.test.mjs && npm run test:seikka:runtime && npm run test:seikka:session && npm run test:seikka:multiplayer",
+    "test:seikka:all": "npm run test:seikka:surface && npm run test:seikka:sky && npm run test:seikka:hell && npm run test:seikka:contract && node --test games/astral-chase/seikka-world-modules01.test.mjs games/astral-chase/seikka-world-state01.test.mjs && npm run test:seikka:runtime && npm run test:seikka:session && npm run test:seikka:game-session && npm run test:seikka:multiplayer",
     "test:seikka:runtime": "node --test games/astral-chase/seikka-world-runtime01.test.mjs",
     "test:seikka:session": "node --test games/astral-chase/seikka-world-session01.test.mjs",
-    "test:seikka:multiplayer": "node --test games/astral-chase/seikka-multiplayer-contract01.test.mjs"
+    "test:seikka:multiplayer": "node --test games/astral-chase/seikka-multiplayer-contract01.test.mjs",
+    "test:seikka:game-session": "node --test games/astral-chase/seikka-world-game-session01.test.mjs"
   },
   "engines": {
     "node": "24.x"
