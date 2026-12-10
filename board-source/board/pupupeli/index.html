@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b35">
+<title>Astral · Pupupeli</title>
+<style id="pupu-critical-style">
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#142832;color:#f5f2e9;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#142832;overscroll-behavior:none}body{position:fixed;inset:0}button{font:inherit;-webkit-tap-highlight-color:transparent;user-select:none}#game,.stage{position:fixed;inset:0;width:100vw;height:100%;height:100dvh;overflow:hidden}#pupu-world{display:block;width:100%;height:100%;touch-action:none;outline:0}.hud{position:absolute;top:calc(var(--safe-top) + 10px);left:12px;right:12px;display:flex;align-items:flex-start;gap:8px;pointer-events:none}.counter,.hud p{margin:0;padding:7px 10px;border:1px solid #ffffff24;border-radius:999px;background:#10232d55;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);color:#fff;font-size:12px;text-shadow:0 1px 3px #0009}.counter{display:flex;gap:7px;align-items:center;font-weight:800}.counter span:first-child{font-size:15px}.hud p{font-size:11px;opacity:.72}.touch-controls{position:absolute;left:14px;right:14px;bottom:calc(var(--safe-bottom) + 16px);display:flex;justify-content:space-between;align-items:end;pointer-events:none}.move-stick[hidden]{display:none}.move-stick{position:relative;width:104px;height:104px;border:1px solid #ffffff55;border-radius:50%;background:#10232d48;backdrop-filter:blur(4px);touch-action:none;pointer-events:auto;display:grid;place-items:center;opacity:.78}.stick-ring{position:absolute;inset:23%;border:1px solid #ffffff35;border-radius:50%}.stick-knob{position:absolute;width:42px;height:42px;border-radius:50%;background:#d8e6d788;border:1px solid #ffffff88;box-shadow:0 2px 8px #0005;pointer-events:none}.move-mode-toggle{position:absolute;left:14px;bottom:calc(var(--safe-bottom) + 128px);border:1px solid #ffffff38;border-radius:999px;padding:7px 9px;background:#10232d45;color:#fff;font-size:10px;opacity:.72;backdrop-filter:blur(3px)}.jump{width:58px;height:58px;border-radius:50%;font-size:24px;font-weight:800;pointer-events:auto}.restart{position:absolute;right:14px;top:calc(var(--safe-top) + 58px);width:34px;height:34px;border-radius:50%;font-size:21px;opacity:.42}@media(hover:hover){.move-controls button:hover,.jump:hover,.restart:hover{opacity:.85}}@media(max-width:420px){.move-stick{width:88px;height:88px}.stick-knob{width:36px;height:36px}.jump{width:52px;height:52px}}.camera-controls{position:absolute;top:calc(var(--safe-top) + 56px);left:12px;display:flex;gap:6px;pointer-events:auto}.camera-controls button{border:1px solid #ffffff38;border-radius:999px;padding:8px 11px;background:#10232d45;color:#fff;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font-size:11px;opacity:.72;text-shadow:0 1px 3px #0009}.camera-controls button[aria-pressed="true"]{background:#315c6b88;opacity:.95}@media(max-width:420px){.camera-controls button{padding:7px 9px;font-size:10px}}
+.speed-controls{position:absolute;right:14px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.speed-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.speed-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.speed-controls span{font-size:8px;white-space:nowrap}@media(max-height:500px){.speed-controls{height:142px}.speed-controls input{height:82px}}
+.size-controls{position:absolute;right:64px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.size-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.size-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.size-controls span{font-size:8px;white-space:nowrap}.move-mode-toggle{bottom:calc(var(--safe-bottom) + 126px)}@media(max-height:500px){.size-controls{height:142px;bottom:calc(var(--safe-bottom) + 90px)}.size-controls input{height:82px}}
+
+</style><link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<main id="game" aria-label="Pupupeli">
+  <section class="stage" aria-label="Pupun pelimaailma">
+    <canvas id="pupu-world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas>
+    <div class="hud" aria-live="polite">
+      <div class="counter"><span aria-hidden="true">🥕</span><span id="carrot-count">0 / 3</span></div>
+      <p id="game-status" role="status">Kerää kolme porkkanaa!</p>
+    </div>
+    <div class="touch-controls" aria-label="Kosketusohjaimet">
+      <div id="move-stick" class="move-stick" role="application" aria-label="360 asteen ohjaussauva"><span class="stick-ring"></span><span id="stick-knob" class="stick-knob"></span></div>
+      <button data-control="jump" class="jump" aria-label="Hyppää">↑</button>
+    </div>
+    <div class="size-controls" aria-label="Pupun koko"><label for="size-slider">KOKO</label><input id="size-slider" type="range" min="50" max="150" step="1" value="100" orient="vertical" aria-label="Säädä pupun kokoa"><span id="size-value">100 %</span></div>
+    <button id="move-mode-toggle" class="move-mode-toggle">Ohjaus: sauva</button>
+    <div class="speed-controls" aria-label="Pupun nopeus"><label for="speed-slider">NOPEUS</label><input id="speed-slider" type="range" min="0" max="100" step="1" value="48" orient="vertical" aria-label="Säädä pupun nopeutta"><span id="speed-value">Normaali</span></div>
+    <div class="camera-controls" role="group" aria-label="Kameratilat"><button type="button" data-camera-mode="free">Vapaa</button><button type="button" data-camera-mode="follow" aria-pressed="true">Seuraa</button><button type="button" data-camera-mode="eyes">Pupun silmät</button><button id="center-rabbit" type="button">Keskitä</button></div>
+    <button id="restart-game" class="restart" aria-label="Aloita peli alusta" title="Aloita alusta">↻</button>
+  </section>
+</main>
+<script>
+window.astralPupuModuleError=function(file){
+ const e=document.getElementById('game-status');
+ if(e)e.textContent='Pupun moduulin lataus epäonnistui: '+file+'. Päivitä sivu tai tarkista verkkoyhteys.';
+};
+</script>
+<script defer src="/liitutaulu/pupu-skeleton01.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skeleton01.js')"></script>
+<script defer src="/liitutaulu/pupu-rig02.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-rig02.js')"></script>
+<script defer src="/liitutaulu/pupu-body03.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-body03.js')"></script>
+<script defer src="/liitutaulu/pupu-animation01.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-animation01.js')"></script>
+<script defer src="/liitutaulu/pupu-animation22.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-animation22.js')"></script>
+<script defer src="/liitutaulu/pupu-underground23.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-underground23.js')"></script>
+<script defer src="/liitutaulu/pupu-material04.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-material04.js')"></script>
+<script defer src="/liitutaulu/pupu-skin05.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skin05.js')"></script>
+<script defer src="/liitutaulu/pupu-skin06.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-skin06.js')"></script>
+<script defer src="/liitutaulu/pupu-texture07.js" onerror="window.astralPupuModuleError&&window.astralPupuModuleError('pupu-texture07.js')"></script>
+<script defer src="./game.js" onerror="document.getElementById('game-status').textContent='Pelin ohjelmatiedoston lataus epäonnistui. Päivitä sivu.'"></script>
+</body>
+</html>
