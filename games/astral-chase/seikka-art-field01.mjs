@@ -29,8 +29,8 @@ const configs={
    {center:[320,160],radius:78,halfWidth:17,openings:[-Math.PI/2,0,Math.PI/2,Math.PI,-2.37]},
    {center:[100,310],radius:48,halfWidth:14,openings:[-Math.PI/2,Math.PI/2,0]},
    {center:[560,280],radius:48,halfWidth:13,openings:[-Math.PI/2,Math.PI,Math.PI/2,-1.78,1.78]},
-   {center:[400,350],radius:45,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2,-2.4]},
-   {center:[245,390],radius:28,halfWidth:10,openings:[-Math.PI/2,Math.PI/2,Math.PI]}
+   {center:[400,350],radius:45,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2,-2.4,-1.95]},
+   {center:[245,390],radius:28,halfWidth:10,openings:[-Math.PI/2,Math.PI/2,Math.PI,.3]}
   ],
   plazas:[{center:[320,160],radius:58},{center:[100,310],radius:19},{center:[560,280],radius:20},{center:[400,350],radius:18}]
  },
