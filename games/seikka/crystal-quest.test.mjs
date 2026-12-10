@@ -36,12 +36,20 @@ test("install adds the field geometry once and exposes a fresh quest state",()=>
 });
 
 test("pickup removes only its four crystal faces through the existing editor delete action",()=>{
- const names=Array.from({length:4},(_,i)=>"Seikka · Sininen kristalli · särmä "+(i+1));
+ const names=["Käyttäjän oma luonnos",...Array.from({length:4},(_,i)=>"Seikka · Sininen kristalli · särmä "+(i+1))];
  let selected=-1;
  const skinEditor={objects:()=>names.slice(),select:index=>{selected=index;}};
  const deleteButton={textContent:"Poista valittu",click(){names.splice(selected,1);selected=-1;}};
  const windowRef={AstralSkinEditor:skinEditor};
  const documentRef={querySelectorAll:()=>[deleteButton]};
  assert.equal(removeSeikkaCrystalParts({},"azure",{windowRef,documentRef}),true);
- assert.equal(names.length,0);
+ assert.deepEqual(names,["Käyttäjän oma luonnos"]);
+});
+
+test("failed pickup removal does not falsely count a crystal as collected",()=>{
+ const quest=createSeikkaCrystalQuest({home,crystals,removeParts:()=>false});
+ const target=home.map((v,i)=>v+crystals[0].offset[i]);
+ const state=quest.step(target);
+ assert.equal(state.collected,0);
+ assert.ok(state.remaining.includes("azure"));
 });
