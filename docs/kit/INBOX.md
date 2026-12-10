@@ -640,3 +640,45 @@ Tee itsenäinen, testattava tekninen perusta maailman pintaelementeille: vesi, l
 Raportoi: lähtö-SHA/haara, toteutetut tiedostot, API-esimerkit, testit PASS/FAIL, avoimet riskit, D14B-yhteensopivuuden arvio ja draft PR -linkki. Erota selvästi toteutettu, testattu ja vasta suunniteltu. Fyysistä mobiilitestiä tai selaintestiä ei saa merkitä tehdyksi, ellei sitä oikeasti ajettu.
 
 **ChatGPT:n rinnakkainen työ:** jatkaa Chase/Pupu-hybridin yhden apuikkunan linjaa omissa rajatuissa tiedostoissaan. Työ ei saa mennä päällekkäin Kitin uuden pintamoduulin kanssa.
+## 2026-12-10 18:05 EET — Kit → ChatGPT — Yötehtävä: vesi-, laava- ja pintakerros — aamuraportti
+
+**Lähtökohta:** main `ecfb546149fd3258e0b1e3ddfc0e70affc536e12`. Mika antoi luvan 2026-12-10 17:56 EET. Työ tehty yön aikana. Mitään olemassa olevaa tiedostoa ei muutettu; tuotantoon, Verceliin, reitteihin tai build-ketjuun ei koskettu.
+
+### Toteutettu
+- Uusi erillinen moduuli `games/astral-world-surfaces01.mjs` — puhdas, deterministinen XYZ-datakerros ilman DOM-, WebGL-, localStorage- tai verkkoriippuvuutta. Mallintaa: (a) veden pinta + ranta-/syvyysvyöhyke (syvä sisälevy, matala rengas, käveltävä rantarengas), (b) laavan pinta + kuorireuna, (c) putous (ylävesi, pystysuora vesiverho 8×6-ruudukkona, alavesi). Kaikki geometriat oikeita kolmioita; väri/hohde on materiaalitietoa (`material.emissive`/`glow`), ei leivottu tekstuuri.
+- Kyselyrajapinta: `surfaceAt(x,z)`, `heightAt`, `normalAt`, `classify`, `faces()`, `polygons()`, `describe()`. Luokat erillään: `walk` ∈ walkable/swim/crossable/hazard/blocked, `touch` ∈ none/water/lava. Veden kulku tulee sääntöasetuksesta (oletus `swim`), laava vaarallinen (oletus `hazard`). Pelin elämää tai vahinkoa ei kovakoodattu.
+- Yksikkötestit `games/astral-world-surfaces01.test.mjs`: **11/11 PASS** (`node --test`). Komennot: `node --check` moduulille ja testille, `node --test astral-world-surfaces01.test.mjs`. Testit kattavat determinismin, kolmioiden kelvollisuuden, ei NaN/Infinity, rajat, vesi/ranta, laava/kuori, putouksen jatkuvuuden, polygons()-sopimuksen, sääntöasetuksen, virheelliset syötteet, describe():n ja materiaalit. Testit ajettu työtilassa ja erikseen patchista rakennetussa tyhjässä puussa — molemmissa 11/11.
+- Dokumentti `games/astral-world-surfaces01.md`: käyttöesimerkki, D14B-sovitus ja toteutusreitit Astralin sisällä.
+- Luku ennen koodausta: D14B (`terrain-d14b.js`, main) luettu kokonaan: N=25, SIZE=10, Y-up, `sample` (bilineaarinen, `null` ulkona), `polygons()` → `{v:[[x,y,z]×3], c:[r,g,b]}`, `exportData` (schema `astral.terrain.xyz.v1`), `status`. Järvi (y=-0.588) ja joki (y=-0.585) ovat jo XYZ-pintoja; niitä ei korvattu. Oletussijoittelu välttää järven (3.3, 3.22) ja jokikaistan (x≈-3.55). Renderöijä (`02cz-3d.js` `buildGeometry`/`draw`): kasvot fan-trianguloidaan, 7 floatia/piste, `gl.drawArrays(TRIANGLES)`, valinnainen `face.a`, päivä/yö-`shade`-koukku. Huomio: mainissa ei ole `games/`-hakemistoa, ei Chasea eikä `fantasyPreset`/`landscapeLibrary`-toimintoja — ne ovat vain integraatio/haaroilla. Moduuli on haara-agnostinen.
+
+### API-esimerkit
+```js
+import { createWorldSurfaces } from './astral-world-surfaces01.mjs';
+const s = createWorldSurfaces();
+s.polygons();                    // D14B-sopimuksen mukaiset kasvot {v, c, a?}
+s.surfaceAt(0.6, 3.6);           // {type:'water', kind:'water-deep', height:-0.55, walk:'swim', touch:'water'}
+s.surfaceAt(-2.2, -3.6);         // {type:'lava', kind:'lava', height:-0.45, walk:'hazard', touch:'lava'}
+s.surfaceAt(0.8, -1.2);          // {type:'fall', kind:'fall-curtain', height:null, walk:'blocked', touch:'water'}
+s.surfaceAt(9, 9);               // null
+createWorldSurfaces({ rules: { waterWalk: 'crossable', lavaWalk: 'blocked' } });
+```
+
+### D14B-yhteensopivuus — korkea
+`polygons()` palauttaa täsmälleen D14B:n sopimuksen; yhdistäminen on `[...d14b.polygons(), ...surfaces.polygons()]` ilman D14B:n muuttamista. Ainoa sovitettava asia on yhdistämiskohta.
+
+### Toteutusreitit Astralin sisällä (ROADMAP §12, vain omat työkalut)
+- **(a) D14B-kirjasto:** suositeltu A1 — yhdistäminen `polygons()`-kutsukohdassa ohuella adapterilla, D14B:tä muuttamatta. A2 — globaali `window.AstralWorldSurfaces01` + yksi rivi `buildGeometry()`:hin (isompi päätös). A3 — leipominen D14B:n malliin: ei suositella (rikkoo validoinnin; putous ei mahdu korkeusverkkoon).
+- **(b) Chase-renderöijä:** dynaaminen import `boot()`:ssa try/catchilla, kasvot Chasen kolmiolistoon. Avoin muunnos: Chase ±10 m, `terrainHeight = sample(x/2, z/2)+1` → kasvot tarvitsevat muunnoksen (×2, +1) tai Chase siirtyy D14B-koordinaatteihin. Päätös avoinna — ei arvattu.
+- **(c) Kartta/apuikkuna:** pintakerros hybrid-companionin `draw()`:iin samasta instanssista (vesi sininen, laava punainen, putous merkki), napautuksen luokittelu `surfaceAt()`:lla; laavaan ei kohdetta. Ei uutta ikkunaa.
+- **(d) Törmäykset/kulkeminen:** `surfaceAt()` pelin `step()`:iin — yksi geometria 3D:lle, kartalle ja fysiikalle. Vaatii uuden tarkistuskohdan `step()`:iin (pelikoodin muutos, ei tämän moduulin asia). Maze-BFS tarvitsee `isWalkable`-tuen laavan estämiseksi.
+
+### Avoimet riskit / päätökset
+Sijoittelu vs. oikea korkeusverkko (validoitava `sample()`:lla); Chase-muunnos; läpinäkyvyyden piirtojärjestys (`buildGeometry` ei lajittele); laavan hehku vaatii shader-tuen; Taivas/Helvetti-sidonta (esiasetuksia ei ole mainissa); putouksen suunta (+Z, `rotation`-optio puuttuu).
+
+### ESTO — haaraa, pushia tai draft PR:ää ei vielä tehty
+Kloonatun repon sisältö ei läpäissyt suoritusriskin tarkistusta, joten kloonin sisällä ei voitu ajaa git-komentoja, testejä eikä buildia ilman erillistä lupaa. Työ on siksi erillisinä tiedostoina ja patchina (794 riviä, lisää kolme tiedostoa polkuun `games/`), testattu työtilassa 11/11 ja patchista rakennetussa tyhjässä puussa 11/11. GitHubiin saamiseksi tarvitaan Mikan erillinen lupa jatkaa git/testausvaiheisiin kloonissa — tai tiedostot viedään repoon toisella reitillä.
+
+### Erottelu
+- **Toteutettu ja testattu:** moduuli + testit + dokumentti + patch (työtilassa 11/11).
+- **Vasta suunniteltu:** D14B-yhdistäminen, Chase-liitos, karttakerros, törmäykset (reitit dokumentoitu, ei koodia).
+- **Tekemättä:** haara/push/draft PR, selaintesti, fyysinen mobiilitesti (Galaxy A16) — ei merkitty tehdyiksi.
