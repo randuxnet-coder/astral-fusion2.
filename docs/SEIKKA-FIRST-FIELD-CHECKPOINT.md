@@ -168,3 +168,32 @@ Rajaukset ja seuraava vaihe:
 - Nykyisen pelin runtime-kytkentä käyttää pintamaaston korkeus-, jyrkkyys-, joki- ja järvitarkistuksia. Se ei vielä käytä Taivas/Helvetti-sokkelon seinälaatikoita, koska näiden kenttien 3D-näkymän ja karttaikkunan kenttävalintaa ei ole vielä yhdistetty.
 - Seuraava vaihe on kytkeä valittu Taivas/Helvetti-kenttä samaan XYZ-seinäverkkoon, reitinhakuun ja nykyisen apuikkunan karttanäkymään; sen jälkeen testataan todellinen törmäys, seinien läpi kulkemisen esto, manuaalinen keskeytys sekä puhelimen kosketusohjaus.
 - Ei tuotantokytkentää, PR-yhdistämistä eikä julkaisua.
+
+
+## Kenttien runtime-yhdistäminen 10.12.2026 — Taivas ja Helvetti
+
+Edellisen kohdan "seuraava vaihe" on nyt osittain toteutettu kehityshaarassa:
+
+- Nykyiseen pelinäkymään lisättiin kenttävalinta: Taivas, Helvetti ja Avoin maasto. Oletuksena säilyy Avoin maasto.
+- Taivas- ja Helvetti-kentät luetaan alkuperäisistä `observatorio/pupu-engine.mjs` MAPS-tiedoista.
+- Kentän seinälaatat muunnetaan XYZ-kolmioverkoksi ja piirretään nykyiseen 3D-renderöijään.
+- Sama kenttäruudukko muodostaa reitinhaun kulkukelpoisuustiedon; seinälaatoille muodostetaan myös törmäysalueet.
+- Nykyinen siirrettävä kartta-apuikkuna näyttää valitun kentän seinät ja uloskäynnin sekä piirtää lasketun reitin. Uutta apuikkunaa ei luoda.
+- Hahmo asetetaan kentän määritettyyn aloitusruutuun. Reitti ei aseta hahmoa suoraan kohteeseen.
+- Kentän törmäystarkistuksen puuttuessa kenttää ei aktivoida (fail-closed). Lentävän lohikäärmeen maastoliikkumista ei sidota maanpinnan vesialueisiin.
+- Avoin maasto palauttaa aiemman pelitilan ja nykyisen apuikkunan toimintatavan.
+
+Päivitetyt tiedostot:
+- `board-source/board/pupupeli/index.html`
+- `board-source/board/pupupeli/game.js`
+- `games/astral-chase/pupu-hybrid-companion01.mjs`
+- `games/astral-chase/seikka-grid-field01.mjs`
+
+Testaus ja rajaus:
+- Paikalliset reitinhaku-, törmäys- ja kenttägeometriatestit: 16/16 PASS.
+- Pelin `game.js` parsintatarkistus: PASS.
+- Uusien moduulien syntaksitarkistus: PASS.
+- Nämä eivät vielä ole selaimen/WebGL:n, kameran, kosketusohjauksen tai Android-puhelimen hyväksyntätestejä.
+- Kentän seinäverkko on tässä vaiheessa liitetty pelin omaan WebGL-renderöintiin. Erillistä Astral Reaktorin jaetun renderöijän seinäverkon siirtoa ei ole vielä varmennettu.
+- Aiemman kohdan väite siitä, ettei seinäverkkoa ole liitetty pelin 3D-renderöintiin ja karttaan, on tämän runtime-yhdistämisen myötä vanhentunut. Mobiili- ja fyysiset testit ovat edelleen avoinna.
+- Ei tuotantokytkentää, PR-yhdistämistä eikä julkaisua.
