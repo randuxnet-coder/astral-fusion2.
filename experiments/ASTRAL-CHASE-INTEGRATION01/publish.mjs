@@ -18,12 +18,94 @@ const eagerStart="let seikkaGridFields={},seikkaWallMeshes={},seikkaFloorMeshes=
 const eagerEnd="}}}}catch(_){seikkaGridFields={};seikkaWallMeshes={};seikkaFloorMeshes={};seikkaLandmarkMeshes={};seikkaEnvironmentMeshes={};activeSeikkaWallMesh=null;activeSeikkaFloorMesh=null;activeSeikkaLandmarkMeshes=[];activeSeikkaEnvironmentMeshes=null;}const carrots=";
 const eagerAt=seikkaGame.indexOf(eagerStart),eagerEndAt=seikkaGame.indexOf(eagerEnd,eagerAt);
 assert.ok(eagerAt>=0&&eagerEndAt>eagerAt,'Seikka eager-world build anchor changed; refusing unsafe patch');
-const lazyBuild="let seikkaGridFields={},seikkaWallMeshes={},seikkaFloorMeshes={},seikkaLandmarkMeshes={},seikkaEnvironmentMeshes={},seikkaVolcanoFields={},activeSeikkaVolcano=null,activeSeikkaWallMesh=null,activeSeikkaFloorMesh=null,activeSeikkaLandmarkMeshes=[],activeSeikkaEnvironmentMeshes=null;const seikkaWorldRuntimeCache=new Map();let activeSeikkaRuntime=null,activeSeikkaRuntimeId=null;const seikkaRuntimeHost={mountWorld(worldId,assets){if(worldId==='surface'&&!assets?.region)throw new Error('Maanpinnan XYZ-alue puuttuu.');if(worldId!=='surface'&&!assets?.field)throw new Error('Maailman kenttä puuttuu.');activeSeikkaRuntimeId=worldId;},unmountWorld(worldId){if(activeSeikkaRuntimeId===worldId)activeSeikkaRuntimeId=null;}};async function ensureSeikkaGridScene(scene){if(seikkaWorldRuntimeCache.has(scene))return seikkaWorldRuntimeCache.get(scene);if(!['open','heaven','hell'].includes(scene))throw new Error('Tuntematon Seikka-maailma.');const {createSeikkaWorldRuntime}=await import('/games/astral-chase/seikka-world-runtime-loader01.mjs');const runtimeId=scene==='open'?'surface':scene==='heaven'?'sky':'hell';const volcano={x:8.45,z:1.45,baseRadius:1.65,height:2.25,craterRadius:.52,craterDepth:.36};const lavaPath=[{x:8.35,z:1.45},{x:7.95,z:1.85},{x:7.45,z:2.25},{x:6.95,z:2.55}];const dependencies=runtimeId==='surface'?{terrainAdapter:{buildRegion:()=>({schema:'astral.seikka.surface-terrain.v1',heightAt:terrainHeight,mesh:terrainMesh.source,bounds:{minX:-12,maxX:12,minZ:-12,maxZ:12}})}}:runtimeId==='sky'?{terrainHeight,waterZones:seikkaWaterZones,islands:[],stairs:[]}:{terrainHeight,volcano,lavaPath,eruption:{seed:20261210,warningMs:5200,pressureMs:2800,blastMs:1900,flowMs:12000,coolMs:16000,projectileCount:14,blastRadius:3.2,flowWidth:.82,flowDepth:.48}};const runtime=await createSeikkaWorldRuntime(runtimeId,dependencies);const assets=runtime.build();if(runtimeId!=='surface'){const field=assets.field;if(!field)throw new Error('Maailman kenttägeometria puuttuu.');const toMesh=part=>mesh({v:part.vertices,i:part.indices});seikkaGridFields[scene]=field;seikkaWallMeshes[scene]=toMesh(field.wallMesh);seikkaFloorMeshes[scene]=toMesh(field.floorMesh);seikkaLandmarkMeshes[scene]=(field.landmarkMeshes||[]).map(toMesh);const env=field.environmentMeshes||{};seikkaEnvironmentMeshes[scene]={water:(env.water||[]).map(part=>toMesh(part.mesh)),lava:(env.lava||[]).map(part=>toMesh(part.mesh)),islands:(env.islands||[]).map(part=>toMesh(part.mesh)),stairs:(env.stairs||[]).map(part=>toMesh(part.mesh))};if(scene==='hell'&&assets.volcano&&assets.eruption){const v=assets.volcano,e=assets.eruption;seikkaVolcanoFields[scene]={volcano:{cone:toMesh(v.meshes.cone),rim:toMesh(v.meshes.craterRim),interior:toMesh(v.meshes.craterInterior)},flow:e.flow?{surface:toMesh(e.flow.surface),crust:toMesh(e.flow.crust)}:null,event:e,module:await import('/games/astral-chase/seikka-volcano01.mjs')};}}seikkaWorldRuntimeCache.set(scene,runtime);return runtime;}const carrots="
+const lazyBuild="let seikkaGridFields={},seikkaWallMeshes={},seikkaFloorMeshes={},seikkaLandmarkMeshes={},seikkaEnvironmentMeshes={},seikkaVolcanoFields={},activeSeikkaVolcano=null,activeSeikkaWallMesh=null,activeSeikkaFloorMesh=null,activeSeikkaLandmarkMeshes=[],activeSeikkaEnvironmentMeshes=null;const seikkaWorldRuntimeCache=new Map();let activeSeikkaRuntime=null,activeSeikkaRuntimeId=null,seikkaWorldMountHandler=null;const seikkaRuntimeHost={mountWorld(worldId,assets){if(worldId==='surface'&&!assets?.region)throw new Error('Maanpinnan XYZ-alue puuttuu.');if(worldId!=='surface'&&!assets?.field)throw new Error('Maailman kenttä puuttuu.');activeSeikkaRuntimeId=worldId;if(seikkaWorldMountHandler)seikkaWorldMountHandler(worldId,assets);},unmountWorld(worldId){if(activeSeikkaRuntimeId===worldId)activeSeikkaRuntimeId=null;}};async function ensureSeikkaGridScene(scene){if(seikkaWorldRuntimeCache.has(scene))return seikkaWorldRuntimeCache.get(scene);if(!['open','heaven','hell'].includes(scene))throw new Error('Tuntematon Seikka-maailma.');const {createSeikkaWorldRuntime}=await import('/games/astral-chase/seikka-world-runtime-loader01.mjs');const runtimeId=scene==='open'?'surface':scene==='heaven'?'sky':'hell';const volcano={x:8.45,z:1.45,baseRadius:1.65,height:2.25,craterRadius:.52,craterDepth:.36};const lavaPath=[{x:8.35,z:1.45},{x:7.95,z:1.85},{x:7.45,z:2.25},{x:6.95,z:2.55}];const dependencies=runtimeId==='surface'?{terrainAdapter:{buildRegion:()=>({schema:'astral.seikka.surface-terrain.v1',heightAt:terrainHeight,mesh:terrainMesh.source,bounds:{minX:-12,maxX:12,minZ:-12,maxZ:12}})}}:runtimeId==='sky'?{terrainHeight,waterZones:seikkaWaterZones,islands:[],stairs:[]}:{terrainHeight,volcano,lavaPath,eruption:{seed:20261210,warningMs:5200,pressureMs:2800,blastMs:1900,flowMs:12000,coolMs:16000,projectileCount:14,blastRadius:3.2,flowWidth:.82,flowDepth:.48}};const runtime=await createSeikkaWorldRuntime(runtimeId,dependencies);const assets=runtime.build();if(runtimeId!=='surface'){const field=assets.field;if(!field)throw new Error('Maailman kenttägeometria puuttuu.');const toMesh=part=>mesh({v:part.vertices,i:part.indices});seikkaGridFields[scene]=field;seikkaWallMeshes[scene]=toMesh(field.wallMesh);seikkaFloorMeshes[scene]=toMesh(field.floorMesh);seikkaLandmarkMeshes[scene]=(field.landmarkMeshes||[]).map(toMesh);const env=field.environmentMeshes||{};seikkaEnvironmentMeshes[scene]={water:(env.water||[]).map(part=>toMesh(part.mesh)),lava:(env.lava||[]).map(part=>toMesh(part.mesh)),islands:(env.islands||[]).map(part=>toMesh(part.mesh)),stairs:(env.stairs||[]).map(part=>toMesh(part.mesh))};if(scene==='hell'&&assets.volcano&&assets.eruption){const v=assets.volcano,e=assets.eruption;seikkaVolcanoFields[scene]={volcano:{cone:toMesh(v.meshes.cone),rim:toMesh(v.meshes.craterRim),interior:toMesh(v.meshes.craterInterior)},flow:e.flow?{surface:toMesh(e.flow.surface),crust:toMesh(e.flow.crust)}:null,event:e,module:await import('/games/astral-chase/seikka-volcano01.mjs')};}}seikkaWorldRuntimeCache.set(scene,runtime);return runtime;}const carrots="
 seikkaGame=seikkaGame.slice(0,eagerAt)+lazyBuild+seikkaGame.slice(eagerEndAt+eagerEnd.length);
 assert.ok(seikkaGame.includes("function selectSeikkaField(scene)"),'Seikka field selector anchor missing');
 seikkaGame=seikkaGame.replace("function selectSeikkaField(scene)","async function selectSeikkaField(scene)");
 seikkaGame=seikkaGame.replace("if(!field||field.schema!==\"astral.seikka.photo-field.v1\"||!field.terrainField||!field.start||!field.exit||!field.route?.length)throw new Error(\"Kenttäluonnos ei ole pelikelpoinen.\");","if(!field||field.schema!==\"astral.seikka.photo-field.v1\"||!field.terrainField||!field.start||!field.exit||!field.route?.length)throw new Error(\"Kenttäluonnos ei ole pelikelpoinen.\");if(activeSeikkaRuntime){activeSeikkaRuntime.unmount();activeSeikkaRuntime=null;}");
-seikkaGame=seikkaGame.replace("fieldButtons.forEach(button=>button.addEventListener('click',()=>selectSeikkaField(button.dataset.seikkaField)));","fieldButtons.forEach(button=>button.addEventListener('click',()=>selectSeikkaField(button.dataset.seikkaField)));ensureSeikkaGridScene('open').then(runtime=>{if(!activeSeikkaRuntime){runtime.mount(seikkaRuntimeHost);activeSeikkaRuntime=runtime;}}).catch(error=>say('Maanpinnan 3D-alueen lataus epäonnistui: '+(error?.message||'tuntematon virhe')));");
+seikkaGame=seikkaGame.replace("
+function mountSeikkaSessionWorld(worldId,assets){
+ const scene=worldId==='surface'?'open':worldId==='sky'?'heaven':'hell';
+ photoFieldMeshes=null;activeSeikkaVolcano=null;
+ if(worldId==='surface'){
+  activeSeikkaField=null;activeSeikkaWallMesh=null;activeSeikkaFloorMesh=null;activeSeikkaLandmarkMeshes=[];activeSeikkaEnvironmentMeshes=null;
+  st.x=openWorldPosition.x;st.z=openWorldPosition.z;
+ }else{
+  const field=assets?.field;if(!field)throw new Error('Maailman kenttä puuttuu.');
+  const toMesh=part=>mesh({v:part.vertices,i:part.indices});
+  seikkaGridFields[scene]=field;activeSeikkaField=field;
+  activeSeikkaWallMesh=toMesh(field.wallMesh);activeSeikkaFloorMesh=toMesh(field.floorMesh);
+  activeSeikkaLandmarkMeshes=(field.landmarkMeshes||[]).map(toMesh);
+  const env=field.environmentMeshes||{};
+  activeSeikkaEnvironmentMeshes={water:(env.water||[]).map(part=>toMesh(part.mesh)),lava:(env.lava||[]).map(part=>toMesh(part.mesh)),islands:(env.islands||[]).map(part=>toMesh(part.mesh)),stairs:(env.stairs||[]).map(part=>toMesh(part.mesh))};
+  if(worldId==='hell'&&assets.volcano&&assets.eruption){
+   const v=assets.volcano,e=assets.eruption;
+   activeSeikkaVolcano={volcano:{cone:toMesh(v.meshes.cone),rim:toMesh(v.meshes.craterRim),interior:toMesh(v.meshes.craterInterior)},flow:e.flow?{surface:toMesh(e.flow.surface),crust:toMesh(e.flow.crust)}:null,event:e,module:seikkaVolcanoModule};
+  }
+  const spawn=seikkaGridModule?.seikkaGridCellToWorld?.(field,field.start);
+  if(!spawn)throw new Error('Maailman aloituspaikka puuttuu.');
+  st.x=spawn.x;st.z=spawn.z;
+ }
+ stopCompanionMovement();st.y=0;st.vy=0;st.velocityX=0;st.velocityZ=0;st.moveInput={x:0,z:0};st.autoDirection={x:0,z:0};st.underground=false;st.burrow=null;st.flying=false;st.cameraTarget={x:st.x,z:st.z};seikkaExitReached=false;
+ seikkaNavigation=createSeikkaNavigation();
+ if(worldId!=='surface'&&!seikkaNavigation)throw new Error('Maailman törmäystarkistusta ei voitu käynnistää.');
+ companion?.setGridField?.(activeSeikkaField);companion?.setRoute?.([]);
+ const carrotCounter=countEl?.closest?.('.counter');if(carrotCounter)carrotCounter.hidden=!!activeSeikkaField;
+ fieldButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.seikkaField===scene)));
+ say(worldId==='surface'?'Maanpinta käytössä. Etsi taivaskoneen piirustus ja kerää taivaansiemen.':worldId==='sky'?'Taivas käytössä. Rakenna portti, asenna energiaydin ja kasvata saarta.':'Helvetti käytössä. Etsi tulivuoren energiaydin.');
+}
+seikkaWorldMountHandler=mountSeikkaSessionWorld;
+let seikkaGameSession=null,seikkaQuestPanel=null,seikkaQuestContent=null;
+function createSeikkaQuestPanel(){
+ const stage=document.querySelector('.stage');if(!stage||seikkaQuestPanel)return;
+ const panel=document.createElement('details');panel.id='seikka-quest-panel';panel.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 145px);right:12px;z-index:6;max-width:min(248px,calc(100vw - 24px));color:#fff;font-size:12px;';
+ const summary=document.createElement('summary');summary.textContent='Seikkailun tehtävät';summary.style.cssText='cursor:pointer;list-style:none;padding:8px 11px;border:1px solid #ffffff55;border-radius:18px;background:#10232de8;font-weight:800;box-shadow:0 2px 9px #0005;';
+ const content=document.createElement('div');content.style.cssText='margin-top:6px;padding:10px;border:1px solid #ffffff44;border-radius:12px;background:#10232df2;max-height:42vh;overflow:auto;display:grid;gap:7px;';
+ panel.append(summary,content);stage.append(panel);seikkaQuestPanel=panel;seikkaQuestContent=content;
+}
+function renderSeikkaQuest(snapshot){
+ if(!snapshot||!seikkaQuestContent)return;
+ const p=snapshot.progression,world=snapshot.activeWorld,done=new Set(p.completedActions),inv=p.inventory||{};
+ const labels={surface:'Maanpinta',sky:'Taivas',hell:'Helvetti'};
+ const tasks=[];
+ if(world==='surface'){
+  if(!done.has('discover-sky-blueprint'))tasks.push(['discover-sky-blueprint','Löydä taivaskoneen piirustus']);
+  if(!done.has('harvest-sky-seed'))tasks.push(['harvest-sky-seed','Kerää taivaansiemen']);
+ }else if(world==='sky'){
+  if(!done.has('activate-sky-gateway'))tasks.push(['activate-sky-gateway','Aktivoi taivasportti']);
+  if((inv['hell-core']||0)>0&&!done.has('install-hell-core'))tasks.push(['install-hell-core','Asenna tulivuoren energiaydin']);
+  if(p.worldProgress.sky.islandGrowthUnlocked&&(inv['sky-seed']||0)>0)tasks.push(['grow-sky-island','Kasvata kelluvaa saarta']);
+ }else if(world==='hell'&&!done.has('recover-hell-core'))tasks.push(['recover-hell-core','Nouda tulivuoren energiaydin']);
+ seikkaQuestContent.replaceChildren();
+ const heading=document.createElement('strong');heading.textContent=labels[world]+' · tehtävät';seikkaQuestContent.append(heading);
+ const inventory=document.createElement('div');inventory.textContent='Piirustus: '+(inv['sky-blueprint']?'kyllä':'ei')+' · Siemen: '+(inv['sky-seed']||0)+' · Energiaydin: '+(inv['hell-core']||0);inventory.style.cssText='opacity:.82;font-size:11px;line-height:1.45';seikkaQuestContent.append(inventory);
+ if(p.worldProgress.sky.energyPlantOnline){const plant=document.createElement('div');plant.textContent='Energiavoimala toiminnassa · saaren kasvutaso '+p.worldProgress.sky.islandGrowthLevel;seikkaQuestContent.append(plant);}
+ if(!tasks.length){const empty=document.createElement('div');empty.textContent='Tämän maailman näkyvät tehtävät on tehty. Siirry seuraavaan avattuun maailmaan.';empty.style.cssText='opacity:.85;line-height:1.4';seikkaQuestContent.append(empty);}
+ for(const [id,label] of tasks){const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='width:100%;padding:8px 9px;border:1px solid #d8e6d7;border-radius:9px;background:#315c6b;color:white;text-align:left;font:inherit;font-weight:700;';button.addEventListener('click',()=>{if(!seikkaGameSession)return;button.disabled=true;seikkaGameSession.completeAction(id).catch(error=>{say('Tehtävä ei onnistunut: '+(error?.message||'tuntematon virhe'));button.disabled=false;});});seikkaQuestContent.append(button);}
+ for(const button of fieldButtons){const id=button.dataset.seikkaField==='open'?'surface':button.dataset.seikkaField==='heaven'?'sky':'hell';const unlocked=p.unlockedWorlds.includes(id);button.disabled=!unlocked;button.setAttribute('aria-disabled',String(!unlocked));button.title=unlocked?'Avaa '+labels[id]:'Maailma avautuu tehtävästä';button.style.opacity=unlocked?'':'0.35';}
+}
+async function startSeikkaGameSession(){
+ createSeikkaQuestPanel();
+ try{
+  const {createSeikkaWorldGameSession}=await import('/games/astral-chase/seikka-world-game-session01.mjs');
+  const storage=window.localStorage;
+  const dependencies={
+   surface:{terrainAdapter:{buildRegion:()=>({schema:'astral.seikka.surface-terrain.v1',heightAt:terrainHeight,mesh:terrainMesh.source,bounds:{minX:-12,maxX:12,minZ:-12,maxZ:12}})}},
+   sky:{terrainHeight,waterZones:seikkaWaterZones,islands:[],stairs:[]},
+   hell:{terrainHeight,volcano:{x:8.45,z:1.45,baseRadius:1.65,height:2.25,craterRadius:.52,craterDepth:.36},lavaPath:[{x:8.35,z:1.45},{x:7.95,z:1.85},{x:7.45,z:2.25},{x:6.95,z:2.55}],eruption:{seed:20261210,warningMs:5200,pressureMs:2800,blastMs:1900,flowMs:12000,coolMs:16000,projectileCount:14,blastRadius:3.2,flowWidth:.82,flowDepth:.48}}
+  };
+  seikkaGameSession=createSeikkaWorldGameSession({host:seikkaRuntimeHost,dependencies,storage,onChange:event=>renderSeikkaQuest(event.snapshot),onError:error=>say('Seikan tallennus tai tehtävä epäonnistui: '+(error?.message||'tuntematon virhe'))});
+  const snapshot=await seikkaGameSession.start();renderSeikkaQuest(snapshot);
+  window.addEventListener('pagehide',()=>{try{seikkaGameSession?.dispose();}catch(error){say('Pelitilan tallennus epäonnistui: '+(error?.message||'tuntematon virhe'));}},{once:true});
+ }catch(error){say('Seikan pelitilaa ei voitu käynnistää: '+(error?.message||'tuntematon virhe'));}
+}
+fieldButtons.forEach(button=>button.addEventListener('click',()=>{
+ const worldId=button.dataset.seikkaField==='open'?'surface':button.dataset.seikkaField==='heaven'?'sky':'hell';
+ if(!seikkaGameSession){say('Seikan pelitila latautuu vielä.');return;}
+ seikkaGameSession.enterWorld(worldId).then(renderSeikkaQuest).catch(error=>say(error?.message==='seikka-world-locked'?'Tämä maailma ei ole vielä avattu.':'Maailman vaihto epäonnistui: '+(error?.message||'tuntematon virhe')));
+}));
+startSeikkaGameSession();
+","fieldButtons.forEach(button=>button.addEventListener('click',()=>selectSeikkaField(button.dataset.seikkaField)));");
 const oldGate="if(scene!=='open'&&!seikkaGridFields[scene]){say('Kenttää ei voitu ladata.');return false;}";
 const newGate="try{await ensureSeikkaGridScene(scene);const nextRuntime=seikkaWorldRuntimeCache.get(scene);if(activeSeikkaRuntime!==nextRuntime){if(activeSeikkaRuntime)activeSeikkaRuntime.unmount();nextRuntime.mount(seikkaRuntimeHost);activeSeikkaRuntime=nextRuntime;}}catch(error){say('Maailmaa ei voitu ladata: '+(error?.message||'tuntematon virhe'));return false;}";
 assert.ok(seikkaGame.includes(oldGate),'Seikka selector readiness gate changed; refusing unsafe patch');
@@ -33,7 +115,9 @@ execFileSync(process.execPath,['--check',seikkaGamePath],{stdio:'pipe'});
 assert.ok(seikkaGame.includes('ensureSeikkaGridScene(scene)')&&seikkaGame.includes('seikka-world-runtime-loader01.mjs'),'Lazy Seikka runtime integration missing');
 assert.ok(seikkaGame.includes("scene==='open'?'surface':scene==='heaven'?'sky':'hell'")&&seikkaGame.includes('terrainAdapter:{buildRegion:'),'Surface XYZ runtime adapter is not connected');
 assert.ok(seikkaGame.includes('runtime.mount(seikkaRuntimeHost)')&&seikkaGame.includes('activeSeikkaRuntime.unmount()'),'Seikka runtime mount/unmount lifecycle is not connected');
-assert.ok(seikkaGame.includes("ensureSeikkaGridScene('open')"),'Surface runtime is not selected at startup');
+assert.ok(seikkaGame.includes('createSeikkaWorldGameSession')&&seikkaGame.includes('startSeikkaGameSession()'),'Persistent Seikka game session is not connected to startup');
+assert.ok(seikkaGame.includes('mountSeikkaSessionWorld')&&seikkaGame.includes('seikkaGameSession.enterWorld(worldId)'),'World selection does not use the shared session coordinator');
+assert.ok(seikkaGame.includes('completeAction(id)')&&seikkaGame.includes('Seikkailun tehtävät'),'Visible quest actions are not connected to accepted session actions');
 assert.ok(!seikkaGame.includes("for(const scene of ['heaven','hell'])"),'Legacy eager Sky/Hell field construction remains');
 
 for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing static character asset: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);assert.ok(fs.statSync(to).size>1000,'Static character asset is empty: '+rel);}
