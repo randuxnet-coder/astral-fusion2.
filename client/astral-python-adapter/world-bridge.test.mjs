@@ -7,7 +7,7 @@ function fakeApi(overrides = {}) {
   const api = {
     getWorld: async (id) => { calls.push(["world", id]); return { id, terrain: { model: "d14b" } }; },
     getHeight: async (id, x, z) => { calls.push(["height", id, x, z]); return { height: 0.25 }; },
-    getSurface: async (id, x, z) => { calls.push(["surface", id, x, z]); return { type: "land", walk: "walkable" }; },
+    getSurface: async (id, x, z) => { calls.push(["surface", id, x, z]); return { world_id: id, x, z, surface: { type: "land", walk: "walkable" } }; },
     createRoom: async (id) => ({ room_id: "r1", world_id: id }),
     getRoom: async (id) => ({ room_id: id, version: 3, players: {} }),
     saveRoom: async (id, name) => ({ room_id: id, name }),
@@ -34,6 +34,7 @@ test("samples height and surface in parallel using D14B coordinates", async () =
   const result = await createAstralWorldBridge(api).sample("niitty01", 1.25, -2.5);
   assert.equal(result.height, 0.25);
   assert.equal(result.surface.walk, "walkable");
+  assert.equal(result.surface.type, "land");
   assert.deepEqual(calls.map(x => x[0]).sort(), ["height", "surface"]);
 });
 
