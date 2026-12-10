@@ -9,7 +9,7 @@
 const DEFAULT_LOCAL_URL = "http://127.0.0.1:8765";
 
 function normalizeBaseUrl(value) {
-  return String(value).replace(/\\/+$/, "");
+  return String(value).replace(/\/+$/, "");
 }
 
 function assertBaseUrl(mode, value) {
