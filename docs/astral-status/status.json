@@ -1,0 +1,586 @@
+{
+ "branches": [
+  {
+   "branch": "integration/astral-chase-single-project01",
+   "browser_test": "Selaintesti 2026-12-10 00:58–01:02 EET: PASSED (kehyskorjaus toimii). Tunnetut ongelmat: kameran siirtymä nykii hahmoa vaihdettaessa; Hyppää-nappi katoaa lentosyklin jälkeen (ei toistettavissa lähdekoodista). Galaxy A16 -testi puuttuu.",
+   "head_date": "2026-12-09",
+   "head_message": "test: PUPU-32 character-specific camera framing, flight follow and smooth character switch",
+   "head_sha": "e29c46ebb72c03f34e1c7364adefd41428e42ce3",
+   "head_sha_short": "e29c46e",
+   "pr": 39,
+   "preview": {
+    "created_utc": "2026-12-10T21:28:00Z",
+    "deployment_id": "dpl_JA9M3STNs1KAXWod8ecB433SUcfu",
+    "note": "Deployment oli BUILDING klo 23:30 EET ja READY klo 23:32 EET (varmistettu Vercel APIsta). Mika hyväksyi Chase e29c46e:n julkaisun loppukäyttäjän osoitteeseen 2026-12-10 23:28 EET; tuotantoalias astral-fusion2-alfa.vercel.app on kirjattu MEMORY.md:ssä (ei varmistettu tässä tehtävässä). Aiempi READY-preview samalle SHA:lle: https://astral-fusion2-alfa-cj0k1ajho-randuxnet-4977.vercel.app (dpl_RmeuMyZVxuoHtW5841AYpoJmcYX7, 2026-12-10 00:28 EET).",
+    "sha_short": "e29c46e",
+    "state": "READY",
+    "url": "https://astral-fusion2-alfa-lo0dvaf60-randuxnet-4977.vercel.app"
+   },
+   "tests": "96/96 PASS",
+   "tests_source": "Kirjattu kamerakorjauksen yhteydessä 2026-12-10; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "feature/pupu-maze-world01",
+   "browser_test": "Puuttuu — kartan näkyvyys previewissa testaamatta, Galaxy A16 testaamatta.",
+   "head_date": "2026-12-10",
+   "head_message": "PUPU-2VIEW: tests for adjustable map window clamp/corner/size",
+   "head_sha": "a39af89f3f08a86b4d203e7fa5d3df0d3f0064aa",
+   "head_sha_short": "a39af89",
+   "pr": 53,
+   "preview": {
+    "created_utc": "2026-12-09T23:32:00Z",
+    "deployment_id": "dpl_GKdg2n8oCWowMsanQEF2hgZEwd8v",
+    "note": "Preview on vanhemmalle SHA:lle (f40b733), ei vastaa nykyistä headia (a39af89).",
+    "sha_short": "f40b733",
+    "state": "READY",
+    "url": "https://astral-fusion2-alfa-p3p4hdhxm-randuxnet-4977.vercel.app"
+   },
+   "tests": "13/13 ja 63/63 PASS",
+   "tests_source": "Kirjattu vaiheen 1 toteutuksessa 2026-12-10; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "feature/pupu-hybrid-default01",
+   "browser_test": "Puuttuu.",
+   "head_date": "2026-12-10",
+   "head_message": "Refresh Pupu movement source manifest hash after input reset",
+   "head_sha": "1e320c11cdd8cf866891ce882d5c119650298a3e",
+   "head_sha_short": "1e320c1",
+   "pr": 54,
+   "preview": {
+    "created_utc": "2026-12-10T00:36:00Z",
+    "deployment_id": "dpl_DRaAHhWEatkhuRskKvJob1AddqP7",
+    "note": "Uusin deployment head-SHA:lle on ERROR-tilassa. PR #54:n CI oli punainen syväanalyysin 2026-12-10 mukaan (ei varmistettu uudelleen tässä tehtävässä).",
+    "sha_short": "1e320c1",
+    "state": "ERROR",
+    "url": "https://astral-fusion2-alfa-iluu8npp6-randuxnet-4977.vercel.app"
+   },
+   "tests": "Puuttuu — ei tiedossa tässä tehtävässä.",
+   "tests_source": "Ei tarkistettu."
+  },
+  {
+   "branch": "feature/pupu-hybrid-control02",
+   "browser_test": "Puuttuu — selain- ja Android-touch-testejä ei ole tehty.",
+   "head_date": "2026-12-10",
+   "head_message": "perf(pupu): skip hidden map rendering while minimized",
+   "head_sha": "eb6a393d092113db4bd5f74183bef22d5552260e",
+   "head_sha_short": "eb6a393",
+   "pr": 56,
+   "preview": {
+    "created_utc": "2026-12-10T16:01:00Z",
+    "deployment_id": "dpl_7zCqxKzYmPw37dL7fqw88e99zRrK",
+    "note": "Preview on vanhemmalle SHA:lle (f7044d1), ei vastaa nykyistä headia (eb6a393). Toteutusvastuu: ChatGPT.",
+    "sha_short": "f7044d1",
+    "state": "READY",
+    "url": "https://astral-fusion2-alfa-lu0cmds99-randuxnet-4977.vercel.app"
+   },
+   "tests": "103/103 PASS (todellinen tulos; PR:ssä väitetty 106/106 ei toistu)",
+   "tests_source": "Syväanalyysi 2026-12-10; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "feature/astral-chess-testboard01",
+   "browser_test": "Puuttuu — selain- ja puhelintestiä ei ole tehty.",
+   "head_date": "2026-12-10",
+   "head_message": "fix(chess-branch): palauta docs/kit/INBOX.md haaran puuhun",
+   "head_sha": "7772075f7a114ee0573d0e53b34f2af2c6d94206",
+   "head_sha_short": "7772075",
+   "pr": null,
+   "preview": {
+    "created_utc": null,
+    "deployment_id": null,
+    "note": "Ei previewia tälle haaralle Vercel-projektin astral-fusion2-alfa viimeisimmissä 76 deploymentissa.",
+    "sha_short": null,
+    "state": "PUUTTUU",
+    "url": null
+   },
+   "tests": "37/37 PASS (engine 29/29 + vastustaja 8/8)",
+   "tests_source": "Kirjattu Shakkikaverin toteutuksessa 2026-12-10; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "feature/astral-helsinki-senate-square01",
+   "browser_test": "Puuttuu.",
+   "head_date": "2026-12-10",
+   "head_message": "feat(games): Senaatintori-esiasetus maisemakirjastoon (ASTRAL-HELSINKI-...)",
+   "head_sha": "a12400aa2373f6712ef2a42a3da918adaad0a043",
+   "head_sha_short": "a12400a",
+   "pr": null,
+   "preview": {
+    "created_utc": null,
+    "deployment_id": null,
+    "note": "Ei previewia tälle haaralle Vercel-projektin astral-fusion2-alfa viimeisimmissä 76 deploymentissa.",
+    "sha_short": null,
+    "state": "PUUTTUU",
+    "url": null
+   },
+   "tests": "18/18 PASS",
+   "tests_source": "Paikallinen dokumentaatio ~/workspace/astral-helsinki-senate-square/games/astral-helsinki-senate-square01.md; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "feature/astral-day-night-weather01",
+   "browser_test": "Puuttuu.",
+   "head_date": "2026-12-10",
+   "head_message": "feat(day-night-weather): puhdas päivä/yö-sykli ja sade/lumi (ASTRAL-DA...)",
+   "head_sha": "d16729ae25ef5130d8802e2771a09ed6780d3f1e",
+   "head_sha_short": "d16729a",
+   "pr": null,
+   "preview": {
+    "created_utc": null,
+    "deployment_id": null,
+    "note": "Ei previewia tälle haaralle Vercel-projektin astral-fusion2-alfa viimeisimmissä 76 deploymentissa.",
+    "sha_short": null,
+    "state": "PUUTTUU",
+    "url": null
+   },
+   "tests": "17/17 PASS",
+   "tests_source": "Paikallinen patch ~/workspace/astral-day-night-weather.patch; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "feature/astral-python-server01",
+   "browser_test": "Ei sovellu sellaisenaan — palvelin on taustaosa; Astralin maailmat eivät vielä käytä palvelinta, eikä shakkilaudan selaintestiä ole tehty.",
+   "head_date": "2026-12-10",
+   "head_message": "feat(python-server): Astral Python test server (stdlib only)",
+   "head_sha": "bb960cb207379f6d143cade83e0835b315a87660",
+   "head_sha_short": "bb960cb",
+   "pr": 61,
+   "preview": {
+    "created_utc": null,
+    "deployment_id": null,
+    "note": "Ei previewia tälle haaralle Vercel-projektin astral-fusion2-alfa viimeisimmissä 76 deploymentissa (palvelin ei ole Vercel-sivusto).",
+    "sha_short": null,
+    "state": "PUUTTUU",
+    "url": null
+   },
+   "tests": "34/34 PASS; live smoke test passed (/health ok, molemmat maailmat listautuvat)",
+   "tests_source": "Kirjattu Python-palvelimen toteutuksessa ja Kitin uudelleentarkistuksessa 2026-12-10; ei ajettu uudelleen tässä tehtävässä."
+  },
+  {
+   "branch": "docs/astral-world-roadmap01",
+   "browser_test": "Ei sovellu.",
+   "head_date": "2026-12-10",
+   "head_message": "docs(astral): define world surfaces integration and multiplayer roadmap",
+   "head_sha": "0da1f148c366de6b12e52e87c425b04a417880d0",
+   "head_sha_short": "0da1f14",
+   "pr": 60,
+   "preview": {
+    "created_utc": null,
+    "deployment_id": null,
+    "note": "Ei previewia tälle haaralle Vercel-projektin astral-fusion2-alfa viimeisimmissä 76 deploymentissa.",
+    "sha_short": null,
+    "state": "PUUTTUU",
+    "url": null
+   },
+   "tests": "Ei testejä — dokumentaatio (S0/S1-portit).",
+   "tests_source": "PR #60:n sisältö."
+  }
+ ],
+ "main": {
+  "branch": "main",
+  "commit_url": "https://github.com/randuxnet-coder/astral-fusion2./commit/ba7bb91e694722f9e8a496b7e3259cdf4f7ca4aa",
+  "head_date_utc": "2026-12-10T20:24:11Z",
+  "head_message": "docs: Kit tarkistus Python-palvelin ja shakkikaveri INBOXiin",
+  "head_sha": "ba7bb91e694722f9e8a496b7e3259cdf4f7ca4aa",
+  "head_sha_short": "ba7bb91"
+ },
+ "main_preview": {
+  "created_utc": "2026-12-10T20:24:00Z",
+  "deployment_id": "dpl_7YTiFxZhhpAUuNCmwecqRvCXoiHw",
+  "note": "Main-haaran uusin deployment (target: production Vercel-projektissa astral-fusion2-alfa — kyseessä on projektin tuotantokohde, ei Astral-tuotantojulkaisu).",
+  "sha_short": "ba7bb91",
+  "state": "READY",
+  "url": "https://astral-fusion2-alfa-84vywjkz9-randuxnet-4977.vercel.app"
+ },
+ "meta": {
+  "checked_at_eet": "2026-12-10 23:32 EET",
+  "checked_at_utc": "2026-12-10T21:32:00Z",
+  "checked_by": "Kit (Muse)",
+  "how_to_update": "Muokkaa tätä tiedostoa käsin (katso docs/astral-status/README.md) ja päivitä checked_at-kentät. Sivu lukee tämän tiedoston aina uudelleen, kun se avataan palvelimelta. Mitään salaista (tokenit, yksityiset tiedot) ei saa lisätä.",
+  "notes": [
+   "Tuotantoportti purettu Chase e29c46e:n osalta 2026-12-10 23:28 EET Mikan luvalla; tunnetut avoimet ongelmat (kameran nykivä siirtymä, Hyppää-napin katoaminen, Galaxy A16 -testi puuttuu) ovat yhä voimassa. Tämä sivu on vain tilanäkymä.",
+   "CI-tilaa (checks) ja mergeable-tilaa ei tarkistettu tässä tehtävässä — sarakkeissa lukee 'ei tarkistettu'.",
+   "Selain- tai mobiilitestausta ei tehty tässä tehtävässä."
+  ],
+  "repo": "randuxnet-coder/astral-fusion2.",
+  "repo_url": "https://github.com/randuxnet-coder/astral-fusion2.",
+  "sources": [
+   "GitHub API (Muse GitHub -liitin): main-head, avoimet PR:t, haarojen head-commitit — tarkistettu 2026-12-10 klo 23:28–23:30 EET",
+   "Vercel API (Muse Vercel -liitin): projekti astral-fusion2-alfa, list_deployments limit 100 (palautti 76) — tarkistettu 2026-12-10 klo 23:30 EET; Chase-deploymentin valmistuminen varmistettu uudelleen klo 23:32 EET",
+   "Tuotantojulkaisun hyväksyntä 2026-12-10 23:28 EET: kirjattu MEMORY.md:ssä (toisen työn kirjaama tieto; alias astral-fusion2-alfa.vercel.app on sieltä, ei varmistettu tässä tehtävässä)",
+   "Testitulokset: aiemmin kirjattuja tuloksia (ks. kunkin rivin lahde-kentta); testejä EI ajettu uudelleen tässä tehtävässä",
+   "Päivä/yö (17/17) ja Senaatintori (18/18): paikalliset työtilan tiedostot ~/workspace/astral-day-night-weather.patch ja ~/workspace/astral-helsinki-senate-square/games/astral-helsinki-senate-square01.md — ei ajettu uudelleen tässä tehtävässä"
+  ]
+ },
+ "open_pr_count": 41,
+ "open_pr_note": "CI-tila ja mergeable-tila: ei tarkistettu tässä tehtävässä. Kaikki 41 avointa PR:ää on listattu; tila on 'open' GitHub APIn mukaan 2026-12-10 klo 23:30 EET.",
+ "open_pull_requests": [
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "feature/astral-python-integration01",
+   "head_sha_short": "39fb416",
+   "number": 62,
+   "title": "feat(adapter): add local and remote Python API connection modes",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/62"
+  },
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "feature/astral-python-server01",
+   "head_sha_short": "bb960cb",
+   "number": 61,
+   "title": "feat(python-server): Astral Python test server (stdlib only)",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/61"
+  },
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "docs/astral-world-roadmap01",
+   "head_sha_short": "0da1f14",
+   "number": 60,
+   "title": "docs(astral): world surfaces integration and multiplayer roadmap",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/60"
+  },
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "feature/seikka-first-field01",
+   "head_sha_short": "350ba21",
+   "number": 59,
+   "title": "SEIKKA-FIELD01: first field Taivas ja Helvetti",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/59"
+  },
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "docs/kit-pupu-helper-audit01",
+   "head_sha_short": "9052d6b",
+   "number": 57,
+   "title": "docs: Kit audit for reusing Liitutaulu rabbit helper",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/57"
+  },
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "feature/pupu-hybrid-control02",
+   "head_sha_short": "eb6a393",
+   "number": 56,
+   "title": "PUPU-HYBRID: map target movement and movable companion panel",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/56"
+  },
+  {
+   "created": "2026-12-10",
+   "draft": true,
+   "head_ref": "feature/pupu-hybrid-default01",
+   "head_sha_short": "1e320c1",
+   "note": "CI punainen syväanalyysin 2026-12-10 mukaan (ei varmistettu uudelleen).",
+   "number": 54,
+   "title": "PUPU-HYBRID-DEFAULT01: shared Liitutaulu terrain + visible helper",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/54"
+  },
+  {
+   "created": "2026-12-09",
+   "draft": true,
+   "head_ref": "feature/pupu-maze-world01",
+   "head_sha_short": "a39af89",
+   "number": 53,
+   "title": "PUPU-2VIEW-IMPLEMENTATION01: shared XYZ maze + helper map",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/53"
+  },
+  {
+   "created": "2026-12-09",
+   "draft": true,
+   "head_ref": "docs/pupupeli-two-view-maze01",
+   "head_sha_short": "34a4d49",
+   "number": 52,
+   "title": "PUPU-2VIEW-MAZE01: apurin sokkelokartta + 3D-seikkailu",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/52"
+  },
+  {
+   "created": "2026-12-09",
+   "draft": true,
+   "head_ref": "project/tee-testaa-unification01",
+   "head_sha_short": "26cbfcd",
+   "number": 50,
+   "title": "Start tee&testaa: unified Astral project inventory",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/50"
+  },
+  {
+   "created": "2026-12-09",
+   "draft": false,
+   "head_ref": "feature/astral-chase-2d-mini01",
+   "head_sha_short": "69cc21d",
+   "number": 49,
+   "title": "Astral Chase 3D: lisää Taivas- ja Helvetti-tasojen 2D-pikkuikkuna",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/49"
+  },
+  {
+   "created": "2026-12-09",
+   "draft": false,
+   "head_ref": "feature/astral-chase-taivas-helvetti01",
+   "head_sha_short": "f7acdc4",
+   "number": 48,
+   "title": "Astral Chase 3D: lisää Taivas ja Helvetti -sokkelot",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/48"
+  },
+  {
+   "created": "2026-12-09",
+   "draft": false,
+   "head_ref": "feature/heaven-hell-maze01",
+   "head_sha_short": "3addefd",
+   "number": 47,
+   "title": "Add Taivas and Helvetti XYZ mazes to Astral Liitutaulu",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/47"
+  },
+  {
+   "created": "2026-12-08",
+   "draft": false,
+   "head_ref": "fix/single-static-build01",
+   "head_sha_short": "f1f2809",
+   "number": 44,
+   "title": "Run the Astral build once, only for static output",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/44"
+  },
+  {
+   "created": "2026-12-08",
+   "draft": false,
+   "head_ref": "test/vercel-build-scope-guard01",
+   "head_sha_short": "df741ca",
+   "number": 43,
+   "title": "Add a regression guard for Vercel's single static build",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/43"
+  },
+  {
+   "created": "2026-12-08",
+   "draft": false,
+   "head_ref": "docs/roadmap-ci-pass01",
+   "head_sha_short": "dcf1c1c",
+   "number": 42,
+   "title": "Record Astral CI pass in roadmap",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/42"
+  },
+  {
+   "created": "2026-12-08",
+   "draft": false,
+   "head_ref": "fix/ci-main-node-pin01",
+   "head_sha_short": "c3db804",
+   "number": 41,
+   "title": "Make Astral CI cover main and pin Node.js",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/41"
+  },
+  {
+   "created": "2026-12-07",
+   "draft": false,
+   "head_ref": "integration/astral-chase-single-project01",
+   "head_sha_short": "e29c46e",
+   "number": 39,
+   "title": "Integrate Astral Chase into the shared Astral project",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/39"
+  },
+  {
+   "created": "2026-12-07",
+   "draft": true,
+   "head_ref": "fix/pupupeli-dragon-shared-renderer01",
+   "head_sha_short": "1d3edb7",
+   "number": 38,
+   "title": "Pupupeli: render the native Liitutaulu dragon in Astral WebGL",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/38"
+  },
+  {
+   "created": "2026-12-06",
+   "draft": true,
+   "head_ref": "feature/pupupeli-hybrid-world-test01",
+   "head_sha_short": "ac808e0",
+   "number": 37,
+   "title": "Pupupeli: yhdistä 3D-ylämaailma ja 2D-tunnelimaailma",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/37"
+  },
+  {
+   "created": "2026-12-06",
+   "draft": true,
+   "head_ref": "feature/pupupeli-triangle-detail-cp06d-g2b",
+   "head_sha_short": "227a9f7",
+   "number": 36,
+   "title": "Pupupeli: render higher-detail Fox triangle mesh and refine Pupu mesh",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/36"
+  },
+  {
+   "created": "2026-12-06",
+   "draft": true,
+   "head_ref": "feature/pupupeli-dragon-default-g2",
+   "head_sha_short": "80acae5",
+   "number": 35,
+   "title": "Pupupeli: make the native Liitutaulu dragon the default character",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/35"
+  },
+  {
+   "created": "2026-12-06",
+   "draft": true,
+   "head_ref": "feature/pupupeli-shared-animation-bridge-g1",
+   "head_sha_short": "cfcbcbf",
+   "number": 29,
+   "title": "[Draft] Unify Pupupeli animation with original reactor WebGL renderer",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/29"
+  },
+  {
+   "created": "2026-12-06",
+   "draft": true,
+   "head_ref": "feature/astral-shared-window-s2-mainline",
+   "head_sha_short": "45a1e48",
+   "number": 28,
+   "title": "S2 mainline: shared floating maintenance window for CP209/CP210",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/28"
+  },
+  {
+   "created": "2026-12-06",
+   "draft": true,
+   "head_ref": "feature/astral-shared-window-s2",
+   "head_sha_short": "c07c49e",
+   "number": 27,
+   "title": "S2: Integrate Astral shared maintenance window with CP209/CP210",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/27"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "fix/pupu-tunnel-camera-collision01",
+   "head_sha_short": "2550783",
+   "number": 26,
+   "title": "PUPU-21/22: extended free camera and swept tunnel collision",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/26"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "integration/liitutaulu-pupupeli-bridge01",
+   "head_sha_short": "2ab9859",
+   "number": 24,
+   "title": "Draft: shared Liitutaulu–Pupupeli character bridge",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/24"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": false,
+   "head_ref": "release/pupu-astral-home01",
+   "head_sha_short": "9c2bca1",
+   "number": 21,
+   "title": "Integrate standalone Pupu game into Astral home",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/21"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/astral-snake-character01",
+   "head_sha_short": "5533c99",
+   "number": 20,
+   "title": "Astral third animated character: editable snake",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/20"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/astral-rabbit-shared-character01",
+   "head_sha_short": "83a95fb",
+   "number": 19,
+   "title": "Shared editable rabbit and fox character libraries for Astral",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/19"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/cam01d12a-native-rig-bridge",
+   "head_sha_short": "71a7326",
+   "number": 18,
+   "title": "CAM01d12a: native assistant rig bridge for gait",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/18"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/cam01d11-gait-adapter",
+   "head_sha_short": "cfd78fd",
+   "number": 17,
+   "title": "CAM01d11: immutable gait adapter for native characters",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/17"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/astral-chase-rabbit-rig01",
+   "head_sha_short": "e4fab61",
+   "number": 16,
+   "title": "ASTRAL CHASE RIG01 — articulated rabbit skeleton and fur material",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/16"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/astral-chase-burrow-menu01",
+   "head_sha_short": "fc41336",
+   "number": 15,
+   "title": "ASTRAL CHASE 0.4 — tunnel route selection and Koloon button",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/15"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/astral-chase-3d01",
+   "head_sha_short": "e43f1e7",
+   "number": 14,
+   "title": "ASTRAL CHASE 3D01 — first WebGL world prototype",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/14"
+  },
+  {
+   "created": "2026-12-05",
+   "draft": true,
+   "head_ref": "experiments/astral-chase-core01",
+   "head_sha_short": "3ae6c93",
+   "number": 12,
+   "title": "ASTRAL CHASE 0.2 — data-driven multi-level playable prototype",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/12"
+  },
+  {
+   "created": "2026-12-04",
+   "draft": true,
+   "head_ref": "release/user02-candidate",
+   "head_sha_short": "ba621c4",
+   "number": 11,
+   "title": "RELEASE-USER02 — nykyinen Astral-kehityshaara loppukäyttäjäehdokkaaksi",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/11"
+  },
+  {
+   "created": "2026-12-02",
+   "draft": true,
+   "head_ref": "release/user01-candidate",
+   "head_sha_short": "e9fa325",
+   "number": 9,
+   "title": "RELEASE-USER01 – rajattu alfa, vain testaus",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/9"
+  },
+  {
+   "created": "2026-11-28",
+   "draft": true,
+   "head_ref": "export/board-source-a0aa0018",
+   "head_sha_short": "c6cf886",
+   "number": 6,
+   "title": "Source ZIP export only — do not merge",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/6"
+  },
+  {
+   "created": "2026-11-27",
+   "draft": true,
+   "head_ref": "fix/actor05c-camera-frame",
+   "head_sha_short": "fad236f",
+   "number": 5,
+   "title": "ACTOR05c: rabbit load frame and free camera verification",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/5"
+  },
+  {
+   "created": "2026-11-27",
+   "draft": true,
+   "head_ref": "fix/tarot-q78-public01",
+   "head_sha_short": "91e9006",
+   "number": 3,
+   "title": "TAROT-Q78: public reflection integration and regression",
+   "url": "https://github.com/randuxnet-coder/astral-fusion2./pull/3"
+  }
+ ],
+ "production_gate": "Tuotantoportti purettu Chase e29c46e:n osalta 2026-12-10 23:28 EET Mikan luvalla (\"Chase e29c46e tuotantoon\"); tuotantodeployment dpl_JA9M3STNs1KAXWod8ecB433SUcfu on READY ja alias astral-fusion2-alfa.vercel.app on kirjattu MEMORY.md:ssä. Tunnetut avoimet ongelmat ovat yhä voimassa (kameran nykivä siirtymä, Hyppää-napin katoaminen lentosyklin jälkeen, Galaxy A16 -testi puuttuu). PR #39 on edelleen auki, eikä sitä ole mergetty."
+}

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astral — tilanne</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; color: #1a1a1a; }
+h1 { margin-bottom: 0.2rem; } h2 { margin-top: 2rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { border: 1px solid #ccc; padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+th { background: #f0f0f0; } code { font-size: 0.88rem; }
+.missing { color: #a00; font-weight: bold; }
+.badge { background: #eee; border: 1px solid #999; border-radius: 3px; padding: 0 0.3rem; font-size: 0.8rem; }
+small { color: #555; } .meta { background: #f7f7f7; border: 1px solid #ddd; padding: 0.8rem 1rem; }
+#fresh { color: #070; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Astral — tilanne</h1>
+<p>Repo: <a href="https://github.com/randuxnet-coder/astral-fusion2.">randuxnet-coder/astral-fusion2.</a> &middot; Tarkistettu: <strong>2026-12-10 23:32 EET</strong> <span id="fresh"></span></p>
+<div class="meta">
+<p><strong>Main-head:</strong> <code>ba7bb91e694722f9e8a496b7e3259cdf4f7ca4aa</code> (<code>ba7bb91</code>)<br>
+Viesti: docs: Kit tarkistus Python-palvelin ja shakkikaveri INBOXiin &middot; 2026-12-10T20:24:11Z<br>
+Main-preview (Vercel, READY): <a href="https://astral-fusion2-alfa-84vywjkz9-randuxnet-4977.vercel.app">https://astral-fusion2-alfa-84vywjkz9-randuxnet-4977.vercel.app</a> <small>(dpl_7YTiFxZhhpAUuNCmwecqRvCXoiHw, SHA ba7bb91)</small></p>
+<p><strong>Tuotantoportti:</strong> Tuotantoportti purettu Chase e29c46e:n osalta 2026-12-10 23:28 EET Mikan luvalla (&quot;Chase e29c46e tuotantoon&quot;); tuotantodeployment dpl_JA9M3STNs1KAXWod8ecB433SUcfu on READY ja alias astral-fusion2-alfa.vercel.app on kirjattu MEMORY.md:ssä. Tunnetut avoimet ongelmat ovat yhä voimassa (kameran nykivä siirtymä, Hyppää-napin katoaminen lentosyklin jälkeen, Galaxy A16 -testi puuttuu). PR #39 on edelleen auki, eikä sitä ole mergetty.</p>
+</div>
+
+<h2>Tärkeimmät haarat</h2>
+<table>
+<thead><tr><th>Haara</th><th>Head</th><th>PR</th><th>Testit</th><th>Preview (Vercel astral-fusion2-alfa)</th></tr></thead>
+<tbody id="branches">
+<tr><td><code>integration/astral-chase-single-project01</code><br><small>test: PUPU-32 character-specific camera framing, flight follow and smooth character switch</small></td><td><code>e29c46e</code><br><small>2026-12-09</small></td><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/39">#39</a></td><td>96/96 PASS<br><small>Kirjattu kamerakorjauksen yhteydessä 2026-12-10; ei ajettu uudelleen tässä tehtävässä.</small></td><td><a href="https://astral-fusion2-alfa-lo0dvaf60-randuxnet-4977.vercel.app">astral-fusion2-alfa-lo0dvaf60-randuxnet-4977.vercel.app</a> <span class="badge">READY</span><br><small>Deployment oli BUILDING klo 23:30 EET ja READY klo 23:32 EET (varmistettu Vercel APIsta). Mika hyväksyi Chase e29c46e:n julkaisun loppukäyttäjän osoitteeseen 2026-12-10 23:28 EET; tuotantoalias astral-fusion2-alfa.vercel.app on kirjattu MEMORY.md:ssä (ei varmistettu tässä tehtävässä). Aiempi READY-preview samalle SHA:lle: https://astral-fusion2-alfa-cj0k1ajho-randuxnet-4977.vercel.app (dpl_RmeuMyZVxuoHtW5841AYpoJmcYX7, 2026-12-10 00:28 EET).</small></td></tr>
+<tr><td><code>feature/pupu-maze-world01</code><br><small>PUPU-2VIEW: tests for adjustable map window clamp/corner/size</small></td><td><code>a39af89</code><br><small>2026-12-10</small></td><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/53">#53</a></td><td>13/13 ja 63/63 PASS<br><small>Kirjattu vaiheen 1 toteutuksessa 2026-12-10; ei ajettu uudelleen tässä tehtävässä.</small></td><td><a href="https://astral-fusion2-alfa-p3p4hdhxm-randuxnet-4977.vercel.app">astral-fusion2-alfa-p3p4hdhxm-randuxnet-4977.vercel.app</a> <span class="badge">READY</span><br><small>Preview on vanhemmalle SHA:lle (f40b733), ei vastaa nykyistä headia (a39af89).</small></td></tr>
+<tr><td><code>feature/pupu-hybrid-default01</code><br><small>Refresh Pupu movement source manifest hash after input reset</small></td><td><code>1e320c1</code><br><small>2026-12-10</small></td><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/54">#54</a></td><td>Puuttuu — ei tiedossa tässä tehtävässä.<br><small>Ei tarkistettu.</small></td><td><a href="https://astral-fusion2-alfa-iluu8npp6-randuxnet-4977.vercel.app">astral-fusion2-alfa-iluu8npp6-randuxnet-4977.vercel.app</a> <span class="badge">ERROR</span><br><small>Uusin deployment head-SHA:lle on ERROR-tilassa. PR #54:n CI oli punainen syväanalyysin 2026-12-10 mukaan (ei varmistettu uudelleen tässä tehtävässä).</small></td></tr>
+<tr><td><code>feature/pupu-hybrid-control02</code><br><small>perf(pupu): skip hidden map rendering while minimized</small></td><td><code>eb6a393</code><br><small>2026-12-10</small></td><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/56">#56</a></td><td>103/103 PASS (todellinen tulos; PR:ssä väitetty 106/106 ei toistu)<br><small>Syväanalyysi 2026-12-10; ei ajettu uudelleen tässä tehtävässä.</small></td><td><a href="https://astral-fusion2-alfa-lu0cmds99-randuxnet-4977.vercel.app">astral-fusion2-alfa-lu0cmds99-randuxnet-4977.vercel.app</a> <span class="badge">READY</span><br><small>Preview on vanhemmalle SHA:lle (f7044d1), ei vastaa nykyistä headia (eb6a393). Toteutusvastuu: ChatGPT.</small></td></tr>
+<tr><td><code>feature/astral-chess-testboard01</code><br><small>fix(chess-branch): palauta docs/kit/INBOX.md haaran puuhun</small></td><td><code>7772075</code><br><small>2026-12-10</small></td><td><span class="missing">Ei PR:ää</span></td><td>37/37 PASS (engine 29/29 + vastustaja 8/8)<br><small>Kirjattu Shakkikaverin toteutuksessa 2026-12-10; ei ajettu uudelleen tässä tehtävässä.</small></td><td><span class="missing">Puuttuu</span></td></tr>
+<tr><td><code>feature/astral-helsinki-senate-square01</code><br><small>feat(games): Senaatintori-esiasetus maisemakirjastoon (ASTRAL-HELSINKI-...)</small></td><td><code>a12400a</code><br><small>2026-12-10</small></td><td><span class="missing">Ei PR:ää</span></td><td>18/18 PASS<br><small>Paikallinen dokumentaatio ~/workspace/astral-helsinki-senate-square/games/astral-helsinki-senate-square01.md; ei ajettu uudelleen tässä tehtävässä.</small></td><td><span class="missing">Puuttuu</span></td></tr>
+<tr><td><code>feature/astral-day-night-weather01</code><br><small>feat(day-night-weather): puhdas päivä/yö-sykli ja sade/lumi (ASTRAL-DA...)</small></td><td><code>d16729a</code><br><small>2026-12-10</small></td><td><span class="missing">Ei PR:ää</span></td><td>17/17 PASS<br><small>Paikallinen patch ~/workspace/astral-day-night-weather.patch; ei ajettu uudelleen tässä tehtävässä.</small></td><td><span class="missing">Puuttuu</span></td></tr>
+<tr><td><code>feature/astral-python-server01</code><br><small>feat(python-server): Astral Python test server (stdlib only)</small></td><td><code>bb960cb</code><br><small>2026-12-10</small></td><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/61">#61</a></td><td>34/34 PASS; live smoke test passed (/health ok, molemmat maailmat listautuvat)<br><small>Kirjattu Python-palvelimen toteutuksessa ja Kitin uudelleentarkistuksessa 2026-12-10; ei ajettu uudelleen tässä tehtävässä.</small></td><td><span class="missing">Puuttuu</span></td></tr>
+<tr><td><code>docs/astral-world-roadmap01</code><br><small>docs(astral): define world surfaces integration and multiplayer roadmap</small></td><td><code>0da1f14</code><br><small>2026-12-10</small></td><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/60">#60</a></td><td>Ei testejä — dokumentaatio (S0/S1-portit).<br><small>PR #60:n sisältö.</small></td><td><span class="missing">Puuttuu</span></td></tr>
+</tbody>
+</table>
+
+<h2>Avoimet pull requestit (41 kpl)</h2>
+<p><small>CI-tila ja mergeable-tila: ei tarkistettu tässä tehtävässä. Kaikki 41 avointa PR:ää on listattu; tila on &#x27;open&#x27; GitHub APIn mukaan 2026-12-10 klo 23:30 EET.</small></p>
+<table>
+<thead><tr><th>#</th><th>Otsikko</th><th>Tila</th><th>Head-haara</th><th>Head</th><th>Luotu</th></tr></thead>
+<tbody id="prs">
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/62">#62</a></td><td>feat(adapter): add local and remote Python API connection modes</td><td>Luonnos</td><td><code>feature/astral-python-integration01</code></td><td><code>39fb416</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/61">#61</a></td><td>feat(python-server): Astral Python test server (stdlib only)</td><td>Luonnos</td><td><code>feature/astral-python-server01</code></td><td><code>bb960cb</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/60">#60</a></td><td>docs(astral): world surfaces integration and multiplayer roadmap</td><td>Luonnos</td><td><code>docs/astral-world-roadmap01</code></td><td><code>0da1f14</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/59">#59</a></td><td>SEIKKA-FIELD01: first field Taivas ja Helvetti</td><td>Luonnos</td><td><code>feature/seikka-first-field01</code></td><td><code>350ba21</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/57">#57</a></td><td>docs: Kit audit for reusing Liitutaulu rabbit helper</td><td>Luonnos</td><td><code>docs/kit-pupu-helper-audit01</code></td><td><code>9052d6b</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/56">#56</a></td><td>PUPU-HYBRID: map target movement and movable companion panel</td><td>Luonnos</td><td><code>feature/pupu-hybrid-control02</code></td><td><code>eb6a393</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/54">#54</a></td><td>PUPU-HYBRID-DEFAULT01: shared Liitutaulu terrain + visible helper<br><small>CI punainen syväanalyysin 2026-12-10 mukaan (ei varmistettu uudelleen).</small></td><td>Luonnos</td><td><code>feature/pupu-hybrid-default01</code></td><td><code>1e320c1</code></td><td>2026-12-10</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/53">#53</a></td><td>PUPU-2VIEW-IMPLEMENTATION01: shared XYZ maze + helper map</td><td>Luonnos</td><td><code>feature/pupu-maze-world01</code></td><td><code>a39af89</code></td><td>2026-12-09</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/52">#52</a></td><td>PUPU-2VIEW-MAZE01: apurin sokkelokartta + 3D-seikkailu</td><td>Luonnos</td><td><code>docs/pupupeli-two-view-maze01</code></td><td><code>34a4d49</code></td><td>2026-12-09</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/50">#50</a></td><td>Start tee&amp;testaa: unified Astral project inventory</td><td>Luonnos</td><td><code>project/tee-testaa-unification01</code></td><td><code>26cbfcd</code></td><td>2026-12-09</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/49">#49</a></td><td>Astral Chase 3D: lisää Taivas- ja Helvetti-tasojen 2D-pikkuikkuna</td><td>Valmis tarkistettavaksi</td><td><code>feature/astral-chase-2d-mini01</code></td><td><code>69cc21d</code></td><td>2026-12-09</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/48">#48</a></td><td>Astral Chase 3D: lisää Taivas ja Helvetti -sokkelot</td><td>Valmis tarkistettavaksi</td><td><code>feature/astral-chase-taivas-helvetti01</code></td><td><code>f7acdc4</code></td><td>2026-12-09</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/47">#47</a></td><td>Add Taivas and Helvetti XYZ mazes to Astral Liitutaulu</td><td>Valmis tarkistettavaksi</td><td><code>feature/heaven-hell-maze01</code></td><td><code>3addefd</code></td><td>2026-12-09</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/44">#44</a></td><td>Run the Astral build once, only for static output</td><td>Valmis tarkistettavaksi</td><td><code>fix/single-static-build01</code></td><td><code>f1f2809</code></td><td>2026-12-08</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/43">#43</a></td><td>Add a regression guard for Vercel&#x27;s single static build</td><td>Valmis tarkistettavaksi</td><td><code>test/vercel-build-scope-guard01</code></td><td><code>df741ca</code></td><td>2026-12-08</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/42">#42</a></td><td>Record Astral CI pass in roadmap</td><td>Valmis tarkistettavaksi</td><td><code>docs/roadmap-ci-pass01</code></td><td><code>dcf1c1c</code></td><td>2026-12-08</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/41">#41</a></td><td>Make Astral CI cover main and pin Node.js</td><td>Valmis tarkistettavaksi</td><td><code>fix/ci-main-node-pin01</code></td><td><code>c3db804</code></td><td>2026-12-08</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/39">#39</a></td><td>Integrate Astral Chase into the shared Astral project</td><td>Valmis tarkistettavaksi</td><td><code>integration/astral-chase-single-project01</code></td><td><code>e29c46e</code></td><td>2026-12-07</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/38">#38</a></td><td>Pupupeli: render the native Liitutaulu dragon in Astral WebGL</td><td>Luonnos</td><td><code>fix/pupupeli-dragon-shared-renderer01</code></td><td><code>1d3edb7</code></td><td>2026-12-07</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/37">#37</a></td><td>Pupupeli: yhdistä 3D-ylämaailma ja 2D-tunnelimaailma</td><td>Luonnos</td><td><code>feature/pupupeli-hybrid-world-test01</code></td><td><code>ac808e0</code></td><td>2026-12-06</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/36">#36</a></td><td>Pupupeli: render higher-detail Fox triangle mesh and refine Pupu mesh</td><td>Luonnos</td><td><code>feature/pupupeli-triangle-detail-cp06d-g2b</code></td><td><code>227a9f7</code></td><td>2026-12-06</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/35">#35</a></td><td>Pupupeli: make the native Liitutaulu dragon the default character</td><td>Luonnos</td><td><code>feature/pupupeli-dragon-default-g2</code></td><td><code>80acae5</code></td><td>2026-12-06</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/29">#29</a></td><td>[Draft] Unify Pupupeli animation with original reactor WebGL renderer</td><td>Luonnos</td><td><code>feature/pupupeli-shared-animation-bridge-g1</code></td><td><code>cfcbcbf</code></td><td>2026-12-06</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/28">#28</a></td><td>S2 mainline: shared floating maintenance window for CP209/CP210</td><td>Luonnos</td><td><code>feature/astral-shared-window-s2-mainline</code></td><td><code>45a1e48</code></td><td>2026-12-06</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/27">#27</a></td><td>S2: Integrate Astral shared maintenance window with CP209/CP210</td><td>Luonnos</td><td><code>feature/astral-shared-window-s2</code></td><td><code>c07c49e</code></td><td>2026-12-06</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/26">#26</a></td><td>PUPU-21/22: extended free camera and swept tunnel collision</td><td>Luonnos</td><td><code>fix/pupu-tunnel-camera-collision01</code></td><td><code>2550783</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/24">#24</a></td><td>Draft: shared Liitutaulu–Pupupeli character bridge</td><td>Luonnos</td><td><code>integration/liitutaulu-pupupeli-bridge01</code></td><td><code>2ab9859</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/21">#21</a></td><td>Integrate standalone Pupu game into Astral home</td><td>Valmis tarkistettavaksi</td><td><code>release/pupu-astral-home01</code></td><td><code>9c2bca1</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/20">#20</a></td><td>Astral third animated character: editable snake</td><td>Luonnos</td><td><code>experiments/astral-snake-character01</code></td><td><code>5533c99</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/19">#19</a></td><td>Shared editable rabbit and fox character libraries for Astral</td><td>Luonnos</td><td><code>experiments/astral-rabbit-shared-character01</code></td><td><code>83a95fb</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/18">#18</a></td><td>CAM01d12a: native assistant rig bridge for gait</td><td>Luonnos</td><td><code>experiments/cam01d12a-native-rig-bridge</code></td><td><code>71a7326</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/17">#17</a></td><td>CAM01d11: immutable gait adapter for native characters</td><td>Luonnos</td><td><code>experiments/cam01d11-gait-adapter</code></td><td><code>cfd78fd</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/16">#16</a></td><td>ASTRAL CHASE RIG01 — articulated rabbit skeleton and fur material</td><td>Luonnos</td><td><code>experiments/astral-chase-rabbit-rig01</code></td><td><code>e4fab61</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/15">#15</a></td><td>ASTRAL CHASE 0.4 — tunnel route selection and Koloon button</td><td>Luonnos</td><td><code>experiments/astral-chase-burrow-menu01</code></td><td><code>fc41336</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/14">#14</a></td><td>ASTRAL CHASE 3D01 — first WebGL world prototype</td><td>Luonnos</td><td><code>experiments/astral-chase-3d01</code></td><td><code>e43f1e7</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/12">#12</a></td><td>ASTRAL CHASE 0.2 — data-driven multi-level playable prototype</td><td>Luonnos</td><td><code>experiments/astral-chase-core01</code></td><td><code>3ae6c93</code></td><td>2026-12-05</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/11">#11</a></td><td>RELEASE-USER02 — nykyinen Astral-kehityshaara loppukäyttäjäehdokkaaksi</td><td>Luonnos</td><td><code>release/user02-candidate</code></td><td><code>ba621c4</code></td><td>2026-12-04</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/9">#9</a></td><td>RELEASE-USER01 – rajattu alfa, vain testaus</td><td>Luonnos</td><td><code>release/user01-candidate</code></td><td><code>e9fa325</code></td><td>2026-12-02</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/6">#6</a></td><td>Source ZIP export only — do not merge</td><td>Luonnos</td><td><code>export/board-source-a0aa0018</code></td><td><code>c6cf886</code></td><td>2026-11-28</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/5">#5</a></td><td>ACTOR05c: rabbit load frame and free camera verification</td><td>Luonnos</td><td><code>fix/actor05c-camera-frame</code></td><td><code>fad236f</code></td><td>2026-11-27</td></tr>
+<tr><td><a href="https://github.com/randuxnet-coder/astral-fusion2./pull/3">#3</a></td><td>TAROT-Q78: public reflection integration and regression</td><td>Luonnos</td><td><code>fix/tarot-q78-public01</code></td><td><code>91e9006</code></td><td>2026-11-27</td></tr>
+</tbody>
+</table>
+
+<h2>Selaintestaus</h2>
+<p>Chase-haaran selaintesti 2026-12-10 00:58–01:02 EET: PASSED (kehyskorjaus toimii). Muutoin selaintestausta ei ole tehty tässä tehtävässä; katso haara-kohtaiset rivit yllä. Galaxy A16 -testi puuttuu edelleen.</p>
+
+<h2>Lähteet ja päivitys</h2>
+<ul>
+<li>GitHub API (Muse GitHub -liitin): main-head, avoimet PR:t, haarojen headit — 2026-12-10 klo 23:28–23:30 EET.</li>
+<li>Vercel API (Muse Vercel -liitin): projekti astral-fusion2-alfa, list_deployments (viimeisimmät 76) — 2026-12-10 klo 23:30 EET.</li>
+<li>Testitulokset ovat aiemmin kirjattuja; testejä ei ajettu uudelleen tässä tehtävässä. Päivä/yö ja Senaatintori: paikalliset työtilan tiedostot.</li>
+<li>Päivitys: muokkaa <code>status.json</code>ia käsin (ohje: <code>docs/astral-status/README.md</code>), päivitä tarkistusaika ja commitoi. Sivu ei lue GitHubia/Verceliä suoraan eikä sisällä tunnuksia.</li>
+</ul>
+<p><small>Tämä sivu näyttää vain julkisia tilatietoja. Puuttuvat tiedot on merkitty selvästi — niitä ei ole keksitty.</small></p>
+<script>
+// Kun sivu avataan palvelimelta, hae status.json uudelleen ja päivitä
+// tarkistusaika-teksti, jos tiedoston data on tuoreempi kuin leivottu sivu.
+fetch('status.json').then(function (r) { return r.json(); }).then(function (d) {
+  var el = document.getElementById('fresh');
+  if (d.meta && d.meta.checked_at_eet) {
+    el.textContent = '(status.json: ' + d.meta.checked_at_eet + ')';
+  }
+}).catch(function () { /* tiedostona avattuna fetch epäonnistuu: leivottu sivu näkyy silti */ });
+</script>
+</body>
+</html>
