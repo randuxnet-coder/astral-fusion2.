@@ -226,3 +226,8 @@ Build-portin vahvistus:
 - Astral CI käynnistyy myös tämän kehityshaaran push-tapahtumista, jotta koko build/test-pipeline voidaan todentaa ilman tuotantojulkaisua.
 - Tämä muutos ei muuta tuotannon reititystä eikä käynnistä Vercel-julkaisua.
 - CI-ajon tulos on vielä odottamassa tämän commitin jälkeen.
+
+
+## CI-havainto ja regressiotestin päivitys 10.12.2026
+
+Ensimmäinen Astral CI -ajo (run 48518908340) pääsi riippuvuuksien asennuksen ja build-scope-tarkistuksen läpi. Laaja testivaihe pysähtyi yhteen vanhentuneeseen `pupu-game09.test.cjs`-odotukseen: testi vaati porkkanoiden keräysehdon ilman sokkelotilan rajausta. Pelikoodi oli jo oikein rajannut porkkanat avoimeen maastoon. Päivitin regressiotestin vastaamaan tätä vaatimusta. Samalla korjasin uudelleenkäynnistyksen kameran kohdepisteen seuraamaan aktiivisen kentän aloituskoordinaattia eikä aina maailman origoa. Uusi CI-ajo tarvitaan ennen kuin build voidaan merkitä hyväksytyksi.
