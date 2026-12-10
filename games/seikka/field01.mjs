@@ -143,7 +143,7 @@ export const SEIKKA_FIELD01 = freeze({
     kind: "open-world-hub",
     geometrySource: "Liitutaulu-XYZ",
     existingTerrainSource: "astral.terrain.d14b",
-    mapProjection: "top-down-from-shared-xyz",
+    mapProjection: "top-down-from-shared-xyz-route-anchors",
     entrances: [
       { id: "entrance:sky", destinationId: SKY.id, anchorId: "liitutaulu-anchor:sky-gate" },
       { id: "entrance:hell", destinationId: HELL.id, anchorId: "liitutaulu-anchor:hell-gate" }
