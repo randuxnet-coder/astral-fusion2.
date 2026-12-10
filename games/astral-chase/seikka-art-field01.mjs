@@ -162,7 +162,7 @@ export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
  const walls=buildWallData(config,terrainHeight),floorMesh=buildFloorMesh(terrainField,terrainHeight);
  const startWorld=fieldCellToWorld(terrainField,start),exitWorld=fieldCellToWorld(terrainField,exit);
  return Object.freeze({id:"seikka-art-"+scene,scene,bounds,cellSize:CELL,rows:terrainField.rows,cols:terrainField.cols,
-  origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},exitCell:exit,
+  origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},markers:[{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"}],exitCell:exit,
   startWorld,exitWorld,
   wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,blockers:walls.blockers,
   containsWalkable,palette:config.palette});
