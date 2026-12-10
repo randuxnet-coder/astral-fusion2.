@@ -70,3 +70,58 @@ test("pilot reset returns the dragon to its starting hub spawn", () => {
   assert.deepEqual(calls.at(-1).position, [-24, -.17, 4]);
   assert.deepEqual(targets.at(-1), [0, -.17, 4]);
 });
+
+
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+function loadLegacyFlightScripts() {
+  const windowRef = {};
+  const context = { window: windowRef, Math };
+  for (const file of ["dragon-flight.js", "landing-flight.js"]) {
+    const source = readFileSync(resolve(here, "../../board-source/board/liitutaulu", file), "utf8");
+    runInNewContext(source, context, { filename: file });
+  }
+  return windowRef.AstralDragonFlight;
+}
+
+test("the preserved free-flight route exposes finite XYZ poses across its full timeline", () => {
+  const route = loadLegacyFlightScripts();
+  assert.equal(typeof route.curve, "function");
+  assert.equal(typeof route.frame, "function");
+  for (const time of [0, 0.8, 1.6, 3.1, 4.4, 5.2, 6.3, 7, 8, 9.5]) {
+    const pose = route.frame(time);
+    assert.equal(pose.pos.length, 3);
+    assert.ok(pose.pos.every(Number.isFinite));
+    const transformedOrigin = pose.world([0, 0, 0]);
+    assert.ok(transformedOrigin.every(Number.isFinite));
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(transformedOrigin[i] - pose.pos[i]) < 1e-8);
+  }
+});
+
+test("the original flight route remains continuous at every authored keyframe", () => {
+  const route = loadLegacyFlightScripts();
+  const keys = [0, 1.6, 3.1, 4.4, 5.2, 6.3, 7, 8, 9.5];
+  for (const time of keys.slice(1, -1)) {
+    const before = route.curve(time - 1e-5);
+    const at = route.curve(time);
+    const after = route.curve(time + 1e-5);
+    for (let axis = 0; axis < 3; axis++) {
+      assert.ok(Math.abs(before[axis] - at[axis]) < 1e-3);
+      assert.ok(Math.abs(after[axis] - at[axis]) < 1e-3);
+    }
+  }
+});
+
+test("the preserved landing phase lowers the route and folds all four leg chains", () => {
+  const route = loadLegacyFlightScripts();
+  const airborne = route.frame(9.5);
+  const landed = route.frame(11.65);
+  assert.ok(landed.pos[1] < airborne.pos[1]);
+  const joints = route.legs(11.65);
+  assert.equal(joints.length, 12);
+  assert.ok(joints.every(([, angle]) => angle === 0));
+});
