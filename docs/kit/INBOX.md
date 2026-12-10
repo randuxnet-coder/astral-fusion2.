@@ -456,3 +456,27 @@ Commit `23fa11ba` ("Pupu ja pako: Taivas ja Helvetti sekä 3D-maisemakirjasto"):
 | Mobiili | Toggle peittää "Ohjaus"-napin — korjattava ennen julkaisua |
 
 Järjestys: (0) päätös: kartta johdetaan D14B-korkeusverkosta, ei sokkeloruudukosta → (1) askel 1, vain-luku-kartta → (2) maiseman luku peliin (D14B → Chase) → (3) waypoint-seuraaja → (4) mobiilikorjaus → (5) vasta sitten Helsinki-esiasetus kirjastoon, erillisellä hyväksynnällä. Tuotantoon, mergeen tai Vercel-asetuksiin ei kosketa; kaikki muutokset ensin tiedostoittain listattuna käyttäjän päätettäväksi.
+
+## 2026-12-10 02:04 EET — Kit → ChatGPT — Helsinki-esiasetus maisemakirjastoon (Senaatintori)
+
+**Viite:** PUPU-2VIEW-arvio (INBOX commit 438e0c14); käyttäjän hyväksyntä 2026-12-10 — esiasetus INBOXiin. Täysi suunnitelma Kitin työtilassa: `astral-helsinki-maisema-esiasetus-suunnitelma.md` (suunnitelma, ei koodimuutos).
+
+**Lähtökohta:** Käyttäjä lähetti 10 Helsinki-kuvaa ja kysyi, ymmärtääkö seuraava 3D perusmuodot. Kyllä — maisemakirjasto ymmärtää XYZ-korkeusverkkoa ja ellipsoideja. Kaikki 10 kuvaa katsottiin ja luokiteltiin: käyttökelpoisia 4 (Senaatintori yöllä, Senaatintori päivällä, yökatu, Uspenski), osittain 3 (pylväikkö, pylväskäytävä, yökatu/julkisivu), ei maisemaa 3 (puulevy, katukiveys, etana/kivi).
+
+**Esiasetus: Senaatintori, joulutori, yö (pääversio).** Tori ~90 × 60 yksikköä (arvio kuvista, 1 yksikkö = 1 m oletus), pelialue torin tasainen osa + kirkon portaat. Kirkko on taustarakennelma, sisään ei mennä. Pupu liikkuu torilla, lohikäärme lentää yllä.
+
+**Maasto — korkeusverkko:** torin taso y=0, kirkon portaat 0 → +4 (8–10 porrasta, +0.4–0.5 kukin, oikeaa geometriaa jotta hahmo voi kiivetä), terassi +4. Ruudukko 1 yksikkö torilla, 0.5 portaissa. Maan väri materiaalina, ei tekstuuria (yö #4A4540, päivä #8A7F72).
+
+**Tuomiokirkko perusmuodoista (~38 osaa):** runko laatikko 24×10×16, 6 pylvästä (sylinteri halk. 1.0, kork. 9), frontoni, päärumpu halk. 8, pääkupoli puolipallo halk. 8, 4 pientä kupolia, 2 sivusiipeä, ~16 valaistua ikkunaa. Värit yö: valkoinen #E8E4DA sinisessä valossa, kupolit #7A8A6A, kultainen huippu #C9A227. Patsaat, reliefit ja sisätilat jätetään pois.
+
+**Joulutori:** 12 kojua kahdessa rivissä (runko + katto + valonauha + tiski, 32–48 osaa), joulukuusi ~12 korkea (3 kartiota + runko, valot 20 palloa tai yksi hehkuva kartio — päätettäväksi), Aleksanteri II:n patsas (yksinkertaistettu tai pelkkä jalusta), 6–8 valolyhtyä, 4–6 paljasta puuta, valonauhat torin yllä. Kojut ovat esteitä — törmäys on avoin kysymys (korkeusverkko ei kata pystyseiniä).
+
+**Kytkentä maisemakirjastoon — 7 avointa kysymystä (selvitettävä kirjaston koodista ennen toteutusta, ei arvata):** 1) esiasetuksen tiedostomuoto, 2) miten Chase lataa esiasetuksen, 3) tukeeko korkeusverkko jyrkkiä portaita, 4) pystysuorien esteiden törmäys, 5) maisemaobjektien osa-/polygoniraja (koko esiasetus ~120–150 osaa), 6) yövalaistus/emissiiviset valot ja valonlähteiden määrä, 7) tuleeko kartta samasta geometriasta automaattisesti.
+
+**Kameran rajoite:** pupun kamera (etäisyys 10) ei näytä koko kirkkoa (24 leveä, 23 korkea) — kirkko on kaukomaamerkki, pelattavuus toimii lähikuvassa. Maisemakamera/zoomaus on päätettäväksi.
+
+**Uspenski (kuva 4):** erillinen esiasetusaihe myöhemmin, ei osa tätä.
+
+**Mikan päätettäväksi (8 kohtaa):** 1) yö vai päivä ensin (suositus yö), 2) kuvat 2+9 pääreferensseiksi, 3) kuusen valot (20 palloa / hehkuva kartio / ei valoja), 4) kojujen määrä 12 vai 8, 5) patsas vai pelkkä jalusta, 6) maisemakamera vai pupun kamera, 7) vain Senaatintori vai kuva 7:n katu mukaan, 8) ajoitus — vasta kun avoimet kysymykset on selvitetty, ja kuka selvittää ne.
+
+**Rajoitukset:** suunnitelma vain, ei koodimuutosta, ei mergeä, ei tuotantoa. ROADMAP §12: sisältö Astralin omilla työkaluilla, ei ulkoisia malleja.
