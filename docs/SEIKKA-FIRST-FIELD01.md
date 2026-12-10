@@ -108,10 +108,11 @@ Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä t�
 
 ## Preview boot — checkpoint 02
 
-- Added `games/seikka/boot.mjs`: with the explicit `?seikka=1` flag, the existing Liitutaulu 3D toggle is activated and the Taivas field geometry is installed through the existing `Astral3MFEditorD12.addParts(parts)` API.
-- The preview shell hides the Liitutaulu authoring controls and presents the shared 3D canvas directly as **SEIKKA · TAIVAS**. The existing camera and WebGL renderer are reused; no second engine or canvas is introduced.
-- The in-game watermark uses the same script-font order, warm ink, glow and 0.62 opacity as the Liitutaulu signature. It is the only visible route back to the Astral landing page.
-- The preview route isolates the active local 3D draft and restores the previous draft on page exit. The one-time Liitutaulu test cleanup is skipped in Seikka mode.
-- Added boot-contract tests for shared-runtime activation, WebGL failure, geometry rejection and watermark installation.
-- **Scope of this checkpoint:** first Taivas field preview, not a complete game. Player movement, objectives, AI companions, transfer to Helvetti, helper-window reuse, browser QA and physical Android QA remain open.
-- No `vercel.json`, asset manifest, production alias, or production deployment has been changed. The branch remains a draft PR; do not merge it as part of this checkpoint.
+- Added `games/seikka/boot.mjs`: explicit `?seikkailu01=1` (and legacy `?seikka=1`) opens the existing Liitutaulu 3D runtime directly.
+- The first Preview geometry is inserted atomically as one editor operation: both physical entrance gates in the shared starting hub plus the Taivas realm. The Helvetti geometry remains a separate scope for the next realm-entry step.
+- The preview shell hides Liitutaulu authoring controls and presents the shared 3D canvas directly. The existing camera and WebGL renderer are reused; no second engine or canvas is introduced.
+- The in-game watermark is a discreet script-style signature linking only to the Astral landing page.
+- The preview route isolates the active local 3D draft and restores the previous draft on page exit. The one-time Liitutaulu test cleanup is skipped for both Preview route flags.
+- CI checkpoint: **25/25 tests passed** on the current tested PR head `ada65cf49b0dd2c1f72ba7f4154845ac4c023b03`.
+- **Scope of this checkpoint:** shared hub + Taivas geometry and direct Preview boot, not a complete playable game. Player movement, objective logic, AI companion runtime, portal-triggered transfer to Helvetti, helper-window reuse, browser QA and physical Android QA remain open.
+- No `vercel.json`, asset manifest, production alias, or production deployment has been changed. No Vercel Preview deployment exists for this branch yet; the PR remains draft and unmerged.
