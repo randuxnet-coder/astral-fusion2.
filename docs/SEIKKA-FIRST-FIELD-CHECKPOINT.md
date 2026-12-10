@@ -908,3 +908,31 @@ Seuraava pelillinen askel on nyt toteutettu kehityshaaran build-patchissa:
 - Ei tuotantojulkaisua, päähaaraan yhdistämistä eikä aloitussivumuutoksia.
 
 **Seuraava vaihe:** tarkistetaan ensin CI:n tulos ja korjataan mahdolliset regressiot. Sen jälkeen lisätään kohteille selkeät 3D-mallit, kosketusnäytön lähivuorovaikutus sekä kohteiden sijoittelun ja törmäysten visuaalinen tarkistus.
+
+
+## Kevyt moninpelipalvelu MP0 — paikallinen huonetesti — 10.12.2026
+
+Toteutettu erilliseen kehityshaaraan `feature/seikka-first-field-preservation01`:
+
+- `seikka-multiplayer-contract01.mjs` säilyy versionoidun huone- ja komentoprotokollan validointikerroksena.
+- Uusi `seikka-multiplayer-local-room01.mjs` tarjoaa muistissa toimivan testipalvelimen: yksityisen huoneen luonti, pelaajan liittyminen, roolit, komennon järjestys/revisio, duplikaattien hylkäys, tapahtumakuuntelijat sekä poistuminen.
+- Uusi `seikka-multiplayer-local-room01.test.mjs` testaa kahden pelaajan komentovuoron, vanhentuneen ja toistetun komennon hylkäyksen, katsojan oikeusrajan, rakentajaroolin, poistumisen ja huoneen sulkemisen.
+- `test:seikka:multiplayer` ajaa nyt sekä protokollasopimuksen että paikallisen huonetestin; testi sisältyy jo `test:seikka:all`- ja `test:astral-chase`-ketjuun.
+
+**Tarkka rajaus:** tämä on paikallinen, deterministinen MP0-testipalvelin, ei vielä verkkopalvelu. Ei WebSocket-/HTTP-yhteyttä, käyttäjätilejä, autentikointia, palvelinpersistenssiä, Vercel-funktioita eikä pelin UI-/runtime-kytkentää. Fysiikan ja pelimaailman tilan auktoriteetti pysyy pelimoottorissa; tässä testataan vain huoneen ja komentoviestien sopimusta.
+
+Muutokset:
+- `games/astral-chase/seikka-multiplayer-local-room01.mjs`
+- `games/astral-chase/seikka-multiplayer-local-room01.test.mjs`
+- `package.json`
+
+Commitit:
+- `ee52b29dd322d9766fc74dacaac04d63f1d9be38` — paikallinen huonehosti
+- `fd41698a5f431167fa5f22860f77c1489e5b72e6` — testit
+- `d7b9e06df72b01283f0cbbefaecd4f4737cc702c` — testikomentoketjun päivitys
+
+GitHub Actions -ajot näille kolmelle commitille käynnistyivät; viimeisimmän commitin ajo on vielä kesken: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48615899620. PASS-tulosta ei kirjata ennen valmistumista.
+
+Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta. Selain-/kahden laitteen moninpelitesti ja Samsung Galaxy A16 -testi ovat tekemättä.
+
+**Seuraava portti:** hyväksy ensin MP0:n automaattitestit. Vasta sen jälkeen suunnitellaan MP1:n oikea verkkotransportti ja kahden erillisen selaimen huonetesti; tähän paikalliseen testipalvelimeen ei lisätä verkkoyhteyttä huomaamatta.
