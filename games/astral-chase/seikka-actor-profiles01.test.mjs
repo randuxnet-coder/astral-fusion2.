@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {SEIKKA_ACTOR_PROFILES,evaluateSeikkaActorSupport} from "./seikka-actor-profiles01.mjs";
+import {buildSeikkaActorField} from "./seikka-actor-field01.mjs";
 test("Seikka field design includes UFO, dragon and shark as first-class actors",()=>{
  assert.deepEqual(Object.keys(SEIKKA_ACTOR_PROFILES),["ufo","dragon","shark"]);
  assert.equal(SEIKKA_ACTOR_PROFILES.ufo.navigation,"volume-3d");
@@ -14,4 +15,28 @@ test("actor readiness never pretends unsupported flight or swimming is playable"
  assert.ok(dry.find(x=>x.actorId==="ufo").missing.includes("landing-zones"));
  const wet=evaluateSeikkaActorSupport({waterZones:[{x:0,z:0}]});
  assert.match(wet.find(x=>x.actorId==="shark").status,/needs-connected-swim-validation/);
+});
+
+test("actor field creates connected water bodies, flight corridors and unverified landing candidates",()=>{
+ const grid=[
+  [".",".","#","W","W"],
+  [".",".","#","W","#"],
+  ["#",".",".",".","."],
+  ["W","W","#",".","."]
+ ];
+ const heights=grid.map(row=>row.map(()=>0));
+ const field=buildSeikkaActorField({grid,heights,cellSize:.5,start:{row:0,col:0},exit:{row:3,col:4}});
+ assert.equal(field.schema,"astral.seikka.actor-field.v1");
+ assert.equal(field.waterBodies.length,2);
+ assert.ok(field.waterBodies.every(body=>body.connected&&body.depth===null));
+ assert.ok(field.waterBodies[0].shoreCells.length>0);
+ assert.ok(field.airspace.cells.length>0);
+ assert.ok(field.flightBlockers.length>0);
+ assert.ok(field.flightCorridors.length>0);
+ assert.equal(field.landingCandidates.length,2);
+ assert.ok(field.landingCandidates.every(point=>point.status==="unverified"));
+ assert.equal(field.airspace.collisionReady,false);
+});
+test("actor field rejects mismatched height grids",()=>{
+ assert.throws(()=>buildSeikkaActorField({grid:[[".","W"]],heights:[[0]]}),/heights-invalid/);
 });
