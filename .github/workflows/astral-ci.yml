@@ -2,7 +2,7 @@ name: Astral CI
 
 on:
   push:
-    branches: [main, development, integration/astral-chase-single-project01]
+    branches: [main, development, integration/astral-chase-single-project01, feature/seikka-first-field-preservation01]
   pull_request:
     branches: [main, development, integration/astral-chase-single-project01]
   workflow_dispatch:
