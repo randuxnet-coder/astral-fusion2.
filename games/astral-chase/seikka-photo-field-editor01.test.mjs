@@ -24,14 +24,14 @@ test("photo draft requires selected endpoints and validates a connected playable
  assert.ok(field.wallMeshes.length>0); for(const part of field.wallMeshes){assert.ok(part.vertices.length>0);assert.ok(part.indices.length>0);assert.ok(part.indices.every(i=>i<65536));}
  assert.ok(field.blockers.length>0);
  assert.equal(field.reviewRequired,true);
- assert.deepEqual(field.actorProfiles,["ufo","dragon","shark"]);
+ assert.deepEqual(field.actorProfiles,["ufo","dragon","shark","assistant","magician","rabbit","fox","snake"]);
  assert.equal(field.actorField.schema,"astral.seikka.actor-field.v1");
  assert.ok(field.actorField.airspace.cells.length>0);
  assert.ok(field.actorField.flightBlockers.length>0);
  assert.equal(field.actorField.airspace.collisionReady,false);
  assert.equal(field.actorField.landingCandidates.length,2);
  assert.equal(field.actorField.waterDepthAuthored,false);
- assert.deepEqual(field.actorSupport.map(actor=>actor.actorId),["ufo","dragon","shark"]);
+ assert.deepEqual(field.actorSupport.map(actor=>actor.actorId),["ufo","dragon","shark","assistant","magician","rabbit","fox","snake"]);
  assert.ok(field.actorSupport.find(actor=>actor.actorId==="dragon").missing.includes("altitude-aware-collision"));
 });
 test("manual cell edits update the route validation",()=>{
