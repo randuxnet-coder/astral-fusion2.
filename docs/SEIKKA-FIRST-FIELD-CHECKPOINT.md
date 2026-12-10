@@ -215,3 +215,14 @@ Build-polun liitokset:
 - Jos kentän navigointi- tai törmäysmoduuli puuttuu, kenttä jää aktivoimatta ja avoimen maaston sijainti palautetaan.
 
 Päivitetty paikallinen testikokonaisuus: 17/17 PASS (reitinhaku 6, maasto ja törmäykset 5, Taivas/Helvetti ja vesialueet 6). Testit eivät korvaa selaimen ja fyysisen laitteen hyväksyntää.
+
+
+## Reititysruudukon mittakaavakorjaus 10.12.2026
+
+Tarkastuksessa löytyi ja korjattiin tärkeä koordinaattivirhe: ruudukosta johdetun reittikentän sisäinen näytteenottoväli oli aiemmin oletusarvoinen 0,5, vaikka Taivas/Helvetti-kentän ruudun koko oli 1,0. Tämä siirsi aloitus- ja reittipisteitä suhteessa 3D-seiniin. Reittikenttä käyttää nyt samaa `cellSize`-arvoa kuin seinägeometria ja kartta. Testeihin lisättiin tarkistus, että aloitusruudun XYZ-koordinaatit ja kentän rivit/sarakkeet vastaavat täsmälleen lähderuudukkoa.
+
+Build-portin vahvistus:
+- `npm run build` suorittaa nyt myös koko `npm run test:astral-chase`-testikokonaisuuden ennen varsinaista staattista buildia.
+- Astral CI käynnistyy myös tämän kehityshaaran push-tapahtumista, jotta koko build/test-pipeline voidaan todentaa ilman tuotantojulkaisua.
+- Tämä muutos ei muuta tuotannon reititystä eikä käynnistä Vercel-julkaisua.
+- CI-ajon tulos on vielä odottamassa tämän commitin jälkeen.
