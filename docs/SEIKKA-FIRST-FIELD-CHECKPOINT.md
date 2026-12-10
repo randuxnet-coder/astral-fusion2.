@@ -203,3 +203,15 @@ Build-polun liitokset:
 - `experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs` kopioi nyt myös Seikan kenttäytimen, maastonavigoinnin ja Taivas/Helvetti XYZ-kenttämoduulin nykyiseen staattiseen julkaisuvalmisteluun.
 - Rootin `package.json` test:astral-chase-komento sisältää nyt kaikki kolme uutta Seikka-testitiedostoa.
 - Tämä muuttaa vain kehityshaaran tulevaa build/test-pakkausta; buildia ei ole ajettu kokonaisuutena eikä tuotantoon ole julkaistu.
+
+
+## Kenttäpelin tavoite ja viimeiset tarkennukset
+
+- Taivas- ja Helvetti-kentissä vanhan avoimen maaston porkkanat ja kolot eivät enää näy tai keräänny sokkelon päällä.
+- Kentän kultainen uloskäynti näkyy sekä 3D-maailmassa että kartta-apuikkunassa. Uloskäynnille saapuminen päättää kentän tavoitteen ja pysäyttää reittikomennon.
+- Kentän uudelleenkäynnistys palauttaa hahmon kyseisen kentän omaan aloitusruutuun.
+- Hahmon vaihtaminen säilyttää sijainnin aktiivisessa sokkelossa. Lohikäärmeen lento on rajattu pois seinällisistä sokkelokentistä, koska lentokorkeuden ja seinien pystysuuntaista törmäystä ei ole vielä mallinnettu.
+- Maaston joki- ja järvialueet sisältyvät nyt myös Taivas/Helvetti-kentän reitinhaun kulkukelpoisuuteen, eivät vain liikkeen törmäystarkistukseen.
+- Jos kentän navigointi- tai törmäysmoduuli puuttuu, kenttä jää aktivoimatta ja avoimen maaston sijainti palautetaan.
+
+Päivitetty paikallinen testikokonaisuus: 17/17 PASS (reitinhaku 6, maasto ja törmäykset 5, Taivas/Helvetti ja vesialueet 6). Testit eivät korvaa selaimen ja fyysisen laitteen hyväksyntää.
