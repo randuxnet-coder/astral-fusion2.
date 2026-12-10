@@ -138,3 +138,6 @@ Tarkistettu lähdekoodista, mutta ei muutettu:
 - Ohjaussyötteet rajataan turvallisiin arvoihin ja aikasteppi enintään 50 millisekuntiin.
 - Automaattitestit lisätty CI-ajoon.
 - **Rajaus:** tämä on lentofysiikan ja testien pohja. Se ei vielä siirrä näkyvää lohikäärmemallia eikä tuo ohjauspainikkeita Seikan näkymään. Liitutaulun nykyisen hahmon XYZ-muunnoksen adapteri on seuraava toteutusvaihe.
+
+- CI-varmennus checkpoint 04: GitHub Actions #102 (push) ja #103 (pull request), **33/33 PASS**, 0 epäonnistumista, testattu HEAD `062ce57c6ad935d3d062e263cd1e02db46d207a2`.
+- Lentotila on tässä vaiheessa erillinen fysiikkasopimus; näkyvän lohikäärmehahmon XYZ-osien liike ja Seikan kosketusohjaimet ovat vielä kytkemättä.
