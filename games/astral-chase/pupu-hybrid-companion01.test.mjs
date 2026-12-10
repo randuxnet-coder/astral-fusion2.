@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {PUPU_HYBRID_BOUNDS,worldToMap,mapToWorld,nearestCarrotHint,sampleTerrainProjection} from "./pupu-hybrid-companion01.mjs";
+import {PUPU_HYBRID_BOUNDS,worldToMap,mapToWorld,nearestCarrotHint,sampleTerrainProjection,resolveTargetDirection} from "./pupu-hybrid-companion01.mjs";
 test("world/map projection round-trips the live game bounds",()=>{
  for(const p of [{x:-10,z:-10},{x:0,z:0},{x:10,z:10},{x:-2.5,z:7.25}]){
   const map=worldToMap(p);const back=mapToWorld(map);
@@ -25,3 +25,5 @@ test("top-down projection samples the supplied shared 3D height function",()=>{
  assert.equal(samples.length,12);assert.deepEqual(seen[0],[-7.5,-6.666666666666667]);
  assert.equal(samples[0].height,samples[0].x+samples[0].z);
 });
+
+test("map target produces a normalized real movement direction and stops at arrival",()=>{const d=resolveTargetDirection({x:0,z:0},{x:3,z:4});assert.ok(Math.abs(d.x-.6)<1e-9);assert.ok(Math.abs(d.z-.8)<1e-9);assert.equal(resolveTargetDirection({x:3,z:4},{x:3.2,z:4.1}),null);assert.equal(resolveTargetDirection({x:0,z:0},null),null);});
