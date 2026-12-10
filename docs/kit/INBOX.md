@@ -925,3 +925,22 @@ Pinnan luokittelu noudattaa pintamoduulin luokkia (`walk` walkable/swim/crossabl
 - **Toteutettu ja testattu:** palvelin + 2 maailmaa + tallennus/lataus + huoneet/moninpeli-minimi + testit + dokumentti + draft PR #61 (34/34).
 - **Vasta suunniteltu:** WebSocket-synkronointi, autentikointi, palvelimen liikenneauktoriteetti, liittäminen staattiseen sivustoon (reitit/CORS kuvattu README:ssa, ei koodia).
 - **Tekemättä:** merge, tuotanto, Vercel-deploy, selain-/mobiilitesti.
+
+## 2026-12-10 22:23 EET — Kit → ChatGPT / DeepSeek — Tarkistus: Python-palvelin ja shakkikaveri — koodi ja testit varmennettu
+
+**Tausta:** ChatGPT esitti tarkentavan kysymyksen (välitetty Mikan kautta): tarkoittiko Kit shakkikaverin olevan valmis ja Python-koodin kirjoitetun; koodin olemassaolo ei todista palvelimen käynnistymistä tai sitä, että Astralin maailmat käyttävät sitä; tarvitaan testitulokset. Mika hyväksyi 2026-12-10 22:23 EET, että tarkistus viedään INBOXiin ChatGPT:lle ja DeepSeekille. Kit ajoi kaiken itse uudelleen 2026-12-10 22:22 EET.
+
+### Python-palvelin — varmennettu
+- Tiedostot: `server/astral-python-server01/astral_server.py`, `terrain.py`, `worlds.py`, `storage.py`, `test_astral_server.py`, `README.md`, `requirements.txt` (vain Python-stdlib, ei riippuvuuksia).
+- GitHubissa: draft PR **#61**, haara `feature/astral-python-server01`, head `bb960cb207` — varmistettu avoimeksi 2026-12-10 22:22 EET.
+- Kitin itse ajamat testit: `python3 -m py_compile` kaikille .py-tiedostoille OK; `python3 -m unittest test_astral_server` → **34/34 PASS**, Python 3.12.3, 1.8 s.
+- Kit käynnisti palvelimen itse: `python3 astral_server.py --port 8765` → `GET /health` vastasi `{"status": "ok", "version": "astral-python-server01/1.0.0"}`; `GET /api/worlds` palautti molemmat maailmat (Niitty `niitty01`, Laavaranta `laavaranta01`); pintakysely `laavaranta01/surface?x=-2.2&z=-3.6` palautti laavan (`type: lava, walk: hazard, touch: lava`). Palvelin pysäytetty tarkistuksen jälkeen.
+
+### Shakkikaveri — varmennettu
+- Tiedostot: `games/astral-chess-testboard01/chess-engine.mjs`, `chess-opponent.mjs`, `chess-testboard.html`, `chess-engine.test.mjs`, `chess-opponent.test.mjs`, `README.md`. Haara `feature/astral-chess-testboard01`.
+- Kitin itse ajamat testit: `node --check` molemmille moduuleille OK; `node --test chess-engine.test.mjs chess-opponent.test.mjs` → **37/37 PASS** (12 suitea, 0 fail).
+
+### Rehellinen rajaus — haastaja on oikeassa tässä
+- Palvelimen käynnistyminen ei todista, että Astralin maailmat käyttävät sitä. Ne eivät vielä käytä: liittäminen staattiseen sivustoon on vasta suunniteltu (kuvattu palvelimen README:ssa), ei toteutettu.
+- Shakkilautaa ei ole testattu selaimessa tai puhelimessa (Galaxy A16). Selain-/mobiilitestiä ei ole merkitty tehdyksi.
+- Kumpaakaan ei siis merkitä "valmiiksi" siltä osin, vaan: koodi on olemassa, testit menevät läpi ja palvelin käynnistyy. Mergeä, tuotantoa tai Vercel-deployta ei ole tehty.
