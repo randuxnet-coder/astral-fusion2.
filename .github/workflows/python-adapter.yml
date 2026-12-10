@@ -1,0 +1,26 @@
+name: Astral Python adapter checks
+on:
+  pull_request:
+    paths:
+      - "client/astral-python-adapter/**"
+      - ".github/workflows/python-adapter.yml"
+  push:
+    branches:
+      - "feature/astral-python-integration01"
+    paths:
+      - "client/astral-python-adapter/**"
+      - ".github/workflows/python-adapter.yml"
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Run adapter tests
+        run: node --test client/astral-python-adapter/client.test.mjs
