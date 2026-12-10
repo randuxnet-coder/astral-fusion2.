@@ -197,3 +197,9 @@ Testaus ja rajaus:
 - Kentän seinäverkko on tässä vaiheessa liitetty pelin omaan WebGL-renderöintiin. Erillistä Astral Reaktorin jaetun renderöijän seinäverkon siirtoa ei ole vielä varmennettu.
 - Aiemman kohdan väite siitä, ettei seinäverkkoa ole liitetty pelin 3D-renderöintiin ja karttaan, on tämän runtime-yhdistämisen myötä vanhentunut. Mobiili- ja fyysiset testit ovat edelleen avoinna.
 - Ei tuotantokytkentää, PR-yhdistämistä eikä julkaisua.
+
+
+Build-polun liitokset:
+- `experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs` kopioi nyt myös Seikan kenttäytimen, maastonavigoinnin ja Taivas/Helvetti XYZ-kenttämoduulin nykyiseen staattiseen julkaisuvalmisteluun.
+- Rootin `package.json` test:astral-chase-komento sisältää nyt kaikki kolme uutta Seikka-testitiedostoa.
+- Tämä muuttaa vain kehityshaaran tulevaa build/test-pakkausta; buildia ei ole ajettu kokonaisuutena eikä tuotantoon ole julkaistu.
