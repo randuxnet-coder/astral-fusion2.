@@ -26,7 +26,6 @@ flowchart TD
   HELL["HELVETTI<br/>Basaltti · laavareitit<br/>tulisydän · tuhkapuutarhat"]
   HUB -->|"Taivaan sisäänkäynti"| SKY
   HUB -->|"Helvetin sisäänkäynti"| HELL
-  SKY <-->|"Pelaajan valitsema siirtymä"| HELL
 ```
 
 Taivas ja Helvetti ovat omia karttojaan, eivät vain saman kentän värinvaihtoja. Pelaajan ei tarvitse kulkea niitä samassa järjestyksessä. Siirtymä tukee neljää jo sovittua tapaa: kaikki hahmot yhdessä, valittu osajoukko, muiden jättäminen odottamaan ja hahmojen myöhempi kutsuminen.
@@ -66,7 +65,7 @@ Taivas ja Helvetti ovat omia karttojaan, eivät vain saman kentän värinvaihtoj
 
 - Käytetään Liitutaulun olemassa olevaa Pupun apuikkunaa. Uutta karttaikkunaa tai rinnakkaista companion-järjestelmää ei rakenneta.
 - Apuikkuna on oletuksena näkyvä; sen voi pienentää tai sulkea ja avata uudelleen.
-- Kartta on saman XYZ-geometrian ylhäältä-projektio. Se ei sisällä erillistä reittien tai seinien kopiota.
+- Tavoite on, että kartta on saman XYZ-geometrian ylhäältä-projektio eikä erillinen maailma. Tässä ensimmäisessä koodivaiheessa projektio sisältää vasta XYZ-reittipisteet ja niiden yhteydet; koko 3D-geometrian projektio tulee vasta, kun kentän geometria on luotu Liitutaulussa.
 - Liitutaulun tarkan olemassa olevan ikkunakomponentin/API:n tunnistus on edelleen auditoinnissa PR #57. Sitä ei saa korvata PR #56:n tai #53:n uudella paneelilla.
 
 ## Toteutuksen portit
