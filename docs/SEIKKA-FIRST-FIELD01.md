@@ -183,3 +183,9 @@ Checkpoint 04:n auditoinnin jälkeen lentoharjoitus kytkettiin Seikan Preview-k�
 - Automaattitestit kattavat nyt myös lähtöpaikan siirron ja lentoharjoituksen nollauksen.
 
 Selain- ja Android-varmennus on edelleen avoinna. Automaattinen testi ei vielä todista, että hahmon jalat osuvat visuaalisesti maastoon tai että lentokamera tuntuu oikealta fyysisellä puhelimella.
+
+## Lohikäärmeen tarkka sijoitus ja yhteisen ytimen syntaksitarkistus — checkpoint 07
+
+Aiemman checkpointin ensimmäisen kehyksen siirtoa tarkennettiin: Liitutaulun `astralInsertDragon(worldCenter)` tukee nyt myös täsmällistä XYZ-keskipistesijoitusta. Seikka antaa sille maaston mukaan lasketun aloituspaikan jo lisäysvaiheessa, joten lohikäärmettä ei tarvitse siirtää jälkikäteen pitkällä animaatio-offsetilla. Parametiton vanha lisäystapa säilyy ennallaan muille Liitutaulun kohtauksille.
+
+CI tarkistaa nyt myös `02cz-3d.js`-ytimen, Seikan käynnistysmoduulin ja lentosovittimen JavaScript-syntaksin ennen automaattitestejä.
