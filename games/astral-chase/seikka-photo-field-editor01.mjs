@@ -79,7 +79,7 @@ export function editSeikkaPhotoCell(draft,cell,tile){
  if(!draft||draft.schema!=="astral.seikka.photo-draft.v1")throw new TypeError("seikka-photo-draft-invalid");
  if(!cell||!Number.isInteger(cell.row)||!Number.isInteger(cell.col)||cell.row<0||cell.row>=draft.rows||cell.col<0||cell.col>=draft.cols||![".","#","W","L"].includes(tile))throw new TypeError("seikka-photo-cell-edit-invalid");
  const grid=draft.grid.map(row=>[...row]);grid[cell.row][cell.col]=tile;
- const waterDepths=(draft.waterDepths||grid.map(row=>row.map(()=>null))).map(row=>[...row]);if(tile!==\"W\")waterDepths[cell.row][cell.col]=null;const next={...draft,grid:Object.freeze(grid.map(r=>Object.freeze(r))),waterDepths:Object.freeze(waterDepths.map(row=>Object.freeze(row))),reviewRequired:true};
+ const waterDepths=(draft.waterDepths||grid.map(row=>row.map(()=>null))).map(row=>[...row]);if(tile!=="W")waterDepths[cell.row][cell.col]=null;const next={...draft,grid:Object.freeze(grid.map(r=>Object.freeze(r))),waterDepths:Object.freeze(waterDepths.map(row=>Object.freeze(row))),reviewRequired:true};
  if(next.start&&next.exit)next.routeExists=hasRoute(next.grid,next.start,next.exit);
  return Object.freeze(next);
 }
