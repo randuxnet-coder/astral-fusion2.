@@ -141,3 +141,20 @@ Tarkistettu lähdekoodista, mutta ei muutettu:
 
 - CI-varmennus checkpoint 04: GitHub Actions #102 (push) ja #103 (pull request), **33/33 PASS**, 0 epäonnistumista, testattu HEAD `062ce57c6ad935d3d062e263cd1e02db46d207a2`.
 - Lentotila on tässä vaiheessa erillinen fysiikkasopimus; näkyvän lohikäärmehahmon XYZ-osien liike ja Seikan kosketusohjaimet ovat vielä kytkemättä.
+
+## Ensimmäinen lentoharjoitus — auditointi checkpoint 04
+
+Lähdekoodista löytyi jo olemassa oleva deterministinen lentomalli `games/seikka/flight-training.mjs` ja sen testit `flight-training.test.mjs`. Uutta rinnakkaista lentofysiikkaa ei lisätä.
+
+Varmennettu mallista:
+- Maailman suuntakonventio vastaa Liitutaulun kameraa: suuntauskulma 0 osoittaa kohti -Z.
+- Ohjaussyötteet ovat kaasun lisäys, käännös ja nosto (`throttle`, `turn`, `lift`); syötteet rajataan turvallisiin arvoihin.
+- Lentoonlähtö tapahtuu, kun nopeus ylittää 2.2 ja nostosyöte ylittää 0.35.
+- Malli laskee vaakaliikkeen, pystynopeuden, nousun, liidon, laskeutumisen ja maanpinnan rajan.
+- Lohikäärmeen nykyinen 3D-malli ja nivelanimaatio ovat jo Liitutaulun yhteisessä XYZ/WebGL-ympäristössä.
+
+**Avoin integraatiotyö:** lentomallia ei vielä kutsuta Seikan Preview-käynnistyksessä. Se ei siis vielä ohjaa pelissä näkyvää lohikäärmettä. Tarvitaan palautettava ohjainsovitin, joka hakee saman Liitutaulun lohikäärme-actorin, soveltaa lentotilan sen XYZ-sijaintiin ja suuntaukseen sekä päivittää kameraa seuraten hahmoa ilman päänäkymälukkoa. Nykyinen `dragon-rider-d10.js` kuuluu taikurin sirkuskohtaukseen ja käyttää erillistä päähän lukittua kameraa; sitä ei käytetä Seikan lentoharjoitukseen.
+
+**Ensimmäisen harjoituksen tavoite:** kiihdytä, nouse, käänny, liidä ja laskeudu. Erikoistemput ja tehtävät jätetään myöhemmäksi. Lentomallin olemassa olevia testejä ajetaan CI:ssä; selain- ja fyysisen laitteen lentotesti ovat vielä avoinna.
+
+Kaksi hetkellisesti luotua päällekkäistä lentomallitiedostoa poistettiin heti auditoinnissa. Käytössä säilyy vain alkuperäinen `flight-training.mjs` ja sen testit.
