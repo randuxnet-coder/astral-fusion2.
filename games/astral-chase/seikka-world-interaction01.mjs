@@ -39,15 +39,15 @@ function reachableCells(field, start) {
   if (!field?.cells?.length || !field.bounds || !finite(field.cellSize)) return [];
   const origin = worldToFieldCell(field, start);
   if (!origin || !isFieldCellWalkable(field, origin)) return [];
-  const queue = [origin], seen = new Set([key(origin)]), found = [];
+  const queue = [{ ...origin, steps: 0 }], seen = new Set([key(origin)]), found = [];
   for (let cursor = 0; cursor < queue.length; cursor++) {
     const cell = queue[cursor];
     const point = field.cells[cell.row][cell.col];
-    found.push({ row: cell.row, col: cell.col, x: point.x, y: point.y, z: point.z, steps: cursor });
+    found.push({ row: cell.row, col: cell.col, x: point.x, y: point.y, z: point.z, steps: cell.steps });
     for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const next = { row: cell.row+dr, col: cell.col+dc }, id = key(next);
       if (seen.has(id) || !isFieldCellWalkable(field,next)) continue;
-      seen.add(id); queue.push(next);
+      seen.add(id); queue.push({ ...next, steps: cell.steps + 1 });
     }
   }
   return found;
@@ -88,7 +88,7 @@ export function findNearbySeikkaInteractable(interactables, player, radius = 1.2
 }
 
 export function evaluateSeikkaWorldInteraction({ snapshot, interactables, player, actionId, radius = 1.25 } = {}) {
-  if (!snapshot?.progression || typeof actionId !== "string") return Object.freeze({ accepted:false,reason:"invalid-request" });
+  if (!snapshot?.progression || typeof actionId !== "string" || !player || !finite(player.x) || !finite(player.z) || !Array.isArray(interactables)) return Object.freeze({ accepted:false,reason:"invalid-request" });
   const item = (interactables || []).find(candidate => candidate.actionId === actionId && candidate.world === snapshot.activeWorld);
   if (!item) return Object.freeze({ accepted:false,reason:"object-unavailable" });
   if (snapshot.progression.completedActions.includes(actionId)) return Object.freeze({ accepted:false,reason:"already-completed" });
