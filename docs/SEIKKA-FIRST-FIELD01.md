@@ -158,3 +158,19 @@ Varmennettu mallista:
 **Ensimmäisen harjoituksen tavoite:** kiihdytä, nouse, käänny, liidä ja laskeudu. Erikoistemput ja tehtävät jätetään myöhemmäksi. Lentomallin olemassa olevia testejä ajetaan CI:ssä; selain- ja fyysisen laitteen lentotesti ovat vielä avoinna.
 
 Kaksi hetkellisesti luotua päällekkäistä lentomallitiedostoa poistettiin heti auditoinnissa. Käytössä säilyy vain alkuperäinen `flight-training.mjs` ja sen testit.
+
+## Ensimmäinen lennettävä lohikäärme — checkpoint 05
+
+Checkpoint 04:n auditoinnin jälkeen lentoharjoitus kytkettiin Seikan Preview-käynnistykseen.
+
+- `games/seikka/flight-runtime.mjs` käyttää olemassa olevaa `flight-training.mjs`-fysiikkaa.
+- Preview hakee Liitutaulun olemassa olevan lohikäärme-actorin; jos sitä ei vielä ole, se lisää saman alkuperäisen XYZ-lohikäärmemallin nykyiseen 3D-työpöytään.
+- Lentotila välitetään olemassa olevan `AstralAnimationBridge.animate`-rajapinnan kautta. Siipien lentoasento tulee nykyisestä lohikäärmeen nivelanimaatiosta; geometriaa ei kopioida toiseen moottoriin.
+- Lentotilan sijainti ja suunta määräävät lohikäärmeen XYZ-liikkeen. Lentoklipin oma pieni oletusliike kompensoidaan, jotta harjoitusfysiikka pysyy liikkeen omistajana.
+- `02cz-3d.js` sai `AstralCameraControlsD08e.trackTarget(point)`-rajapinnan. Kamera seuraa lohikäärmettä säilyttäen vapaan orbitoinnin; Seikka ei käytä vanhaa taikurin päänäkymälukkoa.
+- Preview näyttää suomen- tai englanninkieliset kosketusohjaimet: kaasu, vasen/oikea, nouse ja laskeudu. Näppäimistöllä käytetään W/A/D- ja nuolinäppäimiä.
+- Lentoharjoitus päättyy erillisellä painikkeella ja palauttaa animaation väliaikaisen geometriamuutoksen.
+
+**Testaus:** GitHub Actions #115 vahvisti edellisen integraatioversion 36/36 testillä. Uusimmat kieli- ja käynnistystestimuutokset odottavat omaa CI-ajoaan. Automaattitestit eivät korvaa selaimessa tehtävää lentokoetta: lentoradan tuntuma, kameran orbitointi, kosketusohjainten osumat ja mobiilinäytön asettelu ovat vielä selain-/Android-QA:ssa avoinna.
+
+**Ei julkaistu:** tuotantoa, Vercel-aliasta tai asset-manifestiä ei muutettu. PR pysyy luonnoksena.
