@@ -70,11 +70,11 @@ function distanceToSegmentPx(p,a,b){
  const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2,0,1);
  return Math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dy));
 }
-function containsPixel(config,x,y){
- const p=[x,y];
- if(config.paths.some(path=>path.slice(1).some((b,i)=>distanceToSegmentPx(p,path[i],b)<=13)))return true;
- if(config.rings.some(r=>Math.abs(Math.hypot(x-r.center[0],y-r.center[1])-r.radius)<=Math.max(4,r.halfWidth-10)))return true;
- return config.plazas.some(q=>Math.hypot(x-q.center[0],y-q.center[1])<=Math.max(8,q.radius-8));
+function containsPixel(config,x,y,safe=true){
+ const p=[x,y],corridorRadius=safe?13:19,ringMargin=safe?10:0,plazaMargin=safe?8:0;
+ if(config.paths.some(path=>path.slice(1).some((b,i)=>distanceToSegmentPx(p,path[i],b)<=corridorRadius)))return true;
+ if(config.rings.some(r=>Math.abs(Math.hypot(x-r.center[0],y-r.center[1])-r.radius)<=Math.max(4,r.halfWidth-ringMargin)))return true;
+ return config.plazas.some(q=>Math.hypot(x-q.center[0],y-q.center[1])<=Math.max(8,q.radius-plazaMargin));
 }
 function blockedByWater(x,z,zones){
  for(const zone of zones||[]){
@@ -134,11 +134,11 @@ function buildWallData(config,terrainHeight){
  }
  return {vertices:new Float32Array(vertices),indices:new Uint16Array(indices),blockers};
 }
-function buildFloorMesh(field,terrainHeight){
+function buildFloorMesh(field,terrainHeight,config){
  const vertices=[],indices=[],size=field.cellSize,offset=.045;
  for(let row=0;row<field.rows;row++)for(let col=0;col<field.cols;col++){
-  const c=field.cells[row][col];if(!c.walkable)continue;
-  const x=c.x,z=c.z,y=c.y+offset,half=size*.5;
+  const c=field.cells[row][col],x=c.x,z=c.z,p=seikkaWorldToPixel({x,z});if(!Number.isFinite(c.y)||!containsPixel(config,p[0],p[1],false))continue;
+  const y=c.y+offset,half=size*.5;
   const dx=terrainHeight(x+size*.25,z)-terrainHeight(x-size*.25,z),dz=terrainHeight(x,z+size*.25)-terrainHeight(x,z-size*.25);
   const nLen=Math.hypot(dx,2*size*.25,dz)||1,nx=-dx/nLen,ny=2*size*.25/nLen,nz=-dz/nLen;
   const base=vertices.length/6;
@@ -159,7 +159,7 @@ export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
  const start=worldToFieldCell(terrainField,startPoint),exit=worldToFieldCell(terrainField,exitPoint);
  if(!start||!exit||!isFieldCellWalkable(terrainField,start)||!isFieldCellWalkable(terrainField,exit))throw new Error("seikka-art-start-or-exit-not-walkable:"+scene);
  const grid=terrainField.cells.map(row=>row.map(cell=>cell.walkable?".":"#").join(""));
- const walls=buildWallData(config,terrainHeight),floorMesh=buildFloorMesh(terrainField,terrainHeight);
+ const walls=buildWallData(config,terrainHeight),floorMesh=buildFloorMesh(terrainField,terrainHeight,config);
  const startWorld=fieldCellToWorld(terrainField,start),exitWorld=fieldCellToWorld(terrainField,exit);
  return Object.freeze({id:"seikka-art-"+scene,scene,bounds,cellSize:CELL,rows:terrainField.rows,cols:terrainField.cols,
   origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},markers:[{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"}],exitCell:exit,
