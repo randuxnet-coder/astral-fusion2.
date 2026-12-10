@@ -55,7 +55,7 @@ export function launchSeikkaPreview({
     geometry: installed,
     flight,
     crystalQuest: { ok: crystalQuest.ok, total: crystalQuest.crystals.length, home: crystalQuest.home },
-    camera: flight?.ok ? "shared-free-follow-camera" : "shared-3D-camera"
+    camera: flight?.ok ? "shared-free-orbit-camera" : "shared-3D-camera"
   };
 }
 
