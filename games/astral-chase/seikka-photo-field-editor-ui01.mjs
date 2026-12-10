@@ -34,7 +34,7 @@ if(root&&!root.dataset.ready){
    <canvas id="spe-grid" width="640" height="480" aria-label="Muokattava kenttäruudukko"></canvas>
    <div class="spe-tools" id="spe-palette"><button data-tile="." aria-pressed="true">Kuljettava</button><button data-tile="#">Seinä</button><button data-tile="W">Vesi</button><button data-tile="L">Laava</button><button data-point="start">Aseta alku</button><button data-point="exit">Aseta maali</button></div>
    <p class="spe-muted">Valitse ruutu kuvasta. Alku ja maali asetetaan vain kuljettavaan ruutuun. Jokainen muutos voidaan perua.</p>
-   <div class="spe-tools"><button type="button" id="spe-build">Tarkista ja rakenna kenttäluonnos</button><button type="button" id="spe-export" disabled>Vie kenttäluonnos JSON-tiedostona</button></div>
+   <div class="spe-tools"><button type="button" id="spe-build">Tarkista ja rakenna kenttäluonnos</button><button type="button" id="spe-playtest" disabled>Käynnistä kenttätesti</button><button type="button" id="spe-export" disabled>Vie kenttäluonnos JSON-tiedostona</button></div>
    <p id="spe-status" class="spe-status" role="status">Valitse ensin pohjakuva.</p>
   </section>
   <aside class="spe-panel spe-help" aria-label="Apuikkuna">
@@ -85,7 +85,7 @@ if(root&&!root.dataset.ready){
  });
  $("spe-propose").addEventListener("click",()=>{if(!selected||!draft)return;proposal={cell:selected,tile:"."};$("spe-accept").disabled=false;$("spe-helper").textContent="Ehdotus: muuta valittu ruutu kuljettavaksi. Tämä voi avata reitin. Hyväksy vasta, kun muutos vastaa pohjakuvaa.";});
  $("spe-accept").addEventListener("click",()=>{if(!proposal)return;push(editSeikkaPhotoCell(draft,proposal.cell,proposal.tile));say("Apuikkunan ehdotus hyväksyttiin ja kirjattiin historiaan.");});
- $("spe-build").addEventListener("click",()=>{try{if(!draft?.start||!draft?.exit)throw new Error("Aseta ensin alku ja maali.");built=buildSeikkaPhotoField(draft);$("spe-export").disabled=false;say("Kenttäluonnos rakennettu: XYZ-reitti, seinägeometria, törmäysesteet sekä vesi- ja laava-alueet tarkistettu. Kenttä siirtyy pelin maailmaan erillisenä testiluonnoksena; tuotantoa ei muuteta.");window.dispatchEvent(new CustomEvent("seikka:field-draft-ready",{detail:{field:built,draft}}));}catch(e){built=null;$("spe-export").disabled=true;say("Kentän tarkistus ei mennyt läpi: "+e.message);}});
+ $("spe-build").addEventListener("click",()=>{try{if(!draft?.start||!draft?.exit)throw new Error("Aseta ensin alku ja maali.");built=buildSeikkaPhotoField(draft);$("spe-export").disabled=false;$("spe-playtest").disabled=false;say("Kenttäluonnos tarkistettu. Voit käynnistää erillisen pelitestin tai viedä luonnoksen.");}catch(e){built=null;$("spe-export").disabled=true;say("Kentän tarkistus ei mennyt läpi: "+e.message);}});
  $("spe-export").addEventListener("click",()=>{if(!built)return;const data={schema:built.schema,grid:built.grid,start:built.start,exit:built.exit,route:built.route,cellSize:built.cellSize,bounds:built.bounds,waterZones:built.waterZones,lavaZones:built.lavaZones,sourceThreshold:built.sourceThreshold};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="seikka-kenttaluonnos.json";a.click();URL.revokeObjectURL(url);say("Kenttäluonnos viety JSON-tiedostona.");});
  root.querySelector("[data-close]").addEventListener("click",()=>root.classList.remove("open"));
  draw();
