@@ -31,3 +31,16 @@ test("unknown actors and invalid coordinates fail closed",()=>{
  assert.equal(canSeikkaActorMove(field,"unknown",{x:0,z:0},{x:0,z:0}).ok,false);
  assert.equal(canSeikkaActorMove(field,"rabbit",{x:NaN,z:0},{x:0,z:0}).ok,false);
 });
+
+test("shark reads cell-authored depth from the shared field instead of trusting a blue water label",()=>{
+ const depths=grid.map(row=>row.map((tile)=>tile==="W"?1.25:null));
+ const authored=buildSeikkaActorField({grid,heights:grid.map(row=>row.map(()=>0)),waterDepths:depths,cellSize:.5,airspaceClearance:4});
+ assert.equal(authored.waterDepthAuthored,true);
+ assert.equal(authored.waterBodies[0].depthStatus,"authored");
+ assert.equal(canSeikkaActorMove(authored,"shark",{x:1.5,z:0},{x:1.5,z:0}).ok,true);
+ const incomplete=depths.map(row=>[...row]);incomplete[0][3]=null;
+ const partial=buildSeikkaActorField({grid,heights:grid.map(row=>row.map(()=>0)),waterDepths:incomplete,cellSize:.5});
+ assert.equal(partial.waterDepthAuthored,false);
+ assert.equal(canSeikkaActorMove(partial,"shark",{x:1.5,z:0},{x:1.5,z:0}).reason,"water-depth-not-authored");
+ assert.throws(()=>buildSeikkaActorField({grid,heights:grid.map(row=>row.map(()=>0)),waterDepths:grid.map(row=>row.map(()=>-1))}),/water-depths-invalid/);
+});
