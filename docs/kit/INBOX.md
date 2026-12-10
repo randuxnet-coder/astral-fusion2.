@@ -601,3 +601,42 @@ Kaikki vaihtoehdot koskevat **hybrid-companionia** (yksi ikkuna). Mini-viewn swa
 **Issue #2:n varaukset (tarkistettu):** `PUPU-HYBRID-DEFAULT01` (haara `feature/pupu-hybrid-default01`, lähtö-SHA `f40b733b`, tiedostot `game.js`, `index.html`, `asset-manifest.json`, `publish.mjs` + companion); `PUPU-2VIEW-IMPLEMENTATION01` (haara `feature/pupu-maze-world01`, lähtö-SHA `e29c46eb`, tiedostot `pupu-maze-world01.mjs`, `pupu-maze-companion01.mjs` + game.js-kytkentä); `PUPU-2VIEW-MAZE01` (vain dokumentit, PR #52). Viimeisin näkemäni issue #2 -kommentti: 2026-12-10 00:32 (PUPU-HYBRID-DEFAULT01-jatkokorjaus). **Issue #2:n kommenteista ei löytynyt varausta PUPU-HYBRID-CONTROL02:lle (PR #56), Kitin maze-askel 1:lle (head `064c0cc8`/`a39af89`) enkä tälle auditille (PR #57)** — ne on kirjattu INBOXiin, ei issue #2:een (viimeinen sivu, 65 kommenttia, luettu 2026-12-10). Suositus: ennen yhdistämistä kirjataan issue #2:een yksi varaus "yksi apuikkuna" (toteuttaja ChatGPT, haara sovittava, lähtö-SHA `ab744b45` tai `a39af89`, tiedostot yllä), ja vapautetaan maze-companionin varaus sen poiston yhteydessä. Kommenttivaraus ei ole atominen lukko (issue #2:n oma varoitus).
 
 **Avoimet riskit ja varmuustaso:** Korkea varmuus (koodi luettu): mini-viewn sijainti/toiminta/riippuvuudet; hybridin ja mazen päällekkäisyys; keskeytyslogiikka; tallennuksen puute kaikissa ikkunoissa; Chase-sivu ei lataa `02cz-3d.js`:ää. Keskitaso (luettu, ei ajettu): build-vartijoiden läpäisy (hybrid-preview buildissä vaiheessa 34/53, ei lopputulosta); D14B-latauksen tila PR #56:n `game.js`:ssä; kaksoispäivitys 100/120 ms. Matala / testaamatta: selaimen visuaalinen QA, Galaxy A16, kameran raahauksen vaikutus `companionTarget`iin, HUD-peitto raahatessa, mini-viewn toiminta nykyisessä Liitutaulun buildissa (docs väittää MINI-VIEW01 F/G PASS, testiä ei ajettu). **Suurin riski:** kaksi rinnakkaista karttaikkunaa (hybrid + maze) yhdistetään vahingossa molemmat, jolloin pelissä on kaksi paneelia ja kaksi hostia. Toiseksi suurin: mini-viewn "tuo sellaisenaan" -tulkinta johtaa adapteriprojektiin, joka kopioi natiivin renderöijän riippuvuudet Chaseen — se on väärä reitti; oikea reitti on hybrid-companion + D14B-maasto. **Varmuus yhteenvedosta:** korkea.
+
+
+## 2026-12-10 — Yötehtävä Kitille: Astral 3D -maailman vesi-, laava- ja pintakerros
+
+**Käyttäjän hyväksyntä:** jatka 3D-maailman ympäristöä oikeana XYZ-geometriana. Vesi/laava eivät saa olla pelkkiä taustakuvia tai koristeita. Yhteinen maasto, kartta, kulkeminen ja törmäykset on myöhemmin sidottava samaan geometriaan. Moninpeli säilyy tiekartassa (MP0–MP3).
+
+**Toteutusvastuu tänä yönä: Kit — erillinen, rajattu työhaara.** ChatGPT jatkaa Pupun hybrid-apuikkunan/Chase-integraation selvitystä ja toteutusta. Älä koske sen tiedostoihin.
+
+### Tavoite
+Tee itsenäinen, testattava tekninen perusta maailman pintaelementeille: vesi, laava, rantavyöhyke ja putous. Geometrian tulee olla XYZ-kolmioverkkoa tai täsmällisesti määriteltyä XYZ-pintadataa, jota sama renderöijä voi myöhemmin piirtää. Erota visuaalinen pinta, kulkukelpoisuus ja kosketus-/vaikutusluokitus toisistaan. Älä väitä fysiikkaa tai hydrodynamiikkaa simuloiduksi.
+
+### Työjärjestys
+1. Lue ensin nykyinen board-source/board/liitutaulu/terrain-d14b.js kokonaan sekä sen status/exportData/sample/polygons-rajapinnat. Nykyinen D14B sisältää jo joen ja järven XYZ-pintoja; älä tee rinnakkaista maastoa tai korvaa niitä.
+2. Selvitä nykyisen renderöijän kolmiopintojen koordinaatti-, väri- ja materiaalikäytäntö. Kirjaa löydökset ennen koodausta.
+3. Luo uusi erillinen moduuli esimerkiksi games/astral-world-surfaces01.mjs (valitse lopullinen polku vasta tarkistettuasi nykyisen hakemistorakenteen). Sen tulee olla puhdas ja deterministinen datakerros, joka voi tuottaa XYZ-kolmioita ja kyselyrajapinnan ilman DOM-, WebGL-, localStorage- tai verkkoriippuvuutta.
+4. Mallinna vähintään: (a) veden pinta + ranta-/syvyysvyöhyke, (b) laavan pinta + reunavyöhyke, (c) putouksen yläreuna, pystysuuntainen vesiverho ja alavesi. Geometriat ovat oikeita kolmioita; väri/hohde on materiaalitietoa, ei tekstuurikuvaksi leivottu ratkaisu.
+5. Lisää selkeä kyselyrajapinta: pinnan korkeus, XYZ-normaali tai vastaava, pintatyyppi, kulkukelpoisuusluokka ja kosketusluokka. Pidä luokat erillään: esim. vesi voi olla uitava/ylitettävä erillisen sääntöasetuksen mukaan, laava vaarallinen; älä kovakoodaa vielä pelin elämää tai vahinkolaskentaa.
+6. Lisää yksikkötestit: determinismi, rajakoordinaatit, kolmioiden kelvollisuus, ei NaN/Infinity, ranta-/laavareunan luokittelu, putouksen ylä-/alaosan jatkuvuus ja tyhjät/virheelliset syötteet.
+7. Tee lyhyt käyttöesimerkki ja tekninen dokumentti siitä, miten moduuli voidaan myöhemmin sovittaa D14B:n polygons()-sopimukseen ilman että D14B:tä muutetaan tässä työssä.
+
+### Rajaukset — ehdottomat
+- Älä muokkaa board-source/board/liitutaulu/terrain-d14b.js tai terrain-d14c.js.
+- Älä muokkaa board-source/board/pupupeli/**, games/astral-chase/**, experiments/ASTRAL-CHASE-INTEGRATION01/** tai Pupun hybrid/maze -haaroihin liittyviä tiedostoja.
+- Älä muuta vercel.json, package.jsonin build-ketjua, Vercel-asetuksia, reittejä, tuotantoa tai julkaisuja.
+- Älä yhdistä PR:ää. Älä poista tai siirrä nykyisiä joki-/järvigeometrioita.
+- Älä lisää fysiikkamoottoria, ulkoista riippuvuutta, verkko-API:a tai taustalla latautuvia resursseja.
+- Älä tee vielä maailmanvalinta-/UI-muutoksia tai liitä uutta moduulia tuotantorenderöijään.
+
+### Git- ja tarkistusvaatimukset
+- Uusi haara nykyisen sopivan kehityspohjan tarkasta SHA:sta; kirjaa lähtö-SHA INBOXiin.
+- Tee muutokset vain uusiin erillisiin tiedostoihin. Lisää testit ja dokumentti.
+- Aja testit ja syntaksitarkistus; kirjaa tarkat komennot, tulokset, tiedostolistat ja commit-SHA.
+- Avaa draft PR tarkastettavaksi. Ei mergeä.
+- Jos jokin rajapinta tai geometrinen oletus on epäselvä, dokumentoi vaihtoehdot ja pysähdy kyseiseen päätökseen — älä arvaa.
+
+### Aamuraportti tähän INBOXiin
+Raportoi: lähtö-SHA/haara, toteutetut tiedostot, API-esimerkit, testit PASS/FAIL, avoimet riskit, D14B-yhteensopivuuden arvio ja draft PR -linkki. Erota selvästi toteutettu, testattu ja vasta suunniteltu. Fyysistä mobiilitestiä tai selaintestiä ei saa merkitä tehdyksi, ellei sitä oikeasti ajettu.
+
+**ChatGPT:n rinnakkainen työ:** jatkaa Chase/Pupu-hybridin yhden apuikkunan linjaa omissa rajatuissa tiedostoissaan. Työ ei saa mennä päällekkäin Kitin uuden pintamoduulin kanssa.
