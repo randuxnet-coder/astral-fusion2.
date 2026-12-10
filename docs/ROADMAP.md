@@ -323,3 +323,14 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 - **Seuraavat toteutusportit:** (1) näkyvä suomenkielinen editori nykyisen pelin sisään: kuvan valinta paikallisesti, analyysin esikatselu, maalaus-/pyyhintätyökalut, aloitus/uloskäynti, kynnys- ja korkeussäädöt; (2) reitti- ja törmäystarkistus sekä kentän esikatselu; (3) hyväksytyn kentän käyttöönotto pelissä ja paikallinen tallennus/vienti; (4) oikeilla valokuvilla testaus, selaimen WebGL-tarkistus ja fyysinen Android-kosketustesti.
 - **Ei vielä valmis:** näkyvä käyttöliittymä ja pelin runtime-kytkentä ovat tekemättä; nykyinen moottoritesti ei ole selaimen tai laitteen hyväksyntä. Portaat, saaret ja perspektiivikorjaukset eivät vielä muodostu valokuvasta automaattisesti.
 - **Julkaisurajaus:** ei tuotantojulkaisua, ei main-haaraan yhdistämistä, ei etusivumuutoksia eikä deployta.
+
+
+### Seikka — apuikkuna editorin aktiiviseksi työpariksi — 10.12.2026
+
+- **Vaatimus lisätty kenttäeditorin suunnitteluun:** editori hyödyntää apuikkunaa laajasti, ei vain irrallisena ohjetekstinä. Apuikkuna toimii kontekstuaalisena kentänrakennusavustajana nykyisen editorin rinnalla.
+- Apuikkuna näyttää valitun kuvan/kentän analyysin tulkinnan ja epävarmat kohdat, selittää seinä-, kulku-, vesi-, laava- ja korkeusehdotukset sekä kertoo, miksi reitti ei ole yhtenäinen tai miksi kenttä ei vielä läpäise pelattavuustarkistusta.
+- Se voi ehdottaa korjauksia, vaihtoehtoisia reittejä, aloitus-/poistumispaikkoja, maaston korkeuksia ja ympäristöalueita sekä ohjata käyttäjää vaiheittain. Ehdotukset esitetään ennen muutoksia; käyttäjä hyväksyy soveltamisen. Ei hiljaisia automaattimuutoksia.
+- Apuikkuna voi näyttää valitun ruudun/alueen tiedot, tarjota pikakomentoja (esim. valitse seinät, korjaa katkennut reitti, tasaa korkeuksia, lisää vesialue) ja pitää kirjaa viimeisistä muutoksista sekä kumoamisesta/palautuksesta.
+- Apuikkuna ja editori jakavat saman valinta- ja esikatselukontekstin: apuikkunasta valittu alue korostuu kentässä ja kentästä valittu ongelmakohta avaa siihen liittyvän selityksen. Mobiilissa apuikkuna voidaan avata/sulkea ja sijoittaa siten, ettei se peitä pelattavan kentän olennaista osaa.
+- Apuikkuna ei saa korvata editorin suoria työkaluja eikä käyttäjän päätösvaltaa. Kentän hyväksyntä, pelitesti ja käyttöönotto säilyvät erillisinä selvinä vaiheina.
+- **Toteutustila:** suunnitteluvaatimus ja tiekarttamerkintä lisätty; apuikkunan varsinaista editorikytkentää ei ole vielä toteutettu tai testattu.
