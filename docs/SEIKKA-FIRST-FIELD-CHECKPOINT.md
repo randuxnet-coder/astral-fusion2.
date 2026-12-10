@@ -500,3 +500,12 @@ Lisätty `seikka-character-movement01.mjs`: yhteinen tarkistusrajapinta, joka hy
 - Hahmokohtaiset toiminnot tarkistetaan profiilin sallittujen toimintojen listasta; esimerkiksi pupun koloon meno ja porkkanoiden kerääminen eivät periydy ketulle tai käärmeelle.
 
 Tämä moduuli on nyt testattu itsenäisenä liikkeen hyväksyntärajana, mutta sitä ei vielä ole kytketty kaikkiin pelin liike-inputteihin ja renderöintisilmukkaan. Siksi tämä ei vielä ole kahdeksan hahmon runtime-pelattavuuden hyväksyntä. Buildiin lisättiin moduulin kopiointi ja regressiotestit. CI:n tulos odottaa uutta ajoa.
+
+
+## Hahmokohtaisen liikkeen portti peliruntimessa — 10.12.2026
+
+Valokuvasta rakennetun aktiivisen kentän liikesilmukka käyttää nyt `seikka-character-movement01.mjs`-tarkistusta ennen jokaisen liikeaskeleen hyväksymistä. Maastohahmojen liike vaatii kuljettavan XYZ-ruudun; lohikäärmeen liike tarkistetaan kentän ilmatilan ja korkeuden mukaan. Jos tarkistusmoduuli puuttuu tai kenttädata ei todista liikettä turvalliseksi, liike estetään. Sivuttaisliikkeen yritykset tarkistetaan erikseen, joten seinän läpi ei voi liukua.
+
+Pupun koloon meno ja porkkanoiden kerääminen tarkistetaan nyt myös hahmoprofiilin sallittujen toimintojen kautta. Kettu ei saa pupun toimintoja. Käärmeen matalan tilan vapaa korkeus puuttuu valokuvakentän datasta, joten käärmeen liike estetään tässä kenttätyypissä tarkoituksella, kunnes korkeus/kattoaineisto on määritelty. Hain uintisyvyyttä ei arvata eikä hain runtimea aktivoida. UFO:n ja lohikäärmeen täysi lento-/laskeutumisjärjestelmä ei ole tämän muutoksen perusteella valmis.
+
+`board-source/asset-manifest.json` päivitettiin `game.js`-tiedoston SHA-1-tarkisteen ja koon osalta. Tämä on lähdekoodikytkentä; selaimen WebGL- ja fyysisen Android-laitteen testit ovat vielä erilliset hyväksyntäportit. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
