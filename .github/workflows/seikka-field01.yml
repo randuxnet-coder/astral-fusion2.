@@ -4,6 +4,7 @@ on:
     branches:
       - feature/seikka-first-field01
       - feature/seikka-field01-xyz-geometry01
+      - preview/seikka-taivas-rc01
   pull_request:
     paths:
       - "games/seikka/**"
