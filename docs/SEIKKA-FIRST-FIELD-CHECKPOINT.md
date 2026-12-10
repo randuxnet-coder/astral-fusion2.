@@ -231,3 +231,20 @@ Build-portin vahvistus:
 ## CI-havainto ja regressiotestin päivitys 10.12.2026
 
 Ensimmäinen Astral CI -ajo (run 48518908340) pääsi riippuvuuksien asennuksen ja build-scope-tarkistuksen läpi. Laaja testivaihe pysähtyi yhteen vanhentuneeseen `pupu-game09.test.cjs`-odotukseen: testi vaati porkkanoiden keräysehdon ilman sokkelotilan rajausta. Pelikoodi oli jo oikein rajannut porkkanat avoimeen maastoon. Päivitin regressiotestin vastaamaan tätä vaatimusta. Samalla korjasin uudelleenkäynnistyksen kameran kohdepisteen seuraamaan aktiivisen kentän aloituskoordinaattia eikä aina maailman origoa. Uusi CI-ajo tarvitaan ennen kuin build voidaan merkitä hyväksytyksi.
+
+
+## Täysi Astral CI hyväksytty 10.12.2026
+
+Koko kehityshaaran GitHub Actions -build/test-polku suoritettiin onnistuneesti (run 48519405907):
+- Node 24.22.3 ja riippuvuuksien asennus: PASS.
+- Vercel build scope -tarkistus: PASS.
+- Observatorio-moottorin testit: 13/13 PASS.
+- `npm run test:astral-chase`: 120/120 PASS. Näihin sisältyvät Seikan reitinhaku-, maastonavigointi-, vesieste- sekä Taivas/Helvetti XYZ-geometriatestit.
+- Buildin 53 QA-/integraatiovaihetta: PASS.
+- Astral Chase -integraation testiryhmä: 106/106 PASS.
+- Julkaisureittien staattiset tiedostotarkistukset: PASS (etusivu, Reaktori, Liitutaulu, Observatorio, Astral Chase, Tarot ja QA-offline HTML).
+- Seikan offline-HTML-koko mitataan CI:ssä tiedoksi; tässä vaiheessa ei aseteta kiinteää 2 MB julkaisurajaa.
+
+Tämä on täyden lähde- ja build-polun hyväksyntä, ei selaimen/WebGL:n visuaalinen hyväksyntä eikä fyysisen puhelimen kosketustesti. Taivas/Helvetti-kenttien toiminta Reaktorin jaetussa renderöijässä on edelleen estetty, kunnes erillinen siirtotesti on tehty. Ei tuotantoon julkaisemista, PR-yhdistämistä eikä Vercel-deployta.
+
+CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48519405907
