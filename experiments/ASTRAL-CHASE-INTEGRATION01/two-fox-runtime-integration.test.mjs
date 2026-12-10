@@ -8,7 +8,7 @@ const patch=await readFile(new URL("./publish.mjs",import.meta.url),"utf8");
 test("build integration anchors the rabbit as player and spawns two fox AI actors",()=>{
  const original="actorWorld=actorSimulation?.createActorWorld?.()||null;if(actorWorld){actorWorld.rabbit.x=-2.8;actorWorld.rabbit.z=-1.6;actorWorld.fox.x=0;actorWorld.fox.z=0;actorWorld.fox.yaw=Math.PI;actorWorld.snake.x=1.7;actorWorld.snake.z=1.3;actorWorld.selected='fox';}";
  assert.ok(source.includes(original),"original actor initialization anchor changed");
- assert.ok(patch.includes("actorWorld.fox2.x=-3.8;actorWorld.fox2.z=3.2;actorWorld.selected='rabbit';"));
+ assert.ok(patch.includes("actorWorld.fox2.x=-3.8;actorWorld.fox2.z=3.2;actorWorld.snake.x=1.7;actorWorld.snake.z=1.3;actorWorld.selected='rabbit';"));
  assert.ok(patch.includes("let selectedCharacter='rabbit';let parts=actorParts.rabbit.map"));
 });
 
