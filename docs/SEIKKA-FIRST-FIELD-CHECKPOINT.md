@@ -410,3 +410,12 @@ CI-ajo 48528879904 suoritti Astral Chase -testit 135/136 PASS. Yksi testi osoitt
 GitHubin `docs/ROADMAP.md` päivitettiin samalla Seikan valokuvakenttäeditorin työjonolla. Seuraava toteutus on näkyvä suomenkielinen käyttöliittymä nykyisen pelin sisään, ei erillinen sovellus: paikallinen kuvan valinta, ruudukon esikatselu ja korjaus, alku-/loppupisteet, kynnys- ja korkeussäädöt, reitin validointi, kentän testaus, hyväksyntä sekä paikallinen tallennus/vienti.
 
 Nykytila: editorimoottori on kehityshaarassa; käyttöliittymä ja pelin runtime-käyttöönotto eivät ole vielä valmiit. Kuvantulkinta vaatii käyttäjän tarkistuksen. Selain/WebGL- ja fyysisen Android-laitteen testit ovat tekemättä. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
+
+
+## Apuikkunan rooli Seikan kenttäeditorissa — 10.12.2026
+
+Käyttäjän täsmennyksen mukaisesti kenttäeditori hyödyntää apuikkunaa laajasti. Apuikkuna suunnitellaan editorin kontekstuaaliseksi työpariksi: se tulkitsee nykyisen kuvan/kentän analyysin, nostaa epävarmat luokitukset, selittää reitin ja pelattavuuden virheet, ehdottaa korjauksia sekä opastaa korkeuksien ja ympäristöalueiden rakentamisessa. Se voi tarjota valitulle alueelle pikatoimintoja ja linkittää apuikkunan valinnat suoraan kentän esikatseluun.
+
+Kaikki muutosehdotukset näytetään käyttäjälle ennen soveltamista. Ei hiljaisia muutoksia; käyttäjä säilyttää suoran hallinnan, kumoamisen/palautuksen sekä erillisen kentän hyväksyntä- ja pelitestausvaiheen. Mobiilissa apuikkunan pitää olla avattava ja suljettava niin, ettei se peitä kenttää.
+
+Tämä on nyt tiekartan vaatimus, ei valmis ominaisuus. Apuikkunan ja editorin yhteistä valinta-/esikatselukontekstia ei ole vielä toteutettu eikä testattu.
