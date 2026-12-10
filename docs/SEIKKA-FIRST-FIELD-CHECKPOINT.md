@@ -419,3 +419,14 @@ Käyttäjän täsmennyksen mukaisesti kenttäeditori hyödyntää apuikkunaa laa
 Kaikki muutosehdotukset näytetään käyttäjälle ennen soveltamista. Ei hiljaisia muutoksia; käyttäjä säilyttää suoran hallinnan, kumoamisen/palautuksen sekä erillisen kentän hyväksyntä- ja pelitestausvaiheen. Mobiilissa apuikkunan pitää olla avattava ja suljettava niin, ettei se peitä kenttää.
 
 Tämä on nyt tiekartan vaatimus, ei valmis ominaisuus. Apuikkunan ja editorin yhteistä valinta-/esikatselukontekstia ei ole vielä toteutettu eikä testattu.
+
+
+## Seikan valokuvakenttäeditorin ensimmäinen käyttöliittymä — 10.12.2026
+
+Nykyiseen Astral Chase -pelinäkymään on lisätty Kenttäeditori-painike ja editorin avattava paneeli. Käyttäjä voi valita paikallisen kuvatiedoston (kuvaa ei lähetetä palvelimelle), muodostaa siitä muokattavan ruudukon, vaihtaa vaalean/tumman reitin tulkintaa ja kynnysarvoa, luokitella ruutuja kuljettaviksi/seinäksi/vedeksi/laavaksi, asettaa alku- ja maalipisteen, tarkistaa reitin sekä perua muutoksia. Kenttäluonnoksen voi viedä JSON-tiedostona.
+
+Apuikkuna jakaa editorin valitun ruudun kontekstin: se näyttää ruudun luokan ja korkeusarvon, selittää miksi ruutu on tai ei ole kuljettava ja voi ehdottaa valitun ruudun muuttamista kuljettavaksi. Ehdotus ei muutu kentäksi ennen käyttäjän hyväksyntää; hyväksytty muutos menee perumishistoriaan.
+
+Editorin rakentama kenttä käy läpi Seikan XYZ-reitti-, seinägeometria-, törmäyseste- ja vesi-/laava-alueiden muodostuksen. Se laukaisee myös paikallisen kenttäluonnostapahtuman ja tarjoaa JSON-viennin. **Tämä ei vielä kytke kenttää pelin aktiiviseksi pelimaailmaksi**, eikä JSON-vienti sisällä renderöitäviä mesh-puskureita. Pelin runtime-käyttöönotto, kentän pelitesti, laajemmat apuikkunan korjausehdotukset, oikeat valokuvatestit, selain/WebGL sekä fyysinen Android-testi ovat avoinna.
+
+Käyttöliittymämoduuli on lisätty Astral Chase -rakennuksen kopioitaviin runtime-tiedostoihin. CI-ajo 48530167664 on käynnissä; sen tulosta ei ole vielä vahvistettu. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
