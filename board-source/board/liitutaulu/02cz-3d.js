@@ -994,7 +994,7 @@ function d16eVerticalCamera(step){
    cameraTravelActive=true;cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);
    r7UfoCamera=true;r7Touches.clear();r7GestureCount=0;canvas.style.touchAction='none';
    cameraStatus();buildGeometry();schedule();return true;
- },trackTarget:(point)=>{if(!cameraNavEnabled||!cameraTravelActive||!cameraLib()?.valid?.(point))return false;cameraFocus=point.slice();cameraEyePosition=cameraLib().eye(cameraFocus,yaw,pitch,cameraDistance);cameraStatus();schedule();return true;},enable:cameraEnable,enter:()=>cameraDoor(true),exit:()=>cameraDoor(false),move:cameraMove,vertical:d16eVerticalCamera,
+ },enable:cameraEnable,enter:()=>cameraDoor(true),exit:()=>cameraDoor(false),move:cameraMove,vertical:d16eVerticalCamera,
    reset:()=>{cameraResetState();yaw=-.12;pitch=-.16;zoom=1;buildGeometry();schedule();},
    status:()=>({navigation:cameraNavEnabled,travel:cameraTravelActive,eye:cameraEye(),focus:cameraFocus.slice(),distance:cameraDistance,
       tent:cameraTent()?cameraLib().status(cameraTent(),cameraEye()):'none'})});
@@ -2571,14 +2571,6 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
    stopStroke();remember();const first=strokes.length;
    for(const p of parts){strokes.push(p);b13c7Attach(p);}
    selectedObject=first;changed();n3Update();return true;
-  },
-  removePartsBySourceIds(prefixes){
-   if(!Array.isArray(prefixes)||!prefixes.length||!prefixes.every(p=>typeof p==="string"&&p.length))return false;
-   const matches=stroke=>typeof stroke.sourceId==="string"&&prefixes.some(prefix=>stroke.sourceId===prefix||stroke.sourceId.startsWith(prefix));
-   const indices=[];for(let i=0;i<strokes.length;i++)if(matches(strokes[i]))indices.push(i);
-   if(!indices.length)return false;
-   stopStroke();remember();for(let i=indices.length-1;i>=0;i--)strokes.splice(indices[i],1);
-   selectedObject=Math.min(selectedObject,strokes.length-1);changed();n3Update();return true;
   },
   invalidate:()=>{buildGeometry();schedule();},
   count:()=>strokes.length,
@@ -4871,7 +4863,7 @@ commit:()=>{changed();return true;},
 status:()=>[...ufoD17DPassengers].map(([role,s])=>{const actual=window.AstralAnimationBridge?.actorCenter?.(s.id);return {role,id:s.id,name:s.name,status:s.status,center:s.center.slice(),actual,centerError:actual?Math.hypot(...actual.map((v,i)=>v-s.center[i])):null}})
 });
 
-window.astralInsertDragon = function(worldCenter = null) {
+window.astralInsertDragon = function() {
   const parts = window.AstralDragonParts(en);
   if(strokes.length + parts.length > 2048) {
     alert(en?'The board has too many objects for a dragon.':'Taululla ei ole tilaa lohikäärmeen kaikille osille.');
@@ -4879,21 +4871,17 @@ window.astralInsertDragon = function(worldCenter = null) {
   }
   if(!active) btn.click();
   if(!active) return false;
-  // Optional world-center placement is used by Seikka's flight lesson.
-  // Calls without an argument retain the original side-by-side insertion behavior.
-  let offset = [0,0,0];
-  if(Array.isArray(worldCenter)&&worldCenter.length===3&&worldCenter.every(Number.isFinite)){
-    const current=center(parts.map(part=>center(part.points)));
-    offset=worldCenter.map((value,index)=>value-current[index]);
-  }else if(strokes.length){
+  // Place additional instances beside existing geometry.
+  let dx = 0;
+  if(strokes.length){
     let xmax=-Infinity;
     for(const stroke of strokes) for(const point of stroke.points) xmax=Math.max(xmax,point[0]);
-    offset[0]=xmax+1.13;
+    dx=xmax+1.13;
   }
   stopStroke();remember();
   for(const part of parts){
     part.plane=planeId;
-    for(const point of part.points) for(let axis=0;axis<3;axis++) point[axis]+=offset[axis];
+    for(const point of part.points) point[0]+=dx;
     strokes.push(part);b13c7Attach(part);
   }
   selectedObject=strokes.length-parts.length;
