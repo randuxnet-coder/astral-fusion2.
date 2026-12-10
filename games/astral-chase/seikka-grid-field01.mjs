@@ -3,7 +3,8 @@
 // geometry and a matching walkability field. It does not create a second map.
 import {MAPS} from "../../observatorio/pupu-engine.mjs";
 import {createSeikkaField,resolveSeikkaWaypoint} from "./seikka-field-core01.mjs";
-const finite=Number.isFinite;
+const finite=Number.isFinite,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const distanceToSegment=(px,pz,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,t=clamp(((px-a.x)*dx+(pz-a.z)*dz)/l2,0,1);return Math.hypot(px-(a.x+t*dx),pz-(a.z+t*dz));};
 const STARTS=Object.freeze({heaven:{col:1,row:1},hell:{col:18,row:11}});
 function addFace(vertices,indices,points,normal){
  const base=vertices.length/6;
@@ -23,7 +24,7 @@ function wallGeometry(walls){
  }
  return Object.freeze({vertices:new Float32Array(vertices),indices:new Uint16Array(indices)});
 }
-export function createSeikkaGridField({scene,cellSize=1,wallHeight=1.8,wallInset=.02,terrainHeight=()=>0}={}){
+export function createSeikkaGridField({scene,cellSize=1,wallHeight=1.8,wallInset=.02,terrainHeight=()=>0,waterZones=[]}={}){
  const rows=MAPS[scene];
  if(!["heaven","hell"].includes(scene)||!Array.isArray(rows))throw new TypeError("Seikka field scene must be heaven or hell");
  if(!finite(cellSize)||cellSize<=0||!finite(wallHeight)||wallHeight<=0||!finite(wallInset)||wallInset<0||wallInset>=cellSize/2)throw new TypeError("Invalid grid field dimensions");
@@ -49,7 +50,7 @@ export function createSeikkaGridField({scene,cellSize=1,wallHeight=1.8,wallInset
  }
  const start=Object.freeze({...STARTS[scene]}),exit=markers.find(m=>m.type==="exit")||null;
  const bounds=Object.freeze({minX:origin.x,maxX:origin.x+(colCount-1)*cellSize,minZ:origin.z,maxZ:origin.z+(rowCount-1)*cellSize});
- const terrainField=createSeikkaField({bounds,cellSize,terrainHeight,isWalkable:(x,z,y)=>{const col=Math.round((x-origin.x)/cellSize),row=Math.round((z-origin.z)/cellSize);if(row<0||row>=rowCount||col<0||col>=colCount||cells[row][col]==="#")return false;const probe=cellSize*.25;for(const [sx,sz] of [[x+probe,z],[x-probe,z],[x,z+probe],[x,z-probe]]){const h=terrainHeight(sx,sz);if(!finite(h)||Math.abs(h-y)/probe>1.05)return false;}return true;}});
+ const terrainField=createSeikkaField({bounds,cellSize,terrainHeight,isWalkable:(x,z,y)=>{const col=Math.round((x-origin.x)/cellSize),row=Math.round((z-origin.z)/cellSize);if(row<0||row>=rowCount||col<0||col>=colCount||cells[row][col]==="#")return false;for(const zone of waterZones){if(zone.type==="ellipse"){const rx=Math.max(.001,zone.radiusX),rz=Math.max(.001,zone.radiusZ);if(((x-zone.x)/rx)**2+((z-zone.z)/rz)**2<=1)return false;}else if(zone.type==="capsule"&&distanceToSegment(x,z,zone.a,zone.b)<=zone.radius)return false;}const probe=cellSize*.25;for(const [sx,sz] of [[x+probe,z],[x-probe,z],[x,z+probe],[x,z-probe]]){const h=terrainHeight(sx,sz);if(!finite(h)||Math.abs(h-y)/probe>1.05)return false;}return true;}});
  const wallMesh=wallGeometry(walls);
  return Object.freeze({id:"astral.seikka."+scene+".field01",scene,rows:rowCount,cols:colCount,cellSize,wallHeight,origin,bounds,
   grid:Object.freeze(cells.map(row=>Object.freeze(row))),start,exit,markers:Object.freeze(markers),walls:Object.freeze(walls),
