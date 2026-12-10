@@ -165,7 +165,7 @@ assert.ok(seikkaGame.includes('completeAction(actionId)')&&seikkaGame.includes('
 assert.ok(seikkaGame.includes('seikka-world-interaction01.mjs')&&seikkaGame.includes('evaluateSeikkaWorldInteraction'),'World actions are not proximity-gated by the interaction module');
 assert.ok(seikkaGame.includes('findNearbySeikkaInteractable')&&seikkaGame.includes('seikkaInteractableWorld'),'World objects are not positioned and proximity-checked');
 assert.ok(seikkaGame.includes('describeSeikkaWorldObjectVisual')&&seikkaGame.includes('draw(shape,mul(vp,model),model,part.color)'),'Distinct multi-part 3D world-object rendering is missing');
-assert.ok(seikkaGame.includes('seikka-action-button')&&seikkaGame.includes('Toimi: ')&&seikkaGame.includes('performSeikkaWorldAction'),'Contextual mobile action button is not connected to the proximity gate');
+assert.ok(seikkaGame.includes('seikka-action-button')&&seikkaGame.includes('getSeikkaInteractionPrompt')&&seikkaGame.includes('performSeikkaWorldAction')&&seikkaGame.includes('findNearbySeikkaInteractable'),'Contextual mobile action button is not connected to the proximity gate');
 assert.ok(!seikkaGame.includes("for(const scene of ['heaven','hell'])"),'Legacy eager Sky/Hell field construction remains');
 
 for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing static character asset: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);assert.ok(fs.statSync(to).size>1000,'Static character asset is empty: '+rel);}
