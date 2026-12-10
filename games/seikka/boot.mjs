@@ -29,7 +29,7 @@ export function launchSeikkaPreview({
     return { ok: false, reason: "shared-webgl-runtime-not-ready" };
   }
 
-  const installed = geometryInstaller(editor, { scope: "sky" });
+  const installed = geometryInstaller(editor, { scope: "preview" });
   if (!installed.ok) return { ok: false, reason: installed.reason || "field-geometry-failed" };
   editor.invalidate?.();
 
@@ -39,7 +39,9 @@ export function launchSeikkaPreview({
   watermarkInstaller({ documentRef, target: documentRef.body });
   return {
     ok: true,
-    world: "Taivas",
+    world: "Avoin aloitusalue",
+    entryGates: ["Taivas", "Helvetti"],
+    firstRealm: "Taivas",
     renderer: "shared-Astral-WebGL",
     geometry: installed,
     camera: "shared-3D-camera"
