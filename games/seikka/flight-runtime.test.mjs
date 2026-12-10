@@ -51,3 +51,22 @@ test("pilot places the dragon at the shared hub spawn rather than the model inse
   assert.deepEqual(result.state.position, [0, -.17, 4]);
   assert.deepEqual(calls[0].position, [-24, -.17, 4]);
 });
+
+test("pilot reset returns the dragon to its starting hub spawn", () => {
+  const calls = [], targets = [];
+  const bridge = {
+    animate(entries) { calls.push(entries[0]); return { ok: true }; },
+    actorCenter: () => [0, -.17, 4], restore() {}
+  };
+  const camera = { trackTarget(point) { targets.push(point.slice()); return true; } };
+  const pilot = createSeikkaFlightPilot({
+    bridge, camera, actorId: "dragon:test",
+    origin: [24, 0, 0], spawnPosition: [0, -.17, 4]
+  });
+  pilot.update({ throttle: 1, lift: 1 }, .05, .05);
+  const reset = pilot.reset();
+  pilot.update({}, 0, 0);
+  assert.deepEqual(reset.position, [0, -.17, 4]);
+  assert.deepEqual(calls.at(-1).position, [-24, -.17, 4]);
+  assert.deepEqual(targets.at(-1), [0, -.17, 4]);
+});
