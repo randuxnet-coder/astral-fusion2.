@@ -29,7 +29,7 @@ if(root&&!root.dataset.ready){
   <section class="spe-panel">
    <label>Kentän pohjakuva <input id="spe-file" type="file" accept="image/*"></label>
    <div class="spe-tools"><label>Reitin väri <select id="spe-mode"><option value="light-paths">Vaalea reitti</option><option value="dark-paths">Tumma reitti</option></select></label><label>Vesialueet <input id="spe-water" type="checkbox" checked></label><label>Laava-alueet <input id="spe-lava" type="checkbox" checked></label></div>
-   <label>Kuvan tulkinnan raja <input id="spe-threshold" type="range" min="0" max="255" value="127"><span id="spe-threshold-value">127</span></label>
+   <label>Kuvan tulkinnan raja <input id="spe-threshold" type="range" min="0" max="255" value="127"><span id="spe-threshold-value">127</span></label>\n   <label>Korkeuseron voimakkuus <input id="spe-elevation" type="range" min="0" max="8" step="0.1" value="2.4"><span id="spe-elevation-value">2.4</span></label>
    <div class="spe-tools"><button type="button" id="spe-analyze">Tulkinta: analysoi kuva</button><button type="button" id="spe-undo" disabled>Peruuta muutos</button></div>
    <canvas id="spe-grid" width="640" height="480" aria-label="Muokattava kenttäruudukko"></canvas>
    <div class="spe-tools" id="spe-palette"><button data-tile="." aria-pressed="true">Kuljettava</button><button data-tile="#">Seinä</button><button data-tile="W">Vesi</button><button data-tile="L">Laava</button><button data-point="start">Aseta alku</button><button data-point="exit">Aseta maali</button></div>
@@ -69,11 +69,11 @@ if(root&&!root.dataset.ready){
  function analyze(){
   if(!sourceImage){say("Valitse ensin pohjakuva.");return;}
   const tmp=document.createElement("canvas");tmp.width=sourceImage.width;tmp.height=sourceImage.height;const c=tmp.getContext("2d",{willReadFrequently:true});c.drawImage(sourceImage,0,0);
-  try{const threshold=Number($("spe-threshold").value);draft=analyzeSeikkaPhoto(c.getImageData(0,0,tmp.width,tmp.height),{mode:$("spe-mode").value,threshold,waterColor:$("spe-water").checked,lavaColor:$("spe-lava").checked});history=[];selected=null;built=null;$("spe-undo").disabled=true;$("spe-export").disabled=true;say("Kuva tulkittu. Tarkista värit ja aseta alku sekä maali.");draw();updateHelper();}
+  try{const threshold=Number($("spe-threshold").value);draft=analyzeSeikkaPhoto(c.getImageData(0,0,tmp.width,tmp.height),{mode:$("spe-mode").value,threshold,elevationScale:Number($("spe-elevation").value),waterColor:$("spe-water").checked,lavaColor:$("spe-lava").checked});history=[];selected=null;built=null;$("spe-undo").disabled=true;$("spe-export").disabled=true;say("Kuva tulkittu. Tarkista värit ja aseta alku sekä maali.");draw();updateHelper();}
   catch(e){say("Kuvan tulkinta epäonnistui: "+e.message);}
  }
  $("spe-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){say("Valitse kuvatiedosto.");return;}try{sourceImage=await createImageBitmap(file);say("Kuva ladattu paikallisesti. Käynnistä tulkinta.");}catch(_){say("Kuvaa ei voitu avata.");}});
- $("spe-threshold").addEventListener("input",e=>$("spe-threshold-value").textContent=e.target.value);
+ $("spe-threshold").addEventListener("input",e=>$("spe-threshold-value").textContent=e.target.value);\n $("spe-elevation").addEventListener("input",e=>$("spe-elevation-value").textContent=Number(e.target.value).toFixed(1));
  $("spe-analyze").addEventListener("click",analyze);
  $("spe-undo").addEventListener("click",()=>{if(!history.length)return;draft=history.pop();$("spe-undo").disabled=!history.length;proposal=null;built=null;draw();updateHelper();say("Viimeisin muutos peruttu.");});
  $("spe-palette").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.tile){tool=b.dataset.tile;pointMode=null;root.querySelectorAll("[data-tile]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));}if(b.dataset.point)pointMode=b.dataset.point;});
