@@ -50,6 +50,7 @@ test("art-traced field carries environment meshes into its shared field model",(
  assert.ok(env.water[0].mesh.vertices.length>0);
  assert.ok(env.lava[0].mesh.vertices.length>0);
  assert.ok(env.islands[0].mesh.vertices.length>0);
+ assert.equal(env.islandBlockers.length,1);
  assert.ok(env.stairs[0].mesh.vertices.length>0);
  assert.ok(field.blockers.some(x=>x.type==="ellipse"));
  assert.ok(field.blockers.some(x=>x.type==="capsule"));
