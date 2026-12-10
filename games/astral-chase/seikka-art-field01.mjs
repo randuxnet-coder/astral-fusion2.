@@ -155,6 +155,7 @@ function buildLandmarkMeshes(config,terrainHeight){
  const center=point(...config.exit),base=terrainHeight(center.x,center.z);
  const stoneV=[],stoneI=[],accentV=[],accentI=[],blockers=[];
  for(let i=0;i<8;i++){
+  if(i===2)continue;
   const a=i/8*Math.PI*2,x=center.x+Math.cos(a)*1.02,z=center.z+Math.sin(a)*1.02,y=terrainHeight(x,z);
   addCylinder(stoneV,stoneI,x,z,y,.13,1.58,12);
   blockers.push({type:"circle",x,z,radius:.22});
