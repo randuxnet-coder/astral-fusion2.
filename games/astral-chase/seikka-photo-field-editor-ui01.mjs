@@ -30,7 +30,7 @@ if(root&&!root.dataset.ready){
    <label>Kentän pohjakuva <input id="spe-file" type="file" accept="image/*"></label>
    <div class="spe-tools"><label>Reitin väri <select id="spe-mode"><option value="light-paths">Vaalea reitti</option><option value="dark-paths">Tumma reitti</option></select></label><label>Vesialueet <input id="spe-water" type="checkbox" checked></label><label>Laava-alueet <input id="spe-lava" type="checkbox" checked></label></div>
    <label>Kuvan tulkinnan raja <input id="spe-threshold" type="range" min="0" max="255" value="127"><span id="spe-threshold-value">127</span></label>
-   <div class="spe-tools"><button type="button" id="spe-analyze">Tulk ( + `itse kuva` + `nna ruudukoksi` + `</button><button type="button" id="spe-undo" disabled>Peruuta muutos</button></div>
+   <div class="spe-tools"><button type="button" id="spe-analyze">Tulkinta: analysoi kuva</button><button type="button" id="spe-undo" disabled>Peruuta muutos</button></div>
    <canvas id="spe-grid" width="640" height="480" aria-label="Muokattava kenttäruudukko"></canvas>
    <div class="spe-tools" id="spe-palette"><button data-tile="." aria-pressed="true">Kuljettava</button><button data-tile="#">Seinä</button><button data-tile="W">Vesi</button><button data-tile="L">Laava</button><button data-point="start">Aseta alku</button><button data-point="exit">Aseta maali</button></div>
    <p class="spe-muted">Valitse ruutu kuvasta. Alku ja maali asetetaan vain kuljettavaan ruutuun. Jokainen muutos voidaan perua.</p>
