@@ -429,3 +429,56 @@ Uusi moduuli `games/astral-chase/seikka-volcano01.mjs` toteuttaa nyt erillisen, 
 Uusi testitiedosto `games/astral-chase/seikka-volcano01.test.mjs` kattaa geometrian, laavavirran tilavuuden, vaarat, deterministisen vaihejärjestyksen ja virheelliset syötteet. Molemmat tiedostot on lisätty Astral Chase -rakennuksen ja testien lähdeluetteloon.
 
 **Rajaus:** tämä on geometrian ja tapahtumien ydinkirjasto. Sitä ei ole vielä kytketty kenttäeditorin käyttöliittymään, pelin renderöintisilmukkaan, hahmojen väistölogiikkaan eikä aktiivisen kentän navigoinnin päivitykseen. Savun/tuhkan ja heitteiden varsinaiset piirtoefektit ovat vielä renderer-integraation työ. Haialtaan olemassa olevaa vesitoteutusta ei muutettu.
+
+
+## Seikka / Taivas — elävän maailman suunnittelutavoitteet ja ensisijainen testattava maailma — 10.12.2026
+
+**Ensisijainen tavoite: saada ensin testattava Seikan maailma.** Taivaan koko avoimen maailman ominaisuusjoukkoa ei rakenneta kerralla eikä sen laajuus saa estää ensimmäisen pelattavan maailman saamista käyttäjän testiin. Ensimmäinen toimitettava tavoite on pieni mutta oikeasti toimiva ja laajennettava maailman osa, jota voidaan käynnistää, pelata, muokata ja testata selaimessa sekä myöhemmin fyysisellä Android-laitteella.
+
+### Ensimmäinen tavoite — testattava maailma (P0)
+
+Ensimmäisen testattavan maailman vähimmäissisältö:
+- Yksi käynnistyvä, näkyvä 3D-maailma ja selkeä aloitusalue; ei pelkkää editorin esikatselua tai staattista maisemaa.
+- Yksi yhtenäinen, oikeaa XYZ-geometriaa käyttävä kelluva saari, jossa on kuljettavat pinnat, reunat, korkeuserot, törmäykset ja turvallinen aloitus-/paluualue.
+- Pelaajan ohjattava hahmo, toimiva kamera ja mobiilissa käytettävät ohjaimet. Hahmon liike hyväksytään vain kentän todistaman kulkukelpoisuuden perusteella.
+- Vähintään yksi selkeä vuorovaikutuskohde ja yksi tehtävä-/tavoiteketju, joiden eteneminen muuttaa maailman tilaa.
+- Ensimmäinen rakentamistoiminto: pelaaja voi lisätä tai muokata rajattua 3D-maaston/rakennelman osaa ja nähdä muutoksen heti pelimaailmassa. Rakentaminen on käyttäjän hyväksymää ja peruttavaa.
+- Maailmantilan tallennus ja palautus: vähintään pelaajan hyväksymä rakennemuutos ja tehtävän eteneminen säilyvät uudelleen avattaessa.
+- Yksi elävä maailmanilmiö tai aikaperusteinen tapahtuma, jonka tila näkyy pelissä ja jonka vaikutus on sama renderöinnissä ja pelilogiikassa.
+- Testit: automaattiset geometrian, törmäysten, reittien, vuorovaikutuksen ja tallennuksen regressiot; selain/WebGL-käynnistys ja pelattavuus; tämän jälkeen fyysisen Android-laitteen kosketus-/GPU-testi. Testitulokset kirjataan erillisinä.
+
+P0 ei tarkoita, että kaikki kahdeksan hahmoa, koko taivaankaupunki tai kaikki alueet olisivat valmiita. Ensimmäiseen testiversioon valitaan yksi hahmo ja yksi rajattu maailma-alue; muiden hahmojen profiilit ja vaatimukset säilyvät yhteisessä arkkitehtuurissa, mutta keskeneräisiä kykyjä ei esitetä valmiina. Testattava maailma hyväksytään vasta, kun se käynnistyy ja on oikeasti pelattavissa, ei pelkän buildin tai yksikkötestien perusteella.
+
+### Taivaan pitkän aikavälin sisältötavoitteet (P1–P3)
+
+Taivas suunnitellaan Seikan sisäiseksi avoimeksi, eläväksi seikkailu- ja rakentamismaailmaksi, ei yksittäiseksi esteradaksi tai irralliseksi projektiksi. Kaikki ominaisuudet käyttävät yhteistä maailmantilaa ja Astralin olemassa olevia malleja, 3D-liitutaulua ja kenttäeditoria.
+
+1. **Elävä taivaankaupunki:** asukkaat, keskustelut, kaupat, työpajat, tehtävät, päivittäiset rutiinit ja yhteisön kehittyminen.
+2. **Lentäminen ja kulkuvälineet:** UFO, ilmalaivat, lentävät eläimet ja pelaajan rakentamat lentolaitteet; ohjaus, nousu, laskeutuminen ja tutkimusmatkat.
+3. **Vapaa saarten rakentaminen:** uusien kelluvien saarten luominen tyhjästä, saarten kasvattaminen, muodon/korkeuden muokkaus, sillat, rakennukset, tornit, puutarhat, vesistöt ja saarten yhdistäminen. Geometria, fysiikka, törmäykset ja kuljettavuus kuuluvat samaan malliin.
+4. **Luonto ja ekosysteemit:** kasvit, eläimet, lentävät olennot, pesät, ravintoketjut, viljely, kalastus ja pelaajan toimintaan reagoiva luonto.
+5. **Tutkimus ja pulmat:** muinaiset temppelit, salaiset huoneet, mekanismit, aarteet, monivaiheiset arvoitukset ja löydettävät alueet.
+6. **Dynaaminen sää ja luonnonilmiöt:** tuulet ja nostevirtaukset, myrskyt, salamat, sade, revontulet, tähtisateet, pilvien eri ominaisuudet ja painovoiman vaihtelut. Ilmiöt vaikuttavat liikkumiseen, rakentamiseen ja maailman tilaan.
+7. **Talous, käsityö ja teknologia:** materiaalien kerääminen, kaupankäynti, esineiden valmistus, koneet, energiajärjestelmät, puutarhat ja asutusten kehittäminen.
+8. **Portit ja maailmojen yhteydet:** salaiset saaret, luolastot, taivaan rajaseutu ja yhteydet muihin Seikan maailmoihin.
+9. **Pelaajan oma sisältö:** omien haasteiden, rakennelmien ja tutkimusreittien luominen sekä jakaminen.
+10. **Pysyvä, itsenäisesti elävä maailma:** asukkaat, eläimet ja luonto toimivat myös pelaajan poissa ollessa tallennetun/ajastetun simulaation avulla; mobiililaite ei joudu pyörittämään koko maailmaa jatkuvasti taustalla. Pelaajan muutokset säilyvät ja vaikuttavat reitteihin, asutuksiin ja tehtäviin.
+
+### Kahdeksan hahmoa ja yhteistyö
+
+Yhteinen hahmovalikoima on täsmälleen kahdeksan: **UFO, lohikäärme, hai, avustaja, taikuri, pupu, kettu ja käärme**. Jokaisella on omat aidot liikkumis-, vuorovaikutus- ja erikoistoimintonsa. Hahmojen yhteistyö mahdollistaa yhdistelmätehtäviä: esimerkiksi lohikäärme sulattaa jäätyneen mekanismin, taikuri aktivoi sen ja avustaja rakentaa avautuneesta reitistä toimivan kulkuyhteyden. Hahmokohtaisia puuttuvia kykyjä ei saa merkitä valmiiksi profiilin olemassaolon perusteella.
+
+### Yhteisen maailmantilan periaate
+
+Maailman simulaatio, renderöinti, navigointi, törmäykset, vuorovaikutukset, tehtävät ja tallennus lukevat ja muuttavat samaa auktoritatiivista maailmantilaa. Esimerkiksi rakennettu silta on yhtä aikaa näkyvä geometria, kuljettava reitti, asukkaiden käyttämä yhteys ja mahdollinen tehtävän edellytys. Käyttäjän tekemät muutokset vaativat hyväksynnän, ne ovat peruttavissa ja ne tallennetaan.
+
+### Toteutusjärjestys ja hyväksyntäportit
+
+- **P0 — Testattava maailma:** yksi pelattava saari, yksi hahmo, kamera/ohjaus, vuorovaikutus, rajattu rakentaminen, tallennus/palautus ja vähintään yksi toimiva maailmanilmiö. Tämän vaiheen valmistuminen on tärkein prioriteetti.
+- **P1 — Maailman peruslaajennus:** saarten rakentamisen laajentaminen, resurssit, käsityö, ensimmäiset asukkaat/eläimet, tehtäväketjut ja sääjärjestelmä.
+- **P2 — Hahmojen ja alueiden laajennus:** kahdeksan hahmon kyvyt ja yhteistyö, kaupunki, lentävä satama, temppelit, kristalli-/myrskyalueet ja portit.
+- **P3 — Elävä laaja maailma:** ekosysteemien syventäminen, itsenäinen ajastettu simulaatio, pelaajan jakama sisältö, laajat tapahtumat ja muiden Seikan maailmojen yhteydet.
+
+Jokaisesta portista raportoidaan erikseen: suunniteltu, toteutettu, automaattitestattu, selain/WebGL-testattu, fyysisellä Android-laitteella testattu ja julkaistu. Build PASS ei ole pelattavuuden tai laitteen hyväksyntä. Käyttäjän hyväksyntä ja testaus säilyvät erillisinä portteina.
+
+**Rajaus:** tämä tiekarttapäivitys ei itsessään toteuta Taivaan ominaisuuksia. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta. Kehitystyö pysyy Seikan nykyisessä Astral-projektissa ja sen omalla kehityshaaralla.
