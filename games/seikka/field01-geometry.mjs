@@ -188,10 +188,18 @@ function buildRealm(realm, theme) {
 }
 
 export function buildSeikkaField01Geometry({ scope = "sky", terrainSample } = {}) {
-  if (scope === "hub") return buildHub(terrainSample);
-  const realm = SEIKKA_FIELD01.realms.find(item => item.id === "seikka.field01." + scope);
-  if (!realm || !THEMES[scope]) throw new RangeError("Unknown Seikka Field 01 geometry scope: " + scope);
-  return buildRealm(realm, THEMES[scope]);
+  let parts;
+  if (scope === "hub") {
+    parts = buildHub(terrainSample);
+  } else {
+    const realm = SEIKKA_FIELD01.realms.find(item => item.id === "seikka.field01." + scope);
+    if (!realm || !THEMES[scope]) throw new RangeError("Unknown Seikka Field 01 geometry scope: " + scope);
+    parts = buildRealm(realm, THEMES[scope]);
+  }
+  return parts.map((item, index) => ({
+    ...item,
+    sourceId: "seikka.field01." + scope + ".xyz." + index
+  }));
 }
 
 export function installSeikkaField01Geometry(editor, options = {}) {
@@ -210,11 +218,17 @@ export function installSeikkaField01Geometry(editor, options = {}) {
   if (!parts.length || parts.length > 2048) {
     return { ok: false, reason: "geometry-budget", added: 0, requested: parts.length, scope };
   }
-  if (editor.addParts(parts) !== true) {
+  const existing = typeof editor.count === "function" ? editor.count() : 0;
+  if (Number.isFinite(existing) && existing + parts.length > 2048) {
+    return { ok: false, reason: "editor-capacity", added: 0, existing, requested: parts.length, limit: 2048, scope };
+  }
+  const plane = typeof editor.planeId === "function" ? editor.planeId() : undefined;
+  const prepared = plane === undefined ? parts : parts.map(item => ({ ...item, plane }));
+  if (editor.addParts(prepared) !== true) {
     return { ok: false, reason: "liitutaulu-rejected-geometry", added: 0, requested: parts.length, scope };
   }
   scopes.add(scope);
-  return { ok: true, alreadyInstalled: false, added: parts.length, scope };
+  return { ok: true, alreadyInstalled: false, added: prepared.length, scope };
 }
 
 export function getSeikkaField01GeometryStatus() {
