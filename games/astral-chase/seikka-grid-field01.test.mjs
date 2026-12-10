@@ -5,12 +5,16 @@ for(const scene of ["heaven","hell"]){
  test(scene+" converts the authored 2D map into real XYZ wall geometry",()=>{
   const field=createSeikkaGridField({scene,terrainHeight:()=>.25});
   assert.equal(field.rows,13);assert.equal(field.cols,20);
+  assert.equal(field.terrainField.cellSize,field.cellSize);
+  assert.equal(field.terrainField.rows,field.rows);assert.equal(field.terrainField.cols,field.cols);
   assert.ok(field.walls.length>0);assert.ok(field.wallMesh.vertices.length>0);
   assert.equal(field.wallMesh.vertices.length%6,0);
   assert.equal(field.wallMesh.indices.length,field.walls.length*36);
   assert.ok(field.exit);assert.equal(field.exit.type,"exit");
   const start=seikkaGridCellToWorld(field,field.start);
   assert.ok(start);assert.notEqual(field.grid[field.start.row][field.start.col],"#");
+  assert.ok(Math.abs(start.x-(field.origin.x+field.start.col*field.cellSize))<1e-9);
+  assert.ok(Math.abs(start.z-(field.origin.z+field.start.row*field.cellSize))<1e-9);
   for(const wall of field.walls)assert.ok(field.blockers.some(b=>wall.x>=b.minX&&wall.x<=b.maxX&&wall.z>=b.minZ&&wall.z<=b.maxZ));
  });
  test(scene+" route reaches its exit without entering a wall",()=>{
