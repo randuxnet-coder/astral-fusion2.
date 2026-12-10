@@ -1,14 +1,14 @@
 import {buildMazeMapModel,resolveMazeWaypoint,cellToWorld} from "./pupu-maze-world01.mjs";
 
 const STYLE=`
-.pupu-maze-companion{position:absolute;z-index:8;top:calc(env(safe-area-inset-top,0px) + 150px);left:12px;width:min(34vw,220px);min-width:132px;padding:8px;border:1px solid #ffffff45;border-radius:14px;background:#10232dcc;color:#f5f2e9;backdrop-filter:blur(8px);font:12px system-ui,sans-serif;box-shadow:0 6px 24px #0005}
+.pupu-maze-companion{position:absolute;z-index:8;top:calc(env(safe-area-inset-top,0px) + 140px);right:12px;left:auto;width:min(34vw,220px);min-width:132px;padding:8px;border:1px solid #ffffff45;border-radius:14px;background:#10232dcc;color:#f5f2e9;backdrop-filter:blur(8px);font:12px system-ui,sans-serif;box-shadow:0 6px 24px #0005}
 .pupu-maze-companion[hidden]{display:none}
 .pupu-maze-companion header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-weight:700}
 .pupu-maze-companion button{border:1px solid #ffffff44;border-radius:8px;background:#ffffff16;color:inherit;padding:4px 7px;font:inherit}
 .pupu-maze-companion canvas{display:block;width:100%;aspect-ratio:1;touch-action:manipulation;border-radius:8px;background:#172d32}
 .pupu-maze-companion small{display:block;margin-top:5px;opacity:.78;font-size:10px}
-.pupu-maze-toggle{position:absolute;z-index:8;top:calc(env(safe-area-inset-top,0px) + 150px);left:12px;border:1px solid #ffffff55;border-radius:999px;background:#10232ddd;color:white;padding:7px 10px;font:12px system-ui,sans-serif}
-@media(max-width:600px){.pupu-maze-companion{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 116px);left:10px;width:clamp(112px,31vw,156px);min-width:0;padding:6px}.pupu-maze-toggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 116px);left:10px}}
+.pupu-maze-toggle{position:absolute;z-index:8;top:calc(env(safe-area-inset-top,0px) + 100px);right:12px;left:auto;border:1px solid #ffffff55;border-radius:999px;background:#10232ddd;color:white;padding:7px 10px;font:12px system-ui,sans-serif}
+@media(max-width:600px){.pupu-maze-companion{top:calc(env(safe-area-inset-top,0px) + 140px);bottom:auto;right:10px;left:auto;width:clamp(112px,31vw,156px);min-width:0;padding:6px}.pupu-maze-toggle{top:calc(env(safe-area-inset-top,0px) + 100px);bottom:auto;right:10px;left:auto}}
 `;
 export function createMazeCompanion({host,field,onWaypoint=()=>{},initiallyOpen=true}={}) {
   if(!host||!field) throw new TypeError("host and field are required");
@@ -33,11 +33,28 @@ export function createMazeCompanion({host,field,onWaypoint=()=>{},initiallyOpen=
     for(let r=0;r<model.rows;r++)for(let c=0;c<model.cols;c++){
       ctx.fillStyle=model.grid[r][c]?"#65736a":"#d6d1b4";
       ctx.fillRect(c*cell+1,r*cell+1,cell-2,cell-2);
+      if(!model.grid[r][c]&&field.sampleHeight){
+        const wx=field.origin.x+(c+.5)*field.cellSize,wz=field.origin.z+(r+.5)*field.cellSize;
+        const h=field.sampleHeight(wx,wz),a=Number.isFinite(h)?Math.max(0,Math.min(.45,h/6)):0;
+        if(a>0.02){ctx.fillStyle=`rgba(46,90,52,${a})`;ctx.fillRect(c*cell+1,r*cell+1,cell-2,cell-2);}
+      }
     }
+    for(const ob of (model.obstacles||[])){
+      if(ob.kind==="burrow"){
+        const bx=(Math.round((ob.x-field.origin.x)/field.cellSize)+.5)*cell,by=(Math.round((ob.z-field.origin.z)/field.cellSize)+.5)*cell;
+        ctx.fillStyle="#5a3d22";ctx.beginPath();ctx.arc(bx,by,cell*.34,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#1d1208";ctx.beginPath();ctx.arc(bx,by,cell*.2,0,Math.PI*2);ctx.fill();
+      }else if(ob.kind==="cave"){
+        const cx=(ob.x-field.origin.x)/field.cellSize*cell,cy=(ob.z-field.origin.z)/field.cellSize*cell;
+        ctx.strokeStyle="#b48be0";ctx.setLineDash([5,4]);ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(cx,cy,ob.rx/field.cellSize*cell,ob.rz/field.cellSize*cell,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      }
+    }
+    ctx.strokeStyle="#ffffff55";ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
     const route=waypoint?.cells||[];
     if(route.length){ctx.strokeStyle="#e5a84c";ctx.lineWidth=cell*.22;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();route.forEach((p,i)=>{const x=(p.col+.5)*cell,y=(p.row+.5)*cell;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();}
     for(const carrot of model.carrots){const p=latest.maze?{row:Math.round((carrot.z-field.origin.z)/field.cellSize),col:Math.round((carrot.x-field.origin.x)/field.cellSize)}:null;if(!p)continue;ctx.fillStyle="#f28a32";ctx.beginPath();ctx.arc((p.col+.5)*cell,(p.row+.5)*cell,cell*.22,0,Math.PI*2);ctx.fill();}
-    const goal=cellToWorld(field,field.goal);ctx.fillStyle="#79c5a0";ctx.beginPath();ctx.arc((field.goal.col+.5)*cell,(field.goal.row+.5)*cell,cell*.27,0,Math.PI*2);ctx.fill();
+    if(field.goal){ctx.fillStyle="#79c5a0";ctx.beginPath();ctx.arc((field.goal.col+.5)*cell,(field.goal.row+.5)*cell,cell*.27,0,Math.PI*2);ctx.fill();}
     const pc=model.playerCell;if(pc){ctx.fillStyle="#f8f5e9";ctx.beginPath();ctx.arc((pc.col+.5)*cell,(pc.row+.5)*cell,cell*.29,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#20363b";ctx.lineWidth=3;ctx.stroke();}
   }
   function update(snapshot){latest=snapshot;draw();}
@@ -50,6 +67,7 @@ export function createMazeCompanion({host,field,onWaypoint=()=>{},initiallyOpen=
     waypoint=resolved;hint.textContent="Reittivihje asetettu — ei teleporttausta.";draw();onWaypoint(resolved);
   }
   const hide=()=>setOpen(false),show=()=>setOpen(true);
-  close.addEventListener("click",hide);toggle.addEventListener("click",show);canvas.addEventListener("click",click);
-  return Object.freeze({element:panel,canvas,update,setOpen,getWaypoint:()=>waypoint,destroy(){close.removeEventListener("click",hide);toggle.removeEventListener("click",show);canvas.removeEventListener("click",click);panel.remove();toggle.remove();}});
+  const onKey=event=>{if(event.key==="Escape")hide();};
+  close.addEventListener("click",hide);toggle.addEventListener("click",show);canvas.addEventListener("click",click);doc.addEventListener("keydown",onKey);
+  return Object.freeze({element:panel,canvas,update,setOpen,getWaypoint:()=>waypoint,destroy(){close.removeEventListener("click",hide);toggle.removeEventListener("click",show);canvas.removeEventListener("click",click);doc.removeEventListener("keydown",onKey);panel.remove();toggle.remove();}});
 }
