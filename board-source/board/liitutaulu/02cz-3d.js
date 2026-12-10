@@ -4863,7 +4863,7 @@ commit:()=>{changed();return true;},
 status:()=>[...ufoD17DPassengers].map(([role,s])=>{const actual=window.AstralAnimationBridge?.actorCenter?.(s.id);return {role,id:s.id,name:s.name,status:s.status,center:s.center.slice(),actual,centerError:actual?Math.hypot(...actual.map((v,i)=>v-s.center[i])):null}})
 });
 
-window.astralInsertDragon = function() {
+window.astralInsertDragon = function(worldCenter = null) {
   const parts = window.AstralDragonParts(en);
   if(strokes.length + parts.length > 2048) {
     alert(en?'The board has too many objects for a dragon.':'Taululla ei ole tilaa lohikäärmeen kaikille osille.');
@@ -4871,17 +4871,21 @@ window.astralInsertDragon = function() {
   }
   if(!active) btn.click();
   if(!active) return false;
-  // Place additional instances beside existing geometry.
-  let dx = 0;
-  if(strokes.length){
+  // Optional world-center placement is used by Seikka's flight lesson.
+  // Calls without an argument retain the original side-by-side insertion behavior.
+  let offset = [0,0,0];
+  if(Array.isArray(worldCenter)&&worldCenter.length===3&&worldCenter.every(Number.isFinite)){
+    const current=center(parts.map(part=>center(part.points)));
+    offset=worldCenter.map((value,index)=>value-current[index]);
+  }else if(strokes.length){
     let xmax=-Infinity;
     for(const stroke of strokes) for(const point of stroke.points) xmax=Math.max(xmax,point[0]);
-    dx=xmax+1.13;
+    offset[0]=xmax+1.13;
   }
   stopStroke();remember();
   for(const part of parts){
     part.plane=planeId;
-    for(const point of part.points) point[0]+=dx;
+    for(const point of part.points) for(let axis=0;axis<3;axis++) point[axis]+=offset[axis];
     strokes.push(part);b13c7Attach(part);
   }
   selectedObject=strokes.length-parts.length;
