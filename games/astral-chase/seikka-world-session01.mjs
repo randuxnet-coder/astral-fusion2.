@@ -10,7 +10,7 @@ const MODULES = Object.freeze({
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const cloneWorldStates = states => Object.fromEntries(WORLD_IDS.map(id => [id, states[id] ?? null]));
 
-export function createSeikkaWorldSession({ host, dependencies = {}, initialState = createSeikkaWorldState(), savedWorldStates = {} } = {}) {
+export function createSeikkaWorldSession({ host, dependencies = {}, initialState = createSeikkaWorldState(), savedWorldStates = {}, storageKey = "astral.seikka.session.v1" } = {}) {
   if (!host || typeof host.mountWorld !== "function" || typeof host.unmountWorld !== "function") throw new Error("seikka-world-session-host-invalid");
   if (!validateSeikkaWorldState(initialState)) throw new Error("seikka-world-session-state-invalid");
   for (const id of Object.keys(savedWorldStates)) if (!WORLD_IDS.includes(id)) throw new Error("seikka-world-session-world-invalid");
@@ -19,6 +19,7 @@ export function createSeikkaWorldSession({ host, dependencies = {}, initialState
   let activeWorld = null;
   let disposed = false;
   const worldStates = cloneWorldStates(savedWorldStates);
+  if (typeof storageKey !== "string" || !storageKey.trim() || storageKey.length > 160) throw new Error("seikka-world-session-storage-key-invalid");
   const assertLive = () => { if (disposed) throw new Error("seikka-world-session-disposed"); };
 
   async function getInitialWorldState(id) {
@@ -112,10 +113,32 @@ export function createSeikkaWorldSession({ host, dependencies = {}, initialState
       const definition = module[({ surface: "surfaceWorld", sky: "skyWorld", hell: "hellWorld" })[id]];
       if (!definition.validateState(restoredStates[id])) throw new Error("seikka-world-session-local-state-invalid");
     }
+    const previousProgression = progression;
+    const previousStates = cloneWorldStates(worldStates);
     progression = restoredProgression;
     for (const id of WORLD_IDS) worldStates[id] = restoredStates[id];
-    if (envelope.activeWorld) await enter(envelope.activeWorld);
-    return getSnapshot();
+    try {
+      if (envelope.activeWorld) await enter(envelope.activeWorld);
+      return getSnapshot();
+    } catch (error) {
+      progression = previousProgression;
+      for (const id of WORLD_IDS) worldStates[id] = previousStates[id];
+      throw error;
+    }
+  }
+
+  function saveToStorage(storage) {
+    assertLive();
+    if (!storage || typeof storage.setItem !== "function") throw new Error("seikka-world-session-storage-invalid");
+    storage.setItem(storageKey, save());
+    return true;
+  }
+
+  async function restoreFromStorage(storage) {
+    assertLive();
+    if (!storage || typeof storage.getItem !== "function") throw new Error("seikka-world-session-storage-invalid");
+    const serialized = storage.getItem(storageKey);
+    return serialized === null || serialized === undefined ? null : restore(serialized);
   }
 
   function dispose() {
@@ -129,5 +152,5 @@ export function createSeikkaWorldSession({ host, dependencies = {}, initialState
     disposed = true;
   }
 
-  return Object.freeze({ enter, applyAction, getSnapshot, save, restore, dispose });
+  return Object.freeze({ enter, applyAction, getSnapshot, save, restore, saveToStorage, restoreFromStorage, dispose });
 }
