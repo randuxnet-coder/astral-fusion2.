@@ -1,7 +1,7 @@
 # SEIKKA-FIELD01 — Taivas ja Helvetti
 
 **Peli:** Seikka  
-**Tila:** ensimmäisen kentän tietomalli ja reittitopologia aloitettu. 3D-geometriaa tai live-pelinäkymää ei vielä merkitä valmiiksi.  
+**Tila:** Taivaan XYZ-geometriakerros ja suora Seikka-esikatselukäynnistys on toteutettu yhteiseen Liitutaulun 3D/WebGL-ytimen päälle. Selain- ja Android-varmennus sekä varsinainen pelaajaliikkuminen ovat vielä avoinna.  
 **GitHub-tehtävä:** [#58](https://github.com/randuxnet-coder/astral-fusion2./issues/58)  
 **Kehityshaara:** `feature/seikka-first-field01`
 
@@ -104,3 +104,14 @@ Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä t�
 - The adapter is explicit and requires the existing Liitutaulu editor API. It fails closed if the editor is unavailable or rejects the geometry. Its duplicate guard is runtime-local only; it is not an automatic boot integration and must not be called again after a reload if the saved parts are already present.
 - Automated checks are in \`games/seikka/field01-geometry.test.mjs\`; the Seikka workflow runs both field-contract and native-geometry tests.
 - **Not yet complete:** no Seikka browser route or live game boot integration has been connected; no rendered browser QA or physical Android QA has been performed. The exact existing Pupun helper-window component remains blocked on the PR #57 audit. No Vercel configuration, asset manifest, production alias, or production deployment is changed by this checkpoint.
+
+
+## Preview boot — checkpoint 02
+
+- Added `games/seikka/boot.mjs`: with the explicit `?seikka=1` flag, the existing Liitutaulu 3D toggle is activated and the Taivas field geometry is installed through the existing `Astral3MFEditorD12.addParts(parts)` API.
+- The preview shell hides the Liitutaulu authoring controls and presents the shared 3D canvas directly as **SEIKKA · TAIVAS**. The existing camera and WebGL renderer are reused; no second engine or canvas is introduced.
+- The in-game watermark uses the same script-font order, warm ink, glow and 0.62 opacity as the Liitutaulu signature. It is the only visible route back to the Astral landing page.
+- The preview route isolates the active local 3D draft and restores the previous draft on page exit. The one-time Liitutaulu test cleanup is skipped in Seikka mode.
+- Added boot-contract tests for shared-runtime activation, WebGL failure, geometry rejection and watermark installation.
+- **Scope of this checkpoint:** first Taivas field preview, not a complete game. Player movement, objectives, AI companions, transfer to Helvetti, helper-window reuse, browser QA and physical Android QA remain open.
+- No `vercel.json`, asset manifest, production alias, or production deployment has been changed. The branch remains a draft PR; do not merge it as part of this checkpoint.
