@@ -347,3 +347,5 @@ if(qaOnly){
 }
 assert.ok(fs.existsSync('dist/astral-chase/index.html'));
 console.log('ASTRAL-CHASE-INTEGRATION01 PASS '+JSON.stringify({modules:modules.length,gameFiles:game.length,sharedCharacterFiles:shared.length,staticCharacterAssets:staticAssets.length,dragonRuntimeFiles:5,pupuCandidatePreview:true,dragonSyntaxChecks:true,homeCard,pupuCardAdded,testi33EngineSyntax:true,testi33LocalOnly:true,qaOnly,deployment:false}));
+
+// Keep the build assertion aligned with the session coordinator's completeAction(actionId) API.
