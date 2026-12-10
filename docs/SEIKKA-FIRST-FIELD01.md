@@ -2,10 +2,12 @@
 
 **Peli:** Seikka  
 **Tila:** ensimmäisen kentän tietomalli ja reittitopologia aloitettu. 3D-geometriaa tai live-pelinäkymää ei vielä merkitä valmiiksi.  
-**GitHub-tehtävä:** [#58](../issues/58)  
+**GitHub-tehtävä:** [#58](https://github.com/randuxnet-coder/astral-fusion2./issues/58)  
 **Kehityshaara:** `feature/seikka-first-field01`
 
 ## Kentän kokonaisuus
+
+<escape>Taivas ja Helvetti</escape> on tämän ensimmäisen kenttäkokonaisuuden nimi; se ei vielä määritä tehtävien tarkkaa järjestystä tai lukituslogiikkaa.
 
 Ensimmäinen kenttä muodostuu yhdestä avoimesta lähtömaailmasta ja kahdesta erillisestä sokkelomaailmasta:
 
@@ -80,6 +82,6 @@ Taivas ja Helvetti ovat omia karttojaan, eivät vain saman kentän värinvaihtoj
 
 ## Ensimmäisen kehitysvaiheen rajaus
 
-Tämän haaran ensimmäinen koodivaihe lisää kentän yhteisen tietosopimuksen, kahden kartan reittiverkot, ylhäältä-projektion tietorakenteen, hahmojen ohjausvastuun ja siirtymätilat sekä niille automaattitestit. Se ei vielä lisää renderöintiin uusia 3D-malleja, muuta olemassa olevaa apuikkunaa eikä muuta tuotantoa.
+Tämän haaran ensimmäinen koodivaihe lisää kentän yhteisen tietosopimuksen, kahden kartan reittiverkot, reittipisteiden ylhäältä-projektion tietorakenteen, hahmojen ohjausvastuun ja siirtymätilat sekä niille automaattitestit. Reittipisteiden projektio ei vielä ole koko 3D-geometrian karttanäkymä. Se ei vielä lisää renderöintiin uusia 3D-malleja, muuta olemassa olevaa apuikkunaa eikä muuta tuotantoa.
 
 Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä tämä kenttäsopimus niiden todellisiin geometria-ID:ihin. Vasta sen jälkeen rakennetaan näkyvä kenttä ja kytketään se yhteiseen 3D-renderöijään.
