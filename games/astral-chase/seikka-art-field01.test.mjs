@@ -18,7 +18,7 @@ for(const scene of ["heaven","hell"]){
   assert.ok(field.floorMesh.vertices.length>0&&field.floorMesh.indices.length>0);
   assert.ok(field.wallMesh.vertices.length>0&&field.wallMesh.indices.length>0);
   assert.ok(field.blockers.length>100);
-  assert.equal(field.containsWalkable(0,0),false);
+  assert.equal(field.containsWalkable(...Object.values(seikkaPixelToWorld([30,30]))),false);
  });
 }
 test("map-pixel and XYZ conversion round-trips the traced source coordinates",()=>{
@@ -27,7 +27,7 @@ test("map-pixel and XYZ conversion round-trips the traced source coordinates",()
  assert.ok(Math.abs(roundTrip[1]-pixel[1])<1e-9);
 });
 test("water zones cut holes from the authored walkability surface",()=>{
- const point=seikkaPixelToWorld([320,160]);
+ const point=seikkaPixelToWorld([150,230]);
  const field=createSeikkaGridField({scene:"heaven",terrainHeight:flat,waterZones:[{type:"ellipse",x:point.x,z:point.z,radiusX:1,radiusZ:1}]});
  assert.equal(field.containsWalkable(point.x,point.z),false);
 });
