@@ -1,0 +1,20 @@
+name: Seikka Field 01
+on:
+  push:
+    branches:
+      - feature/seikka-first-field01
+  pull_request:
+    paths:
+      - "games/seikka/**"
+      - "docs/SEIKKA-FIRST-FIELD01.md"
+      - ".github/workflows/seikka-field01.yml"
+jobs:
+  field-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+      - name: Test Seikka Field 01
+        run: node --test games/seikka/field01.test.mjs
