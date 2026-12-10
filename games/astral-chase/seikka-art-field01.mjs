@@ -154,15 +154,16 @@ export function createSeikkaGridField({scene,terrainHeight,waterZones=[]}={}){
  if(typeof terrainHeight!=="function")throw new TypeError("seikka-art-terrain-height-required");
  const bounds={minX:-11.2,maxX:11.2,minZ:-8.4,maxZ:8.4};
  const containsWalkable=(x,z)=>{const p=seikkaWorldToPixel({x,z});return p[0]>=0&&p[0]<=MAP.width&&p[1]>=0&&p[1]<=MAP.height&&containsPixel(config,p[0],p[1])&&!blockedByWater(x,z,waterZones);};
- const terrainField=createSeikkaField({bounds,cellSize:CELL,terrainHeight,isWalkable:(x,z,y)=>Number.isFinite(y)&&containsWalkable(x,z)});
+ const terrainField=createSeikkaField({bounds,cellSize:CELL,terrainHeight,isWalkable:(x,z,y)=>{if(!Number.isFinite(y)||!containsWalkable(x,z))return false;const probe=CELL*.25;for(const [sx,sz] of [[x+probe,z],[x-probe,z],[x,z+probe],[x,z-probe]]){const h=terrainHeight(sx,sz);if(!Number.isFinite(h)||Math.abs(h-y)/probe>1.05)return false;}return true;}});
  const startPoint=point(...config.start),exitPoint=point(...config.exit);
  const start=worldToFieldCell(terrainField,startPoint),exit=worldToFieldCell(terrainField,exitPoint);
  if(!start||!exit||!isFieldCellWalkable(terrainField,start)||!isFieldCellWalkable(terrainField,exit))throw new Error("seikka-art-start-or-exit-not-walkable:"+scene);
  const grid=terrainField.cells.map(row=>row.map(cell=>cell.walkable?".":"#").join(""));
  const walls=buildWallData(config,terrainHeight),floorMesh=buildFloorMesh(terrainField,terrainHeight);
+ const startWorld=fieldCellToWorld(terrainField,start),exitWorld=fieldCellToWorld(terrainField,exit);
  return Object.freeze({id:"seikka-art-"+scene,scene,bounds,cellSize:CELL,rows:terrainField.rows,cols:terrainField.cols,
-  origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit,
-  startWorld:fieldCellToWorld(terrainField,start),exitWorld:fieldCellToWorld(terrainField,exit),
+  origin:{x:bounds.minX,z:bounds.minZ},grid,terrainField,start,exit:{...exitWorld,row:exit.row,col:exit.col,type:"exit",id:"seikka-art-"+scene+"-exit"},exitCell:exit,
+  startWorld,exitWorld,
   wallMesh:{vertices:walls.vertices,indices:walls.indices},floorMesh,blockers:walls.blockers,
   containsWalkable,palette:config.palette});
 }
