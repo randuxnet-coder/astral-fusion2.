@@ -48,7 +48,7 @@ export function createSeikkaFlightPilot({ bridge, camera, actorId, origin, spawn
   function reset() {
     state = createFlightState(spawn, 0);
     bridge.restore?.();
-    camera.trackTarget(start);
+    camera.trackTarget(spawn);
     return state;
   }
 
@@ -171,17 +171,21 @@ export function installSeikkaFlightRuntime({
       " · " + tr("korkeus ", "altitude ") + Math.max(0, s.position[1] - s.groundY).toFixed(1);
     raf = windowRef.requestAnimationFrame(tick);
   }
-  function stop() {
+  function stop(restorePreview = true) {
     if (!running) return;
     running = false;
     if (raf) windowRef.cancelAnimationFrame?.(raf);
     documentRef.removeEventListener("keydown", onKey);
     documentRef.removeEventListener("keyup", offKey);
-    bridge.restore?.();
+    if (restorePreview) bridge.restore?.();
+    else {
+      pilot.reset();
+      pilot.update({}, 0, 0);
+    }
     panel.remove();
   }
-  stopButton.addEventListener("click", stop);
-  windowRef.addEventListener?.("pagehide", stop, { once: true });
+  stopButton.addEventListener("click", () => stop(false));
+  windowRef.addEventListener?.("pagehide", () => stop(true), { once: true });
   raf = windowRef.requestAnimationFrame(tick);
 
   const runtime = Object.freeze({
