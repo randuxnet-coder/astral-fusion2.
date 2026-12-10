@@ -3,6 +3,7 @@
 // samples, collision blockers and a validated route. No remote image upload.
 import {createSeikkaField,findSeikkaPath} from "./seikka-field-core01.mjs";
 import {createSeikkaEnvironmentMeshes} from "./seikka-environment-mesh01.mjs";
+import {evaluateSeikkaActorSupport} from "./seikka-actor-profiles01.mjs";
 
 const finite=Number.isFinite;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -119,5 +120,5 @@ export function buildSeikkaPhotoField(draft,{cellSize=.35,origin={x:0,z:0},wallH
  const walls=wallMesh(draft.grid,cellSize,bounds,heightAt,wallHeight);
  for(let r=0;r<draft.rows;r++)for(let c=0;c<draft.cols;c++){const x=origin.x+c*cellSize,z=origin.z+r*cellSize,t=draft.grid[r][c];if(t==="W")water.push({type:"ellipse",x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});if(t==="L")lava.push({type:"ellipse",x,z,radiusX:cellSize*.5,radiusZ:cellSize*.5});}
  const environmentMeshes=createSeikkaEnvironmentMeshes({terrainHeight:heightAt,waterZones:water,lavaZones:lava});
- return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),wallMeshes:Object.freeze(walls.meshes),wallMesh:walls.meshes[0]||{vertices:new Float32Array(),indices:new Uint16Array()},floorMeshes:Object.freeze(floorMeshes(draft.grid,cellSize,bounds,heightAt)),environmentMeshes,blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
+ return Object.freeze({id:"seikka-photo-"+draft.sourceWidth+"x"+draft.sourceHeight+"-"+draft.rows+"x"+draft.cols,schema:"astral.seikka.photo-field.v1",terrainField,grid:draft.grid,start,exit,route:Object.freeze(route),actorProfiles:Object.freeze(["ufo","dragon","shark"]),actorSupport:Object.freeze(evaluateSeikkaActorSupport({waterZones:water,wallHeight})),wallMeshes:Object.freeze(walls.meshes),wallMesh:walls.meshes[0]||{vertices:new Float32Array(),indices:new Uint16Array()},floorMeshes:Object.freeze(floorMeshes(draft.grid,cellSize,bounds,heightAt)),environmentMeshes,blockers:Object.freeze(walls.blockers),waterZones:Object.freeze(water),lavaZones:Object.freeze(lava),heightAt,cellSize,bounds,reviewRequired:true,sourceThreshold:draft.threshold});
 }
