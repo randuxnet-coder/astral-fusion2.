@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: "24.22.3"
       - name: Test Seikka field, native XYZ geometry and home watermark
-        run: node --test games/seikka/field01.test.mjs games/seikka/field01-geometry.test.mjs games/seikka/watermark.test.mjs games/seikka/boot.test.mjs games/seikka/flight-training.test.mjs
+        run: node --test games/seikka/field01.test.mjs games/seikka/field01-geometry.test.mjs games/seikka/watermark.test.mjs games/seikka/boot.test.mjs games/seikka/flight-training.test.mjs games/seikka/flight-runtime.test.mjs
