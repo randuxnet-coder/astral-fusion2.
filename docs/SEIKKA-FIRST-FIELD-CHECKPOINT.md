@@ -526,3 +526,17 @@ Hain liikeportti lukee syvyyden kyseisen vesiruudun kenttädatasta ja estää li
 - Renderöinti, törmäykset, navigointi ja hahmojen reaktiot käyttävät samaa ympäristömallia.
 
 **Tila:** vaatimukset on kirjattu. Läpinäkyvä vesimateriaali, vedenalaisen pohjan näkyvyys sekä laavan tilavuus-/lämpömalli ja vaaravaikutus ovat toteutus- ja testausjonossa; niitä ei merkitä valmiiksi nykyisen CI:n perusteella.
+
+
+## Vesitoteutuksen uudelleenkäyttö ja laava-/tulivuorijärjestelmän lähtökohta — 10.12.2026
+
+Käyttäjän täsmennys: haialtaassa on jo veden toteutus. Seikan tulee hyödyntää tätä olemassa olevaa toteutusta; vettä ei rakenneta uudelleen. Ennen kytkentää tarkistetaan altaan läpinäkyvä pinta, vedenalaisen pohjan näkyvyys, syvyys, uinti-/törmäysrajat ja renderöintijärjestys. Valokuvakentän manuaaliset syvyysarvot liitetään tähän malliin, eikä kuvan väriä käytetä syvyystodisteena.
+
+Laava ja tulivuorenpurkaukset rakennetaan alusta:
+- Tulivuoren kartiomainen XYZ-runko, kraatterin reuna ja sisäosa sekä kraatteriin sidottu laavan lähde.
+- Laavan oma kolmiulotteinen pinta/tilavuus, hehkuva materiaali, virtaava epätasainen pinta ja reunakuori; ei pelkkä väri.
+- Laavavirran lämpö-, törmäys- ja navigointialueet ovat renderöinnistä erillistä kenttädataa mutta käyttävät samaa koordinaatistoa.
+- Purkauksen deterministinen tilakone: esivaroitus, paineen nousu, purkaus, heitteet/savu/tuhka, laavavirran eteneminen ja jäähtyminen.
+- Purkaus muuttaa kulkukelpoisuutta ja vaaravyöhykkeitä. Hahmojen pitää pystyä reagoimaan varoitukseen ja siirtymään validoiduille turvareiteille.
+
+Tämänhetkinen koodiauditointi: seikka-environment-mesh01.mjs tuottaa laavalle vain yksinkertaisen trianguloidun pintameshin ja estemerkinnän; game.js:ssä ei löytynyt tulivuorta tai purkaustilakonetta. Näitä ei siis merkitä toteutetuiksi. Seuraava tekninen vaihe on vesialtaan toteutuksen rajapinnan auditointi ja sen jälkeen laavan/tulivuoren oma geometria- ja tapahtumarunko. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
