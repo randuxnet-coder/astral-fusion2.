@@ -41,7 +41,7 @@ if(root&&!root.dataset.ready){
    <h3>Apuikkuna · kentän rakentaja</h3>
    <p id="spe-helper">Apuikkuna seuraa valittua ruutua ja kentän reittitarkistusta. Se ehdottaa korjauksia, mutta ei muuta kenttää ilman hyväksyntääsi.</p>
    <div id="spe-selection" class="spe-muted">Ei valittua ruutua.</div>
-   <div class="spe-tools"><button type="button" id="spe-propose" disabled>Ehdota kuljettavaa ruutua</button><button type="button" id="spe-accept" disabled>Hyväksy ehdotus</button></div>
+   <div class="spe-tools"><button type="button" id="spe-propose" disabled>Ehdota ruudun avausta</button><button type="button" id="spe-route-propose" disabled>Ehdota reitin korjausta</button><button type="button" id="spe-accept" disabled>Hyväksy ehdotus</button></div>
    <p class="spe-muted">Ehdotus näkyy ensin. Hyväksyminen lisää sen muutoshistoriaan, joten voit perua sen.</p>
    <hr>
    <p class="spe-muted">Värit, varjot ja perspektiivi voivat johtaa väärään tulkintaan. Tarkista erityisesti seinien aukot, veden ja laavan reunat sekä korkeuserot ennen kentän hyväksymistä.</p>
@@ -64,7 +64,7 @@ if(root&&!root.dataset.ready){
  function updateHelper(){
   $("spe-selection").textContent=selected?("Valittu ruutu: rivi "+(selected.row+1)+", sarake "+(selected.col+1)+(draft?" · tyyppi "+draft.grid[selected.row][selected.col]:"")):"Ei valittua ruutua.";
   $("spe-helper").textContent=!draft?"Tuo kuva. Apuikkuna auttaa tulkitsemaan ruudukkoa ja tarkistamaan reitin.":(selected?"Valitun ruudun korkeusnäyte: "+draft.heights[selected.row][selected.col].toFixed(2)+". "+(draft.grid[selected.row][selected.col]==="#"?"Seinä estää kulun.":draft.grid[selected.row][selected.col]==="W"?"Vesiruutu ei ole kuljettava.":draft.grid[selected.row][selected.col]==="L"?"Laavaruutu ei ole kuljettava.":"Ruutu on tulkittu kuljettavaksi.")+" "+routeText():"Koko kenttä: "+draft.cols+" × "+draft.rows+" ruutua. "+routeText());
-  $("spe-propose").disabled=!selected||!draft||draft.grid[selected.row][selected.col]===".";
+  $("spe-propose").disabled=!selected||!draft||draft.grid[selected.row][selected.col]===".";$("spe-route-propose").disabled=!draft?.start||!draft?.exit||!!draft?.routeExists;
  }
  function analyze(){
   if(!sourceImage){say("Valitse ensin pohjakuva.");return;}
@@ -83,8 +83,20 @@ if(root&&!root.dataset.ready){
   else{draw();updateHelper();}
   }catch(err){say("Muutos ei onnistunut: "+err.message);}
  });
- $("spe-propose").addEventListener("click",()=>{if(!selected||!draft)return;proposal={cell:selected,tile:"."};$("spe-accept").disabled=false;$("spe-helper").textContent="Ehdotus: muuta valittu ruutu kuljettavaksi. Tämä voi avata reitin. Hyväksy vasta, kun muutos vastaa pohjakuvaa.";});
- $("spe-accept").addEventListener("click",()=>{if(!proposal)return;push(editSeikkaPhotoCell(draft,proposal.cell,proposal.tile));say("Apuikkunan ehdotus hyväksyttiin ja kirjattiin historiaan.");});
+ function routeRepairChanges(){
+  if(!draft?.start||!draft?.exit||draft.routeExists)return [];
+  const rows=draft.rows,cols=draft.cols,start=draft.start,goal=draft.exit,key=p=>p.row*cols+p.col;
+  const queue=[start],seen=new Set([key(start)]),from=new Map();
+  while(queue.length){const p=queue.shift();if(p.row===goal.row&&p.col===goal.col)break;
+   for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={row:p.row+dr,col:p.col+dc};if(n.row<0||n.row>=rows||n.col<0||n.col>=cols)continue;const tile=draft.grid[n.row][n.col];if(tile==="W"||tile==="L"||seen.has(key(n)))continue;seen.add(key(n));from.set(key(n),key(p));queue.push(n);}
+  }
+  if(!seen.has(key(goal)))return [];
+  const changes=[];let cursor=key(goal);while(cursor!==key(start)){const row=Math.floor(cursor/cols),col=cursor%cols;if(draft.grid[row][col]==="#")changes.push({row,col,tile:"."});cursor=from.get(cursor);if(cursor===undefined)return [];}
+  return changes.reverse();
+ }
+ $("spe-route-propose").addEventListener("click",()=>{const changes=routeRepairChanges();if(!changes.length){say("Apuikkuna ei löytänyt turvallista korjausehdotusta. Vesi ja laava säilyvät esteinä.");return;}proposal={kind:"route",changes};$("spe-accept").disabled=false;$("spe-helper").textContent="Reittiehdotus: avataan "+changes.length+" seinäruutua lyhyimmältä mahdolliselta reitiltä. Vesi ja laava säilyvät esteinä. Mitään ei muuteta ennen hyväksyntääsi.";});
+ $("spe-propose").addEventListener("click",()=>{if(!selected||!draft)return;proposal={kind:"cell",changes:[{...selected,tile:"."}]};$("spe-accept").disabled=false;$("spe-helper").textContent="Ehdotus: muuta valittu ruutu kuljettavaksi. Tämä voi avata reitin. Hyväksy vasta, kun muutos vastaa pohjakuvaa.";});
+ $("spe-accept").addEventListener("click",()=>{if(!proposal)return;let next=draft;for(const change of proposal.changes||[])next=editSeikkaPhotoCell(next,{row:change.row,col:change.col},change.tile);const count=proposal.changes?.length||0;push(next);say("Apuikkunan ehdotus hyväksyttiin ("+count+" ruutua) ja kirjattiin historiaan.");});
  $("spe-build").addEventListener("click",()=>{try{if(!draft?.start||!draft?.exit)throw new Error("Aseta ensin alku ja maali.");built=buildSeikkaPhotoField(draft);$("spe-export").disabled=false;$("spe-playtest").disabled=false;say("Kenttäluonnos tarkistettu. Voit käynnistää erillisen pelitestin tai viedä luonnoksen.");}catch(e){built=null;$("spe-export").disabled=true;$("spe-playtest").disabled=true;say("Kentän tarkistus ei mennyt läpi: "+e.message);}});
  $("spe-playtest").addEventListener("click",()=>{if(!built)return;window.dispatchEvent(new CustomEvent("seikka:field-draft-ready",{detail:{field:built,draft}}));say("Kenttätesti käynnistettiin. Sulje editori palataksesi peliin.");});
  $("spe-export").addEventListener("click",()=>{if(!built)return;const data={schema:built.schema,grid:built.grid,start:built.start,exit:built.exit,route:built.route,cellSize:built.cellSize,bounds:built.bounds,waterZones:built.waterZones,lavaZones:built.lavaZones,sourceThreshold:built.sourceThreshold};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="seikka-kenttaluonnos.json";a.click();URL.revokeObjectURL(url);say("Kenttäluonnos viety JSON-tiedostona.");});
