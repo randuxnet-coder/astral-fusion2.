@@ -9,6 +9,13 @@ export function mapToWorld(point,bounds=PUPU_HYBRID_BOUNDS){
  if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
  return{x:bounds.minX+clamp(point.x,0,1)*(bounds.maxX-bounds.minX),z:bounds.minZ+clamp(point.y,0,1)*(bounds.maxZ-bounds.minZ)};
 }
+export function navigationDirection(player,target,{arrivalRadius=.42,slowRadius=1.6}={}){
+ if(!player||!target||![player.x,player.z,target.x,target.z].every(Number.isFinite))return{x:0,z:0,arrived:false,distance:Infinity,valid:false};
+ const dx=target.x-player.x,dz=target.z-player.z,distance=Math.hypot(dx,dz);
+ if(distance<=Math.max(.05,arrivalRadius))return{x:0,z:0,arrived:true,distance,valid:true};
+ const speed=clamp((distance-arrivalRadius)/Math.max(.1,slowRadius),.22,1);
+ return{x:dx/distance*speed,z:dz/distance*speed,arrived:false,distance,valid:true};
+}
 export function nearestCarrotHint(player,carrots=[]){
  if(!player||!Number.isFinite(player.x)||!Number.isFinite(player.z))return{ok:false,text:"Pupun sijaintia ei vielä tunneta."};
  const available=carrots.filter(c=>c&&!c.got&&Number.isFinite(c.x)&&Number.isFinite(c.z));
@@ -46,7 +53,7 @@ const STYLE=`
 @media(max-width:600px){.pupu-hybrid-panel{top:calc(env(safe-area-inset-top,0px) + 145px);right:8px;width:clamp(126px,39vw,154px);padding:6px}.pupu-hybrid-panel header{font-size:11px}.pupu-hybrid-note{font-size:9px}.pupu-hybrid-toggle{top:calc(env(safe-area-inset-top,0px) + 145px);right:8px}}
 @media(max-height:500px){.pupu-hybrid-panel{top:calc(env(safe-area-inset-top,0px) + 132px);left:8px;right:auto;width:clamp(112px,20vw,132px);max-height:38vh;padding:5px}.pupu-hybrid-panel canvas{aspect-ratio:5/3}.pupu-hybrid-note{font-size:8px;margin:3px 1px}.pupu-hybrid-toggle{top:calc(env(safe-area-inset-top,0px) + 132px);left:8px;right:auto}}
 `;
-export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},initiallyOpen=true}={}){
+export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},onClear=()=>{},initiallyOpen=true}={}){
  if(!host||typeof terrainHeight!=="function")throw new TypeError("host and terrainHeight are required");
  const doc=host.ownerDocument||globalThis.document;if(!doc)throw new Error("A browser document is required");
  if(!doc.getElementById("pupu-hybrid-style")){const style=doc.createElement("style");style.id="pupu-hybrid-style";style.textContent=STYLE;doc.head.append(style);}
@@ -79,9 +86,9 @@ export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},in
  }
  function update(snapshot){latest=snapshot||null;const now=Date.now();if(now-lastDraw>=100){draw();lastDraw=now;}}
  function setHint(message){note.textContent=String(message||"Kartta näyttää saman 3D-maaston. Sinä ohjaat.");}
- function click(event){if(!latest)return;const rect=canvas.getBoundingClientRect();const point=mapToWorld({x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height});if(!point)return;target=point;setHint("Kohde merkitty karttaan. Tämä on ehdotus — sinä ohjaat pupua.");onTarget({...point});draw();}
+ function click(event){if(!latest)return;const rect=canvas.getBoundingClientRect();const point=mapToWorld({x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height});if(!point)return;const accepted=onTarget({...point});if(accepted===false){setHint("Tähän kohteeseen ei voi liikkua nykyisestä pelitilasta.");return;}target=point;setHint("Liikkumiskäsky annettu. Pupu lähtee kohti valittua kohdetta.");draw();}
  function giveHint(){const hint=nearestCarrotHint(latest?.player,latest?.carrots||[]);setHint(hint.text);}
- function clearTarget(){target=null;setHint("Kohde poistettu. Sinä päätät reitin.");draw();}
+ function clearTarget(){target=null;onClear();setHint("Liikkumiskäsky peruutettu. Sinä päätät reitin.");draw();}
  const hide=()=>setOpen(false),show=()=>setOpen(true),escape=e=>{if(e.key==="Escape"&&open)hide();};
  close.addEventListener("click",hide);toggle.addEventListener("click",show);canvas.addEventListener("click",click);hintButton.addEventListener("click",giveHint);clearButton.addEventListener("click",clearTarget);doc.addEventListener("keydown",escape);
  return Object.freeze({element:panel,canvas,update,setOpen,setHint,clearTarget,getTarget:()=>target,destroy(){close.removeEventListener("click",hide);toggle.removeEventListener("click",show);canvas.removeEventListener("click",click);hintButton.removeEventListener("click",giveHint);clearButton.removeEventListener("click",clearTarget);doc.removeEventListener("keydown",escape);panel.remove();toggle.remove();}});
