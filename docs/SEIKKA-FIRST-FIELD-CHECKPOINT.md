@@ -438,7 +438,7 @@ Tarkistetun kenttäluonnoksen käynnistäminen on erotettu kentän rakentamisest
 
 Korkeuskartan runtime-näytteistys käyttää erillistä seikkaRuntimeHeight-funktiota, jotta alkuperäisen Pupupeli-terrainHeight-sopimuksen regressiotesti säilyy. Vesi- ja laava-alueet välitetään navigoinnin estäviksi alueiksi ja seinäruudut törmäysesteiksi.
 
-**Hyväksyntätila:** lähdekytkentä on toteutettu kehityshaaraan. CI-ajot 48531250792 ja 48531275310 ovat käynnissä; aiempi ajo 48530885881 paljasti testin odottavan alkuperäistä terrainHeight-lähdekoodirajapintaa. Rajapinta palautettiin alkuperäiseen muotoon ja kentän korkeuskartta erotettiin runtime-näytteistykseen. Selain/WebGL-pelitesti ja fyysinen Android-testi ovat edelleen avoinna. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+**Hyväksyntätila:** lähdekytkentä on toteutettu kehityshaaraan. Koko CI-ajo 48531580838 päättyi onnistuneesti: alkuperäiset testit, runtime-tarkistus, build sekä julkaisureittien tarkistus läpäistiin. Aiemmat testin odotukset alkuperäisestä terrainHeight-lähdekoodirajapinnasta säilytettiin erillisellä seikkaRuntimeHeight-näytteistyksellä. Selain/WebGL-pelitesti ja fyysinen Android-testi ovat edelleen avoinna. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
 
 
 ## Apuikkunan reittikorjaus ja erillinen pelitesti — 10.12.2026
