@@ -521,3 +521,55 @@ Kaikilla kolmella maailmalla on yksi yhteinen pelaajan etenemis-/tallennusmalli:
 Olemassa olevat Liitutaulun Taivas- ja Helvetti-3D-presetit sekä Seikan nykyiset kenttä-, reitti-, valokuvakenttä- ja tulivuorimoduulit ovat uudelleenkäytettäviä lähteitä. Niitä ei rakenneta uudelleen irrallisina korvikkeina. Maanpäällisen maailman sisältöä kehitetään samaan Seikka-kokonaisuuteen. Seikka pysyy nykyisen Astral-projektin osana.
 
 **Tila:** tämä on hyväksytty suunnittelupäätös ja tiekarttavaatimus, ei väite kolmen maailman valmiista toteutuksesta. Nykyiset kooditoteutukset ja niiden avoimet puutteet pysyvät erillisinä. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta tämän dokumenttipäivityksen perusteella.
+
+
+## Seikka: moninpeli — tiekarttaan lisätty 10.12.2026
+
+Moninpeli kuuluu Seikan pitkän aikavälin tavoitteisiin. Se toteutetaan saman Astral-projektin sisällä ja samojen Maanpinta-, Taivas- ja Helvetti-maailmamoduulien päällä. Moninpeli ei muodosta erillistä peliprojektia eikä pakota kaikkia maailmoja latautumaan jokaiseen istuntoon.
+
+### Moninpelin perusperiaatteet
+
+- Yksi jaettu Seikka-maailman sääntö- ja etenemistila: tehtävät, palkinnot, inventaario, porttien lukitukset ja hyväksytyt rakennusmuutokset ovat saman huoneen pelaajille yhtenevät.
+- Palvelin on auktoritatiivinen: asiakas lähettää toiminto- ja liikkumispyyntöjä, mutta palvelin tarkistaa oikeudet, sijainnin, törmäykset, resurssit, tehtäväehdot ja maailman revision ennen hyväksyntää.
+- Maailman renderöinti ja käyttöliittymä pysyvät asiakkaalla. Vain aktiivisen maailman runtime ladataan; palvelin simuloi ja tallentaa yhteisen maailman tilaa ilman grafiikkakuormaa.
+- Pelaajilla on yksilölliset tunnisteet, valitut hahmot ja omat käyttöliittymäasetukset. Yhteiset resurssit ja tehtäväpalkinnot eivät kahdennu rinnakkaisiksi asiakastiloiksi.
+- Samanaikaiset rakennus- ja tehtävätoiminnot ratkaistaan palvelimen revisionumeroinnilla ja hyväksytyillä tapahtumilla. Vanhentunut tai toistettu pyyntö ei muuta maailmaa.
+- Yhteyskatkon jälkeen pelaaja voi liittyä takaisin ja saada palvelimelta uuden tilannekuvan sekä tapahtumapäivitykset. Tallennus ei riipu siitä, että selain tai puhelin pysyy taustalla käynnissä.
+
+### Vaiheistus
+
+**MP0 — moninpelin tekninen perusta**
+- Määrittele huoneen, pelaajan, roolin, maailman revision ja komentoviestin versionoidut tietomallit.
+- Määrittele palvelimen hyväksyntärajat, komentojen idempotenssi, järjestysnumerot ja virhevastaukset.
+- Pidä yhteinen yksinpelin maailmasessio toimivana; moninpelisopimus ei muuta yksinpelin oletuskäyttäytymistä.
+- Testaa virheelliset viestit, tuntemattomat pelaajat, väärä maailma, vanhentunut revisio ja toistettu komentotunniste.
+- Tässä vaiheessa ei väitetä verkkoyhteyden tai moninpelin olevan toteutettu.
+
+**MP1 — yksityinen kahden pelaajan yhteispeli**
+- Kutsulla avattava yksityinen huone, ensin kaksi pelaajaa; ei julkista matchmakingia.
+- Pelaajat näkevät toisensa samassa aktiivisessa maailmassa ja voivat tehdä yhdessä rajattuja tehtäviä.
+- Palvelin synkronoi sijainnit, hahmot, animaatiotilan, vuorovaikutukset ja hyväksytyt maailmanmuutokset.
+- Ensimmäinen yhteistehtävä käyttää Maanpinta → Taivas → Helvetti → Taivas -etenemistä; palkinto kirjataan huoneen yhteiseen tilaan vain kerran.
+- Yhteyden katkeaminen, takaisin liittyminen ja huoneen tallennus testataan ennen pelaajamäärän kasvattamista.
+
+**MP2 — yhteisrakentaminen ja roolit**
+- Pelaajat voivat rakentaa, muokata ja korjata saaria, siltoja, rakennuksia ja reittejä yhteisessä maailmassa.
+- Omistaja voi määrittää rakentamis-, muokkaus- ja kutsuoikeudet; muutokset ovat versioituja, peruttavia ja palvelimen hyväksymiä.
+- Kahdeksan hahmon erilaiset kyvyt mahdollistavat yhteistyötehtävät; sama hahmo voi olla vain yhden pelaajan ohjauksessa samassa huoneessa, ellei tehtävä erikseen salli muuta.
+- Pelaajakohtaiset saavutukset erotetaan huoneen yhteisestä etenemisestä.
+
+**MP3 — suuremmat yhteisöt ja jaetut maailmat**
+- Pelaajamäärää kasvatetaan vasta kuormitus-, viive-, synkronointi- ja mobiilitestien perusteella.
+- Jaetut pysyvät maailmat, yhteisöt, vierailuoikeudet, tapahtumat ja pelaajien luomat haasteet.
+- Julkiset huoneet ja matchmaking vasta erillisen turvallisuus-, moderointi- ja väärinkäytöstestauksen jälkeen.
+
+### Turvallisuus, yksityisyys ja hyväksyntä
+
+- Ensimmäinen moninpeliversio käyttää yksityisiä kutsuhuoneita ja tekstipohjaisia viestejä; ei avointa julkista keskustelua.
+- Ei äänen tallennusta, puheentunnistusta eikä ääniohjausta. Mahdollinen myöhempi äänitoiminto vaatii erillisen nimenomaisen luvan eikä kuulu MP1:een.
+- Ei evästepohjaista seurantaa tai piilotettua analytiikkaa. Välttämättömät istunto- ja tietoturvatiedot rajataan käyttötarkoituksen mukaan.
+- Huoneen omistajan oikeudet, pelaajien poistaminen/estäminen, ilmoitukset, viestirajoitukset, palvelinpuolen nopeusrajat ja väärinkäytösten käsittely määritellään ennen julkisia huoneita.
+- Testausportit kirjataan erikseen: automaattitestit, kahden selaimen verkkotesti, viive-/katkostestit, selain/WebGL, Android ja fyysinen Samsung Galaxy A16.
+- Yksinpelin tallennus ja eteneminen säilyvät käyttökelpoisina myös ilman verkkoyhteyttä; verkkopeli ei saa olla yksinpelin käynnistymisen edellytys.
+
+**Nykytila:** moninpeli on nyt tiekartalla tavoitteineen ja vaiheineen. Verkkopalvelinta, huonepalvelua, verkkosynkronointia tai käyttöliittymää ei ole vielä toteutettu. MP0-sopimus voidaan rakentaa nykyisten maailmamoduulien ja session päälle; MP1 alkaa vasta, kun yksinpelin runtime on kytketty nykyiseen peliin ja sen tallennus/siirtymät on testattu. Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
