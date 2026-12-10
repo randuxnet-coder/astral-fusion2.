@@ -1,26 +1,46 @@
-name: Astral development checks
+name: Astral CI
+
 on:
   push:
-    branches: [development]
+    branches: [main, development]
   pull_request:
-    branches: [development]
+    branches: [main, development]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+
+      # package-lock.json is not present yet. Keep npm install until the
+      # dependency graph can be locked and reviewed; do not pretend npm ci is ready.
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Verify runtime
+        run: |
+          test "$(node --version)" = "v24.22.3"
+          node --version
+          npm --version
+
       - name: Build and run original tests without network
         run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- npm run vercel-build
+
       - name: Verify main targets and measure offline HTML
         run: |
+          set -eu
           test -s dist/index.html
           test -s dist/reaktori/index.html
           test -s dist/liitutaulu/index.html
@@ -28,7 +48,7 @@ jobs:
           test -s tarot-original.html
           test -s dist/Astral-QA01c4d.html
           bytes=$(wc -c < dist/Astral-QA01c4d.html)
-          echo "Offline HTML: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
+          echo "Offline HTML: $bytes bytes (goal: 2000000)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$bytes" -gt 2000000 ]; then
-            echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes)"
+            echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes); size reduction remains an open release gate."
           fi
