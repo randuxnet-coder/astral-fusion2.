@@ -5,6 +5,7 @@
 import { installSeikkaField01Geometry } from "./field01-geometry.mjs";
 import { installSeikkaWatermark } from "./watermark.mjs";
 import { installSeikkaFlightRuntime } from "./flight-runtime.mjs";
+import { installSeikkaCrystalQuest } from "./crystal-quest.mjs";
 
 export function launchSeikkaPreview({
   windowRef = globalThis.window,
@@ -40,7 +41,11 @@ export function launchSeikkaPreview({
   if (canvas) canvas.setAttribute("aria-label", "Seikka – Taivaan 3D-kenttä");
 
   watermarkInstaller({ documentRef, target: documentRef.body });
-  const flight = flightInstaller({ windowRef, documentRef });
+  const ground = terrainSample(0, 4);
+  const home = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
+  const crystalQuest = installSeikkaCrystalQuest(editor, { home });
+  if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
+  const flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
   return {
     ok: true,
     world: "Avoin aloitusalue",
@@ -49,6 +54,7 @@ export function launchSeikkaPreview({
     renderer: "shared-Astral-WebGL",
     geometry: installed,
     flight,
+    crystalQuest: { ok: crystalQuest.ok, total: crystalQuest.crystals.length, home: crystalQuest.home },
     camera: flight?.ok ? "shared-free-follow-camera" : "shared-3D-camera"
   };
 }
