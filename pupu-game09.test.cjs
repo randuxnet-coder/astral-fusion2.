@@ -103,8 +103,8 @@ test('PUPU-24 gives fox the same movement, jump and camera controls while reserv
  assert.match(source,/st\.rabbitScale/);
 });
 test('PUPU-24 fox cannot be transported through rabbit burrow entrances or collect carrots',()=>{
- assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.burrows&&!st\.underground/);
- assert.match(source,/if\(!activeSeikkaField&&characterCapabilities\(selectedCharacter\)\.carrots\)for\(const c of carrots\)/);
+ assert.match(source,/if\(characterCapabilities\(selectedCharacter\)\.burrows&&canUseSeikkaAction\('burrow'\)&&!st\.underground/);
+ assert.match(source,/if\(!activeSeikkaField&&characterCapabilities\(selectedCharacter\)\.carrots&&canUseSeikkaAction\('collect'\)\)for\(const c of carrots\)/);
  assert.match(source,/if\(st\.underground&&caps\.burrows\)leaveBurrow\(\)/);
 });
 
