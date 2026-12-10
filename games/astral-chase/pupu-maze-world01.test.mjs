@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createMazeField,buildPupuLiveField,cellToWorld,worldToCell,isWalkable,buildMazeWallBoxes,findMazePath,createMazeSnapshot,buildMazeMapModel,resolveMazeWaypoint} from "./pupu-maze-world01.mjs";
+import {clampPanelSize,clampPanelPosition,panelCornerPosition,MAZE_PANEL_MIN_WIDTH,MAZE_PANEL_MIN_HEIGHT} from "./pupu-maze-companion01.mjs";
 
 const field=createMazeField();
 
@@ -103,4 +104,35 @@ test("live waypoint returns a route but never teleports or mutates player coordi
   assert.deepEqual(player,before);
   assert.ok(waypoint.cells.every(cell=>isWalkable(liveField,cell)));
   assert.deepEqual(waypoint.cells.at(-1),target);
+});
+
+// PUPU-2VIEW — molemmat ikkunat säädettävissä: karttaikkunan sijainti/koko/kulma.
+test("map panel size clamps to min 126x140 and to the host minus 16 px",()=>{
+  assert.equal(MAZE_PANEL_MIN_WIDTH,126);
+  assert.equal(MAZE_PANEL_MIN_HEIGHT,140);
+  assert.deepEqual(clampPanelSize(50,50,800,600),{width:126,height:140});
+  assert.deepEqual(clampPanelSize(1000,1000,800,600),{width:784,height:584});
+  assert.deepEqual(clampPanelSize(200,300,800,600),{width:200,height:300});
+  // Pieni isäntä (puhelin): minimi voittaa, ikkuna ei voi kutistua alle minimin.
+  assert.deepEqual(clampPanelSize(200,300,100,100),{width:126,height:140});
+});
+test("map panel position always stays inside the host with an 8 px edge",()=>{
+  assert.deepEqual(clampPanelPosition(-50,-50,200,200,800,600),{left:8,top:8});
+  assert.deepEqual(clampPanelPosition(700,500,200,200,800,600),{left:592,top:392});
+  assert.deepEqual(clampPanelPosition(100,100,200,200,800,600),{left:100,top:100});
+  // Ikkuna isäntää suurempi: jää kiinni 8 px reunaan.
+  assert.deepEqual(clampPanelPosition(0,0,900,700,800,600),{left:8,top:8});
+});
+test("map panel corner placement cycles through all four corners",()=>{
+  const w=800,h=600,pw=200,ph=200;
+  assert.deepEqual(panelCornerPosition(0,w,h,pw,ph),{left:592,top:140});
+  assert.deepEqual(panelCornerPosition(1,w,h,pw,ph),{left:8,top:140});
+  assert.deepEqual(panelCornerPosition(2,w,h,pw,ph),{left:8,top:392});
+  assert.deepEqual(panelCornerPosition(3,w,h,pw,ph),{left:592,top:392});
+  // Kulmanumerointi kiertää: 4 == 0, -1 == 3.
+  assert.deepEqual(panelCornerPosition(4,w,h,pw,ph),panelCornerPosition(0,w,h,pw,ph));
+  assert.deepEqual(panelCornerPosition(-1,w,h,pw,ph),panelCornerPosition(3,w,h,pw,ph));
+  // Yläkulmat eivät nouse otsikko-/kameranappien päälle (top 140 px).
+  assert.ok(panelCornerPosition(0,w,h,pw,ph).top>=140);
+  assert.ok(panelCornerPosition(1,w,h,pw,ph).top>=140);
 });
