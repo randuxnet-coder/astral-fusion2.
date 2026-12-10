@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {SEIKKA_ACTOR_PROFILES,evaluateSeikkaActorSupport} from "./seikka-actor-profiles01.mjs";
-import {buildSeikkaActorField} from "./seikka-actor-field01.mjs";
+import {buildSeikkaActorField,canSeikkaActorOccupyAirspace} from "./seikka-actor-field01.mjs";
 test("Seikka field design includes UFO, dragon and shark as first-class actors",()=>{
  assert.deepEqual(Object.keys(SEIKKA_ACTOR_PROFILES),["ufo","dragon","shark"]);
  assert.equal(SEIKKA_ACTOR_PROFILES.ufo.navigation,"volume-3d");
@@ -32,6 +32,8 @@ test("actor field creates connected water bodies, flight corridors and unverifie
  assert.ok(field.waterBodies[0].shoreCells.length>0);
  assert.ok(field.airspace.cells.length>0);
  assert.ok(field.flightBlockers.length>0);
+ assert.equal(canSeikkaActorOccupyAirspace(field,{x:1,y:1,z:0},{radius:.1}),false);
+ assert.equal(canSeikkaActorOccupyAirspace(field,{x:1,y:2,z:0},{radius:.1}),true);
  assert.ok(field.flightCorridors.length>0);
  assert.equal(field.landingCandidates.length,2);
  assert.ok(field.landingCandidates.every(point=>point.status==="unverified"));
