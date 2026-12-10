@@ -3,7 +3,7 @@
 import {SEIKKA_ACTOR_PROFILES} from "./seikka-actor-profiles01.mjs";
 import {canSeikkaActorOccupyAirspace} from "./seikka-actor-field01.mjs";
 const finite=Number.isFinite;
-const cellAt=(field,p)=>{if(!field||field.schema!=="astral.seikka.actor-field.v1"||![p?.x,p?.z].every(finite))return null;const col=Math.round((p.x-field.bounds.minX)/field.cellSize),row=Math.round((p.z-field.bounds.minZ)/field.cellSize);if(row<0||row>=field.rows||col<0||col>=field.cols)return null;return{row,col,tile:field.grid?.[row]?.[col],height:field.heights?.[row]?.[col]};};
+const cellAt=(field,p)=>{if(!field||field.schema!=="astral.seikka.actor-field.v1"||![p?.x,p?.z].every(finite))return null;const col=Math.round((p.x-field.bounds.minX)/field.cellSize),row=Math.round((p.z-field.bounds.minZ)/field.cellSize);if(row<0||row>=field.rows||col<0||col>=field.cols)return null;return{row,col,tile:field.grid?.[row]?.[col],height:field.heights?.[row]?.[col],depth:field.waterDepths?.[row]?.[col]??null};};
 export function canSeikkaActorMove(field,actorId,from,to,{radius=.12,ceilingClearance=null,waterDepth=null}={}){
  const actor=SEIKKA_ACTOR_PROFILES[actorId];if(!actor||!field||![from?.x,from?.y??0,from?.z,to?.x,to?.y??0,to?.z,radius].every(finite)||radius<0)return{ok:false,reason:"invalid-request"};
  const a=cellAt(field,from),b=cellAt(field,to);if(!a||!b)return{ok:false,reason:"outside-field"};
@@ -13,7 +13,7 @@ export function canSeikkaActorMove(field,actorId,from,to,{radius=.12,ceilingClea
  }
  if(actorId==="shark"){
   if(b.tile!=="W")return{ok:false,reason:"water-only"};
-  const depth=waterDepth??null;
+  const depth=waterDepth??b.depth??null;
   if(!finite(depth)||depth<=0)return{ok:false,reason:"water-depth-not-authored"};
   return{ok:true,reason:"water-volume-clear"};
  }
