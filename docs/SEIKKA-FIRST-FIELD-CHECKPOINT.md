@@ -371,3 +371,33 @@ Seuraava toteutusjärjestys:
 Rajaukset pysyvät: ei tuotantojulkaisua, ei haarojen yhdistämistä, ei etusivumuutoksia eikä deployta.
 
 CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48526451348
+
+
+
+## Valokuvasta muodostettavan Seikka-kenttäeditorin perusmoottori 10.12.2026
+
+Lisätty kehityshaaraan:
+- `games/astral-chase/seikka-photo-field-editor01.mjs`
+- `games/astral-chase/seikka-photo-field-editor01.test.mjs`
+
+Toteutettu editorimoottorin ensimmäinen toimiva kerros:
+- rasterikuvan analysointi muokattavaksi ruudukkokentäksi (valoisa tai tumma kulkureitti, automaattinen Otsu-kynnys tai käyttäjän kynnysarvo);
+- värisävyistä tunnistettavat vesi- ja laavaruudut;
+- kentän aloitus- ja poistumispisteiden valinta sekä reitin yhteystarkistus;
+- ruutujen käsin muokkaus ja reitin uudelleenvalidointi;
+- valokuvan luminanssista johdettu XYZ-korkeusnäyte;
+- pelattavan reitin, kulkukelpoisuusprojektion, lattia- ja seinämeshin sekä vesi-/laavapintojen muodostus;
+- seinä- ja lattiameshien paloittelu WebGL:n 16-bittisten indeksien rajaan;
+- lähdekuvan pikseleitä ei tarvitse ladata ulkoiseen palveluun: moottori ottaa vastaan selaimessa luetun ImageData-rasterin.
+
+Kytkennät:
+- editorimoottori lisättiin Astral Chase -runtime-buildin kopioitaviin moduuleihin;
+- viisi automaattista editoritestiä lisättiin Astral Chase -testikokonaisuuteen.
+
+Tarkka keskeneräisyys:
+- tämä on kentän muodostus- ja validointimoottori, ei vielä näkyvä käyttöliittymä: valokuvan valinta, esikatselun muokkaustyökalut, korkeus-/kynnysliukusäätimet, tallennus ja editorista peliin siirtymisen painikkeet on vielä kytkettävä pelin käyttöliittymään;
+- automaattinen kuvatulkinta on ehdotus, ei erehtymätön kartan ymmärtäjä. Käyttäjä tarkistaa ja korjaa reitit, aloituksen, uloskäynnin sekä vesi-/laavaluokituksen ennen kentän hyväksymistä;
+- oikean valokuvan monimutkaisten perspektiivi-, varjo- ja käsin piirrettyjen merkintöjen tulkinta vaatii vielä testikuvia ja editorin korjaustyökaluja;
+- selaimen WebGL- ja fyysisen Android-laitteen testit ovat tekemättä.
+
+Editorin periaate: valokuvasta tulee muokattava ja pelattavuuden osalta validoitu XYZ-kenttä, ei taustakuva. Editorin hyväksytty kenttä käyttää Seikan samaa kenttä-, törmäys- ja reittijärjestelmää. Ei tuotantojulkaisua, haarojen yhdistämistä, etusivumuutoksia eikä deployta.
