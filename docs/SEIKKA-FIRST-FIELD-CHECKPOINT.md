@@ -349,3 +349,25 @@ Avoin ja tarkoituksella tekemättä:
 - Selaimen WebGL-visuaalinen tarkistus ja fyysisen puhelimen kosketustestaus.
 
 Ei tuotantojulkaisua, haarojen yhdistämistä eikä etusivumuutoksia.
+
+
+
+## Ympäristömeshin CI-varmistus ja seuraava kenttäkohtainen vaihe 10.12.2026
+
+GitHub Actions -ajo 48526451348 (commit `3ab9f646ac6b0ae5abe857654bcbc04a838e3f12`) päättyi onnistuneesti: `conclusion: success`. Tämä vahvistaa kyseisen commitin koko määritellyn CI-polun. Ajo ei ole selaimen visuaalinen eikä fyysisen laitteen hyväksyntä.
+
+Tarkennus lähdekoodin todelliseen tilaan:
+- Ympäristömeshit ovat nyt mukana aktiivisen Taivas/Helvetti-kentän WebGL-piirtokierrossa; aiemman kohdan väite, ettei niitä olisi liitetty draw-kutsuihin, on vanhentunut.
+- Nykyinen `game.js` muodostaa kentät kuitenkin edelleen tyhjillä `waterZones`, `lavaZones`, `islands` ja `stairs` -taulukoilla. Siksi rendererissä ei vielä piirry näitä ympäristökohteita. Moduulin kyky tuottaa niitä on testattu, mutta kenttäkohtainen sisältö puuttuu.
+- Taivas/Helvetti-kentän korkeusfunktio käyttää tällä hetkellä pelin nykyistä jaettua D14B/legacy-korkeusdataa. Liitutaulun `fantasyPreset('heaven'/'hell')` on olemassa oleva erillinen korkeusmallin lähde, mutta sitä ei ole vielä siirretty tai sovitettu Seikan sokkelon koordinaatistoon. Tätä ei saa tehdä oletuksena ilman sovitus- ja törmäystestejä.
+- Portaiden askelmeshit ovat edelleen ei-kuljettavia esteitä, kunnes askelkohtainen Y-liike ja korkeus-aware reititys on toteutettu.
+
+Seuraava toteutusjärjestys:
+1. Säilytä sokkelon nykyinen XY-reittigeometria ja sen yksi koordinaatisto.
+2. Tee erillinen, testattava sovitin Taivas/Helvetti Liitutaulun XYZ-korkeusmalleista Seikan koordinaatistoon. Tarkista rajat, korkeusnäytteet, kaltevuudet ja kentän aloitus/uloskäynti ennen runtime-kytkentää.
+3. Lisää vesi-, laava-, saari- ja porrasvyöhykkeet vain karttalähteestä varmennetuilla sijainneilla. Alkuperäisen käyttäjän karttakuvan tarkkaa tiedostoa ei ole tässä työympäristössä saatavilla, joten sijainteja ei arvata.
+4. Tee navigoinnin ja törmäysten testit samoilla vyöhyketiedoilla kuin renderöinti; sen jälkeen selaimen WebGL- ja Android-kosketustestit.
+
+Rajaukset pysyvät: ei tuotantojulkaisua, ei haarojen yhdistämistä, ei etusivumuutoksia eikä deployta.
+
+CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48526451348
