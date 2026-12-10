@@ -53,10 +53,11 @@ test("end-to-end cross-world quest makes Hell core unlock and change Sky island"
   assert.equal(s.inventory["hell-core"], undefined);
   assert.equal(s.worldProgress.sky.hellCoreInstalled, true);
   assert.equal(s.worldProgress.sky.islandGrowthUnlocked, true);
-  assert.equal(s.worldProgress.sky.islandGrowthLevel, 1);
+  assert.equal(s.worldProgress.sky.energyPlantOnline, true);
+  assert.equal(s.worldProgress.sky.islandGrowthLevel, 0);
   assert.equal(s.quests.skyCoreInstalled, "completed");
   s = applySeikkaWorldAction(s, "grow-sky-island");
-  assert.equal(s.worldProgress.sky.islandGrowthLevel, 2);
+  assert.equal(s.worldProgress.sky.islandGrowthLevel, 1);
   assert.equal(s.inventory["sky-seed"], undefined);
   assert.equal(s.quests.skyIslandGrowth, "completed");
   assert.equal(validateSeikkaWorldState(s), true);
