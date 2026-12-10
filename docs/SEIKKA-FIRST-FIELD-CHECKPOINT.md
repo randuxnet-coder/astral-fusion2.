@@ -607,3 +607,45 @@ Renderöinti, XYZ-geometria, fysiikka, törmäykset, navigointi, hahmojen toimin
 **Hyväksyntäraportointi:** suunniteltu, toteutettu, automaattitestattu, selain/WebGL-testattu, fyysisellä Android-laitteella testattu ja julkaistu ilmoitetaan erikseen. Buildin onnistuminen ei yksin tarkoita pelattavan maailman hyväksyntää.
 
 Tämä merkintä on suunnitelma, ei toteutusraportti. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
+
+## Seikan ydinpäätös 10.12.2026 — kolme maailmaa ja yhteinen tehtäväketju
+
+Käyttäjä vahvisti, että Seikan ydin muodostuu kolmesta toisiinsa liittyvästä maailmasta: maanpäällisestä maailmasta, Taivaasta ja Helvetistä. Tämä päätös korvaa aiemman Taivas-yksin-P0:n ensisijaisena ensimmäisen testiversion rajauksena.
+
+### Ensimmäinen testattava kokonaisuus (P0)
+
+- **Maanpinta:** pieni pelattava aloitus-/paluualue, jossa on omaa tutkittavaa sisältöä ja tehtäviä.
+- **Taivas:** pieni pelattava kelluva saari, jossa on vähintään yksi todellinen kehityskohde.
+- **Helvetti:** pieni pelattava vaarallinen alue, jossa on vähintään yksi tehtävä ja ansaittava erityispalkinto.
+- **Maailmojen väliset siirtymät:** portit tai vastaavat reitit toimivat saman pelin sisällä; pelaajan eteneminen säilyy.
+- **Yksi yhteinen tehtäväketju:** vähintään yksi tavoite vie maailmasta toiseen. Helvetistä ansaittu palkinto avaa konkreettisen Taivaan kehitysmahdollisuuden (esimerkiksi saaren kasvatus, uusi rakennus/energiaominaisuus tai lentolaitteen osa).
+- **Pysyvä pelitila:** tehtävä, palkinto, avattu kohde ja Taivaassa tehty muutos säilyvät tallennuksessa ja palautuksessa.
+- **Rajattu rakentaminen:** ensimmäinen rakennus-/maastomuutos hyväksytään erikseen, voidaan perua ja vaikuttaa todelliseen XYZ-maailmaan.
+- **Testausportit:** automaattitestit, selain/WebGL-testi ja fyysinen Android-testi raportoidaan erikseen.
+
+P0:ssa riittää yksi pelattava hahmo ja pienet alueet. Kaikki kahdeksan aiemmin sovittua hahmoa pysyvät tavoitteessa, mutta niiden kaikkia kykyjä ei vaadita ensimmäiseen pystyleikkaukseen.
+
+### Maailmojen roolit ja palkintotalous
+
+- Maanpäällinen maailma on aloituskeskus ja oma itsenäinen etenemisalue, ei pelkkä valikko.
+- Taivas on rakentamisen, saarten kasvattamisen, lentämisen, asutuksen ja teknologian kehittämisen maailma.
+- Helvetti on vaarallinen tutkimusmaailma, jonka harvinaiset materiaalit, energia ja piirustukset mahdollistavat uusia kehitysaskelia muissa maailmoissa.
+- Helvetin palkintojen on muutettava Taivaan pelitilaa konkreettisesti. Ne eivät saa jäädä pelkiksi pisteiksi tai koristeiksi.
+- Jokaisella maailmalla on myös omia tehtäviä ja palkintoja; eteneminen ei ole yksisuuntaista.
+
+### Toteutuksen reunaehdot
+
+Käytetään nykyisen Astral-projektin Seikka-moduuleja, Liitutaulun olemassa olevia Taivas-/Helvetti-3D-maisemia, nykyistä kartta-apuikkunaa ja kenttä-/geometriatyötä. Vesi toteutetaan haialtaan olemassa olevan veden kautta; sitä ei rakenneta uudelleen. Helvetin tulivuori/laava jatkaa omaa erillistä geometria-, tapahtuma- ja fysiikkatyötään. Kolmen maailman yhteinen tehtävä-/tallennustila liitetään näihin lähteisiin, ei erilliseksi peliprojektiksi.
+
+### Seuraava toteutusjärjestys
+
+1. Auditoi nykyiset maanpinnan, Taivas- ja Helvetti-alueiden lähteet ja määritä pienin yhtenäinen pelattava rajaus.
+2. Määritä yksi yhteinen tehtävä-, palkinto-, resurssi- ja tallennusmalli.
+3. Kytke kolme pientä aluetta saman pelin maailmansiirtymiin.
+4. Toteuta yksi päästä päähän pelattava tehtäväketju, jossa Helvetin palkinto avaa Taivaan kehityksen.
+5. Lisää rajattu, hyväksyttävä ja peruttava Taivaan kehitystoimi.
+6. Testaa automaattisesti ja sen jälkeen selaimessa/WebGL:ssä; fyysinen Android-testi erikseen.
+
+**Tärkeä nykytilan rajaus:** aiemmat Taivas-/Helvetti-kenttien geometria-, reitti- ja tulivuorimerkinnät kuvaavat vain niissä erikseen mainittua toteutusta. Ne eivät todista yhteistä kolmen maailman tehtäväketjua, maailmansiirtymiä, palkintotaloutta tai tallennusta valmiiksi. Näitä ei ole tässä dokumenttipäivityksessä toteutettu eikä testattu.
+
+Ei koodimuutoksia, ei tuotantoa, ei main-yhdistämistä, ei etusivumuutoksia eikä deployta.
