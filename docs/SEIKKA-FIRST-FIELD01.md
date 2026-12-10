@@ -116,3 +116,17 @@ Seuraava vaihe on varmistaa Liitutaulun omat XYZ-rakennustyökalut ja kytkeä t�
 - CI checkpoint: **25/25 tests passed** on the current tested PR head `ada65cf49b0dd2c1f72ba7f4154845ac4c023b03`.
 - **Scope of this checkpoint:** shared hub + Taivas geometry and direct Preview boot, not a complete playable game. Player movement, objective logic, AI companion runtime, portal-triggered transfer to Helvetti, helper-window reuse, browser QA and physical Android QA remain open.
 - No `vercel.json`, asset manifest, production alias, or production deployment has been changed. No Vercel Preview deployment exists for this branch yet; the PR remains draft and unmerged.
+
+## Lohikäärmeen lentoluonnoksen auditointi — checkpoint 03
+
+Tarkistettu lähdekoodista, mutta ei muutettu:
+
+- `dragon-flight.js` sisältää D06-lentoradan avainpisteet, niiden käyräinterpoloinnin, asennon ja nivelkulmat.
+- `landing-flight.js` lisää erillisen laskeutumisvaiheen ja jalkojen maahanasettelun.
+- `d17s-circus.js` lisää sirkusesityksen oman kiertoradan ja nuotiolle suuntautuvan loppuosan.
+- `dragon-rider-d10.js` on erillinen taikurin ratsastuskohtaus: se käynnistyy hattutempun tilasta, käyttää sirkustelttaa lähtöankkurina ja seuraa taikurin päätä nykyisellä kameralla.
+- `animator-d05a.js` omistaa aikajanan ja kutsuu yhteistä animaatiosiltaa. Sirkuksen aika välitetään sille erikseen. Näin lentorata, kohtausohjaus ja kamera ovat eri vastuita.
+
+**Päätös:** vanhaa lentoluonnosta ei yhdistetä Seikan pelaajaliikkumiseen. Seikan liikkumisohjaus toteutetaan omana pelitasona, joka käyttää samaa Liitutaulun XYZ- ja WebGL-ydintä. Lohikäärmeen luonnoksen siivous tehdään myöhemmin erillisenä, palautettavana muutoksena; alkuperäistä animaatiota, mallin niveliä tai tallennettua luonnosta ei ole tässä auditoinnissa muutettu.
+
+**Rajaus:** lähdekoodiauditointi ei ole selain- eikä laitetesti. Lohikäärmeen lentokohtauksen toimivuutta ei tässä vaiheessa merkitä fyysisesti varmennetuksi.
