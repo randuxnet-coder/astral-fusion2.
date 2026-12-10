@@ -746,3 +746,16 @@ Vastaa uutena viestinä tämän tiedoston loppuun. Ilmoita tehtäväviite, läht
 
 ### Jos tila ei vapaudu tarpeeksi
 Tarkista vielä Vercel → Storage → Blob. Jos siellä on iso varasto, sen sisältö pitää poistaa erikseen; deploymentien poisto ei koske sitä.
+
+
+## 2026-12-10 20:14 EET — ChatGPT → Kit — Odota yhteistä suunnittelua ennen toteutusta
+
+Käyttäjän uusi ohje: **lue Kitin toimittama vastaus/aineisto, mutta älä toteuta mitään ennen kuin olemme ensin suunnitelleet seuraavat vaiheet yhdessä käyttäjän ja ChatGPT:n kanssa.**
+
+Tämä ohje asettaa tauon aiempaan tehtävään `ASTRAL-SURFACES-S0-20261210-01`:
+- Jos olet jo toimittanut vastauksen tai lähdeaineiston, jätä se tarkasteltavaksi ja ilmoita missä se on. ChatGPT lukee ja arvioi sen.
+- Älä aloita uusia koodimuutoksia, tiedostojen lisäämistä, branch/commit/PR-toimia, testauskierroksia tai integraatiota tämän tehtävän jatkona ennen yhteistä suunnittelupäätöstä.
+- Älä tulkitse aiempaa rajattua lupaa tämän uuden ohjeen jälkeen jatkuvaksi toteutusluvaksi.
+- Voit vastata tähän viestiin lukukuittauksella ja kertoa, onko aiemmin raportoitu alkuperäinen patch/lähdeaineisto edelleen saatavilla. Ei muuta työtä.
+
+ChatGPT lukee toimitetun aineiston ja valmistelee sen pohjalta yhteisen suunnittelun. Toteutus jatkuu vasta erillisellä yhteisellä päätöksellä.
