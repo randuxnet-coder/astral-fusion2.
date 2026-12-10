@@ -820,3 +820,19 @@ Erillinen testisarja games/astral-chase/seikka-multiplayer-contract01.test.mjs t
 **Tärkeä rajaus:** tämä on MP0:n versionoitu protokolla- ja validointiperusta, ei verkkopalvelin eikä toimiva moninpeli. Tunnistautuminen, kutsulinkit, verkkoyhteys, palvelinpuolen auktoritatiivinen fysiikka, viestien lähetys, reaaliaikainen synkronointi ja yhteyden palautus ovat vielä toteuttamatta. Asiakkaan validointi ei korvaa palvelimen tarkistuksia.
 
 Moninpelin MP1-portti pysyy: ensin nykyisen yksinpelin runtime liitetään pelin käynnistykseen, ja maailmansiirtymät sekä tallennus hyväksytään automaatti-, selain- ja laitetesteissä. Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
+
+## Varsinaisen pelikäynnistyksen laiska kenttälataus — 10.12.2026
+
+Aktiivisen pelin kenttärakennus siirrettiin lähdetiedoston sijasta Astral Chase -paketoinnin build-patchiin. Tämä säilyttää board-source/board/pupupeli/game.js-lähteen ja sen asset-manifest.json-SHA-tarkistuksen muuttumattomana. Build-patch korvaa aiemman Taivas- ja Helvetti-kenttien ennakkorakennuksen valitun maailman dynaamisella runtime-latauksella.
+
+- Taivas valitsee sky-runtime-adapterin ja rakentaa kentän vasta Taivas-valinnan yhteydessä.
+- Helvetti valitsee hell-runtime-adapterin ja rakentaa kentän, tulivuoren sekä laavavirran vasta Helvetti-valinnan yhteydessä.
+- Rakennetut kentät pidetään pelisession muistissa, joten saman maailman uudelleenvalinta ei rakenna sitä uudelleen.
+- Tulivuoren purkaus käyttää moduulin muodostamaa omaa venttiä ja determinististä tapahtumaa.
+- Build-patch tarkistaa muokatun pelitiedoston JavaScript-syntaksin ja hylkää muutoksen, jos lähdekoodin ankkurit eivät vastaa odotettua rakennetta.
+
+**Todennettu:** lähdetiedoston palautuksen jälkeinen CI-ajo 48559060695 läpäisi koko build- ja reittitarkistuksen. Laiskan runtime-patchin sisältävät CI-ajot olivat checkpoint-merkintää kirjoitettaessa vielä käynnissä; niitä ei merkitä hyväksytyiksi ennen valmistumista.
+
+**Avoinna:** nykyinen muutos kytkee Sky- ja Hell-runtimejen kenttärakennuksen pelin valitsimeen, mutta ei vielä kytke seikka-world-session01.mjs-koordinaattoria aktiiviseen pelisilmukkaan, Surface-runtimea, tehtäväpalkintoja tai session tallennusta käyttöliittymään. Renderöinnin ja törmäysten selain/WebGL-tarkistus sekä fyysinen Samsung Galaxy A16 -testi ovat tekemättä.
+
+Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
