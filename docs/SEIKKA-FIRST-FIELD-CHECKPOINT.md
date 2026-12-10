@@ -248,3 +248,19 @@ Koko kehityshaaran GitHub Actions -build/test-polku suoritettiin onnistuneesti (
 Tämä on täyden lähde- ja build-polun hyväksyntä, ei selaimen/WebGL:n visuaalinen hyväksyntä eikä fyysisen puhelimen kosketustesti. Taivas/Helvetti-kenttien toiminta Reaktorin jaetussa renderöijässä on edelleen estetty, kunnes erillinen siirtotesti on tehty. Ei tuotantoon julkaisemista, PR-yhdistämistä eikä Vercel-deployta.
 
 CI-ajo: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48519405907
+
+
+## Alkuperäiseen karttakuvaan jäljitetty kenttägeometria 10.12.2026
+
+Tarkistin Libraryssa olevan alkuperäisen yhdistelmäkuvan `Taivaan ja helvetin pelimaailmat.png`. Se on nyt kenttien ensisijainen visuaalinen lähde. Aiempi 20×13 `observatorio/pupu-engine.mjs` -ruudukko ei vastannut kuvan pyöreitä keskuksia ja kaartuvia käytäviä; sitä ei enää käytetä pelin aktiivisena Taivas/Helvetti-geometriana.
+
+Uusi `games/astral-chase/seikka-art-field01.mjs` jäljittää molempien 2D-karttojen pääkäytävät, rengasreitit ja aukiot lähdekuvan 640×480 kartta-alueen koordinaateista. Sama lähde tuottaa nyt:
+- todelliset XYZ-kulkupintojen kolmiot;
+- 3D-seinien kolmiot ja kapselitörmäykset;
+- 0,25 yksikön reitinhakuprojektion;
+- saman geometrisen rajauksen manuaaliselle liikkeelle ja apukartan kohdevalinnalle;
+- aloitus- ja uloskäyntimerkit.
+
+Olemassa oleva siirrettävä/kooltaan muutettava apuikkuna säilyy yhtenä kappaleena. Sen karttanäkymä ja kohdeklikkaus käyttävät nyt aktiivisen kentän omia rajoja. Reaktorin jaetun renderöijän käyttö pysyy edelleen estettynä, kunnes seinä- ja lattiamallien siirto on erikseen testattu.
+
+Tämä on kuvan pohjalta jäljitetty ensimmäinen pelattava geometrinen prototyyppi, ei vielä lopullinen visuaalinen jäljennös: yksityiskohtaiset temppelit, portit, pylväät, kasvillisuus, laava-/vesiefektit, kelluvat saaret ja mobiilin selaimen visuaalinen testaus ovat vielä avoinna. Uusi testikokonaisuus sisältää myös reitin jokaisen liikesegmentin törmäystarkistuksen; CI-tulos odottaa tämän muutossarjan valmistumista.
