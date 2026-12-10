@@ -556,3 +556,6 @@ Ei vielä toteutettu: pelin WebGL-renderöintikytkentä ja materiaalit, purkauss
 `board-source/board/pupupeli/game.js` lataa nyt Seikan tulivuorimoduulin ja rakentaa Helvetti-kenttään tulivuoren kartio-/kraatterigeometrian sekä laavavirran geometrian. Kentässä näkyy ajastettu purkausvaiheistus, kraatterin hehku, heitteiden pallogeometria sekä yksinkertaistetut savu- ja tuhkapilvet. Laavavirta tulee näkyviin virtausvaiheen alkaessa ja muuttuu jäähtyessä. Tulivuori sijoitettiin sokkelon varsinaisen pääreitin sivuun, jotta se ei tuki aloitusreittiä.
 
 **Tämän vaiheen rajat:** savun ja tuhkan muodot ovat vielä yksinkertaisia pallomaisia paikkamerkkejä; laavavirta näytetään kokonaisena virtausvaiheen alkaessa eikä sen etenemistä vielä porrasteta solmu kerrallaan. Purkauksen lämpövaaroja ei vielä kytketty pelihahmojen liikkeen estoon tai dynaamiseen reittisuunnitteluun. Haialtaan vesimateriaalia ei muutettu. Selain-/WebGL-ajotestiä ja fyysistä Android-testiä ei ole vahvistettu.
+
+
+Lähdekoodin eheysmanifesti päivitettiin vastaamaan Seikka-renderöintikytkennän muutettua `board-source/board/pupupeli/game.js`-tiedostoa (SHA-1 ja tavumäärä). Aiemman CI-ajon epäonnistumisen syy oli vanhentunut manifestimerkintä, ei testien epäonnistuminen: lokissa 137 aiempaa testiä meni läpi ennen eheystarkistuksen pysäytystä. Uusi ajo tarvitaan manifestikorjauksen vahvistamiseen.
