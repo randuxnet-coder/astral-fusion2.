@@ -37,8 +37,9 @@ export function createSeikkaGridField({scene,cellSize=1,wallHeight=1.8,wallInset
  for(let row=0;row<rowCount;row++)for(let col=0;col<colCount;col++){
   const tile=cells[row][col],p=toWorld(col,row);
   if(tile==="#"){
-   const baseY=terrainHeight(p.x,p.z);
-   if(!finite(baseY))throw new Error("Terrain height is unavailable under a wall");
+   const cornerHeights=[terrainHeight(p.x-cellSize/2,p.z-cellSize/2),terrainHeight(p.x+cellSize/2,p.z-cellSize/2),terrainHeight(p.x-cellSize/2,p.z+cellSize/2),terrainHeight(p.x+cellSize/2,p.z+cellSize/2),terrainHeight(p.x,p.z)];
+   if(!cornerHeights.every(finite))throw new Error("Terrain height is unavailable under a wall");
+   const baseY=Math.min(...cornerHeights)-.08;
    const width=cellSize-wallInset*2;
    walls.push(Object.freeze({id:scene+"-wall-"+row+"-"+col,x:p.x,z:p.z,baseY,width,depth:width,height:wallHeight}));
    blockers.push(Object.freeze({type:"box",minX:p.x-cellSize/2+wallInset/2,maxX:p.x+cellSize/2-wallInset/2,minZ:p.z-cellSize/2+wallInset/2,maxZ:p.z+cellSize/2-wallInset/2}));
@@ -48,7 +49,7 @@ export function createSeikkaGridField({scene,cellSize=1,wallHeight=1.8,wallInset
  }
  const start=Object.freeze({...STARTS[scene]}),exit=markers.find(m=>m.type==="exit")||null;
  const bounds=Object.freeze({minX:origin.x,maxX:origin.x+(colCount-1)*cellSize,minZ:origin.z,maxZ:origin.z+(rowCount-1)*cellSize});
- const terrainField=createSeikkaField({bounds,cellSize,terrainHeight,isWalkable:(x,z)=>{const col=Math.round((x-origin.x)/cellSize),row=Math.round((z-origin.z)/cellSize);return row>=0&&row<rowCount&&col>=0&&col<colCount&&cells[row][col]!=="#";}});
+ const terrainField=createSeikkaField({bounds,cellSize,terrainHeight,isWalkable:(x,z,y)=>{const col=Math.round((x-origin.x)/cellSize),row=Math.round((z-origin.z)/cellSize);if(row<0||row>=rowCount||col<0||col>=colCount||cells[row][col]==="#")return false;const probe=cellSize*.25;for(const [sx,sz] of [[x+probe,z],[x-probe,z],[x,z+probe],[x,z-probe]]){const h=terrainHeight(sx,sz);if(!finite(h)||Math.abs(h-y)/probe>1.05)return false;}return true;}});
  const wallMesh=wallGeometry(walls);
  return Object.freeze({id:"astral.seikka."+scene+".field01",scene,rows:rowCount,cols:colCount,cellSize,wallHeight,origin,bounds,
   grid:Object.freeze(cells.map(row=>Object.freeze(row))),start,exit,markers:Object.freeze(markers),walls:Object.freeze(walls),
