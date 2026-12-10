@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {PUPU_HYBRID_BOUNDS,worldToMap,mapToWorld,nearestCarrotHint,sampleTerrainProjection} from "./pupu-hybrid-companion01.mjs";
+import {PUPU_HYBRID_BOUNDS,worldToMap,mapToWorld,navigationDirection,nearestCarrotHint,sampleTerrainProjection} from "./pupu-hybrid-companion01.mjs";
 test("world/map projection round-trips the live game bounds",()=>{
  for(const p of [{x:-10,z:-10},{x:0,z:0},{x:10,z:10},{x:-2.5,z:7.25}]){
   const map=worldToMap(p);const back=mapToWorld(map);
@@ -24,4 +24,20 @@ test("top-down projection samples the supplied shared 3D height function",()=>{
  const seen=[];const samples=sampleTerrainProjection((x,z)=>{seen.push([x,z]);return x+z;},{columns:4,rows:3});
  assert.equal(samples.length,12);assert.deepEqual(seen[0],[-7.5,-6.666666666666667]);
  assert.equal(samples[0].height,samples[0].x+samples[0].z);
+});
+
+test("map destination produces a normalized movement command toward the selected point",()=>{
+ const command=navigationDirection({x:0,z:0},{x:3,z:4});
+ assert.equal(command.valid,true);assert.equal(command.arrived,false);
+ assert.ok(Math.abs(command.x-.6)<1e-9);assert.ok(Math.abs(command.z-.8)<1e-9);
+});
+test("movement command slows near the destination and stops inside arrival radius",()=>{
+ const far=navigationDirection({x:0,z:0},{x:1,z:0});
+ const near=navigationDirection({x:0,z:0},{x:.5,z:0});
+ const arrived=navigationDirection({x:0,z:0},{x:.2,z:0});
+ assert.ok(far.x>near.x&&near.x>0);assert.equal(arrived.arrived,true);assert.equal(arrived.x,0);assert.equal(arrived.z,0);
+});
+test("invalid navigation input never emits a movement command",()=>{
+ const command=navigationDirection({x:NaN,z:0},{x:2,z:2});
+ assert.equal(command.valid,false);assert.equal(command.x,0);assert.equal(command.z,0);
 });
