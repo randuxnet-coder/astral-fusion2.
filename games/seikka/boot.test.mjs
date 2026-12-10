@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { launchSeikkaPreview } from "./boot.mjs";
+
+function harness({ active = false, webglReady = true, geometryOk = true } = {}) {
+  const calls = [];
+  const nodes = {
+    "board-3d-toggle": { click() { calls.push("activate"); } },
+    "astral-3d-canvas": { setAttribute(name, value) { calls.push(["canvas", name, value]); } }
+  };
+  const editor = {
+    addParts() { return true; },
+    invalidate() { calls.push("invalidate"); }
+  };
+  const board = { getStatus: () => ({ active: active || calls.includes("activate"), webglReady }) };
+  const documentRef = {
+    body: {},
+    getElementById: id => nodes[id] || null
+  };
+  const windowRef = { Astral3MFEditorD12: editor, AstralBoard3D: board };
+  const geometryInstaller = (gotEditor, options) => {
+    calls.push(["geometry", gotEditor === editor, options.scope]);
+    return geometryOk ? { ok: true, added: 100 } : { ok: false, reason: "geometry-budget" };
+  };
+  const watermarkInstaller = ({ documentRef: doc, target }) => calls.push(["watermark", doc === documentRef, target === documentRef.body]);
+  return { calls, documentRef, windowRef, geometryInstaller, watermarkInstaller };
+}
+
+test("Seikka opens the existing 3D runtime and installs Taivas geometry", () => {
+  const h = harness();
+  const result = launchSeikkaPreview(h);
+  assert.equal(result.ok, true);
+  assert.equal(result.world, "Taivas");
+  assert.equal(result.renderer, "shared-Astral-WebGL");
+  assert.ok(h.calls.includes("activate"));
+  assert.ok(h.calls.includes("invalidate"));
+  assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "geometry" && call[2] === "sky"));
+  assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "watermark"));
+});
+
+test("Seikka fails closed when the shared 3D runtime is unavailable", () => {
+  const h = harness();
+  h.windowRef.Astral3MFEditorD12 = null;
+  assert.deepEqual(launchSeikkaPreview(h), { ok: false, reason: "shared-3d-runtime-unavailable" });
+});
+
+test("Seikka does not report success when WebGL is unavailable", () => {
+  const h = harness({ webglReady: false });
+  assert.deepEqual(launchSeikkaPreview(h), { ok: false, reason: "shared-webgl-runtime-not-ready" });
+});
+
+test("Seikka does not install a partial field when geometry is rejected", () => {
+  const h = harness({ geometryOk: false });
+  assert.deepEqual(launchSeikkaPreview(h), { ok: false, reason: "geometry-budget" });
+  assert.ok(!h.calls.includes("invalidate"));
+});
