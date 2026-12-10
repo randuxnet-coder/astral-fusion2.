@@ -401,3 +401,12 @@ Tarkka keskeneräisyys:
 - selaimen WebGL- ja fyysisen Android-laitteen testit ovat tekemättä.
 
 Editorin periaate: valokuvasta tulee muokattava ja pelattavuuden osalta validoitu XYZ-kenttä, ei taustakuva. Editorin hyväksytty kenttä käyttää Seikan samaa kenttä-, törmäys- ja reittijärjestelmää. Ei tuotantojulkaisua, haarojen yhdistämistä, etusivumuutoksia eikä deployta.
+
+
+## Seikka-valokuvakenttäeditorin virheportin korjaus ja tiekartta 10.12.2026
+
+CI-ajo 48528879904 suoritti Astral Chase -testit 135/136 PASS. Yksi testi osoitti, että seinäruutu voitiin asettaa aloitus- tai poistumispisteeksi. `setSeikkaPhotoEndpoints` validoi nyt myös sen, että molemmat päätepisteet ovat kuljettavia ruutuja (`.`); seinä-, vesi- tai laavaruudulle asetettu päätepiste hylätään ennen kentän muodostusta. Korjaus odottaa uutta CI-ajoa.
+
+GitHubin `docs/ROADMAP.md` päivitettiin samalla Seikan valokuvakenttäeditorin työjonolla. Seuraava toteutus on näkyvä suomenkielinen käyttöliittymä nykyisen pelin sisään, ei erillinen sovellus: paikallinen kuvan valinta, ruudukon esikatselu ja korjaus, alku-/loppupisteet, kynnys- ja korkeussäädöt, reitin validointi, kentän testaus, hyväksyntä sekä paikallinen tallennus/vienti.
+
+Nykytila: editorimoottori on kehityshaarassa; käyttöliittymä ja pelin runtime-käyttöönotto eivät ole vielä valmiit. Kuvantulkinta vaatii käyttäjän tarkistuksen. Selain/WebGL- ja fyysisen Android-laitteen testit ovat tekemättä. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
