@@ -130,3 +130,11 @@ Tarkistettu lähdekoodista, mutta ei muutettu:
 **Päätös:** vanhaa lentoluonnosta ei yhdistetä Seikan pelaajaliikkumiseen. Seikan liikkumisohjaus toteutetaan omana pelitasona, joka käyttää samaa Liitutaulun XYZ- ja WebGL-ydintä. Lohikäärmeen luonnoksen siivous tehdään myöhemmin erillisenä, palautettavana muutoksena; alkuperäistä animaatiota, mallin niveliä tai tallennettua luonnosta ei ole tässä auditoinnissa muutettu.
 
 **Rajaus:** lähdekoodiauditointi ei ole selain- eikä laitetesti. Lohikäärmeen lentokohtauksen toimivuutta ei tässä vaiheessa merkitä fyysisesti varmennetuksi.
+
+## Lentoharjoittelu — checkpoint 04 (fysiikkasopimus)
+
+- Lisätty rendereristä riippumaton, deterministinen lentotila: kiihdytys, kääntyminen, nousu, liito, laskeutuminen ja maatasoraja.
+- Koordinaatisto vastaa Astralin nykyistä kameraa: suuntauskulma 0 tarkoittaa eteenpäin kohti -Z-akselia.
+- Ohjaussyötteet rajataan turvallisiin arvoihin ja aikasteppi enintään 50 millisekuntiin.
+- Automaattitestit lisätty CI-ajoon.
+- **Rajaus:** tämä on lentofysiikan ja testien pohja. Se ei vielä siirrä näkyvää lohikäärmemallia eikä tuo ohjauspainikkeita Seikan näkymään. Liitutaulun nykyisen hahmon XYZ-muunnoksen adapteri on seuraava toteutusvaihe.
