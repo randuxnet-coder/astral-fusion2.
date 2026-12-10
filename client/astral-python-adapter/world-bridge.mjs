@@ -32,7 +32,7 @@ export function createAstralWorldBridge(api) {
         api.getHeight(worldId, x, z),
         api.getSurface(worldId, x, z),
       ]);
-      return Object.freeze({ x, z, height: height.height, surface });
+      return Object.freeze({ x, z, height: height.height, surface: surface.surface });
     },
     async createRoom(worldId) {
       return api.createRoom(worldId);
