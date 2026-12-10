@@ -6,15 +6,15 @@ const flat=()=>0;
 for(const scene of ["heaven","hell"]){
  test(scene+" traces a connected walkable route from the map entrance to its central goal",()=>{
   const field=createSeikkaGridField({scene,terrainHeight:flat});
-  const start=seikkaGridCellToWorld(field,field.start),exit=seikkaGridCellToWorld(field,field.exit);
+  const start=seikkaGridCellToWorld(field,field.start),exit=field.exit;
   assert.ok(field.rows>60&&field.cols>80);
   assert.equal(field.terrainField.cellSize,.25);
   assert.ok(field.terrainField.cells[field.start.row][field.start.col].walkable);
-  assert.ok(field.terrainField.cells[field.exit.row][field.exit.col].walkable);
+  assert.ok(field.terrainField.cells[field.exitCell.row][field.exitCell.col].walkable);
   const route=findSeikkaGridRoute(field,start,exit);
   assert.ok(route&&route.path.length>10);
   assert.deepEqual(route.path[0],start);
-  assert.deepEqual(route.path.at(-1),exit);
+  assert.deepEqual({x:route.path.at(-1).x,y:route.path.at(-1).y,z:route.path.at(-1).z},{x:exit.x,y:exit.y,z:exit.z});
   assert.ok(field.floorMesh.vertices.length>0&&field.floorMesh.indices.length>0);
   assert.ok(field.wallMesh.vertices.length>0&&field.wallMesh.indices.length>0);
   assert.ok(field.blockers.length>100);
