@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildSeikkaCrystalGeometry,createSeikkaCrystalQuest} from "./crystal-quest.mjs";
+import {buildSeikkaCrystalGeometry,createSeikkaCrystalQuest,installSeikkaCrystalQuest} from "./crystal-quest.mjs";
 const home=[0,0,4],crystals=[{id:"azure",offset:[-8,5,-12]},{id:"violet",offset:[10,7,-20]},{id:"gold",offset:[16,4,0]}];
 test("crystal quest creates real four-point XYZ faces for home and three sky crystals",()=>{
  const parts=buildSeikkaCrystalGeometry(home);assert.equal(parts.length,17);
  assert.ok(parts.every(p=>p.points.length===4&&p.points.flat().every(Number.isFinite)));
  assert.equal(parts.filter(p=>/^seikka\.crystal\.(azure|violet|gold)\./.test(p.sourceId)).length,12);
+ assert.ok(parts[0].points.every(p=>p[1]===home[1]-.4),"home pad top aligns with the dragon ground level");
 });
 test("dragon collects crystals only within flight range and removes each pickup geometry",()=>{
  const removed=[],quest=createSeikkaCrystalQuest({home,crystals,removeParts:ids=>removed.push(...ids)});
@@ -20,4 +21,16 @@ test("quest completes only after all crystals return home while landed",()=>{
  assert.equal(quest.step(home,{landed:false}).complete,false);
  assert.equal(quest.step([8,0,4],{landed:true}).complete,false);
  assert.equal(quest.step(home,{landed:true}).complete,true);
+});
+
+test("install adds the field geometry once and exposes a fresh quest state",()=>{
+ const inserted=[],removed=[],editor={
+  addParts(parts){inserted.push(...parts);return true;},
+  removePartsBySourceIds(ids){removed.push(...ids);return true;}
+ };
+ const first=installSeikkaCrystalQuest(editor,{home});
+ const second=installSeikkaCrystalQuest(editor,{home});
+ assert.equal(first.ok,true);assert.equal(second,first);
+ assert.equal(inserted.length,17);
+ assert.equal(first.quest.status().collected,0);
 });
