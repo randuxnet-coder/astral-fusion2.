@@ -140,6 +140,7 @@ assert.ok(gameJs.includes('/games/astral-chase/shared-character-animation-bridge
 assert.ok(gameJs.includes('/games/astral-chase/pupu-shared-animation-adapter.mjs'),'Pupu shared animation adapter missing');
 assert.ok(gameJs.includes('/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'),'Pupupeli reactor coordinate map missing');
 assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mjs')&&gameJs.includes("characterId:'astral-snake'"),'Snake shared animation runtime integration missing');
+assert.ok(gameJs.includes('/games/astral-chase/pupu-maze-world01.mjs')&&gameJs.includes('buildPupuLiveField'),'Pupupeli does not load the live maze map (pupu-maze-world01 / buildPupuLiveField)');
 assert.ok(gameJs.includes("const reactorFrame=null;reactorRendererConnected=false;const gl=canvas.getContext('webgl',{antialias:true,alpha:false})"),'Astral Chase must start its own visible WebGL canvas');
 assert.ok(!gameHtml.includes('astral-reactor-renderer')&&!gameHtml.includes('<iframe'),'Astral Chase must not embed a second WebGL page');
 assert.ok(!gameJs.includes('waitForOriginalRenderer'),'Legacy hidden-renderer startup gate must be removed');
