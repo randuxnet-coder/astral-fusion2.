@@ -60,7 +60,8 @@ export function createSeikkaFlightPilot({ bridge, camera, actorId, origin, spawn
 
 export function installSeikkaFlightRuntime({
   windowRef = globalThis.window,
-  documentRef = globalThis.document
+  documentRef = globalThis.document,
+  questRuntime = null
 } = {}) {
   if (!windowRef || !documentRef) return { ok: false, reason: "browser-unavailable" };
   if (windowRef.AstralSeikkaFlightRuntime) return windowRef.AstralSeikkaFlightRuntime.status();
@@ -100,7 +101,7 @@ export function installSeikkaFlightRuntime({
   panel.setAttribute("aria-label", tr("Lohikäärmeen lentoharjoitus", "Dragon flight lesson"));
   panel.style.cssText = "position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:calc(100% - 16px);padding:7px 9px;background:rgba(7,22,38,.92);border:1px solid #bca36e;border-radius:12px;color:#fff4d8;font:12px system-ui;box-sizing:border-box;touch-action:manipulation";
   const heading = documentRef.createElement("strong");
-  heading.textContent = tr("🐉 Lentoharjoitus", "🐉 Flight lesson");
+  heading.textContent = tr("🐉 Kristallien etsintä", "🐉 Crystal hunt");
   const status = documentRef.createElement("span");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
@@ -168,8 +169,11 @@ export function installSeikkaFlightRuntime({
     const phase = s.phase === "takeoff" ? tr("Lentoonlähtö", "Takeoff") :
       s.phase === "climb" ? tr("Nousu", "Climb") : s.phase === "glide" ? tr("Liito", "Glide") :
       s.phase === "descent" ? tr("Laskeutuminen", "Descent") : s.phase === "landed" ? tr("Maassa", "Landed") : tr("Kiihdytys", "Acceleration");
+    const quest = questRuntime?.step?.(s.position, { landed: !s.airborne && (s.phase === "landed" || s.phase === "grounded") }) || null;
+    const questText = quest ? (quest.complete ? tr("Kristallit toimitettu kotiin! 🏠", "Crystals delivered home! 🏠") :
+      tr("Kristallit ", "Crystals ") + quest.collected + "/" + quest.total + (quest.remaining.length ? tr(" · etsi taivaalta", " · find them in the sky") : tr(" · palaa kotiin ja laskeudu", " · return home and land"))) : "";
     status.textContent = phase + " · " + tr("nopeus ", "speed ") + s.speed.toFixed(1) +
-      " · " + tr("korkeus ", "altitude ") + Math.max(0, s.position[1] - s.groundY).toFixed(1);
+      " · " + tr("korkeus ", "altitude ") + Math.max(0, s.position[1] - s.groundY).toFixed(1) + (questText ? " · " + questText : "");
     raf = windowRef.requestAnimationFrame(tick);
   }
   function stop(restorePreview = true) {
