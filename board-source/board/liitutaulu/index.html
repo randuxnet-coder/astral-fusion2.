@@ -12,6 +12,23 @@
  const K='astral.3d.draft.02cl.v1',B='astral.k04w.before-clean.v1',
    I='astral.k04w.desk-started.v1',P='astral.k04w.pending.v1';
  const q=new URLSearchParams(location.search);
+ const PREVIEW_BACKUP='astral.seikka.preview.backup.v1',NULL_DRAFT='__ASTRAL_NULL_DRAFT__';
+ const restorePreviewDraft=()=>{
+   const saved=localStorage.getItem(PREVIEW_BACKUP);
+   if(saved===null)return;
+   if(saved===NULL_DRAFT)localStorage.removeItem(K);else localStorage.setItem(K,saved);
+   localStorage.removeItem(PREVIEW_BACKUP);
+ };
+ try{if(localStorage.getItem(PREVIEW_BACKUP)!==null)restorePreviewDraft();}catch(e){console.warn('Seikka: aiemman 3D-luonnoksen palautus epäonnistui',e);}
+ if(q.get('seikka')==='1'){
+   try{
+     const current=localStorage.getItem(K);
+     localStorage.setItem(PREVIEW_BACKUP,current===null?NULL_DRAFT:current);
+     localStorage.setItem(K,JSON.stringify({version:1,planes:[{id:1,yaw:-.25,pitch:-.25}],strokes:[]}));
+     addEventListener('pagehide',restorePreviewDraft,{once:true});
+   }catch(e){window.AstralSeikkaStorageIsolationFailed=true;console.warn('Seikka: 3D-luonnoksen eristys epäonnistui',e);}
+   return;
+ }
  const valid=d=>d?.version===1&&Array.isArray(d?.planes)&&Array.isArray(d?.strokes)&&d.strokes.length<2000;
  try{
    const pending=sessionStorage.getItem(P);
@@ -277,7 +294,7 @@ body#astral-3d-active #board-3d-choice{z-index:22}
 
 <script id="astral-b13c7-one-time-test-canvas-clean">
 /* B13C7: user-approved one-time clear of ACTIVE LOCAL test canvases only. */
-(()=>{'use strict';const done='astral.liitutaulu.b13c7.testclean.v1';try{
+(()=>{'use strict';if(new URLSearchParams(location.search).get('seikka')==='1')return;const done='astral.liitutaulu.b13c7.testclean.v1';try{
  if(localStorage.getItem(done))return;
  const drops=[
   'astral.liitutaulu.luonnos2d.v1',
@@ -503,4 +520,4 @@ if(!install()){
 <script defer src="./d17tb-character-textures.js?v=D17TB-SHARED-TEXTURES"></script>
 <script defer src="./d17tc-character-handoff.js?v=D17TC-DIRECT"></script>
 <script src="./d17s-circus.js" defer></script>
-<script defer src="/r6-scene-launcher.js"></script></body></html>
+<script defer src="/r6-scene-launcher.js"></script><script type="module" src="/games/seikka/boot.mjs"></script></body></html>
