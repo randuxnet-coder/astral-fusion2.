@@ -885,3 +885,26 @@ Edellisen kohdan avoin tehtävä on nyt toteutettu kehityshaaran build-patchissa
 - Ei tuotantojulkaisua, päähaaraan yhdistämistä, etusivumuutoksia eikä Vercel-deployta.
 
 **Seuraava toteutus:** korvataan tehtäväpaneelin suorat etenemistoiminnot maailmassa sijaitsevilla 3D-kohteilla ja vuorovaikutuksilla. Sen jälkeen testataan todelliset porttisiirtymät, tallennuksen palautus ja liikkeen/törmäysten toiminta selaimessa sekä fyysisellä Android-laitteella.
+
+## Maailman 3D-kohteet ja lähivuorovaikutus — 10.12.2026
+
+Seuraava pelillinen askel on nyt toteutettu kehityshaaran build-patchissa:
+
+- Uusi `seikka-world-interaction01.mjs` sijoittaa aktiivisen maailman tehtäväkohteet navigointikentän saavutettaville soluille. Kohteiden sijainti ei ole satunnainen eikä kohteita sijoiteta seinien tai esteiden sisään.
+- Kohteiden sijainnit säilyvät saman maailman sisällä tehtävän etenemisen jälkeen. Uuden maailman lataus luo sen omat kohteet.
+- Piirustus, taivaansiemen, portin ohjain, energiavoimalan ydinpaikka, saaren kasvualusta ja Helvetin energiaydin näkyvät nyt maailmassa 3D-hohtopalloina.
+- Tehtäväpaneelin toiminto on käytettävissä vasta, kun pelaaja on fyysisesti kohteen 1,25 yksikön lähietäisyydellä. Pelkkä paneelin avaaminen tai kaukaa painaminen ei hyväksy tehtävää.
+- Vuorovaikutuksen hyväksyntä tarkistaa aktiivisen maailman, kohteen olemassaolon, tehtävän keskeneräisyyden ja etäisyyden ennen kuin se kutsuu etenemistilan toimintoa.
+- Kohteiden sijoitus ja vuorovaikutuksen etäisyyslogiikka ovat erillisessä testattavassa moduulissa; sen testit lisättiin Seikan täyteen testiketjuun. Build-patchiin lisättiin tarkistukset, jotka estävät objektien renderöinnin tai lähivuorovaikutuksen puuttumisen huomaamatta jäämisen.
+
+**Rajoitukset:** kohteet ovat tässä vaiheessa yksinkertaisia 3D-palloja, eivät vielä lopullisia mallinnettuja esineitä tai animaatioita. Vuorovaikutus tehdään tehtäväpaneelin kohdepainikkeella, kun pelaaja on lähellä; erillistä yleistä toimintanäppäintä tai kosketusnäytön poimintapainiketta ei ole vielä lisätty. Kohteiden sijoittelu käyttää nykyisen kentän saavutettavia soluja, ei käsin suunniteltuja tarinallisia kiintopisteitä.
+
+- Uusi moduuli: `games/astral-chase/seikka-world-interaction01.mjs`
+- Testi: `games/astral-chase/seikka-world-interaction01.test.mjs`
+- Testikomento: `npm run test:seikka:interaction`
+- Muutokset vain haarassa `feature/seikka-first-field-preservation01`.
+- CI-ajot tälle kokonaisuudelle ovat käynnissä; PASS-tilaa ei vielä kirjata.
+- Selain-/WebGL-visuaalista testiä tai fyysistä Samsung Galaxy A16 -testiä ei ole tehty.
+- Ei tuotantojulkaisua, päähaaraan yhdistämistä eikä aloitussivumuutoksia.
+
+**Seuraava vaihe:** tarkistetaan ensin CI:n tulos ja korjataan mahdolliset regressiot. Sen jälkeen lisätään kohteille selkeät 3D-mallit, kosketusnäytön lähivuorovaikutus sekä kohteiden sijoittelun ja törmäysten visuaalinen tarkistus.
