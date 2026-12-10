@@ -482,3 +482,42 @@ Maailman simulaatio, renderöinti, navigointi, törmäykset, vuorovaikutukset, t
 Jokaisesta portista raportoidaan erikseen: suunniteltu, toteutettu, automaattitestattu, selain/WebGL-testattu, fyysisellä Android-laitteella testattu ja julkaistu. Build PASS ei ole pelattavuuden tai laitteen hyväksyntä. Käyttäjän hyväksyntä ja testaus säilyvät erillisinä portteina.
 
 **Rajaus:** tämä tiekarttapäivitys ei itsessään toteuta Taivaan ominaisuuksia. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta. Kehitystyö pysyy Seikan nykyisessä Astral-projektissa ja sen omalla kehityshaaralla.
+
+## Seikan kolmen maailman ydin — maanpinta, Taivas ja Helvetti — 10.12.2026
+
+Tämä päätös täsmentää ja korvaa aiemman Taivas-keskeisen P0-rajauksen: Seikan ensimmäinen testattava kokonaisuus sisältää kaikki kolme maailmaa. Kyse ei ole kolmesta irrallisesta minipelistä, vaan yhdestä pelistä, yhteisestä etenemisestä ja tallennettavasta maailmantilasta.
+
+### Maailmojen tehtävät
+
+- **Maanpäällinen maailma:** pelaajan aloitus- ja paluupaikka sekä yhteinen keskus. Se sisältää oman tutkittavan alueen, reittejä, luontoa, asutusta ja tehtäviä. Se ei ole pelkkä valikko tai siirtymäruutu.
+- **Taivas:** kelluvat saaret, rakentaminen ja saarten kasvattaminen, lentäminen, asutus, luonto, tutkimus, tekniikka ja yhteisön kehittäminen.
+- **Helvetti:** vaarallinen tutkimusalue, jossa tulivuoret, laava, luolat ja harvinaiset materiaalit/energiat muodostavat omat esteensä ja tehtävänsä. Helvetistä saatavat palkinnot avaavat konkreettisia kehitysmahdollisuuksia Taivaassa ja tarvittaessa maanpäällisessä maailmassa.
+
+### P0 — testattava kolmen maailman pystyleikkaus
+
+Ensimmäinen hyväksyttävä testiversio on rajattu mutta oikeasti pelattava läpikulku kolmen maailman välillä:
+
+1. Kaikki kolme maailmaa käynnistyvät saman Seikka-pelin sisällä. Jokaisessa on pieni, tunnistettava ja kuljettava 3D-alue.
+2. Pelaaja voi liikkua, käyttää kameraa ja mobiiliohjausta sekä siirtyä maailmasta toiseen toimivien porttien/reittien kautta. Siirtymä ei saa kadottaa tai nollata yhteistä etenemistä.
+3. Käytössä on aluksi yksi pelattava hahmo. Muut seitsemän säilyvät suunnitellussa hahmovalikoimassa, mutta niiden keskeneräisiä kykyjä ei esitetä valmiina.
+4. Mukana on vähintään yksi tehtäväketju, joka ylittää maailmojen rajat ja muuttaa tallennettavaa maailmantilaa. Esimerkiksi maanpinnalta löydetty piirustus tai vihje johtaa Taivaassa avattavaan laitteeseen; Helvetistä haettu harvinainen lämpöydin/energiakomponentti mahdollistaa Taivaan koneen, saaren tai rakennelman kehittämisen.
+5. Helvetin palkinto ei ole vain pistemäärä tai koriste-esine: sen pitää avata tai mahdollistaa jokin konkreettinen Taivaan kehitysaskel, kuten saaren kasvatus, uusi rakennus-/käsityöresepti, energiajärjestelmä tai lentolaitteen osa.
+6. Taivaan ja maanpinnan tehtävillä on myös omat palkintonsa ja etenemisensä. Maailmat eivät ole olemassa vain Helvetin resurssien vastaanottajina.
+7. Pelaajan rakennus- tai maailmamuutos on rajattu, käyttäjän hyväksymä, peruttava ja tallennettava. Ensimmäinen rakennustyökalu voi olla pieni, mutta sen tuloksen pitää näkyä todellisessa XYZ-geometriassa ja vaikuttaa kuljettavuuteen tai maailmantilaan.
+8. Automaattitestit kattavat maailmojen latauksen/siirtymät, reitit ja törmäykset, tehtävän ehdot, palkinnon vaikutuksen, tallennuksen ja palautuksen. Tämän jälkeen tehdään erillinen selain/WebGL-pelitesti ja fyysinen Android-testi.
+
+P0:n hyväksyntä edellyttää, että sama tehtäväketju voidaan pelata maanpinnalta Taivaaseen ja Helvettiin sekä takaisin, Helvetin palkinto voidaan käyttää Taivaan kehittämiseen ja tila säilyy tallennuksen jälkeen. Kolmen maailman alueet voivat olla pieniä; laajuus ei saa korvata toimivaa kokonaisuutta.
+
+### P1–P3 — laajentaminen
+
+- **P1:** tehtäväketjujen ja palkintojen laajennus, resurssit ja käsityö, saaren kasvattamisen työkalut, ensimmäiset asukkaat/eläimet, maanpinnan ja Taivaan omat kehityspolut sekä Helvetin vaarojen reaktio-/turvareitit.
+- **P2:** kahdeksan hahmon kyvyt ja yhteistyö, taivaankaupunki ja lentävä satama, laajemmat maanpäälliset alueet, Helvetin luolat/tulivuorotapahtumat, temppelit, portit ja maailmojen väliset pidemmät tehtäväketjut.
+- **P3:** laaja ekosysteemi ja asukkaiden ajastettu itsenäinen toiminta, dynaaminen sää ja suuret maailmanilmiöt, pelaajien luomat ja jaettavat sisällöt sekä laajeneva avoin maailma.
+
+### Yhteinen eteneminen ja tekninen auktoriteetti
+
+Kaikilla kolmella maailmalla on yksi yhteinen pelaajan etenemis-/tallennusmalli: avatut portit, tehtävät, palkinnot, resurssit, rakennelmat ja maailmamuutokset. Maailmakohtaiset geometriat ja ympäristöt voivat olla erillisiä, mutta renderöinti, XYZ-geometria, törmäykset, navigointi, vuorovaikutukset, tehtäväehdot ja tallennus eivät saa olla keskenään ristiriidassa. Helvetin palkinto muuttaa Taivaan todellista pelitilaa, ei vain käyttöliittymän tekstiä.
+
+Olemassa olevat Liitutaulun Taivas- ja Helvetti-3D-presetit sekä Seikan nykyiset kenttä-, reitti-, valokuvakenttä- ja tulivuorimoduulit ovat uudelleenkäytettäviä lähteitä. Niitä ei rakenneta uudelleen irrallisina korvikkeina. Maanpäällisen maailman sisältöä kehitetään samaan Seikka-kokonaisuuteen. Seikka pysyy nykyisen Astral-projektin osana.
+
+**Tila:** tämä on hyväksytty suunnittelupäätös ja tiekarttavaatimus, ei väite kolmen maailman valmiista toteutuksesta. Nykyiset kooditoteutukset ja niiden avoimet puutteet pysyvät erillisinä. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta tämän dokumenttipäivityksen perusteella.
