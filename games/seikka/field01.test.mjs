@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  SEIKKA_FIELD01, getSeikkaRealm, findRealmRoute, buildRealmMapProjection,
+  SEIKKA_FIELD01, getSeikkaRealm, findRealmRoute, buildRealmRouteProjection,
   resolveCharacterController, canAiRunTask, resolveCharacterTransfer, validateSeikkaField
 } from "./field01.mjs";
 
@@ -27,10 +27,10 @@ test("both realm route graphs are connected and provide alternate loops", () => 
 
 test("the top-down map projection is derived from the same XYZ anchors", () => {
   const realm = getSeikkaRealm("seikka.field01.sky");
-  const projection = buildRealmMapProjection(realm);
+  const projection = buildRealmRouteProjection(realm);
   assert.equal(projection.fieldId, SEIKKA_FIELD01.id);
   assert.equal(projection.realmId, realm.id);
-  assert.equal(projection.source, "same-xyz-geometry");
+  assert.equal(projection.source, "same-xyz-route-anchors");
   for (const item of projection.nodes) {
     const source = realm.nodes.find(node => node.id === item.id);
     assert.equal(item.x, source.xyz[0]);
@@ -69,7 +69,7 @@ test("all agreed character transfer modes are represented", () => {
   assert.deepEqual(resolveCharacterTransfer(party, "leave-behind", ["dragon"]), {
     moved: ["rabbit", "fox"], stay: ["dragon"]
   });
-  assert.deepEqual(resolveCharacterTransfer(party, "summon", ["fox"]), {
+  assert.deepEqual(resolveCharacterTransfer(["rabbit", "dragon"], "summon", ["fox"]), {
     moved: ["fox"], stay: ["rabbit", "dragon"]
   });
 });
