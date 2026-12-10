@@ -201,3 +201,18 @@ test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated
 });
 
 test('PUPU-30 skips local viewport updates when the original reactor renderer owns WebGL',()=>{assert.match(source,/if\(gl\)gl\.viewport\(0,0,canvas\.width,canvas\.height\)/);});
+
+test('PUPU-34 uses Liitutaulun D14B XYZ terrain as the single source for 3D and top-down map',()=>{
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
+ const companion=fs.readFileSync(__dirname+'/games/astral-chase/pupu-hybrid-companion01.mjs','utf8');
+ const terrainScript=html.indexOf('/liitutaulu/terrain-d14b.js');
+ const gameScript=html.indexOf('./game.js');
+ assert.ok(terrainScript>=0&&gameScript>terrainScript,'D14B must load before Pupupeli game.js');
+ assert.match(source,/const liitutauluTerrain=window\.AstralTerrainD14B/);
+ assert.match(source,/liitutauluTerrain\?\.sample\?\.\(x\/2,z\/2\)/);
+ assert.match(source,/const terrainHeight=\(x,z\)=>\{const sharedHeight=liitutauluTerrain/);
+ assert.match(source,/const terrainMesh=\(\(\)=>\{const n=56/);
+ assert.match(source,/createPupuHybridCompanion\(\{host:companionHost,terrainHeight/);
+ assert.match(companion,/export function createPupuHybridCompanion\(\{host,terrainHeight/);
+ assert.match(companion,/const v=terrainHeight\(x,z\)/);
+});
