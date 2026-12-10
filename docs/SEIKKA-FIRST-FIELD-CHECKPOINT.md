@@ -559,3 +559,51 @@ Ei vielä toteutettu: pelin WebGL-renderöintikytkentä ja materiaalit, purkauss
 
 
 Lähdekoodin eheysmanifesti päivitettiin vastaamaan Seikka-renderöintikytkennän muutettua `board-source/board/pupupeli/game.js`-tiedostoa (SHA-1 ja tavumäärä). Aiemman CI-ajon epäonnistumisen syy oli vanhentunut manifestimerkintä, ei testien epäonnistuminen: lokissa 137 aiempaa testiä meni läpi ennen eheystarkistuksen pysäytystä. Uusi ajo tarvitaan manifestikorjauksen vahvistamiseen.
+
+
+## Taivas-maailman suunnittelutavoitteet ja ensimmäinen toimitettava tavoite — 10.12.2026
+
+**Prioriteetti 1 on saada ensin testattava maailma.** Taivaan kaikkia avoimen maailman ominaisuuksia ei rakenneta ennen ensimmäistä pelattavaa versiota. Ensimmäinen hyväksyttävä tulos on pieni mutta oikeasti käynnistyvä ja pelattava 3D-maailma, jota voidaan testata selaimessa ja myöhemmin fyysisellä Android-laitteella.
+
+### P0 — testattava maailma
+- Yksi käynnistyvä 3D-maailma ja yksi yhtenäinen kelluva saari, jossa on oikea XYZ-maasto, korkeuserot, kuljettavat pinnat, törmäykset ja turvallinen aloitus-/paluualue.
+- Yksi ohjattava hahmo, toimiva kamera ja mobiiliohjaus. Hahmon liike käyttää Seikan fail-closed kenttä-/liikeporttia.
+- Vähintään yksi vuorovaikutuskohde ja tavoite, jonka suorittaminen muuttaa tallennettavaa maailmantilaa.
+- Ensimmäinen rajattu rakentamistyökalu, jolla pelaaja voi lisätä tai muokata 3D-maastoa/rakennelmaa. Muutos esitetään ennen hyväksyntää ja voidaan perua.
+- Maailmantilan tallennus ja palautus vähintään rakennemuutokselle ja tehtävän etenemiselle.
+- Yksi näkyvä, pelilogiikkaan kytketty maailmanilmiö/tapahtuma.
+- Automaattitestit geometrian, törmäysten, reittien, vuorovaikutuksen ja tallennuksen osalta; erillinen selain/WebGL-pelitesti; sen jälkeen fyysinen Android-testi.
+
+Ensimmäisessä testiversiossa käytetään yhtä hahmoa ja rajattua saarialuetta. Tämä ei tarkoita, että kahdeksan hahmon tavoite hylätään: kaikki kahdeksan pysyvät suunnittelussa mukana, mutta keskeneräisiä kykyjä ei esitetä valmiina.
+
+### Taivaan koko tavoitejoukko
+
+Taivas on Seikan sisäinen avoin, elävä seikkailu- ja rakentamismaailma. Mukaan kuuluvat kaikki aiemmin sovitut ominaisuudet:
+- elävä taivaankaupunki asukkaineen, keskusteluineen, kauppoineen, työpajoineen, tehtävineen ja päivittäisine rutiineineen;
+- lentäminen, UFO, ilmalaivat, lentävät eläimet ja pelaajan rakentamat lentolaitteet;
+- uusien kelluvien saarten rakentaminen tyhjästä, saarten kasvattaminen, maaston ja korkeuden muokkaus, sillat, rakennukset, tornit, puutarhat, vesistöt sekä saarten yhdistäminen;
+- luonto, kasvit, eläimet, lentävät olennot, pesät, ravintoketjut, viljely, kalastus ja reagoiva ekosysteemi;
+- temppelit, salaiset huoneet, mekanismit, aarteet, pulmat ja tutkimusmatkat;
+- dynaamiset tuulet, nostevirtaukset, pilvet, myrskyt, salamat, sade, revontulet, tähtisateet ja painovoiman vaihtelut;
+- materiaalien kerääminen, kaupankäynti, käsityö, koneet, energiajärjestelmät ja yhteisön kehittäminen;
+- portit, salaiset alueet, luolastot ja yhteydet muihin Seikan maailmoihin;
+- pelaajan omien haasteiden ja rakennelmien luominen ja jakaminen;
+- pysyvä maailmantila: pelaajan muutokset säilyvät, ja asukkaat, eläimet sekä luonto jatkavat toimintaansa myös pelaajan poissa ollessa ajastetun/tallennetun simulaation kautta.
+
+### Kahdeksan hahmoa ja yhteistyö
+
+Hahmot ovat UFO, lohikäärme, hai, avustaja, taikuri, pupu, kettu ja käärme. Jokaisella on omat liikkumis- ja vuorovaikutuskykynsä. Yhteistyötehtävät yhdistävät kykyjä: esimerkiksi lohikäärme sulattaa jäätyneen mekanismin, taikuri aktivoi sen ja avustaja rakentaa avatun reitin. Hahmomallien lähteinä käytetään Astralin olemassa olevia malleja; ei luoda rinnakkaisia korvaavia hahmoja.
+
+### Yhteisen maailman tekninen sääntö
+
+Renderöinti, XYZ-geometria, fysiikka, törmäykset, navigointi, hahmojen toiminnot, tehtävät ja tallennus käyttävät samaa maailmantilaa. Rakennettu silta on samalla näkyvä rakenne, kuljettava reitti ja asukkaiden käyttämä yhteys. Pelaajan muutokset ovat hyväksyttäviä, peruttavia ja tallennettavia. Astralin nykyistä 3D-liitutaulua ja kenttäeditoria hyödynnetään; Taivaasta ei tehdä erillistä projektia.
+
+### Vaiheistus
+- **P0:** testattava saari ja pelattava maailma — tärkein prioriteetti.
+- **P1:** rakentamisen laajennus, resurssit, käsityö, ensimmäiset asukkaat/eläimet, tehtävät ja sää.
+- **P2:** kahdeksan hahmon kyvyt ja yhteistyö, taivaankaupunki, lentävä satama, temppelit, kristalli-/myrskyalueet ja portit.
+- **P3:** syvä ekosysteemi, itsenäinen ajastettu simulaatio, jaettava pelaajasisältö, laajat tapahtumat ja maailmojen yhteydet.
+
+**Hyväksyntäraportointi:** suunniteltu, toteutettu, automaattitestattu, selain/WebGL-testattu, fyysisellä Android-laitteella testattu ja julkaistu ilmoitetaan erikseen. Buildin onnistuminen ei yksin tarkoita pelattavan maailman hyväksyntää.
+
+Tämä merkintä on suunnitelma, ei toteutusraportti. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
