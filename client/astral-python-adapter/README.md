@@ -44,3 +44,17 @@ node --test client/astral-python-adapter/client.test.mjs
 ```
 
 Testit käyttävät mockattua Fetch-rajapintaa; ne eivät väitä testaavansa oikeaa selainta, mobiililaitetta tai etäpalvelinta.
+
+
+## Maailmasilta (D14B)
+
+`world-bridge.mjs` tarjoaa ensimmäisen maailman tason sovittimen:
+- tarkistaa, että palvelimen maailma ilmoittaa koordinaattimalliksi D14B;
+- hakee korkeuden ja pintaluokan rinnakkain annetuissa D14B-koordinaateissa;
+- hylkää koordinaatit laudan [-5, 5] rajojen ulkopuolella ennen verkkokutsua;
+- lukee huoneen version ja palauttaa huoneen sisällön vain version muuttuessa;
+- välittää huoneen luonnin sekä tallennuksen/latauksen.
+
+Tämä vähentää turhaa liikennettä version tarkistuksen jälkeen, mutta nykyinen palvelin palauttaa huoneen JSONin GET-kutsussa; täysin otsakepohjainen kevyt version kysely vaatisi myöhemmin palvelinmuutoksen.
+
+**Tärkeä:** tämä silta käyttää vain D14B-koordinaatteja. Se ei vielä kytkeydy Chase-runtimeen eikä muunna Chasen ±10 m koordinaatteja. Niitty/Laavaranta-visualisoinnin ja Chase-pelin yhdistäminen odottaa koordinaattivertailua alkuperäiseen JS-maastoon.
