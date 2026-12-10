@@ -86,3 +86,35 @@ test("session refuses corrupted world-local save data", async () => {
   await assert.rejects(() => session.restore(bad));
   session.dispose();
 });
+
+
+test("session persists through explicit local storage adapter without cookies", async () => {
+  const values = new Map();
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); }
+  };
+  const first = createSeikkaWorldSession({ host: makeHost(), dependencies });
+  await first.enter("surface");
+  await first.applyAction("discover-sky-blueprint");
+  await first.applyAction("harvest-sky-seed");
+  first.saveToStorage(storage);
+  assert.equal(values.size, 1);
+  assert.equal([...values.keys()][0], "astral.seikka.session.v1");
+  first.dispose();
+
+  const second = createSeikkaWorldSession({ host: makeHost(), dependencies });
+  const restored = await second.restoreFromStorage(storage);
+  assert.equal(restored.activeWorld, "surface");
+  assert.equal(restored.progression.inventory["sky-blueprint"], 1);
+  assert.equal(restored.progression.inventory["sky-seed"], 1);
+  second.dispose();
+});
+
+test("session storage adapter reports an empty slot and rejects unavailable storage", async () => {
+  const session = createSeikkaWorldSession({ host: makeHost(), dependencies });
+  assert.equal(await session.restoreFromStorage({ getItem: () => null }), null);
+  assert.throws(() => session.saveToStorage(null), /storage-invalid/);
+  await assert.rejects(() => session.restoreFromStorage({ getItem: () => "{broken" }), /save-invalid/);
+  session.dispose();
+});
