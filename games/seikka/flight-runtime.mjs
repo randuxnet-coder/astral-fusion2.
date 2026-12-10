@@ -72,9 +72,12 @@ export function installSeikkaFlightRuntime({
     return { ok: false, reason: "shared-flight-runtime-unavailable" };
   }
 
+  const ground = windowRef.AstralTerrainD14B?.sample?.(0, 4);
+  const spawnPosition = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
   let actor = bridge.entities().find(item => item.dragon);
   if (!actor) {
-    if (typeof windowRef.astralInsertDragon !== "function" || windowRef.astralInsertDragon() !== true) {
+    if (typeof windowRef.astralInsertDragon !== "function" ||
+        windowRef.astralInsertDragon(spawnPosition) !== true) {
       return { ok: false, reason: "dragon-insertion-failed" };
     }
     actor = bridge.entities().find(item => item.dragon);
@@ -83,8 +86,6 @@ export function installSeikkaFlightRuntime({
   const origin = bridge.actorCenter(actor.id);
   if (!finitePoint(origin)) return { ok: false, reason: "dragon-origin-unavailable" };
 
-  const ground = windowRef.AstralTerrainD14B?.sample?.(0, 4);
-  const spawnPosition = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
   camera.enable(true);
   camera.trackTarget(spawnPosition);
   const pilot = createSeikkaFlightPilot({ bridge, camera, actorId: actor.id, origin, spawnPosition });
