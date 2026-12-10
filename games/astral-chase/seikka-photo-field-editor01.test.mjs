@@ -25,6 +25,12 @@ test("photo draft requires selected endpoints and validates a connected playable
  assert.ok(field.blockers.length>0);
  assert.equal(field.reviewRequired,true);
  assert.deepEqual(field.actorProfiles,["ufo","dragon","shark"]);
+ assert.equal(field.actorField.schema,"astral.seikka.actor-field.v1");
+ assert.ok(field.actorField.airspace.cells.length>0);
+ assert.ok(field.actorField.flightBlockers.length>0);
+ assert.equal(field.actorField.airspace.collisionReady,false);
+ assert.equal(field.actorField.landingCandidates.length,2);
+ assert.equal(field.actorField.waterDepthAuthored,false);
  assert.deepEqual(field.actorSupport.map(actor=>actor.actorId),["ufo","dragon","shark"]);
  assert.ok(field.actorSupport.find(actor=>actor.actorId==="dragon").missing.includes("altitude-aware-collision"));
 });
