@@ -1,4 +1,4 @@
-// SEIKKA actor profiles 02 — all nine existing Astral characters share one XYZ field.
+// SEIKKA actor profiles 02 — all eight existing Astral characters share one XYZ field.
 // Profiles describe intended movement and field requirements; they do not imply
 // that an unfinished runtime capability is already playable.
 export const SEIKKA_ACTOR_PROFILES=Object.freeze({
