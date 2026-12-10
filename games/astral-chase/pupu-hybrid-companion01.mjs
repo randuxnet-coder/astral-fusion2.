@@ -44,7 +44,7 @@ const STYLE=`
 .pupu-hybrid-actions button{flex:1}
 .pupu-hybrid-toggle{position:absolute;top:calc(env(safe-area-inset-top,0px) + 146px);right:10px;z-index:8;pointer-events:auto;background:#10232df2}
 @media(max-width:600px){.pupu-hybrid-panel{top:calc(env(safe-area-inset-top,0px) + 145px);right:8px;width:clamp(126px,39vw,154px);padding:6px}.pupu-hybrid-panel header{font-size:11px}.pupu-hybrid-note{font-size:9px}.pupu-hybrid-toggle{top:calc(env(safe-area-inset-top,0px) + 145px);right:8px}}
-@media(max-height:500px){.pupu-hybrid-panel{top:calc(env(safe-area-inset-top,0px) + 132px);width:clamp(112px,23vw,142px);padding:5px}.pupu-hybrid-panel canvas{aspect-ratio:5/3}.pupu-hybrid-note{font-size:8px;margin:3px 1px}.pupu-hybrid-toggle{top:calc(env(safe-area-inset-top,0px) + 132px)}}
+@media(max-height:500px){.pupu-hybrid-panel{top:calc(env(safe-area-inset-top,0px) + 132px);left:8px;right:auto;width:clamp(112px,20vw,132px);max-height:38vh;padding:5px}.pupu-hybrid-panel canvas{aspect-ratio:5/3}.pupu-hybrid-note{font-size:8px;margin:3px 1px}.pupu-hybrid-toggle{top:calc(env(safe-area-inset-top,0px) + 132px);left:8px;right:auto}}
 `;
 export function createPupuHybridCompanion({host,terrainHeight,onTarget=()=>{},initiallyOpen=true}={}){
  if(!host||typeof terrainHeight!=="function")throw new TypeError("host and terrainHeight are required");
