@@ -214,5 +214,5 @@ test('PUPU-34 uses Liitutaulun D14B XYZ terrain as the single source for 3D and 
  assert.match(source,/const terrainMesh=\(\(\)=>\{const n=56/);
  assert.match(source,/createPupuHybridCompanion\(\{host:companionHost,terrainHeight/);
  assert.match(companion,/export function createPupuHybridCompanion\(\{host,terrainHeight/);
- assert.match(companion,/const v=terrainHeight\(x,z\)/);
+ assert.match(companion,/v=terrainHeight\(x,z\)/);
 });
