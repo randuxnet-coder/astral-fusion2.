@@ -376,3 +376,15 @@ Turvalliset puuttuvat tiedot estävät liikkeen: käärmeen kattovapaus, hain ui
 ### Seikka: hain syvyysmalli
 
 Kenttäeditori tukee nyt vesiruutukohtaista, käyttäjän määrittämää uintisyvyyttä (metreinä). Kuvan sininen sävy luokittelee vain vesialueen; se ei tuota syvyysarvoa. Hain liikeportti lukee positiivisen syvyyden samasta XYZ-kenttädatasta ja pysähtyy tuntemattoman syvyyden kohdalla. Rantasiirtymät ja veden 3D-pohjageometria ovat vielä avoinna.
+
+
+## Seikan veden ja laavan fyysinen ympäristömalli — 10.12.2026
+
+Käyttäjän täsmennys: vesi on läpinäkyvää, eikä laava ole vain väri. Nämä ovat kentän geometria-, materiaali-, fysiikka- ja pelimekaniikkavaatimuksia, eivät pelkkiä tekstuurivalintoja.
+
+- **Vesi:** renderöitävä läpinäkyvä pinta, jonka läpi vedenalainen pohja ja syvyys ovat nähtävissä. Läpinäkyvyys ei saa poistaa veden tilavuus-/syvyysdataa, törmäyksiä eikä hain uintialueen rajoja. Syvyys määritetään edelleen ruutukohtaisesti käsin; sitä ei päätellä kuvan sinisestä väristä.
+- **Laava:** erillinen kolmiulotteinen ympäristöelementti, jolla on pinta ja kenttäkohtainen syvyys/tilavuus, lämpöä säteilevä tai hehkuva materiaali sekä vaaravaikutus. Laava estää kulun ja aiheuttaa vaaran myös silloin, kun sen väri tai valaistus ei näy; vaaravyöhyke perustuu kenttädataan, ei pikseliväriin.
+- **Yhteinen totuus:** renderöinti, navigointi, törmäykset ja hahmojen vaarareaktiot käyttävät samaa ympäristödataa. Puuttuva vesi- tai laavatieto merkitään tuntemattomaksi ja vaatii editorissa käyttäjän tarkistuksen.
+- **Seuraavat tekniset portit:** veden läpinäkyvä WebGL-materiaali ja pohjan näkyvyys; veden pinnan/pohjan meshit; laavan tilavuus-/pintageometria ja vaaravaikutus; yhteiset törmäys-/navigointitestit; lopuksi selain- ja Android-laitetestaus.
+
+**Tila:** vaatimus kirjattu tiekarttaan. Nykyinen editori tunnistaa vesi-/laavaruutuja ja rakentaa ympäristöalueiden perustietoja, ja hain syvyys voidaan määrittää käsin. Läpinäkyvää vesimateriaalia, vedenalaisen pohjan renderöintiä tai laavan lämpö-/tilavuusfysiikkaa ei ole vielä tämän kirjauksen perusteella toteutettu tai hyväksytty. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
