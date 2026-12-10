@@ -21,7 +21,7 @@ function fakeDocument() {
 
 test("watermark is a discreet signature linking only to the Astral landing page", () => {
   assert.equal(SEIKKA_WATERMARK.label, "Mika Härkönen");
-  assert.equal(SEIKKA_WATERMARK.href, "/");
+  assert.equal(SEIKKA_WATERMARK.href, "/aloita/");
   assert.match(SEIKKA_WATERMARK.ariaLabel, /etusivu/);
 });
 
@@ -30,7 +30,7 @@ test("installer creates one accessible fixed watermark", () => {
   const result = installSeikkaWatermark({ documentRef, target: documentRef.body });
   assert.equal(result.installed, true);
   assert.equal(result.element.tagName, "a");
-  assert.equal(result.element.href, "/");
+  assert.equal(result.element.href, "/aloita/");
   assert.equal(result.element.textContent, "Mika Härkönen");
   assert.equal(result.element.attributes["aria-label"], "Avaa Astralin etusivu");
   assert.match(result.element.style.cssText, /position:fixed/);
