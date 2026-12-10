@@ -4,12 +4,14 @@
  */
 import { installSeikkaField01Geometry } from "./field01-geometry.mjs";
 import { installSeikkaWatermark } from "./watermark.mjs";
+import { installSeikkaFlightRuntime } from "./flight-runtime.mjs";
 
 export function launchSeikkaPreview({
   windowRef = globalThis.window,
   documentRef = globalThis.document,
   geometryInstaller = installSeikkaField01Geometry,
-  watermarkInstaller = installSeikkaWatermark
+  watermarkInstaller = installSeikkaWatermark,
+  flightInstaller = installSeikkaFlightRuntime
 } = {}) {
   if (!windowRef || !documentRef) return { ok: false, reason: "browser-unavailable" };
   if (windowRef.AstralSeikkaStorageIsolationFailed === true) {
@@ -37,6 +39,7 @@ export function launchSeikkaPreview({
   if (canvas) canvas.setAttribute("aria-label", "Seikka – Taivaan 3D-kenttä");
 
   watermarkInstaller({ documentRef, target: documentRef.body });
+  const flight = flightInstaller({ windowRef, documentRef });
   return {
     ok: true,
     world: "Avoin aloitusalue",
@@ -44,7 +47,8 @@ export function launchSeikkaPreview({
     firstRealm: "Taivas",
     renderer: "shared-Astral-WebGL",
     geometry: installed,
-    camera: "shared-3D-camera"
+    flight,
+    camera: flight?.ok ? "shared-free-follow-camera" : "shared-3D-camera"
   };
 }
 
