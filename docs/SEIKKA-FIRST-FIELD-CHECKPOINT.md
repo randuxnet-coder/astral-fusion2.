@@ -111,3 +111,30 @@ Tärkeä auditointihavainto: tämä haara sisältää oman erillisen maze-kartta
 - Ei väitetä, että ensimmäinen Seikka-kenttä olisi jo kokonaan pelattava 3D-maailma.
 
 Tämä dokumentti on työmuistin ja jatkokehityksen kartta, ei tekninen hyväksyntäraportti.
+
+
+## Kehityksen aloitus 10.12.2026 — kenttäydin 01
+
+Kehitys on aloitettu säilytyshaarassa ilman tuotantoon tai julkaisupolkuun koskemista.
+
+Lisätyt lähteet:
+- `games/astral-chase/seikka-field-core01.mjs`
+- `games/astral-chase/seikka-field-core01.test.mjs`
+
+Ensimmäisen vaiheen toteutus:
+- Kentän navigointiprojektio muodostetaan annetuista kentän rajoista, maaston korkeuskyselystä ja varsinaisen geometrian kulkukelpoisuustarkistuksesta.
+- Reitinhaku käyttää A*-hakua ja palauttaa XYZ-reittipisteet.
+- Suljetut/esteelliset solut, kentän ulkopuoliset koordinaatit ja saavuttamattomat kohteet hylätään.
+- Reitin muodostus ei muuta pelaajan sijaintia eikä toteuta teleporttausta.
+- Moduuli ei luo omaa renderöityä maastoa eikä toista karttaikkunaa; se on tarkoitettu käyttämään myöhemmin samaa kenttägeometriaa kuin 3D-näkymä ja nykyinen hybrid-kartta.
+
+Testaus:
+- Paikallinen Node.js-testi: 6/6 PASS.
+- Testit kattavat XYZ-projektion, esteelliset solut, reitin esteiden ympäri, kentän rajat, saavuttamattoman kohteen sekä sen, ettei reitin suunnittelu muuta pelaajan koordinaatteja.
+
+Tärkeä rajaus:
+- Tämä on erillinen navigoinnin perusmoduuli, ei vielä pelin ajonaikaan kytketty ominaisuus.
+- Nykyinen hybrid-kartta käyttää edelleen vanhaa suoraa suuntakomennon toteutusta.
+- Nykyisen pelimaaston todelliset seinät ja esteet on vielä vietävä kulkukelpoisuustarkistukseen samasta XYZ-geometriasta. Nykyisessä pintamaastossa on rajat ja maaston korkeudet, mutta dokumentoitu lähdekoodi ei vielä osoita täydellistä seinä-/sokkelotörmäysmallia.
+- Ennen ajonaikaista kytkentää on tehtävä kenttäkohtainen estegeometrian kartoitus sekä testit, jotka todistavat, ettei reitti leikkaa esteitä.
+- Ei tuotantokytkentää, PR-yhdistämistä eikä julkaisua.
