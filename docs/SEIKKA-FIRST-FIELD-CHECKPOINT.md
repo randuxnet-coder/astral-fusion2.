@@ -978,3 +978,12 @@ Commitit: `ae13fd41346beeb2635a9a051646e628a0f67527`, `e7ca08437ff1e6c4038e109ad
 GitHub Actions run `48643078203` on commit `4bbd9e0868edb9f8afa9732b3d5303ec95a2e092` käynnistyi; hyväksyntää ei kirjata ennen kuin build ja testiketju valmistuvat.
 
 **Avoinna:** kahden ketun AI:n selain-/WebGL-visuaalinen tarkistus, pupun kosketusohjaus, Taivas- ja Helvetti-siirtymien pelaajatestaus sekä fyysinen Android-testi ovat tekemättä. Tämä muutos ei ole tuotantojulkaisu eikä muuta päähaaraa, aloitussivua tai palautuspisteitä.
+
+
+### QA-täsmennys — kahden ketun toteutus
+
+Astral CI run `48643078203` ajoi `test:astral-chase`-ketjun läpi, ja uusi `test:seikka:fox-chase` raportoi 4/4 PASS. Myös alkuperäinen PUPU-testiryhmä raportoi 137/137 PASS. Koko build-työ epäonnistui myöhemmässä, Seikan muutoksista erillisessä lähde-eheyden tarkistuksessa: `board-source/verify.cjs` ilmoitti `SHA mismatch pupupeli/game.css`. Build pysähtyi ennen Astral Chase -build-patchin suorittamista, joten generoitu pelipaketti ei ole vielä varmennettu.
+
+Lisätty lisäksi `experiments/ASTRAL-CHASE-INTEGRATION01/two-fox-runtime-integration.test.mjs`, joka tarkistaa build-patchin lähdeankkurit sekä pupun oletusohjauksen ja molempien kettujen renderöintikytkennän. Testi ja build-patchin `node --check` lisättiin `test:seikka:fox-chase`-komentoon; tälle myöhemmälle päivitykselle ei ole vielä saatu erillistä Actions-ajoa.
+
+Ei korjattu `game.css`-tiedostoa eikä sen manifestia, koska ne eivät kuulu tähän muutokseen ja niiden muuttaminen voisi rikkoa aiemman lähdesuojauksen. Selain-, kosketus- ja laitetestaus ovat edelleen avoinna.
