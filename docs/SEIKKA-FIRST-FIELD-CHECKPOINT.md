@@ -138,3 +138,33 @@ Tärkeä rajaus:
 - Nykyisen pelimaaston todelliset seinät ja esteet on vielä vietävä kulkukelpoisuustarkistukseen samasta XYZ-geometriasta. Nykyisessä pintamaastossa on rajat ja maaston korkeudet, mutta dokumentoitu lähdekoodi ei vielä osoita täydellistä seinä-/sokkelotörmäysmallia.
 - Ennen ajonaikaista kytkentää on tehtävä kenttäkohtainen estegeometrian kartoitus sekä testit, jotka todistavat, ettei reitti leikkaa esteitä.
 - Ei tuotantokytkentää, PR-yhdistämistä eikä julkaisua.
+
+
+## Jatkokehitys 10.12.2026 — reitti, kulkukelpoisuus ja Taivas/Helvetti-kenttä
+
+Lisätyt lähteet:
+- `games/astral-chase/seikka-terrain-navigation01.mjs`
+- `games/astral-chase/seikka-terrain-navigation01.test.mjs`
+- `games/astral-chase/seikka-grid-field01.mjs`
+- `games/astral-chase/seikka-grid-field01.test.mjs`
+
+Yhdistämiset kehityshaarassa:
+- Nykyisen pelin `game.js` lataa Seikan navigointisovittimen.
+- Kartta-apuikkunasta valittu kohde suunnitellaan A*-reitiksi. Reittipisteet seuraavat pelaajan todellista lähtöpaikkaa; pelaajan koordinaatteja ei aseteta suoraan kohteeseen.
+- Nykyinen kartta-apuikkuna näyttää lasketun reitin omassa karttanäkymässään. Uutta apuikkunaa ei luoda.
+- Pintaliikkumisen eteneminen tarkistaa reitin lisäksi maaston korkeuden, jyrkkyyden sekä D14-maaston joen ja järven vesialueet. Esteen kohdalla liike estetään tai yritetään turvallista akselisuuntaista liukua.
+- Nykyinen manuaalinen ohjaus keskeyttää kartalta annetun reittikomennon kuten aiemminkin.
+- Aiemmat `pupu-engine.mjs`-tiedoston Taivas- ja Helvetti-ruudukot voidaan nyt muuntaa XYZ-seinälaatikoiksi ja niiden kanssa samaa ruudukkoa käyttäväksi kulkukelpoisuuskentäksi. Seinägeometria tuotetaan todellisina kolmioina, ei taustakuvana eikä erillisenä 2D-karttana.
+
+Testaus:
+- Reitinhaun ydintestit: 6/6 PASS.
+- Maaston kulkukelpoisuus- ja vesialuetestit: 5/5 PASS.
+- Taivas/Helvetti XYZ-seinä- ja reittitestit: 5/5 PASS.
+- Yhteensä 16/16 paikallista Node.js-testiä PASS.
+- Testit suoritettiin paikallisilla testifiksuureilla; tämä ei ole vielä selaimen, 3D-renderöinnin eikä Android-laitteen hyväksyntätesti.
+
+Rajaukset ja seuraava vaihe:
+- Taivas/Helvetti-muunnin tuottaa XYZ-seinien geometrian ja reittikentän, mutta seinäverkkoa ei ole vielä liitetty pelin varsinaiseen WebGL-renderöintiin eikä nykyiseen karttaikkunaan.
+- Nykyisen pelin runtime-kytkentä käyttää pintamaaston korkeus-, jyrkkyys-, joki- ja järvitarkistuksia. Se ei vielä käytä Taivas/Helvetti-sokkelon seinälaatikoita, koska näiden kenttien 3D-näkymän ja karttaikkunan kenttävalintaa ei ole vielä yhdistetty.
+- Seuraava vaihe on kytkeä valittu Taivas/Helvetti-kenttä samaan XYZ-seinäverkkoon, reitinhakuun ja nykyisen apuikkunan karttanäkymään; sen jälkeen testataan todellinen törmäys, seinien läpi kulkemisen esto, manuaalinen keskeytys sekä puhelimen kosketusohjaus.
+- Ei tuotantokytkentää, PR-yhdistämistä eikä julkaisua.
