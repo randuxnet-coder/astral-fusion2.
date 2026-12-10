@@ -41,7 +41,7 @@ export function validateSeikkaWorldState(state) {
   const { surface, sky, hell } = state.worldProgress;
   if (typeof surface.blueprintFound !== "boolean" || typeof surface.seedCollected !== "boolean" ||
       typeof sky.gatewayActivated !== "boolean" || typeof sky.hellCoreInstalled !== "boolean" ||
-      typeof sky.islandGrowthUnlocked !== "boolean" || !Number.isSafeInteger(sky.islandGrowthLevel) || sky.islandGrowthLevel < 0 ||
+      typeof sky.energyPlantOnline !== "boolean" || typeof sky.islandGrowthUnlocked !== "boolean" || !Number.isSafeInteger(sky.islandGrowthLevel) || sky.islandGrowthLevel < 0 ||
       typeof hell.coreRecovered !== "boolean") return false;
   if (state.quests.surfaceBlueprint !== (surface.blueprintFound ? "completed" : "available") ||
       state.quests.surfaceSeed !== (surface.seedCollected ? "completed" : "available") ||
@@ -54,7 +54,8 @@ export function validateSeikkaWorldState(state) {
   const seedInInventory = state.inventory["sky-seed"] ?? 0;
   if (!surface.seedCollected && seedInInventory !== 0) return false;
   if (surface.seedCollected && seedInInventory !== (state.completedActions.includes("grow-sky-island") ? 0 : 1)) return false;
-  if (sky.hellCoreInstalled && !sky.islandGrowthUnlocked) return false;
+  if (sky.hellCoreInstalled && (!sky.islandGrowthUnlocked || !sky.energyPlantOnline)) return false;
+  if (!sky.hellCoreInstalled && sky.energyPlantOnline) return false;
   if (hell.coreRecovered && !sky.hellCoreInstalled && state.inventory["hell-core"] !== 1) return false;
   if (!hell.coreRecovered && own(state.inventory,"hell-core")) return false;
   if (sky.hellCoreInstalled && own(state.inventory,"hell-core")) return false;
@@ -75,7 +76,7 @@ export function createSeikkaWorldState() {
     quests: { surfaceBlueprint: "available", surfaceSeed: "available", skyGateway: "locked", hellCore: "locked", skyCoreInstalled: "locked", skyIslandGrowth: "locked" },
     worldProgress: {
       surface: { blueprintFound: false, seedCollected: false },
-      sky: { gatewayActivated: false, hellCoreInstalled: false, islandGrowthUnlocked: false, islandGrowthLevel: 0 },
+      sky: { gatewayActivated: false, hellCoreInstalled: false, energyPlantOnline: false, islandGrowthUnlocked: false, islandGrowthLevel: 0 },
       hell: { coreRecovered: false }
     }
   });
@@ -117,7 +118,7 @@ export function applySeikkaWorldAction(state, actionId) {
       case "surfaceSeed": next.worldProgress.surface.seedCollected = true; next.quests.surfaceSeed = "completed"; break;
       case "skyGateway": next.worldProgress.sky.gatewayActivated = true; next.quests.skyGateway = "completed"; next.quests.hellCore = "available"; break;
       case "hellCore": next.worldProgress.hell.coreRecovered = true; next.quests.hellCore = "completed"; next.quests.skyCoreInstalled = "available"; break;
-      case "skyCoreInstalled": next.worldProgress.sky.hellCoreInstalled = true; next.worldProgress.sky.islandGrowthUnlocked = true; next.worldProgress.sky.islandGrowthLevel = Math.max(1,next.worldProgress.sky.islandGrowthLevel); next.quests.skyCoreInstalled = "completed"; next.quests.skyIslandGrowth = "available"; break;
+      case "skyCoreInstalled": next.worldProgress.sky.hellCoreInstalled = true; next.worldProgress.sky.energyPlantOnline = true; next.worldProgress.sky.islandGrowthUnlocked = true; next.quests.skyCoreInstalled = "completed"; next.quests.skyIslandGrowth = "available"; break;
       case "skyIslandGrowth": next.worldProgress.sky.islandGrowthLevel += 1; next.quests.skyIslandGrowth = "completed"; break;
     }
   });
