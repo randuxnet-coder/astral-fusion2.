@@ -453,3 +453,15 @@ Kentän rakentaminen ja kentän pelitesti ovat nyt erilliset toiminnot: ensin va
 Lisätty `seikka-actor-profiles01.mjs`: UFO (3D-ajoneuvolento, leijunta, laskeutuminen ja matkustajat), lohikäärme (lento/liito/maassa liikkuminen) ja hai (uinti, kääntyminen ja pintahyppy) ovat kentän pakolliset toimijaprofiilit. Valokuvakentän rakentaja lisää kaikki kolme profiilia ja palauttaa toimijakohtaisen valmiusarvion. Editorin tarkistusviesti kertoo, mitä kentästä puuttuu kunkin toimijan käyttöön.
 
 Tärkeä rajaus: tämä tekee kenttärakenteesta kolmen liikkumistavan huomioivan, mutta ei väitä lento- tai uintinavigointia valmiiksi. Lohikäärmeen ja UFOn korkeustietoinen törmäystarkistus sekä lentotila/laskeutumisalueet, hain yhtenäinen syvä vesireitti ja rantasiirtymä ovat vielä toteutettavia ja testattavia vaatimuksia. Olemassa olevia Astral-malleja ja animaatiotyötä käytetään lähteinä; ei luoda rinnakkaisia korvaavia malleja.
+
+## Kolmen hahmon yhteinen XYZ-kenttägeometria — 10.12.2026
+
+Lisätty `seikka-actor-field01.mjs` ja liitetty se valokuvakentän rakentajaan. Kenttäluonnos sisältää nyt:
+- UFOlle ja lohikäärmeelle yhteiset ilmatilan solut sekä seinien minimi-/maksimikorkeuden sisältävät lentoesteet.
+- Lohikäärmeen lentokäytäväalueet kuljettavien ruutujen yhtenäisistä komponenteista.
+- Haiden yhtenäiset vesistöt, niihin liittyvät rantaan siirtymisen ehdokassolut ja erillisen syvyystiedon tilan.
+- Alku- ja maalipisteisiin sidotut laskeutumispaikkojen ehdokkaat, joita ei merkitä hyväksytyiksi ilman tasaisuuden ja vapaan tilan tarkistusta.
+
+Editorin tarkistusviesti näyttää ilmatilan solujen, lentoesteiden, käytäväalueiden, laskeutumisehdokkaiden ja yhtenäisten vesistöjen määrät. Build-kopioiden luetteloon lisättiin uusi moduuli. Testit kattavat yhtenäisten vesistöjen erottelun, lentokäytävä- ja estegeometrian, laskeutumisehdokkaiden tilan sekä virheelliset korkeuskartat.
+
+**Avoinna:** tämä on kentän yhteinen XYZ-rakenne, ei vielä valmis lentävä/uiva peliruntime. Nykyinen törmäysruntime ei vielä käsittele lentokorkeutta; hain vesistön syvyyttä ja rantasiirtymää ei ole vielä määritelty pohjakuvasta; laskeutumispaikkoja ei ole validoitu. Uuden muutossarjan CI ja selaimen/WebGL-/Android-pelitestit ovat vahvistamatta. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
