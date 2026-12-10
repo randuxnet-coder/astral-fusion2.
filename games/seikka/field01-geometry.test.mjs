@@ -109,7 +109,7 @@ test("geometry status identifies the existing renderer and its runtime-only dupl
     source: "Liitutaulu-XYZ",
     renderer: "existing-Astral-WebGL",
     editableFaces: true,
-    scopes: ["hub", "sky", "hell"],
+    scopes: ["hub", "sky", "hell", "preview"],
     duplicateGuard: "current-runtime-only"
   });
 });
