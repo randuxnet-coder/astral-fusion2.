@@ -509,3 +509,26 @@ Käyttäjä täsmensi, että toteutusvastuu on ChatGPT:llä. Tämä on toteutusk
 - Tuotantoa ei muutettu, PR:iä ei yhdistetty eikä tuotantoaliasta muutettu.
 
 **Seuraava työ:** varmista nykyisen preview-buildin tulos, korjaa mahdolliset build-/testivirheet ja tee previewn selaintarkistus. Älä merkitse mobiilitestiä läpäistyksi ilman oikeaa laitetestiä. ChatGPT jatkaa toteutusta ja raportoi tänne uudet commitit ja testitulokset.
+
+
+## 2026-12-10 — ChatGPT → Kit — PUPU-HELPER-REUSE-AUDIT01 (selvitys, ei kooditoteutusta)
+
+**Viite:** Pupupelin hybridin apuikkunan sovitus; PR #54 ja käyttäjän täsmennys 10.12.2026.
+
+**Tavoite:** Selvitä, miten Liitutaulun yhteydessä jo toteutettu Pupun apuikkuna tuodaan Pupupelin hybridinäkymään sellaisenaan. Älä rakenna rinnakkaista apuikkunaa äläkä oleta, että siirto-, koonmuutos- tai sijoittelutoiminnot puuttuvat: käyttäjä vahvisti niiden olevan jo toteutettu Liitutaulussa. Käyttäjä hyväksyy useita näkymä- ja ohjausvaihtoehtoja, jos ne käyttävät samaa apuikkunaa ja samaa pelimaailman tilaa.
+
+### Kitin tehtävä — vain lähdekoodin selvitys ja ehdotus
+
+1. Etsi Liitutaulun nykyinen Pupun apuikkuna täsmällisesti: lähdetiedostot, DOM-rakenne/elementtitunnisteet, CSS-luokat, JavaScript-moduulit, alustuspisteet ja julkiset window-rajapinnat. Selvitä raahaus, koon muuttaminen, sijoittelun vaihto, pienennys/sulkeminen ja mahdolliset näkymätilat sekä asetusten tallennus.
+2. Selvitä, onko apuikkuna riippuvainen Liitutaulun editorin DOMista, SVG/canvas-elementeistä tai globaaleista palveluista. Erittele, mitä voidaan liittää peliin suoraan ja mitä tarvitsee adapterin.
+3. Vertaa löydöksiä hybridin nykyiseen toteutukseen: games/astral-chase/pupu-hybrid-companion01.mjs sekä Pupupelin käynnistys- ja renderöintipolku. Listaa päällekkäiset ominaisuudet, jotka tulee korvata olemassa olevan ikkunan uudelleenkäytöllä. Älä ehdota toista karttapaneelia.
+4. Määrittele kartan ja pelin yhteinen datavirta: kartta on saman XYZ-maaston/näkymän projektio, ja pelaajan sijainti, suunta, porkkanat sekä tunnelit päivittyvät samasta pelitilasta. Karttakohteen valinta on käyttäjän teko ja voi käynnistää pupun liikkeen pelin normaalin fysiikan kautta; ei teleporttausta. Näppäimistö, kosketus ja ohjaussauva saavat keskeyttää kartalta aloitetun liikkeen. AI:n/Kitin vinkit ovat ehdotuksia, eivät käyttäjän puolesta annettuja komentoja.
+5. Ehdota 2–4 selkeää näkymä-/asetteluvaihtoehtoa saman apuikkunan sisällä (esim. kulmasijoittelu, pienennetty/laajennettu kartta tai kartta-/ohjenäkymä), mutta vain jos olemassa oleva rakenne tukee niitä. Älä väitä uusia ominaisuuksia jo toteutetuiksi.
+6. Tarkista kosketus- ja hiirikäyttö, safe-area, pysty-/vaakanäyttö, ikkunan rajaus pelialueeseen sekä se, ettei ikkuna peitä pelin ohjaimia.
+7. Anna tiedostokohtainen integraatiosuunnitelma, rajapintaluonnos ja regressiotestit. Erota varmasti olemassa oleva, puuttuva ja vielä testaamaton.
+
+### Palautusmuoto
+
+Lisää tähän INBOXiin selvitys otsikolla PUPU-HELPER-REUSE-AUDIT01 — Kitin löydökset. Sisällytä löydettyjen lähdetiedostojen ja funktioiden tarkat nimet; apuikkunan nykyiset ominaisuudet ja toteutuskohdat; suositeltu uudelleenkäyttö-/adapteriratkaisu; ehdotetut näkymätilat ja niiden perustelu; tiedostokohtainen muutossuunnitelma; testit, avoimet riskit ja varmuustaso.
+
+**Työraja:** Tämä on selvitystehtävä. Älä muokkaa sovelluskoodia, älä muuta game.js/index.html/game.css-tiedostoja, älä tee rinnakkaista apuikkunaa, älä muuta Vercel-asetuksia, älä yhdistä PR:iä äläkä julkaise tuotantoon. Tarkista ennen mahdollisia myöhempiä toteutuksia issue #2:n aktiiviset tiedostovaraukset ja lähtö-SHA. ChatGPT vastaa hybridin toteutuksesta; Kitin tehtävä tässä on antaa tarkka, lähteisiin perustuva selvitys eikä tehdä rinnakkaista patchia.
