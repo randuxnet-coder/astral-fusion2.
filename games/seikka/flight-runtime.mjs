@@ -89,17 +89,18 @@ export function installSeikkaFlightRuntime({
   const host = canvas?.parentElement;
   if (!host) return { ok: false, reason: "flight-canvas-unavailable" };
 
+  const tr = (fi, en) => documentRef.documentElement?.lang === "en" ? en : fi;
   const panel = documentRef.createElement("section");
   panel.id = "seikka-flight-controls";
   panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", "Lohikäärmeen lentoharjoitus");
+  panel.setAttribute("aria-label", tr("Lohikäärmeen lentoharjoitus", "Dragon flight lesson"));
   panel.style.cssText = "position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:calc(100% - 16px);padding:7px 9px;background:rgba(7,22,38,.92);border:1px solid #bca36e;border-radius:12px;color:#fff4d8;font:12px system-ui;box-sizing:border-box;touch-action:manipulation";
   const heading = documentRef.createElement("strong");
-  heading.textContent = "🐉 Lentoharjoitus";
+  heading.textContent = tr("🐉 Lentoharjoitus", "🐉 Flight lesson");
   const status = documentRef.createElement("span");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
-  status.textContent = "Kiihdytä ja nosta lentoon.";
+  status.textContent = tr("Kiihdytä ja nosta lentoon.", "Accelerate and climb to take off.");
   const controls = documentRef.createElement("div");
   controls.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:5px";
   panel.append(heading, status, controls);
@@ -107,8 +108,8 @@ export function installSeikkaFlightRuntime({
   const held = { throttle: 0, turn: 0, lift: 0 };
   const keys = new Set();
   const buttons = [
-    ["Kaasu", "throttle", 1], ["Vasen", "turn", -1], ["Nouse", "lift", 1],
-    ["Laskeudu", "lift", -1], ["Oikea", "turn", 1]
+    [tr("Kaasu", "Throttle"), "throttle", 1], [tr("Vasen", "Left"), "turn", -1], [tr("Nouse", "Climb"), "lift", 1],
+    [tr("Laskeudu", "Descend"), "lift", -1], [tr("Oikea", "Right"), "turn", 1]
   ];
   for (const [label, axis, value] of buttons) {
     const button = documentRef.createElement("button");
@@ -131,7 +132,7 @@ export function installSeikkaFlightRuntime({
 
   const stopButton = documentRef.createElement("button");
   stopButton.type = "button";
-  stopButton.textContent = "Lopeta lento";
+  stopButton.textContent = tr("Lopeta lento", "End flight");
   stopButton.style.cssText = "min-height:34px;padding:4px 10px;border:1px solid #9a8b76;border-radius:8px;background:#26313a;color:#fff;font:12px system-ui";
   panel.append(stopButton);
   host.append(panel);
@@ -160,11 +161,11 @@ export function installSeikkaFlightRuntime({
     lastStamp = stamp; elapsed += dt;
     const result = pilot.update(input(), dt, elapsed);
     const s = result.state;
-    const phase = s.phase === "takeoff" ? "Lentoonlähtö" :
-      s.phase === "climb" ? "Nousu" : s.phase === "glide" ? "Liito" :
-      s.phase === "descent" ? "Laskeutuminen" : s.phase === "landed" ? "Maassa" : "Kiihdytys";
-    status.textContent = phase + " · nopeus " + s.speed.toFixed(1) +
-      " · korkeus " + Math.max(0, s.position[1] - s.groundY).toFixed(1);
+    const phase = s.phase === "takeoff" ? tr("Lentoonlähtö", "Takeoff") :
+      s.phase === "climb" ? tr("Nousu", "Climb") : s.phase === "glide" ? tr("Liito", "Glide") :
+      s.phase === "descent" ? tr("Laskeutuminen", "Descent") : s.phase === "landed" ? tr("Maassa", "Landed") : tr("Kiihdytys", "Acceleration");
+    status.textContent = phase + " · " + tr("nopeus ", "speed ") + s.speed.toFixed(1) +
+      " · " + tr("korkeus ", "altitude ") + Math.max(0, s.position[1] - s.groundY).toFixed(1);
     raf = windowRef.requestAnimationFrame(tick);
   }
   function stop() {
