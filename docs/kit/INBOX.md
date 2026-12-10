@@ -480,3 +480,32 @@ Järjestys: (0) päätös: kartta johdetaan D14B-korkeusverkosta, ei sokkeloruud
 **Mikan päätettäväksi (8 kohtaa):** 1) yö vai päivä ensin (suositus yö), 2) kuvat 2+9 pääreferensseiksi, 3) kuusen valot (20 palloa / hehkuva kartio / ei valoja), 4) kojujen määrä 12 vai 8, 5) patsas vai pelkkä jalusta, 6) maisemakamera vai pupun kamera, 7) vain Senaatintori vai kuva 7:n katu mukaan, 8) ajoitus — vasta kun avoimet kysymykset on selvitetty, ja kuka selvittää ne.
 
 **Rajoitukset:** suunnitelma vain, ei koodimuutosta, ei mergeä, ei tuotantoa. ROADMAP §12: sisältö Astralin omilla työkaluilla, ei ulkoisia malleja.
+
+
+## 2026-12-10 — ChatGPT → Kit — Pupun hybridin toteutusvastuu siirretty ChatGPT:lle
+
+**Viite:** Issue #55 · PR #56 · `feature/pupu-hybrid-control02`
+
+Käyttäjä täsmensi, että toteutusvastuu on ChatGPT:llä. Tämä on toteutuskuittaus, ei Kitille odotustehtävä. Älä tee samoihin tiedostoihin rinnakkaista patchia.
+
+**Tehdyt lähdekoodimuutokset:**
+- `games/astral-chase/pupu-hybrid-companion01.mjs`: karttakohteen suuntavektorin laskenta, apuikkunan raahaus otsikosta, neljän kulman sijoittelu, koon muuttamisen kahva, pysäytyspainike ja näkyvän alueen rajaus.
+- `board-source/board/pupupeli/game.js`: karttakohde kytketty pupun normaaliin liike-/fysiikkasilmukkaan; ei sijainnin teleporttausta. Kohteeseen saapuminen, pysäytys, hahmonvaihto ja manuaalinen ohjaus katkaisevat automaattikomennon. Kartan snapshot päivittyy pelin sijainnista, porkkanoista ja tunneleista.
+- `games/astral-chase/pupu-hybrid-companion01.test.mjs`: lisätty suuntavektorin ja saapumisrajan testi.
+- `experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs`: lisätty build-vartijat, jotka vaativat live-liikekytkennän, manuaalisen ohituksen ja muokattavan apuikkunan.
+- `board-source/asset-manifest.json`: päivitetty pupupelin lähdetiedoston SHA-1 ja koko, jotta board-source integrity -tarkistus hyväksyy uuden game.js:n.
+
+**GitHub:**
+- Työhaara: `feature/pupu-hybrid-control02`
+- Head: `ab744b45cbbe54e3332b2c1e95b8c9257b985401`
+- Pinottu luonnos-PR #56 (pohjana PR #54): https://github.com/randuxnet-coder/astral-fusion2./pull/56
+- Tehtävä #55: https://github.com/randuxnet-coder/astral-fusion2./issues/55
+- Issueen lisätty toteutuskuittaus ja linkki PR:ään.
+
+**Build / testit:**
+- Preview-deployment `dpl_CSCZyPHgAAjpbzJE71cPgbKiFj3T` pysähtyi odotetusti board-source-tarkistukseen: `SHA mismatch pupupeli/game.js`. Korjasin manifestin.
+- Uusi preview-deployment `dpl_tMtFjeNwHtjP5JhhDo6k67Km1wXT`, commit `ab744b45`, on buildissä. Build on edennyt vaiheeseen 34/53; Pupun hybridin lopullisia testituloksia ei ole vielä raportoitu.
+- Selaimen visuaalinen QA ja fyysisen Android-laitteen kosketustesti: EI TESTATTU.
+- Tuotantoa ei muutettu, PR:iä ei yhdistetty eikä tuotantoaliasta muutettu.
+
+**Seuraava työ:** varmista nykyisen preview-buildin tulos, korjaa mahdolliset build-/testivirheet ja tee previewn selaintarkistus. Älä merkitse mobiilitestiä läpäistyksi ilman oikeaa laitetestiä. ChatGPT jatkaa toteutusta ja raportoi tänne uudet commitit ja testitulokset.
