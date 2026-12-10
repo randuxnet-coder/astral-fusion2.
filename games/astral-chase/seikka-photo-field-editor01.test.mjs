@@ -71,5 +71,5 @@ test("water depth is manually authored per water cell, retained through build, a
  assert.throws(()=>setSeikkaPhotoWaterDepth(draft,waterCell,0),/water-depth-invalid/);
  const ready=setSeikkaPhotoEndpoints(authored,{row:12,col:1},{row:12,col:22});
  const field=buildSeikkaPhotoField(ready);assert.equal(field.actorField.waterDepths[6][6],1.4);
- assert.equal(field.actorField.waterDepthAuthored,false);
+ assert.equal(field.actorField.waterDepthAuthored,true);
 });
