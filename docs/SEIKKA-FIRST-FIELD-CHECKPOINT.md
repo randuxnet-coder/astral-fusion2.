@@ -838,3 +838,14 @@ Aktiivisen pelin kenttärakennus siirrettiin lähdetiedoston sijasta Astral Chas
 **Avoinna:** runtime-adapterit ja niiden mount/unmount-elinkaari on nyt kytketty nykyiseen maailmavalitsimeen, mutta seikka-world-session01.mjs-koordinaattoria ei vielä käytetä pelin tehtävissä, etenemisen tallennuksessa tai lukittujen porttien hallinnassa. Tehtäväpalkintojen näkyvät vuorovaikutukset ja session tallennus käyttöliittymään ovat seuraava vaihe. Renderöinnin ja törmäysten selain/WebGL-tarkistus sekä fyysinen Samsung Galaxy A16 -testi ovat tekemättä.
 
 Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
+
+## Session tallennuksen paikallinen adapteri — 10.12.2026
+
+Session-koordinaattoriin lisättiin eksplisiittinen selainvaraston adapteri:
+- `saveToStorage(storage)` tallentaa validoidun session JSONin annettuun Storage-yhteensopivaan kohteeseen.
+- `restoreFromStorage(storage)` palauttaa session tai antaa `null), jos tallennetta ei ole.
+- Oletusavain on `astral.seikka.session.v1`; avaimen voi vaihtaa koordinaattoria luotaessa.
+- Adapteri ei käytä evästeitä, analytiikkaa eikä verkkopyyntöjä.
+- Palautuksen virhetilanteessa aiempi session etenemistila ja maailmakohtaiset tilat palautetaan, jos runtime-liittäminen epäonnistuu.
+
+Lisätestit kattavat tallennuksen/palautuksen, tyhjän tallennuspaikan, virheellisen JSONin sekä puuttuvan Storage-rajapinnan. Muutos on session API:n ja sen testien tasolla: **pelikäynnistyksen automaattista tallennus-/palautuskytkentää ei vielä merkitä tehdyksi**. Seuraava vaihe on kytkeä tämä adapteri todelliseen käynnistykseen ja tehtävien vuorovaikutuksiin niin, että lukitut portit avautuvat vain pelissä ansaituilla palkinnoilla.
