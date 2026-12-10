@@ -21,7 +21,7 @@ test("photo draft requires selected endpoints and validates a connected playable
  const field=buildSeikkaPhotoField(ready,{cellSize:.3});
  assert.ok(field.terrainField.cells.length===24);
  assert.ok(field.route.length>10);
- assert.ok(field.wallMesh.vertices.length>0);
+ assert.ok(field.wallMeshes.length>0);\n for(const part of field.wallMeshes){assert.ok(part.vertices.length>0);assert.ok(part.indices.length>0);assert.ok(part.indices.every(i=>i<65536));}
  assert.ok(field.blockers.length>0);
  assert.equal(field.reviewRequired,true);
 });
