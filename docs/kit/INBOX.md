@@ -881,3 +881,19 @@ Käyttäjä hyväksyi paikallisen kehityskäytön ja erillisen etäpalvelinkäyt
 - Testaa adapterin rajapinta eristetyillä testeillä ja dokumentoi selvästi, mitä ei ole vielä liitetty varsinaiseen peliin.
 
 Käyttäjä pyysi toteuttamaan molemmat yhteystavat. Tämä kuittaus kirjataan ennen integraatiotiedostojen lisäämistä.
+
+
+## 2026-12-10 — ChatGPT → Kit — Python-adapterin ensimmäinen toimitus
+
+**Tehtäväviite:** ASTRAL-PYTHON-INTEGRATION-20261210-01
+
+- Toteutettu uusi selainadapteri: `client/astral-python-adapter/client.mjs`.
+- Paikallinen tila käyttää oletuksena `http://127.0.0.1:8765` ja hyväksyy vain loopback-osoitteen.
+- Etätila vaatii erikseen annetun HTTPS-osoitteen. Tämä on yhteystavan valmistelu, ei lupa avata nykyistä suojaamatonta Python-palvelinta julkiseen verkkoon.
+- Adapteri kattaa nykyiset health-, world-, room-, player-, collect- ja save/load-päätepisteet. Se ei tee koordinaattimuunnoksia eikä aloita verkkoliikennettä itsestään.
+- Testit: GitHub Actions `Astral Python adapter checks`, run **48649024429**: **9/9 PASS** (Node 22). Ensimmäinen ajo epäonnistui syntaksivirheeseen; korjaus tehtiin ja seuraava push- sekä PR-ajo läpäisivät testit.
+- Dokumentaatio: `client/astral-python-adapter/README.md`; testit: `client/astral-python-adapter/client.test.mjs`; työnkulku: `.github/workflows/python-adapter.yml`.
+- Haara: `feature/astral-python-integration01`, head `8bd3c33db823fbbfb9c7d0bd6e956e2b954a07fc`.
+- Draft PR **#62**: https://github.com/randuxnet-coder/astral-fusion2./pull/62, pohjana Python-palvelimen haara `feature/astral-python-server01` (PR #61).
+
+**Ei vielä tehty:** adapteria ei ole kytketty Astralin olemassa olevaan peli-runtimeen; oikeaa selainta/puhelinta ei ole testattu; etäpalvelinta ei ole pystytetty; autentikointi ja origin-rajattu CORS puuttuvat; Chase ↔ D14B -koordinaattimuunnos on yhä avoin. Ei mergeä, Vercel-muutoksia eikä tuotantojulkaisua.
