@@ -7,13 +7,14 @@ import { createFlightState, stepFlight } from "./flight-training.mjs";
 const finitePoint = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createSeikkaFlightPilot({ bridge, camera, actorId, origin }) {
+export function createSeikkaFlightPilot({ bridge, camera, actorId, origin, spawnPosition = origin }) {
   if (!bridge?.animate || !bridge?.actorCenter || !camera?.trackTarget ||
-      typeof actorId !== "string" || !finitePoint(origin)) {
+      typeof actorId !== "string" || !finitePoint(origin) || !finitePoint(spawnPosition)) {
     throw new TypeError("Seikka flight needs the shared actor, animation and camera APIs");
   }
   const start = origin.slice();
-  let state = createFlightState(start, 0);
+  const spawn = spawnPosition.slice();
+  let state = createFlightState(spawn, 0);
 
   function update(input = {}, deltaSeconds = 1 / 60, elapsed = 0) {
     state = stepFlight(state, input, deltaSeconds);
@@ -45,7 +46,7 @@ export function createSeikkaFlightPilot({ bridge, camera, actorId, origin }) {
   }
 
   function reset() {
-    state = createFlightState(start, 0);
+    state = createFlightState(spawn, 0);
     bridge.restore?.();
     camera.trackTarget(start);
     return state;
@@ -82,9 +83,11 @@ export function installSeikkaFlightRuntime({
   const origin = bridge.actorCenter(actor.id);
   if (!finitePoint(origin)) return { ok: false, reason: "dragon-origin-unavailable" };
 
+  const ground = windowRef.AstralTerrainD14B?.sample?.(0, 4);
+  const spawnPosition = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
   camera.enable(true);
-  camera.trackTarget(origin);
-  const pilot = createSeikkaFlightPilot({ bridge, camera, actorId: actor.id, origin });
+  camera.trackTarget(spawnPosition);
+  const pilot = createSeikkaFlightPilot({ bridge, camera, actorId: actor.id, origin, spawnPosition });
   const canvas = documentRef.getElementById("astral-3d-canvas");
   const host = canvas?.parentElement;
   if (!host) return { ok: false, reason: "flight-canvas-unavailable" };
