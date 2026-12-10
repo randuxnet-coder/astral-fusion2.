@@ -33,3 +33,10 @@ test("D14 terrain water geometry converts to game-world scale",()=>{
  assert.equal(zones[0].radiusX,1);assert.equal(zones[0].radiusZ,1.5);
  assert.equal(zones.length,33);
 });
+
+test("authored corridor boundaries restrict both occupancy and swept movement",()=>{
+ const nav=createSeikkaTerrainNavigation({terrainHeight:()=>0,bounds:{minX:0,maxX:2,minZ:0,maxZ:2},cellSize:.25,surfaceWalkable:(x,z)=>x<=.5});
+ assert.equal(nav.canOccupy({x:.25,z:.25}),true);
+ assert.equal(nav.canOccupy({x:1,z:.25}),false);
+ assert.equal(nav.canMove({x:.25,z:.25},{x:.75,z:.25}),false);
+});
