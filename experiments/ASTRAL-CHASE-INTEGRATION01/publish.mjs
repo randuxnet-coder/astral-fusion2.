@@ -147,6 +147,9 @@ assert.ok(seikkaGame.includes('mountWorld(worldId,assets)')&&seikkaGame.includes
 assert.ok(seikkaGame.includes('createSeikkaWorldGameSession')&&seikkaGame.includes('startSeikkaGameSession()'),'Persistent Seikka game session is not connected to startup');
 assert.ok(seikkaGame.includes('mountSeikkaSessionWorld')&&seikkaGame.includes('seikkaGameSession.enterWorld(worldId)'),'World selection does not use the shared session coordinator');
 assert.ok(seikkaGame.includes('completeAction(id)')&&seikkaGame.includes('Seikkailun tehtävät'),'Visible quest actions are not connected to accepted session actions');
+assert.ok(seikkaGame.includes('seikka-world-interaction01.mjs')&&seikkaGame.includes('evaluateSeikkaWorldInteraction'),'World actions are not proximity-gated by the interaction module');
+assert.ok(seikkaGame.includes('findNearbySeikkaInteractable')&&seikkaGame.includes('seikkaInteractableWorld'),'World objects are not positioned and proximity-checked');
+assert.ok(seikkaGame.includes('draw(ball,mul(vp,model),model,color)'),'Visible 3D world-object rendering is missing');
 assert.ok(!seikkaGame.includes("for(const scene of ['heaven','hell'])"),'Legacy eager Sky/Hell field construction remains');
 
 for(const rel of staticAssets){const from=rel,to=path.join(out,rel);assert.ok(fs.existsSync(from),'Missing static character asset: '+from);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);assert.ok(fs.statSync(to).size>1000,'Static character asset is empty: '+rel);}
