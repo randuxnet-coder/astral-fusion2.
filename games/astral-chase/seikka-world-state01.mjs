@@ -49,13 +49,23 @@ export function validateSeikkaWorldState(state) {
       state.quests.hellCore !== (hell.coreRecovered ? "completed" : state.unlockedWorlds.includes("hell") ? "available" : "locked") ||
       state.quests.skyCoreInstalled !== (sky.hellCoreInstalled ? "completed" : hell.coreRecovered ? "available" : "locked") ||
       state.quests.skyIslandGrowth !== (sky.islandGrowthLevel > 0 ? "completed" : sky.islandGrowthUnlocked ? "available" : "locked")) return false;
-  if (surface.blueprintFound !== own(state.inventory,"sky-blueprint") && surface.blueprintFound) return false;
-  if (surface.seedCollected !== own(state.inventory,"sky-seed") && surface.seedCollected) return false;
+  if (state.unlockedWorlds.includes("sky") !== surface.blueprintFound) return false;
+  if (surface.blueprintFound ? state.inventory["sky-blueprint"] !== 1 : own(state.inventory,"sky-blueprint")) return false;
+  const seedInInventory = state.inventory["sky-seed"] ?? 0;
+  if (!surface.seedCollected && seedInInventory !== 0) return false;
+  if (surface.seedCollected && seedInInventory !== (state.completedActions.includes("grow-sky-island") ? 0 : 1)) return false;
   if (sky.hellCoreInstalled && !sky.islandGrowthUnlocked) return false;
-  if (hell.coreRecovered && !sky.hellCoreInstalled && (state.inventory["hell-core"] ?? 0) < 1) return false;
-  if (sky.hellCoreInstalled && (state.inventory["hell-core"] ?? 0) !== 0) return false;
+  if (hell.coreRecovered && !sky.hellCoreInstalled && state.inventory["hell-core"] !== 1) return false;
+  if (!hell.coreRecovered && own(state.inventory,"hell-core")) return false;
+  if (sky.hellCoreInstalled && own(state.inventory,"hell-core")) return false;
   if (sky.islandGrowthLevel > 0 && !sky.islandGrowthUnlocked) return false;
   if (sky.gatewayActivated !== state.unlockedWorlds.includes("hell")) return false;
+  if (surface.blueprintFound !== state.completedActions.includes("discover-sky-blueprint") ||
+      surface.seedCollected !== state.completedActions.includes("harvest-sky-seed") ||
+      sky.gatewayActivated !== state.completedActions.includes("activate-sky-gateway") ||
+      hell.coreRecovered !== state.completedActions.includes("recover-hell-core") ||
+      sky.hellCoreInstalled !== state.completedActions.includes("install-hell-core") ||
+      (sky.islandGrowthLevel > 1) !== state.completedActions.includes("grow-sky-island")) return false;
   return true;
 }
 export function createSeikkaWorldState() {
