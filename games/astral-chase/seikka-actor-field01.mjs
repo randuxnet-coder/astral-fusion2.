@@ -36,7 +36,7 @@ export function buildSeikkaActorField({grid,heights,origin={x:0,z:0},cellSize=.3
  const walkableRegions=connectedRegions(grid,".");
  const flightCorridors=walkableRegions.map((cells,index)=>Object.freeze({id:"flight-corridor-"+(index+1),cells:Object.freeze(cells.map(p=>Object.freeze({...p,...world(p.row,p.col)}))),clearance:airspaceClearance,collisionReady:false}));
  const landingCandidates=[start,exit].filter(Boolean).map((p,index)=>Object.freeze({id:"landing-candidate-"+(index+1),row:p.row,col:p.col,...world(p.row,p.col),status:"unverified",requiresFlatnessAndClearanceCheck:true}));
- return Object.freeze({schema:"astral.seikka.actor-field.v1",cellSize,bounds:Object.freeze({minX:origin.x,maxX:origin.x+(cols-1)*cellSize,minZ:origin.z,maxZ:origin.z+(rows-1)*cellSize}),airspace:Object.freeze({cells:Object.freeze(airspaceCells),clearance:airspaceClearance,collisionReady:false}),flightBlockers:Object.freeze(flightBlockers),flightCorridors:Object.freeze(flightCorridors),landingCandidates:Object.freeze(landingCandidates),waterBodies:Object.freeze(waterBodies),waterDepthAuthored:false,shoreTransitionsAuthored:false});
+ return Object.freeze({schema:"astral.seikka.actor-field.v1",cellSize,rows,cols,bounds:Object.freeze({minX:origin.x,maxX:origin.x+(cols-1)*cellSize,minZ:origin.z,maxZ:origin.z+(rows-1)*cellSize}),airspace:Object.freeze({cells:Object.freeze(airspaceCells),clearance:airspaceClearance,collisionReady:false}),flightBlockers:Object.freeze(flightBlockers),flightCorridors:Object.freeze(flightCorridors),landingCandidates:Object.freeze(landingCandidates),waterBodies:Object.freeze(waterBodies),waterDepthAuthored:false,shoreTransitionsAuthored:false});
 }
 
 export function canSeikkaActorOccupyAirspace(actorField,position,{radius=0}={}){
@@ -45,7 +45,9 @@ export function canSeikkaActorOccupyAirspace(actorField,position,{radius=0}={}){
  if(!finite(cellSize)||!actorField.bounds)return false;
  const {minX,maxX,minZ,maxZ}=actorField.bounds;
  if(position.x-radius<minX||position.x+radius>maxX||position.z-radius<minZ||position.z+radius>maxZ)return false;
- const cell=actorField.airspace.cells.find(p=>Math.abs(p.center.x-position.x)<=cellSize*.5+radius&&Math.abs(p.center.z-position.z)<=cellSize*.5+radius);
+ const col=Math.round((position.x-minX)/cellSize),row=Math.round((position.z-minZ)/cellSize);
+ if(row<0||row>=actorField.rows||col<0||col>=actorField.cols)return false;
+ const cell=actorField.airspace.cells[row*actorField.cols+col];
  if(!cell||position.y<cell.minY||position.y>cell.maxY)return false;
  return !actorField.flightBlockers.some(b=>position.x+radius>b.minX&&position.x-radius<b.maxX&&position.z+radius>b.minZ&&position.z-radius<b.maxZ&&position.y+radius>b.minY&&position.y-radius<b.maxY);
 }
