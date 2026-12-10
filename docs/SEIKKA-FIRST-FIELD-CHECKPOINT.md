@@ -954,3 +954,27 @@ Seikan ensimmäisen kentän 3D-kohteet ja lähivuorovaikutus on paketoitu samaan
 **Avoinna:** HTTP-reittien tarkistus ei ole selaimen visuaalinen/WebGL-testi eikä kosketustesti. Fyysistä Android-/Samsung Galaxy A16 -testiä ei ole tehty. Pelin maailmanvalitsimen toiminta ja 3D-renderöinti on vielä käyttäjän testattava previewssä.
 
 **Julkaisuraja:** `main` ja tämä kehityshaara ovat erkaantuneet (mainista 570 commitia edellä ja 36 commitia jäljessä). Niitä ei yhdistetty eikä tuotantoa vaihdettu. Tuotantojulkaisu vaatii erillisen, tarkistetun integraation nykyiseen main-haaraan.
+
+
+## Seikan yksinpelin pupu ja kahden ketun paikallinen AI — 10.12.2026
+
+Toteutus lisätty vain kehityshaaraan `feature/seikka-first-field-preservation01`:
+
+- Pelaajan oletushahmo vaihdetaan Pupuksi.
+- Pelimaailmaan luodaan kaksi erillistä kettua: ensimmäinen seuraa pupun sijaintia, toinen ennakoi liikesuuntaa ja hakeutuu sivustalle.
+- Molemmat ketut liikkuvat samalla paikallisella, deterministisellä X/Z-simulaatiolla; verkkopyyntöjä tai Python-palvelinta ei käytetä.
+- Ketut käyttävät olemassa olevaa ketun 3D-mallia. Renderöintisilmukka piirtää molemmat AI-hahmot.
+- Lisätty neljä automaattitestiä: roolit/oletushahmo, kahden ketun takaa-ajo, sivustalta ennakointi ja deterministisyys/pelialueen rajat.
+- Testit liitetty `test:seikka:all`- ja `test:astral-chase`-ketjuihin.
+
+Muutetut tiedostot:
+- `games/astral-chase/actor-simulation.mjs`
+- `games/astral-chase/actor-simulation.test.mjs` (uusi)
+- `package.json`
+- `experiments/ASTRAL-CHASE-INTEGRATION01/publish.mjs`
+
+Commitit: `ae13fd41346beeb2635a9a051646e628a0f67527`, `e7ca08437ff1e6c4038e109adfc649b050d6bdb2`, `dfd1e590514f691d722ce0bbc4d9d30a4debefac`, `4bbd9e0868edb9f8afa9732b3d5303ec95a2e092`.
+
+GitHub Actions run `48643078203` on commit `4bbd9e0868edb9f8afa9732b3d5303ec95a2e092` käynnistyi; hyväksyntää ei kirjata ennen kuin build ja testiketju valmistuvat.
+
+**Avoinna:** kahden ketun AI:n selain-/WebGL-visuaalinen tarkistus, pupun kosketusohjaus, Taivas- ja Helvetti-siirtymien pelaajatestaus sekä fyysinen Android-testi ovat tekemättä. Tämä muutos ei ole tuotantojulkaisu eikä muuta päähaaraa, aloitussivua tai palautuspisteitä.
