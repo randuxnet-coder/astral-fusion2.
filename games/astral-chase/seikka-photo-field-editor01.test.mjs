@@ -24,6 +24,9 @@ test("photo draft requires selected endpoints and validates a connected playable
  assert.ok(field.wallMeshes.length>0); for(const part of field.wallMeshes){assert.ok(part.vertices.length>0);assert.ok(part.indices.length>0);assert.ok(part.indices.every(i=>i<65536));}
  assert.ok(field.blockers.length>0);
  assert.equal(field.reviewRequired,true);
+ assert.deepEqual(field.actorProfiles,["ufo","dragon","shark"]);
+ assert.deepEqual(field.actorSupport.map(actor=>actor.actorId),["ufo","dragon","shark"]);
+ assert.ok(field.actorSupport.find(actor=>actor.actorId==="dragon").missing.includes("altitude-aware-collision"));
 });
 test("manual cell edits update the route validation",()=>{
  const draft=analyzeSeikkaPhoto(photo(),{cols:24,rows:24,mode:"light-paths",elevationScale:0});
