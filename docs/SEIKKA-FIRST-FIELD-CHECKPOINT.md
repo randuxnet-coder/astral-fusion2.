@@ -823,16 +823,18 @@ Moninpelin MP1-portti pysyy: ensin nykyisen yksinpelin runtime liitetään pelin
 
 ## Varsinaisen pelikäynnistyksen laiska kenttälataus — 10.12.2026
 
-Aktiivisen pelin kenttärakennus siirrettiin lähdetiedoston sijasta Astral Chase -paketoinnin build-patchiin. Tämä säilyttää board-source/board/pupupeli/game.js-lähteen ja sen asset-manifest.json-SHA-tarkistuksen muuttumattomana. Build-patch korvaa aiemman Taivas- ja Helvetti-kenttien ennakkorakennuksen valitun maailman dynaamisella runtime-latauksella.
+Aktiivisen pelin kenttärakennus siirrettiin lähdetiedoston sijasta Astral Chase -paketoinnin build-patchiin. Tämä säilyttää board-source/board/pupupeli/game.js-lähteen ja sen asset-manifest.json-SHA-tarkistuksen muuttumattomana. Build-patch poistaa Taivas- ja Helvetti-kenttien ennakkorakennuksen ja kytkee kaikki kolme runtime-adapteria pelin maailmavalitsimeen.
 
+- Maanpinta valitsee surface-runtime-adapterin ja antaa sille nykyisen Liitutaulun XYZ-korkeusfunktion, maastoverkon ja rajat provider-adapterina.
 - Taivas valitsee sky-runtime-adapterin ja rakentaa kentän vasta Taivas-valinnan yhteydessä.
 - Helvetti valitsee hell-runtime-adapterin ja rakentaa kentän, tulivuoren sekä laavavirran vasta Helvetti-valinnan yhteydessä.
-- Rakennetut kentät pidetään pelisession muistissa, joten saman maailman uudelleenvalinta ei rakenna sitä uudelleen.
+- Valittu runtime liitetään pelin hostiin mount/unmount-elinkaaren kautta. Rakennetut runtime-instanssit pidetään pelisession muistissa, joten saman maailman uudelleenvalinta ei rakenna niitä uudelleen.
+- Valokuvakentän aktivointi irrottaa aktiivisen maailman runtime-instanssin vasta kenttäluonnoksen perusvalidoinnin jälkeen.
 - Tulivuoren purkaus käyttää moduulin muodostamaa omaa venttiä ja determinististä tapahtumaa.
 - Build-patch tarkistaa muokatun pelitiedoston JavaScript-syntaksin ja hylkää muutoksen, jos lähdekoodin ankkurit eivät vastaa odotettua rakennetta.
 
-**Todennettu:** lähdetiedoston palautuksen jälkeinen CI-ajo 48559060695 läpäisi koko build- ja reittitarkistuksen. Laiskan runtime-patchin sisältävä CI-ajo 48559166993 valmistui myös onnistuneesti: kaikki Seikka-testiryhmät läpäisivät (Surface 2, Sky 2, Hell 2, sopimus 1, moduulit/tila 13, runtime 5, session 4, moninpeli 5), Astral Chase -alkuperäistestit 137/137 ja erillinen lisätestiryhmä 126/126. Paketointitesti raportoi ASTRAL-CHASE-INTEGRATION01 PASS. CI:n reitti- ja offline-build-vaihe valmistui onnistuneesti. Tämä on automaattinen build-/testitulos, ei selain- tai laitehyväksyntä.
+**Todennettu:** CI-ajo 48560193548 läpäisi koko build- ja reittitarkistuksen. Seikka-testiryhmät: Surface 2/2, Sky 2/2, Hell 2/2, sopimus 1/1, moduulit/tila 13/13, runtime 5/5, session 4/4 ja moninpeli 5/5. Astral Chase -alkuperäistestit 137/137 ja erillinen lisätestiryhmä 126/126. Paketointitesti raportoi ASTRAL-CHASE-INTEGRATION01 PASS. CI:n reitti- ja offline-build-vaihe valmistui onnistuneesti. Tämä on automaattinen build-/testitulos, ei selain- tai laitehyväksyntä.
 
-**Avoinna:** nykyinen muutos kytkee Sky- ja Hell-runtimejen kenttärakennuksen pelin valitsimeen, mutta ei vielä kytke seikka-world-session01.mjs-koordinaattoria aktiiviseen pelisilmukkaan, Surface-runtimea, tehtäväpalkintoja tai session tallennusta käyttöliittymään. Renderöinnin ja törmäysten selain/WebGL-tarkistus sekä fyysinen Samsung Galaxy A16 -testi ovat tekemättä.
+**Avoinna:** runtime-adapterit ja niiden mount/unmount-elinkaari on nyt kytketty nykyiseen maailmavalitsimeen, mutta seikka-world-session01.mjs-koordinaattoria ei vielä käytetä pelin tehtävissä, etenemisen tallennuksessa tai lukittujen porttien hallinnassa. Tehtäväpalkintojen näkyvät vuorovaikutukset ja session tallennus käyttöliittymään ovat seuraava vaihe. Renderöinnin ja törmäysten selain/WebGL-tarkistus sekä fyysinen Samsung Galaxy A16 -testi ovat tekemättä.
 
 Ei tuotantojulkaisua, main-yhdistämistä, aloitussivumuutoksia eikä deployta.
