@@ -9,7 +9,6 @@ import { SEIKKA_FIELD01 } from "./field01.mjs";
 
 const installedEditors = new WeakMap();
 const finitePoint = point => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite);
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function part(name, points, color, index) {
   if (points.length !== 4 || !points.every(finitePoint)) {
@@ -161,7 +160,7 @@ function buildRealm(realm, theme) {
     const start = [ax, ay-0.08, az], end = [bx, by-0.08, bz];
     const midY = (ay + by) / 2 - 0.08;
     addOrientedBox(parts, realm.name + " · reitti " + edge.from + "–" + edge.to,
-      start, end, 2.45, [ay-0.32, by-0.32], 0.24, corridor);
+      start, end, 2.45, [ay-0.24, by-0.24], 0.24, corridor);
 
     const dx = bx-ax, dz = bz-az, length = Math.hypot(dx,dz);
     if (length > 5.2) {
