@@ -416,3 +416,16 @@ Käyttäjän tarkennus korvaa edellisen veden toteutusjärjestyksen:
 6. Tee selain/WebGL-visuaalinen QA ja fyysisen Android-laitteen suorituskyky-/ohjaustesti.
 
 **Nykyinen varmennettu rajaus:** seikka-environment-mesh01.mjs sisältää tällä hetkellä veden ja laavan yksinkertaiset trianguloidut pinnat ja estemerkinnät; game.js käyttää erillistä Liitutaulun D14B-vesialueiden lähdettä. Koodista ei löytynyt tulivuori- tai purkaustilakonetta. Näitä nykyisiä yksinkertaisia laavapintoja ei hyväksytä valmiiksi laavajärjestelmäksi. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
+
+
+## Seikan tulivuori- ja laavaytimen ensimmäinen toteutus — 10.12.2026
+
+Uusi moduuli `games/astral-chase/seikka-volcano01.mjs` toteuttaa nyt erillisen, testattavan geometriaytimen:
+- tulivuoren kartiorunko, kraatterin reuna ja sisäosa sekä eksplisiittinen purkausaukko;
+- laavavirran pinnan lisäksi paksuus ja sivukuori, segmenttikohtaiset lämpövaarat sekä ei-kuljettava törmäys-/tilavuusalue;
+- deterministinen purkauksen tilakone (varoitus, paine, purkaus, virtaus, jäähtyminen, lepotila), toistettavat heitteiden lähtönopeudet ja ajasta laskettavat efektit;
+- virheelliset mitat ja tapahtuma-asetukset hylätään.
+
+Uusi testitiedosto `games/astral-chase/seikka-volcano01.test.mjs` kattaa geometrian, laavavirran tilavuuden, vaarat, deterministisen vaihejärjestyksen ja virheelliset syötteet. Molemmat tiedostot on lisätty Astral Chase -rakennuksen ja testien lähdeluetteloon.
+
+**Rajaus:** tämä on geometrian ja tapahtumien ydinkirjasto. Sitä ei ole vielä kytketty kenttäeditorin käyttöliittymään, pelin renderöintisilmukkaan, hahmojen väistölogiikkaan eikä aktiivisen kentän navigoinnin päivitykseen. Savun/tuhkan ja heitteiden varsinaiset piirtoefektit ovat vielä renderer-integraation työ. Haialtaan olemassa olevaa vesitoteutusta ei muutettu.
