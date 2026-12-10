@@ -327,3 +327,6 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 - **Ensimmäinen kehitysvaihe:** kentän tietosopimus, Taivas- ja Helvetti-reittiverkot, samaan XYZ-lähteeseen sidottu karttaprojektio, hahmojen ohjausvastuu, AI-oikeusrajat, siirtymätilat ja automaattitestit.
 - **Ei vielä valmista:** Liitutaulussa luotu 3D-geometria, alkuperäisen apuikkunan live-kytkentä, yhteisen 3D-renderöijän kenttäintegraatio, selain-QA tai fyysinen Android-QA. Näitä ei merkitä valmiiksi ennen todellista toteutusta ja testausta.
 - Ei mergeä, tuotantoaliasmuutoksia, Vercel-asetusmuutoksia tai tuotantojulkaisua tässä vaiheessa.
+
+- **Liitutaulun geometria-API varmennettu lähdekoodista:** nykyinen `Astral3MFEditorD12.addParts` lisää neljän XYZ-pisteen osia samaan muokattavaan editorivarastoon; `AstralSkin.polygons` piirtää täytetyt solid-pinnat nykyisellä WebGL-renderöijällä. Seikan 3D-kenttä voidaan siis rakentaa Liitutaulun omilla XYZ-osilla ilman uutta renderöijää tai kuvia. Varsinainen kenttägeometria ei ole vielä lisätty.
+- **Integraation raja:** `board-source/asset-manifest.json` on avoimen PR #56:n muuttama tiedosto, joten sitä ei muokata ennen varauksen vapautumista.
