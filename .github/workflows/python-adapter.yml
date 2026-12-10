@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: 22
       - name: Run adapter tests
-        run: node --test client/astral-python-adapter/client.test.mjs
+        run: node --test client/astral-python-adapter/*.test.mjs
