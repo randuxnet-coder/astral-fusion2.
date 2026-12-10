@@ -31,3 +31,12 @@ test("invalid map selection and terrain geometry are rejected",()=>{
  assert.throws(()=>createSeikkaGridField({scene:"surface"}),TypeError);
  assert.throws(()=>createSeikkaGridField({scene:"heaven",terrainHeight:()=>null}),/Terrain height/);
 });
+
+test("live water zones are excluded from the same maze route field",()=>{
+ const base=createSeikkaGridField({scene:"heaven",terrainHeight:()=>0});
+ const start=seikkaGridCellToWorld(base,base.start);
+ const field=createSeikkaGridField({scene:"heaven",terrainHeight:()=>0,
+  waterZones:[{type:"ellipse",x:start.x,z:start.z,radiusX:.3,radiusZ:.3}]});
+ assert.equal(field.terrainField.cells[field.start.row][field.start.col].walkable,false);
+ assert.equal(findSeikkaGridRoute(field,start,{x:field.exit.x,z:field.exit.z}),null);
+});
