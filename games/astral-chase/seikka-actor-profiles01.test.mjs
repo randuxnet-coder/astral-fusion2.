@@ -42,8 +42,8 @@ test("actor field creates connected water bodies, flight corridors and unverifie
  assert.ok(field.waterBodies[0].shoreCells.length>0);
  assert.ok(field.airspace.cells.length>0);
  assert.ok(field.flightBlockers.length>0);
- assert.equal(canSeikkaActorOccupyAirspace(field,{x:1,y:1,z:0},{radius:.1}),false);
- assert.equal(canSeikkaActorOccupyAirspace(field,{x:1,y:2,z:0},{radius:.1}),true);
+ assert.equal(canSeikkaActorOccupyAirspace(field,{x:1,y:1,z:.5},{radius:.1}),false);
+ assert.equal(canSeikkaActorOccupyAirspace(field,{x:1,y:2,z:.5},{radius:.1}),true);
  assert.ok(field.flightCorridors.length>0);
  assert.equal(field.landingCandidates.length,2);
  assert.ok(field.landingCandidates.every(point=>point.status==="unverified"));
