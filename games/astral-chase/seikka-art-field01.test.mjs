@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createSeikkaGridField,findSeikkaGridRoute,seikkaGridCellToWorld,seikkaPixelToWorld,seikkaWorldToPixel} from "./seikka-art-field01.mjs";
+import {createSeikkaTerrainNavigation} from "./seikka-terrain-navigation01.mjs";
 
 const flat=()=>0;
 for(const scene of ["heaven","hell"]){
@@ -19,6 +20,8 @@ for(const scene of ["heaven","hell"]){
   assert.ok(field.wallMesh.vertices.length>0&&field.wallMesh.indices.length>0);
   assert.ok(field.blockers.length>100);
   assert.equal(field.containsWalkable(...Object.values(seikkaPixelToWorld([30,30]))),false);
+  const navigation=createSeikkaTerrainNavigation({terrainHeight:flat,bounds:field.bounds,cellSize:field.cellSize,maxSlope:1.05,blockers:field.blockers,surfaceWalkable:field.containsWalkable});
+  for(let i=1;i<route.path.length;i++)assert.equal(navigation.canMove(route.path[i-1],route.path[i]),true,scene+" route segment "+i+" must be collision-safe");
  });
 }
 test("map-pixel and XYZ conversion round-trips the traced source coordinates",()=>{
