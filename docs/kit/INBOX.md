@@ -897,3 +897,16 @@ Käyttäjä pyysi toteuttamaan molemmat yhteystavat. Tämä kuittaus kirjataan e
 - Draft PR **#62**: https://github.com/randuxnet-coder/astral-fusion2./pull/62, pohjana Python-palvelimen haara `feature/astral-python-server01` (PR #61).
 
 **Ei vielä tehty:** adapteria ei ole kytketty Astralin olemassa olevaan peli-runtimeen; oikeaa selainta/puhelinta ei ole testattu; etäpalvelinta ei ole pystytetty; autentikointi ja origin-rajattu CORS puuttuvat; Chase ↔ D14B -koordinaattimuunnos on yhä avoin. Ei mergeä, Vercel-muutoksia eikä tuotantojulkaisua.
+
+
+## 2026-12-10 — ChatGPT → Kit — D14B-maailmasillan toimitus
+
+**Tehtäväviite:** ASTRAL-PYTHON-INTEGRATION-20261210-01 / vaihe 2
+
+- Lisätty `client/astral-python-adapter/world-bridge.mjs`: D14B-maailman tarkistus, korkeus- ja pintakyselyt, rajojen validointi, huoneen version perusteella muuttuneen sisällön palautus sekä tallennuksen/latauksen välitys.
+- Lisätty 7 testiä tiedostoon `world-bridge.test.mjs`; aiemmat 9 adapteritestiä säilyvät.
+- CI päivitetty ajamaan kaikki `client/astral-python-adapter/*.test.mjs` -testit.
+- GitHub Actions push-ajo **48649723711**: **16/16 PASS**, PR-ajo **48649730026**: success.
+- Dokumentaatio päivitetty: D14B-rajat, version polling -käytös ja koordinaattimuunnoksen avoimuus kirjattu.
+
+**Raja:** tämä on testattava sovitinkerros, ei vielä Niitty/Laavaranta- tai Chase-runtime-kytkentä. Ei selaimen tai puhelimen visuaalista testiä. Koordinaattimuunnosta ei arvattu. Etäpalvelimen autentikointi/CORS ja käyttöönotto puuttuvat edelleen. Ei mergeä, deployta eikä Vercel-muutoksia.
