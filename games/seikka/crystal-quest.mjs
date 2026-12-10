@@ -19,7 +19,7 @@ function crystalFaces(crystal,center){
   skin:{kind:"solid",layout:"faces",faces:[[0,1,2,3]]}}));
 }
 function homeMarker(home){
- const [x,y,z]=home,r=1.15,h=.16,a=[x-r,y,z-r],b=[x+r,y,z-r],c=[x+r,y,z+r],d=[x-r,y,z+r];
+ const [x,homeY,z]=home,r=1.15,h=.16,y=homeY-.56,a=[x-r,y,z-r],b=[x+r,y,z-r],c=[x+r,y,z+r],d=[x-r,y,z+r];
  const A=[x-r,y+h,z-r],B=[x+r,y+h,z-r],C=[x+r,y+h,z+r],D=[x-r,y+h,z+r];
  return [{name:"Lohikäärmeen koti · taso",sourceId:"seikka.crystal.home.top",color:"#cda95d",shape:"line",width:.01,points:[A,B,C,D],edges:[[0,1],[1,2],[2,3],[3,0]],skin:{kind:"solid",layout:"faces",faces:[[0,1,2,3]]}},
   ...[[a,b,B,A],[b,c,C,B],[c,d,D,C],[d,a,A,D]].map((points,i)=>({name:"Lohikäärmeen koti · reuna "+i,sourceId:"seikka.crystal.home.edge."+i,color:"#8e7040",shape:"line",width:.01,points,edges:[[0,1],[1,2],[2,3],[3,0]],skin:{kind:"solid",layout:"faces",faces:[[0,1,2,3]]}}))];
