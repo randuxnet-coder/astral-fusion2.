@@ -54,7 +54,7 @@ const configs={
    {center:[320,170],radius:82,halfWidth:18,openings:[-Math.PI/2,0,Math.PI/2,Math.PI,-2.46,-.6]},
    {center:[100,350],radius:50,halfWidth:15,openings:[-Math.PI/2,Math.PI/2,0]},
    {center:[570,280],radius:50,halfWidth:14,openings:[-Math.PI/2,Math.PI,Math.PI/2,2.75]},
-   {center:[380,345],radius:42,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2]}
+   {center:[380,345],radius:42,halfWidth:13,openings:[-Math.PI/2,Math.PI,0,Math.PI/2,-2.13,-.64]}
   ],
   plazas:[{center:[320,170],radius:54},{center:[100,350],radius:18},{center:[570,280],radius:20},{center:[380,345],radius:18}]
  }
