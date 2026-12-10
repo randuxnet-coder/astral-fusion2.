@@ -80,7 +80,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   for(const name of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(name,up);
   controls.append(button);
  }
- const stopButton=documentRef.createElement("button");stopButton.type="button";stopButton.textContent=tr("Palaa lähtöpaikkaan","Return to start");
+ const stopButton=documentRef.createElement("button");stopButton.type="button";stopButton.textContent=tr("Keskeytä tehtävä","Stop quest");
  stopButton.style.cssText="min-height:34px;padding:4px 10px;border:1px solid #9a8b76;border-radius:8px;background:#26313a;color:#fff;font:12px system-ui";
  panel.append(stopButton);host.append(panel);
  const input=()=>({throttle:Math.max(held.throttle,keys.has("w")||keys.has("arrowup")&&keys.has("shift")?1:0),
@@ -111,7 +111,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   panel.remove();
  }
- stopButton.addEventListener("click",()=>stop(false));
+ stopButton.addEventListener("click",()=>stop(true));
  windowRef.addEventListener?.("pagehide",()=>stop(true),{once:true});
  raf=windowRef.requestAnimationFrame(tick);
  const runtime=Object.freeze({ok:true,actorId:actor.id,controls:["Kaasu","Vasen","Nouse","Laskeudu","Oikea"],
