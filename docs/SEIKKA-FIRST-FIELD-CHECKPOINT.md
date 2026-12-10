@@ -430,3 +430,12 @@ Apuikkuna jakaa editorin valitun ruudun kontekstin: se näyttää ruudun luokan 
 Editorin rakentama kenttä käy läpi Seikan XYZ-reitti-, seinägeometria-, törmäyseste- ja vesi-/laava-alueiden muodostuksen. Se laukaisee myös paikallisen kenttäluonnostapahtuman ja tarjoaa JSON-viennin. **Tämä ei vielä kytke kenttää pelin aktiiviseksi pelimaailmaksi**, eikä JSON-vienti sisällä renderöitäviä mesh-puskureita. Pelin runtime-käyttöönotto, kentän pelitesti, laajemmat apuikkunan korjausehdotukset, oikeat valokuvatestit, selain/WebGL sekä fyysinen Android-testi ovat avoinna.
 
 Käyttöliittymämoduuli on lisätty Astral Chase -rakennuksen kopioitaviin runtime-tiedostoihin. CI-ajo 48530167664 pysähtyi ennen julkaisuvaihetta, koska lähde-HTML:n eheystarkiste oli vanhentunut. `board-source/asset-manifest.json` päivitettiin vastaamaan uutta HTML:ää. Uusi CI-ajo 48530366341 on käynnissä; sen tulosta ei ole vielä vahvistettu. Ei tuotantojulkaisua, main-yhdistämistä, etusivumuutoksia eikä deployta.
+
+
+## Seikan valokuvakentän runtime-kytkentä — 10.12.2026
+
+Tarkistetun kenttäluonnoksen käynnistäminen on erotettu kentän rakentamisesta: editori ei siirry pelimaailmaan automaattisesti, vaan käyttäjä painaa erillistä **Käynnistä kenttätesti** -painiketta. Pelin game.js vastaanottaa testitapahtuman ja muuntaa seinä- ja lattiageometrian pelin mesh-muotoon, ottaa käyttöön vesi- ja laava-alueiden ympäristömeshit, kentän korkeuskartan, käveltävyyden sekä kentän omat liikkumisrajat. Pelaaja sijoitetaan määriteltyyn aloituspisteeseen; olemassa oleva uloskäyntitavoite toimii myös valokuvakentässä.
+
+Korkeuskartan runtime-näytteistys käyttää erillistä seikkaRuntimeHeight-funktiota, jotta alkuperäisen Pupupeli-terrainHeight-sopimuksen regressiotesti säilyy. Vesi- ja laava-alueet välitetään navigoinnin estäviksi alueiksi ja seinäruudut törmäysesteiksi.
+
+**Hyväksyntätila:** lähdekytkentä on toteutettu kehityshaaraan. CI-ajot 48531250792 ja 48531275310 ovat käynnissä; aiempi ajo 48530885881 paljasti testin odottavan alkuperäistä terrainHeight-lähdekoodirajapintaa. Rajapinta palautettiin alkuperäiseen muotoon ja kentän korkeuskartta erotettiin runtime-näytteistykseen. Selain/WebGL-pelitesti ja fyysinen Android-testi ovat edelleen avoinna. Ei tuotantojulkaisua, main-yhdistämistä eikä deployta.
