@@ -144,6 +144,17 @@ test("map: guarded dragon-map hook in boot, module in the build check list", () 
   mustContain("qa02-seikka-preview.mjs", qa02(), "moduleScriptsSyntaxChecked: 7,");
 });
 
+// ---- Unit D (v5): cancel really stops the flight, route hides, follow tracks
+test("map (v5): cancel reaches the runtime, route toggle hides the marker, follow zooms", () => {
+  const rt = runtime();
+  mustContain("flight-runtime.mjs", rt, "if(point==null){waypointNav.clear();return true;}");
+  const src = dragonMap();
+  mustContain("dragon-map01.mjs", src, "if (destination && dragon && showRoute) {");
+  mustContain("dragon-map01.mjs", src, "if (mapView.follow && mapView.zoom < 2) mapView.zoom = 2;");
+  mustContain("dragon-map01.mjs", src, "cancelButton.disabled = !destination && !runtimeHasWaypoint;");
+  mustContain("dragon-map01.mjs", src, "runtimeHasWaypoint = wp !== null && wp !== undefined;");
+});
+
 test("map (v2): interactive — long-press navigation, real tools, zoom/follow", () => {
   const src = dragonMap();
   mustContain("dragon-map01.mjs", src, "SEIKKA_MAP_BOUNDS", 5);

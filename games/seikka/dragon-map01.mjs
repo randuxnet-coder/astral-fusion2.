@@ -118,7 +118,10 @@ export function drawSeikkaMap(ctx, { width, height, terrainSample, route, dragon
       ctx.fill();
     }
   }
-  if (destination && dragon) {
+  // The active navigation path + marker are only drawn while the route
+  // display is on: hiding the route must really hide them (v4: the toggle
+  // changed state but the dashed path and diamond stayed visible).
+  if (destination && dragon && showRoute) {
     // Active navigation path: dragon -> planned legs -> destination.
     const start = worldToMap(dragon.x, dragon.z, width, height, bounds);
     const dp = worldToMap(destination.x, destination.z, width, height, bounds);
@@ -246,6 +249,7 @@ export function createSeikkaDragonMap({
   // --- map view + tool state (v2) -------------------------------------------
   let destination = null; // {x, z} world coords, or null when no journey
   let routePath = []; // planned legs from the flight runtime, without the target
+  let runtimeHasWaypoint = false; // the runtime still flies a journey (updated each tick)
   let showCrystals = prefs.showCrystals !== false;
   let showRoute = prefs.showRoute !== false;
   let mapView = {
@@ -294,8 +298,10 @@ export function createSeikkaDragonMap({
     setPressed(crystalsButton, showCrystals);
     setPressed(routeButton, showRoute);
     setPressed(followButton, mapView.follow);
-    cancelButton.disabled = !destination;
-    cancelButton.style.opacity = destination ? "1" : ".45";
+    // The cancel button is live whenever a journey exists — either the
+    // map holds a destination or the runtime is still flying one.
+    cancelButton.disabled = !destination && !runtimeHasWaypoint;
+    cancelButton.style.opacity = (destination || runtimeHasWaypoint) ? "1" : ".45";
   }
   zoomInButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom * 1.5, 1, 4); saveViewPrefs(); update(); });
   zoomOutButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom / 1.5, 1, 4); saveViewPrefs(); update(); });
@@ -307,7 +313,14 @@ export function createSeikkaDragonMap({
   });
   crystalsButton.addEventListener("click", () => { showCrystals = !showCrystals; saveViewPrefs(); updateToolStates(); update(); });
   routeButton.addEventListener("click", () => { showRoute = !showRoute; saveViewPrefs(); updateToolStates(); update(); });
-  followButton.addEventListener("click", () => { mapView.follow = !mapView.follow; saveViewPrefs(); updateToolStates(); update(); });
+  followButton.addEventListener("click", () => {
+    mapView.follow = !mapView.follow;
+    // At zoom 1 the whole field is visible, so centring on the dragon is
+    // a no-op and follow looks broken (v4 test). Following therefore
+    // zooms in enough for the window to really track the dragon.
+    if (mapView.follow && mapView.zoom < 2) mapView.zoom = 2;
+    saveViewPrefs(); updateToolStates(); update();
+  });
   cancelButton.addEventListener("click", () => cancelDestination());
 
   function applyVisibility() {
@@ -423,13 +436,17 @@ export function createSeikkaDragonMap({
   canvas.addEventListener("contextmenu", event => event.preventDefault?.());
 
   function cancelDestination() {
-    if (!destination) return false;
+    // Cancel always reaches the runtime: the marker can already be gone
+    // (arrival / stale-marker checks) while the runtime is still flying,
+    // and then the button must still stop the journey. In v4 this early
+    // return left the navigator flying (throttle stuck at 100%).
+    const had = !!destination || runtimeHasWaypoint;
     destination = null;
     routePath = [];
     try { setWaypoint?.(null); } catch { /* runtime already gone */ }
     updateToolStates();
     update();
-    return true;
+    return had;
   }
 
   function snapshot() {
@@ -465,6 +482,12 @@ export function createSeikkaDragonMap({
     if (mapView.follow && snap.dragon) {
       mapView.center = { x: snap.dragon.x, z: snap.dragon.z };
     }
+    // One read of the live journey state per tick: the cancel button and
+    // the marker logic both use it, so a journey the runtime still flies
+    // is never mistaken for "nothing to cancel".
+    let wp = undefined;
+    try { wp = getWaypoint?.(); } catch { wp = undefined; }
+    runtimeHasWaypoint = wp !== null && wp !== undefined;
     if (destination) {
       if (snap.dragon && Math.hypot(destination.x - snap.dragon.x, destination.z - snap.dragon.z) < SEIKKA_MAP_ARRIVAL_RADIUS) {
         // Arrived: the marker goes away (the runtime clears its waypoint too).
@@ -474,8 +497,6 @@ export function createSeikkaDragonMap({
       } else {
         // The flight runtime may have dropped the waypoint (manual input
         // took over mid-journey): a stale marker must not stay on the map.
-        let wp = undefined;
-        try { wp = getWaypoint?.(); } catch { wp = undefined; }
         if (typeof getWaypoint === "function" && wp === null) {
           destination = null;
           routePath = [];

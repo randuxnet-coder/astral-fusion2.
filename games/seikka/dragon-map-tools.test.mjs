@@ -277,6 +277,70 @@ test("cancel tool clears the destination and tells the runtime", async () => {
   } finally { t.map.destroy(); }
 });
 
+test("cancel clears the runtime even when the map holds no destination", () => {
+  const t = setup();
+  try {
+    // The runtime is flying a journey the map does not know about (the
+    // marker was already cleared): the button must still stop it. In v4
+    // this was a no-op and the dragon kept flying.
+    t.wp.current = { target: { x: 0, z: -4 }, legs: [{ x: 0, z: -4 }], index: 0, done: false, viaGraph: false };
+    t.map.update();
+    assert.equal(t.tool("cancel").disabled, false, "cancel must be live while the runtime flies");
+    t.tool("cancel").fire("click");
+    assert.equal(t.wp.current, null, "cancel must clear the runtime waypoint");
+    assert.deepEqual(t.waypointCalls[t.waypointCalls.length - 1], null, "cancel must call setWaypoint(null)");
+    assert.equal(t.tool("cancel").disabled, true, "cancel goes quiet once nothing flies");
+  } finally { t.map.destroy(); }
+});
+
+test("route toggle hides the active navigation route and marker", async () => {
+  const t = setup();
+  try {
+    t.canvas.fire("pointerdown", { pointerId: 1, clientX: 110, clientY: 100 });
+    await sleep(60);
+    assert.ok(t.state().destination, "destination must be set first");
+    // Marker ring (radius 11) is drawn while the route is shown.
+    assert.ok(t.ctx.calls.arcs.some(a => a[2] === 11), "destination marker must be drawn");
+    t.ctx.calls.arcs.length = 0;
+    t.ctx.calls.moves.length = 0;
+    t.ctx.calls.lines.length = 0;
+    t.tool("route").fire("click");
+    assert.equal(t.state().showRoute, false);
+    // Only the dragon dot (r5) and heading line may remain: no marker
+    // ring, no dashed route, no route graph.
+    assert.ok(!t.ctx.calls.arcs.some(a => a[2] === 11), "marker must be hidden with the route");
+    assert.equal(t.ctx.calls.moves.length, 1, "only the dragon heading line may remain");
+    assert.equal(t.ctx.calls.lines.length, 1);
+    // Toggling back on brings the route and marker back.
+    t.ctx.calls.arcs.length = 0;
+    t.tool("route").fire("click");
+    assert.equal(t.state().showRoute, true);
+    assert.ok(t.ctx.calls.arcs.some(a => a[2] === 11), "marker must return with the route");
+  } finally { t.map.destroy(); }
+});
+
+test("follow zooms in so the window really tracks the dragon", () => {
+  const t = setup({ dragon: { position: [2, 1.5, -6], yaw: 0 } });
+  try {
+    // At zoom 1 the whole field is visible: centring on the dragon is a
+    // no-op, which is why follow looked broken in the v4 production test.
+    const whole = viewBounds({ zoom: 1, center: { x: 10, z: -16 } });
+    assert.equal((whole.minX + whole.maxX) / 2, 0, "at zoom 1 the window cannot centre on the dragon");
+    t.tool("follow").fire("click");
+    assert.equal(t.state().view.follow, true);
+    assert.ok(t.state().view.zoom >= 2, "enabling follow must zoom in enough to track");
+    t.dragonState.position = [10, 2, -16];
+    t.map.update();
+    assert.deepEqual(t.state().view.center, { x: 10, z: -16 });
+    const window = viewBounds(t.state().view);
+    assert.ok(Math.abs((window.minX + window.maxX) / 2 - 10) < 1e-9, "the window must be centred on the dragon");
+    assert.ok(Math.abs((window.minZ + window.maxZ) / 2 - (-16)) < 1e-9);
+    const prefs = JSON.parse(t.storage._map.get("astral.seikka.map.v1"));
+    assert.equal(prefs.follow, true);
+    assert.ok(prefs.zoom >= 2, "follow zoom must be saved in prefs");
+  } finally { t.map.destroy(); }
+});
+
 test("arrival clears the destination marker", async () => {
   const t = setup();
   try {

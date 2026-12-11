@@ -202,8 +202,13 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   status:()=>({ok:running,...pilot.status()}),stop,
   // 2D map waypoint: set from a long-press on the map. Returns false for
   // an invalid point; the dragon then flies the planned route itself.
+  // A null point CANCELS the journey: the map calls this with null for
+  // its cancel button and on arrival, so the runtime must honour it
+  // instead of silently ignoring it — in v4 the cancel removed the map
+  // marker but the navigator kept flying the dragon (throttle 100%).
   setWaypoint(point){
-   if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+   if(point==null){waypointNav.clear();return true;}
+   if(!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
    const st=pilot.status().state;
    return !!waypointNav.setTarget({x:st.position[0],z:st.position[2]},{x:point.x,z:point.z});
   },

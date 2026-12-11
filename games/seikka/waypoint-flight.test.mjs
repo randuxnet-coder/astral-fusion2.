@@ -117,7 +117,8 @@ function setup() {
   const stick = byId("seikka-flight-stick");
   const actions = byId("seikka-flight-actions");
   const climb = actions.children[0];
-  assert.ok(stick && climb, "flight HUD controls must be created");
+  const descend = actions.children[1];
+  assert.ok(stick && climb && descend, "flight HUD controls must be created");
   stick.rect = { left: 100, top: 500, width: 104, height: 104 };
   const centre = { x: 152, y: 552 };
   function step(ms = 1000 / 60) {
@@ -131,8 +132,13 @@ function setup() {
   function state() {
     return runtime.status().state;
   }
+  function throttlePct() {
+    const hud = created.find(e => e.id === "seikka-flight-hud");
+    const m = /Kaasu (\d+)%/.exec(hud?.children?.[1]?.textContent || "");
+    return m ? Number(m[1]) : null;
+  }
   return {
-    runtime, documentRef, windowRef, stick, climb, centre, step, run, state,
+    runtime, documentRef, windowRef, stick, climb, descend, centre, step, run, state, throttlePct,
     stop() { runtime.stop(false); }
   };
 }
@@ -205,12 +211,80 @@ test("a new waypoint replaces the old one, clearWaypoint stops the journey", () 
   } finally { t.stop(); }
 });
 
-test("invalid waypoints are refused", () => {
+test("invalid waypoints are refused, null cancels", () => {
   const t = setup();
   try {
-    assert.equal(t.runtime.setWaypoint(null), false);
+    // A null point cancels the journey (the map calls setWaypoint(null)
+    // for its cancel button and arrival); with no journey it is a no-op.
+    assert.equal(t.runtime.setWaypoint(null), true);
+    assert.equal(t.runtime.waypoint(), null);
     assert.equal(t.runtime.setWaypoint({ x: NaN, z: 0 }), false);
     assert.equal(t.runtime.setWaypoint({ x: 0 }), false);
+    assert.equal(t.runtime.setWaypoint({ z: 0 }), false);
     assert.equal(t.runtime.waypoint(), null);
+    // An invalid non-null point must NOT cancel an active journey.
+    assert.equal(t.runtime.setWaypoint({ x: 0, z: -20 }), true);
+    assert.equal(t.runtime.setWaypoint({ x: NaN, z: 0 }), false);
+    assert.ok(t.runtime.waypoint() !== null, "an invalid point must not drop the waypoint");
+  } finally { t.stop(); }
+});
+
+test("setWaypoint(null) cancels an active waypoint mid-flight and cuts the throttle", () => {
+  const t = setup();
+  try {
+    assert.equal(t.runtime.setWaypoint({ x: 0, z: -20 }), true);
+    t.run(1.5);
+    assert.ok(t.runtime.waypoint() !== null, "waypoint must be active mid-flight");
+    assert.ok(t.throttlePct() > 0, `throttle must be on mid-flight, got ${t.throttlePct()}%`);
+    assert.equal(t.runtime.setWaypoint(null), true, "null must cancel the journey");
+    assert.equal(t.runtime.waypoint(), null);
+    t.step();
+    assert.equal(t.throttlePct(), 0, "throttle must drop to 0% right after the cancel");
+    // The dragon glides down and lands on its own after the cancel.
+    t.run(6);
+    const s = t.state();
+    assert.equal(s.airborne, false, "the dragon must land after the cancel");
+    assert.ok(s.speed < 1, `speed must decay after the cancel, got ${s.speed}`);
+  } finally { t.stop(); }
+});
+
+test("Laskeudu works immediately after a cancel", () => {
+  const t = setup();
+  try {
+    assert.equal(t.runtime.setWaypoint({ x: 0, z: -20 }), true);
+    t.run(1.5);
+    const altBefore = t.state().position[1] - t.state().groundY;
+    assert.ok(altBefore > 1, `the dragon must be airborne mid-flight, alt ${altBefore}`);
+    assert.equal(t.runtime.clearWaypoint(), true);
+    assert.equal(t.runtime.waypoint(), null);
+    t.descend.fire("pointerdown", { pointerId: 9, clientX: 0, clientY: 0 });
+    t.run(2);
+    t.descend.fire("pointerup", { pointerId: 9, clientX: 0, clientY: 0 });
+    const s = t.state();
+    assert.equal(s.airborne, false, "Laskeudu must bring the dragon down right after the cancel");
+    assert.ok(s.position[1] - s.groundY < 0.01, `must be on the ground, alt ${s.position[1] - s.groundY}`);
+  } finally { t.stop(); }
+});
+
+test("ArrowDown works immediately after a cancel", () => {
+  const t = setup();
+  try {
+    assert.equal(t.runtime.setWaypoint({ x: 0, z: -20 }), true);
+    t.run(1.5);
+    const altBefore = t.state().position[1] - t.state().groundY;
+    assert.equal(t.runtime.clearWaypoint(), true);
+    assert.equal(t.runtime.waypoint(), null);
+    t.documentRef.fire("keydown", { key: "ArrowDown" });
+    t.run(2);
+    assert.equal(t.runtime.waypoint(), null);
+    const afterHold = t.state();
+    // The 2 s hold spends the climb's upward momentum and brings the
+    // dragon down: it is on the ground by the end of the hold.
+    assert.ok(afterHold.position[1] - afterHold.groundY < altBefore,
+      `ArrowDown must descend, alt ${altBefore} -> ${afterHold.position[1] - afterHold.groundY}`);
+    assert.equal(afterHold.airborne, false, "ArrowDown must bring the dragon down within the hold");
+    t.documentRef.fire("keyup", { key: "ArrowDown" });
+    t.run(1);
+    assert.equal(t.state().airborne, false, "the dragon stays down after the cancel");
   } finally { t.stop(); }
 });

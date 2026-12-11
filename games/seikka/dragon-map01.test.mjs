@@ -95,6 +95,25 @@ test("drawSeikkaMap draws the dragon, the crystals and home at the right places"
   assert.ok(ctx.calls.rects.some(r => r[2] === 10 && r[3] === 10));
 });
 
+test("drawSeikkaMap hides the active route and marker when showRoute is false", () => {
+  const route = seikkaMapRoute();
+  const dragon = { x: 2, z: -6, yaw: 0 };
+  const base = {
+    width: W, height: H, terrainSample: (x, z) => 0,
+    route, dragon, crystals: [], home: [0, 0, 4],
+    destination: { x: 0, z: -4 }, routePath: [{ x: 1, z: -5 }]
+  };
+  const shown = recordingCtx();
+  assert.equal(drawSeikkaMap(shown, { ...base, showRoute: true }), true);
+  assert.ok(shown.calls.arcs.some(a => a[2] === 11), "marker must be drawn while the route is shown");
+  assert.ok(shown.calls.moves.length > 1, "route polyline must be drawn while shown");
+  const hidden = recordingCtx();
+  assert.equal(drawSeikkaMap(hidden, { ...base, showRoute: false }), true);
+  assert.ok(!hidden.calls.arcs.some(a => a[2] === 11), "marker must be hidden with the route");
+  assert.equal(hidden.calls.moves.length, 1, "only the dragon heading line may remain");
+  assert.equal(hidden.calls.lines.length, 1);
+});
+
 // --- lightweight DOM stubs ----------------------------------------------------
 function stubElement(tag, ctx) {
   const handlers = new Map();
