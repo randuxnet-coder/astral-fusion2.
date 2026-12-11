@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRAGON-STRESS01 — selaimen suorituskykymittaus</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1em auto; max-width: 720px; padding: 0 1em; }
+  button { min-height: 44px; padding: 8px 16px; font: inherit; margin: 4px 4px 4px 0; }
+  pre { background: #f4f4f4; padding: 12px; overflow: auto; white-space: pre-wrap; }
+  .warn { background: #fff3cd; padding: 10px; border: 1px solid #d8b400; }
+</style>
+</head>
+<body>
+<h1>DRAGON-STRESS01 — selaimen suorituskykymittaus</h1>
+<p class="warn">Tämä sivu MITTAA, ei muuta tuotantoa. 3MF-parse vaatii, että
+sivu ladataan samasta juuresta kuin Astralin taulu (jotta
+<code>window.Astral3MFD12</code> on olemassa), tai että taulu on auki
+samassa selaimessa. Jos <code>Astral3MFD12</code> puuttuu, parse-kohdat
+kirjataan NOT TESTED.</p>
+<p>Laitetiedot, FPS (5 s tyhjäkäynti), muisti ja 3MF-fixturejen parse-ajat:</p>
+<p>
+  <button id="run">Mittaa (5 s FPS + parse)</button>
+  <button id="copy">Kopioi tulokset</button>
+</p>
+<pre id="out">Paina "Mittaa". Tulokset ilmestyvät tähän ja konsoliin.</pre>
+<script type="module">
+  import Perf from './perf-harness.mjs';
+  const out = document.getElementById('out');
+  const fixtures = [
+    'fixtures/tri-1000.3mf', 'fixtures/tri-10000.3mf', 'fixtures/tri-40000.3mf',
+    'fixtures/tri-45000.3mf', 'fixtures/tri-45001.3mf',
+  ];
+  let last = null;
+  document.getElementById('run').onclick = async () => {
+    out.textContent = 'Mitataan… (FPS 5 s, älä koske sivuun.)';
+    last = await Perf.runAll(fixtures);
+    out.textContent = JSON.stringify(last, null, 2);
+  };
+  document.getElementById('copy').onclick = async () => {
+    if (!last) return;
+    await navigator.clipboard.writeText(JSON.stringify(last, null, 2));
+    out.textContent += '\n[kopioitu leikepöydälle]';
+  };
+</script>
+</body>
+</html>
