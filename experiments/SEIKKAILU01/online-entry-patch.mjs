@@ -26,8 +26,16 @@ test('unknown.example','?seikkailu01=1',false);
 fs.writeFileSync(p,html);
 for(const f of ['dist/index.html','dist/aloita/index.html']){
  let h=fs.readFileSync(f,'utf8');const card='<a class="scene-card" id="astral-adventure-guide" href="/liitutaulu/?view=3d&amp;seikkailu01=1"><span class="scene-icon" aria-hidden="true">✦</span><div><h3>Astral · kahden minuutin seikkailu</h3><p class="desc">Tutustu liitutaulun aitoon XYZ-animaatioon. Vapaa kamera, taikuri, avustaja, pupu, lohikäärme, hai ja UFO. Avaa erillinen kokeilutila.</p><span class="linklabel">Avaa interaktiivinen opas</span></div></a>';
- const seikkaCard='<a class="scene-card" id="astral-seikka-game" href="/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1"><span class="scene-icon" aria-hidden="true">🐉</span><div><h3>Seikka – Lohikäärmeen kristalliseikkailu</h3><p class="desc">Lennä lohikäärmeellä Taivaan kentällä ja kerää kolme kristallia.</p><span class="linklabel">Pelaa Seikkaa</span></div></a>';
- h=once(h,'<div class="scene-list">','<div class="scene-list">'+seikkaCard+card);assert.ok(h.includes('/liitutaulu/?terrain02=1&amp;view=3d'));assert.ok(h.includes('/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1'));fs.writeFileSync(f,h);
+ // SEIKKA-HOME07: Seikka is the homepage's primary entry, not one
+ // scene card among others. The featured card goes before the project
+ // status and the main choices, full-width and larger; the adventure
+ // guide card stays in the scene list because it is a different entry
+ // (the guided two-minute circus adventure without the game menus).
+ const seikkaCard='<a class="scene-card seikka-featured" id="astral-seikka-game" href="/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1" style="display:flex;align-items:center;gap:18px;min-height:168px;padding:24px;margin:0 0 18px;border:2px solid #d5bd85;border-radius:18px;background:linear-gradient(140deg,#173a50,#0a2035 88%);box-shadow:0 14px 28px #0005"><span class="scene-icon" aria-hidden="true" style="font-size:3.2rem;line-height:1">🐉</span><div><p class="eyebrow" style="margin:0 0 4px">Astralin peli</p><h2 style="font-size:clamp(1.45rem,5vw,2.1rem);margin:0 0 6px">Seikka – Lohikäärmeen kristalliseikkailu</h2><p class="desc" style="font-size:1rem;margin:0 0 12px">Lennä lohikäärmeellä Taivaan kentällä, ohjaa kartalla pitkällä painalluksella ja kerää kolme kristallia.</p><span class="linklabel" style="display:inline-block;min-height:44px;padding:11px 18px;border:1px solid #77bfce;border-radius:11px;background:#164e63;color:#fff;font-weight:800">▶ Pelaa Seikkaa</span></div></a>';
+ h=once(h,'<section aria-label="Projektien kehitystilanne"',seikkaCard+'<section aria-label="Projektien kehitystilanne"');
+ h=once(h,'<div class="scene-list">','<div class="scene-list">'+card);
+ assert.ok(h.indexOf('id="astral-seikka-game"')<h.indexOf('<nav class="choices"'),'Seikka featured card must precede the main choices');
+ assert.ok(h.indexOf('id="astral-seikka-game"')<h.indexOf('id="astral-adventure-guide"'),'Seikka featured card must precede the adventure guide');assert.ok(h.includes('/liitutaulu/?terrain02=1&amp;view=3d'));assert.ok(h.includes('/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1'));fs.writeFileSync(f,h);
 }
 for(const [file,en] of [['index.html',false],['en.html',true]]){
  const p='dist/observatorio/'+file;let h=fs.readFileSync(p,'utf8');

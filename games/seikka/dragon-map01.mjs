@@ -210,7 +210,7 @@ export function createSeikkaDragonMap({
   const panel = documentRef.createElement("section");
   panel.className = "seikka-dragon-map";
   panel.setAttribute("aria-label", "Seikka-kartta");
-  panel.style.cssText = "position:absolute;left:12px;top:84px;z-index:100;width:220px;max-width:min(220px,62vw);background:#0c1c2cee;border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
+  panel.style.cssText = "position:absolute;left:8px;top:76px;z-index:100;width:196px;max-width:min(196px,52vw);background:#0c1c2cee;border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
   if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
   if (Number.isFinite(prefs.top)) panel.style.top = prefs.top + "px";
 
@@ -247,7 +247,7 @@ export function createSeikkaDragonMap({
   reopen.type = "button";
   reopen.textContent = "🗺 Kartta";
   reopen.setAttribute("aria-label", "Avaa Seikka-kartta");
-  reopen.style.cssText = "position:absolute;left:12px;top:84px;z-index:100;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cee;color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
+  reopen.style.cssText = "position:absolute;left:8px;top:76px;z-index:100;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cee;color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
   reopen.style.display = "none";
 
   let open = prefs.open !== false && initiallyOpen !== false;
@@ -335,6 +335,7 @@ export function createSeikkaDragonMap({
 
   function applyVisibility() {
     panel.style.display = open ? "" : "none";
+    if (open) clampPanelIntoHost();
     reopen.style.display = open ? "none" : "";
     body.style.display = minimized ? "none" : "";
     minButton.textContent = minimized ? "+" : "–";
@@ -358,11 +359,38 @@ export function createSeikkaDragonMap({
   closeButton.addEventListener("click", () => setOpen(false));
   reopen.addEventListener("click", () => setOpen(true));
 
+  // SEIKKA-MAP-FIT07: the portrait default (left 8, top 76, width
+  // min(196px,52vw)) ends above the camera control box, so the map
+  // canvas bottom and the follow centre stay visible. Dragging and
+  // window resizes clamp the panel inside the host instead of letting
+  // it slide under the bottom menu / thumb controls.
+  function clampPanelIntoHost() {
+    const hostRect = host.getBoundingClientRect?.();
+    const hostWidth = hostRect?.width || view.innerWidth || 1024;
+    const hostHeight = hostRect?.height || view.innerHeight || 768;
+    const rect = panel.getBoundingClientRect?.();
+    const panelWidth = rect?.width || panel.offsetWidth || 196;
+    const panelHeight = rect?.height || panel.offsetHeight || 286;
+    const left = clamp(parseInt(panel.style.left, 10) || 8, 4, Math.max(4, hostWidth - panelWidth - 4));
+    const top = clamp(parseInt(panel.style.top, 10) || 76, 4, Math.max(4, hostHeight - panelHeight - 4));
+    panel.style.left = Math.round(left) + "px";
+    panel.style.top = Math.round(top) + "px";
+    return { left: Math.round(left), top: Math.round(top) };
+  }
+  const onMapResize = () => {
+    const pos = clampPanelIntoHost();
+    prefs.left = pos.left;
+    prefs.top = pos.top;
+    writePrefs(storage, prefs);
+  };
+  view.addEventListener?.("resize", onMapResize);
+
   let drag = null;
   const onDragMove = event => {
     if (!drag) return;
     panel.style.left = Math.round(drag.left + (event.clientX - drag.x)) + "px";
     panel.style.top = Math.round(drag.top + (event.clientY - drag.y)) + "px";
+    clampPanelIntoHost();
   };
   const onDragEnd = () => {
     if (!drag) return;
@@ -379,8 +407,8 @@ export function createSeikkaDragonMap({
     event.preventDefault?.();
     drag = {
       x: event.clientX, y: event.clientY,
-      left: parseInt(panel.style.left, 10) || 12,
-      top: parseInt(panel.style.top, 10) || 84
+      left: parseInt(panel.style.left, 10) || 8,
+      top: parseInt(panel.style.top, 10) || 76
     };
     view.addEventListener?.("pointermove", onDragMove);
     view.addEventListener?.("pointerup", onDragEnd);
@@ -535,6 +563,7 @@ export function createSeikkaDragonMap({
     if (destroyed) return;
     destroyed = true;
     clearInterval(timer);
+    view.removeEventListener?.("resize", onMapResize);
     clearPress();
     onDragEnd();
     panel.remove?.();

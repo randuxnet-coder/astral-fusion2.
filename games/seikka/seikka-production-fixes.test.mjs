@@ -100,7 +100,7 @@ test("loading: dock-height ResizeObserver only writes on real change", () => {
 
 test("loading: homepage gets a direct Seikka card", () => {
   const src = entryPatch();
-  mustContain("online-entry-patch.mjs", src, 'id="astral-seikka-game"');
+  mustContain("online-entry-patch.mjs", src, 'id="astral-seikka-game"', 3);
   mustContain("online-entry-patch.mjs", src, "/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1", 2);
 });
 
@@ -108,8 +108,11 @@ test("loading: homepage gets a direct Seikka card", () => {
 test("mobile: camera bar sits above the flight controls, watermark leaves the corner", () => {
   const src = boot();
   mustContain("boot.mjs", src, "[data-astral-seikka-watermark]{top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;left:50%!important;");
-  mustContain("boot.mjs", src, "#astral-camera-nav-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 212px)!important;left:124px!important;right:84px!important;max-height:95px!important;z-index:130!important}");
-  mustContain("boot.mjs", src, "@media(max-width:480px){#astral-camera-nav-bar{left:8px!important;right:8px!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 244px)!important;flex-wrap:wrap!important;overflow-x:hidden!important;overflow-y:auto!important;max-height:150px!important}}");
+  // v7: the camera bar lives in the draggable translucent box as a
+  // wrapping grid with no height cap (Palauta is not cut off).
+  mustContain("boot.mjs", src, "#seikka-camera-control-box #astral-camera-nav-bar{display:flex!important;position:static!important;");
+  mustContain("boot.mjs", src, "max-height:none!important;overflow:visible!important;flex-wrap:wrap!important;");
+  mustContain("boot.mjs", src, "installSeikkaCameraControlBox({ windowRef, documentRef })");
   mustContain("boot.mjs", src, "@media(max-height:500px){#astral-rabbit-eye-finder-d14f>div{max-height:150px!important}}");
 });
 

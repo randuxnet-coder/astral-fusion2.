@@ -46,6 +46,11 @@ export function launchSeikkaPreview({
   const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef, deferGeometry: true });
   if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
   const flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
+  // SEIKKA-CAMERA-BOX07: wrap the shared camera bar in a movable,
+  // translucent, minimizable box. The original DOM node is moved, so
+  // every existing button listener (including the flight Eteen rewire)
+  // keeps working exactly as before.
+  const cameraControlBox = installSeikkaCameraControlBox({ windowRef, documentRef });
   // SEIKKA-CRYSTAL06: the crystal strokes are appended only AFTER the
   // flight runtime has inserted the dragon. Collecting a crystal deletes
   // its strokes from the shared array; strokes stored before the dragon
@@ -77,8 +82,220 @@ export function launchSeikkaPreview({
     geometry: installed,
     flight,
     crystalQuest: { ok: crystalQuest.ok, total: crystalQuest.crystals.length, home: crystalQuest.home },
+    cameraControlBox: cameraControlBox ? { ok: true, minimized: cameraControlBox.getState().minimized } : { ok: false },
     camera: flight?.ok ? "shared-free-orbit-camera" : "shared-3D-camera"
   };
+}
+
+export const SEIKKA_CAMERA_BOX_PREFS_KEY = "astral.seikka.cameraBox.v1";
+
+const clampBox = (value, min, max) => Math.max(min, Math.min(max, value));
+
+export function seikkaCameraBoxDefaultPosition(viewport = {}) {
+  const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
+  const height = Number.isFinite(viewport.height) ? viewport.height : 768;
+  if (width <= 900 && height >= 760 && height > width) {
+    // Tall portrait: below the map (which ends around y=362), clear of
+    // the HUD at top-left and the stick/actions in the bottom corners.
+    return { left: 8, top: 374, width: Math.min(360, width - 16), minimized: false };
+  }
+  if (width <= 480) {
+    // Short/narrow portrait has no free rectangle for the full grid
+    // beside the map and above the thumb controls, so start as the
+    // small reopenable box at top-right instead of covering them.
+    return { left: Math.max(8, width - 228), top: 92, width: 220, minimized: true };
+  }
+  // Landscape/desktop: right side below the title, clear of the map and
+  // HUD on the left and the thumb controls in the bottom corners.
+  const boxWidth = Math.min(360, width - 24);
+  return { left: Math.max(8, width - boxWidth - 12), top: 92, width: boxWidth, minimized: false };
+}
+
+export function clampSeikkaCameraBoxPosition(position = {}, viewport = {}, size = {}) {
+  const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
+  const height = Number.isFinite(viewport.height) ? viewport.height : 768;
+  const boxWidth = Number.isFinite(size.width) ? size.width : 220;
+  const boxHeight = Number.isFinite(size.height) ? size.height : 44;
+  return {
+    left: Math.round(clampBox(Number.isFinite(position.left) ? position.left : 8, 4, Math.max(4, width - boxWidth - 4))),
+    top: Math.round(clampBox(Number.isFinite(position.top) ? position.top : 92, 4, Math.max(4, height - boxHeight - 4)))
+  };
+}
+
+function readCameraBoxPrefs(storage) {
+  try { return JSON.parse(storage?.getItem?.(SEIKKA_CAMERA_BOX_PREFS_KEY) || "null") || {}; }
+  catch { return {}; }
+}
+
+export function installSeikkaCameraControlBox({
+  windowRef = globalThis.window,
+  documentRef = globalThis.document,
+  storage = null
+} = {}) {
+  if (!windowRef || !documentRef?.getElementById || !documentRef?.createElement) return null;
+  const existing = documentRef.getElementById("seikka-camera-control-box");
+  if (existing && windowRef.AstralSeikkaCameraControlBox) return windowRef.AstralSeikkaCameraControlBox;
+  const bar = documentRef.getElementById("astral-camera-nav-bar");
+  const host = bar?.parentElement;
+  if (!bar || !host?.append || !host?.insertBefore) return null;
+  if (!storage) {
+    try { storage = windowRef.localStorage || null; } catch { storage = null; }
+  }
+  const prefs = readCameraBoxPrefs(storage);
+  const viewport = () => {
+    const rect = host.getBoundingClientRect?.();
+    return {
+      width: rect?.width || windowRef.innerWidth || documentRef.documentElement?.clientWidth || 1024,
+      height: rect?.height || windowRef.innerHeight || documentRef.documentElement?.clientHeight || 768
+    };
+  };
+  const defaults = seikkaCameraBoxDefaultPosition(viewport());
+  let minimized = typeof prefs.minimized === "boolean" ? prefs.minimized : defaults.minimized;
+  let left = Number.isFinite(prefs.left) ? prefs.left : defaults.left;
+  let top = Number.isFinite(prefs.top) ? prefs.top : defaults.top;
+
+  const box = documentRef.createElement("section");
+  box.id = "seikka-camera-control-box";
+  box.className = "seikka-camera-control-box";
+  box.setAttribute("aria-label", "Kameraohjaus");
+  box.style.cssText = "position:absolute;z-index:132;box-sizing:border-box;border:1px solid #d5bd85aa;border-radius:12px;background:rgba(8,25,42,.58);color:#f5e8c9;font:12px system-ui;box-shadow:0 6px 22px #0007;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);touch-action:none;overflow:hidden;";
+  box.style.background = "rgba(8,25,42,.58)";
+  box.style.width = defaults.width + "px";
+  box.style.maxWidth = "calc(100% - 16px)";
+
+  const header = documentRef.createElement("div");
+  header.className = "seikka-camera-control-box-header";
+  header.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;background:rgba(8,25,42,.42);";
+  const title = documentRef.createElement("span");
+  title.textContent = "📷 Kameraohjaus";
+  title.style.cssText = "flex:1 1 auto;font-weight:750;letter-spacing:.02em;white-space:nowrap;";
+  const minButton = documentRef.createElement("button");
+  minButton.type = "button";
+  minButton.style.cssText = "min-width:32px;min-height:32px;border:1px solid #ffffff77;border-radius:8px;background:rgba(16,35,45,.72);color:#fff;font:18px system-ui;touch-action:manipulation;";
+  header.append(title, minButton);
+
+  const body = documentRef.createElement("div");
+  body.className = "seikka-camera-control-box-body";
+  body.style.cssText = "padding:2px 6px 7px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;";
+
+  // Move (do not clone) the shared bar: all listeners survive. Its old
+  // fixed strip positioning and 95/150px height cap are removed, so the
+  // last row (Ylös/Alas/Palauta) is no longer cut off in portrait.
+  host.insertBefore(box, bar);
+  body.append(bar);
+  box.append(header, body);
+  bar.style.position = "static";
+  bar.style.left = "auto";
+  bar.style.right = "auto";
+  bar.style.bottom = "auto";
+  bar.style.maxHeight = "none";
+  bar.style.overflow = "visible";
+  bar.style.background = "transparent";
+  bar.style.border = "none";
+  bar.style.padding = "2px";
+  bar.style.flexWrap = "wrap";
+  bar.style.touchAction = "manipulation";
+
+  const barVisible = () => !bar.hidden && bar.style.display !== "none";
+  function savePrefs() {
+    try {
+      storage?.setItem?.(SEIKKA_CAMERA_BOX_PREFS_KEY, JSON.stringify({ left, top, minimized }));
+    } catch { /* prefs are best-effort */ }
+  }
+  function clampIntoView() {
+    const rect = box.getBoundingClientRect?.();
+    const size = {
+      width: rect?.width || box.offsetWidth || defaults.width,
+      height: rect?.height || box.offsetHeight || (minimized ? 44 : 240)
+    };
+    const next = clampSeikkaCameraBoxPosition({ left, top }, viewport(), size);
+    left = next.left;
+    top = next.top;
+    box.style.left = left + "px";
+    box.style.top = top + "px";
+    const maxBody = Math.max(96, viewport().height - top - 118);
+    body.style.maxHeight = maxBody + "px";
+  }
+  function applyState() {
+    const visible = barVisible();
+    body.style.display = minimized || !visible ? "none" : "";
+    box.style.width = minimized || !visible ? "auto" : defaults.width + "px";
+    minButton.textContent = minimized || !visible ? "+" : "–";
+    minButton.setAttribute("aria-label", minimized || !visible ? "Avaa kameraohjaus" : "Pienennä kameraohjaus");
+    minButton.setAttribute("aria-expanded", String(!minimized && visible));
+    clampIntoView();
+  }
+  function setMinimized(value) {
+    minimized = !!value;
+    savePrefs();
+    applyState();
+    return minimized;
+  }
+  minButton.addEventListener("click", () => {
+    if (!barVisible()) {
+      // Piirrä hid the shared bar; the small box is the way back.
+      try { windowRef.AstralCameraControlsD08e?.enable?.(true); } catch { /* bar stays hidden */ }
+      setMinimized(false);
+      return;
+    }
+    setMinimized(!minimized);
+  });
+
+  let drag = null;
+  const onDragMove = event => {
+    if (!drag) return;
+    left = drag.left + (event.clientX - drag.x);
+    top = drag.top + (event.clientY - drag.y);
+    clampIntoView();
+  };
+  const onDragEnd = () => {
+    if (!drag) return;
+    drag = null;
+    savePrefs();
+    windowRef.removeEventListener?.("pointermove", onDragMove);
+    windowRef.removeEventListener?.("pointerup", onDragEnd);
+    windowRef.removeEventListener?.("pointercancel", onDragEnd);
+  };
+  header.addEventListener("pointerdown", event => {
+    if (event.target === minButton) return;
+    event.preventDefault?.();
+    drag = { x: event.clientX, y: event.clientY, left, top };
+    try { header.setPointerCapture?.(event.pointerId); } catch { /* window fallback */ }
+    windowRef.addEventListener?.("pointermove", onDragMove);
+    windowRef.addEventListener?.("pointerup", onDragEnd);
+    windowRef.addEventListener?.("pointercancel", onDragEnd);
+  });
+  const onResize = () => { clampIntoView(); savePrefs(); };
+  windowRef.addEventListener?.("resize", onResize);
+
+  let observer = null;
+  try {
+    const Observer = documentRef.defaultView?.MutationObserver || globalThis.MutationObserver;
+    if (typeof Observer === "function") {
+      observer = new Observer(applyState);
+      observer.observe(bar, { attributes: true, attributeFilter: ["style", "hidden"] });
+    }
+  } catch { observer = null; }
+
+  applyState();
+  const handle = Object.freeze({
+    element: box,
+    header,
+    body,
+    bar,
+    setMinimized,
+    getState: () => ({ left, top, minimized, barVisible: barVisible() }),
+    destroy() {
+      onDragEnd();
+      observer?.disconnect?.();
+      windowRef.removeEventListener?.("resize", onResize);
+      if (box.parentElement === host) host.insertBefore(bar, box);
+      box.remove?.();
+      if (windowRef.AstralSeikkaCameraControlBox === handle) delete windowRef.AstralSeikkaCameraControlBox;
+    }
+  });
+  windowRef.AstralSeikkaCameraControlBox = handle;
+  return handle;
 }
 
 function restoreMenuBarLabels(documentRef) {
@@ -140,8 +357,13 @@ function installPreviewShell(documentRef) {
        strip as the game controls; they are editor chrome, not game UI. */
     #cz-dock{display:none!important}
     #menu-core01-status{display:none!important}
-    #astral-camera-nav-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 212px)!important;left:124px!important;right:84px!important;max-height:95px!important;z-index:130!important}
-    @media(max-width:480px){#astral-camera-nav-bar{left:8px!important;right:8px!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 244px)!important;flex-wrap:wrap!important;overflow-x:hidden!important;overflow-y:auto!important;max-height:150px!important}}
+    /* SEIKKA-CAMERA-BOX07: the shared camera bar lives inside the
+       draggable translucent box; inside it the bar is a wrapping grid
+       with no height cap, so Palauta is never cut off in portrait. */
+    #seikka-camera-control-box #astral-camera-nav-bar{display:flex!important;position:static!important;left:auto!important;right:auto!important;bottom:auto!important;max-height:none!important;overflow:visible!important;flex-wrap:wrap!important;background:transparent!important;border:none!important}
+    #seikka-camera-control-box #astral-camera-nav-bar button{flex:1 1 68px!important;min-height:38px!important}
+    #seikka-camera-control-box #astral-camera-nav-bar select{flex:1 1 118px!important;min-height:38px!important}
+    #seikka-camera-control-box #astral-camera-nav-bar span{flex:1 1 54px!important;max-width:none!important;text-align:center}
     /* SEIKKA-FLIGHT03: on narrow screens the bottom menu bar wraps to two
        rows of three instead of scrolling sideways, the preset launcher
        (a duplicate of the bar's Esiasetukset root) leaves the camera-bar

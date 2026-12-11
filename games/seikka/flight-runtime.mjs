@@ -37,6 +37,60 @@ export function createSeikkaFlightPilot({bridge,camera,actorId,origin,spawnPosit
  return Object.freeze({update,reset,status});
 }
 
+export const SEIKKA_FOLLOW_HEAD_ALPHA = .38;
+const SEIKKA_HEAD_PART_SUFFIX = /-(skull|snout|jaw|horn[LR]|eye[LR]|tooth[LR][0-2])$/;
+
+export function isSeikkaDragonHeadPart(part) {
+  return part?.libraryModel === "astral-dragon-d01" &&
+    typeof part.sourceId === "string" && SEIKKA_HEAD_PART_SUFFIX.test(part.sourceId);
+}
+
+/**
+ * SEIKKA-HEAD-ALPHA07: in follow view (camera on the dragon's back) the
+ * head must not cover the field. AstralSkin.polygons() emits faces
+ * without an alpha field and 02cz-3d.js reads face.a into the vec4
+ * vertex colour (blending is on), so the safe route is a polygons()
+ * wrapper: it only stamps `a` on freshly generated head faces while
+ * the camera mode is follow and the follow target is this dragon.
+ * No stroke is added, removed, moved or mutated, so the
+ * AnimationBridge cached indices and the v6 crystal-freeze fix are
+ * untouched. buildGeometry() runs on every animation refresh, so the
+ * alpha follows camera-mode switches on the next frame.
+ */
+export function createSeikkaHeadAlphaSkin(original, { getMode, getTarget, actorId, alpha = SEIKKA_FOLLOW_HEAD_ALPHA } = {}) {
+  if (!original?.polygons) return original;
+  return Object.freeze({
+    ...original,
+    polygons(part) {
+      const faces = original.polygons(part);
+      if (!Array.isArray(faces) || !faces.length || !isSeikkaDragonHeadPart(part)) return faces;
+      let mode = null, target = null;
+      try { mode = getMode?.(); } catch { mode = null; }
+      try { target = getTarget?.(); } catch { target = null; }
+      if (mode !== "follow" || (target && actorId && target !== actorId)) return faces;
+      return faces.map(face => ({ ...face, a: alpha }));
+    }
+  });
+}
+
+function installSeikkaHeadAlpha(windowRef, actorId) {
+  const original = windowRef.AstralSkin;
+  if (!original?.polygons || original.__seikkaHeadAlpha07) return null;
+  const wrapped = createSeikkaHeadAlphaSkin(original, {
+    actorId,
+    getMode: () => windowRef.AstralViewModesD14A?.mode?.(),
+    getTarget: () => windowRef.AstralViewModesD14A?.status?.()?.target
+  });
+  const tagged = Object.freeze({ ...wrapped, __seikkaHeadAlpha07: true });
+  try { windowRef.AstralSkin = tagged; } catch { return null; }
+  if (windowRef.AstralSkin !== tagged) return null;
+  return () => {
+    if (windowRef.AstralSkin === tagged) {
+      try { windowRef.AstralSkin = original; } catch { /* leave wrapper: it is mode-gated */ }
+    }
+  };
+}
+
 export function installSeikkaFlightRuntime({windowRef=globalThis.window,documentRef=globalThis.document,questRuntime=null}={}){
  if(!windowRef||!documentRef)return {ok:false,reason:"browser-unavailable"};
  if(windowRef.AstralSeikkaFlightRuntime)return windowRef.AstralSeikkaFlightRuntime.status();
@@ -55,8 +109,9 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  const origin=bridge.actorCenter(actor.id);
  if(!finitePoint(origin))return {ok:false,reason:"dragon-origin-unavailable"};
  const framePoints=questRuntime?.framePoints?.()||[spawnPosition];
+ const restoreHeadAlpha=installSeikkaHeadAlpha(windowRef,actor.id);
  camera.enable(true);
- if(!camera.frameUfo(framePoints))return {ok:false,reason:"free-camera-frame-failed"};
+ if(!camera.frameUfo(framePoints)){restoreHeadAlpha?.();return {ok:false,reason:"free-camera-frame-failed"};}
  try{windowRef.AstralViewModesD14A?.setMode?.("follow");}catch{/* overview framing stays if follow is unavailable */}
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints});
  // Waypoint navigation (2D map long-press): the navigator steers the
@@ -130,10 +185,28 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   const forwardButton=cameraBar?Array.from(cameraBar.querySelectorAll?.("button")||[]).find(b=>/Eteen|Forward/.test(String(b.textContent||""))):null;
   if(forwardButton){
    forwardButton.onclick=null;
+   // SEIKKA-ETEEN07: this button flies the dragon; it is not a camera
+   // move. Say so on the button itself so it cannot be confused with
+   // the camera buttons around it (v6 test pressed it as camera).
+   forwardButton.textContent=tr("🐉 ↑ Lennä eteen","🐉 ↑ Fly forward");
+   forwardButton.setAttribute?.("aria-label",tr("Lennä lohikäärmeellä eteen, pidä pohjassa","Fly the dragon forward, hold"));
+   forwardButton.title=tr("Lennon kaasu: pidä pohjassa","Flight throttle: hold");
+   if(forwardButton.dataset)forwardButton.dataset.seikkaFlightForward="1";
    const pressForward=event=>{event.preventDefault?.();external.forward=1;try{forwardButton.setPointerCapture?.(event.pointerId);}catch{}};
    const releaseForward=()=>{external.forward=0;};
    forwardButton.addEventListener("pointerdown",pressForward);
    ["pointerup","pointercancel","lostpointercapture"].forEach(name=>forwardButton.addEventListener(name,releaseForward));
+  }
+  if(cameraBar){
+   for(const b of Array.from(cameraBar.querySelectorAll?.("button")||[])){
+    if(b===forwardButton)continue;
+    const label=String(b.textContent||"").trim();
+    if(/Sisään|Ulos|Taakse|Sivulle|Ylös|Alas|Enter|Exit|Back|Strafe|Up|Down/.test(label)){
+     b.setAttribute?.("aria-label",tr("Kamera: ","Camera: ")+label);
+     b.title=tr("Kameran liike","Camera movement");
+     if(b.dataset)b.dataset.seikkaCameraMove="1";
+    }
+   }
   }
  }catch{/* Eteen stays a camera action if the bar is unavailable */}
  // Effective throttle: the HUD must show what the engine really does, so
@@ -205,6 +278,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  function stop(restorePreview=true){
   if(!running)return;running=false;waypointNav.clear();for(const t of keyReleaseTimers.values())clearTimeout(t);keyReleaseTimers.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
   documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);windowRef.removeEventListener("pointermove",onWindowStickMove);
+  restoreHeadAlpha?.();
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   hud.remove();stopButton.remove();stick.remove();actions.remove();style.remove();
  }
