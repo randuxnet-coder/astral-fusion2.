@@ -68,6 +68,7 @@ for (const file of [
   'games/seikka/boot.mjs',
   'games/seikka/field01-geometry.mjs',
   'games/seikka/flight-runtime.mjs',
+  'games/seikka/waypoint-nav01.mjs',
   'games/seikka/crystal-quest.mjs',
   'games/seikka/watermark.mjs',
   'games/seikka/dragon-map01.mjs'
@@ -95,7 +96,7 @@ const report = {
   sharedLiitutauluRuntime: true,
   previewDraftBackupAndRestore: true,
   oneTimeCleanupSkippedForPreview: true,
-  moduleScriptsSyntaxChecked: 6,
+  moduleScriptsSyntaxChecked: 7,
   moduleLoadedFrom: '/games/seikka/boot.mjs',
   standaloneRoute: '/seikka/',
   standalonePageAndAssetsCopied: true,

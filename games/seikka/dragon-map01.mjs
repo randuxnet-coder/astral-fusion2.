@@ -1,10 +1,14 @@
 /**
- * Seikka dragon map 01 — read-only top-down map of the Taivas field.
+ * Seikka dragon map 01 — interactive top-down map of the Taivas field.
  *
  * Shows the route graph (games/seikka/field01.mjs), the dragon as a white
- * dot with a heading line, the three crystals and home. Read-only in v1:
- * the dragon is flight-controlled by the stick/keyboard, and the map must
- * never fight that input, so map taps do not move anything.
+ * dot with a heading line, the three crystals and home. v2 is interactive:
+ * - A long-press (touch or mouse hold) on the map sets a destination and
+ *   the dragon flies there itself through the flight runtime — no teleport.
+ *   Long-press navigation is ON by default and can be turned off in the
+ *   map prefs (the SEIKKA_MAP_PREFS_KEY localStorage entry, longPressNav).
+ * - Real tools: zoom in/out, centre on the dragon, show/hide crystals,
+ *   show/hide the route graph, cancel the journey, follow the dragon.
  *
  * The module is deliberately independent of the hybrid companion
  * (games/astral-chase/pupu-hybrid-companion01.mjs): it only reads Seikka
@@ -17,6 +21,10 @@ export const SEIKKA_MAP_BOUNDS = Object.freeze({ minX: -24, maxX: 24, minZ: -30,
 export const SEIKKA_MAP_PREFS_KEY = "astral.seikka.map.v1";
 export const SEIKKA_MAP_CRYSTAL_IDS = Object.freeze(["azure", "violet", "gold"]);
 export const SEIKKA_MAP_CRYSTAL_COLORS = Object.freeze(["#65dcff", "#c59aff", "#ffe18a"]);
+export const SEIKKA_MAP_LONG_PRESS_MS = 600;
+export const SEIKKA_MAP_LONG_PRESS_MOVE_PX = 12;
+/** Arrival radius used to clear the destination marker (matches the flight runtime). */
+export const SEIKKA_MAP_ARRIVAL_RADIUS = 1.2;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -42,6 +50,22 @@ export function seikkaMapRoute() {
   return buildRealmRouteProjection(SEIKKA_FIELD01.realms[0]);
 }
 
+/**
+ * Visible world window for a map view ({zoom, center:{x,z}}).
+ * zoom 1 shows the whole field; higher zoom narrows the window around the
+ * centre (the dragon when follow mode is on), always clamped inside the
+ * field bounds.
+ */
+export function viewBounds(view = {}, bounds = SEIKKA_MAP_BOUNDS) {
+  const zoom = clamp(Number.isFinite(view.zoom) ? view.zoom : 1, 1, 4);
+  const w = (bounds.maxX - bounds.minX) / zoom;
+  const h = (bounds.maxZ - bounds.minZ) / zoom;
+  const midX = (bounds.minX + bounds.maxX) / 2, midZ = (bounds.minZ + bounds.maxZ) / 2;
+  const cx = clamp(Number.isFinite(view.center?.x) ? view.center.x : midX, bounds.minX + w / 2, bounds.maxX - w / 2);
+  const cz = clamp(Number.isFinite(view.center?.z) ? view.center.z : midZ, bounds.minZ + h / 2, bounds.maxZ - h / 2);
+  return { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - h / 2, maxZ: cz + h / 2 };
+}
+
 function heightColor(h) {
   if (!Number.isFinite(h)) return null;
   const t = clamp((h + 1) / 6, 0, 1);
@@ -50,50 +74,82 @@ function heightColor(h) {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
-export function drawSeikkaMap(ctx, { width, height, terrainSample, route, dragon, crystals, home }) {
+export function drawSeikkaMap(ctx, { width, height, terrainSample, route, dragon, crystals, home, destination = null, routePath = null, showCrystals = true, showRoute = true, bounds = SEIKKA_MAP_BOUNDS }) {
   ctx.clearRect(0, 0, width, height);
   const cols = 24, rows = 20, cw = width / cols, ch = height / rows;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const w = mapToWorld((c + .5) * cw, (r + .5) * ch, width, height);
+      const w = mapToWorld((c + .5) * cw, (r + .5) * ch, width, height, bounds);
       const color = heightColor(typeof terrainSample === "function" ? terrainSample(w.x, w.z) : null);
       if (!color) continue;
       ctx.fillStyle = color;
       ctx.fillRect(c * cw, r * ch, cw + .5, ch + .5);
     }
   }
-  if (route) {
+  if (showRoute && route) {
     ctx.strokeStyle = "#d5bd85";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (const e of route.edges) {
       const a = route.nodes.find(n => n.id === e.from), b = route.nodes.find(n => n.id === e.to);
       if (!a || !b) continue;
-      const pa = worldToMap(a.x, a.z, width, height), pb = worldToMap(b.x, b.z, width, height);
+      const pa = worldToMap(a.x, a.z, width, height, bounds), pb = worldToMap(b.x, b.z, width, height, bounds);
       ctx.moveTo(pa.x, pa.y);
       ctx.lineTo(pb.x, pb.y);
     }
     ctx.stroke();
     for (const n of route.nodes) {
-      const p = worldToMap(n.x, n.z, width, height);
+      const p = worldToMap(n.x, n.z, width, height, bounds);
       ctx.fillStyle = n.kind === "entry" || n.kind === "exit" ? "#ffe18a" : "#8fa8bf";
       ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
     }
   }
   if (home) {
-    const p = worldToMap(home[0], home[2], width, height);
+    const p = worldToMap(home[0], home[2], width, height, bounds);
     ctx.fillStyle = "#cda95d";
     ctx.fillRect(p.x - 5, p.y - 5, 10, 10);
   }
-  for (const c of crystals || []) {
-    const p = worldToMap(c.x, c.z, width, height);
-    ctx.fillStyle = c.got ? "#555a63" : c.color;
+  if (showCrystals) {
+    for (const c of crystals || []) {
+      const p = worldToMap(c.x, c.z, width, height, bounds);
+      ctx.fillStyle = c.got ? "#555a63" : c.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (destination && dragon) {
+    // Active navigation path: dragon -> planned legs -> destination.
+    const start = worldToMap(dragon.x, dragon.z, width, height, bounds);
+    const dp = worldToMap(destination.x, destination.z, width, height, bounds);
+    ctx.strokeStyle = "#ffb84d";
+    ctx.lineWidth = 2;
+    ctx.setLineDash?.([5, 4]);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.moveTo(start.x, start.y);
+    for (const leg of routePath || []) {
+      const p = worldToMap(leg.x, leg.z, width, height, bounds);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.lineTo(dp.x, dp.y);
+    ctx.stroke();
+    ctx.setLineDash?.([]);
+    // Destination marker: amber diamond + ring.
+    ctx.fillStyle = "#ffb84d";
+    ctx.beginPath();
+    ctx.moveTo(dp.x, dp.y - 8);
+    ctx.lineTo(dp.x + 7, dp.y);
+    ctx.lineTo(dp.x, dp.y + 8);
+    ctx.lineTo(dp.x - 7, dp.y);
+    ctx.closePath?.();
     ctx.fill();
+    ctx.strokeStyle = "#ffb84d";
+    ctx.beginPath();
+    ctx.arc(dp.x, dp.y, 11, 0, Math.PI * 2);
+    ctx.stroke();
   }
   if (dragon) {
-    const p = worldToMap(dragon.x, dragon.z, width, height);
+    const p = worldToMap(dragon.x, dragon.z, width, height, bounds);
     const h = dragonHeading(dragon.yaw || 0);
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
@@ -130,12 +186,17 @@ export function createSeikkaDragonMap({
   terrainSample = null,
   getDragon = () => null,
   getQuest = () => null,
+  setWaypoint = null,
+  getWaypoint = null,
+  longPressMs = SEIKKA_MAP_LONG_PRESS_MS,
   initiallyOpen = true
 } = {}) {
   if (!host || !documentRef?.createElement) return null;
   const view = documentRef.defaultView || globalThis;
   const prefs = readPrefs(storage);
   const route = seikkaMapRoute();
+  // Long-press navigation is ON by default; the pref only ever turns it off.
+  const longPressNav = prefs.longPressNav !== false;
 
   const panel = documentRef.createElement("section");
   panel.className = "seikka-dragon-map";
@@ -181,6 +242,73 @@ export function createSeikkaDragonMap({
   let open = prefs.open !== false && initiallyOpen !== false;
   let minimized = prefs.minimized === true;
   let destroyed = false;
+
+  // --- map view + tool state (v2) -------------------------------------------
+  let destination = null; // {x, z} world coords, or null when no journey
+  let routePath = []; // planned legs from the flight runtime, without the target
+  let showCrystals = prefs.showCrystals !== false;
+  let showRoute = prefs.showRoute !== false;
+  let mapView = {
+    zoom: clamp(Number.isFinite(prefs.zoom) ? prefs.zoom : 1, 1, 4),
+    center: null, // null = field centre; set by centre/follow
+    follow: prefs.follow === true
+  };
+  function saveViewPrefs() {
+    prefs.zoom = mapView.zoom;
+    prefs.follow = mapView.follow;
+    prefs.showCrystals = showCrystals;
+    prefs.showRoute = showRoute;
+    writePrefs(storage, prefs);
+  }
+
+  // Toolbar: every button really does what it says.
+  const toolbar = documentRef.createElement("div");
+  toolbar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;";
+  const toolButtons = {};
+  function makeTool(tool, text, label, toggle = false) {
+    const b = documentRef.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.setAttribute("aria-label", label);
+    if (toggle) b.setAttribute("aria-pressed", "false");
+    if (b.dataset) b.dataset.tool = tool;
+    b.style.cssText = "min-width:28px;min-height:28px;padding:2px 6px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:12px system-ui;touch-action:manipulation;";
+    toolButtons[tool] = b;
+    toolbar.append(b);
+    return b;
+  }
+  const zoomInButton = makeTool("zoom-in", "+", "Lähennä karttaa");
+  const zoomOutButton = makeTool("zoom-out", "−", "Loitonna karttaa");
+  const centerButton = makeTool("center", "◎", "Keskitä lohikäärmeeseen");
+  const crystalsButton = makeTool("crystals", "💎", "Näytä tai piilota kristallit", true);
+  const routeButton = makeTool("route", "🛣", "Näytä tai piilota reitti", true);
+  const cancelButton = makeTool("cancel", "✕ Peruuta", "Peruuta matka");
+  const followButton = makeTool("follow", "👁", "Seuraa lohikäärmettä", true);
+  body.append(toolbar);
+
+  function updateToolStates() {
+    const setPressed = (button, on) => {
+      try { button.setAttribute("aria-pressed", on ? "true" : "false"); } catch { /* stub DOM */ }
+      button.style.background = on ? "#315c6b" : "#10232d88";
+    };
+    setPressed(crystalsButton, showCrystals);
+    setPressed(routeButton, showRoute);
+    setPressed(followButton, mapView.follow);
+    cancelButton.disabled = !destination;
+    cancelButton.style.opacity = destination ? "1" : ".45";
+  }
+  zoomInButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom * 1.5, 1, 4); saveViewPrefs(); update(); });
+  zoomOutButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom / 1.5, 1, 4); saveViewPrefs(); update(); });
+  centerButton.addEventListener("click", () => {
+    const snap = snapshot();
+    if (snap.dragon) mapView.center = { x: snap.dragon.x, z: snap.dragon.z };
+    saveViewPrefs();
+    update();
+  });
+  crystalsButton.addEventListener("click", () => { showCrystals = !showCrystals; saveViewPrefs(); updateToolStates(); update(); });
+  routeButton.addEventListener("click", () => { showRoute = !showRoute; saveViewPrefs(); updateToolStates(); update(); });
+  followButton.addEventListener("click", () => { mapView.follow = !mapView.follow; saveViewPrefs(); updateToolStates(); update(); });
+  cancelButton.addEventListener("click", () => cancelDestination());
 
   function applyVisibility() {
     panel.style.display = open ? "" : "none";
@@ -236,6 +364,74 @@ export function createSeikkaDragonMap({
     view.addEventListener?.("pointercancel", onDragEnd);
   });
 
+  // --- long-press destination (v2) ------------------------------------------
+  let pressTimer = null, pressStart = null;
+  function clearPress() {
+    if (pressTimer !== null) { clearTimeout(pressTimer); pressTimer = null; }
+    pressStart = null;
+  }
+  function refreshRoutePath() {
+    routePath = [];
+    if (!destination) return;
+    try {
+      const wp = getWaypoint?.();
+      const legs = Array.isArray(wp?.legs) ? wp.legs.slice(Number.isFinite(wp.index) ? wp.index : 0) : [];
+      routePath = legs
+        .filter(l => Number.isFinite(l?.x) && Number.isFinite(l?.z) &&
+          Math.hypot(l.x - destination.x, l.z - destination.z) > 0.5)
+        .map(l => ({ x: l.x, z: l.z }));
+    } catch { routePath = []; }
+  }
+  function handleLongPress(point) {
+    if (destroyed || !open || !longPressNav) return false;
+    if (typeof setWaypoint !== "function") return false;
+    const rect = canvas.getBoundingClientRect?.() ||
+      { left: 0, top: 0, width: canvas.width, height: canvas.height };
+    const sx = canvas.width / (rect.width || canvas.width);
+    const sy = canvas.height / (rect.height || canvas.height);
+    const world = mapToWorld(
+      (point.x - (rect.left || 0)) * sx,
+      (point.y - (rect.top || 0)) * sy,
+      canvas.width, canvas.height, viewBounds(mapView));
+    let accepted = false;
+    try { accepted = setWaypoint(world); } catch { accepted = false; }
+    if (!accepted) return false;
+    destination = { x: world.x, z: world.z };
+    refreshRoutePath();
+    updateToolStates();
+    update();
+    return true;
+  }
+  canvas.addEventListener("pointerdown", event => {
+    clearPress();
+    pressStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      if (!pressStart) return;
+      const point = pressStart;
+      pressStart = null;
+      handleLongPress(point);
+    }, longPressMs);
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (!pressStart) return;
+    if (Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > SEIKKA_MAP_LONG_PRESS_MOVE_PX) clearPress();
+  });
+  for (const name of ["pointerup", "pointercancel", "pointerleave"]) {
+    canvas.addEventListener(name, clearPress);
+  }
+  canvas.addEventListener("contextmenu", event => event.preventDefault?.());
+
+  function cancelDestination() {
+    if (!destination) return false;
+    destination = null;
+    routePath = [];
+    try { setWaypoint?.(null); } catch { /* runtime already gone */ }
+    updateToolStates();
+    update();
+    return true;
+  }
+
   function snapshot() {
     let dragon = null, quest = null;
     try { dragon = getDragon?.() || null; } catch { dragon = null; }
@@ -265,25 +461,64 @@ export function createSeikkaDragonMap({
     if (destroyed || !open) return false;
     const ctx = canvas.getContext?.("2d");
     if (!ctx) return false;
+    const snap = snapshot();
+    if (mapView.follow && snap.dragon) {
+      mapView.center = { x: snap.dragon.x, z: snap.dragon.z };
+    }
+    if (destination) {
+      if (snap.dragon && Math.hypot(destination.x - snap.dragon.x, destination.z - snap.dragon.z) < SEIKKA_MAP_ARRIVAL_RADIUS) {
+        // Arrived: the marker goes away (the runtime clears its waypoint too).
+        destination = null;
+        routePath = [];
+        try { setWaypoint?.(null); } catch { /* already cleared */ }
+      } else {
+        // The flight runtime may have dropped the waypoint (manual input
+        // took over mid-journey): a stale marker must not stay on the map.
+        let wp = undefined;
+        try { wp = getWaypoint?.(); } catch { wp = undefined; }
+        if (typeof getWaypoint === "function" && wp === null) {
+          destination = null;
+          routePath = [];
+        } else {
+          refreshRoutePath();
+        }
+      }
+    }
+    updateToolStates();
     return drawSeikkaMap(ctx, {
       width: canvas.width, height: canvas.height,
-      terrainSample, route, ...snapshot()
+      terrainSample, route, ...snap,
+      destination, routePath,
+      showCrystals, showRoute,
+      bounds: viewBounds(mapView)
     });
   }
 
   const timer = setInterval(update, 100);
   host.append(panel, reopen);
   applyVisibility();
+  updateToolStates();
   update();
 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     clearInterval(timer);
+    clearPress();
     onDragEnd();
     panel.remove?.();
     reopen.remove?.();
   }
 
-  return Object.freeze({ element: panel, canvas, update, setOpen, setMinimized, destroy });
+  return Object.freeze({
+    element: panel, canvas, update, setOpen, setMinimized, destroy,
+    cancelDestination,
+    getState: () => ({
+      open, minimized,
+      destination: destination ? { ...destination } : null,
+      routePath: routePath.map(p => ({ ...p })),
+      view: { zoom: mapView.zoom, center: mapView.center ? { ...mapView.center } : null, follow: mapView.follow },
+      showCrystals, showRoute, longPressNav
+    })
+  });
 }

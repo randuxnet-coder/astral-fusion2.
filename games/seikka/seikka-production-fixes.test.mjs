@@ -124,21 +124,30 @@ test("map: guarded dragon-map hook in boot, module in the build check list", () 
   const src = boot();
   mustContain("boot.mjs", src, 'import("./dragon-map01.mjs").then(mapModule => {');
   mustContain("boot.mjs", src, "createSeikkaDragonMap({host: mapHost, documentRef, terrainSample,");
+  mustContain("boot.mjs", src, "setWaypoint: point => point ? (windowRef.AstralSeikkaFlightRuntime?.setWaypoint?.(point) ?? false) : (windowRef.AstralSeikkaFlightRuntime?.clearWaypoint?.() ?? false),");
+  mustContain("boot.mjs", src, "getWaypoint: () => windowRef.AstralSeikkaFlightRuntime?.waypoint?.() ?? null,");
   mustContain("boot.mjs", src, "getDragon: () => windowRef.AstralSeikkaFlightRuntime?.status?.().state ?? null,");
   mustContain("boot.mjs", src, "getQuest: () => crystalQuest.quest, initiallyOpen: true});");
   mustContain("boot.mjs", src, "windowRef.AstralSeikkaDragonMap = created;");
   mustContain("boot.mjs", src, "/* map is optional: flight and quest keep working */");
   mustContain("qa02-seikka-preview.mjs", qa02(), "'games/seikka/dragon-map01.mjs'");
-  mustContain("qa02-seikka-preview.mjs", qa02(), "moduleScriptsSyntaxChecked: 6,");
+  mustContain("qa02-seikka-preview.mjs", qa02(), "'games/seikka/waypoint-nav01.mjs'");
+  mustContain("qa02-seikka-preview.mjs", qa02(), "moduleScriptsSyntaxChecked: 7,");
 });
 
-test("map: read-only v1 — dragon dot, crystals, home, route, no tap-to-move", () => {
+test("map (v2): interactive — long-press navigation, real tools, zoom/follow", () => {
   const src = dragonMap();
-  mustContain("dragon-map01.mjs", src, "SEIKKA_MAP_BOUNDS", 3);
-  mustContain("dragon-map01.mjs", src, "worldToMap", 7);
+  mustContain("dragon-map01.mjs", src, "SEIKKA_MAP_BOUNDS", 5);
+  mustContain("dragon-map01.mjs", src, "worldToMap", 10);
   mustContain("dragon-map01.mjs", src, "dragonHeading", 2);
   mustContain("dragon-map01.mjs", src, "buildRealmRouteProjection", 2);
   mustContain("dragon-map01.mjs", src, "astral.seikka.map.v1");
+  mustContain("dragon-map01.mjs", src, "SEIKKA_MAP_LONG_PRESS_MS", 2);
+  mustContain("dragon-map01.mjs", src, "setWaypoint", 5);
+  mustContain("dragon-map01.mjs", src, "getWaypoint", 4);
+  mustContain("dragon-map01.mjs", src, "cancelDestination", 3);
+  mustContain("dragon-map01.mjs", src, "viewBounds", 3);
+  mustContain("dragon-map01.mjs", src, "longPressNav", 5);
   mustNotContain("dragon-map01.mjs", src, "onTarget");
   mustNotContain("dragon-map01.mjs", src, "companionTarget");
 });

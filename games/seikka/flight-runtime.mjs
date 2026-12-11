@@ -3,6 +3,7 @@
  * existing Liitutaulu dragon actor and free-orbit 3D camera.
  */
 import { createFlightState, stepFlight } from "./flight-training.mjs";
+import { createWaypointNavigator } from "./waypoint-nav01.mjs";
 
 const finitePoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -58,6 +59,9 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  if(!camera.frameUfo(framePoints))return {ok:false,reason:"free-camera-frame-failed"};
  try{windowRef.AstralViewModesD14A?.setMode?.("follow");}catch{/* overview framing stays if follow is unavailable */}
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints});
+ // Waypoint navigation (2D map long-press): the navigator steers the
+ // dragon to a map destination on its own. Any manual input cancels it.
+ const waypointNav=createWaypointNavigator({terrainSample:(x,z)=>windowRef.AstralTerrainD14B?.sample?.(x,z)});
  const canvas=documentRef.getElementById("astral-3d-canvas"),host=canvas?.parentElement;
  if(!host)return {ok:false,reason:"flight-canvas-unavailable"};
  const tr=(fi,en)=>documentRef.documentElement?.lang==="en"?en:fi;
@@ -136,22 +140,32 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  // the lift spool (0.6 while grounded with lift held) counts as throttle.
  // ArrowUp and the rewired Eteen button both give full forward flight
  // (throttle + lift); W gives throttle alone; Shift+ArrowUp is level flight.
- const input=airborne=>{
+ const input=(airborne,flightState)=>{
   const upKey=keys.has("arrowup"),forwardKey=keys.has("w")||upKey;
   const lift=clamp(held.lift+external.forward+(upKey&&!keys.has("shift")?1:0)+(keys.has("arrowdown")?-1:0),-1,1);
   const spool=!airborne&&lift>.35?.6:0;
-  return {throttle:clamp(Math.max(held.throttle,external.forward,forwardKey?1:0,spool),0,1),
+  const manual={throttle:clamp(Math.max(held.throttle,external.forward,forwardKey?1:0,spool),0,1),
    turn:clamp(held.turn+(keys.has("a")||keys.has("arrowleft")?-1:0)+(keys.has("d")||keys.has("arrowright")?1:0),-1,1),
    lift};
+  // Manual input always wins: stick, keys, Nouse/Laskeudu or Eteen cancels
+  // an active waypoint journey mid-flight.
+  if(held.throttle>0||held.turn!==0||held.lift!==0||keys.size>0||external.forward>0){if(waypointNav.active())waypointNav.clear();return manual;}
+  if(flightState&&waypointNav.active()){
+   const nav=waypointNav.inputFor(flightState);
+   if(nav)return nav;
+   waypointNav.clear();
+  }
+  return manual;
  };
  const onKey=event=>{const key=String(event.key||"").toLowerCase();if(["w","a","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)){keys.add(key);event.preventDefault();}};
  const offKey=event=>keys.delete(String(event.key||"").toLowerCase());
  documentRef.addEventListener("keydown",onKey);documentRef.addEventListener("keyup",offKey);
- let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false;
+ let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false,lastState=pilot.status().state;
  function tick(stamp){
   if(!running)return;
   const dt=lastStamp==null?0:Math.min(.05,Math.max(0,(stamp-lastStamp)/1000));lastStamp=stamp;elapsed+=dt;
-  const inp=input(airborne),s=pilot.update(inp,dt,elapsed).state;airborne=s.airborne;
+  const inp=input(airborne,lastState),s=pilot.update(inp,dt,elapsed).state;airborne=s.airborne;lastState=s;
+  if(waypointNav.active()&&waypointNav.reached(s))waypointNav.clear();
   const phase=s.phase==="takeoff"?tr("Lentoonlähtö","Takeoff"):s.phase==="climb"?tr("Nousu","Climb"):
    s.phase==="glide"?tr("Liito","Glide"):s.phase==="descent"?tr("Laskeutuminen","Descent"):
    s.phase==="landed"?tr("Maassa","Landed"):tr("Kiihdytys","Acceleration");
@@ -164,7 +178,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   raf=windowRef.requestAnimationFrame(tick);
  }
  function stop(restorePreview=true){
-  if(!running)return;running=false;if(raf)windowRef.cancelAnimationFrame?.(raf);
+  if(!running)return;running=false;waypointNav.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
   documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);windowRef.removeEventListener("pointermove",onWindowStickMove);
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   hud.remove();stopButton.remove();stick.remove();actions.remove();style.remove();
@@ -173,7 +187,17 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  windowRef.addEventListener?.("pagehide",()=>stop(true),{once:true});
  raf=windowRef.requestAnimationFrame(tick);
  const runtime=Object.freeze({ok:true,actorId:actor.id,controls:["analoginen läpinäkyvä ohjaussauva","Nouse","Laskeudu"],
-  status:()=>({ok:running,...pilot.status()}),stop,reset:()=>{elapsed=0;lastStamp=null;return pilot.reset();}});
+  status:()=>({ok:running,...pilot.status()}),stop,
+  // 2D map waypoint: set from a long-press on the map. Returns false for
+  // an invalid point; the dragon then flies the planned route itself.
+  setWaypoint(point){
+   if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+   const st=pilot.status().state;
+   return !!waypointNav.setTarget({x:st.position[0],z:st.position[2]},{x:point.x,z:point.z});
+  },
+  waypoint:()=>waypointNav.status(),
+  clearWaypoint(){waypointNav.clear();return true;},
+  reset:()=>{elapsed=0;lastStamp=null;waypointNav.clear();const s=pilot.reset();lastState=s;return s;}});
  windowRef.AstralSeikkaFlightRuntime=runtime;
  return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field"};
 }

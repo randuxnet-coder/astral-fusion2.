@@ -51,6 +51,8 @@ export function launchSeikkaPreview({
       const mapHost = canvas?.parentElement;
       if (!mapHost || typeof mapModule?.createSeikkaDragonMap !== "function") return;
       const created = mapModule.createSeikkaDragonMap({host: mapHost, documentRef, terrainSample,
+        setWaypoint: point => point ? (windowRef.AstralSeikkaFlightRuntime?.setWaypoint?.(point) ?? false) : (windowRef.AstralSeikkaFlightRuntime?.clearWaypoint?.() ?? false),
+        getWaypoint: () => windowRef.AstralSeikkaFlightRuntime?.waypoint?.() ?? null,
         getDragon: () => windowRef.AstralSeikkaFlightRuntime?.status?.().state ?? null,
         getQuest: () => crystalQuest.quest, initiallyOpen: true});
       // Debug/test hook: the live map handle (panel, update, destroy).
