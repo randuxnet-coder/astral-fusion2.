@@ -11,6 +11,13 @@
 // a white/light-grey cap, dark sunglasses, a dark violet sleeveless tank
 // top, bare arms, a small neutral smile.
 //
+// v2 changes (2026-12-11): the head is TRANSLUCENT (you can see through
+// it, HEAD_OPACITY 0.5); the hair is SHORT like Mika's real hair from
+// his selfie (workspace/user/files/1000051830_4_r88a.jpg) — the v1
+// shoulder-length curl-balls read as dreadlocks ("Onko mulla rastat?");
+// and the avatar now has Mika's real FULL brown-grey beard ("Ehdottomasti"),
+// which the clean-shaven Meta avatar does not have.
+//
 // Method: the same as the Kit magician (feature/astral-avatar-kit01,
 // games/astral-kit-magician01.mjs, v2 human proportions) — Liitutaulu's
 // own XYZ constructors (oval / line / ring / cone / disc), the k04o
@@ -62,6 +69,10 @@ export const PUPPET_JOINT_IDS = PUPPET_JOINTS.map(([id]) => id);
 
 // Mika's colours, from the screenshot: dark violet tank, white cap,
 // dark curly hair, dark sunglasses, light/medium skin, dark jeans.
+// Beard colours from Mika's real selfie
+// (workspace/user/files/1000051830_4_r88a.jpg): a FULL brown-grey beard
+// — brown mustache and cheeks, grey chin. Mika answered the beard
+// question 2026-12-11 ~07:51 EET: "Ehdottomasti" — the beard is ON.
 export const MIKA_COLORS = {
   skin: '#f0c9a4',
   hair: '#241a12',
@@ -74,7 +85,29 @@ export const MIKA_COLORS = {
   jeans: '#2e3d5c',
   shoes: '#232323',
   smile: '#8e4a50',
+  beard: '#6f5f52',
+  beardGrey: '#8a8078',
 };
+
+// Head translucency (Mika 2026-12-11 ~07:48 EET: "Sen lisäksi sen pään
+// läpi pitäisi nähdä, eli läpikuultavuus" — you should see through the
+// head). Astral mechanism, verified in main HEAD 8f8fd4bac45a:
+// - The board's WebGL vertex colour is a vec4 (7 floats/vertex: xyz +
+//   rgba); 02cz-3d.js reads `face.a` (per-triangle alpha, default 1)
+//   into the 4th component and blends with
+//   gl.BLEND + SRC_ALPHA / ONE_MINUS_SRC_ALPHA.
+// - D16V's makeTri(out, a, b, c, co, alpha = 1) already carries that
+//   `a` field on its triangles.
+// - AstralSkin.polygons() itself parses only #rrggbb colours (no alpha
+//   in the colour string), so opacity lives as a separate part field
+//   (`part.opacity`, 0..1, default 1) and is carried as the triangle `a`
+//   by the renderer — the same contract the live board reads.
+// - The node renderer composites translucent triangles with source-over
+//   ("over") blending; its PNG encoder is already RGBA (colour type 6).
+export const HEAD_OPACITY = 0.5;
+export function partOpacity(part) {
+  return Number.isFinite(part?.opacity) ? Math.max(0, Math.min(1, part.opacity)) : 1;
+}
 
 const finitePoint = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 const copyPoints = (pts) => pts.map((p) => p.slice());
@@ -84,7 +117,7 @@ const copyPoints = (pts) => pts.map((p) => p.slice());
 // z=c[2], k=1 in the XZ plane at y=c[1], k=2 in the YZ plane at x=c[0].
 // d16v-magician.js `ellipsoid()` reads exactly this layout (points[0],
 // points[3], points[15] are the +X / +Y / +Z axis endpoints).
-export function oval(name, c, r, color = '#efdfcf', joint = null, id = null) {
+export function oval(name, c, r, color = '#efdfcf', joint = null, id = null, opacity = 1) {
   const pts = [], edges = [], N = 12;
   for (let k = 0; k < 3; k++) {
     const start = pts.length;
@@ -101,6 +134,7 @@ export function oval(name, c, r, color = '#efdfcf', joint = null, id = null) {
     name, points: pts, edges, shape: 'sphere', color, width: 0.008,
     sourceId: `mika-avatar01-${id || name}`, libraryModel: LIBRARY_MODEL,
     joint, pivot: c.slice(),
+    opacity,
   };
 }
 
@@ -207,11 +241,13 @@ function mean(pts) {
 // 1/7 of the figure, with a visible neck and shoulders; arms and legs in
 // two segments with bent elbow / knee; palms with D16V five-finger gloves
 // (rendered by render-mika-png.mjs). Signature features from the
-// screenshot: dark curly shoulder-length hair (a cluster of small dark
-// ovals around the head sides and back), a white cap (dome + brim +
-// button + band), dark sunglasses (filled lens discs), a dark violet
-// sleeveless tank top (bare skin arms and shoulders, thin straps), dark
-// jeans and dark shoes.
+// screenshot: SHORT dark hair (from Mika's selfie, not the v1 curls), a
+// white cap (dome + brim + button + band), dark sunglasses (filled lens
+// discs), a dark violet sleeveless tank top (bare skin arms and
+// shoulders, thin straps), dark jeans and dark shoes. The head is
+// translucent (HEAD_OPACITY) and the face has Mika's real full beard
+// (mustache + cheek beard + grey chin beard); the smile stays visible
+// between the mustache and the chin beard.
 export function mikaAvatarParts() {
   const skin = MIKA_COLORS.skin, hair = MIKA_COLORS.hair;
   const cap = MIKA_COLORS.cap, tank = MIKA_COLORS.tank;
@@ -240,8 +276,11 @@ export function mikaAvatarParts() {
   parts.push(oval('Mikan kaula', [0, 1.51, 0], [0.05, 0.055, 0.045], skin, 'torso', 'neck'));
 
   // --- Head ----------------------------------------------------------------
-  // Head: 0.13 x 0.155 — about 1/7 of the ~2.03 tall figure.
-  parts.push(oval('Mikan pää', [0, 1.68, 0], [0.13, 0.155, 0.115], skin, 'head', 'head'));
+  // Head: 0.13 x 0.155 — about 1/7 of the ~2.03 tall figure. Translucent
+  // (HEAD_OPACITY 0.5): you can see through the head to the hair behind
+  // it and the background — the live board blends it via face.a, the node
+  // renderer composites it source-over.
+  parts.push(oval('Mikan pää', [0, 1.68, 0], [0.13, 0.155, 0.115], skin, 'head', 'head', HEAD_OPACITY));
   // Nose: small, low, below the sunglasses (the first draft's nose
   // stuck out in front of the left lens and bit a chunk out of it).
   parts.push(oval('Mikan nenä', [0, 1.645, 0.11], [0.022, 0.032, 0.022], skin, 'head', 'nose'));
@@ -250,29 +289,22 @@ export function mikaAvatarParts() {
     parts.push(oval(`Mikan korva ${s < 0 ? 'vasen' : 'oikea'}`, [s * 0.128, 1.68, 0], [0.018, 0.032, 0.02], skin, 'head', `ear-${s < 0 ? 'l' : 'r'}`));
   }
 
-  // --- Curly hair: a cluster of small dark ovals ---------------------------
-  // Shoulder-length curls around the head sides and back, down to y ~1.43.
-  // Each curl is a small oval (r ~0.034); together they read as curly hair
-  // instead of a smooth helmet. A darker hair mass sits behind the head so
-  // the curls have something to grow out of.
-  parts.push(oval('Mikan hiukset takaosa', [0, 1.60, -0.08], [0.11, 0.13, 0.06], hair, 'head', 'hair-back'));
-  const curls = [
-    // Left side, top to shoulder — staggered in x/z, radii big enough
-    // that neighbours touch (first draft: evenly spaced balls on a line,
-    // read as beads). Same mirrored on the right.
-    [-0.132, 1.72, 0.03, 0.042], [-0.146, 1.63, 0.05, 0.044], [-0.138, 1.53, 0.02, 0.042], [-0.132, 1.44, 0.03, 0.040],
-    [0.132, 1.72, 0.03, 0.042], [0.146, 1.63, 0.05, 0.044], [0.138, 1.53, 0.02, 0.042], [0.132, 1.44, 0.03, 0.040],
-    // Back, in two rows (z behind the head back surface at -0.115).
-    [0, 1.70, -0.13, 0.038], [-0.07, 1.66, -0.13, 0.036], [0.07, 1.66, -0.13, 0.036],
-    [-0.10, 1.60, -0.13, 0.036], [0.10, 1.60, -0.13, 0.036],
-    [-0.06, 1.55, -0.135, 0.034], [0.06, 1.55, -0.135, 0.034], [0, 1.46, -0.13, 0.034],
-    // Front edge, tucked into the side hair (first draft put them on the
-    // forehead, where they read as horns).
-    [-0.125, 1.70, 0.04, 0.032], [0.125, 1.70, 0.04, 0.032],
-  ];
-  curls.forEach(([x, y, z, r], i) => {
-    parts.push(oval(`Mikan kihara ${i + 1}`, [x, y, z], [r, r * 1.1, r * 0.95], hair, 'head', `curl-${i + 1}`));
-  });
+  // --- Short hair (Mika's real hair, from his selfie -------------------------
+  // workspace/user/files/1000051830_4_r88a.jpg): SHORT, dark, slightly
+  // longer / standing up on top, shorter on the sides, temples slightly
+  // receded. The first version had 18 shoulder-length curl-balls down the
+  // sides — Mika looked at the render and asked, laughing, "Onko mulla
+  // rastat?" (Do I have dreadlocks?). He does not. So: no ball rows on
+  // the sides, no long braids, no dreadlock look. Short hair close to the
+  // head, mostly under the cap: a crown/back mass (visible at the back
+  // and below the cap edge), short side hair above the ears, short back
+  // hair down to the neck. The forehead and temples stay bare skin
+  // (receded hairline) — no hair on the front of the head.
+  parts.push(oval('Mikan hiukset päälaella', [0, 1.72, -0.06], [0.13, 0.10, 0.11], hair, 'head', 'hair-crown'));
+  for (const s of [-1, 1]) {
+    parts.push(oval(`Mikan hiukset sivut ${s < 0 ? 'vasen' : 'oikea'}`, [s * 0.13, 1.66, 0], [0.024, 0.06, 0.038], hair, 'head', `hair-side-${s < 0 ? 'l' : 'r'}`));
+  }
+  parts.push(oval('Mikan hiukset takana', [0, 1.58, -0.10], [0.10, 0.08, 0.045], hair, 'head', 'hair-back'));
 
   // --- White cap: dome + brim + button + band ------------------------------
   // Dome sits on the head top (head top y = 1.68 + 0.155 = 1.835).
@@ -298,6 +330,26 @@ export function mikaAvatarParts() {
   }
   parts.push(line('Mikan aurinkolasien silta',
     [[-0.018, 1.70, 0.118], [0.018, 1.70, 0.118]], MIKA_COLORS.glasses, 0.006, 'head', 'glasses-bridge'));
+
+  // --- Full beard (Mika's real beard, from his selfie ------------------------
+  // workspace/user/files/1000051830_4_r88a.jpg): THICK, brown-grey —
+  // mustache + cheeks + chin beard, grey on the chin. The Meta avatar is
+  // clean-shaven, so the beard was NOT in v1; Mika answered the beard
+  // question 2026-12-11 ~07:51 EET: "Ehdottomasti" — definitely a beard.
+  // Magician v2 lesson: a pointed cone below the mouth reads as a beard,
+  // a flat ellipsoid on the mouth reads as teeth. Here a FULL beard:
+  // mustache (two small ovals under the nose, brown), cheek beard (two
+  // ovals along the jaw from the ears to the chin, brown), chin beard (a
+  // pointed cone below the mouth, grey). The smile stays visible: the
+  // mustache sits ABOVE it (min y 1.618, smile top ~1.613) and the chin
+  // cone starts BELOW it (base y 1.59, smile bottom ~1.596).
+  for (const s of [-1, 1]) {
+    parts.push(oval(`Mikan viikset ${s < 0 ? 'vasen' : 'oikea'}`, [s * 0.030, 1.628, 0.108], [0.026, 0.010, 0.012], MIKA_COLORS.beard, 'head', `mustache-${s < 0 ? 'l' : 'r'}`));
+  }
+  for (const s of [-1, 1]) {
+    parts.push(oval(`Mikan poskiparta ${s < 0 ? 'vasen' : 'oikea'}`, [s * 0.112, 1.60, 0.055], [0.020, 0.058, 0.022], MIKA_COLORS.beard, 'head', `cheek-beard-${s < 0 ? 'l' : 'r'}`));
+  }
+  parts.push(conePart('Mikan leukaparta', [0, 1.59, 0.075], 0.052, [0, 1.52, 0.06], 0.018, MIKA_COLORS.beardGrey, 'head', 'chin-beard'));
 
   // --- Bare arms: two segments, bent elbow, skin ----------------------------
   // Right arm hangs relaxed, slightly out; left arm slightly bent forward.
@@ -344,6 +396,7 @@ export function describe(parts) {
     parts: parts.length, points, edges, bounds,
     joints, jointCount: joints.length,
     puppetJointsCovered: PUPPET_JOINT_IDS.filter((id) => joints.includes(id)).length,
+    translucentParts: parts.filter((p) => partOpacity(p) < 1).map((p) => ({ name: p.name, opacity: partOpacity(p) })),
     names: parts.map((p) => p.name),
   };
 }
@@ -358,6 +411,7 @@ export function validate(parts) {
     if (p.points?.some((q) => !finitePoint(q))) problems.push(`${p.name}: non-finite point`);
     if (p.points?.length > 512) problems.push(`${p.name}: ${p.points.length} points, over the AstralSkin faces limit (512)`);
     if (!/^#[0-9a-f]{6}$/i.test(p.color || '')) problems.push(`${p.name}: bad color ${p.color}`);
+    if (p.opacity !== undefined && !(Number.isFinite(p.opacity) && p.opacity >= 0 && p.opacity <= 1)) problems.push(`${p.name}: bad opacity ${p.opacity}`);
     if (ids.has(p.sourceId)) problems.push(`duplicate sourceId ${p.sourceId}`);
     ids.add(p.sourceId);
   }

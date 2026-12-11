@@ -20,9 +20,20 @@
 // - Explicit faces (cap band is a ring line; lens discs, tank hem) fan-
 //   triangulate as fans, the same pattern as the dragon's wing membrane
 //   (dragon-d01.js).
+// - Translucency: every triangle carries `a` (alpha, 0..1) — the same
+//   contract the live board reads (`face.a` in 02cz-3d.js, blended with
+//   SRC_ALPHA / ONE_MINUS_SRC_ALPHA). The head's triangles have a = 0.5
+//   (HEAD_OPACITY), everything else a = 1. The rasterizer composites
+//   translucent triangles with source-over ("over") blending, far to
+//   near (painter's algorithm), so the head is genuinely see-through in
+//   the PNG: back hair and the background show through the face, while
+//   the opaque sunglasses, mustache and beard stay solid on top of it.
 // - Face details: eyebrows and a small smile ribbon (d16v-magician.js
 //   polygons() style). The eyes are NOT drawn — the dark sunglasses
 //   (filled lens discs in the module) cover them.
+// - The beard (mustache, cheek beard, chin beard) is module geometry,
+//   rendered like the other parts; the smile ribbon stays visible between
+//   the mustache above it and the chin beard below it.
 // - Five-finger gloves on both palms (d16v-magician.js fingers).
 //
 // Framing: a profile picture, so the camera frames head + shoulders
@@ -43,7 +54,7 @@ import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  mikaAvatarParts, MIKA_COLORS, describe,
+  mikaAvatarParts, MIKA_COLORS, describe, partOpacity,
 } from '../../games/astral-mika-avatar01.mjs';
 
 const LIGHT = [0.38, 0.77, 0.5];
@@ -66,7 +77,7 @@ function facePoint(c, x, y, z, U, V, W) {
 // --- D16V-style triangulation ----------------------------------------------
 // Ellipsoid from a 36-point oval part. Returns {tris:[{v:[a,b,c], c:[r,g,b]}],
 // frame:{c,rx,ry,rz,U,V,W}} so callers can add face details in the same frame.
-export function ellipsoidTris(part, paintHex, trimHex = null, decorate = false) {
+export function ellipsoidTris(part, paintHex, trimHex = null, decorate = false, alpha = 1) {
   const pts = part.points;
   if (!pts || pts.length !== 36 || !pts.every((p) => p.length === 3)) return null;
   const c = mean(pts);
@@ -87,23 +98,23 @@ export function ellipsoidTris(part, paintHex, trimHex = null, decorate = false) 
       const trimStripe = decorate && i % 6 === 0 && j > 1 && j < 7;
       const base = trimStripe ? trim : blend(paint, [0.1, 0.1, 0.12], 0.045 * (j % 3));
       const q0 = sphere(t0, a), q1 = sphere(t1, a), q2 = sphere(t1, b), q3 = sphere(t0, b);
-      tris.push({ v: [q0, q1, q2], c: base }, { v: [q0, q2, q3], c: base });
+      tris.push({ v: [q0, q1, q2], c: base, a: alpha }, { v: [q0, q2, q3], c: base, a: alpha });
     }
   }
   return { tris, frame: { c, rx, ry, rz, U, V, W } };
 }
 
-function diskTris(out, ctr, rx, ry, U, V, colorHex, n = 10) {
+function diskTris(out, ctr, rx, ry, U, V, colorHex, n = 10, alpha = 1) {
   const co = hexRgb(colorHex);
   for (let i = 0; i < n; i++) {
     const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n;
     const A = add(ctr, add(mul(U, rx * Math.cos(a)), mul(V, ry * Math.sin(a))));
     const B = add(ctr, add(mul(U, rx * Math.cos(b)), mul(V, ry * Math.sin(b))));
-    out.push({ v: [ctr, A, B], c: co });
+    out.push({ v: [ctr, A, B], c: co, a: alpha });
   }
 }
 
-function ribbonTris(out, arr, width, colorHex, U, V) {
+function ribbonTris(out, arr, width, colorHex, U, V, alpha = 1) {
   const co = hexRgb(colorHex);
   for (let i = 0; i < arr.length - 1; i++) {
     const a = arr[i], b = arr[i + 1], d = sub(b, a);
@@ -111,12 +122,12 @@ function ribbonTris(out, arr, width, colorHex, U, V) {
       mul(U, -d.reduce((s, x, k) => s + x * V[k], 0)),
       mul(V, d.reduce((s, x, k) => s + x * U[k], 0))));
     const k = mul(normal, width);
-    out.push({ v: [add(a, k), sub(a, k), add(b, k)], c: co });
-    out.push({ v: [sub(a, k), add(b, k), sub(b, k)], c: co });
+    out.push({ v: [add(a, k), sub(a, k), add(b, k)], c: co, a: alpha });
+    out.push({ v: [sub(a, k), add(b, k), sub(b, k)], c: co, a: alpha });
   }
 }
 
-function fingersTris(out, palmPart, paintHex) {
+function fingersTris(out, palmPart, paintHex, alpha = 1) {
   const p = palmPart;
   if (p?.points?.length !== 36) return;
   const c = mean(p.points);
@@ -131,7 +142,7 @@ function fingersTris(out, palmPart, paintHex) {
     const end = facePoint(c, rx * (offset + (isThumb ? -0.3 : 0)), ry * (isThumb ? -0.72 : -1.62 - (i % 3) * 0.09), rz * 0.5, U, V, W);
     const a = add(at, mul(U, rx * 0.16)), b = sub(at, mul(U, rx * 0.16));
     const d = add(end, mul(U, rx * 0.13)), e = sub(end, mul(U, rx * 0.13));
-    out.push({ v: [a, b, d], c: paint }, { v: [b, d, e], c: paint });
+    out.push({ v: [a, b, d], c: paint, a: alpha }, { v: [b, d, e], c: paint, a: alpha });
   }
 }
 
@@ -139,6 +150,7 @@ function fingersTris(out, palmPart, paintHex) {
 // radius follows the part's line width.
 function tubeTris(part) {
   const radius = part.width ? Math.max(0.004, part.width) : 0.012;
+  const alpha = partOpacity(part);
   const out = [];
   const co = hexRgb(part.color);
   const edges = part.edges || [];
@@ -154,8 +166,8 @@ function tubeTris(part) {
     });
     const h = ringAt(pts[oi]), f = ringAt(pts[si]);
     for (let t = 0; t < 6; t++) {
-      out.push({ v: [h[t], h[(t + 1) % 6], f[(t + 1) % 6]], c: co });
-      out.push({ v: [h[t], f[(t + 1) % 6], f[t]], c: co });
+      out.push({ v: [h[t], h[(t + 1) % 6], f[(t + 1) % 6]], c: co, a: alpha });
+      out.push({ v: [h[t], f[(t + 1) % 6], f[t]], c: co, a: alpha });
     }
   }
   return out;
@@ -165,12 +177,13 @@ function tubeTris(part) {
 function facesTris(part) {
   const out = [];
   const co = hexRgb(part.color);
+  const alpha = partOpacity(part);
   const faces = part.skin?.faces || [];
   for (const face of faces) {
     if (!Array.isArray(face) || face.length < 3) continue;
     const vs = face.map((idx) => part.points[idx]).filter(Boolean);
     if (vs.length < 3) continue;
-    for (let i = 1; i < vs.length - 1; i++) out.push({ v: [vs[0], vs[i], vs[i + 1]], c: co });
+    for (let i = 1; i < vs.length - 1; i++) out.push({ v: [vs[0], vs[i], vs[i + 1]], c: co, a: alpha });
   }
   return out;
 }
@@ -182,7 +195,7 @@ export function mikaTriangles(parts) {
   let headFrame = null;
   for (const part of parts) {
     if (part.shape === 'sphere' && part.points?.length === 36) {
-      const r = ellipsoidTris(part, part.color, null, false);
+      const r = ellipsoidTris(part, part.color, null, false, partOpacity(part));
       if (!r) continue;
       tris.push(...r.tris);
       if (part.name === 'Mikan pää') headFrame = r.frame;
@@ -247,7 +260,7 @@ export function renderMika({ size = 1024 } = {}) {
     const l = 0.55 + 0.45 * Math.abs(dot(n, LIGHT));
     const col = t.c.map((v) => Math.max(0, Math.min(1, v * l)));
     const pa = project(a), pb = project(b), pc = project(c);
-    shaded.push({ p: [pa, pb, pc], c: col, depth: (pa[2] + pb[2] + pc[2]) / 3 });
+    shaded.push({ p: [pa, pb, pc], c: col, a: Number.isFinite(t.a) ? t.a : 1, depth: (pa[2] + pb[2] + pc[2]) / 3 });
   }
   shaded.sort((a, b) => b.depth - a.depth);
   const buf = new Uint8Array(size * size * 4); // transparent background
@@ -262,6 +275,8 @@ export function renderMika({ size = 1024 } = {}) {
     const area = edge(a, b, c);
     if (Math.abs(area) < 1e-9) continue;
     const [r, g, bl] = t.c.map((v) => Math.round(v * 255));
+    const sa = Number.isFinite(t.a) ? t.a : 1;
+    if (sa <= 0) continue;
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const w0 = edge(b, c, [x + 0.5, y + 0.5]);
@@ -269,15 +284,28 @@ export function renderMika({ size = 1024 } = {}) {
         const w2 = edge(a, b, [x + 0.5, y + 0.5]);
         if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) {
           const idx = (y * size + x) * 4;
-          buf[idx] = r; buf[idx + 1] = g; buf[idx + 2] = bl; buf[idx + 3] = 255;
+          // Source-over ("over") compositing: the translucent head blends
+          // over whatever is already drawn behind it (back of the head,
+          // back hair, background). Same blend as the live board
+          // (SRC_ALPHA / ONE_MINUS_SRC_ALPHA).
+          const da = buf[idx + 3] / 255;
+          const oa = sa + da * (1 - sa);
+          if (oa <= 0) continue;
+          buf[idx] = Math.round((r * sa + buf[idx] * da * (1 - sa)) / oa);
+          buf[idx + 1] = Math.round((g * sa + buf[idx + 1] * da * (1 - sa)) / oa);
+          buf[idx + 2] = Math.round((bl * sa + buf[idx + 2] * da * (1 - sa)) / oa);
+          buf[idx + 3] = Math.round(oa * 255);
           drawn++;
         }
       }
     }
   }
-  let opaque = 0;
-  for (let i = 3; i < buf.length; i += 4) if (buf[i] > 0) opaque++;
-  return { png: encodePng(size, size, buf), size, triangles: shaded.length, drawn, opaque, parts: describe(parts) };
+  let opaque = 0, translucent = 0;
+  for (let i = 3; i < buf.length; i += 4) {
+    if (buf[i] > 0) opaque++;
+    if (buf[i] > 0 && buf[i] < 255) translucent++;
+  }
+  return { png: encodePng(size, size, buf), size, triangles: shaded.length, drawn, opaque, translucent, parts: describe(parts) };
 }
 
 // --- Minimal PNG encoder (node:zlib, colour type 6 RGBA) ------------------
@@ -328,6 +356,7 @@ if (isMain) {
   console.log(JSON.stringify({
     out: outPath, bytes: result.png.length, size: result.size,
     triangles: result.triangles, drawnPixels: result.drawn, opaquePixels: result.opaque,
+    translucentPixels: result.translucent,
     parts: result.parts.parts, points: result.parts.points,
   }, null, 2));
 }

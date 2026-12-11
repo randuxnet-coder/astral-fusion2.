@@ -1,7 +1,7 @@
 # Mikan Meta-avatar Astralin omilla työkaluilla
 
 Haara: `feature/astral-avatar-mika01` (ei mergeä, ei tuotantoa, ei INBOXia).
-Testit: `node --test games/astral-mika-avatar01.test.mjs` — **10/10 PASS**.
+Testit: `node --test games/astral-mika-avatar01.test.mjs` — **13/13 PASS**.
 Renderöinti: `node experiments/astral-avatar-mika01/render-mika-png.mjs 1024`
 tuottaa neliömäisen PNG:n (1024×1024, läpinäkyvä tausta).
 
@@ -43,16 +43,29 @@ hanskoilla. Ei ulkoista mallia, ei generoitua kuvaa.
 | Kuvavienti | **Ei ole.** `02cz-3d.js`:ssa 0 `toDataURL`:ää kohtaukselle; `k04v-print.js` on 3D-tulostusta, ei kuvavientiä | Renderöinti PNG:ksi vaatii selaimen WebGL:n — tai tämän erillisen node-renderöijän |
 | GLB/gltf-vienti | **Ei ole.** 0 osumaa liitutaulu-kansiossa | Ei Horizon-yhteensopivaa ulostuloa |
 
-## Miten Mika rakennettiin (51 osaa, 1 299 pistettä)
+## Miten Mika rakennettiin (41 osaa, 928 pistettä)
 
 - **Pää ~1/7 hahmon korkeudesta** (0,31 / 1,93), **näkyvä kaula** ja
   **hartiat** (viisto ihokartio rinnasta kaulaan), **kavennettu vartalo**
   (violetti hihaton paita 0,185 × 0,25).
-- **Kiharat hiukset:** 18 pientä tummaa palloa pään sivuille ja taakse,
-  olkapäille asti (y 1,44 asti), plus tummempi hiusmassa pään takana.
-  Ensimmäisessä luonnoksessa kiharat olivat tasavälisellä rivillä ja
-  näyttivät helmiltä; korjaus: isommat, limittäiset, porrastetut pallot
-  ja otsan kiharat siirretty sivuhiuksiin.
+- **Pää on LÄPIKUULTAVA** (alfa 0,5) — katso erillinen osio alla.
+- **Lyhyet hiukset, ei rastoja:** v1:ssä oli 18 olkapäille ulottuvaa
+  kihara-palloa sivuilla — Mika katsoi renderöintiä ja kysyi nauraen
+  "Onko mulla rastat?". Ei ole. Nyt hiukset ovat LYHYET kuten Mikan
+  oikeassa selfiessä (`workspace/user/files/1000051830_4_r88a.jpg`):
+  päältä hieman pidemmät/pystyssä, sivuilta lyhyet, ohimot hieman
+  vetäytyneet. 4 osaa: päälaen/takamassa, sivuhiukset korvien yllä,
+  takahiukset niskaan asti (ei olkapäille). Otsa ja ohimot ovat paljasta
+  ihoa (vetäytyvä hiusraja). Ei palloriviä sivuilla, ei pitkiä lettejä.
+- **TUHTI parta (selfien mukainen):** Meta-avatar on sileäposkinen,
+  joten parta ei ollut v1:ssä. Mika vastasi partakysymykseen
+  2026-12-11 ~07:51 EET: "Ehdottomasti" — parta tulee ehdottomasti.
+  Viikset (2 ruskeaa soikiota nenän alla), poskiparta (2 ruskeaa
+  soikiota leuan sivulla korvista leukaan), leukaparta (kärkimäinen
+  kartio suun alapuolella, HARMAA kuten selfiessä — taikuri v2:n oppi:
+  kartio, ei litteää ellipsoidia suun päällä, ettei näytä hampailta).
+  Hymy pysyy näkyvissä: viikset ovat hymyn YLÄpuolella ja leukaparta
+  sen ALAPuolella (testattu).
 - **Valkoinen lippis:** kupu pään päällä + ohut lippa eteen + nappi +
   nauha. Lippa paksunnettiin (0,012 → 0,02), jotta se näkyy ylhäältä.
 - **Aurinkolasit:** täytetyt tummat linssikiekot (XY-tason fanit) +
@@ -75,6 +88,43 @@ hanskoilla. Ei ulkoista mallia, ei generoitua kuvaa.
   (ellipsoidit ≤36 pistettä, viivat putkina, kiinteät osat eksplisiittisin
   `skin.faces`-kolmioin). Ei ulkoista mallia, ei generoitua kuvaa.
 
+## Pään läpikuultavuus — miten se toimii Astralissa
+
+Mika 2026-12-11 ~07:48 EET: "Sen lisäksi sen pään läpi pitäisi nähdä,
+eli läpikuultavuus". Pään materiaali on läpikuultava (alfa 0,5):
+pään läpi näkyy takana oleva hiusmassa ja tausta; aurinkolasit,
+viikset ja parta pysyvät kiinteinä pään pinnalla.
+
+**Mekanismi on Astralin oma, ei keksitty päälle.** Laudan WebGL-
+renderöijän (`02cz-3d.js`) kärkiväri on vec4 — 7 floatia/kärki (xyz +
+rgba) — ja geometrian rakentaja lukee jokaisen kolmion `a`-kentän
+(`face.a`, oletus 1) neljänneksi värikomponentiksi, ja piirtäminen
+käyttää `gl.BLEND` + `SRC_ALPHA / ONE_MINUS_SRC_ALPHA`. D16V:n
+`makeTri(out, a, b, c, co, alpha = 1)` tuottaa jo valmiiksi tuon
+`a`-kentän. `AstralSkin.polygons()` itse parsii vain `#rrggbb`-värejä
+(ei alfaa värimerkkijonossa), joten läpikuultavuus elää erillisenä
+osakenttänä (`part.opacity`, 0..1, oletus 1) ja kulkee kolmion
+`a`-kenttänä — täsmälleen se sopimus, jonka lauta lukee. Vain pää on
+läpikuultava (0,5); kaikki muut osat ovat kiinteitä (1,0).
+
+Node-renderöijä toistaa saman: jokainen kolmio kantaa `a`:n, ja
+rasteroija kompositoi läpikuultavat kolmiot source-over
+("over") -sekoituksella, kaukaisimmasta lähimpään (painter's-
+algoritmi), kuten laudan blendaus. PNG-kooderi on jo RGBA
+(värittyyppi 6), joten puoliläpinäkyvät pikselit säilyvät kuvassa
+aidosti (alfa 128–191), eivätkä ole vain vaaleampaa väriä.
+
+**Rehelliset rajat.** Kasvot tummenevat siitä, missä tumma hiusmassa
+on pään takana: läpikuultavan ihon läpi näkyvä hius sekoittuu ihoon,
+joten otsa ja posket ovat tummemmat kuin käsivarsien kiinteä iho —
+se on läpikuultavuuden aito seuraus, ei varjostusvika. Live-laudan
+renderöintiä selaimessa ei ole testattu tässä tehtävässä (node-testi
++ staattinen renderöinti vain); laudan koodi lukee `face.a`:n ja
+blendaus on päällä, mutta lauta piirtää kolmiot puskurijärjestyksessä
+ilman lajittelua, joten läpikuultava pinta voi peittää takanaan
+olevan, jos se piirretään ensin — node-renderöijän lajiteltu
+painter's-algoritmi ei tätä ongelmaa ole.
+
 ## Renderöinti (miten PNG syntyi)
 
 Liitutaulussa ei ole headless-kuvavientiä (katso taulukko yllä), joten
@@ -90,11 +140,12 @@ värittyyppi 6 RGBA, läpinäkyvä tausta).
 Kamera on rajattu profiilikuvaan: pää + hartiat (kohde y 1,28,
 puolikorkeus 0,85) — lippis, kiharat, aurinkolasit, paljaat hartiat ja
 hihaton paita täyttävät neliön; jalat katkeavat vyötärön alle, kuten
-Metan avatar-pikkukuvassa. Tulos: 6 300 kolmiota, 181 802
-läpinäkymätöntä pikseliä (17,4 % kehyksestä), hahmo hyvin rajattuna
-neliössä. **Tämä on staattinen renderöinti Astralilla rakennetusta
-geometriasta — ei generoitu kuva, eikä laudan live-WebGL-renderöinti.**
-Live-renderöinti tarvitsee yhä selaimen (lauta + `polygons`).
+Metan avatar-pikkukuvassa. Tulos: 4 456 kolmiota, 171 829 pikseliä
+alfa > 0 (16,4 % kehyksestä), joista 1 079 aidosti puoliläpinäkyvää
+(0 < alfa < 255) — pään läpi näkyvät alueet. **Tämä on staattinen
+renderöinti Astralilla rakennetusta geometriasta — ei generoitu kuva,
+eikä laudan live-WebGL-renderöinti.** Live-renderöinti tarvitsee yhä
+selaimen (lauta + `polygons`).
 
 ## Horizon — rehellinen rajaus
 
@@ -117,8 +168,15 @@ josta tämä versio tehtiin), joten lähin mahdollinen on:
 
 ## Mikä jäi nukkemaiseksi (Astralin rajat)
 
-- **Kiharat ovat pallorivi** — limittäiset tummat pallot lukevat
-  kiharoiksi, mutta eivät ole aaltoilevia hiussäikeitä.
+- **Hiukset ovat enimmäkseen lippiksen alla** — lyhyet hiukset
+  näkyvät sivuilta ja takaa, mutta päälaen hiusmassa on lähes kokonaan
+  lippiksen kupu peitossa; se näkyy lähinnä pään läpi kuultavana
+  tummana massana. Se on rehellistä (lyhyet hiukset + lippis), mutta
+  hiukset eivät ole yhtä näkyvä piirre kuin v1:n kiharat olivat.
+- **Kasvot ovat tummemmat kuin vartalon iho** — läpikuultavan pään
+  läpi näkyvä tumma hiusmassa tummentaa otsaa ja poskia (katso
+  läpikuultavuus-osio). Se on läpinäkyvyyden aito seuraus, ei
+  varjostusvika, mutta kasvot eivät ole yhtä vaaleat kuin käsivarret.
 - **Tasaiset värit, ei PBR/UV/tekstuureja** — iho, paita ja farkut ovat
   yksivärisiä pintoja kiinteällä valolla; kasvonpiirteet ovat
   levyjä/nauhoja pään pinnalla, eivät veistettyjä.
@@ -133,8 +191,11 @@ josta tämä versio tehtiin), joten lähin mahdollinen on:
 ## Auki
 
 - Live-renderöinti selaimessa (lauta + `polygons`) — ei testattu tässä
-  tehtävässä (node-testi + staattinen renderöinti vain).
+  tehtävässä (node-testi + staattinen renderöinti vain). Erityisesti
+  pään läpikuultavuus laudalla: koodi lukee `face.a`:n ja blendaus on
+  päällä, mutta selaimessa varmistamatta.
 - Animaatio (D16V-klipit) — moduuli antaa geometrian ja
   `defaultPose()`n; klippien kytkentä laudalla tekemättä.
 - Facebook-profiilikuvan vaihto tähän renderöintiin — Mikan päätös
-  (parentin asia).
+  (parentin asia). Partakysymys on ratkaistu ("Ehdottomasti" — parta
+  on mukana).
