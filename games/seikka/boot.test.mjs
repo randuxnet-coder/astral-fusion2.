@@ -24,7 +24,17 @@ function harness({ active = false, webglReady = true, geometryOk = true } = {}) 
     return geometryOk ? { ok: true, added: 100 } : { ok: false, reason: "geometry-budget" };
   };
   const watermarkInstaller = ({ documentRef: doc, target }) => calls.push(["watermark", doc === documentRef, target === documentRef.body]);
-  return { calls, documentRef, windowRef, geometryInstaller, watermarkInstaller };
+  // SEIKKA-P0 (issue #69): boot reports startup success truthfully, so a
+  // harness that omits flightInstaller runs the real installer, which
+  // fails in this stub DOM and correctly yields ok:false. These tests
+  // cover geometry/world startup, so model the real installer's success
+  // contract explicitly; the failed-flight ok:false path is covered by
+  // seikka-p0.test.mjs with the real installer.
+  const flightInstaller = ({ windowRef: win, documentRef: doc }) => {
+    calls.push(["flight", win === windowRef, doc === documentRef]);
+    return { ok: true, actorId: "dragon:test", mode: "shared-xyz-dragon" };
+  };
+  return { calls, documentRef, windowRef, geometryInstaller, watermarkInstaller, flightInstaller };
 }
 
 test("Seikka opens the existing 3D runtime and installs Taivas geometry", () => {
