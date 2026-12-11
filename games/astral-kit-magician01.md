@@ -1,7 +1,7 @@
 # Kitin taikuri-avatar Astralin omilla työkaluilla
 
 Haara: `feature/astral-avatar-kit01` (ei mergeä, ei tuotantoa, ei INBOXia).
-Testit: `node --test games/astral-kit-magician01.test.mjs` — **8/8 PASS**.
+Testit: `node --test games/astral-kit-magician01.test.mjs` — **10/10 PASS**.
 Renderöinti: `node experiments/astral-avatar-kit01/render-magician-png.mjs 1024`
 tuottaa neliömäisen PNG:n (1024×1024, läpinäkyvä tausta).
 
@@ -21,7 +21,7 @@ tarkasti puhtaassa, testattavassa muodossa ja lisää Kitin tunnusmerkit.
 | Tiedosto | Sisältö |
 |---|---|
 | `games/astral-kit-magician01.mjs` | Taikuri-moduli (pure data layer, ei selainta) |
-| `games/astral-kit-magician01.test.mjs` | 8 testiä (node --test) |
+| `games/astral-kit-magician01.test.mjs` | 10 testiä (node --test) |
 | `games/astral-kit-magician01.md` | Tämä dokumentti |
 | `experiments/astral-avatar-kit01/render-magician-png.mjs` | Staattinen renderöinti PNG:ksi (node, stdlib vain) |
 | `experiments/astral-avatar-kit01/kit-magician-profile.png` | Renderöity profiilikuva (1024×1024, generoitu, ei versioitu) |
@@ -41,32 +41,41 @@ tarkasti puhtaassa, testattavassa muodossa ja lisää Kitin tunnusmerkit.
 | GLB/gltf-vienti | **Ei ole.** 0 osumaa liitutaulu-kansiossa | Ei Horizon-yhteensopivaa ulostuloa |
 | 3MF | Vain tuonti (≤45 000 kolmiota yhteensä, ≤40 osaa), ei vientiä | — |
 
-## Miten taikuri rakennettiin (43 osaa, 599 pistettä)
+## Miten taikuri rakennettiin v2 (50 osaa, 871 pistettä)
 
-- **D08a-pohja (15 osaa, täsmälleen):** vartalo, pää, nenä, kaulus, olkavarret,
-  kyynärvarret, kämmenet, jalat, kengät, sauva — samat keskipisteet, säteet ja
-  värit kuin `attachment-d08a.js`:ssä. Royal-paletti (kaapu #59378b,
-  kulta #e4bc67) `d16v-magician.js`:stä.
-- **Kitin tunnusmerkit (28 osaa):** harmaa parta (litteä ellipsoidi leuan
-  alla), tummat silmälasit (2 rengasta + silta, silmien kohdalla),
-  **kultainen hattu** (10 osaa: lieri, kruunun kehät, nauha, kyljet +
-  kiinteä kultainen kruunu — D08a-hattu on pelkät renkaat/viivat, joten
-  kultainen versio tarvitsi kiinteän kruunun näyttääkseen hatulta, ei
-  häkiltä). Hattu kiinnitetään pään liitokseen samalla säännöllä kuin
-  laudalla: hatun keskipiste → pään keskipiste + [0,.35,0]
-  (`animator-d05a.js:969` `hatHead`); lieri laskeutuu pään päälle (y 1.71).
-- **Pöytä + rekvisiitta:** pöytä (laatikko + 4 jalkaa), kultainen malja
-  (+ jalka), sauva pöydällä (kultakärki), hopeinen miekka (kultakahva),
-  kultainen pentakkelikiekko (tasainen kiekko pöydällä),
-  **hehkuva violetti tähti** pöydän yllä (5-kärkinen tähti, #b45cff).
-- **Nukke-kytkentä:** jokainen kehon osa on mapattu k04o-nivelen
-  (`torso`, `head`, `lua`, `lfa`, `rua`, `rfa`, `lth`, `lca`, `rth`, `rca`);
-  10/11 nivelestä katettu — `pelvis` puuttuu, koska kaapu peittää sen
-  (D08a-taikurissa ei ole lantio-osaa). Rekvisiitta on `prop`.
+**v2 (2026-12-11):** Mika pyysi ihmismäisempää taikuria ("toi taikuri
+pitäis saada hieman enemmän ihmisen kaltaiseksi"). D08a-toisto säilyy
+tarkasti (se on kirjaston tallenne), mutta Kitin hahmo on rakennettu
+uusiksi ihmis-mittasuhteilla — samoilla Astralin konstruktoreilla:
+
+- **Pää ~1/7 hahmon korkeudesta** (0,31 / 2,10), **näkyvä kaula** ja
+  **hartiat** (viisto kartio rinnasta kaulaan — v1:n litteä ellipsoidi
+  näytti tarjottimelta), **kavennettu vyötärö** (kultainen vyö, 0,15)
+  ja **levenevä kaapuhame** (kartio vyötäröltä helmaan).
+- **Käsivarret kahtena osana** (olkavarsi + kyynärvarsi, kyynärpää
+  koukussa, putken säde 0,05 — ei tikkuja), **kämmenet D16V:n
+  viisormisilla hanskoilla**; **jalat kahtena osana** (reisi + sääri),
+  kengät kurkistavat helman alta.
+- **Kasvot:** silmät pienempien lasien takana (renkaat 0,034, sangoilla
+  korviin asti), nenä sillalla, viikset, **kärkimäinen leukaparta**
+  (harmaa kartio suun alapuolella — v1:n litteä ellipsoidi näytti
+  hampailta), korvat ja harmaat sivuhiukset.
+- **Hattu: kunnon velhonhattu** — leveä litteä lieri (kiekko, säde 0,26)
+  + korkea, hieman kallellaan oleva kultainen kartio (2,10 asti) +
+  tumma nauha. v1:n pinotut renkaat näyttivät mehiläispesältä/pagodilta.
+- **Sauva kulkee oikean kämmenen läpi** (kultapallo päässä); vasen käsi
+  koukussa pöytää kohti. **Pöytä + rekvisiitta** ennallaan v1:stä.
+- **Nukke-kytkentä:** kaikki 11 k04o-niveltä katettu nyt (pelvis =
+  kaapuhame — v1:ssä se puuttui). Rekvisiitta on `prop`.
   `defaultPose()` antaa neutraalin asennon kaikille 11 nivelelle.
 - Kaikki osat ovat Astral XYZ -geometriaa + AstralSkin-yhteensopivia
   (ellipsoidit ≤36 pistettä, viivat putkina, kiinteät osat eksplisiittisin
   `skin.faces`-kolmioin). Ei ulkoista mallia, ei generoitua kuvaa.
+
+v1 (43 osaa, 599 pistettä) oli D08a-pohja + Kitin tunnusmerkit sellaisenaan;
+sen ongelmat: iso muna-pää ilman kaulaa/hartioita, munamainen vartalo,
+tikkukädet pallokämmenillä, hammasriviltä näyttävä parta, isot lasirenkaat,
+mehiläispesä-hattu.
 
 ## Renderöinti (miten PNG syntyi)
 
@@ -74,16 +83,17 @@ Liitutaulussa ei ole headless-kuvavientiä (katso taulukko yllä), joten
 `render-magician-png.mjs` toistaa laudan renderöinnin staattisesti nodessa:
 ellipsoidit D16V:n `ellipsoid()`-matematiikalla (UV-pallo 12×8, kultaiset
 raidat kaavussa, kasvot: silmät/kulmat/suu, viisormiset hanskat),
-viivat AstralSkinin putkina (kuusikulmainen putki, säde .012),
+viivat AstralSkinin putkina (kuusikulmainen putki; säde seuraa viivan
+leveyttä — D08a-viivat 0,012, v2:n käsivarret/jalat 0,05),
 kiinteät osat eksplisiittisinä kolmioina, tasainen varjostus kiinteällä
 valolla [.38,.77,.5] (kerroin .55+.45*|n·l|, kuten `AstralSkin.polygons()`),
 ortografinen kamera 3/4-näkymästä, painter's-algoritmi, oma PNG-kooderi
 (`node:zlib`, värittyyppi 6 RGBA, läpinäkyvä tausta).
-Tulos: 3 472 kolmiota, 185 954 läpinäkymätöntä pikseliä (17,7 % kehyksestä),
-taikuri hyvin rajattuna neliössä. **Tämä on staattinen renderöinti
-Astralilla rakennetusta geometriasta — ei generoitu kuva, eikä laudan
-live-WebGL-renderöinti.** Live-renderöinti tarvitsee yhä selaimen
-(lauta + `magicCreate` + `polygons`).
+Tulos v2: 4 187 kolmiota, 146 499 läpinäkymätöntä pikseliä (14,3 %
+kehyksestä), taikuri hyvin rajattuna neliössä. **Tämä on staattinen
+renderöinti Astralilla rakennetusta geometriasta — ei generoitu kuva,
+eikä laudan live-WebGL-renderöinti.** Live-renderöinti tarvitsee yhä
+selaimen (lauta + `magicCreate` + `polygons`).
 
 ## Horizon — rehellinen rajaus
 
@@ -103,8 +113,11 @@ Facebookista, mutta 3D-avatar pysyy editorin rakentamana.
    Facebook-profiilikuva (synkronoituu Horizon-profiilikuvaksi).
 2. Horizon-avatarin muokkaus Metan editorissa taikurin näköiseksi
    (hattu, kaapu, parta), jos editori sen sallii.
-3. Facebook-profiilikuvan vaihto selaimessa odottaa yhä Mikan
-   kirjautumista (parentin asia, ei tämän haaran).
+3. Facebook-profiilikuvan vaihto: Mika vaihtoi kuvan 2026-12-11 ~07:31 EET
+   pilviselaimessa tallennetulla kirjautumisella — mutta kuva on toistaiseksi
+   generoitu Kit-avatarikuva (avatar-1796954288085524649-0.webp), ei tämä
+   Astralilla rakennettu versio. Tämä v2-renderöinti on ehdokas vaihtaa
+   tilalle, kun Mika niin päättää (parentin asia).
 
 ## Auki
 
@@ -114,4 +127,5 @@ Facebookista, mutta 3D-avatar pysyy editorin rakentamana.
   antaa geometrian ja `defaultPose()`n; klippien kytkentä laudalla
   tekemättä.
 - Horizon-avatarin muokkaus Meta editorissa — Mikan / parentin asia.
-- Facebook-profiilikuvan vaihto — odottaa Mikan kirjautumista selaimeen.
+- Facebook-profiilikuva on vaihdettu generoituun avatarikuvaan (07:31 EET);
+  tämän v2-renderöinnin vaihtaminen tilalle on Mikan päätös (parentin asia).

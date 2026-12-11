@@ -26,6 +26,10 @@
 //   the head socket with offset [0,.35,0] (`hatHead`); the rabbit is a
 //   separate actor (`rabbitOut`).
 //
+// v2 (2026-12-11): the Kit figure itself is rebuilt with human proportions
+// (see kitMagicianParts). The D08a reproduction (d08aMagicianParts,
+// d08aHatParts, attachHat) stays byte-exact — it is the library record.
+//
 // What this module is NOT: it does not generate an image, it does not import
 // an external model, and it does not touch the board's live state. It returns
 // plain Astral XYZ parts ({name, points, edges, shape, color, width,
@@ -80,6 +84,7 @@ export const D08A_COLORS = {
 export const KIT_COLORS = {
   gold: '#d9a441', beard: '#d8d8d8', glasses: '#2a2a2a', star: '#b45cff',
   table: '#5a3a22', tableDark: '#3d2716', sword: '#c8ccd4', wand: '#6b4226',
+  hair: '#55555f',
 };
 
 const finitePoint = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
@@ -265,29 +270,21 @@ export function d08aHatParts() {
   return parts;
 }
 
-// Kit's gold hat: the same stacked-ring shape as the D08a hat, in gold,
-// in the same local frame (y 0.06–0.32) so attachHat() places it identically.
-export function kitGoldHatParts() {
+// Kit's gold hat, v2: a proper wizard hat — a wide flat brim and a tall,
+// slightly tilted cone, in gold. v1's stacked rings read as a beehive /
+// pagoda, so they are replaced. Built directly in Kit coordinates (the Kit
+// figure is absolute), so attachHat() is not needed here; the D08a hat
+// above still uses attachHat() and stays byte-exact.
+export function kitWizardHatParts() {
   const gold = KIT_COLORS.gold, dark = '#8a6a1e';
-  const parts = [
-    line('Taikurin kultahatun lieri', ring([0, 0.06, 0], 0.24), gold, 0.016, 'head', 'gold-hat-brim', true),
-    line('Taikurin kultahatun reuna', ring([0, 0.31, 0], 0.05), gold, 0.012, 'head', 'gold-hat-top', true),
-    line('Taikurin kultahatun nauha', ring([0, 0.12, 0], 0.205), dark, 0.014, 'head', 'gold-hat-band', true),
+  return [
+    // Wide flat brim sitting on the head top (head top y = 1.62 + 0.155).
+    discPart('Taikurin kultahatun lieri', [0, 1.775, 0], 0.26, 1.775, gold, 'head', 'gold-hat-brim'),
+    // Tall cone, top tilted slightly forward/right (a wizard hat, not a cage).
+    conePart('Taikurin kultahatun kartio', [0, 1.775, 0], 0.155, [0.035, 2.10, 0], 0.012, gold, 'head', 'gold-hat-cone'),
+    // Dark gold band where the cone meets the brim.
+    line('Taikurin kultahatun nauha', ring([0, 1.83, 0], 0.134), dark, 0.012, 'head', 'gold-hat-band', true),
   ];
-  for (const y of [0.14, 0.20, 0.26]) {
-    const r = 0.20 - (y - 0.14) * 0.75;
-    parts.push(line(`Taikurin kultahatun kehä ${y}`, ring([0, y, 0], r), gold, 0.012, 'head', `gold-hat-ring-${y}`, true));
-  }
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI * 0.5;
-    parts.push(line(`Taikurin kultahatun kylki ${i + 1}`,
-      [[0.20 * Math.cos(a), 0.065, 0.20 * Math.sin(a)], [0.05 * Math.cos(a), 0.31, 0.05 * Math.sin(a)]],
-      gold, 0.012, 'head', `gold-hat-side-${i + 1}`));
-  }
-  // Solid gold crown between the rings (a Kit extension: the D08a hat is
-  // rings/lines only, so its gold version would read as a wireframe cage).
-  parts.push(conePart('Taikurin kultahatun kruunu', [0, 0.06, 0], 0.20, [0, 0.31, 0], 0.05, gold, 'head', 'gold-hat-crown'));
-  return parts;
 }
 
 // Place hat parts on the head: the hat's centre goes to the head socket
@@ -314,32 +311,92 @@ function mean(pts) {
   return [0, 1, 2].map((i) => pts.reduce((s, p) => s + p[i], 0) / n);
 }
 
-// --- Kit's magician ---------------------------------------------------------
-// The D08a magician + the pieces that make it Kit: grey beard, dark glasses,
-// gold hat (attached, replacing the black D08a hat), and the table with the
-// chalice, wand, sword and pentacle disc, plus the conjured purple star.
+// --- Kit's magician, v2: human proportions --------------------------------
+// v2 (2026-12-11): Mika asked for a more human-like magician ("toi taikuri
+// pitäis saada hieman enemmän ihmisen kaltaiseksi"). The D08a reproduction
+// above stays byte-exact — it is the library record — but the Kit figure is
+// rebuilt with human proportions using the same Astral constructors
+// (oval / line / ring / conePart / discPart / boxPart / starPart) and the
+// same puppet joints:
+// - head ~1/7 of total height, with a visible neck and shoulders;
+// - torso narrower, with a waist (gold belt) and a flaring robe skirt;
+// - arms in two segments (upper arm + forearm) with a bent elbow, palms
+//   with D16V five-finger gloves (rendered by render-magician-png.mjs);
+// - legs in two segments (thigh + calf) with shoes peeking under the hem;
+// - face: eyes behind smaller glasses, nose with a bridge, moustache,
+//   pointed chin beard (a cone, not a jaw plate), ears and side hair;
+// - hat: a proper wizard hat — wide flat brim + tall slightly tilted cone
+//   (v1's stacked rings read as a beehive/pagoda).
+// The table with chalice / wand / sword / disc and the conjured star are
+// unchanged from v1.
 export function kitMagicianParts({ visual = 'royal' } = {}) {
   const palette = PALETTES[visual] || PALETTES.royal;
-  const parts = d08aMagicianParts();
-  // Royal palette is Kit's purple + gold; apply it to the robe (the D08a
-  // robe colour #633ca0 is close, but the D16V royal robe is #59378b).
-  for (const p of parts) {
-    if (p.color === D08A_COLORS.robe) p.color = palette.robe;
-    if (p.name === 'Taikurin sauva') p.color = palette.trim;
+  const robe = palette.robe, skin = palette.skin, glove = palette.glove;
+  const gold = KIT_COLORS.gold, beardGrey = KIT_COLORS.beard;
+  const parts = [];
+  // Torso: narrower ellipsoid (v1 was a 0.30 x 0.48 egg).
+  parts.push(oval('Taikurin vartalo', [0, 1.02, 0], [0.21, 0.32, 0.15], robe, 'torso', 'body'));
+  // Robe skirt: flares from the waist to the hem (pelvis joint — v1 left
+  // the pelvis unused because the robe covered it; the skirt IS the pelvis).
+  parts.push(conePart('Taikurin kaapu', [0, 0.78, 0], 0.13, [0, 0.12, 0], 0.235, robe, 'pelvis', 'skirt'));
+  // Gold belt at the waist.
+  parts.push(line('Taikurin vyö', ring([0, 0.80, 0], 0.15), palette.trim, 0.012, 'pelvis', 'belt', true));
+  // Shoulders: a cone sloping from the chest up to the neck (v2 first
+  // draft used a wide flat oval that read as a saucer/tray). The cone
+  // meets the torso smoothly at y 1.18 (torso radius ~0.18 there).
+  parts.push(conePart('Taikurin hartiat', [0, 1.18, 0], 0.18, [0, 1.40, 0], 0.075, robe, 'torso', 'shoulders'));
+  // Dark neckline ring where the shoulders meet the neck.
+  parts.push(line('Taikurin kauluksen reuna', ring([0, 1.38, 0], 0.088), D08A_COLORS.dark, 0.01, 'torso', 'collar-ring', true));
+  // Neck: visible skin between collar and head (v1 had none).
+  parts.push(oval('Taikurin kaula', [0, 1.45, 0], [0.05, 0.055, 0.045], skin, 'torso', 'neck'));
+  // Head: smaller (0.13 x 0.155 instead of 0.19 x 0.22) — about 1/7 of the
+  // ~2.1 tall figure.
+  parts.push(oval('Taikurin pää', [0, 1.62, 0], [0.13, 0.155, 0.115], skin, 'head', 'head'));
+  // Nose with a bridge (smaller, on the new head).
+  parts.push(oval('Taikurin nenä', [0, 1.60, 0.115], [0.026, 0.038, 0.026], skin, 'head', 'nose'));
+  // Ears and grey side hair / back hair.
+  for (const s of [-1, 1]) {
+    parts.push(oval(`Taikurin korva ${s < 0 ? 'vasen' : 'oikea'}`, [s * 0.128, 1.62, 0], [0.018, 0.032, 0.02], skin, 'head', `ear-${s < 0 ? 'l' : 'r'}`));
+    parts.push(oval(`Taikurin hiukset ${s < 0 ? 'vasen' : 'oikea'}`, [s * 0.115, 1.57, -0.02], [0.028, 0.07, 0.032], KIT_COLORS.hair, 'head', `hair-${s < 0 ? 'l' : 'r'}`));
   }
-  // Beard: a flattened grey oval under the nose/chin (head joint).
-  parts.push(oval('Taikurin parta', [0, 1.30, 0.09], [0.12, 0.13, 0.07], KIT_COLORS.beard, 'head', 'beard'));
-  // Glasses: two dark rings at the eye positions + a bridge line.
-  // Eyes sit at (±0.082, 1.525, ~0.16) on the head ellipsoid (see the
-  // render script's face math, same as d16v-magician.js).
+  parts.push(oval('Taikurin hiukset taka', [0, 1.65, -0.07], [0.11, 0.10, 0.07], KIT_COLORS.hair, 'head', 'hair-back'));
+  // Pointed chin beard: a grey cone hanging from the chin, below the mouth
+  // (v1's flat oval sat on the mouth and read as teeth).
+  parts.push(conePart('Taikurin parta', [0, 1.53, 0.06], 0.06, [0, 1.38, 0.07], 0.008, beardGrey, 'head', 'beard'));
+  // Moustache bar under the nose, above the mouth.
+  parts.push(oval('Taikurin viikset', [0, 1.566, 0.098], [0.048, 0.012, 0.014], beardGrey, 'head', 'moustache'));
+  // Glasses: smaller, thinner rings around the eyes (eyes sit at
+  // (±0.056, 1.645, ~0.104) on the new head; see the render script's face
+  // math, same as d16v-magician.js), with a bridge and temple arms to the ears.
   for (const s of [-1, 1]) {
     parts.push(line(`Taikurin lasit ${s < 0 ? 'vasen' : 'oikea'}`,
-      ring([s * 0.082, 1.525, 0.16], 0.05, 'xy'), KIT_COLORS.glasses, 0.008, 'head', `glasses-${s < 0 ? 'l' : 'r'}`, true));
+      ring([s * 0.056, 1.645, 0.108], 0.034, 'xy'), KIT_COLORS.glasses, 0.006, 'head', `glasses-${s < 0 ? 'l' : 'r'}`, true));
+    parts.push(line(`Taikurin lasien sankka ${s < 0 ? 'vasen' : 'oikea'}`,
+      [[s * 0.09, 1.645, 0.108], [s * 0.126, 1.64, 0.04]], KIT_COLORS.glasses, 0.006, 'head', `glasses-temple-${s < 0 ? 'l' : 'r'}`));
   }
   parts.push(line('Taikurin lasien silta',
-    [[-0.032, 1.525, 0.16], [0.032, 1.525, 0.16]], KIT_COLORS.glasses, 0.008, 'head', 'glasses-bridge'));
-  // Gold hat, attached to the head socket (brim lands on the head top).
-  parts.push(...attachHat(parts, kitGoldHatParts()));
+    [[-0.022, 1.645, 0.108], [0.022, 1.645, 0.108]], KIT_COLORS.glasses, 0.006, 'head', 'glasses-bridge'));
+  // Wizard hat (brim + cone + band).
+  parts.push(...kitWizardHatParts());
+  // Arms: two segments with a bent elbow (sleeves are thick tubes now —
+  // the render script draws line width as tube radius). Right arm raised,
+  // holding the staff; left arm bent toward the table.
+  parts.push(line('Oikea olkavarsi', [[0.14, 1.30, 0.02], [0.30, 1.12, 0.08]], robe, 0.05, 'rua', 'upper-arm-r'));
+  parts.push(line('Oikea kyynärvarsi', [[0.30, 1.12, 0.08], [0.42, 1.00, 0.18]], robe, 0.05, 'rfa', 'forearm-r'));
+  parts.push(oval('Oikea kämmen', [0.42, 1.00, 0.18], [0.055, 0.07, 0.05], glove, 'rfa', 'palm-r'));
+  parts.push(line('Vasen olkavarsi', [[-0.14, 1.30, 0.02], [-0.29, 1.13, 0.06]], robe, 0.05, 'lua', 'upper-arm-l'));
+  parts.push(line('Vasen kyynärvarsi', [[-0.29, 1.13, 0.06], [-0.38, 1.03, 0.22]], robe, 0.05, 'lfa', 'forearm-l'));
+  parts.push(oval('Vasen kämmen', [-0.38, 1.03, 0.22], [0.055, 0.07, 0.05], glove, 'lfa', 'palm-l'));
+  // Staff through the right palm, gold ball on top.
+  parts.push(line('Taikurin sauva', [[0.40, 0.82, 0.19], [0.48, 1.78, 0.19]], palette.trim, 0.012, 'rfa', 'staff'));
+  parts.push(oval('Taikurin sauvan pallo', [0.48, 1.80, 0.19], [0.02, 0.02, 0.02], gold, 'rfa', 'staff-ball'));
+  // Legs: thigh + calf (thicker tubes), shoes peeking under the robe hem.
+  parts.push(line('Oikea reisi', [[0.10, 0.70, 0], [0.11, 0.40, 0.02]], D08A_COLORS.boots, 0.05, 'rth', 'thigh-r'));
+  parts.push(line('Oikea sääri', [[0.11, 0.40, 0.02], [0.11, 0.12, 0.03]], D08A_COLORS.boots, 0.05, 'rca', 'calf-r'));
+  parts.push(oval('Oikea kenkä', [0.11, 0.05, 0.09], [0.065, 0.045, 0.12], D08A_COLORS.boots, 'rca', 'shoe-r'));
+  parts.push(line('Vasen reisi', [[-0.10, 0.70, 0], [-0.11, 0.40, 0.02]], D08A_COLORS.boots, 0.05, 'lth', 'thigh-l'));
+  parts.push(line('Vasen sääri', [[-0.11, 0.40, 0.02], [-0.11, 0.12, 0.03]], D08A_COLORS.boots, 0.05, 'lca', 'calf-l'));
+  parts.push(oval('Vasen kenkä', [-0.11, 0.05, 0.09], [0.065, 0.045, 0.12], D08A_COLORS.boots, 'lca', 'shoe-l'));
   // Table in front of the magician (waist height), with the four objects.
   const tableTop = boxPart('Taikurin pöytä', [-0.25, 0.52, 0.30], [0.35, 0.56, 0.55], KIT_COLORS.table, 'prop', 'table');
   parts.push(tableTop);

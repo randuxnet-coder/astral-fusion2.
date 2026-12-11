@@ -123,8 +123,12 @@ function fingersTris(out, palmPart, paintHex) {
   }
 }
 
-// Hexagonal tube around each edge (AstralSkin tube layout: radius .012).
-function tubeTris(part, radius = 0.012) {
+// Hexagonal tube around each edge (AstralSkin tube layout). The tube
+// radius follows the part's line width: D08a lines use width 0.012 (the
+// old fixed radius), while v2 arm/leg lines use width 0.05 so the limbs
+// read as arms and legs, not sticks.
+function tubeTris(part) {
+  const radius = part.width ? Math.max(0.004, part.width) : 0.012;
   const out = [];
   const co = hexRgb(part.color);
   const edges = part.edges || [];
@@ -216,12 +220,12 @@ export function magicianTriangles(parts, palette = PALETTES.royal) {
 export function renderMagician({ size = 1024, visual = 'royal' } = {}) {
   const parts = kitMagicianParts({ visual });
   const tris = magicianTriangles(parts, PALETTES[visual] || PALETTES.royal);
-  // Camera: 3/4 view from front-right-above; magician spans y[0,~2.0].
-  const eye = [0.55, 1.25, 2.6], target = [0.05, 1.0, 0.15], up = [0, 1, 0];
+  // Camera: 3/4 view from front-right-above; v2 magician spans y[0, 2.10].
+  const eye = [0.55, 1.25, 2.6], target = [0.05, 1.02, 0.15], up = [0, 1, 0];
   const fwd = norm(sub(target, eye));
   const right = norm(cross(fwd, up));
   const upV = cross(right, fwd);
-  const halfH = 1.12;
+  const halfH = 1.18;
   const project = (p) => {
     const d = sub(p, eye);
     const x = dot(d, right), y = dot(d, upV), z = dot(d, fwd);

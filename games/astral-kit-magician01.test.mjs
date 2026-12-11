@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
 import {
-  d08aMagicianParts, d08aHatParts, kitGoldHatParts, attachHat,
+  d08aMagicianParts, d08aHatParts, kitWizardHatParts, attachHat,
   kitMagicianParts, describe, validate, defaultPose, PUPPET_JOINT_IDS,
   PALETTES,
 } from './astral-kit-magician01.mjs';
@@ -73,35 +73,52 @@ test('attachHat: the hat centre lands on the head socket + [0,.35,0]', () => {
   assert.ok(approx(Math.max(...ys), 1.97, 0.02), `top y ${Math.max(...ys)}`);
 });
 
-test('Kit magician: 43 parts, beard + glasses + gold hat + table + star', () => {
+test('Kit magician v2: 50 parts, beard cone + glasses + wizard hat + table + star', () => {
   const parts = kitMagicianParts();
-  assert.equal(parts.length, 43);
+  assert.equal(parts.length, 50);
   for (const name of [
-    'Taikurin parta', 'Taikurin lasit vasen', 'Taikurin lasit oikea',
-    'Taikurin lasien silta', 'Taikurin kultahatun lieri',
-    'Taikurin kultahatun reuna', 'Taikurin pöytä', 'Taikurin malja',
+    'Taikurin vartalo', 'Taikurin kaapu', 'Taikurin vyö', 'Taikurin hartiat',
+    'Taikurin kauluksen reuna', 'Taikurin kaula', 'Taikurin pää', 'Taikurin nenä',
+    'Taikurin korva vasen', 'Taikurin korva oikea',
+    'Taikurin hiukset vasen', 'Taikurin hiukset oikea', 'Taikurin hiukset taka',
+    'Taikurin parta', 'Taikurin viikset',
+    'Taikurin lasit vasen', 'Taikurin lasit oikea', 'Taikurin lasien silta',
+    'Taikurin lasien sankka vasen', 'Taikurin lasien sankka oikea',
+    'Taikurin kultahatun lieri', 'Taikurin kultahatun kartio', 'Taikurin kultahatun nauha',
+    'Oikea olkavarsi', 'Oikea kyynärvarsi', 'Oikea kämmen',
+    'Vasen olkavarsi', 'Vasen kyynärvarsi', 'Vasen kämmen',
+    'Taikurin sauva', 'Taikurin sauvan pallo',
+    'Oikea reisi', 'Oikea sääri', 'Oikea kenkä',
+    'Vasen reisi', 'Vasen sääri', 'Vasen kenkä',
+    'Taikurin pöytä', 'Taikurin malja',
     'Taikurin sauva pöydällä', 'Taikurin miekka', 'Taikurin kiekko',
     'Taikurin tähti',
   ]) assert.ok(parts.some((p) => p.name === name), `missing ${name}`);
-  // The black D08a hat is NOT in the Kit avatar (the gold hat replaces it).
+  // No v1 pagoda-hat parts remain (stacked rings / solid crown).
+  assert.equal(parts.filter((p) => p.name.includes('kultahatun kehä')).length, 0);
+  assert.equal(parts.filter((p) => p.name.includes('kultahatun kruunu')).length, 0);
   assert.equal(parts.filter((p) => p.name.startsWith('Hatun ')).length, 0);
-  // Gold hat: 11 parts (rings + sides + solid crown), attached (brim on the head top).
-  const goldHat = parts.filter((p) => p.name.startsWith('Taikurin kultahatun'));
-  assert.equal(goldHat.length, 11);
-  const crown = parts.find((p) => p.name === 'Taikurin kultahatun kruunu');
-  assert.ok(crown);
-  assert.equal(crown.skin.faces.length, 36); // 12 side quads + 12 cap fans
-  const ys = goldHat.flatMap((p) => p.points.map((q) => q[1]));
-  assert.ok(approx(Math.min(...ys), 1.71, 0.02), `gold brim y ${Math.min(...ys)}`);
+  // Wizard hat: exactly 3 parts — flat brim disc, tall cone, band.
+  const hat = parts.filter((p) => p.name.startsWith('Taikurin kultahatun'));
+  assert.equal(hat.length, 3);
+  const brim = parts.find((p) => p.name === 'Taikurin kultahatun lieri');
+  assert.ok(brim.skin.faces.length > 10, 'brim is a flat disc fan');
+  const cone = parts.find((p) => p.name === 'Taikurin kultahatun kartio');
+  assert.equal(cone.skin.faces.length, 36); // 12 side quads + 12 cap fans
+  // Beard is a cone hanging below the mouth (mouth y ≈ 1.54), not a jaw plate.
+  const beard = parts.find((p) => p.name === 'Taikurin parta');
+  const beardYs = beard.points.map((q) => q[1]);
+  assert.ok(Math.max(...beardYs) < 1.545, `beard top y ${Math.max(...beardYs)}`);
+  assert.ok(Math.min(...beardYs) < 1.40, `beard point y ${Math.min(...beardYs)}`);
   // All points finite, all colours hex, all sourceIds unique.
   assert.deepEqual(validate(parts), []);
   const desc = describe(parts);
-  assert.equal(desc.parts, 43);
-  assert.equal(desc.points, 599); // 302 (D08a) + 297 (Kit extensions)
-  // Every puppet joint except pelvis (the robe covers it) is used.
-  assert.equal(desc.puppetJointsCovered, 10);
-  assert.ok(!desc.joints.includes('pelvis'));
-  assert.equal(desc.joints.length, 11); // 10 joints + 'prop'
+  assert.equal(desc.parts, 50);
+  assert.equal(desc.points, 871);
+  // All 11 puppet joints covered now (pelvis = robe skirt).
+  assert.equal(desc.puppetJointsCovered, 11);
+  assert.ok(desc.joints.includes('pelvis'));
+  assert.equal(desc.joints.length, 12); // 11 joints + 'prop'
   // The table and the star sit in front of the magician (z > 0.3).
   const table = parts.find((p) => p.name === 'Taikurin pöytä');
   assert.ok(centerOf(table.points)[2] > 0.3);
@@ -111,6 +128,74 @@ test('Kit magician: 43 parts, beard + glasses + gold hat + table + star', () => 
   // The disc lies flat on the table (all points at y 0.565).
   const disc = parts.find((p) => p.name === 'Taikurin kiekko');
   assert.ok(disc.points.every((q) => approx(q[1], 0.565, 1e-9)));
+});
+
+test('Kit magician v2: human proportions', () => {
+  const parts = kitMagicianParts();
+  const byName = (n) => parts.find((p) => p.name === n);
+  const head = byName('Taikurin pää');
+  const headH = Math.max(...head.points.map((q) => q[1])) - Math.min(...head.points.map((q) => q[1]));
+  const totalH = 2.10; // figure bounds y [0, 2.10]
+  assert.ok(headH / totalH > 0.12 && headH / totalH < 0.18, `head/total ${headH / totalH}`);
+  // Neck exists between the head bottom and the shoulders.
+  const neck = byName('Taikurin kaula');
+  const headBottom = Math.min(...head.points.map((q) => q[1]));
+  assert.ok(centerOf(neck.points)[1] < headBottom + 0.02, 'neck touches head');
+  assert.ok(centerOf(neck.points)[1] > 1.40, 'neck above shoulders');
+  // Shoulders are not wider than the torso; the waist (belt) is narrower
+  // than the chest.
+  const shoulders = byName('Taikurin hartiat');
+  const torso = byName('Taikurin vartalo');
+  const shoulderW = Math.max(...shoulders.points.map((q) => Math.abs(q[0])));
+  const torsoW = Math.max(...torso.points.map((q) => Math.abs(q[0])));
+  assert.ok(shoulderW <= torsoW + 0.03, `shoulders ${shoulderW} vs torso ${torsoW}`);
+  const belt = byName('Taikurin vyö');
+  const beltR = Math.max(...belt.points.map((q) => Math.hypot(q[0], q[2])));
+  assert.ok(beltR < torsoW, `belt ${beltR} < chest ${torsoW}`);
+  // Arms bend at the elbow (elbow off the shoulder->wrist line) and are
+  // thick tubes, not sticks.
+  const distPointToLine = (p, a, b) => {
+    const ab = b.map((v, i) => v - a[i]);
+    const ap = p.map((v, i) => v - a[i]);
+    const cross = [
+      ab[1] * ap[2] - ab[2] * ap[1],
+      ab[2] * ap[0] - ab[0] * ap[2],
+      ab[0] * ap[1] - ab[1] * ap[0],
+    ];
+    return Math.hypot(...cross) / (Math.hypot(...ab) || 1);
+  };
+  for (const side of ['Oikea', 'Vasen']) {
+    const upper = byName(`${side} olkavarsi`), fore = byName(`${side} kyynärvarsi`);
+    const d = distPointToLine(upper.points[1], upper.points[0], fore.points[1]);
+    assert.ok(d > 0.02, `${side} elbow bends ${d}`);
+    assert.ok(upper.width >= 0.04 && fore.width >= 0.04, `${side} arm is thick, not a stick`);
+    assert.ok(byName(`${side} reisi`) && byName(`${side} sääri`), `${side} leg has thigh + calf`);
+  }
+  // Shoes peek under the robe hem (hem y 0.12).
+  const shoe = byName('Oikea kenkä');
+  assert.ok(Math.max(...shoe.points.map((q) => q[1])) < 0.12, 'shoe under hem');
+  // Glasses are small rings around the eyes (v1 rings were radius 0.05).
+  const glasses = byName('Taikurin lasit oikea');
+  const gR = Math.max(...glasses.points.map((q) => Math.hypot(q[0] - 0.056, q[1] - 1.645)));
+  assert.ok(gR < 0.04, `glasses radius ${gR}`);
+  // Staff passes through the right palm.
+  const staff = byName('Taikurin sauva');
+  const palm = byName('Oikea kämmen');
+  const pc = centerOf(palm.points);
+  const t = (1.00 - staff.points[0][1]) / (staff.points[1][1] - staff.points[0][1]);
+  const staffAtPalm = staff.points[0].map((v, i) => v + t * (staff.points[1][i] - v));
+  assert.ok(Math.hypot(staffAtPalm[0] - pc[0], staffAtPalm[2] - pc[2]) < 0.06,
+    `staff through palm, offset ${Math.hypot(staffAtPalm[0] - pc[0], staffAtPalm[2] - pc[2])}`);
+});
+
+test('kitWizardHatParts: brim + cone + band, absolute coordinates', () => {
+  const hat = kitWizardHatParts();
+  assert.equal(hat.length, 3);
+  assert.ok(hat.every((p) => p.joint === 'head'));
+  const ys = hat.flatMap((p) => p.points.map((q) => q[1]));
+  // Brim sits on the head top (1.775); cone tip at 2.10.
+  assert.ok(approx(Math.min(...ys), 1.775, 0.01), `brim y ${Math.min(...ys)}`);
+  assert.ok(approx(Math.max(...ys), 2.10, 0.01), `tip y ${Math.max(...ys)}`);
 });
 
 test('defaultPose: one neutral entry per puppet joint', () => {
@@ -137,7 +222,9 @@ test('render: 256px PNG, magician fills the frame, robe + gold + star visible', 
   const result = renderMagician({ size: 256 });
   assert.deepEqual([...result.png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   assert.ok(result.triangles > 2000, `triangles ${result.triangles}`);
-  assert.ok(result.opaque > 256 * 256 * 0.15, `opaque ${result.opaque}`);
+  // v2 is slimmer than the v1 egg (opaque 14.1% at 256px vs 15%+), so the
+  // lower bound is 0.12 — the figure must still fill a real part of the frame.
+  assert.ok(result.opaque > 256 * 256 * 0.12, `opaque ${result.opaque}`);
   assert.ok(result.opaque < 256 * 256 * 0.9, 'not a full-frame blob');
   // Decode the IDAT payload by re-running the rasterizer indirectly: check
   // the PNG is non-trivial (compressed size reflects real content).
