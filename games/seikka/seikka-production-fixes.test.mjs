@@ -59,6 +59,19 @@ test("movement: lift spools the engine and the HUD shows throttle", () => {
   mustContain("flight-runtime.mjs", runtime(), 'setMode?.("follow")');
 });
 
+// ---- Unit A (v3): sustained flight input ---------------------------------
+test("movement (v3): Eteen flies forward, stick survives re-idded moves, ArrowUp gives thrust", () => {
+  const src = runtime();
+  mustContain("flight-runtime.mjs", src, "const external={forward:0};");
+  mustContain("flight-runtime.mjs", src, "forwardButton.onclick=null;");
+  mustContain("flight-runtime.mjs", src, "forwardKey=keys.has(\"w\")||upKey;");
+  mustContain("flight-runtime.mjs", src, "const spool=!airborne&&lift>.35?.6:0;");
+  mustContain("flight-runtime.mjs", src, "acceptStickMove", 3);
+  // The stick sits above the bottom menu bar, not under it (z-index 10000).
+  mustContain("flight-runtime.mjs", src, "bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px)");
+  mustContain("flight-runtime.mjs", src, "@media(max-width:480px){#seikka-flight-stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}");
+});
+
 // ---- Unit B: loading stability + homepage link ---------------------------
 test("loading: MENU-BOOT01 no longer blames the ResizeObserver warning", () => {
   const src = editorPatch();
@@ -85,9 +98,25 @@ test("loading: homepage gets a direct Seikka card", () => {
 test("mobile: camera bar sits above the flight controls, watermark leaves the corner", () => {
   const src = boot();
   mustContain("boot.mjs", src, "[data-astral-seikka-watermark]{top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;left:50%!important;");
-  mustContain("boot.mjs", src, "#astral-camera-nav-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 170px)!important;left:124px!important;right:84px!important;");
-  mustContain("boot.mjs", src, "@media(max-width:480px){#astral-camera-nav-bar{left:8px!important;right:8px!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 170px)!important}}");
+  mustContain("boot.mjs", src, "#astral-camera-nav-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 212px)!important;left:124px!important;right:84px!important;max-height:95px!important;z-index:130!important}");
+  mustContain("boot.mjs", src, "@media(max-width:480px){#astral-camera-nav-bar{left:8px!important;right:8px!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 244px)!important;flex-wrap:wrap!important;overflow-x:hidden!important;overflow-y:auto!important;max-height:150px!important}}");
   mustContain("boot.mjs", src, "@media(max-height:500px){#astral-rabbit-eye-finder-d14f>div{max-height:150px!important}}");
+});
+
+// ---- Unit C (v3): top-left stack separated, bottom rows usable ------------
+test("mobile (v3): title leaves the HUD corner, editor chrome leaves the game rows", () => {
+  const src = boot();
+  mustContain("boot.mjs", src, "#seikka-preview-title{position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;");
+  mustContain("boot.mjs", src, "#astral-board-observatory-signature{display:none!important}");
+  mustContain("boot.mjs", src, "#menu-core01-status{display:none!important}");
+  mustContain("boot.mjs", src, "#cz-dock{display:none!important}");
+  mustContain("boot.mjs", src, "#menu-core01-bar{grid-template-columns:repeat(3,minmax(0,1fr))!important;height:auto!important;overflow-x:visible!important;overflow-y:visible!important}");
+  mustContain("boot.mjs", src, "#menu-core01-panel{bottom:116px!important}");
+  mustContain("boot.mjs", src, "#astral-preset-launcher{display:none!important}");
+  mustContain("boot.mjs", src, "@media(max-height:700px){.seikka-dragon-map{width:180px!important}}");
+  mustContain("boot.mjs", src, "function restoreMenuBarLabels(documentRef) {");
+  mustContain("boot.mjs", src, "function installMenuBarLabelRestore(documentRef) {");
+  mustContain("boot.mjs", src, "installMenuBarLabelRestore(documentRef);", 2);
 });
 
 // ---- Unit D: map -----------------------------------------------------------

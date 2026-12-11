@@ -67,13 +67,16 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  #seikka-flight-hud strong{display:block;font-size:12px}
  #seikka-flight-hud span{opacity:.9}
  #seikka-flight-stop{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:121;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;font:18px system-ui;backdrop-filter:blur(4px);touch-action:manipulation}
- #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 14px);z-index:121;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;touch-action:none;opacity:.82}
+ #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);z-index:121;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;touch-action:none;opacity:.82}
  #seikka-flight-stick:before{content:"";position:absolute;inset:23%;border:1px solid #ffffff44;border-radius:50%}
  #seikka-flight-knob{position:absolute;width:42px;height:42px;border:1px solid #ffffff99;border-radius:50%;background:#d8e6d788;box-shadow:0 2px 8px #0005;pointer-events:none}
- #seikka-flight-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 22px);z-index:121;display:flex;flex-direction:column;gap:10px;align-items:center}
+ #seikka-flight-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 78px);z-index:121;display:flex;flex-direction:column;gap:10px;align-items:center}
  #seikka-flight-actions button{width:58px;height:58px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:700 22px system-ui;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none;opacity:.82}
  #seikka-flight-actions button:active,#seikka-flight-stick:active{background:#315c6b88}
  @media(max-width:420px){#seikka-flight-stick{width:88px;height:88px}#seikka-flight-knob{width:36px;height:36px}#seikka-flight-actions button{width:52px;height:52px}}
+ /* SEIKKA-FLIGHT03: on narrow screens the bottom menu bar wraps to two rows,
+    so the flight controls sit higher to stay above it and clickable. */
+ @media(max-width:480px){#seikka-flight-stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}#seikka-flight-actions{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 122px)}}
  `;
  documentRef.head.append(style);
  const hud=documentRef.createElement("div");hud.id="seikka-flight-hud";hud.setAttribute("role","status");hud.setAttribute("aria-live","polite");
@@ -88,31 +91,67 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  const descend=documentRef.createElement("button");descend.type="button";descend.textContent="↓";descend.setAttribute("aria-label",tr("Laskeudu","Descend"));
  actions.append(climb,descend);host.append(hud,stopButton,stick,actions);
  const held={throttle:0,turn:0,lift:0},keys=new Set();
- let stickPointer=null;
+ const external={forward:0};
+ let stickPointer=null,stickLocked=false,stickActive=false;
  const setStick=event=>{
   const r=stick.getBoundingClientRect(),dx=(event.clientX-(r.left+r.width/2))/(r.width*.34),dy=(event.clientY-(r.top+r.height/2))/(r.height*.34);
   const x=clamp(dx,-1,1),y=clamp(dy,-1,1);held.turn=x;held.throttle=Math.max(0,-y);
   knob.style.transform="translate("+Math.round(x*30)+"px,"+Math.round(y*30)+"px)";
  };
- stick.addEventListener("pointerdown",event=>{event.preventDefault();stickPointer=event.pointerId;try{stick.setPointerCapture(event.pointerId);}catch{/* capture unavailable: window fallback keeps the stick live */}setStick(event);});
- stick.addEventListener("pointermove",event=>{if(event.pointerId===stickPointer)setStick(event);});
- const releaseStick=event=>{if(event.pointerId!==stickPointer)return;stickPointer=null;held.turn=0;held.throttle=0;knob.style.transform="translate(0,0)";};
+ // Accept a stick move while the stick is held. The pointer id normally
+ // matches the pointerdown id; if no matching move has arrived yet (some
+ // drivers re-id moves, or deliver them to the window with a fresh id),
+ // accept the move anyway so the stick never goes dead on a live hold.
+ // Once a matching move arrives the stick locks to that id.
+ const acceptStickMove=event=>{
+  if(!stickActive)return false;
+  if(event.pointerId!=null&&event.pointerId!==stickPointer&&stickLocked)return false;
+  if(event.pointerId===stickPointer)stickLocked=true;
+  return true;
+ };
+ stick.addEventListener("pointerdown",event=>{event.preventDefault();stickActive=true;stickPointer=event.pointerId;stickLocked=false;try{stick.setPointerCapture(event.pointerId);}catch{/* capture unavailable: window fallback keeps the stick live */}setStick(event);});
+ stick.addEventListener("pointermove",event=>{if(acceptStickMove(event))setStick(event);});
+ const releaseStick=event=>{if(!stickActive)return;if(event&&event.pointerId!=null&&event.pointerId!==stickPointer&&stickLocked)return;stickActive=false;stickPointer=null;stickLocked=false;held.turn=0;held.throttle=0;knob.style.transform="translate(0,0)";};
  stick.addEventListener("pointerup",releaseStick);stick.addEventListener("pointercancel",releaseStick);stick.addEventListener("lostpointercapture",releaseStick);
- const onWindowStickMove=event=>{if(event.pointerId===stickPointer)setStick(event);};
+ const onWindowStickMove=event=>{if(acceptStickMove(event))setStick(event);};
  windowRef.addEventListener("pointermove",onWindowStickMove);
  const bindLift=(button,value)=>{const down=event=>{event.preventDefault();held.lift=value;try{button.setPointerCapture(event.pointerId)}catch{}};const up=()=>{if(held.lift===value)held.lift=0;};button.addEventListener("pointerdown",down);["pointerup","pointercancel","lostpointercapture"].forEach(name=>button.addEventListener(name,up));};
  bindLift(climb,1);bindLift(descend,-1);
- const input=()=>({throttle:Math.max(held.throttle,keys.has("w")||keys.has("arrowup")&&keys.has("shift")?1:0),
-  turn:clamp(held.turn+(keys.has("a")||keys.has("arrowleft")?-1:0)+(keys.has("d")||keys.has("arrowright")?1:0),-1,1),
-  lift:clamp(held.lift+(keys.has("arrowup")&&!keys.has("shift")?1:0)+(keys.has("arrowdown")?-1:0),-1,1)});
+ // SEIKKA-FLIGHT03: the shared camera bar's "↑ Eteen" button is a one-step
+ // camera move; in Seikka it must fly the dragon forward instead. Rewire
+ // it to a hold-to-fly input (throttle + lift while held) and drop the
+ // camera move, so the button, the stick and the arrow keys all fly.
+ try{
+  const cameraBar=documentRef.getElementById("astral-camera-nav-bar");
+  const forwardButton=cameraBar?Array.from(cameraBar.querySelectorAll?.("button")||[]).find(b=>/Eteen|Forward/.test(String(b.textContent||""))):null;
+  if(forwardButton){
+   forwardButton.onclick=null;
+   const pressForward=event=>{event.preventDefault?.();external.forward=1;try{forwardButton.setPointerCapture?.(event.pointerId);}catch{}};
+   const releaseForward=()=>{external.forward=0;};
+   forwardButton.addEventListener("pointerdown",pressForward);
+   ["pointerup","pointercancel","lostpointercapture"].forEach(name=>forwardButton.addEventListener(name,releaseForward));
+  }
+ }catch{/* Eteen stays a camera action if the bar is unavailable */}
+ // Effective throttle: the HUD must show what the engine really does, so
+ // the lift spool (0.6 while grounded with lift held) counts as throttle.
+ // ArrowUp and the rewired Eteen button both give full forward flight
+ // (throttle + lift); W gives throttle alone; Shift+ArrowUp is level flight.
+ const input=airborne=>{
+  const upKey=keys.has("arrowup"),forwardKey=keys.has("w")||upKey;
+  const lift=clamp(held.lift+external.forward+(upKey&&!keys.has("shift")?1:0)+(keys.has("arrowdown")?-1:0),-1,1);
+  const spool=!airborne&&lift>.35?.6:0;
+  return {throttle:clamp(Math.max(held.throttle,external.forward,forwardKey?1:0,spool),0,1),
+   turn:clamp(held.turn+(keys.has("a")||keys.has("arrowleft")?-1:0)+(keys.has("d")||keys.has("arrowright")?1:0),-1,1),
+   lift};
+ };
  const onKey=event=>{const key=String(event.key||"").toLowerCase();if(["w","a","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)){keys.add(key);event.preventDefault();}};
  const offKey=event=>keys.delete(String(event.key||"").toLowerCase());
  documentRef.addEventListener("keydown",onKey);documentRef.addEventListener("keyup",offKey);
- let running=true,raf=0,lastStamp=null,elapsed=0;
+ let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false;
  function tick(stamp){
   if(!running)return;
   const dt=lastStamp==null?0:Math.min(.05,Math.max(0,(stamp-lastStamp)/1000));lastStamp=stamp;elapsed+=dt;
-  const inp=input(),s=pilot.update(inp,dt,elapsed).state;
+  const inp=input(airborne),s=pilot.update(inp,dt,elapsed).state;airborne=s.airborne;
   const phase=s.phase==="takeoff"?tr("Lentoonlähtö","Takeoff"):s.phase==="climb"?tr("Nousu","Climb"):
    s.phase==="glide"?tr("Liito","Glide"):s.phase==="descent"?tr("Laskeutuminen","Descent"):
    s.phase==="landed"?tr("Maassa","Landed"):tr("Kiihdytys","Acceleration");
