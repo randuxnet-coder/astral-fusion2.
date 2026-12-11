@@ -67,8 +67,10 @@ function installPreviewShell(documentRef) {
     html,body,#stage{width:100%!important;height:100%!important;max-width:none!important}
     body{display:block!important;justify-content:initial!important}
     #stage{width:100vw!important;height:100dvh!important;max-width:none!important;background:#081426!important}
-    #board-wrap{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0!important;z-index:1!important}
-    #astral-3d-canvas{width:100%!important;height:100%!important}
+    #stage>*:not(#board-wrap){display:none!important}
+    #board-wrap{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0!important;z-index:1!important;background:#081426!important}
+    #astral-3d-canvas{width:100%!important;height:100%!important;display:block!important}
+    #board-wrap>svg,#board-wrap>#aim,#board-wrap>#selection{display:none!important}
     #back,#rabbit,#nose,#hint,#latest-note,#zoom-out,#zoom-in,#drawing-mode,#crop,#gyro-practice,#more,#status,#sheet,#board-3d-choice,#board-3d-toolbar,#board-3d-layers,#board-3d-state{display:none!important}
     #seikka-preview-title{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:20;padding:7px 11px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cdd;color:#f5e8c9;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none}
     [data-astral-seikka-watermark]{color:#4b2b19!important;text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0!important}
@@ -76,17 +78,18 @@ function installPreviewShell(documentRef) {
   documentRef.head.append(style);
   const title = documentRef.createElement("div");
   title.id = "seikka-preview-title";
-  title.textContent = "SEIKKA · TAIVAS";
-  title.setAttribute("aria-label", "Seikka – Taivaan ensimmäinen 3D-kenttätesti");
+  title.textContent = "SEIKKA · KRISTALLISEIKKAILU";
+  title.setAttribute("aria-label", "Seikka – Lohikäärmeen kristalliseikkailu");
   documentRef.body.append(title);
 }
 
-export function isSeikkaPreviewRequested(search = globalThis.location?.search || "") {
-  const params = new URLSearchParams(search);
-  return params.get("seikka") === "1" || params.get("seikkailu01") === "1";
+export function isSeikkaStandaloneRequested(locationRef = globalThis.location) {
+  const params = new URLSearchParams(locationRef?.search || "");
+  return locationRef?.pathname === "/seikka" || locationRef?.pathname === "/seikka/" ||
+    params.get("seikka") === "1" || params.get("seikkailu01") === "1";
 }
 
-if (isSeikkaPreviewRequested()) {
+if (isSeikkaStandaloneRequested()) {
   installPreviewShell(globalThis.document);
   const result = launchSeikkaPreview();
   const title = globalThis.document.getElementById("seikka-preview-title");
