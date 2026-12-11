@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createFlightState,sanitizeFlightInput,stepFlight} from "./flight-training.mjs";
+test("flight starts grounded at the requested XYZ origin",()=>{const s=createFlightState([2,3,4],Math.PI/2);assert.deepEqual(s.position,[2,3,4]);assert.equal(s.airborne,false);assert.equal(s.yaw,Math.PI/2);});
+test("flight input is bounded and non-finite values are neutral",()=>{assert.deepEqual(sanitizeFlightInput({throttle:4,turn:-4,lift:NaN}),{throttle:1,turn:-1,lift:0});});
+test("the dragon accelerates along the shared camera forward axis",()=>{let s=createFlightState();for(let i=0;i<120;i++)s=stepFlight(s,{throttle:1},1/60);assert.ok(s.speed>4);assert.ok(s.position[2]<0);assert.equal(s.position[0],0);});
+test("turn input changes heading and flight direction",()=>{let s=createFlightState();for(let i=0;i<120;i++)s=stepFlight(s,{throttle:1,turn:1},1/60);assert.ok(s.yaw>0);assert.ok(s.position[0]>0);});
+test("takeoff requires forward speed and positive lift",()=>{let s=createFlightState();for(let i=0;i<90;i++)s=stepFlight(s,{throttle:1,lift:1},1/60);assert.equal(s.airborne,true);assert.ok(s.position[1]>0);assert.ok(["takeoff","climb"].includes(s.phase));});
+test("releasing lift produces a controlled descent",()=>{let s=createFlightState();for(let i=0;i<120;i++)s=stepFlight(s,{throttle:1,lift:1},1/60);const h=s.position[1];for(let i=0;i<300;i++)s=stepFlight(s,{throttle:.4,lift:0},1/60);assert.ok(s.position[1]<h);assert.equal(s.airborne,true);});
+test("the dragon lands without crossing below its ground plane",()=>{let s=createFlightState();for(let i=0;i<100;i++)s=stepFlight(s,{throttle:1,lift:1},1/60);for(let i=0;i<300;i++)s=stepFlight(s,{throttle:0,lift:-1},1/60);assert.equal(s.airborne,false);assert.equal(s.position[1],0);assert.equal(s.phase,"landed");});
+test("large or invalid frame deltas cannot destabilize flight",()=>{let s=stepFlight(createFlightState(),{throttle:1,lift:1},10);assert.ok(s.position.every(Number.isFinite));assert.ok(s.speed<=12);assert.ok(s.position[1]<=.3);});
