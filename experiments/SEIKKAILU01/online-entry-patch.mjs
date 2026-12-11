@@ -26,7 +26,8 @@ test('unknown.example','?seikkailu01=1',false);
 fs.writeFileSync(p,html);
 for(const f of ['dist/index.html','dist/aloita/index.html']){
  let h=fs.readFileSync(f,'utf8');const card='<a class="scene-card" id="astral-adventure-guide" href="/liitutaulu/?view=3d&amp;seikkailu01=1"><span class="scene-icon" aria-hidden="true">✦</span><div><h3>Astral · kahden minuutin seikkailu</h3><p class="desc">Tutustu liitutaulun aitoon XYZ-animaatioon. Vapaa kamera, taikuri, avustaja, pupu, lohikäärme, hai ja UFO. Avaa erillinen kokeilutila.</p><span class="linklabel">Avaa interaktiivinen opas</span></div></a>';
- h=once(h,'<div class="scene-list">','<div class="scene-list">'+card);assert.ok(h.includes('/liitutaulu/?terrain02=1&amp;view=3d'));fs.writeFileSync(f,h);
+ const seikkaCard='<a class="scene-card" id="astral-seikka-game" href="/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1"><span class="scene-icon" aria-hidden="true">🐉</span><div><h3>Seikka – Lohikäärmeen kristalliseikkailu</h3><p class="desc">Lennä lohikäärmeellä Taivaan kentällä ja kerää kolme kristallia.</p><span class="linklabel">Pelaa Seikkaa</span></div></a>';
+ h=once(h,'<div class="scene-list">','<div class="scene-list">'+seikkaCard+card);assert.ok(h.includes('/liitutaulu/?terrain02=1&amp;view=3d'));assert.ok(h.includes('/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1'));fs.writeFileSync(f,h);
 }
 for(const [file,en] of [['index.html',false],['en.html',true]]){
  const p='dist/observatorio/'+file;let h=fs.readFileSync(p,'utf8');

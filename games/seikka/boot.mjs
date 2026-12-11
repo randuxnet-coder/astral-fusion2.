@@ -46,6 +46,15 @@ export function launchSeikkaPreview({
   const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef });
   if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
   const flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
+  import("./dragon-map01.mjs").then(mapModule => {
+    try {
+      const mapHost = canvas?.parentElement;
+      if (!mapHost || typeof mapModule?.createSeikkaDragonMap !== "function") return;
+      mapModule.createSeikkaDragonMap({host: mapHost, terrainSample,
+        getDragon: () => windowRef.AstralSeikkaFlightRuntime?.status?.().state ?? null,
+        getQuest: () => crystalQuest.quest, initiallyOpen: true});
+    } catch { /* map is optional: flight and quest keep working */ }
+  }).catch(() => { /* map is optional */ });
   return {
     ok: true,
     world: "Avoin aloitusalue",
@@ -74,6 +83,11 @@ function installPreviewShell(documentRef) {
     #back,#rabbit,#nose,#hint,#latest-note,#zoom-out,#zoom-in,#drawing-mode,#crop,#gyro-practice,#more,#status,#sheet,#board-3d-choice,#board-3d-toolbar,#board-3d-layers,#board-3d-state{display:none!important}
     #seikka-preview-title{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:20;padding:7px 11px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cdd;color:#f5e8c9;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none}
     [data-astral-seikka-watermark]{color:#4b2b19!important;text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0!important}
+    /* SEIKKA-MOBILE01: camera bar re-based above the flight controls; watermark out of the control corner */
+    [data-astral-seikka-watermark]{top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:122!important;font-size:12px!important;min-height:28px!important}
+    #astral-camera-nav-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 170px)!important;left:124px!important;right:84px!important;max-height:95px!important}
+    @media(max-width:480px){#astral-camera-nav-bar{left:8px!important;right:8px!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 170px)!important}}
+    @media(max-height:500px){#astral-rabbit-eye-finder-d14f>div{max-height:150px!important}}
   `;
   documentRef.head.append(style);
   const title = documentRef.createElement("div");

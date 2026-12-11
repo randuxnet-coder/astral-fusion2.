@@ -17,7 +17,9 @@ export function stepFlight(previous,input={},deltaSeconds=1/60){
  const dt=clamp(finite(deltaSeconds),0,.05),c=sanitizeFlightInput(input);
  const s={...previous,position:previous.position.slice(),yaw:finite(previous.yaw),speed:clamp(finite(previous.speed),0,12),verticalSpeed:clamp(finite(previous.verticalSpeed),-5,5),groundY:finite(previous.groundY,previous.position[1]),airborne:previous.airborne===true};
  if(dt===0)return s;
- s.speed=clamp(s.speed+(c.throttle*4.2-s.speed*.32)*dt,0,12);
+ const liftSpool=!s.airborne&&c.lift>.35?.6:0;
+ const throttle=Math.max(c.throttle,liftSpool);
+ s.speed=clamp(s.speed+(throttle*4.2-s.speed*.32)*dt,0,12);
  s.yaw+=c.turn*(.35+s.speed*.105)*dt;
  if(!s.airborne&&s.speed>2.2&&c.lift>.35){s.airborne=true;s.phase="takeoff";s.verticalSpeed=1.1;}
  if(s.airborne){

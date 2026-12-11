@@ -18,7 +18,7 @@ export function createSeikkaFlightPilot({bridge,camera,actorId,origin,spawnPosit
  function update(input={},deltaSeconds=1/60,elapsed=0){
   state=stepFlight(state,input,deltaSeconds);
   const seconds=Math.max(0,Number.isFinite(elapsed)?elapsed:0),airborne=state.airborne;
-  const phase=2*Math.PI*seconds/1.25,localDrift=airborne?.08*seconds*.45:0,bob=airborne?.09*Math.sin(phase):0;
+  const phase=2*Math.PI*seconds/1.25,localDrift=airborne?.08*Math.min(seconds,30)*.45:0,bob=airborne?.09*Math.sin(phase):0;
   const yawRadians=-Math.PI/2-state.yaw;
   const drift=[localDrift*Math.cos(yawRadians),bob,-localDrift*Math.sin(yawRadians)];
   const position=state.position.map((v,i)=>v-start[i]-drift[i]);
@@ -56,6 +56,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  const framePoints=questRuntime?.framePoints?.()||[spawnPosition];
  camera.enable(true);
  if(!camera.frameUfo(framePoints))return {ok:false,reason:"free-camera-frame-failed"};
+ try{windowRef.AstralViewModesD14A?.setMode?.("follow");}catch{/* overview framing stays if follow is unavailable */}
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints});
  const canvas=documentRef.getElementById("astral-3d-canvas"),host=canvas?.parentElement;
  if(!host)return {ok:false,reason:"flight-canvas-unavailable"};
@@ -93,10 +94,12 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   const x=clamp(dx,-1,1),y=clamp(dy,-1,1);held.turn=x;held.throttle=Math.max(0,-y);
   knob.style.transform="translate("+Math.round(x*30)+"px,"+Math.round(y*30)+"px)";
  };
- stick.addEventListener("pointerdown",event=>{event.preventDefault();stickPointer=event.pointerId;stick.setPointerCapture(event.pointerId);setStick(event);});
+ stick.addEventListener("pointerdown",event=>{event.preventDefault();stickPointer=event.pointerId;try{stick.setPointerCapture(event.pointerId);}catch{/* capture unavailable: window fallback keeps the stick live */}setStick(event);});
  stick.addEventListener("pointermove",event=>{if(event.pointerId===stickPointer)setStick(event);});
  const releaseStick=event=>{if(event.pointerId!==stickPointer)return;stickPointer=null;held.turn=0;held.throttle=0;knob.style.transform="translate(0,0)";};
  stick.addEventListener("pointerup",releaseStick);stick.addEventListener("pointercancel",releaseStick);stick.addEventListener("lostpointercapture",releaseStick);
+ const onWindowStickMove=event=>{if(event.pointerId===stickPointer)setStick(event);};
+ windowRef.addEventListener("pointermove",onWindowStickMove);
  const bindLift=(button,value)=>{const down=event=>{event.preventDefault();held.lift=value;try{button.setPointerCapture(event.pointerId)}catch{}};const up=()=>{if(held.lift===value)held.lift=0;};button.addEventListener("pointerdown",down);["pointerup","pointercancel","lostpointercapture"].forEach(name=>button.addEventListener(name,up));};
  bindLift(climb,1);bindLift(descend,-1);
  const input=()=>({throttle:Math.max(held.throttle,keys.has("w")||keys.has("arrowup")&&keys.has("shift")?1:0),
@@ -109,7 +112,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  function tick(stamp){
   if(!running)return;
   const dt=lastStamp==null?0:Math.min(.05,Math.max(0,(stamp-lastStamp)/1000));lastStamp=stamp;elapsed+=dt;
-  const s=pilot.update(input(),dt,elapsed).state;
+  const inp=input(),s=pilot.update(inp,dt,elapsed).state;
   const phase=s.phase==="takeoff"?tr("Lentoonlähtö","Takeoff"):s.phase==="climb"?tr("Nousu","Climb"):
    s.phase==="glide"?tr("Liito","Glide"):s.phase==="descent"?tr("Laskeutuminen","Descent"):
    s.phase==="landed"?tr("Maassa","Landed"):tr("Kiihdytys","Acceleration");
@@ -117,13 +120,13 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   const cargo=quest?" · 💎 "+quest.collected+"/"+quest.total:"";
   const questText=quest?(quest.complete?tr("Kristallit toimitettu kotiin! 🏠","Crystals delivered home! 🏠"):
    tr("Kerää kaikki kristallit","Collect every crystal")+cargo+(quest.remaining.length?tr(" · etsi taivaalta"," · search the sky"):tr(" · palaa kotiin ja laskeudu"," · return home and land"))):"";
-  status.textContent=tr("Nopeus ","Speed ")+s.speed.toFixed(1)+" · "+tr("Korkeus ","Altitude ")+
+  status.textContent=tr("Nopeus ","Speed ")+s.speed.toFixed(1)+" · "+tr("Kaasu ","Throttle ")+Math.round(inp.throttle*100)+"% · "+tr("Korkeus ","Altitude ")+
    Math.max(0,s.position[1]-s.groundY).toFixed(1)+" · 💎 "+(quest?.collected||0)+"/3 · "+(quest?.complete?tr("Kotona!","Home!"):questText||phase);
   raf=windowRef.requestAnimationFrame(tick);
  }
  function stop(restorePreview=true){
   if(!running)return;running=false;if(raf)windowRef.cancelAnimationFrame?.(raf);
-  documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);
+  documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);windowRef.removeEventListener("pointermove",onWindowStickMove);
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   hud.remove();stopButton.remove();stick.remove();actions.remove();style.remove();
  }
