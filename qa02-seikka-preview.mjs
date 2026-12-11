@@ -82,6 +82,12 @@ assert.ok(fs.existsSync('dist/games/seikka/boot.mjs'), 'Seikka modules are copie
 assert.ok(html.includes('restorePreviewDraft'), 'Preview draft restoration is present');
 assert.ok(html.includes("previewQuery.get('seikkailu01')==='1'"), 'One-time cleanup is bypassed only for Seikka preview');
 fs.writeFileSync(htmlPath, html);
+// Publish a dedicated Seikka entry page with the same verified Astral 3D runtime
+// and its adjacent assets, while keeping the Liitutaulu page untouched.
+fs.rmSync('dist/seikka', { recursive: true, force: true });
+fs.cpSync('dist/liitutaulu', 'dist/seikka', { recursive: true });
+assert.ok(fs.existsSync('dist/seikka/index.html'), 'Dedicated Seikka entry page is published');
+assert.ok(fs.existsSync('dist/seikka/02cz.css'), 'Seikka page assets are copied beside its entry');
 const report = {
   checkpoint: 'QA02-SEIKKA-PREVIEW',
   sourceHtmlIntegrityCheckedBeforePatch: true,
@@ -91,6 +97,8 @@ const report = {
   oneTimeCleanupSkippedForPreview: true,
   moduleScriptsSyntaxChecked: 5,
   moduleLoadedFrom: '/games/seikka/boot.mjs',
+  standaloneRoute: '/seikka/',
+  standalonePageAndAssetsCopied: true,
   sourceAndProduction: 'unchanged'
 };
 fs.writeFileSync('dist/qa02-seikka-preview-result.json', JSON.stringify(report, null, 2));
