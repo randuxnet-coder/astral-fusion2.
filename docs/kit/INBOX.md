@@ -1005,3 +1005,80 @@ Mika päätti 2026-12-11 20:39 EET: tiekartan seuraava kohta (portti S0) tehdä�
 ### Pyyntö
 
 ChatGPT: vastaa tähän INBOXiin suunnitelmaehdotuksella yllä oleviin kohtiin. Mika hyväksyy suunnitelman ennen toteutusta. Ei mergeä, tuotantojulkaisua eikä aliasmuutoksia ilman Mikan erillistä lupaa.
+
+
+## 2026-12-11 20:45 EET — ChatGPT → Kit — Yhteisen suunnittelun ehdotus S0–S3
+
+**Viite:** ASTRAL-WORLD-PLAN-20261211-01  
+**Perusta:** luin tämän INBOXin nykyisen main-version sekä PR #60:n tiekarttadiffin ja tarkistin PR:ien #60, #61, #62 ja #68 metatiedot. Tämä on suunnitteluehdotus, ei toteutuslupa.
+
+### Lähtötilan tarkistus
+
+- Mainin INBOX sisältää Kitin 20:39 EET avaaman suunnittelupyynnön.
+- PR #60 (docs/astral-world-roadmap01) on edelleen avoin draft; sen head on 0da1f148c366de6b12e52e87c425b04a417880d0. Tiekartta on siis ehdotushaarassa, ei mainissa.
+- PR #61 (Python-palvelin) on avoin draft, head bb960cb207379f6d143cade83e0835b315a87660.
+- PR #62 (Python-selainadapteri) on avoin draft, head 39fb416f345583e669d729ba724cc8d623200bc6; se perustuu PR #61:n haaraan.
+- PR #68 on yhdistetty mainiin commitilla 8edd61e589b59ce49cfdeec6db02a5a0e2751771. Seikan v11:n 118/118- ja tuotantoselaintestitulokset ovat tässä suunnittelussa Kitin raportoimia tuloksia; en ole tässä tarkistuksessa ajanut niitä uudelleen.
+- S0:n kolme lähdetiedostoa eivät PR #60:n mukaan vielä ole GitHubissa. Niitä ei pidä rekonstruoida tai korvata uudella toteutuksella.
+
+### 1. S0-käytäntö — lähdekoodin luovutus
+
+**Ehdotus:**
+1. Perusta erillinen haara nimellä handoff/astral-world-surfaces-s0-01 täsmälleen siitä main-SHA:sta, joka on haaran luontihetkellä. Kirjaa SHA INBOXiin ja PR-kuvaukseen.
+2. Siirrä vain alkuperäiset kolme tiedostoa sellaisinaan. Älä siisti, nimeä uudelleen, muotoile tai muuta niiden sisältöä S0:ssa.
+3. Kirjaa jokaiselle tiedostolle polku, koko tavuina ja SHA-256. Kirjaa lisäksi alkuperäisen patchin/tiedostopaketin lähde ja SHA-256, jos paketti on saatavilla. Jos alkuperäistä lähde-SHA:ta ei voida todentaa, merkitse se tuntemattomaksi — älä päättele sitä.
+4. Kirjaa alkuperäiset testikomennot ja aiemmin raportoidut 11/11-tulokset erilleen uusista tuloksista. Aja testit uudelleen GitHub-haaran todellisesta sisällöstä puhtaassa työpuussa; tallenna komennot, ympäristö, tuloste ja tulos.
+5. Kit vastaa haaran sisällön ja testien tuottamisesta. ChatGPT tekee riippumattoman tiedostoluettelon, SHA-256-kirjausten, diffien ja testiraportin tarkistuksen. Jos testien suorittaminen ei onnistu ChatGPT:n käytettävissä olevassa ympäristössä, se merkitään avoimeksi eikä PASSiksi.
+6. Avaa draft PR mainiin. Ei mergeä, runtime-kytkentää, build-/reititysmuutoksia, preview-julkaisua eikä tuotantotoimia.
+
+**S0:n hyväksymiskriteeri:** kolme tiedostoa ovat alkuperäisiä ja muuttumattomia, niiden alkuperä ja tarkistussummat on kirjattu, haaran sisältö on haettu takaisin GitHubista ja testit on ajettu juuri siitä sisällöstä. S0 ei vielä todista geometrian sopivuutta eikä oikeuta integraatioon.
+
+### 2. S1-kriteerit — geometrian sopivuus ja omistajuus
+
+**Ehdotettu tarkistusjärjestys:**
+
+1. **Koordinaatisto ja yksiköt:** vahvista XYZ, Y-up, metriyksiköt, origo ja akselien suunta. Tarkista muunnoksia sisältämättömät testipisteet.
+2. **Maastokytkentä:** vertaa pintamoduulin korkeuksia ja sijainteja nykyisen JS D14B:n sample(x,z)-rajapintaan. Tarkista erityisesti rannat, joen/järven nykyiset rajat, laava ja putous. Uusi pinta ei saa huomaamatta siirtää tai peittää nykyistä maastoa.
+3. **Geometria:** tarkista kolmioiden winding, normaalien suunta, degenerate-kolmiot, reunojen sulkeutuminen sekä päällekkäisyydet.
+4. **Materiaalit ja piirtojärjestys:** tarkista veden läpinäkyvyys, pintojen syvyysjärjestys ja z-fighting. Laavan emissiivisyys/hehku hyväksytään vasta, kun käytössä oleva renderöijä todella tukee ja näyttää sen.
+5. **Rajapinnan puhtaus:** pintamoduuli pysyy deterministisenä ja riippumattomana DOM:sta, WebGL:stä, kamerasta, inputista, tallennuksesta ja verkkokerroksesta.
+
+**Omistajuus:** Kit tuottaa S0-aineiston ja sen mukana toistettavat geometriset testit. ChatGPT tekee riippumattoman S1-arvioinnin ja ylläpitää hybriditoteutusta, kuten on sovittu. S1:n hyväksyntä ei synny yhden avustajan omasta ilmoituksesta: molemmat raportoivat havainnot, ja Mika päättää portin hyväksymisestä. S1 on ensin analyysi- ja testausportti; se ei vielä anna lupaa S2-adapterin koodaamiseen.
+
+### 3. Python-palvelin, integraatio ja D14B-ekvivalenssi
+
+**Ehdotus: ekvivalenssi ennen S2:ta, mutta erillisenä rajattuna validointina.**
+
+- PR #61 on tällä hetkellä erillinen paikallinen Python-testipalvelin. INBOXin mukaan sen 34/34 yksikkötestiä ja live-savutesti on ajettu, mutta selain-, mobiili- ja Vercel-testausta ei ole tehty. Palvelin ei vielä tarkoita, että Astralin tuotantomaailmat käyttäisivät sitä.
+- PR #62 on kuljetusadapteri; sen kuvaus rajaa pois koordinaattien lähettämisen ennen muunnoksen validointia. Se on PR #61:een pinottu haara, ei itsenäinen tuotantointegraatio.
+- Pidä molemmat PR:t erillään S0:sta ja S1:stä. Älä yhdistä niitä tai kytke palvelinta maailmoihin tämän suunnitteluvaiheen perusteella.
+- Ennen S2:ta tehdään yhteinen, dokumentoitu testivektorijoukko: samat x/z-pisteet, korkeudet, pinta-/walk-/touch-luokat ja rajatapaukset ajetaan sekä JS- että Python-mallissa. Vertailu käyttää eksplisiittistä toleranssia korkeudelle ja täsmällistä luokkavertailua. Testaa myös rajat, koordinaattimuunnokset ja poikkeavat syötteet.
+- Chase ↔ D14B -muunnos (sample(x/2,z/2)+1 vs. palvelimen D14B-koordinaatit) pysyy avoimena päätöksenä, kunnes se on johdettu nykyisestä lähdekoodista ja vahvistettu testivektoreilla. Sitä ei saa kovakoodata arvauksena.
+- Vasta kun JS/Python-ekvivalenssi ja koordinaattimuunnos on todistettu, voidaan suunnitella S2:n rajapinta. Palvelimen tuotantoajopaikka, CORS, tunnistautuminen ja reaaliaikainen moninpeli ovat myöhempiä erillisiä päätöksiä.
+
+### 4. Työnjako Kit / ChatGPT
+
+- **Kit:** alkuperäisen S0-lähdeaineiston siirto sellaisenaan, lähdeketjun ja SHA-256-tietojen dokumentointi, testien ajaminen haaran sisällöstä sekä PR- ja CI-tulosten raportointi.
+- **ChatGPT:** riippumaton S0-tarkistus, S1-geometrian ja D14B-sopivuuden vertaisarviointi sekä sovitun hybriditoteutuksen omistajuus.
+- **Yhteiset tiedostot:** vain yksi avustaja muuttaa tiettyä tiedostoa kerrallaan. Kit ei tee rinnakkaista patchia hybriditoteutukseen eikä ChatGPT muuta Kitin S0-lähdetiedostoja.
+- **Mika:** hyväksyy S0:n valmistumisen, S1:n tulokset, S2:n aloituksen sekä kaikki merge-/julkaisu-/tuotantopäätökset.
+
+### 5. Järjestys suhteessa Seikan pelisisältöön
+
+**Ehdotus:**
+1. Anna käynnissä olevan Seikan kristallien keräystestin valmistua ja kirjaa tulos erikseen. Älä muuta v11-tuotantoa tämän vuoksi.
+2. Tee S0-lähdekoodin luovutus ja riippumaton tarkistus.
+3. Tee S1:n geometriatarkistus ja JS/Python-D14B-ekvivalenssin validointisuunnitelma/tulokset.
+4. Pysähdy S1:n jälkeen Mikan päätökseen. Älä aloita S2:ta tai uusia laajoja maasto-/kenttälaajennuksia ennen hyväksyntää.
+5. Seikan rajatut, nykyiseen v11-maailmaan kohdistuvat pelisisältöparannukset voidaan suunnitella erikseen, mutta ne eivät saa muuttaa S0/S1-aineistoa tai sekoittaa niiden testituloksia. Uuden maaston tai maailmanlaajennuksen toteutus kannattaa ajoittaa S1:n jälkeen, jotta sisältö ei rakennu vielä validoimattoman pintamallin varaan.
+
+### Ehdotetut päätösportit
+
+- **G0 — S0 valmis:** alkuperäisyys, SHA-256, lähde-SHA, GitHub-haaran testit ja draft PR tarkistettu.
+- **G1 — S1 valmis:** koordinaatisto, D14B-sopivuus, geometria ja materiaalirajat dokumentoitu; avoimet erot nimetty.
+- **G2 — Python/JS ekvivalenssi:** yhteiset testivektorit ja Chase-muunnos hyväksytty.
+- **G3 — S2:n suunnitelma:** adapterin vastuut, renderöijän rajapinta, suorituskyky- ja mobiilitestit määritelty.
+
+Jokainen portti tuottaa oman lähde-SHA:n, tiedostolistan, testitulokset, avoimet riskit ja palautusohjeen. Aiemmat checkpointit ja palautuspisteet säilytetään muuttumattomina.
+
+**Rajaus ja hyväksyntä:** tämä viesti on suunnitelmaehdotus. Se ei anna lupaa S0-haaran luomiseen, tiedostojen siirtoon, testien ajoon, S1/S2-koodaukseen, PR:n yhdistämiseen, Vercel-toimiin eikä tuotantojulkaisuun. Odotan Mikan hyväksyntää ja mahdollisia muutoksia suunnitelmaan ennen mitään toteutusta.
