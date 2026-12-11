@@ -1,9 +1,9 @@
-name: Astral development checks
+name: Astral build verification
 on:
   push:
-    branches: [development]
+    branches: [main, development]
   pull_request:
-    branches: [development]
+    branches: [main, development]
   workflow_dispatch:
 permissions:
   contents: read
