@@ -4,7 +4,7 @@
 //
 // AJO (vain käyttäjän luvalla — lataa repositorion koodia vm:ään):
 //   node experiments/DRAGON-STRESS01/stress-harness.mjs [--root <repo>] [--json]
-// Oletusjuuri on tämän tiedoston repositorion juuri (kolme tasoa ylös).
+// Oletusjuuri on tämän tiedoston repositorion juuri (kaksi tasoa ylös).
 // Tulostaa taulukon + JSONin. Poistumiskoodi 0 = ajo valmistui (tulokset
 // kirjattu, myös FAILit); 1 = harness itse epäonnistui.
 //
@@ -25,7 +25,7 @@ const opt = (name, def) => {
   const i = args.indexOf(name);
   return i >= 0 && args[i + 1] ? args[i + 1] : def;
 };
-const ROOT = path.resolve(opt('--root', path.join(HERE, '..', '..', '..')));
+const ROOT = path.resolve(opt('--root', path.join(HERE, '..', '..')));
 const FIXTURES = path.resolve(opt('--fixtures', path.join(HERE, 'fixtures')));
 const JSON_OUT = args.includes('--json');
 
@@ -198,7 +198,9 @@ function makeSandbox() {
   windowObj.document = documentStub;
   windowObj.localStorage = sandbox.localStorage;
   windowObj.crypto = globalThis.crypto;
-  windowObj.fflate = { unzipSync: unzipStored };
+  // unzipStored on ulkopuolen funktio: muunna vm-alueen tavut ensin
+  // ulkopuolen Uint8Array:ksi, jotta sen instanceof-tarkistus menee läpi.
+  windowObj.fflate = { unzipSync: (b) => unzipStored(new Uint8Array(b.buffer, b.byteOffset, b.byteLength)) };
   vm.createContext(sandbox);
   return { sandbox, window: windowObj };
 }
@@ -217,10 +219,11 @@ function loadRepo(root) {
   const kindsAt = src3d.indexOf('const b13c5Kinds=');
   const kindsBlock = extractBalanced(src3d, kindsAt, '[', ']');
   const computeAt = src3d.indexOf('function b13c5Compute(');
+  const paramsBlock = extractBalanced(src3d, computeAt, '(', ')');
   const computeBlock = extractBalanced(src3d, computeAt, '{', '}');
-  if (!kindsBlock || !computeBlock) throw new Error('b13c5 extraction failed');
+  if (!kindsBlock || !paramsBlock || !computeBlock) throw new Error('b13c5 extraction failed');
   runIn(sandbox,
-    `const b13c5Kinds=${kindsBlock};\nfunction b13c5Compute${computeBlock.slice(computeBlock.indexOf('{'))}\n` +
+    `const b13c5Kinds=${kindsBlock};\nfunction b13c5Compute${paramsBlock}${computeBlock}\n` +
     `window.AstralLinkedGeometryB13C5=Object.freeze({compute:b13c5Compute,types:()=>b13c5Kinds.map(k=>k.id)});`,
     'b13c5-extracted.js');
   loaded.b13c5 = typeof window.AstralLinkedGeometryB13C5?.compute === 'function';
@@ -240,6 +243,19 @@ function loadRepo(root) {
   }
   loaded.ms = Math.round((performance.now() - t0) * 10) / 10;
   return { sandbox, window, loaded, src3d };
+}
+
+// Rakenna vm-alueen Uint8Array Node-puskurista (cross-realm instanceof:
+// repositorion koodi tarkistaa `bytes instanceof Uint8Array` vm-alueen
+// konstruktorilla, joten ulkopuolelta luotu Uint8Array hylättäisiin
+// virheellä "3MF-tiedoston koko ei kelpaa" sisällöstä riippumatta).
+function vmBytes(sandbox, buf) {
+  sandbox.__buf = buf;
+  try {
+    return vm.runInContext('new Uint8Array(__buf.buffer, __buf.byteOffset, __buf.byteLength)', sandbox, { filename: 'vm-bytes.js' });
+  } finally {
+    delete sandbox.__buf;
+  }
 }
 
 // Rodrigues-kierto (sama matematiikka kuin 02cz-3d.js:n n3Rodrigues).
@@ -297,7 +313,7 @@ async function main() {
   log('ASTRAL dragon stress test — phase 2 harness');
   log('repo root: ' + ROOT);
   const tLoad0 = performance.now();
-  const { window, loaded, src3d } = loadRepo(ROOT);
+  const { sandbox, window, loaded, src3d } = loadRepo(ROOT);
   log('modules loaded in ' + loaded.ms + ' ms: ' + JSON.stringify(loaded));
   record('M0', 'Moduulit latautuvat vm-hiekkalaatikkoon', 'PASS',
     { loaded, ms: loaded.ms, wallMs: Math.round(performance.now() - tLoad0) });
@@ -381,7 +397,7 @@ async function main() {
     for (const f of ['tri-1000.3mf', 'tri-10000.3mf', 'tri-40000.3mf', 'tri-45000.3mf', 'tri-45001.3mf', 'tri-100000.3mf', 'parts-40.3mf', 'parts-41.3mf', 'verts-70001.3mf', 'tris-per-object-40001.3mf']) {
       const p = path.join(FIXTURES, f);
       if (!existsSync(p)) { cases.push({ file: f, result: 'NOT TESTED (fixture missing)' }); continue; }
-      const bytes = new Uint8Array(readFileSync(p));
+      const bytes = vmBytes(sandbox, readFileSync(p));
       try {
         const m = parse(bytes);
         cases.push({ file: f, result: `ok: ${m.parts.length} osaa, ${m.triangles} kolmiota, ${bytes.length} tavua` });
@@ -423,7 +439,7 @@ async function main() {
       ['count-65', mkZip({ count: 65 })],
       ['count-0', mkZip({ count: 0 })],
     ]) {
-      try { safety(bytes); safetyCases.push({ case: name, result: 'ok (no error)' }); }
+      try { safety(vmBytes(sandbox, bytes)); safetyCases.push({ case: name, result: 'ok (no error)' }); }
       catch (e) { safetyCases.push({ case: name, result: 'error: ' + e.message }); }
     }
     const expect = (file, pred) => {

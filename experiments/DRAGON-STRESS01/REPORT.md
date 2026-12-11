@@ -8,25 +8,24 @@ Alkuperäiset lohikäärmemallit koskemattomia. Testimallit generoitu
 proseduraalisesti Astralin omilla työkaluilla — ulkoisia GLB/3MF-malleja
 ei ladattu eikä tuotu (P0-TOOL).
 
-## 0. Tärkeä rajaus: koodin ajo estyi suoritusriskin tarkistuksessa
+## 0. Tärkeä rajaus: vm-ajo tehtiin erillisellä luvalla 2026-12-11
 
 Vaiheen 2 työ jakaantui kahteen osaan:
 
-- **Tehty ja ajettu tässä sessiossa:** staattinen varmennus (tiedostojen luku),
+- **Tehty ja ajettu ensin:** staattinen varmennus (tiedostojen luku),
   staattinen testi 15/15 PASS, puskurimittaus (puhdas JS), 3MF-fixturejen
   generointi + rakennevarmennus, harnessin ja testien kirjoitus + syntaksitarkistus.
-- **EI ajettu tässä sessiossa:** `stress-harness.mjs` / `dragon-stress.test.mjs`
-  (vm-ajo, joka lataa repositorion koodia) eikä selaimen mittauksia.
-  Syy: kloonin sisältö laukaisi suoritusriskin tarkistuksen — repositorion
-  koodin ajaminen, kloonaaminen, purkaminen, lataaminen tai testaaminen
-  vaatii käyttäjän (Mika) erillisen luvan. Harness on valmis ja odottaa
-  sitä lupaa; sen odotetut tulokset on johdettu staattisesti alla.
+- **Vm-ajo tehty 2026-12-11 ~06:10–06:15 EET Mikan erillisellä luvalla**
+  ("Saa ajaa vm-testit", 2026-12-11 ~06:07 EET): `stress-harness.mjs`
+  (M0–M13) + `node --test dragon-stress.test.mjs` (14/14 PASS).
+  Lähdekoodi haettiin GitHubista kiinnitetyssä commitissa
+  `8f8fd4bac45a` (SHA256-varmennettu §1:n taulukkoa vasten) ja ajettiin
+  Node-vm-hiekkalaatikossa. Selainmittauksia ei tehty tässä ajossa.
   **Mitään vm-ajoa ei ole merkitty onnistuneeksi ilman suoritusta.**
 
 Tämän vuoksi alla oleva PASS/FAIL-taulukko erottaa:
 `AJETTU` = mitattu tässä sessiossa; `STAATTINEN` = varmennettu koodista
-lukemalla; `ODOTETTU` = harnessin mittaama tulos, kun se ajetaan luvalla;
-`NOT TESTED` = ei mitattu.
+lukemalla; `NOT TESTED` = ei mitattu.
 
 ## 1. Varmennetut lähdetiedostot (main HEAD, git blob SHA-1)
 
@@ -126,33 +125,44 @@ Rakenne varmennettu Pythonilla: jokaisessa tasan yksi merkintä
 |---|---|---|---|
 | 2.1 | Testimalli erillisenä, alkuperäiset koskemattomina | **PASS** | Uudet tiedostot vain `experiments/DRAGON-STRESS01/`; alkuperäisiin ei koskettu (0 eroa mainiin) |
 | 2.2 | High-poly 5–20M kolmiota | **FAIL** | Rajat 2–3 kertaluokkaa alla: 3MF ≤45 000, `fit` ≤3 200 p./osa (pinta vain ≤512), taulu ≤2 048 objektia, kiinteä tessellaatio; 20M kolmiota = 1,56 GiB puskuri + 7,1 s varaus (§3). Odotettu FAIL on tulos |
-| 2.3 | Suomut / iho / sarvet / kynnet / siipirakenne | **PARTIAL** | Karkea anatomia primitiiveistä KYLLÄ (nykyinen lohikäärme on todiste); fotorealistinen pintadetalji EI (litteä väri, ei suomugeometriaa). M4-mittaus (suomu = kartio-primitiivi) odottaa vm-ajoa |
-| 2.4 | Materiaalit: UV, PBR, normaalikartat, karheus, metallisuus, displacement | **FAIL** | S4 (0 osumaa koko puussa) + shaderi S2. Ainoa tekstuuripolku K04M-drape (24×14, vaatii turkkiluonnoksen + kuvan + WebGL:n) — renderöinti NOT TESTED Nodessa (M7) |
-| 2.5 | Luuranko + painotettu ihon deformaatio | **PARTIAL** | Luuranko KYLLÄ (S8, M9 odottaa ajoa); painotus EI (S6, M8 odottaa ajoa: jäykkä osakierto + kova kalvoliitos) |
-| 2.6 | Nivelten liike (siivet, hartiat, kaula, leuka, raajat, häntä) | **PARTIAL** | Koodi on olemassa (`dragon-joints.js`, rajat S8); ajo (M9, kaikki nivelet rajoilleen) odottaa lupaa |
-| 2.7 | Animaatiot: lepo, kävely, lento, siipien isku, laskeutuminen, leuan liike | **PARTIAL** | Klipit koodissa (S13); lentorata on kiinteä 9,5 s spline (S9), ei vapaa lento; oikea `applyDragonPose` on taulun sulkeumassa — nivel-tason vastine M10 odottaa ajoa |
+| 2.3 | Suomut / iho / sarvet / kynnet / siipirakenne | **PARTIAL** | Karkea anatomia primitiiveistä KYLLÄ (nykyinen lohikäärme on todiste); fotorealistinen pintadetalji EI (litteä väri, ei suomugeometriaa). M4 AJETTU: suomu = kartio-primitiivi 26 p. / 48 kolmiota; max 1 977 suomua = 94 896 kolmiota (vie 1 977/2 048 objektipaikkaa) |
+| 2.4 | Materiaalit: UV, PBR, normaalikartat, karheus, metallisuus, displacement | **FAIL** | S4 (0 osumaa koko puussa) + shaderi S2 + M6 AJETTU: `polygons()` palauttaa vain `{v, c}`; PBR-kenttien asetus ei muuta tulostetta. Ainoa tekstuuripolku K04M-drape (24×14, vaatii turkkiluonnoksen + kuvan + WebGL:n) — renderöinti NOT TESTED Nodessa (M7) |
+| 2.5 | Luuranko + painotettu ihon deformaatio | **PARTIAL** | Luuranko KYLLÄ (M9 AJETTU: 32 niveltä, kaikki leikkautuvat rajoilleen); painotus EI (M8 AJETTU: jäykkä kierto todistettu — parittaisten etäisyyksien max-virhe 3,1e-16; kalvo seuraa luuta kovalla liitoksella; osien avaimissa ei `weight`/`skinn`-kenttiä) |
+| 2.6 | Nivelten liike (siivet, hartiat, kaula, leuka, raajat, häntä) | **PARTIAL** | M9 AJETTU: 32 niveltä, kaikki leikkautuvat rajoilleen (spine 30°, jaw 40°, muut 65°). Ajo selaimessa NOT TESTED |
+| 2.7 | Animaatiot: lepo, kävely, lento, siipien isku, laskeutuminen, leuan liike | **PARTIAL** | Klipit koodissa (S13); lentorata on kiinteä 9,5 s spline (S9), ei vapaa lento. M10 AJETTU nivel-tasolla: fly-klipin 7/7 niveltä liikkuu samoilla kulmilla; oikea `applyDragonPose` on taulun sulkeumassa — sen ajo vaatii taulun kontekstin |
 | 2.8 | Vapaa kamera, valinta, nivelten ohjaus, peruutus, tallennus | **PARTIAL** | Kaikki on koodissa (kamera D08e, `AB.pick` 2D-poiminta 20/28 px, Ctrl+Z, tallennus 7/12 Mt); ajo selaimessa NOT TESTED |
-| 2.9 | GLB-tuonti / -vienti | **FAIL** | S5 (0 osumaa) + M11 odottaa ajoa (`.glb` hylätään 3MF-tuonnin pääte-ehdolla) |
-| 2.10 | 3MF-tuonti rajoineen | **ODOTETTU** | Rajat S7 + fixturet §4 valmiina; M5-ajo (parseArchive) odottaa lupaa. Odotettu: 45 000 ok, 45 001 virhe `ylittää esikatselurajan`, 41 osaa `liikaa`, 70 001 pistettä / 40 001 per osa `virheellisiä` |
-| 3.1 | High-poly-käsittely (tuonti + avaus) | **PARTIAL** | 45 000 kolmioon asti (M5); selainmittaus NOT TESTED |
+| 2.9 | GLB-tuonti / -vienti | **FAIL** | S5 (0 osumaa) + M11 AJETTU: käsittelijää ei ole; `importFile(.glb)` → `{ok:false, error:'Valitse .3mf-tiedosto'}` |
+| 2.10 | 3MF-tuonti rajoineen | **PASS** | M5 AJETTU: 45 000 kolmiota ok (2 osaa), 45 001 → `3MF:n kokonaiskolmiomäärä ylittää esikatselurajan`, 41 osaa → `3MF-osia on liikaa`, 70 001 pistettä ja 40 001 kolmiota/osassa → `3MF-verkon koko tai kolmiot virheellisiä`; 100 000 kolmion fixture (7,5 Mt) hylätään ensin 5 Mt:n kokorajalla. Turvatarkistukset (M5 safety): tyhjä, ylisuuri, 36 Mt:n purkuväite, ZIP64 ja osamäärät 0/65 hylätään kukin omalla virheellään |
+| 3.1 | High-poly-käsittely (tuonti + avaus) | **PARTIAL** | 45 000 kolmioon asti (M5 AJETTU Nodessa); selainmittaus NOT TESTED |
 | 3.2 | Optimointi / retopologia | **FAIL** | Työkalua ei ole koodissa (ei desimointia, ei verkko-LOD:ia; ainoa LOD on turkin near/far, S11) |
 | 3.3 | High/medium/low-LOD | **FAIL** | Vain turkin near/far (S11); verkko-LOD:ia ei ole |
 | 3.4 | Animaatio + materiaalit eri tarkkuuksilla | **NOT TESTED** | Vaatii selaimen + 45 000 kolmion 3MF-mallin (fixture valmis); FPS-mittaus perf-harnessilla |
 | 3.5 | Latausaika, muisti, FPS työpöydällä | **NOT TESTED** | Mittaus rakennettu (`perf-harness.mjs/.html`); ajo selaimessa odottaa parentia |
 | 3.6 | Sama Galaxy A16:lla | **NOT TESTED** | Sama kuin 3.5, puhelimessa |
 
-## 6. Harnessin odotetut tulokset (kun se ajetaan luvalla)
+## 6. Harnessin mitatut tulokset (vm-ajo 2026-12-11 ~06:10–06:15 EET)
 
-`stress-harness.mjs` (M0–M13) mittaa ajamalla oikeaa koodia vm:ssä.
-Odotetut tulokset staattisen analyysin perusteella:
+`stress-harness.mjs` (M0–M13) ajoi oikeaa koodia vm:ssä (Node v24.22.1).
+`node --test dragon-stress.test.mjs`: **14/14 PASS**. Yhteenveto:
+**PASS 12, PARTIAL 1 (M10), NOT TESTED 1 (M7), FAIL 0.**
+Koneellinen tulos: `experiments/DRAGON-STRESS01/vm-run-2026-12-11.json`.
 
-- **M1** baseline: 71 osaa / 3 128 pistettä / 5 454 kolmiota (Discovery mittasi saman).
-- **M2** fit: 512 → `faces`, 513 → `tube` (0 faces), 3 200 → `tube`, 3 201 → `null`.
-- **M3** tessellaatio: pallo 120 p./120 reunaa, sylinteri 50 p., kartio 26 p. (24+2 keskusta), kuutio 8 p.; max kolmiot/objekti hull-polulla on kymmeniä–satoja, joten 2 048 objektia jää kauas 1M kolmiosta.
-- **M5** 3MF: odotetut virheet yllä (§5, rivi 2.10).
-- **M8** skinning: jäykkä kierto (parittaiset etäisyydet säilyvät <1e-6),
-  kalvo seuraa luuta kovalla liitoksella, leikkaukset spine 30 / jaw 40 / neck1 65.
-- **M11** GLB: `importFile(.glb)` → `{ok:false, error:'Valitse .3mf-tiedosto'}`.
+| # | Mittaus | Tulos (ajettu) |
+|---|---|---|
+| M0 | Moduulit vm:ään | PASS — skin, b13c5, dragon, joints, flight, 3MF, k04m latautuivat 8 ms:ssa (seinäkello 10 ms) |
+| M1 | Baseline | PASS — 71 osaa / 3 128 pistettä / 4 422 reunaa / 5 454 kolmiota; max 121 p./osa; 70/71 osaa skinnattuja; build 135,7 ms, polygons 27,2 ms |
+| M2 | `AstralSkin.fit` | PASS — 3→faces/1, 100→faces/98, 512→faces/510, 513→tube/0, 1 000→tube/0, 3 200→tube/0, 3 201→null; kupera runko (100 p.)→faces/196; tetra→faces/4 |
+| M3 | Tessellaatio | PASS — pallo 120 p. / 224 kolmiota, sylinteri 50/94, kartio 26/48, kuutio 8/12, taso 4/2; max 224 kolmiota/objekti → 458 752 kolmiota 2 048 objektilla (< 1M); 1M kolmiota vaatisi ~4 465 palloa |
+| M4 | Suomut | PASS — suomu (kartio) 26 p. / 48 kolmiota; 1 977 vapaata objektipaikkaa → max 1 977 suomua = 94 896 kolmiota |
+| M5 | 3MF-rajat | PASS — ks. §5 rivi 2.10 |
+| M6 | PBR/UV | PASS — `polygons()` ennen/jälkeen identtinen; tulosteen avaimet vain `v`, `c` |
+| M7 | K04M-drape | NOT TESTED — moduuli latautuu, mutta renderöinti vaatii WebGL:n + kuvan + turkkiluonnoksen; selaimessa testattava erikseen |
+| M8 | Skinning | PASS — jäykkä kierto (parittaisten etäisyyksien max-virhe 3,1e-16), 16 osaa liikkui neck1+30°:lla, tail1 ei liikkunut, kalvo seuraa luuta (4 pistettä), leikkaukset spine 30 / jaw 40 / neck1 ±65, ei painoavaimia |
+| M9 | Nivelet | PASS — 32 niveltä, kaikki leikkautuvat rajoilleen (plus = raja, miinus = −raja) |
+| M10 | Klipit | PARTIAL — fly-klipin 7/7 niveltä liikkuu (humerusL/R, forearmL/R, tail1, tail2, neck1); oikea `applyDragonPose` on taulun sulkeumassa, ei ajettu |
+| M11 | GLB | PASS — käsittelijää ei ole; `importFile(.glb)` → `{ok:false, error:'Valitse .3mf-tiedosto'}` |
+| M12 | Taulun katto | PASS — 2 048 objektia; lohikäärmeen jälkeen 1 977 vapaata paikkaa |
+| M13 | polygons-aika | PASS — 10 kierrosta × 5 454 kolmiota = 236,2 ms yhteensä, 23,6 ms/kierros (Node); selaimen FPS/muisti NOT TESTED tässä ajossa |
 
 ## 7. Uudet havainnot (Discoveryyn nähden)
 
@@ -173,6 +183,26 @@ Odotetut tulokset staattisen analyysin perusteella:
 5. **Discovery-korjaus:** `weight|bind|skinn`-haku antaa `bindings()`-
    apufunktion nimen osumaksi sanalle `bind`; oikea väite on: ei
    `weight`/`skinn`-osumia eikä `bindPose`-painoja. (S6 korjattu.)
+6. **Vm-ajon korjaukset harnessissa (testikoodia, ei repositorion koodia):**
+   alkuperäinen harness ei ajanut lainkaan — kolme vikaa löytyi ja korjattiin
+   ajon yhteydessä (2026-12-11 ~06:10–06:15 EET):
+   (a) `b13c5Compute`-poiminta pudotti funktion parametrilistan, jolloin
+   generoitu koodi oli syntaksivirheellinen (`function b13c5Compute{...}`);
+   nyt parametrilista poimitaan mukaan.
+   (b) Cross-realm `Uint8Array`: repositorion koodi tarkistaa
+   `bytes instanceof Uint8Array` vm-alueen konstruktorilla, joten ulkopuolelta
+   annetut tavut hylättiin virheellä "3MF-tiedoston koko ei kelpaa" sisällöstä
+   riippumatta (kaikki M5-tapaukset kaatuivat ensin tähän); nyt tavut
+   rakennetaan vm-alueella (`vmBytes`) ja fflate-shim muuntaa takaisin
+   ulkopuolen tyypiksi.
+   (c) Oletusjuuri oli yhden tason liian ylhäällä (kolme tasoa tiedostosta
+   ylös = repositorion juuren vanhempi); korjattu kahteen tasoon, jotta
+   `node --test experiments/DRAGON-STRESS01/dragon-stress.test.mjs`
+   toimii suoraan repositorion juuresta.
+7. **M1/M13-ajat (Node, tämä kone):** moduulit 8 ms, lohikäärmeen
+   rakentaminen 135,7 ms, polygons-kierros 27,2 ms; 10 polygons-kierrosta
+   236,2 ms (23,6 ms/kierros). Ajoajat vaihtelevat hieman ajokerrasta
+   toiseen; järjestysluku on vakaa.
 
 ## 8. Toimitetut tiedostot + SHA256
 
@@ -189,7 +219,8 @@ ja ne ovat myös paikallisessa pushroot-varmuuskopiossa
 | Tiedosto | SHA256 |
 |---|---|
 | `README.md` | `21a04a39c886b576569852876ea8ac10ea5b67162da8a4977ad8b32eee4aa322` |
-| `stress-harness.mjs` | `7b6e966d0c98d1d454622f199923374b9679d1a0ba8d13f412f0205292fedca1` |
+| `stress-harness.mjs` | `a579b6f97f50637717ee31f89f238dbf464232c75d12891d0df778535af6c4c3` |
+| `vm-run-2026-12-11.json` | `3273753a10d411e489865f8f488eea9905d7cbcce2298f8ee8c49f5ee95eede7` |
 | `dragon-stress.test.mjs` | `fb38c35ae8a7fa02f8c99bc73d160877f9297f27ff378b9e1a55462adc014450` |
 | `dragon-stress-static.test.mjs` | `934eb80523b5d61913b0832d9c99dae538904018820ce87841fa85d2d33ac0e9` |
 | `measure-buffer.mjs` | `ccb80c01207cb2bd9af7eef4a3a0f195ab13f14652233249977886ad0c8e72de` |
@@ -211,9 +242,10 @@ Patch-varmuuskopio: `~/workspace/astral-dragon-stress-test-phase2.patch`.
 
 ## 9. Jäljellä (parentille / Mikalle)
 
-1. **Lupa vm-ajoon:** `stress-harness.mjs` + `dragon-stress.test.mjs`
-   odottavat käyttäjän lupaa repositorion koodin ajamiseen. Ilman sitä
-   M0–M13 (paitsi staattiset) jäävät NOT TESTED -tilaan.
+1. **Vm-ajo TEHTY 2026-12-11 ~06:10–06:15 EET** (Mikan lupa "Saa ajaa
+   vm-testit", ~06:07 EET): M0–M13 ajettu, `node --test` 14/14 PASS.
+   Jäljellä vm-puolelta: M7 (K04M-drape) vaatii selaimen/WebGL:n ja M10:n
+   oikea `applyDragonPose` vaatii taulun kontekstin.
 2. **Selainmittaus (vaihe 3):** `perf-harness.html` työpöydällä +
    Galaxy A16:lla; laitteet/selaimet päätettävä.
 3. **Päätös 5–20M-tavoitteesta:** mittaukset osoittavat, ettei tavoite
@@ -221,8 +253,9 @@ Patch-varmuuskopio: `~/workspace/astral-dragon-stress-test-phase2.patch`.
    (a) pienennä tavoite 45 000 kolmion 3MF-kattoon, tai
    (b) aloita uuden renderöinti-/materiaalijärjestelmän rakentaminen
    (P0-TOOL-portti). Vaihe 2 ei ota kantaa — se mittasi rajat.
-4. **Push:** haara `test/dragon-photoreal-stress01` + push odottavat
-   parentia (GitHub-kirjoitus estyy alisessiossa); pushroot + patch
-   valmiina `~/workspace/dragon-stress-test-phase2/`. Huomio: 10 `.3mf`-
+4. **Push:** päivitetty raportti + korjattu harness + vm-ajon JSON
+   odottavat pushia haaralle `test/dragon-photoreal-stress01`
+   (GitHub-kirjoitus estyy alisessiossa; pushroot + patch valmiina
+   `~/workspace/dragon-stress-test-phase2/`). Huomio: 10 `.3mf`-
    fixtureä ei voi pushaa `push-files`-työkalulla (vain UTF-8) — ne
    generoidaan haarassa olevalla skriptillä.

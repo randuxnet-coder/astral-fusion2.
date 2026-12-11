@@ -1,0 +1,529 @@
+{
+  "root": "/home/hatch/workspace/dragon-stress-test-phase2/vmroot",
+  "head": "8f8fd4bac45ad3cf85eb81b8b6eaf9ca0e0e044a",
+  "summary": {
+    "PASS": 12,
+    "NOT TESTED": 1,
+    "PARTIAL": 1
+  },
+  "results": [
+    {
+      "id": "M0",
+      "name": "Moduulit latautuvat vm-hiekkalaatikkoon",
+      "status": "PASS",
+      "details": {
+        "loaded": {
+          "skin": true,
+          "b13c5": true,
+          "dragon": true,
+          "joints": true,
+          "flight": true,
+          "mf3": true,
+          "k04m": "loaded",
+          "ms": 8
+        },
+        "ms": 8,
+        "wallMs": 10
+      }
+    },
+    {
+      "id": "M1",
+      "name": "Vertailumalli: nykyinen lohikäärme (baseline)",
+      "status": "PASS",
+      "details": {
+        "parts": 71,
+        "points": 3128,
+        "edges": 4422,
+        "polygons": 5454,
+        "triangles": 5454,
+        "maxPointsPerPart": 121,
+        "skinnedParts": 70,
+        "buildMs": 135.7,
+        "polygonsMs": 27.2
+      }
+    },
+    {
+      "id": "M2",
+      "name": "AstralSkin.fit -rajat (polygon 512 / yleinen 3200)",
+      "status": "PASS",
+      "details": {
+        "cases": [
+          {
+            "n": 3,
+            "result": "faces/1 faces"
+          },
+          {
+            "n": 100,
+            "result": "faces/98 faces"
+          },
+          {
+            "n": 512,
+            "result": "faces/510 faces"
+          },
+          {
+            "n": 513,
+            "result": "tube/0 faces"
+          },
+          {
+            "n": 1000,
+            "result": "tube/0 faces"
+          },
+          {
+            "n": 3200,
+            "result": "tube/0 faces"
+          },
+          {
+            "n": 3201,
+            "result": "null"
+          },
+          {
+            "n": 100,
+            "path": "convex-hull",
+            "result": "faces/196 faces"
+          },
+          {
+            "n": 4,
+            "path": "closed-solid-tetra",
+            "result": "faces/4 faces"
+          }
+        ],
+        "reading": "faces-pinta vain <=512 pisteellä; 513-3200 palauttaa tube-asettelun ilman pintoja; >3200 null"
+      }
+    },
+    {
+      "id": "M3",
+      "name": "b13c5-tessellaatio: kolmiot per primitiivi + 2048 objektin katto",
+      "status": "PASS",
+      "details": {
+        "rows": [
+          {
+            "kind": "sphere",
+            "points": 120,
+            "edges": 120,
+            "skinLayout": "faces",
+            "triangles": 224
+          },
+          {
+            "kind": "cylinder",
+            "points": 50,
+            "edges": 63,
+            "skinLayout": "faces",
+            "triangles": 94
+          },
+          {
+            "kind": "cone",
+            "points": 26,
+            "edges": 35,
+            "skinLayout": "faces",
+            "triangles": 48
+          },
+          {
+            "kind": "cube",
+            "points": 8,
+            "edges": 12,
+            "skinLayout": "faces",
+            "triangles": 12
+          },
+          {
+            "kind": "plane",
+            "points": 4,
+            "edges": 6,
+            "skinLayout": "faces",
+            "triangles": 2
+          }
+        ],
+        "maxTrianglesPerObject": 224,
+        "bestKind": "sphere",
+        "maxTrianglesAt2048Objects": 458752,
+        "note": "kiinteä tessellaatio: rengas 40, sylinteri/kartio 24 segmenttiä; 1M kolmiota vaatisi ~4465 objektia (sphere)"
+      }
+    },
+    {
+      "id": "M4",
+      "name": "Suomut A/B-primitiiveistä: montako mahtuu ennen kattoja",
+      "status": "PASS",
+      "details": {
+        "scalePoints": 26,
+        "scaleTriangles": 48,
+        "freeObjectSlots": 1977,
+        "maxScales": 1977,
+        "maxScaleTriangles": 94896,
+        "note": "jokainen suomu on oma objektinsa; 1977 suomua = 1977/2048 objektia"
+      }
+    },
+    {
+      "id": "M5",
+      "name": "3MF-tuonti rajoineen (45 000 kolmiota / 40 osaa / 40 000 per osa / 70 000 pistettä)",
+      "status": "PASS",
+      "details": {
+        "cases": [
+          {
+            "file": "tri-1000.3mf",
+            "result": "ok: 1 osaa, 1000 kolmiota, 73429 tavua"
+          },
+          {
+            "file": "tri-10000.3mf",
+            "result": "ok: 1 osaa, 10000 kolmiota, 742661 tavua"
+          },
+          {
+            "file": "tri-40000.3mf",
+            "result": "ok: 1 osaa, 40000 kolmiota, 3030968 tavua"
+          },
+          {
+            "file": "tri-45000.3mf",
+            "result": "ok: 2 osaa, 45000 kolmiota, 3358861 tavua"
+          },
+          {
+            "file": "tri-45001.3mf",
+            "result": "error: 3MF:n kokonaiskolmiomäärä ylittää esikatselurajan"
+          },
+          {
+            "file": "tri-100000.3mf",
+            "result": "error: 3MF-tiedoston koko ei kelpaa"
+          },
+          {
+            "file": "parts-40.3mf",
+            "result": "ok: 40 osaa, 40 kolmiota, 15007 tavua"
+          },
+          {
+            "file": "parts-41.3mf",
+            "result": "error: 3MF-osia on liikaa"
+          },
+          {
+            "file": "verts-70001.3mf",
+            "result": "error: 3MF-verkon koko tai kolmiot virheellisiä"
+          },
+          {
+            "file": "tris-per-object-40001.3mf",
+            "result": "error: 3MF-verkon koko tai kolmiot virheellisiä"
+          }
+        ],
+        "safetyCases": [
+          {
+            "case": "empty-10B",
+            "result": "error: 3MF-tiedoston koko ei kelpaa"
+          },
+          {
+            "case": "oversize-5MB+1",
+            "result": "error: 3MF-tiedoston koko ei kelpaa"
+          },
+          {
+            "case": "raw-36MB-claim",
+            "result": "error: 3MF on liian suuri purettuna"
+          },
+          {
+            "case": "zip64-flag",
+            "result": "error: ZIP64 ei vielä tuettu"
+          },
+          {
+            "case": "count-65",
+            "result": "error: Liian monta ZIP-osaa"
+          },
+          {
+            "case": "count-0",
+            "result": "error: Liian monta ZIP-osaa"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M6",
+      "name": "PBR/UV-kentät: asetusyritys ei vaikuta tulosteeseen",
+      "status": "PASS",
+      "details": {
+        "identicalOutput": true,
+        "outputKeys": [
+          "v",
+          "c"
+        ],
+        "note": "polygons() palauttaa vain {v, c} (+a); ei normaaleja/UV:ta/karheutta"
+      }
+    },
+    {
+      "id": "M7",
+      "name": "K04M-kuvadrape (24x14 UV): renderöinti vaatii WebGL:n + kuvan",
+      "status": "NOT TESTED",
+      "details": {
+        "loadResult": "loaded",
+        "reason": "moduuli latautuu vm:ään, mutta mesh()/setup() tarvitsevat oikean WebGL-kontekstin, kuvatiedoston ja 23 viivan / 561 reunan turkkiluonnoksen (validParts); selaimessa testattava erikseen"
+      }
+    },
+    {
+      "id": "M8",
+      "name": "Skinning: nivelet kiertävät osia jäykinä (painotusta ei ole)",
+      "status": "PASS",
+      "details": {
+        "rigidRotation": true,
+        "maxPairwiseDistanceError": 3.0531133177191805e-16,
+        "movedParts": 16,
+        "tail1MovedByNeck1": false,
+        "membraneFollowsBone": true,
+        "membranePointsChanged": 4,
+        "clamps": {
+          "spine@100": 30,
+          "jaw@100": 40,
+          "neck1@100": 65,
+          "neck1@-100": -65
+        },
+        "noWeightKeys": true
+      }
+    },
+    {
+      "id": "M9",
+      "name": "Kaikki nivelet rajoilleen (leikkaus toimii)",
+      "status": "PASS",
+      "details": {
+        "jointCount": 32,
+        "rows": [
+          {
+            "id": "spine",
+            "limit": 30,
+            "plus": 30,
+            "minus": -30
+          },
+          {
+            "id": "neck1",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "neck2",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "neck3",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "skull",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "jaw",
+            "limit": 40,
+            "plus": 40,
+            "minus": -40
+          },
+          {
+            "id": "humerusL",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "forearmL",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "digitL1",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "digitL2",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "foreLupper",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "foreLlower",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "foreLfoot",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "hindLupper",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "hindLlower",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "hindLfoot",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "humerusR",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "forearmR",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "digitR1",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "digitR2",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "foreRupper",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "foreRlower",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "foreRfoot",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "hindRupper",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "hindRlower",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "hindRfoot",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "tail1",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "tail2",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "tail3",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "tail4",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "tail5",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          },
+          {
+            "id": "tail6",
+            "limit": 65,
+            "plus": 65,
+            "minus": -65
+          }
+        ]
+      }
+    },
+    {
+      "id": "M10",
+      "name": "Animaatioklipit fly/walk/bow (nivel-tason vastine)",
+      "status": "PARTIAL",
+      "details": {
+        "clip": "fly",
+        "secs": 0.3125,
+        "drivenJoints": [
+          "humerusL",
+          "humerusR",
+          "forearmL",
+          "forearmR",
+          "tail1",
+          "tail2",
+          "neck1"
+        ],
+        "note": "PARTIAL: oikeaa applyDragonPose-koodia ei ajettu — se on 02cz-3d.js:n sulkeumassa ja vaatii taulun kontekstin; nivelten liike samoilla kulmilla todistettu. Siipikalvon deformaatio = kova liitos (M8), ei kalvon venytystä."
+      }
+    },
+    {
+      "id": "M11",
+      "name": "GLB-tuonti/-vienti: käsittelijää ei ole",
+      "status": "PASS",
+      "details": {
+        "handlerExists": false,
+        "importFileGlb": {
+          "ok": false,
+          "error": "Valitse .3mf-tiedosto"
+        },
+        "note": "3MF-importFile hylkää .glb-tiedoston pääte-ehdolla ennen mitään muuta"
+      }
+    },
+    {
+      "id": "M12",
+      "name": "Taulun objektikatto 2048 (b13c5AddShape + astralInsertDragon)",
+      "status": "PASS",
+      "details": {
+        "cap": 2048,
+        "dragonParts": 71,
+        "freeSlotsAfterDragon": 1977,
+        "note": "katto varmennettu koodista (02cz-3d.js: b13c5AddShape strokes.length>=2048; astralInsertDragon strokes.length+parts.length>2048)"
+      }
+    },
+    {
+      "id": "M13",
+      "name": "Suorituskyky Nodessa: polygons() 10x koko lohikäärmeelle",
+      "status": "PASS",
+      "details": {
+        "trianglesPerPass": 5454,
+        "passes": 10,
+        "totalMs": 236.2,
+        "msPerPass": 23.6,
+        "note": "selaimen FPS/muisti mitataan erikseen perf-harnessilla (NOT TESTED tässä ajossa)"
+      }
+    }
+  ]
+}
