@@ -72,6 +72,15 @@ test("movement (v3): Eteen flies forward, stick survives re-idded moves, ArrowUp
   mustContain("flight-runtime.mjs", src, "@media(max-width:480px){#seikka-flight-stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}");
 });
 
+// ---- Unit A (v4): repeated key presses + airborne Nouse Kaasu -----------
+test("movement (v4): keys stay live across taps; lift counts as Kaasu in the air", () => {
+  const src = runtime();
+  mustContain("flight-runtime.mjs", src, "KEY_GRACE_MS", 3);
+  mustContain("flight-runtime.mjs", src, "keyReleaseTimers", 8);
+  mustContain("flight-runtime.mjs", src, "airborne&&lift>.35?.6:0", 2);
+  mustContain("flight-runtime.mjs", src, "const spool=!airborne&&lift>.35?.6:0;");
+});
+
 // ---- Unit B: loading stability + homepage link ---------------------------
 test("loading: MENU-BOOT01 no longer blames the ResizeObserver warning", () => {
   const src = editorPatch();

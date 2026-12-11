@@ -144,7 +144,10 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   const upKey=keys.has("arrowup"),forwardKey=keys.has("w")||upKey;
   const lift=clamp(held.lift+external.forward+(upKey&&!keys.has("shift")?1:0)+(keys.has("arrowdown")?-1:0),-1,1);
   const spool=!airborne&&lift>.35?.6:0;
-  const manual={throttle:clamp(Math.max(held.throttle,external.forward,forwardKey?1:0,spool),0,1),
+  // Effective throttle: the HUD must show what the engine really does.
+  // Lift is engine work both on the ground (spool) and in the air, so a
+  // Nouse hold reads ~60% at any altitude instead of 0% once airborne.
+  const manual={throttle:clamp(Math.max(held.throttle,external.forward,forwardKey?1:0,spool,airborne&&lift>.35?.6:0),0,1),
    turn:clamp(held.turn+(keys.has("a")||keys.has("arrowleft")?-1:0)+(keys.has("d")||keys.has("arrowright")?1:0),-1,1),
    lift};
   // Manual input always wins: stick, keys, Nouse/Laskeudu or Eteen cancels
@@ -157,8 +160,17 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   }
   return manual;
  };
- const onKey=event=>{const key=String(event.key||"").toLowerCase();if(["w","a","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)){keys.add(key);event.preventDefault();}};
- const offKey=event=>keys.delete(String(event.key||"").toLowerCase());
+ // SEIKKA-FLIGHT04: a key must keep working across repeated presses, not
+ // only while physically held. The browser test tool (and tap-typing)
+ // sends keydown/keyup pairs, so a bare Set drops the input between
+ // presses and the dragon never takes off. A key therefore stays live
+ // for KEY_GRACE_MS after keyup; a new keydown clears the pending
+ // release. A real hold still works: auto-repeat keydowns keep
+ // refreshing the key, and no timer runs until the final keyup.
+ // "shift" is tracked too, so Shift+ArrowUp is level flight as intended.
+ const keyReleaseTimers=new Map(),KEY_GRACE_MS=350;
+ const onKey=event=>{const key=String(event.key||"").toLowerCase();if(["w","a","d","arrowup","arrowdown","arrowleft","arrowright","shift"].includes(key)){const pending=keyReleaseTimers.get(key);if(pending!=null){clearTimeout(pending);keyReleaseTimers.delete(key);}keys.add(key);event.preventDefault();}};
+ const offKey=event=>{const key=String(event.key||"").toLowerCase();if(!keys.has(key))return;const old=keyReleaseTimers.get(key);if(old!=null)clearTimeout(old);keyReleaseTimers.set(key,setTimeout(()=>{keys.delete(key);keyReleaseTimers.delete(key);},KEY_GRACE_MS));};
  documentRef.addEventListener("keydown",onKey);documentRef.addEventListener("keyup",offKey);
  let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false,lastState=pilot.status().state;
  function tick(stamp){
@@ -178,7 +190,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   raf=windowRef.requestAnimationFrame(tick);
  }
  function stop(restorePreview=true){
-  if(!running)return;running=false;waypointNav.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
+  if(!running)return;running=false;waypointNav.clear();for(const t of keyReleaseTimers.values())clearTimeout(t);keyReleaseTimers.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
   documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);windowRef.removeEventListener("pointermove",onWindowStickMove);
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   hud.remove();stopButton.remove();stick.remove();actions.remove();style.remove();

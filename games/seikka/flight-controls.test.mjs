@@ -23,6 +23,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { installSeikkaFlightRuntime } from "./flight-runtime.mjs";
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 function stubElement(tag) {
   const handlers = new Map();
   const el = {
@@ -250,5 +252,57 @@ test("Eteen release drops the thrust: Kaasu returns to 0%", () => {
     t.eteen.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
     t.run(0.2);
     assert.equal(t.throttleShown(), 0, `Kaasu must drop to 0% after release, got ${t.throttleShown()}%`);
+  } finally { t.stop(); }
+});
+
+test("repeated ArrowUp presses sustain flight: taps accumulate into takeoff", async () => {
+  // Production browser test (98b7a77) found the real cause: the browser
+  // test tool cannot hold a key, it sends keydown/keyup pairs, and a bare
+  // key Set drops the input between presses, so speed never builds past
+  // ~3 and the dragon never takes off. A key must stay live for the
+  // release grace after each tap, so the next tap refreshes it.
+  const t = setup();
+  try {
+    for (let i = 0; i < 10; i++) {
+      t.documentRef.fire("keydown", { key: "ArrowUp" });
+      t.documentRef.fire("keyup", { key: "ArrowUp" });
+      t.run(0.2);
+      await sleep(50);
+    }
+    assert.ok(t.speed() > 3, `repeated ArrowUp taps must sustain speed, got ${t.speed()} (${t.hudText()})`);
+    assert.equal(t.state().airborne, true, "repeated taps must take off");
+    assert.ok(t.state().position[2] < 2, "repeated taps must move the dragon forward");
+  } finally { t.stop(); }
+});
+
+test("key input ends after the release grace window", async () => {
+  const t = setup();
+  try {
+    t.documentRef.fire("keydown", { key: "ArrowUp" });
+    t.run(0.5);
+    assert.ok(t.speed() > 1, `ArrowUp must accelerate, got ${t.speed()}`);
+    t.documentRef.fire("keyup", { key: "ArrowUp" });
+    await sleep(450); // longer than the 350 ms grace
+    t.step();
+    assert.equal(t.throttleShown(), 0, `Kaasu must drop to 0% after the grace window, got ${t.throttleShown()}%`);
+  } finally { t.stop(); }
+});
+
+test("Nouse hold shows real throttle in the HUD while airborne (not just on the ground)", () => {
+  // Production browser test (98b7a77): at altitude 62.9 -> 90.1 the HUD
+  // still read 0% because the lift spool only counted while grounded.
+  // Lift is engine work at any altitude, so a Nouse hold must read ~60%.
+  const t = setup();
+  try {
+    t.eteen.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
+    t.run(2);
+    assert.equal(t.state().airborne, true, "Eteen hold must take off first");
+    t.eteen.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
+    const heightBefore = t.state().position[1];
+    t.climb.fire("pointerdown", { pointerId: 3, clientX: 0, clientY: 0 });
+    t.run(1);
+    assert.ok(t.state().position[1] > heightBefore, "Nouse hold must climb while airborne");
+    assert.ok(t.throttleShown() >= 50, `HUD Kaasu must show the climb (~60%), got ${t.throttleShown()}%`);
+    t.climb.fire("pointerup", { pointerId: 3, clientX: 0, clientY: 0 });
   } finally { t.stop(); }
 });
