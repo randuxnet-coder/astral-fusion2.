@@ -61,10 +61,11 @@ test("movement: lift spools the engine and the HUD shows throttle", () => {
 });
 
 // ---- Unit A (v3): sustained flight input ---------------------------------
-test("movement (v3): Eteen flies forward, stick survives re-idded moves, ArrowUp gives thrust", () => {
+test("movement (v3/v9): permanent Lennä eteen flies forward, stick survives re-idded moves, ArrowUp gives thrust", () => {
   const src = runtime();
   mustContain("flight-runtime.mjs", src, "const external={forward:0};");
-  mustContain("flight-runtime.mjs", src, "forwardButton.onclick=null;");
+  mustContain("flight-runtime.mjs", src, "forwardButton.id=\"seikka-flight-forward\";");
+  mustContain("flight-runtime.mjs", src, "actions.append(climb,forwardButton,descend)");
   mustContain("flight-runtime.mjs", src, "forwardKey=keys.has(\"w\")||upKey;");
   mustContain("flight-runtime.mjs", src, "const spool=!airborne&&lift>.35?.6:0;");
   mustContain("flight-runtime.mjs", src, "acceptStickMove", 3);

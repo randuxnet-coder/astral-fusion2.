@@ -116,8 +116,8 @@ function setup() {
   const byId = id => created.find(e => e.id === id);
   const stick = byId("seikka-flight-stick");
   const actions = byId("seikka-flight-actions");
-  const climb = actions.children[0];
-  const descend = actions.children[1];
+  const climb = byId("seikka-flight-climb");
+  const descend = byId("seikka-flight-descend");
   assert.ok(stick && climb && descend, "flight HUD controls must be created");
   stick.rect = { left: 100, top: 500, width: 104, height: 104 };
   const centre = { x: 152, y: 552 };

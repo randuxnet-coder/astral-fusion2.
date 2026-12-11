@@ -136,8 +136,10 @@ function setup() {
   const stick = byId("seikka-flight-stick");
   const knob = byId("seikka-flight-knob");
   const actions = byId("seikka-flight-actions");
-  const climb = actions.children[0];
-  assert.ok(stick && knob && climb, "flight HUD controls must be created");
+  const climb = byId("seikka-flight-climb");
+  const forward = byId("seikka-flight-forward");
+  const descend = byId("seikka-flight-descend");
+  assert.ok(stick && knob && climb && forward && descend, "permanent flight controls must be created");
   stick.rect = { left: 100, top: 500, width: 104, height: 104 };
   const centre = { x: 152, y: 552 };
   function step(ms = 1000 / 60) {
@@ -164,7 +166,7 @@ function setup() {
     return runtime.status().state;
   }
   return {
-    runtime, documentRef, windowRef, stick, climb, eteen,
+    runtime, documentRef, windowRef, host, created, stick, actions, climb, forward, descend, eteen,
     cameraMoved: () => cameraMoved,
     centre, step, run, hudText, speed, throttleShown, state,
     stop() { runtime.stop(false); }
@@ -230,26 +232,29 @@ test("Nouse hold shows real throttle in the HUD (lift spool counts as Kaasu)", (
   } finally { t.stop(); }
 });
 
-test("Eteen hold flies the dragon forward instead of moving the camera", () => {
+test("permanent Lennä eteen hold flies the dragon forward instead of moving the camera", () => {
   const t = setup();
   try {
-    t.eteen.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
+    t.forward.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
     t.run(2);
-    assert.ok(t.speed() > 2, `Eteen hold must fly forward, got ${t.speed()} (${t.hudText()})`);
-    assert.ok(t.state().position[2] < 2, "Eteen hold must move the dragon forward");
-    t.eteen.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
+    assert.ok(t.speed() > 2, `Lennä eteen hold must fly forward, got ${t.speed()} (${t.hudText()})`);
+    assert.ok(t.state().position[2] < 2, "Lennä eteen hold must move the dragon forward");
+    t.forward.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
+    assert.equal(t.cameraMoved(), false, "flight-forward must not move the camera");
+    // The camera bar's own Eteen is a camera move again (v9): exactly
+    // one flight-forward button exists, beside the stick.
     t.eteen.fire("click", {});
-    assert.equal(t.cameraMoved(), false, "Eteen must not move the camera while the flight runtime owns it");
+    assert.equal(t.cameraMoved(), true, "camera Eteen keeps its camera action");
   } finally { t.stop(); }
 });
 
-test("Eteen release drops the thrust: Kaasu returns to 0%", () => {
+test("Lennä eteen release drops the thrust: Kaasu returns to 0%", () => {
   const t = setup();
   try {
-    t.eteen.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
+    t.forward.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
     t.run(1);
-    assert.equal(t.throttleShown(), 100, `Eteen hold must show full Kaasu, got ${t.throttleShown()}%`);
-    t.eteen.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
+    assert.equal(t.throttleShown(), 100, `Lennä eteen hold must show full Kaasu, got ${t.throttleShown()}%`);
+    t.forward.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
     t.run(0.2);
     assert.equal(t.throttleShown(), 0, `Kaasu must drop to 0% after release, got ${t.throttleShown()}%`);
   } finally { t.stop(); }
@@ -294,10 +299,10 @@ test("Nouse hold shows real throttle in the HUD while airborne (not just on the 
   // Lift is engine work at any altitude, so a Nouse hold must read ~60%.
   const t = setup();
   try {
-    t.eteen.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
+    t.forward.fire("pointerdown", { pointerId: 5, clientX: 0, clientY: 0 });
     t.run(2);
-    assert.equal(t.state().airborne, true, "Eteen hold must take off first");
-    t.eteen.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
+    assert.equal(t.state().airborne, true, "Lennä eteen hold must take off first");
+    t.forward.fire("pointerup", { pointerId: 5, clientX: 0, clientY: 0 });
     const heightBefore = t.state().position[1];
     t.climb.fire("pointerdown", { pointerId: 3, clientX: 0, clientY: 0 });
     t.run(1);

@@ -50,7 +50,12 @@ export function launchSeikkaPreview({
   // translucent, minimizable box. The original DOM node is moved, so
   // every existing button listener (including the flight Eteen rewire)
   // keeps working exactly as before.
-  const cameraControlBox = installSeikkaCameraControlBox({ windowRef, documentRef });
+  // SEIKKA-CONTROL09: a camera-box UI failure must never block the
+  // crystal geometry or the map below. The installer is fail-safe and
+  // retries when the bar appears late; this guard is the second layer.
+  let cameraControlBox = null;
+  try { cameraControlBox = installSeikkaCameraControlBox({ windowRef, documentRef }); }
+  catch { cameraControlBox = null; }
   // SEIKKA-CRYSTAL06: the crystal strokes are appended only AFTER the
   // flight runtime has inserted the dragon. Collecting a crystal deletes
   // its strokes from the shared array; strokes stored before the dragon
@@ -82,7 +87,7 @@ export function launchSeikkaPreview({
     geometry: installed,
     flight,
     crystalQuest: { ok: crystalQuest.ok, total: crystalQuest.crystals.length, home: crystalQuest.home },
-    cameraControlBox: cameraControlBox ? { ok: true, minimized: cameraControlBox.getState().minimized } : { ok: false },
+    cameraControlBox: cameraControlBox ? { ok: true, minimized: (() => { try { return cameraControlBox.getState().minimized; } catch { return true; } })() } : { ok: false },
     camera: flight?.ok ? "shared-free-orbit-camera" : "shared-3D-camera"
   };
 }
@@ -94,32 +99,57 @@ const clampBox = (value, min, max) => Math.max(min, Math.min(max, value));
 export function seikkaCameraBoxDefaultPosition(viewport = {}) {
   const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
   const height = Number.isFinite(viewport.height) ? viewport.height : 768;
-  if (width <= 900 && height >= 760 && height > width) {
-    // Tall portrait: below the map (which ends around y=362), clear of
-    // the HUD at top-left and the stick/actions in the bottom corners.
-    return { left: 8, top: 374, width: Math.min(360, width - 16), minimized: false };
+  if (width <= 900 && height > width) {
+    if (height >= 900) {
+      // Tall portrait: below the map (which ends around y=362), clear of
+      // the HUD at top-left and the permanent thumb controls below.
+      return { left: 8, top: 374, width: Math.min(360, width - 16), minimized: false };
+    }
+    // SEIKKA-CONTROL09: portrait heights under 900px (e.g. 360x800)
+    // have no room for the open grid above the permanent Nouse /
+    // Lennä eteen / Laskeudu column, so start minimized below the map
+    // instead of covering the thumb controls. The permanent flight
+    // buttons are outside the box either way.
+    return { left: 8, top: 318, width: 220, minimized: true };
   }
-  if (width <= 480) {
-    // Short/narrow portrait has no free rectangle for the full grid
-    // beside the map and above the thumb controls, so start as the
-    // small reopenable box at top-right instead of covering them.
-    return { left: Math.max(8, width - 228), top: 92, width: 220, minimized: true };
+  if (height >= width) {
+    const boxWidth = Math.min(360, width - 24);
+    return { left: Math.max(8, width - boxWidth - 12), top: 92, width: boxWidth, minimized: false };
   }
-  // Landscape/desktop: right side below the title, clear of the map and
-  // HUD on the left and the thumb controls in the bottom corners.
+  if (height < 420) {
+    // Short landscape: minimized and centred, clear of the map on the
+    // left and the permanent flight column on the right.
+    return { left: Math.max(8, Math.round((width - 220) / 2)), top: 72, width: 220, minimized: true };
+  }
+  // Landscape: centred between the map (ends ~x=204) and the permanent
+  // flight column (right ~118px), never over either thumb control.
   const boxWidth = Math.min(360, width - 24);
-  return { left: Math.max(8, width - boxWidth - 12), top: 92, width: boxWidth, minimized: false };
+  const centred = Math.round((width - boxWidth) / 2);
+  const maxLeft = Math.max(8, width - boxWidth - 118);
+  const left = Math.round(clampBox(centred, Math.min(212, maxLeft), maxLeft));
+  return { left, top: 92, width: boxWidth, minimized: false };
 }
 
-export function clampSeikkaCameraBoxPosition(position = {}, viewport = {}, size = {}) {
+export function clampSeikkaCameraBoxPosition(position = {}, viewport = {}, size = {}, options = {}) {
   const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
   const height = Number.isFinite(viewport.height) ? viewport.height : 768;
   const boxWidth = Number.isFinite(size.width) ? size.width : 220;
   const boxHeight = Number.isFinite(size.height) ? size.height : 44;
-  return {
-    left: Math.round(clampBox(Number.isFinite(position.left) ? position.left : 8, 4, Math.max(4, width - boxWidth - 4))),
-    top: Math.round(clampBox(Number.isFinite(position.top) ? position.top : 92, 4, Math.max(4, height - boxHeight - 4)))
-  };
+  let left = clampBox(Number.isFinite(position.left) ? position.left : 8, 4, Math.max(4, width - boxWidth - 4));
+  let top = clampBox(Number.isFinite(position.top) ? position.top : 92, 4, Math.max(4, height - boxHeight - 4));
+  if (!options.minimized) {
+    // SEIKKA-CONTROL09: an open box (default, dragged or restored from
+    // saved prefs) is kept out of the permanent thumb-control reserve:
+    // joystick bottom-left, Nouse/Lennä eteen/Laskeudu bottom-right.
+    // Flight controls also render above the box (z-index 140 > 132).
+    if (width <= 900 && height > width) {
+      const reserve = width <= 480 ? 334 : 290;
+      top = Math.min(top, Math.max(4, height - boxHeight - reserve));
+    } else if (width > height && left + boxWidth > width - 118 && top + boxHeight > height - 290) {
+      left = Math.min(left, Math.max(4, width - boxWidth - 118));
+    }
+  }
+  return { left: Math.round(left), top: Math.round(top) };
 }
 
 function readCameraBoxPrefs(storage) {
@@ -127,7 +157,7 @@ function readCameraBoxPrefs(storage) {
   catch { return {}; }
 }
 
-export function installSeikkaCameraControlBox({
+function installSeikkaCameraControlBoxNow({
   windowRef = globalThis.window,
   documentRef = globalThis.document,
   storage = null
@@ -138,6 +168,19 @@ export function installSeikkaCameraControlBox({
   const bar = documentRef.getElementById("astral-camera-nav-bar");
   const host = bar?.parentElement;
   if (!bar || !host?.append || !host?.insertBefore) return null;
+  // SEIKKA-CONTROL09: installation is all-or-nothing. Any throw after
+  // the bar has been moved rolls the bar back to its host with its
+  // original style, removes the partial box and returns null, so a UI
+  // failure can never leave the game without camera controls or block
+  // the crystal geometry / map that boot installs after this.
+  const barStyleProps = ["position", "left", "right", "bottom", "maxHeight", "overflow",
+    "background", "border", "padding", "flexWrap", "touchAction", "display"];
+  const originalBarStyle = {};
+  for (const prop of barStyleProps) originalBarStyle[prop] = bar.style?.[prop] ?? "";
+  const originalBarHidden = bar.hidden;
+  let boxRef = null;
+  let cleanup = () => {};
+  try {
   if (!storage) {
     try { storage = windowRef.localStorage || null; } catch { storage = null; }
   }
@@ -155,6 +198,7 @@ export function installSeikkaCameraControlBox({
   let top = Number.isFinite(prefs.top) ? prefs.top : defaults.top;
 
   const box = documentRef.createElement("section");
+  boxRef = box;
   box.id = "seikka-camera-control-box";
   box.className = "seikka-camera-control-box";
   box.setAttribute("aria-label", "Kameraohjaus");
@@ -212,7 +256,7 @@ export function installSeikkaCameraControlBox({
       width: rect?.width || box.offsetWidth || defaults.width,
       height: rect?.height || box.offsetHeight || (minimized ? 44 : 240)
     };
-    const next = clampSeikkaCameraBoxPosition({ left, top }, view, size);
+    const next = clampSeikkaCameraBoxPosition({ left, top }, view, size, { minimized: minimized || !barVisible() });
     left = next.left;
     top = next.top;
     const nextLeft = left + "px";
@@ -271,6 +315,7 @@ export function installSeikkaCameraControlBox({
     windowRef.removeEventListener?.("pointermove", onDragMove);
     windowRef.removeEventListener?.("pointerup", onDragEnd);
     windowRef.removeEventListener?.("pointercancel", onDragEnd);
+    windowRef.removeEventListener?.("blur", onDragEnd);
   };
   header.addEventListener("pointerdown", event => {
     if (event.target === minButton) return;
@@ -280,7 +325,9 @@ export function installSeikkaCameraControlBox({
     windowRef.addEventListener?.("pointermove", onDragMove);
     windowRef.addEventListener?.("pointerup", onDragEnd);
     windowRef.addEventListener?.("pointercancel", onDragEnd);
+    windowRef.addEventListener?.("blur", onDragEnd);
   });
+  header.addEventListener?.("lostpointercapture", onDragEnd);
   const onResize = () => { clampIntoView(); savePrefs(); };
   windowRef.addEventListener?.("resize", onResize);
 
@@ -292,6 +339,11 @@ export function installSeikkaCameraControlBox({
       observer.observe(bar, { attributes: true, attributeFilter: ["style", "hidden"] });
     }
   } catch { observer = null; }
+  cleanup = () => {
+    onDragEnd();
+    observer?.disconnect?.();
+    windowRef.removeEventListener?.("resize", onResize);
+  };
 
   applyState();
   const handle = Object.freeze({
@@ -312,6 +364,97 @@ export function installSeikkaCameraControlBox({
   });
   windowRef.AstralSeikkaCameraControlBox = handle;
   return handle;
+  } catch {
+    try { cleanup(); } catch { /* rollback continues */ }
+    try {
+      if (boxRef?.parentElement === host) host.insertBefore(bar, boxRef);
+      else if (bar.parentElement !== host) host.append(bar);
+    } catch { /* bar stays where it is; flight controls are permanent */ }
+    try { boxRef?.remove?.(); } catch { /* partial box stays inert */ }
+    try {
+      for (const prop of barStyleProps) bar.style[prop] = originalBarStyle[prop];
+      bar.hidden = originalBarHidden;
+    } catch { /* style restore is best-effort */ }
+    try {
+      if (windowRef.AstralSeikkaCameraControlBox?.element === boxRef) {
+        delete windowRef.AstralSeikkaCameraControlBox;
+      }
+    } catch { /* global handle is only a debug hook */ }
+    return null;
+  }
+}
+
+/**
+ * SEIKKA-CONTROL09: fail-safe camera-box installation. If the shared
+ * camera bar is not in the DOM yet at boot (or its host is unusable),
+ * a MutationObserver retries once it appears instead of giving up;
+ * the returned pending handle keeps boot's result handling working.
+ * A bar/host pair whose installation already failed is not retried
+ * until a different bar or host appears, so rollback mutations cannot
+ * loop. This function never throws.
+ */
+export function installSeikkaCameraControlBox({
+  windowRef = globalThis.window,
+  documentRef = globalThis.document,
+  storage = null
+} = {}) {
+  try {
+    if (!windowRef || !documentRef?.getElementById || !documentRef?.createElement) return null;
+    if (windowRef.AstralSeikkaCameraControlBox) return windowRef.AstralSeikkaCameraControlBox;
+    const barBefore = documentRef.getElementById("astral-camera-nav-bar");
+    const hostBefore = barBefore?.parentElement;
+    const installed = installSeikkaCameraControlBoxNow({ windowRef, documentRef, storage });
+    if (installed) return installed;
+    let failedBar = barBefore && hostBefore ? barBefore : null;
+    let failedHost = barBefore && hostBefore ? hostBefore : null;
+    let observer = null;
+    let realHandle = null;
+    let destroyed = false;
+    const pending = Object.freeze({
+      element: null,
+      pending: true,
+      setMinimized: value => realHandle ? realHandle.setMinimized(value) : true,
+      getState: () => realHandle ? realHandle.getState()
+        : { left: 0, top: 0, minimized: true, barVisible: false, pending: true },
+      destroy() {
+        destroyed = true;
+        try { observer?.disconnect?.(); } catch { /* already gone */ }
+        realHandle?.destroy?.();
+        try {
+          if (windowRef.AstralSeikkaCameraControlBox === pending) {
+            delete windowRef.AstralSeikkaCameraControlBox;
+          }
+        } catch { /* debug hook only */ }
+      }
+    });
+    const tryLater = () => {
+      if (destroyed || realHandle) return;
+      let bar = null, host = null;
+      try {
+        bar = documentRef.getElementById("astral-camera-nav-bar");
+        host = bar?.parentElement;
+      } catch { return; }
+      if (!bar || !host?.append || !host?.insertBefore) return;
+      if (bar === failedBar && host === failedHost) return;
+      realHandle = installSeikkaCameraControlBoxNow({ windowRef, documentRef, storage });
+      if (realHandle) {
+        try { observer?.disconnect?.(); } catch { /* already gone */ }
+        windowRef.AstralSeikkaCameraControlBox = realHandle;
+      } else {
+        failedBar = bar;
+        failedHost = host;
+      }
+    };
+    const Observer = documentRef.defaultView?.MutationObserver || globalThis.MutationObserver;
+    const observeTarget = documentRef.body || documentRef.documentElement;
+    if (typeof Observer !== "function" || !observeTarget) return null;
+    observer = new Observer(tryLater);
+    observer.observe(observeTarget, { childList: true, subtree: true });
+    windowRef.AstralSeikkaCameraControlBox = pending;
+    return pending;
+  } catch {
+    return null;
+  }
 }
 
 function restoreMenuBarLabels(documentRef) {

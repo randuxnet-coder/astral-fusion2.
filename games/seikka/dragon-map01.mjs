@@ -210,7 +210,7 @@ export function createSeikkaDragonMap({
   const panel = documentRef.createElement("section");
   panel.className = "seikka-dragon-map";
   panel.setAttribute("aria-label", "Seikka-kartta");
-  panel.style.cssText = "position:absolute;left:8px;top:76px;z-index:100;width:196px;max-width:min(196px,52vw);background:#0c1c2cee;border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
+  panel.style.cssText = "position:absolute;left:8px;top:76px;z-index:135;width:196px;max-width:min(196px,52vw);background:#0c1c2cee;border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
   if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
   if (Number.isFinite(prefs.top)) panel.style.top = prefs.top + "px";
 
@@ -247,7 +247,7 @@ export function createSeikkaDragonMap({
   reopen.type = "button";
   reopen.textContent = "🗺 Kartta";
   reopen.setAttribute("aria-label", "Avaa Seikka-kartta");
-  reopen.style.cssText = "position:absolute;left:8px;top:76px;z-index:100;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cee;color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
+  reopen.style.cssText = "position:absolute;left:8px;top:76px;z-index:135;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cee;color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
   reopen.style.display = "none";
 
   let open = prefs.open !== false && initiallyOpen !== false;

@@ -147,9 +147,9 @@ test("camera box default position avoids map/HUD/thumb controls in portrait and 
     { left: 8, top: 374, width: 360, minimized: false });
   const short = seikkaCameraBoxDefaultPosition({ width: 443, height: 700 });
   assert.equal(short.minimized, true);
-  assert.equal(short.top, 92);
+  assert.equal(short.top, 318);
   const landscape = seikkaCameraBoxDefaultPosition({ width: 960, height: 443 });
-  assert.deepEqual(landscape, { left: 588, top: 92, width: 360, minimized: false });
+  assert.deepEqual(landscape, { left: 300, top: 92, width: 360, minimized: false });
   assert.deepEqual(
     clampSeikkaCameraBoxPosition({ left: 9999, top: -50 }, { width: 443, height: 960 }, { width: 360, height: 240 }),
     { left: 79, top: 4 });
@@ -170,9 +170,11 @@ test("camera box moves the original bar, drags, minimizes and persists state (v7
   t.windowRef.fire("pointermove", { pointerId: 1, clientX: 70, clientY: 440 });
   t.windowRef.fire("pointerup", { pointerId: 1 });
   assert.equal(t.handle.getState().left, 58);
-  assert.equal(t.handle.getState().top, 424);
+  // v9: an open box is clamped out of the permanent thumb-control
+  // reserve (960 - 240 box - 334 reserve = 386), even when dragged.
+  assert.equal(t.handle.getState().top, 386);
   let saved = JSON.parse(t.store.get(SEIKKA_CAMERA_BOX_PREFS_KEY));
-  assert.deepEqual(saved, { left: 58, top: 424, minimized: false });
+  assert.deepEqual(saved, { left: 58, top: 386, minimized: false });
 
   const minButton = t.handle.header.children[1];
   minButton.fire("click");
@@ -265,7 +267,7 @@ test("Eteen flight button is labelled apart from camera movement buttons (v7)", 
 
 test("portrait map default fits above the camera box and clamps on drag/resize (v7)", () => {
   const src = read("./dragon-map01.mjs");
-  assert.match(src, /left:8px;top:76px;z-index:100;width:196px;max-width:min\(196px,52vw\)/);
+  assert.match(src, /left:8px;top:76px;z-index:135;width:196px;max-width:min\(196px,52vw\)/);
   assert.match(src, /SEIKKA-MAP-FIT07/);
   assert.match(src, /function clampPanelIntoHost\(\)/);
   assert.match(src, /view\.addEventListener\?\.\("resize", onMapResize\)/);
