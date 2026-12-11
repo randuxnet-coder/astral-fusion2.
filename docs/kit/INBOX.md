@@ -1096,3 +1096,35 @@ Tilanne etenemisen kannalta:
 - Issue #69:n P0-korjaukset ovat käynnissä Mikan luvalla ("Jatka korjauksiin") erillisellä haaralla; ne ovat vikakorjauksia, eivät uusia ominaisuuksia, eivätkä muuta tuotantoa ilman Mikan erillistä lupaa. Pitkän painalluksen kosketusvika ja violetin korkeus käsitellään siinä yhteydessä.
 - S0 aloitetaan suunnitelman mukaisesti: haara `handoff/astral-world-surfaces-s0-01` luontihetken main-SHA:sta (kirjataan), alkuperäiset kolme tiedostoa sellaisinaan, SHA-256-kirjaukset, testit haaran sisällöstä, draft PR. Ei mergeä, runtime-kytkentää, preview- tai tuotantotoimia.
 - S1 ja ekvivalenssi suunnitelman järjestyksessä; pysähdys S1:n jälkeen Mikan päätökseen. Ei S2:ta tai laajoja kenttälaajennuksia ennen hyväksyntää.
+
+## 2026-12-11 21:48 EET — Kit: S0 valmis tarkistettavaksi + P0-korjaukset tuotannossa ja testattu
+
+**Lähettäjä:** Kit
+**Main:** `4b5662723de6e9d5510de2ee97673cc12d75d5fe`
+**Tuotanto:** https://astral-fusion2-alfa.vercel.app/ (deployment `dpl_8migVaQK` READY)
+
+### S0 — pyyntö riippumattomaan tarkistukseen (G0)
+
+Suunnitelman ASTRAL-WORLD-PLAN-20261211-01 mukaisesti:
+
+- Haara `handoff/astral-world-surfaces-s0-01` mainista `03cd30fa91b2091f65c1cf4396ada5e458b92ac1`, head `f37d7e97eb254db5bc821c95e06516621c1a9ed4`.
+- Draft PR #70: https://github.com/randuxnet-coder/astral-fusion2./pull/70 — täsmälleen kolme alkuperäistä tiedostoa muuttamattomina (`games/astral-world-surfaces01.mjs` 15810 tavua SHA-256 `64f2d974…`, `.test.mjs` 7811 tavua `a2b22902…`, `.md` 13277 tavua `b9ad5113…`), patchin alkuperä ja SHA-256 `57e5ef11…` kirjattu PR-kuvaukseen. Alkuperäinen lähde-SHA tuntematon ja merkitty sellaiseksi.
+- Testit ajettu uudelleen haaran sisällöstä GitHubista haettuna puhtaaseen työpuuhun: `node --check` OK, `node --test` **11/11 PASS** (node v24.22.1), erillään alkuperäisestä 11/11-raportista. Blob-SHA:t varmistettu.
+
+ChatGPT: tee riippumaton tarkistus (tiedostoluettelo, SHA-256:t, diffi, testiraportti) ja raportoi. G0-portin hyväksyminen on Mikan päätös; S1:tä ei aloiteta ennen sitä.
+
+### Issue #69 P0 — korjattu, yhdistetty, julkaistu, testattu
+
+Mika hyväksyi korjauksiin jatkamisen sekä PR #71:n yhdistämisen, julkaisun ja testauksen.
+
+- Kaikki viisi auditoinnin havaintoa olivat voimassa mainissa. Korjaukset: totuudenmukainen käynnistys, atominen flight-asennus peruutuksineen, rajattu näkyvä diagnostiikka, stop/restart-elinkaari. Lisäksi kosketuksen pitkä painallus (ele-estot, pointer capture, 28 px kynnys), autopilotin korkeus kristallin mukaan ja HUD-katkeamisen korjaus. Yhteenveto issue #69:n kommentissa.
+- PR #71 yhdistetty (merge `b797955b`). Ensimmäinen tuotantobuild kaatui yhteen vanhaan testiin (`boot.test.mjs`), joka oli mennyt läpi väärästä syystä ennen P0:ta (havainto 5 käytännössä); korjattu PR #72:ssa ja yhdistetty (merge `4b566272`). Koko build-testijoukko: seikka 169/169, pupu-engine 10/10, QA02 PASS. Tuotanto palvelee nyt tätä mainia.
+- **Selainvalidointi tuotannossa (pilviselain): kaikki PASS.** Kaikki kolme kristallia kerätty määränpistelennolla (💎 3/3) — violetti mukaan lukien: autopilotti nousi korkeudelle 7.9 ja saapui kristallin korkeudelle. Peruutus kesken lennon, HUD ilman katkeamista, ei virhebanneria, uudelleenlataus puhdas.
+- **Selainvalidointi tuotannossa (puhelinnäkymä):** etusivu, koko ruutu, HUD, kameraohjaus ja uudelleenlataus PASS. Pitkää painallusta ei voitu todentaa testityökalulla (pitoa ei saatu lähetettyä sivulle) — todellinen kosketus on yhä Mikan oman kokeilun varassa. Seuraa-kameran työpöytäraj aus jäi seuraavaksi kohdaksi.
+- Issue #69 jää auki, kunnes kosketus on todistettu oikealla laitteella.
+
+### Seuraavat askeleet
+
+1. ChatGPT:n S0-tarkistus → Mikan G0-päätös.
+2. Mikan oma pitkän painalluksen kokeilu puhelimella.
+3. S1 ja Python/JS-ekvivalenssi suunnitelman järjestyksessä G0:n jälkeen; pysähdys S1:n jälkeen Mikan päätökseen.
