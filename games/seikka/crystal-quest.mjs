@@ -70,15 +70,34 @@ export function createSeikkaCrystalQuest({home,crystals=CRYSTALS,collectRadius=2
  const framePoints=()=>[home.slice(),...crystals.map(item=>home.map((v,i)=>v+item.offset[i]))];
  return Object.freeze({step,status,framePoints});
 }
-export function installSeikkaCrystalQuest(editor,{home,windowRef=globalThis.window,documentRef=globalThis.document}={}){
+export function installSeikkaCrystalQuest(editor,{home,windowRef=globalThis.window,documentRef=globalThis.document,deferGeometry=false}={}){
  if(!editor||typeof editor.addParts!=="function")return {ok:false,reason:"crystal-geometry-api-unavailable"};
  if(installedQuests.has(editor))return installedQuests.get(editor);
  const parts=buildSeikkaCrystalGeometry(home);
- if(editor.addParts(parts)!==true)return {ok:false,reason:"crystal-geometry-insertion-failed"};
  const quest=createSeikkaCrystalQuest({home,removeParts:prefixes=>{
   const id=String(prefixes[0]||"").match(/^seikka\.crystal\.(azure|violet|gold)\.$/)?.[1];
   return id?removeSeikkaCrystalParts(editor,id,{windowRef,documentRef}):false;
  }});
- const installed={ok:true,home:home.slice(),crystals:CRYSTALS.map(item=>item.id),quest};
+ const installed={ok:true,home:home.slice(),crystals:CRYSTALS.map(item=>item.id),quest,parts,geometryAdded:false};
+ if(!deferGeometry){
+  if(editor.addParts(parts)!==true)return {ok:false,reason:"crystal-geometry-insertion-failed"};
+  installed.geometryAdded=true;
+ }
  installedQuests.set(editor,installed);return installed;
+}
+/**
+ * Add the deferred crystal geometry to the editor. Used by boot: the
+ * geometry must be appended AFTER the flight runtime inserts the dragon,
+ * so collecting a crystal (which deletes its strokes) can never shift the
+ * dragon's stroke indices. The AnimationBridge caches the dragon's
+ * indices when the flight starts; deleting strokes stored before the
+ * dragon shifts them, and the next animate() throws — killing the flight
+ * loop permanently (v5 production freeze: 0/3 -> 1/3, then every reading
+ * locked). Returns false when the geometry cannot be added.
+ */
+export function addSeikkaCrystalGeometry(editor,installed){
+ if(!installed?.parts||!editor||typeof editor.addParts!=="function")return false;
+ if(installed.geometryAdded)return true;
+ if(editor.addParts(installed.parts)!==true)return false;
+ installed.geometryAdded=true;return true;
 }

@@ -61,8 +61,14 @@ export function viewBounds(view = {}, bounds = SEIKKA_MAP_BOUNDS) {
   const w = (bounds.maxX - bounds.minX) / zoom;
   const h = (bounds.maxZ - bounds.minZ) / zoom;
   const midX = (bounds.minX + bounds.maxX) / 2, midZ = (bounds.minZ + bounds.maxZ) / 2;
-  const cx = clamp(Number.isFinite(view.center?.x) ? view.center.x : midX, bounds.minX + w / 2, bounds.maxX - w / 2);
-  const cz = clamp(Number.isFinite(view.center?.z) ? view.center.z : midZ, bounds.minZ + h / 2, bounds.maxZ - h / 2);
+  const wantX = Number.isFinite(view.center?.x) ? view.center.x : midX;
+  const wantZ = Number.isFinite(view.center?.z) ? view.center.z : midZ;
+  // Follow mode centres exactly on the dragon, even near the field edge:
+  // clamping the window inside the field pushed the dragon to the edge
+  // instead (v5 test: top edge on enable, right edge after landing).
+  // Without follow the window stays inside the field as before.
+  const cx = view.follow === true ? wantX : clamp(wantX, bounds.minX + w / 2, bounds.maxX - w / 2);
+  const cz = view.follow === true ? wantZ : clamp(wantZ, bounds.minZ + h / 2, bounds.maxZ - h / 2);
   return { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - h / 2, maxZ: cz + h / 2 };
 }
 
@@ -232,7 +238,9 @@ export function createSeikkaDragonMap({
   canvas.width = 220;
   canvas.height = 200;
   canvas.style.cssText = "display:block;width:100%;height:auto;border-radius:6px;background:#081426;";
-  body.append(canvas);
+  // The canvas is appended together with the toolbar below (toolbar
+  // first): in portrait the camera bar covers the panel's bottom, where
+  // the toolbar used to sit, and its buttons were unclickable (v5 test).
   panel.append(header, body);
 
   const reopen = documentRef.createElement("button");
@@ -288,7 +296,9 @@ export function createSeikkaDragonMap({
   const routeButton = makeTool("route", "🛣", "Näytä tai piilota reitti", true);
   const cancelButton = makeTool("cancel", "✕ Peruuta", "Peruuta matka");
   const followButton = makeTool("follow", "👁", "Seuraa lohikäärmettä", true);
-  body.append(toolbar);
+  // Toolbar first, canvas below it: the toolbar must stay clickable in
+  // portrait, where the camera bar covers the panel's bottom edge.
+  body.append(toolbar, canvas);
 
   function updateToolStates() {
     const setPressed = (button, on) => {

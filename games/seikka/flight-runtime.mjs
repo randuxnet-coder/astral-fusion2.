@@ -173,21 +173,34 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  const offKey=event=>{const key=String(event.key||"").toLowerCase();if(!keys.has(key))return;const old=keyReleaseTimers.get(key);if(old!=null)clearTimeout(old);keyReleaseTimers.set(key,setTimeout(()=>{keys.delete(key);keyReleaseTimers.delete(key);},KEY_GRACE_MS));};
  documentRef.addEventListener("keydown",onKey);documentRef.addEventListener("keyup",offKey);
  let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false,lastState=pilot.status().state;
+ // SEIKKA-CRYSTAL06: one bad frame must never kill the game loop. The v5
+ // freeze was a single throw inside tick that stopped the rAF chain for
+ // good: the HUD, the dragon and the map all froze until reload. The tick
+ // body is therefore guarded and the next frame is always scheduled while
+ // the runtime runs; a failing quest step only skips that frame's
+ // collection, and a failing bridge update keeps the last good state.
  function tick(stamp){
   if(!running)return;
-  const dt=lastStamp==null?0:Math.min(.05,Math.max(0,(stamp-lastStamp)/1000));lastStamp=stamp;elapsed+=dt;
-  const inp=input(airborne,lastState),s=pilot.update(inp,dt,elapsed).state;airborne=s.airborne;lastState=s;
-  if(waypointNav.active()&&waypointNav.reached(s))waypointNav.clear();
-  const phase=s.phase==="takeoff"?tr("Lentoonlähtö","Takeoff"):s.phase==="climb"?tr("Nousu","Climb"):
-   s.phase==="glide"?tr("Liito","Glide"):s.phase==="descent"?tr("Laskeutuminen","Descent"):
-   s.phase==="landed"?tr("Maassa","Landed"):tr("Kiihdytys","Acceleration");
-  const quest=questRuntime?.step?.(s.position,{landed:!s.airborne&&(s.phase==="landed"||s.phase==="grounded")})||null;
-  const cargo=quest?" · 💎 "+quest.collected+"/"+quest.total:"";
-  const questText=quest?(quest.complete?tr("Kristallit toimitettu kotiin! 🏠","Crystals delivered home! 🏠"):
-   tr("Kerää kaikki kristallit","Collect every crystal")+cargo+(quest.remaining.length?tr(" · etsi taivaalta"," · search the sky"):tr(" · palaa kotiin ja laskeudu"," · return home and land"))):"";
-  status.textContent=tr("Nopeus ","Speed ")+s.speed.toFixed(1)+" · "+tr("Kaasu ","Throttle ")+Math.round(inp.throttle*100)+"% · "+tr("Korkeus ","Altitude ")+
-   Math.max(0,s.position[1]-s.groundY).toFixed(1)+" · 💎 "+(quest?.collected||0)+"/3 · "+(quest?.complete?tr("Kotona!","Home!"):questText||phase);
-  raf=windowRef.requestAnimationFrame(tick);
+  try{
+   const dt=lastStamp==null?0:Math.min(.05,Math.max(0,(stamp-lastStamp)/1000));lastStamp=stamp;elapsed+=dt;
+   let inp={throttle:0,turn:0,lift:0},s=lastState;
+   try{inp=input(airborne,lastState);s=pilot.update(inp,dt,elapsed).state;airborne=s.airborne;lastState=s;}catch{/* keep the last good state; the loop survives */}
+   if(waypointNav.active()&&waypointNav.reached(s))waypointNav.clear();
+   const phase=s.phase==="takeoff"?tr("Lentoonlähtö","Takeoff"):s.phase==="climb"?tr("Nousu","Climb"):
+    s.phase==="glide"?tr("Liito","Glide"):s.phase==="descent"?tr("Laskeutuminen","Descent"):
+    s.phase==="landed"?tr("Maassa","Landed"):tr("Kiihdytys","Acceleration");
+   let quest=null;
+   try{quest=questRuntime?.step?.(s.position,{landed:!s.airborne&&(s.phase==="landed"||s.phase==="grounded")})||null;}catch{quest=null;}
+   const cargo=quest?" · 💎 "+quest.collected+"/"+quest.total:"";
+   const questText=quest?(quest.complete?tr("Kristallit toimitettu kotiin! 🏠","Crystals delivered home! 🏠"):
+    tr("Kerää kaikki kristallit","Collect every crystal")+cargo+(quest.remaining.length?tr(" · etsi taivaalta"," · search the sky"):tr(" · palaa kotiin ja laskeudu"," · return home and land"))):"";
+   status.textContent=tr("Nopeus ","Speed ")+s.speed.toFixed(1)+" · "+tr("Kaasu ","Throttle ")+Math.round(inp.throttle*100)+"% · "+tr("Korkeus ","Altitude ")+
+    Math.max(0,s.position[1]-s.groundY).toFixed(1)+" · 💎 "+(quest?.collected||0)+"/3 · "+(quest?.complete?tr("Kotona!","Home!"):questText||phase);
+  }catch{
+   // Last resort: a single bad frame still schedules the next one.
+  }finally{
+   if(running)raf=windowRef.requestAnimationFrame(tick);
+  }
  }
  function stop(restorePreview=true){
   if(!running)return;running=false;waypointNav.clear();for(const t of keyReleaseTimers.values())clearTimeout(t);keyReleaseTimers.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);

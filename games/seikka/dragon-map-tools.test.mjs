@@ -380,3 +380,43 @@ test("long-press is ignored when no runtime accepts the waypoint", async () => {
 test("default long-press delay is 600 ms", () => {
   assert.equal(SEIKKA_MAP_LONG_PRESS_MS, 600);
 });
+
+test("toolbar sits above the canvas so its buttons stay clickable in portrait (v6)", () => {
+  const t = setup();
+  try {
+    // In portrait the camera bar covers the panel's bottom edge, where
+    // the toolbar used to sit: its buttons reported "covered" and only
+    // worked via keyboard Enter (v5 production test). The toolbar must
+    // come first in the panel body, above the canvas.
+    const panel = t.map.element;
+    const body = panel.children[1];
+    assert.deepEqual(body.children.map((c) => c.tag), ["div", "canvas"],
+      "toolbar must sit above the canvas in the panel body");
+    const toolbar = body.children[0];
+    assert.deepEqual(toolbar.children.map((b) => b.dataset.tool),
+      ["zoom-in", "zoom-out", "center", "crystals", "route", "cancel", "follow"]);
+  } finally { t.map.destroy(); }
+});
+
+test("follow centres the dragon exactly even at the field edge (v6)", () => {
+  const t = setup({ dragon: { position: [20, 1.5, -28], yaw: 0 } });
+  try {
+    t.tool("follow").fire("click");
+    assert.equal(t.state().view.follow, true);
+    t.map.update();
+    assert.deepEqual(t.state().view.center, { x: 20, z: -28 });
+    const window = viewBounds(t.state().view);
+    assert.ok(Math.abs((window.minX + window.maxX) / 2 - 20) < 1e-9,
+      "follow must centre on the dragon at the east edge");
+    assert.ok(Math.abs((window.minZ + window.maxZ) / 2 - (-28)) < 1e-9,
+      "follow must centre on the dragon at the north edge");
+    // The drawn dragon dot must sit at the canvas centre.
+    t.ctx.calls.arcs.length = 0;
+    t.map.update();
+    const dots = t.ctx.calls.arcs.filter((a) => a[2] === 5);
+    assert.ok(dots.length > 0, "the dragon dot must be drawn");
+    const dot = dots[dots.length - 1]; // the dragon is drawn last
+    assert.ok(Math.abs(dot[0] - W / 2) < 1e-9 && Math.abs(dot[1] - H / 2) < 1e-9,
+      `the dragon dot must be at the canvas centre, got ${JSON.stringify(dot)}`);
+  } finally { t.map.destroy(); }
+});

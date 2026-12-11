@@ -5,7 +5,7 @@
 import { installSeikkaField01Geometry } from "./field01-geometry.mjs";
 import { installSeikkaWatermark } from "./watermark.mjs";
 import { installSeikkaFlightRuntime } from "./flight-runtime.mjs";
-import { installSeikkaCrystalQuest } from "./crystal-quest.mjs";
+import { installSeikkaCrystalQuest, addSeikkaCrystalGeometry } from "./crystal-quest.mjs";
 
 export function launchSeikkaPreview({
   windowRef = globalThis.window,
@@ -43,9 +43,18 @@ export function launchSeikkaPreview({
   watermarkInstaller({ documentRef, target: documentRef.body });
   const ground = terrainSample(0, 4);
   const home = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
-  const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef });
+  const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef, deferGeometry: true });
   if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
   const flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
+  // SEIKKA-CRYSTAL06: the crystal strokes are appended only AFTER the
+  // flight runtime has inserted the dragon. Collecting a crystal deletes
+  // its strokes from the shared array; strokes stored before the dragon
+  // would shift the dragon's indices while the AnimationBridge still
+  // caches the old ones, and the next animate() would throw and kill the
+  // flight loop for good (v5 production freeze: 0/3 -> 1/3, then every
+  // reading locked until reload). Strokes after the dragon are safe to
+  // delete, so the crystals go last.
+  if (!addSeikkaCrystalGeometry(editor, crystalQuest)) return { ok: false, reason: "crystal-geometry-insertion-failed" };
   import("./dragon-map01.mjs").then(mapModule => {
     try {
       const mapHost = canvas?.parentElement;

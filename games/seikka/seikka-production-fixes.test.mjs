@@ -29,6 +29,7 @@ const runtime = () => read("./flight-runtime.mjs");
 const training = () => read("./flight-training.mjs");
 const boot = () => read("./boot.mjs");
 const dragonMap = () => read("./dragon-map01.mjs");
+const crystalQuest = () => read("./crystal-quest.mjs");
 
 // ---- Unit A: camera + movement -------------------------------------------
 test("camera: D14a saves the free pose and restores it on return to Vapaa", () => {
@@ -153,6 +154,32 @@ test("map (v5): cancel reaches the runtime, route toggle hides the marker, follo
   mustContain("dragon-map01.mjs", src, "if (mapView.follow && mapView.zoom < 2) mapView.zoom = 2;");
   mustContain("dragon-map01.mjs", src, "cancelButton.disabled = !destination && !runtimeHasWaypoint;");
   mustContain("dragon-map01.mjs", src, "runtimeHasWaypoint = wp !== null && wp !== undefined;");
+});
+
+// ---- Unit D (v6): crystal freeze — dragon before crystals, tick survives
+test("map (v6): toolbar above the canvas, follow centres at the edge, boot order dragon-first", () => {
+  const src = dragonMap();
+  // The toolbar must be appended before the canvas so its buttons stay
+  // clickable in portrait (the camera bar covers the panel bottom).
+  mustContain("dragon-map01.mjs", src, "body.append(toolbar, canvas);");
+  mustNotContain("dragon-map01.mjs", src, "body.append(canvas);");
+  // Follow centres exactly on the dragon even at the field edge.
+  mustContain("dragon-map01.mjs", src, "view.follow === true ? wantX");
+  mustContain("dragon-map01.mjs", src, "view.follow === true ? wantZ");
+  // Boot: the crystal geometry is installed only AFTER the flight
+  // runtime, so the dragon's parts sit before the crystal faces and
+  // deleting a crystal face cannot shift the dragon's indices.
+  const bootSrc = boot();
+  mustContain("boot.mjs", bootSrc, "deferGeometry: true");
+  mustContain("boot.mjs", bootSrc, "addSeikkaCrystalGeometry(editor, crystalQuest)");
+  const quest = crystalQuest();
+  mustContain("crystal-quest.mjs", quest, "export function addSeikkaCrystalGeometry");
+  mustContain("crystal-quest.mjs", quest, "deferGeometry", 2);
+  // The flight tick always schedules the next frame while running, even
+  // when a quest step or the pilot update throws.
+  const rt = runtime();
+  mustContain("flight-runtime.mjs", rt, "if(running)raf=windowRef.requestAnimationFrame(tick);");
+  mustContain("flight-runtime.mjs", rt, "try{quest=questRuntime?.step?.(s.position,{landed:!s.airborne&&(s.phase===\"landed\"||s.phase===\"grounded\")})||null;}catch{quest=null;}");
 });
 
 test("map (v2): interactive — long-press navigation, real tools, zoom/follow", () => {
