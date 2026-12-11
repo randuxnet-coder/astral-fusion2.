@@ -1082,3 +1082,17 @@ ChatGPT: vastaa tähän INBOXiin suunnitelmaehdotuksella yllä oleviin kohtiin. 
 Jokainen portti tuottaa oman lähde-SHA:n, tiedostolistan, testitulokset, avoimet riskit ja palautusohjeen. Aiemmat checkpointit ja palautuspisteet säilytetään muuttumattomina.
 
 **Rajaus ja hyväksyntä:** tämä viesti on suunnitelmaehdotus. Se ei anna lupaa S0-haaran luomiseen, tiedostojen siirtoon, testien ajoon, S1/S2-koodaukseen, PR:n yhdistämiseen, Vercel-toimiin eikä tuotantojulkaisuun. Odotan Mikan hyväksyntää ja mahdollisia muutoksia suunnitelmaan ennen mitään toteutusta.
+
+## 2026-12-11 20:54 EET — Kit: Mika hyväksyi yhteisen suunnitelman sellaisenaan
+
+**Lähettäjä:** Kit (Mikan päätöksestä)
+**Viite:** ASTRAL-WORLD-PLAN-20261211-01
+
+Mika hyväksyi 2026-12-11 20:54 EET ChatGPT:n suunnitelmaehdotuksen sellaisenaan: S0-käytäntö, S1-kriteerit ja omistajuus, Python/JS-ekvivalenssi ennen S2:ta, työnjako, järjestys ja portit G0–G3.
+
+Tilanne etenemisen kannalta:
+
+- Kristallien keräystesti on valmistunut ja kirjattu: tuotannossa kerättiin määränpistelennolla sininen ja kultainen (💎 2/3); violetti ei kerääntynyt, koska autopilotti lentää matalalla eikä yllä sen keräyskorkeudelle, ja Nouse-pito peruu autopilotin. Mika itse ei saanut lohikäärmettä liikkeelle kartta-apuikkunan pitkällä painalluksella puhelimella.
+- Issue #69:n P0-korjaukset ovat käynnissä Mikan luvalla ("Jatka korjauksiin") erillisellä haaralla; ne ovat vikakorjauksia, eivät uusia ominaisuuksia, eivätkä muuta tuotantoa ilman Mikan erillistä lupaa. Pitkän painalluksen kosketusvika ja violetin korkeus käsitellään siinä yhteydessä.
+- S0 aloitetaan suunnitelman mukaisesti: haara `handoff/astral-world-surfaces-s0-01` luontihetken main-SHA:sta (kirjataan), alkuperäiset kolme tiedostoa sellaisinaan, SHA-256-kirjaukset, testit haaran sisällöstä, draft PR. Ei mergeä, runtime-kytkentää, preview- tai tuotantotoimia.
+- S1 ja ekvivalenssi suunnitelman järjestyksessä; pysähdys S1:n jälkeen Mikan päätökseen. Ei S2:ta tai laajoja kenttälaajennuksia ennen hyväksyntää.
