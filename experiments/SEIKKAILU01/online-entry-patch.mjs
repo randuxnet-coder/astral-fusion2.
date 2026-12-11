@@ -31,9 +31,19 @@ for(const f of ['dist/index.html','dist/aloita/index.html']){
  // status and the main choices, full-width and larger; the adventure
  // guide card stays in the scene list because it is a different entry
  // (the guided two-minute circus adventure without the game menus).
+ // SEIKKA-HOME08: on a phone the warning block plus the release line,
+ // eyebrow, H1 and intro pushed the card a full screen down, so the
+ // primary entry was invisible without scrolling. The card now opens
+ // <main> (before the release line and title block) and a small style
+ // compacts the warning/header/card spacing on narrow screens. The
+ // warning itself stays fully visible above the card.
  const seikkaCard='<a class="scene-card seikka-featured" id="astral-seikka-game" href="/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1" style="display:flex;align-items:center;gap:18px;min-height:168px;padding:24px;margin:0 0 18px;border:2px solid #d5bd85;border-radius:18px;background:linear-gradient(140deg,#173a50,#0a2035 88%);box-shadow:0 14px 28px #0005"><span class="scene-icon" aria-hidden="true" style="font-size:3.2rem;line-height:1">🐉</span><div><p class="eyebrow" style="margin:0 0 4px">Astralin peli</p><h2 style="font-size:clamp(1.45rem,5vw,2.1rem);margin:0 0 6px">Seikka – Lohikäärmeen kristalliseikkailu</h2><p class="desc" style="font-size:1rem;margin:0 0 12px">Lennä lohikäärmeellä Taivaan kentällä, ohjaa kartalla pitkällä painalluksella ja kerää kolme kristallia.</p><span class="linklabel" style="display:inline-block;min-height:44px;padding:11px 18px;border:1px solid #77bfce;border-radius:11px;background:#164e63;color:#fff;font-weight:800">▶ Pelaa Seikkaa</span></div></a>';
- h=once(h,'<section aria-label="Projektien kehitystilanne"',seikkaCard+'<section aria-label="Projektien kehitystilanne"');
+ const seikkaHomeStyle='<style id="seikka-home08">@media(max-width:760px){#astral-qa-warning{margin:.5rem auto!important;padding:.65rem .8rem!important;font-size:.86rem;line-height:1.35}#astral-qa-warning h2{font-size:1rem!important;margin:0 0 .25rem!important}#astral-qa-warning p{margin:.25rem 0!important}.site-head{min-height:56px}.home{padding-top:14px}.seikka-featured{min-height:0!important;padding:16px!important;gap:12px!important;margin-bottom:14px!important}.seikka-featured .scene-icon{font-size:2.4rem!important}.seikka-featured .desc{margin-bottom:8px!important}}</style>';
+ h=once(h,'</head>',seikkaHomeStyle+'</head>');
+ h=once(h,'<main id="sisalto" class="wrap home">','<main id="sisalto" class="wrap home">'+seikkaCard);
  h=once(h,'<div class="scene-list">','<div class="scene-list">'+card);
+ assert.ok(h.indexOf('seikka-featured')<h.indexOf('<p class="release">'),'Seikka featured card must open main, before the release line');
+ assert.ok(h.indexOf('seikka-featured')<h.indexOf('<h1>'),'Seikka featured card must precede the title block');
  assert.ok(h.indexOf('id="astral-seikka-game"')<h.indexOf('<nav class="choices"'),'Seikka featured card must precede the main choices');
  assert.ok(h.indexOf('id="astral-seikka-game"')<h.indexOf('id="astral-adventure-guide"'),'Seikka featured card must precede the adventure guide');assert.ok(h.includes('/liitutaulu/?terrain02=1&amp;view=3d'));assert.ok(h.includes('/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1'));fs.writeFileSync(f,h);
 }

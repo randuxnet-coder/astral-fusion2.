@@ -158,8 +158,11 @@ export function installSeikkaCameraControlBox({
   box.id = "seikka-camera-control-box";
   box.className = "seikka-camera-control-box";
   box.setAttribute("aria-label", "Kameraohjaus");
-  box.style.cssText = "position:absolute;z-index:132;box-sizing:border-box;border:1px solid #d5bd85aa;border-radius:12px;background:rgba(8,25,42,.58);color:#f5e8c9;font:12px system-ui;box-shadow:0 6px 22px #0007;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);touch-action:none;overflow:hidden;";
-  box.style.background = "rgba(8,25,42,.58)";
+  // SEIKKA-PERF08: translucency comes from the rgba background alone.
+  // A backdrop blur over the continuously repainting WebGL canvas is
+  // prohibitively expensive on phone GPUs (v7 froze the game page).
+  box.style.cssText = "position:absolute;z-index:132;box-sizing:border-box;border:1px solid #d5bd85aa;border-radius:12px;background:rgba(8,25,42,.68);color:#f5e8c9;font:12px system-ui;box-shadow:0 6px 22px #0007;touch-action:none;overflow:hidden;";
+  box.style.background = "rgba(8,25,42,.68)";
   box.style.width = defaults.width + "px";
   box.style.maxWidth = "calc(100% - 16px)";
 
@@ -203,27 +206,40 @@ export function installSeikkaCameraControlBox({
     } catch { /* prefs are best-effort */ }
   }
   function clampIntoView() {
+    const view = viewport();
     const rect = box.getBoundingClientRect?.();
     const size = {
       width: rect?.width || box.offsetWidth || defaults.width,
       height: rect?.height || box.offsetHeight || (minimized ? 44 : 240)
     };
-    const next = clampSeikkaCameraBoxPosition({ left, top }, viewport(), size);
+    const next = clampSeikkaCameraBoxPosition({ left, top }, view, size);
     left = next.left;
     top = next.top;
-    box.style.left = left + "px";
-    box.style.top = top + "px";
-    const maxBody = Math.max(96, viewport().height - top - 118);
-    body.style.maxHeight = maxBody + "px";
+    const nextLeft = left + "px";
+    const nextTop = top + "px";
+    if (box.style.left !== nextLeft) box.style.left = nextLeft;
+    if (box.style.top !== nextTop) box.style.top = nextTop;
+    const maxBody = Math.max(96, view.height - top - 118) + "px";
+    if (body.style.maxHeight !== maxBody) body.style.maxHeight = maxBody;
   }
+  // SEIKKA-PERF08: the MutationObserver below watches the bar's style
+  // attribute, so applyState can be called for style writes that do not
+  // change visibility at all. Re-applying would force layout through
+  // getBoundingClientRect() every time; make unchanged state a no-op.
+  // Drag and resize call clampIntoView() directly, so they still work.
+  let appliedStateKey = null;
   function applyState() {
     const visible = barVisible();
+    const stateKey = (visible ? "visible" : "hidden") + "|" + (minimized ? "min" : "open");
+    if (stateKey === appliedStateKey) return false;
+    appliedStateKey = stateKey;
     body.style.display = minimized || !visible ? "none" : "";
     box.style.width = minimized || !visible ? "auto" : defaults.width + "px";
     minButton.textContent = minimized || !visible ? "+" : "–";
     minButton.setAttribute("aria-label", minimized || !visible ? "Avaa kameraohjaus" : "Pienennä kameraohjaus");
     minButton.setAttribute("aria-expanded", String(!minimized && visible));
     clampIntoView();
+    return true;
   }
   function setMinimized(value) {
     minimized = !!value;

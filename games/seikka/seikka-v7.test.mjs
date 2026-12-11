@@ -162,7 +162,7 @@ test("camera box moves the original bar, drags, minimizes and persists state (v7
   assert.equal(box.parentElement, t.host);
   assert.equal(t.bar.parentElement, t.handle.body, "original bar node is moved, not cloned");
   assert.equal(t.bar.style.maxHeight, "none", "Palauta row is not height-capped");
-  assert.match(box.style.background, /rgba\(8,25,42,\.58\)/, "box background is translucent");
+  assert.match(box.style.background, /rgba\(8,25,42,\.68\)/, "box background is translucent");
   t.follow.fire("click");
   assert.equal(t.clicks(), 1, "existing button listener survives the move");
 
@@ -203,11 +203,12 @@ test("camera box restores saved position and reopens a hidden bar (v7)", () => {
   t.handle.destroy();
 });
 
-test("dragon head is translucent only in follow view on this dragon (v7)", () => {
-  const originalFaces = [{ v: [[0, 0, 0], [1, 0, 0], [0, 1, 0]], c: [.4, .8, .6] }];
+test("dragon head is translucent only in follow view on this dragon (v7)", async () => {
+  // xyz-skin.js polygons() returns a fresh array of fresh face objects
+  // on every call; mirror that here (v8 stamps alpha in place).
   const original = {
     fit: () => ({ kind: "solid" }),
-    polygons: () => originalFaces
+    polygons: () => [{ v: [[0, 0, 0], [1, 0, 0], [0, 1, 0]], c: [.4, .8, .6] }]
   };
   let mode = "follow";
   let target = "dragon:1";
@@ -225,17 +226,19 @@ test("dragon head is translucent only in follow view on this dragon (v7)", () =>
 
   const faded = skin.polygons(skull);
   assert.equal(faded[0].a, SEIKKA_FOLLOW_HEAD_ALPHA);
-  assert.equal(originalFaces[0].a, undefined, "original faces are not mutated");
-  assert.equal(skin.polygons(chest), originalFaces, "body stays solid");
+  assert.equal(skin.polygons(chest)[0].a, undefined, "body stays solid");
 
   for (const other of ["free", "eyes", "legacy"]) {
     mode = other;
-    assert.equal(skin.polygons(skull), originalFaces, `${other} keeps the head solid`);
+    await Promise.resolve(); // view-state cache clears between frames
+    assert.equal(skin.polygons(skull)[0].a, undefined, `${other} keeps the head solid`);
   }
   mode = "follow";
   target = "dragon:other";
-  assert.equal(skin.polygons(skull), originalFaces, "following another actor keeps this head solid");
+  await Promise.resolve();
+  assert.equal(skin.polygons(skull)[0].a, undefined, "following another actor keeps this head solid");
   target = "dragon:1";
+  await Promise.resolve();
   assert.equal(skin.polygons(jaw)[0].a, SEIKKA_FOLLOW_HEAD_ALPHA);
 });
 

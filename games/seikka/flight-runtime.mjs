@@ -41,8 +41,9 @@ export const SEIKKA_FOLLOW_HEAD_ALPHA = .38;
 const SEIKKA_HEAD_PART_SUFFIX = /-(skull|snout|jaw|horn[LR]|eye[LR]|tooth[LR][0-2])$/;
 
 export function isSeikkaDragonHeadPart(part) {
+  const sourceId = part?.sourceId;
   return part?.libraryModel === "astral-dragon-d01" &&
-    typeof part.sourceId === "string" && SEIKKA_HEAD_PART_SUFFIX.test(part.sourceId);
+    typeof sourceId === "string" && SEIKKA_HEAD_PART_SUFFIX.test(sourceId);
 }
 
 /**
@@ -56,19 +57,49 @@ export function isSeikkaDragonHeadPart(part) {
  * AnimationBridge cached indices and the v6 crystal-freeze fix are
  * untouched. buildGeometry() runs on every animation refresh, so the
  * alpha follows camera-mode switches on the next frame.
+ *
+ * SEIKKA-PERF08: this runs per part per geometry build on a phone, so
+ * keep it allocation-light. Head-part classification is cached per part
+ * object (WeakMap), the camera mode/target pair is read once per
+ * synchronous geometry build (the board's status() rebuilds its actor
+ * list on every call), and `a` is stamped directly on the faces:
+ * xyz-skin.js polygons() builds a fresh array of fresh face objects on
+ * every call, so no spread copies are needed and nothing persists into
+ * the next frame.
  */
 export function createSeikkaHeadAlphaSkin(original, { getMode, getTarget, actorId, alpha = SEIKKA_FOLLOW_HEAD_ALPHA } = {}) {
   if (!original?.polygons) return original;
+  const headPartCache = new WeakMap();
+  const isHeadPart = part => {
+    if (!part || typeof part !== "object") return false;
+    let cached = headPartCache.get(part);
+    if (cached === undefined) {
+      cached = isSeikkaDragonHeadPart(part);
+      headPartCache.set(part, cached);
+    }
+    return cached;
+  };
+  let cachedView = null;
+  const viewState = () => {
+    if (cachedView) return cachedView;
+    let mode = null, target = null;
+    try { mode = getMode?.(); } catch { mode = null; }
+    if (mode === "follow") {
+      try { target = getTarget?.(); } catch { target = null; }
+    }
+    cachedView = { mode, target };
+    queueMicrotask(() => { cachedView = null; });
+    return cachedView;
+  };
   return Object.freeze({
     ...original,
     polygons(part) {
       const faces = original.polygons(part);
-      if (!Array.isArray(faces) || !faces.length || !isSeikkaDragonHeadPart(part)) return faces;
-      let mode = null, target = null;
-      try { mode = getMode?.(); } catch { mode = null; }
-      try { target = getTarget?.(); } catch { target = null; }
+      if (!Array.isArray(faces) || !faces.length || !isHeadPart(part)) return faces;
+      const { mode, target } = viewState();
       if (mode !== "follow" || (target && actorId && target !== actorId)) return faces;
-      return faces.map(face => ({ ...face, a: alpha }));
+      for (const face of faces) face.a = alpha;
+      return faces;
     }
   });
 }
@@ -121,16 +152,19 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  if(!host)return {ok:false,reason:"flight-canvas-unavailable"};
  const tr=(fi,en)=>documentRef.documentElement?.lang==="en"?en:fi;
  const style=documentRef.createElement("style");style.id="seikka-flight-control-style";
+ // SEIKKA-PERF08: no backdrop blur on any Seikka overlay — compositing
+ // blurred surfaces over the repainting WebGL canvas froze the game on
+ // a phone in v7. The translucent rgba backgrounds stay.
  style.textContent=`
- #seikka-flight-hud{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:120;max-width:min(70vw,330px);padding:7px 11px;border:1px solid #ffffff50;border-radius:999px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:12px/1.35 system-ui;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:none}
+ #seikka-flight-hud{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:120;max-width:min(70vw,330px);padding:7px 11px;border:1px solid #ffffff50;border-radius:999px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:12px/1.35 system-ui;pointer-events:none}
  #seikka-flight-hud strong{display:block;font-size:12px}
  #seikka-flight-hud span{opacity:.9}
- #seikka-flight-stop{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:121;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;font:18px system-ui;backdrop-filter:blur(4px);touch-action:manipulation}
- #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);z-index:121;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;touch-action:none;opacity:.82}
+ #seikka-flight-stop{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:121;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;font:18px system-ui;touch-action:manipulation}
+ #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);z-index:121;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;display:grid;place-items:center;touch-action:none;opacity:.82}
  #seikka-flight-stick:before{content:"";position:absolute;inset:23%;border:1px solid #ffffff44;border-radius:50%}
  #seikka-flight-knob{position:absolute;width:42px;height:42px;border:1px solid #ffffff99;border-radius:50%;background:#d8e6d788;box-shadow:0 2px 8px #0005;pointer-events:none}
  #seikka-flight-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 78px);z-index:121;display:flex;flex-direction:column;gap:10px;align-items:center}
- #seikka-flight-actions button{width:58px;height:58px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:700 22px system-ui;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none;opacity:.82}
+ #seikka-flight-actions button{width:58px;height:58px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:700 22px system-ui;touch-action:none;opacity:.82}
  #seikka-flight-actions button:active,#seikka-flight-stick:active{background:#315c6b88}
  @media(max-width:420px){#seikka-flight-stick{width:88px;height:88px}#seikka-flight-knob{width:36px;height:36px}#seikka-flight-actions button{width:52px;height:52px}}
  /* SEIKKA-FLIGHT03: on narrow screens the bottom menu bar wraps to two rows,
