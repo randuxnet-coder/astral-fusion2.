@@ -8,6 +8,55 @@ import { createWaypointNavigator } from "./waypoint-nav01.mjs";
 const finitePoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
+/**
+ * SEIKKA-START-CAMERA01 (Mika 2026-12-11: "Nosta ensin aloitus
+ * kuvakulma yläviistoon"): the game used to start in follow mode,
+ * whose shared-camera pose sits 0.46 behind the dragon's eyes and
+ * only 0.13 above them (02cz-3d.js d14CameraOnFrame), so the
+ * translucent horns/head filled the screen and the field was hidden
+ * behind the head. The start view is now the free upper-diagonal
+ * overview that frameUfo already frames (yaw -0.32, pitch 0.30 rad
+ * above the focus, distance fitted to the home + crystal points):
+ * the whole dragon is visible against the field. Seuraa/Silmistä
+ * stay one tap away in the camera box, the head-alpha rule still
+ * applies only in follow, and returning to Vapaa restores this
+ * saved free pose (d14SavedFreeCamera). The shared camera API has
+ * no pitch setter, so a steeper pitch than frameUfo's 0.30 would
+ * need a board-side change in 02cz-3d.js — deliberately not done
+ * here.
+ */
+export const SEIKKA_START_CAMERA_MODE = "free";
+export const SEIKKA_START_CAMERA_YAW = -.32;
+export const SEIKKA_START_CAMERA_PITCH = .30;
+
+/**
+ * The start pose frameUfo derives from the frame points, before its
+ * fit-expansion loop (which only moves the eye farther out and
+ * higher along the same diagonal). Mirrors the shared camera's
+ * eye(focus, yaw, pitch, distance) contract so tests can assert the
+ * raised angle without a browser.
+ */
+export function seikkaStartCameraPose(framePoints) {
+  if (!Array.isArray(framePoints) || !framePoints.length ||
+      !framePoints.every(finitePoint)) return null;
+  const lo = [0, 1, 2].map(i => Math.min(...framePoints.map(p => p[i])));
+  const hi = [0, 1, 2].map(i => Math.max(...framePoints.map(p => p[i])));
+  const focus = lo.map((v, i) => (v + hi[i]) / 2);
+  const distance = Math.max(3.6, Math.hypot(...hi.map((v, i) => v - lo[i])) * .8);
+  const backwards = [
+    -Math.sin(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH),
+    Math.sin(SEIKKA_START_CAMERA_PITCH),
+    Math.cos(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH)
+  ];
+  const eye = focus.map((v, i) => v + backwards[i] * distance);
+  return Object.freeze({
+    mode: SEIKKA_START_CAMERA_MODE,
+    yaw: SEIKKA_START_CAMERA_YAW,
+    pitch: SEIKKA_START_CAMERA_PITCH,
+    focus, distance, eye
+  });
+}
+
 export function createSeikkaFlightPilot({bridge,camera,actorId,origin,spawnPosition=origin,framePoints=[spawnPosition]}){
  if(!bridge?.animate||!bridge?.actorCenter||!camera?.frameUfo||
     typeof actorId!=="string"||!finitePoint(origin)||!finitePoint(spawnPosition)||
@@ -318,7 +367,10 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  camera.enable(true);
  if(!camera.frameUfo(framePoints))return {ok:false,reason:"free-camera-frame-failed"};
  rollback.viewModeTouched=true;
- try{windowRef.AstralViewModesD14A?.setMode?.("follow");}catch{/* overview framing stays if follow is unavailable */}
+ // SEIKKA-START-CAMERA01: start in the raised free overview framed
+ // above, not in follow behind the head. The player can switch to
+ // Seuraa/Silmistä in the camera box at any time.
+ try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints});
  // Waypoint navigation (2D map long-press): the navigator steers the
  // dragon to a map destination on its own. Any manual input cancels it.
@@ -584,5 +636,6 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   clearWaypoint(){waypointNav.clear();return true;},
   reset:()=>{elapsed=0;lastStamp=null;waypointNav.clear();const s=pilot.reset();lastState=s;return s;}});
  windowRef.AstralSeikkaFlightRuntime=runtime;
- return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field"};
+ return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field",
+  cameraStart:seikkaStartCameraPose(framePoints)};
 }
