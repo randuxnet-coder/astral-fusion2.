@@ -1,0 +1,326 @@
+// Render the Astral-built Kit magician to a square PNG (profile picture).
+//
+// Why a node-side renderer exists at all: Liitutaulu has no headless PNG
+// export. Its renderer is browser WebGL (02cz-3d.js; no toDataURL for the
+// scene), and the magician's live render happens there via
+// d16v-magician.js `polygons()` + the board's WebGL pipeline. This script
+// reproduces that render statically, in node, from the same parts
+// (games/astral-kit-magician01.mjs) with the same math:
+//
+// - Ellipsoid triangulation: d16v-magician.js `ellipsoid()` — a UV sphere
+//   (N=12 longitude, T=8 latitude) rebuilt from a 36-point oval's axis
+//   endpoints (points[0], points[3], points[15]), with gold trim stripes
+//   on the torso (i%6===0, 1<j<7) and the face disks/ribbons/fingers.
+// - Tube layout: AstralSkin (xyz-skin.js) builds hexagonal tubes (radius
+//   .012, 6 segments) around line edges; lines and rings render that way.
+// - Flat shading: AstralSkin.polygons() shades with fixed light
+//   [.38,.77,.5], factor .55+.45*|normal . light|, colour clamped to 1.
+// - Explicit faces (table top, sword blade, disc, star) triangulate as fans,
+//   the same pattern as the dragon's wing membrane (dragon-d01.js).
+//
+// This is a static render of Astral-built geometry — not a generated image
+// and not the live WebGL render. The live render still needs the browser
+// (board + magicCreate + polygons); this PNG is the closest offline
+// equivalent, for the Facebook profile picture (square, magician framed).
+//
+// Usage: node render-magician-png.mjs [size] [outfile]
+//   Defaults: 1024, ./kit-magician-profile.png
+
+import { writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import {
+  kitMagicianParts, PALETTES, KIT_COLORS, describe,
+} from '../../games/astral-kit-magician01.mjs';
+
+const LIGHT = [0.38, 0.77, 0.5];
+const norm = (a) => { const n = Math.hypot(...a) || 1; return a.map((v) => v / n); };
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const add = (a, b) => a.map((v, i) => v + b[i]);
+const mul = (a, k) => a.map((v) => v * k);
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0],
+];
+const mean = (pts) => [0, 1, 2].map((i) => pts.reduce((s, p) => s + p[i], 0) / (pts.length || 1));
+const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const blend = (a, b, t) => a.map((n, i) => Math.max(0, Math.min(1, n * (1 - t) + b[i] * t)));
+
+function facePoint(c, x, y, z, U, V, W) {
+  return add(c, add(add(mul(U, x), mul(V, y)), mul(W, z)));
+}
+
+// --- D16V-style triangulation ----------------------------------------------
+// Ellipsoid from a 36-point oval part. Returns {tris:[{v:[a,b,c], c:[r,g,b]}],
+// frame:{c,rx,ry,rz,U,V,W}} so callers can add face details in the same frame.
+export function ellipsoidTris(part, paintHex, trimHex = null, decorate = false) {
+  const pts = part.points;
+  if (!pts || pts.length !== 36 || !pts.every((p) => p.length === 3)) return null;
+  const c = mean(pts);
+  const vx = sub(pts[0], c), vy = sub(pts[3], c), vz = sub(pts[15], c);
+  const rx = Math.hypot(...vx), ry = Math.hypot(...vy), rz = Math.hypot(...vz);
+  if (Math.min(rx, ry, rz) < 0.003 || Math.max(rx, ry, rz) > 8) return null;
+  const U = norm(vx), V = norm(vy), W = norm(vz);
+  const N = 12, T = 8;
+  const paint = hexRgb(paintHex);
+  const trim = trimHex ? hexRgb(trimHex) : paint;
+  const sphere = (t, f) => facePoint(c,
+    rx * Math.sin(t) * Math.cos(f), ry * Math.cos(t), rz * Math.sin(t) * Math.sin(f), U, V, W);
+  const tris = [];
+  for (let j = 0; j < T; j++) {
+    for (let i = 0; i < N; i++) {
+      const t0 = (Math.PI * j) / T, t1 = (Math.PI * (j + 1)) / T;
+      const a = (i * 2 * Math.PI) / N, b = ((i + 1) * 2 * Math.PI) / N;
+      const trimStripe = decorate && i % 6 === 0 && j > 1 && j < 7;
+      const base = trimStripe ? trim : blend(paint, [0.1, 0.1, 0.12], 0.045 * (j % 3));
+      const q0 = sphere(t0, a), q1 = sphere(t1, a), q2 = sphere(t1, b), q3 = sphere(t0, b);
+      tris.push({ v: [q0, q1, q2], c: base }, { v: [q0, q2, q3], c: base });
+    }
+  }
+  return { tris, frame: { c, rx, ry, rz, U, V, W } };
+}
+
+function diskTris(out, ctr, rx, ry, U, V, colorHex, n = 10) {
+  const co = hexRgb(colorHex);
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n;
+    const A = add(ctr, add(mul(U, rx * Math.cos(a)), mul(V, ry * Math.sin(a))));
+    const B = add(ctr, add(mul(U, rx * Math.cos(b)), mul(V, ry * Math.sin(b))));
+    out.push({ v: [ctr, A, B], c: co });
+  }
+}
+
+function ribbonTris(out, arr, width, colorHex, U, V) {
+  const co = hexRgb(colorHex);
+  for (let i = 0; i < arr.length - 1; i++) {
+    const a = arr[i], b = arr[i + 1], d = sub(b, a);
+    const normal = norm(add(
+      mul(U, -d.reduce((s, x, k) => s + x * V[k], 0)),
+      mul(V, d.reduce((s, x, k) => s + x * U[k], 0))));
+    const k = mul(normal, width);
+    out.push({ v: [add(a, k), sub(a, k), add(b, k)], c: co });
+    out.push({ v: [sub(a, k), add(b, k), sub(b, k)], c: co });
+  }
+}
+
+function fingersTris(out, palmPart, paintHex) {
+  const p = palmPart;
+  if (p?.points?.length !== 36) return;
+  const c = mean(p.points);
+  const rx = Math.hypot(...sub(p.points[0], c));
+  const ry = Math.hypot(...sub(p.points[3], c));
+  const rz = Math.hypot(...sub(p.points[15], c));
+  const U = norm(sub(p.points[0], c)), V = norm(sub(p.points[3], c)), W = norm(sub(p.points[15], c));
+  const paint = hexRgb(paintHex);
+  for (let i = 0; i < 5; i++) {
+    const isThumb = i === 0, offset = isThumb ? -1.04 : (i - 2.25) * 0.44;
+    const at = facePoint(c, rx * offset, ry * (isThumb ? -0.08 : -0.6), rz * 0.25, U, V, W);
+    const end = facePoint(c, rx * (offset + (isThumb ? -0.3 : 0)), ry * (isThumb ? -0.72 : -1.62 - (i % 3) * 0.09), rz * 0.5, U, V, W);
+    const a = add(at, mul(U, rx * 0.16)), b = sub(at, mul(U, rx * 0.16));
+    const d = add(end, mul(U, rx * 0.13)), e = sub(end, mul(U, rx * 0.13));
+    out.push({ v: [a, b, d], c: paint }, { v: [b, d, e], c: paint });
+  }
+}
+
+// Hexagonal tube around each edge (AstralSkin tube layout: radius .012).
+function tubeTris(part, radius = 0.012) {
+  const out = [];
+  const co = hexRgb(part.color);
+  const edges = part.edges || [];
+  const pts = part.points || [];
+  for (const [oi, si] of edges) {
+    if (!pts[oi] || !pts[si]) continue;
+    const e = norm(sub(pts[si], pts[oi]));
+    const ref = Math.abs(e[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const i = norm(cross(e, ref)), cc = cross(e, i);
+    const ringAt = (p) => Array.from({ length: 6 }, (_, k) => {
+      const a = (k * Math.PI) / 3;
+      return p.map((v, n) => v + radius * (i[n] * Math.cos(a) + cc[n] * Math.sin(a)));
+    });
+    const h = ringAt(pts[oi]), f = ringAt(pts[si]);
+    for (let t = 0; t < 6; t++) {
+      out.push({ v: [h[t], h[(t + 1) % 6], f[(t + 1) % 6]], c: co });
+      out.push({ v: [h[t], f[(t + 1) % 6], f[t]], c: co });
+    }
+  }
+  return out;
+}
+
+// Explicit skin faces (fan-triangulate quads).
+function facesTris(part) {
+  const out = [];
+  const co = hexRgb(part.color);
+  const faces = part.skin?.faces || [];
+  for (const face of faces) {
+    if (!Array.isArray(face) || face.length < 3) continue;
+    const vs = face.map((idx) => part.points[idx]).filter(Boolean);
+    if (vs.length < 3) continue;
+    for (let i = 1; i < vs.length - 1; i++) out.push({ v: [vs[0], vs[i], vs[i + 1]], c: co });
+  }
+  return out;
+}
+
+// Full triangle list for the Kit magician, D16V-style.
+export function magicianTriangles(parts, palette = PALETTES.royal) {
+  const tris = [];
+  const byName = (n) => parts.find((p) => p.name === n);
+  let headFrame = null, torsoFrame = null;
+  for (const part of parts) {
+    if (part.shape === 'sphere' && part.points?.length === 36) {
+      const decorate = part.name === 'Taikurin vartalo';
+      const trim = part.name === 'Taikurin vartalo' ? palette.trim : part.color;
+      const r = ellipsoidTris(part, part.color, trim, decorate);
+      if (!r) continue;
+      tris.push(...r.tris);
+      if (part.name === 'Taikurin pää') headFrame = r.frame;
+      if (part.name === 'Taikurin vartalo') torsoFrame = r.frame;
+    } else if (part.shape === 'line') {
+      tris.push(...tubeTris(part));
+    } else if (part.skin?.layout === 'faces') {
+      tris.push(...facesTris(part));
+    }
+  }
+  // Face details (d16v-magician.js polygons()): eyes, eyebrows, mouth.
+  if (headFrame) {
+    const { c, rx, ry, rz, U, V, W } = headFrame;
+    const loc = (x, y, z) => facePoint(c, x * rx, y * ry, z * rz, U, V, W);
+    const dark = palette.hair;
+    for (const side of [-1, 1]) {
+      diskTris(tris, loc(side * 0.43, 0.16, 0.90), rx * 0.23, ry * 0.16, U, V, '#fbf3e9', 12);
+      diskTris(tris, loc(side * 0.43, 0.13, 1.04), rx * 0.087, ry * 0.105, U, V, '#3d657b', 10);
+      ribbonTris(tris,
+        [loc(side * 0.22, 0.48, 0.91), loc(side * 0.43, 0.55, 0.91), loc(side * 0.66, 0.49, 0.90)],
+        rx * 0.026, dark, U, V);
+    }
+    ribbonTris(tris,
+      [loc(-0.43, -0.43, 0.91), loc(-0.20, -0.52, 0.98), loc(0, -0.54, 0.99), loc(0.20, -0.52, 0.98), loc(0.43, -0.43, 0.91)],
+      rx * 0.035, '#8e4a50', U, V);
+  }
+  // Gold trim ribbon down the torso front.
+  if (torsoFrame) {
+    const { c, rx, ry, rz, U, V, W } = torsoFrame;
+    ribbonTris(tris,
+      [facePoint(c, 0, ry * 0.82, rz * 1.02, U, V, W), facePoint(c, 0, -ry * 0.75, rz * 1.03, U, V, W)],
+      rx * 0.025, palette.trim, U, V);
+  }
+  // Five-finger gloves on both palms.
+  for (const n of ['Oikea kämmen', 'Vasen kämmen']) {
+    const p = byName(n);
+    if (p) fingersTris(tris, p, palette.glove);
+  }
+  return tris;
+}
+
+// --- Software rasterizer (orthographic, painter's algorithm) --------------
+export function renderMagician({ size = 1024, visual = 'royal' } = {}) {
+  const parts = kitMagicianParts({ visual });
+  const tris = magicianTriangles(parts, PALETTES[visual] || PALETTES.royal);
+  // Camera: 3/4 view from front-right-above; magician spans y[0,~2.0].
+  const eye = [0.55, 1.25, 2.6], target = [0.05, 1.0, 0.15], up = [0, 1, 0];
+  const fwd = norm(sub(target, eye));
+  const right = norm(cross(fwd, up));
+  const upV = cross(right, fwd);
+  const halfH = 1.12;
+  const project = (p) => {
+    const d = sub(p, eye);
+    const x = dot(d, right), y = dot(d, upV), z = dot(d, fwd);
+    return [
+      ((x / halfH) * 0.5 + 0.5) * size,
+      ((0.5 - (y / halfH) * 0.5)) * size,
+      z,
+    ];
+  };
+  // Shade + project + sort far-to-near.
+  const shaded = [];
+  for (const t of tris) {
+    const [a, b, c] = t.v;
+    const n = norm(cross(sub(b, a), sub(c, a)));
+    if (Math.hypot(...n) < 1e-9) continue;
+    const l = 0.55 + 0.45 * Math.abs(dot(n, LIGHT));
+    const col = t.c.map((v) => Math.max(0, Math.min(1, v * l)));
+    const pa = project(a), pb = project(b), pc = project(c);
+    shaded.push({ p: [pa, pb, pc], c: col, depth: (pa[2] + pb[2] + pc[2]) / 3 });
+  }
+  shaded.sort((a, b) => b.depth - a.depth);
+  const buf = new Uint8Array(size * size * 4); // transparent background
+  const edge = (a, b, p) => (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0]);
+  let drawn = 0;
+  for (const t of shaded) {
+    const [a, b, c] = t.p;
+    const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
+    const maxX = Math.min(size - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+    const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+    const maxY = Math.min(size - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    const area = edge(a, b, c);
+    if (Math.abs(area) < 1e-9) continue;
+    const [r, g, bl] = t.c.map((v) => Math.round(v * 255));
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const w0 = edge(b, c, [x + 0.5, y + 0.5]);
+        const w1 = edge(c, a, [x + 0.5, y + 0.5]);
+        const w2 = edge(a, b, [x + 0.5, y + 0.5]);
+        if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) {
+          const idx = (y * size + x) * 4;
+          buf[idx] = r; buf[idx + 1] = g; buf[idx + 2] = bl; buf[idx + 3] = 255;
+          drawn++;
+        }
+      }
+    }
+  }
+  let opaque = 0;
+  for (let i = 3; i < buf.length; i += 4) if (buf[i] > 0) opaque++;
+  return { png: encodePng(size, size, buf), size, triangles: shaded.length, drawn, opaque, parts: describe(parts) };
+}
+
+// --- Minimal PNG encoder (node:zlib, colour type 6 RGBA) ------------------
+const CRC_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function chunk(type, data) {
+  const out = Buffer.alloc(8 + data.length + 4);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4, 'ascii');
+  data.copy(out, 8);
+  out.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type, 'ascii'), data])), 8 + data.length);
+  return out;
+}
+export function encodePng(width, height, rgba) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+  const raw = Buffer.alloc(height * (1 + width * 4));
+  for (let y = 0; y < height; y++) {
+    raw[y * (1 + width * 4)] = 0;
+    Buffer.from(rgba.buffer, rgba.byteOffset + y * width * 4, width * 4)
+      .copy(raw, y * (1 + width * 4) + 1);
+  }
+  const idat = deflateSync(raw, { level: 9 });
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return Buffer.concat([signature, chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// --- CLI -------------------------------------------------------------------
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const size = Number(process.argv[2]) || 1024;
+  const outPath = process.argv[3] || join(dirname(fileURLToPath(import.meta.url)), 'kit-magician-profile.png');
+  const result = renderMagician({ size });
+  writeFileSync(outPath, result.png);
+  console.log(JSON.stringify({
+    out: outPath, bytes: result.png.length, size: result.size,
+    triangles: result.triangles, drawnPixels: result.drawn, opaquePixels: result.opaque,
+    parts: result.parts.parts, points: result.parts.points,
+  }, null, 2));
+}
