@@ -94,9 +94,10 @@ test("mobile: camera bar sits above the flight controls, watermark leaves the co
 test("map: guarded dragon-map hook in boot, module in the build check list", () => {
   const src = boot();
   mustContain("boot.mjs", src, 'import("./dragon-map01.mjs").then(mapModule => {');
-  mustContain("boot.mjs", src, "createSeikkaDragonMap({host: mapHost, terrainSample,");
+  mustContain("boot.mjs", src, "createSeikkaDragonMap({host: mapHost, documentRef, terrainSample,");
   mustContain("boot.mjs", src, "getDragon: () => windowRef.AstralSeikkaFlightRuntime?.status?.().state ?? null,");
   mustContain("boot.mjs", src, "getQuest: () => crystalQuest.quest, initiallyOpen: true});");
+  mustContain("boot.mjs", src, "windowRef.AstralSeikkaDragonMap = created;");
   mustContain("boot.mjs", src, "/* map is optional: flight and quest keep working */");
   mustContain("qa02-seikka-preview.mjs", qa02(), "'games/seikka/dragon-map01.mjs'");
   mustContain("qa02-seikka-preview.mjs", qa02(), "moduleScriptsSyntaxChecked: 6,");

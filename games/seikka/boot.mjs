@@ -50,9 +50,11 @@ export function launchSeikkaPreview({
     try {
       const mapHost = canvas?.parentElement;
       if (!mapHost || typeof mapModule?.createSeikkaDragonMap !== "function") return;
-      mapModule.createSeikkaDragonMap({host: mapHost, terrainSample,
+      const created = mapModule.createSeikkaDragonMap({host: mapHost, documentRef, terrainSample,
         getDragon: () => windowRef.AstralSeikkaFlightRuntime?.status?.().state ?? null,
         getQuest: () => crystalQuest.quest, initiallyOpen: true});
+      // Debug/test hook: the live map handle (panel, update, destroy).
+      if (created) windowRef.AstralSeikkaDragonMap = created;
     } catch { /* map is optional: flight and quest keep working */ }
   }).catch(() => { /* map is optional */ });
   return {
