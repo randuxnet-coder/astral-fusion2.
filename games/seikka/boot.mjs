@@ -101,9 +101,11 @@ export function seikkaCameraBoxDefaultPosition(viewport = {}) {
   const height = Number.isFinite(viewport.height) ? viewport.height : 768;
   if (width <= 900 && height > width) {
     if (height >= 900) {
-      // Tall portrait: below the map (which ends around y=362), clear of
+      // SEIKKA-FULLSCREEN10: the camera box starts minimized in every
+      // viewport so the flight area stays full-screen; saved prefs may
+      // still reopen it. Position stays below the small map, clear of
       // the HUD at top-left and the permanent thumb controls below.
-      return { left: 8, top: 374, width: Math.min(360, width - 16), minimized: false };
+      return { left: 8, top: 374, width: Math.min(360, width - 16), minimized: true };
     }
     // SEIKKA-CONTROL09: portrait heights under 900px (e.g. 360x800)
     // have no room for the open grid above the permanent Nouse /
@@ -114,7 +116,7 @@ export function seikkaCameraBoxDefaultPosition(viewport = {}) {
   }
   if (height >= width) {
     const boxWidth = Math.min(360, width - 24);
-    return { left: Math.max(8, width - boxWidth - 12), top: 92, width: boxWidth, minimized: false };
+    return { left: Math.max(8, width - boxWidth - 12), top: 92, width: boxWidth, minimized: true };
   }
   if (height < 420) {
     // Short landscape: minimized and centred, clear of the map on the
@@ -127,7 +129,7 @@ export function seikkaCameraBoxDefaultPosition(viewport = {}) {
   const centred = Math.round((width - boxWidth) / 2);
   const maxLeft = Math.max(8, width - boxWidth - 118);
   const left = Math.round(clampBox(centred, Math.min(212, maxLeft), maxLeft));
-  return { left, top: 92, width: boxWidth, minimized: false };
+  return { left, top: 92, width: boxWidth, minimized: true };
 }
 
 export function clampSeikkaCameraBoxPosition(position = {}, viewport = {}, size = {}, options = {}) {
@@ -457,38 +459,178 @@ export function installSeikkaCameraControlBox({
   }
 }
 
-function restoreMenuBarLabels(documentRef) {
+/**
+ * SEIKKA-FULLSCREEN10: Mika — "Lento alue täytyy saada koko ruutu
+ * tilaan." The flight area fills the whole viewport, a ⛶ button asks
+ * the browser for real fullscreen from the user's own tap, and the
+ * editor chrome (bottom menu bar, Observatorio link, menu-skin header)
+ * is hidden in game mode so nothing squeezes the flight area.
+ */
+
+// Editor chrome that must not squeeze the flight area in game mode.
+// The menu bar/panel/quick tools are appended to <body> by the menu
+// pilot, the skin header buttons live in #stage, and the Observatorio
+// entry is the board signature / a plain link (handled by text below).
+export const SEIKKA_EDITOR_CHROME_IDS = Object.freeze([
+  "menu-core01-bar", "menu-core01-panel", "menu-core01-status",
+  "menu-core02-quick", "menu-core02-quick-toggle",
+  "menu-core02-header", "menu-core02-frame",
+  "menu-core02-left", "menu-core02-title", "menu-core02-right",
+  "menu-core02-structure", "menu-core02-views",
+  "astral-board-observatory-signature", "astral-preset-launcher",
+  "cz-dock"
+]);
+
+export function hideSeikkaEditorChrome(documentRef) {
+  let hidden = 0;
   try {
-    const bar = documentRef.getElementById?.("menu-core01-bar");
-    if (!bar) return false;
-    for (const b of bar.querySelectorAll?.("button[data-root]") || []) {
-      const span = b.querySelector?.(".menu-core01-root-label");
-      const full = b.getAttribute?.("aria-label");
-      if (span && full && span.textContent !== full) span.textContent = full;
+    for (const id of SEIKKA_EDITOR_CHROME_IDS) {
+      const el = documentRef.getElementById?.(id);
+      if (el && el.style?.display !== "none") {
+        el.style.display = "none";
+        if (el.dataset) el.dataset.seikkaEditorChrome = "hidden";
+        hidden++;
+      }
     }
-    return true;
-  } catch { return false; }
+    // The Observatorio entry has no stable id across builds; it is a
+    // plain link/button with exactly that label. Hide only exact-label
+    // elements outside the game overlays, never game controls.
+    const candidates = documentRef.querySelectorAll?.("a,button") || [];
+    for (const el of candidates) {
+      const label = String(el.textContent || "").trim();
+      if ((label === "Observatorio" || label === "Observatory") &&
+          el.style?.display !== "none" && !el.id?.startsWith?.("seikka-")) {
+        el.style.display = "none";
+        if (el.dataset) el.dataset.seikkaEditorChrome = "hidden";
+        hidden++;
+      }
+    }
+  } catch { /* chrome hiding is cosmetic; the game must still boot */ }
+  return hidden;
 }
 
-function installMenuBarLabelRestore(documentRef) {
-  if (restoreMenuBarLabels(documentRef)) {
-    try {
-      const bar = documentRef.getElementById("menu-core01-bar");
-      const Observer = documentRef.defaultView?.MutationObserver || globalThis.MutationObserver;
-      if (bar && typeof Observer === "function") {
-        new Observer(() => restoreMenuBarLabels(documentRef)).observe(bar, { childList: true, characterData: true, subtree: true });
-      }
-    } catch { /* one restore is enough */ }
-    return;
-  }
+function installEditorChromeHiding(windowRef, documentRef) {
+  hideSeikkaEditorChrome(documentRef);
+  // The menu pilot appends its bar after boot; watch for late chrome
+  // and hide it as it appears. Scans are coalesced per microtask and
+  // the observer disconnects once the menu bar has been seen (or after
+  // a bounded number of scans), so it never taxes the flight loop.
   try {
     const Observer = documentRef.defaultView?.MutationObserver || globalThis.MutationObserver;
-    if (typeof Observer !== "function" || !documentRef.body) return;
-    const observer = new Observer((_, obs) => {
-      if (restoreMenuBarLabels(documentRef)) { obs.disconnect(); installMenuBarLabelRestore(documentRef); }
+    const target = documentRef.body || documentRef.documentElement;
+    if (typeof Observer !== "function" || !target) return;
+    let scans = 0, queued = false;
+    const observer = new Observer(() => {
+      if (queued) return;
+      queued = true;
+      const run = () => {
+        queued = false;
+        scans++;
+        hideSeikkaEditorChrome(documentRef);
+        const bar = documentRef.getElementById?.("menu-core01-bar");
+        if ((bar && bar.style?.display === "none") || scans >= 60) {
+          try { observer.disconnect(); } catch { /* already gone */ }
+        }
+      };
+      try { queueMicrotask(run); } catch { run(); }
     });
-    observer.observe(documentRef.body, { childList: true, subtree: true });
-  } catch { /* labels stay as the menu code renders them */ }
+    observer.observe(target, { childList: true, subtree: true });
+  } catch { /* CSS in the shell still hides the known ids */ }
+}
+
+function fullscreenElementOf(documentRef) {
+  try {
+    return documentRef.fullscreenElement || documentRef.webkitFullscreenElement || null;
+  } catch { return null; }
+}
+
+function dispatchViewportResize(windowRef) {
+  // The board's draw() reads the wrap rect and sets the canvas size and
+  // gl.viewport from it, and it schedules on window resize. Fullscreen
+  // and rotation usually fire resize themselves; dispatch one anyway
+  // (next frame, after layout) so the canvas never keeps a stale size.
+  const fire = () => {
+    try {
+      const EventCtor = windowRef.Event || globalThis.Event;
+      windowRef.dispatchEvent?.(new EventCtor("resize"));
+    } catch { /* board also redraws on its own schedule */ }
+  };
+  try {
+    if (typeof windowRef.requestAnimationFrame === "function") {
+      windowRef.requestAnimationFrame(fire);
+    } else fire();
+  } catch { fire(); }
+}
+
+/**
+ * Toggle browser fullscreen for the game. Must be called from a user
+ * gesture (the ⛶ button tap); without one the browser rejects and we
+ * simply stay in the full-viewport layout. Never throws: unsupported
+ * fullscreen (some in-app browsers) leaves the game exactly as it was.
+ * Returns true when a fullscreen request/exit was issued.
+ */
+export function toggleSeikkaFullscreen({ windowRef = globalThis.window, documentRef = globalThis.document } = {}) {
+  try {
+    if (!windowRef || !documentRef) return false;
+    if (fullscreenElementOf(documentRef)) {
+      const exit = documentRef.exitFullscreen || documentRef.webkitExitFullscreen;
+      if (typeof exit !== "function") return false;
+      const result = exit.call(documentRef);
+      if (result && typeof result.catch === "function") result.catch(() => {});
+      return true;
+    }
+    const root = documentRef.documentElement || documentRef.body;
+    const request = root?.requestFullscreen || root?.webkitRequestFullscreen;
+    if (!root || typeof request !== "function") return false;
+    let result;
+    try {
+      result = request.call(root, { navigationUI: "hide" });
+    } catch {
+      result = request.call(root);
+    }
+    if (result && typeof result.catch === "function") result.catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function installSeikkaFullscreenButton({
+  windowRef = globalThis.window,
+  documentRef = globalThis.document
+} = {}) {
+  try {
+    if (!windowRef || !documentRef?.createElement || !documentRef.body?.append) return null;
+    const existing = documentRef.getElementById?.("seikka-fullscreen-button");
+    if (existing) return existing;
+    const en = documentRef.documentElement?.lang === "en";
+    const button = documentRef.createElement("button");
+    button.id = "seikka-fullscreen-button";
+    button.type = "button";
+    button.textContent = "⛶";
+    button.setAttribute("aria-label", en ? "Full screen" : "Koko ruutu");
+    button.title = en ? "Full screen" : "Koko ruutu";
+    // Top-right beside the stop button (right 12px, 36px wide). No
+    // backdrop blur (v8 lesson); translucent rgba only.
+    button.style.cssText = "position:fixed;right:calc(max(12px,env(safe-area-inset-right)) + 44px);top:max(12px,env(safe-area-inset-top));z-index:1500;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d88;color:#fff;font:17px system-ui;touch-action:manipulation;";
+    const sync = () => {
+      const active = !!fullscreenElementOf(documentRef);
+      button.textContent = active ? "🗗" : "⛶";
+      button.setAttribute("aria-label", active
+        ? (en ? "Exit full screen" : "Poistu koko ruudusta")
+        : (en ? "Full screen" : "Koko ruutu"));
+      button.setAttribute("aria-pressed", String(active));
+      dispatchViewportResize(windowRef);
+    };
+    button.addEventListener("click", () => { toggleSeikkaFullscreen({ windowRef, documentRef }); });
+    documentRef.addEventListener?.("fullscreenchange", sync);
+    documentRef.addEventListener?.("webkitfullscreenchange", sync);
+    windowRef.addEventListener?.("orientationchange", () => dispatchViewportResize(windowRef));
+    documentRef.body.append(button);
+    return button;
+  } catch {
+    return null;
+  }
 }
 
 function installPreviewShell(documentRef) {
@@ -496,26 +638,31 @@ function installPreviewShell(documentRef) {
   const style = documentRef.createElement("style");
   style.id = "seikka-preview-shell";
   style.textContent = `
-    html,body,#stage{width:100%!important;height:100%!important;max-width:none!important}
+    html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;max-width:none!important;overflow:hidden!important;background:#081426!important}
     body{display:block!important;justify-content:initial!important}
-    #stage{width:100vw!important;height:100dvh!important;max-width:none!important;background:#081426!important}
+    /* SEIKKA-FULLSCREEN10: the flight area fills the whole viewport in
+       both orientations, with or without browser fullscreen. */
+    #stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;background:#081426!important}
+    :fullscreen #stage,:-webkit-full-screen #stage{width:100vw!important;height:100vh!important;height:100dvh!important}
     #stage>*:not(#board-wrap){display:none!important}
     #board-wrap{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0!important;z-index:1!important;background:#081426!important}
     #astral-3d-canvas{width:100%!important;height:100%!important;display:block!important}
     #board-wrap>svg,#board-wrap>#aim,#board-wrap>#selection{display:none!important}
     #back,#rabbit,#nose,#hint,#latest-note,#zoom-out,#zoom-in,#drawing-mode,#crop,#gyro-practice,#more,#status,#sheet,#board-3d-choice,#board-3d-toolbar,#board-3d-layers,#board-3d-state{display:none!important}
+    /* SEIKKA-FULLSCREEN10: editor chrome leaves the game entirely — the
+       bottom menu bar (Järjestä/Kamera/Mallit/Muokkaa/Animoi/
+       Esiasetukset), its panel/quick tools, the menu-skin header and
+       the Observatorio signature/link squeezed the flight area. They
+       are hidden only by this game shell; the editor itself is
+       untouched and returns when the Seikka route is left. */
+    #menu-core01-bar,#menu-core01-panel,#menu-core01-status,#menu-core02-quick,#menu-core02-quick-toggle,#menu-core02-header,#menu-core02-frame,#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views,#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock{display:none!important}
     /* SEIKKA-FLIGHT03: the title shared the top-left corner with the flight
        HUD and the Observatorio signature; it now sits top-right below the
        stop button, above every chrome layer, and never wraps. */
     #seikka-preview-title{position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;padding:7px 11px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cdd;color:#f5e8c9;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;white-space:nowrap}
-    #astral-board-observatory-signature{display:none!important}
     [data-astral-seikka-watermark]{color:#4b2b19!important;text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0!important}
     /* SEIKKA-MOBILE01: camera bar re-based above the flight controls; watermark out of the control corner */
     [data-astral-seikka-watermark]{top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:122!important;font-size:12px!important;min-height:28px!important}
-    /* SEIKKA-FLIGHT03: the editor dock and status row live in the same bottom
-       strip as the game controls; they are editor chrome, not game UI. */
-    #cz-dock{display:none!important}
-    #menu-core01-status{display:none!important}
     /* SEIKKA-CAMERA-BOX07: the shared camera bar lives inside the
        draggable translucent box; inside it the bar is a wrapping grid
        with no height cap, so Palauta is never cut off in portrait. */
@@ -523,12 +670,9 @@ function installPreviewShell(documentRef) {
     #seikka-camera-control-box #astral-camera-nav-bar button{flex:1 1 68px!important;min-height:38px!important}
     #seikka-camera-control-box #astral-camera-nav-bar select{flex:1 1 118px!important;min-height:38px!important}
     #seikka-camera-control-box #astral-camera-nav-bar span{flex:1 1 54px!important;max-width:none!important;text-align:center}
-    /* SEIKKA-FLIGHT03: on narrow screens the bottom menu bar wraps to two
-       rows of three instead of scrolling sideways, the preset launcher
-       (a duplicate of the bar's Esiasetukset root) leaves the camera-bar
-       zone, and the dialog clears the taller bar. */
-    @media(max-width:480px){#menu-core01-bar{grid-template-columns:repeat(3,minmax(0,1fr))!important;height:auto!important;overflow-x:visible!important;overflow-y:visible!important}#menu-core01-bar button{font-size:clamp(10px,2.7vw,12px)!important}#menu-core01-panel{bottom:116px!important}#astral-preset-launcher{display:none!important}}
-    @media(max-height:700px){.seikka-dragon-map{width:180px!important}}
+    /* SEIKKA-FULLSCREEN10: the map is a small translucent overlay, not
+       half the screen (see dragon-map01 default size). */
+    @media(max-height:500px){.seikka-dragon-map{width:132px!important}}
     @media(max-height:500px){#astral-rabbit-eye-finder-d14f>div{max-height:150px!important}}
   `;
   documentRef.head.append(style);
@@ -537,11 +681,8 @@ function installPreviewShell(documentRef) {
   title.textContent = "SEIKKA · KRISTALLISEIKKAILU";
   title.setAttribute("aria-label", "Seikka – Lohikäärmeen kristalliseikkailu");
   documentRef.body.append(title);
-  // SEIKKA-FLIGHT03: the bottom menu bar's fitRootLabels shortens
-  // "Esiasetukset" to "Esiaset." on narrow screens even though the wrapped
-  // bar has room for the full label. Restore the full accessible names
-  // whenever the menu code shortens them (also on later resizes).
-  installMenuBarLabelRestore(documentRef);
+  installEditorChromeHiding(globalThis.window, documentRef);
+  installSeikkaFullscreenButton({ windowRef: globalThis.window, documentRef });
 }
 
 // Backward-compatible export: the existing Seikka test suite and legacy

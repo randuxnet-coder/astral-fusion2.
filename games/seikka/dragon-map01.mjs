@@ -28,6 +28,21 @@ export const SEIKKA_MAP_ARRIVAL_RADIUS = 1.2;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/**
+ * SEIKKA-FULLSCREEN10: default map footprint. The map is a small
+ * translucent overlay in the top-left corner, never half the screen:
+ * on Mika's phone the old 196px / 52vw panel covered ~44% of the
+ * portrait width. Short landscape starts minimized so the panel can
+ * never reach the stick; saved prefs still win over these defaults.
+ */
+export function seikkaMapDefaultLayout(viewport = {}) {
+  const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
+  const height = Number.isFinite(viewport.height) ? viewport.height : 768;
+  if (width > height && height < 500) return { width: 132, top: 68, minimized: true };
+  if (width <= 480) return { width: 150, top: 68, minimized: false };
+  return { width: 168, top: 68, minimized: false };
+}
+
 export function worldToMap(x, z, width, height, bounds = SEIKKA_MAP_BOUNDS) {
   const fx = (x - bounds.minX) / (bounds.maxX - bounds.minX);
   const fz = (z - bounds.minZ) / (bounds.maxZ - bounds.minZ);
@@ -207,10 +222,18 @@ export function createSeikkaDragonMap({
   // Long-press navigation is ON by default; the pref only ever turns it off.
   const longPressNav = prefs.longPressNav !== false;
 
+  const hostRect0 = host.getBoundingClientRect?.();
+  const mapLayout = seikkaMapDefaultLayout({
+    width: hostRect0?.width || view.innerWidth || 1024,
+    height: hostRect0?.height || view.innerHeight || 768
+  });
   const panel = documentRef.createElement("section");
   panel.className = "seikka-dragon-map";
   panel.setAttribute("aria-label", "Seikka-kartta");
-  panel.style.cssText = "position:absolute;left:8px;top:76px;z-index:135;width:196px;max-width:min(196px,52vw);background:#0c1c2cee;border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
+  // Small + translucent by default (rgba only, no backdrop blur — v8
+  // lesson); the flight area shows through and around it.
+  panel.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:135;width:" +
+    mapLayout.width + "px;max-width:min(" + mapLayout.width + "px,44vw);background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
   if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
   if (Number.isFinite(prefs.top)) panel.style.top = prefs.top + "px";
 
@@ -218,7 +241,7 @@ export function createSeikkaDragonMap({
   header.style.cssText = "display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
   const title = documentRef.createElement("span");
   title.textContent = "🐉 Seikka-kartta";
-  title.style.cssText = "flex:1 1 auto;font-weight:700;";
+  title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
   const minButton = documentRef.createElement("button");
   minButton.type = "button";
   minButton.textContent = "–";
@@ -247,11 +270,11 @@ export function createSeikkaDragonMap({
   reopen.type = "button";
   reopen.textContent = "🗺 Kartta";
   reopen.setAttribute("aria-label", "Avaa Seikka-kartta");
-  reopen.style.cssText = "position:absolute;left:8px;top:76px;z-index:135;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cee;color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
+  reopen.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:135;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:rgba(12,28,44,.84);color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
   reopen.style.display = "none";
 
   let open = prefs.open !== false && initiallyOpen !== false;
-  let minimized = prefs.minimized === true;
+  let minimized = typeof prefs.minimized === "boolean" ? prefs.minimized : mapLayout.minimized;
   let destroyed = false;
 
   // --- map view + tool state (v2) -------------------------------------------
@@ -359,8 +382,8 @@ export function createSeikkaDragonMap({
   closeButton.addEventListener("click", () => setOpen(false));
   reopen.addEventListener("click", () => setOpen(true));
 
-  // SEIKKA-MAP-FIT07: the portrait default (left 8, top 76, width
-  // min(196px,52vw)) ends above the camera control box, so the map
+  // SEIKKA-MAP-FIT07/FULLSCREEN10: the small portrait default (left 8,
+  // top 68, width 150px/44vw) ends above the camera control box, so the map
   // canvas bottom and the follow centre stay visible. Dragging and
   // window resizes clamp the panel inside the host instead of letting
   // it slide under the bottom menu / thumb controls.
@@ -369,10 +392,10 @@ export function createSeikkaDragonMap({
     const hostWidth = hostRect?.width || view.innerWidth || 1024;
     const hostHeight = hostRect?.height || view.innerHeight || 768;
     const rect = panel.getBoundingClientRect?.();
-    const panelWidth = rect?.width || panel.offsetWidth || 196;
+    const panelWidth = rect?.width || panel.offsetWidth || mapLayout.width;
     const panelHeight = rect?.height || panel.offsetHeight || 286;
     const left = clamp(parseInt(panel.style.left, 10) || 8, 4, Math.max(4, hostWidth - panelWidth - 4));
-    const top = clamp(parseInt(panel.style.top, 10) || 76, 4, Math.max(4, hostHeight - panelHeight - 4));
+    const top = clamp(parseInt(panel.style.top, 10) || mapLayout.top, 4, Math.max(4, hostHeight - panelHeight - 4));
     panel.style.left = Math.round(left) + "px";
     panel.style.top = Math.round(top) + "px";
     return { left: Math.round(left), top: Math.round(top) };
@@ -408,7 +431,7 @@ export function createSeikkaDragonMap({
     drag = {
       x: event.clientX, y: event.clientY,
       left: parseInt(panel.style.left, 10) || 8,
-      top: parseInt(panel.style.top, 10) || 76
+      top: parseInt(panel.style.top, 10) || mapLayout.top
     };
     view.addEventListener?.("pointermove", onDragMove);
     view.addEventListener?.("pointerup", onDragEnd);
@@ -544,6 +567,7 @@ export function createSeikkaDragonMap({
       }
     }
     updateToolStates();
+    if (minimized) return false;
     return drawSeikkaMap(ctx, {
       width: canvas.width, height: canvas.height,
       terrainSample, route, ...snap,

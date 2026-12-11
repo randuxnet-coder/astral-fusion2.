@@ -69,9 +69,10 @@ test("movement (v3/v9): permanent Lennä eteen flies forward, stick survives re-
   mustContain("flight-runtime.mjs", src, "forwardKey=keys.has(\"w\")||upKey;");
   mustContain("flight-runtime.mjs", src, "const spool=!airborne&&lift>.35?.6:0;");
   mustContain("flight-runtime.mjs", src, "acceptStickMove", 3);
-  // The stick sits above the bottom menu bar, not under it (z-index 10000).
-  mustContain("flight-runtime.mjs", src, "bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px)");
-  mustContain("flight-runtime.mjs", src, "@media(max-width:480px){#seikka-flight-stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}");
+  // v10: the editor menu bar is hidden in game mode, so the stick and
+  // permanent buttons sit at the bottom edge (safe-area aware).
+  mustContain("flight-runtime.mjs", src, "#seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom))");
+  mustContain("flight-runtime.mjs", src, "#seikka-flight-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))");
 });
 
 // ---- Unit A (v4): repeated key presses + airborne Nouse Kaasu -----------
@@ -121,16 +122,13 @@ test("mobile: camera bar sits above the flight controls, watermark leaves the co
 test("mobile (v3): title leaves the HUD corner, editor chrome leaves the game rows", () => {
   const src = boot();
   mustContain("boot.mjs", src, "#seikka-preview-title{position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;");
-  mustContain("boot.mjs", src, "#astral-board-observatory-signature{display:none!important}");
-  mustContain("boot.mjs", src, "#menu-core01-status{display:none!important}");
-  mustContain("boot.mjs", src, "#cz-dock{display:none!important}");
-  mustContain("boot.mjs", src, "#menu-core01-bar{grid-template-columns:repeat(3,minmax(0,1fr))!important;height:auto!important;overflow-x:visible!important;overflow-y:visible!important}");
-  mustContain("boot.mjs", src, "#menu-core01-panel{bottom:116px!important}");
-  mustContain("boot.mjs", src, "#astral-preset-launcher{display:none!important}");
-  mustContain("boot.mjs", src, "@media(max-height:700px){.seikka-dragon-map{width:180px!important}}");
-  mustContain("boot.mjs", src, "function restoreMenuBarLabels(documentRef) {");
-  mustContain("boot.mjs", src, "function installMenuBarLabelRestore(documentRef) {");
-  mustContain("boot.mjs", src, "installMenuBarLabelRestore(documentRef);", 2);
+  mustContain("boot.mjs", src, "#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock{display:none!important}");
+  // v10: the whole editor chrome (menu bar/panel/quick tools, skin
+  // header, Observatorio) is hidden in game mode for a full-screen
+  // flight area; the small map shrinks further in short landscape.
+  mustContain("boot.mjs", src, "#menu-core01-bar,#menu-core01-panel,#menu-core01-status,#menu-core02-quick,#menu-core02-quick-toggle,#menu-core02-header,#menu-core02-frame,#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views,#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock{display:none!important}");
+  mustContain("boot.mjs", src, "@media(max-height:500px){.seikka-dragon-map{width:132px!important}}");
+  mustContain("boot.mjs", src, "hideSeikkaEditorChrome(documentRef)", 3);
 });
 
 // ---- Unit D: map -----------------------------------------------------------

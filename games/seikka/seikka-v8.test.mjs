@@ -109,7 +109,7 @@ test("camera box observer is a no-op while visibility is unchanged (v8)", () => 
   bar.style.display = "flex";
   observerCallback();
   observerCallback();
-  handle.setMinimized(false); // already open: also a no-op
+  handle.setMinimized(true); // already minimized (v10 default): also a no-op
   assert.equal(rectCalls, 0, "unchanged state does not measure the box");
 
   // A real visibility change still applies exactly once.
@@ -125,7 +125,9 @@ test("camera box observer is a no-op while visibility is unchanged (v8)", () => 
   bar.hidden = false;
   bar.style.display = "flex";
   observerCallback();
-  assert.equal(handle.body.style.display, "", "bar returning reopens the box body");
+  assert.equal(handle.body.style.display, "none", "bar returning keeps the minimized box closed");
+  handle.setMinimized(false);
+  assert.equal(handle.body.style.display, "", "opening the box shows the returned bar");
   handle.destroy();
 });
 

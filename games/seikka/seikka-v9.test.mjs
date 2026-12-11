@@ -264,7 +264,8 @@ test("permanent Nouse/Lennä eteen/Laskeudu stay visible and working when the ca
     ["seikka-flight-climb", "seikka-flight-forward", "seikka-flight-descend"],
     "permanent flight column beside the stick");
   assert.equal(actions.parentElement, t.host);
-  assert.match(forward.textContent, /Lennä eteen/);
+  assert.match(forward.textContent, /🐉 ↑ Eteen/, "short one-line label (v10)");
+  assert.match(forward.attrs["aria-label"] || "", /Lennä lohikäärmeellä eteen/);
   assert.equal(forward.dataset.seikkaFlightForward, "1");
   assert.equal(t.eteen.textContent, "↑ Eteen", "camera Eteen keeps its own label");
   assert.equal(t.eteen.dataset.seikkaCameraMove, "1");
@@ -360,11 +361,11 @@ test("camera box defaults and clamp never cover the permanent thumb controls (v9
     { left: 8, top: 318, width: 220, minimized: true },
     "360x800 starts minimized below the map");
   assert.deepEqual(seikkaCameraBoxDefaultPosition({ width: 443, height: 960 }),
-    { left: 8, top: 374, width: 360, minimized: false });
+    { left: 8, top: 374, width: 360, minimized: true });
   assert.deepEqual(seikkaCameraBoxDefaultPosition({ width: 886, height: 1920 }),
-    { left: 8, top: 374, width: 360, minimized: false });
+    { left: 8, top: 374, width: 360, minimized: true });
   assert.deepEqual(seikkaCameraBoxDefaultPosition({ width: 960, height: 443 }),
-    { left: 300, top: 92, width: 360, minimized: false },
+    { left: 300, top: 92, width: 360, minimized: true },
     "landscape box is centred, not over the flight column");
   assert.equal(seikkaCameraBoxDefaultPosition({ width: 800, height: 360 }).minimized, true);
 
@@ -376,15 +377,16 @@ test("camera box defaults and clamp never cover the permanent thumb controls (v9
   ]) {
     const pos = seikkaCameraBoxDefaultPosition(viewport);
     const box = { ...pos, height: pos.minimized ? 44 : 240 };
-    const narrow = viewport.width <= 480;
+    // v10: editor bar hidden, controls at the bottom edge; forward
+    // pill is 98px wide, column is 64*3 + 2*10 gaps = 212 tall.
     const actions = {
-      left: viewport.width - 16 - 80,
-      top: viewport.height - (narrow ? 122 : 78) - 200,
-      width: 80, height: 200
+      left: viewport.width - 16 - 98,
+      top: viewport.height - 16 - 212,
+      width: 98, height: 212
     };
     const stick = {
       left: 16,
-      top: viewport.height - (narrow ? 114 : 70) - 104,
+      top: viewport.height - 16 - 104,
       width: 104, height: 104
     };
     assert.equal(overlaps(box, actions), false,
@@ -435,7 +437,7 @@ test("boot guards the camera box and flight controls render above it (v9)", () =
   assert.match(runtime, /#seikka-flight-stick\{[^}]*z-index:140/);
   assert.match(runtime, /#seikka-flight-actions\{[^}]*z-index:140/);
   assert.match(runtime, /#seikka-flight-actions button\{width:64px;height:64px/);
-  assert.match(runtime, /#seikka-flight-actions #seikka-flight-forward\{width:80px;height:64px/);
+  assert.match(runtime, /#seikka-flight-actions #seikka-flight-forward\{width:98px;height:64px/);
   assert.ok(runtime.includes("#seikka-flight-actions button{width:58px;height:58px}"),
     "narrow screens keep 58px permanent buttons");
   assert.match(boot, /z-index:132/, "camera box stays below flight controls");

@@ -142,14 +142,14 @@ function boxSetup({ width = 443, height = 960, prefs = null } = {}) {
 
 test("camera box default position avoids map/HUD/thumb controls in portrait and landscape (v7)", () => {
   assert.deepEqual(seikkaCameraBoxDefaultPosition({ width: 443, height: 960 }),
-    { left: 8, top: 374, width: 360, minimized: false });
+    { left: 8, top: 374, width: 360, minimized: true });
   assert.deepEqual(seikkaCameraBoxDefaultPosition({ width: 886, height: 1920 }),
-    { left: 8, top: 374, width: 360, minimized: false });
+    { left: 8, top: 374, width: 360, minimized: true });
   const short = seikkaCameraBoxDefaultPosition({ width: 443, height: 700 });
   assert.equal(short.minimized, true);
   assert.equal(short.top, 318);
   const landscape = seikkaCameraBoxDefaultPosition({ width: 960, height: 443 });
-  assert.deepEqual(landscape, { left: 300, top: 92, width: 360, minimized: false });
+  assert.deepEqual(landscape, { left: 300, top: 92, width: 360, minimized: true });
   assert.deepEqual(
     clampSeikkaCameraBoxPosition({ left: 9999, top: -50 }, { width: 443, height: 960 }, { width: 360, height: 240 }),
     { left: 79, top: 4 });
@@ -170,22 +170,24 @@ test("camera box moves the original bar, drags, minimizes and persists state (v7
   t.windowRef.fire("pointermove", { pointerId: 1, clientX: 70, clientY: 440 });
   t.windowRef.fire("pointerup", { pointerId: 1 });
   assert.equal(t.handle.getState().left, 58);
-  // v9: an open box is clamped out of the permanent thumb-control
-  // reserve (960 - 240 box - 334 reserve = 386), even when dragged.
-  assert.equal(t.handle.getState().top, 386);
+  // v10: the box starts minimized (full-screen flight area), so the
+  // drag is not held out of the thumb reserve; an open box still is
+  // (clamp covered by the v9 geometry test).
+  assert.equal(t.handle.getState().top, 424);
   let saved = JSON.parse(t.store.get(SEIKKA_CAMERA_BOX_PREFS_KEY));
-  assert.deepEqual(saved, { left: 58, top: 386, minimized: false });
+  assert.deepEqual(saved, { left: 58, top: 424, minimized: true });
 
   const minButton = t.handle.header.children[1];
-  minButton.fire("click");
-  assert.equal(t.handle.getState().minimized, true);
+  assert.equal(minButton.textContent, "+", "starts minimized");
   assert.equal(t.handle.body.style.display, "none");
-  assert.equal(minButton.textContent, "+");
-  saved = JSON.parse(t.store.get(SEIKKA_CAMERA_BOX_PREFS_KEY));
-  assert.equal(saved.minimized, true);
   minButton.fire("click");
   assert.equal(t.handle.getState().minimized, false);
   assert.equal(t.handle.body.style.display, "");
+  saved = JSON.parse(t.store.get(SEIKKA_CAMERA_BOX_PREFS_KEY));
+  assert.equal(saved.minimized, false);
+  minButton.fire("click");
+  assert.equal(t.handle.getState().minimized, true);
+  assert.equal(t.handle.body.style.display, "none");
   t.handle.destroy();
   assert.equal(t.bar.parentElement, t.host, "destroy returns the bar to its host");
 });
@@ -258,7 +260,7 @@ test("homepage Seikka featured card precedes choices and adventure guide (v7)", 
 
 test("Eteen flight button is labelled apart from camera movement buttons (v7)", () => {
   const src = read("./flight-runtime.mjs");
-  assert.match(src, /🐉 ↑ Lennä eteen/);
+  assert.match(src, /🐉 ↑ Eteen/, "short one-line label (v10)");
   assert.match(src, /Lennä lohikäärmeellä eteen, pidä pohjassa/);
   assert.match(src, /dataset\.seikkaFlightForward/);
   assert.match(src, /Kamera: /);
@@ -267,7 +269,8 @@ test("Eteen flight button is labelled apart from camera movement buttons (v7)", 
 
 test("portrait map default fits above the camera box and clamps on drag/resize (v7)", () => {
   const src = read("./dragon-map01.mjs");
-  assert.match(src, /left:8px;top:76px;z-index:135;width:196px;max-width:min\(196px,52vw\)/);
+  assert.match(src, /seikkaMapDefaultLayout/, "small translucent map default (v10)");
+  assert.match(src, /44vw/, "map never covers half the portrait width");
   assert.match(src, /SEIKKA-MAP-FIT07/);
   assert.match(src, /function clampPanelIntoHost\(\)/);
   assert.match(src, /view\.addEventListener\?\.\("resize", onMapResize\)/);

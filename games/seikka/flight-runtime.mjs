@@ -232,21 +232,21 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  // blurred surfaces over the repainting WebGL canvas froze the game on
  // a phone in v7. The translucent rgba backgrounds stay.
  style.textContent=`
- #seikka-flight-hud{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:120;max-width:min(70vw,330px);padding:7px 11px;border:1px solid #ffffff50;border-radius:999px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:12px/1.35 system-ui;pointer-events:none}
- #seikka-flight-hud strong{display:block;font-size:12px}
+ #seikka-flight-hud{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:120;max-width:min(58vw,300px);padding:5px 10px;border:1px solid #ffffff50;border-radius:999px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:11.5px/1.3 system-ui;pointer-events:none}
+ #seikka-flight-hud strong{display:block;font-size:11.5px}
  #seikka-flight-hud span{opacity:.9}
  #seikka-flight-stop{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:140;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;font:18px system-ui;touch-action:manipulation}
- #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);z-index:140;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;display:grid;place-items:center;touch-action:none;opacity:.82}
+ #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:140;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;display:grid;place-items:center;touch-action:none;opacity:.82}
  #seikka-flight-stick:before{content:"";position:absolute;inset:23%;border:1px solid #ffffff44;border-radius:50%}
  #seikka-flight-knob{position:absolute;width:42px;height:42px;border:1px solid #ffffff99;border-radius:50%;background:#d8e6d788;box-shadow:0 2px 8px #0005;pointer-events:none}
- #seikka-flight-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 78px);z-index:140;display:flex;flex-direction:column;gap:10px;align-items:center}
+ #seikka-flight-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:140;display:flex;flex-direction:column;gap:10px;align-items:center}
  #seikka-flight-actions button{width:64px;height:64px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:700 22px system-ui;touch-action:none;opacity:.82}
  #seikka-flight-actions button:active,#seikka-flight-stick:active{background:#315c6b88}
- #seikka-flight-actions #seikka-flight-forward{width:80px;height:64px;border-radius:999px;font-size:20px;background:#315c6b77}
- @media(max-width:420px){#seikka-flight-stick{width:88px;height:88px}#seikka-flight-knob{width:36px;height:36px}#seikka-flight-actions button{width:58px;height:58px}#seikka-flight-actions #seikka-flight-forward{width:72px;height:58px}}
- /* SEIKKA-FLIGHT03: on narrow screens the bottom menu bar wraps to two rows,
-    so the flight controls sit higher to stay above it and clickable. */
- @media(max-width:480px){#seikka-flight-stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}#seikka-flight-actions{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 122px)}}
+ #seikka-flight-actions #seikka-flight-forward{width:98px;height:64px;border-radius:999px;font-size:16px;white-space:nowrap;background:#315c6b77}
+ @media(max-width:420px){#seikka-flight-stick{width:88px;height:88px}#seikka-flight-knob{width:36px;height:36px}#seikka-flight-actions button{width:58px;height:58px}#seikka-flight-actions #seikka-flight-forward{width:90px;height:58px;font-size:15px}}
+ /* SEIKKA-FULLSCREEN10: the editor menu bar is hidden in game mode, so
+    the stick and permanent buttons sit at the bottom edge (safe-area
+    aware) in every orientation, clear of the small map above them. */
  `;
  documentRef.head.append(style);
  const hud=documentRef.createElement("div");hud.id="seikka-flight-hud";hud.setAttribute("role","status");hud.setAttribute("aria-live","polite");
@@ -263,7 +263,10 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  // camera box (v7 put Lennä eteen there, so in narrow portrait it
  // started hidden behind the minimized box and takeoff was impossible).
  const forwardButton=documentRef.createElement("button");forwardButton.type="button";forwardButton.id="seikka-flight-forward";
- forwardButton.textContent=tr("🐉 ↑ Lennä eteen","🐉 ↑ Fly forward");
+ // SEIKKA-FULLSCREEN10: short one-line label (the full "Lennä eteen"
+ // wrapped to two lines in the pill on Mika's phone); the aria-label
+ // and title keep the full meaning.
+ forwardButton.textContent=tr("🐉 ↑ Eteen","🐉 ↑ Fly");
  forwardButton.setAttribute("aria-label",tr("Lennä lohikäärmeellä eteen, pidä pohjassa","Fly the dragon forward, hold"));
  forwardButton.title=tr("Lennon kaasu: pidä pohjassa","Flight throttle: hold");
  if(forwardButton.dataset)forwardButton.dataset.seikkaFlightForward="1";
