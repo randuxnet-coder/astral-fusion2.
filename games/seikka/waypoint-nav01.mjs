@@ -20,7 +20,8 @@ export const WAYPOINT_ARRIVAL_RADIUS = 1.5;
 export const WAYPOINT_REACHED_RADIUS = 1.2;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const finitePoint2 = p => p && Number.isFinite(p.x) && Number.isFinite(p.z);
+const finitePoint2 = p => p && Number.isFinite(p.x) && Number.isFinite(p.z) &&
+  (p.y === undefined || Number.isFinite(p.y));
 
 /** Normalise an angle to [-PI, PI]. */
 export function wrapAngle(a) {
@@ -66,7 +67,7 @@ function segmentBlocked(from, to, terrainSample) {
  */
 export function planWaypointRoute({ from, to, terrainSample = null, realm = SEIKKA_FIELD01.realms[0] } = {}) {
   if (!finitePoint2(from) || !finitePoint2(to)) return null;
-  const target = { x: to.x, z: to.z };
+  const target = Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : { x: to.x, z: to.z };
   if (Math.hypot(to.x - from.x, to.z - from.z) < WAYPOINT_ARRIVAL_RADIUS) {
     return { legs: [target], viaGraph: false };
   }
@@ -99,20 +100,21 @@ export function planWaypointRoute({ from, to, terrainSample = null, realm = SEIK
 }
 
 export function createWaypointNavigator({ terrainSample = null } = {}) {
-  let target = null, legs = [], index = 0, done = false, viaGraph = false;
+  let target = null, legs = [], index = 0, done = false, viaGraph = false, startY = null;
 
   function setTarget(from, to) {
     const planned = planWaypointRoute({ from, to, terrainSample });
     if (!planned) return null;
-    target = { x: to.x, z: to.z };
+    target = Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : { x: to.x, z: to.z };
     legs = planned.legs;
     index = 0;
     done = false;
     viaGraph = planned.viaGraph;
+    startY = Number.isFinite(from?.y) ? from.y : null;
     return status();
   }
   function clear() {
-    target = null; legs = []; index = 0; done = false; viaGraph = false;
+    target = null; legs = []; index = 0; done = false; viaGraph = false; startY = null;
   }
   function active() {
     return target !== null && !done;
@@ -140,10 +142,17 @@ export function createWaypointNavigator({ terrainSample = null } = {}) {
       const leg = legs[index];
       const dx = leg.x - pos[0], dz = leg.z - pos[2];
       const dist = Math.hypot(dx, dz);
+      const isFinal = index === legs.length - 1;
+      const targetY = isFinal && Number.isFinite(target?.y) ? target.y : null;
+      const altitudeError = targetY === null ? 0 : targetY - pos[1];
       // Intermediate graph legs only need a near pass; the final target
-      // needs a precise arrival.
-      const radius = index === legs.length - 1 ? WAYPOINT_ARRIVAL_RADIUS : 3;
-      if (dist < radius) {
+      // needs a precise arrival. A target with a known height (a crystal
+      // marker) is not reached by passing under/over it: the violet
+      // crystal sits 7 units above home while the old autopilot cruised
+      // at groundY+3 and descended to groundY+2.4, outside the 2.7-unit
+      // collect radius, so it could never be collected by waypoint.
+      const radius = isFinal ? WAYPOINT_ARRIVAL_RADIUS : 3;
+      if (dist < radius && (targetY === null || Math.abs(altitudeError) <= 2.2)) {
         index++;
         continue;
       }
@@ -151,15 +160,37 @@ export function createWaypointNavigator({ terrainSample = null } = {}) {
       const yawErr = wrapAngle(desiredYaw - yaw);
       const turn = clamp(yawErr * 2, -1, 1);
       // Badly misaligned: turn (nearly) in place instead of flying past
-      // the leg at full speed and circling it.
-      const throttle = Math.abs(yawErr) > 0.9 ? 0.15 : dist > 10 ? 1 : dist > 4 ? 0.7 : 0.4;
+      // the leg at full speed and circling it. Close to a height target
+      // but far above/below it, slow down so altitude can converge
+      // instead of orbiting past the collect radius.
+      let throttle = Math.abs(yawErr) > 0.9 ? 0.15 : dist > 10 ? 1 : dist > 4 ? 0.7 : 0.4;
+      if (isFinal && targetY !== null && dist < 4 && Math.abs(altitudeError) > 2.2) {
+        throttle = Math.min(throttle, 0.12);
+      }
       let lift;
       if (!state.airborne) {
         lift = 1; // spool up and take off
       } else {
-        const isFinal = index === legs.length - 1;
-        const targetAlt = groundY + (isFinal && dist < 6 ? Math.max(0.5, dist * 0.4) : 3);
-        lift = clamp(0.43 + (targetAlt - pos[1]) * 0.5, -1, 1);
+        const baseAlt = groundY + 3;
+        const finalAlt = targetY ?? groundY + Math.max(0.5, dist * 0.4);
+        // Never command an immediate drop from the altitude the journey
+        // was set at: cruise at the higher of the safe base, the target
+        // height and the (capped) starting height, then blend to the
+        // final altitude over the last stretch of the approach.
+        const cruiseAlt = Math.max(
+          baseAlt,
+          targetY ?? baseAlt,
+          startY === null ? baseAlt : Math.min(pos[1], startY)
+        );
+        const blend = clamp((dist - 4) / 14, 0, 1);
+        const desiredAlt = isFinal
+          ? finalAlt + (cruiseAlt - finalAlt) * blend
+          : cruiseAlt;
+        const verticalSpeed = Number.isFinite(state.verticalSpeed) ? state.verticalSpeed : 0;
+        // 0.43 is the flight model's hover lift; the vertical-speed term
+        // damps the climb/descent so the dragon settles on the target
+        // height instead of oscillating through the collect radius.
+        lift = clamp(0.43 + (desiredAlt - pos[1]) * 0.3 - verticalSpeed * 0.25, -1, 1);
       }
       return { throttle, turn, lift };
     }
@@ -170,7 +201,8 @@ export function createWaypointNavigator({ terrainSample = null } = {}) {
     if (!active() || !target) return false;
     const pos = state?.position;
     if (!Array.isArray(pos) || pos.length !== 3) return false;
-    return Math.hypot(target.x - pos[0], target.z - pos[2]) < WAYPOINT_REACHED_RADIUS;
+    if (Math.hypot(target.x - pos[0], target.z - pos[2]) >= WAYPOINT_REACHED_RADIUS) return false;
+    return !Number.isFinite(target.y) || Math.abs(target.y - pos[1]) <= 2.2;
   }
   return Object.freeze({ setTarget, clear, active, status, inputFor, reached });
 }
