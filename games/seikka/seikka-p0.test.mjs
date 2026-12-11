@@ -234,7 +234,8 @@ test("P0: host append failure is atomic too", () => {
   assert.equal(result.ok, false);
   assert.equal(result.reason, "flight-runtime-install-failed");
   assert.deepEqual(t.calls.enable, [true, false]);
-  assert.deepEqual(t.calls.mode, ["follow", "free"]);
+  assert.deepEqual(t.calls.mode, ["free", "free"],
+    "install starts in the free overview and rollback restores the previous mode");
   assert.equal(t.windowRef.AstralSeikkaFlightRuntime, undefined);
 });
 

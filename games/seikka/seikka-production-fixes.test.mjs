@@ -57,7 +57,11 @@ test("movement: lift spools the engine and the HUD shows throttle", () => {
   mustContain("flight-runtime.mjs", runtime(), "try{stick.setPointerCapture(event.pointerId);}");
   mustContain("flight-runtime.mjs", runtime(), "onWindowStickMove", 6);
   mustContain("flight-runtime.mjs", runtime(), "Math.round(inp.throttle*100)");
-  mustContain("flight-runtime.mjs", runtime(), 'setMode?.("follow")');
+  // SEIKKA-START-CAMERA01: the game starts in the raised free
+  // overview, not in follow behind the head (Mika 2026-12-11).
+  mustContain("flight-runtime.mjs", runtime(), "setMode?.(SEIKKA_START_CAMERA_MODE)");
+  mustContain("flight-runtime.mjs", runtime(), 'SEIKKA_START_CAMERA_MODE = "free"');
+  mustNotContain("flight-runtime.mjs", runtime(), 'setMode?.("follow")');
 });
 
 // ---- Unit A (v3): sustained flight input ---------------------------------
