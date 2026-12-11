@@ -121,13 +121,13 @@ test("mobile: camera bar sits above the flight controls, watermark leaves the co
 // ---- Unit C (v3): top-left stack separated, bottom rows usable ------------
 test("mobile (v3): title leaves the HUD corner, editor chrome leaves the game rows", () => {
   const src = boot();
-  mustContain("boot.mjs", src, "#seikka-preview-title{position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;");
-  mustContain("boot.mjs", src, "#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock{display:none!important}");
+  mustContain("boot.mjs", src, "#seikka-preview-title{display:none;position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;");
+  mustContain("boot.mjs", src, "#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock,#seikkailu01-opening{display:none!important}");
   // v10: the whole editor chrome (menu bar/panel/quick tools, skin
   // header, Observatorio) is hidden in game mode for a full-screen
   // flight area; the small map shrinks further in short landscape.
-  mustContain("boot.mjs", src, "#menu-core01-bar,#menu-core01-panel,#menu-core01-status,#menu-core02-quick,#menu-core02-quick-toggle,#menu-core02-header,#menu-core02-frame,#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views,#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock{display:none!important}");
-  mustContain("boot.mjs", src, "@media(max-height:500px){.seikka-dragon-map{width:132px!important}}");
+  mustContain("boot.mjs", src, "#menu-core01-bar,#menu-core01-panel,#menu-core01-status,#menu-core02-quick,#menu-core02-quick-toggle,#menu-core02-header,#menu-core02-frame,#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views,#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock,#seikkailu01-opening{display:none!important}");
+  mustContain("boot.mjs", src, "@media(max-height:500px){.seikka-dragon-map{width:120px!important}}");
   mustContain("boot.mjs", src, "hideSeikkaEditorChrome(documentRef)", 3);
 });
 

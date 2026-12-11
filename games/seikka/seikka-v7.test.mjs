@@ -270,7 +270,7 @@ test("Eteen flight button is labelled apart from camera movement buttons (v7)", 
 test("portrait map default fits above the camera box and clamps on drag/resize (v7)", () => {
   const src = read("./dragon-map01.mjs");
   assert.match(src, /seikkaMapDefaultLayout/, "small translucent map default (v10)");
-  assert.match(src, /44vw/, "map never covers half the portrait width");
+  assert.match(src, /36vw/, "map never covers half the portrait width (v11 cap)");
   assert.match(src, /SEIKKA-MAP-FIT07/);
   assert.match(src, /function clampPanelIntoHost\(\)/);
   assert.match(src, /view\.addEventListener\?\.\("resize", onMapResize\)/);

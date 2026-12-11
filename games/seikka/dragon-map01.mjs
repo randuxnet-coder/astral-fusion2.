@@ -29,18 +29,42 @@ export const SEIKKA_MAP_ARRIVAL_RADIUS = 1.2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
- * SEIKKA-FULLSCREEN10: default map footprint. The map is a small
- * translucent overlay in the top-left corner, never half the screen:
- * on Mika's phone the old 196px / 52vw panel covered ~44% of the
- * portrait width. Short landscape starts minimized so the panel can
- * never reach the stick; saved prefs still win over these defaults.
+ * SEIKKA-FULLSCREEN10/11: default map footprint. The map is a small
+ * translucent overlay below the HUD, never half the screen. v10's
+ * 150px panel was still ~34% of Mika's 443 CSS-px portrait width and
+ * ~30% of its height, covering the HUD's third row and the camera
+ * box pill in production. v11: 132px portrait / 150px larger, top 64
+ * (below the two-row HUD), and max-width caps any saved/oversized
+ * panel at 36vw. Short landscape starts minimized so the panel can
+ * never reach the stick; saved position prefs are clamped by
+ * seikkaMapClampPosition so they cannot cover the HUD either.
  */
 export function seikkaMapDefaultLayout(viewport = {}) {
   const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
   const height = Number.isFinite(viewport.height) ? viewport.height : 768;
-  if (width > height && height < 500) return { width: 132, top: 68, minimized: true };
-  if (width <= 480) return { width: 150, top: 68, minimized: false };
-  return { width: 168, top: 68, minimized: false };
+  if (width > height && height < 500) return { width: 120, top: 64, minimized: true };
+  if (width <= 480) return { width: 132, top: 64, minimized: false };
+  return { width: 150, top: 64, minimized: false };
+}
+
+/**
+ * SEIKKA-FULLSCREEN11: clamp a (possibly saved) map position inside
+ * the host and out of the top-left HUD reserve (HUD is two rows,
+ * ~54px tall, up to ~250px wide). A saved position from an older,
+ * larger layout must not park the panel over the HUD readings or the
+ * camera-box pill; the box also renders above the map (z 138 > 130).
+ */
+export function seikkaMapClampPosition(position = {}, viewport = {}, size = {}) {
+  const hostWidth = Number.isFinite(viewport.width) ? viewport.width : 1024;
+  const hostHeight = Number.isFinite(viewport.height) ? viewport.height : 768;
+  const panelWidth = Number.isFinite(size.width) ? size.width : 132;
+  const panelHeight = Number.isFinite(size.height) ? size.height : 220;
+  const left = clamp(Number.isFinite(position.left) ? position.left : 8, 4,
+    Math.max(4, hostWidth - panelWidth - 4));
+  let top = clamp(Number.isFinite(position.top) ? position.top : 64, 4,
+    Math.max(4, hostHeight - panelHeight - 4));
+  if (left < 260 && top < 64) top = Math.min(64, Math.max(4, hostHeight - panelHeight - 4));
+  return { left: Math.round(left), top: Math.round(top) };
 }
 
 export function worldToMap(x, z, width, height, bounds = SEIKKA_MAP_BOUNDS) {
@@ -232,8 +256,10 @@ export function createSeikkaDragonMap({
   panel.setAttribute("aria-label", "Seikka-kartta");
   // Small + translucent by default (rgba only, no backdrop blur — v8
   // lesson); the flight area shows through and around it.
-  panel.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:135;width:" +
-    mapLayout.width + "px;max-width:min(" + mapLayout.width + "px,44vw);background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
+  // z-index 130: below the camera box (138) so its pill stays
+  // clickable, below the flight controls (140), above the HUD (120).
+  panel.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:130;width:" +
+    mapLayout.width + "px;max-width:min(" + mapLayout.width + "px,36vw);background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
   if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
   if (Number.isFinite(prefs.top)) panel.style.top = prefs.top + "px";
 
@@ -270,7 +296,7 @@ export function createSeikkaDragonMap({
   reopen.type = "button";
   reopen.textContent = "🗺 Kartta";
   reopen.setAttribute("aria-label", "Avaa Seikka-kartta");
-  reopen.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:135;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:rgba(12,28,44,.84);color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
+  reopen.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:130;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:rgba(12,28,44,.84);color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
   reopen.style.display = "none";
 
   let open = prefs.open !== false && initiallyOpen !== false;
@@ -382,23 +408,23 @@ export function createSeikkaDragonMap({
   closeButton.addEventListener("click", () => setOpen(false));
   reopen.addEventListener("click", () => setOpen(true));
 
-  // SEIKKA-MAP-FIT07/FULLSCREEN10: the small portrait default (left 8,
-  // top 68, width 150px/44vw) ends above the camera control box, so the map
-  // canvas bottom and the follow centre stay visible. Dragging and
-  // window resizes clamp the panel inside the host instead of letting
-  // it slide under the bottom menu / thumb controls.
+  // SEIKKA-MAP-FIT07/FULLSCREEN11: the small portrait default (left 8,
+  // top 64 below the HUD, width 132px/36vw) ends above the camera
+  // control box. Dragging, resizes and the initial saved position all
+  // clamp through seikkaMapClampPosition: inside the host and out of
+  // the HUD reserve, never over the readings or the box pill.
   function clampPanelIntoHost() {
     const hostRect = host.getBoundingClientRect?.();
-    const hostWidth = hostRect?.width || view.innerWidth || 1024;
-    const hostHeight = hostRect?.height || view.innerHeight || 768;
     const rect = panel.getBoundingClientRect?.();
-    const panelWidth = rect?.width || panel.offsetWidth || mapLayout.width;
-    const panelHeight = rect?.height || panel.offsetHeight || 286;
-    const left = clamp(parseInt(panel.style.left, 10) || 8, 4, Math.max(4, hostWidth - panelWidth - 4));
-    const top = clamp(parseInt(panel.style.top, 10) || mapLayout.top, 4, Math.max(4, hostHeight - panelHeight - 4));
-    panel.style.left = Math.round(left) + "px";
-    panel.style.top = Math.round(top) + "px";
-    return { left: Math.round(left), top: Math.round(top) };
+    const pos = seikkaMapClampPosition(
+      { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
+      { width: hostRect?.width || view.innerWidth || 1024,
+        height: hostRect?.height || view.innerHeight || 768 },
+      { width: rect?.width || panel.offsetWidth || mapLayout.width,
+        height: rect?.height || panel.offsetHeight || 220 });
+    panel.style.left = pos.left + "px";
+    panel.style.top = pos.top + "px";
+    return pos;
   }
   const onMapResize = () => {
     const pos = clampPanelIntoHost();
@@ -579,6 +605,9 @@ export function createSeikkaDragonMap({
 
   const timer = setInterval(update, 100);
   host.append(panel, reopen);
+  // SEIKKA-FULLSCREEN11: a saved position from an older layout is
+  // clamped on install too, not only on drag/resize.
+  if (open) clampPanelIntoHost();
   applyVisibility();
   updateToolStates();
   update();

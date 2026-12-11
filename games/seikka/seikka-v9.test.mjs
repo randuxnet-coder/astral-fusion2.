@@ -440,7 +440,7 @@ test("boot guards the camera box and flight controls render above it (v9)", () =
   assert.match(runtime, /#seikka-flight-actions #seikka-flight-forward\{width:98px;height:64px/);
   assert.ok(runtime.includes("#seikka-flight-actions button{width:58px;height:58px}"),
     "narrow screens keep 58px permanent buttons");
-  assert.match(boot, /z-index:132/, "camera box stays below flight controls");
+  assert.match(boot, /z-index:138/, "camera box below flight controls, above map (v11)");
   const map = read("./dragon-map01.mjs");
-  assert.match(map, /z-index:135/, "map stays above the camera box for long-press");
+  assert.match(map, /z-index:130/, "map below the camera box so its pill stays clickable (v11)");
 });

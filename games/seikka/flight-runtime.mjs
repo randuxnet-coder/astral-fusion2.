@@ -232,9 +232,12 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  // blurred surfaces over the repainting WebGL canvas froze the game on
  // a phone in v7. The translucent rgba backgrounds stay.
  style.textContent=`
- #seikka-flight-hud{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:120;max-width:min(58vw,300px);padding:5px 10px;border:1px solid #ffffff50;border-radius:999px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:11.5px/1.3 system-ui;pointer-events:none}
- #seikka-flight-hud strong{display:block;font-size:11.5px}
- #seikka-flight-hud span{opacity:.9}
+ /* SEIKKA-FULLSCREEN11: HUD is exactly two rows (heading + readings)
+    and narrow enough to end above the small map (top 64); v10's wide
+    three-row pill slid under the map panel in production. */
+ #seikka-flight-hud{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:120;max-width:min(56vw,240px);padding:4px 9px;border:1px solid #ffffff50;border-radius:14px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:11px/1.25 system-ui;pointer-events:none}
+ #seikka-flight-hud strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #seikka-flight-hud span{display:block;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #seikka-flight-stop{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:140;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;font:18px system-ui;touch-action:manipulation}
  #seikka-flight-stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:140;width:104px;height:104px;border:1px solid #ffffff66;border-radius:50%;background:#10232d48;display:grid;place-items:center;touch-action:none;opacity:.82}
  #seikka-flight-stick:before{content:"";position:absolute;inset:23%;border:1px solid #ffffff44;border-radius:50%}

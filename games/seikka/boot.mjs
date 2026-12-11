@@ -143,7 +143,9 @@ export function clampSeikkaCameraBoxPosition(position = {}, viewport = {}, size 
     // SEIKKA-CONTROL09: an open box (default, dragged or restored from
     // saved prefs) is kept out of the permanent thumb-control reserve:
     // joystick bottom-left, Nouse/Lennä eteen/Laskeudu bottom-right.
-    // Flight controls also render above the box (z-index 140 > 132).
+    // Flight controls also render above the box (z-index 140 > 138);
+    // the box renders above the map (138 > 130) so its pill stays
+    // clickable even where a saved map position overlaps it (v11).
     if (width <= 900 && height > width) {
       const reserve = width <= 480 ? 334 : 290;
       top = Math.min(top, Math.max(4, height - boxHeight - reserve));
@@ -207,7 +209,7 @@ function installSeikkaCameraControlBoxNow({
   // SEIKKA-PERF08: translucency comes from the rgba background alone.
   // A backdrop blur over the continuously repainting WebGL canvas is
   // prohibitively expensive on phone GPUs (v7 froze the game page).
-  box.style.cssText = "position:absolute;z-index:132;box-sizing:border-box;border:1px solid #d5bd85aa;border-radius:12px;background:rgba(8,25,42,.68);color:#f5e8c9;font:12px system-ui;box-shadow:0 6px 22px #0007;touch-action:none;overflow:hidden;";
+  box.style.cssText = "position:absolute;z-index:138;box-sizing:border-box;border:1px solid #d5bd85aa;border-radius:12px;background:rgba(8,25,42,.68);color:#f5e8c9;font:12px system-ui;box-shadow:0 6px 22px #0007;touch-action:none;overflow:hidden;";
   box.style.background = "rgba(8,25,42,.68)";
   box.style.width = defaults.width + "px";
   box.style.maxWidth = "calc(100% - 16px)";
@@ -478,17 +480,37 @@ export const SEIKKA_EDITOR_CHROME_IDS = Object.freeze([
   "menu-core02-left", "menu-core02-title", "menu-core02-right",
   "menu-core02-structure", "menu-core02-views",
   "astral-board-observatory-signature", "astral-preset-launcher",
-  "cz-dock"
+  "cz-dock",
+  // SEIKKA-FULLSCREEN11: the white "Seikkailu01 · 0–120 s" animator
+  // button (inline script in the board page, bottom-left) covered part
+  // of the joystick in production. It is editor/adventure chrome, not
+  // a flight control, so it leaves the game view entirely.
+  "seikkailu01-opening"
 ]);
+
+function hideChromeElement(el) {
+  // SEIKKA-FULLSCREEN11: the menu skin re-shows the Observatorio
+  // signature with an author-level `display:flex!important` rule whose
+  // specificity beats both the v10 shell CSS and a plain inline
+  // `display:none`. An inline !important declaration wins over author
+  // !important, so hide that way (plain assignment as fallback).
+  try {
+    if (typeof el.style?.setProperty === "function") {
+      el.style.setProperty("display", "none", "important");
+    } else if (el.style) {
+      el.style.display = "none";
+    }
+  } catch { if (el.style) el.style.display = "none"; }
+  if (el.dataset) el.dataset.seikkaEditorChrome = "hidden";
+}
 
 export function hideSeikkaEditorChrome(documentRef) {
   let hidden = 0;
   try {
     for (const id of SEIKKA_EDITOR_CHROME_IDS) {
       const el = documentRef.getElementById?.(id);
-      if (el && el.style?.display !== "none") {
-        el.style.display = "none";
-        if (el.dataset) el.dataset.seikkaEditorChrome = "hidden";
+      if (el && el.dataset?.seikkaEditorChrome !== "hidden") {
+        hideChromeElement(el);
         hidden++;
       }
     }
@@ -499,9 +521,8 @@ export function hideSeikkaEditorChrome(documentRef) {
     for (const el of candidates) {
       const label = String(el.textContent || "").trim();
       if ((label === "Observatorio" || label === "Observatory") &&
-          el.style?.display !== "none" && !el.id?.startsWith?.("seikka-")) {
-        el.style.display = "none";
-        if (el.dataset) el.dataset.seikkaEditorChrome = "hidden";
+          el.dataset?.seikkaEditorChrome !== "hidden" && !el.id?.startsWith?.("seikka-")) {
+        hideChromeElement(el);
         hidden++;
       }
     }
@@ -527,8 +548,13 @@ function installEditorChromeHiding(windowRef, documentRef) {
         queued = false;
         scans++;
         hideSeikkaEditorChrome(documentRef);
-        const bar = documentRef.getElementById?.("menu-core01-bar");
-        if ((bar && bar.style?.display === "none") || scans >= 60) {
+        // SEIKKA-FULLSCREEN11: the menu skin applies its class and the
+        // Seikkailu01 button appears asynchronously; keep re-hiding
+        // until the bar, the signature and the opening button have all
+        // been seen hidden (bounded, coalesced per microtask).
+        const seen = id => documentRef.getElementById?.(id)?.dataset?.seikkaEditorChrome === "hidden";
+        if ((seen("menu-core01-bar") && seen("astral-board-observatory-signature") &&
+             seen("seikkailu01-opening")) || scans >= 120) {
           try { observer.disconnect(); } catch { /* already gone */ }
         }
       };
@@ -640,13 +666,21 @@ function installPreviewShell(documentRef) {
   style.textContent = `
     html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;max-width:none!important;overflow:hidden!important;background:#081426!important}
     body{display:block!important;justify-content:initial!important}
-    /* SEIKKA-FULLSCREEN10: the flight area fills the whole viewport in
-       both orientations, with or without browser fullscreen. */
-    #stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;background:#081426!important}
-    :fullscreen #stage,:-webkit-full-screen #stage{width:100vw!important;height:100vh!important;height:100dvh!important}
-    #stage>*:not(#board-wrap){display:none!important}
-    #board-wrap{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0!important;z-index:1!important;background:#081426!important}
-    #astral-3d-canvas{width:100%!important;height:100%!important;display:block!important}
+    /* SEIKKA-FULLSCREEN11: the flight area fills the whole viewport in
+       both orientations, with or without browser fullscreen. The
+       selectors carry html/body + the menu-skin class because the
+       menu skin insets the canvas with
+       #stage.menu-core02-skin #board-wrap{left:var(--mc02-x)!important;
+       top:var(--mc02-y)!important;width:var(--mc02-w)!important;
+       height:var(--mc02-h)!important} — specificity (2,1,0), which
+       beat v10's plain #board-wrap (1,0,0) despite !important on
+       both sides, leaving ~115px/90px dark bars and side margins on
+       Mika's phone. (2,1,2) wins regardless of stylesheet order. */
+    html body #stage,html body #stage.menu-core02-skin{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;background:#081426!important}
+    :fullscreen html body #stage,:-webkit-full-screen html body #stage{width:100vw!important;height:100vh!important;height:100dvh!important}
+    html body #stage>*:not(#board-wrap){display:none!important}
+    html body #stage #board-wrap,html body #stage.menu-core02-skin #board-wrap{position:absolute!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:1!important;background:#081426!important}
+    html body #stage #board-wrap #astral-3d-canvas{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;display:block!important}
     #board-wrap>svg,#board-wrap>#aim,#board-wrap>#selection{display:none!important}
     #back,#rabbit,#nose,#hint,#latest-note,#zoom-out,#zoom-in,#drawing-mode,#crop,#gyro-practice,#more,#status,#sheet,#board-3d-choice,#board-3d-toolbar,#board-3d-layers,#board-3d-state{display:none!important}
     /* SEIKKA-FULLSCREEN10: editor chrome leaves the game entirely — the
@@ -655,11 +689,23 @@ function installPreviewShell(documentRef) {
        the Observatorio signature/link squeezed the flight area. They
        are hidden only by this game shell; the editor itself is
        untouched and returns when the Seikka route is left. */
-    #menu-core01-bar,#menu-core01-panel,#menu-core01-status,#menu-core02-quick,#menu-core02-quick-toggle,#menu-core02-header,#menu-core02-frame,#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views,#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock{display:none!important}
+    #menu-core01-bar,#menu-core01-panel,#menu-core01-status,#menu-core02-quick,#menu-core02-quick-toggle,#menu-core02-header,#menu-core02-frame,#menu-core02-left,#menu-core02-title,#menu-core02-right,#menu-core02-structure,#menu-core02-views,#astral-board-observatory-signature,#astral-preset-launcher,#cz-dock,#seikkailu01-opening{display:none!important}
+    /* SEIKKA-FULLSCREEN11: the menu skin re-shows the signature with
+       html.menu-core02-unified-entry body #stage.menu-core02-skin
+       #astral-board-observatory-signature{display:flex!important;...}
+       (specificity 2,2,2) — it appeared twice in production (top,
+       under the SEIKKA pill, plus the intentional watermark pill at
+       the bottom). This rule out-specifies it (2,2,4); the inline
+       !important hide in hideSeikkaEditorChrome is the second layer.
+       The white Seikkailu01 animator button covered the joystick. */
+    html.menu-core02-unified-entry body main#stage.menu-core02-skin a#astral-board-observatory-signature,html body #stage a#astral-board-observatory-signature,html body button#seikkailu01-opening{display:none!important;visibility:hidden!important;pointer-events:none!important}
     /* SEIKKA-FLIGHT03: the title shared the top-left corner with the flight
        HUD and the Observatorio signature; it now sits top-right below the
        stop button, above every chrome layer, and never wraps. */
-    #seikka-preview-title{position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;padding:7px 11px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cdd;color:#f5e8c9;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;white-space:nowrap}
+    /* SEIKKA-FULLSCREEN11: the SEIKKA title pill leaves the flight
+       area clear in game mode; it only reappears (inline display) if
+       the game fails to start, as the error banner. */
+    #seikka-preview-title{display:none;position:fixed;right:max(12px,env(safe-area-inset-right));left:auto;top:52px;z-index:1500;padding:7px 11px;border:1px solid #d5bd85;border-radius:9px;background:#0c1c2cdd;color:#f5e8c9;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;white-space:nowrap}
     [data-astral-seikka-watermark]{color:#4b2b19!important;text-shadow:0 0 2px #ffedc0,0 0 5px #ffedc0!important}
     /* SEIKKA-MOBILE01: camera bar re-based above the flight controls; watermark out of the control corner */
     [data-astral-seikka-watermark]{top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:122!important;font-size:12px!important;min-height:28px!important}
@@ -672,7 +718,7 @@ function installPreviewShell(documentRef) {
     #seikka-camera-control-box #astral-camera-nav-bar span{flex:1 1 54px!important;max-width:none!important;text-align:center}
     /* SEIKKA-FULLSCREEN10: the map is a small translucent overlay, not
        half the screen (see dragon-map01 default size). */
-    @media(max-height:500px){.seikka-dragon-map{width:132px!important}}
+    @media(max-height:500px){.seikka-dragon-map{width:120px!important}}
     @media(max-height:500px){#astral-rabbit-eye-finder-d14f>div{max-height:150px!important}}
   `;
   documentRef.head.append(style);
@@ -702,6 +748,7 @@ if (isSeikkaStandaloneRequested()) {
   const result = launchSeikkaPreview();
   const title = globalThis.document.getElementById("seikka-preview-title");
   if (title && !result.ok) {
+    title.style.display = "block";
     title.textContent = "SEIKKA · " + (result.reason || "KÄYNNISTYSVIRHE");
     title.setAttribute("role", "status");
   }

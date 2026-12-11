@@ -291,11 +291,11 @@ test("camera box starts minimized everywhere, saved open prefs still win (v10)",
 
 test("map default is a small translucent overlay, not half the screen (v10)", () => {
   assert.deepEqual(seikkaMapDefaultLayout({ width: 443, height: 960 }),
-    { width: 150, top: 68, minimized: false }, "portrait phone: 150px map");
+    { width: 132, top: 64, minimized: false }, "portrait phone: 132px map below HUD (v11)");
   assert.deepEqual(seikkaMapDefaultLayout({ width: 886, height: 1920 }),
-    { width: 168, top: 68, minimized: false });
+    { width: 150, top: 64, minimized: false });
   assert.deepEqual(seikkaMapDefaultLayout({ width: 960, height: 443 }),
-    { width: 132, top: 68, minimized: true }, "short landscape starts minimized");
+    { width: 120, top: 64, minimized: true }, "short landscape starts minimized");
   assert.ok(seikkaMapDefaultLayout({ width: 443, height: 960 }).width / 443 < 0.4,
     "map covers under 40% of the portrait width");
 
@@ -336,8 +336,8 @@ test("map default is a small translucent overlay, not half the screen (v10)", ()
     getWaypoint: () => null
   });
   assert.ok(map);
-  assert.match(map.element.style.cssText, /width:150px/);
-  assert.match(map.element.style.cssText, /max-width:min\(150px,44vw\)/);
+  assert.match(map.element.style.cssText, /width:132px/);
+  assert.match(map.element.style.cssText, /max-width:min\(132px,36vw\)/);
   assert.match(map.element.style.cssText, /background:rgba\(12,28,44,\.84\)/,
     "map is translucent, flight area shows through");
   assert.equal(map.element.style.cssText.includes("backdrop"), false, "no backdrop blur");
@@ -347,9 +347,9 @@ test("map default is a small translucent overlay, not half the screen (v10)", ()
 
 test("full-screen shell, compact HUD and one-line forward label (v10)", () => {
   const boot = read("./boot.mjs");
-  assert.match(boot, /#stage\{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important/,
+  assert.match(boot, /html body #stage,html body #stage\.menu-core02-skin\{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important/,
     "flight area fills the viewport");
-  assert.match(boot, /:fullscreen #stage/, "fullscreen keeps the stage full-size");
+  assert.match(boot, /:fullscreen html body #stage/, "fullscreen keeps the stage full-size (v11)");
   assert.match(boot, /#menu-core01-bar,#menu-core01-panel/, "editor bar/panel hidden in game mode");
   assert.match(boot, /installSeikkaFullscreenButton/, "fullscreen button installed by the shell");
   assert.equal(boot.includes("backdrop-filter"), false, "no backdrop blur returns");
@@ -357,7 +357,7 @@ test("full-screen shell, compact HUD and one-line forward label (v10)", () => {
     "hidden menu bar needs no label-restore observer");
 
   const runtime = read("./flight-runtime.mjs");
-  assert.match(runtime, /#seikka-flight-hud\{[^}]*max-width:min\(58vw,300px\)/, "compact HUD");
+  assert.match(runtime, /#seikka-flight-hud\{[^}]*max-width:min\(56vw,240px\)/, "compact HUD (v11)");
   assert.match(runtime, /#seikka-flight-stick\{[^}]*bottom:max\(16px,env\(safe-area-inset-bottom\)\)/,
     "stick at the bottom edge, safe-area aware");
   assert.match(runtime, /#seikka-flight-actions\{[^}]*bottom:max\(16px,env\(safe-area-inset-bottom\)\)/,
