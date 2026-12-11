@@ -1179,9 +1179,11 @@ function d14ExtractEyes(parts,prior=null){
  const ext=headParts.flatMap(p=>p.points||[]).filter(d14Is3);
  const radius=Math.max(.018,Math.min(.09,Math.max(...ext.map(p=>Math.hypot(p[0]-head[0],p[2]-head[2])),.035)*.65));
  const eye=head.map((v,i)=>v+forward[i]*radius);
- return{head,eye,forward,precision:face?'directional':'estimated'};
+ const headRadius=Math.max(.05,...ext.map(p=>Math.hypot(p[0]-head[0],p[1]-head[1],p[2]-head[2])));
+ return{head,eye,forward,precision:face?'directional':'estimated',headRadius};
 }
 let d14CameraMode='legacy',d14Target='',d14UserYaw=0,d14UserPitch=0,d14Auto=null,d14PriorHead=null;
+let d14SavedFreeCamera=null;
 let d14Last={mode:'legacy',target:null,eye:null,time:null};
 const d14CameraSelect=document.createElement('select');
 d14CameraSelect.id='astral-eye-actor-d14a';
@@ -1239,11 +1241,13 @@ function d14CameraSetMode(mode){
  // D17O: native spectator mode takes precedence; never silently recapture the camera.
  if(window.AstralUfoD17A?.cameraFollowStatus?.().following)window.AstralUfoD17A.setCameraFollow(false);
  if(mode!=='free')window.AstralSpectator4FreeD15D?.release?.();
+ if(mode!=='free'&&d14CameraMode==='free'&&!d14SavedFreeCamera)d14SavedFreeCamera={focus:cameraFocus.slice(),distance:cameraDistance,yaw,pitch,zoom,travel:cameraTravelActive,navigation:cameraNavEnabled,eye:cameraEyePosition?cameraEyePosition.slice():null,drawMode};
  d14CameraMode=mode;d14PriorHead=null;d14Auto=null;d14UserYaw=0;d14UserPitch=0;
  if(d14CameraMode!=='free'&&!d14Target)d14UpdateChoices();
  if(d14CameraMode!=='free'&&!d14Target){cameraHint.textContent=en?'Add a character':'Lisää ensin hahmo';return false;}
  d10ReleaseCamera();
  cameraEnable(true); // Reuses native gestures, physical 3D camera and existing drawer.
+ if(mode==='free'&&d14SavedFreeCamera){const p=d14SavedFreeCamera;d14SavedFreeCamera=null;cameraFocus=p.focus.slice();cameraDistance=p.distance;yaw=p.yaw;pitch=p.pitch;zoom=p.zoom;cameraTravelActive=p.travel;cameraNavEnabled=p.navigation;cameraEyePosition=p.eye?p.eye.slice():null;drawMode=p.drawMode;cameraBar.hidden=!cameraNavEnabled;cameraBar.style.display=cameraNavEnabled?'flex':'none';cameraBtn.setAttribute('aria-pressed',String(cameraNavEnabled));schedule();}
  for(const [k,b] of Object.entries(d14ModeButtons))b.setAttribute('aria-pressed',String(k===mode));
  d14Last={mode,target:d14Target,eye:null,time:null};
  return true;
@@ -1318,7 +1322,14 @@ function d14CameraOnFrame(entries,getParts,time){
   d14UserYaw=Math.max(-Math.PI,Math.min(Math.PI,d14UserYaw+d14AngleDelta(yaw,old.yaw)));
   d14UserPitch=Math.max(-.8,Math.min(.8,d14UserPitch+pitch-old.pitch));
  }
- const from=current.eye,to=current.eye.map((v,i)=>v+current.forward[i]*2);
+ let from=current.eye;
+ if(d14CameraMode==='eyes'){
+  const clearance=(current.headRadius||0)+.06;
+  const dx=from[0]-current.head[0],dy=from[1]-current.head[1],dz=from[2]-current.head[2];
+  const horiz=Math.hypot(dx,dz),need=Math.sqrt(Math.max(0,clearance*clearance-dy*dy));
+  if(horiz<need)from=from.map((v,i)=>v+current.forward[i]*(need-horiz));
+ }
+ const to=from.map((v,i)=>v+current.forward[i]*2);
  const aligned=cameraLib()?.lookAt?.(from,to);
  if(!aligned)return false;
  yaw=aligned.yaw+d14UserYaw;
@@ -2532,7 +2543,9 @@ function resetView(){cameraResetState();yaw=-.12;pitch=-.16;zoom=1;d15fFrameOpen
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.65,Math.min(2.4,zoom*(e.deltaY>0?.92:1.08)));schedule()},{passive:false});
  canvas.addEventListener('contextmenu',e=>{if(window.AstralArchitectD14N?.enabled?.()){e.preventDefault();}});
  canvas.addEventListener('keydown',e=>{
-     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key))return;e.preventDefault();
+     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key))return;
+     if(window.AstralSeikkaFlightRuntime&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+     e.preventDefault();
    if(cameraNavEnabled){if(e.key==='ArrowUp')cameraMove(.12);else if(e.key==='ArrowDown')cameraMove(-.12);else if(e.key==='ArrowLeft'){yaw-=.1;cameraSyncFocus();}else if(e.key==='ArrowRight'){yaw+=.1;cameraSyncFocus();}else if(e.key==='+')cameraMove(.12);else if(e.key==='-')cameraMove(-.12);schedule();return;}
   if(e.key==='ArrowLeft')yaw-=.12;if(e.key==='ArrowRight')yaw+=.12;
   if(e.key==='ArrowUp')pitch-=.1;if(e.key==='ArrowDown')pitch+=.1;
@@ -5938,7 +5951,8 @@ b12Refresh();
 new MutationObserver(syncUI).observe(btn,{attributes:true,attributeFilter:['aria-pressed']});
  stage.addEventListener('click',()=>{syncUI();updateObjects();});
  window.addEventListener('keydown',e=>{if(e.key==='Escape'){toolsPanel.hidden=true;syncUI();}if((e.ctrlKey||e.metaKey)&&e.key==='z'&&active&&!['INPUT','TEXTAREA'].includes(e.target.tagName)){e.preventDefault();e.shiftKey?redoEdit():undoEdit();}});
- new ResizeObserver(()=>{stage.style.setProperty('--dock-height',dock.getBoundingClientRect().height+'px');schedule();}).observe(dock);
+ let lastDockHeight=-1;
+ new ResizeObserver(()=>{const h=dock.getBoundingClientRect().height;if(h!==lastDockHeight){lastDockHeight=h;stage.style.setProperty('--dock-height',h+'px');schedule();}}).observe(dock);
 
 /* E2: Non-destructive 2D->3D surface fitting on the selected private object.
    Local edits only; never touches 2D publication or fusion calculation. */
