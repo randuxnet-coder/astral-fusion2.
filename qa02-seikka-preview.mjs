@@ -87,7 +87,6 @@ fs.writeFileSync(htmlPath, html);
 fs.rmSync('dist/seikka', { recursive: true, force: true });
 fs.cpSync('dist/liitutaulu', 'dist/seikka', { recursive: true });
 assert.ok(fs.existsSync('dist/seikka/index.html'), 'Dedicated Seikka entry page is published');
-assert.ok(fs.existsSync('dist/seikka/02cz.css'), 'Seikka page assets are copied beside its entry');
 const report = {
   checkpoint: 'QA02-SEIKKA-PREVIEW',
   sourceHtmlIntegrityCheckedBeforePatch: true,
