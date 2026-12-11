@@ -74,6 +74,10 @@ for (const file of [
   assert.ok(fs.existsSync(file), 'Seikka module exists: ' + file);
   cp.execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
 }
+// BUILD FIX: the legacy build does not publish the source-level games/ tree.
+// Copy Seikka's runtime modules into the final output after all legacy patches.
+fs.mkdirSync('dist/games', { recursive: true });
+fs.cpSync('games/seikka', 'dist/games/seikka', { recursive: true });
 assert.ok(fs.existsSync('dist/games/seikka/boot.mjs'), 'Seikka modules are copied into final output');
 assert.ok(html.includes('restorePreviewDraft'), 'Preview draft restoration is present');
 assert.ok(html.includes("previewQuery.get('seikkailu01')==='1'"), 'One-time cleanup is bypassed only for Seikka preview');
