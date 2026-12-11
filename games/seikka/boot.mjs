@@ -83,10 +83,16 @@ function installPreviewShell(documentRef) {
   documentRef.body.append(title);
 }
 
+// Backward-compatible export: the existing Seikka test suite and legacy
+// deep links still use this query-string predicate.
+export function isSeikkaPreviewRequested(search = globalThis.location?.search || "") {
+  const params = new URLSearchParams(search);
+  return params.get("seikka") === "1" || params.get("seikkailu01") === "1";
+}
+
 export function isSeikkaStandaloneRequested(locationRef = globalThis.location) {
-  const params = new URLSearchParams(locationRef?.search || "");
   return locationRef?.pathname === "/seikka" || locationRef?.pathname === "/seikka/" ||
-    params.get("seikka") === "1" || params.get("seikkailu01") === "1";
+    isSeikkaPreviewRequested(locationRef?.search || "");
 }
 
 if (isSeikkaStandaloneRequested()) {
