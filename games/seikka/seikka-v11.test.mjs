@@ -172,7 +172,7 @@ test("z-order: flight controls > camera box > map > HUD (v11)", () => {
 
 test("HUD is two rows and narrow (v11)", () => {
   const runtime = read("./flight-runtime.mjs");
-  assert.match(runtime, /#seikka-flight-hud\{[^}]*max-width:min\(56vw,240px\)/,
+  assert.match(runtime, /#seikka-flight-hud\{[^}]*max-width:min\(78vw,380px\)/,
     "HUD narrower than v10's 58vw/300px");
   assert.match(runtime, /#seikka-flight-hud strong\{display:block;[^}]*white-space:nowrap/,
     "heading is its own single row");

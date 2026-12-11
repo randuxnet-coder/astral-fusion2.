@@ -357,7 +357,7 @@ test("full-screen shell, compact HUD and one-line forward label (v10)", () => {
     "hidden menu bar needs no label-restore observer");
 
   const runtime = read("./flight-runtime.mjs");
-  assert.match(runtime, /#seikka-flight-hud\{[^}]*max-width:min\(56vw,240px\)/, "compact HUD (v11)");
+  assert.match(runtime, /#seikka-flight-hud\{[^}]*max-width:min\(78vw,380px\)/, "readings HUD (P0: no truncation)");
   assert.match(runtime, /#seikka-flight-stick\{[^}]*bottom:max\(16px,env\(safe-area-inset-bottom\)\)/,
     "stick at the bottom edge, safe-area aware");
   assert.match(runtime, /#seikka-flight-actions\{[^}]*bottom:max\(16px,env\(safe-area-inset-bottom\)\)/,

@@ -198,27 +198,126 @@ function installSeikkaHeadAlpha(windowRef, actorId) {
   };
 }
 
+const boundedDiagnostic=(code,error)=>({
+ code,
+ message:String(error?.message||error||code).slice(0,160)
+});
+
+/**
+ * SEIKKA-P0 (issue #69): installation is atomic from the caller's point
+ * of view. Everything that can be checked is checked BEFORE any shared
+ * state is touched (the old code enabled the camera, framed it, set
+ * follow mode and wrapped AstralSkin before discovering the canvas was
+ * missing, leaving those side effects behind on failure). Any failure
+ * or throw after that rolls back the camera, view mode, head-alpha
+ * wrapper, DOM nodes, listeners and the global handle. The one thing
+ * with no removal API is an inserted dragon's strokes; insertion is
+ * therefore the last preflight-gated mutation and a later failure
+ * still restores the animation bridge to its un-animated state.
+ * A stopped global instance never blocks a restart: it is dropped and
+ * a fresh runtime is installed.
+ */
 export function installSeikkaFlightRuntime({windowRef=globalThis.window,documentRef=globalThis.document,questRuntime=null}={}){
- if(!windowRef||!documentRef)return {ok:false,reason:"browser-unavailable"};
- if(windowRef.AstralSeikkaFlightRuntime)return windowRef.AstralSeikkaFlightRuntime.status();
+ if(!windowRef||!documentRef)return {ok:false,reason:"browser-unavailable",diagnostic:boundedDiagnostic("browser-unavailable")};
+ const existing=windowRef.AstralSeikkaFlightRuntime;
+ if(existing){
+  let existingStatus=null;
+  try{existingStatus=existing.status?.();}catch{existingStatus=null;}
+  if(existingStatus?.ok===true)return existingStatus;
+  try{delete windowRef.AstralSeikkaFlightRuntime;}catch{windowRef.AstralSeikkaFlightRuntime=undefined;}
+ }
  const bridge=windowRef.AstralAnimationBridge,camera=windowRef.AstralCameraControlsD08e;
  if(!bridge?.entities||!bridge?.animate||!bridge?.actorCenter||!camera?.enable||!camera?.frameUfo)
-  return {ok:false,reason:"shared-flight-runtime-unavailable"};
+  return {ok:false,reason:"shared-flight-runtime-unavailable",diagnostic:boundedDiagnostic("shared-flight-runtime-unavailable")};
+ // --- preflight: no shared state is mutated in this block ---
+ let framePoints=null;
+ try{
+  const canvas=documentRef.getElementById?.("astral-3d-canvas"),host=canvas?.parentElement;
+  if(!host||typeof host.append!=="function"||typeof documentRef.createElement!=="function"||
+     typeof documentRef.head?.append!=="function"||typeof documentRef.addEventListener!=="function"||
+     typeof documentRef.removeEventListener!=="function"||typeof windowRef.addEventListener!=="function"||
+     typeof windowRef.removeEventListener!=="function"||typeof windowRef.requestAnimationFrame!=="function")
+   return {ok:false,reason:"flight-canvas-unavailable",diagnostic:boundedDiagnostic("flight-canvas-unavailable")};
+  const ground=windowRef.AstralTerrainD14B?.sample?.(0,4);
+  const spawnPosition=[0,(Number.isFinite(ground)?ground:-.57)+.40,4];
+  framePoints=questRuntime?.framePoints?.()||[spawnPosition];
+  if(!Array.isArray(framePoints)||!framePoints.length||!framePoints.every(finitePoint))
+   return {ok:false,reason:"free-camera-frame-failed",diagnostic:boundedDiagnostic("free-camera-frame-failed")};
+  const entities=bridge.entities();
+  if(!Array.isArray(entities))
+   return {ok:false,reason:"shared-flight-runtime-unavailable",diagnostic:boundedDiagnostic("shared-flight-runtime-unavailable")};
+  if(!entities.some(item=>item?.dragon)&&typeof windowRef.astralInsertDragon!=="function")
+   return {ok:false,reason:"dragon-insertion-failed",diagnostic:boundedDiagnostic("dragon-insertion-failed")};
+ }catch(error){
+  return {ok:false,reason:"flight-runtime-preflight-failed",diagnostic:boundedDiagnostic("flight-runtime-preflight-failed",error)};
+ }
+ let previousSkin,previousNavigation,previousMode;
+ try{previousSkin=windowRef.AstralSkin;}catch{previousSkin=undefined;}
+ try{previousNavigation=camera.status?.()?.navigation;}catch{previousNavigation=undefined;}
+ try{previousMode=windowRef.AstralViewModesD14A?.mode?.();}catch{previousMode=undefined;}
+ const rollback={mutated:false,cameraTouched:false,viewModeTouched:false,restoreHeadAlpha:null,cleanup:null};
+ const rollbackInstall=()=>{
+  try{rollback.cleanup?.(true);}catch{/* rollback continues */}
+  try{
+   const current=windowRef.AstralSeikkaFlightRuntime;
+   if(current&&current!==existing){try{current.stop?.(true);}catch{/* already stopped */}}
+   delete windowRef.AstralSeikkaFlightRuntime;
+  }catch{try{windowRef.AstralSeikkaFlightRuntime=undefined;}catch{/* debug hook only */}}
+  for(const id of ["seikka-flight-control-style","seikka-flight-hud","seikka-flight-stop","seikka-flight-stick","seikka-flight-actions"]){
+   try{documentRef.getElementById?.(id)?.remove?.();}catch{/* node already gone */}
+  }
+  try{rollback.restoreHeadAlpha?.();}catch{/* wrapper is fail-safe */}
+  try{
+   if(windowRef.AstralSkin!==previousSkin){
+    if(previousSkin===undefined)delete windowRef.AstralSkin;
+    else windowRef.AstralSkin=previousSkin;
+   }
+  }catch{/* wrapper is mode-gated and fail-safe */}
+  if(rollback.viewModeTouched&&typeof previousMode==="string"){
+   try{windowRef.AstralViewModesD14A?.setMode?.(previousMode);}catch{/* overview stays */}
+  }
+  if(rollback.cameraTouched){
+   try{camera.reset?.();}catch{/* camera state is best-effort */}
+   try{camera.enable(previousNavigation===true);}catch{/* camera state is best-effort */}
+  }
+  if(rollback.mutated){try{bridge.restore?.();}catch{/* bridge already restored */}}
+ };
+ try{
+  const result=installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,framePoints,rollback});
+  if(!result?.ok){
+   rollbackInstall();
+   const reason=result?.reason||"flight-runtime-install-failed";
+   return {ok:false,reason,diagnostic:result?.diagnostic||boundedDiagnostic(reason)};
+  }
+  return result;
+ }catch(error){
+  rollbackInstall();
+  return {ok:false,reason:"flight-runtime-install-failed",diagnostic:boundedDiagnostic("flight-runtime-install-failed",error)};
+ }
+}
+
+function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,framePoints:framePointsInput,rollback}){
+ const bridge=windowRef.AstralAnimationBridge,camera=windowRef.AstralCameraControlsD08e;
  const ground=windowRef.AstralTerrainD14B?.sample?.(0,4);
  const spawnPosition=[0,(Number.isFinite(ground)?ground:-.57)+.40,4];
  let actor=bridge.entities().find(item=>item.dragon);
  if(!actor){
-  if(typeof windowRef.astralInsertDragon!=="function"||windowRef.astralInsertDragon()!==true)
-   return {ok:false,reason:"dragon-insertion-failed"};
+  if(typeof windowRef.astralInsertDragon!=="function")return {ok:false,reason:"dragon-insertion-failed"};
+  rollback.mutated=true;
+  if(windowRef.astralInsertDragon()!==true)return {ok:false,reason:"dragon-insertion-failed"};
   actor=bridge.entities().find(item=>item.dragon);
  }
  if(!actor)return {ok:false,reason:"dragon-actor-unavailable"};
  const origin=bridge.actorCenter(actor.id);
  if(!finitePoint(origin))return {ok:false,reason:"dragon-origin-unavailable"};
- const framePoints=questRuntime?.framePoints?.()||[spawnPosition];
+ const framePoints=framePointsInput||questRuntime?.framePoints?.()||[spawnPosition];
  const restoreHeadAlpha=installSeikkaHeadAlpha(windowRef,actor.id);
+ rollback.restoreHeadAlpha=restoreHeadAlpha;
+ if(restoreHeadAlpha)rollback.mutated=true;
+ rollback.cameraTouched=true;rollback.mutated=true;
  camera.enable(true);
- if(!camera.frameUfo(framePoints)){restoreHeadAlpha?.();return {ok:false,reason:"free-camera-frame-failed"};}
+ if(!camera.frameUfo(framePoints))return {ok:false,reason:"free-camera-frame-failed"};
+ rollback.viewModeTouched=true;
  try{windowRef.AstralViewModesD14A?.setMode?.("follow");}catch{/* overview framing stays if follow is unavailable */}
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints});
  // Waypoint navigation (2D map long-press): the navigator steers the
@@ -235,7 +334,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  /* SEIKKA-FULLSCREEN11: HUD is exactly two rows (heading + readings)
     and narrow enough to end above the small map (top 64); v10's wide
     three-row pill slid under the map panel in production. */
- #seikka-flight-hud{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:120;max-width:min(56vw,240px);padding:4px 9px;border:1px solid #ffffff50;border-radius:14px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:11px/1.25 system-ui;pointer-events:none}
+ #seikka-flight-hud{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:120;max-width:min(78vw,380px);padding:4px 9px;border:1px solid #ffffff50;border-radius:14px;background:#10232d55;color:#fff;text-shadow:0 1px 3px #000b;font:11px/1.25 system-ui;pointer-events:none}
  #seikka-flight-hud strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #seikka-flight-hud span{display:block;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #seikka-flight-stop{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:140;width:36px;height:36px;border:1px solid #ffffff66;border-radius:50%;background:#10232d55;color:#fff;font:18px system-ui;touch-action:manipulation}
@@ -251,6 +350,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
     the stick and permanent buttons sit at the bottom edge (safe-area
     aware) in every orientation, clear of the small map above them. */
  `;
+ rollback.mutated=true;
  documentRef.head.append(style);
  const hud=documentRef.createElement("div");hud.id="seikka-flight-hud";hud.setAttribute("role","status");hud.setAttribute("aria-live","polite");
  const heading=documentRef.createElement("strong");heading.textContent=tr("🐉 Kristallien etsintä","🐉 Crystal hunt");
@@ -300,6 +400,7 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  stick.addEventListener("pointerup",releaseStick);stick.addEventListener("pointercancel",releaseStick);stick.addEventListener("lostpointercapture",releaseStick);
  const onWindowStickMove=event=>{if(acceptStickMove(event))setStick(event);};
  windowRef.addEventListener("pointermove",onWindowStickMove);
+ rollback.cleanup=()=>{windowRef.removeEventListener("pointermove",onWindowStickMove);};
  const bindLift=(button,value)=>{const down=event=>{event.preventDefault();held.lift=value;try{button.setPointerCapture(event.pointerId)}catch{}};const up=()=>{if(held.lift===value)held.lift=0;};button.addEventListener("pointerdown",down);["pointerup","pointercancel","lostpointercapture"].forEach(name=>button.addEventListener(name,up));};
  bindLift(climb,1);bindLift(descend,-1);
  const pressForward=event=>{event.preventDefault?.();external.forward=1;try{forwardButton.setPointerCapture?.(event.pointerId);}catch{}};
@@ -308,6 +409,10 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  ["pointerup","pointercancel","lostpointercapture"].forEach(name=>forwardButton.addEventListener(name,releaseForward));
  const releaseAllInput=()=>{held.throttle=0;held.turn=0;held.lift=0;external.forward=0;keys.clear();stickActive=false;stickPointer=null;stickLocked=false;knob.style.transform="translate(0,0)";};
  windowRef.addEventListener?.("blur",releaseAllInput);
+ rollback.cleanup=()=>{
+  windowRef.removeEventListener("pointermove",onWindowStickMove);
+  windowRef.removeEventListener?.("blur",releaseAllInput);
+ };
  // SEIKKA-CONTROL09: the shared camera bar keeps its own camera
  // buttons, including "↑ Eteen" as a camera move. The flight-forward
  // control is the permanent button above, so there is exactly one
@@ -362,8 +467,31 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  const keyReleaseTimers=new Map(),KEY_GRACE_MS=350;
  const onKey=event=>{const key=String(event.key||"").toLowerCase();if(["w","a","d","arrowup","arrowdown","arrowleft","arrowright","shift"].includes(key)){const pending=keyReleaseTimers.get(key);if(pending!=null){clearTimeout(pending);keyReleaseTimers.delete(key);}keys.add(key);event.preventDefault();}};
  const offKey=event=>{const key=String(event.key||"").toLowerCase();if(!keys.has(key))return;const old=keyReleaseTimers.get(key);if(old!=null)clearTimeout(old);keyReleaseTimers.set(key,setTimeout(()=>{keys.delete(key);keyReleaseTimers.delete(key);},KEY_GRACE_MS));};
+ rollback.cleanup=()=>{
+  windowRef.removeEventListener("pointermove",onWindowStickMove);
+  windowRef.removeEventListener?.("blur",releaseAllInput);
+  documentRef.removeEventListener("keydown",onKey);
+  documentRef.removeEventListener("keyup",offKey);
+  for(const t of keyReleaseTimers.values())clearTimeout(t);
+  keyReleaseTimers.clear();
+ };
  documentRef.addEventListener("keydown",onKey);documentRef.addEventListener("keyup",offKey);
  let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false,lastState=pilot.status().state;
+ // SEIKKA-P0 (issue #69): loop errors are bounded and visible, never
+ // silently swallowed. The last error is kept for status(), shown in
+ // the HUD while it is fresh, and logged throttled (first occurrence,
+ // a changed error, then every 300th repeat) so a per-frame failure
+ // cannot flood the console or the phone's main thread.
+ const diagnostic={count:0,last:null,lastAt:-Infinity};
+ const recordDiagnostic=(code,error)=>{
+  const entry=boundedDiagnostic(code,error);
+  diagnostic.count++;
+  const changed=!diagnostic.last||diagnostic.last.code!==entry.code||diagnostic.last.message!==entry.message;
+  diagnostic.last=entry;diagnostic.lastAt=elapsed;
+  if(changed||diagnostic.count%300===0){
+   try{(windowRef.console||globalThis.console)?.error?.("[Seikka] "+entry.code+": "+entry.message);}catch{/* diagnostics must not break the loop */}
+  }
+ };
  // SEIKKA-CRYSTAL06: one bad frame must never kill the game loop. The v5
  // freeze was a single throw inside tick that stopped the rAF chain for
  // good: the HUD, the dragon and the map all froze until reload. The tick
@@ -375,36 +503,55 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   try{
    const dt=lastStamp==null?0:Math.min(.05,Math.max(0,(stamp-lastStamp)/1000));lastStamp=stamp;elapsed+=dt;
    let inp={throttle:0,turn:0,lift:0},s=lastState;
-   try{inp=input(airborne,lastState);s=pilot.update(inp,dt,elapsed).state;airborne=s.airborne;lastState=s;}catch{/* keep the last good state; the loop survives */}
+   try{
+    inp=input(airborne,lastState);
+    const updated=pilot.update(inp,dt,elapsed);
+    s=updated.state;airborne=s.airborne;lastState=s;
+    if(updated.rendered?.ok===false)recordDiagnostic("animation-bridge",updated.rendered.reason||"animate-failed");
+   }catch(error){recordDiagnostic("flight-update",error);/* keep the last good state; the loop survives */}
    if(waypointNav.active()&&waypointNav.reached(s))waypointNav.clear();
    const phase=s.phase==="takeoff"?tr("Lentoonlähtö","Takeoff"):s.phase==="climb"?tr("Nousu","Climb"):
     s.phase==="glide"?tr("Liito","Glide"):s.phase==="descent"?tr("Laskeutuminen","Descent"):
     s.phase==="landed"?tr("Maassa","Landed"):tr("Kiihdytys","Acceleration");
    let quest=null;
-   try{quest=questRuntime?.step?.(s.position,{landed:!s.airborne&&(s.phase==="landed"||s.phase==="grounded")})||null;}catch{quest=null;}
-   const cargo=quest?" · 💎 "+quest.collected+"/"+quest.total:"";
-   const questText=quest?(quest.complete?tr("Kristallit toimitettu kotiin! 🏠","Crystals delivered home! 🏠"):
-    tr("Kerää kaikki kristallit","Collect every crystal")+cargo+(quest.remaining.length?tr(" · etsi taivaalta"," · search the sky"):tr(" · palaa kotiin ja laskeudu"," · return home and land"))):"";
+   try{quest=questRuntime?.step?.(s.position,{landed:!s.airborne&&(s.phase==="landed"||s.phase==="grounded")})||null;}
+   catch(error){quest=null;recordDiagnostic("quest-update",error);}
+   // SEIKKA-P0: the readings row carries readings only. The old long
+   // quest sentence overflowed the pill and truncated the crystal
+   // count ("💎 …") even on a 1920px desktop; guidance lives in the
+   // heading, the row ends with phase/completion and any fresh error.
+   const warning=diagnostic.last&&elapsed-diagnostic.lastAt<5?" · ⚠ "+diagnostic.last.code:"";
    status.textContent=tr("Nopeus ","Speed ")+s.speed.toFixed(1)+" · "+tr("Kaasu ","Throttle ")+Math.round(inp.throttle*100)+"% · "+tr("Korkeus ","Altitude ")+
-    Math.max(0,s.position[1]-s.groundY).toFixed(1)+" · 💎 "+(quest?.collected||0)+"/3 · "+(quest?.complete?tr("Kotona!","Home!"):questText||phase);
-  }catch{
+    Math.max(0,s.position[1]-s.groundY).toFixed(1)+" · 💎 "+(quest?.collected||0)+"/3 · "+(quest?.complete?tr("Kotona! 🏠","Home! 🏠"):phase)+warning;
+  }catch(error){
    // Last resort: a single bad frame still schedules the next one.
+   recordDiagnostic("flight-frame",error);
   }finally{
    if(running)raf=windowRef.requestAnimationFrame(tick);
   }
  }
+ let runtime=null;
+ const onPageHide=()=>stop(true);
  function stop(restorePreview=true){
+  // SEIKKA-P0: stop always drops the global handle (even when already
+  // stopped), so a later install creates a fresh working instance
+  // instead of returning this stopped one (issue #69 finding 4).
+  try{
+   if(runtime&&windowRef.AstralSeikkaFlightRuntime===runtime)delete windowRef.AstralSeikkaFlightRuntime;
+  }catch{try{windowRef.AstralSeikkaFlightRuntime=undefined;}catch{/* debug hook only */}}
   if(!running)return;running=false;waypointNav.clear();for(const t of keyReleaseTimers.values())clearTimeout(t);keyReleaseTimers.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
   documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);windowRef.removeEventListener("pointermove",onWindowStickMove);windowRef.removeEventListener?.("blur",releaseAllInput);
+  windowRef.removeEventListener?.("pagehide",onPageHide);
   restoreHeadAlpha?.();
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   hud.remove();stopButton.remove();stick.remove();actions.remove();style.remove();
  }
+ rollback.cleanup=stop;
  stopButton.addEventListener("click",()=>stop(true));
- windowRef.addEventListener?.("pagehide",()=>stop(true),{once:true});
+ windowRef.addEventListener?.("pagehide",onPageHide,{once:true});
  raf=windowRef.requestAnimationFrame(tick);
- const runtime=Object.freeze({ok:true,actorId:actor.id,controls:["analoginen läpinäkyvä ohjaussauva","Nouse","Lennä eteen","Laskeudu"],
-  status:()=>({ok:running,...pilot.status()}),stop,
+ runtime=Object.freeze({ok:true,actorId:actor.id,controls:["analoginen läpinäkyvä ohjaussauva","Nouse","Lennä eteen","Laskeudu"],
+  status:()=>({ok:running,...pilot.status(),diagnostic:{count:diagnostic.count,last:diagnostic.last?{...diagnostic.last}:null}}),stop,
   // 2D map waypoint: set from a long-press on the map. Returns false for
   // an invalid point; the dragon then flies the planned route itself.
   // A null point CANCELS the journey: the map calls this with null for
@@ -414,8 +561,24 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
   setWaypoint(point){
    if(point==null){waypointNav.clear();return true;}
    if(!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+   if(point.y!==undefined&&!Number.isFinite(point.y))return false;
    const st=pilot.status().state;
-   return !!waypointNav.setTarget({x:st.position[0],z:st.position[2]},{x:point.x,z:point.z});
+   // A waypoint on/near a crystal inherits its height even when the
+   // caller only supplied XZ, so every crystal (violet included) is
+   // collectable by autopilot. The map already attaches the height;
+   // this is the runtime-side guarantee for any other caller.
+   let targetY=Number.isFinite(point.y)?point.y:null;
+   if(targetY===null){
+    try{
+     const points=questRuntime?.framePoints?.()||[];
+     const near=points.slice(1)
+       .filter(p=>finitePoint(p))
+       .sort((a,b)=>Math.hypot(a[0]-point.x,a[2]-point.z)-Math.hypot(b[0]-point.x,b[2]-point.z))[0];
+     if(near&&Math.hypot(near[0]-point.x,near[2]-point.z)<=2.5)targetY=near[1];
+    }catch{targetY=null;}
+   }
+   const target=targetY===null?{x:point.x,z:point.z}:{x:point.x,y:targetY,z:point.z};
+   return !!waypointNav.setTarget({x:st.position[0],y:st.position[1],z:st.position[2]},target);
   },
   waypoint:()=>waypointNav.status(),
   clearWaypoint(){waypointNav.clear();return true;},

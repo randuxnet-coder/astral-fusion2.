@@ -45,7 +45,28 @@ export function launchSeikkaPreview({
   const home = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
   const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef, deferGeometry: true });
   if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
-  const flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
+  // SEIKKA-P0 (issue #69): startup success is truthful. A failed flight
+  // runtime used to be ignored and boot still returned {ok:true}, so
+  // the game looked started while the dragon could not move. The
+  // failure reason reaches the error banner via the result below.
+  let flight;
+  try {
+    flight = flightInstaller({ windowRef, documentRef, questRuntime: crystalQuest.quest });
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "flight-runtime-install-failed",
+      diagnostic: { code: "flight-runtime-install-failed", message: String(error?.message || error).slice(0, 160) }
+    };
+  }
+  if (!flight?.ok) {
+    return {
+      ok: false,
+      reason: flight?.reason || "flight-runtime-install-failed",
+      diagnostic: flight?.diagnostic || null,
+      flight: flight || null
+    };
+  }
   // SEIKKA-CAMERA-BOX07: wrap the shared camera bar in a movable,
   // translucent, minimizable box. The original DOM node is moved, so
   // every existing button listener (including the flight Eteen rewire)
@@ -64,7 +85,12 @@ export function launchSeikkaPreview({
   // flight loop for good (v5 production freeze: 0/3 -> 1/3, then every
   // reading locked until reload). Strokes after the dragon are safe to
   // delete, so the crystals go last.
-  if (!addSeikkaCrystalGeometry(editor, crystalQuest)) return { ok: false, reason: "crystal-geometry-insertion-failed" };
+  if (!addSeikkaCrystalGeometry(editor, crystalQuest)) {
+    // Mandatory step failed after the flight runtime started: stop it
+    // so a failed boot never leaves a half-started game running.
+    try { windowRef.AstralSeikkaFlightRuntime?.stop?.(true); } catch { /* already stopped */ }
+    return { ok: false, reason: "crystal-geometry-insertion-failed" };
+  }
   import("./dragon-map01.mjs").then(mapModule => {
     try {
       const mapHost = canvas?.parentElement;
@@ -88,7 +114,7 @@ export function launchSeikkaPreview({
     flight,
     crystalQuest: { ok: crystalQuest.ok, total: crystalQuest.crystals.length, home: crystalQuest.home },
     cameraControlBox: cameraControlBox ? { ok: true, minimized: (() => { try { return cameraControlBox.getState().minimized; } catch { return true; } })() } : { ok: false },
-    camera: flight?.ok ? "shared-free-orbit-camera" : "shared-3D-camera"
+    camera: "shared-free-orbit-camera"
   };
 }
 

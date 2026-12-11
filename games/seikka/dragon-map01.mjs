@@ -23,6 +23,10 @@ export const SEIKKA_MAP_CRYSTAL_IDS = Object.freeze(["azure", "violet", "gold"])
 export const SEIKKA_MAP_CRYSTAL_COLORS = Object.freeze(["#65dcff", "#c59aff", "#ffe18a"]);
 export const SEIKKA_MAP_LONG_PRESS_MS = 600;
 export const SEIKKA_MAP_LONG_PRESS_MOVE_PX = 12;
+// A fingertip's contact centroid drifts far more than a mouse cursor
+// while holding still on a small map; the mouse threshold cancelled
+// real touch long-presses on Mika's phone before the timer fired.
+export const SEIKKA_MAP_LONG_PRESS_TOUCH_MOVE_PX = 28;
 /** Arrival radius used to clear the destination marker (matches the flight runtime). */
 export const SEIKKA_MAP_ARRIVAL_RADIUS = 1.2;
 
@@ -259,14 +263,14 @@ export function createSeikkaDragonMap({
   // z-index 130: below the camera box (138) so its pill stays
   // clickable, below the flight controls (140), above the HUD (120).
   panel.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:130;width:" +
-    mapLayout.width + "px;max-width:min(" + mapLayout.width + "px,36vw);background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;";
+    mapLayout.width + "px;max-width:min(" + mapLayout.width + "px,36vw);background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
   if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
   if (Number.isFinite(prefs.top)) panel.style.top = prefs.top + "px";
 
   const header = documentRef.createElement("div");
   header.style.cssText = "display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
   const title = documentRef.createElement("span");
-  title.textContent = "🐉 Seikka-kartta";
+  title.textContent = "🐉 Kartta";
   title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
   const minButton = documentRef.createElement("button");
   minButton.type = "button";
@@ -277,7 +281,7 @@ export function createSeikkaDragonMap({
   closeButton.textContent = "×";
   closeButton.setAttribute("aria-label", "Sulje kartta");
   for (const b of [minButton, closeButton]) {
-    b.style.cssText = "min-width:28px;min-height:28px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
+    b.style.cssText = "flex:0 0 auto;min-width:28px;min-height:28px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
   }
   header.append(title, minButton, closeButton);
 
@@ -286,7 +290,12 @@ export function createSeikkaDragonMap({
   const canvas = documentRef.createElement("canvas");
   canvas.width = 220;
   canvas.height = 200;
-  canvas.style.cssText = "display:block;width:100%;height:auto;border-radius:6px;background:#081426;";
+  // SEIKKA-P0: the canvas itself (not only the panel ancestor) must
+  // opt out of browser touch gestures, text selection and the long-
+  // press callout/context menu; otherwise Android Chrome can take the
+  // gesture over (pointercancel) before the 600 ms timer fires, which
+  // is what happened on Mika's phone while mouse long-press worked.
+  canvas.style.cssText = "display:block;width:100%;height:auto;border-radius:6px;background:#081426;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
   // The canvas is appended together with the toolbar below (toolbar
   // first): in portrait the camera bar covers the panel's bottom, where
   // the toolbar used to sit, and its buttons were unclickable (v5 test).
@@ -333,7 +342,7 @@ export function createSeikkaDragonMap({
     b.setAttribute("aria-label", label);
     if (toggle) b.setAttribute("aria-pressed", "false");
     if (b.dataset) b.dataset.tool = tool;
-    b.style.cssText = "min-width:28px;min-height:28px;padding:2px 6px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:12px system-ui;touch-action:manipulation;";
+    b.style.cssText = "flex:0 0 auto;white-space:nowrap;min-width:28px;min-height:28px;padding:2px 6px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:12px system-ui;touch-action:manipulation;";
     toolButtons[tool] = b;
     toolbar.append(b);
     return b;
@@ -464,11 +473,28 @@ export function createSeikkaDragonMap({
     view.addEventListener?.("pointercancel", onDragEnd);
   });
 
-  // --- long-press destination (v2) ------------------------------------------
-  let pressTimer = null, pressStart = null;
+  // --- long-press destination (v2, touch-hardened in P0) -------------------
+  let pressTimer = null, pressStart = null, pressFeedbackTimer = null;
   function clearPress() {
     if (pressTimer !== null) { clearTimeout(pressTimer); pressTimer = null; }
     pressStart = null;
+    try { canvas.style.outline = ""; } catch { /* stub DOM */ }
+  }
+  function pressRejected() {
+    // Visible, bounded feedback: a recognised long-press whose waypoint
+    // the runtime refused must not look like "nothing happened".
+    try {
+      canvas.style.outline = "2px solid #ff8a7a";
+      title.textContent = "⚠ Ei kelpaa";
+    } catch { /* stub DOM */ }
+    if (pressFeedbackTimer !== null) clearTimeout(pressFeedbackTimer);
+    pressFeedbackTimer = setTimeout(() => {
+      pressFeedbackTimer = null;
+      try {
+        canvas.style.outline = "";
+        title.textContent = "🐉 Kartta";
+      } catch { /* stub DOM */ }
+    }, 1200);
   }
   function refreshRoutePath() {
     routePath = [];
@@ -493,34 +519,75 @@ export function createSeikkaDragonMap({
       (point.x - (rect.left || 0)) * sx,
       (point.y - (rect.top || 0)) * sy,
       canvas.width, canvas.height, viewBounds(mapView));
+    // A press on/near a crystal marker carries the crystal's height, so
+    // the autopilot climbs to collect altitude (the violet crystal is
+    // unreachable at the old groundY+3 cruise). Plain map points stay
+    // two-dimensional and keep the old descent behaviour.
+    try {
+      const near = snapshot().crystals
+        .filter(c => !c.got && Number.isFinite(c.y))
+        .sort((a, b) => Math.hypot(a.x - world.x, a.z - world.z) -
+          Math.hypot(b.x - world.x, b.z - world.z))[0];
+      if (near && Math.hypot(near.x - world.x, near.z - world.z) <= 2.5) world.y = near.y;
+    } catch { /* height is an enhancement; XZ navigation still works */ }
     let accepted = false;
     try { accepted = setWaypoint(world); } catch { accepted = false; }
-    if (!accepted) return false;
-    destination = { x: world.x, z: world.z };
+    if (!accepted) { pressRejected(); return false; }
+    destination = Number.isFinite(world.y)
+      ? { x: world.x, y: world.y, z: world.z }
+      : { x: world.x, z: world.z };
     refreshRoutePath();
     updateToolStates();
     update();
     return true;
   }
   canvas.addEventListener("pointerdown", event => {
-    clearPress();
-    pressStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    if (pressStart) return; // a second finger must not cancel the first
+    if (event.isPrimary === false) return;
+    if (event.pointerType === "mouse" && event.button > 0) return;
+    // Claim the gesture before the browser can turn it into a scroll,
+    // zoom, selection or long-press callout (pointercancel).
+    event.preventDefault?.();
+    let captured = false;
+    try { canvas.setPointerCapture?.(event.pointerId); captured = true; } catch { captured = false; }
+    pressStart = {
+      x: event.clientX, y: event.clientY,
+      pointerId: event.pointerId,
+      pointerType: event.pointerType || "mouse",
+      captured
+    };
+    try { canvas.style.outline = "2px solid #ffd97a"; } catch { /* stub DOM */ }
     pressTimer = setTimeout(() => {
       pressTimer = null;
       if (!pressStart) return;
       const point = pressStart;
       pressStart = null;
+      try { canvas.style.outline = ""; } catch { /* stub DOM */ }
       handleLongPress(point);
     }, longPressMs);
   });
   canvas.addEventListener("pointermove", event => {
-    if (!pressStart) return;
-    if (Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > SEIKKA_MAP_LONG_PRESS_MOVE_PX) clearPress();
+    if (!pressStart || event.pointerId !== pressStart.pointerId) return;
+    if (pressStart.pointerType === "mouse" && event.buttons === 0) { clearPress(); return; }
+    const limit = pressStart.pointerType === "touch" || pressStart.pointerType === "pen"
+      ? SEIKKA_MAP_LONG_PRESS_TOUCH_MOVE_PX
+      : SEIKKA_MAP_LONG_PRESS_MOVE_PX;
+    if (Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > limit) clearPress();
   });
-  for (const name of ["pointerup", "pointercancel", "pointerleave"]) {
-    canvas.addEventListener(name, clearPress);
+  for (const name of ["pointerup", "pointercancel"]) {
+    canvas.addEventListener(name, event => {
+      if (pressStart && event.pointerId === pressStart.pointerId) clearPress();
+    });
   }
-  canvas.addEventListener("contextmenu", event => event.preventDefault?.());
+  // With pointer capture a touch that slides off the small canvas still
+  // belongs to this press; only an uncaptured mouse leaving cancels.
+  canvas.addEventListener("pointerleave", event => {
+    if (pressStart && event.pointerId === pressStart.pointerId &&
+        pressStart.pointerType === "mouse" && !pressStart.captured) clearPress();
+  });
+  const preventContextMenu = event => event.preventDefault?.();
+  canvas.addEventListener("contextmenu", preventContextMenu);
+  panel.addEventListener("contextmenu", preventContextMenu);
 
   function cancelDestination() {
     // Cancel always reaches the runtime: the marker can already be gone
@@ -543,7 +610,7 @@ export function createSeikkaDragonMap({
     const state = dragon?.state ?? dragon;
     const pos = state?.position;
     const dragonPoint = Array.isArray(pos) && pos.length === 3
-      ? { x: pos[0], z: pos[2], yaw: state.yaw || 0 }
+      ? { x: pos[0], y: pos[1], z: pos[2], yaw: state.yaw || 0 }
       : null;
     let crystals = [], home = null;
     try {
@@ -552,7 +619,7 @@ export function createSeikkaDragonMap({
       if (points && points.length >= 4) {
         home = points[0];
         crystals = points.slice(1, 4).map((p, i) => ({
-          x: p[0], z: p[2],
+          x: p[0], y: p[1], z: p[2],
           color: SEIKKA_MAP_CRYSTAL_COLORS[i],
           got: status ? (status.collectedIds || []).includes(SEIKKA_MAP_CRYSTAL_IDS[i]) : false
         }));
@@ -576,7 +643,8 @@ export function createSeikkaDragonMap({
     try { wp = getWaypoint?.(); } catch { wp = undefined; }
     runtimeHasWaypoint = wp !== null && wp !== undefined;
     if (destination) {
-      if (snap.dragon && Math.hypot(destination.x - snap.dragon.x, destination.z - snap.dragon.z) < SEIKKA_MAP_ARRIVAL_RADIUS) {
+      if (snap.dragon && Math.hypot(destination.x - snap.dragon.x, destination.z - snap.dragon.z) < SEIKKA_MAP_ARRIVAL_RADIUS &&
+          (!Number.isFinite(destination.y) || Math.abs(destination.y - snap.dragon.y) <= 2.2)) {
         // Arrived: the marker goes away (the runtime clears its waypoint too).
         destination = null;
         routePath = [];
@@ -616,6 +684,7 @@ export function createSeikkaDragonMap({
     if (destroyed) return;
     destroyed = true;
     clearInterval(timer);
+    if (pressFeedbackTimer !== null) { clearTimeout(pressFeedbackTimer); pressFeedbackTimer = null; }
     view.removeEventListener?.("resize", onMapResize);
     clearPress();
     onDragEnd();

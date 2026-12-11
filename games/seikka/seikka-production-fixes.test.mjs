@@ -55,7 +55,7 @@ test("movement: lift spools the engine and the HUD shows throttle", () => {
   mustContain("flight-training.mjs", training(), "const liftSpool=!s.airborne&&c.lift>.35?.6:0;");
   mustContain("flight-runtime.mjs", runtime(), "Math.min(seconds,30)");
   mustContain("flight-runtime.mjs", runtime(), "try{stick.setPointerCapture(event.pointerId);}");
-  mustContain("flight-runtime.mjs", runtime(), "onWindowStickMove", 3);
+  mustContain("flight-runtime.mjs", runtime(), "onWindowStickMove", 6);
   mustContain("flight-runtime.mjs", runtime(), "Math.round(inp.throttle*100)");
   mustContain("flight-runtime.mjs", runtime(), 'setMode?.("follow")');
 });
@@ -79,7 +79,7 @@ test("movement (v3/v9): permanent Lennä eteen flies forward, stick survives re-
 test("movement (v4): keys stay live across taps; lift counts as Kaasu in the air", () => {
   const src = runtime();
   mustContain("flight-runtime.mjs", src, "KEY_GRACE_MS", 3);
-  mustContain("flight-runtime.mjs", src, "keyReleaseTimers", 8);
+  mustContain("flight-runtime.mjs", src, "keyReleaseTimers", 10);
   mustContain("flight-runtime.mjs", src, "airborne&&lift>.35?.6:0", 2);
   mustContain("flight-runtime.mjs", src, "const spool=!airborne&&lift>.35?.6:0;");
 });
@@ -181,7 +181,7 @@ test("map (v6): toolbar above the canvas, follow centres at the edge, boot order
   // when a quest step or the pilot update throws.
   const rt = runtime();
   mustContain("flight-runtime.mjs", rt, "if(running)raf=windowRef.requestAnimationFrame(tick);");
-  mustContain("flight-runtime.mjs", rt, "try{quest=questRuntime?.step?.(s.position,{landed:!s.airborne&&(s.phase===\"landed\"||s.phase===\"grounded\")})||null;}catch{quest=null;}");
+  mustContain("flight-runtime.mjs", rt, "catch(error){quest=null;recordDiagnostic(\"quest-update\",error);}");
 });
 
 test("map (v2): interactive — long-press navigation, real tools, zoom/follow", () => {
