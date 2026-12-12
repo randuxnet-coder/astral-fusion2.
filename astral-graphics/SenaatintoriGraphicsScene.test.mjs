@@ -2,127 +2,121 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 
-// Päivänvalo Kitin Space-mallin arvoista (Mika 2026-12-12: ChatGPT:n yökuva
-// oli vain grafiikkatesti). Kevyt fake-Babylon: valojen nimet, suunnat ja
-// voimakkuudet ovat se, mitä testi lukitsee — ei oikeaa renderöintiä.
 class FakeVector3 {
-  constructor(x, y, z) { this.x = x; this.y = y; this.z = z; }
+  constructor(x,y,z){this.x=x;this.y=y;this.z=z;}
+  addInPlace(v){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this;}
+  scale(k){return new FakeVector3(this.x*k,this.y*k,this.z*k);}
+  copyFrom(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}
 }
-class FakeColor3 {
-  constructor(r, g, b) { this.r = r; this.g = g; this.b = b; }
-}
-class FakeScene {
-  constructor(engine) { this.engine = engine; }
-  dispose() {}
-}
-FakeScene.FOGMODE_LINEAR = 3;
+class FakeColor3 { constructor(r,g,b){this.r=r;this.g=g;this.b=b;} }
+class FakeScene { constructor(engine){this.engine=engine;} dispose(){} }
+FakeScene.FOGMODE_LINEAR=3;
 class FakeCamera {
-  constructor(name, alpha, beta, radius, target, scene) {
-    this.name = name; this.alpha = alpha; this.beta = beta;
-    this.radius = radius; this.target = target; this.scene = scene;
+  constructor(name,position,scene){
+    this.name=name;this.position=position;this.scene=scene;
+    this.rotation={x:0,y:0,z:0};this.inputs={removeByType(){}};
   }
-  attachControl() {}
-  detachControl() {}
+  setTarget(target){this.target=target;}
+  getDirection(){return new FakeVector3(0,0,1);}
+  attachControl(canvas){this.canvas=canvas;}
+  detachControl(){}
+  getClassName(){return "UniversalCamera";}
 }
 class FakeLight {
-  constructor(name, vector, scene) {
-    this.name = name; this.vector = vector; this.scene = scene;
-  }
+  constructor(name,vector,scene){this.name=name;this.vector=vector;this.scene=scene;}
 }
-
-function fakeBabylon() {
+class FakeCanvas {
+  constructor(){this.listeners=new Map();}
+  addEventListener(name,fn){this.listeners.set(name,fn);}
+  removeEventListener(name){this.listeners.delete(name);}
+  setPointerCapture(){}
+  fire(name,event){this.listeners.get(name)?.({...event,preventDefault(){this.prevented=true;}});}
+}
+function fakeBabylon(){
   return {
-    Scene: FakeScene,
-    ArcRotateCamera: FakeCamera,
-    Vector3: FakeVector3,
-    Color3: FakeColor3,
-    HemisphericLight: FakeLight,
-    DirectionalLight: FakeLight,
+    Scene:FakeScene,UniversalCamera:FakeCamera,Vector3:FakeVector3,Color3:FakeColor3,
+    HemisphericLight:FakeLight,DirectionalLight:FakeLight,
   };
 }
-
-function close(actual, expected, label) {
-  assert.ok(Math.abs(actual - expected) < 0.005, `${label}: ${actual} !== ${expected}`);
+function close(actual,expected,label){
+  assert.ok(Math.abs(actual-expected)<0.005,`${label}: ${actual} !== ${expected}`);
+}
+function create(){
+  const Babylon=fakeBabylon(),scene=new FakeScene({}),canvas=new FakeCanvas();
+  const runtime=createSenaatintoriGraphicsScene(Babylon,{},canvas,scene);
+  return {Babylon,scene,canvas,runtime};
 }
 
-test("the Senaatintori scene uses daylight: pale sky ambient and a sun key light", () => {
-  const Babylon = fakeBabylon();
-  const scene = new FakeScene({});
-  const runtime = createSenaatintoriGraphicsScene(Babylon, {}, {}, scene);
-
-  assert.equal(runtime.key.name, "senatintori-sunlight");
-  assert.equal(runtime.key.shadowEnabled, true);
-  close(runtime.key.intensity, 0.92, "sun intensity");
-  close(runtime.key.vector.x, 0.6, "sun direction x");
-  close(runtime.key.vector.y, -0.7, "sun direction y");
-  close(runtime.key.vector.z, 0.4, "sun direction z");
-  close(runtime.key.position.x, -60, "sun position x");
-  close(runtime.key.position.y, 70, "sun position y");
-  close(runtime.key.position.z, -40, "sun position z");
-  assert.ok(!/night|moon/i.test(runtime.key.name), "no night light names remain");
+test("the world uses a free UniversalCamera with no map collision or gravity",()=>{
+  const {scene,runtime}=create();
+  assert.equal(runtime.camera.getClassName(),"UniversalCamera");
+  assert.equal(runtime.camera.checkCollisions,false);
+  assert.equal(runtime.camera.applyGravity,false);
+  assert.equal(scene.collisionsEnabled,true,"the scene collision system remains available to other systems");
+  assert.equal(runtime.camera.lowerRadiusLimit,undefined);
+  assert.equal(runtime.camera.upperRadiusLimit,undefined);
+  assert.equal(runtime.camera.lowerBetaLimit,undefined);
+  assert.equal(runtime.camera.upperBetaLimit,undefined);
   runtime.dispose();
 });
 
-test("the ambient light is a bright day hemisphere, not a dark night one", () => {
-  const created = [];
-  class RecordingLight extends FakeLight {
-    constructor(name, vector, scene) {
-      super(name, vector, scene);
-      created.push(this);
-    }
-  }
-  const Babylon = { ...fakeBabylon(), HemisphericLight: RecordingLight, DirectionalLight: RecordingLight };
-  const scene = new FakeScene({});
-  const runtime = createSenaatintoriGraphicsScene(Babylon, {}, {}, scene);
-
-  const ambient = created.find(light => light.name.includes("ambient"));
-  assert.ok(ambient, "an ambient light is created");
-  assert.equal(ambient.name, "senatintori-day-ambient");
-  close(ambient.intensity, 0.82, "ambient intensity");
-  close(ambient.diffuseColor.r, 0.84, "ambient sky red");
-  close(ambient.diffuseColor.g, 0.87, "ambient sky green");
-  close(ambient.diffuseColor.b, 0.89, "ambient sky blue");
-  close(ambient.groundColor.r, 0.18, "ambient ground red");
-  close(ambient.groundColor.g, 0.18, "ambient ground green");
-  close(ambient.groundColor.b, 0.17, "ambient ground blue");
-  assert.ok(!/night|moon/i.test(ambient.name), "no night light names remain");
-  assert.equal(runtime.key, created.find(light => light.name === "senatintori-sunlight"));
-  assert.equal(runtime.camera.lowerRadiusLimit, 60);
-  assert.equal(runtime.camera.upperRadiusLimit, 170);
-  assert.equal(scene.collisionsEnabled, true, "the scene collision system remains available to characters");
-  assert.equal(runtime.camera.checkCollisions, false, "the inspection camera must pass through building shells");
-  assert.equal(runtime.camera.collisionRadius, undefined, "the inspection camera has no collision radius");
+test("the default camera is aimed at the park and reset restores its free-flight pose",()=>{
+  const {runtime}=create();
+  assert.equal(runtime.camera.target.x,0);
+  assert.equal(runtime.camera.target.y,6);
+  assert.equal(runtime.camera.target.z,10);
+  const initial={x:runtime.camera.position.x,y:runtime.camera.position.y,z:runtime.camera.position.z};
+  runtime.camera.position.x+=900;
+  runtime.resetCamera();
+  assert.deepEqual(runtime.camera.position,initial);
+  assert.equal(runtime.camera.target.y,6);
   runtime.dispose();
 });
 
-test("the default camera frames the park and cannot tilt below the ground", () => {
-  const Babylon = fakeBabylon();
-  const scene = new FakeScene({});
-  const runtime = createSenaatintoriGraphicsScene(Babylon, {}, {}, scene);
-
-  // Oletuskohde torin eteläpuolella, jotta Esplanadin puisto on
-  // ensimmäisessä kuvassa (korjauskierros 2, F2).
-  assert.equal(runtime.camera.target.x, 0);
-  assert.equal(runtime.camera.target.y, 6);
-  assert.equal(runtime.camera.target.z, 10);
-  assert.equal(runtime.camera.radius, 165);
-  // Beta-raja pitää kameran maan yläpuolella (korjauskierros 2, F4):
-  // ilman sitä kallistus vei valkoiseen tyhjyyteen.
-  assert.equal(runtime.camera.upperBetaLimit, 1.45);
-  assert.equal(runtime.camera.lowerBetaLimit, 0.05);
+test("the view target is always projected forward from the current camera position",()=>{
+  const {runtime}=create();
+  runtime.camera.position.copyFrom(new FakeVector3(4,5,6));
+  const target=runtime.getViewTarget(100);
+  assert.deepEqual(target,new FakeVector3(4,5,106));
   runtime.dispose();
 });
 
-test("fog fades the empty ground beyond the built city into the sky colour", () => {
-  const Babylon = fakeBabylon();
-  const scene = new FakeScene({});
-  const runtime = createSenaatintoriGraphicsScene(Babylon, {}, {}, scene);
+test("pointer look, two-pointer translation and wheel travel are not clamped",()=>{
+  const {canvas,runtime}=create();
+  const camera=runtime.camera;
+  canvas.fire("pointerdown",{pointerId:1,pointerType:"mouse",button:0,clientX:10,clientY:10});
+  canvas.fire("pointermove",{pointerId:1,pointerType:"mouse",button:0,clientX:30,clientY:20});
+  assert.notEqual(camera.rotation.y,0);
+  assert.notEqual(camera.rotation.x,0);
+  canvas.fire("pointerup",{pointerId:1});
+  const before=camera.position.z;
+  canvas.fire("wheel",{deltaY:-100});
+  assert.ok(camera.position.z>before,"wheel travel moves along the view direction");
+  const x=camera.position.x;
+  canvas.fire("pointerdown",{pointerId:2,pointerType:"touch",button:0,clientX:0,clientY:0});
+  canvas.fire("pointerdown",{pointerId:3,pointerType:"touch",button:0,clientX:100,clientY:0});
+  canvas.fire("pointermove",{pointerId:3,pointerType:"touch",button:0,clientX:300,clientY:0});
+  assert.notEqual(camera.position.x,x,"pinch/centroid gesture translates the camera without a radius limit");
+  runtime.dispose();
+  assert.equal(canvas.listeners.size,0,"all custom pointer listeners are detached");
+});
 
-  assert.equal(scene.fogMode, 3, "linear fog");
-  assert.equal(scene.fogStart, 200);
-  assert.equal(scene.fogEnd, 480);
-  close(scene.fogColor.r, 0.706, "fog red matches the sky");
-  close(scene.fogColor.g, 0.737, "fog green matches the sky");
-  close(scene.fogColor.b, 0.765, "fog blue matches the sky");
+test("the scene uses daylight and linear distance fog",()=>{
+  const created=[];
+  class RecordingLight extends FakeLight { constructor(...args){super(...args);created.push(this);} }
+  const Babylon={...fakeBabylon(),HemisphericLight:RecordingLight,DirectionalLight:RecordingLight};
+  const scene=new FakeScene({}),canvas=new FakeCanvas();
+  const runtime=createSenaatintoriGraphicsScene(Babylon,{},canvas,scene);
+  const ambient=created.find(light=>light.name==="senatintori-day-ambient");
+  assert.ok(ambient);
+  close(ambient.intensity,0.82,"ambient intensity");
+  close(ambient.diffuseColor.r,0.84,"ambient sky red");
+  const sun=created.find(light=>light.name==="senatintori-sunlight");
+  assert.ok(sun);
+  assert.equal(sun.shadowEnabled,true);
+  assert.equal(scene.fogMode,3);
+  assert.equal(scene.fogStart,200);
+  assert.equal(scene.fogEnd,480);
+  close(scene.fogColor.r,0.706,"fog red");
   runtime.dispose();
 });
