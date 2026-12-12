@@ -8,6 +8,7 @@ export async function createAstralGraphicsCore({
   engineFactory = createAstralEngine,
   onError = () => {},
   onFrame = () => {},
+  capturePerformance = false,
 } = {}) {
   const selected = await engineFactory({ canvas, babylon, preferWebGPU, engineOptions });
   const { engine, backend, fallbackReason } = selected;
@@ -15,6 +16,7 @@ export async function createAstralGraphicsCore({
 
   const scenes = new Map();
   const modules = new Map();
+  const sceneInstrumentation = new Map();
   let running = false;
   let disposed = false;
   let elapsedSeconds = 0;
@@ -31,6 +33,17 @@ export async function createAstralGraphicsCore({
     const scene = new babylon.Scene(engine);
     if (clearColor) scene.clearColor = clearColor;
     scenes.set(id, scene);
+    if (capturePerformance && babylon.SceneInstrumentation) {
+      try {
+        const instrumentation = new babylon.SceneInstrumentation(scene);
+        instrumentation.captureFrameTime = true;
+        instrumentation.captureRenderTime = true;
+        instrumentation.captureActiveMeshesEvaluationTime = true;
+        sceneInstrumentation.set(scene, instrumentation);
+      } catch (error) {
+        report(error, `instrumentation:${id}`);
+      }
+    }
     return scene;
   }
 
@@ -82,12 +95,41 @@ export async function createAstralGraphicsCore({
         });
       }
       for (const scene of scenes.values()) scene.render();
+      const fps = Number(engine.getFps?.()) || 0;
+      let drawCalls = 0;
+      let activeMeshes = 0;
+      let totalMeshes = 0;
+      let totalVertices = 0;
+      let frameTimeMs = 0;
+      let renderTimeMs = 0;
+      let activeMeshesEvaluationTimeMs = 0;
+      if (capturePerformance) {
+        for (const scene of scenes.values()) {
+          const instrumentation = sceneInstrumentation.get(scene);
+          drawCalls += Number(instrumentation?.drawCallsCounter?.current) || 0;
+          activeMeshes += Number(scene.getActiveMeshes?.()?.length) || 0;
+          totalMeshes += Number(scene.meshes?.length) || 0;
+          totalVertices += Number(scene.getTotalVertices?.()) || 0;
+          frameTimeMs += Number(instrumentation?.frameTimeCounter?.lastSecAverage) || 0;
+          renderTimeMs += Number(instrumentation?.renderTimeCounter?.lastSecAverage) || 0;
+          activeMeshesEvaluationTimeMs += Number(instrumentation?.activeMeshesEvaluationTimeCounter?.lastSecAverage) || 0;
+        }
+      }
       onFrame({
         backend,
         deltaSeconds,
         elapsedSeconds,
         frameCount,
-        fps: Number(engine.getFps?.()) || 0,
+        fps,
+        performance: capturePerformance ? Object.freeze({
+          drawCalls,
+          activeMeshes,
+          totalMeshes,
+          totalVertices,
+          frameTimeMs,
+          renderTimeMs,
+          activeMeshesEvaluationTimeMs,
+        }) : null,
       });
     } catch (error) {
       stop();
@@ -127,8 +169,10 @@ export async function createAstralGraphicsCore({
       catch (error) { report(error, `unmount:${id}`); }
     }
     for (const scene of scenes.values()) {
+      try { sceneInstrumentation.get(scene)?.dispose?.(); } catch (error) { report(error, "instrumentation-dispose"); }
       try { scene.dispose(); } catch (error) { report(error, "scene-dispose"); }
     }
+    sceneInstrumentation.clear();
     scenes.clear();
     try { engine.dispose(); } catch (error) { report(error, "engine-dispose"); }
   }
@@ -152,6 +196,7 @@ export async function createAstralGraphicsCore({
       disposed,
       frameCount,
       elapsedSeconds,
+      capturePerformance: Boolean(capturePerformance),
     }),
   });
   return api;

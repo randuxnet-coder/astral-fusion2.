@@ -16,6 +16,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
 
 export const Babylon = Object.freeze({
   Engine,
@@ -32,4 +33,5 @@ export const Babylon = Object.freeze({
   MeshBuilder,
   StandardMaterial,
   DynamicTexture,
+  SceneInstrumentation,
 });
