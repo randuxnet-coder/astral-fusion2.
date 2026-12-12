@@ -519,3 +519,28 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [ ] Varsinainen pikselitason visuaalinen vertailu rakennuksen ikkunarivien Canvas-ylä-/alareunan ja renderöidyn seinän välillä on vielä tekemättä. Mobiiliemulaattori ei ole fyysisen Android-laitteen testi.
 
 **Rajaus:** tekstuurin orientaatioparametri ja sitä suojaava testi korjattu. Ei fyysisiä ikkuna-aukkoja, karmigeometriaa, animaatioita, LOD-/piilotusmuutoksia, tuotantoreittejä, tuotantojulkaisua eikä PR:n yhdistämistä.
+
+
+
+## Vapaa kartan tarkastelukamera — seuraavan version vaatimus (12.12.2026)
+
+**Käyttäjän määrittely, sitova hyväksymiskriteeri:**
+
+- Tarkastelukamera on aidosti vapaa 3D-kamera. Staattinen karttageometria ei saa aiheuttaa törmäyksiä, pysäytyksiä, liukupintoja tai muita kameran kulkua estäviä rajoitteita.
+- Kameran paikan siirtoa ei rajata kartan reunoihin, rakennuksiin, maanpintaan tai keinotekoisiin liikealueisiin. Kameran pitää voida kulkea kartan kaikkien osien läpi sekä kartan ulkopuolelle.
+- Zoomaukselle ei aseteta sovelluksen määrittelemiä minimi- tai maksimirajoja. Kameraa pitää voida lähentää ja loitontaa ilman kartasta johdettuja rajoja. Mahdolliset renderöijän numeeriset tarkkuus-/leikkaustasorajat eivät saa muuttua käyttäjälle keinotekoisiksi liikerajoiksi.
+- Näkymän keskipiste / katselun kohdepiste määritetään oletetun katselusuunnan perusteella: kohdepiste sijaitsee kameran sijainnista eteenpäin katselusuunnan vektorilla, ei automaattisesti kameran kohdalla eikä kartan geometrisessa keskipisteessä. Suunnan muuttuessa kohdepiste päivittyy vastaavasti.
+- Kartan tarkastelukameran vapaus ei muuta hahmojen fysiikkaa tai törmäysjärjestelmää. Hahmojen liikkumisen rajat kuuluvat erilliseen järjestelmään.
+
+**Toteutuksen hyväksyntätestit ennen version hyväksymistä:**
+1. Kamera kulkee rakennuksen rungon ja kaikkien karttaosien läpi pysähtymättä.
+2. Kamera siirtyy kartan ulkopuolelle ja takaisin ilman näkymän tai ohjauksen lukkiutumista.
+3. Kamera liikkuu kaikilla kolmella akselilla ilman karttarajoja.
+4. Zoomaus toimii molempiin suuntiin ilman sovelluksen asettamaa ala- tai ylärajaa.
+5. Näkymän kohdepiste pysyy katselusuunnan edessä ja päivittyy kameran suuntaa käännettäessä.
+6. Staattisen kartan täydet yksityiskohdat ja kaikki karttaosat pysyvät ladattuina; kameran vapauttaminen ei saa ottaa käyttöön LOD-/piilotuskevennystä.
+7. Hahmojen törmäyskäyttäytyminen pysyy erillisenä eikä sitä muuteta tämän kameratyön yhteydessä.
+
+**Tila:** vaatimus kirjattu tiekarttaan; kameran toteutuskoodia ei ole vielä muutettu eikä hyväksymistestejä ajettu. Ennen muutosta paikannetaan nykyinen kameran ohjaus ja kaikki siihen kytketyt raja-/törmäys-/zoom-ehdot. Muutos tehdään seuraavan version kameramoduuliin, ei kartan geometriaan.
+
+**Rajaus:** ei animaatioita, karttageometrian muutoksia, näkyvyyden keventämistä, tuotantojulkaisua eikä PR:n yhdistämistä.
