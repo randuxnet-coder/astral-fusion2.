@@ -444,3 +444,22 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [x] CI-varmennus aiemmalle nykyiselle kehityslinjalle: Astral build verification run 49028148289 SUCCESS; Senaatintori world validation run 49028148299 SUCCESS. Nämä ajot eivät vielä testaa uutta tekstuurikartoitusta tai ovigeometriaa.
 
 **Rajaus:** tässä vaiheessa ei muutettu karttageometriaa, tekstuureja, renderöintilaatua, näkyvyyttä tai tuotantoa. Ei animaatioita, mergeä eikä julkaisua.
+
+## Julkisivujen ikkuna- ja karmigeometria — renderöintitarkistus (12.12.2026)
+
+**Toteutuslinja:** ikkunakarmit tehdään rakennuskohtaiseksi yhdistetyksi geometriaksi, ja niissä käytetään olemassa olevia jaettuja materiaaleja. Ikkunoita, kartan osia tai yksityiskohtia ei piiloteta eikä vähennetä. Ennen/jälkeen-mittaukset: draw callit, kolmiot, materiaaliryhmät ja FPS samalla testikoneella sekä samalla kartan täydellä näkyvyydellä.
+
+**Lähdekoodista varmennettu:**
+- `SenaatintoriBatchAdapter.mjs` yhdistää jo saman materiaalin staattiset osat yhdeksi meshiksi materiaaliryhmittäin ja lohkoittain. Siksi erillinen lähdeosa ei automaattisesti tarkoita erillistä draw callia.
+- `SenaatintoriPreset.mjs` sisältää `multi()`- ja `mergeGeometries()`-toiminnot, joilla useita geometriakappaleita voidaan yhdistää yhdeksi lähdeosaksi.
+- Nykyisen presetin `buildBuilding()` ja `buildSederholm()` luovat rakennusrungot laatikkogeometrioina. Niissä ei ole julkisivutekstuurin ikkunakoordinaatteja eikä yleistä ikkuna-/karmiluetteloa. Sederholmin kommentti kertoo 9 × 3 ikkunajaosta lähdemallissa, mutta ei yksittäisten aukkojen mittoja tai sijainteja.
+- Nykyisessä presetissä julkisivujen värit ovat materiaalivärejä; tekstuurista luettavaa ikkuna-aineistoa ei ole tässä lähdetiedostossa. Generoidun datan otsake viittaa erilliseen generaattoriin (`~/workspace/sena-kirjasto-gen/generate.mjs`), jota ei ole tässä repossa versionhallittuna.
+
+**Päätös ennen geometriamuutosta:**
+1. Selvitä ja tuo versionhallittuun, toistettavaan lähdeketjuun se auktoritatiivinen julkisivulähde, josta ikkunoiden todelliset sijainnit ja mitat voidaan johtaa. Älä arvioi koordinaatteja pelkkien rakennuslaatikoiden perusteella.
+2. Muodosta lähdetiedoista ikkuna-aukkoluettelo (rakennus, julkisivu, keskipiste, leveys, korkeus, suunta ja lähdeviite).
+3. Rakenna karmit yhdistetyksi rakennuskohtaiseksi geometriaksi ja käytä jaettua karmimateriaalia. Vältä ikkuna-kohtaisia materiaaleja.
+4. Tee ensin yhden rakennuksen rajattu vertailu ja varmista, ettei se muuta muiden karttaosien näkyvyyttä, kameraa tai törmäyslogiikkaa.
+5. Vertaa ennen/jälkeen-mittaukset ja aja täydet kartan regressiotestit. Generoitu data päivitetään vain dokumentoidun generaattorin kautta.
+
+**Tila:** lähdekoodin renderöintibatchaus varmennettu; ikkunoiden aukkojen lähdekoordinaatit ja toistettava generaattoripolku avoinna. Julkisivugeometriaa ei vielä muutettu. Ei animaatioita, LOD-/piilotuskevennystä, tuotantoreittejä, tuotantojulkaisua eikä PR:n yhdistämistä.
