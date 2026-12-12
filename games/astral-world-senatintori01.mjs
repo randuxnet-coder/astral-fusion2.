@@ -2,7 +2,7 @@
 // ASTRAL-WORLD-SENATINTORI01 — Senaatintorin täysi korjattu kartta
 // Astralin yhteisessä maastokirjastossa.
 // Puhdas XYZ-datakerros: ei DOM/WebGL/localStorage/verkko-riippuvuutta.
-// Deterministinen: samat optiot tuottavat aina samat kasvon.
+// Deterministinen: samat optiot tuottavat aina saman geometrian.
 //
 // Lähde: SenaatintoriPreset.mjs, commit 83fd2d06 (variantti day),
 // generoitu data tiedostossa astral-world-senatintori01.data.mjs.
