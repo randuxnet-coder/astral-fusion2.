@@ -27,3 +27,23 @@ jobs:
         run: npm run build:senatintori-world
       - name: Stage isolated preview folder
         run: npm run publish:senatintori-world
+      - name: Install Chromium for mobile browser smoke test
+        run: npx playwright install --with-deps chromium
+      - name: Start local preview server
+        run: |
+          python3 -m http.server 8000 --directory . > /tmp/astral-senatintori-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/experiments/astral-senatintori-world01/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/astral-senatintori-http.log
+          exit 1
+      - name: Mobile-emulated Chromium smoke test
+        run: npm run qa:senatintori-browser
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: senatintori-mobile-browser-qa
+          path: artifacts/*.png
+          if-no-files-found: ignore
