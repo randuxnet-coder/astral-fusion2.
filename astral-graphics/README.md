@@ -3,6 +3,8 @@
 Tämä kansio sisältää Astralin yhteisen 3D-moottorin kehityspohjan.
 
 - `BabylonRuntime.mjs`: ainoa Babylon.js-luokkien import-rajapinta.
+- `AstralGraphicsCore.mjs`: yhteinen engine, scene-rekisteri, moduulisovittimet ja renderöintisilmukka.
+- `attachAstralBrowserLifecycle`: näkyvyys-, resize-, BFCache- ja poistumiselinkaari.
 - `EngineFactory.mjs`: WebGPU-ensin ja WebGL2-varareitti; WebGL1 hylätään.
 - `NativeGeometryAdapter.mjs`: validoi Astralin XYZ-osat, trianguloi pintapolygonit ja laskee normaalit muuttamatta lähdegeometriaa.
 - `BabylonAstralPartAdapter.mjs`: luo ja päivittää Babylon-meshit sekä viivageometrian vakailla `sourceId`-tunnisteilla.
