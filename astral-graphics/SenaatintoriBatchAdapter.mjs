@@ -128,9 +128,10 @@ export function createSenaatintoriBatches({
     throw error;
   }
 
+  const uniqueSourceIds = new Set([...groups.values()].flatMap(group => [...group.sourceIds]));
   const diagnostics = Object.freeze({
     chunkId,
-    partCount: groups.size ? [...groups.values()].reduce((sum, group) => sum + group.sourceIds.size, 0) : 0,
+    partCount: uniqueSourceIds.size,
     batchCount: meshes.length,
     triangleCount: [...groups.values()].reduce((sum, group) => sum + group.triangleCount, 0),
     vertexCount: [...groups.values()].reduce((sum, group) => sum + group.positions.length / 3, 0),
