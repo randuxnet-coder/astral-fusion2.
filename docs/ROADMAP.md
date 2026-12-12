@@ -439,3 +439,15 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - WebGPU/WebGL2 visuaalinen QA, offline-kylmäkäynnistys, pitkäkestoinen ajo ja fyysisen Android-laitteen 5–10 minuutin testi pysyvät erillisinä hyväksyntäportteina.
 
 **Julkaisun esto:** PR #80, #85 ja #86 pysyvät luonnoksina. PR:iä ei yhdistetä eikä tuotantoa, tuotantoaliaksia tai Vercel-reittejä muuteta.
+
+
+## 25. Selaimen runtime-suorituskykymittaus — PR #87 (12.12.2026)
+
+- PR #87: https://github.com/randuxnet-coder/astral-fusion2./pull/87, haara `feat/graphics-runtime-instrumentation-p1`, HEAD `148b6ad88d2139a2dfdbd87d622e2e4caaeaf5b2`.
+- Mittaus aktivoidaan vain Chase-koesivun parametrilla `?diagnostics=1`; normaali ajo ei luo SceneInstrumentation-kerrosta.
+- Raportoitavat arvot: Babylon SceneInstrumentation draw calls, aktiiviset/kaikki meshit, vertex-määrä, kehysaika, renderöintiaika ja aktiivisten meshien arviointiaika.
+- Instrumentaatio vapautetaan scenen yhteydessä. GPU-muistia ei väitetä mitattavan; GPU timer query jätettiin pois selaintuen vaihtelevuuden vuoksi.
+- Testi kattaa mittarien välityksen ja instrumentaation siivouksen.
+- CI run `48976420140` on käynnissä täsmälleen yllä mainitulla HEADillä. Grafiikan syntaksi/yksikkötestit/offline-bundle: **SUCCESS**; alkuperäinen offline-build on vielä käynnissä. Koko CI:tä ei merkitä PASSiksi ennen loppuvaiheita.
+- Seuraava hyväksyntä: CI kokonaan läpi, sitten previewn selaimessa mittaus WebGPU- ja WebGL2-reiteillä. Tulokset kirjataan erikseen; mitään mesh-/LOD-optimointia ei tehdä ennen lähtötason mittausta.
+- PR #87 pysyy Draft-tilassa. Ei mergeä, tuotantojulkaisua eikä tuotantoreitti-/aliasmuutoksia.
