@@ -181,3 +181,57 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Seikka – Senaatintorin rakennusten visuaalinen korjaus ja fyysinen näyttötesti (12.12.2026)
+
+### Käyttäjän fyysisestä puhelimesta toimittama näyttö
+- [x] Käyttäjä avasi Senaatintorin katseluversion koko näytöllä ja toimitti siitä puhelimen kuvakaappauksen.
+- [x] Kuvan diagnostiikka ilmoittaa: WebGL2-varareitti (WebGPU ohitettu asetuksella), 60 FPS kyseisessä näytteenottohetkessä, HIGH-laatu, 1 782/1 782 osaa, 177 piirtoerää, 7 lohkoa ja 75 112 kolmiota.
+- [x] Tämä korvaa aiemman pelkän selainemulaation näyttötestin todisteena siitä, että katseluversio avautuu fyysisen puhelimen koko ruudulle pystyasennossa.
+- [ ] Kuvakaappaus ei vielä todista vaaka-asennon fyysistä toimintaa, pitkäkestoista suorituskykyä, lämpötilaa tai muistinkäyttöä. Laitteen tarkkaa mallia, Android-versiota ja selainta ei ole kirjattu tähän näyttöön.
+- [ ] Selainemulaation pysty/vaaka-testit pidetään regressiotestinä; ne eivät korvaa fyysisen laitteen vaakatestiä.
+
+### Havaitut visuaaliset virheet – seuraava P0-korjauskohde
+- [ ] Osa rakennusten julkisivutekstuureista näkyy väärässä syvyydessä / rakennuksen sisäpinnoilla.
+- [ ] Osasta rakennuksia puuttuu näkyviä seinäosia.
+- [ ] Kattojen, seinien ja muiden pintojen materiaalit tarvitsevat rakennuskohtaisen tarkistuksen.
+- Ennen karttalähteen muuttamista paikannetaan virheen alkuperä: lähdegeometria, UV-koordinaatit, materiaalikytkentä, normaalit/kolmiokierto, takapintojen hylkäys vai renderöijän muunnos.
+- Lähdegeometriaa ei muuteta arvaamalla eikä Kitin karttatyötä aloiteta uudelleen.
+
+### Sitova rakennusmalli: yhdistelmä 3D-geometriaa ja tekstuureja
+- Seinät, aukot, ikkunasyvennykset, karmit, ovet, katot ja kuljettavat rakenteet tehdään oikeana 3D-geometriana.
+- Tekstuureja käytetään pintojen materiaaleihin, julkisivun pieniin kuvioihin ja koristeisiin; ne eivät korvaa puuttuvia seiniä tai kulkuaukkoja.
+- Sisätilat tehdään oikeana 3D-tilana. Sisätilojen yksityiskohtia voidaan ladata alueittain/L​​OD:lla, mutta oviaukon ja sisätilan geometrisen jatkuvuuden on oltava todellinen.
+- Ovien törmäysalueet, kulkureitti ja sisä-/ulkopuolen jatkuvuus testataan myöhemmin fyysisesti.
+
+### Tuomiokirkko – ensimmäinen läpikuljettava rakennus
+- [ ] Tuomiokirkon ulkogeometria tarkistetaan valokuvia ja arkkitehtuurilähteitä vasten.
+- [ ] Kirkon sisätilan perusrakenne mallinnetaan: lattia, seinät, katto, pylväät, penkkialue ja kuori/kuoriosa.
+- [ ] Pääsisäänkäynti sijoitetaan Unioninkadun puolelle. Senaatintorin puoleinen monumentaalinen portaikko ei ole pääsisäänkäynnin sijainti.
+- [ ] Oviaukko on oikeasti läpikuljettava; ovilehti voidaan toteuttaa avattavana myöhemmässä vaiheessa.
+- [ ] Sisään ja ulos kulku onnistuu samassa maailmassa ilman erillistä latausruutua, mikäli mobiilisuorituskyky sen sallii.
+- [ ] Sisätila, oviaukko, törmäykset ja reitti hyväksytään sekä lähikuvassa että fyysisellä Android-laitteella.
+
+### Referenssilähteet
+- Helsingin tuomiokirkon virallinen arkkitehtuuri- ja historiakuvaus: https://helsingintuomiokirkko.fi/en/index/historyofthecathedral.html — kreikkalaisen ristin pohjakaava, kuusi korinttilaista pylvästä päätykolmiossa, pilasterit ja Lohrmannin myöhemmin lisäämät neljä kulmatornia.
+- Finnish Architecture: https://www.finnisharchitecture.fi/projects/helsinki-cathedral — vahvistaa, että pääsisäänkäynti on Unioninkadun puolella ja monumentaalinen portaikko lisättiin Engel'in kuoleman jälkeen.
+- Kirkon vierailutiedot: https://www.helsingintuomiokirkko.fi/en/index/uusipaataso.html — saavutettava sisäänkäynti kryptan kautta.
+- Referenssikuvia käytetään mittasuhteiden ja muotojen tarkistamiseen. Kuvia ei kopioida automaattisesti pelin tekstuureiksi; käyttöoikeudet ja kuvaajan/omistajan maininta tarkistetaan erikseen ennen tekstuurikäyttöä.
+
+### Hyväksymisjärjestys
+1. Paikanna julkisivujen ja seinien virhe lähdegeometrian ja renderöinnin välillä.
+2. Korjaa kolme koerakennusta: Sederholmin talo, tavallinen korttelitalo ja rakennus, jossa seinäosia puuttuu.
+3. Sovella hyväksyttyä 3D+tekstuurimallia tuomiokirkkoon ja toteuta sen sisäänkäynti/sisätila.
+4. Testaa pysty- ja vaakasuunta fyysisellä puhelimella; kirjaa laite, Android, selain, grafiikkareitti ja testin kesto.
+5. Vasta tämän jälkeen levitä korjaus muihin rakennuksiin.
+
+Tuotantoreittejä, tuotantoaliaksia tai tuotantoa ei muuteta. PR:iä ei yhdistetä ilman erillistä hyväksyntää. Fyysinen pystysuuntainen näyttötesti on kirjattu, mutta maaston visuaalinen hyväksyntä ja fyysinen vaakatesti ovat edelleen avoinna.
+
+
+### Jatkopäivitys – rakennusten julkisivudiagnostiikka (12.12.2026)
+- Lähdekartan 256 building/fill-block-osaa analysoitiin: kaikissa 256:ssa on suljettu positiivisen tilavuuden geometria ja tarkastetuissa kolmioissa johdonmukainen ulospäin suuntautuva kierto. Tämä rajaa pois koko kartan yhteisen käänteisten pintojen virheen.
+- Renderöijän materiaalivalinnassa havaittiin konkreettinen rajoite: julkisivutekstuuri annettiin vain torin keskustaa kohti suuntautuville pystypinnoille. Muut ulkoseinäsuunnat jäivät ilman julkisivutekstuuria.
+- Korjaus toteutetaan PR #92:ssa: julkisivumateriaali kaikille pystysuuntaisille ulkopinnoille; katot ja vaakapinnat säilyvät erillisinä. Planar-arkkitehtuuripintojen normaalit tehdään tasokohtaisiksi, jotta vierekkäiset seinät eivät pehmene toisiinsa.
+- PR #92: https://github.com/randuxnet-coder/astral-fusion2./pull/92 (Draft). Grafiikka- ja karttakirjastotestit sekä build-vaiheet ovat läpäisseet; selainemulaation zoomausregressiotestin korjaus ja push-CI:n checkpoint/SHA256 ovat vielä tarkistettavana.
+- Lähdekarttaa ei muuteta. Kirkon sisätilan toteutus odottaa rakennusten ulkogeometrian ja materiaalien visuaalista hyväksyntää.
