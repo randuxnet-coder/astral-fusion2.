@@ -4,6 +4,7 @@ import {
   SENATINTORI_FACADE_LAYOUTS,
   SENATINTORI_EXTRA_SURFACES,
   SENATINTORI_SELECT_TEXTURE,
+  isVerticalFacadeNormal,
   createSenaatintoriSurfaceMaterials,
   createSenaatintoriSkyDome,
 } from "./SenaatintoriSurfaceMaterials.mjs";
@@ -130,4 +131,16 @@ test("sky dome surrounds the maximum overview camera orbit", () => {
   dome.dispose();
   assert.equal(mesh.disposed, true);
   assert.equal(mesh.material.disposed, true);
+});
+
+
+test("building facade texture selection covers all vertical exterior walls, not only the square-facing wall", () => {
+  assert.equal(isVerticalFacadeNormal([1, 0, 0]), true);
+  assert.equal(isVerticalFacadeNormal([-1, 0, 0]), true);
+  assert.equal(isVerticalFacadeNormal([0, 0, 1]), true);
+  assert.equal(isVerticalFacadeNormal([0, 0, -1]), true);
+  assert.equal(isVerticalFacadeNormal([0, 1, 0]), false);
+  assert.equal(isVerticalFacadeNormal([0, -1, 0]), false);
+  assert.equal(isVerticalFacadeNormal([0, 0.5, 0.866]), false);
+  assert.equal(isVerticalFacadeNormal(null), false);
 });
