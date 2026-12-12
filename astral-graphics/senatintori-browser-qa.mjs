@@ -50,7 +50,7 @@ async function verifyWorld({ backend, screenshot }) {
       title: document.title,
       body: document.body?.innerText?.slice(0, 2500) || "",
       startupError: document.querySelector("#error")?.textContent || "",
-      status: document.querySelector("#status")?.textContent || "",
+      status: document.querySelector("#world-status")?.textContent || "",
       hasCanvas: !!document.querySelector("#renderCanvas"),
       canvasSize: (() => { const c = document.querySelector("#renderCanvas"); return c ? [c.width, c.height] : null; })(),
       diagnosticsType: typeof window.AstralSenaatintoriWorldDiag,
