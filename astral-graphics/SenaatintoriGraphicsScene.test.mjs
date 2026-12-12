@@ -91,7 +91,7 @@ test("the ambient light is a bright day hemisphere, not a dark night one", () =>
   assert.equal(runtime.camera.upperRadiusLimit, 170);
   assert.equal(scene.collisionsEnabled, true);
   assert.equal(runtime.camera.checkCollisions, true);
-  assert.deepEqual(runtime.camera.ellipsoid, new FakeVector3(0.8, 1.2, 0.8));
+  assert.deepEqual(runtime.camera.collisionRadius, new FakeVector3(0.8, 1.2, 0.8));
   runtime.dispose();
 });
 
