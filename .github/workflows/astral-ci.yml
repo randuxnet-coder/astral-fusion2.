@@ -23,6 +23,7 @@ jobs:
           node --check astral-graphics/ChaseGraphicsScene.mjs
           node --check astral-graphics/main-chase-demo.mjs
           node --check astral-graphics/build-chase-demo.mjs
+          node --check astral-graphics/publish-chase-demo.mjs
           node --test astral-graphics/EngineFactory.test.mjs
           npm run build:graphics
           test -s experiments/astral-graphics-chase01/dist/graphics-demo.mjs
@@ -36,6 +37,8 @@ jobs:
           test -s dist/observatorio/index.html
           test -s tarot-original.html
           test -s dist/Astral-QA01c4d.html
+          test -s dist/astral-graphics-chase01/index.html
+          test -s dist/astral-graphics-chase01/dist/graphics-demo.mjs
           bytes=$(wc -c < dist/Astral-QA01c4d.html)
           echo "Offline HTML: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
           if [ "$bytes" -gt 2000000 ]; then
