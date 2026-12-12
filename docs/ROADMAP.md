@@ -352,3 +352,11 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - Vercel preview deployment: `dpl_Eh7Xfn9NrqqemdpdTUCeCLkHo7NC`, **READY**, URL: https://astral-fusion2-alfa-aoxmzqveo-randuxnet-4977.vercel.app . Vercelin build-logissa vahvistui `ASTRAL-CHASE-PREVIEW-PUBLISH PASS /astral-graphics-chase01/ (HTML + paikallinen bundle)` ja `external runtime imports: 0`.
 - Verkkonäkymän automaattinen avaustyökalu ei saanut esikatselun URL:ää luettua. Siksi HTTP-sisällön, WebGPU/WebGL2-renderöinnin tai oikean selaimen toimintaa ei merkitä todennetuksi. Fyysistä Android-testiä ei ole tehty.
 - G1:n selaintestit, shader/WASM-offline-ajo, resize/taustalta paluu, pitkäkestoinen vakaus, FPS/muisti ja Android-testi ovat edelleen avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantomuutoksia. Lohikäärmeen grafiikkapäivitys odottaa G1-hyväksyntää.
+
+
+## 21. G1:n käyttäjän tekemä WebGPU/WebGL2-perustarkistus 12.12.2026
+
+- Käyttäjä vahvisti Chase-koesivun toimivan sekä oletusreitillä (WebGPU-ensisijainen) että pakotetulla WebGL2-reitillä (`?backend=webgl2`). Tämä on käyttäjän ilmoittama visuaalinen smoke test molemmille backend-poluille.
+- Käytettyä selainta, käyttöjärjestelmää ja fyysistä laitetta ei yksilöity; tulosta ei kirjata tietyn Android-mallin laitetestiksi.
+- CI #516 (`48958491673`), head `b2bbabaa8005ca467b93322b2e255bdac7f284f7`: **SUCCESS**, kaikki vaiheet valmiit.
+- Offline-verkon katkaisutesti, shader-/WASM-resurssien offline-toiminta, resize, taustalta paluu, pitkäkestoinen vakaus, FPS/muistiseuranta sekä yksilöity fyysinen Android-testi ovat edelleen avoimia G1-portteja.
