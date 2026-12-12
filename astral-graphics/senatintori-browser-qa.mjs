@@ -93,6 +93,32 @@ async function verifyWorld({ backend, screenshot }) {
   }));
   await page.screenshot({ path: screenshot, fullPage: false });
 
+  const portrait = await page.evaluate(() => {
+    const rect = document.querySelector("#renderCanvas").getBoundingClientRect();
+    return { viewport: [innerWidth, innerHeight], canvas: [Math.round(rect.width), Math.round(rect.height)] };
+  });
+  assert.ok(Math.abs(portrait.canvas[0] - portrait.viewport[0]) <= 2, "Portrait canvas width mismatch: " + JSON.stringify(portrait));
+  assert.ok(Math.abs(portrait.canvas[1] - portrait.viewport[1]) <= 2, "Portrait canvas height mismatch: " + JSON.stringify(portrait));
+  await page.setViewportSize({ width: 852, height: 393 });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  const landscape = await page.evaluate(() => {
+    const rect = document.querySelector("#renderCanvas").getBoundingClientRect();
+    return { viewport: [innerWidth, innerHeight], canvas: [Math.round(rect.width), Math.round(rect.height)] };
+  });
+  assert.ok(Math.abs(landscape.canvas[0] - landscape.viewport[0]) <= 2, "Landscape canvas width mismatch: " + JSON.stringify(landscape));
+  assert.ok(Math.abs(landscape.canvas[1] - landscape.viewport[1]) <= 2, "Landscape canvas height mismatch: " + JSON.stringify(landscape));
+  assert.ok(await page.locator("#fullscreen-toggle").isVisible(), "Fullscreen control is not visible in landscape.");
+  await page.screenshot({ path: screenshot.replace(".png", "-landscape.png"), fullPage: false });
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  const returnedPortrait = await page.evaluate(() => {
+    const rect = document.querySelector("#renderCanvas").getBoundingClientRect();
+    return [Math.round(rect.width), Math.round(rect.height)];
+  });
+  assert.ok(Math.abs(returnedPortrait[0] - 393) <= 2 && Math.abs(returnedPortrait[1] - 852) <= 2, "Returning to portrait did not resize canvas: " + returnedPortrait);
+
   const image = await stat(screenshot);
   assert.ok(image.size > 12000, `Screenshot appears blank or too small: ${image.size} bytes`);
 
@@ -135,6 +161,9 @@ async function verifyWorld({ backend, screenshot }) {
     screenshotBytes: image.size,
     closeupScreenshot,
     closeupScreenshotBytes: closeupImage.size,
+    portraitCanvas: portrait.canvas,
+    landscapeCanvas: landscape.canvas,
+    orientationReturn: returnedPortrait,
   };
 }
 
