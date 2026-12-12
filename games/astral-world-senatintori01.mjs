@@ -459,7 +459,7 @@ export function createSenatintori(options) {
   }
 
   function faces() {
-    return baseTriangles.map((t) => ({
+    return getBaseTriangles().map((t) => ({
       v: t.v.map(scalePoint),
       c: t.c.slice(),
       kind: t.kind,
