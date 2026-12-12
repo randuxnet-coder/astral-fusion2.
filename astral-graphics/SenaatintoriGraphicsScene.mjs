@@ -38,10 +38,11 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   camera.upperRadiusLimit=170;
   camera.wheelDeltaPercentage=0.01;
   camera.panningSensibility=58;
-  // Prevent the orbit camera from entering solid building shells.
+  // The inspection camera is intentionally free: building collision
+  // meshes remain available to character movement, but never constrain
+  // the user's camera when inspecting facades or interiors.
   scene.collisionsEnabled=true;
-  camera.checkCollisions=true;
-  camera.collisionRadius=new Babylon.Vector3(0.8,1.2,0.8);
+  camera.checkCollisions=false;
   camera.attachControl(canvas,true);
 
   scene.fogMode=Babylon.Scene.FOGMODE_LINEAR;
