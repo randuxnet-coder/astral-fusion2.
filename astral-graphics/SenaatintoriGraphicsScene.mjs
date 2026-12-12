@@ -38,6 +38,10 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   camera.upperRadiusLimit=170;
   camera.wheelDeltaPercentage=0.01;
   camera.panningSensibility=58;
+  // Prevent the orbit camera from entering solid building shells.
+  scene.collisionsEnabled=true;
+  camera.checkCollisions=true;
+  camera.ellipsoid=new Babylon.Vector3(0.8,1.2,0.8);
   camera.attachControl(canvas,true);
 
   scene.fogMode=Babylon.Scene.FOGMODE_LINEAR;
