@@ -13,7 +13,8 @@
     "test:obs-chase02": "node --test observatorio/pupu-engine.test.mjs",
     "build:graphics": "node astral-graphics/build-chase-demo.mjs",
     "test:graphics": "node --test astral-graphics/*.test.mjs",
-    "test:senatintori": "node --test games/astral-world-senatintori01.test.mjs"
+    "test:senatintori": "node --test games/astral-world-senatintori01.test.mjs",
+    "build:senatintori-world": "node astral-graphics/build-senatintori-world.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
