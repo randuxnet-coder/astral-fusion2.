@@ -58,6 +58,7 @@ test("the world uses a free UniversalCamera with no map collision or gravity",()
   assert.equal(runtime.camera.upperRadiusLimit,undefined);
   assert.equal(runtime.camera.lowerBetaLimit,undefined);
   assert.equal(runtime.camera.upperBetaLimit,undefined);
+  assert.equal(runtime.camera.maxZ,0,"the far clipping plane is infinite, not a distance/zoom cap");
   runtime.dispose();
 });
 
