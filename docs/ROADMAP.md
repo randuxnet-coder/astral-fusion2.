@@ -250,4 +250,41 @@ Lohikäärme on ensimmäinen sisältö, jonka ulkoasu päivitetään yhteisen gr
 - Palautuspisteet ja SHA-256 säilytetään jokaisessa hyväksytyssä vaiheessa.
 - Tuotantoon siirtymisestä päätetään erillisellä hyväksynnällä.
 
-**Nykytila 12.12.2026:** G0 valmis. G1:n moottorinvalintarunko ja Chase-pystyleikkauksen lähdekoodi ovat kehityshaarassa. Selaimessa/puhelimella tehtyjä WebGPU- tai WebGL2-testejä ei ole vielä hyväksytty. Ei mergeä eikä tuotantojulkaisua.
+**Nykytila 12.12.2026:** G0 valmis. G1:n lähdekoodi ja Chase-pystyleikkaus ovat PR #80:n kehityshaarassa. CI-ajo #505 (run 48953253216) on SUCCESS: grafiikan EngineFactory 7/7, Chase-demo bundlattu ilman ulkoisia runtime-importteja, Astralin alkuperäinen build BUILD01 PASS 53/53 stages, Seikan automaattitestit 186/186 ja SHA-256-vaihe valmis. Tämä ei vielä hyväksy G1:tä: todellinen WebGPU, pakotettu WebGL2, selaimen offline-ajo ja fyysinen puhelintesti ovat avoinna. PR #80 on edelleen draft eikä sitä ole yhdistetty. Ei tuotantojulkaisua.
+
+## 15. Grafiikkamoottorin CI-portti 12.12.2026 — #505
+
+- PR #80: https://github.com/randuxnet-coder/astral-fusion2./pull/80
+- Haara: experiments/astral-graphics-engine-g0-g1b
+- Head: 7d2d36a59ba48ad6178a625e5e7741d972413c96
+- Base main: e15443f5b2ad57ea09b2f8b24d3f105f42885daa
+- GitHub Actions run #505: https://github.com/randuxnet-coder/astral-fusion2./actions/runs/48953253216 — **SUCCESS**, kaikki jobin vaiheet valmiit.
+- EngineFactory: **7/7 PASS**, mukaan lukien WebGPU-ensin, WebGL2-varareitti, pakotettu WebGL2-diagnostiikka, WebGPU-alustusvirheen fallback ja WebGL1:n hylkäys.
+- Chase-demo: paikallinen esbuild-bundle PASS; ulkoisia runtime-importteja **0**.
+- Astralin alkuperäinen verkkoyhteydetön build: **BUILD01 PASS 53/53 stages**. Seikan testit: **186/186 PASS**.
+- Offline-HTML: **6 003 128 tavua**. CI varoittaa, että reaktorin 2 000 000 tavun tavoite ylittyy; tätä ei merkitä hyväksytyksi.
+- SHA-256 (CI run #505, head yllä):
+  - package.json — 60a168e40f4bdaa1869d3a7676b068d6b0418cbc218d9b9fd287b3bf182158f4
+  - .github/workflows/astral-ci.yml — ac4d6be2fdfc3d82af8b72ec1178b88f527b0d597de2dffe26c3d0112eed0f23
+  - astral-graphics/BabylonRuntime.mjs — 4e20c5741d28f384df8616613f0111f3597ca6b06e303913ffc771597810859f
+  - astral-graphics/ChaseGraphicsScene.mjs — 003fe1ae3706aceea9e9b5ed3878e97543dea1e530f821b51a5409cf7f3eba2a
+  - astral-graphics/EngineFactory.mjs — 21aedfdb7aa2b7838515679c0b036e0b7a9d5235e1135b789d6d5136802aeae8
+  - astral-graphics/EngineFactory.test.mjs — 7527f56aef4249e2e73b0a8e918905cd1165d7762e50dcc4cda42b5ef1ec2cfc
+  - astral-graphics/build-chase-demo.mjs — 049c8df81616ce3663ee47b4a5e53ede28c008a5095b437da8cfc27e72443fe6
+  - astral-graphics/main-chase-demo.mjs — fa9ae97a39aae6dbf7c98f2ce1ea448f67ee0c1aa2fbf319d69c0ffe112df4a8
+  - astral-graphics/README.md — dab6ec9276f9e24556208587633391db5b8f95c532e45af437bc5bc91af48799
+  - docs/ROADMAP.md — d4a0c36773a8405adc287fa5031336536bb888412252bfd9a26d6b5eb5bd444e
+  - docs/graphics/ASTRAL-GRAPHICS-G0-G1.md — 200f34fc094c963a57031eadf6a46c4418abb1eb8f9ccad1fec07a2a17f502fe
+  - experiments/astral-graphics-chase01/index.html — 27f74b64264b1dcf72cb93b7c359fc077f13651d6c543f5c49d97e3c7e58ea8f
+  - experiments/astral-graphics-chase01/.gitignore — fbc032243c81b1423df2b516af99dfe3313642e1fd9355df70af9931ae9c9e31
+
+### Jäljellä olevat G1-hyväksyntäportit
+
+1. Oikeassa selaimessa todellinen WebGPU-backend ja renderöity scene.
+2. Sama sivu erikseen parametrilla ?backend=webgl2; varmista backend-diagnostiikka ja näkymä.
+3. Verkkoyhteys katkaistuna shader-/WASM-resurssien todellinen offline-toiminta.
+4. Resize, taustalta paluu, pitkä käyttö, FPS ja muistinkäyttö.
+5. Fyysinen Android-puhelintesti; kirjaa laite, selain, backend ja tulokset.
+6. Vasta näiden jälkeen G1:n hyväksyntä ja G2:n Chase-integraation arvio.
+
+PR #80 pysyy draftina. Main, tuotanto, Vercel-reitit ja tuotantoalias pysyvät koskemattomina. Lohikäärmeen G3-työ alkaa vasta G1:n hyväksynnän jälkeen.
