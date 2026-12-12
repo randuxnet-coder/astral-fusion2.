@@ -30,6 +30,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   );
   key.position=new Babylon.Vector3(42,65,-32);
   key.intensity=1.05;
+  key.shadowEnabled=true;
 
   return {
     scene,
