@@ -214,12 +214,13 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - [x] Erillinen CI: grafiikkatestit, karttakirjastotestit ja bundlet.
 
 ### Automaattinen tarkistus
-- [x] Aiempi CI-ajopari `48989773138` ja `48989788772`: SUCCESS.
-- [x] Karttakirjaston testit 25/25 PASS.
-- [x] Grafiikkatestit ja vanhojen Chase-demojen bundlet PASS.
-- [x] Uuden Senaatintorin katseluversion bundle PASS, 0 ulkoista runtime-importtia.
-- [ ] Uusimman julkisivujen per-face materiaalijaon ja lohkokohtaisen geometriapyynnön CI pitää vielä vahvistaa uusimmalla HEAD-commitilla.
-
+- [x] Uusimman Senaatintori-workflow'n ajo `48993022681`: SUCCESS, kaikki 13 vaihetta läpi.
+- [x] Grafiikkatestit 89/89 PASS.
+- [x] Karttakirjastotestit 25/25 PASS.
+- [x] Vanhojen Chase-demojen build PASS.
+- [x] Senaatintorin katseluversio: 3 384 125 tavua JavaScriptiä, 743 671 tavua gzip-pakattuna, lähdekartta 12 535 648 tavua; 0 ulkoista runtime-importtia.
+- [x] Erillinen `/seikka-senatintori-world/`-esikatselukansio rakennettu ja validoitu.
+- [x] Alkuperäisen offline-/pääbuildin tarkistusajo `48993015765`: SUCCESS.
 ### Avoin hyväksyntä — älä merkitse valmiiksi
 - [x] Uusimman renderöinnin mobiilisimuloitu Chromium-smoke testasi WebGL2:n ja automaattisen mobiilireitin: 1 356/1 782 osaa, 7/7 lohkoa, 152 piirtoerää ja 55 964 kolmiota; kaksi kuvakaappausta tallennettu artefaktiin (run `48993022681`). Taivaskupoli, asfaltin/nurmen pintakuviot ja päivänvalon hillityt ikkunat näkyvät tässä versiossa.
 - [ ] Selaimen visuaalinen hyväksyntä oikealla laitteella ja käyttäjän tarkastus.
