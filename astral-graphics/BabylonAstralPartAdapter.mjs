@@ -142,6 +142,28 @@ export function createBabylonAstralParts({ Babylon, scene, parts, materialFor } 
   let disposed = false;
   return Object.freeze({
     size: mounted.size,
+    diagnostics() {
+      let solidMeshCount = 0;
+      let lineMeshCount = 0;
+      let vertexCount = 0;
+      let triangleCount = 0;
+      let edgeCount = 0;
+      for (const item of data) {
+        if (item.solid) solidMeshCount += 1;
+        if (item.lineCount) lineMeshCount += 1;
+        vertexCount += item.vertexCount;
+        triangleCount += item.triangleCount;
+        edgeCount += item.lineCount;
+      }
+      return Object.freeze({
+        partCount: mounted.size,
+        solidMeshCount,
+        lineMeshCount,
+        vertexCount,
+        triangleCount,
+        edgeCount,
+      });
+    },
     get(sourceId) {
       return mounted.get(sourceId) || null;
     },
