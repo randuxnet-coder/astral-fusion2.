@@ -10,6 +10,7 @@ import {
   SEIKKA_START_CAMERA_YAW,
   SEIKKA_START_PORTRAIT_DISTANCE
 } from "./flight-runtime.mjs";
+import { buildSeikkaField01Geometry } from "./field01-geometry.mjs";
 
 function stubPilot() {
   const captured = [];
@@ -84,8 +85,7 @@ test("start camera pose rejects invalid frame points", () => {
 const QUEST_HOME = [0, -0.17, 4];
 const QUEST_POINTS = [QUEST_HOME, [-8, 4.83, -8], [10, 6.83, -16], [16, 3.83, 4]];
 
-function projectNdc(point, focus, distance, aspect) {
-  const yaw = SEIKKA_START_CAMERA_YAW, pitch = SEIKKA_START_CAMERA_PITCH;
+function projectNdc(point, focus, distance, aspect, yaw = SEIKKA_START_CAMERA_YAW, pitch = SEIKKA_START_CAMERA_PITCH) {
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const p = point.map((v, i) => v - focus[i]);
@@ -95,14 +95,14 @@ function projectNdc(point, focus, distance, aspect) {
   return { x: x * k / aspect, y: y * k, near };
 }
 
-function frameUfoFit(framePoints, aspect) {
+function frameUfoFit(framePoints, aspect, yaw = SEIKKA_START_CAMERA_YAW, pitch = SEIKKA_START_CAMERA_PITCH) {
   const lo = [0, 1, 2].map(i => Math.min(...framePoints.map(p => p[i])));
   const hi = [0, 1, 2].map(i => Math.max(...framePoints.map(p => p[i])));
   const focus = lo.map((v, i) => (v + hi[i]) / 2);
   let distance = Math.max(3.6, Math.hypot(...hi.map((v, i) => v - lo[i])) * .8);
   for (let i = 0; i < 40; i++) {
     const inside = framePoints.every(p => {
-      const q = projectNdc(p, focus, distance, aspect);
+      const q = projectNdc(p, focus, distance, aspect, yaw, pitch);
       return Math.abs(q.x) <= .78 && Math.abs(q.y) <= .66;
     });
     if (inside) break;
@@ -112,8 +112,8 @@ function frameUfoFit(framePoints, aspect) {
 }
 
 // Apparent height of a 2-unit dragon as a fraction of screen height.
-const dragonHeightFraction = (focus, distance, aspect) =>
-  3.2 / projectNdc(QUEST_HOME, focus, distance, aspect).near;
+const dragonHeightFraction = (focus, distance, aspect, yaw = SEIKKA_START_CAMERA_YAW, pitch = SEIKKA_START_CAMERA_PITCH) =>
+  3.2 / projectNdc(QUEST_HOME, focus, distance, aspect, yaw, pitch).near;
 
 test("portrait start framing keeps the dragon large and in frame", () => {
   const aspect = 886 / 1920; // phone portrait from the failed test
@@ -132,18 +132,18 @@ test("portrait start framing keeps the dragon large and in frame", () => {
   // frameUfo must derive exactly this pose from the axis points:
   // bounding-box centre = focus, diagonal * .8 = distance, and the
   // fit loop must not expand (axis points project to centre).
-  const fitted = frameUfoFit(framePoints, aspect);
+  const fitted = frameUfoFit(framePoints, aspect, pose.yaw, pose.pitch);
   fitted.focus.forEach((v, i) =>
     assert.ok(Math.abs(v - pose.focus[i]) < 1e-9, `focus axis ${i}`));
   assert.ok(Math.abs(fitted.distance - pose.distance) < 1e-9,
     `fit keeps portrait distance, got ${fitted.distance}`);
 
-  const dragon = projectNdc(QUEST_HOME, pose.focus, pose.distance, aspect);
+  const dragon = projectNdc(QUEST_HOME, pose.focus, pose.distance, aspect, pose.yaw, pose.pitch);
   assert.ok(Math.abs(dragon.x) < .6 && dragon.y > -.6 && dragon.y < 0,
     `dragon lower-centre in frame, got ${dragon.x}, ${dragon.y}`);
-  assert.ok(dragonHeightFraction(pose.focus, pose.distance, aspect) >= .09,
+  assert.ok(dragonHeightFraction(pose.focus, pose.distance, aspect, pose.yaw, pose.pitch) >= .09,
     "dragon is clearly distinguishable, not a speck in a strip");
-  const azure = projectNdc(QUEST_POINTS[1], pose.focus, pose.distance, aspect);
+  const azure = projectNdc(QUEST_POINTS[1], pose.focus, pose.distance, aspect, pose.yaw, pose.pitch);
   assert.ok(Math.abs(azure.x) <= 1 && Math.abs(azure.y) <= 1,
     `nearest crystal stays in frame, got ${azure.x}, ${azure.y}`);
   assert.ok(pose.eye[1] - QUEST_HOME[1] > 5, "eye stays raised yläviistoon");
@@ -191,24 +191,140 @@ test("portrait framing anchors on the rendered dragon, not logical home (CAMERA0
   // Regression: the CAMERA02 home-anchored pose put the rendered
   // dragon at ndc x ~3.10 — far off-screen, invisible in portrait.
   const oldPose = seikkaStartCameraPose(points, aspect);
-  const oldNdc = projectNdc(rendered, oldPose.focus, oldPose.distance, aspect);
+  const oldNdc = projectNdc(rendered, oldPose.focus, oldPose.distance, aspect, oldPose.yaw, oldPose.pitch);
   assert.ok(oldNdc.x > 3, `old framing hides the dragon, got ndc x ${oldNdc.x}`);
   // Anchored on the rendered centre the whole dragon (bounds about
   // +/-1 x, -0.5..+0.7 y around the centre) is in frame lower-centre.
   const pose = seikkaStartCameraPose(points, aspect, rendered);
-  const fitted = frameUfoFit(seikkaStartFramePoints(points, aspect, rendered), aspect);
+  const fitted = frameUfoFit(seikkaStartFramePoints(points, aspect, rendered), aspect, pose.yaw, pose.pitch);
   assert.ok(Math.abs(fitted.distance - pose.distance) < 1e-9,
     "fit loop keeps the anchored portrait distance");
   for (const dx of [-1, 1]) for (const dy of [-0.5, 0.7]) {
     const q = projectNdc(
       [rendered[0] + dx, rendered[1] + dy, rendered[2]],
-      pose.focus, pose.distance, aspect);
+      pose.focus, pose.distance, aspect, pose.yaw, pose.pitch);
     assert.ok(Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1,
       `dragon corner ${dx},${dy} in frame, got ${q.x}, ${q.y}`);
   }
-  const centre = projectNdc(rendered, pose.focus, pose.distance, aspect);
+  const centre = projectNdc(rendered, pose.focus, pose.distance, aspect, pose.yaw, pose.pitch);
   assert.ok(Math.abs(centre.x) < .6 && centre.y > -.6 && centre.y < 0,
     `dragon lower-centre, got ${centre.x}, ${centre.y}`);
   // Landscape framing ignores the anchor: whole-field points unchanged.
   assert.deepEqual(seikkaStartFramePoints(points, 1920 / 1080, rendered), points);
+});
+
+// SEIKKA-START-CAMERA07: the sight line, not the camera pose, hid
+// the dragon in portrait. The device diag (2026-12-12) proved the
+// pose right (mode=free dist=30/30 focus=-0.8,2.37,2.8) and the
+// dragon in frame at screen (208,506) — yet only a green sliver
+// showed behind a grey wall. Ray-trace the real field geometry
+// (scope "preview", the scope boot installs) from the portrait eye:
+// the sight line to the dragon centre hits the east maze wall of
+// the raised walkway the dragon's home sits under. The helpers
+// below mirror the board projection (02cz-3d.js projectEndpoint)
+// and a ray/quad test; they run on the authored XYZ parts, so a
+// field change that moves the wall fails these tests instead of
+// silently hiding the dragon again.
+const FIELD_PARTS = buildSeikkaField01Geometry({ scope: "preview" });
+const vecSub = (a, b) => a.map((v, i) => v - b[i]);
+const vecAdd = (a, b) => a.map((v, i) => v + b[i]);
+const vecMul = (p, k) => p.map(x => x * k);
+const vecDot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const vecCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function rayTriangle(origin, dir, a, b, c) {
+  const e1 = vecSub(b, a), e2 = vecSub(c, a);
+  const p = vecCross(dir, e2), det = vecDot(e1, p);
+  if (Math.abs(det) < 1e-10) return null;
+  const inv = 1 / det, tvec = vecSub(origin, a);
+  const u = vecDot(tvec, p) * inv;
+  if (u < -1e-9 || u > 1 + 1e-9) return null;
+  const q = vecCross(tvec, e1), v = vecDot(dir, q) * inv;
+  if (v < -1e-9 || u + v > 1 + 1e-9) return null;
+  const t = vecDot(e2, q) * inv;
+  return (t > 1e-9 && t < 1 - 1e-9) ? t : null;
+}
+function sightLineBlocker(eye, target) {
+  const dir = vecSub(target, eye);
+  let best = null;
+  for (const part of FIELD_PARTS) {
+    const [a, b, c, e] = part.points;
+    for (const t of [rayTriangle(eye, dir, a, b, c), rayTriangle(eye, dir, a, c, e)]) {
+      if (t !== null && (best === null || t < best.t)) best = { t, name: part.name };
+    }
+  }
+  return best;
+}
+// Dragon bounding box (dragon-d01.js, rotated -90 deg by the pilot):
+// world x +/-0.58, y -0.40..+0.61, z -0.90..+0.96 around the centre.
+function dragonBoxSamples(centre) {
+  const samples = [];
+  for (const dx of [-0.58, 0, 0.58])
+    for (const dy of [-0.40, 0.10, 0.61])
+      for (const dz of [-0.90, 0, 0.96])
+        samples.push([centre[0] + dx, centre[1] + dy, centre[2] + dz]);
+  samples.push(centre.slice());
+  return samples;
+}
+const eyeForPose = pose =>
+  pose.focus.map((v, i) => v + [
+    -Math.sin(pose.yaw) * Math.cos(pose.pitch),
+    Math.sin(pose.pitch),
+    Math.cos(pose.yaw) * Math.cos(pose.pitch)
+  ][i] * pose.distance);
+const visibleSamples = (pose, centre) => {
+  const eye = eyeForPose(pose);
+  return dragonBoxSamples(centre).filter(p => !sightLineBlocker(eye, p)).length;
+};
+
+test("portrait sight line to the dragon hits the maze wall at the old pose (CAMERA07)", () => {
+  const aspect = 886 / 1920;
+  const pose = seikkaStartCameraPose(QUEST_POINTS, aspect);
+  // The old orientation: yaw -.32, pitch .30 (what frameUfo
+  // hard-coded before CAMERA07).
+  const oldPose = { ...pose, yaw: -0.32, pitch: 0.30 };
+  const eye = eyeForPose(oldPose);
+  const blocker = sightLineBlocker(eye, QUEST_HOME);
+  assert.ok(blocker, "the centre sight line must hit something at the old pose");
+  assert.ok(blocker.name.includes("sokkelon seinä south-arc–sun-court"),
+    `the occluder is the maze wall by the walkway, got ${blocker.name}`);
+  const visible = visibleSamples(oldPose, QUEST_HOME);
+  assert.ok(visible < 12, `old pose shows only a sliver, got ${visible}/28 visible`);
+});
+
+test("raising the portrait pitch does not clear the wall (CAMERA07)", () => {
+  const aspect = 886 / 1920;
+  const pose = seikkaStartCameraPose(QUEST_POINTS, aspect);
+  // The dragon sits under the raised walkway: a steeper ray first
+  // grazes the wall top, then hits the walkway top face. Raising
+  // the angle was the approved direction — the numbers prove it
+  // wrong, so the fix below goes flatter instead.
+  assert.ok(visibleSamples({ ...pose, yaw: -0.32, pitch: 0.45 }, QUEST_HOME) < 12,
+    "pitch .45 still hides most of the dragon");
+  assert.ok(visibleSamples({ ...pose, yaw: -0.32, pitch: 0.60 }, QUEST_HOME) <= 2,
+    "pitch .60 hides the dragon entirely");
+});
+
+test("portrait start pose shows the whole dragon and the azure crystal (CAMERA07)", () => {
+  const aspect = 886 / 1920;
+  const pose = seikkaStartCameraPose(QUEST_POINTS, aspect);
+  assert.equal(pose.yaw, -0.45, `portrait yaw, got ${pose.yaw}`);
+  assert.equal(pose.pitch, 0.09, `portrait pitch, got ${pose.pitch}`);
+  assert.equal(pose.distance, SEIKKA_START_PORTRAIT_DISTANCE);
+  assert.equal(visibleSamples(pose, QUEST_HOME), dragonBoxSamples(QUEST_HOME).length,
+    "every corner of the dragon's bounding box must have a clear sight line");
+  const dragon = projectNdc(QUEST_HOME, pose.focus, pose.distance, aspect, pose.yaw, pose.pitch);
+  assert.ok(Math.abs(dragon.x) < .6 && dragon.y > -.6 && dragon.y < 0,
+    `dragon lower-centre in frame, got ${dragon.x}, ${dragon.y}`);
+  assert.ok(dragonHeightFraction(pose.focus, pose.distance, aspect, pose.yaw, pose.pitch) >= .09,
+    "dragon stays ~11% of screen height, not a speck");
+  const azure = projectNdc(QUEST_POINTS[1], pose.focus, pose.distance, aspect, pose.yaw, pose.pitch);
+  assert.ok(azure.x < 0 && azure.x > -1 && azure.y > 0 && azure.y < 1,
+    `azure crystal stays upper-left in frame, got ${azure.x}, ${azure.y}`);
+});
+
+test("landscape start pose keeps the proven overview orientation (CAMERA07)", () => {
+  const pose = seikkaStartCameraPose(QUEST_POINTS, 1920 / 1080);
+  assert.equal(pose.yaw, SEIKKA_START_CAMERA_YAW);
+  assert.equal(pose.pitch, SEIKKA_START_CAMERA_PITCH);
+  assert.deepEqual(pose.focus, [4, 3.33, -6]);
 });
