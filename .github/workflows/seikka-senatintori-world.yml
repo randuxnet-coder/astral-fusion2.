@@ -45,7 +45,7 @@ jobs:
         run: |
           git rev-parse HEAD > artifacts/commit.txt
           git archive --format=tar.gz --prefix=seikka-senatintori-preview-g0/ HEAD > artifacts/seikka-senatintori-preview-g0.tar.gz
-          sha256sum artifacts/seikka-senatintori-preview-g0.tar.gz > artifacts/seikka-senatintori-preview-g0.tar.gz.sha256
+          (cd artifacts && sha256sum seikka-senatintori-preview-g0.tar.gz > seikka-senatintori-preview-g0.tar.gz.sha256)
       - name: Upload browser screenshots and checkpoint
         if: always()
         uses: actions/upload-artifact@v4
