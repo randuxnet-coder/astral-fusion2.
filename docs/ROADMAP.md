@@ -504,7 +504,18 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [x] Lisätty `NativeGeometryAdapter.test.mjs`-testi, joka tarkistaa pystypintojen UV-projektion neljälle seinäsuunnalle.
 - [x] Testi varmistaa, että julkisivun alareuna saa V=0 ja yläreuna V=1 koko rakennusosan pystysuuntaisessa alueessa.
 - [x] Testi varmistaa jokaisen neljän seinäsuunnan U-alueen ulottuvan nollasta yhteen.
-- [ ] Babylonin DynamicTexture-kuvapinnan Y-orientaatiota ei ole vielä varmennettu todellisessa renderöinnissä. `invertY=false` yksin ei riitä todistamaan, että piirretyn Canvas-ikkunaruudukon yläreuna vastaa odotettua seinän yläreunaa; tämä vaatii selain-/Babylon-renderöintitestin.
+- [x] Babylonin DynamicTexture-kutsun parametrit tarkistettu: konstruktorin neljäs `false` tarkoittaa mipmapien poisjättöä, mutta `texture.update(false)` asetti Canvas-siirron Y-käännön pois päältä. Koska seinien UV-muunnoksessa V=0 on alhaalla ja V=1 ylhäällä, tekstuuripäivitys vaihdettiin muotoon `texture.update(true)`, jotta Canvasin yläreuna vastaa julkisivun yläreunaa. Materiaalitesti varmistaa nyt tämän parametrin molemmilla seinäsuunnilla. Varsinaisen ruutukaappaus-/pikselivertailun visuaalinen Babylon-varmennus jää silti erilliseksi tarkistukseksi.
 - [ ] Maailmanmittoihin muuntaminen on nyt matemaattisesti määritelty UV-projektion tasolla, mutta fyysisiä ikkuna-aukkoja ei lisätä ennen kuin rakennuskohtainen seinäpinta ja aukkojen todellinen sijainti voidaan sitoa samaan auktoritatiiviseen lähdegeometriaan.
 
 **Rajaus:** vain regressiotesti lisätty. Karttageometriaa, renderöintilaatua, näkyvyyttä, törmäyksiä tai tuotantoa ei muutettu.
+
+
+## Julkisivutekstuurin Y-suunnan korjaus ja selaintarkistus — 12.12.2026
+
+- [x] Korjattu DynamicTexture-päivitys käyttämään `texture.update(true)`, jolloin Canvas-kuvan Y-suunnan kääntö on käytössä ja tekstuurin yläreuna vastaa rakennuksen UV-alueen V=1-yläreunaa.
+- [x] Lisätty materiaalitesti, joka varmistaa `invertY=true`-argumentin sekä etu- että sivujulkisivun tekstuuripäivityksessä.
+- [x] Korjattu aiempi dokumentointiepätarkkuus: konstruktorin neljäs `false`-argumentti on `generateMipMaps`, ei `invertY`; Y-käännön ohjaus tapahtuu tässä koodissa `texture.update(...)`-kutsussa.
+- [x] Commitin `29ea84fa0f2e48491d42059c0ba34282860bbc78` push-CI valmistui SUCCESS: grafiikkatestit, lähdekirjastotestit, viewer build ja mobiiliemuloidun Chromiumin WebGL2/auto-selain-QA sekä checkpoint-artifaktin luonti onnistuivat.
+- [ ] Varsinainen pikselitason visuaalinen vertailu rakennuksen ikkunarivien Canvas-ylä-/alareunan ja renderöidyn seinän välillä on vielä tekemättä. Mobiiliemulaattori ei ole fyysisen Android-laitteen testi.
+
+**Rajaus:** tekstuurin orientaatioparametri ja sitä suojaava testi korjattu. Ei fyysisiä ikkuna-aukkoja, karmigeometriaa, animaatioita, LOD-/piilotusmuutoksia, tuotantoreittejä, tuotantojulkaisua eikä PR:n yhdistämistä.
