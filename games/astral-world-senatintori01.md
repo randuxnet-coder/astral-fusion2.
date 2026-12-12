@@ -9,17 +9,23 @@ Tiedostot:
 |---|---|
 | `astral-world-senatintori01.data.mjs` | Generoitu data presetistä (älä muokkaa käsin) |
 | `astral-world-senatintori01.mjs` | Moduuli `createSenatintori(options?)` |
-| `astral-world-senatintori01.test.mjs` | Testit, 15/15 PASS (`node --test`) |
+| `astral-world-senatintori01.details.mjs` | Käsin kirjoitettu metatieto: tekstuuriluettelo, valomääritys, Sederholm-ryhmä, LOD-ohje |
+| `astral-world-senatintori01.textures.md` | Canvas-tekstuurit geometrisena kuvauksena (ei formaattia) |
+| `astral-world-senatintori01.test.mjs` | Testit, 22/22 PASS (`node --test`) |
 | `astral-world-senatintori01.md` | Tämä dokumentti |
 
 ## Lähde ja provenienssi
 
 - **Lähdepreset:** `astral-graphics/SenaatintoriPreset.mjs`,
-  commit `5a16223cbee4af882ad71aade6032bdff46c2328`
-  (blob SHA1 `2790008356d2b3ad51b3531b6eb63d539624ad61`),
+  commit `8f196f0f37e9a6825db50f151903dddea492c310`
+  (blob SHA1 `615df0fea29508c6fff08bdae2c5aefcfe5476cc`),
   haara `feature/seikka-senatintori-chase01` (PR #83).
-  Kloonin HEAD `eb4adcf` sisältää saman blobin — varmistettu ennen
-  generointia, joten preset-tiedosto on identtinen.
+  Korjaus v5 (2026-12-12, kirjasto-täydennys): 14 päärakennuksen
+  kattoharjat oikein päin, 2 ajojohdinpylvästä lisätty
+  (z 36,5), kaarteen AABB-artefakti todistettu, Sederholm
+  varmistettu. Preset-korjaus on commitoitu paikallisesti
+  Chase-branchille (ei pushia); ks. täydennysraportti.
+  Aiempi lähde oli commit `5a16223c` (blob `27900083…`).
 - **Alkuperäinen malli:** Space `senaatintori-3d`, versio v6
   (`~/workspace/ts-spaces/senaatintori-3d/index.html`),
   kenttätiedot `~/workspace/senaatintori-seikka-kenttatiedot-2026-12-12.md`.
@@ -30,8 +36,10 @@ Tiedostot:
   — ajaa `buildSenaatintoriPreset({ variant: 'day' })` ja kirjoittaa
   datatiedoston. Generaattori tarkistaa lähdepreset-blobin SHA1:n
   ennen ajoa ja keskeyttää, jos preset on muuttunut.
-- **Luvut (presetistä, varmistettu):** 1 719 osaa, 72 932 kolmiota,
-  629 colliders, 3 kristallia, 6 lohkoa + always.
+- **Luvut (presetistä, varmistettu):** 1 727 osaa, 73 124 kolmiota,
+  629 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 719 osaa
+  / 72 932 kolmiota (preset 5a16223c); muutos on +8 osaa / +192
+  kolmiota (2 ajojohdinpylvästä × 4 osaa).
 
 ## Formaatti
 
@@ -41,10 +49,11 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **505 uniikkia geometriaa** 1 719 osalle
-  (1 213 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
+  Mitattu tulos: **507 uniikkia geometriaa** 1 727 osalle
+  (1 220 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
-  Tehtävänannon arvio 436 oli alakanttiin; todellinen luku on 505.
+  Aiemmin 505 / 1 719; +2 tulee siirrettyjen pylväiden lyhyemmistä varsista
+  (varsi + tukivarsi, uudet pituudet).
 - **Maasto-grid** (77 × 63 pistettä, kaikki y = 0) on tallennettu
   parametreina (`terrainGrid: { x0: -38, z0: -30, nx: 77, nz: 63,
   step: 1, y: 0 }`), ei pisteinä. Moduuli rakentaa pisteet ja
@@ -62,10 +71,41 @@ Datatiedosto (`SENATINTORI_DATA`):
   suomenkieliset nimet (`name`/`label` paitsi kristalleilla),
   preset-koodin apufunktiot. Nämä eivät vaikuta geometriaan
   tai kyselyihin.
-- **Koko:** datatiedosto 597 613 tavua (~584 KiB). Raaka JSON
+- **Koko:** datatiedosto ~600 kt. Raaka JSON
   olisi ollut ~1,4 MB; dedup + grid-parametrit pudottivat sen
   alle puoleen. (Tehtävänannon arvio 316 kt koski vain
   geometrioita; osaluettelo + colliders tuovat ~300 kt lisää.)
+
+## Metatieto (details.mjs — ei geometriaa)
+
+Käsin kirjoitettu tiedosto `astral-world-senatintori01.details.mjs`
+(`textures()`, `lights()`, `groups()`, `loading()`):
+
+- **Tekstuurit:** Astralissa ei ole vakiintunutta
+  maastotekstuuriformaattia (AstralSkin on lohikäärmehahmon iho;
+  DragonSurfaceMaterials on suomukaava lohikäärmeelle), joten
+  formaattia ei keksitty. Täysi geometrinen kuvaus on dokumentissa
+  `astral-world-senatintori01.textures.md` (julkisivut, mukulakivi,
+  ruudukkokiveys, liput, kyltit, BAR-kyltti, karusellin raidat);
+  `textures()` palauttaa koneellisesti tarkistettavan luettelon
+  (14 kuviota). BAR-kyltin geometria puuttuu presetistä —
+  sen mitat on kirjattu tekstuuridokumenttiin, ei arvattu dataan.
+- **Valot:** kuuluvat renderöijälle, eivät kirjastoon. `lights()`
+  antaa renderöijälle määrityksen: Space-mallin 3 pistemäistä
+  valoa (kuusi, tori, kirkko; paikat/värit/voimakkuudet),
+  päivänvalo (hemi 1,50, aurinko 1,35, sumu 200–480 m — Chasen
+  `SenaatintoriGraphicsScene`), emissiiviset lajit (6 kpl) ja
+  hehkupisteet (26 lampunpalloa + 20 kuusen valoa + 163
+  valonauhan lamppua + karusellin 72 rengaspistettä).
+  Maan emissiivinen pohja (kerroin 0,30) on Chasen
+  `SenaatintoriGroundLight.mjs`:ssä, ei datassa.
+- **Sederholmin talo:** `groups()` palauttaa talon yhtenä
+  siirrettävänä kokonaisuutena (4 osaa, rajaus lasketaan
+  todellisista osista). Ks. alla.
+- **LOD:** moduuli ei tee latauslogiikkaa. `loading()` antaa
+  adapterille ohjeen (rajat 120/220 m, yksityiskohtalajit,
+  always-sääntö, lohkojen elävät rajat). Toteutus on Chasessa
+  (`SenaatintoriChunks.mjs`).
 
 ## Koordinaatisto
 
@@ -94,11 +134,15 @@ w.classify(x, z);  // { type, kind, walk, touch } tai null
 w.zoneAt(x, z);    // { zone, height, walk, obstacle }
 w.obstacleAt(x, z);// { id, sourceId, kind, min, max } tai null
 w.stepBlocked(x0, z0, x1, z1); // true jos liikettä ei sallita
-w.objects();       // 1 719: { sourceId, kind, chunk, bounds, collidable, color }
+w.objects();       // 1 727: { sourceId, kind, chunk, bounds, collidable, color }
 w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
 w.obstacles();     // colliders-aineisto, 629 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
 w.chunks();        // 6 lohkoa + always
+w.textures();      // 14 tekstuurikuviota (luettelo; kuvaus textures.md:ssä)
+w.lights();        // valomääritys renderöijälle (ei geometriaa)
+w.groups();        // nimetyt rakennusryhmät (Sederholmin talo, 4 osaa)
+w.loading();       // LOD-latausohje adapterille (rajat, lajit, lohkot)
 ```
 
 Esimerkkejä:
@@ -172,38 +216,81 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 719 osaa geometrioineen (72 932 kolmiota),
-colliders (629), kristallit (3), lohkot (6 + always), maasto-grid.
+Tallennettu: kaikki 1 727 osaa geometrioineen (73 124 kolmiota),
+colliders (629), kristallit (3), lohkot (6 + always), maasto-grid,
+sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
+LOD-ohje — ks. yllä).
 
-Jäi pois — erikseen kirjattu, ei arvattu:
+Täydennyksessä 2026-12-12 ratkaistut puutteet (aiempi lista alla):
 
-- **Canvas-tekstuurit:** julkisivut (ikkunat/kaaret), mukulakivi,
-  torin ruudukkokiveys, Suomen liput, katukyltit, pysäkin
-  nimikyltti, BAR-kyltti, karusellin raidat. Astralissa nämä on
-  korvattava litteillä väreillä / Astralin omalla maalauksella
-  (P0-TOOL: ei ulkoisia kuvia). Värit ovat preset-palettia.
-- **Valot, varjot ja efektit:** kuusen valot (420 pistettä →
-  presetissä 20 palloa), valonauhojen hehku, katulamppujen ja
-  terassilamppujen valo, taivaskupoli, tähden halo. Emissiivisyys
-  ei ole datassa (osien `emissive`-lippu jätettiin pois; väri on
-  tallessa).
-- **15 päärakennuksen 90° kääntyneet kattoharjat** (v1-poikkeama,
-  ennallaan presetissä).
-- **2 puuttuvaa ajojohdinpylvästä** (x = ±75, z = −33,8 — olisivat
-  yliopiston / Sederholmin talon sisällä; preset jätti pois).
-- **Kiskokaarrealustan 0,2 m leikkaus** eteläisen itärakennuksen
-  kulmaan (kuten Space-mallissakin).
-- **LOD / lohkojen dynaaminen lataus:** lohkojen rajat on
-  tallennettu, mutta moduuli ei tee näkymärajausta — se on
-  adapterin asia. Lohkot ovat vain metatietoa (`chunks()`).
-- **Sederholmin talo erillisenä rakennuksena puuttuu**
-  Space-mallista (vain taustakortteli); presetissä se on
-  `city:east:north`-rakennus kuten muutkin itärivin talot.
+- **Canvas-tekstuurit:** ei vakiintunutta formaattia Astralissa,
+  joten formaattia ei keksitty. Täysi geometrinen kuvaus on
+  dokumentissa `astral-world-senatintori01.textures.md` ja
+  koneellinen luettelo `details.mjs`:ssä / `textures()`:ssa.
+  Litteät värit ovat yhä datassa; maalaus on renderöijän asia.
+- **Valot, varjot ja efektit:** kuuluvat renderöijälle, eivät
+  kirjastoon. Määritys on `details.mjs`:ssä / `lights()`:ssa
+  (3 pistemäistä valoa, päivänvalo, 6 emissiivistä lajia,
+  281 hehkupistettä). Osien `emissive`-lippu on yhä datan
+  ulkopuolella; emissiivisyys on nyt metatiedossa lajeittain.
+  Varjot (aurinkovarjo) ja taivaskupoli ovat renderöijän asia.
+- **14 päärakennuksen kattoharjat KORJATTU** presetissä
+  (commit 8f196f0f): harja kulkee nyt paikallista x-akselia
+  pitkin kuten Space-mallin `gableRoof`; jalanjälki, korkeus
+  ja kolmiomäärä ennallaan. (Aiempi "15" oli Space-mallin
+  `building()`-kutsujen määrä — 14 päärakennusta + taustakorttelien
+  silmukka, jonka katot olivat jo oikein täytekortteleina.)
+- **2 ajojohdinpylvästä LISÄTTY** (x = ±75, z = 36,5):
+  siirretty etelään jalkakäytävän ja kiskon väliin, varsi
+  lyhennetty 10,5 → 7,8 m (kärki yhä johtimen päällä z 44,3).
+  Pylväitä on nyt 40, kuten Space-mallissa.
+- **Kiskokaarrealustan 0,2 m leikkaus OSOITETTU
+  AABB-artefaktiksi:** neljännesrengassektorin (r 8,9–11,1,
+  keskipiste (56,9, 43,6)) yksikään piste ei ole eteläisen
+  itärakennuksen suorakulmiossa (x ≤ 46, z ≥ 52) — kulmaehdot
+  ovat ristiriidassa (todistus preset-testissä). Geometriaa
+  ei siirretty, koska siirto vääristäisi kiskoliitoksen
+  Unioninkadulle tai poikkeaisi Space-mallin 28 m leveydestä;
+  testi mittaa nyt todellisen leikkauksen.
+- **LOD / lohkojen dynaaminen lataus:** moduuli ei tee
+  latauslogiikkaa (ei toteutettu, kuten ohjeistettu).
+  Rajat/näkymärajaus on kirjattu `loading()`:iin
+  (120/220 m, yksityiskohtalajit, always-sääntö) ja
+  `chunks()` palauttaa lohkojen rajat; toteutus on Chasen
+  `SenaatintoriChunks.mjs`.
+- **Sederholmin talo erillisenä rakennuksena — VARISTETTU,
+  ei lisätty uutena geometriana:** Space-malli v6 sisältää
+  sen omana `building()`-kutsunaan (Aleksanterinkatu 16,
+  22 × 11 × 13 m, 9 × 3 ikkunaa; aiempi "puuttuu
+  Space-mallista" -merkintä oli väärä), ja presetissä se on
+  `city:east:north` samoilla mitoilla. Todelliset tiedot
+  tarkistettu netistä (1757, Johan Sederholm, 2 kerrosta,
+  478 m², mansardikatto, siniharmaa julkisivu). Kirjastoon
+  se on nyt merkitty omana siirrettävänä kokonaisuutenaan
+  (`groups()`, 4 osaa, rajaus [68,5, 0, 13]–[81,5, 15,75, 35]).
+  Poikkeamat todelliseen taloon (harjakatto mansardin
+  sijaan, yleiskeltainen väri) on kirjattu ryhmän tietoihin;
+  mittoja ei muutettu arvaamalla.
 - **Satunnaishajonta:** kojujen, puiden ja ihmisten paikat ovat
   presetissä deterministiset (mulberry32, siemen 20261212),
   eivät Space-mallin LCG-hajonnan tarkkoja lopputuloksia.
 - **Osien reunat (`edges`)** ja suomenkieliset nimet jätettiin
   pois datasta (paitsi kristallien labelit).
+
+Yhä puuttuu / tiedossa olevat poikkeamat:
+
+- **BAR-kyltin geometria** (A-kyltti portaiden juurella,
+  Astral (2,5, 0,62, −30,5)): ei presetissä eikä kirjastossa.
+  Tekstuurimääritys on textures.md:ssä; geometria lisätään
+  erikseen.
+- **Sederholmin talon mansardikatto ja siniharmaa julkisivu:**
+  malli käyttää harjakattoa ja yleiskeltaista väriä; korjaus
+  vaatisi uuden mansard-primitiivin ja värivalinnan.
+- **Kahvilaterassin kansi** on presetissä puuta, Space-mallissa
+  mukulakiveä (ks. textures.md).
+- **Räystäslistat** (Space: runkoa 0,7 m isompi lista) puuttuvat
+  presetistä; **suojatiet** ja **patsaan rengas** puuttuvat samoin.
+  Nämä ovat geometriaa, eivät tämän täydennyksen kohteita.
 
 ## Huom: eri esiasetus kuin helsinki-moduuli
 

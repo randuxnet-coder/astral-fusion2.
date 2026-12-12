@@ -4,7 +4,7 @@
 // Puhdas XYZ-datakerros: ei DOM/WebGL/localStorage/verkko-riippuvuutta.
 // Deterministinen: samat optiot tuottavat aina samat kasvon.
 //
-// Lähde: SenaatintoriPreset.mjs, commit 5a16223c (variantti day),
+// Lähde: SenaatintoriPreset.mjs, commit 8f196f0f (variantti day),
 // generoitu data tiedostossa astral-world-senatintori01.data.mjs.
 // Geometria on Space-mallin (v6) Astral-uudelleenrakennus: Astral XYZ,
 // Y-up, 1 yksikkö = 1 m, pohjoinen = -z (Astral z = -Space z).
@@ -14,6 +14,13 @@
 // Kasvojen muoto on D14B polygons()-sopimus (02cz-3d.js buildGeometry/draw):
 //   { v: [[x,y,z],[x,y,z],[x,y,z]], c: [r,g,b] }  (värit 0..1)
 //   faces() lisää metadatan (kind, sourceId, chunk, collidable, material).
+//
+// Metatieto (ei geometriaa) on tiedostossa
+// astral-world-senatintori01.details.mjs: textures() (tekstuuriluettelo;
+// täysi geometrinen kuvaus dokumentissa
+// astral-world-senatintori01.textures.md), lights() (valomääritys
+// renderöijälle), groups() (nimetyt rakennusryhmät, mm. Sederholmin
+// talo) ja loading() (LOD-latausohje adapterille).
 //
 // Korkeusfunktio on johdettu OIKEASTA geometriasta, ei analyyttisestä
 // arvauksesta: heightAt etsii maaluokan osien +y-yläpinnoista korkeimman,
@@ -45,6 +52,12 @@
 // (korkeusero 0,9 > 0,7); kahvilaterassille ei ole koodissa porrasta.
 
 import { SENATINTORI_DATA } from './astral-world-senatintori01.data.mjs';
+import {
+  SENATINTORI_TEXTURES,
+  SENATINTORI_LIGHTS,
+  SENATINTORI_GROUPS,
+  SENATINTORI_CHUNK_LOADING,
+} from './astral-world-senatintori01.details.mjs';
 
 const SCHEMA = 'astral.world.senatintori.v1';
 const PREFIX = 'senatintori:';
@@ -493,6 +506,84 @@ export function createSenatintori(options) {
     }));
   }
 
+  // --- metatieto (details.mjs, käsin kirjoitettu, ei geometriaa) --------
+  // Tekstuuriluettelo: geometrinen kuvaus on dokumentissa
+  // astral-world-senatintori01.textures.md; tämä palauttaa luettelon.
+  function textures() {
+    return SENATINTORI_TEXTURES.map((t) => ({
+      ...t,
+      targets: { ...t.targets },
+      colors: t.colors && typeof t.colors === 'object' && !Array.isArray(t.colors)
+        ? { ...t.colors } : t.colors,
+    }));
+  }
+
+  // Valomääritys renderöijälle: paikat skaalautuvat, värit ja
+  // voimakkuudet eivät. Hehkupisteiden paikat tulevat geometriasta
+  // johdetusta luettelosta (presetistä laskettu, 2 desimaalia).
+  function lights() {
+    const scalePos = (p) => p.map((v) => v * s);
+    return {
+      scene: SENATINTORI_LIGHTS.scene,
+      pointLights: SENATINTORI_LIGHTS.pointLights.map((l) => ({
+        ...l,
+        position: scalePos(l.position),
+      })),
+      emissive: SENATINTORI_LIGHTS.emissive.map((e) => ({ ...e })),
+      glowPoints: {
+        lampGlobes: SENATINTORI_LIGHTS.glowPoints.lampGlobes.map(scalePos),
+        treeLights: SENATINTORI_LIGHTS.glowPoints.treeLights.map(scalePos),
+        stringBulbs: SENATINTORI_LIGHTS.glowPoints.stringBulbs.map((b) => ({
+          id: b.id,
+          bulbs: b.bulbs.map(scalePos),
+        })),
+        carouselRim: {
+          ...SENATINTORI_LIGHTS.glowPoints.carouselRim,
+          center: SENATINTORI_LIGHTS.glowPoints.carouselRim.center.map((v) => v * s),
+        },
+      },
+      groundBrightening: SENATINTORI_LIGHTS.groundBrightening,
+    };
+  }
+
+  // Nimetyt rakennusryhmät: osat yhtenä siirrettävänä kokonaisuutena.
+  // Rajaus lasketaan osien todellisista rajauksista (skaalattuna).
+  function groups() {
+    return SENATINTORI_GROUPS.map((g) => {
+      const groupParts = g.partIds.map((id) => partById.get(id)).filter(Boolean);
+      let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (const p of groupParts) {
+        for (let k = 0; k < 3; k++) {
+          if (p.bounds.min[k] < min[k]) min[k] = p.bounds.min[k];
+          if (p.bounds.max[k] > max[k]) max[k] = p.bounds.max[k];
+        }
+      }
+      return {
+        ...g,
+        partIds: g.partIds.slice(),
+        partCount: groupParts.length,
+        bounds: {
+          min: min.map((v) => v * s),
+          max: max.map((v) => v * s),
+        },
+      };
+    });
+  }
+
+  // LOD-latausohje adapterille (ei latauslogiikkaa tässä moduulissa):
+  // etäisyysrajat + yksityiskohtalajit + lohkojen elävät rajat.
+  function loading() {
+    return {
+      implementation: SENATINTORI_CHUNK_LOADING.implementation,
+      nearDistance: SENATINTORI_CHUNK_LOADING.nearDistance,
+      farDistance: SENATINTORI_CHUNK_LOADING.farDistance,
+      alwaysChunk: SENATINTORI_CHUNK_LOADING.alwaysChunk,
+      detailKinds: SENATINTORI_CHUNK_LOADING.detailKinds.slice(),
+      rules: SENATINTORI_CHUNK_LOADING.rules.slice(),
+      chunks: chunks(),
+    };
+  }
+
   function chunks() {
     const alwaysCount = parts.filter((p) => p.chunk === 'always').length;
     const out = data.chunks.map((c) => ({
@@ -559,6 +650,10 @@ export function createSenatintori(options) {
     obstacles,
     crystals,
     chunks,
+    textures,
+    lights,
+    groups,
+    loading,
   });
 }
 
