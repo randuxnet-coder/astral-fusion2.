@@ -17,6 +17,15 @@ jobs:
           persist-credentials: false
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Astral Graphics Engine syntax, unit tests and offline bundle
+        run: |
+          node --check astral-graphics/EngineFactory.mjs
+          node --check astral-graphics/ChaseGraphicsScene.mjs
+          node --check astral-graphics/main-chase-demo.mjs
+          node --check astral-graphics/build-chase-demo.mjs
+          node --test astral-graphics/EngineFactory.test.mjs
+          npm run build:graphics
+          test -s experiments/astral-graphics-chase01/dist/graphics-demo.mjs
       - name: Build and run original tests without network
         run: sudo --preserve-env=PATH unshare --net -- runuser -u "$(id -un)" -- npm run vercel-build
       - name: Verify main targets and measure offline HTML
