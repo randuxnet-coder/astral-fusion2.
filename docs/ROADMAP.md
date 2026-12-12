@@ -593,3 +593,26 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Preview deployment `dpl_85VWArXjXixCY3MWRkNvkMDTMJ3N` on READY tilassa commitille `5fdcc3326055ec4e64eb09ac40639b360d7e37ce`.
 - Senaatintorin katselureitti `https://astral-fusion2-alfa-gpg12bl8c-randuxnet-4977.vercel.app/seikka-senatintori-world/` palauttaa HTTP 200; päämoduuli latautuu HTTP 200 ja sisältää UniversalCamera-toteutuksen sekä katselusuunnan kohdepisteen laskennan.
 - Preview on erillinen, noindex-esikatselu. Tuotantodeployment ja sen osoitteet eivät muuttuneet. PR #92 pysyy avoimena luonnoksena.
+
+
+
+## Senaatintorin julkisivujen seuraava tarkistus — 13.12.2026
+
+### Varmennettu lähdekoodista
+
+- Vapaa kamera on hyväksytty aiemmin kirjatuilla CI- ja selainemulaatiotuloksilla. Sitä ei muuteta tässä työvaiheessa.
+- Julkisivutekstuurin Canvas-piirto käyttää yhtä ja samaa `getFacadeWindowRects()`-koordinaattilähdettä tekstuurin ikkunoiden piirtämiseen. Dynaaminen tekstuuri kutsuu `texture.update(true)`, eli Babylonille välitetään pystysuunnan kääntö.
+- Yksikkötesti varmistaa julkisivun etu- ja sivutekstuurien `invertY === true` -asetuksen ja sen, että tekstuurin piirrossa syntyy odotettu määrä ikkunasolujen suorakulmioita.
+- Tämä ei vielä ole pikselitason todiste: nykyinen testi käyttää valekontekstia eikä lue todellisen Canvas- tai GPU-tekstuurin pikseleitä. Oikeaa renderöityä julkisivua ei ole tässä tarkistuksessa visuaalisesti hyväksytty.
+- Kartan generoitu data ilmoittaa lähteekseen `astral-graphics/SenaatintoriPreset.mjs` ja generaattoriksi `node ~/workspace/sena-kirjasto-gen/generate.mjs`. Tätä generaattoritiedostoa tai `sena-kirjasto-gen`-hakemistoa ei löydy nykyisen Astral-repositorion kehityshaaran Git-puusta. Generoidun datan otsake viittaa lisäksi erilliseen paikalliseen polkuun, jota puhdas checkout ei voi käyttää.
+- `games/astral-world-senatintori01.data.mjs` on generoitu tiedosto. Sitä ei muokata käsin eikä korvaavaa rinnakkaisgeneraattoria luoda ennen kuin alkuperäinen generointisopimus ja kaikki sen riippuvuudet on löydetty.
+
+### Seuraavat työvaiheet
+
+1. Etsi alkuperäinen `sena-kirjasto-gen`-lähde tai sen ylläpidetty Git-repositorio ja selvitä sen lisenssi, riippuvuudet, syötepolut, komentoriviargumentit sekä tulosteen determinismi.
+2. Jos alkuperäistä generaattoria ei löydy, pysäytä geometristen oviaukkojen toteutus ja kirjaa puuttuva lähde riippuvuudeksi. Älä rekonstruoi generaattoria arvauksista.
+3. Tee erillinen todellisen pikselidatan koe: piirrä tunnettu testikuvio Canvas-tekstuuriksi, lue Canvasin ylä-/alarivin pikselit ennen latausta ja Babylonin tekstuurinäytteen suunta renderöinnin jälkeen. Testin tulee erottaa Canvasin piirtojärjestys, `DynamicTexture.update(invertY)` ja geometrian UV-suunta toisistaan.
+4. Kun pikselikoe on deterministinen, tarkista vähintään yksi rakennuksen etu- ja sivuseinä samalla tekstuurilla sekä seinän ylä- ja alareunan tunnistettavilla merkkipikseleillä. Älä käytä käyttäjän pyytämättömiä uusia näyttökuvia.
+5. Vasta lähdeketjun toistettavuuden ja UV-suunnan hyväksynnän jälkeen suunnittele varsinaiset ovi- ja ikkuna-aukot alkuperäiseen preset-lähteeseen. Tarkista niiden seinäkohtaiset koordinaatit ennen geometrian generointia.
+
+**Rajaus:** ei kartan piilotusta tai LOD-kevennystä, ei animaatioita, ei kamera-/ohjausmuutoksia, ei tuotantojulkaisua eikä PR #92:n yhdistämistä. PR #92 pysyy luonnoksena.
