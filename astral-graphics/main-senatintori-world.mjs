@@ -8,7 +8,8 @@ const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#world-status");
 const errorBox = document.querySelector("#error");
 const resetButton = document.querySelector("#reset-camera");
-if (!canvas || !status || !errorBox || !resetButton) {
+const fullscreenButton = document.querySelector("#fullscreen-toggle");
+if (!canvas || !status || !errorBox || !resetButton || !fullscreenButton) {
   throw new Error("Senaatintorin maailmankatselun HTML-rakenne puuttuu.");
 }
 
@@ -123,6 +124,23 @@ try {
   });
 
   resetButton.addEventListener("click", resetCamera);
+  const syncFullscreenLabel = () => {
+    const active = document.fullscreenElement === document.documentElement;
+    fullscreenButton.textContent = active ? "Poistu koko ruudusta" : "Koko ruutu";
+    fullscreenButton.setAttribute("aria-label", active ? "Poistu koko näytön tilasta" : "Siirry koko näytön tilaan");
+  };
+  fullscreenButton.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      else status.textContent = "Selain ei tue koko näytön tilaa. Käytä selaimen omaa koko näytön toimintoa.";
+    } catch (error) {
+      status.textContent = "Koko näytön tila ei onnistunut: " + (error.message || error);
+    }
+  });
+  document.addEventListener("fullscreenchange", syncFullscreenLabel);
+  window.addEventListener("resize", () => { if (core?.engine) core.engine.resize(); }, { passive: true });
+  syncFullscreenLabel();
   resetCamera();
   backendLabel = `Grafiikkareitti ${core.backend.toUpperCase()}${core.fallbackReason ? ` · varareitti: ${core.fallbackReason}` : ""}`;
   const d = adapter.diagnostics();
