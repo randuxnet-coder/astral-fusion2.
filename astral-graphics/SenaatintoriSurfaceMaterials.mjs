@@ -106,14 +106,9 @@ function shadeHex(hex, factor) {
   return "#" + channels.map(channel => channel.toString(16).padStart(2, "0")).join("");
 }
 
-function facesTheSquare(part, normal) {
-  if (!normal || !part.bounds?.min || !part.bounds?.max) return true;
-  const centerX = (part.bounds.min[0] + part.bounds.max[0]) / 2;
-  const centerZ = (part.bounds.min[2] + part.bounds.max[2]) / 2;
-  const towardX = -centerX, towardZ = -centerZ;
-  const length = Math.hypot(towardX, towardZ);
-  if (length < 0.001) return true;
-  return (normal[0] * towardX + normal[2] * towardZ) / length > 0.62;
+export function isVerticalFacadeNormal(normal) {
+  if (!Array.isArray(normal) || normal.length !== 3 || !normal.every(Number.isFinite)) return false;
+  return Math.abs(normal[1]) < 0.25;
 }
 
 function facadeLayout(part) {
@@ -610,7 +605,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     if (disposed) throw new Error("Senaatintori material factory is disposed.");
     let definition = selectTextureDefinition(part, definitions) || SENATINTORI_EXTRA_SURFACES[part.kind] || null;
     let baseColor = part.kind === "window" ? "#354b59" : part.color;
-    if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !facesTheSquare(part, faceNormal)) {
+    if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !isVerticalFacadeNormal(faceNormal)) {
       definition = null;
       baseColor = shadeHex(facadeLayout(part).color, 0.92);
     }
