@@ -1,49 +1,87 @@
 /**
- * Senaatintorin päivänvalonäkymä: vaalea taivas ja aurinko Kitin
- * Space-mallin arvoista (taivas 0xb4bcc3, hemisfääri 0xd6dde4/0x5c5a52,
- * aurinko 0xe8e2d4 paikasta Space (-60, 70, 40) ->
- * Astral (-60, 70, -40)). Aiempi yövalaistus ("moonlight" /
- * "night-ambient") oli ChatGPT:n grafiikkatesti, ei Kitin malli.
+ * Senaatintorin päivänvalonäkymä ja rajoittamaton vapaa tarkastelukamera.
  *
- * v3 (2026-12-12, pilvitesti 14:08–14:14 EET): maa näytti yhä hyvin
- * tummalta, vaikka valo oli jo päivä ja preview oli rakennettu
- * headista. Babylonin vaste on Three.js:ää latteampi, joten
- * voimakkuudet nostettu (hemi 1,05->1,25, aurinko 1,15->1,35);
- * Space-mallin väriarvot (diffuse/ground/position) ennallaan.
- * Sumu (taivaan värissä, 200–480 m) häivyttää rakennetun alueen
- * ulkopuolisen tyhjän maapohjan reunan, ja zoomaus rajattu 220->170 m,
- * jotta tyhjä levy ei paljastu.
- *
- * v4 (korjauskierros 2, 2026-12-12): hemi 1,25->1,50 ja maan osille
- * emissiivinen pohja (SenaatintoriGroundLight.mjs), koska maa näytti
- * yhä tummalta. Oletuskamera siirretty niin, että Esplanadin puisto
- * on ensimmäisessä kuvassa (kohde (0,6,10), säde 165). Kameran
- * pystykallistus rajattu (beta 0,05..1,45), jotta se ei mene maan
- * alle valkoiseen tyhjyyteen.
+ * Kamera on itsenäinen UniversalCamera: kartan geometria ei pysäytä sitä,
+ * eikä kameralla ole karttaan sidottuja sijainti- tai zoomausrajoja.
  */
 export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScene=null){
   const ownsScene=!sharedScene;
   const scene=sharedScene||new Babylon.Scene(engine);
-  const camera=new Babylon.ArcRotateCamera(
-    "senatintori-overview-camera",
-    -Math.PI/2.8,
-    Math.PI/3.15,
-    165,
-    new Babylon.Vector3(0,6,10),
-    scene,
+  const target=new Babylon.Vector3(0,6,10);
+  const alpha=-Math.PI/2.8;
+  const beta=Math.PI/3.15;
+  const radius=165;
+  const initialPosition=new Babylon.Vector3(
+    target.x+radius*Math.cos(alpha)*Math.sin(beta),
+    target.y+radius*Math.cos(beta),
+    target.z+radius*Math.sin(alpha)*Math.sin(beta),
   );
-  camera.upperBetaLimit=1.45;
-  camera.lowerBetaLimit=0.05;
-  camera.lowerRadiusLimit=60;
-  camera.upperRadiusLimit=170;
-  camera.wheelDeltaPercentage=0.01;
-  camera.panningSensibility=58;
-  // The inspection camera is intentionally free: building collision
-  // meshes remain available to character movement, but never constrain
-  // the user's camera when inspecting facades or interiors.
-  scene.collisionsEnabled=true;
+  const camera=new Babylon.UniversalCamera("senatintori-free-camera",initialPosition,scene);
+  camera.setTarget(target);
   camera.checkCollisions=false;
+  camera.applyGravity=false;
+  camera.speed=5;
+  camera.inertia=0.72;
+  camera.minZ=0.001;
+  camera.maxZ=1000000;
+  camera.wheelPrecision=1;
+  camera.inputs?.removeByType?.("FreeCameraMouseInput");
+  camera.inputs?.removeByType?.("FreeCameraTouchInput");
+  camera.keysUpward=[81];   // Q
+  camera.keysDownward=[69]; // E
   camera.attachControl(canvas,true);
+  scene.collisionsEnabled=true;
+
+  const pointers=new Map();
+  const point=e=>({x:e.clientX,y:e.clientY});
+  const midpoint=items=>({x:(items[0].x+items[1].x)/2,y:(items[0].y+items[1].y)/2});
+  const span=items=>Math.hypot(items[0].x-items[1].x,items[0].y-items[1].y);
+  const forward=()=>camera.getDirection(new Babylon.Vector3(0,0,1));
+  const right=()=>camera.getDirection(new Babylon.Vector3(1,0,0));
+  const up=()=>camera.getDirection(new Babylon.Vector3(0,1,0));
+  const move=(direction,amount)=>camera.position.addInPlace(direction.scale(amount));
+  const pan=(dx,dy)=>{move(right(),-dx*0.15);move(up(),dy*0.15);};
+  const onPointerDown=e=>{
+    if(e.pointerType==="mouse"&&e.button===2)e.preventDefault();
+    pointers.set(e.pointerId,{...point(e),button:e.button||0});
+    canvas.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const before=[...pointers.values()];
+    pointers.set(e.pointerId,{...point(e),button:e.button||before.find(p=>p.button===2)?.button||0});
+    const after=[...pointers.values()];
+    if(after.length===1){
+      const old=before[0],now=after[0],dx=now.x-old.x,dy=now.y-old.y;
+      if(old.button===2)pan(dx,dy);
+      else{camera.rotation.y+=dx*0.003;camera.rotation.x+=dy*0.003;}
+    }else if(after.length>=2){
+      const oldMid=midpoint(before.slice(0,2)),newMid=midpoint(after.slice(0,2));
+      pan(newMid.x-oldMid.x,newMid.y-oldMid.y);
+      const oldSpan=span(before.slice(0,2)),newSpan=span(after.slice(0,2));
+      if(oldSpan>0&&newSpan>0)move(forward(),Math.log(newSpan/oldSpan)*24);
+    }
+    e.preventDefault();
+  };
+  const onPointerUp=e=>{pointers.delete(e.pointerId);};
+  const onWheel=e=>{move(forward(),-e.deltaY*0.12);e.preventDefault();};
+  const onContextMenu=e=>e.preventDefault();
+  canvas.addEventListener("pointerdown",onPointerDown);
+  canvas.addEventListener("pointermove",onPointerMove);
+  canvas.addEventListener("pointerup",onPointerUp);
+  canvas.addEventListener("pointercancel",onPointerUp);
+  canvas.addEventListener("wheel",onWheel,{passive:false});
+  canvas.addEventListener("contextmenu",onContextMenu);
+
+  const resetCamera=()=>{
+    camera.position.copyFrom(initialPosition);
+    camera.setTarget(target);
+    camera.rotation.z=0;
+  };
+  const getViewTarget=(distance=100)=>{
+    const direction=forward();
+    return camera.position.add(direction.scale(distance));
+  };
 
   scene.fogMode=Babylon.Scene.FOGMODE_LINEAR;
   scene.fogStart=200;
@@ -69,10 +107,14 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   key.shadowEnabled=true;
 
   return {
-    scene,
-    camera,
-    key,
+    scene,camera,key,resetCamera,getViewTarget,
     dispose(){
+      canvas.removeEventListener("pointerdown",onPointerDown);
+      canvas.removeEventListener("pointermove",onPointerMove);
+      canvas.removeEventListener("pointerup",onPointerUp);
+      canvas.removeEventListener("pointercancel",onPointerUp);
+      canvas.removeEventListener("wheel",onWheel);
+      canvas.removeEventListener("contextmenu",onContextMenu);
       camera.detachControl?.();
       if(ownsScene)scene.dispose();
     },
