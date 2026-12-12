@@ -83,6 +83,35 @@ export function seikkaRenderedDragonCenter(origin, spawnPosition) {
     v + clamp(spawnPosition[i] - v, -SEIKKA_PLACEMENT_LIMIT, SEIKKA_PLACEMENT_LIMIT));
 }
 
+/**
+ * SEIKKA-DRAGON-DIAG06 (2026-12-12): the device portrait test proved
+ * the camera innocent — diag mode=free dist=30/30 focus=-0.8,2.37,2.8
+ * match=true crop=false — yet the dragon was not visible at lower
+ * centre, and the game started mid-flight (Nopeus 6.0, Kaasu 70%,
+ * Korkeus 4.7, Nousu) while a fresh profile starts grounded
+ * (0.0/0%/0.0, Kiihdytys). The focus value itself proves the
+ * rendered centre: focus = renderedCentre + [-0.8, 2.5, -1.2], so
+ * renderedCentre was exactly the spawn [0, -0.13, 4]; mirroring the
+ * board's projectEndpoint for that point gives screen (208, 506) of
+ * 384x776, ndc (0.084, -0.305), ~11% tall — in frame, where the
+ * tester saw dark water. So position and camera are exonerated and
+ * the remaining question is drawing/visibility plus why the flight
+ * state starts airborne. This record (and the dragon snapshot below)
+ * answers both on the device instead of by guessing: install source
+ * (fresh vs reused existing runtime), whether the dragon actor
+ * already existed in the saved scene, its origin, and the live
+ * logical/rendered/projected position with flight and input source.
+ * Kaasu 70% is the waypoint navigator's fingerprint (throttle 0.7
+ * at distance 4-10); a waypoint can only be active if this runtime
+ * was reused with one, or the map set one — the snapshot records
+ * which, at install and on every tick.
+ */
+let lastSeikkaInstallRecord = null;
+const recordSeikkaInstall = record => {
+  lastSeikkaInstallRecord = record;
+  return record;
+};
+
 const startBackwards = () => [
   -Math.sin(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH),
   Math.sin(SEIKKA_START_CAMERA_PITCH),
@@ -361,7 +390,18 @@ export function installSeikkaFlightRuntime({windowRef=globalThis.window,document
  if(existing){
   let existingStatus=null;
   try{existingStatus=existing.status?.();}catch{existingStatus=null;}
-  if(existingStatus?.ok===true)return existingStatus;
+  if(existingStatus?.ok===true){
+   // SEIKKA-DRAGON-DIAG06: boot reuses a live runtime (P0 finding 4
+   // demands the old one never block a restart), but a reused runtime
+   // keeps its pilot state and its waypoint. That is the only way a
+   // game can start mid-flight with waypoint throttle (0.7) while
+   // the crystal quest is fresh (boot always creates a new quest):
+   // record the reuse so the device diagnostics show it instead of
+   // the install looking like a fresh grounded start.
+   recordSeikkaInstall({source:"reused",at:Date.now?.()??null,
+    previous:lastSeikkaInstallRecord?{...lastSeikkaInstallRecord,previous:undefined}:null});
+   return existingStatus;
+  }
   try{delete windowRef.AstralSeikkaFlightRuntime;}catch{windowRef.AstralSeikkaFlightRuntime=undefined;}
  }
  const bridge=windowRef.AstralAnimationBridge,camera=windowRef.AstralCameraControlsD08e;
@@ -439,6 +479,15 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  const ground=windowRef.AstralTerrainD14B?.sample?.(0,4);
  const spawnPosition=[0,(Number.isFinite(ground)?ground:-.57)+.40,4];
  let actor=bridge.entities().find(item=>item.dragon);
+ // SEIKKA-DRAGON-DIAG06: the board restores the saved scene
+ // (localStorage astral.3d.draft.02cl.v1) at startup, so on a browser
+ // with history the dragon actor may already exist — inserted in an
+ // earlier session, possibly beside the field (origin x ~23.79 before
+ // CAMERA03 changed the install order). A pre-existing actor is NOT
+ // re-inserted, so its origin is whatever the saved scene stored.
+ // Record it: it is the discriminator between "fresh insert near
+ // home" and "saved scene, origin far from home".
+ const actorPreExisted=!!actor;
  if(!actor){
   if(typeof windowRef.astralInsertDragon!=="function")return {ok:false,reason:"dragon-insertion-failed"};
   rollback.mutated=true;
@@ -448,6 +497,8 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  if(!actor)return {ok:false,reason:"dragon-actor-unavailable"};
  const origin=bridge.actorCenter(actor.id);
  if(!finitePoint(origin))return {ok:false,reason:"dragon-origin-unavailable"};
+ recordSeikkaInstall({source:"fresh",actorPreExisted,origin:origin.slice(),
+  spawnPosition:spawnPosition.slice(),at:Date.now?.()??null});
  const framePoints=framePointsInput||questRuntime?.framePoints?.()||[spawnPosition];
  // SEIKKA-START-CAMERA04 (portrait round 3): the start framing must be
  // deterministic regardless of saved settings/state. The board keeps a
@@ -680,6 +731,18 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
    hud.append(diagLine);
   }
  }catch{diagLine=null;}
+ // SEIKKA-DRAGON-DIAG06: second diagnostics line with the dragon's
+ // live position (logical / origin / rendered / screen / in-frame),
+ // flight state, input source and install source — the camera line
+ // above already proved the pose, this line proves where the dragon
+ // is (or is not) when the camera points at home.
+ let dragonLine=null;
+ try{
+  if(new URLSearchParams(windowRef.location?.search||"").get("seikkaDiag")==="1"){
+   dragonLine=documentRef.createElement("span");dragonLine.id="seikka-dragon-diag";
+   hud.append(dragonLine);
+  }
+ }catch{dragonLine=null;}
  const onUserCameraInput=()=>{userCameraInput=true;};
  try{
   canvas.addEventListener?.("pointerdown",onUserCameraInput,{capture:true,passive:true});
@@ -796,13 +859,17 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
    lift};
   // Manual input always wins: stick, keys, Nouse/Laskeudu or Eteen cancels
   // an active waypoint journey mid-flight.
-  if(held.throttle>0||held.turn!==0||held.lift!==0||keys.size>0||external.forward>0){if(waypointNav.active())waypointNav.clear();return manual;}
+  // SEIKKA-DRAGON-DIAG06: the input source is tagged so the device
+  // diagnostics can tell a manual hold from waypoint autopilot: the
+  // navigator is the only source of exactly 0.7 throttle (distance
+  // 4-10), so a 70% reading at "start" proves a waypoint was driving.
+  if(held.throttle>0||held.turn!==0||held.lift!==0||keys.size>0||external.forward>0){if(waypointNav.active())waypointNav.clear();return {...manual,source:"manual"};}
   if(flightState&&waypointNav.active()){
    const nav=waypointNav.inputFor(flightState);
-   if(nav)return nav;
+   if(nav)return {...nav,source:"waypoint"};
    waypointNav.clear();
   }
-  return manual;
+  return {...manual,source:"none"};
  };
  // SEIKKA-FLIGHT04: a key must keep working across repeated presses, not
  // only while physically held. The browser test tool (and tap-typing)
@@ -825,6 +892,51 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  };
  documentRef.addEventListener("keydown",onKey);documentRef.addEventListener("keyup",offKey);
  let running=true,raf=0,lastStamp=null,elapsed=0,airborne=false,lastState=pilot.status().state;
+ // SEIKKA-DRAGON-DIAG06: live dragon-position diagnostics. Logical
+ // position is the flight model's state; rendered centre is origin +
+ // the placement-clamped offset (the bridge applies placement() to
+ // every animate entry, clamping each component to +/-12 — the same
+ // formula as seikkaRenderedDragonCenter, here for the live position
+ // instead of the spawn). The screen position uses the board's own
+ // projection (bridge.project === projectEndpoint), so the numbers
+ // are the board's truth, not a mirror: if the centre is in frame
+ // and the dragon still cannot be seen, the cause is drawing, not
+ // position or camera. liveCenter re-reads actorCenter every call:
+ // if the stored strokes moved, it diverges from install-time origin.
+ let lastInput=null,lastInputSource="none",lastAnimateOk=null;
+ const dragonSnapshot=()=>{
+  const st=pilot.status().state;
+  const logical=st.position.slice();
+  const offset=logical.map((v,i)=>v-origin[i]);
+  const rendered=origin.map((v,i)=>v+clamp(offset[i],-SEIKKA_PLACEMENT_LIMIT,SEIKKA_PLACEMENT_LIMIT));
+  const snap=cameraSnapshot();
+  let projected=null,inFrame=null;
+  try{
+   const p=bridge.project?.(rendered);
+   if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&snap?.canvas){
+    const r=snap.canvas;
+    projected={x:Math.round(p.x),y:Math.round(p.y),depth:Math.round((p.depth??0)*100)/100};
+    inFrame=Math.abs(2*(p.x-r.left)/r.width-1)<=.78&&Math.abs(2*(p.y-r.top)/r.height-1)<=.66;
+   }
+  }catch{projected=null;inFrame=null;}
+  let liveCenter=null;
+  try{const c=bridge.actorCenter?.(actor.id);if(finitePoint(c))liveCenter=c.map(v=>Math.round(v*100)/100);}catch{liveCenter=null;}
+  const fmt=p=>p.map(v=>Math.round(v*100)/100).join(",");
+  return {logical:fmt(logical),spawn:fmt(spawnPosition),origin:fmt(origin),
+   rendered:fmt(rendered),liveCenter,projected,inFrame,
+   speed:Math.round(st.speed*10)/10,phase:st.phase,airborne:!!st.airborne,
+   throttle:lastInput?Math.round((lastInput.throttle??0)*100):0,inputSource:lastInputSource,
+   waypoint:waypointNav.status(),animateOk:lastAnimateOk,
+   installSource:lastSeikkaInstallRecord?.source??null,actorPreExisted};
+ };
+ const dragonDiagLine=()=>{
+  const d=dragonSnapshot();
+  return "drg log="+d.logical+" org="+d.origin+" rend="+d.rendered+
+   " scr="+(d.projected?d.projected.x+","+d.projected.y:"?")+" in="+(d.inFrame===null?"?":d.inFrame?"Y":"N")+
+   " spd="+d.speed.toFixed(1)+" thr="+d.throttle+"% ph="+d.phase+
+   " src="+d.inputSource+" wp="+(d.waypoint?"Y":"-")+" anim="+(d.animateOk===null?"?":d.animateOk?"ok":"FAIL")+
+   " inst="+d.installSource+" pre="+(d.actorPreExisted?"Y":"N");
+ };
  // SEIKKA-P0 (issue #69): loop errors are bounded and visible, never
  // silently swallowed. The last error is kept for status(), shown in
  // the HUD while it is fresh, and logged throttled (first occurrence,
@@ -853,8 +965,10 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
    let inp={throttle:0,turn:0,lift:0},s=lastState;
    try{
     inp=input(airborne,lastState);
+    lastInput=inp;lastInputSource=inp?.source||"none";
     const updated=pilot.update(inp,dt,elapsed);
     s=updated.state;airborne=s.airborne;lastState=s;
+    lastAnimateOk=updated.rendered?.ok!==false;
     if(updated.rendered?.ok===false)recordDiagnostic("animation-bridge",updated.rendered.reason||"animate-failed");
    }catch(error){recordDiagnostic("flight-update",error);/* keep the last good state; the loop survives */}
    if(waypointNav.active()&&waypointNav.reached(s))waypointNav.clear();
@@ -879,6 +993,9 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
      " win="+snap.window.innerWidth+"x"+snap.window.innerHeight+
      " canvas="+(snap.canvas?snap.canvas.width+"x"+snap.canvas.height+"@"+snap.canvas.left+","+snap.canvas.top:"?")+
      " match="+poseMatches(snap,intended)+" crop="+rectMismatch(snap);
+    if(dragonLine){
+     try{dragonLine.textContent=dragonDiagLine();}catch{/* camera line already updated */}
+    }
    }
   }catch(error){
    // Last resort: a single bad frame still schedules the next one.
@@ -917,7 +1034,8 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  raf=windowRef.requestAnimationFrame(tick);
  runtime=Object.freeze({ok:true,actorId:actor.id,controls:["analoginen läpinäkyvä ohjaussauva","Nouse","Lennä eteen","Laskeudu"],
   status:()=>({ok:running,...pilot.status(),diagnostic:{count:diagnostic.count,last:diagnostic.last?{...diagnostic.last}:null},
-   cameraDiag:cameraDiag.slice(),cameraSnapshot:cameraSnapshot()}),stop,
+   cameraDiag:cameraDiag.slice(),cameraSnapshot:cameraSnapshot(),
+   dragon:dragonSnapshot(),install:lastSeikkaInstallRecord?{...lastSeikkaInstallRecord}:null}),stop,
   // 2D map waypoint: set from a long-press on the map. Returns false for
   // an invalid point; the dragon then flies the planned route itself.
   // A null point CANCELS the journey: the map calls this with null for
@@ -956,7 +1074,13 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  // SEIKKA-START-CAMERA05: diagnostics hook + bounded guard (replaces
  // the single 50 ms re-frame): re-checks at 50/300/1000/2500/5000 ms
  // and on viewport changes, only while free and untouched by user.
- try{windowRef.AstralSeikkaCameraDiag=()=>({events:cameraDiag.slice(),snapshot:cameraSnapshot()});}catch{/* status() still carries it */}
+ try{windowRef.AstralSeikkaCameraDiag=()=>({events:cameraDiag.slice(),snapshot:cameraSnapshot(),
+  dragon:dragonSnapshot(),install:lastSeikkaInstallRecord?{...lastSeikkaInstallRecord}:null});}catch{/* status() still carries it */}
+ // SEIKKA-DRAGON-DIAG06: install-time dragon snapshot — the baseline
+ // the device test compares against. If the game later "starts in
+ // flight", this event shows whether it was already airborne (or
+ // waypoint-driven) at install, or became so afterwards.
+ try{recordDiag("dragon-install",{...dragonSnapshot(),actorId:actor.id});}catch{/* camera diag already recorded */}
  recordDiag("installed",{actorId:actor.id});
  armCameraGuard();
  return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field",
