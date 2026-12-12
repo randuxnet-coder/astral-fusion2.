@@ -1,5 +1,8 @@
 import { Babylon } from "./BabylonRuntime.mjs";
-import { createAstralEngine } from "./EngineFactory.mjs";
+import {
+  attachAstralBrowserLifecycle,
+  createAstralGraphicsCore,
+} from "./AstralGraphicsCore.mjs";
 import { createChaseGraphicsScene } from "./ChaseGraphicsScene.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
@@ -10,57 +13,45 @@ if (!canvas || !status || !errorBox) {
   throw new Error("Astral Graphics Engine -koesivun HTML-rakenne puuttuu.");
 }
 
-let engine;
-let runtime;
-let rendering = false;
+let core = null;
+let runtime = null;
+let detachLifecycle = null;
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU = requestedBackend !== "webgl2";
-  const selected = await createAstralEngine({ canvas, babylon: Babylon, preferWebGPU });
-  engine = selected.engine;
-  runtime = createChaseGraphicsScene(Babylon, engine, canvas);
-  const backendDetails = `Grafiikkareitti: ${selected.backend.toUpperCase()}${selected.fallbackReason ? ` · WebGPU-varasyy: ${selected.fallbackReason}` : ""}`;
-  status.textContent = `${backendDetails} · Babylon.js ${Babylon.Engine.Version || "9.39.0"}`;
-  let frameCount = 0;
-
-  const start = () => {
-    if (rendering || document.hidden) return;
-    rendering = true;
-    engine.runRenderLoop(() => {
-      runtime.scene.render();
-      frameCount += 1;
+  let backendDetails = "";
+  core = await createAstralGraphicsCore({
+    canvas,
+    babylon: Babylon,
+    preferWebGPU,
+    onFrame: ({ fps, frameCount }) => {
       if (frameCount % 30 === 0) {
-        const fps = Math.round(engine.getFps());
-        status.textContent = `${backendDetails} · ${fps} FPS · kosketuskamera käytössä`;
+        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · kosketuskamera käytössä`;
       }
-    });
-  };
-  const stop = () => {
-    if (!rendering) return;
-    engine.stopRenderLoop();
-    rendering = false;
-  };
-
-  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
-  window.addEventListener("resize", () => engine.resize(), { passive: true });
-  window.addEventListener("pagehide", (event) => {
-    stop();
-    // A page entering the back/forward cache may be shown again. Keep its
-    // GPU resources alive in that case; dispose only on a real page exit.
-    if (!event.persisted) {
-      runtime?.dispose();
-      engine?.dispose();
-      runtime = null;
-      engine = null;
-    }
+    },
+    onError: (error, meta) => {
+      console.error("Astral Graphics Core", meta.phase, error);
+      errorBox.textContent = `Grafiikkamoottorin toiminta keskeytyi: ${error.message || error}`;
+    },
   });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted && engine && runtime) start();
+  const scene = core.createScene({
+    id: "chase-graphics-test",
+    clearColor: new Babylon.Color4(0.035, 0.055, 0.09, 1),
   });
-  start();
+  runtime = createChaseGraphicsScene(Babylon, core.engine, canvas, scene);
+  await core.mount({
+    id: "chase-test-scene",
+    unmount() { runtime?.dispose(); },
+  });
+  backendDetails = `Grafiikkareitti: ${core.backend.toUpperCase()}${core.fallbackReason ? ` · WebGPU-varasyy: ${core.fallbackReason}` : ""}`;
+  status.textContent = `${backendDetails} · Babylon.js ${Babylon.Engine.Version || "9.39.0"}`;
+  detachLifecycle = attachAstralBrowserLifecycle(core);
+  if (!document.hidden) core.start();
 } catch (error) {
   console.error(error);
+  detachLifecycle?.();
+  core?.dispose();
   errorBox.textContent = `Grafiikkamoottorin käynnistys epäonnistui: ${error.message || error}`;
   status.textContent = "Koe ei käynnistynyt. Tarkista selaimen WebGPU/WebGL2-tuki ja konsoli.";
 }
