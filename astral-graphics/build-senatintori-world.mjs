@@ -1,5 +1,6 @@
 import { build } from "esbuild";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { resolve } from "node:path";
 
 const root = process.cwd();
@@ -29,13 +30,21 @@ if (externalImports.length) {
     externalImports.map(item => item.path).join(", "));
 }
 
+const outputEntries = Object.entries(result.metafile.outputs);
+const bundleEntry = outputEntries.find(([path]) => path.endsWith("senatintori-world.mjs"));
+const mapEntry = outputEntries.find(([path]) => path.endsWith("senatintori-world.mjs.map"));
+const bundleBytes = bundleEntry?.[1]?.bytes || 0;
+const sourceMapBytes = mapEntry?.[1]?.bytes || 0;
+const gzipBytes = gzipSync(await readFile(output)).length;
 const metadata = {
   entry,
   outputs: Object.keys(result.metafile.outputs),
   inputs: Object.keys(result.metafile.inputs),
   externalImports,
-  outputBytes: Object.values(result.metafile.outputs).reduce((sum, item) => sum + item.bytes, 0),
+  bundleBytes,
+  gzipBytes,
+  sourceMapBytes,
   sourceMap: true,
 };
 await writeFile(resolve(outdir, "senatintori-world.meta.json"), JSON.stringify(metadata, null, 2) + "\n");
-console.log(`SENAATINTORI WORLD BUNDLE PASS · ${metadata.outputBytes} bytes · external imports 0`);
+console.log(`SENAATINTORI WORLD BUNDLE PASS · ${bundleBytes} bytes JS · ${gzipBytes} bytes gzip · ${sourceMapBytes} bytes map · external imports 0`);
