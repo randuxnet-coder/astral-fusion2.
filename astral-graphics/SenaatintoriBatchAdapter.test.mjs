@@ -51,3 +51,35 @@ test("different materials remain separate batches", () => {
   assert.equal(result.diagnostics.partCount, 2);
   assert.equal(result.diagnostics.triangleCount, 2);
 });
+
+
+test("building front and side faces can use different material batches", () => {
+  const front = { id: "front" }, side = { id: "side" };
+  const building = {
+    sourceId: "senatintori:building:west",
+    libraryModel: "astral.world.senatintori.v1",
+    name: "building:west",
+    shape: "mesh",
+    kind: "building",
+    color: "#d8b45c",
+    bounds: { min: [0, 0, 0], max: [1, 1, 1] },
+    points: [
+      [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
+      [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+    ],
+    edges: [],
+    skin: { kind: "solid", faces: [[0, 1, 2, 3], [4, 7, 6, 5]] },
+    uvMode: "planar",
+  };
+  const result = createSenaatintoriBatches({
+    Babylon: { Mesh: FakeMesh, VertexData: FakeVertexData },
+    scene: {},
+    parts: [building],
+    materialFor: (_part, normal) => normal[2] > 0 ? front : side,
+    chunkId: "facade",
+  });
+  assert.equal(result.meshes.length, 2);
+  assert.equal(result.diagnostics.partCount, 1);
+  assert.equal(result.diagnostics.triangleCount, 4);
+  assert.ok(result.meshes.every(mesh => mesh.metadata.astral.sourceIds.includes("senatintori:building:west")));
+});
