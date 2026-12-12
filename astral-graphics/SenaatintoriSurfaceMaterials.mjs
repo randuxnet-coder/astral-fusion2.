@@ -527,16 +527,6 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       });
       return { key, texture, repeatU: repeat, repeatV: repeat };
     }
-      const pattern = definition.pattern;
-      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" ? 5 : 4;
-      const key = definition.id;
-      const draw = pattern === "asphalt" ? drawAsphalt : pattern === "grass" ? drawGrass : drawConcrete;
-      const texture = makeTexture(key, pattern, (ctx, w, h) => draw(ctx, w, definition.colors, hashSeed(key)), {
-        repeatU: repeat,
-        repeatV: repeat,
-      });
-      return { key, texture, repeatU: repeat, repeatV: repeat };
-    }
     const id = part.sourceId.replace(PREFIX, "");
     const pattern = texturePatternFor(definition);
     if (pattern === "facade") {
