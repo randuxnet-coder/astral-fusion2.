@@ -1317,3 +1317,25 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 - CI-tiedoston päivitys .github/workflows/astral-ci.yml puuttuu yhä (Appilla ei workflows-oikeutta).
 
 **Kesken:** täyden kentän pilviselaintesti (korttelit, kadut, puisto, raitiovaunun haarat näkyvät, ei tyhjää maapohjaa) — selaintarkistus jää pääagentille. Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-12 ~14:40 EET — Kit: Senaatintori Chase — puisto, raitiovaunun haarat, nosturi ja maan valo korjattu (SEIKKA-SENATINTORI-CHASE01)
+
+**Viite:** SEIKKA-SENATINTORI-CHASE01
+**Lähettäjä:** Kit, Mikan hyväksynnästä 2026-12-12 14:15 EET
+
+**Lähtökohta (pilvitesti 14:08–14:14 EET, preview dpl_22DNZUx6jLgqnxsNFRe1YoMFBKEF, head ea9de96a):** korttelit, kadut, ihmiset, tori, lohikäärme ja kristallit OK; mutta (1) Esplanadin puisto ei erottunut, (2) Mariankadun/Snellmaninkadun sivuhaarat kaarteineen eivät erottuneet, (3) nosturia ei näkynyt missään kulmassa, (4) torin maa yhä hyvin tummanruskea/musta, (5) rakennetun alueen ulkopuolella laaja tyhjä beige maapohja, (6) FPS 4–10, laatu LOW.
+
+**Selvitetty syy (koodista + Nodessa ajetusta diagnostiikasta, ei arvattu):** LOD ei piilottanut mitään — puisto, nosturi, haarat ja kaarteet olivat kaikista testatuista kamerapaikoista (oletus r140, zoomattu r220, etelä, korkea) näkyvissä. Syyt olivat visuaalisia: (1) nurmi oli Space-mallin tumma oliivi #55703f ja latvukset harvassa, joten 20 m kaistale hukkui kaukaa; (2) haarat olivat yksi 0,35 m harmaa nauha asfaltilla ilman alustaa, kaarrealusta oli asfaltin värinen; (3) nosturi (152, 69,5) seisoo kahden 14 m korttelin 6 m raossa ja 0,7 m harmaa masto on kaukaa ~2–3 px leveä; (4) päivän maa oli ruskeanharmaa #8a7f72, kun Space-mallin mukulakivi on vaaleanharmaa #828486, ja jalkakäytävät olivat samaa väriä kuin maa. Vanha preview oli varmistetusti rakennettu headista ea9de96a (Vercel-meta), joten tumma maa ei ollut vanhentunut bundle. Geometrian normaalit/kierto ja valojen suunnat tarkistettu oikeiksi koodista; tummuuden lopullinen varmistus vaatii selaimen — siksi valoa nostettiin hieman ja maa vaalennettiin Space-mallin väriin.
+
+**Tehty — branch feature/seikka-senatintori-chase01, head 4bcd91d47c6ebd9e12530fea57cbcd9ff23042c8 (GitHubissa varmistettu git fetch + tyhjä diff):**
+- Puisto: nurmi #55703f → #648f45, puistopuiden latvukset r 2,5/1,7 → 3,0/2,0 (49 puuta ennallaan).
+- Raitiovaunu: kaikki suorat raiteet (Aleksanterinkatu 2, Unioninkatu 2, haarat 4) nyt Space-mallin tapaan — tumma 2,2 m alusta #2e3237 + kaksi hopeista 0,12 m kiskoa #9aa0a6 (±0,725 m); kaarteiden alusta tumma #2e3237 (oli asfaltti) ja kiskot kaksi (r±0,725). Raideosat 20 → 36.
+- Nosturi: masto r 0,35 → 0,6, puomi 0,5 → 0,9 m, väri nosturinkeltainen #e8a91c (poikkeama Space-mallin harmaasta), lisäksi betonijalusta, vastapaino ja koukku. Paikka (152, 69,5) ja korkeus 26 m ennallaan.
+- Maa/valo: päivän maa #8a7f72 → #828486 (Space-mallin mukulakivi), jalkakäytävät #aeaa9f (Space), portaiden eteen vaalea tasanne #96948e (Space 96×13); valo hemi 1,05 → 1,25 / aurinko 1,15 → 1,35 (väriarvot Space-mallista ennallaan); sumu taivaan värissä 200–480 m + zoom-raja 220 → 170 m, jotta tyhjä maapohja ei paljastu. Yöpaletti ennallaan.
+- Sivukorjaus samalla alueella: katunimien tunnisteet olivat väärin päin — Space-mallissa Mariankatu on x +102..118 ja Snellmaninkatu x −118..−102; asfalttilaatikot `street:mariankatu`/`street:snellmaninkatu` vaihdettu, geometria ennallaan (kiskot, kaarteet ja jalkakäytävät olivat jo oikein).
+- Draft PR #83 päivitetty (uusi tila + preview-linkki). Ei mergeä, ei tuotantojulkaisua.
+- Preview: https://astral-fusion2-alfa-91u5kezkm-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html (dpl_AwtG5U9p8Wgooo8NdyW3GFdLU1Ct, READY, sha 4bcd91d4).
+
+**Testit (paikallisesti ajettu):** node --check OK; grafiikkatestit 65/65 PASS (preset + chunks + scene + adapter + muut); npm run build:graphics PASS (senatintori-demo.mjs 2,7 MB, 0 ulkoista runtime-importia; bundlessa uudet värit, vanhaa #8a7f72:ta ei ole). Osat 1 570 → 1 590, kolmiot 62 876 → 63 692, törmäysesteet 589 → 590. ChatGPT:n ydintiedostoihin ei koskettu; muutokset vain SenaatintoriPreset/GraphicsScene + niiden testit. CI-workflow-tiedostoa ei päivitetty (Appilla ei workflows-oikeutta) — remote-headin CI-tarkistuslista on yhä vanha.
+
+**Kesken:** pilviselaintarkistus (pääagentti): 1) puisto erottuu vihreänä puineen, 2) haarat + kaarteet näkyvät Mariankadulla/Snellmaninkadulla, 3) keltainen nosturi näkyy, 4) maa on vaalea päivänvalossa eikä tyhjä levy paljastu loitontaessa, + FPS/laatu (pilvessä 4–10 FPS / LOW aiemmin; osamäärä kasvoi hieman 1 570 → 1 590, joten FPS-parannusta ei luvata). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
