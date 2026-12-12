@@ -536,7 +536,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     const context = texture.getContext();
     context.clearRect(0, 0, width, height);
     draw(context, width, height);
-    texture.update(false);
+    texture.update(true);
     texture.hasAlpha = alpha;
     texture.wrapU = Babylon.Texture?.WRAP_ADDRESSMODE;
     texture.wrapV = Babylon.Texture?.WRAP_ADDRESSMODE;
