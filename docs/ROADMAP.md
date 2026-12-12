@@ -478,4 +478,22 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Tekstuurin alaosan kaarikuvioita ei ole luokiteltu oviksi. Ne voivat olla julkisivun koriste-/aukkoaiheita; ovien paikat vaativat erillisen lähdevarmennuksen.
 - Karmien 3D-geometriaa, seinäaukkoja tai ovia ei vielä lisätty. Kartan osia tai yksityiskohtia ei piilotettu eikä vähennetty.
 
-**CI:** push-validointi run #246 on käynnistetty commitille `6c852141882642a1b4c13a58916d1a5f9353be18`; tulos odottaa. Seuraava vaihe on varmentaa UV-muunnos ja toteuttaa yksi rajattu testijulkisivu yhdistetyillä karmigeometrioilla, vasta CI:n ja lähdetietojen tarkistuksen jälkeen.
+**CI:** push-validointi run #246 commitille `6c852141882642a1b4c13a58916d1a5f9353be18` valmistui onnistuneesti (`success`). Seuraava vaihe on jatkaa UV–maailmakoordinaattien muunnoksen testivarmennusta ennen minkään seinäaukon tai karmigeometrian lisäämistä.
+
+
+## Julkisivun UV–maailmakoordinaattien tarkistus — 12.12.2026
+
+**Lähdekoodista varmennettu:**
+- Rakennusten ja täyteblok­kien pystypintojen UV:t muodostetaan `NativeGeometryAdapter.mjs`:ssä kolmiokohtaisen ulkonormaalin perusteella. Pystypinnan vaakasuunta käyttää katselusuunnan mukaista oikealle-vektoria `[normal.z, 0, -normal.x]`; U-alue lasketaan rakennusosan kaikkien XYZ-pisteiden projektion minimi- ja maksimiarvoista.
+- Pystypinnan V-koordinaatti perustuu saman rakennusosan koko pystysuuntaiseen minimi- ja maksimiarvoon. Ikkunaruudukon normalisoidut koordinaatit voidaan siis periaatteessa muuntaa seinän projektioalueelle, mutta muunnoksen tekstuurin pystysuuntainen orientaatio on vielä testattava Babylonin DynamicTexture-asetuksilla.
+- `SenaatintoriBatchAdapter.mjs` säilyttää UV:t kolmioiden materiaaliryhmittelyn yhteydessä. Rakennuksen julkisivut ja katto erotellaan materiaalibatcheihin normaalin perusteella.
+- `buildBuilding()` ja `buildSederholm()` luovat rungon edelleen suljettuna laatikkona (`b.box(...)`). Tekstuurin ikkunat ovat siten vain pintakuvioita; seinässä ei ole fyysisiä aukkoja.
+
+**Seuraava tekninen työ:**
+1. Lisää testi, joka laskee valitun rakennuksen jokaisen pystysivun projektiovektorin, UV-rajojen ja ikkunaruudun maailmanmittaiset rajat suoraan samoilla kaavoilla kuin `NativeGeometryAdapter.mjs`.
+2. Varmista erillisellä tekstuuritestillä, että Canvas-pinnan ylä-/alareuna vastaa odotettua maailman Y-suuntaa (DynamicTexture luodaan tällä hetkellä `invertY=false`).
+3. Vasta näiden testien jälkeen voidaan arvioida yhdistettyjen karmien paikat. Fyysisten aukkojen tekeminen edellyttää edelleen aukot sisältävää lähdegeometriaa ja toistettavaa generaattoriketjua.
+
+**CI:** Senaatintori world validation run #246 — SUCCESS. Tämä vahvistaa nykyisen muutossarjan testit, ei vielä fyysisiä ikkuna-aukkoja eikä Android-laitteen suorituskykyä.
+
+**Rajaus:** ei muutoksia karttageometriaan, renderöintiin, näkyvyyteen tai tuotantoon. Ei LOD-kevennystä, animaatioita, mergeä eikä julkaisua.
