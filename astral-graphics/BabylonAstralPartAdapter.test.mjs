@@ -85,6 +85,23 @@ test("mounts edge-only parts as line systems", () => {
   handle.dispose();
 });
 
+test("skipLines omits the line system for edge-only parts", () => {
+  const { api, state } = mockBabylon();
+  const wire = {
+    ...part, sourceId: "dragon-123-whisker",
+    points: [[0, 0, 0], [0, 1, 0]],
+    edges: [[0, 1]], skin: undefined,
+  };
+  const skipped = createBabylonAstralPart({ Babylon: api, scene: {}, part: wire, skipLines: true });
+  assert.equal(skipped.lineMesh, null);
+  assert.equal(state.lines.length, 0);
+  skipped.dispose();
+  const kept = createBabylonAstralPart({ Babylon: api, scene: {}, part: wire });
+  assert.ok(kept.lineMesh);
+  assert.equal(state.lines.length, 1);
+  kept.dispose();
+});
+
 test("updates a whole model by stable sourceId and disposes all owned parts", () => {
   const { api, state } = mockBabylon();
   const second = { ...part, sourceId: "dragon-123-head" };

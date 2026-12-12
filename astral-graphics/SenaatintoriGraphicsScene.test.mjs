@@ -78,7 +78,7 @@ test("the ambient light is a bright day hemisphere, not a dark night one", () =>
   const ambient = created.find(light => light.name.includes("ambient"));
   assert.ok(ambient, "an ambient light is created");
   assert.equal(ambient.name, "senatintori-day-ambient");
-  close(ambient.intensity, 1.25, "ambient intensity");
+  close(ambient.intensity, 1.50, "ambient intensity");
   close(ambient.diffuseColor.r, 0.84, "ambient sky red");
   close(ambient.diffuseColor.g, 0.87, "ambient sky green");
   close(ambient.diffuseColor.b, 0.89, "ambient sky blue");
@@ -89,6 +89,24 @@ test("the ambient light is a bright day hemisphere, not a dark night one", () =>
   assert.equal(runtime.key, created.find(light => light.name === "senatintori-sunlight"));
   assert.equal(runtime.camera.lowerRadiusLimit, 60);
   assert.equal(runtime.camera.upperRadiusLimit, 170);
+  runtime.dispose();
+});
+
+test("the default camera frames the park and cannot tilt below the ground", () => {
+  const Babylon = fakeBabylon();
+  const scene = new FakeScene({});
+  const runtime = createSenaatintoriGraphicsScene(Babylon, {}, {}, scene);
+
+  // Oletuskohde torin eteläpuolella, jotta Esplanadin puisto on
+  // ensimmäisessä kuvassa (korjauskierros 2, F2).
+  assert.equal(runtime.camera.target.x, 0);
+  assert.equal(runtime.camera.target.y, 6);
+  assert.equal(runtime.camera.target.z, 10);
+  assert.equal(runtime.camera.radius, 165);
+  // Beta-raja pitää kameran maan yläpuolella (korjauskierros 2, F4):
+  // ilman sitä kallistus vei valkoiseen tyhjyyteen.
+  assert.equal(runtime.camera.upperBetaLimit, 1.45);
+  assert.equal(runtime.camera.lowerBetaLimit, 0.05);
   runtime.dispose();
 });
 

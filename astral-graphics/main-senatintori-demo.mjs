@@ -103,6 +103,7 @@ try {
     dragonParts,
     poseAtTime,
     dragonMaterialFor: dragonMaterials.materialFor,
+    citySkipLines: true,
     chunkVisibility: {
       preset,
       cameraPositionProvider: () => {
@@ -117,6 +118,16 @@ try {
 
   await core.mount(adapter);
   setShadowQuality(quality);
+  // VÄLIAIKAINEN diagnostiikka maan valon syyn todistamiseen — poista kun todistettu.
+  window.AstralSenaatintoriDiag = () => {
+    const ground = scene.getMeshByName("astral-senatintori-ground");
+    const m = ground?.material;
+    const hemi = scene.lights.find(l => l.name === "senatintori-day-ambient");
+    const sun = scene.lights.find(l => l.name === "senatintori-sunlight");
+    return { backend: core.backend, groundDiffuse: m?.diffuseColor, groundEmissive: m?.emissiveColor,
+      hemiIntensity: hemi?.intensity, sunIntensity: sun?.intensity,
+      shadowsEnabled: scene.shadowsEnabled, meshes: scene.meshes.length };
+  };
   await core.mount({
     id: "dragon-material-resources",
     unmount() {

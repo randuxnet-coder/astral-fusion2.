@@ -25,7 +25,7 @@ test("builds a 76 by 62 metre XYZ plaza on a 77 by 63 vertex grid", () => {
   assert.equal(scene.counts.tramTracks, 36);
   assert.equal(scene.counts.tramCurves, 6);
   assert.equal(scene.counts.catenaryPoles, 38);
-  assert.equal(scene.counts.parkTrees, 49);
+  assert.equal(scene.counts.parkTrees, 87);
   assert.equal(scene.counts.people, 57);
   assert.equal(scene.counts.lightStrings, 18);
   assert.equal(scene.counts.chairs, 15);
@@ -303,27 +303,35 @@ test("the 57 people are placed in the documented ranges, not inside the statue",
 test("the crane, terrace chairs and park are transferred with Space dimensions", () => {
   const scene = buildSenaatintoriPreset();
   const mast = scene.parts.find(p => p.sourceId === "senatintori:square:crane:mast");
-  assert.equal(Math.max(...mast.points.map(p => p[1])).toFixed(1), "26.0");
+  assert.equal(Math.max(...mast.points.map(p => p[1])).toFixed(1), "30.0");
   const mastX = mast.points.map(p => p[0]);
-  assert.ok(Math.min(...mastX) > 151 && Math.max(...mastX) < 153, "crane mast stands at x=152");
-  // v3: paksu keltainen masto (r 0,6) erottuu korttelien välistä.
-  assert.ok(Math.min(...mastX) >= 151.4 - 1e-9 && Math.max(...mastX) <= 152.6 + 1e-9, "crane mast is 1.2 m thick");
+  assert.ok(Math.min(...mastX) > 150 && Math.max(...mastX) < 154, "crane mast stands at x=152");
+  // v4: paksu keltainen masto (r 1,2) erottuu korttelien välistä.
+  assert.ok(Math.min(...mastX) >= 150.8 - 1e-9 && Math.max(...mastX) <= 153.2 + 1e-9, "crane mast is 2.4 m thick");
   assert.equal(mast.color, "#e8a91c", "crane mast is safety yellow");
   const jib = scene.parts.find(p => p.sourceId === "senatintori:square:crane:jib");
   assert.equal(jib.color, "#e8a91c");
   for (const id of ["square:crane:base", "square:crane:counterweight", "square:crane:hook"]) {
     assert.ok(scene.parts.some(p => p.sourceId === `senatintori:${id}`), `${id} exists`);
   }
+  // v4: ohjaamo, vastapuomi ja kuorma — nosturissa on nyt 9 osaa (oli 6).
+  for (const id of ["square:crane:cab", "square:crane:counter-jib", "square:crane:load"]) {
+    assert.ok(scene.parts.some(p => p.sourceId === `senatintori:${id}`), `${id} exists`);
+  }
+  assert.equal(scene.parts.filter(p => p.sourceId.includes("square:crane:")).length, 9);
   const chairs = scene.parts.filter(p => p.kind === "chair");
   assert.equal(new Set(chairs.map(p => p.sourceId.split(":").slice(0, 6).join(":"))).size, 15);
   const lawn = scene.parts.find(p => p.sourceId === "senatintori:square:park:lawn");
   assert.equal(Math.max(...lawn.points.map(p => p[0])) - Math.min(...lawn.points.map(p => p[0])), 330);
   assert.equal(Math.max(...lawn.points.map(p => p[2])) - Math.min(...lawn.points.map(p => p[2])), 20);
-  // v3: kirkkaampi nurmi ja suuremmat latvukset, jotta puisto erottuu.
-  assert.equal(lawn.color, "#648f45");
+  // v4: kirkkaampi nurmi ja suuremmat latvukset, jotta puisto erottuu.
+  assert.equal(lawn.color, "#6fae4e");
   const canopy = scene.parts.find(p => p.sourceId === "senatintori:square:park-tree:0:canopy:0");
   const canopyXs = canopy.points.map(p => p[0]);
-  assert.equal((Math.max(...canopyXs) - Math.min(...canopyXs)).toFixed(1), "6.0");
+  assert.equal((Math.max(...canopyXs) - Math.min(...canopyXs)).toFixed(1), "8.4");
+  // v4: pensasaita ja kukkapesät puiston reunoille ja keskelle.
+  assert.equal(scene.parts.filter(p => p.sourceId.startsWith("senatintori:square:park:hedge:")).length, 6);
+  assert.equal(scene.parts.filter(p => p.sourceId.startsWith("senatintori:square:park:flower:")).length, 6);
   const strings = scene.parts.filter(p => p.kind === "light-string");
   assert.equal(strings.length, 18);
   assert.ok(strings.every(s => s.emissive));

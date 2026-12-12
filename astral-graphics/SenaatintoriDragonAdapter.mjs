@@ -1,5 +1,6 @@
 import { createBabylonAstralParts } from "./BabylonAstralPartAdapter.mjs";
 import { applyChunkVisibility } from "./SenaatintoriChunks.mjs";
+import { isGroundBrightenedPart, groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
 
 function validateUniqueIds(cityParts, dragonParts) {
   const ids = new Set();
@@ -34,6 +35,7 @@ export function createSenaatintoriDragonAdapter({
   dragonMaterialFor = null,
   onAnimationError = null,
   chunkVisibility = null,
+  citySkipLines = false,
 } = {}) {
   if (!Array.isArray(cityParts) || !cityParts.length) {
     throw new TypeError("Senaatintori scene requires native city parts.");
@@ -98,7 +100,7 @@ export function createSenaatintoriDragonAdapter({
       if (city || dragon) throw new Error("Combined Astral scene adapter is already mounted.");
       const sharedMaterial = materialFor || (part => {
         const color = part.color || "#c8d2dc";
-        const key = color.toLowerCase() + (part.emissive ? ":emissive" : ":surface");
+        const key = color.toLowerCase() + (part.emissive ? ":emissive" : ":surface") + (isGroundBrightenedPart(part) ? ":ground" : "");
         if (ownedMaterials.has(key)) return ownedMaterials.get(key);
         const material = new babylon.StandardMaterial("astral-shared-" + ownedMaterials.size, scene);
         material.diffuseColor = colorFromHex(babylon, color);
@@ -108,12 +110,19 @@ export function createSenaatintoriDragonAdapter({
           const base = colorFromHex(babylon, color);
           material.emissiveColor = new babylon.Color3(base.r * 0.72, base.g * 0.72, base.b * 0.72);
         }
+        // Korjauskierros 2 (F1): maan osat saavat emissiivisen pohjan,
+        // joka ei riipu normaaleista, valoista eikä varjoista.
+        if (isGroundBrightenedPart(part)) {
+          const [r, g, b] = groundEmissiveColor(color);
+          material.emissiveColor = new babylon.Color3(r, g, b);
+        }
         ownedMaterials.set(key, material);
         return material;
       });
       try {
         city = createBabylonAstralParts({
           Babylon: babylon, scene, parts: cityParts, materialFor: sharedMaterial,
+          skipLines: citySkipLines,
         });
         dragon = createBabylonAstralParts({
           Babylon: babylon, scene, parts: dragonParts, materialFor: dragonMaterialFor || sharedMaterial,

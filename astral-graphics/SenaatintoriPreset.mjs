@@ -84,6 +84,22 @@
  *   Snellmaninkatu x -118..-102; presetissä asfalttilaatikoiden
  *   tunnisteet olivat väärin päin (kiskot, kaarteet ja jalkakäytävät
  *   olivat jo oikein). Tunnisteet vaihdettu, geometria ennallaan.
+ *
+ * KORJAUKSET v4:ssä (korjauskierros 2, 2026-12-12, pilvitesti
+ * 14:32–14:36 EET): puisto ei erottunut, nosturi oli ohut viiva ja
+ * maa näytti yhä tummalta, vaikka paletti/valot olivat oikein:
+ * - puisto: nurmi kirkastettu (#648f45 -> #6fae4e, poikkeama
+ *   Space-mallista), puurivit 9 m välein + kolmas rivi (Astral z 111),
+ *   latvukset r 4,2/2,8, lisäksi pensasaita (z 101,8) ja 6 kukkapesää.
+ * - nosturi: masto r 1,2 / korkeus 30 m, puomi 1,8 m, ohjaamo,
+ *   vastapuomi ja kuorma; paikka (152, 69,5) ennallaan.
+ * - maa: emissiivinen pohja maaluokan materiaaleille
+ *   (SenaatintoriGroundLight.mjs, kerroin 0,30) + hemi 1,50, koska
+ *   tummuuden perimmäinen syy (varjo-acne / vanha bundle /
+ *   ohjelmisto-WebGL) ei selvinnyt lukemalla; tilapäinen
+ *   window.AstralSenaatintoriDiag() todistaa syyn selaimessa.
+ * - kamera: kohde (0,6,10), säde 165, beta-rajat 0,05..1,45.
+ * - kaupungin viivameshit pois (citySkipLines) suorituskyvyn vuoksi.
  */
 const LIBRARY = "astral-senatintori-xyz-v1";
 const PLAZA_WIDTH = 76;
@@ -134,7 +150,7 @@ const PALETTES = Object.freeze({
     building: "#d8b45c", buildingRoof: "#5a6b52", asphalt: "#4a4a4e",
     steel: "#6a7078", tramGreen: "#2e6b4f", tramCream: "#e8ddc0",
     car: "#7a3b2e", foliage: "#3a7a4e",
-    lawn: "#648f45", path: "#b8a888",
+    lawn: "#6fae4e", path: "#b8a888",
     sidewalk: "#aeaa9f", rail: "#9aa0a6", trackBed: "#2e3237",
     crane: "#e8a91c", apron: "#96948e",
     fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
@@ -1045,13 +1061,17 @@ function buildPark(b, p) {
     const i = treeCount++;
     const chunk = chunkForPoint(x, z);
     b.cylinder(`square:park-tree:${i}:trunk`, `Puistopuu ${i + 1} · runko`, "park-tree", [x, 1.3, z], 0.2, 2.6, p.wood, 10, { chunk });
-    // Latvukset suurennettu v3:ssa (2,5->3,0 / 1,7->2,0), jotta puisto
-    // erottuu: Space-mallin kokoisina ne hukkuivat 13 m välein.
-    b.sphere(`square:park-tree:${i}:canopy:0`, `Puistopuu ${i + 1} · latvus 1`, "park-tree", [x, 4.3, z], 3.0, p.foliage, 10, 6, { chunk, collidable: false });
-    b.sphere(`square:park-tree:${i}:canopy:1`, `Puistopuu ${i + 1} · latvus 2`, "park-tree", [x + 1.1, 3.5, z + 0.4], 2.0, p.foliage, 10, 6, { chunk, collidable: false });
+    // Latvukset suurennettu v3:ssa (2,5->3,0 / 1,7->2,0) ja v4:ssä
+    // (3,0->4,2 / 2,0->2,8), jotta puisto erottuu: Space-mallin
+    // kokoisina ne hukkuivat 13 m välein.
+    b.sphere(`square:park-tree:${i}:canopy:0`, `Puistopuu ${i + 1} · latvus 1`, "park-tree", [x, 5.8, z], 4.2, p.foliage, 10, 6, { chunk, collidable: false });
+    b.sphere(`square:park-tree:${i}:canopy:1`, `Puistopuu ${i + 1} · latvus 2`, "park-tree", [x + 1.1, 4.8, z + 0.4], 2.8, p.foliage, 10, 6, { chunk, collidable: false });
   };
-  [-105.5, -116.5].forEach((zSpace, row) => {
-    for (let x = -156 + row * 6.5; x <= 156; x += 13) {
+  // v4: puurivit 9 m välein (oli 13 m) ja kolmas rivi zSpace -111
+  // (Astral z 111), jotta puisto on tiheä jo oletusnäkymästä.
+  const ROWS = [[-105.5, 0], [-116.5, 4.5], [-111, 9]];
+  ROWS.forEach(([zSpace, offset]) => {
+    for (let x = -156 + offset; x <= 156; x += 9) {
       if (inRanges(x, NS_CORRIDORS, 4)) continue;
       parkTree(x, -zSpace);
     }
@@ -1062,6 +1082,18 @@ function buildPark(b, p) {
       parkTree(sgn * 117, -zSpace);
     }
   }
+  // v4: pensasaita puiston pohjoisreunaan (Astral z 101,8) ja
+  // kukkapesät nurmen keskelle, jotta puisto erottuu yhtenäisenä.
+  const HEDGE_SEGMENTS = [[-165, -90], [-80, -41], [-31, -5], [5, 31], [41, 80], [90, 165]];
+  HEDGE_SEGMENTS.forEach(([s0, s1], i) => {
+    b.box(`square:park:hedge:${i}`, `Esplanadin puisto · pensasaita ${i + 1}`, "park",
+      [(s0 + s1) / 2, 0.45, 101.8], [s1 - s0, 0.9, 1.2], "#2e4a33", { chunk: "etela", collidable: false });
+  });
+  const FLOWER_COLORS = ["#c96a7a", "#e8c85a", "#7a5ac9"];
+  [-120, -72, -24, 24, 72, 120].forEach((x, i) => {
+    b.box(`square:park:flower:${i}`, `Esplanadin puisto · kukkapesä ${i + 1}`, "park",
+      [x, 0.25, 111], [6, 0.5, 3], FLOWER_COLORS[i % FLOWER_COLORS.length], { chunk: "etela", collidable: false });
+  });
   return treeCount;
 }
 
@@ -1102,22 +1134,28 @@ function buildPeople(b, p) {
 
 function buildCrane(b, p) {
   const C = "etela", x = 152, z = 69.5;
-  // Paikka (152, 69,5) ja korkeus 26 m ovat Space-mallin mukaiset, mutta
-  // 0,7 m harmaa masto kahden 14 m korttelin 6 m raossa ei erottunut
-  // missään kulmassa. Masto ja puomi paksunnettu ja maalattu
+  // Paikka (152, 69,5) on Space-mallin mukainen, mutta 0,7 m harmaa
+  // masto kahden 14 m korttelin 6 m raossa ei erottunut missään
+  // kulmassa. Masto ja puomi paksunnettu v3:ssa ja maalattu
   // nosturinkeltaiseksi (poikkeama Space-mallin harmaasta), lisäksi
-  // betonijalusta, vastapaino ja koukku.
+  // betonijalusta, vastapaino ja koukku. V4:ssä masto ja puomi
+  // suurennettu yhä (masto 30 m, puomi 1,8 m) ja lisätty ohjaamo,
+  // vastapuomi ja kuorma, jotta nosturi erottuu kaukaakin.
   b.box("square:crane:base", "Nosturi · betonijalusta", "crane", [x, 0.4, z], [4, 0.8, 4], p.pedestal, { chunk: C });
-  b.cylinder("square:crane:mast", "Nosturi · masto", "crane", [x, 13, z], 0.6, 26, p.crane, 8, { chunk: C });
+  b.cylinder("square:crane:mast", "Nosturi · masto", "crane", [x, 15, z], 1.2, 30, p.crane, 12, { chunk: C });
+  b.box("square:crane:cab", "Nosturi · ohjaamo", "crane", [x, 26.5, z], [3, 2.5, 3], p.crane, { chunk: C });
   // Puomi: Space-laatikko (20, 0,5, 0,5) keskipisteessä (6, 25,5, 0),
   // kallistus 0,32 rad — päätepisteet laskettu kallistuksesta.
   const c = Math.cos(0.32), s = Math.sin(0.32);
   b.beam("square:crane:jib", "Nosturi · puomi", "crane",
-    [x + 6 - 10 * c, 25.5 - 10 * s, z], [x + 6 + 10 * c, 25.5 + 10 * s, z], 0.9, 0.9, p.crane, { chunk: C, collidable: false });
+    [x + 6 - 10 * c, 25.5 - 10 * s, z], [x + 6 + 10 * c, 25.5 + 10 * s, z], 1.8, 1.8, p.crane, { chunk: C, collidable: false });
+  b.beam("square:crane:counter-jib", "Nosturi · vastapuomi", "crane",
+    [x - 2, 26, z], [x - 10, 23.5, z], 1.2, 1.2, p.crane, { chunk: C, collidable: false });
   b.box("square:crane:counterweight", "Nosturi · vastapaino", "crane",
     [x + 6 - 10 * c - 0.3, 25.5 - 10 * s - 1.2, z], [1.6, 2.0, 1.2], p.crane, { chunk: C, collidable: false });
   b.cylinder("square:crane:cable", "Nosturi · vaijeri", "crane", [x + 14.5, 24, z], 0.08, 9, p.steel, 5, { chunk: C, collidable: false });
-  b.box("square:crane:hook", "Nosturi · koukku", "crane", [x + 14.5, 19.2, z], [0.6, 0.8, 0.6], p.crane, { chunk: C, collidable: false });
+  b.box("square:crane:hook", "Nosturi · koukku", "crane", [x + 14.5, 19.2, z], [1.2, 1.6, 1.2], p.crane, { chunk: C, collidable: false });
+  b.box("square:crane:load", "Nosturi · kuorma", "crane", [x + 14.5, 17.5, z], [2.5, 2, 2.5], "#c96a7a", { chunk: C, collidable: false });
   return 1;
 }
 

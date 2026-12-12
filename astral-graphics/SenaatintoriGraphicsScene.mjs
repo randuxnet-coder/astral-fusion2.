@@ -13,6 +13,13 @@
  * Sumu (taivaan värissä, 200–480 m) häivyttää rakennetun alueen
  * ulkopuolisen tyhjän maapohjan reunan, ja zoomaus rajattu 220->170 m,
  * jotta tyhjä levy ei paljastu.
+ *
+ * v4 (korjauskierros 2, 2026-12-12): hemi 1,25->1,50 ja maan osille
+ * emissiivinen pohja (SenaatintoriGroundLight.mjs), koska maa näytti
+ * yhä tummalta. Oletuskamera siirretty niin, että Esplanadin puisto
+ * on ensimmäisessä kuvassa (kohde (0,6,10), säde 165). Kameran
+ * pystykallistus rajattu (beta 0,05..1,45), jotta se ei mene maan
+ * alle valkoiseen tyhjyyteen.
  */
 export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScene=null){
   const ownsScene=!sharedScene;
@@ -21,10 +28,12 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
     "senatintori-overview-camera",
     -Math.PI/2.8,
     Math.PI/3.15,
-    140,
-    new Babylon.Vector3(0,9,-18),
+    165,
+    new Babylon.Vector3(0,6,10),
     scene,
   );
+  camera.upperBetaLimit=1.45;
+  camera.lowerBetaLimit=0.05;
   camera.lowerRadiusLimit=60;
   camera.upperRadiusLimit=170;
   camera.wheelDeltaPercentage=0.01;
@@ -41,7 +50,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
     new Babylon.Vector3(0,1,0),
     scene,
   );
-  ambient.intensity=1.25;
+  ambient.intensity=1.50;
   ambient.diffuseColor=new Babylon.Color3(0.84,0.87,0.89);
   ambient.groundColor=new Babylon.Color3(0.36,0.35,0.32);
 

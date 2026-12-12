@@ -3,7 +3,7 @@ import test from "node:test";
 import { createSenaatintoriDragonAdapter } from "./SenaatintoriDragonAdapter.mjs";
 
 function mockBabylon() {
-  const state={meshes:[],materials:[]};
+  const state={meshes:[],materials:[],lines:[]};
   class Mesh {
     constructor(name,scene){this.name=name;this.scene=scene;this.updates=[];state.meshes.push(this);}
     updateVerticesData(kind,data){this.updates.push({kind,data:data.slice()});}
@@ -15,7 +15,9 @@ function mockBabylon() {
   class Color3 { constructor(r,g,b){Object.assign(this,{r,g,b});} }
   const MeshBuilder={CreateLineSystem(name,options,scene){
     if(options.instance){options.instance.lines=options.lines;return options.instance;}
-    return {name,scene,lines:options.lines,dispose(){this.disposed=true;}};
+    const mesh={name,scene,lines:options.lines,dispose(){this.disposed=true;}};
+    state.lines.push(mesh);
+    return mesh;
   }};
   return {api:{Mesh,VertexData,StandardMaterial,Vector3,Color3,MeshBuilder},state};
 }
@@ -88,6 +90,41 @@ test("applies chunk visibility on mount and when the camera moves",()=>{
   assert.equal(adapter.diagnostics().chunkVisibility.states.pohjoinen,"full");
   assert.equal(adapter.diagnostics().chunkVisibility.states.plaza,"hidden");
   adapter.unmount();
+});
+
+test("ground parts get an emissive base so daylight shows on the ground",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  const ground=part("senatintori:ground","#828486");
+  const adapter=createSenaatintoriDragonAdapter({
+    cityParts:[ground],dragonParts:[part("dragon-instance:spine")],
+  });
+  adapter.mount({scene,babylon:api});
+  const groundMaterial=state.materials.find(m=>m.emissiveColor);
+  assert.ok(groundMaterial, "a ground material carries an emissive colour");
+  const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<0.001,`${actual} !== ${expected}`);
+  close(groundMaterial.emissiveColor.r,130/255*0.30);
+  close(groundMaterial.emissiveColor.g,132/255*0.30);
+  close(groundMaterial.emissiveColor.b,134/255*0.30);
+  close(groundMaterial.diffuseColor.r,130/255);
+  adapter.unmount();
+});
+
+test("citySkipLines omits city line systems while the dragon keeps its lines",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  const wire={...part("senatintori:wire"),points:[[0,0,0],[0,1,0]],edges:[[0,1]],skin:undefined};
+  const dragon=part("dragon-instance:spine");
+  const skipped=createSenaatintoriDragonAdapter({
+    cityParts:[wire],dragonParts:[dragon],citySkipLines:true,
+  });
+  skipped.mount({scene,babylon:api});
+  assert.equal(state.lines.length,0);
+  skipped.unmount();
+  const kept=createSenaatintoriDragonAdapter({
+    cityParts:[wire],dragonParts:[dragon],
+  });
+  kept.mount({scene,babylon:api});
+  assert.equal(state.lines.length,1);
+  kept.unmount();
 });
 
 test("rejects duplicate source IDs across city and dragon",()=>{

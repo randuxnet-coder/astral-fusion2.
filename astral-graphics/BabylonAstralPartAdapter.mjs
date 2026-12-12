@@ -35,7 +35,7 @@ function applyLineGeometry(Babylon, scene, lineMesh, part) {
 }
 
 /** Mount one native Astral part without changing its source XYZ data. */
-export function createBabylonAstralPart({ Babylon, scene, part, materialFor } = {}) {
+export function createBabylonAstralPart({ Babylon, scene, part, materialFor, skipLines = false } = {}) {
   if (!Babylon?.Mesh || !Babylon?.VertexData || !Babylon?.MeshBuilder ||
       !Babylon?.StandardMaterial || !Babylon?.Color3 || !Babylon?.Vector3) {
     throw new TypeError("Babylon namespace is missing native mesh classes.");
@@ -78,7 +78,7 @@ export function createBabylonAstralPart({ Babylon, scene, part, materialFor } = 
         shape: data.shape,
       },
     };
-  } else if (data.lineCount) {
+  } else if (data.lineCount && !skipLines) {
     lineMesh = Babylon.MeshBuilder.CreateLineSystem(
       name,
       { lines: linePoints(Babylon, part), updatable: true },
@@ -127,12 +127,12 @@ export function createBabylonAstralPart({ Babylon, scene, part, materialFor } = 
 }
 
 /** Mount a stable set of native parts and update them by sourceId. */
-export function createBabylonAstralParts({ Babylon, scene, parts, materialFor } = {}) {
+export function createBabylonAstralParts({ Babylon, scene, parts, materialFor, skipLines = false } = {}) {
   const data = buildAstralGeometryData(parts);
   const mounted = new Map();
   try {
     for (const part of parts) {
-      mounted.set(part.sourceId, createBabylonAstralPart({ Babylon, scene, part, materialFor }));
+      mounted.set(part.sourceId, createBabylonAstralPart({ Babylon, scene, part, materialFor, skipLines }));
     }
   } catch (error) {
     for (const item of mounted.values()) item.dispose();
