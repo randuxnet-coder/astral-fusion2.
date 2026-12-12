@@ -57,6 +57,32 @@ export const SEIKKA_START_CAMERA_PITCH = .30;
 export const SEIKKA_START_PORTRAIT_DISTANCE = 30;
 const SEIKKA_START_PORTRAIT_FOCUS_OFFSET = [-.8, 2.5, -1.2];
 
+/**
+ * SEIKKA-START-CAMERA03 (portrait round 2, proven in production):
+ * CAMERA02 anchored the portrait framing on the logical home point,
+ * but the dragon was not rendered there. astralInsertDragon places
+ * the dragon beside existing geometry (dx = scene xmax + 1.13); boot
+ * installed the Taivas field first (xmax 22.75), so the actor origin
+ * landed at x ~23.79 while home/spawn is x 0. The pilot asks the
+ * AnimationBridge for offset spawn - origin = [-23.79, -0.18, 3.99],
+ * but the board's placement() clamps every position component to
+ * +/-12, so the dragon actually rendered at x ~11.79. Projected with
+ * the CAMERA02 pose that is ndc x ~3.10 in portrait (far off-screen
+ * right, invisible) and (0.30, -0.87) in landscape (small at the
+ * bottom edge — exactly what the desktop test saw). Boot now starts
+ * the flight runtime (inserting the dragon) before the field
+ * geometry so the origin lands near home and the offset fits the
+ * clamp; as a safety net the portrait framing anchors on the
+ * rendered centre computed here, so a pre-populated scene can never
+ * hide the dragon off-screen again.
+ */
+export const SEIKKA_PLACEMENT_LIMIT = 12;
+export function seikkaRenderedDragonCenter(origin, spawnPosition) {
+  if (!finitePoint(origin) || !finitePoint(spawnPosition)) return null;
+  return origin.map((v, i) =>
+    v + clamp(spawnPosition[i] - v, -SEIKKA_PLACEMENT_LIMIT, SEIKKA_PLACEMENT_LIMIT));
+}
+
 const startBackwards = () => [
   -Math.sin(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH),
   Math.sin(SEIKKA_START_CAMERA_PITCH),
@@ -74,11 +100,11 @@ const isPortraitAspect = aspect => Number.isFinite(aspect) && aspect > 0 && aspe
  * above. Invalid input returns the input unchanged so frameUfo's
  * own validation still decides.
  */
-export function seikkaStartFramePoints(framePoints, aspect) {
+export function seikkaStartFramePoints(framePoints, aspect, anchorPoint) {
   if (!validFramePoints(framePoints) || !isPortraitAspect(aspect)) {
     return Array.isArray(framePoints) ? framePoints.map(p => p?.slice?.() ?? p) : framePoints;
   }
-  const home = framePoints[0];
+  const home = finitePoint(anchorPoint) ? anchorPoint : framePoints[0];
   const focus = home.map((v, i) => v + SEIKKA_START_PORTRAIT_FOCUS_OFFSET[i]);
   const backwards = startBackwards();
   // diagonal = 2 * half, distance = diagonal * .8  =>  half = distance / 1.6
@@ -97,12 +123,12 @@ export function seikkaStartFramePoints(framePoints, aspect) {
  * eye(focus, yaw, pitch, distance) contract so tests can assert the
  * raised angle without a browser.
  */
-export function seikkaStartCameraPose(framePoints, aspect) {
+export function seikkaStartCameraPose(framePoints, aspect, anchorPoint) {
   if (!validFramePoints(framePoints)) return null;
   const backwards = startBackwards();
   let focus, distance;
   if (isPortraitAspect(aspect)) {
-    const home = framePoints[0];
+    const home = finitePoint(anchorPoint) ? anchorPoint : framePoints[0];
     focus = home.map((v, i) => v + SEIKKA_START_PORTRAIT_FOCUS_OFFSET[i]);
     distance = SEIKKA_START_PORTRAIT_DISTANCE;
   } else {
@@ -433,7 +459,10 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   if(rect?.width>0&&rect?.height>0)startAspect=rect.width/rect.height;
   else if(windowRef.innerWidth>0&&windowRef.innerHeight>0)startAspect=windowRef.innerWidth/windowRef.innerHeight;
  }catch{/* original framing stays */}
- const startFramePoints=seikkaStartFramePoints(framePoints,startAspect);
+ // SEIKKA-START-CAMERA03: anchor portrait on where the dragon is
+ // actually rendered (placement clamp), not the logical home.
+ const dragonCenter=seikkaRenderedDragonCenter(origin,spawnPosition);
+ const startFramePoints=seikkaStartFramePoints(framePoints,startAspect,dragonCenter);
  const restoreHeadAlpha=installSeikkaHeadAlpha(windowRef,actor.id);
  rollback.restoreHeadAlpha=restoreHeadAlpha;
  if(restoreHeadAlpha)rollback.mutated=true;

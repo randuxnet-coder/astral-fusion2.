@@ -33,9 +33,6 @@ export function launchSeikkaPreview({
   }
 
   const terrainSample = (x, z) => windowRef.AstralTerrainD14B?.sample?.(x, z);
-  const installed = geometryInstaller(editor, { scope: "preview", terrainSample });
-  if (!installed.ok) return { ok: false, reason: installed.reason || "field-geometry-failed" };
-  editor.invalidate?.();
 
   const canvas = documentRef.getElementById("astral-3d-canvas");
   if (canvas) canvas.setAttribute("aria-label", "Seikka – Taivaan 3D-kenttä");
@@ -45,6 +42,16 @@ export function launchSeikkaPreview({
   const home = [0, (Number.isFinite(ground) ? ground : -.57) + .40, 4];
   const crystalQuest = installSeikkaCrystalQuest(editor, { home, windowRef, documentRef, deferGeometry: true });
   if (!crystalQuest.ok) return { ok: false, reason: crystalQuest.reason };
+  // SEIKKA-START-CAMERA03: the flight runtime inserts the dragon, and
+  // astralInsertDragon places it beside existing geometry
+  // (dx = scene xmax + 1.13). Installing the Taivas field first
+  // (xmax 22.75) put the actor origin at x ~23.79; the pilot offset
+  // back to home (-23.79) exceeds the board placement clamp (+/-12),
+  // so the dragon rendered at x ~11.79 — off-screen in portrait
+  // (ndc x ~3.10), bottom edge in landscape. Start flight BEFORE the
+  // field geometry so the dragon lands near home and renders at the
+  // logical spawn. Field strokes appended after the dragon are never
+  // deleted, so the CRYSTAL06 index rule below still holds.
   // SEIKKA-P0 (issue #69): startup success is truthful. A failed flight
   // runtime used to be ignored and boot still returned {ok:true}, so
   // the game looked started while the dragon could not move. The
@@ -67,6 +74,14 @@ export function launchSeikkaPreview({
       flight: flight || null
     };
   }
+  const installed = geometryInstaller(editor, { scope: "preview", terrainSample });
+  if (!installed.ok) {
+    // Mandatory step failed after the flight runtime started: stop it
+    // so a failed boot never leaves a half-started game running.
+    try { windowRef.AstralSeikkaFlightRuntime?.stop?.(true); } catch { /* already stopped */ }
+    return { ok: false, reason: installed.reason || "field-geometry-failed" };
+  }
+  editor.invalidate?.();
   // SEIKKA-CAMERA-BOX07: wrap the shared camera bar in a movable,
   // translucent, minimizable box. The original DOM node is moved, so
   // every existing button listener (including the flight Eteen rewire)

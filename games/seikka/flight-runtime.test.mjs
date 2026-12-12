@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createSeikkaFlightPilot,
+  seikkaRenderedDragonCenter,
   seikkaStartCameraPose,
   seikkaStartFramePoints,
   SEIKKA_START_CAMERA_MODE,
@@ -166,4 +167,48 @@ test("landscape start framing is unchanged whole-field overview", () => {
   }
   assert.ok(dragonHeightFraction(fitted.focus, fitted.distance, aspect) >= .09,
     "dragon apparent size in landscape is the portrait target");
+});
+
+test("portrait framing anchors on the rendered dragon, not logical home (CAMERA03)", () => {
+  // Production numbers, 2026-12-12: field xmax 22.75 installed before
+  // the dragon, so astralInsertDragon shifted it dx=23.88 and the
+  // actor origin landed at x ~23.79. Home/spawn is [0, -0.135, 4]
+  // (terrain sample(0,4) = -0.535, +0.40). The board placement()
+  // clamp (+/-12) cut the pilot offset [-23.79, -0.18, 3.99] to
+  // [-12, -0.18, 3.99]: the dragon rendered at x ~11.79.
+  const origin = [23.786, 0.047, 0.008];
+  const home = [0, -0.135, 4];
+  const rendered = seikkaRenderedDragonCenter(origin, home);
+  assert.ok(Math.abs(rendered[0] - 11.786) < 1e-9, `rendered x, got ${rendered[0]}`);
+  assert.ok(Math.abs(rendered[1] - home[1]) < 1e-9 && Math.abs(rendered[2] - home[2]) < 1e-9,
+    "unclamped axes reach home exactly");
+  // Within the clamp the rendered centre is the spawn itself.
+  assert.deepEqual(seikkaRenderedDragonCenter([-0.094, 0.047, 0.008], home), home);
+  assert.equal(seikkaRenderedDragonCenter(null, home), null);
+
+  const aspect = 886 / 1920;
+  const points = [home, [-8, 4.865, -8], [10, 6.865, -16], [16, 3.865, 4]];
+  // Regression: the CAMERA02 home-anchored pose put the rendered
+  // dragon at ndc x ~3.10 — far off-screen, invisible in portrait.
+  const oldPose = seikkaStartCameraPose(points, aspect);
+  const oldNdc = projectNdc(rendered, oldPose.focus, oldPose.distance, aspect);
+  assert.ok(oldNdc.x > 3, `old framing hides the dragon, got ndc x ${oldNdc.x}`);
+  // Anchored on the rendered centre the whole dragon (bounds about
+  // +/-1 x, -0.5..+0.7 y around the centre) is in frame lower-centre.
+  const pose = seikkaStartCameraPose(points, aspect, rendered);
+  const fitted = frameUfoFit(seikkaStartFramePoints(points, aspect, rendered), aspect);
+  assert.ok(Math.abs(fitted.distance - pose.distance) < 1e-9,
+    "fit loop keeps the anchored portrait distance");
+  for (const dx of [-1, 1]) for (const dy of [-0.5, 0.7]) {
+    const q = projectNdc(
+      [rendered[0] + dx, rendered[1] + dy, rendered[2]],
+      pose.focus, pose.distance, aspect);
+    assert.ok(Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1,
+      `dragon corner ${dx},${dy} in frame, got ${q.x}, ${q.y}`);
+  }
+  const centre = projectNdc(rendered, pose.focus, pose.distance, aspect);
+  assert.ok(Math.abs(centre.x) < .6 && centre.y > -.6 && centre.y < 0,
+    `dragon lower-centre, got ${centre.x}, ${centre.y}`);
+  // Landscape framing ignores the anchor: whole-field points unchanged.
+  assert.deepEqual(seikkaStartFramePoints(points, 1920 / 1080, rendered), points);
 });
