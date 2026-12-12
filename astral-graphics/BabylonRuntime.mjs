@@ -1,0 +1,31 @@
+/**
+ * Astral's single Babylon.js import boundary.
+ * Keep package-specific imports here; adapters consume this namespace via
+ * EngineFactory instead of importing Babylon classes independently.
+ */
+import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+
+export const Babylon = Object.freeze({
+  Engine,
+  WebGPUEngine,
+  Scene,
+  ArcRotateCamera,
+  Vector3,
+  Color3,
+  Color4,
+  HemisphericLight,
+  DirectionalLight,
+  MeshBuilder,
+  StandardMaterial,
+  DynamicTexture,
+});
