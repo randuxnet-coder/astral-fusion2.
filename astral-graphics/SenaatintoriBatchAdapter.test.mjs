@@ -112,6 +112,7 @@ test("the south-middle building reaches the real batch adapter as facade and roo
     VertexData: FakeVertexData,
     DynamicTexture: FakeDynamicTexture,
     StandardMaterial: FakeStandardMaterial,
+    PBRMaterial: FakePBRMaterial,
     Color3: FakeColor3,
     Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
   };
@@ -128,12 +129,20 @@ test("the south-middle building reaches the real batch adapter as facade and roo
     materialFor: (part, normal) => factory.materialFor(part, normal),
     chunkId: "etela",
   });
-  const facadeBatch = result.meshes.find(mesh => mesh.material.diffuseTexture instanceof FakeDynamicTexture);
-  const solidBatch = result.meshes.find(mesh => !mesh.material.diffuseTexture);
-  assert.ok(facadeBatch, "vertical building faces must reach a textured facade batch");
-  assert.ok(solidBatch, "horizontal roof/floor faces must remain in a separate solid batch");
+  const facadeBatch = result.meshes.find(mesh => mesh.material.albedoTexture instanceof FakeDynamicTexture);
+  const solidBatch = result.meshes.find(mesh => !mesh.material.albedoTexture);
+  assert.ok(facadeBatch, "vertical building faces must reach a PBR albedo-textured facade batch");
+  assert.ok(solidBatch, "horizontal roof/floor faces must remain in a separate untextured batch");
   assert.equal(facadeBatch.metadata.astral.triangleCount, 8);
   assert.equal(solidBatch.metadata.astral.triangleCount, 4);
+  assert.ok(facadeBatch.material instanceof FakePBRMaterial);
+  assert.ok(facadeBatch.material.albedoTexture.updated);
+  const uValues = facadeBatch.vertexData.uvs.filter((_, index) => index % 2 === 0);
+  const vValues = facadeBatch.vertexData.uvs.filter((_, index) => index % 2 === 1);
+  assert.ok(Math.min(...uValues) <= 0.001 && Math.max(...uValues) >= 0.999,
+    "target facade batch must cover the full horizontal texture range");
+  assert.ok(Math.min(...vValues) <= 0.001 && Math.max(...vValues) >= 0.999,
+    "target facade batch must cover the full vertical texture range");
   assert.deepEqual(facadeBatch.metadata.astral.sourceIds, ["senatintori:city:south:middle:body"]);
   result.dispose();
   factory.dispose();
