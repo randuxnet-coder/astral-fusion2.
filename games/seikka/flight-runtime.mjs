@@ -477,19 +477,163 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  const dragonCenter=seikkaRenderedDragonCenter(origin,spawnPosition);
  const startAspect=currentAspect();
  const startFramePoints=seikkaStartFramePoints(framePoints,startAspect,dragonCenter);
- const applyStartFraming=()=>{
-  // SEIKKA-START-CAMERA01/04: free upper-diagonal overview; the mode
-  // switch (and its saved-pose restore) runs first, frameUfo last.
-  try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}
-  return camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter));
+ // SEIKKA-START-CAMERA05 (portrait round 4): CAMERA04 shipped and the
+ // device still showed the close labyrinth, with Seuraa and Palauta
+ // not changing the view — yet frameUfo's final pose is deterministic
+ // given the points. So on the device either something re-poses the
+ // camera after install, the canvas/wrap rect does not match the
+ // window (saved menu-skin layout cropping the render), or the view
+ // modes act on a stale target. Guessing again is not an option:
+ // every framing attempt is recorded with the aspect source, window
+ // and canvas/wrap rects, buffer size, intended pose and the camera
+ // status read back before/after, exposed via status().cameraDiag
+ // and window.AstralSeikkaCameraDiag() (plus a HUD line with
+ // ?seikkaDiag=1). The framing also self-corrects: a readback
+ // mismatch or a canvas rect that disagrees with the window forces
+ // the shell layout inline and re-frames, and a bounded guard
+ // re-checks during the first seconds (and after Palauta) in case an
+ // async boot/restore path re-poses the camera after install. The
+ // guard stops at the first user camera gesture or mode change away
+ // from free, so it never fights the player.
+ const cameraDiag=[];
+ const diagNow=()=>{try{return Math.round(windowRef.performance?.now?.()??Date.now());}catch{return 0;}};
+ const rectOf=el=>{try{const r=el?.getBoundingClientRect?.();
+  return r?{left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)}:null;
+ }catch{return null;}};
+ const cameraSnapshot=()=>{
+  let cam=null,mode=null;
+  try{cam=camera.status?.()||null;}catch{cam=null;}
+  try{mode=windowRef.AstralViewModesD14A?.mode?.()??null;}catch{mode=null;}
+  const canvasEl=documentRef.getElementById?.("astral-3d-canvas");
+  return {
+   mode,
+   camera:cam?{focus:finitePoint(cam.focus)?cam.focus.map(v=>Math.round(v*100)/100):null,
+    distance:Number.isFinite(cam.distance)?Math.round(cam.distance*100)/100:null,
+    eye:finitePoint(cam.eye)?cam.eye.map(v=>Math.round(v*100)/100):null,
+    navigation:cam.navigation??null,travel:cam.travel??null}:null,
+   window:{innerWidth:windowRef.innerWidth??null,innerHeight:windowRef.innerHeight??null,
+    visualWidth:windowRef.visualViewport?.width??null,visualHeight:windowRef.visualViewport?.height??null,
+    dpr:windowRef.devicePixelRatio??null},
+   canvas:rectOf(canvasEl),
+   buffer:canvasEl?{width:canvasEl.width??null,height:canvasEl.height??null}:null,
+   wrap:rectOf(canvasEl?.parentElement)
+  };
  };
+ const recordDiag=(type,extra={})=>{
+  cameraDiag.push({t:diagNow(),type,...extra,snapshot:cameraSnapshot()});
+  if(cameraDiag.length>40)cameraDiag.splice(0,cameraDiag.length-40);
+ };
+ const intendedPose=()=>seikkaStartCameraPose(framePoints,currentAspect(),dragonCenter);
+ const poseMatches=(snap,intended)=>{
+  const cam=snap?.camera;
+  if(!cam||!finitePoint(cam.focus)||!Number.isFinite(cam.distance)||!intended)return null;
+  const focusOff=Math.hypot(...cam.focus.map((v,i)=>v-intended.focus[i]));
+  return focusOff<=.5&&cam.distance>=intended.distance*.8&&cam.distance<=intended.distance*2.5;
+ };
+ const rectMismatch=snap=>{
+  const r=snap?.canvas,w=snap?.window;
+  if(!r||!w?.innerWidth||!w?.innerHeight)return false;
+  if(r.width<40||r.height<40)return true;
+  const rectAspect=r.width/r.height,winAspect=w.innerWidth/w.innerHeight;
+  return Math.abs(rectAspect-winAspect)/winAspect>.08||
+   r.width>w.innerWidth+2||r.height>w.innerHeight+2||r.left<-2||r.top<-2;
+ };
+ const forceShellLayout=()=>{
+  // Inline !important beats any saved menu-skin layout variables.
+  let forced=false;
+  try{
+   const canvasEl=documentRef.getElementById?.("astral-3d-canvas");
+   for(const el of [canvasEl?.parentElement?.parentElement,canvasEl?.parentElement,canvasEl]){
+    if(!el?.style?.setProperty)continue;
+    el.style.setProperty("position",el===canvasEl?.parentElement?.parentElement?"fixed":"absolute","important");
+    el.style.setProperty("inset","0","important");
+    el.style.setProperty("left","0","important");
+    el.style.setProperty("top","0","important");
+    el.style.setProperty("width",el===canvasEl?.parentElement?.parentElement?"100vw":"100%","important");
+    el.style.setProperty("height",el===canvasEl?.parentElement?.parentElement?"100dvh":"100%","important");
+    el.style.setProperty("max-width","none","important");
+    el.style.setProperty("max-height","none","important");
+    el.style.setProperty("margin","0","important");
+    forced=true;
+   }
+   windowRef.dispatchEvent?.(new windowRef.Event("resize"));
+  }catch{/* layout forcing is best-effort; diagnostics still record */}
+  return forced;
+ };
+ let framingNow=false;
+ const applyStartFraming=(source="install")=>{
+  if(framingNow)return false;
+  framingNow=true;
+  try{
+   const aspect=currentAspect(),intended=intendedPose();
+   recordDiag("frame-before",{source,aspect,
+    aspectSource:windowRef.innerWidth>0?"window":"canvas",
+    intended:intended?{focus:intended.focus,distance:intended.distance,yaw:intended.yaw,pitch:intended.pitch}:null});
+   // SEIKKA-START-CAMERA01/04: free upper-diagonal overview; the mode
+   // switch (and its saved-pose restore) runs first, frameUfo last.
+   const switchToFree=()=>{try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}};
+   switchToFree();
+   let ok=camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter));
+   let snap=cameraSnapshot();
+   const matches=poseMatches(snap,intended),cropped=rectMismatch(snap);
+   recordDiag("frame-after",{source,ok:!!ok,matches,cropped});
+   if(ok&&(matches===false||cropped)){
+    // The pose did not stick or the render rect disagrees with the
+    // window: force the shell layout and frame once more.
+    const forced=forceShellLayout();
+    switchToFree();
+    ok=camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter));
+    snap=cameraSnapshot();
+    recordDiag("frame-retry",{source,forced,ok:!!ok,matches:poseMatches(snap,intended),cropped:rectMismatch(snap)});
+   }
+   return ok;
+  }finally{framingNow=false;}
+ };
+ // SEIKKA-START-CAMERA05 guard: bounded re-checks after install and
+ // after Palauta. If an async boot/restore path re-poses the camera
+ // or the layout settles into a cropped rect, the start framing is
+ // re-asserted; the first user camera gesture ends the guard.
+ let userCameraInput=false;
+ const guardTimers=new Set();
+ const checkCameraGuard=source=>{
+  if(!running||userCameraInput)return;
+  let mode=null;
+  try{mode=windowRef.AstralViewModesD14A?.mode?.();}catch{mode=null;}
+  if(mode!==SEIKKA_START_CAMERA_MODE)return;
+  const snap=cameraSnapshot(),intended=intendedPose();
+  const matches=poseMatches(snap,intended),cropped=rectMismatch(snap);
+  recordDiag("guard-check",{source,matches,cropped});
+  if(matches===false||cropped)applyStartFraming("guard:"+source);
+ };
+ const armCameraGuard=()=>{
+  for(const delay of [50,300,1000,2500,5000]){
+   try{
+    const timer=setTimeout(()=>{guardTimers.delete(timer);checkCameraGuard("timer"+delay);},delay);
+    timer?.unref?.();guardTimers.add(timer);
+   }catch{/* install framing already applied */}
+  }
+ };
+ const onViewportChange=()=>{
+  try{
+   const timer=setTimeout(()=>{guardTimers.delete(timer);checkCameraGuard("viewport");},60);
+   timer?.unref?.();guardTimers.add(timer);
+  }catch{/* guard timers still cover install */}
+ };
+ const restoreStart=()=>{userCameraInput=false;const ok=applyStartFraming("palauta");armCameraGuard();return ok;};
  const restoreHeadAlpha=installSeikkaHeadAlpha(windowRef,actor.id);
  rollback.restoreHeadAlpha=restoreHeadAlpha;
  if(restoreHeadAlpha)rollback.mutated=true;
  rollback.cameraTouched=true;rollback.mutated=true;
  rollback.viewModeTouched=true;
  camera.enable(true);
- if(!applyStartFraming())return {ok:false,reason:"free-camera-frame-failed"};
+ if(!applyStartFraming("install"))return {ok:false,reason:"free-camera-frame-failed"};
+ // SEIKKA-START-CAMERA05: Seuraa/Silmistä must target this dragon, not
+ // whatever actor a saved scene left selected (round 4: Seuraa did
+ // not change the view on the device at all).
+ try{
+  const chosen=windowRef.AstralViewModesD14A?.choose?.(actor.id);
+  recordDiag("choose-target",{actorId:actor.id,chosen:chosen??null});
+ }catch{recordDiag("choose-target",{actorId:actor.id,chosen:null});}
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints:startFramePoints});
  // Waypoint navigation (2D map long-press): the navigator steers the
  // dragon to a map destination on its own. Any manual input cancels it.
@@ -527,6 +671,23 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  const heading=documentRef.createElement("strong");heading.textContent=tr("🐉 Kristallien etsintä","🐉 Crystal hunt");
  const status=documentRef.createElement("span");status.textContent=tr("Ohjaa sauvalla · kerää 3 kristallia","Steer with stick · collect 3 crystals");
  hud.append(heading,status);
+ // SEIKKA-START-CAMERA05: opt-in visible diagnostics (?seikkaDiag=1)
+ // so a device test can read the real camera state off the screen.
+ let diagLine=null,diagLineAt=-1;
+ try{
+  if(new URLSearchParams(windowRef.location?.search||"").get("seikkaDiag")==="1"){
+   diagLine=documentRef.createElement("span");diagLine.id="seikka-camera-diag";
+   hud.append(diagLine);
+  }
+ }catch{diagLine=null;}
+ const onUserCameraInput=()=>{userCameraInput=true;};
+ try{
+  canvas.addEventListener?.("pointerdown",onUserCameraInput,{capture:true,passive:true});
+  canvas.addEventListener?.("wheel",onUserCameraInput,{capture:true,passive:true});
+  windowRef.addEventListener?.("resize",onViewportChange);
+  windowRef.addEventListener?.("orientationchange",onViewportChange);
+  documentRef.addEventListener?.("fullscreenchange",onViewportChange);
+ }catch{/* guard timers still cover install */}
  const stopButton=documentRef.createElement("button");stopButton.id="seikka-flight-stop";stopButton.type="button";stopButton.textContent="×";stopButton.setAttribute("aria-label",tr("Keskeytä tehtävä","Stop quest"));
  const stick=documentRef.createElement("div");stick.id="seikka-flight-stick";stick.setAttribute("role","group");stick.setAttribute("aria-label",tr("Lennon suunta ja kaasun ohjaus","Flight direction and throttle"));
  const knob=documentRef.createElement("div");knob.id="seikka-flight-knob";stick.append(knob);
@@ -612,7 +773,7 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
      if(restoreButton.dataset)restoreButton.dataset.seikkaRestoreStart="1";
      restoreButton.addEventListener("click",event=>{
       event?.preventDefault?.();event?.stopPropagation?.();
-      applyStartFraming();
+      restoreStart();
      });
      b.replaceWith(restoreButton);
     }
@@ -710,6 +871,15 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
    const warning=diagnostic.last&&elapsed-diagnostic.lastAt<5?" · ⚠ "+diagnostic.last.code:"";
    status.textContent=tr("Nopeus ","Speed ")+s.speed.toFixed(1)+" · "+tr("Kaasu ","Throttle ")+Math.round(inp.throttle*100)+"% · "+tr("Korkeus ","Altitude ")+
     Math.max(0,s.position[1]-s.groundY).toFixed(1)+" · 💎 "+(quest?.collected||0)+"/3 · "+(quest?.complete?tr("Kotona! 🏠","Home! 🏠"):phase)+warning;
+   if(diagLine&&elapsed-diagLineAt>=.5){
+    diagLineAt=elapsed;
+    const snap=cameraSnapshot(),intended=intendedPose();
+    diagLine.textContent="diag mode="+snap.mode+" dist="+(snap.camera?.distance??"?")+"/"+(intended?Math.round(intended.distance):"?")+
+     " focus="+(snap.camera?.focus?snap.camera.focus.join(","):"?")+
+     " win="+snap.window.innerWidth+"x"+snap.window.innerHeight+
+     " canvas="+(snap.canvas?snap.canvas.width+"x"+snap.canvas.height+"@"+snap.canvas.left+","+snap.canvas.top:"?")+
+     " match="+poseMatches(snap,intended)+" crop="+rectMismatch(snap);
+   }
   }catch(error){
    // Last resort: a single bad frame still schedules the next one.
    recordDiagnostic("flight-frame",error);
@@ -726,9 +896,17 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   try{
    if(runtime&&windowRef.AstralSeikkaFlightRuntime===runtime)delete windowRef.AstralSeikkaFlightRuntime;
   }catch{try{windowRef.AstralSeikkaFlightRuntime=undefined;}catch{/* debug hook only */}}
-  if(!running)return;running=false;waypointNav.clear();for(const t of keyReleaseTimers.values())clearTimeout(t);keyReleaseTimers.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
+  if(!running)return;running=false;waypointNav.clear();for(const t of keyReleaseTimers.values())clearTimeout(t);keyReleaseTimers.clear();for(const t of guardTimers)clearTimeout(t);guardTimers.clear();if(raf)windowRef.cancelAnimationFrame?.(raf);
   documentRef.removeEventListener("keydown",onKey);documentRef.removeEventListener("keyup",offKey);windowRef.removeEventListener("pointermove",onWindowStickMove);windowRef.removeEventListener?.("blur",releaseAllInput);
   windowRef.removeEventListener?.("pagehide",onPageHide);
+  try{
+   canvas.removeEventListener?.("pointerdown",onUserCameraInput,{capture:true});
+   canvas.removeEventListener?.("wheel",onUserCameraInput,{capture:true});
+   windowRef.removeEventListener?.("resize",onViewportChange);
+   windowRef.removeEventListener?.("orientationchange",onViewportChange);
+   documentRef.removeEventListener?.("fullscreenchange",onViewportChange);
+   if(windowRef.AstralSeikkaCameraDiag)delete windowRef.AstralSeikkaCameraDiag;
+  }catch{/* listeners are best-effort */}
   restoreHeadAlpha?.();
   if(restorePreview)bridge.restore?.();else{pilot.reset();pilot.update({},0,0);}
   hud.remove();stopButton.remove();stick.remove();actions.remove();style.remove();
@@ -738,7 +916,8 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  windowRef.addEventListener?.("pagehide",onPageHide,{once:true});
  raf=windowRef.requestAnimationFrame(tick);
  runtime=Object.freeze({ok:true,actorId:actor.id,controls:["analoginen läpinäkyvä ohjaussauva","Nouse","Lennä eteen","Laskeudu"],
-  status:()=>({ok:running,...pilot.status(),diagnostic:{count:diagnostic.count,last:diagnostic.last?{...diagnostic.last}:null}}),stop,
+  status:()=>({ok:running,...pilot.status(),diagnostic:{count:diagnostic.count,last:diagnostic.last?{...diagnostic.last}:null},
+   cameraDiag:cameraDiag.slice(),cameraSnapshot:cameraSnapshot()}),stop,
   // 2D map waypoint: set from a long-press on the map. Returns false for
   // an invalid point; the dragon then flies the planned route itself.
   // A null point CANCELS the journey: the map calls this with null for
@@ -769,23 +948,17 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   },
   waypoint:()=>waypointNav.status(),
   clearWaypoint(){waypointNav.clear();return true;},
-  // SEIKKA-START-CAMERA04: Palauta / deterministic start framing,
-  // recomputed at the current aspect (rotation-safe).
-  restoreStartCamera:()=>applyStartFraming(),
+  // SEIKKA-START-CAMERA04/05: Palauta / deterministic start framing,
+  // recomputed at the current aspect (rotation-safe), guard re-armed.
+  restoreStartCamera:()=>restoreStart(),
   reset:()=>{elapsed=0;lastStamp=null;waypointNav.clear();const s=pilot.reset();lastState=s;return s;}});
  windowRef.AstralSeikkaFlightRuntime=runtime;
- // SEIKKA-START-CAMERA04: one re-frame shortly after install, in case
- // layout/fullscreen settled after install and the aspect read at
- // install time was stale. Only while still in free mode.
- try{
-  const reframeTimer=setTimeout(()=>{
-   if(!running)return;
-   let mode=null;
-   try{mode=windowRef.AstralViewModesD14A?.mode?.();}catch{mode=null;}
-   if(mode===SEIKKA_START_CAMERA_MODE)applyStartFraming();
-  },50);
-  reframeTimer?.unref?.();
- }catch{/* install framing already applied */}
+ // SEIKKA-START-CAMERA05: diagnostics hook + bounded guard (replaces
+ // the single 50 ms re-frame): re-checks at 50/300/1000/2500/5000 ms
+ // and on viewport changes, only while free and untouched by user.
+ try{windowRef.AstralSeikkaCameraDiag=()=>({events:cameraDiag.slice(),snapshot:cameraSnapshot()});}catch{/* status() still carries it */}
+ recordDiag("installed",{actorId:actor.id});
+ armCameraGuard();
  return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field",
   cameraStart:seikkaStartCameraPose(framePoints,startAspect,dragonCenter)};
 }
