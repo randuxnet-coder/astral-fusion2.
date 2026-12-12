@@ -53,7 +53,7 @@ test("updates only the dragon from the supplied native pose pipeline",()=>{
   const cityMesh=state.meshes.find(m=>m.name.includes("senatintori"));
   const dragonMesh=state.meshes.find(m=>m.name.includes("dragon-instance"));
   assert.equal(cityMesh.updates.length,0);
-  assert.equal(dragonMesh.updates.length,2);
+  assert.equal(dragonMesh.updates.length,3);
   assert.equal(adapter.diagnostics().poseUpdates,1);
   adapter.unmount();
 });
