@@ -32,7 +32,7 @@ Nämä tiedostot eivät olleet main-haaran vastaavissa poluissa. Niitä ei kopio
 
 ### Tarkistussummat ja rajoitteet
 
-Tämä huomio koskee vanhan Chase-prototyypin lähdetiedostoja: niiden SHA-256-tiivisteitä ei ole vielä laskettu. Uusien Astral Graphics Engine -tiedostojen SHA-256-tiivisteet laskettiin erikseen CI-ajossa ja ne on kirjattu tämän muistion loppuun. Vanhan prototyypin tarkistussummat ovat avoin lisätarkistus ennen sen osien siirtoa.
+Tämä huomio koskee vanhan Chase-prototyypin lähdetiedostoja: niiden SHA-256-tiivisteitä ei ole vielä laskettu. Alkuperäisen G1a-haaran tiedostojen SHA-256-tiivisteet laskettiin sen omassa CI-ajossa; nykyisen jatkohaaran tiivisteet odottavat PR #80:n SHA-256-vaihetta. Vanhan prototyypin tarkistussummat ovat avoin lisätarkistus ennen sen osien siirtoa.
 
 ## G1 — ensimmäinen rajattu tekninen askel
 
