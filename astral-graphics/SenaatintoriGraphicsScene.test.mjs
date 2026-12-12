@@ -6,6 +6,7 @@ class FakeVector3 {
   constructor(x,y,z){this.x=x;this.y=y;this.z=z;}
   addInPlace(v){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this;}
   scale(k){return new FakeVector3(this.x*k,this.y*k,this.z*k);}
+  add(v){return new FakeVector3(this.x+v.x,this.y+v.y,this.z+v.z);}
   copyFrom(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}
 }
 class FakeColor3 { constructor(r,g,b){this.r=r;this.g=g;this.b=b;} }
@@ -17,7 +18,7 @@ class FakeCamera {
     this.rotation={x:0,y:0,z:0};this.inputs={removeByType(){}};
   }
   setTarget(target){this.target=target;}
-  getDirection(){return new FakeVector3(0,0,1);}
+  getDirection(local){return local.x?new FakeVector3(1,0,0):local.y?new FakeVector3(0,1,0):new FakeVector3(0,0,1);}
   attachControl(canvas){this.canvas=canvas;}
   detachControl(){}
   getClassName(){return "UniversalCamera";}
