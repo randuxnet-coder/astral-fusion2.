@@ -544,3 +544,14 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 **Tila:** vaatimus kirjattu tiekarttaan; kameran toteutuskoodia ei ole vielä muutettu eikä hyväksymistestejä ajettu. Ennen muutosta paikannetaan nykyinen kameran ohjaus ja kaikki siihen kytketyt raja-/törmäys-/zoom-ehdot. Muutos tehdään seuraavan version kameramoduuliin, ei kartan geometriaan.
 
 **Rajaus:** ei animaatioita, karttageometrian muutoksia, näkyvyyden keventämistä, tuotantojulkaisua eikä PR:n yhdistämistä.
+
+
+### Nykyisen kameran lähdekooditarkistus
+
+- astral-graphics/SenaatintoriGraphicsScene.mjs luo tällä hetkellä ArcRotateCamera-kameran. Sen pystykulma on rajattu arvoihin 0.05–1.45 radiaania.
+- astral-graphics/main-senatintori-world.mjs ylikirjoittaa säderajat arvoihin 8–520 ja asettaa käynnistyksessä kohteen koordinaatteihin (0, 5, 0) sekä säteen 430. Nämä ovat todelliset aktiivisen maailmankatselun zoomausrajat ja kiinteä aloituskohde.
+- Kameran checkCollisions=false on jo asetettu, joten staattisen kartan törmäysjärjestelmä ei pysäytä kameraa. Tämä osa säilytetään.
+- scene.collisionsEnabled=true jätetään käyttöön, jotta mahdollinen erillinen hahmojen törmäysjärjestelmä ei katoa kameramuutoksen yhteydessä.
+- Nykyinen ArcRotate-rakenne on silti kohteen ympäri kiertävä kamera, ei vapaa kuusiakselinen liikkuminen. Pelkkä säderajojen poisto ei täytä käyttäjän määrittelyä. Seuraavan toteutuksen pitää vaihtaa ohjaus aidoksi vapaaksi kameraksi ja määrittää katselun kohdepiste kameran eteen suuntavektorilla.
+
+**Toteutusta ei vielä muutettu:** tämä tarkistus täsmentää lähtötilan ja estää virheellisen osakorjauksen, jossa poistettaisiin vain zoomausrajat mutta jätettäisiin kamera edelleen kohdekiertoon.
