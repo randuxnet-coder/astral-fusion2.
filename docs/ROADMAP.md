@@ -250,7 +250,7 @@ Lohikäärme on ensimmäinen sisältö, jonka ulkoasu päivitetään yhteisen gr
 - Palautuspisteet ja SHA-256 säilytetään jokaisessa hyväksytyssä vaiheessa.
 - Tuotantoon siirtymisestä päätetään erillisellä hyväksynnällä.
 
-**Nykytila 12.12.2026:** G0 valmis. G1:n lähdekoodi ja Chase-pystyleikkaus ovat PR #80:n kehityshaarassa. CI #505 onnistui grafiikkatesteissä ja alkuperäisessä buildissa, mutta uusin PR-ajo #508 epäonnistui alkuperäisen Liitutaulun asset-eheystarkistuksessa: `02cz-3d.js` ei vastaa `asset-manifest.json`-tiedoston odotusta. Grafiikan oma testivaihe läpäisi myös #508-ajon. Estettä ei ohiteta eikä Liitutaulun aktiivista tiedostoa muuteta grafiikkatyön haarasta. Main on edennyt kaksi commitia PR-haaran pohjan jälkeen; Kitin CAMERA07-muutos on tarkistettava ja manifest korjattava omistajan toimesta ennen uutta koko buildin hyväksyntää. Selain-/laiteportit ovat yhä avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantojulkaisua.
+**Nykytila 12.12.2026:** G0 valmis. PR #80:n grafiikkakoodi ja Chase-pystyleikkaus ovat kehityshaarassa. Grafiikkavaihe läpäisi PR-ajot #505, #508 ja #509, mutta #508/#509:n koko build pysähtyi Liitutaulun `02cz-3d.js`-eheystarkistukseen. Kit korjasi tämän omassa Seikka/Liitutaulu-työssään: mainiin yhdistetty commit `72571c70f6cbdebf5a3db1d4fff060d7331fc39c` päivitti manifestin SHA-1:n ja koon. Mainin CI run `48955277740` valmistui **SUCCESS** ja suoritti alkuperäisen buildin sekä kohdepolkujen eheystarkistuksen. PR #80:n oma haara on edelleen neljä main-committia jäljessä, joten korjaus ei vielä ole PR-haaran uudessa CI-ajossa varmennettu. Selain-/laiteportit ovat yhä avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantojulkaisua.
 
 ## 15. Grafiikkamoottorin CI-portti 12.12.2026 — #505
 
@@ -299,3 +299,11 @@ PR #80 pysyy draftina. Main, tuotanto, Vercel-reitit ja tuotantoalias pysyvät k
 - Seuraava askel: odota Kitin manifest-/lähde-eheyskorjaus omassa työssään; päivitä PR #80:n lähtöpohja hallitusti vasta tämän jälkeen ja aja koko CI uudelleen. Älä ohita `verify.cjs`-tarkistusta.
 
 PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muutoksia tämän kirjauksen perusteella.
+
+## 17. Liitutaulun manifest-korjauksen vahvistus 12.12.2026
+
+- Kitin omistamassa Seikka/Liitutaulu-työssä manifestin korjaus yhdistettiin mainiin commitissa `72571c70f6cbdebf5a3db1d4fff060d7331fc39c` (merge PR #81). `liitutaulu/02cz-3d.js`-merkinnäksi asetettiin SHA-1 `951f323a3d97ad5a94a4d771f50740edb40b229d` ja koko 463 589 tavua.
+- Mainin GitHub Actions run `48955277740`: **SUCCESS**. Build- ja `Verify main targets and measure offline HTML` -vaiheet valmistuivat onnistuneesti. Tämä vahvistaa main-haaran eheyskorjauksen; grafiikkahaara ei muuttanut Liitutaulun lähdettä, manifestia eikä tarkistinta.
+- PR #80:n head `ee32e32fe8099218e9602d72706a6cd54a4906d4` on edelleen neljä commitia mainia jäljessä. PR:n grafiikkatestit #508/#509 PASS, mutta koko buildin uudelleenajo uuden main-pohjan kanssa on vielä tekemättä. Seuraava turvallinen askel on päivittää PR-haara hallitusti ja ajaa koko CI uudelleen; ennen sitä säilytetään nykyinen head palautuspisteenä.
+- G1:n oikean selaimen WebGPU-, pakotetun WebGL2-, shader/WASM-offline-, pitkäkestoisuus-, suorituskyky- ja fyysisen Android-laitteen testit ovat edelleen avoinna. G1:tä ei hyväksytä eikä lohikäärmettä päivitetä ennen näitä portteja.
+- PR #80 pysyy draftina. Ei mergeä, previewta, tuotantoreitti- tai aliasmuutoksia.
