@@ -306,6 +306,16 @@ Tämä on käyttäjän vahvistama viimeistelylinja. Tavoite ei ole uusi kokeiluv
 
 Seuraava tekninen rajaus: selvitä lähdegeometriasta ja renderöinnin materiaalidiagnostiikasta, miksi osa pystysuuntaisista rakennuspinnoista ei saa julkisivutekstuuria. Tarkista erityisesti per-face materiaalin valinnan todellinen kutsupolku, tekstuurin/materialin välimuistiavaimet ja pintojen UV-alueet. Älä merkitse julkisivukorjausta valmiiksi eikä aloita taikurin rig-uudistusta ennen visuaalista hyväksyntää.
 
+### Integraatiotesti ja mobiiliesikatselu — 12.12.2026
+
+- Workflow #49008895407 valmistui onnistuneesti commitilla `9ffae14d685e7689fbba5ba7a3ef041bade8a6e5`.
+- Grafiikka-/materiaalitestit: 94/94 PASS; Senaatintorin lähdekirjastotestit: 25/25 PASS; molemmat demobuildit sekä Senaatintorin katseluversio: PASS.
+- Uusi integraatiotesti käy läpi `createSenatintori().geometryParts()`-rajapinnan kautta kaikki 256 building/fill-block-osaa ja tarkistaa pystypintojen materiaalin oikean materiaalitehtaan kautta. Tämä on testikattavuuden vahvistus, ei vielä visuaalinen korjaus.
+- Mobiiliemulaattorin Chromium-savutesti: PASS; pysty 393×852, vaaka 852×393 ja paluu pystyyn onnistui. Lähdekuvissa näkyy yhä suuria tyhjiä julkisivupintoja, joten visuaalinen hyväksyntä FAIL/avoin.
+- Emulaattorin diagnostinen tilanne: WebGL2, 17 FPS, LOW, 1 356/1 782 osaa, 135 piirtoerää, 7 lohkoa, 55 964 kolmiota. Zoomauskuvassa ladattiin kaikki 1 782 osaa. Tämä ei ole fyysisen puhelimen mittaus.
+- Artefakti ZIP SHA256: `e98e8830f9c09346c25e9c29a3be77ab96faa5de3a83cfa8ca77fab1d0863849`; sisäisen preview-tar.gz SHA256: `093ae8db7312575ef380b6890c0ffa63ad7fedd2f061397a72e5c546968587f4`.
+- Seuraava korjaus kohdistuu edelleen tyhjien julkisivujen todelliseen syyhyn. Ei tuotantoon vientiä, PR:n yhdistämistä eikä reittimuutoksia.
+
 ### Materiaalipolun lähdekooditarkistus — 12.12.2026 (jatkotarkistus)
 
 - `SenaatintoriBatchAdapter.mjs`: building/fill-block-osat käsitellään kolmioittain; jokaiselle kolmiolle lasketaan geometrinen pintanormaali ja kutsutaan `materialFor(part, normal)`. Tämä vahvistaa, että pintanormaali kulkee materiaalitehtaalle asti.
