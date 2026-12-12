@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAstralEngine } from "./EngineFactory.mjs";
 
-function fakeBabylon({ supported = true, webgpuFails = false, webglFails = false } = {}) {
+function fakeBabylon({ supported = true, webgpuFails = false, webglFails = false, webglVersion = 2 } = {}) {
   const calls = [];
   class WebGPUEngine {
     static IsSupportedAsync = Promise.resolve(supported);
@@ -15,8 +15,10 @@ function fakeBabylon({ supported = true, webgpuFails = false, webglFails = false
   class Engine {
     constructor(canvas, antialias, options) {
       calls.push(["webgl2-create", canvas, antialias, options]);
+      this.webGLVersion = webglVersion;
       if (webglFails) throw new Error("webgl2-create-failed");
     }
+    dispose() { calls.push(["webgl2-dispose"]); }
   }
   return { babylon: { WebGPUEngine, Engine }, calls };
 }
@@ -45,6 +47,15 @@ test("falls back when WebGPU initialization fails", async () => {
   assert.equal(result.backend, "webgl2");
   assert.match(result.fallbackReason, /webgpu-init-failed/);
   assert.deepEqual(calls.map(x => x[0]), ["webgpu-create", "webgpu-init", "webgl2-create"]);
+});
+
+test("rejects a WebGL1 fallback instead of misreporting it as WebGL2", async () => {
+  const { babylon, calls } = fakeBabylon({ supported: false, webglVersion: 1 });
+  await assert.rejects(
+    createAstralEngine({ canvas: {}, babylon }),
+    /WebGL1-tilassa/,
+  );
+  assert.deepEqual(calls.map(x => x[0]), ["webgl2-create", "webgl2-dispose"]);
 });
 
 test("reports failure when both backends fail", async () => {
