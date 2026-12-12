@@ -1289,3 +1289,31 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **PR #83 päivitetty** (kuvaukseen lisätty valokorjaus + preview-linkki). Preview: https://astral-fusion2-alfa-pmwzmynkm-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html (päivittyy automaattisesti uudesta headista).
 
 **Kesken:** päivänvalon visuaalinen varmistus pilviselaimessa (vaalea taivas, valkoinen kirkko, keltaiset rakennukset, vihreä kuusi) — selaintarkistus jäi pääagentille. CI-workflow-tiedoston päivitys puuttuu yhä (Appilla ei workflows-oikeutta).
+
+## 2026-12-12 14:10 EET — Kit: Senaatintori Chase v1 — puuttuvat osat siirretty (SEIKKA-SENATINTORI-CHASE01)
+
+**Viite:** SEIKKA-SENATINTORI-CHASE01
+**Lähettäjä:** Kit, Mikan hyväksynnästä 2026-12-12 13:52 EET ("Siirrä puuttuvat osat presetille")
+
+**Tehty:**
+- Branch `feature/seikka-senatintori-chase01`, head `ea9de96af84e1006892b298099caff515d3d3cf1` (GitHubissa varmistettu; paikallinen commit eaa89b34, sisältö täsmää lukuun ottamatta CI-tiedostoa).
+- Draft PR #83 päivitetty: https://github.com/randuxnet-coder/astral-fusion2./pull/83. Ei mergeä, ei tuotantojulkaisua.
+- Siirretty Space-mallista (v6): 43 täytekorttelia (215 osaa), 5 ulkokehän katua jalkakäytävineen + Unioninkadun/länsikadun jatkeet (78 katuosaa), raitiovaunun sivuhaarat + 6 kiskokaarretta (uusi rengassektori-primitiivi) + 8 ajohdinta/38 pylvästä, Esplanadin puisto + 49 puistopuuta, 57 ihmistä, nosturi, 15 tuolia, 18 valonauhaa. Kaikki objektit omia siirrettäviä kokonaisuuksiaan.
+- Summat: osat 605 → 1 570 (+965), kolmiot 28 530 → 62 876, törmäysesteet 410 → 589. Kristallipaikat ennallaan (testillä varmistettu). Päivänvalo oletuksena.
+- LOD-rajat ennallaan (full ≤120 m / reduced ≤220 m / hidden yli); lohkorajat laajennettu kattamaan uudet osat. Länsikadun asfaltti korjattu Space-mitan mukaiseksi (157 m, z −36…121; v1:ssä väärin 120 m, z=0).
+- Preview: https://astral-fusion2-alfa-iw60rbw18-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html (dpl_22DNZUx6jLgqnxsNFRe1YoMFBKEF, READY).
+
+**Testit (paikallisesti ajettu):**
+- `node --check` kaikille astral-graphics/*.mjs: PASS.
+- Grafiikkatestit: 66/66 PASS (17 preset + 9 chunks + 40 muuta).
+- `npm run build:graphics`: PASS (senatintori-demo 2,7 MB, ulkoisia runtime-importteja 0).
+- Katu/kisko vs. rakennus -testi: ainoat leikkaukset 4 dokumentoitua poikkeamaa (kaarrealusta 0,2 m, Aleksanterinkadun jalkakäytävä rivien alla 3 m, Kirkkokadun jalkakäytävä terassilaatan reunassa 0,5 m); pylväät eivät leikkaa rakennuksia.
+
+**Jätetty pois / poikkeamat (ei arvattu):**
+- 2 ajojohdinpylvästä pois (38/40): Space sijoittaa ne yliopiston/Sederholmin talon sisään.
+- Ihmisten/puistopuiden/tuolien hajotetut sijainnit: Space käyttää LCG-siemenellä 20261212 ajettavaa satunnaisuutta; sijoittelu deterministinen samoista väleistä mulberry32(20261212)-generaattorilla.
+- Ajojohtimen roikottimet pois (näkymättömiä, 80 ylimääräistä osaa).
+- Havainto: 15 päärakennuksen kattoharjat ovat v1:ssä 90° kääntyneinä Space-malliin nähden; täytekortteleissa harja on nyt oikein. Päärakennusten korjaus erillinen v1-poikkeama, jätetty ennalleen.
+- CI-tiedoston päivitys .github/workflows/astral-ci.yml puuttuu yhä (Appilla ei workflows-oikeutta).
+
+**Kesken:** täyden kentän pilviselaintesti (korttelit, kadut, puisto, raitiovaunun haarat näkyvät, ei tyhjää maapohjaa) — selaintarkistus jää pääagentille. Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
