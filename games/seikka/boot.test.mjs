@@ -88,3 +88,17 @@ test("Seikka starts the shared dragon flight lesson after the field is ready", (
   assert.equal(result.camera, "shared-free-orbit-camera");
   assert.ok(h.calls.some(call => Array.isArray(call) && call[0] === "flight" && call[1] && call[2]));
 });
+
+test("flight (dragon insertion) starts before field geometry (CAMERA03)", () => {
+  // astralInsertDragon places the dragon beside existing geometry
+  // (dx = xmax + 1.13); the Taivas field xmax 22.75 pushed the origin
+  // to x ~23.79 and the board placement clamp (+/-12) left the dragon
+  // rendered at x ~11.79, off-screen in portrait. Dragon first.
+  const h = harness();
+  const result = launchSeikkaPreview(h);
+  assert.equal(result.ok, true);
+  const flightAt = h.calls.findIndex(call => Array.isArray(call) && call[0] === "flight");
+  const geometryAt = h.calls.findIndex(call => Array.isArray(call) && call[0] === "geometry");
+  assert.ok(flightAt >= 0 && geometryAt > flightAt,
+    `flight before geometry, got flight@${flightAt} geometry@${geometryAt}`);
+});
