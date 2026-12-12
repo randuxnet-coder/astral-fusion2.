@@ -20,14 +20,17 @@ let detachLifecycle = null;
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU = requestedBackend !== "webgl2";
+  const diagnosticsEnabled = new URLSearchParams(window.location.search).get("diagnostics") === "1";
   let backendDetails = "";
   core = await createAstralGraphicsCore({
     canvas,
     babylon: Babylon,
     preferWebGPU,
-    onFrame: ({ fps, frameCount }) => {
+    capturePerformance: diagnosticsEnabled,
+    onFrame: ({ fps, frameCount, performance: metrics }) => {
       if (frameCount % 30 === 0) {
-        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · kosketuskamera käytössä`;
+        const measured = metrics ? ` · ${metrics.drawCalls} piirtokutsua · ${metrics.activeMeshes}/${metrics.totalMeshes} aktiivista mesh:iä · ${metrics.frameTimeMs.toFixed(1)} ms/kehys · ${metrics.totalVertices} kärkeä` : "";
+        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS${measured} · kosketuskamera käytössä`;
       }
     },
     onError: (error, meta) => {
