@@ -148,9 +148,10 @@ test("building facade texture selection covers all vertical exterior walls, not 
 });
 
 
-test("real material factory textures vertical building faces and leaves horizontal faces untextured", () => {
+test("real material factory textures vertical building faces and draws facade window cells into the texture", () => {
+  let fillRectCalls = 0;
   const context = {
-    clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    clearRect() {}, fillRect() { fillRectCalls += 1; }, beginPath() {}, moveTo() {}, lineTo() {},
     quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
   };
   class FakeDynamicTexture {
@@ -191,6 +192,10 @@ test("real material factory textures vertical building faces and leaves horizont
   assert.equal(roof.diffuseTexture, undefined);
   assert.equal(front.diffuseTexture.updated, true);
   assert.equal(side.diffuseTexture.updated, true);
+  // One background + 140 surface-grain marks + at least frame and glass
+  // rectangles for all 10 x 3 windows in this building's facade layout.
+  assert.ok(fillRectCalls >= 1 + 140 + (10 * 3 * 2),
+    `facade texture did not draw the expected window cells; fillRect calls: ${fillRectCalls}`);
   factory.dispose();
 });
 
