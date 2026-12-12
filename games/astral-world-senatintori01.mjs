@@ -4,7 +4,7 @@
 // Puhdas XYZ-datakerros: ei DOM/WebGL/localStorage/verkko-riippuvuutta.
 // Deterministinen: samat optiot tuottavat aina samat kasvon.
 //
-// Lähde: SenaatintoriPreset.mjs, commit 8f196f0f (variantti day),
+// Lähde: SenaatintoriPreset.mjs, commit 83fd2d06 (variantti day),
 // generoitu data tiedostossa astral-world-senatintori01.data.mjs.
 // Geometria on Space-mallin (v6) Astral-uudelleenrakennus: Astral XYZ,
 // Y-up, 1 yksikkö = 1 m, pohjoinen = -z (Astral z = -Space z).
