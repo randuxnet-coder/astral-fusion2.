@@ -360,3 +360,12 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - Käytettyä selainta, käyttöjärjestelmää ja fyysistä laitetta ei yksilöity; tulosta ei kirjata tietyn Android-mallin laitetestiksi.
 - CI #516 (`48958491673`), head `b2bbabaa8005ca467b93322b2e255bdac7f284f7`: **SUCCESS**, kaikki vaiheet valmiit.
 - Offline-verkon katkaisutesti, shader-/WASM-resurssien offline-toiminta, resize, taustalta paluu, pitkäkestoinen vakaus, FPS/muistiseuranta sekä yksilöity fyysinen Android-testi ovat edelleen avoimia G1-portteja.
+
+
+## 22. G1 — selaimen välimuistista palautumisen korjaus 12.12.2026
+
+- Käyttäjän WebGPU- ja WebGL2-perustarkistukset: molemmat käyttäjän ilmoituksen mukaan toimivat.
+- Commit `4213fa7698527fcdd97b5c4963ac7334af57bea1` korjaa Chase-demoa BFCache-palautumisessa: GPU-resursseja ei vapauteta, kun sivu jää selaimen takaisin-/eteenpäin-välimuistiin; renderöinti käynnistetään uudelleen `pageshow.persisted`-tapahtumassa.
+- CI #519 (`48959335397`): **SUCCESS**.
+- Preview deployment `dpl_9ei35NJR1rdkzS5WcqPpaftzr97B`: **READY**. Chase-sivu ja paikallinen bundle HTTP 200, ulkoisia runtime-importteja 0.
+- Todellinen BFCache-selaintesti, offline-kylmäkäynnistys, resize, taustalta paluu, pitkä vakaus, FPS/muisti ja yksilöity Android-laite-QA ovat avoimia. Tuotantoa ei muutettu.
