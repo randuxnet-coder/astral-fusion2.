@@ -85,6 +85,7 @@ export function createDragonMaterialFactory(Babylon, scene, {
   const materials = new Map();
   const textures = [];
   let disposed = false;
+  let currentQuality = quality;
 
   const albedo = makeScaleTexture(Babylon, scene, size, false);
   const bump = quality === "low" ? null : makeScaleTexture(Babylon, scene, size, true);
@@ -112,7 +113,7 @@ export function createDragonMaterialFactory(Babylon, scene, {
       if (kind === "skin" && albedo) material.albedoTexture = albedo;
       if (kind === "skin" && bump) {
         material.bumpTexture = bump;
-        material.bumpTexture.level = quality === "high" ? 0.16 : 0.09;
+        material.bumpTexture.level = currentQuality === "high" ? 0.16 : 0.09;
       }
       if (profile.glow) material.emissiveColor = new Babylon.Color3(...profile.glow);
     } else {
@@ -135,6 +136,18 @@ export function createDragonMaterialFactory(Babylon, scene, {
 
   return Object.freeze({
     materialFor,
+    setQuality(nextQuality) {
+      if (!["low", "medium", "high"].includes(nextQuality)) throw new TypeError("Unknown dragon quality tier.");
+      currentQuality = nextQuality;
+      for (const [kind, material] of materials) {
+        if (kind === "skin" && "bumpTexture" in material) {
+          material.bumpTexture = nextQuality === "low" ? null : bump;
+          if (material.bumpTexture) material.bumpTexture.level = nextQuality === "high" ? 0.16 : 0.09;
+        }
+        material.maxSimultaneousLights = nextQuality === "low" ? 2 : 4;
+      }
+      return currentQuality;
+    },
     diagnostics: () => Object.freeze({
       materialCount: materials.size,
       textureCount: textures.length,
