@@ -49,7 +49,7 @@ python -m http.server 8000
 ```
 Sivu: http://localhost:8000/experiments/astral-senatintori-world01/
 
-- WebGPU on oletus; WebGL2-pakotus: ?backend=webgl2.
+- Mobiiliselaimessa WebGL2 on oletus vakauden vuoksi; ?backend=webgpu pakottaa WebGPU:n kokeiluun. Työpöydällä WebGPU on oletus. WebGL2-pakotus: ?backend=webgl2.
 - Diagnostiikka opt-in: ?diagnostics=1 (ikkunan AstralSenaatintoriWorldDiag).
 - Kamera: pyöritys, zoomaus ja pan; ei vielä lohikäärmettä, taikuria, tehtäviä tai peliohjausta.
 - Staattiset osat yhdistetään materiaaliryhmittäin. Kaupungin lohkot ladataan ja vapautetaan kameran etäisyyden mukaan.
