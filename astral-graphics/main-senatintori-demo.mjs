@@ -17,6 +17,8 @@ let runtime = null;
 let detachLifecycle = null;
 let dragonMaterials = null;
 let governor = null;
+let scene = null;
+let shadowGenerator = null;
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
@@ -46,16 +48,37 @@ try {
     },
   });
 
+  function setShadowQuality(tier) {
+    if (!scene || !runtime?.key) return;
+    if (tier === "low") { scene.shadowsEnabled = false; return; }
+    if (!shadowGenerator && Babylon.ShadowGenerator) {
+      shadowGenerator = new Babylon.ShadowGenerator(tier === "high" ? 1024 : 512, runtime.key);
+      shadowGenerator.usePercentageCloserFiltering = true;
+      if (Babylon.ShadowGenerator.QUALITY_LOW !== undefined) {
+        shadowGenerator.filteringQuality = Babylon.ShadowGenerator.QUALITY_LOW;
+      }
+      shadowGenerator.bias = 0.0005;
+      for (const mesh of scene.meshes) {
+        const meta = mesh.metadata?.astral;
+        if (!meta) continue;
+        mesh.receiveShadows = true;
+        if (meta.libraryModel === "astral-dragon-d01") shadowGenerator.addShadowCaster(mesh, true);
+      }
+    }
+    scene.shadowsEnabled = !!shadowGenerator;
+  }
+
   governor = createDragonPerformanceGovernor({
     engine: core.engine,
     initialQuality: quality,
     onQualityChange: (next, previous, averageFps) => {
       dragonMaterials?.setQuality(next.tier);
+      setShadowQuality(next.tier);
       status.textContent = `Puhelimen suorituskykytila: ${next.tier.toUpperCase()} (${Math.round(averageFps || 0)} FPS) · lentopose ${next.updatesPerSecond} päivitystä/s`;
     },
   });
 
-  const scene = core.createScene({
+  scene = core.createScene({
     id: "senatintori-dragon-first-test",
     clearColor: new Babylon.Color4(0.012, 0.022, 0.042, 1),
   });
@@ -82,6 +105,7 @@ try {
   });
 
   await core.mount(adapter);
+  setShadowQuality(quality);
   await core.mount({
     id: "dragon-material-resources",
     unmount() {
