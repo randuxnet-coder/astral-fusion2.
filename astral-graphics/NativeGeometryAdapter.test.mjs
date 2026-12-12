@@ -148,3 +148,39 @@ test("architectural building and fill-block parts automatically use face-project
     assert.equal(data.normals.length, data.vertexCount * 3);
   }
 });
+
+
+test("all four vertical facade directions keep windows upright and viewer-left-to-right", () => {
+  const part = {
+    ...triangle,
+    sourceId: "senatintori:building-four-sides",
+    kind: "building",
+    points: [
+      [0, 0, 0], [8, 0, 0], [8, 12, 0], [0, 12, 0],
+      [0, 0, 5], [8, 0, 5], [8, 12, 5], [0, 12, 5],
+    ],
+    edges: [],
+    skin: { kind: "solid", faces: [
+      [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5],
+      [0, 3, 2, 1], [4, 5, 6, 7],
+    ] },
+  };
+  const data = buildAstralPartGeometry(part);
+  const values = new Map();
+  for (let i = 0; i < data.vertexCount; i++) {
+    const p = data.positions.slice(i * 3, i * 3 + 3);
+    const n = data.normals.slice(i * 3, i * 3 + 3);
+    if (Math.abs(n[1]) > 0.25) continue;
+    const u = data.uvs[i * 2];
+    const side = Math.abs(n[0]) > 0.9 ? (n[0] > 0 ? "+x" : "-x") : (n[2] > 0 ? "+z" : "-z");
+    const key = side + ":" + p.join(",");
+    values.set(key, u);
+  }
+  const u = (side, point) => values.get(side + ":" + point.join(","));
+  // Looking outward at each wall, U=0 is the viewer's left edge and U=1 right.
+  assert.ok(u("+z", [0, 0, 0]) < u("+z", [8, 0, 0]));
+  assert.ok(u("-z", [8, 0, 5]) < u("-z", [0, 0, 5]));
+  assert.ok(u("+x", [8, 0, 5]) < u("+x", [8, 0, 0]));
+  assert.ok(u("-x", [0, 0, 0]) < u("-x", [0, 0, 5]));
+  for (const value of values.values()) assert.ok(value >= 0 && value <= 1);
+});
