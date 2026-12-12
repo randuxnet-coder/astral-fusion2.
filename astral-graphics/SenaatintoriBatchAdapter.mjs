@@ -32,6 +32,7 @@ export function createSenaatintoriBatches({
         indices: [],
         sourceIds: new Set(),
         triangleCount: 0,
+        hasBuildingGeometry: false,
       };
       groups.set(material, group);
     }
@@ -81,6 +82,7 @@ export function createSenaatintoriBatches({
         const material = materialFor(part, normal);
         if (!material) fail(`missing material for ${data.sourceId}`);
         const group = groupFor(material);
+        group.hasBuildingGeometry = true;
         appendTriangle(group, data, a, b, c);
         group.sourceIds.add(data.sourceId);
       }
@@ -107,7 +109,10 @@ export function createSenaatintoriBatches({
       vertexData.applyToMesh(mesh, true);
       mesh.material = group.material;
       mesh.isPickable = false;
-      mesh.checkCollisions = false;
+      // Building batches double as low-poly collision shells. This keeps
+      // the orbit camera outside solid buildings instead of revealing the
+      // opposite facade after the camera passes through a wall.
+      mesh.checkCollisions = group.hasBuildingGeometry;
       mesh.receiveShadows = true;
       mesh.metadata = {
         ...(mesh.metadata || {}),
