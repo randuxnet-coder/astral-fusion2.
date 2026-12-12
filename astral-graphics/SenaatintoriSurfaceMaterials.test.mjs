@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { SENATINTORI_DATA } from "../games/astral-world-senatintori01.data.mjs";
+import { buildAstralPartGeometry } from "./NativeGeometryAdapter.mjs";
 import {
   SENATINTORI_FACADE_LAYOUTS,
   SENATINTORI_EXTRA_SURFACES,
@@ -189,5 +191,72 @@ test("real material factory textures vertical building faces and leaves horizont
   assert.equal(roof.diffuseTexture, undefined);
   assert.equal(front.diffuseTexture.updated, true);
   assert.equal(side.diffuseTexture.updated, true);
+  factory.dispose();
+});
+
+
+test("all source-map building and fill-block vertical triangles resolve to facade textures", () => {
+  const context = {
+    clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; this.updated = false; }
+    getContext() { return context; }
+    update() { this.updated = true; }
+    getSize() { return this.size; }
+    dispose() {}
+  }
+  class FakeColor3 {
+    constructor(r, g, b) { Object.assign(this, { r, g, b }); }
+    scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
+  }
+  class FakeStandardMaterial {
+    constructor(name) { this.name = name; }
+    dispose() {}
+  }
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
+    Color3: FakeColor3,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const factory = createSenaatintoriSurfaceMaterials(
+    Babylon, {}, { textures: () => definitions, lights: () => ({ emissive: [] }) }, { quality: "low" },
+  );
+  const parts = SENATINTORI_DATA.parts.filter(part => part.kind === "building" || part.kind === "fill-block");
+  let verticalFaces = 0;
+  let untexturedVerticalFaces = 0;
+  for (const part of parts) {
+    const geometry = buildAstralPartGeometry(part);
+    for (let offset = 0; offset < geometry.indices.length; offset += 3) {
+      const [a, b, c] = geometry.indices.slice(offset, offset + 3);
+      const point = index => [
+        geometry.positions[index * 3],
+        geometry.positions[index * 3 + 1],
+        geometry.positions[index * 3 + 2],
+      ];
+      const p0 = point(a), p1 = point(b), p2 = point(c);
+      const ab = p1.map((value, axis) => value - p0[axis]);
+      const ac = p2.map((value, axis) => value - p0[axis]);
+      const normal = [
+        ab[1] * ac[2] - ab[2] * ac[1],
+        ab[2] * ac[0] - ab[0] * ac[2],
+        ab[0] * ac[1] - ab[1] * ac[0],
+      ];
+      const length = Math.hypot(...normal) || 1;
+      const unit = normal.map(value => value / length);
+      if (!isVerticalFacadeNormal(unit)) continue;
+      verticalFaces += 1;
+      const material = factory.materialFor(part, unit);
+      if (!(material.diffuseTexture instanceof FakeDynamicTexture)) {
+        untexturedVerticalFaces += 1;
+      }
+    }
+  }
+  assert.equal(parts.length, 256);
+  assert.ok(verticalFaces > 0);
+  assert.equal(untexturedVerticalFaces, 0,
+    `expected all vertical source faces textured; saw ${untexturedVerticalFaces}/${verticalFaces} without textures`);
   factory.dispose();
 });
