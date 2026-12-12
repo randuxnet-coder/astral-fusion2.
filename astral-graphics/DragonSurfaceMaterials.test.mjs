@@ -17,7 +17,7 @@ function mockBabylon() {
   class PBRMaterial {
     constructor(name) {
       this.name = name;
-      this.clearCoat = {};
+      this.albedoColor = null;\n      this.clearCoat = {};
       state.materials.push(this);
     }
     dispose() { this.disposed = true; }
