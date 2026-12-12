@@ -26,6 +26,8 @@ jobs:
           node --check astral-graphics/SenaatintoriDragonAdapter.mjs
           node --check astral-graphics/NativeDragonGeometryFactory.mjs
           node --check astral-graphics/NativeDragonSource.mjs
+          node --check astral-graphics/SenaatintoriGraphicsScene.mjs
+          node --check astral-graphics/main-senatintori-demo.mjs
           node --check astral-graphics/BabylonAstralPartAdapter.mjs
           node --check astral-graphics/ChaseGraphicsScene.mjs
           node --check astral-graphics/main-chase-demo.mjs
@@ -46,10 +48,12 @@ jobs:
           test -s dist/Astral-QA01c4d.html
           test -s dist/astral-graphics-chase01/index.html
           test -s dist/astral-graphics-chase01/dist/graphics-demo.mjs
+          test -s dist/astral-graphics-chase01/senatintori.html
+          test -s dist/astral-graphics-chase01/dist/senatintori-demo.mjs
           bytes=$(wc -c < dist/Astral-QA01c4d.html)
           echo "Offline HTML: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
           if [ "$bytes" -gt 2000000 ]; then
             echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes)"
           fi
       - name: Astral Graphics Engine source SHA-256
-        run: sha256sum package.json .github/workflows/astral-ci.yml astral-graphics/*.mjs astral-graphics/*.md docs/ROADMAP.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md docs/graphics/ASTRAL-GRAPHICS-CORE-API.md experiments/astral-graphics-chase01/index.html experiments/astral-graphics-chase01/.gitignore
+        run: sha256sum package.json .github/workflows/astral-ci.yml astral-graphics/*.mjs astral-graphics/*.md docs/ROADMAP.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md docs/graphics/ASTRAL-GRAPHICS-CORE-API.md experiments/astral-graphics-chase01/index.html experiments/astral-graphics-chase01/senatintori.html experiments/astral-graphics-chase01/.gitignore
