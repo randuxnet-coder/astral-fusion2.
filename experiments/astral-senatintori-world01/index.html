@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#aebbc4">
+  <title>Seikka – Senaatintorin maailma</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #aebbc4; }
+    #renderCanvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    #world-ui { position: fixed; inset: env(safe-area-inset-top) 0 auto 0; z-index: 5; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 12px; pointer-events: none; }
+    #world-status { max-width: min(78vw, 680px); padding: 8px 11px; border: 1px solid rgba(255,255,255,.28); border-radius: 12px; background: rgba(18,26,34,.78); color: #f4f6f7; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 12px rgba(0,0,0,.18); backdrop-filter: blur(8px); }
+    #reset-camera { pointer-events: auto; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 9px 12px; min-height: 40px; background: rgba(18,26,34,.86); color: white; font: inherit; font-size: 13px; }
+    #error { position: fixed; z-index: 6; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: none; max-height: 35vh; overflow: auto; padding: 12px; border-radius: 12px; background: rgba(85,22,22,.94); color: white; font-size: 13px; white-space: pre-wrap; }
+    #error:not(:empty) { display: block; }
+    #hint { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; max-width: calc(100vw - 24px); padding: 7px 10px; border-radius: 10px; background: rgba(18,26,34,.65); color: rgba(255,255,255,.9); font-size: 11px; text-align: center; pointer-events: none; }
+    @media (max-width: 520px) { #world-ui { padding: 8px; } #world-status { max-width: calc(100vw - 116px); font-size: 11px; } #reset-camera { padding: 8px 10px; font-size: 12px; } }
+  </style>
+</head>
+<body>
+  <canvas id="renderCanvas" aria-label="Senaatintorin kolmiulotteinen kaupunkiympäristö"></canvas>
+  <div id="world-ui">
+    <div id="world-status" role="status">Ladataan Senaatintorin 3D-maailmaa…</div>
+    <button id="reset-camera" type="button">Kohdista näkymä</button>
+  </div>
+  <div id="hint">Kosketus: pyöritä · nipistä: zoomaa · kahden sormen veto: siirrä näkymää</div>
+  <pre id="error" role="alert"></pre>
+  <script type="module" src="./dist/senatintori-world.mjs"></script>
+</body>
+</html>

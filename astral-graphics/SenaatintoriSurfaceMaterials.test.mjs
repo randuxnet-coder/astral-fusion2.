@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  SENATINTORI_FACADE_LAYOUTS,
+  SENATINTORI_SELECT_TEXTURE,
+} from "./SenaatintoriSurfaceMaterials.mjs";
+
+const definitions = [
+  { id: "facade-main", pattern: "facade", targets: { kinds: ["building", "fill-block"] } },
+  { id: "facade-gate", pattern: "facade", targets: { ids: ["city:gate:west:body", "city:gate:east:body"] } },
+  { id: "cobble-ground", pattern: "cobble", targets: { ids: ["ground"] } },
+  { id: "sign-street", pattern: "text-sign", targets: { kinds: ["sign"] } },
+  { id: "sign-bar", pattern: "text-sign", targets: { ids: ["square:bar-sign:0:panel", "square:bar-sign:0:letters"] } },
+  { id: "glow-sprite", pattern: "glow", targets: { kinds: ["light-sphere", "tree-glow"] } },
+];
+
+test("texture selection prefers exact map-part IDs over broad kinds", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:gate:west:body", kind: "building",
+  }, definitions).id, "facade-gate");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:south:west:body", kind: "building",
+  }, definitions).id, "facade-main");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:ground", kind: "ground",
+  }, definitions).id, "cobble-ground");
+});
+
+test("bar lettering geometry stays geometry; only the panel receives the text texture", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:bar-sign:0:panel", kind: "bar-sign",
+  }, definitions).id, "sign-bar");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:bar-sign:0:letters", kind: "bar-sign",
+  }, definitions), null);
+});
+
+test("street and glow textures resolve by geometry kind", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:sign:3:board", kind: "sign",
+  }, definitions).id, "sign-street");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:lamp:1:globe", kind: "light-sphere",
+  }, definitions).id, "glow-sprite");
+});
+
+test("known façade layouts preserve source window counts and colours", () => {
+  assert.deepEqual(SENATINTORI_FACADE_LAYOUTS["city:south:west"], {
+    color: "#e3c184", cols: 10, rows: 3, lit: 0.30,
+  });
+  assert.equal(SENATINTORI_FACADE_LAYOUTS["city:far-north:east"].cols, 9);
+  assert.equal(SENATINTORI_FACADE_LAYOUTS["city:east:north"].color, "#8fa3b0");
+});

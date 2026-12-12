@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { mkdir, stat } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const baseUrl = process.env.QA_BASE_URL || "http://127.0.0.1:8000";
+const outputDir = "artifacts";
+await mkdir(outputDir, { recursive: true });
+
+const browser = await chromium.launch({
+  headless: true,
+  args: [
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--enable-webgl",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--enable-unsafe-webgpu",
+  ],
+});
+
+async function verifyWorld({ backend, screenshot }) {
+  const page = await browser.newPage({
+    viewport: { width: 393, height: 852 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const pageErrors = [];
+  const consoleErrors = [];
+  const requestFailures = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("requestfailed", request => requestFailures.push({ url: request.url(), error: request.failure()?.errorText }));
+  page.on("console", message => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  const url = new URL("/experiments/astral-senatintori-world01/", baseUrl);
+  url.searchParams.set("diagnostics", "1");
+  if (backend) url.searchParams.set("backend", backend);
+
+  const response = await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
+  try {
+    await page.waitForFunction(
+      () => typeof window.AstralSenaatintoriWorldDiag === "function",
+      null,
+      { timeout: 30000 },
+    );
+  } catch (error) {
+    const debug = await page.evaluate(() => ({
+      title: document.title,
+      body: document.body?.innerText?.slice(0, 2500) || "",
+      startupError: document.querySelector("#error")?.textContent || "",
+      status: document.querySelector("#status")?.textContent || "",
+      hasCanvas: !!document.querySelector("#renderCanvas"),
+      canvasSize: (() => { const c = document.querySelector("#renderCanvas"); return c ? [c.width, c.height] : null; })(),
+      diagnosticsType: typeof window.AstralSenaatintoriWorldDiag,
+    })).catch(e => ({ evaluateError: e.message }));
+    await page.screenshot({ path: screenshot, fullPage: false }).catch(() => {});
+    console.error("SENAATINTORI BROWSER STARTUP DEBUG", JSON.stringify({
+      url: url.toString(),
+      httpStatus: response?.status(),
+      debug,
+      pageErrors,
+      consoleErrors,
+      requestFailures,
+    }));
+    throw error;
+  }
+
+  const diagnostics = await page.evaluate(() => {
+    try { return window.AstralSenaatintoriWorldDiag(); }
+    catch (error) { return { diagnosticsError: error.message }; }
+  });
+  assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
+  assert.ok(diagnostics?.world?.batchCount > 0, `No render batches: ${JSON.stringify(diagnostics)}`);
+  assert.ok(["webgpu", "webgl2"].includes(String(diagnostics.backend).toLowerCase()), `Unexpected backend: ${diagnostics.backend}`);
+  if (backend === "webgl2") assert.equal(String(diagnostics.backend).toLowerCase(), "webgl2");
+  assert.ok(diagnostics.world.loadedParts > 0, "No map parts were mounted.");
+  assert.ok(diagnostics.world.renderedTriangles > 0, "No map triangles were rendered.");
+  assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
+  assert.equal(diagnostics.world.skyDome, true, "Sky dome is missing.");
+  assert.ok(diagnostics.world.pointLights >= 0);
+  assert.equal((await page.locator("#error").textContent()).trim(), "", "Viewer displayed a startup error.");
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: screenshot, fullPage: false });
+
+  const image = await stat(screenshot);
+  assert.ok(image.size > 12000, `Screenshot appears blank or too small: ${image.size} bytes`);
+  assert.deepEqual(pageErrors, [], `Browser page errors: ${pageErrors.join(" | ")}`);
+  assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(" | ")}`);
+  assert.deepEqual(requestFailures, [], `Browser request failures: ${JSON.stringify(requestFailures)}`);
+
+  await page.close();
+  return {
+    backend: diagnostics.backend,
+    loadedParts: diagnostics.world.loadedParts,
+    loadedChunks: diagnostics.world.loadedChunkCount,
+    batches: diagnostics.world.batchCount,
+    triangles: diagnostics.world.renderedTriangles,
+    screenshot,
+    screenshotBytes: image.size,
+  };
+}
+
+try {
+  const webgl = await verifyWorld({
+    backend: "webgl2",
+    screenshot: `${outputDir}/senatintori-mobile-webgl2.png`,
+  });
+  console.log("SENAATINTORI MOBILE BROWSER QA PASS", JSON.stringify(webgl));
+
+  const automatic = await verifyWorld({
+    backend: null,
+    screenshot: `${outputDir}/senatintori-mobile-auto.png`,
+  });
+  console.log("SENAATINTORI AUTO BACKEND QA PASS", JSON.stringify(automatic));
+} finally {
+  await browser.close();
+}
