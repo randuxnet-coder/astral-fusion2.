@@ -1,10 +1,6 @@
 import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
 import { createSenaatintoriBatches } from "./SenaatintoriBatchAdapter.mjs";
-import {
-  DETAIL_KINDS,
-  CHUNK_VISIBILITY,
-  selectChunkVisibility,
-} from "./SenaatintoriChunks.mjs";
+import { CHUNK_VISIBILITY } from "./SenaatintoriChunks.mjs";
 import { createSenaatintoriSurfaceMaterials, createSenaatintoriSkyDome } from "./SenaatintoriSurfaceMaterials.mjs";
 
 function finitePosition(position) {
@@ -17,10 +13,9 @@ function distanceSquared(a, b) {
 }
 
 /**
- * Map-first adapter for Seikka's first real world.
- * Geometry is read from the Kit-authored world library. Static parts are
- * batched by material and chunks are actually mounted/unmounted so distant
- * city geometry can leave GPU memory instead of merely becoming invisible.
+ * Full-visibility Senaatintori adapter.
+ * Chunking remains a memory/build organization detail only: no distance LOD,
+ * detail filtering, or chunk hiding is applied to the user's world view.
  */
 export function createSenaatintoriWorldAdapter({
   world = null,
@@ -31,9 +26,11 @@ export function createSenaatintoriWorldAdapter({
   onChunkChange = null,
   shadowGenerator = null,
 } = {}) {
+  // Retained as accepted options for callers that still pass the old LOD values.
+  void nearDistance;
+  void farDistance;
   const map = world || createSenatintori();
   const chunks = map.chunks().filter(chunk => chunk.id !== "always");
-  const preset = Object.freeze({ chunks });
   const alwaysParts = map.geometryParts({ chunks: ["always"] });
   const mounted = new Map();
   const appliedStates = new Map();
@@ -44,7 +41,6 @@ export function createSenaatintoriWorldAdapter({
   const pointLights = [];
   let disposed = false;
   let lastCameraPosition = null;
-  let lastStates = new Map();
   let refreshCount = 0;
 
   function cameraPosition() {
@@ -53,21 +49,11 @@ export function createSenaatintoriWorldAdapter({
     return finitePosition(scene?.activeCamera?.position);
   }
 
-  function partsForState(chunkId, state) {
+  function loadChunk(chunkId) {
     const source = chunkId === "always" ? alwaysParts : map.geometryParts({ chunks: [chunkId] });
-    if (state !== CHUNK_VISIBILITY.REDUCED) return source;
-    return source.filter(part => !DETAIL_KINDS.has(part.kind));
-  }
-
-  function loadChunk(chunkId, state) {
-    const source = partsForState(chunkId, state);
     if (!source.length) return null;
     const handle = createSenaatintoriBatches({
-      Babylon,
-      scene,
-      parts: source,
-      materialFor: materials.materialFor,
-      chunkId,
+      Babylon, scene, parts: source, materialFor: materials.materialFor, chunkId,
     });
     if (shadowGenerator) for (const mesh of handle.meshes) shadowGenerator.addShadowCaster?.(mesh, false);
     return handle;
@@ -81,30 +67,21 @@ export function createSenaatintoriWorldAdapter({
     mounted.delete(chunkId);
   }
 
-  function setChunk(chunkId, state) {
-    const current = mounted.get(chunkId);
-    if (appliedStates.get(chunkId) === state) return false;
+  function setChunk(chunkId) {
+    if (appliedStates.get(chunkId) === CHUNK_VISIBILITY.FULL) return false;
     unloadChunk(chunkId);
-    if (state !== CHUNK_VISIBILITY.HIDDEN) {
-      const handle = loadChunk(chunkId, state);
-      if (handle) mounted.set(chunkId, { state, handle });
-    }
-    appliedStates.set(chunkId, state);
-    try { onChunkChange?.({ chunkId, state, loaded: mounted.has(chunkId) }); } catch { /* telemetry must not break rendering */ }
+    const handle = loadChunk(chunkId);
+    if (handle) mounted.set(chunkId, { state: CHUNK_VISIBILITY.FULL, handle });
+    appliedStates.set(chunkId, CHUNK_VISIBILITY.FULL);
+    try { onChunkChange?.({ chunkId, state: CHUNK_VISIBILITY.FULL, loaded: mounted.has(chunkId) }); } catch { /* telemetry must not break rendering */ }
     return true;
   }
 
   function refresh(position) {
-    const states = selectChunkVisibility(preset, position, { nearDistance, farDistance });
-    setChunk("always", CHUNK_VISIBILITY.FULL);
-    for (const chunk of chunks) {
-      const state = states.get(chunk.id) || CHUNK_VISIBILITY.FULL;
-      setChunk(chunk.id, state);
-    }
-    lastStates = states;
+    setChunk("always");
+    for (const chunk of chunks) setChunk(chunk.id);
     lastCameraPosition = position.slice();
     refreshCount += 1;
-    return states;
   }
 
   return Object.freeze({
@@ -137,8 +114,7 @@ export function createSenaatintoriWorldAdapter({
             pointLights.push(point);
           }
         }
-        const initial = cameraPosition() || [0, 180, 0];
-        refresh(initial);
+        refresh(cameraPosition() || [0, 180, 0]);
       } catch (error) {
         for (const item of mounted.values()) item.handle.dispose();
         mounted.clear();
@@ -158,8 +134,10 @@ export function createSenaatintoriWorldAdapter({
       const position = cameraPosition();
       if (!position) return false;
       if (lastCameraPosition && distanceSquared(position, lastCameraPosition) < 9) return false;
-      refresh(position);
-      return true;
+      // Camera movement never changes visibility or unloads map geometry.
+      lastCameraPosition = position.slice();
+      refreshCount += 1;
+      return false;
     },
     diagnostics() {
       const batches = [...mounted.values()].map(item => item.handle.diagnostics);
@@ -175,7 +153,7 @@ export function createSenaatintoriWorldAdapter({
         skyDome: !!skyDome,
         pointLights: pointLights.length,
         shadowGenerator: !!shadowGenerator,
-        chunkStates: Object.fromEntries(lastStates),
+        chunkStates: Object.fromEntries([...mounted.keys()].map(id => [id, CHUNK_VISIBILITY.FULL])),
         disposed,
       });
     },
