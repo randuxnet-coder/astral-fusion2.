@@ -632,6 +632,9 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       material.specularColor = new Babylon.Color3(0.18, 0.18, 0.18);
       material.specularPower = part.kind === "window" ? 72 : 28;
     }
+    // Render both sides of every world surface. No facade or texture side is hidden by back-face culling.
+    material.backFaceCulling = false;
+    material.twoSidedLighting = true;
     if (textureInfo) {
       if (usePbr) material.albedoTexture = textureInfo.texture;
       else material.diffuseTexture = textureInfo.texture;
