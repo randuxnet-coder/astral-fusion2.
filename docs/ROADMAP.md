@@ -250,7 +250,7 @@ Lohikäärme on ensimmäinen sisältö, jonka ulkoasu päivitetään yhteisen gr
 - Palautuspisteet ja SHA-256 säilytetään jokaisessa hyväksytyssä vaiheessa.
 - Tuotantoon siirtymisestä päätetään erillisellä hyväksynnällä.
 
-**Nykytila 12.12.2026:** G0 valmis. G1:n lähdekoodi ja Chase-pystyleikkaus ovat PR #80:n kehityshaarassa. CI-ajo #505 (run 48953253216) on SUCCESS: grafiikan EngineFactory 7/7, Chase-demo bundlattu ilman ulkoisia runtime-importteja, Astralin alkuperäinen build BUILD01 PASS 53/53 stages, Seikan automaattitestit 186/186 ja SHA-256-vaihe valmis. Tämä ei vielä hyväksy G1:tä: todellinen WebGPU, pakotettu WebGL2, selaimen offline-ajo ja fyysinen puhelintesti ovat avoinna. PR #80 on edelleen draft eikä sitä ole yhdistetty. Ei tuotantojulkaisua.
+**Nykytila 12.12.2026:** G0 valmis. G1:n lähdekoodi ja Chase-pystyleikkaus ovat PR #80:n kehityshaarassa. CI #505 onnistui grafiikkatesteissä ja alkuperäisessä buildissa, mutta uusin PR-ajo #508 epäonnistui alkuperäisen Liitutaulun asset-eheystarkistuksessa: `02cz-3d.js` ei vastaa `asset-manifest.json`-tiedoston odotusta. Grafiikan oma testivaihe läpäisi myös #508-ajon. Estettä ei ohiteta eikä Liitutaulun aktiivista tiedostoa muuteta grafiikkatyön haarasta. Main on edennyt kaksi commitia PR-haaran pohjan jälkeen; Kitin CAMERA07-muutos on tarkistettava ja manifest korjattava omistajan toimesta ennen uutta koko buildin hyväksyntää. Selain-/laiteportit ovat yhä avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantojulkaisua.
 
 ## 15. Grafiikkamoottorin CI-portti 12.12.2026 — #505
 
@@ -288,3 +288,14 @@ Lohikäärme on ensimmäinen sisältö, jonka ulkoasu päivitetään yhteisen gr
 6. Vasta näiden jälkeen G1:n hyväksyntä ja G2:n Chase-integraation arvio.
 
 PR #80 pysyy draftina. Main, tuotanto, Vercel-reitit ja tuotantoalias pysyvät koskemattomina. Lohikäärmeen G3-työ alkaa vasta G1:n hyväksynnän jälkeen.
+## 16. CI #508 — Liitutaulun eheystarkistuksen esto 12.12.2026
+
+- PR #80:n grafiikkavaihe läpäisi ajon #508 (`48953940370`), mutta koko Astralin build pysähtyi `board-source/verify.cjs`-tarkistukseen: `SHA mismatch liitutaulu/02cz-3d.js`. Seuraavat verify-/SHA-vaiheet ohitettiin. Tämä ei ole Babylon EngineFactory -testin epäonnistuminen.
+- `board-source/asset-manifest.json` odottaa `liitutaulu/02cz-3d.js`-tiedostolle kokoa **462 818 tavua** ja SHA-1:tä `dccc91f0aba73949af30f84982c785f6b15fcaa0`.
+- Nykyisen main-haaran sama lähdetiedosto on **462 517 tavua**. Mainiin yhdistetty CAMERA07-muutos (`d53e74a7325e2a670af9c5a92d99b969c7ab20e3`, yhdistetty commit `d4df1baca60259ce41675ecb3debaa2fa2c84810`) muutti `02cz-3d.js`-tiedostoa; commit-diffissä `asset-manifest.json` ei muuttunut. Manifestin odotettu koko ja tiedoston nykyinen koko eivät täsmää.
+- Main on kaksi commitia PR #80:n lähtöpisteen (`e15443f5b2ad57ea09b2f8b24d3f105f42885daa`) edellä. PR-haaraa ei rebaseta tai yhdistetä sokkona.
+- Omistajuusraja: `board-source/board/liitutaulu/02cz-3d.js` ja `board-source/asset-manifest.json` ovat Liitutaulun/Kitin aktiivisen työn aluetta. Grafiikkahaara ei muuta niitä eikä päivitä manifestia arvaamalla. Kitiltä pyydetään lähdetiedoston ja manifestin eheä checkpoint sekä sen oma toistettava testi.
+- CI #508:n grafiikkavaihe: PASS. Koko Astralin build: FAIL asset-SHA-tarkistukseen. Selain-WebGPU, selain-WebGL2, shader/WASM offline ja fyysinen puhelintesti: edelleen avoinna.
+- Seuraava askel: odota Kitin manifest-/lähde-eheyskorjaus omassa työssään; päivitä PR #80:n lähtöpohja hallitusti vasta tämän jälkeen ja aja koko CI uudelleen. Älä ohita `verify.cjs`-tarkistusta.
+
+PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muutoksia tämän kirjauksen perusteella.
