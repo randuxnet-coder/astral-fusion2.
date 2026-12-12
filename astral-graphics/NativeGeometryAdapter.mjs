@@ -155,8 +155,8 @@ function computePlanarFaceGeometry(points, triangles, sourceNormals) {
     for (const sourceIndex of triangle) {
       const point = points[sourceIndex];
       positions.push(point[0], point[1], point[2]);
-      const offset = sourceIndex * 3;
-      normals.push(sourceNormals[offset], sourceNormals[offset + 1], sourceNormals[offset + 2]);
+      const faceLength = Math.hypot(...n) || 1;
+      normals.push(n[0] / faceLength, n[1] / faceLength, n[2] / faceLength);
       uvs.push(
         (point[axes[0]] - minimum[axes[0]]) / span[axes[0]],
         (point[axes[1]] - minimum[axes[1]]) / span[axes[1]],
