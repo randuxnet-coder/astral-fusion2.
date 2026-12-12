@@ -200,6 +200,51 @@ test("real material factory textures vertical building faces and draws facade wi
 });
 
 
+test("PBR facade materials bind the generated texture through albedoTexture", () => {
+  const context = {
+    clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; this.updated = false; }
+    getContext() { return context; }
+    update() { this.updated = true; }
+    getSize() { return this.size; }
+    dispose() {}
+  }
+  class FakeColor3 {
+    constructor(r, g, b) { Object.assign(this, { r, g, b }); }
+    scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
+  }
+  class FakePBRMaterial {
+    constructor(name) { this.name = name; }
+    dispose() {}
+  }
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture,
+    PBRMaterial: FakePBRMaterial,
+    Color3: FakeColor3,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = { textures: () => definitions, lights: () => ({ emissive: [] }) };
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const part = {
+    sourceId: "senatintori:city:south:middle:body",
+    kind: "building",
+    color: "#d8b45c",
+  };
+
+  const facade = factory.materialFor(part, [0, 0, -1]);
+  const roof = factory.materialFor(part, [0, 1, 0]);
+  assert.ok(facade instanceof FakePBRMaterial);
+  assert.ok(facade.albedoTexture instanceof FakeDynamicTexture);
+  assert.equal(facade.albedoTexture.updated, true);
+  assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-#e6c98f-9-3-0.45");
+  assert.equal(facade.diffuseTexture, undefined);
+  assert.equal(roof.albedoTexture, undefined);
+  factory.dispose();
+});
+
 test("all source-map building and fill-block vertical triangles resolve to facade textures", () => {
   const context = {
     clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
