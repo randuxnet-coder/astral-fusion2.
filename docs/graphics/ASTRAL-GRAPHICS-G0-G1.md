@@ -1,9 +1,10 @@
 # Astral Graphics Engine — G0/G1 työmuistio
 
 Päiväys: 2026-12-12 (EET)
-Työhaara: `experiments/astral-graphics-engine-g0-g1`
-Lähtöhaara: `main`
-Lähtöcommit: `4b5662723de6e9d5510de2ee97673cc12d75d5fe`
+Alkuperäinen G0-haara: `experiments/astral-graphics-engine-g0-g1`
+Jatkohaara: `experiments/astral-graphics-engine-g0-g1b`
+Alkuperäinen G0-lähtöcommit: `4b5662723de6e9d5510de2ee97673cc12d75d5fe`
+Jatkohaaran lähtöcommit ajantasaisesta mainista: `e15443f5b2ad57ea09b2f8b24d3f105f42885daa`
 
 ## Päätös ja rajaus
 
@@ -52,7 +53,7 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 ## Testien tila
 
 - Lähdehaaran ja Chase-prototyypin tiedostojen lukeminen: tehty.
-- Kehityshaara G0-lähtöcommitista: tehty.
+- Alkuperäinen G0-haara ja jatkohaara ajantasaisesta mainista: tehty.
 - EngineFactoryn 6 testitapausta GitHub Actionsissa: PASS, run `48952192900`, commit `741ff2b50038b5837a9fc9f920695ca02441281b`.
 - Babylon-paketin asennus ja keskitetyt importit: PASS, CI run `48952341840`, commit `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`.
 - Syntaksitarkistus: PASS samassa CI-ajossa.
