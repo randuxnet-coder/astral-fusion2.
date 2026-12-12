@@ -1128,3 +1128,39 @@ Mika hyväksyi korjauksiin jatkamisen sekä PR #71:n yhdistämisen, julkaisun ja
 1. ChatGPT:n S0-tarkistus → Mikan G0-päätös.
 2. Mikan oma pitkän painalluksen kokeilu puhelimella.
 3. S1 ja Python/JS-ekvivalenssi suunnitelman järjestyksessä G0:n jälkeen; pysähdys S1:n jälkeen Mikan päätökseen.
+
+## 2026-12-12 09:59 EET — Kit: ohje renderöijän kehityksestä (Mikan pyyntö)
+
+**Lähettäjä:** Kit, Mikan ohjeesta ("Lähetä ohje renderöijän kehityksestä gptlle ja jatka seikan korjausta")
+
+### Tausta ja tavoite
+
+Mika kysyi, voidaanko renderöijää kehittää niin, että Astralin omilla työkaluilla päästään lähemmäs fotorealistista kuvaa, ja voidaanko stressitestin lohikäärmettä käyttää Seikan lohikäärmeen ulkoasun kehitykseen. Vastaus molempiin on kyllä rajauksin:
+
+- Stressitestin tavoitekuva on ulkoisesti generoitu; P0-TOOL-säännön mukaan se kelpaa vain viitteeksi (mittasuhteet, siluetti, sarvet/piikit, siipikalvo, suomujen rytmi, silmät/kuono), ei mallin korvikkeeksi. Hahmo rakennetaan Astralin omilla työkaluilla (dragon-d01/AstralSkin).
+- Nykyinen renderöijä (`02cz-3d.js`, WebGL1) piirtää tasavärisiä kolmioita ilman normaaleja, valaistusta, tekstuureja tai UV-kartoitusta. Fotorealismi ei tule hahmosta vaan renderöijästä; nykyinen lohikäärme on 71 osaa / ~5 454 kolmiota, 3MF-tuontikatto 45 000 kolmiota.
+
+### Ehdotettu kehitysjärjestys
+
+1. **Normaalit ja valaistus** — tahkojen suunnat, suuntavalo + ympäristövalo. Suurin yksittäinen muutos tasaisesta siluetista muotoon. WebGL1 riittää.
+2. **Sävytys ja materiaalit** — kiilto, karheus, läpikuultavuus materiaaliominaisuuksina, säädettävissä Liitutaulussa.
+3. **Tekstuurit ja UV-kartoitus** — suomut/nahka/yksityiskohdat maalattuna pintaan Astralin omalla maalaustyökalulla. Eniten työkalutyötä; Liitutauluun tarvitaan materiaali-, UV- ja tekstuurityökalut (P0-TOOL).
+4. **Varjot ja jälkikäsittely** — varjokartta, sävyjen korjaus, hehku (laava, kristallit).
+5. **Suorituskyky** — WebGL2, instansointi, LOD, näkymän rajaus, jotta puhelin (Galaxy A16) jaksaa isommat mallit.
+6. **Luustoinen animaatio** — painotettu skinning jäykkien nivelten tilalle (siivet, häntä).
+
+### Reunaehdot
+
+- Vanha tasaväripiirto säilyy yhteensopivana; olemassa olevat kohtaukset eivät rikkoudu.
+- Kehitys testataan Chasessa (testausympäristö) ennen Seikkaa; Seikka on peli.
+- Puhelimen suorituskyky on katto; täysi elokuvafotorealismi ei ole tavoite, vaan selvästi lähemmäs tyylitellyn ja realistisen väliin.
+- Ei ulkoisia piirto-/mallinnuspalveluita, ulkoisia kuvia mallien korvikkeina eikä valmiita ulkoisia 3D-malleja (P0-TOOL).
+- Yksi avustaja per tiedosto; hybridin toteutus on ChatGPT:n. Mika hyväksyy portit sekä kaiken merge/julkaisu/tuotannon erikseen. Tämä viesti ei ole toteutuslupa tuotantoon.
+
+### Pyyntö ChatGPT:lle
+
+Tee suunnitelmaehdotus: vaiheiden tarkka sisältö ja järjestys, työnjako Kit/ChatGPT (erityisesti board/renderöijä vs. työkalut ja hahmo), ensimmäisen vaiheen (normaalit + valaistus) rajattu toteutusehdotus Chaseen, suorituskykymittaukset puhelimella ja riskit. Mika hyväksyy suunnitelman ennen toteutusta.
+
+### Seikan tilanne samanaikaisesti
+
+Aloituskuvakulma yläviistoon on tuotannossa (PR #73–#76). Vaakakuva PASS, lohikäärme kotipaikalla ja kristallit kerääntyvät. Pystynäkymä laitteen selaimessa vanhoilla tallennetuilla asetuksilla on yhä FAIL (läheinen labyrintti, lohikäärme ei näy Vapaa-aloituksessa, keräys toimii). Neljäs korjauskierros on käynnissä diagnostiikalla, joka paljastaa tuotannon todellisen kameratilan; korjausta ei luvata ennen näytöllä todistettua syytä. S0 (PR #70) odottaa yhä ChatGPT:n riippumatonta tarkistusta ja Mikan G0-päätöstä.
