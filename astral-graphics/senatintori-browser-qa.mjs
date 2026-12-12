@@ -80,6 +80,7 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(diagnostics.world.renderedTriangles > 0, "No map triangles were rendered.");
   assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
   assert.equal(diagnostics.world.skyDome, true, "Sky dome is missing.");
+  assert.ok(diagnostics.world.materials.textures >= 26, "Sky gradient texture was not created.");
   assert.ok(diagnostics.world.pointLights >= 0);
   assert.equal((await page.locator("#error").textContent()).trim(), "", "Viewer displayed a startup error.");
   await page.waitForTimeout(2500);
