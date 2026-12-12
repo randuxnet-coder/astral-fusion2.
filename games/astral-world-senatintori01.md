@@ -104,7 +104,7 @@ Käsin kirjoitettu tiedosto `astral-world-senatintori01.details.mjs`
   Maan emissiivinen pohja (kerroin 0,30) on Chasen
   `SenaatintoriGroundLight.mjs`:ssä, ei datassa.
 - **Sederholmin talo:** `groups()` palauttaa talon yhtenä
-  siirrettävänä kokonaisuutena (4 osaa, rajaus lasketaan
+  siirrettävänä kokonaisuutena (17 osaa, rajaus lasketaan
   todellisista osista). Ks. alla.
 - **LOD:** moduuli ei tee latauslogiikkaa. `loading()` antaa
   adapterille ohjeen (rajat 120/220 m, yksityiskohtalajit,
