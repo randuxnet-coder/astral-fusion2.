@@ -5,13 +5,14 @@ import { createSenaatintoriDragonAdapter } from "./SenaatintoriDragonAdapter.mjs
 import { createNativeDragonParts, createNativeDragonPoseAtTime } from "./NativeDragonSource.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { createDragonMaterialFactory } from "./DragonSurfaceMaterials.mjs";
+import { createDragonPerformanceGovernor } from "./DragonPerformanceGovernor.mjs";
 
 const canvas=document.querySelector("#renderCanvas");
 const status=document.querySelector("#status");
 const errorBox=document.querySelector("#error");
 if(!canvas||!status||!errorBox)throw new Error("Senaatintori-testin HTML-rakenne puuttuu.");
 
-let core=null,runtime=null,detachLifecycle=null,dragonMaterials=null;
+let core=null,runtime=null,detachLifecycle=null,dragonMaterials=null,governor=null;
 try{
   const requestedBackend=new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU=requestedBackend!=="webgl2";
@@ -41,6 +42,15 @@ try{
     onError:(error,meta)=>{
       console.error("Astral Senaatintori core",meta.phase,error);
       errorBox.textContent=`Grafiikkamoottorin toiminta keskeytyi: ${error.message||error}`;
+    },
+  });
+  governor=createDragonPerformanceGovernor({
+    engine:core.engine,
+    initialQuality:quality,
+    onQualityChange:(next,previous,averageFps)=>{
+      dragonMaterials?.setQuality(next.tier);
+      status.textContent=`Puhelimen suorituskykytila: ${next.tier.toUpperCase()} (${Math.round(averageFps||0)} FPS)`.
+        concat(` · lentopose ${next.updatesPerSecond} päivitystä/s`);
     },
   });
   const scene=core.createScene({
