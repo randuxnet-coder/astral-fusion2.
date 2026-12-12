@@ -403,3 +403,12 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [ ] CI:n kuvakaappauksissa useat julkisivut näyttävät ikkunatekstuurit, mutta tämä ei vielä ole jokaisen rakennuksen kaikkien sivujen visuaalinen hyväksyntä. Käyttäjän kamera- ja kosketustesti oikealla laitteella puuttuu edelleen.
 - Checkpoint-artefakti `16639406042` (`senatintori-preview-artifacts`), ZIP SHA256 `e886d931c8e183021bd668f275d6844138897136e4e90479d1ecce6f5ca97084`; sisäisen preview-paketin SHA256 `7391b2560b7a7330b2b329f264daedc29acc4ffdef72f25e68d1e81369d07919`.
 - Tämä oli testaus-/checkpoint-päivitys. Tuotantogeometriaa, animaatioita, tuotantoaliasta tai tuotantoreittejä ei muutettu.
+
+
+### Rakennusten aukkojen ja ovien inventaario — 12.12.2026
+
+- Lähdekirjaston objektimäärät tarkistettiin suoraan `createSenatintori().objects()`-rajapinnasta: 84 `building`-osaa, 172 `fill-block`-osaa, 3 erillistä `door`-osaa ja 8 erillistä `window`-osaa. Kaikki 3 ovea ja 8 ikkunaa ovat Tuomiokirkon osia.
+- Kaupunkirivin 14 päärakennuksen sekä 43 täytekorttelin rungot ovat tällä hetkellä pääosin suljettuja rakennuslaatikoita. Julkisivun ikkunat ja alaosan kaarimuodot piirretään DynamicTexture-kuvaan; ne eivät ole seinän läpi avautuvia geometrisia ikkuna-aukkoja tai erillisiä karmirakenteita. Yleisessä `buildBuilding()`-rakennusfunktiossa ei ole erillisiä ovi-/ikkuna-aukkoja tai ovilehtiä.
+- [ ] Tämä on todellinen staattisen geometrian puute suhteessa myöhempään ovien avaamiseen: ennen animaatioita on lisättävä valittujen katutason sisäänkäyntien seinäaukot, karmit ja erilliset paikallaan olevat ovilehdet. Ovien liikettä ei tässä vaiheessa toteuteta.
+- [ ] Ikkunoiden osalta päätetään samalla rakennusryhmittäin, mitkä jäävät tekstuuriksi ja mitkä tarvitsevat oikeat karmit/aukot; pelkkää ikkunatekstuuria ei merkitä geometriseksi aukoksi.
+- Seuraava karttageometrian tehtävä kohdistuu ensisijaisesti näkyvien päärakennusten katutason sisäänkäynteihin ja julkisivujen rakenteelliseen erotteluun. Täytekortteleita ei muuteta umpimähkäisesti eikä oleteta kaikkien taustarakennusten olevan kuljettavia.
