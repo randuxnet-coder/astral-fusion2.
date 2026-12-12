@@ -15,9 +15,11 @@
     "test:graphics": "node --test astral-graphics/*.test.mjs",
     "test:senatintori": "node --test games/astral-world-senatintori01.test.mjs",
     "build:senatintori-world": "node astral-graphics/build-senatintori-world.mjs",
-    "publish:senatintori-world": "node astral-graphics/publish-senatintori-world.mjs"
+    "publish:senatintori-world": "node astral-graphics/publish-senatintori-world.mjs",
+    "qa:senatintori-browser": "node astral-graphics/senatintori-browser-qa.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "playwright": "1.56.1"
   }
 }
