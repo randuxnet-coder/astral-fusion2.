@@ -42,4 +42,4 @@ jobs:
             echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes)"
           fi
       - name: Astral Graphics Engine source SHA-256
-        run: sha256sum astral-graphics/*.mjs astral-graphics/*.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md experiments/astral-graphics-chase01/index.html
+        run: sha256sum package.json .github/workflows/astral-ci.yml astral-graphics/*.mjs astral-graphics/*.md docs/ROADMAP.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md experiments/astral-graphics-chase01/index.html experiments/astral-graphics-chase01/.gitignore
