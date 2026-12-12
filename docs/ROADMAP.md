@@ -430,3 +430,17 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [ ] Päärakennusten sisäänkäyntien sijainnit ja aukkojen mitat on vielä tarkistettava lähdeaineistosta/kenttämallista; niitä ei päätellä pelkistä nykyisistä laatikkorungoista.
 - [ ] PR #92:n Astral build verification (`49028148289`) oli tiekartan päivityshetkellä vielä käynnissä. Se merkitään hyväksytyksi vasta valmistuttuaan.
 - Rajaus säilyy: ei ovien animaatioita, ei hahmojen törmäyslogiikkaa karttamoduuliin, ei tuotantoreitti-/aliasmuutoksia, ei mergeä eikä tuotantojulkaisua.
+
+
+### Julkisivutekstuurien sisältöinventaario — 12.12.2026
+
+- [x] Tarkistettu tekstuurien todellinen lähde: rakennusten julkisivut eivät ole valokuvapohjaisia tekstuureja, vaan SenaatintoriSurfaceMaterials.mjs-tiedoston drawFacade()-funktiolla Canvas/DynamicTextureen ohjelmallisesti piirrettyjä kuvioita.
+- [x] Ikkunaehdokkaat voidaan tunnistaa suoraan generaattorin rakenteesta: toistuva suorakulmainen kehys + tumma/valaistu lasialue + pysty- ja vaakapuitteet. Sijoittelu on synteettinen ruudukko (cols/rows, julkisivun marginaalit ja rivivälit), ei tekstuurista palautettu todellisen rakennuksen ikkuna-aineisto.
+- [x] Julkisivun alaosassa piirretään lisäksi toistuvia kaari-/aukkomotiiveja. Niitä ei saa automaattisesti luokitella oviksi: lähdekoodi ei määritä niille ovilehtiä, sisäänkäyntiä eikä kulkuaukkoa.
+- [x] Nykyinen drawFacade() ei piirrä rakennusten ovia lainkaan. Siksi ovien sijainteja ei voi luotettavasti tunnistaa nykyisistä julkisivutekstuureista; ovien paikat on määritettävä rakennuskohtaisesta lähdeaineistosta tai erikseen hyväksytystä kenttämittauksesta, eikä niitä saa arvata tekstuurin koristekuvioista.
+- [ ] Seuraava toteutusvaihe: tuota drawFacade()-generoinnin samoista parametreista koneellisesti luettava julkisivukartta (ikkunaruudut ja kaarimotiivit erillisinä luokkina, normalisoidut UV-rajat sekä rakennus/sourceId). Käytä sitä ehdokasgeometrian mittaamiseen ja visuaaliseen QA:han; älä käsittele kaarimotiiveja ovina.
+- [ ] Oviaukot, karmit ja ovilehdet lisätään vasta, kun rakennuskohtaiset ovipaikat ja aukon mitat on varmennettu sekä lähde→generoitu data -ketju on toistettava.
+- [ ] Generoidun karttatiedoston ulkoinen ~/workspace/sena-kirjasto-gen/generate.mjs-riippuvuus on yhä ratkaisematta. Älä muokkaa generoitua dataa käsin äläkä tee lähdegeometriaan muutoksia ennen kuin generaattori ja sen ajotapa ovat versionhallinnassa.
+- [x] CI-varmennus aiemmalle nykyiselle kehityslinjalle: Astral build verification run 49028148289 SUCCESS; Senaatintori world validation run 49028148299 SUCCESS. Nämä ajot eivät vielä testaa uutta tekstuurikartoitusta tai ovigeometriaa.
+
+**Rajaus:** tässä vaiheessa ei muutettu karttageometriaa, tekstuureja, renderöintilaatua, näkyvyyttä tai tuotantoa. Ei animaatioita, mergeä eikä julkaisua.
