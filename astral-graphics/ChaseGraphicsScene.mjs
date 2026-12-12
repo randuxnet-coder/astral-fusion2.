@@ -2,8 +2,9 @@
  * First shared-engine scene for Astral Chase.
  * This is a renderer proof, not the dragon or a production game scene.
  */
-export function createChaseGraphicsScene(Babylon, engine, canvas) {
-  const scene = new Babylon.Scene(engine);
+export function createChaseGraphicsScene(Babylon, engine, canvas, sharedScene = null) {
+  const ownsScene = !sharedScene;
+  const scene = sharedScene || new Babylon.Scene(engine);
   scene.clearColor = new Babylon.Color4(0.035, 0.055, 0.09, 1);
 
   const camera = new Babylon.ArcRotateCamera(
@@ -101,5 +102,12 @@ export function createChaseGraphicsScene(Babylon, engine, canvas) {
     marker.rotation.z += dt * 0.12;
   });
 
-  return { scene, camera, dispose: () => scene.dispose() };
+  return {
+    scene,
+    camera,
+    dispose() {
+      camera.detachControl?.();
+      if (ownsScene) scene.dispose();
+    },
+  };
 }
