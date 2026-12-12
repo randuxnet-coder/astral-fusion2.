@@ -268,7 +268,7 @@ Kirjaston 13 tekstuurimääritystä on nyt kytketty ensimmäiseen erilliseen Sen
 - Julkisivukuvioissa on rappausvaihtelu, ikkunaruudukot, valaistut ikkunat, kerroslistat ja rustikoitu alakerta. Julkisivutekstuuri kohdistetaan kolmiogeometrian normaalin perusteella torin suuntaan avautuvalle seinälle; muut seinäpinnat saavat seinävärin. Tämä säilyttää rakennusten tunnistettavat sivut paremmin kuin saman kuvion maalaaminen joka puolelle.
 - Kolmiulotteisten pintojen UV:t muodostetaan per kolmiopinta, jotta seinien ja maan tekstuurit eivät veny palloprojektion tavoin.
 - Mukulakivi, torin ruudukkokiveys, Suomen lipun risti, seitsemän katukyltin tekstit, pysäkin nimi, BAR-kyltin pienet tekstirivit ja karusellin raidat piirretään omiksi materiaaleikseen.
-- Hehkupinnat, emissiiviset materiaalit, taivaskupoli ja kolme pistemäistä valoa käyttävät details.mjs-tiedoston valomäärityksiä.
+- Hehkupinnat, emissiiviset materiaalit, taivaskupoli ja kolme pistemäistä valoa käyttävät details.mjs-tiedoston valomäärityksiä. Renderöijän taivaskupoli on 1 500 m säteinen, jotta yleisnäkymän kamera pysyy kuvun sisällä.
 - Lisäksi renderöijä lisää kolme karttakirjaston ulkopuolista pintaa: asfaltin (street), nurmen (park/terrain) ja raitiotien betonialustan (tram-bed). Ne ovat renderöijän omia materiaaleja, eivät muutoksia Kitin 13 tekstuurimääritykseen.
 - Päivävariantissa julkisivujen ikkunat ovat pääosin tummaa heijastavaa lasia; lähteen dusk-valaistus ei saa sytyttää kaikkia ikkunoita keskellä päivää.
 - Kaupunki käyttää PBR-materiaaleja, päivänvaloa ja mobiililaadun mukaan rajattuja aurinkovarjoja. Staattinen geometria yhdistetään materiaaliryhmittäin.
