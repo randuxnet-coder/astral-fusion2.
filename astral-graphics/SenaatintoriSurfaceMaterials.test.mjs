@@ -220,8 +220,13 @@ test("PBR facade materials bind the generated texture through albedoTexture", ()
     constructor(name) { this.name = name; }
     dispose() {}
   }
+  class FakeStandardMaterial {
+    constructor(name) { this.name = name; }
+    dispose() {}
+  }
   const Babylon = {
     DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
     PBRMaterial: FakePBRMaterial,
     Color3: FakeColor3,
     Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
