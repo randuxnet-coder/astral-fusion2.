@@ -473,7 +473,9 @@ export function createSenatintori(options) {
   // Renderöijälle tarkoitettu natiivi XYZ-osamuoto. Geometria pysyy
   // lähdekirjastossa deduplikoituna; osat annetaan adapterille vasta
   // katseluversiossa. Pisteet skaalataan ja lähde-ID:t säilyvät.
-  function geometryParts() {
+  function geometryParts({ chunks: requestedChunks = null } = {}) {
+    const allowedChunks = Array.isArray(requestedChunks) ? new Set(requestedChunks) : null;
+    const selectedParts = allowedChunks ? parts.filter(p => allowedChunks.has(p.chunk)) : parts;
     const planarKinds = new Set(['building', 'fill-block', 'sign', 'flag', 'bar-sign']);
     const planarIds = new Set([
       'ground', 'square:apron', 'cathedral:landing', 'square:slab',
@@ -482,7 +484,7 @@ export function createSenatintori(options) {
       'square:bar-sign:0:panel', 'square:bar-sign:0:letters', 'square:bar-sign:0:frame',
       'square:bar-sign:1:panel', 'square:bar-sign:1:letters', 'square:bar-sign:1:frame',
     ]);
-    return parts.map((p) => ({
+    return selectedParts.map((p) => ({
       sourceId: p.sourceId,
       libraryModel: SCHEMA,
       name: p.id,
@@ -493,7 +495,8 @@ export function createSenatintori(options) {
       emissive: ['window', 'light-sphere', 'tree-glow', 'crystal', 'light-string', 'stall-counter'].includes(p.kind),
       collidable: p.collidable,
       ...(planarKinds.has(p.kind) || planarIds.has(p.id) ? { uvMode: 'planar' } : {}),
-      points: p.points.map(scalePoint),
+      // Scale 1 shares immutable source arrays instead of duplicating every point.
+      points: s === 1 ? p.points : p.points.map(scalePoint),
       edges: [],
       skin: { kind: 'solid', layout: 'faces', faces: p.faces },
       bounds: {
