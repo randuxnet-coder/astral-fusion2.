@@ -1,9 +1,15 @@
 # Astral Graphics Engine
 
-Tämä kansio sisältää Astralin yhteisen 3D-moottorin ensimmäisen rajatun perustan.
+Tämä kansio sisältää Astralin yhteisen 3D-moottorin kehityspohjan.
 
 - `BabylonRuntime.mjs`: ainoa Babylon.js-luokkien import-rajapinta.
-- `EngineFactory.mjs`: WebGPU-ensin ja WebGL2-varareitti; WebGL1 ei kelpaa.
-- `EngineFactory.test.mjs`: valinnan, fallbackin ja virhetilanteiden testit.
+- `EngineFactory.mjs`: WebGPU-ensin ja WebGL2-varareitti; WebGL1 hylätään.
+- `NativeGeometryAdapter.mjs`: validoi Astralin XYZ-osat, trianguloi pintapolygonit ja laskee normaalit muuttamatta lähdegeometriaa.
+- `BabylonAstralPartAdapter.mjs`: luo ja päivittää Babylon-meshit sekä viivageometrian vakailla `sourceId`-tunnisteilla.
+- `*.test.mjs`: moottorinvalinnan ja natiivin geometriaputken automaattitestit.
+- `ChaseGraphicsScene.mjs`: nykyinen valaistus-/materiaalikohtauksen tekninen koestus.
 
-Chase-sceneä, render loopia, materiaaleja, valaistusta tai offline-WASM-resursseja ei ole vielä kytketty. Älä käytä tätä tuotannossa. Katso G0/G1-työmuistiosta hyväksymisrajat.
+Chase on testausympäristö, ei erillinen Astral-tuote. Seuraava yhdistetty testimaailma käyttää yhtä jaettua sceneä: Senaatintorin Astral-XYZ-geometria + Astralin oma lohikäärmemalli, nivel- ja lentodataa hyödyntäen.
+
+API-sopimus ja hyväksymisportit: `docs/graphics/ASTRAL-GRAPHICS-CORE-API.md`.
+Älä käytä tuotannossa ennen erillistä hyväksyntää. Vanha renderöinti säilytetään siirtymäajan.
