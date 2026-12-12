@@ -12,6 +12,7 @@ test("BabylonRuntime exports the PBR, shadow and texture classes", () => {
   assert.equal(typeof Babylon.Texture, "function");
   assert.equal(typeof Babylon.StandardMaterial, "function");
   assert.equal(typeof Babylon.DynamicTexture, "function");
+  assert.equal(typeof Babylon.PointLight, "function");
   assert.equal(Babylon.Texture.WRAP_ADDRESSMODE, 1);
   assert.notEqual(Babylon.ShadowGenerator.QUALITY_LOW, undefined);
   assert.notEqual(Babylon.PBRMaterial.PBRMATERIAL_ALPHABLEND, undefined);
