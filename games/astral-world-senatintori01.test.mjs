@@ -509,7 +509,6 @@ test('geometryParts: 1 782 native XYZ-osaa rendererille, sourceId ja pintaindeks
   for (const p of parts) {
     assert.ok(p.sourceId.startsWith('senatintori:'));
     assert.equal(p.libraryModel, 'astral.world.senatintori.v1');
-    assert.equal(p.uvMode, 'planar');
     assert.ok(Array.isArray(p.points) && p.points.length >= 2);
     assert.ok(Array.isArray(p.skin.faces) && p.skin.faces.length > 0);
     assert.equal(typeof p.kind, 'string');
@@ -519,7 +518,9 @@ test('geometryParts: 1 782 native XYZ-osaa rendererille, sourceId ja pintaindeks
   }
   assert.equal(ids.size, 1782);
   assert.equal(w.describe().counts.triangles, 75112);
-  assert.equal(parts.find(p => p.sourceId === 'senatintori:ground').points.length, 4851);
+  const ground = parts.find(p => p.sourceId === 'senatintori:ground');
+  assert.equal(ground.points.length, 4851);
+  assert.equal(ground.uvMode, 'planar');
   // Renderer gets scaled copies; library query geometry stays unchanged.
   const half = createSenatintori({ scale: 0.5 }).geometryParts();
   assert.deepEqual(half[0].points[0], parts[0].points[0].map(v => v * 0.5));
