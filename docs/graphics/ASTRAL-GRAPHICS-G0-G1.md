@@ -54,7 +54,10 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 - Lähdehaaran ja Chase-prototyypin tiedostojen lukeminen: tehty.
 - Kehityshaara G0-lähtöcommitista: tehty.
 - EngineFactoryn 6 testitapausta GitHub Actionsissa: PASS, run `48952192900`, commit `741ff2b50038b5837a9fc9f920695ca02441281b`.
-- Babylon-paketin asennus ja keskitettyjen importtien CI-tarkistus: lisätty workflow'hun, uusimman commitin tulos odottaa.
+- Babylon-paketin asennus ja keskitetyt importit: PASS, CI run `48952341840`, commit `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`.
+- Syntaksitarkistus: PASS samassa CI-ajossa.
+- EngineFactory-testit: PASS 6/6 samassa CI-ajossa.
+- Lähdekoodien SHA-256 laskettu CI:ssä samassa ajossa; arvot alla.
 - Babylonin todellinen WebGPU-käynnistys selaimessa: ei vielä testattu.
 - Babylonin todellinen WebGL2-varareitti selaimessa: ei vielä testattu.
 - Puhelintesti: ei tehty.
@@ -71,3 +74,15 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 ## Turvarajat
 
 Tämä haara ei muuta `main`-haaraa. Ei PR-mergeä, Vercel-julkaisua, tuotantoaliaksen muutosta, vanhan renderöijän poistoa eikä Seikan kameratyötä.
+
+
+## G1-lähdetiedostojen SHA-256
+
+CI run `48952341840`, commit `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`:
+
+| Tiedosto | SHA-256 |
+|---|---|
+| `astral-graphics/BabylonRuntime.mjs` | `1195ad42b02677300c7e3c7486905b8d6bbff7dc4c743c5b062fe48941d81641` |
+| `astral-graphics/EngineFactory.mjs` | `21aedfdb7aa2b7838515679c0b036e0b7a9d5235e1135b789d6d5136802aeae8` |
+| `astral-graphics/EngineFactory.test.mjs` | `0ea1b3ea8c2c826bbb0e2372a6c26572f130eb79fe157b014dfb7c827649d24b` |
+| `astral-graphics/README.md` | `dab6ec9276f9e24556208587633391db5b8f95c532e45af437bc5bc91af48799` |
