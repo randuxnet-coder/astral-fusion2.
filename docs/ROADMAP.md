@@ -285,7 +285,7 @@ Tämä on käyttäjän vahvistama viimeistelylinja. Tavoite ei ole uusi kokeiluv
 - [x] PR #93:n ja PR #92:n vertailu tehty: PR #93:ssa on neljä PR-kohtaista commitia, ja se on yhden commitin jäljessä PR #92:n kehityslinjasta. Muutokset koskevat workflow'ta sekä NativeGeometryAdapterin UV-projektiota ja testejä.
 - [ ] Siirrä PR #93:n kolme tiedostomuutosta PR #92:n kehityslinjaan tiedostokohtaisen diff-tarkistuksen jälkeen.
 - [ ] Käynnistä ja läpäise uusi CI korjatulla SHA:lla; aiemman virheellisen SHA:n tulosta ei käytetä korjatun version hyväksyntänä.
-- [ ] Korjaa per-pinta materiaalivalinnan adapterirajapinta: nykyinen adapteri kutsuu materiaalitehdasta kerran osaa kohti, joten pintanormaaliin perustuva valinta ei vielä vaikuta yksittäisiin pintoihin.
+- [x] Vahvistettu materiaalivalinnan todellinen kutsupolku: `SenaatintoriBatchAdapter.mjs` kutsuu `materialFor(part, normal)` jokaiselle building/fill-block-kolmiolle. Aiempi tiekarttaväite "kerran osaa kohti" oli virheellinen ja on korjattu. Avoin kohta ei ole enää adapterin pintanormaalin välitys, vaan todellisen materiaalitehtaan ja kartan lähdeosien integraatiotesti.
 - [ ] Osoita julkisivujen korjaantuminen kuvista; PR #92:n aiempi visuaalinen tarkistus ei läpäissyt kaikkien seinäpintojen osalta.
 - [ ] Toteuta ja testaa tuomiokirkon sisäänkäynti sekä sisätila.
 - [ ] Fyysisen puhelimen pysty- ja vaakasuunta sekä pidempi suorituskykytesti.
@@ -305,3 +305,13 @@ Tämä on käyttäjän vahvistama viimeistelylinja. Tavoite ei ole uusi kokeiluv
 - [ ] Fyysisen Android-laitteen pysty-/vaakatesti, pitkäkestoinen FPS/kehysaika ja lämpö-/muistihavainnot puuttuvat edelleen.
 
 Seuraava tekninen rajaus: selvitä lähdegeometriasta ja renderöinnin materiaalidiagnostiikasta, miksi osa pystysuuntaisista rakennuspinnoista ei saa julkisivutekstuuria. Tarkista erityisesti per-face materiaalin valinnan todellinen kutsupolku, tekstuurin/materialin välimuistiavaimet ja pintojen UV-alueet. Älä merkitse julkisivukorjausta valmiiksi eikä aloita taikurin rig-uudistusta ennen visuaalista hyväksyntää.
+
+### Materiaalipolun lähdekooditarkistus — 12.12.2026 (jatkotarkistus)
+
+- `SenaatintoriBatchAdapter.mjs`: building/fill-block-osat käsitellään kolmioittain; jokaiselle kolmiolle lasketaan geometrinen pintanormaali ja kutsutaan `materialFor(part, normal)`. Tämä vahvistaa, että pintanormaali kulkee materiaalitehtaalle asti.
+- `SenaatintoriSurfaceMaterials.mjs`: `SENATINTORI_TEXTURES`-määrityksen `facade-main` kohdistuu kaikkiin `building`- ja `fill-block`-osiin. Pystypinta säilyttää julkisivumäärityksen; ei-pystypinnalle määrittely nollataan ja käytetään varjostettua seinäväriä.
+- Havaittu erillinen välimuistiriskikohta: julkisivutekstuurin avain sisältää osan lajin ja julkisivuasettelun parametrit, mutta ei `sourceId`-tunnistetta. Tekstuuri piirretään kuitenkin `sourceId`-pohjaisella satunnaissiemenellä. Siksi saman asettelun rakennukset voivat jakaa ensimmäisenä luodun osan tekstuurin. Tämä voi aiheuttaa rakennusten yksilöllisten ikkuna-/pintavaihteluiden katoamista, mutta se ei yksin selitä kokonaan ikkunattomia seiniä eikä sitä muuteta ennen muistikuorman ja visuaalisen vaikutuksen testaamista.
+- Nykyinen yksikkötesti tarkistaa materiaalivalinnan yleisellä fake-materiaalitehtaalla; se ei vielä todista, että oikea `createSenaatintoriSurfaceMaterials().materialFor(part, normal)` tuottaa odotetun tekstuuri-/materiaalin kaikille todellisille kartan rakennusosille.
+- Seuraava rajattu työ: lisää oikean materiaalitehtaan integraatiotesti (pysty-/vaakapinnat, tarkat lähde-ID:t, materiaalin ja tekstuurin cache-käyttäytyminen), sekä kartan osaluetteloon perustuva diagnostiikka, joka laskee rakennusosittain pystypinnat, valitun materiaalin ja UV-alueen. Älä vielä lisää yhtä tekstuuria joka rakennusosalle, koska se voisi kasvattaa mobiilin GPU-muistikuormaa.
+
+Visuaalinen julkisivuhyväksyntä pysyy avoimena, kunnes uusi artefakti on tarkastettu kuvista.
