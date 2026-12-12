@@ -39,14 +39,22 @@ GitHubin tiedostorajapinnasta saatiin lähdetiedostojen Git blob SHA-1 -tunniste
 
 ## G1 — ensimmäinen rajattu tekninen askel
 
-Tässä haarassa aloitetaan Babylonin moottorinvalinnan eristäminen Astralin omaksi rajapinnaksi. WebGPU-alustus on asynkroninen; jos tuki puuttuu tai alustus epäonnistuu, luodaan uusi WebGL2-moottori. Jo luotua engineä ei vaihdeta kesken scenen.
+Tässä haarassa on nyt:
+- `astral-graphics/EngineFactory.mjs`: WebGPU-ensin-alustus, WebGL2-varareitti, WebGL-version tarkistus (WebGL1:tä ei hyväksytä), virheen syyn raportointi sekä epäonnistuneen WebGPU-enginen vapautus.
+- `astral-graphics/BabylonRuntime.mjs`: keskitetyt Babylon-luokkien importit.
+- `astral-graphics/EngineFactory.test.mjs`: moottorinvalinnan ja virhetilanteiden testit.
+- `package.json`: täsmällinen `@babylonjs/core`-versiokiinnitys `9.38.1`.
 
-Babylonin varsinaisen paketin paikallinen/offline-paketointi, lukittu riippuvuus ja selaimessa ajettava tekninen pystyleikkaus ovat vielä avoinna. Niitä ei korvata CDN-importilla, koska Astralin offline-vaatimus kieltää verkkoriippuvuuden.
+Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena ensin WebGL2:ta, mutta voi pudota WebGL1:een; siksi Astralin adapteri tarkistaa toteutuneen `webGLVersion`-arvon eikä raportoi WebGL1:tä virheellisesti WebGL2:na. Babylonin dokumentaatio vahvistaa tämän moottorin käyttäytymisen.
+
+**Offline-paketointi ja renderöity pystyleikkaus ovat vielä kesken.** Babylonin importit on nyt rajattu yhteen tiedostoon, mutta niitä ei ole vielä liitetty Chase-sivuun tai buildiin. CDN-importtia ei käytetä. WebGPU:n shader/WASM-resurssien paikalliset polut on ratkaistava ennen offline-hyväksyntää.
 
 ## Testien tila
 
 - Lähdehaaran ja Chase-prototyypin tiedostojen lukeminen: tehty.
 - Kehityshaara G0-lähtöcommitista: tehty.
+- EngineFactoryn 6 testitapausta GitHub Actionsissa: PASS, run `48952192900`, commit `741ff2b50038b5837a9fc9f920695ca02441281b`.
+- Babylon-paketin asennus ja keskitettyjen importtien CI-tarkistus: lisätty workflow'hun, uusimman commitin tulos odottaa.
 - Babylonin todellinen WebGPU-käynnistys selaimessa: ei vielä testattu.
 - Babylonin todellinen WebGL2-varareitti selaimessa: ei vielä testattu.
 - Puhelintesti: ei tehty.
