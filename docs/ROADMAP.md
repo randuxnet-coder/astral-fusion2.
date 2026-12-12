@@ -408,8 +408,8 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - Seuraava vaihe on mitata todellinen draw call -määrä, frame time/FPS ja muistinkäyttö selaimessa ennen meshien yhdistelyä tai instansointia.
 
 ### Avoimet hyväksyntäportit
-- [ ] PR #83:n täsmällisen nykyisen HEAD-commitin koko CI ja yhdistetty grafiikka-/karttatestipaketti.
-- [ ] PR #86:n CI ja geometria-diagnostiikan testit.
+- [x] PR #83:n täsmällisen nykyisen HEAD-commitin koko CI: run `48976096324` SUCCESS.
+- [x] PR #86:n CI ja geometria-diagnostiikan testit: run `48975990005` SUCCESS.
 - [ ] WebGPU- ja WebGL2-selaintarkistus.
 - [ ] Fyysisen Android-laitteen 5–10 minuutin ajo, suunta-asennot sekä tausta–etuala-paluu.
 - [ ] Todelliset draw call-, kehysaika- ja muistimittaukset.
@@ -430,7 +430,7 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 
 ### PR #83 — Senaatintorin yhdistetty CI
 - GitHubin PR-metatiedon tämänhetkinen HEAD on `5a16223cbee4af882ad71aade6032bdff46c2328`. PR-kuvauksen aiempi head-merkintä `4bcd91d4` on vanhentunut.
-- Täsmälleen nykyiselle HEADille käynnistyi GitHub Actions run `48976096324`; tarkistus on tätä kirjausta tehtäessä **IN_PROGRESS**. Sitä ei merkitä PASSiksi ennen valmistumista.
+- Täsmälleen nykyiselle HEADille käynnistyi GitHub Actions run `48976096324`: **SUCCESS**, job `150637801175`; kaikki vaiheet PASS (grafiikkatestit/offline-bundle, alkuperäinen offline-build/testit, kohdepolkujen/HTML-koon tarkistus ja SHA-256).
 - Karttalähteet ja Kittilän haara ovat tämän työn ulkopuolella. Tämä on testaus, ei karttamuutos.
 
 ### Seuraava tekninen vaihe
