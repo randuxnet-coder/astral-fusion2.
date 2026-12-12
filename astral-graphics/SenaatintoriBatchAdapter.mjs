@@ -21,11 +21,7 @@ export function createSenaatintoriBatches({
   if (typeof materialFor !== "function") fail("materialFor callback is required.");
 
   const groups = new Map();
-  for (const part of parts) {
-    const data = buildAstralPartGeometry(part);
-    if (!data.solid || !data.triangleCount) continue;
-    const material = materialFor(part);
-    if (!material) fail(`missing material for ${data.sourceId}`);
+  function groupFor(material) {
     let group = groups.get(material);
     if (!group) {
       group = {
@@ -34,18 +30,67 @@ export function createSenaatintoriBatches({
         normals: [],
         uvs: [],
         indices: [],
-        sourceIds: [],
+        sourceIds: new Set(),
         triangleCount: 0,
       };
       groups.set(material, group);
     }
+    return group;
+  }
+  function appendWhole(group, data) {
     const baseVertex = group.positions.length / 3;
     group.positions.push(...data.positions);
     group.normals.push(...data.normals);
     group.uvs.push(...data.uvs);
     for (const index of data.indices) group.indices.push(baseVertex + index);
-    group.sourceIds.push(data.sourceId);
     group.triangleCount += data.triangleCount;
+  }
+  function appendTriangle(group, data, a, b, c) {
+    for (const sourceIndex of [a, b, c]) {
+      const offset3 = sourceIndex * 3;
+      const offset2 = sourceIndex * 2;
+      group.positions.push(data.positions[offset3], data.positions[offset3 + 1], data.positions[offset3 + 2]);
+      group.normals.push(data.normals[offset3], data.normals[offset3 + 1], data.normals[offset3 + 2]);
+      group.uvs.push(data.uvs[offset2], data.uvs[offset2 + 1]);
+      group.indices.push(group.indices.length);
+    }
+    group.triangleCount += 1;
+  }
+  function triangleNormal(data, a, b, c) {
+    const pa = [data.positions[a * 3], data.positions[a * 3 + 1], data.positions[a * 3 + 2]];
+    const pb = [data.positions[b * 3], data.positions[b * 3 + 1], data.positions[b * 3 + 2]];
+    const pc = [data.positions[c * 3], data.positions[c * 3 + 1], data.positions[c * 3 + 2]];
+    const ab = pb.map((value, axis) => value - pa[axis]);
+    const ac = pc.map((value, axis) => value - pa[axis]);
+    const n = [
+      ab[1] * ac[2] - ab[2] * ac[1],
+      ab[2] * ac[0] - ab[0] * ac[2],
+      ab[0] * ac[1] - ab[1] * ac[0],
+    ];
+    const length = Math.hypot(...n) || 1;
+    return n.map(value => value / length);
+  }
+
+  for (const part of parts) {
+    const data = buildAstralPartGeometry(part);
+    if (!data.solid || !data.triangleCount) continue;
+    if (part.kind === "building" || part.kind === "fill-block") {
+      for (let offset = 0; offset < data.indices.length; offset += 3) {
+        const a = data.indices[offset], b = data.indices[offset + 1], c = data.indices[offset + 2];
+        const normal = triangleNormal(data, a, b, c);
+        const material = materialFor(part, normal);
+        if (!material) fail(`missing material for ${data.sourceId}`);
+        const group = groupFor(material);
+        appendTriangle(group, data, a, b, c);
+        group.sourceIds.add(data.sourceId);
+      }
+    } else {
+      const material = materialFor(part);
+      if (!material) fail(`missing material for ${data.sourceId}`);
+      const group = groupFor(material);
+      appendWhole(group, data);
+      group.sourceIds.add(data.sourceId);
+    }
   }
 
   const meshes = [];
@@ -69,8 +114,8 @@ export function createSenaatintoriBatches({
         astral: {
           type: "senatintori-static-batch",
           chunkId,
-          partCount: group.sourceIds.length,
-          sourceIds: group.sourceIds.slice(),
+          partCount: group.sourceIds.size,
+          sourceIds: [...group.sourceIds],
           triangleCount: group.triangleCount,
         },
       };
@@ -85,7 +130,7 @@ export function createSenaatintoriBatches({
 
   const diagnostics = Object.freeze({
     chunkId,
-    partCount: groups.size ? [...groups.values()].reduce((sum, group) => sum + group.sourceIds.length, 0) : 0,
+    partCount: groups.size ? [...groups.values()].reduce((sum, group) => sum + group.sourceIds.size, 0) : 0,
     batchCount: meshes.length,
     triangleCount: [...groups.values()].reduce((sum, group) => sum + group.triangleCount, 0),
     vertexCount: [...groups.values()].reduce((sum, group) => sum + group.positions.length / 3, 0),
