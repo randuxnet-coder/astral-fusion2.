@@ -18,15 +18,20 @@ try {
   const selected = await createAstralEngine({ canvas, babylon: Babylon });
   engine = selected.engine;
   runtime = createChaseGraphicsScene(Babylon, engine, canvas);
-  status.textContent = `Grafiikkareitti: ${selected.backend.toUpperCase()} · Babylon.js ${Babylon.Engine.Version || "9.39.0"}${selected.fallbackReason ? ` · WebGPU-varasyy: ${selected.fallbackReason}` : ""}`;
+  const backendDetails = `Grafiikkareitti: ${selected.backend.toUpperCase()}${selected.fallbackReason ? ` · WebGPU-varasyy: ${selected.fallbackReason}` : ""}`;
+  status.textContent = `${backendDetails} · Babylon.js ${Babylon.Engine.Version || "9.39.0"}`;
+  let frameCount = 0;
 
   const start = () => {
     if (rendering || document.hidden) return;
     rendering = true;
     engine.runRenderLoop(() => {
       runtime.scene.render();
-      const fps = Math.round(engine.getFps());
-      status.textContent = `Grafiikkareitti: ${selected.backend.toUpperCase()} · ${fps} FPS · kosketuskamera käytössä`;
+      frameCount += 1;
+      if (frameCount % 30 === 0) {
+        const fps = Math.round(engine.getFps());
+        status.textContent = `${backendDetails} · ${fps} FPS · kosketuskamera käytössä`;
+      }
     });
   };
   const stop = () => {
