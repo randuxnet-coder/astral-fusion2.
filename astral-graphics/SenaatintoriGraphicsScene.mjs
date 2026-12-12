@@ -50,9 +50,9 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
     new Babylon.Vector3(0,1,0),
     scene,
   );
-  ambient.intensity=1.50;
+  ambient.intensity=1.05;
   ambient.diffuseColor=new Babylon.Color3(0.84,0.87,0.89);
-  ambient.groundColor=new Babylon.Color3(0.36,0.35,0.32);
+  ambient.groundColor=new Babylon.Color3(0.25,0.25,0.23);
 
   const key=new Babylon.DirectionalLight(
     "senatintori-sunlight",
@@ -60,7 +60,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
     scene,
   );
   key.position=new Babylon.Vector3(-60,70,-40);
-  key.intensity=1.35;
+  key.intensity=1.05;
   key.shadowEnabled=true;
 
   return {
