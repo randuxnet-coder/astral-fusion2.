@@ -438,8 +438,9 @@ export function createSenaatintoriSkyDome(Babylon, scene, materialFactory) {
   const texture = materialFactory.createSkyTexture();
   const mesh = Babylon.MeshBuilder.CreateSphere("senatintori-sky-dome", { diameter: 840, segments: 24 }, scene);
   const material = new Babylon.StandardMaterial("senatintori-sky-material", scene);
-  material.diffuseTexture = texture;
   material.emissiveTexture = texture;
+  material.emissiveColor = new Babylon.Color3(1, 1, 1);
+  material.diffuseColor = new Babylon.Color3(0, 0, 0);
   material.disableLighting = true;
   material.backFaceCulling = false;
   material.specularColor = new Babylon.Color3(0, 0, 0);
