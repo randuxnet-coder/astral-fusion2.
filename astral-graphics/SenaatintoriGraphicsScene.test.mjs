@@ -26,7 +26,7 @@ class FakeLight {
   constructor(name,vector,scene){this.name=name;this.vector=vector;this.scene=scene;}
 }
 class FakeCanvas {
-  constructor(){this.listeners=new Map();}
+  constructor(){this.listeners=new Map();this.style={touchAction:"pan-y"};}
   addEventListener(name,fn){this.listeners.set(name,fn);}
   removeEventListener(name){this.listeners.delete(name);}
   setPointerCapture(){}
@@ -84,6 +84,7 @@ test("the view target is always projected forward from the current camera positi
 test("pointer look, two-pointer translation and wheel travel are not clamped",()=>{
   const {canvas,runtime}=create();
   const camera=runtime.camera;
+  assert.equal(canvas.style.touchAction,"none","mobile pointer gestures must not be intercepted by page scrolling");
   canvas.fire("pointerdown",{pointerId:1,pointerType:"mouse",button:0,clientX:10,clientY:10});
   canvas.fire("pointermove",{pointerId:1,pointerType:"mouse",button:0,clientX:30,clientY:20});
   assert.notEqual(camera.rotation.y,0);
@@ -99,6 +100,7 @@ test("pointer look, two-pointer translation and wheel travel are not clamped",()
   assert.notEqual(camera.position.x,x,"pinch/centroid gesture translates the camera without a radius limit");
   runtime.dispose();
   assert.equal(canvas.listeners.size,0,"all custom pointer listeners are detached");
+  assert.equal(canvas.style.touchAction,"pan-y","the canvas touch-action style is restored on dispose");
 });
 
 test("the scene uses daylight and linear distance fog",()=>{
