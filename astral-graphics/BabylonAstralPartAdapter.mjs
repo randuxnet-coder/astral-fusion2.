@@ -150,7 +150,7 @@ export function createBabylonAstralParts({ Babylon, scene, parts, materialFor } 
       let edgeCount = 0;
       for (const item of data) {
         if (item.solid) solidMeshCount += 1;
-        if (item.lineCount) lineMeshCount += 1;
+        if (!item.solid && item.lineCount) lineMeshCount += 1;
         vertexCount += item.vertexCount;
         triangleCount += item.triangleCount;
         edgeCount += item.lineCount;
