@@ -18,6 +18,13 @@ const FACADE_LAYOUTS = Object.freeze({
   "city:far-north:east": { color: "#d9c8a8", cols: 9, rows: 3, lit: 0.40 },
 });
 
+export const SENATINTORI_EXTRA_SURFACES = Object.freeze({
+  street: Object.freeze({ id: "renderer-asphalt", pattern: "asphalt", colors: { base: "#3d4246" } }),
+  park: Object.freeze({ id: "renderer-grass", pattern: "grass", colors: { base: "#536c4d" } }),
+  terrain: Object.freeze({ id: "renderer-grass", pattern: "grass", colors: { base: "#536c4d" } }),
+  "tram-bed": Object.freeze({ id: "renderer-tram-concrete", pattern: "concrete", colors: { base: "#777b7b" } }),
+});
+
 const LIGHT_BY_KIND = Object.freeze({
   "light-sphere": { color: "#ffb84d", intensity: 1.8 },
   "tree-glow": { color: "#ffb84d", intensity: 1.6 },
@@ -180,6 +187,57 @@ function drawCobble(ctx, size, colors, seed) {
   }
 }
 
+function drawAsphalt(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#3d4246";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 2600; i++) {
+    const light = random() > 0.54;
+    ctx.fillStyle = light
+      ? `rgba(190,198,202,${(0.035 + random() * 0.11).toFixed(3)})`
+      : `rgba(10,14,17,${(0.04 + random() * 0.10).toFixed(3)})`;
+    const w = 1 + random() * 2.8;
+    ctx.fillRect(random() * size, random() * size, w, 1 + random() * 1.8);
+  }
+  ctx.strokeStyle = "rgba(18,22,25,0.12)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 9; i++) {
+    const x = random() * size, y = random() * size;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x + random() * 14, y + random() * 8); ctx.stroke();
+  }
+}
+
+function drawGrass(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#536c4d";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 2100; i++) {
+    const shade = random();
+    ctx.fillStyle = shade > 0.55
+      ? `rgba(157,176,112,${(0.08 + random() * 0.18).toFixed(3)})`
+      : `rgba(27,52,31,${(0.06 + random() * 0.16).toFixed(3)})`;
+    const x = random() * size, y = random() * size;
+    ctx.fillRect(x, y, 1 + random() * 2, 2 + random() * 4);
+  }
+}
+
+function drawConcrete(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#777b7b";
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = "rgba(35,40,42,0.16)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(4, 4, size - 8, size - 8);
+  for (let i = 0; i < 1300; i++) {
+    ctx.fillStyle = random() > 0.5
+      ? `rgba(225,226,218,${(0.03 + random() * 0.09).toFixed(3)})`
+      : `rgba(35,38,38,${(0.03 + random() * 0.08).toFixed(3)})`;
+    const x = random() * size, y = random() * size;
+    ctx.fillRect(x, y, 1 + random() * 3, 1 + random() * 2);
+  }
+}
+
 function drawPlazaGrid(ctx, size, colors, seed) {
   const base = colors.cell || [143, 113, 96];
   const random = randomFor(seed);
@@ -270,6 +328,7 @@ function dimensionsFor(pattern, scale) {
     facade: [512, 256], cobble: [256, 256], "grid-paving": [512, 512],
     flag: [480, 300], "street-sign": [640, 128], "tram-sign": [640, 96],
     "bar-sign": [256, 340], stripes: [256, 64], glow: [64, 64], "sky-gradient": [64, 512],
+    asphalt: [256, 256], grass: [256, 256], concrete: [256, 256],
   }[pattern] || [256, 256];
   return { width: Math.max(32, Math.round(base[0] * scale)), height: Math.max(32, Math.round(base[1] * scale)) };
 }
@@ -323,6 +382,17 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   }
 
   function textureFor(part, definition) {
+    if (definition.pattern === "asphalt" || definition.pattern === "grass" || definition.pattern === "concrete") {
+      const pattern = definition.pattern;
+      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" ? 5 : 4;
+      const key = definition.id;
+      const draw = pattern === "asphalt" ? drawAsphalt : pattern === "grass" ? drawGrass : drawConcrete;
+      const texture = makeTexture(key, pattern, (ctx, w, h) => draw(ctx, w, definition.colors, hashSeed(key)), {
+        repeatU: repeat,
+        repeatV: repeat,
+      });
+      return { key, texture, repeatU: repeat, repeatV: repeat };
+    }
     const id = part.sourceId.replace(PREFIX, "");
     const pattern = texturePatternFor(definition);
     if (pattern === "facade") {
@@ -382,7 +452,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
 
   function materialFor(part, faceNormal = null) {
     if (disposed) throw new Error("Senaatintori material factory is disposed.");
-    let definition = selectTextureDefinition(part, definitions);
+    let definition = selectTextureDefinition(part, definitions) || SENATINTORI_EXTRA_SURFACES[part.kind] || null;
     let baseColor = part.color;
     if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !facesTheSquare(part, faceNormal)) {
       definition = null;
@@ -403,7 +473,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     if (usePbr) {
       material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
       material.metallic = /metal|tram-track|catenary/.test(part.kind) ? 0.32 : 0.02;
-      material.roughness = part.kind === "window" ? 0.28 : /roof|stone|ground|street/.test(part.kind) ? 0.9 : 0.76;
+      material.roughness = part.kind === "window" ? 0.28 : /roof|stone|ground|street|park|terrain|tram-bed/.test(part.kind) ? 0.92 : 0.76;
       material.directIntensity = 1;
     } else {
       material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
