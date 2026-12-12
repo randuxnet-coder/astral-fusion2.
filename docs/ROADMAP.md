@@ -207,7 +207,7 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 - `astral-graphics/EngineFactory.mjs` yrittää WebGPUa ensin ja luo WebGL2-varareitille uuden engine-instanssin. WebGL1 hylätään.
 - `astral-graphics/ChaseGraphicsScene.mjs` sisältää ensimmäisen valaistus-, materiaali- ja tekstuurikokeen.
 - `experiments/astral-graphics-chase01/index.html` on erillinen koesivu. Sen bundle rakennetaan paikallisesti esbuildillä; demo ei hae runtime-kirjastoja CDN:stä.
-- Koesivu sisältää proseduraalisesti luodun tekstuurin, valaistun mesh-testikappaleen, kiertokameran, kosketuszoomauksen ja backend-diagnostiikan.
+- Koesivu sisältää proseduraalisesti luodun tekstuurin, valaistun mesh-testikappaleen, kiertokameran, kosketuszoomauksen ja backend-diagnostiikan. WebGL2-varareitin voi pakottaa erilliseen testiin parametrilla `?backend=webgl2`.
 - Tämä on tekninen pystyleikkaus, ei vielä valmis Chase-peliin integroitu grafiikkamoottori eikä selaimessa hyväksytty tulos.
 
 ### G1:n jäljellä olevat hyväksymisportit
