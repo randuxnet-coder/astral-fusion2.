@@ -244,7 +244,7 @@ test("PBR facade materials bind the generated texture through albedoTexture", ()
   assert.ok(facade instanceof FakePBRMaterial);
   assert.ok(facade.albedoTexture instanceof FakeDynamicTexture);
   assert.equal(facade.albedoTexture.updated, true);
-  assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-#e6c98f-9-3-0.45");
+  assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-city:south:middle-#e6c98f-9-3-0.45");
   assert.equal(facade.diffuseTexture, undefined);
   assert.equal(roof.albedoTexture, undefined);
   factory.dispose();
@@ -312,5 +312,48 @@ test("all source-map building and fill-block vertical triangles resolve to facad
   assert.ok(verticalFaces > 0);
   assert.equal(untexturedVerticalFaces, 0,
     `expected all vertical source faces textured; saw ${untexturedVerticalFaces}/${verticalFaces} without textures`);
+  factory.dispose();
+});
+
+
+test("facade textures are cached per source building so seeded window layouts cannot leak", () => {
+  const context = {
+    clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; }
+    getContext() { return context; }
+    update() {}
+    getSize() { return this.size; }
+    dispose() {}
+  }
+  class FakeColor3 {
+    constructor(r, g, b) { Object.assign(this, { r, g, b }); }
+    scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
+  }
+  class FakeStandardMaterial {
+    constructor(name) { this.name = name; }
+    dispose() {}
+  }
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
+    Color3: FakeColor3,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = { textures: () => definitions, lights: () => ({ emissive: [] }) };
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const first = factory.materialFor({
+    sourceId: "senatintori:city:south:middle:body", kind: "building", color: "#d8b45c",
+  }, [0, 0, 1]);
+  const second = factory.materialFor({
+    sourceId: "senatintori:city:north:west:body", kind: "building", color: "#d8b45c",
+  }, [0, 0, 1]);
+  assert.ok(first.diffuseTexture instanceof FakeDynamicTexture);
+  assert.ok(second.diffuseTexture instanceof FakeDynamicTexture);
+  assert.notEqual(first.diffuseTexture, second.diffuseTexture);
+  assert.match(first.diffuseTexture.name, /city:south:middle/);
+  assert.match(second.diffuseTexture.name, /city:north:west/);
   factory.dispose();
 });
