@@ -41,7 +41,6 @@ jobs:
       - name: Mobile-emulated Chromium smoke test
         run: npm run qa:senatintori-browser
       - name: Create source checkpoint and SHA256
-        if: github.event_name == 'push'
         run: |
           git rev-parse HEAD > artifacts/commit.txt
           git archive --format=tar.gz --prefix=seikka-senatintori-preview-g0/ HEAD > artifacts/seikka-senatintori-preview-g0.tar.gz
