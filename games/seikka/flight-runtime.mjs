@@ -449,31 +449,47 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  const origin=bridge.actorCenter(actor.id);
  if(!finitePoint(origin))return {ok:false,reason:"dragon-origin-unavailable"};
  const framePoints=framePointsInput||questRuntime?.framePoints?.()||[spawnPosition];
- // SEIKKA-START-CAMERA02: portrait phones get the dragon-anchored
- // start framing; landscape keeps the whole-field points. Aspect
- // comes from the canvas the board projects into, falling back to
- // the window; unknown aspect keeps the original framing.
- let startAspect=NaN;
- try{
-  const rect=documentRef.getElementById?.("astral-3d-canvas")?.getBoundingClientRect?.();
-  if(rect?.width>0&&rect?.height>0)startAspect=rect.width/rect.height;
-  else if(windowRef.innerWidth>0&&windowRef.innerHeight>0)startAspect=windowRef.innerWidth/windowRef.innerHeight;
- }catch{/* original framing stays */}
+ // SEIKKA-START-CAMERA04 (portrait round 3): the start framing must be
+ // deterministic regardless of saved settings/state. The board keeps a
+ // saved free-camera pose (d14SavedFreeCamera, created when leaving
+ // free mode) and d14CameraSetMode('free') RESTORES it, overriding
+ // whatever pose is current; d10ReleaseCamera does the same for the
+ // rider camera. Install used to frameUfo first and setMode('free')
+ // after, so on a browser whose boot path had created a saved pose
+ // (saved workspace/scene on the device; a fresh profile never does)
+ // the saved close-up pose replaced the start framing and the dragon
+ // was off-screen in portrait, also after reload. The mode switch now
+ // happens BEFORE frameUfo, so any saved-pose restore is consumed
+ // first and the deterministic start framing is the last word. Aspect
+ // comes from the window (the device truth; the canvas rect can still
+ // be inset by menu-skin layout at install time), falling back to the
+ // canvas rect.
+ const currentAspect=()=>{
+  try{
+   if(windowRef.innerWidth>0&&windowRef.innerHeight>0)return windowRef.innerWidth/windowRef.innerHeight;
+   const rect=documentRef.getElementById?.("astral-3d-canvas")?.getBoundingClientRect?.();
+   if(rect?.width>0&&rect?.height>0)return rect.width/rect.height;
+  }catch{/* unknown aspect keeps the original framing */}
+  return NaN;
+ };
  // SEIKKA-START-CAMERA03: anchor portrait on where the dragon is
  // actually rendered (placement clamp), not the logical home.
  const dragonCenter=seikkaRenderedDragonCenter(origin,spawnPosition);
+ const startAspect=currentAspect();
  const startFramePoints=seikkaStartFramePoints(framePoints,startAspect,dragonCenter);
+ const applyStartFraming=()=>{
+  // SEIKKA-START-CAMERA01/04: free upper-diagonal overview; the mode
+  // switch (and its saved-pose restore) runs first, frameUfo last.
+  try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}
+  return camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter));
+ };
  const restoreHeadAlpha=installSeikkaHeadAlpha(windowRef,actor.id);
  rollback.restoreHeadAlpha=restoreHeadAlpha;
  if(restoreHeadAlpha)rollback.mutated=true;
  rollback.cameraTouched=true;rollback.mutated=true;
- camera.enable(true);
- if(!camera.frameUfo(startFramePoints))return {ok:false,reason:"free-camera-frame-failed"};
  rollback.viewModeTouched=true;
- // SEIKKA-START-CAMERA01: start in the raised free overview framed
- // above, not in follow behind the head. The player can switch to
- // Seuraa/Silmistä in the camera box at any time.
- try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}
+ camera.enable(true);
+ if(!applyStartFraming())return {ok:false,reason:"free-camera-frame-failed"};
  const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints:startFramePoints});
  // Waypoint navigation (2D map long-press): the navigator steers the
  // dragon to a map destination on its own. Any manual input cancels it.
@@ -583,6 +599,22 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
      b.setAttribute?.("aria-label",tr("Kamera: ","Camera: ")+label);
      b.title=tr("Kameran liike","Camera movement");
      if(b.dataset)b.dataset.seikkaCameraMove="1";
+    }
+    // SEIKKA-START-CAMERA04: the bar's Palauta button is the board's
+    // spectator-4 reset, which does nothing for the Seikka start view
+    // (no circus scene). In Seikka, Palauta restores the deterministic
+    // start framing. The button node is cloned so the board listener
+    // is dropped, not fought with capture ordering.
+    if(/Palauta|Reset/.test(label)&&typeof b.cloneNode==="function"&&typeof b.replaceWith==="function"){
+     const restoreButton=b.cloneNode(true);
+     restoreButton.setAttribute?.("aria-label",tr("Palauta aloituskuvakulma","Restore start camera"));
+     restoreButton.title=tr("Palauta aloituskuvakulma","Restore start camera");
+     if(restoreButton.dataset)restoreButton.dataset.seikkaRestoreStart="1";
+     restoreButton.addEventListener("click",event=>{
+      event?.preventDefault?.();event?.stopPropagation?.();
+      applyStartFraming();
+     });
+     b.replaceWith(restoreButton);
     }
    }
   }
@@ -737,8 +769,23 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   },
   waypoint:()=>waypointNav.status(),
   clearWaypoint(){waypointNav.clear();return true;},
+  // SEIKKA-START-CAMERA04: Palauta / deterministic start framing,
+  // recomputed at the current aspect (rotation-safe).
+  restoreStartCamera:()=>applyStartFraming(),
   reset:()=>{elapsed=0;lastStamp=null;waypointNav.clear();const s=pilot.reset();lastState=s;return s;}});
  windowRef.AstralSeikkaFlightRuntime=runtime;
+ // SEIKKA-START-CAMERA04: one re-frame shortly after install, in case
+ // layout/fullscreen settled after install and the aspect read at
+ // install time was stale. Only while still in free mode.
+ try{
+  const reframeTimer=setTimeout(()=>{
+   if(!running)return;
+   let mode=null;
+   try{mode=windowRef.AstralViewModesD14A?.mode?.();}catch{mode=null;}
+   if(mode===SEIKKA_START_CAMERA_MODE)applyStartFraming();
+  },50);
+  reframeTimer?.unref?.();
+ }catch{/* install framing already applied */}
  return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field",
-  cameraStart:seikkaStartCameraPose(framePoints,startAspect)};
+  cameraStart:seikkaStartCameraPose(framePoints,startAspect,dragonCenter)};
 }
