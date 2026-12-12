@@ -195,7 +195,7 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - Taikuri on pelin päähenkilö. Vanha tikku-ukkomainen ulkoasu korvataan kokonaan uskottavalla ihmishahmolla, mutta vanha luuranko, nivel- ja animaatiologiikka hyödynnetään mahdollisimman laajasti.
 
 ### Toteutushaara
-- Haara: `feature/seikka-world-realistic-mobile01`, luotu nykyisestä `main|-haarasta.
+- Haara: `feature/seikka-world-realistic-mobile01`, luotu `main`-haaran lähtötilasta.
 - Kittilän karttakirjasto (#88) sekä Chase-grafiikkapohja (#83/#80) on tuotu erilliseen kehityshaaraan samoilla blob-sisällöillä; PR:iä ei yhdistetä eikä niiden lähdetiedostoja muuteta.
 - Karttakirjasto pysyy lähdegeometrian omistajana. Uusi renderöijä lukee sen osia, pintoja, tekstuureja ja valoja.
 
