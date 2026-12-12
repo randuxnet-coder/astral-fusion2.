@@ -372,6 +372,11 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       const texture = makeTexture(key, "glow", (ctx, w) => drawGlow(ctx, w, definition.colors), { alpha: true });
       return { key, texture };
     }
+    if (pattern === "sky-gradient") {
+      const key = definition.id;
+      const texture = makeTexture(key, pattern, (ctx, w, h) => drawSky(ctx, w, h, definition.colors));
+      return { key, texture };
+    }
     return null;
   }
 
