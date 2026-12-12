@@ -111,3 +111,14 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - Liitutaulun lähdetiedostoja, manifestia tai `verify.cjs`:ää ei muutettu grafiikkahaarassa. Seuraavaksi päivitetään PR-haara hallitusti mainin korjauksen päälle ja ajetaan koko CI uudelleen.
 - Oikean selaimen WebGPU/WebGL2, shader/WASM offline, pitkä käyttö, FPS/muisti ja fyysinen Android-laite ovat yhä avoimia. G1 ei ole hyväksytty; lohikäärmettä ei vielä päivitetä.
 - Ei mergeä, previewta, tuotantojulkaisua tai tuotantoaliasmuutosta.
+
+
+## 12.12.2026 — PR #80 CI #512: koko merge-ref läpäisi
+
+- GitHub Actions run `48955509995`, job `150572439892`: **SUCCESS**.
+- CI checkout testasi PR #80 merge-refin `c428be7cd720f3d4a381568955417bf43ef9af63`, yhdistäen PR-headin `27d97fa31073619190593fe22f6d2fe566514ba4` main-pohjaan `72571c70f6cbdebf5a3db1d4fff060d7331fc39c`. PR-headia ei muutettu.
+- EngineFactory 7/7 PASS; Chase local bundle PASS, external runtime imports 0; BUILD01 53/53; Seikka tests 191/191 PASS; target verification and SHA-256 complete.
+- Offline HTML 6,003,128 bytes, above 2 MB goal (warning only).
+- SHA-256 values for the tested merge-ref are recorded in `docs/ROADMAP.md` §18.
+- Browser WebGPU/WebGL2, actual offline shader/WASM loading, long-run/FPS/memory and physical Android testing remain open. No G1 acceptance yet; dragon update waits.
+- PR #80 remains draft; no merge, preview or production changes.
