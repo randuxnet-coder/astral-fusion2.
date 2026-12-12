@@ -555,3 +555,19 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Nykyinen ArcRotate-rakenne on silti kohteen ympäri kiertävä kamera, ei vapaa kuusiakselinen liikkuminen. Pelkkä säderajojen poisto ei täytä käyttäjän määrittelyä. Seuraavan toteutuksen pitää vaihtaa ohjaus aidoksi vapaaksi kameraksi ja määrittää katselun kohdepiste kameran eteen suuntavektorilla.
 
 **Toteutusta ei vielä muutettu:** tämä tarkistus täsmentää lähtötilan ja estää virheellisen osakorjauksen, jossa poistettaisiin vain zoomausrajat mutta jätettäisiin kamera edelleen kohdekiertoon.
+
+
+## Senaatintorin vapaan kameran ensimmäinen toteutus — 12.12.2026
+
+**Toteutettu lähdekoodiin:**
+- ArcRotateCamera korvattiin UniversalCamera-vapaakameralla.
+- Kameran törmäykset ja painovoima ovat pois päältä; scene.collisionsEnabled säilyy erillisiä hahmojen törmäyksiä varten.
+- Poistettiin karttaan sidotut säde-/beta-rajat ja kiertokameraan perustuva ohjaus.
+- Osoitinohjaus: yhdellä sormella/hiirellä katselusuunnan kääntö, kahdella kosketuksella samanaikainen sivu-/pystyliike ja rajoittamaton suhteellinen lähennys/loitonnus; hiiren oikea painike siirtää kameraa.
+- Hiiren rulla liikuttaa kameraa katselusuunnassa; Q/E liikuttavat pystysuunnassa näppäimistöllä.
+- Reset palauttaa oletuspaikan ja suuntauksen. Diagnostiikan näkymän kohdepiste lasketaan kameran sijainnista eteenpäin katselusuunnan vektorilla (100 maailmanyksikköä), ei kiinteästä karttapisteestä.
+- Kartta-adapteri pitää kaikki kartan osat ja lohkot FULL-tilassa; kameran liike ei piilota eikä pura geometriaa.
+
+**Testit lisätty:** vapaan kameratyypin ja törmäysten poiskytkennän tarkistus, rajojen puuttuminen, oletusasennon palautus, katselusuunnan kohdepiste, osoitin-/kahden kosketuksen/rullaliikkeen testit sekä ohjainten siivous.
+
+**Varmennuksen tila:** lähdekoodi ja testit päivitetty; GitHub Actions -ajot odottavat tulosta. Babylon-renderöinnin visuaalinen ja kosketusohjauksen laitetesti ovat vielä tekemättä. Selainemulointi ei ole fyysisen Android-laitteen testi. Ei tuotantojulkaisua eikä PR:n yhdistämistä.
