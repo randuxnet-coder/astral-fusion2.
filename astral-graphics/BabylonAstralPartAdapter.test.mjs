@@ -50,19 +50,19 @@ test("mounts a solid Astral part as an updatable Babylon mesh", () => {
   const { api, state } = mockBabylon();
   const handle = createBabylonAstralPart({ Babylon: api, scene: {}, part });
   assert.equal(state.meshes.length, 1);
-  assert.deepEqual(handle.mesh.vertexData.indices, [0, 1, 2]);
+  assert.deepEqual(handle.mesh.vertexData.indices, [0, 1, 2]);\n  assert.equal(handle.mesh.vertexData.uvs.length, 6);
   assert.equal(handle.mesh.updatable, true);
   assert.equal(handle.mesh.metadata.astral.sourceId, part.sourceId);
   handle.dispose();
   assert.equal(handle.mesh.disposed, true);
 });
 
-test("updates positions and normals without changing part identity", () => {
+test("updates positions, normals and UVs without changing part identity", () => {
   const { api } = mockBabylon();
   const handle = createBabylonAstralPart({ Babylon: api, scene: {}, part });
   const moved = { ...part, points: part.points.map(([x, y, z]) => [x, y + 2, z]) };
   assert.equal(handle.update(moved), true);
-  assert.deepEqual(handle.mesh.updates.map(x => x.kind), ["position", "normal"]);
+  assert.deepEqual(handle.mesh.updates.map(x => x.kind), ["position", "normal", "uv"]);
   assert.throws(() => handle.update({ ...moved, sourceId: "different" }), /sourceId/);
   handle.dispose();
   assert.throws(() => handle.update(moved), /disposed/);
