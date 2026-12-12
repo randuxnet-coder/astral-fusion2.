@@ -273,6 +273,10 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   }
   const definitions = world.textures();
   const lights = world.lights();
+  const lightByKind = new Map((lights.emissive || []).map(item => [item.kind, {
+    color: item.emissive || item.color,
+    intensity: item.intensity,
+  }]));
   const textureCache = new Map();
   const materialCache = new Map();
   const qualityScale = quality === "high" ? 1.5 : quality === "low" ? 0.5 : 1;
@@ -358,21 +362,34 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     if (disposed) throw new Error("Senaatintori material factory is disposed.");
     const definition = selectTextureDefinition(part, definitions);
     const textureInfo = definition ? textureFor(part, definition) : null;
-    const light = LIGHT_BY_KIND[part.kind];
+    const light = lightByKind.get(part.kind) || LIGHT_BY_KIND[part.kind];
     const ground = isGroundBrightenedPart(part);
     const key = textureInfo
       ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}`
       : `color:${part.color}:${light?.color || ""}:${ground ? "ground" : ""}`;
     if (materialCache.has(key)) return materialCache.get(key);
 
-    const material = new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
-    material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, part.color);
-    material.specularColor = new Babylon.Color3(0.18, 0.18, 0.18);
-    material.specularPower = part.kind === "window" ? 72 : 28;
+    const usePbr = typeof Babylon.PBRMaterial === "function";
+    const material = usePbr
+      ? new Babylon.PBRMaterial(`senatintori-material-${materialCache.size}`, scene)
+      : new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
+    if (usePbr) {
+      material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, part.color);
+      material.metallic = /metal|tram-track|catenary/.test(part.kind) ? 0.32 : 0.02;
+      material.roughness = part.kind === "window" ? 0.28 : /roof|stone|ground|street/.test(part.kind) ? 0.9 : 0.76;
+      material.directIntensity = 1;
+    } else {
+      material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, part.color);
+      material.specularColor = new Babylon.Color3(0.18, 0.18, 0.18);
+      material.specularPower = part.kind === "window" ? 72 : 28;
+    }
     if (textureInfo) {
-      material.diffuseTexture = textureInfo.texture;
-      material.diffuseTexture.level = 1;
-      if (textureInfo.texture.hasAlpha) material.useAlphaFromDiffuseTexture = true;
+      if (usePbr) material.albedoTexture = textureInfo.texture;
+      else material.diffuseTexture = textureInfo.texture;
+      if (textureInfo.texture.hasAlpha) {
+        if (usePbr) material.useAlphaFromAlbedoTexture = true;
+        else material.useAlphaFromDiffuseTexture = true;
+      }
     }
     if (light) {
       material.emissiveColor = color3(Babylon, light.color).scale(light.intensity * 0.35);
