@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   SENATINTORI_FACADE_LAYOUTS,
   SENATINTORI_SELECT_TEXTURE,
+  createSenaatintoriSurfaceMaterials,
 } from "./SenaatintoriSurfaceMaterials.mjs";
 
 const definitions = [
@@ -50,4 +51,44 @@ test("known façade layouts preserve source window counts and colours", () => {
   });
   assert.equal(SENATINTORI_FACADE_LAYOUTS["city:far-north:east"].cols, 9);
   assert.equal(SENATINTORI_FACADE_LAYOUTS["city:east:north"].color, "#8fa3b0");
+});
+
+
+test("sky-dome metadata creates a real dynamic gradient texture", () => {
+  const context = {
+    clearRect() {},
+    fillRect() {},
+    beginPath() {},
+    ellipse() {},
+    fill() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; this.updated = false; this.disposed = false; }
+    getContext() { return context; }
+    update() { this.updated = true; }
+    getSize() { return this.size; }
+    dispose() { this.disposed = true; }
+  }
+  class FakeStandardMaterial {}
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = {
+    textures: () => [{
+      id: "sky-dome",
+      pattern: "sky-gradient",
+      colors: { gradient: ["#7893a8", "#a9bdca", "#d9dfe1"] },
+    }],
+    lights: () => ({ emissive: [] }),
+  };
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const texture = factory.createSkyTexture();
+  assert.ok(texture instanceof FakeDynamicTexture);
+  assert.equal(texture.updated, true);
+  assert.equal(texture.hasAlpha, false);
+  factory.dispose();
+  assert.equal(texture.disposed, true);
 });
