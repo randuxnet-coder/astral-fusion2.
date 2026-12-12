@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SENATINTORI_FACADE_LAYOUTS,
+  SENATINTORI_EXTRA_SURFACES,
   SENATINTORI_SELECT_TEXTURE,
   createSenaatintoriSurfaceMaterials,
 } from "./SenaatintoriSurfaceMaterials.mjs";
@@ -91,4 +92,12 @@ test("sky-dome metadata creates a real dynamic gradient texture", () => {
   assert.equal(texture.hasAlpha, false);
   factory.dispose();
   assert.equal(texture.disposed, true);
+});
+
+
+test("renderer adds asphalt, grass and tram-bed surfaces without changing map metadata", () => {
+  assert.equal(SENATINTORI_EXTRA_SURFACES.street.pattern, "asphalt");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.park.pattern, "grass");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.terrain.pattern, "grass");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["tram-bed"].pattern, "concrete");
 });
