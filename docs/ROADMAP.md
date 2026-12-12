@@ -1,6 +1,6 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 8.12.2026 (Astral Chase -integraation ja build-ketjun auditointi)
+Päivitetty: 12.12.2026 (Astral Graphics Engine G0/G1 ja Chase-koe)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. GitHub on lähdekoodin ja tiekartan ensisijainen lähde. Vercelin READY tarkoittaa rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
 
@@ -24,7 +24,7 @@ Tämä on projektin ajantasainen etenemissuunnitelma. GitHub on lähdekoodin ja 
 - Yksi Astral-tuote, yksi yhteinen aloitussivu ja yksi ensisijainen Vercel-projekti.
 - Moduulit pidetään itsenäisesti rakennettavina: Reaktori, Liitutaulu, Tarot, Observatorio ja Astral Chase.
 - Astral Chase on käyttäjälle näkyvä nimi. Pupupeli voi säilyä teknisenä lähdekoodin/yhteensopivuuden nimenä, mutta vanha käyttöliittymä ei saa vuotaa julkiseen näkymään.
-- Reaktorin alkuperäinen WebGL-renderöijä on yhteisen 3D-esityksen auktoriteetti. Liitutaulun ja pelin tulee käyttää samaa hahmotietoa ja hyväksyttyä renderöintisopimusta.
+- Astral Graphics Enginen tavoitemoottori on Babylon.js: WebGPU ensisijainen ja WebGL2-varareitti. Yhteinen Astral-rajapinta palvelee kaikkia Astralin 3D-moduuleja; moduulien omat käyttöliittymät ja toimintalogiikat säilyvät. Vanhoja renderöijöitä käytetään rinnakkain siirtymäajan, eikä niitä poisteta ennen moduulikohtaista hyväksyntää.
 - Reaktorin ja Liitutaulun toimivia polkuja ei saa rikkoa Chase-integraation vuoksi. Liitutaulu ei saa pudota vanhaan käyttöliittymään.
 - Tuotantoaliasia, tuotantoreittejä tai erillistä Vercel-projektia ei muuteta ilman erillistä julkaisuvaiheen hyväksyntää.
 
@@ -181,3 +181,73 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Astral Graphics Engine — yhteinen 3D-moottori ja Chase-koe (12.12.2026)
+
+### Lukittu päätös
+- Grafiikkamoottori: Babylon.js.
+- Kattavuus: koko Astralin 3D-moduulien yhteinen grafiikka-arkkitehtuuri.
+- Ensisijainen backend: WebGPU; varareitti: WebGL2. Backend valitaan ennen scenen ja GPU-resurssien luontia. Käynnissä olevaa sceneä ei vaihdeta lennossa.
+- Ensimmäinen toteutus- ja koeympäristö: Chase.
+- Vanha renderöinti säilyy toimivana rinnakkaisreittinä siirtymäajan. Ei kerralla tehtävää korvausta.
+- Tarot ja tavalliset 2D-näkymät pysyvät HTML/CSS-/2D-toteutuksina; ne eivät siirry 3D:hen tämän työn vuoksi.
+- Reaktorin laskenta ja deterministiset mallit pysyvät erillään renderöijästä.
+- Ei tuotantojulkaisua, mergeä, tuotantoalias- tai reittimuutoksia ilman erillistä hyväksyntää.
+
+### G0 — lähtötila
+- Kehityshaara: `experiments/astral-graphics-engine-g0-g1`.
+- Lähtö-SHA: `4b5662723de6e9d5510de2ee97673cc12d75d5fe`.
+- Vanha Chase-prototyyppi `experiments/astral-chase-3d01` on erillinen kokeiluhaara; sen pelilogiikkaa voidaan hyödyntää, mutta sen omaa WebGL-renderöijää ei nimetä eikä käsitellä Babylon-moottorina.
+- G0:n palautuspiste on haaran lähtöcommit. Mainiin tai tuotantoon ei ole tehty muutoksia.
+
+### G1 — toteutuksen nykytila
+- Babylon.js riippuvuus on lukittu haaraan (tällä hetkellä `@babylonjs/core 9.39.0`).
+- `astral-graphics/BabylonRuntime.mjs` keskittää Babylon-luokkien importit.
+- `astral-graphics/EngineFactory.mjs` yrittää WebGPUa ensin ja luo WebGL2-varareitille uuden engine-instanssin. WebGL1 hylätään.
+- `astral-graphics/ChaseGraphicsScene.mjs` sisältää ensimmäisen valaistus-, materiaali- ja tekstuurikokeen.
+- `experiments/astral-graphics-chase01/index.html` on erillinen koesivu. Sen bundle rakennetaan paikallisesti esbuildillä; demo ei hae runtime-kirjastoja CDN:stä.
+- Koesivu sisältää proseduraalisesti luodun tekstuurin, valaistun mesh-testikappaleen, kiertokameran, kosketuszoomauksen ja backend-diagnostiikan.
+- Tämä on tekninen pystyleikkaus, ei vielä valmis Chase-peliin integroitu grafiikkamoottori eikä selaimessa hyväksytty tulos.
+
+### G1:n jäljellä olevat hyväksymisportit
+1. CI:n puhdas riippuvuuksien asennus, Babylon-importtien tarkistus, bundlaus ja yksikkötestit PASS.
+2. Bundle-tiedostojen ulkoiset runtime-importit = 0; tarvittavat shader-/WASM-resurssit ovat paikallisia ja offline-testattuja.
+3. Oikeassa selaimessa todellinen WebGPU-polku PASS.
+4. Pakotettu WebGL2-varareitti PASS ja diagnostiikka kertoo todellisen backendin.
+5. WebGPU-alustuksen virhetilanteessa engine vapautetaan ja WebGL2 rakennetaan uutena instanssina.
+6. Renderöity scene näyttää valaistuksen, tekstuurin ja kameran; ei pelkkää staattista HTML-/canvas-kuorta.
+7. Pitkä käyttö, taustalta palaaminen, resize, resurssien vapautus ja muistinkäyttö tarkistetaan.
+8. Fyysinen puhelintesti raportoidaan erikseen laitteella ja selaimella; automaattitesti ei korvaa sitä.
+
+### G2 — Astral Graphics API ja Chase-integraatio
+- Yhtenäistä scene-, kamera-, geometria-, materiaali-, valo-, animaatio- ja elinkaarirajapinnat.
+- Kytke Chase-koe pelin nykyiseen näkymään vasta, kun pystyleikkaus ja molemmat backendit on todennettu.
+- Pidä pelilogiikka ja fysiikka riippumattomina renderöijästä.
+- Lisää resurssibudjetti, laiteprofiilit, laadunhallinta ja näkyvyys-/idle-tilan renderöinnin pysäytys.
+- Vanha Chase-renderöinti säilyy palautusvaihtoehtona.
+
+### G3 — ensimmäinen hahmopäivitys: Astralin lohikäärme
+Lohikäärme on ensimmäinen sisältö, jonka ulkoasu päivitetään yhteisen grafiikkamoottorin valmistuttua. Hahmotyötä ei aloiteta kesken G1:n.
+
+- Lähde on Astralin oma Liitutaulun natiivi XYZ-hahmo (dragon-d01/AstralSkin tai sen ajantasainen hyväksytty hahmopaketti); tarkka lähde-SHA ja hahmo-ID kirjataan ennen muutosta.
+- Käytä Astralin omia mallinnus-, materiaali-, UV-/tekstuurikerros-, nivel- ja tallennustyökaluja. Jos jokin tarvittava työkalu puuttuu, tee ensin Liitutaulun työkalutehtävä P0-TOOL-säännön mukaisesti.
+- Ensimmäinen visuaalinen vaihe: normaalit ja valaistus, sitten materiaalit, tekstuurit/UV, valikoidut varjot ja lopuksi luustoinen siipien/hännän animaatio.
+- Säilytä hahmon ID, geometriaosien tunnisteet, nivelhierarkia, XYZ-muunnokset ja animaatioviitteet. Ei ulkoisia valmiita malleja eikä generoituja kuvia mallin korvikkeena.
+- Testaa ensin Chase-koeympäristössä, sen jälkeen Seikan erillisessä preview-/kehityspolussa. Seikan nykyisiä tuotantokorjauksia ja kamera-asetuksia ei muuteta tämän työn yhteydessä.
+- Hyväksy ulkoasu vasta visuaalisen selain-QA:n ja fyysisen mobiilitestin jälkeen. Kirjaa suorituskyky ja vanhan rendererin vertailu.
+
+### G4 — moduulisovittimet
+1. Liitutaulu: nykyinen XYZ-geometria Babylon-meshiksi; erottele valaistavat pinnat ja valaistuksesta riippumattomat viivat/ohjausgeometria.
+2. Seikka: yhteinen hahmoruntime, luusto ja animaatiot; pelimekaniikka ja kameran omat ohjaussäännöt säilyvät.
+3. Reaktori: kammion meshit, materiaalit ja kamerat; laskenta ei siirry grafiikkamoottoriin.
+4. Observatorio: vain aidot 3D-kohtaukset; nykyiset 2D-näkymät säilyvät.
+5. Tarot: ei muutosta, ellei myöhemmin erikseen hyväksytä rajattua 3D-elementtiä.
+
+### G5 — vanhan renderöinnin rinnakkaiselo ja tuotantovalmiuden arvio
+- Moduulikohtainen valinta ja palautus vanhaan renderöintiin.
+- Testiraportti erottaa automaattitestit, selain-QA:n, WebGPU-/WebGL2-backendit ja fyysiset laitetestit.
+- Palautuspisteet ja SHA-256 säilytetään jokaisessa hyväksytyssä vaiheessa.
+- Tuotantoon siirtymisestä päätetään erillisellä hyväksynnällä.
+
+**Nykytila 12.12.2026:** G0 valmis. G1:n moottorinvalintarunko ja Chase-pystyleikkauksen lähdekoodi ovat kehityshaarassa. Selaimessa/puhelimella tehtyjä WebGPU- tai WebGL2-testejä ei ole vielä hyväksytty. Ei mergeä eikä tuotantojulkaisua.
