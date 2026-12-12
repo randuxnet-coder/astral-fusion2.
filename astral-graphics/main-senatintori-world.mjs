@@ -37,10 +37,9 @@ function resetCamera() {
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
-  const isMobile = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const preferWebGPU = requestedBackend === "webgpu"
-    ? true
-    : requestedBackend === "webgl2" ? false : !isMobile;
+  // WebGPU is currently opt-in until its rendered output is visually checked;
+  // WebGL2 is the safe default across phones and desktop browsers.
+  const preferWebGPU = requestedBackend === "webgpu";
   const quality = deviceQuality();
   let backendLabel = "";
 
