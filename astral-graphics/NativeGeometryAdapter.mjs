@@ -116,6 +116,24 @@ function computeNormals(points, triangles) {
   });
 }
 
+function computeSphericalUvs(points) {
+  const minimum = [0, 1, 2].map(axis => Math.min(...points.map(point => point[axis])));
+  const maximum = [0, 1, 2].map(axis => Math.max(...points.map(point => point[axis])));
+  const center = minimum.map((value, axis) => (value + maximum[axis]) * 0.5);
+  const radius = Math.max(...maximum.map((value, axis) => (value - minimum[axis]) * 0.5), EPSILON);
+  return points.flatMap(point => {
+    const x = (point[0] - center[0]) / radius;
+    const y = (point[1] - center[1]) / radius;
+    const z = (point[2] - center[2]) / radius;
+    const length = Math.hypot(x, y, z);
+    if (length < EPSILON) return [0.5, 0.5];
+    const nx = x / length, ny = Math.max(-1, Math.min(1, y / length)), nz = z / length;
+    const u = ((Math.atan2(nz, nx) / (Math.PI * 2)) + 1) % 1;
+    const v = Math.acos(ny) / Math.PI;
+    return [u, v];
+  });
+}
+
 function validatePart(part) {
   if (!part || typeof part !== "object") fail("part must be an object");
   if (typeof part.sourceId !== "string" || !part.sourceId.trim()) fail("part sourceId is required");
