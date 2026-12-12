@@ -203,7 +203,8 @@ test("P0: camera frame failure rolls back camera, view mode, skin and DOM", () =
   assert.equal(result.reason, "free-camera-frame-failed");
   assert.deepEqual(t.calls.enable, [true, false], "camera navigation must be restored to off");
   assert.equal(t.calls.reset, 1, "camera must be reset on rollback");
-  assert.deepEqual(t.calls.mode, [], "view mode is only set after a successful frame");
+  assert.deepEqual(t.calls.mode, ["free", "free"],
+    "CAMERA04: mode switch runs before framing (saved-pose restore is consumed first) and rollback restores the previous mode");
   assert.equal(t.windowRef.AstralSkin, t.skin, "head-alpha wrapper must be removed");
   assert.equal(t.windowRef.AstralSeikkaFlightRuntime, undefined);
   for (const id of ["seikka-flight-control-style", "seikka-flight-hud", "seikka-flight-stop",
@@ -535,5 +536,114 @@ test("P0: runtime enriches an XZ waypoint near a crystal with its height", () =>
   assert.equal(runtime.setWaypoint({ x: 10, z: -16 }), true);
   assert.equal(runtime.waypoint().target.y, 7.4, "violet height must be attached");
   assert.equal(runtime.setWaypoint({ x: 0, z: -20, y: NaN }), false, "invalid height must be refused");
+  runtime.stop(false);
+});
+
+// SEIKKA-START-CAMERA04 (portrait round 3): the board's
+// d14CameraSetMode('free') restores a saved free-camera pose
+// (d14SavedFreeCamera) over the current pose. Install used to
+// frameUfo first and setMode('free') after, so a saved close-up pose
+// (created on the device's saved-workspace boot path; a fresh profile
+// never creates one) replaced the deterministic start framing and the
+// dragon was off-screen in portrait, also after reload. This double
+// mirrors the board contract faithfully: leaving free saves the pose,
+// entering free restores and clears it, frameUfo derives focus from
+// the points' bbox centre and distance from the diagonal.
+function boardCameraDouble(savedPose) {
+  const state = {
+    mode: "follow",
+    saved: savedPose,
+    pose: { focus: [0, 0, 0], distance: 3.6, yaw: 0, pitch: 0 }
+  };
+  return {
+    state,
+    camera: {
+      enable: () => true,
+      reset: () => {},
+      status: () => ({ navigation: true }),
+      frameUfo(points) {
+        const lo = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])));
+        const hi = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])));
+        state.pose = {
+          focus: lo.map((v, i) => (v + hi[i]) / 2),
+          distance: Math.max(3.6, Math.hypot(...hi.map((v, i) => v - lo[i])) * .8),
+          yaw: -.32, pitch: .30
+        };
+        return true;
+      }
+    },
+    viewModes: {
+      mode: () => state.mode,
+      status: () => ({ target: "dragon:1" }),
+      setMode(mode) {
+        if (mode !== "free" && state.mode === "free" && !state.saved) {
+          state.saved = { ...state.pose, focus: state.pose.focus.slice() };
+        }
+        state.mode = mode;
+        if (mode === "free" && state.saved) {
+          state.pose = state.saved;
+          state.saved = null;
+        }
+        return true;
+      }
+    }
+  };
+}
+
+const SAVED_CLOSEUP = { focus: [11, 0.5, 0], distance: 3.6, yaw: 0.9, pitch: -0.1 };
+
+function installWithSavedPose({ innerWidth, innerHeight }) {
+  const questRuntime = {
+    framePoints: () => CRYSTAL_POINTS,
+    step: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false }),
+    status: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false })
+  };
+  const t = setupFlight({ questRuntime });
+  const board = boardCameraDouble({ ...SAVED_CLOSEUP, focus: SAVED_CLOSEUP.focus.slice() });
+  t.windowRef.AstralCameraControlsD08e = board.camera;
+  t.windowRef.AstralViewModesD14A = board.viewModes;
+  t.windowRef.innerWidth = innerWidth;
+  t.windowRef.innerHeight = innerHeight;
+  const result = t.install();
+  assert.equal(result.ok, true);
+  return { t, board };
+}
+
+test("CAMERA04: saved free pose cannot override the portrait start framing", () => {
+  // Canvas stub rect is 220x200 (landscape-ish); the window is the
+  // portrait phone. Window aspect must win.
+  const { t, board } = installWithSavedPose({ innerWidth: 886, innerHeight: 1920 });
+  assert.equal(board.state.mode, "free");
+  assert.equal(board.state.saved, null, "saved pose is consumed by the mode switch");
+  assert.ok(Math.abs(board.state.pose.distance - 30) < 1e-9,
+    "portrait start distance must be 30, was " + board.state.pose.distance);
+  assert.deepEqual(board.state.pose.focus.map(v => Math.round(v * 10) / 10), [-0.8, 2.9, 2.8],
+    "focus anchors on the rendered dragon home, not the saved close-up");
+  assert.equal(board.state.pose.yaw, -.32);
+  assert.equal(board.state.pose.pitch, .30);
+  t.windowRef.AstralSeikkaFlightRuntime.stop(false);
+});
+
+test("CAMERA04: saved free pose cannot override the landscape start framing", () => {
+  const { t, board } = installWithSavedPose({ innerWidth: 1920, innerHeight: 1080 });
+  assert.equal(board.state.mode, "free");
+  assert.ok(board.state.pose.distance > 20,
+    "landscape overview distance must survive, was " + board.state.pose.distance);
+  assert.deepEqual(board.state.pose.focus.map(v => Math.round(v * 10) / 10), [4, 3.9, -6],
+    "focus is the whole-field centre, not the saved close-up");
+  t.windowRef.AstralSeikkaFlightRuntime.stop(false);
+});
+
+test("CAMERA04: Palauta restores the start framing in Seikka", () => {
+  const { t, board } = installWithSavedPose({ innerWidth: 886, innerHeight: 1920 });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  // Player switches to follow and the camera ends up close again.
+  board.viewModes.setMode("follow");
+  board.state.pose = { ...SAVED_CLOSEUP, focus: SAVED_CLOSEUP.focus.slice() };
+  assert.equal(runtime.restoreStartCamera(), true);
+  assert.equal(board.state.mode, "free");
+  assert.ok(Math.abs(board.state.pose.distance - 30) < 1e-9,
+    "Palauta must restore portrait start distance, was " + board.state.pose.distance);
+  assert.deepEqual(board.state.pose.focus.map(v => Math.round(v * 10) / 10), [-0.8, 2.9, 2.8]);
   runtime.stop(false);
 });
