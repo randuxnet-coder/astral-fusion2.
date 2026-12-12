@@ -392,3 +392,14 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [ ] Näiden kahden uuden portin CI-tulos odottaa valmistumista. Testien lisääminen ei vielä todista niiden läpäisyä.
 - [ ] Visuaalinen julkisivuhyväksyntä, oikean puhelimen suorituskyky ja käyttäjän kameratesti pysyvät erillisinä avoimina kohtina.
 - Toteutus on testien ja hyväksyntärajojen tarkennus; kartan tuotantogeometriaa, animaatioita, tuotantoreittejä tai tuotantoaliasta ei muutettu.
+
+
+### Uusien kartta- ja julkisivuporttien tulos — 12.12.2026
+
+- [x] GitHub Actions / Senaatintori world validation run [49026993307](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/49026993307) valmistui SUCCESS commitilla `5179c8cc699a36a20e6c0dba70189db0ee589e77`. Grafiikkamateriaalien testit, karttakirjastotestit, katseluversiobuild ja mobiiliemuloidun Chromiumin savukoe onnistuivat.
+- [x] Uusi julkisivu-UV-testi läpäisi: pystypintojen UV-koordinaatit ovat äärellisiä ja normalisoidulla 0..1-alueella, ja jokaisella tarkistetulla pystykolmiolla on nollasta poikkeava UV-pinta-ala. Oikean materiaalitehtaan julkisivutekstuuritarkistus pysyi mukana.
+- [x] Selain-QA todensi kaikki 1 782 / 1 782 karttaosaa, kaikki 7 / 7 lohkoa ja täyden tarkkuuden. Renderöity geometria: 75 112 kolmiota ja 406 piirtoerää.
+- [ ] Emuloidun WebGL2:n LOW-laadun mittaus oli noin 5–6 FPS. Tämä on ohjelmistoreititetyn Chromium-emulaation tulos, ei fyysisen puhelimen GPU-mittaus; suorituskykyportti pysyy avoinna ja vaatii erillisen Android-laitetestin sekä piirtoerien/materiaalien kuormituksen tarkastelun.
+- [ ] CI:n kuvakaappauksissa useat julkisivut näyttävät ikkunatekstuurit, mutta tämä ei vielä ole jokaisen rakennuksen kaikkien sivujen visuaalinen hyväksyntä. Käyttäjän kamera- ja kosketustesti oikealla laitteella puuttuu edelleen.
+- Checkpoint-artefakti `16639406042` (`senatintori-preview-artifacts`), ZIP SHA256 `e886d931c8e183021bd668f275d6844138897136e4e90479d1ecce6f5ca97084`; sisäisen preview-paketin SHA256 `7391b2560b7a7330b2b329f264daedc29acc4ffdef72f25e68d1e81369d07919`.
+- Tämä oli testaus-/checkpoint-päivitys. Tuotantogeometriaa, animaatioita, tuotantoaliasta tai tuotantoreittejä ei muutettu.
