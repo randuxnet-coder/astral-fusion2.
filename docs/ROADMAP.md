@@ -221,8 +221,8 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - [ ] Uusimman julkisivujen per-face materiaalijaon ja lohkokohtaisen geometriapyynnön CI pitää vielä vahvistaa uusimmalla HEAD-commitilla.
 
 ### Avoin hyväksyntä — älä merkitse valmiiksi
-- [x] Mobiilisimuloitu Chromium-smoke testasi WebGL2:n: 1 356/1 782 osaa, 7/7 lohkoa, 159 piirtoerää ja 55 964 kolmiota; kuvakaappausartefakti tallennettu (run `48991991873`). Tämä oli ensimmäinen renderöintitesti ja paljasti taivaskupolin puuttuvan tekstuurin, joka on nyt korjattu.
-- [ ] Uusimman taivas-, asfaltti-, nurmi- ja valaistuspäivityksen Chromium-kuvakaappaus ja visuaalinen tarkistus.
+- [x] Uusimman renderöinnin mobiilisimuloitu Chromium-smoke testasi WebGL2:n ja automaattisen mobiilireitin: 1 356/1 782 osaa, 7/7 lohkoa, 152 piirtoerää ja 55 964 kolmiota; kaksi kuvakaappausta tallennettu artefaktiin (run `48993022681`). Taivaskupoli, asfaltin/nurmen pintakuviot ja päivänvalon hillityt ikkunat näkyvät tässä versiossa.
+- [ ] Selaimen visuaalinen hyväksyntä oikealla laitteella ja käyttäjän tarkastus.
 - [ ] WebGPU-reitin visuaalinen QA (WebGPU ei ole oletus ennen hyväksyntää).
 - [ ] Koko kaupunkialueen ja lähikohteiden kameratarkistus.
 - [ ] Julkisivujen tekstuurisuunta, kiveys, liput, kyltit, taivaskupoli, valot ja varjot.
