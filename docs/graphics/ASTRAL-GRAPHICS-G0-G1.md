@@ -35,7 +35,7 @@ Nämä tiedostot eivät olleet main-haaran vastaavissa poluissa. Niitä ei kopio
 
 ### Tarkistussummat ja rajoitteet
 
-GitHubin tiedostorajapinnasta saatiin lähdetiedostojen Git blob SHA-1 -tunnisteet, mutta tässä työvaiheessa ei saatu tiedostobittejä paikalliseen työpuuhun SHA-256-laskentaa varten. Siksi SHA-256-tiivisteitä ei väitetä lasketuiksi. Tämä kirjataan avoimeksi G0:n täydentäväksi tarkistukseksi ennen laajempaa siirtoa.
+Tämä huomio koskee vanhan Chase-prototyypin lähdetiedostoja: niiden SHA-256-tiivisteitä ei ole vielä laskettu. Uusien Astral Graphics Engine -tiedostojen SHA-256-tiivisteet laskettiin erikseen CI-ajossa ja ne on kirjattu tämän muistion loppuun. Vanhan prototyypin tarkistussummat ovat avoin lisätarkistus ennen sen osien siirtoa.
 
 ## G1 — ensimmäinen rajattu tekninen askel
 
@@ -65,11 +65,11 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 
 ## Seuraavat G1-ehdot
 
-1. Lukitaan Babylon.js:n täsmällinen versio ja riippuvuuden toimitustapa.
-2. Lisätään paketti paikallisesti/offline-käyttöön ilman CDN-riippuvuutta.
-3. Rakennetaan yksi testiscene, jossa on valaistu mesh, teksturoitu pinta ja vapaa kamera.
-4. Ajetaan WebGPU- ja WebGL2-testit erillisinä.
-5. Kirjataan selaimen todellinen backend ja virhetilanteiden diagnostiikka.
+1. Babylon.js:n versio 9.38.1 on lukittu; seuraavaksi päätetään ja toteutetaan sen paikallinen/offline-toimitus ilman CDN-riippuvuutta.
+2. Kytketään keskitetty Babylon-runtime Chase-koesivuun ja projektin erilliseen build-polkuun.
+3. Rakennetaan testiscene, jossa on valaistu mesh, teksturoitu pinta ja vapaa kamera.
+4. Ajetaan todelliset WebGPU- ja WebGL2-selaintestit erillisinä.
+5. Kirjataan selaimen todellinen backend, suorituskyky ja virhetilanteiden diagnostiikka.
 
 ## Turvarajat
 
