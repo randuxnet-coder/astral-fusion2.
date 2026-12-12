@@ -141,8 +141,8 @@ test("the south-middle building reaches the real batch adapter as facade and roo
   assert.equal(solidBatch.metadata.astral.triangleCount, 4);
   assert.ok(facadeBatch.material instanceof FakePBRMaterial);
   assert.ok(facadeBatch.material.albedoTexture.updated);
-  assert.equal(facadeBatch.checkCollisions, true);
-  assert.equal(solidBatch.checkCollisions, true);
+  assert.equal(facadeBatch.checkCollisions, false, "render-only facade batches must not block the free inspection camera");
+  assert.equal(solidBatch.checkCollisions, false, "render-only building batches must not block the free inspection camera");
   const uValues = facadeBatch.vertexData.uvs.filter((_, index) => index % 2 === 0);
   const vValues = facadeBatch.vertexData.uvs.filter((_, index) => index % 2 === 1);
   assert.ok(Math.min(...uValues) <= 0.001 && Math.max(...uValues) >= 0.999,
