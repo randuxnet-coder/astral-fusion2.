@@ -32,14 +32,9 @@ export function createSenaatintoriWorldAdapter({
   shadowGenerator = null,
 } = {}) {
   const map = world || createSenatintori();
-  const parts = map.geometryParts();
   const chunks = map.chunks().filter(chunk => chunk.id !== "always");
   const preset = Object.freeze({ chunks });
-  const alwaysParts = parts.filter(part => part.chunk === "always");
-  const chunkParts = new Map(chunks.map(chunk => [
-    chunk.id,
-    parts.filter(part => part.chunk === chunk.id),
-  ]));
+  const alwaysParts = map.geometryParts({ chunks: ["always"] });
   const mounted = new Map();
   const appliedStates = new Map();
   let scene = null;
@@ -59,7 +54,7 @@ export function createSenaatintoriWorldAdapter({
   }
 
   function partsForState(chunkId, state) {
-    const source = chunkId === "always" ? alwaysParts : (chunkParts.get(chunkId) || []);
+    const source = chunkId === "always" ? alwaysParts : map.geometryParts({ chunks: [chunkId] });
     if (state !== CHUNK_VISIBILITY.REDUCED) return source;
     return source.filter(part => !DETAIL_KINDS.has(part.kind));
   }
