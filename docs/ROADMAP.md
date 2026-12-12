@@ -497,3 +497,14 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 **CI:** Senaatintori world validation run #246 — SUCCESS. Tämä vahvistaa nykyisen muutossarjan testit, ei vielä fyysisiä ikkuna-aukkoja eikä Android-laitteen suorituskykyä.
 
 **Rajaus:** ei muutoksia karttageometriaan, renderöintiin, näkyvyyteen tai tuotantoon. Ei LOD-kevennystä, animaatioita, mergeä eikä julkaisua.
+
+
+## Julkisivun UV-projektion maailmakoordinaattitesti — 12.12.2026
+
+- [x] Lisätty `NativeGeometryAdapter.test.mjs`-testi, joka tarkistaa pystypintojen UV-projektion neljälle seinäsuunnalle.
+- [x] Testi varmistaa, että julkisivun alareuna saa V=0 ja yläreuna V=1 koko rakennusosan pystysuuntaisessa alueessa.
+- [x] Testi varmistaa jokaisen neljän seinäsuunnan U-alueen ulottuvan nollasta yhteen.
+- [ ] Babylonin DynamicTexture-kuvapinnan Y-orientaatiota ei ole vielä varmennettu todellisessa renderöinnissä. `invertY=false` yksin ei riitä todistamaan, että piirretyn Canvas-ikkunaruudukon yläreuna vastaa odotettua seinän yläreunaa; tämä vaatii selain-/Babylon-renderöintitestin.
+- [ ] Maailmanmittoihin muuntaminen on nyt matemaattisesti määritelty UV-projektion tasolla, mutta fyysisiä ikkuna-aukkoja ei lisätä ennen kuin rakennuskohtainen seinäpinta ja aukkojen todellinen sijainti voidaan sitoa samaan auktoritatiiviseen lähdegeometriaan.
+
+**Rajaus:** vain regressiotesti lisätty. Karttageometriaa, renderöintilaatua, näkyvyyttä, törmäyksiä tai tuotantoa ei muutettu.
