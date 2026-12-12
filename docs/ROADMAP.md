@@ -196,8 +196,8 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 - Ei tuotantojulkaisua, mergeä, tuotantoalias- tai reittimuutoksia ilman erillistä hyväksyntää.
 
 ### G0 — lähtötila
-- Kehityshaara: `experiments/astral-graphics-engine-g0-g1`.
-- Lähtö-SHA: `4b5662723de6e9d5510de2ee97673cc12d75d5fe`.
+- Alkuperäinen G0-haara/checkpoint: `experiments/astral-graphics-engine-g0-g1`, lähtö-SHA `4b5662723de6e9d5510de2ee97673cc12d75d5fe`.
+- Jatkohaara: `experiments/astral-graphics-engine-g0-g1b`, luotu ajantasaisesta mainista `e15443f5b2ad57ea09b2f8b24d3f105f42885daa`. Alkuperäinen G0-checkpoint säilytetään muuttumattomana.
 - Vanha Chase-prototyyppi `experiments/astral-chase-3d01` on erillinen kokeiluhaara; sen pelilogiikkaa voidaan hyödyntää, mutta sen omaa WebGL-renderöijää ei nimetä eikä käsitellä Babylon-moottorina.
 - G0:n palautuspiste on haaran lähtöcommit. Mainiin tai tuotantoon ei ole tehty muutoksia.
 
