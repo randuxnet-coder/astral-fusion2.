@@ -1380,3 +1380,26 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Poisjääneet (dokumentissa eritelty):** canvas-tekstuurit (julkisivut, mukulakivi, ruudukkokiveys, liput, kyltit), valot/varjot/efektit, 15 päärakennuksen 90° kääntyneet kattoharjat (v1-poikkeama), 2 puuttuvaa ajojohdinpylvästä, kiskokaarrealustan 0,2 m leikkaus, LOD-dynaaminen lataus ei kuulu moduuliin, Sederholmin talo erillisenä rakennuksena puuttuu Space-mallista. Yksinkertaistettu helsinki-moduuli (branch feature/astral-helsinki-senate-square01) on eri, suppeampi esiasetus.
 
 **Seuraava:** kristallien keräyslogiikka lohikäärmeelle (Mikan ohje). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-12 ~15:45 EET — Kit: Senaatintori-kirjasto täydennetty puuttuvilla tiedoilla (ASTRAL-WORLD-SENATINTORI01)
+
+**Hyväksyntä:** Mika 2026-12-12 15:26 EET ("Lähetä myös puuttuvat tiedot Astralin omaan kirjastoon oikeille paikoille").
+
+**Branch/head:** feature/astral-maastokirjasto-senatintori01, head 0cd308e1, draft PR #88 (base main, ei mergeä, ei tuotantoa). Lähdepreset päivitetty Chase-branchilla (head 91632668, PR #83).
+
+**Täydennykset (7 kohtaa):**
+1. Tekstuurit: Astralissa ei ole vakiintunutta maastotekstuuriformaattia (AstralSkin on lohikäärmeen iho) — formaattia ei keksitty. Uusi games/astral-world-senatintori01.textures.md (14 kuviota geometrisena kuvauksena Space-mallin canvas-koodista: julkisivut 14 rakennukselle, 4 mukulakivivarianttia, ruudukkokiveys, lippu, 7 katukylttiä, pysäkin kyltti, BAR-kyltti, karusellin raidat) + koneellinen luettelo games/astral-world-senatintori01.details.mjs (textures()).
+2. Valot/efektit: kuuluvat renderöijälle, eivät kirjastoon (kirjasto on puhdas XYZ-datakerros; todelliset valot Chasen SenaatintoriGraphicsScene:ssä, hemi 1,50 / aurinko 1,35). Määritys details.mjs:ssä (lights()): Space-mallin 3 pistemäistä valoa (kuusi, tori, kirkko), päivänvalo, 6 emissiivistä lajia, 281 hehkupistettä.
+3. Kattoharjat: korjaus Chase-presetiin (preset on dokumentoitu lähde; pelkkä kirjastokorjaus olisi revennyt generoinnissa). 14 kattoa korjattu (15. oli jo oikein — taustakorttelien silmukka); jalanjälki/korkeus/kolmiot ennallaan, savupiiput nyt harjalla. Data generoitu uudelleen.
+4. 2 ajojohdinpylvästä: lisätty (±75, 36,5), 2,7 m etelään jalkakäytävän ja kiskonalustan väliin jäävälle asfaltille; varsi 10,5 → 7,8 m, kärki yhä johtimen päällä. Pylväitä nyt 40, kuten Spacessa.
+5. Kiskokaarteen 0,2 m leikkaus: osoittautui AABB-artefaktiksi, ei todelliseksi leikkaukseksi (neljännesrengassektorin yksikään piste ei ole rakennuksen suorakulmiossa; todistus preset-testissä). Kaarretta/rakennusta ei siirretty; AABB-sallintamerkintä poistettu.
+6. Sederholmin talo: oli jo olemassa (Space-malli v6, oma building()-kutsu, Aleksanterinkatu 16, 22×11×13 m) — aiempi väite puuttumisesta oli väärä ja on korjattu. Merkitty nyt omana siirrettävänä kokonaisuutenaan (groups(), 4 osaa); tiedot tarkistettu netistä (1757, Johan Sederholm, 2 kerrosta, 478 m², mansardikatto).
+7. LOD: latauslogiikkaa ei toteutettu; loading()-ohje (rajat 120/220 m, 12 yksityiskohtalajia, always-sääntö); toteutus on Chasen SenaatintoriChunks.mjs:ssä.
+
+**Määrät:** osat 1 719 → 1 727, kolmiot 72 932 → 73 124, uniikit geometriat 505 → 507, colliders 629, kristallit 3, lohkot 6 + always.
+
+**Testit (paikallisesti ajettu):** kirjasto 22/22 PASS (node --test + --check), preset 20/20 PASS + Chase-sivutestit 23/23 PASS. Patch ~/workspace/senaatintori-kirjasto-taydennys.patch (1,28 Mt, 8 tiedostoa).
+
+**Yhä puuttuu:** BAR-kyltin geometria (vain tekstuurimääritys), Sederholmin mansardikatto + siniharmaa julkisivu (vaatisi uuden primitiivin), kahvilaterassin kansi (puu vs mukulakivi), räystäslistat, suojatiet, patsaan rengas.
+
+**Seuraava:** kristallien keräyslogiikka lohikäärmeelle (Mikan ohje). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
