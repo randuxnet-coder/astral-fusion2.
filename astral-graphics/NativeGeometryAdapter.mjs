@@ -138,6 +138,7 @@ function computePlanarFaceGeometry(points, triangles, sourceNormals) {
   const minimum = [0, 1, 2].map(axis => Math.min(...points.map(point => point[axis])));
   const maximum = [0, 1, 2].map(axis => Math.max(...points.map(point => point[axis])));
   const span = maximum.map((value, axis) => Math.max(value - minimum[axis], EPSILON));
+  const verticalSpan = Math.max(maximum[1] - minimum[1], EPSILON);
   const positions = [], normals = [], uvs = [], indices = [];
   for (const triangle of triangles) {
     const a = points[triangle[0]], b = points[triangle[1]], c = points[triangle[2]];
@@ -148,19 +149,37 @@ function computePlanarFaceGeometry(points, triangles, sourceNormals) {
       ab[2] * ac[0] - ab[0] * ac[2],
       ab[0] * ac[1] - ab[1] * ac[0],
     ];
+    const faceLength = Math.hypot(...n) || 1;
+    const unit = n.map(value => value / faceLength);
     const absolute = n.map(Math.abs);
     const dominant = absolute[0] >= absolute[1] && absolute[0] >= absolute[2]
       ? 0 : absolute[1] >= absolute[2] ? 1 : 2;
+    // On vertical walls, orient U as the viewer's left-to-right direction
+    // when looking at the outward face. This keeps every facade upright and
+    // consistently readable around the whole building.
+    const vertical = Math.abs(unit[1]) < 0.25;
+    const right = vertical ? [unit[2], 0, -unit[0]] : null;
+    const projected = vertical
+      ? points.map(point => point[0] * right[0] + point[2] * right[2])
+      : null;
+    const uMin = vertical ? Math.min(...projected) : minimum[dominant === 0 ? 2 : dominant === 1 ? 0 : 0];
+    const uMax = vertical ? Math.max(...projected) : maximum[dominant === 0 ? 2 : dominant === 1 ? 0 : 0];
+    const uSpan = Math.max(uMax - uMin, EPSILON);
     const axes = dominant === 0 ? [2, 1] : dominant === 1 ? [0, 2] : [0, 1];
     for (const sourceIndex of triangle) {
       const point = points[sourceIndex];
       positions.push(point[0], point[1], point[2]);
-      const faceLength = Math.hypot(...n) || 1;
-      normals.push(n[0] / faceLength, n[1] / faceLength, n[2] / faceLength);
-      uvs.push(
-        (point[axes[0]] - minimum[axes[0]]) / span[axes[0]],
-        (point[axes[1]] - minimum[axes[1]]) / span[axes[1]],
-      );
+      normals.push(...unit);
+      if (vertical) {
+        const u = (point[0] * right[0] + point[2] * right[2] - uMin) / uSpan;
+        uvs.push(u, (point[1] - minimum[1]) / verticalSpan);
+      } else {
+        const uAxis = axes[0], vAxis = axes[1];
+        uvs.push(
+          (point[uAxis] - minimum[uAxis]) / span[uAxis],
+          (point[vAxis] - minimum[vAxis]) / span[vAxis],
+        );
+      }
       indices.push(indices.length);
     }
   }
