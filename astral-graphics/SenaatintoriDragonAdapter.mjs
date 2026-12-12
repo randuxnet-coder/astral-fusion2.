@@ -76,7 +76,7 @@ export function createSenaatintoriDragonAdapter({
           Babylon: babylon, scene, parts: cityParts, materialFor: sharedMaterial,
         });
         dragon = createBabylonAstralParts({
-          Babylon: babylon, scene, parts: dragonParts, materialFor: sharedMaterial,
+          Babylon: babylon, scene, parts: dragonParts, materialFor: dragonMaterialFor || sharedMaterial,
         });
       } catch (error) {
         dragon?.dispose();
