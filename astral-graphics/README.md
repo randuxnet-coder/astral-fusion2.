@@ -23,3 +23,43 @@ Chase on testausympäristö, ei erillinen Astral-tuote. Seuraava yhdistetty test
 
 API-sopimus ja hyväksymisportit: `docs/graphics/ASTRAL-GRAPHICS-CORE-API.md`.
 Älä käytä tuotannossa ennen erillistä hyväksyntää. Vanha renderöinti säilytetään siirtymäajan.
+
+
+## Seikan ensimmäinen maanpäällinen maailma — Senaatintori
+
+Uusi map-first-katseluversio on erillinen kokeilu, ei vielä peli eikä tuotantoreitti.
+
+**Lähdeaineisto**
+- Karttageometria ja kyselyrajapinta: games/astral-world-senatintori01.mjs + data.mjs.
+- Tekstuurit ja valot: games/astral-world-senatintori01.details.mjs + textures.md.
+- Renderöinti: SenaatintoriWorldAdapter, SenaatintoriBatchAdapter ja SenaatintoriSurfaceMaterials.
+- Alkuperäiset 1 782 osaa, 75 112 kolmiota ja 535 deduplikoitua geometriaa säilyvät kirjastossa.
+
+**Rakenna ja testaa**
+```bash
+npm install
+npm run test:graphics
+npm run test:senatintori
+npm run build:senatintori-world
+```
+
+Avaa paikallisella HTTP-palvelimella:
+```bash
+python -m http.server 8000
+```
+Sivu: http://localhost:8000/experiments/astral-senatintori-world01/
+
+- WebGPU on oletus; WebGL2-pakotus: ?backend=webgl2.
+- Diagnostiikka opt-in: ?diagnostics=1 (ikkunan AstralSenaatintoriWorldDiag).
+- Kamera: pyöritys, zoomaus ja pan; ei vielä lohikäärmettä, taikuria, tehtäviä tai peliohjausta.
+- Staattiset osat yhdistetään materiaaliryhmittäin. Kaupungin lohkot ladataan ja vapautetaan kameran etäisyyden mukaan.
+- Mobiililaadun lähtötila valitaan laitteen ydin- ja muistiarvion perusteella; suorituskyvyn säädin muuttaa renderöinnin skaalausta. LOD-etäisyydet ja varjot ovat vielä mitattava fyysisellä laitteella.
+
+**Avoin hyväksyntä**
+- [ ] Selaimen visuaalinen tarkistus WebGPU- ja WebGL2-reiteillä.
+- [ ] Julkisivujen, tekstuurien ja valaistuksen tarkistus lähikuvassa ja yleisnäkymässä.
+- [ ] Mobiilin FPS, kehysajat, muisti ja lämpö 5–10 minuutin ajossa.
+- [ ] Fyysinen Android-laite ja selain kirjattuna.
+- [ ] Käyttäjän hyväksyntä ennen taikurin rig-työtä tai pelimekaniikkaa.
+
+Kehityshaara: feature/seikka-world-realistic-mobile01. Tuotantoa, reittejä tai tuotantoaliaksia ei muuteta tämän katseluversiotyön yhteydessä.
