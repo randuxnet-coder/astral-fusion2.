@@ -23,7 +23,7 @@ test("keeps Astral XYZ coordinates, source identity and winding", () => {
   assert.equal(data.libraryModel, triangle.libraryModel);
   assert.deepEqual(data.positions, [0, 0, 0, 1, 0, 0, 0, 1, 0]);
   assert.deepEqual(data.indices, [0, 1, 2]);
-  assert.deepEqual(data.normals, [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  assert.deepEqual(data.normals, [0, 0, 1, 0, 0, 1, 0, 0, 1]);\n  assert.equal(data.uvs.length, 6);\n  assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
   assert.equal(data.triangleCount, 1);
   assert.equal(data.lineCount, 3);
   assert.equal(data.solid, true);
