@@ -104,7 +104,9 @@ function setupFlight({
   animate = () => ({}),
   questRuntime = null,
   hostAppendThrows = false,
-  documentAddThrowsOn = null
+  documentAddThrowsOn = null,
+  actorCenter = () => [0, 0, 0],
+  project = null
 } = {}) {
   const ctx = recordingCtx();
   const created = [];
@@ -145,7 +147,8 @@ function setupFlight({
     AstralAnimationBridge: {
       entities: () => [{ dragon: true, id: "dragon:1" }],
       animate: (...args) => { calls.animate++; return animate(...args); },
-      actorCenter: () => [0, 0, 0],
+      actorCenter,
+      project,
       restore: () => { calls.restore++; }
     },
     AstralCameraControlsD08e: {
@@ -736,4 +739,157 @@ test("CAMERA05: diagnostics expose production camera state and dragon target", (
   runtime.stop(false);
   assert.equal(t.windowRef.AstralSeikkaCameraDiag, undefined,
     "diagnostics hook is removed on stop");
+});
+
+// SEIKKA-DRAGON-DIAG06 (2026-12-12): CAMERA05 shipped and the device
+// portrait test proved the camera innocent (diag mode=free dist=30/30
+// focus=-0.8,2.37,2.8 match=true crop=false) yet the dragon was not
+// visible at lower centre — and the game started mid-flight (Nopeus
+// 6.0, Kaasu 70%, Korkeus 4.7, Nousu) while a fresh profile starts
+// grounded. The focus value proves the rendered centre: focus =
+// renderedCentre + [-0.8, 2.5, -1.2], so renderedCentre was exactly
+// the spawn [0, -0.13, 4]; mirroring the board's projectEndpoint for
+// that point gives screen (208, 506) of 384x776, ndc (0.084, -0.305),
+// ~11% tall — in frame, where the tester saw dark water. These tests
+// pin that mirror (the board's own projection, via bridge.project) and
+// the install/flight provenance, so the next device run can tell
+// drawing apart from position, and a reused runtime apart from a
+// fresh start. All four fail on the CAMERA05 code (no dragon fields,
+// no install source, no input source).
+function mirrorProject(q, pose, rect) {
+  // Board projectEndpoint (02cz-3d.js), zoom 1 as frameUfo sets it.
+  const cy = Math.cos(pose.yaw), sy = Math.sin(pose.yaw);
+  const cp = Math.cos(pose.pitch), sp = Math.sin(pose.pitch);
+  const p = q.map((v, i) => v - pose.focus[i]);
+  const x = cy * p[0] + sy * p[2], z = -sy * p[0] + cy * p[2];
+  const y = cp * p[1] - sp * z, depth = sp * p[1] + cp * z;
+  const near = pose.distance - depth;
+  if (near <= .08) return { x: NaN, y: NaN, depth: 3.6 };
+  const k = 3.2 / near;
+  return {
+    x: rect.left + (1 + x * k / (rect.width / rect.height)) * rect.width / 2,
+    y: rect.top + (1 - y * k) * rect.height / 2,
+    depth: 3.6 - near
+  };
+}
+
+function installPortraitDiag({ actorCenter, innerWidth = 384, innerHeight = 832, freshInsert = false } = {}) {
+  const questRuntime = {
+    framePoints: () => CRYSTAL_POINTS,
+    step: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false }),
+    status: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false })
+  };
+  const board = boardCameraDouble(null);
+  const rect = { left: 0, top: 0, width: innerWidth, height: innerHeight,
+    right: innerWidth, bottom: innerHeight };
+  const t = setupFlight({ questRuntime, actorCenter,
+    project: q => mirrorProject(q, board.state.pose, rect) });
+  t.windowRef.AstralCameraControlsD08e = board.camera;
+  t.windowRef.AstralViewModesD14A = board.viewModes;
+  t.windowRef.innerWidth = innerWidth;
+  t.windowRef.innerHeight = innerHeight;
+  t.windowRef.location = { search: "?seikkaDiag=1" };
+  t.canvas.getBoundingClientRect = () => ({ ...rect });
+  if (freshInsert) {
+    // No dragon in the scene until astralInsertDragon runs: the
+    // install must insert it (actorPreExisted false), as on a fresh
+    // profile. The default stub always lists a dragon, modelling a
+    // saved scene.
+    let inserted = false;
+    t.windowRef.AstralAnimationBridge.entities = () =>
+      (inserted ? [{ dragon: true, id: "dragon:1" }] : []);
+    t.windowRef.astralInsertDragon = () => { inserted = true; return true; };
+  }
+  assert.equal(t.install().ok, true);
+  return { t, board, rect };
+}
+
+test("CAMERA06: saved-scene dragon origin is recorded and its rendered centre projects in frame", () => {
+  // The board restores the saved scene at startup; a dragon inserted
+  // before CAMERA03 (field first) keeps origin x ~23.79. The camera
+  // anchors on the rendered centre, so even that dragon must project
+  // in frame — position cannot explain the device invisibility.
+  const { t } = installPortraitDiag({ actorCenter: () => [23.79, 0.05, 0.01] });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  const d = runtime.status().dragon;
+  assert.equal(d.origin, "23.79,0.05,0.01");
+  // Test terrain sample is 0, so spawn y is 0.4 (device: -0.13).
+  assert.equal(d.rendered, "11.79,0.4,4");
+  assert.equal(d.installSource, "fresh");
+  assert.equal(d.actorPreExisted, true);
+  assert.equal(d.inFrame, true, "rendered centre must project in frame: " + JSON.stringify(d.projected));
+  assert.ok(Math.abs(d.projected.x - 209) <= 2 && Math.abs(d.projected.y - 543) <= 2,
+    "rendered centre must project to lower centre, was " + JSON.stringify(d.projected));
+  const installEvent = runtime.status().cameraDiag.find(e => e.type === "dragon-install");
+  assert.ok(installEvent, "dragon-install event must be recorded");
+  assert.equal(installEvent.rendered, "11.79,0.4,4");
+  runtime.stop(false);
+});
+
+test("CAMERA06: fresh portrait install shows the dragon at home, grounded, with no input", () => {
+  const { t } = installPortraitDiag({ freshInsert: true });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  const d = runtime.status().dragon;
+  assert.equal(d.origin, "0,0,0");
+  assert.equal(d.logical, "0,0.4,4");
+  assert.equal(d.rendered, "0,0.4,4");
+  assert.equal(d.installSource, "fresh");
+  assert.equal(d.actorPreExisted, false);
+  assert.equal(d.inFrame, true);
+  assert.ok(Math.abs(d.projected.x - 209) <= 2 && Math.abs(d.projected.y - 543) <= 2,
+    "home dragon must project to lower centre, was " + JSON.stringify(d.projected));
+  // Apparent size: projecting the centre +/-1 unit vertically must
+  // span ~11% of the 832px screen height (the device expectation).
+  const up = t.windowRef.AstralAnimationBridge.project([0, 1.4, 4]);
+  const down = t.windowRef.AstralAnimationBridge.project([0, -0.6, 4]);
+  const frac = Math.abs(up.y - down.y) / 832;
+  assert.ok(frac > 0.09 && frac < 0.13, "dragon must span ~11% of screen height, was " + frac);
+  assert.equal(d.phase, "grounded");
+  assert.equal(d.throttle, 0);
+  assert.equal(d.inputSource, "none");
+  assert.equal(d.waypoint, null);
+  assert.equal(d.animateOk, null, "no tick has run yet");
+  runtime.stop(false);
+});
+
+test("CAMERA06: reused runtime keeps its waypoint and flight state — the only way to start in flight", () => {
+  const { t } = installPortraitDiag({ freshInsert: true });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  assert.equal(runtime.setWaypoint({ x: 5, z: -2 }), true);
+  // 60 ticks (~1 s): speed passes 2.2, waypoint lift takes off, the
+  // dragon is climbing at waypoint throttle 0.7 and still ~6 units
+  // from the target, so the waypoint is still active.
+  for (let i = 0; i < 60; i++) t.step();
+  const flying = runtime.status().dragon;
+  assert.equal(flying.inputSource, "waypoint", "throttle must come from the waypoint navigator");
+  assert.equal(flying.throttle, 70, "waypoint throttle at distance 4-10 is 0.7 — the device fingerprint");
+  assert.ok(flying.speed > 0, "dragon must be moving under autopilot");
+  assert.notEqual(flying.phase, "grounded", "autopilot must have taken off, phase was " + flying.phase);
+  // Boot runs again (same page, no reload): the live runtime's status
+  // is returned, the quest is fresh — but the flight state and the
+  // waypoint survive, so the game "starts" mid-flight.
+  const again = t.install();
+  assert.equal(again.ok, true);
+  assert.equal(again.actorId, "dragon:1");
+  const reused = runtime.status().dragon;
+  assert.equal(reused.installSource, "reused");
+  assert.equal(reused.inputSource, "waypoint");
+  assert.equal(reused.throttle, 70);
+  assert.ok(reused.waypoint, "waypoint must survive the reinstall");
+  assert.ok(reused.speed > 0, "flight state must survive the reinstall");
+  runtime.stop(false);
+});
+
+test("CAMERA06: HUD dragon line shows live position, projection and provenance", () => {
+  const { t } = installPortraitDiag({ freshInsert: true });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  for (let i = 0; i < 40; i++) t.step();
+  const line = t.created.find(e => e.id === "seikka-dragon-diag")?.textContent || "";
+  assert.ok(line.startsWith("drg log=0,0.4,4 org=0,0,0 rend=0,0.4,4 scr=209,543 in=Y"),
+    "dragon line must carry logical/origin/rendered/screen: " + line);
+  assert.ok(line.includes("ph=grounded") && line.includes("src=none"),
+    "dragon line must carry flight/input source: " + line);
+  assert.ok(line.includes("inst=fresh") && line.includes("pre=N"),
+    "dragon line must carry install provenance: " + line);
+  runtime.stop(false);
 });
