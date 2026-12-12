@@ -131,6 +131,27 @@
  *   window.AstralSenaatintoriDiag() todistaa syyn selaimessa.
  * - kamera: kohde (0,6,10), säde 165, beta-rajat 0,05..1,45.
  * - kaupungin viivameshit pois (citySkipLines) suorituskyvyn vuoksi.
+ *
+ * TÄYDENNYS v6:ssa (SEIKKA-SENATINTORI-CHASE01, 2026-12-12, Mika):
+ * loput yksityiskohdat, jotka edellisessä täydennyksessä jäivät
+ * puuttumaan (kirjaston dokumentaation "Yhä puuttuu" -lista):
+ * - BAR-kyltti geometriana: A-kyltti (2 tasoa 0,95 x 1,3 m,
+ *   Astral (2,5, 0,62, -30,5), rotY +0,5, kallistukset ±0,32)
+ *   + "BAR"-teksti viivakirjaimina Astralin palkkiprimitiivillä
+ *   (ei kuvaa). Pienet rivit "HOT COCKTAIL" / "· glögi ·" jäävät
+ *   tekstuurimääritykseksi (3 cm kapiteelikorkeus, 18 glyyfiä).
+ * - Sederholmin talo: uusi mansardikatto-primitiivi (jyrkkä
+ *   alalape + loiva ylälappe + tasainen laki, 3 kattolyhtyä /
+ *   pitkä sivu) + siniharmaa julkisivu (#8fa3b0, valittu sävy).
+ *   Katon mittasuhteet ja lyhtyjen määrä ovat likiarvoja.
+ * - Kahvilaterassin kansi puuna Mikan päätöksellä: 12 lankkua
+ *   kannen päällä (Space-mallissa mukulakivi, ks. textures.md).
+ * - Räystäslistat 14 päärakennukseen + 2 porttirakennukseen
+ *   (Space: runkoa 0,7 m isompi lista, y h+0,2).
+ * - Suojatiet: tasanteen 7 raitaa + 6 zebra-ylitystä
+ *   (Aleksanterinkatu x Unioninkatu/länsikatu/Mariankatu/
+ *   Snellmaninkatu, Pohjoisesplanadi x Unioninkatu/länsikatu).
+ * - Patsaan medaljonki (kiekko r 6,25) + rengas (r 5,9..6,25).
  */
 const LIBRARY = "astral-senatintori-xyz-v1";
 const PLAZA_WIDTH = 76;
@@ -313,6 +334,41 @@ function ringSectorGeometry(cx, cz, rInner, rOuter, a0, a1, y0, y1, steps) {
     faces.push([s + 1, n + 1, n + 3, s + 3]); // ulkoreuna
     edges.push([s, n], [s + 1, n + 1], [s, s + 1], [n, n + 1]);
   }
+  return { points, faces, edges };
+}
+
+/**
+ * Mansardikatto (uusi primitiivi, Sederholmin talo): jyrkkä alalape
+ * + loiva ylälappe + tasainen laki. Pohja on räystään kokoinen
+ * (w/d + 2*overhang) korkeudella y0; alalape nousee lowerH verran
+ * ja vetäytyy sisään 1,2 m, ylälappe nousee upperH verran ja
+ * vetäytyy 2,6 m lisää. 12 kärkeä (pohja/taite/laki), 8
+ * puolisuunnikasta + lakilaatta. Tahkot on suunnattu ulospäin
+ * kuten boxGeometryn sivut (vastapäivään ulkopuolelta katsottuna).
+ */
+function mansardRoofGeometry(center, w, d, lowerH, upperH, overhang, rotY = 0) {
+  const [cx, y0, cz] = center;
+  const W0 = w + 2 * overhang, D0 = d + 2 * overhang;
+  const lowerRun = 1.2, upperRun = 2.6;
+  const y1 = y0 + lowerH, y2 = y1 + upperH;
+  const W1 = W0 - 2 * lowerRun, D1 = D0 - 2 * lowerRun;
+  const W2 = W1 - 2 * upperRun, D2 = D1 - 2 * upperRun;
+  const rect = (W, D, y) => [
+    [-W / 2, y, -D / 2], [W / 2, y, -D / 2], [W / 2, y, D / 2], [-W / 2, y, D / 2],
+  ];
+  let points = [...rect(W0, D0, y0), ...rect(W1, D1, y1), ...rect(W2, D2, y2)]
+    .map(([x, y, z]) => [cx + x, y, cz + z]);
+  if (rotY) points = points.map(p => rotatePointY(p, [cx, cz], rotY));
+  const faces = [
+    [0, 1, 5, 4], [3, 2, 6, 7], [2, 1, 5, 6], [0, 3, 7, 4],
+    [4, 5, 9, 8], [7, 6, 10, 11], [6, 5, 9, 10], [4, 7, 11, 8],
+    [8, 11, 10, 9],
+  ];
+  const edges = [];
+  for (const base of [0, 4, 8]) {
+    for (let i = 0; i < 4; i++) edges.push([base + i, base + (i + 1) % 4]);
+  }
+  for (let i = 0; i < 4; i++) edges.push([i, i + 4], [i + 4, i + 8]);
   return { points, faces, edges };
 }
 
@@ -711,6 +767,13 @@ function buildSteps(b, p) {
 function buildStatue(b, p, mode) {
   if (mode === "none") return;
   const C = "plaza", cx = 3, cz = 5;
+  // Patsaan medaljonki + rengas (Space: kiekko r 6,25, väri #7d6252,
+  // y 0,075; rengas r 5,9..6,25, väri #b3a28c, y 0,088). Astralissa
+  // kiekko on 0,03 m paksu lieriö (yläpinta 0,085) ja rengas sen
+  // päällä (0,085..0,095), jotta pinnat eivät ole samassa tasossa.
+  b.cylinder("square:statue-medallion", "Aleksanteri II · medaljonki", "medallion", [cx, 0.07, cz], 6.25, 0.03, "#7d6252", 36, { chunk: C, collidable: false });
+  b.multi("square:statue-ring", "Aleksanteri II · rengas", "statue-ring",
+    [ringSectorGeometry(cx, cz, 5.9, 6.25, 0, Math.PI * 2, 0.085, 0.095, 36)], "#b3a28c", { chunk: C, collidable: false });
   b.cylinder("square:statue-base:0", "Aleksanteri II · jalusta ala", "statue-plinth", [cx, 0.25, cz], 4.8, 0.5, p.pedestal, 24, { chunk: C });
   b.cylinder("square:statue-base:1", "Aleksanteri II · jalusta ylä", "statue-plinth", [cx, 0.75, cz], 3.65, 0.55, p.pedestal, 24, { chunk: C });
   b.cylinder("square:statue-column", "Aleksanteri II · pylväs", "statue-plinth", [cx, 3.3, cz], 1.95, 4.6, p.pedestal, 4, { chunk: C, phase: Math.PI / 4 });
@@ -784,6 +847,10 @@ function buildCarousel(b, p) {
 
 function buildBuilding(b, p, id, label, cx, cz, w, h, d, roofH, rotY, chunk, withPortico = 0) {
   b.box(`${id}:body`, `${label} · runko`, "building", [cx, h / 2, cz], [w, h, d], p.building, { chunk, rotY });
+  // Räystäslista Space-mallin building()-funktion tapaan: runkoa
+  // 0,7 m isompi laatikko, y h+0,2 (Space #f0ead8, presetissä kivi).
+  // Kattokorkeudella oleva uloke, ei maan este: collidable false.
+  b.box(`${id}:cornice`, `${label} · räystäs`, "cornice", [cx, h + 0.2, cz], [w + 0.7, 0.55, d + 0.7], p.stone, { chunk, rotY, collidable: false });
   // Harja kulkee Space-mallin gableRoofin tapaan paikallista x-akselia
   // (leveys) pitkin: trianglePrismin harja on paikallisen z-akselin
   // suuntainen, joten leveys/syvyys vaihdetaan ja käännetään π/2 lisää
@@ -809,6 +876,44 @@ function buildBuilding(b, p, id, label, cx, cz, w, h, d, roofH, rotY, chunk, wit
   }
 }
 
+const SEDERHOLM_WALL = "#8fa3b0"; // siniharmaa julkisivu (valittu sävy, ei mitattu valokuvasta)
+
+/**
+ * Sederholmin talo erikseen: runko siniharmaana, räystäs, mansardi-
+ * katto (uusi primitiivi) + 3 kattolyhtyä / pitkä sivu. Mitat Space-
+ * mallista (22 x 11 x 13 m); katon mittasuhteet (alalape 1,9 m /
+ * 1,2 m, ylälappe 1,1 m / 2,6 m, laki 15,1 x 6,1 m) ja lyhtyjen
+ * määrä (3+3) ovat likiarvoja — todellisesta katosta ei ole
+ * mittoja lähteissä, vain "korkea mansardikatto" ja "kattolyhdyt".
+ * Kokonaiskorkeus 14,45 m (Space-harjakatto 14,25 m).
+ */
+function buildSederholm(b, p, id, label, cx, cz, w, h, d, rotY, chunk) {
+  b.box(`${id}:body`, `${label} · runko`, "building", [cx, h / 2, cz], [w, h, d], SEDERHOLM_WALL, { chunk, rotY });
+  b.box(`${id}:cornice`, `${label} · räystäs`, "cornice", [cx, h + 0.2, cz], [w + 0.7, 0.55, d + 0.7], p.stone, { chunk, rotY, collidable: false });
+  const baseY = h + 0.45;
+  b.multi(`${id}:roof`, `${label} · mansardikatto`, "mansard-roof",
+    [mansardRoofGeometry([cx, baseY, cz], w, d, 1.9, 1.1, 0.35, rotY)], p.buildingRoof, { chunk });
+  // Kattolyhdyt alalappeella, 3 / pitkä sivu (paikallinen x -7/0/+7,
+  // paikallinen z ±(d/2 - 0,7)); maailmakoordinaatit käännetään rotY:llä.
+  for (const side of [-1, 1]) {
+    for (const [k, lx] of [[0, -7], [1, 0], [2, 7]]) {
+      const [wx, , wz] = rotatePointY([cx + lx, 0, cz + side * (d / 2 - 0.7)], [cx, cz], rotY);
+      const wy = baseY + 1.55;
+      const n = side < 0 ? k : 3 + k;
+      b.box(`${id}:dormer:${n}:body`, `${label} · kattolyhty ${n + 1}`, "dormer",
+        [wx, wy, wz], [1.1, 1.3, 0.9], SEDERHOLM_WALL, { chunk, rotY, collidable: false });
+      b.trianglePrism(`${id}:dormer:${n}:roof`, `${label} · kattolyhdyn katto ${n + 1}`,
+        [wx, wy + 0.9, wz], 1.1, 0.5, 1.3, p.buildingRoof, { chunk, collidable: false });
+    }
+  }
+  // Savupiiput laen päällä (kuten buildBuilding: 2 kpl, harjalla).
+  for (const [i, lx] of [[0, -5.5], [1, 5.5]]) {
+    const [wx, , wz] = rotatePointY([cx + lx, 0, cz], [cx, cz], rotY);
+    b.box(`${id}:chimney:${i}`, `${label} · savupiippu ${i + 1}`, "building",
+      [wx, baseY + 3.0 + 0.6, wz], [1.1, 1.8, 1.1], p.shadow, { chunk, collidable: false });
+  }
+}
+
 function buildBuildings(b, p) {
   let count = 0;
   const add = (...args) => { buildBuilding(b, p, ...args); count += 1; };
@@ -818,10 +923,11 @@ function buildBuildings(b, p) {
   add("city:east:south", "Valtioneuvoston linna · itä", 78.4, 0, 20, 13.5, 13, 3.0, Math.PI / 2, "ita", 12);
   add("city:east:middle", "Itärivi · keskimmäinen", 75, -20.5, 20, 14.5, 13, 3.2, Math.PI / 2, "ita");
   // Sederholmin talo: Space-mallin oma building()-kutsu v6:ssa
-  // (Aleksanterinkatu 16, 22 x 11 x 13, 9 x 3 ikkunaa, vaalea seinä);
-  // tämä on se, ei yleinen itärivin talo. Todellinen talo on
-  // mansardikattoinen ja siniharmaa — ks. kirjaston dokumentaatio.
-  add("city:east:north", "Sederholmin talo", 75, 24, 22, 11, 13, 2.8, Math.PI / 2, "ita");
+  // (Aleksanterinkatu 16, 22 x 11 x 13, 9 x 3 ikkunaa); todellinen
+  // talo on mansardikattoinen ja siniharmaa (1757) — siksi oma
+  // rakennusfunktio, ei yleinen buildBuilding (harjakatto + keltainen).
+  buildSederholm(b, p, "city:east:north", "Sederholmin talo", 75, 24, 22, 11, 13, Math.PI / 2, "ita");
+  count += 1;
   add("city:west:south", "Yliopiston päärakennus", -78.4, -0.5, 17, 13.5, 13, 3.0, -Math.PI / 2, "lansi", 12);
   add("city:west:middle", "Kupolirakennus", -75, -17.75, 16.5, 12, 13, 2.4, -Math.PI / 2, "lansi");
   b.cylinder("city:west:middle:dome-drum", "Kupolirakennus · rumpu", "drum", [-75, 15.55, -17.75], 2.95, 1.7, p.stone, 16, { chunk: "lansi" });
@@ -837,6 +943,8 @@ function buildBuildings(b, p) {
   for (const [side, x] of [["west", -44.8], ["east", 49.5]]) {
     b.box(`city:gate:${side}:plinth`, `Porttirakennus ${side} · sokkeli`, "building", [x, 0.35, -42], [9, 0.7, 9], p.stone, { chunk: side === "west" ? "kirkko" : "ita" });
     b.box(`city:gate:${side}:body`, `Porttirakennus ${side} · runko`, "building", [x, 3.9, -42], [8.4, 6.4, 8.4], p.building, { chunk: side === "west" ? "kirkko" : "ita" });
+    // Räystäs Space-mallin gatehouse-funktion tapaan (9,1 x 0,55 x 9,1, y 7,35).
+    b.box(`city:gate:${side}:cornice`, `Porttirakennus ${side} · räystäs`, "cornice", [x, 7.35, -42], [9.1, 0.55, 9.1], p.stone, { chunk: side === "west" ? "kirkko" : "ita", collidable: false });
     b.cone(`city:gate:${side}:roof`, `Porttirakennus ${side} · pyramidikatto`, "building", [x, 9.3, -42], 6.36, 3.4, p.buildingRoof, 4, { chunk: side === "west" ? "kirkko" : "ita" });
     b.sphere(`city:gate:${side}:ball`, `Porttirakennus ${side} · kultapallo`, "cross", [x, 11.85, -42], 0.3, p.gold, 8, 5, { chunk: side === "west" ? "kirkko" : "ita", collidable: false });
   }
@@ -1307,6 +1415,13 @@ function buildTrees(b, p) {
 function buildCafeTerrace(b, p) {
   const C = "kirkko";
   b.box("square:cafe:deck", "Kahvilaterassi · kansi", "building", [27, 0.55, -39], [34, 0.5, 15], p.wood, { chunk: C });
+  // Puulankut kannen päällä: kansi on puuta Mikan päätöksellä
+  // 2026-12-12 (Space-mallissa mukulakivi, ks. textures.md).
+  // 12 lankkua x-suunnassa, vuorotellen kahta puunsävyä, 0,05 m raot.
+  for (let i = 0; i < 12; i++) {
+    b.box(`square:cafe:plank:${i}`, `Kahvilaterassi · lankku ${i + 1}`, "deck-plank",
+      [27, 0.82, -45.9 + i * 1.25], [34, 0.04, 1.2], i % 2 ? "#6b4a33" : "#7a563e", { chunk: C, collidable: false });
+  }
   b.box("square:cafe:wall", "Kahvilaterassi · reunamuuri", "building", [27, 0.45, -31.8], [34, 0.9, 0.6], p.stone, { chunk: C });
   const tables = [[17, -37], [24.5, -41.5], [31, -36.5], [38, -41], [20.5, -44]];
   tables.forEach(([x, z], i) => {
@@ -1346,6 +1461,105 @@ function buildCafeTerrace(b, p) {
     b.box(`square:cafe:pillar:${i}`, `Kahvilaterassi · pilari ${i + 1}`, "building", [x, 1.65, -32.6], [1.05, 1.7, 1.05], p.stone, { chunk: C });
   }
   return chairCount;
+}
+
+/**
+ * BAR-kyltti portaiden juurella (Space barSign, r. 403-430): A-kyltti,
+ * kaksi tasoa 0,95 x 1,3 m, keskipiste Astral (2,5, 0,62, -30,5),
+ * rotY +0,5, kallistukset ±0,32 rad. Tasot ovat 0,04 m paksuja
+ * laatikoita; "BAR"-teksti on rakennettu palkkivedoista Astralin
+ * omilla primitiiveillä (ei kuvaa): kirjaimet 0,26 m korkeat,
+ * viivanleveys 0,035 m (B 6 vetoa, A 3, R 5), kehys samoin.
+ * Pienet rivit "HOT COCKTAIL" ja "· glögi ·" (30/28 px,
+ * n. 3 cm kapiteelikorkeus) jäävät tekstuurimääritykseksi —
+ * niille ei ole Astralissa tekstiprimitiiviä eikä 18 glyyfiä
+ * kannata rakentaa 3 cm koossa.
+ */
+function buildBarSign(b, p) {
+  // chunkForPoint antaisi "kirkko" (z -30,5 < -30), mutta kyltti
+  // seisoo torilla portaiden juurella, ei portaissa.
+  const C = "plaza";
+  const group = [2.5, 0, -30.5], rotY = 0.5;
+  const rotX = ([x, y, z], t) => [x, y * Math.cos(t) - z * Math.sin(t), y * Math.sin(t) + z * Math.cos(t)];
+  const toWorld = ([x, y, z]) => {
+    const [wx, , wz] = rotatePointY([x, y, z], [0, 0], rotY);
+    return [wx + group[0], y, wz + group[2]];
+  };
+  // Tason paikallinen piste (u, v, o) -> maailma: ensin kallistus
+  // rotX tason keskipisteen ympäri, sitten tason 2 kääntö (rotY π),
+  // sitten tason paikka ryhmässä ja ryhmän kierto + siirto.
+  const panelLocal = (r, panel) => {
+    let q = rotX(r, panel.tilt);
+    if (panel.flip) q = [-q[0], q[1], -q[2]];
+    return toWorld([q[0], q[1] + 0.62, q[2] + panel.panelZ]);
+  };
+  const panels = [
+    { id: "0", tilt: -0.32, flip: false, panelZ: 0.2 },
+    { id: "1", tilt: 0.32, flip: true, panelZ: -0.2 },
+  ];
+  // BAR-viivakirjaimet (u, v): B 6 vetoa, A 3, R 5.
+  const strokes = [
+    [[-0.33, 0.09], [-0.33, -0.17]], [[-0.33, 0.09], [-0.17, 0.09]],
+    [[-0.33, -0.04], [-0.17, -0.04]], [[-0.33, -0.17], [-0.17, -0.17]],
+    [[-0.17, 0.09], [-0.17, -0.04]], [[-0.17, -0.04], [-0.17, -0.17]],
+    [[-0.13, -0.17], [-0.03, 0.09]], [[0.07, -0.17], [-0.03, 0.09]],
+    [[-0.088, -0.06], [0.028, -0.06]],
+    [[0.13, 0.09], [0.13, -0.17]], [[0.13, 0.09], [0.29, 0.09]],
+    [[0.13, -0.04], [0.29, -0.04]], [[0.29, 0.09], [0.29, -0.04]],
+    [[0.22, -0.04], [0.31, -0.17]],
+  ];
+  for (const panel of panels) {
+    const { points, faces, edges } = boxGeometry([0, 0, 0], [0.95, 1.3, 0.04]);
+    b.multi(`square:bar-sign:${panel.id}:panel`, `BAR-kyltti · taso ${+panel.id + 1}`, "bar-sign",
+      [{ points: points.map(q => panelLocal(q, panel)), faces, edges }],
+      "#f4f1ea", { chunk: C });
+    const letterGeos = strokes.map(([a, c]) =>
+      beamGeometry(panelLocal([a[0], a[1], 0.045], panel), panelLocal([c[0], c[1], 0.045], panel), 0.035, 0.035));
+    b.multi(`square:bar-sign:${panel.id}:letters`, `BAR-kyltti · BAR-teksti ${+panel.id + 1}`, "bar-sign",
+      letterGeos, "#33302a", { chunk: C, collidable: false });
+    const frame = [
+      [[-0.435, 0.61], [0.435, 0.61]], [[0.435, 0.61], [0.435, -0.61]],
+      [[0.435, -0.61], [-0.435, -0.61]], [[-0.435, -0.61], [-0.435, 0.61]],
+    ];
+    const frameGeos = frame.map(([a, c]) =>
+      beamGeometry(panelLocal([a[0], a[1], 0.045], panel), panelLocal([c[0], c[1], 0.045], panel), 0.03, 0.03));
+    b.multi(`square:bar-sign:${panel.id}:frame`, `BAR-kyltti · kehys ${+panel.id + 1}`, "bar-sign",
+      frameGeos, "#8a8578", { chunk: C, collidable: false });
+  }
+}
+
+/**
+ * Suojatiet Space-mallista: tasanteen ylitys (7 raitaa 0,65 x 5,2,
+ * x -26..-16,7, z 20,5 Space -> Astral z -20,5) + 6 zebra-ylitystä
+ * (zebraEW: raidat 0,75 m leveitä, x alkaen cx-width/2+0,8,
+ * väli 1,6, yläpinta y 0,095). Raidat on yhdistetty yhdeksi
+ * osaksi / ylitys. Tasanteen raitojen yläpinta on 0,10, jotta ne
+ * eivät ole samassa tasossa tasannelatikon yläpinnan (0,07) kanssa.
+ */
+function buildCrosswalks(b, p) {
+  const apronStripes = [];
+  for (let s = 0; s < 7; s++) {
+    apronStripes.push(boxGeometry([-26 + s * 1.55, 0.08, -20.5], [0.65, 0.04, 5.2]));
+  }
+  b.multi("street:crosswalk:apron", "Suojatie · tasanteen ylitys", "crosswalk",
+    apronStripes, "#d9d9d4", { chunk: "plaza", collidable: false });
+  const zebras = [
+    { id: "union-aleks", label: "Unioninkatu / Aleksanterinkatu", cx: 58.5, width: 13, cz: 42, depth: 12.5 },
+    { id: "west-aleks", label: "Länsikatu / Aleksanterinkatu", cx: -58.5, width: 13, cz: 42, depth: 12.5 },
+    { id: "maria-aleks", label: "Mariankatu / Aleksanterinkatu", cx: 110, width: 11, cz: 42, depth: 12.5 },
+    { id: "snellman-aleks", label: "Snellmaninkatu / Aleksanterinkatu", cx: -110, width: 11, cz: 42, depth: 12.5 },
+    { id: "union-esplanadi", label: "Unioninkatu / Pohjoisesplanadi", cx: 58.5, width: 13, cz: 93.5, depth: 8 },
+    { id: "west-esplanadi", label: "Länsikatu / Pohjoisesplanadi", cx: -58.5, width: 13, cz: 93.5, depth: 8 },
+  ];
+  for (const z of zebras) {
+    const stripes = [];
+    for (let x = z.cx - z.width / 2 + 0.8; x < z.cx + z.width / 2 - 0.4; x += 1.6) {
+      stripes.push(boxGeometry([x, 0.065, z.cz], [0.75, 0.06, z.depth]));
+    }
+    b.multi(`street:crosswalk:${z.id}`, `Suojatie · ${z.label}`, "crosswalk",
+      stripes, "#d9d9d4", { chunk: "etela", collidable: false });
+  }
+  return 1 + zebras.length;
 }
 
 function buildStreetSigns(b, p) {
@@ -1418,6 +1632,8 @@ export function buildSenaatintoriPreset(options = {}) {
   const peopleCount = buildPeople(b, p);
   const craneCount = buildCrane(b, p);
   const chairCount = buildCafeTerrace(b, p);
+  buildBarSign(b, p);
+  const crosswalkCount = buildCrosswalks(b, p);
   const signCount = buildStreetSigns(b, p);
   buildStallLightPoles(b, p);
   const lightStringCount = buildLightStrings(b, p);
@@ -1473,6 +1689,8 @@ export function buildSenaatintoriPreset(options = {}) {
       lightStrings: lightStringCount,
       chairs: chairCount,
       crane: craneCount,
+      crosswalks: crosswalkCount,
+      cornices: b.parts.filter(part => part.kind === "cornice").length,
     }),
     mapFromSameGeometry: true,
   });

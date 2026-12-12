@@ -30,6 +30,8 @@ test("builds a 76 by 62 metre XYZ plaza on a 77 by 63 vertex grid", () => {
   assert.equal(scene.counts.lightStrings, 18);
   assert.equal(scene.counts.chairs, 15);
   assert.equal(scene.counts.crane, 1);
+  assert.equal(scene.counts.crosswalks, 7);
+  assert.equal(scene.counts.cornices, 16);
   // Astral z = -Space z: kirkko on pohjoisessa (-z), Aleksanterinkatu etelässä (+z).
   assert.ok(scene.bounds.min[2] < -140, "far-north buildings are inside the bounds");
   assert.ok(scene.bounds.max[2] > 130, "the southern ground is inside the bounds");
@@ -304,22 +306,24 @@ test("tram curve beds do not truly intersect buildings (the 0.2 m AABB overlap w
   }
 });
 
-test("main buildings follow the Space model: 14 roofs ridged along local x", () => {
+test("main buildings follow the Space model: 13 roofs ridged along local x", () => {
   const scene = buildSenaatintoriPreset();
   // Harja Space-mallin gableRoofin tapaan paikallista x-akselia
   // (leveys w) pitkin; v1:ssä harja kulki z-akselia pitkin (90° virhe).
   // Paikallinen x on maailmassa x, kun rotY on 0 tai π, ja z, kun
   // rotY on ±π/2. Huippusärmän pituus on w.
+  // Sederholmin talo (city:east:north) ei ole tässä: sillä on
+  // mansardikatto (v6), ei harjakattoa — ks. mansardi-testi alla.
   const expected = {
     "city:south:west": ["x", 32], "city:south:middle": ["x", 28], "city:south:east": ["x", 28],
-    "city:east:south": ["z", 20], "city:east:middle": ["z", 20], "city:east:north": ["z", 22],
+    "city:east:south": ["z", 20], "city:east:middle": ["z", 20],
     "city:west:south": ["z", 17], "city:west:middle": ["z", 16.5], "city:west:north": ["z", 23],
     "city:north:west": ["x", 46], "city:north:east": ["x", 46],
     "city:far-north:west": ["x", 32], "city:far-north:middle": ["x", 46], "city:far-north:east": ["x", 32],
   };
   const roofs = scene.parts.filter(p => /^senatintori:city:[^:]+:[^:]+:roof$/.test(p.sourceId)
     && Object.keys(expected).some(id => p.sourceId === `senatintori:${id}:roof`));
-  assert.equal(roofs.length, 14);
+  assert.equal(roofs.length, 13);
   for (const roof of roofs) {
     const id = roof.sourceId.replace("senatintori:", "").replace(":roof", "");
     const [axis, w] = expected[id];
@@ -342,6 +346,100 @@ test("main buildings follow the Space model: 14 roofs ridged along local x", () 
       assert.equal(Math.max(...rxs).toFixed(2), Math.max(...bxs).toFixed(2), `${id} roof footprint max[${k}]`);
     }
   }
+});
+
+test("v6 supplement: BAR sign, crosswalks, eaves, statue ring, cafe planks, Sederholm mansard", () => {
+  const scene = buildSenaatintoriPreset();
+  const byId = id => scene.parts.find(p => p.sourceId === `senatintori:${id}`);
+  const span = (part, k) => {
+    const vs = part.points.map(p => p[k]);
+    return [Math.min(...vs), Math.max(...vs)];
+  };
+
+  // BAR-kyltti: 2 tasoa + 2 BAR-tekstiä + 2 kehystä, portaiden juurella.
+  const barParts = scene.parts.filter(p => p.sourceId.includes("square:bar-sign:"));
+  assert.equal(barParts.length, 6);
+  assert.ok(barParts.every(p => p.kind === "bar-sign"));
+  const panel0 = byId("square:bar-sign:0:panel");
+  assert.equal(panel0.color, "#f4f1ea");
+  assert.deepEqual(span(panel0, 1).map(v => v.toFixed(2)), ["-0.00", "1.24"]);
+  // Tasot nojaavat toisiinsa: jalan väli z -31,1..-29,9, huippu z -30,5.
+  assert.deepEqual(span(panel0, 2).map(v => v.toFixed(2)), ["-30.75", "-29.90"]);
+  assert.deepEqual(span(byId("square:bar-sign:1:panel"), 2).map(v => v.toFixed(2)), ["-31.10", "-30.25"]);
+  // BAR-teksti: 14 palkkivetoa / puoli (6+6 tahkoa/veto), kehys 4 vetoa.
+  for (const side of ["0", "1"]) {
+    assert.equal(byId(`square:bar-sign:${side}:letters`).skin.faces.length, 14 * 6);
+    assert.equal(byId(`square:bar-sign:${side}:letters`).color, "#33302a");
+    assert.equal(byId(`square:bar-sign:${side}:frame`).skin.faces.length, 4 * 6);
+    assert.equal(byId(`square:bar-sign:${side}:frame`).color, "#8a8578");
+  }
+  // Vain tasot ovat törmäysesteitä; teksti/kehys ovat pinnan kuvioita.
+  assert.ok(scene.colliders.some(c => c.id === "square:bar-sign:0:panel"));
+  assert.ok(!scene.colliders.some(c => c.id === "square:bar-sign:0:letters"));
+
+  // Suojatiet: tasanteen ylitys (7 raitaa) + 6 zebraa (8/8/7/7/8/8 raitaa).
+  const walks = scene.parts.filter(p => p.kind === "crosswalk");
+  assert.equal(walks.length, 7);
+  // Osilla ei ole collidable-kenttää; se on mapFeatures-kohteessa.
+  const feature = id => scene.mapFeatures.find(f => f.id === id);
+  assert.ok(walks.every(p => feature(p.sourceId.replace("senatintori:", "")).collidable === false));
+  const apron = byId("street:crosswalk:apron");
+  assert.equal(apron.skin.faces.length, 7 * 6);
+  assert.deepEqual(span(apron, 0).map(v => v.toFixed(2)), ["-26.32", "-16.38"]);
+  assert.deepEqual(span(apron, 1).map(v => v.toFixed(2)), ["0.06", "0.10"]);
+  assert.deepEqual(span(apron, 2).map(v => v.toFixed(2)), ["-23.10", "-17.90"]);
+  assert.equal(byId("street:crosswalk:union-aleks").skin.faces.length, 8 * 6);
+  assert.equal(byId("street:crosswalk:maria-aleks").skin.faces.length, 7 * 6);
+  assert.equal(byId("street:crosswalk:union-esplanadi").skin.faces.length, 8 * 6);
+  const zebra = byId("street:crosswalk:union-aleks");
+  assert.equal(((span(zebra, 1)[0] + span(zebra, 1)[1]) / 2).toFixed(2), "0.07");
+  assert.equal((span(zebra, 1)[1] - span(zebra, 1)[0]).toFixed(2), "0.06");
+
+  // Räystäslistat: 14 päärakennusta + 2 porttirakennusta.
+  const cornices = scene.parts.filter(p => p.kind === "cornice");
+  assert.equal(cornices.length, 16);
+  assert.ok(cornices.every(p => feature(p.sourceId.replace("senatintori:", "")).collidable === false));
+  const southCornice = byId("city:south:west:cornice");
+  assert.equal((span(southCornice, 0)[1] - span(southCornice, 0)[0]).toFixed(1), "32.7");
+  assert.equal(((span(southCornice, 1)[0] + span(southCornice, 1)[1]) / 2).toFixed(1), "17.2");
+  const gateCornice = byId("city:gate:west:cornice");
+  assert.equal((span(gateCornice, 0)[1] - span(gateCornice, 0)[0]).toFixed(1), "9.1");
+  assert.equal(((span(gateCornice, 1)[0] + span(gateCornice, 1)[1]) / 2).toFixed(2), "7.35");
+
+  // Patsaan medaljonki + rengas: kiekko r 6,25, rengas r 5,9..6,25.
+  const disc = byId("square:statue-medallion");
+  assert.ok(disc);
+  const discR = disc.points.map(([x, , z]) => Math.hypot(x - 3, z - 5));
+  assert.ok(Math.max(...discR) <= 6.25 + 1e-9);
+  assert.equal(((span(disc, 1)[0] + span(disc, 1)[1]) / 2).toFixed(2), "0.07");
+  const ring = byId("square:statue-ring");
+  assert.ok(ring);
+  const ringR = ring.points.map(([x, , z]) => Math.hypot(x - 3, z - 5));
+  assert.ok(Math.min(...ringR) >= 5.9 - 1e-9 && Math.max(...ringR) <= 6.25 + 1e-9);
+  assert.equal(((span(ring, 1)[0] + span(ring, 1)[1]) / 2).toFixed(2), "0.09");
+
+  // Kahvilaterassin lankut: 12 kpl, yläpinta 0,84, vuorotellen 2 sävyä.
+  const planks = scene.parts.filter(p => p.kind === "deck-plank");
+  assert.equal(planks.length, 12);
+  assert.ok(planks.every(p => feature(p.sourceId.replace("senatintori:", "")).collidable === false));
+  assert.deepEqual(span(planks[0], 1).map(v => v.toFixed(2)), ["0.80", "0.84"]);
+  assert.equal(new Set(planks.map(p => p.color)).size, 2);
+
+  // Sederholmin talo: siniharmaa runko, mansardikatto, 6 kattolyhtyä.
+  assert.equal(byId("city:east:north:body").color, "#8fa3b0");
+  const mansard = byId("city:east:north:roof");
+  assert.equal(mansard.kind, "mansard-roof");
+  assert.deepEqual(span(mansard, 1).map(v => v.toFixed(2)), ["11.45", "14.45"]);
+  // Tasainen laki: 4 kärkeä huipulla, 15,1 (z) x 6,1 (x) — rotY π/2.
+  const top = Math.max(...mansard.points.map(p => p[1]));
+  const apex = mansard.points.filter(p => p[1] === top);
+  assert.equal(apex.length, 4);
+  assert.equal((Math.max(...apex.map(p => p[0])) - Math.min(...apex.map(p => p[0]))).toFixed(1), "6.1");
+  assert.equal((Math.max(...apex.map(p => p[2])) - Math.min(...apex.map(p => p[2]))).toFixed(1), "15.1");
+  const dormers = scene.parts.filter(p => p.sourceId.includes("city:east:north:dormer:"));
+  assert.equal(dormers.length, 12);
+  assert.equal(dormers.filter(p => p.kind === "dormer").length, 6);
+  assert.equal(byId("city:east:north:chimney:0").color, "#9a9288");
 });
 
 test("straight tram tracks have a dark bed and two silver rails (Space construction)", () => {
