@@ -44,6 +44,7 @@ function createBuilder() {
       name: label,
       shape: "polyline",
       color,
+      emissive: kind === "window" || kind === "light-sphere" || kind === "tree-glow",
       width: 0.003,
       points,
       edges,
@@ -335,13 +336,12 @@ function buildBareTrees(b,p,count) {
 }
 
 function validateOptions(options) {
-  const o={variant:"night",stalls:12,treeLights:"spheres",statue:"pedestal",camera:"overview",includeStreet:false,lamps:8,bareTrees:5,...options};
+  const o={variant:"night",stalls:12,treeLights:"spheres",statue:"pedestal",camera:"overview",lamps:8,bareTrees:5,...options};
   if(!PALETTES[o.variant])throw new RangeError("Unknown Senaatintori lighting variant.");
   if(![8,12].includes(o.stalls))throw new RangeError("Senaatintori stall count must be 8 or 12.");
   if(!["spheres","cone","none"].includes(o.treeLights))throw new RangeError("Invalid Christmas tree light mode.");
   if(!["pedestal","none"].includes(o.statue))throw new RangeError("Invalid statue option.");
   if(!["overview","follow"].includes(o.camera))throw new RangeError("Invalid camera option.");
-  if(typeof o.includeStreet!=="boolean")throw new TypeError("includeStreet must be boolean.");
   if(![6,8].includes(o.lamps)||![4,5,6].includes(o.bareTrees))throw new RangeError("Invalid lamp/tree count.");
   return o;
 }
