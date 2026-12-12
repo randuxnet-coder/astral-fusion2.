@@ -474,6 +474,14 @@ export function createSenatintori(options) {
   // lähdekirjastossa deduplikoituna; osat annetaan adapterille vasta
   // katseluversiossa. Pisteet skaalataan ja lähde-ID:t säilyvät.
   function geometryParts() {
+    const planarKinds = new Set(['building', 'fill-block', 'sign', 'flag', 'bar-sign']);
+    const planarIds = new Set([
+      'ground', 'square:apron', 'cathedral:landing', 'square:slab',
+      'cathedral:flag:0:cloth', 'cathedral:flag:1:cloth',
+      'street:tram-stop:sign', 'square:carousel:roof',
+      'square:bar-sign:0:panel', 'square:bar-sign:0:letters', 'square:bar-sign:0:frame',
+      'square:bar-sign:1:panel', 'square:bar-sign:1:letters', 'square:bar-sign:1:frame',
+    ]);
     return parts.map((p) => ({
       sourceId: p.sourceId,
       libraryModel: SCHEMA,
@@ -482,9 +490,9 @@ export function createSenatintori(options) {
       kind: p.kind,
       chunk: p.chunk,
       color: p.color,
-      emissive: ['window', 'light-sphere', 'tree-glow', 'crystal'].includes(p.kind),
+      emissive: ['window', 'light-sphere', 'tree-glow', 'crystal', 'light-string', 'stall-counter'].includes(p.kind),
       collidable: p.collidable,
-      uvMode: 'planar',
+      ...(planarKinds.has(p.kind) || planarIds.has(p.id) ? { uvMode: 'planar' } : {}),
       points: p.points.map(scalePoint),
       edges: [],
       skin: { kind: 'solid', layout: 'faces', faces: p.faces },
