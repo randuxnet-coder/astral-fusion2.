@@ -25,7 +25,8 @@ jobs:
           node --check astral-graphics/SenaatintoriPreset.mjs
           node --check astral-graphics/SenaatintoriDragonAdapter.mjs
           node --check astral-graphics/NativeDragonGeometryFactory.mjs
-          node --check astral-graphics/NativeDragonSource.mjs\n          node --check astral-graphics/DragonSurfaceMaterials.mjs
+          node --check astral-graphics/NativeDragonSource.mjs
+          node --check astral-graphics/DragonSurfaceMaterials.mjs
           node --check astral-graphics/SenaatintoriGraphicsScene.mjs
           node --check astral-graphics/main-senatintori-demo.mjs
           node --check astral-graphics/BabylonAstralPartAdapter.mjs
