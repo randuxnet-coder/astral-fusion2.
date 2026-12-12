@@ -5,7 +5,7 @@ import {
   CHUNK_VISIBILITY,
   selectChunkVisibility,
 } from "./SenaatintoriChunks.mjs";
-import { createSenaatintoriSurfaceMaterials } from "./SenaatintoriSurfaceMaterials.mjs";
+import { createSenaatintoriSurfaceMaterials, createSenaatintoriSkyDome } from "./SenaatintoriSurfaceMaterials.mjs";
 
 function finitePosition(position) {
   return position && [position.x, position.y, position.z].every(Number.isFinite)
@@ -29,6 +29,7 @@ export function createSenaatintoriWorldAdapter({
   farDistance = 440,
   cameraPositionProvider = null,
   onChunkChange = null,
+  shadowGenerator = null,
 } = {}) {
   const map = world || createSenatintori();
   const parts = map.geometryParts();
@@ -44,6 +45,8 @@ export function createSenaatintoriWorldAdapter({
   let scene = null;
   let Babylon = null;
   let materials = null;
+  let skyDome = null;
+  const pointLights = [];
   let disposed = false;
   let lastCameraPosition = null;
   let lastStates = new Map();
@@ -64,18 +67,21 @@ export function createSenaatintoriWorldAdapter({
   function loadChunk(chunkId, state) {
     const source = partsForState(chunkId, state);
     if (!source.length) return null;
-    return createSenaatintoriBatches({
+    const handle = createSenaatintoriBatches({
       Babylon,
       scene,
       parts: source,
       materialFor: materials.materialFor,
       chunkId,
     });
+    if (shadowGenerator) for (const mesh of handle.meshes) shadowGenerator.addShadowCaster?.(mesh, false);
+    return handle;
   }
 
   function unloadChunk(chunkId) {
     const current = mounted.get(chunkId);
     if (!current) return;
+    if (shadowGenerator) for (const mesh of current.handle.meshes) shadowGenerator.removeShadowCaster?.(mesh, false);
     current.handle.dispose();
     mounted.delete(chunkId);
   }
@@ -116,11 +122,35 @@ export function createSenaatintoriWorldAdapter({
       Babylon = babylon;
       materials = createSenaatintoriSurfaceMaterials(Babylon, scene, map, { quality });
       try {
+        skyDome = createSenaatintoriSkyDome(Babylon, scene, materials);
+        if (quality !== "low" && Babylon.PointLight) {
+          for (const light of map.lights().pointLights) {
+            const point = new Babylon.PointLight(
+              `senatintori-${light.id}`,
+              new Babylon.Vector3(...light.position),
+              scene,
+            );
+            const color = light.color.slice(1);
+            point.diffuse = new Babylon.Color3(
+              parseInt(color.slice(0, 2), 16) / 255,
+              parseInt(color.slice(2, 4), 16) / 255,
+              parseInt(color.slice(4, 6), 16) / 255,
+            );
+            point.specular = point.diffuse.clone();
+            point.intensity = (light.intensity / 1800) * (quality === "high" ? 0.8 : 0.55);
+            point.range = light.distance;
+            pointLights.push(point);
+          }
+        }
         const initial = cameraPosition() || [0, 180, 0];
         refresh(initial);
       } catch (error) {
         for (const item of mounted.values()) item.handle.dispose();
         mounted.clear();
+        skyDome?.dispose();
+        skyDome = null;
+        for (const light of pointLights) light.dispose();
+        pointLights.length = 0;
         materials.dispose();
         materials = null;
         scene = null;
@@ -147,6 +177,9 @@ export function createSenaatintoriWorldAdapter({
         renderedTriangles: batches.reduce((sum, item) => sum + item.triangleCount, 0),
         refreshCount,
         materials: materials?.diagnostics?.() || null,
+        skyDome: !!skyDome,
+        pointLights: pointLights.length,
+        shadowGenerator: !!shadowGenerator,
         chunkStates: Object.fromEntries(lastStates),
         disposed,
       });
@@ -157,6 +190,10 @@ export function createSenaatintoriWorldAdapter({
       for (const item of mounted.values()) item.handle.dispose();
       mounted.clear();
       appliedStates.clear();
+      skyDome?.dispose();
+      skyDome = null;
+      for (const light of pointLights) light.dispose();
+      pointLights.length = 0;
       materials?.dispose();
       materials = null;
       scene = null;
