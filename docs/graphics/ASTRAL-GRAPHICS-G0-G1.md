@@ -18,11 +18,7 @@ Jatkohaaran lähtöcommit ajantasaisesta mainista: `e15443f5b2ad57ea09b2f8b24d3f
 
 ## G0 — lähtötilan lukitus
 
-Kehityshaara luotiin suoraan mainin commitista:
-
-`4b5662723de6e9d5510de2ee97673cc12d75d5fe`
-
-Palautuspiste on tämän haaran alkuperäinen commit. Mainiin ei tehty muutoksia.
+Alkuperäinen G0-haara luotiin mainin commitista `4b5662723de6e9d5510de2ee97673cc12d75d5fe`. Main eteni sen jälkeen Kitin Seikka-korjauksilla commitin `e15443f5b2ad57ea09b2f8b24d3f105f42885daa` tasolle. Grafiikkatyö jatkuu uudessa haarassa `experiments/astral-graphics-engine-g0-g1b`, joka perustuu tähän ajantasaiseen mainiin. Alkuperäinen G0-haara säilyy muuttumattomana palautus- ja auditointipisteenä. Grafiikkamuutoksia ei ole tehty mainiin.
 
 ### Chase-prototyypin kartoitus
 
@@ -44,21 +40,25 @@ Tässä haarassa on nyt:
 - `astral-graphics/EngineFactory.mjs`: WebGPU-ensin-alustus, WebGL2-varareitti, WebGL-version tarkistus (WebGL1:tä ei hyväksytä), virheen syyn raportointi sekä epäonnistuneen WebGPU-enginen vapautus.
 - `astral-graphics/BabylonRuntime.mjs`: keskitetyt Babylon-luokkien importit.
 - `astral-graphics/EngineFactory.test.mjs`: moottorinvalinnan ja virhetilanteiden testit.
-- `package.json`: täsmällinen `@babylonjs/core`-versiokiinnitys `9.38.1`.
+- `package.json`: täsmälliset versiot `@babylonjs/core 9.39.0` ja `esbuild 0.28.2`.
+- `astral-graphics/ChaseGraphicsScene.mjs`: valaistu mesh, paikallisesti generoitu tekstuuri, ympäristö- ja suuntavalo sekä kameran testikohtaus.
+- `astral-graphics/main-chase-demo.mjs`: moottorin alustus, backend-diagnostiikka, FPS ja näkyvyystilan renderöintielinkaari.
+- `astral-graphics/build-chase-demo.mjs`: selaimelle bundlattu paikallinen demo; build epäonnistuu, jos bundleen jää ulkoisia runtime-importteja.
+- `experiments/astral-graphics-chase01/index.html`: erillinen Chase-koesivu, ei vielä linkitetty tuotantoon tai pelinäkymään.
+- `.github/workflows/astral-ci.yml`: PR-CI:hin lisätty grafiikan syntaksi-, yksikkötesti-, bundle- ja SHA-256-vaiheet.
 
 Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena ensin WebGL2:ta, mutta voi pudota WebGL1:een; siksi Astralin adapteri tarkistaa toteutuneen `webGLVersion`-arvon eikä raportoi WebGL1:tä virheellisesti WebGL2:na. Babylonin dokumentaatio vahvistaa tämän moottorin käyttäytymisen.
 
-**Offline-paketointi ja renderöity pystyleikkaus ovat vielä kesken.** Babylonin importit on nyt rajattu yhteen tiedostoon, mutta niitä ei ole vielä liitetty Chase-sivuun tai buildiin. CDN-importtia ei käytetä. WebGPU:n shader/WASM-resurssien paikalliset polut on ratkaistava ennen offline-hyväksyntää.
+**Tekninen bundle on nyt rakennettu paikallisesti, mutta offline-hyväksyntä on vielä kesken.** Esbuildin metafile-tarkistus hylkää ulkoiset runtime-importit. Todellinen WebGPU-resurssien, shaderien ja mahdollisten WASM-latausten offline-toiminta pitää silti todentaa selaimessa verkkoyhteys katkaistuna. Demoa ei ole vielä kytketty varsinaiseen Chase-peliin.
 
 ## Testien tila
 
 - Lähdehaaran ja Chase-prototyypin tiedostojen lukeminen: tehty.
 - Alkuperäinen G0-haara ja jatkohaara ajantasaisesta mainista: tehty.
-- EngineFactoryn 6 testitapausta GitHub Actionsissa: PASS, run `48952192900`, commit `741ff2b50038b5837a9fc9f920695ca02441281b`.
-- Babylon-paketin asennus ja keskitetyt importit: PASS, CI run `48952341840`, commit `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`.
-- Syntaksitarkistus: PASS samassa CI-ajossa.
-- EngineFactory-testit: PASS 6/6 samassa CI-ajossa.
-- Lähdekoodien SHA-256 laskettu CI:ssä samassa ajossa; arvot alla.
+- Historiallinen G1a-tarkistus (Babylon 9.38.1): EngineFactoryn 6 testiä PASS, CI run `48952192900`; Babylon-importit ja paketin asennus PASS, CI run `48952341840`. Nämä ajot koskevat alkuperäistä G1a-haaraa, eivät nykyistä 9.39.0-jatkohaaraa.
+- Nykyisen jatkohaaran PR #80 CI run `48953003698` (#499): grafiikkakoodin syntaksi, EngineFactory-testit ja offline-bundle-vaihe PASS; koko Astral-build oli tarkistuksen hetkellä kesken.
+- Uusi PR CI run `48953055156` (#500): grafiikkavaihe PASS; alkuperäinen Astral build oli käynnissä.
+- Nykyisen jatkohaaran lopullinen Astral-build-tulos ja SHA-256 odottavat CI-ajon valmistumista.
 - Babylonin todellinen WebGPU-käynnistys selaimessa: ei vielä testattu.
 - Babylonin todellinen WebGL2-varareitti selaimessa: ei vielä testattu.
 - Puhelintesti: ei tehty.
@@ -66,24 +66,18 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 
 ## Seuraavat G1-ehdot
 
-1. Babylon.js:n versio 9.38.1 on lukittu; seuraavaksi päätetään ja toteutetaan sen paikallinen/offline-toimitus ilman CDN-riippuvuutta.
-2. Kytketään keskitetty Babylon-runtime Chase-koesivuun ja projektin erilliseen build-polkuun.
-3. Rakennetaan testiscene, jossa on valaistu mesh, teksturoitu pinta ja vapaa kamera.
-4. Ajetaan todelliset WebGPU- ja WebGL2-selaintestit erillisinä.
-5. Kirjataan selaimen todellinen backend, suorituskyky ja virhetilanteiden diagnostiikka.
+1. Varmistetaan PR #80:n koko Astral-build ja SHA-256-tiivisteet.
+2. Todennetaan WebGPU ja pakotettu WebGL2 oikeassa selaimessa erikseen.
+3. Testataan offline-ajo verkkoyhteys katkaistuna ja tarkistetaan shader-/WASM-resurssit.
+4. Mitataan FPS, muistinkäyttö, resize, taustalta palaaminen ja pitkä käyttö.
+5. Tehdään fyysinen puhelintesti nimetylle laitteelle ja selaimelle.
+6. Vasta hyväksytyn pystyleikkauksen jälkeen laajennetaan Astral Graphics APIa ja kytketään Chase-pelin näkymään.
 
 ## Turvarajat
 
 Tämä haara ei muuta `main`-haaraa. Ei PR-mergeä, Vercel-julkaisua, tuotantoaliaksen muutosta, vanhan renderöijän poistoa eikä Seikan kameratyötä.
 
 
-## G1-lähdetiedostojen SHA-256
+## Nykyisen jatkohaaran SHA-256
 
-CI run `48952341840`, commit `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`:
-
-| Tiedosto | SHA-256 |
-|---|---|
-| `astral-graphics/BabylonRuntime.mjs` | `1195ad42b02677300c7e3c7486905b8d6bbff7dc4c743c5b062fe48941d81641` |
-| `astral-graphics/EngineFactory.mjs` | `21aedfdb7aa2b7838515679c0b036e0b7a9d5235e1135b789d6d5136802aeae8` |
-| `astral-graphics/EngineFactory.test.mjs` | `0ea1b3ea8c2c826bbb0e2372a6c26572f130eb79fe157b014dfb7c827649d24b` |
-| `astral-graphics/README.md` | `dab6ec9276f9e24556208587633391db5b8f95c532e45af437bc5bc91af48799` |
+Lasketaan uudelleen CI:ssä PR #80:n lopullisesta commitista. Alkuperäisen G1a-haaran SHA-256-arvot on säilytetty alkuperäisen haaran commitissa `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`; ne eivät ole nykyisen jatkohaaran tiedostojen tarkistussummia.
