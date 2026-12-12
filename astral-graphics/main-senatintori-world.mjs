@@ -5,7 +5,7 @@ import { createSenaatintoriWorldAdapter } from "./SenaatintoriWorldAdapter.mjs";
 import { createDragonPerformanceGovernor } from "./DragonPerformanceGovernor.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
-const status = document.querySelector("#status");
+const status = document.querySelector("#world-status");
 const errorBox = document.querySelector("#error");
 const resetButton = document.querySelector("#reset-camera");
 if (!canvas || !status || !errorBox || !resetButton) {
