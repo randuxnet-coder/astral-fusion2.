@@ -193,7 +193,7 @@ export function buildAstralPartGeometry(part) {
   const triangles = faces.flatMap(face => triangulateAstralFace(part.points, face));
   const lineIndices = (part.edges || []).flat();
   const sourceNormals = triangles.length ? computeNormals(part.points, triangles) : [];
-  const planar = part.uvMode === "planar" && triangles.length > 0;
+  // Architectural solids need face-projected UVs even when the source map\n  // does not explicitly opt in. Spherical UVs collapse long wall faces and\n  // make facade windows disappear or smear at building scale.\n  const architectural = part.kind === "building" || part.kind === "fill-block";\n  const planar = (part.uvMode === "planar" || architectural) && triangles.length > 0;
   const planarData = planar
     ? computePlanarFaceGeometry(part.points, triangles, sourceNormals)
     : null;
