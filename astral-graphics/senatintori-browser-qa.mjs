@@ -25,6 +25,7 @@ async function verifyWorld({ backend, screenshot }) {
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
   });
   const pageErrors = [];
   const consoleErrors = [];
