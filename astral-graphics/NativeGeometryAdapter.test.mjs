@@ -178,9 +178,9 @@ test("all four vertical facade directions keep windows upright and viewer-left-t
   }
   const u = (side, point) => values.get(side + ":" + point.join(","));
   // Looking outward at each wall, U=0 is the viewer's left edge and U=1 right.
-  assert.ok(u("+z", [0, 0, 0]) < u("+z", [8, 0, 0]));
-  assert.ok(u("-z", [8, 0, 5]) < u("-z", [0, 0, 5]));
-  assert.ok(u("+x", [8, 0, 5]) < u("+x", [8, 0, 0]));
-  assert.ok(u("-x", [0, 0, 0]) < u("-x", [0, 0, 5]));
+  assert.ok(u("+z", [0, 0, 5]) < u("+z", [8, 0, 5]));
+  assert.ok(u("-z", [8, 0, 0]) < u("-z", [0, 0, 0]));
+  assert.ok(u("+x", [8, 0, 0]) < u("+x", [8, 0, 5]));
+  assert.ok(u("-x", [0, 0, 5]) < u("-x", [0, 0, 0]));
   for (const value of values.values()) assert.ok(value >= 0 && value <= 1);
 });
