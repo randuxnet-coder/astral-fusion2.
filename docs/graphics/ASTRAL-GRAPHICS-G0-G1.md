@@ -122,3 +122,12 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - SHA-256 values for the tested merge-ref are recorded in `docs/ROADMAP.md` §18.
 - Browser WebGPU/WebGL2, actual offline shader/WASM loading, long-run/FPS/memory and physical Android testing remain open. No G1 acceptance yet; dragon update waits.
 - PR #80 remains draft; no merge, preview or production changes.
+
+
+## 12.12.2026 — CI #513 valmistui
+
+- PR #80 head `6b7c493220b19e7b5704c82b68c00fbe442b56fa`, GitHub Actions run `48955941582` (#513), job `150573831059`: **SUCCESS**.
+- Kaikki seitsemän varsinaista workflow-vaihetta valmistuivat onnistuneesti: riippuvuuksien asennus; grafiikan syntaksi, yksikkötestit ja offline-bundle; alkuperäinen build ja testit ilman verkkoa; kohdepolkujen tarkistus ja offline-HTML:n mittaus; lähdetiedostojen SHA-256.
+- CI on automaattinen tarkistus. Oikean selaimen WebGPU/WebGL2, shader/WASM-resurssien offline-lataus, pitkä käyttö, FPS/muisti ja fyysinen Android-laite ovat edelleen avoinna.
+- Offline-HTML:n aiempi mitattu koko 6 003 128 tavua ylittää 2 Mt tavoitteen.
+- PR #80 pysyy draftina. Ei mergeä, previewta eikä tuotantomuutoksia.
