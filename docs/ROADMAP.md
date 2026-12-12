@@ -250,7 +250,7 @@ Lohikäärme on ensimmäinen sisältö, jonka ulkoasu päivitetään yhteisen gr
 - Palautuspisteet ja SHA-256 säilytetään jokaisessa hyväksytyssä vaiheessa.
 - Tuotantoon siirtymisestä päätetään erillisellä hyväksynnällä.
 
-**Nykytila 12.12.2026:** G0 valmis. PR #80:n grafiikkakoodi ja Chase-pystyleikkaus ovat kehityshaarassa. Grafiikkavaihe läpäisi PR-ajot #505, #508 ja #509, mutta #508/#509:n koko build pysähtyi Liitutaulun `02cz-3d.js`-eheystarkistukseen. Kit korjasi tämän omassa Seikka/Liitutaulu-työssään: mainiin yhdistetty commit `72571c70f6cbdebf5a3db1d4fff060d7331fc39c` päivitti manifestin SHA-1:n ja koon. Mainin CI run `48955277740` valmistui **SUCCESS** ja suoritti alkuperäisen buildin sekä kohdepolkujen eheystarkistuksen. PR #80:n oma haara on edelleen neljä main-committia jäljessä, joten korjaus ei vielä ole PR-haaran uudessa CI-ajossa varmennettu. Selain-/laiteportit ovat yhä avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantojulkaisua.
+**Nykytila 12.12.2026:** G0 valmis. PR #80:n grafiikkakoodi ja Chase-pystyleikkaus ovat kehityshaarassa. Kitin manifest-korjaus mainissa (`72571c70f6cbdebf5a3db1d4fff060d7331fc39c`) vahvistui myös PR #80:n GitHubin testatussa merge-refissä: CI run #512 (`48955509995`), merge-ref commit `c428be7cd720f3d4a381568955417bf43ef9af63`, **SUCCESS**. Grafiikan EngineFactory 7/7, paikallinen Chase-bundle ja 0 ulkoista runtime-importtia; alkuperäinen Astral BUILD01 53/53; Seikan testit 191/191; kohdepolkujen tarkistus ja SHA-256-vaihe onnistuivat. Offline-HTML on edelleen 6 003 128 tavua, yli 2 Mt tavoitteen. PR-haaran omaa headia ei muutettu eikä mainiin yhdistetty. Selain-WebGPU/WebGL2, shader/WASM offline-selainajo, pitkäkestoisuus/FPS/muisti ja fyysisen Android-laitteen testit ovat avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantojulkaisua.
 
 ## 15. Grafiikkamoottorin CI-portti 12.12.2026 — #505
 
@@ -307,3 +307,29 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - PR #80:n head `ee32e32fe8099218e9602d72706a6cd54a4906d4` on edelleen neljä commitia mainia jäljessä. PR:n grafiikkatestit #508/#509 PASS, mutta koko buildin uudelleenajo uuden main-pohjan kanssa on vielä tekemättä. Seuraava turvallinen askel on päivittää PR-haara hallitusti ja ajaa koko CI uudelleen; ennen sitä säilytetään nykyinen head palautuspisteenä.
 - G1:n oikean selaimen WebGPU-, pakotetun WebGL2-, shader/WASM-offline-, pitkäkestoisuus-, suorituskyky- ja fyysisen Android-laitteen testit ovat edelleen avoinna. G1:tä ei hyväksytä eikä lohikäärmettä päivitetä ennen näitä portteja.
 - PR #80 pysyy draftina. Ei mergeä, previewta, tuotantoreitti- tai aliasmuutoksia.
+
+
+## 18. PR #80:n koko CI hyväksytty mainin korjauksen kanssa 12.12.2026
+
+- GitHub Actions run #512: `48955509995`, job `150572439892`, **SUCCESS**.
+- GitHub Actions checkout haki PR #80:n merge-refin `refs/remotes/pull/80/merge`: commit `c428be7cd720f3d4a381568955417bf43ef9af63`, joka yhdistää PR-headin `27d97fa31073619190593fe22f6d2fe566514ba4` main-pohjaan `72571c70f6cbdebf5a3db1d4fff060d7331fc39c`. Tämä on testattu yhdistelmä, ei PR:n headin päivitys eikä PR:n merge.
+- EngineFactory: **7/7 PASS**; Chase-demo paikallinen bundle PASS; ulkoisia runtime-importteja **0**.
+- Alkuperäinen Astral-build: **BUILD01 PASS 53/53 stages**. Seikan testit: **191/191 PASS, 0 fail**.
+- `Verify main targets and measure offline HTML`: PASS. Liitutaulun manifest-eheyseste on poissa testatusta yhdistelmästä.
+- Offline HTML: **6 003 128 tavua**; 2 Mt tavoite ylittyy edelleen (CI warning, ei build-failure).
+- SHA-256 (täsmälleen CI:n testatusta merge-refistä `c428be7...`):
+  - `package.json` — `60a168e40f4bdaa1869d3a7676b068d6b0418cbc218d9b9fd287b3bf182158f4`
+  - `.github/workflows/astral-ci.yml` — `ac4d6be2fdfc3d82af8b72ec1178b88f527b0d597de2dffe26c3d0112eed0f23`
+  - `astral-graphics/BabylonRuntime.mjs` — `4e20c5741d28f384df8616613f0111f3597ca6b06e303913ffc771597810859f`
+  - `astral-graphics/ChaseGraphicsScene.mjs` — `003fe1ae3706aceea9e9b5ed3878e97543dea1e530f821b51a5409cf7f3eba2a`
+  - `astral-graphics/EngineFactory.mjs` — `21aedfdb7aa2b7838515679c0b036e0b7a9d5235e1135b789d6d5136802aeae8`
+  - `astral-graphics/EngineFactory.test.mjs` — `7527f56aef4249e2e73b0a8e918905cd1165d7762e50dcc4cda42b5ef1ec2cfc`
+  - `astral-graphics/build-chase-demo.mjs` — `049c8df81616ce3663ee47b4a5e53ede28c008a5095b437da8cfc27e72443fe6`
+  - `astral-graphics/main-chase-demo.mjs` — `fa9ae97a39aae6dbf7c98f2ce1ea448f67ee0c1aa2fbf319d69c0ffe112df4a8`
+  - `astral-graphics/README.md` — `dab6ec9276f9e24556208587633391db5b8f95c532e45af437bc5bc91af48799`
+  - `docs/ROADMAP.md` — `49f8c10502021240392e1cb29dd45ab8292b30e66095f487544f07d29468b874`
+  - `docs/graphics/ASTRAL-GRAPHICS-G0-G1.md` — `4329b3c7cad43203dab6fdda98c81e87283868ddfd4214fb396e76de9e1bced4`
+  - `experiments/astral-graphics-chase01/index.html` — `27f74b64264b1dcf72cb93b7c359fc077f13651d6c543f5c49d97e3c7e58ea8f`
+  - `experiments/astral-graphics-chase01/.gitignore` — `fbc032243c81b1423df2b516af99dfe3313642e1fd9355df70af9931ae9c9e31`
+- Tämä on CI:n automaattinen hyväksyntä testatulle merge-refille. Se ei ole selaimen WebGPU/WebGL2- eikä fyysisen puhelimen hyväksyntä. Shader/WASM-resurssien offline-käyttö on vielä testattava oikeassa selaimessa verkkoyhteys katkaistuna; pitkäkestoisuus, FPS ja muisti ovat myös avoinna.
+- PR #80:n head on edelleen `27d97fa31073619190593fe22f6d2fe566514ba4`; CI:n merge-refiä ei työnnetty PR-haaraan. PR pysyy draftina. Ei mergeä, previewta, tuotantoreittiä eikä tuotantoaliasmuutosta.
