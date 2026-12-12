@@ -33,6 +33,8 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   scene.collisionsEnabled=true;
 
   const pointers=new Map();
+  const previousTouchAction=canvas.style?.touchAction;
+  if(canvas.style)canvas.style.touchAction="none";
   const point=e=>({x:e.clientX,y:e.clientY});
   const midpoint=items=>({x:(items[0].x+items[1].x)/2,y:(items[0].y+items[1].y)/2});
   const span=items=>Math.hypot(items[0].x-items[1].x,items[0].y-items[1].y);
@@ -42,7 +44,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   const move=(direction,amount)=>camera.position.addInPlace(direction.scale(amount));
   const pan=(dx,dy)=>{move(right(),-dx*0.15);move(up(),dy*0.15);};
   const onPointerDown=e=>{
-    if(e.pointerType==="mouse"&&e.button===2)e.preventDefault();
+    if(e.pointerType==="touch"||(e.pointerType==="mouse"&&e.button===2))e.preventDefault();
     pointers.set(e.pointerId,{...point(e),button:e.button||0});
     canvas.setPointerCapture?.(e.pointerId);
   };
@@ -115,6 +117,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
       canvas.removeEventListener("pointercancel",onPointerUp);
       canvas.removeEventListener("wheel",onWheel);
       canvas.removeEventListener("contextmenu",onContextMenu);
+      if(canvas.style)canvas.style.touchAction=previousTouchAction||"";
       camera.detachControl?.();
       if(ownsScene)scene.dispose();
     },
