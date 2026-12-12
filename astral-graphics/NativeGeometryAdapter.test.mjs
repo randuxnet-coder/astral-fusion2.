@@ -78,3 +78,25 @@ test("does not mutate the native source geometry", () => {
   buildAstralPartGeometry(triangle);
   assert.deepEqual(triangle, before);
 });
+
+
+test("planar UV mode expands textured faces without changing source XYZ", () => {
+  const part = {
+    ...triangle,
+    sourceId: "senatintori:ground-test",
+    points: [[0, 0, 0], [2, 0, 0], [2, 0, 1], [0, 0, 1]],
+    edges: [],
+    skin: { kind: "solid", faces: [[0, 1, 2, 3]] },
+    uvMode: "planar",
+  };
+  const data = buildAstralPartGeometry(part);
+  assert.equal(data.triangleCount, 2);
+  assert.equal(data.vertexCount, 6);
+  assert.equal(data.sourceVertexCount, 4);
+  assert.equal(data.positions.length, 18);
+  assert.equal(data.normals.length, 18);
+  assert.equal(data.uvs.length, 12);
+  assert.deepEqual(data.indices, [0, 1, 2, 3, 4, 5]);
+  assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
+  assert.deepEqual(part.points[1], [2, 0, 0]);
+});
