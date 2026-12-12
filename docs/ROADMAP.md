@@ -383,3 +383,12 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Ei PR-mergeä, tuotantojulkaisua, tuotantoalias- tai reittimuutoksia ilman käyttäjän erillistä hyväksyntää.
 
 **Hyväksyntäportti:** Senaatintorin karttamoduuli hyväksytään vasta, kun rakennukset ja ympäristö näkyvät oikein, vapaa kamera kulkee esteettä, koko kartta pysyy näkyvissä, materiaalit ja geometria on tarkistettu sekä suorituskyvystä on erillinen laitehavainto. Vasta sen jälkeen aloitetaan kartan elävöittäminen omissa toiminnallisissa moduuleissaan.
+
+
+### Kartan kattavuus- ja julkisivu-UV-portin tarkennus — 12.12.2026
+
+- [x] Lähdekarttatestissä tarkistetaan nyt jokaisen pystysuuntaisen rakennuskolmion lopullinen UV-data: kaikki koordinaatit ovat äärellisiä ja välillä 0..1, eikä kolmion UV-pinta-ala ole nolla. Samassa läpikäynnissä tarkistetaan edelleen, että jokainen pystypinta saa varsinaisen materiaalitehtaan julkisivutekstuurin.
+- [x] Selain-QA vaatii nyt täsmälleen kaikki kartan osat (loadedParts === map.parts), kaikki lohkot (loadedChunkCount === map.chunks) ja jokaiselle ladatulle lohkolle full-tilan. Pelkkä ei-tyhjä renderöinti ei enää riitä hyväksyntään.
+- [ ] Näiden kahden uuden portin CI-tulos odottaa valmistumista. Testien lisääminen ei vielä todista niiden läpäisyä.
+- [ ] Visuaalinen julkisivuhyväksyntä, oikean puhelimen suorituskyky ja käyttäjän kameratesti pysyvät erillisinä avoimina kohtina.
+- Toteutus on testien ja hyväksyntärajojen tarkennus; kartan tuotantogeometriaa, animaatioita, tuotantoreittejä tai tuotantoaliasta ei muutettu.
