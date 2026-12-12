@@ -144,3 +144,50 @@ test("building facade texture selection covers all vertical exterior walls, not 
   assert.equal(isVerticalFacadeNormal([0, 0.5, 0.866]), false);
   assert.equal(isVerticalFacadeNormal(null), false);
 });
+
+
+test("real material factory textures vertical building faces and leaves horizontal faces untextured", () => {
+  const context = {
+    clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; this.updated = false; this.disposed = false; }
+    getContext() { return context; }
+    update() { this.updated = true; }
+    getSize() { return this.size; }
+    dispose() { this.disposed = true; }
+  }
+  class FakeColor3 {
+    constructor(r, g, b) { Object.assign(this, { r, g, b }); }
+    scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
+  }
+  class FakeStandardMaterial {
+    constructor(name) { this.name = name; }
+    dispose() { this.disposed = true; }
+  }
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
+    Color3: FakeColor3,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = { textures: () => definitions, lights: () => ({ emissive: [] }) };
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const part = {
+    sourceId: "senatintori:city:south:west:body",
+    kind: "building",
+    color: "#d8b45c",
+  };
+
+  const front = factory.materialFor(part, [0, 0, 1]);
+  const side = factory.materialFor(part, [1, 0, 0]);
+  const roof = factory.materialFor(part, [0, 1, 0]);
+
+  assert.ok(front.diffuseTexture instanceof FakeDynamicTexture);
+  assert.ok(side.diffuseTexture instanceof FakeDynamicTexture);
+  assert.equal(roof.diffuseTexture, undefined);
+  assert.equal(front.diffuseTexture.updated, true);
+  assert.equal(side.diffuseTexture.updated, true);
+  factory.dispose();
+});
