@@ -7,7 +7,7 @@ const FACADE_LAYOUTS = Object.freeze({
   "city:south:east": { color: "#e0bd7e", cols: 9, rows: 3, lit: 0.50 },
   "city:east:south": { color: "#e6c88c", cols: 8, rows: 3, lit: 0.45 },
   "city:east:middle": { color: "#dfba7c", cols: 8, rows: 3, lit: 0.40 },
-  "city:east:north": { color: "#e8d9ae", cols: 9, rows: 3, lit: 0.45 },
+  "city:east:north": { color: "#8fa3b0", cols: 9, rows: 3, lit: 0.45 },
   "city:west:south": { color: "#e8cf9c", cols: 7, rows: 3, lit: 0.40 },
   "city:west:middle": { color: "#f0ead8", cols: 6, rows: 3, lit: 0.35 },
   "city:west:north": { color: "#e8cf9c", cols: 9, rows: 3, lit: 0.40 },
