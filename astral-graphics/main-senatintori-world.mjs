@@ -148,6 +148,7 @@ try {
         checkCollisions: runtime.camera.checkCollisions,
         applyGravity: runtime.camera.applyGravity,
         position: [runtime.camera.position.x, runtime.camera.position.y, runtime.camera.position.z],
+        rotation: [runtime.camera.rotation.x, runtime.camera.rotation.y, runtime.camera.rotation.z],
         viewTarget: (() => { const p=runtime.getViewTarget(100); return [p.x,p.y,p.z]; })(),
         minZ: runtime.camera.minZ,
         maxZ: runtime.camera.maxZ,
