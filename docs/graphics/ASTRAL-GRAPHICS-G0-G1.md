@@ -131,3 +131,14 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - CI on automaattinen tarkistus. Oikean selaimen WebGPU/WebGL2, shader/WASM-resurssien offline-lataus, pitkä käyttö, FPS/muisti ja fyysinen Android-laite ovat edelleen avoinna.
 - Offline-HTML:n aiempi mitattu koko 6 003 128 tavua ylittää 2 Mt tavoitteen.
 - PR #80 pysyy draftina. Ei mergeä, previewta eikä tuotantomuutoksia.
+
+
+## 12.12.2026 — Chase-koesivu lisätty Vercelin esikatseluun
+
+- Havaittu julkaisuputken puute: `vercel-build` ei kutsunut grafiikkademon bundle-vaihetta eikä kopioinut `experiments/astral-graphics-chase01/index.html`-sivua Vercelin `dist`-hakemistoon. Aiempi CI-bundle ei siis yksin varmistanut sivun julkaistavuutta.
+- Korjaus PR #80:n omassa haarassa: uusi `astral-graphics/publish-chase-demo.mjs` paketoi demon ja kopioi sivun sekä bundle-tiedoston `dist/astral-graphics-chase01/`-hakemistoon. `package.json` kytkee vaiheen Vercelin buildiin; CI tarkistaa julkaistut tiedostot.
+- PR #80 head `731050da3be572a8b3beeb0f56197aaf42bcb15e`; GitHub Actions #515 / `48957846581`: **SUCCESS**.
+- Vercel deployment `dpl_Eh7Xfn9NrqqemdpdTUCeCLkHo7NC`: **READY**. Build-logi vahvistaa `ASTRAL-CHASE-PREVIEW-PUBLISH PASS /astral-graphics-chase01/ (HTML + paikallinen bundle)`; ulkoisia runtime-importteja 0.
+- Esikatselun URL: https://astral-fusion2-alfa-aoxmzqveo-randuxnet-4977.vercel.app/astral-graphics-chase01/
+- Verkkotyökalun URL-avaus ei onnistunut; oikeaa selainta tai HTTP-sisältöä ei ole siten vahvistettu. WebGPU, pakotettu WebGL2, shader/WASM offline, resize/taustalta paluu, pitkäkestoinen vakaus, FPS/muisti ja fyysinen Android-laite ovat edelleen avoinna.
+- Ei mergeä, tuotantoreittiä, tuotantoaliasmuutosta eikä lohikäärmeen geometria-/grafiikkapäivitystä. G1 hyväksytään vasta selain- ja laitetestien jälkeen.
