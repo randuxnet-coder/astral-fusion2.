@@ -15,7 +15,9 @@ let runtime;
 let rendering = false;
 
 try {
-  const selected = await createAstralEngine({ canvas, babylon: Babylon });
+  const requestedBackend = new URLSearchParams(window.location.search).get("backend");
+  const preferWebGPU = requestedBackend !== "webgl2";
+  const selected = await createAstralEngine({ canvas, babylon: Babylon, preferWebGPU });
   engine = selected.engine;
   runtime = createChaseGraphicsScene(Babylon, engine, canvas);
   const backendDetails = `Grafiikkareitti: ${selected.backend.toUpperCase()}${selected.fallbackReason ? ` · WebGPU-varasyy: ${selected.fallbackReason}` : ""}`;
