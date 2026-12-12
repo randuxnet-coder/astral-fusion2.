@@ -6,9 +6,12 @@ import "../route-flight01f3c.js";
 import { computeAstralDragonPrimitive } from "./NativeDragonGeometryFactory.mjs";
 
 function rodrigues(point,origin,axis,angle){
-  const v=point.map((n,i)=>n-origin[i]),c=Math.cos(angle),s=Math.sin(angle),d=axis.reduce((sum,n,i)=>sum+n*v[i],0);
-  const cr=[axis[1]*v[2]-axis[2]*v[1],axis[2]*v[0]-axis[0]*v[2],axis[0]*v[1]-axis[1]*v[0]];
-  return origin.map((n,i)=>n+v[i]*c+cr[i]*s+axis[i]*d*(1-c));
+  const length=Math.hypot(...axis);
+  if(length<1e-10)return point.slice();
+  const unit=axis.map(v=>v/length);
+  const v=point.map((n,i)=>n-origin[i]),c=Math.cos(angle),s=Math.sin(angle),d=unit.reduce((sum,n,i)=>sum+n*v[i],0);
+  const cr=[unit[1]*v[2]-unit[2]*v[1],unit[2]*v[0]-unit[0]*v[2],unit[0]*v[1]-unit[1]*v[0]];
+  return origin.map((n,i)=>n+v[i]*c+cr[i]*s+unit[i]*d*(1-c));
 }
 
 export function createNativeDragonParts(){
