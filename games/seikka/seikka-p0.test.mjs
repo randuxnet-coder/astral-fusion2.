@@ -566,13 +566,21 @@ function boardCameraDouble(savedPose) {
       status: () => ({ navigation: true, travel: true,
         focus: state.pose.focus.slice(), distance: state.pose.distance,
         eye: [0, 0, 0] }),
-      frameUfo(points) {
+      ufoFreeStatus: () => ({ yaw: state.pose.yaw, pitch: state.pose.pitch,
+        focus: state.pose.focus.slice(), distance: state.pose.distance,
+        eye: [0, 0, 0] }),
+      frameUfo(points, orientation) {
         const lo = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])));
         const hi = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])));
+        // CAMERA07: mirrors the board — an optional orientation
+        // overrides yaw/pitch (clamped +/-1.35); without it the old
+        // -.32/.30 pose is unchanged.
+        const clampAngle = v => Math.max(-1.35, Math.min(1.35, v));
         state.pose = {
           focus: lo.map((v, i) => (v + hi[i]) / 2),
           distance: Math.max(3.6, Math.hypot(...hi.map((v, i) => v - lo[i])) * .8),
-          yaw: -.32, pitch: .30
+          yaw: Number.isFinite(orientation?.yaw) ? clampAngle(orientation.yaw) : -.32,
+          pitch: Number.isFinite(orientation?.pitch) ? clampAngle(orientation.pitch) : .30
         };
         return true;
       }
@@ -625,8 +633,10 @@ test("CAMERA04: saved free pose cannot override the portrait start framing", () 
     "portrait start distance must be 30, was " + board.state.pose.distance);
   assert.deepEqual(board.state.pose.focus.map(v => Math.round(v * 10) / 10), [-0.8, 2.9, 2.8],
     "focus anchors on the rendered dragon home, not the saved close-up");
-  assert.equal(board.state.pose.yaw, -.32);
-  assert.equal(board.state.pose.pitch, .30);
+  assert.equal(board.state.pose.yaw, -.45,
+    "CAMERA07: portrait start yaw must be the flat easterly pose, was " + board.state.pose.yaw);
+  assert.equal(board.state.pose.pitch, .09,
+    "CAMERA07: portrait start pitch must be the flat pose, was " + board.state.pose.pitch);
   t.windowRef.AstralSeikkaFlightRuntime.stop(false);
 });
 
@@ -818,7 +828,7 @@ test("CAMERA06: saved-scene dragon origin is recorded and its rendered centre pr
   assert.equal(d.installSource, "fresh");
   assert.equal(d.actorPreExisted, true);
   assert.equal(d.inFrame, true, "rendered centre must project in frame: " + JSON.stringify(d.projected));
-  assert.ok(Math.abs(d.projected.x - 209) <= 2 && Math.abs(d.projected.y - 543) <= 2,
+  assert.ok(Math.abs(d.projected.x - 201) <= 2 && Math.abs(d.projected.y - 537) <= 2,
     "rendered centre must project to lower centre, was " + JSON.stringify(d.projected));
   const installEvent = runtime.status().cameraDiag.find(e => e.type === "dragon-install");
   assert.ok(installEvent, "dragon-install event must be recorded");
@@ -836,7 +846,7 @@ test("CAMERA06: fresh portrait install shows the dragon at home, grounded, with 
   assert.equal(d.installSource, "fresh");
   assert.equal(d.actorPreExisted, false);
   assert.equal(d.inFrame, true);
-  assert.ok(Math.abs(d.projected.x - 209) <= 2 && Math.abs(d.projected.y - 543) <= 2,
+  assert.ok(Math.abs(d.projected.x - 201) <= 2 && Math.abs(d.projected.y - 537) <= 2,
     "home dragon must project to lower centre, was " + JSON.stringify(d.projected));
   // Apparent size: projecting the centre +/-1 unit vertically must
   // span ~11% of the 832px screen height (the device expectation).
@@ -885,11 +895,78 @@ test("CAMERA06: HUD dragon line shows live position, projection and provenance",
   const runtime = t.windowRef.AstralSeikkaFlightRuntime;
   for (let i = 0; i < 40; i++) t.step();
   const line = t.created.find(e => e.id === "seikka-dragon-diag")?.textContent || "";
-  assert.ok(line.startsWith("drg log=0,0.4,4 org=0,0,0 rend=0,0.4,4 scr=209,543 in=Y"),
+  assert.ok(line.startsWith("drg log=0,0.4,4 org=0,0,0 rend=0,0.4,4 scr=201,537 in=Y"),
     "dragon line must carry logical/origin/rendered/screen: " + line);
   assert.ok(line.includes("ph=grounded") && line.includes("src=none"),
     "dragon line must carry flight/input source: " + line);
   assert.ok(line.includes("inst=fresh") && line.includes("pre=N"),
     "dragon line must carry install provenance: " + line);
   runtime.stop(false);
+});
+
+// SEIKKA-START-CAMERA07 (portrait round 5): the sight-line proof
+// (flight-runtime.test.mjs) says the portrait start view must use
+// the flat easterly orientation (yaw -.45, pitch .09) — raising the
+// pitch hides the dragon worse, and yaw alone pushes the azure
+// crystal off-screen. The install must hand that orientation to
+// frameUfo in portrait and none in landscape, the diagnostics must
+// carry the real orientation, and a pilot reset must re-frame with
+// the same orientation instead of falling back to pitch .30.
+test("CAMERA07: portrait install frames with the flat orientation, landscape without one", () => {
+  const questRuntime = {
+    framePoints: () => CRYSTAL_POINTS,
+    step: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false }),
+    status: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false })
+  };
+  const spyFrameUfo = board => {
+    const calls = [];
+    const real = board.camera.frameUfo.bind(board.camera);
+    board.camera.frameUfo = (points, orientation) => {
+      calls.push(orientation ?? null);
+      return real(points, orientation);
+    };
+    return calls;
+  };
+  const t = setupFlight({ questRuntime });
+  const board = boardCameraDouble(null);
+  const calls = spyFrameUfo(board);
+  t.windowRef.AstralCameraControlsD08e = board.camera;
+  t.windowRef.AstralViewModesD14A = board.viewModes;
+  t.windowRef.innerWidth = 384;
+  t.windowRef.innerHeight = 832;
+  assert.equal(t.install().ok, true);
+  assert.ok(calls.length >= 1, "install must frame the camera");
+  for (const o of calls) {
+    assert.deepEqual(o, { yaw: -0.45, pitch: 0.09 },
+      "portrait framing must carry the flat orientation: " + JSON.stringify(o));
+  }
+  assert.equal(board.state.pose.yaw, -0.45);
+  assert.equal(board.state.pose.pitch, 0.09);
+  const snap = t.windowRef.AstralSeikkaFlightRuntime.status().cameraSnapshot;
+  assert.deepEqual(snap.camera.orientation, { yaw: -0.45, pitch: 0.09 },
+    "diagnostics must carry the real orientation, not just focus/distance");
+  calls.length = 0;
+  t.windowRef.AstralSeikkaFlightRuntime.reset();
+  assert.ok(calls.length >= 1, "reset must re-frame");
+  for (const o of calls) {
+    assert.deepEqual(o, { yaw: -0.45, pitch: 0.09 },
+      "reset must not fall back to the wall-blocked pitch: " + JSON.stringify(o));
+  }
+  t.windowRef.AstralSeikkaFlightRuntime.stop(false);
+
+  const t2 = setupFlight({ questRuntime });
+  const board2 = boardCameraDouble(null);
+  const calls2 = spyFrameUfo(board2);
+  t2.windowRef.AstralCameraControlsD08e = board2.camera;
+  t2.windowRef.AstralViewModesD14A = board2.viewModes;
+  t2.windowRef.innerWidth = 1920;
+  t2.windowRef.innerHeight = 1080;
+  assert.equal(t2.install().ok, true);
+  assert.ok(calls2.length >= 1, "landscape install must frame the camera");
+  for (const o of calls2) {
+    assert.equal(o, null, "landscape must not override the proven pose: " + JSON.stringify(o));
+  }
+  assert.equal(board2.state.pose.yaw, -0.32);
+  assert.equal(board2.state.pose.pitch, 0.30);
+  t2.windowRef.AstralSeikkaFlightRuntime.stop(false);
 });

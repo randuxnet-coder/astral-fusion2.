@@ -30,6 +30,43 @@ export const SEIKKA_START_CAMERA_YAW = -.32;
 export const SEIKKA_START_CAMERA_PITCH = .30;
 
 /**
+ * SEIKKA-START-CAMERA07 (portrait round 5, 2026-12-12): the occluder
+ * is proven, and it is NOT fixed by raising the camera angle.
+ *
+ * The device diag (mode=free dist=30/30 focus=-0.8,2.37,2.8) put the
+ * dragon centre at [0,-0.13,4], screen (208,506), in frame — yet only
+ * a small green sliver showed behind a grey wall. Ray-tracing the
+ * real field geometry (buildSeikkaField01Geometry, scope "preview")
+ * from the portrait eye [8.22,11.24,30.0] proves the sight line to
+ * the dragon centre hits "Taivas · sokkelon seinä south-arc–
+ * sun-court · vasen sivu": the east maze wall (x 0.98–1.22, z 1.9–
+ * 12.1, y 1.37–2.82) of the raised walkway the dragon's home sits
+ * under. The dragon lives in the slot under that walkway (walkway
+ * bottom y ~1.2–1.8, wall bottom y ~1.4): from the south-east the
+ * only open sight line threads UNDER the wall and the walkway.
+ *
+ * Raising the pitch makes it worse, measured on the dragon's real
+ * bounding box (dragon-d01.js, rotated: x ±0.58, y -0.40…+0.61,
+ * z -0.90…+0.96 around the centre; 28 sample points): yaw -.32,
+ * pitch .30 shows 7/28, pitch .45 shows 4/28, pitch .60 shows
+ * 0/28 — the steeper ray first grazes the wall top, then hits the
+ * walkway top face. Changing yaw alone does not help either: yaw 0
+ * looks straight down the corridor into the walkway top (0/28),
+ * and yaw +.5…+.9 does show the dragon (21–28/28) but pushes the
+ * azure crystal off the left edge (ndc x -2.3…-3.0).
+ *
+ * The working pose is FLATTER and slightly more easterly: yaw -.45,
+ * pitch .09 shows 28/28 of the bounding box (25/28 with the box
+ * inflated 0.15 for tube width), dragon ndc (0.05,-0.29) lower-
+ * centre at ~11% height, azure crystal ndc (-0.29,0.27) upper-left.
+ * Portrait only; landscape keeps the proven yaw -.32 / pitch .30.
+ * frameUfo takes the orientation as its optional second argument
+ * (02cz-3d.js CAMERA07); without it the old pose is unchanged.
+ */
+export const SEIKKA_START_PORTRAIT_YAW = -.45;
+export const SEIKKA_START_PORTRAIT_PITCH = .09;
+
+/**
  * SEIKKA-START-CAMERA02 (portrait fix): frameUfo fits ALL frame
  * points inside |ndc x| <= .78, |ndc y| <= .66 by pushing the eye
  * back (x1.18 per step). The board projection divides x by the
@@ -112,15 +149,23 @@ const recordSeikkaInstall = record => {
   return record;
 };
 
-const startBackwards = () => [
-  -Math.sin(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH),
-  Math.sin(SEIKKA_START_CAMERA_PITCH),
-  Math.cos(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH)
+const startBackwards = (yaw = SEIKKA_START_CAMERA_YAW, pitch = SEIKKA_START_CAMERA_PITCH) => [
+  -Math.sin(yaw) * Math.cos(pitch),
+  Math.sin(pitch),
+  Math.cos(yaw) * Math.cos(pitch)
 ];
 const validFramePoints = framePoints =>
   Array.isArray(framePoints) && framePoints.length > 0 &&
   framePoints.every(finitePoint);
 const isPortraitAspect = aspect => Number.isFinite(aspect) && aspect > 0 && aspect < 1;
+// CAMERA07: portrait uses the flat easterly orientation that threads
+// the slot under the maze wall and walkway; landscape (or unknown
+// aspect) uses no override, so frameUfo keeps its proven pose.
+export function seikkaStartOrientation(aspect) {
+  return isPortraitAspect(aspect)
+    ? Object.freeze({ yaw: SEIKKA_START_PORTRAIT_YAW, pitch: SEIKKA_START_PORTRAIT_PITCH })
+    : null;
+}
 
 /**
  * The points to hand frameUfo for the start framing at a canvas
@@ -135,7 +180,10 @@ export function seikkaStartFramePoints(framePoints, aspect, anchorPoint) {
   }
   const home = finitePoint(anchorPoint) ? anchorPoint : framePoints[0];
   const focus = home.map((v, i) => v + SEIKKA_START_PORTRAIT_FOCUS_OFFSET[i]);
-  const backwards = startBackwards();
+  // CAMERA07: the axis points must lie on the portrait view axis,
+  // or frameUfo's fit loop reads them off-axis and pushes the eye
+  // out. They are built with the portrait orientation.
+  const backwards = startBackwards(SEIKKA_START_PORTRAIT_YAW, SEIKKA_START_PORTRAIT_PITCH);
   // diagonal = 2 * half, distance = diagonal * .8  =>  half = distance / 1.6
   const half = SEIKKA_START_PORTRAIT_DISTANCE / 1.6;
   return [
@@ -154,9 +202,12 @@ export function seikkaStartFramePoints(framePoints, aspect, anchorPoint) {
  */
 export function seikkaStartCameraPose(framePoints, aspect, anchorPoint) {
   if (!validFramePoints(framePoints)) return null;
-  const backwards = startBackwards();
+  const portrait = isPortraitAspect(aspect);
+  const yaw = portrait ? SEIKKA_START_PORTRAIT_YAW : SEIKKA_START_CAMERA_YAW;
+  const pitch = portrait ? SEIKKA_START_PORTRAIT_PITCH : SEIKKA_START_CAMERA_PITCH;
+  const backwards = startBackwards(yaw, pitch);
   let focus, distance;
-  if (isPortraitAspect(aspect)) {
+  if (portrait) {
     const home = finitePoint(anchorPoint) ? anchorPoint : framePoints[0];
     focus = home.map((v, i) => v + SEIKKA_START_PORTRAIT_FOCUS_OFFSET[i]);
     distance = SEIKKA_START_PORTRAIT_DISTANCE;
@@ -169,13 +220,13 @@ export function seikkaStartCameraPose(framePoints, aspect, anchorPoint) {
   const eye = focus.map((v, i) => v + backwards[i] * distance);
   return Object.freeze({
     mode: SEIKKA_START_CAMERA_MODE,
-    yaw: SEIKKA_START_CAMERA_YAW,
-    pitch: SEIKKA_START_CAMERA_PITCH,
+    yaw,
+    pitch,
     focus, distance, eye
   });
 }
 
-export function createSeikkaFlightPilot({bridge,camera,actorId,origin,spawnPosition=origin,framePoints=[spawnPosition]}){
+export function createSeikkaFlightPilot({bridge,camera,actorId,origin,spawnPosition=origin,framePoints=[spawnPosition],startOrientation=null}){
  if(!bridge?.animate||!bridge?.actorCenter||!camera?.frameUfo||
     typeof actorId!=="string"||!finitePoint(origin)||!finitePoint(spawnPosition)||
     !Array.isArray(framePoints)||!framePoints.every(finitePoint)){
@@ -197,7 +248,10 @@ export function createSeikkaFlightPilot({bridge,camera,actorId,origin,spawnPosit
  function reset(){
   state=createFlightState(spawn,0);
   bridge.restore?.();
-  camera.frameUfo(framing);
+  // CAMERA07: a reset must restore the same start orientation the
+  // install framed with, or a portrait restart falls back to the
+  // wall-blocked pitch .30.
+  camera.frameUfo(framing,startOrientation);
   return state;
  }
  function status(){return {actorId,state:{...state,position:state.position.slice()}};}
@@ -552,15 +606,23 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   return r?{left:Math.round(r.left),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)}:null;
  }catch{return null;}};
  const cameraSnapshot=()=>{
-  let cam=null,mode=null;
+  let cam=null,mode=null,orientation=null;
   try{cam=camera.status?.()||null;}catch{cam=null;}
   try{mode=windowRef.AstralViewModesD14A?.mode?.()??null;}catch{mode=null;}
+  // CAMERA07: the board's free-camera status carries the real yaw /
+  // pitch, so the diagnostics can prove the portrait orientation
+  // stuck instead of only the focus and distance.
+  try{const ufo=camera.ufoFreeStatus?.();
+   if(ufo&&Number.isFinite(ufo.yaw)&&Number.isFinite(ufo.pitch))
+    orientation={yaw:Math.round(ufo.yaw*100)/100,pitch:Math.round(ufo.pitch*100)/100};
+  }catch{orientation=null;}
   const canvasEl=documentRef.getElementById?.("astral-3d-canvas");
   return {
    mode,
    camera:cam?{focus:finitePoint(cam.focus)?cam.focus.map(v=>Math.round(v*100)/100):null,
     distance:Number.isFinite(cam.distance)?Math.round(cam.distance*100)/100:null,
     eye:finitePoint(cam.eye)?cam.eye.map(v=>Math.round(v*100)/100):null,
+    orientation,
     navigation:cam.navigation??null,travel:cam.travel??null}:null,
    window:{innerWidth:windowRef.innerWidth??null,innerHeight:windowRef.innerHeight??null,
     visualWidth:windowRef.visualViewport?.width??null,visualHeight:windowRef.visualViewport?.height??null,
@@ -579,7 +641,14 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   const cam=snap?.camera;
   if(!cam||!finitePoint(cam.focus)||!Number.isFinite(cam.distance)||!intended)return null;
   const focusOff=Math.hypot(...cam.focus.map((v,i)=>v-intended.focus[i]));
-  return focusOff<=.5&&cam.distance>=intended.distance*.8&&cam.distance<=intended.distance*2.5;
+  if(!(focusOff<=.5&&cam.distance>=intended.distance*.8&&cam.distance<=intended.distance*2.5))return false;
+  // CAMERA07: when the board reports its real orientation, the
+  // portrait yaw/pitch must match too; without it (test doubles)
+  // focus and distance are the whole check, as before.
+  if(cam.orientation&&Number.isFinite(intended.yaw)&&Number.isFinite(intended.pitch)){
+   return Math.abs(cam.orientation.yaw-intended.yaw)<=.05&&Math.abs(cam.orientation.pitch-intended.pitch)<=.05;
+  }
+  return true;
  };
  const rectMismatch=snap=>{
   const r=snap?.canvas,w=snap?.window;
@@ -624,7 +693,10 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
    // switch (and its saved-pose restore) runs first, frameUfo last.
    const switchToFree=()=>{try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}};
    switchToFree();
-   let ok=camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter));
+   // CAMERA07: portrait framing hands frameUfo the flat easterly
+   // orientation; landscape passes none and keeps the proven pose.
+   const orientation=seikkaStartOrientation(currentAspect());
+   let ok=camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter),orientation);
    let snap=cameraSnapshot();
    const matches=poseMatches(snap,intended),cropped=rectMismatch(snap);
    recordDiag("frame-after",{source,ok:!!ok,matches,cropped});
@@ -633,7 +705,7 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
     // window: force the shell layout and frame once more.
     const forced=forceShellLayout();
     switchToFree();
-    ok=camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter));
+    ok=camera.frameUfo(seikkaStartFramePoints(framePoints,currentAspect(),dragonCenter),seikkaStartOrientation(currentAspect()));
     snap=cameraSnapshot();
     recordDiag("frame-retry",{source,forced,ok:!!ok,matches:poseMatches(snap,intended),cropped:rectMismatch(snap)});
    }
@@ -685,7 +757,7 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   const chosen=windowRef.AstralViewModesD14A?.choose?.(actor.id);
   recordDiag("choose-target",{actorId:actor.id,chosen:chosen??null});
  }catch{recordDiag("choose-target",{actorId:actor.id,chosen:null});}
- const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints:startFramePoints});
+ const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints:startFramePoints,startOrientation:seikkaStartOrientation(startAspect)});
  // Waypoint navigation (2D map long-press): the navigator steers the
  // dragon to a map destination on its own. Any manual input cancels it.
  const waypointNav=createWaypointNavigator({terrainSample:(x,z)=>windowRef.AstralTerrainD14B?.sample?.(x,z)});
@@ -988,7 +1060,13 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
    if(diagLine&&elapsed-diagLineAt>=.5){
     diagLineAt=elapsed;
     const snap=cameraSnapshot(),intended=intendedPose();
-    diagLine.textContent="diag mode="+snap.mode+" dist="+(snap.camera?.distance??"?")+"/"+(intended?Math.round(intended.distance):"?")+
+    // CAMERA07: yaw/pitch on the HUD line so the device test can
+    // read the real orientation off the screen (actual from the
+    // board when reported, otherwise the intended pose).
+    const yawPitch=snap.camera?.orientation?
+     " yaw="+snap.camera.orientation.yaw+" pitch="+snap.camera.orientation.pitch:
+     intended?" yaw="+intended.yaw+" pitch="+intended.pitch:"";
+    diagLine.textContent="diag mode="+snap.mode+" dist="+(snap.camera?.distance??"?")+"/"+(intended?Math.round(intended.distance):"?")+yawPitch+
      " focus="+(snap.camera?.focus?snap.camera.focus.join(","):"?")+
      " win="+snap.window.innerWidth+"x"+snap.window.innerHeight+
      " canvas="+(snap.canvas?snap.canvas.width+"x"+snap.canvas.height+"@"+snap.canvas.left+","+snap.canvas.top:"?")+

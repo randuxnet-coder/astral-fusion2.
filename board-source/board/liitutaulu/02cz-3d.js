@@ -983,11 +983,23 @@ function d16eVerticalCamera(step){
  function r7End(e){if(!r7Touches.has(e.pointerId))return;r7Consume(e);r7Touches.delete(e.pointerId);}
  for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,r7End,{capture:true,passive:false});
  window.addEventListener('wheel',e=>{if(!r7CameraActive()||!r7CameraTarget(e))return;r7Consume(e);r7Pair(0,0,e.deltaY>0?.92:1.08);r7GestureCount++;schedule();},{capture:true,passive:false});
- window.AstralCameraControlsD08e=Object.freeze({version:'R7',ufoFreeStatus:r7CameraStatus,frameUfo:(points)=>{
+ window.AstralCameraControlsD08e=Object.freeze({version:'R7',ufoFreeStatus:r7CameraStatus,frameUfo:(points,orientation)=>{
    if(!Array.isArray(points)||!points.length||!points.every(p=>cameraLib()?.valid(p)))return false;
    d10ReleaseCamera();cameraEnable(true);cameraStopTween();
    const lo=[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),hi=[0,1,2].map(i=>Math.max(...points.map(p=>p[i])));
-   cameraFocus=lo.map((v,i)=>(v+hi[i])/2);yaw=-.32;pitch=.30;zoom=1;
+   // SEIKKA-START-CAMERA07: frameUfo used to hard-code yaw -.32 /
+   // pitch .30. The Seikka portrait start view needs a different
+   // orientation (flatter pitch, slightly more easterly yaw) so the
+   // sight line to the dragon threads the slot under the maze wall
+   // and the raised walkway instead of hitting them; no other
+   // camera API can set yaw/pitch in free mode. An optional second
+   // argument carries the override; without it the old pose is
+   // unchanged, and any value is clamped to the same +/-1.35 the
+   // drag gesture already allows.
+   cameraFocus=lo.map((v,i)=>(v+hi[i])/2);
+   const clampAngle=v=>Math.max(-1.35,Math.min(1.35,v));
+   yaw=Number.isFinite(orientation?.yaw)?clampAngle(orientation.yaw):-.32;
+   pitch=Number.isFinite(orientation?.pitch)?clampAngle(orientation.pitch):.30;zoom=1;
    const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return false;
    cameraDistance=Math.max(3.6,Math.hypot(...hi.map((v,i)=>v-lo[i]))*.8);
    for(let i=0;i<40;i++){const qs=points.map(projectEndpoint);if(qs.every(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&Math.abs(2*(q.x-r.left)/r.width-1)<=.78&&Math.abs(2*(q.y-r.top)/r.height-1)<=.66))break;cameraDistance*=1.18;}
