@@ -11,6 +11,7 @@ function fakeBabylon({ supported = true, webgpuFails = false, webglFails = false
       calls.push(["webgpu-init"]);
       if (webgpuFails) throw new Error("webgpu-init-failed");
     }
+    dispose() { calls.push(["webgpu-dispose"]); }
   }
   class Engine {
     constructor(canvas, antialias, options) {
@@ -46,7 +47,7 @@ test("falls back when WebGPU initialization fails", async () => {
   const result = await createAstralEngine({ canvas, babylon });
   assert.equal(result.backend, "webgl2");
   assert.match(result.fallbackReason, /webgpu-init-failed/);
-  assert.deepEqual(calls.map(x => x[0]), ["webgpu-create", "webgpu-init", "webgl2-create"]);
+  assert.deepEqual(calls.map(x => x[0]), ["webgpu-create", "webgpu-init", "webgpu-dispose", "webgl2-create"]);
 });
 
 test("rejects a WebGL1 fallback instead of misreporting it as WebGL2", async () => {
