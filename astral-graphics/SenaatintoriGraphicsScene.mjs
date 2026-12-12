@@ -35,6 +35,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   return {
     scene,
     camera,
+    key,
     dispose(){
       camera.detachControl?.();
       if(ownsScene)scene.dispose();
