@@ -30,24 +30,87 @@ export const SEIKKA_START_CAMERA_YAW = -.32;
 export const SEIKKA_START_CAMERA_PITCH = .30;
 
 /**
+ * SEIKKA-START-CAMERA02 (portrait fix): frameUfo fits ALL frame
+ * points inside |ndc x| <= .78, |ndc y| <= .66 by pushing the eye
+ * back (x1.18 per step). The board projection divides x by the
+ * canvas aspect, so on a portrait phone (886x1920, aspect .46) the
+ * wide home + crystals field (24 x 20 units) forced the distance
+ * from 25.6 to ~96.3: the field collapsed into a horizontal strip
+ * in the middle third of the screen and the dragon shrank to ~3.6%
+ * of the screen height, indistinguishable. Landscape (aspect 1.78)
+ * fits at ~35.7 and was verified good, so it keeps the original
+ * points untouched.
+ *
+ * In portrait the start framing therefore anchors on the dragon's
+ * home point (framePoints[0]) instead of the whole field: focus
+ * lifted 2.5 above home and nudged toward the field, distance 30 —
+ * the dragon sits lower-centre at ~11% of screen height (same
+ * apparent size as landscape), the nearest (azure) crystal stays in
+ * frame upper-left, and the terrain fills the tall screen. Violet
+ * and gold fall outside the narrow horizontal field; the map shows
+ * them. The pose is handed to frameUfo as two points on the view
+ * axis through the focus: frameUfo derives focus from the points'
+ * bounding-box centre and distance from max(3.6, diagonal * .8),
+ * and axis points project to screen centre, so its fit loop keeps
+ * exactly this focus and distance without a board-side change.
+ */
+export const SEIKKA_START_PORTRAIT_DISTANCE = 30;
+const SEIKKA_START_PORTRAIT_FOCUS_OFFSET = [-.8, 2.5, -1.2];
+
+const startBackwards = () => [
+  -Math.sin(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH),
+  Math.sin(SEIKKA_START_CAMERA_PITCH),
+  Math.cos(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH)
+];
+const validFramePoints = framePoints =>
+  Array.isArray(framePoints) && framePoints.length > 0 &&
+  framePoints.every(finitePoint);
+const isPortraitAspect = aspect => Number.isFinite(aspect) && aspect > 0 && aspect < 1;
+
+/**
+ * The points to hand frameUfo for the start framing at a canvas
+ * aspect (width / height). Landscape or unknown aspect returns the
+ * original points; portrait returns the view-axis pair described
+ * above. Invalid input returns the input unchanged so frameUfo's
+ * own validation still decides.
+ */
+export function seikkaStartFramePoints(framePoints, aspect) {
+  if (!validFramePoints(framePoints) || !isPortraitAspect(aspect)) {
+    return Array.isArray(framePoints) ? framePoints.map(p => p?.slice?.() ?? p) : framePoints;
+  }
+  const home = framePoints[0];
+  const focus = home.map((v, i) => v + SEIKKA_START_PORTRAIT_FOCUS_OFFSET[i]);
+  const backwards = startBackwards();
+  // diagonal = 2 * half, distance = diagonal * .8  =>  half = distance / 1.6
+  const half = SEIKKA_START_PORTRAIT_DISTANCE / 1.6;
+  return [
+    focus.map((v, i) => v - backwards[i] * half),
+    focus.map((v, i) => v + backwards[i] * half)
+  ];
+}
+
+/**
  * The start pose frameUfo derives from the frame points, before its
  * fit-expansion loop (which only moves the eye farther out and
- * higher along the same diagonal). Mirrors the shared camera's
+ * higher along the same diagonal; in portrait the axis points keep
+ * it from expanding at all). Mirrors the shared camera's
  * eye(focus, yaw, pitch, distance) contract so tests can assert the
  * raised angle without a browser.
  */
-export function seikkaStartCameraPose(framePoints) {
-  if (!Array.isArray(framePoints) || !framePoints.length ||
-      !framePoints.every(finitePoint)) return null;
-  const lo = [0, 1, 2].map(i => Math.min(...framePoints.map(p => p[i])));
-  const hi = [0, 1, 2].map(i => Math.max(...framePoints.map(p => p[i])));
-  const focus = lo.map((v, i) => (v + hi[i]) / 2);
-  const distance = Math.max(3.6, Math.hypot(...hi.map((v, i) => v - lo[i])) * .8);
-  const backwards = [
-    -Math.sin(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH),
-    Math.sin(SEIKKA_START_CAMERA_PITCH),
-    Math.cos(SEIKKA_START_CAMERA_YAW) * Math.cos(SEIKKA_START_CAMERA_PITCH)
-  ];
+export function seikkaStartCameraPose(framePoints, aspect) {
+  if (!validFramePoints(framePoints)) return null;
+  const backwards = startBackwards();
+  let focus, distance;
+  if (isPortraitAspect(aspect)) {
+    const home = framePoints[0];
+    focus = home.map((v, i) => v + SEIKKA_START_PORTRAIT_FOCUS_OFFSET[i]);
+    distance = SEIKKA_START_PORTRAIT_DISTANCE;
+  } else {
+    const lo = [0, 1, 2].map(i => Math.min(...framePoints.map(p => p[i])));
+    const hi = [0, 1, 2].map(i => Math.max(...framePoints.map(p => p[i])));
+    focus = lo.map((v, i) => (v + hi[i]) / 2);
+    distance = Math.max(3.6, Math.hypot(...hi.map((v, i) => v - lo[i])) * .8);
+  }
   const eye = focus.map((v, i) => v + backwards[i] * distance);
   return Object.freeze({
     mode: SEIKKA_START_CAMERA_MODE,
@@ -360,18 +423,29 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
  const origin=bridge.actorCenter(actor.id);
  if(!finitePoint(origin))return {ok:false,reason:"dragon-origin-unavailable"};
  const framePoints=framePointsInput||questRuntime?.framePoints?.()||[spawnPosition];
+ // SEIKKA-START-CAMERA02: portrait phones get the dragon-anchored
+ // start framing; landscape keeps the whole-field points. Aspect
+ // comes from the canvas the board projects into, falling back to
+ // the window; unknown aspect keeps the original framing.
+ let startAspect=NaN;
+ try{
+  const rect=documentRef.getElementById?.("astral-3d-canvas")?.getBoundingClientRect?.();
+  if(rect?.width>0&&rect?.height>0)startAspect=rect.width/rect.height;
+  else if(windowRef.innerWidth>0&&windowRef.innerHeight>0)startAspect=windowRef.innerWidth/windowRef.innerHeight;
+ }catch{/* original framing stays */}
+ const startFramePoints=seikkaStartFramePoints(framePoints,startAspect);
  const restoreHeadAlpha=installSeikkaHeadAlpha(windowRef,actor.id);
  rollback.restoreHeadAlpha=restoreHeadAlpha;
  if(restoreHeadAlpha)rollback.mutated=true;
  rollback.cameraTouched=true;rollback.mutated=true;
  camera.enable(true);
- if(!camera.frameUfo(framePoints))return {ok:false,reason:"free-camera-frame-failed"};
+ if(!camera.frameUfo(startFramePoints))return {ok:false,reason:"free-camera-frame-failed"};
  rollback.viewModeTouched=true;
  // SEIKKA-START-CAMERA01: start in the raised free overview framed
  // above, not in follow behind the head. The player can switch to
  // Seuraa/Silmistä in the camera box at any time.
  try{windowRef.AstralViewModesD14A?.setMode?.(SEIKKA_START_CAMERA_MODE);}catch{/* overview framing stays if view modes are unavailable */}
- const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints});
+ const pilot=createSeikkaFlightPilot({bridge,camera,actorId:actor.id,origin,spawnPosition,framePoints:startFramePoints});
  // Waypoint navigation (2D map long-press): the navigator steers the
  // dragon to a map destination on its own. Any manual input cancels it.
  const waypointNav=createWaypointNavigator({terrainSample:(x,z)=>windowRef.AstralTerrainD14B?.sample?.(x,z)});
@@ -637,5 +711,5 @@ function installSeikkaFlightRuntimeNow({windowRef,documentRef,questRuntime,frame
   reset:()=>{elapsed=0;lastStamp=null;waypointNav.clear();const s=pilot.reset();lastState=s;return s;}});
  windowRef.AstralSeikkaFlightRuntime=runtime;
  return {ok:true,actorId:actor.id,mode:"shared-xyz-dragon",camera:"free-orbit-field",
-  cameraStart:seikkaStartCameraPose(framePoints)};
+  cameraStart:seikkaStartCameraPose(framePoints,startAspect)};
 }
