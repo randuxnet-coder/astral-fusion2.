@@ -560,7 +560,9 @@ function boardCameraDouble(savedPose) {
     camera: {
       enable: () => true,
       reset: () => {},
-      status: () => ({ navigation: true }),
+      status: () => ({ navigation: true, travel: true,
+        focus: state.pose.focus.slice(), distance: state.pose.distance,
+        eye: [0, 0, 0] }),
       frameUfo(points) {
         const lo = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])));
         const hi = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])));
@@ -574,7 +576,8 @@ function boardCameraDouble(savedPose) {
     },
     viewModes: {
       mode: () => state.mode,
-      status: () => ({ target: "dragon:1" }),
+      status: () => ({ target: state.chosen || "dragon:1" }),
+      choose(id) { state.chosen = id; return true; },
       setMode(mode) {
         if (mode !== "free" && state.mode === "free" && !state.saved) {
           state.saved = { ...state.pose, focus: state.pose.focus.slice() };
@@ -646,4 +649,91 @@ test("CAMERA04: Palauta restores the start framing in Seikka", () => {
     "Palauta must restore portrait start distance, was " + board.state.pose.distance);
   assert.deepEqual(board.state.pose.focus.map(v => Math.round(v * 10) / 10), [-0.8, 2.9, 2.8]);
   runtime.stop(false);
+});
+
+// SEIKKA-START-CAMERA05 (portrait round 4): CAMERA04 shipped and the
+// device still showed the close labyrinth; Seuraa and Palauta did not
+// change the view. frameUfo's final pose is deterministic, so the
+// production state itself must be observable and the framing must
+// self-correct. These tests simulate the two remaining mechanisms:
+// an async path re-posing the camera after install, and a canvas
+// rect that disagrees with the window (saved menu-skin layout
+// cropping the render). Both fail on the CAMERA04 code.
+test("CAMERA05: guard re-asserts framing after an async camera override", async () => {
+  const { t, board } = installWithSavedPose({ innerWidth: 886, innerHeight: 1920 });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  assert.ok(Math.abs(board.state.pose.distance - 30) < 1e-9);
+  // Async boot/restore path re-poses the camera after install.
+  board.state.pose = { ...SAVED_CLOSEUP, focus: SAVED_CLOSEUP.focus.slice() };
+  await sleep(450);
+  assert.ok(Math.abs(board.state.pose.distance - 30) < 1e-9,
+    "guard must restore portrait start distance, was " + board.state.pose.distance);
+  assert.deepEqual(board.state.pose.focus.map(v => Math.round(v * 10) / 10), [-0.8, 2.9, 2.8]);
+  const types = runtime.status().cameraDiag.map(e => e.type);
+  assert.ok(types.includes("guard-check"), "guard checks are recorded: " + types.join(","));
+  runtime.stop(false);
+});
+
+test("CAMERA05: user camera input ends the guard", async () => {
+  const { t, board } = installWithSavedPose({ innerWidth: 886, innerHeight: 1920 });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  t.canvas.fire("pointerdown", { pointerId: 1 });
+  board.state.pose = { ...SAVED_CLOSEUP, focus: SAVED_CLOSEUP.focus.slice() };
+  await sleep(450);
+  assert.equal(board.state.pose.distance, 3.6,
+    "guard must not fight the player's own camera move");
+  runtime.stop(false);
+});
+
+test("CAMERA05: canvas rect mismatch forces shell layout and re-frames", () => {
+  const questRuntime = {
+    framePoints: () => CRYSTAL_POINTS,
+    step: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false }),
+    status: () => ({ collected: 0, total: 3, remaining: ["azure", "violet", "gold"], complete: false })
+  };
+  const t = setupFlight({ questRuntime });
+  const board = boardCameraDouble(null);
+  t.windowRef.AstralCameraControlsD08e = board.camera;
+  t.windowRef.AstralViewModesD14A = board.viewModes;
+  t.windowRef.innerWidth = 886;
+  t.windowRef.innerHeight = 1920;
+  // Saved menu-skin layout: canvas rect is a wide landscape box that
+  // overflows the portrait window, cropping the render.
+  t.canvas.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 1600, height: 900, right: 1600, bottom: 900 });
+  const forced = [];
+  for (const el of [t.host, t.canvas]) {
+    el.style = { setProperty: (k, v, p) => forced.push([k, v, p]) };
+  }
+  assert.equal(t.install().ok, true);
+  assert.ok(forced.some(([k, v, p]) => k === "width" && v === "100%" && p === "important"),
+    "shell layout must be forced inline !important: " + JSON.stringify(forced));
+  const diag = t.windowRef.AstralSeikkaFlightRuntime.status().cameraDiag;
+  const retry = diag.find(e => e.type === "frame-retry");
+  assert.ok(retry && retry.cropped === true && retry.forced === true,
+    "diagnostics must record the cropped rect and the forced layout");
+  t.windowRef.AstralSeikkaFlightRuntime.stop(false);
+});
+
+test("CAMERA05: diagnostics expose production camera state and dragon target", () => {
+  const { t, board } = installWithSavedPose({ innerWidth: 886, innerHeight: 1920 });
+  const runtime = t.windowRef.AstralSeikkaFlightRuntime;
+  assert.equal(board.state.chosen, "dragon:1",
+    "Seuraa/Silmistä must target the Seikka dragon");
+  const status = runtime.status();
+  const types = status.cameraDiag.map(e => e.type);
+  for (const type of ["frame-before", "frame-after", "choose-target", "installed"]) {
+    assert.ok(types.includes(type), "diag must record " + type + ": " + types.join(","));
+  }
+  const before = status.cameraDiag.find(e => e.type === "frame-before");
+  assert.equal(before.aspectSource, "window");
+  assert.ok(Math.abs(before.aspect - 886 / 1920) < 1e-9);
+  assert.equal(before.snapshot.window.innerWidth, 886);
+  assert.equal(before.intended.distance, 30);
+  const hook = t.windowRef.AstralSeikkaCameraDiag();
+  assert.equal(hook.snapshot.mode, "free");
+  assert.ok(Math.abs(hook.snapshot.camera.distance - 30) < 1e-9);
+  runtime.stop(false);
+  assert.equal(t.windowRef.AstralSeikkaCameraDiag, undefined,
+    "diagnostics hook is removed on stop");
 });
