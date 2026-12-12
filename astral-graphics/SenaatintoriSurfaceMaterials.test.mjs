@@ -91,7 +91,7 @@ test("sky-dome metadata creates a real dynamic gradient texture", () => {
   class FakeDynamicTexture {
     constructor(name, size) { this.name = name; this.size = size; this.updated = false; this.disposed = false; }
     getContext() { return context; }
-    update() { this.updated = true; }
+    update(invertY) { this.updated = true; this.invertY = invertY; }
     getSize() { return this.size; }
     dispose() { this.disposed = true; }
   }
@@ -216,6 +216,10 @@ test("real material factory textures vertical building faces and draws facade wi
   assert.equal(roof.diffuseTexture, undefined);
   assert.equal(front.diffuseTexture.updated, true);
   assert.equal(side.diffuseTexture.updated, true);
+  assert.equal(front.diffuseTexture.invertY, true,
+    "Canvas top edge must map to facade UV V=1 (world-space top).");
+  assert.equal(side.diffuseTexture.invertY, true,
+    "Every vertical facade must use the same upright texture orientation.");
   // One background + 140 surface-grain marks + at least frame and glass
   // rectangles for all 10 x 3 windows in this building's facade layout.
   assert.ok(fillRectCalls >= 1 + 140 + (10 * 3 * 2),
