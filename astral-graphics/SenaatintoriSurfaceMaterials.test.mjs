@@ -4,6 +4,7 @@ import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
 import { buildAstralPartGeometry } from "./NativeGeometryAdapter.mjs";
 import {
   SENATINTORI_FACADE_LAYOUTS,
+  getFacadeWindowRects,
   SENATINTORI_EXTRA_SURFACES,
   SENATINTORI_SELECT_TEXTURE,
   isVerticalFacadeNormal,
@@ -48,6 +49,25 @@ test("street and glow textures resolve by geometry kind", () => {
   assert.equal(SENATINTORI_SELECT_TEXTURE({
     sourceId: "senatintori:square:lamp:1:globe", kind: "light-sphere",
   }, definitions).id, "glow-sprite");
+});
+
+test("facade window coordinate map matches every generated texture layout", () => {
+  for (const [id, layout] of Object.entries(SENATINTORI_FACADE_LAYOUTS)) {
+    const rects = getFacadeWindowRects({ sourceId: `senatintori:${id}:body` });
+    assert.equal(rects.length, layout.cols * layout.rows, id);
+    assert.equal(new Set(rects.map(rect => `${rect.row}:${rect.col}`)).size, rects.length, id);
+    for (const rect of rects) {
+      assert.ok(rect.x >= 0 && rect.y >= 0, id);
+      assert.ok(rect.x + rect.width <= 1, id);
+      assert.ok(rect.y + rect.height <= 1, id);
+      assert.ok(rect.width > 0 && rect.height > 0, id);
+      assert.ok(rect.centerX > rect.x && rect.centerX < rect.x + rect.width, id);
+      assert.ok(rect.centerY > rect.y && rect.centerY < rect.y + rect.height, id);
+    }
+  }
+  assert.equal(getFacadeWindowRects({
+    sourceId: "senatintori:city:south:west:body",
+  }).length, 30);
 });
 
 test("known façade layouts preserve source window counts and colours", () => {
