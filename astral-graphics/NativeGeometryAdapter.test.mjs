@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildAstralGeometryData,
+  buildAstralPartGeometry,
+  triangulateAstralFace,
+} from "./NativeGeometryAdapter.mjs";
+
+const triangle = {
+  sourceId: "dragon-instance-spine",
+  libraryModel: "astral-dragon-d01",
+  name: "Spine",
+  shape: "cylinder",
+  color: "#63c5a6",
+  points: [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+  edges: [[0, 1], [1, 2], [2, 0]],
+  skin: { kind: "solid", faces: [[0, 1, 2]] },
+};
+
+test("keeps Astral XYZ coordinates, source identity and winding", () => {
+  const data = buildAstralPartGeometry(triangle);
+  assert.equal(data.sourceId, triangle.sourceId);
+  assert.equal(data.libraryModel, triangle.libraryModel);
+  assert.deepEqual(data.positions, [0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  assert.deepEqual(data.indices, [0, 1, 2]);
+  assert.deepEqual(data.normals, [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  assert.equal(data.uvs.length, 6);
+  assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
+  assert.equal(data.triangleCount, 1);
+  assert.equal(data.lineCount, 3);
+  assert.equal(data.solid, true);
+});
+
+test("triangulates a convex quad into two source-winding triangles", () => {
+  const points = [[0, 0, 0], [2, 0, 0], [2, 2, 0], [0, 2, 0]];
+  assert.deepEqual(triangulateAstralFace(points, [0, 1, 2, 3]), [
+    [3, 0, 1],
+    [1, 2, 3],
+  ]);
+});
+
+test("ear-clips a concave polygon without covering its notch", () => {
+  const points = [[0, 0, 0], [2, 0, 0], [1, 1, 0], [2, 2, 0], [0, 2, 0]];
+  const triangles = triangulateAstralFace(points, [0, 1, 2, 3, 4]);
+  assert.equal(triangles.length, 3);
+  assert.ok(triangles.every(t => t.length === 3));
+});
+
+test("supports edge-only Astral parts without inventing solid faces", () => {
+  const data = buildAstralPartGeometry({
+    ...triangle,
+    sourceId: "dragon-instance-wire",
+    points: [[0, 0, 0], [0, 1, 0]],
+    edges: [[0, 1]],
+    skin: undefined,
+  });
+  assert.equal(data.solid, false);
+  assert.deepEqual(data.indices, []);
+  assert.deepEqual(data.normals, []);
+  assert.deepEqual(data.lineIndices, [0, 1]);
+});
+
+test("rejects invalid coordinates, edges, faces and duplicate source IDs", () => {
+  assert.throws(() => buildAstralPartGeometry({
+    ...triangle, points: [[0, 0, NaN], [1, 0, 0]],
+  }), /invalid XYZ vertex/);
+  assert.throws(() => buildAstralPartGeometry({
+    ...triangle, edges: [[0, 9]],
+  }), /invalid edge/);
+  assert.throws(() => buildAstralPartGeometry({
+    ...triangle, skin: { faces: [[0, 1, 9]] },
+  }), /outside the vertex array/);
+  assert.throws(() => buildAstralGeometryData([triangle, triangle]), /duplicate sourceId/);
+});
+
+test("does not mutate the native source geometry", () => {
+  const before = structuredClone(triangle);
+  buildAstralPartGeometry(triangle);
+  assert.deepEqual(triangle, before);
+});
