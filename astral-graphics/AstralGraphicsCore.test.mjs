@@ -128,3 +128,49 @@ test("browser lifecycle preserves BFCache resources and disposes real exits", as
   assert.equal(win.count("resize"), 0);
   detach();
 });
+
+test("optional performance instrumentation reports real scene counters and disposes", async () => {
+  const engine = fakeEngine();
+  let instrumentationDisposed = 0;
+  class Scene {
+    constructor() { this.meshes = [{}, {}]; this.renders = 0; }
+    render() { this.renders += 1; }
+    dispose() {}
+    getActiveMeshes() { return { length: 1 }; }
+    getTotalVertices() { return 123; }
+  }
+  class SceneInstrumentation {
+    constructor() {
+      this.drawCallsCounter = { current: 7 };
+      this.frameTimeCounter = { lastSecAverage: 18.5 };
+      this.renderTimeCounter = { lastSecAverage: 12.25 };
+      this.activeMeshesEvaluationTimeCounter = { lastSecAverage: 1.5 };
+    }
+    set captureFrameTime(value) { this.frameCapture = value; }
+    set captureRenderTime(value) { this.renderCapture = value; }
+    set captureActiveMeshesEvaluationTime(value) { this.meshCapture = value; }
+    dispose() { instrumentationDisposed += 1; }
+  }
+  const frames = [];
+  const core = await createAstralGraphicsCore({
+    canvas: {}, babylon: { Scene, SceneInstrumentation }, capturePerformance: true,
+    engineFactory: async () => ({ engine, backend: "webgl2", fallbackReason: null }),
+    onFrame: frame => frames.push(frame),
+  });
+  core.createScene({ id: "measured" });
+  core.start();
+  engine.tick();
+  assert.deepEqual(frames[0].performance, {
+    drawCalls: 7,
+    activeMeshes: 1,
+    totalMeshes: 2,
+    totalVertices: 123,
+    frameTimeMs: 18.5,
+    renderTimeMs: 12.25,
+    activeMeshesEvaluationTimeMs: 1.5,
+  });
+  assert.equal(core.diagnostics().capturePerformance, true);
+  core.dispose();
+  assert.equal(instrumentationDisposed, 1);
+});
+
