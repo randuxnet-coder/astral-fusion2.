@@ -151,3 +151,13 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - WebGPU:n ja pakotetun WebGL2:n peruskäynnistys ja kohtauksen näkyminen: **käyttäjän ilmoituksen mukaan PASS**.
 - Offline-ajo verkkoyhteys katkaistuna, shader-/WASM-resurssien offline-lataus, resize, taustalta paluu, pitkäkestoinen vakaus sekä FPS-/muistiseuranta: edelleen avoinna.
 - CI #516 (`48958491673`) dokumentaatiopäivityksen jälkeiselle headille `b2bbabaa8005ca467b93322b2e255bdac7f284f7`: **SUCCESS**, kaikki jobin vaiheet mukaan lukien grafiikan syntaksi/yksikkötestit/offline-bundle, alkuperäinen build, kohdetiedostojen tarkistus ja SHA-256 valmistuivat.
+
+
+## 12.12.2026 — selaimen välimuistista palautumisen korjaus ja uusi preview
+
+- Käyttäjä vahvisti sekä WebGPU-ensisijaisen että pakotetun WebGL2-reitin toimivan Chase-kohtauksessa.
+- Tarkistuksessa löytyi BFCache-reunatapaus: `pagehide` saattoi vapauttaa GPU-moottorin, vaikka selain säilytti sivun takaisin-/eteenpäin-välimuistissa. Korjaus commitissa `4213fa7698527fcdd97b5c4963ac7334af57bea1`: säilytetään moottori, jos `pagehide.persisted` on true, ja käynnistetään render loop uudelleen `pageshow.persisted`-tapahtumassa. Tavallisessa poistumisessa scene ja engine vapautetaan.
+- CI #519, run `48959335397`, commit `4213fa7698527fcdd97b5c4963ac7334af57bea1`: **SUCCESS**.
+- Vercel-preview deployment `dpl_9ei35NJR1rdkzS5WcqPpaftzr97B`: **READY**, sama commit; Chase HTML ja paikallinen JS-bundle palauttavat HTTP 200. Bundle-build raportoi ulkoisia runtime-importteja 0.
+- Preview: https://astral-fusion2-alfa-nulawntan-randuxnet-4977.vercel.app/astral-graphics-chase01/
+- BFCache-korjaus on koodissa ja previewssa, mutta selaimen todellinen edestakainen navigointi ja puhelintesti ovat vielä testaamatta. Offline-kylmäkäynnistys, resize, pitkäkestoinen vakaus, FPS ja muisti ovat edelleen avoinna.
