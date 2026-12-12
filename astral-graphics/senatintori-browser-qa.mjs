@@ -86,6 +86,7 @@ async function verifyWorld({ backend, screenshot }) {
   await page.waitForTimeout(2500);
   console.log("SENAATINTORI WORLD BROWSER DIAGNOSTICS", JSON.stringify({
     backend: diagnostics.backend,
+    camera: diagnostics.camera,
     world: diagnostics.world,
     status: await page.locator("#world-status").textContent(),
     canvas: await page.locator("#renderCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
@@ -94,6 +95,30 @@ async function verifyWorld({ backend, screenshot }) {
 
   const image = await stat(screenshot);
   assert.ok(image.size > 12000, `Screenshot appears blank or too small: ${image.size} bytes`);
+
+  const initialRadius = diagnostics.camera.radius;
+  await page.mouse.move(196, 426);
+  await page.mouse.wheel(0, -900);
+  await page.waitForFunction(
+    radius => window.AstralSenaatintoriWorldDiag()?.camera?.radius < radius * 0.8,
+    initialRadius,
+    { timeout: 10000 },
+  );
+  await page.waitForTimeout(1200);
+  const zoomed = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  assert.ok(zoomed.world.loadedParts >= diagnostics.world.loadedParts,
+    `Zooming closer did not restore LOD detail: ${diagnostics.world.loadedParts} -> ${zoomed.world.loadedParts}`);
+  const closeupScreenshot = screenshot.replace(".png", "-closeup.png");
+  await page.screenshot({ path: closeupScreenshot, fullPage: false });
+  const closeupImage = await stat(closeupScreenshot);
+  assert.ok(closeupImage.size > 12000, `Close-up screenshot appears blank: ${closeupImage.size} bytes`);
+
+  await page.locator("#reset-camera").click();
+  await page.waitForFunction(
+    radius => Math.abs(window.AstralSenaatintoriWorldDiag()?.camera?.radius - radius) < 1,
+    initialRadius,
+    { timeout: 10000 },
+  );
   assert.deepEqual(pageErrors, [], `Browser page errors: ${pageErrors.join(" | ")}`);
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(" | ")}`);
   assert.deepEqual(requestFailures, [], `Browser request failures: ${JSON.stringify(requestFailures)}`);
@@ -102,11 +127,14 @@ async function verifyWorld({ backend, screenshot }) {
   return {
     backend: diagnostics.backend,
     loadedParts: diagnostics.world.loadedParts,
+    zoomedParts: zoomed.world.loadedParts,
     loadedChunks: diagnostics.world.loadedChunkCount,
     batches: diagnostics.world.batchCount,
     triangles: diagnostics.world.renderedTriangles,
     screenshot,
     screenshotBytes: image.size,
+    closeupScreenshot,
+    closeupScreenshotBytes: closeupImage.size,
   };
 }
 
