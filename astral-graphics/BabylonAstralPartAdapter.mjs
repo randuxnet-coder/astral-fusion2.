@@ -22,7 +22,8 @@ function linePoints(Babylon, part) {
 
 function applySolidGeometry(Babylon, mesh, data) {
   mesh.updateVerticesData("position", data.positions, false, false);
-  mesh.updateVerticesData("normal", data.normals, false, false);\n  mesh.updateVerticesData("uv", data.uvs, false, false);
+  mesh.updateVerticesData("normal", data.normals, false, false);
+  mesh.updateVerticesData("uv", data.uvs, false, false);
 }
 
 function applyLineGeometry(Babylon, scene, lineMesh, part) {
@@ -53,7 +54,8 @@ export function createBabylonAstralPart({ Babylon, scene, part, materialFor } = 
     const vertexData = new Babylon.VertexData();
     vertexData.positions = data.positions.slice();
     vertexData.indices = data.indices.slice();
-    vertexData.normals = data.normals.slice();\n    vertexData.uvs = data.uvs.slice();
+    vertexData.normals = data.normals.slice();
+    vertexData.uvs = data.uvs.slice();
     vertexData.applyToMesh(mesh, true);
 
     const supplied = typeof materialFor === "function" ? materialFor(part) : null;
