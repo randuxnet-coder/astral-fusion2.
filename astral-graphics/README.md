@@ -11,7 +11,8 @@ Tämä kansio sisältää Astralin yhteisen 3D-moottorin kehityspohjan.
 - `DragonPerformanceGovernor.mjs`: säätää renderöinnin resoluutiota ja nivelpäivitysten taajuutta FPS-havaintojen perusteella; laadun lasku ja nosto käyttävät hystereesiä.
 
 - `BabylonAstralPartAdapter.mjs`: luo ja päivittää Babylon-meshit sekä viivageometrian vakailla `sourceId`-tunnisteilla.
-- `SenaatintoriPreset.mjs`: tuottaa Senaatintorin 90 × 60 XYZ-aukion, portaat, tuomiokirkon, kojut ja karttatasoon johdetut kohteet.
+- `SenaatintoriPreset.mjs`: tuottaa Senaatintorin 76 × 62 XYZ-torin (Space-mallin mukaan, z käännetty Astraliin), portaat, 54 m tuomiokirkon, 39 kojua, karusellin, patsaan, rakennusrivit, kadut, raitiotien ja 3 kristallia.
+- `SenaatintoriChunks.mjs`: kentän 6 lohkoa, näkymärajaus ja LOD-kevennys (kaukana yksityiskohdat piilossa, kaukaisin lohko kokonaan piilossa); kristallit aina ladattuna.
 - `SenaatintoriDragonAdapter.mjs`: liittää kaupungin ja natiivin lohikäärmeen samaan Babylon-sceneen; lohikäärmeen pose tulee Astralin omasta nivel-/lentoputkesta.
 - `*.test.mjs`: moottorinvalinnan, UV-geometrian, PBR-materiaaliprofiilien ja natiivin geometriaputken automaattitestit.
 - `ChaseGraphicsScene.mjs`: nykyinen valaistus-/materiaalikohtauksen tekninen koestus.

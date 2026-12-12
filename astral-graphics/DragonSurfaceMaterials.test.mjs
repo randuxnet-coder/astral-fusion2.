@@ -79,6 +79,20 @@ test("low quality uses a small albedo texture and skips the bump map", () => {
 });
 
 
+test("without a PBRMaterial class the factory falls back to StandardMaterial", () => {
+  // Tämä on se haara, johon vanha BabylonRuntime putosi aina, koska se ei
+  // vienyt PBRMaterial-luokkaa. BabylonRuntime.test.mjs todistaa, että
+  // oikea runtime vie luokan, joten tuotannossa valitaan PBR-haara.
+  const { api } = mockBabylon();
+  delete api.PBRMaterial;
+  const factory = createDragonMaterialFactory(api, {}, { quality: "high" });
+  const skin = factory.materialFor({ sourceId: "dragon-spine" });
+  assert.equal(skin.constructor.name, "StandardMaterial");
+  assert.equal("albedoColor" in skin, false);
+  assert.equal(factory.diagnostics().physicallyBased, false);
+  factory.dispose();
+});
+
 test("switches bump detail on and off as the mobile quality tier changes", () => {
   const { api } = mockBabylon();
   const factory = createDragonMaterialFactory(api, {}, { quality: "high", textureSize: 512 });

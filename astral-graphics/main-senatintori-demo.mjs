@@ -27,7 +27,7 @@ try {
   const memory = Number(navigator.deviceMemory) || 4;
   const quality = cores <= 4 || memory <= 3 ? "low" : cores >= 8 && memory >= 6 ? "high" : "medium";
   const updatesPerSecond = quality === "low" ? 6 : quality === "high" ? 12 : 10;
-  const preset = buildSenaatintoriPreset();
+  const preset = buildSenaatintoriPreset({ variant: "day" });
   const dragonParts = createNativeDragonParts();
   let backendDetails = "";
 
@@ -39,7 +39,9 @@ try {
       governor?.observe(fps, deltaSeconds);
       if (frameCount % 30 === 0) {
         const tier = governor?.profile.tier || quality;
-        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · laatu ${tier.toUpperCase()} · ${preset.counts.parts} kaupunkiosaa + ${dragonParts.length} lohikäärmeosaa`;
+        const chunks = adapter?.diagnostics().chunkVisibility;
+        const chunkText = chunks ? ` · näkyvissä ${chunks.visible}/${preset.counts.parts} osaa` : "";
+        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · laatu ${tier.toUpperCase()} · ${preset.counts.parts} kaupunkiosaa + ${dragonParts.length} lohikäärmeosaa · 💎${preset.counts.crystals}${chunkText}`;
       }
     },
     onError: (error, meta) => {
@@ -80,7 +82,9 @@ try {
 
   scene = core.createScene({
     id: "senatintori-dragon-first-test",
-    clearColor: new Babylon.Color4(0.012, 0.022, 0.042, 1),
+    // Päivän taivas Kitin Space-mallista (0xb4bcc3); aiempi tumma yötausta
+    // (0.012, 0.022, 0.042) oli ChatGPT:n grafiikkatesti.
+    clearColor: new Babylon.Color4(0.706, 0.737, 0.765, 1),
   });
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
   dragonMaterials = createDragonMaterialFactory(Babylon, scene, {
@@ -99,6 +103,14 @@ try {
     dragonParts,
     poseAtTime,
     dragonMaterialFor: dragonMaterials.materialFor,
+    citySkipLines: true,
+    chunkVisibility: {
+      preset,
+      cameraPositionProvider: () => {
+        const p = runtime.camera.position;
+        return [p.x, p.y, p.z];
+      },
+    },
     onAnimationError: error => {
       errorBox.textContent = `Lohikäärmeen animaatio pysäytettiin turvallisesti: ${error.message || error}`;
     },
@@ -106,6 +118,16 @@ try {
 
   await core.mount(adapter);
   setShadowQuality(quality);
+  // VÄLIAIKAINEN diagnostiikka maan valon syyn todistamiseen — poista kun todistettu.
+  window.AstralSenaatintoriDiag = () => {
+    const ground = scene.getMeshByName("astral-senatintori-ground");
+    const m = ground?.material;
+    const hemi = scene.lights.find(l => l.name === "senatintori-day-ambient");
+    const sun = scene.lights.find(l => l.name === "senatintori-sunlight");
+    return { backend: core.backend, groundDiffuse: m?.diffuseColor, groundEmissive: m?.emissiveColor,
+      hemiIntensity: hemi?.intensity, sunIntensity: sun?.intensity,
+      shadowsEnabled: scene.shadowsEnabled, meshes: scene.meshes.length };
+  };
   await core.mount({
     id: "dragon-material-resources",
     unmount() {
@@ -121,7 +143,7 @@ try {
   });
 
   backendDetails = `Grafiikkareitti: ${core.backend.toUpperCase()}${core.fallbackReason ? ` · WebGPU-varasyy: ${core.fallbackReason}` : ""}`;
-  status.textContent = `${backendDetails} · laatu ${quality.toUpperCase()} · lento ${updatesPerSecond} päivitystä/s · Senaatintori ${preset.counts.parts} osaa · lohikäärme ${dragonParts.length} osaa`;
+  status.textContent = `${backendDetails} · laatu ${quality.toUpperCase()} · lento ${updatesPerSecond} päivitystä/s · Senaatintori ${preset.counts.parts} osaa (${preset.counts.chunks} lohkoa, ${preset.counts.stalls} kojua, ${preset.counts.buildings} rakennusta) · 💎${preset.counts.crystals} kristallia · lohikäärme ${dragonParts.length} osaa`;
   detachLifecycle = attachAstralBrowserLifecycle(core);
   if (!document.hidden) core.start();
 } catch (error) {
