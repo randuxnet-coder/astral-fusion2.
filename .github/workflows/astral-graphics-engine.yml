@@ -28,8 +28,16 @@ jobs:
       - name: Verify Babylon package imports
         run: node --input-type=module -e 'import("./astral-graphics/BabylonRuntime.mjs").then(m => { if (!m.Babylon?.Engine || !m.Babylon?.WebGPUEngine) process.exit(1); })'
       - name: Syntax check
-        run: node --check astral-graphics/EngineFactory.mjs
+        run: |
+          node --check astral-graphics/EngineFactory.mjs
+          node --check astral-graphics/ChaseGraphicsScene.mjs
+          node --check astral-graphics/main-chase-demo.mjs
+          node --check astral-graphics/build-chase-demo.mjs
+      - name: Build offline Chase graphics demo
+        run: npm run build:graphics
+      - name: Verify bundled demo exists
+        run: test -s experiments/astral-graphics-chase01/dist/graphics-demo.mjs
       - name: Engine selection tests
         run: node --test astral-graphics/EngineFactory.test.mjs
       - name: Source SHA-256
-        run: sha256sum astral-graphics/*.mjs astral-graphics/*.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md
+        run: sha256sum astral-graphics/*.mjs astral-graphics/*.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md experiments/astral-graphics-chase01/index.html
