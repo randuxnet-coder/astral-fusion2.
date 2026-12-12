@@ -8,13 +8,15 @@ Tämä kansio sisältää Astralin yhteisen 3D-moottorin kehityspohjan.
 - `EngineFactory.mjs`: WebGPU-ensin ja WebGL2-varareitti; WebGL1 hylätään.
 - `NativeGeometryAdapter.mjs`: validoi Astralin XYZ-osat, trianguloi pintapolygonit, laskee normaalit ja muodostaa teksturoinnin UV-koordinaatit muuttamatta lähdegeometriaa.
 - `DragonSurfaceMaterials.mjs`: käyttää jaettuja PBR-materiaaleja, asteikkokuvioista pintatekstuuria ja erillisiä silmä-, luu-, harja- ja siipikalvopintoja; matala laatutaso ohittaa bump-kartan.
+- `DragonPerformanceGovernor.mjs`: säätää renderöinnin resoluutiota ja nivelpäivitysten taajuutta FPS-havaintojen perusteella; laadun lasku ja nosto käyttävät hystereesiä.
+
 - `BabylonAstralPartAdapter.mjs`: luo ja päivittää Babylon-meshit sekä viivageometrian vakailla `sourceId`-tunnisteilla.
 - `SenaatintoriPreset.mjs`: tuottaa Senaatintorin 90 × 60 XYZ-aukion, portaat, tuomiokirkon, kojut ja karttatasoon johdetut kohteet.
 - `SenaatintoriDragonAdapter.mjs`: liittää kaupungin ja natiivin lohikäärmeen samaan Babylon-sceneen; lohikäärmeen pose tulee Astralin omasta nivel-/lentoputkesta.
 - `*.test.mjs`: moottorinvalinnan, UV-geometrian, PBR-materiaaliprofiilien ja natiivin geometriaputken automaattitestit.
 - `ChaseGraphicsScene.mjs`: nykyinen valaistus-/materiaalikohtauksen tekninen koestus.
 
-Lohikäärmeen ensimmäinen materiaaliprofiili valitsee aloituslaadun laitteen muistiarvion ja suoritinsäikeiden perusteella. Lentoposen päivitystaajuus on tässä vaiheessa 6–12 Hz. Tämä on kuormaa rajoittava lähtöasetus, ei vielä puhelimella varmennettu suorituskykylupaus.
+Lohikäärmeen materiaaliprofiili valitsee aloituslaadun laitteen muistiarvion ja suoritinsäikeiden perusteella. FPS-ohjain säätää renderöinnin skaalausta ja lentoposen päivitystaajuutta (6–12 Hz) sekä ottaa varjot käyttöön vain keski- ja korkealla laatutasolla. Tämä on kuormaa rajoittava lähtöasetus, ei vielä puhelimella varmennettu suorituskykylupaus.
 
 Chase on testausympäristö, ei erillinen Astral-tuote. Seuraava yhdistetty testimaailma käyttää yhtä jaettua sceneä: Senaatintorin Astral-XYZ-geometria + Astralin oma lohikäärmemalli, nivel- ja lentodataa hyödyntäen.
 
