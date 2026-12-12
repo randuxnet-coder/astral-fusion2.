@@ -30,7 +30,7 @@
 // portico-platform (8,11 — preset skaalaa terassin yläpuoliset
 // korkeudet kertoimella KY, joten 8,0 -> 8,11) ja square:cafe:deck (0,8),
 // on "building". Yläpintaindeksi rakennetaan laiskasti kerran ja
-// jaetaan 5 m ruudukkoon, joten yksi kysely ei skannaa 73k kolmiota.
+// jaetaan 5 m ruudukkoon, joten yksi kysely ei skannaa 75k kolmiota.
 //
 // Estefunktio: piste on estetty, kun sen kohdalla on törmäysosan
 // (colliders-aineisto, pois lukien maaluokan osat) AABB, jonka

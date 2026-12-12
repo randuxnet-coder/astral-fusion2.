@@ -3,7 +3,7 @@
 // valot, Sederholmin talo omana kokonaisuutenaan ja LOD-latausohje.
 // EI generoitu datatiedosto: tätä tiedostoa muokataan käsin, ja sen
 // sisältö on tarkistettu Space-mallista (v6), kenttätiedoista ja
-// presetistä (commit 8f196f0f). Puhdas data: ei DOM/WebGL-riippuvuutta.
+// presetistä (commit 83fd2d06). Puhdas data: ei DOM/WebGL-riippuvuutta.
 // Geometriaan tämä ei koske — kaikki geometria on datatiedostossa.
 //
 // Tekstuurit: Astralissa ei ole vakiintunutta maastotekstuuriformaattia
@@ -56,13 +56,6 @@ export const SENATINTORI_TEXTURES = Object.freeze([
     note: 'Mukulakivi, porrastasanne.',
   }),
   Object.freeze({
-    id: 'cobble-terrace', pattern: 'cobble',
-    targets: Object.freeze({ ids: Object.freeze(['square:cafe:deck']) }),
-    canvas: '256x256, 8x8 solua',
-    colors: Object.freeze({ base: [118, 112, 104], joint: '#5b564e', repeat: 16 }),
-    note: 'Mukulakivi, kahvilaterassin kansi.',
-  }),
-  Object.freeze({
     id: 'plaza-grid', pattern: 'grid-paving',
     targets: Object.freeze({ ids: Object.freeze(['square:slab']) }),
     canvas: '512x512, 2x2 solua (256 px), toisto 8x7',
@@ -94,11 +87,14 @@ export const SENATINTORI_TEXTURES = Object.freeze([
   }),
   Object.freeze({
     id: 'sign-bar', pattern: 'text-sign',
-    targets: Object.freeze({ ids: Object.freeze([]) }),
+    targets: Object.freeze({ ids: Object.freeze([
+      'square:bar-sign:0:panel', 'square:bar-sign:0:letters', 'square:bar-sign:0:frame',
+      'square:bar-sign:1:panel', 'square:bar-sign:1:letters', 'square:bar-sign:1:frame',
+    ]) }),
     canvas: '256x340',
     colors: Object.freeze({ background: '#f4f1ea', border: '#8a8578', text: '#5a564c', title: '#33302a' }),
-    note: 'BAR-kyltti: GEOMETRIA PUUTTUU presetistä ja kirjastosta. Space: A-kyltti, tasot 0,95x1,3 m, Astral (2,5, 0,62, -30,5), rotY +0,5, kallistukset +-0,32. Tekstit: "HOT COCKTAIL" (30 px Georgia), "BAR" (96 px bold), "· glögi ·" (28 px). Lisätään geometriana erikseen, ei arvattu tähän.',
-    status: 'missing-geometry',
+    note: 'BAR-kyltti: A-kyltti geometriana (2 tasoa 0,95x1,3 m, Astral (2,5, 0,62, -30,5), rotY +0,5, kallistukset +-0,32) + "BAR"-teksti viivakirjaimina (B 6, A 3, R 5 vetoa) + kehys. Pienet rivit "HOT COCKTAIL" (30 px) ja "· glögi ·" (28 px) ovat yhä vain tekstuurimääritys (3 cm kapiteelikorkeus, ei tekstiprimitiiviä).',
+    status: 'partial-geometry',
   }),
   Object.freeze({
     id: 'carousel-stripes', pattern: 'stripes',
@@ -181,7 +177,8 @@ export const SENATINTORI_LIGHTS = Object.freeze({
 });
 
 // Sederholmin talo omana siirrettävänä kokonaisuutenaan.
-// Geometria on presetissä city:east:north (runko + katto + 2 piippua);
+// Geometria on presetissä city:east:north (runko + räystäs +
+// mansardikatto + 6 kattolyhtyä + 2 piippua, 17 osaa);
 // tämä ryhmä listaa sen osat, jotta adapteri voi siirtää/piilottaa
 // talon yhtenä yksikkönä. Paikka ja mitat on varmistettu Space-mallista
 // (v6, oma building()-kutsu) ja netistä (ks. .md-dokumentti).
@@ -193,11 +190,19 @@ export const SENATINTORI_GROUPS = Object.freeze([
     corner: 'Aleksanterinkadun ja Katariinankadun kulma, torin kaakkoiskulma',
     built: 1757, builder: 'Johan Sederholm', architect: 'Samuel Berner (todennäköisesti)',
     storeys: 2, areaM2: 478, note: 'Helsingin kantakaupungin vanhin kivitalo; iso ullakko + kellariholvi. Nykyään Helsingin kaupunginmuseon Lasten kaupunki.',
-    partIds: Object.freeze(['city:east:north:body', 'city:east:north:roof', 'city:east:north:chimney:0', 'city:east:north:chimney:1']),
+    partIds: Object.freeze(['city:east:north:body', 'city:east:north:cornice', 'city:east:north:roof',
+      'city:east:north:dormer:0:body', 'city:east:north:dormer:0:roof',
+      'city:east:north:dormer:1:body', 'city:east:north:dormer:1:roof',
+      'city:east:north:dormer:2:body', 'city:east:north:dormer:2:roof',
+      'city:east:north:dormer:3:body', 'city:east:north:dormer:3:roof',
+      'city:east:north:dormer:4:body', 'city:east:north:dormer:4:roof',
+      'city:east:north:dormer:5:body', 'city:east:north:dormer:5:roof',
+      'city:east:north:chimney:0', 'city:east:north:chimney:1']),
     chunk: 'ita',
     deviations: Object.freeze([
-      'Malli käyttää harjakattoa; todellisessa talossa on korkea mansardikatto, jonka alla on kolmas kerros (näkyy kattolyhtyinä). Mansard-primitiiviä ei ole presetissä.',
-      'Malli käyttää yleiskeltaista julkisivuväriä (#d8b45c); todellinen talo on siniharmaa.',
+      'Mansardikatto on uusi primitiivi: alalape 1,9 m / 1,2 m, ylälappe 1,1 m / 2,6 m, tasainen laki 15,1x6,1 m; kokonaiskorkeus 14,45 m (Space-harjakatto 14,25 m). Mittasuhteet ovat likiarvoja — todellisesta katosta ei ole mittoja lähteissä.',
+      'Kattolyhtyjä on 3 + 3 (likiarvo); todellinen määrä on varmistamatta.',
+      'Julkisivuväri #8fa3b0 on valittu siniharmaa sävy, ei mitattu valokuvasta; Space-mallin seinäväri oli vaaleankeltainen #e8d9ae.',
       'Jalanjälki 22x13 m = 286 m² (Space); 478 m² kahdessa kerroksessa on n. 239 m²/kerros — ero selittyy paksuilla kiviseinillä ja mittaustavalla, mittoja ei muutettu.',
     ]),
   }),
@@ -213,7 +218,7 @@ export const SENATINTORI_CHUNK_LOADING = Object.freeze({
   nearDistance: 120,
   farDistance: 220,
   alwaysChunk: 'always',
-  detailKinds: Object.freeze(['window', 'light-sphere', 'tree-glow', 'apostle', 'sign', 'flag', 'clock', 'cross', 'person', 'light-string', 'garland', 'chair']),
+  detailKinds: Object.freeze(['window', 'light-sphere', 'tree-glow', 'apostle', 'sign', 'bar-sign', 'flag', 'clock', 'cross', 'person', 'light-string', 'garland', 'chair']),
   rules: Object.freeze([
     'Etäisyys <= 120 m: full (kaikki osat). 120..220 m: reduced (yksityiskohdat piilossa). Yli 220 m: hidden (koko lohko piilossa).',
     'always-lohko (maasto, maapohja, kristallit) on aina full, ei koskaan piilossa.',

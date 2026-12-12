@@ -86,12 +86,15 @@ julkisivun puolelle (rotY:n määräämä ilmansuunta; ks. taulukko).
 | Porttirakennukset (`city:gate:*`) | `#f2eee2` | 3 × 2 | 0,35 |
 
 Nykytila: kaikki rungot ovat presetissä yhtä litteää väriä
-(`#d8b45c`, päiväpaletti); Space-mallin rakennuskohtaiset
-seinävärit eivät ole datassa. Tuomiokirkolla ei ole
-julkisivutekstuuria (kivi `#e8e4da` + erilliset ikkunaosat).
+(`#d8b45c`, päiväpaletti), **paitsi Sederholmin talo, jonka
+runko on siniharmaa `#8fa3b0`** (todellinen väri, v6; Space-mallin
+seinäväri `#e8d9ae` on yllä taulukossa lähteenä). Tuomiokirkolla
+ei ole julkisivutekstuuria (kivi `#e8e4da` + erilliset ikkunaosat).
 
 Huom: Space-mallin räystäslista (runkoa 0,7 m isompi laatikko,
-`#f0ead8`, y `h+0,2`) ei ole presetissä — geometria, ei tekstuuri.
+`#f0ead8`, y `h+0,2`) **on nyt presetissä geometriana**
+(14 päärakennusta + 2 porttirakennusta, laji `cornice`;
+täytekortteleilla se oli jo ennestään) — ei enää tekstuuri.
 
 ## 2. Mukulakivi — `cobbleTexture`
 
@@ -107,12 +110,13 @@ kanaville). Toisto (`repeat`) skaalaa kuvion koko pinnalle.
 | Maapohja (`ground`, 330 × 290 m) | `[128, 130, 132]` | `#5f6265` | 64 |
 | Vaalea tasanne (`square:apron`) | `[150, 148, 142]` | `#77746c` | 22 |
 | Porrastasanne (`cathedral:landing`) | `[152, 148, 140]` | `#7a766c` | 18 |
-| Kahvilaterassin kansi (`square:cafe:deck`) | `[118, 112, 104]` | `#5b564e` | 16 |
 
-Nykytila: litteä maa `#828486` (päivä), tasanne `#96948e`,
-kansi puu `#76513b`. (Huom: kannen Space-väri on mukulakivi,
-mutta presetissä kansi on puuta — väripoikkeama on kirjattu
-tähän, ei korjattu tässä.)
+Nykytila: litteä maa `#828486` (päivä), tasanne `#96948e`.
+Kahvilaterassin kansi (`square:cafe:deck`) **ei ole enää
+mukulakiveä**: Mikan päätöksellä 2026-12-12 kansi on puuta
+(12 lankkua, 2 sävyä, laji `deck-plank`); Space-mallin
+mukulakivikuvio (`[118, 112, 104]`, sauma `#5b564e`, toisto 16)
+on poistunut `textures()`-luettelosta, eikä sitä maalata kanteen.
 
 ## 3. Torin ruudukkokiveys — patsaan ympäristön laatta
 
@@ -130,7 +134,8 @@ Kangas 512 × 512 px, 2 × 2 solua (256 px), toisto 8 × 7:
 Nykytila: laatta on litteä `#828486` (sama kuin maa).
 Patsaan jalustan ympärillä on lisäksi Space-mallissa
 kiekko (r 5,9–6,25, väri `#b3a28c`, y 0,075–0,088) — rengas
-on geometriaa, ei tekstuuria, eikä se ole presetissä.
+on geometriaa, ei tekstuuria, ja **se on nyt presetissä**
+(`square:statue-medallion` + `square:statue-ring`, v6).
 
 ## 4. Suomen liput — terassin lipputangot
 
@@ -187,7 +192,7 @@ Kangas 640 × 96 px:
 
 Nykytila: levy on yksivärinen laatikko `#2e6b4f` ilman tekstiä.
 
-## 7. BAR-kyltti — GEOMETRIA PUUTTUU
+## 7. BAR-kyltti — GEOMETRIA OSITTAIN (pienet rivit yhä tekstuuri)
 
 Kangas 256 × 340 px:
 
@@ -197,13 +202,17 @@ Kangas 256 × 340 px:
 - `· glögi ·`, 28 px Georgia serif, `#5a564c`, y 282 px.
 - (Kaikki tekstit keskitetty, x 128 px.)
 
-Space-mallin geometria (ei presetissä, ei kirjastossa):
+Space-mallin geometria:
 A-kyltti, kaksi tasoa 0,95 × 1,3 m, keskipiste Astral
 (2,5, 0,62, −30,5) (portaiden juurella), rotY +0,5,
 tasojen kallistukset ±0,32 rad (toinen käännetty π).
-Tämä on kirjattu tähän, jotta kyltti voidaan lisätä
-geometriana erikseen — sitä ei ole arvattu tähän tiedostoon
-eikä datatiedostoon.
+
+Nykytila (v6): tasot, kehys ja **"BAR"-teksti ovat geometriaa**
+(`square:bar-sign:*:panel/letters/frame`; kirjaimet
+viivapiirroksena palkkivedoista, 14 vetoa / puoli).
+Pienet rivit "HOT COCKTAIL" ja "· glögi ·" ovat yhä vain
+tämän dokumentin määritys (3 cm kapiteelikorkeus, ei
+Astralissa tekstiprimitiiviä).
 
 ## 8. Karusellin raidat
 
@@ -231,12 +240,12 @@ Nykytila: katto on litteä `#5a6b52` (päiväpaletin kattoväri).
 
 ## Rajaus
 
-Tässä dokumentissa ei käsitellä: suojateitä (valkoiset raidat
-asfaltilla — Space-mallissa, ei presetissä), portiikkien
+Tässä dokumentissa ei käsitellä: portiikkien
 pylväiden kapiteeleja, kirkon kellotaulun kuvioita
 (`cathedral:clock` on litteä levy) eikä ihmisten vaatetusta.
-Ne ovat geometriaa/kuviota, joka kuuluu erilliseen
-täydennykseen, ei tähän tekstuurimääritykseen.
+Suojatiet (valkoiset raidat asfaltilla) ovat nyt geometriaa
+presetissä (laji `crosswalk`, 7 ylitystä), eivät enää tämän
+dokumentin kohteita.
 
 ## Lähteet
 

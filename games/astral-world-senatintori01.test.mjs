@@ -14,23 +14,23 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.schema, 'astral.world.senatintori.v1');
   assert.equal(d.variant, 'day');
   assert.equal(d.scale, 1);
-  assert.equal(d.counts.parts, 1727);
-  assert.equal(d.counts.triangles, 73124);
-  assert.equal(d.counts.faces, 73124);
-  assert.equal(d.counts.colliders, 629);
+  assert.equal(d.counts.parts, 1782);
+  assert.equal(d.counts.triangles, 75112);
+  assert.equal(d.counts.faces, 75112);
+  assert.equal(d.counts.colliders, 631);
   assert.equal(d.counts.crystals, 3);
   assert.equal(d.counts.chunks, 7);
-  assert.equal(d.counts.geometries, 507);
+  assert.equal(d.counts.geometries, 535);
   assert.deepEqual(d.bounds, { min: [-165, 0, -151], max: [165, 54, 139] });
   assert.equal(d.source.variant, 'day');
-  assert.match(d.source.commit, /^8f196f0f/);
-  assert.equal(d.source.blobSha1, '615df0fea29508c6fff08bdae2c5aefcfe5476cc');
+  assert.match(d.source.commit, /^83fd2d06/);
+  assert.equal(d.source.blobSha1, 'aa773f230e71b6b7a2d4838fdd03bd90d48ec206');
 });
 
-test('polygons(): 73 124 kolmiota, kaikki äärellisiä, värit 0..1', () => {
+test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
   const w = createSenatintori();
   const polys = w.polygons();
-  assert.equal(polys.length, 73124);
+  assert.equal(polys.length, 75112);
   // Todellinen geometrian laajuus: kentän rajat ovat x ±165, z -151..139,
   // y 0..54, mutta kierrettyjen täytekorttelien kulmat ulottuvat
   // x = 167,78:ään ja z = -151,3:een, ja maapohjan alapinta on y = -0,18.
@@ -57,7 +57,7 @@ test('polygons(): 73 124 kolmiota, kaikki äärellisiä, värit 0..1', () => {
 test('faces(): täysi metadata jokaiselle kolmiolle', () => {
   const w = createSenatintori();
   const faces = w.faces();
-  assert.equal(faces.length, 73124);
+  assert.equal(faces.length, 75112);
   for (const f of faces) {
     assert.equal(typeof f.kind, 'string');
     assert.ok(f.sourceId.startsWith('senatintori:'));
@@ -201,10 +201,10 @@ test('crystals: 3 oikeissa paikoissa', () => {
   for (const x of c) assert.equal(x.collectRadius, 2.5);
 });
 
-test('objects: 1 727, jokaisella sourceId; chunks 6 + always', () => {
+test('objects: 1 782, jokaisella sourceId; chunks 6 + always', () => {
   const w = createSenatintori();
   const objs = w.objects();
-  assert.equal(objs.length, 1727);
+  assert.equal(objs.length, 1782);
   const ids = new Set();
   for (const o of objs) {
     assert.ok(o.sourceId.startsWith('senatintori:'), o.sourceId);
@@ -215,16 +215,20 @@ test('objects: 1 727, jokaisella sourceId; chunks 6 + always', () => {
     assert.ok(o.bounds.min[0] <= o.bounds.max[0]);
     ids.add(o.sourceId);
   }
-  assert.equal(ids.size, 1727); // ei kahta samaa
+  assert.equal(ids.size, 1782); // ei kahta samaa
 
   const chunks = w.chunks();
   assert.equal(chunks.length, 7);
   assert.deepEqual(chunks.map((c) => c.id).sort(),
     ['always', 'etela', 'ita', 'kirkko', 'lansi', 'plaza', 'pohjoinen'].sort());
-  assert.equal(chunks.reduce((n, c) => n + c.partCount, 0), 1727);
+  assert.equal(chunks.reduce((n, c) => n + c.partCount, 0), 1782);
   assert.equal(chunks.find((c) => c.id === 'always').partCount, 5);
-  assert.equal(chunks.find((c) => c.id === 'plaza').partCount, 391);
-  assert.equal(chunks.find((c) => c.id === 'etela').partCount, 523); // +8 pylvästä
+  assert.equal(chunks.find((c) => c.id === 'plaza').partCount, 400); // +6 BAR-kyltti +1 suojatie +2 medaljonki/rengas
+  assert.equal(chunks.find((c) => c.id === 'etela').partCount, 532); // +6 zebraa +3 räystästä
+  assert.equal(chunks.find((c) => c.id === 'kirkko').partCount, 336); // +12 lankkua +1 portin räystäs
+  assert.equal(chunks.find((c) => c.id === 'ita').partCount, 203); // +13 Sederholm +2 räystästä +1 portin räystäs
+  assert.equal(chunks.find((c) => c.id === 'lansi').partCount, 165); // +3 räystästä
+  assert.equal(chunks.find((c) => c.id === 'pohjoinen').partCount, 141); // +5 räystästä
 });
 
 test('walkableAreas ja obstacles', () => {
@@ -239,7 +243,7 @@ test('walkableAreas ja obstacles', () => {
   assert.ok(areas.some((a) => a.id.startsWith('sidewalk-')));
 
   const obs = w.obstacles();
-  assert.equal(obs.length, 629);
+  assert.equal(obs.length, 631);
   assert.ok(obs.some((o) => o.sourceId === 'senatintori:cathedral:body'));
   for (const o of obs) {
     assert.ok(o.min.every(Number.isFinite) && o.max.every(Number.isFinite));
@@ -254,8 +258,8 @@ test('scale-optio skaalaa kaiken geometrian ja kyselyt', () => {
   assert.equal(w2.heightAt(0, 0), 0.03);
   assert.equal(w2.heightAt(-20, -35), 3.625); // terassi puolessa koossa
   assert.equal(w2.heightAt(-8, -16.75), 0.275); // porras 0 puolessa koossa
-  assert.equal(w2.polygons().length, 73124);
-  assert.equal(w2.objects().length, 1727);
+  assert.equal(w2.polygons().length, 75112);
+  assert.equal(w2.objects().length, 1782);
   assert.deepEqual(w2.crystals()[0].position, [1.5, 5.25, 2.5]);
   assert.equal(w2.crystals()[0].collectRadius, 1.25);
   // Kärki puolittuu: ensimmäisen kolmion jokainen koordinaatti.
@@ -302,12 +306,56 @@ test('kattoharjat: päärakennusten harja kulkee paikallista x-akselia pitkin (k
   assert.ok(sxs.size > 1, 'south roof ridge spans x');
   assert.equal(szs.size, 1, 'south roof ridge is a single z');
   assert.equal(Math.max(...sxs) - Math.min(...sxs), 32); // harjan pituus = w
-  const east = apexOf('senatintori:city:east:north:roof');
+  // Itärivi (rotY +π/2): harja z-suunnassa. Sederholmin talo ei ole
+  // tässä: sillä on mansardikatto (v6), ei harjaa — ks. mansardi-testi.
+  const east = apexOf('senatintori:city:east:middle:roof');
   const exs = new Set(east.map((p) => +p[0].toFixed(2)));
   const ezs = new Set(east.map((p) => +p[2].toFixed(2)));
   assert.equal(exs.size, 1, 'east roof ridge is a single x');
   assert.ok(ezs.size > 1, 'east roof ridge spans z');
-  assert.equal(Math.max(...ezs) - Math.min(...ezs), 22); // harjan pituus = w
+  assert.equal(Math.max(...ezs) - Math.min(...ezs), 20); // harjan pituus = w
+});
+
+test('Sederholmin mansardikatto: tasainen laki, siniharmaa runko, kattolyhdyt', () => {
+  const w = createSenatintori();
+  const objs = w.objects();
+  const byId = (id) => objs.find((o) => o.sourceId === `senatintori:${id}`);
+  assert.equal(byId('city:east:north:body').color, '#8fa3b0');
+  const roof = byId('city:east:north:roof');
+  assert.equal(roof.kind, 'mansard-roof');
+  assert.equal(roof.bounds.max[1], 14.45);
+  // 6 kattolyhtyä (runko + katto / lyhty) + räystäs + 2 piippua.
+  assert.equal(objs.filter((o) => o.sourceId.includes('city:east:north:dormer:')).length, 12);
+  assert.equal(byId('city:east:north:cornice').kind, 'cornice');
+  assert.equal(objs.filter((o) => o.kind === 'cornice').length, 16);
+});
+
+test('v6-täydennys: BAR-kyltti, suojatiet, patsaan rengas, lankkukansi', () => {
+  const w = createSenatintori();
+  const objs = w.objects();
+  const byId = (id) => objs.find((o) => o.sourceId === `senatintori:${id}`);
+  // BAR-kyltti: 2 tasoa + 2 tekstiä + 2 kehystä (2,5, 0,62, -30,5).
+  const bar = objs.filter((o) => o.kind === 'bar-sign');
+  assert.equal(bar.length, 6);
+  const panel = byId('square:bar-sign:0:panel');
+  assert.equal(panel.color, '#f4f1ea');
+  assert.deepEqual(panel.bounds.min.map((v) => +v.toFixed(2)), [2.07, 0, -30.75]);
+  assert.deepEqual(panel.bounds.max.map((v) => +v.toFixed(2)), [3.12, 1.24, -29.9]);
+  assert.equal(byId('square:bar-sign:0:letters').color, '#33302a');
+  // Suojatiet: 1 tasanteen ylitys + 6 zebraa; vain tasot ovat esteitä.
+  const walks = objs.filter((o) => o.kind === 'crosswalk');
+  assert.equal(walks.length, 7);
+  assert.ok(walks.every((o) => o.collidable === false));
+  assert.equal(w.obstacles().filter((o) => o.kind === 'crosswalk').length, 0);
+  // Patsaan medaljonki + rengas (r 6,25 / 5,9..6,25), eivät esteitä.
+  assert.equal(byId('square:statue-medallion').kind, 'medallion');
+  assert.equal(byId('square:statue-ring').kind, 'statue-ring');
+  assert.equal(byId('square:statue-ring').collidable, false);
+  // Kahvilaterassin lankut: 12 kpl, 2 sävyä, yläpinta 0,84.
+  const planks = objs.filter((o) => o.kind === 'deck-plank');
+  assert.equal(planks.length, 12);
+  assert.equal(new Set(planks.map((o) => o.color)).size, 2);
+  assert.ok(planks.every((o) => Math.abs(o.bounds.max[1] - 0.84) < 1e-9));
 });
 
 test('ajojohdinpylväät: 40 pylvästä, siirretyt x=±75 z=36,5 talojen ulkopuolella', () => {
@@ -346,10 +394,10 @@ test('kiskokaarre: alustan yksikään kärki ei ole rakennuksen sisällä (AABB-
   }
 });
 
-test('textures(): 14 kuviota, kohteet ovat olemassa, BAR-kyltti merkitty puuttuvaksi', () => {
+test('textures(): 13 kuviota, kohteet ovat olemassa, BAR-kyltti osittain geometriana', () => {
   const w = createSenatintori();
   const tex = w.textures();
-  assert.equal(tex.length, 14);
+  assert.equal(tex.length, 13);
   const objs = w.objects();
   const ids = new Set(objs.map((o) => o.sourceId.replace(/^senatintori:/, '')));
   const kinds = new Set(objs.map((o) => o.kind));
@@ -363,9 +411,13 @@ test('textures(): 14 kuviota, kohteet ovat olemassa, BAR-kyltti merkitty puuttuv
   }
   assert.equal(byId['sign-street'].texts.length, 7);
   assert.deepEqual(byId['sign-tram-stop'].texts, ['Senaatintori']);
-  assert.equal(byId['sign-bar'].status, 'missing-geometry');
-  assert.deepEqual(byId['sign-bar'].targets.ids, []);
+  assert.equal(byId['sign-bar'].status, 'partial-geometry');
+  assert.deepEqual(byId['sign-bar'].targets.ids, [
+    'square:bar-sign:0:panel', 'square:bar-sign:0:letters', 'square:bar-sign:0:frame',
+    'square:bar-sign:1:panel', 'square:bar-sign:1:letters', 'square:bar-sign:1:frame',
+  ]);
   assert.equal(objs.filter((o) => o.kind === 'sign').length, 7);
+  assert.equal(objs.filter((o) => o.kind === 'bar-sign').length, 6);
 });
 
 test('lights(): 3 pistelvaloa, emissiiviset lajit täsmäävät, hehkupisteet äärellisiä', () => {
@@ -409,13 +461,26 @@ test('groups(): Sederholmin talo yhtenä siirrettävänä kokonaisuutena', () =>
   assert.equal(g.address, 'Aleksanterinkatu 16, 00170 Helsinki');
   assert.equal(g.built, 1757);
   assert.equal(g.chunk, 'ita');
-  assert.deepEqual(g.partIds, ['city:east:north:body', 'city:east:north:roof', 'city:east:north:chimney:0', 'city:east:north:chimney:1']);
-  assert.equal(g.partCount, 4);
-  assert.deepEqual(g.bounds, { min: [68.5, 0, 13], max: [81.5, 15.75, 35] });
+  assert.deepEqual(g.partIds, ['city:east:north:body', 'city:east:north:cornice', 'city:east:north:roof',
+    'city:east:north:dormer:0:body', 'city:east:north:dormer:0:roof',
+    'city:east:north:dormer:1:body', 'city:east:north:dormer:1:roof',
+    'city:east:north:dormer:2:body', 'city:east:north:dormer:2:roof',
+    'city:east:north:dormer:3:body', 'city:east:north:dormer:3:roof',
+    'city:east:north:dormer:4:body', 'city:east:north:dormer:4:roof',
+    'city:east:north:dormer:5:body', 'city:east:north:dormer:5:roof',
+    'city:east:north:chimney:0', 'city:east:north:chimney:1']);
+  assert.equal(g.partCount, 17);
+  // Rajaus lasketaan todellisista osista: räystäs (runkoa 0,7 m
+  // isompi) leventää jalanjälkeä 0,35 m / sivu; vertailu 1 cm
+  // toleranssilla, koska rajat ovat pyöristämättömiä doubleja.
+  const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
+  assert.ok(close(g.bounds.min, [68.15, 0, 12.65]) && close(g.bounds.max, [81.85, 15.95, 35.35]),
+    `Sederholm bounds ${JSON.stringify(g.bounds)}`);
   assert.ok(g.deviations.length >= 2, 'known deviations recorded');
   // Skaalaus puolittaa rajauksen.
   const half = createSenatintori({ scale: 0.5 }).groups()[0];
-  assert.deepEqual(half.bounds, { min: [34.25, 0, 6.5], max: [40.75, 7.875, 17.5] });
+  assert.ok(close(half.bounds.min, [34.08, 0, 6.33]) && close(half.bounds.max, [40.93, 7.98, 17.68]),
+    `Sederholm half bounds ${JSON.stringify(half.bounds)}`);
 });
 
 test('loading(): LOD-ohje adapterille, ei latauslogiikkaa moduulissa', () => {
@@ -431,6 +496,6 @@ test('loading(): LOD-ohje adapterille, ei latauslogiikkaa moduulissa', () => {
   assert.ok(ld.rules.length >= 4);
   // Lohkot ovat elävää dataa: samat id:t ja osamäärät kuin chunks().
   assert.deepEqual(ld.chunks.map((c) => c.id).sort(), w.chunks().map((c) => c.id).sort());
-  assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1727);
+  assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1782);
   assert.equal(ld.chunks.find((c) => c.id === 'always').partCount, 5);
 });

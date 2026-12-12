@@ -36,10 +36,11 @@ Tiedostot:
   — ajaa `buildSenaatintoriPreset({ variant: 'day' })` ja kirjoittaa
   datatiedoston. Generaattori tarkistaa lähdepreset-blobin SHA1:n
   ennen ajoa ja keskeyttää, jos preset on muuttunut.
-- **Luvut (presetistä, varmistettu):** 1 727 osaa, 73 124 kolmiota,
-  629 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 719 osaa
-  / 72 932 kolmiota (preset 5a16223c); muutos on +8 osaa / +192
-  kolmiota (2 ajojohdinpylvästä × 4 osaa).
+- **Luvut (presetistä, varmistettu):** 1 782 osaa, 75 112 kolmiota,
+  631 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
+  / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
+  kolmiota (BAR-kyltti 6, Sederholm +13, räystäät 15, lankut 12,
+  suojatiet 7, medaljonki+rengas 2).
 
 ## Formaatti
 
@@ -49,11 +50,12 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **507 uniikkia geometriaa** 1 727 osalle
-  (1 220 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
+  Mitattu tulos: **535 uniikkia geometriaa** 1 782 osalle
+  (1 247 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
-  Aiemmin 505 / 1 719; +2 tulee siirrettyjen pylväiden lyhyemmistä varsista
-  (varsi + tukivarsi, uudet pituudet).
+  Aiemmin 507 / 1 727; +28 tulee uusista geometrioista
+  (mansardikatto, BAR-vedot, suojatieraidat, rengas, lankut,
+  räystäät).
 - **Maasto-grid** (77 × 63 pistettä, kaikki y = 0) on tallennettu
   parametreina (`terrainGrid: { x0: -38, z0: -30, nx: 77, nz: 63,
   step: 1, y: 0 }`), ei pisteinä. Moduuli rakentaa pisteet ja
@@ -88,8 +90,10 @@ Käsin kirjoitettu tiedosto `astral-world-senatintori01.details.mjs`
   `astral-world-senatintori01.textures.md` (julkisivut, mukulakivi,
   ruudukkokiveys, liput, kyltit, BAR-kyltti, karusellin raidat);
   `textures()` palauttaa koneellisesti tarkistettavan luettelon
-  (14 kuviota). BAR-kyltin geometria puuttuu presetistä —
-  sen mitat on kirjattu tekstuuridokumenttiin, ei arvattu dataan.
+  (13 kuviota; kahvilaterassin mukulakivi poistui, kun kansi
+  päätettiin puuksi — ks. alla). BAR-kyltin geometria on nyt
+  presetissä (A-kyltti + BAR-viivakirjaimet); pienet rivit
+  "HOT COCKTAIL" / "· glögi ·" ovat yhä vain tekstuurimääritys.
 - **Valot:** kuuluvat renderöijälle, eivät kirjastoon. `lights()`
   antaa renderöijälle määrityksen: Space-mallin 3 pistemäistä
   valoa (kuusi, tori, kirkko; paikat/värit/voimakkuudet),
@@ -134,9 +138,9 @@ w.classify(x, z);  // { type, kind, walk, touch } tai null
 w.zoneAt(x, z);    // { zone, height, walk, obstacle }
 w.obstacleAt(x, z);// { id, sourceId, kind, min, max } tai null
 w.stepBlocked(x0, z0, x1, z1); // true jos liikettä ei sallita
-w.objects();       // 1 727: { sourceId, kind, chunk, bounds, collidable, color }
+w.objects();       // 1 782: { sourceId, kind, chunk, bounds, collidable, color }
 w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
-w.obstacles();     // colliders-aineisto, 629 kpl
+w.obstacles();     // colliders-aineisto, 631 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
 w.chunks();        // 6 lohkoa + always
 w.textures();      // 14 tekstuurikuviota (luettelo; kuvaus textures.md:ssä)
@@ -216,8 +220,8 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 727 osaa geometrioineen (73 124 kolmiota),
-colliders (629), kristallit (3), lohkot (6 + always), maasto-grid,
+Tallennettu: kaikki 1 782 osaa geometrioineen (75 112 kolmiota),
+colliders (631), kristallit (3), lohkot (6 + always), maasto-grid,
 sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
 LOD-ohje — ks. yllä).
 
@@ -267,10 +271,36 @@ Täydennyksessä 2026-12-12 ratkaistut puutteet (aiempi lista alla):
   tarkistettu netistä (1757, Johan Sederholm, 2 kerrosta,
   478 m², mansardikatto, siniharmaa julkisivu). Kirjastoon
   se on nyt merkitty omana siirrettävänä kokonaisuutenaan
-  (`groups()`, 4 osaa, rajaus [68,5, 0, 13]–[81,5, 15,75, 35]).
-  Poikkeamat todelliseen taloon (harjakatto mansardin
-  sijaan, yleiskeltainen väri) on kirjattu ryhmän tietoihin;
+  (`groups()`, 17 osaa, rajaus [68,15, 0, 12,65]–[81,85, 15,95, 35,35]).
+  Mansardikatto ja siniharmaa väri lisättiin v6:ssa (ks. alla);
   mittoja ei muutettu arvaamalla.
+- **Täydennys v6 (Mika 2026-12-12 15:58 EET, preset 83fd2d06):**
+  edellisen täydennyksen "Yhä puuttuu" -lista on nyt tyhjä:
+  - **BAR-kyltti geometriana:** A-kyltti (2 tasoa 0,95 × 1,3 m,
+    (2,5, 0,62, −30,5), rotY +0,5, kallistukset ±0,32) + "BAR"
+    viivakirjaimina (14 palkkivetoa / puoli) + kehys. Pienet rivit
+    "HOT COCKTAIL" / "· glögi ·" ovat yhä vain tekstuurimääritys.
+  - **Sederholmin talo:** uusi mansardikatto-primitiivi (alalape
+    1,9 m / 1,2 m, ylälappe 1,1 m / 2,6 m, laki 15,1 × 6,1 m,
+    kokonaiskorkeus 14,45 m) + 6 kattolyhtyä + siniharmaa
+    julkisivu `#8fa3b0` (valittu sävy). Katon mittasuhteet ja
+    lyhtyjen määrä (3+3) ovat likiarvoja.
+  - **Kahvilaterassin kansi puuna** Mikan päätöksellä: 12 lankkua
+    kannen päällä (2 sävyä, yläpinta 0,84); Space-mallin
+    mukulakivi ei ole käytössä (kuvio poistui `textures()`:sta).
+  - **Räystäslistat** 14 päärakennukseen + 2 porttirakennukseen
+    (Space: runkoa 0,7 m isompi lista, y h+0,2); täytekortteleilla
+    ne olivat jo ennestään.
+  - **Suojatiet:** tasanteen ylitys (7 raitaa) + 6 zebra-ylitystä
+    Space-mallin `zebraEW`-kutsuista (8/8/7/7/8/8 raitaa).
+  - **Patsaan medaljonki + rengas** (kiekko r 6,25, rengas
+    r 5,9–6,25, y 0,085–0,095).
+  - **Generaattorin `collidable`-korjaus:** aiemmin datassa
+    KAIKKI osat olivat `collidable: true`, koska generaattori
+    luki preset-osan olematonta kenttää; nyt lippu tulee
+    preset `colliders`-listasta (631 totta / 1 151 epätotta).
+    `obstacles()` oli jo oikein (se käyttää colliders-listaa);
+    korjaus koskee vain `faces()`/`objects()`-metadataa.
 - **Satunnaishajonta:** kojujen, puiden ja ihmisten paikat ovat
   presetissä deterministiset (mulberry32, siemen 20261212),
   eivät Space-mallin LCG-hajonnan tarkkoja lopputuloksia.
@@ -279,18 +309,16 @@ Täydennyksessä 2026-12-12 ratkaistut puutteet (aiempi lista alla):
 
 Yhä puuttuu / tiedossa olevat poikkeamat:
 
-- **BAR-kyltin geometria** (A-kyltti portaiden juurella,
-  Astral (2,5, 0,62, −30,5)): ei presetissä eikä kirjastossa.
-  Tekstuurimääritys on textures.md:ssä; geometria lisätään
-  erikseen.
-- **Sederholmin talon mansardikatto ja siniharmaa julkisivu:**
-  malli käyttää harjakattoa ja yleiskeltaista väriä; korjaus
-  vaatisi uuden mansard-primitiivin ja värivalinnan.
-- **Kahvilaterassin kansi** on presetissä puuta, Space-mallissa
-  mukulakiveä (ks. textures.md).
-- **Räystäslistat** (Space: runkoa 0,7 m isompi lista) puuttuvat
-  presetistä; **suojatiet** ja **patsaan rengas** puuttuvat samoin.
-  Nämä ovat geometriaa, eivät tämän täydennyksen kohteita.
+- **BAR-kyltin pienet rivit** ("HOT COCKTAIL", "· glögi ·",
+  30/28 px, n. 3 cm kapiteelikorkeus) ovat yhä vain
+  tekstuurimääritys — Astralissa ei ole tekstiprimitiiviä.
+- **Sederholmin katon mittasuhteet ja lyhtyjen määrä** ovat
+  likiarvoja (ks. ryhmän `deviations`); todellisesta katosta
+  ei ole mittoja lähteissä.
+- **Kahvilaterassin sisäänkäyntikohta** puuttuu yhä lähteestäkin
+  (Space-koodissa ei ole porrasta; ks. kenttätiedot §3).
+- **Katukylttien ja pysäkin tekstit** ovat yhä vain
+  tekstuurimääritys (levyt yksivärisiä laatikoita).
 
 ## Huom: eri esiasetus kuin helsinki-moduuli
 
