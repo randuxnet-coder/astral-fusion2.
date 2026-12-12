@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSenaatintoriBatches } from "./SenaatintoriBatchAdapter.mjs";
+import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
+import { createSenaatintoriSurfaceMaterials } from "./SenaatintoriSurfaceMaterials.mjs";
 
 class FakeMesh {
   constructor(name, scene) { this.name = name; this.scene = scene; this.metadata = {}; this.disposed = false; }
@@ -82,4 +84,57 @@ test("building front and side faces can use different material batches", () => {
   assert.equal(result.diagnostics.partCount, 1);
   assert.equal(result.diagnostics.triangleCount, 4);
   assert.ok(result.meshes.every(mesh => mesh.metadata.astral.sourceIds.includes("senatintori:building:west")));
+});
+
+
+test("the south-middle building reaches the real batch adapter as facade and roof material groups", () => {
+  const context = {
+    clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; }
+    getContext() { return context; }
+    update() {}
+    getSize() { return this.size; }
+    dispose() {}
+  }
+  class FakeColor3 {
+    constructor(r, g, b) { Object.assign(this, { r, g, b }); }
+    scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
+  }
+  class FakeStandardMaterial {
+    constructor(name) { this.name = name; }
+    dispose() {}
+  }
+  const Babylon = {
+    Mesh: FakeMesh,
+    VertexData: FakeVertexData,
+    DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
+    Color3: FakeColor3,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = createSenatintori({});
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const building = world.geometryParts({ chunks: ["etela"] })
+    .find(part => part.sourceId === "senatintori:city:south:middle:body");
+  assert.ok(building, "the target building must exist in the south chunk");
+
+  const result = createSenaatintoriBatches({
+    Babylon,
+    scene: {},
+    parts: [building],
+    materialFor: (part, normal) => factory.materialFor(part, normal),
+    chunkId: "etela",
+  });
+  const facadeBatch = result.meshes.find(mesh => mesh.material.diffuseTexture instanceof FakeDynamicTexture);
+  const solidBatch = result.meshes.find(mesh => !mesh.material.diffuseTexture);
+  assert.ok(facadeBatch, "vertical building faces must reach a textured facade batch");
+  assert.ok(solidBatch, "horizontal roof/floor faces must remain in a separate solid batch");
+  assert.equal(facadeBatch.metadata.astral.triangleCount, 8);
+  assert.equal(solidBatch.metadata.astral.triangleCount, 4);
+  assert.deepEqual(facadeBatch.metadata.astral.sourceIds, ["senatintori:city:south:middle:body"]);
+  result.dispose();
+  factory.dispose();
 });
