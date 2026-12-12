@@ -177,7 +177,7 @@ test("real material factory textures vertical building faces and draws facade wi
   class FakeDynamicTexture {
     constructor(name, size) { this.name = name; this.size = size; this.updated = false; this.disposed = false; }
     getContext() { return context; }
-    update() { this.updated = true; }
+    update(invertY) { this.updated = true; this.invertY = invertY; }
     getSize() { return this.size; }
     dispose() { this.disposed = true; }
   }
