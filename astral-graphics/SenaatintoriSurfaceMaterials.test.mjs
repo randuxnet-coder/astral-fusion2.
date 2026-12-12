@@ -5,6 +5,7 @@ import {
   SENATINTORI_EXTRA_SURFACES,
   SENATINTORI_SELECT_TEXTURE,
   createSenaatintoriSurfaceMaterials,
+  createSenaatintoriSkyDome,
 } from "./SenaatintoriSurfaceMaterials.mjs";
 
 const definitions = [
@@ -100,4 +101,25 @@ test("renderer adds asphalt, grass and tram-bed surfaces without changing map me
   assert.equal(SENATINTORI_EXTRA_SURFACES.park.pattern, "grass");
   assert.equal(SENATINTORI_EXTRA_SURFACES.terrain.pattern, "grass");
   assert.equal(SENATINTORI_EXTRA_SURFACES["tram-bed"].pattern, "concrete");
+});
+
+
+test("sky dome surrounds the maximum overview camera orbit", () => {
+  let sphereOptions = null;
+  const mesh = { dispose() { this.disposed = true; } };
+  class FakeStandardMaterial { constructor(name) { this.name = name; } dispose() { this.disposed = true; } }
+  const texture = { name: "sky-gradient" };
+  const Babylon = {
+    MeshBuilder: { CreateSphere(_name, options) { sphereOptions = options; return mesh; } },
+    StandardMaterial: FakeStandardMaterial,
+    Color3: class { constructor(r, g, b) { this.r = r; this.g = g; this.b = b; } },
+  };
+  const dome = createSenaatintoriSkyDome(Babylon, {}, { createSkyTexture: () => texture });
+  assert.equal(sphereOptions.diameter, 3000);
+  assert.equal(mesh.infiniteDistance, true);
+  assert.equal(mesh.isPickable, false);
+  assert.equal(mesh.material.emissiveTexture, texture);
+  dome.dispose();
+  assert.equal(mesh.disposed, true);
+  assert.equal(mesh.material.disposed, true);
 });
