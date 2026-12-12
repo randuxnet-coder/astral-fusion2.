@@ -1339,3 +1339,24 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Testit (paikallisesti ajettu):** node --check OK; grafiikkatestit 65/65 PASS (preset + chunks + scene + adapter + muut); npm run build:graphics PASS (senatintori-demo.mjs 2,7 MB, 0 ulkoista runtime-importia; bundlessa uudet värit, vanhaa #8a7f72:ta ei ole). Osat 1 570 → 1 590, kolmiot 62 876 → 63 692, törmäysesteet 589 → 590. ChatGPT:n ydintiedostoihin ei koskettu; muutokset vain SenaatintoriPreset/GraphicsScene + niiden testit. CI-workflow-tiedostoa ei päivitetty (Appilla ei workflows-oikeutta) — remote-headin CI-tarkistuslista on yhä vanha.
 
 **Kesken:** pilviselaintarkistus (pääagentti): 1) puisto erottuu vihreänä puineen, 2) haarat + kaarteet näkyvät Mariankadulla/Snellmaninkadulla, 3) keltainen nosturi näkyy, 4) maa on vaalea päivänvalossa eikä tyhjä levy paljastu loitontaessa, + FPS/laatu (pilvessä 4–10 FPS / LOW aiemmin; osamäärä kasvoi hieman 1 570 → 1 590, joten FPS-parannusta ei luvata). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-12 ~14:53 EET — Kit: Senaatintori Chase korjauskierros 2 (puisto, nosturi, maan valo, kamera, suorituskyky)
+
+**Hyväksyntä:** Mika 2026-12-12 14:37 EET (valintanappi "Korjaa vielä puisto, nosturi ja maan valo" pilvitestin 14:32–14:36 EET tuloksen jälkeen).
+
+**Pilvitestin tulos 14:32–14:36 EET (dpl_AwtG5U9p8Wgooo8NdyW3GFdLU1Ct):** raitiovaunu ✓ (kiskot, haarat, kaarteet näkyvät); puisto ✗ (ei yhtenäistä nurmipuistoa); nosturi ✗ (vain ohut keltainen pylväs); maa ✗ (tori tummanharmaa, kadut lähes mustia); FPS 3–5 / LOW; ylhäältä-kamera kääntyi valkoiseen tyhjyyteen.
+
+**Diagnoosi (määrittely: ~/workspace/senaatintori-korjaus-kierros2-maarittely-2026-12-12.md):** puisto ON olemassa, mutta oletuskamerasta etelän katot (~17–20 m) peittävät nurmen/puut (huippu 7,3 m); nosturi 1,2 m leveä 150–250 m päästä 2–5 px; maan tummuuden syytä EI löytynyt lähdekoodista (normaalit +y todennettu, hemi+aurinko ~1,94×, diffuse #828486 → odotettu kirkkaus ~0,99); kamera: beta-raja puuttui; FPS: 1 590 piirtoa (ei ~3 100 — kaikki kaupunginosat solid-muotoja, viivameshejä ei ole).
+
+**Korjaukset (branch feature/seikka-senatintori-chase01, head 5a16223c, draft PR #83, ei mergeä, ei tuotantoa):**
+- F1 Maa: uusi astral-graphics/SenaatintoriGroundLight.mjs — maaluokan osille (maa, laatta, tasanne, nurmi, polut, jalkakäytävät; asfaltti ei) emissiivinen pohja diffuse×0,30; hemi 1,25 → 1,50; tilapäinen window.AstralSenaatintoriDiag() main-senatintori-demo.mjs:ssä (poistetaan kun syy todistettu).
+- F2 Puisto: nurmi #648f45 → #6fae4e, puut 9 m välein + kolmas rivi (puistopuut 49 → 87), latvukset r 4,2/2,8, pensasaita + 6 kukkapesää; kamera kohde (0,6,10), säde 165.
+- F3 Nosturi: masto r 1,2 / 30 m, puomi 1,8 m, + ohjaamo, vastapuomi, isompi koukku + kuorma (osat 6 → 9); paikka (152, 69,5) ennallaan.
+- F4 Kamera: upperBetaLimit 1,45 / lowerBetaLimit 0,05.
+- F5 Suorituskyky: skipLines/citySkipLines-valinnat — kaupungille no-op (ks. diagnoosi), FPS-parannusta ei luvata.
+- Osat 1 590 → 1 719, kolmiot 63 692 → 72 932.
+- Preview: https://astral-fusion2-alfa-h52u5kbc8-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html (dpl_BGghnsx5BvM1Q4KE8oJjbG4N3MbQ, READY, sha 5a16223c).
+
+**Testit (paikallisesti ajettu):** node --check OK; grafiikkatestit 75/75 PASS (uudet SenaatintoriGroundLight.test.mjs 3 testiä + näkymä/adapteritestit); npm run build:graphics PASS (senatintori-demo.mjs 2,7 MB, 0 ulkoista runtime-importia; bundlessa #6fae4e ja AstralSenaatintoriDiag). Patch ~/workspace/senaatintori-korjaus-kierros2.patch (31 929 tavua, 11 tiedostoa). ChatGPT:n ydintiedostoihin ei koskettu. CI-workflow-tiedostoa ei päivitetty (Appilla ei workflows-oikeutta).
+
+**Kesken:** pilviselaintarkistus (pääagentti): window.AstralSenaatintoriDiag()-arvot, puisto erottuu jo oletusnäkymästä, nosturi erottuu (ohjaamo+puomi+kuorma), torin maa vaalea, kamera ei mene valkoiseen tyhjyyteen, FPS/laatu. Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
