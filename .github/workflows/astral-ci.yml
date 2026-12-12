@@ -3,7 +3,6 @@ on:
   push:
     branches: [main, development]
   pull_request:
-    branches: [main, development]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +18,8 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Astral Graphics Engine syntax, unit tests and offline bundle
         run: |
+          node --check astral-graphics/BabylonRuntime.mjs
+          node --check astral-graphics/SenaatintoriChunks.mjs
           node --check astral-graphics/EngineFactory.mjs
           node --check astral-graphics/NativeGeometryAdapter.mjs
           node --check astral-graphics/AstralGraphicsCore.mjs
@@ -35,7 +36,7 @@ jobs:
           node --check astral-graphics/main-chase-demo.mjs
           node --check astral-graphics/build-chase-demo.mjs
           node --check astral-graphics/publish-chase-demo.mjs
-          node --test astral-graphics/EngineFactory.test.mjs astral-graphics/NativeGeometryAdapter.test.mjs astral-graphics/BabylonAstralPartAdapter.test.mjs astral-graphics/AstralGraphicsCore.test.mjs astral-graphics/SenaatintoriPreset.test.mjs astral-graphics/SenaatintoriDragonAdapter.test.mjs astral-graphics/NativeDragonGeometryFactory.test.mjs astral-graphics/DragonSurfaceMaterials.test.mjs astral-graphics/DragonPerformanceGovernor.test.mjs
+          node --test astral-graphics/EngineFactory.test.mjs astral-graphics/BabylonRuntime.test.mjs astral-graphics/NativeGeometryAdapter.test.mjs astral-graphics/BabylonAstralPartAdapter.test.mjs astral-graphics/AstralGraphicsCore.test.mjs astral-graphics/SenaatintoriPreset.test.mjs astral-graphics/SenaatintoriChunks.test.mjs astral-graphics/SenaatintoriGraphicsScene.test.mjs astral-graphics/SenaatintoriDragonAdapter.test.mjs astral-graphics/NativeDragonGeometryFactory.test.mjs astral-graphics/DragonSurfaceMaterials.test.mjs astral-graphics/DragonPerformanceGovernor.test.mjs
           npm run build:graphics
           test -s experiments/astral-graphics-chase01/dist/graphics-demo.mjs
       - name: Build and run original tests without network
