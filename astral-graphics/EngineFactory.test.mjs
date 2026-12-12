@@ -41,6 +41,15 @@ test("falls back to a fresh WebGL2 engine when WebGPU is unsupported", async () 
   assert.deepEqual(calls.map(x => x[0]), ["webgl2-create"]);
 });
 
+test("supports an explicit WebGL2-only diagnostic run", async () => {
+  const canvas = {};
+  const { babylon, calls } = fakeBabylon({ supported: true });
+  const result = await createAstralEngine({ canvas, babylon, preferWebGPU: false });
+  assert.equal(result.backend, "webgl2");
+  assert.match(result.fallbackReason, /ohitettiin asetuksella/);
+  assert.deepEqual(calls.map(x => x[0]), ["webgl2-create"]);
+});
+
 test("falls back when WebGPU initialization fails", async () => {
   const canvas = {};
   const { babylon, calls } = fakeBabylon({ webgpuFails: true });
