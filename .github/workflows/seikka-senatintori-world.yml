@@ -25,3 +25,5 @@ jobs:
         run: npm run build:graphics
       - name: Build map-first Senaatintori viewer
         run: npm run build:senatintori-world
+      - name: Stage isolated preview folder
+        run: npm run publish:senatintori-world
