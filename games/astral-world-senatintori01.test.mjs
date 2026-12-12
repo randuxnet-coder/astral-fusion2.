@@ -508,7 +508,7 @@ test('geometryParts: 1 782 native XYZ-osaa rendererille, sourceId ja pintaindeks
   const ids = new Set();
   for (const p of parts) {
     assert.ok(p.sourceId.startsWith('senatintori:'));
-    assert.equal(p.libraryModel, ASTRAL_WORLD_SENATINTORI_SCHEMA);
+    assert.equal(p.libraryModel, 'astral.world.senatintori.v1');
     assert.equal(p.uvMode, 'planar');
     assert.ok(Array.isArray(p.points) && p.points.length >= 2);
     assert.ok(Array.isArray(p.skin.faces) && p.skin.faces.length > 0);
