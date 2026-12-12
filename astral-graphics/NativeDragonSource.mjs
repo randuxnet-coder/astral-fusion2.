@@ -60,10 +60,17 @@ export function createNativeDragonPoseAtTime(parts,{
     motion.time=time;
     motion.yaw=motion.baseYaw;
     const posed=route.pose(motion,[0,0,0],joints,rodrigues);
+    const posedParts=parts.map((part,index)=>({...part,points:posed[index].map(point=>point.slice())}));
+    for(const [id,degrees] of flight.legs(time)){
+      const change=joints.prepare(posedParts,id,degrees,rodrigues);
+      if(!change?.changes)continue;
+      for(const item of change.changes)item.p.points=item.points;
+      if(change.part)change.part.jointDegrees=change.next;
+    }
     const frame=flight.frame(time);
-    return parts.map((part,index)=>({
+    return posedParts.map(part=>({
       ...part,
-      points:posed[index].map(point=>{
+      points:part.points.map(point=>{
         const local=frame.world(point).map((value,k)=>value-frame.pos[k]);
         return local.map((value,k)=>value*geometryScale+frame.pos[k]*pathScale);
       }),
