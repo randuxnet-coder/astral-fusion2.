@@ -89,6 +89,9 @@ test("the ambient light is a bright day hemisphere, not a dark night one", () =>
   assert.equal(runtime.key, created.find(light => light.name === "senatintori-sunlight"));
   assert.equal(runtime.camera.lowerRadiusLimit, 60);
   assert.equal(runtime.camera.upperRadiusLimit, 170);
+  assert.equal(scene.collisionsEnabled, true);
+  assert.equal(runtime.camera.checkCollisions, true);
+  assert.deepEqual(runtime.camera.ellipsoid, new FakeVector3(0.8, 1.2, 0.8));
   runtime.dispose();
 });
 
