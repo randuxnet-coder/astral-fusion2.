@@ -33,7 +33,7 @@ test("mounts the city and native dragon in one shared Babylon scene",()=>{
   assert.equal(state.meshes.length,2);
   assert.ok(state.meshes.every(mesh=>mesh.scene===scene));
   assert.deepEqual(adapter.diagnostics(),{
-    cityParts:1,dragonParts:1,materialCount:1,poseUpdates:0,sameScene:true,disposed:false,
+    cityParts:1,dragonParts:1,materialCount:1,poseUpdates:0,animationFailed:false,animationError:null,sameScene:true,disposed:false,
   });
   adapter.unmount();
   assert.ok(state.meshes.every(mesh=>mesh.disposed));
@@ -63,4 +63,24 @@ test("rejects duplicate source IDs across city and dragon",()=>{
   assert.throws(()=>createSenaatintoriDragonAdapter({
     cityParts:[shared],dragonParts:[shared],
   }),/Duplicate combined-scene sourceId/);
+});
+
+
+test("contains a dragon animation error without stopping the shared scene",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  let reported=null;
+  const adapter=createSenaatintoriDragonAdapter({
+    cityParts:[part("senatintori:terrain")],
+    dragonParts:[part("dragon-instance:spine")],
+    poseAtTime(){throw new Error("invalid native pose");},
+    onAnimationError(error){reported=error.message;},
+  });
+  adapter.mount({scene,babylon:api});
+  assert.equal(adapter.update({deltaSeconds:0.1,elapsedSeconds:1}),false);
+  assert.equal(adapter.update({deltaSeconds:0.1,elapsedSeconds:2}),false);
+  assert.equal(reported,"invalid native pose");
+  assert.equal(adapter.diagnostics().animationFailed,true);
+  assert.equal(adapter.diagnostics().animationError,"invalid native pose");
+  assert.ok(state.meshes.every(mesh=>!mesh.disposed));
+  adapter.unmount();
 });
