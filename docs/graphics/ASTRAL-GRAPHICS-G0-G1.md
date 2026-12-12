@@ -102,3 +102,12 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - Mainiin yhdistetty CAMERA07-muutos muokkasi `02cz-3d.js`-tiedostoa, mutta sama muutos ei päivittänyt asset-manifestia. Main on kaksi commitia PR-haaran lähtöpisteen edellä.
 - Grafiikkatyö ei omista näitä Liitutaulun tiedostoja. Niitä ei muuteta tässä haarassa eikä eheystarkistusta ohiteta. Kitiltä pyydetään lähteen ja manifestin yhtenäinen korjaus ja checkpoint.
 - PR #80 pysyy draftina; ei mergeä, deployta tai tuotantomuutoksia.
+
+## 12.12.2026 — Liitutaulun manifest-este ratkaistu mainissa
+
+- Kitin omistamassa Seikka/Liitutaulu-työssä manifestin korjaus yhdistettiin mainiin commitissa `72571c70f6cbdebf5a3db1d4fff060d7331fc39c` (PR #81). Manifestin `liitutaulu/02cz-3d.js`-arvot ovat nyt SHA-1 `951f323a3d97ad5a94a4d771f50740edb40b229d`, koko 463 589 tavua.
+- Mainin CI run `48955277740`: **SUCCESS**; alkuperäinen build ja kohdepolkujen eheystarkistus valmistuivat. Tämä on main-haaran tulos, ei vielä PR #80:n uuden merge-pohjan CI-tulos.
+- PR #80:n nykyinen head ennen tätä dokumenttipäivitystä: `ee32e32fe8099218e9602d72706a6cd54a4906d4`. Vertailu mainiin: 31 commitia edellä, 4 jäljessä. Aiemmat #508/#509 epäonnistuivat koko buildissä vanhan manifestin vuoksi; grafiikan oma vaihe läpäisi.
+- Liitutaulun lähdetiedostoja, manifestia tai `verify.cjs`:ää ei muutettu grafiikkahaarassa. Seuraavaksi päivitetään PR-haara hallitusti mainin korjauksen päälle ja ajetaan koko CI uudelleen.
+- Oikean selaimen WebGPU/WebGL2, shader/WASM offline, pitkä käyttö, FPS/muisti ja fyysinen Android-laite ovat yhä avoimia. G1 ei ole hyväksytty; lohikäärmettä ei vielä päivitetä.
+- Ei mergeä, previewta, tuotantojulkaisua tai tuotantoaliasmuutosta.
