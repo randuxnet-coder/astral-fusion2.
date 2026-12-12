@@ -52,7 +52,7 @@ test("the Senaatintori scene uses daylight: pale sky ambient and a sun key light
 
   assert.equal(runtime.key.name, "senatintori-sunlight");
   assert.equal(runtime.key.shadowEnabled, true);
-  close(runtime.key.intensity, 1.35, "sun intensity");
+  close(runtime.key.intensity, 1.05, "sun intensity");
   close(runtime.key.vector.x, 0.6, "sun direction x");
   close(runtime.key.vector.y, -0.7, "sun direction y");
   close(runtime.key.vector.z, 0.4, "sun direction z");
@@ -78,13 +78,13 @@ test("the ambient light is a bright day hemisphere, not a dark night one", () =>
   const ambient = created.find(light => light.name.includes("ambient"));
   assert.ok(ambient, "an ambient light is created");
   assert.equal(ambient.name, "senatintori-day-ambient");
-  close(ambient.intensity, 1.50, "ambient intensity");
+  close(ambient.intensity, 1.05, "ambient intensity");
   close(ambient.diffuseColor.r, 0.84, "ambient sky red");
   close(ambient.diffuseColor.g, 0.87, "ambient sky green");
   close(ambient.diffuseColor.b, 0.89, "ambient sky blue");
-  close(ambient.groundColor.r, 0.36, "ambient ground red");
-  close(ambient.groundColor.g, 0.35, "ambient ground green");
-  close(ambient.groundColor.b, 0.32, "ambient ground blue");
+  close(ambient.groundColor.r, 0.25, "ambient ground red");
+  close(ambient.groundColor.g, 0.25, "ambient ground green");
+  close(ambient.groundColor.b, 0.23, "ambient ground blue");
   assert.ok(!/night|moon/i.test(ambient.name), "no night light names remain");
   assert.equal(runtime.key, created.find(light => light.name === "senatintori-sunlight"));
   assert.equal(runtime.camera.lowerRadiusLimit, 60);
