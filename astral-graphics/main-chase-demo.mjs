@@ -44,11 +44,20 @@ try {
 
   document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
   window.addEventListener("resize", () => engine.resize(), { passive: true });
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (event) => {
     stop();
-    runtime?.dispose();
-    engine?.dispose();
-  }, { once: true });
+    // A page entering the back/forward cache may be shown again. Keep its
+    // GPU resources alive in that case; dispose only on a real page exit.
+    if (!event.persisted) {
+      runtime?.dispose();
+      engine?.dispose();
+      runtime = null;
+      engine = null;
+    }
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && engine && runtime) start();
+  });
   start();
 } catch (error) {
   console.error(error);
