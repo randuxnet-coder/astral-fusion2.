@@ -41,3 +41,5 @@ jobs:
           if [ "$bytes" -gt 2000000 ]; then
             echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes)"
           fi
+      - name: Astral Graphics Engine source SHA-256
+        run: sha256sum astral-graphics/*.mjs astral-graphics/*.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md experiments/astral-graphics-chase01/index.html
