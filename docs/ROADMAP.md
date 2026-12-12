@@ -205,7 +205,9 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - [x] Per-pinta UV-projektio teksturoiduille pinnoille.
 - [x] Staattisen geometrian yhdistäminen materiaaliryhmittäin.
 - [x] Lohkojen todellinen lataus ja GPU-geometrian vapautus etäisyyden mukaan; pelkkä näkyvyyden piilotus ei ole latausratkaisu.
-- [x] Kitin 13 tekstuurimäärityksen ensimmäinen Canvas/DynamicTexture-toteutus: julkisivut, mukulakivi, torin ruudukkokiveys, liput, katukyltit, pysäkkikyltti, BAR-kyltin pienet rivit, karusellin raidat, hehkut ja taivaskupoli.
+- [x] Kitin 13 tekstuurimäärityksen ensimmäinen Canvas/DynamicTexture-toteutus: julkisivut, mukulakivi, torin ruudukkokiveys, liput, katukyltit, pysäkkikyltti, BAR-kyltin pienet rivit, karusellin raidat ja hehkut.
+- [x] Renderöijän omat lisäpinnat asfaltin, nurmen ja raitiotien betonialustan teksturointiin; nämä eivät muuta Kitin karttakirjastoa.
+- [x] Taivaskupolin gradienttitekstuuri, päivänvalon hillityt ikkunahehkut ja WebGL2-oletus (WebGPU jää opt-in-tilaan visuaaliseen QA:han asti).
 - [x] Julkisivutekstuuri kohdistetaan torin puoleiselle julkisivulle; muut seinäpinnat säilyttävät seinävärin.
 - [x] Kitin valomääritysten käyttö: päivänvalo, kolme pistemäistä valoa ja emissiiviset materiaalit; mobiililaadun mukaiset aurinkovarjot.
 - [x] Erillinen kameraohjattu katseluversio ilman peli-, lohikäärme- tai taikurimekaniikkaa.
@@ -219,7 +221,9 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - [ ] Uusimman julkisivujen per-face materiaalijaon ja lohkokohtaisen geometriapyynnön CI pitää vielä vahvistaa uusimmalla HEAD-commitilla.
 
 ### Avoin hyväksyntä — älä merkitse valmiiksi
-- [ ] Selaimen visuaalinen QA WebGPU- ja WebGL2-reiteillä.
+- [x] Mobiilisimuloitu Chromium-smoke testasi WebGL2:n: 1 356/1 782 osaa, 7/7 lohkoa, 159 piirtoerää ja 55 964 kolmiota; kuvakaappausartefakti tallennettu (run `48991991873`). Tämä oli ensimmäinen renderöintitesti ja paljasti taivaskupolin puuttuvan tekstuurin, joka on nyt korjattu.
+- [ ] Uusimman taivas-, asfaltti-, nurmi- ja valaistuspäivityksen Chromium-kuvakaappaus ja visuaalinen tarkistus.
+- [ ] WebGPU-reitin visuaalinen QA (WebGPU ei ole oletus ennen hyväksyntää).
 - [ ] Koko kaupunkialueen ja lähikohteiden kameratarkistus.
 - [ ] Julkisivujen tekstuurisuunta, kiveys, liput, kyltit, taivaskupoli, valot ja varjot.
 - [ ] FPS, kehysaikojen vaihtelu, GPU-/muistikuorma ja 5–10 minuutin ajo.
