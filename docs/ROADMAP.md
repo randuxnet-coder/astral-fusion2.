@@ -571,3 +571,6 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 **Testit lisätty:** vapaan kameratyypin ja törmäysten poiskytkennän tarkistus, rajojen puuttuminen, oletusasennon palautus, katselusuunnan kohdepiste, osoitin-/kahden kosketuksen/rullaliikkeen testit sekä ohjainten siivous.
 
 **Varmennuksen tila:** lähdekoodi ja testit päivitetty; GitHub Actions -ajot odottavat tulosta. Babylon-renderöinnin visuaalinen ja kosketusohjauksen laitetesti ovat vielä tekemättä. Selainemulointi ei ole fyysisen Android-laitteen testi. Ei tuotantojulkaisua eikä PR:n yhdistämistä.
+
+
+**Kameran projektiotarkennus:** far clipping -raja asetettiin Babylonin dokumentoidulla arvolla `maxZ = 0`, jolloin kaukotasoa ei käytetä näkyvyyden etäisyysrajana. `minZ = 0.001` jää vain renderöinnin lähileikkaustasoksi; se ei rajoita kameran sijaintia tai liikkumista. Äärettömän kaukotason mahdollinen syvyystarkkuuden heikkeneminen kuuluu visuaaliseen renderöintitarkistukseen, ei kameran liikerajoihin.
