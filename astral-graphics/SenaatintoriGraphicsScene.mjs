@@ -16,6 +16,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
     target.y+radius*Math.cos(beta),
     target.z+radius*Math.sin(alpha)*Math.sin(beta),
   );
+  const initialPositionValues=Object.freeze({x:initialPosition.x,y:initialPosition.y,z:initialPosition.z});
   const camera=new Babylon.UniversalCamera("senatintori-free-camera",initialPosition,scene);
   camera.setTarget(target);
   camera.checkCollisions=false;
@@ -76,7 +77,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   canvas.addEventListener("contextmenu",onContextMenu);
 
   const resetCamera=()=>{
-    camera.position.copyFrom(new Babylon.Vector3(initialPosition.x,initialPosition.y,initialPosition.z));
+    camera.position.copyFrom(new Babylon.Vector3(initialPositionValues.x,initialPositionValues.y,initialPositionValues.z));
     camera.setTarget(target);
     camera.rotation.z=0;
   };
