@@ -227,3 +227,11 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 5. Vasta tämän jälkeen levitä korjaus muihin rakennuksiin.
 
 Tuotantoreittejä, tuotantoaliaksia tai tuotantoa ei muuteta. PR:iä ei yhdistetä ilman erillistä hyväksyntää. Fyysinen pystysuuntainen näyttötesti on kirjattu, mutta maaston visuaalinen hyväksyntä ja fyysinen vaakatesti ovat edelleen avoinna.
+
+
+### Jatkopäivitys – rakennusten julkisivudiagnostiikka (12.12.2026)
+- Lähdekartan 256 building/fill-block-osaa analysoitiin: kaikissa 256:ssa on suljettu positiivisen tilavuuden geometria ja tarkastetuissa kolmioissa johdonmukainen ulospäin suuntautuva kierto. Tämä rajaa pois koko kartan yhteisen käänteisten pintojen virheen.
+- Renderöijän materiaalivalinnassa havaittiin konkreettinen rajoite: julkisivutekstuuri annettiin vain torin keskustaa kohti suuntautuville pystypinnoille. Muut ulkoseinäsuunnat jäivät ilman julkisivutekstuuria.
+- Korjaus toteutetaan PR #92:ssa: julkisivumateriaali kaikille pystysuuntaisille ulkopinnoille; katot ja vaakapinnat säilyvät erillisinä. Planar-arkkitehtuuripintojen normaalit tehdään tasokohtaisiksi, jotta vierekkäiset seinät eivät pehmene toisiinsa.
+- PR #92: https://github.com/randuxnet-coder/astral-fusion2./pull/92 (Draft). Grafiikka- ja karttakirjastotestit sekä build-vaiheet ovat läpäisseet; selainemulaation zoomausregressiotestin korjaus ja push-CI:n checkpoint/SHA256 ovat vielä tarkistettavana.
+- Lähdekarttaa ei muuteta. Kirkon sisätilan toteutus odottaa rakennusten ulkogeometrian ja materiaalien visuaalista hyväksyntää.
