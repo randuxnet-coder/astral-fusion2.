@@ -419,3 +419,14 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [x] Lisätty lähdekirjastotesti, joka lukitsee nykyisen inventaarion: kolme erillistä ovea ja kahdeksan ikkunaa ovat kaikki Tuomiokirkon pintaelementtejä. Testi varmistaa myös, että rakennusten runko-osat ovat erillisiä suljettuja building-geometrioita; ovipaneeleita ei saa tulkita seinäaukoiksi.
 - [ ] Varsinaista seinäaukkojen geometriaa ei vielä muutettu. Preset on auktoritatiivinen lähde ja `games/astral-world-senatintori01.data.mjs` on siitä generoitu tiedosto, jonka otsake kieltää käsin muokkaamisen. Ennen geometriamuutosta on varmistettava ja ajettava oikea generaattori, jotta preset ja tuotettu XYZ-data pysyvät synkronissa.
 - [ ] Uuden regressiotestin CI-ajoa ei ole vielä havaittu; tulos merkitään vasta Actions-ajon valmistuttua.
+
+
+### Staattisen ovigeometrian toteutusputken tarkistus — 12.12.2026
+
+- [x] Ovi-/ikkunainventaarion regressiotesti lisätty karttakirjaston testiin: kolme ovea ja kahdeksan ikkunaa ovat erillisiä Tuomiokirkon objekteja; testi erottaa ne rakennusten varsinaisista runkogeometrioista.
+- [x] Senaatintori Actions push-run `49028143024` valmistui SUCCESS commitilla `d2c3bde057184a6f755aa7588ef2aaa3ddbfc310`; lähdekirjastotesti, grafiikkatestit, katseluversiobuild ja mobiiliemuloitu Chromium-smoke onnistuivat.
+- [ ] Varsinaista seinäaukkojen geometriaa ei vielä muutettu. `games/astral-world-senatintori01.data.mjs` ilmoittaa lähteekseen `astral-graphics/SenaatintoriPreset.mjs`, mutta sen generoijaksi on merkitty ulkoinen polku `node ~/workspace/sena-kirjasto-gen/generate.mjs`. Tätä generaattoria tai sen lähdekoodia ei löydy nykyisestä GitHub-repositorion lähdepuusta.
+- [ ] Ennen oviaukkojen toteutusta generaattori on tuotava versionhallittuun, toistettavaan build-polkuun tai nykyinen lähde→data-muunnos dokumentoitava ja varmennettava. Tämän jälkeen tehdään seinän aukot, aukon sivu-/yläkarmit, kynnys ja erillinen paikallaan oleva ovilehti lähdepresetissä, generoidaan data ja verrataan ennen/jälkeen osamäärät sekä SHA256.
+- [ ] Päärakennusten sisäänkäyntien sijainnit ja aukkojen mitat on vielä tarkistettava lähdeaineistosta/kenttämallista; niitä ei päätellä pelkistä nykyisistä laatikkorungoista.
+- [ ] PR #92:n Astral build verification (`49028148289`) oli tiekartan päivityshetkellä vielä käynnissä. Se merkitään hyväksytyksi vasta valmistuttuaan.
+- Rajaus säilyy: ei ovien animaatioita, ei hahmojen törmäyslogiikkaa karttamoduuliin, ei tuotantoreitti-/aliasmuutoksia, ei mergeä eikä tuotantojulkaisua.
