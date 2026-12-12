@@ -20,11 +20,12 @@ jobs:
       - name: Astral Graphics Engine syntax, unit tests and offline bundle
         run: |
           node --check astral-graphics/EngineFactory.mjs
+          node --check astral-graphics/NativeGeometryAdapter.mjs
           node --check astral-graphics/ChaseGraphicsScene.mjs
           node --check astral-graphics/main-chase-demo.mjs
           node --check astral-graphics/build-chase-demo.mjs
           node --check astral-graphics/publish-chase-demo.mjs
-          node --test astral-graphics/EngineFactory.test.mjs
+          node --test astral-graphics/EngineFactory.test.mjs astral-graphics/NativeGeometryAdapter.test.mjs
           npm run build:graphics
           test -s experiments/astral-graphics-chase01/dist/graphics-demo.mjs
       - name: Build and run original tests without network
@@ -45,4 +46,4 @@ jobs:
             echo "::warning::Offline reactor exceeds the 2 MB goal ($bytes bytes)"
           fi
       - name: Astral Graphics Engine source SHA-256
-        run: sha256sum package.json .github/workflows/astral-ci.yml astral-graphics/*.mjs astral-graphics/*.md docs/ROADMAP.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md experiments/astral-graphics-chase01/index.html experiments/astral-graphics-chase01/.gitignore
+        run: sha256sum package.json .github/workflows/astral-ci.yml astral-graphics/*.mjs astral-graphics/*.md docs/ROADMAP.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md docs/graphics/ASTRAL-GRAPHICS-CORE-API.md experiments/astral-graphics-chase01/index.html experiments/astral-graphics-chase01/.gitignore
