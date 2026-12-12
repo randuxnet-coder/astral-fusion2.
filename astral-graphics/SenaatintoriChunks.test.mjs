@@ -82,7 +82,8 @@ test("far fill blocks stay visible from a camera next to them", () => {
   const east = visiblePartIds(scene, [150, 10, 0]);
   assert.equal(east.states.get("ita"), CHUNK_VISIBILITY.FULL);
   assert.ok(east.visible.has("senatintori:city:fill:29:body"), "fill block at (75, -56) is visible from the east");
-  assert.ok(east.visible.has("senatintori:street:tram-track-branch:0"), "Mariankatu track is visible from the east");
+  assert.ok(east.visible.has("senatintori:street:tram-track-branch:0:rail:0"), "Mariankatu track is visible from the east");
+  assert.ok(east.visible.has("senatintori:street:tram-track-branch:0:bed"), "Mariankatu track bed is visible from the east");
   // Kamera luoteisten korttelien vieressä: länsi ja pohjoinen täysi.
   const northWest = visiblePartIds(scene, [-150, 10, -120]);
   assert.equal(northWest.states.get("lansi"), CHUNK_VISIBILITY.FULL);

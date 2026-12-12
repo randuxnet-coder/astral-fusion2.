@@ -22,7 +22,7 @@ test("builds a 76 by 62 metre XYZ plaza on a 77 by 63 vertex grid", () => {
   assert.equal(scene.counts.chunks, 6);
   assert.equal(scene.counts.fillBlocks, 43);
   assert.equal(scene.counts.streets, 78);
-  assert.equal(scene.counts.tramTracks, 20);
+  assert.equal(scene.counts.tramTracks, 36);
   assert.equal(scene.counts.tramCurves, 6);
   assert.equal(scene.counts.catenaryPoles, 38);
   assert.equal(scene.counts.parkTrees, 49);
@@ -171,7 +171,7 @@ test("streets and tram tracks do not run through buildings", () => {
     (f.kind === "building" || f.kind === "fill-block") &&
     (f.id.endsWith(":body") || f.id === "cathedral:podium" || f.id === "cathedral:terrace" || f.id.endsWith(":plinth")));
   const streets = scene.mapFeatures.filter(f =>
-    ["street", "tram-track", "tram-curve-bed", "tram-curve-rail"].includes(f.kind));
+    ["street", "tram-track", "tram-bed", "tram-curve-bed", "tram-curve-rail"].includes(f.kind));
   assert.ok(streets.length > 0);
   const overlap = (a, b) => [
     Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX),
@@ -223,7 +223,7 @@ test("catenary poles stand clear of buildings (two Space poles were omitted)", (
   }));
 });
 
-test("the tram curves are ring-sector beds with a rail on the centreline", () => {
+test("the tram curves are ring-sector beds with two rails beside the centreline", () => {
   const scene = buildSenaatintoriPreset();
   const bed = scene.parts.find(p => p.sourceId === "senatintori:street:tram-curve:union-south-0:bed");
   const rail = scene.parts.find(p => p.sourceId === "senatintori:street:tram-curve:union-south-0:rail");
@@ -233,12 +233,47 @@ test("the tram curves are ring-sector beds with a rail on the centreline", () =>
     const r = Math.hypot(x - 56.9, z - 43.6);
     assert.ok(r >= 8.9 - 1e-9 && r <= 11.1 + 1e-9, `bed point radius ${r}`);
   }
-  for (const [x, , z] of rail.points) {
-    const r = Math.hypot(x - 56.9, z - 43.6);
-    assert.ok(r >= 9.5 && r <= 10.5, `rail point radius ${r}`);
-  }
+  // Kaksi kiskoa r 10±0,725, kuten Space-mallin suorat raiteet; palkin
+  // kulmat ulottuvat puoli leveyttä (0,06 m) keskilinjan yli.
+  const radii = rail.points.map(([x, , z]) => Math.hypot(x - 56.9, z - 43.6));
+  assert.ok(Math.min(...radii) >= 9.215 - 1e-9 && Math.max(...radii) <= 10.785 + 1e-9, "rail radii are 10±0.725±0.06");
+  assert.ok(radii.some(r => r >= 9.21 && r <= 9.34), "inner rail is present");
+  assert.ok(radii.some(r => r >= 10.66 && r <= 10.79), "outer rail is present");
+  assert.equal(bed.color, "#2e3237", "curve bed is dark, not asphalt");
+  assert.equal(rail.color, "#9aa0a6", "curve rails are silver");
   assert.equal(scene.parts.filter(p => p.kind === "tram-curve-bed").length, 6);
   assert.equal(scene.parts.filter(p => p.kind === "tram-curve-rail").length, 6);
+});
+
+test("straight tram tracks have a dark bed and two silver rails (Space construction)", () => {
+  const scene = buildSenaatintoriPreset();
+  const byId = id => scene.parts.find(p => p.sourceId === `senatintori:${id}`);
+  // Mariankadun haara 1 (x=108,4, z -86..42): alusta 2,2 m leveä.
+  const bed = byId("street:tram-track-branch:0:bed");
+  assert.equal(bed.kind, "tram-bed");
+  assert.equal(bed.color, "#2e3237");
+  const bedXs = bed.points.map(p => p[0]);
+  assert.equal((Math.max(...bedXs) - Math.min(...bedXs)).toFixed(1), "2.2");
+  for (const j of [0, 1]) {
+    const rail = byId(`street:tram-track-branch:0:rail:${j}`);
+    assert.equal(rail.kind, "tram-track");
+    assert.equal(rail.color, "#9aa0a6");
+    const xs = rail.points.map(p => p[0]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    assert.ok(Math.abs(Math.abs(cx - 108.4) - 0.725) < 0.01, `rail ${j} sits ±0.725 m from the track centre`);
+    assert.equal((Math.max(...xs) - Math.min(...xs)).toFixed(2), "0.12");
+  }
+  // Aleksanterinkadun ja Unioninkadun raiteet rakennetaan samoin.
+  assert.equal(scene.parts.filter(p => p.kind === "tram-bed").length, 8);
+  assert.equal(byId("street:tram-track-aleks:0:bed").color, "#2e3237");
+  assert.equal(byId("street:tram-track-union:0:rail:0").color, "#9aa0a6");
+  // Kadunnimet Space-mallin mukaan: Mariankatu x +110, Snellmaninkatu x -110.
+  const maria = byId("street:mariankatu");
+  const mariaXs = maria.points.map(p => p[0]);
+  assert.equal((Math.min(...mariaXs) + Math.max(...mariaXs)) / 2, 110);
+  const snellman = byId("street:snellmaninkatu");
+  const snellmanXs = snellman.points.map(p => p[0]);
+  assert.equal((Math.min(...snellmanXs) + Math.max(...snellmanXs)) / 2, -110);
 });
 
 test("the 57 people are placed in the documented ranges, not inside the statue", () => {
@@ -271,11 +306,24 @@ test("the crane, terrace chairs and park are transferred with Space dimensions",
   assert.equal(Math.max(...mast.points.map(p => p[1])).toFixed(1), "26.0");
   const mastX = mast.points.map(p => p[0]);
   assert.ok(Math.min(...mastX) > 151 && Math.max(...mastX) < 153, "crane mast stands at x=152");
+  // v3: paksu keltainen masto (r 0,6) erottuu korttelien välistä.
+  assert.ok(Math.min(...mastX) >= 151.4 - 1e-9 && Math.max(...mastX) <= 152.6 + 1e-9, "crane mast is 1.2 m thick");
+  assert.equal(mast.color, "#e8a91c", "crane mast is safety yellow");
+  const jib = scene.parts.find(p => p.sourceId === "senatintori:square:crane:jib");
+  assert.equal(jib.color, "#e8a91c");
+  for (const id of ["square:crane:base", "square:crane:counterweight", "square:crane:hook"]) {
+    assert.ok(scene.parts.some(p => p.sourceId === `senatintori:${id}`), `${id} exists`);
+  }
   const chairs = scene.parts.filter(p => p.kind === "chair");
   assert.equal(new Set(chairs.map(p => p.sourceId.split(":").slice(0, 6).join(":"))).size, 15);
   const lawn = scene.parts.find(p => p.sourceId === "senatintori:square:park:lawn");
   assert.equal(Math.max(...lawn.points.map(p => p[0])) - Math.min(...lawn.points.map(p => p[0])), 330);
   assert.equal(Math.max(...lawn.points.map(p => p[2])) - Math.min(...lawn.points.map(p => p[2])), 20);
+  // v3: kirkkaampi nurmi ja suuremmat latvukset, jotta puisto erottuu.
+  assert.equal(lawn.color, "#648f45");
+  const canopy = scene.parts.find(p => p.sourceId === "senatintori:square:park-tree:0:canopy:0");
+  const canopyXs = canopy.points.map(p => p[0]);
+  assert.equal((Math.max(...canopyXs) - Math.min(...canopyXs)).toFixed(1), "6.0");
   const strings = scene.parts.filter(p => p.kind === "light-string");
   assert.equal(strings.length, 18);
   assert.ok(strings.every(s => s.emissive));
@@ -287,9 +335,13 @@ test("the default preset is daylight from Kit's model, not the night test image"
   const byId = id => scene.parts.find(p => p.sourceId === `senatintori:${id}`);
   // Päivän paletti: vaalea maa/kivetys, valkoinen kirkko, keltaiset
   // rakennukset, vihreä kuusi. Yöpaletin tumma maa (#4a4540) ei saa vuotaa.
-  assert.equal(byId("terrain").color, "#8a7f72");
-  assert.equal(byId("ground").color, "#8a7f72");
-  assert.equal(byId("square:slab").color, "#8a7f72");
+  // Maa on Space-mallin vaaleanharmaa mukulakivi (#828486), ei
+  // ruskeanharmaa #8a7f72; jalkakäytävät ovat Space-mallin vaaleat.
+  assert.equal(byId("terrain").color, "#828486");
+  assert.equal(byId("ground").color, "#828486");
+  assert.equal(byId("square:slab").color, "#828486");
+  assert.equal(byId("square:apron").color, "#96948e");
+  assert.equal(byId("street:aleksanterinkatu:walk-north").color, "#aeaa9f");
   assert.equal(byId("cathedral:body").color, "#e8e4da");
   assert.equal(byId("city:south:west:body").color, "#d8b45c");
   assert.equal(byId("market:tree:layer:1").color, "#39704f");
