@@ -31,3 +31,5 @@ jobs:
         run: node --check astral-graphics/EngineFactory.mjs
       - name: Engine selection tests
         run: node --test astral-graphics/EngineFactory.test.mjs
+      - name: Source SHA-256
+        run: sha256sum astral-graphics/*.mjs astral-graphics/*.md docs/graphics/ASTRAL-GRAPHICS-G0-G1.md
