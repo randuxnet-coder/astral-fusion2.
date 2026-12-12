@@ -217,12 +217,12 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - [x] Korjattu tekstuurigeneraattorin vanhan ja uuden haaran päällekkäisyys commitissa `e04d76ba`; sen jälkeinen kartta-workflow läpäisi 89/89 grafiikkatestiä, 25/25 karttatestiä ja mobiili-Chromiumin zoom/LOD-savukokeen.
 - [x] Lisätty kasvillisuuden, puunkuoren, kivipinnan, puun, kangaskatoksen, liuskekaton ja patinoidun kuparin tekstuurigeneraattorit.
 - [x] Lisätty suojatien kulutuspinta, sille planar-UV-projektio sekä ajoneuvojen metallisuuden maltillinen PBR-säätö.
-- [ ] Näiden viimeisimpien suojatie-/PBR-muutosten testit ja uusi Chromium-kuvakaappaus ovat käynnissä; niitä ei merkitä hyväksytyiksi ennen CI-tulosta.
+- [x] Suojatie-/PBR-muutokset läpäisivät CI-ajon `49001531648`: grafiikkatestit 89/89, karttakirjastotestit 25/25 sekä Chromium/WebGL2-mobiilisavukoe.
 - [ ] Viimeisin emuloitu Chromium/WebGL2-ajo raportoi 13–17 FPS SwiftShader-ohjelmistoreitillä LOW-laadulla. Tämä ei ole puhelimen GPU-mittaus, mutta on selvä syy pitää raskaat varjot ja korkeat tekstuurilaadut pois mobiilin oletusasetuksesta, kunnes fyysinen Android-testi on tehty.
-- [ ] Tarkistettava vielä materiaalien laatu kuvista: erityisesti suojatien UV-suunta, puu-/kivitekstuurien mittakaava sekä kaupungin yleisnäkymän valoisuus.
+- [ ] Tarkistettava vielä materiaalien laatu kuvista: erityisesti suojatien UV-suunta, puu-/kivitekstuurien mittakaava sekä kaupungin yleisnäkymän valoisuus. CI-artifaktissa ovat yleis- ja lähikuvakaappaukset.
 
 ### Automaattinen tarkistus
-- [x] Uusimman Senaatintori-workflow'n ajo `48993022681`: SUCCESS, kaikki 13 vaihetta läpi.
+- [x] Uusin Senaatintori-workflow `49001531648`: SUCCESS, kartan renderöijän ja mobiiliselaimen savukoe läpäisty.
 - [x] Grafiikkatestit 89/89 PASS.
 - [x] Karttakirjastotestit 25/25 PASS.
 - [x] Vanhojen Chase-demojen build PASS.
