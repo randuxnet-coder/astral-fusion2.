@@ -153,7 +153,7 @@ export function createDragonMaterialFactory(Babylon, scene, {
       textureCount: textures.length,
       textureSize: size,
       physicallyBased: !!Babylon.PBRMaterial,
-      quality,
+      quality: currentQuality,
       disposed,
     }),
     dispose() {
