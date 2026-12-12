@@ -23,6 +23,24 @@ export const SENATINTORI_EXTRA_SURFACES = Object.freeze({
   park: Object.freeze({ id: "renderer-grass", pattern: "grass", colors: { base: "#536c4d" } }),
   terrain: Object.freeze({ id: "renderer-grass", pattern: "grass", colors: { base: "#536c4d" } }),
   "tram-bed": Object.freeze({ id: "renderer-tram-concrete", pattern: "concrete", colors: { base: "#777b7b" } }),
+  "park-tree": Object.freeze({ id: "renderer-foliage", pattern: "foliage", colors: { base: "#56714f" } }),
+  "tree-canopy": Object.freeze({ id: "renderer-foliage", pattern: "foliage", colors: { base: "#56714f" } }),
+  "tree-layer": Object.freeze({ id: "renderer-foliage", pattern: "foliage", colors: { base: "#56714f" } }),
+  "tree-trunk": Object.freeze({ id: "renderer-bark", pattern: "bark", colors: { base: "#604833" } }),
+  column: Object.freeze({ id: "renderer-stone", pattern: "stone", colors: { base: "#b7b0a1" } }),
+  pediment: Object.freeze({ id: "renderer-stone", pattern: "stone", colors: { base: "#b7b0a1" } }),
+  cornice: Object.freeze({ id: "renderer-stone", pattern: "stone", colors: { base: "#b7b0a1" } }),
+  step: Object.freeze({ id: "renderer-stone", pattern: "stone", colors: { base: "#a9a397" } }),
+  "statue-plinth": Object.freeze({ id: "renderer-stone", pattern: "stone", colors: { base: "#b7b0a1" } }),
+  medallion: Object.freeze({ id: "renderer-stone", pattern: "stone", colors: { base: "#b7b0a1" } }),
+  stall: Object.freeze({ id: "renderer-wood", pattern: "wood", colors: { base: "#705137" } }),
+  "stall-counter": Object.freeze({ id: "renderer-wood", pattern: "wood", colors: { base: "#705137" } }),
+  bench: Object.freeze({ id: "renderer-wood", pattern: "wood", colors: { base: "#705137" } }),
+  "deck-plank": Object.freeze({ id: "renderer-wood", pattern: "wood", colors: { base: "#705137" } }),
+  door: Object.freeze({ id: "renderer-wood", pattern: "wood", colors: { base: "#705137" } }),
+  "stall-roof": Object.freeze({ id: "renderer-canvas", pattern: "canvas", colors: { base: "#d7d0c0" } }),
+  "mansard-roof": Object.freeze({ id: "renderer-slate", pattern: "slate", colors: { base: "#4e5659" } }),
+  dome: Object.freeze({ id: "renderer-patina", pattern: "patina", colors: { base: "#50756f" } }),
 });
 
 const LIGHT_BY_KIND = Object.freeze({
@@ -238,6 +256,116 @@ function drawConcrete(ctx, size, colors, seed) {
   }
 }
 
+function drawFoliage(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#56714f";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 1450; i++) {
+    const shade = random();
+    ctx.fillStyle = shade > 0.55
+      ? `rgba(170,190,126,${(0.10 + random() * 0.20).toFixed(3)})`
+      : `rgba(24,58,35,${(0.08 + random() * 0.18).toFixed(3)})`;
+    const x = random() * size, y = random() * size;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 1.5 + random() * 3.2, 1 + random() * 2.2, random() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBark(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#604833";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 36; i++) {
+    const x = random() * size;
+    ctx.strokeStyle = i % 2 ? "rgba(28,20,14,0.28)" : "rgba(190,151,104,0.18)";
+    ctx.lineWidth = 1 + random() * 2;
+    ctx.beginPath(); ctx.moveTo(x, 0);
+    ctx.bezierCurveTo(x - 8, size * 0.3, x + 7, size * 0.7, x + random() * 4, size);
+    ctx.stroke();
+  }
+}
+
+function drawStone(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#b7b0a1";
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = "rgba(66,62,54,0.13)";
+  ctx.lineWidth = 1;
+  for (let y = 42; y < size; y += 42) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y + random() * 2 - 1); ctx.stroke();
+  }
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = random() > 0.5
+      ? `rgba(255,255,255,${(0.025 + random() * 0.08).toFixed(3)})`
+      : `rgba(50,45,38,${(0.025 + random() * 0.08).toFixed(3)})`;
+    ctx.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2);
+  }
+}
+
+function drawWood(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#705137";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 70; i++) {
+    const y = random() * size;
+    ctx.strokeStyle = i % 2 ? "rgba(31,20,12,0.18)" : "rgba(226,184,126,0.14)";
+    ctx.lineWidth = 1 + random() * 2;
+    ctx.beginPath(); ctx.moveTo(0, y);
+    ctx.bezierCurveTo(size * 0.3, y - 3, size * 0.7, y + 3, size, y + random() * 3);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = random() * size, y = random() * size;
+    ctx.strokeStyle = "rgba(35,22,12,0.22)";
+    ctx.beginPath(); ctx.ellipse(x, y, 4 + random() * 6, 2 + random() * 4, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function drawCanvas(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#d7d0c0";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 48; i++) {
+    ctx.strokeStyle = i % 2 ? "rgba(55,61,64,0.07)" : "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(i * size / 48, 0); ctx.lineTo(i * size / 48, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * size / 48); ctx.lineTo(size, i * size / 48); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(60,70,72,0.10)";
+  for (let i = 0; i < 6; i++) ctx.fillRect(i * size / 6, 0, size / 12, size);
+}
+
+function drawSlate(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#4e5659";
+  ctx.fillRect(0, 0, size, size);
+  const row = 28;
+  for (let y = 0; y < size; y += row) {
+    const offset = (Math.floor(y / row) % 2) * 24;
+    for (let x = -24; x < size + 24; x += 48) {
+      ctx.fillStyle = random() > 0.5 ? "rgba(190,198,198,0.08)" : "rgba(15,21,24,0.12)";
+      ctx.fillRect(x + offset, y + 2, 46, row - 4);
+      ctx.strokeStyle = "rgba(10,14,16,0.26)";
+      ctx.strokeRect(x + offset, y + 2, 46, row - 4);
+    }
+  }
+}
+
+function drawPatina(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#50756f";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 700; i++) {
+    ctx.fillStyle = random() > 0.5
+      ? `rgba(166,190,154,${(0.04 + random() * 0.13).toFixed(3)})`
+      : `rgba(25,65,62,${(0.04 + random() * 0.12).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(random() * size, random() * size, 2 + random() * 8, 2 + random() * 6, random() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawPlazaGrid(ctx, size, colors, seed) {
   const base = colors.cell || [143, 113, 96];
   const random = randomFor(seed);
@@ -329,6 +457,7 @@ function dimensionsFor(pattern, scale) {
     flag: [480, 300], "street-sign": [640, 128], "tram-sign": [640, 96],
     "bar-sign": [256, 340], stripes: [256, 64], glow: [64, 64], "sky-gradient": [64, 512],
     asphalt: [256, 256], grass: [256, 256], concrete: [256, 256],
+    foliage: [256, 256], bark: [256, 256], stone: [256, 256], wood: [256, 256], canvas: [256, 256], slate: [256, 256], patina: [256, 256],
   }[pattern] || [256, 256];
   return { width: Math.max(32, Math.round(base[0] * scale)), height: Math.max(32, Math.round(base[1] * scale)) };
 }
@@ -382,7 +511,22 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   }
 
   function textureFor(part, definition) {
-    if (definition.pattern === "asphalt" || definition.pattern === "grass" || definition.pattern === "concrete") {
+    if (["asphalt", "grass", "concrete", "foliage", "bark", "stone", "wood", "canvas", "slate", "patina"].includes(definition.pattern)) {
+      const pattern = definition.pattern;
+      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" || pattern === "foliage" ? 5 : pattern === "bark" || pattern === "wood" ? 4 : pattern === "stone" || pattern === "concrete" ? 3 : 2;
+      const key = definition.id;
+      const drawByPattern = {
+        asphalt: drawAsphalt, grass: drawGrass, concrete: drawConcrete,
+        foliage: drawFoliage, bark: drawBark, stone: drawStone,
+        wood: drawWood, canvas: drawCanvas, slate: drawSlate, patina: drawPatina,
+      };
+      const draw = drawByPattern[pattern];
+      const texture = makeTexture(key, pattern, (ctx, w, h) => draw(ctx, w, definition.colors, hashSeed(key)), {
+        repeatU: repeat,
+        repeatV: repeat,
+      });
+      return { key, texture, repeatU: repeat, repeatV: repeat };
+    }
       const pattern = definition.pattern;
       const repeat = pattern === "asphalt" ? 7 : pattern === "grass" ? 5 : 4;
       const key = definition.id;
