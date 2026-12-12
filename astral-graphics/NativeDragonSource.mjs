@@ -35,6 +35,7 @@ export function createNativeDragonPoseAtTime(parts,{
   geometryScale=4,
   pathScale=18,
   updatesPerSecond=12,
+  qualityProvider=null,
 }={}){
   const target=globalThis.window;
   const flight=target.AstralDragonFlight;
@@ -51,11 +52,14 @@ export function createNativeDragonPoseAtTime(parts,{
   }
   const motion=route.begin(parts,[0,0,0]);
   if(!motion)throw new Error("Astralin natiivin lentoradan alustus epäonnistui.");
-  const duration=9.5,interval=1/updatesPerSecond;
+  const duration=9.5;
   let lastTime=-Infinity;
   return ({elapsedSeconds})=>{
     if(!Number.isFinite(elapsedSeconds))return null;
     const time=((elapsedSeconds%duration)+duration)%duration;
+    const requestedRate=Number(qualityProvider?.()?.updatesPerSecond);
+    const rate=Number.isFinite(requestedRate)&&requestedRate>0?requestedRate:updatesPerSecond;
+    const interval=1/rate;
     if(time-lastTime>=0&&time-lastTime<interval)return null;
     lastTime=time;
     motion.time=time;
