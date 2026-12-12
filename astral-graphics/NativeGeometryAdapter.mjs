@@ -166,6 +166,7 @@ export function buildAstralPartGeometry(part) {
     shape: String(part.shape || "polyline"),
     color: /^#[0-9a-f]{6}$/i.test(part.color || "") ? part.color : "#c8d2dc",
     positions: part.points.flatMap(p => p.slice()),
+    uvs: computeSphericalUvs(part.points),
     indices: triangles.flat(),
     normals: triangles.length ? computeNormals(part.points, triangles) : [],
     lineIndices,
