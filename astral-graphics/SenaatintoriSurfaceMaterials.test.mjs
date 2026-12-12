@@ -49,4 +49,5 @@ test("known façade layouts preserve source window counts and colours", () => {
     color: "#e3c184", cols: 10, rows: 3, lit: 0.30,
   });
   assert.equal(SENATINTORI_FACADE_LAYOUTS["city:far-north:east"].cols, 9);
+  assert.equal(SENATINTORI_FACADE_LAYOUTS["city:east:north"].color, "#8fa3b0");
 });
