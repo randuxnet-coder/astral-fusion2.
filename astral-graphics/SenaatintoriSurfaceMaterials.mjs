@@ -23,6 +23,7 @@ export const SENATINTORI_EXTRA_SURFACES = Object.freeze({
   park: Object.freeze({ id: "renderer-grass", pattern: "grass", colors: { base: "#536c4d" } }),
   terrain: Object.freeze({ id: "renderer-grass", pattern: "grass", colors: { base: "#536c4d" } }),
   "tram-bed": Object.freeze({ id: "renderer-tram-concrete", pattern: "concrete", colors: { base: "#777b7b" } }),
+  crosswalk: Object.freeze({ id: "renderer-crosswalk", pattern: "crosswalk", colors: { base: "#34393d", stripe: "#e6e3d8" } }),
   "park-tree": Object.freeze({ id: "renderer-foliage", pattern: "foliage", colors: { base: "#56714f" } }),
   "tree-canopy": Object.freeze({ id: "renderer-foliage", pattern: "foliage", colors: { base: "#56714f" } }),
   "tree-layer": Object.freeze({ id: "renderer-foliage", pattern: "foliage", colors: { base: "#56714f" } }),
@@ -256,6 +257,27 @@ function drawConcrete(ctx, size, colors, seed) {
   }
 }
 
+function drawCrosswalk(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#34393d";
+  ctx.fillRect(0, 0, size, size);
+  const stripe = colors.stripe || "#e6e3d8";
+  const count = 9;
+  const gap = size * 0.035;
+  const width = (size - gap * (count + 1)) / count;
+  for (let i = 0; i < count; i++) {
+    const x = gap + i * (width + gap);
+    ctx.fillStyle = stripe;
+    ctx.fillRect(x, size * 0.08, width, size * 0.84);
+    ctx.fillStyle = "rgba(45,48,48,0.12)";
+    ctx.fillRect(x + width * 0.82, size * 0.08, width * 0.18, size * 0.84);
+  }
+  for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = random() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.045)";
+    ctx.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2);
+  }
+}
+
 function drawFoliage(ctx, size, colors, seed) {
   const random = randomFor(seed);
   ctx.fillStyle = colors.base || "#56714f";
@@ -457,7 +479,7 @@ function dimensionsFor(pattern, scale) {
     flag: [480, 300], "street-sign": [640, 128], "tram-sign": [640, 96],
     "bar-sign": [256, 340], stripes: [256, 64], glow: [64, 64], "sky-gradient": [64, 512],
     asphalt: [256, 256], grass: [256, 256], concrete: [256, 256],
-    foliage: [256, 256], bark: [256, 256], stone: [256, 256], wood: [256, 256], canvas: [256, 256], slate: [256, 256], patina: [256, 256],
+    foliage: [256, 256], bark: [256, 256], stone: [256, 256], wood: [256, 256], canvas: [256, 256], slate: [256, 256], patina: [256, 256], crosswalk: [256, 256],
   }[pattern] || [256, 256];
   return { width: Math.max(32, Math.round(base[0] * scale)), height: Math.max(32, Math.round(base[1] * scale)) };
 }
@@ -511,13 +533,13 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   }
 
   function textureFor(part, definition) {
-    if (["asphalt", "grass", "concrete", "foliage", "bark", "stone", "wood", "canvas", "slate", "patina"].includes(definition.pattern)) {
+    if (["asphalt", "grass", "concrete", "foliage", "bark", "stone", "wood", "canvas", "slate", "patina", "crosswalk"].includes(definition.pattern)) {
       const pattern = definition.pattern;
-      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" || pattern === "foliage" ? 5 : pattern === "bark" || pattern === "wood" ? 4 : pattern === "stone" || pattern === "concrete" ? 3 : 2;
+      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" || pattern === "foliage" ? 5 : pattern === "bark" || pattern === "wood" ? 4 : pattern === "stone" || pattern === "concrete" ? 3 : pattern === "crosswalk" ? 1 : 2;
       const key = definition.id;
       const drawByPattern = {
         asphalt: drawAsphalt, grass: drawGrass, concrete: drawConcrete,
-        foliage: drawFoliage, bark: drawBark, stone: drawStone,
+        foliage: drawFoliage, bark: drawBark, stone: drawStone, crosswalk: drawCrosswalk,
         wood: drawWood, canvas: drawCanvas, slate: drawSlate, patina: drawPatina,
       };
       const draw = drawByPattern[pattern];
@@ -606,9 +628,9 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       : new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
     if (usePbr) {
       material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
-      const metallicKind = /metal|tram-track|catenary|lamp-post|statue-ring|statue-figure/.test(part.kind);
-      material.metallic = part.kind === "window" ? 0.18 : metallicKind ? (part.kind === "statue-figure" ? 0.58 : 0.36) : 0.02;
-      material.roughness = part.kind === "window" ? 0.22 : metallicKind ? 0.38 : /roof|stone|ground|street|park|terrain|tram-bed|foliage|bark|wood|canvas/.test(part.kind) ? 0.92 : 0.76;
+      const metallicKind = /metal|tram-track|tram$|car$|catenary|lamp-post|statue-ring|statue-figure|crane|carousel|clock/.test(part.kind);
+      material.metallic = part.kind === "window" ? 0.18 : metallicKind ? (part.kind === "statue-figure" ? 0.58 : /tram$|car$/.test(part.kind) ? 0.24 : 0.36) : 0.02;
+      material.roughness = part.kind === "window" ? 0.22 : metallicKind ? 0.38 : /roof|stone|ground|street|park|terrain|tram-bed|foliage|bark|wood|canvas|crosswalk|slate|patina/.test(part.kind) ? 0.92 : 0.76;
       material.directIntensity = 1;
     } else {
       material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
