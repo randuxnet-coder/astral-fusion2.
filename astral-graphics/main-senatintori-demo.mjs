@@ -110,6 +110,8 @@ try {
     id: "dragon-material-resources",
     unmount() {
       dragonMaterials?.dispose();
+      shadowGenerator?.dispose();
+      shadowGenerator = null;
       governor?.dispose();
     },
   });
