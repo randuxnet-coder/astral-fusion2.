@@ -117,6 +117,28 @@ function facadeLayout(part) {
   return FACADE_LAYOUTS[id] || { color: "#cdbfa5", cols: 12, rows: 3, lit: 0.25 };
 }
 
+/**
+ * Exact normalized window rectangles drawn into a generated facade texture.
+ * Texture UVs must be mapped to world-space before using these as wall cuts.
+ */
+export function getFacadeWindowRects(part) {
+  const layout = facadeLayout(part);
+  const margin = 0.045, top = 0.066, bottom = 0.79;
+  const columnWidth = (1 - margin * 2) / layout.cols;
+  const rowHeight = (bottom - top) / layout.rows;
+  const windows = [];
+  for (let row = 0; row < layout.rows; row++) {
+    for (let col = 0; col < layout.cols; col++) {
+      const x = margin + col * columnWidth + columnWidth * 0.24;
+      const width = columnWidth * 0.52, height = rowHeight * 0.46;
+      const y = top + row * rowHeight + rowHeight * 0.2;
+      windows.push(Object.freeze({ row, col, x, y, width, height,
+        centerX: x + width / 2, centerY: y + height / 2 }));
+    }
+  }
+  return Object.freeze(windows);
+}
+
 function selectTextureDefinition(part, definitions) {
   const id = String(part?.sourceId || "").replace(PREFIX, "");
   const exact = definitions.find(def => def.targets?.ids?.includes(id));
@@ -137,33 +159,30 @@ function drawFacade(ctx, width, height, part, definition) {
     ctx.fillStyle = `rgba(120,100,70,${(random() * 0.05).toFixed(3)})`;
     ctx.fillRect(random() * width, random() * height, 15 + random() * 55, 4 + random() * 15);
   }
+  for (const rect of getFacadeWindowRects(part)) {
+    const x = rect.x * width, y = rect.y * height;
+    const w = rect.width * width, h = rect.height * height;
+    ctx.fillStyle = colors.frame || "#f4efe0";
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    const lit = random() < layout.lit;
+    ctx.fillStyle = lit ? (colors.glassLit?.[Math.floor(random() * 2)] || "#ffca7d") : (colors.glassDark || "#39424c");
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(240,236,224,0.9)";
+    ctx.lineWidth = Math.max(1, width / 256);
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h);
+    ctx.moveTo(x, y + h * 0.42); ctx.lineTo(x + w, y + h * 0.42);
+    ctx.stroke();
+    if (lit) {
+      ctx.fillStyle = "rgba(255,190,110,0.16)";
+      ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
+    }
+  }
   const margin = width * 0.045;
   const top = height * 0.066;
-  const bottom = height * 0.79;
-  const columnWidth = (width - margin * 2) / layout.cols;
-  const rowHeight = (bottom - top) / layout.rows;
+  const rowHeight = (height * 0.79 - top) / layout.rows;
   for (let row = 0; row < layout.rows; row++) {
     const y = top + row * rowHeight;
-    for (let col = 0; col < layout.cols; col++) {
-      const x = margin + col * columnWidth + columnWidth * 0.24;
-      const w = columnWidth * 0.52;
-      const h = rowHeight * 0.46;
-      ctx.fillStyle = colors.frame || "#f4efe0";
-      ctx.fillRect(x - 3, y + rowHeight * 0.2 - 3, w + 6, h + 6);
-      const lit = random() < layout.lit;
-      ctx.fillStyle = lit ? (colors.glassLit?.[Math.floor(random() * 2)] || "#ffca7d") : (colors.glassDark || "#39424c");
-      ctx.fillRect(x, y + rowHeight * 0.2, w, h);
-      ctx.strokeStyle = "rgba(240,236,224,0.9)";
-      ctx.lineWidth = Math.max(1, width / 256);
-      ctx.beginPath();
-      ctx.moveTo(x + w / 2, y + rowHeight * 0.2); ctx.lineTo(x + w / 2, y + rowHeight * 0.2 + h);
-      ctx.moveTo(x, y + rowHeight * 0.2 + h * 0.42); ctx.lineTo(x + w, y + rowHeight * 0.2 + h * 0.42);
-      ctx.stroke();
-      if (lit) {
-        ctx.fillStyle = "rgba(255,190,110,0.16)";
-        ctx.fillRect(x - 5, y + rowHeight * 0.2 - 5, w + 10, h + 10);
-      }
-    }
     ctx.strokeStyle = "rgba(255,252,240,0.55)";
     ctx.lineWidth = Math.max(1, width / 256);
     ctx.beginPath(); ctx.moveTo(margin, y); ctx.lineTo(width - margin, y); ctx.stroke();
