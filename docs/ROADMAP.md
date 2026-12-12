@@ -586,3 +586,10 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Vercel-preview on luotu täsmälleen commitille `5fdcc332` (preview, ei production). Buildin valmistuminen tarkistetaan erikseen.
 
 **Tila:** vapaan kameran lähdekoodin, yksikkötestien, buildin ja selainemuloidun liike-/karttanäkyvyystestin hyväksyntä valmis. Fyysinen puhelintesti ja julkisivutekstuurin pikselitason visuaalinen varmennus ovat edelleen avoimia. Ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
+
+
+### Vercel-preview valmis — 12.12.2026
+
+- Preview deployment `dpl_85VWArXjXixCY3MWRkNvkMDTMJ3N` on READY tilassa commitille `5fdcc3326055ec4e64eb09ac40639b360d7e37ce`.
+- Senaatintorin katselureitti `https://astral-fusion2-alfa-gpg12bl8c-randuxnet-4977.vercel.app/seikka-senatintori-world/` palauttaa HTTP 200; päämoduuli latautuu HTTP 200 ja sisältää UniversalCamera-toteutuksen sekä katselusuunnan kohdepisteen laskennan.
+- Preview on erillinen, noindex-esikatselu. Tuotantodeployment ja sen osoitteet eivät muuttuneet. PR #92 pysyy avoimena luonnoksena.
