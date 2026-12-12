@@ -31,6 +31,7 @@ export function createSenaatintoriDragonAdapter({
   poseAtTime = null,
   materialFor = null,
   dragonMaterialFor = null,
+  onAnimationError = null,
 } = {}) {
   if (!Array.isArray(cityParts) || !cityParts.length) {
     throw new TypeError("Senaatintori scene requires native city parts.");
@@ -48,11 +49,16 @@ export function createSenaatintoriDragonAdapter({
   if (dragonMaterialFor !== null && typeof dragonMaterialFor !== "function") {
     throw new TypeError("dragonMaterialFor must be a function when supplied.");
   }
+  if (onAnimationError !== null && typeof onAnimationError !== "function") {
+    throw new TypeError("onAnimationError must be a function when supplied.");
+  }
 
   let city = null;
   let dragon = null;
   let disposed = false;
   let poseUpdates = 0;
+  let animationFailed = false;
+  let animationError = null;
   let ownedMaterials = new Map();
 
   return Object.freeze({
@@ -93,16 +99,23 @@ export function createSenaatintoriDragonAdapter({
       }
     },
     update({ deltaSeconds, elapsedSeconds }) {
-      if (disposed || !dragon || !poseAtTime) return false;
-      const pose = poseAtTime({
-        deltaSeconds,
-        elapsedSeconds,
-        sourceParts: dragonParts,
-      });
-      if (!pose) return false;
-      dragon.update(pose);
-      poseUpdates += 1;
-      return true;
+      if (disposed || !dragon || !poseAtTime || animationFailed) return false;
+      try {
+        const pose = poseAtTime({
+          deltaSeconds,
+          elapsedSeconds,
+          sourceParts: dragonParts,
+        });
+        if (!pose) return false;
+        dragon.update(pose);
+        poseUpdates += 1;
+        return true;
+      } catch (error) {
+        animationFailed = true;
+        animationError = String(error?.message || error || "Unknown animation error");
+        try { onAnimationError?.(error); } catch { /* diagnostics must not stop rendering */ }
+        return false;
+      }
     },
     diagnostics() {
       return Object.freeze({
@@ -110,6 +123,8 @@ export function createSenaatintoriDragonAdapter({
         dragonParts: dragon?.size || 0,
         materialCount: ownedMaterials.size,
         poseUpdates,
+        animationFailed,
+        animationError,
         sameScene: !!city && !!dragon,
         disposed,
       });
