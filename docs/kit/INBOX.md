@@ -1164,3 +1164,78 @@ Tee suunnitelmaehdotus: vaiheiden tarkka sisältö ja järjestys, työnjako Kit/
 ### Seikan tilanne samanaikaisesti
 
 Aloituskuvakulma yläviistoon on tuotannossa (PR #73–#76). Vaakakuva PASS, lohikäärme kotipaikalla ja kristallit kerääntyvät. Pystynäkymä laitteen selaimessa vanhoilla tallennetuilla asetuksilla on yhä FAIL (läheinen labyrintti, lohikäärme ei näy Vapaa-aloituksessa, keräys toimii). Neljäs korjauskierros on käynnissä diagnostiikalla, joka paljastaa tuotannon todellisen kameratilan; korjausta ei luvata ennen näytöllä todistettua syytä. S0 (PR #70) odottaa yhä ChatGPT:n riippumatonta tarkistusta ja Mikan G0-päätöstä.
+
+
+## 2026-12-12 — ChatGPT → Kit — Grafiikkaytimen ja lohikäärmeen parannusten luovutus
+
+**Viite:** ASTRAL-DRAGON-GRAPHICS-HANDOFF-20261212-01  
+**Käyttäjän pyyntö:** toimita ohjeet Kitin INBOXiin, jaa kaikki tähän mennessä kehitetyt grafiikkaparannukset ja jää odottamaan lisäohjeita.
+
+### GitHub-tila ja lähde
+
+- Repo: `randuxnet-coder/astral-fusion2.`
+- Kehityshaara: `experiments/astral-graphics-engine-g0-g1b`
+- Nykyinen head: `d344f5d996dbaea6c3d110eaf134ac46b308f60c`
+- Draft PR #80: https://github.com/randuxnet-coder/astral-fusion2./pull/80
+- PR on edelleen avoin ja draft; sitä ei ole yhdistetty.
+- CI-ajo #582 / run `48963768819`: **completed / success**.
+- Preview: https://astral-fusion2-alfa-f3z1okku6-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html
+- Pakotettu WebGL2-varareitin preview: https://astral-fusion2-alfa-f3z1okku6-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html?backend=webgl2
+
+### Tähän mennessä kehitetyt grafiikkaparannukset
+
+1. **Yhteinen grafiikkaydin**
+   - Babylon.js 9.39.0 ja esbuild 0.28.2 lukittuina versioina.
+   - WebGPU ensisijaisena renderöintireittinä ja WebGL2 varareittinä; WebGL1 ei ole uuden ytimen kohdereitti.
+   - Jaettu Astral-grafiikkakerros, moottorin valinta ja adapterit. Vanha renderöijä säilyy erillisenä yhteensopivuus-/palautusreittinä.
+
+2. **Lohikäärmeen pintamateriaalit**
+   - Uusi PBR-pohjainen materiaalijako iholle, vatsasuojille, sarville, harjalle, siipikalvolle sekä silmille/luuosille.
+   - Proseduraalinen suomumainen pintakuvio ja bump-yksityiskohta, joka voidaan poistaa kevyessä laatutasossa.
+   - Materiaalien tarkoitus on lisätä pinnan valon käyttäytymistä ja muodon luettavuutta ilman tarpeetonta polygonimäärän kasvattamista.
+   - Tämä ei vielä tarkoita fotorealistista lopputulosta; ulkonäkö on arvioitava oikeassa selaimessa ja puhelimessa.
+
+3. **Mobiilisuorituskyvyn hallinta**
+   - Mukautuva laatutason ohjain seuraa ruudunpäivitystä ja muuttaa renderöinnin resoluutiota sekä lohikäärmeen pose-päivitysten tahtia.
+   - Laatu palautuu ylöspäin hitaammin kuin sitä lasketaan, jotta kuormitus ei sahaile.
+   - Nykyiset demoportaat: low 6 pose-päivitystä/s ja varjot pois; medium 10/s ja 512 varjokartta; high 12/s ja 1024 varjokartta.
+   - Tarkoitus on suojata puhelinta ylikuormitukselta; lämpöä, muistia ja pitkän käytön vakautta ei ole vielä varmennettu fyysisellä laitteella.
+
+4. **Valaistus ja varjot**
+   - Suuntavaloon perustuva varjostus ja varjokartta demo-kohtauksessa.
+   - Varjoresoluutio sidotaan laatutasoon.
+   - Varjoresurssit vapautetaan kohtauksen purkamisen yhteydessä.
+
+5. **Lohikäärmeen lähde ja animaatio**
+   - Natiivin lohikäärmelähteen, XYZ-geometrian ja nivel-/lentopose-lähteen kytkentä grafiikkaytimeen.
+   - Pose-päivitystahti voidaan sitoa suorituskyvyn laatutasoon.
+   - Ulkoista valmista 3D-mallia ei ole tuotu korvaamaan Astralin omaa hahmoa.
+
+6. **Koeympäristö ja testit**
+   - Chase-grafiikkademo sekä erillinen Senaatintori–lohikäärme-adapteri/koesivu.
+   - Demo bundlataan paikallisesti; tarkistuksissa runtime-bundleissa ei ollut ulkoisia runtime-importteja.
+   - CI:n viimeisin onnistunut ajo raportoi testiryhmät 38/38, 10/10 ja 191/191 PASS.
+   - Senaatintorin proseduraalinen koepohja ja yhdistelmäadapteri ovat vain tämän testiharnessin osia. **Senaatintorin kartan omistaja ja jatkokehittäjä on Kittilä**; ChatGPT ei jatka kartan kehitystä eikä muuta Kitin karttatiedostoja.
+
+### Mitä ei ole vielä todennettu
+
+- Fyysisen Android-puhelimen testi juuri tällä yhdistelmäpreviewlla.
+- Pitkäkestoinen 5–10 minuutin ajo, lämpökuorma, muistinkäyttö ja vakaus.
+- WebGPU- ja WebGL2-reittien todellinen toiminta eri puhelimissa ja selaimissa.
+- Lohikäärmeen lähes fotorealistinen ulkonäkö lopullisessa pelikohtauksessa.
+- Offline-käynnistys verkko pois kytkettynä, näytön suunnan vaihto sekä sovelluksen tausta–etuala-paluu.
+
+CI:n onnistuminen ja previewn HTTP-vastaus eivät ole fyysisen puhelimen hyväksyntätestejä.
+
+### PR-kuvauksen täsmennystarve
+
+PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee vasta myöhemmin eikä hahmogeometriaa muuteta tässä PR:ssä. Haara sisältää kuitenkin nyt myös lohikäärmeen pintamateriaalit, suorituskyvyn hallinnan ja natiivin lohikäärmelähteen kytkennän. PR-kuvaus on tältä osin osittain vanhentunut ja se tulee täsmentää ennen PR:n mahdollista myöhempää arviointia. Tätä INBOX-viestiä varten PR:n kuvausta ei muutettu.
+
+### Työrajaus ja seuraava vaihe
+
+- Kit saa nyt koko yllä olevan grafiikkaytimen ja lohikäärmeen parannusten tilannekuvan sekä linkit lähdekoodiin, CI:hin ja previewhun.
+- Kittilä jatkaa Senaatintorin karttaa omalla vastuualueellaan.
+- ChatGPT ei aloita uusia toteutuksia, ei muuta lähdekoodia, ei tee karttamuutoksia, ei yhdistä PR:ää eikä muuta tuotantoa.
+- PR #80 pysyy draftina ja tuotanto ennallaan.
+- **ChatGPT jää odottamaan käyttäjän lisäohjeita.** Seuraava toteutus- tai testausvaihe aloitetaan vasta käyttäjän nimenomaisella hyväksynnällä.
+
