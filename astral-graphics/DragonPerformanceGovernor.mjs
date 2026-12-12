@@ -46,7 +46,7 @@ export function createDragonPerformanceGovernor({
       elapsed += Math.min(deltaSeconds, 0.1);
       fpsTotal += fps;
       samples += 1;
-      if (elapsed < sampleWindowSeconds) return false;
+      if (elapsed + 1e-9 < sampleWindowSeconds) return false;
       const average = samples ? fpsTotal / samples : 0;
       elapsed = 0; fpsTotal = 0; samples = 0;
 
