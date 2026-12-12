@@ -1403,3 +1403,27 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Yhä puuttuu:** BAR-kyltin geometria (vain tekstuurimääritys), Sederholmin mansardikatto + siniharmaa julkisivu (vaatisi uuden primitiivin), kahvilaterassin kansi (puu vs mukulakivi), räystäslistat, suojatiet, patsaan rengas.
 
 **Seuraava:** kristallien keräyslogiikka lohikäärmeelle (Mikan ohje). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-12 ~16:30 EET — Kit: Senaatintori-kartta täydennetty lopuilla yksityiskohdilla (ASTRAL-WORLD-SENATINTORI01)
+
+**Hyväksyntä:** Mika 2026-12-12 15:58 EET ("Lisää loput yksityiskohdat Senaatintori-karttaan").
+
+**Branch/head:** kirjasto feature/astral-maastokirjasto-senatintori01, head 02d07a55 (MCP-push; paikallinen commit 83ec45eb, sama sisältö — fetch + tyhjä diff varmennettu), draft PR #88. Lähdepreset Chase-branchilla feature/seikka-senatintori-chase01, head a2e08e54 (MCP-push; paikallinen commit 83fd2d06, sama sisältö), draft PR #83. Molempien PR:ien kuvaukset päivitetty. Ei mergeä, ei tuotantojulkaisua.
+
+**Täydennykset (6 kohtaa, kaikki Space-mallista v6 / kenttätiedoista tarkistettu):**
+1. BAR-kyltti geometriana: A-kyltti (2 tasoa 0,95×1,3 m, Astral (2,5, 0,62, −30,5), rotY +0,5, kallistukset ±0,32) + "BAR"-teksti viivakirjaimina Astralin palkkiprimitiivillä (B 6, A 3, R 5 vetoa, 0,26 m korkeat) + kehys. Pienet rivit "HOT COCKTAIL" / "· glögi ·" (30/28 px, n. 3 cm) jäävät tekstuurimääritykseksi — Astralissa ei ole tekstiprimitiiviä.
+2. Sederholmin talo: uusi mansardikatto-primitiivi (jyrkkä alalape 1,9 m / 1,2 m + loiva ylälappe 1,1 m / 2,6 m + tasainen laki 15,1×6,1 m; kokonaiskorkeus 14,45 m) + 6 kattolyhtyä (3+3) + siniharmaa julkisivu #8fa3b0 (valittu sävy; todellinen talo 1757, 2 kerrosta, 478 m², varmistettu netistä). Katon mittasuhteet ja lyhtyjen määrä ovat likiarvoja — todellisesta katosta ei ole mittoja lähteissä.
+3. Kahvilaterassin kansi puuna Mikan päätöksellä: 12 lankkua kannen päällä (2 sävyä, yläpinta 0,84); Space-mallin mukulakivi ei ole käytössä (kuvio poistui textures():sta, nyt 13 kuviota).
+4. Räystäslistat 14 päärakennukseen + 2 porttirakennukseen (Space: runkoa 0,7 m isompi lista, y h+0,2); täytekortteleilla ne olivat jo ennestään.
+5. Suojatiet: tasanteen ylitys (7 raitaa 0,65×5,2) + 6 zebra-ylitystä Space-mallin zebraEW-kutsuista (Unioninkatu/länsikatu/Mariankatu/Snellmaninkatu × Aleksanterinkatu, Unioninkatu/länsikatu × Pohjoisesplanadi; 8/8/7/7/8/8 raitaa).
+6. Patsaan medaljonki (kiekko r 6,25, #7d6252) + rengas (r 5,9–6,25, #b3a28c, y 0,085–0,095).
+
+**Korjaus ohessa:** generaattorin collidable-lippu oli väärin — datassa KAIKKI osat olivat collidable: true, koska generaattori luki preset-osan olematonta kenttää; nyt lippu tulee preset colliders-listasta (631 totta / 1 151 epätotta). obstacles() oli jo oikein (käyttää colliders-listaa); korjaus koskee vain faces()/objects()-metadataa.
+
+**Määrät:** osat 1 727 → 1 782 (+55), kolmiot 73 124 → 75 112, uniikit geometriat 507 → 535, colliders 629 → 631, kristallit 3, lohkot 6 + always.
+
+**Testit (paikallisesti ajettu):** kirjasto 24/24 PASS, Chase-preset + chunks + adapter + scene + ground 44/44 PASS (node --test + --check).
+
+**Yhä puuttuu:** BAR-kyltin pienet rivit (vain tekstuurimääritys), Sederholmin katon mittasuhteet / lyhtyjen määrä (likiarvoja), kahvilaterassin sisäänkäyntikohta (puuttuu lähteestäkin), katukylttien ja pysäkin tekstit (vain määritys).
+
+**Seuraava:** kristallien keräyslogiikka lohikäärmeelle (Mikan ohje). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
