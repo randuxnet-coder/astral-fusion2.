@@ -76,7 +76,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   canvas.addEventListener("contextmenu",onContextMenu);
 
   const resetCamera=()=>{
-    camera.position.copyFrom(initialPosition);
+    camera.position.copyFrom(new Babylon.Vector3(initialPosition.x,initialPosition.y,initialPosition.z));
     camera.setTarget(target);
     camera.rotation.z=0;
   };
