@@ -90,6 +90,14 @@ test("updates a whole model by stable sourceId and disposes all owned parts", ()
   const second = { ...part, sourceId: "dragon-123-head" };
   const model = createBabylonAstralParts({ Babylon: api, scene: {}, parts: [part, second] });
   assert.equal(model.size, 2);
+  assert.deepEqual(model.diagnostics(), {
+    partCount: 2,
+    solidMeshCount: 2,
+    lineMeshCount: 0,
+    vertexCount: 6,
+    triangleCount: 2,
+    edgeCount: 6,
+  });
   const shifted = [part, second].map(p => ({
     ...p, points: p.points.map(([x, y, z]) => [x, y, z + 1]),
   }));
