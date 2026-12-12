@@ -44,7 +44,7 @@ Tässä haarassa on nyt:
 - `astral-graphics/ChaseGraphicsScene.mjs`: valaistu mesh, paikallisesti generoitu tekstuuri, ympäristö- ja suuntavalo sekä kameran testikohtaus.
 - `astral-graphics/main-chase-demo.mjs`: moottorin alustus, backend-diagnostiikka, FPS ja näkyvyystilan renderöintielinkaari.
 - `astral-graphics/build-chase-demo.mjs`: selaimelle bundlattu paikallinen demo; build epäonnistuu, jos bundleen jää ulkoisia runtime-importteja.
-- `experiments/astral-graphics-chase01/index.html`: erillinen Chase-koesivu, ei vielä linkitetty tuotantoon tai pelinäkymään.
+- `experiments/astral-graphics-chase01/index.html`: erillinen Chase-koesivu, ei vielä linkitetty tuotantoon tai pelinäkymään. WebGL2-varareitin voi pakottaa testiin queryllä `?backend=webgl2`.
 - `.github/workflows/astral-ci.yml`: PR-CI:hin lisätty grafiikan syntaksi-, yksikkötesti-, bundle- ja SHA-256-vaiheet.
 
 Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena ensin WebGL2:ta, mutta voi pudota WebGL1:een; siksi Astralin adapteri tarkistaa toteutuneen `webGLVersion`-arvon eikä raportoi WebGL1:tä virheellisesti WebGL2:na. Babylonin dokumentaatio vahvistaa tämän moottorin käyttäytymisen.
@@ -56,8 +56,8 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 - Lähdehaaran ja Chase-prototyypin tiedostojen lukeminen: tehty.
 - Alkuperäinen G0-haara ja jatkohaara ajantasaisesta mainista: tehty.
 - Historiallinen G1a-tarkistus (Babylon 9.38.1): EngineFactoryn 6 testiä PASS, CI run `48952192900`; Babylon-importit ja paketin asennus PASS, CI run `48952341840`. Nämä ajot koskevat alkuperäistä G1a-haaraa, eivät nykyistä 9.39.0-jatkohaaraa.
-- Nykyisen jatkohaaran PR #80 CI run `48953003698` (#499): grafiikkakoodin syntaksi, EngineFactory-testit ja offline-bundle-vaihe PASS; koko Astral-build oli tarkistuksen hetkellä kesken.
-- Uusi PR CI run `48953055156` (#500): grafiikkavaihe PASS; alkuperäinen Astral build oli käynnissä.
+- Nykyisen jatkohaaran PR #80 CI run `48953003698` (#499) ja `48953055156` (#500): grafiikan syntaksi-, EngineFactory-yksikkötesti- ja offline-bundle-vaihe PASS; koko Astral-build oli tarkistuksen hetkellä käynnissä.
+- EngineFactory-testipakettiin lisättiin erillinen WebGL2-only-diagnostiikkatesti; demo tukee nyt `?backend=webgl2`-parametria. Tämä viimeisin muutos odottaa omaa CI-ajoaan.
 - Nykyisen jatkohaaran lopullinen Astral-build-tulos ja SHA-256 odottavat CI-ajon valmistumista.
 - Babylonin todellinen WebGPU-käynnistys selaimessa: ei vielä testattu.
 - Babylonin todellinen WebGL2-varareitti selaimessa: ei vielä testattu.
