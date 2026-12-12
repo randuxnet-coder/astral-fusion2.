@@ -140,6 +140,7 @@ function computePlanarFaceGeometry(points, triangles, sourceNormals) {
   const span = maximum.map((value, axis) => Math.max(value - minimum[axis], EPSILON));
   const verticalSpan = Math.max(maximum[1] - minimum[1], EPSILON);
   const positions = [], normals = [], uvs = [], indices = [];
+  const horizontalProjectionRanges = new Map();
   for (const triangle of triangles) {
     const a = points[triangle[0]], b = points[triangle[1]], c = points[triangle[2]];
     const ab = b.map((value, axis) => value - a[axis]);
@@ -159,11 +160,26 @@ function computePlanarFaceGeometry(points, triangles, sourceNormals) {
     // consistently readable around the whole building.
     const vertical = Math.abs(unit[1]) < 0.25;
     const right = vertical ? [unit[2], 0, -unit[0]] : null;
-    const projected = vertical
-      ? points.map(point => point[0] * right[0] + point[2] * right[2])
-      : null;
-    const uMin = vertical ? Math.min(...projected) : minimum[dominant === 0 ? 2 : dominant === 1 ? 0 : 0];
-    const uMax = vertical ? Math.max(...projected) : maximum[dominant === 0 ? 2 : dominant === 1 ? 0 : 0];
+    let uMin, uMax;
+    if (vertical) {
+      const orientationKey = right.map(value => Math.round(value * 1e4)).join(",");
+      let range = horizontalProjectionRanges.get(orientationKey);
+      if (!range) {
+        let low = Infinity, high = -Infinity;
+        for (const point of points) {
+          const value = point[0] * right[0] + point[2] * right[2];
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+        }
+        range = [low, high];
+        horizontalProjectionRanges.set(orientationKey, range);
+      }
+      [uMin, uMax] = range;
+    } else {
+      const uAxis = dominant === 0 ? 2 : 0;
+      uMin = minimum[uAxis];
+      uMax = maximum[uAxis];
+    }
     const uSpan = Math.max(uMax - uMin, EPSILON);
     const axes = dominant === 0 ? [2, 1] : dominant === 1 ? [0, 2] : [0, 1];
     for (const sourceIndex of triangle) {
