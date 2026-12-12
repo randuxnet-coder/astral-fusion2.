@@ -342,3 +342,13 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - Tämä vahvistaa dokumenttipäivityksen jälkeisen PR-haaran CI-ajon. Se ei korvaa erillistä selaimen WebGPU/WebGL2-, shader/WASM-offline- eikä fyysisen Android-laitteen testausta.
 - Offline-HTML:n 2 000 000 tavun tavoite on edelleen avoin; aiempi mitattu koko 6 003 128 tavua ylittää tavoitteen. Tätä ei merkitä hyväksytyksi.
 - PR #80 pysyy avoimena draftina. Ei mergeä, preview-julkaisua, tuotantoreittiä eikä tuotantoaliasmuutosta.
+
+
+## 20. Chase-koesivun julkaisuputki korjattu ja esikatselu READY 12.12.2026
+
+- Kartoituksessa havaittiin, että aiempi `vercel-build` paketoi grafiikkademon CI:n erillisessä vaiheessa mutta ei kopioinut Chase-koesivua eikä bundlea Vercelin lopulliseen `dist`-julkaisuun.
+- Korjaus tehtiin vain PR #80:n kehityshaaraan: lisättiin `astral-graphics/publish-chase-demo.mjs`, joka rakentaa paikallisen esbuild-bundlen ja kopioi HTML-sivun sekä bundle-tiedoston polkuun `dist/astral-graphics-chase01/`. `package.json` ajaa julkaisuvaiheen `qa02-seikka-preview.mjs`-vaiheen jälkeen. CI tarkistaa sekä HTML-sivun että bundle-tiedoston olemassaolon lopullisessa distissä.
+- PR #80 head: `731050da3be572a8b3beeb0f56197aaf42bcb15e`. GitHub Actions run #515 (`48957846581`): **SUCCESS**; grafiikan syntaksi/yksikkötestit/offline-bundle sekä alkuperäinen build ilman verkkoa ja julkaisun kohdetiedostojen tarkistus läpäisivät.
+- Vercel preview deployment: `dpl_Eh7Xfn9NrqqemdpdTUCeCLkHo7NC`, **READY**, URL: https://astral-fusion2-alfa-aoxmzqveo-randuxnet-4977.vercel.app . Vercelin build-logissa vahvistui `ASTRAL-CHASE-PREVIEW-PUBLISH PASS /astral-graphics-chase01/ (HTML + paikallinen bundle)` ja `external runtime imports: 0`.
+- Verkkonäkymän automaattinen avaustyökalu ei saanut esikatselun URL:ää luettua. Siksi HTTP-sisällön, WebGPU/WebGL2-renderöinnin tai oikean selaimen toimintaa ei merkitä todennetuksi. Fyysistä Android-testiä ei ole tehty.
+- G1:n selaintestit, shader/WASM-offline-ajo, resize/taustalta paluu, pitkäkestoinen vakaus, FPS/muisti ja Android-testi ovat edelleen avoinna. PR #80 pysyy draftina; ei mergeä eikä tuotantomuutoksia. Lohikäärmeen grafiikkapäivitys odottaa G1-hyväksyntää.
