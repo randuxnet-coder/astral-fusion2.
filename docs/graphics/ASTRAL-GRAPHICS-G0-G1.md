@@ -56,9 +56,11 @@ Babylonin WebGPU-alustus on asynkroninen. WebGL-moottori yrittää oletuksena en
 - Lähdehaaran ja Chase-prototyypin tiedostojen lukeminen: tehty.
 - Alkuperäinen G0-haara ja jatkohaara ajantasaisesta mainista: tehty.
 - Historiallinen G1a-tarkistus (Babylon 9.38.1): EngineFactoryn 6 testiä PASS, CI run `48952192900`; Babylon-importit ja paketin asennus PASS, CI run `48952341840`. Nämä ajot koskevat alkuperäistä G1a-haaraa, eivät nykyistä 9.39.0-jatkohaaraa.
-- Nykyisen jatkohaaran PR #80 CI run `48953003698` (#499) ja `48953055156` (#500): grafiikan syntaksi-, EngineFactory-yksikkötesti- ja offline-bundle-vaihe PASS; koko Astral-build oli tarkistuksen hetkellä käynnissä.
-- EngineFactory-testipakettiin lisättiin erillinen WebGL2-only-diagnostiikkatesti; demo tukee nyt `?backend=webgl2`-parametria. Tämä viimeisin muutos odottaa omaa CI-ajoaan.
-- Nykyisen jatkohaaran lopullinen Astral-build-tulos ja SHA-256 odottavat CI-ajon valmistumista.
+- Nykyisen jatkohaaran PR #80 CI run `48953253216` (#505): **SUCCESS**, kaikki jobin vaiheet valmiit.
+- EngineFactory: **7/7 PASS**, mukaan lukien pakotettu WebGL2-diagnostiikkapolku (`?backend=webgl2`) ja WebGPU-alustusvirheen fallback.
+- Chase-demo bundlattiin paikallisesti; ulkoisia runtime-importteja **0**.
+- Astralin alkuperäinen verkkoyhteydetön build: **BUILD01 PASS 53/53 stages**; Seikan testit **186/186 PASS**.
+- SHA-256-vaihe valmistui; tämän ajon tarkistussummat on kirjattu tiekartan §15:een. Ne koskevat täsmälleen headia `7d2d36a59ba48ad6178a625e5e7741d972413c96`.
 - Babylonin todellinen WebGPU-käynnistys selaimessa: ei vielä testattu.
 - Babylonin todellinen WebGL2-varareitti selaimessa: ei vielä testattu.
 - Puhelintesti: ei tehty.
@@ -80,4 +82,15 @@ Tämä haara ei muuta `main`-haaraa. Ei PR-mergeä, Vercel-julkaisua, tuotantoal
 
 ## Nykyisen jatkohaaran SHA-256
 
-Lasketaan uudelleen CI:ssä PR #80:n lopullisesta commitista. Alkuperäisen G1a-haaran SHA-256-arvot on säilytetty alkuperäisen haaran commitissa `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`; ne eivät ole nykyisen jatkohaaran tiedostojen tarkistussummia.
+PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on laskettu CI-ajossa #505 (`48953253216`) ja kirjattu `docs/ROADMAP.md`-tiedoston §15:een. Alkuperäisen G1a-haaran SHA-256-arvot on säilytetty alkuperäisen haaran commitissa `d4a7beba1a986ee56fff7df5a74384d6e2868bf0`; ne eivät ole nykyisen jatkohaaran tiedostojen tarkistussummia.
+
+## 12.12.2026 — CI #505 valmistui
+
+- PR #80 head `7d2d36a59ba48ad6178a625e5e7741d972413c96`, workflow run `48953253216`, job `150565207036`: **SUCCESS**.
+- Kaikki vaiheet valmistuivat: riippuvuuksien asennus, grafiikan syntaksi/yksikkötestit/offline-bundle, alkuperäinen build ilman verkkoyhteyttä, kohdepolkujen tarkistus ja SHA-256.
+- EngineFactory **7/7 PASS**; Chase-demo bundle rakennettu; ulkoisia runtime-importteja **0**.
+- Astralin build: **BUILD01 PASS 53/53 stages**. Seikan testit: **186/186 PASS**.
+- Offline-HTML: **6 003 128 tavua**; 2 Mt:n tavoite ylittyy edelleen ja CI ilmoitti siitä varoituksen.
+- SHA-256-arvot kirjattu `docs/ROADMAP.md` §15:een.
+- Tämä ei todista selaimen WebGPU-/WebGL2-toimintaa eikä shader-/WASM-resurssien offline-käyttöä. Fyysistä puhelintestiä ei ole tehty.
+- PR #80 pysyy draftina; ei mergeä, preview-julkaisua, tuotantoreittiä tai tuotantoaliaksen muutosta.
