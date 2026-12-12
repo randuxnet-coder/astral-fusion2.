@@ -369,3 +369,13 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - CI #519 (`48959335397`): **SUCCESS**.
 - Preview deployment `dpl_9ei35NJR1rdkzS5WcqPpaftzr97B`: **READY**. Chase-sivu ja paikallinen bundle HTTP 200, ulkoisia runtime-importteja 0.
 - Todellinen BFCache-selaintesti, offline-kylmäkäynnistys, resize, taustalta paluu, pitkä vakaus, FPS/muisti ja yksilöity Android-laite-QA ovat avoimia. Tuotantoa ei muutettu.
+
+
+## 23. G1 — käyttäjän selaimen paluu-/BFCache-testi hyväksytty 12.12.2026
+
+- Käyttäjä testasi uuden previewn (`4213fa7698527fcdd97b5c4963ac7334af57bea1`) selaimessa: avasi Chase-demon, siirtyi toiselle sivulle ja palasi takaisin. Käyttäjän ilmoituksen mukaan näkymä toimii edelleen.
+- BFCache-palautumisen käytännön selaintesti: **USER-REPORTED PASS**. Laitteen ja selaimen tarkat versiot eivät ole tiedossa.
+- Arkkitehtuurilinja vahvistettu: Astral Graphics Engine suunnitellaan Astralin yhteiseksi grafiikkaytimeksi. Chase on moottorin eristetty koestusympäristö, ei erillinen lopputuote eikä uusi Astral-projekti.
+- Seuraava vaihe ei ole vanhojen renderöijien laaja kertakorvaus. Ensin määritellään yhteisen ytimen sopimus: engine/backend-elinkaari, scene- ja resurssienhallinta, kamera/input, materiaalit/valaistus, resize/lifecycle, virheraportointi sekä moduulien adapteriraja. Sen jälkeen valitaan yksi rajattu integraatiopilotti ja todistetaan vanhan moduulin palautettavuus.
+- Avoinna: offline-kylmäkäynnistys ja shader/WASM-resurssien offline-lataus, resize/kierto, pitkäkestoinen vakaus, FPS/muistiseuranta sekä yksilöity fyysinen Android-laite-QA. G1:tä ei vielä merkitä kokonaan hyväksytyksi.
+- PR #80 pysyy luonnoksena; tuotantoa, vanhoja renderöijiä, Seikkaa tai Kitin aktiivisia tiedostoja ei muutettu tässä vaiheessa.
