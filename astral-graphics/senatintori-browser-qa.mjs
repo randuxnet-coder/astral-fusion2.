@@ -73,6 +73,7 @@ async function verifyWorld({ backend, screenshot }) {
     catch (error) { return { diagnosticsError: error.message }; }
   });
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics?.camera?.checkCollisions, false, "The free inspection camera must never collide with map geometry.");
   assert.ok(diagnostics?.world?.batchCount > 0, `No render batches: ${JSON.stringify(diagnostics)}`);
   assert.ok(["webgpu", "webgl2"].includes(String(diagnostics.backend).toLowerCase()), `Unexpected backend: ${diagnostics.backend}`);
   if (backend === "webgl2" || !backend) assert.equal(String(diagnostics.backend).toLowerCase(), "webgl2", "Mobile should use the validated WebGL2 route by default.");
@@ -123,6 +124,24 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(image.size > 12000, `Screenshot appears blank or too small: ${image.size} bytes`);
 
   const initialRadius = diagnostics.camera.radius;
+  const initialAlpha = diagnostics.camera.alpha;
+  const initialBeta = diagnostics.camera.beta;
+  const dragStart = await page.locator("#renderCanvas").boundingBox();
+  assert.ok(dragStart, "Canvas must be available for camera movement.");
+  await page.mouse.move(dragStart.x + dragStart.width * 0.45, dragStart.y + dragStart.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(dragStart.x + dragStart.width * 0.65, dragStart.y + dragStart.height * 0.55, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    ({ alpha, beta }) => {
+      const camera = window.AstralSenaatintoriWorldDiag()?.camera;
+      return camera && (Math.abs(camera.alpha - alpha) > 0.01 || Math.abs(camera.beta - beta) > 0.01);
+    },
+    { alpha: initialAlpha, beta: initialBeta },
+    { timeout: 10000 },
+  );
+  const afterDrag = await page.evaluate(() => window.AstralSenaatintoriWorldDiag()?.camera);
+  assert.equal(afterDrag.checkCollisions, false, "Camera controls must remain collision-free after pointer movement.");
   const canvasBox = await page.locator("#renderCanvas").boundingBox();
   assert.ok(canvasBox && canvasBox.width > 0 && canvasBox.height > 0, "Canvas has no interactive area.");
   await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
