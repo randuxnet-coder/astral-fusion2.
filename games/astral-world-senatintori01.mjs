@@ -234,21 +234,32 @@ export function createSenatintori(options) {
 
   // --- kolmiot (peruskoordinaatit; skaalaus tehdään palautuksessa) ---------
   // Fan-triangulointi: n-kulmio -> n-2 kolmiota.
-  const baseTriangles = [];
-  for (const part of parts) {
-    for (const face of part.faces) {
-      for (let k = 1; k < face.length - 1; k++) {
-        baseTriangles.push({
-          v: [part.points[face[0]], part.points[face[k]], part.points[face[k + 1]]],
-          c: part.rgb,
-          kind: part.kind,
-          sourceId: part.sourceId,
-          chunk: part.chunk,
-          collidable: part.collidable,
-          material: part.kind,
-        });
+  // Kolmiot muodostetaan vasta polygons()/faces()-kutsussa. Pelkkä 3D-renderöinti
+  // tarvitsee osien deduplikoidun geometrian; 75 112 erillisen kolmio-olion
+  // ennakkoluonti kasvattaisi turhaan puhelimen käynnistysmuistia.
+  let baseTriangles = null;
+  const triangleCount = parts.reduce((sum, part) =>
+    sum + part.faces.reduce((n, face) => n + Math.max(0, face.length - 2), 0), 0);
+  function getBaseTriangles() {
+    if (baseTriangles) return baseTriangles;
+    const triangles = [];
+    for (const part of parts) {
+      for (const face of part.faces) {
+        for (let k = 1; k < face.length - 1; k++) {
+          triangles.push({
+            v: [part.points[face[0]], part.points[face[k]], part.points[face[k + 1]]],
+            c: part.rgb,
+            kind: part.kind,
+            sourceId: part.sourceId,
+            chunk: part.chunk,
+            collidable: part.collidable,
+            material: part.kind,
+          });
+        }
       }
     }
+    baseTriangles = triangles;
+    return baseTriangles;
   }
   const scalePoint = ([x, y, z]) => [x * s, y * s, z * s];
 
@@ -441,7 +452,7 @@ export function createSenatintori(options) {
   }
 
   function polygons() {
-    return baseTriangles.map((t) => ({
+    return getBaseTriangles().map((t) => ({
       v: t.v.map(scalePoint),
       c: t.c.slice(),
     }));
@@ -456,6 +467,31 @@ export function createSenatintori(options) {
       chunk: t.chunk,
       collidable: t.collidable,
       material: t.material,
+    }));
+  }
+
+  // Renderöijälle tarkoitettu natiivi XYZ-osamuoto. Geometria pysyy
+  // lähdekirjastossa deduplikoituna; osat annetaan adapterille vasta
+  // katseluversiossa. Pisteet skaalataan ja lähde-ID:t säilyvät.
+  function geometryParts() {
+    return parts.map((p) => ({
+      sourceId: p.sourceId,
+      libraryModel: SCHEMA,
+      name: p.id,
+      shape: 'mesh',
+      kind: p.kind,
+      chunk: p.chunk,
+      color: p.color,
+      emissive: ['window', 'light-sphere', 'tree-glow', 'crystal'].includes(p.kind),
+      collidable: p.collidable,
+      uvMode: 'planar',
+      points: p.points.map(scalePoint),
+      edges: [],
+      skin: { kind: 'solid', layout: 'faces', faces: p.faces },
+      bounds: {
+        min: p.bounds.min.map((v) => v * s),
+        max: p.bounds.max.map((v) => v * s),
+      },
     }));
   }
 
@@ -615,8 +651,8 @@ export function createSenatintori(options) {
       scale: o.scale,
       counts: {
         parts: parts.length,
-        triangles: baseTriangles.length,
-        faces: baseTriangles.length,
+        triangles: triangleCount,
+        faces: triangleCount,
         colliders: data.colliders.length,
         crystals: data.crystals.length,
         chunks: data.chunks.length + 1,
@@ -646,6 +682,7 @@ export function createSenatintori(options) {
     obstacleAt,
     stepBlocked,
     objects,
+    geometryParts,
     walkableAreas,
     obstacles,
     crystals,
