@@ -24,7 +24,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   camera.speed=5;
   camera.inertia=0.72;
   camera.minZ=0.001;
-  camera.maxZ=1000000;
+  camera.maxZ=0; // Babylonin ääretön far plane: ei keinotekoista näkyvyys-/etäisyysrajaa.
   camera.wheelPrecision=1;
   camera.inputs?.removeByType?.("FreeCameraMouseInput");
   camera.inputs?.removeByType?.("FreeCameraTouchInput");
