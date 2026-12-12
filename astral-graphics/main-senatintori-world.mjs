@@ -30,7 +30,7 @@ function deviceQuality() {
 function resetCamera() {
   if (!runtime?.camera) return;
   runtime.camera.alpha = -Math.PI / 2.8;
-  runtime.camera.beta = Math.PI / 3.15;
+  runtime.camera.beta = 0.72;
   runtime.camera.radius = 430;
   runtime.camera.setTarget(new Babylon.Vector3(0, 5, 0));
 }
@@ -64,7 +64,7 @@ try {
 
   const scene = core.createScene({
     id: "seikka-senatintori-world",
-    clearColor: new Babylon.Color4(0.706, 0.737, 0.765, 1),
+    clearColor: new Babylon.Color4(0.55, 0.65, 0.73, 1),
   });
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
 
@@ -77,8 +77,9 @@ try {
   runtime.camera.wheelDeltaPercentage = 0.007;
   runtime.camera.panningSensibility = 42;
   runtime.camera.setTarget(new Babylon.Vector3(0, 5, 0));
-  scene.fogStart = 480;
-  scene.fogEnd = 1000;
+  scene.fogColor = new Babylon.Color3(0.65, 0.73, 0.78);
+  scene.fogStart = 520;
+  scene.fogEnd = 1100;
 
   if (quality !== "low" && Babylon.ShadowGenerator) {
     shadowGenerator = new Babylon.ShadowGenerator(quality === "high" ? 1024 : 512, runtime.key);
