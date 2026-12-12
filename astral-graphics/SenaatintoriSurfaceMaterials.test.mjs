@@ -108,6 +108,7 @@ test("renderer adds asphalt, grass and tram-bed surfaces without changing map me
   assert.equal(SENATINTORI_EXTRA_SURFACES["mansard-roof"].pattern, "slate");
   assert.equal(SENATINTORI_EXTRA_SURFACES.dome.pattern, "patina");
   assert.equal(SENATINTORI_EXTRA_SURFACES["deck-plank"].pattern, "wood");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.crosswalk.pattern, "crosswalk");
 });
 
 
