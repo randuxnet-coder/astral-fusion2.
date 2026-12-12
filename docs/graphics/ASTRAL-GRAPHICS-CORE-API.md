@@ -44,16 +44,18 @@ The names below are the intended stable boundary; implementation may refine inte
 const core = await createAstralGraphicsCore({
   canvas,
   babylon: Babylon,
-  backend: "auto", // "auto" | "webgpu" | "webgl2"
-  quality: "mobile"
+  preferWebGPU: true
 });
 
-const world = core.createWorld({ id: "senatintori-first-test" });
-const sceneHandle = await world.mount(adapter, { signal });
+const scene = core.createScene({ id: "senatintori-first-test" });
+const moduleHandle = await core.mount(adapter);
 
+const detachLifecycle = attachAstralBrowserLifecycle(core);
 core.start();
 core.stop();
 core.resize();
+moduleHandle.unmount();
+detachLifecycle();
 core.dispose();
 ```
 
@@ -62,10 +64,9 @@ A module adapter follows this boundary:
 ```js
 const adapter = {
   id: "senatintori-dragon",
-  mount({ scene, babylon, materials, camera, signal }) {},
-  update({ deltaSeconds, elapsedSeconds }) {},
-  diagnostics() {},
-  unmount() {}
+  mount({ scene, babylon, engine, core }) {},
+  update({ deltaSeconds, elapsedSeconds, scene, babylon, engine, core }) {},
+  unmount({ scene, babylon, engine, core }) {}
 };
 ```
 
