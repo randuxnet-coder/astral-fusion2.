@@ -11,13 +11,13 @@ Tiedostot:
 | `astral-world-senatintori01.mjs` | Moduuli `createSenatintori(options?)` |
 | `astral-world-senatintori01.details.mjs` | Käsin kirjoitettu metatieto: tekstuuriluettelo, valomääritys, Sederholm-ryhmä, LOD-ohje |
 | `astral-world-senatintori01.textures.md` | Canvas-tekstuurit geometrisena kuvauksena (ei formaattia) |
-| `astral-world-senatintori01.test.mjs` | Testit, 22/22 PASS (`node --test`) |
+| `astral-world-senatintori01.test.mjs` | Testit, 25/25 PASS (`node --test`) |
 | `astral-world-senatintori01.md` | Tämä dokumentti |
 
 ## Lähde ja provenienssi
 
 - **Lähdepreset:** `astral-graphics/SenaatintoriPreset.mjs`,
-  commit `8f196f0f37e9a6825db50f151903dddea492c310`
+  commit `83fd2d06de6bafaf41bdc216df55e50eef3d08ce` (sama preset-blob kuin PR #83:n HEADissä)
   (blob SHA1 `615df0fea29508c6fff08bdae2c5aefcfe5476cc`),
   haara `feature/seikka-senatintori-chase01` (PR #83).
   Korjaus v5 (2026-12-12, kirjasto-täydennys): 14 päärakennuksen
@@ -128,8 +128,8 @@ import { createSenatintori } from './astral-world-senatintori01.mjs';
 const w = createSenatintori(); // { variant: 'day', scale: 1 }
 const w2 = createSenatintori({ scale: 0.5 }); // kaikki skaalautuu
 
-w.polygons();      // D14B-sopimus { v: [[x,y,z] x3], c: [r,g,b] }, 72 932 kpl
-w.faces();         // sama + kind, sourceId, chunk, collidable, material
+w.polygons();      // D14B-sopimus { v: [[x,y,z] x3], c: [r,g,b] }, 75 112 kpl
+w.faces();         // sama + kind, sourceId, chunk, collidable, material (75 112 kpl)
 w.describe();      // { schema, source, variant, scale, counts, bounds, crystals }
 w.heightAt(x, z);  // korkein maapinta, tai null
 w.normalAt(x, z);  // [0,1,0] maan päällä, null muualla
@@ -143,10 +143,10 @@ w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
 w.obstacles();     // colliders-aineisto, 631 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
 w.chunks();        // 6 lohkoa + always
-w.textures();      // 14 tekstuurikuviota (luettelo; kuvaus textures.md:ssä)
+w.textures();      // 13 tekstuurikuviota (luettelo; kuvaus textures.md:ssä)
 w.lights();        // valomääritys renderöijälle (ei geometriaa)
-w.groups();        // nimetyt rakennusryhmät (Sederholmin talo, 4 osaa)
-w.loading();       // LOD-latausohje adapterille (rajat, lajit, lohkot)
+w.groups();        // nimetyt rakennusryhmät (Sederholmin talo, 17 osaa)
+w.loading();       // LOD-latausohje adapterille (rajat, lajit, lohkot)\nw.geometryParts({ chunks: ['always', 'plaza'] }); // renderöijän XYZ-osat valituista lohkoista
 ```
 
 Esimerkkejä:
@@ -330,3 +330,18 @@ suppeampi esiasetus**: yksinkertaistettu malli (12 kojua, kirkko
 ei katuja/raitiotietä/rakennusrivejä. Tämä uusi moduuli on
 **täysi korjattu kartta** Space-mallin v6 mitoilla (39 kojua,
 kirkko 54 m, kaupunki x ±165, z −151…139). Älä sekoita niitä.
+
+
+## Renderöijäliitos — ensimmäinen mobiiliympäristö (12.12.2026)
+
+Maastokirjasto on nyt liitettävissä erilliseen Babylon-renderöijään ilman D14B:n vanhan maastorajapinnan korvaamista.
+
+- `geometryParts({ chunks })` palauttaa renderöijän tarvitsemat XYZ-osat, `skin.faces`-pinnat, `sourceId`-tunnisteet, materiaaliluokat ja lohkotiedon.
+- Kun `scale: 1`, lähteen piste- ja pintataulukot jaetaan lukukäyttöön; niitä ei kopioida tarpeettomasti.
+- `geometryParts({ chunks: ['plaza'] })` palauttaa vain pyydetyn lohkon osat. Näin adapteri voi muodostaa ja vapauttaa lohkojen GPU-geometrian erikseen.
+- Kolmio-oliot muodostetaan laiskasti vasta `polygons()`- tai `faces()`-kyselyssä. Pelkkä 3D-renderöinti ei tarvitse 75 112 erillistä kolmio-oliota.
+- Renderöijä käyttää staattisten osien materiaalikohtaista yhdistämistä ja lohkon latauksen yhteydessä geometrian vapauttamista. Lähdekirjaston `sourceId`-tunnisteet säilyvät renderöintierien metatiedoissa.
+- Tekstuurit piirretään selaimen omilla Canvas/DynamicTexture-tekniikoilla. Julkisivun tekstuuri kohdistetaan torin suuntaan avautuvalle pinnalle; muut seinäpinnat jäävät seinäväriksi. Kiveys, Suomen liput, katukyltit, pysäkkikyltti, BAR-kyltin pienet tekstirivit, karusellin raidat, hehkut ja taivaskupoli on toteutettu renderöijässä.
+- Kolme pistemäistä valoa, päivänvalo ja emissiiviset materiaalit luetaan kirjaston `lights()`-metatiedosta.
+
+Ensimmäinen katseluversio on erillisessä kehityshaarassa `feature/seikka-world-realistic-mobile01`. CI:n automaattiset testit ja bundlet ovat läpäisseet tarkistuksen; selain- ja fyysisen puhelimen visuaalinen hyväksyntä ovat vielä avoinna. Renderöijän yleisnäkymässä käytetään toistaiseksi 260/440 metrin LOD-rajoja; `loading()`-metatiedon 120/220 m rajat säilyvät kirjaston lähtöarvoina ja niitä säädetään mitattujen laitetulosten perusteella.
