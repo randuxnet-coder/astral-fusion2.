@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  SENATINTORI_FACADE_LAYOUTS,
+  SENATINTORI_EXTRA_SURFACES,
+  SENATINTORI_SELECT_TEXTURE,
+  createSenaatintoriSurfaceMaterials,
+  createSenaatintoriSkyDome,
+} from "./SenaatintoriSurfaceMaterials.mjs";
+
+const definitions = [
+  { id: "facade-main", pattern: "facade", targets: { kinds: ["building", "fill-block"] } },
+  { id: "facade-gate", pattern: "facade", targets: { ids: ["city:gate:west:body", "city:gate:east:body"] } },
+  { id: "cobble-ground", pattern: "cobble", targets: { ids: ["ground"] } },
+  { id: "sign-street", pattern: "text-sign", targets: { kinds: ["sign"] } },
+  { id: "sign-bar", pattern: "text-sign", targets: { ids: ["square:bar-sign:0:panel", "square:bar-sign:0:letters"] } },
+  { id: "glow-sprite", pattern: "glow", targets: { kinds: ["light-sphere", "tree-glow"] } },
+];
+
+test("texture selection prefers exact map-part IDs over broad kinds", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:gate:west:body", kind: "building",
+  }, definitions).id, "facade-gate");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:south:west:body", kind: "building",
+  }, definitions).id, "facade-main");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:ground", kind: "ground",
+  }, definitions).id, "cobble-ground");
+});
+
+test("bar lettering geometry stays geometry; only the panel receives the text texture", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:bar-sign:0:panel", kind: "bar-sign",
+  }, definitions).id, "sign-bar");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:bar-sign:0:letters", kind: "bar-sign",
+  }, definitions), null);
+});
+
+test("street and glow textures resolve by geometry kind", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:sign:3:board", kind: "sign",
+  }, definitions).id, "sign-street");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:square:lamp:1:globe", kind: "light-sphere",
+  }, definitions).id, "glow-sprite");
+});
+
+test("known façade layouts preserve source window counts and colours", () => {
+  assert.deepEqual(SENATINTORI_FACADE_LAYOUTS["city:south:west"], {
+    color: "#e3c184", cols: 10, rows: 3, lit: 0.30,
+  });
+  assert.equal(SENATINTORI_FACADE_LAYOUTS["city:far-north:east"].cols, 9);
+  assert.equal(SENATINTORI_FACADE_LAYOUTS["city:east:north"].color, "#8fa3b0");
+});
+
+
+test("sky-dome metadata creates a real dynamic gradient texture", () => {
+  const context = {
+    clearRect() {},
+    fillRect() {},
+    beginPath() {},
+    ellipse() {},
+    fill() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; this.updated = false; this.disposed = false; }
+    getContext() { return context; }
+    update() { this.updated = true; }
+    getSize() { return this.size; }
+    dispose() { this.disposed = true; }
+  }
+  class FakeStandardMaterial {}
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture,
+    StandardMaterial: FakeStandardMaterial,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = {
+    textures: () => [{
+      id: "sky-dome",
+      pattern: "sky-gradient",
+      colors: { gradient: ["#7893a8", "#a9bdca", "#d9dfe1"] },
+    }],
+    lights: () => ({ emissive: [] }),
+  };
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const texture = factory.createSkyTexture();
+  assert.ok(texture instanceof FakeDynamicTexture);
+  assert.equal(texture.updated, true);
+  assert.equal(texture.hasAlpha, false);
+  factory.dispose();
+  assert.equal(texture.disposed, true);
+});
+
+
+test("renderer adds asphalt, grass and tram-bed surfaces without changing map metadata", () => {
+  assert.equal(SENATINTORI_EXTRA_SURFACES.street.pattern, "asphalt");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.park.pattern, "grass");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.terrain.pattern, "grass");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["tram-bed"].pattern, "concrete");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["park-tree"].pattern, "foliage");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["tree-trunk"].pattern, "bark");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.column.pattern, "stone");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["stall-roof"].pattern, "canvas");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["mansard-roof"].pattern, "slate");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.dome.pattern, "patina");
+  assert.equal(SENATINTORI_EXTRA_SURFACES["deck-plank"].pattern, "wood");
+  assert.equal(SENATINTORI_EXTRA_SURFACES.crosswalk.pattern, "crosswalk");
+});
+
+
+test("sky dome surrounds the maximum overview camera orbit", () => {
+  let sphereOptions = null;
+  const mesh = { dispose() { this.disposed = true; } };
+  class FakeStandardMaterial { constructor(name) { this.name = name; } dispose() { this.disposed = true; } }
+  const texture = { name: "sky-gradient" };
+  const Babylon = {
+    MeshBuilder: { CreateSphere(_name, options) { sphereOptions = options; return mesh; } },
+    StandardMaterial: FakeStandardMaterial,
+    Color3: class { constructor(r, g, b) { this.r = r; this.g = g; this.b = b; } },
+  };
+  const dome = createSenaatintoriSkyDome(Babylon, {}, { createSkyTexture: () => texture });
+  assert.equal(sphereOptions.diameter, 3000);
+  assert.equal(mesh.infiniteDistance, true);
+  assert.equal(mesh.isPickable, false);
+  assert.equal(mesh.material.emissiveTexture, texture);
+  dome.dispose();
+  assert.equal(mesh.disposed, true);
+  assert.equal(mesh.material.disposed, true);
+});
