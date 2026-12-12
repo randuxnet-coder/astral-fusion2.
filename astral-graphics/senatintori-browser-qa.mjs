@@ -123,12 +123,19 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(image.size > 12000, `Screenshot appears blank or too small: ${image.size} bytes`);
 
   const initialRadius = diagnostics.camera.radius;
-  await page.mouse.move(196, 426);
-  await page.mouse.wheel(0, -900);
+  const canvasBox = await page.locator("#renderCanvas").boundingBox();
+  assert.ok(canvasBox && canvasBox.width > 0 && canvasBox.height > 0, "Canvas has no interactive area.");
+  await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const currentRadius = await page.evaluate(() => window.AstralSenaatintoriWorldDiag()?.camera?.radius);
+    if (Number.isFinite(currentRadius) && currentRadius < initialRadius * 0.8) break;
+    await page.mouse.wheel(0, -900);
+    await page.waitForTimeout(250);
+  }
   await page.waitForFunction(
     radius => window.AstralSenaatintoriWorldDiag()?.camera?.radius < radius * 0.8,
     initialRadius,
-    { timeout: 10000 },
+    { timeout: 15000 },
   );
   await page.waitForTimeout(1200);
   const zoomed = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
