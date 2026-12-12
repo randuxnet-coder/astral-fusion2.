@@ -336,3 +336,49 @@ Visuaalinen julkisivuhyväksyntä pysyy avoimena, kunnes uusi artefakti on tarka
 - Julkisivutekstuurin välimuisti jakaa tekstuurin osille, joilla on sama asettelu; tämä yksin ei selitä puuttuvia ikkunoita, koska itse tekstuurissa ikkunat piirretään. Sitä ei muuteta ennen kuin renderöintitesti osoittaa tarpeen; turha yksilöinti kasvattaisi tekstuurimuistia.
 - Seuraava korjausaskel: lisää renderöintitasolle suunnattu regressiotesti, joka tarkistaa samasta rakennusrungosta etu-, taka- ja sivujulkisivujen tekstuurin näkyvyyden sekä lopullisen UV-datan. Korjaa vasta testin osoittama kohta ja ota uusi portrait/landscape-esikatselu.
 - Nykytila: lähdegeometria ja kolmioiden normaalit tarkistettu; julkisivun näkyvyys ei ole valmis. Emulaation suorituskyky 15–17 FPS / LOW on erillinen avoin hyväksymisehto. Fyysisen puhelimen pitkäkestoinen pysty- ja vaakasuuntainen testi puuttuu.
+
+
+## 16. Senaatintorin kartta ensin — staattisen ympäristön viimeistely (12.12.2026)
+
+Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kuntoon; vasta sen jälkeen ympäristön elävöittäminen**. Senaatintori on yksi Astral/Seikka-kokonaisuuden karttamoduuli, ei erillinen sovellus eikä uusi rinnakkainen kehityslinja.
+
+### Moduulirajat ja myöhempi tavoite
+
+- **Karttamoduuli tässä vaiheessa:** staattinen ympäristögeometria, rakennukset, julkisivut, seinät, aukot, ovien ja ikkunoiden rakenteet, kadut, toripinnat, maasto, valaistus ja kartan materiaalit.
+- **Erilliset toiminnalliset moduulit myöhemmin:** hahmojen ja liikkuvien esineiden toiminta. Velho ja muut ihmis-/eläinhahmot eivät kuulu karttamoduulin toteutusvastuuseen.
+- Kartasta on myöhemmin tarkoitus tehdä elävä ympäristö: ovet avautuvat, karuselli pyörii, autot liikkuvat, ratikka kulkee ja ihmiset liikkuvat torilla. Nämä ovat myöhempi vaihe, eivät tämän kartan viimeistelyvaiheen tehtäviä.
+- Kartan rakenteet toteutetaan niin, etteivät myöhemmät animaatiot vaadi kartan uudelleenrakentamista. Esimerkiksi oviaukot ja ovilehdet, karusellin rakenneosat sekä liikennealueet pidetään tunnistettavina osina. Niiden animointia tai liikennelogiiikkaa ei vielä toteuteta.
+- Vapaa tarkastelukamera saa kulkea esteiden läpi. Kartan renderöintigeometria ei saa pakottaa kameraa törmäykseen. Hahmojen liikkumisen törmäyssäännöt kuuluvat hahmomoduuliin, eivät kartan renderöintipinnoille.
+
+### Toteutunut eteneminen
+
+- [x] Käyttäjä tarkisti previewn ja vahvisti, että talot näkyvät nyt oikein.
+- [x] Kaikki karttalohkot ja yksityiskohdat pidetään näkyvissä; kameraetäisyyteen perustuva lohkojen piilotus/LOD-suodatus on poistettu aktiivisesta SenaatintoriWorldAdapter-polusta.
+- [x] Commit `5be8787087724b25ae8bb5759ec28d8e635d1196`: kartan kaikki lohkot ja yksityiskohdat pidetään ladattuina ja näkyvissä.
+- [x] Commit `ef76fdf46b580e75c9467281a7c2a1a6123267fe`: staattisten renderöintierien `mesh.checkCollisions` asetetaan arvoon `false`, jotta kartan renderöintipinnat eivät estä vapaata tarkastelukameraa. Mukana regressiotesti julkisivu- ja rakennuserille.
+- [x] GitHub Actions / Senaatintori world validation run [49024497380](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/49024497380) valmistui SUCCESS commitilla `ef76fdf46b580e75c9467281a7c2a1a6123267fe`. Kaikki 14 varsinaista workflow-vaihetta onnistuivat, mukaan lukien grafiikka- ja materiaalitestit, karttakirjastotestit, katseluversiobuild sekä mobiiliemuloidun Chromiumin savukoe.
+- [ ] Vapaa kamera ei ole vielä käyttäjän vahvistama: viimeisimmässä käyttäjän havainnossa kamera törmäsi edelleen esteisiin. `checkCollisions=false`-muutos on toteutettu ja automaattisesti testattu, mutta lopullinen selaimen/previewn toimivuus on tarkistettava.
+- [ ] Preview commitille `ef76fdf46b580e75c9467281a7c2a1a6123267fe` on luotu: deployment `dpl_GQsgD2gipPuL2z6MoQBJunfnnCK6`, URL https://astral-fusion2-alfa-nhgo9o3rg-randuxnet-4977.vercel.app/seikka-senatintori-world/. Viimeisin Vercel-tarkistus näytti tilaksi BUILDING; READY-tilaa tai selaimessa tehtyä kameratestiä ei ole vielä vahvistettu.
+- [ ] Fyysisen Android-laitteen suorituskyky ja käyttäjän visuaalinen hyväksyntä ovat edelleen avoinna. Emuloidun Chromiumin tulosta ei kirjata puhelimen GPU-mittaukseksi.
+
+### Seuraava toteutusjärjestys — kartta ennen elävöittämistä
+
+1. **Vapaa kamera:** varmista previewssa, että kamera kulkee rakennusten, seinien ja muiden karttaesteiden läpi kaikista suunnista. Selvitä mahdolliset muut aktiiviset törmäyslähteet, jos törmäys jatkuu; älä ratkaise sitä piilottamalla geometriaa.
+2. **Täysi kartan näkyvyys:** varmista diagnostiikasta, että kaikki 1 782 karttaosaa ja kaikki 7 lohkoa ovat mukana. Kamera liikkuu ilman osien katoamista, piilotusta tai uudelleenlatauksesta johtuvaa näkyvyysmuutosta.
+3. **Rakennusten geometria:** tarkista kaikki julkisivut, takaseinät, sivuseinät, katot, kulmat, ovet, ikkunat, karmit ja aukot lähikuvissa. Seinät ovat umpinaiset siellä missä pitää; lasin läpinäkyvyys ja karmien materiaalit käsitellään erillisenä materiaalitarkistuksena.
+4. **Kaupunkipinnat ja mittasuhteet:** viimeistele torikiveys, kadut, suojatiet, raitiotien alue, puistot, kasvillisuus, katokset, kyltit, liput ja rakennusten mittakaava.
+5. **Valo ja ympäristön yleisilme:** tarkista päivänvalo, taivas, varjot, emissiiviset pinnat ja materiaalien tekstuurisuunta sekä yleis- että lähikuvissa.
+6. **Suorituskyky ja laite-QA:** mittaa fyysisellä Android-laitteella pysty- ja vaakasuunta, FPS/kehysajat, muistikuorma ja pidempi ajo. Emulaattori- ja puhelintulokset raportoidaan erillään.
+7. **Karttamoduulin hyväksyntä:** tallenna checkpoint ja SHA256, lähde-SHA, CI-tulos, preview-URL sekä käyttäjän hyväksyntä. Vasta tämän jälkeen siirrytään seuraavaan sisältövaiheeseen.
+
+### Ei vielä tässä vaiheessa
+
+- Ei ovien avautumisanimaatioita.
+- Ei karusellin pyöritystä.
+- Ei autojen, ratikan tai muun liikenteen liikeratoja.
+- Ei torilla liikkuvia ihmisiä, velhoa tai muiden hahmojen animaatioita.
+- Ei hahmojen törmäys- tai liikkumislogiikan siirtämistä karttamoduuliin.
+- Ei uusia rinnakkaisia sovelluksia, kehityshaaroja tai kartan vaihtoehtoisia toteutuksia yksittäisten korjausten vuoksi.
+- Ei PR-mergeä, tuotantojulkaisua, tuotantoalias- tai reittimuutoksia ilman käyttäjän erillistä hyväksyntää.
+
+**Hyväksyntäportti:** Senaatintorin karttamoduuli hyväksytään vasta, kun rakennukset ja ympäristö näkyvät oikein, vapaa kamera kulkee esteettä, koko kartta pysyy näkyvissä, materiaalit ja geometria on tarkistettu sekä suorituskyvystä on erillinen laitehavainto. Vasta sen jälkeen aloitetaan kartan elävöittäminen omissa toiminnallisissa moduuleissaan.
