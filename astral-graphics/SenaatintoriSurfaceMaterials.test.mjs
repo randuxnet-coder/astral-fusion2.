@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SENATINTORI_DATA } from "../games/astral-world-senatintori01.data.mjs";
+import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
 import { buildAstralPartGeometry } from "./NativeGeometryAdapter.mjs";
 import {
   SENATINTORI_FACADE_LAYOUTS,
@@ -221,10 +221,9 @@ test("all source-map building and fill-block vertical triangles resolve to facad
     Color3: FakeColor3,
     Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
   };
-  const factory = createSenaatintoriSurfaceMaterials(
-    Babylon, {}, { textures: () => definitions, lights: () => ({ emissive: [] }) }, { quality: "low" },
-  );
-  const parts = SENATINTORI_DATA.parts.filter(part => part.kind === "building" || part.kind === "fill-block");
+  const world = createSenatintori({});
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const parts = world.geometryParts().filter(part => part.kind === "building" || part.kind === "fill-block");
   let verticalFaces = 0;
   let untexturedVerticalFaces = 0;
   for (const part of parts) {
