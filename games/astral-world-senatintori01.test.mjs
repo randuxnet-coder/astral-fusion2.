@@ -201,6 +201,25 @@ test('crystals: 3 oikeissa paikoissa', () => {
   for (const x of c) assert.equal(x.collectRadius, 2.5);
 });
 
+test('doors and windows are explicit cathedral props, not building openings', () => {
+  const objects = createSenatintori().objects();
+  const doors = objects.filter(o => o.kind === 'door');
+  const windows = objects.filter(o => o.kind === 'window');
+  assert.deepEqual(doors.map(o => o.sourceId).sort(), [
+    'senatintori:cathedral:door',
+    'senatintori:cathedral:side-door-east',
+    'senatintori:cathedral:side-door-west',
+  ]);
+  assert.equal(windows.length, 8);
+  assert.ok([...doors, ...windows].every(o => o.sourceId.startsWith('senatintori:cathedral:')));
+  // These are separate surface props in the current source, not cut-outs in
+  // the solid building-body meshes. Keep the distinction explicit until the
+  // static facade geometry is rebuilt from the authoritative preset.
+  const bodyIds = objects.filter(o => o.kind === 'building').map(o => o.sourceId);
+  assert.ok(bodyIds.includes('senatintori:cathedral:body'));
+  assert.ok(bodyIds.includes('senatintori:city:south:west:body'));
+});
+
 test('objects: 1 782, jokaisella sourceId; chunks 6 + always', () => {
   const w = createSenatintori();
   const objs = w.objects();
