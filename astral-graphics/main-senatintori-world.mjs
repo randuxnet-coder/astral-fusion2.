@@ -156,6 +156,7 @@ try {
         radius: runtime.camera.radius,
         alpha: runtime.camera.alpha,
         beta: runtime.camera.beta,
+        checkCollisions: runtime.camera.checkCollisions,
         target: runtime.camera.target ? [runtime.camera.target.x, runtime.camera.target.y, runtime.camera.target.z] : null,
         position: [runtime.camera.position.x, runtime.camera.position.y, runtime.camera.position.z],
       } : null,
