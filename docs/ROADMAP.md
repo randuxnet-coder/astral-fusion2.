@@ -379,3 +379,40 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - Seuraava vaihe ei ole vanhojen renderöijien laaja kertakorvaus. Ensin määritellään yhteisen ytimen sopimus: engine/backend-elinkaari, scene- ja resurssienhallinta, kamera/input, materiaalit/valaistus, resize/lifecycle, virheraportointi sekä moduulien adapteriraja. Sen jälkeen valitaan yksi rajattu integraatiopilotti ja todistetaan vanhan moduulin palautettavuus.
 - Avoinna: offline-kylmäkäynnistys ja shader/WASM-resurssien offline-lataus, resize/kierto, pitkäkestoinen vakaus, FPS/muistiseuranta sekä yksilöity fyysinen Android-laite-QA. G1:tä ei vielä merkitä kokonaan hyväksytyksi.
 - PR #80 pysyy luonnoksena; tuotantoa, vanhoja renderöijiä, Seikkaa tai Kitin aktiivisia tiedostoja ei muutettu tässä vaiheessa.
+
+
+## 15. Grafiikkaytimen estävien ongelmien korjaus ja varmennus (12.12.2026)
+
+### Työnjako ja rajaus
+- Kittilä vastaa Senaatintorin kartan lähdegeometriasta, mittatarkkuudesta ja kartan omista puutteista.
+- Grafiikkaytimen rinnakkaistyö keskittyy renderöintiin, lohikäärmeen materiaaleihin, suorituskykymittauksiin ja CI:hin.
+- Karttalähteitä, tuotantoa, tuotantoaliaksia tai PR:ien merge-tilaa ei muuteta ilman erillistä hyväksyntää.
+
+### Toteutettu CI-korjaus
+- PR #80:n .github/workflows/astral-ci.yml: pull_request-triggerin haararajaus poistettiin, jotta myös ketjutetut PR:t voivat käynnistää testit.
+- Workflow'n grafiikkatarkistukset pidettiin grafiikkaytimen tiedostoissa; ensimmäinen ajo osoitti, että PR #80:n yksittäinen haara ei sisältänyt PR #83:n karttatiedostoja.
+- CI-ajon 48975551465 commitille 2f80ae7e3a26b1326a3115d4fe27a1fca09d2aa0 tulos SUCCESS: grafiikan syntaksi/yksikkötestit, alkuperäinen offline-build, kohdepolkujen tarkistukset ja SHA-256-vaihe onnistuivat.
+- PR #85:n CI-ajo 48975657429 commitille 95f2bc795cce33cd24e3ece8a0235d6720a96217 tulos SUCCESS samoilla build-portin vaiheilla.
+- Tämä ei vielä todista PR #83:n yhdistetyn HEAD-version CI:tä eikä selain-/puhelin-QA:ta.
+
+### Lohikäärmeen normaalikartta — PR #85
+- Harmaasävyinen korkeustekstuuri korvattiin RGB tangent-space normal map -tekstuurilla.
+- Normaalikartta generoidaan jaksollisena; gammaSpace poistetaan normaalidatalta.
+- Testi tarkistaa RGB-kanavien normaalivektorit, kaltevuudet ja alpha-kanavan.
+- PR #85: https://github.com/randuxnet-coder/astral-fusion2./pull/85 — Draft, CI SUCCESS, WebGPU/WebGL2 visuaalinen tarkistus ja Android-testi avoinna.
+
+### Geometriadiagnostiikka — PR #86
+- Lisätty adapterin rakennetason mittarit: partCount, solidMeshCount, lineMeshCount, vertexCount, triangleCount ja edgeCount.
+- Mittarit kuvaavat adapterin luomia geometrioita; ne eivät ole Babylonin todellisia draw call -lukuja, GPU-muistimittaus tai FPS.
+- PR #86: https://github.com/randuxnet-coder/astral-fusion2./pull/86 — Draft; CI-ajo odottaa tarkistusta.
+- Seuraava vaihe on mitata todellinen draw call -määrä, frame time/FPS ja muistinkäyttö selaimessa ennen meshien yhdistelyä tai instansointia.
+
+### Avoimet hyväksyntäportit
+- [ ] PR #83:n täsmällisen nykyisen HEAD-commitin koko CI ja yhdistetty grafiikka-/karttatestipaketti.
+- [ ] PR #86:n CI ja geometria-diagnostiikan testit.
+- [ ] WebGPU- ja WebGL2-selaintarkistus.
+- [ ] Fyysisen Android-laitteen 5–10 minuutin ajo, suunta-asennot sekä tausta–etuala-paluu.
+- [ ] Todelliset draw call-, kehysaika- ja muistimittaukset.
+- [ ] PR #83:n haaran synkronointi ajantasaisen grafiikkaytimen kanssa Kittilän karttalähteitä muuttamatta.
+
+**Julkaisun esto säilyy:** PR:iä ei yhdistetä eikä tuotantoa tai tuotantoaliaksia muuteta. Automaattinen CI PASS ei ole laite-QA PASS.
