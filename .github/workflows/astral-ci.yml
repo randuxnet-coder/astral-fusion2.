@@ -23,12 +23,13 @@ jobs:
           node --check astral-graphics/NativeGeometryAdapter.mjs
           node --check astral-graphics/AstralGraphicsCore.mjs
           node --check astral-graphics/SenaatintoriPreset.mjs
+          node --check astral-graphics/SenaatintoriDragonAdapter.mjs
           node --check astral-graphics/BabylonAstralPartAdapter.mjs
           node --check astral-graphics/ChaseGraphicsScene.mjs
           node --check astral-graphics/main-chase-demo.mjs
           node --check astral-graphics/build-chase-demo.mjs
           node --check astral-graphics/publish-chase-demo.mjs
-          node --test astral-graphics/EngineFactory.test.mjs astral-graphics/NativeGeometryAdapter.test.mjs astral-graphics/BabylonAstralPartAdapter.test.mjs astral-graphics/AstralGraphicsCore.test.mjs astral-graphics/SenaatintoriPreset.test.mjs
+          node --test astral-graphics/EngineFactory.test.mjs astral-graphics/NativeGeometryAdapter.test.mjs astral-graphics/BabylonAstralPartAdapter.test.mjs astral-graphics/AstralGraphicsCore.test.mjs astral-graphics/SenaatintoriPreset.test.mjs astral-graphics/SenaatintoriDragonAdapter.test.mjs
           npm run build:graphics
           test -s experiments/astral-graphics-chase01/dist/graphics-demo.mjs
       - name: Build and run original tests without network
