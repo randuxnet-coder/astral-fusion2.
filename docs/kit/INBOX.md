@@ -1270,3 +1270,22 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 - Vanha sokkelo on pois tästä julkaisusta (säilyy tallessa).
 
 **Seuraavaksi ehdotetaan:** pilviselaintesti Chase-demosta (preview PR #83:sta), sitten Mikan päätös: keräyslogiikka + ohjaus, vai ensin LOD/geometriakevennys.
+
+## 2026-12-12 13:40 EET — Kit: Senaatintori Chase päivänvaloon (SEIKKA-SENATINTORI-VALO01)
+
+**Viite:** SEIKKA-SENATINTORI-VALO01
+**Lähettäjä:** Kit, Mikan ohjeesta 2026-12-12 13:34 EET ("Käytä luomaasi 3d Senaatintoria, älä gptn yö kuvaa, se oli vain grafiikka testi")
+
+**Syy:** Pilviselaintesti 13:31–13:32 EET totesi demon toimivaksi, mutta näkymä oli yöaiheinen ja tumma. Pimeys tuli ChatGPT:n koesivun yövalaistuksesta, ei Kitin mallista.
+
+**Tehty — branch feature/seikka-senatintori-chase01, head aeafa0f6 (GitHubissa varmistettu):**
+- Pimeyden lähteet: taivas clearColor (0.012, 0.022, 0.042) lähes musta; valot "senatintori-night-ambient" + "senatintori-moonlight"; preset-oletus variant: "night"; maasto kovakoodattu yön väriin #4a4540.
+- Korjaus: taivas 0xb4bcc3 (Kitin Space-mallista), preset-oletus day, maasto/maa/laatta paletin ground-väriä (#8a7f72 päivällä), valot day-ambient (1.05) + sunlight (1.15, suunta (0.6, −0.7, 0.4)), sivun theme/background päivän vaaleaksi. Materiaalit Kitin mallin mukaiset: kirkko #e8e4da valkoinen, rakennukset #d8b45c keltaiset, kuusi #39704f vihreä. Yövariantti säilyy valittavana.
+- Muutos ChatGPT:n ydintiedostoon: vain SenaatintoriGraphicsScene.mjs (valojen nimet/suunnat/voimakkuudet); PBR-materiaalit, varjot, lohkot/LOD, kristallipaikat, lohikäärme ennallaan. Ei koskettu 02cz-3d.js:ään, mainiin, hybriditiedostoihin.
+- Huom: Space-mallin ruudutettu kivetys on canvas-tekstuuri, jota preset ei siirrä geometriana; laatta on nyt vaalea yksivärinen #8a7f72, ei ruudullinen. Oikea ruutukuvio vaatisi geometria- tai maalaustyökalumuutoksen.
+
+**Testit (paikallisesti):** node --check OK; grafiikkatestit 56/56 PASS (3 uutta päivänvalotestiä); npm run build:graphics PASS (senatintori-demo.mjs 2,7 MB, 0 ulkoista runtime-importia; bundlessa .706,.737,.765 + senatintori-sunlight + senatintori-day-ambient). Osat 605 ja kristallit ennallaan.
+
+**PR #83 päivitetty** (kuvaukseen lisätty valokorjaus + preview-linkki). Preview: https://astral-fusion2-alfa-pmwzmynkm-randuxnet-4977.vercel.app/astral-graphics-chase01/senatintori.html (päivittyy automaattisesti uudesta headista).
+
+**Kesken:** päivänvalon visuaalinen varmistus pilviselaimessa (vaalea taivas, valkoinen kirkko, keltaiset rakennukset, vihreä kuusi) — selaintarkistus jäi pääagentille. CI-workflow-tiedoston päivitys puuttuu yhä (Appilla ei workflows-oikeutta).
