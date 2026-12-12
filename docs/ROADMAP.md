@@ -181,3 +181,60 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Seikan maanpäällinen maailma — Senaatintori ensin (12.12.2026)
+
+Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemman oletuksen, että Seikkaan olisi jo olemassa pelattava kenttä: tähän asti on testattu vain alkeellisen kartan apuikkunaa, ohjausta ja lohikäärmeen liikkumista. Varsinaista peliä ei vielä ole.
+
+### Tavoite
+- Seikan ensimmäinen oikea maailma on Senaatintori: mahdollisimman realistinen moderni Helsinki.
+- Harkitut steampunk-yksityiskohdat ja taikuus lisätään myöhemmin; ne eivät peitä todellista kaupunkiympäristöä.
+- Puhelimen suorituskyky on suunnittelun lähtöehto.
+- Taivas ja Helvetti rakennetaan myöhemmin erillisiksi maailmoiksi yhteisen maailmarajapinnan päälle.
+- Taikuri on pelin päähenkilö. Vanha tikku-ukkomainen ulkoasu korvataan kokonaan uskottavalla ihmishahmolla, mutta vanha luuranko, nivel- ja animaatiologiikka hyödynnetään mahdollisimman laajasti.
+
+### Toteutushaara
+- Haara: `feature/seikka-world-realistic-mobile01`, luotu nykyisestä `main|-haarasta.
+- Kittilän karttakirjasto (#88) sekä Chase-grafiikkapohja (#83/#80) on tuotu erilliseen kehityshaaraan samoilla blob-sisällöillä; PR:iä ei yhdistetä eikä niiden lähdetiedostoja muuteta.
+- Karttakirjasto pysyy lähdegeometrian omistajana. Uusi renderöijä lukee sen osia, pintoja, tekstuureja ja valoja.
+
+### Toteutettu ensimmäinen katseluversio
+- [x] Karttakirjastoon lisätty renderöijän `geometryParts({ chunks })` -rajapinta; se säilyttää sourceId-tunnisteet ja voi palauttaa vain valitut lohkot.
+- [x] Kolmio-olioiden laiska muodostus: renderöijä ei luo 75 112 kolmio-oliota etukäteen.
+- [x] Per-pinta UV-projektio teksturoiduille pinnoille.
+- [x] Staattisen geometrian yhdistäminen materiaaliryhmittäin.
+- [x] Lohkojen todellinen lataus ja GPU-geometrian vapautus etäisyyden mukaan; pelkkä näkyvyyden piilotus ei ole latausratkaisu.
+- [x] Kitin 13 tekstuurimäärityksen ensimmäinen Canvas/DynamicTexture-toteutus: julkisivut, mukulakivi, torin ruudukkokiveys, liput, katukyltit, pysäkkikyltti, BAR-kyltin pienet rivit, karusellin raidat, hehkut ja taivaskupoli.
+- [x] Julkisivutekstuuri kohdistetaan torin puoleiselle julkisivulle; muut seinäpinnat säilyttävät seinävärin.
+- [x] Kitin valomääritysten käyttö: päivänvalo, kolme pistemäistä valoa ja emissiiviset materiaalit; mobiililaadun mukaiset aurinkovarjot.
+- [x] Erillinen kameraohjattu katseluversio ilman peli-, lohikäärme- tai taikurimekaniikkaa.
+- [x] Erillinen CI: grafiikkatestit, karttakirjastotestit ja bundlet.
+
+### Automaattinen tarkistus
+- [x] Aiempi CI-ajopari `48989773138` ja `48989788772`: SUCCESS.
+- [x] Karttakirjaston testit 25/25 PASS.
+- [x] Grafiikkatestit ja vanhojen Chase-demojen bundlet PASS.
+- [x] Uuden Senaatintorin katseluversion bundle PASS, 0 ulkoista runtime-importtia.
+- [ ] Uusimman julkisivujen per-face materiaalijaon ja lohkokohtaisen geometriapyynnön CI pitää vielä vahvistaa uusimmalla HEAD-commitilla.
+
+### Avoin hyväksyntä — älä merkitse valmiiksi
+- [ ] Selaimen visuaalinen QA WebGPU- ja WebGL2-reiteillä.
+- [ ] Koko kaupunkialueen ja lähikohteiden kameratarkistus.
+- [ ] Julkisivujen tekstuurisuunta, kiveys, liput, kyltit, taivaskupoli, valot ja varjot.
+- [ ] FPS, kehysaikojen vaihtelu, GPU-/muistikuorma ja 5–10 minuutin ajo.
+- [ ] Fyysinen Android-laite ja selain kirjattuna.
+- [ ] Mobiili-LOD:n todelliset rajat mitattuna; 260/440 m ovat alustavat yleisnäkymän arvot.
+- [ ] Käyttäjän hyväksyntä ennen taikurin rig-inventaarion aloittamista.
+
+### Taikurin lähtöaineiston inventaario (ei vielä muutoksia)
+- `d16v-magician.js`: taikurin poseeraus ja nimettyjen kehonosien liike.
+- `d16zb-magician-model.js`: kasvojen, hiusten ja vaatetuksen nykyinen XYZ-geometria.
+- `d16w-finger-joints.js`: molempien käsien sorminivelten 30 segmenttiä (5 sormea × 3 niveltä × 2 kättä).
+- `joint-d07f.js` ja animator-/bridge-kytkennät on tarkistettava täydellisesti ennen uuden ihmismallin rigitystä. Nykyistä rig-/animaatiolähdettä ei saa hävittää tai korvata inventaarion aikana.
+- Seuraava hahmovaihe on vanhan nivel- ja animaatiologiikan kartoitus, sen jälkeen uusi anatomisesti uskottava ihmishahmo ja tarvittava rig-laajennus.
+
+### Suojarajat
+- Ei PR-mergeä, tuotantojulkaisua, tuotantoalias- tai reittimuutoksia ilman käyttäjän erillistä hyväksyntää.
+- Ei Taivas-/Helvetti-maailmojen toteutusta ennen maanpäällisen maailman ja ensimmäisen pelivaiheen valmistumista.
+- Ei taikurin ulkoasun uudistusta ennen Senaatintorin maaston visuaalista ja mobiilisuorituskyvyn hyväksyntää.
