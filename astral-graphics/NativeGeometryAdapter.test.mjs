@@ -100,3 +100,27 @@ test("planar UV mode expands textured faces without changing source XYZ", () => 
   assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
   assert.deepEqual(part.points[1], [2, 0, 0]);
 });
+
+
+test("planar architectural faces keep flat normals instead of smoothing across wall edges", () => {
+  const part = {
+    ...triangle,
+    sourceId: "senatintori:building-cube",
+    points: [
+      [0, 0, 0], [2, 0, 0], [2, 3, 0], [0, 3, 0],
+      [0, 0, 1], [2, 0, 1], [2, 3, 1], [0, 3, 1],
+    ],
+    edges: [],
+    skin: { faces: [[0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5], [0, 3, 2, 1], [4, 5, 6, 7]] },
+    uvMode: "planar",
+  };
+  const data = buildAstralPartGeometry(part);
+  assert.equal(data.triangleCount, 12);
+  for (let offset = 0; offset < data.normals.length; offset += 9) {
+    const n = data.normals.slice(offset, offset + 3);
+    assert.deepEqual(data.normals.slice(offset + 3, offset + 6), n);
+    assert.deepEqual(data.normals.slice(offset + 6, offset + 9), n);
+    assert.ok(n.filter(value => Math.abs(value) > 0.99).length === 1);
+    assert.ok(n.every(value => Math.abs(value) < 1e-8 || Math.abs(value) > 0.99));
+  }
+});
