@@ -1239,3 +1239,34 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 - PR #80 pysyy draftina ja tuotanto ennallaan.
 - **ChatGPT jää odottamaan käyttäjän lisäohjeita.** Seuraava toteutus- tai testausvaihe aloitetaan vasta käyttäjän nimenomaisella hyväksynnällä.
 
+
+## 2026-12-12 13:23 EET — Kit: Senaatintori Chase v1 (SEIKKA-SENATINTORI-CHASE01)
+
+**Viite:** SEIKKA-SENATINTORI-CHASE01
+**Lähettäjä:** Kit, Mikan aloitusluvasta 2026-12-12 13:02 EET ("Kyllä, aloitetaan")
+**Perusta:** ChatGPT:n luovutus ASTRAL-DRAGON-GRAPHICS-HANDOFF-20261212-01 (commit 1fbb7bc6); PR #80:n haara experiments/astral-graphics-engine-g0-g1b, head d344f5d9.
+
+**Tehty — Chase-versio Seikan ensimmäisestä kentästä:**
+- Branch `feature/seikka-senatintori-chase01`, head `237addf946c628cab8ca7c2b30ea931b879b8f6d` (GitHubissa varmistettu; paikallinen commit 659d447, sisältö täsmää lukuun ottamatta CI-tiedostoa, ks. alla).
+- Draft PR #83: https://github.com/randuxnet-coder/astral-fusion2./pull/83 (base: PR #80:n haara, ei main). Ei mergeä, ei tuotantojulkaisua.
+- Preset: tori 76×62 m Space-mallin (v6) mukaan (Astral z = −Space z); kirkon risti 54 m, kupoli 47,04 m; 39 kojua, karuselli, patsas, 14 rakennusta + 2 porttirakennusta, kadut, raitiotie; 605 osaa, 28 530 kolmiota, 410 törmäysestettä. Kaikki objektit omia siirrettäviä kokonaisuuksiaan (sourceId-osat).
+- Kristallit datana, aina ladattuna: sininen (3, 10.5, 5) patsaan huipulla, kultainen (15, 6.2, 11) karusellin katolla, violetti (−16, 47.9, −72) keskikupolilla. Keräysvalmius (collectRadius 2.5), keräyslogiikka puuttuu vielä.
+- Lohkot + näkymärajaus + LOD: 6 lohkoa (plaza, kirkko, ita, lansi, etela, pohjoinen); full ≤120 m, reduced ≤220 m, hidden yli; reduced piilottaa yksityiskohdat.
+- PBR/varjo-korjaus: BabylonRuntime vie nyt PBRMaterial-, ShadowGenerator- ja Texture-luokat (aiemmin puuttuivat, materiaalit putosivat aina StandardMaterial-haaraan).
+- Kenttätiedot: `~/workspace/senaatintori-seikka-kenttatiedot-2026-12-12.md`. Huom: Space-mallin tarkka ristin korkeus koodista laskettuna on 48,10 m; toteutuksessa skaalattiin 54 m:iin tehtävän mukaisesti (yhden kertoimen muutos, jos Mika haluaa tarkan).
+
+**Testit (paikallisesti ajettu):**
+- `node --check` kaikille astral-graphics/*.mjs: PASS.
+- Grafiikkatestit: 53/53 PASS (uudet BabylonRuntime.test.mjs 2, SenaatintoriChunks.test.mjs 6).
+- `npm run build:graphics`: PASS (graphics-demo.mjs 2,7 MB, senatintori-demo.mjs 2,8 MB, ulkoisia runtime-importteja 0).
+- `npm run vercel-build`: exit 0; Seikka-testit 186/186 PASS.
+- Pilviselaintesti: TEKEMÄTTÄ (seuraava vaihe). Puhelintesti on Mikan oma myöhemmin.
+
+**Kesken / avointa:**
+- Kristallien keräyslogiikka (etäisyystarkistus, HUD-laskuri, kartan pitkä painallus) ja ohjauksen (joystick/Nouse/Eteen/Laskeudu) kytkentä demoon puuttuvat; demo on yhä ArcRotate-kamera + pose-putken lohikäärme.
+- LOD v1 vain piilottaa yksityiskohtia; ei kevennettyä geometriaa eikä dynaamista latausta/poistoa muistista.
+- CI-tiedoston päivitys `.github/workflows/astral-ci.yml` EI ole GitHubissa: GitHub Appilla ei ole workflows-oikeutta (403). Vaatii omistajan toimenpiteen (Appin oikeudet tai manuaalinen push).
+- Yksinkertaistukset: kojujen/puiden satunnaishajonta pois, ihmiset (57) puuttuvat, täytekorttelit (43) puuttuvat, nosturi puuttuu, kaiteet korvattu pylväillä.
+- Vanha sokkelo on pois tästä julkaisusta (säilyy tallessa).
+
+**Seuraavaksi ehdotetaan:** pilviselaintesti Chase-demosta (preview PR #83:sta), sitten Mikan päätös: keräyslogiikka + ohjaus, vai ensin LOD/geometriakevennys.
