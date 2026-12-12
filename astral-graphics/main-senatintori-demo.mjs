@@ -3,14 +3,14 @@ import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./Astral
 import { buildSenaatintoriPreset } from "./SenaatintoriPreset.mjs";
 import { createSenaatintoriDragonAdapter } from "./SenaatintoriDragonAdapter.mjs";
 import { createNativeDragonParts, createNativeDragonPoseAtTime } from "./NativeDragonSource.mjs";
-import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
+import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";\nimport { createDragonMaterialFactory } from "./DragonSurfaceMaterials.mjs";
 
 const canvas=document.querySelector("#renderCanvas");
 const status=document.querySelector("#status");
 const errorBox=document.querySelector("#error");
 if(!canvas||!status||!errorBox)throw new Error("Senaatintori-testin HTML-rakenne puuttuu.");
 
-let core=null,runtime=null,detachLifecycle=null;
+let core=null,runtime=null,detachLifecycle=null,dragonMaterials=null;
 try{
   const requestedBackend=new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU=requestedBackend!=="webgl2";
@@ -53,7 +53,7 @@ try{
     unmount(){runtime?.dispose();},
   });
   backendDetails=`Grafiikkareitti: ${core.backend.toUpperCase()}${core.fallbackReason?` · WebGPU-varasyy: ${core.fallbackReason}`:""}`;
-  status.textContent=`${backendDetails} · Senaatintori ${preset.counts.parts} osaa · lohikäärme ${dragonParts.length} osaa`;
+  status.textContent=`${backendDetails} · laatu ${quality.toUpperCase()} · lento ${updatesPerSecond} päivitystä/s · Senaatintori ${preset.counts.parts} osaa · lohikäärme ${dragonParts.length} osaa`;
   detachLifecycle=attachAstralBrowserLifecycle(core);
   if(!document.hidden)core.start();
 }catch(error){
