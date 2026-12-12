@@ -18,6 +18,7 @@ function mockBabylon() {
     constructor(name) {
       this.name = name;
       this.albedoColor = null;
+      this.bumpTexture = null;
       this.clearCoat = {};
       state.materials.push(this);
     }
@@ -74,5 +75,19 @@ test("low quality uses a small albedo texture and skips the bump map", () => {
   assert.equal(factory.diagnostics().textureSize, 128);
   assert.equal(factory.diagnostics().textureCount, 1);
   assert.equal(material.bumpTexture, undefined);
+  factory.dispose();
+});
+
+
+test("switches bump detail on and off as the mobile quality tier changes", () => {
+  const { api } = mockBabylon();
+  const factory = createDragonMaterialFactory(api, {}, { quality: "high", textureSize: 512 });
+  const skin = factory.materialFor({ sourceId: "dragon-spine" });
+  assert.ok(skin.bumpTexture);
+  assert.equal(factory.setQuality("low"), "low");
+  assert.equal(skin.bumpTexture, null);
+  assert.equal(factory.diagnostics().quality, "low");
+  assert.equal(factory.setQuality("medium"), "medium");
+  assert.ok(skin.bumpTexture);
   factory.dispose();
 });
