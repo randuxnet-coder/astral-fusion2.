@@ -1360,3 +1360,23 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Testit (paikallisesti ajettu):** node --check OK; grafiikkatestit 75/75 PASS (uudet SenaatintoriGroundLight.test.mjs 3 testiä + näkymä/adapteritestit); npm run build:graphics PASS (senatintori-demo.mjs 2,7 MB, 0 ulkoista runtime-importia; bundlessa #6fae4e ja AstralSenaatintoriDiag). Patch ~/workspace/senaatintori-korjaus-kierros2.patch (31 929 tavua, 11 tiedostoa). ChatGPT:n ydintiedostoihin ei koskettu. CI-workflow-tiedostoa ei päivitetty (Appilla ei workflows-oikeutta).
 
 **Kesken:** pilviselaintarkistus (pääagentti): window.AstralSenaatintoriDiag()-arvot, puisto erottuu jo oletusnäkymästä, nosturi erottuu (ohjaamo+puomi+kuorma), torin maa vaalea, kamera ei mene valkoiseen tyhjyyteen, FPS/laatu. Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+**Testit (paikallisesti ajettu):** node --check OK; grafiikkatestit 75/75 PASS (uudet SenaatintoriGroundLight.test.mjs 3 testiä + näkymä/adapteritestit); npm run build:graphics PASS (senatintori-demo.mjs 2,7 MB, 0 ulkoista runtime-importia; bundlessa #6fae4e ja AstralSenaatintoriDiag). Patch ~/workspace/senaatintori-korjaus-kierros2.patch (31 929 tavua, 11 tiedostoa). ChatGPT:n ydintiedostoihin ei koskettu. CI-workflow-tiedostoa ei päivitetty (Appilla ei workflows-oikeutta).
+
+**Kesken:** pilviselaintarkistus (pääagentti): window.AstralSenaatintoriDiag()-arvot, puisto erottuu jo oletusnäkymästä, nosturi erottuu (ohjaamo+puomi+kuorma), torin maa vaalea, kamera ei mene valkoiseen tyhjyyteen, FPS/laatu. Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-12 ~15:20 EET — Kit: Senaatintori-kartta tallennettu Astralin maastokirjastoon (ASTRAL-WORLD-SENATINTORI01)
+
+**Hyväksyntä:** Mika 2026-12-12 15:05 EET ("Tallenna ensin korjattu Tuomiokirkon kartta Astralin yhteiseen maastokirjastoon" — ennen kristallien noutoa).
+
+**Kirjasto ja formaatti:** Astralin yhteinen maastokirjasto on `games/`-hakemiston puhtaat XYZ-datamoduulit. Formaatti seuraa S0-mallia (`games/astral-world-surfaces01.mjs`: D14B `polygons()`-sopimus `{v,c,a?}`, Y-up, metrit, `surfaceAt/heightAt/normalAt/classify`, ei DOM/WebGL-riippuvuutta) ja Senaatintorin aiempaa yksinkertaistettua esiasetusta (`astral-helsinki-senate-square01.mjs`: `heightAt/zoneAt/obstacleAt/stepBlocked`). ROADMAP §1–§2 luettu; S0/S1-tiedostoja ei muutettu. Liitutaulun `d16zk-project-library.js` on vain localStorage-projektisnapshotteja, ei maastokirjasto.
+
+**Tallennettu (branch feature/astral-maastokirjasto-senatintori01, head 4947d0d, draft PR #88, ei mergeä, ei tuotantoa):**
+- `games/astral-world-senatintori01.mjs` — puhdas moduuli, `createSenatintori({variant:"day", scale:1})` → describe/polygons/faces/surfaceAt/heightAt/normalAt/classify/zoneAt/obstacleAt/stepBlocked/objects/walkableAreas/obstacles/crystals/chunks/bounds.
+- `games/astral-world-senatintori01.data.mjs` (597 613 tavua) — generoitu data korjatusta presetistä (505 uniikkia geometriaa + sijoittelut; maasto-grid parametreina). Lähde: preset `astral-graphics/SenaatintoriPreset.mjs`, branch `feature/seikka-senatintori-chase01`, head `5a16223c` (preset-blob SHA1 `27900083…` varmistettu); Space-malli v6. Generaattori `~/workspace/sena-kirjasto-gen/generate.mjs` (ei repoossa).
+- `games/astral-world-senatintori01.test.mjs` — 15/15 PASS (pääagentti ajoi itse uudelleen).
+- `games/astral-world-senatintori01.md` — dokumentti, provenienssi ja poisjääneet osat.
+- Määrät: 1 719 osaa (jokainen oma siirrettävä kokonaisuus), 72 932 kolmiota, 629 törmäysestettä, 6 lohkoa + always, kristallit blue (3,10.5,5) / gold (15,6.2,11) / violet (-16,47.9,-72). heightAt oikeasta geometriasta: tori 0,06, portaat 0,55→4,95→5,2→5,9→6,6, terassi 7,25.
+
+**Poisjääneet (dokumentissa eritelty):** canvas-tekstuurit (julkisivut, mukulakivi, ruudukkokiveys, liput, kyltit), valot/varjot/efektit, 15 päärakennuksen 90° kääntyneet kattoharjat (v1-poikkeama), 2 puuttuvaa ajojohdinpylvästä, kiskokaarrealustan 0,2 m leikkaus, LOD-dynaaminen lataus ei kuulu moduuliin, Sederholmin talo erillisenä rakennuksena puuttuu Space-mallista. Yksinkertaistettu helsinki-moduuli (branch feature/astral-helsinki-senate-square01) on eri, suppeampi esiasetus.
+
+**Seuraava:** kristallien keräyslogiikka lohikäärmeelle (Mikan ohje). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
