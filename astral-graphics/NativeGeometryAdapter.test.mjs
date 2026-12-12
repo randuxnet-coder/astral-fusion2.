@@ -150,6 +150,59 @@ test("architectural building and fill-block parts automatically use face-project
 });
 
 
+test("vertical facade UV maps bottom/top and wall edges to deterministic world coordinates", () => {
+  const part = {
+    ...triangle,
+    sourceId: "senatintori:building-uv-world-map",
+    kind: "building",
+    points: [
+      [0, 0, 0], [8, 0, 0], [8, 12, 0], [0, 12, 0],
+      [0, 0, 5], [8, 0, 5], [8, 12, 5], [0, 12, 5],
+    ],
+    edges: [],
+    skin: { faces: [
+      [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5],
+      [0, 3, 2, 1], [4, 5, 6, 7],
+    ] },
+  };
+  const data = buildAstralPartGeometry(part);
+  const projected = new Map();
+  for (let i = 0; i < data.vertexCount; i++) {
+    const p = data.positions.slice(i * 3, i * 3 + 3);
+    const n = data.normals.slice(i * 3, i * 3 + 3);
+    if (Math.abs(n[1]) > 0.25) continue;
+    const uv = data.uvs.slice(i * 2, i * 2 + 2);
+    projected.set(p.join(","), uv);
+  }
+  // The shared vertical V range is the full source-part height.
+  for (const [point, expectedV] of [
+    ["0,0,0", 0], ["8,0,5", 0], ["0,12,0", 1], ["8,12,5", 1],
+  ]) {
+    const uv = projected.get(point);
+    assert.ok(uv, `missing projected wall vertex ${point}`);
+    assert.ok(Math.abs(uv[1] - expectedV) < 1e-10,
+      `unexpected V for ${point}: ${uv[1]}`);
+  }
+  // The four wall directions each span the full normalized U range.
+  const sides = new Map();
+  for (let i = 0; i < data.vertexCount; i++) {
+    const n = data.normals.slice(i * 3, i * 3 + 3);
+    if (Math.abs(n[1]) > 0.25) continue;
+    const key = Math.abs(n[0]) > 0.9 ? (n[0] > 0 ? "+x" : "-x") : (n[2] > 0 ? "+z" : "-z");
+    const u = data.uvs[i * 2];
+    const range = sides.get(key) || [Infinity, -Infinity];
+    range[0] = Math.min(range[0], u);
+    range[1] = Math.max(range[1], u);
+    sides.set(key, range);
+  }
+  assert.equal(sides.size, 4);
+  for (const [side, [min, max]] of sides) {
+    assert.ok(Math.abs(min) < 1e-10, `${side} U minimum is ${min}`);
+    assert.ok(Math.abs(max - 1) < 1e-10, `${side} U maximum is ${max}`);
+  }
+});
+
+
 test("all four vertical facade directions keep windows upright and viewer-left-to-right", () => {
   const part = {
     ...triangle,
