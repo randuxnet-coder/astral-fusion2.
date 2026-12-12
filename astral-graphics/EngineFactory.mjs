@@ -36,8 +36,12 @@ export async function createAstralEngine({
   }
 
   try {
-    const engine = new babylon.Engine(canvas, true, engineOptions);
+    const engine = new babylon.Engine(canvas, true, { ...engineOptions, disableWebGL2Support: false });
     if (!engine) throw new Error("Babylon WebGL2 -moottorin luonti epäonnistui.");
+    if (engine.webGLVersion !== 2) {
+      engine.dispose?.();
+      throw new Error("Babylon käynnistyi WebGL1-tilassa; Astral vaatii WebGL2-varareitin.");
+    }
     return Object.freeze({
       engine,
       backend: "webgl2",
