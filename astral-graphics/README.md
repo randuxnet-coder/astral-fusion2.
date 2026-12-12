@@ -8,6 +8,8 @@ Tämä kansio sisältää Astralin yhteisen 3D-moottorin kehityspohjan.
 - `EngineFactory.mjs`: WebGPU-ensin ja WebGL2-varareitti; WebGL1 hylätään.
 - `NativeGeometryAdapter.mjs`: validoi Astralin XYZ-osat, trianguloi pintapolygonit ja laskee normaalit muuttamatta lähdegeometriaa.
 - `BabylonAstralPartAdapter.mjs`: luo ja päivittää Babylon-meshit sekä viivageometrian vakailla `sourceId`-tunnisteilla.
+- `SenaatintoriPreset.mjs`: tuottaa Senaatintorin 90 × 60 XYZ-aukion, portaat, tuomiokirkon, kojut ja karttatasoon johdetut kohteet.
+- `SenaatintoriDragonAdapter.mjs`: liittää kaupungin ja natiivin lohikäärmeen samaan Babylon-sceneen; lohikäärmeen pose tulee Astralin omasta nivel-/lentoputkesta.
 - `*.test.mjs`: moottorinvalinnan ja natiivin geometriaputken automaattitestit.
 - `ChaseGraphicsScene.mjs`: nykyinen valaistus-/materiaalikohtauksen tekninen koestus.
 
