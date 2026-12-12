@@ -244,7 +244,7 @@ test("PBR facade materials bind the generated texture through albedoTexture", ()
   assert.ok(facade instanceof FakePBRMaterial);
   assert.ok(facade.albedoTexture instanceof FakeDynamicTexture);
   assert.equal(facade.albedoTexture.updated, true);
-  assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-city:south:middle-#e6c98f-9-3-0.45");
+  assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-city:south:middle:body-#e6c98f-9-3-0.45");
   assert.equal(facade.diffuseTexture, undefined);
   assert.equal(roof.albedoTexture, undefined);
   factory.dispose();
