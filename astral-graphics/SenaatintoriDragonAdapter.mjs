@@ -1,1 +1,177 @@
-aW1wb3J0IHsgY3JlYXRlQmFieWxvbkFzdHJhbFBhcnRzIH0gZnJvbSAiLi9CYWJ5bG9uQXN0cmFsUGFydEFkYXB0ZXIubWpzIjsKaW1wb3J0IHsgYXBwbHlDaHVua1Zpc2liaWxpdHkgfSBmcm9tICIuL1NlbmFhdGludG9yaUNodW5rcy5tanMiOwoKZnVuY3Rpb24gdmFsaWRhdGVVbmlxdWVJZHMoY2l0eVBhcnRzLCBkcmFnb25QYXJ0cykgewogIGNvbnN0IGlkcyA9IG5ldyBTZXQoKTsKICBmb3IgKGNvbnN0IHBhcnQgb2YgWy4uLmNpdHlQYXJ0cywgLi4uZHJhZ29uUGFydHNdKSB7CiAgICBpZiAoIXBhcnQgfHwgdHlwZW9mIHBhcnQuc291cmNlSWQgIT09ICJzdHJpbmciIHx8ICFwYXJ0LnNvdXJjZUlkLnRyaW0oKSkgewogICAgICB0aHJvdyBuZXcgVHlwZUVycm9yKCJDb21iaW5lZCBBc3RyYWwgc2NlbmUgcGFydHMgbmVlZCBzdGFibGUgc291cmNlSWQgdmFsdWVzLiIpOwogICAgfQogICAgaWYgKGlkcy5oYXMocGFydC5zb3VyY2VJZCkpIHRocm93IG5ldyBFcnJvcihgRHVwbGljYXRlIGNvbWJpbmVkLXNjZW5lIHNvdXJjZUlkOiAke3BhcnQuc291cmNlSWR9YCk7CiAgICBpZHMuYWRkKHBhcnQuc291cmNlSWQpOwogIH0KfQoKZnVuY3Rpb24gY29sb3JGcm9tSGV4KEJhYnlsb24sIGhleCkgewogIGNvbnN0IHZhbHVlID0gL14jWzAtOWEtZl17Nn0kL2kudGVzdChoZXggfHwgIiIpID8gaGV4LnNsaWNlKDEpIDogImM4ZDJkYyI7CiAgcmV0dXJuIG5ldyBCYWJ5bG9uLkNvbG9yMygKICAgIHBhcnNlSW50KHZhbHVlLnNsaWNlKDAsMiksMTYpLzI1NSwKICAgIHBhcnNlSW50KHZhbHVlLnNsaWNlKDIsNCksMTYpLzI1NSwKICAgIHBhcnNlSW50KHZhbHVlLnNsaWNlKDQsNiksMTYpLzI1NSwKICApOwp9CgovKioKICogT25lIG1vZHVsZSBhZGFwdGVyIGZvciB0aGUgZmlyc3Qgc2hhcmVkLXdvcmxkIHRlc3QuCiAqIENpdHkgYW5kIGRyYWdvbiBhcmUgbW91bnRlZCBpbnRvIHRoZSBleGFjdCBzYW1lIEJhYnlsb24gc2NlbmUgYW5kIGVuZ2luZS4KICogRHJhZ29uIHBvc2UgZGF0YSBpcyBzdXBwbGllZCBieSB0aGUgZXhpc3RpbmcgQXN0cmFsIGpvaW50L2ZsaWdodCBwaXBlbGluZS4KICovCmV4cG9ydCBmdW5jdGlvbiBjcmVhdGVTZW5hYXRpbnRvcmlEcmFnb25BZGFwdGVyKHsKICBjaXR5UGFydHMsCiAgZHJhZ29uUGFydHMsCiAgcG9zZUF0VGltZSA9IG51bGwsCiAgbWF0ZXJpYWxGb3IgPSBudWxsLAogIGRyYWdvbk1hdGVyaWFsRm9yID0gbnVsbCwKICBvbkFuaW1hdGlvbkVycm9yID0gbnVsbCwKICBjaHVua1Zpc2liaWxpdHkgPSBudWxsLAp9ID0ge30pIHsKICBpZiAoIUFycmF5LmlzQXJyYXkoY2l0eVBhcnRzKSB8fCAhY2l0eVBhcnRzLmxlbmd0aCkgewogICAgdGhyb3cgbmV3IFR5cGVFcnJvcigiU2VuYWF0aW50b3JpIHNjZW5lIHJlcXVpcmVzIG5hdGl2ZSBjaXR5IHBhcnRzLiIpOwogIH0KICBpZiAoIUFycmF5LmlzQXJyYXkoZHJhZ29uUGFydHMpIHx8ICFkcmFnb25QYXJ0cy5sZW5ndGgpIHsKICAgIHRocm93IG5ldyBUeXBlRXJyb3IoIlNlbmFhdGludG9yaSBzY2VuZSByZXF1aXJlcyBuYXRpdmUgZHJhZ29uIHBhcnRzLiIpOwogIH0KICBpZiAoY2h1bmtWaXNpYmlsaXR5ICE9PSBudWxsICYmICgKICAgIHR5cGVvZiBjaHVua1Zpc2liaWxpdHkgIT09ICJvYmplY3QiIHx8CiAgICAhY2h1bmtWaXNpYmlsaXR5LnByZXNldCB8fAogICAgKGNodW5rVmlzaWJpbGl0eS5jYW1lcmFQb3NpdGlvblByb3ZpZGVyICE9PSB1bmRlZmluZWQgJiYKICAgICAgdHlwZW9mIGNodW5rVmlzaWJpbGl0eS5jYW1lcmFQb3NpdGlvblByb3ZpZGVyICE9PSAiZnVuY3Rpb24iKQogICkpIHsKICAgIHRocm93IG5ldyBUeXBlRXJyb3IoImNodW5rVmlzaWJpbGl0eSBuZWVkcyB7IHByZXNldCwgY2FtZXJhUG9zaXRpb25Qcm92aWRlcj8gfS4iKTsKICB9CiAgdmFsaWRhdGVVbmlxdWVJZHMoY2l0eVBhcnRzLCBkcmFnb25QYXJ0cyk7CiAgaWYgKHBvc2VBdFRpbWUgIT09IG51bGwgJiYgdHlwZW9mIHBvc2VBdFRpbWUgIT09ICJmdW5jdGlvbiIpIHsKICAgIHRocm93IG5ldyBUeXBlRXJyb3IoInBvc2VBdFRpbWUgbXVzdCBiZSBhIGZ1bmN0aW9uIHdoZW4gc3VwcGxpZWQuIik7CiAgfQogIGlmIChtYXRlcmlhbEZvciAhPT0gbnVsbCAmJiB0eXBlb2YgbWF0ZXJpYWxGb3IgIT09ICJmdW5jdGlvbiIpIHsKICAgIHRocm93IG5ldyBUeXBlRXJyb3IoIm1hdGVyaWFsRm9yIG11c3QgYmUgYSBmdW5jdGlvbiB3aGVuIHN1cHBsaWVkLiIpOwogIH0KICBpZiAoZHJhZ29uTWF0ZXJpYWxGb3IgIT09IG51bGwgJiYgdHlwZW9mIGRyYWdvbk1hdGVyaWFsRm9yICE9PSAiZnVuY3Rpb24iKSB7CiAgICB0aHJvdyBuZXcgVHlwZUVycm9yKCJkcmFnb25NYXRlcmlhbEZvciBtdXN0IGJlIGEgZnVuY3Rpb24gd2hlbiBzdXBwbGllZC4iKTsKICB9CiAgaWYgKG9uQW5pbWF0aW9uRXJyb3IgIT09IG51bGwgJiYgdHlwZW9mIG9uQW5pbWF0aW9uRXJyb3IgIT09ICJmdW5jdGlvbiIpIHsKICAgIHRocm93IG5ldyBUeXBlRXJyb3IoIm9uQW5pbWF0aW9uRXJyb3IgbXVzdCBiZSBhIGZ1bmN0aW9uIHdoZW4gc3VwcGxpZWQuIik7CiAgfQoKICBsZXQgY2l0eSA9IG51bGw7CiAgbGV0IGRyYWdvbiA9IG51bGw7CiAgbGV0IGRpc3Bvc2VkID0gZmFsc2U7CiAgbGV0IHBvc2VVcGRhdGVzID0gMDsKICBsZXQgYW5pbWF0aW9uRmFpbGVkID0gZmFsc2U7CiAgbGV0IGFuaW1hdGlvbkVycm9yID0gbnVsbDsKICBsZXQgb3duZWRNYXRlcmlhbHMgPSBuZXcgTWFwKCk7CiAgbGV0IGxhc3RDaHVua0NhbWVyYSA9IG51bGw7CiAgbGV0IGxhc3RDaHVua1Jlc3VsdCA9IG51bGw7CgogIGZ1bmN0aW9uIGRpc3RhbmNlMyhhLCBiKSB7CiAgICByZXR1cm4gTWF0aC5zcXJ0KChhWzBdIC0gYlswXSkgKiogMiArIChhWzFdIC0gYlsxXSkgKiogMiArIChhWzJdIC0gYlsyXSkgKiogMik7CiAgfQoKICAvLyBMb2hrb27DpGt5dnl5cyBww6Rpdml0ZXTDpMOkbiB2YWluIGt1biBrYW1lcmEgb24gbGlpa2t1bnV0IHlsaSA1IG0sCiAgLy8gam90dGEgam9rYWluZW4gZnJhbWUgZWkga8OkeSBsw6RwaSBrYWlra2lhIGthdXB1bmdpbiBvc2lhLgogIGZ1bmN0aW9uIGFwcGx5Q2h1bmtzKGZvcmNlID0gZmFsc2UpIHsKICAgIGlmICghY2h1bmtWaXNpYmlsaXR5IHx8ICFjaXR5KSByZXR1cm4gbGFzdENodW5rUmVzdWx0OwogICAgY29uc3QgcG9zaXRpb24gPSBjaHVua1Zpc2liaWxpdHkuY2FtZXJhUG9zaXRpb25Qcm92aWRlcj8uKCk7CiAgICBpZiAoIXBvc2l0aW9uKSByZXR1cm4gbGFzdENodW5rUmVzdWx0OwogICAgaWYgKCFmb3JjZSAmJiBsYXN0Q2h1bmtDYW1lcmEgJiYgZGlzdGFuY2UzKHBvc2l0aW9uLCBsYXN0Q2h1bmtDYW1lcmEpIDwgNSkgewogICAgICByZXR1cm4gbGFzdENodW5rUmVzdWx0OwogICAgfQogICAgbGFzdENodW5rUmVzdWx0ID0gYXBwbHlDaHVua1Zpc2liaWxpdHkoY2l0eSwgY2h1bmtWaXNpYmlsaXR5LnByZXNldCwgcG9zaXRpb24pOwogICAgbGFzdENodW5rQ2FtZXJhID0gcG9zaXRpb24uc2xpY2UoKTsKICAgIHJldHVybiBsYXN0Q2h1bmtSZXN1bHQ7CiAgfQoKICByZXR1cm4gT2JqZWN0LmZyZWV6ZSh7CiAgICBpZDogInNlbmF0aW50b3JpLWRyYWdvbi1maXJzdC10ZXN0IiwKICAgIG1vdW50KHsgc2NlbmUsIGJhYnlsb24gfSkgewogICAgICBpZiAoZGlzcG9zZWQpIHRocm93IG5ldyBFcnJvcigiQ29tYmluZWQgQXN0cmFsIHNjZW5lIGFkYXB0ZXIgaXMgZGlzcG9zZWQuIik7CiAgICAgIGlmIChjaXR5IHx8IGRyYWdvbikgdGhyb3cgbmV3IEVycm9yKCJDb21iaW5lZCBBc3RyYWwgc2NlbmUgYWRhcHRlciBpcyBhbHJlYWR5IG1vdW50ZWQuIik7CiAgICAgIGNvbnN0IHNoYXJlZE1hdGVyaWFsID0gbWF0ZXJpYWxGb3IgfHwgKHBhcnQgPT4gewogICAgICAgIGNvbnN0IGNvbG9yID0gcGFydC5jb2xvciB8fCAiI2M4ZDJkYyI7CiAgICAgICAgY29uc3Qga2V5ID0gY29sb3IudG9Mb3dlckNhc2UoKSArIChwYXJ0LmVtaXNzaXZlID8gIjplbWlzc2l2ZSIgOiAiOnN1cmZhY2UiKTsKICAgICAgICBpZiAob3duZWRNYXRlcmlhbHMuaGFzKGtleSkpIHJldHVybiBvd25lZE1hdGVyaWFscy5nZXQoa2V5KTsKICAgICAgICBjb25zdCBtYXRlcmlhbCA9IG5ldyBiYWJ5bG9uLlN0YW5kYXJkTWF0ZXJpYWwoImFzdHJhbC1zaGFyZWQtIiArIG93bmVkTWF0ZXJpYWxzLnNpemUsIHNjZW5lKTsKICAgICAgICBtYXRlcmlhbC5kaWZmdXNlQ29sb3IgPSBjb2xvckZyb21IZXgoYmFieWxvbiwgY29sb3IpOwogICAgICAgIG1hdGVyaWFsLnNwZWN1bGFyQ29sb3IgPSBuZXcgYmFieWxvbi5Db2xvcjMoMC4xOCwgMC4xOCwgMC4xOCk7CiAgICAgICAgbWF0ZXJpYWwuc3BlY3VsYXJQb3dlciA9IDM2OwogICAgICAgIGlmIChwYXJ0LmVtaXNzaXZlKSB7CiAgICAgICAgICBjb25zdCBiYXNlID0gY29sb3JGcm9tSGV4KGJhYnlsb24sIGNvbG9yKTsKICAgICAgICAgIG1hdGVyaWFsLmVtaXNzaXZlQ29sb3IgPSBuZXcgYmFieWxvbi5Db2xvcjMoYmFzZS5yICogMC43MiwgYmFzZS5nICogMC43MiwgYmFzZS5iICogMC43Mik7CiAgICAgICAgfQogICAgICAgIG93bmVkTWF0ZXJpYWxzLnNldChrZXksIG1hdGVyaWFsKTsKICAgICAgICByZXR1cm4gbWF0ZXJpYWw7CiAgICAgIH0pOwogICAgICB0cnkgewogICAgICAgIGNpdHkgPSBjcmVhdGVCYWJ5bG9uQXN0cmFsUGFydHMoewogICAgICAgICAgQmFieWxvbjogYmFieWxvbiwgc2NlbmUsIHBhcnRzOiBjaXR5UGFydHMsIG1hdGVyaWFsRm9yOiBzaGFyZWRNYXRlcmlhbCwKICAgICAgICB9KTsKICAgICAgICBkcmFnb24gPSBjcmVhdGVCYWJ5bG9uQXN0cmFsUGFydHMoewogICAgICAgICAgQmFieWxvbjogYmFieWxvbiwgc2NlbmUsIHBhcnRzOiBkcmFnb25QYXJ0cywgbWF0ZXJpYWxGb3I6IGRyYWdvbk1hdGVyaWFsRm9yIHx8IHNoYXJlZE1hdGVyaWFsLAogICAgICAgIH0pOwogICAgICAgIGFwcGx5Q2h1bmtzKHRydWUpOwogICAgICB9IGNhdGNoIChlcnJvcikgewogICAgICAgIGRyYWdvbj8uZGlzcG9zZSgpOwogICAgICAgIGNpdHk/LmRpc3Bvc2UoKTsKICAgICAgICBmb3IgKGNvbnN0IG1hdGVyaWFsIG9mIG93bmVkTWF0ZXJpYWxzLnZhbHVlcygpKSBtYXRlcmlhbC5kaXNwb3NlKCk7CiAgICAgICAgb3duZWRNYXRlcmlhbHMuY2xlYXIoKTsKICAgICAgICBjaXR5ID0gbnVsbDsKICAgICAgICBkcmFnb24gPSBudWxsOwogICAgICAgIHRocm93IGVycm9yOwogICAgICB9CiAgICB9LAogICAgdXBkYXRlKHsgZGVsdGFTZWNvbmRzLCBlbGFwc2VkU2Vjb25kcyB9KSB7CiAgICAgIGlmIChkaXNwb3NlZCB8fCAhZHJhZ29uKSByZXR1cm4gZmFsc2U7CiAgICAgIGFwcGx5Q2h1bmtzKGZhbHNlKTsKICAgICAgaWYgKCFwb3NlQXRUaW1lIHx8IGFuaW1hdGlvbkZhaWxlZCkgcmV0dXJuIGZhbHNlOwogICAgICB0cnkgewogICAgICAgIGNvbnN0IHBvc2UgPSBwb3NlQXRUaW1lKHsKICAgICAgICAgIGRlbHRhU2Vjb25kcywKICAgICAgICAgIGVsYXBzZWRTZWNvbmRzLAogICAgICAgICAgc291cmNlUGFydHM6IGRyYWdvblBhcnRzLAogICAgICAgIH0pOwogICAgICAgIGlmICghcG9zZSkgcmV0dXJuIGZhbHNlOwogICAgICAgIGRyYWdvbi51cGRhdGUocG9zZSk7CiAgICAgICAgcG9zZVVwZGF0ZXMgKz0gMTsKICAgICAgICByZXR1cm4gdHJ1ZTsKICAgICAgfSBjYXRjaCAoZXJyb3IpIHsKICAgICAgICBhbmltYXRpb25GYWlsZWQgPSB0cnVlOwogICAgICAgIGFuaW1hdGlvbkVycm9yID0gU3RyaW5nKGVycm9yPy5tZXNzYWdlIHx8IGVycm9yIHx8ICJVbmtub3duIGFuaW1hdGlvbiBlcnJvciIpOwogICAgICAgIHRyeSB7IG9uQW5pbWF0aW9uRXJyb3I/LihlcnJvcik7IH0gY2F0Y2ggeyAvKiBkaWFnbm9zdGljcyBtdXN0IG5vdCBzdG9wIHJlbmRlcmluZyAqLyB9CiAgICAgICAgcmV0dXJuIGZhbHNlOwogICAgICB9CiAgICB9LAogICAgZGlhZ25vc3RpY3MoKSB7CiAgICAgIHJldHVybiBPYmplY3QuZnJlZXplKHsKICAgICAgICBjaXR5UGFydHM6IGNpdHk/LnNpemUgfHwgMCwKICAgICAgICBkcmFnb25QYXJ0czogZHJhZ29uPy5zaXplIHx8IDAsCiAgICAgICAgbWF0ZXJpYWxDb3VudDogb3duZWRNYXRlcmlhbHMuc2l6ZSwKICAgICAgICBwb3NlVXBkYXRlcywKICAgICAgICBhbmltYXRpb25GYWlsZWQsCiAgICAgICAgYW5pbWF0aW9uRXJyb3IsCiAgICAgICAgc2FtZVNjZW5lOiAhIWNpdHkgJiYgISFkcmFnb24sCiAgICAgICAgY2h1bmtWaXNpYmlsaXR5OiBsYXN0Q2h1bmtSZXN1bHQsCiAgICAgICAgZGlzcG9zZWQsCiAgICAgIH0pOwogICAgfSwKICAgIHVubW91bnQoKSB7CiAgICAgIGlmIChkaXNwb3NlZCkgcmV0dXJuOwogICAgICBkaXNwb3NlZCA9IHRydWU7CiAgICAgIGRyYWdvbj8uZGlzcG9zZSgpOwogICAgICBjaXR5Py5kaXNwb3NlKCk7CiAgICAgIGRyYWdvbiA9IG51bGw7CiAgICAgIGNpdHkgPSBudWxsOwogICAgICBmb3IgKGNvbnN0IG1hdGVyaWFsIG9mIG93bmVkTWF0ZXJpYWxzLnZhbHVlcygpKSBtYXRlcmlhbC5kaXNwb3NlKCk7CiAgICAgIG93bmVkTWF0ZXJpYWxzLmNsZWFyKCk7CiAgICB9LAogIH0pOwp9Cg==
+import { createBabylonAstralParts } from "./BabylonAstralPartAdapter.mjs";
+import { applyChunkVisibility } from "./SenaatintoriChunks.mjs";
+
+function validateUniqueIds(cityParts, dragonParts) {
+  const ids = new Set();
+  for (const part of [...cityParts, ...dragonParts]) {
+    if (!part || typeof part.sourceId !== "string" || !part.sourceId.trim()) {
+      throw new TypeError("Combined Astral scene parts need stable sourceId values.");
+    }
+    if (ids.has(part.sourceId)) throw new Error(`Duplicate combined-scene sourceId: ${part.sourceId}`);
+    ids.add(part.sourceId);
+  }
+}
+
+function colorFromHex(Babylon, hex) {
+  const value = /^#[0-9a-f]{6}$/i.test(hex || "") ? hex.slice(1) : "c8d2dc";
+  return new Babylon.Color3(
+    parseInt(value.slice(0,2),16)/255,
+    parseInt(value.slice(2,4),16)/255,
+    parseInt(value.slice(4,6),16)/255,
+  );
+}
+
+/**
+ * One module adapter for the first shared-world test.
+ * City and dragon are mounted into the exact same Babylon scene and engine.
+ * Dragon pose data is supplied by the existing Astral joint/flight pipeline.
+ */
+export function createSenaatintoriDragonAdapter({
+  cityParts,
+  dragonParts,
+  poseAtTime = null,
+  materialFor = null,
+  dragonMaterialFor = null,
+  onAnimationError = null,
+  chunkVisibility = null,
+} = {}) {
+  if (!Array.isArray(cityParts) || !cityParts.length) {
+    throw new TypeError("Senaatintori scene requires native city parts.");
+  }
+  if (!Array.isArray(dragonParts) || !dragonParts.length) {
+    throw new TypeError("Senaatintori scene requires native dragon parts.");
+  }
+  if (chunkVisibility !== null && (
+    typeof chunkVisibility !== "object" ||
+    !chunkVisibility.preset ||
+    (chunkVisibility.cameraPositionProvider !== undefined &&
+      typeof chunkVisibility.cameraPositionProvider !== "function")
+  )) {
+    throw new TypeError("chunkVisibility needs { preset, cameraPositionProvider? }.");
+  }
+  validateUniqueIds(cityParts, dragonParts);
+  if (poseAtTime !== null && typeof poseAtTime !== "function") {
+    throw new TypeError("poseAtTime must be a function when supplied.");
+  }
+  if (materialFor !== null && typeof materialFor !== "function") {
+    throw new TypeError("materialFor must be a function when supplied.");
+  }
+  if (dragonMaterialFor !== null && typeof dragonMaterialFor !== "function") {
+    throw new TypeError("dragonMaterialFor must be a function when supplied.");
+  }
+  if (onAnimationError !== null && typeof onAnimationError !== "function") {
+    throw new TypeError("onAnimationError must be a function when supplied.");
+  }
+
+  let city = null;
+  let dragon = null;
+  let disposed = false;
+  let poseUpdates = 0;
+  let animationFailed = false;
+  let animationError = null;
+  let ownedMaterials = new Map();
+  let lastChunkCamera = null;
+  let lastChunkResult = null;
+
+  function distance3(a, b) {
+    return Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
+  }
+
+  // Lohkonäkyvyys päivitetään vain kun kamera on liikkunut yli 5 m,
+  // jotta jokainen frame ei käy läpi kaikkia kaupungin osia.
+  function applyChunks(force = false) {
+    if (!chunkVisibility || !city) return lastChunkResult;
+    const position = chunkVisibility.cameraPositionProvider?.();
+    if (!position) return lastChunkResult;
+    if (!force && lastChunkCamera && distance3(position, lastChunkCamera) < 5) {
+      return lastChunkResult;
+    }
+    lastChunkResult = applyChunkVisibility(city, chunkVisibility.preset, position);
+    lastChunkCamera = position.slice();
+    return lastChunkResult;
+  }
+
+  return Object.freeze({
+    id: "senatintori-dragon-first-test",
+    mount({ scene, babylon }) {
+      if (disposed) throw new Error("Combined Astral scene adapter is disposed.");
+      if (city || dragon) throw new Error("Combined Astral scene adapter is already mounted.");
+      const sharedMaterial = materialFor || (part => {
+        const color = part.color || "#c8d2dc";
+        const key = color.toLowerCase() + (part.emissive ? ":emissive" : ":surface");
+        if (ownedMaterials.has(key)) return ownedMaterials.get(key);
+        const material = new babylon.StandardMaterial("astral-shared-" + ownedMaterials.size, scene);
+        material.diffuseColor = colorFromHex(babylon, color);
+        material.specularColor = new babylon.Color3(0.18, 0.18, 0.18);
+        material.specularPower = 36;
+        if (part.emissive) {
+          const base = colorFromHex(babylon, color);
+          material.emissiveColor = new babylon.Color3(base.r * 0.72, base.g * 0.72, base.b * 0.72);
+        }
+        ownedMaterials.set(key, material);
+        return material;
+      });
+      try {
+        city = createBabylonAstralParts({
+          Babylon: babylon, scene, parts: cityParts, materialFor: sharedMaterial,
+        });
+        dragon = createBabylonAstralParts({
+          Babylon: babylon, scene, parts: dragonParts, materialFor: dragonMaterialFor || sharedMaterial,
+        });
+        applyChunks(true);
+      } catch (error) {
+        dragon?.dispose();
+        city?.dispose();
+        for (const material of ownedMaterials.values()) material.dispose();
+        ownedMaterials.clear();
+        city = null;
+        dragon = null;
+        throw error;
+      }
+    },
+    update({ deltaSeconds, elapsedSeconds }) {
+      if (disposed || !dragon) return false;
+      applyChunks(false);
+      if (!poseAtTime || animationFailed) return false;
+      try {
+        const pose = poseAtTime({
+          deltaSeconds,
+          elapsedSeconds,
+          sourceParts: dragonParts,
+        });
+        if (!pose) return false;
+        dragon.update(pose);
+        poseUpdates += 1;
+        return true;
+      } catch (error) {
+        animationFailed = true;
+        animationError = String(error?.message || error || "Unknown animation error");
+        try { onAnimationError?.(error); } catch { /* diagnostics must not stop rendering */ }
+        return false;
+      }
+    },
+    diagnostics() {
+      return Object.freeze({
+        cityParts: city?.size || 0,
+        dragonParts: dragon?.size || 0,
+        materialCount: ownedMaterials.size,
+        poseUpdates,
+        animationFailed,
+        animationError,
+        sameScene: !!city && !!dragon,
+        chunkVisibility: lastChunkResult,
+        disposed,
+      });
+    },
+    unmount() {
+      if (disposed) return;
+      disposed = true;
+      dragon?.dispose();
+      city?.dispose();
+      dragon = null;
+      city = null;
+      for (const material of ownedMaterials.values()) material.dispose();
+      ownedMaterials.clear();
+    },
+  });
+}

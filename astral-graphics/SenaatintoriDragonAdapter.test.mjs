@@ -1,1 +1,118 @@
-aW1wb3J0IGFzc2VydCBmcm9tICJub2RlOmFzc2VydC9zdHJpY3QiOwppbXBvcnQgdGVzdCBmcm9tICJub2RlOnRlc3QiOwppbXBvcnQgeyBjcmVhdGVTZW5hYXRpbnRvcmlEcmFnb25BZGFwdGVyIH0gZnJvbSAiLi9TZW5hYXRpbnRvcmlEcmFnb25BZGFwdGVyLm1qcyI7CgpmdW5jdGlvbiBtb2NrQmFieWxvbigpIHsKICBjb25zdCBzdGF0ZT17bWVzaGVzOltdLG1hdGVyaWFsczpbXX07CiAgY2xhc3MgTWVzaCB7CiAgICBjb25zdHJ1Y3RvcihuYW1lLHNjZW5lKXt0aGlzLm5hbWU9bmFtZTt0aGlzLnNjZW5lPXNjZW5lO3RoaXMudXBkYXRlcz1bXTtzdGF0ZS5tZXNoZXMucHVzaCh0aGlzKTt9CiAgICB1cGRhdGVWZXJ0aWNlc0RhdGEoa2luZCxkYXRhKXt0aGlzLnVwZGF0ZXMucHVzaCh7a2luZCxkYXRhOmRhdGEuc2xpY2UoKX0pO30KICAgIGRpc3Bvc2UoKXt0aGlzLmRpc3Bvc2VkPXRydWU7fQogIH0KICBjbGFzcyBWZXJ0ZXhEYXRhIHsgYXBwbHlUb01lc2gobWVzaCx1cGRhdGFibGUpe21lc2gudmVydGV4RGF0YT10aGlzO21lc2gudXBkYXRhYmxlPXVwZGF0YWJsZTt9IH0KICBjbGFzcyBTdGFuZGFyZE1hdGVyaWFsIHsgY29uc3RydWN0b3IobmFtZSl7dGhpcy5uYW1lPW5hbWU7c3RhdGUubWF0ZXJpYWxzLnB1c2godGhpcyk7fSBkaXNwb3NlKCl7dGhpcy5kaXNwb3NlZD10cnVlO30gfQogIGNsYXNzIFZlY3RvcjMgeyBjb25zdHJ1Y3Rvcih4LHkseil7T2JqZWN0LmFzc2lnbih0aGlzLHt4LHksen0pO30gfQogIGNsYXNzIENvbG9yMyB7IGNvbnN0cnVjdG9yKHIsZyxiKXtPYmplY3QuYXNzaWduKHRoaXMse3IsZyxifSk7fSB9CiAgY29uc3QgTWVzaEJ1aWxkZXI9e0NyZWF0ZUxpbmVTeXN0ZW0obmFtZSxvcHRpb25zLHNjZW5lKXsKICAgIGlmKG9wdGlvbnMuaW5zdGFuY2Upe29wdGlvbnMuaW5zdGFuY2UubGluZXM9b3B0aW9ucy5saW5lcztyZXR1cm4gb3B0aW9ucy5pbnN0YW5jZTt9CiAgICByZXR1cm4ge25hbWUsc2NlbmUsbGluZXM6b3B0aW9ucy5saW5lcyxkaXNwb3NlKCl7dGhpcy5kaXNwb3NlZD10cnVlO319OwogIH19OwogIHJldHVybiB7YXBpOntNZXNoLFZlcnRleERhdGEsU3RhbmRhcmRNYXRlcmlhbCxWZWN0b3IzLENvbG9yMyxNZXNoQnVpbGRlcn0sc3RhdGV9Owp9CmNvbnN0IHBhcnQ9KHNvdXJjZUlkLGNvbG9yPSIjYTBiMGMwIik9Pih7CiAgc291cmNlSWQsbGlicmFyeU1vZGVsOiJhc3RyYWwtdGVzdCIsbmFtZTpzb3VyY2VJZCxzaGFwZToidGVzdCIsY29sb3IsCiAgcG9pbnRzOltbMCwwLDBdLFsxLDAsMF0sWzAsMSwwXV0sZWRnZXM6W1swLDFdLFsxLDJdLFsyLDBdXSwKICBza2luOntraW5kOiJzb2xpZCIsZmFjZXM6W1swLDEsMl1dfSwKfSk7Cgp0ZXN0KCJtb3VudHMgdGhlIGNpdHkgYW5kIG5hdGl2ZSBkcmFnb24gaW4gb25lIHNoYXJlZCBCYWJ5bG9uIHNjZW5lIiwoKT0+ewogIGNvbnN0IHthcGksc3RhdGV9PW1vY2tCYWJ5bG9uKCksc2NlbmU9e307CiAgY29uc3QgY2l0eT1wYXJ0KCJzZW5hdGludG9yaTp0ZXJyYWluIiksZHJhZ29uPXBhcnQoImRyYWdvbi1pbnN0YW5jZTpzcGluZSIpOwogIGNvbnN0IGFkYXB0ZXI9Y3JlYXRlU2VuYWF0aW50b3JpRHJhZ29uQWRhcHRlcih7Y2l0eVBhcnRzOltjaXR5XSxkcmFnb25QYXJ0czpbZHJhZ29uXX0pOwogIGFkYXB0ZXIubW91bnQoe3NjZW5lLGJhYnlsb246YXBpfSk7CiAgYXNzZXJ0LmVxdWFsKHN0YXRlLm1lc2hlcy5sZW5ndGgsMik7CiAgYXNzZXJ0Lm9rKHN0YXRlLm1lc2hlcy5ldmVyeShtZXNoPT5tZXNoLnNjZW5lPT09c2NlbmUpKTsKICBhc3NlcnQuZGVlcEVxdWFsKGFkYXB0ZXIuZGlhZ25vc3RpY3MoKSx7CiAgICBjaXR5UGFydHM6MSxkcmFnb25QYXJ0czoxLG1hdGVyaWFsQ291bnQ6MSxwb3NlVXBkYXRlczowLGFuaW1hdGlvbkZhaWxlZDpmYWxzZSxhbmltYXRpb25FcnJvcjpudWxsLHNhbWVTY2VuZTp0cnVlLGNodW5rVmlzaWJpbGl0eTpudWxsLGRpc3Bvc2VkOmZhbHNlLAogIH0pOwogIGFkYXB0ZXIudW5tb3VudCgpOwogIGFzc2VydC5vayhzdGF0ZS5tZXNoZXMuZXZlcnkobWVzaD0+bWVzaC5kaXNwb3NlZCkpOwp9KTsKCnRlc3QoInVwZGF0ZXMgb25seSB0aGUgZHJhZ29uIGZyb20gdGhlIHN1cHBsaWVkIG5hdGl2ZSBwb3NlIHBpcGVsaW5lIiwoKT0+ewogIGNvbnN0IHthcGksc3RhdGV9PW1vY2tCYWJ5bG9uKCksc2NlbmU9e307CiAgY29uc3QgY2l0eT1wYXJ0KCJzZW5hdGludG9yaTp0ZXJyYWluIiksZHJhZ29uPXBhcnQoImRyYWdvbi1pbnN0YW5jZTpzcGluZSIpOwogIGNvbnN0IGFkYXB0ZXI9Y3JlYXRlU2VuYWF0aW50b3JpRHJhZ29uQWRhcHRlcih7CiAgICBjaXR5UGFydHM6W2NpdHldLGRyYWdvblBhcnRzOltkcmFnb25dLAogICAgcG9zZUF0VGltZTooe2VsYXBzZWRTZWNvbmRzLHNvdXJjZVBhcnRzfSk9PnNvdXJjZVBhcnRzLm1hcChwPT4oewogICAgICAuLi5wLHBvaW50czpwLnBvaW50cy5tYXAoKFt4LHksel0pPT5beCx5K2VsYXBzZWRTZWNvbmRzLHpdKSwKICAgIH0pKSwKICB9KTsKICBhZGFwdGVyLm1vdW50KHtzY2VuZSxiYWJ5bG9uOmFwaX0pOwogIGFzc2VydC5lcXVhbChhZGFwdGVyLnVwZGF0ZSh7ZGVsdGFTZWNvbmRzOjAuMSxlbGFwc2VkU2Vjb25kczoyfSksdHJ1ZSk7CiAgY29uc3QgY2l0eU1lc2g9c3RhdGUubWVzaGVzLmZpbmQobT0+bS5uYW1lLmluY2x1ZGVzKCJzZW5hdGludG9yaSIpKTsKICBjb25zdCBkcmFnb25NZXNoPXN0YXRlLm1lc2hlcy5maW5kKG09Pm0ubmFtZS5pbmNsdWRlcygiZHJhZ29uLWluc3RhbmNlIikpOwogIGFzc2VydC5lcXVhbChjaXR5TWVzaC51cGRhdGVzLmxlbmd0aCwwKTsKICBhc3NlcnQuZXF1YWwoZHJhZ29uTWVzaC51cGRhdGVzLmxlbmd0aCwzKTsKICBhc3NlcnQuZXF1YWwoYWRhcHRlci5kaWFnbm9zdGljcygpLnBvc2VVcGRhdGVzLDEpOwogIGFkYXB0ZXIudW5tb3VudCgpOwp9KTsKCnRlc3QoImFwcGxpZXMgY2h1bmsgdmlzaWJpbGl0eSBvbiBtb3VudCBhbmQgd2hlbiB0aGUgY2FtZXJhIG1vdmVzIiwoKT0+ewogIGNvbnN0IHthcGksc3RhdGV9PW1vY2tCYWJ5bG9uKCksc2NlbmU9e307CiAgY29uc3QgcGxhemFQYXJ0PXsuLi5wYXJ0KCJzZW5hdGludG9yaTpwbGF6YS1wYXJ0IiksY2h1bms6InBsYXphIixraW5kOiJidWlsZGluZyJ9OwogIGNvbnN0IG5vcnRoUGFydD17Li4ucGFydCgic2VuYXRpbnRvcmk6bm9ydGgtcGFydCIpLGNodW5rOiJwb2hqb2luZW4iLGtpbmQ6ImJ1aWxkaW5nIn07CiAgY29uc3QgcHJlc2V0PXsKICAgIGNodW5rczpbCiAgICAgIHtpZDoicGxhemEiLGJvdW5kczp7bWluOlstMTAsMCwtMTBdLG1heDpbMTAsMTAsMTBdfX0sCiAgICAgIHtpZDoicG9oam9pbmVuIixib3VuZHM6e21pbjpbLTEwLDAsLTMwMF0sbWF4OlsxMCwxMCwtMjkwXX19LAogICAgXSwKICAgIHBhcnRzOltwbGF6YVBhcnQsbm9ydGhQYXJ0XSwKICB9OwogIGxldCBjYW1lcmE9WzAsNSwwXTsKICBjb25zdCBhZGFwdGVyPWNyZWF0ZVNlbmFhdGludG9yaURyYWdvbkFkYXB0ZXIoewogICAgY2l0eVBhcnRzOltwbGF6YVBhcnQsbm9ydGhQYXJ0XSxkcmFnb25QYXJ0czpbcGFydCgiZHJhZ29uLWluc3RhbmNlOnNwaW5lIildLAogICAgY2h1bmtWaXNpYmlsaXR5OntwcmVzZXQsY2FtZXJhUG9zaXRpb25Qcm92aWRlcjooKT0+Y2FtZXJhfSwKICB9KTsKICBhZGFwdGVyLm1vdW50KHtzY2VuZSxiYWJ5bG9uOmFwaX0pOwogIGNvbnN0IHBsYXphTWVzaD1zdGF0ZS5tZXNoZXMuZmluZChtPT5tLm5hbWUuaW5jbHVkZXMoInBsYXphLXBhcnQiKSk7CiAgY29uc3Qgbm9ydGhNZXNoPXN0YXRlLm1lc2hlcy5maW5kKG09Pm0ubmFtZS5pbmNsdWRlcygibm9ydGgtcGFydCIpKTsKICBhc3NlcnQuZXF1YWwocGxhemFNZXNoLmlzVmlzaWJsZSx0cnVlKTsKICBhc3NlcnQuZXF1YWwobm9ydGhNZXNoLmlzVmlzaWJsZSxmYWxzZSk7CiAgYXNzZXJ0LmVxdWFsKGFkYXB0ZXIuZGlhZ25vc3RpY3MoKS5jaHVua1Zpc2liaWxpdHkuaGlkZGVuLDEpOwogIGNhbWVyYT1bMCw1LC0yOTVdOwogIGFkYXB0ZXIudXBkYXRlKHtkZWx0YVNlY29uZHM6MC4xLGVsYXBzZWRTZWNvbmRzOjF9KTsKICBhc3NlcnQuZXF1YWwobm9ydGhNZXNoLmlzVmlzaWJsZSx0cnVlKTsKICBhc3NlcnQuZXF1YWwocGxhemFNZXNoLmlzVmlzaWJsZSxmYWxzZSk7CiAgYXNzZXJ0LmVxdWFsKGFkYXB0ZXIuZGlhZ25vc3RpY3MoKS5jaHVua1Zpc2liaWxpdHkuaGlkZGVuLDEpOwogIGFzc2VydC5lcXVhbChhZGFwdGVyLmRpYWdub3N0aWNzKCkuY2h1bmtWaXNpYmlsaXR5LnN0YXRlcy5wb2hqb2luZW4sImZ1bGwiKTsKICBhc3NlcnQuZXF1YWwoYWRhcHRlci5kaWFnbm9zdGljcygpLmNodW5rVmlzaWJpbGl0eS5zdGF0ZXMucGxhemEsImhpZGRlbiIpOwogIGFkYXB0ZXIudW5tb3VudCgpOwp9KTsKCnRlc3QoInJlamVjdHMgZHVwbGljYXRlIHNvdXJjZSBJRHMgYWNyb3NzIGNpdHkgYW5kIGRyYWdvbiIsKCk9PnsKICBjb25zdCBzaGFyZWQ9cGFydCgic2FtZS1pZCIpOwogIGFzc2VydC50aHJvd3MoKCk9PmNyZWF0ZVNlbmFhdGludG9yaURyYWdvbkFkYXB0ZXIoewogICAgY2l0eVBhcnRzOltzaGFyZWRdLGRyYWdvblBhcnRzOltzaGFyZWRdLAogIH0pLC9EdXBsaWNhdGUgY29tYmluZWQtc2NlbmUgc291cmNlSWQvKTsKfSk7CgoKdGVzdCgiY29udGFpbnMgYSBkcmFnb24gYW5pbWF0aW9uIGVycm9yIHdpdGhvdXQgc3RvcHBpbmcgdGhlIHNoYXJlZCBzY2VuZSIsKCk9PnsKICBjb25zdCB7YXBpLHN0YXRlfT1tb2NrQmFieWxvbigpLHNjZW5lPXt9OwogIGxldCByZXBvcnRlZD1udWxsOwogIGNvbnN0IGFkYXB0ZXI9Y3JlYXRlU2VuYWF0aW50b3JpRHJhZ29uQWRhcHRlcih7CiAgICBjaXR5UGFydHM6W3BhcnQoInNlbmF0aW50b3JpOnRlcnJhaW4iKV0sCiAgICBkcmFnb25QYXJ0czpbcGFydCgiZHJhZ29uLWluc3RhbmNlOnNwaW5lIildLAogICAgcG9zZUF0VGltZSgpe3Rocm93IG5ldyBFcnJvcigiaW52YWxpZCBuYXRpdmUgcG9zZSIpO30sCiAgICBvbkFuaW1hdGlvbkVycm9yKGVycm9yKXtyZXBvcnRlZD1lcnJvci5tZXNzYWdlO30sCiAgfSk7CiAgYWRhcHRlci5tb3VudCh7c2NlbmUsYmFieWxvbjphcGl9KTsKICBhc3NlcnQuZXF1YWwoYWRhcHRlci51cGRhdGUoe2RlbHRhU2Vjb25kczowLjEsZWxhcHNlZFNlY29uZHM6MX0pLGZhbHNlKTsKICBhc3NlcnQuZXF1YWwoYWRhcHRlci51cGRhdGUoe2RlbHRhU2Vjb25kczowLjEsZWxhcHNlZFNlY29uZHM6Mn0pLGZhbHNlKTsKICBhc3NlcnQuZXF1YWwocmVwb3J0ZWQsImludmFsaWQgbmF0aXZlIHBvc2UiKTsKICBhc3NlcnQuZXF1YWwoYWRhcHRlci5kaWFnbm9zdGljcygpLmFuaW1hdGlvbkZhaWxlZCx0cnVlKTsKICBhc3NlcnQuZXF1YWwoYWRhcHRlci5kaWFnbm9zdGljcygpLmFuaW1hdGlvbkVycm9yLCJpbnZhbGlkIG5hdGl2ZSBwb3NlIik7CiAgYXNzZXJ0Lm9rKHN0YXRlLm1lc2hlcy5ldmVyeShtZXNoPT4hbWVzaC5kaXNwb3NlZCkpOwogIGFkYXB0ZXIudW5tb3VudCgpOwp9KTsK
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createSenaatintoriDragonAdapter } from "./SenaatintoriDragonAdapter.mjs";
+
+function mockBabylon() {
+  const state={meshes:[],materials:[]};
+  class Mesh {
+    constructor(name,scene){this.name=name;this.scene=scene;this.updates=[];state.meshes.push(this);}
+    updateVerticesData(kind,data){this.updates.push({kind,data:data.slice()});}
+    dispose(){this.disposed=true;}
+  }
+  class VertexData { applyToMesh(mesh,updatable){mesh.vertexData=this;mesh.updatable=updatable;} }
+  class StandardMaterial { constructor(name){this.name=name;state.materials.push(this);} dispose(){this.disposed=true;} }
+  class Vector3 { constructor(x,y,z){Object.assign(this,{x,y,z});} }
+  class Color3 { constructor(r,g,b){Object.assign(this,{r,g,b});} }
+  const MeshBuilder={CreateLineSystem(name,options,scene){
+    if(options.instance){options.instance.lines=options.lines;return options.instance;}
+    return {name,scene,lines:options.lines,dispose(){this.disposed=true;}};
+  }};
+  return {api:{Mesh,VertexData,StandardMaterial,Vector3,Color3,MeshBuilder},state};
+}
+const part=(sourceId,color="#a0b0c0")=>({
+  sourceId,libraryModel:"astral-test",name:sourceId,shape:"test",color,
+  points:[[0,0,0],[1,0,0],[0,1,0]],edges:[[0,1],[1,2],[2,0]],
+  skin:{kind:"solid",faces:[[0,1,2]]},
+});
+
+test("mounts the city and native dragon in one shared Babylon scene",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  const city=part("senatintori:terrain"),dragon=part("dragon-instance:spine");
+  const adapter=createSenaatintoriDragonAdapter({cityParts:[city],dragonParts:[dragon]});
+  adapter.mount({scene,babylon:api});
+  assert.equal(state.meshes.length,2);
+  assert.ok(state.meshes.every(mesh=>mesh.scene===scene));
+  assert.deepEqual(adapter.diagnostics(),{
+    cityParts:1,dragonParts:1,materialCount:1,poseUpdates:0,animationFailed:false,animationError:null,sameScene:true,chunkVisibility:null,disposed:false,
+  });
+  adapter.unmount();
+  assert.ok(state.meshes.every(mesh=>mesh.disposed));
+});
+
+test("updates only the dragon from the supplied native pose pipeline",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  const city=part("senatintori:terrain"),dragon=part("dragon-instance:spine");
+  const adapter=createSenaatintoriDragonAdapter({
+    cityParts:[city],dragonParts:[dragon],
+    poseAtTime:({elapsedSeconds,sourceParts})=>sourceParts.map(p=>({
+      ...p,points:p.points.map(([x,y,z])=>[x,y+elapsedSeconds,z]),
+    })),
+  });
+  adapter.mount({scene,babylon:api});
+  assert.equal(adapter.update({deltaSeconds:0.1,elapsedSeconds:2}),true);
+  const cityMesh=state.meshes.find(m=>m.name.includes("senatintori"));
+  const dragonMesh=state.meshes.find(m=>m.name.includes("dragon-instance"));
+  assert.equal(cityMesh.updates.length,0);
+  assert.equal(dragonMesh.updates.length,3);
+  assert.equal(adapter.diagnostics().poseUpdates,1);
+  adapter.unmount();
+});
+
+test("applies chunk visibility on mount and when the camera moves",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  const plazaPart={...part("senatintori:plaza-part"),chunk:"plaza",kind:"building"};
+  const northPart={...part("senatintori:north-part"),chunk:"pohjoinen",kind:"building"};
+  const preset={
+    chunks:[
+      {id:"plaza",bounds:{min:[-10,0,-10],max:[10,10,10]}},
+      {id:"pohjoinen",bounds:{min:[-10,0,-300],max:[10,10,-290]}},
+    ],
+    parts:[plazaPart,northPart],
+  };
+  let camera=[0,5,0];
+  const adapter=createSenaatintoriDragonAdapter({
+    cityParts:[plazaPart,northPart],dragonParts:[part("dragon-instance:spine")],
+    chunkVisibility:{preset,cameraPositionProvider:()=>camera},
+  });
+  adapter.mount({scene,babylon:api});
+  const plazaMesh=state.meshes.find(m=>m.name.includes("plaza-part"));
+  const northMesh=state.meshes.find(m=>m.name.includes("north-part"));
+  assert.equal(plazaMesh.isVisible,true);
+  assert.equal(northMesh.isVisible,false);
+  assert.equal(adapter.diagnostics().chunkVisibility.hidden,1);
+  camera=[0,5,-295];
+  adapter.update({deltaSeconds:0.1,elapsedSeconds:1});
+  assert.equal(northMesh.isVisible,true);
+  assert.equal(plazaMesh.isVisible,false);
+  assert.equal(adapter.diagnostics().chunkVisibility.hidden,1);
+  assert.equal(adapter.diagnostics().chunkVisibility.states.pohjoinen,"full");
+  assert.equal(adapter.diagnostics().chunkVisibility.states.plaza,"hidden");
+  adapter.unmount();
+});
+
+test("rejects duplicate source IDs across city and dragon",()=>{
+  const shared=part("same-id");
+  assert.throws(()=>createSenaatintoriDragonAdapter({
+    cityParts:[shared],dragonParts:[shared],
+  }),/Duplicate combined-scene sourceId/);
+});
+
+
+test("contains a dragon animation error without stopping the shared scene",()=>{
+  const {api,state}=mockBabylon(),scene={};
+  let reported=null;
+  const adapter=createSenaatintoriDragonAdapter({
+    cityParts:[part("senatintori:terrain")],
+    dragonParts:[part("dragon-instance:spine")],
+    poseAtTime(){throw new Error("invalid native pose");},
+    onAnimationError(error){reported=error.message;},
+  });
+  adapter.mount({scene,babylon:api});
+  assert.equal(adapter.update({deltaSeconds:0.1,elapsedSeconds:1}),false);
+  assert.equal(adapter.update({deltaSeconds:0.1,elapsedSeconds:2}),false);
+  assert.equal(reported,"invalid native pose");
+  assert.equal(adapter.diagnostics().animationFailed,true);
+  assert.equal(adapter.diagnostics().animationError,"invalid native pose");
+  assert.ok(state.meshes.every(mesh=>!mesh.disposed));
+  adapter.unmount();
+});

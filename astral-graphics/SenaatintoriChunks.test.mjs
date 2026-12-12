@@ -1,1 +1,106 @@
-aW1wb3J0IGFzc2VydCBmcm9tICJub2RlOmFzc2VydC9zdHJpY3QiOwppbXBvcnQgdGVzdCBmcm9tICJub2RlOnRlc3QiOwppbXBvcnQgeyBidWlsZFNlbmFhdGludG9yaVByZXNldCB9IGZyb20gIi4vU2VuYWF0aW50b3JpUHJlc2V0Lm1qcyI7CmltcG9ydCB7CiAgQ0hVTktfVklTSUJJTElUWSwKICBhcHBseUNodW5rVmlzaWJpbGl0eSwKICBsb2RGb3JEaXN0YW5jZSwKICBzZWxlY3RDaHVua1Zpc2liaWxpdHksCiAgdmlzaWJsZVBhcnRJZHMsCn0gZnJvbSAiLi9TZW5hYXRpbnRvcmlDaHVua3MubWpzIjsKCi8vIEthbWVyYSB0b3JpbiB5bGzDpDoga2Fpa2tpIGt1dXNpIGxvaGtvYSBvdmF0IGzDpGhlbGzDpC4KY29uc3QgUExBWkFfQ0FNRVJBID0gWzAsIDI1LCAwXTsKLy8gS2FtZXJhIGV0ZWzDpHNzw6QsIDE1MCBtIHDDpMOkc3PDpDogcG9oam9pbmVuIGxvaGtvIG9uIGthdWthbmEsIGV0ZWzDpCBsw6RoZWxsw6QuCmNvbnN0IFNPVVRIX0NBTUVSQSA9IFswLCAyMCwgMTUwXTsKLy8gS2FtZXJhIGthdWthbmEgaWTDpHNzw6QsIGtvcmtlYWxsYS4KY29uc3QgRUFTVF9DQU1FUkEgPSBbNDAwLCA2MCwgMF07Cgp0ZXN0KCJkaXN0YW5jZSBiYW5kcyBtYXAgdG8gZnVsbCwgcmVkdWNlZCBhbmQgaGlkZGVuIiwgKCkgPT4gewogIGFzc2VydC5lcXVhbChsb2RGb3JEaXN0YW5jZSgwKSwgQ0hVTktfVklTSUJJTElUWS5GVUxMKTsKICBhc3NlcnQuZXF1YWwobG9kRm9yRGlzdGFuY2UoMTIwKSwgQ0hVTktfVklTSUJJTElUWS5GVUxMKTsKICBhc3NlcnQuZXF1YWwobG9kRm9yRGlzdGFuY2UoMTIxKSwgQ0hVTktfVklTSUJJTElUWS5SRURVQ0VEKTsKICBhc3NlcnQuZXF1YWwobG9kRm9yRGlzdGFuY2UoMjIwKSwgQ0hVTktfVklTSUJJTElUWS5SRURVQ0VEKTsKICBhc3NlcnQuZXF1YWwobG9kRm9yRGlzdGFuY2UoMjIxKSwgQ0hVTktfVklTSUJJTElUWS5ISURERU4pOwp9KTsKCnRlc3QoImEgY2FtZXJhIGFib3ZlIHRoZSBwbGF6YSBzZWVzIGV2ZXJ5IGNodW5rIGluIGZ1bGwiLCAoKSA9PiB7CiAgY29uc3Qgc2NlbmUgPSBidWlsZFNlbmFhdGludG9yaVByZXNldCgpOwogIGNvbnN0IHN0YXRlcyA9IHNlbGVjdENodW5rVmlzaWJpbGl0eShzY2VuZSwgUExBWkFfQ0FNRVJBKTsKICBhc3NlcnQuZXF1YWwoc3RhdGVzLmdldCgiYWx3YXlzIiksIENIVU5LX1ZJU0lCSUxJVFkuRlVMTCk7CiAgZm9yIChjb25zdCBjaHVuayBvZiBzY2VuZS5jaHVua3MpIHsKICAgIGFzc2VydC5lcXVhbChzdGF0ZXMuZ2V0KGNodW5rLmlkKSwgQ0hVTktfVklTSUJJTElUWS5GVUxMLCBjaHVuay5pZCk7CiAgfQogIGNvbnN0IHsgdmlzaWJsZSwgaGlkZGVuIH0gPSB2aXNpYmxlUGFydElkcyhzY2VuZSwgUExBWkFfQ0FNRVJBKTsKICBhc3NlcnQuZXF1YWwoaGlkZGVuLnNpemUsIDApOwogIGFzc2VydC5lcXVhbCh2aXNpYmxlLnNpemUsIHNjZW5lLnBhcnRzLmxlbmd0aCk7Cn0pOwoKdGVzdCgiYSBmYXIgc291dGhlcm4gY2FtZXJhIGhpZGVzIHRoZSBub3J0aCBjaHVuayBhbmQgcmVkdWNlcyB0aGUgbWlkZGxlIG9uZXMiLCAoKSA9PiB7CiAgY29uc3Qgc2NlbmUgPSBidWlsZFNlbmFhdGludG9yaVByZXNldCgpOwogIGNvbnN0IHN0YXRlcyA9IHNlbGVjdENodW5rVmlzaWJpbGl0eShzY2VuZSwgU09VVEhfQ0FNRVJBKTsKICBhc3NlcnQuZXF1YWwoc3RhdGVzLmdldCgiZXRlbGEiKSwgQ0hVTktfVklTSUJJTElUWS5GVUxMKTsKICBhc3NlcnQuZXF1YWwoc3RhdGVzLmdldCgicG9oam9pbmVuIiksIENIVU5LX1ZJU0lCSUxJVFkuSElEREVOKTsKICBhc3NlcnQuZXF1YWwoc3RhdGVzLmdldCgia2lya2tvIiksIENIVU5LX1ZJU0lCSUxJVFkuUkVEVUNFRCk7CiAgY29uc3QgeyB2aXNpYmxlLCBoaWRkZW4gfSA9IHZpc2libGVQYXJ0SWRzKHNjZW5lLCBTT1VUSF9DQU1FUkEpOwogIGNvbnN0IG5vcnRoSWRzID0gbmV3IFNldChzY2VuZS5jaHVua3MuZmluZChjID0+IGMuaWQgPT09ICJwb2hqb2luZW4iKS5wYXJ0SWRzKTsKICBhc3NlcnQub2soWy4uLm5vcnRoSWRzXS5ldmVyeShpZCA9PiBoaWRkZW4uaGFzKGlkKSksICJldmVyeSBub3J0aGVybiBwYXJ0IGlzIGhpZGRlbiIpOwogIGFzc2VydC5vayhbLi4ubm9ydGhJZHNdLmV2ZXJ5KGlkID0+ICF2aXNpYmxlLmhhcyhpZCkpKTsKICBhc3NlcnQub2soaGlkZGVuLnNpemUgPiBub3J0aElkcy5zaXplLCAicmVkdWNlZCBjaHVua3MgYWxzbyBoaWRlIGRldGFpbCBwYXJ0cyIpOwp9KTsKCnRlc3QoInJlZHVjZWQgTE9EIGhpZGVzIGRldGFpbCBraW5kcyBidXQga2VlcHMgc3RydWN0dXJlcyBhbmQgY3J5c3RhbHMiLCAoKSA9PiB7CiAgLy8gS2FtZXJhIDIwMCBtIGlkw6Rzc8OkOiBraXJra28gb24ga2V2ZW5uZXR5bGzDpCBldMOkaXN5eWRlbGzDpCwgbMOkbnNpIHBpaWxvc3NhLgogIGNvbnN0IHNjZW5lID0gYnVpbGRTZW5hYXRpbnRvcmlQcmVzZXQoKTsKICBjb25zdCBjYW1lcmEgPSBbMjAwLCA0MCwgMF07CiAgY29uc3Qgc3RhdGVzID0gc2VsZWN0Q2h1bmtWaXNpYmlsaXR5KHNjZW5lLCBjYW1lcmEpOwogIGFzc2VydC5lcXVhbChzdGF0ZXMuZ2V0KCJraXJra28iKSwgQ0hVTktfVklTSUJJTElUWS5SRURVQ0VEKTsKICBhc3NlcnQuZXF1YWwoc3RhdGVzLmdldCgibGFuc2kiKSwgQ0hVTktfVklTSUJJTElUWS5ISURERU4pOwogIGNvbnN0IHsgdmlzaWJsZSwgaGlkZGVuIH0gPSB2aXNpYmxlUGFydElkcyhzY2VuZSwgY2FtZXJhKTsKICBjb25zdCBkZXRhaWxIaWRkZW4gPSBzY2VuZS5wYXJ0cy5maWx0ZXIocCA9PiBoaWRkZW4uaGFzKHAuc291cmNlSWQpKTsKICBhc3NlcnQub2soZGV0YWlsSGlkZGVuLmxlbmd0aCA+IDApOwogIGFzc2VydC5vayhkZXRhaWxIaWRkZW4uZXZlcnkocCA9PiBwLmNodW5rICE9PSAiYWx3YXlzIiksICJhbHdheXMtbG9hZGVkIHBhcnRzIHN0YXkgdmlzaWJsZSIpOwogIGFzc2VydC5vayhkZXRhaWxIaWRkZW4uc29tZShwID0+IHAua2luZCA9PT0gIndpbmRvdyIpLCAid2luZG93cyBhcmUgZGV0YWlsIHBhcnRzIik7CiAgYXNzZXJ0Lm9rKHNjZW5lLmNyeXN0YWxzLmV2ZXJ5KGMgPT4gdmlzaWJsZS5oYXMoYy5zb3VyY2VJZCkpLCAiY3J5c3RhbHMgYXJlIGFsd2F5cyB2aXNpYmxlIik7CiAgYXNzZXJ0Lm9rKHZpc2libGUuaGFzKCJzZW5hdGludG9yaTp0ZXJyYWluIiksICJ0ZXJyYWluIHN0YXlzIHZpc2libGUiKTsKICBhc3NlcnQub2sodmlzaWJsZS5oYXMoInNlbmF0aW50b3JpOmNhdGhlZHJhbDpib2R5IiksICJ0aGUgY2F0aGVkcmFsIGJvZHkgc3RheXMgdmlzaWJsZSB3aGVuIHJlZHVjZWQiKTsKICBhc3NlcnQub2soaGlkZGVuLmhhcygic2VuYXRpbnRvcmk6Y2F0aGVkcmFsOndpbmRvdy1mcm9udDowIiksICJjYXRoZWRyYWwgd2luZG93cyBoaWRlIHdoZW4gcmVkdWNlZCIpOwogIGFzc2VydC5vayhoaWRkZW4uaGFzKCJzZW5hdGludG9yaTpjYXRoZWRyYWw6Y3Jvc3MiKSwgInRoZSBnb2xkIGNyb3NzIGlzIGEgZGV0YWlsIHBhcnQgYW5kIGhpZGVzIHdoZW4gcmVkdWNlZCIpOwp9KTsKCnRlc3QoImNyeXN0YWxzIGFyZSBhbHdheXMgdmlzaWJsZSBmcm9tIGFueSBjYW1lcmEgcG9zaXRpb24iLCAoKSA9PiB7CiAgY29uc3Qgc2NlbmUgPSBidWlsZFNlbmFhdGludG9yaVByZXNldCgpOwogIGZvciAoY29uc3QgY2FtZXJhIG9mIFtQTEFaQV9DQU1FUkEsIFNPVVRIX0NBTUVSQSwgRUFTVF9DQU1FUkEsIFswLCA1LCAtNDAwXSwgWy00MDAsIDgwLCA0MDBdXSkgewogICAgY29uc3QgeyB2aXNpYmxlIH0gPSB2aXNpYmxlUGFydElkcyhzY2VuZSwgY2FtZXJhKTsKICAgIGFzc2VydC5vayhzY2VuZS5jcnlzdGFscy5ldmVyeShjID0+IHZpc2libGUuaGFzKGMuc291cmNlSWQpKSwgYGNyeXN0YWxzIHZpc2libGUgZnJvbSAke2NhbWVyYX1gKTsKICB9Cn0pOwoKdGVzdCgicmVqZWN0cyBhIG1pc3NpbmcgcHJlc2V0IG9yIGEgbm9uLWZpbml0ZSBjYW1lcmEgcG9zaXRpb24iLCAoKSA9PiB7CiAgY29uc3Qgc2NlbmUgPSBidWlsZFNlbmFhdGludG9yaVByZXNldCgpOwogIGFzc2VydC50aHJvd3MoKCkgPT4gc2VsZWN0Q2h1bmtWaXNpYmlsaXR5KG51bGwsIFBMQVpBX0NBTUVSQSksIC9wcmVzZXQvKTsKICBhc3NlcnQudGhyb3dzKCgpID0+IHNlbGVjdENodW5rVmlzaWJpbGl0eShzY2VuZSwgWzAsIDFdKSwgL2NhbWVyYSBwb3NpdGlvbi8pOwogIGFzc2VydC50aHJvd3MoKCkgPT4gc2VsZWN0Q2h1bmtWaXNpYmlsaXR5KHNjZW5lLCBbMCwgTnVtYmVyLk5hTiwgMF0pLCAvY2FtZXJhIHBvc2l0aW9uLyk7Cn0pOwoKdGVzdCgiYXBwbHlDaHVua1Zpc2liaWxpdHkgdG9nZ2xlcyBtZXNoIHZpc2liaWxpdHkgb24gYSBtb3VudGVkIGNpdHkgaGFuZGxlIiwgKCkgPT4gewogIGNvbnN0IHNjZW5lID0gYnVpbGRTZW5hYXRpbnRvcmlQcmVzZXQoKTsKICBjb25zdCBtZXNoZXMgPSBuZXcgTWFwKCk7CiAgY29uc3QgaGFuZGxlID0gewogICAgZ2V0KHNvdXJjZUlkKSB7CiAgICAgIGlmICghbWVzaGVzLmhhcyhzb3VyY2VJZCkpIG1lc2hlcy5zZXQoc291cmNlSWQsIHsgbWVzaDogeyBpc1Zpc2libGU6IHRydWUgfSwgbGluZU1lc2g6IG51bGwgfSk7CiAgICAgIHJldHVybiBtZXNoZXMuZ2V0KHNvdXJjZUlkKTsKICAgIH0sCiAgfTsKICBjb25zdCBzb3V0aCA9IGFwcGx5Q2h1bmtWaXNpYmlsaXR5KGhhbmRsZSwgc2NlbmUsIFNPVVRIX0NBTUVSQSk7CiAgYXNzZXJ0Lm9rKHNvdXRoLmhpZGRlbiA+IDApOwogIGFzc2VydC5lcXVhbChzb3V0aC52aXNpYmxlICsgc291dGguaGlkZGVuLCBzY2VuZS5wYXJ0cy5sZW5ndGgpOwogIGNvbnN0IG5vcnRoTWVzaCA9IG1lc2hlcy5nZXQoc2NlbmUuY2h1bmtzLmZpbmQoYyA9PiBjLmlkID09PSAicG9oam9pbmVuIikucGFydElkc1swXSkubWVzaDsKICBhc3NlcnQuZXF1YWwobm9ydGhNZXNoLmlzVmlzaWJsZSwgZmFsc2UpOwogIGNvbnN0IGNyeXN0YWxNZXNoID0gbWVzaGVzLmdldCgic2VuYXRpbnRvcmk6Y3J5c3RhbDpibHVlIikubWVzaDsKICBhc3NlcnQuZXF1YWwoY3J5c3RhbE1lc2guaXNWaXNpYmxlLCB0cnVlKTsKICBjb25zdCBwbGF6YSA9IGFwcGx5Q2h1bmtWaXNpYmlsaXR5KGhhbmRsZSwgc2NlbmUsIFBMQVpBX0NBTUVSQSk7CiAgYXNzZXJ0LmVxdWFsKHBsYXphLmhpZGRlbiwgMCk7CiAgYXNzZXJ0Lm9rKFsuLi5tZXNoZXMudmFsdWVzKCldLmV2ZXJ5KGl0ZW0gPT4gaXRlbS5tZXNoLmlzVmlzaWJsZSksICJyZXR1cm5pbmcgcmVzdG9yZXMgdmlzaWJpbGl0eSIpOwogIGFzc2VydC50aHJvd3MoKCkgPT4gYXBwbHlDaHVua1Zpc2liaWxpdHkobnVsbCwgc2NlbmUsIFBMQVpBX0NBTUVSQSksIC9tb3VudGVkIGNpdHkgcGFydHMgaGFuZGxlLyk7Cn0pOwo=
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildSenaatintoriPreset } from "./SenaatintoriPreset.mjs";
+import {
+  CHUNK_VISIBILITY,
+  applyChunkVisibility,
+  lodForDistance,
+  selectChunkVisibility,
+  visiblePartIds,
+} from "./SenaatintoriChunks.mjs";
+
+// Kamera torin yllä: kaikki kuusi lohkoa ovat lähellä.
+const PLAZA_CAMERA = [0, 25, 0];
+// Kamera etelässä, 150 m päässä: pohjoinen lohko on kaukana, etelä lähellä.
+const SOUTH_CAMERA = [0, 20, 150];
+// Kamera kaukana idässä, korkealla.
+const EAST_CAMERA = [400, 60, 0];
+
+test("distance bands map to full, reduced and hidden", () => {
+  assert.equal(lodForDistance(0), CHUNK_VISIBILITY.FULL);
+  assert.equal(lodForDistance(120), CHUNK_VISIBILITY.FULL);
+  assert.equal(lodForDistance(121), CHUNK_VISIBILITY.REDUCED);
+  assert.equal(lodForDistance(220), CHUNK_VISIBILITY.REDUCED);
+  assert.equal(lodForDistance(221), CHUNK_VISIBILITY.HIDDEN);
+});
+
+test("a camera above the plaza sees every chunk in full", () => {
+  const scene = buildSenaatintoriPreset();
+  const states = selectChunkVisibility(scene, PLAZA_CAMERA);
+  assert.equal(states.get("always"), CHUNK_VISIBILITY.FULL);
+  for (const chunk of scene.chunks) {
+    assert.equal(states.get(chunk.id), CHUNK_VISIBILITY.FULL, chunk.id);
+  }
+  const { visible, hidden } = visiblePartIds(scene, PLAZA_CAMERA);
+  assert.equal(hidden.size, 0);
+  assert.equal(visible.size, scene.parts.length);
+});
+
+test("a far southern camera hides the north chunk and reduces the middle ones", () => {
+  const scene = buildSenaatintoriPreset();
+  const states = selectChunkVisibility(scene, SOUTH_CAMERA);
+  assert.equal(states.get("etela"), CHUNK_VISIBILITY.FULL);
+  assert.equal(states.get("pohjoinen"), CHUNK_VISIBILITY.HIDDEN);
+  assert.equal(states.get("kirkko"), CHUNK_VISIBILITY.REDUCED);
+  const { visible, hidden } = visiblePartIds(scene, SOUTH_CAMERA);
+  const northIds = new Set(scene.chunks.find(c => c.id === "pohjoinen").partIds);
+  assert.ok([...northIds].every(id => hidden.has(id)), "every northern part is hidden");
+  assert.ok([...northIds].every(id => !visible.has(id)));
+  assert.ok(hidden.size > northIds.size, "reduced chunks also hide detail parts");
+});
+
+test("reduced LOD hides detail kinds but keeps structures and crystals", () => {
+  // Kamera 200 m idässä: kirkko on kevennetyllä etäisyydellä, länsi piilossa.
+  const scene = buildSenaatintoriPreset();
+  const camera = [200, 40, 0];
+  const states = selectChunkVisibility(scene, camera);
+  assert.equal(states.get("kirkko"), CHUNK_VISIBILITY.REDUCED);
+  assert.equal(states.get("lansi"), CHUNK_VISIBILITY.HIDDEN);
+  const { visible, hidden } = visiblePartIds(scene, camera);
+  const detailHidden = scene.parts.filter(p => hidden.has(p.sourceId));
+  assert.ok(detailHidden.length > 0);
+  assert.ok(detailHidden.every(p => p.chunk !== "always"), "always-loaded parts stay visible");
+  assert.ok(detailHidden.some(p => p.kind === "window"), "windows are detail parts");
+  assert.ok(scene.crystals.every(c => visible.has(c.sourceId)), "crystals are always visible");
+  assert.ok(visible.has("senatintori:terrain"), "terrain stays visible");
+  assert.ok(visible.has("senatintori:cathedral:body"), "the cathedral body stays visible when reduced");
+  assert.ok(hidden.has("senatintori:cathedral:window-front:0"), "cathedral windows hide when reduced");
+  assert.ok(hidden.has("senatintori:cathedral:cross"), "the gold cross is a detail part and hides when reduced");
+});
+
+test("crystals are always visible from any camera position", () => {
+  const scene = buildSenaatintoriPreset();
+  for (const camera of [PLAZA_CAMERA, SOUTH_CAMERA, EAST_CAMERA, [0, 5, -400], [-400, 80, 400]]) {
+    const { visible } = visiblePartIds(scene, camera);
+    assert.ok(scene.crystals.every(c => visible.has(c.sourceId)), `crystals visible from ${camera}`);
+  }
+});
+
+test("rejects a missing preset or a non-finite camera position", () => {
+  const scene = buildSenaatintoriPreset();
+  assert.throws(() => selectChunkVisibility(null, PLAZA_CAMERA), /preset/);
+  assert.throws(() => selectChunkVisibility(scene, [0, 1]), /camera position/);
+  assert.throws(() => selectChunkVisibility(scene, [0, Number.NaN, 0]), /camera position/);
+});
+
+test("applyChunkVisibility toggles mesh visibility on a mounted city handle", () => {
+  const scene = buildSenaatintoriPreset();
+  const meshes = new Map();
+  const handle = {
+    get(sourceId) {
+      if (!meshes.has(sourceId)) meshes.set(sourceId, { mesh: { isVisible: true }, lineMesh: null });
+      return meshes.get(sourceId);
+    },
+  };
+  const south = applyChunkVisibility(handle, scene, SOUTH_CAMERA);
+  assert.ok(south.hidden > 0);
+  assert.equal(south.visible + south.hidden, scene.parts.length);
+  const northMesh = meshes.get(scene.chunks.find(c => c.id === "pohjoinen").partIds[0]).mesh;
+  assert.equal(northMesh.isVisible, false);
+  const crystalMesh = meshes.get("senatintori:crystal:blue").mesh;
+  assert.equal(crystalMesh.isVisible, true);
+  const plaza = applyChunkVisibility(handle, scene, PLAZA_CAMERA);
+  assert.equal(plaza.hidden, 0);
+  assert.ok([...meshes.values()].every(item => item.mesh.isVisible), "returning restores visibility");
+  assert.throws(() => applyChunkVisibility(null, scene, PLAZA_CAMERA), /mounted city parts handle/);
+});

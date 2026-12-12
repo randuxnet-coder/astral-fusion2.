@@ -1,1 +1,99 @@
-LyoqCiAqIFNlbmFhdGludG9yaW4gbG9oa29pdHVzLCBuw6RreW3DpHJhamF1cyBqYSBMT0Qta2V2ZW5ueXMgKENoYXNlIHYxKS4KICoKICogUHVoZGFzIGxvZ2lpa2thbW9kdXVsaTogZWkgQmFieWxvbi1yaWlwcHV2dXV0dGEsIGpvdGVuIHNlIG9uIHRlc3RhdHRhdmlzc2EKICogTm9kZXNzYS4gTG9oa290IG9uIG3DpMOkcml0ZWx0eSBTZW5hYXRpbnRvcmlQcmVzZXQubWpzOnNzw6Q7IGpva2FpbmVuIG9zYQogKiBrYW50YWEgY2h1bmstdHVubmlzdGVlbi4gTWFhc3RvLCBtYWFwb2hqYSBqYSBrcmlzdGFsbGl0IG92YXQgbG9oa29zc2EKICogImFsd2F5cyIgZWl2w6R0a8OkIGtvc2thYW4gcGlpbG91ZHUuCiAqCiAqIEV0w6Rpc3l5cyBtaXRhdGFhbiBrYW1lcmFuIHBhaWthc3RhIGxvaGtvbiByYWphdXNsYWF0aWtvbiBsw6RoaW1ww6TDpG4KICogcGlzdGVlc2VlbiAoMCwga3VuIGthbWVyYSBvbiBsYWF0aWtvbiBzaXPDpGxsw6QpOgogKiAtIGFsbGUgbmVhckRpc3RhbmNlOiAiZnVsbCIgKGthaWtraSBvc2F0KQogKiAtIG5lYXJEaXN0YW5jZS4uLmZhckRpc3RhbmNlOiAicmVkdWNlZCIgKHlrc2l0eWlza29oZGF0IHBpaWxvc3NhKQogKiAtIHlsaSBmYXJEaXN0YW5jZTogImhpZGRlbiIgKGtva28gbG9oa28gcGlpbG9zc2EpCiAqIFlrc2l0eWlza29oZGF0IG92YXQgcGllbmnDpCBvc2lhLCBqb2lkZW4gcHV1dHR1bWluZW4ga2F1a2FhIGVpIG11dXRhCiAqIGtlbnTDpG4gaGFobW90ZXR0YXZ1dXR0YSAoaWtrdW5hdCwgdmFsb3BhbGxvdCwgYXBvc3RvbGl0LCBreWx0aXQuLi4pLgogKi8KZXhwb3J0IGNvbnN0IERFVEFJTF9LSU5EUyA9IE9iamVjdC5mcmVlemUobmV3IFNldChbCiAgIndpbmRvdyIsICJsaWdodC1zcGhlcmUiLCAidHJlZS1nbG93IiwgImFwb3N0bGUiLCAic2lnbiIsICJmbGFnIiwgImNsb2NrIiwgImNyb3NzIiwKXSkpOwoKZXhwb3J0IGNvbnN0IENIVU5LX1ZJU0lCSUxJVFkgPSBPYmplY3QuZnJlZXplKHsKICBGVUxMOiAiZnVsbCIsCiAgUkVEVUNFRDogInJlZHVjZWQiLAogIEhJRERFTjogImhpZGRlbiIsCn0pOwoKZnVuY3Rpb24gZGlzdGFuY2VUb0JvdW5kcyhwb3NpdGlvbiwgYm91bmRzKSB7CiAgY29uc3QgW3gsIHksIHpdID0gcG9zaXRpb247CiAgY29uc3QgZHggPSBNYXRoLm1heChib3VuZHMubWluWzBdIC0geCwgMCwgeCAtIGJvdW5kcy5tYXhbMF0pOwogIGNvbnN0IGR5ID0gTWF0aC5tYXgoYm91bmRzLm1pblsxXSAtIHksIDAsIHkgLSBib3VuZHMubWF4WzFdKTsKICBjb25zdCBkeiA9IE1hdGgubWF4KGJvdW5kcy5taW5bMl0gLSB6LCAwLCB6IC0gYm91bmRzLm1heFsyXSk7CiAgcmV0dXJuIE1hdGguc3FydChkeCAqIGR4ICsgZHkgKiBkeSArIGR6ICogZHopOwp9CgpleHBvcnQgZnVuY3Rpb24gbG9kRm9yRGlzdGFuY2UoZGlzdGFuY2UsIHsgbmVhckRpc3RhbmNlID0gMTIwLCBmYXJEaXN0YW5jZSA9IDIyMCB9ID0ge30pIHsKICBpZiAoZGlzdGFuY2UgPD0gbmVhckRpc3RhbmNlKSByZXR1cm4gQ0hVTktfVklTSUJJTElUWS5GVUxMOwogIGlmIChkaXN0YW5jZSA8PSBmYXJEaXN0YW5jZSkgcmV0dXJuIENIVU5LX1ZJU0lCSUxJVFkuUkVEVUNFRDsKICByZXR1cm4gQ0hVTktfVklTSUJJTElUWS5ISURERU47Cn0KCi8qKiBMb2hrbyAtPiBuw6RreXZ5eXN0aWxhIGthbWVyYW4gcGFpa2FzdGEuICJhbHdheXMiIG9uIGFpbmEgZnVsbC4gKi8KZXhwb3J0IGZ1bmN0aW9uIHNlbGVjdENodW5rVmlzaWJpbGl0eShwcmVzZXQsIGNhbWVyYVBvc2l0aW9uLCBvcHRpb25zID0ge30pIHsKICBpZiAoIXByZXNldD8uY2h1bmtzIHx8ICFBcnJheS5pc0FycmF5KGNhbWVyYVBvc2l0aW9uKSB8fCBjYW1lcmFQb3NpdGlvbi5sZW5ndGggIT09IDMgfHwKICAgICAgIWNhbWVyYVBvc2l0aW9uLmV2ZXJ5KE51bWJlci5pc0Zpbml0ZSkpIHsKICAgIHRocm93IG5ldyBUeXBlRXJyb3IoIkNodW5rIHZpc2liaWxpdHkgbmVlZHMgYSBwcmVzZXQgYW5kIGEgZmluaXRlIFt4LCB5LCB6XSBjYW1lcmEgcG9zaXRpb24uIik7CiAgfQogIGNvbnN0IHN0YXRlcyA9IG5ldyBNYXAoW1siYWx3YXlzIiwgQ0hVTktfVklTSUJJTElUWS5GVUxMXV0pOwogIGZvciAoY29uc3QgY2h1bmsgb2YgcHJlc2V0LmNodW5rcykgewogICAgc3RhdGVzLnNldChjaHVuay5pZCwgbG9kRm9yRGlzdGFuY2UoZGlzdGFuY2VUb0JvdW5kcyhjYW1lcmFQb3NpdGlvbiwgY2h1bmsuYm91bmRzKSwgb3B0aW9ucykpOwogIH0KICByZXR1cm4gc3RhdGVzOwp9CgovKiogT3NpZW4gbsOka3l2eXlzIGthbWVyYW4gcGFpa2FzdGE6IHsgdmlzaWJsZSwgaGlkZGVuLCBzdGF0ZXMsIGNvdW50cyB9LiAqLwpleHBvcnQgZnVuY3Rpb24gdmlzaWJsZVBhcnRJZHMocHJlc2V0LCBjYW1lcmFQb3NpdGlvbiwgb3B0aW9ucyA9IHt9KSB7CiAgY29uc3Qgc3RhdGVzID0gc2VsZWN0Q2h1bmtWaXNpYmlsaXR5KHByZXNldCwgY2FtZXJhUG9zaXRpb24sIG9wdGlvbnMpOwogIGNvbnN0IHZpc2libGUgPSBuZXcgU2V0KCk7CiAgY29uc3QgaGlkZGVuID0gbmV3IFNldCgpOwogIGZvciAoY29uc3QgcGFydCBvZiBwcmVzZXQucGFydHMgfHwgW10pIHsKICAgIGNvbnN0IHN0YXRlID0gc3RhdGVzLmdldChwYXJ0LmNodW5rIHx8ICJhbHdheXMiKSB8fCBDSFVOS19WSVNJQklMSVRZLkZVTEw7CiAgICBjb25zdCBpc0RldGFpbCA9IERFVEFJTF9LSU5EUy5oYXMocGFydC5raW5kKTsKICAgIGlmIChzdGF0ZSA9PT0gQ0hVTktfVklTSUJJTElUWS5ISURERU4gfHwgKHN0YXRlID09PSBDSFVOS19WSVNJQklMSVRZLlJFRFVDRUQgJiYgaXNEZXRhaWwpKSB7CiAgICAgIGhpZGRlbi5hZGQocGFydC5zb3VyY2VJZCk7CiAgICB9IGVsc2UgewogICAgICB2aXNpYmxlLmFkZChwYXJ0LnNvdXJjZUlkKTsKICAgIH0KICB9CiAgcmV0dXJuIHsKICAgIHZpc2libGUsCiAgICBoaWRkZW4sCiAgICBzdGF0ZXMsCiAgICBjb3VudHM6IE9iamVjdC5mcmVlemUoeyB2aXNpYmxlOiB2aXNpYmxlLnNpemUsIGhpZGRlbjogaGlkZGVuLnNpemUgfSksCiAgfTsKfQoKLyoqCiAqIFNvdmVsdGFhIG7DpGt5dnl5ZGVuIEJhYnlsb24tbWVzaGVpaGluLiBjaXR5SGFuZGxlIG9uCiAqIGNyZWF0ZUJhYnlsb25Bc3RyYWxQYXJ0cy1wYWxhdXR1c2Fydm8gKC5nZXQoc291cmNlSWQpIC0+IHttZXNoLCBsaW5lTWVzaH0pLgogKiBQYWxhdXR0YWEgeyB2aXNpYmxlLCBoaWRkZW4sIHJlZHVjZWQgfSAtbGFza3VyaXQuCiAqLwpleHBvcnQgZnVuY3Rpb24gYXBwbHlDaHVua1Zpc2liaWxpdHkoY2l0eUhhbmRsZSwgcHJlc2V0LCBjYW1lcmFQb3NpdGlvbiwgb3B0aW9ucyA9IHt9KSB7CiAgaWYgKCFjaXR5SGFuZGxlPy5nZXQpIHRocm93IG5ldyBUeXBlRXJyb3IoIkNodW5rIHZpc2liaWxpdHkgbmVlZHMgYSBtb3VudGVkIGNpdHkgcGFydHMgaGFuZGxlLiIpOwogIGNvbnN0IHsgdmlzaWJsZSwgaGlkZGVuLCBzdGF0ZXMgfSA9IHZpc2libGVQYXJ0SWRzKHByZXNldCwgY2FtZXJhUG9zaXRpb24sIG9wdGlvbnMpOwogIGxldCByZWR1Y2VkID0gMDsKICBmb3IgKGNvbnN0IHBhcnQgb2YgcHJlc2V0LnBhcnRzIHx8IFtdKSB7CiAgICBjb25zdCBpdGVtID0gY2l0eUhhbmRsZS5nZXQocGFydC5zb3VyY2VJZCk7CiAgICBpZiAoIWl0ZW0pIGNvbnRpbnVlOwogICAgY29uc3Qgc2hvdyA9IHZpc2libGUuaGFzKHBhcnQuc291cmNlSWQpOwogICAgaWYgKGl0ZW0ubWVzaCkgaXRlbS5tZXNoLmlzVmlzaWJsZSA9IHNob3c7CiAgICBpZiAoaXRlbS5saW5lTWVzaCkgaXRlbS5saW5lTWVzaC5pc1Zpc2libGUgPSBzaG93OwogICAgaWYgKCFzaG93ICYmIHN0YXRlcy5nZXQocGFydC5jaHVuaykgPT09IENIVU5LX1ZJU0lCSUxJVFkuUkVEVUNFRCkgcmVkdWNlZCArPSAxOwogIH0KICByZXR1cm4gT2JqZWN0LmZyZWV6ZSh7CiAgICB2aXNpYmxlOiB2aXNpYmxlLnNpemUsCiAgICBoaWRkZW46IGhpZGRlbi5zaXplLAogICAgcmVkdWNlZCwKICAgIHN0YXRlczogT2JqZWN0LmZyb21FbnRyaWVzKHN0YXRlcyksCiAgfSk7Cn0K
+/**
+ * Senaatintorin lohkoitus, näkymärajaus ja LOD-kevennys (Chase v1).
+ *
+ * Puhdas logiikkamoduuli: ei Babylon-riippuvuutta, joten se on testattavissa
+ * Nodessa. Lohkot on määritelty SenaatintoriPreset.mjs:ssä; jokainen osa
+ * kantaa chunk-tunnisteen. Maasto, maapohja ja kristallit ovat lohkossa
+ * "always" eivätkä koskaan piiloudu.
+ *
+ * Etäisyys mitataan kameran paikasta lohkon rajauslaatikon lähimpään
+ * pisteeseen (0, kun kamera on laatikon sisällä):
+ * - alle nearDistance: "full" (kaikki osat)
+ * - nearDistance...farDistance: "reduced" (yksityiskohdat piilossa)
+ * - yli farDistance: "hidden" (koko lohko piilossa)
+ * Yksityiskohdat ovat pieniä osia, joiden puuttuminen kaukaa ei muuta
+ * kentän hahmotettavuutta (ikkunat, valopallot, apostolit, kyltit...).
+ */
+export const DETAIL_KINDS = Object.freeze(new Set([
+  "window", "light-sphere", "tree-glow", "apostle", "sign", "flag", "clock", "cross",
+]));
+
+export const CHUNK_VISIBILITY = Object.freeze({
+  FULL: "full",
+  REDUCED: "reduced",
+  HIDDEN: "hidden",
+});
+
+function distanceToBounds(position, bounds) {
+  const [x, y, z] = position;
+  const dx = Math.max(bounds.min[0] - x, 0, x - bounds.max[0]);
+  const dy = Math.max(bounds.min[1] - y, 0, y - bounds.max[1]);
+  const dz = Math.max(bounds.min[2] - z, 0, z - bounds.max[2]);
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+export function lodForDistance(distance, { nearDistance = 120, farDistance = 220 } = {}) {
+  if (distance <= nearDistance) return CHUNK_VISIBILITY.FULL;
+  if (distance <= farDistance) return CHUNK_VISIBILITY.REDUCED;
+  return CHUNK_VISIBILITY.HIDDEN;
+}
+
+/** Lohko -> näkyvyystila kameran paikasta. "always" on aina full. */
+export function selectChunkVisibility(preset, cameraPosition, options = {}) {
+  if (!preset?.chunks || !Array.isArray(cameraPosition) || cameraPosition.length !== 3 ||
+      !cameraPosition.every(Number.isFinite)) {
+    throw new TypeError("Chunk visibility needs a preset and a finite [x, y, z] camera position.");
+  }
+  const states = new Map([["always", CHUNK_VISIBILITY.FULL]]);
+  for (const chunk of preset.chunks) {
+    states.set(chunk.id, lodForDistance(distanceToBounds(cameraPosition, chunk.bounds), options));
+  }
+  return states;
+}
+
+/** Osien näkyvyys kameran paikasta: { visible, hidden, states, counts }. */
+export function visiblePartIds(preset, cameraPosition, options = {}) {
+  const states = selectChunkVisibility(preset, cameraPosition, options);
+  const visible = new Set();
+  const hidden = new Set();
+  for (const part of preset.parts || []) {
+    const state = states.get(part.chunk || "always") || CHUNK_VISIBILITY.FULL;
+    const isDetail = DETAIL_KINDS.has(part.kind);
+    if (state === CHUNK_VISIBILITY.HIDDEN || (state === CHUNK_VISIBILITY.REDUCED && isDetail)) {
+      hidden.add(part.sourceId);
+    } else {
+      visible.add(part.sourceId);
+    }
+  }
+  return {
+    visible,
+    hidden,
+    states,
+    counts: Object.freeze({ visible: visible.size, hidden: hidden.size }),
+  };
+}
+
+/**
+ * Soveltaa näkyvyyden Babylon-mesheihin. cityHandle on
+ * createBabylonAstralParts-palautusarvo (.get(sourceId) -> {mesh, lineMesh}).
+ * Palauttaa { visible, hidden, reduced } -laskurit.
+ */
+export function applyChunkVisibility(cityHandle, preset, cameraPosition, options = {}) {
+  if (!cityHandle?.get) throw new TypeError("Chunk visibility needs a mounted city parts handle.");
+  const { visible, hidden, states } = visiblePartIds(preset, cameraPosition, options);
+  let reduced = 0;
+  for (const part of preset.parts || []) {
+    const item = cityHandle.get(part.sourceId);
+    if (!item) continue;
+    const show = visible.has(part.sourceId);
+    if (item.mesh) item.mesh.isVisible = show;
+    if (item.lineMesh) item.lineMesh.isVisible = show;
+    if (!show && states.get(part.chunk) === CHUNK_VISIBILITY.REDUCED) reduced += 1;
+  }
+  return Object.freeze({
+    visible: visible.size,
+    hidden: hidden.size,
+    reduced,
+    states: Object.fromEntries(states),
+  });
+}

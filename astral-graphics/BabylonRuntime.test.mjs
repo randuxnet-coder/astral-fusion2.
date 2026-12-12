@@ -1,1 +1,28 @@
-aW1wb3J0IGFzc2VydCBmcm9tICJub2RlOmFzc2VydC9zdHJpY3QiOwppbXBvcnQgdGVzdCBmcm9tICJub2RlOnRlc3QiOwppbXBvcnQgeyBCYWJ5bG9uIH0gZnJvbSAiLi9CYWJ5bG9uUnVudGltZS5tanMiOwoKLy8gVG9kaXN0YWEsIGV0dMOkIEJhYnlsb25SdW50aW1lIHZpZSBQQlItLCB2YXJqby0gamEgdGVrc3R1dXJpbHVva2F0LCBqb2l0YQovLyBEcmFnb25TdXJmYWNlTWF0ZXJpYWxzIGphIHZhcmpvZ2VuZXJhYXR0b3JpIHRhcnZpdHNldmF0LiBFbm5lbiBrb3JqYXVzdGEKLy8gUEJSTWF0ZXJpYWwsIFNoYWRvd0dlbmVyYXRvciBqYSBUZXh0dXJlIHB1dXR0dWl2YXQsIGpvdGVuIGxvaGlrw6TDpHJtZWVuCi8vIG1hdGVyaWFhbGl0IHB1dG9zaXZhdCBhaW5hIFN0YW5kYXJkTWF0ZXJpYWwtaGFhcmFhbiBlaWvDpCB2YXJqb2phIHN5bnR5bnl0Lgp0ZXN0KCJCYWJ5bG9uUnVudGltZSBleHBvcnRzIHRoZSBQQlIsIHNoYWRvdyBhbmQgdGV4dHVyZSBjbGFzc2VzIiwgKCkgPT4gewogIGFzc2VydC5lcXVhbCh0eXBlb2YgQmFieWxvbi5QQlJNYXRlcmlhbCwgImZ1bmN0aW9uIik7CiAgYXNzZXJ0LmVxdWFsKHR5cGVvZiBCYWJ5bG9uLlNoYWRvd0dlbmVyYXRvciwgImZ1bmN0aW9uIik7CiAgYXNzZXJ0LmVxdWFsKHR5cGVvZiBCYWJ5bG9uLlRleHR1cmUsICJmdW5jdGlvbiIpOwogIGFzc2VydC5lcXVhbCh0eXBlb2YgQmFieWxvbi5TdGFuZGFyZE1hdGVyaWFsLCAiZnVuY3Rpb24iKTsKICBhc3NlcnQuZXF1YWwodHlwZW9mIEJhYnlsb24uRHluYW1pY1RleHR1cmUsICJmdW5jdGlvbiIpOwogIGFzc2VydC5lcXVhbChCYWJ5bG9uLlRleHR1cmUuV1JBUF9BRERSRVNTTU9ERSwgMSk7CiAgYXNzZXJ0Lm5vdEVxdWFsKEJhYnlsb24uU2hhZG93R2VuZXJhdG9yLlFVQUxJVFlfTE9XLCB1bmRlZmluZWQpOwogIGFzc2VydC5ub3RFcXVhbChCYWJ5bG9uLlBCUk1hdGVyaWFsLlBCUk1BVEVSSUFMX0FMUEhBQkxFTkQsIHVuZGVmaW5lZCk7Cn0pOwoKdGVzdCgidGhlIGV4cG9ydGVkIFBCUiBtYXRlcmlhbCBhY2NlcHRzIHRoZSBkcmFnb24gcHJvZmlsZSBmaWVsZHMiLCAoKSA9PiB7CiAgLy8gTHVva2thIG9uIGFpdG8gQmFieWxvbi1sdW9ra2EsIGVpIG1vY2s6IHNlbiBwcm90b3R5eXBpc3TDpCBsw7Z5dHl2w6R0CiAgLy8gUEJSLWtlbnTDpHQsIGpvaXRhIERyYWdvblN1cmZhY2VNYXRlcmlhbHMgYXNldHRhYS4KICBjb25zdCBwcm90byA9IEJhYnlsb24uUEJSTWF0ZXJpYWwucHJvdG90eXBlOwogIGFzc2VydC5vaygiYWxiZWRvQ29sb3IiIGluIHByb3RvLCAiUEJSTWF0ZXJpYWwgaGFzIGFsYmVkb0NvbG9yIik7CiAgYXNzZXJ0Lm9rKCJyb3VnaG5lc3MiIGluIHByb3RvLCAiUEJSTWF0ZXJpYWwgaGFzIHJvdWdobmVzcyIpOwogIGFzc2VydC5vaygibWV0YWxsaWMiIGluIHByb3RvLCAiUEJSTWF0ZXJpYWwgaGFzIG1ldGFsbGljIik7CiAgYXNzZXJ0Lm9rKCJidW1wVGV4dHVyZSIgaW4gcHJvdG8sICJQQlJNYXRlcmlhbCBoYXMgYnVtcFRleHR1cmUiKTsKfSk7Cg==
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Babylon } from "./BabylonRuntime.mjs";
+
+// Todistaa, että BabylonRuntime vie PBR-, varjo- ja tekstuuriluokat, joita
+// DragonSurfaceMaterials ja varjogeneraattori tarvitsevat. Ennen korjausta
+// PBRMaterial, ShadowGenerator ja Texture puuttuivat, joten lohikäärmeen
+// materiaalit putosivat aina StandardMaterial-haaraan eikä varjoja syntynyt.
+test("BabylonRuntime exports the PBR, shadow and texture classes", () => {
+  assert.equal(typeof Babylon.PBRMaterial, "function");
+  assert.equal(typeof Babylon.ShadowGenerator, "function");
+  assert.equal(typeof Babylon.Texture, "function");
+  assert.equal(typeof Babylon.StandardMaterial, "function");
+  assert.equal(typeof Babylon.DynamicTexture, "function");
+  assert.equal(Babylon.Texture.WRAP_ADDRESSMODE, 1);
+  assert.notEqual(Babylon.ShadowGenerator.QUALITY_LOW, undefined);
+  assert.notEqual(Babylon.PBRMaterial.PBRMATERIAL_ALPHABLEND, undefined);
+});
+
+test("the exported PBR material accepts the dragon profile fields", () => {
+  // Luokka on aito Babylon-luokka, ei mock: sen prototyypistä löytyvät
+  // PBR-kentät, joita DragonSurfaceMaterials asettaa.
+  const proto = Babylon.PBRMaterial.prototype;
+  assert.ok("albedoColor" in proto, "PBRMaterial has albedoColor");
+  assert.ok("roughness" in proto, "PBRMaterial has roughness");
+  assert.ok("metallic" in proto, "PBRMaterial has metallic");
+  assert.ok("bumpTexture" in proto, "PBRMaterial has bumpTexture");
+});
