@@ -24,7 +24,7 @@ test("builds a 76 by 62 metre XYZ plaza on a 77 by 63 vertex grid", () => {
   assert.equal(scene.counts.streets, 78);
   assert.equal(scene.counts.tramTracks, 36);
   assert.equal(scene.counts.tramCurves, 6);
-  assert.equal(scene.counts.catenaryPoles, 38);
+  assert.equal(scene.counts.catenaryPoles, 40);
   assert.equal(scene.counts.parkTrees, 87);
   assert.equal(scene.counts.people, 57);
   assert.equal(scene.counts.lightStrings, 18);
@@ -171,7 +171,11 @@ test("streets and tram tracks do not run through buildings", () => {
     (f.kind === "building" || f.kind === "fill-block") &&
     (f.id.endsWith(":body") || f.id === "cathedral:podium" || f.id === "cathedral:terrace" || f.id.endsWith(":plinth")));
   const streets = scene.mapFeatures.filter(f =>
-    ["street", "tram-track", "tram-bed", "tram-curve-bed", "tram-curve-rail"].includes(f.kind));
+    ["street", "tram-track", "tram-bed", "tram-curve-bed", "tram-curve-rail"].includes(f.kind)
+    // Kaarrealustat pois AABB-testistä: neljännesrengassektorin
+    // rajauslaatikko antaa väärän positiivisen (0,2 m) — todellinen
+    // leikkaus tarkistetaan erillisessä testissä alla.
+    && f.kind !== "tram-curve-bed");
   assert.ok(streets.length > 0);
   const overlap = (a, b) => [
     Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX),
@@ -182,13 +186,12 @@ test("streets and tram tracks do not run through buildings", () => {
   //   eteläpäiden alta 3 m (v1 + Space).
   // - Kirkkokadun eteläinen jalkakäytävä koskettaa terassilaatan
   //   reunaa 0,5 m (terassi ulottuu Space-mallissa z=86,5 asti).
-  // - Unioninkadun kaarrealusta leikkaa eteläisen itärakennuksen
-  //   kulmaa 0,2 m (rengassektorin ulkoreuna r+1,1, Space-mallissa sama).
+  // (Kiskokaarteen 0,2 m AABB-leikkaus ei ole enää poikkeama:
+  // todellinen rengassektori ei leikkaa rakennusta, ks. testi alla.)
   const allowed = new Set([
     "street:aleksanterinkatu:walk-north|city:east:north:body",
     "street:aleksanterinkatu:walk-north|city:west:north:body",
     "street:walk:kirkkokatu:south:2|cathedral:terrace",
-    "street:tram-curve:union-south-0:bed|city:south:east:body",
   ]);
   for (const street of streets) {
     for (const building of ground) {
@@ -200,13 +203,37 @@ test("streets and tram tracks do not run through buildings", () => {
   }
 });
 
-test("catenary poles stand clear of buildings (two Space poles were omitted)", () => {
+test("catenary poles stand clear of buildings (incl. the two relocated north-row poles)", () => {
   const scene = buildSenaatintoriPreset();
   const ground = scene.mapFeatures.filter(f =>
     (f.kind === "building" || f.kind === "fill-block") &&
     (f.id.endsWith(":body") || f.id === "cathedral:podium" || f.id === "cathedral:terrace" || f.id.endsWith(":plinth")));
   const poles = scene.mapFeatures.filter(f => f.kind === "catenary-pole");
-  assert.equal(new Set(poles.map(p => p.id.split(":").slice(0, 3).join(":"))).size, 38);
+  assert.equal(new Set(poles.map(p => p.id.split(":").slice(0, 3).join(":"))).size, 40);
+  for (const pole of poles) {
+    for (const building of ground) {
+      const ox = Math.min(pole.maxX, building.maxX) - Math.max(pole.minX, building.minX);
+      const oz = Math.min(pole.maxZ, building.maxZ) - Math.max(pole.minZ, building.minZ);
+      assert.ok(ox <= 0 || oz <= 0, `${pole.id} stands inside ${building.id}`);
+    }
+  }
+  // Siirretyt pylväät: x=±75, z=36,5 (eivät enää z=33,8 talojen sisällä).
+  const masts = scene.parts.filter(p => p.sourceId.endsWith(":mast") && p.kind === "catenary-pole");
+  for (const sx of [-75, 75]) {
+    const atX = masts.filter(p => {
+      const xs = p.points.map(q => q[0]);
+      return Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - sx) < 0.01;
+    });
+    assert.equal(atX.length, 1, `one catenary mast at x=${sx}`);
+    const zs = atX[0].points.map(q => q[2]);
+    assert.equal(((Math.min(...zs) + Math.max(...zs)) / 2).toFixed(1), "36.5");
+    // Varren kärki yhä kaukaisemman johtimen päällä z=44,3.
+    const poleIdx = masts.indexOf(atX[0]);
+    const arm = scene.parts.find(p => p.sourceId === `senatintori:street:catenary:${poleIdx}:arm`);
+    assert.ok(arm, `arm exists for pole x=${sx}`);
+    const azs = arm.points.map(q => q[2]);
+    assert.equal(Math.max(...azs).toFixed(1), "44.3");
+  }
   for (const pole of poles) {
     for (const building of ground) {
       const ox = Math.min(pole.maxX, building.maxX) - Math.max(pole.minX, building.minX);
@@ -243,6 +270,78 @@ test("the tram curves are ring-sector beds with two rails beside the centreline"
   assert.equal(rail.color, "#9aa0a6", "curve rails are silver");
   assert.equal(scene.parts.filter(p => p.kind === "tram-curve-bed").length, 6);
   assert.equal(scene.parts.filter(p => p.kind === "tram-curve-rail").length, 6);
+});
+
+test("tram curve beds do not truly intersect buildings (the 0.2 m AABB overlap was an artifact)", () => {
+  const scene = buildSenaatintoriPreset();
+  const bed = scene.parts.find(p => p.sourceId === "senatintori:street:tram-curve:union-south-0:bed");
+  const building = scene.parts.find(p => p.sourceId === "senatintori:city:south:east:body");
+  assert.ok(bed && building);
+  // AABB:t leikkaavat 0,2 m x-suunnassa, mutta se on neljännesrengas-
+  // sektorin rajauslaatikon tyhjä kulmaneliö: sektorin (keskipiste
+  // (56,9, 43,6), r 8,9..11,1, kulmat a ∈ [π, 3π/2], Astral-piste
+  // (cx + R cos a, cz − R sin a)) yksikään piste ei ole rakennuksen
+  // suorakulmion (x ≤ 46, z ≥ 52) sisällä. Todistus: x ≤ 46 vaatii
+  // cos a ≤ −10,9/11,1 eli a−π ≤ 0,19, kun taas z ≥ 52 vaatii
+  // −sin a ≥ 8,4/11,1 eli a−π ≥ 0,86 — ristiriita. Sama rakenne on
+  // Space-mallissakin (RingGeometry r±1,1), joten geometriaa ei
+  // siirretty: siirto vääristäisi kiskoliitoksen Unioninkadulle
+  // (keskipiste x=56,9) tai poikkeaisi Space-mallin 28 m leveydestä.
+  const inBuilding = ([x, , z]) => x >= 18 && x <= 46 && z >= 52 && z <= 66;
+  assert.ok(bed.points.every(p => !inBuilding(p)), "no bed vertex inside the building");
+  for (let i = 0; i <= 200; i++) {
+    const a = Math.PI + (Math.PI / 2) * i / 200;
+    for (const r of [8.9, 10, 11.1]) {
+      const pt = [56.9 + r * Math.cos(a), 0, 43.6 - r * Math.sin(a)];
+      assert.ok(!inBuilding(pt), `sector sample r=${r} a=${a.toFixed(2)} inside the building`);
+    }
+  }
+  // Rakennuksen kulmat eivät ole sektorin sisällä (kulma-alue täsmää
+  // yhdellä kulmalla, mutta säde 13,76 > 11,1).
+  for (const [x, z] of [[18, 52], [46, 52], [18, 66], [46, 66]]) {
+    const r = Math.hypot(x - 56.9, z - 43.6);
+    assert.ok(r < 8.9 || r > 11.1, `building corner (${x}, ${z}) inside the annulus (r=${r.toFixed(2)})`);
+  }
+});
+
+test("main buildings follow the Space model: 14 roofs ridged along local x", () => {
+  const scene = buildSenaatintoriPreset();
+  // Harja Space-mallin gableRoofin tapaan paikallista x-akselia
+  // (leveys w) pitkin; v1:ssä harja kulki z-akselia pitkin (90° virhe).
+  // Paikallinen x on maailmassa x, kun rotY on 0 tai π, ja z, kun
+  // rotY on ±π/2. Huippusärmän pituus on w.
+  const expected = {
+    "city:south:west": ["x", 32], "city:south:middle": ["x", 28], "city:south:east": ["x", 28],
+    "city:east:south": ["z", 20], "city:east:middle": ["z", 20], "city:east:north": ["z", 22],
+    "city:west:south": ["z", 17], "city:west:middle": ["z", 16.5], "city:west:north": ["z", 23],
+    "city:north:west": ["x", 46], "city:north:east": ["x", 46],
+    "city:far-north:west": ["x", 32], "city:far-north:middle": ["x", 46], "city:far-north:east": ["x", 32],
+  };
+  const roofs = scene.parts.filter(p => /^senatintori:city:[^:]+:[^:]+:roof$/.test(p.sourceId)
+    && Object.keys(expected).some(id => p.sourceId === `senatintori:${id}:roof`));
+  assert.equal(roofs.length, 14);
+  for (const roof of roofs) {
+    const id = roof.sourceId.replace("senatintori:", "").replace(":roof", "");
+    const [axis, w] = expected[id];
+    const top = Math.max(...roof.points.map(p => p[1]));
+    const apex = roof.points.filter(p => p[1] === top);
+    assert.equal(apex.length, 2, `${id} apex`);
+    const dx = Math.abs(apex[0][0] - apex[1][0]), dz = Math.abs(apex[0][2] - apex[1][2]);
+    if (axis === "x") {
+      assert.equal(dx.toFixed(2), w.toFixed(2), `${id} ridge length`);
+      assert.equal(dz.toFixed(2), "0.00", `${id} ridge is along x`);
+    } else {
+      assert.equal(dz.toFixed(2), w.toFixed(2), `${id} ridge length`);
+      assert.equal(dx.toFixed(2), "0.00", `${id} ridge is along z`);
+    }
+    // Jalanjälki ennallaan: katon x/z-laajuus vastaa runkoa.
+    const body = scene.parts.find(p => p.sourceId === `senatintori:${id}:body`);
+    for (const k of [0, 2]) {
+      const rxs = roof.points.map(p => p[k]), bxs = body.points.map(p => p[k]);
+      assert.equal(Math.min(...rxs).toFixed(2), Math.min(...bxs).toFixed(2), `${id} roof footprint min[${k}]`);
+      assert.equal(Math.max(...rxs).toFixed(2), Math.max(...bxs).toFixed(2), `${id} roof footprint max[${k}]`);
+    }
+  }
 });
 
 test("straight tram tracks have a dark bed and two silver rails (Space construction)", () => {

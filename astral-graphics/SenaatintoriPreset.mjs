@@ -35,10 +35,9 @@
  *   raitiovaunun sivuhaarat Mariankadulle/Snellmaninkadulle + 6
  *   kiskokaarretta, ajojohtimet + 40 pylvästä, 57 ihmistä, nosturi,
  *   15 terassituolia, 18 valonauhaa (14 kojukäytävillä + 4 terassilla).
- * - ajojohtimen pylväitä on 38, ei 40: Space-malli sijoittaa
- *   pohjoisrivin pylväät x=±75, z=-33,8 yliopiston / Sederholmin
- *   talon sisään (talojen eteläreuna ulottuu jalkakäytävälle), joten
- *   ne on jätetty pois arvaamatta uutta paikkaa.
+ * - ajojohtimen pylväitä on 40, kuten Space-mallissa: pohjoisrivin
+ *   pylväät x=±75 on siirretty z=33,8 -> 36,5, jotta ne eivät ole
+ *   yliopistorivin / Sederholmin talon sisällä (v5, ks. yllä).
  * - ihmiset, puistopuut ja tuolit ovat deterministisessä sijoittelussa:
  *   Space-mallin satunnaishajonta (LCG-siemen 20261212) vaatisi koko
  *   Three.js-skriptin ajon, joten Astralissa paikat arvotaan samoista
@@ -47,13 +46,12 @@
  * - länsikadun asfaltti korjattu Space-mitan mukaiseksi (157 m,
  *   keskipiste z=42,5); v1:ssä se oli virheellisesti 120 m, z=0.
  * - täytekorttelien kattoharjat kulkevat Space-mallin tapaan paikallista
- *   x-akselia pitkin (trianglePrism rotY + π/2). HUOM: 15 päärakennuksen
- *   katot ovat v1:n mukaisesti 90° kääntyneinä Space-malliin nähden;
- *   niitä ei korjattu tässä, koska se on erillinen v1-poikkeama.
- * - kiskokaarteen alusta leikkaa eteläisen itärakennuksen kulmaa 0,2 m,
- *   kuten Space-mallissakin (rengassektorin ulkoreuna r+1,1); itse
- *   kiskot eivät leikkaa rakennuksia. Testi sallii kaarrealustoille
- *   0,3 m leikkauksen ja vaatii muille katu/kisko-osille nollan.
+ *   x-akselia pitkin (trianglePrism rotY + π/2). Päärakennusten
+ *   katot korjattiin samaan suuntaan v5:ssä (ks. yllä); sitä ennen
+ *   ne olivat v1:n mukaisesti 90° kääntyneinä Space-malliin nähden.
+ * - kiskokaarteen alusta ei todellisuudessa leikkaa eteläisen
+ *   itärakennuksen kulmaa: 0,2 m oli AABB-mittausartefakti
+ *   (v5, ks. yllä); itse kiskot eivät leikkaa rakennuksia.
  * - ajojohtimen roikottimet (droppers, r 0,02 m) jätetty pois:
  *   näkymättömiä normaalietäisyydeltä, 80 ylimääräistä osaa.
  * - lohkojen rajat on laajennettu kattamaan kaikkien osien todelliset
@@ -84,6 +82,39 @@
  *   Snellmaninkatu x -118..-102; presetissä asfalttilaatikoiden
  *   tunnisteet olivat väärin päin (kiskot, kaarteet ja jalkakäytävät
  *   olivat jo oikein). Tunnisteet vaihdettu, geometria ennallaan.
+ *
+ * KORJAUKSET v5:ssä (kirjasto-täydennys, 2026-12-12):
+ * - 14 päärakennuksen kattoharja käännetty oikein päin: Space-mallin
+ *   gableRoof-harja kulkee rakennuksen paikallista x-akselia (leveys)
+ *   pitkin, mutta buildBuildingin trianglePrism-harja kulki
+ *   paikallista z-akselia (syvyys) pitkin — 90° virhe v1:stä asti.
+ *   Korjaus: katto rakennetaan leveys/syvyys vaihdettuina ja rotY + π/2,
+ *   sama kaava kuin täytekortteleilla (jotka olivat jo oikein).
+ *   Jalanjälki, korkeus ja kolmiomäärä ennallaan; savupiiput ovat
+ *   nyt harjalla (ennen ne olivat lappeella). Tuomiokirkon ristikatto
+ *   (roof-x/roof-z) oli jo oikein, sitä ei muutettu.
+ * - ajojohtimen pohjoisrivin 2 puuttuvaa pylvästä (x = ±75, z = 33,8)
+ *   lisätty: ne siirrettiin etelään z = 36,5:een (Space z −36,5),
+ *   jalkakäytävän (päättyy z = 35) ja kiskon alustan (alkaa z = 39,3)
+ *   väliin jäävälle asfalttikaistaleelle, varsi lyhennetty 10,5 -> 7,8
+ *   m niin että varren kärki on yhä kaukaisemman johtimen päällä
+ *   (z = 44,3). Pylväitä on nyt 40, kuten Space-mallissa.
+ * - kiskokaarteen "0,2 m leikkaus" eteläisen itärakennuksen kulmaan
+ *   on AABB-mittausartefakti, ei todellinen leikkaus: neljännesrengas-
+ *   sektorin (r 8,9..11,1, keskipiste (56,9, 43,6)) yksikään piste ei
+ *   ole rakennuksen suorakulmion (x <= 46, z >= 52) sisällä —
+ *   kulmaehdot ovat ristiriidassa (tarkka todistus testissä).
+ *   Geometriaa ei siirretty (siirto vääristäisi kiskoliitoksen
+ *   Unioninkadulle tai poikkeaisi Space-mallin 28 m leveydestä);
+ *   testi mittaa nyt todellisen leikkauksen, ei AABB:tä.
+ * - Sederholmin talo (city:east:north) varmistettu Space-mallin
+ *   omaksi building()-kutsukseen (v6, Aleksanterinkatu 16,
+ *   22 x 11 x 13 m, 9 x 3 ikkunaa); se ei puutu Space-mallista.
+ *   Todellisen talon mitat tarkistettu netistä (1757, 2 kerrosta,
+ *   478 m², mansardikatto, siniharmaa julkisivu) — geometria
+ *   säilytetty Space-mittojen mukaisena; poikkeamat (harjakatto
+ *   mansardin sijaan, yleiskeltainen julkisivuväri) on kirjattu
+ *   kirjaston dokumentaatioon, ei arvattu uusia mittoja.
  *
  * KORJAUKSET v4:ssä (korjauskierros 2, 2026-12-12, pilvitesti
  * 14:32–14:36 EET): puisto ei erottunut, nosturi oli ohut viiva ja
@@ -753,7 +784,11 @@ function buildCarousel(b, p) {
 
 function buildBuilding(b, p, id, label, cx, cz, w, h, d, roofH, rotY, chunk, withPortico = 0) {
   b.box(`${id}:body`, `${label} · runko`, "building", [cx, h / 2, cz], [w, h, d], p.building, { chunk, rotY });
-  b.trianglePrism(`${id}:roof`, `${label} · katto`, [cx, h + 0.45 + roofH / 2, cz], w, roofH, d, p.buildingRoof, { chunk, rotY });
+  // Harja kulkee Space-mallin gableRoofin tapaan paikallista x-akselia
+  // (leveys) pitkin: trianglePrismin harja on paikallisen z-akselin
+  // suuntainen, joten leveys/syvyys vaihdetaan ja käännetään π/2 lisää
+  // (sama kaava kuin täytekortteleilla). Jalanjälki säilyy w x d.
+  b.trianglePrism(`${id}:roof`, `${label} · katto`, [cx, h + 0.45 + roofH / 2, cz], d, roofH, w, p.buildingRoof, { chunk, rotY: rotY + Math.PI / 2 });
   const chimneys = Math.max(2, Math.floor(w / 14));
   for (let i = 0; i < chimneys; i++) {
     const along = -w / 4 + i * (w / 2 / Math.max(1, chimneys - 1));
@@ -782,6 +817,10 @@ function buildBuildings(b, p) {
   add("city:south:east", "Etelärivi · itäinen", 32, 59, 28, 13, 14, 3.4, 0, "etela");
   add("city:east:south", "Valtioneuvoston linna · itä", 78.4, 0, 20, 13.5, 13, 3.0, Math.PI / 2, "ita", 12);
   add("city:east:middle", "Itärivi · keskimmäinen", 75, -20.5, 20, 14.5, 13, 3.2, Math.PI / 2, "ita");
+  // Sederholmin talo: Space-mallin oma building()-kutsu v6:ssa
+  // (Aleksanterinkatu 16, 22 x 11 x 13, 9 x 3 ikkunaa, vaalea seinä);
+  // tämä on se, ei yleinen itärivin talo. Todellinen talo on
+  // mansardikattoinen ja siniharmaa — ks. kirjaston dokumentaatio.
   add("city:east:north", "Sederholmin talo", 75, 24, 22, 11, 13, 2.8, Math.PI / 2, "ita");
   add("city:west:south", "Yliopiston päärakennus", -78.4, -0.5, 17, 13.5, 13, 3.0, -Math.PI / 2, "lansi", 12);
   add("city:west:middle", "Kupolirakennus", -75, -17.75, 16.5, 12, 13, 2.4, -Math.PI / 2, "lansi");
@@ -1011,10 +1050,13 @@ function buildCatenary(b, p) {
   };
   for (let px = -105; px <= 105; px += 15) {
     if (inRanges(px, NS_CORRIDORS, 1) || (px > 12 && px < 28) || px === 0) continue;
-    // Space-malli sijoittaa pylväät x=±75, z=-33,8 yliopiston /
-    // Sederholmin talon sisään (talojen eteläreuna z=-35..-32 on
-    // jalkakäytävän kohdalla); ne jätetään pois arvaamatta uutta paikkaa.
-    if (Math.abs(px) === 75) continue;
+    // Pylväät x=±75, z=33,8 olisivat yliopistorivin / Sederholmin
+    // talon sisällä (talojen eteläreuna z=35 ulottuu jalkakäytävälle).
+    // Ne on siirretty etelään z=36,5:een, jalkakäytävän (z<=35) ja
+    // kiskon alustan (z>=39,3) väliin, ja varsi on lyhennetty
+    // 10,5 -> 7,8 m, jotta varren kärki on yhä kaukaisemman
+    // johtimen (z=43,6) päällä (36,5+7,8=44,3, kuten ennenkin).
+    if (Math.abs(px) === 75) { addPole(px, -36.5, 0, -7.8); continue; }
     addPole(px, -33.8, 0, -10.5);
   }
   for (let px = -97.5; px <= 105; px += 15) {
