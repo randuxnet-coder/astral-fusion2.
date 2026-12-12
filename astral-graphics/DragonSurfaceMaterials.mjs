@@ -129,7 +129,7 @@ export function createDragonMaterialFactory(Babylon, scene, {
         material.transparencyMode = Babylon.PBRMaterial.PBRMATERIAL_ALPHABLEND;
       }
     }
-    material.maxSimultaneousLights = quality === "low" ? 2 : 4;
+    material.maxSimultaneousLights = currentQuality === "low" ? 2 : 4;
     materials.set(kind, material);
     return material;
   }
