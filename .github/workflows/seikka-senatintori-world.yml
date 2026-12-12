@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/seikka-world-realistic-mobile01, feature/seikka-facade-geometry-fix01]
   pull_request:
-    branches: [main]
+    branches: [main, feature/seikka-facade-geometry-fix01]
 permissions:
   contents: read
 jobs:
