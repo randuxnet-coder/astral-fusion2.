@@ -20,6 +20,8 @@ import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
+// Register Babylon 9 collision coordinator side effects for scene/camera collisions.
+import "@babylonjs/core/Collisions/collisionCoordinator.js";
 
 export const Babylon = Object.freeze({
   Engine,
