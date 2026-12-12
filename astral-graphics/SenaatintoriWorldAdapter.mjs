@@ -187,7 +187,10 @@ export function createSenaatintoriWorldAdapter({
     unmount() {
       if (disposed) return;
       disposed = true;
-      for (const item of mounted.values()) item.handle.dispose();
+      for (const item of mounted.values()) {
+        if (shadowGenerator) for (const mesh of item.handle.meshes) shadowGenerator.removeShadowCaster?.(mesh, false);
+        item.handle.dispose();
+      }
       mounted.clear();
       appliedStates.clear();
       skyDome?.dispose();
