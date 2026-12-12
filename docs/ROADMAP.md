@@ -412,3 +412,10 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - [ ] Tämä on todellinen staattisen geometrian puute suhteessa myöhempään ovien avaamiseen: ennen animaatioita on lisättävä valittujen katutason sisäänkäyntien seinäaukot, karmit ja erilliset paikallaan olevat ovilehdet. Ovien liikettä ei tässä vaiheessa toteuteta.
 - [ ] Ikkunoiden osalta päätetään samalla rakennusryhmittäin, mitkä jäävät tekstuuriksi ja mitkä tarvitsevat oikeat karmit/aukot; pelkkää ikkunatekstuuria ei merkitä geometriseksi aukoksi.
 - Seuraava karttageometrian tehtävä kohdistuu ensisijaisesti näkyvien päärakennusten katutason sisäänkäynteihin ja julkisivujen rakenteelliseen erotteluun. Täytekortteleita ei muuteta umpimähkäisesti eikä oleteta kaikkien taustarakennusten olevan kuljettavia.
+
+
+### Ovi- ja ikkunageometrian rajauksen regressiotesti — 12.12.2026
+
+- [x] Lisätty lähdekirjastotesti, joka lukitsee nykyisen inventaarion: kolme erillistä ovea ja kahdeksan ikkunaa ovat kaikki Tuomiokirkon pintaelementtejä. Testi varmistaa myös, että rakennusten runko-osat ovat erillisiä suljettuja building-geometrioita; ovipaneeleita ei saa tulkita seinäaukoiksi.
+- [ ] Varsinaista seinäaukkojen geometriaa ei vielä muutettu. Preset on auktoritatiivinen lähde ja `games/astral-world-senatintori01.data.mjs` on siitä generoitu tiedosto, jonka otsake kieltää käsin muokkaamisen. Ennen geometriamuutosta on varmistettava ja ajettava oikea generaattori, jotta preset ja tuotettu XYZ-data pysyvät synkronissa.
+- [ ] Uuden regressiotestin CI-ajoa ei ole vielä havaittu; tulos merkitään vasta Actions-ajon valmistuttua.
