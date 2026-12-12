@@ -30,10 +30,7 @@ function deviceQuality() {
 
 function resetCamera() {
   if (!runtime?.camera) return;
-  runtime.camera.alpha = -Math.PI / 2.8;
-  runtime.camera.beta = 0.72;
-  runtime.camera.radius = 430;
-  runtime.camera.setTarget(new Babylon.Vector3(0, 5, 0));
+  runtime.resetCamera();
 }
 
 try {
@@ -69,15 +66,9 @@ try {
   });
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
 
-  // The old Chase demo deliberately limited the camera to a small test area.
-  // The first real world must frame the entire 330 x 290 m city and still zoom
-  // down to street level.
-  runtime.camera.lowerRadiusLimit = 8;
-  runtime.camera.upperRadiusLimit = 520;
-  runtime.camera.radius = 430;
-  runtime.camera.wheelDeltaPercentage = 0.007;
-  runtime.camera.panningSensibility = 42;
-  runtime.camera.setTarget(new Babylon.Vector3(0, 5, 0));
+  // The inspection camera is free-flight: no radius, beta, collision,
+  // map-edge, or camera-position limits are applied here.
+
   scene.fogColor = new Babylon.Color3(0.65, 0.73, 0.78);
   scene.fogStart = 520;
   scene.fogEnd = 1100;
@@ -153,12 +144,13 @@ try {
       engine: core?.diagnostics?.(),
       world: adapter?.diagnostics?.(),
       camera: runtime?.camera ? {
-        radius: runtime.camera.radius,
-        alpha: runtime.camera.alpha,
-        beta: runtime.camera.beta,
+        type: runtime.camera.getClassName?.() || "UniversalCamera",
         checkCollisions: runtime.camera.checkCollisions,
-        target: runtime.camera.target ? [runtime.camera.target.x, runtime.camera.target.y, runtime.camera.target.z] : null,
+        applyGravity: runtime.camera.applyGravity,
         position: [runtime.camera.position.x, runtime.camera.position.y, runtime.camera.position.z],
+        viewTarget: (() => { const p=runtime.getViewTarget(100); return [p.x,p.y,p.z]; })(),
+        minZ: runtime.camera.minZ,
+        maxZ: runtime.camera.maxZ,
       } : null,
     });
   }
