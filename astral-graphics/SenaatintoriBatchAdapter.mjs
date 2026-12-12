@@ -109,10 +109,10 @@ export function createSenaatintoriBatches({
       vertexData.applyToMesh(mesh, true);
       mesh.material = group.material;
       mesh.isPickable = false;
-      // Building batches double as low-poly collision shells. This keeps
-      // the orbit camera outside solid buildings instead of revealing the
-      // opposite facade after the camera passes through a wall.
-      mesh.checkCollisions = group.hasBuildingGeometry;
+      // Render batches must never constrain the inspection camera.
+      // Character collision is handled by its own movement/collision layer;
+      // the source geometry remains available for building those colliders.
+      mesh.checkCollisions = false;
       mesh.receiveShadows = true;
       mesh.metadata = {
         ...(mesh.metadata || {}),
