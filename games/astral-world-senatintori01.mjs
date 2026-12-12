@@ -476,7 +476,7 @@ export function createSenatintori(options) {
   function geometryParts({ chunks: requestedChunks = null } = {}) {
     const allowedChunks = Array.isArray(requestedChunks) ? new Set(requestedChunks) : null;
     const selectedParts = allowedChunks ? parts.filter(p => allowedChunks.has(p.chunk)) : parts;
-    const planarKinds = new Set(['building', 'fill-block', 'sign', 'flag', 'bar-sign']);
+    const planarKinds = new Set(['building', 'fill-block', 'sign', 'flag', 'bar-sign', 'crosswalk', 'stall-roof', 'stall', 'stall-counter', 'bench', 'deck-plank', 'door', 'mansard-roof', 'pediment', 'cornice', 'step', 'statue-plinth', 'medallion']);
     const planarIds = new Set([
       'ground', 'square:apron', 'cathedral:landing', 'square:slab',
       'cathedral:flag:0:cloth', 'cathedral:flag:1:cloth',
