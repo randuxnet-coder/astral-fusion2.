@@ -93,9 +93,9 @@ test("the south-middle building reaches the real batch adapter as facade and roo
     quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
   };
   class FakeDynamicTexture {
-    constructor(name, size) { this.name = name; this.size = size; }
+    constructor(name, size) { this.name = name; this.size = size; this.updated = false; }
     getContext() { return context; }
-    update() {}
+    update() { this.updated = true; }
     getSize() { return this.size; }
     dispose() {}
   }
@@ -104,6 +104,10 @@ test("the south-middle building reaches the real batch adapter as facade and roo
     scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
   }
   class FakeStandardMaterial {
+    constructor(name) { this.name = name; }
+    dispose() {}
+  }
+  class FakePBRMaterial {
     constructor(name) { this.name = name; }
     dispose() {}
   }
