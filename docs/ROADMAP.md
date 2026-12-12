@@ -416,3 +416,26 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
 - [ ] PR #83:n haaran synkronointi ajantasaisen grafiikkaytimen kanssa Kittilän karttalähteitä muuttamatta.
 
 **Julkaisun esto säilyy:** PR:iä ei yhdistetä eikä tuotantoa tai tuotantoaliaksia muuteta. Automaattinen CI PASS ei ole laite-QA PASS.
+
+
+## 24. Grafiikkadiagnostiikan CI hyväksytty; Senaatintorin yhdistelmäajo käynnissä (12.12.2026)
+
+### PR #86 — geometriadiagnostiikka
+- PR #86 head: `d2958e6330b6306000c23dc5e12cd33d0df6ccaa`.
+- GitHub Actions run `48975990005`: **SUCCESS**, job `150637449555`.
+- Kaikki vaiheet SUCCESS: grafiikan syntaksi/yksikkötestit, alkuperäinen offline-build ja testit, kohdepolkujen/HTML-koon tarkistus sekä SHA-256.
+- Ensimmäinen testiajo löysi odotusvirheen: solid-geometrian edge-indeksejä ei pidä laskea erillisiksi line-system-mesheiksi. Korjaus tehtiin commitissa yllä ja koko CI meni sen jälkeen läpi.
+- Mittarit ovat edelleen adapterin rakennetason laskureita, eivät todellisia Babylon draw calleja, GPU-muistia tai FPS:ää.
+- PR #86 pysyy Draft-tilassa; ei mergeä eikä tuotantojulkaisua.
+
+### PR #83 — Senaatintorin yhdistetty CI
+- GitHubin PR-metatiedon tämänhetkinen HEAD on `5a16223cbee4af882ad71aade6032bdff46c2328`. PR-kuvauksen aiempi head-merkintä `4bcd91d4` on vanhentunut.
+- Täsmälleen nykyiselle HEADille käynnistyi GitHub Actions run `48976096324`; tarkistus on tätä kirjausta tehtäessä **IN_PROGRESS**. Sitä ei merkitä PASSiksi ennen valmistumista.
+- Karttalähteet ja Kittilän haara ovat tämän työn ulkopuolella. Tämä on testaus, ei karttamuutos.
+
+### Seuraava tekninen vaihe
+- Odota PR #83:n nykyisen HEADin CI-tulos ja tarkista epäonnistumiset jobi-/askeltasolla.
+- Kun yhdistetty CI on vihreä, lisää selaimessa mitattavat Babylon draw call-, frame time/FPS- ja muistidiagnostiikat erilliseksi, rajatuksi kehitysmuutokseksi. Älä yhdistä meshejä tai muuta LOD:n muistinhallintaa ennen lähtötason mittausta.
+- WebGPU/WebGL2 visuaalinen QA, offline-kylmäkäynnistys, pitkäkestoinen ajo ja fyysisen Android-laitteen 5–10 minuutin testi pysyvät erillisinä hyväksyntäportteina.
+
+**Julkaisun esto:** PR #80, #85 ja #86 pysyvät luonnoksina. PR:iä ei yhdistetä eikä tuotantoa, tuotantoaliaksia tai Vercel-reittejä muuteta.
