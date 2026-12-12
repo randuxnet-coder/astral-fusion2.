@@ -292,4 +292,16 @@ Tämä on käyttäjän vahvistama viimeistelylinja. Tavoite ei ole uusi kokeiluv
 - [ ] Taikurin rig-inventaario ja jatkokehitys ympäristön hyväksynnän jälkeen.
 
 **Julkaisun esto:** tämä tiekarttamerkintä ei hyväksy PR-mergeä eikä tuotantojulkaisua. Se dokumentoi nykyisen viimeistelyjärjestyksen ja avoimet hyväksyntäportit.
+### CI- ja emulaattoritarkistuspiste 12.12.2026 (runit 49007572422 / 49007572423)
 
+- [x] Korjatun PR #92 -kehityslinjan world validation SUCCESS; build verification SUCCESS.
+- [x] Grafiikka-adapterien ja materiaalien testivaihe SUCCESS; mukaan lukien uusi building/fill-block face-projected UV -regressiotesti.
+- [x] Karttakirjaston testit, grafiikan regressiodemot ja Senaatintorin katseluversio buildattu.
+- [x] Mobiiliemulaattorin Chromium/WebGL2-savukoe PASS: pysty 393×852, vaaka 852×393 ja paluu pystyyn. Zoomin jälkeen ladattujen osien määrä kasvoi 1 356 → 1 782; kaikki 7 lohkoa olivat käytössä.
+- [x] Checkpoint ja SHA256 luotu. Workflow-artifact 16631081988, ZIP SHA256 a59eca610346a7ac94250fa2de4a94932ce9c7c0d76b751c040de2eeba2c7162; sisäisen lähdearkiston SHA256-tiedosto sisältää a6410ec20b1c4e9f461d9a9d4d12b373ebc29aaffe5cce9cab50ca4db11c7441.
+- [x] Testatun PR-merge checkoutin SHA: 2ae7dbdeea559a691e84c9af391ffd028d137493; lähdehaaran korjauscommitit: 9466339d033689dea2132d670af112c582e7d6a5 ja d46293d7b6a093e3b2b1e49bc07326be94777ca5.
+- [ ] **Visuaalinen julkisivutarkastus edelleen FAIL / avoin:** lähikuvassa useita laajoja seinäpintoja näkyy yhä tasaisina ilman ikkunoita, vaikka viereisillä seinillä ikkunatekstuuri näkyy. Pelkkä CI ja UV-yksikkötesti eivät siis ratkaisseet ulkoasua.
+- [ ] **Emulaattorin suorituskyky ei ole hyväksytty:** automaattinen WebGL2-emulaatio raportoi LOW-laadulla noin 9–17 FPS eri vaiheissa. Tämä on ohjelmistoreititetyn emulaattorin tulos, ei fyysisen puhelimen GPU-mittaus; se kuitenkin estää suorituskyvyn hyväksymisen tällä QA-portilla.
+- [ ] Fyysisen Android-laitteen pysty-/vaakatesti, pitkäkestoinen FPS/kehysaika ja lämpö-/muistihavainnot puuttuvat edelleen.
+
+Seuraava tekninen rajaus: selvitä lähdegeometriasta ja renderöinnin materiaalidiagnostiikasta, miksi osa pystysuuntaisista rakennuspinnoista ei saa julkisivutekstuuria. Tarkista erityisesti per-face materiaalin valinnan todellinen kutsupolku, tekstuurin/materialin välimuistiavaimet ja pintojen UV-alueet. Älä merkitse julkisivukorjausta valmiiksi eikä aloita taikurin rig-uudistusta ennen visuaalista hyväksyntää.
