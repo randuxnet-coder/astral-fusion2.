@@ -30,6 +30,7 @@ export function createSenaatintoriDragonAdapter({
   dragonParts,
   poseAtTime = null,
   materialFor = null,
+  dragonMaterialFor = null,
 } = {}) {
   if (!Array.isArray(cityParts) || !cityParts.length) {
     throw new TypeError("Senaatintori scene requires native city parts.");
@@ -43,6 +44,9 @@ export function createSenaatintoriDragonAdapter({
   }
   if (materialFor !== null && typeof materialFor !== "function") {
     throw new TypeError("materialFor must be a function when supplied.");
+  }
+  if (dragonMaterialFor !== null && typeof dragonMaterialFor !== "function") {
+    throw new TypeError("dragonMaterialFor must be a function when supplied.");
   }
 
   let city = null;
