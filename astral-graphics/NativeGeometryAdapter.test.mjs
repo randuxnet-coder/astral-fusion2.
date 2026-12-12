@@ -124,3 +124,27 @@ test("planar architectural faces keep flat normals instead of smoothing across w
     assert.ok(n.every(value => Math.abs(value) < 1e-8 || Math.abs(value) > 0.99));
   }
 });
+
+
+test("architectural building and fill-block parts automatically use face-projected UVs", () => {
+  for (const kind of ["building", "fill-block"]) {
+    const part = {
+      ...triangle,
+      sourceId: `senatintori:${kind}-auto-planar`,
+      kind,
+      points: [
+        [0, 0, 0], [8, 0, 0], [8, 12, 0], [0, 12, 0],
+        [0, 0, 5], [8, 0, 5], [8, 12, 5], [0, 12, 5],
+      ],
+      edges: [],
+      skin: { kind: "solid", faces: [[0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5], [0, 3, 2, 1], [4, 5, 6, 7]] },
+      uvMode: undefined,
+    };
+    const data = buildAstralPartGeometry(part);
+    assert.equal(data.vertexCount, 36);
+    assert.equal(data.triangleCount, 12);
+    assert.equal(data.uvs.length, data.vertexCount * 2);
+    assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
+    assert.equal(data.normals.length, data.vertexCount * 3);
+  }
+});
