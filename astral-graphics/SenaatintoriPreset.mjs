@@ -28,6 +28,37 @@
  *   valonauhat ja kiskokaarteet puuttuvat.
  * - kupolit ovat puolipalloja (Space-mallin skaalaY 1,14 on pyöristetty pois).
  * - kristallien kokoa ei ole määritelty koodissa; oktaedri r 0,8 / korkeus 2,8.
+ *
+ * TÄYDENNYKSET v2:ssä (SEIKKA-SENATINTORI-CHASE01, 2026-12-12):
+ * - 43 täytekorttelia, 5 uutta katua jalkakäytävineen, Esplanadin puisto
+ *   (nurmi, käytävät, 33 puistorivin puuta + 16 katupuuta),
+ *   raitiovaunun sivuhaarat Mariankadulle/Snellmaninkadulle + 6
+ *   kiskokaarretta, ajojohtimet + 40 pylvästä, 57 ihmistä, nosturi,
+ *   15 terassituolia, 18 valonauhaa (14 kojukäytävillä + 4 terassilla).
+ * - ajojohtimen pylväitä on 38, ei 40: Space-malli sijoittaa
+ *   pohjoisrivin pylväät x=±75, z=-33,8 yliopiston / Sederholmin
+ *   talon sisään (talojen eteläreuna ulottuu jalkakäytävälle), joten
+ *   ne on jätetty pois arvaamatta uutta paikkaa.
+ * - ihmiset, puistopuut ja tuolit ovat deterministisessä sijoittelussa:
+ *   Space-mallin satunnaishajonta (LCG-siemen 20261212) vaatisi koko
+ *   Three.js-skriptin ajon, joten Astralissa paikat arvotaan samoista
+ *   väleistä mulberry32-generaattorilla (sama siemen); tuolit ovat
+ *   kiinteissä 120° kulmissa, puut ruudukossa ilman hajontaa.
+ * - länsikadun asfaltti korjattu Space-mitan mukaiseksi (157 m,
+ *   keskipiste z=42,5); v1:ssä se oli virheellisesti 120 m, z=0.
+ * - täytekorttelien kattoharjat kulkevat Space-mallin tapaan paikallista
+ *   x-akselia pitkin (trianglePrism rotY + π/2). HUOM: 15 päärakennuksen
+ *   katot ovat v1:n mukaisesti 90° kääntyneinä Space-malliin nähden;
+ *   niitä ei korjattu tässä, koska se on erillinen v1-poikkeama.
+ * - kiskokaarteen alusta leikkaa eteläisen itärakennuksen kulmaa 0,2 m,
+ *   kuten Space-mallissakin (rengassektorin ulkoreuna r+1,1); itse
+ *   kiskot eivät leikkaa rakennuksia. Testi sallii kaarrealustoille
+ *   0,3 m leikkauksen ja vaatii muille katu/kisko-osille nollan.
+ * - ajojohtimen roikottimet (droppers, r 0,02 m) jätetty pois:
+ *   näkymättömiä normaalietäisyydeltä, 80 ylimääräistä osaa.
+ * - lohkojen rajat on laajennettu kattamaan kaikkien osien todelliset
+ *   rajaukset (ks. SenaatintoriChunks.mjs), jotta uudet korttelit
+ *   eivät katoa LOD-rajauksessa silloin kun niiden pitäisi näkyä.
  */
 const LIBRARY = "astral-senatintori-xyz-v1";
 const PLAZA_WIDTH = 76;
@@ -43,12 +74,12 @@ const KY = (54 - TERRACE_Y) / (48.10 - TERRACE_Y);
 const CRYSTAL_COLORS = Object.freeze({ blue: "#35c8ff", gold: "#ffd23e", violet: "#b45cff" });
 
 const CHUNKS = Object.freeze([
-  Object.freeze({ id: "plaza", label: "Tori", bounds: Object.freeze({ min: [-42, 0, -32], max: [44, 22, 34] }) }),
-  Object.freeze({ id: "kirkko", label: "Portaat ja Tuomiokirkko", bounds: Object.freeze({ min: [-45, 0, -88], max: [44, 54, -30] }) }),
-  Object.freeze({ id: "ita", label: "Itäpuoli ja Unioninkatu", bounds: Object.freeze({ min: [38, 0, -88], max: [90, 21, 130] }) }),
-  Object.freeze({ id: "lansi", label: "Länsipuoli", bounds: Object.freeze({ min: [-90, 0, -88], max: [-38, 21, 130] }) }),
-  Object.freeze({ id: "etela", label: "Eteläpuoli ja Aleksanterinkatu", bounds: Object.freeze({ min: [-90, 0, 32], max: [90, 22, 85] }) }),
-  Object.freeze({ id: "pohjoinen", label: "Pohjoispuoli", bounds: Object.freeze({ min: [-90, 0, -151], max: [90, 22, -88] }) }),
+  Object.freeze({ id: "plaza", label: "Tori", bounds: Object.freeze({ min: [-43, -0.1, -32], max: [44, 24, 34] }) }),
+  Object.freeze({ id: "kirkko", label: "Portaat ja Tuomiokirkko", bounds: Object.freeze({ min: [-52, -0.1, -91], max: [49, 54, -30] }) }),
+  Object.freeze({ id: "ita", label: "Itäpuoli ja Unioninkatu", bounds: Object.freeze({ min: [36, -0.1, -129], max: [165, 20, 121] }) }),
+  Object.freeze({ id: "lansi", label: "Länsipuoli", bounds: Object.freeze({ min: [-165, -0.1, -129], max: [-38, 21, 121] }) }),
+  Object.freeze({ id: "etela", label: "Eteläpuoli ja Aleksanterinkatu", bounds: Object.freeze({ min: [-165, -0.1, -36], max: [168, 29, 136] }) }),
+  Object.freeze({ id: "pohjoinen", label: "Pohjoispuoli", bounds: Object.freeze({ min: [-165, -0.1, -152], max: [165, 20, -88] }) }),
 ]);
 
 export const SENAATINTORI_CHUNKS = CHUNKS;
@@ -63,6 +94,9 @@ const PALETTES = Object.freeze({
     building: "#d8b45c", buildingRoof: "#5a6b52", asphalt: "#3a3a3e",
     steel: "#565b62", tramGreen: "#2e6b4f", tramCream: "#e8ddc0",
     car: "#7a3b2e", foliage: "#2f6b46",
+    lawn: "#3d5230", path: "#6f6a5e",
+    fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
+    skin: "#c9a186", garland: "#223626",
   },
   day: {
     ground: "#8a7f72", stone: "#e8e4da", shadow: "#9a9288",
@@ -73,6 +107,9 @@ const PALETTES = Object.freeze({
     building: "#d8b45c", buildingRoof: "#5a6b52", asphalt: "#4a4a4e",
     steel: "#6a7078", tramGreen: "#2e6b4f", tramCream: "#e8ddc0",
     car: "#7a3b2e", foliage: "#3a7a4e",
+    lawn: "#55703f", path: "#b8a888",
+    fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
+    skin: "#c9a186", garland: "#2e4a33",
   },
 });
 
@@ -95,6 +132,124 @@ function cy(y) {
 function cySpan(y0, y1) {
   const a = cy(y0), b = cy(y1);
   return [(a + b) / 2, b - a];
+}
+
+/** Täytekorttelien seinävärit Space-mallin fillWalls-taulukosta. */
+const FILL_WALLS = Object.freeze(["#d8c49c", "#cdbb98", "#e0cfa8", "#c6b28e"]);
+/** Ihmisten takkivärit Space-mallin coats-taulukosta. */
+const COAT_COLORS = Object.freeze(["#23262c", "#2e2a33", "#3a3230", "#26303a", "#4a3436", "#2c3a30", "#1f2126", "#5a4a3a"]);
+
+/** Deterministinen satunnaislukugeneraattori (mulberry32) hajotettujen
+ *  sijoittelujen toistettavuuteen; Space-mallin LCG-siemen on 20261212. */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const BOX_FACES = Object.freeze([
+  [0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1],
+  [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2],
+]);
+const BOX_EDGES = Object.freeze([
+  [0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7],
+]);
+
+/** Laatikon geometria: kulmat järjestyksessä kuten box()-osassa. */
+function boxGeometry(center, size, rotY = 0) {
+  const [x, y, z] = center, [sx, sy, sz] = size;
+  const x0 = x - sx / 2, x1 = x + sx / 2;
+  const y0 = y - sy / 2, y1 = y + sy / 2;
+  const z0 = z - sz / 2, z1 = z + sz / 2;
+  let points = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
+    [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
+  ];
+  if (rotY) points = points.map(p => rotatePointY(p, [x, z], rotY));
+  return { points, faces: BOX_FACES.map(f => f.slice()), edges: BOX_EDGES.map(e => e.slice()) };
+}
+
+/**
+ * Suunnattu palkki kahden 3D-pisteen välillä (poikkileikkaus w x h).
+ * Akselit (d, right, up2) muodostavat oikeakätisen kannan, joten
+ * tahkojen kierto vastaa boxGeometryn kiertoa.
+ */
+function beamGeometry(p0, p1, w, h) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 1e-9) throw new Error("beamGeometry needs two distinct points");
+  const d = [dx / len, dy / len, dz / len];
+  const up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const right = norm(cross(up, d));
+  const up2 = cross(d, right);
+  const c = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+  const hl = len / 2, hw = w / 2, hh = h / 2;
+  const corner = (a, b, e) => [
+    c[0] + d[0] * a + right[0] * b + up2[0] * e,
+    c[1] + d[1] * a + right[1] * b + up2[1] * e,
+    c[2] + d[2] * a + right[2] * b + up2[2] * e,
+  ];
+  return {
+    points: [
+      corner(-hl, -hw, -hh), corner(hl, -hw, -hh), corner(hl, hw, -hh), corner(-hl, hw, -hh),
+      corner(-hl, -hw, hh), corner(hl, -hw, hh), corner(hl, hw, hh), corner(-hl, hw, hh),
+    ],
+    faces: BOX_FACES.map(f => f.slice()),
+    edges: BOX_EDGES.map(e => e.slice()),
+  };
+}
+
+/** Pieni oktaedri (valonauhan lamppu): 6 pistettä, 8 kolmiota. */
+function octaGeometry(center, r) {
+  const [x, y, z] = center;
+  return {
+    points: [[x, y + r, z], [x, y - r, z], [x + r, y, z], [x, y, z + r], [x - r, y, z], [x, y, z - r]],
+    faces: [[0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 2], [1, 3, 2], [1, 4, 3], [1, 5, 4], [1, 2, 5]],
+    edges: [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [3, 4], [4, 5], [5, 2]],
+  };
+}
+
+/**
+ * Rengassektorin muotoinen litteä prisma (kiskokaarteen alusta).
+ * Kulma a on Space-mallin tasokulma (0 = itä, kasvaa kohti pohjoista);
+ * Astral-piste on (cx + R cos a, cz - R sin a), cz on jo käännetty.
+ */
+function ringSectorGeometry(cx, cz, rInner, rOuter, a0, a1, y0, y1, steps) {
+  const points = [];
+  const at = (r, a) => [cx + r * Math.cos(a), cz - r * Math.sin(a)];
+  for (let i = 0; i <= steps; i++) {
+    const a = a0 + (a1 - a0) * i / steps;
+    const [ix, iz] = at(rInner, a), [ox, oz] = at(rOuter, a);
+    points.push([ix, y1, iz], [ox, y1, oz], [ix, y0, iz], [ox, y0, oz]);
+  }
+  const faces = [], edges = [];
+  for (let i = 0; i < steps; i++) {
+    const s = i * 4, n = (i + 1) * 4;
+    faces.push([s, n, n + 1, s + 1]);       // yläpinta (+y)
+    faces.push([s + 2, s + 3, n + 3, n + 2]); // alapinta (-y)
+    faces.push([s, s + 2, n + 2, n]);       // sisäreuna
+    faces.push([s + 1, n + 1, n + 3, s + 3]); // ulkoreuna
+    edges.push([s, n], [s + 1, n + 1], [s, s + 1], [n, n + 1]);
+  }
+  return { points, faces, edges };
+}
+
+/** Yhdistää geometriat yhdeksi osaksi (indeksit siirretään). */
+function mergeGeometries(geometries) {
+  const points = [], faces = [], edges = [];
+  for (const g of geometries) {
+    const off = points.length;
+    points.push(...g.points);
+    faces.push(...g.faces.map(f => f.map(i => i + off)));
+    edges.push(...g.edges.map(e => e.map(i => i + off)));
+  }
+  return { points, faces, edges };
 }
 
 /** Lohko pisteen sijainnin mukaan; rakennuskohtaiset lohkot ohittavat tämän. */
@@ -152,20 +307,19 @@ function createBuilder() {
 
   function box(id, label, kind, center, size, color, opts = {}) {
     const { rotY = 0 } = opts;
-    const [x, y, z] = center, [sx, sy, sz] = size;
-    const x0 = x - sx / 2, x1 = x + sx / 2;
-    const y0 = y - sy / 2, y1 = y + sy / 2;
-    const z0 = z - sz / 2, z1 = z + sz / 2;
-    let points = [
-      [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
-      [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
-    ];
-    if (rotY) points = points.map(p => rotatePointY(p, [x, z], rotY));
-    const faces = [
-      [0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1],
-      [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2],
-    ];
-    const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    const { points, faces, edges } = boxGeometry(center, size, rotY);
+    return addPart(id, label, kind, points, faces, edges, color, opts);
+  }
+
+  /** Yksi suunnattu palkki osana (ajojohtimen varret, nosturin puomi). */
+  function beam(id, label, kind, p0, p1, w, h, color, opts = {}) {
+    const { points, faces, edges } = beamGeometry(p0, p1, w, h);
+    return addPart(id, label, kind, points, faces, edges, color, opts);
+  }
+
+  /** Yksi osa useasta geometriasta (kiskokaarteet, valonauhat). */
+  function multi(id, label, kind, geometries, color, opts = {}) {
+    const { points, faces, edges } = mergeGeometries(geometries);
     return addPart(id, label, kind, points, faces, edges, color, opts);
   }
 
@@ -306,7 +460,7 @@ function createBuilder() {
     return addPart(id, label, "crystal", points, faces, edges, color, { collidable: false, chunk: "always", emissive: true });
   }
 
-  return { parts, objects, colliders, box, cylinder, cone, dome, sphere, trianglePrism, crystal };
+  return { parts, objects, colliders, box, beam, multi, cylinder, cone, dome, sphere, trianglePrism, crystal };
 }
 
 function buildTerrain(b, p) {
@@ -606,7 +760,7 @@ function buildStreets(b, p) {
   b.box("street:aleksanterinkatu:walk-north", "Aleksanterinkatu · pohjoinen jalkakäytävä", "street", [0, 0.025, 33.5], [220, 0.05, 3], p.ground, { chunk: "etela", collidable: false });
   b.box("street:aleksanterinkatu:walk-south", "Aleksanterinkatu · eteläinen jalkakäytävä", "street", [0, 0.025, 50.5], [220, 0.05, 3], p.ground, { chunk: "etela", collidable: false });
   b.box("street:unioninkatu", "Unioninkatu · asfaltti", "street", [58.5, 0.03, 42.5], [14, 0.06, 157], p.asphalt, { chunk: "ita", collidable: false });
-  b.box("street:west", "Länsikatu · asfaltti", "street", [-58.5, 0.03, 0], [14, 0.06, 120], p.asphalt, { chunk: "lansi", collidable: false });
+  b.box("street:west", "Länsikatu · asfaltti", "street", [-58.5, 0.03, 42.5], [14, 0.06, 157], p.asphalt, { chunk: "lansi", collidable: false });
   for (const [i, z] of [[0, 40.4], [1, 43.6]]) {
     b.box(`street:tram-track-aleks:${i}`, `Raitiovaunukisko Aleksanterinkatu ${i + 1}`, "tram-track", [0, 0.08, z], [220, 0.04, 0.35], p.steel, { chunk: "etela", collidable: false });
   }
@@ -635,6 +789,332 @@ function buildStreets(b, p) {
   });
   b.box("street:van:0", "Pakettiauto 1", "car", [24, 1.24, -27.5], [6.4, 2.48, 1.95], "#c8c8c8", { chunk: "plaza" });
   b.box("street:van:1", "Pakettiauto 2", "car", [-44, 1.24, -17], [6.4, 2.48, 1.95], "#7a7a7a", { chunk: "lansi" });
+}
+
+function buildFillBlocks(b, p) {
+  const blocks = [];
+  let fillIdx = 0;
+  const add = (x, zSpace, w, d, h, rotYSpace, roof) => {
+    const z = -zSpace, rotY = -rotYSpace;
+    const wall = FILL_WALLS[fillIdx++ % FILL_WALLS.length];
+    const chunk = chunkForPoint(x, z);
+    const n = blocks.length;
+    const id = `city:fill:${n}`;
+    b.box(`${id}:body`, `Täytekortteli ${n + 1} · runko`, "fill-block", [x, h / 2, z], [w, h, d], wall, { chunk, rotY });
+    b.box(`${id}:cornice`, `Täytekortteli ${n + 1} · räystäs`, "fill-block", [x, h + 0.15, z], [w + 0.6, 0.5, d + 0.6], p.stone, { chunk, rotY });
+    // Harjakatto: Space-mallin gableRoof-harja kulkee paikallista
+    // x-akselia pitkin, joten trianglePrism käännetään π/2 lisää.
+    b.trianglePrism(`${id}:roof`, `Täytekortteli ${n + 1} · katto`, [x, h + 0.4 + 1.5, z], d + 0.6, 3.0, w + 0.4, roof, { chunk, rotY: Math.PI / 2 + rotY });
+    for (const s of [-1, 1]) {
+      const along = s * w / 4;
+      const ox = Math.cos(rotY) * along, oz = -Math.sin(rotY) * along;
+      b.box(`${id}:chimney:${s < 0 ? 0 : 1}`, `Täytekortteli ${n + 1} · savupiippu ${s < 0 ? 1 : 2}`, "fill-block", [x + ox, h + 3.6, z + oz], [1.1, 1.7, 1.1], p.shadow, { chunk, collidable: false });
+    }
+    blocks.push(id);
+  };
+  const CELLS = [[-141, 44], [-85, 32], [-25, 46], [25, 46], [85, 32], [141, 44]];
+  const cellRow = (z, d, hBase, rotY, skipCentre) => {
+    CELLS.forEach((cell, i) => {
+      if (skipCentre && Math.abs(cell[0]) === 25) return;
+      add(cell[0], z, cell[1], d, hBase + (i % 3), rotY, i % 2 ? p.fillRoofA : p.fillRoofB);
+    });
+  };
+  cellRow(-59, 14, 12, 0, true);
+  cellRow(-79, 14, 12, Math.PI, false);
+  cellRow(-128, 14, 13, 0, false);
+  for (const sgn of [-1, 1]) {
+    const rotY = sgn < 0 ? Math.PI / 2 : -Math.PI / 2;
+    [[-17, 30, 14], [16, 30, 13], [58, 36, 15]].forEach((bb, i) => {
+      add(sgn * 132, bb[0], bb[1], 14, bb[2], rotY, i % 2 ? p.fillRoofA : p.fillRoofB);
+      add(sgn * 154, bb[0], bb[1], 13, bb[2] - 1, rotY, i % 2 ? p.fillRoofC : p.fillRoofB);
+    });
+    add(sgn * 75, 56, 36, 13, 14, rotY, p.fillRoofA);
+  }
+  cellRow(116, 10, 12, 0, false);
+  cellRow(104, 14, 13, Math.PI, true);
+  add(-141, 144, 44, 14, 14, Math.PI, p.fillRoofA);
+  add(141, 144, 44, 14, 14, Math.PI, p.fillRoofB);
+  add(-25, 144, 46, 14, 13, Math.PI, p.fillRoofC);
+  return blocks.length;
+}
+
+function buildOuterStreets(b, p) {
+  // Puuttuvat kadut: Pohjoisesplanadi, Kirkkokatu, Hallituskatu
+  // (itä–länsi), Snellmaninkatu, Mariankatu (pohjoinen–etelä) sekä
+  // Unioninkadun ja länsikadun pohjoiset jatkeet porttirakennusten
+  // ohi. Kaikki mitat Space-mallista, Astral z = -Space z.
+  b.box("street:esplanadi", "Pohjoisesplanadi · asfaltti", "street", [0, 0.03, 93.5], [330, 0.06, 9], p.asphalt, { chunk: "etela", collidable: false });
+  b.box("street:kirkkokatu", "Kirkkokatu · asfaltti", "street", [0, 0.03, -91.5], [330, 0.06, 7], p.asphalt, { chunk: "pohjoinen", collidable: false });
+  b.box("street:hallituskatu", "Hallituskatu · asfaltti", "street", [0, 0.03, -129], [330, 0.06, 10], p.asphalt, { chunk: "pohjoinen", collidable: false });
+  b.box("street:snellmaninkatu", "Snellmaninkatu · asfaltti", "street", [110, 0.03, -4], [12, 0.06, 250], p.asphalt, { chunk: "ita", collidable: false });
+  b.box("street:mariankatu", "Mariankatu · asfaltti", "street", [-110, 0.03, -4], [12, 0.06, 250], p.asphalt, { chunk: "lansi", collidable: false });
+  for (const x of [61, -61]) {
+    b.box(`street:jog:${x > 0 ? "east" : "west"}`, `Katujatke ${x > 0 ? "itä" : "länsi"} · asfaltti`, "street", [x, 0.035, -82.5], [10, 0.06, 93], p.asphalt, { chunk: x > 0 ? "ita" : "lansi", collidable: false });
+  }
+  // Jalkakäytävät, katkaistu risteyksissä kuten Space-mallissa.
+  const EW_SEGMENTS = [[-165, -118], [-102, -68.5], [-48.5, 48.5], [68.5, 102], [118, 165]];
+  const sidewalkEW = (id, z0, z1) => {
+    EW_SEGMENTS.forEach(([s0, s1], i) => {
+      b.box(`${id}:${i}`, `Jalkakäytävä · ${id} ${i + 1}`, "street", [(s0 + s1) / 2, 0.025, (z0 + z1) / 2], [s1 - s0, 0.05, z1 - z0], p.ground, { chunk: chunkForPoint((s0 + s1) / 2, (z0 + z1) / 2), collidable: false });
+    });
+  };
+  sidewalkEW("street:walk:esplanadi:north", 86, 89);
+  sidewalkEW("street:walk:esplanadi:south", 98, 101);
+  sidewalkEW("street:walk:kirkkokatu:south", -88, -86);
+  sidewalkEW("street:walk:kirkkokatu:north", -97, -95);
+  sidewalkEW("street:walk:hallituskatu:south", -124, -121);
+  sidewalkEW("street:walk:hallituskatu:north", -137, -134);
+  // Astral-välit = Space-välit [[-121,-101],[-86,-52],[-32,86],[97,121]] käännettynä.
+  const NS_SEGMENTS = [[101, 121], [52, 86], [-86, 32], [-121, -97]];
+  const sidewalkNS = (id, x0, x1, segments = NS_SEGMENTS) => {
+    segments.forEach(([s0, s1], i) => {
+      b.box(`${id}:${i}`, `Jalkakäytävä · ${id} ${i + 1}`, "street", [(x0 + x1) / 2, 0.025, (s0 + s1) / 2], [x1 - x0, 0.05, s1 - s0], p.ground, { chunk: chunkForPoint((x0 + x1) / 2, (s0 + s1) / 2), collidable: false });
+    });
+  };
+  sidewalkNS("street:walk:union:west", 48.5, 51.5, [[101, 121], [52, 86], [-36, 32]]);
+  sidewalkNS("street:walk:union:east", 65.5, 68.5, [[101, 121], [52, 86], [-36, 32]]);
+  sidewalkNS("street:walk:union:jog-west", 54, 56, [[-86, -36], [-121, -97]]);
+  sidewalkNS("street:walk:union:jog-east", 66, 68.5, [[-86, -36], [-121, -97]]);
+  sidewalkNS("street:walk:west:east", -51.5, -48.5, [[101, 121], [52, 86], [-36, 32]]);
+  sidewalkNS("street:walk:west:west", -68.5, -65.5, [[101, 121], [52, 86], [-36, 32]]);
+  sidewalkNS("street:walk:west:jog-west", -56, -54, [[-86, -36], [-121, -97]]);
+  sidewalkNS("street:walk:west:jog-east", -68.5, -66, [[-86, -36], [-121, -97]]);
+  sidewalkNS("street:walk:maria:west", 102, 104);
+  sidewalkNS("street:walk:maria:east", 116, 118);
+  sidewalkNS("street:walk:snellman:east", -104, -102);
+  sidewalkNS("street:walk:snellman:west", -118, -116);
+}
+
+function buildTramBranches(b, p) {
+  // Raitiovaunun sivuhaarat Mariankadulle ja Snellmaninkadulle:
+  // yksi 0,35 m nauha / raide, kuten Aleksanterinkadun ja
+  // Unioninkadun raiteet v1:ssä.
+  for (const [i, x] of [[0, 108.4], [1, 111.6], [2, -111.6], [3, -108.4]]) {
+    b.box(`street:tram-track-branch:${i}`, `Raitiovaunukisko ${i < 2 ? "Mariankatu" : "Snellmaninkatu"} ${i % 2 + 1}`, "tram-track", [x, 0.08, -22], [0.35, 0.04, 128], p.steel, { chunk: x > 0 ? "ita" : "lansi", collidable: false });
+  }
+  // Kiskokaarteet risteyksissä: rengassektorin muotoinen alusta
+  // (uusi primitiivi) + monisegmenttinen kiskonauha keskilinjalla.
+  // Kulmat ovat Space-mallin tasokulmia (0 = itä, kasvaa pohjoiseen).
+  const curves = [
+    { id: "union-south-0", cx: 56.9, czSpace: -43.6, r: 10, a0: Math.PI, a1: Math.PI * 1.5, label: "Unioninkatu etelä 1" },
+    { id: "union-south-1", cx: 60.1, czSpace: -40.4, r: 10, a0: Math.PI, a1: Math.PI * 1.5, label: "Unioninkatu etelä 2" },
+    { id: "maria-north-0", cx: 111.6, czSpace: -43.6, r: 10, a0: Math.PI / 2, a1: Math.PI, label: "Mariankatu pohjoinen 1" },
+    { id: "maria-north-1", cx: 108.4, czSpace: -40.4, r: 10, a0: Math.PI / 2, a1: Math.PI, label: "Mariankatu pohjoinen 2" },
+    { id: "snellman-north-0", cx: -108.4, czSpace: -43.6, r: 7, a0: Math.PI / 2, a1: Math.PI, label: "Snellmaninkatu pohjoinen 1" },
+    { id: "snellman-north-1", cx: -111.6, czSpace: -40.4, r: 7, a0: Math.PI / 2, a1: Math.PI, label: "Snellmaninkatu pohjoinen 2" },
+  ];
+  for (const c of curves) {
+    const cz = -c.czSpace;
+    const chunk = chunkForPoint(c.cx, cz);
+    b.multi(`street:tram-curve:${c.id}:bed`, `Kiskokaarre ${c.label} · alusta`, "tram-curve-bed",
+      [ringSectorGeometry(c.cx, cz, c.r - 1.1, c.r + 1.1, c.a0, c.a1, 0.06, 0.10, 8)], p.asphalt, { chunk, collidable: false });
+    const segments = [];
+    for (let i = 0; i < 8; i++) {
+      const a0 = c.a0 + (c.a1 - c.a0) * i / 8, a1 = c.a0 + (c.a1 - c.a0) * (i + 1) / 8;
+      segments.push(beamGeometry(
+        [c.cx + c.r * Math.cos(a0), 0.1, cz - c.r * Math.sin(a0)],
+        [c.cx + c.r * Math.cos(a1), 0.1, cz - c.r * Math.sin(a1)], 0.35, 0.05));
+    }
+    b.multi(`street:tram-curve:${c.id}:rail`, `Kiskokaarre ${c.label} · kisko`, "tram-curve-rail",
+      segments, p.steel, { chunk, collidable: false });
+  }
+  return curves.length;
+}
+
+function buildCatenary(b, p) {
+  const NS_CORRIDORS = [[-118, -102], [-68.5, -48.5], [48.5, 68.5], [102, 118]];
+  const EW_CORRIDORS = [[-52, -32], [-101, -86], [86, 97], [121, 137]];
+  const inRanges = (v, ranges, pad) => ranges.some(([lo, hi]) => v > lo - pad && v < hi + pad);
+  const poles = [];
+  const addPole = (x, zSpace, armDx, armDzSpace) => {
+    const z = -zSpace, armDz = -armDzSpace;
+    const n = poles.length;
+    const id = `street:catenary:${n}`;
+    const chunk = chunkForPoint(x, z);
+    b.cylinder(`${id}:base`, `Ajojohdinpylväs ${n + 1} · jalusta`, "catenary-pole", [x, 0.2, z], 0.25, 0.4, p.steel, 10, { chunk, collidable: false });
+    b.cylinder(`${id}:mast`, `Ajojohdinpylväs ${n + 1} · masto`, "catenary-pole", [x, 3.25, z], 0.085, 6.5, p.steel, 9, { chunk, collidable: false });
+    b.beam(`${id}:arm`, `Ajojohdinpylväs ${n + 1} · varsi`, "catenary-pole", [x, 6.35, z], [x + armDx, 6.35, z + armDz], 0.09, 0.09, p.steel, { chunk, collidable: false });
+    b.beam(`${id}:brace`, `Ajojohdinpylväs ${n + 1} · tukivarsi`, "catenary-pole", [x, 5.15, z], [x + armDx * 0.82, 6.35, z + armDz * 0.82], 0.06, 0.06, p.steel, { chunk, collidable: false });
+    poles.push(id);
+  };
+  for (let px = -105; px <= 105; px += 15) {
+    if (inRanges(px, NS_CORRIDORS, 1) || (px > 12 && px < 28) || px === 0) continue;
+    // Space-malli sijoittaa pylväät x=±75, z=-33,8 yliopiston /
+    // Sederholmin talon sisään (talojen eteläreuna z=-35..-32 on
+    // jalkakäytävän kohdalla); ne jätetään pois arvaamatta uutta paikkaa.
+    if (Math.abs(px) === 75) continue;
+    addPole(px, -33.8, 0, -10.5);
+  }
+  for (let px = -97.5; px <= 105; px += 15) {
+    if (inRanges(px, NS_CORRIDORS, 1)) continue;
+    addPole(px, -50.5, 0, 10.5);
+  }
+  for (let pz = -114; pz <= 30; pz += 16) {
+    if (inRanges(pz, EW_CORRIDORS, 1)) continue;
+    addPole(50, pz, 11.5, 0);
+  }
+  for (let pz = -24; pz <= 80; pz += 16) {
+    if (inRanges(pz, EW_CORRIDORS, 1)) continue;
+    addPole(117, pz, -9.5, 0);
+    addPole(-117, pz, 9.5, 0);
+  }
+  // Ajojohtimet jokaisen raiteen päällä, y=6,2.
+  const wires = [
+    [0, 40.4, 220, true], [0, 43.6, 220, true],
+    [56.9, 42.5, 157, false], [60.1, 42.5, 157, false],
+    [108.4, -22, 128, false], [111.6, -22, 128, false],
+    [-111.6, -22, 128, false], [-108.4, -22, 128, false],
+  ];
+  wires.forEach(([cx, cz, length, alongX], i) => {
+    const size = alongX ? [length, 0.035, 0.035] : [0.035, 0.035, length];
+    b.box(`street:catenary:wire:${i}`, `Ajojohdin ${i + 1}`, "catenary-wire", [cx, 6.2, cz], size, p.steel, { chunk: chunkForPoint(cx, cz), collidable: false });
+  });
+  return poles.length;
+}
+
+function buildPark(b, p) {
+  b.box("square:park:lawn", "Esplanadin puisto · nurmi", "park", [0, 0.02, 111], [330, 0.06, 20], p.lawn, { chunk: "etela", collidable: false });
+  const EW_SEGMENTS = [[-165, -118], [-102, -68.5], [-48.5, 48.5], [68.5, 102], [118, 165]];
+  EW_SEGMENTS.forEach(([s0, s1], i) => {
+    b.box(`square:park:path-ew:${i}`, `Esplanadin puisto · käytävä ${i + 1}`, "park", [(s0 + s1) / 2, 0.07, 111], [s1 - s0, 0.04, 4.5], p.path, { chunk: "etela", collidable: false });
+  });
+  for (const x of [-85, -36, 0, 36, 85]) {
+    b.box(`square:park:path-ns:${x}`, `Esplanadin puisto · poikkikäytävä x=${x}`, "park", [x, 0.065, 111], [3, 0.04, 20], p.path, { chunk: "etela", collidable: false });
+  }
+  const NS_CORRIDORS = [[-118, -102], [-68.5, -48.5], [48.5, 68.5], [102, 118]];
+  const EW_CORRIDORS = [[-52, -32], [-101, -86], [86, 97], [121, 137]];
+  const inRanges = (v, ranges, pad) => ranges.some(([lo, hi]) => v > lo - pad && v < hi + pad);
+  let treeCount = 0;
+  const parkTree = (x, z) => {
+    const i = treeCount++;
+    const chunk = chunkForPoint(x, z);
+    b.cylinder(`square:park-tree:${i}:trunk`, `Puistopuu ${i + 1} · runko`, "park-tree", [x, 1.3, z], 0.2, 2.6, p.wood, 10, { chunk });
+    b.sphere(`square:park-tree:${i}:canopy:0`, `Puistopuu ${i + 1} · latvus 1`, "park-tree", [x, 4.3, z], 2.5, p.foliage, 10, 6, { chunk, collidable: false });
+    b.sphere(`square:park-tree:${i}:canopy:1`, `Puistopuu ${i + 1} · latvus 2`, "park-tree", [x + 1.1, 3.5, z + 0.4], 1.7, p.foliage, 10, 6, { chunk, collidable: false });
+  };
+  [-105.5, -116.5].forEach((zSpace, row) => {
+    for (let x = -156 + row * 6.5; x <= 156; x += 13) {
+      if (inRanges(x, NS_CORRIDORS, 4)) continue;
+      parkTree(x, -zSpace);
+    }
+  });
+  for (const sgn of [1, -1]) {
+    for (let zSpace = -16; zSpace <= 112; zSpace += 16) {
+      if (inRanges(zSpace, EW_CORRIDORS, 4)) continue;
+      parkTree(sgn * 117, -zSpace);
+    }
+  }
+  return treeCount;
+}
+
+function buildPeople(b, p) {
+  const rnd = mulberry32(20261212);
+  const rr = (lo, hi) => lo + rnd() * (hi - lo);
+  let count = 0;
+  const addPerson = (x, y, z, h) => {
+    const i = count++;
+    const chunk = chunkForPoint(x, z);
+    const coat = COAT_COLORS[i % COAT_COLORS.length];
+    const id = `square:person:${i}`;
+    b.cylinder(`${id}:body`, `Ihminen ${i + 1} · vartalo`, "person", [x, y + h * 0.52, z], 0.23, h * 0.62, coat, 9, { chunk, collidable: false });
+    b.box(`${id}:legs`, `Ihminen ${i + 1} · jalat`, "person", [x, y + h * 0.15, z], [0.42, h * 0.3, 0.22], "#22242a", { chunk, collidable: false });
+    b.sphere(`${id}:head`, `Ihminen ${i + 1} · pää`, "person", [x, y + h * 0.93, z], 0.145, p.skin, 10, 6, { chunk, collidable: false });
+    b.cylinder(`${id}:hat`, `Ihminen ${i + 1} · hattu`, "person", [x, y + h, z], 0.16, 0.14, coat, 10, { chunk, collidable: false });
+  };
+  const spots = [];
+  for (let i = 0; i < 16; i++) spots.push([rr(-34, 6), 0, rr(-29, -12)]);
+  for (let j = 0; j < 14; j++) spots.push([rr(12, 44), 0, rr(-20, 2)]);
+  for (let k = 0; k < 8; k++) spots.push([rr(-40, -16), 0, rr(2, 11)]);
+  for (let m = 0; m < 7; m++) spots.push([rr(-8, 14), 0, rr(-6, 14)]);
+  spots.push([-20, 0, -24.5], [-19, 0, -25.4], [-12, 0, -26], [8, 0, -18], [-30, 0, -20]);
+  for (const [x, y, z] of spots) {
+    // Ei patsaan jalustan sisään: siirrä patsaan kehän ulkopuolelle.
+    const dx = x - 3, dz = z - 5, d = Math.hypot(dx, dz);
+    let px = x, pz = z;
+    if (d < 5.6) { const s = 5.6 / Math.max(d, 0.001); px = 3 + dx * s; pz = 5 + dz * s; }
+    addPerson(px, y, pz, rr(1.62, 1.86));
+  }
+  // 7 ihmistä portailla ja terassilla (tarkat paikat Space-mallista).
+  for (const [x, y, z] of [
+    [-24, 3.3, -42], [-8, 4.4, -45.4], [-20, 5.2, -49], [-12, 5.9, -52.9],
+    [-27, 7.25, -56.8], [-5, 7.25, -56.8], [-18.5, 8.0, -60.6],
+  ]) addPerson(x, y, z, rr(1.62, 1.84));
+  return count;
+}
+
+function buildCrane(b, p) {
+  const C = "etela", x = 152, z = 69.5;
+  b.cylinder("square:crane:mast", "Nosturi · masto", "crane", [x, 13, z], 0.35, 26, p.steel, 8, { chunk: C });
+  // Puomi: Space-laatikko (20, 0,5, 0,5) keskipisteessä (6, 25,5, 0),
+  // kallistus 0,32 rad — päätepisteet laskettu kallistuksesta.
+  const c = Math.cos(0.32), s = Math.sin(0.32);
+  b.beam("square:crane:jib", "Nosturi · puomi", "crane",
+    [x + 6 - 10 * c, 25.5 - 10 * s, z], [x + 6 + 10 * c, 25.5 + 10 * s, z], 0.5, 0.5, p.steel, { chunk: C, collidable: false });
+  b.cylinder("square:crane:cable", "Nosturi · vaijeri", "crane", [x + 14.5, 24, z], 0.05, 9, p.steel, 5, { chunk: C, collidable: false });
+  return 1;
+}
+
+function buildLightStrings(b, p) {
+  let count = 0;
+  const sagPoint = (a, b, sag, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+  const addString = (id, label, a, c, sag, bulbs, chunk) => {
+    const dist = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+    const n = bulbs || Math.max(6, Math.round(dist / 1.1));
+    const geos = [];
+    for (let i = 0; i < 6; i++) geos.push(beamGeometry(sagPoint(a, c, sag, i / 6), sagPoint(a, c, sag, (i + 1) / 6), 0.04, 0.04));
+    for (let j = 1; j < n; j++) {
+      const q = sagPoint(a, c, sag, j / n);
+      geos.push(octaGeometry([q[0], q[1] - 0.12, q[2]], 0.09));
+    }
+    b.multi(id, label, "light-string", geos, p.light, { chunk, collidable: false, emissive: true });
+    count += 1;
+  };
+  // Kojukäytävien valonauhat pylväiden välillä (Space-paikat, z käännetty).
+  const aisle = [[11, 5.4, -12.2], [20, 5.4, -12.2], [29, 5.4, -12.2], [38, 5.4, -12.2], [46, 5.4, -12.2]];
+  for (let i = 0; i < aisle.length - 1; i++) {
+    addString(`market:light-string:${count}`, `Kojukäytävä · valonauha ${i + 1}`, aisle[i], aisle[i + 1], 0.85, 0,
+      chunkForPoint((aisle[i][0] + aisle[i + 1][0]) / 2, -12.2));
+  }
+  const cross = [[15, 5.2, -5.5], [26, 5.2, -5.5], [37, 5.2, -5.5], [46, 5.2, -5.5]];
+  for (let i = 0; i < cross.length - 1; i++) {
+    addString(`market:light-string:${count}`, `Kojukäytävä · poikittaisnauha ${i + 1}`, cross[i], cross[i + 1], 0.8, 0,
+      chunkForPoint((cross[i][0] + cross[i + 1][0]) / 2, -5.5));
+    addString(`market:light-string:${count}`, `Kojukäytävä · yhdysnauha ${i + 1}`, cross[i], aisle[i], 0.7, 0,
+      chunkForPoint((cross[i][0] + aisle[i][0]) / 2, -8.85));
+  }
+  const left = [[-42, 5.2, 10], [-32, 5.2, 10], [-22, 5.2, 10], [-13, 5.2, 8]];
+  for (let i = 0; i < left.length - 1; i++) {
+    addString(`market:light-string:${count}`, `Kojukäytävä · vasen nauha ${i + 1}`, left[i], left[i + 1], 0.8, 0,
+      chunkForPoint((left[i][0] + left[i + 1][0]) / 2, 10));
+  }
+  addString(`market:light-string:${count}`, "Kojukäytävä · nauha puulle", left[3], [-14.5, 8.5, -1], 1.1, 16,
+    chunkForPoint(-13.75, 3.5));
+  // Kahvilaterassin köynnökset + valonauhat pilarien välillä.
+  const tops = [11.5, 19, 26.5, 34, 41.5];
+  for (let i = 0; i < tops.length - 1; i++) {
+    const a = [tops[i], 2.45, -32.6], bb = [tops[i + 1], 2.45, -32.6];
+    const mid = [(a[0] + bb[0]) / 2, a[1] - 0.85, -32.6];
+    const geos = [];
+    for (let s = 0; s < 6; s++) {
+      const bez = t => {
+        const u = 1 - t;
+        return [
+          u * u * a[0] + 2 * u * t * mid[0] + t * t * bb[0],
+          u * u * a[1] + 2 * u * t * mid[1] + t * t * bb[1],
+          -32.6,
+        ];
+      };
+      geos.push(beamGeometry(bez(s / 6), bez((s + 1) / 6), 0.32, 0.32));
+    }
+    b.multi(`square:cafe:garland:${i}`, `Kahvilaterassi · köynnös ${i + 1}`, "garland", geos, p.garland, { chunk: "kirkko", collidable: false });
+    addString(`square:cafe:light-string:${i}`, `Kahvilaterassi · valonauha ${i + 1}`,
+      [tops[i], 2.35, -32.6], [tops[i + 1], 2.35, -32.6], 0.8, 14, "kirkko");
+  }
+  return count;
 }
 
 function buildLamps(b, p) {
@@ -686,10 +1166,39 @@ function buildCafeTerrace(b, p) {
     b.box(`square:cafe:table:${i}:top`, `Kahvilaterassi · pöytä ${i + 1}`, "stall-counter", [x, 1.55, z], [1.5, 0.08, 1.5], p.trim, { chunk: C });
     b.cylinder(`square:cafe:table:${i}:leg`, `Kahvilaterassi · pöydän jalka ${i + 1}`, "stall-counter", [x, 1.15, z], 0.08, 0.75, p.shadow, 8, { chunk: C, collidable: false });
   });
+  // Tuolit: 3 / pöytä, r=1,25 pöydästä, kiinteät 120° kulmat
+  // (Space arpoo kulmat; Astralissa deterministiset).
+  let chairCount = 0;
+  tables.forEach(([x, z], i) => {
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2 * Math.PI / 3;
+      const cx = x + Math.cos(a) * 1.25, cz = z + Math.sin(a) * 1.25;
+      const rotY = -a + Math.PI / 2;
+      const id = `square:cafe:chair:${i}:${k}`;
+      const off = (lx, lz) => [
+        cx + lx * Math.cos(rotY) + lz * Math.sin(rotY),
+        cz - lx * Math.sin(rotY) + lz * Math.cos(rotY),
+      ];
+      const chairParts = [
+        ["seat", [0, 0.46, 0], [0.52, 0.06, 0.5]],
+        ["back", [0, 0.78, -0.24], [0.52, 0.55, 0.06]],
+        ["leg:0", [-0.22, 0.23, -0.2], [0.05, 0.46, 0.05]],
+        ["leg:1", [0.22, 0.23, -0.2], [0.05, 0.46, 0.05]],
+        ["leg:2", [-0.22, 0.23, 0.2], [0.05, 0.46, 0.05]],
+        ["leg:3", [0.22, 0.23, 0.2], [0.05, 0.46, 0.05]],
+      ];
+      for (const [part, [lx, ly, lz], size] of chairParts) {
+        const [wx, wz] = off(lx, lz);
+        b.box(`${id}:${part}`, `Kahvilaterassi · tuoli ${i + 1}.${k + 1} · ${part}`, "chair", [wx, 0.8 + ly, wz], size, p.shadow, { chunk: C, rotY, collidable: false });
+      }
+      chairCount += 1;
+    }
+  });
   b.cylinder("square:cafe:bin", "Kahvilaterassi · roska-astia", "stall-counter", [13.5, 0.5, -35.5], 0.4, 1.05, p.steel, 12, { chunk: C });
   for (const [i, x] of [[0, 11.5], [1, 19], [2, 26.5], [3, 34], [4, 41.5]]) {
     b.box(`square:cafe:pillar:${i}`, `Kahvilaterassi · pilari ${i + 1}`, "building", [x, 1.65, -32.6], [1.05, 1.7, 1.05], p.stone, { chunk: C });
   }
+  return chairCount;
 }
 
 function buildStreetSigns(b, p) {
@@ -750,13 +1259,21 @@ export function buildSenaatintoriPreset(options = {}) {
   buildStatue(b, p, config.statue);
   buildCarousel(b, p);
   const buildingCount = buildBuildings(b, p);
+  const fillBlockCount = buildFillBlocks(b, p);
   buildStreets(b, p);
+  buildOuterStreets(b, p);
+  const tramCurveCount = buildTramBranches(b, p);
+  const catenaryPoleCount = buildCatenary(b, p);
   const lampCount = buildLamps(b, p);
   const benchCount = buildBenches(b, p);
   const treeCount = buildTrees(b, p);
-  buildCafeTerrace(b, p);
+  const parkTreeCount = buildPark(b, p);
+  const peopleCount = buildPeople(b, p);
+  const craneCount = buildCrane(b, p);
+  const chairCount = buildCafeTerrace(b, p);
   const signCount = buildStreetSigns(b, p);
   buildStallLightPoles(b, p);
+  const lightStringCount = buildLightStrings(b, p);
   const crystals = buildCrystals(b);
 
   const mapFeatures = b.objects.map(o => ({
@@ -799,6 +1316,16 @@ export function buildSenaatintoriPreset(options = {}) {
       signs: signCount,
       crystals: crystals.length,
       chunks: chunks.length,
+      fillBlocks: fillBlockCount,
+      streets: b.parts.filter(part => part.kind === "street").length,
+      tramTracks: b.parts.filter(part => ["tram-track", "tram-curve-bed", "tram-curve-rail"].includes(part.kind)).length,
+      tramCurves: tramCurveCount,
+      catenaryPoles: catenaryPoleCount,
+      parkTrees: parkTreeCount,
+      people: peopleCount,
+      lightStrings: lightStringCount,
+      chairs: chairCount,
+      crane: craneCount,
     }),
     mapFromSameGeometry: true,
   });

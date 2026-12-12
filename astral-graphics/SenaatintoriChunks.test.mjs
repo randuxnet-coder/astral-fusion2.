@@ -76,6 +76,36 @@ test("crystals are always visible from any camera position", () => {
   }
 });
 
+test("far fill blocks stay visible from a camera next to them", () => {
+  const scene = buildSenaatintoriPreset();
+  // Kamera itäisten täytekorttelien vieressä: itä lohko täysi.
+  const east = visiblePartIds(scene, [150, 10, 0]);
+  assert.equal(east.states.get("ita"), CHUNK_VISIBILITY.FULL);
+  assert.ok(east.visible.has("senatintori:city:fill:29:body"), "fill block at (75, -56) is visible from the east");
+  assert.ok(east.visible.has("senatintori:street:tram-track-branch:0"), "Mariankatu track is visible from the east");
+  // Kamera luoteisten korttelien vieressä: länsi ja pohjoinen täysi.
+  const northWest = visiblePartIds(scene, [-150, 10, -120]);
+  assert.equal(northWest.states.get("lansi"), CHUNK_VISIBILITY.FULL);
+  assert.equal(northWest.states.get("pohjoinen"), CHUNK_VISIBILITY.FULL);
+  assert.ok(northWest.visible.has("senatintori:city:fill:22:body"), "fill block at (-75, -56) is visible from the north-west");
+  assert.ok(northWest.visible.has("senatintori:city:fill:40:body"), "far-north fill block is visible from the north-west");
+  // Kamera eteläisten korttelien vieressä: etelä täysi, puisto näkyvissä.
+  const south = visiblePartIds(scene, [0, 10, 130]);
+  assert.equal(south.states.get("etela"), CHUNK_VISIBILITY.FULL);
+  assert.ok(south.visible.has("senatintori:square:park:lawn"), "the Esplanade lawn is visible from the south");
+  assert.ok(south.visible.has("senatintori:square:crane:mast"), "the crane is visible from the south");
+});
+
+test("reduced LOD hides the new small detail kinds but keeps structures", () => {
+  const scene = buildSenaatintoriPreset();
+  const camera = [200, 40, 0];
+  const { visible, hidden } = visiblePartIds(scene, camera);
+  assert.ok(hidden.has("senatintori:square:person:0:body"), "people hide when reduced");
+  assert.ok(hidden.has("senatintori:market:light-string:0"), "light strings hide when reduced");
+  assert.ok(visible.has("senatintori:city:fill:0:body"), "fill blocks stay visible when reduced");
+  assert.ok(visible.has("senatintori:street:catenary:0:mast"), "catenary poles stay visible when reduced");
+});
+
 test("rejects a missing preset or a non-finite camera position", () => {
   const scene = buildSenaatintoriPreset();
   assert.throws(() => selectChunkVisibility(null, PLAZA_CAMERA), /preset/);

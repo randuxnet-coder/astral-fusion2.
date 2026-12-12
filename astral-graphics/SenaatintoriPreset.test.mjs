@@ -20,6 +20,16 @@ test("builds a 76 by 62 metre XYZ plaza on a 77 by 63 vertex grid", () => {
   assert.equal(scene.counts.signs, 7);
   assert.equal(scene.counts.crystals, 3);
   assert.equal(scene.counts.chunks, 6);
+  assert.equal(scene.counts.fillBlocks, 43);
+  assert.equal(scene.counts.streets, 78);
+  assert.equal(scene.counts.tramTracks, 20);
+  assert.equal(scene.counts.tramCurves, 6);
+  assert.equal(scene.counts.catenaryPoles, 38);
+  assert.equal(scene.counts.parkTrees, 49);
+  assert.equal(scene.counts.people, 57);
+  assert.equal(scene.counts.lightStrings, 18);
+  assert.equal(scene.counts.chairs, 15);
+  assert.equal(scene.counts.crane, 1);
   // Astral z = -Space z: kirkko on pohjoisessa (-z), Aleksanterinkatu etelässä (+z).
   assert.ok(scene.bounds.min[2] < -140, "far-north buildings are inside the bounds");
   assert.ok(scene.bounds.max[2] > 130, "the southern ground is inside the bounds");
@@ -101,6 +111,174 @@ test("crystals sit above the statue, the carousel roof and the main dome", () =>
   }
   // Kristallit eivät ole törmäysesteitä: ne kerätään läheisyydestä lentäen.
   assert.ok(scene.colliders.every(c => !c.id.startsWith("crystal:")));
+});
+
+test("the west street asphalt matches the Space model (157 m, z -36..121)", () => {
+  const scene = buildSenaatintoriPreset();
+  const west = scene.parts.find(p => p.sourceId === "senatintori:street:west");
+  const zs = west.points.map(p => p[2]);
+  assert.equal(Math.max(...zs) - Math.min(...zs), 157);
+  assert.equal(Math.min(...zs), -36);
+  assert.equal(Math.max(...zs), 121);
+  const union = scene.parts.find(p => p.sourceId === "senatintori:street:unioninkatu");
+  const uzs = union.points.map(p => p[2]);
+  assert.equal(Math.max(...uzs) - Math.min(...uzs), 157);
+});
+
+test("fill blocks follow the Space model: 43 blocks, roofs ridged along local x", () => {
+  const scene = buildSenaatintoriPreset();
+  const bodies = scene.parts.filter(p => p.sourceId.startsWith("senatintori:city:fill:") && p.sourceId.endsWith(":body"));
+  assert.equal(bodies.length, 43);
+  assert.ok(bodies.every(p => p.kind === "fill-block"));
+  // Ensimmäinen kortteli: Space (-141, -59), 44 x 14, korkeus 12, rotY 0.
+  const first = scene.parts.find(p => p.sourceId === "senatintori:city:fill:0:body");
+  const xs = first.points.map(p => p[0]), zs = first.points.map(p => p[2]);
+  assert.equal(Math.min(...xs), -163);
+  assert.equal(Math.max(...xs), -119);
+  assert.equal(Math.min(...zs), 52);
+  assert.equal(Math.max(...zs), 66);
+  // Katon harja kulkee x-suunnassa: kaksi ylintä pistettä eroavat x:ssä.
+  const roof = scene.parts.find(p => p.sourceId === "senatintori:city:fill:0:roof");
+  const top = Math.max(...roof.points.map(p => p[1]));
+  const apex = roof.points.filter(p => p[1] === top);
+  assert.equal(apex.length, 2);
+  assert.equal(Math.abs(apex[0][0] - apex[1][0]).toFixed(1), "44.4");
+  assert.equal(apex[0][2], apex[1][2]);
+  // Jokaisessa korttelissa on runko, räystäs, katto ja 2 savupiippua.
+  assert.equal(scene.parts.filter(p => p.sourceId.startsWith("senatintori:city:fill:")).length, 43 * 5);
+  assert.ok(scene.colliders.some(c => c.id === "city:fill:0:body"));
+});
+
+test("every chunk's bounds contain all of its parts (LOD must not hide nearby blocks)", () => {
+  const scene = buildSenaatintoriPreset();
+  for (const chunk of scene.chunks) {
+    for (const part of scene.parts.filter(p => p.chunk === chunk.id)) {
+      for (const point of part.points) {
+        for (let k = 0; k < 3; k++) {
+          assert.ok(point[k] >= chunk.bounds.min[k] - 1e-9 && point[k] <= chunk.bounds.max[k] + 1e-9,
+            `${part.sourceId} point ${point} escapes chunk ${chunk.id} bounds`);
+        }
+      }
+    }
+  }
+});
+
+test("streets and tram tracks do not run through buildings", () => {
+  const scene = buildSenaatintoriPreset();
+  // Maanpinnan jalanjäljet: rungot + podium/terassi/sokkelit.
+  // Katot, räystäät ja savupiiput ylittävät katua ylhäältä, eivät ole esteitä.
+  const ground = scene.mapFeatures.filter(f =>
+    (f.kind === "building" || f.kind === "fill-block") &&
+    (f.id.endsWith(":body") || f.id === "cathedral:podium" || f.id === "cathedral:terrace" || f.id.endsWith(":plinth")));
+  const streets = scene.mapFeatures.filter(f =>
+    ["street", "tram-track", "tram-curve-bed", "tram-curve-rail"].includes(f.kind));
+  assert.ok(streets.length > 0);
+  const overlap = (a, b) => [
+    Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX),
+    Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ),
+  ];
+  // Dokumentoidut poikkeamat, kaikki Space-mallin geometriasta:
+  // - Aleksanterinkadun pohjoinen jalkakäytävä kulkee itä/länsirivin
+  //   eteläpäiden alta 3 m (v1 + Space).
+  // - Kirkkokadun eteläinen jalkakäytävä koskettaa terassilaatan
+  //   reunaa 0,5 m (terassi ulottuu Space-mallissa z=86,5 asti).
+  // - Unioninkadun kaarrealusta leikkaa eteläisen itärakennuksen
+  //   kulmaa 0,2 m (rengassektorin ulkoreuna r+1,1, Space-mallissa sama).
+  const allowed = new Set([
+    "street:aleksanterinkatu:walk-north|city:east:north:body",
+    "street:aleksanterinkatu:walk-north|city:west:north:body",
+    "street:walk:kirkkokatu:south:2|cathedral:terrace",
+    "street:tram-curve:union-south-0:bed|city:south:east:body",
+  ]);
+  for (const street of streets) {
+    for (const building of ground) {
+      const [ox, oz] = overlap(street, building);
+      if (ox <= 0 || oz <= 0) continue;
+      assert.ok(allowed.has(`${street.id}|${building.id}`),
+        `${street.id} overlaps ${building.id} by ${ox.toFixed(2)} x ${oz.toFixed(2)} m`);
+    }
+  }
+});
+
+test("catenary poles stand clear of buildings (two Space poles were omitted)", () => {
+  const scene = buildSenaatintoriPreset();
+  const ground = scene.mapFeatures.filter(f =>
+    (f.kind === "building" || f.kind === "fill-block") &&
+    (f.id.endsWith(":body") || f.id === "cathedral:podium" || f.id === "cathedral:terrace" || f.id.endsWith(":plinth")));
+  const poles = scene.mapFeatures.filter(f => f.kind === "catenary-pole");
+  assert.equal(new Set(poles.map(p => p.id.split(":").slice(0, 3).join(":"))).size, 38);
+  for (const pole of poles) {
+    for (const building of ground) {
+      const ox = Math.min(pole.maxX, building.maxX) - Math.max(pole.minX, building.minX);
+      const oz = Math.min(pole.maxZ, building.maxZ) - Math.max(pole.minZ, building.minZ);
+      assert.ok(ox <= 0 || oz <= 0, `${pole.id} stands inside ${building.id}`);
+    }
+  }
+  // Ajojohtimet kulkevat raiteiden päällä, y=6,2.
+  const wires = scene.parts.filter(p => p.kind === "catenary-wire");
+  assert.equal(wires.length, 8);
+  assert.ok(wires.every(w => {
+    const ys = w.points.map(pt => pt[1]);
+    return Math.min(...ys) >= 6.18 && Math.max(...ys) <= 6.22;
+  }));
+});
+
+test("the tram curves are ring-sector beds with a rail on the centreline", () => {
+  const scene = buildSenaatintoriPreset();
+  const bed = scene.parts.find(p => p.sourceId === "senatintori:street:tram-curve:union-south-0:bed");
+  const rail = scene.parts.find(p => p.sourceId === "senatintori:street:tram-curve:union-south-0:rail");
+  assert.ok(bed && rail);
+  // Kaarrekeskipiste Astral (56,9, 43,6), säde 10, alusta r 8,9..11,1.
+  for (const [x, , z] of bed.points) {
+    const r = Math.hypot(x - 56.9, z - 43.6);
+    assert.ok(r >= 8.9 - 1e-9 && r <= 11.1 + 1e-9, `bed point radius ${r}`);
+  }
+  for (const [x, , z] of rail.points) {
+    const r = Math.hypot(x - 56.9, z - 43.6);
+    assert.ok(r >= 9.5 && r <= 10.5, `rail point radius ${r}`);
+  }
+  assert.equal(scene.parts.filter(p => p.kind === "tram-curve-bed").length, 6);
+  assert.equal(scene.parts.filter(p => p.kind === "tram-curve-rail").length, 6);
+});
+
+test("the 57 people are placed in the documented ranges, not inside the statue", () => {
+  const scene = buildSenaatintoriPreset();
+  const people = scene.parts.filter(p => p.kind === "person");
+  assert.equal(new Set(people.map(p => p.sourceId.split(":").slice(0, 4).join(":"))).size, 57);
+  assert.ok(people.every(p => !scene.colliders.some(c => c.id === p.sourceId.slice("senatintori:".length))));
+  const bodies = scene.mapFeatures.filter(f => f.kind === "person" && f.id.endsWith(":body"));
+  assert.equal(bodies.length, 57);
+  for (const body of bodies) {
+    const cx = (body.minX + body.maxX) / 2, cz = (body.minZ + body.maxZ) / 2;
+    assert.ok(Math.hypot(cx - 3, cz - 5) >= 5.6 - 0.3, `person ${body.id} is inside the statue plinth`);
+  }
+  const heights = bodies.map(body => {
+    const part = scene.parts.find(p => p.sourceId === `senatintori:${body.id}`);
+    return Math.max(...part.points.map(pt => pt[1])) - Math.min(...part.points.map(pt => pt[1]));
+  });
+  assert.ok(heights.every(h => h >= 1.62 * 0.62 - 1e-9 && h <= 1.86 * 0.62 + 1e-9), "person heights are 1.62..1.86 m");
+  // 7 ihmistä portailla/terassilla tarkoilla paikoilla (indeksit 50..56).
+  const stepPeople = bodies.filter(f => Number(f.id.split(":")[2]) >= 50);
+  assert.equal(stepPeople.length, 7);
+  const centres = stepPeople.map(f => [(f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2]);
+  assert.ok(centres.some(([x, z]) => Math.abs(x + 24) < 0.01 && Math.abs(z + 42) < 0.01));
+  assert.ok(centres.some(([x, z]) => Math.abs(x + 18.5) < 0.01 && Math.abs(z + 60.6) < 0.01));
+});
+
+test("the crane, terrace chairs and park are transferred with Space dimensions", () => {
+  const scene = buildSenaatintoriPreset();
+  const mast = scene.parts.find(p => p.sourceId === "senatintori:square:crane:mast");
+  assert.equal(Math.max(...mast.points.map(p => p[1])).toFixed(1), "26.0");
+  const mastX = mast.points.map(p => p[0]);
+  assert.ok(Math.min(...mastX) > 151 && Math.max(...mastX) < 153, "crane mast stands at x=152");
+  const chairs = scene.parts.filter(p => p.kind === "chair");
+  assert.equal(new Set(chairs.map(p => p.sourceId.split(":").slice(0, 6).join(":"))).size, 15);
+  const lawn = scene.parts.find(p => p.sourceId === "senatintori:square:park:lawn");
+  assert.equal(Math.max(...lawn.points.map(p => p[0])) - Math.min(...lawn.points.map(p => p[0])), 330);
+  assert.equal(Math.max(...lawn.points.map(p => p[2])) - Math.min(...lawn.points.map(p => p[2])), 20);
+  const strings = scene.parts.filter(p => p.kind === "light-string");
+  assert.equal(strings.length, 18);
+  assert.ok(strings.every(s => s.emissive));
 });
 
 test("the default preset is daylight from Kit's model, not the night test image", () => {

@@ -16,6 +16,7 @@
  */
 export const DETAIL_KINDS = Object.freeze(new Set([
   "window", "light-sphere", "tree-glow", "apostle", "sign", "flag", "clock", "cross",
+  "person", "light-string", "garland", "chair",
 ]));
 
 export const CHUNK_VISIBILITY = Object.freeze({
