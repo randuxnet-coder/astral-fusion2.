@@ -524,4 +524,11 @@ test('geometryParts: 1 782 native XYZ-osaa rendererille, sourceId ja pintaindeks
   // Renderer gets scaled copies; library query geometry stays unchanged.
   const half = createSenatintori({ scale: 0.5 }).geometryParts();
   assert.deepEqual(half[0].points[0], parts[0].points[0].map(v => v * 0.5));
+  const always = w.geometryParts({ chunks: ['always'] });
+  assert.ok(always.length > 0);
+  assert.ok(always.every(p => p.chunk === 'always'));
+  const firstChunk = w.chunks().find(c => c.id !== 'always');
+  const selected = w.geometryParts({ chunks: [firstChunk.id] });
+  assert.ok(selected.length > 0);
+  assert.ok(selected.every(p => p.chunk === firstChunk.id));
 });
