@@ -93,7 +93,7 @@ test("skin bump texture is a tangent-space RGB normal map, not a greyscale heigh
   factory.dispose();
 });
 
-test("low qualitytest("low quality uses a small albedo texture and skips the bump map", () => {
+test("low quality uses a small albedo texture and skips the bump map", () => {
   const { api } = mockBabylon();
   const factory = createDragonMaterialFactory(api, {}, { quality: "low" });
   const material = factory.materialFor({ sourceId: "dragon-spine" });
