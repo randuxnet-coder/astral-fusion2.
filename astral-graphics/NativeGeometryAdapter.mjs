@@ -134,6 +134,39 @@ function computeSphericalUvs(points) {
   });
 }
 
+function computePlanarFaceGeometry(points, triangles, sourceNormals) {
+  const minimum = [0, 1, 2].map(axis => Math.min(...points.map(point => point[axis])));
+  const maximum = [0, 1, 2].map(axis => Math.max(...points.map(point => point[axis])));
+  const span = maximum.map((value, axis) => Math.max(value - minimum[axis], EPSILON));
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (const triangle of triangles) {
+    const a = points[triangle[0]], b = points[triangle[1]], c = points[triangle[2]];
+    const ab = b.map((value, axis) => value - a[axis]);
+    const ac = c.map((value, axis) => value - a[axis]);
+    const n = [
+      ab[1] * ac[2] - ab[2] * ac[1],
+      ab[2] * ac[0] - ab[0] * ac[2],
+      ab[0] * ac[1] - ab[1] * ac[0],
+    ];
+    const absolute = n.map(Math.abs);
+    const dominant = absolute[0] >= absolute[1] && absolute[0] >= absolute[2]
+      ? 0 : absolute[1] >= absolute[2] ? 1 : 2;
+    const axes = dominant === 0 ? [2, 1] : dominant === 1 ? [0, 2] : [0, 1];
+    for (const sourceIndex of triangle) {
+      const point = points[sourceIndex];
+      positions.push(point[0], point[1], point[2]);
+      const offset = sourceIndex * 3;
+      normals.push(sourceNormals[offset], sourceNormals[offset + 1], sourceNormals[offset + 2]);
+      uvs.push(
+        (point[axes[0]] - minimum[axes[0]]) / span[axes[0]],
+        (point[axes[1]] - minimum[axes[1]]) / span[axes[1]],
+      );
+      indices.push(indices.length);
+    }
+  }
+  return { positions, normals, uvs, indices };
+}
+
 function validatePart(part) {
   if (!part || typeof part !== "object") fail("part must be an object");
   if (typeof part.sourceId !== "string" || !part.sourceId.trim()) fail("part sourceId is required");
@@ -159,18 +192,28 @@ export function buildAstralPartGeometry(part) {
   const faces = part.skin?.faces || [];
   const triangles = faces.flatMap(face => triangulateAstralFace(part.points, face));
   const lineIndices = (part.edges || []).flat();
+  const sourceNormals = triangles.length ? computeNormals(part.points, triangles) : [];
+  const planar = part.uvMode === "planar" && triangles.length > 0;
+  const planarData = planar
+    ? computePlanarFaceGeometry(part.points, triangles, sourceNormals)
+    : null;
+  const positions = planar ? planarData.positions : part.points.flatMap(p => p.slice());
+  const uvs = planar ? planarData.uvs : computeSphericalUvs(part.points);
+  const indices = planar ? planarData.indices : triangles.flat();
+  const normals = planar ? planarData.normals : sourceNormals;
   return Object.freeze({
     sourceId: part.sourceId,
     libraryModel: part.libraryModel,
     name: String(part.name || part.sourceId),
     shape: String(part.shape || "polyline"),
     color: /^#[0-9a-f]{6}$/i.test(part.color || "") ? part.color : "#c8d2dc",
-    positions: part.points.flatMap(p => p.slice()),
-    uvs: computeSphericalUvs(part.points),
-    indices: triangles.flat(),
-    normals: triangles.length ? computeNormals(part.points, triangles) : [],
+    positions,
+    uvs,
+    indices,
+    normals,
     lineIndices,
-    vertexCount: part.points.length,
+    vertexCount: positions.length / 3,
+    sourceVertexCount: part.points.length,
     triangleCount: triangles.length,
     lineCount: lineIndices.length / 2,
     solid: triangles.length > 0,
