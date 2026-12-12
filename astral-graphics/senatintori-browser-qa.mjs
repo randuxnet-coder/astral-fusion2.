@@ -73,7 +73,10 @@ async function verifyWorld({ backend, screenshot }) {
     catch (error) { return { diagnosticsError: error.message }; }
   });
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics?.camera?.type, "UniversalCamera", "The map viewer must use a true free-flight camera.");
   assert.equal(diagnostics?.camera?.checkCollisions, false, "The free inspection camera must never collide with map geometry.");
+  assert.equal(diagnostics?.camera?.applyGravity, false, "The inspection camera must not be pulled back to the ground.");
+  assert.equal(diagnostics?.camera?.maxZ, 0, "The free camera must not have a far-distance clipping limit.");
   assert.ok(diagnostics?.world?.batchCount > 0, `No render batches: ${JSON.stringify(diagnostics)}`);
   assert.ok(["webgpu", "webgl2"].includes(String(diagnostics.backend).toLowerCase()), `Unexpected backend: ${diagnostics.backend}`);
   if (backend === "webgl2" || !backend) assert.equal(String(diagnostics.backend).toLowerCase(), "webgl2", "Mobile should use the validated WebGL2 route by default.");
@@ -128,9 +131,8 @@ async function verifyWorld({ backend, screenshot }) {
   const image = await stat(screenshot);
   assert.ok(image.size > 12000, `Screenshot appears blank or too small: ${image.size} bytes`);
 
-  const initialRadius = diagnostics.camera.radius;
-  const initialAlpha = diagnostics.camera.alpha;
-  const initialBeta = diagnostics.camera.beta;
+  const initialPosition = diagnostics.camera.position;
+  const initialRotation = diagnostics.camera.rotation;
   const dragStart = await page.locator("#renderCanvas").boundingBox();
   assert.ok(dragStart, "Canvas must be available for camera movement.");
   await page.mouse.move(dragStart.x + dragStart.width * 0.45, dragStart.y + dragStart.height * 0.5);
@@ -138,11 +140,11 @@ async function verifyWorld({ backend, screenshot }) {
   await page.mouse.move(dragStart.x + dragStart.width * 0.65, dragStart.y + dragStart.height * 0.55, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(
-    ({ alpha, beta }) => {
-      const camera = window.AstralSenaatintoriWorldDiag()?.camera;
-      return camera && (Math.abs(camera.alpha - alpha) > 0.01 || Math.abs(camera.beta - beta) > 0.01);
+    rotation => {
+      const current = window.AstralSenaatintoriWorldDiag()?.camera?.rotation;
+      return current && current.some((value, index) => Math.abs(value - rotation[index]) > 0.01);
     },
-    { alpha: initialAlpha, beta: initialBeta },
+    initialRotation,
     { timeout: 10000 },
   );
   const afterDrag = await page.evaluate(() => window.AstralSenaatintoriWorldDiag()?.camera);
@@ -150,30 +152,55 @@ async function verifyWorld({ backend, screenshot }) {
   const canvasBox = await page.locator("#renderCanvas").boundingBox();
   assert.ok(canvasBox && canvasBox.width > 0 && canvasBox.height > 0, "Canvas has no interactive area.");
   await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const currentRadius = await page.evaluate(() => window.AstralSenaatintoriWorldDiag()?.camera?.radius);
-    if (Number.isFinite(currentRadius) && currentRadius < initialRadius * 0.8) break;
-    await page.mouse.wheel(0, -900);
-    await page.waitForTimeout(250);
+
+  // Travel a long distance through and beyond the map, then reverse the same
+  // movement. This checks camera freedom without relying on an orbit radius.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.mouse.wheel(0, -5000);
+    await page.waitForTimeout(100);
   }
   await page.waitForFunction(
-    radius => window.AstralSenaatintoriWorldDiag()?.camera?.radius < radius * 0.8,
-    initialRadius,
+    start => {
+      const position = window.AstralSenaatintoriWorldDiag()?.camera?.position;
+      return position && Math.hypot(...position.map((value, index) => value - start[index])) > 1000;
+    },
+    afterDrag.position,
+    { timeout: 15000 },
+  );
+  const travelled = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  assert.equal(travelled.world.loadedParts, diagnostics.world.loadedParts,
+    "Moving far outside the map must not hide or unload map geometry.");
+  assert.equal(travelled.world.loadedChunkCount, diagnostics.world.loadedChunkCount,
+    "Moving outside the map must keep every map chunk mounted.");
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.mouse.wheel(0, 5000);
+    await page.waitForTimeout(100);
+  }
+  await page.waitForFunction(
+    start => {
+      const position = window.AstralSenaatintoriWorldDiag()?.camera?.position;
+      return position && Math.hypot(...position.map((value, index) => value - start[index])) < 2;
+    },
+    afterDrag.position,
     { timeout: 15000 },
   );
   await page.waitForTimeout(1200);
   const zoomed = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
-  assert.ok(zoomed.world.loadedParts >= diagnostics.world.loadedParts,
-    `Zooming closer did not restore LOD detail: ${diagnostics.world.loadedParts} -> ${zoomed.world.loadedParts}`);
+  assert.equal(zoomed.world.loadedParts, diagnostics.world.loadedParts,
+    "Free camera travel must preserve full map geometry.");
   const closeupScreenshot = screenshot.replace(".png", "-closeup.png");
   await page.screenshot({ path: closeupScreenshot, fullPage: false });
   const closeupImage = await stat(closeupScreenshot);
-  assert.ok(closeupImage.size > 12000, `Close-up screenshot appears blank: ${closeupImage.size} bytes`);
+  assert.ok(closeupImage.size > 12000, `Free camera screenshot appears blank: ${closeupImage.size} bytes`);
 
   await page.locator("#reset-camera").click();
   await page.waitForFunction(
-    radius => Math.abs(window.AstralSenaatintoriWorldDiag()?.camera?.radius - radius) < 1,
-    initialRadius,
+    start => {
+      const position = window.AstralSenaatintoriWorldDiag()?.camera?.position;
+      return position && Math.hypot(...position.map((value, index) => value - start[index])) < 1;
+    },
+    initialPosition,
     { timeout: 10000 },
   );
   assert.deepEqual(pageErrors, [], `Browser page errors: ${pageErrors.join(" | ")}`);
@@ -184,7 +211,8 @@ async function verifyWorld({ backend, screenshot }) {
   return {
     backend: diagnostics.backend,
     loadedParts: diagnostics.world.loadedParts,
-    zoomedParts: zoomed.world.loadedParts,
+    travelledParts: travelled.world.loadedParts,
+    returnedParts: zoomed.world.loadedParts,
     loadedChunks: diagnostics.world.loadedChunkCount,
     batches: diagnostics.world.batchCount,
     triangles: diagnostics.world.renderedTriangles,
