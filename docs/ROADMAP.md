@@ -463,3 +463,19 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 5. Vertaa ennen/jälkeen-mittaukset ja aja täydet kartan regressiotestit. Generoitu data päivitetään vain dokumentoidun generaattorin kautta.
 
 **Tila:** lähdekoodin renderöintibatchaus varmennettu; ikkunoiden aukkojen lähdekoordinaatit ja toistettava generaattoripolku avoinna. Julkisivugeometriaa ei vielä muutettu. Ei animaatioita, LOD-/piilotuskevennystä, tuotantoreittejä, tuotantojulkaisua eikä PR:n yhdistämistä.
+
+## Julkisivutekstuurien ikkuna-koordinaatit — ensimmäinen toteutus (12.12.2026)
+
+**Toteutettu lähdekoodiin:**
+- `SenaatintoriSurfaceMaterials.mjs` piirtää julkisivujen ikkunat ohjelmallisesti `FACADE_LAYOUTS`-ruudukosta (14 nimettyä julkisivuasettelua).
+- Lisätty `getFacadeWindowRects(part)`, joka palauttaa saman piirtokaavan täsmälliset normalisoidut (0..1) ikkuna-alueet: rivi, sarake, vasen yläkulma, leveys, korkeus ja keskipiste.
+- Varsinainen tekstuuripiirto käyttää nyt samaa koordinaattifunktiota. Ikkunoiden koordinaattitieto ja näkyvä tekstuuripiirto eivät siten voi ajautua erillisiksi ruudukoiksi.
+- Lisätty regressiotesti kaikille 14 asettelulle: ikkunamäärä = sarakkeet × rivit, yksilölliset ruutuindeksit, positiiviset mitat ja rajat tekstuurin 0..1-alueella. Eteläisen läntisen rakennuksen odotettu määrä on 30 ikkunaa.
+
+**Tärkeät rajaukset:**
+- Tämä on nykyisen synteettisen tekstuurigeneraattorin koordinaattien vienti, ei valokuvasta tehty tunnistus eikä rakennuksen todellisten ikkuna-aukkojen mittaus.
+- Normalisoitu UV-alue ei vielä kerro seinän maailmanmittaisia aukkomittoja. UV–maailmakoordinaattimuunnos ja julkisivun suunta pitää varmentaa ennen seinägeometrian leikkaamista.
+- Tekstuurin alaosan kaarikuvioita ei ole luokiteltu oviksi. Ne voivat olla julkisivun koriste-/aukkoaiheita; ovien paikat vaativat erillisen lähdevarmennuksen.
+- Karmien 3D-geometriaa, seinäaukkoja tai ovia ei vielä lisätty. Kartan osia tai yksityiskohtia ei piilotettu eikä vähennetty.
+
+**CI:** push-validointi run #246 on käynnistetty commitille `6c852141882642a1b4c13a58916d1a5f9353be18`; tulos odottaa. Seuraava vaihe on varmentaa UV-muunnos ja toteuttaa yksi rajattu testijulkisivu yhdistetyillä karmigeometrioilla, vasta CI:n ja lähdetietojen tarkistuksen jälkeen.
