@@ -453,7 +453,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   function materialFor(part, faceNormal = null) {
     if (disposed) throw new Error("Senaatintori material factory is disposed.");
     let definition = selectTextureDefinition(part, definitions) || SENATINTORI_EXTRA_SURFACES[part.kind] || null;
-    let baseColor = part.color;
+    let baseColor = part.kind === "window" ? "#354b59" : part.color;
     if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !facesTheSquare(part, faceNormal)) {
       definition = null;
       baseColor = shadeHex(facadeLayout(part).color, 0.92);
@@ -472,8 +472,8 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       : new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
     if (usePbr) {
       material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
-      material.metallic = /metal|tram-track|catenary/.test(part.kind) ? 0.32 : 0.02;
-      material.roughness = part.kind === "window" ? 0.28 : /roof|stone|ground|street|park|terrain|tram-bed/.test(part.kind) ? 0.92 : 0.76;
+      material.metallic = part.kind === "window" ? 0.18 : /metal|tram-track|catenary/.test(part.kind) ? 0.32 : 0.02;
+      material.roughness = part.kind === "window" ? 0.22 : /roof|stone|ground|street|park|terrain|tram-bed/.test(part.kind) ? 0.92 : 0.76;
       material.directIntensity = 1;
     } else {
       material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
@@ -489,7 +489,8 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       }
     }
     if (light) {
-      material.emissiveColor = color3(Babylon, light.color).scale(light.intensity * 0.35);
+      const dayEmission = part.kind === "window" ? 0.025 : part.kind === "stall-counter" ? 0.16 : 0.35;
+      material.emissiveColor = color3(Babylon, light.color).scale(light.intensity * dayEmission);
     } else if (ground) {
       const [r, g, b] = groundEmissiveColor(part.color);
       material.emissiveColor = new Babylon.Color3(r, g, b);
