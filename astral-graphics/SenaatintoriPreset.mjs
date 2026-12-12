@@ -223,7 +223,7 @@ function buildTerrain(builder) {
     faces.push([a,d,c],[a,c,b]);
   }
   const edges=[];
-  return builder.parts.push({
+  builder.parts.push({
     sourceId:"senatintori:terrain",
     libraryModel:LIBRARY,
     name:"Senaatintori · aukio",
@@ -234,6 +234,12 @@ function buildTerrain(builder) {
     edges,
     skin:{kind:"solid",layout:"faces",faces},
   });
+  const bounds={min:[-WIDTH/2,0,-DEPTH/2],max:[WIDTH/2,0,DEPTH/2]};
+  builder.objects.push({
+    id:"terrain",label:"Senaatintori · aukio",kind:"terrain",
+    position:[0,0,0],bounds,color:"#4a4540",collidable:true,sourceId:"senatintori:terrain",
+  });
+  builder.colliders.push({id:"terrain",min:bounds.min.slice(),max:bounds.max.slice(),kind:"terrain"});
 }
 
 function buildCathedral(b, p) {
@@ -251,7 +257,7 @@ function buildCathedral(b, p) {
   for(let i=0;i<4;i++){
     const x=i%2===0?-7:7,z=i<2?-26:-18;
     b.cylinder(`cathedral:small-drum:${i}`,`Tuomiokirkko · sivukupolin rumpu ${i+1}`,"drum",[x,9.3,z],1.3,1.1,p.stone,16,true);
-    b.dome(`cathedral:small-dome:${i}`,`Tuomiokirkko · sivukupoli ${i+1}`,"dome",[x,9.85,z],1.3,p.roof,16,5);
+    b.dome(`cathedral:small-dome:${i}`,`Tuomiokirkko · sivukupoli ${i+1}`,[x,9.85,z],1.3,p.roof,16,5);
   }
   for(let i=0;i<16;i++){
     const col=i%8,row=Math.floor(i/8),x=-9+col*(18/7),z=row===0?frontZ-0.04:-29.96;
@@ -373,7 +379,7 @@ export function buildSenaatintoriPreset(options={}) {
       mapFeatures:mapFeatures.length,
       colliders:b.colliders.length,
       triangles:b.parts.reduce((sum,part)=>sum+(part.skin?.faces||[]).reduce((n,face)=>n+Math.max(0,face.length-2),0),0),
-      stairs:config.stalls?9:9,
+      stairs:9,
       stalls:config.stalls,
     }),
     mapFromSameGeometry:true,
