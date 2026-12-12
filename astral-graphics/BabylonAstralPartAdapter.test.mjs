@@ -50,7 +50,8 @@ test("mounts a solid Astral part as an updatable Babylon mesh", () => {
   const { api, state } = mockBabylon();
   const handle = createBabylonAstralPart({ Babylon: api, scene: {}, part });
   assert.equal(state.meshes.length, 1);
-  assert.deepEqual(handle.mesh.vertexData.indices, [0, 1, 2]);\n  assert.equal(handle.mesh.vertexData.uvs.length, 6);
+  assert.deepEqual(handle.mesh.vertexData.indices, [0, 1, 2]);
+  assert.equal(handle.mesh.vertexData.uvs.length, 6);
   assert.equal(handle.mesh.updatable, true);
   assert.equal(handle.mesh.metadata.astral.sourceId, part.sourceId);
   handle.dispose();
