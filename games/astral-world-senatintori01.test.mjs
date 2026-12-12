@@ -499,3 +499,28 @@ test('loading(): LOD-ohje adapterille, ei latauslogiikkaa moduulissa', () => {
   assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1782);
   assert.equal(ld.chunks.find((c) => c.id === 'always').partCount, 5);
 });
+
+
+test('geometryParts: 1 782 native XYZ-osaa rendererille, sourceId ja pintaindeksit säilyvät', () => {
+  const w = createSenatintori();
+  const parts = w.geometryParts();
+  assert.equal(parts.length, 1782);
+  const ids = new Set();
+  for (const p of parts) {
+    assert.ok(p.sourceId.startsWith('senatintori:'));
+    assert.equal(p.libraryModel, ASTRAL_WORLD_SENATINTORI_SCHEMA);
+    assert.equal(p.uvMode, 'planar');
+    assert.ok(Array.isArray(p.points) && p.points.length >= 2);
+    assert.ok(Array.isArray(p.skin.faces) && p.skin.faces.length > 0);
+    assert.equal(typeof p.kind, 'string');
+    assert.equal(typeof p.collidable, 'boolean');
+    assert.ok(p.points.every(v => v.length === 3 && v.every(Number.isFinite)));
+    ids.add(p.sourceId);
+  }
+  assert.equal(ids.size, 1782);
+  assert.equal(w.describe().counts.triangles, 75112);
+  assert.equal(parts.find(p => p.sourceId === 'senatintori:ground').points.length, 4851);
+  // Renderer gets scaled copies; library query geometry stays unchanged.
+  const half = createSenatintori({ scale: 0.5 }).geometryParts();
+  assert.deepEqual(half[0].points[0], parts[0].points[0].map(v => v * 0.5));
+});
