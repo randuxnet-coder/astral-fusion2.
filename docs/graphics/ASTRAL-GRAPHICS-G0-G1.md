@@ -142,3 +142,12 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - Esikatselun URL: https://astral-fusion2-alfa-aoxmzqveo-randuxnet-4977.vercel.app/astral-graphics-chase01/
 - Verkkotyökalun URL-avaus ei onnistunut; oikeaa selainta tai HTTP-sisältöä ei ole siten vahvistettu. WebGPU, pakotettu WebGL2, shader/WASM offline, resize/taustalta paluu, pitkäkestoinen vakaus, FPS/muisti ja fyysinen Android-laite ovat edelleen avoinna.
 - Ei mergeä, tuotantoreittiä, tuotantoaliasmuutosta eikä lohikäärmeen geometria-/grafiikkapäivitystä. G1 hyväksytään vasta selain- ja laitetestien jälkeen.
+
+
+## 12.12.2026 — käyttäjän selaintarkistus: WebGPU ja WebGL2 näkyvät
+
+- Käyttäjä vahvisti Chase-koesivun toimivan sekä oletusreitillä että erillisellä `?backend=webgl2`-reitillä. Tämä kirjataan käyttäjän tekemäksi visuaaliseksi toimintatarkistukseksi molemmille reiteille.
+- Käyttäjän selaimen, käyttöjärjestelmän ja fyysisen laitteen mallia ei ole tässä testiraportissa yksilöity; siksi tulosta ei nimetä Samsung Galaxy A16 -testiksi eikä fyysisen Android-laitteen hyväksynnäksi.
+- WebGPU:n ja pakotetun WebGL2:n peruskäynnistys ja kohtauksen näkyminen: **käyttäjän ilmoituksen mukaan PASS**.
+- Offline-ajo verkkoyhteys katkaistuna, shader-/WASM-resurssien offline-lataus, resize, taustalta paluu, pitkäkestoinen vakaus sekä FPS-/muistiseuranta: edelleen avoinna.
+- CI #516 (`48958491673`) dokumentaatiopäivityksen jälkeiselle headille `b2bbabaa8005ca467b93322b2e255bdac7f284f7`: **SUCCESS**, kaikki jobin vaiheet mukaan lukien grafiikan syntaksi/yksikkötestit/offline-bundle, alkuperäinen build, kohdetiedostojen tarkistus ja SHA-256 valmistuivat.
