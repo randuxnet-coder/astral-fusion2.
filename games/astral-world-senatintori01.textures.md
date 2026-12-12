@@ -259,3 +259,17 @@ dokumentin kohteita.
   § "Canvas-tekstuurit (ei siirry geometriana)".
 - Koneellinen luettelo: `astral-world-senatintori01.details.mjs`
   (`SENATINTORI_TEXTURES`) ja `textures()`.
+
+
+## Toteutusstatus renderöijässä — 12.12.2026
+
+Kirjaston 13 tekstuurimääritystä on nyt kytketty ensimmäiseen erilliseen Senaatintorin Babylon-renderöijään (astral-graphics/SenaatintoriSurfaceMaterials.mjs). Tekstuurit piirretään selaimen omalla Canvas/DynamicTexture-rajapinnalla; ulkoisia kuvia tai verkkohakuja ei käytetä.
+
+- Julkisivukuvioissa on rappausvaihtelu, ikkunaruudukot, valaistut ikkunat, kerroslistat ja rustikoitu alakerta. Julkisivutekstuuri kohdistetaan kolmiogeometrian normaalin perusteella torin suuntaan avautuvalle seinälle; muut seinäpinnat saavat seinävärin. Tämä säilyttää rakennusten tunnistettavat sivut paremmin kuin saman kuvion maalaaminen joka puolelle.
+- Kolmiulotteisten pintojen UV:t muodostetaan per kolmiopinta, jotta seinien ja maan tekstuurit eivät veny palloprojektion tavoin.
+- Mukulakivi, torin ruudukkokiveys, Suomen lipun risti, seitsemän katukyltin tekstit, pysäkin nimi, BAR-kyltin pienet tekstirivit ja karusellin raidat piirretään omiksi materiaaleikseen.
+- Hehkupinnat, emissiiviset materiaalit, taivaskupoli ja kolme pistemäistä valoa käyttävät details.mjs-tiedoston valomäärityksiä.
+- Kaupunki käyttää PBR-materiaaleja, päivänvaloa ja mobiililaadun mukaan rajattuja aurinkovarjoja. Staattinen geometria yhdistetään materiaaliryhmittäin.
+- Lohkogeometria luodaan vain aktiivisille lohkoille ja vapautetaan, kun lohko poistuu latausalueelta. Yleisnäkymän ensimmäiset etäisyysrajat ovat 260/440 m; ne ovat alustavia, eivät vielä laitehyväksyttyjä.
+
+**Avoin visuaalinen QA:** tekstuurien mittakaava ja julkisivujen suunta on tarkistettava selaimessa; lippukankaan aaltoilu, asfaltin hienorakenne, nurmipintojen yksityiskohdat, liikenteen/ihmisten elävöitys ja yövariantti eivät kuulu tähän ensimmäiseen katseluversioon. Mobiilin FPS-, muistinkäyttö- ja lämpötestit ovat tekemättä fyysisellä laitteella.
