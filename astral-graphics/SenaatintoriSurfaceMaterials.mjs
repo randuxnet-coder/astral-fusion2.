@@ -616,8 +616,9 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       : new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
     if (usePbr) {
       material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
-      material.metallic = part.kind === "window" ? 0.18 : /metal|tram-track|catenary/.test(part.kind) ? 0.32 : 0.02;
-      material.roughness = part.kind === "window" ? 0.22 : /roof|stone|ground|street|park|terrain|tram-bed/.test(part.kind) ? 0.92 : 0.76;
+      const metallicKind = /metal|tram-track|catenary|lamp-post|statue-ring|statue-figure/.test(part.kind);
+      material.metallic = part.kind === "window" ? 0.18 : metallicKind ? (part.kind === "statue-figure" ? 0.58 : 0.36) : 0.02;
+      material.roughness = part.kind === "window" ? 0.22 : metallicKind ? 0.38 : /roof|stone|ground|street|park|terrain|tram-bed|foliage|bark|wood|canvas/.test(part.kind) ? 0.92 : 0.76;
       material.directIntensity = 1;
     } else {
       material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
