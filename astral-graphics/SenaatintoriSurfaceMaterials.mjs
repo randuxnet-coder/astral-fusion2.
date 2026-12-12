@@ -548,7 +548,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     const pattern = texturePatternFor(definition);
     if (pattern === "facade") {
       const layout = facadeLayout(part);
-      const key = `facade-${part.kind}-${layout.color}-${layout.cols}-${layout.rows}-${layout.lit}`;
+      const key = `facade-${part.kind}-${id}-${layout.color}-${layout.cols}-${layout.rows}-${layout.lit}`;
       const texture = makeTexture(key, "facade", (ctx, w, h) => drawFacade(ctx, w, h, part, definition));
       return { key, texture, repeatU: 1, repeatV: 1 };
     }
