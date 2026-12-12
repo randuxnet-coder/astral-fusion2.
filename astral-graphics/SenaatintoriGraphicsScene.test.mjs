@@ -69,7 +69,7 @@ test("the default camera is aimed at the park and reset restores its free-flight
   const initial={x:runtime.camera.position.x,y:runtime.camera.position.y,z:runtime.camera.position.z};
   runtime.camera.position.x+=900;
   runtime.resetCamera();
-  assert.deepEqual(runtime.camera.position,initial);
+  assert.deepEqual([runtime.camera.position.x,runtime.camera.position.y,runtime.camera.position.z],[initial.x,initial.y,initial.z]);
   assert.equal(runtime.camera.target.y,6);
   runtime.dispose();
 });
