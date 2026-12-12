@@ -88,7 +88,7 @@ test("rejects duplicate scenes/modules and missing shared scene", async () => {
     canvas: {}, babylon: { Scene },
     engineFactory: async () => ({ engine, backend: "webgpu", fallbackReason: null }),
   });
-  assert.throws(() => core.createScene({ id: "same" }), /id/);
+  assert.throws(() => core.createScene({}), /id/);
   core.createScene({ id: "same" });
   assert.throws(() => core.createScene({ id: "same" }), /already exists/);
   await assert.rejects(core.mount({ id: "orphan" }, { sceneId: "missing" }), /shared scene/);
