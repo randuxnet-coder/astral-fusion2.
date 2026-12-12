@@ -3,7 +3,8 @@ import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./Astral
 import { buildSenaatintoriPreset } from "./SenaatintoriPreset.mjs";
 import { createSenaatintoriDragonAdapter } from "./SenaatintoriDragonAdapter.mjs";
 import { createNativeDragonParts, createNativeDragonPoseAtTime } from "./NativeDragonSource.mjs";
-import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";\nimport { createDragonMaterialFactory } from "./DragonSurfaceMaterials.mjs";
+import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
+import { createDragonMaterialFactory } from "./DragonSurfaceMaterials.mjs";
 
 const canvas=document.querySelector("#renderCanvas");
 const status=document.querySelector("#status");
