@@ -18,19 +18,21 @@ export async function createAstralEngine({
 
   let webgpuError = null;
   if (preferWebGPU) {
+    let candidate = null;
     try {
       const supported = await babylon.WebGPUEngine.IsSupportedAsync;
       if (supported) {
-        const engine = new babylon.WebGPUEngine(canvas, engineOptions);
-        await engine.initAsync();
+        candidate = new babylon.WebGPUEngine(canvas, engineOptions);
+        await candidate.initAsync();
         return Object.freeze({
-          engine,
+          engine: candidate,
           backend: "webgpu",
           fallbackReason: null,
         });
       }
       webgpuError = new Error("WebGPU ei ole tuetussa selaimessa käytettävissä.");
     } catch (error) {
+      candidate?.dispose?.();
       webgpuError = error;
     }
   }
