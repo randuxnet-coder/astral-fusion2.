@@ -309,6 +309,24 @@ test("all source-map building and fill-block vertical triangles resolve to facad
       const unit = normal.map(value => value / length);
       if (!isVerticalFacadeNormal(unit)) continue;
       verticalFaces += 1;
+
+      // Verify the final per-triangle UVs, not only the selected material.
+      // Every vertical wall triangle must cover a non-degenerate area of the
+      // facade texture and stay inside its normalized 0..1 UV rectangle.
+      const uv = index => [geometry.uvs[index * 2], geometry.uvs[index * 2 + 1]];
+      const uv0 = uv(a), uv1 = uv(b), uv2 = uv(c);
+      assert.ok([...uv0, ...uv1, ...uv2].every(Number.isFinite),
+        `non-finite facade UV on ${part.sourceId}`);
+      for (const [u, v] of [uv0, uv1, uv2]) {
+        assert.ok(u >= -1e-8 && u <= 1 + 1e-8 && v >= -1e-8 && v <= 1 + 1e-8,
+          `facade UV outside 0..1 on ${part.sourceId}: ${u},${v}`);
+      }
+      const uvArea = Math.abs(
+        (uv1[0] - uv0[0]) * (uv2[1] - uv0[1]) -
+        (uv1[1] - uv0[1]) * (uv2[0] - uv0[0])
+      ) * 0.5;
+      assert.ok(uvArea > 1e-10, `degenerate facade UV triangle on ${part.sourceId}`);
+
       const material = factory.materialFor(part, unit);
       if (!(material.diffuseTexture instanceof FakeDynamicTexture)) {
         untexturedVerticalFaces += 1;
