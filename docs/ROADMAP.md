@@ -574,3 +574,15 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 
 
 **Kameran projektiotarkennus:** far clipping -raja asetettiin Babylonin dokumentoidulla arvolla `maxZ = 0`, jolloin kaukotasoa ei käytetä näkyvyyden etäisyysrajana. `minZ = 0.001` jää vain renderöinnin lähileikkaustasoksi; se ei rajoita kameran sijaintia tai liikkumista. Äärettömän kaukotason mahdollinen syvyystarkkuuden heikkeneminen kuuluu visuaaliseen renderöintitarkistukseen, ei kameran liikerajoihin.
+
+
+### Vapaa kamera: CI- ja selainvarmennus hyväksytty — 12.12.2026
+
+- Koodi/testit: commit `5fdcc3326055ec4e64eb09ac40639b360d7e37ce`.
+- Senaatintorin world validation: GitHub Actions run `49031121730` SUCCESS. Grafiikkatestit 101/101, lähdekirjastotestit 26/26, molemmat grafiikkademot ja maailmankatselun build sekä eristetyn preview-kansion staging onnistuivat.
+- Selain-QA WebGL2- ja automaattisella backend-reitillä: molemmat PASS. Testi varmisti kameran suunnan kääntymisen, pitkän vapaan liikkeen kartan läpi ja ulkopuolelle sekä paluun; kaikki 1 782/1 782 karttaosaa, 7/7 lohkoa ja 75 112 kolmiota säilyivät ladattuina. Pysty-/vaakanäkymän vaihto ja kameran reset testattiin.
+- Koko Astral build verification: run `49031121739` SUCCESS.
+- QA:n WebGL2-tulos on Chromiumin mobiiliemulointi SwiftShader-ohjelmistopiirrolla. Tämä ei ole fyysisen Android-laitteen GPU- tai kosketustesti; sellainen on edelleen avoin.
+- Vercel-preview on luotu täsmälleen commitille `5fdcc332` (preview, ei production). Buildin valmistuminen tarkistetaan erikseen.
+
+**Tila:** vapaan kameran lähdekoodin, yksikkötestien, buildin ja selainemuloidun liike-/karttanäkyvyystestin hyväksyntä valmis. Fyysinen puhelintesti ja julkisivutekstuurin pikselitason visuaalinen varmennus ovat edelleen avoimia. Ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
