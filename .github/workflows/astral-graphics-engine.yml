@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install pinned dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verify Babylon package imports
+        run: node --input-type=module -e 'import("./astral-graphics/BabylonRuntime.mjs").then(m => { if (!m.Babylon?.Engine || !m.Babylon?.WebGPUEngine) process.exit(1); })'
       - name: Syntax check
         run: node --check astral-graphics/EngineFactory.mjs
       - name: Engine selection tests
