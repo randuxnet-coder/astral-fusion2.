@@ -74,7 +74,7 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.ok(diagnostics?.world?.batchCount > 0, `No render batches: ${JSON.stringify(diagnostics)}`);
   assert.ok(["webgpu", "webgl2"].includes(String(diagnostics.backend).toLowerCase()), `Unexpected backend: ${diagnostics.backend}`);
-  if (backend === "webgl2") assert.equal(String(diagnostics.backend).toLowerCase(), "webgl2");
+  if (backend === "webgl2" || !backend) assert.equal(String(diagnostics.backend).toLowerCase(), "webgl2", "Mobile should use the validated WebGL2 route by default.");
   assert.ok(diagnostics.world.loadedParts > 0, "No map parts were mounted.");
   assert.ok(diagnostics.world.renderedTriangles > 0, "No map triangles were rendered.");
   assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
@@ -82,6 +82,12 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(diagnostics.world.pointLights >= 0);
   assert.equal((await page.locator("#error").textContent()).trim(), "", "Viewer displayed a startup error.");
   await page.waitForTimeout(2500);
+  console.log("SENAATINTORI WORLD BROWSER DIAGNOSTICS", JSON.stringify({
+    backend: diagnostics.backend,
+    world: diagnostics.world,
+    status: await page.locator("#world-status").textContent(),
+    canvas: await page.locator("#renderCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
+  }));
   await page.screenshot({ path: screenshot, fullPage: false });
 
   const image = await stat(screenshot);
