@@ -327,3 +327,12 @@ Seuraava tekninen rajaus: selvitä lähdegeometriasta ja renderöinnin materiaal
 - Seuraava rajattu työ: laajenna testi todellisten kartan rakennusosien `sourceId`-tunnisteisiin ja lisää kartan osaluetteloon perustuva diagnostiikka, joka laskee rakennusosittain pystypinnat, valitun materiaalin ja UV-alueen. Älä vielä lisää yhtä tekstuuria joka rakennusosalle, koska se voisi kasvattaa mobiilin GPU-muistikuormaa.
 
 Visuaalinen julkisivuhyväksyntä pysyy avoimena, kunnes uusi artefakti on tarkastettu kuvista.
+
+### Julkisivun jatkodiagnostiikka — 12.12.2026
+
+- Uusin selain-emulaation esikatselu vahvistaa edelleen visuaalisen virheen: osa eteenpäin näkyvistä pitkistä seinäpinnoista jää yksivärisiksi, vaikka viereisillä sivupinnoilla on ikkunoita. Tämä on edelleen hyväksymiseste; karttaa ei merkitä valmiiksi.
+- Lähdekartan 256 rakennus-/täyttöosaa käytiin läpi. Rakennusrunkojen kuusi sivua muodostavat odotetut vaaka- ja pystypinnat; esimerkiksi `city:south:middle:body` -osan etuseinän normaali on [0,0,-1] ja sivuseinän normaali [±1,0,0]. Pystypintojen luokitus on siis geometrian perusteella oikea.
+- Materiaalipolku tarkistettiin: `SenaatintoriBatchAdapter` välittää jokaisen rakennuskolmion normaalin `materialFor`-funktiolle; `facade-main` kohdistuu building- ja fill-block-lajeihin. Yksikkö-/integraatiotestit eivät kuitenkaan vielä todista, että Babylonin lopullinen renderöinti näyttää ikkunat kaikilla suunnilla.
+- Julkisivutekstuurin välimuisti jakaa tekstuurin osille, joilla on sama asettelu; tämä yksin ei selitä puuttuvia ikkunoita, koska itse tekstuurissa ikkunat piirretään. Sitä ei muuteta ennen kuin renderöintitesti osoittaa tarpeen; turha yksilöinti kasvattaisi tekstuurimuistia.
+- Seuraava korjausaskel: lisää renderöintitasolle suunnattu regressiotesti, joka tarkistaa samasta rakennusrungosta etu-, taka- ja sivujulkisivujen tekstuurin näkyvyyden sekä lopullisen UV-datan. Korjaa vasta testin osoittama kohta ja ota uusi portrait/landscape-esikatselu.
+- Nykytila: lähdegeometria ja kolmioiden normaalit tarkistettu; julkisivun näkyvyys ei ole valmis. Emulaation suorituskyky 15–17 FPS / LOW on erillinen avoin hyväksymisehto. Fyysisen puhelimen pitkäkestoinen pysty- ja vaakasuuntainen testi puuttuu.
