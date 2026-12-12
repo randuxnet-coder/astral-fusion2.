@@ -27,7 +27,7 @@ try {
   const memory = Number(navigator.deviceMemory) || 4;
   const quality = cores <= 4 || memory <= 3 ? "low" : cores >= 8 && memory >= 6 ? "high" : "medium";
   const updatesPerSecond = quality === "low" ? 6 : quality === "high" ? 12 : 10;
-  const preset = buildSenaatintoriPreset();
+  const preset = buildSenaatintoriPreset({ variant: "day" });
   const dragonParts = createNativeDragonParts();
   let backendDetails = "";
 
@@ -82,7 +82,9 @@ try {
 
   scene = core.createScene({
     id: "senatintori-dragon-first-test",
-    clearColor: new Babylon.Color4(0.012, 0.022, 0.042, 1),
+    // Päivän taivas Kitin Space-mallista (0xb4bcc3); aiempi tumma yötausta
+    // (0.012, 0.022, 0.042) oli ChatGPT:n grafiikkatesti.
+    clearColor: new Babylon.Color4(0.706, 0.737, 0.765, 1),
   });
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
   dragonMaterials = createDragonMaterialFactory(Babylon, scene, {

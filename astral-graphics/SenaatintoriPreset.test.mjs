@@ -103,6 +103,25 @@ test("crystals sit above the statue, the carousel roof and the main dome", () =>
   assert.ok(scene.colliders.every(c => !c.id.startsWith("crystal:")));
 });
 
+test("the default preset is daylight from Kit's model, not the night test image", () => {
+  const scene = buildSenaatintoriPreset();
+  assert.equal(scene.options.variant, "day");
+  const byId = id => scene.parts.find(p => p.sourceId === `senatintori:${id}`);
+  // Päivän paletti: vaalea maa/kivetys, valkoinen kirkko, keltaiset
+  // rakennukset, vihreä kuusi. Yöpaletin tumma maa (#4a4540) ei saa vuotaa.
+  assert.equal(byId("terrain").color, "#8a7f72");
+  assert.equal(byId("ground").color, "#8a7f72");
+  assert.equal(byId("square:slab").color, "#8a7f72");
+  assert.equal(byId("cathedral:body").color, "#e8e4da");
+  assert.equal(byId("city:south:west:body").color, "#d8b45c");
+  assert.equal(byId("market:tree:layer:1").color, "#39704f");
+  // Yövariantti säilyy valittavana, mutta ei ole oletus.
+  const night = buildSenaatintoriPreset({ variant: "night" });
+  assert.equal(night.options.variant, "night");
+  assert.equal(night.parts.find(p => p.sourceId === "senatintori:terrain").color, "#4a4540");
+  assert.equal(night.counts.parts, scene.counts.parts, "lighting must not change the part count");
+});
+
 test("keeps the Helsinki preset choices configurable", () => {
   const scene = buildSenaatintoriPreset({
     variant: "day", treeLights: "none", statue: "none",

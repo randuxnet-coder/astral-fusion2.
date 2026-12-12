@@ -309,7 +309,7 @@ function createBuilder() {
   return { parts, objects, colliders, box, cylinder, cone, dome, sphere, trianglePrism, crystal };
 }
 
-function buildTerrain(b) {
+function buildTerrain(b, p) {
   const points = [];
   for (let iz = 0; iz < GRID_Z; iz++) {
     const z = GRID_Z0 + iz;
@@ -325,7 +325,7 @@ function buildTerrain(b) {
     libraryModel: LIBRARY,
     name: "Senaatintori · aukio",
     shape: "polyline",
-    color: "#4a4540",
+    color: p.ground,
     width: 0.003,
     points,
     edges: [],
@@ -335,13 +335,13 @@ function buildTerrain(b) {
   const bounds = { min: [GRID_X0, 0, GRID_Z0], max: [GRID_X0 + GRID_X - 1, 0, GRID_Z0 + GRID_Z - 1] };
   b.objects.push({
     id: "terrain", label: "Senaatintori · aukio", kind: "terrain",
-    position: [0, 0, 1], bounds, color: "#4a4540", collidable: true, chunkId: "always", sourceId: "senatintori:terrain",
+    position: [0, 0, 1], bounds, color: p.ground, collidable: true, chunkId: "always", sourceId: "senatintori:terrain",
   });
   b.colliders.push({ id: "terrain", min: bounds.min.slice(), max: bounds.max.slice(), kind: "terrain" });
   // Kaupungin maapohja torin ulkopuolella (Space 330 x 290, keskipiste (0, 0, -6)).
-  b.box("ground", "Helsingin keskusta · maapohja", "ground", [0, -0.12, -6], [330, 0.12, 290], "#4a4540", { chunk: "always" });
+  b.box("ground", "Helsingin keskusta · maapohja", "ground", [0, -0.12, -6], [330, 0.12, 290], p.ground, { chunk: "always" });
   // Torin kivilaatta 76 x 62, yläpinta y=0,06, keskipiste Astral (0, 0, 1).
-  b.box("square:slab", "Tori · kivilaatta 76x62", "plaza-slab", [0, 0, 1], [76, 0.12, 62], "#8a7f72", { chunk: "plaza" });
+  b.box("square:slab", "Tori · kivilaatta 76x62", "plaza-slab", [0, 0, 1], [76, 0.12, 62], p.ground, { chunk: "plaza" });
 }
 
 function buildCathedral(b, p) {
@@ -730,7 +730,9 @@ function buildCrystals(b) {
 }
 
 function validateOptions(options) {
-  const o = { variant: "night", treeLights: "spheres", statue: "full", camera: "overview", ...options };
+  // Oletus on päivänvalo: ChatGPT:n yökuva oli vain grafiikkatesti, demossa
+  // käytetään Kitin päivänvaloista 3D-Senaatintoria (Mika 2026-12-12).
+  const o = { variant: "day", treeLights: "spheres", statue: "full", camera: "overview", ...options };
   if (!PALETTES[o.variant]) throw new RangeError("Unknown Senaatintori lighting variant.");
   if (!["spheres", "cone", "none"].includes(o.treeLights)) throw new RangeError("Invalid Christmas tree light mode.");
   if (!["full", "pedestal", "none"].includes(o.statue)) throw new RangeError("Invalid statue option.");
@@ -740,7 +742,7 @@ function validateOptions(options) {
 
 export function buildSenaatintoriPreset(options = {}) {
   const config = validateOptions(options), p = PALETTES[config.variant], b = createBuilder();
-  buildTerrain(b);
+  buildTerrain(b, p);
   buildCathedral(b, p);
   buildSteps(b, p);
   const stallCount = buildMarket(b, p);
