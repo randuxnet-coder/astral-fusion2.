@@ -73,6 +73,23 @@ function rgbWithDelta(rgb, delta) {
   return `rgb(${rgb.map(v => Math.max(0, Math.min(255, Math.round(v + delta)))).join(",")})`;
 }
 
+function shadeHex(hex, factor) {
+  const value = /^#[0-9a-f]{6}$/i.test(hex || "") ? hex.slice(1) : "c8d2dc";
+  const channels = [0, 2, 4].map(offset => Math.max(0, Math.min(255,
+    Math.round(parseInt(value.slice(offset, offset + 2), 16) * factor))));
+  return "#" + channels.map(channel => channel.toString(16).padStart(2, "0")).join("");
+}
+
+function facesTheSquare(part, normal) {
+  if (!normal || !part.bounds?.min || !part.bounds?.max) return true;
+  const centerX = (part.bounds.min[0] + part.bounds.max[0]) / 2;
+  const centerZ = (part.bounds.min[2] + part.bounds.max[2]) / 2;
+  const towardX = -centerX, towardZ = -centerZ;
+  const length = Math.hypot(towardX, towardZ);
+  if (length < 0.001) return true;
+  return (normal[0] * towardX + normal[2] * towardZ) / length > 0.62;
+}
+
 function facadeLayout(part) {
   const id = part.sourceId.replace(PREFIX, "").replace(/:body$/, "");
   if (id.startsWith("city:gate:")) return { color: "#f2eee2", cols: 3, rows: 2, lit: 0.35 };
@@ -358,15 +375,20 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     return null;
   }
 
-  function materialFor(part) {
+  function materialFor(part, faceNormal = null) {
     if (disposed) throw new Error("Senaatintori material factory is disposed.");
-    const definition = selectTextureDefinition(part, definitions);
+    let definition = selectTextureDefinition(part, definitions);
+    let baseColor = part.color;
+    if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !facesTheSquare(part, faceNormal)) {
+      definition = null;
+      baseColor = shadeHex(facadeLayout(part).color, 0.92);
+    }
     const textureInfo = definition ? textureFor(part, definition) : null;
     const light = lightByKind.get(part.kind) || LIGHT_BY_KIND[part.kind];
     const ground = isGroundBrightenedPart(part);
     const key = textureInfo
       ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}`
-      : `color:${part.color}:${light?.color || ""}:${ground ? "ground" : ""}`;
+      : `color:${baseColor}:${light?.color || ""}:${ground ? "ground" : ""}`;
     if (materialCache.has(key)) return materialCache.get(key);
 
     const usePbr = typeof Babylon.PBRMaterial === "function";
@@ -374,12 +396,12 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       ? new Babylon.PBRMaterial(`senatintori-material-${materialCache.size}`, scene)
       : new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
     if (usePbr) {
-      material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, part.color);
+      material.albedoColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
       material.metallic = /metal|tram-track|catenary/.test(part.kind) ? 0.32 : 0.02;
       material.roughness = part.kind === "window" ? 0.28 : /roof|stone|ground|street/.test(part.kind) ? 0.9 : 0.76;
       material.directIntensity = 1;
     } else {
-      material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, part.color);
+      material.diffuseColor = textureInfo ? new Babylon.Color3(1, 1, 1) : color3(Babylon, baseColor);
       material.specularColor = new Babylon.Color3(0.18, 0.18, 0.18);
       material.specularPower = part.kind === "window" ? 72 : 28;
     }
