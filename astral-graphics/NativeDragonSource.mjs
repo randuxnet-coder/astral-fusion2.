@@ -45,7 +45,8 @@ export function createNativeDragonPoseAtTime(parts,{
   }
   if(!Number.isFinite(geometryScale)||geometryScale<=0||
      !Number.isFinite(pathScale)||pathScale<=0||
-     !Number.isFinite(updatesPerSecond)||updatesPerSecond<=0){
+     !Number.isFinite(updatesPerSecond)||updatesPerSecond<=0||
+     (qualityProvider!==null&&typeof qualityProvider!=="function")){
     throw new TypeError("Invalid native dragon flight scale or update rate.");
   }
   const motion=route.begin(parts,[0,0,0]);
