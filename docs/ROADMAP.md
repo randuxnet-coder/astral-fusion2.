@@ -251,3 +251,45 @@ Tämä on uusin käyttäjän kanssa sovittu toteutusjärjestys. Se korvaa aiemma
 - Ei PR-mergeä, tuotantojulkaisua, tuotantoalias- tai reittimuutoksia ilman käyttäjän erillistä hyväksyntää.
 - Ei Taivas-/Helvetti-maailmojen toteutusta ennen maanpäällisen maailman ja ensimmäisen pelivaiheen valmistumista.
 - Ei taikurin ulkoasun uudistusta ennen Senaatintorin maaston visuaalista ja mobiilisuorituskyvyn hyväksyntää.
+
+## 15. Seikan viimeistely — Senaatintorin nykyinen versio (12.12.2026)
+
+Tämä on käyttäjän vahvistama viimeistelylinja. Tavoite ei ole uusi kokeiluversio, vaan jo harjoiteltujen toimintojen ja nykyisen maailman saattaminen luotettavasti valmiiksi. Uusia rinnakkaisia kehityshaaroja ei perusteta yksittäisiä virheenkorjauksia varten.
+
+### Työskentelymalli
+- Yksi aktiivinen Seikka-kehityslinja: `feature/seikka-facade-geometry-fix01` (PR #92). Samaan kokonaisuuteen kuuluvat korjaukset kootaan tähän linjaan.
+- PR #93:n UV-korjaus ja regressiotesti säilytetään ja siirretään hallitusti tähän kehityslinjaan vasta tiedostokohtaisen vertailun jälkeen. PR #93:a ei suljeta eikä sen haaraa poisteta ennen kuin kaikki muutokset on todistetusti säilytetty ja testattu.
+- PR #91:n tiekarttadokumentaation muutokset tarkistetaan osana tätä kokonaisuutta; dokumentaatio pidetään ajan tasalla tässä kehityslinjassa.
+- PR:t pysyvät luonnoksina. Ei mergeä `main`-haaraan, tuotantojulkaisua, tuotantoalias- tai reittimuutoksia ilman käyttäjän erillistä hyväksyntää.
+- Nykyistä karttalähdettä, hyväksyttyjä palautuspisteitä ja aiempia toimivia toimintoja ei muuteta tarpeettomasti.
+
+### Korjausjärjestys
+1. **Julkisivujen renderöinti:** korjaa materiaalien valinta, pintakohtaiset UV:t ja normaalit niin, että kaikki rakennusten näkyvät pystypinnat saavat oikean materiaalin ja tekstuurin. Pelkkä torin puoleinen seinä ei riitä.
+2. **Rakennusten aukot ja geometria:** varmista, että ikkunat, ovet, karmit, seinäaukot ja kulmat ovat oikeaa 3D-geometriaa; tekstuuri ei korvaa puuttuvaa aukkoa.
+3. **Tuomiokirkko:** toteuta Unioninkadun puoleinen pääsisäänkäynti, läpikuljettava ovi ja jatkuva 3D-sisätila samaan maailmaan. Torin monumentaaliportaita ei käytetä pääsisäänkäynnin korvikkeena.
+4. **Mobiilisuorituskyky:** säilytä WebGL2 oletuksena; WebGPU pysyy opt-in-tilassa kunnes erillinen visuaalinen QA hyväksyy sen. Mittaa fyysisellä Android-laitteella sekä pysty- että vaakasuunta, pidempi ajo, FPS/kehysajat ja muistikuorma.
+5. **Visuaalinen hyväksyntä:** tarkista koko kaupunkinäkymä ja lähikohteet, materiaalien mittakaava/suunta, valaistus, varjot, ikkunat ja sisäänkäynnit käyttäjän toimittamilla laitekuvilla.
+6. **Taikuri:** aloita rig-/nivel-/animaatiologiikan inventaario vasta kun Senaatintorin ympäristö ja mobiiliperusta on hyväksytty. Säilytä vanha rig ja animaatiologiikka palautettavana.
+
+### Todisteet ja hyväksymisportit
+- Automaattinen yksikkötesti, CI, emuloitu selain, fyysinen puhelin ja käyttäjän visuaalinen hyväksyntä raportoidaan erillisinä asioina.
+- Aiempi fyysisen puhelimen pystysuuntainen koko ruudun avautuminen on kirjattu havaintona. Se ei vielä todista vaakasuuntaa, pitkäkestoista suorituskykyä, lämpötilaa tai muistinkäyttöä.
+- Aiemman emulaattorin SwiftShader-tulos ei ole fyysisen puhelimen GPU-mittaus.
+- Jokaisen hyväksytyn validointivaiheen jälkeen tallennetaan checkpoint ja SHA256-tarkistukset sekä kirjataan lähde-SHA, testit, tulokset ja avoimet virheet.
+- Visuaalista ongelmaa ei merkitä ratkaistuksi ilman tarkistettua kuvakaappausta tai vastaavaa toistettavaa havaintoa.
+- Nykyisen PR #93:n korjatulle commitille ei vielä ole vahvistettua uutta Actions-ajoa; UV-korjaus on siksi edelleen CI-varmennusta odottava.
+
+### Nykyinen tila 12.12.2026
+- [x] Käyttäjä vahvisti nykyisen version viimeistelylinjaksi.
+- [x] Kehityshaara- ja PR-tilanne tarkistettu: PR #92 ja #93 ovat avoimia luonnoksia; kumpaakaan ei ole yhdistetty.
+- [x] PR #93:n ja PR #92:n vertailu tehty: PR #93:ssa on neljä PR-kohtaista commitia, ja se on yhden commitin jäljessä PR #92:n kehityslinjasta. Muutokset koskevat workflow'ta sekä NativeGeometryAdapterin UV-projektiota ja testejä.
+- [ ] Siirrä PR #93:n kolme tiedostomuutosta PR #92:n kehityslinjaan tiedostokohtaisen diff-tarkistuksen jälkeen.
+- [ ] Käynnistä ja läpäise uusi CI korjatulla SHA:lla; aiemman virheellisen SHA:n tulosta ei käytetä korjatun version hyväksyntänä.
+- [ ] Korjaa per-pinta materiaalivalinnan adapterirajapinta: nykyinen adapteri kutsuu materiaalitehdasta kerran osaa kohti, joten pintanormaaliin perustuva valinta ei vielä vaikuta yksittäisiin pintoihin.
+- [ ] Osoita julkisivujen korjaantuminen kuvista; PR #92:n aiempi visuaalinen tarkistus ei läpäissyt kaikkien seinäpintojen osalta.
+- [ ] Toteuta ja testaa tuomiokirkon sisäänkäynti sekä sisätila.
+- [ ] Fyysisen puhelimen pysty- ja vaakasuunta sekä pidempi suorituskykytesti.
+- [ ] Taikurin rig-inventaario ja jatkokehitys ympäristön hyväksynnän jälkeen.
+
+**Julkaisun esto:** tämä tiekarttamerkintä ei hyväksy PR-mergeä eikä tuotantojulkaisua. Se dokumentoi nykyisen viimeistelyjärjestyksen ja avoimet hyväksyntäportit.
+
