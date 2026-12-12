@@ -333,3 +333,12 @@ PR #80 pysyy draftina. Mainiin, tuotantoon tai Vercel-reitteihin ei tehdä muuto
   - `experiments/astral-graphics-chase01/.gitignore` — `fbc032243c81b1423df2b516af99dfe3313642e1fd9355df70af9931ae9c9e31`
 - Tämä on CI:n automaattinen hyväksyntä testatulle merge-refille. Se ei ole selaimen WebGPU/WebGL2- eikä fyysisen puhelimen hyväksyntä. Shader/WASM-resurssien offline-käyttö on vielä testattava oikeassa selaimessa verkkoyhteys katkaistuna; pitkäkestoisuus, FPS ja muisti ovat myös avoinna.
 - PR #80:n head on edelleen `27d97fa31073619190593fe22f6d2fe566514ba4`; CI:n merge-refiä ei työnnetty PR-haaraan. PR pysyy draftina. Ei mergeä, previewta, tuotantoreittiä eikä tuotantoaliasmuutosta.
+
+
+## 19. PR #80 CI #513 — dokumenttipäivityksen jälkeinen täysi tarkistus (12.12.2026)
+
+- GitHub Actions run `48955941582` (#513), job `150573831059`: **SUCCESS**; testattu PR-head `6b7c493220b19e7b5704c82b68c00fbe442b56fa`.
+- Kaikki jobin vaiheet valmistuivat onnistuneesti: riippuvuuksien asennus, grafiikan syntaksi/yksikkötestit/offline-bundle, alkuperäinen build ja testit ilman verkkoa, kohdepolkujen/HTML-koon tarkistus sekä SHA-256.
+- Tämä vahvistaa dokumenttipäivityksen jälkeisen PR-haaran CI-ajon. Se ei korvaa erillistä selaimen WebGPU/WebGL2-, shader/WASM-offline- eikä fyysisen Android-laitteen testausta.
+- Offline-HTML:n 2 000 000 tavun tavoite on edelleen avoin; aiempi mitattu koko 6 003 128 tavua ylittää tavoitteen. Tätä ei merkitä hyväksytyksi.
+- PR #80 pysyy avoimena draftina. Ei mergeä, preview-julkaisua, tuotantoreittiä eikä tuotantoaliasmuutosta.
