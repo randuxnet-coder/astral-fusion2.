@@ -1,0 +1,29 @@
+name: Astral Graphics Engine checks
+
+on:
+  push:
+    branches:
+      - experiments/astral-graphics-engine-g0-g1
+    paths:
+      - "astral-graphics/**"
+      - ".github/workflows/astral-graphics-engine.yml"
+  pull_request:
+    paths:
+      - "astral-graphics/**"
+      - ".github/workflows/astral-graphics-engine.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  engine-factory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: node --check astral-graphics/EngineFactory.mjs
+      - name: Engine selection tests
+        run: node --test astral-graphics/EngineFactory.test.mjs
