@@ -77,7 +77,12 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(diagnostics?.world?.batchCount > 0, `No render batches: ${JSON.stringify(diagnostics)}`);
   assert.ok(["webgpu", "webgl2"].includes(String(diagnostics.backend).toLowerCase()), `Unexpected backend: ${diagnostics.backend}`);
   if (backend === "webgl2" || !backend) assert.equal(String(diagnostics.backend).toLowerCase(), "webgl2", "Mobile should use the validated WebGL2 route by default.");
-  assert.ok(diagnostics.world.loadedParts > 0, "No map parts were mounted.");
+  assert.equal(diagnostics.world.loadedParts, diagnostics.world.map.parts,
+    `The full map must stay mounted: ${diagnostics.world.loadedParts}/${diagnostics.world.map.parts} parts`);
+  assert.equal(diagnostics.world.loadedChunkCount, diagnostics.world.map.chunks,
+    `Every map chunk must stay mounted: ${diagnostics.world.loadedChunkCount}/${diagnostics.world.map.chunks} chunks`);
+  assert.ok(diagnostics.world.loadedChunks.every(chunk => chunk.state === "full"),
+    "Every mounted map chunk must remain at full detail.");
   assert.ok(diagnostics.world.renderedTriangles > 0, "No map triangles were rendered.");
   assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
   assert.equal(diagnostics.world.skyDome, true, "Sky dome is missing.");
