@@ -37,7 +37,10 @@ function resetCamera() {
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
-  const preferWebGPU = requestedBackend !== "webgl2";
+  const isMobile = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const preferWebGPU = requestedBackend === "webgpu"
+    ? true
+    : requestedBackend === "webgl2" ? false : !isMobile;
   const quality = deviceQuality();
   let backendLabel = "";
 
@@ -75,8 +78,8 @@ try {
   runtime.camera.wheelDeltaPercentage = 0.007;
   runtime.camera.panningSensibility = 42;
   runtime.camera.setTarget(new Babylon.Vector3(0, 5, 0));
-  scene.fogStart = 300;
-  scene.fogEnd = 720;
+  scene.fogStart = 480;
+  scene.fogEnd = 1000;
 
   if (quality !== "low" && Babylon.ShadowGenerator) {
     shadowGenerator = new Babylon.ShadowGenerator(quality === "high" ? 1024 : 512, runtime.key);
