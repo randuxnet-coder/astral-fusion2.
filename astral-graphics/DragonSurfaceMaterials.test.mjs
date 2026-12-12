@@ -74,7 +74,7 @@ test("low quality uses a small albedo texture and skips the bump map", () => {
   const material = factory.materialFor({ sourceId: "dragon-spine" });
   assert.equal(factory.diagnostics().textureSize, 128);
   assert.equal(factory.diagnostics().textureCount, 1);
-  assert.equal(material.bumpTexture, undefined);
+  assert.equal(material.bumpTexture, null);
   factory.dispose();
 });
 
