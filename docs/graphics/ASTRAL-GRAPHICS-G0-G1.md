@@ -94,3 +94,11 @@ PR #80:n headin `7d2d36a59ba48ad6178a625e5e7741d972413c96` tarkistussummat on la
 - SHA-256-arvot kirjattu `docs/ROADMAP.md` §15:een.
 - Tämä ei todista selaimen WebGPU-/WebGL2-toimintaa eikä shader-/WASM-resurssien offline-käyttöä. Fyysistä puhelintestiä ei ole tehty.
 - PR #80 pysyy draftina; ei mergeä, preview-julkaisua, tuotantoreittiä tai tuotantoaliaksen muutosta.
+## 12.12.2026 — CI #508: ulkoinen eheysportti esti kokonaisbuildin
+
+- Run `48953940370`, job `150567406467`: grafiikan syntaksi/yksikkötestit/offline-bundle PASS; alkuperäinen build FAIL; myöhemmät verify- ja SHA-vaiheet ohitettiin.
+- Virhe: `board-source/verify.cjs` ilmoitti `SHA mismatch liitutaulu/02cz-3d.js`.
+- Nykyisen mainin `board-source/asset-manifest.json` odottaa 02cz-tiedostolle 462 818 tavua ja SHA-1 `dccc91f0aba73949af30f84982c785f6b15fcaa0`; nykyinen mainin lähdetiedosto on 462 517 tavua.
+- Mainiin yhdistetty CAMERA07-muutos muokkasi `02cz-3d.js`-tiedostoa, mutta sama muutos ei päivittänyt asset-manifestia. Main on kaksi commitia PR-haaran lähtöpisteen edellä.
+- Grafiikkatyö ei omista näitä Liitutaulun tiedostoja. Niitä ei muuteta tässä haarassa eikä eheystarkistusta ohiteta. Kitiltä pyydetään lähteen ja manifestin yhtenäinen korjaus ja checkpoint.
+- PR #80 pysyy draftina; ei mergeä, deployta tai tuotantomuutoksia.
