@@ -34,6 +34,18 @@ test("texture selection prefers exact map-part IDs over broad kinds", () => {
   assert.equal(SENATINTORI_SELECT_TEXTURE({
     sourceId: "senatintori:ground", kind: "ground",
   }, definitions).id, "cobble-ground");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:fill:23:body", kind: "fill-block",
+  }, definitions).id, "facade-main");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:fill:23:cornice", kind: "fill-block",
+  }, definitions).id, "renderer-stone");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:fill:23:chimney:0", kind: "fill-block",
+  }, definitions).id, "renderer-stone");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:fill:23:roof", kind: "fill-block",
+  }, definitions), null);
 });
 
 
@@ -339,7 +351,7 @@ test("PBR facade materials bind the generated texture through albedoTexture", ()
   factory.dispose();
 });
 
-test("all source-map building and fill-block vertical triangles resolve to facade textures", () => {
+test("only building bodies use facade textures; fill-block details use their correct surfaces", () => {
   const context = {
     clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
     quadraticCurveTo() {}, closePath() {}, arc() {}, stroke() {}, fill() {},
@@ -369,7 +381,9 @@ test("all source-map building and fill-block vertical triangles resolve to facad
   const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
   const parts = world.geometryParts().filter(part => part.kind === "building" || part.kind === "fill-block");
   let verticalFaces = 0;
-  let untexturedVerticalFaces = 0;
+  let facadeFaces = 0;
+  let stoneDetailFaces = 0;
+  let roofFacesWithoutFacade = 0;
   for (const part of parts) {
     const geometry = buildAstralPartGeometry(part);
     for (let offset = 0; offset < geometry.indices.length; offset += 3) {
@@ -410,15 +424,29 @@ test("all source-map building and fill-block vertical triangles resolve to facad
       assert.ok(uvArea > 1e-10, `degenerate facade UV triangle on ${part.sourceId}`);
 
       const material = factory.materialFor(part, unit);
-      if (!(material.diffuseTexture instanceof FakeDynamicTexture)) {
-        untexturedVerticalFaces += 1;
+      const isBody = part.kind === "building" || part.sourceId.endsWith(":body");
+      if (isBody) {
+        assert.ok(material.diffuseTexture instanceof FakeDynamicTexture,
+          `building body facade missing on ${part.sourceId}`);
+        assert.match(material.diffuseTexture.name, /facade-/);
+        facadeFaces += 1;
+      } else if (part.sourceId.endsWith(":cornice") || part.sourceId.includes(":chimney:") || part.sourceId.endsWith(":portico")) {
+        assert.ok(material.diffuseTexture instanceof FakeDynamicTexture,
+          `stone detail texture missing on ${part.sourceId}`);
+        assert.match(material.diffuseTexture.name, /renderer-stone/);
+        stoneDetailFaces += 1;
+      } else {
+        assert.equal(material.diffuseTexture, undefined,
+          `non-facade roof/detail should keep its source colour: ${part.sourceId}`);
+        roofFacesWithoutFacade += 1;
       }
     }
   }
   assert.equal(parts.length, 256);
   assert.ok(verticalFaces > 0);
-  assert.equal(untexturedVerticalFaces, 0,
-    `expected all vertical source faces textured; saw ${untexturedVerticalFaces}/${verticalFaces} without textures`);
+  assert.ok(facadeFaces > 0, "building bodies retain facade detail");
+  assert.ok(stoneDetailFaces > 0, "cornices and chimneys reuse the stone surface");
+  assert.ok(roofFacesWithoutFacade > 0, "roof gables retain their source colour rather than facade windows");
   factory.dispose();
 });
 
