@@ -40,3 +40,21 @@ test('existing game loop uses the map adapter and is no longer limited to the ol
   assert.match(game,/for\(const terrain of senatintoriGameWorld\.meshes\)/);
   assert.doesNotMatch(game,/Math\.max\(st\.underground\?-5\.25:-10/);
 });
+
+test('cathedral-side park is a real 3D terrain square joined to the map ground',()=>{
+  const adapter=createSenatintoriPupupeliAdapter(data=>data);
+  const park=adapter.parkTerrain;
+  assert.ok(park,'park terrain must be created on valid, unobstructed map ground');
+  assert.equal(park.id,'cathedral-east-park-square');
+  assert.deepEqual(park.bounds,{min:[14,-80],max:[26,-68]});
+  assert.equal(park.vertexCount,169);
+  assert.equal(park.triangleCount,288);
+  assert.ok(park.maxHeight-park.minHeight>0.5,'terrain must have real height variation');
+  assert.ok(adapter.meshes.some(item=>item.mesh===park.mesh.mesh),'terrain mesh must be included in the live map render list');
+  const edge=adapter.heightAt(14,-80);
+  const center=adapter.heightAt(20,-74);
+  assert.notEqual(edge,null);
+  assert.ok(center>edge+0.5,'center of terrain should rise above its joined perimeter');
+  assert.equal(adapter.heightAt(27,-74),null,'outside the map surface the height query must remain blocked');
+  assert.equal(adapter.stepBlocked(20,-74,20.5,-74),false,'gentle terrain movement must remain traversable');
+});
