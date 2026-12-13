@@ -230,19 +230,19 @@ function deduplicatePlanarVertices(positions, normals, uvs, indices) {
   const compactPositions = [], compactNormals = [], compactUvs = [], compactIndices = [];
   for (const sourceIndex of indices) {
     const p = sourceIndex * 3, t = sourceIndex * 2;
-    const position = positions.slice(p, p + 3);
-    const normal = normals.slice(p, p + 3);
-    const uv = uvs.slice(t, t + 2);
+    const px = positions[p], py = positions[p + 1], pz = positions[p + 2];
+    const nx = normals[p], ny = normals[p + 1], nz = normals[p + 2];
+    const u = uvs[t], v = uvs[t + 1];
     // Keep hard edges and texture seams: reuse only a complete identical
     // position/normal/UV tuple within this source part.
-    const key = `${position.join(",")}|${normal.join(",")}|${uv.join(",")}`;
+    const key = `${px},${py},${pz}|${nx},${ny},${nz}|${u},${v}`;
     let targetIndex = lookup.get(key);
     if (targetIndex === undefined) {
       targetIndex = compactPositions.length / 3;
       lookup.set(key, targetIndex);
-      compactPositions.push(...position);
-      compactNormals.push(...normal);
-      compactUvs.push(...uv);
+      compactPositions.push(px, py, pz);
+      compactNormals.push(nx, ny, nz);
+      compactUvs.push(u, v);
     }
     compactIndices.push(targetIndex);
   }
