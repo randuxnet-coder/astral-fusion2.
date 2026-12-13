@@ -65,3 +65,16 @@ test('cathedral-side park is a real 3D terrain square joined to the map ground',
   assert.ok(center>outside+0.5,'the park relief must be distinct from the surrounding flat map ground');
   assert.equal(adapter.stepBlocked(0,0,0.5,0),false,'gentle terrain movement must remain traversable in Astral-local coordinates');
 });
+
+test('the first controllable character starts as the Liitutaulu rabbit on the Senaatintori park origin',()=>{
+  const game=readFileSync(new URL('../../board-source/board/pupupeli/game.js',import.meta.url),'utf8');
+  assert.match(game,/actorWorld\.rabbit\.x=0;actorWorld\.rabbit\.z=0/);
+  assert.match(game,/actorWorld\.selected='rabbit'/);
+  assert.match(game,/let selectedCharacter='rabbit';let parts=actorParts\.rabbit\.map/);
+  assert.match(game,/ensureSharedPupuMesh\(\)/);
+  assert.match(game,/sharedPupuRuntime\.uploadPupuRuntimeMeshes/);
+  assert.match(game,/sharedPupuMeshApi\.buildAnimationPoseChannels/);
+  const adapter=createSenatintoriPupupeliAdapter(data=>data);
+  assert.ok(adapter.heightAt(0,0)>0.5,'the initial rabbit position must be on the raised park terrain');
+  assert.equal(adapter.stepBlocked(0,0,0.5,0),false,'the first movement step must be traversable');
+});
