@@ -154,6 +154,7 @@ try {
 
   adapter = createSenaatintoriWorldAdapter({
     quality,
+    detailedDiagnostics: diagnosticsEnabled,
     shadowGenerator,
   });
 
