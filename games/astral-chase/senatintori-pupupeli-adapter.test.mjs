@@ -43,6 +43,9 @@ test('existing game loop uses the map adapter and is no longer limited to the ol
   assert.match(game,/for\(const terrain of senatintoriGameWorld\.meshes\)/);
   assert.match(game,/T\(-senatintoriGameWorld\.origin\.x,0,-senatintoriGameWorld\.origin\.z\)/);
   assert.match(game,/draw\(terrain\.mesh,mul\(vp,mapTransform\),mapTransform/);
+  assert.match(game,/AstralSeikkaMapStatus=/,'the live game must expose map/park/object readiness for QA');
+  assert.match(game,/Astral ei käynnistä vanhaa varakenttää/,'a map failure must not silently launch the old green fallback field');
+  assert.match(game,/ufoFitArea/,'the D17A UFO must be fitted to the Senatintori park bounds');
   assert.doesNotMatch(game,/Math\.max\(st\.underground\?-5\.25:-10/);
 });
 
