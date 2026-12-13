@@ -219,6 +219,6 @@ test('PUPU-31 exposes the Liitutaulu-native wizard as a playable Seikka characte
  assert.equal(idle.animation,'idle');assert.equal(walk.animation,'walk');
  assert.equal(made,2);assert.equal(animated,2);
  const source=(await import('node:fs')).readFileSync('./board-source/board/pupupeli/game.js','utf8');
- assert.match(source,/data-character='wizard'|data-character="wizard"/);
+ assert.match(source,/wizardButton\.dataset\.character='wizard'/);
  assert.match(source,/setCharacter\('wizard'\)/);
 });
