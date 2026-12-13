@@ -55,6 +55,8 @@ test('cathedral-side park is a real 3D terrain square joined to the map ground',
   const center=adapter.heightAt(20,-74);
   assert.notEqual(edge,null);
   assert.ok(center>edge+0.5,'center of terrain should rise above its joined perimeter');
-  assert.equal(adapter.heightAt(27,-74),null,'outside the map surface the height query must remain blocked');
+  const outside=adapter.heightAt(27,-74);
+  assert.notEqual(outside,null,'the adjoining map ground must remain walkable');
+  assert.ok(center>outside+0.5,'the park relief must be distinct from the surrounding flat map ground');
   assert.equal(adapter.stepBlocked(20,-74,20.5,-74),false,'gentle terrain movement must remain traversable');
 });
