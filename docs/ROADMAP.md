@@ -990,9 +990,9 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 
 **Tutkimushaara:** `feature/seikka-facade-geometry-fix01`  
 **PR:** #92 (luonnos, ei yhdistetty eikä julkaistu)  
-**Viimeisin selain-QA:** run `49107020736`, PASS  
-**Viimeisin build-QA:** run `49107020714`, PASS  
-**Lähdekoodin tarkistuspiste:** `b338758ddde0159811d452ba9a9c3115559cb6da`
+**Viimeisin selain-QA:** run `49107370297`, PASS  
+**Viimeisin build-QA:** run `49107370293`, PASS  
+**Lähdekoodin tarkistuspiste:** `f5584a585c7b8ebca597fda94237752ebdd07e86`
 
 ### Toteutetut optimoinnit
 
@@ -1026,4 +1026,6 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 
 ### Materiaalien jäädytyksen mittausvaraus
 
-Kaksi materiaalien jäädytyksen sisältävää selain-QA-ajoa (`49107006745` ja `49107020736`) läpäisi kaikki testit, mukaan lukien `105 / 105` jäädytettyä materiaalia. Ajojen SwiftShader-mittaukset olivat kuitenkin keskenään päällekkäisiä, joten niiden ruutuaika-/GPU-aikoja ei käytetä optimoinnin vaikutuksen arviointiin. Tarvitaan yksi erillinen, päällekkäisistä ajoista vapaa mittaus ennen kuin materiaalien jäädytys hyväksytään suorituskykyoptimointina.
+Kolme materiaalien jäädytyksen sisältävää selain-QA-ajoa (`49107006745`, `49107020736` ja `49107370297`) läpäisi kaikki testit, mukaan lukien `105 / 105` jäädytettyä materiaalia. Viimeisin ajo `49107370297` oli ilman toista samanaikaista selain-QA:ta, mutta SwiftShader-mittaus vaihteli silti paljon: ruutuvälin keskiarvo `500,8 ms`, mediaani `580,2 ms`, P95 `1 162,2 ms`, GPU-keskiarvo `456,2 ms` ja viimeisen sekunnin GPU-keskiarvo `288,9 ms`. Tämä ei anna luotettavaa näyttöä materiaalien jäädytyksen nopeusvaikutuksesta. Jäädytys säilytetään toistaiseksi staattisten materiaalien muuttumattomuusoptimointina, mutta sitä ei kirjata mitatuksi FPS-parannukseksi. Fyysisen GPU:n mittaus tarvitaan ennen lopullista päätelmää.
+
+Viimeisimmän ajon QA-artifaktin SHA-256: `836be1efbb6f6e6624e7b5d134a1f61d0758fd50c9e64f8077b6426cd9775163` (artifact ID `16673497617`). Täysi maailma, materiaalien jäädytys, kertapiirto-varjokartta, käynnistysmittarit ja per-erä-indeksitarkistukset läpäisivät.
