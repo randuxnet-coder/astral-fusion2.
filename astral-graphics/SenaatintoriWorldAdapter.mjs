@@ -17,6 +17,7 @@ export function createSenaatintoriWorldAdapter({
   cameraPositionProvider = null,
   onChunkChange = null,
   shadowGenerator = null,
+  pointLightsEnabled = true,
 } = {}) {
   // Retained as accepted options for callers that still pass the old LOD values.
   void nearDistance;
@@ -81,7 +82,7 @@ export function createSenaatintoriWorldAdapter({
       materials = createSenaatintoriSurfaceMaterials(Babylon, scene, map, { quality });
       try {
         skyDome = createSenaatintoriSkyDome(Babylon, scene, materials);
-        if (quality !== "low" && Babylon.PointLight) {
+        if (pointLightsEnabled && quality !== "low" && Babylon.PointLight) {
           for (const light of map.lights().pointLights) {
             const point = new Babylon.PointLight(
               `senatintori-${light.id}`,
