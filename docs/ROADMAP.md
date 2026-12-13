@@ -990,8 +990,8 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 
 **Tutkimushaara:** `feature/seikka-facade-geometry-fix01`  
 **PR:** #92 (luonnos, ei yhdistetty eikä julkaistu)  
-**Viimeisin selain-QA:** run `49108893164`, PASS  
-**Viimeisin build-QA:** run `49108893159`, PASS  
+**Viimeisin selain-QA:** run `49109177764`, PASS  
+**Viimeisin build-QA:** run `49109177824`, PASS  
 **Lähdekoodin tarkistuspiste:** `54431dd032ab3396fd7f64ad11ad3ffc4773f070`
 
 ### Toteutetut optimoinnit
@@ -1030,4 +1030,4 @@ Materiaalien jäädytyksen sisältävät selain-QA-ajot läpäisivät kaikki tes
  
 Kahdeksan peräkkäistä, päällekkäisistä SwiftShader-selainajoista vapaata DPR 1 -ajoa (kaksi aiempaa rinnakkaista ajoa jätetty pois) antavat mediaaneiksi: ruutuväli `296,4 ms`, GPU `286,7 ms` ja piirtokutsut `106,9`. Havaittu vaihteluväli oli ruutuvälissä `279,8–500,8 ms` ja GPU-ajassa `266,0–456,2 ms`. Vertailuajo `49093434464`: ruutuväli `330,7 ms`, GPU `312,4 ms`, piirtokutsut `294,3`. Mediaaneissa parannus on noin `10,4 %` ruutuvälissä, `8,2 %` GPU-ajassa ja `63,7 %` piirtokutsuissa. Suuri ajojen välinen vaihtelu estää FPS-lupauksen; fyysisen GPU:n mittaus tarvitaan.
 
-Viimeisimmän ajon QA-artifaktin SHA-256: `18de380fada698af2a6d651d979f48821c1ee9ac467b46ba1797f3da7b45c172` (artifact ID `16673743445`). Täysi maailma, 105 jäädytettyä materiaalia, kertapiirto-varjokartta, käynnistysmittarit ja per-erä-indeksitarkistukset läpäisivät.
+Viimeisimmän ajon QA-artifaktin SHA-256: `2672eeb46fa4728a6c639564b1005cadd39227697361e056ff92ed176fc37244` (artifact ID `16674251596`). Täysi maailma, 105 jäädytettyä materiaalia, kertapiirto-varjokartta, käynnistysmittarit ja per-erä-indeksitarkistukset läpäisivät.
