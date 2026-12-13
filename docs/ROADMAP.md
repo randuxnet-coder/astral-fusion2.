@@ -662,3 +662,17 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Seuraava turvallinen askel on etsiä alkuperäistä `sena-kirjasto-gen`-työtilaa ja sen Git-historiaa. Älä luo korvaavaa generaattoria tai muuta generoitua dataa ennen kuin alkuperäisen lähteen palautus on selvitetty.
 
 **CI:** Roadmap-checkpointin commitin `d03755a9a0a64f3eec65fbb1ea19d281caf38083` workflow-ajo `49078720119` valmistui SUCCESS; kaikki 14 varsinaista vaihetta onnistuivat, mukaan lukien selainemulaation smoke test ja SHA256-checkpoint.
+
+
+## Julkisivupikselikokeen ensimmäinen toteutus — 13.12.2026
+
+- Käyttäjän täsmennyksen mukaan puuttuva `sena-kirjasto-gen/generate.mjs` on Kitin luoma generaattori, mutta se ei ole nykyisessä Astral-työskentelyssä käytössä. Sitä ei käsitellä nykyisen buildin tai kartan ajonaikaisena riippuvuutena, eikä sitä palauteta tai korvata tässä työvaiheessa.
+- Lisätty `astral-graphics/SenaatintoriTexturePixelProbe.mjs`: koetin piirtää 8×8 Canvas-kuvaan tunnetut ylä-/alarivin merkit (ylhäällä punainen, alhaalla sininen) ja tarkistaa lähdepikselit `getImageData`-rajapinnalla.
+- Sama kuvio siirretään oikeaan Babylon `DynamicTexture` -tekstuuripolkuun ja päivitetään `texture.update(true)`-kutsulla. WebGL2-reitillä koetin lukee tekstuurin GPU-resurssin framebufferin kautta `readPixels`-rajapinnalla ja raportoi erikseen alarivin ja ylärivin värit.
+- Koetin on kytketty maailmankatselun diagnostiikkatilaan (`?diagnostics=1`), eikä se suoritu normaalissa käyttäjänäkymässä. Selain-QA vaatii Canvas- ja Babylon GPU -tasojen PASS-tulokset.
+- Kolmas taso — teksturoidun seinä-/tasopinnan lopullinen renderöity pikselinäyte — raportoidaan tarkoituksella `not-tested`. Tekstuurin GPU-latauksen onnistuminen ei yksin todista geometrian UV-suuntaa tai lopullista renderöityä tulosta.
+- Nykyiset geometria-/UV-yksikkötestit säilyvät erillisenä lähdekooditason todisteena; niitä ei esitetä renderöidyn pinnan pikselitestinä.
+
+**Seuraava työ:** varmista GitHub Actions -ajossa Canvas- ja Babylon GPU -koettimen tulokset. Jos framebuffer-luku ei ole kyseisessä Babylon/WebGL2-ympäristössä vakaa, merkitse GPU-taso osittaiseksi ja selvitä rajapinnan oikea lukutapa ennen hyväksyntää. Sen jälkeen rakenna erillinen render-target-koe, joka piirtää tunnetun tekstuurin Babylonin tasogeometrialle ja lukee renderöidyn pinnan ylä-/alarivin. Älä ota uusia näyttökuvia tämän tarkistuksen vuoksi.
+
+**Rajaus:** ei generaattorin käyttöä tai korvaamista, ei generoituun karttadataan tehtäviä muutoksia, ei ovi-/ikkuna-aukkojen geometriamuutoksia, ei animaatioita, ei kamera-/karttanäkyvyysmuutoksia, ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
