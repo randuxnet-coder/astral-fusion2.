@@ -4,7 +4,7 @@
  * Kamera on itsenäinen UniversalCamera: kartan geometria ei pysäytä sitä,
  * eikä kameralla ole karttaan sidottuja sijainti- tai zoomausrajoja.
  */
-export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScene=null){
+export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScene=null,nearPlane=0.001){
   const ownsScene=!sharedScene;
   const scene=sharedScene||new Babylon.Scene(engine);
   const target=new Babylon.Vector3(0,6,10);
@@ -23,7 +23,7 @@ export function createSenaatintoriGraphicsScene(Babylon,engine,canvas,sharedScen
   camera.applyGravity=false;
   camera.speed=5;
   camera.inertia=0.72;
-  camera.minZ=0.001;
+  camera.minZ=Number.isFinite(nearPlane)&&nearPlane>0?nearPlane:0.001;
   camera.maxZ=0; // Babylonin ääretön far plane: ei keinotekoista näkyvyys-/etäisyysrajaa.
   camera.wheelPrecision=1;
   camera.inputs?.removeByType?.("FreeCameraMouseInput");
