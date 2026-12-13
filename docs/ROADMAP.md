@@ -676,3 +676,11 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 **Seuraava työ:** varmista GitHub Actions -ajossa Canvas- ja Babylon GPU -koettimen tulokset. Jos framebuffer-luku ei ole kyseisessä Babylon/WebGL2-ympäristössä vakaa, merkitse GPU-taso osittaiseksi ja selvitä rajapinnan oikea lukutapa ennen hyväksyntää. Sen jälkeen rakenna erillinen render-target-koe, joka piirtää tunnetun tekstuurin Babylonin tasogeometrialle ja lukee renderöidyn pinnan ylä-/alarivin. Älä ota uusia näyttökuvia tämän tarkistuksen vuoksi.
 
 **Rajaus:** ei generaattorin käyttöä tai korvaamista, ei generoituun karttadataan tehtäviä muutoksia, ei ovi-/ikkuna-aukkojen geometriamuutoksia, ei animaatioita, ei kamera-/karttanäkyvyysmuutoksia, ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
+
+### Pikselikoettimen ensimmäinen CI-palaute ja korjaus
+
+- Ensimmäinen selain-QA-ajo `49079873387` suoritti grafiikkatestit, lähdekirjastotestit ja build-vaiheet onnistuneesti, mutta mobiiliemuloitu selain-QA pysähtyi Babylonin GPU-lukuvaiheeseen.
+- Virhe ei ollut havaittu värisuunnan kääntyminen, vaan testin käyttämä sisäisen WebGL-tekstuurin kenttä ei vastannut käytössä olevan Babylon-version rakennetta (`_webGLTexture` ei ollut suoraan saatavilla).
+- Koetinta korjattiin lukemaan WebGL-resurssi ensin Babylonin laitteistotekstuurikääreen kautta (`_hardwareTexture.underlyingResource`) ja käyttämään vanhempaa kenttää varareittinä.
+- Uusi ajo tarvitaan ennen kuin Babylon GPU -tasoa voidaan arvioida. Ensimmäistä ajoa ei merkitä PASS-tulokseksi.
+- Renderöidyn seinäpinnan kolmas koetintaso on edelleen toteuttamatta ja pysyy `not-tested`-tilassa.
