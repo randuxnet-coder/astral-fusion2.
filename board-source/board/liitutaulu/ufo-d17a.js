@@ -586,7 +586,7 @@ document.body.append(quick);d17oQuickCamera=quick;
 el.addEventListener('toggle',d17oSyncCameraControl);
 d17oSyncCameraControl();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+if(!window.AstralSeikkaMode){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();}
 function diagnostics(){
 if(!active)return {parts:0};
 const groups={};

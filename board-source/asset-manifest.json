@@ -549,8 +549,8 @@
   },
   {
     "file": "liitutaulu/ufo-d17a.js",
-    "sha": "a60129624c3d4bf717528af4c97e228893f482e1",
-    "size": 32889
+    "sha": "ac557034360187f74910cf4130ff0e78b7016d4d",
+    "size": 32919
   },
   {
     "file": "liitutaulu/vitruvian-man.webp",
@@ -558,7 +558,8 @@
   },
   {
     "file": "liitutaulu/wizard-residence-d15c.js",
-    "sha": "e4e273d2547fa2a6686e85c77902e2f43a26407e"
+    "sha": "9e34c3f1effa806b8e14ed78564bb5c44188ced8",
+    "size": 23248
   },
   {
     "file": "liitutaulu/xyz-bridge-b13c8.js",
@@ -575,8 +576,8 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "2aab00da69330fe4518a7b18ca381636e70ddf5e",
-    "size": 71420
+    "sha": "379be4933dbd4e23ebbd8081835a51eb97e22d60",
+    "size": 76291
   },
   {
     "file": "pupupeli/index.html",
