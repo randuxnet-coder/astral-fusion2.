@@ -332,7 +332,7 @@ Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on sam
 - Alkuperäinen hatun kosketustriggeri, painovoima, tunnelin kaivuu, pupun animaatio ja aikajana säilytetään. Kohdekoordinaatti lisätään QA-tilatietoon ja lähteen SHA-1-manifesti päivitetään. Buildiin lisättiin kohdetta valvova regressiotesti.
 - GitHub Actions run #884 (`49146391265`) on **SUCCESS** commitille `d1f459a3888dc570133ab06da7d00df14c18d27c`; buildin kaikki vaiheet valmistuivat, mukaan lukien alkuperäiset testit ja julkaistujen reittien tarkistus. Tämän jälkeen tiekartta lisättiin PR-haaraan dokumentointikommiteilla `726eb460df799af37b0370f13b26a8055a42680b` ja `1afe9a66600e9b74d08e922b7bffebecde3dd87b`; näille dokumentointikommiteille ei ole vielä vahvistettu uutta CI-ajoa.
 - **Avoinna:** previewn selaimessa tehtävä visuaalinen QA ja fyysisen puhelimen testi. CI:n regressiotesti vahvistaa koodin kohdevalinnan, ei itse animaation visuaalista onnistumista.
-- Tälle PR:lle ei tässä päivityksessä ole vielä vahvistettu Vercel-previewta. Tuotantoaliasia ei ole muutettu eikä PR:ää ole yhdistetty.
+- Vercel-preview käynnistettiin tiekartan sisältävälle commitille `0faf5ab8c65d6c0470027618366e8d0947542b7b`: deployment `dpl_ajKa9jRJhuytqcUc1vF5X6SvqAat`, tila viimeisimmässä tarkistuksessa **BUILDING**, URL `https://astral-fusion2-alfa-i7efby3b1-randuxnet-4977.vercel.app/`. Buildin valmistumista ja tämän previewn reittejä ei ole vielä varmennettu. Tuotantoaliasia ei ole muutettu eikä PR:ää ole yhdistetty.
 
 ### Seuraava järjestys
 1. Varmista PR #100:n Vercel-preview ja tarkista hattutemppu selaimessa: pupu ilmestyy teltan sisälle eikä nuotiolle; varmista myös kameranäkymä ja animaation ajoitus.
