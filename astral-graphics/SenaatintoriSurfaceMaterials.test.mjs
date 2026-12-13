@@ -13,6 +13,9 @@ import {
 } from "./SenaatintoriSurfaceMaterials.mjs";
 
 const definitions = [
+  { id: "cathedral-granite", pattern: "granite", targets: { ids: [
+    "cathedral:body", "cathedral:column:0",
+  ] } },
   { id: "facade-main", pattern: "facade", targets: { kinds: ["building", "fill-block"] } },
   { id: "facade-gate", pattern: "facade", targets: { ids: ["city:gate:west:body", "city:gate:east:body"] } },
   { id: "cobble-ground", pattern: "cobble", targets: { ids: ["ground"] } },
@@ -31,6 +34,51 @@ test("texture selection prefers exact map-part IDs over broad kinds", () => {
   assert.equal(SENATINTORI_SELECT_TEXTURE({
     sourceId: "senatintori:ground", kind: "ground",
   }, definitions).id, "cobble-ground");
+});
+
+
+test("cathedral stone uses white granite while its doors retain wood", () => {
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:cathedral:body", kind: "building",
+  }, definitions).id, "cathedral-granite");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:cathedral:column:0", kind: "column",
+  }, definitions).id, "cathedral-granite");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:cathedral:door", kind: "door",
+  }, definitions), null);
+
+  const fills = [];
+  const context = {
+    clearRect() {}, fillRect() { fills.push(this.fillStyle); }, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() {}, bezierCurveTo() {}, ellipse() {},
+  };
+  class FakeDynamicTexture {
+    constructor(name, size) { this.name = name; this.size = size; }
+    getContext() { return context; }
+    update() {}
+    getSize() { return this.size; }
+    dispose() {}
+  }
+  class FakeColor3 {
+    constructor(r, g, b) { Object.assign(this, { r, g, b }); }
+    scale(factor) { return new FakeColor3(this.r * factor, this.g * factor, this.b * factor); }
+  }
+  class FakeStandardMaterial { constructor(name) { this.name = name; } dispose() {} }
+  const Babylon = {
+    DynamicTexture: FakeDynamicTexture, StandardMaterial: FakeStandardMaterial, Color3: FakeColor3,
+    Texture: { BILINEAR_SAMPLINGMODE: 1, WRAP_ADDRESSMODE: 2 },
+  };
+  const world = { textures: () => definitions, lights: () => ({ emissive: [] }) };
+  const factory = createSenaatintoriSurfaceMaterials(Babylon, {}, world, { quality: "low" });
+  const wall = factory.materialFor({ sourceId: "senatintori:cathedral:body", kind: "building", color: "#e8e4da" }, [0, 0, 1]);
+  const door = factory.materialFor({ sourceId: "senatintori:cathedral:door", kind: "door", color: "#76513b" }, [0, 0, 1]);
+  assert.ok(wall.diffuseTexture instanceof FakeDynamicTexture);
+  assert.match(wall.diffuseTexture.name, /cathedral-granite/);
+  assert.ok(door.diffuseTexture instanceof FakeDynamicTexture);
+  assert.match(door.diffuseTexture.name, /renderer-wood/);
+  assert.ok(fills.includes("#f1f0eb"), "granite texture must have a white base");
+  factory.dispose();
 });
 
 test("bar lettering geometry stays geometry; only the panel receives the text texture", () => {
