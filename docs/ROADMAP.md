@@ -990,9 +990,9 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 
 **Tutkimushaara:** `feature/seikka-facade-geometry-fix01`  
 **PR:** #92 (luonnos, ei yhdistetty eikä julkaistu)  
-**Viimeisin selain-QA:** run `49106359753`, PASS  
-**Viimeisin build-QA:** run `49106359767`, PASS  
-**Lähdekoodin tarkistuspiste:** `bd312cd6b42160977bdb68a7990a94c750dff1c7`
+**Viimeisin selain-QA:** run `49107020736`, PASS  
+**Viimeisin build-QA:** run `49107020714`, PASS  
+**Lähdekoodin tarkistuspiste:** `b338758ddde0159811d452ba9a9c3115559cb6da`
 
 ### Toteutetut optimoinnit
 
@@ -1002,6 +1002,7 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Kaupunki ei käytä lohikäärmemoduulin FPS-ohjainta eikä automaattista laatuprofiilin tai renderöintiresoluution laskua. Täysi laatuprofiili on oletus.
 - Staattisen maailman kameraa ei pollata renderöintisilmukassa. Kameran liike ei lataa, piilota, vapauta tai rakenna lohkoja uudelleen.
 - Per-erä-, materiaali- ja käynnistysdiagnostiikka on opt-in; tavallinen ajotila ei rakenna diagnostisia erätaulukoita tai materiaaliraportteja joka 20. ruudulla.
+- Staattiset PBR-/Standard-materiaalit ja taivasdome jäädytetään luomisen jälkeen. Viimeisin QA vahvisti `105 / 105` materiaalin olevan jäädytettyjä.
 - CI:n Senaatintori-haara validoidaan PR-tapahtumasta, ei erikseen sekä push- että PR-tapahtumasta. Tämä poistaa saman SwiftShader-testin kaksoisajon ja vähentää emulaattorikuorman aiheuttamaa mittausvaihtelua.
 
 ### Viimeisimmän hyväksytyn ajon tulokset
@@ -1022,3 +1023,7 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 3. Tarkista käynnistysajan ja geometriapuskurien muistin kehitys toistettavissa ajoissa.
 4. Fyysinen Android-laite (Samsung Galaxy A16) ja sen oikea selain, pikselitiheys, FPS, lämpö ja 5–10 minuutin ajo ovat edelleen erillinen hyväksyntäportti. Emuloitua Chromium-testiä ei saa merkitä fyysiseksi laitetestiksi.
 5. PR #92 pysyy luonnoksena. Ei mergeä, tuotantoreittien muutosta eikä julkaisua ilman erillistä hyväksyntää.
+
+### Materiaalien jäädytyksen mittausvaraus
+
+Kaksi materiaalien jäädytyksen sisältävää selain-QA-ajoa (`49107006745` ja `49107020736`) läpäisi kaikki testit, mukaan lukien `105 / 105` jäädytettyä materiaalia. Ajojen SwiftShader-mittaukset olivat kuitenkin keskenään päällekkäisiä, joten niiden ruutuaika-/GPU-aikoja ei käytetä optimoinnin vaikutuksen arviointiin. Tarvitaan yksi erillinen, päällekkäisistä ajoista vapaa mittaus ennen kuin materiaalien jäädytys hyväksytään suorituskykyoptimointina.
