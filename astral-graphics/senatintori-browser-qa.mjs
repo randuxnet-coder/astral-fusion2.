@@ -41,6 +41,7 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   url.searchParams.set("diagnostics", "1");
   if (backend) url.searchParams.set("backend", backend);
   url.searchParams.set("lighting", lighting);
+  if (process.env.QA_MIN_Z) url.searchParams.set("minz", process.env.QA_MIN_Z);
   // No quality parameter: the viewer must default to full quality on every device.
 
   const response = await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
@@ -107,6 +108,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
   assert.equal(diagnostics?.quality, "high", "Lighting A/B must use the fixed high-quality texture/render profile.");
+  const expectedMinZ = Number(process.env.QA_MIN_Z || 0.001);
+  assert.equal(diagnostics?.camera?.minZ, expectedMinZ, "Requested near-plane diagnostic value must reach the free camera.");
   assert.equal(diagnostics?.hardwareScalingLevel, 1,
     "At the DPR-1 software-emulation baseline, the city viewer must keep native viewport resolution.");
   assert.equal(typeof diagnostics?.lighting?.shadowsEnabled, "boolean", "Shadow state must be reported.");
