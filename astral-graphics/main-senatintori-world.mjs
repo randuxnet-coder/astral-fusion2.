@@ -109,7 +109,7 @@ try {
     id: "seikka-senatintori-world",
     clearColor: new Babylon.Color4(0.55, 0.65, 0.73, 1),
   });
-  runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
+  runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene, nearPlane);
   if (diagnosticsEnabled) {
     sceneInstrumentation = new Babylon.SceneInstrumentation(scene);
     sceneInstrumentation.captureActiveMeshesEvaluationTime = true;
