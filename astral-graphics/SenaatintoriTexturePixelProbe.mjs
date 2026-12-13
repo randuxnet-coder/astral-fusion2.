@@ -48,6 +48,7 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
   let framebuffer = null;
   let previousFramebuffer = null;
   let gpu = { status: "partial", reason: "GPU readback was not attempted." };
+  let renderedSurface = { status: "partial", reason: "Rendered surface readback was not attempted." };
   try {
     const textureContext = texture.getContext();
     textureContext.clearRect(0, 0, size, size);
@@ -95,6 +96,97 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
           },
         };
       }
+
+      // Render only a temporary plane into an off-screen target. This checks
+      // the complete texture -> UV -> rasterization path without changing map geometry.
+      const camera = scene.activeCamera;
+      const gl = engine?._gl;
+      if (!camera || !gl || !Babylon.RenderTargetTexture || !Babylon.MeshBuilder || !Babylon.StandardMaterial) {
+        renderedSurface = { status: "partial", reason: "Render-target, camera, or WebGL readback is unavailable." };
+      } else {
+        let surface = null;
+        let material = null;
+        let renderTarget = null;
+        let surfaceFramebuffer = null;
+        let previousSurfaceFramebuffer = null;
+        try {
+          surface = Babylon.MeshBuilder.CreatePlane(
+            "senatintori-pixel-probe-surface",
+            { size: 4, sideOrientation: Babylon.Mesh.DOUBLESIDE },
+            scene,
+          );
+          const direction = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+          surface.position.copyFrom(camera.position.add(direction.scale(5)));
+          surface.rotation.copyFrom(camera.rotation);
+          surface.isPickable = false;
+          material = new Babylon.StandardMaterial("senatintori-pixel-probe-material", scene);
+          material.disableLighting = true;
+          material.backFaceCulling = false;
+          material.diffuseColor = Babylon.Color3.Black();
+          material.specularColor = Babylon.Color3.Black();
+          material.emissiveTexture = texture;
+          surface.material = material;
+          renderTarget = new Babylon.RenderTargetTexture(
+            "senatintori-pixel-probe-render-target",
+            { width: size, height: size },
+            scene,
+            false,
+            true,
+          );
+          renderTarget.activeCamera = camera;
+          renderTarget.renderList = [surface];
+          renderTarget.render(true);
+
+          const targetInternal = renderTarget.getInternalTexture?.() || renderTarget._texture;
+          const targetTexture = targetInternal?._hardwareTexture?.underlyingResource || targetInternal?._webGLTexture;
+          if (!targetTexture) {
+            renderedSurface = { status: "partial", reason: "Rendered target does not expose a WebGL texture." };
+          } else {
+            previousSurfaceFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+            surfaceFramebuffer = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, surfaceFramebuffer);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, targetTexture, 0);
+            const surfaceFramebufferStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+            if (surfaceFramebufferStatus !== gl.FRAMEBUFFER_COMPLETE) {
+              renderedSurface = { status: "partial", reason: "Rendered-surface framebuffer is incomplete.", surfaceFramebufferStatus };
+            } else {
+              const pixels = new Uint8Array(size * size * 4);
+              gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+              const pixelAt = (x, y) => Array.from(pixels.slice((y * size + x) * 4, (y * size + x) * 4 + 4));
+              const top = pixelAt(40, size - 1);
+              const bottom = pixelAt(40, 0);
+              const markerTip = pixelAt(16, size - 1 - 9);
+              const markerBase = pixelAt(16, size - 1 - 26);
+              const mirroredMarker = pixelAt(16, 16);
+              const markerPass = isYellow(markerTip) && isYellow(markerBase) && !isYellow(mirroredMarker);
+              const pass = top[0] > 240 && top[2] < 15 &&
+                bottom[2] > 240 && bottom[0] < 15 && markerPass;
+              renderedSurface = {
+                status: pass ? "pass" : "fail",
+                method: "Babylon RenderTargetTexture + WebGL readPixels",
+                topRow: top,
+                bottomRow: bottom,
+                orientationMarker: {
+                  shape: "triangle",
+                  pointsUp: markerPass,
+                  expectedCanvasCorner: "top-left",
+                  tip: markerTip,
+                  base: markerBase,
+                  verticallyMirroredSample: mirroredMarker,
+                },
+              };
+            }
+          }
+        } catch (error) {
+          renderedSurface = { status: "partial", reason: error?.message || String(error) };
+        } finally {
+          if (previousSurfaceFramebuffer !== null) gl.bindFramebuffer(gl.FRAMEBUFFER, previousSurfaceFramebuffer);
+          if (surfaceFramebuffer) gl.deleteFramebuffer(surfaceFramebuffer);
+          renderTarget?.dispose();
+          material?.dispose();
+          surface?.dispose();
+        }
+      }
     }
   } catch (error) {
     gpu = { status: "partial", reason: error?.message || String(error) };
@@ -119,9 +211,6 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
       },
     },
     babylonDynamicTexture: gpu,
-    renderedSurface: {
-      status: "not-tested",
-      reason: "Rendered wall/plane orientation is a separate third layer; texture upload readback does not prove it.",
-    },
+    renderedSurface,
   });
 }
