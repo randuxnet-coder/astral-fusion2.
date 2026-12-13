@@ -211,6 +211,7 @@ try {
       runSenaatintoriTexturePixelProbe(Babylon, core?.engine, scene);
     window.AstralSenaatintoriWorldDiag = () => ({
       backend: core?.backend,
+      quality,
       engine: core?.diagnostics?.(),
       framePerformance: framePerformance(),
       lighting: {
