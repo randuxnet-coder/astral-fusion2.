@@ -26,6 +26,7 @@ import { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTa
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 // Register Babylon 9 collision and GPU-query extensions used by the runtime.
 import "@babylonjs/core/Collisions/collisionCoordinator.js";
+import "@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery.js";
 import "@babylonjs/core/Engines/Extensions/engine.query.js";
 
 export const Babylon = Object.freeze({
