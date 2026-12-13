@@ -871,7 +871,7 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
   - staattiset ihmishahmot: 228 osaa / 10 488 kolmiota (57 hahmoa, neljä osaa/hahmo),
   - maasto: yksi osa / 9 424 kolmiota.
 - Kolme suurinta ryhmää muodostavat noin 54 % kaikista lähdekolmioista. Yksittäisistä osista maastoruudukko on suurin: 4 851 pistettä ja 9 424 kolmiota.
-- Maaston kaikki 4 851 pistettä ovat samalla korkeudella y=0. Lähdekoodi tuottaa 77×63 tasaisen ruudukon 1 metrin askelvälillä; nykyisessä osassa ei ole korkeuseroja eikä maaston pintatekstuuria. Se on siksi ensisijainen ehdokas tutkia, voidaanko renderöitävä pinta esittää samalla näkyvällä tasaisella alueella neljällä kulmapisteellä ja kahdella kolmiolla. Muutosta ei ole vielä tehty.
+- Maaston kaikki 4 851 pistettä ovat samalla korkeudella y=0. Lähdekoodi tuottaa 77×63 tasaisen ruudukon 1 metrin askelvälillä; nykyisessä osassa ei ole korkeuseroja. Maastolle kuitenkin annetaan renderöinnissä ruohotekstuuri (`terrain`-materiaalimääritys), joten neljän kulmapisteen korvausta ei voi hyväksyä pelkän tasomaisuuden perusteella: UV-projektion ja tekstuurikuvion täsmällinen vastaavuus on ensin tarkistettava. Muutosta ei ole vielä tehty.
 - Puistopuiden suuri osuus syntyy tarkoituksellisista latvuksista: 87 puuta, jokaisessa kaksi pallomaista latvusta. Niiden polygonimäärää ei pienennetä ilman erillistä siluetin ja lähikuvan visuaalista vastaavuustestiä.
 - 57 ihmishahmoa ovat tällä hetkellä staattista karttageometriaa. Tiekartan periaatteen mukaan tulevat liikkuvat hahmot kuuluvat erilliseen toiminnalliseen moduuliin; nykyisiä hahmoja ei tässä mittausvaiheessa poistettu tai siirretty.
 
