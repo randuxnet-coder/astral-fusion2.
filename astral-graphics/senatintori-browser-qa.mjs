@@ -131,6 +131,16 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics.world.vertexCount > 0, "No rendered vertices were reported.");
   assert.ok(diagnostics.world.vertexCount < diagnostics.world.renderedTriangles * 3,
     "Static batch vertices were not reused where position, normal and UV are identical.");
+  assert.equal(diagnostics.world.batchDetails.length, diagnostics.world.batchCount,
+    "Every render batch must expose its own geometry counts.");
+  assert.equal(diagnostics.world.batchDetails.reduce((sum, batch) => sum + batch.vertexCount, 0),
+    diagnostics.world.vertexCount, "Per-batch vertex counts must reconcile with the world total.");
+  assert.equal(diagnostics.world.batchDetails.reduce((sum, batch) => sum + batch.indexCount, 0),
+    diagnostics.world.renderedTriangles * 3, "Per-batch index counts must reconcile with all rendered triangles.");
+  assert.equal(diagnostics.world.batchDetails.reduce((sum, batch) => sum + batch.triangleCount, 0),
+    diagnostics.world.renderedTriangles, "Per-batch triangle counts must reconcile with the world total.");
+  assert.ok(diagnostics.world.batchDetails.every(batch => batch.vertexCount > 0 && batch.indexCount > 0),
+    "Every render batch must contain actual geometry.");
   assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
   assert.equal(diagnostics.world.skyDome, true, "Sky dome is missing.");
   assert.ok(diagnostics.world.materials.textures >= 33, "Sky and city surface textures are incomplete.");
