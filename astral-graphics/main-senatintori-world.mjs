@@ -20,6 +20,23 @@ let detachLifecycle = null;
 let governor = null;
 let shadowGenerator = null;
 let adapter = null;
+const frameIntervalsMs = [];
+const FRAME_WARMUP = 15;
+const FRAME_SAMPLE_LIMIT = 180;
+
+function framePerformance() {
+  const values = frameIntervalsMs.slice().sort((a, b) => a - b);
+  if (!values.length) return { sampleCount: 0, averageMs: null, medianMs: null, p95Ms: null, minMs: null, maxMs: null };
+  const at = percentile => values[Math.min(values.length - 1, Math.ceil(values.length * percentile) - 1)];
+  return {
+    sampleCount: values.length,
+    averageMs: values.reduce((sum, value) => sum + value, 0) / values.length,
+    medianMs: at(0.5),
+    p95Ms: at(0.95),
+    minMs: values[0],
+    maxMs: values[values.length - 1],
+  };
+}
 
 function deviceQuality() {
   const cores = Number(navigator.hardwareConcurrency) || 4;
@@ -47,8 +64,12 @@ try {
     babylon: Babylon,
     preferWebGPU,
     engineOptions: { antialias: true, adaptToDeviceRatio: true, stencil: true },
-    onFrame: ({ fps, frameCount, deltaSeconds }) => {
+    onFrame: ({ fps, frameCount, deltaSeconds, frameIntervalMs }) => {
       governor?.observe(fps, deltaSeconds);
+      if (frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
+        frameIntervalsMs.push(frameIntervalMs);
+        if (frameIntervalsMs.length > FRAME_SAMPLE_LIMIT) frameIntervalsMs.shift();
+      }
       if (frameCount % 20 !== 0 || !adapter) return;
       const d = adapter.diagnostics();
       const tier = governor?.profile.tier || quality;
@@ -145,6 +166,7 @@ try {
     window.AstralSenaatintoriWorldDiag = () => ({
       backend: core?.backend,
       engine: core?.diagnostics?.(),
+      framePerformance: framePerformance(),
       world: adapter?.diagnostics?.(),
       camera: runtime?.camera ? {
         type: runtime.camera.getClassName?.() || "UniversalCamera",
