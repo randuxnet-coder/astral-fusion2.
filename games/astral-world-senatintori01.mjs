@@ -97,6 +97,8 @@ const SENATINTORI_DATA = Object.freeze({
   schema: SCHEMA,
   source: Object.freeze({
     preset: 'astral-graphics/SenaatintoriPreset.mjs',
+    commit: '83fd2d06de6bafaf41bdc216df55e50eef3d08ce',
+    blobSha1: 'aa773f230e71b6b7a2d4838fdd03bd90d48ec206',
     variant: 'day',
     spaceModel: 'ts-spaces/senaatintori-3d/index.html v6',
     fieldReport: 'senaatintori-seikka-kenttatiedot-2026-12-12.md',
