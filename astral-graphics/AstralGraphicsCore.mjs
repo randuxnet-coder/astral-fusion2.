@@ -85,6 +85,9 @@ export async function createAstralGraphicsCore({
       onFrame({
         backend,
         deltaSeconds,
+        // Keep uncapped wall-clock frame time for diagnostics; simulation
+        // delta remains capped above to avoid large integration jumps.
+        frameIntervalMs: Math.max(0, raw),
         elapsedSeconds,
         frameCount,
         fps: Number(engine.getFps?.()) || 0,
