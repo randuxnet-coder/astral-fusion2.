@@ -28,6 +28,9 @@ const diagnosticsEnabled = searchParams.get("diagnostics") === "1";
 const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
+const startupStartedAt = performance.now();
+let viewerReadyAt = null;
+let firstFrameAt = null;
 
 function summarize(values) {
   const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
@@ -85,6 +88,7 @@ try {
     preferWebGPU,
     engineOptions: { antialias: true, adaptToDeviceRatio: true, stencil: true },
     onFrame: ({ fps, frameCount, deltaSeconds, frameIntervalMs }) => {
+      if (diagnosticsEnabled && firstFrameAt === null) firstFrameAt = performance.now();
       if (!diagnosticsEnabled) governor?.observe(fps, deltaSeconds);
       if (diagnosticsEnabled && frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
         const activeMeshes = scene.getActiveMeshes?.()?.length ?? null;
@@ -211,6 +215,10 @@ try {
     window.AstralSenaatintoriWorldDiag = () => ({
       backend: core?.backend,
       quality,
+      startup: {
+        readyMs: viewerReadyAt === null ? null : viewerReadyAt - startupStartedAt,
+        firstFrameMs: firstFrameAt === null ? null : firstFrameAt - startupStartedAt,
+      },
       engine: core?.diagnostics?.(),
       framePerformance: framePerformance(),
       lighting: {
@@ -250,6 +258,7 @@ try {
     });
   }
 
+  viewerReadyAt = performance.now();
   detachLifecycle = attachAstralBrowserLifecycle(core);
   if (!document.hidden) core.start();
 } catch (error) {
