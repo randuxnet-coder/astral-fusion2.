@@ -68,6 +68,18 @@ async function verifyWorld({ backend, screenshot }) {
     throw error;
   }
 
+  const pixelProbe = await page.evaluate(() => {
+    try { return window.AstralSenaatintoriPixelProbe?.() || null; }
+    catch (error) { return { probeError: error.message }; }
+  });
+  assert.ok(pixelProbe, "Facade pixel probe was not exposed in diagnostic mode.");
+  assert.equal(pixelProbe.canvas.status, "pass", "Canvas source pixel order must be top=red, bottom=blue.");
+  assert.equal(pixelProbe.babylonDynamicTexture.status, "pass",
+    "Babylon DynamicTexture GPU upload orientation failed: " + JSON.stringify(pixelProbe.babylonDynamicTexture));
+  assert.equal(pixelProbe.renderedSurface.status, "not-tested",
+    "Do not infer rendered surface orientation from texture upload alone.");
+  console.log("SENAATINTORI FACADE PIXEL PROBE", JSON.stringify(pixelProbe));
+
   const diagnostics = await page.evaluate(() => {
     try { return window.AstralSenaatintoriWorldDiag(); }
     catch (error) { return { diagnosticsError: error.message }; }
