@@ -341,7 +341,7 @@ function drawStone(ctx, size, colors, seed) {
 
 function drawGranite(ctx, size, colors, seed) {
   const random = randomFor(seed);
-  ctx.fillStyle = colors.base || "#f1f0eb";
+  ctx.fillStyle = colors?.base || "#f1f0eb";
   ctx.fillRect(0, 0, size, size);
   // Fine, low-contrast mineral grains: the stone remains visibly white.
   for (let i = 0; i < 2600; i++) {
