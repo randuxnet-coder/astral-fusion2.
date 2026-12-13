@@ -82,7 +82,8 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
   if(!Array.isArray(houseFaces)||houseFaces.length<100) throw new Error('D15C returned incomplete native house geometry');
   const houseMeshes=packFaces(houseFaces,meshFactory);
   const ufoStrokes=globalThis.window?.AstralUfoD17A?.makeParts?.()||[];
-  const ufoMeshes=packUfoStrokes(ufoStrokes,meshFactory);\n  if(!ufoMeshes.length) throw new Error('D17A native UFO geometry is unavailable');
+  const ufoMeshes=packUfoStrokes(ufoStrokes,meshFactory);
+  if(!ufoMeshes.length) throw new Error('D17A native UFO geometry is unavailable');
   const roofHeight=ground+ROOF.rise;
   let ride=null;
   const clamp=t=>Math.max(0,Math.min(1,t));
