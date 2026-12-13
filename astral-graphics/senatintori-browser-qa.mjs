@@ -80,8 +80,10 @@ async function verifyWorld({ backend, screenshot }) {
     "Babylon GPU readback must preserve the upward-pointing triangle in the upper-left corner.");
   assert.equal(pixelProbe.babylonDynamicTexture.status, "pass",
     "Babylon DynamicTexture GPU upload orientation failed: " + JSON.stringify(pixelProbe.babylonDynamicTexture));
-  assert.equal(pixelProbe.renderedSurface.status, "not-tested",
-    "Do not infer rendered surface orientation from texture upload alone.");
+  assert.equal(pixelProbe.renderedSurface.status, "pass",
+    "Rendered plane UV/raster orientation must match the source texture: " + JSON.stringify(pixelProbe.renderedSurface));
+  assert.equal(pixelProbe.renderedSurface.orientationMarker?.pointsUp, true,
+    "Rendered surface must preserve the upward marker in the source upper-left corner.");
   console.log("SENAATINTORI FACADE PIXEL PROBE", JSON.stringify(pixelProbe));
 
   const diagnostics = await page.evaluate(() => {
