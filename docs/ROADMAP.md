@@ -684,3 +684,15 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Koetinta korjattiin lukemaan WebGL-resurssi ensin Babylonin laitteistotekstuurikääreen kautta (`_hardwareTexture.underlyingResource`) ja käyttämään vanhempaa kenttää varareittinä.
 - Uusi ajo tarvitaan ennen kuin Babylon GPU -tasoa voidaan arvioida. Ensimmäistä ajoa ei merkitä PASS-tulokseksi.
 - Renderöidyn seinäpinnan kolmas koetintaso on edelleen toteuttamatta ja pysyy `not-tested`-tilassa.
+
+### Pikselikoettimen suuntamerkki — 13.12.2026
+
+- Käyttäjän ehdotuksesta testikuvion vasempaan yläkulmaan lisättiin selvästi ylöspäin osoittava keltainen kolmio, liikennemerkin tapaan.
+- Testikuvio kasvatettiin 8×8:sta 64×64 pikseliin, jotta kolmion kärki ja kanta voidaan lukea erillisinä näytepisteinä.
+- Canvas-testi tarkistaa kolmion kärjen ja kannan sekä varmistaa, ettei sama merkki esiinny pystysuunnassa peilikuvana.
+- Babylonin GPU-lukutesti tarkistaa samat pisteet WebGL:n alavasemmalta alkavassa koordinaatistossa. Testi epäonnistuu, jos kolmio kääntyy tai siirtyy väärään ylä-/alareunaan.
+- Selain-QA:ssa on nyt erilliset väitteet Canvas- ja GPU-kolmion suunnalle. Renderöidyn varsinaisen seinäpinnan kolmas testi on edelleen erillinen eikä sitä merkitä hyväksytyksi tällä muutoksella.
+- Muutos ei muuta kartan geometriaa, materiaaleja, kameraa eikä käyttäjänäkymää. Se koskee vain diagnostiikan testikuviota. Ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
+- Muutosten commitit: `edc5aa3a` (koetin) ja `0d31808c` (selain-QA).
+
+**Seuraava hyväksyntäportti:** aja selain-QA ja varmista, että yläkulman kolmio pysyy kärki ylöspäin sekä Canvasissa että Babylonin GPU-lukemassa. Sen jälkeen toteuta erillinen render-target-testi varsinaiselle seinäpinnalle.
