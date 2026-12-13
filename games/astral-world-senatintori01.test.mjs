@@ -20,7 +20,7 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.counts.colliders, 631);
   assert.equal(d.counts.crystals, 3);
   assert.equal(d.counts.chunks, 7);
-  assert.equal(d.counts.geometries, 387); // presetin siirrolla normalisoidut yksilölliset muodot
+  assert.equal(d.counts.geometries, 514); // presetin koordinaattisiirrolla normalisoidut yksilölliset muodot
   assert.deepEqual(d.bounds, { min: [-165, 0, -151], max: [165, 54, 139] });
   assert.equal(d.source.variant, 'day');
   assert.match(d.source.commit, /^83fd2d06/);
