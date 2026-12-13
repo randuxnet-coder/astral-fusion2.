@@ -812,3 +812,35 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Kyse ei ollut renderöinnin tai kartan käynnistymisvirheestä: pixel probe läpäisi ja viewerin diagnostiikka käynnistyi; QA:n prosenttipisteassertio käytti väärää polkua.
 - Korjattu selain-QA lukemaan uuden mittausrakenteen sisäiset p95- ja mediaaniarvot. Ei muutoksia karttageometriaan, tekstuureihin tai kameran liikkeeseen.
 - Korjauscommit: `09278a96116b7872b600499fb5ca569e478a0ee5`. Uusi World QA ja build-varmennus tarvitaan ennen kuin mittausta käytetään optimointipäätökseen.
+
+
+## P6 — Mittauskierros 13.12.2026: CPU/GPU-erottelu ja seuraava optimointikohde
+
+**Lähdehaara:** `feature/seikka-facade-geometry-fix01`  
+**Testattu lähde:** `e87685a49cb4fabaf2c74d193728a567d841bb19` (PR #92, luonnos)
+
+### Varmennetut tulokset
+- GitHub Actions: kartan selain-QA run `49083220477` SUCCESS; Astralin build run `49083220512` SUCCESS; rinnakkainen kartta-QA run `49083216691` SUCCESS.
+- Chromiumin mobiiliemulaattorin WebGL2-ajossa kaikki 1 782 osaa, 7/7 aluetta ja 75 112 kolmiota pysyivät ladattuina koko kameramatkan ajan. Paluu lähtöalueelle palautti saman määrän osia. Pysty- ja vaakasuuntaisen näkymän vaihto läpäisi QA:n.
+- Kamera: UniversalCamera, törmäykset ja painovoima pois, `maxZ=0`; vapaan kameran rajauksettomuus säilyi.
+- Renderöijän mittaus, 60 näytettä/ajo: ensimmäisessä ajossa ruutuvälin keskiarvo 184,14 ms ja p95 215,8 ms; rinnakkaisessa ajossa keskiarvo 160,26 ms ja p95 179 ms. Tämä vastaa noin 5–6 FPS:ää kyseisessä CI-ympäristössä.
+- CPU-mittaus: aktiivisten meshien arviointi keskimäärin 0,87–0,91 ms; Babylonin scene render -CPU-aika 3,15–4,11 ms. Nämä eivät selitä 160–184 ms ruutuväliä.
+- Keskimääräinen aktiivisten meshien ja draw callien määrä oli 144. Koko kartan erädiagnostiikka raportoi 406 renderöintierää.
+- Materiaalidiagnostiikka: 330 materiaalia, 273 tekstuuria, arvioitu tekstuurimuisti 34 669 184 tavua (noin 33 MiB).
+- Tekstuurin suuntautumisen pikselitesti läpäisi canvas-, DynamicTexture- ja renderöidyn pinnan tarkistukset.
+
+### Tulkinta ja rajaus
+- Mittaus tehtiin Chromiumin SwiftShader-/ohjelmistopohjaisessa WebGL2-ympäristössä. Se ei ole fyysisen puhelimen GPU-mittaus eikä kelpaa Galaxy A16:n suorituskyvyn arvioksi.
+- Havaittu pullonkaula ei näytä olevan mitattu CPU-puolen aktiivisten meshien arviointi tai scene render -vaihe. Siksi CPU-renderöintisilmukan optimointia ei tehdä sokkona.
+- Nykyinen matalan laatutason materiaaliprofiili puolittaa tekstuurien mitat (`qualityScale=0.5`) ja jättää osan valoista pois. Tämä on visuaalisen tarkkuuden kompromissi, ei hyväksytty ratkaisu lopulliseen täyden yksityiskohtatason karttaan. Sitä ei saa käyttää perusteena väittää tekstuuritason olevan lopullisesti hyväksytty.
+- 406 erää ja 144 aktiivista draw callia eivät yksin todista ongelmaa; seuraavassa mittausvaiheessa selvitetään materiaalien/tekstuurien sitoutuminen ja todellinen GPU-aika, jos laite/selain tukee luotettavaa mittausta.
+
+### Seuraava työjärjestys
+1. Säilytä tämä mittauspiste ja sen SHA256-palautuspaketti.
+2. Lisää diagnostiikka, joka raportoi tekstuurien todelliset mitat, materiaalien jaettavuuden sekä eräkohtaiset vertex-/index-määrät ilman visuaalisia muutoksia.
+3. Selvitä WebGL timer-query -tuen saatavuus; älä nimeä CPU-aikaa GPU-ajaksi äläkä käytä ohjelmistomittauksen FPS-lukua laitearviona.
+4. Vertaa materiaalien/tekstuurien jakamista ja renderöintierien muodostusta samalla testikameralla. Muuta toteutusta vasta, kun mitattava kustannus ja visuaalinen vastaavuus voidaan todentaa.
+5. Täyden tarkkuuden tekstuuriprofiilin hyväksyntä ja fyysisen Android-laitteen mittaus ovat omat porttinsa. Ei LOD:ia, etäisyyteen perustuvaa piilotusta tai geometrian vähentämistä.
+6. PR #92 pysyy luonnoksena; ei mergeä, tuotantojulkaisua, alias- tai reittimuutoksia.
+
+**Tila:** QA PASS; suorituskykyoptimointia ei vielä hyväksytä. Seuraava vaihe on tekstuuri-/materiaalidiagnostiikka ja GPU-mittauskyvyn tarkistus.
