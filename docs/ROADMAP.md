@@ -724,3 +724,15 @@ Käyttäjän arkkitehtuuriperiaate: Astralin ei pidä riippua ulkoisista generaa
 **Validointi:** ensimmäinen suora presetistä rakennettu versio paljasti seitsemän regressiotestien eroa: geometrialaskurin vanha merkitys, maaston puuttuva lajimerkintä, pyöristämättömät koordinaatit sekä negatiivinen nollakoordinaatti. Ne korjattiin lähdeadapterissa; testien seuraava CI-ajo on tarkistettava ennen kuin itsenäistäminen merkitään hyväksytyksi.
 
 **Jatkoperiaate:** uusi ulkoinen generaattori tai käyttörajan takana oleva palvelu ei saa olla välttämätön kartan muokkaukseen, testaukseen, buildiin tai palautukseen. Jos joskus tarvitaan erillinen generointivaihe, sen toteutus ja testit kuuluvat samaan Astral-repositorioon.
+
+
+### Senaatintorin renderöidyn pinnan QA — jatkokorjaus 13.12.2026
+
+- CI-ajo `49081741719` valmistui epäonnistuneena selain-QA-vaiheessa. Grafiikka-adapterien ja materiaalien testit, Senaatintorin lähdekirjastotestit sekä molemmat buildit läpäisivät.
+- Selain-QA:n tarkka tulos: `renderedSurface.status = partial`, syy `Render-target, camera, or WebGL readback is unavailable.`. Babylon DynamicTexture -GPU-vaiheen tarkistus läpäisi ennen tätä.
+- Juurisyy löytyi Astralin BabylonRuntime-rajapinnasta: se ei vienyt `RenderTargetTexture`-luokkaa testin käyttämään Babylon-nimiavaruuteen. Testi käsitteli puuttuvaa luokkaa yleisenä renderöinnin saatavuuspuutteena.
+- Korjaus commitissa `8a6f17c9fb9e143eb94dd35c51a5ec442ba697cb`: lisätty Babylonin `renderTargetTexture.js`-luokan tuonti ja vienti keskitetystä runtime-rajapinnasta.
+- Testivarmennus commitissa `05358e0b2ca9581d29ab2a12f3d6129e9627f1d6`: BabylonRuntime-testit tarkistavat nyt myös `RenderTargetTexture`-luokan sekä plane-geometrian luontirajapinnan.
+- Uusi CI-ajo on tarkistettava ennen kuin renderöidyn pinnan UV/rasterointisuunta merkitään hyväksytyksi. Jos render-target-vaihe tämän jälkeen epäonnistuu, seuraava virhe on jo varsinainen renderöinti-/pikselilukuongelma eikä puuttuva runtime-vienti.
+- Diagnostiikan ylöspäin osoittava kolmio on vain pikselikoettimen testikuviossa; sitä ei lisätä Senaatintorin kartan geometriaan tai pysyväksi liikennemerkiksi.
+- Ulkoisen generaattorin poistamista runtime-ketjusta ei muuteta tämän korjauksen yhteydessä. PR #92 pysyy luonnoksena, eikä tuotantoreittejä, aliaksia tai julkaisuja muuteta.
