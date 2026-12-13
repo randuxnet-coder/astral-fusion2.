@@ -521,6 +521,8 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   const textureCache = new Map();
   const materialCache = new Map();
   const qualityScale = quality === "high" ? 1.5 : quality === "low" ? 0.5 : 1;
+  let materialRequests = 0;
+  let materialCacheHits = 0;
   let disposed = false;
 
   function makeTexture(key, pattern, draw, { repeatU = 1, repeatV = 1, alpha = false } = {}) {
@@ -622,6 +624,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
 
   function materialFor(part, faceNormal = null) {
     if (disposed) throw new Error("Senaatintori material factory is disposed.");
+    materialRequests += 1;
     let definition = selectTextureDefinition(part, definitions) || SENATINTORI_EXTRA_SURFACES[part.kind] || null;
     let baseColor = part.kind === "window" ? "#354b59" : part.color;
     if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !isVerticalFacadeNormal(faceNormal)) {
@@ -634,7 +637,10 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     const key = textureInfo
       ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}`
       : `color:${baseColor}:${light?.color || ""}:${ground ? "ground" : ""}`;
-    if (materialCache.has(key)) return materialCache.get(key);
+    if (materialCache.has(key)) {
+      materialCacheHits += 1;
+      return materialCache.get(key);
+    }
 
     const usePbr = typeof Babylon.PBRMaterial === "function";
     const material = usePbr
@@ -694,12 +700,34 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     materialFor,
     createSkyTexture,
     dispose,
-    diagnostics: () => Object.freeze({
-      quality,
-      materials: materialCache.size,
-      textures: textureCache.size,
-      textureBytesEstimate: [...textureCache.values()].reduce((sum, texture) => sum + (texture.getSize?.().width || 0) * (texture.getSize?.().height || 0) * 4, 0),
-    }),
+    diagnostics: () => {
+      const textureDetails = [...textureCache.entries()].map(([key, texture]) => {
+        const size = texture.getSize?.() || {};
+        const width = Number(size.width) || 0;
+        const height = Number(size.height) || 0;
+        return Object.freeze({
+          key,
+          width,
+          height,
+          estimatedBytes: width * height * 4,
+          hasAlpha: !!texture.hasAlpha,
+          uScale: Number(texture.uScale) || 1,
+          vScale: Number(texture.vScale) || 1,
+        });
+      });
+      const textureBytesEstimate = textureDetails.reduce((sum, item) => sum + item.estimatedBytes, 0);
+      return Object.freeze({
+        quality,
+        qualityScale,
+        materialRequests,
+        materialCacheHits,
+        materialCacheHitRate: materialRequests ? materialCacheHits / materialRequests : 0,
+        materials: materialCache.size,
+        textures: textureCache.size,
+        textureBytesEstimate,
+        textureDetails: Object.freeze(textureDetails),
+      });
+    },
   });
 }
 
