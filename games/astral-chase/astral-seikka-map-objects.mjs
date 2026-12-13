@@ -1,7 +1,8 @@
 // Astral Seikka map objects: reuse the native D15C wizard-house geometry and
 // provide a deterministic UFO pickup/flight/roof-landing state machine.
 const HOUSE = Object.freeze({ x: 12.35, z: 0.28, yaw: 0, scale: 1 });
-const UFO_HOME = Object.freeze({ x: 0, z: 0, y: 7.4 });
+const UFO_HOME_HEIGHT = 7.4;
+const UFO_FIT_MARGIN = 0.82;
 const ROOF = Object.freeze({ minX: 12.0, maxX: 12.8, minZ: -0.12, maxZ: 0.68, rise: 1.9 });
 
 function packFaces(faces, meshFactory) {
@@ -25,15 +26,25 @@ function packFaces(faces, meshFactory) {
   }));
 }
 
-function packUfoStrokes(strokes, meshFactory) {
+function strokeBounds(strokes) {
+  const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity];
+  for(const stroke of strokes) for(const point of stroke.points||[]) for(let axis=0;axis<3;axis++) {
+    min[axis]=Math.min(min[axis],point[axis]); max[axis]=Math.max(max[axis],point[axis]);
+  }
+  if(!min.every(Number.isFinite)||!max.every(Number.isFinite)) throw new Error('D17A UFO geometry has no finite XYZ points');
+  return {min,max,width:max[0]-min[0],height:max[1]-min[1],depth:max[2]-min[2]};
+}
+
+function packUfoStrokes(strokes, meshFactory, scale, centerX, centerZ) {
   const groups=new Map();
+  const transform=p=>[(p[0]-centerX)*scale,p[1]*scale,(p[2]-centerZ)*scale];
   for(const stroke of strokes||[]) {
     const points=stroke.points||[], color=stroke.color||'#78c9f7';
     let group=groups.get(color);
     if(!group){group={color,vertices:[],indices:[]};groups.set(color,group);}
-    const radius=Math.max(.012,(Number(stroke.width)||.0035)*3.2);
+    const radius=Math.max(.012,(Number(stroke.width)||.0035)*3.2)*scale;
     for(let i=0;i<points.length-1;i++) {
-      const a=points[i],b=points[i+1],axis=b.map((v,k)=>v-a[k]),length=Math.hypot(...axis);
+      const a=transform(points[i]),b=transform(points[i+1]),axis=b.map((v,k)=>v-a[k]),length=Math.hypot(...axis);
       if(length<1e-6)continue;
       const n=axis.map(v=>v/length),ref=Math.abs(n[1])>.88?[1,0,0]:[0,1,0];
       const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
@@ -72,7 +83,7 @@ function sphereData(lat=12, lon=18) {
   return { v:new Float32Array(v), i:new Uint16Array(i) };
 }
 
-export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
+export function createAstralSeikkaMapObjects(meshFactory, groundAt, options={}) {
   if(typeof meshFactory!=='function'||typeof groundAt!=='function') throw new TypeError('meshFactory and groundAt are required');
   const api=globalThis.window?.AstralWizardResidenceD15C;
   if(!api?.gamePolygonsAt) throw new Error('D15C game geometry bridge is unavailable');
@@ -81,9 +92,30 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
   const houseFaces=api.gamePolygonsAt([HOUSE.x,ground,HOUSE.z],HOUSE.yaw,HOUSE.scale);
   if(!Array.isArray(houseFaces)||houseFaces.length<100) throw new Error('D15C returned incomplete native house geometry');
   const houseMeshes=packFaces(houseFaces,meshFactory);
-  const ufoStrokes=globalThis.window?.AstralUfoD17A?.makeParts?.()||[];
-  const ufoMeshes=packUfoStrokes(ufoStrokes,meshFactory);
-  if(!ufoMeshes.length) throw new Error('D17A native UFO geometry is unavailable');
+  const ufoModel=globalThis.window?.AstralUfoD17A?.makeParts?.();
+  // D17A returns { id, list }; older callers may provide the list directly.
+  const ufoStrokes=Array.isArray(ufoModel)?ufoModel:ufoModel?.list;
+  if(!Array.isArray(ufoStrokes)||!ufoStrokes.length) throw new Error('D17A native UFO geometry is unavailable or has an invalid {id,list} contract');
+  const bounds=strokeBounds(ufoStrokes);
+  const fit=options.ufoFitArea||{};
+  const centerX=Number.isFinite(fit.centerX)?fit.centerX:0;
+  const centerZ=Number.isFinite(fit.centerZ)?fit.centerZ:0;
+  const fitWidth=Number.isFinite(fit.width)&&fit.width>0?fit.width:12;
+  const fitDepth=Number.isFinite(fit.depth)&&fit.depth>0?fit.depth:12;
+  const margin=Number.isFinite(fit.margin)?Math.max(.5,Math.min(.92,fit.margin)):UFO_FIT_MARGIN;
+  const sourceFootprint=Math.max(bounds.width,bounds.depth);
+  if(sourceFootprint<=0) throw new Error('D17A UFO geometry has no horizontal footprint');
+  const ufoScale=Math.min(fitWidth,fitDepth)*margin/sourceFootprint;
+  const ufoCenterX=(bounds.min[0]+bounds.max[0])/2;
+  const ufoCenterZ=(bounds.min[2]+bounds.max[2])/2;
+  const ufoGround=groundAt(centerX,centerZ);
+  if(!Number.isFinite(ufoGround)) throw new Error('The UFO pickup point has no valid park ground');
+  const UFO_HOME=Object.freeze({x:centerX,z:centerZ,y:ufoGround+UFO_HOME_HEIGHT});
+  const beamRadius=.22*ufoScale;
+  const beamOffsetY=-.33*ufoScale;
+  const ufoFootprint=Object.freeze({width:bounds.width*ufoScale,depth:bounds.depth*ufoScale,height:bounds.height*ufoScale,fitWidth,fitDepth,margin});
+  const ufoMeshes=packUfoStrokes(ufoStrokes,meshFactory,ufoScale,ufoCenterX,ufoCenterZ);
+  if(!ufoMeshes.length) throw new Error('D17A native UFO geometry did not produce renderable meshes');
   const roofHeight=ground+ROOF.rise;
   let ride=null;
   const clamp=t=>Math.max(0,Math.min(1,t));
@@ -91,7 +123,9 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
   function startPickup(player) {
     if(ride) return false;
     if(!player||Math.hypot(player.x-UFO_HOME.x,player.z-UFO_HOME.z)>4.2) return false;
-    ride={phase:'pickup',elapsed:0,from:{x:player.x,z:player.z,y:player.y||0}};
+    const pickupGround=groundAt(player.x,player.z);
+    if(!Number.isFinite(pickupGround)) return false;
+    ride={phase:'pickup',elapsed:0,from:{x:player.x,z:player.z,y:player.y||0,ground:pickupGround}};
     return true;
   }
   function step(dt, player) {
@@ -118,22 +152,27 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
   function visual() {
     if(!ride) return {ufo:{...UFO_HOME},beam:false,phase:'idle'};
     const t=ride.elapsed;
-    if(ride.phase==='pickup') return {ufo:{...UFO_HOME},beam:true,beamBottom:Math.max(.15,ride.from.y+5.3*ease(t/1.35)),phase:ride.phase};
+    if(ride.phase==='pickup') return {ufo:{...UFO_HOME},beam:true,beamTop:UFO_HOME.y+beamOffsetY,beamBottom:ride.from.ground+ride.from.y+5.3*ease(t/1.35),beamRadius,phase:ride.phase};
     if(ride.phase==='flight') {
       const p=ease(t/3.2);
-      return {ufo:{x:UFO_HOME.x+(HOUSE.x-UFO_HOME.x)*p,y:UFO_HOME.y+(roofHeight+3-UFO_HOME.y)*p,z:UFO_HOME.z+(HOUSE.z-UFO_HOME.z)*p},beam:true,beamBottom:roofHeight+1.0,phase:ride.phase};
+      const x=UFO_HOME.x+(HOUSE.x-UFO_HOME.x)*p,z=UFO_HOME.z+(HOUSE.z-UFO_HOME.z)*p;
+      const y=UFO_HOME.y+(roofHeight+3-UFO_HOME.y)*p;
+      const playerY=5.3+(1.0-5.3)*p;
+      return {ufo:{x,y,z},beam:true,beamTop:y+beamOffsetY,beamBottom:(groundAt(x,z)??ground)+playerY,beamRadius,phase:ride.phase};
     }
-    return {ufo:{x:HOUSE.x,y:roofHeight+3,z:HOUSE.z},beam:true,beamBottom:roofHeight+1.0,phase:ride.phase};
+    const landingT=ease(t/1.15);
+    return {ufo:{x:HOUSE.x,y:roofHeight+3,z:HOUSE.z},beam:true,beamTop:roofHeight+3+beamOffsetY,beamBottom:roofHeight+1.0*(1-landingT),beamRadius,phase:ride.phase};
   }
   const onRoof=(x,z)=>x>=ROOF.minX&&x<=ROOF.maxX&&z>=ROOF.minZ&&z<=ROOF.maxZ;
   const insideHouse=(x,z)=>x>=11.35&&x<=14.05&&z>=-0.92&&z<=1.52;
   const blockedAt=(x,z)=>insideHouse(x,z)&&!onRoof(x,z);
   return Object.freeze({
     houseMeshes,ufoMeshes,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
+    ufoHome:UFO_HOME,ufoScale,ufoFootprint,ufoGround,beamRadius,
     roofHeight,roofBounds:ROOF,onRoof,blockedAt,
     heightAt:(x,z)=>onRoof(x,z)?roofHeight:null,
     startPickup,step,visual,
     get transporting(){return !!ride;},
-    status:()=>({houseFaces:houseFaces.length,houseMeshes:houseMeshes.length,houseGround:ground,roofHeight,ridePhase:ride?.phase||'idle'}),
+    status:()=>({houseFaces:houseFaces.length,houseMeshes:houseMeshes.length,houseGround:ground,roofHeight,ufoGround,ufoHome:UFO_HOME,ufoScale,ufoFootprint,ridePhase:ride?.phase||'idle'}),
   });
 }
