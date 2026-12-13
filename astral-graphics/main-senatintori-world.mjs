@@ -3,6 +3,7 @@ import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./Astral
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { createSenaatintoriWorldAdapter } from "./SenaatintoriWorldAdapter.mjs";
 import { createDragonPerformanceGovernor } from "./DragonPerformanceGovernor.mjs";
+import { runSenaatintoriTexturePixelProbe } from "./SenaatintoriTexturePixelProbe.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#world-status");
@@ -139,6 +140,8 @@ try {
     `${backendLabel} · ${quality.toUpperCase()} · ${d.loadedParts}/${d.map.parts} osaa · ${d.batchCount} piirtoerää · ${d.loadedChunkCount} lohkoa`;
 
   if (new URLSearchParams(window.location.search).get("diagnostics") === "1") {
+    window.AstralSenaatintoriPixelProbe = () =>
+      runSenaatintoriTexturePixelProbe(Babylon, core?.engine, scene);
     window.AstralSenaatintoriWorldDiag = () => ({
       backend: core?.backend,
       engine: core?.diagnostics?.(),
