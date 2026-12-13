@@ -103,8 +103,9 @@ async function verifyWorld({ backend, lighting, screenshot }) {
       "Every direct scene light must be disabled in the lighting-off run.");
   } else {
     assert.equal(diagnostics.lighting.shadowsEnabled, true, "Lighting-on high-quality run must keep shadows enabled.");
+    assert.ok(diagnostics.lighting.sceneLights.length > 0, "Integrated full-world test must contain scene lights.");
     assert.ok(diagnostics.lighting.sceneLights.every(light => light.enabled === true),
-      "Every direct scene light must be enabled in the lighting-on run.");
+      "Every direct scene light must be enabled in the integrated run.");
   }
   assert.equal(typeof diagnostics?.gpuTimerQuery?.available, "boolean", "GPU timer-query support must be explicitly reported.");
   assert.equal(diagnostics?.gpuTimerQuery?.measurementEnabled, true, "GPU timing instrumentation must be enabled only in diagnostic mode.");
@@ -225,6 +226,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
     { timeout: 15000 },
   );
   const travelled = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  assert.equal(travelled.quality, "high", "Full quality must remain active during free-flight travel.");
+  assert.equal(travelled.lighting.mode, "on", "Lighting must remain enabled during free-flight travel.");
   assert.equal(travelled.world.loadedParts, diagnostics.world.loadedParts,
     "Moving far outside the map must not hide or unload map geometry.");
   assert.equal(travelled.world.loadedChunkCount, diagnostics.world.loadedChunkCount,
@@ -244,6 +247,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   );
   await page.waitForTimeout(1200);
   const zoomed = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  assert.equal(zoomed.quality, "high", "Full quality must remain active after camera travel.");
+  assert.equal(zoomed.lighting.mode, "on", "Lighting must remain enabled after camera travel.");
   assert.equal(zoomed.world.loadedParts, diagnostics.world.loadedParts,
     "Free camera travel must preserve full map geometry.");
   const closeupScreenshot = screenshot.replace(".png", "-closeup.png");
@@ -260,6 +265,28 @@ async function verifyWorld({ backend, lighting, screenshot }) {
     initialPosition,
     { timeout: 10000 },
   );
+  await page.waitForTimeout(2500);
+  const completed = await page.evaluate(() => ({
+    diagnostics: window.AstralSenaatintoriWorldDiag(),
+    memory: performance.memory ? {
+      usedJSHeapSize: performance.memory.usedJSHeapSize,
+      totalJSHeapSize: performance.memory.totalJSHeapSize,
+      jsHeapSizeLimit: performance.memory.jsHeapSizeLimit,
+    } : null,
+  }));
+  assert.equal(completed.diagnostics.quality, "high", "Integrated scenario ended below full quality.");
+  assert.equal(completed.diagnostics.lighting.mode, "on", "Integrated scenario ended with lighting disabled.");
+  assert.equal(completed.diagnostics.world.loadedParts, diagnostics.world.loadedParts,
+    "The complete map must remain mounted at the end of the scenario.");
+  assert.equal(completed.diagnostics.world.loadedChunkCount, diagnostics.world.loadedChunkCount,
+    "Every full-detail chunk must remain mounted at the end of the scenario.");
+  console.log("SENAATINTORI INTEGRATED SCENARIO METRICS", JSON.stringify({
+    initial: diagnostics,
+    afterTravel: travelled,
+    afterReturn: zoomed,
+    completed: completed.diagnostics,
+    memory: completed.memory,
+  }));
   assert.deepEqual(pageErrors, [], `Browser page errors: ${pageErrors.join(" | ")}`);
   assert.deepEqual(consoleErrors, [], `Browser console errors: ${consoleErrors.join(" | ")}`);
   assert.deepEqual(requestFailures, [], `Browser request failures: ${JSON.stringify(requestFailures)}`);
@@ -285,19 +312,14 @@ async function verifyWorld({ backend, lighting, screenshot }) {
 }
 
 try {
-  const webgl = await verifyWorld({
-    backend: "webgl2",
-    lighting: "off",
-    screenshot: `${outputDir}/senatintori-mobile-webgl2-lighting-off.png`,
-  });
-  console.log("SENAATINTORI LIGHTING OFF QA PASS", JSON.stringify(webgl));
-
-  const lit = await verifyWorld({
+  // One integrated, production-like scenario: full quality, real scene lighting,
+  // full map geometry, mobile viewport changes and unrestricted camera travel.
+  const integrated = await verifyWorld({
     backend: "webgl2",
     lighting: "on",
-    screenshot: `${outputDir}/senatintori-mobile-webgl2-lighting-on.png`,
+    screenshot: `${outputDir}/senatintori-mobile-integrated-high.png`,
   });
-  console.log("SENAATINTORI LIGHTING ON QA PASS", JSON.stringify(lit));
+  console.log("SENAATINTORI INTEGRATED FULL-WORLD QA PASS", JSON.stringify(integrated));
 } finally {
   await browser.close();
 }
