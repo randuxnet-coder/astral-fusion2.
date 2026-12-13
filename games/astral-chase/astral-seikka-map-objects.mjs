@@ -25,6 +25,36 @@ function packFaces(faces, meshFactory) {
   }));
 }
 
+function packUfoStrokes(strokes, meshFactory) {
+  const groups=new Map();
+  for(const stroke of strokes||[]) {
+    const points=stroke.points||[], color=stroke.color||'#78c9f7';
+    let group=groups.get(color);
+    if(!group){group={color,vertices:[],indices:[]};groups.set(color,group);}
+    const radius=Math.max(.012,(Number(stroke.width)||.0035)*3.2);
+    for(let i=0;i<points.length-1;i++) {
+      const a=points[i],b=points[i+1],axis=b.map((v,k)=>v-a[k]),length=Math.hypot(...axis);
+      if(length<1e-6)continue;
+      const n=axis.map(v=>v/length),ref=Math.abs(n[1])>.88?[1,0,0]:[0,1,0];
+      const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const raw=cross(n,ref),mag=Math.hypot(...raw)||1,u=raw.map(v=>v/mag),v=cross(n,u);
+      const sides=5,base=group.vertices.length/6;
+      for(const p of [a,b])for(let j=0;j<sides;j++){
+        const angle=j*2*Math.PI/sides,normal=u.map((q,k)=>q*Math.cos(angle)+v[k]*Math.sin(angle));
+        group.vertices.push(p[0]+normal[0]*radius,p[1]+normal[1]*radius,p[2]+normal[2]*radius,...normal);
+      }
+      for(let j=0;j<sides;j++){
+        const next=(j+1)%sides,a0=base+j,a1=base+next,b0=base+sides+j,b1=base+sides+next;
+        group.indices.push(a0,b0,a1,a1,b0,b1);
+      }
+    }
+  }
+  return [...groups.values()].filter(g=>g.indices.length).map(g=>({
+    mesh:meshFactory({v:new Float32Array(g.vertices),i:new Uint16Array(g.indices)}),
+    color:g.color.startsWith('#')?[0,2,4].map(i=>parseInt(g.color.slice(i+1,i+3),16)/255):[.47,.79,.95],
+  }));
+}
+
 function sphereData(lat=12, lon=18) {
   const v=[], i=[];
   for(let y=0;y<=lat;y++) {
@@ -51,7 +81,7 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
   const houseFaces=api.gamePolygonsAt([HOUSE.x,ground,HOUSE.z],HOUSE.yaw,HOUSE.scale);
   if(!Array.isArray(houseFaces)||houseFaces.length<100) throw new Error('D15C returned incomplete native house geometry');
   const houseMeshes=packFaces(houseFaces,meshFactory);
-  const ufoMesh=meshFactory(sphereData());
+  const ufoStrokes=globalThis.window?.AstralUfoD17A?.makeParts?.()||[];\n  const ufoMeshes=packUfoStrokes(ufoStrokes,meshFactory);\n  if(!ufoMeshes.length) throw new Error('D17A native UFO geometry is unavailable');
   const roofHeight=ground+ROOF.rise;
   let ride=null;
   const clamp=t=>Math.max(0,Math.min(1,t));
@@ -97,7 +127,7 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
   const insideHouse=(x,z)=>x>=11.35&&x<=14.05&&z>=-0.92&&z<=1.52;
   const blockedAt=(x,z)=>insideHouse(x,z)&&!onRoof(x,z);
   return Object.freeze({
-    houseMeshes,ufoMesh,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
+    houseMeshes,ufoMeshes,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
     roofHeight,roofBounds:ROOF,onRoof,blockedAt,
     heightAt:(x,z)=>onRoof(x,z)?roofHeight:null,
     startPickup,step,visual,
