@@ -38,18 +38,23 @@ function strokeBounds(strokes) {
 function packUfoStrokes(strokes, meshFactory, scale, centerX, centerZ) {
   const groups=new Map();
   const transform=p=>[(p[0]-centerX)*scale,p[1]*scale,(p[2]-centerZ)*scale];
+  const sides=5,maxVertices=60000;
   for(const stroke of strokes||[]) {
     const points=stroke.points||[], color=stroke.color||'#78c9f7';
-    let group=groups.get(color);
-    if(!group){group={color,vertices:[],indices:[]};groups.set(color,group);}
+    let buckets=groups.get(color);
+    if(!buckets){buckets=[];groups.set(color,buckets);}
     const radius=Math.max(.012,(Number(stroke.width)||.0035)*3.2)*scale;
     for(let i=0;i<points.length-1;i++) {
       const a=transform(points[i]),b=transform(points[i+1]),axis=b.map((v,k)=>v-a[k]),length=Math.hypot(...axis);
       if(length<1e-6)continue;
+      let group=buckets[buckets.length-1];
+      if(!group||group.vertices.length/6+sides*2>maxVertices){
+        group={color,vertices:[],indices:[]};buckets.push(group);
+      }
       const n=axis.map(v=>v/length),ref=Math.abs(n[1])>.88?[1,0,0]:[0,1,0];
       const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
       const raw=cross(n,ref),mag=Math.hypot(...raw)||1,u=raw.map(v=>v/mag),v=cross(n,u);
-      const sides=5,base=group.vertices.length/6;
+      const base=group.vertices.length/6;
       for(const p of [a,b])for(let j=0;j<sides;j++){
         const angle=j*2*Math.PI/sides,normal=u.map((q,k)=>q*Math.cos(angle)+v[k]*Math.sin(angle));
         group.vertices.push(p[0]+normal[0]*radius,p[1]+normal[1]*radius,p[2]+normal[2]*radius,...normal);
@@ -60,7 +65,7 @@ function packUfoStrokes(strokes, meshFactory, scale, centerX, centerZ) {
       }
     }
   }
-  return [...groups.values()].filter(g=>g.indices.length).map(g=>({
+  return [...groups.values()].flat().filter(g=>g.indices.length).map(g=>({
     mesh:meshFactory({v:new Float32Array(g.vertices),i:new Uint16Array(g.indices)}),
     color:g.color.startsWith('#')?[0,2,4].map(i=>parseInt(g.color.slice(i+1,i+3),16)/255):[.47,.79,.95],
   }));
