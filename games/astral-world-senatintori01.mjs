@@ -77,7 +77,12 @@ const boundsFromPoints = (points) => ({
 });
 const PRESET_PARTS = PRESET.parts.map((part) => {
   const id = part.sourceId.startsWith(PREFIX) ? part.sourceId.slice(PREFIX.length) : part.sourceId;
-  const points = part.points.map((point) => point.map(roundCoordinate));
+  // This preset instance is created only for this runtime module, so round
+  // its arrays in place and avoid keeping a second full copy of all vertices.
+  const points = part.points;
+  for (const point of points) {
+    for (let axis = 0; axis < 3; axis++) point[axis] = roundCoordinate(point[axis]);
+  }
   return {
     id,
     sourceId: part.sourceId,
