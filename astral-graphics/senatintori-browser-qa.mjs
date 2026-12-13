@@ -116,8 +116,10 @@ async function verifyWorld({ backend, screenshot }) {
     { timeout: 45000 },
   );
   const measuredDiagnostics = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
-  assert.ok(measuredDiagnostics.framePerformance.p95Ms >= measuredDiagnostics.framePerformance.medianMs,
-    "Frame-time percentile ordering is invalid.");
+  assert.ok(
+    measuredDiagnostics.framePerformance.frameIntervalMs.p95 >= measuredDiagnostics.framePerformance.frameIntervalMs.median,
+    "Frame-time percentile ordering is invalid.",
+  );
   console.log("SENAATINTORI WORLD BROWSER DIAGNOSTICS", JSON.stringify({
     backend: measuredDiagnostics.backend,
     camera: measuredDiagnostics.camera,
