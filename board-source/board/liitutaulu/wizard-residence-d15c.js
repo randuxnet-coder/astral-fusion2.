@@ -427,8 +427,17 @@ const status=()=>{
   geometryGroups:Object.fromEntries(groups.map(([id])=>[id,base[id].length])),
   view:{...opts,visible:{...opts.visible}},time:timeline,studyReference:'user-supplied coastal residence composite'};
 };
+function gamePolygonsAt(position,yaw=0,scale=1){
+ if(!Array.isArray(position)||position.length!==3||!position.every(finite)||!finite(yaw)||!finite(scale)||scale<=0)return[];
+ const c=Math.cos(yaw),s=Math.sin(yaw),output=[];
+ for(const [part,faces] of Object.entries(base))for(const f of faces){
+  const vertices=f.v.map(([x,y,z])=>[position[0]+scale*(c*x-s*z),position[1]+scale*y,position[2]+scale*(s*x+c*z)]);
+  output.push({v:vertices,c:f.c.slice(),kind:f.kind,part,unlit:f.unlit});
+ }
+ return output;
+}
 window.AstralWizardResidenceD15C=Object.freeze({
- version:'D15c',polygons:polys,onFrame,render,status,focus,boundsPoints,setPosition,setVisible,
+ version:'D15c',polygons:polys,gamePolygonsAt,onFrame,render,status,focus,boundsPoints,setPosition,setVisible,
  scenePlacement:anchor,groups:()=>groups.map(([id,fi,eng])=>({id,fi,en:eng})),
  testing:{buildFaces:()=>Object.values(base).reduce((n,p)=>n+p.length,0),groups:()=>Object.fromEntries(Object.entries(base).map(([k,v])=>[k,v.length]))}});
 })();

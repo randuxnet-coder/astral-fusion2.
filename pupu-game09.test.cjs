@@ -66,13 +66,13 @@ test('PUPU-LOAD-01 reports each failed module and blocks startup when any module
 test('PUPU-21 character selector switches rabbit fox and snake without resetting game state',()=>{
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
  for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
- assert.match(source,/selectedCharacter=dragonCharacter\?\.ok&&dragonRenderParts\.length>0\?'dragon':'fox'/);assert.match(source,/actorWorld\.selected=selectedCharacter/);
+ assert.match(source,/let selectedCharacter='rabbit';/);assert.match(source,/actorWorld\.selected=selectedCharacter/);
  assert.match(source,/selectedCharacter=character;[\s\S]{0,120}updateCharacterHud\(\);[\s\S]{0,100}parts=character==='dragon'\?\[\]:next\.map/);
  assert.match(source,/characterLibraryStatus/);
  assert.match(source,/Pelin eteneminen säilyi/);
  assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
 });
-test('PUPU-22 keeps the authored fox as fallback while preferring the saved native dragon',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/selectedCharacter=dragonCharacter\?\.ok&&dragonRenderParts\.length>0\?'dragon':'fox'/);assert.match(source,/parts=selectedCharacter==='dragon'\?\[\]:actorParts\.fox\.map/);});
+test('PUPU-22 keeps the authored fox available while rabbit is the first playable character',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/let selectedCharacter='rabbit';/);assert.match(source,/parts=selectedCharacter==='dragon'\?\[\]:actorParts\.fox\.map/);});
 test('PUPU-23 scales the authored fox rig to a full character instead of a tiny orange clump',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();const parts=load().strokesToGameParts(strokes);assert.ok(parts.length>=40);const extent=(p,axis)=>Math.sqrt(p.basis.reduce((sum,v,i)=>sum+(v[axis]*p.radii[i])**2,0));const low=Math.min(...parts.map(p=>p.center[1]-extent(p,1))),high=Math.max(...parts.map(p=>p.center[1]+extent(p,1)));assert.ok(high-low>=1.5&&high-low<=1.6,`fox height ${high-low}`);const left=Math.min(...parts.map(p=>p.center[0]-extent(p,0))),right=Math.max(...parts.map(p=>p.center[0]+extent(p,0)));assert.ok(right-left>.5);assert.ok(parts.every(p=>p.sourceStroke&&p.basis.length===3));assert.ok(new Set(parts.map(p=>p.color)).size>=4);});
 test('PUPU-21 fox and snake fallback geometry retains stable source and rig hierarchy metadata',()=>{
  const a=load(),p=a.strokesToGameParts([{name:'Pää',sourceId:'astral-fox-01:head',jointName:'head',parentJoint:'neck',material:'fox-fur',color:'#d96b24',points:[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]}])[0];
@@ -201,3 +201,24 @@ test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated
 });
 
 test('PUPU-30 skips local viewport updates when the original reactor renderer owns WebGL',()=>{assert.match(source,/if\(gl\)gl\.viewport\(0,0,canvas\.width,canvas\.height\)/);});
+
+
+test('PUPU-31 exposes the Liitutaulu-native wizard as a playable Seikka character',async()=>{
+ const adapter=await import('./games/astral-chase/liitutaulu-wizard-adapter.mjs');
+ let made=0,animated=0;
+ const oval=(name)=>({name,points:Array.from({length:36},(_,i)=>[Math.cos(i/36*Math.PI*2)*.2,.5+Math.sin(i/36*Math.PI*2)*.2,0]),color:'#8855aa'});
+ const line=(name)=>({name,points:[[0,.5,0],[.2,.2,0]],color:'#332244'});
+ const attachment={magician:()=>[oval('Taikurin pää'),oval('Taikurin vartalo'),line('Oikea olkavarsi'),line('Oikea kyynärvarsi'),line('Oikea kämmen'),line('Vasen olkavarsi'),line('Vasen kyynärvarsi'),line('Vasen kämmen'),line('Oikea jalka'),line('Vasen jalka')],hat:()=>[line('Hatun lieri')]};
+ const model={makeParts(parts){made++;return [...parts,...Array.from({length:10},(_,i)=>oval('D16ZB detail '+i))];},animate(parts,entry,seconds){animated++;assert.ok(['idle','walk'].includes(entry.clip));assert.ok(Number.isFinite(seconds));}};
+ const game={strokesToGameParts(parts){return parts.filter(p=>p.points.length>=6).map(p=>({name:p.name,center:[0,.8,0],radii:[.1,.1,.1],basis:[[1,0,0],[0,1,0],[0,0,1]],color:p.color}));}};
+ const idle=adapter.buildWizardLiitutauluParts({attachment,model,game});
+ const walk=adapter.buildWizardLiitutauluParts({attachment,model,game,seconds:1.2,velocity:.8});
+ assert.equal(idle.ok,true);assert.equal(walk.ok,true);
+ assert.ok(idle.parts.length>=10);assert.ok(idle.nativeParts>=10);
+ assert.equal(idle.source,'Liitutaulu D08a + D16ZB');
+ assert.equal(idle.animation,'idle');assert.equal(walk.animation,'walk');
+ assert.equal(made,2);assert.equal(animated,2);
+ const source=(await import('node:fs')).readFileSync('./board-source/board/pupupeli/game.js','utf8');
+ assert.match(source,/wizardButton\.dataset\.character='wizard'/);
+ assert.match(source,/setCharacter\('wizard'\)/);
+});

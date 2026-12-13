@@ -43,7 +43,7 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.22;m
 @media(max-width:760px){.choices{grid-template-columns:1fr}.card{min-height:0;padding:18px;display:grid;grid-template-columns:43px 1fr;column-gap:12px}.card-icon{grid-row:1/4;margin:3px 0}.card h3,.card .desc,.card .cta{grid-column:2}.card .desc{margin:4px 0 10px}.card .cta{width:100%}.scene-list{grid-template-columns:1fr}.home{padding:23px 0 40px}.scene-section,.workflow{margin-top:27px}}
 @media(max-width:390px){.wrap{padding:0 12px}.site-head{min-height:66px}.card{padding:14px}.scene-card{padding:14px}.steps{gap:5px}.step{font-size:.82rem}.workflow{padding:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-</style><style>.release{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#c9e8ea;margin:0 0 18px;font-size:.82rem}.release strong{color:#9de2cb}.hero-cover{width:100%;height:auto;max-height:210px;object-fit:cover;border:1px solid #507d9c;border-radius:15px;margin-bottom:20px}.scene-card .linklabel{line-height:1.4}</style></head>
+</style><style>.release{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#c9e8ea;margin:0 0 18px;font-size:.82rem}.release strong{color:#9de2cb}.hero-cover{width:100%;height:auto;max-height:210px;object-fit:cover;border:1px solid #507d9c;border-radius:15px;margin-bottom:20px}.scene-card .linklabel{line-height:1.4}.seikka-list{grid-template-columns:1fr}.seikka-map-card{max-width:760px}</style></head>
 <body><aside style="padding:12px;background:#342650;color:white;text-align:center">QA02 – itsenäisten osien yhteinen testiversio. Ei tuotanto. <a style="color:white" href="/qa02-result.json">Tekninen raportti</a> · <a style="color:white" href="/Astral-QA01c4d.html" download>Offline-reaktori</a></aside><aside id="astral-qa-warning" aria-label="Tekoälyavusteisen ohjelmoinnin varoitus" style="max-width:960px;margin:1rem auto;padding:1rem;border:1px solid #caa16b;border-radius:12px;background:#192536;color:#f4f9ff"><h2 style="font-size:1.15rem;margin:0 0 .5rem">Varoitus – tekoälyavusteinen ohjelmistokehitys</h2><p>Astral on ihmisen ohjaama, tekoälyavusteisesti rakennettu kokeellinen tutkimus-, suunnittelu- ja oppimisympäristö. Tekoälyn tuottama koodi, laskentamallit ja testiraportit voivat sisältää virheitä ja perusteettomia oletuksia. Toimiva visualisointi tai onnistunut ohjelmistotesti ei yksin todista fysikaalista tai teknistä oikeellisuutta. Astral ei ole sertifioitu reaktorin suunnittelu- tai turvallisuusjärjestelmä.</p><p><a href="/qa-audit.html" style="color:#a5e6ff;text-decoration:underline">Lue itsekriittinen auditointi ja korjausjärjestys (24.11.2026)</a></p></aside>
 <a class="skip" href="#sisalto">Siirry sisältöön</a>
 <header class="site-header"><div class="wrap site-head"><div class="wordmark">ASTRAL</div><div class="subtitle">Tutki · Rakenna · Animoi</div></div></header>
@@ -67,6 +67,12 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.22;m
  <a class="card" href="/liitutaulu/"><span class="card-icon" aria-hidden="true">✎</span><h3>3D-liitutaulu</h3><p class="desc">Piirrä, rakenna ja animoi samoja XYZ-objekteja 2D- ja 3D-näkymissä. Työt tallennetaan paikallisesti selaimeen.</p><span class="cta">Avaa liitutaulu</span></a>
  <a class="card" href="/tarot/"><span class="card-icon" aria-hidden="true">✦</span><h3>Tarot ja pupu</h3><p class="desc">Tutustu Astralin erilliseen Tarot-kokonaisuuteen.</p><span class="cta">Avaa Tarot</span></a>
  </nav>
+ <section class="scene-section" aria-labelledby="seikka-title">
+ <p class="eyebrow">Astralin peli</p><h2 id="seikka-title">Seikka</h2>
+ <div class="scene-list seikka-list">
+ <a class="scene-card seikka-map-card" href="/astral-chase/" aria-label="Aloita Astralin Seikka Senaatintorin kartalla"><span class="scene-icon" aria-hidden="true">🏛️</span><div><h3>Senaatintori – karttaseikkailu</h3><p class="desc">Jatka Astralin Seikka-peliä Senaatintorin kartalla. Astralin hahmot, ohjaus, kamera ja animaatiot toimivat samalla peliytimellä.</p><span class="linklabel">Aloita Seikka Senaatintorilla</span></div></a>
+ </div>
+ </section>
  <section class="scene-section" aria-labelledby="scene-title">
  <p class="eyebrow">Kokeile 3D-liitutaulua</p><h2 id="scene-title">Taikurin talo ja UFO</h2>
  <div class="scene-list">
