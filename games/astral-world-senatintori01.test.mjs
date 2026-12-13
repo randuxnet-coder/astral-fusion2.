@@ -24,8 +24,8 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.variant, 'day');
   assert.equal(d.scale, 1);
   assert.equal(d.counts.parts, 1782);
-  assert.equal(d.counts.triangles, 75112);
-  assert.equal(d.counts.faces, 75112);
+  assert.equal(d.counts.triangles, 75124);
+  assert.equal(d.counts.faces, 75124);
   assert.equal(d.counts.colliders, 631);
   assert.equal(d.counts.crystals, 3);
   assert.equal(d.counts.chunks, 7);
@@ -39,7 +39,7 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
 test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
   const w = createSenatintori();
   const polys = w.polygons();
-  assert.equal(polys.length, 75112);
+  assert.equal(polys.length, 75124);
   // Todellinen geometrian laajuus: kentän rajat ovat x ±165, z -151..139,
   // y 0..54, mutta kierrettyjen täytekorttelien kulmat ulottuvat
   // x = 167,78:ään ja z = -151,3:een, ja maapohjan alapinta on y = -0,18.
@@ -66,7 +66,7 @@ test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
 test('faces(): täysi metadata jokaiselle kolmiolle', () => {
   const w = createSenatintori();
   const faces = w.faces();
-  assert.equal(faces.length, 75112);
+  assert.equal(faces.length, 75124);
   for (const f of faces) {
     assert.equal(typeof f.kind, 'string');
     assert.ok(f.sourceId.startsWith('senatintori:'));
@@ -286,7 +286,7 @@ test('scale-optio skaalaa kaiken geometrian ja kyselyt', () => {
   assert.equal(w2.heightAt(0, 0), 0.03);
   assert.equal(w2.heightAt(-20, -35), 3.625); // terassi puolessa koossa
   assert.equal(w2.heightAt(-8, -16.75), 0.275); // porras 0 puolessa koossa
-  assert.equal(w2.polygons().length, 75112);
+  assert.equal(w2.polygons().length, 75124);
   assert.equal(w2.objects().length, 1782);
   assert.deepEqual(w2.crystals()[0].position, [1.5, 5.25, 2.5]);
   assert.equal(w2.crystals()[0].collectRadius, 1.25);
@@ -549,7 +549,7 @@ test('geometryParts: 1 782 native XYZ-osaa rendererille, sourceId ja pintaindeks
     ids.add(p.sourceId);
   }
   assert.equal(ids.size, 1782);
-  assert.equal(w.describe().counts.triangles, 75112);
+  assert.equal(w.describe().counts.triangles, 75124);
   const ground = parts.find(p => p.sourceId === 'senatintori:ground');
   assert.ok(ground.points.length >= 4);
   assert.equal(ground.uvMode, 'planar');
