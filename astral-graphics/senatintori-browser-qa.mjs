@@ -91,6 +91,11 @@ async function verifyWorld({ backend, screenshot }) {
     catch (error) { return { diagnosticsError: error.message }; }
   });
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
+  assert.equal(typeof diagnostics?.gpuTimerQuery?.available, "boolean", "GPU timer-query support must be explicitly reported.");
+  assert.equal(diagnostics?.gpuTimerQuery?.measurementEnabled, true, "GPU timing instrumentation must be enabled only in diagnostic mode.");
+  if (!diagnostics.gpuTimerQuery.available) {
+    assert.equal(diagnostics.gpuTimerQuery.frameTimeMs, null, "Unsupported GPU timing must be reported as null, not as a fabricated zero.");
+  }
   assert.equal(diagnostics?.camera?.type, "UniversalCamera", "The map viewer must use a true free-flight camera.");
   assert.equal(diagnostics?.camera?.checkCollisions, false, "The free inspection camera must never collide with map geometry.");
   assert.equal(diagnostics?.camera?.applyGravity, false, "The inspection camera must not be pulled back to the ground.");
@@ -116,6 +121,13 @@ async function verifyWorld({ backend, screenshot }) {
     { timeout: 45000 },
   );
   const measuredDiagnostics = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  if (measuredDiagnostics.gpuTimerQuery.available) {
+    assert.ok(Number.isFinite(measuredDiagnostics.gpuTimerQuery.frameTimeMs?.lastSecondAverage),
+      "Supported GPU timer query must return a numeric asynchronous frame-time sample.");
+  } else {
+    assert.equal(measuredDiagnostics.gpuTimerQuery.frameTimeMs, null,
+      "Unsupported GPU timer query must remain explicitly unavailable.");
+  }
   assert.ok(
     measuredDiagnostics.framePerformance.frameIntervalMs.p95 >= measuredDiagnostics.framePerformance.frameIntervalMs.median,
     "Frame-time percentile ordering is invalid.",
