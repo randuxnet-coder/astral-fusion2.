@@ -204,6 +204,7 @@ try {
     window.AstralSenaatintoriWorldDiag = () => ({
       backend: core?.backend,
       quality,
+      hardwareScalingLevel: core?.engine?.getHardwareScalingLevel?.() ?? null,
       startup: {
         readyMs: viewerReadyAt === null ? null : viewerReadyAt - startupStartedAt,
         firstFrameMs: firstFrameAt === null ? null : firstFrameAt - startupStartedAt,
