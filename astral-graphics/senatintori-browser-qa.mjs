@@ -19,7 +19,7 @@ const browser = await chromium.launch({
   ],
 });
 
-async function verifyWorld({ backend, screenshot }) {
+async function verifyWorld({ backend, lighting, screenshot }) {
   const page = await browser.newPage({
     viewport: { width: 393, height: 852 },
     deviceScaleFactor: 2,
@@ -38,6 +38,7 @@ async function verifyWorld({ backend, screenshot }) {
   const url = new URL("/experiments/astral-senatintori-world01/", baseUrl);
   url.searchParams.set("diagnostics", "1");
   if (backend) url.searchParams.set("backend", backend);
+  url.searchParams.set("lighting", lighting);
 
   const response = await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
   try {
@@ -91,6 +92,14 @@ async function verifyWorld({ backend, screenshot }) {
     catch (error) { return { diagnosticsError: error.message }; }
   });
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
+  assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
+  assert.equal(typeof diagnostics?.lighting?.shadowsEnabled, "boolean", "Shadow state must be reported.");
+  if (lighting === "off") {
+    assert.equal(diagnostics.lighting.shadowsEnabled, false, "Lighting-off run must disable shadows.");
+    assert.ok(diagnostics.lighting.sceneLights.length > 0, "Lighting-off run must report the scene light inventory.");
+    assert.ok(diagnostics.lighting.sceneLights.every(light => light.enabled === false),
+      "Every direct scene light must be disabled in the lighting-off run.");
+  }
   assert.equal(typeof diagnostics?.gpuTimerQuery?.available, "boolean", "GPU timer-query support must be explicitly reported.");
   assert.equal(diagnostics?.gpuTimerQuery?.measurementEnabled, true, "GPU timing instrumentation must be enabled only in diagnostic mode.");
   if (!diagnostics.gpuTimerQuery.available) {
@@ -138,6 +147,7 @@ async function verifyWorld({ backend, screenshot }) {
     world: measuredDiagnostics.world,
     framePerformance: measuredDiagnostics.framePerformance,
     gpuTimerQuery: measuredDiagnostics.gpuTimerQuery,
+    lighting: measuredDiagnostics.lighting,
     status: await page.locator("#world-status").textContent(),
     canvas: await page.locator("#renderCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
   }));
@@ -251,6 +261,7 @@ async function verifyWorld({ backend, screenshot }) {
   await page.close();
   return {
     backend: diagnostics.backend,
+    lighting,
     loadedParts: diagnostics.world.loadedParts,
     travelledParts: travelled.world.loadedParts,
     returnedParts: zoomed.world.loadedParts,
@@ -270,12 +281,14 @@ async function verifyWorld({ backend, screenshot }) {
 try {
   const webgl = await verifyWorld({
     backend: "webgl2",
+    lighting: "off",
     screenshot: `${outputDir}/senatintori-mobile-webgl2.png`,
   });
   console.log("SENAATINTORI MOBILE BROWSER QA PASS", JSON.stringify(webgl));
 
   const automatic = await verifyWorld({
     backend: null,
+    lighting: "on",
     screenshot: `${outputDir}/senatintori-mobile-auto.png`,
   });
   console.log("SENAATINTORI AUTO BACKEND QA PASS", JSON.stringify(automatic));
