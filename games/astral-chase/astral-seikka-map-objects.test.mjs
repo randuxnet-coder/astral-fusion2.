@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 test('D15C native wizard residence geometry is available to Astral Seikka', async()=>{
-  globalThis.window={};
+  globalThis.window={AstralSeikkaMode:true};
   globalThis.document={documentElement:{lang:'fi'}};
   globalThis.localStorage={getItem:()=>null,setItem:()=>true};
   await import('../../board-source/board/liitutaulu/wizard-residence-d15c.js');
@@ -20,9 +20,11 @@ test('Astral Seikka map objects build the house, pickup beam, flight and roof la
   globalThis.document={documentElement:{lang:'fi'}};
   globalThis.localStorage={getItem:()=>null,setItem:()=>true};
   await import('../../board-source/board/liitutaulu/wizard-residence-d15c.js');
+  await import('../../board-source/board/liitutaulu/ufo-d17a.js');
   const {createAstralSeikkaMapObjects}=await import('./astral-seikka-map-objects.mjs');
   const objects=createAstralSeikkaMapObjects(data=>data,()=>0);
   assert.ok(objects.houseMeshes.length>1);
+  assert.ok(objects.ufoMeshes.length>0,'the original D17A UFO strokes must be converted into native WebGL meshes');
   assert.ok(objects.status().houseFaces>100);
   assert.equal(objects.heightAt(objects.housePosition.x,objects.housePosition.z),objects.roofHeight);
   assert.equal(objects.blockedAt(12.1,.1),true);
