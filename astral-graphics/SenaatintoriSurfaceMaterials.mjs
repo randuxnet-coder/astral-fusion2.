@@ -339,6 +339,31 @@ function drawStone(ctx, size, colors, seed) {
   }
 }
 
+function drawGranite(ctx, size, colors, seed) {
+  const random = randomFor(seed);
+  ctx.fillStyle = colors.base || "#f1f0eb";
+  ctx.fillRect(0, 0, size, size);
+  // Fine, low-contrast mineral grains: the stone remains visibly white.
+  for (let i = 0; i < 2600; i++) {
+    const shade = random();
+    ctx.fillStyle = shade > 0.78
+      ? `rgba(255,255,255,${(0.10 + random() * 0.16).toFixed(3)})`
+      : `rgba(82,88,94,${(0.025 + random() * 0.075).toFixed(3)})`;
+    const x = random() * size, y = random() * size;
+    const dot = 0.6 + random() * 1.8;
+    ctx.fillRect(x, y, dot, dot);
+  }
+  ctx.strokeStyle = "rgba(110,116,120,0.045)";
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 24; i++) {
+    const x = random() * size, y = random() * size;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (random() - 0.5) * 18, y + (random() - 0.5) * 7);
+    ctx.stroke();
+  }
+}
+
 function drawWood(ctx, size, colors, seed) {
   const random = randomFor(seed);
   ctx.fillStyle = colors.base || "#705137";
@@ -493,7 +518,7 @@ function dimensionsFor(pattern, scale) {
     flag: [480, 300], "street-sign": [640, 128], "tram-sign": [640, 96],
     "bar-sign": [256, 340], stripes: [256, 64], glow: [64, 64], "sky-gradient": [64, 512],
     asphalt: [256, 256], grass: [256, 256], concrete: [256, 256],
-    foliage: [256, 256], bark: [256, 256], stone: [256, 256], wood: [256, 256], canvas: [256, 256], slate: [256, 256], patina: [256, 256], crosswalk: [256, 256],
+    foliage: [256, 256], bark: [256, 256], stone: [256, 256], granite: [256, 256], wood: [256, 256], canvas: [256, 256], slate: [256, 256], patina: [256, 256], crosswalk: [256, 256],
   }[pattern] || [256, 256];
   return { width: Math.max(32, Math.round(base[0] * scale)), height: Math.max(32, Math.round(base[1] * scale)) };
 }
@@ -549,13 +574,13 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
   }
 
   function textureFor(part, definition) {
-    if (["asphalt", "grass", "concrete", "foliage", "bark", "stone", "wood", "canvas", "slate", "patina", "crosswalk"].includes(definition.pattern)) {
+    if (["asphalt", "grass", "concrete", "foliage", "bark", "stone", "granite", "wood", "canvas", "slate", "patina", "crosswalk"].includes(definition.pattern)) {
       const pattern = definition.pattern;
-      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" || pattern === "foliage" ? 5 : pattern === "bark" || pattern === "wood" ? 4 : pattern === "stone" || pattern === "concrete" ? 3 : pattern === "crosswalk" ? 1 : 2;
+      const repeat = pattern === "asphalt" ? 7 : pattern === "grass" || pattern === "foliage" ? 5 : pattern === "bark" || pattern === "wood" ? 4 : pattern === "stone" || pattern === "granite" || pattern === "concrete" ? 3 : pattern === "crosswalk" ? 1 : 2;
       const key = definition.id;
       const drawByPattern = {
         asphalt: drawAsphalt, grass: drawGrass, concrete: drawConcrete,
-        foliage: drawFoliage, bark: drawBark, stone: drawStone, crosswalk: drawCrosswalk,
+        foliage: drawFoliage, bark: drawBark, stone: drawStone, granite: drawGranite, crosswalk: drawCrosswalk,
         wood: drawWood, canvas: drawCanvas, slate: drawSlate, patina: drawPatina,
       };
       const draw = drawByPattern[pattern];
@@ -637,7 +662,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     let baseColor = part.kind === "window" ? "#354b59" : part.color;
     if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !isVerticalFacadeNormal(faceNormal)) {
       definition = null;
-      baseColor = shadeHex(facadeLayout(part).color, 0.92);
+      baseColor = shadeHex(String(part.sourceId || "").replace(PREFIX, "").startsWith("cathedral:") ? (part.color || "#e8e4da") : facadeLayout(part).color, 0.92);
     }
     const textureInfo = definition ? textureFor(part, definition) : null;
     const light = lightByKind.get(part.kind) || LIGHT_BY_KIND[part.kind];
