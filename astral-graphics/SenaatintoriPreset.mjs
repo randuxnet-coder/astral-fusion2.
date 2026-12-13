@@ -489,11 +489,14 @@ function createBuilder() {
     }
     const apex = points.length; points.push([x, top, z]);
     const bottomCenter = points.length; points.push([x, base, z]);
-    const faces = [[bottomCenter, ...Array.from({ length: segments }, (_, i) => i)]];
+    // The base is a triangle fan. A single polygon beginning at its
+    // centre is not a valid simple polygon and leaves radial edges open
+    // after triangulation (notably on the two gatehouse pyramid roofs).
+    const faces = [];
     const edges = [];
     for (let i = 0; i < segments; i++) {
       const n = (i + 1) % segments;
-      faces.push([i, apex, n]);
+      faces.push([bottomCenter, i, n], [i, apex, n]);
       edges.push([i, n], [i, apex]);
     }
     return addPart(id, label, kind, points, faces, edges, color, opts);
