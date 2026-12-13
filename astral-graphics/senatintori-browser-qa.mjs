@@ -129,6 +129,14 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
   assert.equal(diagnostics.world.skyDome, true, "Sky dome is missing.");
   assert.ok(diagnostics.world.materials.textures >= 33, "Sky and city surface textures are incomplete.");
+  assert.ok(diagnostics.world.materials.textures <= 60,
+    `Texture-count budget exceeded: ${diagnostics.world.materials.textures}`);
+  assert.ok(diagnostics.world.materials.materials <= 120,
+    `Material-count budget exceeded: ${diagnostics.world.materials.materials}`);
+  assert.ok(diagnostics.world.materials.textureBytesEstimate <= 64 * 1024 * 1024,
+    `Texture-memory budget exceeded: ${diagnostics.world.materials.textureBytesEstimate} bytes`);
+  assert.ok(diagnostics.world.batchCount <= 200,
+    `Render-batch budget exceeded: ${diagnostics.world.batchCount}`);
   assert.ok(diagnostics.world.pointLights >= 0);
   assert.equal((await page.locator("#error").textContent()).trim(), "", "Viewer displayed a startup error.");
   await page.waitForFunction(
