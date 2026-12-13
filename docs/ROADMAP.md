@@ -709,3 +709,18 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 **Tila:** render-target-koe on toteutettu, mutta sen uusi CI-ajo on vielä vahvistamatta. PASS-tilaa ei kirjata ennen kuin uusi selain-QA on valmistunut. Jos testi epäonnistuu, korjataan ensin kameran, tasogeometrian UV-koordinaattien tai render-target-lukemisen todellinen syy.
 
 **Rajaus:** ei pysyvää suuntamerkkiä karttaan, ei karttageometrian tai käyttäjänäkymän muutoksia, ei generaattorin palauttamista, ei animaatioita, ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
+
+
+## Senaatintorin lähdeketjun itsenäistäminen — 13.12.2026
+
+Käyttäjän arkkitehtuuriperiaate: Astralin ei pidä riippua ulkoisista generaattoreista tai palveluista, joita ei ylläpidetä jatkuvasti osana projektia. Erityisesti vanha Kitin `sena-kirjasto-gen/generate.mjs` ei ole nykyisen työskentelyn käytössä eikä sitä saa tuoda takaisin buildin, runtime-koodin tai julkaisun riippuvuudeksi.
+
+- `games/astral-world-senatintori01.mjs` käyttää nyt suoraan versionhallittua `astral-graphics/SenaatintoriPreset.mjs)-lähdettä ja rakentaa runtime-osat siitä prosessin sisällä.
+- Ulkoisen generaattorin tuottamaa kompaktia `games/astral-world-senatintori01.data.mjs)-tiedostoa ei enää tuoda runtimeen. Se on merkitty historialliseksi vertailu-/palautussnapshotiksi; build ja runtime eivät tarvitse sitä.
+- Geometrian kaksi desimaalia säilytetään aiemman karttabaselineen yhteensopivuuden vuoksi. Maaston erikoisosa tunnistetaan eksplisiittisesti terrain-lajiksi.
+- Vanha generaattoripolku on poistettu aktiivisista käyttöohjeista. Nykyinen build käyttää repossa olevaa lähdekoodia ja projektin lukittuja npm-riippuvuuksia.
+- Tämä ei vielä muuta kartan osia, yksityiskohtatasoa, kameraa eikä tuotantojulkaisua.
+
+**Validointi:** ensimmäinen suora presetistä rakennettu versio paljasti seitsemän regressiotestien eroa: geometrialaskurin vanha merkitys, maaston puuttuva lajimerkintä, pyöristämättömät koordinaatit sekä negatiivinen nollakoordinaatti. Ne korjattiin lähdeadapterissa; testien seuraava CI-ajo on tarkistettava ennen kuin itsenäistäminen merkitään hyväksytyksi.
+
+**Jatkoperiaate:** uusi ulkoinen generaattori tai käyttörajan takana oleva palvelu ei saa olla välttämätön kartan muokkaukseen, testaukseen, buildiin tai palautukseen. Jos joskus tarvitaan erillinen generointivaihe, sen toteutus ja testit kuuluvat samaan Astral-repositorioon.
