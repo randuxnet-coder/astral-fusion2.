@@ -636,3 +636,17 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Seuraava toteutus on erillinen selain-QA:n tekstuurikoetin, jossa käytetään tunnistettavia ylä-/alarivin värimerkkejä. Koettimen on raportoitava erikseen Canvasin `getImageData`-tulos ja Babylonin tekstuurin/renderöidyn pinnan näytteenotto. Jos jälkimmäistä ei voida lukea luotettavasti käytössä olevalla renderöintireitillä, tulos merkitään osittaiseksi eikä pikselitason hyväksyntää väitetä.
 
 **Rajaus:** ei generaattorin korvaavaa toteutusta, ei generoituun dataan käsin tehtäviä muutoksia, ei oviaukkojen geometriamuutoksia ennen toistettavan lähdeketjun varmistusta. Ei kamera-, kartanäkyvyys- tai tuotantoreittimuutoksia; PR #92 pysyy luonnoksena.
+
+
+## Senaatintorin julkisivupikselikokeen valmistelun checkpoint — 13.12.2026
+
+- GitHub Actions -ajo `49077883926` (workflow `Seikka Senaatintori world validation`, run #301) valmistui SUCCESS. Sen ainoa `world`-job ja kaikki 14 varsinaista vaihetta sekä siivousvaiheet valmistuivat SUCCESS-tilassa. Mukana olivat grafiikkamateriaalien testit, lähdekirjastotestit, viewer-build, eristetty preview, Chromium-mobiiliemulaation smoke test sekä checkpoint/SHA256-artifaktin luonti.
+- Tämä ajo vahvistaa nykyisen lähdekoodin ja selain-QA:n regressiotestit. Se ei sisällä Canvasin tai Babylonin GPU-tekstuurin pikselinäytteitä, eikä siten sulje julkisivun pystysuuntaisen orientaation visuaalista hyväksyntää.
+- Runin checkpoint-artifakti `senatintori-preview-artifacts` syntyi onnistuneesti. Käyttäjän aiempaa pyyntöä noudattaen uusia näyttökuvia ei avattu tässä työvaiheessa.
+- Nykyinen materiaalitesti vahvistaa vain valekontekstissa `texture.update(true)`-argumentin. Seuraava toteutus on erillinen deterministinen koetin kolmessa kerroksessa: (1) Canvasin ylä-/alarivin `getImageData`, (2) todellisen Babylon `DynamicTexture` -tekstuurin GPU-luku `update(true)`-päivityksen jälkeen ja (3) teksturoidun seinä-/tasopinnan renderöidyn ylä-/alarivin näyte.
+- Koettimen on raportoitava näytteet ja koordinaattisuunnat erillisinä. Jos Babylonin GPU-luku tai renderöidyn pinnan näyte ei ole käytetyssä Chromium/WebGL2-ympäristössä luotettava, kyseinen taso merkitään osittaiseksi; pelkkää lähdekoodin parametria ei tulkita pikselitason hyväksynnäksi.
+- Generaattorin `~/workspace/sena-kirjasto-gen/generate.mjs` lähdekoodi on edelleen puuttuva riippuvuus. Sitä ei korvata eikä generoituun karttadataan kosketa. Fyysiset ovi-/ikkuna-aukot pysyvät estettyinä, kunnes alkuperäinen generointiketju on toistettavissa puhtaasta checkoutista.
+
+**Rajaus:** vapaan kameran toteutusta, karttageometriaa, kartan osien näkyvyyttä tai täyden yksityiskohtatason latausta ei muutettu. Ei animaatioita, tuotantoreittejä, tuotantojulkaisua eikä PR #92:n yhdistämistä.
+
+**Seuraava työ:** toteuta ja aja kolmikerroksinen pikselikoetin erillisenä QA-vaiheena. Sen jälkeen jatka alkuperäisen generaattorin lähdeketjun selvitystä. Älä aloita fyysisiä aukkoja ennen molempien porttien hyväksyntää.
