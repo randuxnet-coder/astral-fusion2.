@@ -990,8 +990,8 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 
 **Tutkimushaara:** `feature/seikka-facade-geometry-fix01`  
 **PR:** #92 (luonnos, ei yhdistetty eikä julkaistu)  
-**Viimeisin selain-QA:** run `49107695890`, PASS  
-**Viimeisin build-QA:** run `49107695883`, PASS  
+**Viimeisin selain-QA:** run `49107980841`, PASS  
+**Viimeisin build-QA:** run `49107980801`, PASS  
 **Lähdekoodin tarkistuspiste:** `800415c20d8c60166bfe3b9d65df8152158dcf5d`
 
 ### Toteutetut optimoinnit
@@ -1026,6 +1026,6 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 
 ### Materiaalien jäädytyksen mittausvaraus
 
-Materiaalien jäädytyksen sisältävät selain-QA-ajot `49107006745`, `49107020736`, `49107370297` ja `49107695890` läpäisivät kaikki testit, mukaan lukien `105 / 105` jäädytettyä materiaalia. Aiemmat kaksi ajoa olivat keskenään päällekkäisiä, joten niitä ei käytetä suorituskykyvertailuun. Viimeisin erillinen ajo `49107695890`: ruutuvälin keskiarvo `296,4 ms`, mediaani `334,3 ms`, P95 `666,8 ms`, GPU-keskiarvo `266,0 ms`, viimeisen sekunnin GPU-keskiarvo `164,7 ms`, renderöintiaika `2,03 ms`. Käynnistys: katseluvalmis `424 ms`, ensimmäinen ruutu `1 054 ms`. Vertailu ennen jäädytystä (`49106634606`): ruutuvälin keskiarvo `279,8 ms`, GPU-keskiarvo `278,2 ms`. Tulos ei osoita selvää ruutuaikaparannusta, mutta ei myöskään pysyvää regressiota; jäädytys säilytetään staattisten materiaalien muuttumattomuusoptimointina, ei FPS-lupauksena.
+Materiaalien jäädytyksen sisältävät selain-QA-ajot `49107006745`, `49107020736`, `49107370297`, `49107695890` ja `49107980841` läpäisivät kaikki testit, mukaan lukien `105 / 105` jäädytettyä materiaalia. Viimeisin ajo `49107980841`: ruutuvälin keskiarvo `428,3 ms`, mediaani `477,6 ms`, P95 `957,2 ms`, GPU-keskiarvo `421,1 ms`, renderöintiaika `3,12 ms`; käynnistys: katseluvalmis `610 ms`, ensimmäinen ruutu `1 399 ms`. Aiemmat erilliset ajot vaihtelivat selvästi (`296,4 ms` ruutuväli / `266,0 ms` GPU yhdessä ajossa). SwiftShaderin vaihtelu on liian suurta materiaalien jäädytyksen FPS-vaikutuksen arviointiin. Jäädytys säilytetään staattisten materiaalien muuttumattomuusoptimointina, ei FPS-lupauksena. Piirtokutsut pysyivät noin `108` tasolla, kun vertailuajo oli noin `294`; tämä vastaa noin 63 % vähennystä.
 
-Viimeisimmän ajon QA-artifaktin SHA-256: `f68501c2437a8cb40fc337055c5ad738f7c6523eb18c319cde7739ca6f5eda37` (artifact ID `16672689890`). Täysi maailma, 105 jäädytettyä materiaalia, kertapiirto-varjokartta, käynnistysmittarit ja per-erä-indeksitarkistukset läpäisivät.
+Viimeisimmän ajon QA-artifaktin SHA-256: `14d8704d94361b4997bf5117a099c8ec36a81eb36865971cc111a46def2b958a` (artifact ID `16674140416`). Täysi maailma, 105 jäädytettyä materiaalia, kertapiirto-varjokartta, käynnistysmittarit ja per-erä-indeksitarkistukset läpäisivät.
