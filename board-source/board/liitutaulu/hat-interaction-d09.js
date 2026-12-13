@@ -1,4 +1,4 @@
-/* ASTRAL D09 — touch-triggered magician hat, gravity, and rabbit-to-campfire tunnel.
+/* ASTRAL D09 — touch-triggered magician hat, gravity, and rabbit-to-circus-tent tunnel.
  * Single existing XYZ scene. No new actor/canvas, no 2D overlays, no baked animation.
  * Runtime additions wrap the existing D08b/D08c0/D08f modules without changing saved models.
  */
@@ -20,9 +20,9 @@ function center(parts){
 }
 function lowest(parts){let y=Infinity;for(const p of parts||[])for(const q of p.points||[])if(valid(q))y=Math.min(y,q[1]);return y;}
 function move(parts,delta){for(const p of parts) p.points=p.points.map(q=>q.map((v,i)=>v+delta[i]));}
-function campfire(){
- const O=window.AstralSceneObjects,raw=O?.record?.('campfire'),p=O?.position?.(raw);
- return valid(p)?p:null;
+function tentCenter(scene){
+ const center=scene?.circus?.center;
+ return valid(center)?center.slice():null;
 }
 function eligibility(scene=A()?.scene?.()){
  if(!scene?.enabled||!scene.timeline||!Array.isArray(scene.entries))return null;
@@ -37,16 +37,16 @@ function eligibility(scene=A()?.scene?.()){
 }
 function trigger(hit){
  if(!hit||event)return false;
- const B0=B(),origin=B0?.actorFrameCenter?.(hit.hat.id),fire=campfire();
- const circus=hit.scene.circus,ground=Number.isFinite(circus?.center?.[1])?circus.center[1]:-.55;
- if(!valid(origin)||!valid(fire))return false;
- const y=clamp(ground,-12,12),a=[origin[0]+.18,y,origin[2]+.12],
-  b=[fire[0]-.36,y,fire[2]+.18];
+ const B0=B(),origin=B0?.actorFrameCenter?.(hit.hat.id),target=tentCenter(hit.scene);
+ if(!valid(origin)||!target)return false;
+ const y=clamp(target[1],-12,12),a=[origin[0]+.18,y,origin[2]+.12],
+  // The rabbit emerges inside the existing small circus tent, not at the campfire.
+  b=[target[0],y,target[2]];
  event={time:hit.scene.time,hatId:hit.hat.id,rabbitId:hit.rabbit.id,
-  origin:origin.slice(),start:a,end:b,ground:y,source:'hat-touch'};
+  origin:origin.slice(),start:a,end:b,ground:y,source:'hat-touch-to-tent'};
  frameTime=hit.scene.time;last={active:true,phase:'startle',elapsed:0,hole:0,grounded:false};
  if(!hit.scene.playing)A()?.play?.();
- window.dispatchEvent(new CustomEvent('astral:hat-d09',{detail:{source:'hat-touch'}}));
+ window.dispatchEvent(new CustomEvent('astral:hat-d09',{detail:{source:'hat-touch-to-tent'}}));
  return true;
 }
 function elapsed(t=frameTime){return event?Math.max(0,t-event.time):0;}
@@ -191,7 +191,7 @@ window.AstralRabbitTunnelD08f=Object.freeze({...TUN,
  polygons:function(){return[...TUN.polygons(),...tunnelFaces()];}
 });
 window.AstralHatInteractionD09=Object.freeze({
- version:'D09',status:()=>({...last,triggered:!!event,hatId:event?.hatId||null}),
+ version:'D09',status:()=>({...last,triggered:!!event,hatId:event?.hatId||null,target:event?.end?.slice()||null}),
  eligible:()=>!!eligibility(),reset:()=>{event=null;last={active:false,phase:'idle',elapsed:0,hole:0,grounded:false};},
  // Used by deterministic tests; requires a genuine eligible in-hat actor pair.
  triggerFromScene:()=>trigger(eligibility())
