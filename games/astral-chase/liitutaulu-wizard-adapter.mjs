@@ -1,10 +1,15 @@
 /* Astral Seikka adapter for Liitutaulu's native magician XYZ model. */
 const lineSamples=(points,count=8)=>{
- if(!Array.isArray(points))return[];
- if(points.length>=6)return points.map(p=>p.slice());
+ if(!Array.isArray(points)||!points.length)return[];
+ if(points.length>=6){
+  const out=points.map(p=>p.slice());
+  const a=out[0],b=out[1],c=out[2],u=b.map((v,i)=>v-a[i]),v=c.map((n,i)=>n-a[i]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],length=Math.hypot(...normal);
+  if(length>1e-8){const n=normal.map(x=>x/length);return out.flatMap(p=>[p.map((x,i)=>x+n[i]*.004),p.map((x,i)=>x-n[i]*.004)]);}
+  return out;
+ }
  if(points.length<2)return points.map(p=>p.slice());
- const out=[];
- for(let i=0;i<count;i++){const t=i/(count-1),q=t*(points.length-1),k=Math.min(points.length-2,Math.floor(q)),f=q-k;out.push(points[k].map((v,a)=>v+(points[k+1][a]-v)*f));}
+ const start=points[0],end=points[points.length-1],axis=end.map((x,i)=>x-start[i]),length=Math.hypot(...axis)||1,d=axis.map(x=>x/length),ref=Math.abs(d[1])<.85?[0,1,0]:[1,0,0],u=[d[1]*ref[2]-d[2]*ref[1],d[2]*ref[0]-d[0]*ref[2],d[0]*ref[1]-d[1]*ref[0]],ul=Math.hypot(...u)||1;u.forEach((x,i)=>u[i]=x/ul);const v=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],out=[];
+ for(const t of [.12,.5,.88])for(let i=0;i<8;i++){const a=i*Math.PI/4;out.push(start.map((x,k)=>x+axis[k]*t+.026*(u[k]*Math.cos(a)+v[k]*Math.sin(a))));}
  return out;
 };
 const rotate=(point,pivot,angle)=>{const x=point[0]-pivot[0],y=point[1]-pivot[1],c=Math.cos(angle),s=Math.sin(angle);return[pivot[0]+x*c-y*s,pivot[1]+x*s+y*c,point[2]];};
