@@ -39,10 +39,19 @@ test("texture selection prefers exact map-part IDs over broad kinds", () => {
   }, definitions).id, "facade-main");
   assert.equal(SENATINTORI_SELECT_TEXTURE({
     sourceId: "senatintori:city:fill:23:cornice", kind: "fill-block",
-  }, definitions).id, "renderer-stone");
+  }, definitions).id.startsWith("renderer-stone-"), true);
   assert.equal(SENATINTORI_SELECT_TEXTURE({
-    sourceId: "senatintori:city:fill:23:chimney:0", kind: "fill-block",
-  }, definitions).id, "renderer-stone");
+    sourceId: "senatintori:city:fill:23:chimney:0", kind: "fill-block", color: "#9a9288",
+  }, definitions).id, "renderer-stone-#9a9288");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:south:west:chimney:0", kind: "building", color: "#9a9288",
+  }, definitions).id, "renderer-stone-#9a9288");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:south:west:portico", kind: "building", color: "#e8e4da",
+  }, definitions).id, "renderer-stone-#e8e4da");
+  assert.equal(SENATINTORI_SELECT_TEXTURE({
+    sourceId: "senatintori:city:gate:west:plinth", kind: "building", color: "#e8e4da",
+  }, definitions).id, "renderer-stone-#e8e4da");
   assert.equal(SENATINTORI_SELECT_TEXTURE({
     sourceId: "senatintori:city:fill:23:roof", kind: "fill-block",
   }, definitions), null);
@@ -423,7 +432,11 @@ test("only building bodies use facade textures; fill-block details use their cor
       assert.ok(uvArea > 1e-10, `degenerate facade UV triangle on ${part.sourceId}`);
 
       const material = factory.materialFor(part, unit);
-      const isBody = part.kind === "building" || part.sourceId.endsWith(":body");
+      const id = part.sourceId.replace("senatintori:", "");
+      const isStoneDetail = !id.startsWith("cathedral:") && (
+        id.endsWith(":cornice") || id.endsWith(":plinth") || id.includes(":chimney:") || id.endsWith(":portico")
+      );
+      const isBody = !isStoneDetail && (part.kind === "building" || id.endsWith(":body"));
       if (isBody) {
         assert.ok(material.diffuseTexture instanceof FakeDynamicTexture,
           `building body surface texture missing on ${part.sourceId}`);
@@ -433,7 +446,7 @@ test("only building bodies use facade textures; fill-block details use their cor
           assert.match(material.diffuseTexture.name, /facade-/);
           facadeFaces += 1;
         }
-      } else if (part.sourceId.endsWith(":cornice") || part.sourceId.includes(":chimney:") || part.sourceId.endsWith(":portico")) {
+      } else if (isStoneDetail) {
         assert.ok(material.diffuseTexture instanceof FakeDynamicTexture,
           `stone detail texture missing on ${part.sourceId}`);
         assert.match(material.diffuseTexture.name, /renderer-stone/);
