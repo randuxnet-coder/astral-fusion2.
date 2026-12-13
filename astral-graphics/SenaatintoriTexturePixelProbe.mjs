@@ -1,23 +1,42 @@
 /**
  * Three-layer facade orientation probe.
- * This stage verifies Canvas source pixels and Babylon GPU upload.
- * A rendered wall sample remains pending until deterministic render-target readback exists.
+ * A bright, upward-pointing triangular marker in the upper-left makes vertical
+ * inversion immediately recognizable in Canvas and GPU readback.
+ * A rendered wall sample remains a separate third layer.
  */
 export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
-  const size = 8;
+  const size = 64;
   const source = document.createElement("canvas");
   source.width = size;
   source.height = size;
   const sourceContext = source.getContext("2d", { willReadFrequently: true });
+
+  // Strong horizontal bands make top/bottom easy to identify.
   sourceContext.fillStyle = "#ff0000";
   sourceContext.fillRect(0, 0, size, size / 2);
   sourceContext.fillStyle = "#0000ff";
   sourceContext.fillRect(0, size / 2, size, size / 2);
-  const readCanvasPixel = y => Array.from(sourceContext.getImageData(0, y, 1, 1).data);
-  const canvasTop = readCanvasPixel(0);
-  const canvasBottom = readCanvasPixel(size - 1);
+
+  // Traffic-sign-like orientation marker: yellow triangle, point UP, upper-left.
+  sourceContext.fillStyle = "#ffd400";
+  sourceContext.beginPath();
+  sourceContext.moveTo(16, 5);
+  sourceContext.lineTo(4, 29);
+  sourceContext.lineTo(28, 29);
+  sourceContext.closePath();
+  sourceContext.fill();
+
+  const readCanvasPixel = (x, y) => Array.from(sourceContext.getImageData(x, y, 1, 1).data);
+  const isYellow = pixel => pixel[0] > 240 && pixel[1] > 180 && pixel[2] < 30;
+  const canvasTop = readCanvasPixel(40, 0);
+  const canvasBottom = readCanvasPixel(40, size - 1);
+  const canvasMarkerTip = readCanvasPixel(16, 9);
+  const canvasMarkerBase = readCanvasPixel(16, 26);
+  const canvasMirroredMarker = readCanvasPixel(16, size - 1 - 16);
   const canvasPass = canvasTop[0] > 240 && canvasTop[2] < 15 &&
-    canvasBottom[2] > 240 && canvasBottom[0] < 15;
+    canvasBottom[2] > 240 && canvasBottom[0] < 15 &&
+    isYellow(canvasMarkerTip) && isYellow(canvasMarkerBase) &&
+    !isYellow(canvasMirroredMarker);
 
   const texture = new Babylon.DynamicTexture(
     "senatintori-pixel-probe",
@@ -51,16 +70,29 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
         const pixels = new Uint8Array(size * size * 4);
         gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         const pixelAt = (x, y) => Array.from(pixels.slice((y * size + x) * 4, (y * size + x) * 4 + 4));
-        const textureBottom = pixelAt(0, 0);
-        const textureTop = pixelAt(0, size - 1);
+        const textureBottom = pixelAt(40, 0);
+        const textureTop = pixelAt(40, size - 1);
+        // WebGL readPixels uses a bottom-left origin; convert Canvas Y explicitly.
+        const markerTip = pixelAt(16, size - 1 - 9);
+        const markerBase = pixelAt(16, size - 1 - 26);
+        const mirroredMarker = pixelAt(16, 16);
+        const markerPass = isYellow(markerTip) && isYellow(markerBase) && !isYellow(mirroredMarker);
         const pass = textureBottom[2] > 240 && textureBottom[0] < 15 &&
-          textureTop[0] > 240 && textureTop[2] < 15;
+          textureTop[0] > 240 && textureTop[2] < 15 && markerPass;
         gpu = {
           status: pass ? "pass" : "fail",
           updateInvertY: true,
           readPixelsOrigin: "bottom-left",
           bottomRow: textureBottom,
           topRow: textureTop,
+          orientationMarker: {
+            shape: "triangle",
+            pointsUp: markerPass,
+            expectedCanvasCorner: "top-left",
+            tip: markerTip,
+            base: markerBase,
+            verticallyMirroredSample: mirroredMarker,
+          },
         };
       }
     }
@@ -73,7 +105,19 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
   }
 
   return Object.freeze({
-    canvas: { status: canvasPass ? "pass" : "fail", topRow: canvasTop, bottomRow: canvasBottom },
+    canvas: {
+      status: canvasPass ? "pass" : "fail",
+      topRow: canvasTop,
+      bottomRow: canvasBottom,
+      orientationMarker: {
+        shape: "triangle",
+        pointsUp: isYellow(canvasMarkerTip) && isYellow(canvasMarkerBase) && !isYellow(canvasMirroredMarker),
+        expectedCanvasCorner: "top-left",
+        tip: canvasMarkerTip,
+        base: canvasMarkerBase,
+        verticallyMirroredSample: canvasMirroredMarker,
+      },
+    },
     babylonDynamicTexture: gpu,
     renderedSurface: {
       status: "not-tested",
