@@ -785,3 +785,22 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Uusi QA mittaa vähintään 60 lämmittelyn jälkeistä ruutuväliä ennen tuloksen kirjaamista. Seuraava päätös optimoinnista tehdään tämän mittauksen ja erillisten CPU/GPU-vertailujen perusteella; geometriaa, tekstuureja tai näkyvyyttä ei vähennetä.
 
 **Laitehyväksyntä:** Chromium/SwiftShader-emulaatio PASS. Fyysinen Android/Galaxy A16 -testi avoin. Tuotantoon ei julkaistu.
+
+
+## P6 — Senaatintorin suorituskyvyn pullonkaulamittaus — 13.12.2026
+
+- Aiempi frame-time-mittaus valmistui: World CI `49082591080` ja Astral build CI `49082577692` molemmat SUCCESS.
+- Chromiumin SwiftShader-WebGL2-emuloinnissa 60 ruudun otokset:
+  - WebGL2: keskiarvo 180,1 ms, mediaani 178,5 ms, p95 336,6 ms.
+  - Automaattinen backend (joka valitsi WebGL2:n): keskiarvo 166,7 ms, mediaani 179,7 ms, p95 195,1 ms.
+  - Näitä ei saa tulkita oikean puhelimen suorituskyvyksi: CI käyttää SwiftShader-ohjelmistopiirtoa.
+- Täysi kartta pysyi molemmissa testeissä: 1 782 osaa, 7/7 täyden tarkkuuden lohkoa, 75 112 kolmiota ja 406 renderöintierää. Materiaalidiagnostiikka: 330 materiaalia, 273 tekstuuria, arvioitu tekstuurimuisti 34 669 184 tavua.
+- Havainto: frame-aika on edelleen selvästi liian pitkä emulointiin, mutta mittaus ei yksin kerro, johtuuko kuorma aktiivisten meshien arvioinnista, renderöinnin CPU-vaiheesta vai GPU:sta. Siksi geometriaa, tekstuureja tai piirtoeriä ei vielä vähennetä.
+- Uusi erittely lisätty:
+  - Babylon SceneInstrumentation mittaa aktiivisten meshien arvioinnin CPU-ajan ja scene-renderöinnin CPU-ajan.
+  - Ruutunäytteeseen tallennetaan lisäksi aktiivisten meshien määrä ja moottorin draw-call-laskuri silloin, kun Babylon-versio tarjoaa sen.
+  - Raportissa erotetaan selvästi CPU-puolen renderöintiaika GPU-ajasta; GPU-ajastusta ei väitetä mitatuksi.
+  - Instrumentointi poistetaan resurssien purussa.
+- Muutokset: `BabylonRuntime.mjs`, `BabylonRuntime.test.mjs`, `main-senatintori-world.mjs`. Uusi CI-varmennus käynnissä tämän muutoksen jälkeen.
+- Seuraava päätös tehdään eriteltyjen mittausten perusteella. Kaikki 1 782 osaa ja 7 lohkoa pidetään näkyvyys-/tarkkuusoptimoinnista riippumatta asennettuina; vapaan kameran rajoituksia ei lisätä.
+- Fyysinen Android/Galaxy A16 -testi on edelleen tekemättä. PR #92 pysyy luonnoksena; tuotantoa, reittejä tai aliaksia ei muuteta.
