@@ -24,7 +24,7 @@ test('Astral Seikka map objects build the house, pickup beam, flight and roof la
   assert.ok(objects.ufoMeshes.length>0,'the original D17A UFO strokes must be converted into native WebGL meshes');
   assert.ok(objects.status().houseFaces>100);
   assert.equal(objects.heightAt(objects.housePosition.x,objects.housePosition.z),objects.roofHeight);
-  assert.equal(objects.blockedAt(12.1,.1),true);
+  assert.equal(objects.blockedAt(11.6,.1),true);
   assert.equal(objects.blockedAt(objects.housePosition.x,objects.housePosition.z),false);
   const player={x:0,z:0,y:0};
   assert.equal(objects.startPickup(player),true);
