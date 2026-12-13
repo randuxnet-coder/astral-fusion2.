@@ -8,16 +8,16 @@ Tämä kansio sisältää Astralin yhteisen 3D-moottorin kehityspohjan.
 - `EngineFactory.mjs`: WebGPU-ensin ja WebGL2-varareitti; WebGL1 hylätään.
 - `NativeGeometryAdapter.mjs`: validoi Astralin XYZ-osat, trianguloi pintapolygonit, laskee normaalit ja muodostaa teksturoinnin UV-koordinaatit muuttamatta lähdegeometriaa.
 - `DragonSurfaceMaterials.mjs`: käyttää jaettuja PBR-materiaaleja, asteikkokuvioista pintatekstuuria ja erillisiä silmä-, luu-, harja- ja siipikalvopintoja; matala laatutaso ohittaa bump-kartan.
-- `DragonPerformanceGovernor.mjs`: säätää renderöinnin resoluutiota ja nivelpäivitysten taajuutta FPS-havaintojen perusteella; laadun lasku ja nosto käyttävät hystereesiä.
+- `DragonPerformanceGovernor.mjs`: lohikäärmemoduulin oma säädin; se voi säätää lohikäärmeen renderöinnin resoluutiota ja nivelpäivitysten taajuutta FPS-havaintojen perusteella. Sitä ei käytetä staattisessa Senaatintorin katseluversiossa.
 
 - `BabylonAstralPartAdapter.mjs`: luo ja päivittää Babylon-meshit sekä viivageometrian vakailla `sourceId`-tunnisteilla.
 - `SenaatintoriPreset.mjs`: tuottaa Senaatintorin 76 × 62 XYZ-torin (Space-mallin mukaan, z käännetty Astraliin), portaat, 54 m tuomiokirkon, 39 kojua, karusellin, patsaan, rakennusrivit, kadut, raitiotien ja 3 kristallia.
-- `SenaatintoriChunks.mjs`: kentän 6 lohkoa, näkymärajaus ja LOD-kevennys (kaukana yksityiskohdat piilossa, kaukaisin lohko kokonaan piilossa); kristallit aina ladattuna.
+- `SenaatintoriChunks.mjs`: lohkojen tilamäärittely ja vanha etäisyys-/LOD-apurakenne. Aktiivinen SenaatintoriWorldAdapter ei käytä etäisyyspiilotusta: kaikki 7 lohkoa pysyvät ladattuina täydellä tarkkuudella.
 - `SenaatintoriDragonAdapter.mjs`: liittää kaupungin ja natiivin lohikäärmeen samaan Babylon-sceneen; lohikäärmeen pose tulee Astralin omasta nivel-/lentoputkesta.
 - `*.test.mjs`: moottorinvalinnan, UV-geometrian, PBR-materiaaliprofiilien ja natiivin geometriaputken automaattitestit.
 - `ChaseGraphicsScene.mjs`: nykyinen valaistus-/materiaalikohtauksen tekninen koestus.
 
-Lohikäärmeen materiaaliprofiili valitsee aloituslaadun laitteen muistiarvion ja suoritinsäikeiden perusteella. FPS-ohjain säätää renderöinnin skaalausta ja lentoposen päivitystaajuutta (6–12 Hz) sekä ottaa varjot käyttöön vain keski- ja korkealla laatutasolla. Tämä on kuormaa rajoittava lähtöasetus, ei vielä puhelimella varmennettu suorituskykylupaus.
+Lohikäärmeen materiaaliprofiili ja FPS-ohjain koskevat vain lohikäärmemoduulia. Senaatintorin staattinen katseluversio pitää valitun laatuprofiilin ja renderöinnin resoluution kiinteänä; se ei käytä automaattista laadunlaskua.
 
 Chase on testausympäristö, ei erillinen Astral-tuote. Seuraava yhdistetty testimaailma käyttää yhtä jaettua sceneä: Senaatintorin Astral-XYZ-geometria + Astralin oma lohikäärmemalli, nivel- ja lentodataa hyödyntäen.
 
@@ -52,8 +52,10 @@ Sivu: http://localhost:8000/experiments/astral-senatintori-world01/
 - WebGL2 on oletus kaikilla laitteilla, kunnes WebGPU:n visuaalinen QA on valmis; ?backend=webgpu pakottaa WebGPU:n kokeiluun. WebGL2-pakotus: ?backend=webgl2.
 - Diagnostiikka opt-in: ?diagnostics=1 (ikkunan AstralSenaatintoriWorldDiag).
 - Kamera: pyöritys, zoomaus ja pan; ei vielä lohikäärmettä, taikuria, tehtäviä tai peliohjausta.
-- Staattiset osat yhdistetään materiaaliryhmittäin. Kaupungin lohkot ladataan ja vapautetaan kameran etäisyyden mukaan.
-- Mobiililaadun lähtötila valitaan laitteen ydin- ja muistiarvion perusteella; suorituskyvyn säädin muuttaa renderöinnin skaalausta. LOD-etäisyydet ja varjot ovat vielä mitattava fyysisellä laitteella.
+- Staattiset osat yhdistetään materiaaliryhmittäin; identtiset sijainti-/normaali-/UV-kärjet käytetään uudelleen ilman saumojen tai kovien reunojen yhdistämistä.
+- Kaikki 1 782 osaa ja 7/7 lohkoa pysyvät ladattuina täydellä geometria- ja tekstuuritarkkuudella. Kameran liike ei päivitä tai rakenna staattisia eräobjekteja uudelleen.
+- Staattisen kaupungin varjokartta piirretään kerran; tulevat liikkuvat hahmot tarvitsevat erillisen dynaamisen varjopolun.
+- Katseluversio ei laske laatua eikä renderöinnin resoluutiota automaattisesti.
 
 **Avoin hyväksyntä**
 - [ ] Selaimen visuaalinen tarkistus WebGPU- ja WebGL2-reiteillä.
