@@ -68,6 +68,8 @@ test("one core owns the engine, scenes, module updates and teardown", async () =
   assert.equal(scene.renders, 1);
   assert.equal(updates, 1);
   assert.equal(frames[0].backend, "webgl2");
+  assert.equal(frames[0].frameIntervalMs, 16);
+  assert.equal(frames[0].deltaSeconds, 0.016);
   assert.equal(core.diagnostics().moduleCount, 1);
   assert.equal(core.resize(), true);
   assert.equal(engine.resized, 1);
