@@ -91,12 +91,12 @@ test("planar UV mode expands textured faces without changing source XYZ", () => 
   };
   const data = buildAstralPartGeometry(part);
   assert.equal(data.triangleCount, 2);
-  assert.equal(data.vertexCount, 6);
+  assert.equal(data.vertexCount, 4);
   assert.equal(data.sourceVertexCount, 4);
-  assert.equal(data.positions.length, 18);
-  assert.equal(data.normals.length, 18);
-  assert.equal(data.uvs.length, 12);
-  assert.deepEqual(data.indices, [0, 1, 2, 3, 4, 5]);
+  assert.equal(data.positions.length, 12);
+  assert.equal(data.normals.length, 12);
+  assert.equal(data.uvs.length, 8);
+  assert.deepEqual(data.indices, [0, 1, 2, 2, 3, 0]);
   assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
   assert.deepEqual(part.points[1], [2, 0, 0]);
 });
@@ -116,13 +116,18 @@ test("planar architectural faces keep flat normals instead of smoothing across w
   };
   const data = buildAstralPartGeometry(part);
   assert.equal(data.triangleCount, 12);
-  for (let offset = 0; offset < data.normals.length; offset += 9) {
-    const n = data.normals.slice(offset, offset + 3);
-    assert.deepEqual(data.normals.slice(offset + 3, offset + 6), n);
-    assert.deepEqual(data.normals.slice(offset + 6, offset + 9), n);
-    assert.ok(n.filter(value => Math.abs(value) > 0.99).length === 1);
-    assert.ok(n.every(value => Math.abs(value) < 1e-8 || Math.abs(value) > 0.99));
+  assert.equal(data.vertexCount, 24, "six hard-edged quad faces should keep four vertices each");
+  const faceNormals = new Set();
+  for (let offset = 0; offset < data.indices.length; offset += 3) {
+    const triangleIndices = data.indices.slice(offset, offset + 3);
+    const n = data.normals.slice(triangleIndices[0] * 3, triangleIndices[0] * 3 + 3);
+    for (const index of triangleIndices) {
+      assert.deepEqual(data.normals.slice(index * 3, index * 3 + 3), n);
+    }
+    faceNormals.add(n.join(","));
   }
+  assert.equal(faceNormals.size, 6, "each cube face must retain its own flat normal");
+  for (const value of data.normals) assert.ok(Math.abs(value) < 1e-8 || Math.abs(value) > 0.99);
 });
 
 
@@ -141,7 +146,8 @@ test("architectural building and fill-block parts automatically use face-project
       uvMode: undefined,
     };
     const data = buildAstralPartGeometry(part);
-    assert.equal(data.vertexCount, 36);
+    assert.equal(data.vertexCount, 24);
+    assert.equal(data.indices.length, 36);
     assert.equal(data.triangleCount, 12);
     assert.equal(data.uvs.length, data.vertexCount * 2);
     assert.ok(data.uvs.every(value => Number.isFinite(value) && value >= 0 && value <= 1));
