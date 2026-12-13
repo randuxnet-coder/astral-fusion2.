@@ -98,6 +98,8 @@ test("cathedral stone uses white granite while its doors retain wood", () => {
   assert.match(wall.diffuseTexture.name, /cathedral-granite/);
   assert.ok(door.diffuseTexture instanceof FakeDynamicTexture);
   assert.match(door.diffuseTexture.name, /renderer-wood/);
+  assert.equal(door.backFaceCulling, false, "non-architectural surfaces must remain two-sided");
+  assert.equal(door.twoSidedLighting, true, "non-architectural surfaces must retain two-sided lighting");
   assert.ok(fills.includes("#f1f0eb"), "granite texture must have a white base");
   factory.dispose();
 });
