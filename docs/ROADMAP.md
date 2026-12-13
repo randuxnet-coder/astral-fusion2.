@@ -804,3 +804,11 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Muutokset: `BabylonRuntime.mjs`, `BabylonRuntime.test.mjs`, `main-senatintori-world.mjs`. Uusi CI-varmennus käynnissä tämän muutoksen jälkeen.
 - Seuraava päätös tehdään eriteltyjen mittausten perusteella. Kaikki 1 782 osaa ja 7 lohkoa pidetään näkyvyys-/tarkkuusoptimoinnista riippumatta asennettuina; vapaan kameran rajoituksia ei lisätä.
 - Fyysinen Android/Galaxy A16 -testi on edelleen tekemättä. PR #92 pysyy luonnoksena; tuotantoa, reittejä tai aliaksia ei muuteta.
+
+
+### Mittaus-QA:n korjaus — 13.12.2026
+
+- Ensimmäinen eritellyn suorituskykymittauksen selain-QA pysähtyi tarkistukseen, joka luki vanhan litteän kenttärakenteen (`p95Ms/medianMs`), vaikka uusi mittaus palauttaa jakaumat kentän `frameIntervalMs.p95/median` alla.
+- Kyse ei ollut renderöinnin tai kartan käynnistymisvirheestä: pixel probe läpäisi ja viewerin diagnostiikka käynnistyi; QA:n prosenttipisteassertio käytti väärää polkua.
+- Korjattu selain-QA lukemaan uuden mittausrakenteen sisäiset p95- ja mediaaniarvot. Ei muutoksia karttageometriaan, tekstuureihin tai kameran liikkeeseen.
+- Korjauscommit: `09278a96116b7872b600499fb5ca569e478a0ee5`. Uusi World QA ja build-varmennus tarvitaan ennen kuin mittausta käytetään optimointipäätökseen.
