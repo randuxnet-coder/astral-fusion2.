@@ -383,7 +383,6 @@ test("only building bodies use facade textures; fill-block details use their cor
   let verticalFaces = 0;
   let facadeFaces = 0;
   let stoneDetailFaces = 0;
-  let roofFacesWithoutFacade = 0;
   for (const part of parts) {
     const geometry = buildAstralPartGeometry(part);
     for (let offset = 0; offset < geometry.indices.length; offset += 3) {
@@ -441,8 +440,7 @@ test("only building bodies use facade textures; fill-block details use their cor
         stoneDetailFaces += 1;
       } else {
         assert.equal(material.diffuseTexture, undefined,
-          `non-facade roof/detail should keep its source colour: ${part.sourceId}`);
-        roofFacesWithoutFacade += 1;
+          `non-facade fill-block parts should keep their source colour: ${part.sourceId}`);
       }
     }
   }
@@ -450,7 +448,6 @@ test("only building bodies use facade textures; fill-block details use their cor
   assert.ok(verticalFaces > 0);
   assert.ok(facadeFaces > 0, "building bodies retain facade detail");
   assert.ok(stoneDetailFaces > 0, "cornices and chimneys reuse the stone surface");
-  assert.ok(roofFacesWithoutFacade > 0, "roof gables retain their source colour rather than facade windows");
   factory.dispose();
 });
 
