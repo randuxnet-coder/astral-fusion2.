@@ -22,7 +22,9 @@ const browser = await chromium.launch({
 async function verifyWorld({ backend, lighting, screenshot }) {
   const page = await browser.newPage({
     viewport: { width: 393, height: 852 },
-    deviceScaleFactor: 2,
+    // DPR 1 keeps SwiftShader's software-rendered pixel load tractable;
+    // physical-device pixel density remains a separate Android acceptance gate.
+    deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
     userAgent: "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
@@ -105,8 +107,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
   assert.equal(diagnostics?.quality, "high", "Lighting A/B must use the fixed high-quality texture/render profile.");
-  assert.ok(Number.isFinite(diagnostics?.hardwareScalingLevel) && diagnostics.hardwareScalingLevel > 0,
-    "The city viewer must report its device-ratio render scale; no quality governor may change it.");
+  assert.equal(diagnostics?.hardwareScalingLevel, 1,
+    "At the DPR-1 software-emulation baseline, the city viewer must keep native viewport resolution.");
   assert.equal(typeof diagnostics?.lighting?.shadowsEnabled, "boolean", "Shadow state must be reported.");
   if (lighting === "off") {
     assert.equal(diagnostics.lighting.shadowsEnabled, false, "Lighting-off run must disable shadows.");
