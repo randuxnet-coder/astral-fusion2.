@@ -15,6 +15,7 @@ export function createSenaatintoriBatches({
   parts,
   materialFor,
   chunkId = "unknown",
+  detailedDiagnostics = false,
 } = {}) {
   if (!Babylon?.Mesh || !Babylon?.VertexData || !scene) fail("Babylon mesh classes and scene are required.");
   if (!Array.isArray(parts)) fail("parts must be an array.");
@@ -106,7 +107,7 @@ export function createSenaatintoriBatches({
   }
 
   const meshes = [];
-  const batchDetails = [];
+  const batchDetails = detailedDiagnostics ? [] : null;
   let disposed = false;
   try {
     let index = 0;
@@ -137,7 +138,7 @@ export function createSenaatintoriBatches({
           indexCount: group.indices.length,
         },
       };
-      batchDetails.push(Object.freeze({
+      if (batchDetails) batchDetails.push(Object.freeze({
         name: mesh.name,
         materialName: group.material?.name || null,
         chunkId,
@@ -162,7 +163,7 @@ export function createSenaatintoriBatches({
     batchCount: meshes.length,
     triangleCount: [...groups.values()].reduce((sum, group) => sum + group.triangleCount, 0),
     vertexCount: [...groups.values()].reduce((sum, group) => sum + group.positions.length / 3, 0),
-    batches: Object.freeze(batchDetails),
+    ...(batchDetails ? { batches: Object.freeze(batchDetails) } : {}),
   });
 
   return Object.freeze({
