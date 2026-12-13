@@ -74,8 +74,10 @@ try {
   // WebGPU is currently opt-in until its rendered output is visually checked;
   // WebGL2 is the safe default across phones and desktop browsers.
   const preferWebGPU = requestedBackend === "webgpu";
+  // Explicit presentation-boundary switch. This changes rendering quality only;
+  // the complete map geometry, parts, chunks and camera freedom remain untouched.
   const requestedQuality = searchParams.get("quality");
-  const quality = diagnosticsEnabled && ["low", "medium", "high"].includes(requestedQuality)
+  const quality = ["low", "medium", "high"].includes(requestedQuality)
     ? requestedQuality
     : "high";
   let backendLabel = "";
