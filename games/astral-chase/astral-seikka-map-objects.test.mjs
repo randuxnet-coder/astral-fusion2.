@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createSenatintoriPupupeliAdapter } from './senatintori-pupupeli-adapter.mjs';
 
 test('D15C native wizard residence geometry is available to Astral Seikka', async()=>{
   globalThis.window={AstralSeikkaMode:true};
@@ -19,7 +20,10 @@ test('Astral Seikka map objects build the house, pickup beam, flight and roof la
   globalThis.window.AstralSeikkaMode=true;
   await import('../../board-source/board/liitutaulu/ufo-d17a.js');
   const {createAstralSeikkaMapObjects}=await import('./astral-seikka-map-objects.mjs');
-  const objects=createAstralSeikkaMapObjects(data=>data,()=>0);
+  const map=createSenatintoriPupupeliAdapter(data=>data);
+  const houseGround=map.heightAt(12.35,.28);
+  assert.notEqual(houseGround,null,'the selected house location must be on real Senaatintori ground');
+  const objects=createAstralSeikkaMapObjects(data=>data,(x,z)=>map.heightAt(x,z));
   assert.ok(objects.houseMeshes.length>1);
   assert.ok(objects.ufoMeshes.length>0,'the original D17A UFO strokes must be converted into native WebGL meshes');
   assert.ok(objects.status().houseFaces>100);
