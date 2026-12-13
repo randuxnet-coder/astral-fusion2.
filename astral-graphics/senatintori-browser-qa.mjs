@@ -94,12 +94,17 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   });
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
+  assert.equal(diagnostics?.quality, "high", "Lighting A/B must use the fixed high-quality texture/render profile.");
   assert.equal(typeof diagnostics?.lighting?.shadowsEnabled, "boolean", "Shadow state must be reported.");
   if (lighting === "off") {
     assert.equal(diagnostics.lighting.shadowsEnabled, false, "Lighting-off run must disable shadows.");
     assert.ok(diagnostics.lighting.sceneLights.length > 0, "Lighting-off run must report the scene light inventory.");
     assert.ok(diagnostics.lighting.sceneLights.every(light => light.enabled === false),
       "Every direct scene light must be disabled in the lighting-off run.");
+  } else {
+    assert.equal(diagnostics.lighting.shadowsEnabled, true, "Lighting-on high-quality run must keep shadows enabled.");
+    assert.ok(diagnostics.lighting.sceneLights.every(light => light.enabled === true),
+      "Every direct scene light must be enabled in the lighting-on run.");
   }
   assert.equal(typeof diagnostics?.gpuTimerQuery?.available, "boolean", "GPU timer-query support must be explicitly reported.");
   assert.equal(diagnostics?.gpuTimerQuery?.measurementEnabled, true, "GPU timing instrumentation must be enabled only in diagnostic mode.");
