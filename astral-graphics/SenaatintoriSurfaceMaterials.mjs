@@ -695,9 +695,15 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     const textureInfo = definition ? textureFor(part, definition) : null;
     const light = lightByKind.get(part.kind) || LIGHT_BY_KIND[part.kind];
     const ground = isGroundBrightenedPart(part);
+    // Closed architectural solids have outward-facing faces. Let the GPU
+    // reject their hidden reverse sides; genuinely thin/open world surfaces
+    // retain two-sided rendering. Keep sidedness in the cache key so a shared
+    // texture or colour can never accidentally reuse the wrong material.
+    const architecturalSolid = part.kind === "building" || part.kind === "fill-block";
+    const sidedness = architecturalSolid ? "solid-front" : "two-sided";
     const key = textureInfo
-      ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}`
-      : `color:${baseColor}:${light?.color || ""}:${ground ? "ground" : ""}`;
+      ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}:${sidedness}`
+      : `color:${baseColor}:${light?.color || ""}:${ground ? "ground" : ""}:${sidedness}`;
     if (materialCache.has(key)) {
       materialCacheHits += 1;
       return materialCache.get(key);
@@ -718,9 +724,11 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       material.specularColor = new Babylon.Color3(0.18, 0.18, 0.18);
       material.specularPower = part.kind === "window" ? 72 : 28;
     }
-    // Render both sides of every world surface. No facade or texture side is hidden by back-face culling.
-    material.backFaceCulling = false;
-    material.twoSidedLighting = true;
+    // Architectural building/fill-block faces are closed, outward-wound
+    // solids. Back-face culling here removes only invisible raster work; it
+    // does not remove source geometry, triangles, or model detail.
+    material.backFaceCulling = architecturalSolid;
+    material.twoSidedLighting = !architecturalSolid;
     if (textureInfo) {
       if (usePbr) material.albedoTexture = textureInfo.texture;
       else material.diffuseTexture = textureInfo.texture;
