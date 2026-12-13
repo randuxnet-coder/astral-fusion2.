@@ -100,7 +100,6 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
       // Render only a temporary plane into an off-screen target. This checks
       // the complete texture -> UV -> rasterization path without changing map geometry.
       const camera = scene.activeCamera;
-      const gl = engine?._gl;
       if (!camera || !gl || !Babylon.RenderTargetTexture || !Babylon.MeshBuilder || !Babylon.StandardMaterial) {
         renderedSurface = { status: "partial", reason: "Render-target, camera, or WebGL readback is unavailable." };
       } else {
