@@ -86,7 +86,7 @@ try {
     engineOptions: { antialias: true, adaptToDeviceRatio: true, stencil: true },
     onFrame: ({ fps, frameCount, deltaSeconds, frameIntervalMs }) => {
       if (!diagnosticsEnabled) governor?.observe(fps, deltaSeconds);
-      if (frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
+      if (diagnosticsEnabled && frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
         const activeMeshes = scene.getActiveMeshes?.()?.length ?? null;
         const drawCalls = Number(core?.engine?._drawCalls?.current);
         frameSamples.push({
@@ -115,10 +115,10 @@ try {
     clearColor: new Babylon.Color4(0.55, 0.65, 0.73, 1),
   });
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
-  sceneInstrumentation = new Babylon.SceneInstrumentation(scene);
-  sceneInstrumentation.captureActiveMeshesEvaluationTime = true;
-  sceneInstrumentation.captureRenderTime = true;
   if (diagnosticsEnabled) {
+    sceneInstrumentation = new Babylon.SceneInstrumentation(scene);
+    sceneInstrumentation.captureActiveMeshesEvaluationTime = true;
+    sceneInstrumentation.captureRenderTime = true;
     engineInstrumentation = new Babylon.EngineInstrumentation(core.engine);
     engineInstrumentation.captureGPUFrameTime = true;
   }
