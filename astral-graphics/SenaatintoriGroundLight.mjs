@@ -19,6 +19,7 @@ export const GROUND_EMISSIVE_FACTOR = 0.30;
 // tunnistetaan ":walk"-tunnisteesta.
 const GROUND_PART_IDS = Object.freeze(new Set([
   "senatintori:ground",
+  "senatintori:terrain",
   "senatintori:square:slab",
   "senatintori:square:apron",
   "senatintori:square:park:lawn",
