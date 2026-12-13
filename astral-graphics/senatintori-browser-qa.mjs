@@ -39,7 +39,7 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   url.searchParams.set("diagnostics", "1");
   if (backend) url.searchParams.set("backend", backend);
   url.searchParams.set("lighting", lighting);
-  url.searchParams.set("quality", "high");
+  // No quality parameter: the viewer must default to full quality on every device.
 
   const response = await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
   try {
