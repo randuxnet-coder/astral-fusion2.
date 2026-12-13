@@ -5,7 +5,7 @@
 // Deterministinen: samat optiot tuottavat aina saman geometrian.
 //
 // Lähde: SenaatintoriPreset.mjs, commit 83fd2d06 (variantti day),
-// generoitu data tiedostossa astral-world-senatintori01.data.mjs.
+// runtime rakennetaan suoraan mukana toimitetusta SenaatintoriPreset.mjs-lähteestä.
 // Geometria on Space-mallin (v6) Astral-uudelleenrakennus: Astral XYZ,
 // Y-up, 1 yksikkö = 1 m, pohjoinen = -z (Astral z = -Space z).
 // Tori 76 x 62 m, koko rakennettu kaupunki x -165..165, z -151..139,
