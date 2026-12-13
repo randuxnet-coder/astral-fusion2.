@@ -3,15 +3,6 @@ import { createSenaatintoriBatches } from "./SenaatintoriBatchAdapter.mjs";
 import { CHUNK_VISIBILITY } from "./SenaatintoriChunks.mjs";
 import { createSenaatintoriSurfaceMaterials, createSenaatintoriSkyDome } from "./SenaatintoriSurfaceMaterials.mjs";
 
-function finitePosition(position) {
-  return position && [position.x, position.y, position.z].every(Number.isFinite)
-    ? [position.x, position.y, position.z] : null;
-}
-
-function distanceSquared(a, b) {
-  return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
-}
-
 /**
  * Full-visibility Senaatintori adapter.
  * Chunking remains a memory/build organization detail only: no distance LOD,
@@ -32,6 +23,8 @@ export function createSenaatintoriWorldAdapter({
   const map = world || createSenatintori();
   const chunks = map.chunks().filter(chunk => chunk.id !== "always");
   const alwaysParts = map.geometryParts({ chunks: ["always"] });
+  // Retained for caller compatibility; static map visibility never depends on camera position.
+  void cameraPositionProvider;
   const mounted = new Map();
   const appliedStates = new Map();
   let scene = null;
@@ -40,14 +33,7 @@ export function createSenaatintoriWorldAdapter({
   let skyDome = null;
   const pointLights = [];
   let disposed = false;
-  let lastCameraPosition = null;
   let refreshCount = 0;
-
-  function cameraPosition() {
-    const supplied = cameraPositionProvider?.({ scene, Babylon });
-    if (Array.isArray(supplied) && supplied.length === 3 && supplied.every(Number.isFinite)) return supplied;
-    return finitePosition(scene?.activeCamera?.position);
-  }
 
   function loadChunk(chunkId) {
     const source = chunkId === "always" ? alwaysParts : map.geometryParts({ chunks: [chunkId] });
@@ -77,10 +63,9 @@ export function createSenaatintoriWorldAdapter({
     return true;
   }
 
-  function refresh(position) {
+  function refresh() {
     setChunk("always");
     for (const chunk of chunks) setChunk(chunk.id);
-    lastCameraPosition = position.slice();
     refreshCount += 1;
   }
 
@@ -114,7 +99,7 @@ export function createSenaatintoriWorldAdapter({
             pointLights.push(point);
           }
         }
-        refresh(cameraPosition() || [0, 180, 0]);
+        refresh();
       } catch (error) {
         for (const item of mounted.values()) item.handle.dispose();
         mounted.clear();
@@ -128,16 +113,6 @@ export function createSenaatintoriWorldAdapter({
         Babylon = null;
         throw error;
       }
-    },
-    update() {
-      if (disposed || !scene) return false;
-      const position = cameraPosition();
-      if (!position) return false;
-      if (lastCameraPosition && distanceSquared(position, lastCameraPosition) < 9) return false;
-      // Camera movement never changes visibility or unloads map geometry.
-      lastCameraPosition = position.slice();
-      refreshCount += 1;
-      return false;
     },
     diagnostics() {
       const batches = [...mounted.values()].map(item => item.handle.diagnostics);
