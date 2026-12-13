@@ -422,10 +422,10 @@ test('kiskokaarre: alustan yksikään kärki ei ole rakennuksen sisällä (AABB-
   }
 });
 
-test('textures(): 13 kuviota, kohteet ovat olemassa, BAR-kyltti osittain geometriana', () => {
+test('textures(): 14 kuviota, kohteet ovat olemassa, Tuomiokirkon graniitti ja BAR-kyltti', () => {
   const w = createSenatintori();
   const tex = w.textures();
-  assert.equal(tex.length, 13);
+  assert.equal(tex.length, 14);
   const objs = w.objects();
   const ids = new Set(objs.map((o) => o.sourceId.replace(/^senatintori:/, '')));
   const kinds = new Set(objs.map((o) => o.kind));
@@ -437,6 +437,10 @@ test('textures(): 13 kuviota, kohteet ovat olemassa, BAR-kyltti osittain geometr
     for (const k of (t.targets.kinds || [])) assert.ok(kinds.has(k), `${t.id} kind ${k} missing`);
     for (const id of (t.targets.ids || [])) assert.ok(ids.has(id), `${t.id} part ${id} missing`);
   }
+  assert.equal(byId['cathedral-granite'].pattern, 'granite');
+  assert.equal(byId['cathedral-granite'].colors.base, '#f1f0eb');
+  assert.ok(byId['cathedral-granite'].targets.ids.length >= 80);
+  assert.ok(!byId['cathedral-granite'].targets.ids.includes('cathedral:door'));
   assert.equal(byId['sign-street'].texts.length, 7);
   assert.deepEqual(byId['sign-tram-stop'].texts, ['Senaatintori']);
   assert.equal(byId['sign-bar'].status, 'partial-geometry');
