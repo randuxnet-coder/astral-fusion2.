@@ -36,9 +36,9 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
     texture.update(true);
     const gl = engine?._gl;
     const internal = texture.getInternalTexture?.() || texture._texture;
-    const webGLTexture = internal?._webGLTexture;
+    const webGLTexture = internal?._hardwareTexture?.underlyingResource || internal?._webGLTexture;
     if (!gl || !webGLTexture) {
-      gpu = { status: "partial", reason: "Active backend does not expose a WebGL texture for readback." };
+      gpu = { status: "partial", reason: "Active backend does not expose a WebGL texture for readback.", internalTextureKeys: internal ? Object.keys(internal).slice(0, 24) : [] };
     } else {
       previousFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
       framebuffer = gl.createFramebuffer();
