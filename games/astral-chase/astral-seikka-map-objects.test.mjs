@@ -18,7 +18,7 @@ test('D15C native wizard residence geometry is available to Astral Seikka', asyn
 
 test('Astral Seikka map objects build the house, pickup beam, flight and roof landing', async()=>{
   globalThis.window.AstralSeikkaMode=true;
-  await import('../../board-source/board/liitutaulu/ufo-d17a.js');
+  globalThis.window.AstralUfoD17A={makeParts:()=>[{points:[[0,0,0],[.5,.1,0],[1,0,0]],color:'#78c9f7',width:.004}]};
   const {createAstralSeikkaMapObjects}=await import('./astral-seikka-map-objects.mjs');
   const map=createSenatintoriPupupeliAdapter(data=>data);
   const houseGround=map.heightAt(12.35,.28);
