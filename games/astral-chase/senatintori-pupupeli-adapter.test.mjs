@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSenatintoriPupupeliAdapter } from './senatintori-pupupeli-adapter.mjs';
 
 test('Senaatintori is the playable Pupupeli world with real map geometry',()=>{
@@ -30,4 +31,12 @@ test('map boundary and building collisions block movement',()=>{
   const adapter=createSenatintoriPupupeliAdapter(data=>data);
   assert.equal(adapter.stepBlocked(0,0,500,500),true);
   assert.equal(adapter.stepBlocked(0,0,-16,-72),true);
+});
+
+test('existing game loop uses the map adapter and is no longer limited to the old arena',()=>{
+  const game=readFileSync(new URL('../../board-source/board/pupupeli/game.js',import.meta.url),'utf8');
+  assert.match(game,/senatintori-pupupeli-adapter\.mjs/);
+  assert.match(game,/senatintoriGameWorld\.stepBlocked\(ox,oz,nx,nz\)/);
+  assert.match(game,/for\(const terrain of senatintoriGameWorld\.meshes\)/);
+  assert.doesNotMatch(game,/Math\.max\(st\.underground\?-5\.25:-10/);
 });
