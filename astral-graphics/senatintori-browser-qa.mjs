@@ -162,6 +162,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
     `Texture-count budget exceeded: ${diagnostics.world.materials.textures}`);
   assert.ok(diagnostics.world.materials.materials <= 120,
     `Material-count budget exceeded: ${diagnostics.world.materials.materials}`);
+  assert.equal(diagnostics.world.materials.frozenMaterials, diagnostics.world.materials.materials,
+    "Every immutable city material must be frozen after setup.");
   assert.ok(diagnostics.world.materials.textureBytesEstimate <= 64 * 1024 * 1024,
     `Texture-memory budget exceeded: ${diagnostics.world.materials.textureBytesEstimate} bytes`);
   assert.ok(diagnostics.world.batchCount <= 200,
