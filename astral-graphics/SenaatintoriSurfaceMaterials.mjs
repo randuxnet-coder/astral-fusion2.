@@ -139,18 +139,32 @@ export function getFacadeWindowRects(part) {
   return Object.freeze(windows);
 }
 
+function isArchitecturalStoneDetail(id) {
+  return !id.startsWith("cathedral:") && (
+    id.endsWith(":cornice") ||
+    id.endsWith(":plinth") ||
+    id.includes(":chimney:") ||
+    id.endsWith(":portico")
+  );
+}
+
+function stoneTextureForPart(part) {
+  const base = part.color || SENATINTORI_EXTRA_SURFACES.cornice.colors.base;
+  return {
+    ...SENATINTORI_EXTRA_SURFACES.cornice,
+    id: `renderer-stone-${String(base).toLowerCase()}`,
+    colors: { ...SENATINTORI_EXTRA_SURFACES.cornice.colors, base },
+  };
+}
+
 function selectTextureDefinition(part, definitions) {
   const id = String(part?.sourceId || "").replace(PREFIX, "");
+  // Small architectural details are stone, not miniature windowed facades.
+  // Share one colour-matched stone texture per source colour across buildings.
+  if (isArchitecturalStoneDetail(id)) return stoneTextureForPart(part);
   // A fill-block is composed of distinct source parts. Only its body is a
-  // facade; cornices, chimneys and porticos are stone, while the roof keeps
-  // its source colour. Treating every vertical face as a facade created a
-  // separate 768x384 window texture for each small architectural detail.
-  if (part?.kind === "fill-block" && !id.endsWith(":body")) {
-    if (id.endsWith(":cornice") || id.includes(":chimney:") || id.endsWith(":portico")) {
-      return SENATINTORI_EXTRA_SURFACES.cornice;
-    }
-    return null;
-  }
+  // facade; the roof keeps its source colour.
+  if (part?.kind === "fill-block" && !id.endsWith(":body")) return null;
   const exact = definitions.find(def => def.targets?.ids?.includes(id));
   if (exact) {
     if (exact.id === "sign-bar" && !id.endsWith(":panel")) return null;
@@ -674,7 +688,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       definition = null;
       const id = String(part.sourceId || "").replace(PREFIX, "");
       const isFillBlockDetail = part.kind === "fill-block" && !id.endsWith(":body");
-      baseColor = isFillBlockDetail
+      baseColor = isFillBlockDetail || isArchitecturalStoneDetail(id)
         ? (part.color || "#c8d2dc")
         : shadeHex(id.startsWith("cathedral:") ? (part.color || "#e8e4da") : facadeLayout(part).color, 0.92);
     }
