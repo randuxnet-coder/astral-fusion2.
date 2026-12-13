@@ -27,7 +27,7 @@ test("ground parts face upward: top vertices average a +y normal above 0.9", () 
 test("isGroundBrightenedPart matches ground parts only", () => {
   const scene = buildSenaatintoriPreset();
   for (const id of [
-    "ground", "square:slab", "square:apron", "square:park:lawn",
+    "terrain", "ground", "square:slab", "square:apron", "square:park:lawn",
     "square:park:path-ew:0", "square:park:path-ns:-85",
     "street:aleksanterinkatu:walk-north", "street:walk:kirkkokatu:south:2",
   ]) {
@@ -47,6 +47,7 @@ test("isGroundBrightenedPart matches ground parts only", () => {
   assert.equal(isGroundBrightenedPart(null), false);
   assert.equal(isGroundBrightenedPart({}), false);
   assert.equal(isGroundBrightenedPart({ sourceId: "senatintori:ground" }), true);
+  assert.equal(isGroundBrightenedPart({ sourceId: "senatintori:terrain" }), true);
   assert.equal(isGroundBrightenedPart({ sourceId: "dragon-instance:spine" }), false);
 });
 
