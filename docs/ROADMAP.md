@@ -888,3 +888,37 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Selain-QA vahvisti 1 782/1 782 osaa, 7/7 lohkoa, 75 112 kolmiota ja 406 piirtoerää. Tämä on Chromium-emulaation tulos, ei fyysisen Android-laitteen mittaus.
 - GPU timer-query -instrumentoinnin rekisteröinti läpäisi käynnistystestin. QA tarkistaa tuen ja mittauksen kelvollisuuden, mutta sen tarkka saatavuus-/aikatulos ei tallentunut edellisen ajon tulostettuun yhteenvetoon. Lisäsin seuraavaan QA-tulosteeseen `gpuTimerQuery`-kentän, jotta tulos näkyy eksplisiittisesti.
 - PR #92 pysyy luonnoksena. Ei mergeä, tuotantojulkaisua, tuotantoreitti-/aliasmuutoksia eikä fyysisen laitteen hyväksyntäväitettä.
+
+
+
+## P6 — Puuston geometriainventaario ja GPU-ajastimen ensimmäinen tulos — 13.12.2026
+
+**Tarkistettu lähde:** `astral-graphics/SenaatintoriPreset.mjs`, oletusasetukset (`treeLights: "spheres"`). Tämä on lähdekoodin rakenteellinen inventaario, ei puiden visuaalisen laadun hyväksyntä.
+
+### Puutyypit lähdekoodissa
+
+- **Torin joulukuusi:** 1 runko + 9 erillistä kartiomaista oksakerrosta + latvatähti + oletuksena 20 erillistä valopalloa = 31 lähdeosaa. Kartiot ovat 20 segmentin geometriaa. Joulukuusi on siis yksityiskohtaisempi kuin tavalliset puut.
+- **Esplanadin puisto:** 87 puuta, jokaisessa 1 runko + 2 erikokoista pallomaista latvusta = 261 lähdeosaa. Latvusten säteet ovat 4,2 m ja 2,8 m; ne ovat tarkoituksella suuret, jotta puurivit erottuvat etäältä.
+- **Kadun lehtipuut:** 16 puuta, jokaisessa 1 runko + 1 pallomainen latvus = 32 lähdeosaa.
+- Oletusasetuksen puuinventaario on siten 104 puuta ja 324 puiden lähdeosaa. Joulukuusen valot voidaan konfiguroida myös eri tavalla, joten 324 osaa koskee oletusasetusta.
+
+### Johtopäätös puustosta
+
+- Kaikki puut eivät ole joulukuusen kaltaisia. Joulukuusi on oma monikerroksinen erikoismallinsa; 87 puistopuuta ovat runko + kaksi palloa ja 16 katupuuta runko + yksi pallo.
+- Nykyinen profiili osoittaa puistopuiden geometriaryhmän suureksi (261 osaa / 20 706 kolmiota), mutta ei osoita niiden olevan yksilöllisiä puulajeja tai oksarakenteita. Niitä ei saa markkinoida realistisina lehtipuina ilman visuaalista tarkistusta.
+- Seuraava turvallinen tutkimus on tutkia latvusten geometrian jakamista ja materiaalin/instansoinnin mahdollisuuksia ilman latvusten koon, siluetin, segmenttimäärän tai puiden lukumäärän vähentämistä. Ensin tarvitaan lähikuva- ja siluettivastaavuuden vertailu sekä draw-call/GPU-mittaus. Ei LOD:ia eikä etäisyyspiilotusta.
+
+### GPU-ajastimen tulos
+
+- World CI run `49085802486`, Chromiumin mobiiliemulaation WebGL2-QA: `gpuTimerQuery.available=true`, `measurementEnabled=true`.
+- Babylon EngineInstrumentation raportoi `frameTimeMs.lastSecondAverage=164.57 ms` ja koko näytteen `average=116.83 ms`. Mittaus on asynkroninen; viimeisen sekunnin arvo ja koko näytteen keskiarvo ovat eri ikkunoita, eikä niitä pidä yhdistää yhdeksi luvuksi.
+- Samassa QA-tulosteessa renderöijän tila oli noin 7 FPS ja materiaaliprofiili LOW (`qualityScale=0.5`). GPU-ajastin toimii tässä Chromium/SwiftShader-emulaatioympäristössä, mutta tulos ei ole fyysisen Android-laitteen GPU-mittaus eikä Galaxy A16 -suorituskykyarvio.
+- CPU-puolen scene render -mittaus oli noin 2,58 ms keskimäärin, ja sen diagnostiikka toteaa oikein, ettei kyse ole GPU-ajasta. GPU-mittaus tukee nyt sitä, että emulaation pitkä ruutuaika ei selity pelkällä mitatulla CPU-renderöintiajalla.
+- QA PASS: kaikki 1 782 osaa, 7/7 lohkoa ja 75 112 kolmiota säilyivät kameramatkan aikana; 406 piirtoerää. Tämä on selainemulaation tulos.
+
+### Seuraava työ
+
+1. Säilytä nykyinen puuston määrä ja geometrinen siluetti. Selvitä ensin, voidaanko saman puutyypin geometriaa tai materiaaleja jakaa/instansoida turvallisesti ilman yksityiskohtien vähentämistä.
+2. Mittaa puuston renderöintikustannus erikseen ja vertaa samaa kamerareittiä ennen/jälkeen.
+3. Tutki edelleen GPU-aikaa sekä tekstuurien ja materiaalien sitoutumista; älä palauta LOW-profiilia lopulliseksi laaduksi.
+4. Fyysinen Android/Galaxy A16 -testi on yhä avoin. PR #92 pysyy luonnoksena; ei mergeä eikä tuotantojulkaisua.
