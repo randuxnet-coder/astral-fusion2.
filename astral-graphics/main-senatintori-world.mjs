@@ -20,21 +20,34 @@ let detachLifecycle = null;
 let governor = null;
 let shadowGenerator = null;
 let adapter = null;
-const frameIntervalsMs = [];
+const frameSamples = [];
+let sceneInstrumentation = null;
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
 
-function framePerformance() {
-  const values = frameIntervalsMs.slice().sort((a, b) => a - b);
-  if (!values.length) return { sampleCount: 0, averageMs: null, medianMs: null, p95Ms: null, minMs: null, maxMs: null };
-  const at = percentile => values[Math.min(values.length - 1, Math.ceil(values.length * percentile) - 1)];
+function summarize(values) {
+  const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
+  if (!sorted.length) return { average: null, median: null, p95: null, min: null, max: null };
+  const at = percentile => sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * percentile) - 1)];
   return {
-    sampleCount: values.length,
-    averageMs: values.reduce((sum, value) => sum + value, 0) / values.length,
-    medianMs: at(0.5),
-    p95Ms: at(0.95),
-    minMs: values[0],
-    maxMs: values[values.length - 1],
+    average: sorted.reduce((sum, value) => sum + value, 0) / sorted.length,
+    median: at(0.5),
+    p95: at(0.95),
+    min: sorted[0],
+    max: sorted[sorted.length - 1],
+  };
+}
+
+function framePerformance() {
+  const read = key => summarize(frameSamples.map(sample => sample[key]));
+  return {
+    sampleCount: frameSamples.length,
+    frameIntervalMs: read("frameIntervalMs"),
+    activeMeshesEvaluationMs: read("activeMeshesEvaluationMs"),
+    renderTimeMs: read("renderTimeMs"),
+    activeMeshes: read("activeMeshes"),
+    drawCalls: read("drawCalls"),
+    note: "Babylon renderTime is CPU-side scene render duration; it is not a GPU timer.",
   };
 }
 
@@ -67,8 +80,16 @@ try {
     onFrame: ({ fps, frameCount, deltaSeconds, frameIntervalMs }) => {
       governor?.observe(fps, deltaSeconds);
       if (frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
-        frameIntervalsMs.push(frameIntervalMs);
-        if (frameIntervalsMs.length > FRAME_SAMPLE_LIMIT) frameIntervalsMs.shift();
+        const activeMeshes = scene.getActiveMeshes?.()?.length ?? null;
+        const drawCalls = Number(core?.engine?._drawCalls?.current);
+        frameSamples.push({
+          frameIntervalMs,
+          activeMeshesEvaluationMs: Number(sceneInstrumentation?.activeMeshesEvaluationTimeCounter?.current) || 0,
+          renderTimeMs: Number(sceneInstrumentation?.renderTimeCounter?.current) || 0,
+          activeMeshes,
+          drawCalls: Number.isFinite(drawCalls) ? drawCalls : null,
+        });
+        if (frameSamples.length > FRAME_SAMPLE_LIMIT) frameSamples.shift();
       }
       if (frameCount % 20 !== 0 || !adapter) return;
       const d = adapter.diagnostics();
@@ -87,6 +108,9 @@ try {
     clearColor: new Babylon.Color4(0.55, 0.65, 0.73, 1),
   });
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
+  sceneInstrumentation = new Babylon.SceneInstrumentation(scene);
+  sceneInstrumentation.captureActiveMeshesEvaluationTime = true;
+  sceneInstrumentation.captureRenderTime = true;
 
   // The inspection camera is free-flight: no radius, beta, collision,
   // map-edge, or camera-position limits are applied here.
@@ -128,6 +152,8 @@ try {
   await core.mount({
     id: "senatintori-world-resources",
     unmount() {
+      sceneInstrumentation?.dispose();
+      sceneInstrumentation = null;
       shadowGenerator?.dispose();
       shadowGenerator = null;
       governor?.dispose();
@@ -187,6 +213,8 @@ try {
   console.error(error);
   detachLifecycle?.();
   core?.dispose();
+  sceneInstrumentation?.dispose();
+  sceneInstrumentation = null;
   shadowGenerator?.dispose();
   governor?.dispose();
   runtime?.dispose();
