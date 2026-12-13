@@ -695,9 +695,13 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     const textureInfo = definition ? textureFor(part, definition) : null;
     const light = lightByKind.get(part.kind) || LIGHT_BY_KIND[part.kind];
     const ground = isGroundBrightenedPart(part);
+    // Only the audited, closed architectural solids use GPU back-face
+    // rejection. Open surfaces and every other world part remain two-sided.
+    const architecturalSolid = part.kind === "building" || part.kind === "fill-block";
+    const sidedness = architecturalSolid ? "solid-front" : "two-sided";
     const key = textureInfo
-      ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}`
-      : `color:${baseColor}:${light?.color || ""}:${ground ? "ground" : ""}`;
+      ? `texture:${textureInfo.key}:${part.kind === "window" ? "window" : ""}:${sidedness}`
+      : `color:${baseColor}:${light?.color || ""}:${ground ? "ground" : ""}:${sidedness}`;
     if (materialCache.has(key)) {
       materialCacheHits += 1;
       return materialCache.get(key);
@@ -718,9 +722,8 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       material.specularColor = new Babylon.Color3(0.18, 0.18, 0.18);
       material.specularPower = part.kind === "window" ? 72 : 28;
     }
-    // Render both sides of every world surface. No facade or texture side is hidden by back-face culling.
-    material.backFaceCulling = false;
-    material.twoSidedLighting = true;
+    material.backFaceCulling = architecturalSolid;
+    material.twoSidedLighting = !architecturalSolid;
     if (textureInfo) {
       if (usePbr) material.albedoTexture = textureInfo.texture;
       else material.diffuseTexture = textureInfo.texture;
