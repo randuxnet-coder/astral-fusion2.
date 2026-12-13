@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSenatintoriPupupeliAdapter } from './senatintori-pupupeli-adapter.mjs';
+
+test('Senaatintori is the playable Pupupeli world with real map geometry',()=>{
+  const adapter=createSenatintoriPupupeliAdapter(data=>data);
+  const info=adapter.describe();
+  assert.equal(info.schema,'astral.world.senatintori.v1');
+  assert.ok(info.counts.triangles>70000);
+  assert.ok(adapter.meshes.length>0);
+  for(const item of adapter.meshes){
+    assert.ok(item.mesh.v instanceof Float32Array);
+    assert.ok(item.mesh.i instanceof Uint16Array);
+    assert.ok(item.mesh.i.length>0);
+    assert.ok(Math.max(...item.mesh.i)<60000);
+  }
+  assert.equal(adapter.heightAt(adapter.start.x,adapter.start.z),0.06);
+});
+
+test('three carrots are placed on walkable map surfaces',()=>{
+  const adapter=createSenatintoriPupupeliAdapter(data=>data);
+  assert.equal(adapter.carrots.length,3);
+  for(const carrot of adapter.carrots){
+    assert.notEqual(adapter.heightAt(carrot.x,carrot.z),null);
+    assert.equal(adapter.world.obstacleAt(carrot.x,carrot.z),null);
+  }
+});
+
+test('map boundary and building collisions block movement',()=>{
+  const adapter=createSenatintoriPupupeliAdapter(data=>data);
+  assert.equal(adapter.stepBlocked(0,0,500,500),true);
+  assert.equal(adapter.stepBlocked(0,0,-16,-72),true);
+});
