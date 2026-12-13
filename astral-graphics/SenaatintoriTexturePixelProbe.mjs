@@ -97,33 +97,51 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
         };
       }
 
-      // Render only a temporary plane into an off-screen target. This checks
-      // the complete texture -> UV -> rasterization path without changing map geometry.
-      const camera = scene.activeCamera;
-      if (!camera || !gl || !Babylon.RenderTargetTexture || !Babylon.MeshBuilder || !Babylon.StandardMaterial) {
+      // Render an isolated, deterministic orthographic test surface. Do not
+      // place it relative to the live inspection camera: the probe must not
+      // inherit camera roll, fog, clipping, or scene framing from the map.
+      if (!Babylon.UniversalCamera || !Babylon.Vector3 || !Babylon.RenderTargetTexture || !Babylon.MeshBuilder || !Babylon.StandardMaterial) {
         renderedSurface = { status: "partial", reason: "Render-target, camera, or WebGL readback is unavailable." };
       } else {
         let surface = null;
         let material = null;
         let renderTarget = null;
+        let probeCamera = null;
+        let previousActiveCamera = scene.activeCamera;
         let surfaceFramebuffer = null;
         let previousSurfaceFramebuffer = null;
         try {
+          probeCamera = new Babylon.UniversalCamera(
+            "senatintori-pixel-probe-camera",
+            new Babylon.Vector3(0, 0, -5),
+            scene,
+          );
+          probeCamera.setTarget(new Babylon.Vector3(0, 0, 0));
+          probeCamera.mode = Babylon.Camera?.ORTHOGRAPHIC_CAMERA ?? 1;
+          probeCamera.orthoLeft = -2;
+          probeCamera.orthoRight = 2;
+          probeCamera.orthoTop = 2;
+          probeCamera.orthoBottom = -2;
+          probeCamera.minZ = 0.01;
+          probeCamera.maxZ = 10;
+          scene.activeCamera = probeCamera;
+
           surface = Babylon.MeshBuilder.CreatePlane(
             "senatintori-pixel-probe-surface",
             { size: 4, sideOrientation: Babylon.Mesh.DOUBLESIDE },
             scene,
           );
-          const direction = camera.getDirection(new Babylon.Vector3(0, 0, 1));
-          surface.position.copyFrom(camera.position.add(direction.scale(5)));
-          surface.rotation.copyFrom(camera.rotation);
+          surface.position.set(0, 0, 0);
+          surface.rotation.set(0, 0, 0);
           surface.isPickable = false;
+          surface.checkCollisions = false;
           material = new Babylon.StandardMaterial("senatintori-pixel-probe-material", scene);
           material.disableLighting = true;
           material.backFaceCulling = false;
           material.diffuseColor = Babylon.Color3.Black();
           material.specularColor = Babylon.Color3.Black();
           material.emissiveTexture = texture;
+          material.emissiveTexture.level = 1;
           surface.material = material;
           renderTarget = new Babylon.RenderTargetTexture(
             "senatintori-pixel-probe-render-target",
@@ -132,8 +150,9 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
             false,
             true,
           );
-          renderTarget.activeCamera = camera;
+          renderTarget.activeCamera = probeCamera;
           renderTarget.renderList = [surface];
+          renderTarget.clearColor = new Babylon.Color4(0, 0, 0, 1);
           renderTarget.render(true);
 
           const targetInternal = renderTarget.getInternalTexture?.() || renderTarget._texture;
@@ -152,17 +171,18 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
               const pixels = new Uint8Array(size * size * 4);
               gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
               const pixelAt = (x, y) => Array.from(pixels.slice((y * size + x) * 4, (y * size + x) * 4 + 4));
-              const top = pixelAt(40, size - 1);
-              const bottom = pixelAt(40, 0);
-              const markerTip = pixelAt(16, size - 1 - 9);
-              const markerBase = pixelAt(16, size - 1 - 26);
+              // Sample inside the plane, away from rasterization boundaries.
+              const top = pixelAt(40, size - 5);
+              const bottom = pixelAt(40, 4);
+              const markerTip = pixelAt(16, size - 10);
+              const markerBase = pixelAt(16, size - 27);
               const mirroredMarker = pixelAt(16, 16);
               const markerPass = isYellow(markerTip) && isYellow(markerBase) && !isYellow(mirroredMarker);
               const pass = top[0] > 240 && top[2] < 15 &&
                 bottom[2] > 240 && bottom[0] < 15 && markerPass;
               renderedSurface = {
                 status: pass ? "pass" : "fail",
-                method: "Babylon RenderTargetTexture + WebGL readPixels",
+                method: "isolated orthographic Babylon RenderTargetTexture + WebGL readPixels",
                 topRow: top,
                 bottomRow: bottom,
                 orientationMarker: {
@@ -181,9 +201,11 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
         } finally {
           if (previousSurfaceFramebuffer !== null) gl.bindFramebuffer(gl.FRAMEBUFFER, previousSurfaceFramebuffer);
           if (surfaceFramebuffer) gl.deleteFramebuffer(surfaceFramebuffer);
+          scene.activeCamera = previousActiveCamera;
           renderTarget?.dispose();
           material?.dispose();
           surface?.dispose();
+          probeCamera?.dispose();
         }
       }
     }
