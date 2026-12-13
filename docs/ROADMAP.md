@@ -696,3 +696,16 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 - Muutosten commitit: `edc5aa3a` (koetin) ja `0d31808c` (selain-QA).
 
 **Seuraava hyväksyntäportti:** aja selain-QA ja varmista, että yläkulman kolmio pysyy kärki ylöspäin sekä Canvasissa että Babylonin GPU-lukemassa. Sen jälkeen toteuta erillinen render-target-testi varsinaiselle seinäpinnalle.
+
+
+## Renderöidyn pinnan pikselikoetin — 13.12.2026
+
+- Käyttäjän tarkennus: suuntakolmio oli vain ehdotus suunnan tunnistamisen apuvälineeksi, eikä sitä lisätä pysyvästi karttaan tai käyttäjänäkymään. Se jää ainoastaan diagnostiikan testikuvioon.
+- Aiempi CI-ajo `49080755127` suoritti grafiikkatestit, lähdekirjastotestit, buildit, mobiiliemuloidun selain-QA:n ja SHA256-checkpointin onnistuneesti; kaikki varsinaiset 14 vaihetta olivat SUCCESS. Ajon jälkisiivous oli vielä käynnissä tarkistushetkellä.
+- Seuraava vaihe toteutettiin erillisenä Babylon `RenderTargetTexture` -kokeena: sama tunnettu testitekstuuri asetetaan tilapäiselle tasogeometrialle, geometria renderöidään pois ruudulta ja renderöidyn tulosteen pikselit luetaan WebGL-framebufferista.
+- Renderöity testi tarkistaa ylä-/alarivin värit sekä testikuvion suuntamerkin. Se ei lisää tai muuta Senaatintorin pysyvää geometriaa eikä materiaaleja; testitaso, materiaali ja render-target poistetaan kokeen jälkeen.
+- Selain-QA vaatii nyt erikseen Canvas-, Babylon DynamicTexture GPU- ja renderöidyn pinnan PASS-tulokset. Kolmatta tasoa ei hyväksytä pelkän tekstuurin latauslukeman perusteella.
+
+**Tila:** render-target-koe on toteutettu, mutta sen uusi CI-ajo on vielä vahvistamatta. PASS-tilaa ei kirjata ennen kuin uusi selain-QA on valmistunut. Jos testi epäonnistuu, korjataan ensin kameran, tasogeometrian UV-koordinaattien tai render-target-lukemisen todellinen syy.
+
+**Rajaus:** ei pysyvää suuntamerkkiä karttaan, ei karttageometrian tai käyttäjänäkymän muutoksia, ei generaattorin palauttamista, ei animaatioita, ei tuotantojulkaisua eikä PR #92:n yhdistämistä.
