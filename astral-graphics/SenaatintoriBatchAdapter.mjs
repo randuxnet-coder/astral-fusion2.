@@ -51,20 +51,17 @@ export function createSenaatintoriBatches({
     for (const sourceIndex of [a, b, c]) {
       const offset3 = sourceIndex * 3;
       const offset2 = sourceIndex * 2;
-      const position = data.positions.slice(offset3, offset3 + 3);
-      const normal = data.normals.slice(offset3, offset3 + 3);
-      const uv = data.uvs.slice(offset2, offset2 + 2);
-      // Planar geometry intentionally expands each face to preserve hard
-      // normals. Reuse only vertices with identical position, normal and UV,
-      // and only within the same source part; this keeps seams and face edges.
-      const key = `${data.sourceId}|${position.join(",")}|${normal.join(",")}|${uv.join(",")}`;
+      // NativeGeometryAdapter has already compacted only exact
+      // position/normal/UV tuples. Reuse its stable per-part vertex index
+      // inside this material group; different groups retain their own edges.
+      const key = `${data.sourceId}|${sourceIndex}`;
       let vertexIndex = group.vertexLookup.get(key);
       if (vertexIndex === undefined) {
         vertexIndex = group.positions.length / 3;
         group.vertexLookup.set(key, vertexIndex);
-        group.positions.push(...position);
-        group.normals.push(...normal);
-        group.uvs.push(...uv);
+        group.positions.push(data.positions[offset3], data.positions[offset3 + 1], data.positions[offset3 + 2]);
+        group.normals.push(data.normals[offset3], data.normals[offset3 + 1], data.normals[offset3 + 2]);
+        group.uvs.push(data.uvs[offset2], data.uvs[offset2 + 1]);
       }
       group.indices.push(vertexIndex);
     }
