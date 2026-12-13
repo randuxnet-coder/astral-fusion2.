@@ -922,3 +922,36 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 2. Mittaa puuston renderöintikustannus erikseen ja vertaa samaa kamerareittiä ennen/jälkeen.
 3. Tutki edelleen GPU-aikaa sekä tekstuurien ja materiaalien sitoutumista; älä palauta LOW-profiilia lopulliseksi laaduksi.
 4. Fyysinen Android/Galaxy A16 -testi on yhä avoin. PR #92 pysyy luonnoksena; ei mergeä eikä tuotantojulkaisua.
+
+
+
+## P6 — Tekstuurien aiheuttaman GPU-kuorman erittely — 13.12.2026
+
+**Lähdehaara:** `feature/seikka-facade-geometry-fix01`, PR #92 (luonnos).  
+**QA-ajot:** World run `49085799328` ja `49085802486`, molemmat SUCCESS; Chromium-emuloitu WebGL2.
+
+### Uudet mitatut havainnot
+
+- Molemmissa ajoissa kartta säilyi täytenä: 1 782 osaa, 7/7 lohkoa, 75 112 kolmiota ja 406 renderöintierää.
+- Materiaalitehdas loi 330 materiaalia ja 273 tekstuuria. Arvioitu RGBA-tekstuurimuisti oli 34 669 184 tavua (noin 33,1 MiB) LOW-profiilissa.
+- Näistä **254 tekstuuria on yksittäisiä julkisivutekstuureja**. Niiden mitat olivat LOW-profiilissa 256×128 ja arvioitu yhteismuisti 33 292 288 tavua (noin 31,8 MiB), eli noin 96 % kaikesta tekstuurimuistista.
+- Julkisivutekstuurin avain sisältää lähdeosan yksilöllisen tunnisteen (`facade-${part.kind}-${id}-...`). Siksi jokaiselle julkisivun lähdeosalle syntyy oma DynamicTexture, vaikka useissa pinnoissa on sama perusrakenne. Jokainen kuva piirretään erikseen canvas-kontekstissa ja päivitetään GPU:lle.
+- LOW-profiili jo puolittaa tekstuurien mitat. Täyden profiilin arvioitu tekstuurimuisti voi kasvaa huomattavasti; sitä ei ole tässä ajossa mitattu eikä pidä esittää laitetuloksena.
+- GPU timer-query toimi molemmissa ajoissa. Koko mittausjakson GPU-ruutuajan keskiarvot olivat 114,72 ms ja 116,83 ms; viimeisen sekunnin keskiarvot 153,12 ms ja 164,57 ms. Ruutuvälien keskiarvot olivat vastaavasti 127,01 ms ja 143,96 ms. CPU:n scene render -ajat pysyivät millisekuntien tasolla.
+- Molemmat ajot käyttivät Chromiumin WebGL2-mobiiliemulaatiota ja LOW-laatuprofiilia. Nämä eivät ole fyysisen Android-laitteen tuloksia.
+
+### Tulkinta
+
+- Käyttäjän havainto siitä, että hidastuminen alkoi tekstuurien käyttöönoton jälkeen, on nyt teknisesti uskottava ja saa tukea mittauksesta: GPU-aika on pitkä, CPU-renderöinti lyhyt ja tekstuurimuistista noin 96 % liittyy yksilöllisiin julkisivutekstuureihin.
+- Tämä ei vielä todista, että kaikki GPU-aika johtuisi julkisivuista. GPU-ajastin mittaa koko ruudun GPU-työtä, ei yksittäistä tekstuuriryhmää. Myös shaderit, kaksipuolinen renderöinti, täyttöaste ja muu materiaalikuorma voivat vaikuttaa.
+- Nykyinen tekstuurien määrä voi aiheuttaa suuren tekstuurien sitomis-/tilanhallintakustannuksen, mutta 33 MiB:n arvioitu muistimäärä yksin ei selitä 7–8 FPS:ää. Tarvitaan erillinen kontrolloitu A/B-mittaus.
+
+### Seuraava turvallinen tutkimusjärjestys
+
+1. Tee diagnostinen tekstuurikartoitus: julkisivutekstuurien määrä, identtiset pikselisisällöt, käyttömäärät, bind-/vaihtomäärät sekä materiaalien todellinen sidonta renderöintierissä.
+2. Selvitä, voidaanko julkisivutekstuurit pakata atlas-/texture-array-ratkaisuun niin, että jokaisen nykyisen julkisivun pikselisisältö, UV-alue, reunojen näytteistys, ikkunat ja valaistut ikkunat säilyvät identtisinä. Ei vielä toteutusmuutosta.
+3. Rakenna kontrolloitu A/B-koe samalla kameralla ja samalla laatuprofiililla: nykyinen 254 tekstuurin toteutus vastaan kokeellinen yhdistetty tekstuuriratkaisu. Vertaa GPU-aikaa, ruutuväliä, texture bind -määrää ja renderöidyn pinnan pikselitulosta.
+4. Älä pienennä tekstuurien resoluutiota, poista julkisivutekstuureja, muuta geometriaa, käytä LOD:ia tai piilota yksityiskohtia optimointikeinona.
+5. Älä hyväksy lopullista optimointia ennen täyden laadun ja fyysisen Android-laitteen erillisiä testejä.
+
+**Tila:** kaksi World QA -ajoa PASS; tekstuurit ovat nyt ensisijainen tutkittava GPU-kuorman lähde. Ei vielä optimointimuutosta, mergeä eikä tuotantojulkaisua.
