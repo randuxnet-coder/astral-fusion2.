@@ -314,11 +314,11 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 - **Avoimet hyväksyntäportit:** pelattava selain-QA (kolmen tason visuaalinen toiminta, siirtymät, AI-opastuksen katoaminen ensimmäisen porkkanan jälkeen ja tallennus) sekä erillinen fyysinen puhelintesti. HTTP 200 ja automaattitestit eivät todista koko pelattavuutta. Pupu ja pako -pelin ohjausongelmat on edelleen rajattu myöhempään erilliseen työvaiheeseen.
 
 
-## 8. Astral Chase — Senaatintorin pelimaailma ja sirkusteltan hattutemppu — 13.12.2026
+## 8. Astral — Senaatintorin kartta ja sirkusteltan hattutemppu — 13.12.2026
 
-Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on saman pelin uusi pelimaailma/maasto; Pupupeli-adapteri mukauttaa pelin tähän karttaan. Tämä ei ole erillinen karttaselain eikä uusi peli.
+Kohde: **Astral on pelin ydin**. Lohikäärmeen kristalliseikkailu, Pupupeli/Chase, taikuri, pupu, hahmot ja animaatiot ovat Astralin pelitoimintoja. **Senaatintori on vain yksi kartta Astralin sisällä**: se tarjoaa pelille karttageometrian, korkeudet, kulkukelpoisuuden ja este-/askeltiedot. Kartta ei ole pelin ydin, erillinen pelimaailma, karttaselain eikä uusi peli. Pelin logiikka, hahmot ja animaatiot pysyvät Astralissa ja käyttävät valittua karttaa.
 
-### Senaatintorin kartta pelimaailmana — PR #99
+### Senaatintorin kartta Astralin pelialueena — PR #99
 - PR [#99 — Adapt Astral Chase Pupupeli to the Senaatintori map](../pull/99), haara `feature/astral-chase-senatintori-adapter01`, head `f013e7da307a53e3abea0dc37a9dfa0f59e235d4`, kohde `integration/astral-chase-single-project01`; PR on avoin ja yhdistämätön.
 - Nykyinen pelisilmukka käyttää Senaatintorin maastoadapteria: kartan kolmiogeometria piirretään olemassa olevalla WebGL-pelirenderöijällä, maaston korkeudet ja kulkukelpoisuus tulevat kartasta, ja liikkumisen este-/askeltarkistukset käyttävät kartan tietoja. Vanha ±10 metrin areenaraja poistetaan; pieni areena jää vain varakentäksi, jos karttamoduuli ei lataudu.
 - Kolme olemassa olevaa porkkanaobjektiivia sijoitetaan kulkukelpoisiin karttakohtiin. Nykyiset hahmot, animaatiot, kosketusohjaimet ja kameratilat säilytetään.
@@ -328,7 +328,7 @@ Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on sam
 
 ### Taikurin hattutemppu olemassa olevalla pienellä sirkusteltalla — PR #100
 - PR [#100 — Aim the Seikka magician hat trick into the small circus tent](../pull/100), haara `feature/seikka-hat-trick-tent01`, head `d1f459a3888dc570133ab06da7d00df14c18d27c`, kohde `integration/astral-chase-single-project01`; PR on avoin ja yhdistämätön.
-- Hattutempun päätepiste luetaan nykyisen sirkuskohtauksen `scene.circus.center)-koordinaatista. Pupu nousee hatusta, kulkee nykyistä tunnelianimaatiota pitkin ja ilmestyy olemassa olevan pienen sirkusteltan keskelle. Uutta telttaa, näyttelijää tai pelialuetta ei luoda; nuotio ei enää ole tempun kohde.
+- Hattutempun päätepiste luetaan nykyisen sirkuskohtauksen `scene.circus.center`-koordinaatista. Pupu nousee hatusta, kulkee nykyistä tunnelianimaatiota pitkin ja ilmestyy olemassa olevan pienen sirkusteltan keskelle. Uutta telttaa, näyttelijää tai pelialuetta ei luoda; nuotio ei enää ole tempun kohde.
 - Alkuperäinen hatun kosketustriggeri, painovoima, tunnelin kaivuu, pupun animaatio ja aikajana säilytetään. Kohdekoordinaatti lisätään QA-tilatietoon ja lähteen SHA-1-manifesti päivitetään. Buildiin lisättiin kohdetta valvova regressiotesti.
 - GitHub Actions run #884 (`49146391265`) on **SUCCESS** commitille `d1f459a3888dc570133ab06da7d00df14c18d27c`; buildin kaikki vaiheet valmistuivat, mukaan lukien alkuperäiset testit ja julkaistujen reittien tarkistus. Tämän jälkeen tiekartta lisättiin PR-haaraan dokumentointikommiteilla `726eb460df799af37b0370f13b26a8055a42680b` ja `1afe9a66600e9b74d08e922b7bffebecde3dd87b`; näille dokumentointikommiteille ei ole vielä vahvistettu uutta CI-ajoa.
 - **Avoinna:** previewn selaimessa tehtävä visuaalinen QA ja fyysisen puhelimen testi. CI:n regressiotesti vahvistaa koodin kohdevalinnan, ei itse animaation visuaalista onnistumista.
@@ -336,7 +336,7 @@ Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on sam
 
 ### Seuraava järjestys
 1. Varmista PR #100:n Vercel-preview ja tarkista hattutemppu selaimessa: pupu ilmestyy teltan sisälle eikä nuotiolle; varmista myös kameranäkymä ja animaation ajoitus.
-2. Tee PR #99:n Senaatintori-maailman pelattavuus-QA erikseen, jotta kartan toiminta ja hattutemppu eivät sekoitu samaan hyväksyntään.
+2. Tee PR #99:n Senaatintori-kartan pelattavuus-QA erikseen, jotta kartan toiminta ja hattutemppu eivät sekoitu samaan hyväksyntään.
 3. Tee fyysisen Android-laitteen kosketus-, WebGL- ja suorituskykytestit.
 4. Kirjaa testitulokset ja palautuspisteet; vasta hyväksyttyjen porttien ja erillisen julkaisupäätöksen jälkeen voidaan harkita tuotantoon vientiä.
 
