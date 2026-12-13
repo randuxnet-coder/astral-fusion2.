@@ -262,6 +262,7 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   );
   const travelled = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
   assert.equal(travelled.quality, "high", "Full quality must remain active during free-flight travel.");
+  assert.equal(travelled.hardwareScalingLevel, 1, "Camera travel must not change full render resolution.");
   assert.equal(travelled.lighting.mode, "on", "Lighting must remain enabled during free-flight travel.");
   assert.equal(travelled.world.loadedParts, diagnostics.world.loadedParts,
     "Moving far outside the map must not hide or unload map geometry.");
