@@ -278,10 +278,10 @@ test("real material factory textures vertical building faces and draws facade wi
 
   assert.ok(front.diffuseTexture instanceof FakeDynamicTexture);
   assert.ok(side.diffuseTexture instanceof FakeDynamicTexture);
-  assert.equal(front.backFaceCulling, false);
-  assert.equal(side.backFaceCulling, false);
-  assert.equal(roof.backFaceCulling, false);
-  assert.equal(front.twoSidedLighting, true);
+  assert.equal(front.backFaceCulling, true);
+  assert.equal(side.backFaceCulling, true);
+  assert.equal(roof.backFaceCulling, true);
+  assert.equal(front.twoSidedLighting, false);
   assert.equal(roof.diffuseTexture, undefined);
   assert.equal(front.diffuseTexture.updated, true);
   assert.equal(side.diffuseTexture.updated, true);
@@ -350,8 +350,8 @@ test("PBR facade materials bind the generated texture through albedoTexture", ()
   const roof = factory.materialFor(part, [0, 1, 0]);
   assert.ok(facade instanceof FakePBRMaterial);
   assert.ok(facade.albedoTexture instanceof FakeDynamicTexture);
-  assert.equal(facade.backFaceCulling, false);
-  assert.equal(facade.twoSidedLighting, true);
+  assert.equal(facade.backFaceCulling, true);
+  assert.equal(facade.twoSidedLighting, false);
   assert.equal(roof.backFaceCulling, false);
   assert.equal(facade.albedoTexture.updated, true);
   assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-city:south:middle:body-#e6c98f-9-3-0.45");
@@ -505,4 +505,50 @@ test("facade textures are cached per source building so seeded window layouts ca
   assert.match(first.diffuseTexture.name, /city:south:middle/);
   assert.match(second.diffuseTexture.name, /city:north:west/);
   factory.dispose();
+});
+
+
+// All 256 architectural source parts must be closed, consistently outward-wound
+// solids before their render materials are allowed to cull back faces.
+test("all building and fill-block parts are closed outward-wound solids", () => {
+  const world = createSenatintori({});
+  const parts = world.geometryParts().filter(part =>
+    part.kind === "building" || part.kind === "fill-block"
+  );
+  assert.equal(parts.length, 256);
+  for (const part of parts) {
+    const edgeUse = new Map();
+    for (const face of part.skin?.faces || []) {
+      for (let i = 0; i < face.length; i++) {
+        const a = face[i], b = face[(i + 1) % face.length];
+        const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+        const entry = edgeUse.get(key) || { count: 0, direction: 0 };
+        entry.count += 1;
+        entry.direction += a < b ? 1 : -1;
+        edgeUse.set(key, entry);
+      }
+    }
+    assert.ok(edgeUse.size > 0, `missing faces on ${part.sourceId}`);
+    for (const [edge, use] of edgeUse) {
+      assert.equal(use.count, 2, `${part.sourceId} edge ${edge} must belong to exactly two faces`);
+      assert.equal(use.direction, 0, `${part.sourceId} edge ${edge} must have opposite face winding`);
+    }
+
+    const geometry = buildAstralPartGeometry(part);
+    let signedSixVolume = 0;
+    for (let i = 0; i < geometry.indices.length; i += 3) {
+      const read = index => geometry.positions.slice(index * 3, index * 3 + 3);
+      const [a, b, c] = [
+        read(geometry.indices[i]),
+        read(geometry.indices[i + 1]),
+        read(geometry.indices[i + 2]),
+      ];
+      signedSixVolume +=
+        a[0] * (b[1] * c[2] - b[2] * c[1]) +
+        a[1] * (b[2] * c[0] - b[0] * c[2]) +
+        a[2] * (b[0] * c[1] - b[1] * c[0]);
+    }
+    assert.ok(signedSixVolume > 1e-8,
+      `${part.sourceId} must have outward winding (signed volume ${signedSixVolume / 6})`);
+  }
 });
