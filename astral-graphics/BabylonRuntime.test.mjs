@@ -35,6 +35,7 @@ test("BabylonRuntime exposes render targets for rendered-surface pixel QA", () =
 });
 
 test("BabylonRuntime registers the engine GPU query extension", () => {
+  assert.equal(typeof Babylon.Engine.prototype.getGPUFrameTimeCounter, "function");
   assert.equal(typeof Babylon.Engine.prototype.captureGPUFrameTime, "function");
 });
 
