@@ -94,9 +94,11 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
     return {ufo:{x:HOUSE.x,y:roofHeight+3,z:HOUSE.z},beam:true,beamBottom:roofHeight+1.0,phase:ride.phase};
   }
   const onRoof=(x,z)=>x>=ROOF.minX&&x<=ROOF.maxX&&z>=ROOF.minZ&&z<=ROOF.maxZ;
+  const insideHouse=(x,z)=>x>=11.35&&x<=14.05&&z>=-0.92&&z<=1.52;
+  const blockedAt=(x,z)=>insideHouse(x,z)&&!onRoof(x,z);
   return Object.freeze({
     houseMeshes,ufoMesh,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
-    roofHeight,roofBounds:ROOF,onRoof,
+    roofHeight,roofBounds:ROOF,onRoof,blockedAt,
     heightAt:(x,z)=>onRoof(x,z)?roofHeight:null,
     startPickup,step,visual,
     get transporting(){return !!ride;},
