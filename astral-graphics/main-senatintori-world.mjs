@@ -56,14 +56,6 @@ function framePerformance() {
   };
 }
 
-function deviceQuality() {
-  const cores = Number(navigator.hardwareConcurrency) || 4;
-  const memory = Number(navigator.deviceMemory) || 4;
-  if (cores <= 4 || memory <= 3) return "low";
-  if (cores >= 8 && memory >= 6) return "high";
-  return "medium";
-}
-
 function resetCamera() {
   if (!runtime?.camera) return;
   runtime.resetCamera();
@@ -77,7 +69,7 @@ try {
   const requestedQuality = searchParams.get("quality");
   const quality = diagnosticsEnabled && ["low", "medium", "high"].includes(requestedQuality)
     ? requestedQuality
-    : deviceQuality();
+    : "high";
   let backendLabel = "";
 
   core = await createAstralGraphicsCore({
