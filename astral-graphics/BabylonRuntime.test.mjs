@@ -34,3 +34,8 @@ test("BabylonRuntime exposes render targets for rendered-surface pixel QA", () =
   assert.equal(typeof Babylon.RenderTargetTexture, "function");
   assert.equal(typeof Babylon.MeshBuilder.CreatePlane, "function");
 });
+
+
+test("BabylonRuntime exposes scene instrumentation for render profiling", () => {
+  assert.equal(typeof Babylon.SceneInstrumentation, "function");
+});
