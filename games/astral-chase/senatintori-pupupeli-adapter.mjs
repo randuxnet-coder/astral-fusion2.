@@ -170,29 +170,43 @@ export function createSenatintoriPupupeliAdapter(meshFactory) {
   if(typeof meshFactory!=='function') throw new TypeError('meshFactory must be a function');
   const world=createSenatintori();
   const parkTerrain=makeParkTerrain(world,meshFactory);
-  const start={x:0,z:0};
-  if(world.heightAt(start.x,start.z)===null) throw new Error('Pupupelin aloituspaikka ei ole käveltävä.');
+  // Keep the existing Astral game controls and underground playfield local
+  // around (0,0), while placing that origin on the Cathedral-side park.
+  const origin=Object.freeze({x:20,z:-74});
+  if(world.heightAt(origin.x,origin.z)===null || world.obstacleAt(origin.x,origin.z)) {
+    throw new Error('Tuomiokirkon puiston aloituspaikka ei ole käveltävä.');
+  }
+  const toWorld=(x,z)=>({x:x+origin.x,z:z+origin.z});
+  const start=Object.freeze({x:0,z:0});
+  const worldCarrots=chooseCarrots(world,origin);
+  const carrots=worldCarrots.map(c=>Object.freeze({id:c.id,x:c.x-origin.x,z:c.z-origin.z}));
   return Object.freeze({
     world,
-    start:Object.freeze(start),
+    origin,
+    start,
     meshes:Object.freeze([
       ...makeTerrainMeshes(world,meshFactory),
       ...(parkTerrain ? [parkTerrain.mesh] : []),
     ]),
-    carrots:Object.freeze(chooseCarrots(world,start).map(Object.freeze)),
+    carrots:Object.freeze(carrots),
     parkTerrain,
-    heightAt:(x,z)=>parkTerrain?.contains(x,z) ? parkTerrain.heightAt(x,z) : world.heightAt(x,z),
+    heightAt:(x,z)=>{
+      const p=toWorld(x,z);
+      return parkTerrain?.contains(p.x,p.z) ? parkTerrain.heightAt(p.x,p.z) : world.heightAt(p.x,p.z);
+    },
     stepBlocked:(x0,z0,x1,z1)=>{
-      if(!parkTerrain?.contains(x0,z0) && !parkTerrain?.contains(x1,z1)) {
-        return world.stepBlocked(x0,z0,x1,z1);
+      const a=toWorld(x0,z0),b=toWorld(x1,z1);
+      if(!parkTerrain?.contains(a.x,a.z) && !parkTerrain?.contains(b.x,b.z)) {
+        return world.stepBlocked(a.x,a.z,b.x,b.z);
       }
-      const h0=parkTerrain.contains(x0,z0) ? parkTerrain.heightAt(x0,z0) : world.heightAt(x0,z0);
-      const h1=parkTerrain.contains(x1,z1) ? parkTerrain.heightAt(x1,z1) : world.heightAt(x1,z1);
-      if(h0===null || h1===null || world.obstacleAt(x1,z1)) return true;
+      const h0=parkTerrain.contains(a.x,a.z) ? parkTerrain.heightAt(a.x,a.z) : world.heightAt(a.x,a.z);
+      const h1=parkTerrain.contains(b.x,b.z) ? parkTerrain.heightAt(b.x,b.z) : world.heightAt(b.x,b.z);
+      if(h0===null || h1===null || world.obstacleAt(b.x,b.z)) return true;
       return Math.abs(h1-h0)>0.6;
     },
     describe:()=>({
       ...world.describe(),
+      origin,
       parkTerrain:parkTerrain ? {
         id:parkTerrain.id,
         bounds:parkTerrain.bounds,
