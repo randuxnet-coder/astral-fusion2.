@@ -985,3 +985,40 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 3. Vertaa GPU-ruutuaikaa ja ruutuväliä samalla emulaattorilla, samalla kameralla ja samalla LOW-profiililla ennen/jälkeen. Yksi ajo ei riitä lopulliseen suorituskykyväitteeseen.
 4. Jos ulkonäön toistuvuus ei ole hyväksyttävä, palauta lähdekohtainen seed; geometriaa tai yksityiskohtia ei vähennetä.
 5. Fyysinen Android-testi on erillinen hyväksyntäportti. PR #92 pysyy luonnoksena; ei mergeä eikä tuotantojulkaisua.
+
+## P6 — Senaatintorin täyden tarkkuuden optimoinnin jatko — 13.12.2026
+
+**Tutkimushaara:** `feature/seikka-facade-geometry-fix01`  
+**PR:** #92 (luonnos, ei yhdistetty eikä julkaistu)  
+**Viimeisin selain-QA:** run `49106359753`, PASS  
+**Viimeisin build-QA:** run `49106359767`, PASS  
+**Lähdekoodin tarkistuspiste:** `bd312cd6b42160977bdb68a7990a94c750dff1c7`
+
+### Toteutetut optimoinnit
+
+- Julkisivujen ja arkkitehtonisten yksityiskohtien tekstuurit ja materiaalit jaettiin lähteen värin ja käyttötarkoituksen mukaan. Vain rakennusten rungot käyttävät julkisivutekstuureja; räystäät, savupiiput, portit ja jalustat käyttävät värinsä säilyttäviä kivipintoja.
+- Kaikki tasopintaiset osat tiivistetään lähdeosakohtaisesti: sama sijainti + normaali + UV käyttää samaa kärkeä. Terävät reunat ja UV-saumat säilyvät erillisinä. Lähdegeometriaa, kolmioita tai tekstuurien resoluutiota ei vähennetä.
+- Staattisen kaupungin varjokartta piirretään kerran (`REFRESHRATE_RENDER_ONCE = 0`). Tulevien liikkuvien hahmojen varjot on toteutettava erillisellä dynaamisella polulla.
+- Kaupunki ei käytä lohikäärmemoduulin FPS-ohjainta eikä automaattista laatuprofiilin tai renderöintiresoluution laskua. Täysi laatuprofiili on oletus.
+- Staattisen maailman kameraa ei pollata renderöintisilmukassa. Kameran liike ei lataa, piilota, vapauta tai rakenna lohkoja uudelleen.
+- Per-erä-, materiaali- ja käynnistysdiagnostiikka on opt-in; tavallinen ajotila ei rakenna diagnostisia erätaulukoita tai materiaaliraportteja joka 20. ruudulla.
+- CI:n Senaatintori-haara validoidaan PR-tapahtumasta, ei erikseen sekä push- että PR-tapahtumasta. Tämä poistaa saman SwiftShader-testin kaksoisajon ja vähentää emulaattorikuorman aiheuttamaa mittausvaihtelua.
+
+### Viimeisimmän hyväksytyn ajon tulokset
+
+- Kaikki `1 782 / 1 782` osaa, `7 / 7` lohkoa ja `75 112` kolmiota säilyivät.
+- `53 009` renderöintikärkeä, `192` piirtoerää.
+- `46` tekstuuria, `105` materiaalia, tekstuurimuistin arvio `42 473 088` tavua (noin `40,5 MiB`).
+- Varjokartan päivitystila `0` (kertapiirto); laatuprofiili `high`; emulaation laitteistoskaala `1`.
+- Käynnistys: katseluvalmis `418 ms`, ensimmäinen renderöity ruutu `1 022 ms`.
+- Ruutuvälin keskiarvo `294,1 ms`, mediaani `328 ms`, P95 `655,7 ms`; GPU-ajastimen keskiarvo `276,9 ms`.
+- Vertailuajossa `49093434464` ruutuvälin keskiarvo oli `330,7 ms` ja GPU-ajastimen keskiarvo `312,4 ms`. Yksittäinen vertailu viittaa noin 11 % parannukseen, mutta SwiftShaderin ajojen vaihtelu on suurta; tätä ei vielä käsitellä vakaana suorituskykylupauksena.
+- Selain-QA käytti mobiilinäkymää `393 × 852`, DPR 1 -emulaatiota ja WebGL2:ta. DPR 1 pitää SwiftShaderin ohjelmistopohjaisen pikselikuorman hallittavana; se ei vastaa fyysisen puhelimen pikselitiheyttä.
+
+### Seuraavat hyväksyntäportit
+
+1. Toista sama täyden laadun selain-QA useamman kerran ilman päällekkäisiä SwiftShader-ajoja ja vertaa mediaania sekä P95-arvoa.
+2. Selvitä jäljellä oleva GPU-kuorma varjostuksen näytteistyksen, materiaalien ja tekstuurien A/B-mittauksilla. Älä pienennä tekstuurien resoluutiota, poista geometriaa, käytä LOD:ia, etäisyyspiilotusta tai kamerarajoja.
+3. Tarkista käynnistysajan ja geometriapuskurien muistin kehitys toistettavissa ajoissa.
+4. Fyysinen Android-laite (Samsung Galaxy A16) ja sen oikea selain, pikselitiheys, FPS, lämpö ja 5–10 minuutin ajo ovat edelleen erillinen hyväksyntäportti. Emuloitua Chromium-testiä ei saa merkitä fyysiseksi laitetestiksi.
+5. PR #92 pysyy luonnoksena. Ei mergeä, tuotantoreittien muutosta eikä julkaisua ilman erillistä hyväksyntää.
