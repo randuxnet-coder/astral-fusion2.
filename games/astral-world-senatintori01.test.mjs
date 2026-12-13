@@ -25,6 +25,8 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.source.variant, 'day');
   assert.match(d.source.commit, /^83fd2d06/);
   assert.equal(d.source.blobSha1, 'aa773f230e71b6b7a2d4838fdd03bd90d48ec206');
+  // Generaattori on repositoriossa (ei enää paikallinen tiedosto).
+  assert.equal(d.source.generator, 'games/astral-world-senatintori01.generate.mjs');
 });
 
 test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {

@@ -31,11 +31,22 @@ Tiedostot:
   kenttätiedot `~/workspace/senaatintori-seikka-kenttatiedot-2026-12-12.md`.
 - **Variantti:** `day` (päivänvalo). Yövarianttia ei ole generoitu;
   `createSenatintori({ variant: 'night' })` heittää.
-- **Generaattori** (ei repoossa):
-  `node ~/workspace/sena-kirjasto-gen/generate.mjs`
+- **Generaattori** (repositoriossa):
+  `games/astral-world-senatintori01.generate.mjs`
   — ajaa `buildSenaatintoriPreset({ variant: 'day' })` ja kirjoittaa
-  datatiedoston. Generaattori tarkistaa lähdepreset-blobin SHA1:n
-  ennen ajoa ja keskeyttää, jos preset on muuttunut.
+  datatiedoston. Käyttö repositorion juuresta:
+  `node games/astral-world-senatintori01.generate.mjs`
+  (lähdepreset oletuksena `astral-graphics/SenaatintoriPreset.mjs`).
+  Toistettavuus: `node games/astral-world-senatintori01.generate.mjs --check`
+  generoi datan muistiin ja vertaa sitä commitoituun dataan
+  (generointiaikaa lukuun ottamatta); poistuu koodilla 1, jos data eroaa.
+  Generaattori tarkistaa lähdepreset-blobin SHA1:n ennen ajoa ja
+  keskeyttää, jos preset on muuttunut — päivitä silloin
+  `SOURCE_COMMIT`/`SOURCE_BLOB_SHA1` generaattorissa ja commitoi
+  generaattori + data samassa chunkissa.
+  HUOM: preset on Chase-haaralla (`feature/seikka-senatintori-chase01`,
+  PR #83), ei mainissa; jos preset puuttuu checkoutista, anna
+  `--preset <polku>` Chase-työtilaan.
 - **Luvut (presetistä, varmistettu):** 1 782 osaa, 75 112 kolmiota,
   631 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
   / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
@@ -319,6 +330,19 @@ Yhä puuttuu / tiedossa olevat poikkeamat:
   (Space-koodissa ei ole porrasta; ks. kenttätiedot §3).
 - **Katukylttien ja pysäkin tekstit** ovat yhä vain
   tekstuurimääritys (levyt yksivärisiä laatikoita).
+
+## Ovi- ja ikkuna-aukot (tulossa myöhemmin)
+
+Ovi- ja ikkuna-aukot lisätään **lähdepresetiin**
+(`astral-graphics/SenaatintoriPreset.mjs`, Chase-haara) oikeina
+geometrialeikkauksina — ei generaattoriin eikä dataan käsin.
+Sen jälkeen päivitetään generaattorin `SOURCE_COMMIT`/
+`SOURCE_BLOB_SHA1`, ajetaan generaattori uudelleen ja commitoi
+generaattori + generoitu data samassa chunkissa. Aukot kulkevat
+siis samaa ketjua kuin kaikki muu geometria:
+preset → generaattori → data. Huom: aukko muuttaa seinän
+geometriaa ja sen törmäyslaatikoita; tarkista `colliders`-lista
+ja `heightAt`/`obstacleAt`-testit regeneroinnin jälkeen.
 
 ## Huom: eri esiasetus kuin helsinki-moduuli
 
