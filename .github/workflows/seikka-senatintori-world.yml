@@ -1,7 +1,9 @@
 name: Seikka Senaatintori world validation
 on:
+  # The facade branch is validated by its pull_request event; avoid running the
+  # same expensive SwiftShader browser suite twice for every branch commit.
   push:
-    branches: [feature/seikka-world-realistic-mobile01, feature/seikka-facade-geometry-fix01]
+    branches: [feature/seikka-world-realistic-mobile01]
   pull_request:
     branches: [main, feature/seikka-facade-geometry-fix01]
 permissions:
