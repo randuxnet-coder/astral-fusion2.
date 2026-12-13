@@ -36,5 +36,5 @@ test('Astral Seikka map objects build the house, pickup beam, flight and roof la
   assert.equal(objects.transporting,false);
   assert.ok(Math.abs(player.x-objects.housePosition.x)<1e-6);
   assert.ok(Math.abs(player.z-objects.housePosition.z)<1e-6);
-  assert.ok(Math.abs(player.y-(objects.roofHeight-objects.housePosition.y))<1e-6);
+  assert.equal(player.y,0,'the character should stand on the roof surface, not be offset above it');
 });
