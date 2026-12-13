@@ -558,7 +558,8 @@
   },
   {
     "file": "liitutaulu/wizard-residence-d15c.js",
-    "sha": "e4e273d2547fa2a6686e85c77902e2f43a26407e"
+    "sha": "9e34c3f1effa806b8e14ed78564bb5c44188ced8",
+    "size": 23248
   },
   {
     "file": "liitutaulu/xyz-bridge-b13c8.js",
@@ -575,8 +576,8 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "68d52513104534a46ce6c43d1304cfcd982c4a0d",
-    "size": 72442
+    "sha": "e478ed6bc400f26cee94d380c939fd2f10c36040",
+    "size": 74596
   },
   {
     "file": "pupupeli/index.html",
