@@ -1,5 +1,5 @@
 // games/astral-world-senatintori01.data.mjs
-// HISTORIALLINEN, EI-AJONAikainen SNAPSHOT.
+// HISTORIALLINEN, EI-AJONAIKAINEN SNAPSHOT.
 // Runtime käyttää suoraan astral-graphics/SenaatintoriPreset.mjs-tiedostoa.
 // Tätä tiedostoa säilytetään vain vanhan kompaktin serialisoinnin
 // vertailu- ja palautusmateriaalina. Sitä ei tarvita buildissä tai ajossa.
