@@ -22,6 +22,8 @@ let shadowGenerator = null;
 let adapter = null;
 const frameSamples = [];
 let sceneInstrumentation = null;
+let engineInstrumentation = null;
+const diagnosticsEnabled = new URLSearchParams(window.location.search).get("diagnostics") === "1";
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
 
@@ -111,6 +113,10 @@ try {
   sceneInstrumentation = new Babylon.SceneInstrumentation(scene);
   sceneInstrumentation.captureActiveMeshesEvaluationTime = true;
   sceneInstrumentation.captureRenderTime = true;
+  if (diagnosticsEnabled) {
+    engineInstrumentation = new Babylon.EngineInstrumentation(core.engine);
+    engineInstrumentation.captureGPUFrameTime = true;
+  }
 
   // The inspection camera is free-flight: no radius, beta, collision,
   // map-edge, or camera-position limits are applied here.
@@ -154,6 +160,8 @@ try {
     unmount() {
       sceneInstrumentation?.dispose();
       sceneInstrumentation = null;
+      engineInstrumentation?.dispose();
+      engineInstrumentation = null;
       shadowGenerator?.dispose();
       shadowGenerator = null;
       governor?.dispose();
@@ -186,7 +194,7 @@ try {
   status.textContent =
     `${backendLabel} · ${quality.toUpperCase()} · ${d.loadedParts}/${d.map.parts} osaa · ${d.batchCount} piirtoerää · ${d.loadedChunkCount} lohkoa`;
 
-  if (new URLSearchParams(window.location.search).get("diagnostics") === "1") {
+  if (diagnosticsEnabled) {
     window.AstralSenaatintoriPixelProbe = () =>
       runSenaatintoriTexturePixelProbe(Babylon, core?.engine, scene);
     window.AstralSenaatintoriWorldDiag = () => ({
@@ -198,7 +206,16 @@ try {
         return {
           available: !!timerQuery,
           implementation: timerQuery?.constructor?.name || null,
-          note: "Capability detection only; no GPU timing samples are collected yet.",
+          measurementEnabled: !!engineInstrumentation?.captureGPUFrameTime,
+          frameTimeMs: timerQuery && engineInstrumentation?.gpuFrameTimeCounter
+            ? {
+                lastSecondAverage: engineInstrumentation.gpuFrameTimeCounter.lastSecAverage * 0.000001,
+                average: engineInstrumentation.gpuFrameTimeCounter.average * 0.000001,
+              }
+            : null,
+          note: timerQuery
+            ? "GPU frame time is reported in milliseconds from Babylon EngineInstrumentation; values are asynchronous and require supported timer-query hardware/browser access."
+            : "GPU timer-query extension is unavailable; no GPU timing value is reported.",
         };
       })(),
       world: adapter?.diagnostics?.(),
@@ -223,6 +240,8 @@ try {
   core?.dispose();
   sceneInstrumentation?.dispose();
   sceneInstrumentation = null;
+  engineInstrumentation?.dispose();
+  engineInstrumentation = null;
   shadowGenerator?.dispose();
   governor?.dispose();
   runtime?.dispose();
