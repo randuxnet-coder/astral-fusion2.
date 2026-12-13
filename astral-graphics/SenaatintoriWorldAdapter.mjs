@@ -147,6 +147,7 @@ export function createSenaatintoriWorldAdapter({
         loadedChunkCount: mounted.size,
         loadedParts: batches.reduce((sum, item) => sum + item.partCount, 0),
         batchCount: batches.reduce((sum, item) => sum + item.batchCount, 0),
+        vertexCount: batches.reduce((sum, item) => sum + item.vertexCount, 0),
         renderedTriangles: batches.reduce((sum, item) => sum + item.triangleCount, 0),
         refreshCount,
         materials: materials?.diagnostics?.() || null,
