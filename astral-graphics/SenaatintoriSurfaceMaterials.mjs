@@ -149,12 +149,12 @@ function selectTextureDefinition(part, definitions) {
   return definitions.find(def => def.targets?.kinds?.includes(part?.kind)) || null;
 }
 
-function drawFacade(ctx, width, height, part, definition) {
+function drawFacade(ctx, width, height, part, definition, seed = hashSeed(part.sourceId)) {
   const layout = facadeLayout(part);
   const colors = definition.colors || {};
   ctx.fillStyle = layout.color;
   ctx.fillRect(0, 0, width, height);
-  const random = randomFor(hashSeed(part.sourceId));
+  const random = randomFor(seed);
   for (let i = 0; i < 140; i++) {
     ctx.fillStyle = `rgba(120,100,70,${(random() * 0.05).toFixed(3)})`;
     ctx.fillRect(random() * width, random() * height, 15 + random() * 55, 4 + random() * 15);
@@ -569,8 +569,16 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     const pattern = texturePatternFor(definition);
     if (pattern === "facade") {
       const layout = facadeLayout(part);
-      const key = `facade-${part.kind}-${id}-${layout.color}-${layout.cols}-${layout.rows}-${layout.lit}`;
-      const texture = makeTexture(key, "facade", (ctx, w, h) => drawFacade(ctx, w, h, part, definition));
+      // Fill-block body facades share the same default layout and material
+      // appearance. Reuse one deterministic texture instead of allocating
+      // one DynamicTexture per building. Keep all other facade textures
+      // source-specific so their existing seeded variation is unchanged.
+      const shareFillBlockBody = part.kind === "fill-block" && id.endsWith(":body");
+      const key = shareFillBlockBody
+        ? `facade-fill-block-body-${layout.color}-${layout.cols}-${layout.rows}-${layout.lit}`
+        : `facade-${part.kind}-${id}-${layout.color}-${layout.cols}-${layout.rows}-${layout.lit}`;
+      const seed = shareFillBlockBody ? hashSeed(key) : hashSeed(part.sourceId);
+      const texture = makeTexture(key, "facade", (ctx, w, h) => drawFacade(ctx, w, h, part, definition, seed));
       return { key, texture, repeatU: 1, repeatV: 1 };
     }
     if (pattern === "cobble") {
