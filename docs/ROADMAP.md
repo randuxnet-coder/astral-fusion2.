@@ -955,3 +955,33 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 5. Älä hyväksy lopullista optimointia ennen täyden laadun ja fyysisen Android-laitteen erillisiä testejä.
 
 **Tila:** kaksi World QA -ajoa PASS; tekstuurit ovat nyt ensisijainen tutkittava GPU-kuorman lähde. Ei vielä optimointimuutosta, mergeä eikä tuotantojulkaisua.
+
+
+
+## P6 — Täyterakennusten yhteisen julkisivutekstuurin ensimmäinen optimointi — 13.12.2026
+
+**Toteutuscommit:** `4e1b3906e66d63e711d352a8d516c6add3f35786`  
+**Tila:** lähdekoodimuutos tehty tutkimushaaraan; CI- ja selain-QA-varmennus odottaa.
+
+### Lähdekoodista varmennettu rakenne
+
+- `buildFillBlocks` luo 37 täyterakennuksen runkoa. Kaikilla runko-osilla on sama `fill-block`-tyyppi ja `city:fill:<numero>:body`-tunnisteen muoto.
+- `facadeLayout` antaa niille saman oletusjulkisivuasettelun: `#cdbfa5`, 12 ikkunasaraketta, 3 riviä ja 0,25 valaistujen ikkunoiden osuus.
+- Nykyinen tekstuuriavain sisälsi rakennuskohtaisen sourceId:n. Näin samaa asettelua varten luotiin 37 erillistä DynamicTexturea.
+- Aiempi piirtokoodi käytti sourceId:tä satunnaissiementenä, joten tekstuurien pintakohina ja valaistujen ikkunoiden satunnaisjako vaihtelivat rakennuksittain. Uusi jaettu tekstuuri käyttää vakaata asettelupohjaista siementä; täyterakennusten rungot saavat yhden yhtenäisen, toistettavan julkisivukuvan.
+
+### Toteutettu rajattu muutos
+
+- Vain `:body`-päätteiset `fill-block`-rungot käyttävät yhteistä avainta.
+- Räystäiden, savupiippujen, porttirakennusten ja muiden julkisivujen nykyiset lähdekohtaiset tekstuuriavaimet ja siemenet säilyvät ennallaan.
+- Geometria, UV:t, tekstuurin mitat, ikkunaruutujen määrä, materiaalin laatuprofiili, valaistus, kamera ja kartan näkyvyys eivät muuttuneet.
+- Aiemman 37 rungon erillisen tekstuurin sijaan syntyy yksi yhteinen tekstuuri: odotettu vähennys 36 DynamicTexturea. LOW-profiilissa tämä vastaa arviolta 4 718 592 tavua eli 4,5 MiB vähemmän tekstuurimuistia. Tämä on lähdekoodiin perustuva laskennallinen odote, ei vielä QA:ssa mitattu tulos.
+- Jos aiemman QA-ajon 254 julkisivutekstuurin lähtöluku toistuu samassa testissä, odotettu julkisivutekstuurien määrä on 218 ja kokonaistekstuurien määrä 237. CI-mittaus vahvistaa todellisen määrän.
+
+### Hyväksyntäportti
+
+1. World QA:n on osoitettava, että tekstuurien määrä vähenee odotetusti ja kaikki 1 782 osaa, 7/7 lohkoa sekä 75 112 kolmiota säilyvät.
+2. Varmista, ettei tekstuurin jakaminen muuta täyterakennusten UV-asettelua tai riko julkisivun suuntausta.
+3. Vertaa GPU-ruutuaikaa ja ruutuväliä samalla emulaattorilla, samalla kameralla ja samalla LOW-profiililla ennen/jälkeen. Yksi ajo ei riitä lopulliseen suorituskykyväitteeseen.
+4. Jos ulkonäön toistuvuus ei ole hyväksyttävä, palauta lähdekohtainen seed; geometriaa tai yksityiskohtia ei vähennetä.
+5. Fyysinen Android-testi on erillinen hyväksyntäportti. PR #92 pysyy luonnoksena; ei mergeä eikä tuotantojulkaisua.
