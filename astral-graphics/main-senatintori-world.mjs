@@ -24,6 +24,8 @@ let engineInstrumentation = null;
 const searchParams = new URLSearchParams(window.location.search);
 const diagnosticsEnabled = searchParams.get("diagnostics") === "1";
 const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
+const shadowsEnabled = searchParams.get("shadows") !== "off";
+const pointLightsEnabled = searchParams.get("pointlights") !== "off";
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
 const startupStartedAt = performance.now();
@@ -123,7 +125,7 @@ try {
   scene.fogStart = 520;
   scene.fogEnd = 1100;
 
-  if (quality !== "low" && Babylon.ShadowGenerator) {
+  if (shadowsEnabled && quality !== "low" && Babylon.ShadowGenerator) {
     shadowGenerator = new Babylon.ShadowGenerator(quality === "high" ? 1024 : 512, runtime.key);
     shadowGenerator.usePercentageCloserFiltering = true;
     shadowGenerator.bias = 0.0005;
@@ -137,6 +139,7 @@ try {
     quality,
     detailedDiagnostics: diagnosticsEnabled,
     shadowGenerator,
+    pointLightsEnabled,
   });
 
   await core.mount(adapter);
@@ -205,6 +208,8 @@ try {
       framePerformance: framePerformance(),
       lighting: {
         mode: lightingMode,
+        shadowsRequested: shadowsEnabled,
+        pointLightsRequested: pointLightsEnabled,
         sceneLights: (scene.lights || []).map(light => ({ name: light.name, enabled: light.isEnabled?.() ?? null })),
         shadowsEnabled: !!scene.shadowsEnabled,
         shadowMapRefreshRate: shadowGenerator?.getShadowMap?.()?.refreshRate ?? null,
