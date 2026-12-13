@@ -23,7 +23,9 @@ let adapter = null;
 const frameSamples = [];
 let sceneInstrumentation = null;
 let engineInstrumentation = null;
-const diagnosticsEnabled = new URLSearchParams(window.location.search).get("diagnostics") === "1";
+const searchParams = new URLSearchParams(window.location.search);
+const diagnosticsEnabled = searchParams.get("diagnostics") === "1";
+const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
 
@@ -155,6 +157,13 @@ try {
   });
 
   await core.mount(adapter);
+  if (lightingMode === "off") {
+    // Controlled diagnostic: disable every direct scene light and shadow,
+    // while keeping all map geometry, materials, textures and self-emissive
+    // surface data mounted. This isolates the cost of dynamic illumination.
+    for (const light of scene.lights || []) light.setEnabled?.(false);
+    scene.shadowsEnabled = false;
+  }
   await core.mount({
     id: "senatintori-world-resources",
     unmount() {
@@ -201,6 +210,11 @@ try {
       backend: core?.backend,
       engine: core?.diagnostics?.(),
       framePerformance: framePerformance(),
+      lighting: {
+        mode: lightingMode,
+        sceneLights: (scene.lights || []).map(light => ({ name: light.name, enabled: light.isEnabled?.() ?? null })),
+        shadowsEnabled: !!scene.shadowsEnabled,
+      },
       gpuTimerQuery: (() => {
         const timerQuery = core?.engine?.getCaps?.()?.timerQuery || null;
         return {
