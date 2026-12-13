@@ -103,8 +103,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
       "Every direct scene light must be disabled in the lighting-off run.");
   } else {
     assert.equal(diagnostics.lighting.shadowsEnabled, true, "Lighting-on high-quality run must keep shadows enabled.");
-    assert.equal(diagnostics.lighting.shadowMapRefreshRate, 2,
-      "The static city shadow map must render once instead of repeating unchanged GPU work every frame.");
+    assert.equal(diagnostics.lighting.shadowMapRefreshRate, 0,
+      "Babylon's render-once refresh mode is 0; the static city shadow map must not repeat unchanged GPU work every frame.");
     assert.ok(diagnostics.lighting.sceneLights.length > 0, "Integrated full-world test must contain scene lights.");
     assert.ok(diagnostics.lighting.sceneLights.every(light => light.enabled === true),
       "Every direct scene light must be enabled in the integrated run.");
