@@ -160,6 +160,11 @@ try {
   });
 
   await core.mount(adapter);
+  // The city and its directional key light are static. Render their shadow
+  // map once; moving actors will own a separate dynamic-shadow path later.
+  const staticShadowMap = shadowGenerator?.getShadowMap?.();
+  const renderOnce = Babylon.RenderTargetTexture?.REFRESHRATE_RENDER_ONCE;
+  if (staticShadowMap && Number.isFinite(renderOnce)) staticShadowMap.refreshRate = renderOnce;
   if (lightingMode === "off") {
     // Controlled diagnostic: disable every direct scene light and shadow,
     // while keeping all map geometry, materials, textures and self-emissive
@@ -218,6 +223,7 @@ try {
         mode: lightingMode,
         sceneLights: (scene.lights || []).map(light => ({ name: light.name, enabled: light.isEnabled?.() ?? null })),
         shadowsEnabled: !!scene.shadowsEnabled,
+        shadowMapRefreshRate: shadowGenerator?.getShadowMap?.()?.refreshRate ?? null,
       },
       gpuTimerQuery: (() => {
         const timerQuery = core?.engine?.getCaps?.()?.timerQuery || null;
