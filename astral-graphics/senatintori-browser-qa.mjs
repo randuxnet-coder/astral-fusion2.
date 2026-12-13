@@ -108,7 +108,7 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
   assert.equal(diagnostics?.quality, "high", "Lighting A/B must use the fixed high-quality texture/render profile.");
-  const expectedMinZ = Number(process.env.QA_MIN_Z || 0.001);
+  const expectedMinZ = Number(process.env.QA_MIN_Z || 0.1);
   assert.equal(diagnostics?.camera?.minZ, expectedMinZ, "Requested near-plane diagnostic value must reach the free camera.");
   assert.equal(diagnostics?.hardwareScalingLevel, 1,
     "At the DPR-1 software-emulation baseline, the city viewer must keep native viewport resolution.");
@@ -179,6 +179,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
     { timeout: 45000 },
   );
   const measuredDiagnostics = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  if (!process.env.QA_MIN_Z) assert.equal(measuredDiagnostics.camera.minZ, 0.1, "The tested near-plane default must be 0.1.");
+  assert.match(await page.locator("#world-status").innerText(), /CPU-render/, "Diagnostic status must expose CPU render timing.");
   if (measuredDiagnostics.gpuTimerQuery.available) {
     assert.ok(Number.isFinite(measuredDiagnostics.gpuTimerQuery.frameTimeMs?.lastSecondAverage),
       "Supported GPU timer query must return a numeric asynchronous frame-time sample.");
