@@ -110,11 +110,19 @@ async function verifyWorld({ backend, screenshot }) {
   assert.ok(diagnostics.world.materials.textures >= 33, "Sky and city surface textures are incomplete.");
   assert.ok(diagnostics.world.pointLights >= 0);
   assert.equal((await page.locator("#error").textContent()).trim(), "", "Viewer displayed a startup error.");
-  await page.waitForTimeout(2500);
+  await page.waitForFunction(
+    () => (window.AstralSenaatintoriWorldDiag()?.framePerformance?.sampleCount || 0) >= 60,
+    null,
+    { timeout: 45000 },
+  );
+  const measuredDiagnostics = await page.evaluate(() => window.AstralSenaatintoriWorldDiag());
+  assert.ok(measuredDiagnostics.framePerformance.p95Ms >= measuredDiagnostics.framePerformance.medianMs,
+    "Frame-time percentile ordering is invalid.");
   console.log("SENAATINTORI WORLD BROWSER DIAGNOSTICS", JSON.stringify({
-    backend: diagnostics.backend,
-    camera: diagnostics.camera,
-    world: diagnostics.world,
+    backend: measuredDiagnostics.backend,
+    camera: measuredDiagnostics.camera,
+    world: measuredDiagnostics.world,
+    framePerformance: measuredDiagnostics.framePerformance,
     status: await page.locator("#world-status").textContent(),
     canvas: await page.locator("#renderCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
   }));
