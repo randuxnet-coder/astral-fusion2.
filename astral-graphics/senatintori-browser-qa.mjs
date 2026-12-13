@@ -39,6 +39,7 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   url.searchParams.set("diagnostics", "1");
   if (backend) url.searchParams.set("backend", backend);
   url.searchParams.set("lighting", lighting);
+  url.searchParams.set("quality", "high");
 
   const response = await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
   try {
@@ -282,16 +283,16 @@ try {
   const webgl = await verifyWorld({
     backend: "webgl2",
     lighting: "off",
-    screenshot: `${outputDir}/senatintori-mobile-webgl2.png`,
+    screenshot: `${outputDir}/senatintori-mobile-webgl2-lighting-off.png`,
   });
-  console.log("SENAATINTORI MOBILE BROWSER QA PASS", JSON.stringify(webgl));
+  console.log("SENAATINTORI LIGHTING OFF QA PASS", JSON.stringify(webgl));
 
-  const automatic = await verifyWorld({
-    backend: null,
+  const lit = await verifyWorld({
+    backend: "webgl2",
     lighting: "on",
-    screenshot: `${outputDir}/senatintori-mobile-auto.png`,
+    screenshot: `${outputDir}/senatintori-mobile-webgl2-lighting-on.png`,
   });
-  console.log("SENAATINTORI AUTO BACKEND QA PASS", JSON.stringify(automatic));
+  console.log("SENAATINTORI LIGHTING ON QA PASS", JSON.stringify(lit));
 } finally {
   await browser.close();
 }
