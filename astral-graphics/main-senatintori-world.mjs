@@ -150,13 +150,7 @@ try {
 
   adapter = createSenaatintoriWorldAdapter({
     quality,
-    nearDistance: 260,
-    farDistance: 440,
     shadowGenerator,
-    cameraPositionProvider: () => {
-      const p = runtime?.camera?.position;
-      return p ? [p.x, p.y, p.z] : null;
-    },
   });
 
   await core.mount(adapter);
