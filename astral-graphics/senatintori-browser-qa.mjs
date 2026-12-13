@@ -76,10 +76,10 @@ async function verifyWorld({ backend, screenshot }) {
   assert.equal(pixelProbe.canvas.status, "pass", "Canvas source pixel order and upper-left triangle marker must be correct.");
   assert.equal(pixelProbe.canvas.orientationMarker.pointsUp, true,
     "Canvas orientation marker must be an upward-pointing triangle in the upper-left corner.");
-  assert.equal(pixelProbe.babylonDynamicTexture.orientationMarker?.pointsUp, true,
-    "Babylon GPU readback must preserve the upward-pointing triangle in the upper-left corner.");
   assert.equal(pixelProbe.babylonDynamicTexture.status, "pass",
     "Babylon DynamicTexture GPU upload orientation failed: " + JSON.stringify(pixelProbe.babylonDynamicTexture));
+  assert.equal(pixelProbe.babylonDynamicTexture.orientationMarker?.pointsUp, true,
+    "Babylon GPU readback must preserve the upward-pointing triangle in the upper-left corner: " + JSON.stringify(pixelProbe.babylonDynamicTexture));
   assert.equal(pixelProbe.renderedSurface.status, "pass",
     "Rendered plane UV/raster orientation must match the source texture: " + JSON.stringify(pixelProbe.renderedSurface));
   assert.equal(pixelProbe.renderedSurface.orientationMarker?.pointsUp, true,
