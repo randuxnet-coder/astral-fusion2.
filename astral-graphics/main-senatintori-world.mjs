@@ -27,7 +27,7 @@ const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
 const shadowsEnabled = searchParams.get("shadows") !== "off";
 const pointLightsEnabled = searchParams.get("pointlights") !== "off";
 const requestedMinZ = Number(searchParams.get("minz"));
-const nearPlane = [0.001, 0.01, 0.1, 0.5, 1].includes(requestedMinZ) ? requestedMinZ : 0.001;
+const nearPlane = [0.001, 0.01, 0.1, 0.5, 1].includes(requestedMinZ) ? requestedMinZ : 0.1;
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
 const startupStartedAt = performance.now();
@@ -98,8 +98,16 @@ try {
       if (frameCount % 20 !== 0 || !adapter) return;
       const d = adapter.diagnostics();
       const tier = quality;
+      const perf = diagnosticsEnabled ? framePerformance() : null;
+      const gpuTimer = core?.engine?.getCaps?.()?.timerQuery;
+      const gpuMs = gpuTimer && engineInstrumentation?.gpuFrameTimeCounter
+        ? engineInstrumentation.gpuFrameTimeCounter.lastSecAverage * 0.000001
+        : null;
+      const diagnosticSuffix = diagnosticsEnabled
+        ? ` · ruutu ${perf.frameIntervalMs.median?.toFixed(1) ?? "–"} ms · CPU-render ${perf.renderTimeMs.median?.toFixed(1) ?? "–"} ms · GPU ${gpuMs === null || !Number.isFinite(gpuMs) ? "ei saatavilla" : gpuMs.toFixed(1) + " ms"} · draw ${perf.drawCalls.median?.toFixed(0) ?? "–"}`
+        : "";
       status.textContent =
-        `${backendLabel} · ${Math.round(fps)} FPS · ${tier.toUpperCase()} · ${d.loadedParts}/${d.map.parts} osaa · ${d.batchCount} piirtoerää · ${d.loadedChunkCount} lohkoa · ${d.renderedTriangles.toLocaleString("fi-FI")} kolmiota`;
+        `${backendLabel} · ${Math.round(fps)} FPS · ${tier.toUpperCase()} · ${d.loadedParts}/${d.map.parts} osaa · ${d.batchCount} piirtoerää · ${d.loadedChunkCount} lohkoa · ${d.renderedTriangles.toLocaleString("fi-FI")} kolmiota${diagnosticSuffix}`;
     },
     onError: (error, meta) => {
       console.error("Astral Senaatintori world", meta.phase, error);
