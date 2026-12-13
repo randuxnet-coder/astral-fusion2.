@@ -109,6 +109,7 @@ export function createSenaatintoriBatches({
   }
 
   const meshes = [];
+  const batchDetails = [];
   let disposed = false;
   try {
     let index = 0;
@@ -135,8 +136,19 @@ export function createSenaatintoriBatches({
           partCount: group.sourceIds.size,
           sourceIds: [...group.sourceIds],
           triangleCount: group.triangleCount,
+          vertexCount: group.positions.length / 3,
+          indexCount: group.indices.length,
         },
       };
+      batchDetails.push(Object.freeze({
+        name: mesh.name,
+        materialName: group.material?.name || null,
+        chunkId,
+        partCount: group.sourceIds.size,
+        triangleCount: group.triangleCount,
+        vertexCount: group.positions.length / 3,
+        indexCount: group.indices.length,
+      }));
       mesh.computeWorldMatrix?.(true);
       mesh.freezeWorldMatrix?.();
       meshes.push(mesh);
@@ -153,6 +165,7 @@ export function createSenaatintoriBatches({
     batchCount: meshes.length,
     triangleCount: [...groups.values()].reduce((sum, group) => sum + group.triangleCount, 0),
     vertexCount: [...groups.values()].reduce((sum, group) => sum + group.positions.length / 3, 0),
+    batches: Object.freeze(batchDetails),
   });
 
   return Object.freeze({
