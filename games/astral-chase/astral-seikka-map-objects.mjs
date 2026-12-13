@@ -73,13 +73,13 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt) {
       const t=ease(ride.elapsed/3.2);
       player.x=ride.from.x+(HOUSE.x-ride.from.x)*t;
       player.z=ride.from.z+(HOUSE.z-ride.from.z)*t;
-      player.y=5.3+(roofHeight-ground+1.0-5.3)*t;
+      player.y=5.3+(1.0-5.3)*t;
       if(ride.elapsed>=3.2){ride.phase='landing';ride.elapsed=0;}
     } else if(ride.phase==='landing') {
       const t=ease(ride.elapsed/1.15);
       player.x=HOUSE.x; player.z=HOUSE.z;
-      player.y=(roofHeight-ground+1.0)*(1-t);
-      if(ride.elapsed>=1.15){player.y=roofHeight-ground;ride=null;return 'landed';}
+      player.y=1.0*(1-t);
+      if(ride.elapsed>=1.15){player.y=0;ride=null;return 'landed';}
     }
     return true;
   }
