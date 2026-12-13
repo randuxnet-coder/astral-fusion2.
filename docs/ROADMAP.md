@@ -772,3 +772,16 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Renderöidyn pinnan suuntatesti on edelleen avoin, kunnes selain-QA ja SHA256-tarkistuspiste valmistuvat.
 
 **Sulavuusvaiheen nykyinen lähtötilanne:** staattiset osat yhdistetään jo materiaaliryhmittäin; diagnostiikassa on 1 782 osaa, 7 lohkoa, 75 112 kolmiota ja 406 renderöintierää. Kamera ei muuta lohkojen näkyvyyttä. Seuraava toteutus on mitata vakaa frame time / FPS samoilla näkymillä ja kirjata erikseen draw callit, aktiiviset meshit, materiaalit, tekstuurit ja käynnistysaika. Suorituskykyoptimointia ei vielä tehdä arvaamalla eikä kartan sisältöä, geometriaa tai tarkkuutta vähentämällä.
+
+
+### Pikselikoetin hyväksytty ja ruutuajan mittaus täsmennetty — 13.12.2026
+
+- World-QA `49082295440`: SUCCESS. Canvas-, Babylon DynamicTexture GPU upload- ja lopullisen RenderTargetTexture-pinnan näytteet kaikki PASS; punainen yläosa, sininen alaosa ja keltainen ylöspäin osoittava kulmamerkki säilyivät kaikissa vaiheissa.
+- Mobiiliemulaattorin WebGL2- ja automaattisen backendin QA PASS: 1 782/1 782 osaa, 7/7 lohkoa, 75 112 kolmiota ja 406 piirtoerää pysyivät ladattuina pitkän kameramatkan, paluun sekä pysty-/vaakanäkymän vaihdon aikana. Ei selainvirheitä eikä epäonnistuneita verkkopyyntöjä.
+- Astral-build `49082295525`: SUCCESS. World-ajon checkpoint-arkisto ja SHA256 luotiin ja ladattiin CI-artifaktiksi. Artifaktin SHA256: `f6ee508b342a19f9e7b50c2b29cec42d128607e30cef80287d498a8ac7db5613`.
+- Emulaattori ilmoitti ajoittain 4–6 FPS, mutta aiempi QA otti vain hetkellisen Babylon FPS-arvon. Se ei ole riittävä vertailukelpoinen mittari eikä emulaattorin FPS ole fyysisen Android-laitteen tulos.
+- Mittauksen luotettavuuden parantamiseksi grafiikkaydin välittää nyt myös rajaamattoman seinäkelloajan ruutuvälin `frameIntervalMs`; simulaatiolle annettava `deltaSeconds` pysyy edelleen enintään 100 ms:ssa. Senaatintorin QA kerää 15 ruudun lämmittelyn jälkeen 60–180 ruutuvälin otoksen ja raportoi keskiarvon, mediaanin, p95:n, minimin ja maksimin. Näin pitkät ruutuajat eivät katoa simulaatiodeltan rajaukseen.
+- Muutokset: `5a97e0fa79bfd037130f7ab3cbd8222d7510bfd3`, `8a8c5260c0d78679eb0c9b599f98eb6a6a4e86c1`, `3bad25497575095139d7868be9ad3dd988d665a2`, `cb17eb890af044f1bcfeee76295c4277d2dbe630`.
+- Uusi QA mittaa vähintään 60 lämmittelyn jälkeistä ruutuväliä ennen tuloksen kirjaamista. Seuraava päätös optimoinnista tehdään tämän mittauksen ja erillisten CPU/GPU-vertailujen perusteella; geometriaa, tekstuureja tai näkyvyyttä ei vähennetä.
+
+**Laitehyväksyntä:** Chromium/SwiftShader-emulaatio PASS. Fyysinen Android/Galaxy A16 -testi avoin. Tuotantoon ei julkaistu.
