@@ -18,7 +18,10 @@ test('D15C native wizard residence geometry is available to Astral Seikka', asyn
 
 test('Astral Seikka map objects build the house, pickup beam, flight and roof landing', async()=>{
   globalThis.window.AstralSeikkaMode=true;
-  globalThis.window.AstralUfoD17A={makeParts:()=>({id:'fixture-ufo-d17a',list:[{points:[[-1,0,-1],[1,.1,-1],[1,0,1],[-1,0,1],[-1,0,-1]],color:'#78c9f7',width:.004}]})};
+  await import('../../board-source/board/liitutaulu/ufo-d17a.js');
+  const nativeUfo=globalThis.window.AstralUfoD17A?.makeParts?.();
+  assert.ok(nativeUfo&&Array.isArray(nativeUfo.list)&&nativeUfo.list.length>100,'the native Liitutaulu D17A must return {id,list}');
+  globalThis.window.AstralUfoD17A={makeParts:()=>nativeUfo};
   const {createAstralSeikkaMapObjects}=await import('./astral-seikka-map-objects.mjs');
   const map=createSenatintoriPupupeliAdapter(data=>data);
   const houseGround=map.heightAt(12.35,.28);
@@ -26,6 +29,8 @@ test('Astral Seikka map objects build the house, pickup beam, flight and roof la
   const objects=createAstralSeikkaMapObjects(data=>data,(x,z)=>map.heightAt(x,z));
   assert.ok(objects.houseMeshes.length>1);
   assert.ok(objects.ufoMeshes.length>0,'the original D17A {id,list} geometry must be converted into native WebGL meshes');
+  assert.ok(objects.ufoMeshes.every(item=>item.mesh.v.length/6<=60000),'D17A tube meshes must stay within safe 16-bit vertex limits');
+  assert.ok(objects.ufoMeshes.every(item=>{let max=0;for(const i of item.mesh.i)max=Math.max(max,i);return max<60000;}),'D17A mesh indices must remain valid');
   assert.ok(objects.status().houseFaces>100);
   assert.ok(objects.ufoScale>1,'the normalized D17A geometry must be scaled to the park footprint');
   assert.ok(objects.ufoFootprint.width<=12*.82+1e-6);
