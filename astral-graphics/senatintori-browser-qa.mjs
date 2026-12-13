@@ -73,7 +73,11 @@ async function verifyWorld({ backend, screenshot }) {
     catch (error) { return { probeError: error.message }; }
   });
   assert.ok(pixelProbe, "Facade pixel probe was not exposed in diagnostic mode.");
-  assert.equal(pixelProbe.canvas.status, "pass", "Canvas source pixel order must be top=red, bottom=blue.");
+  assert.equal(pixelProbe.canvas.status, "pass", "Canvas source pixel order and upper-left triangle marker must be correct.");
+  assert.equal(pixelProbe.canvas.orientationMarker.pointsUp, true,
+    "Canvas orientation marker must be an upward-pointing triangle in the upper-left corner.");
+  assert.equal(pixelProbe.babylonDynamicTexture.orientationMarker?.pointsUp, true,
+    "Babylon GPU readback must preserve the upward-pointing triangle in the upper-left corner.");
   assert.equal(pixelProbe.babylonDynamicTexture.status, "pass",
     "Babylon DynamicTexture GPU upload orientation failed: " + JSON.stringify(pixelProbe.babylonDynamicTexture));
   assert.equal(pixelProbe.renderedSurface.status, "not-tested",
