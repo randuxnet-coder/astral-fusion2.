@@ -427,9 +427,13 @@ test("only building bodies use facade textures; fill-block details use their cor
       const isBody = part.kind === "building" || part.sourceId.endsWith(":body");
       if (isBody) {
         assert.ok(material.diffuseTexture instanceof FakeDynamicTexture,
-          `building body facade missing on ${part.sourceId}`);
-        assert.match(material.diffuseTexture.name, /facade-/);
-        facadeFaces += 1;
+          `building body surface texture missing on ${part.sourceId}`);
+        if (part.sourceId.includes(":cathedral:")) {
+          assert.match(material.diffuseTexture.name, /cathedral-granite/);
+        } else {
+          assert.match(material.diffuseTexture.name, /facade-/);
+          facadeFaces += 1;
+        }
       } else if (part.sourceId.endsWith(":cornice") || part.sourceId.includes(":chimney:") || part.sourceId.endsWith(":portico")) {
         assert.ok(material.diffuseTexture instanceof FakeDynamicTexture,
           `stone detail texture missing on ${part.sourceId}`);
