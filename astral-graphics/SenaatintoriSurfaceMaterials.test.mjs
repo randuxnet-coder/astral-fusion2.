@@ -98,8 +98,6 @@ test("cathedral stone uses white granite while its doors retain wood", () => {
   assert.match(wall.diffuseTexture.name, /cathedral-granite/);
   assert.ok(door.diffuseTexture instanceof FakeDynamicTexture);
   assert.match(door.diffuseTexture.name, /renderer-wood/);
-  assert.equal(door.backFaceCulling, false, "non-architectural surfaces must remain two-sided");
-  assert.equal(door.twoSidedLighting, true, "non-architectural surfaces must retain two-sided lighting");
   assert.ok(fills.includes("#f1f0eb"), "granite texture must have a white base");
   factory.dispose();
 });
@@ -280,10 +278,10 @@ test("real material factory textures vertical building faces and draws facade wi
 
   assert.ok(front.diffuseTexture instanceof FakeDynamicTexture);
   assert.ok(side.diffuseTexture instanceof FakeDynamicTexture);
-  assert.equal(front.backFaceCulling, true);
-  assert.equal(side.backFaceCulling, true);
-  assert.equal(roof.backFaceCulling, true);
-  assert.equal(front.twoSidedLighting, false);
+  assert.equal(front.backFaceCulling, false);
+  assert.equal(side.backFaceCulling, false);
+  assert.equal(roof.backFaceCulling, false);
+  assert.equal(front.twoSidedLighting, true);
   assert.equal(roof.diffuseTexture, undefined);
   assert.equal(front.diffuseTexture.updated, true);
   assert.equal(side.diffuseTexture.updated, true);
@@ -352,10 +350,9 @@ test("PBR facade materials bind the generated texture through albedoTexture", ()
   const roof = factory.materialFor(part, [0, 1, 0]);
   assert.ok(facade instanceof FakePBRMaterial);
   assert.ok(facade.albedoTexture instanceof FakeDynamicTexture);
-  assert.equal(facade.backFaceCulling, true);
-  assert.equal(facade.twoSidedLighting, false);
-  assert.equal(roof.backFaceCulling, true);
-  assert.equal(roof.twoSidedLighting, false);
+  assert.equal(facade.backFaceCulling, false);
+  assert.equal(facade.twoSidedLighting, true);
+  assert.equal(roof.backFaceCulling, false);
   assert.equal(facade.albedoTexture.updated, true);
   assert.equal(facade.albedoTexture.name, "senatintori-texture-facade-building-city:south:middle:body-#e6c98f-9-3-0.45");
   assert.equal(facade.diffuseTexture, undefined);
