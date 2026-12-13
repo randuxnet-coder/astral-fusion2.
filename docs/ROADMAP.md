@@ -616,3 +616,23 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 5. Vasta lähdeketjun toistettavuuden ja UV-suunnan hyväksynnän jälkeen suunnittele varsinaiset ovi- ja ikkuna-aukot alkuperäiseen preset-lähteeseen. Tarkista niiden seinäkohtaiset koordinaatit ennen geometrian generointia.
 
 **Rajaus:** ei kartan piilotusta tai LOD-kevennystä, ei animaatioita, ei kamera-/ohjausmuutoksia, ei tuotantojulkaisua eikä PR #92:n yhdistämistä. PR #92 pysyy luonnoksena.
+
+
+### Julkisivutestin ja generaattoriviitteen täsmennys — 13.12.2026
+
+**Mistä generaattorista on kyse?**
+
+- Kyse ei ole Babylonin tekstuurigeneraattorista eikä nykyisestä `SenaatintoriPreset.mjs`-tiedostosta.
+- Viittaus on kartan lähdeaineiston serialisointityökaluun: `node ~/workspace/sena-kirjasto-gen/generate.mjs`.
+- Sen ilmoitettu tehtävä on lukea Astralin `astral-graphics/SenaatintoriPreset.mjs`-presetin määrittelemä Senaatintorin XYZ-geometria ja kirjoittaa siitä deduplikoitu `games/astral-world-senatintori01.data.mjs`-datatiedosto. Dataotsakkeen mukaan tuloksessa on 535 uniikkia geometriaa ja 1 782 osaa.
+- Preset on siis kartan geometrisen sisällön lähde; `generate.mjs` on tämän lähteen ja ajonaikaisen datatiedoston välinen muunnos-/generointityökalu. Rendererissä oleva `SenaatintoriSurfaceMaterials.mjs` on eri asia: se luo ajonaikaiset Canvas/DynamicTexture-pintamateriaalit.
+- Generaattorin ilmoitettu paikallinen polku on kehittäjän työtilassa `~/workspace/sena-kirjasto-gen/generate.mjs`. Tätä hakemistoa tai tiedostoa ei löydy Astral-repositorion nykyisestä Git-puusta, eikä GitHub-repohaulla löytynyt erillistä julkista `sena-kirjasto-gen`-repositoriota. Siksi puhtaan checkoutin toistettavaa generointia ei ole vielä todistettu.
+- Dataotsake ilmoittaa presetin lähdecommitiksi `83fd2d06de6bafaf41bdc216df55e50eef3d08ce` ja presetin blob-SHA1:ksi `aa773f230e71b6b7a2d4838fdd03bd90d48ec206`. Nämä ovat jäljitettävyystietoja, eivät generaattorin lähdekoodi.
+
+**Testirajauksen täsmennys:**
+
+- Aiempi CI:n mobiiliemuloitu selain-QA tarkistaa kameran, kartan osamäärät, lohkot ja renderöidyt kolmiot. Se EI lue julkisivutekstuurin Canvas- tai GPU-pikseleitä.
+- Materiaalien yksikkötesti käyttää valekontekstia ja vahvistaa `texture.update(true)`-kutsun, mutta se ei todista GPU:n näytteenoton pystysuuntaa.
+- Seuraava toteutus on erillinen selain-QA:n tekstuurikoetin, jossa käytetään tunnistettavia ylä-/alarivin värimerkkejä. Koettimen on raportoitava erikseen Canvasin `getImageData`-tulos ja Babylonin tekstuurin/renderöidyn pinnan näytteenotto. Jos jälkimmäistä ei voida lukea luotettavasti käytössä olevalla renderöintireitillä, tulos merkitään osittaiseksi eikä pikselitason hyväksyntää väitetä.
+
+**Rajaus:** ei generaattorin korvaavaa toteutusta, ei generoituun dataan käsin tehtäviä muutoksia, ei oviaukkojen geometriamuutoksia ennen toistettavan lähdeketjun varmistusta. Ei kamera-, kartanäkyvyys- tai tuotantoreittimuutoksia; PR #92 pysyy luonnoksena.
