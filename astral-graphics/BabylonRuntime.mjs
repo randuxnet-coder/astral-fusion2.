@@ -7,6 +7,7 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
+import { EngineInstrumentation } from "@babylonjs/core/Instrumentation/engineInstrumentation.js";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -31,6 +32,7 @@ export const Babylon = Object.freeze({
   WebGPUEngine,
   Scene,
   SceneInstrumentation,
+  EngineInstrumentation,
   ArcRotateCamera,
   UniversalCamera,
   Vector3,
