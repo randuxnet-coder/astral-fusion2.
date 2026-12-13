@@ -209,7 +209,7 @@ test('PUPU-31 exposes the Liitutaulu-native wizard as a playable Seikka characte
  const oval=(name)=>({name,points:Array.from({length:36},(_,i)=>[Math.cos(i/36*Math.PI*2)*.2,.5+Math.sin(i/36*Math.PI*2)*.2,0]),color:'#8855aa'});
  const line=(name)=>({name,points:[[0,.5,0],[.2,.2,0]],color:'#332244'});
  const attachment={magician:()=>[oval('Taikurin pää'),oval('Taikurin vartalo'),line('Oikea olkavarsi'),line('Oikea kyynärvarsi'),line('Oikea kämmen'),line('Vasen olkavarsi'),line('Vasen kyynärvarsi'),line('Vasen kämmen'),line('Oikea jalka'),line('Vasen jalka')],hat:()=>[line('Hatun lieri')]};
- const model={makeParts(parts){made++;return parts;},animate(parts,entry,seconds){animated++;assert.ok(['idle','walk'].includes(entry.clip));assert.ok(Number.isFinite(seconds));}};
+ const model={makeParts(parts){made++;return [...parts,...Array.from({length:10},(_,i)=>oval('D16ZB detail '+i))];},animate(parts,entry,seconds){animated++;assert.ok(['idle','walk'].includes(entry.clip));assert.ok(Number.isFinite(seconds));}};
  const game={strokesToGameParts(parts){return parts.filter(p=>p.points.length>=6).map(p=>({name:p.name,center:[0,.8,0],radii:[.1,.1,.1],basis:[[1,0,0],[0,1,0],[0,0,1]],color:p.color}));}};
  const idle=adapter.buildWizardLiitutauluParts({attachment,model,game});
  const walk=adapter.buildWizardLiitutauluParts({attachment,model,game,seconds:1.2,velocity:.8});
