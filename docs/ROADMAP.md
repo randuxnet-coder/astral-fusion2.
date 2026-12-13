@@ -844,3 +844,12 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 6. PR #92 pysyy luonnoksena; ei mergeä, tuotantojulkaisua, alias- tai reittimuutoksia.
 
 **Tila:** QA PASS; suorituskykyoptimointia ei vielä hyväksytä. Seuraava vaihe on tekstuuri-/materiaalidiagnostiikka ja GPU-mittauskyvyn tarkistus.
+
+
+### P6 — Materiaali- ja tekstuuridiagnostiikka (13.12.2026)
+
+- Lisätty materiaalitehtaan diagnostiikka: materiaalipyyntöjen määrä, välimuistiosumien määrä ja osuus, uniikkien materiaalien määrä sekä jokaisen luodun tekstuurin todelliset leveys-/korkeusmitat, arvioitu RGBA-muisti, alpha-tila ja UV-toistokertoimet.
+- Maailmankatselun diagnostiikka ilmoittaa Babylonin GPU timer-query -kyvykkyyden saatavuuden. Tämä on vain tuen tunnistus; GPU-aikaa ei väitetä mitatuksi eikä mittauskyselyitä vielä käynnistetä.
+- Lisätty testi, joka varmistaa materiaalin uudelleenkäytön sekä tekstuurin mitat ja muistiarvion LOW-profiilissa.
+- Muutos on mittausinstrumentointia: ei muuta geometriaa, materiaaleja, tekstuurien piirtämistä, valaistusta, laatuprofiilia, kameraa eikä kartan näkyvyyttä.
+- CI-varmennus tarvitaan ennen kuin diagnostiikan tuloksia käytetään optimointipäätökseen.
