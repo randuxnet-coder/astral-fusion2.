@@ -73,7 +73,10 @@ try {
   // WebGPU is currently opt-in until its rendered output is visually checked;
   // WebGL2 is the safe default across phones and desktop browsers.
   const preferWebGPU = requestedBackend === "webgpu";
-  const quality = deviceQuality();
+  const requestedQuality = searchParams.get("quality");
+  const quality = diagnosticsEnabled && ["low", "medium", "high"].includes(requestedQuality)
+    ? requestedQuality
+    : deviceQuality();
   let backendLabel = "";
 
   core = await createAstralGraphicsCore({
@@ -82,7 +85,7 @@ try {
     preferWebGPU,
     engineOptions: { antialias: true, adaptToDeviceRatio: true, stencil: true },
     onFrame: ({ fps, frameCount, deltaSeconds, frameIntervalMs }) => {
-      governor?.observe(fps, deltaSeconds);
+      if (!diagnosticsEnabled) governor?.observe(fps, deltaSeconds);
       if (frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
         const activeMeshes = scene.getActiveMeshes?.()?.length ?? null;
         const drawCalls = Number(core?.engine?._drawCalls?.current);
