@@ -856,3 +856,35 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Lisätty Babylon `EngineInstrumentation` -GPU-ruutuajan mittaus vain `?diagnostics=1`-tilaan. Mittaus käyttää `captureGPUFrameTime`-laskuria; tulos muunnetaan nanosekunneista millisekunneiksi. Jos selaimen timer-query-laajennus puuttuu, GPU-aikaa ei raportoida eikä nollaa tulkita tulokseksi.
 - Mittausinstrumentointi ei muuta laatuprofiilia, kartan geometriaa, tekstuureja, varjostusta tai kameran vapautta. Mittaus on asynkroninen ja voi itsessään lisätä pienen mittauskuorman.
 - Seuraava hyväksyntäportti: aja mobiiliemulaation WebGL2-QA diagnostiikkatilassa, tarkista timer-query-tuen tila ja varmista, että mittauskenttä on joko kelvollinen positiivinen arvo tai selvästi `null`.
+
+
+## P6 — Senaatintorin generaattorin geometriakustannusten lähtömittaus — 13.12.2026
+
+**Tarkistettu lähde:** `astral-graphics/SenaatintoriPreset.mjs` (preset on nykyinen versionhallittu kartan lähde; vanhaa ulkoista `sena-kirjasto-gen`-generaattoria ei palautettu eikä käytetty).  
+**Mittaus:** `astral-graphics/SenaatintoriGeometryProfile.test.mjs`, World CI run `49084923820`.
+
+### Varmennetut määrät
+- 1 782 lähdeosaa, 42 670 pistettä, 42 735 pintaa, 75 112 kolmiota ja 53 726 särmää.
+- Osien sisällä ei löytynyt toistuvia pistekoordinaatteja, nollapinta-alaisia kolmioita eikä identtisiä kolmiokolmikoita. Tämä ei vielä testaa eri lähdeosien välisiä geometrialeikkauksia tai piiloon jääviä pintoja.
+- Suurimmat geometriaryhmät:
+  - puistopuut: 261 osaa / 20 706 kolmiota (87 puuta; jokaisessa runko ja kaksi latvuspalloa),
+  - staattiset ihmishahmot: 228 osaa / 10 488 kolmiota (57 hahmoa, neljä osaa/hahmo),
+  - maasto: yksi osa / 9 424 kolmiota.
+- Kolme suurinta ryhmää muodostavat noin 54 % kaikista lähdekolmioista. Yksittäisistä osista maastoruudukko on suurin: 4 851 pistettä ja 9 424 kolmiota.
+- Maaston kaikki 4 851 pistettä ovat samalla korkeudella y=0. Lähdekoodi tuottaa 77×63 tasaisen ruudukon 1 metrin askelvälillä; nykyisessä osassa ei ole korkeuseroja eikä maaston pintatekstuuria. Se on siksi ensisijainen ehdokas tutkia, voidaanko renderöitävä pinta esittää samalla näkyvällä tasaisella alueella neljällä kulmapisteellä ja kahdella kolmiolla. Muutosta ei ole vielä tehty.
+- Puistopuiden suuri osuus syntyy tarkoituksellisista latvuksista: 87 puuta, jokaisessa kaksi pallomaista latvusta. Niiden polygonimäärää ei pienennetä ilman erillistä siluetin ja lähikuvan visuaalista vastaavuustestiä.
+- 57 ihmishahmoa ovat tällä hetkellä staattista karttageometriaa. Tiekartan periaatteen mukaan tulevat liikkuvat hahmot kuuluvat erilliseen toiminnalliseen moduuliin; nykyisiä hahmoja ei tässä mittausvaiheessa poistettu tai siirretty.
+
+### Seuraavat tutkimukset
+1. Selvitä maaston 77×63 ruudukon kaikki käyttökohteet ja sopimusrajat. Jos ruudukkoa ei käytetä muuhun kuin tasaiseen pintaan, tee erillinen kokeilu neljän kulmapisteen tasolla. Säilytä torin ja maapohjan rajat, korkeus, materiaalin väri, törmäysrajat ja kartan lähdetunniste.
+2. Vertaa ennen/jälkeen-pinnan pinta-alaa, ulkorajoja, normaaleja, materiaalin pikselitulosta ja lähde-/renderöintikolmioita. Hyväksy vain visuaalisesti identtinen tasainen pinta; älä muuta kartan korkeuksia tai yksityiskohtia.
+3. Tutki puiden latvusten ja staattisten hahmojen geometrian jakamista sekä lähdeosien luontikustannusta. Älä alenna segmenttimääriä tai poista osia tässä vaiheessa.
+4. Lisää erillinen eri lähdeosien välisten päällekkäisten/peittyvien pintojen tarkistus; nykyinen profiili havaitsee toistot vain saman lähdeosan sisällä.
+5. Pidä lähdegeometria, kartan osat ja 7/7 täyden tarkkuuden lohkoa mukana. Ei LOD:ia, etäisyyspiilotusta, cullingia eikä yksityiskohtien vähentämistä.
+
+### CI ja rajaus
+- Astral build verification run `49084923803`: SUCCESS.
+- Senaatintorin World validation run `49084923820`: SUCCESS; grafiikkatestit, preset-testit, mobiiliemuloidun Chromiumin selain-QA ja SHA256-tarkistuspiste onnistuivat.
+- Selain-QA vahvisti 1 782/1 782 osaa, 7/7 lohkoa, 75 112 kolmiota ja 406 piirtoerää. Tämä on Chromium-emulaation tulos, ei fyysisen Android-laitteen mittaus.
+- GPU timer-query -instrumentoinnin rekisteröinti läpäisi käynnistystestin. QA tarkistaa tuen ja mittauksen kelvollisuuden, mutta sen tarkka saatavuus-/aikatulos ei tallentunut edellisen ajon tulostettuun yhteenvetoon. Lisäsin seuraavaan QA-tulosteeseen `gpuTimerQuery`-kentän, jotta tulos näkyy eksplisiittisesti.
+- PR #92 pysyy luonnoksena. Ei mergeä, tuotantojulkaisua, tuotantoreitti-/aliasmuutoksia eikä fyysisen laitteen hyväksyntäväitettä.
