@@ -193,6 +193,14 @@ try {
       backend: core?.backend,
       engine: core?.diagnostics?.(),
       framePerformance: framePerformance(),
+      gpuTimerQuery: (() => {
+        const timerQuery = core?.engine?.getCaps?.()?.timerQuery || null;
+        return {
+          available: !!timerQuery,
+          implementation: timerQuery?.constructor?.name || null,
+          note: "Capability detection only; no GPU timing samples are collected yet.",
+        };
+      })(),
       world: adapter?.diagnostics?.(),
       camera: runtime?.camera ? {
         type: runtime.camera.getClassName?.() || "UniversalCamera",
