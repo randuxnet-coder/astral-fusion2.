@@ -1,6 +1,6 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 13.12.2026 (Senaatintori-adapteri PR #99 CI PASS + preview READY; hattutemppu PR #100 CI PASS)
+Päivitetty: 13.12.2026 (PR #99 ja #100 tilat tarkistettu; hattutempun lähdekoodin CI PASS)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-/haaratietoihin ja Vercelin projektien sekä deploymentien tarkistukseen. READY tarkoittaa Vercelin rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
 
@@ -322,7 +322,7 @@ Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on sam
 - PR [#99 — Adapt Astral Chase Pupupeli to the Senaatintori map](../pull/99), haara `feature/astral-chase-senatintori-adapter01`, head `f013e7da307a53e3abea0dc37a9dfa0f59e235d4`, kohde `integration/astral-chase-single-project01`; PR on avoin ja yhdistämätön.
 - Nykyinen pelisilmukka käyttää Senaatintorin maastoadapteria: kartan kolmiogeometria piirretään olemassa olevalla WebGL-pelirenderöijällä, maaston korkeudet ja kulkukelpoisuus tulevat kartasta, ja liikkumisen este-/askeltarkistukset käyttävät kartan tietoja. Vanha ±10 metrin areenaraja poistetaan; pieni areena jää vain varakentäksi, jos karttamoduuli ei lataudu.
 - Kolme olemassa olevaa porkkanaobjektiivia sijoitetaan kulkukelpoisiin karttakohtiin. Nykyiset hahmot, animaatiot, kosketusohjaimet ja kameratilat säilytetään.
-- GitHub Actions run #883 (`49142352148`) on **SUCCESS**. Vercel on ilmoittanut PR:n preview-deploymentin tilaan **READY**: `dpl_6UP6F99UT62ciKpxCFrbbAjzsJXy`, preview `https://astral-fusion2-alfa-git-feature-astral-ch-be82b9-randuxnet-4977.vercel.app/astral-chase/`.
+- GitHub Actions run #883 (`49142352148`) on **SUCCESS** commitille `f013e7da307a53e3abea0dc37a9dfa0f59e235d4`. Vercelissä on **READY**-preview `dpl_6UP6F99UT62ciKpxCFrbbAjzsJXy` osoitteessa `https://astral-fusion2-alfa-ofjp8kbpt-randuxnet-4977.vercel.app/`; sen lähdecommit on kuitenkin `78fc2f48c0a299808bdeb38aea83a2974795a525`, ei PR:n nykyinen head. Siksi tätä previewta ei merkitä nykyisen PR-headin hyväksytyksi buildiksi.
 - **Avoinna:** selaimessa tehtävä pelattavuus-QA (maaston näkyminen, liikkuminen alueella, esteet ja portaat, porkkanoiden keruu, hahmojen/animaatioiden säilyminen) sekä fyysisen puhelimen kosketus-/GPU-testi. Preview READY ja CI eivät yksin todista pelattavuutta. 9×9 kamerakeskeinen lohkoitus ja kaukaisten kohteiden LOD-kevennys ovat erillinen myöhempi optimointivaihe, eivät tämän PR:n sisältö.
 - Tuotantoaliasia ei ole muutettu eikä PR:ää ole yhdistetty.
 
@@ -330,7 +330,7 @@ Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on sam
 - PR [#100 — Aim the Seikka magician hat trick into the small circus tent](../pull/100), haara `feature/seikka-hat-trick-tent01`, head `d1f459a3888dc570133ab06da7d00df14c18d27c`, kohde `integration/astral-chase-single-project01`; PR on avoin ja yhdistämätön.
 - Hattutempun päätepiste luetaan nykyisen sirkuskohtauksen `scene.circus.center)-koordinaatista. Pupu nousee hatusta, kulkee nykyistä tunnelianimaatiota pitkin ja ilmestyy olemassa olevan pienen sirkusteltan keskelle. Uutta telttaa, näyttelijää tai pelialuetta ei luoda; nuotio ei enää ole tempun kohde.
 - Alkuperäinen hatun kosketustriggeri, painovoima, tunnelin kaivuu, pupun animaatio ja aikajana säilytetään. Kohdekoordinaatti lisätään QA-tilatietoon ja lähteen SHA-1-manifesti päivitetään. Buildiin lisättiin kohdetta valvova regressiotesti.
-- GitHub Actions run #884 (`49146391265`) on **SUCCESS**; buildin kaikki vaiheet valmistuivat, mukaan lukien alkuperäiset testit ja julkaistujen reittien tarkistus.
+- GitHub Actions run #884 (`49146391265`) on **SUCCESS** commitille `d1f459a3888dc570133ab06da7d00df14c18d27c`; buildin kaikki vaiheet valmistuivat, mukaan lukien alkuperäiset testit ja julkaistujen reittien tarkistus. Tämän jälkeen tiekartta lisättiin PR-haaraan dokumentointikommiteilla `726eb460df799af37b0370f13b26a8055a42680b` ja `1afe9a66600e9b74d08e922b7bffebecde3dd87b`; näille dokumentointikommiteille ei ole vielä vahvistettu uutta CI-ajoa.
 - **Avoinna:** previewn selaimessa tehtävä visuaalinen QA ja fyysisen puhelimen testi. CI:n regressiotesti vahvistaa koodin kohdevalinnan, ei itse animaation visuaalista onnistumista.
 - Tälle PR:lle ei tässä päivityksessä ole vielä vahvistettu Vercel-previewta. Tuotantoaliasia ei ole muutettu eikä PR:ää ole yhdistetty.
 
