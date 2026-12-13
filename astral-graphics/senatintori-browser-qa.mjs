@@ -88,10 +88,20 @@ async function verifyWorld({ backend, lighting, screenshot }) {
     "Rendered surface must preserve the upward marker in the source upper-left corner.");
   console.log("SENAATINTORI FACADE PIXEL PROBE", JSON.stringify(pixelProbe));
 
+  await page.waitForFunction(
+    () => Number.isFinite(window.AstralSenaatintoriWorldDiag()?.startup?.firstFrameMs),
+    null,
+    { timeout: 30000 },
+  );
   const diagnostics = await page.evaluate(() => {
     try { return window.AstralSenaatintoriWorldDiag(); }
     catch (error) { return { diagnosticsError: error.message }; }
   });
+  assert.ok(Number.isFinite(diagnostics.startup?.readyMs) && diagnostics.startup.readyMs > 0,
+    "Viewer-ready startup time must be measured.");
+  assert.ok(Number.isFinite(diagnostics.startup?.firstFrameMs) &&
+    diagnostics.startup.firstFrameMs >= diagnostics.startup.readyMs,
+    "First-frame startup time must follow viewer readiness.");
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
   assert.equal(diagnostics?.quality, "high", "Lighting A/B must use the fixed high-quality texture/render profile.");
