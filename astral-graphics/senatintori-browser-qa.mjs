@@ -126,6 +126,9 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics.world.loadedChunks.every(chunk => chunk.state === "full"),
     "Every mounted map chunk must remain at full detail.");
   assert.ok(diagnostics.world.renderedTriangles > 0, "No map triangles were rendered.");
+  assert.ok(diagnostics.world.vertexCount > 0, "No rendered vertices were reported.");
+  assert.ok(diagnostics.world.vertexCount < diagnostics.world.renderedTriangles * 3,
+    "Static batch vertices were not reused where position, normal and UV are identical.");
   assert.ok(diagnostics.world.batchCount > 0, "No static render batches were created.");
   assert.equal(diagnostics.world.skyDome, true, "Sky dome is missing.");
   assert.ok(diagnostics.world.materials.textures >= 33, "Sky and city surface textures are incomplete.");
