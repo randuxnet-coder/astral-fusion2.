@@ -2,7 +2,6 @@ import { Babylon } from "./BabylonRuntime.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { createSenaatintoriWorldAdapter } from "./SenaatintoriWorldAdapter.mjs";
-import { createDragonPerformanceGovernor } from "./DragonPerformanceGovernor.mjs";
 import { runSenaatintoriTexturePixelProbe } from "./SenaatintoriTexturePixelProbe.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
@@ -17,7 +16,6 @@ if (!canvas || !status || !errorBox || !resetButton || !fullscreenButton) {
 let core = null;
 let runtime = null;
 let detachLifecycle = null;
-let governor = null;
 let shadowGenerator = null;
 let adapter = null;
 const frameSamples = [];
@@ -87,9 +85,8 @@ try {
     babylon: Babylon,
     preferWebGPU,
     engineOptions: { antialias: true, adaptToDeviceRatio: true, stencil: true },
-    onFrame: ({ fps, frameCount, deltaSeconds, frameIntervalMs }) => {
+    onFrame: ({ fps, frameCount, frameIntervalMs }) => {
       if (diagnosticsEnabled && firstFrameAt === null) firstFrameAt = performance.now();
-      if (!diagnosticsEnabled) governor?.observe(fps, deltaSeconds);
       if (diagnosticsEnabled && frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
         const activeMeshes = scene.getActiveMeshes?.()?.length ?? null;
         const drawCalls = Number(core?.engine?._drawCalls?.current);
@@ -104,7 +101,7 @@ try {
       }
       if (frameCount % 20 !== 0 || !adapter) return;
       const d = adapter.diagnostics();
-      const tier = governor?.profile.tier || quality;
+      const tier = quality;
       status.textContent =
         `${backendLabel} · ${Math.round(fps)} FPS · ${tier.toUpperCase()} · ${d.loadedParts}/${d.map.parts} osaa · ${d.batchCount} piirtoerää · ${d.loadedChunkCount} lohkoa · ${d.renderedTriangles.toLocaleString("fi-FI")} kolmiota`;
     },
@@ -144,14 +141,6 @@ try {
     scene.shadowsEnabled = false;
   }
 
-  governor = createDragonPerformanceGovernor({
-    engine: core.engine,
-    initialQuality: quality,
-    onQualityChange: next => {
-      if (scene) scene.shadowsEnabled = !!shadowGenerator && next.tier !== "low";
-    },
-  });
-
   adapter = createSenaatintoriWorldAdapter({
     quality,
     detailedDiagnostics: diagnosticsEnabled,
@@ -180,7 +169,6 @@ try {
       engineInstrumentation = null;
       shadowGenerator?.dispose();
       shadowGenerator = null;
-      governor?.dispose();
       runtime?.dispose();
       runtime = null;
     },
@@ -271,7 +259,6 @@ try {
   engineInstrumentation?.dispose();
   engineInstrumentation = null;
   shadowGenerator?.dispose();
-  governor?.dispose();
   runtime?.dispose();
   errorBox.textContent = `Senaatintorin maailmankatselu ei käynnistynyt: ${error.message || error}`;
   status.textContent = "Tarkista selaimen WebGPU/WebGL2-tuki ja kokeile tarvittaessa ?backend=webgl2.";
