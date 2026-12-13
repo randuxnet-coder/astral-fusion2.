@@ -28,6 +28,8 @@ const antialiasEnabled = searchParams.get("antialias") !== "off";
 const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
 const shadowsEnabled = searchParams.get("shadows") !== "off";
 const pointLightsEnabled = searchParams.get("pointlights") !== "off";
+// Diagnostic-only material A/B switch; default remains the existing PBR path.
+const materialModel = searchParams.get("material") === "standard" ? "standard" : "pbr";
 const requestedMinZ = Number(searchParams.get("minz"));
 const nearPlane = [0.001, 0.01, 0.1, 0.5, 1].includes(requestedMinZ) ? requestedMinZ : 0.1;
 const FRAME_WARMUP = 15;
@@ -152,6 +154,7 @@ try {
     detailedDiagnostics: diagnosticsEnabled,
     shadowGenerator,
     pointLightsEnabled,
+    materialModel,
   });
 
   await core.mount(adapter);
