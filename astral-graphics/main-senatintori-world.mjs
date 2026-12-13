@@ -23,6 +23,8 @@ let sceneInstrumentation = null;
 let engineInstrumentation = null;
 const searchParams = new URLSearchParams(window.location.search);
 const diagnosticsEnabled = searchParams.get("diagnostics") === "1";
+// Diagnostic-only A/B switch. Default keeps the existing antialiased output.
+const antialiasEnabled = searchParams.get("antialias") !== "off";
 const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
 const shadowsEnabled = searchParams.get("shadows") !== "off";
 const pointLightsEnabled = searchParams.get("pointlights") !== "off";
@@ -80,7 +82,7 @@ try {
     canvas,
     babylon: Babylon,
     preferWebGPU,
-    engineOptions: { antialias: true, adaptToDeviceRatio: true, stencil: true },
+    engineOptions: { antialias: antialiasEnabled, adaptToDeviceRatio: true, stencil: true },
     onFrame: ({ fps, frameCount, frameIntervalMs }) => {
       if (diagnosticsEnabled && firstFrameAt === null) firstFrameAt = performance.now();
       if (diagnosticsEnabled && frameCount > FRAME_WARMUP && Number.isFinite(frameIntervalMs) && frameIntervalMs > 0) {
@@ -209,6 +211,7 @@ try {
     window.AstralSenaatintoriWorldDiag = () => ({
       backend: core?.backend,
       quality,
+      antialias: antialiasEnabled,
       hardwareScalingLevel: core?.engine?.getHardwareScalingLevel?.() ?? null,
       startup: {
         readyMs: viewerReadyAt === null ? null : viewerReadyAt - startupStartedAt,
