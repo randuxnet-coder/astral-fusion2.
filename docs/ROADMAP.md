@@ -1,6 +1,6 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 8.12.2026 (Chase-preview READY, 53/53 build ja reittitarkistus)
+Päivitetty: 13.12.2026 (Senaatintori-adapteri PR #99 CI PASS + preview READY; hattutemppu PR #100 CI PASS)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. Tila perustuu GitHubin PR-/haaratietoihin ja Vercelin projektien sekä deploymentien tarkistukseen. READY tarkoittaa Vercelin rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
 
@@ -312,3 +312,31 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 - Pelikohtaiset testit kattavat karttojen mitat, siirtymän tasolta 2 tasolle 3, taivaan porkkanan keruun ja palautuksen, AI-vihjeen kohteet sekä taivastason tallennuksen palautuksen.
 - **Toteutuksen tila:** lähdekoodimuutokset ovat haarassa feature/pupu-ja-pako-levels01 ja luonnos-PR:ssä #46 (kohdehaara integration/astral-chase-single-project01). GitHub Actionsin pelimoottoritestit: **12/12 PASS**; koko Astral CI/build: **53/53 PASS**. Vercel Preview READY: deployment dpl_CaKzNoyPYXcHYtGc8PcNiriwUGvd, commit 43eabb976647d6f91ceb67c14b261014f9a18f06, URL https://astral-fusion2-alfa-3h5oqo9sa-randuxnet-4977.vercel.app. HTTP 200 varmennettu etusivulle, Pupu ja pako -pelisivulle ja moottorimoduulille; julkisessa etusivussa molempien pelien kortit säilyvät. Tuotantoa ei muutettu.
 - **Avoimet hyväksyntäportit:** pelattava selain-QA (kolmen tason visuaalinen toiminta, siirtymät, AI-opastuksen katoaminen ensimmäisen porkkanan jälkeen ja tallennus) sekä erillinen fyysinen puhelintesti. HTTP 200 ja automaattitestit eivät todista koko pelattavuutta. Pupu ja pako -pelin ohjausongelmat on edelleen rajattu myöhempään erilliseen työvaiheeseen.
+
+
+## 8. Astral Chase — Senaatintorin pelimaailma ja sirkusteltan hattutemppu — 13.12.2026
+
+Kohde: **Astral Chase / Lohikäärmeen kristalliseikkailu**. Senaatintori on saman pelin uusi pelimaailma/maasto; Pupupeli-adapteri mukauttaa pelin tähän karttaan. Tämä ei ole erillinen karttaselain eikä uusi peli.
+
+### Senaatintorin kartta pelimaailmana — PR #99
+- PR [#99 — Adapt Astral Chase Pupupeli to the Senaatintori map](../pull/99), haara `feature/astral-chase-senatintori-adapter01`, head `f013e7da307a53e3abea0dc37a9dfa0f59e235d4`, kohde `integration/astral-chase-single-project01`; PR on avoin ja yhdistämätön.
+- Nykyinen pelisilmukka käyttää Senaatintorin maastoadapteria: kartan kolmiogeometria piirretään olemassa olevalla WebGL-pelirenderöijällä, maaston korkeudet ja kulkukelpoisuus tulevat kartasta, ja liikkumisen este-/askeltarkistukset käyttävät kartan tietoja. Vanha ±10 metrin areenaraja poistetaan; pieni areena jää vain varakentäksi, jos karttamoduuli ei lataudu.
+- Kolme olemassa olevaa porkkanaobjektiivia sijoitetaan kulkukelpoisiin karttakohtiin. Nykyiset hahmot, animaatiot, kosketusohjaimet ja kameratilat säilytetään.
+- GitHub Actions run #883 (`49142352148`) on **SUCCESS**. Vercel on ilmoittanut PR:n preview-deploymentin tilaan **READY**: `dpl_6UP6F99UT62ciKpxCFrbbAjzsJXy`, preview `https://astral-fusion2-alfa-git-feature-astral-ch-be82b9-randuxnet-4977.vercel.app/astral-chase/`.
+- **Avoinna:** selaimessa tehtävä pelattavuus-QA (maaston näkyminen, liikkuminen alueella, esteet ja portaat, porkkanoiden keruu, hahmojen/animaatioiden säilyminen) sekä fyysisen puhelimen kosketus-/GPU-testi. Preview READY ja CI eivät yksin todista pelattavuutta. 9×9 kamerakeskeinen lohkoitus ja kaukaisten kohteiden LOD-kevennys ovat erillinen myöhempi optimointivaihe, eivät tämän PR:n sisältö.
+- Tuotantoaliasia ei ole muutettu eikä PR:ää ole yhdistetty.
+
+### Taikurin hattutemppu olemassa olevalla pienellä sirkusteltalla — PR #100
+- PR [#100 — Aim the Seikka magician hat trick into the small circus tent](../pull/100), haara `feature/seikka-hat-trick-tent01`, head `d1f459a3888dc570133ab06da7d00df14c18d27c`, kohde `integration/astral-chase-single-project01`; PR on avoin ja yhdistämätön.
+- Hattutempun päätepiste luetaan nykyisen sirkuskohtauksen `scene.circus.center)-koordinaatista. Pupu nousee hatusta, kulkee nykyistä tunnelianimaatiota pitkin ja ilmestyy olemassa olevan pienen sirkusteltan keskelle. Uutta telttaa, näyttelijää tai pelialuetta ei luoda; nuotio ei enää ole tempun kohde.
+- Alkuperäinen hatun kosketustriggeri, painovoima, tunnelin kaivuu, pupun animaatio ja aikajana säilytetään. Kohdekoordinaatti lisätään QA-tilatietoon ja lähteen SHA-1-manifesti päivitetään. Buildiin lisättiin kohdetta valvova regressiotesti.
+- GitHub Actions run #884 (`49146391265`) on **SUCCESS**; buildin kaikki vaiheet valmistuivat, mukaan lukien alkuperäiset testit ja julkaistujen reittien tarkistus.
+- **Avoinna:** previewn selaimessa tehtävä visuaalinen QA ja fyysisen puhelimen testi. CI:n regressiotesti vahvistaa koodin kohdevalinnan, ei itse animaation visuaalista onnistumista.
+- Tälle PR:lle ei tässä päivityksessä ole vielä vahvistettu Vercel-previewta. Tuotantoaliasia ei ole muutettu eikä PR:ää ole yhdistetty.
+
+### Seuraava järjestys
+1. Varmista PR #100:n Vercel-preview ja tarkista hattutemppu selaimessa: pupu ilmestyy teltan sisälle eikä nuotiolle; varmista myös kameranäkymä ja animaation ajoitus.
+2. Tee PR #99:n Senaatintori-maailman pelattavuus-QA erikseen, jotta kartan toiminta ja hattutemppu eivät sekoitu samaan hyväksyntään.
+3. Tee fyysisen Android-laitteen kosketus-, WebGL- ja suorituskykytestit.
+4. Kirjaa testitulokset ja palautuspisteet; vasta hyväksyttyjen porttien ja erillisen julkaisupäätöksen jälkeen voidaan harkita tuotantoon vientiä.
+
