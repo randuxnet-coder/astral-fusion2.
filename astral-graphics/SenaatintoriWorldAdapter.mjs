@@ -129,7 +129,7 @@ export function createSenaatintoriWorldAdapter({
           ? { batchDetails: Object.freeze(batches.flatMap(item => item.batches || [])) }
           : {}),
         refreshCount,
-        materials: materials?.diagnostics?.() || null,
+        materials: detailedDiagnostics ? materials?.diagnostics?.() || null : null,
         skyDome: !!skyDome,
         pointLights: pointLights.length,
         shadowGenerator: !!shadowGenerator,
