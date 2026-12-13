@@ -67,22 +67,27 @@ const PREFIX = 'senatintori:';
 // or generated-data snapshot is required.
 const PRESET = buildSenaatintoriPreset({ variant: 'day' });
 const COLLIDABLE_IDS = new Set(PRESET.colliders.map((item) => item.id));
+const roundCoordinate = (value) => {
+  const rounded = Math.round(value * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
+};
 const boundsFromPoints = (points) => ({
   min: [0, 1, 2].map((axis) => Math.min(...points.map((point) => point[axis]))),
   max: [0, 1, 2].map((axis) => Math.max(...points.map((point) => point[axis]))),
 });
 const PRESET_PARTS = PRESET.parts.map((part) => {
   const id = part.sourceId.startsWith(PREFIX) ? part.sourceId.slice(PREFIX.length) : part.sourceId;
+  const points = part.points.map((point) => point.map(roundCoordinate));
   return {
     id,
     sourceId: part.sourceId,
-    kind: part.kind,
+    kind: part.kind || (id === 'terrain' ? 'terrain' : 'unknown'),
     chunk: part.chunk,
     color: part.color,
     collidable: COLLIDABLE_IDS.has(id),
-    points: part.points,
+    points,
     faces: part.skin.faces,
-    bounds: boundsFromPoints(part.points),
+    bounds: boundsFromPoints(points),
   };
 });
 const geometrySignature = (part) => {
