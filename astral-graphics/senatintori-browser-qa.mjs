@@ -137,6 +137,7 @@ async function verifyWorld({ backend, screenshot }) {
     camera: measuredDiagnostics.camera,
     world: measuredDiagnostics.world,
     framePerformance: measuredDiagnostics.framePerformance,
+    gpuTimerQuery: measuredDiagnostics.gpuTimerQuery,
     status: await page.locator("#world-status").textContent(),
     canvas: await page.locator("#renderCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
   }));
