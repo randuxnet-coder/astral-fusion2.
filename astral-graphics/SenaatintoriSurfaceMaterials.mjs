@@ -739,6 +739,8 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       material.emissiveColor = new Babylon.Color3(0, 0, 0);
     }
     if (part.kind === "window") material.alpha = 0.96;
+    // City materials and their DynamicTextures are immutable after creation.
+    material.freeze?.();
     materialCache.set(key, material);
     return material;
   }
@@ -784,6 +786,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
         materialCacheHits,
         materialCacheHitRate: materialRequests ? materialCacheHits / materialRequests : 0,
         materials: materialCache.size,
+        frozenMaterials: [...materialCache.values()].filter(material => material.checkReadyOnlyOnce === true).length,
         textures: textureCache.size,
         textureBytesEstimate,
         textureDetails: Object.freeze(textureDetails),
