@@ -736,3 +736,28 @@ Käyttäjän arkkitehtuuriperiaate: Astralin ei pidä riippua ulkoisista generaa
 - Uusi CI-ajo on tarkistettava ennen kuin renderöidyn pinnan UV/rasterointisuunta merkitään hyväksytyksi. Jos render-target-vaihe tämän jälkeen epäonnistuu, seuraava virhe on jo varsinainen renderöinti-/pikselilukuongelma eikä puuttuva runtime-vienti.
 - Diagnostiikan ylöspäin osoittava kolmio on vain pikselikoettimen testikuviossa; sitä ei lisätä Senaatintorin kartan geometriaan tai pysyväksi liikennemerkiksi.
 - Ulkoisen generaattorin poistamista runtime-ketjusta ei muuteta tämän korjauksen yhteydessä. PR #92 pysyy luonnoksena, eikä tuotantoreittejä, aliaksia tai julkaisuja muuteta.
+
+
+### P6 — Senaatintorin sulava renderöinti täydellä geometriatarkkuudella — tavoite 13.12.2026
+
+Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn pinnan pikselitesti on luotettavasti hyväksytty.
+
+**Ei-neuvoteltavat ehdot**
+- Kaikki 1 782 karttaosaa ja 7/7 karttalohkoa pysyvät ladattuina ja täydellä geometria-/tekstuuritarkkuudella; ei etäisyyteen perustuvaa piilotusta, LOD-kevennystä tai näkymättömiin siirtämistä suorituskyvyn nimissä.
+- Vapaa UniversalCamera pysyy esteettömänä: ei törmäysrajoja, karttarajoja eikä zoomausrajoja.
+- Kartan staattinen renderöintikerros ja tulevat liikkuvat hahmot/ajoneuvot pysyvät erillisinä. Tässä vaiheessa ei lisätä animaatioita eikä dynaamisen maailman toimintoja.
+- Vertailut tehdään samoilla scene-, kamera-, viewport-, backend- ja materiaaliasetuksilla. Chromium-emulaatio raportoidaan erillään fyysisen Android-laitteen tuloksista.
+
+**Mittaus ennen optimointia**
+- Kerää vakaa renderöinnin FPS/frame time -perustaso, draw call -määrä, aktiiviset meshit, materiaalit ja tekstuurit sekä käynnistys-/ensimmäisen ruudun aika.
+- Mittaa erikseen kameran paikallaanolo, vapaa liike, lähietäisyys rakennusjulkisivuihin ja koko kartan laaja näkymä.
+- Tallenna nykyisen 1 782 osan / 7 lohkon / 75 112 kolmion vertailuarvot ja ympäristö; älä sekoita CI:n SwiftShader-tulosta fyysisen GPU:n suorituskykyyn.
+
+**Optimointijärjestys**
+1. Poista CPU-puolen turha työ renderöintisilmukasta ja varmista, ettei staattista geometriaa, world-matriiseja tai materiaaleja rakenneta/päivitetä uudelleen kameran liikkuessa.
+2. Tarkista materiaalien/tekstuurien määrä, käyttö ja jakaminen ilman ulkoisia generaattoreita tai käyttörajoitteisia verkkopalveluja.
+3. Optimoi staattisten mesh-erien muodostus ja GPU-resurssien elinkaari; säilytä alkuperäinen lähdegeometria ja osien tunnisteet.
+4. Arvioi varjot, valaistus ja tekstuurien suodatus mitatuilla kokeilla; visuaalista sisältöä ei poisteta eikä tarkkuutta heikennetä huomaamatta.
+5. Aja jokaisen muutoksen jälkeen sama suorituskyky- ja visuaalinen regressiopaketti sekä lähdekoodin SHA256-tarkistus.
+
+**Hyväksyntä**: raportoitu ennen/jälkeen mittaus samoissa olosuhteissa, parempi vakaa frame time ilman geometria-/tekstuurikarsintaa, kaikki karttaosat ja lohkot edelleen ladattuina, vapaa kamera ennallaan, selain-QA PASS. Galaxy A16:n fyysinen hyväksyntä kirjataan erikseen eikä sitä korvata emulaatiolla.
