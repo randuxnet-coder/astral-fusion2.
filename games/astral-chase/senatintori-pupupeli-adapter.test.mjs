@@ -12,7 +12,7 @@ test('Senaatintori is the playable Pupupeli world with real map geometry',()=>{
     assert.ok(item.mesh.v instanceof Float32Array);
     assert.ok(item.mesh.i instanceof Uint16Array);
     assert.ok(item.mesh.i.length>0);
-    assert.ok(Math.max(...item.mesh.i)<60000);
+    let maxIndex=0; for(const index of item.mesh.i) if(index>maxIndex) maxIndex=index; assert.ok(maxIndex<60000);
   }
   assert.equal(adapter.heightAt(adapter.start.x,adapter.start.z),0.06);
 });
