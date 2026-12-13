@@ -51,7 +51,7 @@
 // geometriassa porrasosia, joten suora nousu niiden yli on estetty
 // (korkeusero 0,9 > 0,7); kahvilaterassille ei ole koodissa porrasta.
 
-import { SENATINTORI_DATA } from './astral-world-senatintori01.data.mjs';
+import { buildSenaatintoriPreset } from '../astral-graphics/SenaatintoriPreset.mjs';
 import {
   SENATINTORI_TEXTURES,
   SENATINTORI_LIGHTS,
@@ -61,6 +61,54 @@ import {
 
 const SCHEMA = 'astral.world.senatintori.v1';
 const PREFIX = 'senatintori:';
+
+// The checked-in preset is the sole source of truth. Build the runtime view
+// directly from it; no external generator, workspace path, network service,
+// or generated-data snapshot is required.
+const PRESET = buildSenaatintoriPreset({ variant: 'day' });
+const COLLIDABLE_IDS = new Set(PRESET.colliders.map((item) => item.id));
+const boundsFromPoints = (points) => ({
+  min: [0, 1, 2].map((axis) => Math.min(...points.map((point) => point[axis]))),
+  max: [0, 1, 2].map((axis) => Math.max(...points.map((point) => point[axis]))),
+});
+const PRESET_PARTS = PRESET.parts.map((part) => {
+  const id = part.sourceId.startsWith(PREFIX) ? part.sourceId.slice(PREFIX.length) : part.sourceId;
+  return {
+    id,
+    sourceId: part.sourceId,
+    kind: part.kind,
+    chunk: part.chunk,
+    color: part.color,
+    collidable: COLLIDABLE_IDS.has(id),
+    points: part.points,
+    faces: part.skin.faces,
+    bounds: boundsFromPoints(part.points),
+  };
+});
+const geometrySignature = (part) => {
+  const min = part.bounds.min;
+  return JSON.stringify({
+    points: part.points.map((point) => point.map((value, axis) => +((value - min[axis]).toFixed(2)))),
+    faces: part.faces,
+  });
+};
+const GEOMETRY_COUNT = new Set(PRESET_PARTS.map(geometrySignature)).size;
+const SENATINTORI_DATA = Object.freeze({
+  schema: SCHEMA,
+  source: Object.freeze({
+    preset: 'astral-graphics/SenaatintoriPreset.mjs',
+    variant: 'day',
+    spaceModel: 'ts-spaces/senaatintori-3d/index.html v6',
+    fieldReport: 'senaatintori-seikka-kenttatiedot-2026-12-12.md',
+    generation: 'in-process from checked-in preset; no external generator',
+  }),
+  bounds: PRESET.bounds,
+  parts: PRESET_PARTS,
+  colliders: PRESET.colliders,
+  chunks: PRESET.chunks,
+  crystals: PRESET.crystals,
+  counts: { ...PRESET.counts, geometries: GEOMETRY_COUNT },
+});
 const WALKER_HEIGHT = 1.8;
 const MAX_STEP = 0.6;
 const MAX_STAIR_STEP = 0.7;
@@ -204,32 +252,13 @@ export function createSenatintori(options) {
   const s = o.scale;
   const data = SENATINTORI_DATA;
 
-  // --- osien rekonstruktio (peruskoordinaatit, scale = 1) -------------------
-  const gridPts = gridPoints(data.terrainGrid);
-  const gridFcs = gridFaces(data.terrainGrid);
-  const parts = data.parts.map((dp) => {
-    const geomPoints = dp.geom === 'grid' ? gridPts : data.geometries[dp.geom].points;
-    const geomFaces = dp.geom === 'grid' ? gridFcs : data.geometries[dp.geom].faces;
-    const [tx, ty, tz] = dp.t;
-    const points = geomPoints.map(([x, y, z]) => [x + tx, y + ty, z + tz]);
-    let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    for (const [x, y, z] of points) {
-      if (x < min[0]) min[0] = x; if (y < min[1]) min[1] = y; if (z < min[2]) min[2] = z;
-      if (x > max[0]) max[0] = x; if (y > max[1]) max[1] = y; if (z > max[2]) max[2] = z;
-    }
-    return {
-      sourceId: PREFIX + dp.sourceId,
-      id: dp.sourceId,
-      kind: dp.kind,
-      chunk: dp.chunk,
-      color: dp.color,
-      rgb: hexToRgb(dp.color),
-      collidable: dp.collidable,
-      points,
-      faces: geomFaces,
-      bounds: { min, max },
-    };
-  });
+  // Preset geometry is already expressed in world XYZ coordinates. Reuse
+  // its immutable point/face arrays directly instead of rebuilding them from
+  // an externally generated compact geometry table.
+  const parts = data.parts.map((part) => ({
+    ...part,
+    rgb: hexToRgb(part.color),
+  }));
   const partById = new Map(parts.map((p) => [p.id, p]));
 
   // --- kolmiot (peruskoordinaatit; skaalaus tehdään palautuksessa) ---------
