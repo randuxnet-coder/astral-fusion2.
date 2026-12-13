@@ -650,3 +650,15 @@ Tämä osio tarkentaa käyttäjän vahvistamaa vaiheistusta: **ensin kartta kunt
 **Rajaus:** vapaan kameran toteutusta, karttageometriaa, kartan osien näkyvyyttä tai täyden yksityiskohtatason latausta ei muutettu. Ei animaatioita, tuotantoreittejä, tuotantojulkaisua eikä PR #92:n yhdistämistä.
 
 **Seuraava työ:** toteuta ja aja kolmikerroksinen pikselikoetin erillisenä QA-vaiheena. Sen jälkeen jatka alkuperäisen generaattorin lähdeketjun selvitystä. Älä aloita fyysisiä aukkoja ennen molempien porttien hyväksyntää.
+
+
+## Generaattorin alkuperän tarkennus — 13.12.2026
+
+- Käyttäjän kysymyksen jälkeen tarkistettiin myös aiempien keskustelujen historia. Aiempi assistant-vastaus oli nimenomaisesti, ettei assistant ollut rakentanut tai luonut `sena-kirjasto-gen/generate.mjs`-generaattoria; silloin oli ainoastaan tunnistettu sen nimi, tehtävä ja datatiedostoon kirjoitettu polku. Tätä aiempaa väitettä ei kuitenkaan voida todentaa alkuperäisen työtilan tiedostoilla.
+- Nykyisen Astral-haaran koko Git-puu sisältää presetin `astral-graphics/SenaatintoriPreset.mjs`, generoidun datan `games/astral-world-senatintori01.data.mjs` sekä Babylon-rakennus-/julkaisutyökalut, mutta ei `sena-kirjasto-gen/generate.mjs`-tiedostoa eikä `sena-kirjasto-gen`-hakemistoa.
+- Generoidun datan otsake viittaa lähdecommit-SHA:han `83fd2d06de6bafaf41bdc216df55e50eef3d08ce`; kyseistä SHA:ta ei löydy tämän Astral-repositorion commit-objekteista (GitHub palauttaa “No commit found”). Tämä voi olla toisen työtilan/repositorion commit, mutta sen alkuperää ei ole vielä vahvistettu.
+- GitHubin koodihaulla ei löytynyt generaattorin nimeä tai polkua julkisista indeksoiduista tiedostoista. Tämä ei sulje pois paikallista tai aiemmin käytettyä Work-työtilaa.
+- Johtopäätös: emme tällä hetkellä voi rehellisesti väittää, että assistant rakensi generaattorin, emmekä voi myöskään sulkea pois, että se olisi ollut olemassa toisessa työtilassa. Alkuperäinen toteutus ja tekijä jäävät vahvistamatta. Aiempi ilmaisu “generaattoria ei ole” täsmennetään muotoon “generaattorin lähdekoodia ei ole löydetty nykyisestä Astral-haarasta eikä käytettävissä olevasta keskusteluhistoriasta”.
+- Seuraava turvallinen askel on etsiä alkuperäistä `sena-kirjasto-gen`-työtilaa ja sen Git-historiaa. Älä luo korvaavaa generaattoria tai muuta generoitua dataa ennen kuin alkuperäisen lähteen palautus on selvitetty.
+
+**CI:** Roadmap-checkpointin commitin `d03755a9a0a64f3eec65fbb1ea19d281caf38083` workflow-ajo `49078720119` valmistui SUCCESS; kaikki 14 varsinaista vaihetta onnistuivat, mukaan lukien selainemulaation smoke test ja SHA256-checkpoint.
