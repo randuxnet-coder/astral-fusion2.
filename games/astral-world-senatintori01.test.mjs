@@ -4,9 +4,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createSenatintori } from './astral-world-senatintori01.mjs';
 
 const hashOf = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+
+test('runtime-lähde on repossa eikä tarvitse ulkoista generaattoria', async () => {
+  const runtime = await readFile(new URL('./astral-world-senatintori01.mjs', import.meta.url), 'utf8');
+  assert.match(runtime, /buildSenaatintoriPreset/);
+  assert.match(runtime, /SenaatintoriPreset\.mjs/);
+  assert.doesNotMatch(runtime, /sena-kirjasto-gen|workspace\/sena-kirjasto-gen/);
+  assert.doesNotMatch(runtime, /astral-world-senatintori01\.data\.mjs/);
+});
 
 test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   const w = createSenatintori();
