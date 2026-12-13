@@ -139,6 +139,10 @@ test("the south-middle building reaches the real batch adapter as facade and roo
   assert.ok(solidBatch, "horizontal roof/floor faces must remain in a separate untextured batch");
   assert.equal(facadeBatch.metadata.astral.triangleCount, 8);
   assert.equal(solidBatch.metadata.astral.triangleCount, 4);
+  assert.equal(facadeBatch.vertexData.positions.length / 3, 16,
+    "identical position/normal/UV vertices must be reused without smoothing hard facade edges");
+  assert.equal(solidBatch.vertexData.positions.length / 3, 8,
+    "identical position/normal/UV vertices must be reused on horizontal faces");
   assert.ok(facadeBatch.material instanceof FakePBRMaterial);
   assert.ok(facadeBatch.material.albedoTexture.updated);
   assert.equal(facadeBatch.checkCollisions, false, "render-only facade batches must not block the free inspection camera");
