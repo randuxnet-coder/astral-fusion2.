@@ -1427,3 +1427,17 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Yhä puuttuu:** BAR-kyltin pienet rivit (vain tekstuurimääritys), Sederholmin katon mittasuhteet / lyhtyjen määrä (likiarvoja), kahvilaterassin sisäänkäyntikohta (puuttuu lähteestäkin), katukylttien ja pysäkin tekstit (vain määritys).
 
 **Seuraava:** kristallien keräyslogiikka lohikäärmeelle (Mikan ohje). Huom: tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-13 ~10:50 EET — Kit: Senaatintori-kirjaston generaattori repositorioon (ASTRAL-WORLD-SENATINTORI01)
+
+**Tausta:** Mika huomautti 2026-12-13 08:49 EET: generaattorin viittaus on datatiedoston otsakkeessa, paikallinen sijainti `~/workspace/sena-kirjasto-gen/generate.mjs`, eikä se ole mukana Astral-repositoriossa. Tärkeää, koska ovi- ja ikkuna-aukot lisätään myöhemmin oikeaan lähteeseen ja kartta generoidaan uudelleen.
+
+**Tehty (branch feature/astral-maastokirjasto-senatintori01, head b64c93c, draft PR #88, ei mergeä, ei tuotantoa):**
+- Generaattori nyt repositoriossa: `games/astral-world-senatintori01.generate.mjs`. Polut repo-juureen nähden (ei enää kovakoodattuja `~/workspace`-polkuja); valinnat `--preset` / `--out` / `--check`.
+- Datatiedoston otsake + `source.generator` osoittavat nyt repo-sisäiseen sijaintiin; data generoitu uudelleen samalla generaattorilla.
+- Regenerointi varmistettu: uusi generaattori tuottaa identtisen datan — geometria tavu-tavulle sama; ainoat erot otsake + `source.generator` + generointiaika. `--check` PASS (generointiaika normalisoidaan vertailussa).
+- Käyttö: `node games/astral-world-senatintori01.generate.mjs` repositorion juuresta. Lähdepreset on Chase-haaralla (feature/seikka-senatintori-chase01, PR #83), ei mainissa — jos preset puuttuu checkoutista, anna `--preset`-polku. Blob-SHA1-tarkistus yhä päällä (lähde yhä commit 83fd2d06, blob aa773f23…).
+- Ovi/ikkuna-aukot: kuuluvat lähdepresetiin geometrialeikkauksina; sitten SOURCE_COMMIT/SOURCE_BLOB_SHA1-päivitys + regenerointi + commit samassa chunkissa. Kirjattu kirjaston .md-dokumenttiin ("Ovi- ja ikkuna-aukot" -osio). Aukkoja ei lisätty tässä.
+- Testit: kirjasto 24/24 PASS (uusi väite: `source.generator` on repo-sisäinen polku); `node --check` generaattorille OK.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
