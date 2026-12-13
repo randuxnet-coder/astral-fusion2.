@@ -141,6 +141,16 @@ export function getFacadeWindowRects(part) {
 
 function selectTextureDefinition(part, definitions) {
   const id = String(part?.sourceId || "").replace(PREFIX, "");
+  // A fill-block is composed of distinct source parts. Only its body is a
+  // facade; cornices, chimneys and porticos are stone, while the roof keeps
+  // its source colour. Treating every vertical face as a facade created a
+  // separate 768x384 window texture for each small architectural detail.
+  if (part?.kind === "fill-block" && !id.endsWith(":body")) {
+    if (id.endsWith(":cornice") || id.includes(":chimney:") || id.endsWith(":portico")) {
+      return SENATINTORI_EXTRA_SURFACES.cornice;
+    }
+    return null;
+  }
   const exact = definitions.find(def => def.targets?.ids?.includes(id));
   if (exact) {
     if (exact.id === "sign-bar" && !id.endsWith(":panel")) return null;
@@ -662,7 +672,11 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
     let baseColor = part.kind === "window" ? "#354b59" : part.color;
     if ((part.kind === "building" || part.kind === "fill-block") && faceNormal && !isVerticalFacadeNormal(faceNormal)) {
       definition = null;
-      baseColor = shadeHex(String(part.sourceId || "").replace(PREFIX, "").startsWith("cathedral:") ? (part.color || "#e8e4da") : facadeLayout(part).color, 0.92);
+      const id = String(part.sourceId || "").replace(PREFIX, "");
+      const isFillBlockDetail = part.kind === "fill-block" && !id.endsWith(":body");
+      baseColor = isFillBlockDetail
+        ? (part.color || "#c8d2dc")
+        : shadeHex(id.startsWith("cathedral:") ? (part.color || "#e8e4da") : facadeLayout(part).color, 0.92);
     }
     const textureInfo = definition ? textureFor(part, definition) : null;
     const light = lightByKind.get(part.kind) || LIGHT_BY_KIND[part.kind];
