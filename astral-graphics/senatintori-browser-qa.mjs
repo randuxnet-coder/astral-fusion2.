@@ -105,6 +105,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.ok(diagnostics?.world?.renderedTriangles > 0, `No rendered triangles: ${JSON.stringify(diagnostics)}`);
   assert.equal(diagnostics?.lighting?.mode, lighting, "Requested lighting test mode must be active.");
   assert.equal(diagnostics?.quality, "high", "Lighting A/B must use the fixed high-quality texture/render profile.");
+  assert.equal(diagnostics?.hardwareScalingLevel, 1,
+    "The city viewer must keep full render resolution; the dragon quality governor must not lower it.");
   assert.equal(typeof diagnostics?.lighting?.shadowsEnabled, "boolean", "Shadow state must be reported.");
   if (lighting === "off") {
     assert.equal(diagnostics.lighting.shadowsEnabled, false, "Lighting-off run must disable shadows.");
