@@ -781,7 +781,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       const textureBytesEstimate = textureDetails.reduce((sum, item) => sum + item.estimatedBytes, 0);
       return Object.freeze({
         quality,
-        materialModel: usePbr ? "pbr" : "standard",
+        materialModel: materialModel === "standard" || typeof Babylon.PBRMaterial !== "function" ? "standard" : "pbr",
         qualityScale,
         materialRequests,
         materialCacheHits,
