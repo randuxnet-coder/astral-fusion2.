@@ -853,3 +853,6 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 - Lisätty testi, joka varmistaa materiaalin uudelleenkäytön sekä tekstuurin mitat ja muistiarvion LOW-profiilissa.
 - Muutos on mittausinstrumentointia: ei muuta geometriaa, materiaaleja, tekstuurien piirtämistä, valaistusta, laatuprofiilia, kameraa eikä kartan näkyvyyttä.
 - CI-varmennus tarvitaan ennen kuin diagnostiikan tuloksia käytetään optimointipäätökseen.
+- Lisätty Babylon `EngineInstrumentation` -GPU-ruutuajan mittaus vain `?diagnostics=1`-tilaan. Mittaus käyttää `captureGPUFrameTime`-laskuria; tulos muunnetaan nanosekunneista millisekunneiksi. Jos selaimen timer-query-laajennus puuttuu, GPU-aikaa ei raportoida eikä nollaa tulkita tulokseksi.
+- Mittausinstrumentointi ei muuta laatuprofiilia, kartan geometriaa, tekstuureja, varjostusta tai kameran vapautta. Mittaus on asynkroninen ja voi itsessään lisätä pienen mittauskuorman.
+- Seuraava hyväksyntäportti: aja mobiiliemulaation WebGL2-QA diagnostiikkatilassa, tarkista timer-query-tuen tila ja varmista, että mittauskenttä on joko kelvollinen positiivinen arvo tai selvästi `null`.
