@@ -224,6 +224,16 @@ test("real material factory textures vertical building faces and draws facade wi
   // rectangles for all 10 x 3 windows in this building's facade layout.
   assert.ok(fillRectCalls >= 1 + 140 + (10 * 3 * 2),
     `facade texture did not draw the expected window cells; fillRect calls: ${fillRectCalls}`);
+  const diagnostics = factory.diagnostics();
+  assert.equal(diagnostics.qualityScale, 0.5);
+  assert.equal(diagnostics.materialRequests, 3);
+  assert.equal(diagnostics.materialCacheHits, 1);
+  assert.equal(diagnostics.materialCacheHitRate, 1 / 3);
+  assert.equal(diagnostics.materials, 2);
+  assert.equal(diagnostics.textures, 1);
+  assert.deepEqual(diagnostics.textureDetails.map(({ width, height, estimatedBytes }) => ({ width, height, estimatedBytes })), [
+    { width: 256, height: 128, estimatedBytes: 131072 },
+  ]);
   factory.dispose();
 });
 
