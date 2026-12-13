@@ -33,6 +33,7 @@ export function createSenaatintoriBatches({
         sourceIds: new Set(),
         triangleCount: 0,
         hasBuildingGeometry: false,
+        vertexLookup: new Map(),
       };
       groups.set(material, group);
     }
@@ -50,10 +51,22 @@ export function createSenaatintoriBatches({
     for (const sourceIndex of [a, b, c]) {
       const offset3 = sourceIndex * 3;
       const offset2 = sourceIndex * 2;
-      group.positions.push(data.positions[offset3], data.positions[offset3 + 1], data.positions[offset3 + 2]);
-      group.normals.push(data.normals[offset3], data.normals[offset3 + 1], data.normals[offset3 + 2]);
-      group.uvs.push(data.uvs[offset2], data.uvs[offset2 + 1]);
-      group.indices.push(group.indices.length);
+      const position = data.positions.slice(offset3, offset3 + 3);
+      const normal = data.normals.slice(offset3, offset3 + 3);
+      const uv = data.uvs.slice(offset2, offset2 + 2);
+      // Planar geometry intentionally expands each face to preserve hard
+      // normals. Reuse only vertices with identical position, normal and UV,
+      // and only within the same source part; this keeps seams and face edges.
+      const key = `${data.sourceId}|${position.join(",")}|${normal.join(",")}|${uv.join(",")}`;
+      let vertexIndex = group.vertexLookup.get(key);
+      if (vertexIndex === undefined) {
+        vertexIndex = group.positions.length / 3;
+        group.vertexLookup.set(key, vertexIndex);
+        group.positions.push(...position);
+        group.normals.push(...normal);
+        group.uvs.push(...uv);
+      }
+      group.indices.push(vertexIndex);
     }
     group.triangleCount += 1;
   }
