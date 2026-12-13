@@ -40,7 +40,7 @@ export function createSenaatintoriWorldAdapter({
     const source = chunkId === "always" ? alwaysParts : map.geometryParts({ chunks: [chunkId] });
     if (!source.length) return null;
     const handle = createSenaatintoriBatches({
-      Babylon, scene, parts: source, materialFor: materials.materialFor, chunkId,
+      Babylon, scene, parts: source, materialFor: materials.materialFor, chunkId, detailedDiagnostics,
     });
     if (shadowGenerator) for (const mesh of handle.meshes) shadowGenerator.addShadowCaster?.(mesh, false);
     return handle;
