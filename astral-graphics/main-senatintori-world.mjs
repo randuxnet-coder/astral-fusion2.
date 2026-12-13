@@ -26,6 +26,8 @@ const diagnosticsEnabled = searchParams.get("diagnostics") === "1";
 const lightingMode = searchParams.get("lighting") === "off" ? "off" : "on";
 const shadowsEnabled = searchParams.get("shadows") !== "off";
 const pointLightsEnabled = searchParams.get("pointlights") !== "off";
+const requestedMinZ = Number(searchParams.get("minz"));
+const nearPlane = [0.001, 0.01, 0.1, 0.5, 1].includes(requestedMinZ) ? requestedMinZ : 0.001;
 const FRAME_WARMUP = 15;
 const FRAME_SAMPLE_LIMIT = 180;
 const startupStartedAt = performance.now();
