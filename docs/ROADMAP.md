@@ -761,3 +761,14 @@ Tämä on seuraava suuri toteutusvaihe sen jälkeen, kun tekstuurin renderöidyn
 5. Aja jokaisen muutoksen jälkeen sama suorituskyky- ja visuaalinen regressiopaketti sekä lähdekoodin SHA256-tarkistus.
 
 **Hyväksyntä**: raportoitu ennen/jälkeen mittaus samoissa olosuhteissa, parempi vakaa frame time ilman geometria-/tekstuurikarsintaa, kaikki karttaosat ja lohkot edelleen ladattuina, vapaa kamera ennallaan, selain-QA PASS. Galaxy A16:n fyysinen hyväksyntä kirjataan erikseen eikä sitä korvata emulaatiolla.
+
+
+### Renderöidyn pinnan pikselikoetin — eristetty testikamera 13.12.2026
+
+- CI-ajo `49082033122` osoitti, että testitason näytealue sisälsi koko alueelta kohtauksen sumuvärin; kolmion kärki oli punainen ja kanta keltainen. Tämä osoitti, ettei testitaso ollut luotettavasti näytealueella. Tulosta ei tulkita kartan julkisivutekstuurin kääntymisvirheeksi.
+- Korjasin koettimen käyttämään omaa ortografista UniversalCameraa ja keskitettyä testitasoa sen sijaan, että se sijoitetaan live-kameran eteen. Testi poistaa sumun vain mittauksen ajaksi ja palauttaa aktiivisen kameran sekä sumuasetukset aina siivouksessa. Näytteet otetaan rasteroidun tason sisäpuolelta, ei reunoilta.
+- Muutos: `0e77ff8a197f954611db87cec5a4b512de4c838d`; sumun eristys: `9401367d0671c76e34b3b067dad8e486e12f7353`.
+- Uusi world-QA `49082295440` on käynnissä; grafiikkatestit, lähdekirjastotestit ja buildit ovat läpäisseet, Chromium-asennus on kesken. Astral-build `49082295525` on myös käynnissä.
+- Renderöidyn pinnan suuntatesti on edelleen avoin, kunnes selain-QA ja SHA256-tarkistuspiste valmistuvat.
+
+**Sulavuusvaiheen nykyinen lähtötilanne:** staattiset osat yhdistetään jo materiaaliryhmittäin; diagnostiikassa on 1 782 osaa, 7 lohkoa, 75 112 kolmiota ja 406 renderöintierää. Kamera ei muuta lohkojen näkyvyyttä. Seuraava toteutus on mitata vakaa frame time / FPS samoilla näkymillä ja kirjata erikseen draw callit, aktiiviset meshit, materiaalit, tekstuurit ja käynnistysaika. Suorituskykyoptimointia ei vielä tehdä arvaamalla eikä kartan sisältöä, geometriaa tai tarkkuutta vähentämällä.
