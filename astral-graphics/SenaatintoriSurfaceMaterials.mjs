@@ -557,7 +557,7 @@ function texturePatternFor(definition) {
   return definition.pattern;
 }
 
-export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { quality = "medium" } = {}) {
+export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { quality = "medium", materialModel = "pbr" } = {}) {
   if (!Babylon?.DynamicTexture || !Babylon?.StandardMaterial || !scene || !world?.textures || !world?.lights) {
     throw new TypeError("Senaatintori materials require Babylon DynamicTexture, StandardMaterial, scene and world metadata.");
   }
@@ -703,7 +703,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       return materialCache.get(key);
     }
 
-    const usePbr = typeof Babylon.PBRMaterial === "function";
+    const usePbr = materialModel !== "standard" && typeof Babylon.PBRMaterial === "function";
     const material = usePbr
       ? new Babylon.PBRMaterial(`senatintori-material-${materialCache.size}`, scene)
       : new Babylon.StandardMaterial(`senatintori-material-${materialCache.size}`, scene);
@@ -781,6 +781,7 @@ export function createSenaatintoriSurfaceMaterials(Babylon, scene, world, { qual
       const textureBytesEstimate = textureDetails.reduce((sum, item) => sum + item.estimatedBytes, 0);
       return Object.freeze({
         quality,
+        materialModel: usePbr ? "pbr" : "standard",
         qualityScale,
         materialRequests,
         materialCacheHits,
