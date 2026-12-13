@@ -222,6 +222,35 @@ function validatePart(part) {
   }
 }
 
+function deduplicatePlanarVertices(positions, normals, uvs, indices) {
+  const lookup = new Map();
+  const compactPositions = [], compactNormals = [], compactUvs = [], compactIndices = [];
+  for (const sourceIndex of indices) {
+    const p = sourceIndex * 3, t = sourceIndex * 2;
+    const position = positions.slice(p, p + 3);
+    const normal = normals.slice(p, p + 3);
+    const uv = uvs.slice(t, t + 2);
+    // Keep hard edges and texture seams: reuse only a complete identical
+    // position/normal/UV tuple within this source part.
+    const key = `${position.join(",")}|${normal.join(",")}|${uv.join(",")}`;
+    let targetIndex = lookup.get(key);
+    if (targetIndex === undefined) {
+      targetIndex = compactPositions.length / 3;
+      lookup.set(key, targetIndex);
+      compactPositions.push(...position);
+      compactNormals.push(...normal);
+      compactUvs.push(...uv);
+    }
+    compactIndices.push(targetIndex);
+  }
+  return {
+    positions: compactPositions,
+    normals: compactNormals,
+    uvs: compactUvs,
+    indices: compactIndices,
+  };
+}
+
 export function buildAstralPartGeometry(part) {
   validatePart(part);
   const faces = part.skin?.faces || [];
@@ -236,10 +265,14 @@ export function buildAstralPartGeometry(part) {
   const planarData = planar
     ? computePlanarFaceGeometry(part.points, triangles, sourceNormals)
     : null;
-  const positions = planar ? planarData.positions : part.points.flatMap(p => p.slice());
-  const uvs = planar ? planarData.uvs : computeSphericalUvs(part.points);
-  const indices = planar ? planarData.indices : triangles.flat();
-  const normals = planar ? planarData.normals : sourceNormals;
+  let positions = planar ? planarData.positions : part.points.flatMap(p => p.slice());
+  let uvs = planar ? planarData.uvs : computeSphericalUvs(part.points);
+  let indices = planar ? planarData.indices : triangles.flat();
+  let normals = planar ? planarData.normals : sourceNormals;
+  if (planar) {
+    ({ positions, normals, uvs, indices } =
+      deduplicatePlanarVertices(positions, normals, uvs, indices));
+  }
   return Object.freeze({
     sourceId: part.sourceId,
     libraryModel: part.libraryModel,
