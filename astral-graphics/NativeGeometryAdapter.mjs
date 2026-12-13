@@ -151,7 +151,10 @@ function computePlanarFaceGeometry(points, triangles, sourceNormals) {
       ab[0] * ac[1] - ab[1] * ac[0],
     ];
     const faceLength = Math.hypot(...n) || 1;
-    const unit = n.map(value => value / faceLength);
+    const unit = n.map(value => {
+      const normalized = value / faceLength;
+      return Math.abs(normalized) < 1e-12 ? 0 : normalized;
+    });
     const absolute = n.map(Math.abs);
     const dominant = absolute[0] >= absolute[1] && absolute[0] >= absolute[2]
       ? 0 : absolute[1] >= absolute[2] ? 1 : 2;
