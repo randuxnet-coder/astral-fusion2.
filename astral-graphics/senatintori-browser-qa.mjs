@@ -265,6 +265,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
     "Moving far outside the map must not hide or unload map geometry.");
   assert.equal(travelled.world.loadedChunkCount, diagnostics.world.loadedChunkCount,
     "Moving outside the map must keep every map chunk mounted.");
+  assert.equal(travelled.world.refreshCount, diagnostics.world.refreshCount,
+    "Camera movement must not rebuild or refresh static world batches.");
 
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.mouse.wheel(0, 5000);
@@ -284,6 +286,8 @@ async function verifyWorld({ backend, lighting, screenshot }) {
   assert.equal(zoomed.lighting.mode, "on", "Lighting must remain enabled after camera travel.");
   assert.equal(zoomed.world.loadedParts, diagnostics.world.loadedParts,
     "Free camera travel must preserve full map geometry.");
+  assert.equal(zoomed.world.refreshCount, diagnostics.world.refreshCount,
+    "Returning the camera must not rebuild or refresh static world batches.");
   const closeupScreenshot = screenshot.replace(".png", "-closeup.png");
   await page.screenshot({ path: closeupScreenshot, fullPage: false });
   const closeupImage = await stat(closeupScreenshot);
