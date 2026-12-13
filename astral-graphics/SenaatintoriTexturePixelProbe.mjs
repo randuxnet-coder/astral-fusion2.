@@ -108,6 +108,8 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
         let renderTarget = null;
         let probeCamera = null;
         let previousActiveCamera = scene.activeCamera;
+        const previousFogMode = scene.fogMode;
+        const previousFogColor = scene.fogColor;
         let surfaceFramebuffer = null;
         let previousSurfaceFramebuffer = null;
         try {
@@ -125,6 +127,7 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
           probeCamera.minZ = 0.01;
           probeCamera.maxZ = 10;
           scene.activeCamera = probeCamera;
+          scene.fogMode = Babylon.Scene?.FOGMODE_NONE ?? 0;
 
           surface = Babylon.MeshBuilder.CreatePlane(
             "senatintori-pixel-probe-surface",
@@ -202,6 +205,8 @@ export function runSenaatintoriTexturePixelProbe(Babylon, engine, scene) {
           if (previousSurfaceFramebuffer !== null) gl.bindFramebuffer(gl.FRAMEBUFFER, previousSurfaceFramebuffer);
           if (surfaceFramebuffer) gl.deleteFramebuffer(surfaceFramebuffer);
           scene.activeCamera = previousActiveCamera;
+          scene.fogMode = previousFogMode;
+          scene.fogColor = previousFogColor;
           renderTarget?.dispose();
           material?.dispose();
           surface?.dispose();
