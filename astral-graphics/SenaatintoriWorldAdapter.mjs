@@ -18,6 +18,7 @@ export function createSenaatintoriWorldAdapter({
   onChunkChange = null,
   shadowGenerator = null,
   pointLightsEnabled = true,
+  materialModel = "pbr",
 } = {}) {
   // Retained as accepted options for callers that still pass the old LOD values.
   void nearDistance;
@@ -79,7 +80,7 @@ export function createSenaatintoriWorldAdapter({
       if (scene) throw new Error("Senaatintori world adapter is already mounted.");
       scene = targetScene;
       Babylon = babylon;
-      materials = createSenaatintoriSurfaceMaterials(Babylon, scene, map, { quality });
+      materials = createSenaatintoriSurfaceMaterials(Babylon, scene, map, { quality, materialModel });
       try {
         skyDome = createSenaatintoriSkyDome(Babylon, scene, materials);
         if (pointLightsEnabled && quality !== "low" && Babylon.PointLight) {
