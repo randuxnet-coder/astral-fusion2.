@@ -312,3 +312,23 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 - Pelikohtaiset testit kattavat karttojen mitat, siirtymän tasolta 2 tasolle 3, taivaan porkkanan keruun ja palautuksen, AI-vihjeen kohteet sekä taivastason tallennuksen palautuksen.
 - **Toteutuksen tila:** lähdekoodimuutokset ovat haarassa feature/pupu-ja-pako-levels01 ja luonnos-PR:ssä #46 (kohdehaara integration/astral-chase-single-project01). GitHub Actionsin pelimoottoritestit: **12/12 PASS**; koko Astral CI/build: **53/53 PASS**. Vercel Preview READY: deployment dpl_CaKzNoyPYXcHYtGc8PcNiriwUGvd, commit 43eabb976647d6f91ceb67c14b261014f9a18f06, URL https://astral-fusion2-alfa-3h5oqo9sa-randuxnet-4977.vercel.app. HTTP 200 varmennettu etusivulle, Pupu ja pako -pelisivulle ja moottorimoduulille; julkisessa etusivussa molempien pelien kortit säilyvät. Tuotantoa ei muutettu.
 - **Avoimet hyväksyntäportit:** pelattava selain-QA (kolmen tason visuaalinen toiminta, siirtymät, AI-opastuksen katoaminen ensimmäisen porkkanan jälkeen ja tallennus) sekä erillinen fyysinen puhelintesti. HTTP 200 ja automaattitestit eivät todista koko pelattavuutta. Pupu ja pako -pelin ohjausongelmat on edelleen rajattu myöhempään erilliseen työvaiheeseen.
+
+## 8. Senaatintori — Taikurin talon hissiperustus ja D16M — 14.12.2026
+Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometriaydin**. Senaatintori on Astralin kartta, ei erillinen peli tai renderöijä.
+
+### Perustukset ja kerrosaukot
+- **Toteutettu lähdekoodissa haarassa `feature/astral-wizard-elevator-d16m01`:** D16K Taikurin talon perustusrakenne sovitettiin D16M-hissikuilun mittoihin. Hissikuilulle varataan keskelle taloa 0,98 × 1,02 yksikön vapaa aukko; D16M:n nimellinen kuilu on 0,78 × 0,82 yksikköä, joten aukkoon jää asennusvara.
+- Kolmen kerroksen tasot yhdenmukaistettiin hissin pysäkkikorkeuksiin: kellari −0,79, keskikerros 0 ja yläkerta +0,79. Jokaiselle tasolle piirretään kuilun aukon rajaus ja hissin kerroskynnys.
+- Kellarin alapuolelle lisättiin hissikuilun perustusrengas sekä sivuille sidospalkit. Ne jäävät hissikorin liikeradan ulkopuolelle.
+- Taikurin talon aloituskortin kuvaus kertoo nyt hissivarauksista. Muutos käyttää edelleen D16K:n ja Liitutaulun natiivia XYZ-geometriaa; rinnakkaista renderöijää ei lisätä.
+
+### Hissin nykytila ja avoimet työt
+- **D16M hissiydin:** natiivi kuilu- ja korigeometria, kolme pysäkkiä, kerroksen valintakysymys, ovien ohjaustila sekä matkustajan tunnisteen rajapinta on lisätty samaan kehityshaaraan. Yksikkötestin paikallinen tarkistus on aiemmin raportoitu PASS.
+- **AVOIN — Astral-ajonaikainen integraatio:** D16M:n `onFrame`-tilaa ei ole vielä kytketty pelimaailman hahmon liikkeeseen. Hissikorin todellinen siirtymä, ovilehtien visuaalinen liike, Taikurin mukana kulkeminen, kerroskohtainen poistuminen ja törmäysten/putoamisen esto pitää toteuttaa ja testata ennen kuin hissiä kutsutaan pelissä toimivaksi.
+- **AVOIN — karttaan sijoitus:** hissin ja Taikurin talon tarkkaa Senaatintorin sinisen talon ankkurikoordinaattia ei ole tässä muutoksessa vahvistettu. Perustusmuutos ei vielä sijoita tai julkaise taloa kartalle.
+- **AVOIN — visuaalinen hyväksyntä:** D16K/D16M-yhdistelmää ei ole vielä vahvistettu selaimen 3D-esikatselussa eikä fyysisellä puhelimella. Lähdekoodimuutos ja yksikkötesti eivät ole sama asia kuin pelattavuuden hyväksyntä.
+
+### GitHub ja palautusraja
+- Muutokset ovat kehityshaarassa `feature/astral-wizard-elevator-d16m01`; hissiytimen luonnos-PR on **#110**. Tiekartta ja D16K-perustusmuutos kuuluvat samaan kehityshaaraan.
+- PR:ää ei yhdistetä eikä tuotantoa tai Vercel-aliasta muuteta tämän työn perusteella.
+- Seuraava hyväksyntäportti: tarkista Liitutaulun actorin päivitysrajapinta ja Astralin pelisilmukka, kytke hissikorin XYZ-liike ja matkustajan liike samaan koordinaattimuunnokseen, lisää ovien liike sekä kerroksesta poistuminen, ja aja automaattiset sekä selaimen 3D-testit.
