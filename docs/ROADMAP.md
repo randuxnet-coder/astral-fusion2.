@@ -332,3 +332,13 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - Muutokset ovat kehityshaarassa `feature/astral-wizard-elevator-d16m01`; hissiytimen luonnos-PR on **#110**. Tiekartta ja D16K-perustusmuutos kuuluvat samaan kehityshaaraan.
 - PR:ää ei yhdistetä eikä tuotantoa tai Vercel-aliasta muuteta tämän työn perusteella.
 - Seuraava hyväksyntäportti: tarkista Liitutaulun actorin päivitysrajapinta ja Astralin pelisilmukka, kytke hissikorin XYZ-liike ja matkustajan liike samaan koordinaattimuunnokseen, lisää ovien liike sekä kerroksesta poistuminen, ja aja automaattiset sekä selaimen 3D-testit.
+
+
+### Taikurin talon hissin rakennekuvat ja XYZ-rakennusosat — 14.12.2026
+
+- **Lisätty D16K-lähdekoodiin:** KONE MonoSpace DX- ja KONE 3000 MonoSpace -suunnitteluohjeiden pohjapiirros-, pystyleikkaus- ja kuilun 3D-leikkausperiaatteet on muunnettu pelin mittakaavan Liitutaulu-XYZ-rakenneosiksi.
+- Talomallissa näkyvät nyt hissikuilun pystysuuntaiset ohjainkiskot ja sivutuet, jokaisen kerroksen ovipielet ja yläpalkki, kerrosaukkojen reunapalkit, kuilun yläpuolinen tukipalkki sekä hissikuopan pohjalaatta ja perustusrengas. Hissikorin liikerata jätetään vapaaksi.
+- Rakenneosat ovat osa D16K:n natiivia XYZ-geometriaa ja samaa muokattavaa talomallia; erillistä renderöijää ei lisätä.
+- **Mittakaavarajaus:** KONE-ohjeiden millimetrimittoja ei kopioida pelin yksiköiksi. Pelin hissikuilu ja kerroskorkeudet pysyvät D16M:n määrittäminä (kuilun nimellismitat 0,78 × 0,82; kerrokset −0,79 / 0 / +0,79). Rakennekuvat ovat geometrisen suunnittelun vertailumateriaalia, eivät rakennuslupapiirustuksia tai oikean henkilöhissin mitoitus.
+- **Lähteet:** [KONE MonoSpace DX home lift planning guide](https://www.kone.co.th/th/Images/KONE_MonoSpace_HomeLift_SOC_221_WEB_tcm148-123827.pdf#page=4) (pohjapiirros ja pystyleikkaus); [KONE 3000 MonoSpace planning guide](https://and-au-syd-strapi-prod-public.s3.ap-southeast-2.amazonaws.com/KONE_Home_Lifts_with_Low_Ongoing_Costs_and_Excepti_1735614772_2cf84426a3.pdf#page=2) (kuilun pohja, leikkaus ja 3D-hahmotelma); [Helsingin kaupungin hissien hankinta- ja suunnitteluohje, 2026](https://www.hel.fi/static/liitteet-2019/Kymp/Att/Hissien_hankinta_ja_suunnitteluohje.pdf#page=9); [Tukes: Hissitöiden tekeminen](https://tukes.fi/tuotteet-ja-palvelut/hissit/hissitoiden-tekeminen); [Valtioneuvoston asetus hissiturvallisuudesta 1433/2016](https://www.finlex.fi/fi/lainsaadanto/2016/1433).
+- **Tila:** XYZ-rakenneosat lisätty lähdekoodiin. Syntaksi-/build-tarkistus, selainpohjainen 3D-esikatselu, hissikorin runtime-liike ja matkustajan mukana kulkeminen ovat vielä erillisiä hyväksyntäportteja. Vercel Previewn onnistuminen ei yksin todista pelattavuutta tai hissin toiminnallisuutta.
