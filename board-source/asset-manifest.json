@@ -202,7 +202,8 @@
   },
   {
     "file": "liitutaulu/d16k-starter.js",
-    "sha": "1caa17c59140b88342f1d826b3eb2c08c307871a"
+    "sha": "1857a7ebb29bd47f00c2c3dc3ad623f23881a10d",
+    "size": 18212
   },
   {
     "file": "liitutaulu/d16l-assistant.js",
@@ -235,6 +236,10 @@
   {
     "file": "liitutaulu/d16u-expression-hair.js",
     "sha": "826e3ded2b741589662f5a7dc1660a9c8f8d65aa"
+  },
+  {
+    "file": "liitutaulu/d16v-house-services.js",
+    "sha": "8d15f07cb6db72a4f4b6b59bc7fa5da01bb25b93"
   },
   {
     "file": "liitutaulu/d16v-magician.js",
@@ -338,7 +343,7 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "11c89481d26e8828d34716de2ede8b0deb0185f9",
+    "sha": "9f7cf755c826c3b5909109f1555268d5f0d65a05",
     "size": 30718
   },
   {

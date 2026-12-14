@@ -312,3 +312,51 @@ Kohde: **vain Pupu ja pako (alkuperäinen 2D-peli)**. Astral Chasen 3D-peliin ei
 - Pelikohtaiset testit kattavat karttojen mitat, siirtymän tasolta 2 tasolle 3, taivaan porkkanan keruun ja palautuksen, AI-vihjeen kohteet sekä taivastason tallennuksen palautuksen.
 - **Toteutuksen tila:** lähdekoodimuutokset ovat haarassa feature/pupu-ja-pako-levels01 ja luonnos-PR:ssä #46 (kohdehaara integration/astral-chase-single-project01). GitHub Actionsin pelimoottoritestit: **12/12 PASS**; koko Astral CI/build: **53/53 PASS**. Vercel Preview READY: deployment dpl_CaKzNoyPYXcHYtGc8PcNiriwUGvd, commit 43eabb976647d6f91ceb67c14b261014f9a18f06, URL https://astral-fusion2-alfa-3h5oqo9sa-randuxnet-4977.vercel.app. HTTP 200 varmennettu etusivulle, Pupu ja pako -pelisivulle ja moottorimoduulille; julkisessa etusivussa molempien pelien kortit säilyvät. Tuotantoa ei muutettu.
 - **Avoimet hyväksyntäportit:** pelattava selain-QA (kolmen tason visuaalinen toiminta, siirtymät, AI-opastuksen katoaminen ensimmäisen porkkanan jälkeen ja tallennus) sekä erillinen fyysinen puhelintesti. HTTP 200 ja automaattitestit eivät todista koko pelattavuutta. Pupu ja pako -pelin ohjausongelmat on edelleen rajattu myöhempään erilliseen työvaiheeseen.
+
+## 8. Senaatintori — Taikurin talon hissiperustus ja D16M — 14.12.2026
+Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometriaydin**. Senaatintori on Astralin kartta, ei erillinen peli tai renderöijä.
+
+### Perustukset ja kerrosaukot
+- **Toteutettu lähdekoodissa haarassa `feature/astral-wizard-elevator-d16m01`:** D16K Taikurin talon perustusrakenne sovitettiin D16M-hissikuilun mittoihin. Hissikuilulle varataan keskelle taloa 0,98 × 1,02 yksikön vapaa aukko; D16M:n nimellinen kuilu on 0,78 × 0,82 yksikköä, joten aukkoon jää asennusvara.
+- Kolmen kerroksen tasot yhdenmukaistettiin hissin pysäkkikorkeuksiin: kellari −0,79, keskikerros 0 ja yläkerta +0,79. Jokaiselle tasolle piirretään kuilun aukon rajaus ja hissin kerroskynnys.
+- Kellarin alapuolelle lisättiin hissikuilun perustusrengas sekä sivuille sidospalkit. Ne jäävät hissikorin liikeradan ulkopuolelle.
+- Taikurin talon aloituskortin kuvaus kertoo nyt hissivarauksista. Muutos käyttää edelleen D16K:n ja Liitutaulun natiivia XYZ-geometriaa; rinnakkaista renderöijää ei lisätä.
+
+### Hissin nykytila ja avoimet työt
+- **D16M hissiydin:** natiivi kuilu- ja korigeometria, kolme pysäkkiä, kerroksen valintakysymys, ovien ohjaustila sekä matkustajan tunnisteen rajapinta on lisätty samaan kehityshaaraan. Yksikkötestin paikallinen tarkistus on aiemmin raportoitu PASS.
+- **AVOIN — Astral-ajonaikainen integraatio:** D16M:n `onFrame`-tilaa ei ole vielä kytketty pelimaailman hahmon liikkeeseen. Hissikorin todellinen siirtymä, ovilehtien visuaalinen liike, Taikurin mukana kulkeminen, kerroskohtainen poistuminen ja törmäysten/putoamisen esto pitää toteuttaa ja testata ennen kuin hissiä kutsutaan pelissä toimivaksi.
+- **AVOIN — karttaan sijoitus:** hissin ja Taikurin talon tarkkaa Senaatintorin sinisen talon ankkurikoordinaattia ei ole tässä muutoksessa vahvistettu. Perustusmuutos ei vielä sijoita tai julkaise taloa kartalle.
+- **AVOIN — visuaalinen hyväksyntä:** D16K/D16M-yhdistelmää ei ole vielä vahvistettu selaimen 3D-esikatselussa eikä fyysisellä puhelimella. Lähdekoodimuutos ja yksikkötesti eivät ole sama asia kuin pelattavuuden hyväksyntä.
+
+### GitHub ja palautusraja
+- Muutokset ovat kehityshaarassa `feature/astral-wizard-elevator-d16m01`; hissiytimen luonnos-PR on **#110**. Tiekartta ja D16K-perustusmuutos kuuluvat samaan kehityshaaraan.
+- PR:ää ei yhdistetä eikä tuotantoa tai Vercel-aliasta muuteta tämän työn perusteella.
+- Seuraava hyväksyntäportti: tarkista Liitutaulun actorin päivitysrajapinta ja Astralin pelisilmukka, kytke hissikorin XYZ-liike ja matkustajan liike samaan koordinaattimuunnokseen, lisää ovien liike sekä kerroksesta poistuminen, ja aja automaattiset sekä selaimen 3D-testit.
+
+
+### Taikurin talon hissin rakennekuvat ja XYZ-rakennusosat — 14.12.2026
+
+- **Lisätty D16K-lähdekoodiin:** KONE MonoSpace DX- ja KONE 3000 MonoSpace -suunnitteluohjeiden pohjapiirros-, pystyleikkaus- ja kuilun 3D-leikkausperiaatteet on muunnettu pelin mittakaavan Liitutaulu-XYZ-rakenneosiksi.
+- Talomallissa näkyvät nyt hissikuilun pystysuuntaiset ohjainkiskot ja sivutuet, jokaisen kerroksen ovipielet ja yläpalkki, kerrosaukkojen reunapalkit, kuilun yläpuolinen tukipalkki sekä hissikuopan pohjalaatta ja perustusrengas. Hissikorin liikerata jätetään vapaaksi.
+- Rakenneosat ovat osa D16K:n natiivia XYZ-geometriaa ja samaa muokattavaa talomallia; erillistä renderöijää ei lisätä.
+- **Mittakaavarajaus:** KONE-ohjeiden millimetrimittoja ei kopioida pelin yksiköiksi. Pelin hissikuilu ja kerroskorkeudet pysyvät D16M:n määrittäminä (kuilun nimellismitat 0,78 × 0,82; kerrokset −0,79 / 0 / +0,79). Rakennekuvat ovat geometrisen suunnittelun vertailumateriaalia, eivät rakennuslupapiirustuksia tai oikean henkilöhissin mitoitus.
+- **Lähteet:** [KONE MonoSpace DX home lift planning guide](https://www.kone.co.th/th/Images/KONE_MonoSpace_HomeLift_SOC_221_WEB_tcm148-123827.pdf#page=4) (pohjapiirros ja pystyleikkaus); [KONE 3000 MonoSpace planning guide](https://and-au-syd-strapi-prod-public.s3.ap-southeast-2.amazonaws.com/KONE_Home_Lifts_with_Low_Ongoing_Costs_and_Excepti_1735614772_2cf84426a3.pdf#page=2) (kuilun pohja, leikkaus ja 3D-hahmotelma); [Helsingin kaupungin hissien hankinta- ja suunnitteluohje, 2026](https://www.hel.fi/static/liitteet-2019/Kymp/Att/Hissien_hankinta_ja_suunnitteluohje.pdf#page=9); [Tukes: Hissitöiden tekeminen](https://tukes.fi/tuotteet-ja-palvelut/hissit/hissitoiden-tekeminen); [Valtioneuvoston asetus hissiturvallisuudesta 1433/2016](https://www.finlex.fi/fi/lainsaadanto/2016/1433).
+- **Vercel Preview:** READY, deployment `dpl_5YCx7J4KDHArHPEXFtqZNqFuDnij`, commit `d94deeddc591d3fdb7d7d3b902af8a75a96edb42`. Esikatselu: https://astral-fusion2-alfa-9322h1r0b-randuxnet-4977.vercel.app/liitutaulu/?view=3d
+- **Selaimen smoke-testi:** Vercel Preview avattiin Chrome-selaimessa. D16K:n rakentaja palautti `ok:true`: 17 huonetta, 2 portaikkoa, 2 runko-/kattoryhmää sekä 4 kalustetta, jotka kaikki linkittyivät huoneisiin. 3D-geometria näkyi.
+- **Renderöinnin rajaus:** selaintestissä `renderer=canvas` ja `webglReady=false`; tätä ei kirjata WebGL-testiksi. Kamerakulman ja lattioiden peittävyys vaativat vielä visuaalisen viimeistelyn, eikä fyysistä puhelintestiä ole tehty.
+- **Avoin hissi-integraatio:** D16K:n kuilun rakenteet ja ovikehykset näkyvät talossa, mutta D16M:n liikkuvaa hissikoria, ovilehtien animaatiota tai Taikurin mukana kulkevaa hissimatkaa ei ole vielä liitetty tähän talomalliin.
+- **Tila:** rakennekuvien periaatteet ja D16K:n XYZ-rakenneosat on lisätty ja Vercel Previewn selainkäynnistys on vahvistettu. Karttaan sijoitus, D16M:n runtime-integraatio, kameran/kerrosleikkauksen visuaalinen hyväksyntä ja fyysisen puhelimen QA ovat edelleen avoinna. Tuotantoa tai Vercel-aliasta ei muutettu.
+
+
+## 9. Taikurin talon talotekniikka ja veden virtaussuunnat — 14.12.2026
+
+- Uusi Liitutaulun XYZ-moduuli: `board-source/board/liitutaulu/d16v-house-services.js` (D16V).
+- Taloon mallinnetaan viisi erillistä järjestelmäryhmää: sähkökeskus ja ryhmäjohdot sekä hissin syöttö/ohjaus; kylmä- ja lämminvesi; jätevesiviemäri ja tuuletettu nousu; kattosadevedet; perustusten salaojitus.
+- Sähkökeskuksen mallipaikka on siirretty D16J:n kellarin tekniseen tilaan; vesi- ja sähköreitit seuraavat kolmen kerroksen huonejakoa. Sähkö- ja vesinousut on sijoitettu hissin keskikuilun ulkopuolelle. Hissin syöttö ja ohjaus ovat omana reittinään. Todellisia jännitteitä, kaapelikokoja, suojauksia tai putkimitoituksia ei ole määritelty.
+- Kattokouru seuraa räystäslinjaa ja viettää erilliselle sadevesisyöksylle. Jätevesihaarat kulkevat kaltevina kohti erillistä pystynousua ja kellarin pääviemäriä. Sadevesi ja salaojat on erotettu jätevesistä. Salaojalla on oma tarkastus-/kokoojapisteen mallinnus.
+- D16V sisältää `validateFlow()`-tarkistuksen, joka käy läpi jätevesi-, sadevesi- ja salaojareittien segmentit ja hylkää ylämäkeen kulkevat vaakasuuntaiset osuudet. Tämä on geometrian suuntatarkistus, ei hydraulinen mitoitus tai todellisen putkiston hyväksyntä.
+- Liitutaulun `index.html` lataa D16V-moduulin, ja D16K:n talon täydennys kutsuu D16V:n `insert()`-toimintoa. Talotekniikka syntyy viitenä erillisenä muokattavana XYZ-ryhmänä.
+- **Tila:** lähdekoodi lisätty kehityshaaraan. Automaattinen selaintesti, 3D-visuaalinen tarkistus, oikeiden huonekalusteiden ja putkipisteiden tarkka kohdistus, sadevesikaivon lopullinen sijoitus sekä puhelin-QA ovat AVOINNA. Reitit ovat suunnittelumallin koordinaatteja; ne eivät vielä osoita todellisia rakennuspiirustuksia.
+- D16M-hissin liike-/ovisovitin on yhä erillinen avoin integraatiotehtävä. D16V ei sulje hissikuilua eikä siirrä putkia hissin liiketilaan.
+- Ensimmäinen preview-build pysähtyi lähdemanifestin vanhaan D16K-tarkistussummaan; D16K-, Liitutaulu-index- ja D16V-hashit päivitettiin manifestiin. Korjatun SHA:n build on käynnistettävä ja tarkistettava uudelleen.
+- Ei mergeä, tuotantoaliasin muutosta eikä julkaisua. Seuraava hyväksyntä edellyttää `validateFlow()`-testiä, buildia, selaimen 3D-tarkistusta ja sen jälkeen laite-QA:ta.

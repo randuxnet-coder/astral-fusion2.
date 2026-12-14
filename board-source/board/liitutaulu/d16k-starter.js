@@ -108,8 +108,69 @@ function exteriorParts(){
   out.push(piece(tr('Yläreuna · ','Upper edge · ')+(i+1),[[p[0],t,p[1]],[q[0],t,q[1]]],'#9dbfd0'));
   out.push(piece(tr('Kulmapilari · ','Corner post · ')+(i+1),[[p[0],b,p[1]],[p[0],t,p[1]]],'#9dbfd0'));
  }
- for(const y of [-.84,0,.8])out.push(piece(tr('Kerrostaso · ','Floor outline · ')+y,
-  [[-x,y,-z],[x,y,-z],[x,y,z],[-x,y,z],[-x,y,-z]],'#8bbbc4'));
+ // D16M elevator reservation: keep the shaft centered and unobstructed.
+ // The D16M shaft is 0.78 × 0.82 units; the 0.98 × 1.02 opening
+ // leaves a small installation/clearance margin on every side.
+ const liftHalfX=.49,liftHalfZ=.51;
+ const floorLevels=[-.79,0,.79];
+ for(const y of floorLevels){
+  out.push(piece(tr('Kerrostaso · ','Floor outline · ')+y,
+   [[-x,y,-z],[x,y,-z],[x,y,z],[-x,y,z],[-x,y,-z]],'#8bbbc4'));
+  out.push(piece(tr('Hissikuilun vapaa aukko · ','Clear elevator-shaft opening · ')+y,
+   [[-liftHalfX,y,-liftHalfZ],[liftHalfX,y,-liftHalfZ],[liftHalfX,y,liftHalfZ],
+    [-liftHalfX,y,liftHalfZ],[-liftHalfX,y,-liftHalfZ]],'#e4c78e'));
+  out.push(piece(tr('Hissin kerroskynnys · ','Elevator landing threshold · ')+y,
+   [[-liftHalfX,y,liftHalfZ],[liftHalfX,y,liftHalfZ]],'#f0cf83'));
+ }
+ // Reinforced foundation tie-beam ring around the elevator pit. The pit
+ // stays below the cellar landing and does not cross the moving cabin path.
+ const pitY=-1.10;
+ out.push(piece(tr('Hissikuilun perustusrengas','Elevator pit foundation ring'),
+  [[-liftHalfX,pitY,-liftHalfZ],[liftHalfX,pitY,-liftHalfZ],
+   [liftHalfX,pitY,liftHalfZ],[-liftHalfX,pitY,liftHalfZ],[-liftHalfX,pitY,-liftHalfZ]],'#bd9b70'));
+ for(const zSide of [-1,1]){
+  out.push(piece(tr('Perustuksen sidospalkki · ','Foundation tie beam · ')+zSide,
+   [[-x,pitY,zSide*(liftHalfZ+.12)],[-liftHalfX,pitY,zSide*(liftHalfZ+.12)]], '#bd9b70'));
+  out.push(piece(tr('Perustuksen sidospalkki · ','Foundation tie beam · ')+zSide+'B',
+   [[liftHalfX,pitY,zSide*(liftHalfZ+.12)],[x,pitY,zSide*(liftHalfZ+.12)]], '#bd9b70'));
+ }
+ // Structural drawing translated into native XYZ members: guide rails,
+ // landing-door frames, floor ring beams and the overhead support.
+ const shaftHalfX=.39,shaftHalfZ=.41,doorTop=.57;
+ for(const xSide of [-1,1]){
+  const railX=xSide*(shaftHalfX-.065);
+  out.push(piece(tr('Hissin ohjainkisko · ','Elevator guide rail · ')+xSide,
+   [[railX,-1.13,-shaftHalfZ+.06],[railX,1.12,-shaftHalfZ+.06]],'#7896a8'));
+  out.push(piece(tr('Kuilun sivutuki · ','Shaft side support · ')+xSide,
+   [[xSide*(liftHalfX+.04),-.79,-shaftHalfZ],[xSide*(liftHalfX+.04),.79,-shaftHalfZ]],'#91aab5'));
+ }
+ for(const y of floorLevels){
+  // The upper landing sits directly below the roof/eaves; its frame is shortened
+  // to the available headroom. Door faces the cabin's +Z entrance.
+  const landingDoorHeight=y>.5?.30:doorTop;
+  const doorZ=liftHalfZ;
+  out.push(piece(tr('Hissin ovipieli · ','Landing-door jamb · ')+y+' A',
+   [[-.31,y,doorZ],[-.31,y+landingDoorHeight,doorZ]],'#d6bd8b'));
+  out.push(piece(tr('Hissin ovipieli · ','Landing-door jamb · ')+y+' B',
+   [[.31,y,doorZ],[.31,y+landingDoorHeight,doorZ]],'#d6bd8b'));
+  out.push(piece(tr('Hissin oven yläpalkki · ','Landing-door lintel · ')+y,
+   [[-.31,y+landingDoorHeight,doorZ],[.31,y+landingDoorHeight,doorZ]],'#d6bd8b'));
+  // Reinforced floor ring beams flank the opening instead of crossing it.
+  for(const zSide of [-1,1]){
+   out.push(piece(tr('Kerrosaukon reunapalkki · ','Floor-opening edge beam · ')+y+' '+zSide,
+    [[-x,y,zSide*(liftHalfZ+.12)],[-liftHalfX-.06,y,zSide*(liftHalfZ+.12)]], '#bd9b70'));
+   out.push(piece(tr('Kerrosaukon reunapalkki · ','Floor-opening edge beam · ')+y+' '+zSide+'B',
+    [[liftHalfX+.06,y,zSide*(liftHalfZ+.12)],[x,y,zSide*(liftHalfZ+.12)]], '#bd9b70'));
+  }
+ }
+ out.push(piece(tr('Hissikuilun yläpuolinen tukipalkki','Elevator overhead support beam'),
+  [[-liftHalfX-.08,1.02,-liftHalfZ-.08],[liftHalfX+.08,1.02,-liftHalfZ-.08],
+   [liftHalfX+.08,1.02,liftHalfZ+.08],[-liftHalfX-.08,1.02,liftHalfZ+.08],
+   [-liftHalfX-.08,1.02,-liftHalfZ-.08]],'#bd9b70'));
+ out.push(piece(tr('Hissikuopan pohjalaatta','Elevator pit base slab'),
+  [[-liftHalfX-.08,-1.13,-liftHalfZ-.08],[liftHalfX+.08,-1.13,-liftHalfZ-.08],
+   [liftHalfX+.08,-1.13,liftHalfZ+.08],[-liftHalfX-.08,-1.13,liftHalfZ+.08],
+   [-liftHalfX-.08,-1.13,-liftHalfZ-.08]],'#a88d70'));
  for(const y of [-.13,.73])for(const wall of [-1,1])out.push(piece(tr('Ikkuna · ','Window · ')+y+' '+wall,
   [[wall*.9-.20,y-.18,z+.012],[wall*.9+.20,y-.18,z+.012],[wall*.9+.20,y+.18,z+.012],[wall*.9-.20,y+.18,z+.012],[wall*.9-.20,y-.18,z+.012]],'#e2c782'));
  out.push(piece(tr('Ulko-ovi','Exterior door'),[[-.30,-.13,z+.019],[-.30,.50,z+.019],[.30,.50,z+.019],[.30,-.13,z+.019]],'#dfbd83'));
@@ -188,13 +249,15 @@ async function complete(){
   const structure=addStructure();
   say(tr('Kiinnitetään jääkaappi, lavuaari, kiuas ja lauteet…','Attaching fridge, sink, heater and benches…'));
   const equipment=await placeFurniture();
+  say(tr('Asennetaan sähköt, käyttövesi, viemärit ja kuivatus…','Installing power, water, drains and site drainage…'));
+  const services=window.AstralHouseServicesD16V?.insert?.()||{ok:false,reason:'D16V-unavailable'};
   // Leave the whole house in the same native free-3D camera used by the reactor.
   // Do not introduce a second renderer or a separate navigation system.
   window.AstralViewModesD14A?.setMode?.('free');
   window.AstralCameraControlsD08e?.enable?.(true);
-  last={ok:!!(floors?.ok&&structure?.ok&&equipment?.ok),floors,structure,equipment,at:Date.now()};
+  last={ok:!!(floors?.ok&&structure?.ok&&equipment?.ok&&services?.ok),floors,structure,equipment,services,at:Date.now()};
   try{localStorage.setItem(KEY,JSON.stringify({version:'D16K',at:last.at,rooms:17,structure:structure.groups,attached:equipment.linked}));}catch(_){}
-  const msg=last.ok?tr('Taikurin talo valmis muokattavaksi: 17 huonetta, kaksi portaikkoa, ulkokuori ja kalusteet.','Wizard house ready for editing: 17 rooms, 2 stairs, exterior and furniture.'):
+  const msg=last.ok?tr('Taikurin talo valmis muokattavaksi: 17 huonetta, kaksi portaikkoa, ulkokuori, kalusteet ja talotekniikan 3D-reitit.','Wizard house ready for editing: 17 rooms, 2 stairs, exterior, furniture and 3D service routes.'):
     tr('Taikurin talo lisättiin osittain. Tarkista huoneiden ja kiinnitysten tila.','The Wizard house was partially added. Check rooms and attachments.');
   say(msg);return last;
  }catch(e){
@@ -238,8 +301,8 @@ function insertCard(){
  document.head.append(style);
  const card=document.createElement('section');card.id='d16k-card';
  const title=document.createElement('strong');title.textContent=tr('🏠 Taikurin talo','🏠 Wizard house');
- const desc=document.createElement('p');desc.textContent=tr('3 kerrosta · 17 muokattavaa XYZ-huonetta · portaat · muokattava ulkokuori ja katto · jääkaappi, lavuaari, kiuas ja lauteet. Malli käyttää Astralin omia työkaluja.',
- '3 levels · 17 editable XYZ rooms · stairs · native house walls and roof · fridge, sink, sauna heater and benches. Uses Astral-native tools.');
+ const desc=document.createElement('p');desc.textContent=tr('3 kerrosta · 17 muokattavaa XYZ-huonetta · portaat ja hissiperustus · ulkokuori ja katto · kalusteet · sähköt, käyttövesi, jätevesi, sadevedet ja salaojat erillisinä 3D-reitteinä. Viemärien vietot tarkistetaan.',
+ '3 levels · 17 editable XYZ rooms · stairs · elevator shaft supports, guide rails, landing frames, overhead beam, floor-opening edge beams and pit foundation · native walls, roof and furniture. Uses Astral-native tools.');
  const start=document.createElement('button');start.id='d16k-start';start.type='button';start.textContent=tr('Aloita uutena 3D-projektina','Start new 3D project');start.onclick=startNew;
  const keep=document.createElement('button');keep.id='d16k-continue';keep.type='button';keep.textContent=tr('Jatka nykyistä taloa','Continue current house');keep.onclick=continueCurrent;
  const finish=document.createElement('button');finish.id='d16k-complete';finish.type='button';finish.textContent=tr('Täydennä talomallia','Complete house model');
