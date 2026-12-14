@@ -91,6 +91,66 @@ function sphereData(lat=12, lon=18) {
   return { v:new Float32Array(v), i:new Uint16Array(i) };
 }
 
+
+function makeShelterCutaway(meshFactory, ground) {
+  // Educational, non-dimensioned concept model. The cutaway shows a reinforced
+  // protected envelope, airlock, service room, ventilation and a separate exit.
+  // It is intentionally NOT a construction specification or approved shelter plan.
+  const faces=[];
+  const colors={
+    concrete:[.58,.62,.64],floor:[.43,.48,.50],soil:[.34,.30,.25],
+    door:[.25,.31,.34],seal:[.82,.67,.34],duct:[.68,.73,.75],
+    filter:[.38,.54,.48],pipe:[.45,.62,.69],light:[.95,.76,.38]
+  };
+  const y=ground-4.1, x=HOUSE.x, z=HOUSE.z-2.65;
+  const addBox=(cx,cy,cz,w,h,d,color,omit=[])=>{
+    const a=cx-w/2,b=cx+w/2,c=cy-h/2,e=cy+h/2,g=cz-d/2,k=cz+d/2;
+    const p=[[a,c,g],[b,c,g],[b,e,g],[a,e,g],[a,c,k],[b,c,k],[b,e,k],[a,e,k]];
+    const quads=[[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]];
+    const names=["back","front","left","right","top","bottom"];
+    quads.forEach((q,i)=>{if(omit.includes(names[i]))return;for(const tri of [[0,1,2],[0,2,3]])faces.push({v:tri.map(j=>p[q[j]]),c:color,kind:"shelter:"+names[i]});});
+  };
+  // Protected room envelope; near/front wall is deliberately cut away for viewing.
+  addBox(x,y,z,4.0,.22,3.0,colors.floor);
+  addBox(x,y+1.55,z,4.0,.28,3.0,colors.concrete);
+  addBox(x-1.89,y+.77,z,.22,1.55,3.0,colors.concrete);
+  addBox(x+1.89,y+.77,z,.22,1.55,3.0,colors.concrete);
+  addBox(x,y+.77,z-1.39,3.8,1.55,.22,colors.concrete);
+  // Airlock partition and sealed door leaves.
+  addBox(x-.55,y+.77,z+.20,.16,1.55,2.25,colors.concrete,["front"]);
+  addBox(x-.55,y+.78,z+.94,.10,1.18,.06,colors.door);
+  addBox(x-.55,y+.78,z+.89,.025,1.24,.025,colors.seal);
+  // Main entrance door and visible pressure-seal perimeter.
+  addBox(x+.62,y+.76,z+1.39,.92,1.25,.10,colors.door);
+  addBox(x+.62,y+.76,z+1.45,1.02,1.35,.035,colors.seal);
+  // Ventilation plant/filter cabinet in the service bay.
+  addBox(x+1.28,y+.57,z-.82,.78,1.05,.72,colors.filter);
+  addBox(x+1.28,y+1.14,z-.82,.86,.12,.80,colors.duct);
+  // Separate intake/exhaust ducts shown as simple rectangular runs.
+  addBox(x+1.28,y+1.34,z-.18,.18,.18,1.55,colors.duct);
+  addBox(x+1.28,y+1.34,z-.92,.72,.18,.18,colors.duct);
+  // Water and waste service lines, visually differentiated.
+  addBox(x-.95,y+.18,z-.82,.10,.10,1.45,colors.pipe);
+  addBox(x-.78,y+.18,z-.82,.10,.10,1.45,colors.soil);
+  // Protected access corridor connecting house cellar to airlock.
+  addBox(x,y+.24,z+2.10,1.15,.18,1.45,colors.floor);
+  addBox(x-.58,y+.68,z+2.10,.14,.90,1.45,colors.concrete);
+  addBox(x+.58,y+.68,z+2.10,.14,.90,1.45,colors.concrete);
+  addBox(x,y+1.12,z+2.10,1.15,.16,1.45,colors.concrete);
+  // Lift shaft ends at the cellar level; it does not continue into the shelter.
+  addBox(x-1.30,y+1.0,z+2.72,.72,2.0,.72,colors.concrete,["front","top"]);
+  addBox(x-1.30,y+.16,z+2.72,.62,.08,.62,colors.door);
+  // Independent emergency escape passage and surface hatch.
+  addBox(x+1.35,y+.20,z-2.35,.90,.18,1.55,colors.floor);
+  addBox(x+.91,y+.64,z-2.35,.14,.90,1.55,colors.concrete);
+  addBox(x+1.79,y+.64,z-2.35,.14,.90,1.55,colors.concrete);
+  addBox(x+1.35,y+1.10,z-2.35,.90,.16,1.55,colors.concrete);
+  addBox(x+1.35,ground-y-.12,z-3.18,.95,.18,.95,colors.door);
+  const packed=packFaces(faces,meshFactory);
+  return Object.freeze({meshes:packed,position:Object.freeze({x,y,z}),level:y,
+    notes:Object.freeze(["Suojatila ja sulkutila","Ilmanvaihto ja suodatus","Vesi- ja jätevesilinjat","Hissi päättyy kellariin","Erillinen hätäpoistumisreitti"])});
+}
+
 export function createAstralSeikkaMapObjects(meshFactory, groundAt, options={}) {
   if(typeof meshFactory!=='function'||typeof groundAt!=='function') throw new TypeError('meshFactory and groundAt are required');
   const api=globalThis.window?.AstralWizardResidenceD15C;
@@ -100,6 +160,7 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt, options={}) 
   const houseFaces=api.gamePolygonsAt([HOUSE.x,ground,HOUSE.z],HOUSE.yaw,HOUSE.scale);
   if(!Array.isArray(houseFaces)||houseFaces.length<100) throw new Error('D15C returned incomplete native house geometry');
   const houseMeshes=packFaces(houseFaces,meshFactory);
+  const shelter=makeShelterCutaway(meshFactory,ground);
   const ufoModel=globalThis.window?.AstralUfoD17A?.makeParts?.();
   // D17A returns { id, list }; older callers may provide the list directly.
   const ufoStrokes=Array.isArray(ufoModel)?ufoModel:ufoModel?.list;
@@ -175,7 +236,7 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt, options={}) 
   const insideHouse=(x,z)=>x>=2.85&&x<=5.55&&z>=-0.92&&z<=1.52;
   const blockedAt=(x,z)=>insideHouse(x,z)&&!onRoof(x,z);
   return Object.freeze({
-    houseMeshes,ufoMeshes,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
+    houseMeshes,shelterMeshes:shelter.meshes,shelterPosition:shelter.position,shelterNotes:shelter.notes,ufoMeshes,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
     ufoHome:UFO_HOME,ufoScale,ufoFootprint,ufoGround,beamRadius,
     roofHeight,roofBounds:ROOF,onRoof,blockedAt,
     heightAt:(x,z)=>onRoof(x,z)?roofHeight:null,
