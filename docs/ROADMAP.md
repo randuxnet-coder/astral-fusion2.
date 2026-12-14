@@ -364,7 +364,7 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 ## 9. Taikurin talon ja hissin yhdistäminen — D16N — 14.12.2026
 
 ### Toteutettu lähdekoodissa
-- Uusi `board-source/board/liitutaulu/d16n-house-lift.js` kokoaa olemassa olevan D16K-talorakentajan ja D16M-hissimallin samaan nykyiseen Liitutaulun 3D-työtilaan. Se ei kutsu D16K:n `startNew())-toimintoa eikä tyhjennä aiempaa työtilaa.
+- Uusi `board-source/board/liitutaulu/d16n-house-lift.js` kokoaa olemassa olevan D16K-talorakentajan ja D16M-hissimallin samaan nykyiseen Liitutaulun 3D-työtilaan. Se ei kutsu D16K:n `startNew()`-toimintoa eikä tyhjennä aiempaa työtilaa.
 - Liitutaulun `index.html` lataa D16M-hissiytimen ja D16N-kokoajan. D16K:n talon täydennystoiminto ohjataan käyttämään kokoajaa, kun se on ladattu.
 - D16M tuottaa erilliset natiivin XYZ-geometrian hissikuilu- ja hissikoriryhmät sekä kellari-, keski- ja yläkerran pysäkit. D16N välittää kutsu-, kerrosvalinta-, askellus- ja tilatapahtumat Astralille.
 - Talon perustuksen hissiaukko on 0,98 × 1,02 yksikköä; D16M:n nimellinen kuilurunko on 0,78 × 0,82 yksikköä. Kerrostasot ovat -0,79 / 0 / +0,79.
@@ -375,7 +375,7 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - Tämä on moduulitason mock-/rajapintatesti. Se ei ole koko Liitutaulun build, selaintesti eikä fyysisen laitteen testi.
 
 ### Avoinna — ei saa merkitä valmiiksi
-- D16M:n `onFrame)-tilatapahtuma on käytettävissä, mutta hissikorin XYZ-sijainnin muuttamista ei ole vielä kytketty vahvistettuun Liitutaulun actor-transform-rajapintaan eikä Astralin pelisilmukkaan. Siksi hissin näkyvää liikettä ja matkustajan mukana kulkemista ei ole vielä hyväksytty.
+- D16M:n `onFrame`-tilatapahtuma on käytettävissä, mutta hissikorin XYZ-sijainnin muuttamista ei ole vielä kytketty vahvistettuun Liitutaulun actor-transform-rajapintaan eikä Astralin pelisilmukkaan. Siksi hissin näkyvää liikettä ja matkustajan mukana kulkemista ei ole vielä hyväksytty.
 - D16N:n hissin lähtökoordinaatti on nykyisen erillisen talotyötilan paikallinen [0,0,0]. Taikurin talon ensimmäisen sinisen Senaatintori-talon tarkkaa kartta-ankkuria ei ole vahvistettu eikä taloa ole vielä sijoitettu kartalle tämän muutoksen perusteella.
 - Hissin ovilehtien liike, kerroskutsun käyttöliittymä sekä Taikurin automaattinen nousu/poistuminen odottavat Astral-runtime-integraatiota.
 - Vercel-preview, selaimen visuaalinen smoke, WebGL ja Android-laite-QA ovat tekemättä tälle D16N-muutokselle.
