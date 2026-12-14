@@ -39,12 +39,15 @@ function createPlan(){
  waste.push(line('Jätevesien tuuletettu pääviemärinousu',[[stackX,.84,stackZ],[stackX,-1.05,stackZ]],'#7b8794'));
  waste.push(line('Pääviemäri → tarkastuskaivo',[ [stackX,-1.05,stackZ],[.72,-1.10,1.20],[1.45,-1.12,1.35] ],'#7b8794'));
  // Roof water has its own downpipe and outlet, never joined to foul sewer.
- storm.push(line('Katon sadevesikouru',[[-2.05,1.58,-1.35],[0,1.58,-1.35],[2.05,1.58,-1.35]],'#56b4a9'));
+ storm.push(line('Katon sadevesikouru',[[-2.05,1.58,-1.35],[0,1.54,-1.35],[2.05,1.50,-1.35]],'#56b4a9'));
  storm.push(line('Sadevesisyöksy',[ [2.05,1.58,-1.35],[2.05,-1.15,-1.35] ],'#56b4a9'));
  storm.push(line('Sadevesi → sadevesikaivo',[ [2.05,-1.15,-1.35],[2.18,-1.18,-1.52] ],'#56b4a9'));
  // Perimeter drain sits below the cellar floor and falls toward a separate inspection/sump point.
- foundation.push(line('Salaojan perustusrengas',[[-2.12,-1.30,-1.35],[2.12,-1.30,-1.35],[2.12,-1.34,1.35],[-2.12,-1.38,1.35],[-2.12,-1.30,-1.35]],'#b08d57'));
- foundation.push(line('Salaoja → tarkastus-/kokoojakaivo',[[-2.12,-1.38,1.35],[-1.55,-1.43,1.48]],'#b08d57'));
+ foundation.push(line('Salaoja · pohjoinen sivu',[[-2.12,-1.30,-1.35],[2.12,-1.34,-1.35]],'#b08d57'));
+ foundation.push(line('Salaoja · itäsivu',[[2.12,-1.34,-1.35],[2.12,-1.37,1.35]],'#b08d57'));
+ foundation.push(line('Salaoja · eteläsivu',[[2.12,-1.37,1.35],[-2.12,-1.40,1.35]],'#b08d57'));
+ foundation.push(line('Salaoja · länsisivu',[[-2.12,-1.40,1.35],[-2.12,-1.43,-1.35]],'#b08d57'));
+ foundation.push(line('Salaoja → tarkastus-/kokoojakaivo',[[-2.12,-1.43,-1.35],[-1.55,-1.46,-1.48]],'#b08d57'));
  return Object.freeze({version:VERSION,groups:Object.freeze([
   {key:'sähköt',label:'Sähköt ja hissin kaapelointi',parts:power},
   {key:'käyttövesi',label:'Kylmä- ja lämminvesi',parts:water},
