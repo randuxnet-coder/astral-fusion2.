@@ -386,3 +386,19 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - D16N-moduulin Node-harness-testi läpäisi paikallisesti; testitiedosto on `board-source/board/liitutaulu/tests/d16n-house-lift.test.cjs`.
 - Draft PR #111: https://github.com/randuxnet-coder/astral-fusion2./pull/111. PR-keskusteluun lisättiin seuraavalle tarkistajalle luovutuspyyntö ja avoimet hyväksymiskriteerit.
 - PR avataan tarkistusta varten; mitään ei yhdistetä tuotantoon eikä Vercel-tuotantoaliasia muuteta.
+
+## 10. Taikurin poistumiskatse mobiilinosturiin — 14.12.2026
+
+### Toteutettu lähdekoodissa
+- Lisätty `games/astral-chase/wizard-exit-gaze.mjs`: Taikurin suunta kääntyy pehmeästi kohti mobiilinosturin tämänhetkistä XZ-sijaintia. Kääntyminen käyttää samaa yaw-suuntaa kuin Astral Chasen hahmo-ohjaus.
+- Katse pysyy nosturissa lyhyen hetken. Jos mobiilinosturi liikkuu kääntymisen aikana, Taikuri seuraa sen uutta sijaintia.
+- Jos nosturin sijaintia ei vielä ole saatavilla, toiminto odottaa sitä. Se ei käytä vanhan torninosturin koordinaattia eikä käännä Taikuria virheelliseen suuntaan.
+- Astral Chasen pelisilmukka käyttää uutta ohjainta Taikuri-hahmon yaw-arvon päivittämiseen. Liitutaulun alkuperäinen Taikuri-geometria ja sen kävelyanimaatio säilyvät.
+- Käynnistysrajapinta: peli kuuntelee tapahtumaa `astral:wizard-house-exited`; myös `window.AstralWizardExitGazeV1.start()` käynnistää katseen kääntämisen. Mobiilinosturin sijainti luetaan rajapinnasta `window.AstralMobileCrane.getPosition()` tai `window.AstralMobileCrane.position`.
+
+### Testit ja rajaukset
+- Lisätty kolme Node-testiä: odotus ilman nosturia, pehmeä kääntyminen ja katseen seuraaminen nosturin liikkuessa.
+- Testit on lisätty `test:astral-chase`-komentoon.
+- Uusi runtime-moduuli lisätty Astral Chasen julkaistavaan lähdeluetteloon.
+- **Avoinna:** Senaatintorin mobiilinosturin omaa liikkuvaa hahmoa/koordinaattirajapintaa ei ole vielä toteutettu, eikä talosta poistumisen automaattista tapahtumaa ole vielä kytketty hissi-/ovikävelyn runtimeen. Siksi uusi katseohjain on pelisilmukassa ja sen käynnistysrajapinta on valmis, mutta koko talosta ulos → nosturiin katsominen -animaatioketjua ei voi vielä merkitä visuaalisesti valmiiksi.
+- Selaimen WebGL-smoke ja fyysisen Android-laitteen QA ovat avoinna. Tuotantoa, tuotantoaliasta tai PR:n merge-tilaa ei muutettu.
