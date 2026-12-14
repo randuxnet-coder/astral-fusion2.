@@ -9,22 +9,22 @@ function createPlan(){
  const power=[],water=[],waste=[],storm=[],foundation=[];
  // House coordinates follow D16J: three floor elevations -0.79 / 0 / +0.79.
  // Technical cabinet and service entry stay outside the elevator's central opening.
- power.push(line('Sähkökeskus → nousukanava',[[-1.72,-.70,-1.02],[-1.42,-.70,-1.02],[-1.42,.90,-1.02]],'#f2c14e'));
- power.push(line('Kellarin valaistus ja pistorasiat',[[-1.42,-.70,-1.02],[-1.80,-.70,-.55],[-1.80,-.70,.30]],'#f2c14e'));
- power.push(line('Keskikerroksen ryhmä',[[-1.42,.02,-1.02],[-1.75,.02,-.65],[-1.75,.02,.20]],'#f2c14e'));
- power.push(line('Yläkerran ryhmä',[[-1.42,.81,-1.02],[-1.72,.81,-.65],[-1.72,.81,.20]],'#f2c14e'));
- power.push(line('Hissin oma syöttö ja ohjaus',[[-1.42,-.70,-1.02],[-.92,-.70,-1.02],[-.92,.88,-1.02]],'#ff9f43'));
- power.push(line('Hissin liikkuva kaapeli — mallinnettu reitti',[[-.92,-.70,-1.02],[-.78,-.70,-.50],[-.78,.80,-.50]],'#ff9f43'));
- power.push(line('Hälytys ja turvavalaistus',[[-1.42,-.70,-1.02],[-.55,-.70,-1.30],[-.55,.82,-1.30]],'#ffe08a'));
+ power.push(line('Sähkökeskus teknisessä tilassa → nousukanava',[[1.72,-.70,.82],[1.72,-.70,.98],[1.72,.90,.98]],'#f2c14e'));
+ power.push(line('Kellarin valaistus ja pistorasiat',[[1.72,-.70,.98],[1.42,-.70,.55],[.95,-.70,.20]],'#f2c14e'));
+ power.push(line('Keskikerroksen ryhmä',[[1.72,.02,.98],[1.40,.02,.55],[.95,.02,.20]],'#f2c14e'));
+ power.push(line('Yläkerran ryhmä',[[1.72,.81,.98],[1.40,.81,.55],[.95,.81,.20]],'#f2c14e'));
+ power.push(line('Hissin oma syöttö ja ohjaus',[[1.72,-.70,.98],[.92,-.70,.98],[.92,.88,.98]],'#ff9f43'));
+ power.push(line('Hissin liikkuva kaapeli — mallinnettu reitti',[[.92,-.70,.98],[.78,-.70,.55],[.78,.80,.55]],'#ff9f43'));
+ power.push(line('Hälytys ja turvavalaistus',[[1.72,-.70,.98],[.48,-.70,1.30],[.48,.82,1.30]],'#ffe08a'));
  // Cold and hot water rise from cellar utility equipment; distribution is pressure-fed.
- water.push(line('Kylmävesi — tulovesi ja sulku',[[-1.85,-.76,.82],[-1.05,-.76,.82],[-.78,-.76,.82]],'#4aa3df'));
- water.push(line('Kylmävesinousu',[[-.78,-.76,.82],[-.78,.86,.82]],'#4aa3df'));
- water.push(line('Lämminvesinousu varaajalta',[[-1.45,-.70,.62],[-.55,-.70,.62],[-.55,.84,.62]],'#e76f51'));
- water.push(line('Keittiön kylmävesi',[[-.78,.02,.82],[-.42,.02,.25],[-.20,.02,-.70]],'#4aa3df'));
- water.push(line('Keittiön lämminvesi',[[-.55,.02,.62],[-.35,.02,.10],[-.12,.02,-.70]],'#e76f51'));
- water.push(line('Keskikerroksen WC ja pesuallas',[[-.78,.02,.82],[-.18,.02,.82],[.08,.02,.72]],'#4aa3df'));
- water.push(line('Yläkerran WC ja pesuallas',[[-.78,.81,.82],[.20,.81,.82],[1.18,.81,.72]],'#4aa3df'));
- water.push(line('Saunan ja pesutilan vesipisteet',[[-.78,-.70,.82],[-1.20,-.70,.40],[-1.20,-.70,-.62]],'#4aa3df'));
+ water.push(line('Kylmävesi — tulovesi ja sulku',[[.10,-.76,.82],[.48,-.76,.82],[.72,-.76,.82]],'#4aa3df'));
+ water.push(line('Kylmävesinousu',[[.72,-.76,.82],[.72,.86,.82]],'#4aa3df'));
+ water.push(line('Lämminvesinousu varaajalta',[[.12,-.70,.62],[.40,-.70,.62],[.40,.84,.62]],'#e76f51'));
+ water.push(line('Keittiön kylmävesi',[[.72,.02,.82],[.30,.02,.20],[-.20,.02,-.70]],'#4aa3df'));
+ water.push(line('Keittiön lämminvesi',[[.40,.02,.62],[.15,.02,.05],[-.12,.02,-.70]],'#e76f51'));
+ water.push(line('Keskikerroksen WC ja pesuallas',[[.72,.02,.82],[.38,.02,.82],[.08,.02,.72]],'#4aa3df'));
+ water.push(line('Yläkerran WC ja pesuallas',[[.72,.81,.82],[.95,.81,.82],[1.18,.81,.72]],'#4aa3df'));
+ water.push(line('Saunan ja pesutilan vesipisteet',[[.72,-.70,.82],[.95,-.70,.15],[1.18,-.70,-.62]],'#4aa3df'));
  // Waste branches are oriented from fixture toward the stack. Every branch drops 2 cm
  // across its horizontal run; the main stack then falls to the cellar outlet.
  const stackX=.72,stackZ=.78;
