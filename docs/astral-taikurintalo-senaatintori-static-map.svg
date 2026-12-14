@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1180" viewBox="0 0 1600 1180" role="img" aria-labelledby="title desc">
+<title id="title">Astral – Taikurintalon hissi-, porras- ja väestönsuojan yhteensovitettu rakennekaavio</title>
+<desc id="desc">Senaatintorin karttasijoitus, kerrosten päällekkäiset hissi- ja porrasvaraukset sekä kellarin, suojakäytävän ja väestönsuojan periaateleikkaus. Ei rakentamiseen hyväksytty suunnitelma.</desc>
+<defs>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#dce2df" stroke-width="1"/></pattern>
+ <pattern id="soil" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 13l6-5 5 3 7-8" fill="none" stroke="#8a7965" stroke-width="1.2" opacity=".55"/></pattern>
+ <pattern id="concrete" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M2 3l3 2m4 5l3-2" stroke="#6b7280" stroke-width="1" opacity=".45"/></pattern>
+ <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#334155"/></marker>
+ <style>
+ text{font-family:Arial,sans-serif;fill:#1f2937}.h1{font-size:30px;font-weight:700}.h2{font-size:22px;font-weight:700}.h3{font-size:18px;font-weight:700}.lab{font-size:16px;font-weight:600}.sm{font-size:14px}.xs{font-size:12px}
+ .panel{fill:#fff;stroke:#cbd5d1;stroke-width:2}.note{fill:#fff7df;stroke:#d4ad4b;stroke-width:1.5}.struct{fill:#cbd2d5;stroke:#475569;stroke-width:3}.shaft{fill:#64748b;stroke:#263548;stroke-width:2}.stair{fill:none;stroke:#a16207;stroke-width:5;stroke-linejoin:round}.shelter{fill:#b8c5c9;stroke:#334155;stroke-width:4}
+ </style>
+</defs>
+<rect width="1600" height="1180" fill="#f3f5f2"/>
+<text x="48" y="52" class="h1">ASTRAL · TAIKURINTALO — RAKENTEIDEN YHTEENSOVITUS</text>
+<text x="48" y="82" class="sm">Pohja + kerrosleikkaukset + väestönsuojan periaate · karttamallin XYZ-koordinaatit</text>
+
+<!-- MAP -->
+<rect x="40" y="110" width="520" height="470" rx="12" class="panel"/>
+<text x="66" y="148" class="h2">A. Sijoitus Senaatintorin kartalla</text>
+<text x="66" y="174" class="sm">Puistoalue 12 × 12 m · X 14…26 / Z −80…−68</text>
+<rect x="66" y="198" width="468" height="300" fill="url(#grid)" stroke="#d5ddd7"/>
+<rect x="90" y="238" width="205" height="185" rx="8" fill="#ded8cc" stroke="#8b8173" stroke-width="2"/>
+<text x="192" y="318" text-anchor="middle" class="h3">Tuomiokirkon</text><text x="192" y="342" text-anchor="middle" class="h3">terassialue</text>
+<text x="192" y="368" text-anchor="middle" class="xs">käveltävä kartta-alue</text>
+<rect x="320" y="230" width="184" height="184" fill="#c5d9bb" stroke="#537b4c" stroke-width="3"/>
+<text x="412" y="218" text-anchor="middle" class="lab">Puistoaukio</text>
+<rect x="436" y="286" width="42" height="58" fill="#bd8058" stroke="#653b28" stroke-width="3"/>
+<text x="457" y="363" text-anchor="middle" class="xs">Talo</text>
+<path d="M457 344L457 386" stroke="#653b28" stroke-width="2" marker-end="url(#arr)"/>
+<text x="80" y="455" class="xs">Talon keskipiste X 23,85 / Z −73,72</text>
+<text x="80" y="475" class="xs">Talomallin rajaus X 22,85…25,55 / Z −74,92…−71,48</text>
+<rect x="66" y="512" width="468" height="48" rx="7" class="note"/>
+<text x="80" y="532" class="xs">Tarkista talon ja aukion reunan vapaa tila ennen</text><text x="80" y="548" class="xs">kuilujen, portaiden tai kaivannon sijoittamista.</text>
+
+<!-- FLOOR PLAN -->
+<rect x="585" y="110" width="975" height="470" rx="12" class="panel"/>
+<text x="612" y="148" class="h2">B. Kerrospohjan yhteiset pystylinjat (kaaviollinen)</text>
+<text x="612" y="174" class="sm">Sama hissikuilu ja porrasyhteys kohdistetaan jokaisessa kerroksessa; aukot eivät saa osua kantaviin osiin ilman suunnittelua.</text>
+<g transform="translate(630 205)">
+ <rect x="0" y="0" width="260" height="300" fill="#f7f5ef" stroke="#8b8173" stroke-width="3"/>
+ <text x="130" y="28" text-anchor="middle" class="h3">1. Kerros</text>
+ <rect x="24" y="55" width="64" height="88" class="shaft"/><text x="56" y="92" text-anchor="middle" fill="#fff" class="sm">Hissi</text><text x="56" y="111" text-anchor="middle" fill="#fff" class="xs">kuilu</text>
+ <path d="M118 140h100v-18h-82v-18h64V86h-46V68h28" class="stair"/>
+ <text x="170" y="168" text-anchor="middle" class="sm">Porrasaukko</text>
+ <rect x="24" y="202" width="212" height="70" fill="#e7e5df" stroke="#9ca3af"/><text x="130" y="240" text-anchor="middle" class="sm">Huonetilat</text>
+</g>
+<g transform="translate(940 205)">
+ <rect x="0" y="0" width="260" height="300" fill="#f7f5ef" stroke="#8b8173" stroke-width="3"/>
+ <text x="130" y="28" text-anchor="middle" class="h3">2. Kerros</text>
+ <rect x="24" y="55" width="64" height="88" class="shaft"/><text x="56" y="92" text-anchor="middle" fill="#fff" class="sm">Hissi</text><text x="56" y="111" text-anchor="middle" fill="#fff" class="xs">sama linja</text>
+ <path d="M118 140h100v-18h-82v-18h64V86h-46V68h28" class="stair"/>
+ <text x="170" y="168" text-anchor="middle" class="sm">Porrasaukko</text>
+ <rect x="24" y="202" width="212" height="70" fill="#e7e5df" stroke="#9ca3af"/><text x="130" y="240" text-anchor="middle" class="sm">Huonetilat</text>
+</g>
+<g transform="translate(1250 205)">
+ <rect x="0" y="0" width="260" height="300" fill="#f7f5ef" stroke="#8b8173" stroke-width="3"/>
+ <text x="130" y="28" text-anchor="middle" class="h3">Kellari</text>
+ <rect x="24" y="55" width="64" height="88" class="shaft"/><text x="56" y="92" text-anchor="middle" fill="#fff" class="sm">Hissi</text><text x="56" y="111" text-anchor="middle" fill="#fff" class="xs">pääte</text>
+ <path d="M118 140h100v-18h-82v-18h64V86h-46V68h28" class="stair"/>
+ <text x="170" y="168" text-anchor="middle" class="sm">Portaat jatkuvat</text>
+ <rect x="24" y="202" width="212" height="70" fill="#dbe4e7" stroke="#64748b"/><text x="130" y="240" text-anchor="middle" class="sm">Tekniikka / varasto</text>
+</g>
+<path d="M686 195V188H1306V195" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="996" y="198" text-anchor="middle" class="xs">Pystylinja: kuilun ja porrasaukon sijainti lukitaan ennen välipohjien mallinnusta</text>
+<text x="612" y="548" class="xs">Pohjat ovat tilavarauskaavioita: aukkojen mitat, ovet, lepotasot, kaiteet ja palotekniset ratkaisut määritetään erikseen.</text>
+
+<!-- SECTION -->
+<rect x="40" y="605" width="980" height="510" rx="12" class="panel"/>
+<text x="66" y="644" class="h2">C. Leikkaus: perustukset, hissi, portaat ja suoja</text>
+<text x="66" y="670" class="sm">Yksi koordinoitu tilaketju — hissi päättyy kellariin, suojaan kuljetaan erillistä reittiä.</text>
+<rect x="68" y="710" width="920" height="310" fill="#eaf3f8"/>
+<path d="M68 835Q250 820 430 835T988 830V1020H68Z" fill="#c7b99f"/>
+<path d="M68 875Q250 860 430 875T988 870V1020H68Z" fill="url(#soil)"/>
+<path d="M68 835Q250 820 430 835T988 830" fill="none" stroke="#597d4c" stroke-width="5"/>
+<text x="80" y="812" class="sm">Maanpinta</text>
+<!-- house shell -->
+<path d="M190 835V735L300 690L410 735V835Z" fill="#c78d60" stroke="#74472d" stroke-width="3"/>
+<rect x="220" y="770" width="160" height="65" fill="#ead0b5" stroke="#74472d" stroke-width="2"/>
+<text x="300" y="758" text-anchor="middle" class="lab">Taikurintalo</text>
+<!-- basement -->
+<rect x="220" y="835" width="160" height="105" class="struct"/>
+<rect x="220" y="835" width="160" height="105" fill="url(#concrete)" opacity=".55"/>
+<text x="300" y="885" text-anchor="middle" class="lab">Kellari</text><text x="300" y="907" text-anchor="middle" class="xs">perusmuuri / laatta</text>
+<!-- lift -->
+<rect x="235" y="740" width="44" height="200" class="shaft"/>
+<rect x="241" y="850" width="32" height="5" fill="#fff"/>
+<text x="205" y="965" class="sm">Hissikuilu</text><path d="M245 948L255 930" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+<!-- stair section -->
+<path d="M325 925l28-12 28-12 28-12 28-12 28-12" class="stair"/>
+<text x="390" y="966" class="sm">Porrasrunko</text><text x="390" y="984" class="xs">aukot kerroksissa samalla linjalla</text>
+<!-- separate corridor -->
+<path d="M380 900L520 950L625 950" stroke="#475569" stroke-width="46" fill="none"/>
+<path d="M380 900L520 950L625 950" stroke="#e1e7e9" stroke-width="32" fill="none"/>
+<text x="478" y="900" class="sm">Erillinen suojakäytävä</text>
+<!-- shelter -->
+<rect x="625" y="900" width="250" height="105" class="shelter"/>
+<rect x="640" y="915" width="220" height="75" fill="#dce5e7" stroke="#64748b" stroke-width="2"/>
+<text x="750" y="950" text-anchor="middle" class="h3">Väestönsuoja</text>
+<text x="750" y="973" text-anchor="middle" class="xs">suojakuori + suljettava sisäänkäynti</text>
+<!-- services and exit -->
+<rect x="650" y="1010" width="92" height="42" fill="#83a89c" stroke="#35584f" stroke-width="2"/>
+<text x="696" y="1036" text-anchor="middle" class="xs">Ilmanvaihto</text>
+<path d="M825 900L930 850L930 835" stroke="#64748b" stroke-width="18" fill="none"/>
+<text x="930" y="810" text-anchor="end" class="sm">Erillinen poistumisreitti</text>
+<path d="M930 817V835" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="82" y="1060" width="900" height="36" rx="6" class="note"/>
+<text x="96" y="1083" class="xs">Perustuksen, kallion, pohjaveden, kaivannon tuennan ja suojan rakenteiden mitoitus edellyttää maaperä- ja rakennesuunnittelua.</text>
+
+<!-- COORDINATION CHECKLIST -->
+<rect x="1045" y="605" width="515" height="510" rx="12" class="panel"/>
+<text x="1072" y="644" class="h2">D. Suunnittelun lukituslista</text>
+<g class="sm">
+ <text x="1075" y="690" class="h3">1 · Kantava runko</text>
+ <text x="1090" y="716">• Perustamistapa ja maaperäselvitys</text>
+ <text x="1090" y="740">• Anturat / peruslaatta / kellarin seinät</text>
+ <text x="1090" y="764">• Välipohjien kantavat linjat ja aukkojen reunat</text>
+ <text x="1075" y="810" class="h3">2 · Hissi ja portaat</text>
+ <text x="1090" y="836">• Hissitoimittajan kuilumitat, kuormat ja varaukset</text>
+ <text x="1090" y="860">• Porrassyöksyt, lepotasot, vapaa korkeus ja kaiteet</text>
+ <text x="1090" y="884">• Aukot kohdistetaan; palokatkot ja ovet suunnitellaan</text>
+ <text x="1075" y="930" class="h3">3 · Väestönsuoja</text>
+ <text x="1090" y="956">• Suojaluokka, henkilömäärä ja hyväksytty mitoitus</text>
+ <text x="1090" y="980">• Suojakuori, ovet, läpiviennit ja sulkutila</text>
+ <text x="1090" y="1004">• Ilmanvaihto/suodatus, sähkö, vesi ja jätehuolto</text>
+ <text x="1090" y="1028">• Hätäpoistuminen ja kuivatus / vedeneristys</text>
+</g>
+<rect x="1070" y="1050" width="465" height="48" rx="7" class="note"/>
+<text x="1083" y="1070" class="xs">Älä sijoita hissikuilua tai porrasaukkoa suojakuoreen</text><text x="1083" y="1086" class="xs">ilman erikseen suunniteltua ja hyväksyttyä ratkaisua.</text>
+
+<text x="48" y="1150" class="sm" font-weight="700">HAVAINNE / TILAVARAUSLUONNOS — EI RAKENNUSLUPA-, RAKENNE- TAI VÄESTÖNSUOJAPIIRUSTUS</text>
+</svg>

@@ -306,7 +306,7 @@ function insertCard(){
  const start=document.createElement('button');start.id='d16k-start';start.type='button';start.textContent=tr('Aloita uutena 3D-projektina','Start new 3D project');start.onclick=startNew;
  const keep=document.createElement('button');keep.id='d16k-continue';keep.type='button';keep.textContent=tr('Jatka nykyistä taloa','Continue current house');keep.onclick=continueCurrent;
  const finish=document.createElement('button');finish.id='d16k-complete';finish.type='button';finish.textContent=tr('Täydennä talomallia','Complete house model');
- finish.onclick=()=>wait3D(()=>{complete();});
+ finish.onclick=()=>wait3D(()=>{const lift=window.AstralWizardHouseLiftD16N;if(lift?.build)lift.build();else complete();});
  const restoreButton=document.createElement('button');restoreButton.id='d16k-restore';restoreButton.type='button';restoreButton.textContent=tr('Palauta aiempi 3D-työ','Restore previous 3D work');restoreButton.onclick=restore;
  restoreButton.hidden=!localStorage.getItem(BACKUP);
  const note=document.createElement('p');note.id='d16k-note';note.setAttribute('role','status');note.textContent=tr('Uuden projektin aloittaminen pyytää tallentamaan nykyisen 3D-työn.','Starting a new project saves the previous 3D work.');

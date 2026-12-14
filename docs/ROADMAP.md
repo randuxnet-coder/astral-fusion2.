@@ -360,3 +360,69 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - D16M-hissin liike-/ovisovitin on yhä erillinen avoin integraatiotehtävä. D16V ei sulje hissikuilua eikä siirrä putkia hissin liiketilaan.
 - Ensimmäinen preview-build pysähtyi lähdemanifestin vanhaan D16K-tarkistussummaan; D16K-, Liitutaulu-index- ja D16V-hashit päivitettiin manifestiin. Korjatun SHA:n build on käynnistettävä ja tarkistettava uudelleen.
 - Ei mergeä, tuotantoaliasin muutosta eikä julkaisua. Seuraava hyväksyntä edellyttää `validateFlow()`-testiä, buildia, selaimen 3D-tarkistusta ja sen jälkeen laite-QA:ta.
+
+## 9. Taikurin talon ja hissin yhdistäminen — D16N — 14.12.2026
+
+### Toteutettu lähdekoodissa
+- Uusi `board-source/board/liitutaulu/d16n-house-lift.js` kokoaa olemassa olevan D16K-talorakentajan ja D16M-hissimallin samaan nykyiseen Liitutaulun 3D-työtilaan. Se ei kutsu D16K:n `startNew()`-toimintoa eikä tyhjennä aiempaa työtilaa.
+- Liitutaulun `index.html` lataa D16M-hissiytimen ja D16N-kokoajan. D16K:n talon täydennystoiminto ohjataan käyttämään kokoajaa, kun se on ladattu.
+- D16M tuottaa erilliset natiivin XYZ-geometrian hissikuilu- ja hissikoriryhmät sekä kellari-, keski- ja yläkerran pysäkit. D16N välittää kutsu-, kerrosvalinta-, askellus- ja tilatapahtumat Astralille.
+- Talon perustuksen hissiaukko on 0,98 × 1,02 yksikköä; D16M:n nimellinen kuilurunko on 0,78 × 0,82 yksikköä. Kerrostasot ovat -0,79 / 0 / +0,79.
+
+### Varmennetut testit
+- D16N:n erillinen Node-harness: PASS — talon rakennuskutsun orkestrointi, hissin lisäys, kutsu, kerrosvalinta, askellus ja valmis-tapahtuma.
+- D16N-tiedoston `node --check`: PASS.
+- Tämä on moduulitason mock-/rajapintatesti. Se ei ole koko Liitutaulun build, selaintesti eikä fyysisen laitteen testi.
+
+### Avoinna — ei saa merkitä valmiiksi
+- D16M:n `onFrame`-tilatapahtuma on käytettävissä, mutta hissikorin XYZ-sijainnin muuttamista ei ole vielä kytketty vahvistettuun Liitutaulun actor-transform-rajapintaan eikä Astralin pelisilmukkaan. Siksi hissin näkyvää liikettä ja matkustajan mukana kulkemista ei ole vielä hyväksytty.
+- D16N:n hissin lähtökoordinaatti on nykyisen erillisen talotyötilan paikallinen [0,0,0]. Taikurin talon ensimmäisen sinisen Senaatintori-talon tarkkaa kartta-ankkuria ei ole vahvistettu eikä taloa ole vielä sijoitettu kartalle tämän muutoksen perusteella.
+- Hissin ovilehtien liike, kerroskutsun käyttöliittymä sekä Taikurin automaattinen nousu/poistuminen odottavat Astral-runtime-integraatiota.
+- Ensimmäinen Vercel-preview-build pysähtyi QA02-lähdevarmistukseen vanhentuneen D16K-SHA1:n vuoksi. Korjasin `board-source/asset-manifest.json`-tiedostoon D16K:n sekä Liitutaulun index-, D16M- ja D16N-tiedostojen SHA1-/kokotiedot. Korjauksen jälkeinen build on käynnistettävä uudelleen.
+- Selaimen visuaalinen smoke, WebGL ja Android-laite-QA ovat tekemättä tälle D16N-muutokselle.
+
+### GitHub
+- Kehityshaara: `feature/astral-wizard-house-lift-d16n01`.
+- D16N-moduulin Node-harness-testi läpäisi paikallisesti; testitiedosto on `board-source/board/liitutaulu/tests/d16n-house-lift.test.cjs`.
+- Draft PR #111: https://github.com/randuxnet-coder/astral-fusion2./pull/111. PR-keskusteluun lisättiin seuraavalle tarkistajalle luovutuspyyntö ja avoimet hyväksymiskriteerit.
+- PR avataan tarkistusta varten; mitään ei yhdistetä tuotantoon eikä Vercel-tuotantoaliasia muuteta.
+
+## 10. Taikurin poistumiskatse mobiilinosturiin — 14.12.2026
+
+### Toteutettu lähdekoodissa
+- Lisätty `games/astral-chase/wizard-exit-gaze.mjs`: Taikurin suunta kääntyy pehmeästi kohti mobiilinosturin tämänhetkistä XZ-sijaintia. Kääntyminen käyttää samaa yaw-suuntaa kuin Astral Chasen hahmo-ohjaus.
+- Katse pysyy nosturissa lyhyen hetken. Jos mobiilinosturi liikkuu kääntymisen aikana, Taikuri seuraa sen uutta sijaintia.
+- Jos nosturin sijaintia ei vielä ole saatavilla, toiminto odottaa sitä. Se ei käytä vanhan torninosturin koordinaattia eikä käännä Taikuria virheelliseen suuntaan.
+- Astral Chasen pelisilmukka käyttää uutta ohjainta Taikuri-hahmon yaw-arvon päivittämiseen. Liitutaulun alkuperäinen Taikuri-geometria ja sen kävelyanimaatio säilyvät.
+- Käynnistysrajapinta: peli kuuntelee tapahtumaa `astral:wizard-house-exited`; myös `window.AstralWizardExitGazeV1.start()` käynnistää katseen kääntämisen. Mobiilinosturin sijainti luetaan rajapinnasta `window.AstralMobileCrane.getPosition()` tai `window.AstralMobileCrane.position`.
+
+### Testit ja rajaukset
+- Lisätty kolme Node-testiä: odotus ilman nosturia, pehmeä kääntyminen ja katseen seuraaminen nosturin liikkuessa.
+- Testit on lisätty `test:astral-chase`-komentoon.
+- Uusi runtime-moduuli lisätty Astral Chasen julkaistavaan lähdeluetteloon.
+- **Avoinna:** Senaatintorin mobiilinosturin omaa liikkuvaa hahmoa/koordinaattirajapintaa ei ole vielä toteutettu, eikä talosta poistumisen automaattista tapahtumaa ole vielä kytketty hissi-/ovikävelyn runtimeen. Siksi uusi katseohjain on pelisilmukassa ja sen käynnistysrajapinta on valmis, mutta koko talosta ulos → nosturiin katsominen -animaatioketjua ei voi vielä merkitä visuaalisesti valmiiksi.
+- Selaimen WebGL-smoke ja fyysisen Android-laitteen QA ovat avoinna. Tuotantoa, tuotantoaliasta tai PR:n merge-tilaa ei muutettu.
+
+
+## 11. Taikuri vapaan seikkailun päähahmoksi — 14.12.2026
+
+- Päätös: Astral Seikan oletushahmo on Taikuri, kun Liitutaulun D08a/D16ZB-malli latautuu. Jos mallia ei saada, vanha varahahmon valinta säilyy eikä käynnistystä teeskennellä Taikuriksi.
+- Taikuri käyttää Astralin liike-, törmäys- ja kameraohjausta. Taikurin hyppy ja lento ovat estettyjä; erillinen lentotoiminto säilyy vain siihen oikeutetulla hahmolla. Pelaajalle ei aseteta pakollista porkkana- tai muuta hahmokohtaista tehtäväketjua; vapaassa pelissä hän voi tutkia Senaatintoria ja käyttää pelimaailman toimintoja omaan tahtiinsa.
+- Pupu, kettu, käärme ja lohikäärme säilyvät valittavina hahmoina. Liitutaulu pysyy yhteisenä hahmo- ja 3D-geometriaytimenä.
+- Tämä muutos asettaa Taikurin oletukseksi ja näyttää vapaan pelin aloitusohjeen. Se ei vielä todista selaimessa Taikurin mallin latautumista, kartan koko liikkumisaluetta, hissiä, nosturin toimintaa eikä mobiililaitteen ohjausta.
+- Preview on build-tilassa READY commitille `057a141d7525d32ec04f1722ad953dc74814d064`; kyseinen deployment on ennen tätä Taikurin oletushahmoksi muuttavaa commitia. Uusi preview ja selain-QA tarvitaan.
+- PR #111 pysyy draftina ja tuotanto koskemattomana.
+
+
+### Yhden sormen hahmo-ohjaus ja taikurin liikkumisen rajat — 14.12.2026
+
+- Toteutushaara: `feature/astral-wizard-house-lift-d16n01`; työ on PR:ssä #111, ei yhdistetty.
+- Lisätty Astral Chasen Senaatintori-pelin liikuteltava ja kokoa muuttava suuntaikkuna. Yhden sormen valinta asettaa pysyvän kulkusuunnan; keskimmäinen pysäytyspainike pysäyttää hahmon. Suuntaikkuna on erillinen 3D-kamerasta, joten vapaa kamera ei muuta kulkusuuntaa.
+- Vanha erillinen virtuaalisauva piilotetaan tämän ohjausnäkymän yhteydessä. Hahmon liike käyttää samaa pelin ohjaus- ja animaatiorunkoa.
+- Pintaliikkeeseen lisätty pienin askelin etenevä törmäystarkistus, hahmon vaakasuuntaisen säteen huomioiva esteiden tarkistus ja seinän suuntainen liukuminen. Senaatintorin karttasovitin tarjoaa myös pistekohtaisen estehaun.
+- Taikurin hyppy- ja lentokyky on poistettu käytöstä. Lohikäärmeen erillinen lentotoiminto säilyy omana hahmokohtaisena kykynään. Taikuri ei saa lentää liikeohjauksella.
+- Automaattitestit lisätty: taikurin kyvyt, seinään pysähtyminen, seinän suuntainen liukuminen ja suuntaikkunan ohjaimet.
+- **Tila:** `pupu-game09.test.cjs` 13/13 PASS; ASTRAL-CHASE-integraation Vercel-build PASS ja `ASTRAL-CHASE-INTEGRATION01 PASS` (20 moduulia, 34 yhteistä hahmomoduulia, 3 pelitiedostoa). Preview on READY commitille `d8812e1e7d725d2b1b7a46629919988af7b2695e`: https://astral-fusion2-alfa-56tqnubxd-randuxnet-4977.vercel.app/astral-chase/ . Selaimen visuaalinen/WebGL-testi ja Android-kosketus-QA ovat edelleen tekemättä; käyttäjän tarkistus tarvitaan.
+- Tuotantoa ei muutettu, PR:ää ei yhdistetty, eikä aiempia palautuspisteitä muutettu.
+
+- Preview-buildin jälkeinen korjaus: vanha karttasovittimen testi päivitettiin käyttämään uutta pyyhkäisevää törmäysratkaisijaa ja kartan pistekohtaista estekyselyä. Tämä korjaus sisältyy PR-haaraan; preview-build ajettiin samalle lopulliselle koodille commitissa `d8812e1e7d725d2b1b7a46629919988af7b2695e`.

@@ -194,6 +194,7 @@ export function createSenatintoriPupupeliAdapter(meshFactory) {
       const p=toWorld(x,z);
       return parkTerrain?.contains(p.x,p.z) ? parkTerrain.heightAt(p.x,p.z) : world.heightAt(p.x,p.z);
     },
+    blockedAt:(x,z)=>{const p=toWorld(x,z);return world.obstacleAt(p.x,p.z);},
     stepBlocked:(x0,z0,x1,z1)=>{
       const a=toWorld(x0,z0),b=toWorld(x1,z1);
       if(!parkTerrain?.contains(a.x,a.z) && !parkTerrain?.contains(b.x,b.z)) {

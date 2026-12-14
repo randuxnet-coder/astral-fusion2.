@@ -202,8 +202,8 @@
   },
   {
     "file": "liitutaulu/d16k-starter.js",
-    "sha": "1857a7ebb29bd47f00c2c3dc3ad623f23881a10d",
-    "size": 18212
+    "sha": "7391b1f3f3c4b77611982d203ff37b6061b27c3d",
+    "size": 18556
   },
   {
     "file": "liitutaulu/d16l-assistant.js",
@@ -343,8 +343,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "9f7cf755c826c3b5909109f1555268d5f0d65a05",
-    "size": 30718
+    "sha": "ef62eb8e4e67d96257e38f45c04a1c8ab61b6475",
+    "size": 30935
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -563,8 +563,8 @@
   },
   {
     "file": "liitutaulu/wizard-residence-d15c.js",
-    "sha": "9e34c3f1effa806b8e14ed78564bb5c44188ced8",
-    "size": 23248
+    "sha": "83194ef73202e81bc7aad28090c7c0619a56ae9f",
+    "size": 26841
   },
   {
     "file": "liitutaulu/xyz-bridge-b13c8.js",
@@ -576,18 +576,18 @@
   },
   {
     "file": "pupupeli/game.css",
-    "sha": "72290e12bc369fab28ce84452e83edf8e9700bf0",
-    "size": 5920
+    "sha": "653034206047bea4fcbeac325fabb576d609a7da",
+    "size": 7545
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "15e442480d088dd02b0fb6604b07d2aafb4cdfec",
-    "size": 78003
+    "sha": "298b10c41d4099e321c92c56b55f8db13cf20fb5",
+    "size": 83143
   },
   {
     "file": "pupupeli/index.html",
-    "sha": "27e35c9f5132d4c9b4e64ec87e51779c67fba6ca",
-    "size": 15970
+    "sha": "807540e7dc3c12917bae0d4bb7c4e74abab51d8a",
+    "size": 17209
   },
   {
     "file": "qa-audit.html",
@@ -608,5 +608,15 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
+  },
+  {
+    "file": "liitutaulu/d16m-elevator.js",
+    "sha": "4853627c866f97adaeae9c970d7994a380adc7cd",
+    "size": 7073
+  },
+  {
+    "file": "liitutaulu/d16n-house-lift.js",
+    "sha": "e60b3e68fbe333228704ac9ff5adb7c0c105649f",
+    "size": 3363
   }
 ]

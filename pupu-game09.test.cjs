@@ -66,13 +66,13 @@ test('PUPU-LOAD-01 reports each failed module and blocks startup when any module
 test('PUPU-21 character selector switches rabbit fox and snake without resetting game state',()=>{
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8');
  for(const id of ['rabbit','fox','snake'])assert.match(html,new RegExp('data-character="'+id+'"'));
- assert.match(source,/selectedCharacter=dragonCharacter\?\.ok&&dragonRenderParts\.length>0\?'dragon':'fox'/);assert.match(source,/actorWorld\.selected=selectedCharacter/);
+ assert.match(source,/let selectedCharacter=wizardBuilt\.ok&&actorParts\.wizard\.length\?'wizard':dragonCharacter\?\.ok&&dragonRenderParts\.length>0\?'dragon':'fox'/);assert.match(source,/actorWorld\.selected=selectedCharacter/);
  assert.match(source,/selectedCharacter=character;[\s\S]{0,120}updateCharacterHud\(\);[\s\S]{0,100}parts=character==='dragon'\?\[\]:next\.map/);
  assert.match(source,/characterLibraryStatus/);
  assert.match(source,/Pelin eteneminen säilyi/);
  assert.doesNotMatch(source,/st\.collected=0.*setCharacter/);
 });
-test('PUPU-22 keeps the authored fox as fallback while preferring the saved native dragon',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/selectedCharacter=dragonCharacter\?\.ok&&dragonRenderParts\.length>0\?'dragon':'fox'/);assert.match(source,/parts=selectedCharacter==='dragon'\?\[\]:actorParts\.fox\.map/);});
+test('PUPU-22 starts with the native wizard when available and keeps the authored fox fallback',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();assert.ok(strokes.length>=40);assert.ok(strokes.every(s=>s.points.length>=36&&s.sourceId.startsWith('astral-fox-01:')&&s.jointName));assert.match(source,/characterDefaults\.fox\?\.length>=40/);assert.match(source,/let selectedCharacter=wizardBuilt\.ok&&actorParts\.wizard\.length\?'wizard':dragonCharacter\?\.ok&&dragonRenderParts\.length>0\?'dragon':'fox'/);assert.match(source,/parts=selectedCharacter==='wizard'\?actorParts\.wizard\.map[\s\S]{0,180}:selectedCharacter==='dragon'\?\[\]:actorParts\.fox\.map/);});
 test('PUPU-23 scales the authored fox rig to a full character instead of a tiny orange clump',async()=>{const fox=await import('./games/astral-chase/fox-character.mjs');const strokes=fox.toLiitutauluFoxStrokes();const parts=load().strokesToGameParts(strokes);assert.ok(parts.length>=40);const extent=(p,axis)=>Math.sqrt(p.basis.reduce((sum,v,i)=>sum+(v[axis]*p.radii[i])**2,0));const low=Math.min(...parts.map(p=>p.center[1]-extent(p,1))),high=Math.max(...parts.map(p=>p.center[1]+extent(p,1)));assert.ok(high-low>=1.5&&high-low<=1.6,`fox height ${high-low}`);const left=Math.min(...parts.map(p=>p.center[0]-extent(p,0))),right=Math.max(...parts.map(p=>p.center[0]+extent(p,0)));assert.ok(right-left>.5);assert.ok(parts.every(p=>p.sourceStroke&&p.basis.length===3));assert.ok(new Set(parts.map(p=>p.color)).size>=4);});
 test('PUPU-21 fox and snake fallback geometry retains stable source and rig hierarchy metadata',()=>{
  const a=load(),p=a.strokesToGameParts([{name:'Pää',sourceId:'astral-fox-01:head',jointName:'head',parentJoint:'neck',material:'fox-fur',color:'#d96b24',points:[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]}])[0];
@@ -140,7 +140,7 @@ test('PUPU-27 disables jumping for snake while retaining shared movement, camera
 test('PUPU-27 lets snake leave the cave through an opening without a jump impulse',()=>{assert.match(source,/!\['rabbit','snake'\]\.includes\(selectedCharacter\)/);assert.match(source,/st\.vy=selectedCharacter==='rabbit'\?2\.8:0/);assert.match(source,/Käärme nousi pinnalle aukon kautta/);});
 
 test('PUPU-31 jump control names the selected character and shows a loading state while the 3D view starts',()=>{
- assert.match(source,/jumpButton\.title=caps\.flight\?\(st\.flying\?'Laskeudu':'Lähde lentoon'\):enabled\?'Hyppää':selectedCharacter==='dragon'\?'Lohikäärme ei voi hypätä':'Käärme ei voi hypätä'/);
+ assert.match(source,/jumpButton\.title=caps\.flight\?\(st\.flying\?'Laskeudu':'Lähde lentoon'\):enabled\?'Hyppää':selectedCharacter==='dragon'\?'Lohikäärme ei voi hypätä':selectedCharacter==='wizard'\?'Taikuri pysyy maan pinnalla':'Käärme ei voi hypätä'/);
  assert.match(source,/jumpButton\.setAttribute\('aria-label',jumpButton\.title\)/);
  assert.doesNotMatch(source,/'Hyppää':'Käärme ei voi hypätä'/);
  assert.match(source,/document\.getElementById\('astral-loading'\)\?\.remove\(\)/);
@@ -223,3 +223,21 @@ test('PUPU-31 exposes the Liitutaulu-native wizard as a playable Senaatintori ch
  assert.match(source,/wizard:{distance:11/);
  assert.match(source,/selectedCharacter==='wizard'&&wizardAdapter/);
 });
+
+test('PUPU-33 keeps the wizard grounded and prevents wizard flight/jump capabilities',()=>{
+ const a=load();assert.equal(a.characterCapabilities('wizard').jump,false);assert.equal(a.characterCapabilities('wizard').flight,undefined);assert.equal(a.characterCapabilities('dragon').flight,true);
+});
+test('PUPU-33 resolves wall collisions with substeps, body radius and wall sliding',()=>{
+ const a=load(),wall=(x,z)=>x>=1&&x<=1.5&&z>=-1&&z<=1;
+ const blocked=a.resolveSurfaceMovement({x:0,z:0,dx:2,dz:0,radius:.3,blockedAt:wall,maxSubstep:.1});
+ assert.ok(blocked.x<.71,'wizard body must stop before the wall face');assert.equal(blocked.z,0);assert.equal(blocked.blockedX,true);
+ const slide=a.resolveSurfaceMovement({x:0,z:0,dx:2,dz:1.5,radius:.2,blockedAt:wall,maxSubstep:.1});
+ assert.ok(slide.x<.81,'wall collision must not pass through');assert.ok(slide.z>.5,'blocked movement should slide along the wall when the side is clear');
+});
+test('PUPU-33 exposes a single-finger direction window independent of camera controls',()=>{
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');
+ assert.match(html,/id="astral-direction-window"/);assert.match(html,/data-direction="stop"/);assert.match(source,/chooseDirection=key=>/);assert.match(source,/st\.autoDirection=vector\?/);assert.match(css,/\.direction-window/);
+ assert.ok(css.includes('.touch-controls .move-stick,.move-mode-toggle{display:none!important}'));assert.match(html,/astral-direction-window-handle/);assert.match(html,/astral-direction-window-resize/);assert.match(source,/directionHandle\?\.addEventListener\('pointerdown'/);
+});
+
+test('PUPU-33 labels the wizard jump control as unavailable on the ground',()=>{assert.match(source,/Taikuri pysyy maan pinnalla/);});
