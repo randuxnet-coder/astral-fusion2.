@@ -223,4 +223,19 @@ test('PUPU-31 exposes the Liitutaulu-native wizard as a playable Senaatintori ch
  assert.match(source,/wizard:{distance:11/);
  assert.match(source,/selectedCharacter==='wizard'&&wizardAdapter/);
 });
-\ntest('PUPU-33 keeps the wizard grounded and prevents wizard flight/jump capabilities',()=>{\n const a=load();assert.equal(a.characterCapabilities('wizard').jump,false);assert.equal(a.characterCapabilities('wizard').flight,undefined);assert.equal(a.characterCapabilities('dragon').flight,true);\n});\ntest('PUPU-33 resolves wall collisions with substeps, body radius and wall sliding',()=>{\n const a=load(),wall=(x,z)=>x>=1&&x<=1.5&&z>=-1&&z<=1;\n const blocked=a.resolveSurfaceMovement({x:0,z:0,dx:2,dz:0,radius:.3,blockedAt:wall,maxSubstep:.1});\n assert.ok(blocked.x<.71,'wizard body must stop before the wall face');assert.equal(blocked.z,0);assert.equal(blocked.blockedX,true);\n const slide=a.resolveSurfaceMovement({x:0,z:0,dx:2,dz:1.5,radius:.2,blockedAt:wall,maxSubstep:.1});\n assert.ok(slide.x<.81,'wall collision must not pass through');assert.ok(slide.z>.5,'blocked movement should slide along the wall when the side is clear');\n});\ntest('PUPU-33 exposes a single-finger direction window independent of camera controls',()=>{\n const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');\n assert.match(html,/id="astral-direction-window"/);assert.match(html,/data-direction="stop"/);assert.match(source,/chooseDirection=key=>/);assert.match(source,/st\.autoDirection=vector\?/);assert.match(css,/\.direction-window/);assert.match(css,/\.touch-controls \.move-stick,.move-mode-toggle\\{display:none!important\\}/);\n});\n
+
+test('PUPU-33 keeps the wizard grounded and prevents wizard flight/jump capabilities',()=>{
+ const a=load();assert.equal(a.characterCapabilities('wizard').jump,false);assert.equal(a.characterCapabilities('wizard').flight,undefined);assert.equal(a.characterCapabilities('dragon').flight,true);
+});
+test('PUPU-33 resolves wall collisions with substeps, body radius and wall sliding',()=>{
+ const a=load(),wall=(x,z)=>x>=1&&x<=1.5&&z>=-1&&z<=1;
+ const blocked=a.resolveSurfaceMovement({x:0,z:0,dx:2,dz:0,radius:.3,blockedAt:wall,maxSubstep:.1});
+ assert.ok(blocked.x<.71,'wizard body must stop before the wall face');assert.equal(blocked.z,0);assert.equal(blocked.blockedX,true);
+ const slide=a.resolveSurfaceMovement({x:0,z:0,dx:2,dz:1.5,radius:.2,blockedAt:wall,maxSubstep:.1});
+ assert.ok(slide.x<.81,'wall collision must not pass through');assert.ok(slide.z>.5,'blocked movement should slide along the wall when the side is clear');
+});
+test('PUPU-33 exposes a single-finger direction window independent of camera controls',()=>{
+ const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');
+ assert.match(html,/id="astral-direction-window"/);assert.match(html,/data-direction="stop"/);assert.match(source,/chooseDirection=key=>/);assert.match(source,/st\.autoDirection=vector\?/);assert.match(css,/\.direction-window/);
+ assert.ok(css.includes('.touch-controls .move-stick,.move-mode-toggle{display:none!important}'));
+});
