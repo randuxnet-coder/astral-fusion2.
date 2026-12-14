@@ -358,4 +358,5 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - Liitutaulun `index.html` lataa D16V-moduulin, ja D16K:n talon täydennys kutsuu D16V:n `insert()`-toimintoa. Talotekniikka syntyy viitenä erillisenä muokattavana XYZ-ryhmänä.
 - **Tila:** lähdekoodi lisätty kehityshaaraan. Automaattinen selaintesti, 3D-visuaalinen tarkistus, oikeiden huonekalusteiden ja putkipisteiden tarkka kohdistus, sadevesikaivon lopullinen sijoitus sekä puhelin-QA ovat AVOINNA. Reitit ovat suunnittelumallin koordinaatteja; ne eivät vielä osoita todellisia rakennuspiirustuksia.
 - D16M-hissin liike-/ovisovitin on yhä erillinen avoin integraatiotehtävä. D16V ei sulje hissikuilua eikä siirrä putkia hissin liiketilaan.
+- Ensimmäinen preview-build pysähtyi lähdemanifestin vanhaan D16K-tarkistussummaan; D16K-, Liitutaulu-index- ja D16V-hashit päivitettiin manifestiin. Korjatun SHA:n build on käynnistettävä ja tarkistettava uudelleen.
 - Ei mergeä, tuotantoaliasin muutosta eikä julkaisua. Seuraava hyväksyntä edellyttää `validateFlow()`-testiä, buildia, selaimen 3D-tarkistusta ja sen jälkeen laite-QA:ta.
