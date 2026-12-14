@@ -140,7 +140,7 @@ test('PUPU-27 disables jumping for snake while retaining shared movement, camera
 test('PUPU-27 lets snake leave the cave through an opening without a jump impulse',()=>{assert.match(source,/!\['rabbit','snake'\]\.includes\(selectedCharacter\)/);assert.match(source,/st\.vy=selectedCharacter==='rabbit'\?2\.8:0/);assert.match(source,/Käärme nousi pinnalle aukon kautta/);});
 
 test('PUPU-31 jump control names the selected character and shows a loading state while the 3D view starts',()=>{
- assert.match(source,/jumpButton\.title=caps\.flight\?\(st\.flying\?'Laskeudu':'Lähde lentoon'\):enabled\?'Hyppää':selectedCharacter==='dragon'\?'Lohikäärme ei voi hypätä':'Käärme ei voi hypätä'/);
+ assert.match(source,/jumpButton\.title=caps\.flight\?\(st\.flying\?'Laskeudu':'Lähde lentoon'\):enabled\?'Hyppää':selectedCharacter==='dragon'\?'Lohikäärme ei voi hypätä':selectedCharacter==='wizard'\?'Taikuri pysyy maan pinnalla':'Käärme ei voi hypätä'/);
  assert.match(source,/jumpButton\.setAttribute\('aria-label',jumpButton\.title\)/);
  assert.doesNotMatch(source,/'Hyppää':'Käärme ei voi hypätä'/);
  assert.match(source,/document\.getElementById\('astral-loading'\)\?\.remove\(\)/);
