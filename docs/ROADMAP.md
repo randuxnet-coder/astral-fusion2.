@@ -378,7 +378,8 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - D16M:n `onFrame`-tilatapahtuma on käytettävissä, mutta hissikorin XYZ-sijainnin muuttamista ei ole vielä kytketty vahvistettuun Liitutaulun actor-transform-rajapintaan eikä Astralin pelisilmukkaan. Siksi hissin näkyvää liikettä ja matkustajan mukana kulkemista ei ole vielä hyväksytty.
 - D16N:n hissin lähtökoordinaatti on nykyisen erillisen talotyötilan paikallinen [0,0,0]. Taikurin talon ensimmäisen sinisen Senaatintori-talon tarkkaa kartta-ankkuria ei ole vahvistettu eikä taloa ole vielä sijoitettu kartalle tämän muutoksen perusteella.
 - Hissin ovilehtien liike, kerroskutsun käyttöliittymä sekä Taikurin automaattinen nousu/poistuminen odottavat Astral-runtime-integraatiota.
-- Vercel-preview, selaimen visuaalinen smoke, WebGL ja Android-laite-QA ovat tekemättä tälle D16N-muutokselle.
+- Ensimmäinen Vercel-preview-build pysähtyi QA02-lähdevarmistukseen vanhentuneen D16K-SHA1:n vuoksi. Korjasin `board-source/asset-manifest.json`-tiedostoon D16K:n sekä Liitutaulun index-, D16M- ja D16N-tiedostojen SHA1-/kokotiedot. Korjauksen jälkeinen build on käynnistettävä uudelleen.
+- Selaimen visuaalinen smoke, WebGL ja Android-laite-QA ovat tekemättä tälle D16N-muutokselle.
 
 ### GitHub
 - Kehityshaara: `feature/astral-wizard-house-lift-d16n01`.
