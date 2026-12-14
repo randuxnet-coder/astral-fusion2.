@@ -237,5 +237,5 @@ test('PUPU-33 resolves wall collisions with substeps, body radius and wall slidi
 test('PUPU-33 exposes a single-finger direction window independent of camera controls',()=>{
  const html=fs.readFileSync(__dirname+'/board-source/board/pupupeli/index.html','utf8'),css=fs.readFileSync(__dirname+'/board-source/board/pupupeli/game.css','utf8');
  assert.match(html,/id="astral-direction-window"/);assert.match(html,/data-direction="stop"/);assert.match(source,/chooseDirection=key=>/);assert.match(source,/st\.autoDirection=vector\?/);assert.match(css,/\.direction-window/);
- assert.ok(css.includes('.touch-controls .move-stick,.move-mode-toggle{display:none!important}'));
+ assert.ok(css.includes('.touch-controls .move-stick,.move-mode-toggle{display:none!important}'));assert.match(html,/astral-direction-window-handle/);assert.match(html,/astral-direction-window-resize/);assert.match(source,/directionHandle\?\.addEventListener\('pointerdown'/);
 });
