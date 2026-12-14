@@ -13,6 +13,31 @@ Tässä haarassa on GIT04-palautuksen 466 alkuperäistä tiedostoa varsinaisessa
 - Galaxy A16: kammio, kamera, laskin, huolto–liitutaulu–paluu, Tarot, observatorio, animaatiot ja offline-reaktori erikseen.
 - Google Drivea ei siivota ennen palautus- ja käyttötestien hyväksyntää. Omistajan avainta ei siirretä GitHubiin.
 
+## Taikuri — Astralin ensimmäinen toiminnallinen hahmo
+
+Taikuri on ensimmäinen hahmo, jolla kokeillaan Astralin puheen, ympäristön ymmärtämisen ja todellisen 3D-toiminnan yhdistämistä. Tavoitteena ei ole ennalta määrätty animaatiosarja, vaan käyttäjän kanssa toimiva hahmo, joka havainnoi käytettävissä olevaa 3D-ympäristön tietoa, ymmärtää käyttäjän ohjeita ja liikkuu maailmassa niiden perusteella.
+
+### Ohjaus ja käyttäjän päätösvalta
+- Puheohjaus on ensisijainen vuorovaikutustapa: käyttäjä voi antaa luonnollisia ohjeita, kysyä ympäristön kohteista ja pyytää taikuria tutkimaan niitä.
+- Puhe yhdistetään 3D-kohteen tunnistamiseen. Esimerkiksi kysymys ”Mikä tuo on?” viittaa käyttäjän katsomaan tai osoittamaan kohteeseen. Pelkkä kysymys ei vielä käynnistä liikkumista; liikkeelle lähdetään, kun käyttäjä pyytää sitä.
+- Kosketusnäytön ohjaimet täydentävät puhetta: vasen joystick ohjaa hahmon liikettä ja suuntaa, oikea joystick vapaata kameraa. Erilliset toimintopainikkeet voivat ohjata esimerkiksi lentoonlähtöä ja laskeutumista.
+- Käyttäjä säilyttää päätösvallan. Taikuri voi ehdottaa tehtäviä ja tehdä suunnitelmia, mutta käyttäjän uusi ohje, suunnanmuutos tai pysäytyskäsky syrjäyttää aiemman suunnitelman.
+- Tehtävät ovat vaihtoehtoja, eivät pakotettuja tapahtumaketjuja. Taikuri voi esimerkiksi valita oletustehtäväksi torninosturin työn, mutta käyttäjä voi suunnata hänet kylälle tai joulukuusen lampunvaihtoon. Taikuri ei lähde automaattisesti UFOlla, jos käyttäjä päättää jäädä tai mennä muualle.
+
+### Liikkuminen ja maailma
+- Liikkuminen tapahtuu jatkuvana 3D-liikkeenä: ei teleporttaamista, pikasiirtymiä eikä seinien tai muiden esteiden läpi kulkemista.
+- Kävely, lentoonlähtö, lento, laskeutuminen ja ajoneuvoon siirtyminen toteutetaan oikeina tilanmuutoksina, joiden liike näkyy ja joita voidaan ohjata tai keskeyttää.
+- UFO on valinnainen kulkuväline ja voi tulla noutamaan taikurin. Käyttäjä päättää, lähteekö taikuri kyytiin ja minne hän matkustaa.
+- Ympäristön kohteisiin liittyvät tehtävät suoritetaan paikan päällä. Esimerkiksi nosturille meneminen tai joulukuusen lampun vaihtaminen ei ole vain valmiin animaation toistoa.
+
+### Oma-aloitteisuus ja turvalliset rajat
+- Taikurille voidaan rakentaa ajantajua, tavoitteita ja kykyä ehdottaa tai valita tehtäviä. Oma-aloitteisuus ei kuitenkaan saa ohittaa käyttäjän tahtoa.
+- Puheentunnistus ja mikrofoni toimivat vain käyttäjän luvalla ja näkyvästi aktivoituna; jatkuvaa salaista kuuntelua ei tehdä.
+- Jos ympäristön kohdetta, puheohjetta tai kulkureittiä ei pystytä tunnistamaan riittävän varmasti, taikuri kysyy tarkennuksen tai pysähtyy sen sijaan, että arvaa.
+
+### Toteutustilan kirjaaminen
+Tämä osio kuvaa tavoiteltua toimintaa ja suunnitteluperiaatteita. Se ei yksinään todista, että puheentunnistus, kohteiden tunnistus, autonominen päätöksenteko, UFO-kuljetus tai törmäysfysiikka olisi jo toteutettu tai testattu. Jokainen ominaisuus merkitään erikseen suunnitelluksi, toteutetuksi, testatuksi ja julkaistuksi vasta sitä koskevan tarkistuksen jälkeen.
+
 ## Ajantasainen tiekartta
 
 Projektien yhdistämisen, GitHub-PR:ien, Vercel-tilanteen ja julkaisun hyväksymiskriteerien ajantasainen seuranta on tiedostossa [docs/ROADMAP.md](docs/ROADMAP.md). Päivitetty 7.12.2026. GitHub on ensisijainen lähde; Vercelin preview ei tarkoita tuotantojulkaisua.
