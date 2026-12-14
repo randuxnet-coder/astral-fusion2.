@@ -382,5 +382,6 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 
 ### GitHub
 - Kehityshaara: `feature/astral-wizard-house-lift-d16n01`.
-- D16N-moduulin Node-harness-testi läpäisi paikallisesti.
+- D16N-moduulin Node-harness-testi läpäisi paikallisesti; testitiedosto on `board-source/board/liitutaulu/tests/d16n-house-lift.test.cjs`.
+- Draft PR #111: https://github.com/randuxnet-coder/astral-fusion2./pull/111. PR-keskusteluun lisättiin seuraavalle tarkistajalle luovutuspyyntö ja avoimet hyväksymiskriteerit.
 - PR avataan tarkistusta varten; mitään ei yhdistetä tuotantoon eikä Vercel-tuotantoaliasia muuteta.
