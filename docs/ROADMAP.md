@@ -352,7 +352,7 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 
 - Uusi Liitutaulun XYZ-moduuli: `board-source/board/liitutaulu/d16v-house-services.js` (D16V).
 - Taloon mallinnetaan viisi erillistä järjestelmäryhmää: sähkökeskus ja ryhmäjohdot sekä hissin syöttö/ohjaus; kylmä- ja lämminvesi; jätevesiviemäri ja tuuletettu nousu; kattosadevedet; perustusten salaojitus.
-- Sähkö- ja vesinousut on sijoitettu hissin keskikuilun ulkopuolelle. Hissin syöttö ja ohjaus ovat omana reittinään. Todellisia jännitteitä, kaapelikokoja, suojauksia tai putkimitoituksia ei ole määritelty.
+- Sähkökeskuksen mallipaikka on siirretty D16J:n kellarin tekniseen tilaan; vesi- ja sähköreitit seuraavat kolmen kerroksen huonejakoa. Sähkö- ja vesinousut on sijoitettu hissin keskikuilun ulkopuolelle. Hissin syöttö ja ohjaus ovat omana reittinään. Todellisia jännitteitä, kaapelikokoja, suojauksia tai putkimitoituksia ei ole määritelty.
 - Jätevesihaarat kulkevat kaltevina kohti erillistä pystynousua ja kellarin pääviemäriä. Sadevesi ja salaojat on erotettu jätevesistä. Salaojalla on oma tarkastus-/kokoojapisteen mallinnus.
 - D16V sisältää `validateFlow()`-tarkistuksen, joka käy läpi jätevesi-, sadevesi- ja salaojareittien segmentit ja hylkää ylämäkeen kulkevat vaakasuuntaiset osuudet. Tämä on geometrian suuntatarkistus, ei hydraulinen mitoitus tai todellisen putkiston hyväksyntä.
 - Liitutaulun `index.html` lataa D16V-moduulin, ja D16K:n talon täydennys kutsuu D16V:n `insert()`-toimintoa. Talotekniikka syntyy viitenä erillisenä muokattavana XYZ-ryhmänä.
