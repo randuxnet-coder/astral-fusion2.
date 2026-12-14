@@ -11,6 +11,17 @@
 .size-controls{position:absolute;right:64px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.size-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.size-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.size-controls span{font-size:8px;white-space:nowrap}.move-mode-toggle{bottom:calc(var(--safe-bottom) + 126px)}@media(max-height:500px){.size-controls{height:142px;bottom:calc(var(--safe-bottom) + 90px)}.size-controls input{height:82px}}
 
  #pupu-world{position:absolute;inset:0;z-index:0} .hud,.character-select,.touch-controls,.size-controls,.speed-controls,.camera-controls,.restart,.move-mode-toggle{z-index:4}.loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(88vw,360px);padding:14px 16px;border:1px solid #ffffff55;border-radius:16px;background:#10232df2;color:#fff;font-size:13px;line-height:1.45;text-align:center;pointer-events:none;box-shadow:0 12px 36px #0008;white-space:normal}.loading strong{display:block;font-size:15px;margin-bottom:5px}.loading .load-time{display:block;margin-top:7px;color:#c9e8dc;font-variant-numeric:tabular-nums}</style><link rel="stylesheet" href="./game.css">
+<style id="astral-float-window-style">
+.astral-float-window{position:absolute;z-index:30;left:12px;top:calc(var(--safe-top) + 70px);width:228px;height:176px;min-width:176px;min-height:112px;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #d5e7d8aa;border-radius:13px;background:#10232de8;box-shadow:0 10px 32px #0007;backdrop-filter:blur(8px)}
+.astral-float-title{height:34px;min-height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:#234b45;color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;cursor:grab;touch-action:none;user-select:none}.astral-float-title:active{cursor:grabbing}
+.astral-float-title button{width:24px;height:24px;border:0;border-radius:7px;background:#ffffff25;color:#fff;font-size:18px;line-height:1}
+.astral-float-content{padding:8px;overflow:auto;min-height:0;flex:1}
+.astral-float-window .character-select{position:static;inset:auto;display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}
+.astral-float-window .character-select button{font-size:11px;padding:7px 9px;white-space:nowrap}
+.astral-float-hint{display:block;margin-top:8px;color:#c9ded6;font-size:9px;opacity:.8}
+.astral-float-resize{position:absolute;right:2px;bottom:2px;width:23px;height:23px;cursor:nwse-resize;touch-action:none}.astral-float-resize:after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;border-right:2px solid #e8f4ec;border-bottom:2px solid #e8f4ec;opacity:.8}
+.astral-float-show{position:absolute;z-index:30;left:12px;top:calc(var(--safe-top) + 70px);border:1px solid #d5e7d8;border-radius:999px;padding:8px 12px;background:#234b45e8;color:#fff;font-size:12px}
+</style>
 </head>
 <body>
 <main id="game" aria-label="Pupupeli">
@@ -22,7 +33,7 @@
       <div class="counter"><span aria-hidden="true">🥕</span><span id="carrot-count">0 / 3</span></div>
       <p id="game-status" role="status">Ladataan Astral Chasen 3D-näkymää…</p>
     </div>
-    <div class="character-select" role="group" aria-label="Valitse pelihahmo"><button type="button" data-character="rabbit" aria-pressed="false">Pupu</button><button type="button" data-character="fox" aria-pressed="false">Kettu</button><button type="button" data-character="snake" aria-pressed="false">Käärme</button><button type="button" data-character="dragon" aria-pressed="false">Lohikäärme</button></div>
+    <section id="astral-character-window" class="astral-float-window" aria-label="Siirrettävä hahmoikkuna"><header id="astral-character-window-handle" class="astral-float-title"><span>ASTRAL · HAHMOT</span><button id="astral-character-window-hide" type="button" aria-label="Piilota hahmoikkuna">−</button></header><div class="astral-float-content"><div class="character-select" role="group" aria-label="Valitse pelihahmo"><button type="button" data-character="rabbit" aria-pressed="false">Pupu</button><button type="button" data-character="fox" aria-pressed="false">Kettu</button><button type="button" data-character="snake" aria-pressed="false">Käärme</button><button type="button" data-character="dragon" aria-pressed="false">Lohikäärme</button></div><span class="astral-float-hint">Vedä otsikosta · muuta kokoa kulmasta</span></div><div id="astral-character-window-resize" class="astral-float-resize" role="button" tabindex="0" aria-label="Muuta ikkunan kokoa"></div></section><button id="astral-character-window-show" class="astral-float-show" type="button" hidden>Hahmot</button>
     <div class="touch-controls" aria-label="Kosketusohjaimet">
       <div id="move-stick" class="move-stick" role="application" aria-label="360 asteen ohjaussauva"><span class="stick-ring"></span><span id="stick-knob" class="stick-knob"></span></div>
       <button data-control="jump" class="jump" aria-label="Hyppää">↑</button>
@@ -47,7 +58,21 @@
  const timer=setInterval(tick,250);tick();
 })();
 </script>
-<script>
+<<script>
+(function(){
+ const box=document.getElementById('astral-character-window'),bar=document.getElementById('astral-character-window-handle'),grip=document.getElementById('astral-character-window-resize'),hide=document.getElementById('astral-character-window-hide'),show=document.getElementById('astral-character-window-show');
+ if(!box||!bar||!grip)return;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));let drag=null,resize=null;
+ bar.addEventListener('pointerdown',e=>{if(e.target===hide)return;const r=box.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};bar.setPointerCapture(e.pointerId);e.preventDefault();});
+ bar.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;box.style.left=clamp(e.clientX-drag.x,0,innerWidth-box.offsetWidth)+'px';box.style.top=clamp(e.clientY-drag.y,0,innerHeight-box.offsetHeight)+'px';});
+ const stopDrag=e=>{if(drag&&drag.id===e.pointerId)drag=null;};bar.addEventListener('pointerup',stopDrag);bar.addEventListener('pointercancel',stopDrag);
+ grip.addEventListener('pointerdown',e=>{const r=box.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,w:r.width,h:r.height};grip.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();});
+ grip.addEventListener('pointermove',e=>{if(!resize||resize.id!==e.pointerId)return;box.style.width=clamp(resize.w+e.clientX-resize.x,176,innerWidth-24)+'px';box.style.height=clamp(resize.h+e.clientY-resize.y,112,innerHeight-100)+'px';});
+ const stopResize=e=>{if(resize&&resize.id===e.pointerId)resize=null;};grip.addEventListener('pointerup',stopResize);grip.addEventListener('pointercancel',stopResize);
+ hide.addEventListener('click',()=>{box.hidden=true;show.hidden=false;});show.addEventListener('click',()=>{box.hidden=false;show.hidden=true;});
+})();
+</script>
+script>
 window.astralPupuModuleError=function(file){
  const e=document.getElementById('game-status');
  if(e)e.textContent='Pupun moduulin lataus epäonnistui: '+file+'. Päivitä sivu tai tarkista verkkoyhteys.';
