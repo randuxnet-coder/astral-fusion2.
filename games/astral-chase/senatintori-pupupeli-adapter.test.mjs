@@ -33,13 +33,13 @@ test('three carrots are placed on walkable map surfaces',()=>{
 test('map boundary and building collisions block movement',()=>{
   const adapter=createSenatintoriPupupeliAdapter(data=>data);
   assert.equal(adapter.stepBlocked(0,0,500,500),true);
-  assert.equal(adapter.stepBlocked(0,0,-16,-72),true);
+  assert.equal(adapter.stepBlocked(0,0,-16,-72),true);\n  assert.equal(typeof adapter.blockedAt,'function');
 });
 
 test('existing game loop uses the map adapter and is no longer limited to the old arena',()=>{
   const game=readFileSync(new URL('../../board-source/board/pupupeli/game.js',import.meta.url),'utf8');
   assert.match(game,/senatintori-pupupeli-adapter\.mjs/);
-  assert.match(game,/senatintoriGameWorld\.stepBlocked\(ox,oz,nx,nz\)/);
+  assert.match(game,/resolveSurfaceMovement\(\{x:ox,z:oz,dx:nx-ox,dz:nz-oz/);\n  assert.match(game,/stepBlocked:\(x0,z0,x1,z1\)=>!!senatintoriGameWorld\?\.stepBlocked\(x0,z0,x1,z1\)/);\n  assert.match(game,/senatintoriGameWorld\?\.blockedAt\?\.\(x,z\)/);
   assert.match(game,/for\(const terrain of senatintoriGameWorld\.meshes\)/);
   assert.match(game,/T\(-senatintoriGameWorld\.origin\.x,0,-senatintoriGameWorld\.origin\.z\)/);
   assert.match(game,/draw\(terrain\.mesh,mul\(vp,mapTransform\),mapTransform/);
