@@ -412,3 +412,15 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - Tämä muutos asettaa Taikurin oletukseksi ja näyttää vapaan pelin aloitusohjeen. Se ei vielä todista selaimessa Taikurin mallin latautumista, kartan koko liikkumisaluetta, hissiä, nosturin toimintaa eikä mobiililaitteen ohjausta.
 - Preview on build-tilassa READY commitille `057a141d7525d32ec04f1722ad953dc74814d064`; kyseinen deployment on ennen tätä Taikurin oletushahmoksi muuttavaa commitia. Uusi preview ja selain-QA tarvitaan.
 - PR #111 pysyy draftina ja tuotanto koskemattomana.
+
+
+### Yhden sormen hahmo-ohjaus ja taikurin liikkumisen rajat — 14.12.2026
+
+- Toteutushaara: `feature/astral-wizard-house-lift-d16n01`; työ on PR:ssä #111, ei yhdistetty.
+- Lisätty Astral Chasen Senaatintori-pelin liikuteltava ja kokoa muuttava suuntaikkuna. Yhden sormen valinta asettaa pysyvän kulkusuunnan; keskimmäinen pysäytyspainike pysäyttää hahmon. Suuntaikkuna on erillinen 3D-kamerasta, joten vapaa kamera ei muuta kulkusuuntaa.
+- Vanha erillinen virtuaalisauva piilotetaan tämän ohjausnäkymän yhteydessä. Hahmon liike käyttää samaa pelin ohjaus- ja animaatiorunkoa.
+- Pintaliikkeeseen lisätty pienin askelin etenevä törmäystarkistus, hahmon vaakasuuntaisen säteen huomioiva esteiden tarkistus ja seinän suuntainen liukuminen. Senaatintorin karttasovitin tarjoaa myös pistekohtaisen estehaun.
+- Taikurin hyppy- ja lentokyky on poistettu käytöstä. Lohikäärmeen erillinen lentotoiminto säilyy omana hahmokohtaisena kykynään. Taikuri ei saa lentää liikeohjauksella.
+- Automaattitestit lisätty: taikurin kyvyt, seinään pysähtyminen, seinän suuntainen liukuminen ja suuntaikkunan ohjaimet.
+- **Tila:** lähdekoodimuutokset ja testit ovat haarassa. Testejä ei ole vielä ajettu tässä ympäristössä; Vercel-previewä, selainta, WebGL:ää tai Android-laitetta ei ole vielä hyväksytty. Seuraava portti on puhdas build + testit ja sen jälkeen saman commitin preview-selainkoe.
+- Tuotantoa ei muutettu, PR:ää ei yhdistetty, eikä aiempia palautuspisteitä muutettu.
