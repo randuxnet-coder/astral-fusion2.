@@ -1,5 +1,5 @@
 async function loadBuiltInDragonPacket(){try{if(typeof DecompressionStream!=='function')return null;const response=await fetch('/games/astral-chase/dragon-default-packet.gz.b64',{cache:'force-cache'});if(!response.ok)return null;const encoded=(await response.text()).trim();const bytes=Uint8Array.from(atob(encoded),character=>character.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).json();}catch(_){return null;}}
-/* PUPU-12: fox is the initial playable character; require the authored fox rig geometry. */
+/* PUPU-12: wizard is the initial playable character when its native rig is available. */
 (()=>{'use strict';if(window.AstralPupuGame09)return;
 const CARROTS=Object.freeze([{id:'carrot-a',x:-1.7,z:2.1},{id:'carrot-b',x:1.8,z:4.1},{id:'carrot-c',x:-.2,z:6.2}]);
 function loadSharedCharacter(character){const host=globalThis.window,storage=globalThis.localStorage,bridge=host?.AstralSharedCharacterBridge;if(!bridge||!storage)return{ok:false,errors:['bridge-unavailable'],parts:[]};const saved=bridge.readCharacterPacket(storage,character);if(!saved?.ok)return{ok:false,errors:saved?.errors||['character-not-saved'],parts:[]};return bridge.toGameCharacterParts(saved.packet,character);}
