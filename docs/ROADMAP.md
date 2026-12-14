@@ -422,5 +422,7 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - Pintaliikkeeseen lisätty pienin askelin etenevä törmäystarkistus, hahmon vaakasuuntaisen säteen huomioiva esteiden tarkistus ja seinän suuntainen liukuminen. Senaatintorin karttasovitin tarjoaa myös pistekohtaisen estehaun.
 - Taikurin hyppy- ja lentokyky on poistettu käytöstä. Lohikäärmeen erillinen lentotoiminto säilyy omana hahmokohtaisena kykynään. Taikuri ei saa lentää liikeohjauksella.
 - Automaattitestit lisätty: taikurin kyvyt, seinään pysähtyminen, seinän suuntainen liukuminen ja suuntaikkunan ohjaimet.
-- **Tila:** lähdekoodimuutokset ja testit ovat haarassa. Testejä ei ole vielä ajettu tässä ympäristössä; Vercel-previewä, selainta, WebGL:ää tai Android-laitetta ei ole vielä hyväksytty. Seuraava portti on puhdas build + testit ja sen jälkeen saman commitin preview-selainkoe.
+- **Tila:** `pupu-game09.test.cjs` 13/13 PASS; ASTRAL-CHASE-integraation Vercel-build PASS ja `ASTRAL-CHASE-INTEGRATION01 PASS` (20 moduulia, 34 yhteistä hahmomoduulia, 3 pelitiedostoa). Preview on READY commitille `d8812e1e7d725d2b1b7a46629919988af7b2695e`: https://astral-fusion2-alfa-56tqnubxd-randuxnet-4977.vercel.app/astral-chase/ . Selaimen visuaalinen/WebGL-testi ja Android-kosketus-QA ovat edelleen tekemättä; käyttäjän tarkistus tarvitaan.
 - Tuotantoa ei muutettu, PR:ää ei yhdistetty, eikä aiempia palautuspisteitä muutettu.
+
+- Preview-buildin jälkeinen korjaus: vanha karttasovittimen testi päivitettiin käyttämään uutta pyyhkäisevää törmäysratkaisijaa ja kartan pistekohtaista estekyselyä. Tämä korjaus sisältyy PR-haaraan; preview-build ajettiin samalle lopulliselle koodille commitissa `d8812e1e7d725d2b1b7a46629919988af7b2695e`.
