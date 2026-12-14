@@ -15,7 +15,7 @@ function box(name,cx,cy,cz,w,h,d,color,omitFront=false){
  const x0=cx-w/2,x1=cx+w/2,y0=cy-h/2,y1=cy+h/2,z0=cz-d/2,z1=cz+d/2;
  const p=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
  const e=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
- const filtered=omitFront?e.filter(([a,b])=>!([1,2],[5,6],[1,5],[2,6]).some(([u,v])=>(a===u&&b===v)||(a===v&&b===u))):e;
+ const omitted=new Set(['1:2','2:1','5:6','6:5','1:5','5:1','2:6','6:2']);\n const filtered=omitFront?e.filter(([a,b])=>!omitted.has(a+':'+b)):e;
  return {...line(name,p,color),edges:filtered};
 }
 function createModel(origin=[0,0,0],options={}){
