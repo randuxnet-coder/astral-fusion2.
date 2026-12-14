@@ -134,6 +134,40 @@ function exteriorParts(){
   out.push(piece(tr('Perustuksen sidospalkki · ','Foundation tie beam · ')+zSide+'B',
    [[liftHalfX,pitY,zSide*(liftHalfZ+.12)],[x,pitY,zSide*(liftHalfZ+.12)]], '#bd9b70'));
  }
+ // Structural drawing translated into native XYZ members: guide rails,
+ // landing-door frames, floor ring beams and the overhead support.
+ const shaftHalfX=.39,shaftHalfZ=.41,doorTop=.57;
+ for(const xSide of [-1,1]){
+  const railX=xSide*(shaftHalfX-.065);
+  out.push(piece(tr('Hissin ohjainkisko · ','Elevator guide rail · ')+xSide,
+   [[railX,-.94,-shaftHalfZ+.06],[railX,1.02,-shaftHalfZ+.06]],'#7896a8'));
+  out.push(piece(tr('Kuilun sivutuki · ','Shaft side support · ')+xSide,
+   [[xSide*(liftHalfX+.04),-.79,-shaftHalfZ],[xSide*(liftHalfX+.04),.79,-shaftHalfZ]],'#91aab5'));
+ }
+ for(const y of floorLevels){
+  // Landing-door jambs and lintel; the opening stays clear for the cabin.
+  out.push(piece(tr('Hissin ovipieli · ','Landing-door jamb · ')+y+' A',
+   [[-.31,y,-liftHalfZ],[ -.31,y+doorTop,-liftHalfZ]],'#d6bd8b'));
+  out.push(piece(tr('Hissin ovipieli · ','Landing-door jamb · ')+y+' B',
+   [[.31,y,-liftHalfZ],[.31,y+doorTop,-liftHalfZ]],'#d6bd8b'));
+  out.push(piece(tr('Hissin oven yläpalkki · ','Landing-door lintel · ')+y,
+   [[-.31,y+doorTop,-liftHalfZ],[.31,y+doorTop,-liftHalfZ]],'#d6bd8b'));
+  // Reinforced floor ring beams flank the opening instead of crossing it.
+  for(const zSide of [-1,1]){
+   out.push(piece(tr('Kerrosaukon reunapalkki · ','Floor-opening edge beam · ')+y+' '+zSide,
+    [[-x,y,zSide*(liftHalfZ+.12)],[-liftHalfX-.06,y,zSide*(liftHalfZ+.12)]], '#bd9b70'));
+   out.push(piece(tr('Kerrosaukon reunapalkki · ','Floor-opening edge beam · ')+y+' '+zSide+'B',
+    [[liftHalfX+.06,y,zSide*(liftHalfZ+.12)],[x,y,zSide*(liftHalfZ+.12)]], '#bd9b70'));
+  }
+ }
+ out.push(piece(tr('Hissikuilun yläpuolinen tukipalkki','Elevator overhead support beam'),
+  [[-liftHalfX-.08,1.02,-liftHalfZ-.08],[liftHalfX+.08,1.02,-liftHalfZ-.08],
+   [liftHalfX+.08,1.02,liftHalfZ+.08],[-liftHalfX-.08,1.02,liftHalfZ+.08],
+   [-liftHalfX-.08,1.02,-liftHalfZ-.08]],'#bd9b70'));
+ out.push(piece(tr('Hissikuopan pohjalaatta','Elevator pit base slab'),
+  [[-liftHalfX-.08,-1.13,-liftHalfZ-.08],[liftHalfX+.08,-1.13,-liftHalfZ-.08],
+   [liftHalfX+.08,-1.13,liftHalfZ+.08],[-liftHalfX-.08,-1.13,liftHalfZ+.08],
+   [-liftHalfX-.08,-1.13,-liftHalfZ-.08]],'#a88d70'));
  for(const y of [-.13,.73])for(const wall of [-1,1])out.push(piece(tr('Ikkuna · ','Window · ')+y+' '+wall,
   [[wall*.9-.20,y-.18,z+.012],[wall*.9+.20,y-.18,z+.012],[wall*.9+.20,y+.18,z+.012],[wall*.9-.20,y+.18,z+.012],[wall*.9-.20,y-.18,z+.012]],'#e2c782'));
  out.push(piece(tr('Ulko-ovi','Exterior door'),[[-.30,-.13,z+.019],[-.30,.50,z+.019],[.30,.50,z+.019],[.30,-.13,z+.019]],'#dfbd83'));
@@ -262,8 +296,8 @@ function insertCard(){
  document.head.append(style);
  const card=document.createElement('section');card.id='d16k-card';
  const title=document.createElement('strong');title.textContent=tr('🏠 Taikurin talo','🏠 Wizard house');
- const desc=document.createElement('p');desc.textContent=tr('3 kerrosta · 17 muokattavaa XYZ-huonetta · portaat · hissikuilulle varatut kerrosaukot ja vahvistettu perustusrengas · muokattava ulkokuori ja katto · kalusteet. Malli käyttää Astralin omia työkaluja.',
- '3 levels · 17 editable XYZ rooms · stairs · reserved elevator-shaft openings and reinforced pit foundation ring · native walls, roof and furniture. Uses Astral-native tools.');
+ const desc=document.createElement('p');desc.textContent=tr('3 kerrosta · 17 muokattavaa XYZ-huonetta · portaat · hissikuilun pystytuet, ohjainkiskot, ovipielet, yläpalkki, kerrosaukkojen reunapalkit ja perustusrakenne · muokattava ulkokuori ja katto · kalusteet. Malli käyttää Astralin omia työkaluja.',
+ '3 levels · 17 editable XYZ rooms · stairs · elevator shaft supports, guide rails, landing frames, overhead beam, floor-opening edge beams and pit foundation · native walls, roof and furniture. Uses Astral-native tools.');
  const start=document.createElement('button');start.id='d16k-start';start.type='button';start.textContent=tr('Aloita uutena 3D-projektina','Start new 3D project');start.onclick=startNew;
  const keep=document.createElement('button');keep.id='d16k-continue';keep.type='button';keep.textContent=tr('Jatka nykyistä taloa','Continue current house');keep.onclick=continueCurrent;
  const finish=document.createElement('button');finish.id='d16k-complete';finish.type='button';finish.textContent=tr('Täydennä talomallia','Complete house model');
