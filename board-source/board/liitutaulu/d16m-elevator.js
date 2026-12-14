@@ -95,14 +95,14 @@ function createController(options={}){
  return Object.freeze({call,selectFloor,requestFloor,step,attachRider,detachRider,
   status:snapshot,get sequence(){return sequence;}});
 }
-function insert(){
- const bridge=window.AstralAnimationBridge,model=createModel();
+function insert(options={}){
+ const bridge=window.AstralAnimationBridge,model=createModel(options.origin||[0,0,0],options);
  if(!bridge?.insertCharacter)return {ok:false,reason:'native-xyz-bridge-unavailable'};
  const shaft=bridge.insertCharacter(model.shaft,'Taikurin talon hissikuilu');
  if(!shaft?.id)return {ok:false,reason:'shaft-insert-failed'};
  const cabin=bridge.insertCharacter(model.cabin,'Taikurin talon hissikori');
  if(!cabin?.id)return {ok:false,reason:'cabin-insert-failed',shaftId:shaft.id};
- const controller=createController();
+ const controller=createController(options);
  return {ok:true,shaftId:shaft.id,cabinId:cabin.id,model,controller};
 }
 window.AstralElevatorD16M=Object.freeze({version:VERSION,floors:FLOOR_Y.slice(),floorNames:FLOOR_NAMES.slice(),createModel,createController,insert});
