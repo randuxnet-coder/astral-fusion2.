@@ -10,13 +10,13 @@
 .speed-controls{position:absolute;right:14px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.speed-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.speed-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.speed-controls span{font-size:8px;white-space:nowrap}@media(max-height:500px){.speed-controls{height:142px}.speed-controls input{height:82px}}
 .size-controls{position:absolute;right:64px;bottom:calc(var(--safe-bottom) + 90px);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;width:42px;height:176px;padding:9px 5px;border:1px solid #ffffff38;border-radius:22px;background:#10232d45;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;opacity:.76;text-shadow:0 1px 3px #0009;pointer-events:auto}.size-controls label{font-size:8px;letter-spacing:.08em;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg)}.size-controls input{appearance:slider-vertical;-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:112px;margin:0;accent-color:#d8e6d7;touch-action:pan-x}.size-controls span{font-size:8px;white-space:nowrap}.move-mode-toggle{bottom:calc(var(--safe-bottom) + 126px)}@media(max-height:500px){.size-controls{height:142px;bottom:calc(var(--safe-bottom) + 90px)}.size-controls input{height:82px}}
 
- #pupu-world{position:absolute;inset:0;z-index:0} .hud,.character-select,.touch-controls,.size-controls,.speed-controls,.camera-controls,.restart,.move-mode-toggle{z-index:4}.loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:10px 14px;border:1px solid #ffffff38;border-radius:999px;background:#10232dcc;color:#fff;font-size:12px;pointer-events:none;white-space:nowrap}</style><link rel="stylesheet" href="./game.css">
+ #pupu-world{position:absolute;inset:0;z-index:0} .hud,.character-select,.touch-controls,.size-controls,.speed-controls,.camera-controls,.restart,.move-mode-toggle{z-index:4}.loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(88vw,360px);padding:14px 16px;border:1px solid #ffffff55;border-radius:16px;background:#10232df2;color:#fff;font-size:13px;line-height:1.45;text-align:center;pointer-events:none;box-shadow:0 12px 36px #0008;white-space:normal}.loading strong{display:block;font-size:15px;margin-bottom:5px}.loading .load-time{display:block;margin-top:7px;color:#c9e8dc;font-variant-numeric:tabular-nums}</style><link rel="stylesheet" href="./game.css">
 </head>
 <body>
 <main id="game" aria-label="Pupupeli">
   <section class="stage" aria-label="Pupun pelimaailma">
     <canvas id="pupu-world" aria-label="Kolmiulotteinen pupupelin maailma"></canvas>
-    <div id="astral-loading" class="loading" role="status">Ladataan Astral Chasen 3D-näkymää…</div>
+    <div id="astral-loading" class="loading" role="status" aria-live="polite"><strong>Astral · Senaatintori</strong><span id="load-message">Ladataan karttaa, hahmoja ja pelimaailmaa…</span><span id="load-time" class="load-time">Arvio jäljellä: 30 s</span></div>
     
     <div class="hud" aria-live="polite">
       <div class="counter"><span aria-hidden="true">🥕</span><span id="carrot-count">0 / 3</span></div>
@@ -34,6 +34,19 @@
     <button id="restart-game" class="restart" aria-label="Aloita peli alusta" title="Aloita alusta">↻</button>
   </section>
 </main>
+<script>
+(function(){
+ const started=Date.now(),limit=30,box=()=>document.getElementById('astral-loading');
+ const tick=()=>{const el=box();if(!el){clearInterval(timer);return;}
+ const elapsed=Math.floor((Date.now()-started)/1000),left=Math.max(0,limit-elapsed);
+ const msg=document.getElementById('load-message'),time=document.getElementById('load-time');
+ if(elapsed<limit){if(time)time.textContent='Arvio jäljellä: '+left+' s';}
+ else if(elapsed<60){if(msg)msg.textContent='Lataus kestää tavallista kauemmin. Odotetaan kartan ja 3D-mallien valmistumista…';if(time)time.textContent='Kulunut aika: '+elapsed+' s · tarkistan edelleen';}
+ else{if(msg)msg.textContent='Lataus ei ole valmistunut odotetusti. Tarkista verkkoyhteys tai päivitä sivu.';if(time)time.textContent='Kulunut aika: '+elapsed+' s · lataus saattaa olla jumissa';}
+ };
+ const timer=setInterval(tick,250);tick();
+})();
+</script>
 <script>
 window.astralPupuModuleError=function(file){
  const e=document.getElementById('game-status');
