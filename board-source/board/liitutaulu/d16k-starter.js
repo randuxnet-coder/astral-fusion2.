@@ -140,18 +140,21 @@ function exteriorParts(){
  for(const xSide of [-1,1]){
   const railX=xSide*(shaftHalfX-.065);
   out.push(piece(tr('Hissin ohjainkisko · ','Elevator guide rail · ')+xSide,
-   [[railX,-.94,-shaftHalfZ+.06],[railX,1.02,-shaftHalfZ+.06]],'#7896a8'));
+   [[railX,-1.13,-shaftHalfZ+.06],[railX,1.12,-shaftHalfZ+.06]],'#7896a8'));
   out.push(piece(tr('Kuilun sivutuki · ','Shaft side support · ')+xSide,
    [[xSide*(liftHalfX+.04),-.79,-shaftHalfZ],[xSide*(liftHalfX+.04),.79,-shaftHalfZ]],'#91aab5'));
  }
  for(const y of floorLevels){
-  // Landing-door jambs and lintel; the opening stays clear for the cabin.
+  // The upper landing sits directly below the roof/eaves; its frame is shortened
+  // to the available headroom. Door faces the cabin's +Z entrance.
+  const landingDoorHeight=y>.5?.30:doorTop;
+  const doorZ=liftHalfZ;
   out.push(piece(tr('Hissin ovipieli · ','Landing-door jamb · ')+y+' A',
-   [[-.31,y,-liftHalfZ],[ -.31,y+doorTop,-liftHalfZ]],'#d6bd8b'));
+   [[-.31,y,doorZ],[-.31,y+landingDoorHeight,doorZ]],'#d6bd8b'));
   out.push(piece(tr('Hissin ovipieli · ','Landing-door jamb · ')+y+' B',
-   [[.31,y,-liftHalfZ],[.31,y+doorTop,-liftHalfZ]],'#d6bd8b'));
+   [[.31,y,doorZ],[.31,y+landingDoorHeight,doorZ]],'#d6bd8b'));
   out.push(piece(tr('Hissin oven yläpalkki · ','Landing-door lintel · ')+y,
-   [[-.31,y+doorTop,-liftHalfZ],[.31,y+doorTop,-liftHalfZ]],'#d6bd8b'));
+   [[-.31,y+landingDoorHeight,doorZ],[.31,y+landingDoorHeight,doorZ]],'#d6bd8b'));
   // Reinforced floor ring beams flank the opening instead of crossing it.
   for(const zSide of [-1,1]){
    out.push(piece(tr('Kerrosaukon reunapalkki · ','Floor-opening edge beam · ')+y+' '+zSide,
