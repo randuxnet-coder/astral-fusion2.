@@ -51,7 +51,7 @@ assert.ok(!publicHtml.includes('pupun'),'Legacy pupun label leaked into public g
 assert.ok(publicHtml.includes('Astral Chase'),'Public game title is not Astral Chase');
 
 for(const rel of [...modules,'pupupeli/game.js',...shared]){const target=rel==='pupupeli/game.js'?path.join(out,'astral-chase/game.js'):path.join(out,rel);assert.ok(fs.statSync(target).size>100,'Empty runtime asset: '+rel);execFileSync(process.execPath,['--check',target],{stdio:'pipe'});}
-const animationTests=['pupu-animation01.test.cjs','pupu-game09.test.cjs','games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/dragon-renderer-bridge.test.mjs','games/astral-chase/dragon-animation-runtime.test.mjs','games/astral-chase/pupupeli-dragon-default.test.mjs','games/astral-chase/fox-shared-character-adapter.test.mjs','games/astral-chase/senatintori-pupupeli-adapter.test.mjs','experiments/ASTRAL-CHASE-INTEGRATION01/runtime-fixes.test.mjs'];
+const animationTests=['pupu-animation01.test.cjs','pupu-game09.test.cjs','games/astral-chase/wizard-exit-gaze.test.mjs','games/astral-chase/shared-character-animation-bridge.test.mjs','games/astral-chase/pupu-shared-animation-adapter.test.mjs','games/astral-chase/pupupeli-reactor-coordinate-map.test.mjs','games/astral-chase/snake-shared-animation-adapter.test.mjs','pupu-game09.test.cjs','games/astral-chase/dragon-renderer-bridge.test.mjs','games/astral-chase/dragon-animation-runtime.test.mjs','games/astral-chase/pupupeli-dragon-default.test.mjs','games/astral-chase/fox-shared-character-adapter.test.mjs','games/astral-chase/senatintori-pupupeli-adapter.test.mjs','experiments/ASTRAL-CHASE-INTEGRATION01/runtime-fixes.test.mjs'];
 execFileSync(process.execPath,['--test',...animationTests],{stdio:'inherit'});
 const reactorOverlayRoot='reactor-source/overlays/astral-shared-renderer/';
 const reactorManifest=JSON.parse(fs.readFileSync(path.join(reactorOverlayRoot,'manifest.json'),'utf8'));
@@ -137,6 +137,7 @@ assert.ok(gameJs.includes('/games/astral-chase/dragon-default-packet.gz.b64'),'B
 assert.ok(fs.existsSync(path.join(out,'games/astral-chase/dragon-default-packet.gz.b64')),'Built-in native dragon packet missing from preview output');
 assert.ok(gameJs.includes('uploadPupuRuntimeMeshes')&&gameJs.includes('updatePupuRuntimeMeshes'),'Pupupeli live shared Pupu mesh runtime missing');
 assert.ok(gameJs.includes('/games/astral-chase/shared-character-animation-bridge.mjs'),'Pupupeli shared animation bridge missing');
+assert.ok(gameJs.includes('/games/astral-chase/wizard-exit-gaze.mjs')&&gameJs.includes('astral:wizard-house-exited'),'Taikuri crane-facing runtime is not wired into the Astral game loop');
 assert.ok(gameJs.includes('/games/astral-chase/pupu-shared-animation-adapter.mjs'),'Pupu shared animation adapter missing');
 assert.ok(gameJs.includes('/games/astral-chase/pupupeli-reactor-coordinate-map.mjs'),'Pupupeli reactor coordinate map missing');
 assert.ok(gameJs.includes('/games/astral-chase/snake-shared-animation-adapter.mjs')&&gameJs.includes("characterId:'astral-snake'"),'Snake shared animation runtime integration missing');
