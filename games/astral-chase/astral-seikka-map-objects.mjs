@@ -1,9 +1,12 @@
 // Astral Seikka map objects: reuse the native D15C wizard-house geometry and
-// provide a deterministic UFO pickup/flight/roof-landing state machine.
-const HOUSE = Object.freeze({ x: 12.35, z: 0.28, yaw: 0, scale: 1 });
+// place it on the Cathedral-side park square in the shared Senaatintori map.
+// Local game coordinates are relative to map origin (20,-74); the house
+// center (3.85,0.28) therefore lands at world map coordinate (23.85,-73.72).
+// Provide a deterministic UFO pickup/flight/roof-landing state machine.
+const HOUSE = Object.freeze({ x: 3.85, z: 0.28, yaw: 0, scale: 1 });
 const UFO_HOME_HEIGHT = 7.4;
 const UFO_FIT_MARGIN = 0.82;
-const ROOF = Object.freeze({ minX: 12.0, maxX: 12.8, minZ: -0.12, maxZ: 0.68, rise: 1.9 });
+const ROOF = Object.freeze({ minX: 3.5, maxX: 4.3, minZ: -0.12, maxZ: 0.68, rise: 1.9 });
 
 function packFaces(faces, meshFactory) {
   const groups = new Map();
@@ -169,7 +172,7 @@ export function createAstralSeikkaMapObjects(meshFactory, groundAt, options={}) 
     return {ufo:{x:HOUSE.x,y:roofHeight+3,z:HOUSE.z},beam:true,beamTop:roofHeight+3+beamOffsetY,beamBottom:roofHeight+1.0*(1-landingT),beamRadius,phase:ride.phase};
   }
   const onRoof=(x,z)=>x>=ROOF.minX&&x<=ROOF.maxX&&z>=ROOF.minZ&&z<=ROOF.maxZ;
-  const insideHouse=(x,z)=>x>=11.35&&x<=14.05&&z>=-0.92&&z<=1.52;
+  const insideHouse=(x,z)=>x>=2.85&&x<=5.55&&z>=-0.92&&z<=1.52;
   const blockedAt=(x,z)=>insideHouse(x,z)&&!onRoof(x,z);
   return Object.freeze({
     houseMeshes,ufoMeshes,housePosition:Object.freeze({x:HOUSE.x,y:ground,z:HOUSE.z}),
