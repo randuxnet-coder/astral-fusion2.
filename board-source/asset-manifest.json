@@ -581,8 +581,8 @@
   },
   {
     "file": "pupupeli/game.js",
-    "sha": "aee29558997b67fcb30ca185948dbd5b8bc72530",
-    "size": 79058
+    "sha": "fec7356d9c987a422219a56c6cad8fbd4f71b2dd",
+    "size": 81311
   },
   {
     "file": "pupupeli/index.html",
@@ -619,4 +619,4 @@
     "sha": "e60b3e68fbe333228704ac9ff5adb7c0c105649f",
     "size": 3363
   }
-]
+]\n
