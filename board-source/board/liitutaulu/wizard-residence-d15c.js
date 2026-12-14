@@ -15,10 +15,11 @@ const palette={
  roof:[.14,.20,.26],roof2:[.21,.27,.33],ridge:[.30,.33,.34],
  glass:[.92,.65,.33],glassDay:[.51,.48,.37],frame:[.13,.15,.17],
  railing:[.26,.23,.22],deck:[.47,.37,.28],rock:[.48,.46,.43],rockLight:[.60,.59,.56],
- plants:[.24,.37,.25],ember:[1,.43,.18],light:[.99,.72,.34]
+ plants:[.24,.37,.25],ember:[1,.43,.18],light:[.99,.72,.34],
+ drain:[.22,.47,.58],drainDark:[.12,.25,.32],rain:[.39,.58,.68],inspection:[.47,.52,.52]
 };
 let opts={enabled:true,followHouse:true,x:0,z:0,yaw:0,scale:1,
-  visible:{foundation:true,main:true,roof:true,tower:true,terrace:true,rocks:true,details:true}};
+  drainFall:50,visible:{foundation:true,main:true,roof:true,tower:true,terrace:true,rocks:true,details:true,services:true}};
 try{
  const s=JSON.parse(localStorage.getItem(KEY)||'null');
  if(s&&s.schema==='astral.wizard.house.d15c.v1'){
@@ -26,6 +27,7 @@ try{
    x:finite(s.x)?clamp(s.x,-4,4):0,z:finite(s.z)?clamp(s.z,-4,4):0,
    yaw:finite(s.yaw)?clamp(s.yaw,-Math.PI,Math.PI):0,
    scale:finite(s.scale)?clamp(s.scale,.6,1.3):1,
+   drainFall:finite(s.drainFall)?clamp(s.drainFall,0,100):50,
    visible:{...opts.visible,...(s.visible||{})}};
  }
 }catch(_){}
@@ -37,7 +39,8 @@ const groups=[
  ['tower','Torni ja kartiokatto','Tower and conical roof'],
  ['terrace','Terassit ja pergola','Terraces and pergola'],
  ['rocks','Kallioinen rinne','Rocky slope'],
- ['details','Ikkunat, valot ja koristeet','Windows, light and trim']
+ ['details','Ikkunat, valot ja koristeet','Windows, light and trim'],
+ ['services','Viemärit ja salaojat','Drainage and sewer lines']
 ];
 function pos(x,y,z){return[x,y,z]}
 const base={};let group='main';
@@ -273,7 +276,32 @@ function build(){
  }
  for(const k of groups)if(base[k[0]].length>2600)throw Error('D15c unexpectedly excessive native XYZ geometry '+k[0]);
 }
+function buildServices(){
+ base.services=[];
+ const prior=group;group='services';
+ // Educational geometry only: local scenic XYZ units, not construction dimensions.
+ const floorY=-.605,fall=.035+(opts.drainFall/100)*.055;
+ const floorDrain=[.18,floorY,.18],sump=[.57,floorY-.035,.40],well=[.94,floorY-.035,.78];
+ cylinder(floorDrain[0],floorDrain[1]-.035,floorDrain[2],.045,.045,.07,palette.drainDark,'floor-drain-body',10);
+ cylinder(floorDrain[0],floorDrain[1]+.002,floorDrain[2],.052,.052,.012,palette.inspection,'floor-drain-grate',12);
+ for(let i=0;i<4;i++)bar(pos(floorDrain[0]-.035+i*.023,floorY+.010,floorDrain[2]-.035),
+  pos(floorDrain[0]-.035+i*.023,floorY+.010,floorDrain[2]+.035),.003,palette.drainDark,'drain-grate-slot',4);
+ bar(floorDrain,pos(sump[0],sump[1],sump[2]),.018,palette.drain,'waste-pipe',7);
+ cylinder(sump[0],sump[1]-.11,sump[2],.095,.095,.22,palette.inspection,'sump-chamber',12);
+ cylinder(sump[0],sump[1]+.006,sump[2],.105,.105,.018,palette.drainDark,'sump-cover',12);
+ bar(pos(sump[0],sump[1]+.01,sump[2]),pos(well[0],well[1]-.02,well[2]),.022,palette.drain,'collector-pipe',7);
+ const corners=[[-.62,-.61,-.58],[.82,-.61,-.58],[.82,-.70,.83],[-.62,-.70,.83],[-.62,-.61,-.58]];
+ for(let i=1;i<corners.length;i++)bar(pos(...corners[i-1]),pos(...corners[i]),.014,palette.drainDark,'perimeter-drain',6);
+ cylinder(well[0],well[1]-.13,well[2],.10,.10,.26,palette.inspection,'inspection-well',12);
+ cylinder(well[0],well[1]+.005,well[2],.112,.112,.02,palette.drainDark,'inspection-cover',12);
+ const outletEnd=pos(1.62,well[1]-fall,.99);
+ bar(pos(well[0],well[1]-.02,well[2]),outletEnd,.025,palette.drain,'sewer-outlet',8);
+ bar(pos(.78,.22,.57),pos(.80,-.48,.61),.018,palette.rain,'rain-downpipe',6);
+ bar(pos(.80,-.48,.61),pos(1.18,-.60,.79),.018,palette.rain,'rainwater-branch',6);
+ group=prior;
+}
 build();
+buildServices();
 let timeline=0,cacheKey='',cache=[],cityPresent=false,controls=new Set();
 function houses(){
  const h=window.AstralSceneObjects?.serialize?.()||[];
@@ -347,6 +375,10 @@ function setVisible(key,v){
  if(!Object.hasOwn(opts.visible,key))return false;
  opts.visible[key]=!!v;save();invalidate();return true;
 }
+function setDrainFall(value){
+ const n=Number(value);if(!finite(n))return false;
+ opts.drainFall=clamp(n,0,100);buildServices();save();invalidate();return true;
+}
 function onFrame(t,entries){
  if(!finite(t))return false;
  if(Array.isArray(entries))cityPresent=entries.some(e=>e?.cityRole==='dragon');
@@ -384,6 +416,20 @@ function render(parent){
  button('Kohdista koko taloon','Focus whole house',()=>focus('all'));
  button('Kohdista torniin','Focus tower',()=>focus('tower'));
  button('Kohdista terassiin','Focus terrace',()=>focus('terrace'));
+ const drainPanel=document.createElement('details'),drainTitle=document.createElement('summary');
+ drainTitle.textContent=tr('Kellarin viemäröinnin säädöt','Basement drainage adjustments');
+ drainPanel.append(drainTitle);
+ const drainInfo=document.createElement('p');
+ drainInfo.textContent=tr('Näyttää lattiakaivon, kokoojaputken, tarkastuskaivon, salaojarenkaan ja erillisen sadevesilinjan. Liukusäädin muuttaa vain 3D-havainteen kallistusta.',
+ 'Shows floor drain, collector, inspection chamber, perimeter drain and separate rainwater line. Slider changes only the visual 3D fall.');
+ drainPanel.append(drainInfo);
+ const drainLine=document.createElement('label');
+ drainLine.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;min-height:36px';
+ drainLine.append(document.createTextNode(tr('Putken kaato · havainne','Pipe fall · visual only')));
+ const drainSlider=document.createElement('input');drainSlider.type='range';drainSlider.min='0';drainSlider.max='100';drainSlider.step='5';drainSlider.value=String(opts.drainFall);
+ drainSlider.oninput=()=>setDrainFall(Number(drainSlider.value));
+ drainLine.append(drainSlider);drainPanel.append(drainLine);
+ el.append(drainPanel);
  const position=document.createElement('div');
  const sliders=[
  ['x','Sijainti X','Position X',-2,2,.05],
@@ -412,6 +458,7 @@ function render(parent){
  }
  el.append(checkGroup);
  const node={isConnected:true,update:()=>{
+  drainSlider.value=String(opts.drainFall);
   for(const [key,input] of checks)input.checked=opts.visible[key];
   for(const [key,input] of Object.entries(sliderElems))input.value=opts[key];
   check.checked=opts.enabled;
@@ -425,7 +472,7 @@ const status=()=>{
  return{version:'D15c',enabled:opts.enabled,cityAvailable:inScene(),
   anchorId:an?.source||null,position:an?.position||null,triangles:polys().length,
   geometryGroups:Object.fromEntries(groups.map(([id])=>[id,base[id].length])),
-  view:{...opts,visible:{...opts.visible}},time:timeline,studyReference:'user-supplied coastal residence composite'};
+  view:{...opts,visible:{...opts.visible}},drainage:{visualOnly:true,fallControl:opts.drainFall},time:timeline,studyReference:'user-supplied coastal residence composite'};
 };
 function gamePolygonsAt(position,yaw=0,scale=1){
  if(!Array.isArray(position)||position.length!==3||!position.every(finite)||!finite(yaw)||!finite(scale)||scale<=0)return[];
@@ -438,7 +485,7 @@ function gamePolygonsAt(position,yaw=0,scale=1){
 }
 window.AstralWizardResidenceD15C=Object.freeze({
  version:'D15c',polygons:polys,gamePolygonsAt,onFrame,render,status,focus,boundsPoints,setPosition,setVisible,
- scenePlacement:anchor,groups:()=>groups.map(([id,fi,eng])=>({id,fi,en:eng})),
+ scenePlacement:anchor,setDrainFall,groups:()=>groups.map(([id,fi,eng])=>({id,fi,en:eng})),
  testing:{buildFaces:()=>Object.values(base).reduce((n,p)=>n+p.length,0),groups:()=>Object.fromEntries(Object.entries(base).map(([k,v])=>[k,v.length]))}});
 })();
 
