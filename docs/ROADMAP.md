@@ -346,3 +346,16 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - **Renderöinnin rajaus:** selaintestissä `renderer=canvas` ja `webglReady=false`; tätä ei kirjata WebGL-testiksi. Kamerakulman ja lattioiden peittävyys vaativat vielä visuaalisen viimeistelyn, eikä fyysistä puhelintestiä ole tehty.
 - **Avoin hissi-integraatio:** D16K:n kuilun rakenteet ja ovikehykset näkyvät talossa, mutta D16M:n liikkuvaa hissikoria, ovilehtien animaatiota tai Taikurin mukana kulkevaa hissimatkaa ei ole vielä liitetty tähän talomalliin.
 - **Tila:** rakennekuvien periaatteet ja D16K:n XYZ-rakenneosat on lisätty ja Vercel Previewn selainkäynnistys on vahvistettu. Karttaan sijoitus, D16M:n runtime-integraatio, kameran/kerrosleikkauksen visuaalinen hyväksyntä ja fyysisen puhelimen QA ovat edelleen avoinna. Tuotantoa tai Vercel-aliasta ei muutettu.
+
+
+## 9. Taikurin talon talotekniikka ja veden virtaussuunnat — 14.12.2026
+
+- Uusi Liitutaulun XYZ-moduuli: `board-source/board/liitutaulu/d16v-house-services.js` (D16V).
+- Taloon mallinnetaan viisi erillistä järjestelmäryhmää: sähkökeskus ja ryhmäjohdot sekä hissin syöttö/ohjaus; kylmä- ja lämminvesi; jätevesiviemäri ja tuuletettu nousu; kattosadevedet; perustusten salaojitus.
+- Sähkö- ja vesinousut on sijoitettu hissin keskikuilun ulkopuolelle. Hissin syöttö ja ohjaus ovat omana reittinään. Todellisia jännitteitä, kaapelikokoja, suojauksia tai putkimitoituksia ei ole määritelty.
+- Jätevesihaarat kulkevat kaltevina kohti erillistä pystynousua ja kellarin pääviemäriä. Sadevesi ja salaojat on erotettu jätevesistä. Salaojalla on oma tarkastus-/kokoojapisteen mallinnus.
+- D16V sisältää `validateFlow()`-tarkistuksen, joka käy läpi jätevesi-, sadevesi- ja salaojareittien segmentit ja hylkää ylämäkeen kulkevat vaakasuuntaiset osuudet. Tämä on geometrian suuntatarkistus, ei hydraulinen mitoitus tai todellisen putkiston hyväksyntä.
+- Liitutaulun `index.html` lataa D16V-moduulin, ja D16K:n talon täydennys kutsuu D16V:n `insert()`-toimintoa. Talotekniikka syntyy viitenä erillisenä muokattavana XYZ-ryhmänä.
+- **Tila:** lähdekoodi lisätty kehityshaaraan. Automaattinen selaintesti, 3D-visuaalinen tarkistus, oikeiden huonekalusteiden ja putkipisteiden tarkka kohdistus, sadevesikaivon lopullinen sijoitus sekä puhelin-QA ovat AVOINNA. Reitit ovat suunnittelumallin koordinaatteja; ne eivät vielä osoita todellisia rakennuspiirustuksia.
+- D16M-hissin liike-/ovisovitin on yhä erillinen avoin integraatiotehtävä. D16V ei sulje hissikuilua eikä siirrä putkia hissin liiketilaan.
+- Ei mergeä, tuotantoaliasin muutosta eikä julkaisua. Seuraava hyväksyntä edellyttää `validateFlow()`-testiä, buildia, selaimen 3D-tarkistusta ja sen jälkeen laite-QA:ta.
