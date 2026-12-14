@@ -52,7 +52,7 @@ test("saved or built-in native dragon becomes the initial character", () => {
   assert.match(game, /b\.dataset\.character===selectedCharacter/);
 });
 test("dragon receives movement and camera controls but not rabbit burrows or carrots", () => {
-  assert.match(game, /const valid=\['rabbit','fox','snake','dragon'\]\.includes\(character\)/);
+  assert.match(game, /const valid=\['rabbit','fox','snake','dragon','wizard'\]\.includes\(character\)/);
   assert.match(game, /jump:valid&&character!=='snake'&&character!=='dragon'/);
   assert.match(game, /burrows:character==='rabbit',carrots:character==='rabbit'/);
 });
