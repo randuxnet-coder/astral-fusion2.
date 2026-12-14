@@ -201,3 +201,25 @@ test('PUPU-29 rejects a stale one-ball snake save and accepts the full generated
 });
 
 test('PUPU-30 skips local viewport updates when the original reactor renderer owns WebGL',()=>{assert.match(source,/if\(gl\)gl\.viewport\(0,0,canvas\.width,canvas\.height\)/);});
+
+
+test('PUPU-31 exposes the Liitutaulu-native wizard as a playable Senaatintori character',async()=>{
+ const adapter=await import('./games/astral-chase/liitutaulu-wizard-adapter.mjs');
+ let made=0,animated=0;
+ const oval=(name)=>({name,points:Array.from({length:36},(_,i)=>[Math.cos(i/36*Math.PI*2)*.2,.5+Math.sin(i/36*Math.PI*2)*.2,0]),color:'#8855aa'});
+ const line=(name)=>({name,points:[[0,.5,0],[.2,.2,0]],color:'#332244'});
+ const attachment={magician:()=>[oval('Taikurin pää'),oval('Taikurin vartalo'),line('Oikea olkavarsi'),line('Oikea kyynärvarsi'),line('Oikea kämmen'),line('Vasen olkavarsi'),line('Vasen kyynärvarsi'),line('Vasen kämmen'),line('Oikea jalka'),line('Vasen jalka')],hat:()=>[line('Hatun lieri')]};
+ const model={makeParts(parts){made++;return [...parts,...Array.from({length:10},(_,i)=>oval('D16ZB detail '+i))];},animate(parts,entry,seconds){animated++;assert.ok(['idle','walk'].includes(entry.clip));assert.ok(Number.isFinite(seconds));}};
+ const game={strokesToGameParts(parts){return parts.filter(p=>p.points.length>=6).map(p=>({name:p.name,center:[0,.8,0],radii:[.1,.1,.1],basis:[[1,0,0],[0,1,0],[0,0,1]],color:p.color}));}};
+ const idle=adapter.buildWizardLiitutauluParts({attachment,model,game});
+ const walk=adapter.buildWizardLiitutauluParts({attachment,model,game,seconds:1.2,velocity:.8});
+ assert.equal(idle.ok,true);assert.equal(walk.ok,true);
+ assert.ok(idle.parts.length>=10);assert.ok(idle.nativeParts>=10);
+ assert.equal(idle.source,'Liitutaulu D08a + D16ZB');
+ assert.equal(idle.animation,'idle');assert.equal(walk.animation,'walk');
+ assert.equal(made,2);assert.equal(animated,2);
+ assert.match(source,/wizardButton\.dataset\.character='wizard'/);
+ assert.match(source,/setCharacter\('wizard'\)/);
+ assert.match(source,/wizard:{distance:11/);
+ assert.match(source,/selectedCharacter==='wizard'&&wizardAdapter/);
+});
