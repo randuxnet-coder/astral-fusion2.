@@ -202,8 +202,8 @@
   },
   {
     "file": "liitutaulu/d16k-starter.js",
-    "sha": "1857a7ebb29bd47f00c2c3dc3ad623f23881a10d",
-    "size": 18212
+    "sha": "7391b1f3f3c4b77611982d203ff37b6061b27c3d",
+    "size": 18556
   },
   {
     "file": "liitutaulu/d16l-assistant.js",
@@ -343,8 +343,8 @@
   },
   {
     "file": "liitutaulu/index.html",
-    "sha": "9f7cf755c826c3b5909109f1555268d5f0d65a05",
-    "size": 30718
+    "sha": "ef62eb8e4e67d96257e38f45c04a1c8ab61b6475",
+    "size": 30935
   },
   {
     "file": "liitutaulu/joint-d07f.js",
@@ -608,5 +608,15 @@
     "file": "r7-integrity.json",
     "sha": "887ba7c7040bc9cedd4344c9834400d749129168",
     "size": 228
+  },
+  {
+    "file": "liitutaulu/d16m-elevator.js",
+    "sha": "4853627c866f97adaeae9c970d7994a380adc7cd",
+    "size": 7073
+  },
+  {
+    "file": "liitutaulu/d16n-house-lift.js",
+    "sha": "e60b3e68fbe333228704ac9ff5adb7c0c105649f",
+    "size": 3363
   }
 ]
