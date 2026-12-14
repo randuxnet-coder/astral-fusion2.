@@ -249,13 +249,15 @@ async function complete(){
   const structure=addStructure();
   say(tr('Kiinnitetään jääkaappi, lavuaari, kiuas ja lauteet…','Attaching fridge, sink, heater and benches…'));
   const equipment=await placeFurniture();
+  say(tr('Asennetaan sähköt, käyttövesi, viemärit ja kuivatus…','Installing power, water, drains and site drainage…'));
+  const services=window.AstralHouseServicesD16V?.insert?.()||{ok:false,reason:'D16V-unavailable'};
   // Leave the whole house in the same native free-3D camera used by the reactor.
   // Do not introduce a second renderer or a separate navigation system.
   window.AstralViewModesD14A?.setMode?.('free');
   window.AstralCameraControlsD08e?.enable?.(true);
-  last={ok:!!(floors?.ok&&structure?.ok&&equipment?.ok),floors,structure,equipment,at:Date.now()};
+  last={ok:!!(floors?.ok&&structure?.ok&&equipment?.ok&&services?.ok),floors,structure,equipment,services,at:Date.now()};
   try{localStorage.setItem(KEY,JSON.stringify({version:'D16K',at:last.at,rooms:17,structure:structure.groups,attached:equipment.linked}));}catch(_){}
-  const msg=last.ok?tr('Taikurin talo valmis muokattavaksi: 17 huonetta, kaksi portaikkoa, ulkokuori ja kalusteet.','Wizard house ready for editing: 17 rooms, 2 stairs, exterior and furniture.'):
+  const msg=last.ok?tr('Taikurin talo valmis muokattavaksi: 17 huonetta, kaksi portaikkoa, ulkokuori, kalusteet ja talotekniikan 3D-reitit.','Wizard house ready for editing: 17 rooms, 2 stairs, exterior, furniture and 3D service routes.'):
     tr('Taikurin talo lisättiin osittain. Tarkista huoneiden ja kiinnitysten tila.','The Wizard house was partially added. Check rooms and attachments.');
   say(msg);return last;
  }catch(e){
@@ -299,7 +301,7 @@ function insertCard(){
  document.head.append(style);
  const card=document.createElement('section');card.id='d16k-card';
  const title=document.createElement('strong');title.textContent=tr('🏠 Taikurin talo','🏠 Wizard house');
- const desc=document.createElement('p');desc.textContent=tr('3 kerrosta · 17 muokattavaa XYZ-huonetta · portaat · hissikuilun pystytuet, ohjainkiskot, ovipielet, yläpalkki, kerrosaukkojen reunapalkit ja perustusrakenne · muokattava ulkokuori ja katto · kalusteet. Malli käyttää Astralin omia työkaluja.',
+ const desc=document.createElement('p');desc.textContent=tr('3 kerrosta · 17 muokattavaa XYZ-huonetta · portaat ja hissiperustus · ulkokuori ja katto · kalusteet · sähköt, käyttövesi, jätevesi, sadevedet ja salaojat erillisinä 3D-reitteinä. Viemärien vietot tarkistetaan.',
  '3 levels · 17 editable XYZ rooms · stairs · elevator shaft supports, guide rails, landing frames, overhead beam, floor-opening edge beams and pit foundation · native walls, roof and furniture. Uses Astral-native tools.');
  const start=document.createElement('button');start.id='d16k-start';start.type='button';start.textContent=tr('Aloita uutena 3D-projektina','Start new 3D project');start.onclick=startNew;
  const keep=document.createElement('button');keep.id='d16k-continue';keep.type='button';keep.textContent=tr('Jatka nykyistä taloa','Continue current house');keep.onclick=continueCurrent;
