@@ -102,7 +102,7 @@ function makeShelterCutaway(meshFactory, ground) {
     door:[.25,.31,.34],seal:[.82,.67,.34],duct:[.68,.73,.75],
     filter:[.38,.54,.48],pipe:[.45,.62,.69],light:[.95,.76,.38]
   };
-  const y=ground-4.1, x=HOUSE.x, z=HOUSE.z-2.65;
+  const y=ground-2.4, x=HOUSE.x, z=HOUSE.z-2.65;
   const addBox=(cx,cy,cz,w,h,d,color,omit=[])=>{
     const a=cx-w/2,b=cx+w/2,c=cy-h/2,e=cy+h/2,g=cz-d/2,k=cz+d/2;
     const p=[[a,c,g],[b,c,g],[b,e,g],[a,e,g],[a,c,k],[b,c,k],[b,e,k],[a,e,k]];
@@ -132,14 +132,23 @@ function makeShelterCutaway(meshFactory, ground) {
   // Water and waste service lines, visually differentiated.
   addBox(x-.95,y+.18,z-.82,.10,.10,1.45,colors.pipe);
   addBox(x-.78,y+.18,z-.82,.10,.10,1.45,colors.soil);
-  // Protected access corridor connecting house cellar to airlock.
-  addBox(x,y+.24,z+2.10,1.15,.18,1.45,colors.floor);
-  addBox(x-.58,y+.68,z+2.10,.14,.90,1.45,colors.concrete);
-  addBox(x+.58,y+.68,z+2.10,.14,.90,1.45,colors.concrete);
-  addBox(x,y+1.12,z+2.10,1.15,.16,1.45,colors.concrete);
-  // Lift shaft ends at the cellar level; it does not continue into the shelter.
-  addBox(x-1.30,y+1.0,z+2.72,.72,2.0,.72,colors.concrete,["front","top"]);
-  addBox(x-1.30,y+.16,z+2.72,.62,.08,.62,colors.door);
+  // Sloped protected passage descends from the cellar threshold to the airlock.
+  const rampX=x, zTop=z+3.05, zBottom=z+1.42;
+  const yTop=ground-.70, yBottom=y+.24;
+  const rampCorners=[
+    [rampX-.48,yTop,zTop],[rampX+.48,yTop,zTop],
+    [rampX+.48,yBottom,zBottom],[rampX-.48,yBottom,zBottom]
+  ];
+  for(const tri of [[0,1,2],[0,2,3]])faces.push({v:tri.map(i=>rampCorners[i]),c:colors.floor,kind:"shelter:ramp"});
+  const wallTop=1.05;
+  for(const side of [-1,1]){
+    const xx=rampX+side*.56;
+    const a=[xx,yTop,zTop],b=[xx,yTop+wallTop,zTop],c=[xx,yBottom+wallTop,zBottom],d=[xx,yBottom,zBottom];
+    faces.push({v:[a,b,c],c:colors.concrete,kind:"shelter:ramp-wall"},{v:[a,c,d],c:colors.concrete,kind:"shelter:ramp-wall"});
+  }
+  // The lift terminates at the cellar threshold; it has no shaft into the shelter.
+  addBox(x-1.30,ground-.60,HOUSE.z+.28,.72,1.35,.72,colors.concrete,["front","top"]);
+  addBox(x-1.30,ground-.60,HOUSE.z+.64,.62,1.05,.08,colors.door);
   // Independent emergency escape passage and surface hatch.
   addBox(x+1.35,y+.20,z-2.35,.90,.18,1.55,colors.floor);
   addBox(x+.91,y+.64,z-2.35,.14,.90,1.55,colors.concrete);
