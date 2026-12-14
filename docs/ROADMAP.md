@@ -402,3 +402,13 @@ Kohde: **Astral / Senaatintorin Taikurin talo / Liitutaulun yhteinen XYZ-geometr
 - Uusi runtime-moduuli lisätty Astral Chasen julkaistavaan lähdeluetteloon.
 - **Avoinna:** Senaatintorin mobiilinosturin omaa liikkuvaa hahmoa/koordinaattirajapintaa ei ole vielä toteutettu, eikä talosta poistumisen automaattista tapahtumaa ole vielä kytketty hissi-/ovikävelyn runtimeen. Siksi uusi katseohjain on pelisilmukassa ja sen käynnistysrajapinta on valmis, mutta koko talosta ulos → nosturiin katsominen -animaatioketjua ei voi vielä merkitä visuaalisesti valmiiksi.
 - Selaimen WebGL-smoke ja fyysisen Android-laitteen QA ovat avoinna. Tuotantoa, tuotantoaliasta tai PR:n merge-tilaa ei muutettu.
+
+
+## 11. Taikuri vapaan seikkailun päähahmoksi — 14.12.2026
+
+- Päätös: Astral Seikan oletushahmo on Taikuri, kun Liitutaulun D08a/D16ZB-malli latautuu. Jos mallia ei saada, vanha varahahmon valinta säilyy eikä käynnistystä teeskennellä Taikuriksi.
+- Taikuri käyttää nykyistä Astralin liike-, törmäys-, kamera- ja hyppyohjausta. Pelaajalle ei aseteta pakollista porkkana- tai muuta hahmokohtaista tehtäväketjua; vapaassa pelissä hän voi tutkia Senaatintoria ja käyttää pelimaailman toimintoja omaan tahtiinsa.
+- Pupu, kettu, käärme ja lohikäärme säilyvät valittavina hahmoina. Liitutaulu pysyy yhteisenä hahmo- ja 3D-geometriaytimenä.
+- Tämä muutos asettaa Taikurin oletukseksi ja näyttää vapaan pelin aloitusohjeen. Se ei vielä todista selaimessa Taikurin mallin latautumista, kartan koko liikkumisaluetta, hissiä, nosturin toimintaa eikä mobiililaitteen ohjausta.
+- Preview on build-tilassa READY commitille `057a141d7525d32ec04f1722ad953dc74814d064`; kyseinen deployment on ennen tätä Taikurin oletushahmoksi muuttavaa commitia. Uusi preview ja selain-QA tarvitaan.
+- PR #111 pysyy draftina ja tuotanto koskemattomana.
