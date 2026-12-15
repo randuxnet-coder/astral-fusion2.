@@ -7,11 +7,15 @@ import assert from "node:assert/strict";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 import { checkSenatintoriS1 } from "./senatintori-s1-check01.mjs";
 import {
+  KARTTAPOHJA_EXCLUDED_KINDS,
   MAX_BUCKET_VERTICES,
   batchLibraryFaces,
   cameraArcParams,
   createKarttapohjaBatches,
   describeBatches,
+  karttapohjaMaterialSpec,
+  textureKindForFace,
+  uvForFace,
 } from "./senatintori-karttapohja-adapter01.mjs";
 import {
   GRID_BOUNDS,
@@ -28,8 +32,11 @@ import {
 } from "./senatintori-grid01.mjs";
 import {
   KARTTAPOHJA_CAMERA_CANDIDATES,
+  KARTTAPOHJA_FRAMING_POINTS,
   KARTTAPOHJA_LANDMARKS,
   frameKarttapohjaStart,
+  frustumFitForCandidate,
+  frustumFitForPoint,
   landmarkVisible,
   raySegmentHitsBox,
 } from "./senatintori-framing01.mjs";
@@ -50,10 +57,13 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  assert.equal(batched.triangleCount, 75112);
+  // Kirjastossa 75112 kolmiota; näkymästä on jätetty pois 24
+  // kristallikasvoa (korjauskierros kohta 3) — data jää kirjastoon.
+  assert.equal(batched.triangleCount, 75112 - 24);
+  assert.equal(batched.skippedExcluded, 24);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 75112);
-  assert.equal(batched.vertexCount, 75112 * 3);
+  assert.equal(summary.triangleCount, 75112 - 24);
+  assert.equal(batched.vertexCount, (75112 - 24) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -61,6 +71,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   for (const bucket of batched.buckets) {
     assert.equal(bucket.positions.length, bucket.vertexCount * 3);
     assert.equal(bucket.normals.length, bucket.vertexCount * 3);
+    assert.equal(bucket.uvs.length, bucket.vertexCount * 2, "UV:t joka kärjelle");
     assert.equal(bucket.indices.length, bucket.triangleCount * 3);
     // Indeksit ovat peräkkäiset kolmikot (flat shading, ei jaettuja kärkiä).
     for (let i = 0; i < bucket.indices.length; i += 3) {
@@ -91,6 +102,68 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
     assert.ok(bucket.kinds.every((k) => detailKinds.includes(k)),
       `detailOnly-erässä ei-LOD-laji: ${bucket.kinds.join(",")}`);
   }
+});
+
+test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
+  // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
+  // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
+  // (75112) säilyvät — vain näkymän erät puhdistetaan.
+  assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
+  const world = createSenatintori();
+  assert.equal(world.crystals().length, 3, "data jää kirjastoon");
+  assert.equal(world.faces().filter((f) => f.kind === "crystal").length, 24);
+  const batched = batchLibraryFaces(world, { detailKinds: world.loading().detailKinds });
+  assert.equal(batched.skippedExcluded, 24, "24 kristallikasvoa ohitettu");
+  for (const bucket of batched.buckets) {
+    assert.ok(!bucket.kinds.includes("crystal"), `kristallieriä: ${bucket.key}`);
+    assert.ok(!["#35c8ff", "#ffd23e", "#b45cff"].includes(bucket.colorHex),
+      `kristalliväri erässä: ${bucket.colorHex}`);
+  }
+  // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
+  const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
+  assert.equal(withCrystals.triangleCount, 75112);
+  assert.equal(withCrystals.skippedExcluded, 0);
+});
+
+test("adapteri: tekstuurilajit + UV:t + materiaali (ei backface-cullingia)", () => {
+  // Korjauskierros kohta 4 (tekstuurit) ja kohta 5 (seinät).
+  const wall = { kind: "building", v: [[0, 0, 0], [0, 10, 0], [16, 10, 0]] };
+  const wallN = [0, 0, 1];
+  assert.equal(textureKindForFace(wall, wallN), "facade");
+  const uv = uvForFace(wall, "facade", wallN);
+  assert.deepEqual(uv, [0, 0, 0, 10 / 8, 16 / 16, 10 / 8], "seinä-UV:t 16x8 m laatta");
+  // Katto (vaakakasvo) ei saa julkisivukuviota.
+  const roof = { kind: "building", v: [[0, 10, 0], [16, 10, 0], [16, 10, 16]] };
+  assert.equal(textureKindForFace(roof, [0, 1, 0]), null);
+  assert.equal(uvForFace(roof, null, [0, 1, 0]), null);
+  assert.equal(textureKindForFace({ kind: "ground", v: wall.v }, [0, 1, 0]), "cobble");
+  assert.equal(textureKindForFace({ kind: "plaza-slab", v: wall.v }, [0, 1, 0]), "slab");
+  const cobbleUv = uvForFace({ kind: "ground", v: [[0, 0, 0], [4, 0, 0], [4, 0, 4]] }, "cobble", [0, 1, 0]);
+  assert.deepEqual(cobbleUv, [0, 0, 1, 0, 1, 1], "mukulakivi-UV:t 4 m laatta");
+  // Oikeasta kirjastosta: teksturoidut erät ovat olemassa joka
+  // lajille, ja jokaisen erän materiaali on kaksipuolinen.
+  const { batched, summary } = createKarttapohjaBatches();
+  assert.ok(summary.texturedMeshCount > 0, "teksturoidut erät");
+  for (const kind of ["cobble", "slab", "facade"]) {
+    assert.ok(batched.buckets.some((b) => b.texture === kind), `${kind}-eriä on`);
+  }
+  for (const bucket of batched.buckets) {
+    const spec = karttapohjaMaterialSpec(bucket);
+    assert.equal(spec.backFaceCulling, false, "seinät näkyvät molemmin puolin");
+    assert.equal(spec.texture, bucket.texture || null);
+    assert.equal(spec.colorHex, bucket.colorHex);
+  }
+  // Julkisivuerien UV:t ovat laatan skaalassa (16 m / 8 m):
+  // leveimmän rakennuksen u on alle 30, v alle 4.
+  const facadeBucket = batched.buckets.find((b) => b.texture === "facade");
+  assert.ok(facadeBucket, "julkisivueriä on");
+  let maxU = 0, maxV = 0;
+  for (let i = 0; i < facadeBucket.uvs.length; i += 2) {
+    maxU = Math.max(maxU, Math.abs(facadeBucket.uvs[i]));
+    maxV = Math.max(maxV, Math.abs(facadeBucket.uvs[i + 1]));
+  }
+  assert.ok(maxU > 1 && maxU < 40, `facade-u ${maxU}`);
+  assert.ok(maxV > 0 && maxV < 4, `facade-v ${maxV}`);
 });
 
 test("cameraArcParams: kiertoparametrit palauttavat saman paikan", () => {
@@ -285,4 +358,35 @@ test("seinät: rakennusten pystykasvot ovat kirjastossa ja osoittavat ulospäin"
   assert.equal(inward.length, 0, `sisäänpäin osoittavia seinäkasvoja: ${inward.slice(0, 5).join("; ")}`);
   assert.ok(outward > 500, `ulkopintoja: ${outward}/${vertical} (epäselviä ${inconclusive})`);
   assert.equal(outward + inconclusive, vertical, "jokainen pystykasvo on ulko- tai epäselvä");
+});
+
+test("kehystys: oletusnäkymässä kirkko + kupoli mahtuvat kuvakulmaan", () => {
+  // Korjauskierros 2026-12-15 (2), kohta 6: aiempi pose
+  // (80, 94, 52) -> (-2, 14, -20) näki kirkon säteellä, mutta
+  // kupolin huippu oli 21,9° katselun yläpuolella (pysty-
+  // puolikas 22,9°) — kupoli leikkautui, näkyi vain portaat.
+  const overview = KARTTAPOHJA_CAMERA_CANDIDATES.find((c) => c.id === "overview-south");
+  assert.deepEqual(overview.position, [95, 110, 70]);
+  assert.deepEqual(overview.target, [-8, 20, -35]);
+  const fit = frustumFitForCandidate(overview, KARTTAPOHJA_FRAMING_POINTS);
+  assert.equal(fit.fits, true, "kaikki kehystyspisteet kuvassa");
+  const dome = fit.perPoint.find((p) => p.id === "domeTop");
+  assert.ok(Math.abs(dome.pitch) <= 18,
+    `kupolin huippu ${dome.pitch.toFixed(1)}° yläpuolella, marginaali pystyreunaan (22,9°) puuttuu`);
+  assert.ok(fit.maxPitch <= 18, `pahin pysty ${fit.maxPitch.toFixed(1)}°`);
+  // Regressio: vanha pose EI läpäise samaa tarkistusta.
+  const oldFit = frustumFitForPoint(
+    { position: [80, 94, 52], target: [-2, 14, -20] },
+    [-16, 54, -72],
+  );
+  assert.ok(Math.abs(oldFit.pitch) > 18,
+    `vanha pose kupoli ${oldFit.pitch.toFixed(1)}° — tarkistuksen on jäätävä siitä kiinni`);
+  assert.ok(!oldFit.fitsVertical || Math.abs(oldFit.pitch) > 18);
+  // Valittu aloituskehystys on yhä overview-south ja näkee
+  // kaikki maamerkit säteellä.
+  const framing = frameKarttapohjaStart();
+  assert.equal(framing.candidateId, "overview-south");
+  assert.equal(framing.visible, framing.total);
+  assert.deepEqual(framing.camera.position, [95, 110, 70]);
+  assert.deepEqual(framing.camera.target, [-8, 20, -35]);
 });

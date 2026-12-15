@@ -15,9 +15,10 @@
 import { Babylon } from "./BabylonRuntime.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
-import { lodForDistance } from "./SenaatintoriChunks.mjs";
+import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
-import { createKarttapohjaBatches, cameraArcParams } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { createKarttapohjaBatches, cameraArcParams, karttapohjaMaterialSpec } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { drawCobbleTexture, drawFacadeTexture, drawSlabTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap } from "../games/senatintori-karttapohja-map01.mjs";
 
@@ -86,6 +87,31 @@ try {
   scene.fogEnd = 800;
 
   const bucketMeshes = [];
+  // Tekstuurit (korjauskierros kohta 4): yksi DynamicTexture
+  // lajia + seinäväriä kohti (julkisivun tausta on erän väri),
+  // välimuistissa — ei yhtä tekstuuria / erä (171 erää).
+  const textureCache = new Map();
+  function bucketTexture(mountScene, bucket) {
+    if (!bucket.texture) return null;
+    const key = bucket.texture === "facade" ? `facade:${bucket.colorHex}` : bucket.texture;
+    let tex = textureCache.get(key);
+    if (tex) return tex;
+    const spec = bucket.texture === "cobble" ? SENATINTORI_TEXTURE_TILES.cobble
+      : bucket.texture === "slab" ? SENATINTORI_TEXTURE_TILES.slab
+      : SENATINTORI_TEXTURE_TILES.facade;
+    tex = new Babylon.DynamicTexture(`karttapohja-tex-${key}`, { width: spec.width, height: spec.height }, mountScene, false);
+    const ctx = tex.getContext();
+    if (bucket.texture === "cobble") drawCobbleTexture(ctx, {});
+    else if (bucket.texture === "slab") drawSlabTexture(ctx, {});
+    else drawFacadeTexture(ctx, { wallColor: bucket.colorHex });
+    tex.update();
+    if (Babylon.Texture?.WRAP_ADDRESSMODE !== undefined) {
+      tex.wrapU = Babylon.Texture.WRAP_ADDRESSMODE;
+      tex.wrapV = Babylon.Texture.WRAP_ADDRESSMODE;
+    }
+    textureCache.set(key, tex);
+    return tex;
+  }
   const adapter = {
     id: "senatintori-karttapohja",
     mount({ scene: mountScene, babylon }) {
@@ -95,12 +121,28 @@ try {
         vertexData.positions = bucket.positions.slice();
         vertexData.normals = bucket.normals.slice();
         vertexData.indices = bucket.indices.slice();
+        if (bucket.uvs?.length) vertexData.uvs = bucket.uvs.slice();
         vertexData.applyToMesh(mesh, true);
+        const spec = karttapohjaMaterialSpec(bucket);
         const material = new babylon.StandardMaterial(`${mesh.name}-material`, mountScene);
-        const [r, g, b] = bucket.color;
-        material.diffuseColor = new babylon.Color3(r, g, b);
-        material.specularColor = new babylon.Color3(0.18, 0.18, 0.18);
-        material.specularPower = 36;
+        // Teksturoidulla erällä diffuusi on valkoinen: kuvio
+        // kantaa seinäväriä jo taustassaan (väri × väri
+        // tummentaisi seinät kaksinkertaisesti). Litteällä
+        // erällä diffuusi on erän väri kuten ennenkin.
+        const diffuseTex = bucketTexture(mountScene, bucket);
+        if (diffuseTex) {
+          material.diffuseColor = new babylon.Color3(1, 1, 1);
+          material.diffuseTexture = diffuseTex;
+        } else {
+          const [r, g, b] = spec.diffuseColor;
+          material.diffuseColor = new babylon.Color3(r, g, b);
+        }
+        const [sr, sg, sb] = spec.specularColor;
+        material.specularColor = new babylon.Color3(sr, sg, sb);
+        material.specularPower = spec.specularPower;
+        // Kaksipuolinen: lähin seinä ei katoa, kun kamera pääsee
+        // rakennuksen sisään tai aivan seinää vasten (kohta 5).
+        material.backFaceCulling = spec.backFaceCulling;
         if (bucket.ground) {
           // Maan valon erillistesti (vaihe 1, kohta f): maan erät
           // saavat emissiivisen pohjan (korjauskierros 2, F1), jotta
@@ -125,26 +167,17 @@ try {
   await core.mount(adapter);
 
   // Lohkonäkyvyys (SenaatintoriChunks, kirjaston loading()-rajat
-  // near 120 m / far 220 m). Etäisyys mitataan applyChunkVisibility-
-  // funktiossa katsomispisteestä, ks. sen kommentti.
-  function distanceToBounds(position, bounds) {
-    const dx = Math.max(bounds.min[0] - position[0], 0, position[0] - bounds.max[0]);
-    const dy = Math.max(bounds.min[1] - position[1], 0, position[1] - bounds.max[1]);
-    const dz = Math.max(bounds.min[2] - position[2], 0, position[2] - bounds.max[2]);
-    return Math.sqrt(dx * dx + dy * dy + dz * dz);
-  }
-  // Lohkonäkyvyys KATSOMISPISTEESTÄ (kameran target), ei kameran
-  // paikasta (SenaatintoriChunks, kirjaston loading()-rajat near
-  // 120 m / far 220 m). Paikkaan perustuva etäisyys piilotti
-  // kokonaisia lohkoja korkealta kuvatessa: oletusnäkymästä kirkko-
-  // lohko oli hidden (225 m) ja ylhäältä-näkymästä lähes koko
-  // kaupunki (240–262 m), vaikka lohkot olivat kuvan keskellä —
-  // siksi rakennusten seinät "puuttuivat". Kohde on kuvan keskellä,
-  // joten sen etäisyys lohkoon on oikea näkyvyysmitta; korkeus ei
-  // saa piilottaa katsottavaa. Päivitetään FPS-rivillä.
+  // near 120 m / far 220 m). Etäisyys on lähempi kameran paikasta
+  // ja katsomispisteestä mitatuista (chunkLodDistance): lohko
+  // piiloutuu vain, jos se on kaukana molemmista — korkea
+  // yleiskatsaus ei piilota katsottavia lohkoja, eikä kameran
+  // vieressä oleva lohko katoa, kun katse on muualla
+  // (korjauskierros 2026-12-15 (2), kohta 5). Päivitetään FPS-rivillä.
   function applyChunkVisibility() {
     const t = runtime.camera.target;
     const focus = [t.x, t.y, t.z];
+    const p = runtime.camera.position;
+    const cameraPosition = [p.x, p.y, p.z];
     for (const { mesh, bucket } of bucketMeshes) {
       // 'always' on aina full (maasto ei koskaan piiloudu);
       // sen rajauslaatikko on koko kaupunki, joten etäisyys siihen
@@ -152,7 +185,7 @@ try {
       if (bucket.chunk === "always") { mesh.setEnabled(true); continue; }
       const bounds = chunkBounds.get(bucket.chunk);
       const lod = bounds
-        ? lodForDistance(distanceToBounds(focus, bounds), { nearDistance: loading.nearDistance, farDistance: loading.farDistance })
+        ? lodForDistance(chunkLodDistance(cameraPosition, focus, bounds), { nearDistance: loading.nearDistance, farDistance: loading.farDistance })
         : "full";
       mesh.setEnabled(lod !== "hidden" && !(lod === "reduced" && bucket.detailOnly));
     }
@@ -196,7 +229,9 @@ try {
       fps: Math.round(lastFps),
       meshes: scene.meshes.length,
       karttapohjaMeshes: bucketMeshes.length,
+      texturedMeshes: summary.texturedMeshCount,
       triangles: summary.triangleCount,
+      skippedCrystalFaces: summary.skippedExcluded,
       groundEmissive: ground?.mesh.material.emissiveColor,
       groundDiffuse: ground?.mesh.material.diffuseColor,
       hemiIntensity: hemi?.intensity,

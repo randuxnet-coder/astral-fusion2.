@@ -26,8 +26,76 @@
  * kytkeä eräkohtaisesti.
  */
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
+import { SENATINTORI_TEXTURE_TILES } from "./senatintori-textures01.mjs";
 
 export const MAX_BUCKET_VERTICES = 60000;
+
+// Karttapohjan näkymästä pois jätettävät lajit (korjauskierros
+// 2026-12-15, kohta 3): kristallit ovat kirjaston dataa
+// (world.crystals() jää), mutta näkymä ei asenna niitä —
+// ei 3D:hen, ei 2D-karttaan eikä HUDiin. Dataan ei kosketa.
+export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal"]));
+
+/**
+ * Tekstuurilaji kasvolle (senatintori-textures01.mjs).
+ * - mukulakivi: maa (terrain/ground), laatta 4 m.
+ * - ruudukkokiveys: torin laatta (plaza-slab), laatta 9,5×62/7 m.
+ * - julkisivu: rakennusten pystyseinät (building/fill-block),
+ *   laatta 16×8 m; katot ja muut pinnat jäävät litteiksi.
+ * Muut lajit: null (litteä väri, ei UV-kuviota).
+ */
+export function textureKindForFace(face, normal) {
+  if (!face || typeof face.kind !== "string") return null;
+  if (face.kind === "terrain" || face.kind === "ground") return "cobble";
+  if (face.kind === "plaza-slab") return "slab";
+  if (face.kind === "building" || face.kind === "fill-block") {
+    if (Array.isArray(normal) && Math.abs(normal[1]) < 0.5) return "facade";
+  }
+  return null;
+}
+
+/**
+ * UV-koordinaatit kasvon kärjille (tasoprojektio maailman
+ * koordinaateista, laatan mitat textures-moduulista).
+ * Palauttaa [u0,v0,u1,v1,u2,v2] tai null, jos ei kuviota.
+ */
+export function uvForFace(face, texture, normal) {
+  if (!texture || !Array.isArray(face?.v) || face.v.length !== 3) return null;
+  if (texture === "cobble") {
+    const t = SENATINTORI_TEXTURE_TILES.cobble.tileMeters;
+    return face.v.flatMap((p) => [p[0] / t, p[2] / t]);
+  }
+  if (texture === "slab") {
+    const { tileMetersX, tileMetersZ } = SENATINTORI_TEXTURE_TILES.slab;
+    return face.v.flatMap((p) => [p[0] / tileMetersX, p[2] / tileMetersZ]);
+  }
+  if (texture === "facade") {
+    const { tileMetersX, tileMetersY } = SENATINTORI_TEXTURE_TILES.facade;
+    const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
+    return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / tileMetersX, p[1] / tileMetersY]);
+  }
+  return null;
+}
+
+/**
+ * Materiaalin esitystiedot erälle (demo käyttää tätä, ei arvaa).
+ * backFaceCulling on aina false: kirjaston rungot ovat ulospäin
+ * suunnattuja, mutta kamera pääsee kiertäessään rakennuksen
+ * sisään/vastaan seinää (ArcRotate-säde 60 m), jolloin
+ * yksipuolinen seinä katoaisi sisältä katsottuna — lähimmän
+ * seinän on näkyttävä aina (korjauskierros kohta 5).
+ */
+export function karttapohjaMaterialSpec(bucket) {
+  return Object.freeze({
+    diffuseColor: bucket.color.slice(),
+    colorHex: bucket.colorHex,
+    specularColor: [0.18, 0.18, 0.18],
+    specularPower: 36,
+    backFaceCulling: false,
+    texture: bucket.texture || null,
+    ground: !!bucket.ground,
+  });
+}
 
 // Maan osat (kirjaston GROUND_KINDS): näiden erät saavat
 // emissiivisen pohjan; asfaltti jää tarkoituksella tummaksi,
@@ -61,13 +129,15 @@ function rgbToHex(c) {
 export function batchLibraryFaces(facesOrWorld, options = {}) {
   const faces = Array.isArray(facesOrWorld) ? facesOrWorld : facesOrWorld.faces();
   const detailKinds = new Set(options.detailKinds || []);
+  const excludedKinds = new Set(options.excludedKinds || KARTTAPOHJA_EXCLUDED_KINDS);
   const buckets = new Map();
   const bucketList = [];
   let skippedDegenerate = 0;
+  let skippedExcluded = 0;
   let triangleCount = 0;
 
-  function bucketFor(face, isGround) {
-    const key = `${colorKey(face.c)}|${isGround ? "ground" : "surface"}|${face.chunk || "always"}`;
+  function bucketFor(face, isGround, texture) {
+    const key = `${colorKey(face.c)}|${isGround ? "ground" : "surface"}|${face.chunk || "always"}|${texture || "flat"}`;
     let bucket = buckets.get(key);
     if (!bucket || bucket.vertexCount + 3 > MAX_BUCKET_VERTICES) {
       bucket = {
@@ -76,8 +146,10 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
         colorHex: rgbToHex(face.c),
         ground: isGround,
         chunk: face.chunk || "always",
+        texture: texture || null,
         positions: [],
         normals: [],
+        uvs: [],
         indices: [],
         vertexCount: 0,
         triangleCount: 0,
@@ -91,14 +163,22 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
   }
 
   for (const face of faces) {
+    // Näkymästä pois jätetyt lajit (esim. kristallit): data jää
+    // kirjastoon, mutta näkymään ei asenneta yhtään niiden kasvoa.
+    if (excludedKinds.has(face.kind)) { skippedExcluded++; continue; }
     const n = normalOf(face.v[0], face.v[1], face.v[2]);
     if (n === null) { skippedDegenerate++; continue; }
     const isGround = KARTTAPOHJA_GROUND_KINDS.has(face.kind);
-    const bucket = bucketFor(face, isGround);
+    const texture = textureKindForFace(face, n);
+    const bucket = bucketFor(face, isGround, texture);
     const base = bucket.vertexCount;
-    for (const p of face.v) {
+    const uv = uvForFace(face, texture, n);
+    for (let i = 0; i < face.v.length; i++) {
+      const p = face.v[i];
       bucket.positions.push(p[0], p[1], p[2]);
       bucket.normals.push(n[0], n[1], n[2]);
+      if (uv) bucket.uvs.push(uv[i * 2], uv[i * 2 + 1]);
+      else bucket.uvs.push(0, 0);
     }
     bucket.indices.push(base, base + 1, base + 2);
     bucket.vertexCount += 3;
@@ -113,12 +193,14 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
     kinds: Object.freeze([...b.kinds].sort()),
     positions: Object.freeze(b.positions),
     normals: Object.freeze(b.normals),
+    uvs: Object.freeze(b.uvs),
     indices: Object.freeze(b.indices),
   }));
   return Object.freeze({
     buckets: list,
     triangleCount,
     skippedDegenerate,
+    skippedExcluded,
     vertexCount: list.reduce((n, b) => n + b.vertexCount, 0),
   });
 }
@@ -134,8 +216,10 @@ export function describeBatches(batched) {
     triangleCount: batched.triangleCount,
     vertexCount: batched.vertexCount,
     skippedDegenerate: batched.skippedDegenerate,
+    skippedExcluded: batched.skippedExcluded || 0,
     groundMeshCount: batched.buckets.filter((b) => b.ground).length,
     detailOnlyMeshCount: batched.buckets.filter((b) => b.detailOnly).length,
+    texturedMeshCount: batched.buckets.filter((b) => b.texture).length,
     bucketsByChunk: Object.freeze(byChunk),
     maxVerticesPerMesh: Math.max(0, ...batched.buckets.map((b) => b.vertexCount)),
   });

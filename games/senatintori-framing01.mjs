@@ -32,12 +32,16 @@ export const KARTTAPOHJA_LANDMARKS = Object.freeze([
 
 export const KARTTAPOHJA_CAMERA_CANDIDATES = Object.freeze([
   // Oletusnäkymä: Space-mallin "Kuvan näkymä" (photo), Astral-
-  // koordinaatteihin muunnettuna (Astral z = -Space z):
-  // Space pos (80, 94, -52) tgt (-2, 14, 20) -> Astral (80, 94, 52)
-  // / (-2, 14, -20). Kohonnut kaakosta, kirkko mahtuu portaiden
-  // ylle marginaalilla — aiempi suoraan etelästä (0, 120, 185)
-  // jätti kirkon kuvan ulkopuolelle/taakse selaintarkistuksessa.
-  { id: "overview-south", label: "Yleiskatsaus etelästä", position: [80, 94, 52], target: [-2, 14, -20] },
+  // koordinaatteihin muunnettuna (Astral z = -Space z), korjattu
+  // 2026-12-15 (2): aiempi (80, 94, 52) -> (-2, 14, -20) näki
+  // kirkon säteellä, mutta kupolin huippu oli 21,9° katselun
+  // yläpuolella — yli Babylonin pysty-puolikuvan 22,9° vain
+  // niukasti, ja kokonaiskulma 24° leikkasi kupolin kuvasta
+  // (selaimessa näkyi vain portaat). Uusi pose (95, 110, 70) ->
+  // (-8, 20, -35) vetää kameran taakse/ylös ja kääntää kohteen
+  // kirkolle päin: kupolin huippu 14,2° yläpuolella (marginaali
+  // ~9°), kirkko 7,5°, tori ja patsas yhä kuvassa (ks. testi).
+  { id: "overview-south", label: "Yleiskatsaus etelästä", position: [95, 110, 70], target: [-8, 20, -35] },
   // Space-mallin "Torin keskeltä" (center), Astral-koordinaatteina:
   // Space pos (13, 2.2, 12) tgt (-14, 7, -6) -> Astral (13, 2.2, -12)
   // / (-14, 7, 6). Aiempi (0, 10, 62) oli rakennuksen
@@ -83,6 +87,81 @@ export function landmarkVisible(origin, landmark, obstacles) {
     if (raySegmentHitsBox(origin, landmark, box.min, box.max) !== null) return false;
   }
   return true;
+}
+
+// Babylonin ArcRotateCamera-oletus: pystykuvakulma 0,8 rad
+// (puolikas 22,9°); vaakapuolikas riippuu kuvasuhteesta.
+export const KARTTAPOHJA_DEFAULT_FOV = 0.8;
+
+// Kupolin huippu maamerkkinä kehystyksen tarkistukseen:
+// pelkkä kirkon runkopiste (y 30) mahtui kuvaan, vaikka kupoli
+// leikkautui — huippu on se, jonka on mahduttava.
+export const KARTTAPOHJA_FRAMING_POINTS = Object.freeze([
+  { id: "statue", position: [3, 7.5, 5] },
+  { id: "cathedral", position: [-16, 30, -72] },
+  { id: "domeTop", position: [-16, 54, -72] },
+  { id: "carousel", position: [15, 4, 11] },
+  { id: "square", position: [0, 1, 0] },
+]);
+
+function angleBetween(a, b) {
+  const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const la = Math.hypot(a[0], a[1], a[2]), lb = Math.hypot(b[0], b[1], b[2]);
+  return Math.acos(Math.max(-1, Math.min(1, d / (la * lb))));
+}
+
+/**
+ * Onko piste kameran kuvassa: yaw- (vaaka) ja pitch- (pysty)
+ * poikkeamat katselusuunnasta asteina + kokonaiskulma.
+ * Säteellä näkyvä maamerkki voi silti olla kuvan ulkopuolella
+ * (korjauskierros 2026-12-15 (2), kohta 6): kirkko "näkyi"
+ * säteellä, mutta kupoli leikkautui pystyreunaan.
+ */
+export function frustumFitForPoint(candidate, point, fov = KARTTAPOHJA_DEFAULT_FOV) {
+  const view = [
+    candidate.target[0] - candidate.position[0],
+    candidate.target[1] - candidate.position[1],
+    candidate.target[2] - candidate.position[2],
+  ];
+  const dir = [
+    point[0] - candidate.position[0],
+    point[1] - candidate.position[1],
+    point[2] - candidate.position[2],
+  ];
+  const yawView = Math.atan2(view[0], -view[2]);
+  const yawPoint = Math.atan2(dir[0], -dir[2]);
+  let yaw = ((yawPoint - yawView + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  const pitchView = Math.atan2(view[1], Math.hypot(view[0], view[2]));
+  const pitchPoint = Math.atan2(dir[1], Math.hypot(dir[0], dir[2]));
+  const pitch = pitchPoint - pitchView;
+  const toDeg = (r) => r * 180 / Math.PI;
+  const halfVertical = toDeg(fov / 2);
+  return Object.freeze({
+    yaw: toDeg(yaw),
+    pitch: toDeg(pitch),
+    total: toDeg(angleBetween(view, dir)),
+    halfVertical,
+    // Pystyreuna on sitova (vaakapuolikas on maisemassa 36,9°);
+    // pystykuvassa vaakapuolikas on vain ~11°, joten yaw
+    // tarkistetaan erikseen maiseman 36,9° rajalla.
+    fitsVertical: Math.abs(toDeg(pitch)) <= halfVertical,
+  });
+}
+
+/** Kehystyspisteiden sovitus kuvakulmaan (per piste + pahin pysty). */
+export function frustumFitForCandidate(candidate, points = KARTTAPOHJA_FRAMING_POINTS, fov = KARTTAPOHJA_DEFAULT_FOV) {
+  const perPoint = points.map((p) => ({
+    id: p.id,
+    ...frustumFitForPoint(candidate, p.position, fov),
+  }));
+  const maxPitch = Math.max(...perPoint.map((p) => Math.abs(p.pitch)));
+  const maxYaw = Math.max(...perPoint.map((p) => Math.abs(p.yaw)));
+  return Object.freeze({
+    perPoint: Object.freeze(perPoint),
+    maxPitch,
+    maxYaw,
+    fits: perPoint.every((p) => p.fitsVertical) && maxYaw <= 36.9,
+  });
 }
 
 /**

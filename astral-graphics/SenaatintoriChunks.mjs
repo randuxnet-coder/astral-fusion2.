@@ -6,8 +6,10 @@
  * kantaa chunk-tunnisteen. Maasto, maapohja ja kristallit ovat lohkossa
  * "always" eivätkä koskaan piiloudu.
  *
- * Etäisyys mitataan kameran paikasta lohkon rajauslaatikon lähimpään
- * pisteeseen (0, kun kamera on laatikon sisällä):
+ * Etäisyys mitataan lähempänä olevasta pisteestä: kameran
+ * paikasta tai katsomispisteestä (focus) lohkon rajauslaatikon
+ * lähimpään pisteeseen (0, kun piste on laatikon sisällä).
+ * Lohko piiloutuu vain, jos se on kaukana molemmista.
  * - alle nearDistance: "full" (kaikki osat)
  * - nearDistance...farDistance: "reduced" (yksityiskohdat piilossa)
  * - yli farDistance: "hidden" (koko lohko piilossa)
@@ -39,15 +41,33 @@ export function lodForDistance(distance, { nearDistance = 120, farDistance = 220
   return CHUNK_VISIBILITY.HIDDEN;
 }
 
+/**
+ * Lohkon LOD-etäisyys: lähempi kameran paikasta ja
+ * katsomispisteestä mitatuista etäisyyksistä. Lohko piiloutuu
+ * vain, jos se on kaukana MOLEMMISTA: pelkkä focus-etäisyys
+ * piilotti kameran takana olevan lohkon (kamera pohjoisrakennuksen
+ * vieressä, katse etelään -> pohjoinen 220 m focusista -> hidden,
+ * vaikka rakennus on kameran vieressä), ja pelkkä kameraetäisyys
+ * piilotti korkealta katsottavat lohkot (korjauskierros 2026-12-15:
+ * oletusnäkymästä kirkko 225 m -> hidden). Minimi korjaa molemmat.
+ */
+export function chunkLodDistance(cameraPosition, focusPosition, bounds) {
+  const focus = focusPosition ?? cameraPosition;
+  return Math.min(
+    distanceToBounds(cameraPosition, bounds),
+    distanceToBounds(focus, bounds),
+  );
+}
+
 /** Lohko -> näkyvyystila kameran paikasta. "always" on aina full.
  * @param {object} [options.focusPosition] katsomispiste [x, y, z]
- *   (kameran target): kun annettu, etäisyys mitataan siitä eikä
- *   kameran paikasta. Korkealta yleiskatsauskameralta paikkaan
- *   perustuva etäisyys piilotti kuvan keskellä olevia lohkoja
- *   (oletusnäkymästä kirkko 225 m -> hidden, ylhäältä lähes koko
- *   kaupunki 240–262 m -> hidden), vaikka ne olivat katsottavina —
- *   siksi rakennusten seinät "puuttuvat". Ilman focusPositionia
- *   käytös on ennallaan (etäisyys kameran paikasta).
+ *   (kameran target): etäisyys on lähempi kameran paikasta ja
+ *   katsomispisteestä mitatuista (chunkLodDistance) — lohko
+ *   piiloutuu vain, jos se on kaukana molemmista, joten korkea
+ *   yleiskatsaus ei piilota katsottavia lohkoja eikä kameran
+ *   vieressä oleva lohko katoa, kun katse on muualla.
+ *   Ilman focusPositionia käytös on ennallaan (etäisyys
+ *   kameran paikasta).
  */
 export function selectChunkVisibility(preset, cameraPosition, options = {}) {
   if (!preset?.chunks || !Array.isArray(cameraPosition) || cameraPosition.length !== 3 ||
@@ -60,7 +80,7 @@ export function selectChunkVisibility(preset, cameraPosition, options = {}) {
   }
   const states = new Map([["always", CHUNK_VISIBILITY.FULL]]);
   for (const chunk of preset.chunks) {
-    states.set(chunk.id, lodForDistance(distanceToBounds(focus, chunk.bounds), options));
+    states.set(chunk.id, lodForDistance(chunkLodDistance(cameraPosition, focus, chunk.bounds), options));
   }
   return states;
 }

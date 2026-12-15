@@ -14,6 +14,7 @@ import { createSenatintori } from "../games/astral-world-senatintori01.mjs";
 import {
   CHUNK_VISIBILITY,
   applyChunkVisibility,
+  chunkLodDistance,
   lodForDistance,
   selectChunkVisibility,
   visiblePartIds,
@@ -188,4 +189,30 @@ test("applyChunkVisibility toggles mesh visibility on a mounted city handle", ()
   assert.equal(plaza.hidden, 0);
   assert.ok([...meshes.values()].every(item => item.mesh.isVisible), "returning restores visibility");
   assert.throws(() => applyChunkVisibility(null, scene, PLAZA_CAMERA), /mounted city parts handle/);
+});
+
+test("chunkLodDistance: kameran vieressä oleva lohko ei piiloudu, vaikka katse on kaukana", () => {
+  // Korjauskierros 2026-12-15 (2), kohta 5: pelkkä focus-etäisyys
+  // piilotti kameran takana olevan lohkon. Kamera pohjoisrakennuksen
+  // vieressä (-16, 10, -120), katse etelään (0, 50, 130): focusista
+  // pohjoiseen lohkoon on ~220 m (hidden), kamerasta 0 m (full) —
+  // minimi pitää sen näkyvissä. Kaukana molemmista oleva lohko
+  // piiloutuu yhä.
+  const scene = libraryAsPreset();
+  const north = scene.chunks.find((c) => c.id === "pohjoinen");
+  assert.ok(chunkLodDistance([-16, 10, -120], [0, 50, 130], north.bounds) < 120,
+    "kamera pohjoislohkon sisällä -> etäisyys pieni");
+  const states = selectChunkVisibility(scene, [-16, 10, -120], { focusPosition: [0, 50, 130] });
+  assert.equal(states.get("pohjoinen"), CHUNK_VISIBILITY.FULL,
+    "pohjoinen näkyvissä kameran vieressä, vaikka focus on etelässä");
+  const { visible } = visiblePartIds(scene, [-16, 10, -120], { focusPosition: [0, 50, 130] });
+  assert.ok(visible.has("senatintori:city:far-north:middle:body"),
+    "Säätytalo näkyvissä kameran vieressä");
+  // Kaukana molemmista: kamera ja focus idässä -> länsi piilossa.
+  const farEast = selectChunkVisibility(scene, [400, 60, 0], { focusPosition: [400, 60, 0] });
+  assert.equal(farEast.get("lansi"), CHUNK_VISIBILITY.HIDDEN);
+  // Seinäkasvot läheltä: kamera eteläisen rakennuksen vieressä
+  // (0, 10, 62) — etelälohko on full myös focusilla torin keskellä.
+  const southWall = selectChunkVisibility(scene, [0, 10, 62], { focusPosition: [0, 7, 0] });
+  assert.equal(southWall.get("etela"), CHUNK_VISIBILITY.FULL);
 });

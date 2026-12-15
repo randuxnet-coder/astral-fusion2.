@@ -38,12 +38,15 @@ export const KARTTAPOHJA_MAP_CANVAS_HEIGHT = 580;
 // Kameramerkin koko 2D-kartalla (canvas-pikseleinä, 660×580):
 // aiempi 5 px piste + 14 px viiva oli ~1 px näytöllä, kun 150 px
 // leveä ikkuna skaalaa canvasin 0,23-kertaiseksi — merkki ei
-// erottunut lainkaan. Kartio on nyt 46 px pitkä ja piste 7 px,
-// punainen valkoisella reunalla, jotta se näkyy myös vaalealla
+// erottunut lainkaan. Merkki on nyt 46 px kolmio + 7 px piste,
+// punainen valkoisella reunalla, ja sen ympärillä puoliläpinäkyvä
+// sektori (säde 110 px, kulma 60°), joka erottuu myös vaalealla
 // maalla ja vihreällä puistolla.
 export const KARTTAPOHJA_MAP_CAMERA_MARKER = Object.freeze({
   coneLength: 46,
-  coneHalfAngle: Math.PI / 6.4,
+  coneHalfAngle: Math.PI / 6,
+  coneRadius: 110,
+  coneAlpha: 0.35,
   dotRadius: 7,
   color: "#ff453a",
   outline: "#ffffff",
@@ -165,11 +168,12 @@ export function renderKarttapohjaLayers(documentRef, world, width = KARTTAPOHJA_
 }
 
 /**
- * Piirrä kameramerkki + katselusuunta 2D-kartalle: punainen
- * katselusuuntakartio (kärki kameran kohdalla, aukeaa katselun
- * suuntaan) + valkoinen keskipiste punaisella renkaalla.
- * Koko on mitoitettu niin, että merkki erottuu myös 132–150 px
- * leveässä ikkunassa (canvas skaalautuu ~0,23-kertaiseksi).
+ * Piirrä kameramerkki + katselusuunta 2D-kartalle: puoliläpinäkyvä
+ * katselusuuntasektori (kärki kameran kohdalla, aukeaa katselun
+ * suuntaan, säde selvästi merkkiä pidempi) + punainen kolmio +
+ * valkoinen keskipiste punaisella renkaalla. Koko on mitoitettu
+ * niin, että merkki erottuu myös 132–150 px leveässä ikkunassa
+ * (canvas skaalautuu ~0,23-kertaiseksi).
  */
 export function drawKarttapohjaCameraMarker(ctx, {
   width, height, camera, view = {},
@@ -185,6 +189,19 @@ export function drawKarttapohjaCameraMarker(ctx, {
   // Kartion reunat: suuntavektori kierrettynä ±half.
   const left = { x: h.x * cos - h.y * sin, y: h.x * sin + h.y * cos };
   const right = { x: h.x * cos + h.y * sin, y: -h.x * sin + h.y * cos };
+  // Sektori ensin (alle): puoliläpinäkyvä, 60°, säde 110 px.
+  // Pelkkä 46 px kolmio näytti samalta kuin merkki itse, eikä
+  // katselusuuntakartiota erottanut (korjauskierros kohta 2).
+  const headingAngle = Math.atan2(h.y, h.x);
+  ctx.save?.();
+  ctx.globalAlpha = marker.coneAlpha;
+  ctx.fillStyle = marker.color;
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.arc(p.x, p.y, marker.coneRadius, headingAngle - half, headingAngle + half);
+  ctx.closePath?.();
+  ctx.fill();
+  ctx.restore?.();
   ctx.fillStyle = marker.color;
   ctx.strokeStyle = marker.outline;
   ctx.lineWidth = 2;
@@ -420,16 +437,27 @@ export function createSenatintoriKarttapohjaMap({
   panel.append(zoomCluster);
 
   // Koon muutos: kahva oikeassa alakulmassa (uusi vs. Seikan ikkuna).
-  // Korjaus 2026-12-15: aiempi 18 px kahva ei muuttanut kokoa
-  // selaimessa (veto siirsi ikkunaa) — kahva on nyt isompi (28 px),
-  // näkyvästi taustoitettu ja päällimmäinen (z-index), se ottaa
-  // pointer-capturen vedon ajaksi ja kuuntelee liikettä sekä
-  // itsellään että ikkunalla, jotta veto ei katoa kesken.
+  // Korjaus 2026-12-15 (2), kohta 1: edellinen toteutus (28 px
+  // kahva, setPointerCapture + liike-kuuntelijat kahvalla itsellään)
+  // ei muuttanut kokoa selaimessa, vaikka node-testi meni läpi.
+  // Perimmäinen syy: veto lähtee 28 px kahvasta, mutta osoitin
+  // poistuu kahvan päältä heti vedon alussa — kahvan omat
+  // pointermove-kuuntelijat eivät sen jälkeen saa tapahtumia, eikä
+  // pointer-capture pelastanut vetoa (capture-kohde ja ikkunan
+  // kuuntelijat jäivät kilpailemaan samasta vedosta). Node-testi
+  // ampui tapahtumat suoraan kahvalle, joten vika ei näkynyt
+  // testissä. Raahaus toimii samalla sivulla, koska se kuuntelee
+  // liikettä PELKÄSTÄÄN ikkunalla (window): ei capturea, ei
+  // kohde-elementin kuuntelijoita. Koon muutos tekee nyt
+  // täsmälleen saman — veto kuunnellaan vain ikkunalla — ja
+  // paneeli delegoi pointerdownin kahvalle siltä varalta, että
+  // kahvan oma kuuntelija ei jostain syystä osu. Kahva on nyt
+  // 36 px, jotta osuma-alue kestää vedon alun.
   // Pienennettynä kahva piilotetaan: silloin se osuisi otsikon
   // päälle ja sen veto aloittaisi raahauksen.
   const resizeHandle = documentRef.createElement("div");
   resizeHandle.setAttribute("aria-label", "Muuta ikkunan kokoa");
-  resizeHandle.style.cssText = "position:absolute;right:2px;bottom:2px;z-index:3;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid #d5bd85;border-radius:6px;background:rgba(16,35,45,.85);color:#f5e8c9;font-size:16px;cursor:nwse-resize;touch-action:none;pointer-events:auto;";
+  resizeHandle.style.cssText = "position:absolute;right:2px;bottom:2px;z-index:3;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #d5bd85;border-radius:6px;background:rgba(16,35,45,.85);color:#f5e8c9;font-size:18px;cursor:nwse-resize;touch-action:none;pointer-events:auto;";
   resizeHandle.textContent = "⤢";
   panel.append(resizeHandle);
 
@@ -565,6 +593,9 @@ export function createSenatintoriKarttapohjaMap({
   });
 
   // Koon muutos kahvasta vetämällä (leveys 100 px .. 40 % isännästä).
+  // Veto kuunnellaan VAIN ikkunalla (view/window), kuten toimiva
+  // otsikon raahaus — ei setPointerCapturea eikä kahvan omia
+  // liike-kuuntelijoita (ks. kahvan kommentti yllä).
   let resizing = null;
   const onResizeMove = (event) => {
     if (!resizing) return;
@@ -581,26 +612,27 @@ export function createSenatintoriKarttapohjaMap({
     view.removeEventListener?.("pointermove", onResizeMove);
     view.removeEventListener?.("pointerup", onResizeEnd);
     view.removeEventListener?.("pointercancel", onResizeEnd);
-    resizeHandle.removeEventListener?.("pointermove", onResizeMove);
-    resizeHandle.removeEventListener?.("pointerup", onResizeEnd);
-    resizeHandle.removeEventListener?.("pointercancel", onResizeEnd);
     clampPanelIntoHost();
   };
-  resizeHandle.addEventListener("pointerdown", (event) => {
+  function startResize(event) {
+    if (resizing) return false;
     event.preventDefault?.();
-    event.stopPropagation?.();
-    // Pointer-capture: liike- ja päästötapahtumat tulevat kahvalle
-    // silloinkin, kun osoitin lähtee kahvan päältä kesken vedon.
-    // (Stub-DOMeissa setPointerCapture puuttuu — silloin ikkunan
-    // kuuntelijat hoitavat vedon.)
-    try { resizeHandle.setPointerCapture?.(event.pointerId); } catch { /* ei capture-tukea */ }
     resizing = { x: event.clientX, startWidth: parseInt(panel.style.width, 10) || mapLayout.width };
-    resizeHandle.addEventListener?.("pointermove", onResizeMove);
-    resizeHandle.addEventListener?.("pointerup", onResizeEnd);
-    resizeHandle.addEventListener?.("pointercancel", onResizeEnd);
     view.addEventListener?.("pointermove", onResizeMove);
     view.addEventListener?.("pointerup", onResizeEnd);
     view.addEventListener?.("pointercancel", onResizeEnd);
+    return true;
+  }
+  resizeHandle.addEventListener("pointerdown", (event) => { startResize(event); });
+  // Delegointi: jos kahvan oma kuuntelija ei osu (peittävä
+  // elementti kaappaa osuman), paneeli aloittaa vedon yhä, kun
+  // kohde on kahva tai sen sisällä. Otsikon veto ei osu tähän
+  // (kohde ei ole kahva), eikä kahvan veto aloita raahausta
+  // (otsikon kuuntelija ohittaa kahvan kohteen).
+  panel.addEventListener("pointerdown", (event) => {
+    if (resizing) return;
+    const t = event.target;
+    if (t === resizeHandle || resizeHandle.contains?.(t)) startResize(event);
   });
 
   const layers = renderKarttapohjaLayers(documentRef, world);
