@@ -55,6 +55,10 @@ try {
     onFrame: ({ fps, frameCount }) => {
       lastFps = fps;
       if (frameCount % 30 === 0) {
+        // Lohkonäkyvyys myös vapaalla kiertämisellä, ei vain
+        // näkymänapeista (applyChunkVisibility on määritelty alempana,
+        // mutta onFrame käynnistyy vasta core.start():ssa).
+        try { applyChunkVisibility(); } catch { /* kamera ei vielä valmis */ }
         const visible = scene?.meshes.filter((m) => m.isEnabled?.() && m.metadata?.astral?.karttapohja).length ?? 0;
         status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · ${summary.meshCount} erää / ${summary.triangleCount} kolmiota · näkyvissä ${visible} erää · lohkot ${world.chunks().length} · 💎3 kristallia · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total} maamerkkiä)`;
       }
