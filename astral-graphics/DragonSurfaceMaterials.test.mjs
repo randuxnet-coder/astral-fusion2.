@@ -12,6 +12,10 @@ function mockBabylon() {
     fillRect() {}, beginPath() {}, ellipse() {}, fill() {}, stroke() {},
     createRadialGradient() { return gradient; },
     createLinearGradient() { return gradient; },
+    createImageData(width, height) {
+      return { width, height, data: new Uint8ClampedArray(width * height * 4) };
+    },
+    putImageData(image) { state.normalMapData = image.data; },
   };
   class Color3 { constructor(r, g, b) { Object.assign(this, { r, g, b }); } }
   class PBRMaterial {
@@ -66,6 +70,27 @@ test("reuses physically based materials and one shared scale texture set", () =>
   factory.dispose();
   assert.ok(state.materials.every(material => material.disposed));
   assert.ok(state.textures.every(texture => texture.disposed));
+});
+
+
+test("skin bump texture is a tangent-space RGB normal map, not a greyscale height map", () => {
+  const { api, state } = mockBabylon();
+  const factory = createDragonMaterialFactory(api, {}, { quality: "high", textureSize: 128 });
+  const material = factory.materialFor({ sourceId: "dragon-spine" });
+  assert.ok(material.bumpTexture);
+  assert.ok(state.normalMapData);
+  let hasSlopedNormal = false;
+  for (let index = 0; index < state.normalMapData.length; index += 4) {
+    const red = state.normalMapData[index];
+    const green = state.normalMapData[index + 1];
+    const blue = state.normalMapData[index + 2];
+    assert.equal(state.normalMapData[index + 3], 255);
+    assert.ok(blue > 128, "normal vectors must point out from the surface");
+    if (Math.abs(red - 128) > 3 || Math.abs(green - 128) > 3) hasSlopedNormal = true;
+  }
+  assert.ok(hasSlopedNormal, "scale edges must encode tangent-space slopes");
+  assert.equal(material.bumpTexture.gammaSpace, false);
+  factory.dispose();
 });
 
 test("low quality uses a small albedo texture and skips the bump map", () => {

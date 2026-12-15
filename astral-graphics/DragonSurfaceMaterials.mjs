@@ -20,6 +20,18 @@ const PROFILES = Object.freeze({
   membrane: Object.freeze({ color: [0.38, 0.19, 0.12], roughness: 0.76, metallic: 0, coat: 0.04, alpha: 0.88 }),
 });
 
+function scaleHeight(u, v, columns = 18, rows = 18) {
+  const wrappedU = ((u % 1) + 1) % 1;
+  const wrappedV = ((v % 1) + 1) % 1;
+  const gridY = wrappedV * rows;
+  const row = Math.floor(gridY);
+  const gridX = wrappedU * columns + (row % 2) * 0.5;
+  const dx = gridX - (Math.round(gridX - 0.5) + 0.5);
+  const dy = gridY - (Math.round(gridY - 0.5) + 0.5);
+  const radius = Math.hypot(dx / 0.44, dy / 0.48);
+  return radius >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * radius));
+}
+
 function makeScaleTexture(Babylon, scene, size, bump = false) {
   if (!Babylon.DynamicTexture) return null;
   const texture = new Babylon.DynamicTexture(
@@ -30,25 +42,47 @@ function makeScaleTexture(Babylon, scene, size, bump = false) {
   );
   const ctx = texture.getContext();
   if (!ctx) { texture.dispose(); return null; }
-  const base = bump ? 128 : 92;
-  ctx.fillStyle = `rgb(${base},${base},${base})`;
-  ctx.fillRect(0, 0, size, size);
-  const cell = Math.max(12, Math.floor(size / 18));
-  for (let row = -1; row < size / cell + 1; row++) {
-    for (let col = -1; col < size / cell + 1; col++) {
-      const x = col * cell + (row % 2) * cell / 2;
-      const y = row * cell;
-      const radius = cell * 0.43;
-      if (bump) {
-        const gradient = ctx.createRadialGradient(x, y, radius * 0.08, x, y, radius);
-        gradient.addColorStop(0, "rgb(178,178,178)");
-        gradient.addColorStop(0.72, "rgb(139,139,139)");
-        gradient.addColorStop(1, "rgb(96,96,96)");
-        ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.ellipse(x, y, radius * 0.78, radius, 0, 0, TAU);
-        ctx.fill();
-      } else {
+
+  if (bump) {
+    // Babylon PBRMaterial.bumpTexture expects tangent-space RGB normals,
+    // not a greyscale height map. Build a periodic, tileable normal map.
+    if (typeof ctx.createImageData !== "function" || typeof ctx.putImageData !== "function") {
+      texture.dispose();
+      return null;
+    }
+    const image = ctx.createImageData(size, size);
+    const data = image.data;
+    const step = 1 / size;
+    const strength = 0.008;
+    for (let y = 0; y < size; y++) {
+      const v = (y + 0.5) / size;
+      for (let x = 0; x < size; x++) {
+        const u = (x + 0.5) / size;
+        const dU = (scaleHeight(u + step, v) - scaleHeight(u - step, v)) / (2 * step);
+        const dV = (scaleHeight(u, v + step) - scaleHeight(u, v - step)) / (2 * step);
+        let nx = -dU * strength;
+        let ny = -dV * strength;
+        let nz = 1;
+        const length = Math.hypot(nx, ny, nz) || 1;
+        nx /= length; ny /= length; nz /= length;
+        const index = (y * size + x) * 4;
+        data[index] = Math.round((nx * 0.5 + 0.5) * 255);
+        data[index + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+        data[index + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+        data[index + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    texture.gammaSpace = false;
+  } else {
+    ctx.fillStyle = "rgb(92,92,92)";
+    ctx.fillRect(0, 0, size, size);
+    const cell = Math.max(12, Math.floor(size / 18));
+    for (let row = -1; row < size / cell + 1; row++) {
+      for (let col = -1; col < size / cell + 1; col++) {
+        const x = col * cell + (row % 2) * cell / 2;
+        const y = row * cell;
+        const radius = cell * 0.43;
         ctx.fillStyle = "rgba(12,42,34,0.36)";
         ctx.beginPath();
         ctx.ellipse(x, y + 1, radius, radius * 1.06, 0, 0, TAU);
@@ -67,6 +101,7 @@ function makeScaleTexture(Babylon, scene, size, bump = false) {
       }
     }
   }
+
   texture.wrapU = Babylon.Texture?.WRAP_ADDRESSMODE ?? 1;
   texture.wrapV = Babylon.Texture?.WRAP_ADDRESSMODE ?? 1;
   texture.update(false);
