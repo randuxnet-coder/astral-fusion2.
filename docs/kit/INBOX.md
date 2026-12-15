@@ -1441,3 +1441,29 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 - Testit: kirjasto 24/24 PASS (uusi väite: `source.generator` on repo-sisäinen polku); `node --check` generaattorille OK.
 
 **Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-15 ~22:05 EET — Kit: Senaatintori toteutus alkaa — siivous + karttapohja v1 (vaihe 1)
+
+**Hyväksyntä:** Mika 2026-12-15 21:39 EET ("Nyt kuulostaa jo suunnitelmalta, aloita toteutus ja siivoa kaikki turha pois"). Suunnitelma: ~/workspace/senaatintori-liitutaulu-suunnitelma-2026-12-15.md. Uusi kehys: Liitutaulu on suunnittelutyökalu, karttapohja on PR #88:n kirjasto, ajonaikainen esitys (board/Babylon) on avoin päätös vaiheen 2 alussa; kaupunki 9×9×9-solujen täysi kuutio 330×290×300 m.
+
+### Vaihe 0 — siivous (suunnitelman taulukko 1.2)
+
+- **PR #98 SULJETTU** (ei mergetty, branch säilyy referenssinä). Sisältö korvautuu uuden karttapohjan vaiheilla; grafiikan laatutestit low/medium/high poimitaan erikseen vaiheessa 1. Kommentti: https://github.com/randuxnet-coder/astral-fusion2./pull/98#issuecomment-7747508251
+- **PR #96 SULJETTU** (BLOCKED — REGRESSION, solid-face culling; ei saa mergetä). Branch säilyy, PR:n voi avata uudelleen (ehdot: geometriatesti build-portiksi, pintojen varmistus, visuaalinen regressiotesti + FPS-vertailu). Kommentti: https://github.com/randuxnet-coder/astral-fusion2./pull/96#issuecomment-7747521536
+- **Jäädytetty draftina (avoinna, kommentti lisätty):** taikuri/hissi/UFO-ketju #106–#111 (taikuri rakennetaan uudelleen Liitutaululla; ketju säilyy referenssinä, pelastettavaksi D16M-hissin ydin + UFO-noudon idea) ja **PR #80 Babylon-ydin** (Chase-testipenkki toistaiseksi; ajonaikainen esitys avoin päätös). Kommentit #106–#111 ja #80 PR-sivuilla.
+- **Koskematta:** #70, #83, #88, #99, #61, #62 (yhä auki). Mainiin ei koskettu, yhtään branchia ei poistettu, koodimuutoksia ei tehty siivouksessa.
+
+### Vaihe 1 — karttapohja v1 (draft PR #113)
+
+- **Branch:** feature/senatintori-karttapohja-v1, head 5567e85 (2 commitia); **draft PR #113:** https://github.com/randuxnet-coder/astral-fusion2./pull/113 (base main). Pohja main f424ac8 — kirjaston tiedostot kopioitu PR #88:n headista b64c93c5 (puu identtinen); PR #113 sisältää siis myös PR #88:n sisällön — jos #88 mergetään ensin, tarvitaan rebase. Ei mergeä mainiin, ei tuotantoa.
+- **Sisältö:** karttapohja (1 782 osaa / 75 112 kolmiota; field01 koskematon); S1-sopivuustarkistus games/senatintori-s1-check01.mjs (Y-up, 1 m, 0 rappeutunutta kolmiota, maaluokan normaaleista 97,6 % +y, värit RGB 0..1, ei läpinäkyvyyttä — PASS); adapteri games/senatintori-karttapohja-adapter01.mjs (faces() → väri/maa/lohko-erät, Uint16 max 60 000 kärkeä); 9×9×9-ruudukko games/senatintori-grid01.mjs (täysi kuutio 330×290×300 m, y −30..270, 729 solua, osat kokonaisina omistajasolussa, 6 nimettyä lohkoa kuvautuvat soluihin); aloituskehystys ray-tracingilla games/senatintori-framing01.mjs (overview-south, 8/8 maamerkkiä; patsaan piste korjattu y=7,5); apuikkuna games/senatintori-karttapohja-map01.mjs (Seikan dragon-map01:n pohjalta: raahattava, pienennettävä, koon muutettava 100 px–40 %, 2D ylhäältä samasta kirjastosta, kristallit, kameramerkki + suunta, zoom, 9×9-ruudukko, näkymät Torin keskeltä / Kirkolta / Ylhäältä / Palauta; ei pitkää painallusta); demosivu experiments/astral-graphics-chase01/karttapohja.html + astral-graphics/main-karttapohja-demo.mjs (FPS-status, lohko-LOD near 120 / far 220 m, maan valon emissiivinen pohja, window.AstralKarttapohjaDiag()). Korjattu bugi: `always`-lohko piiloutui etäältä (rajauslaatikko koko kaupunki) — nyt aina näkyvissä.
+- **#99-päätös:** adapterin rakenne (väriryhmittely + 60 000 raja + flat-normaalit) otettiin malliksi, moduulia ei tuotu (Chase/Pupupeli-pelilogiikkaa, base integration-branch); perustelu tiedostossa.
+- **Esitystapavalinta (v1, ei lopullinen):** Babylon Chase-demon infralla (minimaalinen osa: core, EngineFactory, BabylonRuntime, GraphicsScene, Chunks, GroundLight) — ainoa jo pilviselaimessa todistettu koko ruudun esitys. Board olisi mahdollinen, mutta editorisidonnainen ja mittaamaton 75 112 kolmiolla. Lopullinen päätös vaiheen 2 alussa; vertailu PR-kuvauksessa. `02cz-3d.js` koskematon → ei asset-manifest-päivitystä.
+- **Testit:** 71/71 PASS (kirjasto 24 + karttapohja/S1/ruudukko/kehystys 11 + apuikkuna 10 + Chunks/GroundLight/Core/EngineFactory/GraphicsScene 26). Bundle rakentuu paikallisesti (esbuild, 3,2 MB, 0 ulkoista importtia); publish dist/senatintori-karttapohja/ toimii. Koko `vercel-build`-ketjua ei ajettu päästä päähän paikallisesti (vain uudet testit + publish erikseen).
+- **Preview (EI tuotantoa):** https://astral-fusion2-alfa-j1wvqaan6-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html (dpl_GxA2HX7e56xKh27XCTnTi4LHRkgJ, READY, sha 5567e85; HTTP 200 varmistettu).
+
+**Pilviselaintarkistus tekemättä (pääagentti):** kartta koko ruudulla, apuikkuna 2D + raahaus/pienennys/koon muutos, kameranäkymät + kameramerkki kartalla, FPS työpöydällä + puhelimella (vertailu: Chase-demo 3–4 FPS), maan valo — harmaa vai oikea? (`AstralKarttapohjaDiag()` konsolissa).
+
+**Avoimet päätökset (Mika):** G0 (S0, PR #70) puuttuu 11.12. lähtien; renderöijävalinta vaiheen 2 alussa; PR #88:n kohtalo vs. PR #113 (rebase jos #88 mergetään ensin). Portti P1: Mika hyväksyy ennen seuraavaa vaihetta.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
