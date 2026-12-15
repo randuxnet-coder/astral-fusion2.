@@ -39,15 +39,28 @@ export function lodForDistance(distance, { nearDistance = 120, farDistance = 220
   return CHUNK_VISIBILITY.HIDDEN;
 }
 
-/** Lohko -> näkyvyystila kameran paikasta. "always" on aina full. */
+/** Lohko -> näkyvyystila kameran paikasta. "always" on aina full.
+ * @param {object} [options.focusPosition] katsomispiste [x, y, z]
+ *   (kameran target): kun annettu, etäisyys mitataan siitä eikä
+ *   kameran paikasta. Korkealta yleiskatsauskameralta paikkaan
+ *   perustuva etäisyys piilotti kuvan keskellä olevia lohkoja
+ *   (oletusnäkymästä kirkko 225 m -> hidden, ylhäältä lähes koko
+ *   kaupunki 240–262 m -> hidden), vaikka ne olivat katsottavina —
+ *   siksi rakennusten seinät "puuttuvat". Ilman focusPositionia
+ *   käytös on ennallaan (etäisyys kameran paikasta).
+ */
 export function selectChunkVisibility(preset, cameraPosition, options = {}) {
   if (!preset?.chunks || !Array.isArray(cameraPosition) || cameraPosition.length !== 3 ||
       !cameraPosition.every(Number.isFinite)) {
     throw new TypeError("Chunk visibility needs a preset and a finite [x, y, z] camera position.");
   }
+  const focus = options.focusPosition ?? cameraPosition;
+  if (!Array.isArray(focus) || focus.length !== 3 || !focus.every(Number.isFinite)) {
+    throw new TypeError("Chunk visibility needs a finite [x, y, z] focus position.");
+  }
   const states = new Map([["always", CHUNK_VISIBILITY.FULL]]);
   for (const chunk of preset.chunks) {
-    states.set(chunk.id, lodForDistance(distanceToBounds(cameraPosition, chunk.bounds), options));
+    states.set(chunk.id, lodForDistance(distanceToBounds(focus, chunk.bounds), options));
   }
   return states;
 }

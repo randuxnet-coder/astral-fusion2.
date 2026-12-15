@@ -78,4 +78,17 @@ test("the ground emissive factor is 0.30 and scales the diffuse colour", () => {
   );
   assert.deepEqual(groundEmissiveColor("#ffffff"), [0.30, 0.30, 0.30]);
   assert.deepEqual(groundEmissiveColor("#000000"), [0, 0, 0]);
+  // Vaalennettu maa (korjauskierros 2026-12-15, kohta 2): emissio
+  // skaalautuu samalla kertoimella vaaleasta väristä, joten pohja
+  // on nyt selvästi kirkkaampi kuin harmaalla #828486:lla.
+  const light = groundEmissiveColor("#c9c4b8");
+  assert.ok(light.every((v) => v > 0.21), `vaalean maan emissio ${light}`);
+  assert.deepEqual(
+    groundEmissiveColor("#c9c4b8").map(v => Number(v.toFixed(4))),
+    [201 / 255 * 0.30, 196 / 255 * 0.30, 184 / 255 * 0.30].map(v => Number(v.toFixed(4))),
+  );
+  assert.deepEqual(
+    groundEmissiveColor("#d6cfc0").map(v => Number(v.toFixed(4))),
+    [214 / 255 * 0.30, 207 / 255 * 0.30, 192 / 255 * 0.30].map(v => Number(v.toFixed(4))),
+  );
 });

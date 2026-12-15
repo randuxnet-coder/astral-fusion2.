@@ -7,7 +7,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   KARTTAPOHJA_MAP_BOUNDS,
+  KARTTAPOHJA_MAP_CAMERA_MARKER,
   createSenatintoriKarttapohjaMap,
+  drawKarttapohjaCameraMarker,
   drawKarttapohjaMap,
   karttapohjaCameraYaw,
   karttapohjaHeading,
@@ -101,11 +103,9 @@ function fakeWorld() {
       { v: [[0, 0, 0], [2, 0, 0], [2, 0, 2]], c: [0.1, 0.1, 0.1], kind: "tram-track", chunk: "plaza" },
       { v: [[20, 0, 20], [22, 0, 20], [22, 0, 22]], c: [0.2, 0.6, 0.2], kind: "park", chunk: "etela" },
     ],
-    crystals: () => [
-      { id: "crystal:blue", position: [3, 10.5, 5] },
-      { id: "crystal:gold", position: [15, 6.2, 11] },
-      { id: "crystal:violet", position: [-16, 47.9, -72] },
-    ],
+    // Kristalleja ei lueta näkymään (poistettu 2026-12-15) — fakeWorld
+    // ei tarjoa crystals():ia lainkaan; kirjasto (createSenatintori)
+    // tarjoaa yhä, ja sen testi on kirjastotesteissä.
   };
 }
 
@@ -126,25 +126,53 @@ test("renderKarttapohjaLayers: kerrokset erotellaan lajin mukaan", () => {
   assert.equal(ctxs[2].calls.fills, 1);
 });
 
-test("drawKarttapohjaMap: kerrokset, kristallit ja kameramerkki piirtyvät", () => {
+test("drawKarttapohjaMap: kerrokset ja kameramerkki piirtyvät, kristalleja ei", () => {
+  // Korjauskierros 2026-12-15, kohta 6: kristalleja ei piirretä.
   const ctx = recordingCtx();
   const layers = { base: {}, tracks: {}, park: {} };
-  const crystals = fakeWorld().crystals();
   drawKarttapohjaMap(ctx, {
-    width: W, height: H, layers, crystals,
+    width: W, height: H, layers,
     camera: { position: [0, 120, 185], target: [0, 5, -10] },
-    showCrystals: true, showTracks: true, showPark: true, showGrid: true, view: {},
+    showTracks: true, showPark: true, showGrid: true, view: {},
   });
   assert.equal(ctx.calls.images, 3, "base + tracks + park");
-  assert.equal(ctx.calls.arcs.length, 4, "3 kristallia + kameramerkki");
-  assert.ok(ctx.calls.strokes >= 2, "ruudukko + kameranuoli");
-  // Kerros piilossa: vain pohja.
+  // Kameramerkki: kartio (täyttö+ääriviiva) + 2 kaarta (piste).
+  assert.equal(ctx.calls.arcs.length, 2, "kameramerkin piste, ei kristalleja");
+  assert.ok(ctx.calls.strokes >= 2, "ruudukko + kartion ääriviiva");
+  // Kerrokset piilossa, ei kameraa: vain pohja, ei merkkiä.
   const ctx2 = recordingCtx();
   drawKarttapohjaMap(ctx2, {
-    width: W, height: H, layers, crystals,
-    showCrystals: false, showTracks: false, showPark: false, showGrid: false, view: {},
+    width: W, height: H, layers,
+    showTracks: false, showPark: false, showGrid: false, view: {},
   });
   assert.equal(ctx2.calls.images, 1);
+  assert.equal(ctx2.calls.arcs.length, 0);
+});
+
+test("drawKarttapohjaCameraMarker: kartio osoittaa katselusuuntaan ja erottuu", () => {
+  // Korjauskierros 2026-12-15, kohta 4: aiempi 5 px piste + 14 px
+  // viiva oli ~1 px näytöllä 150 px ikkunassa — merkki ei näkynyt.
+  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength >= 40, "kartio riittävän pitkä");
+  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.dotRadius >= 6, "piste riittävän iso");
+  assert.equal(KARTTAPOHJA_MAP_CAMERA_MARKER.color, "#ff453a");
+  const ctx = recordingCtx();
+  // Kamera etelässä (z=185) katsomassa pohjoiseen: kartio ylöspäin.
+  const drawn = drawKarttapohjaCameraMarker(ctx, {
+    width: W, height: H,
+    camera: { position: [0, 120, 185], target: [0, 5, -10] }, view: {},
+  });
+  assert.equal(drawn, true);
+  assert.equal(ctx.calls.arcs.length, 2);
+  const apex = ctx.calls.moves[0];
+  assert.ok(apex, "kartion kärki on kameran kohdalla");
+  // Kartion reunat päättyvät kärjen yläpuolelle (pohjoinen on ylös).
+  assert.ok(ctx.calls.lines.length >= 2, "kartion reunat");
+  for (const [, ly] of ctx.calls.lines) assert.ok(ly < apex[1], "kartio aukeaa pohjoiseen");
+  const coneLen = Math.hypot(ctx.calls.lines[0][0] - apex[0], ctx.calls.lines[0][1] - apex[1]);
+  assert.ok(Math.abs(coneLen - KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength) < 1e-9);
+  // Ilman kameraa ei piirretä mitään.
+  const ctx2 = recordingCtx();
+  assert.equal(drawKarttapohjaCameraMarker(ctx2, { width: W, height: H, camera: null, view: {} }), false);
   assert.equal(ctx2.calls.arcs.length, 0);
 });
 
@@ -155,14 +183,24 @@ function stubElement(tag) {
     style: {},
     dataset: {},
     children: [],
+    parent: null,
     listeners: {},
     setAttribute() {},
-    append(...kids) { this.children.push(...kids); },
+    append(...kids) { for (const k of kids) { k.parent = el; this.children.push(k); } },
     addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
     removeEventListener(name, fn) {
       if (!this.listeners[name]) return;
       this.listeners[name] = this.listeners[name].filter((f) => f !== fn);
     },
+    fire(name, event = {}) {
+      for (const f of [...(this.listeners[name] || [])]) f(event);
+    },
+    contains(other) {
+      let cur = other;
+      while (cur) { if (cur === el) return true; cur = cur.parent; }
+      return false;
+    },
+    setPointerCapture() {},
     remove() { this.removed = true; },
     getBoundingClientRect: () => ({ width: 1024, height: 768, left: 0, top: 0 }),
     getContext: () => recordingCtx(),
@@ -232,7 +270,7 @@ test("paneeli: aukeaa, pienenee, sulkeutuu, kameranäkymät kutsuvat setCameraVi
   map.destroy();
 });
 
-test("paneeli: kristalli/kerros/ruudukko-napit vaihtavat tilaa", () => {
+test("paneeli: kerros/ruudukko-napit vaihtavat tilaa", () => {
   const documentRef = stubDocument();
   const storage = stubStorage();
   const host = stubElement("div");
@@ -241,11 +279,88 @@ test("paneeli: kristalli/kerros/ruudukko-napit vaihtavat tilaa", () => {
   });
   const buttons = documentRef.elements.filter((el) => el.dataset?.tool);
   const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
+  assert.equal(tools["crystals"], undefined, "kristallinappia ei ole (poistettu 2026-12-15)");
   assert.equal(map.getState().showTracks, true);
   tools["tracks"].click();
   assert.equal(map.getState().showTracks, false);
   tools["grid"].click();
   assert.equal(map.getState().showGrid, true);
+  tools["zoom-in"].click();
+  assert.ok(map.getState().view.zoom > 1);
+  map.destroy();
+});
+
+test("paneeli: kahvan veto muuttaa leveyttä eikä siirrä ikkunaa", () => {
+  // Korjauskierros 2026-12-15, kohta 3: aiempi 18 px kahva ei
+  // muuttanut kokoa selaimessa — veto siirsi ikkunaa. Kahva ottaa
+  // nyt pointer-capturen ja kuuntelee liikettä itse.
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  const handle = documentRef.elements.find((el) => el.textContent === "⤢");
+  assert.ok(handle, "koonmuutoskahva on");
+  assert.ok(handle.style.width === "28px" || String(handle.style.cssText).includes("28px"),
+    "kahva on isompi kuin aiempi 18 px");
+  const leftBefore = panel.style.left;
+  handle.fire("pointerdown", {
+    clientX: 150, clientY: 200, pointerId: 1,
+    preventDefault() {}, stopPropagation() {},
+  });
+  // Veto +40 px kahvalla itsellään (capture-reitti).
+  handle.fire("pointermove", { clientX: 190, clientY: 200 });
+  assert.equal(map.getState().width, 190, "leveys kasvoi 150 -> 190 px");
+  assert.equal(panel.style.left, leftBefore, "ikkuna ei siirtynyt vedon aikana");
+  handle.fire("pointerup", {});
+  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).width, 190,
+    "leveys tallentui");
+  // Yläraja: 40 % isännästä (1024 px -> 410 px).
+  handle.fire("pointerdown", {
+    clientX: 190, clientY: 200, pointerId: 1,
+    preventDefault() {}, stopPropagation() {},
+  });
+  handle.fire("pointermove", { clientX: 900, clientY: 200 });
+  assert.equal(map.getState().width, 410, "leveys rajautuu 40 % isännästä");
+  handle.fire("pointerup", {});
+  map.destroy();
+});
+
+test("paneeli: ohjaimet piilossa oletuksena, zoom aina näkyvissä", () => {
+  // Korjauskierros 2026-12-15, kohta 7: ei pysyvää nappiriviä.
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  const buttons = documentRef.elements.filter((el) => el.dataset?.tool);
+  const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
+  assert.ok(tools["toggle-controls"], "⋯-nappi on otsikossa");
+  assert.ok(tools["zoom-in"] && tools["zoom-out"], "zoom-napit ovat");
+  // Ohjainkääre on bodyn ensimmäinen lapsi; piilossa oletuksena.
+  const body = panel.children.find((c) => c.children.some((k) => k.tagName === "CANVAS"));
+  const controlsWrap = body.children[0];
+  assert.equal(controlsWrap.style.display, "none", "ohjaimet piilossa oletuksena");
+  // Hover näyttää, poistuminen piilottaa.
+  panel.fire("mouseenter", {});
+  assert.notEqual(controlsWrap.style.display, "none", "hover näyttää ohjaimet");
+  panel.fire("mouseleave", {});
+  assert.equal(controlsWrap.style.display, "none", "hoverin loppu piilottaa ohjaimet");
+  // ⋯ kiinnittää näkyviin myös hoverin jälkeen.
+  tools["toggle-controls"].click();
+  assert.equal(map.getState().controlsPinned, true);
+  assert.notEqual(controlsWrap.style.display, "none", "kiinnitetyt ohjaimet näkyvät");
+  panel.fire("mouseenter", {});
+  panel.fire("mouseleave", {});
+  assert.notEqual(controlsWrap.style.display, "none", "kiinnitetyt ohjaimet pysyvät");
+  tools["toggle-controls"].click();
+  assert.equal(map.getState().controlsPinned, false);
+  assert.equal(controlsWrap.style.display, "none", "kiinnityksen poisto piilottaa");
+  // Zoom toimii yhä piilotetuilla ohjaimilla.
   tools["zoom-in"].click();
   assert.ok(map.getState().view.zoom > 1);
   map.destroy();

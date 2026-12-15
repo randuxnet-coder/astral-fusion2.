@@ -107,11 +107,13 @@ kanaville). Toisto (`repeat`) skaalaa kuvion koko pinnalle.
 
 | Kohde (kirjasto-id) | Pohjaväri (RGB) | Sauma | Toisto |
 |---|---|---|---|
-| Maapohja (`ground`, 330 × 290 m) | `[128, 130, 132]` | `#5f6265` | 64 |
-| Vaalea tasanne (`square:apron`) | `[150, 148, 142]` | `#77746c` | 22 |
+| Maapohja (`ground`, 330 × 290 m) | `[201, 196, 184]` | `#5f6265` | 64 |
+| Vaalea tasanne (`square:apron`) | `[214, 207, 192]` | `#77746c` | 22 |
 | Porrastasanne (`cathedral:landing`) | `[152, 148, 140]` | `#7a766c` | 18 |
 
-Nykytila: litteä maa `#828486` (päivä), tasanne `#96948e`.
+Nykytila: litteä maa `#c9c4b8` (päivä; vaalennettu generaattorissa
+2026-12-15, aiemmin `#828486` — se näkyi keskiharmaana, ei vaaleana
+kiveyksenä), tasanne `#d6cfc0` (aiemmin `#96948e`).
 Kahvilaterassin kansi (`square:cafe:deck`) **ei ole enää
 mukulakiveä**: Mikan päätöksellä 2026-12-12 kansi on puuta
 (12 lankkua, 2 sävyä, laji `deck-plank`); Space-mallin
@@ -131,7 +133,8 @@ Kangas 512 × 512 px, 2 × 2 solua (256 px), toisto 8 × 7:
   reunasta), sisäreuna 3 px (24 px sisään), opasiteetti 0,55.
 - Reunatrimmi laatan ympärillä `#a89c8c` (76,6 / 62,6 m kehä).
 
-Nykytila: laatta on litteä `#828486` (sama kuin maa).
+Nykytila: laatta on litteä `#c9c4b8` (sama kuin maa; vaalennettu
+generaattorissa 2026-12-15, aiemmin `#828486`).
 Patsaan jalustan ympärillä on lisäksi Space-mallissa
 kiekko (r 5,9–6,25, väri `#b3a28c`, y 0,075–0,088) — rengas
 on geometriaa, ei tekstuuria, ja **se on nyt presetissä**

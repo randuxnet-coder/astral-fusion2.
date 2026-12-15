@@ -109,6 +109,25 @@ const GRID = { x0: -38, z0: -30, nx: 77, nz: 63, step: 1, y: 0 };
 
 const parts = [];
 let terrainCount = 0;
+// Värinkorjaus (karttapohja korjauskierros 2026-12-15, kohta 2):
+// presetin päiväpaletin maa #828486 on Space-mallin mukaan
+// "vaaleanharmaa mukulakivi", mutta se näkyy sekä Babylonissa että
+// 2D-kartassa keskiharmaana kahden korjauskierroksen jälkeenkin —
+// emissiivinen pohja (0,30 × harmaa) jää harmaaksi, ja kirkon
+// portaat (#e8e4da) ovat vaaleat samassa valossa, joten syy on
+// värin tummuus, ei valo. Korjataan generaattorissa, jotta
+// --check pysyy toistettavana eikä dataa muokata käsin: vain
+// nämä neljä maa-osaa vaalenevat vaaleaksi kiveykseksi
+// (#c9c4b8 lämmin vaaleanharmaa graniitti, tasanne #d6cfc0
+// aavistuksen vaaleampi); jalkakäytävät #aeaa9f, asfaltti ja
+// kaikki muu säilyvät presetin väreinä. Yöpaletti ennallaan
+// (generaattori ajaa vain päivävariantin).
+const COLOR_CORRECTIONS = new Map([
+  ['terrain', '#c9c4b8'],
+  ['ground', '#c9c4b8'],
+  ['square:slab', '#c9c4b8'],
+  ['square:apron', '#d6cfc0'],
+]);
 // Presetin osilla (parts) ei ole collidable-kenttää — se on
 // mapFeatures-kohteessa; colliders-lista on totuus.
 const collidableIds = new Set(preset.colliders.map((c) => c.id));
@@ -118,14 +137,14 @@ for (const part of preset.parts) {
   if (id === 'terrain') {
     terrainCount++;
     parts.push({
-      sourceId: id, kind, chunk: part.chunk, color: part.color,
+      sourceId: id, kind, chunk: part.chunk, color: COLOR_CORRECTIONS.get(id) ?? part.color,
       collidable: true, geom: 'grid', t: [0, 0, 0],
     });
     continue;
   }
   const { geom, t } = dedupGeometry(part.points, part.skin.faces);
   parts.push({
-    sourceId: id, kind, chunk: part.chunk, color: part.color,
+    sourceId: id, kind, chunk: part.chunk, color: COLOR_CORRECTIONS.get(id) ?? part.color,
     collidable: collidableIds.has(id), geom, t,
   });
 }

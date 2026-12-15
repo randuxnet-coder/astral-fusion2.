@@ -7,7 +7,7 @@
  * kulma määritetään uudelleen Senaatintorin mitoista.
  *
  * Menetelmä: ehdokaskamerat ampuvat säteen jokaiseen maamerkkiin
- * (kristallit, patsas, kirkko, karuselli, puisto, torin keskusta);
+ * (patsas, kirkko, karuselli, puisto, torin keskusta);
  * säde on estynyt, jos se leikkaa jonkin törmäysosan (obstacles(),
  * 631 AABB-laatikkoa) ennen maamerkkiä. AABB-testi on konservatiivinen
  * (laatikko peittää enemmän kuin geometria), joten tulos on alaraja
@@ -19,9 +19,10 @@
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 
 export const KARTTAPOHJA_LANDMARKS = Object.freeze([
-  { id: "crystal-blue", label: "Sininen kristalli · patsas", position: [3, 10.5, 5] },
-  { id: "crystal-gold", label: "Kultainen kristalli · karuselli", position: [15, 6.2, 11] },
-  { id: "crystal-violet", label: "Violetti kristalli · keskikupoli", position: [-16, 47.9, -72] },
+  // Huom: kristallipaikat EIVÄT ole enää maamerkkejä — kristallit on
+  // poistettu karttapohjan näkymästä (korjauskierros 2026-12-15, kohta 6);
+  // niiden fyysiset paikat (patsas, karuselli, kupoli) ovat yhä tässä
+  // omina maamerkkeinään. Data (world.crystals()) jää kirjastoon.
   { id: "statue", label: "Patsas", position: [3, 7.5, 5] },
   { id: "cathedral", label: "Tuomiokirkko", position: [-16, 30, -72] },
   { id: "carousel", label: "Karuselli", position: [15, 4, 11] },
@@ -30,8 +31,20 @@ export const KARTTAPOHJA_LANDMARKS = Object.freeze([
 ]);
 
 export const KARTTAPOHJA_CAMERA_CANDIDATES = Object.freeze([
-  { id: "overview-south", label: "Yleiskatsaus etelästä", position: [0, 120, 185], target: [0, 5, -10] },
-  { id: "square-center", label: "Torin keskeltä", position: [0, 10, 62], target: [0, 6, -20] },
+  // Oletusnäkymä: Space-mallin "Kuvan näkymä" (photo), Astral-
+  // koordinaatteihin muunnettuna (Astral z = -Space z):
+  // Space pos (80, 94, -52) tgt (-2, 14, 20) -> Astral (80, 94, 52)
+  // / (-2, 14, -20). Kohonnut kaakosta, kirkko mahtuu portaiden
+  // ylle marginaalilla — aiempi suoraan etelästä (0, 120, 185)
+  // jätti kirkon kuvan ulkopuolelle/taakse selaintarkistuksessa.
+  { id: "overview-south", label: "Yleiskatsaus etelästä", position: [80, 94, 52], target: [-2, 14, -20] },
+  // Space-mallin "Torin keskeltä" (center), Astral-koordinaatteina:
+  // Space pos (13, 2.2, 12) tgt (-14, 7, -6) -> Astral (13, 2.2, -12)
+  // / (-14, 7, 6). Aiempi (0, 10, 62) oli rakennuksen
+  // city:south:middle:body SISÄLLÄ (x -14..14, y 0..13.5, z 55.4..69.4),
+  // joten näkymä oli pelkkää tasaista väriä — seinät piilossa
+  // sisältä katsottuna (backface-culling) ja puisto vihreänä takana.
+  { id: "square-center", label: "Torin keskeltä", position: [13, 2.2, -12], target: [-14, 7, 6] },
   { id: "church-view", label: "Kirkolta", position: [45, 28, 35], target: [-16, 18, -72] },
   { id: "top-down", label: "Ylhäältä", position: [0, 265, 5], target: [0, 0, -5] },
   { id: "east-view", label: "Idästä", position: [185, 65, 0], target: [0, 10, 0] },

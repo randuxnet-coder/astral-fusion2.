@@ -132,6 +132,35 @@ test("reduced LOD hides the new small detail kinds but keeps structures", () => 
   assert.ok(visible.has("senatintori:street:catenary:0:mast"), "catenary poles stay visible when reduced");
 });
 
+test("focusPosition: korkealta yleiskatsauskameralta katsottavat lohkot pysyvät näkyvissä", () => {
+  // Korjauskierros 2026-12-15, kohta 5: paikkaan perustuva LOD
+  // piilotti kirkon oletusnäkymästä (etäisyys 225 m -> hidden) ja
+  // lähes koko kaupungin ylhäältä-näkymästä (240–262 m), vaikka
+  // lohkot olivat kuvan keskellä — siksi seinät "puuttuivat".
+  // Katsomispisteeseen (kameran target) mitattuna ne pysyvät.
+  const scene = libraryAsPreset();
+  const overview = selectChunkVisibility(scene, [0, 120, 185], { focusPosition: [0, 5, -10] });
+  assert.equal(overview.get("kirkko"), CHUNK_VISIBILITY.FULL);
+  assert.equal(overview.get("pohjoinen"), CHUNK_VISIBILITY.FULL);
+  assert.equal(overview.get("plaza"), CHUNK_VISIBILITY.FULL);
+  const topDown = selectChunkVisibility(scene, [0, 265, 5], { focusPosition: [0, 0, -5] });
+  for (const chunk of scene.chunks) {
+    assert.equal(topDown.get(chunk.id), CHUNK_VISIBILITY.FULL, `${chunk.id} ylhäältä`);
+  }
+  // Ilman focusPositionia käytös on ennallaan (paikkaan perustuva):
+  // oletusnäkymästä kirkko piiloutuu — tämä on se vanha vika, joka
+  // korjataan antamalla focus demossa, ei muuttamalla oletusta.
+  const unfocused = selectChunkVisibility(scene, [0, 120, 185]);
+  assert.equal(unfocused.get("kirkko"), CHUNK_VISIBILITY.HIDDEN);
+  assert.equal(unfocused.get("pohjoinen"), CHUNK_VISIBILITY.HIDDEN);
+  // focusPosition kulkee visiblePartIds/applyChunkVisibility läpi.
+  const { visible } = visiblePartIds(scene, [0, 265, 5], { focusPosition: [0, 0, -5] });
+  assert.ok(visible.has("senatintori:cathedral:body"), "kirkko näkyvissä ylhäältä focusilla");
+  assert.ok(visible.has("senatintori:city:south:middle:body"), "etelärakennus näkyvissä ylhäältä focusilla");
+  assert.throws(() => selectChunkVisibility(scene, [0, 120, 185], { focusPosition: [0, 1] }), /focus position/);
+  assert.throws(() => selectChunkVisibility(scene, [0, 120, 185], { focusPosition: [0, Number.NaN, 0] }), /focus position/);
+});
+
 test("rejects a missing preset or a non-finite camera position", () => {
   const scene = libraryAsPreset();
   assert.throws(() => selectChunkVisibility(null, PLAZA_CAMERA), /preset/);

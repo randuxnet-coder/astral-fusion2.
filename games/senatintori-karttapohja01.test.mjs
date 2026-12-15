@@ -193,3 +193,96 @@ test("frameKarttapohjaStart: aloituskamera näkee kaikki maamerkit avoimella tor
   assert.ok(Array.isArray(framing.camera.position) && framing.camera.position.length === 3);
   assert.ok(framing.candidates.length === KARTTAPOHJA_CAMERA_CANDIDATES.length);
 });
+
+test("kehystys: Torin keskeltä -kamera on avoimella torilla, ei rakennuksen sisällä", () => {
+  // Korjauskierros 2026-12-15, kohta 1: aiempi (0, 10, 62) oli
+  // rakennuksen city:south:middle:body sisällä (x -14..14, y 0..13.5,
+  // z 55.4..69.4) — näkymä oli pelkkää tasaista väriä.
+  const world = createSenatintori();
+  const square = KARTTAPOHJA_CAMERA_CANDIDATES.find((c) => c.id === "square-center");
+  assert.ok(square, "square-center-ehdokas on");
+  // Space-mallin pose Astral-koordinaatteina (Astral z = -Space z).
+  assert.deepEqual(square.position, [13, 2.2, -12]);
+  assert.deepEqual(square.target, [-14, 7, 6]);
+  const [x, y, z] = square.position;
+  assert.equal(world.obstacleAt(x, z), null, "kamera ei ole esteen kohdalla");
+  const inside = world.obstacles().find((o) =>
+    x >= o.min[0] && x <= o.max[0] && y >= o.min[1] && y <= o.max[1] &&
+    z >= o.min[2] && z <= o.max[2]);
+  assert.equal(inside, undefined, `kamera rakennuksen sisällä: ${inside?.id}`);
+  const ground = world.heightAt(x, z);
+  assert.ok(Number.isFinite(ground), "torin maan korkeus löytyy kameran alta");
+  assert.ok(y > ground, `kamera ${y} m on maan (${ground} m) yläpuolella`);
+  // Myös oletusnäkymä (Space photo -pose) on esteiden ulkopuolella
+  // ja kirkko on sen maamerkeissä näkyvissä.
+  const framing = frameKarttapohjaStart(world);
+  assert.equal(framing.candidateId, "overview-south");
+  assert.equal(framing.perLandmark.find((m) => m.id === "cathedral").visible, true);
+});
+
+test("maa: torin laatta ja maapohja ovat vaaleita, eivät keskiharmaita", () => {
+  // Korjauskierros 2026-12-15, kohta 2: kirjaston maa oli #828486
+  // (luminanssi ~0,51) ja näkyi keskiharmaana Babylonissa ja 2D:ssä,
+  // vaikka emissio ja valo olivat koodissa oikein; portaat #e8e4da
+  // olivat vaaleat samassa valossa. Generaattori vaalentaa maan.
+  const world = createSenatintori();
+  const byId = new Map(world.objects().map((o) => [o.sourceId, o]));
+  const luminance = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, g, b] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const id of ["terrain", "ground", "square:slab", "square:apron"]) {
+    const part = byId.get(`senatintori:${id}`);
+    assert.ok(part, `${id} on kirjastossa`);
+    assert.ok(luminance(part.color) > 0.7,
+      `${id} väri ${part.color} luminanssi ${luminance(part.color).toFixed(2)}, odotettiin > 0,7 (vaalea kiveys)`);
+  }
+  // Laatan kasvojen väri 2D-karttaan ja adapteriin on sama vaalea.
+  const slabFaces = world.faces().filter((f) => f.sourceId === "senatintori:square:slab");
+  assert.ok(slabFaces.length > 0);
+  assert.ok(slabFaces.every((f) => luminance("#" + f.c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("")) > 0.7));
+});
+
+test("seinät: rakennusten pystykasvot ovat kirjastossa ja osoittavat ulospäin", () => {
+  // Korjauskierros 2026-12-15, kohta 5: seinät EIVÄT puutu
+  // kirjastosta — syy oli esityksen LOD (ks. Chunks-testit).
+  // Jokaisen rakennusosan jokaisen pystykasvon normaali osoittaa
+  // poispäin osan keskustasta (ulkopinta, ei sisäpinta).
+  const world = createSenatintori();
+  const faces = world.faces();
+  const byId = new Map(world.objects().map((o) => [o.sourceId, o]));
+  const normalOf = (v) => {
+    const [a, b, c] = v;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    return [nx / len, ny / len, nz / len];
+  };
+  let vertical = 0, outward = 0, inconclusive = 0;
+  const inward = [];
+  for (const f of faces) {
+    if (f.kind !== "building") continue;
+    const n = normalOf(f.v);
+    if (Math.abs(n[1]) >= 0.5) continue;
+    vertical++;
+    const o = byId.get(f.sourceId);
+    const cx = (o.bounds.min[0] + o.bounds.max[0]) / 2;
+    const cz = (o.bounds.min[2] + o.bounds.max[2]) / 2;
+    const fx = (f.v[0][0] + f.v[1][0] + f.v[2][0]) / 3;
+    const fz = (f.v[0][2] + f.v[1][2] + f.v[2][2]) / 3;
+    const dx = fx - cx, dz = fz - cz;
+    const dl = Math.hypot(dx, dz);
+    if (dl < 0.01) { inconclusive++; continue; } // keskipisteen kautta kulkeva kasvo, ei suuntaa
+    const dot = (n[0] * dx + n[2] * dz) / dl;
+    if (dot > 0.1) outward++;
+    else if (dot < -0.1) inward.push(`${f.sourceId} dot=${dot.toFixed(2)}`);
+    else inconclusive++; // ohuiden muurien päätykasvot: keskipiste-
+    // heuristiikka ei anna suuntaa (esim. terassimuurit)
+  }
+  assert.ok(vertical > 500, `rakennuksilla on pystykasvoja: ${vertical}`);
+  assert.equal(inward.length, 0, `sisäänpäin osoittavia seinäkasvoja: ${inward.slice(0, 5).join("; ")}`);
+  assert.ok(outward > 500, `ulkopintoja: ${outward}/${vertical} (epäselviä ${inconclusive})`);
+  assert.equal(outward + inconclusive, vertical, "jokainen pystykasvo on ulko- tai epäselvä");
+});

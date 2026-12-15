@@ -27,7 +27,10 @@ const errorBox = document.querySelector("#error");
 if (!canvas || !status || !errorBox) throw new Error("Karttapohja-testin HTML-rakenne puuttuu.");
 
 const VIEWS = {
-  square: { label: "Torin keskeltä", position: [0, 10, 62], target: [0, 6, -20] },
+  // Space-mallin "Torin keskeltä" (center), Astral-koordinaatteina
+  // (Astral z = -Space z): Space (13, 2.2, 12) -> (-14, 7, -6).
+  // Aiempi (0, 10, 62) oli rakennuksen city:south:middle:body sisällä.
+  square: { label: "Torin keskeltä", position: [13, 2.2, -12], target: [-14, 7, 6] },
   church: { label: "Kirkolta", position: [45, 28, 35], target: [-16, 18, -72] },
   top: { label: "Ylhäältä", position: [0, 265, 5], target: [0, 0, -5] },
 };
@@ -60,7 +63,7 @@ try {
         // mutta onFrame käynnistyy vasta core.start():ssa).
         try { applyChunkVisibility(); } catch { /* kamera ei vielä valmis */ }
         const visible = scene?.meshes.filter((m) => m.isEnabled?.() && m.metadata?.astral?.karttapohja).length ?? 0;
-        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · ${summary.meshCount} erää / ${summary.triangleCount} kolmiota · näkyvissä ${visible} erää · lohkot ${world.chunks().length} · 💎3 kristallia · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total} maamerkkiä)`;
+        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · ${summary.meshCount} erää / ${summary.triangleCount} kolmiota · näkyvissä ${visible} erää · lohkot ${world.chunks().length} · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total} maamerkkiä)`;
       }
     },
     onError: (error, meta) => {
@@ -121,25 +124,35 @@ try {
   };
   await core.mount(adapter);
 
-  // Lohkonäkyvyys kameran paikasta (SenaatintoriChunks, kirjaston
-  // loading()-rajat near 120 m / far 220 m). Päivitetään FPS-rivillä.
+  // Lohkonäkyvyys (SenaatintoriChunks, kirjaston loading()-rajat
+  // near 120 m / far 220 m). Etäisyys mitataan applyChunkVisibility-
+  // funktiossa katsomispisteestä, ks. sen kommentti.
   function distanceToBounds(position, bounds) {
     const dx = Math.max(bounds.min[0] - position[0], 0, position[0] - bounds.max[0]);
     const dy = Math.max(bounds.min[1] - position[1], 0, position[1] - bounds.max[1]);
     const dz = Math.max(bounds.min[2] - position[2], 0, position[2] - bounds.max[2]);
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
+  // Lohkonäkyvyys KATSOMISPISTEESTÄ (kameran target), ei kameran
+  // paikasta (SenaatintoriChunks, kirjaston loading()-rajat near
+  // 120 m / far 220 m). Paikkaan perustuva etäisyys piilotti
+  // kokonaisia lohkoja korkealta kuvatessa: oletusnäkymästä kirkko-
+  // lohko oli hidden (225 m) ja ylhäältä-näkymästä lähes koko
+  // kaupunki (240–262 m), vaikka lohkot olivat kuvan keskellä —
+  // siksi rakennusten seinät "puuttuivat". Kohde on kuvan keskellä,
+  // joten sen etäisyys lohkoon on oikea näkyvyysmitta; korkeus ei
+  // saa piilottaa katsottavaa. Päivitetään FPS-rivillä.
   function applyChunkVisibility() {
-    const p = runtime.camera.position;
-    const position = [p.x, p.y, p.z];
+    const t = runtime.camera.target;
+    const focus = [t.x, t.y, t.z];
     for (const { mesh, bucket } of bucketMeshes) {
-      // 'always' on aina full (maasto + kristallit eivät koskaan piiloudu);
+      // 'always' on aina full (maasto ei koskaan piiloudu);
       // sen rajauslaatikko on koko kaupunki, joten etäisyys siihen
-      // piilottaisi ne väärin kaukaa.
+      // piilottaisi sen väärin kaukaa.
       if (bucket.chunk === "always") { mesh.setEnabled(true); continue; }
       const bounds = chunkBounds.get(bucket.chunk);
       const lod = bounds
-        ? lodForDistance(distanceToBounds(position, bounds), { nearDistance: loading.nearDistance, farDistance: loading.farDistance })
+        ? lodForDistance(distanceToBounds(focus, bounds), { nearDistance: loading.nearDistance, farDistance: loading.farDistance })
         : "full";
       mesh.setEnabled(lod !== "hidden" && !(lod === "reduced" && bucket.detailOnly));
     }

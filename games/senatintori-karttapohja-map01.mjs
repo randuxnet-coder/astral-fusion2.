@@ -12,8 +12,17 @@
  * piirretty kartta: pohja esirenderöidään kerran kirjaston
  * faces()-kolmioista offscreen-canvasiin (kerroksittain:
  * pohja / kiskot / puisto, jotta kerrokset voi piilottaa), ja
- * päälle piirretään joka päivityksellä kristallit, kameramerkki
- * + katselusuunta sekä valinnainen 9×9-ruudukko.
+ * päälle piirretään joka päivityksellä kameramerkki +
+ * katselusuunta sekä valinnainen 9×9-ruudukko.
+ *
+ * Kristalleja ei näytetä tässä ikkunassa (korjauskierros
+ * 2026-12-15, kohta 6): data jää kirjastoon, mutta näkymä ei
+ * piirrä niitä eikä HUD ilmoita niitä.
+ *
+ * Ohjaimet: ikkuna näyttää oletuksena vain pienen zoom-klusterin
+ * (+/−); muut ohjaimet (kerrokset, kameranäkymät) näkyvät vain
+ * kun ikkunaa osoitetaan, siinä on näppäimistön kohdistus tai
+ * ⋯-nappi on kiinnittänyt ne näkyviin (korjauskierros, kohta 7).
  *
  * Ei peliä tässä ikkunassa: ei pitkää painallusta, ei hahmon
  * ohjausta — vain kartan katselu + 3D-kameran ohjaus
@@ -23,13 +32,22 @@ import { createSenatintori } from "./astral-world-senatintori01.mjs";
 
 export const KARTTAPOHJA_MAP_BOUNDS = Object.freeze({ minX: -165, maxX: 165, minZ: -151, maxZ: 139 });
 export const KARTTAPOHJA_MAP_PREFS_KEY = "astral.senatintori.karttapohja.map.v1";
-export const KARTTAPOHJA_MAP_CRYSTAL_COLORS = Object.freeze({
-  "crystal:blue": "#35c8ff",
-  "crystal:gold": "#ffd23e",
-  "crystal:violet": "#b45cff",
-});
 export const KARTTAPOHJA_MAP_CANVAS_WIDTH = 660;
 export const KARTTAPOHJA_MAP_CANVAS_HEIGHT = 580;
+
+// Kameramerkin koko 2D-kartalla (canvas-pikseleinä, 660×580):
+// aiempi 5 px piste + 14 px viiva oli ~1 px näytöllä, kun 150 px
+// leveä ikkuna skaalaa canvasin 0,23-kertaiseksi — merkki ei
+// erottunut lainkaan. Kartio on nyt 46 px pitkä ja piste 7 px,
+// punainen valkoisella reunalla, jotta se näkyy myös vaalealla
+// maalla ja vihreällä puistolla.
+export const KARTTAPOHJA_MAP_CAMERA_MARKER = Object.freeze({
+  coneLength: 46,
+  coneHalfAngle: Math.PI / 6.4,
+  dotRadius: 7,
+  color: "#ff453a",
+  outline: "#ffffff",
+});
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -147,12 +165,55 @@ export function renderKarttapohjaLayers(documentRef, world, width = KARTTAPOHJA_
 }
 
 /**
- * Piirrä 2D-näkymä: kerrokset (zoom-ikkuna) + kristallit + kameramerkki.
- * ctx on näkyvän canvasin 2D-konteksti.
+ * Piirrä kameramerkki + katselusuunta 2D-kartalle: punainen
+ * katselusuuntakartio (kärki kameran kohdalla, aukeaa katselun
+ * suuntaan) + valkoinen keskipiste punaisella renkaalla.
+ * Koko on mitoitettu niin, että merkki erottuu myös 132–150 px
+ * leveässä ikkunassa (canvas skaalautuu ~0,23-kertaiseksi).
+ */
+export function drawKarttapohjaCameraMarker(ctx, {
+  width, height, camera, view = {},
+  marker = KARTTAPOHJA_MAP_CAMERA_MARKER,
+}) {
+  if (!camera?.position || !camera?.target) return false;
+  const bounds = karttapohjaViewBounds(view);
+  const p = karttapohjaWorldToMap(camera.position[0], camera.position[2], width, height, bounds);
+  const h = karttapohjaHeading(karttapohjaCameraYaw(camera.position, camera.target));
+  const len = marker.coneLength;
+  const half = marker.coneHalfAngle;
+  const cos = Math.cos(half), sin = Math.sin(half);
+  // Kartion reunat: suuntavektori kierrettynä ±half.
+  const left = { x: h.x * cos - h.y * sin, y: h.x * sin + h.y * cos };
+  const right = { x: h.x * cos + h.y * sin, y: -h.x * sin + h.y * cos };
+  ctx.fillStyle = marker.color;
+  ctx.strokeStyle = marker.outline;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x + left.x * len, p.y + left.y * len);
+  ctx.lineTo(p.x + right.x * len, p.y + right.y * len);
+  ctx.closePath?.();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = marker.outline;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, marker.dotRadius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = marker.color;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, marker.dotRadius - 3, 0, Math.PI * 2);
+  ctx.fill();
+  return true;
+}
+
+/**
+ * Piirrä 2D-näkymä: kerrokset (zoom-ikkuna) + kameramerkki.
+ * ctx on näkyvän canvasin 2D-konteksti. Kristalleja ei piirretä
+ * (poistettu näkymästä korjauskierroksella 2026-12-15).
  */
 export function drawKarttapohjaMap(ctx, {
-  width, height, layers, crystals = [], camera = null,
-  showCrystals = true, showTracks = true, showPark = true, showGrid = false,
+  width, height, layers, camera = null,
+  showTracks = true, showPark = true, showGrid = false,
   view = {},
 }) {
   ctx.clearRect(0, 0, width, height);
@@ -186,28 +247,8 @@ export function drawKarttapohjaMap(ctx, {
     }
     ctx.stroke();
   }
-  if (showCrystals) {
-    for (const c of crystals) {
-      const p = karttapohjaWorldToMap(c.position[0], c.position[2], width, height, bounds);
-      ctx.fillStyle = KARTTAPOHJA_MAP_CRYSTAL_COLORS[c.id] || "#ffffff";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
   if (camera?.position && camera?.target) {
-    const p = karttapohjaWorldToMap(camera.position[0], camera.position[2], width, height, bounds);
-    const h = karttapohjaHeading(karttapohjaCameraYaw(camera.position, camera.target));
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineTo(p.x + h.x * 14, p.y + h.y * 14);
-    ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-    ctx.fill();
+    drawKarttapohjaCameraMarker(ctx, { width, height, camera, view });
   }
   return true;
 }
@@ -245,7 +286,8 @@ export function createSenatintoriKarttapohjaMap({
   if (!host || !documentRef?.createElement) return null;
   const view = documentRef.defaultView || globalThis;
   const prefs = readPrefs(storage);
-  const crystals = world.crystals();
+  // Kristalleja ei lueta tähän näkymään (poistettu 2026-12-15):
+  // world.crystals() jää kirjastoon, näkymä ei käytä sitä.
 
   const hostRect0 = host.getBoundingClientRect?.();
   const mapLayout = karttapohjaMapDefaultLayout({
@@ -273,14 +315,19 @@ export function createSenatintoriKarttapohjaMap({
   minButton.type = "button";
   minButton.textContent = "–";
   minButton.setAttribute("aria-label", "Pienennä kartta");
+  const controlsButton = documentRef.createElement("button");
+  controlsButton.type = "button";
+  controlsButton.textContent = "⋯";
+  controlsButton.setAttribute("aria-label", "Näytä tai piilota kartan ohjaimet");
+  if (controlsButton.dataset) controlsButton.dataset.tool = "toggle-controls";
   const closeButton = documentRef.createElement("button");
   closeButton.type = "button";
   closeButton.textContent = "×";
   closeButton.setAttribute("aria-label", "Sulje kartta");
-  for (const b of [minButton, closeButton]) {
+  for (const b of [minButton, controlsButton, closeButton]) {
     b.style.cssText = "flex:0 0 auto;min-width:28px;min-height:28px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
   }
-  header.append(title, minButton, closeButton);
+  header.append(title, controlsButton, minButton, closeButton);
 
   const body = documentRef.createElement("div");
   body.style.cssText = "padding:0 6px 6px;";
@@ -301,28 +348,34 @@ export function createSenatintoriKarttapohjaMap({
   let minimized = typeof prefs.minimized === "boolean" ? prefs.minimized : mapLayout.minimized;
   let destroyed = false;
 
-  let showCrystals = prefs.showCrystals !== false;
   let showTracks = prefs.showTracks !== false;
   let showPark = prefs.showPark !== false;
   let showGrid = prefs.showGrid === true;
+  let controlsPinned = prefs.controlsPinned === true;
   let mapView = {
     zoom: clamp(Number.isFinite(prefs.zoom) ? prefs.zoom : 1, 1, 4),
     center: null,
   };
   function saveViewPrefs() {
     prefs.zoom = mapView.zoom;
-    prefs.showCrystals = showCrystals;
     prefs.showTracks = showTracks;
     prefs.showPark = showPark;
     prefs.showGrid = showGrid;
+    prefs.controlsPinned = controlsPinned;
     writePrefs(storage, prefs);
   }
 
-  // Työkalut + kameranäkymät.
+  // Ohjaimet (kerrokset + kameranäkymät) ovat oletuksena piilossa;
+  // näkyvissä vain hoverissa, kohdistuksessa tai ⋯-kiinnityksellä.
+  // Zoom (+/−) on aina näkyvissä omana pienenä klusterinaan
+  // kartan alakulmassa, jotta karttaa voi lähentää ilman
+  // ohjainrivin avaamista.
+  const controlsWrap = documentRef.createElement("div");
+  controlsWrap.style.cssText = "display:none;";
   const toolbar = documentRef.createElement("div");
   toolbar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;";
   const toolButtons = {};
-  function makeTool(tool, text, label, toggle = false) {
+  function makeTool(tool, text, label, toggle = false, parent = toolbar) {
     const b = documentRef.createElement("button");
     b.type = "button";
     b.textContent = text;
@@ -331,13 +384,10 @@ export function createSenatintoriKarttapohjaMap({
     if (b.dataset) b.dataset.tool = tool;
     b.style.cssText = "flex:0 0 auto;white-space:nowrap;min-width:28px;min-height:28px;padding:2px 6px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:12px system-ui;touch-action:manipulation;";
     toolButtons[tool] = b;
-    toolbar.append(b);
+    parent.append(b);
     return b;
   }
-  const zoomInButton = makeTool("zoom-in", "+", "Lähennä karttaa");
-  const zoomOutButton = makeTool("zoom-out", "−", "Loitonna karttaa");
   const centerButton = makeTool("center", "◎", "Näytä koko kartta");
-  const crystalsButton = makeTool("crystals", "💎", "Näytä tai piilota kristallit", true);
   const tracksButton = makeTool("tracks", "🛤", "Näytä tai piilota raitiotie", true);
   const parkButton = makeTool("park", "🌳", "Näytä tai piilota puisto", true);
   const gridButton = makeTool("grid", "▦", "Näytä tai piilota 9×9-ruudukko", true);
@@ -358,12 +408,28 @@ export function createSenatintoriKarttapohjaMap({
   const churchViewButton = makeViewButton("view-church", "Kirkolta", "Kamera: kirkolta");
   const topViewButton = makeViewButton("view-top", "Ylhäältä", "Kamera: ylhäältä");
   const resetViewButton = makeViewButton("view-start", "Palauta", "Palauta aloituskuvakulma");
-  body.append(toolbar, viewRow, canvas);
+  controlsWrap.append(toolbar, viewRow);
+
+  // Aina näkyvä zoom-klusteri kartan alakulmassa (body on
+  // position:static, joten klusteri ankkuroidaan paneeliin).
+  const zoomCluster = documentRef.createElement("div");
+  zoomCluster.style.cssText = "position:absolute;left:6px;bottom:6px;z-index:2;display:flex;gap:4px;";
+  const zoomInButton = makeTool("zoom-in", "+", "Lähennä karttaa", false, zoomCluster);
+  const zoomOutButton = makeTool("zoom-out", "−", "Loitonna karttaa", false, zoomCluster);
+  body.append(controlsWrap, canvas);
+  panel.append(zoomCluster);
 
   // Koon muutos: kahva oikeassa alakulmassa (uusi vs. Seikan ikkuna).
+  // Korjaus 2026-12-15: aiempi 18 px kahva ei muuttanut kokoa
+  // selaimessa (veto siirsi ikkunaa) — kahva on nyt isompi (28 px),
+  // näkyvästi taustoitettu ja päällimmäinen (z-index), se ottaa
+  // pointer-capturen vedon ajaksi ja kuuntelee liikettä sekä
+  // itsellään että ikkunalla, jotta veto ei katoa kesken.
+  // Pienennettynä kahva piilotetaan: silloin se osuisi otsikon
+  // päälle ja sen veto aloittaisi raahauksen.
   const resizeHandle = documentRef.createElement("div");
   resizeHandle.setAttribute("aria-label", "Muuta ikkunan kokoa");
-  resizeHandle.style.cssText = "position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;";
+  resizeHandle.style.cssText = "position:absolute;right:2px;bottom:2px;z-index:3;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid #d5bd85;border-radius:6px;background:rgba(16,35,45,.85);color:#f5e8c9;font-size:16px;cursor:nwse-resize;touch-action:none;pointer-events:auto;";
   resizeHandle.textContent = "⤢";
   panel.append(resizeHandle);
 
@@ -372,15 +438,38 @@ export function createSenatintoriKarttapohjaMap({
       try { button.setAttribute("aria-pressed", on ? "true" : "false"); } catch { /* stub DOM */ }
       button.style.background = on ? "#315c6b" : "#10232d88";
     };
-    setPressed(crystalsButton, showCrystals);
     setPressed(tracksButton, showTracks);
     setPressed(parkButton, showPark);
     setPressed(gridButton, showGrid);
+    try { controlsButton.setAttribute("aria-pressed", controlsPinned ? "true" : "false"); } catch { /* stub DOM */ }
   }
+
+  // Ohjaimet näkyviin hoverissa / kohdistuksessa, piiloon kun
+  // osoitin poistuu — paitsi ⋯-kiinnitettynä ne pysyvät.
+  let controlsHover = false;
+  function applyControlsVisibility() {
+    const show = controlsPinned || controlsHover;
+    controlsWrap.style.display = show ? "" : "none";
+    zoomCluster.style.display = minimized ? "none" : "";
+  }
+  panel.addEventListener("mouseenter", () => { controlsHover = true; applyControlsVisibility(); });
+  panel.addEventListener("mouseleave", () => { controlsHover = false; applyControlsVisibility(); });
+  panel.addEventListener("focusin", () => { controlsHover = true; applyControlsVisibility(); });
+  panel.addEventListener("focusout", (event) => {
+    const next = event?.relatedTarget;
+    if (next && panel.contains?.(next)) return;
+    controlsHover = false;
+    applyControlsVisibility();
+  });
+  controlsButton.addEventListener("click", () => {
+    controlsPinned = !controlsPinned;
+    saveViewPrefs();
+    updateToolStates();
+    applyControlsVisibility();
+  });
   zoomInButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom * 1.5, 1, 4); saveViewPrefs(); update(); });
   zoomOutButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom / 1.5, 1, 4); saveViewPrefs(); update(); });
   centerButton.addEventListener("click", () => { mapView.zoom = 1; mapView.center = null; saveViewPrefs(); update(); });
-  crystalsButton.addEventListener("click", () => { showCrystals = !showCrystals; saveViewPrefs(); updateToolStates(); update(); });
   tracksButton.addEventListener("click", () => { showTracks = !showTracks; saveViewPrefs(); updateToolStates(); update(); });
   parkButton.addEventListener("click", () => { showPark = !showPark; saveViewPrefs(); updateToolStates(); update(); });
   gridButton.addEventListener("click", () => { showGrid = !showGrid; saveViewPrefs(); updateToolStates(); update(); });
@@ -396,6 +485,10 @@ export function createSenatintoriKarttapohjaMap({
     reopen.style.display = open ? "none" : "";
     body.style.display = minimized ? "none" : "";
     minButton.textContent = minimized ? "+" : "–";
+    // Pienennettynä kahva ja zoom-klusteri piiloon: ne osuisivat
+    // otsikon päälle (kahvan veto aloittaisi silloin raahauksen).
+    resizeHandle.style.display = minimized ? "none" : "";
+    applyControlsVisibility();
   }
   function setOpen(value) {
     open = !!value;
@@ -455,7 +548,11 @@ export function createSenatintoriKarttapohjaMap({
     view.removeEventListener?.("pointercancel", onDragEnd);
   };
   header.addEventListener("pointerdown", (event) => {
-    if (event.target === minButton || event.target === closeButton) return;
+    // Napit (pienennä/⋯/sulje) eivät aloita raahausta.
+    if (event.target && event.target.tagName === "BUTTON") return;
+    // Kahva ei ole otsikossa, mutta jos se joskus osuu sen päälle
+    // (pienennetty ikkuna), sen veto ei saa siirtää ikkunaa.
+    if (event.target === resizeHandle || resizeHandle.contains?.(event.target)) return;
     event.preventDefault?.();
     drag = {
       x: event.clientX, y: event.clientY,
@@ -484,12 +581,23 @@ export function createSenatintoriKarttapohjaMap({
     view.removeEventListener?.("pointermove", onResizeMove);
     view.removeEventListener?.("pointerup", onResizeEnd);
     view.removeEventListener?.("pointercancel", onResizeEnd);
+    resizeHandle.removeEventListener?.("pointermove", onResizeMove);
+    resizeHandle.removeEventListener?.("pointerup", onResizeEnd);
+    resizeHandle.removeEventListener?.("pointercancel", onResizeEnd);
     clampPanelIntoHost();
   };
   resizeHandle.addEventListener("pointerdown", (event) => {
     event.preventDefault?.();
     event.stopPropagation?.();
+    // Pointer-capture: liike- ja päästötapahtumat tulevat kahvalle
+    // silloinkin, kun osoitin lähtee kahvan päältä kesken vedon.
+    // (Stub-DOMeissa setPointerCapture puuttuu — silloin ikkunan
+    // kuuntelijat hoitavat vedon.)
+    try { resizeHandle.setPointerCapture?.(event.pointerId); } catch { /* ei capture-tukea */ }
     resizing = { x: event.clientX, startWidth: parseInt(panel.style.width, 10) || mapLayout.width };
+    resizeHandle.addEventListener?.("pointermove", onResizeMove);
+    resizeHandle.addEventListener?.("pointerup", onResizeEnd);
+    resizeHandle.addEventListener?.("pointercancel", onResizeEnd);
     view.addEventListener?.("pointermove", onResizeMove);
     view.addEventListener?.("pointerup", onResizeEnd);
     view.addEventListener?.("pointercancel", onResizeEnd);
@@ -506,8 +614,8 @@ export function createSenatintoriKarttapohjaMap({
     if (minimized) return false;
     return drawKarttapohjaMap(ctx, {
       width: canvas.width, height: canvas.height,
-      layers, crystals, camera,
-      showCrystals, showTracks, showPark, showGrid,
+      layers, camera,
+      showTracks, showPark, showGrid,
       view: mapView,
     });
   }
@@ -536,7 +644,7 @@ export function createSenatintoriKarttapohjaMap({
       open, minimized,
       width: parseInt(panel.style.width, 10),
       view: { zoom: mapView.zoom, center: mapView.center ? { ...mapView.center } : null },
-      showCrystals, showTracks, showPark, showGrid,
+      showTracks, showPark, showGrid, controlsPinned,
     }),
   });
 }
