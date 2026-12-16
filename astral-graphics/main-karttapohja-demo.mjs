@@ -797,6 +797,47 @@ try {
       }),
       loopLength: LOOP_LENGTH,
       loopStops: LOOP_STOPS.map((s) => s.id),
+      // Lounaiskulman laatikon tunnistus (2026-12-17): selaintarkistus
+      // näki raiteella ~4–5 m vaalean laatikon, jota kirjasto-/
+      // maailmadata ei selitä — nämä kaksi apuria kertovat, mikä
+      // mesh siinä kohdassa oikeasti on, ilman arvaamista.
+      // meshesNear: kaikki scenen meshit, joiden maailman
+      // rajauslaatikon keskipiste on (x, z):n säteellä.
+      meshesNear(x, z, radius = 15) {
+        const out = [];
+        for (const mesh of scene.meshes) {
+          if (typeof mesh.getBoundingInfo !== "function") continue;
+          const bb = mesh.getBoundingInfo().boundingBox;
+          const c = bb.centerWorld;
+          if (Math.hypot(c.x - x, c.z - z) > radius) continue;
+          const r2 = (v) => Math.round(v * 100) / 100;
+          out.push({
+            name: mesh.name,
+            center: [r2(c.x), r2(c.y), r2(c.z)],
+            min: [r2(bb.minimumWorld.x), r2(bb.minimumWorld.y), r2(bb.minimumWorld.z)],
+            max: [r2(bb.maximumWorld.x), r2(bb.maximumWorld.y), r2(bb.maximumWorld.z)],
+            enabled: typeof mesh.isEnabled === "function" ? mesh.isEnabled() : null,
+            astral: mesh.metadata?.astral ?? null,
+          });
+        }
+        return out;
+      },
+      // pickAt: mesh, johon ruudun piste (px, py) osuu
+      // (canvas-koordinaatit, kuten scene.pick).
+      pickAt(px, py) {
+        let pick = null;
+        try { pick = scene.pick(px, py); } catch { return null; }
+        if (!pick?.hit || !pick.pickedMesh) return null;
+        const m = pick.pickedMesh;
+        const bb = typeof m.getBoundingInfo === "function" ? m.getBoundingInfo().boundingBox : null;
+        const r2 = (v) => Math.round(v * 100) / 100;
+        return {
+          name: m.name,
+          position: [r2(m.position.x), r2(m.position.y), r2(m.position.z)],
+          centerWorld: bb ? [r2(bb.centerWorld.x), r2(bb.centerWorld.y), r2(bb.centerWorld.z)] : null,
+          astral: m.metadata?.astral ?? null,
+        };
+      },
     };
   };
 

@@ -175,3 +175,20 @@ test("karttapohja-demo: jokainen käytetty Babylon-jäsen on nimiavaruudessa (Tr
   }
   assert.ok("TransformNode" in Babylon, "TransformNode (ratikoiden juuri) on nimiavaruudessa");
 });
+
+test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)", () => {
+  // Selaintarkistus näki lounaiskaarteen raiteella laatikon, jota
+  // data ei selitä. Diagissa on oltava meshesNear + pickAt, jotta
+  // mesh tunnistetaan nimen (erä/väri/lohkko tai ratikan osa)
+  // perusteella eikä arvaamalla.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const diagStart = source.indexOf("window.AstralKarttapohjaDiag = () => {");
+  assert.ok(diagStart !== -1, "diag-funktio on");
+  const diag = source.slice(diagStart);
+  assert.match(diag, /meshesNear\(x, z, radius = 15\) \{/, "meshesNear-apuri on diagissa");
+  assert.match(diag, /centerWorld/, "meshesNear käyttää maailman rajauslaatikon keskipistettä");
+  assert.match(diag, /pickAt\(px, py\) \{/, "pickAt-apuri on diagissa");
+  assert.match(diag, /scene\.pick\(px, py\)/, "pickAt käyttää scene.pickia");
+  assert.match(diag, /name: mesh\.name/, "meshesNear paljastaa meshin nimen");
+  assert.match(diag, /name: m\.name/, "pickAt paljastaa meshin nimen");
+});
