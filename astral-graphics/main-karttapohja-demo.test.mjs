@@ -157,3 +157,21 @@ test("karttapohja-demo: 12-merkki (korjauskierros 8) joka taululla + LOD + siivo
   assert.match(source, /for \(const twelve of clockTwelves\) twelve\.dispose\?\.\(\);/, "12-merkki siivotaan unmountissa");
   assert.match(source, /clockTwelveMarks: clockTwelves\.length,/, "diag paljastaa 12-merkkien määrän");
 });
+
+test("karttapohja-demo: jokainen käytetty Babylon-jäsen on nimiavaruudessa (TransformNode-regressio)", async () => {
+  // Ratikkalinja V2/V3 kaatui esikatselussa käynnistykseen:
+  // "ut.TransformNode is not a constructor" — demo käytti
+  // Babylon.TransformNodea, jota BabylonRuntime.mjs:n kuratoitu
+  // nimiavaruus ei vienyt. Tämä testi lukee demon lähteestä
+  // kaikki Babylon.<Nimi>-viittaukset ja vaatii jokaisen
+  // nimiavaruudesta, jotta sama virheluokka ei toistu.
+  const { Babylon } = await import("./BabylonRuntime.mjs");
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const used = new Set([...source.matchAll(/Babylon\.([A-Za-z][A-Za-z0-9]*)/g)].map((m) => m[1]));
+  assert.ok(used.size > 0, "demo käyttää Babylon-nimiavaruutta");
+  for (const name of [...used].sort()) {
+    assert.ok(name in Babylon && Babylon[name] != null,
+      `Babylon.${name} puuttuu BabylonRuntime-nimiavaruudesta (sivu kaatuu käynnistyksessä: "${name} is not a constructor")`);
+  }
+  assert.ok("TransformNode" in Babylon, "TransformNode (ratikoiden juuri) on nimiavaruudessa");
+});
