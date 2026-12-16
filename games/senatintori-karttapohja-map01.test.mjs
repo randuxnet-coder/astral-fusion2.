@@ -11,18 +11,22 @@ import {
   createSenatintoriKarttapohjaMap,
   drawKarttapohjaCameraMarker,
   drawKarttapohjaMap,
+  karttapohjaCameraPositionFromArc,
   karttapohjaCameraYaw,
+  karttapohjaCameraYawFromAlpha,
   karttapohjaHeading,
   karttapohjaMapClampPosition,
   karttapohjaMapClampWidth,
   karttapohjaMapDefaultLayout,
   karttapohjaMapToWorld,
+  karttapohjaMarkerHeading,
   karttapohjaPanelTopFloor,
   karttapohjaQuantizeHour,
   karttapohjaViewBounds,
   karttapohjaWorldToMap,
   renderKarttapohjaLayers,
 } from "./senatintori-karttapohja-map01.mjs";
+import { resetKarttapohjaCamera } from "./senatintori-karttapohja-adapter01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 import { KARTTAPOHJA_CAMERA_CANDIDATES } from "./senatintori-framing01.mjs";
 
@@ -782,4 +786,138 @@ test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtaukses
   assert.equal(zoomRow.style["flex-wrap"], "wrap", "zoom-rivi rivittyy");
   assert.equal(sizeRow.style["flex-wrap"], "wrap", "Koko-rivi rivittyy");
   map.destroy();
+});
+
+// --- Korjauskierros 7, kohta 1: nuoli/kiila seuraavat 3D-kameraa -----------
+
+// Babylon 9.39 ArcRotateCamera -semantiikkaa mallintava feikki:
+// `position` on JOHDETTU vektori, jonka Babylon laskee vasta
+// `_getViewMatrix`:issa (ruudun yhteydessä); suorat kirjoitukset
+// alpha/beta/radius/target -kenttiin EIVÄT päivitä sitä, ja
+// `_checkLimits` rajaa betan/radiuksen vasta ruudussa. Tämä on
+// se mekanismi, joka rikkoi merkin: heti näkymän vaihdon jälkeen
+// `position` on vielä edellisen näkymän arvo. Feikki on
+// ristiintarkistettu oikealla ArcRotateCamera-luokalla Nodessa
+// (stub-scene): vakaan tilan virhe 0,0°, heti vaihdon jälkeen
+// position-pohjainen virhe 59,6°.
+class FakeArcCamera {
+  constructor({ alpha, beta, radius, target, lowerBeta = 0.02, upperBeta = 1.45, lowerRadius = 60, upperRadius = 300 }) {
+    this.alpha = alpha; this.beta = beta; this.radius = radius;
+    this.target = { x: target[0], y: target[1], z: target[2] };
+    this.lowerBeta = lowerBeta; this.upperBeta = upperBeta;
+    this.lowerRadius = lowerRadius; this.upperRadius = upperRadius;
+    this.inertialAlphaOffset = 0; this.inertialBetaOffset = 0; this.inertialRadiusOffset = 0;
+    this.position = { x: 0, y: 0, z: 0 };
+    this._syncPosition();
+  }
+  _syncPosition() {
+    const sb = Math.sin(this.beta);
+    this.position.x = this.target.x + this.radius * Math.cos(this.alpha) * sb;
+    this.position.y = this.target.y + this.radius * Math.cos(this.beta);
+    this.position.z = this.target.z + this.radius * Math.sin(this.alpha) * sb;
+  }
+  // Yksi Babylon-ruutu: inertia + rajat + positionin päivitys.
+  frame() {
+    this.alpha += this.inertialAlphaOffset;
+    this.beta += this.inertialBetaOffset;
+    this.radius += this.inertialRadiusOffset;
+    this.inertialAlphaOffset *= 0.9; this.inertialBetaOffset *= 0.9; this.inertialRadiusOffset *= 0.9;
+    this.beta = Math.max(this.lowerBeta, Math.min(this.upperBeta, this.beta));
+    this.radius = Math.max(this.lowerRadius, Math.min(this.upperRadius, this.radius));
+    this._syncPosition();
+  }
+  stopInterpolation() {}
+  // Babylon setTarget(..., cloneAlphaBetaRadius=true): EI rakenna
+  // kulmia uudelleen — alpha/beta/radius säilyvät.
+  setTarget(t) { this.target.x = t.x; this.target.y = t.y; this.target.z = t.z; }
+}
+
+// Demon getCamera sellaisena kuin se on main-karttapohja-demo.mjs:ssä.
+function demoGetCamera(cam) {
+  return {
+    position: [cam.position.x, cam.position.y, cam.position.z],
+    target: [cam.target.x, cam.target.y, cam.target.z],
+    alpha: cam.alpha, beta: cam.beta, radius: cam.radius,
+  };
+}
+
+function angleDiff(a, b) {
+  let d = a - b;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+test("nuoli/kiila (korjauskierros 7, kohta 1): seuraavat kameraa näkymän vaihdon + zoomin jälkeen", () => {
+  const TOL_DEG = 0.5, TOL = TOL_DEG * Math.PI / 180;
+  const cam = new FakeArcCamera({
+    alpha: -Math.PI / 2.8, beta: Math.PI / 3.15, radius: 165, target: [0, 6, 10],
+  });
+  cam.frame();
+  const expectFromAlpha = (alpha) => {
+    const h = karttapohjaHeading(karttapohjaCameraYawFromAlpha(alpha));
+    return Math.atan2(h.y, h.x);
+  };
+  const checkMarker = (label, view = {}) => {
+    const ctx = recordingCtx();
+    assert.equal(drawKarttapohjaCameraMarker(ctx, {
+      width: W, height: H, camera: demoGetCamera(cam), view,
+    }), true, `${label}: merkki piirtyy`);
+    const apex = ctx.calls.moves[0];
+    const tip = ctx.calls.moves[2];
+    const drawnAngle = Math.atan2(tip[1] - apex[1], tip[0] - apex[0]);
+    const expected = expectFromAlpha(cam.alpha);
+    assert.ok(Math.abs(angleDiff(drawnAngle, expected)) < TOL,
+      `${label}: nuoli ${drawnAngle.toFixed(3)} vs totuus ${expected.toFixed(3)} (alpha ${cam.alpha.toFixed(3)})`);
+    const wedgeMid = (ctx.calls.arcs[0][3] + ctx.calls.arcs[0][4]) / 2;
+    assert.ok(Math.abs(angleDiff(wedgeMid, expected)) < TOL,
+      `${label}: kiila ${wedgeMid.toFixed(3)} vs totuus ${expected.toFixed(3)}`);
+    // Piste on arc-parametreista johdetussa paikassa (ei vanhassa).
+    const arcPos = karttapohjaCameraPositionFromArc(demoGetCamera(cam));
+    const want = karttapohjaWorldToMap(arcPos[0], arcPos[2], W, H, karttapohjaViewBounds(view));
+    assert.ok(Math.abs(apex[0] - want.x) < 1 && Math.abs(apex[1] - want.y) < 1,
+      `${label}: piste arc-paikassa`);
+  };
+  // 1) Vakaa tila: oletuskehystys.
+  checkMarker("oletus");
+  // 2) Näkymän vaihto Kirkolta — HETI, ilman ruutua (position
+  //    on vielä vanha; vanha position-pohjainen lasku olisi
+  //    näyttänyt 59,6° väärin). Tämä on regression ydin.
+  resetKarttapohjaCamera(cam, [45, 28, 35], [-16, 18, -72]);
+  checkMarker("Kirkolta heti vaihdon jälkeen");
+  // 3) Ruutujen jälkeen sama suunta pysyy.
+  for (let i = 0; i < 5; i++) cam.frame();
+  checkMarker("Kirkolta ruutujen jälkeen");
+  // 4) Rullan zoom ulos rajaan (300) ja sisään rajaan (60).
+  cam.inertialRadiusOffset = 200; for (let i = 0; i < 10; i++) cam.frame();
+  assert.ok(Math.abs(cam.radius - 300) < 1e-9, "zoom ulos rajaan 300");
+  checkMarker("Kirkolta zoom ulos");
+  cam.inertialRadiusOffset = -300; for (let i = 0; i < 10; i++) cam.frame();
+  assert.ok(Math.abs(cam.radius - 60) < 1e-9, "zoom sisään rajaan 60");
+  checkMarker("Kirkolta zoom sisään");
+  // 5) Näkymän vaihto Torin keskeltä + kartan zoom (1,5 ja 4):
+  //    zoomaus ei saa vääristää suuntaa.
+  resetKarttapohjaCamera(cam, [0, 8, 30], [0, 4, -20]);
+  checkMarker("Torin keskeltä heti", { zoom: 1.5 });
+  for (let i = 0; i < 5; i++) cam.frame();
+  checkMarker("Torin keskeltä zoom 1,5", { zoom: 1.5 });
+  checkMarker("Torin keskeltä zoom 4", { zoom: 4 });
+  // 6) Vedolla kiertäminen (alpha muuttuu inertian kautta).
+  cam.inertialAlphaOffset = 0.5; for (let i = 0; i < 10; i++) cam.frame();
+  checkMarker("vedolla kierretty");
+  // 7) Vanha polku on todella rikki tässä tilanteessa:
+  //    position/target-yaw heti vaihdon jälkeen (ilman ruutua)
+  //    eroaa alpha-totuudesta — siksi arc-pohja tarvitaan.
+  const cam2 = new FakeArcCamera({
+    alpha: -Math.PI / 2.8, beta: Math.PI / 3.15, radius: 165, target: [0, 6, 10],
+  });
+  cam2.frame();
+  resetKarttapohjaCamera(cam2, [45, 28, 35], [-16, 18, -72]);
+  const stale = karttapohjaMarkerHeading({
+    position: [cam2.position.x, cam2.position.y, cam2.position.z],
+    target: [cam2.target.x, cam2.target.y, cam2.target.z],
+  });
+  const truth = karttapohjaCameraYawFromAlpha(cam2.alpha);
+  assert.ok(Math.abs(angleDiff(stale.yaw, truth)) > 0.5,
+    "vanhan position-polun virhe on todellinen (regression syy)");
 });

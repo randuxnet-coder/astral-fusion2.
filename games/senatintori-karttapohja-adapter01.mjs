@@ -52,7 +52,12 @@ export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal", "clo
  *   ikkunaruudukkoa — ikkunat ovat geometriaa).
  * Muut lajit: null (litteä väri, ei UV-kuviota).
  */
-const ROOF_KINDS = new Set(["pediment", "mansard-roof", "dormer"]);
+const ROOF_KINDS = new Set(["mansard-roof", "dormer"]);
+// Korjauskierros 7, kohta 2: "pediment" (päätykolmio / kirkon
+// katot) EI saa kattotekstuuria — sen säännöllinen saumaverkko
+// (0,5 m pysty- + 2 m vaakasaumat) luki ruudukkona päädyssä ja
+// vihreällä katolla. Pediment jää tasaväriseksi, sileäksi
+// pinnaksi (textureKindForFace palauttaa null).
 
 export function textureKindForFace(face, normal) {
   if (!face || typeof face.kind !== "string") return null;
@@ -206,7 +211,19 @@ export function smoothVertexNormals(face, flatNormal, partBounds) {
   };
   if (SMOOTH_NORMAL_CYLINDER_KINDS.has(face.kind)) {
     if (!Array.isArray(flatNormal) || Math.abs(flatNormal[1]) >= 0.5) return null;
-    return face.v.map((p) => unit([p[0] - cx, 0, p[2] - cz], flatNormal));
+    // Korjauskierros 7, kohta 3: säilytä tasaisen normaalin
+    // y-komponentti (frustumin — kapiteelin/jalustan — kallistus):
+    // puhtaasti vaakasuora sileä normaali vääristi kaltevat
+    // pinnat ja söi pyöreyden. n = [rx·k, ny, rz·k], missä
+    // (rx,rz) on yksikkösäteissuunta ja k = sqrt(1−ny²).
+    const ny = flatNormal[1];
+    const k = Math.sqrt(Math.max(0, 1 - ny * ny));
+    return face.v.map((p) => {
+      const rx = p[0] - cx, rz = p[2] - cz;
+      const rl = Math.hypot(rx, rz);
+      if (rl < 1e-9) return flatNormal;
+      return [rx / rl * k, ny, rz / rl * k];
+    });
   }
   if (SMOOTH_NORMAL_SPHERE_KINDS.has(face.kind)) {
     const cy0 = face.kind === "dome" ? min[1] : (min[1] + max[1]) / 2;
@@ -365,9 +382,14 @@ export const SENATINTORI_CLOCK_HANDS = Object.freeze({
 
 export function clockHandAngles(hour) {
   if (!Number.isFinite(hour)) throw new TypeError("clockHandAngles: hour must be finite");
+  // Korjauskierros 7, kohta 4: selkeä kanoninen muoto (tunti +
+  // minuutti/60, nollakohta 12 ylhäällä, myötäpäivään):
+  // h=24 → 0 ja negatiiviset hoidetaan oikealla modulolla.
   const h = ((hour % 24) + 24) % 24;
-  const minuteAngle = (h % 1) * Math.PI * 2;
-  const hourAngle = ((h % 12) / 12) * Math.PI * 2;
+  const minute = (h % 1) * 60;
+  const hour12 = Math.floor(h) % 12;
+  const minuteAngle = (minute / 60) * Math.PI * 2;
+  const hourAngle = ((hour12 + minute / 60) / 12) * Math.PI * 2;
   return Object.freeze({ hourAngle, minuteAngle });
 }
 
@@ -377,6 +399,38 @@ export function clockHandDirection(angle) {
 
 export function clockHandRotationZ(angle) {
   return -angle;
+}
+
+/**
+ * Kellotaulun kehys ulospäin osoittavasta (vaakasuorasta)
+ * normaalista. right = up × n on taulun "oikea" ulkopuolelta
+ * katsottuna (ei peilikuva), yaw = atan2(nx, nz) on Babylonin
+ * RotationYawPitchRoll-kulma, joka kääntää paikallisen +z:n
+ * normaaliksi. Korjauskierros 7, kohta 6: neljä taulua.
+ */
+export function clockFaceFrame(normal) {
+  const [nx, , nz] = normal;
+  const len = Math.hypot(nx, nz);
+  if (len < 1e-9) throw new TypeError("clockFaceFrame: normal must be horizontal");
+  const n = Object.freeze([nx / len, 0, nz / len]);
+  // up × n = (nz, 0, −nx): etelä +x, itä −z, pohjoinen −x, länsi +z.
+  // +0 siivoaa −0:n (deepEqual erottaa −0:n ja 0:n).
+  return Object.freeze({
+    normal: n,
+    right: Object.freeze([n[2] + 0, 0, -n[0] + 0]),
+    yaw: Math.atan2(n[0], n[2]),
+  });
+}
+
+/**
+ * Viisarin suunta maailmassa taulun kehyksessä:
+ * right·sin(kulma) + up·cos(kulma) (12 = ylös, 3 = oikealle).
+ */
+export function clockHandWorldDirection(angle, normal) {
+  const { right } = clockFaceFrame(normal);
+  return Object.freeze([
+    right[0] * Math.sin(angle), Math.cos(angle), right[2] * Math.sin(angle),
+  ]);
 }
 
 /**

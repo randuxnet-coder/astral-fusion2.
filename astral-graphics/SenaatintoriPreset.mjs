@@ -492,7 +492,7 @@ function createBuilder() {
   }
 
   function cylinder(id, label, kind, center, radius, height, color, segments = 16, opts = {}) {
-    const { phase = 0, rotX = 0 } = opts;
+    const { phase = 0, rotX = 0, rotZ = 0 } = opts;
     const [x, y, z] = center, bottom = y - height / 2, top = y + height / 2;
     const points = [];
     for (let i = 0; i < segments; i++) {
@@ -514,6 +514,17 @@ function createBuilder() {
         const dy = p[1] - y, dz = p[2] - z;
         p[1] = y + dy * c - dz * s;
         p[2] = z + dy * s + dz * c;
+      }
+    }
+    // rotZ: käännä lieriö Z-akselin ympäri keskipisteensä kautta
+    // (korjauskierros 7, kohta 6: itä/länsi-kellotaulun kiekko,
+    // rotZ = π/2, akseli x).
+    if (rotZ) {
+      const c = Math.cos(rotZ), s = Math.sin(rotZ);
+      for (const p of points) {
+        const dx = p[0] - x, dy = p[1] - y;
+        p[0] = x + dx * c - dy * s;
+        p[1] = y + dx * s + dy * c;
       }
     }
     const faces = [[bottomCenter, ...Array.from({ length: segments }, (_, i) => i)]];
@@ -847,12 +858,13 @@ function buildCathedral(b, p) {
   // 0,05), aiemmin ne päättyivät 3,1 m alle.
   const drumColTop = cyInv(DOME_BASE_Y - 0.05);
   for (let i = 0; i < 12; i++) {
-    // Korjauskierros 6, sivuhuomio: etukeskimmäinen pylväs
-    // (i = 3, kulma 90°, suoraan kellotaulun edessä) jätetään
-    // pois — se leikkasi kellotaulun reunaa pystysuorana
-    // valkoisena pilasterina. Kolonnadissa on nyt 11 pylvästä,
-    // kellolle jää aukko keskelle.
-    if (i === 3) continue;
+    // Korjauskierros 7, kohta 6: kellotaulut ovat nyt neljällä
+    // sivulla, joten myös muut ilmansuuntien pylväät (i = 0
+    // itä, i = 6 länsi, i = 9 pohjoinen) jätetään pois — ne
+    // leikkaisivat tauluja kuten etukeskimmäinen (i = 3)
+    // aiemmin. Kolonnadissa on nyt 8 pylvästä, kellolle jää
+    // aukko jokaiselle sivulle.
+    if (i === 0 || i === 3 || i === 6 || i === 9) continue;
     const a = 2 * Math.PI * i / 12;
     const [cY, cH] = cySpan(24.8, drumColTop);
     const cx = -16 + 6.85 * Math.cos(a), cz = -72 + 6.85 * Math.sin(a);
@@ -935,19 +947,28 @@ function buildCathedral(b, p) {
   // Risti poikkipuineen: aiemmin yksi 0,7 m syvä laatta.
   b.box("cathedral:cross", "Tuomiokirkko · kultainen risti", "cross", [-16, crossY, -72], [0.18, crossH, 0.18], p.gold, { chunk: C, collidable: false });
   b.box("cathedral:cross-bar", "Tuomiokirkko · kultaisen ristin poikkipuu", "cross", [-16, crossY + 0.7, -72], [1.1, 0.18, 0.18], p.gold, { chunk: C, collidable: false });
-  // Kellotaulu (korjauskierros 3): aiemmin pelkkä litteä 2,1 m
-  // laatta ikkunan värisenä. Nyt kehys + valkoinen taulu +
-  // viisarit (klo 10.10, beam-palkkeina) rummun etuseinällä
-  // (rummun etupinta z=-65,5). Kiekot ovat rotX-käännettyjä
-  // lieriöitä (akseli z). Kehys + taulu ovat lajia "clock"
+  // Kellotaulut neljälle sivulle (korjauskierros 7, kohta 6):
+  // aiemmin vain etelässä. Jokainen taulu on rummun pinnalla
+  // (säde 6,5): etelä z=-65,5, pohjoinen z=-78,5, itä x=-9,5,
+  // länsi x=-22,5; kehys 1,75 / taulu 1,6, taulu 0,06 m
+  // kehyksen etupinnasta ulos. Itä/länsi-kiekot ovat
+  // rotZ-käännettyjä lieriöitä (akseli x), pohjoinen rotX
+  // kuten etelä (akseli z). Kehys + taulu ovat lajia "clock"
   // (LOD-detail); viisarit ovat lajia "clock-hand"
   // (korjauskierros 6, kohta 5): ne jätetään pois
   // staattisista eristä ja piirretään dynaamisina mesheinä,
   // jotka seuraavat kohtauksen kellonaikaa — staattinen
   // 10:10-viisari jäisi muuten taulun päälle väärään aikaan.
+  // Staattiset viisarit ovat vain etelätaululla.
   const clockY = cy(31.9);
   b.cylinder("cathedral:clock-rim", "Tuomiokirkko · kellon kehys", "clock", [-16, clockY, -65.42], 1.75, 0.12, p.shadow, 16, { chunk: C, collidable: false, rotX: Math.PI / 2 });
   b.cylinder("cathedral:clock-face", "Tuomiokirkko · kellotaulu", "clock", [-16, clockY, -65.36], 1.6, 0.1, "#f5f2e8", 16, { chunk: C, collidable: false, rotX: Math.PI / 2 });
+  b.cylinder("cathedral:clock-rim-north", "Tuomiokirkko · kellon kehys pohjoinen", "clock", [-16, clockY, -78.58], 1.75, 0.12, p.shadow, 16, { chunk: C, collidable: false, rotX: Math.PI / 2 });
+  b.cylinder("cathedral:clock-face-north", "Tuomiokirkko · kellotaulu pohjoinen", "clock", [-16, clockY, -78.64], 1.6, 0.1, "#f5f2e8", 16, { chunk: C, collidable: false, rotX: Math.PI / 2 });
+  b.cylinder("cathedral:clock-rim-east", "Tuomiokirkko · kellon kehys itä", "clock", [-9.42, clockY, -72], 1.75, 0.12, p.shadow, 16, { chunk: C, collidable: false, rotZ: Math.PI / 2 });
+  b.cylinder("cathedral:clock-face-east", "Tuomiokirkko · kellotaulu itä", "clock", [-9.36, clockY, -72], 1.6, 0.1, "#f5f2e8", 16, { chunk: C, collidable: false, rotZ: Math.PI / 2 });
+  b.cylinder("cathedral:clock-rim-west", "Tuomiokirkko · kellon kehys länsi", "clock", [-22.58, clockY, -72], 1.75, 0.12, p.shadow, 16, { chunk: C, collidable: false, rotZ: Math.PI / 2 });
+  b.cylinder("cathedral:clock-face-west", "Tuomiokirkko · kellotaulu länsi", "clock", [-22.64, clockY, -72], 1.6, 0.1, "#f5f2e8", 16, { chunk: C, collidable: false, rotZ: Math.PI / 2 });
   b.beam("cathedral:clock-hour", "Tuomiokirkko · kellon tuntiviisari", "clock-hand", [-16, clockY, -65.3], [-16 - 0.55, clockY + 0.55, -65.3], 0.14, 0.06, "#23262c", { chunk: C, collidable: false });
   b.beam("cathedral:clock-minute", "Tuomiokirkko · kellon minuuttiviisari", "clock-hand", [-16, clockY, -65.3], [-16 + 0.75, clockY + 0.95, -65.3], 0.1, 0.06, "#23262c", { chunk: C, collidable: false });
   // 12 apostolia katolla (Space-paikat, z käännetty).

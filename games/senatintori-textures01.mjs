@@ -196,12 +196,17 @@ export function drawFacadeTexture(ctx, {
   const ch = (bottomY - topY) / rows;
   let windows = 0, lit = 0;
   for (let r = 0; r < rows; r++) {
-    // Kerroslista: vaalea viiva rivin yläreunassa.
-    ctx.fillStyle = "rgba(255,252,240,0.55)";
+    // Kerroslista: haalea viiva rivin yläreunassa
+    // (korjauskierros 7: 0,55 -> 0,35, jotta se ei lue ruudukkona).
+    ctx.fillStyle = "rgba(255,252,240,0.35)";
     ctx.fillRect(0, topY + r * ch, width, 2);
     for (let c = 0; c < cols; c++) {
       const x = marginX + c * cw, y = topY + r * ch;
-      const ww = cw * 0.62, wh = ch * 0.58;
+      // Korjauskierros 7, kohta 2: ikkunat korkeammiksi
+      // (0,58 -> 0,75 rivin korkeudesta) ja leveämmiksi
+      // (0,62 -> 0,68), jotta ne lukevat ikkunoina eivätkä
+      // pieninä ruutuina.
+      const ww = cw * 0.68, wh = ch * 0.75;
       const wx = x + (cw - ww) / 2, wy = y + (ch - wh) / 2;
       ctx.fillStyle = "#f4efe0";
       ctx.fillRect(wx - 2.5, wy - 2.5, ww + 5, wh + 5);
@@ -222,11 +227,10 @@ export function drawFacadeTexture(ctx, {
       if (isLit) lit++;
     }
   }
-  // Rustikoitu alakerta: tumma kaista + vaaka viiva.
-  ctx.fillStyle = "rgba(105,88,64,0.35)";
-  ctx.fillRect(0, 209, width, height - 209);
-  ctx.fillStyle = "#f4efe0";
-  ctx.fillRect(0, 206, width, 3.5);
+  // Rustikoitu alakerta POISTETTU (korjauskierros 7, kohta 2):
+  // sama toistuva kaista kuin kirkon julkisivussa — 8 m laatta
+  // toistuu seinällä, joten kaista + viiva ilmestyivät keskelle
+  // seinää ja lukivat ruudukkona. Sokkelin hoitaa geometria.
   return Object.freeze({ windows, lit, cols, rows, width, height, plaster, speckles });
 }
 
@@ -308,11 +312,12 @@ export function drawChurchFacadeTexture(ctx, {
   // kaksi vahvaa vaakaviivaa 1/3- ja 2/3-korkeudella
   // lukivat ruudukkona rappauksen päällä. Kerrosjaon
   // hoitaa geometria (palkisto/frontoni), ei tekstuuri.
-  // Rustikoitu sokkeli: tumma kaista + vaaka viiva.
-  ctx.fillStyle = "rgba(105,95,80,0.3)";
-  ctx.fillRect(0, 209, width, height - 209);
-  ctx.fillStyle = "#f4efe0";
-  ctx.fillRect(0, 206, width, 3.5);
+  // Sokkeli POISTETTU (korjauskierros 7, kohta 2): 8 m laatta
+  // toistuu 13,5 m seinällä, joten alareunaan ankkuroitu
+  // tumma kaista + viiva toistui keskellä seinää ja luki
+  // ruudukkona. Laatan on oltava tiiliturvallinen: ei
+  // alareunaan ankkuroituja kaistoja. Sokkelin hoitaa
+  // geometria (plintti), ei tekstuuri.
   return Object.freeze({ width, height, wallColor, plaster, speckles });
 }
 
@@ -396,12 +401,13 @@ function hexToRgb(hex) {
 }
 
 /**
- * Katto (korjauskierros 4): peltikatto seisomasaumoineen.
- * Pohja on erän väri (kuten julkisivuissa), päällä pystysaumat
- * 0,5 m välein, vaakasaumat 2 m välein ja levykohtainen
- * kirkkausheitto ±10. Katot olivat aiemmin litteitä, vaikka
- * saumat kuuluvat kuvaan — UV:t ovat tasoprojektio (kuten
- * julkisivulla), joten saumat lukevat myös kaltevilla lappeilla.
+ * Katto (korjauskierros 7, kohta 2): sileä peltikatto — EI
+ * säännöllistä saumaverkkoa. Kierroksen 4 pystysaumat 0,5 m
+ * välein + vaakasaumat 2 m välein lukivat selaimessa
+ * ruudukkona katolla (37 m katolla ~75 pystyviivaa).
+ * Jäljellä vain levykohtainen kirkkausheitto (±5) ja muutama
+ * haalea, epäsäännöllinen pystyjuova — ei yhtään koko
+ * canvasin ylittävää ohutta viivaa.
  */
 export function drawRoofTexture(ctx, {
   width = SENATINTORI_TEXTURE_TILES.roof.width,
@@ -413,26 +419,24 @@ export function drawRoofTexture(ctx, {
   const base = hexToRgb(baseColor);
   ctx.fillStyle = rgb(base);
   ctx.fillRect(0, 0, width, height);
-  // Levykohtainen kirkkausheitto: pystylevyt 16 px (0,5 m).
+  // Levykohtainen kirkkausheitto: pystylevyt 16 px (0,5 m),
+  // mutta EI saumaviivoja levyjen rajalla.
   let panels = 0;
   const panelW = 16;
   for (let x = 0; x < width; x += panelW) {
-    const v = Math.round((rnd() * 2 - 1) * 10);
+    const v = Math.round((rnd() * 2 - 1) * 5);
     ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
     ctx.fillRect(x, 0, panelW, height);
     panels++;
   }
-  // Pystysaumat: tumma 2 px viiva levyn rajalla.
-  ctx.fillStyle = "rgba(40,48,38,0.55)";
-  let seams = 0;
-  for (let x = 0; x <= width; x += panelW) {
-    ctx.fillRect(x - 1, 0, 2, height);
-    seams++;
+  // Muutama haalea, epäsäännöllinen pystyjuova (ei koko
+  // korkeutta, ei säännöllistä jakoa): elävyyttä ilman verkkoa.
+  let streaks = 0;
+  for (let i = 0; i < 10; i++) {
+    const x = rnd() * width, y = rnd() * height * 0.5, len = height * (0.2 + rnd() * 0.4);
+    ctx.fillStyle = "rgba(40,48,38,0.18)";
+    ctx.fillRect(x, y, 2, len);
+    streaks++;
   }
-  // Vaakasaumat 64 px (2 m) välein.
-  for (let y = 0; y <= height; y += 64) {
-    ctx.fillRect(0, y - 1, width, 2);
-    seams++;
-  }
-  return Object.freeze({ panels, seams, width, height });
+  return Object.freeze({ panels, seams: 0, streaks, width, height });
 }

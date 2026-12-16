@@ -33,8 +33,8 @@ import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./Astral
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
-import { buildGlowPointMeshData, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
-import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockHandAngles, clockHandRotationZ } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
+import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap } from "../games/senatintori-karttapohja-map01.mjs";
@@ -313,48 +313,95 @@ try {
     }
     return { positions, normals, indices };
   }
-  const clockFace = world.objects().find((o) => o.sourceId === "senatintori:cathedral:clock-face");
-  const clockCenter = clockFace ? [
-    (clockFace.bounds.min[0] + clockFace.bounds.max[0]) / 2,
-    (clockFace.bounds.min[1] + clockFace.bounds.max[1]) / 2,
-    (clockFace.bounds.min[2] + clockFace.bounds.max[2]) / 2 + 0.06,
-  ] : null;
-  if (!clockFace) console.warn("Astral karttapohja: kellotaulua ei löytynyt, viisarit pois päältä.");
+  // Korjauskierros 7, kohta 6: kellotaulu kaikille neljälle
+  // sivulle. Taulut löytyvät datasta (clock-face*), normaali
+  // lasketaan taulun keskikohdasta rummun akseliin nähden
+  // (taulujen keskipiste = akseli). Jokaisella taululla on omat
+  // dynaamiset viisarit + taustavalorengas (halo) taulun
+  // ympärillä. Kehys (clockFaceFrame) takaa, ettei yksikään
+  // taulu ole peilikuva: right = up × n, yaw = atan2(nx, nz).
+  const clockFaceObjects = world.objects().filter((o) => o.sourceId.startsWith("senatintori:cathedral:clock-face"));
+  const clockFaces = [];
+  if (clockFaceObjects.length === 0) {
+    console.warn("Astral karttapohja: kellotaulua ei löytynyt, viisarit pois päältä.");
+  } else {
+    const axisX = clockFaceObjects.reduce((s, o) => s + (o.bounds.min[0] + o.bounds.max[0]) / 2, 0) / clockFaceObjects.length;
+    const axisZ = clockFaceObjects.reduce((s, o) => s + (o.bounds.min[2] + o.bounds.max[2]) / 2, 0) / clockFaceObjects.length;
+    for (const face of clockFaceObjects) {
+      const center = [
+        (face.bounds.min[0] + face.bounds.max[0]) / 2,
+        (face.bounds.min[1] + face.bounds.max[1]) / 2,
+        (face.bounds.min[2] + face.bounds.max[2]) / 2,
+      ];
+      let normal = [center[0] - axisX, 0, center[2] - axisZ];
+      if (Math.hypot(normal[0], normal[2]) < 1e-6) normal = [0, 0, 1];
+      const frame = clockFaceFrame(normal);
+      clockFaces.push({
+        name: face.sourceId.replace("senatintori:cathedral:clock-face", "clock") || "clock",
+        center,
+        handCenter: [center[0] + frame.normal[0] * 0.06, center[1], center[2] + frame.normal[2] * 0.06],
+        haloCenter: [center[0] + frame.normal[0] * 0.02, center[1], center[2] + frame.normal[2] * 0.02],
+        frame,
+      });
+    }
+  }
   const clockHands = [];
+  const clockHalos = [];
   let clockHandMaterial = null;
-  if (clockCenter) {
+  let clockHaloMaterial = null;
+  if (clockFaces.length > 0) {
     clockHandMaterial = new Babylon.StandardMaterial("karttapohja-clock-hand-mat", scene);
     clockHandMaterial.diffuseColor = new Babylon.Color3(0.14, 0.15, 0.17);
     clockHandMaterial.specularColor = new Babylon.Color3(0, 0, 0);
     clockHandMaterial.backFaceCulling = false;
-    for (const [name, spec] of [["hour", SENATINTORI_CLOCK_HANDS.hour], ["minute", SENATINTORI_CLOCK_HANDS.minute]]) {
-      const mesh = new Babylon.Mesh(`karttapohja-clock-${name}`, scene);
-      const handData = boxVertexData(spec.width, spec.length, SENATINTORI_CLOCK_HANDS.depth);
-      const handVertexData = new Babylon.VertexData();
-      handVertexData.positions = handData.positions;
-      handVertexData.normals = handData.normals;
-      handVertexData.indices = handData.indices;
-      handVertexData.applyToMesh(mesh, false);
-      mesh.material = clockHandMaterial;
-      mesh.isPickable = false;
-      mesh.metadata = { astral: { clockHand: name } };
-      clockHands.push({ mesh, spec, name });
+    // Taustavalo: lämmin rengas taulun ympärillä (säteellä 1,95
+    // kehystä 1,75 isompi, joten rengas näkyy), oma materiaali,
+    // jonka emissiivisyys seuraa yöhehkua — päivällä himmeä,
+    // yöllä kirkas (clockBacklightEmissive).
+    clockHaloMaterial = new Babylon.StandardMaterial("karttapohja-clock-halo-mat", scene);
+    clockHaloMaterial.diffuseColor = new Babylon.Color3(0.35, 0.3, 0.2);
+    clockHaloMaterial.specularColor = new Babylon.Color3(0, 0, 0);
+    clockHaloMaterial.emissiveColor = new Babylon.Color3(1, 0.8, 0.45);
+    clockHaloMaterial.backFaceCulling = false;
+    for (const face of clockFaces) {
+      const halo = Babylon.MeshBuilder.CreateDisc(`karttapohja-clock-halo-${face.name}`, { radius: 1.95, tessellation: 48 }, scene);
+      halo.position = new Babylon.Vector3(face.haloCenter[0], face.haloCenter[1], face.haloCenter[2]);
+      halo.rotation.y = face.frame.yaw;
+      halo.material = clockHaloMaterial;
+      halo.isPickable = false;
+      halo.metadata = { astral: { clockHalo: face.name } };
+      clockHalos.push(halo);
+      for (const [name, spec] of [["hour", SENATINTORI_CLOCK_HANDS.hour], ["minute", SENATINTORI_CLOCK_HANDS.minute]]) {
+        const mesh = new Babylon.Mesh(`karttapohja-clock-${face.name}-${name}`, scene);
+        const handData = boxVertexData(spec.width, spec.length, SENATINTORI_CLOCK_HANDS.depth);
+        const handVertexData = new Babylon.VertexData();
+        handVertexData.positions = handData.positions;
+        handVertexData.normals = handData.normals;
+        handVertexData.indices = handData.indices;
+        handVertexData.applyToMesh(mesh, false);
+        mesh.material = clockHandMaterial;
+        mesh.isPickable = false;
+        mesh.metadata = { astral: { clockHand: name, clockFace: face.name } };
+        clockHands.push({ mesh, spec, name, face });
+      }
     }
   }
-  // Asettaa viisarit kohtauksen tunnille: laatikko on
-  // keskipisteessään (pitkä akseli y), joten sen paikka on
-  // keskipiste + suunta × pituus/2 ja kierto -kulma.
+  // Asettaa viisarit kohtauksen tunnille kaikilla tauluilla:
+  // laatikko on keskipisteessään (pitkä akseli y), joten sen
+  // paikka on taulun keskipiste + suunta × pituus/2 ja suunta
+  // on perus-yaw (normaali) × paikallinen z-kierto −kulma.
   function applyClockHands() {
-    if (!clockCenter || clockHands.length === 0) return;
+    if (clockFaces.length === 0 || clockHands.length === 0) return;
     const { hourAngle, minuteAngle } = clockHandAngles(dayNight.hour);
-    for (const { mesh, spec, name } of clockHands) {
+    for (const { mesh, spec, name, face } of clockHands) {
       const angle = name === "hour" ? hourAngle : minuteAngle;
-      const dx = Math.sin(angle), dy = Math.cos(angle);
+      const dir = clockHandWorldDirection(angle, face.frame.normal);
       mesh.position = new Babylon.Vector3(
-        clockCenter[0] + dx * spec.length / 2,
-        clockCenter[1] + dy * spec.length / 2,
-        clockCenter[2]);
-      mesh.rotation.z = clockHandRotationZ(angle);
+        face.handCenter[0] + dir[0] * spec.length / 2,
+        face.handCenter[1] + dir[1] * spec.length / 2,
+        face.handCenter[2] + dir[2] * spec.length / 2);
+      mesh.rotationQuaternion = Babylon.Quaternion.RotationYawPitchRoll(face.frame.yaw, 0, 0)
+        .multiply(Babylon.Quaternion.RotationAxis(Babylon.Vector3.Forward(), -angle));
     }
   }
 
@@ -399,6 +446,12 @@ try {
     glowMesh.setEnabled(state.nightGlow > 0.02);
     glowMaterial.emissiveColor = new Babylon.Color3(
       state.nightGlow, 0.72 * state.nightGlow, 0.3 * state.nightGlow);
+    // Korjauskierros 7, kohta 6: kellojen taustavalo — päivällä
+    // himmeä (0,15), yöllä kirkas (1,0), seuraa yöhehkua.
+    if (clockHaloMaterial) {
+      const glow = clockBacklightEmissive(state.nightGlow);
+      clockHaloMaterial.emissiveColor = new Babylon.Color3(glow, 0.8 * glow, 0.45 * glow);
+    }
     // Kellon viisarit seuraavat samaa tuntia kuin valaistus.
     applyClockHands();
   }
@@ -426,14 +479,16 @@ try {
         : "full";
       mesh.setEnabled(lod !== "hidden" && !(lod === "reduced" && bucket.detailOnly));
     }
-    // Kellon viisarit (korjauskierros 6, kohta 5): dynaamiset
-    // meshit piiloutuvat reduced-tilassa kuten kellotaulun
-    // detail-eräkin — muuten viisarit leijuisivat ilman taulua.
+    // Kellon viisarit + taustavalorenkaat (korjauskierros 6,
+    // kohta 5; 7, kohta 6): dynaamiset meshit piiloutuvat
+    // reduced-tilassa kuten kellotaulun detail-eräkin — muuten
+    // viisarit leijuisivat ilman taulua.
     const kirkkoBounds = chunkBounds.get("kirkko");
     const kirkkoLod = kirkkoBounds
       ? lodForDistance(chunkLodDistance(cameraPosition, focus, kirkkoBounds), { nearDistance: loading.nearDistance, farDistance: loading.farDistance })
       : "full";
     for (const { mesh } of clockHands) mesh.setEnabled(kirkkoLod === "full");
+    for (const halo of clockHalos) halo.setEnabled(kirkkoLod === "full");
   }
 
   function setCameraTo(position, target) {
@@ -467,7 +522,14 @@ try {
     getCamera: () => {
       const p = runtime.camera.position;
       const t = runtime.camera.target;
-      return { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] };
+      // Korjauskierros 7, kohta 1: arc-parametrit mukaan —
+      // position on johdettu ja hetken vanha näkymän vaihdon
+      // jälkeen, alpha/beta/radius ovat arvovaltaiset.
+      return {
+        position: [p.x, p.y, p.z], target: [t.x, t.y, t.z],
+        alpha: runtime.camera.alpha, beta: runtime.camera.beta,
+        radius: runtime.camera.radius,
+      };
     },
     setCameraView,
     timeOfDay: {
@@ -534,6 +596,8 @@ try {
         glowPoints: glowPoints.length,
         glowEnabled: glowMesh.isEnabled?.() ?? false,
         clockHands: clockHands.length,
+        clockFaces: clockFaces.length,
+        clockHalos: clockHalos.length,
         clockHourAngle: clockAngles.hourAngle,
         clockMinuteAngle: clockAngles.minuteAngle,
       },
@@ -554,7 +618,9 @@ try {
       glowMesh?.dispose?.();
       glowMaterial?.dispose?.();
       for (const { mesh } of clockHands) mesh.dispose?.();
+      for (const halo of clockHalos) halo.dispose?.();
       clockHandMaterial?.dispose?.();
+      clockHaloMaterial?.dispose?.();
       mapWindow?.destroy();
       runtime?.dispose();
     },

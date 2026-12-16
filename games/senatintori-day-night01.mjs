@@ -41,6 +41,43 @@ export const SENATINTORI_DAY_NIGHT_DEFAULTS = Object.freeze({
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/**
+ * Aktiivisen valon suunnan kallistus: korkeus (altitude) ei
+ * koskaan ylitä 60°. Korjauskierros 7, kohta 3 — pilarien
+ * pyöreys: keskipäivällä aurinko on suoraan päälaen yllä
+ * (altitude 90°, vaakakomponentti 0), joten pystysuorat pinnat
+ * eivät saa lainkaan suuntavaloa ja vain tasainen hemisfäärivalo
+ * jää jäljelle — lieriö lukee tasaisena laattana. Kallistus
+ * säilyttää atsimuutin (valon suunta horisontissa) ja
+ * voimakkuuden; vain suuntavektori muuttuu. Kun
+ * vaakakomponentti on ~0 (keskipäivän zeniitti, atsimuutti
+ * määrittelemätön), pudotaan etelään (0, +z).
+ * Jaettu ydin (lightAt) ei muutu — tämä on karttapohjan sovitus.
+ */
+export const SENATINTORI_MAX_SUN_ALTITUDE = Math.PI / 3;
+export function tiltSunDirection(toLight, maxAltitude = SENATINTORI_MAX_SUN_ALTITUDE) {
+  if (!Array.isArray(toLight) || toLight.length !== 3) throw new TypeError("tiltSunDirection: [x,y,z] required");
+  const len = Math.hypot(toLight[0], toLight[1], toLight[2]);
+  if (len < 1e-9) return Object.freeze([0, 1, 0]);
+  const [ux, uy, uz] = [toLight[0] / len, toLight[1] / len, toLight[2] / len];
+  const alt = Math.asin(clamp(uy, -1, 1));
+  if (alt <= maxAltitude) return Object.freeze([ux, uy, uz]);
+  const horizontal = Math.cos(maxAltitude);
+  const hx = ux, hz = uz;
+  const hl = Math.hypot(hx, hz);
+  const [dx, dz] = hl < 1e-6 ? [0, horizontal] : [hx / hl * horizontal, hz / hl * horizontal];
+  return Object.freeze([dx, Math.sin(maxAltitude), dz]);
+}
+
+/**
+ * Kellon taustavalon emissiivisyys yöhehkusta: päivällä himmeä
+ * (0,15 — taulu näkyy valaistuna), yöllä kirkas (1,0).
+ * Korjauskierros 7, kohta 6.
+ */
+export function clockBacklightEmissive(nightGlow) {
+  return 0.15 + 0.85 * clamp(Number(nightGlow) || 0, 0, 1);
+}
+
 // Päivän ankkurit SenaatintoriGraphicsScene-moduulista:
 // hemi 1,50, aurinko 1,35, taivas (0.706, 0.737, 0.765).
 // Yöllä hemi 0,35 ja kuunvalo 0,30 (suunta kuusta).
@@ -73,13 +110,19 @@ export function senatintoriLightAt(hour) {
   const nightGlow = clamp((0.08 - light.sunPower) / 0.08, 0, 1);
   // Maan emissiivinen pohja on päivän korjaus: yöllä 0.
   const groundGlow = clamp(light.sunPower, 0, 1);
+  // Korjauskierros 7, kohta 3: kallista aktiivisen valon
+  // suuntaa (max 60° korkeus), jotta pystysuorat pinnat
+  // (pilarit) saavat suuntavaloa myös keskipäivällä.
+  // Vain suuntavektori muuttuu — voimakkuudet, värit ja
+  // vaiheet tulevat ytimestä sellaisenaan.
+  const tilted = tiltSunDirection(light.direction);
   return Object.freeze({
     hour: light.hour,
     phase: light.phase,
     isNight: light.isNight,
     stars: light.stars,
     sunAltitude: light.sunAltitude,
-    sunDirection: Object.freeze([-light.direction[0], -light.direction[1], -light.direction[2]]),
+    sunDirection: Object.freeze([-tilted[0], -tilted[1], -tilted[2]]),
     sunIntensity,
     hemiIntensity,
     lightColor: Object.freeze([...light.lightColor]),

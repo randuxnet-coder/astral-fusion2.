@@ -160,6 +160,50 @@ export function karttapohjaHeading(yaw) {
   return { x: Math.sin(yaw), y: -Math.cos(yaw) };
 }
 
+/**
+ * Kameran katselusuunta (yaw) Babylon ArcRotateCamera -parametrista
+ * alpha. Babylon: position = target + r·(cos α·sin β, cos β,
+ * sin α·sin β), joten katselusuunta (target − position) vaakatasossa
+ * on (−cos α, −sin α) ja yaw = atan2(−cos α, sin α).
+ * Korjauskierros 7, kohta 1: merkki johdetaan tästä, ei
+ * johdetusta `position`-vektorista.
+ */
+export function karttapohjaCameraYawFromAlpha(alpha) {
+  return Math.atan2(-Math.cos(alpha), Math.sin(alpha));
+}
+
+/**
+ * Kameran paikka Babylon ArcRotateCamera -parametreista
+ * (alpha/beta/radius/target) — sama kaava, jolla Babylon laskee
+ * `position`in `_getViewMatrix`:issa. Palauttaa null, jos
+ * arc-parametrit puuttuvat.
+ */
+export function karttapohjaCameraPositionFromArc(camera) {
+  if (!camera || !Number.isFinite(camera.alpha) || !Number.isFinite(camera.beta)
+    || !Number.isFinite(camera.radius) || !camera.target) return null;
+  const sb = Math.sin(camera.beta), cb = Math.cos(camera.beta);
+  return [
+    camera.target[0] + camera.radius * Math.cos(camera.alpha) * sb,
+    camera.target[1] + camera.radius * cb,
+    camera.target[2] + camera.radius * Math.sin(camera.alpha) * sb,
+  ];
+}
+
+/**
+ * Merkkiä varten: kameran paikka + katselusuunta (yaw).
+ * Arc-parametrit ovat arvovaltaiset: Babylon päivittää johdetun
+ * `position`-vektorin vasta seuraavassa ruudussa, joten heti
+ * näkymän vaihdon / resetin jälkeen `position` on vielä edellisen
+ * näkymän arvo ja pelkkä position/target-lasku osoitti vanhaan
+ * suuntaan (selaimessa pysyvästi koilliseen). Jos arc-parametreja
+ * ei ole, pudotaan takaisin position/target-laskuun.
+ */
+export function karttapohjaMarkerHeading(camera) {
+  const arc = karttapohjaCameraPositionFromArc(camera);
+  if (arc) return { position: arc, yaw: karttapohjaCameraYawFromAlpha(camera.alpha) };
+  return { position: camera.position, yaw: karttapohjaCameraYaw(camera.position, camera.target) };
+}
+
 export function karttapohjaViewBounds(view = {}, bounds = KARTTAPOHJA_MAP_BOUNDS) {
   const zoom = clamp(Number.isFinite(view.zoom) ? view.zoom : 1, 1, 4);
   const w = (bounds.maxX - bounds.minX) / zoom;
@@ -232,10 +276,14 @@ export function drawKarttapohjaCameraMarker(ctx, {
   width, height, camera, view = {},
   marker = KARTTAPOHJA_MAP_CAMERA_MARKER,
 }) {
-  if (!camera?.position || !camera?.target) return false;
+  if (!camera?.target || (!camera.position && !Number.isFinite(camera.alpha))) return false;
   const bounds = karttapohjaViewBounds(view);
-  const p = karttapohjaWorldToMap(camera.position[0], camera.position[2], width, height, bounds);
-  const h = karttapohjaHeading(karttapohjaCameraYaw(camera.position, camera.target));
+  // Korjauskierros 7, kohta 1: suunta arc-parametreista
+  // (alpha/beta/radius), ei johdetusta position-vektorista —
+  // position on heti näkymän vaihdon jälkeen vielä vanha.
+  const { position, yaw } = karttapohjaMarkerHeading(camera);
+  const p = karttapohjaWorldToMap(position[0], position[2], width, height, bounds);
+  const h = karttapohjaHeading(yaw);
   const half = marker.coneHalfAngle;
   // Sektori ensin (alle): puoliläpinäkyvä, 60°, säde 110 px.
   // Pelkkä nuoli näytti samalta kuin merkki itse, eikä
@@ -355,7 +403,11 @@ function writePrefs(storage, prefs) {
  * Luo apuikkuna isäntäelementtiin.
  * @param {object} args { host, world?, getCamera?, setCameraView?,
  *   timeOfDay?, documentRef?, storage?, initiallyOpen? }
- * getCamera() -> { position:[x,y,z], target:[x,y,z] } | null.
+ * getCamera() -> { position:[x,y,z], target:[x,y,z],
+ *   alpha, beta, radius } | null — alpha/beta/radius ovat
+ *   ArcRotateCamera -parametrit (arvovaltaiset; position on
+ *   niistä johdettu ja voi olla hetken vanha, ks.
+ *   karttapohjaMarkerHeading).
  * setCameraView(name) — "square" | "church" | "top" | "start".
  * timeOfDay: { hour?, auto?, onChange? } — kellonajan ohjaus
  * (korjauskierros 5, valaistus): onChange({ hour, auto })

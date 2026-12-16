@@ -15,10 +15,13 @@ import {
   SENATINTORI_LIGHT_ANCHORS,
   SENATINTORI_TIME_PRESETS,
   buildGlowPointMeshData,
+  clockBacklightEmissive,
   createSenatintoriDayNight,
   senatintoriGlowPoints,
   senatintoriLightAt,
+  tiltSunDirection,
 } from "./senatintori-day-night01.mjs";
+import { lightAt } from "./astral-day-night-weather01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 
 test("esiasetukset: aamu/keskipäivä/ilta/yö, oletus keskipäivä", () => {
@@ -39,9 +42,15 @@ test("keskipäivä: aurinko korkealla, hemi ja aurinko päiväarvoissa, yövalot
   assert.equal(s.groundGlow, 1, "maan emissiivinen pohja täysillä");
   assert.equal(s.hemiIntensity, SENATINTORI_LIGHT_ANCHORS.hemiDay);
   assert.equal(s.sunIntensity, SENATINTORI_LIGHT_ANCHORS.sunDay);
-  // Aurinko keskipäivällä ylhäällä: Babylon-suunta alaspäin.
-  assert.ok(Math.abs(s.sunDirection[0]) < 1e-9 && Math.abs(s.sunDirection[2]) < 1e-9);
-  assert.ok(s.sunDirection[1] < -0.99, "suunta alas");
+  // Aurinko keskipäivällä: kallistettu max 60° (korjauskierros 7,
+  // kohta 3), jotta pystysuorat pinnat saavat suuntavaloa —
+  // suoraan päälaen yllä (90°) ne jäisivät pelkän hemisfäärin
+  // varaan ja pilarit lukivat tasaisina laattoina. Zeniitissä
+  // atsimuutti on määrittelemätön, joten kallistus putoaa
+  // etelään (aurinko etelässä, valo kulkee pohjoiseen).
+  assert.ok(Math.abs(s.sunDirection[0]) < 1e-9);
+  assert.ok(Math.abs(s.sunDirection[1] + Math.sin(Math.PI / 3)) < 1e-9, "korkeus 60°");
+  assert.ok(Math.abs(s.sunDirection[2] + Math.cos(Math.PI / 3)) < 1e-9, "etelästä pohjoiseen");
   assert.ok(Math.abs(Math.hypot(...s.sunDirection) - 1) < 1e-9, "yksikkövektori");
   assert.ok(s.skyColor[2] > s.skyColor[0], "taivas sininen");
   assert.equal(s.stars, 0);
@@ -165,4 +174,58 @@ test("kello: setPreset, setAuto ja advance vaihtavat tilaa", () => {
   assert.equal(clock.hoursPerSecond, 0);
   clock.advance(10);
   assert.ok(Math.abs(clock.hour - 8.5) < 1e-9, "pysähtyy kun kierto pois");
+});
+
+test("kallistus (korjauskierros 7, kohta 3): korkeus max 60°, atsimuutti säilyy, yksikkövektori", () => {
+  const alt = ([, y]) => Math.asin(Math.max(-1, Math.min(1, y)));
+  // Zeniitti (keskipäivä): putoaa etelään, korkeus 60°.
+  const noon = tiltSunDirection([0, 1, 0]);
+  assert.ok(Math.abs(Math.hypot(...noon) - 1) < 1e-9, "yksikkövektori");
+  assert.ok(Math.abs(alt(noon) - Math.PI / 3) < 1e-9, `korkeus 60°, oli ${alt(noon)}`);
+  assert.ok(Math.abs(noon[0]) < 1e-9 && Math.abs(noon[2] - 0.5) < 1e-9, "etelään");
+  // Matala aurinko ei muutu: atsimuutti ja korkeus säilyvät.
+  const low = tiltSunDirection([0.5, 0.2, 0.3]);
+  const lowLen = Math.hypot(0.5, 0.2, 0.3);
+  assert.ok(Math.abs(low[0] - 0.5 / lowLen) < 1e-9 && Math.abs(low[1] - 0.2 / lowLen) < 1e-9
+    && Math.abs(low[2] - 0.3 / lowLen) < 1e-9, "matala suunta ennallaan");
+  // Kaikilla esiasetuksilla kallistettu korkeus <= 60° ja yksikkövektori.
+  for (const { hour } of Object.values(SENATINTORI_TIME_PRESETS)) {
+    const d = senatintoriLightAt(hour).sunDirection;
+    assert.ok(Math.abs(Math.hypot(...d) - 1) < 1e-9, `yksikkövektori klo ${hour}`);
+    const toLight = [-d[0], -d[1], -d[2]];
+    assert.ok(alt(toLight) <= Math.PI / 3 + 1e-9, `korkeus <= 60° klo ${hour}`);
+  }
+});
+
+test("pilarit (korjauskierros 7, kohta 3): lieriöllä näkyvä varjostusgradientti kaikilla esiasetuksilla", () => {
+  // Pylvään pinnan normaali kulmassa φ (etelä = 0): n = (sin φ, 0, cos φ).
+  // Suuntavalon osuus = max(0, n·toLight). Ilman kallistusta
+  // keskipäivän zeniitti antaa kaikille vaakasuorille normaaleille
+  // 0 — lieriö lukee tasaisena laattana. Kallistuksen jälkeen
+  // gradientti (kirkkain − himmein) on näkyvä joka esiasetuksella.
+  const gradient = (toLight) => {
+    let min = Infinity, max = -Infinity;
+    for (let deg = 0; deg < 360; deg += 5) {
+      const phi = deg * Math.PI / 180;
+      const f = Math.max(0, Math.sin(phi) * toLight[0] + Math.cos(phi) * toLight[2]);
+      min = Math.min(min, f); max = Math.max(max, f);
+    }
+    return max - min;
+  };
+  // Ennen korjausta: ytimen suunta keskipäivällä on zeniitti → gradientti 0.
+  const coreNoon = lightAt(12).direction;
+  assert.ok(gradient(coreNoon) < 1e-9, "ydin keskipäivällä: ei gradienttia (syy)");
+  for (const [name, { hour }] of Object.entries(SENATINTORI_TIME_PRESETS)) {
+    const d = senatintoriLightAt(hour).sunDirection;
+    const g = gradient([-d[0], -d[1], -d[2]]);
+    assert.ok(g >= 0.25, `${name} klo ${hour}: gradientti ${g.toFixed(3)} >= 0,25`);
+  }
+});
+
+test("kellon taustavalo (korjauskierros 7, kohta 6): päivällä himmeä, yöllä kirkas", () => {
+  assert.equal(clockBacklightEmissive(0), 0.15, "päivällä himmeä");
+  assert.equal(clockBacklightEmissive(1), 1, "yöllä kirkas");
+  assert.ok(Math.abs(clockBacklightEmissive(0.5) - 0.575) < 1e-9, "puolivälissä");
+  assert.equal(clockBacklightEmissive(2), 1, "rajoitettu ylhäältä");
+  assert.equal(clockBacklightEmissive(-1), 0.15, "rajoitettu alhaalta");
 });
