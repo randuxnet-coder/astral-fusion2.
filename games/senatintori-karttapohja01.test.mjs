@@ -56,8 +56,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 85550);
-  assert.equal(report.counts.parts, 1940);
+  assert.equal(report.counts.triangles, 87806);
+  assert.equal(report.counts.parts, 1941);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -65,16 +65,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 85550 kolmiota; näkymästä on jätetty pois 48
+  // Kirjastossa 87806 kolmiota; näkymästä on jätetty pois 48
   // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
   // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
   // viisarit piirretään dynaamisina mesheinä) — data jää
   // kirjastoon.
-  assert.equal(batched.triangleCount, 85550 - 48);
+  assert.equal(batched.triangleCount, 87806 - 48);
   assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 85550 - 48);
-  assert.equal(batched.vertexCount, (85550 - 48) * 3);
+  assert.equal(summary.triangleCount, 87806 - 48);
+  assert.equal(batched.vertexCount, (87806 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -100,7 +100,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 1940);
+  assert.ok(world.describe().counts.parts === 1941);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -118,7 +118,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (85550) säilyvät — vain näkymän erät puhdistetaan.
+  // (87806) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -132,7 +132,7 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 85550);
+  assert.equal(withCrystals.triangleCount, 87806);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
@@ -205,6 +205,28 @@ test("kello (korjauskierros 7, kohta 4): tuntiviisari kaikilla esiasetuksilla + 
   assert.ok(near(clockHandAngles(-1).hourAngle, clockHandAngles(23).hourAngle));
   assert.throws(() => clockHandAngles(NaN), TypeError);
   assert.throws(() => clockHandAngles(Infinity), TypeError);
+});
+
+test("kello (korjauskierros 8): tuntiviisari 7:30 osoittaa alas-vasemmalle joka taululla", () => {
+  // 7:30: tuntikulma 225° (sin ja cos molemmat −√2/2),
+  // minuutti alas (180°). Maailman-x:n etumerkki vaihtuu
+  // ilmansuunnan mukaan, mutta taululta luettuna (kehyksen
+  // right + ylös) suunta on aina alas-vasen — tämä on se
+  // lukema, jonka selaintarkistus toteaa etelätaulusta.
+  const { hourAngle, minuteAngle } = clockHandAngles(7.5);
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(near(hourAngle, 7.5 / 12 * Math.PI * 2));
+  assert.ok(near(minuteAngle, Math.PI));
+  for (const normal of [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0]]) {
+    const { right } = clockFaceFrame(normal);
+    const dir = clockHandWorldDirection(hourAngle, normal);
+    const along = dir[0] * right[0] + dir[2] * right[2];
+    assert.ok(near(along, Math.sin(hourAngle)), `normaali ${normal}: tunti katsojan oikealla ${along}`);
+    assert.ok(along < -0.7 && dir[1] < -0.7, `normaali ${normal}: tunti alas-vasemmalle`);
+    const mdir = clockHandWorldDirection(minuteAngle, normal);
+    const mAlong = mdir[0] * right[0] + mdir[2] * right[2];
+    assert.ok(near(mdir[1], -1) && Math.abs(mAlong) < 1e-9, `normaali ${normal}: minuutti alas`);
+  }
 });
 
 test("kello (korjauskierros 7, kohta 6): neljä taulua rummun ilmansuunnissa + kehykset", () => {
@@ -352,13 +374,115 @@ test("BAR-kyltti (korjauskierros 6, kohta 7): teksti oikein päin molemmilta puo
     assert.ok(dot(sub(cB, cA), right) < -0.05, `paneeli ${id}: B katsojan vasemmalla`);
     assert.ok(dot(sub(cA, cR), right) < -0.05, `paneeli ${id}: A keskellä, R oikealla`);
   }
-  // Muut kyltit ("Senaatintori", katukyltit) ovat tyhjiä
-  // laattoja ilman kirjainmateriaalia — niissä ei ole
-  // mitään peilattavaa.
+  // Muut "sign"-lajin kyltit ("Senaatintori", katukyltit,
+  // kurjen laatta) ovat pelkkiä laattoja ilman kirjainmateriaalia
+  // — niissä ei ole mitään peilattavaa. Kurjen kyltin kirjaimet
+  // ovat omaa lajiaan ("crane-sign"), eivät "sign"-lajia, joten
+  // ne eivät kuulu tähän joukkoon (niiden suunta testataan
+  // nosturitestissä erikseen).
   const plates = faces.filter((f) => f.kind === "sign");
   assert.ok(plates.length > 0, "katukylttilaattoja on");
   assert.ok(plates.every((f) => f.sourceId.endsWith(":plate")),
     "muissa kylteissä vain laatta, ei kirjaimia");
+});
+
+test("peili (korjauskierros 8): oikeakätinen renderi — itä oikealle, BAR lukee BAR, kurjen teksti oikein", async () => {
+  // Peiliauditin toisto oikealla Babylonilla (NullEngine):
+  // kirjasto on oikeakätinen (x itä, y ylös, z etelä), mutta
+  // Babylon renderöi oletuksena vasenkätisenä — ilman
+  // scene.useRightHandedSystem = true koko 3D-näkymä on
+  // peilikuva datasta. Negatiivinen kontrolli (LH) varmistaa,
+  // että testi todella erottaa peilin: LH:ssa itä on
+  // vasemmalla ja kirjainten järjestys kääntyy.
+  const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
+  const { Scene } = await import("@babylonjs/core/scene.js");
+  const { FreeCamera } = await import("@babylonjs/core/Cameras/freeCamera.js");
+  const { Vector3, Matrix } = await import("@babylonjs/core/Maths/math.vector.js");
+  const world = createSenatintori();
+  const faces = world.faces();
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => Math.hypot(...a);
+  const unit = (a) => { const n = norm(a); return [a[0] / n, a[1] / n, a[2] / n]; };
+  const centroid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0]);
+  const W = 800, H = 600;
+  const projectX = (camera, p) => {
+    const vp = camera.getViewMatrix().multiply(camera.getProjectionMatrix());
+    return Vector3.Project(new Vector3(p[0], p[1], p[2]), Matrix.Identity(), vp, { x: 0, y: 0, width: W, height: H }).x;
+  };
+  const makeCam = (rightHanded, eye, target) => {
+    const engine = new NullEngine({ renderWidth: W, renderHeight: H });
+    const scene = new Scene(engine);
+    if (rightHanded) scene.useRightHandedSystem = true;
+    const camera = new FreeCamera("cam", new Vector3(eye[0], eye[1], eye[2]), scene);
+    camera.setTarget(new Vector3(target[0], target[1], target[2]));
+    scene.activeCamera = camera;
+    scene.render();
+    return { engine, camera };
+  };
+  // 1) Kompassi: kamera etelässä (+z) katsoo pohjoiseen.
+  for (const rh of [true, false]) {
+    const { engine, camera } = makeCam(rh, [0, 10, 100], [0, 10, 0]);
+    const east = projectX(camera, [10, 10, 0]);
+    const west = projectX(camera, [-10, 10, 0]);
+    if (rh) assert.ok(east > W / 2 && west < W / 2, `RH: itä ruudun oikealla (${east.toFixed(0)}), länsi vasemmalla (${west.toFixed(0)})`);
+    else assert.ok(east < W / 2 && west > W / 2, `LH-kontrolli: itä vasemmalla (${east.toFixed(0)}) — peili näkyy`);
+    engine.dispose();
+  }
+  // 2) BAR paneeli 0: kirjaimet ryhmitellään kuten BAR-testissä
+  //    (B 72, A 36, R 60 kolmiota) — ruudulla B vasemmalla,
+  //    R oikealla vain oikeakätisessä scenessä.
+  const panelFaces = faces.filter((f) => f.sourceId === "senatintori:square:bar-sign:0:panel");
+  const letterFaces = faces.filter((f) => f.sourceId === "senatintori:square:bar-sign:0:letters");
+  const C = centroid(panelFaces.flatMap((f) => f.v));
+  const L = centroid(letterFaces.flatMap((f) => f.v));
+  let biggest = panelFaces[0];
+  for (const f of panelFaces) {
+    const n0 = cross(sub(f.v[1], f.v[0]), sub(f.v[2], f.v[0]));
+    const n1 = cross(sub(biggest.v[1], biggest.v[0]), sub(biggest.v[2], biggest.v[0]));
+    if (norm(n0) > norm(n1)) biggest = f;
+  }
+  let n = unit(cross(sub(biggest.v[1], biggest.v[0]), sub(biggest.v[2], biggest.v[0])));
+  if (dot(sub(L, C), n) < 0) n = [-n[0], -n[1], -n[2]];
+  const axis = unit(cross([0, 1, 0], n));
+  const groups = { a: [], b: [], c: [] };
+  for (const f of letterFaces) {
+    const u = dot(sub(centroid(f.v), C), axis);
+    if (u < -0.15) groups.a.push(f);
+    else if (u <= 0.1) groups.b.push(f);
+    else groups.c.push(f);
+  }
+  const byCount = {};
+  for (const [name, list] of Object.entries(groups)) byCount[list.length] = name;
+  const centerOf = (count) => centroid(groups[byCount[count]].flatMap((f) => f.v));
+  const cB = centerOf(72), cR = centerOf(60);
+  // 3) Kurjen kyltti, rivi 1: vasemman glyyfiryhmän keskipiste
+  //    vs. oikean — laatan keskipisteestä ±1,2 m.
+  const plateFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:sign:plate");
+  const plateC = centroid(plateFaces.flatMap((f) => f.v));
+  const signFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:sign:letters");
+  const row1 = signFaces.filter((f) => centroid(f.v)[1] > 21.36);
+  const leftFaces = row1.filter((f) => centroid(f.v)[0] < plateC[0] - 1.2);
+  const rightFaces = row1.filter((f) => centroid(f.v)[0] > plateC[0] + 1.2);
+  assert.ok(leftFaces.length > 0 && rightFaces.length > 0, "kurjen rivin 1 ääriryhmät löytyvät");
+  const leftG = centroid(leftFaces.flatMap((f) => f.v));
+  const rightG = centroid(rightFaces.flatMap((f) => f.v));
+  for (const rh of [true, false]) {
+    const barCam = makeCam(rh, [C[0] + n[0] * 15, C[1] + 2, C[2] + n[2] * 15], C);
+    const xB = projectX(barCam.camera, cB), xR = projectX(barCam.camera, cR);
+    barCam.engine.dispose();
+    const signCam = makeCam(rh, [plateC[0], plateC[1], plateC[2] + 15], plateC);
+    const xL = projectX(signCam.camera, leftG), xRr = projectX(signCam.camera, rightG);
+    signCam.engine.dispose();
+    if (rh) {
+      assert.ok(xB < xR, `RH: BAR B (${xB.toFixed(0)}) vasemmalla, R (${xR.toFixed(0)}) oikealla`);
+      assert.ok(xL < xRr, `RH: kurjen rivin 1 alku (${xL.toFixed(0)}) vasemmalla, loppu (${xRr.toFixed(0)}) oikealla`);
+    } else {
+      assert.ok(xB > xR, `LH-kontrolli: BAR kääntyy (B ${xB.toFixed(0)} > R ${xR.toFixed(0)})`);
+      assert.ok(xL > xRr, "LH-kontrolli: kurjen teksti kääntyy");
+    }
+  }
 });
 
 test("adapteri: tekstuurilajit + UV:t + materiaali (maa culled, seinät kaksipuoliset)", () => {
@@ -863,13 +987,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 1940 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 1941 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 1940);
+  assert.equal(assigned.totalParts, 1941);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 1940, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 1941, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);
@@ -1043,12 +1167,15 @@ test("kehystys: oletusnäkymässä kirkko + kupoli mahtuvat kuvakulmaan", () => 
   assert.deepEqual(framing.camera.target, [-8, 20, -35]);
 });
 
-test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino päässä, tyhjä kyltti, työvalot", () => {
+test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino päässä, kyltti + Mikan teksti, työvalot", () => {
   // Mika 2026-12-16 10:40 EET: kaksi täsmennyskuvaa torin nurkan
   // nostokuresta. Kuvissa masto ja puomi ovat RISTIKKOA (avoin
   // nelikulmainen torni + kolmioristikot), eivät umpipalkkia.
   // 10:41 EET rajoite: kuvien merkkejä EI saa mainostaa — ei
-  // yritystekstejä/logoja missään; kyltti on tyhjä laatta.
+  // yritystekstejä/logoja missään. Lisäys 2 (Mika 2026-12-16
+  // 11:14 EET): kylttiin tulee Mikan OMA tuotantoteksti
+  // "R&X Enterprises presents Mika Härkönen productions Seikka"
+  // — se on sallittu, toisin kuin kuvien HOAS/99-merkit.
   const world = createSenatintori();
   const objs = world.objects();
   const faces = world.faces();
@@ -1091,14 +1218,60 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   const cw = byId["senatintori:square:crane:counterweight"];
   const cwX = (cw.bounds.min[0] + cw.bounds.max[0]) / 2;
   assert.ok(Math.abs(cwX - 142.5) < 0.01, `vastapaino vastapuomin päässä x=${cwX}`);
-  // Kyltti: tyhjä valkoinen laatta tornin eteläpinnalla, laji
-  // "sign" (kuten katukylttien laatat), ei kirjaimia.
+  // Kyltti: valkoinen laatta 4,0×1,6 m tornin eteläpinnalla
+  // (z 70,76..70,84), laji "sign" (kuten katukylttien laatat).
   const plate = byId["senatintori:square:crane:sign:plate"];
-  assert.ok(plate, "geneerinen kyltti on");
+  assert.ok(plate, "kyltti on");
   assert.equal(plate.kind, "sign");
   assert.ok(Math.abs((plate.bounds.min[2] + plate.bounds.max[2]) / 2 - 70.8) < 0.01, "kyltti tornin eteläpinnalla");
-  assert.ok(!faces.some((f) => f.sourceId === "senatintori:square:crane:sign:plate"
-    && f.kind !== "sign"), "kyltissä ei ole kirjainmateriaalia");
+  assert.ok(Math.abs((plate.bounds.max[0] - plate.bounds.min[0]) - 4.0) < 0.01, "kyltti 4,0 m leveä");
+  assert.ok(Math.abs((plate.bounds.max[1] - plate.bounds.min[1]) - 1.6) < 0.01, "kyltti 1,6 m korkea");
+  // Teksti: Mikan oma tuotantoteksti viivakirjaimina laatan
+  // etupinnalla, oma laji "crane-sign", väri #33302a kuten
+  // BAR-kyltin kirjaimet. 188 vetoa × 12 kolmiota = 2256.
+  const letters = byId["senatintori:square:crane:sign:letters"];
+  assert.ok(letters, "kyltin teksti on");
+  assert.equal(letters.kind, "crane-sign");
+  assert.equal(letters.color, "#33302a");
+  const letterFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:sign:letters");
+  assert.equal(letterFaces.length, 2256, "188 vetoa × 12 kolmiota");
+  // Kirjaimet ovat laatan etupinnan (z 70,84) edessä, eivät
+  // laatan sisällä eivätkä tornin takana.
+  assert.ok(letterFaces.every((f) => f.v.every((p) => p[2] > 70.84 && p[2] < 70.9)),
+    "kirjaimet laatan etupinnalla");
+  // Sisältö + lukusuunta datasta (kuten BAR-testi): rivit
+  // y-kaistoilla (perusviivat 21,48 / 21,00 / 20,52; kaistojen
+  // rajat 21,36 ja 20,88 ovat glyyfien välissä), glyyfit
+  // lähimmän glyyfikeskuksen mukaan (etenemä 3,25u, keskus
+  // 1u glyyfin alusta; laatan keskipisteestä johdettu alku-x).
+  // Vetomäärä per glyyfi tunnistaa kirjaimen; järjestys
+  // vasemmalta oikealle (+x, katsojan oikea etelästä
+  // katsottuna) on tekstin lukusuunta — peilattuna
+  // järjestys kääntyisi, eikä jono täsmäisi.
+  const centroid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0]);
+  const U = 0.047, ADV = 3.25 * U;
+  const lines = [
+    { yMin: 21.36, yMax: Infinity, n: 24, strokes: [5, 6, 2, 4, 3, 3, 4, 3, 4, 3, 2, 5, 4, 5, 4, 3, 4, 5, 4, 3, 3, 5] },
+    { yMin: 20.88, yMax: 21.36, n: 25, strokes: [4, 2, 3, 4, 3, 6, 3, 3, 6, 3, 4, 3, 4, 3, 4, 5, 3, 3, 3, 2, 4, 3, 5] },
+    { yMin: -Infinity, yMax: 20.88, n: 6, strokes: [5, 4, 2, 3, 3, 4] },
+  ];
+  for (const [li, line] of lines.entries()) {
+    const pts = letterFaces.map((f) => centroid(f.v))
+      .filter((c) => c[1] > line.yMin && c[1] <= line.yMax);
+    assert.equal(pts.length, line.strokes.reduce((a, b) => a + b, 0) * 12, `rivi ${li + 1}: vetojen määrä`);
+    const minCx = Math.min(...pts.map((c) => c[0]));
+    const maxCx = Math.max(...pts.map((c) => c[0]));
+    const estStartX = (minCx + maxCx - ((line.n - 1) * ADV + 2 * U)) / 2;
+    const slots = new Map();
+    for (const c of pts) {
+      const rel = (c[0] - estStartX - U) / ADV;
+      const k = Math.round(rel);
+      assert.ok(Math.abs(rel - k) < 0.46, `rivi ${li + 1}: kasvo glyyfikeskusten välissä (rel ${rel.toFixed(3)})`);
+      slots.set(k, (slots.get(k) || 0) + 1);
+    }
+    const seq = [...slots.entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n / 12);
+    assert.deepEqual(seq, line.strokes, `rivi ${li + 1}: kirjaimet oikein päin ja oikeassa järjestyksessä`);
+  }
   // Työvalot: 3 light-sphere-palloa (torni × 2 + puomi × 1),
   // lampun värillä — demon litKinds sytyttää ne yöllä.
   const lights = objs.filter((o) => o.sourceId.startsWith("senatintori:square:crane:work-light:"));
@@ -1109,9 +1282,10 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   // Vaijerit: kaksi rinnakkaista.
   assert.ok(byId["senatintori:square:crane:cable"], "vaijeri 1 on");
   assert.ok(byId["senatintori:square:crane:cable-2"], "vaijeri 2 on");
-  // Rajoite (Mika 10:41 EET): missään mallin osassa ei ole
-  // yritystekstiä/logoa — ei HOAS, ei 99, ei muutakaan
-  // tuotemerkkiä nimissä tai tunnisteissa.
+  // Rajoite (Mika 10:41 EET): kuvien merkkejä EI saa mainostaa
+  // — ei HOAS, ei 99, ei muutakaan ulkopuolista tuotemerkkiä
+  // nimissä tai tunnisteissa. Mikan oma tuotantoteksti kyltissä
+  // (lisäys 2, 11:14 EET) on sallittu, eikä se ole tässä listassa.
   const banned = ["HOAS", "hoas", "99"];
   for (const o of objs) {
     for (const s of [o.sourceId, o.label]) {

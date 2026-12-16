@@ -1565,6 +1565,65 @@ function buildPeople(b, p) {
   return count;
 }
 
+/**
+ * Nosturin kyltin viivakirjaimet (korjauskierros 7, lisäys 2 —
+ * Mika 2026-12-16 11:14 EET): Mikan oma tuotantoteksti
+ * "R&X Enterprises presents Mika Härkönen productions Seikka".
+ * Tämä on Mikan oma teksti, ei ulkopuolinen brändi, joten se on
+ * sallittu — toisin kuin kuvien HOAS/99-merkit, jotka ovat yhä
+ * kiellettyjä (Mika 2026-12-16 10:41 EET) eikä niitä ole missään.
+ *
+ * Fontti: kapea 3-sarakkeinen (x 0..2) × 5-rivinen (y 0..5)
+ * viivafontti Astralin omilla beam-primitiiveillä, kuten
+ * BAR-kyltin kirjaimet (ei kuvaa, P0-TOOL). Yksikkö u = 0,047 m,
+ * etenemä 3,25u = 0,153 m, kapiteelikorkeus 5u = 0,235 m
+ * (BAR-kirjainten 0,26 m luokkaa); pienet kirjaimet x-korkeus
+ * 3,5u, p:n alapuoli -1,5u, ä/ö-pisteet y 4,3..4,9u. Laatta on
+ * 4,0×1,6 m, jotta pisin rivi (24 merkkiä, 3,61 m) mahtuu
+ * luettavasti kolmelle riville; riviväli 0,48 m. Etenemä on
+ * tarkoituksella väljä (rako glyyfeissä 1,25u = 0,059 m):
+ * tiiviimmällä 2,75u-etenemällä palkkien reunakasvojen
+ * keskipisteet vuotivat viereiseen glyyfiin, eikä
+ * lukusuuntaa voinut todeta datasta.
+ * Suunta: katsoja on laatan eteläpuolella (+z) ja katsoo
+ * pohjoiseen (-z); katsojan oikea on +x, joten teksti etenee
+ * +x-suuntaan — peilaamaton. BAR-kyltin peilausvirhe ("RAB")
+ * johtui paneelin käännöstä; tässä laatta on suoraan etelään
+ * eikä kiertoa ole, ja suunta lukitaan datasta lasketulla
+ * testillä (glyyfien vetomääräjärjestys riveittäin).
+ */
+const CRANE_SIGN_UNIT = 0.047;
+const CRANE_SIGN_ADVANCE = 3.25 * CRANE_SIGN_UNIT;
+const CRANE_SIGN_LINES = Object.freeze([
+  "R&X Enterprises presents",
+  "Mika Härkönen productions",
+  "Seikka",
+]);
+const CRANE_SIGN_GLYPHS = Object.freeze({
+  R: [[0, 0, 0, 5], [0, 5, 2, 5], [2, 5, 2, 3], [2, 3, 0, 3], [1, 3, 2, 0]],
+  "&": [[0, 3.5, 0, 5], [0, 5, 2, 5], [2, 5, 2, 3.5], [2, 3.5, 0, 3.5], [0, 3.5, 2, 0], [2, 0, 0, 0]],
+  X: [[0, 5, 2, 0], [2, 5, 0, 0]],
+  E: [[0, 0, 0, 5], [0, 5, 2, 5], [0, 2.5, 1.5, 2.5], [0, 0, 2, 0]],
+  n: [[0, 0, 0, 3.5], [0, 3.5, 2, 3.5], [2, 3.5, 2, 0]],
+  t: [[1, 0, 1, 5], [0, 3.5, 2, 3.5], [1, 0, 2, 0]],
+  e: [[0, 3.5, 2, 3.5], [0, 3.5, 0, 0], [0, 0, 2, 0], [0, 1.75, 2, 1.75]],
+  r: [[0, 0, 0, 3.5], [0, 3.5, 2, 3.5], [2, 3.5, 2, 2]],
+  p: [[0, -1.5, 0, 3.5], [0, 3.5, 2, 3.5], [2, 3.5, 2, 0], [2, 0, 0, 0]],
+  i: [[1, 0, 1, 3.5], [1, 4.3, 1, 4.9]],
+  s: [[2, 3.5, 0, 3.5], [0, 3.5, 0, 1.75], [0, 1.75, 2, 1.75], [2, 1.75, 2, 0], [2, 0, 0, 0]],
+  M: [[0, 0, 0, 5], [0, 5, 1, 2.5], [1, 2.5, 2, 5], [2, 5, 2, 0]],
+  k: [[0, 0, 0, 5], [2, 5, 0.8, 2.5], [1.2, 2, 2, 0]],
+  a: [[0, 3.5, 2, 3.5], [2, 3.5, 2, 0], [2, 0, 0, 0], [0, 0, 0, 2]],
+  H: [[0, 0, 0, 5], [2, 0, 2, 5], [0, 2.5, 2, 2.5]],
+  "ä": [[0, 3.5, 2, 3.5], [2, 3.5, 2, 0], [2, 0, 0, 0], [0, 0, 0, 2], [0.5, 4.3, 0.5, 4.9], [1.5, 4.3, 1.5, 4.9]],
+  "ö": [[0, 3.5, 2, 3.5], [2, 3.5, 2, 0], [2, 0, 0, 0], [0, 0, 0, 3.5], [0.5, 4.3, 0.5, 4.9], [1.5, 4.3, 1.5, 4.9]],
+  o: [[0, 3.5, 2, 3.5], [2, 3.5, 2, 0], [2, 0, 0, 0], [0, 0, 0, 3.5]],
+  d: [[0, 3.5, 2, 3.5], [2, 3.5, 2, 0], [2, 0, 0, 0], [0, 0, 0, 3.5], [2, 0, 2, 5]],
+  u: [[0, 3.5, 0, 0], [0, 0, 2, 0], [2, 0, 2, 3.5]],
+  c: [[2, 3.5, 0, 3.5], [0, 3.5, 0, 0], [0, 0, 2, 0]],
+  S: [[2, 5, 0, 5], [0, 5, 0, 2.5], [0, 2.5, 2, 2.5], [2, 2.5, 2, 0], [2, 0, 0, 0]],
+});
+
 function buildCrane(b, p) {
   const C = "etela", x = 152, z = 69.5;
   // Paikka (152, 69,5) on Space-mallin mukainen, mutta 0,7 m harmaa
@@ -1583,9 +1642,11 @@ function buildCrane(b, p) {
   // multi-osana per rakenne (P0-TOOL, ei ulkoista mallia).
   // Väri pysyy nosturinkeltaisena (mallin valinta; kuvien
   // kurjet ovat eri värisiä — punavalkoinen ja keltainen —
-  // eli eri kurjet, ks. raportti). Kyltti on geneerinen tyhjä
-  // valkoinen laatta — EI yritystekstejä/logoja (Mika
-  // 2026-12-16 10:41 EET: kuvien merkkejä ei saa mainostaa).
+  // eli eri kurjet, ks. raportti). Kyltissä on Mikan oma
+  // tuotantoteksti viivakirjaimina (korjauskierros 7, lisäys 2,
+  // Mika 2026-12-16 11:14 EET) — se on sallittu, toisin kuin
+  // kuvien HOAS/99-merkit, joita ei saa mainostaa (Mika
+  // 2026-12-16 10:41 EET) eikä niitä ole missään.
   const vadd = (a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]];
   const vscale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
   const vlerp = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
@@ -1666,10 +1727,44 @@ function buildCrane(b, p) {
   // vastapuomin päässä, ei puomin juuressa).
   b.box("square:crane:counterweight", "Nosturi · vastapaino", "crane",
     [x - 9.5, 22.3, z], [1.6, 2.0, 1.2], p.crane, { chunk: C, collidable: false });
-  // Geneerinen kyltti tornin eteläpinnalla: tyhjä valkoinen
-  // laatta, ei tekstiä eikä logoa.
-  b.box("square:crane:sign:plate", "Nosturi · kyltti (tyhjä)", "sign",
-    [x, 21, z + 1.3], [2.0, 1.2, 0.08], "#f4f1ea", { chunk: C, collidable: false });
+  // Kyltti tornin eteläpinnalla: valkoinen laatta 4,0×1,6 m
+  // + Mikan oma tuotantoteksti viivakirjaimina (korjauskierros 7,
+  // lisäys 2, Mika 2026-12-16 11:14 EET). Laatta on suurempi kuin
+  // kierroksen 7 tyhjä 2,0×1,2 m laatta, jotta 24 merkin rivit
+  // mahtuvat luettavasti; torni on 2,2 m leveä, joten laatta
+  // ylittää tornin 0,9 m molemmin puolin (kuin mainostaulu),
+  // mutta jää 6 m rakoon korttelien väliin eikä törmää mihinkään
+  // (laatta y 20,2..21,8 m, korttelit 14 m, puomi y 25,5 m).
+  // Kirjaimet ovat laatan etupinnalla (z = etupinta + 0,02 m),
+  // väri #33302a kuten BAR-kyltin kirjaimet; laji "crane-sign"
+  // (oma laji, jotta BAR-testin "sign"-laatat pysyvät
+  // pelkkinä laattoina, ja detailKinds piilottaa kirjaimet
+  // reduced-tilassa kuten laatan).
+  b.box("square:crane:sign:plate", "Nosturi · kyltti (R&X Enterprises presents Mika Härkönen productions Seikka)", "sign",
+    [x, 21, z + 1.3], [4.0, 1.6, 0.08], "#f4f1ea", { chunk: C, collidable: false });
+  const signZ = z + 1.3 + 0.04 + 0.02;
+  const letterGeos = [];
+  CRANE_SIGN_LINES.forEach((line, li) => {
+    const baseline = 21 + (1 - li) * 0.48;
+    const width = (line.length - 1) * CRANE_SIGN_ADVANCE + 2 * CRANE_SIGN_UNIT;
+    const startX = x - width / 2;
+    let advance = 0;
+    for (const ch of line) {
+      if (ch !== " ") {
+        const glyph = CRANE_SIGN_GLYPHS[ch];
+        if (!glyph) throw new Error(`Nosturin kyltti: merkki '${ch}' puuttuu viivafontista`);
+        for (const [gx1, gy1, gx2, gy2] of glyph) {
+          letterGeos.push(beamGeometry(
+            [startX + advance + gx1 * CRANE_SIGN_UNIT, baseline + gy1 * CRANE_SIGN_UNIT, signZ],
+            [startX + advance + gx2 * CRANE_SIGN_UNIT, baseline + gy2 * CRANE_SIGN_UNIT, signZ],
+            0.025, 0.025));
+        }
+      }
+      advance += CRANE_SIGN_ADVANCE;
+    }
+  });
+  b.multi("square:crane:sign:letters", "Nosturi · kyltti · teksti", "crane-sign",
+    letterGeos, "#33302a", { chunk: C, collidable: false });
   // Vaijerit: kaksi rinnakkaista (kuvissa useita vaijereita
   // vaunusta koukulle).
   b.cylinder("square:crane:cable", "Nosturi · vaijeri", "crane", [x + 14.5, 24, z], 0.08, 9, p.steel, 5, { chunk: C, collidable: false });

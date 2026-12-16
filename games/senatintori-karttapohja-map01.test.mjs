@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import {
   KARTTAPOHJA_MAP_BOUNDS,
   KARTTAPOHJA_MAP_CAMERA_MARKER,
+  KARTTAPOHJA_OBSERVATORY_URL,
   createSenatintoriKarttapohjaMap,
   drawKarttapohjaCameraMarker,
   drawKarttapohjaMap,
@@ -777,14 +778,46 @@ test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtaukses
   assert.ok(bottom, "alacontrollien säiliö on canvasin jälkeen bodyssa");
   assert.equal(bottom.style.position, undefined, "säiliö ei ole absoluuttinen");
   assert.equal(bottom.style.right, undefined, "ei right-rajausta kahvaa varten (kahvaa ei ole)");
-  assert.equal(bottom.children.length, 2, "kaksi riviä: zoom + Koko");
-  const [zoomRow, sizeRow] = bottom.children;
+  assert.equal(bottom.children.length, 3, "kolme riviä: zoom + Koko + observatorio");
+  const [zoomRow, sizeRow, observatoryRow] = bottom.children;
   const toolsIn = (row) => row.children.filter((el) => el.dataset?.tool).map((el) => el.dataset.tool);
   assert.deepEqual(toolsIn(zoomRow), ["zoom-in", "zoom-out"], "zoom-rivi");
   assert.deepEqual(toolsIn(sizeRow), ["size-minus", "size-plus"], "Koko-rivi");
+  assert.deepEqual(toolsIn(observatoryRow), ["observatory-link"], "observatorio-rivi");
   assert.ok(sizeRow.children.some((el) => el.textContent === "Koko"), "Koko-teksti omalla rivillään");
   assert.equal(zoomRow.style["flex-wrap"], "wrap", "zoom-rivi rivittyy");
   assert.equal(sizeRow.style["flex-wrap"], "wrap", "Koko-rivi rivittyy");
+  map.destroy();
+});
+
+test("paneeli: nosturin kyltti -> observatorio -linkki apuikkunassa (korjauskierros 7, lisäys 2)", () => {
+  // Mika 2026-12-16 11:14 EET: kylttiä klikkaamalla siirrytään
+  // observatorioon. Sama linkki on apuikkunassa aina näkyvissä
+  // (kuten zoom/Koko), jotta observatorioon pääsee myös silloin,
+  // kun 3D-kyltti ei ole näkyvissä. Kohde on observatorio-
+  // sovellus reposta (dist/observatorio/index.html), polku
+  // /observatorio/ — sama sekä esikatselussa että tuotannossa.
+  assert.equal(KARTTAPOHJA_OBSERVATORY_URL, "/observatorio/");
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  const findLink = (el) => {
+    if (el.tagName === "A" && el.dataset?.tool === "observatory-link") return el;
+    for (const child of el.children || []) {
+      const found = findLink(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  const link = findLink(panel);
+  assert.ok(link, "observatorio-linkki on paneelissa");
+  assert.ok(String(link.href).endsWith("/observatorio/"), `linkin kohde: ${link.href}`);
+  assert.ok(link.textContent.includes("Observatorio"), "linkin teksti mainitsee observatorion");
+  assert.ok(link.textContent.includes("Nosturin kyltti"), "linkin teksti mainitsee nosturin kyltin");
   map.destroy();
 });
 
@@ -920,4 +953,45 @@ test("nuoli/kiila (korjauskierros 7, kohta 1): seuraavat kameraa näkymän vaihd
   const truth = karttapohjaCameraYawFromAlpha(cam2.alpha);
   assert.ok(Math.abs(angleDiff(stale.yaw, truth)) > 0.5,
     "vanhan position-polun virhe on todellinen (regression syy)");
+});
+
+test("nuoli/kiila (korjauskierros 8): arc-parametrit täsmäävät oikean Babylonin ArcRotateCameraan oikeakätisessä scenessä", async () => {
+  // Kierroksen 7 arc-kompensaatio viritettiin peilattua renderiä
+  // vasten — tarkistus oikealla Babylonilla (NullEngine):
+  // useRightHandedSystem ei saa muuttaa kameran paikkaa eikä
+  // katselusuuntaa maailmassa, joten kompensaatio pätee yhä
+  // eikä sitä korjata. Negatiivinen vertailu LH-scenessä:
+  // kaava on sama molemmissa, koska paikka/kohde ovat
+  // maailmakoordinaatteja, eivät ruutukoordinaatteja.
+  const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
+  const { Scene } = await import("@babylonjs/core/scene.js");
+  const { ArcRotateCamera } = await import("@babylonjs/core/Cameras/arcRotateCamera.js");
+  const { Vector3 } = await import("@babylonjs/core/Maths/math.vector.js");
+  for (const rightHanded of [true, false]) {
+    const engine = new NullEngine({ renderWidth: 800, renderHeight: 600 });
+    const scene = new Scene(engine);
+    if (rightHanded) scene.useRightHandedSystem = true;
+    for (const alpha of [0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2, 2.5]) {
+      const camera = new ArcRotateCamera("cam", alpha, 1.1, 80, new Vector3(5, 2, -3), scene);
+      scene.activeCamera = camera;
+      scene.render();
+      const arc = { alpha, beta: 1.1, radius: 80, target: [5, 2, -3] };
+      const pos = karttapohjaCameraPositionFromArc(arc);
+      const actual = [camera.position.x, camera.position.y, camera.position.z];
+      const err = Math.hypot(pos[0] - actual[0], pos[1] - actual[1], pos[2] - actual[2]);
+      assert.ok(err < 1e-9, `RH=${rightHanded} alpha=${alpha.toFixed(2)}: kameran paikka arc-kaavasta (virhe ${err})`);
+      const yawArc = karttapohjaCameraYawFromAlpha(alpha);
+      const yawPos = karttapohjaCameraYaw(actual, [5, 2, -3]);
+      assert.ok(Math.abs(angleDiff(yawArc, yawPos)) < 1e-9,
+        `RH=${rightHanded} alpha=${alpha.toFixed(2)}: yaw alphasta ${yawArc.toFixed(4)} = yaw paikasta ${yawPos.toFixed(4)}`);
+      // Merkki vanhalla positionilla: arc-parametrit voittavat.
+      const marker = karttapohjaMarkerHeading({ ...arc, position: [999, 999, 999] });
+      assert.ok(Math.abs(angleDiff(marker.yaw, yawArc)) < 1e-9,
+        `RH=${rightHanded} alpha=${alpha.toFixed(2)}: merkki arc-suunnassa`);
+      assert.ok(Math.hypot(marker.position[0] - actual[0], marker.position[1] - actual[1], marker.position[2] - actual[2]) < 1e-9,
+        `RH=${rightHanded} alpha=${alpha.toFixed(2)}: merkki arc-paikassa`);
+      camera.dispose();
+    }
+    engine.dispose();
+  }
 });

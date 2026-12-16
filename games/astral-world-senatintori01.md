@@ -47,7 +47,7 @@ Tiedostot:
   HUOM: preset on Chase-haaralla (`feature/seikka-senatintori-chase01`,
   PR #83), ei mainissa; jos preset puuttuu checkoutista, anna
   `--preset <polku>` Chase-työtilaan.
-- **Luvut (presetistä, varmistettu):** 1 938 osaa, 84 540 kolmiota,
+- **Luvut (presetistä, varmistettu):** 1 941 osaa, 87 806 kolmiota,
   618 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
   / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
   kolmiota (BAR-kyltti 6, Sederholm +13, räystäät 15, lankut 12,
@@ -75,7 +75,7 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **586 uniikkia geometriaa** 1 938 osalle
+  Mitattu tulos: **585 uniikkia geometriaa** 1 941 osalle
   (1 360 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
   Aiemmin 507 / 1 727; +28 tulee uusista geometrioista
@@ -163,7 +163,7 @@ w.classify(x, z);  // { type, kind, walk, touch } tai null
 w.zoneAt(x, z);    // { zone, height, walk, obstacle }
 w.obstacleAt(x, z);// { id, sourceId, kind, min, max } tai null
 w.stepBlocked(x0, z0, x1, z1); // true jos liikettä ei sallita
-w.objects();       // 1 938: { sourceId, kind, chunk, bounds, collidable, color }
+w.objects();       // 1 941: { sourceId, kind, chunk, bounds, collidable, color }
 w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
 w.obstacles();     // colliders-aineisto, 618 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
@@ -245,7 +245,7 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 938 osaa geometrioineen (84 540 kolmiota),
+Tallennettu: kaikki 1 941 osaa geometrioineen (87 806 kolmiota),
 colliders (618), kristallit (3), lohkot (6 + always), maasto-grid,
 sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
 LOD-ohje — ks. yllä).

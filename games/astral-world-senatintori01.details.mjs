@@ -97,6 +97,17 @@ export const SENATINTORI_TEXTURES = Object.freeze([
     status: 'partial-geometry',
   }),
   Object.freeze({
+    id: 'sign-crane', pattern: 'text-sign',
+    targets: Object.freeze({ ids: Object.freeze([
+      'square:crane:sign:plate', 'square:crane:sign:letters',
+    ]) }),
+    canvas: '640x256',
+    colors: Object.freeze({ background: '#f4f1ea', border: '#3a3e42', text: '#33302a' }),
+    note: 'Nosturin kyltti: valkoinen laatta 4,0x1,6 m tornin eteläpinnalla (152, 21, 70,8) + Mikan oma tuotantoteksti viivakirjaimina kolmella rivillä ("R&X Enterprises presents" / "Mika Härkönen productions" / "Seikka", kapiteelikorkeus 0,235 m, 188 vetoa). Teksti on Mikan oma, ei ulkopuolinen brändi (Mika 2026-12-16 11:14 EET); kuvien HOAS/99-merkit ovat yhä kiellettyjä.',
+    texts: Object.freeze(['R&X Enterprises presents', 'Mika Härkönen productions', 'Seikka']),
+    status: 'geometry',
+  }),
+  Object.freeze({
     id: 'carousel-stripes', pattern: 'stripes',
     targets: Object.freeze({ ids: Object.freeze(['square:carousel:roof']) }),
     canvas: '256x64, 16 pystyraitaa (16 px)',
@@ -218,7 +229,7 @@ export const SENATINTORI_CHUNK_LOADING = Object.freeze({
   nearDistance: 120,
   farDistance: 220,
   alwaysChunk: 'always',
-  detailKinds: Object.freeze(['window', 'light-sphere', 'tree-glow', 'apostle', 'sign', 'bar-sign', 'flag', 'clock', 'clock-hand', 'cross', 'person', 'light-string', 'garland', 'chair']),
+  detailKinds: Object.freeze(['window', 'light-sphere', 'tree-glow', 'apostle', 'sign', 'bar-sign', 'crane-sign', 'flag', 'clock', 'clock-hand', 'cross', 'person', 'light-string', 'garland', 'chair']),
   rules: Object.freeze([
     'Etäisyys <= 120 m: full (kaikki osat). 120..220 m: reduced (yksityiskohdat piilossa). Yli 220 m: hidden (koko lohko piilossa).',
     'always-lohko (maasto, maapohja, kristallit) on aina full, ei koskaan piilossa.',

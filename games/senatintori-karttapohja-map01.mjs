@@ -32,6 +32,15 @@ import { createSenatintori } from "./astral-world-senatintori01.mjs";
 
 export const KARTTAPOHJA_MAP_BOUNDS = Object.freeze({ minX: -165, maxX: 165, minZ: -151, maxZ: 139 });
 export const KARTTAPOHJA_MAP_PREFS_KEY = "astral.senatintori.karttapohja.map.v1";
+// Observatorio (korjauskierros 7, lisäys 2 — Mika 2026-12-16
+// 11:14 EET): nosturin kyltti on linkki takaisin observatorioon.
+// Kohde on observatorio-sovellus reposta (dist/observatorio/
+// index.html), joka tarjoillaan polusta /observatorio/
+// (vercel.json: /observatorio -> 308 /observatorio/ ->
+// /observatorio/index.html). Suhteellinen polku toimii sekä
+// esikatselussa että tuotannossa
+// (https://astral-fusion2-alfa.vercel.app/observatorio/).
+export const KARTTAPOHJA_OBSERVATORY_URL = "/observatorio/";
 export const KARTTAPOHJA_MAP_CANVAS_WIDTH = 660;
 export const KARTTAPOHJA_MAP_CANVAS_HEIGHT = 580;
 
@@ -681,7 +690,23 @@ export function createSenatintoriKarttapohjaMap({
   sizeRow.append(sizeLabel);
   const sizeMinusButton = makeTool("size-minus", "−", "Pienennä apuikkunaa", false, sizeRow);
   const sizePlusButton = makeTool("size-plus", "+", "Suurenna apuikkunaa", false, sizeRow);
-  bottomControls.append(zoomRow, sizeRow);
+  // Nosturin kyltti -> observatorio (korjauskierros 7, lisäys 2,
+  // Mika 2026-12-16 11:14 EET): sama linkki kuin 3D-kyltin
+  // klikkaus demossa. Linkki on aina näkyvissä alakontrolleissa
+  // (kuten zoom/Koko), jotta observatorioon pääsee myös silloin,
+  // kun 3D-kyltti ei ole näkyvissä tai klikkaus ei osu siihen.
+  // href asetetaan ominaisuutena (ei setAttributella), jotta
+  // stub-DOM-testi voi lukea sen takaisin.
+  const observatoryRow = documentRef.createElement("div");
+  observatoryRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;";
+  const observatoryLink = documentRef.createElement("a");
+  observatoryLink.href = KARTTAPOHJA_OBSERVATORY_URL;
+  observatoryLink.textContent = "🔭 Nosturin kyltti → Observatorio";
+  observatoryLink.setAttribute("aria-label", "Nosturin kyltti: siirry observatorioon");
+  if (observatoryLink.dataset) observatoryLink.dataset.tool = "observatory-link";
+  observatoryLink.style.cssText = "color:#f5e8c9;font:12px system-ui;";
+  observatoryRow.append(observatoryLink);
+  bottomControls.append(zoomRow, sizeRow, observatoryRow);
   body.append(controlsWrap, canvas, bottomControls);
 
   function updateToolStates() {

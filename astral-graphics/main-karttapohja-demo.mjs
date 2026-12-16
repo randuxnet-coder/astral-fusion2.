@@ -37,7 +37,7 @@ import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNig
 import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
-import { createSenatintoriKarttapohjaMap } from "../games/senatintori-karttapohja-map01.mjs";
+import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "../games/senatintori-karttapohja-map01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -94,6 +94,13 @@ try {
     id: "senatintori-karttapohja",
     clearColor: new Babylon.Color4(0.706, 0.737, 0.765, 1),
   });
+  // Korjauskierros 8: kirjasto on oikeakätinen (x itä, y ylös,
+  // z etelä), mutta Babylon renderöi oletuksena vasenkätisenä —
+  // ilman tätä koko 3D-näkymä on peilikuva datasta (itä
+  // vasemmalla, BAR lukee RAB, tuntiviisari väärin). Asetus
+  // ennen kuin yhtään meshiä luodaan; muuta ei tarvitse
+  // muuttaa (ei BAR-geometriaa, ei viisareita, ei dataa).
+  scene.useRightHandedSystem = true;
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
   // Karttapohjan mitat (330×290 m) vaativat laajemmat rajat kuin
   // Chase-demon lohikäärmenäkymä: aloituskamera on ~226 m päässä,
@@ -347,6 +354,7 @@ try {
   }
   const clockHands = [];
   const clockHalos = [];
+  const clockTwelves = [];
   let clockHandMaterial = null;
   let clockHaloMaterial = null;
   if (clockFaces.length > 0) {
@@ -384,6 +392,28 @@ try {
         mesh.metadata = { astral: { clockHand: name, clockFace: face.name } };
         clockHands.push({ mesh, spec, name, face });
       }
+      // Korjauskierros 8: 12-merkki jokaiseen tauluun — paljaalla
+      // kiekolla viisarien lukema on silmämääräinen arvio ("klo 9"
+      // kierroksella 7). Tumma pystyviiva taulun yläreunassa
+      // (keskipiste 1,42 m keskipisteestä, 0,30 m pitkä):
+      // minuuttiviisari (1,21 m) ei ylety siihen, kehys (1,75 m)
+      // rajaa sen sisään. Sama materiaali ja LOD-sääntö kuin
+      // viisareilla; paikka johdetaan taulun kehyksestä, joten
+      // merkki on oikein myös korjatussa (oikeakätisessä)
+      // renderissä.
+      const twelveData = boxVertexData(0.14, 0.3, SENATINTORI_CLOCK_HANDS.depth);
+      const twelveVertexData = new Babylon.VertexData();
+      twelveVertexData.positions = twelveData.positions;
+      twelveVertexData.normals = twelveData.normals;
+      twelveVertexData.indices = twelveData.indices;
+      const twelve = new Babylon.Mesh(`karttapohja-clock-${face.name}-twelve`, scene);
+      twelveVertexData.applyToMesh(twelve, false);
+      twelve.position = new Babylon.Vector3(face.handCenter[0], face.handCenter[1] + 1.42, face.handCenter[2]);
+      twelve.rotationQuaternion = Babylon.Quaternion.RotationYawPitchRoll(face.frame.yaw, 0, 0);
+      twelve.material = clockHandMaterial;
+      twelve.isPickable = false;
+      twelve.metadata = { astral: { clockTwelve: face.name } };
+      clockTwelves.push(twelve);
     }
   }
   // Asettaa viisarit kohtauksen tunnille kaikilla tauluilla:
@@ -403,6 +433,65 @@ try {
       mesh.rotationQuaternion = Babylon.Quaternion.RotationYawPitchRoll(face.frame.yaw, 0, 0)
         .multiply(Babylon.Quaternion.RotationAxis(Babylon.Vector3.Forward(), -angle));
     }
+  }
+
+  // Nosturin kyltti -> observatorio (korjauskierros 7, lisäys 2,
+  // Mika 2026-12-16 11:14 EET): kylttiä klikkaamalla siirrytään
+  // observatorioon (/observatorio/, sama polku esikatselussa ja
+  // tuotannossa). Erät ovat väri/lohkoryhmiteltyjä, joten itse
+  // laattaa ei voi poimia erästä — kyltin kohdalle tehdään oma
+  // näkymätön poimittava taso (kuten kellon viisarit ovat omia
+  // meshejään). Taso on laatan kokoinen, sen keskellä, 0,06 m
+  // laatan etupinnan edessä (kirjainten edessä, z 70,90).
+  // Napautus erotetaan kameran pyörityksestä (pointerdown/up,
+  // liike < 8 px ja kesto < 600 ms); veto ei navigoi.
+  // Sama linkki on myös apuikkunassa (map01), joten
+  // observatorioon pääsee, vaikka kyltti ei olisi näkyvissä.
+  const craneSignPlate = world.objects().find((o) => o.sourceId === "senatintori:square:crane:sign:plate");
+  let craneSignMesh = null;
+  let craneSignMaterial = null;
+  let craneSignPointerDown = null;
+  function onCraneSignPointerDown(event) {
+    craneSignPointerDown = { x: event.clientX ?? 0, y: event.clientY ?? 0, at: Date.now() };
+  }
+  function onCraneSignPointerUp(event) {
+    const down = craneSignPointerDown;
+    craneSignPointerDown = null;
+    if (!down || !craneSignMesh) return;
+    const moved = Math.hypot((event.clientX ?? 0) - down.x, (event.clientY ?? 0) - down.y);
+    if (moved >= 8 || Date.now() - down.at >= 600) return;
+    const px = Number.isFinite(scene.pointerX) ? scene.pointerX : (event.offsetX ?? 0);
+    const py = Number.isFinite(scene.pointerY) ? scene.pointerY : (event.offsetY ?? 0);
+    let pick = null;
+    try { pick = scene.pick(px, py); } catch { return; }
+    if (pick?.hit && pick.pickedMesh === craneSignMesh) {
+      window.location.assign(KARTTAPOHJA_OBSERVATORY_URL);
+    }
+  }
+  if (!craneSignPlate) {
+    console.warn("Astral karttapohja: nosturin kylttiä ei löytynyt, observatorio-linkki pois päältä.");
+  } else {
+    const plateCenter = [
+      (craneSignPlate.bounds.min[0] + craneSignPlate.bounds.max[0]) / 2,
+      (craneSignPlate.bounds.min[1] + craneSignPlate.bounds.max[1]) / 2,
+      (craneSignPlate.bounds.min[2] + craneSignPlate.bounds.max[2]) / 2,
+    ];
+    const plateWidth = craneSignPlate.bounds.max[0] - craneSignPlate.bounds.min[0];
+    const plateHeight = craneSignPlate.bounds.max[1] - craneSignPlate.bounds.min[1];
+    craneSignMesh = Babylon.MeshBuilder.CreatePlane("karttapohja-crane-sign-link",
+      { width: plateWidth, height: plateHeight }, scene);
+    craneSignMesh.position = new Babylon.Vector3(plateCenter[0], plateCenter[1], plateCenter[2] + 0.1);
+    craneSignMaterial = new Babylon.StandardMaterial("karttapohja-crane-sign-link-mat", scene);
+    craneSignMaterial.diffuseColor = new Babylon.Color3(0, 0, 0);
+    craneSignMaterial.specularColor = new Babylon.Color3(0, 0, 0);
+    craneSignMaterial.emissiveColor = new Babylon.Color3(0, 0, 0);
+    craneSignMaterial.alpha = 0;
+    craneSignMaterial.backFaceCulling = false;
+    craneSignMesh.material = craneSignMaterial;
+    craneSignMesh.isPickable = true;
+    craneSignMesh.metadata = { astral: { craneSignLink: true, href: KARTTAPOHJA_OBSERVATORY_URL } };
+    canvas.addEventListener("pointerdown", onCraneSignPointerDown);
+    canvas.addEventListener("pointerup", onCraneSignPointerUp);
   }
 
   // Soveltaa kellonajan 3D-näkymään: taivas + sumu, hemi- ja
@@ -489,6 +578,7 @@ try {
       : "full";
     for (const { mesh } of clockHands) mesh.setEnabled(kirkkoLod === "full");
     for (const halo of clockHalos) halo.setEnabled(kirkkoLod === "full");
+    for (const twelve of clockTwelves) twelve.setEnabled(kirkkoLod === "full");
   }
 
   function setCameraTo(position, target) {
@@ -582,6 +672,11 @@ try {
       materials: materialCache.size,
       textures: textureCache.size,
       mapWidth: mapWindow?.getState?.().width ?? null,
+      // Korjauskierros 7, lisäys 2: nosturin kyltti -> observatorio.
+      craneSignLink: craneSignMesh ? {
+        href: KARTTAPOHJA_OBSERVATORY_URL,
+        position: [craneSignMesh.position.x, craneSignMesh.position.y, craneSignMesh.position.z],
+      } : null,
       groundEmissive: ground?.mesh.material.emissiveColor,
       groundDiffuse: ground?.mesh.material.diffuseColor,
       groundBackFaceCulling: ground?.mesh.material.backFaceCulling ?? null,
@@ -598,6 +693,7 @@ try {
         clockHands: clockHands.length,
         clockFaces: clockFaces.length,
         clockHalos: clockHalos.length,
+        clockTwelveMarks: clockTwelves.length,
         clockHourAngle: clockAngles.hourAngle,
         clockMinuteAngle: clockAngles.minuteAngle,
       },
@@ -619,8 +715,13 @@ try {
       glowMaterial?.dispose?.();
       for (const { mesh } of clockHands) mesh.dispose?.();
       for (const halo of clockHalos) halo.dispose?.();
+      for (const twelve of clockTwelves) twelve.dispose?.();
       clockHandMaterial?.dispose?.();
       clockHaloMaterial?.dispose?.();
+      craneSignMesh?.dispose?.();
+      craneSignMaterial?.dispose?.();
+      canvas.removeEventListener?.("pointerdown", onCraneSignPointerDown);
+      canvas.removeEventListener?.("pointerup", onCraneSignPointerUp);
       mapWindow?.destroy();
       runtime?.dispose();
     },

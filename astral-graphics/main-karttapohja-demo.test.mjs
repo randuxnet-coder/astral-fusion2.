@@ -85,6 +85,31 @@ test("karttapohja-demo: vuorokauden valaistus on johdotettu (kierros 5)", () => 
   assert.match(source, /glowPoints: glowPoints\.length/);
 });
 
+test("karttapohja-demo: nosturin kyltti on linkki observatorioon (korjauskierros 7, lisäys 2)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Kohde on sama vakio kuin apuikkunassa (/observatorio/).
+  assert.match(source, /KARTTAPOHJA_OBSERVATORY_URL/);
+  assert.match(source, /from "\.\.\/games\/senatintori-karttapohja-map01\.mjs"/);
+  // Laatta luetaan datasta (ei kovakoodattua paikkaa); sen
+  // kohdalle tehdään oma näkymätön poimittava taso, koska
+  // erät ovat ryhmiteltyjä eikä laattaa voi poimia erästä.
+  assert.match(source, /world\.objects\(\)\.find\(\(o\) => o\.sourceId === "senatintori:square:crane:sign:plate"\)/);
+  assert.match(source, /Babylon\.MeshBuilder\.CreatePlane\("karttapohja-crane-sign-link"/);
+  assert.match(source, /craneSignMesh\.isPickable = true/);
+  assert.match(source, /craneSignLink: true/);
+  // Napautus erotetaan vedosta (liike + kesto); vain osuma
+  // kylttiin navigoi, veto ei.
+  assert.match(source, /canvas\.addEventListener\("pointerdown", onCraneSignPointerDown\)/);
+  assert.match(source, /canvas\.addEventListener\("pointerup", onCraneSignPointerUp\)/);
+  assert.match(source, /moved >= 8 \|\| Date\.now\(\) - down\.at >= 600/);
+  assert.match(source, /pick\?\.hit && pick\.pickedMesh === craneSignMesh/);
+  assert.match(source, /window\.location\.assign\(KARTTAPOHJA_OBSERVATORY_URL\)/);
+  // Diag paljastaa linkin selaintarkistukselle; unmount siivoaa.
+  assert.match(source, /craneSignLink: craneSignMesh \? \{/);
+  assert.match(source, /craneSignMesh\?\.dispose\?\.\(\)/);
+  assert.match(source, /canvas\.removeEventListener\?\.\("pointerdown", onCraneSignPointerDown\)/);
+});
+
 test("karttapohja-demo: rakennetussa bundlessa ei ole vapaita `babylon.`-viitteitä", () => {
   const build = spawnSync(process.execPath, ["astral-graphics/build-karttapohja-demo.mjs"], {
     cwd: root, encoding: "utf8",
@@ -99,4 +124,36 @@ test("karttapohja-demo: rakennetussa bundlessa ei ole vapaita `babylon.`-viittei
     assert.doesNotMatch(bundle, new RegExp(`\\bbabylon\\.${name}\\b`), `bundle sisältää vapaan viitteen babylon.${name}`);
   }
   assert.match(bundle, /StandardMaterial/, "bundle ei sisällä Babylonin StandardMaterial-koodia lainkaan");
+});
+
+test("karttapohja-demo: peilinkorjaus (korjauskierros 8) — oikeakätinen scene ennen grafiikkasceneä", () => {
+  // Kirjasto on oikeakätinen (x itä, y ylös, z etelä), Babylon
+  // oletuksena vasenkätinen: ilman tätä riviä koko 3D-näkymä on
+  // peilikuva datasta (itä vasemmalla, BAR lukee RAB).
+  // Asetus heti createScenen jälkeen, ennen kuin yhtään meshiä
+  // luodaan (createSenaatintoriGraphicsScene).
+  const source = readFileSync(demoPath, "utf8");
+  const createAt = source.indexOf("core.createScene({");
+  const fixAt = source.indexOf("scene.useRightHandedSystem = true;");
+  const graphicsAt = source.indexOf("createSenaatintoriGraphicsScene(");
+  assert.ok(createAt !== -1, "createScene-kutsu löytyy");
+  assert.ok(fixAt !== -1, "useRightHandedSystem = true löytyy");
+  assert.ok(graphicsAt !== -1, "createSenaatintoriGraphicsScene-kutsu löytyy");
+  assert.ok(createAt < fixAt, "peilinkorjaus createScenen jälkeen");
+  assert.ok(fixAt < graphicsAt, "peilinkorjaus ennen grafiikkasceneä");
+  assert.equal(source.split("useRightHandedSystem").length - 1, 1, "vain yksi kätisyysasetus");
+});
+
+test("karttapohja-demo: 12-merkki (korjauskierros 8) joka taululla + LOD + siivous + diag", () => {
+  // Paljaalla kiekolla viisarien lukema on silmämääräinen
+  // arvio — 12-merkki jokaiseen neljään tauluun, sama
+  // materiaali ja LOD-sääntö kuin viisareilla.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const clockTwelves = \[\];/, "12-merkkien taulukko on");
+  assert.ok(source.includes("karttapohja-clock-${face.name}-twelve"), "12-merkki luodaan joka taululle");
+  assert.match(source, /twelve\.metadata = \{ astral: \{ clockTwelve: face\.name \} \}/, "12-merkin metadata on");
+  assert.match(source, /for \(const twelve of clockTwelves\) twelve\.setEnabled\(kirkkoLod === "full"\);/,
+    "12-merkki piiloutuu reduced-tilassa kuten viisarit");
+  assert.match(source, /for \(const twelve of clockTwelves\) twelve\.dispose\?\.\(\);/, "12-merkki siivotaan unmountissa");
+  assert.match(source, /clockTwelveMarks: clockTwelves\.length,/, "diag paljastaa 12-merkkien määrän");
 });
