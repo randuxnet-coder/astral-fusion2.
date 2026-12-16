@@ -17,8 +17,8 @@ import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./Astral
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
-import { createKarttapohjaBatches, cameraArcParams, karttapohjaMaterialSpec } from "../games/senatintori-karttapohja-adapter01.mjs";
-import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
+import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap } from "../games/senatintori-karttapohja-map01.mjs";
 
@@ -94,9 +94,9 @@ try {
   const textureCache = new Map();
   function bucketTexture(mountScene, bucket) {
     if (!bucket.texture) return null;
-    // Julkisivut avaimoidaan värillä (tausta on erän väri);
+    // Julkisivut ja katot avaimoidaan värillä (tausta on erän väri);
     // muut lajit ovat yksivärisiä laattoja.
-    const key = (bucket.texture === "facade" || bucket.texture === "church-facade")
+    const key = (bucket.texture === "facade" || bucket.texture === "church-facade" || bucket.texture === "roof")
       ? `${bucket.texture}:${bucket.colorHex}` : bucket.texture;
     let tex = textureCache.get(key);
     if (tex) return tex;
@@ -106,6 +106,7 @@ try {
       : bucket.texture === "church-facade" ? SENATINTORI_TEXTURE_TILES["church-facade"]
       : bucket.texture === "copper" ? SENATINTORI_TEXTURE_TILES.copper
       : bucket.texture === "granite" ? SENATINTORI_TEXTURE_TILES.granite
+      : bucket.texture === "roof" ? SENATINTORI_TEXTURE_TILES.roof
       : SENATINTORI_TEXTURE_TILES.facade;
     tex = new Babylon.DynamicTexture(`karttapohja-tex-${key}`, { width: spec.width, height: spec.height }, mountScene, false);
     const ctx = tex.getContext();
@@ -115,6 +116,7 @@ try {
     else if (bucket.texture === "church-facade") drawChurchFacadeTexture(ctx, { wallColor: bucket.colorHex });
     else if (bucket.texture === "copper") drawCopperTexture(ctx, {});
     else if (bucket.texture === "granite") drawGraniteTexture(ctx, {});
+    else if (bucket.texture === "roof") drawRoofTexture(ctx, { baseColor: bucket.colorHex });
     else drawFacadeTexture(ctx, { wallColor: bucket.colorHex });
     tex.update();
     if (Babylon.Texture?.WRAP_ADDRESSMODE !== undefined) {
@@ -123,6 +125,45 @@ try {
     }
     textureCache.set(key, tex);
     return tex;
+  }
+  // Materiaalit jaetaan (korjauskierros 4, FPS): aiemmin joka
+  // erällä (209 kpl) oli oma StandardMaterialinsa — sama
+  // materiaali (tekstuuri + väri + maa-luokka) kelpaa kaikille
+  // samanlaisille erille, eikä Babylonin tarvitse sitoa ja
+  // tarkistaa 209:ää materiaalia joka ruudulla. Avaimessa on
+  // myös maa-luokka, koska maa-erät saavat emissiivisen pohjan.
+  const materialCache = new Map();
+  function bucketMaterial(mountScene, bucket, diffuseTex) {
+    const key = `${bucket.texture || "flat"}|${bucket.colorHex}|${bucket.ground ? "ground" : "surface"}`;
+    let material = materialCache.get(key);
+    if (material) return material;
+    const spec = karttapohjaMaterialSpec(bucket);
+    material = new babylon.StandardMaterial(`karttapohja-mat-${key}`, mountScene);
+    if (diffuseTex) {
+      material.diffuseColor = new babylon.Color3(1, 1, 1);
+      material.diffuseTexture = diffuseTex;
+    } else {
+      const [r, g, b] = spec.diffuseColor;
+      material.diffuseColor = new babylon.Color3(r, g, b);
+    }
+    const [sr, sg, sb] = spec.specularColor;
+    material.specularColor = new babylon.Color3(sr, sg, sb);
+    material.specularPower = spec.specularPower;
+    // Kaksipuolinen paitsi maa-erillä (korjauskierros 4, FPS:
+    // maa on aina ylhäältä katsottu taso, culling puolittaa
+    // sen täyttökustannuksen; ks. adapterin selitys).
+    material.backFaceCulling = spec.backFaceCulling;
+    if (bucket.ground) {
+      // Maan valon erillistesti (vaihe 1, kohta f): maan erät
+      // saavat emissiivisen pohjan (korjauskierros 2, F1), jotta
+      // torin maa ei jää keskiharmaaksi Babylonissa.
+      const [er, eg, eb] = groundEmissiveColor(bucket.colorHex);
+      material.emissiveColor = new babylon.Color3(er, eg, eb);
+    }
+    // Staattinen materiaali: ei tarkistuksia joka ruudulla.
+    material.freeze();
+    materialCache.set(key, material);
+    return material;
   }
   const adapter = {
     id: "senatintori-karttapohja",
@@ -134,36 +175,23 @@ try {
         vertexData.normals = bucket.normals.slice();
         vertexData.indices = bucket.indices.slice();
         if (bucket.uvs?.length) vertexData.uvs = bucket.uvs.slice();
-        vertexData.applyToMesh(mesh, true);
-        const spec = karttapohjaMaterialSpec(bucket);
-        const material = new babylon.StandardMaterial(`${mesh.name}-material`, mountScene);
+        // Staattinen puskuri (korjauskierros 4, FPS): erät eivät
+        // muutu asennuksen jälkeen, joten päivitettävä puskuri
+        // (true) on turhaa työtä joka ruudulla.
+        vertexData.applyToMesh(mesh, false);
         // Teksturoidulla erällä diffuusi on valkoinen: kuvio
         // kantaa seinäväriä jo taustassaan (väri × väri
         // tummentaisi seinät kaksinkertaisesti). Litteällä
         // erällä diffuusi on erän väri kuten ennenkin.
         const diffuseTex = bucketTexture(mountScene, bucket);
-        if (diffuseTex) {
-          material.diffuseColor = new babylon.Color3(1, 1, 1);
-          material.diffuseTexture = diffuseTex;
-        } else {
-          const [r, g, b] = spec.diffuseColor;
-          material.diffuseColor = new babylon.Color3(r, g, b);
-        }
-        const [sr, sg, sb] = spec.specularColor;
-        material.specularColor = new babylon.Color3(sr, sg, sb);
-        material.specularPower = spec.specularPower;
-        // Kaksipuolinen: lähin seinä ei katoa, kun kamera pääsee
-        // rakennuksen sisään tai aivan seinää vasten (kohta 5).
-        material.backFaceCulling = spec.backFaceCulling;
-        if (bucket.ground) {
-          // Maan valon erillistesti (vaihe 1, kohta f): maan erät
-          // saavat emissiivisen pohjan (korjauskierros 2, F1), jotta
-          // torin maa ei jää keskiharmaaksi Babylonissa.
-          const [er, eg, eb] = groundEmissiveColor(bucket.colorHex);
-          material.emissiveColor = new babylon.Color3(er, eg, eb);
-        }
-        mesh.material = material;
+        mesh.material = bucketMaterial(mountScene, bucket, diffuseTex);
         mesh.isPickable = false;
+        // Staattinen mesh (korjauskierros 4, FPS): sijainti ei
+        // muutu koskaan — maailmanmatriisin ja rajauslaatikon
+        // laskenta joka ruudulla on turhaa 209 erälle. Lohkojen
+        // näkyvyys toimii yhä setEnabledillä (ei muunnosta).
+        mesh.freezeWorldMatrix();
+        if (mesh.doNotSyncBoundingInfo !== undefined) mesh.doNotSyncBoundingInfo = true;
         mesh.metadata = {
           ...(mesh.metadata || {}),
           astral: { karttapohja: true, chunk: bucket.chunk, ground: bucket.ground, detailOnly: bucket.detailOnly },
@@ -174,6 +202,10 @@ try {
     unmount() {
       for (const { mesh } of bucketMeshes) mesh.dispose?.();
       bucketMeshes.length = 0;
+      for (const material of materialCache.values()) material.dispose?.();
+      materialCache.clear();
+      for (const tex of textureCache.values()) tex.dispose?.();
+      textureCache.clear();
     },
   };
   await core.mount(adapter);
@@ -204,11 +236,19 @@ try {
   }
 
   function setCameraTo(position, target) {
-    const params = cameraArcParams(position, target);
-    runtime.camera.target = new Babylon.Vector3(...params.target);
-    runtime.camera.alpha = params.alpha;
-    runtime.camera.beta = params.beta;
-    runtime.camera.radius = params.radius;
+    // Palauta/näkymänvaihto: täysi reset (korjauskierros 4,
+    // kohta 4) — pelkkä alpha/beta/radius/target -asetus jätti
+    // inertian ja interpolaation voimaan, joten kamera näytti
+    // jäävän vanhaan näkymään. Virheet näytetään (ei hiljaista
+    // nielemistä): apuikkunan viewClick nielaisee poikkeukset,
+    // joten vika jäisi muuten näkymättömiin.
+    try {
+      resetKarttapohjaCamera(runtime.camera, position, target);
+    } catch (error) {
+      console.error("Astral karttapohja: kameran asetus epäonnistui", error);
+      errorBox.textContent = `Kameranäkymän vaihto epäonnistui: ${error.message || error}`;
+      throw error;
+    }
     applyChunkVisibility();
   }
   function setCameraView(name) {
@@ -244,14 +284,23 @@ try {
       texturedMeshes: summary.texturedMeshCount,
       triangles: summary.triangleCount,
       skippedCrystalFaces: summary.skippedExcluded,
+      // Korjauskierros 4: jaetut materiaalit (ennen 209, yksi/erä)
+      // + apuikkunan leveys, jotta selaintarkistus voi todeta
+      // materiaalien jaon ja ikkunan koon ilman arvaamista.
+      materials: materialCache.size,
+      textures: textureCache.size,
+      mapWidth: mapWindow?.getState?.().width ?? null,
       groundEmissive: ground?.mesh.material.emissiveColor,
       groundDiffuse: ground?.mesh.material.diffuseColor,
+      groundBackFaceCulling: ground?.mesh.material.backFaceCulling ?? null,
       hemiIntensity: hemi?.intensity,
       sunIntensity: sun?.intensity,
       camera: {
         position: [runtime.camera.position.x, runtime.camera.position.y, runtime.camera.position.z],
         target: [runtime.camera.target.x, runtime.camera.target.y, runtime.camera.target.z],
         radius: runtime.camera.radius,
+        alpha: runtime.camera.alpha,
+        beta: runtime.camera.beta,
       },
     };
   };

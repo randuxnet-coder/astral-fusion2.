@@ -58,6 +58,11 @@ export const SENATINTORI_TEXTURE_TILES = Object.freeze({
   // Harmaa graniitti (portaat): 256 px kangas, 4×4 kiveä;
   // laatta 2 m -> kivi 0,5 m.
   granite: Object.freeze({ width: 256, height: 256, tileMeters: 2, cells: 4 }),
+  // Katto (peltikatto, seisomasauma): 256 px kangas, laatta
+  // 8×4 m. Pystysaumat 0,5 m välein + vaakasaumat 2 m välein
+  // + levykohtainen kirkkausheitto — katot olivat aiemmin
+  // litteitä, vaikka saumat kuuluvat kuvaan (korjauskierros 4).
+  roof: Object.freeze({ width: 256, height: 256, tileMetersX: 8, tileMetersY: 4 }),
 });
 
 /** Deterministinen satunnaislukugeneraattori (mulberry32). */
@@ -94,7 +99,7 @@ export function drawCobbleTexture(ctx, {
   let stones = 0;
   for (let row = 0; row < cells; row++) {
     for (let col = 0; col < cells; col++) {
-      const v = Math.round((rnd() * 2 - 1) * 13);
+      const v = Math.round((rnd() * 2 - 1) * 18);
       ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
       // Joka toinen rivi puoli solua sivussa (reunalle kääntyvä
       // kivi piirretään kahteen kertaan, kuten Space-mallissa).
@@ -131,7 +136,7 @@ export function drawSlabTexture(ctx, {
       ctx.fillRect(cx * cell, cy * cell, cell, cell);
       for (let i = 0; i < 260; i++) {
         const dark = rnd() < 0.5;
-        ctx.fillStyle = dark ? "rgba(90,66,54,0.20)" : "rgba(196,168,146,0.20)";
+        ctx.fillStyle = dark ? "rgba(90,66,54,0.28)" : "rgba(196,168,146,0.28)";
         ctx.fillRect(
           cx * cell + rnd() * cell,
           cy * cell + rnd() * cell,
@@ -170,10 +175,20 @@ export function drawFacadeTexture(ctx, {
   const rnd = senatintoriSeededRandom(seed);
   ctx.fillStyle = wallColor;
   ctx.fillRect(0, 0, width, height);
-  // Rappausvaihtelu: 24 suorakulmiota, opasiteetti 0..0,05.
-  for (let i = 0; i < 24; i++) {
-    ctx.fillStyle = `rgba(120,100,70,${(rnd() * 0.05).toFixed(3)})`;
+  // Rappausvaihtelu (korjauskierros 4: vahvistettu — aiempi
+  // 0..0,05 opasiteetti ei näkynyt lainkaan kaukaa, joten
+  // julkisivu luki tasavärisenä): 48 suorakulmiota,
+  // opasiteetti 0..0,12, + hieno pilkku.
+  let plaster = 0, speckles = 0;
+  for (let i = 0; i < 48; i++) {
+    ctx.fillStyle = `rgba(120,100,70,${(rnd() * 0.12).toFixed(3)})`;
     ctx.fillRect(rnd() * width, rnd() * height, 15 + rnd() * 40, 4 + rnd() * 11);
+    plaster++;
+  }
+  for (let i = 0; i < 300; i++) {
+    ctx.fillStyle = rnd() < 0.5 ? "rgba(120,100,70,0.10)" : "rgba(255,250,235,0.10)";
+    ctx.fillRect(rnd() * width, rnd() * height, 2 + rnd() * 3, 2 + rnd() * 3);
+    speckles++;
   }
   // Ikkunaruudukko: marginaali x 23 px, ylä 17 px, ala 202 px.
   const marginX = 23, topY = 17, bottomY = 202;
@@ -212,7 +227,7 @@ export function drawFacadeTexture(ctx, {
   ctx.fillRect(0, 209, width, height - 209);
   ctx.fillStyle = "#f4efe0";
   ctx.fillRect(0, 206, width, 3.5);
-  return Object.freeze({ windows, lit, cols, rows, width, height });
+  return Object.freeze({ windows, lit, cols, rows, width, height, plaster, speckles });
 }
 
 /**
@@ -237,10 +252,12 @@ export function drawTerraceTexture(ctx, {
     for (let col = 0; col < cells; col++) {
       const v = Math.round((rnd() * 2 - 1) * 8);
       ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
-      ctx.fillRect(col * cell + 3, row * cell + 3, cell - 6, cell - 6);
-      for (let i = 0; i < 24; i++) {
+      // Sauma leveämmäksi (korjauskierros 4: 3 -> 4 px), jotta
+      // laattojen rajat erottuvat myös kaukaa.
+      ctx.fillRect(col * cell + 4, row * cell + 4, cell - 8, cell - 8);
+      for (let i = 0; i < 48; i++) {
         const dark = rnd() < 0.5;
-        ctx.fillStyle = dark ? "rgba(120,112,96,0.18)" : "rgba(240,236,226,0.18)";
+        ctx.fillStyle = dark ? "rgba(120,112,96,0.28)" : "rgba(240,236,226,0.28)";
         ctx.fillRect(col * cell + 6 + rnd() * (cell - 12), row * cell + 6 + rnd() * (cell - 12), 3 + rnd() * 6, 2 + rnd() * 4);
         speckles++;
       }
@@ -267,10 +284,20 @@ export function drawChurchFacadeTexture(ctx, {
   const rnd = senatintoriSeededRandom(seed);
   ctx.fillStyle = wallColor;
   ctx.fillRect(0, 0, width, height);
-  // Rappausvaihtelu: 24 suorakulmiota, opasiteetti 0..0,04.
-  for (let i = 0; i < 24; i++) {
-    ctx.fillStyle = `rgba(120,110,95,${(rnd() * 0.04).toFixed(3)})`;
+  // Rappausvaihtelu (korjauskierros 4: vahvistettu — aiempi
+  // 0..0,04 opasiteetti ei näkynyt lainkaan, joten kirkon
+  // julkisivu luki tasavärisenä): 48 suorakulmiota,
+  // opasiteetti 0..0,10, + hieno pilkku.
+  let plaster = 0, speckles = 0;
+  for (let i = 0; i < 48; i++) {
+    ctx.fillStyle = `rgba(120,110,95,${(rnd() * 0.10).toFixed(3)})`;
     ctx.fillRect(rnd() * width, rnd() * height, 15 + rnd() * 40, 4 + rnd() * 11);
+    plaster++;
+  }
+  for (let i = 0; i < 300; i++) {
+    ctx.fillStyle = rnd() < 0.5 ? "rgba(120,110,95,0.09)" : "rgba(255,252,240,0.09)";
+    ctx.fillRect(rnd() * width, rnd() * height, 2 + rnd() * 3, 2 + rnd() * 3);
+    speckles++;
   }
   // Kerroslistat: vaaleat viivat 1/3 ja 2/3 korkeudesta.
   ctx.fillStyle = "rgba(255,252,240,0.6)";
@@ -281,7 +308,7 @@ export function drawChurchFacadeTexture(ctx, {
   ctx.fillRect(0, 209, width, height - 209);
   ctx.fillStyle = "#f4efe0";
   ctx.fillRect(0, 206, width, 3.5);
-  return Object.freeze({ width, height, wallColor });
+  return Object.freeze({ width, height, wallColor, plaster, speckles });
 }
 
 /**
@@ -298,19 +325,24 @@ export function drawCopperTexture(ctx, {
   const rnd = senatintoriSeededRandom(seed);
   ctx.fillStyle = rgb(base);
   ctx.fillRect(0, 0, size, size);
-  let blotches = 0;
-  for (let i = 0; i < 46; i++) {
+  // Patina (korjauskierros 4: vahvistettu — aiemmat 46 laikkua
+  // alpha 0,30–0,35 eivät erottuneet kaukaa, joten kupoli luki
+  // tasavärisenä): 90 laikkua, tummat alpha 0,55 / vaaleat 0,45,
+  // isommat koot, + tummia patinapesäkkeitä ja valumajuovia.
+  let blotches = 0, streaks = 0;
+  for (let i = 0; i < 90; i++) {
     const dark = rnd() < 0.5;
-    ctx.fillStyle = dark ? "rgba(58,92,72,0.35)" : "rgba(140,175,152,0.30)";
-    ctx.fillRect(rnd() * size, rnd() * size, 12 + rnd() * 42, 8 + rnd() * 30);
+    ctx.fillStyle = dark ? "rgba(48,80,62,0.55)" : "rgba(150,185,162,0.45)";
+    ctx.fillRect(rnd() * size, rnd() * size, 12 + rnd() * 54, 8 + rnd() * 38);
     blotches++;
   }
   // Pystysuorat valumajuovat: ohuet, haaleat.
-  for (let i = 0; i < 18; i++) {
-    ctx.fillStyle = "rgba(70,105,84,0.20)";
+  for (let i = 0; i < 28; i++) {
+    ctx.fillStyle = "rgba(60,95,74,0.30)";
     ctx.fillRect(rnd() * size, 0, 2 + rnd() * 3, size * (0.3 + rnd() * 0.7));
+    streaks++;
   }
-  return Object.freeze({ blotches, size });
+  return Object.freeze({ blotches, streaks, size });
 }
 
 /**
@@ -333,17 +365,67 @@ export function drawGraniteTexture(ctx, {
   let stones = 0, speckles = 0;
   for (let row = 0; row < cells; row++) {
     for (let col = 0; col < cells; col++) {
-      const v = Math.round((rnd() * 2 - 1) * 10);
+      const v = Math.round((rnd() * 2 - 1) * 16);
       ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
-      ctx.fillRect(col * cell + 2, row * cell + 2, cell - 4, cell - 4);
-      for (let i = 0; i < 18; i++) {
+      // Sauma leveämmäksi (korjauskierros 4: 2 -> 3 px), jotta
+      // kivien rajat erottuvat myös kaukaa.
+      ctx.fillRect(col * cell + 3, row * cell + 3, cell - 6, cell - 6);
+      for (let i = 0; i < 40; i++) {
         const dark = rnd() < 0.5;
-        ctx.fillStyle = dark ? "rgba(90,84,74,0.25)" : "rgba(220,214,202,0.25)";
-        ctx.fillRect(col * cell + 4 + rnd() * (cell - 8), row * cell + 4 + rnd() * (cell - 8), 2 + rnd() * 5, 2 + rnd() * 4);
+        ctx.fillStyle = dark ? "rgba(90,84,74,0.35)" : "rgba(220,214,202,0.35)";
+        ctx.fillRect(col * cell + 4 + rnd() * (cell - 8), row * cell + 4 + rnd() * (cell - 8), 2 + rnd() * 6, 2 + rnd() * 5);
         speckles++;
       }
       stones++;
     }
   }
   return Object.freeze({ stones, speckles, size, cells });
+}
+
+function hexToRgb(hex) {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(String(hex || ""));
+  if (!m) return [122, 138, 106];
+  return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+}
+
+/**
+ * Katto (korjauskierros 4): peltikatto seisomasaumoineen.
+ * Pohja on erän väri (kuten julkisivuissa), päällä pystysaumat
+ * 0,5 m välein, vaakasaumat 2 m välein ja levykohtainen
+ * kirkkausheitto ±10. Katot olivat aiemmin litteitä, vaikka
+ * saumat kuuluvat kuvaan — UV:t ovat tasoprojektio (kuten
+ * julkisivulla), joten saumat lukevat myös kaltevilla lappeilla.
+ */
+export function drawRoofTexture(ctx, {
+  width = SENATINTORI_TEXTURE_TILES.roof.width,
+  height = SENATINTORI_TEXTURE_TILES.roof.height,
+  baseColor = "#7a8a6a",
+  seed = 71,
+} = {}) {
+  const rnd = senatintoriSeededRandom(seed);
+  const base = hexToRgb(baseColor);
+  ctx.fillStyle = rgb(base);
+  ctx.fillRect(0, 0, width, height);
+  // Levykohtainen kirkkausheitto: pystylevyt 16 px (0,5 m).
+  let panels = 0;
+  const panelW = 16;
+  for (let x = 0; x < width; x += panelW) {
+    const v = Math.round((rnd() * 2 - 1) * 10);
+    ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
+    ctx.fillRect(x, 0, panelW, height);
+    panels++;
+  }
+  // Pystysaumat: tumma 2 px viiva levyn rajalla.
+  ctx.fillStyle = "rgba(40,48,38,0.55)";
+  let seams = 0;
+  for (let x = 0; x <= width; x += panelW) {
+    ctx.fillRect(x - 1, 0, 2, height);
+    seams++;
+  }
+  // Vaakasaumat 64 px (2 m) välein.
+  for (let y = 0; y <= height; y += 64) {
+    ctx.fillRect(0, y - 1, width, 2);
+    seams++;
+  }
+  return Object.freeze({ panels, seams, width, height });
 }

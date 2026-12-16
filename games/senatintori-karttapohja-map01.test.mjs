@@ -61,9 +61,14 @@ test("worldToMap/mapToWorld -kierros ja kameran suunta", () => {
   assert.ok(Math.abs(east.x - 1) < 1e-9 && Math.abs(east.y) < 1e-9);
 });
 
-test("oletuslayout: pieni, pystynäkymässä 132 px", () => {
+test("oletuslayout: lukittu koko, pystynäkymässä 132 px, top 140", () => {
+  // Korjauskierros 4, kohta 6: oletuskoko on lukittu (200 px),
+  // ei näkymäkohtainen 120/132/150 eikä tallennetusta leveydestä
+  // riippuva; top 140, jotta sivun ylätunniste ei peitä
+  // ikkunan yläreunaa.
   assert.deepEqual(karttapohjaMapDefaultLayout({ width: 390, height: 844 }).width, 132);
-  assert.deepEqual(karttapohjaMapDefaultLayout({ width: 1024, height: 768 }).width, 150);
+  assert.deepEqual(karttapohjaMapDefaultLayout({ width: 1024, height: 768 }).width, 200);
+  assert.deepEqual(karttapohjaMapDefaultLayout({ width: 1024, height: 768 }).top, 140);
   assert.equal(karttapohjaMapDefaultLayout({ width: 900, height: 400 }).minimized, true);
 });
 
@@ -199,11 +204,24 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa katselusuuntaan ja erottuu", 
     [apex[0], apex[1], KARTTAPOHJA_MAP_CAMERA_MARKER.coneRadius],
     "sektori: keskipiste = kameran paikka, säde = coneRadius",
   );
-  // Kartion reunat päättyvät kärjen yläpuolelle (pohjoinen on ylös).
-  assert.ok(ctx.calls.lines.length >= 2, "kartion reunat");
-  for (const [, ly] of ctx.calls.lines) assert.ok(ly < apex[1], "kartio aukeaa pohjoiseen");
-  const coneLen = Math.hypot(ctx.calls.lines[0][0] - apex[0], ctx.calls.lines[0][1] - apex[1]);
-  assert.ok(Math.abs(coneLen - KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength) < 1e-9);
+  // Nuolikolmio (korjauskierros 4, kohta 7): kärki on EDESSÄ
+  // (moves[1]), kanta kameran kohdalla — kolmio osoittaa
+  // katselun suuntaan, ei poispäin. Kärki on kameran
+  // yläpuolella (pohjoinen on ylös) coneLengthin päässä.
+  const tip = ctx.calls.moves[1];
+  assert.ok(tip, "kolmion kärki piirtyy");
+  assert.ok(tip[1] < apex[1], "kolmion kärki katselun suunnassa (pohjoiseen)");
+  const tipLen = Math.hypot(tip[0] - apex[0], tip[1] - apex[1]);
+  assert.ok(Math.abs(tipLen - KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength) < 1e-9,
+    "kärki coneLengthin päässä kamerasta");
+  // Kolmion reunat: kärki -> kannan kulmat (kanta kameran kohdalla).
+  assert.ok(ctx.calls.lines.length >= 2, "kolmion reunat");
+  const baseMid = [
+    (ctx.calls.lines[0][0] + ctx.calls.lines[1][0]) / 2,
+    (ctx.calls.lines[0][1] + ctx.calls.lines[1][1]) / 2,
+  ];
+  assert.ok(Math.abs(baseMid[0] - apex[0]) < 1e-9 && Math.abs(baseMid[1] - apex[1]) < 1e-9,
+    "kolmion kanta on kameran kohdalla");
   // Ilman kameraa ei piirretä mitään.
   const ctx2 = recordingCtx();
   assert.equal(drawKarttapohjaCameraMarker(ctx2, { width: W, height: H, camera: null, view: {} }), false);
@@ -253,14 +271,22 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa kameran katselusuuntaan KAIKI
     const want = normAngle(Math.atan2(h.y, h.x));
     assert.ok(Math.abs(normAngle(mid - want)) < 1e-9,
       `${id}: sektorin keskilinja ${(mid * 180 / Math.PI).toFixed(1)}° != suunta ${(want * 180 / Math.PI).toFixed(1)}°`);
-    // 3) Kolmion keskilinja = suuntavektori.
+    // 3) Kolmion keskilinja = suuntavektori: kärki (moves[1])
+    // miinus kannan keskipiste (lines[0..1] päätepisteet).
+    // Korjauskierros 4, kohta 7: kärki on edessä, kanta
+    // kameran kohdalla — aiemmin kärki oli kameran kohdalla
+    // ja kolmio leveni eteenpäin (nuoli osoitti taaksepäin).
     assert.ok(ctx.calls.lines.length >= 2, `${id}: kolmion reunat`);
-    const apex = ctx.calls.moves[0];
-    const midEdge = [
-      (ctx.calls.lines[0][0] + ctx.calls.lines[1][0]) / 2 - apex[0],
-      (ctx.calls.lines[0][1] + ctx.calls.lines[1][1]) / 2 - apex[1],
+    const tip = ctx.calls.moves[1];
+    assert.ok(tip, `${id}: kolmion kärki`);
+    const baseMid = [
+      (ctx.calls.lines[0][0] + ctx.calls.lines[1][0]) / 2,
+      (ctx.calls.lines[0][1] + ctx.calls.lines[1][1]) / 2,
     ];
+    const midEdge = [tip[0] - baseMid[0], tip[1] - baseMid[1]];
     const midLen = Math.hypot(midEdge[0], midEdge[1]);
+    assert.ok(Math.abs(midLen - KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength) < 1e-9,
+      `${id}: kolmion pituus on coneLength`);
     const triDot = (midEdge[0] * h.x + midEdge[1] * h.y) / midLen;
     assert.ok(triDot > 0.999, `${id}: kolmio osoittaa katselusuuntaan (dot ${triDot})`);
   }
@@ -417,6 +443,11 @@ test("paneeli: kahvan veto muuttaa leveyttä eikä siirrä ikkunaa", () => {
   // ikkunalla, kuten toimiva raahaus — testi ampuu liikkeen
   // ikkunalle, ei kahvalle, eli se olisi jäänyt vanhasta
   // toteutuksesta kiinni.
+  // Korjauskierros 4, kohta 5: kierros 3 otti pointer-capturen
+  // takaisin ja veto epäonnistui selaimessa yhä — capture on
+  // nyt poistettu kokonaan, ja liike kuunnellaan sekä
+  // ikkunalla ETTÄ kahvalla (mousemove-varmistuksella).
+  // Oletusleveys on nyt 200 px (lukittu, kohta 6).
   const documentRef = stubDocument();
   const storage = stubStorage();
   const host = stubElement("div");
@@ -429,6 +460,7 @@ test("paneeli: kahvan veto muuttaa leveyttä eikä siirrä ikkunaa", () => {
   assert.ok(handle, "koonmuutoskahva on");
   assert.ok(handle.style.width === "36px" || String(handle.style.cssText).includes("36px"),
     "kahva on isompi kuin aiempi 28 px");
+  assert.equal(map.getState().width, 200, "oletusleveys 200 px");
   const leftBefore = panel.style.left;
   handle.fire("pointerdown", {
     clientX: 150, clientY: 200, pointerId: 1,
@@ -436,14 +468,24 @@ test("paneeli: kahvan veto muuttaa leveyttä eikä siirrä ikkunaa", () => {
   });
   // Veto +40 px: liike tulee IKKUNALLE (selaimen tapahtumavirta).
   view.fire("pointermove", { clientX: 190, clientY: 200 });
-  assert.equal(map.getState().width, 190, "leveys kasvoi 150 -> 190 px");
+  assert.equal(map.getState().width, 240, "leveys kasvoi 200 -> 240 px");
   assert.equal(panel.style.left, leftBefore, "ikkuna ei siirtynyt vedon aikana");
   view.fire("pointerup", {});
-  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).width, 190,
-    "leveys tallentui");
-  // Yläraja: 40 % isännästä (1024 px -> 410 px).
+  // Leveyttä ei tallenneta latausten yli (korjauskierros 4,
+  // kohta 6): istunnon koko ei saa vuotaa seuraavaan lataukseen.
+  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"] || "{}").width, undefined,
+    "leveyttä ei tallenneta");
+  // Liike suoraan KAHVALLE toimii myös (kahvan omat kuuntelijat).
   handle.fire("pointerdown", {
     clientX: 190, clientY: 200, pointerId: 1,
+    preventDefault() {}, stopPropagation() {},
+  });
+  handle.fire("pointermove", { clientX: 150, clientY: 200 });
+  assert.equal(map.getState().width, 200, "kahvan oma liike pienentää leveyttä");
+  handle.fire("pointerup", {});
+  // Yläraja: 40 % isännästä (1024 px -> 410 px).
+  handle.fire("pointerdown", {
+    clientX: 200, clientY: 200, pointerId: 1,
     preventDefault() {}, stopPropagation() {},
   });
   view.fire("pointermove", { clientX: 900, clientY: 200 });
@@ -477,15 +519,16 @@ test("paneeli: koon muutos Koko-napeilla (+/−) toimii ilman vetoa", () => {
   const buttons = documentRef.elements.filter((el) => el.dataset?.tool);
   const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
   assert.ok(tools["size-minus"] && tools["size-plus"], "Koko-napit ovat");
-  assert.equal(map.getState().width, 150, "oletusleveys 150 px");
+  assert.equal(map.getState().width, 200, "oletusleveys 200 px (korjauskierros 4, kohta 6)");
   tools["size-plus"].click();
-  assert.equal(map.getState().width, 188, "150 × 1,25 = 188 px");
+  assert.equal(map.getState().width, 250, "200 × 1,25 = 250 px");
   tools["size-plus"].click();
-  assert.equal(map.getState().width, 235, "188 × 1,25 = 235 px");
+  assert.equal(map.getState().width, 313, "250 × 1,25 = 313 px");
   tools["size-minus"].click();
-  assert.equal(map.getState().width, 188, "235 ÷ 1,25 = 188 px");
-  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).width, 188,
-    "napin koko tallentui");
+  assert.equal(map.getState().width, 250, "313 ÷ 1,25 = 250 px");
+  // Koko ei tallennu latausten yli (korjauskierros 4, kohta 6).
+  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"] || "{}").width, undefined,
+    "napin koko ei tallennu");
   // Alaraja 100 px: toistuva pienennys ei mene alle.
   for (let i = 0; i < 10; i++) tools["size-minus"].click();
   assert.equal(map.getState().width, 100, "minimi 100 px");
@@ -536,4 +579,90 @@ test("paneeli: ohjaimet piilossa oletuksena, zoom aina näkyvissä", () => {
 test("paneeli: ilman isäntää tai documenttia palauttaa null", () => {
   assert.equal(createSenatintoriKarttapohjaMap({ host: null }), null);
   assert.equal(createSenatintoriKarttapohjaMap({ host: stubElement("div"), documentRef: null }), null);
+});
+
+test("paneeli: oletuskoko on lukittu latausten välillä (kohta 6)", () => {
+  // Korjauskierros 4, kohta 6: aiemmin oletuskoko vaihteli
+  // (280×290 vs 155×190), koska tallennettu leveys palautui.
+  // Nyt joka lataus alkaa 200 px:stä, vaikka varastossa olisi
+  // vanha 280 px leveys.
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  storage.setItem("astral.senatintori.karttapohja.map.v1", JSON.stringify({ width: 280 }));
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+  });
+  assert.equal(map.getState().width, 200, "vanha tallennettu 280 px ei vaikuta oletukseen");
+  map.destroy();
+  const map2 = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  assert.equal(map2.getState().width, 200, "tuore lataus: sama 200 px");
+  map2.destroy();
+});
+
+test("paneeli: oletus-top mitataan ylätunnisteen alta (kohta 6)", () => {
+  // #hud on kiinteä ylätunniste; ikkunan on alettava sen
+  // alareunan alta, ei top 64 px kohdalta sen päältä.
+  // Huom: stubin getBoundingClientRect palauttaa jokaiselle
+  // elementille 1024×768, joten paneelin mitat korjataan
+  // tyylistä johdetuiksi — muuten clampPanelIntoHost
+  // puristaisi 768 px korkean paneelin top-arvoksi 4 px.
+  const documentRef = stubDocument();
+  const origCreate = documentRef.createElement;
+  documentRef.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  documentRef.querySelector = () => ({ getBoundingClientRect: () => ({ bottom: 200 }) });
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  assert.equal(map.element.style.top, "208px", "top = HUD:n alareuna + 8 px");
+  map.destroy();
+  // Ilman HUD:ia top on layoutin 140 px.
+  const documentRef2 = stubDocument();
+  documentRef2.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  const map2 = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef: documentRef2, storage: stubStorage(),
+  });
+  assert.equal(map2.element.style.top, "140px", "ilman HUD:ia top 140 px");
+  map2.destroy();
+});
+
+test("paneeli: zoom- ja Koko-napit eri riveillä, eivät päällekkäin (kohta 6)", () => {
+  // Korjauskierros 4, kohta 6: aiemmin zoom + Koko olivat
+  // yhdellä ~175 px rivillä 150 px ikkunassa — napit valuivat
+  // reunan yli ja päällekkäin. Nyt kaksi erillistä riviä,
+  // jotka rivittyvät, ja säiliö on rajattu kahvasta (right 42 px).
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  const bottom = panel.children.find((c) => c.style["flex-direction"] === "column");
+  assert.ok(bottom, "alacontrollien säiliö on");
+  assert.equal(bottom.style.right, "42px", "säiliö ei osu kahvaan");
+  assert.equal(bottom.children.length, 2, "kaksi riviä: zoom + Koko");
+  const [zoomRow, sizeRow] = bottom.children;
+  const toolsIn = (row) => row.children.filter((el) => el.dataset?.tool).map((el) => el.dataset.tool);
+  assert.deepEqual(toolsIn(zoomRow), ["zoom-in", "zoom-out"], "zoom-rivi");
+  assert.deepEqual(toolsIn(sizeRow), ["size-minus", "size-plus"], "Koko-rivi");
+  assert.ok(sizeRow.children.some((el) => el.textContent === "Koko"), "Koko-teksti omalla rivillään");
+  assert.equal(zoomRow.style["flex-wrap"], "wrap", "zoom-rivi rivittyy");
+  assert.equal(sizeRow.style["flex-wrap"], "wrap", "Koko-rivi rivittyy");
+  map.destroy();
 });

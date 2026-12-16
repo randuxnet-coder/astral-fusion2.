@@ -15,24 +15,26 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.variant, 'day');
   assert.equal(d.scale, 1);
   assert.equal(d.counts.parts, 1925);
-  assert.equal(d.counts.triangles, 80488);
-  assert.equal(d.counts.faces, 80488);
+  assert.equal(d.counts.triangles, 82696);
+  assert.equal(d.counts.faces, 82696);
   assert.equal(d.counts.colliders, 619);
   assert.equal(d.counts.crystals, 3);
   assert.equal(d.counts.chunks, 7);
-  assert.equal(d.counts.geometries, 572);
+  // Korjauskierros 4: 572 -> 579 — pylväiden lohkomäärä
+  // 16/10 -> 24/16 loi uusia sylinterivariantteja.
+  assert.equal(d.counts.geometries, 579);
   assert.deepEqual(d.bounds, { min: [-165, 0, -151], max: [165, 54, 139] });
   assert.equal(d.source.variant, 'day');
-  assert.match(d.source.commit, /^871d7d37/);
-  assert.equal(d.source.blobSha1, '9f1bd87f9b862447eefb91e7d49031081ec45156');
+  assert.match(d.source.commit, /^fc541264/);
+  assert.equal(d.source.blobSha1, '27415893dcea6ba74350adbe0ca8deb9c7988ad0');
   // Generaattori on repositoriossa (ei enää paikallinen tiedosto).
   assert.equal(d.source.generator, 'games/astral-world-senatintori01.generate.mjs');
 });
 
-test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
+test('polygons(): 82 696 kolmiota, kaikki äärellisiä, värit 0..1', () => {
   const w = createSenatintori();
   const polys = w.polygons();
-  assert.equal(polys.length, 80488);
+  assert.equal(polys.length, 82696);
   // Todellinen geometrian laajuus: kentän rajat ovat x ±165, z -151..139,
   // y 0..54, mutta kierrettyjen täytekorttelien kulmat ulottuvat
   // x = 167,78:ään ja z = -151,3:een, ja maapohjan alapinta on y = -0,18.
@@ -59,7 +61,7 @@ test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
 test('faces(): täysi metadata jokaiselle kolmiolle', () => {
   const w = createSenatintori();
   const faces = w.faces();
-  assert.equal(faces.length, 80488);
+  assert.equal(faces.length, 82696);
   for (const f of faces) {
     assert.equal(typeof f.kind, 'string');
     assert.ok(f.sourceId.startsWith('senatintori:'));
@@ -260,7 +262,7 @@ test('scale-optio skaalaa kaiken geometrian ja kyselyt', () => {
   assert.equal(w2.heightAt(0, 0), 0.03);
   assert.equal(w2.heightAt(-20, -35), 3.625); // terassi puolessa koossa
   assert.equal(w2.heightAt(-8, -16.75), 0.275); // porras 0 puolessa koossa
-  assert.equal(w2.polygons().length, 80488);
+  assert.equal(w2.polygons().length, 82696);
   assert.equal(w2.objects().length, 1925);
   assert.deepEqual(w2.crystals()[0].position, [1.5, 5.25, 2.5]);
   assert.equal(w2.crystals()[0].collectRadius, 1.25);

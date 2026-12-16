@@ -47,7 +47,7 @@ Tiedostot:
   HUOM: preset on Chase-haaralla (`feature/seikka-senatintori-chase01`,
   PR #83), ei mainissa; jos preset puuttuu checkoutista, anna
   `--preset <polku>` Chase-työtilaan.
-- **Luvut (presetistä, varmistettu):** 1 925 osaa, 80 488 kolmiota,
+- **Luvut (presetistä, varmistettu):** 1 925 osaa, 82 696 kolmiota,
   619 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
   / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
   kolmiota (BAR-kyltti 6, Sederholm +13, räystäät 15, lankut 12,
@@ -55,7 +55,10 @@ Tiedostot:
   +143 osaa / +5 376 kolmiota (kirkon tarkennus: kapiteelit,
   apostolit, ikkunat, kellotaulu, ristit, terassi, portaat, lamput);
   colliders 631 -> 619 (vanhat apostolilaatikot eivät enää
-  törmäyksiä).
+  törmäyksiä). Korjauskierros 4 (2026-12-16): +0 osaa /
+  +2 208 kolmiota (kupoli rummun päälle, renkaat pinnalle,
+  lyhdyt/pallot kiinni, pylväiden lohkot 10–16 -> 16–24);
+  uniikit geometriat 572 -> 579.
 
 ## Formaatti
 
@@ -65,8 +68,8 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **572 uniikkia geometriaa** 1 925 osalle
-  (1 353 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
+  Mitattu tulos: **579 uniikkia geometriaa** 1 925 osalle
+  (1 346 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
   Aiemmin 507 / 1 727; +28 tulee uusista geometrioista
   (mansardikatto, BAR-vedot, suojatieraidat, rengas, lankut,
@@ -235,7 +238,7 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 925 osaa geometrioineen (80 488 kolmiota),
+Tallennettu: kaikki 1 925 osaa geometrioineen (82 696 kolmiota),
 colliders (619), kristallit (3), lohkot (6 + always), maasto-grid,
 sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
 LOD-ohje — ks. yllä).

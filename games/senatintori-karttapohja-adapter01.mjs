@@ -41,7 +41,10 @@ export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal"]));
  * - mukulakivi: maa (terrain/ground), laatta 4 m.
  * - ruudukkokiveys: torin laatta (plaza-slab), laatta 9,5×62/7 m.
  * - julkisivu: rakennusten pystyseinät (building/fill-block),
- *   laatta 16×8 m; katot ja muut pinnat jäävät litteiksi.
+ *   laatta 16×8 m; katot saavat oman kuvionsa (alla).
+ * - katto: harjakatot/päädyt (pediment/mansard-roof/dormer),
+ *   laatta 8×4 m, seisomasaumat — katot olivat aiemmin
+ *   litteitä (korjauskierros 4).
  * - kirkko (chunk "kirkko", korjauskierros 3): kupolit
  *   patinoitua kuparia, portaat graniittia, terassin
  *   vaakapinnat terassikiveystä, pystyseinät kirkon
@@ -49,8 +52,11 @@ export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal"]));
  *   ikkunaruudukkoa — ikkunat ovat geometriaa).
  * Muut lajit: null (litteä väri, ei UV-kuviota).
  */
+const ROOF_KINDS = new Set(["pediment", "mansard-roof", "dormer"]);
+
 export function textureKindForFace(face, normal) {
   if (!face || typeof face.kind !== "string") return null;
+  if (ROOF_KINDS.has(face.kind)) return "roof";
   if (face.chunk === "kirkko") {
     if (face.kind === "dome") return "copper";
     if (face.kind === "step") return "granite";
@@ -113,16 +119,28 @@ export function uvForFace(face, texture, normal) {
     const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
     return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / t, p[1] / t]);
   }
+  if (texture === "roof") {
+    const { tileMetersX, tileMetersY } = SENATINTORI_TEXTURE_TILES.roof;
+    const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
+    return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / tileMetersX, p[1] / tileMetersY]);
+  }
   return null;
 }
 
 /**
  * Materiaalin esitystiedot erälle (demo käyttää tätä, ei arvaa).
- * backFaceCulling on aina false: kirjaston rungot ovat ulospäin
- * suunnattuja, mutta kamera pääsee kiertäessään rakennuksen
- * sisään/vastaan seinää (ArcRotate-säde 60 m), jolloin
+ * backFaceCulling on false paitsi maa-erillä: kirjaston rungot
+ * ovat ulospäin suunnattuja, mutta kamera pääsee kiertäessään
+ * rakennuksen sisään/vastaan seinää (ArcRotate-säde 60 m), jolloin
  * yksipuolinen seinä katoaisi sisältä katsottuna — lähimmän
- * seinän on näkyttävä aina (korjauskierros kohta 5).
+ * seinän on näkyttävä aina (korjauskierros kohta 5). Maa-erät
+ * (maasto/maa/laatta/portaat: isoja, aina ylhäältä katsottuja
+ * tasoja) ovat poikkeus (korjauskierros 4, FPS): kaksipuolinen
+ * maa rasteroi jokaisen pikselin kahteen kertaan, ja torin
+ * päällä on kolme päällekkäistä maakerrosta (maasto + maapohja
+ * + laatta) — culling puolittaa maan täyttökustannuksen.
+ * Kamera ei pääse maan alle (beta-raja 1,45), joten maan
+ * takapinta ei koskaan näy.
  */
 export function karttapohjaMaterialSpec(bucket) {
   return Object.freeze({
@@ -130,7 +148,7 @@ export function karttapohjaMaterialSpec(bucket) {
     colorHex: bucket.colorHex,
     specularColor: [0.18, 0.18, 0.18],
     specularPower: 36,
-    backFaceCulling: false,
+    backFaceCulling: !bucket.ground,
     texture: bucket.texture || null,
     ground: !!bucket.ground,
   });
@@ -280,6 +298,57 @@ export function cameraArcParams(position, target) {
     beta: Math.acos(Math.max(-1, Math.min(1, dy / radius))),
     radius,
     target: target.slice(),
+  });
+}
+
+/**
+ * Palauta ArcRotate-kamera ensilatauksen poseen TÄYSIN
+ * (korjauskierros 4, kohta 4): pelkkä alpha/beta/radius/target
+ * -asetus ei riittänyt — Babylonin _checkInputs lisää joka
+ * ruudulla inertia-offsetit (inertialAlpha/Beta/RadiusOffset,
+ * inertialPanningX/Y) asetettujen arvojen päälle, ja kesken
+ * oleva interpolaatio (_isInterpolating) kirjoittaa ne yhä
+ * takaisin kohti vanhaa maaliaan. Hitaalla FPS:llä (5–6)
+ * inertia vaimenee vasta kymmenissä ruuduissa, joten kamera
+ * näytti jäävän vanhaan näkymään vielä 5 s jälkeenkin.
+ * Tämä nollaa inertian + pysäyttää interpolaation ENNEN
+ * posen asetusta, ja kohde muokataan paikallaan (target on
+ * Babylonissa Vector3, jonka muut lukijat jakavat — uuden
+ * olion sijoitus rikkoisi sen). Puhdas apuri: kamera on
+ * ankka-tyyppinen (alpha/beta/radius/target + valinnaiset
+ * stopInterpolation/setTarget), joten se on testattavissa
+ * Nodessa vale-kameralla.
+ */
+export function resetKarttapohjaCamera(camera, position, target) {
+  if (!camera || typeof camera !== "object") throw new TypeError("resetKarttapohjaCamera: camera required");
+  const params = cameraArcParams(position, target);
+  if (typeof camera.stopInterpolation === "function") camera.stopInterpolation();
+  camera.inertialAlphaOffset = 0;
+  camera.inertialBetaOffset = 0;
+  camera.inertialRadiusOffset = 0;
+  camera.inertialPanningX = 0;
+  camera.inertialPanningY = 0;
+  camera.alpha = params.alpha;
+  camera.beta = params.beta;
+  camera.radius = params.radius;
+  if (camera.target && typeof camera.target === "object") {
+    camera.target.x = params.target[0];
+    camera.target.y = params.target[1];
+    camera.target.z = params.target[2];
+  } else {
+    camera.target = { x: params.target[0], y: params.target[1], z: params.target[2] };
+  }
+  // setTarget samoilla arvoilla (allowSamePosition + cloneAlphaBetaRadius):
+  // EI saa kutsua ilman cloneAlphaBetaRadiusia — setTarget kutsuisi
+  // rebuildAnglesAndRadiusia, joka laskisi alpha/beta/radiusin VANHASTA
+  // kameran paikasta + uudesta kohteesta ja kumoaisi juuri asetetun
+  // posen (sama ansa kuin vanhassa setCameraTo-koodissa, jossa
+  // target asetettiin ensin ja kulmat vasta sen jälkeen — järjestys
+  // pelasti sen siellä, tässä ei pelastaisi).
+  if (typeof camera.setTarget === "function") camera.setTarget(camera.target, false, true, true);
+  return Object.freeze({
+    alpha: params.alpha, beta: params.beta, radius: params.radius,
+    target: params.target.slice(),
   });
 }
 

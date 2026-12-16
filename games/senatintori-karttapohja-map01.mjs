@@ -54,13 +54,24 @@ export const KARTTAPOHJA_MAP_CAMERA_MARKER = Object.freeze({
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/** Oletuskoko/sijainti (Seikan kartan tapaan: pieni, vasen yläkulma). */
+/** Oletuskoko/sijainti (Seikan kartan tapaan: pieni, vasen yläkulma).
+ * Korjauskierros 4, kohta 6: oletuskoko on LUKITTU — aiemmin se
+ * vaihteli latausten välillä (280×290 vs 155×190 px), koska
+ * tallennettu leveys (localStorage, aiemman istunnon veto) ja
+ * näkymäkohtaiset leveydet (120/132/150) sekoittuivat
+ * "oletukseksi". Nyt joka lataus alkaa samasta koosta: 200 px
+ * (alle 768 px leveällä näytöllä 132 px, jotta ikkuna mahtuu)
+ * ja top 140 px, jotta sivun ylätunniste (#hud, ~120 px)
+ * ei peitä ikkunan yläreunaa. Koko muuttuu yhä vedolla ja
+ * Koko-napeilla istunnon aikana, mutta sitä ei enää
+ * palauteta latausten yli — oletus on aina sama.
+ * Pienennetty-tila säilyy vain matalassa maisemanäkymässä. */
 export function karttapohjaMapDefaultLayout(viewport = {}) {
   const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
   const height = Number.isFinite(viewport.height) ? viewport.height : 768;
-  if (width > height && height < 500) return { width: 120, top: 64, minimized: true };
-  if (width <= 480) return { width: 132, top: 64, minimized: false };
-  return { width: 150, top: 64, minimized: false };
+  if (width > height && height < 500) return { width: 200, top: 140, minimized: true };
+  if (width < 768) return { width: 132, top: 140, minimized: false };
+  return { width: 200, top: 140, minimized: false };
 }
 
 /** Rajaa ikkunan sijainti isäntään (ei HUD-varaa tässä näkymässä: yläreuna 4). */
@@ -185,10 +196,6 @@ export function drawKarttapohjaCameraMarker(ctx, {
   const h = karttapohjaHeading(karttapohjaCameraYaw(camera.position, camera.target));
   const len = marker.coneLength;
   const half = marker.coneHalfAngle;
-  const cos = Math.cos(half), sin = Math.sin(half);
-  // Kartion reunat: suuntavektori kierrettynä ±half.
-  const left = { x: h.x * cos - h.y * sin, y: h.x * sin + h.y * cos };
-  const right = { x: h.x * cos + h.y * sin, y: -h.x * sin + h.y * cos };
   // Sektori ensin (alle): puoliläpinäkyvä, 60°, säde 110 px.
   // Pelkkä 46 px kolmio näytti samalta kuin merkki itse, eikä
   // katselusuuntakartiota erottanut (korjauskierros kohta 2).
@@ -202,13 +209,26 @@ export function drawKarttapohjaCameraMarker(ctx, {
   ctx.closePath?.();
   ctx.fill();
   ctx.restore?.();
+  // Nuolikolmio (korjauskierros 4, kohta 7): aiemmin kolmion
+  // KÄRKI oli kameran kohdalla ja kolmio leveni katselun
+  // suuntaan — nuoli näytti osoittavan POIS katselusta
+  // (kärki takana, leveä pää edessä), vaikka sektori avautui
+  // oikein. Nyt kärki on edessä (kamera + suunta × pituus)
+  // ja kanta kameran kohdalla: nuoli osoittaa katselun
+  // suuntaan, kuten sektorikin. Kannan puolileveys on
+  // pituus × tan(30°) ≈ 0,58 × pituus.
+  const tip = { x: p.x + h.x * len, y: p.y + h.y * len };
+  const perp = { x: -h.y, y: h.x };
+  const halfBase = len * Math.tan(half);
+  const baseLeft = { x: p.x + perp.x * halfBase, y: p.y + perp.y * halfBase };
+  const baseRight = { x: p.x - perp.x * halfBase, y: p.y - perp.y * halfBase };
   ctx.fillStyle = marker.color;
   ctx.strokeStyle = marker.outline;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(p.x, p.y);
-  ctx.lineTo(p.x + left.x * len, p.y + left.y * len);
-  ctx.lineTo(p.x + right.x * len, p.y + right.y * len);
+  ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(baseLeft.x, baseLeft.y);
+  ctx.lineTo(baseRight.x, baseRight.y);
   ctx.closePath?.();
   ctx.fill();
   ctx.stroke();
@@ -311,14 +331,24 @@ export function createSenatintoriKarttapohjaMap({
     width: hostRect0?.width || view.innerWidth || 1024,
     height: hostRect0?.height || view.innerHeight || 768,
   });
+  // Oletussijainti sivun ylätunnisteen alle (korjauskierros 4,
+  // kohta 6): #hud on kiinteä ylätunniste (~120 px työpöydällä,
+  // korkeampi kapealla näytöllä), ja ikkunan top 64 px vei sen
+  // yläreunan tunnisteen alle. Mitataan tunnisteen alareuna,
+  // jos se on sivulla; muuten käytetään layoutin top-arvoa.
+  let defaultTop = mapLayout.top;
+  try {
+    const hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom;
+    if (Number.isFinite(hudBottom) && hudBottom > 0) defaultTop = Math.ceil(hudBottom) + 8;
+  } catch { /* ei HUD-mittausta stub-DOMissa */ }
   const panel = documentRef.createElement("section");
   panel.className = "senatintori-karttapohja-map";
   panel.setAttribute("aria-label", "Senaatintori-kartta");
-  const savedWidth = karttapohjaMapClampWidth(prefs.width, {
-    width: hostRect0?.width || view.innerWidth || 1024,
-  });
-  const panelWidth = Number.isFinite(prefs.width) ? savedWidth : mapLayout.width;
-  panel.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:130;width:" +
+  // Oletusleveys on lukittu (korjauskierros 4, kohta 6):
+  // tallennettua leveyttä ei enää palauteta latausten yli,
+  // joten joka lataus alkaa samasta koosta.
+  const panelWidth = mapLayout.width;
+  panel.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;width:" +
     panelWidth + "px;max-width:40vw;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
   if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
   if (Number.isFinite(prefs.top)) panel.style.top = prefs.top + "px";
@@ -358,7 +388,7 @@ export function createSenatintoriKarttapohjaMap({
   reopen.type = "button";
   reopen.textContent = "🗺 Kartta";
   reopen.setAttribute("aria-label", "Avaa Senaatintori-kartta");
-  reopen.style.cssText = "position:absolute;left:8px;top:" + mapLayout.top + "px;z-index:130;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:rgba(12,28,44,.84);color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
+  reopen.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;min-height:36px;padding:6px 10px;border:1px solid #d5bd85;border-radius:9px;background:rgba(12,28,44,.84);color:#f5e8c9;font:700 12px system-ui;box-shadow:0 4px 16px #0008;";
   reopen.style.display = "none";
 
   let open = prefs.open !== false && initiallyOpen !== false;
@@ -427,50 +457,52 @@ export function createSenatintoriKarttapohjaMap({
   const resetViewButton = makeViewButton("view-start", "Palauta", "Palauta aloituskuvakulma");
   controlsWrap.append(toolbar, viewRow);
 
-  // Aina näkyvä zoom-klusteri kartan alakulmassa (body on
-  // position:static, joten klusteri ankkuroidaan paneeliin).
-  const zoomCluster = documentRef.createElement("div");
-  zoomCluster.style.cssText = "position:absolute;left:6px;bottom:6px;z-index:2;display:flex;gap:4px;";
-  const zoomInButton = makeTool("zoom-in", "+", "Lähennä karttaa", false, zoomCluster);
-  const zoomOutButton = makeTool("zoom-out", "−", "Loitonna karttaa", false, zoomCluster);
+  // Aina näkyvät alakontrollit kartan alakulmassa (body on
+  // position:static, joten ne ankkuroidaan paneeliin).
+  // Korjauskierros 4, kohta 6: aiemmin zoom- ja Koko-napit
+  // olivat YHDELLÄ rivillä, joka oli leveämpi (~175 px) kuin
+  // kapea ikkuna (150 px) — napit valuivat ikkunan reunan yli
+  // ja menivät päällekkäin alareunassa. Nyt kaksi erillistä
+  // riviä (zoom ylhäällä, Koko alla), jotka rivittyvät
+  // (flex-wrap) eivätkä koskaan mene päällekkäin; säiliö on
+  // rajattu oikealta (right:42px), jotta se ei osu
+  // koonmuutoskahvaan oikeassa alakulmassa.
+  const bottomControls = documentRef.createElement("div");
+  bottomControls.style.cssText = "position:absolute;left:6px;right:42px;bottom:6px;z-index:2;display:flex;flex-direction:column;gap:4px;";
+  const zoomRow = documentRef.createElement("div");
+  zoomRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+  const zoomInButton = makeTool("zoom-in", "+", "Lähennä karttaa", false, zoomRow);
+  const zoomOutButton = makeTool("zoom-out", "−", "Loitonna karttaa", false, zoomRow);
+  const sizeRow = documentRef.createElement("div");
+  sizeRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;";
   // Koon muutos napeilla (korjauskierros 3, kohta 1): kahvaveto
   // on ensisijainen tapa, mutta ikkunan koon on muututtava myös
   // silloin, jos vetoele ei syystä tai toisesta toimi selaimessa
   // (esim. osoitin kaapataan 3D-kameralle). Napit muuttavat
   // leveyttä ×1,25 / ÷1,25 samalla rajauksella (100 px .. 40 %
-  // isännästä) ja tallentavat sen — aina näkyvässä klusterissa,
-  // jotta ne löytyvät ilman ohjainrivin avaamista.
-  const sizeSeparator = documentRef.createElement("span");
-  sizeSeparator.textContent = "│";
-  sizeSeparator.style.cssText = "align-self:center;color:#ffffff88;";
-  zoomCluster.append(sizeSeparator);
+  // isännästä) istunnon ajaksi — aina näkyvässä alaklusterissa,
+  // jotta ne löytyvät ilman ohjainrivin avaamista. Leveyttä ei
+  // tallenneta latausten yli (korjauskierros 4, kohta 6).
   const sizeLabel = documentRef.createElement("span");
   sizeLabel.textContent = "Koko";
   sizeLabel.style.cssText = "align-self:center;color:#f5e8c9;font:12px system-ui;";
-  zoomCluster.append(sizeLabel);
-  const sizeMinusButton = makeTool("size-minus", "−", "Pienennä apuikkunaa", false, zoomCluster);
-  const sizePlusButton = makeTool("size-plus", "+", "Suurenna apuikkunaa", false, zoomCluster);
+  sizeRow.append(sizeLabel);
+  const sizeMinusButton = makeTool("size-minus", "−", "Pienennä apuikkunaa", false, sizeRow);
+  const sizePlusButton = makeTool("size-plus", "+", "Suurenna apuikkunaa", false, sizeRow);
+  bottomControls.append(zoomRow, sizeRow);
   body.append(controlsWrap, canvas);
-  panel.append(zoomCluster);
+  panel.append(bottomControls);
 
   // Koon muutos: kahva oikeassa alakulmassa (uusi vs. Seikan ikkuna).
-  // Korjaus 2026-12-15 (3), kohta 1: kierrosten 1–2 korjaukset
-  // eivät koskaan päätyneet testattuun esitykseen — kummankaan
-  // kierroksen committia ei ollut pushattu (origin pysyi
-  // headissa 5567e85) ja paikallinen dist-nippu sisälsi yhä
-  // kierroksen 1 koodin (28 px kahva, ei startResizea), joten
-  // selaintesti testasi vanhaa koodia kahteen kertaan. Tämä
-  // kierros pushetaan ja nippu rakennetaan uudelleen ennen
-  // selaintarkistusta. Itse veto on yhä ikkunalla kuunneltu
-  // (kuten toimiva raahaus) + paneelidelegointi, ja lisäksi
-  // kahva ottaa nyt pointer-capturen vedon ajaksi: capture ei
-  // kilpaile ikkunan kuuntelijoiden kanssa, koska tapahtumat
-  // kuplivat kahvalta ikkunalle yhä — se vain varmistaa, että
-  // veto ei katoa, jos osoitin lähtee kahvan päältä. Jos veto
-  // ei silti toimisi jossain selaimessa, koko muuttuu
-  // Koko-napista (+/−, aina näkyvässä zoom-klusterissa).
-  // Pienennettynä kahva piilotetaan: silloin se osuisi otsikon
-  // päälle ja sen veto aloittaisi raahauksen.
+  // Korjauskierros 4, kohta 5: EI pointer-capturea — se oli
+  // syy, miksi veto ei toiminut selaimessa kierroksilla 1 ja 3
+  // (ks. startResize-kommentti). Veto on nyt täysin otsikon
+  // raahauksen kaltainen (ikkunan + kahvan kuuntelijat,
+  // mousemove-varmistus). Jos veto ei tälläkään toimi
+  // selaimessa, kahva poistetaan ja jäljelle jäävät vain
+  // toimivat Koko-napit. Pienennettynä kahva piilotetaan:
+  // silloin se osuisi otsikon päälle ja sen veto aloittaisi
+  // raahauksen.
   const resizeHandle = documentRef.createElement("div");
   resizeHandle.setAttribute("aria-label", "Muuta ikkunan kokoa");
   resizeHandle.style.cssText = "position:absolute;right:2px;bottom:2px;z-index:3;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #d5bd85;border-radius:6px;background:rgba(16,35,45,.85);color:#f5e8c9;font-size:18px;cursor:nwse-resize;touch-action:none;pointer-events:auto;";
@@ -494,7 +526,7 @@ export function createSenatintoriKarttapohjaMap({
   function applyControlsVisibility() {
     const show = controlsPinned || controlsHover;
     controlsWrap.style.display = show ? "" : "none";
-    zoomCluster.style.display = minimized ? "none" : "";
+    bottomControls.style.display = minimized ? "none" : "";
   }
   panel.addEventListener("mouseenter", () => { controlsHover = true; applyControlsVisibility(); });
   panel.addEventListener("mouseleave", () => { controlsHover = false; applyControlsVisibility(); });
@@ -514,13 +546,14 @@ export function createSenatintoriKarttapohjaMap({
   zoomInButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom * 1.5, 1, 4); saveViewPrefs(); update(); });
   zoomOutButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom / 1.5, 1, 4); saveViewPrefs(); update(); });
   // Koon muutos napeilla: sama rajaus kuin kahvavedolla.
+  // Leveyttä ei tallenneta (korjauskierros 4, kohta 6):
+  // oletuskoko on lukittu, eikä istunnon koko saa vuotaa
+  // seuraavaan lataukseen.
   function applyPanelWidth(next) {
     const hostRect = host.getBoundingClientRect?.();
     const hostWidth = hostRect?.width || view.innerWidth || 1024;
     const width = karttapohjaMapClampWidth(next, { width: hostWidth });
     panel.style.width = width + "px";
-    prefs.width = width;
-    writePrefs(storage, prefs);
     clampPanelIntoHost();
     return width;
   }
@@ -534,7 +567,10 @@ export function createSenatintoriKarttapohjaMap({
   tracksButton.addEventListener("click", () => { showTracks = !showTracks; saveViewPrefs(); updateToolStates(); update(); });
   parkButton.addEventListener("click", () => { showPark = !showPark; saveViewPrefs(); updateToolStates(); update(); });
   gridButton.addEventListener("click", () => { showGrid = !showGrid; saveViewPrefs(); updateToolStates(); update(); });
-  const viewClick = (name) => () => { try { setCameraView?.(name); } catch { /* kamera jo poissa */ } };
+  const viewClick = (name) => () => {
+    try { setCameraView?.(name); }
+    catch (error) { console?.warn?.("Senaatintori-kartta: kameranäkymä epäonnistui", error); }
+  };
   squareViewButton.addEventListener("click", viewClick("square"));
   churchViewButton.addEventListener("click", viewClick("church"));
   topViewButton.addEventListener("click", viewClick("top"));
@@ -626,11 +662,25 @@ export function createSenatintoriKarttapohjaMap({
   });
 
   // Koon muutos kahvasta vetämällä (leveys 100 px .. 40 % isännästä).
-  // Veto kuunnellaan ikkunalla (view/window), kuten toimiva
-  // otsikon raahaus — ei kahvan omia liike-kuuntelijoita
-  // (ks. kahvan kommentti yllä). Kahva ottaa lisäksi
-  // pointer-capturen, jotta veto ei katoa osoittimen lähtiessä
-  // kahvan päältä; capture ei estä kuplimista ikkunalle.
+  // Korjauskierros 4, kohta 5 — LOPULLINEN SYY: kahva otti
+  // pointer-capturen (setPointerCapture) vedon alussa.
+  // Kierros 1 (kahvan omat kuuntelijat + capture) ja kierros 3
+  // (ikkunan kuuntelijat + capture) testattiin selaimessa ja
+  // molemmat epäonnistuivat; kierros 2 (ikkunan kuuntelijat
+  // ILMAN capturea) ei koskaan päässyt selaimeen asti, koska
+  // sitä ei ollut pushattu. Capture on ainoa yhteinen tekijä
+  // molemmissa selaimessa epäonnistuneissa versioissa — se
+  // uudelleenkohdistaa vedon tapahtumat kahvalle, eivätkä ne
+  // päädy ikkunan kuuntelijoihin testatussa selaimessa, kun
+  // taas toimiva otsikon raahaus ei ota capturea lainkaan.
+  // Siksi veto on nyt TÄYSIN otsikon raahauksen kaltainen:
+  // ei capturea, liike kuunnellaan ikkunalla — ja varmuudeksi
+  // myös kahvalla itsellään sekä hiiren mousemove/mouseup
+  // -varmistuksena, jotta yksikään tapahtumavirta ei katoa.
+  // Jos veto ei tälläkään toimi selaimessa, kahva poistetaan
+  // ja jäljelle jäävät vain toimivat Koko-napit — rikkinäistä
+  // ohjainta ei jätetä näkyviin. Leveyttä ei tallenneta
+  // latausten yli (korjauskierros 4, kohta 6).
   let resizing = null;
   const onResizeMove = (event) => {
     if (!resizing) return;
@@ -642,22 +692,29 @@ export function createSenatintoriKarttapohjaMap({
   const onResizeEnd = () => {
     if (!resizing) return;
     resizing = null;
-    prefs.width = parseInt(panel.style.width, 10);
-    writePrefs(storage, prefs);
     view.removeEventListener?.("pointermove", onResizeMove);
     view.removeEventListener?.("pointerup", onResizeEnd);
     view.removeEventListener?.("pointercancel", onResizeEnd);
+    view.removeEventListener?.("mousemove", onResizeMove);
+    view.removeEventListener?.("mouseup", onResizeEnd);
+    resizeHandle.removeEventListener?.("pointermove", onResizeMove);
+    resizeHandle.removeEventListener?.("pointerup", onResizeEnd);
+    resizeHandle.removeEventListener?.("pointercancel", onResizeEnd);
     clampPanelIntoHost();
   };
   function startResize(event) {
     if (resizing) return false;
     event.preventDefault?.();
     event.stopPropagation?.();
-    try { resizeHandle.setPointerCapture?.(event.pointerId); } catch { /* ei capture-tukea */ }
     resizing = { x: event.clientX, startWidth: parseInt(panel.style.width, 10) || mapLayout.width };
     view.addEventListener?.("pointermove", onResizeMove);
     view.addEventListener?.("pointerup", onResizeEnd);
     view.addEventListener?.("pointercancel", onResizeEnd);
+    view.addEventListener?.("mousemove", onResizeMove);
+    view.addEventListener?.("mouseup", onResizeEnd);
+    resizeHandle.addEventListener?.("pointermove", onResizeMove);
+    resizeHandle.addEventListener?.("pointerup", onResizeEnd);
+    resizeHandle.addEventListener?.("pointercancel", onResizeEnd);
     return true;
   }
   resizeHandle.addEventListener("pointerdown", (event) => { startResize(event); });

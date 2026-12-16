@@ -14,6 +14,7 @@ import {
   createKarttapohjaBatches,
   describeBatches,
   karttapohjaMaterialSpec,
+  resetKarttapohjaCamera,
   textureKindForFace,
   uvForFace,
 } from "./senatintori-karttapohja-adapter01.mjs";
@@ -48,7 +49,7 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 80488);
+  assert.equal(report.counts.triangles, 82696);
   assert.equal(report.counts.parts, 1925);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
@@ -57,13 +58,13 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 80488 kolmiota; näkymästä on jätetty pois 24
+  // Kirjastossa 82696 kolmiota; näkymästä on jätetty pois 24
   // kristallikasvoa (korjauskierros kohta 3) — data jää kirjastoon.
-  assert.equal(batched.triangleCount, 80488 - 24);
+  assert.equal(batched.triangleCount, 82696 - 24);
   assert.equal(batched.skippedExcluded, 24);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 80488 - 24);
-  assert.equal(batched.vertexCount, (80488 - 24) * 3);
+  assert.equal(summary.triangleCount, 82696 - 24);
+  assert.equal(batched.vertexCount, (82696 - 24) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -107,7 +108,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (80488) säilyvät — vain näkymän erät puhdistetaan.
+  // (82696) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -121,21 +122,28 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 80488);
+  assert.equal(withCrystals.triangleCount, 82696);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
-test("adapteri: tekstuurilajit + UV:t + materiaali (ei backface-cullingia)", () => {
+test("adapteri: tekstuurilajit + UV:t + materiaali (maa culled, seinät kaksipuoliset)", () => {
   // Korjauskierros kohta 4 (tekstuurit) ja kohta 5 (seinät).
   const wall = { kind: "building", v: [[0, 0, 0], [0, 10, 0], [16, 10, 0]] };
   const wallN = [0, 0, 1];
   assert.equal(textureKindForFace(wall, wallN), "facade");
   const uv = uvForFace(wall, "facade", wallN);
   assert.deepEqual(uv, [0, 0, 0, 10 / 8, 16 / 16, 10 / 8], "seinä-UV:t 16x8 m laatta");
-  // Katto (vaakakasvo) ei saa julkisivukuviota.
+  // Katto (vaakakasvo, kind "building") ei saa julkisivukuviota.
   const roof = { kind: "building", v: [[0, 10, 0], [16, 10, 0], [16, 10, 16]] };
   assert.equal(textureKindForFace(roof, [0, 1, 0]), null);
   assert.equal(uvForFace(roof, null, [0, 1, 0]), null);
+  // Varsinaiset kattolajit saavat saumakuvion (korjauskierros 4, kohta 2).
+  const pediment = { kind: "pediment", v: [[0, 10, 0], [16, 10, 0], [16, 10, 16]] };
+  assert.equal(textureKindForFace(pediment, [0, 1, 0]), "roof");
+  assert.deepEqual(uvForFace(pediment, "roof", [0, 1, 0]),
+    [0, 10 / 4, 0, 10 / 4, 16 / 8, 10 / 4], "katon UV:t 8x4 m laatta");
+  assert.equal(textureKindForFace({ kind: "mansard-roof", v: pediment.v }, [0, 1, 0]), "roof");
+  assert.equal(textureKindForFace({ kind: "dormer", v: pediment.v }, [0, 1, 0]), "roof");
   assert.equal(textureKindForFace({ kind: "ground", v: wall.v }, [0, 1, 0]), "cobble");
   assert.equal(textureKindForFace({ kind: "plaza-slab", v: wall.v }, [0, 1, 0]), "slab");
   const cobbleUv = uvForFace({ kind: "ground", v: [[0, 0, 0], [4, 0, 0], [4, 0, 4]] }, "cobble", [0, 1, 0]);
@@ -163,15 +171,18 @@ test("adapteri: tekstuurilajit + UV:t + materiaali (ei backface-cullingia)", () 
   assert.equal(textureKindForFace({ kind: "step", v: stepFace.v }, [0, 1, 0]), null);
   assert.equal(textureKindForFace({ kind: "column", chunk: "kirkko", v: wall.v }, wallN), null);
   // Oikeasta kirjastosta: teksturoidut erät ovat olemassa joka
-  // lajille, ja jokaisen erän materiaali on kaksipuolinen.
+  // lajille, ja jokaisen erän materiaali on kaksipuolinen
+  // PAITSI maa-erät, jotka culledaan (korjauskierros 4, FPS).
   const { batched, summary } = createKarttapohjaBatches();
   assert.ok(summary.texturedMeshCount > 0, "teksturoidut erät");
-  for (const kind of ["cobble", "slab", "facade", "terrace", "church-facade", "copper", "granite"]) {
+  for (const kind of ["cobble", "slab", "facade", "terrace", "church-facade", "copper", "granite", "roof"]) {
     assert.ok(batched.buckets.some((b) => b.texture === kind), `${kind}-eriä on`);
   }
+  assert.ok(batched.buckets.some((b) => b.ground), "maa-eriä on");
   for (const bucket of batched.buckets) {
     const spec = karttapohjaMaterialSpec(bucket);
-    assert.equal(spec.backFaceCulling, false, "seinät näkyvät molemmin puolin");
+    assert.equal(spec.backFaceCulling, !bucket.ground,
+      `${bucket.texture || bucket.kinds?.[0]}: maa culled, seinät kaksipuoliset`);
     assert.equal(spec.texture, bucket.texture || null);
     assert.equal(spec.colorHex, bucket.colorHex);
   }
@@ -251,6 +262,83 @@ test("kirkko (korjauskierros 3): tarkempi malli, huiput ja kristallit ennallaan,
   assert.equal(framing.candidateId, "overview-south");
 });
 
+test("kirkko (korjauskierros 4): kupoli istuu rummulla, renkaat pinnalla, 12 apostolia, pyöreät pylväät", () => {
+  const world = createSenatintori();
+  const faces = world.faces();
+  const yRange = (id) => {
+    const ys = faces.filter((f) => f.sourceId === "senatintori:cathedral:" + id)
+      .flatMap((f) => f.v.map((p) => p[1]));
+    assert.ok(ys.length > 0, id);
+    return [Math.min(...ys), Math.max(...ys)];
+  };
+  // 1) Pääkupoli istuu rummulla: kupolin alareuna = rummun
+  // yläreuna (ennen välissä oli 2,80 m taivasta).
+  const [, drumMax] = yRange("drum");
+  const [domeMin, domeMax] = yRange("dome");
+  assert.ok(Math.abs(domeMin - drumMax) < 0.05,
+    `kupolin alareuna ${domeMin} vs rummun yläreuna ${drumMax}`);
+  assert.ok(Math.abs(domeMax - 47.04) < 1e-6, "kupolin huippu 47,04 m");
+  // 2) Renkaat kupolin pinnan ulkopuolella (+0,03..0,12 m),
+  // eivät kupolin sisällä piilossa (ennen säteet olivat
+  // 6,68/5,7/3,95 vs. pinta 6,94/6,25/4,46).
+  const domeBase = 47.04 - 6.95, domeR = 6.95;
+  for (let i = 0; i < 3; i++) {
+    const pts = faces.filter((f) => f.sourceId === `senatintori:cathedral:dome-ring:${i}`)
+      .flatMap((f) => f.v);
+    const yMid = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const ringR = Math.max(...pts.map((p) => Math.hypot(p[0] + 16, p[2] + 72)));
+    const surfaceR = Math.sqrt(domeR * domeR - (yMid - domeBase) ** 2);
+    const proud = ringR - surfaceR;
+    assert.ok(proud > 0.03 && proud < 0.12, `rengas ${i}: ${proud.toFixed(3)} m pinnasta ulkona`);
+  }
+  // 3) Kulmatornin lyhty istuu tornin kupolin päällä, ja
+  // tornin risti lähtee lyhdyn päältä (ei rakoa kummassakaan).
+  const [, tDomeMax] = yRange("tower:0:dome");
+  const [tLantMin, tLantMax] = yRange("tower:0:lantern");
+  assert.ok(Math.abs(tLantMin - tDomeMax) < 0.05,
+    `tornin lyhdyn alareuna ${tLantMin} vs kupolin huippu ${tDomeMax}`);
+  const [tCrossMin] = yRange("tower:0:cross");
+  assert.ok(Math.abs(tCrossMin - tLantMax) < 0.05, "tornin risti lähtee lyhdyn päältä");
+  // 4) Ristin pallo uppoaa lyhdyn pikkukupoliin (ennen leijui
+  // 0,18 m huipun yllä).
+  const [, lDomeMax] = yRange("lantern-dome");
+  const [ballMin, ballMax] = yRange("cross-ball");
+  assert.ok(ballMin < lDomeMax && ballMax > lDomeMax,
+    `ristin pallo ${ballMin}..${ballMax} vs lyhdyn kupolin huippu ${lDomeMax}`);
+  // 5) Läntisen kupolirakennuksen kultapallo uppoaa kupoliin.
+  const wDomeMax = Math.max(...faces.filter((f) => f.sourceId === "senatintori:city:west:middle:dome")
+    .flatMap((f) => f.v.map((p) => p[1])));
+  const wBallYs = faces.filter((f) => f.sourceId === "senatintori:city:west:middle:dome-ball")
+    .flatMap((f) => f.v.map((p) => p[1]));
+  assert.ok(Math.min(...wBallYs) < wDomeMax && Math.max(...wBallYs) > wDomeMax,
+    "lännen kultapallo uppoaa kupoliin");
+  // 6) Apostoleja on 12 — varmistetaan testissä, ei kuvakulmasta.
+  const objs = world.objects();
+  const apostles = objs.filter((o) => /^senatintori:cathedral:apostle:\d+$/.test(o.sourceId));
+  assert.equal(apostles.length, 12, "apostolien lukumäärä");
+  // 7) Pylväät ovat pyöreitä: varren poikkileikkauksessa on
+  // monta eri kulmaa keskipisteen ympärillä — neliömäisessä
+  // pilasterissa olisi vain 4. Pääpylväät 24 lohkoa, rummun
+  // pylväät 16 lohkoa (korjauskierros 4, kohta 7).
+  const distinctAngles = (id) => {
+    const o = objs.find((x) => x.sourceId === "senatintori:cathedral:" + id);
+    // Keskipiste rajojen keskeltä (objekteilla ei ole position-kenttää).
+    const cx = (o.bounds.min[0] + o.bounds.max[0]) / 2;
+    const cz = (o.bounds.min[2] + o.bounds.max[2]) / 2;
+    const angles = new Set();
+    for (const f of faces.filter((x) => x.sourceId === "senatintori:cathedral:" + id)) {
+      for (const p of f.v) {
+        const dx = p[0] - cx, dz = p[2] - cz;
+        if (Math.hypot(dx, dz) < 0.1) continue; // kannen keskipiste
+        angles.add(Math.atan2(dz, dx).toFixed(6));
+      }
+    }
+    return angles.size;
+  };
+  assert.ok(distinctAngles("column:0") >= 16, `pääpylvään kulmat ${distinctAngles("column:0")}`);
+  assert.ok(distinctAngles("drum-column:0") >= 12, `rummun pylvään kulmat ${distinctAngles("drum-column:0")}`);
+});
+
 test("cameraArcParams: kiertoparametrit palauttavat saman paikan", () => {
   const position = [0, 120, 185], target = [0, 5, -10];
   const params = cameraArcParams(position, target);
@@ -263,6 +351,52 @@ test("cameraArcParams: kiertoparametrit palauttavat saman paikan", () => {
   ];
   for (let i = 0; i < 3; i++) assert.ok(Math.abs(back[i] - position[i]) < 1e-9);
   assert.throws(() => cameraArcParams([1, 2, 3], [1, 2, 3]), /differ from target/);
+});
+
+test("resetKarttapohjaCamera: Palauta nollaa inertian + interpolaation ja asettaa oletusposen", () => {
+  // Korjauskierros 4, kohta 4: pelkkä alpha/beta/radius/target
+  // ei riittänyt — inertia + kesken oleva interpolaatio
+  // kirjoittivat posen takaisin, ja 5–6 FPS:llä vaimeneminen
+  // kesti kymmeniä ruutuja. Vale-kamera, jossa on kaikki
+  // Babylonin kentät, jotta resetin jokainen vaihe on
+  // todennettavissa Nodessa.
+  const position = [95, 110, 70], target = [-8, 20, -35];
+  const expected = cameraArcParams(position, target);
+  const camera = {
+    alpha: 1.2, beta: 0.9, radius: 40,
+    target: { x: 3, y: 4, z: 5 },
+    inertialAlphaOffset: 0.5, inertialBetaOffset: -0.3, inertialRadiusOffset: 2,
+    inertialPanningX: 1, inertialPanningY: -1,
+    stopCalls: 0,
+    stopInterpolation() { this.stopCalls++; },
+    setTargetCalls: [],
+    setTarget(t, allowSame, cloneAlpha, cloneRadius) {
+      this.setTargetCalls.push([t, allowSame, cloneAlpha, cloneRadius]);
+    },
+  };
+  const result = resetKarttapohjaCamera(camera, position, target);
+  assert.equal(camera.stopCalls, 1, "interpolaatio pysäytetään");
+  assert.equal(camera.inertialAlphaOffset, 0, "inertia-alpha nollattu");
+  assert.equal(camera.inertialBetaOffset, 0, "inertia-beta nollattu");
+  assert.equal(camera.inertialRadiusOffset, 0, "inertia-radius nollattu");
+  assert.equal(camera.inertialPanningX, 0, "inertia-pan-x nollattu");
+  assert.equal(camera.inertialPanningY, 0, "inertia-pan-y nollattu");
+  assert.equal(camera.alpha, expected.alpha, "alpha = oletuspose");
+  assert.equal(camera.beta, expected.beta, "beta = oletuspose");
+  assert.equal(camera.radius, expected.radius, "radius = oletuspose");
+  assert.deepEqual([camera.target.x, camera.target.y, camera.target.z], target,
+    "kohde muokataan paikallaan (sama olio)");
+  assert.equal(camera.setTargetCalls.length, 1, "setTarget kutsutaan kerran");
+  assert.equal(camera.setTargetCalls[0][0], camera.target, "setTarget samalla kohde-oliolla");
+  assert.deepEqual(camera.setTargetCalls[0].slice(1), [false, true, true],
+    "cloneAlphaBetaRadius=true, jotta setTarget ei laske kulmia vanhasta paikasta");
+  assert.deepEqual(result, { alpha: expected.alpha, beta: expected.beta, radius: expected.radius, target });
+  assert.throws(() => resetKarttapohjaCamera(null, position, target), /camera required/);
+  // Ilman valmista target-oliota luodaan uusi.
+  const bare = { alpha: 0, beta: 0, radius: 0 };
+  resetKarttapohjaCamera(bare, position, target);
+  assert.deepEqual([bare.target.x, bare.target.y, bare.target.z], target);
+  assert.equal(bare.inertialAlphaOffset, 0);
 });
 
 // --- Ruudukko ---------------------------------------------------------------

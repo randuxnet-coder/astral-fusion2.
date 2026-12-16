@@ -44,8 +44,8 @@ import { dirname, join, resolve } from 'node:path';
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
-const SOURCE_COMMIT = '871d7d372378eea90d5e4429eeb787d92d95713f';
-const SOURCE_BLOB_SHA1 = '9f1bd87f9b862447eefb91e7d49031081ec45156';
+const SOURCE_COMMIT = 'fc54126472f819c866c060c6ce9e22d3f96fbaaf';
+const SOURCE_BLOB_SHA1 = '27415893dcea6ba74350adbe0ca8deb9c7988ad0';
 const SOURCE_BRANCH = 'feature/seikka-senatintori-chase01';
 const GENERATOR_REPO_PATH = 'games/astral-world-senatintori01.generate.mjs';
 
