@@ -1242,7 +1242,9 @@ function buildBuildings(b, p) {
 function straightTrack(b, p, id, label, cx, cz, length, alongX, chunk) {
   const bedSize = alongX ? [length, 0.02, 2.2] : [2.2, 0.02, length];
   b.box(`${id}:bed`, `${label} · alusta`, "tram-bed", [cx, 0.08, cz], bedSize, p.trackBed, { chunk, collidable: false });
-  for (const [j, off] of [[0, -0.725], [1, 0.725]]) {
+  // Kiskoväli 1,0 m (todellinen Helsinki) — raiteet ±0,5 m keskilinjasta.
+  // (Aiemmin ±0,725 m / 1,45 m; korjattu ratikkalinjan V1:ssä 2026-12-16.)
+  for (const [j, off] of [[0, -0.5], [1, 0.5]]) {
     const center = alongX ? [cx, 0.10, cz + off] : [cx + off, 0.10, cz];
     const size = alongX ? [length, 0.05, 0.12] : [0.12, 0.05, length];
     b.box(`${id}:rail:${j}`, `${label} · kisko ${j + 1}`, "tram-track", center, size, p.rail, { chunk, collidable: false });
@@ -1261,21 +1263,34 @@ function buildStreets(b, p) {
   for (const [i, x] of [[0, 56.9], [1, 60.1]]) {
     straightTrack(b, p, `street:tram-track-union:${i}`, `Raitiovaunukisko Unioninkatu ${i + 1}`, x, 42.5, 157, false, "ita");
   }
-  // Raitiovaunu eteläisellä raiteella (Space (-10, -43,6) -> Astral (-10, 43,6)).
-  b.box("street:tram:body-low", "Raitiovaunu · runko ala", "tram", [-10, 0.86, 43.6], [13, 1.6, 2.4], p.tramGreen, { chunk: "etela" });
-  b.box("street:tram:body-high", "Raitiovaunu · runko ylä", "tram", [-10, 2.45, 43.6], [13, 1.58, 2.4], p.tramCream, { chunk: "etela" });
-  b.box("street:tram:roof", "Raitiovaunu · katto", "tram", [-10, 3.25, 43.6], [12, 0.2, 2.2], p.steel, { chunk: "etela", collidable: false });
-  b.box("street:tram:pantograph", "Raitiovaunu · virroitin", "tram", [-10, 5.8, 43.6], [1.5, 0.5, 0.3], p.steel, { chunk: "etela", collidable: false });
+  // Raitiovaunu Unioninkadun eteläpään pistokkeessa (56,9, 107) —
+  // siirretty Aleksanterinkadun eteläiseltä raiteelta (-10, 43,6),
+  // jossa se seisoi ratikkasilmukan tiellä (ratikkalinja V1 2026-12-16).
+  // Vaunu on käännetty pohjois-etelä-suuntaan (rotY 90°).
+  b.box("street:tram:body-low", "Raitiovaunu · runko ala", "tram", [56.9, 0.86, 107], [13, 1.6, 2.4], p.tramGreen, { chunk: "ita", rotY: Math.PI / 2 });
+  b.box("street:tram:body-high", "Raitiovaunu · runko ylä", "tram", [56.9, 2.45, 107], [13, 1.58, 2.4], p.tramCream, { chunk: "ita", rotY: Math.PI / 2 });
+  b.box("street:tram:roof", "Raitiovaunu · katto", "tram", [56.9, 3.25, 107], [12, 0.2, 2.2], p.steel, { chunk: "ita", collidable: false, rotY: Math.PI / 2 });
+  b.box("street:tram:pantograph", "Raitiovaunu · virroitin", "tram", [56.9, 5.8, 107], [1.5, 0.5, 0.3], p.steel, { chunk: "ita", collidable: false, rotY: Math.PI / 2 });
   // Raitiovaunupysäkki "Senaatintori" (Space (20, -33,6) -> Astral (20, 33,6)).
   b.box("street:tram-stop:canopy", "Raitiovaunupysäkki · katos", "tram-stop", [20, 2.5, 33.6], [6.6, 0.25, 2.3], p.steel, { chunk: "etela" });
   b.cylinder("street:tram-stop:post:0", "Raitiovaunupysäkki · tolppa 1", "tram-stop", [17.2, 1.25, 33.6], 0.08, 2.5, p.steel, 8, { chunk: "etela" });
   b.cylinder("street:tram-stop:post:1", "Raitiovaunupysäkki · tolppa 2", "tram-stop", [22.8, 1.25, 33.6], 0.08, 2.5, p.steel, 8, { chunk: "etela" });
   b.box("street:tram-stop:bench", "Raitiovaunupysäkki · penkki", "tram-stop", [20, 0.55, 33.6], [4.5, 0.45, 0.5], p.wood, { chunk: "etela" });
   b.box("street:tram-stop:sign", "Raitiovaunupysäkki · nimikyltti", "tram-stop", [20, 2.42, 33.6], [3.4, 0.51, 0.1], p.tramGreen, { chunk: "etela", collidable: false });
+  // Raitiolinjan V1 laiturit (ASTRAL-RATIKKA-SENATINTORI01, 2026-12-16):
+  // H0405 itään (eteläinen raide z 43,6): laituri z 45,0–47,0, reuna
+  // 1,4 m raiteen keskilinjasta; H0406 länteen (pohjoinen raide
+  // z 40,4): laituri z 37,0–39,0. Korkeus 0,28 m, vaalea betoni.
+  // H0405:n tieltä siirretyt autot ovat alempana (x 53/71/80).
+  b.box("street:tram-platform:H0405", "Raitiovaunupysäkki H0405 · laituri", "tram-platform", [15, 0.14, 46], [30, 0.28, 2], p.sidewalk, { chunk: "etela", collidable: false });
+  b.box("street:tram-platform:H0406", "Raitiovaunupysäkki H0406 · laituri", "tram-platform", [10, 0.14, 38], [30, 0.28, 2], p.sidewalk, { chunk: "etela", collidable: false });
   // Autot (14) ja pakettiautot (2), yksinkertaiset laatikot.
+  // H0405-laiturin (x 0–30, z 45–47) tieltä siirretyt autot
+  // street:car:4/5/6: (8/17/28, 47,3) -> (53/71/80, 47,3),
+  // samaa pysäköintiriviä itään (ratikkalinja V1 2026-12-16).
   const carColors = ["#7a3b2e", "#2e4a6b", "#c8c8c8", "#3a3a3a", "#6b7a2e"];
   const cars = [
-    [-42, 47.3], [-33, 47.3], [-20, 47.3], [-11, 47.3], [8, 47.3], [17, 47.3], [28, 47.3], [37, 47.3], [44, 47.3],
+    [-42, 47.3], [-33, 47.3], [-20, 47.3], [-11, 47.3], [53, 47.3], [71, 47.3], [80, 47.3], [37, 47.3], [44, 47.3],
     [63.8, 4], [63.8, -8], [63.8, -20], [-63.8, 2], [-63.8, -10],
   ];
   cars.forEach(([x, z], i) => {
@@ -1392,24 +1407,32 @@ function buildTramBranches(b, p) {
   }
   // Kiskokaarteet risteyksissä: rengassektorin muotoinen alusta
   // (uusi primitiivi) + monisegmenttinen kiskonauha keskilinjalla.
-  // Kulmat ovat Space-mallin tasokulmia (0 = itä, kasvaa pohjoiseen).
+  // Kulmat ovat Space-mallin tasokulmia (0 = itä, kasvaa pohjoiseen);
+  // Astral-piste on (cx + r cos a, cz - r sin a), cz on jo käännetty.
+  // Tangenttijatkuvuus (ratikkalinja V1, 2026-12-16): kaarteen
+  // päätepisteen on oltava suoraan keskipisteen pohjois/eteläpuolella
+  // (Aleksanterinkadun raide, tangentti itä-länsi) tai itä/länsipuolella
+  // (sivukadun raide, tangentti pohjoinen-etelä). Aiemmat kaarteet
+  // olivat 90° pielessä (päätepisteet sivussa), joten vaunu ei voinut
+  // ajaa niitä. Keskipisteet on laskettu tästä ehdosta:
+  // keskus = (sivuraiteen x ∓ r, Aleksanterinkadun z − r).
   const curves = [
-    { id: "union-south-0", cx: 56.9, czSpace: -43.6, r: 10, a0: Math.PI, a1: Math.PI * 1.5, label: "Unioninkatu etelä 1" },
-    { id: "union-south-1", cx: 60.1, czSpace: -40.4, r: 10, a0: Math.PI, a1: Math.PI * 1.5, label: "Unioninkatu etelä 2" },
-    { id: "maria-north-0", cx: 111.6, czSpace: -43.6, r: 10, a0: Math.PI / 2, a1: Math.PI, label: "Mariankatu pohjoinen 1" },
-    { id: "maria-north-1", cx: 108.4, czSpace: -40.4, r: 10, a0: Math.PI / 2, a1: Math.PI, label: "Mariankatu pohjoinen 2" },
-    { id: "snellman-north-0", cx: -108.4, czSpace: -43.6, r: 7, a0: Math.PI / 2, a1: Math.PI, label: "Snellmaninkatu pohjoinen 1" },
-    { id: "snellman-north-1", cx: -111.6, czSpace: -40.4, r: 7, a0: Math.PI / 2, a1: Math.PI, label: "Snellmaninkatu pohjoinen 2" },
+    { id: "union-south-0", cx: 46.9, czSpace: -53.6, r: 10, a0: 0, a1: Math.PI / 2, label: "Unioninkatu etelä 1" },
+    { id: "union-south-1", cx: 50.1, czSpace: -50.4, r: 10, a0: 0, a1: Math.PI / 2, label: "Unioninkatu etelä 2" },
+    { id: "maria-north-0", cx: 101.6, czSpace: -33.6, r: 10, a0: -Math.PI / 2, a1: 0, label: "Mariankatu pohjoinen 1" },
+    { id: "maria-north-1", cx: 98.4, czSpace: -30.4, r: 10, a0: -Math.PI / 2, a1: 0, label: "Mariankatu pohjoinen 2" },
+    { id: "snellman-north-0", cx: -104.6, czSpace: -36.6, r: 7, a0: -Math.PI, a1: -Math.PI / 2, label: "Snellmaninkatu pohjoinen 1" },
+    { id: "snellman-north-1", cx: -101.4, czSpace: -33.4, r: 7, a0: -Math.PI, a1: -Math.PI / 2, label: "Snellmaninkatu pohjoinen 2" },
   ];
   for (const c of curves) {
     const cz = -c.czSpace;
     const chunk = chunkForPoint(c.cx, cz);
     b.multi(`street:tram-curve:${c.id}:bed`, `Kiskokaarre ${c.label} · alusta`, "tram-curve-bed",
       [ringSectorGeometry(c.cx, cz, c.r - 1.1, c.r + 1.1, c.a0, c.a1, 0.07, 0.11, 8)], p.trackBed, { chunk, collidable: false });
-    // Kaksi kiskoa keskilinjan molemmin puolin (±0,725 m), kuten
-    // Space-mallin suorat raiteet; yksi nauha ei erottunut.
+    // Kaksi kiskoa keskilinjan molemmin puolin (±0,5 m, raideleveys 1,0 m),
+    // kuten suorat raiteet; yksi nauha ei erottunut.
     const segments = [];
-    for (const off of [-0.725, 0.725]) {
+    for (const off of [-0.5, 0.5]) {
       for (let i = 0; i < 8; i++) {
         const a0 = c.a0 + (c.a1 - c.a0) * i / 8, a1 = c.a0 + (c.a1 - c.a0) * (i + 1) / 8;
         segments.push(beamGeometry(
@@ -1463,6 +1486,14 @@ function buildCatenary(b, p) {
     addPole(117, pz, -9.5, 0);
     addPole(-117, pz, 9.5, 0);
   }
+  // Raitiolinjan V1: 4 uutta pylvästä Mariankadun kaarteelle
+  // (ASTRAL-RATIKKA-SENATINTORI01, 2026-12-16). Paikat Astral (x, z),
+  // varsi osoittaa johtimen päälle (armTo); addPole ottaa zSpacen
+  // (-z) ja varren Space-suunnassa (-dz).
+  addPole(105, -50.5, 0, 6.9);    // (105, 50,5) -> johto (105, 43,6)
+  addPole(117, -44, -8.3, 3.3);   // (117, 44) -> johto (108,7, 40,7)
+  addPole(117, -36, -5.7, -0.2);  // (117, 36) -> johto (111,3, 36,2)
+  addPole(117, -30, -5.4, 0);     // (117, 30) -> johto (111,6, 30)
   // Ajojohtimet jokaisen raiteen päällä, y=6,2.
   const wires = [
     [0, 40.4, 220, true], [0, 43.6, 220, true],

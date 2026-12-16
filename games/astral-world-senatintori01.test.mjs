@@ -14,9 +14,9 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.schema, 'astral.world.senatintori.v1');
   assert.equal(d.variant, 'day');
   assert.equal(d.scale, 1);
-  assert.equal(d.counts.parts, 1941);
-  assert.equal(d.counts.triangles, 87806);
-  assert.equal(d.counts.faces, 87806);
+  assert.equal(d.counts.parts, 1959);
+  assert.equal(d.counts.triangles, 88214);
+  assert.equal(d.counts.faces, 88214);
   assert.equal(d.counts.colliders, 615);
   assert.equal(d.counts.crystals, 3);
   assert.equal(d.counts.chunks, 7);
@@ -30,14 +30,16 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   // korvasivat umpipalkit (vähemmän variantteja).
   // Korjauskierros 7, lisäys 2: 584 -> 585 — kurjen kyltin
   // tekstin uudet beam-variantit (188 vetoa, dedup).
-  assert.equal(d.counts.geometries, 585);
+  // Ratikkalinja V1: 585 -> 591 — laiturin laatikko (1) +
+  // kaarrepylväiden varsi/tukivarsi-variantit (5).
+  assert.equal(d.counts.geometries, 591);
   assert.deepEqual(d.bounds, { min: [-165, 0, -151], max: [165, 54, 139] });
   assert.equal(d.source.variant, 'day');
   // Korjauskierros 5: preset elää nyt tällä branchilla, joten
   // source.commit on branchin nimi (ei Chase-commit); blob on
   // koneellisesti tarkistettu tunniste (generaattori --check).
   assert.equal(d.source.commit, 'feature/senatintori-karttapohja-v1');
-  assert.equal(d.source.blobSha1, 'bbb3c9687db60c29ad10cf5ac667dde7fbd8b2bb');
+  assert.equal(d.source.blobSha1, '681055a81aacd05f804578245b3bd2faed302696');
   // Generaattori on repositoriossa (ei enää paikallinen tiedosto).
   assert.equal(d.source.generator, 'games/astral-world-senatintori01.generate.mjs');
 });
@@ -45,7 +47,7 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
 test('polygons(): 87 806 kolmiota, kaikki äärellisiä, värit 0..1', () => {
   const w = createSenatintori();
   const polys = w.polygons();
-  assert.equal(polys.length, 87806);
+  assert.equal(polys.length, 88214);
   // Todellinen geometrian laajuus: kentän rajat ovat x ±165, z -151..139,
   // y 0..54, mutta kierrettyjen täytekorttelien kulmat ulottuvat
   // x = 167,78:ään ja z = -151,3:een, ja maapohjan alapinta on y = -0,18.
@@ -72,7 +74,7 @@ test('polygons(): 87 806 kolmiota, kaikki äärellisiä, värit 0..1', () => {
 test('faces(): täysi metadata jokaiselle kolmiolle', () => {
   const w = createSenatintori();
   const faces = w.faces();
-  assert.equal(faces.length, 87806);
+  assert.equal(faces.length, 88214);
   for (const f of faces) {
     assert.equal(typeof f.kind, 'string');
     assert.ok(f.sourceId.startsWith('senatintori:'));
@@ -138,11 +140,13 @@ test('surfaceAt/classify: walkable, blocked, crossable; touch aina none', () => 
   assert.equal(w.classify(78.4, 0).walk, 'blocked');
 
   // Raitiovaunukiskot: alusta 0,09, kisko 0,13 (0,125 pyöristyy 2 desimaaliin).
+  // Raideleveys 1,0 m (ratikkalinja V1): pohjoisen raiteen kiskot
+  // 40,4 ± 0,5, eli eteläinen kisko z 39,9 (aiemmin 39,675, kun väli oli 1,45 m).
   const bed = w.surfaceAt(0, 40.4);
   assert.equal(bed.walk, 'crossable');
   assert.equal(bed.touch, 'none');
   assert.equal(bed.height, 0.09);
-  const rail = w.surfaceAt(0, 39.675);
+  const rail = w.surfaceAt(0, 39.9);
   assert.equal(rail.walk, 'crossable');
   assert.equal(rail.height, 0.13);
 
@@ -216,10 +220,10 @@ test('crystals: 3 oikeissa paikoissa', () => {
   for (const x of c) assert.equal(x.collectRadius, 2.5);
 });
 
-test('objects: 1 941, jokaisella sourceId; chunks 6 + always', () => {
+test('objects: 1 959, jokaisella sourceId; chunks 6 + always', () => {
   const w = createSenatintori();
   const objs = w.objects();
-  assert.equal(objs.length, 1941);
+  assert.equal(objs.length, 1959);
   const ids = new Set();
   for (const o of objs) {
     assert.ok(o.sourceId.startsWith('senatintori:'), o.sourceId);
@@ -230,18 +234,18 @@ test('objects: 1 941, jokaisella sourceId; chunks 6 + always', () => {
     assert.ok(o.bounds.min[0] <= o.bounds.max[0]);
     ids.add(o.sourceId);
   }
-  assert.equal(ids.size, 1941); // ei kahta samaa
+  assert.equal(ids.size, 1959); // ei kahta samaa
 
   const chunks = w.chunks();
   assert.equal(chunks.length, 7);
   assert.deepEqual(chunks.map((c) => c.id).sort(),
     ['always', 'etela', 'ita', 'kirkko', 'lansi', 'plaza', 'pohjoinen'].sort());
-  assert.equal(chunks.reduce((n, c) => n + c.partCount, 0), 1941);
+  assert.equal(chunks.reduce((n, c) => n + c.partCount, 0), 1959);
   assert.equal(chunks.find((c) => c.id === 'always').partCount, 5);
   assert.equal(chunks.find((c) => c.id === 'plaza').partCount, 400); // +6 BAR-kyltti +1 suojatie +2 medaljonki/rengas
-  assert.equal(chunks.find((c) => c.id === 'etela').partCount, 538); // +6 zebraa +3 räystästä +5 kurjen ristikko (korjauskierros 7) +1 kurjen kyltin teksti (korjauskierros 7, lisäys 2)
+  assert.equal(chunks.find((c) => c.id === 'etela').partCount, 546); // +6 zebraa +3 räystästä +5 kurjen ristikko (korjauskierros 7) +1 kurjen kyltin teksti (korjauskierros 7, lisäys 2) +8 ratikkalinja V1 (2 laituria + 6 pylväiden osaa)
   assert.equal(chunks.find((c) => c.id === 'kirkko').partCount, 489); // +143 kirkon tarkennus (korjauskierros 3) + 16 (korjauskierros 5: 4 rumpukatet + 12 apostolin kaapua) - 3 (korjauskierros 6: kellon edessä ollut rumpupylväs + jalusta + kapiteeli pois) - 3 (korjauskierros 7: 3 rumpupylvästä pois + 6 kellotaulua/kehystä = -3)
-  assert.equal(chunks.find((c) => c.id === 'ita').partCount, 203); // +13 Sederholm +2 räystästä +1 portin räystäs
+  assert.equal(chunks.find((c) => c.id === 'ita').partCount, 213); // +13 Sederholm +2 räystästä +1 portin räystäs +10 ratikkalinja V1 (kaarrepylväiden osia)
   assert.equal(chunks.find((c) => c.id === 'lansi').partCount, 165); // +3 räystästä
   assert.equal(chunks.find((c) => c.id === 'pohjoinen').partCount, 141); // +5 räystästä
 });
@@ -273,8 +277,8 @@ test('scale-optio skaalaa kaiken geometrian ja kyselyt', () => {
   assert.equal(w2.heightAt(0, 0), 0.03);
   assert.equal(w2.heightAt(-20, -35), 3.625); // terassi puolessa koossa
   assert.equal(w2.heightAt(-8, -16.75), 0.275); // porras 0 puolessa koossa
-  assert.equal(w2.polygons().length, 87806);
-  assert.equal(w2.objects().length, 1941);
+  assert.equal(w2.polygons().length, 88214);
+  assert.equal(w2.objects().length, 1959);
   assert.deepEqual(w2.crystals()[0].position, [1.5, 5.25, 2.5]);
   assert.equal(w2.crystals()[0].collectRadius, 1.25);
   // Kärki puolittuu: ensimmäisen kolmion jokainen koordinaatti.
@@ -373,20 +377,25 @@ test('v6-täydennys: BAR-kyltti, suojatiet, patsaan rengas, lankkukansi', () => 
   assert.ok(planks.every((o) => Math.abs(o.bounds.max[1] - 0.84) < 1e-9));
 });
 
-test('ajojohdinpylväät: 40 pylvästä, siirretyt x=±75 z=36,5 talojen ulkopuolella', () => {
+test('ajojohdinpylväät: 44 pylvästä (40 + 4 kaarrepylvästä V1), siirretyt x=±75 z=36,5 talojen ulkopuolella', () => {
   const w = createSenatintori();
   const objs = w.objects();
   const poles = objs.filter((o) => o.kind === 'catenary-pole');
-  assert.equal(poles.length, 160); // 40 pylvästä x 4 osaa
+  assert.equal(poles.length, 176); // 44 pylvästä x 4 osaa
   // Jalustat (keskipiste y 0,2) antavat pylväiden paikat.
   const bases = poles.filter((o) => Math.abs((o.bounds.min[1] + o.bounds.max[1]) / 2 - 0.2) < 0.01);
-  assert.equal(bases.length, 40);
+  assert.equal(bases.length, 44);
   const at = (x, z) => bases.some((o) =>
     Math.abs((o.bounds.min[0] + o.bounds.max[0]) / 2 - x) < 0.01 &&
     Math.abs((o.bounds.min[2] + o.bounds.max[2]) / 2 - z) < 0.01);
   assert.ok(at(75, 36.5), 'east relocated pole');
   assert.ok(at(-75, 36.5), 'west relocated pole');
   assert.ok(!at(75, 33.8) && !at(-75, 33.8), 'no pole left inside the buildings');
+  // Ratikkalinjan V1 kaarrepylväät Mariankadun kaarteella.
+  assert.ok(at(105, 50.5), 'curve pole 40');
+  assert.ok(at(117, 44), 'curve pole 41');
+  assert.ok(at(117, 36), 'curve pole 42');
+  assert.ok(at(117, 30), 'curve pole 43');
   // Yksikään jalusta ei ole Sederholmin / yliopistorivin jalanjäljessä.
   for (const b of bases) {
     const cx = (b.bounds.min[0] + b.bounds.max[0]) / 2;
@@ -521,6 +530,6 @@ test('loading(): LOD-ohje adapterille, ei latauslogiikkaa moduulissa', () => {
   assert.ok(ld.rules.length >= 4);
   // Lohkot ovat elävää dataa: samat id:t ja osamäärät kuin chunks().
   assert.deepEqual(ld.chunks.map((c) => c.id).sort(), w.chunks().map((c) => c.id).sort());
-  assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1941);
+  assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1959);
   assert.equal(ld.chunks.find((c) => c.id === 'always').partCount, 5);
 });
