@@ -9,7 +9,7 @@
  * Menetelmä: ehdokaskamerat ampuvat säteen jokaiseen maamerkkiin
  * (patsas, kirkko, karuselli, puisto, torin keskusta);
  * säde on estynyt, jos se leikkaa jonkin törmäysosan (obstacles(),
- * 631 AABB-laatikkoa) ennen maamerkkiä. AABB-testi on konservatiivinen
+ * 619 AABB-laatikkoa) ennen maamerkkiä. AABB-testi on konservatiivinen
  * (laatikko peittää enemmän kuin geometria), joten tulos on alaraja
  * näkyvyydelle — avoin tori saa silti täyden näkyvyyden, koska
  * esteet ovat matalia ja maamerkit korkealla tai aukealla.

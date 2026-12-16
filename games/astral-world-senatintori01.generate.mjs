@@ -13,10 +13,15 @@
 //                      (generointiaikaa lukuun ottamatta); poistuu koodilla 1,
 //                      jos data eroaa — todistaa regeneroinnin toistettavuuden.
 //
-// HUOM: lähdepreset on Chase-haaralla (feature/seikka-senatintori-chase01,
-// PR #83), ei mainissa. Jos preset-tiedostoa ei löydy tästä checkoutista,
-// aja generaattori checkoutissa, jossa Chase-haara on mukana, tai anna
-// --preset-polku Chase-työtilaan.
+// HUOM: lähdepreset oli aiemmin vain Chase-haaralla
+// (feature/seikka-senatintori-chase01, PR #83), ei mainissa.
+// Korjauskierroksella 3 (2026-12-15) preset tuotiin tälle
+// branchille (astral-graphics/SenaatintoriPreset.mjs) kirkon
+// tarkennuksen yhteydessä, jotta regenerointi on toistettavissa
+// tästä checkoutista; Chase-haaralla on yhä vanha preset, ja
+// uusi preset on vietävä sinne erikseen, jos Chase-työ jatkuu.
+// Jos preset-tiedostoa ei löydy tästä checkoutista, anna
+// --preset-polku checkoutiin, jossa se on.
 //
 // Kun lähdepreset muuttuu (esim. ovi- tai ikkuna-aukot lisätään presetissä):
 // päivitä SOURCE_COMMIT ja SOURCE_BLOB_SHA1 alla vastaamaan uutta preset-
@@ -39,8 +44,8 @@ import { dirname, join, resolve } from 'node:path';
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
-const SOURCE_COMMIT = '83fd2d06de6bafaf41bdc216df55e50eef3d08ce';
-const SOURCE_BLOB_SHA1 = 'aa773f230e71b6b7a2d4838fdd03bd90d48ec206';
+const SOURCE_COMMIT = '871d7d372378eea90d5e4429eeb787d92d95713f';
+const SOURCE_BLOB_SHA1 = '9f1bd87f9b862447eefb91e7d49031081ec45156';
 const SOURCE_BRANCH = 'feature/seikka-senatintori-chase01';
 const GENERATOR_REPO_PATH = 'games/astral-world-senatintori01.generate.mjs';
 

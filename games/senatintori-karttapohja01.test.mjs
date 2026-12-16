@@ -48,8 +48,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 75112);
-  assert.equal(report.counts.parts, 1782);
+  assert.equal(report.counts.triangles, 80488);
+  assert.equal(report.counts.parts, 1925);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -57,13 +57,13 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 75112 kolmiota; näkymästä on jätetty pois 24
+  // Kirjastossa 80488 kolmiota; näkymästä on jätetty pois 24
   // kristallikasvoa (korjauskierros kohta 3) — data jää kirjastoon.
-  assert.equal(batched.triangleCount, 75112 - 24);
+  assert.equal(batched.triangleCount, 80488 - 24);
   assert.equal(batched.skippedExcluded, 24);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 75112 - 24);
-  assert.equal(batched.vertexCount, (75112 - 24) * 3);
+  assert.equal(summary.triangleCount, 80488 - 24);
+  assert.equal(batched.vertexCount, (80488 - 24) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -89,7 +89,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 1782);
+  assert.ok(world.describe().counts.parts === 1925);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -107,7 +107,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (75112) säilyvät — vain näkymän erät puhdistetaan.
+  // (80488) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -121,7 +121,7 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 75112);
+  assert.equal(withCrystals.triangleCount, 80488);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
@@ -140,11 +140,33 @@ test("adapteri: tekstuurilajit + UV:t + materiaali (ei backface-cullingia)", () 
   assert.equal(textureKindForFace({ kind: "plaza-slab", v: wall.v }, [0, 1, 0]), "slab");
   const cobbleUv = uvForFace({ kind: "ground", v: [[0, 0, 0], [4, 0, 0], [4, 0, 4]] }, "cobble", [0, 1, 0]);
   assert.deepEqual(cobbleUv, [0, 0, 1, 0, 1, 1], "mukulakivi-UV:t 4 m laatta");
+  // Kirkon tekstuurit (korjauskierros 3): vain kirkko-lohkossa.
+  const churchWall = { kind: "building", chunk: "kirkko", v: [[-40, 7, -60], [-40, 20, -60], [-20, 20, -60]] };
+  assert.equal(textureKindForFace(churchWall, [0, 0, 1]), "church-facade");
+  assert.deepEqual(uvForFace(churchWall, "church-facade", [0, 0, 1]),
+    [-40 / 16, 7 / 8, -40 / 16, 20 / 8, -20 / 16, 20 / 8], "kirkon seinä-UV:t 16x8 m laatta");
+  const churchRoof = { kind: "building", chunk: "kirkko", v: [[-40, 7, -60], [-20, 7, -60], [-20, 7, -40]] };
+  assert.equal(textureKindForFace(churchRoof, [0, 1, 0]), "terrace");
+  assert.deepEqual(uvForFace(churchRoof, "terrace", [0, 1, 0]),
+    [-40 / 8, -60 / 8, -20 / 8, -60 / 8, -20 / 8, -40 / 8], "terassin UV:t 8 m laatta");
+  const domeFace = { kind: "dome", chunk: "kirkko", v: [[-16, 40, -72], [-10, 40, -72], [-10, 40, -66]] };
+  assert.equal(textureKindForFace(domeFace, [0, 1, 0]), "copper");
+  assert.deepEqual(uvForFace(domeFace, "copper", [0, 1, 0]),
+    [-16 / 3, -72 / 3, -10 / 3, -72 / 3, -10 / 3, -66 / 3], "kupolin UV:t 3 m laatta");
+  const stepFace = { kind: "step", chunk: "kirkko", v: [[-30, 0, -35], [-2, 0, -35], [-2, 0, -47]] };
+  assert.equal(textureKindForFace(stepFace, [0, 1, 0]), "granite");
+  assert.deepEqual(uvForFace(stepFace, "granite", [0, 1, 0]),
+    [-30 / 2, -35 / 2, -2 / 2, -35 / 2, -2 / 2, -47 / 2], "portaiden UV:t 2 m laatta");
+  // Kirkon ulkopuolella samat lajit eivät saa kirkkotekstuureja,
+  // ja kirkon pylväät jäävät litteiksi.
+  assert.equal(textureKindForFace({ kind: "dome", v: domeFace.v }, [0, 1, 0]), null);
+  assert.equal(textureKindForFace({ kind: "step", v: stepFace.v }, [0, 1, 0]), null);
+  assert.equal(textureKindForFace({ kind: "column", chunk: "kirkko", v: wall.v }, wallN), null);
   // Oikeasta kirjastosta: teksturoidut erät ovat olemassa joka
   // lajille, ja jokaisen erän materiaali on kaksipuolinen.
   const { batched, summary } = createKarttapohjaBatches();
   assert.ok(summary.texturedMeshCount > 0, "teksturoidut erät");
-  for (const kind of ["cobble", "slab", "facade"]) {
+  for (const kind of ["cobble", "slab", "facade", "terrace", "church-facade", "copper", "granite"]) {
     assert.ok(batched.buckets.some((b) => b.texture === kind), `${kind}-eriä on`);
   }
   for (const bucket of batched.buckets) {
@@ -164,6 +186,69 @@ test("adapteri: tekstuurilajit + UV:t + materiaali (ei backface-cullingia)", () 
   }
   assert.ok(maxU > 1 && maxU < 40, `facade-u ${maxU}`);
   assert.ok(maxV > 0 && maxV < 4, `facade-v ${maxV}`);
+});
+
+test("kirkko (korjauskierros 3): tarkempi malli, huiput ja kristallit ennallaan, LOD säilyy", () => {
+  const world = createSenatintori();
+  const objs = world.objects();
+  const byId = Object.fromEntries(objs.map((o) => [o.sourceId, o]));
+  const cat = objs.filter((o) => o.sourceId.startsWith("senatintori:cathedral:"));
+  assert.equal(cat.length, 283, "kirkon osat yhteensä");
+  // Uudet osat ovat olemassa (kapiteelit, apostolit, kellotaulu,
+  // ristit, terassin reunat, portaat, lamput, ikkunat).
+  for (const id of [
+    "senatintori:cathedral:column:0:base", "senatintori:cathedral:column:0:capital", "senatintori:cathedral:column:0:abacus",
+    "senatintori:cathedral:apostle:0", "senatintori:cathedral:apostle:0:pedestal", "senatintori:cathedral:apostle:0:head",
+    "senatintori:cathedral:clock-rim", "senatintori:cathedral:clock-face",
+    "senatintori:cathedral:clock-hour", "senatintori:cathedral:clock-minute",
+    "senatintori:cathedral:cross-bar", "senatintori:cathedral:terrace-cap-back",
+    "senatintori:cathedral:step:0:nosing", "senatintori:cathedral:railing:-30:rail",
+    "senatintori:cathedral:terrace-lamp:2:post", "senatintori:cathedral:terrace-lamp:2:globe",
+    "senatintori:cathedral:window-front:0:frame", "senatintori:cathedral:window-front:0:sill",
+    "senatintori:cathedral:window-front:0:arch",
+  ]) assert.ok(byId[id], id);
+  // Vanha litteä kellotaulu on poistunut.
+  assert.equal(byId["senatintori:cathedral:clock"], undefined);
+  // Uudet yksityiskohdat eivät ole törmäyksiä (vanhat
+  // apostolilaatikot olivat — siksi colliderit 631 -> 619).
+  for (const o of cat) {
+    if (["apostle", "clock", "cross", "window-frame"].includes(o.kind)) {
+      assert.equal(o.collidable, false, o.sourceId);
+    }
+  }
+  for (const id of ["senatintori:cathedral:terrace-lamp:2:post", "senatintori:cathedral:terrace-lamp:3:post",
+    "senatintori:cathedral:step:0:nosing", "senatintori:cathedral:terrace-cap-back"]) {
+    assert.equal(byId[id].collidable, false, id);
+  }
+  // Huiput ennallaan: kupoli 47,04 m, risti 54 m.
+  const faces = world.faces();
+  const domeTop = Math.max(...faces.filter((f) => f.sourceId === "senatintori:cathedral:dome")
+    .flatMap((f) => f.v.map((p) => p[1])));
+  assert.ok(Math.abs(domeTop - 47.04) < 1e-6, `kupolin huippu ${domeTop}`);
+  const crossTop = Math.max(...faces.filter((f) => f.sourceId.startsWith("senatintori:cathedral:cross"))
+    .flatMap((f) => f.v.map((p) => p[1])));
+  assert.ok(Math.abs(crossTop - 54) < 1e-6, `ristin huippu ${crossTop}`);
+  // Kupoli on verdigris-kuparia, portaat graniittia.
+  const domeColor = faces.find((f) => f.sourceId === "senatintori:cathedral:dome").c
+    .map((v) => Math.round(v * 255));
+  assert.deepEqual(domeColor, [94, 138, 114], "kupolin väri #5e8a72");
+  const stepColor = faces.find((f) => f.sourceId === "senatintori:cathedral:step:0").c
+    .map((v) => Math.round(v * 255));
+  assert.deepEqual(stepColor, [179, 173, 161], "portaiden väri #b3ada1");
+  // Kristallien paikat ennallaan (violetti kupolin päällä).
+  assert.deepEqual(world.crystals().map((c) => c.position),
+    [[3, 10.5, 5], [15, 6.2, 11], [-16, 47.9, -72]]);
+  // LOD: kirkon yksityiskohtalajit ovat yhä detailKinds-lajeja,
+  // ja ikkunalasit piiloutuvat yhä reduced-tilassa.
+  const detailKinds = world.loading().detailKinds;
+  for (const k of ["apostle", "clock", "cross", "window"]) assert.ok(detailKinds.includes(k), k);
+  const batched = batchLibraryFaces(world, { detailKinds });
+  assert.ok(batched.buckets.some((b) => b.detailOnly && b.kinds.includes("window")),
+    "ikkunalasien detailOnly-erä on");
+  // Aloituskehystys yhä 5/5.
+  const framing = frameKarttapohjaStart(world);
+  assert.equal(framing.visible, framing.total, "kehystys 5/5");
+  assert.equal(framing.candidateId, "overview-south");
 });
 
 test("cameraArcParams: kiertoparametrit palauttavat saman paikan", () => {
@@ -211,13 +296,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 1782 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 1925 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 1782);
+  assert.equal(assigned.totalParts, 1925);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 1782, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 1925, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);

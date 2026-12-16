@@ -18,7 +18,7 @@ import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
 import { createKarttapohjaBatches, cameraArcParams, karttapohjaMaterialSpec } from "../games/senatintori-karttapohja-adapter01.mjs";
-import { drawCobbleTexture, drawFacadeTexture, drawSlabTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
+import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap } from "../games/senatintori-karttapohja-map01.mjs";
 
@@ -87,22 +87,34 @@ try {
   scene.fogEnd = 800;
 
   const bucketMeshes = [];
-  // Tekstuurit (korjauskierros kohta 4): yksi DynamicTexture
-  // lajia + seinäväriä kohti (julkisivun tausta on erän väri),
-  // välimuistissa — ei yhtä tekstuuria / erä (171 erää).
+  // Tekstuurit (korjauskierros kohta 4, kirkon kuviot
+  // korjauskierros 3): yksi DynamicTexture lajia + seinäväriä
+  // kohti (julkisivun tausta on erän väri), välimuistissa —
+  // ei yhtä tekstuuria / erä.
   const textureCache = new Map();
   function bucketTexture(mountScene, bucket) {
     if (!bucket.texture) return null;
-    const key = bucket.texture === "facade" ? `facade:${bucket.colorHex}` : bucket.texture;
+    // Julkisivut avaimoidaan värillä (tausta on erän väri);
+    // muut lajit ovat yksivärisiä laattoja.
+    const key = (bucket.texture === "facade" || bucket.texture === "church-facade")
+      ? `${bucket.texture}:${bucket.colorHex}` : bucket.texture;
     let tex = textureCache.get(key);
     if (tex) return tex;
     const spec = bucket.texture === "cobble" ? SENATINTORI_TEXTURE_TILES.cobble
       : bucket.texture === "slab" ? SENATINTORI_TEXTURE_TILES.slab
+      : bucket.texture === "terrace" ? SENATINTORI_TEXTURE_TILES.terrace
+      : bucket.texture === "church-facade" ? SENATINTORI_TEXTURE_TILES["church-facade"]
+      : bucket.texture === "copper" ? SENATINTORI_TEXTURE_TILES.copper
+      : bucket.texture === "granite" ? SENATINTORI_TEXTURE_TILES.granite
       : SENATINTORI_TEXTURE_TILES.facade;
     tex = new Babylon.DynamicTexture(`karttapohja-tex-${key}`, { width: spec.width, height: spec.height }, mountScene, false);
     const ctx = tex.getContext();
     if (bucket.texture === "cobble") drawCobbleTexture(ctx, {});
     else if (bucket.texture === "slab") drawSlabTexture(ctx, {});
+    else if (bucket.texture === "terrace") drawTerraceTexture(ctx, {});
+    else if (bucket.texture === "church-facade") drawChurchFacadeTexture(ctx, { wallColor: bucket.colorHex });
+    else if (bucket.texture === "copper") drawCopperTexture(ctx, {});
+    else if (bucket.texture === "granite") drawGraniteTexture(ctx, {});
     else drawFacadeTexture(ctx, { wallColor: bucket.colorHex });
     tex.update();
     if (Babylon.Texture?.WRAP_ADDRESSMODE !== undefined) {

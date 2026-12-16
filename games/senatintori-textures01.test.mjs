@@ -7,9 +7,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SENATINTORI_TEXTURE_TILES,
+  drawChurchFacadeTexture,
   drawCobbleTexture,
+  drawCopperTexture,
   drawFacadeTexture,
+  drawGraniteTexture,
   drawSlabTexture,
+  drawTerraceTexture,
   senatintoriSeededRandom,
 } from "./senatintori-textures01.mjs";
 
@@ -101,4 +105,72 @@ test("julkisivu: litRatio 0 on pimeä, 1 on valaistu", () => {
   const lit = recordingCtx();
   const outLit = drawFacadeTexture(lit, { litRatio: 1 });
   assert.equal(outLit.lit, outLit.windows);
+});
+
+// --- Kirkon kuviot (korjauskierros 3) ----------------------------------------
+test("terassi: 4x4 laattaa, saumat, laatta 8 m", () => {
+  assert.equal(SENATINTORI_TEXTURE_TILES.terrace.tileMeters, 8);
+  assert.equal(SENATINTORI_TEXTURE_TILES.terrace.cells, 4);
+  const ctx = recordingCtx();
+  const out = drawTerraceTexture(ctx, {});
+  assert.equal(out.slabs, 16, "4x4 laattaa");
+  assert.equal(out.speckles, 16 * 24, "24 pilkkua / laatta");
+  assert.equal(ctx.calls.fills[0], "#a9a294", "sauma taustana");
+  assert.equal(ctx.calls.rects[0][2], 512, "tausta koko kangas");
+  const ctx2 = recordingCtx();
+  const out2 = drawTerraceTexture(ctx2, {});
+  assert.deepEqual(ctx.calls.rects, ctx2.calls.rects);
+  assert.deepEqual(out, out2);
+});
+
+test("kirkon julkisivu: valkoinen rappaus, ei ikkunaruudukkoa", () => {
+  assert.equal(SENATINTORI_TEXTURE_TILES["church-facade"].tileMetersX, 16);
+  assert.equal(SENATINTORI_TEXTURE_TILES["church-facade"].tileMetersY, 8);
+  const ctx = recordingCtx();
+  const out = drawChurchFacadeTexture(ctx, { wallColor: "#e8e4da" });
+  assert.equal(ctx.calls.fills[0], "#e8e4da", "seinäväri taustana");
+  // Ei ikkunalaseja eikä -kehyksiä: kirkon ikkunat ovat geometriaa.
+  assert.ok(!ctx.calls.fills.includes("#39424c"), "ei maalattuja laseja");
+  assert.ok(!ctx.calls.fills.includes("#ffca7d"), "ei valaistuja laseja");
+  // Kerroslistat + sokkeli yhä mukana.
+  assert.ok(ctx.calls.fills.includes("rgba(255,252,240,0.6)"), "kerroslistat");
+  assert.ok(ctx.calls.fills.includes("rgba(105,95,80,0.3)"), "sokkelin kaista");
+  const ctx2 = recordingCtx();
+  assert.deepEqual(drawChurchFacadeTexture(ctx2, { wallColor: "#e8e4da" }), out);
+  assert.deepEqual(ctx.calls.rects, ctx2.calls.rects);
+});
+
+test("kupari: verdigris-pohja, laikkuja, laatta 3 m", () => {
+  assert.equal(SENATINTORI_TEXTURE_TILES.copper.tileMeters, 3);
+  const ctx = recordingCtx();
+  const out = drawCopperTexture(ctx, {});
+  assert.equal(out.blotches, 46, "46 laikkua");
+  assert.equal(ctx.calls.fills[0], "rgb(94,138,114)", "verdigris-pohja");
+  const ctx2 = recordingCtx();
+  const out2 = drawCopperTexture(ctx2, {});
+  assert.deepEqual(ctx.calls.rects, ctx2.calls.rects);
+  assert.deepEqual(out, out2);
+});
+
+test("graniitti: 4x4 kiveä, harmaa pohja, laatta 2 m", () => {
+  assert.equal(SENATINTORI_TEXTURE_TILES.granite.tileMeters, 2);
+  assert.equal(SENATINTORI_TEXTURE_TILES.granite.cells, 4);
+  const ctx = recordingCtx();
+  const out = drawGraniteTexture(ctx, {});
+  assert.equal(out.stones, 16, "4x4 kiveä");
+  assert.equal(out.speckles, 16 * 18, "18 pilkkua / kivi");
+  assert.equal(ctx.calls.fills[0], "#8a857c", "sauma taustana");
+  // 1 tausta + 16 kiveä + 288 pilkkua; ensimmäisen kiven väri
+  // on pohja ±10 (seedattu heitto, ei tarkka arvo).
+  assert.equal(ctx.calls.rects.length, 1 + 16 + 16 * 18, "kaikki rectit");
+  const m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(ctx.calls.rects[1][4]);
+  assert.ok(m, `ensimmäinen kivi rgb-muodossa: ${ctx.calls.rects[1][4]}`);
+  for (let i = 0; i < 3; i++) {
+    const base = [179, 173, 161][i];
+    assert.ok(Math.abs(Number(m[i + 1]) - base) <= 10, `kanava ${i} pohjan ±10 sisällä`);
+  }
+  const ctx2 = recordingCtx();
+  const out2 = drawGraniteTexture(ctx2, {});
+  assert.deepEqual(ctx.calls.rects, ctx2.calls.rects);
+  assert.deepEqual(out, out2);
 });

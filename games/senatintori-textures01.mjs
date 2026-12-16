@@ -15,6 +15,12 @@
  * - torin ruudukkokiveys laatalle (textures.md §3),
  * - julkisivutekstuuri rakennusten pystyseinille (textures.md §1):
  *   ikkunaruudukko + kerroslistat + rustikoitu alakerta.
+ * Korjauskierros 3 (2026-12-15) lisää kirkon kuviot:
+ * - terassin kiveys (vaalea laatta, ei enää litteä valkoinen pinta),
+ * - kirkon julkisivu (valkoinen rappaus, ei maalattua ikkunaruudukkoa —
+ *   kirkon ikkunat ovat geometriaa),
+ * - patinoitunut kupari kupoleille (vihreä marmorikuvio),
+ * - harmaa graniitti portaille.
  * Kaikki piirretään fillRect-pohjaisesti, jotta funktiot ovat
  * testattavissa Nodessa tallentavalla kontekstilla.
  *
@@ -38,6 +44,20 @@ export const SENATINTORI_TEXTURE_TILES = Object.freeze({
   // Julkisivu: 512×256 px kangas, 8×3 ikkunaa; laatta 16 m leveä,
   // 8 m korkea (kerros ~2,7 m) — toistuu seinän mitan mukaan.
   facade: Object.freeze({ width: 512, height: 256, tileMetersX: 16, tileMetersY: 8, cols: 8, rows: 3 }),
+  // Kirkon terassi: 512 px kangas, 4×4 laattaa; laatta 8 m ->
+  // kivi 2 m. Vaalea lämmin kivi, tummat saumat.
+  terrace: Object.freeze({ width: 512, height: 512, tileMeters: 8, cells: 4 }),
+  // Kirkon julkisivu: 512×256 px kangas, laatta 16×8 m kuten
+  // facade, mutta ILMAN ikkunaruudukkoa — kirkon ikkunat ovat
+  // geometriaa (preset), joten maalattu ruudukko tekisi
+  // tuplaikkunat. Valkoinen rappaus + kerroslistat + sokkeli.
+  "church-facade": Object.freeze({ width: 512, height: 256, tileMetersX: 16, tileMetersY: 8 }),
+  // Patinoitunut kupari (kupolit): 256 px kangas, laatta 3 m.
+  // Vihreä marmorikuvio, ei suuntariippuvuutta (tasoprojektio).
+  copper: Object.freeze({ width: 256, height: 256, tileMeters: 3 }),
+  // Harmaa graniitti (portaat): 256 px kangas, 4×4 kiveä;
+  // laatta 2 m -> kivi 0,5 m.
+  granite: Object.freeze({ width: 256, height: 256, tileMeters: 2, cells: 4 }),
 });
 
 /** Deterministinen satunnaislukugeneraattori (mulberry32). */
@@ -193,4 +213,137 @@ export function drawFacadeTexture(ctx, {
   ctx.fillStyle = "#f4efe0";
   ctx.fillRect(0, 206, width, 3.5);
   return Object.freeze({ windows, lit, cols, rows, width, height });
+}
+
+/**
+ * Kirkon terassin kiveys (korjauskierros 3): 4×4 vaaleaa
+ * laattaa (2 m), tummat saumat, laattakohtainen kirkkausheitto
+ * ±8 ja pilkkuja. Terassi oli aiemmin iso litteä valkoinen
+ * tekstuuriton pinta — nyt se on kiveystä.
+ */
+export function drawTerraceTexture(ctx, {
+  size = SENATINTORI_TEXTURE_TILES.terrace.width,
+  base = [217, 212, 200],
+  seam = "#a9a294",
+  cells = SENATINTORI_TEXTURE_TILES.terrace.cells,
+  seed = 31,
+} = {}) {
+  const rnd = senatintoriSeededRandom(seed);
+  const cell = size / cells;
+  ctx.fillStyle = seam;
+  ctx.fillRect(0, 0, size, size);
+  let slabs = 0, speckles = 0;
+  for (let row = 0; row < cells; row++) {
+    for (let col = 0; col < cells; col++) {
+      const v = Math.round((rnd() * 2 - 1) * 8);
+      ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
+      ctx.fillRect(col * cell + 3, row * cell + 3, cell - 6, cell - 6);
+      for (let i = 0; i < 24; i++) {
+        const dark = rnd() < 0.5;
+        ctx.fillStyle = dark ? "rgba(120,112,96,0.18)" : "rgba(240,236,226,0.18)";
+        ctx.fillRect(col * cell + 6 + rnd() * (cell - 12), row * cell + 6 + rnd() * (cell - 12), 3 + rnd() * 6, 2 + rnd() * 4);
+        speckles++;
+      }
+      slabs++;
+    }
+  }
+  return Object.freeze({ slabs, speckles, size, cells });
+}
+
+/**
+ * Kirkon julkisivu (korjauskierros 3): valkoinen rapattu pinta,
+ * rappausvaihtelu, kaksi kerroslistaa ja rustikoitu sokkeli —
+ * mutta EI ikkunaruudukkoa: kirkon ikkunat ovat geometriaa
+ * (presetissä kehys + lasi + kaari), joten maalattu ruudukko
+ * tekisi tuplaikkunat. wallColor tulee erän väristä
+ * (kirkon runko #e8e4da, sokkeli tummempi).
+ */
+export function drawChurchFacadeTexture(ctx, {
+  width = SENATINTORI_TEXTURE_TILES["church-facade"].width,
+  height = SENATINTORI_TEXTURE_TILES["church-facade"].height,
+  wallColor = "#e8e4da",
+  seed = 41,
+} = {}) {
+  const rnd = senatintoriSeededRandom(seed);
+  ctx.fillStyle = wallColor;
+  ctx.fillRect(0, 0, width, height);
+  // Rappausvaihtelu: 24 suorakulmiota, opasiteetti 0..0,04.
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = `rgba(120,110,95,${(rnd() * 0.04).toFixed(3)})`;
+    ctx.fillRect(rnd() * width, rnd() * height, 15 + rnd() * 40, 4 + rnd() * 11);
+  }
+  // Kerroslistat: vaaleat viivat 1/3 ja 2/3 korkeudesta.
+  ctx.fillStyle = "rgba(255,252,240,0.6)";
+  ctx.fillRect(0, Math.round(height / 3), width, 2);
+  ctx.fillRect(0, Math.round((2 * height) / 3), width, 2);
+  // Rustikoitu sokkeli: tumma kaista + vaaka viiva.
+  ctx.fillStyle = "rgba(105,95,80,0.3)";
+  ctx.fillRect(0, 209, width, height - 209);
+  ctx.fillStyle = "#f4efe0";
+  ctx.fillRect(0, 206, width, 3.5);
+  return Object.freeze({ width, height, wallColor });
+}
+
+/**
+ * Patinoitunut kupari (korjauskierros 3): vihreä marmorikuvio
+ * kupoleille. Pohja verdigris (#5e8a72), päällä tummempia ja
+ * vaaleampia laikkuja — ei suuntariippuvuutta, joten
+ * tasoprojektio (x/z) riittää UV:ksi.
+ */
+export function drawCopperTexture(ctx, {
+  size = SENATINTORI_TEXTURE_TILES.copper.width,
+  base = [94, 138, 114],
+  seed = 53,
+} = {}) {
+  const rnd = senatintoriSeededRandom(seed);
+  ctx.fillStyle = rgb(base);
+  ctx.fillRect(0, 0, size, size);
+  let blotches = 0;
+  for (let i = 0; i < 46; i++) {
+    const dark = rnd() < 0.5;
+    ctx.fillStyle = dark ? "rgba(58,92,72,0.35)" : "rgba(140,175,152,0.30)";
+    ctx.fillRect(rnd() * size, rnd() * size, 12 + rnd() * 42, 8 + rnd() * 30);
+    blotches++;
+  }
+  // Pystysuorat valumajuovat: ohuet, haaleat.
+  for (let i = 0; i < 18; i++) {
+    ctx.fillStyle = "rgba(70,105,84,0.20)";
+    ctx.fillRect(rnd() * size, 0, 2 + rnd() * 3, size * (0.3 + rnd() * 0.7));
+  }
+  return Object.freeze({ blotches, size });
+}
+
+/**
+ * Harmaa graniitti (korjauskierros 3): portaiden pinta.
+ * 4×4 kiveä (0,5 m), harmaa pohja, tummat/vaaleat pilkut,
+ * saumat. Portaat olivat aiemmin samaa vaaleaa kiveä kuin
+ * julkisivu (p.stone); nyt oma harmaa graniittinsa (p.granite).
+ */
+export function drawGraniteTexture(ctx, {
+  size = SENATINTORI_TEXTURE_TILES.granite.width,
+  base = [179, 173, 161],
+  seam = "#8a857c",
+  cells = SENATINTORI_TEXTURE_TILES.granite.cells,
+  seed = 67,
+} = {}) {
+  const rnd = senatintoriSeededRandom(seed);
+  const cell = size / cells;
+  ctx.fillStyle = seam;
+  ctx.fillRect(0, 0, size, size);
+  let stones = 0, speckles = 0;
+  for (let row = 0; row < cells; row++) {
+    for (let col = 0; col < cells; col++) {
+      const v = Math.round((rnd() * 2 - 1) * 10);
+      ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
+      ctx.fillRect(col * cell + 2, row * cell + 2, cell - 4, cell - 4);
+      for (let i = 0; i < 18; i++) {
+        const dark = rnd() < 0.5;
+        ctx.fillStyle = dark ? "rgba(90,84,74,0.25)" : "rgba(220,214,202,0.25)";
+        ctx.fillRect(col * cell + 4 + rnd() * (cell - 8), row * cell + 4 + rnd() * (cell - 8), 2 + rnd() * 5, 2 + rnd() * 4);
+        speckles++;
+      }
+      stones++;
+    }
+  }
+  return Object.freeze({ stones, speckles, size, cells });
 }

@@ -42,10 +42,24 @@ export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal"]));
  * - ruudukkokiveys: torin laatta (plaza-slab), laatta 9,5×62/7 m.
  * - julkisivu: rakennusten pystyseinät (building/fill-block),
  *   laatta 16×8 m; katot ja muut pinnat jäävät litteiksi.
+ * - kirkko (chunk "kirkko", korjauskierros 3): kupolit
+ *   patinoitua kuparia, portaat graniittia, terassin
+ *   vaakapinnat terassikiveystä, pystyseinät kirkon
+ *   julkisivua (valkoinen rappaus, ei maalattua
+ *   ikkunaruudukkoa — ikkunat ovat geometriaa).
  * Muut lajit: null (litteä väri, ei UV-kuviota).
  */
 export function textureKindForFace(face, normal) {
   if (!face || typeof face.kind !== "string") return null;
+  if (face.chunk === "kirkko") {
+    if (face.kind === "dome") return "copper";
+    if (face.kind === "step") return "granite";
+    if (face.kind === "building" || face.kind === "fill-block") {
+      if (Array.isArray(normal) && Math.abs(normal[1]) > 0.5) return "terrace";
+      if (Array.isArray(normal) && Math.abs(normal[1]) < 0.5) return "church-facade";
+    }
+    return null;
+  }
   if (face.kind === "terrain" || face.kind === "ground") return "cobble";
   if (face.kind === "plaza-slab") return "slab";
   if (face.kind === "building" || face.kind === "fill-block") {
@@ -73,6 +87,31 @@ export function uvForFace(face, texture, normal) {
     const { tileMetersX, tileMetersY } = SENATINTORI_TEXTURE_TILES.facade;
     const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
     return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / tileMetersX, p[1] / tileMetersY]);
+  }
+  if (texture === "church-facade") {
+    const { tileMetersX, tileMetersY } = SENATINTORI_TEXTURE_TILES["church-facade"];
+    const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
+    return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / tileMetersX, p[1] / tileMetersY]);
+  }
+  if (texture === "terrace") {
+    const t = SENATINTORI_TEXTURE_TILES.terrace.tileMeters;
+    if (Array.isArray(normal) && Math.abs(normal[1]) > 0.5) {
+      return face.v.flatMap((p) => [p[0] / t, p[2] / t]);
+    }
+    const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
+    return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / t, p[1] / t]);
+  }
+  if (texture === "copper") {
+    const t = SENATINTORI_TEXTURE_TILES.copper.tileMeters;
+    return face.v.flatMap((p) => [p[0] / t, p[2] / t]);
+  }
+  if (texture === "granite") {
+    const t = SENATINTORI_TEXTURE_TILES.granite.tileMeters;
+    if (Array.isArray(normal) && Math.abs(normal[1]) > 0.5) {
+      return face.v.flatMap((p) => [p[0] / t, p[2] / t]);
+    }
+    const alongZ = Array.isArray(normal) && Math.abs(normal[0]) >= Math.abs(normal[2]);
+    return face.v.flatMap((p) => [(alongZ ? p[2] : p[0]) / t, p[1] / t]);
   }
   return null;
 }

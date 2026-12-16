@@ -47,11 +47,15 @@ Tiedostot:
   HUOM: preset on Chase-haaralla (`feature/seikka-senatintori-chase01`,
   PR #83), ei mainissa; jos preset puuttuu checkoutista, anna
   `--preset <polku>` Chase-työtilaan.
-- **Luvut (presetistä, varmistettu):** 1 782 osaa, 75 112 kolmiota,
-  631 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
+- **Luvut (presetistä, varmistettu):** 1 925 osaa, 80 488 kolmiota,
+  619 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
   / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
   kolmiota (BAR-kyltti 6, Sederholm +13, räystäät 15, lankut 12,
-  suojatiet 7, medaljonki+rengas 2).
+  suojatiet 7, medaljonki+rengas 2). Korjauskierros 3 (2026-12-15):
+  +143 osaa / +5 376 kolmiota (kirkon tarkennus: kapiteelit,
+  apostolit, ikkunat, kellotaulu, ristit, terassi, portaat, lamput);
+  colliders 631 -> 619 (vanhat apostolilaatikot eivät enää
+  törmäyksiä).
 
 ## Formaatti
 
@@ -61,8 +65,8 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **535 uniikkia geometriaa** 1 782 osalle
-  (1 247 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
+  Mitattu tulos: **572 uniikkia geometriaa** 1 925 osalle
+  (1 353 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
   Aiemmin 507 / 1 727; +28 tulee uusista geometrioista
   (mansardikatto, BAR-vedot, suojatieraidat, rengas, lankut,
@@ -110,7 +114,7 @@ Käsin kirjoitettu tiedosto `astral-world-senatintori01.details.mjs`
   valoa (kuusi, tori, kirkko; paikat/värit/voimakkuudet),
   päivänvalo (hemi 1,50, aurinko 1,35, sumu 200–480 m — Chasen
   `SenaatintoriGraphicsScene`), emissiiviset lajit (6 kpl) ja
-  hehkupisteet (26 lampunpalloa + 20 kuusen valoa + 163
+  hehkupisteet (28 lampunpalloa + 20 kuusen valoa + 163
   valonauhan lamppua + karusellin 72 rengaspistettä).
   Maan emissiivinen pohja (kerroin 0,30) on Chasen
   `SenaatintoriGroundLight.mjs`:ssä, ei datassa.
@@ -151,7 +155,7 @@ w.obstacleAt(x, z);// { id, sourceId, kind, min, max } tai null
 w.stepBlocked(x0, z0, x1, z1); // true jos liikettä ei sallita
 w.objects();       // 1 782: { sourceId, kind, chunk, bounds, collidable, color }
 w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
-w.obstacles();     // colliders-aineisto, 631 kpl
+w.obstacles();     // colliders-aineisto, 619 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
 w.chunks();        // 6 lohkoa + always
 w.textures();      // 14 tekstuurikuviota (luettelo; kuvaus textures.md:ssä)
@@ -231,8 +235,8 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 782 osaa geometrioineen (75 112 kolmiota),
-colliders (631), kristallit (3), lohkot (6 + always), maasto-grid,
+Tallennettu: kaikki 1 925 osaa geometrioineen (80 488 kolmiota),
+colliders (619), kristallit (3), lohkot (6 + always), maasto-grid,
 sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
 LOD-ohje — ks. yllä).
 
@@ -309,7 +313,7 @@ Täydennyksessä 2026-12-12 ratkaistut puutteet (aiempi lista alla):
   - **Generaattorin `collidable`-korjaus:** aiemmin datassa
     KAIKKI osat olivat `collidable: true`, koska generaattori
     luki preset-osan olematonta kenttää; nyt lippu tulee
-    preset `colliders`-listasta (631 totta / 1 151 epätotta).
+    preset `colliders`-listasta (619 totta / 1 306 epätotta).
     `obstacles()` oli jo oikein (se käyttää colliders-listaa);
     korjaus koskee vain `faces()`/`objects()`-metadataa.
 - **Satunnaishajonta:** kojujen, puiden ja ihmisten paikat ovat

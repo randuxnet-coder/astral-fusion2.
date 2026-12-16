@@ -433,26 +433,42 @@ export function createSenatintoriKarttapohjaMap({
   zoomCluster.style.cssText = "position:absolute;left:6px;bottom:6px;z-index:2;display:flex;gap:4px;";
   const zoomInButton = makeTool("zoom-in", "+", "Lähennä karttaa", false, zoomCluster);
   const zoomOutButton = makeTool("zoom-out", "−", "Loitonna karttaa", false, zoomCluster);
+  // Koon muutos napeilla (korjauskierros 3, kohta 1): kahvaveto
+  // on ensisijainen tapa, mutta ikkunan koon on muututtava myös
+  // silloin, jos vetoele ei syystä tai toisesta toimi selaimessa
+  // (esim. osoitin kaapataan 3D-kameralle). Napit muuttavat
+  // leveyttä ×1,25 / ÷1,25 samalla rajauksella (100 px .. 40 %
+  // isännästä) ja tallentavat sen — aina näkyvässä klusterissa,
+  // jotta ne löytyvät ilman ohjainrivin avaamista.
+  const sizeSeparator = documentRef.createElement("span");
+  sizeSeparator.textContent = "│";
+  sizeSeparator.style.cssText = "align-self:center;color:#ffffff88;";
+  zoomCluster.append(sizeSeparator);
+  const sizeLabel = documentRef.createElement("span");
+  sizeLabel.textContent = "Koko";
+  sizeLabel.style.cssText = "align-self:center;color:#f5e8c9;font:12px system-ui;";
+  zoomCluster.append(sizeLabel);
+  const sizeMinusButton = makeTool("size-minus", "−", "Pienennä apuikkunaa", false, zoomCluster);
+  const sizePlusButton = makeTool("size-plus", "+", "Suurenna apuikkunaa", false, zoomCluster);
   body.append(controlsWrap, canvas);
   panel.append(zoomCluster);
 
   // Koon muutos: kahva oikeassa alakulmassa (uusi vs. Seikan ikkuna).
-  // Korjaus 2026-12-15 (2), kohta 1: edellinen toteutus (28 px
-  // kahva, setPointerCapture + liike-kuuntelijat kahvalla itsellään)
-  // ei muuttanut kokoa selaimessa, vaikka node-testi meni läpi.
-  // Perimmäinen syy: veto lähtee 28 px kahvasta, mutta osoitin
-  // poistuu kahvan päältä heti vedon alussa — kahvan omat
-  // pointermove-kuuntelijat eivät sen jälkeen saa tapahtumia, eikä
-  // pointer-capture pelastanut vetoa (capture-kohde ja ikkunan
-  // kuuntelijat jäivät kilpailemaan samasta vedosta). Node-testi
-  // ampui tapahtumat suoraan kahvalle, joten vika ei näkynyt
-  // testissä. Raahaus toimii samalla sivulla, koska se kuuntelee
-  // liikettä PELKÄSTÄÄN ikkunalla (window): ei capturea, ei
-  // kohde-elementin kuuntelijoita. Koon muutos tekee nyt
-  // täsmälleen saman — veto kuunnellaan vain ikkunalla — ja
-  // paneeli delegoi pointerdownin kahvalle siltä varalta, että
-  // kahvan oma kuuntelija ei jostain syystä osu. Kahva on nyt
-  // 36 px, jotta osuma-alue kestää vedon alun.
+  // Korjaus 2026-12-15 (3), kohta 1: kierrosten 1–2 korjaukset
+  // eivät koskaan päätyneet testattuun esitykseen — kummankaan
+  // kierroksen committia ei ollut pushattu (origin pysyi
+  // headissa 5567e85) ja paikallinen dist-nippu sisälsi yhä
+  // kierroksen 1 koodin (28 px kahva, ei startResizea), joten
+  // selaintesti testasi vanhaa koodia kahteen kertaan. Tämä
+  // kierros pushetaan ja nippu rakennetaan uudelleen ennen
+  // selaintarkistusta. Itse veto on yhä ikkunalla kuunneltu
+  // (kuten toimiva raahaus) + paneelidelegointi, ja lisäksi
+  // kahva ottaa nyt pointer-capturen vedon ajaksi: capture ei
+  // kilpaile ikkunan kuuntelijoiden kanssa, koska tapahtumat
+  // kuplivat kahvalta ikkunalle yhä — se vain varmistaa, että
+  // veto ei katoa, jos osoitin lähtee kahvan päältä. Jos veto
+  // ei silti toimisi jossain selaimessa, koko muuttuu
+  // Koko-napista (+/−, aina näkyvässä zoom-klusterissa).
   // Pienennettynä kahva piilotetaan: silloin se osuisi otsikon
   // päälle ja sen veto aloittaisi raahauksen.
   const resizeHandle = documentRef.createElement("div");
@@ -497,6 +513,23 @@ export function createSenatintoriKarttapohjaMap({
   });
   zoomInButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom * 1.5, 1, 4); saveViewPrefs(); update(); });
   zoomOutButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom / 1.5, 1, 4); saveViewPrefs(); update(); });
+  // Koon muutos napeilla: sama rajaus kuin kahvavedolla.
+  function applyPanelWidth(next) {
+    const hostRect = host.getBoundingClientRect?.();
+    const hostWidth = hostRect?.width || view.innerWidth || 1024;
+    const width = karttapohjaMapClampWidth(next, { width: hostWidth });
+    panel.style.width = width + "px";
+    prefs.width = width;
+    writePrefs(storage, prefs);
+    clampPanelIntoHost();
+    return width;
+  }
+  sizeMinusButton.addEventListener("click", () => {
+    applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) / 1.25);
+  });
+  sizePlusButton.addEventListener("click", () => {
+    applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) * 1.25);
+  });
   centerButton.addEventListener("click", () => { mapView.zoom = 1; mapView.center = null; saveViewPrefs(); update(); });
   tracksButton.addEventListener("click", () => { showTracks = !showTracks; saveViewPrefs(); updateToolStates(); update(); });
   parkButton.addEventListener("click", () => { showPark = !showPark; saveViewPrefs(); updateToolStates(); update(); });
@@ -593,9 +626,11 @@ export function createSenatintoriKarttapohjaMap({
   });
 
   // Koon muutos kahvasta vetämällä (leveys 100 px .. 40 % isännästä).
-  // Veto kuunnellaan VAIN ikkunalla (view/window), kuten toimiva
-  // otsikon raahaus — ei setPointerCapturea eikä kahvan omia
-  // liike-kuuntelijoita (ks. kahvan kommentti yllä).
+  // Veto kuunnellaan ikkunalla (view/window), kuten toimiva
+  // otsikon raahaus — ei kahvan omia liike-kuuntelijoita
+  // (ks. kahvan kommentti yllä). Kahva ottaa lisäksi
+  // pointer-capturen, jotta veto ei katoa osoittimen lähtiessä
+  // kahvan päältä; capture ei estä kuplimista ikkunalle.
   let resizing = null;
   const onResizeMove = (event) => {
     if (!resizing) return;
@@ -617,6 +652,8 @@ export function createSenatintoriKarttapohjaMap({
   function startResize(event) {
     if (resizing) return false;
     event.preventDefault?.();
+    event.stopPropagation?.();
+    try { resizeHandle.setPointerCapture?.(event.pointerId); } catch { /* ei capture-tukea */ }
     resizing = { x: event.clientX, startWidth: parseInt(panel.style.width, 10) || mapLayout.width };
     view.addEventListener?.("pointermove", onResizeMove);
     view.addEventListener?.("pointerup", onResizeEnd);

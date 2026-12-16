@@ -14,17 +14,17 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
   assert.equal(d.schema, 'astral.world.senatintori.v1');
   assert.equal(d.variant, 'day');
   assert.equal(d.scale, 1);
-  assert.equal(d.counts.parts, 1782);
-  assert.equal(d.counts.triangles, 75112);
-  assert.equal(d.counts.faces, 75112);
-  assert.equal(d.counts.colliders, 631);
+  assert.equal(d.counts.parts, 1925);
+  assert.equal(d.counts.triangles, 80488);
+  assert.equal(d.counts.faces, 80488);
+  assert.equal(d.counts.colliders, 619);
   assert.equal(d.counts.crystals, 3);
   assert.equal(d.counts.chunks, 7);
-  assert.equal(d.counts.geometries, 535);
+  assert.equal(d.counts.geometries, 572);
   assert.deepEqual(d.bounds, { min: [-165, 0, -151], max: [165, 54, 139] });
   assert.equal(d.source.variant, 'day');
-  assert.match(d.source.commit, /^83fd2d06/);
-  assert.equal(d.source.blobSha1, 'aa773f230e71b6b7a2d4838fdd03bd90d48ec206');
+  assert.match(d.source.commit, /^871d7d37/);
+  assert.equal(d.source.blobSha1, '9f1bd87f9b862447eefb91e7d49031081ec45156');
   // Generaattori on repositoriossa (ei enää paikallinen tiedosto).
   assert.equal(d.source.generator, 'games/astral-world-senatintori01.generate.mjs');
 });
@@ -32,7 +32,7 @@ test('moduuli latautuu ja describe() täsmää lähteeseen', () => {
 test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
   const w = createSenatintori();
   const polys = w.polygons();
-  assert.equal(polys.length, 75112);
+  assert.equal(polys.length, 80488);
   // Todellinen geometrian laajuus: kentän rajat ovat x ±165, z -151..139,
   // y 0..54, mutta kierrettyjen täytekorttelien kulmat ulottuvat
   // x = 167,78:ään ja z = -151,3:een, ja maapohjan alapinta on y = -0,18.
@@ -59,7 +59,7 @@ test('polygons(): 75 112 kolmiota, kaikki äärellisiä, värit 0..1', () => {
 test('faces(): täysi metadata jokaiselle kolmiolle', () => {
   const w = createSenatintori();
   const faces = w.faces();
-  assert.equal(faces.length, 75112);
+  assert.equal(faces.length, 80488);
   for (const f of faces) {
     assert.equal(typeof f.kind, 'string');
     assert.ok(f.sourceId.startsWith('senatintori:'));
@@ -203,10 +203,10 @@ test('crystals: 3 oikeissa paikoissa', () => {
   for (const x of c) assert.equal(x.collectRadius, 2.5);
 });
 
-test('objects: 1 782, jokaisella sourceId; chunks 6 + always', () => {
+test('objects: 1 925, jokaisella sourceId; chunks 6 + always', () => {
   const w = createSenatintori();
   const objs = w.objects();
-  assert.equal(objs.length, 1782);
+  assert.equal(objs.length, 1925);
   const ids = new Set();
   for (const o of objs) {
     assert.ok(o.sourceId.startsWith('senatintori:'), o.sourceId);
@@ -217,17 +217,17 @@ test('objects: 1 782, jokaisella sourceId; chunks 6 + always', () => {
     assert.ok(o.bounds.min[0] <= o.bounds.max[0]);
     ids.add(o.sourceId);
   }
-  assert.equal(ids.size, 1782); // ei kahta samaa
+  assert.equal(ids.size, 1925); // ei kahta samaa
 
   const chunks = w.chunks();
   assert.equal(chunks.length, 7);
   assert.deepEqual(chunks.map((c) => c.id).sort(),
     ['always', 'etela', 'ita', 'kirkko', 'lansi', 'plaza', 'pohjoinen'].sort());
-  assert.equal(chunks.reduce((n, c) => n + c.partCount, 0), 1782);
+  assert.equal(chunks.reduce((n, c) => n + c.partCount, 0), 1925);
   assert.equal(chunks.find((c) => c.id === 'always').partCount, 5);
   assert.equal(chunks.find((c) => c.id === 'plaza').partCount, 400); // +6 BAR-kyltti +1 suojatie +2 medaljonki/rengas
   assert.equal(chunks.find((c) => c.id === 'etela').partCount, 532); // +6 zebraa +3 räystästä
-  assert.equal(chunks.find((c) => c.id === 'kirkko').partCount, 336); // +12 lankkua +1 portin räystäs
+  assert.equal(chunks.find((c) => c.id === 'kirkko').partCount, 479); // +143 kirkon tarkennus (korjauskierros 3)
   assert.equal(chunks.find((c) => c.id === 'ita').partCount, 203); // +13 Sederholm +2 räystästä +1 portin räystäs
   assert.equal(chunks.find((c) => c.id === 'lansi').partCount, 165); // +3 räystästä
   assert.equal(chunks.find((c) => c.id === 'pohjoinen').partCount, 141); // +5 räystästä
@@ -245,7 +245,7 @@ test('walkableAreas ja obstacles', () => {
   assert.ok(areas.some((a) => a.id.startsWith('sidewalk-')));
 
   const obs = w.obstacles();
-  assert.equal(obs.length, 631);
+  assert.equal(obs.length, 619);
   assert.ok(obs.some((o) => o.sourceId === 'senatintori:cathedral:body'));
   for (const o of obs) {
     assert.ok(o.min.every(Number.isFinite) && o.max.every(Number.isFinite));
@@ -260,8 +260,8 @@ test('scale-optio skaalaa kaiken geometrian ja kyselyt', () => {
   assert.equal(w2.heightAt(0, 0), 0.03);
   assert.equal(w2.heightAt(-20, -35), 3.625); // terassi puolessa koossa
   assert.equal(w2.heightAt(-8, -16.75), 0.275); // porras 0 puolessa koossa
-  assert.equal(w2.polygons().length, 75112);
-  assert.equal(w2.objects().length, 1782);
+  assert.equal(w2.polygons().length, 80488);
+  assert.equal(w2.objects().length, 1925);
   assert.deepEqual(w2.crystals()[0].position, [1.5, 5.25, 2.5]);
   assert.equal(w2.crystals()[0].collectRadius, 1.25);
   // Kärki puolittuu: ensimmäisen kolmion jokainen koordinaatti.
@@ -438,7 +438,7 @@ test('lights(): 3 pistelvaloa, emissiiviset lajit täsmäävät, hehkupisteet ä
   const objs = w.objects();
   const countKind = (k) => objs.filter((o) => o.kind === k).length;
   for (const e of l.emissive) assert.equal(countKind(e.kind), e.count, `emissive ${e.kind}`);
-  assert.equal(l.glowPoints.lampGlobes.length, 26);
+  assert.equal(l.glowPoints.lampGlobes.length, 28);
   assert.equal(l.glowPoints.treeLights.length, 20);
   assert.equal(l.glowPoints.stringBulbs.length, 18);
   assert.equal(l.glowPoints.stringBulbs.reduce((n, s) => n + s.bulbs.length, 0), 163);
@@ -450,7 +450,7 @@ test('lights(): 3 pistelvaloa, emissiiviset lajit täsmäävät, hehkupisteet ä
   // Skaalaus: puolessa koossa valopaikat puolittuvat.
   const half = createSenatintori({ scale: 0.5 }).lights();
   assert.deepEqual(half.pointLights[0].position, l.pointLights[0].position.map((v) => v * 0.5));
-  assert.equal(half.glowPoints.lampGlobes.length, 26);
+  assert.equal(half.glowPoints.lampGlobes.length, 28);
 });
 
 test('groups(): Sederholmin talo yhtenä siirrettävänä kokonaisuutena', () => {
@@ -498,6 +498,6 @@ test('loading(): LOD-ohje adapterille, ei latauslogiikkaa moduulissa', () => {
   assert.ok(ld.rules.length >= 4);
   // Lohkot ovat elävää dataa: samat id:t ja osamäärät kuin chunks().
   assert.deepEqual(ld.chunks.map((c) => c.id).sort(), w.chunks().map((c) => c.id).sort());
-  assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1782);
+  assert.equal(ld.chunks.reduce((n, c) => n + c.partCount, 0), 1925);
   assert.equal(ld.chunks.find((c) => c.id === 'always').partCount, 5);
 });

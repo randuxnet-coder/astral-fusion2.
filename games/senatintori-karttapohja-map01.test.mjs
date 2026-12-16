@@ -22,8 +22,19 @@ import {
   renderKarttapohjaLayers,
 } from "./senatintori-karttapohja-map01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
+import { KARTTAPOHJA_CAMERA_CANDIDATES } from "./senatintori-framing01.mjs";
 
 const W = 660, H = 580;
+
+// Demon kameranäkymät (main-karttapohja-demo.mjs VIEWS): kehystyksen
+// ehdokkaiden lisäksi nämä ovat ne näkymät, joita apuikkunan
+// napit oikeasti vaihtavat — kartion on osoitettava oikein
+// jokaisessa, ei vain oletuksessa.
+const DEMO_VIEWS = Object.freeze([
+  { id: "demo-square", position: [0, 10, 62], target: [0, 6, -20] },
+  { id: "demo-church", position: [45, 28, 35], target: [-16, 18, -72] },
+  { id: "demo-top", position: [0, 265, 5], target: [0, 0, -5] },
+]);
 
 test("kartan rajat kattavat koko rakennetun alueen ja kristallit", () => {
   const world = createSenatintori();
@@ -92,7 +103,7 @@ function recordingCtx() {
     fillRect(x, y, w, h) { calls.rects.push([x, y, w, h]); },
     moveTo(x, y) { calls.moves.push([x, y]); },
     lineTo(x, y) { calls.lines.push([x, y]); },
-    arc(x, y, r) { calls.arcs.push([x, y, r]); },
+    arc(x, y, r, start = 0, end = Math.PI * 2) { calls.arcs.push([x, y, r, start, end]); },
     drawImage() { calls.images++; },
     fill() { calls.fills++; },
     stroke() { calls.strokes++; },
@@ -199,11 +210,94 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa katselusuuntaan ja erottuu", 
   assert.equal(ctx2.calls.arcs.length, 0);
 });
 
+test("drawKarttapohjaCameraMarker: kartio osoittaa kameran katselusuuntaan KAIKISSA näkymissä", () => {
+  // Korjauskierros 2026-12-15 (3), kohta 2: selaimessa sektori
+  // näytti osoittavan kaakkoon oletusnäkymässä (~180° väärin),
+  // vaikka kamera katsoi luoteeseen kohti kirkkoa. Muunnos on
+  // mitattu tässä joka näkymälle erikseen — se on oikein
+  // kaikissa (pistetulo 1,0): kaakko-havainto syntyi siitä,
+  // että epäonnistuneet koonmuutosvedot olivat kiertäneet
+  // 3D-kameraa ennen kuin kartiota katsottiin, ja kartio
+  // seurasi uskollisesti kiertynyttä kameraa (ks. kohta 1).
+  // Tämä testi lukitsee muunnoksen, jotta aito etumerkkivirhe
+  // jäisi jatkossa kiinni ennen selainta.
+  const normAngle = (a) => {
+    let r = a % (Math.PI * 2);
+    if (r > Math.PI) r -= Math.PI * 2;
+    if (r < -Math.PI) r += Math.PI * 2;
+    return r;
+  };
+  const views = [
+    ...KARTTAPOHJA_CAMERA_CANDIDATES.map((c) => ({ id: c.id, position: c.position, target: c.target })),
+    ...DEMO_VIEWS,
+  ];
+  assert.ok(views.length >= 8, "kaikki näkymät testataan");
+  for (const { id, position, target } of views) {
+    const ctx = recordingCtx();
+    const drawn = drawKarttapohjaCameraMarker(ctx, {
+      width: W, height: H, camera: { position, target }, view: {},
+    });
+    assert.equal(drawn, true, `${id}: merkki piirtyy`);
+    // 1) Suuntavektori = kohde - paikka, kartan tasossa (x itään,
+    // z etelään näytöllä): pistetulo 1,0 tarkoittaa samaa suuntaa.
+    const h = karttapohjaHeading(karttapohjaCameraYaw(position, target));
+    const dx = target[0] - position[0], dz = target[2] - position[2];
+    const len = Math.hypot(dx, dz);
+    assert.ok(len > 0, `${id}: kamera ei ole kohteen päällä`);
+    const dot = h.x * (dx / len) + h.y * (dz / len);
+    assert.ok(dot > 0.999, `${id}: suuntavektori osoittaa kohteeseen (dot ${dot})`);
+    // 2) Sektorin kaaren keskilinja = suuntakulma.
+    const sector = ctx.calls.arcs.find((a) => a[2] === KARTTAPOHJA_MAP_CAMERA_MARKER.coneRadius);
+    assert.ok(sector, `${id}: sektori piirtyy`);
+    const mid = normAngle((sector[3] + sector[4]) / 2);
+    const want = normAngle(Math.atan2(h.y, h.x));
+    assert.ok(Math.abs(normAngle(mid - want)) < 1e-9,
+      `${id}: sektorin keskilinja ${(mid * 180 / Math.PI).toFixed(1)}° != suunta ${(want * 180 / Math.PI).toFixed(1)}°`);
+    // 3) Kolmion keskilinja = suuntavektori.
+    assert.ok(ctx.calls.lines.length >= 2, `${id}: kolmion reunat`);
+    const apex = ctx.calls.moves[0];
+    const midEdge = [
+      (ctx.calls.lines[0][0] + ctx.calls.lines[1][0]) / 2 - apex[0],
+      (ctx.calls.lines[0][1] + ctx.calls.lines[1][1]) / 2 - apex[1],
+    ];
+    const midLen = Math.hypot(midEdge[0], midEdge[1]);
+    const triDot = (midEdge[0] * h.x + midEdge[1] * h.y) / midLen;
+    assert.ok(triDot > 0.999, `${id}: kolmio osoittaa katselusuuntaan (dot ${triDot})`);
+  }
+  // Oletusnäkymä erikseen: kamera katsoo luoteeseen kohti kirkkoa.
+  const def = karttapohjaHeading(karttapohjaCameraYaw([95, 110, 70], [-8, 20, -35]));
+  assert.ok(def.x < -0.5 && def.y < -0.5,
+    `oletusnäkymä luoteeseen, ei kaakkoon: (${def.x.toFixed(2)}, ${def.y.toFixed(2)})`);
+});
+
 // --- stub-DOM -----------------------------------------------------------------
+// Oikea DOM jäsentää style.cssText-asetuksen yksittäisiksi
+// ominaisuuksiksi (style.width, style.left, ...); stubin on
+// tehtävä sama, muuten paneelin alkuleveys on NaN eikä
+// getState().width toimi ennen ensimmäistä suoraa asetusta.
+function stubStyle() {
+  const style = {};
+  Object.defineProperty(style, "cssText", {
+    set(text) {
+      this._cssText = String(text);
+      for (const decl of String(text).split(";")) {
+        const i = decl.indexOf(":");
+        if (i < 0) continue;
+        const key = decl.slice(0, i).trim();
+        const value = decl.slice(i + 1).trim();
+        if (key) this[key] = value;
+      }
+    },
+    get() { return this._cssText || ""; },
+    enumerable: true,
+  });
+  return style;
+}
+
 function stubElement(tag) {
   const el = {
     tagName: (tag || "div").toUpperCase(),
-    style: {},
+    style: stubStyle(),
     dataset: {},
     children: [],
     parent: null,
@@ -364,6 +458,40 @@ test("paneeli: kahvan veto muuttaa leveyttä eikä siirrä ikkunaa", () => {
   assert.equal(map.getState().width, 310, "delegoitu veto pienentää leveyttä");
   assert.equal(panel.style.left, leftBefore, "delegoitu veto ei siirrä ikkunaa");
   view.fire("pointerup", {});
+  // Vedon päätyttyä liike ei enää muuta kokoa (kuuntelijat pois).
+  view.fire("pointermove", { clientX: 500, clientY: 200 });
+  assert.equal(map.getState().width, 310, "päästön jälkeinen liike ei muuta kokoa");
+  map.destroy();
+});
+
+test("paneeli: koon muutos Koko-napeilla (+/−) toimii ilman vetoa", () => {
+  // Korjauskierros 2026-12-15 (3), kohta 1: vaihtoehtoinen
+  // koon muutos siltä varalta, että kahvaveto ei toimi
+  // selaimessa. Napit ovat aina näkyvässä zoom-klusterissa.
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const buttons = documentRef.elements.filter((el) => el.dataset?.tool);
+  const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
+  assert.ok(tools["size-minus"] && tools["size-plus"], "Koko-napit ovat");
+  assert.equal(map.getState().width, 150, "oletusleveys 150 px");
+  tools["size-plus"].click();
+  assert.equal(map.getState().width, 188, "150 × 1,25 = 188 px");
+  tools["size-plus"].click();
+  assert.equal(map.getState().width, 235, "188 × 1,25 = 235 px");
+  tools["size-minus"].click();
+  assert.equal(map.getState().width, 188, "235 ÷ 1,25 = 188 px");
+  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).width, 188,
+    "napin koko tallentui");
+  // Alaraja 100 px: toistuva pienennys ei mene alle.
+  for (let i = 0; i < 10; i++) tools["size-minus"].click();
+  assert.equal(map.getState().width, 100, "minimi 100 px");
+  // Yläraja 40 % isännästä (1024 px -> 410 px).
+  for (let i = 0; i < 12; i++) tools["size-plus"].click();
+  assert.equal(map.getState().width, 410, "maksimi 40 % isännästä");
   map.destroy();
 });
 
