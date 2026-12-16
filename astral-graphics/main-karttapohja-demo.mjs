@@ -38,6 +38,8 @@ import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCame
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "../games/senatintori-karttapohja-map01.mjs";
+import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
+import { createVaunu, DOOR_LEAF_SLIDE_M } from "../games/senatintori-ratikka-vaunu01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -435,6 +437,76 @@ try {
     }
   }
 
+  // Raitiovaunut (V2/V3, 2026-12-16; Mika: "ratikat liikkumaan
+  // sillä vuorovälillä mitä pyysin" — n. 2 min): kaksi vaunua
+  // (vihreä 2A, keltainen 2B) puolen silmukan välein. Vaunun
+  // paikallinen +X on keula; juuren rotation.y = -headingRad
+  // (Astral heading = atan2(dz, dx); Babylonin Y-kierto vie
+  // +X:n suuntaan (cos θ, 0, -sin θ), joten θ = -heading.
+  // Selaintarkistus: keulan on osoitettava kulkusuuntaan —
+  // jos se on peilissä, merkki on väärin päin.)
+  // Ovet liukuvat auki pysähdyksissä (dwell) ja kiinni ajossa.
+  const tramMaterials = new Map();
+  function tramMaterial(key, rgb, emissive = 0) {
+    const cacheKey = `${key}:${rgb.join(",")}:${emissive}`;
+    let mat = tramMaterials.get(cacheKey);
+    if (!mat) {
+      mat = new Babylon.StandardMaterial(`karttapohja-tram-mat-${key}`, scene);
+      mat.diffuseColor = new Babylon.Color3(rgb[0], rgb[1], rgb[2]);
+      mat.specularColor = new Babylon.Color3(0.05, 0.05, 0.05);
+      if (emissive > 0) mat.emissiveColor = new Babylon.Color3(rgb[0] * emissive, rgb[1] * emissive, rgb[2] * emissive);
+      mat.backFaceCulling = false;
+      tramMaterials.set(cacheKey, mat);
+    }
+    return mat;
+  }
+  const trams = [];
+  for (const [key, startS] of [["A", 0], ["B", LOOP_LENGTH / 2]]) {
+    const vaunu = createVaunu({ key });
+    const root = new Babylon.TransformNode(`karttapohja-tram-${key}`, scene);
+    root.metadata = { astral: { tram: key } };
+    const doorMeshes = [];
+    for (const part of vaunu.parts) {
+      const mesh = Babylon.MeshBuilder.CreateBox(
+        `karttapohja-tram-${key}-${part.id}`,
+        { width: part.size[0], height: part.size[1], depth: part.size[2] },
+        scene,
+      );
+      mesh.position = new Babylon.Vector3(part.center[0], part.center[1], part.center[2]);
+      mesh.parent = root;
+      mesh.isPickable = false;
+      mesh.material = tramMaterial(part.kind, part.color, part.emissive ?? 0);
+      mesh.metadata = { astral: { tram: key, tramPart: part.id } };
+      if (part.kind === "door") {
+        doorMeshes.push({ mesh, closedX: part.door.closedX, slide: part.door.leaf * DOOR_LEAF_SLIDE_M, offset: 0 });
+      }
+    }
+    trams.push({ key, tramId: vaunu.tramId, run: createTramRun(startS), root, doorMeshes });
+  }
+  let tramLastTick = Date.now();
+  function stepTrams() {
+    const now = Date.now();
+    const dt = Math.min(Math.max((now - tramLastTick) / 1000, 0), 0.5);
+    tramLastTick = now;
+    for (const tram of trams) {
+      tram.run.step(dt);
+      const pose = tram.run.pose();
+      tram.root.position = new Babylon.Vector3(pose.x, 0, pose.z);
+      tram.root.rotation.y = -pose.headingRad;
+      // Ovet: auki pysähdyksessä, kiinni ajossa; liuku pehmenee.
+      const target = tram.run.phase === "dwell" ? 1 : 0;
+      for (const door of tram.doorMeshes) {
+        const want = door.slide * target;
+        door.offset += (want - door.offset) * 0.25;
+        if (Math.abs(door.offset - want) < 0.005) door.offset = want;
+        door.mesh.position.x = door.closedX + door.offset;
+      }
+    }
+  }
+  // Ensimmäinen sijoitus heti (ei odoteta ensimmäistä ajastinta).
+  stepTrams();
+  const tramTimer = setInterval(stepTrams, 100);
+
   // Nosturin kyltti -> observatorio (korjauskierros 7, lisäys 2,
   // Mika 2026-12-16 11:14 EET): kylttiä klikkaamalla siirrytään
   // observatorioon (/observatorio/, sama polku esikatselussa ja
@@ -704,6 +776,27 @@ try {
         alpha: runtime.camera.alpha,
         beta: runtime.camera.beta,
       },
+      // Raitiovaunut V2/V3: paikka, vaihe (drive/dwell) ja ovien tila
+      // — selaintarkistus voi todeta, että ratikat liikkuvat ja
+      // pysähtyvät pysäkeille.
+      trams: trams.map((t) => {
+        const pose = t.run.pose();
+        return {
+          key: t.key,
+          tramId: t.tramId,
+          s: Math.round(t.run.s * 10) / 10,
+          x: Math.round(pose.x * 10) / 10,
+          z: Math.round(pose.z * 10) / 10,
+          headingDeg: Math.round(pose.headingRad * 180 / Math.PI),
+          leg: pose.leg,
+          phase: t.run.phase,
+          stopsHit: t.run.stopsHit,
+          laps: t.run.laps,
+          doorsOpen: Math.abs(t.doorMeshes[0]?.offset ?? 0) > 0.1,
+        };
+      }),
+      loopLength: LOOP_LENGTH,
+      loopStops: LOOP_STOPS.map((s) => s.id),
     };
   };
 
@@ -711,6 +804,10 @@ try {
     id: "senatintori-karttapohja-camera",
     unmount() {
       clearInterval(clockTimer);
+      clearInterval(tramTimer);
+      for (const tram of trams) {
+        tram.root.dispose?.();
+      }
       glowMesh?.dispose?.();
       glowMaterial?.dispose?.();
       for (const { mesh } of clockHands) mesh.dispose?.();

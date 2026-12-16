@@ -56,8 +56,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 88214);
-  assert.equal(report.counts.parts, 1959);
+  assert.equal(report.counts.triangles, 91174);
+  assert.equal(report.counts.parts, 2075);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -65,16 +65,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 88214 kolmiota; näkymästä on jätetty pois 48
+  // Kirjastossa 91174 kolmiota; näkymästä on jätetty pois 48
   // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
   // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
   // viisarit piirretään dynaamisina mesheinä) — data jää
   // kirjastoon.
-  assert.equal(batched.triangleCount, 88214 - 48);
+  assert.equal(batched.triangleCount, 91174 - 48);
   assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 88214 - 48);
-  assert.equal(batched.vertexCount, (88214 - 48) * 3);
+  assert.equal(summary.triangleCount, 91174 - 48);
+  assert.equal(batched.vertexCount, (91174 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -100,7 +100,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 1959);
+  assert.ok(world.describe().counts.parts === 2075);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -118,7 +118,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (88214) säilyvät — vain näkymän erät puhdistetaan.
+  // (91174) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -132,7 +132,7 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 88214);
+  assert.equal(withCrystals.triangleCount, 91174);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
@@ -987,13 +987,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 1959 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 2075 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 1959);
+  assert.equal(assigned.totalParts, 2075);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 1959, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 2075, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);
@@ -1308,9 +1308,14 @@ const RATIKKA_CURVES_V1 = {
   'maria-north-1': { c: [98.4, 30.4], r: 10, start: [98.4, 40.4], end: [108.4, 30.4] },
   'snellman-north-0': { c: [-104.6, 36.6], r: 7, start: [-104.6, 43.6], end: [-111.6, 36.6] },
   'snellman-north-1': { c: [-101.4, 33.4], r: 7, start: [-101.4, 40.4], end: [-108.4, 33.4] },
+  // Silmukan pohjoiskulmat (V2/V3, 2026-12-16): lähtö itään/länteen
+  // keskipisteestä, pääty pohjoiseen/etelään — tangentti yhä
+  // raiteen suuntainen molemmissa päissä.
+  'kirkko-north-0': { c: [101.6, -83.1], r: 10, start: [111.6, -83.1], end: [101.6, -93.1] },
+  'kirkko-west-0': { c: [-104.6, -86.1], r: 7, start: [-104.6, -93.1], end: [-111.6, -86.1] },
 };
 
-test('ratikka V1: kaikki 6 kaarretta tangenttijatkuvia (päätepisteet raiteilla)', () => {
+test('ratikka V1: kaikki 8 kaarretta tangenttijatkuvia (päätepisteet raiteilla)', () => {
   const w = createSenatintori();
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   for (const [id, e] of Object.entries(RATIKKA_CURVES_V1)) {
@@ -1327,10 +1332,13 @@ test('ratikka V1: kaikki 6 kaarretta tangenttijatkuvia (päätepisteet raiteilla
     const nearEnd = Math.min(...verts.map((v) => dist(v, e.end)));
     assert.ok(nearStart <= 1.2, `kaare ${id}: ei ulotu Aleksanterinkadun raiteelle (lähin ${nearStart.toFixed(2)} m)`);
     assert.ok(nearEnd <= 1.2, `kaare ${id}: ei ulotu sivukadun raiteelle (lähin ${nearEnd.toFixed(2)} m)`);
-    // Tangenttiehto: lähtö suoraan keskipisteen pohjois/eteläpuolella,
-    // pääty suoraan itä/länsipuolella — silloin tangentti on raiteen suuntainen.
-    assert.ok(Math.abs(e.start[0] - e.c[0]) < 0.01, `kaare ${id}: lähtö ei ole keskipisteen pohjois/eteläpuolella`);
-    assert.ok(Math.abs(e.end[1] - e.c[1]) < 0.01, `kaare ${id}: pääty ei ole keskipisteen itä/länsipuolella`);
+    // Tangenttiehto: lähtö ja pääty suoraan keskipisteen pohjois-,
+    // etelä-, itä- tai länsipuolella — silloin tangentti on raiteen
+    // suuntainen. (Eteläkulmilla lähtö on pohjois/eteläpuolella,
+    // pohjoiskulmilla itä/länsipuolella.)
+    const onAxis = (p) => Math.abs(p[0] - e.c[0]) < 0.01 || Math.abs(p[1] - e.c[1]) < 0.01;
+    assert.ok(onAxis(e.start), `kaare ${id}: lähtö ei ole keskipisteen akselilla`);
+    assert.ok(onAxis(e.end), `kaare ${id}: pääty ei ole keskipisteen akselilla`);
     // Kiskonauha mukana samalla kaarteella.
     const rail = w.faces().filter((f) => f.sourceId === `senatintori:street:tram-curve:${id}:rail`);
     assert.ok(rail.length > 0, `kaarteen ${id} kiskonauha puuttuu`);
@@ -1360,6 +1368,38 @@ test('ratikka V1: laiturit H0405/H0406 raiteiden vieressä, korkeus 0,28 m', () 
   assert.ok(40.4 - h0406.maxZ >= 1.39, 'H0406 liian lähellä pohjoista raidetta');
 });
 
+test('ratikka V2/V3: silmukan 4 uutta laituria raiteiden vieressä, korkeus 0,28 m', () => {
+  const w = createSenatintori();
+  const boundsOf = (sourceId) => {
+    const faces = w.faces().filter((f) => f.sourceId === sourceId);
+    assert.ok(faces.length > 0, `${sourceId} puuttuu`);
+    const vs = faces.flatMap((f) => f.v);
+    return {
+      minX: Math.min(...vs.map((v) => v[0])), maxX: Math.max(...vs.map((v) => v[0])),
+      minZ: Math.min(...vs.map((v) => v[2])), maxZ: Math.max(...vs.map((v) => v[2])),
+      maxY: Math.max(...vs.map((v) => v[1])),
+    };
+  };
+  const expected = {
+    MARIANKATU: [113, 115, -35, -5],
+    TUOMIOKIRKKO: [113, 115, -90, -60],
+    KIRKKOKATU: [-75, -45, -96.5, -94.5],
+    SNELLMANINKATU: [-115, -113, -5, 25],
+  };
+  for (const [id, box] of Object.entries(expected)) {
+    const b = boundsOf(`senatintori:street:tram-platform:${id}`);
+    assert.deepEqual([b.minX, b.maxX, b.minZ, b.maxZ], box, `laituri ${id}`);
+    assert.ok(Math.abs(b.maxY - 0.28) < 0.01, `${id} korkeus ${b.maxY}`);
+  }
+  // Katokset ja penkit mukana jokaisella uudella pysäkillä.
+  const ids = new Set(w.objects().map((o) => o.sourceId));
+  for (const id of Object.keys(expected)) {
+    for (const part of ['canopy', 'bench', 'sign']) {
+      assert.ok(ids.has(`senatintori:street:tram-stop:${id}:${part}`), `${id}:${part} puuttuu`);
+    }
+  }
+});
+
 test('ratikka V1: 4 uutta kaarrepylvästä (40–43), varret johtimen päällä', () => {
   const w = createSenatintori();
   const objs = w.objects();
@@ -1382,5 +1422,13 @@ test('ratikka V1: 4 uutta kaarrepylvästä (40–43), varret johtimen päällä'
     const tipErr = Math.hypot(tip[0] - pole.armTo[0], tip[1] - pole.armTo[1]);
     assert.ok(tipErr <= 0.6, `pylvään ${pole.n} varren kärki ${tip} ei ole johtimen päällä ${pole.armTo} (virhe ${tipErr.toFixed(2)} m)`);
   }
-  assert.equal(objs.filter((o) => o.kind === 'catenary-pole').length, 44 * 4);
+  assert.equal(objs.filter((o) => o.kind === 'catenary-pole').length, 64 * 4); // 40 + 4 V1 + 20 Kirkkokadun pylvästä V2/V3
+  // Kirkkokadun pylväät: pohjoisrivi z -97,5 (9 kpl) + etelärivi z -87 (11 kpl).
+  for (const [x, z] of [[-90, -97.5], [90, -97.5], [-90, -87], [90, -87]]) {
+    assert.ok(objs.some((o) => o.kind === 'catenary-pole'
+      && Math.abs((o.bounds.min[1] + o.bounds.max[1]) / 2 - 0.2) < 0.01
+      && Math.abs((o.bounds.min[0] + o.bounds.max[0]) / 2 - x) < 0.01
+      && Math.abs((o.bounds.min[2] + o.bounds.max[2]) / 2 - z) < 0.01),
+    `Kirkkokadun pylväs (${x}, ${z}) puuttuu`);
+  }
 });

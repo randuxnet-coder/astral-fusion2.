@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  LOOP_LENGTH,
+  LOOP_LEGS_S,
+  LOOP_STOPS,
+  positionAt,
+  createTramRun,
+  simulateTwoTrams,
+  checkLoop,
+  SPEED_STRAIGHT_MPS,
+  SPEED_CURVE_MPS,
+  HEADWAY_TARGET_SEC,
+} from './senatintori-ratikka-silmukka01.mjs';
+
+test('silmukan pituus on n. 705 m (suunnitelma n. 720 m)', () => {
+  assert.ok(Math.abs(LOOP_LENGTH - 720) < 30, `pituus ${LOOP_LENGTH}`);
+});
+
+test('silmukka sulkeutuu ja osuudet liittyvät toisiinsa', () => {
+  const a = positionAt(0);
+  const b = positionAt(LOOP_LENGTH - 0.001);
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.05);
+  // Jokaisen osuuden pääty on seuraavan alku.
+  for (let i = 0; i < LOOP_LEGS_S.length; i++) {
+    const cur = LOOP_LEGS_S[i];
+    const nxt = LOOP_LEGS_S[(i + 1) % LOOP_LEGS_S.length];
+    const end = positionAt(cur.s0 + cur.length - 0.001);
+    const start = positionAt(nxt.s0 + 0.001);
+    assert.ok(Math.hypot(end.x - start.x, end.z - start.z) < 0.05, `${cur.id} -> ${nxt.id}`);
+  }
+});
+
+test('positionAt: kaakkoiskulman päätepisteet oikeilla raiteilla', () => {
+  const start = positionAt(206.2); // osuuden 2 alku
+  assert.ok(Math.abs(start.x - 101.6) < 0.05 && Math.abs(start.z - 43.6) < 0.05);
+  const end = positionAt(206.2 + 15.708); // osuuden 2 loppu
+  assert.ok(Math.abs(end.x - 111.6) < 0.05 && Math.abs(end.z - 33.6) < 0.05);
+  assert.ok(Math.abs(end.headingRad - (-Math.PI / 2)) < 0.05, 'loppusuunta pohjoiseen');
+});
+
+test('positionAt: koilliskulma vie Kirkkokadun läntiselle raiteelle', () => {
+  const s = 206.2 + 15.708 + 116.7 + 15.708; // osuuden 5 alku
+  const p = positionAt(s);
+  assert.ok(Math.abs(p.x - 101.6) < 0.05 && Math.abs(p.z + 93.1) < 0.05);
+  assert.ok(Math.abs(Math.abs(p.headingRad) - Math.PI) < 0.05, 'suunta länteen');
+});
+
+test('nopeudet: suorat 20 km/h, kaarteet 10 km/h', () => {
+  assert.equal(SPEED_STRAIGHT_MPS, 20 / 3.6);
+  assert.equal(SPEED_CURVE_MPS, 10 / 3.6);
+});
+
+test('pysäkit: 5 kpl, s järjestyksessä, laituri oikealla puolella', () => {
+  assert.equal(LOOP_STOPS.length, 5);
+  assert.deepEqual(LOOP_STOPS.map((s) => s.id), ['H0405', 'MARIANKATU', 'TUOMIOKIRKKO', 'KIRKKOKATU', 'SNELLMANINKATU']);
+  for (let i = 1; i < LOOP_STOPS.length; i++) assert.ok(LOOP_STOPS[i].s > LOOP_STOPS[i - 1].s);
+});
+
+test('yksi ratikka: pysähtyy jokaiselle pysäkille ja kiertää', () => {
+  const run = createTramRun(0);
+  let t = 0;
+  while (run.laps < 1 && t < 600) { run.step(0.5); t += 0.5; }
+  assert.equal(run.stopsHit, 5, 'yksi kierros = 5 pysähdystä');
+  assert.ok(run.laps >= 1);
+  assert.ok(t > 180 && t < 300, `kierrosaika ${t} s`);
+});
+
+test('kaksi ratikkaa: vuoroväli n. 2 min, ei samalla osuudella', () => {
+  const sim = simulateTwoTrams({ laps: 3, dt: 0.5 });
+  assert.ok(sim.ok, `sim ok: A ${sim.stopsHitA} B ${sim.stopsHitB}`);
+  assert.ok(sim.minGapM > 100, `pienin väli ${sim.minGapM}`);
+  assert.equal(sim.sameLegSteps, 0);
+  assert.ok(sim.headwayMin >= 90 && sim.headwayMax <= 150,
+    `vuoroväli ${sim.headwayMin}–${sim.headwayMax} s, tavoite ${HEADWAY_TARGET_SEC} s`);
+});
+
+test('checkLoop PASS', () => {
+  const r = checkLoop();
+  assert.deepEqual(r.problems, [], r.problems.join('; '));
+  assert.ok(r.ok);
+});
