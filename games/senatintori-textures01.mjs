@@ -284,19 +284,36 @@ export function drawChurchFacadeTexture(ctx, {
   const rnd = senatintoriSeededRandom(seed);
   ctx.fillStyle = wallColor;
   ctx.fillRect(0, 0, width, height);
-  // Rappausvaihtelu (korjauskierros 4: vahvistettu — aiempi
-  // 0..0,04 opasiteetti ei näkynyt lainkaan, joten kirkon
-  // julkisivu luki tasavärisenä): 48 suorakulmiota,
-  // opasiteetti 0..0,10, + hieno pilkku.
+  // Rappaus (korjauskierros 5, kohta 3): kierroksen 4 vahvistus
+  // (48 aluetta, alpha <= 0,10) ei näkynyt selaimessa lainkaan
+  // — julkisivu luki tasavärisenä, vain kerroslistat erottuivat.
+  // Nyt kolme keinoa, jotka selviävät myös minifikaatiosta
+  // (~150 m päästä): (a) leveät vaakasuorat sävyvyöhykkeet
+  // koko kankaan leveydeltä, (b) tiheä vaakasuuntainen
+  // kurssitus (0,5 m välein), (c) isommat, tummemmat
+  // rappauslaikut + tiheämpi pilkku.
+  let bands = 0;
+  for (let b = 0; b < 3; b++) {
+    const dark = b % 2 === 0;
+    ctx.fillStyle = dark ? "rgba(110,100,85,0.14)" : "rgba(255,252,240,0.10)";
+    ctx.fillRect(0, Math.round((b * height) / 3), width, Math.round(height / 3));
+    bands++;
+  }
+  let courses = 0;
+  ctx.fillStyle = "rgba(110,100,85,0.14)";
+  for (let y = 16; y < height; y += 16) {
+    ctx.fillRect(0, y, width, 1.5);
+    courses++;
+  }
   let plaster = 0, speckles = 0;
-  for (let i = 0; i < 48; i++) {
-    ctx.fillStyle = `rgba(120,110,95,${(rnd() * 0.10).toFixed(3)})`;
-    ctx.fillRect(rnd() * width, rnd() * height, 15 + rnd() * 40, 4 + rnd() * 11);
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = `rgba(110,100,85,${(0.08 + rnd() * 0.14).toFixed(3)})`;
+    ctx.fillRect(rnd() * width, rnd() * height, 20 + rnd() * 50, 6 + rnd() * 14);
     plaster++;
   }
-  for (let i = 0; i < 300; i++) {
-    ctx.fillStyle = rnd() < 0.5 ? "rgba(120,110,95,0.09)" : "rgba(255,252,240,0.09)";
-    ctx.fillRect(rnd() * width, rnd() * height, 2 + rnd() * 3, 2 + rnd() * 3);
+  for (let i = 0; i < 600; i++) {
+    ctx.fillStyle = rnd() < 0.5 ? "rgba(110,100,85,0.14)" : "rgba(255,252,240,0.14)";
+    ctx.fillRect(rnd() * width, rnd() * height, 2 + rnd() * 4, 2 + rnd() * 4);
     speckles++;
   }
   // Kerroslistat: vaaleat viivat 1/3 ja 2/3 korkeudesta.
@@ -308,7 +325,7 @@ export function drawChurchFacadeTexture(ctx, {
   ctx.fillRect(0, 209, width, height - 209);
   ctx.fillStyle = "#f4efe0";
   ctx.fillRect(0, 206, width, 3.5);
-  return Object.freeze({ width, height, wallColor, plaster, speckles });
+  return Object.freeze({ width, height, wallColor, plaster, speckles, bands, courses });
 }
 
 /**

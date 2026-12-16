@@ -11,12 +11,21 @@
  * uudella puhtaalla adapterilla (games/senatintori-karttapohja-
  * adapter01.mjs: väri/lohkoryhmitellyt erät, #99:n rakenne mallina).
  * Liitutaulun board ja Babylon-ydin jäävät vertailuun vaiheeseen 2.
+ *
+ * Vuorokauden valaistus (korjauskierros 5, 2026-12-16): auringon
+ * asento/väri, taivas ja ympäristön valo seuraavat kellonaikaa
+ * (games/senatintori-day-night01.mjs, ydin
+ * astral-day-night-weather01.mjs); apuikkunassa on aikaohjaimet
+ * (liukusäädin + esiasetukset + automaattinen kierto), ja yöllä
+ * syttyvät 283 hehkupistettä (yksi oktaedrierä) + ikkuna- ja
+ * valolajien emissiivi. Maan emissiivinen pohja himmenee yöllä.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
+import { buildGlowPointMeshData, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
 import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
@@ -158,15 +167,40 @@ try {
     // maa on aina ylhäältä katsottu taso, culling puolittaa
     // sen täyttökustannuksen; ks. adapterin selitys).
     material.backFaceCulling = spec.backFaceCulling;
+    // Dynaamiset materiaalit (korjauskierros 5, valaistus):
+    // maan emissiivinen pohja skaalataan päivänvalon mukaan
+    // (yöllä 0) ja ikkuna/valolajit hehkuvat yöllä — näitä
+    // EI jäädytetä, jotta applyTimeOfDay voi päivittää
+    // emissiiviä. Staattiset materiaalit jäädytetään yhä.
+    let dynamic = false;
     if (bucket.ground) {
       // Maan valon erillistesti (vaihe 1, kohta f): maan erät
       // saavat emissiivisen pohjan (korjauskierros 2, F1), jotta
       // torin maa ei jää keskiharmaaksi Babylonissa.
       const [er, eg, eb] = groundEmissiveColor(bucket.colorHex);
       material.emissiveColor = new Babylon.Color3(er, eg, eb);
+      material.metadata = { astral: { groundEmissive: [er, eg, eb] } };
+      dynamic = true;
+    }
+    // Erän on oltava PUHDAS valoerä (korjauskierros 5, valaistus):
+    // erät ryhmitellään värin mukaan, joten sekaisin oleva
+    // erä (esim. karusellin kulta + tree-glow samassa
+    // #c9a227-erässä) hehkuisi väärin — karusellin pylväät
+    // loistaisivat yöllä. Siksi hehku vain, jos JOKAINEN
+    // erän laji on valolaji. light-string (valonauhan lamput)
+    // on myös valo. Pois jäävä tree-glow-erä saa valonsa
+    // yhä yövalojen oktaedrimeshistä (20 puuvaloa).
+    const litKinds = (bucket.kinds || []).length > 0 && (bucket.kinds || []).every((k) =>
+      k === "window" || k === "light-sphere" || k === "tree-glow" || k === "light-string");
+    if (litKinds) {
+      // Ikkunat ja valopallot syttyvät yöllä (korjauskierros 5,
+      // valaistus): lämmin hehku, jonka voimakkuus on yöhehku.
+      material.metadata = { astral: { litEmissive: [1, 0.8, 0.45] } };
+      material.emissiveColor = new Babylon.Color3(0, 0, 0);
+      dynamic = true;
     }
     // Staattinen materiaali: ei tarkistuksia joka ruudulla.
-    material.freeze();
+    if (!dynamic) material.freeze();
     materialCache.set(key, material);
     return material;
   }
@@ -214,6 +248,74 @@ try {
     },
   };
   await core.mount(adapter);
+
+  // Vuorokauden valaistus (korjauskierros 5, valaistus):
+  // kello (ydin astral-day-night-weather01, sovitus
+  // senatintori-day-night01) + yövalojen oktaedrierä
+  // kirjaston 283 hehkupisteestä. Hehkumesh on oma
+  // staattinen meshinsä (ei erä), piilossa päivällä.
+  const dayNight = createSenatintoriDayNight({ hour: 12 });
+  const glowPoints = senatintoriGlowPoints(world);
+  const glowData = buildGlowPointMeshData(glowPoints);
+  const glowMesh = new Babylon.Mesh("karttapohja-glow-points", scene);
+  const glowVertexData = new Babylon.VertexData();
+  glowVertexData.positions = [...glowData.positions];
+  glowVertexData.normals = [...glowData.normals];
+  glowVertexData.indices = [...glowData.indices];
+  glowVertexData.applyToMesh(glowMesh, false);
+  const glowMaterial = new Babylon.StandardMaterial("karttapohja-glow-mat", scene);
+  glowMaterial.diffuseColor = new Babylon.Color3(0, 0, 0);
+  glowMaterial.specularColor = new Babylon.Color3(0, 0, 0);
+  glowMaterial.emissiveColor = new Babylon.Color3(0, 0, 0);
+  glowMaterial.backFaceCulling = false;
+  glowMesh.material = glowMaterial;
+  glowMesh.isPickable = false;
+  glowMesh.setEnabled(false);
+  glowMesh.metadata = { astral: { glowPoints: true } };
+  glowMesh.freezeWorldMatrix();
+
+  // Soveltaa kellonajan 3D-näkymään: taivas + sumu, hemi- ja
+  // aurinkovalo (yöllä kuuvalo), maan emissiivinen pohja
+  // (päivällä täysillä, yöllä 0), ikkuna/valolajien hehku
+  // ja hehkupisteiden mesh (yövalot).
+  function applyTimeOfDay() {
+    const state = dayNight.state();
+    const [sr, sg, sb] = state.skyColor;
+    scene.clearColor = new Babylon.Color4(sr, sg, sb, 1);
+    scene.fogColor = new Babylon.Color3(sr, sg, sb);
+    const [lr, lg, lb] = state.lightColor;
+    const hemi = scene.lights.find((l) => l.name === "senatintori-day-ambient");
+    if (hemi) {
+      hemi.intensity = state.hemiIntensity;
+      hemi.diffuseColor = new Babylon.Color3(lr, lg, lb);
+      hemi.groundColor = new Babylon.Color3(sr * 0.45, sg * 0.45, sb * 0.45);
+    }
+    const sun = scene.lights.find((l) => l.name === "senatintori-sunlight");
+    if (sun) {
+      const [dx, dy, dz] = state.sunDirection;
+      sun.direction = new Babylon.Vector3(dx, dy, dz);
+      sun.position = new Babylon.Vector3(-dx * 100, -dy * 100, -dz * 100);
+      sun.intensity = state.sunIntensity;
+      sun.diffuseColor = new Babylon.Color3(lr, lg, lb);
+    }
+    for (const material of materialCache.values()) {
+      const meta = material.metadata?.astral;
+      if (!meta) continue;
+      if (meta.groundEmissive) {
+        const [r, g, b] = meta.groundEmissive;
+        material.emissiveColor = new Babylon.Color3(
+          r * state.groundGlow, g * state.groundGlow, b * state.groundGlow);
+      }
+      if (meta.litEmissive) {
+        const [r, g, b] = meta.litEmissive;
+        material.emissiveColor = new Babylon.Color3(
+          r * state.nightGlow, g * state.nightGlow, b * state.nightGlow);
+      }
+    }
+    glowMesh.setEnabled(state.nightGlow > 0.02);
+    glowMaterial.emissiveColor = new Babylon.Color3(
+      state.nightGlow, 0.72 * state.nightGlow, 0.3 * state.nightGlow);
+  }
 
   // Lohkonäkyvyys (SenaatintoriChunks, kirjaston loading()-rajat
   // near 120 m / far 220 m). Etäisyys on lähempi kameran paikasta
@@ -274,7 +376,29 @@ try {
       return { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] };
     },
     setCameraView,
+    timeOfDay: {
+      hour: dayNight.hour,
+      onChange: ({ hour, auto }) => {
+        dayNight.setHour(hour);
+        dayNight.setAuto(auto);
+        applyTimeOfDay();
+      },
+    },
   });
+  // Tallennettu kellonaika (apuikkunan prefseistä) voittaa
+  // oletuksen 12:00 — apuikkuna omistaa ajan, demo soveltaa sen.
+  dayNight.setHour(mapWindow.getState().time.hour);
+  dayNight.setAuto(mapWindow.getState().time.auto);
+  applyTimeOfDay();
+  // Automaattinen kierto (250 ms välein, 0,25 h/s): kello
+  // etenee vain, kun kierto on päällä; apuikkunan liukusäädin
+  // päivittyy setTimeOfDay:llä ilman takaisinkutsua.
+  const clockTimer = setInterval(() => {
+    if (dayNight.hoursPerSecond <= 0) return;
+    const state = dayNight.advance(0.25);
+    mapWindow?.setTimeOfDay(state.hour, true);
+    applyTimeOfDay();
+  }, 250);
 
   // Maan valon diagnostiikka (erillistesti, selaimessa tarkistettava).
   window.AstralKarttapohjaDiag = () => {
@@ -300,6 +424,15 @@ try {
       groundBackFaceCulling: ground?.mesh.material.backFaceCulling ?? null,
       hemiIntensity: hemi?.intensity,
       sunIntensity: sun?.intensity,
+      // Korjauskierros 5, valaistus: kellonaika, vaihe,
+      // yövalojen tila ja hehkupisteiden määrä.
+      time: {
+        hour: dayNight.hour,
+        phase: dayNight.phase,
+        nightGlow: dayNight.state().nightGlow,
+        glowPoints: glowPoints.length,
+        glowEnabled: glowMesh.isEnabled?.() ?? false,
+      },
       camera: {
         position: [runtime.camera.position.x, runtime.camera.position.y, runtime.camera.position.z],
         target: [runtime.camera.target.x, runtime.camera.target.y, runtime.camera.target.z],
@@ -313,6 +446,9 @@ try {
   await core.mount({
     id: "senatintori-karttapohja-camera",
     unmount() {
+      clearInterval(clockTimer);
+      glowMesh?.dispose?.();
+      glowMaterial?.dispose?.();
       mapWindow?.destroy();
       runtime?.dispose();
     },

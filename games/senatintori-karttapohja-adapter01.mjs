@@ -170,6 +170,47 @@ function normalOf(a, b, c) {
   return len === 0 ? null : [nx / len, ny / len, nz / len];
 }
 
+// Kaarevat lajit, joiden kärkinormaalit tasoitetaan (korjauskierros 5,
+// kohta 7): litteä kasvonormaali teki 24-lohkoisesta pylväästäkin
+// tasaisen suorakaiteen — jokainen sivutahko sai yhden normaalin,
+// eikä valo liukunut pinnan yli lainkaan. Tasoitettu normaali on
+// pinnan säteen suunta kärjen kohdalla, joten sylinteri/kupoli/
+// pallo varjostuu liukuvasti ja lukee pyöreänä.
+// - Lieriölajit ("column", "drum"): säde xz-tasossa, vain
+//   sivukasvoille (|n.y| < 0,5) — kannet pysyvät litteinä.
+// - Pallolajit ("dome", "sphere", "park-tree", "tree-canopy",
+//   "light-sphere", "tree-glow"): säde osan keskipisteestä;
+//   kupolilla keskipiste on alareunassa (pallon keskipiste),
+//   muilla rajojen keskellä. Neliölieröt (patsaan 4-lohkoinen
+//   pylväs, kind "statue-plinth") ja kartiot jätetään litteiksi.
+// partBounds: Map sourceId -> { bounds: { min, max } } (maailman
+// objects():sta); ilman sitä palautetaan null (litteä käytös).
+export const SMOOTH_NORMAL_CYLINDER_KINDS = Object.freeze(new Set(["column", "drum"]));
+export const SMOOTH_NORMAL_SPHERE_KINDS = Object.freeze(new Set([
+  "dome", "sphere", "park-tree", "tree-canopy", "light-sphere", "tree-glow",
+]));
+
+export function smoothVertexNormals(face, flatNormal, partBounds) {
+  if (!face || !Array.isArray(face.v) || face.v.length !== 3 || !partBounds) return null;
+  const part = partBounds.get?.(face.sourceId);
+  if (!part?.bounds?.min || !part?.bounds?.max) return null;
+  const { min, max } = part.bounds;
+  const cx = (min[0] + max[0]) / 2, cz = (min[2] + max[2]) / 2;
+  const unit = (d, fallback) => {
+    const len = Math.hypot(d[0], d[1], d[2]);
+    return len < 1e-9 ? fallback : [d[0] / len, d[1] / len, d[2] / len];
+  };
+  if (SMOOTH_NORMAL_CYLINDER_KINDS.has(face.kind)) {
+    if (!Array.isArray(flatNormal) || Math.abs(flatNormal[1]) >= 0.5) return null;
+    return face.v.map((p) => unit([p[0] - cx, 0, p[2] - cz], flatNormal));
+  }
+  if (SMOOTH_NORMAL_SPHERE_KINDS.has(face.kind)) {
+    const cy0 = face.kind === "dome" ? min[1] : (min[1] + max[1]) / 2;
+    return face.v.map((p) => unit([p[0] - cx, p[1] - cy0, p[2] - cz], flatNormal));
+  }
+  return null;
+}
+
 function colorKey(c) {
   return c.map((v) => Math.round(v * 255)).join(",");
 }
@@ -187,6 +228,13 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
   const faces = Array.isArray(facesOrWorld) ? facesOrWorld : facesOrWorld.faces();
   const detailKinds = new Set(options.detailKinds || []);
   const excludedKinds = new Set(options.excludedKinds || KARTTAPOHJA_EXCLUDED_KINDS);
+  // Osien rajat tasaisille normaaleille (korjauskierros 5, kohta 7):
+  // maailmasta (objects()) tai suoraan options.partBoundsina.
+  // Pelkällä kasvotaulukolla ei ole osatietoa -> litteät normaalit.
+  let partBounds = options.partBounds || null;
+  if (!partBounds && facesOrWorld && typeof facesOrWorld.objects === "function") {
+    partBounds = new Map(facesOrWorld.objects().map((o) => [o.sourceId, o]));
+  }
   const buckets = new Map();
   const bucketList = [];
   let skippedDegenerate = 0;
@@ -230,10 +278,15 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
     const bucket = bucketFor(face, isGround, texture);
     const base = bucket.vertexCount;
     const uv = uvForFace(face, texture, n);
+    // Kaarevilla lajeilla kärkinormaalit tasoitetaan (pylväs/
+    // kupoli/pallo varjostuu liukuvasti); muuten litteä
+    // kasvonormaali joka kärjelle, kuten ennenkin.
+    const smooth = smoothVertexNormals(face, n, partBounds);
     for (let i = 0; i < face.v.length; i++) {
       const p = face.v[i];
       bucket.positions.push(p[0], p[1], p[2]);
-      bucket.normals.push(n[0], n[1], n[2]);
+      const vn = smooth ? smooth[i] : n;
+      bucket.normals.push(vn[0], vn[1], vn[2]);
       if (uv) bucket.uvs.push(uv[i * 2], uv[i * 2 + 1]);
       else bucket.uvs.push(0, 0);
     }

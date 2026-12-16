@@ -167,6 +167,21 @@
  *   (Aleksanterinkatu x Unioninkatu/länsikatu/Mariankatu/
  *   Snellmaninkatu, Pohjoisesplanadi x Unioninkatu/länsikatu).
  * - Patsaan medaljonki (kiekko r 6,25) + rengas (r 5,9..6,25).
+ *
+ * KORJAUKSET v7:ssä (karttapohja korjauskierros 5, 2026-12-16):
+ * - Kierroksen 4 datamuutokset portattu presetille (data ja preset
+ *   erosivat kierroksella 4 — generaattorin --check epäonnistui):
+ *   pylväät 16->24 / rummun pylväät 10->16 lohkoa, keskus­rumpu
+ *   kupolin alareunaan asti, rummun pylväät kupolin alle,
+ *   kulmatornien lyhdyt kupolin huipulle + ristit perään,
+ *   ristin pallo + Kupolirakennuksen kultapallo kupolien huipuille.
+ * - Sivukupolit: kulmatornin rumpu alkaa tornin päältä (27, ei
+ *   27,6 — välissä oli 0,69 m taivasta) + rumpukate (r 2,8)
+ *   sulkee kupolin ja rummun liitoksen.
+ * - Pääkupolin renkaat: umpilieriöt -> katkaistut kartiot, jotka
+ *   seuraavat kupolin pintaa (+0,04 m), tummempi kupari.
+ * - Apostolit: vartalo kahtena osana (kaapu + torso), jotta hahmo
+ *   erottuu eikä lue valkoisena nappulana.
  */
 const LIBRARY = "astral-senatintori-xyz-v1";
 const PLAZA_WIDTH = 76;
@@ -212,7 +227,7 @@ const PALETTES = Object.freeze({
   day: {
     ground: "#828486", stone: "#e8e4da", shadow: "#9a9288",
     roof: "#7a8a6a", gold: "#c9a227", window: "#d9c99c",
-    copper: "#5e8a72", granite: "#b3ada1",
+    copper: "#5e8a72", copperDark: "#476b58", granite: "#b3ada1",
     wood: "#76513b", roofWood: "#9b6847", trim: "#d8b15c",
     tree: "#39704f", darkTree: "#24563c", light: "#f5e5bb",
     lamp: "#fff0c8", pedestal: "#827b72",
@@ -246,6 +261,10 @@ function cy(y) {
 function cySpan(y0, y1) {
   const a = cy(y0), b = cy(y1);
   return [(a + b) / 2, b - a];
+}
+/** cy():n käänteisfunktio: skaalattu korkeus takaisin Space-korkeudeksi. */
+function cyInv(y) {
+  return y <= TERRACE_Y ? y : TERRACE_Y + (y - TERRACE_Y) / KY;
 }
 
 /** Täytekorttelien seinävärit Space-mallin fillWalls-taulukosta. */
@@ -508,6 +527,34 @@ function createBuilder() {
     return addPart(id, label, kind, points, faces, edges, color, opts);
   }
 
+  /** Katkaistu kartio (kupolin rengas): alasäde rBottom, yläsäde
+   * rTop, korkeus height. Kuten cylinder, mutta ylä- ja alareuna
+   * eri säteillä — kupolin kaltevuutta seuraava riba, ei litteä
+   * levy (korjauskierros 5). */
+  function frustum(id, label, kind, center, rBottom, rTop, height, color, segments = 24, opts = {}) {
+    const [x, y, z] = center, bottom = y - height / 2, top = y + height / 2;
+    const points = [];
+    for (let i = 0; i < segments; i++) {
+      const a = 2 * Math.PI * i / segments;
+      points.push([x + rBottom * Math.cos(a), bottom, z + rBottom * Math.sin(a)]);
+    }
+    for (let i = 0; i < segments; i++) {
+      const a = 2 * Math.PI * i / segments;
+      points.push([x + rTop * Math.cos(a), top, z + rTop * Math.sin(a)]);
+    }
+    const bottomCenter = points.length; points.push([x, bottom, z]);
+    const topCenter = points.length; points.push([x, top, z]);
+    const faces = [[bottomCenter, ...Array.from({ length: segments }, (_, i) => i)]];
+    faces.push([topCenter, ...Array.from({ length: segments }, (_, i) => segments + (segments - 1 - i))]);
+    const edges = [];
+    for (let i = 0; i < segments; i++) {
+      const n = (i + 1) % segments;
+      faces.push([i, segments + i, segments + n, n]);
+      edges.push([i, n], [segments + i, segments + n], [i, segments + i]);
+    }
+    return addPart(id, label, kind, points, faces, edges, color, opts);
+  }
+
   function cone(id, label, kind, center, radius, height, color, segments = 20, opts = {}) {
     const [x, y, z] = center, base = y - height / 2, top = y + height / 2;
     const points = [];
@@ -620,7 +667,7 @@ function createBuilder() {
     return addPart(id, label, "crystal", points, faces, edges, color, { collidable: false, chunk: "always", emissive: true });
   }
 
-  return { parts, objects, colliders, box, beam, multi, cylinder, cone, dome, sphere, trianglePrism, crystal };
+  return { parts, objects, colliders, box, beam, multi, cylinder, frustum, cone, dome, sphere, trianglePrism, crystal };
 }
 
 function buildTerrain(b, p) {
@@ -701,13 +748,13 @@ function buildCathedral(b, p) {
   const colTop = cy(18.3), colBottom = cy(8.0);
   for (let i = 0; i < 6; i++) {
     const x = -26 + i * 4;
-    b.cylinder(`cathedral:column:${i}`, `Tuomiokirkko · pylväs ${i + 1}`, "column", [x, colY, -58.1], 0.55, colH, p.stone, 16, { chunk: C });
+    b.cylinder(`cathedral:column:${i}`, `Tuomiokirkko · pylväs ${i + 1}`, "column", [x, colY, -58.1], 0.55, colH, p.stone, 24, { chunk: C });
     // Kapiteeli + abakus + jalusta (korjauskierros 3): aiemmin
     // pelkkä sileä lieriö. Kapiteeli on pylvään yläpäässä,
     // abakus sen päällä palkistoa kohti, jalusta alapäässä.
     // Kaikki koristeita (collidable: false).
-    b.cylinder(`cathedral:column:${i}:base`, `Tuomiokirkko · pylvään jalusta ${i + 1}`, "column", [x, colBottom + 0.2, -58.1], 0.72, 0.4, p.stone, 16, { chunk: C, collidable: false });
-    b.cylinder(`cathedral:column:${i}:capital`, `Tuomiokirkko · pylvään kapiteeli ${i + 1}`, "column", [x, colTop - 0.275, -58.1], 0.75, 0.55, p.stone, 16, { chunk: C, collidable: false });
+    b.cylinder(`cathedral:column:${i}:base`, `Tuomiokirkko · pylvään jalusta ${i + 1}`, "column", [x, colBottom + 0.2, -58.1], 0.72, 0.4, p.stone, 24, { chunk: C, collidable: false });
+    b.cylinder(`cathedral:column:${i}:capital`, `Tuomiokirkko · pylvään kapiteeli ${i + 1}`, "column", [x, colTop - 0.275, -58.1], 0.75, 0.55, p.stone, 24, { chunk: C, collidable: false });
     b.box(`cathedral:column:${i}:abacus`, `Tuomiokirkko · pylvään abakus ${i + 1}`, "column", [x, colTop + 0.15, -58.1], [1.7, 0.3, 1.7], p.stone, { chunk: C, collidable: false });
   }
   const [entY, entH] = cySpan(19.2, 20.25);
@@ -732,10 +779,10 @@ function buildCathedral(b, p) {
     for (let i = 0; i < 4; i++) {
       const z = -72 + [-4.5, -1.5, 1.5, 4.5][i];
       const [sColY, sColH] = cySpan(8.0, 17.3);
-      b.cylinder(`cathedral:side-column-${side}:${i}`, `Tuomiokirkko · sivupylväs ${side} ${i + 1}`, "column", [x, sColY, z], 0.5, sColH, p.stone, 16, { chunk: C });
+      b.cylinder(`cathedral:side-column-${side}:${i}`, `Tuomiokirkko · sivupylväs ${side} ${i + 1}`, "column", [x, sColY, z], 0.5, sColH, p.stone, 24, { chunk: C });
       // Kapiteeli + abakus + jalusta, kuten pääportiikissa.
-      b.cylinder(`cathedral:side-column-${side}:${i}:base`, `Tuomiokirkko · sivupylvään jalusta ${side} ${i + 1}`, "column", [x, sColBottom + 0.2, z], 0.65, 0.4, p.stone, 16, { chunk: C, collidable: false });
-      b.cylinder(`cathedral:side-column-${side}:${i}:capital`, `Tuomiokirkko · sivupylvään kapiteeli ${side} ${i + 1}`, "column", [x, sColTop - 0.25, z], 0.68, 0.5, p.stone, 16, { chunk: C, collidable: false });
+      b.cylinder(`cathedral:side-column-${side}:${i}:base`, `Tuomiokirkko · sivupylvään jalusta ${side} ${i + 1}`, "column", [x, sColBottom + 0.2, z], 0.65, 0.4, p.stone, 24, { chunk: C, collidable: false });
+      b.cylinder(`cathedral:side-column-${side}:${i}:capital`, `Tuomiokirkko · sivupylvään kapiteeli ${side} ${i + 1}`, "column", [x, sColTop - 0.25, z], 0.68, 0.5, p.stone, 24, { chunk: C, collidable: false });
       b.box(`cathedral:side-column-${side}:${i}:abacus`, `Tuomiokirkko · sivupylvään abakus ${side} ${i + 1}`, "column", [x, sColTop + 0.15, z], [1.5, 0.3, 1.5], p.stone, { chunk: C, collidable: false });
     }
     const [sPedY, sPedH] = cySpan(19.22, 21.92);
@@ -754,41 +801,78 @@ function buildCathedral(b, p) {
     const x = i % 2 === 0 ? -30 : -2, z = i < 2 ? -66 : -78;
     const [tY, tH] = cySpan(18, 27);
     b.box(`cathedral:tower:${i}:body`, `Tuomiokirkko · kulmatorni ${i + 1}`, "building", [x, tY, z], [5.6, tH, 5.6], p.stone, { chunk: C });
-    const [dY, dH] = cySpan(27.6, 29.6);
+    // Rumpu (korjauskierros 5, kohta 1): rumpu alkaa tornin
+    // päältä (27), aiemmin 27,6 — välissä oli 0,69 m taivasta,
+    // joten sivukupolit näyttivät leijuvan.
+    const [dY, dH] = cySpan(27, 29.6);
     b.cylinder(`cathedral:tower:${i}:drum`, `Tuomiokirkko · kulmatornin rumpu ${i + 1}`, "drum", [x, dY, z], 2.4, dH, p.stone, 16, { chunk: C });
+    // Rumpukate (korjauskierros 5, kohta 1): kupolin alareuna
+    // (r 2,8) on rumpua (r 2,4) leveämpi — kate (r 2,8) sulkee
+    // liitoksen, jotta kupoli ei näytä leijuvan rummun päällä.
+    const [cornY, cornH] = cySpan(29.3, 29.6);
+    b.cylinder(`cathedral:tower:${i}:cornice`, `Tuomiokirkko · kulmatornin rumpukate ${i + 1}`, "drum", [x, cornY, z], 2.8, cornH, p.stone, 16, { chunk: C, collidable: false });
     // Kupoli patinoitua kuparia (p.copper) ja sileämpi (20 lohkoa).
     b.dome(`cathedral:tower:${i}:dome`, `Tuomiokirkko · kulmatornin kupoli ${i + 1}`, [x, cy(29.6), z], 2.8, p.copper, 20, 5, { chunk: C });
-    const [lY, lH] = cySpan(32.4, 33.4);
+    // Lyhty (korjauskierros 4, portattu presetille
+    // kierroksella 5): lyhdyn ala on kupolin huipulla
+    // (cy(29.6)+2,8 = 35,63), aiemmin 36,03 eli 0,4 m ilmassa.
+    const towerDomeApexY = cy(29.6) + 2.8;
+    const [lY, lH] = cySpan(cyInv(towerDomeApexY), cyInv(towerDomeApexY + 1.15));
     b.cylinder(`cathedral:tower:${i}:lantern`, `Tuomiokirkko · kulmatornin lyhty ${i + 1}`, "drum", [x, lY, z], 0.5, lH, p.stone, 10, { chunk: C });
-    const [crY, crH] = cySpan(33.4, 35.41);
+    // Risti (korjauskierros 4, portattu presetille): risti
+    // alkaa lyhdyn päältä, aiemmin 0,4 m ylempää.
+    const [crY, crH] = cySpan(cyInv(towerDomeApexY + 1.15), cyInv(towerDomeApexY + 3.45));
     // Risti poikkipuineen: aiemmin yksi 0,6 m syvä laatta.
     b.box(`cathedral:tower:${i}:cross`, `Tuomiokirkko · kulmatornin risti ${i + 1}`, "cross", [x, crY, z], [0.15, crH, 0.15], p.gold, { chunk: C, collidable: false });
     b.box(`cathedral:tower:${i}:cross-bar`, `Tuomiokirkko · kulmatornin ristin poikkipuu ${i + 1}`, "cross", [x, crY + 0.45, z], [0.7, 0.15, 0.15], p.gold, { chunk: C, collidable: false });
   }
   // Keskusrumpu, pylväät ja keskikupoli (huippu skaalattuna 47,04 m).
+  const DOME_BASE_Y = 47.04 - 6.95;
   const [drumBaseY, drumBaseH] = cySpan(22.1, 24.3);
   b.cylinder("cathedral:drum-base", "Tuomiokirkko · keskus­rummun jalusta", "drum", [-16, drumBaseY, -72], 8.7, drumBaseH, p.stone, 8, { chunk: C });
-  const [drumY, drumH] = cySpan(24.3, 33.5);
+  // Rumpu (korjauskierros 4, portattu presetille
+  // kierroksella 5): rumpu nousee kupolin alareunaan asti
+  // (DOME_BASE_Y + 0,01, jotta liitoksessa ei ole rakoa),
+  // aiemmin se päättyi 2,8 m kupolin alle.
+  const [drumY, drumH] = cySpan(24.3, cyInv(DOME_BASE_Y + 0.01));
   b.cylinder("cathedral:drum", "Tuomiokirkko · keskus­rumpu", "drum", [-16, drumY, -72], 6.5, drumH, p.stone, 24, { chunk: C });
+  // Rummun pylväät (korjauskierros 4, portattu presetille):
+  // pylväät nousevat kupolin alareunan alle (DOME_BASE_Y -
+  // 0,05), aiemmin ne päättyivät 3,1 m alle.
+  const drumColTop = cyInv(DOME_BASE_Y - 0.05);
   for (let i = 0; i < 12; i++) {
     const a = 2 * Math.PI * i / 12;
-    const [cY, cH] = cySpan(24.8, 33.2);
+    const [cY, cH] = cySpan(24.8, drumColTop);
     const cx = -16 + 6.85 * Math.cos(a), cz = -72 + 6.85 * Math.sin(a);
-    b.cylinder(`cathedral:drum-column:${i}`, `Tuomiokirkko · rummun pylväs ${i + 1}`, "column", [cx, cY, cz], 0.32, cH, p.stone, 10, { chunk: C });
+    b.cylinder(`cathedral:drum-column:${i}`, `Tuomiokirkko · rummun pylväs ${i + 1}`, "column", [cx, cY, cz], 0.32, cH, p.stone, 16, { chunk: C });
     // Kapiteeli + jalusta rummun pylväille (korjauskierros 3).
-    b.cylinder(`cathedral:drum-column:${i}:base`, `Tuomiokirkko · rummun pylvään jalusta ${i + 1}`, "column", [cx, cy(24.8) + 0.175, cz], 0.45, 0.35, p.stone, 10, { chunk: C, collidable: false });
-    b.cylinder(`cathedral:drum-column:${i}:capital`, `Tuomiokirkko · rummun pylvään kapiteeli ${i + 1}`, "column", [cx, cy(33.2) - 0.2, cz], 0.45, 0.4, p.stone, 10, { chunk: C, collidable: false });
+    b.cylinder(`cathedral:drum-column:${i}:base`, `Tuomiokirkko · rummun pylvään jalusta ${i + 1}`, "column", [cx, cy(24.8) + 0.175, cz], 0.45, 0.35, p.stone, 16, { chunk: C, collidable: false });
+    b.cylinder(`cathedral:drum-column:${i}:capital`, `Tuomiokirkko · rummun pylvään kapiteeli ${i + 1}`, "column", [cx, cy(drumColTop) - 0.2, cz], 0.45, 0.4, p.stone, 16, { chunk: C, collidable: false });
   }
-  for (const [i, y, r] of [[0, 36.2, 6.68], [1, 38.6, 5.7], [2, 40.6, 3.95]]) {
-    b.cylinder(`cathedral:dome-ring:${i}`, `Tuomiokirkko · kupolin rengas ${i + 1}`, "drum", [-16, cy(y), -72], r, 0.25, p.copper, 24, { chunk: C, collidable: false });
+  // Kupolin renkaat (korjauskierros 5, kohta 2): aiemmin
+  // umpinaiset lieriöt (kierros 4 siirsi ne kupolin pinnan
+  // ulkopuolelle +0,06 m), jotka näyttivät vaaleina levyinä
+  // kupolin läpi. Nyt katkaistut kartiot, joiden ala- ja
+  // yläsäde seuraavat kupolin pintaa (+0,04 m) — ohut kupolia
+  // myötäilevä riba, ei levy; väri tummempi kupari, jotta
+  // riba ei lue taivaanvärisenä railona.
+  const domeSurfaceR = (y) => Math.sqrt(Math.max(0, 6.95 * 6.95 - (y - DOME_BASE_Y) * (y - DOME_BASE_Y)));
+  for (const [i, y] of [[0, 36.2], [1, 38.6], [2, 40.6]]) {
+    const yc = cy(y), half = 0.09;
+    b.frustum(`cathedral:dome-ring:${i}`, `Tuomiokirkko · kupolin rengas ${i + 1}`, "drum",
+      [-16, yc, -72], domeSurfaceR(yc - half) + 0.04, domeSurfaceR(yc + half) + 0.04, 0.18, p.copperDark, 24, { chunk: C, collidable: false });
   }
   // Pääkupoli patinoitua kuparia (p.copper) ja sileämpi (32 lohkoa).
   // Huippu yhä 47,04 m — kristallipaikka ja kehystys eivät muutu.
-  b.dome("cathedral:dome", "Tuomiokirkko · pääkupoli", [-16, 47.04 - 6.95, -72], 6.95, p.copper, 32, 7, { chunk: C });
+  b.dome("cathedral:dome", "Tuomiokirkko · pääkupoli", [-16, DOME_BASE_Y, -72], 6.95, p.copper, 32, 7, { chunk: C });
   const [lantY, lantH] = cySpan(41.7, 43.7);
   b.cylinder("cathedral:lantern", "Tuomiokirkko · kupolin lyhty", "drum", [-16, lantY, -72], 1.15, lantH, p.stone, 12, { chunk: C });
   b.dome("cathedral:lantern-dome", "Tuomiokirkko · lyhdyn pikkukupoli", [-16, cy(43.7), -72], 1.28, p.copper, 16, 5, { chunk: C });
-  b.sphere("cathedral:cross-ball", "Tuomiokirkko · ristin pallo", "cross", [-16, cy(45.35), -72], 0.43, p.gold, 10, 6, { chunk: C, collidable: false });
+  // Ristin pallo (korjauskierros 4, portattu presetille
+  // kierroksella 5): pallo istuu 0,09 m lyhdyn pikkukupolin
+  // huipussa (cy(43.7)+1,28 = 50,24), aiemmin 0,61 m sen
+  // yläpuolella ilmassa.
+  b.sphere("cathedral:cross-ball", "Tuomiokirkko · ristin pallo", "cross", [-16, cy(43.7) + 1.28 + 0.34, -72], 0.43, p.gold, 10, 6, { chunk: C, collidable: false });
   const [crossY, crossH] = cySpan(45.35, 48.10);
   // Risti poikkipuineen: aiemmin yksi 0,7 m syvä laatta.
   b.box("cathedral:cross", "Tuomiokirkko · kultainen risti", "cross", [-16, crossY, -72], [0.18, crossH, 0.18], p.gold, { chunk: C, collidable: false });
@@ -816,7 +900,12 @@ function buildCathedral(b, p) {
     // ~1,9 m, paikka sama. Kaikki kind "apostle" (LOD-detail).
     const baseY = cy(y);
     b.box(`cathedral:apostle:${i}:pedestal`, `Tuomiokirkko · apostolin jalusta ${i + 1}`, "apostle", [x, baseY + 0.175, z], [0.7, 0.35, 0.7], p.shadow, { chunk: C, collidable: false });
-    b.box(`cathedral:apostle:${i}`, `Tuomiokirkko · apostoli ${i + 1}`, "apostle", [x, baseY + 0.925, z], [0.5, 1.15, 0.38], p.stone, { chunk: C, collidable: false });
+    // Vartalo kahtena osana (korjauskierros 5, sivuhuomio):
+    // leveämpi kaapu alaosassa + kapeampi torso — aiemmin yksi
+    // suorakaide, joka luki pienenä valkoisena nappulana ilman
+    // hahmoa. Korkeus yhä ~1,9 m, paikka sama.
+    b.box(`cathedral:apostle:${i}:robe`, `Tuomiokirkko · apostolin kaapu ${i + 1}`, "apostle", [x, baseY + 0.725, z], [0.62, 0.75, 0.46], p.stone, { chunk: C, collidable: false });
+    b.box(`cathedral:apostle:${i}`, `Tuomiokirkko · apostoli ${i + 1}`, "apostle", [x, baseY + 1.4, z], [0.46, 0.6, 0.36], p.stone, { chunk: C, collidable: false });
     b.sphere(`cathedral:apostle:${i}:head`, `Tuomiokirkko · apostolin pää ${i + 1}`, "apostle", [x, baseY + 1.74, z], 0.24, p.stone, 10, 6, { chunk: C, collidable: false });
   });
   // Terassilamput ja Suomen liput.
@@ -1039,7 +1128,10 @@ function buildBuildings(b, p) {
   add("city:west:middle", "Kupolirakennus", -75, -17.75, 16.5, 12, 13, 2.4, -Math.PI / 2, "lansi");
   b.cylinder("city:west:middle:dome-drum", "Kupolirakennus · rumpu", "drum", [-75, 15.55, -17.75], 2.95, 1.7, p.stone, 16, { chunk: "lansi" });
   b.dome("city:west:middle:dome", "Kupolirakennus · kupoli", [-75, 16.4, -17.75], 2.95, p.roof, 16, 5, { chunk: "lansi" });
-  b.sphere("city:west:middle:dome-ball", "Kupolirakennus · kultapallo", "cross", [-75, 20.5, -17.75], 0.3, p.gold, 8, 5, { chunk: "lansi", collidable: false });
+  // Kultapallo (korjauskierros 4, portattu presetille
+  // kierroksella 5): pallo istuu kupolin huipussa
+  // (16,4+2,95 = 19,35) + 0,25 m, aiemmin 0,85 m ilmassa.
+  b.sphere("city:west:middle:dome-ball", "Kupolirakennus · kultapallo", "cross", [-75, 16.4 + 2.95 + 0.25, -17.75], 0.3, p.gold, 8, 5, { chunk: "lansi", collidable: false });
   add("city:west:north", "Yliopistorivi · etelään", -75, 23.5, 23, 13.5, 13, 3.0, -Math.PI / 2, "lansi");
   add("city:north:west", "Pohjoinen keskilohko · länsi", -25, -104, 46, 13, 14, 3.0, -Math.PI, "pohjoinen");
   add("city:north:east", "Pohjoinen keskilohko · itä", 25, -104, 46, 14, 14, 3.0, -Math.PI, "pohjoinen");

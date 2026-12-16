@@ -134,8 +134,16 @@ test("kirkon julkisivu: valkoinen rappaus, ei ikkunaruudukkoa", () => {
   const ctx = recordingCtx();
   const out = drawChurchFacadeTexture(ctx, { wallColor: "#e8e4da" });
   assert.equal(ctx.calls.fills[0], "#e8e4da", "seinäväri taustana");
-  assert.equal(out.plaster, 48, "rappausalueet (korjauskierros 4: vahvistettu)");
-  assert.equal(out.speckles, 300, "rappauspilkut");
+  // Rappaus erottuu selvästi (korjauskierros 5, kohta 3):
+  // 3 sävyvyöhykettä + kurssitus + 90 laikkua + 600 pilkkua —
+  // kierroksen 4 taso (48 + 300, alpha <= 0,10) ei näkynyt.
+  assert.equal(out.plaster, 90, "rappausalueet (korjauskierros 5: vahvistettu)");
+  assert.equal(out.speckles, 600, "rappauspilkut");
+  assert.equal(out.bands, 3, "sävyvyöhykkeet");
+  assert.ok(out.courses >= 14, `kurssitusviivat ${out.courses}`);
+  // Vahva kontrasti: laikkuja alpha >= 0,15 on oltava.
+  assert.ok(ctx.calls.fills.some((f) => /^rgba\(110,100,85,0\.(1[5-9]\d|2[0-1]\d|220)\)$/.test(f)),
+    "tummia rappauslaikkuja alpha >= 0,15");
   // Ei ikkunalaseja eikä -kehyksiä: kirkon ikkunat ovat geometriaa.
   assert.ok(!ctx.calls.fills.includes("#39424c"), "ei maalattuja laseja");
   assert.ok(!ctx.calls.fills.includes("#ffca7d"), "ei valaistuja laseja");

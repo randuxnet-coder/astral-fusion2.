@@ -58,6 +58,33 @@ test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta",
   assert.doesNotMatch(body, /\bbabylon\./, "bucketMaterial viittaa pieneen `babylon`-tunnisteeseen, jota ei ole sen näkyvyysalueella");
 });
 
+test("karttapohja-demo: vuorokauden valaistus on johdotettu (kierros 5)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Päivä/yö-sovitus tuodaan, kello luodaan, hehkupisteet
+  // kirjastosta ja yövalojen mesh rakennetaan niistä.
+  assert.match(source, /from "\.\.\/games\/senatintori-day-night01\.mjs"/);
+  assert.match(source, /createSenatintoriDayNight\(\{ hour: 12 \}\)/);
+  assert.match(source, /senatintoriGlowPoints\(world\)/);
+  assert.match(source, /buildGlowPointMeshData\(glowPoints\)/);
+  assert.match(source, /new Babylon\.Mesh\("karttapohja-glow-points"/);
+  // applyTimeOfDay soveltaa taivaan, valot ja emissiivit.
+  assert.match(source, /function applyTimeOfDay\(\)/);
+  assert.match(source, /scene\.clearColor = new Babylon\.Color4\(sr, sg, sb, 1\)/);
+  assert.match(source, /hemi\.intensity = state\.hemiIntensity/);
+  assert.match(source, /sun\.intensity = state\.sunIntensity/);
+  assert.match(source, /glowMesh\.setEnabled\(state\.nightGlow > 0\.02\)/);
+  // Apuikkuna ohjaa aikaa (onChange -> kello + sovellus),
+  // ja kierto etenee 250 ms välein ilman takaisinkutsua.
+  assert.match(source, /timeOfDay: \{/);
+  assert.match(source, /dayNight\.setHour\(hour\)/);
+  assert.match(source, /dayNight\.setAuto\(auto\)/);
+  assert.match(source, /setInterval\(\(\) => \{/);
+  assert.match(source, /mapWindow\?\.setTimeOfDay\(state\.hour, true\)/);
+  // Diag paljastaa ajan selaintarkistukselle.
+  assert.match(source, /nightGlow: dayNight\.state\(\)\.nightGlow/);
+  assert.match(source, /glowPoints: glowPoints\.length/);
+});
+
 test("karttapohja-demo: rakennetussa bundlessa ei ole vapaita `babylon.`-viitteitä", () => {
   const build = spawnSync(process.execPath, ["astral-graphics/build-karttapohja-demo.mjs"], {
     cwd: root, encoding: "utf8",

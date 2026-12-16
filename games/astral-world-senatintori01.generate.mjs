@@ -20,6 +20,11 @@
 // tarkennuksen yhteydessä, jotta regenerointi on toistettavissa
 // tästä checkoutista; Chase-haaralla on yhä vanha preset, ja
 // uusi preset on vietävä sinne erikseen, jos Chase-työ jatkuu.
+// Korjauskierroksella 5 (2026-12-16) SOURCE_COMMIT muutettiin
+// Chase-commitista tämän branchin nimeksi: preset elää ja
+// muuttuu nyt tällä branchilla, joten commit-viite olisi
+// vanhentunut joka kierroksella; blob-tiiviste on se
+// koneellisesti tarkistettu tunniste (ks. alla).
 // Jos preset-tiedostoa ei löydy tästä checkoutista, anna
 // --preset-polku checkoutiin, jossa se on.
 //
@@ -44,9 +49,9 @@ import { dirname, join, resolve } from 'node:path';
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
-const SOURCE_COMMIT = 'fc54126472f819c866c060c6ce9e22d3f96fbaaf';
-const SOURCE_BLOB_SHA1 = '27415893dcea6ba74350adbe0ca8deb9c7988ad0';
-const SOURCE_BRANCH = 'feature/seikka-senatintori-chase01';
+const SOURCE_COMMIT = 'feature/senatintori-karttapohja-v1';
+const SOURCE_BLOB_SHA1 = 'f5c0d4c4c592c93385238b74a606e7be0dfdd804';
+const SOURCE_BRANCH = 'feature/senatintori-karttapohja-v1';
 const GENERATOR_REPO_PATH = 'games/astral-world-senatintori01.generate.mjs';
 
 function parseArgs(argv) {

@@ -47,7 +47,7 @@ Tiedostot:
   HUOM: preset on Chase-haaralla (`feature/seikka-senatintori-chase01`,
   PR #83), ei mainissa; jos preset puuttuu checkoutista, anna
   `--preset <polku>` Chase-työtilaan.
-- **Luvut (presetistä, varmistettu):** 1 925 osaa, 82 696 kolmiota,
+- **Luvut (presetistä, varmistettu):** 1 941 osaa, 83 088 kolmiota,
   619 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
   / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
   kolmiota (BAR-kyltti 6, Sederholm +13, räystäät 15, lankut 12,
@@ -58,7 +58,10 @@ Tiedostot:
   törmäyksiä). Korjauskierros 4 (2026-12-16): +0 osaa /
   +2 208 kolmiota (kupoli rummun päälle, renkaat pinnalle,
   lyhdyt/pallot kiinni, pylväiden lohkot 10–16 -> 16–24);
-  uniikit geometriat 572 -> 579.
+  uniikit geometriat 572 -> 579. Korjauskierros 5 (2026-12-16):
+  +16 osaa / +392 kolmiota (sivutornien rummut kattoon,
+  rumpukatteet, renkaat frustumeiksi, apostolien kaavut);
+  uniikit geometriat 579 -> 581.
 
 ## Formaatti
 
@@ -68,8 +71,8 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **579 uniikkia geometriaa** 1 925 osalle
-  (1 346 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
+  Mitattu tulos: **581 uniikkia geometriaa** 1 941 osalle
+  (1 360 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
   Aiemmin 507 / 1 727; +28 tulee uusista geometrioista
   (mansardikatto, BAR-vedot, suojatieraidat, rengas, lankut,
@@ -156,7 +159,7 @@ w.classify(x, z);  // { type, kind, walk, touch } tai null
 w.zoneAt(x, z);    // { zone, height, walk, obstacle }
 w.obstacleAt(x, z);// { id, sourceId, kind, min, max } tai null
 w.stepBlocked(x0, z0, x1, z1); // true jos liikettä ei sallita
-w.objects();       // 1 782: { sourceId, kind, chunk, bounds, collidable, color }
+w.objects();       // 1 941: { sourceId, kind, chunk, bounds, collidable, color }
 w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
 w.obstacles();     // colliders-aineisto, 619 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
@@ -238,7 +241,7 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 925 osaa geometrioineen (82 696 kolmiota),
+Tallennettu: kaikki 1 941 osaa geometrioineen (83 088 kolmiota),
 colliders (619), kristallit (3), lohkot (6 + always), maasto-grid,
 sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
 LOD-ohje — ks. yllä).
