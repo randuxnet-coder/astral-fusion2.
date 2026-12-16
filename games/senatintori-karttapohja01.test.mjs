@@ -56,8 +56,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 84066);
-  assert.equal(report.counts.parts, 1935);
+  assert.equal(report.counts.triangles, 85550);
+  assert.equal(report.counts.parts, 1940);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -65,16 +65,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 84066 kolmiota; näkymästä on jätetty pois 48
+  // Kirjastossa 85550 kolmiota; näkymästä on jätetty pois 48
   // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
   // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
   // viisarit piirretään dynaamisina mesheinä) — data jää
   // kirjastoon.
-  assert.equal(batched.triangleCount, 84066 - 48);
+  assert.equal(batched.triangleCount, 85550 - 48);
   assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 84066 - 48);
-  assert.equal(batched.vertexCount, (84066 - 48) * 3);
+  assert.equal(summary.triangleCount, 85550 - 48);
+  assert.equal(batched.vertexCount, (85550 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -100,7 +100,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 1935);
+  assert.ok(world.describe().counts.parts === 1940);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -118,7 +118,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (84066) säilyvät — vain näkymän erät puhdistetaan.
+  // (85550) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -132,7 +132,7 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 84066);
+  assert.equal(withCrystals.triangleCount, 85550);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
@@ -863,13 +863,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 1935 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 1940 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 1935);
+  assert.equal(assigned.totalParts, 1940);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 1935, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 1940, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);
@@ -1041,4 +1041,83 @@ test("kehystys: oletusnäkymässä kirkko + kupoli mahtuvat kuvakulmaan", () => 
   assert.equal(framing.visible, framing.total);
   assert.deepEqual(framing.camera.position, [95, 110, 70]);
   assert.deepEqual(framing.camera.target, [-8, 20, -35]);
+});
+
+test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino päässä, tyhjä kyltti, työvalot", () => {
+  // Mika 2026-12-16 10:40 EET: kaksi täsmennyskuvaa torin nurkan
+  // nostokuresta. Kuvissa masto ja puomi ovat RISTIKKOA (avoin
+  // nelikulmainen torni + kolmioristikot), eivät umpipalkkia.
+  // 10:41 EET rajoite: kuvien merkkejä EI saa mainostaa — ei
+  // yritystekstejä/logoja missään; kyltti on tyhjä laatta.
+  const world = createSenatintori();
+  const objs = world.objects();
+  const faces = world.faces();
+  const byId = Object.fromEntries(objs.map((o) => [o.sourceId, o]));
+  const crane = objs.filter((o) => o.sourceId.startsWith("senatintori:square:crane:"));
+  // Umpimasto ja umpipuomit ovat poissa; tilalla ristikot.
+  assert.equal(byId["senatintori:square:crane:mast"], undefined, "umpimasto pois");
+  assert.equal(byId["senatintori:square:crane:jib"], undefined, "umpipuomi pois");
+  assert.equal(byId["senatintori:square:crane:counter-jib"], undefined, "umpivastapuomi pois");
+  const mast = byId["senatintori:square:crane:mast-lattice"];
+  assert.ok(mast, "ristikkomasto on");
+  // Masto: 30 m korkea, 2,2 m neliö, avoin ristikko — monta
+  // ohutta palkkia, ei yhtä umpisylinteriä. Kolmiomäärä kertoo
+  // rakenteen tiheyden: 80 palkkia × 12 kolmiota = 960.
+  const mastFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:mast-lattice");
+  assert.equal(mastFaces.length, 960, "masto: 80 palkkia × 12 kolmiota");
+  assert.ok(Math.abs(mast.bounds.max[1] - 30) < 0.15, `maston huippu ~30 m, oli ${mast.bounds.max[1]}`);
+  assert.ok(Math.abs(mast.bounds.min[1] - 0.8) < 0.15, `masto alkaa jalustalta, oli ${mast.bounds.min[1]}`);
+  assert.ok(Math.abs((mast.bounds.max[0] - mast.bounds.min[0]) - 2.45) < 0.05, "maston leveys ~2,45 m (pylväät + palkin paksuus)");
+  // Avoin: maston sisällä ei ole umpigeometriaa — yhdenkään
+  // kasvon keskipiste ei ole tornin keskiviivalla (x=152, z=69,5).
+  assert.ok(mastFaces.every((f) => {
+    const c = f.v.reduce((s, p) => [s[0] + p[0] / 3, s[1] + p[1] / 3, s[2] + p[2] / 3], [0, 0, 0]);
+    return Math.hypot(c[0] - 152, c[2] - 69.5) > 0.5;
+  }), "masto on avoin ristikko, ei umpiputki");
+  // Puomi on kolmioristikko (syvä juuressa, kapeneva kärkeen):
+  // 16 palkkia = 192 kolmiota; vastapuomi 6 palkkia = 72.
+  assert.equal(faces.filter((f) => f.sourceId === "senatintori:square:crane:jib-truss").length, 192,
+    "puomi: 16 palkkia × 12 kolmiota");
+  assert.equal(faces.filter((f) => f.sourceId === "senatintori:square:crane:counter-jib-truss").length, 72,
+    "vastapuomi: 6 palkkia × 12 kolmiota");
+  const jib = byId["senatintori:square:crane:jib-truss"];
+  const jibDepth = (x) => {
+    const js = faces.filter((f) => f.sourceId === "senatintori:square:crane:jib-truss")
+      .flatMap((f) => f.v).filter((p) => Math.abs(p[0] - x) < 0.6);
+    return Math.max(...js.map((p) => p[1])) - Math.min(...js.map((p) => p[1]));
+  };
+  assert.ok(jibDepth(150) > jibDepth(166), `puomi kapenee: juuri ${jibDepth(150).toFixed(2)} m, kärki ${jibDepth(166).toFixed(2)} m`);
+  // Vastapaino on vastapuomin päässä (x ~142,5), ei puomin juuressa.
+  const cw = byId["senatintori:square:crane:counterweight"];
+  const cwX = (cw.bounds.min[0] + cw.bounds.max[0]) / 2;
+  assert.ok(Math.abs(cwX - 142.5) < 0.01, `vastapaino vastapuomin päässä x=${cwX}`);
+  // Kyltti: tyhjä valkoinen laatta tornin eteläpinnalla, laji
+  // "sign" (kuten katukylttien laatat), ei kirjaimia.
+  const plate = byId["senatintori:square:crane:sign:plate"];
+  assert.ok(plate, "geneerinen kyltti on");
+  assert.equal(plate.kind, "sign");
+  assert.ok(Math.abs((plate.bounds.min[2] + plate.bounds.max[2]) / 2 - 70.8) < 0.01, "kyltti tornin eteläpinnalla");
+  assert.ok(!faces.some((f) => f.sourceId === "senatintori:square:crane:sign:plate"
+    && f.kind !== "sign"), "kyltissä ei ole kirjainmateriaalia");
+  // Työvalot: 3 light-sphere-palloa (torni × 2 + puomi × 1),
+  // lampun värillä — demon litKinds sytyttää ne yöllä.
+  const lights = objs.filter((o) => o.sourceId.startsWith("senatintori:square:crane:work-light:"));
+  assert.equal(lights.length, 3, "3 työvaloa");
+  assert.ok(lights.every((o) => o.kind === "light-sphere"), "työvalot ovat light-sphere-lajia");
+  const lightFaces = faces.filter((f) => f.sourceId.startsWith("senatintori:square:crane:work-light:"));
+  assert.ok(lightFaces.length > 0, "työvalojen geometria on");
+  // Vaijerit: kaksi rinnakkaista.
+  assert.ok(byId["senatintori:square:crane:cable"], "vaijeri 1 on");
+  assert.ok(byId["senatintori:square:crane:cable-2"], "vaijeri 2 on");
+  // Rajoite (Mika 10:41 EET): missään mallin osassa ei ole
+  // yritystekstiä/logoa — ei HOAS, ei 99, ei muutakaan
+  // tuotemerkkiä nimissä tai tunnisteissa.
+  const banned = ["HOAS", "hoas", "99"];
+  for (const o of objs) {
+    for (const s of [o.sourceId, o.label]) {
+      if (!s) continue;
+      assert.ok(!banned.some((b) => s.includes(b)), `tuotemerkki mallissa: ${s}`);
+    }
+  }
+  assert.ok(crane.length >= 10, `kurjen osat ${crane.length}`);
 });

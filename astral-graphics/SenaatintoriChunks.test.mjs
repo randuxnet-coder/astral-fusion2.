@@ -120,7 +120,7 @@ test("far fill blocks stay visible from a camera next to them", () => {
   const south = visiblePartIds(scene, [0, 10, 130]);
   assert.equal(south.states.get("etela"), CHUNK_VISIBILITY.FULL);
   assert.ok(south.visible.has("senatintori:square:park:lawn"), "the Esplanade lawn is visible from the south");
-  assert.ok(south.visible.has("senatintori:square:crane:mast"), "the crane is visible from the south");
+  assert.ok(south.visible.has("senatintori:square:crane:mast-lattice"), "the crane lattice mast is visible from the south");
 });
 
 test("reduced LOD hides the new small detail kinds but keeps structures", () => {
