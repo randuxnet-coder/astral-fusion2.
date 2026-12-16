@@ -38,20 +38,24 @@ export const KARTTAPOHJA_MAP_CANVAS_HEIGHT = 580;
 // Kameramerkin koko 2D-kartalla (canvas-pikseleinä, 660×580):
 // aiempi 5 px piste + 14 px viiva oli ~1 px näytöllä, kun 150 px
 // leveä ikkuna skaalaa canvasin 0,23-kertaiseksi — merkki ei
-// erottunut lainkaan. Merkki on nyt 46 px kolmio + 7 px piste,
+// erottunut lainkaan. Merkki on nyt varsi + kärki + 7 px piste,
 // punainen valkoisella reunalla, ja sen ympärillä puoliläpinäkyvä
 // sektori (säde 110 px, kulma 60°), joka erottuu myös vaalealla
 // maalla ja vihreällä puistolla.
+// Korjauskierros 6, kohta 2: kierrosten 3–5 kolmio (46 px,
+// lähes yhtä leveä kuin pitkä, kanta kameran takana) luki
+// selaimessa yhä vastakkaisena, vaikka Node-laskenta osoitti
+// sen ja sektorin samaan suuntaan kaikissa näkymissä —
+// pikkuruinen lähes tasasivuinen kolmio ei vain lue nuolena
+// 0,2–0,3-kertaisessa skaalassa. Nyt yksiselitteinen nuoli:
+// 6 px varsi kamerapisteestä kärkeen + kapea 24 px kärki
+// (20 px leveä, 72 px pitkä) — suunta lukee myös pienenä,
+// eikä kärkeä voi sekoittaa kantaan.
 export const KARTTAPOHJA_MAP_CAMERA_MARKER = Object.freeze({
-  coneLength: 46,
-  // Nuolikolmion kannan siirto kameran taakse (korjauskierros 5,
-  // kohta 4): kärki edessä + kanta kameran kohdalla jätti
-  // yhä tulkinnanvaraa — selaimessa kolmio ja kiila
-  // näyttivät vastakkaisilta. Nyt kanta on 12 px kameran
-  // TAKANA, joten kolmio on yksiselitteisesti nuoli, joka
-  // lähtee kameran takaa ja osoittaa katselun suuntaan;
-  // kärki on yhä coneLengthin päässä kamerasta.
-  coneBaseBehind: 12,
+  arrowLength: 72,
+  arrowHeadLength: 24,
+  arrowHeadHalfWidth: 10,
+  arrowShaftWidth: 6,
   coneHalfAngle: Math.PI / 6,
   coneRadius: 110,
   coneAlpha: 0.35,
@@ -59,6 +63,36 @@ export const KARTTAPOHJA_MAP_CAMERA_MARKER = Object.freeze({
   color: "#ff453a",
   outline: "#ffffff",
 });
+
+/** Kellonajan ruudukko (tuntia): liukusäätimen askel. */
+export const KARTTAPOHJA_TIME_STEP = 0.25;
+
+/**
+ * Pyöristä kellonaika liukusäätimen ruudukkoon (0,25 h).
+ * Korjauskierros 6, sivuhuomio: automaattikierto eteni
+ * 0,0625 h askelin, joten näyttö (tarkka aika, esim. 12:49)
+ * ja liukusäätimen nuppi (askeleeseen pyöristetty, 12:45)
+ * olivat eri mieltä kierron aikana. Nyt koko kohtaus
+ * (demo, apuikkuna, kellotaulu) elää samalla 0,25 h
+ * ruudukolla, joten näyttö ≡ nuppi ≡ kohtaus aina.
+ */
+export function karttapohjaQuantizeHour(hour) {
+  if (!Number.isFinite(hour)) return 12;
+  return Math.round(clamp(hour, 0, 24) / KARTTAPOHJA_TIME_STEP) * KARTTAPOHJA_TIME_STEP;
+}
+
+/**
+ * Apuikkunan yläreunan lattia: ylätunnisteen (#hud) alareuna
+ * + 8 px. Kapeassa pystyikkunassa tunnisteen teksti rivittyy
+ * kolmelle riville ja tunniste kasvaa — lattia mitataan joka
+ * rajauksessa, ei vain luonnissa (korjauskierros 6, sivuhuomio).
+ */
+export function karttapohjaPanelTopFloor(hudBottom, defaultTop) {
+  const floor = Number.isFinite(hudBottom) && hudBottom > 0
+    ? Math.ceil(hudBottom) + 8
+    : (Number.isFinite(defaultTop) ? defaultTop : 0);
+  return Math.max(floor, Number.isFinite(defaultTop) ? defaultTop : 0);
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -202,10 +236,9 @@ export function drawKarttapohjaCameraMarker(ctx, {
   const bounds = karttapohjaViewBounds(view);
   const p = karttapohjaWorldToMap(camera.position[0], camera.position[2], width, height, bounds);
   const h = karttapohjaHeading(karttapohjaCameraYaw(camera.position, camera.target));
-  const len = marker.coneLength;
   const half = marker.coneHalfAngle;
   // Sektori ensin (alle): puoliläpinäkyvä, 60°, säde 110 px.
-  // Pelkkä 46 px kolmio näytti samalta kuin merkki itse, eikä
+  // Pelkkä nuoli näytti samalta kuin merkki itse, eikä
   // katselusuuntakartiota erottanut (korjauskierros kohta 2).
   const headingAngle = Math.atan2(h.y, h.x);
   ctx.save?.();
@@ -217,26 +250,32 @@ export function drawKarttapohjaCameraMarker(ctx, {
   ctx.closePath?.();
   ctx.fill();
   ctx.restore?.();
-  // Nuolikolmio (korjauskierros 5, kohta 4): kärki on edessä
-  // (kamera + suunta × pituus) ja kanta 12 px kameran TAKANA
-  // — kolmio on yksiselitteinen nuoli katselun suuntaan,
-  // kuten sektorikin. Kierros 4: kärki edessä, kanta kameran
-  // kohdalla — selaimessa kolmio luki yhä vastakkaisena.
-  // Kierros 3 ja sitä ennen: kärki kameran kohdalla, kolmio
-  // leveni eteenpäin (nuoli osoitti taaksepäin).
-  const tip = { x: p.x + h.x * len, y: p.y + h.y * len };
-  const baseCenter = { x: p.x - h.x * marker.coneBaseBehind, y: p.y - h.y * marker.coneBaseBehind };
+  // Nuoli (korjauskierros 6, kohta 2): varsi kamerapisteestä
+  // kärjen kantaan + kapea kärki. Kärki on arrowLengthin
+  // päässä kamerasta katselun suunnassa; varsi tekee
+  // suunnasta yksiselitteisen myös 0,2-kertaisessa skaalassa,
+  // jossa pelkkä kolmio luki läiskänä.
+  const tip = { x: p.x + h.x * marker.arrowLength, y: p.y + h.y * marker.arrowLength };
+  const headBase = {
+    x: p.x + h.x * (marker.arrowLength - marker.arrowHeadLength),
+    y: p.y + h.y * (marker.arrowLength - marker.arrowHeadLength),
+  };
   const perp = { x: -h.y, y: h.x };
-  const halfBase = len * Math.tan(half);
-  const baseLeft = { x: baseCenter.x + perp.x * halfBase, y: baseCenter.y + perp.y * halfBase };
-  const baseRight = { x: baseCenter.x - perp.x * halfBase, y: baseCenter.y - perp.y * halfBase };
+  ctx.strokeStyle = marker.color;
+  ctx.lineWidth = marker.arrowShaftWidth;
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(headBase.x, headBase.y);
+  ctx.stroke();
+  const headLeft = { x: headBase.x + perp.x * marker.arrowHeadHalfWidth, y: headBase.y + perp.y * marker.arrowHeadHalfWidth };
+  const headRight = { x: headBase.x - perp.x * marker.arrowHeadHalfWidth, y: headBase.y - perp.y * marker.arrowHeadHalfWidth };
   ctx.fillStyle = marker.color;
   ctx.strokeStyle = marker.outline;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(tip.x, tip.y);
-  ctx.lineTo(baseLeft.x, baseLeft.y);
-  ctx.lineTo(baseRight.x, baseRight.y);
+  ctx.lineTo(headLeft.x, headLeft.y);
+  ctx.lineTo(headRight.x, headRight.y);
   ctx.closePath?.();
   ctx.fill();
   ctx.stroke();
@@ -477,10 +516,9 @@ export function createSenatintoriKarttapohjaMap({
   // + automaattinen kierto. Rivi on ohjainkääreessä (piilossa
   // oletuksena, kuten muutkin ohjaimet) — aikaohjain ei vie
   // tilaa kartalta. Tila tallentuu prefseihin, oletus 12:00.
-  let timeHour = clamp(
+  let timeHour = karttapohjaQuantizeHour(
     Number.isFinite(prefs.timeHour) ? prefs.timeHour
-      : (Number.isFinite(timeOfDay?.hour) ? timeOfDay.hour : 12),
-    0, 24);
+      : (Number.isFinite(timeOfDay?.hour) ? timeOfDay.hour : 12));
   let timeAuto = prefs.timeAuto === true || timeOfDay?.auto === true;
   const timeRow = documentRef.createElement("div");
   timeRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 0 6px;";
@@ -509,8 +547,12 @@ export function createSenatintoriKarttapohjaMap({
   const timeNightButton = makeTool("time-night", "Yö", "Kellonaika: yö (23.00)", false, timePresetRow);
   controlsWrap.append(timeRow, timePresetRow);
   function formatTimeLabel(hour) {
-    const h = Math.floor(hour) % 24;
-    const m = Math.round((hour - Math.floor(hour)) * 60);
+    // Minuutit pyöristetään kokonaisuutena (korjauskierros 6):
+    // vanha erillinen minuuttipyöristys antoi 23:60, kun
+    // tunti oli 23,999.
+    const totalMinutes = Math.round(hour * 60);
+    const h = Math.floor(totalMinutes / 60) % 24;
+    const m = totalMinutes % 60;
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   }
   function syncTimeUi() {
@@ -520,6 +562,7 @@ export function createSenatintoriKarttapohjaMap({
     try { timeAutoButton.setAttribute("aria-pressed", timeAuto ? "true" : "false"); } catch { /* stub DOM */ }
   }
   function notifyTimeOfDay() {
+    timeHour = karttapohjaQuantizeHour(timeHour);
     prefs.timeHour = timeHour;
     prefs.timeAuto = timeAuto;
     writePrefs(storage, prefs);
@@ -692,9 +735,20 @@ export function createSenatintoriKarttapohjaMap({
         height: hostRect?.height || view.innerHeight || 768 },
       { width: rect?.width || panel.offsetWidth || mapLayout.width,
         height: rect?.height || panel.offsetHeight || 220 });
+    // Ylätunnisteen lattia (korjauskierros 6, sivuhuomio):
+    // #hud kasvaa kapeassa pystyikkunassa (teksti rivittyy
+    // kolmelle riville), joten pelkkä luonnissa mitattu top
+    // ei riitä — mitataan tunnisteen alareuna joka
+    // rajauksessa (myös koonmuutoksessa ja vedossa), eikä
+    // ikkuna pääse sen alle. Ilman #hud:ta lattia on
+    // layoutin top-arvo.
+    let hudBottom = null;
+    try { hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom; } catch { /* ei HUD-mittausta */ }
+    const floor = karttapohjaPanelTopFloor(hudBottom, defaultTop);
+    const clampedTop = Math.max(pos.top, floor);
     panel.style.left = pos.left + "px";
-    panel.style.top = pos.top + "px";
-    return pos;
+    panel.style.top = clampedTop + "px";
+    return { left: pos.left, top: clampedTop };
   }
   const onMapResize = () => {
     const pos = clampPanelIntoHost();
@@ -778,7 +832,7 @@ export function createSenatintoriKarttapohjaMap({
   function setTimeOfDay(hour, auto) {
     const next = Number(hour);
     if (!Number.isFinite(next)) return false;
-    timeHour = clamp(next, 0, 24);
+    timeHour = karttapohjaQuantizeHour(next);
     if (typeof auto === "boolean") timeAuto = auto;
     syncTimeUi();
     return true;

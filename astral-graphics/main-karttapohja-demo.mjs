@@ -19,6 +19,14 @@
  * (liukusäädin + esiasetukset + automaattinen kierto), ja yöllä
  * syttyvät 283 hehkupistettä (yksi oktaedrierä) + ikkuna- ja
  * valolajien emissiivi. Maan emissiivinen pohja himmenee yöllä.
+ *
+ * Kellotaulu (korjauskierros 6, 2026-12-16): tuomiokirkon
+ * kellon viisarit ovat dynaamisia meshejä, jotka seuraavat
+ * KOHTAUKSEN kellonaikaa (sama tunti kuin auringolla ja
+ * taivaalla) — eivät seinäkelloa, jotta kello ja valaistus
+ * eivät ole eri mieltä. Aika elää 0,25 h ruudukolla, joten
+ * liukusäätimen näyttö, nuppi ja viisarit ovat aina samaa
+ * mieltä; kierto etenee 1 s välein 0,25 h.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
@@ -26,7 +34,7 @@ import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
 import { buildGlowPointMeshData, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
-import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockHandAngles, clockHandRotationZ } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap } from "../games/senatintori-karttapohja-map01.mjs";
@@ -274,6 +282,82 @@ try {
   glowMesh.metadata = { astral: { glowPoints: true } };
   glowMesh.freezeWorldMatrix();
 
+  // Kellon viisarit (korjauskierros 6, kohta 5): dynaamiset
+  // meshit, jotka seuraavat kohtauksen kellonaikaa.
+  // Staattiset 10:10-viisarit on jätetty pois eristä (laji
+  // "clock-hand"), joten ne eivät jää taulun päälle.
+  // Keskipiste luetaan kellotaulun osasta, jotta mitat
+  // pysyvät presetin mukana; z on 0,06 m taulun edessä
+  // (kuten staattisilla viisareilla).
+  function boxVertexData(width, height, depth) {
+    const w = width / 2, h = height / 2, d = depth / 2;
+    const corners = [
+      [-w, -h, -d], [w, -h, -d], [w, h, -d], [-w, h, -d],
+      [-w, -h, d], [w, -h, d], [w, h, d], [-w, h, d],
+    ];
+    // Tahkot ulospäin (litteät normaalit); materiaali on
+    // kaksipuolinen, joten kierto ei ratkaise näkyvyyttä.
+    const quads = [
+      [0, 1, 2, 3, [0, 0, -1]], [5, 4, 7, 6, [0, 0, 1]],
+      [4, 0, 3, 7, [-1, 0, 0]], [1, 5, 6, 2, [1, 0, 0]],
+      [3, 2, 6, 7, [0, 1, 0]], [4, 5, 1, 0, [0, -1, 0]],
+    ];
+    const positions = [], normals = [], indices = [];
+    for (const [a, b, c, e, n] of quads) {
+      const base = positions.length / 3;
+      for (const vi of [a, b, c, e]) {
+        positions.push(...corners[vi]);
+        normals.push(...n);
+      }
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    return { positions, normals, indices };
+  }
+  const clockFace = world.objects().find((o) => o.sourceId === "senatintori:cathedral:clock-face");
+  const clockCenter = clockFace ? [
+    (clockFace.bounds.min[0] + clockFace.bounds.max[0]) / 2,
+    (clockFace.bounds.min[1] + clockFace.bounds.max[1]) / 2,
+    (clockFace.bounds.min[2] + clockFace.bounds.max[2]) / 2 + 0.06,
+  ] : null;
+  if (!clockFace) console.warn("Astral karttapohja: kellotaulua ei löytynyt, viisarit pois päältä.");
+  const clockHands = [];
+  let clockHandMaterial = null;
+  if (clockCenter) {
+    clockHandMaterial = new Babylon.StandardMaterial("karttapohja-clock-hand-mat", scene);
+    clockHandMaterial.diffuseColor = new Babylon.Color3(0.14, 0.15, 0.17);
+    clockHandMaterial.specularColor = new Babylon.Color3(0, 0, 0);
+    clockHandMaterial.backFaceCulling = false;
+    for (const [name, spec] of [["hour", SENATINTORI_CLOCK_HANDS.hour], ["minute", SENATINTORI_CLOCK_HANDS.minute]]) {
+      const mesh = new Babylon.Mesh(`karttapohja-clock-${name}`, scene);
+      const handData = boxVertexData(spec.width, spec.length, SENATINTORI_CLOCK_HANDS.depth);
+      const handVertexData = new Babylon.VertexData();
+      handVertexData.positions = handData.positions;
+      handVertexData.normals = handData.normals;
+      handVertexData.indices = handData.indices;
+      handVertexData.applyToMesh(mesh, false);
+      mesh.material = clockHandMaterial;
+      mesh.isPickable = false;
+      mesh.metadata = { astral: { clockHand: name } };
+      clockHands.push({ mesh, spec, name });
+    }
+  }
+  // Asettaa viisarit kohtauksen tunnille: laatikko on
+  // keskipisteessään (pitkä akseli y), joten sen paikka on
+  // keskipiste + suunta × pituus/2 ja kierto -kulma.
+  function applyClockHands() {
+    if (!clockCenter || clockHands.length === 0) return;
+    const { hourAngle, minuteAngle } = clockHandAngles(dayNight.hour);
+    for (const { mesh, spec, name } of clockHands) {
+      const angle = name === "hour" ? hourAngle : minuteAngle;
+      const dx = Math.sin(angle), dy = Math.cos(angle);
+      mesh.position = new Babylon.Vector3(
+        clockCenter[0] + dx * spec.length / 2,
+        clockCenter[1] + dy * spec.length / 2,
+        clockCenter[2]);
+      mesh.rotation.z = clockHandRotationZ(angle);
+    }
+  }
+
   // Soveltaa kellonajan 3D-näkymään: taivas + sumu, hemi- ja
   // aurinkovalo (yöllä kuuvalo), maan emissiivinen pohja
   // (päivällä täysillä, yöllä 0), ikkuna/valolajien hehku
@@ -315,6 +399,8 @@ try {
     glowMesh.setEnabled(state.nightGlow > 0.02);
     glowMaterial.emissiveColor = new Babylon.Color3(
       state.nightGlow, 0.72 * state.nightGlow, 0.3 * state.nightGlow);
+    // Kellon viisarit seuraavat samaa tuntia kuin valaistus.
+    applyClockHands();
   }
 
   // Lohkonäkyvyys (SenaatintoriChunks, kirjaston loading()-rajat
@@ -340,6 +426,14 @@ try {
         : "full";
       mesh.setEnabled(lod !== "hidden" && !(lod === "reduced" && bucket.detailOnly));
     }
+    // Kellon viisarit (korjauskierros 6, kohta 5): dynaamiset
+    // meshit piiloutuvat reduced-tilassa kuten kellotaulun
+    // detail-eräkin — muuten viisarit leijuisivat ilman taulua.
+    const kirkkoBounds = chunkBounds.get("kirkko");
+    const kirkkoLod = kirkkoBounds
+      ? lodForDistance(chunkLodDistance(cameraPosition, focus, kirkkoBounds), { nearDistance: loading.nearDistance, farDistance: loading.farDistance })
+      : "full";
+    for (const { mesh } of clockHands) mesh.setEnabled(kirkkoLod === "full");
   }
 
   function setCameraTo(position, target) {
@@ -390,21 +484,28 @@ try {
   dayNight.setHour(mapWindow.getState().time.hour);
   dayNight.setAuto(mapWindow.getState().time.auto);
   applyTimeOfDay();
-  // Automaattinen kierto (250 ms välein, 0,25 h/s): kello
-  // etenee vain, kun kierto on päällä; apuikkunan liukusäädin
-  // päivittyy setTimeOfDay:llä ilman takaisinkutsua.
+  // Automaattinen kierto (1 s välein, 0,25 h/askel):
+  // kello etenee vain, kun kierto on päällä; apuikkunan
+  // liukusäädin päivittyy setTimeOfDay:llä ilman
+  // takaisinkutsua. Askel on liukusäätimen ruudukko
+  // (0,25 h), jotta näyttö, nuppi ja kellon viisarit
+  // pysyvät aina samaa mieltä (korjauskierros 6, sivuhuomio).
   const clockTimer = setInterval(() => {
     if (dayNight.hoursPerSecond <= 0) return;
-    const state = dayNight.advance(0.25);
+    const state = dayNight.advance(1);
     mapWindow?.setTimeOfDay(state.hour, true);
     applyTimeOfDay();
-  }, 250);
+  }, 1000);
 
   // Maan valon diagnostiikka (erillistesti, selaimessa tarkistettava).
   window.AstralKarttapohjaDiag = () => {
     const ground = bucketMeshes.find(({ bucket }) => bucket.ground);
     const hemi = scene.lights.find((l) => l.name === "senatintori-day-ambient");
     const sun = scene.lights.find((l) => l.name === "senatintori-sunlight");
+    // Korjauskierros 6, kohta 5: kellon viisarit (kulmat
+    // myötäpäivään 12:sta, radiaaneina) — selaintarkistus
+    // voi todeta niistä, että taulu näyttää kohtauksen aikaa.
+    const clockAngles = clockHandAngles(dayNight.hour);
     return {
       backend: core.backend,
       fps: Math.round(lastFps),
@@ -432,6 +533,9 @@ try {
         nightGlow: dayNight.state().nightGlow,
         glowPoints: glowPoints.length,
         glowEnabled: glowMesh.isEnabled?.() ?? false,
+        clockHands: clockHands.length,
+        clockHourAngle: clockAngles.hourAngle,
+        clockMinuteAngle: clockAngles.minuteAngle,
       },
       camera: {
         position: [runtime.camera.position.x, runtime.camera.position.y, runtime.camera.position.z],
@@ -449,6 +553,8 @@ try {
       clearInterval(clockTimer);
       glowMesh?.dispose?.();
       glowMaterial?.dispose?.();
+      for (const { mesh } of clockHands) mesh.dispose?.();
+      clockHandMaterial?.dispose?.();
       mapWindow?.destroy();
       runtime?.dispose();
     },

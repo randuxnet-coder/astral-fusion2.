@@ -55,9 +55,9 @@ export const SENATINTORI_TEXTURE_TILES = Object.freeze({
   // Patinoitunut kupari (kupolit): 256 px kangas, laatta 3 m.
   // Vihreä marmorikuvio, ei suuntariippuvuutta (tasoprojektio).
   copper: Object.freeze({ width: 256, height: 256, tileMeters: 3 }),
-  // Harmaa graniitti (portaat): 256 px kangas, 4×4 kiveä;
-  // laatta 2 m -> kivi 0,5 m.
-  granite: Object.freeze({ width: 256, height: 256, tileMeters: 2, cells: 4 }),
+  // Harmaa graniitti (portaat): 256 px kangas, 2×2 kiveä;
+  // laatta 2 m -> kivi 1 m.
+  granite: Object.freeze({ width: 256, height: 256, tileMeters: 2, cells: 2 }),
   // Katto (peltikatto, seisomasauma): 256 px kangas, laatta
   // 8×4 m. Pystysaumat 0,5 m välein + vaakasaumat 2 m välein
   // + levykohtainen kirkkausheitto — katot olivat aiemmin
@@ -284,48 +284,36 @@ export function drawChurchFacadeTexture(ctx, {
   const rnd = senatintoriSeededRandom(seed);
   ctx.fillStyle = wallColor;
   ctx.fillRect(0, 0, width, height);
-  // Rappaus (korjauskierros 5, kohta 3): kierroksen 4 vahvistus
-  // (48 aluetta, alpha <= 0,10) ei näkynyt selaimessa lainkaan
-  // — julkisivu luki tasavärisenä, vain kerroslistat erottuivat.
-  // Nyt kolme keinoa, jotka selviävät myös minifikaatiosta
-  // (~150 m päästä): (a) leveät vaakasuorat sävyvyöhykkeet
-  // koko kankaan leveydeltä, (b) tiheä vaakasuuntainen
-  // kurssitus (0,5 m välein), (c) isommat, tummemmat
-  // rappauslaikut + tiheämpi pilkku.
-  let bands = 0;
-  for (let b = 0; b < 3; b++) {
-    const dark = b % 2 === 0;
-    ctx.fillStyle = dark ? "rgba(110,100,85,0.14)" : "rgba(255,252,240,0.10)";
-    ctx.fillRect(0, Math.round((b * height) / 3), width, Math.round(height / 3));
-    bands++;
-  }
-  let courses = 0;
-  ctx.fillStyle = "rgba(110,100,85,0.14)";
-  for (let y = 16; y < height; y += 16) {
-    ctx.fillRect(0, y, width, 1.5);
-    courses++;
-  }
+  // Rappaus (korjauskierros 6, kohta 3): kierroksen 5
+  // vahvistus meni väärään suuntaan — 3 tasaista
+  // sävyvyöhykettä + tiheä 0,5 m kurssitus + kerroslistat
+  // lukivat selaimessa säännöllisenä ruudukkona, eivät
+  // rappauksena. Rappaus on sileä pinta: EI säännöllisiä
+  // viivoja lainkaan — vain epäsäännöllisiä, heikkoja
+  // sävylaikkuja (alpha <= 0,08) ja haaleaa pilkkua.
+  // Kaukaa pinta lukee lähes tasavärisenä, läheltä siinä
+  // on hienovarainen elävyys, ei ruutua.
   let plaster = 0, speckles = 0;
-  for (let i = 0; i < 90; i++) {
-    ctx.fillStyle = `rgba(110,100,85,${(0.08 + rnd() * 0.14).toFixed(3)})`;
-    ctx.fillRect(rnd() * width, rnd() * height, 20 + rnd() * 50, 6 + rnd() * 14);
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = `rgba(110,100,85,${(0.03 + rnd() * 0.05).toFixed(3)})`;
+    ctx.fillRect(rnd() * width, rnd() * height, 30 + rnd() * 70, 10 + rnd() * 22);
     plaster++;
   }
-  for (let i = 0; i < 600; i++) {
-    ctx.fillStyle = rnd() < 0.5 ? "rgba(110,100,85,0.14)" : "rgba(255,252,240,0.14)";
+  for (let i = 0; i < 400; i++) {
+    ctx.fillStyle = rnd() < 0.5 ? "rgba(110,100,85,0.07)" : "rgba(255,252,240,0.07)";
     ctx.fillRect(rnd() * width, rnd() * height, 2 + rnd() * 4, 2 + rnd() * 4);
     speckles++;
   }
-  // Kerroslistat: vaaleat viivat 1/3 ja 2/3 korkeudesta.
-  ctx.fillStyle = "rgba(255,252,240,0.6)";
-  ctx.fillRect(0, Math.round(height / 3), width, 2);
-  ctx.fillRect(0, Math.round((2 * height) / 3), width, 2);
+  // Kerroslistat POISTETTU (korjauskierros 6, kohta 3):
+  // kaksi vahvaa vaakaviivaa 1/3- ja 2/3-korkeudella
+  // lukivat ruudukkona rappauksen päällä. Kerrosjaon
+  // hoitaa geometria (palkisto/frontoni), ei tekstuuri.
   // Rustikoitu sokkeli: tumma kaista + vaaka viiva.
   ctx.fillStyle = "rgba(105,95,80,0.3)";
   ctx.fillRect(0, 209, width, height - 209);
   ctx.fillStyle = "#f4efe0";
   ctx.fillRect(0, 206, width, 3.5);
-  return Object.freeze({ width, height, wallColor, plaster, speckles, bands, courses });
+  return Object.freeze({ width, height, wallColor, plaster, speckles });
 }
 
 /**
@@ -364,14 +352,13 @@ export function drawCopperTexture(ctx, {
 
 /**
  * Harmaa graniitti (korjauskierros 3): portaiden pinta.
- * 4×4 kiveä (0,5 m), harmaa pohja, tummat/vaaleat pilkut,
- * saumat. Portaat olivat aiemmin samaa vaaleaa kiveä kuin
- * julkisivu (p.stone); nyt oma harmaa graniittinsa (p.granite).
+ * 2×2 isoa laattaa (1 m, korjauskierros 6 — 4×4 pikkukiveä
+ * luki ruudukkona), harmaa pohja, haaleat pilkut, 1 px sauma.
  */
 export function drawGraniteTexture(ctx, {
   size = SENATINTORI_TEXTURE_TILES.granite.width,
   base = [179, 173, 161],
-  seam = "#8a857c",
+  seam = "#a8a397",
   cells = SENATINTORI_TEXTURE_TILES.granite.cells,
   seed = 67,
 } = {}) {
@@ -382,14 +369,17 @@ export function drawGraniteTexture(ctx, {
   let stones = 0, speckles = 0;
   for (let row = 0; row < cells; row++) {
     for (let col = 0; col < cells; col++) {
-      const v = Math.round((rnd() * 2 - 1) * 16);
+      const v = Math.round((rnd() * 2 - 1) * 8);
       ctx.fillStyle = rgb([base[0] + v, base[1] + v, base[2] + v]);
-      // Sauma leveämmäksi (korjauskierros 4: 2 -> 3 px), jotta
-      // kivien rajat erottuvat myös kaukaa.
-      ctx.fillRect(col * cell + 3, row * cell + 3, cell - 6, cell - 6);
-      for (let i = 0; i < 40; i++) {
+      // Korjauskierros 6, kohta 3: 4×4 pikkukiveä 0,5 m
+      // saumoineen luki portaissa ruudukkona. Nyt 2×2
+      // isoa laattaa (1 m), 1 px haalea sauma — portaat
+      // ovat isoja graniittilaattoja, eivät pikkukiveystä.
+      // Sauman väri on lähellä pohjaa, ei tumma ruudukko.
+      ctx.fillRect(col * cell + 1, row * cell + 1, cell - 2, cell - 2);
+      for (let i = 0; i < 20; i++) {
         const dark = rnd() < 0.5;
-        ctx.fillStyle = dark ? "rgba(90,84,74,0.35)" : "rgba(220,214,202,0.35)";
+        ctx.fillStyle = dark ? "rgba(90,84,74,0.18)" : "rgba(220,214,202,0.18)";
         ctx.fillRect(col * cell + 4 + rnd() * (cell - 8), row * cell + 4 + rnd() * (cell - 8), 2 + rnd() * 6, 2 + rnd() * 5);
         speckles++;
       }

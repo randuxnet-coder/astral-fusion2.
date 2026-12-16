@@ -9,8 +9,12 @@ import { checkSenatintoriS1 } from "./senatintori-s1-check01.mjs";
 import {
   KARTTAPOHJA_EXCLUDED_KINDS,
   MAX_BUCKET_VERTICES,
+  SENATINTORI_CLOCK_HANDS,
   batchLibraryFaces,
   cameraArcParams,
+  clockHandAngles,
+  clockHandDirection,
+  clockHandRotationZ,
   createKarttapohjaBatches,
   describeBatches,
   karttapohjaMaterialSpec,
@@ -50,8 +54,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 83088);
-  assert.equal(report.counts.parts, 1941);
+  assert.equal(report.counts.triangles, 84540);
+  assert.equal(report.counts.parts, 1938);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -59,13 +63,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 83088 kolmiota; näkymästä on jätetty pois 24
-  // kristallikasvoa (korjauskierros kohta 3) — data jää kirjastoon.
-  assert.equal(batched.triangleCount, 83088 - 24);
-  assert.equal(batched.skippedExcluded, 24);
+  // Kirjastossa 84540 kolmiota; näkymästä on jätetty pois 48
+  // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
+  // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
+  // viisarit piirretään dynaamisina mesheinä) — data jää
+  // kirjastoon.
+  assert.equal(batched.triangleCount, 84540 - 48);
+  assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 83088 - 24);
-  assert.equal(batched.vertexCount, (83088 - 24) * 3);
+  assert.equal(summary.triangleCount, 84540 - 48);
+  assert.equal(batched.vertexCount, (84540 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -91,7 +98,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 1941);
+  assert.ok(world.describe().counts.parts === 1938);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -109,13 +116,13 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (83088) säilyvät — vain näkymän erät puhdistetaan.
+  // (84540) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
   assert.equal(world.faces().filter((f) => f.kind === "crystal").length, 24);
   const batched = batchLibraryFaces(world, { detailKinds: world.loading().detailKinds });
-  assert.equal(batched.skippedExcluded, 24, "24 kristallikasvoa ohitettu");
+  assert.equal(batched.skippedExcluded, 48, "24 kristallikasvoa + 24 kellonviisarin kasvoa ohitettu");
   for (const bucket of batched.buckets) {
     assert.ok(!bucket.kinds.includes("crystal"), `kristallieriä: ${bucket.key}`);
     assert.ok(!["#35c8ff", "#ffd23e", "#b45cff"].includes(bucket.colorHex),
@@ -123,8 +130,115 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 83088);
+  assert.equal(withCrystals.triangleCount, 84540);
   assert.equal(withCrystals.skippedExcluded, 0);
+});
+
+test("kello (korjauskierros 6, kohta 5): viisarit seuraavat kohtauksen aikaa, eivät ole staattisia", () => {
+  // Viisarit ovat oma lajinsa "clock-hand": ne jätetään pois
+  // staattisista eristä (muuten taulussa olisi sekä staattinen
+  // 10:10 että dynaaminen viisari) ja ne kuuluvat LOD-detail-
+  // lajeihin, jotta demo piilottaa ne reduced-tilassa taulun
+  // mukana.
+  assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("clock-hand"));
+  const world = createSenatintori();
+  assert.ok(world.loading().detailKinds.includes("clock-hand"));
+  assert.equal(world.faces().filter((f) => f.kind === "clock-hand").length, 24,
+    "2 viisaria × 12 kolmiota");
+  const batched = batchLibraryFaces(world, { detailKinds: world.loading().detailKinds });
+  assert.equal(batched.skippedExcluded, 48, "24 kristallia + 24 viisaria");
+  assert.ok(!batched.buckets.some((b) => b.kinds.includes("clock-hand")));
+  // Taulu ja kehys pysyvät staattisina (laji "clock").
+  assert.ok(world.faces().some((f) => f.sourceId === "senatintori:cathedral:clock-face"));
+  assert.ok(world.faces().some((f) => f.sourceId === "senatintori:cathedral:clock-rim"));
+  // Kulmat myötäpäivään 12:sta: 12:00 molemmat ylös, 3:00
+  // tunti oikealle, 6:30 tunti alas-vinoon ja minuutti alas,
+  // 10:10 on presetin vanha staattinen asento (regressio:
+  // tunti ~10,2 h kohdalla, minuutti 60°).
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(near(clockHandAngles(12).hourAngle, 0) && near(clockHandAngles(12).minuteAngle, 0));
+  assert.ok(near(clockHandAngles(3).hourAngle, Math.PI / 2) && near(clockHandAngles(3).minuteAngle, 0));
+  assert.ok(near(clockHandAngles(6.5).hourAngle, 13 * Math.PI / 12));
+  assert.ok(near(clockHandAngles(6.5).minuteAngle, Math.PI));
+  assert.ok(near(clockHandAngles(10 + 10 / 60).minuteAngle, Math.PI / 3));
+  assert.ok(near(clockHandAngles(10 + 10 / 60).hourAngle, (10 + 10 / 60) / 12 * Math.PI * 2));
+  // Suunta: 12 = +y, 3 = +x, 6 = -y; Babylon-kierto on -kulma.
+  const nearDir = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+  assert.ok(nearDir(clockHandDirection(0), [0, 1]));
+  assert.ok(nearDir(clockHandDirection(Math.PI / 2), [1, 0]));
+  assert.ok(nearDir(clockHandDirection(Math.PI), [0, -1]));
+  assert.equal(clockHandRotationZ(Math.PI / 2), -Math.PI / 2);
+  // Mitat vastaavat presetin staattista 10:10-asentoa, jotta
+  // taulu ei muutu kun viisarit alkavat liikkua.
+  assert.equal(SENATINTORI_CLOCK_HANDS.hour.length, 0.78);
+  assert.equal(SENATINTORI_CLOCK_HANDS.minute.length, 1.21);
+});
+
+test("BAR-kyltti (korjauskierros 6, kohta 7): teksti oikein päin molemmilta puolilta", () => {
+  // Lasketaan datasta, ei preset-koodista: jokaiselle
+  // paneelille paneelin normaali (suurimman kolmion
+  // normaali, kirjainpuoli +) -> katsojan oikea
+  // (ristitulo katselusuunnasta ja ylöspäin) -> kirjaimet
+  // ryhmitellään tekstiakselin (vaakasuora, paneelin
+  // tasossa) mukaan ja tunnistetaan vetomäärästä
+  // (B 6 vetoa = 72 kolmiota, A 3 = 36, R 5 = 60).
+  // Oikein päin = B vasemmalla, A keskellä, R oikealla
+  // katsojan puolelta — molemmilla paneeleilla erikseen.
+  // Paneeli 1 on eri rakenne kuin paneeli 0 (vastakkainen
+  // kallistus + 180° kääntö + 0,4 m taaempana), joten
+  // paneelien välinen kierto EI ole testi — kummankin
+  // paneelin lukusuunta erikseen on.
+  const world = createSenatintori();
+  const faces = world.faces();
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => Math.hypot(...a);
+  const unit = (a) => { const n = norm(a); return [a[0] / n, a[1] / n, a[2] / n]; };
+  const centroid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0]);
+  for (const id of ["0", "1"]) {
+    const panelFaces = faces.filter((f) => f.sourceId === `senatintori:square:bar-sign:${id}:panel`);
+    const letterFaces = faces.filter((f) => f.sourceId === `senatintori:square:bar-sign:${id}:letters`);
+    assert.equal(letterFaces.length, 168, `paneeli ${id}: 14 vetoa × 12 kolmiota`);
+    const C = centroid(panelFaces.flatMap((f) => f.v));
+    const L = centroid(letterFaces.flatMap((f) => f.v));
+    // Normaali: suurimman kolmion normaali (taso 0,95×1,3 m),
+    // etumerkki kirjainten puolelle.
+    let biggest = panelFaces[0];
+    for (const f of panelFaces) {
+      const n0 = cross(sub(f.v[1], f.v[0]), sub(f.v[2], f.v[0]));
+      const n1 = cross(sub(biggest.v[1], biggest.v[0]), sub(biggest.v[2], biggest.v[0]));
+      if (norm(n0) > norm(n1)) biggest = f;
+    }
+    let n = unit(cross(sub(biggest.v[1], biggest.v[0]), sub(biggest.v[2], biggest.v[0])));
+    if (dot(sub(L, C), n) < 0) n = [-n[0], -n[1], -n[2]];
+    const up = [0, 1, 0];
+    const right = unit(cross([-n[0], -n[1], -n[2]], up));
+    const axis = unit(cross(up, n));
+    const groups = { a: [], b: [], c: [] };
+    for (const f of letterFaces) {
+      const u = dot(sub(centroid(f.v), C), axis);
+      if (u < -0.15) groups.a.push(f);
+      else if (u <= 0.1) groups.b.push(f);
+      else groups.c.push(f);
+    }
+    assert.deepEqual(
+      [groups.a.length, groups.b.length, groups.c.length].sort((x, y) => x - y),
+      [36, 60, 72], `paneeli ${id}: kirjaimet B/A/R erottuvat (36/60/72 kolmiota)`);
+    const byCount = {};
+    for (const [name, list] of Object.entries(groups)) byCount[list.length] = name;
+    const centerOf = (count) => centroid(groups[byCount[count]].flatMap((f) => f.v));
+    const cB = centerOf(72), cA = centerOf(36), cR = centerOf(60);
+    assert.ok(dot(sub(cB, cA), right) < -0.05, `paneeli ${id}: B katsojan vasemmalla`);
+    assert.ok(dot(sub(cA, cR), right) < -0.05, `paneeli ${id}: A keskellä, R oikealla`);
+  }
+  // Muut kyltit ("Senaatintori", katukyltit) ovat tyhjiä
+  // laattoja ilman kirjainmateriaalia — niissä ei ole
+  // mitään peilattavaa.
+  const plates = faces.filter((f) => f.kind === "sign");
+  assert.ok(plates.length > 0, "katukylttilaattoja on");
+  assert.ok(plates.every((f) => f.sourceId.endsWith(":plate")),
+    "muissa kylteissä vain laatta, ei kirjaimia");
 });
 
 test("adapteri: tekstuurilajit + UV:t + materiaali (maa culled, seinät kaksipuoliset)", () => {
@@ -182,7 +296,7 @@ test("adapteri: tekstuurilajit + UV:t + materiaali (maa culled, seinät kaksipuo
   assert.ok(batched.buckets.some((b) => b.ground), "maa-eriä on");
   for (const bucket of batched.buckets) {
     const spec = karttapohjaMaterialSpec(bucket);
-    assert.equal(spec.backFaceCulling, !bucket.ground,
+    assert.equal(spec.backFaceCulling, !!bucket.ground,
       `${bucket.texture || bucket.kinds?.[0]}: maa culled, seinät kaksipuoliset`);
     assert.equal(spec.texture, bucket.texture || null);
     assert.equal(spec.colorHex, bucket.colorHex);
@@ -205,7 +319,7 @@ test("kirkko (korjauskierros 3): tarkempi malli, huiput ja kristallit ennallaan,
   const objs = world.objects();
   const byId = Object.fromEntries(objs.map((o) => [o.sourceId, o]));
   const cat = objs.filter((o) => o.sourceId.startsWith("senatintori:cathedral:"));
-  assert.equal(cat.length, 299, "kirkon osat yhteensä");
+  assert.equal(cat.length, 296, "kirkon osat yhteensä (299 - 3: kellon edessä ollut rumpupylväs + jalusta + kapiteeli, korjauskierros 6)");
   // Uudet osat ovat olemassa (kapiteelit, apostolit, kellotaulu,
   // ristit, terassin reunat, portaat, lamput, ikkunat; kierros 5:
   // rumpukatteet + apostolien kaavut).
@@ -224,9 +338,9 @@ test("kirkko (korjauskierros 3): tarkempi malli, huiput ja kristallit ennallaan,
   // Vanha litteä kellotaulu on poistunut.
   assert.equal(byId["senatintori:cathedral:clock"], undefined);
   // Uudet yksityiskohdat eivät ole törmäyksiä (vanhat
-  // apostolilaatikot olivat — siksi colliderit 631 -> 619).
+  // apostolilaatikot olivat — siksi colliderit 631 -> 618).
   for (const o of cat) {
-    if (["apostle", "clock", "cross", "window-frame"].includes(o.kind)) {
+    if (["apostle", "clock", "clock-hand", "cross", "window-frame"].includes(o.kind)) {
       assert.equal(o.collidable, false, o.sourceId);
     }
   }
@@ -281,26 +395,48 @@ test("kirkko (korjauskierros 4): kupoli istuu rummulla, renkaat pinnalla, 12 apo
   assert.ok(Math.abs(domeMin - drumMax) < 0.05,
     `kupolin alareuna ${domeMin} vs rummun yläreuna ${drumMax}`);
   assert.ok(Math.abs(domeMax - 47.04) < 1e-6, "kupolin huippu 47,04 m");
-  // 2) Renkaat seuraavat kupolin pintaa (korjauskierros 5):
-  // katkaistu kartio, jonka ala- ja yläsäde ovat kupolin
-  // pintaa +0,04 m OMALLA korkeudellaan — ei levyä (kierros 4)
-  // eikä kupolin sisään uponnutta rengasta (kierros 3).
-  // Mitataan reunoilla, ei keskikorkeudella: kupoli kaartuu
-  // sisäänpäin, joten alareunan säde on keskikorkeuden pintaa
-  // selvästi suurempi.
-  const domeBase = 47.04 - 6.95, domeR = 6.95;
+  // 2) Renkaat seuraavat PIIRRETYN kupolin pintaa (korjauskierros 6):
+  // kansiton helmi — EI ylä-/alakansilevyä (kierroksen 5
+  // frustumin täydet kannet lukivat selaimessa levyinä),
+  // säde seuraa fasetin pintaa (jänne, ei ideaalipallo)
+  // + kupera helmi (0 reunoilla, +0,05 m keskellä).
+  // Reunat ovat pinnalla (±0,02 m), keskikohta on
+  // 0,03–0,08 m pinnasta ulkona. Fasetti lasketaan kupolin
+  // 7 tason jänteistä, kuten preset tekee.
+  const domeBase = 47.04 - 6.95, domeR = 6.95, domeLevels = 7;
+  const facetR = (y) => {
+    const h = y - domeBase;
+    if (h <= 0) return domeR;
+    for (let j = 0; j < domeLevels; j++) {
+      const h0 = domeR * Math.sin((Math.PI / 2) * j / domeLevels);
+      const h1 = domeR * Math.sin((Math.PI / 2) * (j + 1) / domeLevels);
+      if (h <= h1) {
+        const r0 = domeR * Math.cos((Math.PI / 2) * j / domeLevels);
+        const r1 = domeR * Math.cos((Math.PI / 2) * (j + 1) / domeLevels);
+        return r0 + (r1 - r0) * (h - h0) / (h1 - h0);
+      }
+    }
+    return 0;
+  };
   for (let i = 0; i < 3; i++) {
-    const pts = faces.filter((f) => f.sourceId === `senatintori:cathedral:dome-ring:${i}`)
-      .flatMap((f) => f.v);
+    // Raakageometria: pelkkiä neliöitä, ei kansia (kansi
+    // olisi 25-kärkinen monikulmio tai kolmioviuhka).
+    const ringFaces = world.faces().filter((f) => f.sourceId === `senatintori:cathedral:dome-ring:${i}`);
+    assert.equal(ringFaces.length, 6 * 24 * 2,
+      `rengas ${i}: 144 neliötä = 288 kolmiota`);
+    const pts = ringFaces.flatMap((f) => f.v);
     const yMin = Math.min(...pts.map((p) => p[1]));
     const yMax = Math.max(...pts.map((p) => p[1]));
     const rAt = (y) => Math.max(...pts.filter((p) => Math.abs(p[1] - y) < 0.01)
       .map((p) => Math.hypot(p[0] + 16, p[2] + 72)));
     for (const [y, label] of [[yMin, "ala"], [yMax, "ylä"]]) {
-      const surfaceR = Math.sqrt(domeR * domeR - (y - domeBase) ** 2);
-      const proud = rAt(y) - surfaceR;
-      assert.ok(proud > 0.02 && proud < 0.08, `rengas ${i} ${label}: ${proud.toFixed(3)} m pinnasta ulkona`);
+      const proud = rAt(y) - facetR(y);
+      assert.ok(Math.abs(proud) < 0.02, `rengas ${i} ${label}: reuna ${proud.toFixed(3)} m fasetista`);
     }
+    const yMid = (yMin + yMax) / 2;
+    const midProud = rAt(yMid) - facetR(yMid);
+    assert.ok(midProud > 0.03 && midProud < 0.08,
+      `rengas ${i} keskikohta: ${midProud.toFixed(3)} m fasetista ulkona`);
     assert.ok(rAt(yMin) > rAt(yMax), `rengas ${i}: alareuna leveämpi kuin yläreuna (seuraa kupolin kaltevuutta)`);
     assert.ok(Math.abs((yMax - yMin) - 0.18) < 0.02, `rengas ${i}: korkeus 0,18 m`);
   }
@@ -332,7 +468,8 @@ test("kirkko (korjauskierros 4): kupoli istuu rummulla, renkaat pinnalla, 12 apo
   // 7) Pylväät ovat pyöreitä: varren poikkileikkauksessa on
   // monta eri kulmaa keskipisteen ympärillä — neliömäisessä
   // pilasterissa olisi vain 4. Pääpylväät 24 lohkoa, rummun
-  // pylväät 16 lohkoa (korjauskierros 4, kohta 7).
+  // pylväät 24 lohkoa (korjauskierros 6, kohta 4: 16 -> 24,
+  // kun 16-lohkoinen lieriö luki kulmikkaana).
   const distinctAngles = (id) => {
     const o = objs.find((x) => x.sourceId === "senatintori:cathedral:" + id);
     // Keskipiste rajojen keskeltä (objekteilla ei ole position-kenttää).
@@ -349,7 +486,46 @@ test("kirkko (korjauskierros 4): kupoli istuu rummulla, renkaat pinnalla, 12 apo
     return angles.size;
   };
   assert.ok(distinctAngles("column:0") >= 16, `pääpylvään kulmat ${distinctAngles("column:0")}`);
-  assert.ok(distinctAngles("drum-column:0") >= 12, `rummun pylvään kulmat ${distinctAngles("drum-column:0")}`);
+  assert.ok(distinctAngles("drum-column:0") >= 20, `rummun pylvään kulmat ${distinctAngles("drum-column:0")}`);
+  // 8) Kapiteelit ja jalustat levenevät (korjauskierros 6,
+  // kohta 4): kapiteelin yläsäde > alasäde (kartio auki
+  // ylöspäin), jalustan alasäde > yläsäde — suora lieriö
+  // luki selaimessa litteänä levynä.
+  const radiusRange = (id) => {
+    const o = objs.find((x) => x.sourceId === "senatintori:cathedral:" + id);
+    const cx = (o.bounds.min[0] + o.bounds.max[0]) / 2;
+    const cz = (o.bounds.min[2] + o.bounds.max[2]) / 2;
+    const rs = faces.filter((x) => x.sourceId === "senatintori:cathedral:" + id)
+      .flatMap((f) => f.v.map((p) => [p[1], Math.hypot(p[0] - cx, p[2] - cz)]));
+    const rAt = (y) => Math.max(...rs.filter(([yy]) => Math.abs(yy - y) < 0.01).map(([, r]) => r));
+    return [rAt(Math.min(...rs.map(([y]) => y))), rAt(Math.max(...rs.map(([y]) => y)))];
+  };
+  const [capBottom, capTop] = radiusRange("column:0:capital");
+  assert.ok(capTop > capBottom + 0.1, `kapiteeli levenee ylöspäin: ${capBottom.toFixed(2)} -> ${capTop.toFixed(2)}`);
+  const [baseBottom, baseTop] = radiusRange("column:0:base");
+  assert.ok(baseBottom > baseTop + 0.1, `jalusta levenee alaspäin: ${baseTop.toFixed(2)} -> ${baseBottom.toFixed(2)}`);
+  // 9) Rummun pylväitä on 11, ei 12 (korjauskierros 6,
+  // sivuhuomio): etukeskimmäinen pylväs (i = 3, suoraan
+  // kellotaulun edessä) on poistettu — se leikkasi
+  // kellotaulun reunaa pilasterina. Kellotaulun edessä ei
+  // saa olla geometriaa: yksikään osa ei leikkaa taulun
+  // kehystä (x -17,75..-14,25, y 33,71..37,21, z -65,5..-65,3).
+  const drumColumns = objs.filter((o) => /^senatintori:cathedral:drum-column:\d+$/.test(o.sourceId));
+  assert.equal(drumColumns.length, 11, "rummun pylväitä 11");
+  assert.equal(objs.find((o) => o.sourceId === "senatintori:cathedral:drum-column:3"), undefined,
+    "etukeskimmäinen rumpupylväs poistettu");
+  const clockFrame = objs.find((o) => o.sourceId === "senatintori:cathedral:clock-rim");
+  const [fx0, fx1] = [clockFrame.bounds.min[0], clockFrame.bounds.max[0]];
+  const [fy0, fy1] = [clockFrame.bounds.min[1], clockFrame.bounds.max[1]];
+  const [fz0, fz1] = [clockFrame.bounds.min[2], clockFrame.bounds.max[2]];
+  for (const o of objs) {
+    if (o.sourceId.startsWith("senatintori:cathedral:drum-column:")) {
+      const overlaps = o.bounds.min[0] < fx1 && o.bounds.max[0] > fx0
+        && o.bounds.min[1] < fy1 && o.bounds.max[1] > fy0
+        && o.bounds.min[2] < fz1 && o.bounds.max[2] > fz0;
+      assert.ok(!overlaps, `pylväs ${o.sourceId} kellotaulun edessä`);
+    }
+  }
 });
 
 test("kirkko (korjauskierros 5): sivukupolit eivät leiju, apostoleilla kaavut, renkaat tummempia", () => {
@@ -540,13 +716,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 1941 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 1938 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 1941);
+  assert.equal(assigned.totalParts, 1938);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 1941, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 1938, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);

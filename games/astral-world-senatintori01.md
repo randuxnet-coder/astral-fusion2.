@@ -47,8 +47,8 @@ Tiedostot:
   HUOM: preset on Chase-haaralla (`feature/seikka-senatintori-chase01`,
   PR #83), ei mainissa; jos preset puuttuu checkoutista, anna
   `--preset <polku>` Chase-työtilaan.
-- **Luvut (presetistä, varmistettu):** 1 941 osaa, 83 088 kolmiota,
-  619 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
+- **Luvut (presetistä, varmistettu):** 1 938 osaa, 84 540 kolmiota,
+  618 colliders, 3 kristallia, 6 lohkoa + always. Aiemmin 1 727 osaa
   / 73 124 kolmiota (preset 8f196f0f); muutos on +55 osaa / +1 988
   kolmiota (BAR-kyltti 6, Sederholm +13, räystäät 15, lankut 12,
   suojatiet 7, medaljonki+rengas 2). Korjauskierros 3 (2026-12-15):
@@ -61,7 +61,11 @@ Tiedostot:
   uniikit geometriat 572 -> 579. Korjauskierros 5 (2026-12-16):
   +16 osaa / +392 kolmiota (sivutornien rummut kattoon,
   rumpukatteet, renkaat frustumeiksi, apostolien kaavut);
-  uniikit geometriat 579 -> 581.
+  uniikit geometriat 579 -> 581. Korjauskierros 6 (2026-12-16):
+  -3 osaa / +1 452 kolmiota (kellon edessä ollut rumpupylväs
+  pois, renkaat kansittomiksi helmiksi, kapiteelit/jalustat
+  frustumeiksi, rummun pylväät 24 lohkoa); colliders 619 -> 618;
+  uniikit geometriat 581 -> 586.
 
 ## Formaatti
 
@@ -71,7 +75,7 @@ Datatiedosto (`SENATINTORI_DATA`):
   blob, generaattori, generointiaika), `bounds`, `terrainGrid`,
   `geometries`, `parts`, `crystals`, `colliders`, `chunks`, `counts`.
 - **Dedup:** sama geometria eri siirrolla tallennetaan kerran.
-  Mitattu tulos: **581 uniikkia geometriaa** 1 941 osalle
+  Mitattu tulos: **586 uniikkia geometriaa** 1 938 osalle
   (1 360 kaksoiskappaletta yhdistetty). Osa viittaa geometriaan
   indeksillä + siirtovektorilla (geometrian min-kulma).
   Aiemmin 507 / 1 727; +28 tulee uusista geometrioista
@@ -159,9 +163,9 @@ w.classify(x, z);  // { type, kind, walk, touch } tai null
 w.zoneAt(x, z);    // { zone, height, walk, obstacle }
 w.obstacleAt(x, z);// { id, sourceId, kind, min, max } tai null
 w.stepBlocked(x0, z0, x1, z1); // true jos liikettä ei sallita
-w.objects();       // 1 941: { sourceId, kind, chunk, bounds, collidable, color }
+w.objects();       // 1 938: { sourceId, kind, chunk, bounds, collidable, color }
 w.walkableAreas(); // nimetyt alueet kenttätiedoista §3
-w.obstacles();     // colliders-aineisto, 619 kpl
+w.obstacles();     // colliders-aineisto, 618 kpl
 w.crystals();      // 3 kpl { id, position, color, collectRadius }
 w.chunks();        // 6 lohkoa + always
 w.textures();      // 14 tekstuurikuviota (luettelo; kuvaus textures.md:ssä)
@@ -241,8 +245,8 @@ laiskasti kerran ja jaetaan 5 m ruudukkoon.
 
 ## Mitä tallennettiin, mitä JÄI POIS
 
-Tallennettu: kaikki 1 941 osaa geometrioineen (83 088 kolmiota),
-colliders (619), kristallit (3), lohkot (6 + always), maasto-grid,
+Tallennettu: kaikki 1 938 osaa geometrioineen (84 540 kolmiota),
+colliders (618), kristallit (3), lohkot (6 + always), maasto-grid,
 sekä metatieto (tekstuuriluettelo, valomääritys, Sederholm-ryhmä,
 LOD-ohje — ks. yllä).
 
@@ -319,7 +323,7 @@ Täydennyksessä 2026-12-12 ratkaistut puutteet (aiempi lista alla):
   - **Generaattorin `collidable`-korjaus:** aiemmin datassa
     KAIKKI osat olivat `collidable: true`, koska generaattori
     luki preset-osan olematonta kenttää; nyt lippu tulee
-    preset `colliders`-listasta (619 totta / 1 306 epätotta).
+    preset `colliders`-listasta (618 totta / 1 320 epätotta).
     `obstacles()` oli jo oikein (se käyttää colliders-listaa);
     korjaus koskee vain `faces()`/`objects()`-metadataa.
 - **Satunnaishajonta:** kojujen, puiden ja ihmisten paikat ovat

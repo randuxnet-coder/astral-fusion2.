@@ -218,7 +218,7 @@ export const SENATINTORI_CHUNK_LOADING = Object.freeze({
   nearDistance: 120,
   farDistance: 220,
   alwaysChunk: 'always',
-  detailKinds: Object.freeze(['window', 'light-sphere', 'tree-glow', 'apostle', 'sign', 'bar-sign', 'flag', 'clock', 'cross', 'person', 'light-string', 'garland', 'chair']),
+  detailKinds: Object.freeze(['window', 'light-sphere', 'tree-glow', 'apostle', 'sign', 'bar-sign', 'flag', 'clock', 'clock-hand', 'cross', 'person', 'light-string', 'garland', 'chair']),
   rules: Object.freeze([
     'Etäisyys <= 120 m: full (kaikki osat). 120..220 m: reduced (yksityiskohdat piilossa). Yli 220 m: hidden (koko lohko piilossa).',
     'always-lohko (maasto, maapohja, kristallit) on aina full, ei koskaan piilossa.',

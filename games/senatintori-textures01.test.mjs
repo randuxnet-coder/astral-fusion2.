@@ -134,21 +134,33 @@ test("kirkon julkisivu: valkoinen rappaus, ei ikkunaruudukkoa", () => {
   const ctx = recordingCtx();
   const out = drawChurchFacadeTexture(ctx, { wallColor: "#e8e4da" });
   assert.equal(ctx.calls.fills[0], "#e8e4da", "seinäväri taustana");
-  // Rappaus erottuu selvästi (korjauskierros 5, kohta 3):
-  // 3 sävyvyöhykettä + kurssitus + 90 laikkua + 600 pilkkua —
-  // kierroksen 4 taso (48 + 300, alpha <= 0,10) ei näkynyt.
-  assert.equal(out.plaster, 90, "rappausalueet (korjauskierros 5: vahvistettu)");
-  assert.equal(out.speckles, 600, "rappauspilkut");
-  assert.equal(out.bands, 3, "sävyvyöhykkeet");
-  assert.ok(out.courses >= 14, `kurssitusviivat ${out.courses}`);
-  // Vahva kontrasti: laikkuja alpha >= 0,15 on oltava.
-  assert.ok(ctx.calls.fills.some((f) => /^rgba\(110,100,85,0\.(1[5-9]\d|2[0-1]\d|220)\)$/.test(f)),
-    "tummia rappauslaikkuja alpha >= 0,15");
+  // Rappaus on SILEÄ (korjauskierros 6, kohta 3): kierroksen 5
+  // vahvistus (3 vyöhykettä + kurssitus + kerroslistat +
+  // 90 laikkua alpha 0,08–0,22 + 600 pilkkua) luki
+  // selaimessa säännöllisenä ruudukkona. Nyt 70 heikkoa
+  // laikkua (alpha <= 0,08) + 400 haaleaa pilkkua, EI
+  // säännöllisiä viivoja lainkaan.
+  assert.equal(out.plaster, 70, "rappauslaikut (korjauskierros 6: vähennetty)");
+  assert.equal(out.speckles, 400, "rappauspilkut");
+  assert.equal(out.bands, undefined, "ei sävyvyöhykkeitä");
+  assert.equal(out.courses, undefined, "ei kurssitusta");
+  // Heikko kontrasti: yksikään rappauslaikku ei ylitä
+  // alphaa 0,08 — pinta lukee lähes tasavärisenä.
+  assert.ok(!ctx.calls.fills.some((f) => /^rgba\(110,100,85,0\.[1-9]/.test(f)),
+    "ei vahvoja (alpha >= 0,1) rappauslaikkuja");
+  assert.ok(ctx.calls.fills.some((f) => /^rgba\(110,100,85,0\.0[3-8]\d\)$/.test(f)),
+    "heikkoja rappauslaikkuja alpha 0,03–0,08");
   // Ei ikkunalaseja eikä -kehyksiä: kirkon ikkunat ovat geometriaa.
   assert.ok(!ctx.calls.fills.includes("#39424c"), "ei maalattuja laseja");
   assert.ok(!ctx.calls.fills.includes("#ffca7d"), "ei valaistuja laseja");
-  // Kerroslistat + sokkeli yhä mukana.
-  assert.ok(ctx.calls.fills.includes("rgba(255,252,240,0.6)"), "kerroslistat");
+  // Ei säännöllisiä vaakaviivoja yläosassa (kurssitus,
+  // kerroslistat, vyöhykkeet): täysleveä rect y < 200
+  // saa olla vain tausta (h = 256) — sokkelin viivat ovat
+  // y >= 206.
+  assert.ok(!ctx.calls.rects.some((r) => r[2] === 512 && r[1] < 200 && (r[3] <= 3 || (r[3] > 40 && r[3] < 200))),
+    "ei täysleveitä ruudukkoviivoja/vyöhykkeitä");
+  // Kerroslistat poistettu; sokkeli yhä mukana.
+  assert.ok(!ctx.calls.fills.includes("rgba(255,252,240,0.6)"), "ei kerroslistoja");
   assert.ok(ctx.calls.fills.includes("rgba(105,95,80,0.3)"), "sokkelin kaista");
   const ctx2 = recordingCtx();
   assert.deepEqual(drawChurchFacadeTexture(ctx2, { wallColor: "#e8e4da" }), out);
@@ -171,22 +183,22 @@ test("kupari: verdigris-pohja, laikkuja, laatta 3 m", () => {
   assert.deepEqual(out, out2);
 });
 
-test("graniitti: 4x4 kiveä, harmaa pohja, laatta 2 m", () => {
+test("graniitti: 2x2 laattaa, harmaa pohja, laatta 2 m", () => {
   assert.equal(SENATINTORI_TEXTURE_TILES.granite.tileMeters, 2);
-  assert.equal(SENATINTORI_TEXTURE_TILES.granite.cells, 4);
+  assert.equal(SENATINTORI_TEXTURE_TILES.granite.cells, 2);
   const ctx = recordingCtx();
   const out = drawGraniteTexture(ctx, {});
-  assert.equal(out.stones, 16, "4x4 kiveä");
-  assert.equal(out.speckles, 16 * 40, "40 pilkkua / kivi (korjauskierros 4: vahvistettu)");
-  assert.equal(ctx.calls.fills[0], "#8a857c", "sauma taustana");
-  // 1 tausta + 16 kiveä + 640 pilkkua; ensimmäisen kiven väri
-  // on pohja ±16 (seedattu heitto, ei tarkka arvo).
-  assert.equal(ctx.calls.rects.length, 1 + 16 + 16 * 40, "kaikki rectit");
+  assert.equal(out.stones, 4, "2x2 laattaa (korjauskierros 6: 4x4 pikkukiveä luki ruudukkona)");
+  assert.equal(out.speckles, 4 * 20, "20 pilkkua / laatta (korjauskierros 6: haaleampi)");
+  assert.equal(ctx.calls.fills[0], "#a8a397", "sauma taustana (lähellä pohjaa, ei tumma ruudukko)");
+  // 1 tausta + 4 laattaa + 80 pilkkua; ensimmäisen laatan väri
+  // on pohja ±8 (seedattu heitto, ei tarkka arvo).
+  assert.equal(ctx.calls.rects.length, 1 + 4 + 4 * 20, "kaikki rectit");
   const m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(ctx.calls.rects[1][4]);
-  assert.ok(m, `ensimmäinen kivi rgb-muodossa: ${ctx.calls.rects[1][4]}`);
+  assert.ok(m, `ensimmäinen laatta rgb-muodossa: ${ctx.calls.rects[1][4]}`);
   for (let i = 0; i < 3; i++) {
     const base = [179, 173, 161][i];
-    assert.ok(Math.abs(Number(m[i + 1]) - base) <= 16, `kanava ${i} pohjan ±16 sisällä`);
+    assert.ok(Math.abs(Number(m[i + 1]) - base) <= 8, `kanava ${i} pohjan ±8 sisällä`);
   }
   const ctx2 = recordingCtx();
   const out2 = drawGraniteTexture(ctx2, {});

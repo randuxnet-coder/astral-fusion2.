@@ -34,7 +34,7 @@ export const MAX_BUCKET_VERTICES = 60000;
 // 2026-12-15, kohta 3): kristallit ovat kirjaston dataa
 // (world.crystals() jää), mutta näkymä ei asenna niitä —
 // ei 3D:hen, ei 2D-karttaan eikä HUDiin. Dataan ei kosketa.
-export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal"]));
+export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal", "clock-hand"]));
 
 /**
  * Tekstuurilaji kasvolle (senatintori-textures01.mjs).
@@ -129,18 +129,22 @@ export function uvForFace(face, texture, normal) {
 
 /**
  * Materiaalin esitystiedot erälle (demo käyttää tätä, ei arvaa).
- * backFaceCulling on false paitsi maa-erillä: kirjaston rungot
+ * backFaceCulling on true VAIN maa-erillä: kirjaston rungot
  * ovat ulospäin suunnattuja, mutta kamera pääsee kiertäessään
  * rakennuksen sisään/vastaan seinää (ArcRotate-säde 60 m), jolloin
  * yksipuolinen seinä katoaisi sisältä katsottuna — lähimmän
- * seinän on näkyttävä aina (korjauskierros kohta 5). Maa-erät
- * (maasto/maa/laatta/portaat: isoja, aina ylhäältä katsottuja
+ * seinän on näkyttävä aina (korjauskierros 6, kohta 6).
+ * Maa-erät (maasto/maa/laatta/portaat: isoja, aina ylhäältä katsottuja
  * tasoja) ovat poikkeus (korjauskierros 4, FPS): kaksipuolinen
  * maa rasteroi jokaisen pikselin kahteen kertaan, ja torin
  * päällä on kolme päällekkäistä maakerrosta (maasto + maapohja
  * + laatta) — culling puolittaa maan täyttökustannuksen.
  * Kamera ei pääse maan alle (beta-raja 1,45), joten maan
  * takapinta ei koskaan näy.
+ * VAROITUS: tässä oli kierroksella 6 käänteinen virhe
+ * (`!bucket.ground`): maa oli kaksipuolinen (turhaa työtä)
+ * ja kaikki seinät yksipuolisia (katosivat sisältä) — testi
+ * lukitsee nyt oikean suunnan.
  */
 export function karttapohjaMaterialSpec(bucket) {
   return Object.freeze({
@@ -148,7 +152,7 @@ export function karttapohjaMaterialSpec(bucket) {
     colorHex: bucket.colorHex,
     specularColor: [0.18, 0.18, 0.18],
     specularPower: 36,
-    backFaceCulling: !bucket.ground,
+    backFaceCulling: !!bucket.ground,
     texture: bucket.texture || null,
     ground: !!bucket.ground,
   });
@@ -333,6 +337,46 @@ export function describeBatches(batched) {
     bucketsByChunk: Object.freeze(byChunk),
     maxVerticesPerMesh: Math.max(0, ...batched.buckets.map((b) => b.vertexCount)),
   });
+}
+
+/**
+ * Tuomiokirkon kellon viisarit (korjauskierros 6, kohta 5).
+ * Viisarit seuraavat KOHTAUKSEN kellonaikaa (day-night hour),
+ * eivät seinäkelloa: kohtauksen aurinko/taivas seuraavat
+ * samaa tuntia, joten kellotaulun on näytettävä samaa aikaa
+ * kuin valaistus — muuten kello (esim. 08:54) ja keskipäivän
+ * aurinko olisivat eri mieltä. Liukusäädin asettaa ajan,
+ * kierto liikuttaa viisareita sen mukana.
+ * Kulmat mitataan myötäpäivään 12:sta (radiaaneina),
+ * katsottuna taulun edestä (etelästä): 12 = +y, 3 = +x.
+ * Suunta (x, y) taulun tasossa = (sin kulma, cos kulma).
+ * Babylonissa +y-osoittavan viisarin kierto z-akselin
+ * ympäri on -kulma (positiivinen z-kierto on
+ * vastapäivään edestä katsottuna).
+ * Mitat vastaavat presetin staattista 10:10-asentoa
+ * (tuntiviisari 0,78 m, minuuttiviisari 1,21 m), jotta
+ * taulu ei muutu kun viisarit alkavat liikkua.
+ */
+export const SENATINTORI_CLOCK_HANDS = Object.freeze({
+  hour: Object.freeze({ length: 0.78, width: 0.14 }),
+  minute: Object.freeze({ length: 1.21, width: 0.1 }),
+  depth: 0.06,
+});
+
+export function clockHandAngles(hour) {
+  if (!Number.isFinite(hour)) throw new TypeError("clockHandAngles: hour must be finite");
+  const h = ((hour % 24) + 24) % 24;
+  const minuteAngle = (h % 1) * Math.PI * 2;
+  const hourAngle = ((h % 12) / 12) * Math.PI * 2;
+  return Object.freeze({ hourAngle, minuteAngle });
+}
+
+export function clockHandDirection(angle) {
+  return Object.freeze([Math.sin(angle), Math.cos(angle)]);
+}
+
+export function clockHandRotationZ(angle) {
+  return -angle;
 }
 
 /**

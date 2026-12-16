@@ -753,8 +753,13 @@ function buildCathedral(b, p) {
     // pelkkä sileä lieriö. Kapiteeli on pylvään yläpäässä,
     // abakus sen päällä palkistoa kohti, jalusta alapäässä.
     // Kaikki koristeita (collidable: false).
-    b.cylinder(`cathedral:column:${i}:base`, `Tuomiokirkko · pylvään jalusta ${i + 1}`, "column", [x, colBottom + 0.2, -58.1], 0.72, 0.4, p.stone, 24, { chunk: C, collidable: false });
-    b.cylinder(`cathedral:column:${i}:capital`, `Tuomiokirkko · pylvään kapiteeli ${i + 1}`, "column", [x, colTop - 0.275, -58.1], 0.75, 0.55, p.stone, 24, { chunk: C, collidable: false });
+    // Korjauskierros 6, kohta 4: kapiteeli ja jalusta ovat
+    // katkaistuja kartioita (frustum), eivät suoria lieriöitä
+    // — suora lieriö luki selaimessa litteänä levynä, kun
+    // taas levenevä kapiteeli/jalusta lukee pyöreänä
+    // muotona; mitat (ala-/yläsäde) ennallaan.
+    b.frustum(`cathedral:column:${i}:base`, `Tuomiokirkko · pylvään jalusta ${i + 1}`, "column", [x, colBottom + 0.2, -58.1], 0.72, 0.55, 0.4, p.stone, 24, { chunk: C, collidable: false });
+    b.frustum(`cathedral:column:${i}:capital`, `Tuomiokirkko · pylvään kapiteeli ${i + 1}`, "column", [x, colTop - 0.275, -58.1], 0.55, 0.75, 0.55, p.stone, 24, { chunk: C, collidable: false });
     b.box(`cathedral:column:${i}:abacus`, `Tuomiokirkko · pylvään abakus ${i + 1}`, "column", [x, colTop + 0.15, -58.1], [1.7, 0.3, 1.7], p.stone, { chunk: C, collidable: false });
   }
   const [entY, entH] = cySpan(19.2, 20.25);
@@ -780,9 +785,10 @@ function buildCathedral(b, p) {
       const z = -72 + [-4.5, -1.5, 1.5, 4.5][i];
       const [sColY, sColH] = cySpan(8.0, 17.3);
       b.cylinder(`cathedral:side-column-${side}:${i}`, `Tuomiokirkko · sivupylväs ${side} ${i + 1}`, "column", [x, sColY, z], 0.5, sColH, p.stone, 24, { chunk: C });
-      // Kapiteeli + abakus + jalusta, kuten pääportiikissa.
-      b.cylinder(`cathedral:side-column-${side}:${i}:base`, `Tuomiokirkko · sivupylvään jalusta ${side} ${i + 1}`, "column", [x, sColBottom + 0.2, z], 0.65, 0.4, p.stone, 24, { chunk: C, collidable: false });
-      b.cylinder(`cathedral:side-column-${side}:${i}:capital`, `Tuomiokirkko · sivupylvään kapiteeli ${side} ${i + 1}`, "column", [x, sColTop - 0.25, z], 0.68, 0.5, p.stone, 24, { chunk: C, collidable: false });
+      // Kapiteeli + abakus + jalusta, kuten pääportiikissa
+      // (korjauskierros 6, kohta 4: frustum, ei suora lieriö).
+      b.frustum(`cathedral:side-column-${side}:${i}:base`, `Tuomiokirkko · sivupylvään jalusta ${side} ${i + 1}`, "column", [x, sColBottom + 0.2, z], 0.65, 0.5, 0.4, p.stone, 24, { chunk: C, collidable: false });
+      b.frustum(`cathedral:side-column-${side}:${i}:capital`, `Tuomiokirkko · sivupylvään kapiteeli ${side} ${i + 1}`, "column", [x, sColTop - 0.25, z], 0.5, 0.68, 0.5, p.stone, 24, { chunk: C, collidable: false });
       b.box(`cathedral:side-column-${side}:${i}:abacus`, `Tuomiokirkko · sivupylvään abakus ${side} ${i + 1}`, "column", [x, sColTop + 0.15, z], [1.5, 0.3, 1.5], p.stone, { chunk: C, collidable: false });
     }
     const [sPedY, sPedH] = cySpan(19.22, 21.92);
@@ -841,26 +847,78 @@ function buildCathedral(b, p) {
   // 0,05), aiemmin ne päättyivät 3,1 m alle.
   const drumColTop = cyInv(DOME_BASE_Y - 0.05);
   for (let i = 0; i < 12; i++) {
+    // Korjauskierros 6, sivuhuomio: etukeskimmäinen pylväs
+    // (i = 3, kulma 90°, suoraan kellotaulun edessä) jätetään
+    // pois — se leikkasi kellotaulun reunaa pystysuorana
+    // valkoisena pilasterina. Kolonnadissa on nyt 11 pylvästä,
+    // kellolle jää aukko keskelle.
+    if (i === 3) continue;
     const a = 2 * Math.PI * i / 12;
     const [cY, cH] = cySpan(24.8, drumColTop);
     const cx = -16 + 6.85 * Math.cos(a), cz = -72 + 6.85 * Math.sin(a);
-    b.cylinder(`cathedral:drum-column:${i}`, `Tuomiokirkko · rummun pylväs ${i + 1}`, "column", [cx, cY, cz], 0.32, cH, p.stone, 16, { chunk: C });
-    // Kapiteeli + jalusta rummun pylväille (korjauskierros 3).
-    b.cylinder(`cathedral:drum-column:${i}:base`, `Tuomiokirkko · rummun pylvään jalusta ${i + 1}`, "column", [cx, cy(24.8) + 0.175, cz], 0.45, 0.35, p.stone, 16, { chunk: C, collidable: false });
-    b.cylinder(`cathedral:drum-column:${i}:capital`, `Tuomiokirkko · rummun pylvään kapiteeli ${i + 1}`, "column", [cx, cy(drumColTop) - 0.2, cz], 0.45, 0.4, p.stone, 16, { chunk: C, collidable: false });
+    b.cylinder(`cathedral:drum-column:${i}`, `Tuomiokirkko · rummun pylväs ${i + 1}`, "column", [cx, cY, cz], 0.32, cH, p.stone, 24, { chunk: C });
+    // Kapiteeli + jalusta rummun pylväille (korjauskierros 3;
+    // korjauskierros 6, kohta 4: frustum + 24 lohkoa, kuten
+    // pääportiikin pylväissä — suora 16-lohkoinen lieriö
+    // luki kulmikkaana suorakaiteena).
+    b.frustum(`cathedral:drum-column:${i}:base`, `Tuomiokirkko · rummun pylvään jalusta ${i + 1}`, "column", [cx, cy(24.8) + 0.175, cz], 0.45, 0.32, 0.35, p.stone, 24, { chunk: C, collidable: false });
+    b.frustum(`cathedral:drum-column:${i}:capital`, `Tuomiokirkko · rummun pylvään kapiteeli ${i + 1}`, "column", [cx, cy(drumColTop) - 0.2, cz], 0.32, 0.45, 0.4, p.stone, 24, { chunk: C, collidable: false });
   }
-  // Kupolin renkaat (korjauskierros 5, kohta 2): aiemmin
-  // umpinaiset lieriöt (kierros 4 siirsi ne kupolin pinnan
-  // ulkopuolelle +0,06 m), jotka näyttivät vaaleina levyinä
-  // kupolin läpi. Nyt katkaistut kartiot, joiden ala- ja
-  // yläsäde seuraavat kupolin pintaa (+0,04 m) — ohut kupolia
-  // myötäilevä riba, ei levy; väri tummempi kupari, jotta
-  // riba ei lue taivaanvärisenä railona.
-  const domeSurfaceR = (y) => Math.sqrt(Math.max(0, 6.95 * 6.95 - (y - DOME_BASE_Y) * (y - DOME_BASE_Y)));
+  // Kupolin renkaat (korjauskierros 6, kohta 1): kierroksen 5
+  // katkaistu kartio EI toiminut selaimessa — sen litteät
+  // kansilevyt (ylä- ja alakansi, täysi kiekko) näkyivät
+  // levyinä kupolin läpi, ja säde oli laskettu ideaalipallon
+  // pinnasta, kun taas piirretty kupoli on 7-tasoinen
+  // fasetti (jänne leikkaa palloa 0,05–0,09 m) — rengas
+  // työntyi fasettien yli. Nyt kansiton helmi: avoin
+  // nauha, jonka säde seuraa PIIRRETYN fasetin pintaa
+  // (domeFacetR, jänteiden välinen suora) + kupera
+  // helmiprofiili (0 reunoilla, +0,05 m keskellä) — ei
+  // kantta, ei levyä, ei leikkausta; helmi nousee
+  // kupolista ja painuu siihen takaisin reunoillaan.
+  const DOME_LEVELS = 7, DOME_R = 6.95;
+  const domeLevelR = (j) => DOME_R * Math.cos((Math.PI / 2) * j / DOME_LEVELS);
+  const domeLevelH = (j) => DOME_R * Math.sin((Math.PI / 2) * j / DOME_LEVELS);
+  const domeFacetR = (h) => {
+    if (h <= 0) return DOME_R;
+    for (let j = 0; j < DOME_LEVELS; j++) {
+      const h0 = domeLevelH(j), h1 = domeLevelH(j + 1);
+      if (h <= h1) {
+        const r0 = domeLevelR(j), r1 = domeLevelR(j + 1);
+        return r0 + (r1 - r0) * (h - h0) / (h1 - h0);
+      }
+    }
+    return 0;
+  };
+  // Helmen sivut on suunnattu ulospäin kuten lieriön
+  // (alarengas i, ylärengas i, ylärengas n, alarengas n);
+  // kansia ei ole — nauhan reunat ovat kupolin pinnalla.
+  const domeRingBeadGeometry = (yc, half) => {
+    const segments = 24, steps = 6, points = [];
+    for (let s = 0; s <= steps; s++) {
+      const y = yc - half + (2 * half * s) / steps;
+      const r = domeFacetR(y - DOME_BASE_Y) + 0.05 * Math.sin(Math.PI * s / steps);
+      for (let i = 0; i < segments; i++) {
+        const a = 2 * Math.PI * i / segments;
+        points.push([-16 + r * Math.cos(a), y, -72 + r * Math.sin(a)]);
+      }
+    }
+    const faces = [], edges = [];
+    for (let s = 0; s < steps; s++) {
+      for (let i = 0; i < segments; i++) {
+        const n = (i + 1) % segments;
+        const a = s * segments + i, b = s * segments + n;
+        const c = (s + 1) * segments + n, d = (s + 1) * segments + i;
+        faces.push([a, d, c, b]);
+        edges.push([a, b], [a, d]);
+      }
+    }
+    return { points, faces, edges };
+  };
   for (const [i, y] of [[0, 36.2], [1, 38.6], [2, 40.6]]) {
     const yc = cy(y), half = 0.09;
-    b.frustum(`cathedral:dome-ring:${i}`, `Tuomiokirkko · kupolin rengas ${i + 1}`, "drum",
-      [-16, yc, -72], domeSurfaceR(yc - half) + 0.04, domeSurfaceR(yc + half) + 0.04, 0.18, p.copperDark, 24, { chunk: C, collidable: false });
+    b.multi(`cathedral:dome-ring:${i}`, `Tuomiokirkko · kupolin rengas ${i + 1}`, "drum",
+      [domeRingBeadGeometry(yc, half)], p.copperDark, { chunk: C, collidable: false });
   }
   // Pääkupoli patinoitua kuparia (p.copper) ja sileämpi (32 lohkoa).
   // Huippu yhä 47,04 m — kristallipaikka ja kehystys eivät muutu.
@@ -881,12 +939,17 @@ function buildCathedral(b, p) {
   // laatta ikkunan värisenä. Nyt kehys + valkoinen taulu +
   // viisarit (klo 10.10, beam-palkkeina) rummun etuseinällä
   // (rummun etupinta z=-65,5). Kiekot ovat rotX-käännettyjä
-  // lieriöitä (akseli z). Kaikki kind "clock" (LOD-detail).
+  // lieriöitä (akseli z). Kehys + taulu ovat lajia "clock"
+  // (LOD-detail); viisarit ovat lajia "clock-hand"
+  // (korjauskierros 6, kohta 5): ne jätetään pois
+  // staattisista eristä ja piirretään dynaamisina mesheinä,
+  // jotka seuraavat kohtauksen kellonaikaa — staattinen
+  // 10:10-viisari jäisi muuten taulun päälle väärään aikaan.
   const clockY = cy(31.9);
   b.cylinder("cathedral:clock-rim", "Tuomiokirkko · kellon kehys", "clock", [-16, clockY, -65.42], 1.75, 0.12, p.shadow, 16, { chunk: C, collidable: false, rotX: Math.PI / 2 });
   b.cylinder("cathedral:clock-face", "Tuomiokirkko · kellotaulu", "clock", [-16, clockY, -65.36], 1.6, 0.1, "#f5f2e8", 16, { chunk: C, collidable: false, rotX: Math.PI / 2 });
-  b.beam("cathedral:clock-hour", "Tuomiokirkko · kellon tuntiviisari", "clock", [-16, clockY, -65.3], [-16 - 0.55, clockY + 0.55, -65.3], 0.14, 0.06, "#23262c", { chunk: C, collidable: false });
-  b.beam("cathedral:clock-minute", "Tuomiokirkko · kellon minuuttiviisari", "clock", [-16, clockY, -65.3], [-16 + 0.75, clockY + 0.95, -65.3], 0.1, 0.06, "#23262c", { chunk: C, collidable: false });
+  b.beam("cathedral:clock-hour", "Tuomiokirkko · kellon tuntiviisari", "clock-hand", [-16, clockY, -65.3], [-16 - 0.55, clockY + 0.55, -65.3], 0.14, 0.06, "#23262c", { chunk: C, collidable: false });
+  b.beam("cathedral:clock-minute", "Tuomiokirkko · kellon minuuttiviisari", "clock-hand", [-16, clockY, -65.3], [-16 + 0.75, clockY + 0.95, -65.3], 0.1, 0.06, "#23262c", { chunk: C, collidable: false });
   // 12 apostolia katolla (Space-paikat, z käännetty).
   const apostles = [
     [-27.9, 20.25, -58.1], [-16, 20.25, -58.1], [-4.1, 20.25, -58.1],

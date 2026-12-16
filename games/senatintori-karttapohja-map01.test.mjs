@@ -17,6 +17,8 @@ import {
   karttapohjaMapClampWidth,
   karttapohjaMapDefaultLayout,
   karttapohjaMapToWorld,
+  karttapohjaPanelTopFloor,
+  karttapohjaQuantizeHour,
   karttapohjaViewBounds,
   karttapohjaWorldToMap,
   renderKarttapohjaLayers,
@@ -31,7 +33,7 @@ const W = 660, H = 580;
 // napit oikeasti vaihtavat — kartion on osoitettava oikein
 // jokaisessa, ei vain oletuksessa.
 const DEMO_VIEWS = Object.freeze([
-  { id: "demo-square", position: [0, 10, 62], target: [0, 6, -20] },
+  { id: "demo-square", position: [13, 2.2, -12], target: [-14, 7, 6] },
   { id: "demo-church", position: [45, 28, 35], target: [-16, 18, -72] },
   { id: "demo-top", position: [0, 265, 5], target: [0, 0, -5] },
 ]);
@@ -175,17 +177,24 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa katselusuuntaan ja erottuu", 
   // Korjauskierros 2026-12-15 (2), kohta 2: pelkkä 46 px kolmio
   // näytti samalta kuin merkki itse — sektorin on oltava
   // puoliläpinäkyvä, ~60° ja merkkiä selvästi pidempi.
-  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength >= 40, "kartio riittävän pitkä");
+  // Korjauskierros 6, kohta 2: kolmio korvattiin varsineen
+  // nuolella (varsi + kapea kärki) — lähes tasasivuinen
+  // kolmio luki 0,2-kertaisessa skaalassa läiskänä, ei nuolena.
+  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.arrowLength >= 60, "nuoli riittävän pitkä");
   assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.dotRadius >= 6, "piste riittävän iso");
   assert.equal(KARTTAPOHJA_MAP_CAMERA_MARKER.color, "#ff453a");
   assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.coneRadius >= 90,
-    "sektorin säde selvästi kolmiota pidempi");
-  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.coneRadius > KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength * 2,
-    "sektori erottuu kolmiosta");
+    "sektorin säde selvästi nuolta pidempi");
+  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.coneRadius > KARTTAPOHJA_MAP_CAMERA_MARKER.arrowLength,
+    "sektori erottuu nuolesta");
   assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.coneAlpha > 0 && KARTTAPOHJA_MAP_CAMERA_MARKER.coneAlpha < 1,
     "sektori puoliläpinäkyvä");
   assert.ok(Math.abs(KARTTAPOHJA_MAP_CAMERA_MARKER.coneHalfAngle - Math.PI / 6) < 1e-9,
     "sektorin kulma 60°");
+  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.arrowHeadLength < KARTTAPOHJA_MAP_CAMERA_MARKER.arrowLength / 2,
+    "kärki on nuolen pää, ei koko nuoli");
+  assert.ok(KARTTAPOHJA_MAP_CAMERA_MARKER.arrowHeadHalfWidth * 2 < KARTTAPOHJA_MAP_CAMERA_MARKER.arrowHeadLength,
+    "kärki on kapea, ei tasasivuinen");
   const ctx = recordingCtx();
   // Kamera etelässä (z=185) katsomassa pohjoiseen: kartio ylöspäin.
   const drawn = drawKarttapohjaCameraMarker(ctx, {
@@ -204,26 +213,30 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa katselusuuntaan ja erottuu", 
     [apex[0], apex[1], KARTTAPOHJA_MAP_CAMERA_MARKER.coneRadius],
     "sektori: keskipiste = kameran paikka, säde = coneRadius",
   );
-  // Nuolikolmio (korjauskierros 5, kohta 4): kärki on EDESSÄ
-  // (moves[1]), kanta 12 px kameran TAKANA — kolmio on
-  // yksiselitteinen nuoli katselun suuntaan. Kärki on kameran
-  // yläpuolella (pohjoinen on ylös) coneLengthin päässä.
-  const tip = ctx.calls.moves[1];
-  assert.ok(tip, "kolmion kärki piirtyy");
-  assert.ok(tip[1] < apex[1], "kolmion kärki katselun suunnassa (pohjoiseen)");
+  // Nuoli (korjauskierros 6, kohta 2): varsi kamerapisteestä
+  // (moves[1]) kärjen kantaan (lines[0]) + kapea kärki
+  // (moves[2] = kärki, lines[1..2] = kärjen kulmat). Kärki on
+  // kameran yläpuolella (pohjoinen on ylös) arrowLengthin
+  // päässä; varsi tekee suunnasta yksiselitteisen.
+  assert.deepEqual(ctx.calls.moves[1], apex, "varsi lähtee kamerapisteestä");
+  const tip = ctx.calls.moves[2];
+  assert.ok(tip, "nuolen kärki piirtyy");
+  assert.ok(tip[1] < apex[1], "nuolen kärki katselun suunnassa (pohjoiseen)");
   const tipLen = Math.hypot(tip[0] - apex[0], tip[1] - apex[1]);
-  assert.ok(Math.abs(tipLen - KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength) < 1e-9,
-    "kärki coneLengthin päässä kamerasta");
-  // Kolmion reunat: kärki -> kannan kulmat (kanta kameran
-  // TAKANA coneBaseBehindin päässä, ei kameran kohdalla).
-  assert.ok(ctx.calls.lines.length >= 2, "kolmion reunat");
-  const baseMid = [
-    (ctx.calls.lines[0][0] + ctx.calls.lines[1][0]) / 2,
-    (ctx.calls.lines[0][1] + ctx.calls.lines[1][1]) / 2,
-  ];
-  assert.ok(Math.abs(baseMid[0] - apex[0]) < 1e-9
-    && Math.abs(baseMid[1] - (apex[1] + KARTTAPOHJA_MAP_CAMERA_MARKER.coneBaseBehind)) < 1e-9,
-    "kolmion kanta on coneBaseBehindin verran kameran takana (etelässä)");
+  assert.ok(Math.abs(tipLen - KARTTAPOHJA_MAP_CAMERA_MARKER.arrowLength) < 1e-9,
+    "kärki arrowLengthin päässä kamerasta");
+  // Varren pää (kärjen kanta) on arrowLength - arrowHeadLength
+  // päässä kamerasta, ja kärki on 2×arrowHeadHalfWidth leveä.
+  const headBase = ctx.calls.lines[0];
+  const headBaseLen = Math.hypot(headBase[0] - apex[0], headBase[1] - apex[1]);
+  assert.ok(Math.abs(headBaseLen - (KARTTAPOHJA_MAP_CAMERA_MARKER.arrowLength
+    - KARTTAPOHJA_MAP_CAMERA_MARKER.arrowHeadLength)) < 1e-9,
+    "kärjen kanta arrowLength - arrowHeadLength päässä kamerasta");
+  const headWidth = Math.hypot(
+    ctx.calls.lines[1][0] - ctx.calls.lines[2][0],
+    ctx.calls.lines[1][1] - ctx.calls.lines[2][1]);
+  assert.ok(Math.abs(headWidth - 2 * KARTTAPOHJA_MAP_CAMERA_MARKER.arrowHeadHalfWidth) < 1e-9,
+    "kärjen leveys 2×arrowHeadHalfWidth");
   // Ilman kameraa ei piirretä mitään.
   const ctx2 = recordingCtx();
   assert.equal(drawKarttapohjaCameraMarker(ctx2, { width: W, height: H, camera: null, view: {} }), false);
@@ -273,25 +286,37 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa kameran katselusuuntaan KAIKI
     const want = normAngle(Math.atan2(h.y, h.x));
     assert.ok(Math.abs(normAngle(mid - want)) < 1e-9,
       `${id}: sektorin keskilinja ${(mid * 180 / Math.PI).toFixed(1)}° != suunta ${(want * 180 / Math.PI).toFixed(1)}°`);
-    // 3) Kolmion keskilinja = suuntavektori: kärki (moves[1])
-    // miinus kannan keskipiste (lines[0..1] päätepisteet).
-    // Korjauskierros 5, kohta 4: kärki on edessä, kanta
-    // coneBaseBehindin verran kameran takana — kolmion
-    // pituus on coneLength + coneBaseBehind.
-    assert.ok(ctx.calls.lines.length >= 2, `${id}: kolmion reunat`);
-    const tip = ctx.calls.moves[1];
-    assert.ok(tip, `${id}: kolmion kärki`);
-    const baseMid = [
-      (ctx.calls.lines[0][0] + ctx.calls.lines[1][0]) / 2,
-      (ctx.calls.lines[0][1] + ctx.calls.lines[1][1]) / 2,
-    ];
-    const midEdge = [tip[0] - baseMid[0], tip[1] - baseMid[1]];
+    // 3) Nuolen keskilinja = suuntavektori: kärki (moves[2])
+    // miinus varren pää / kärjen kanta (lines[0]).
+    // Korjauskierros 6, kohta 2: varsi + kapea kärki —
+    // kärjen pituus on arrowHeadLength, varsi ulottuu
+    // kamerapisteestä kärjen kantaan.
+    assert.ok(ctx.calls.lines.length >= 3, `${id}: nuolen varsi + kärki`);
+    const tip = ctx.calls.moves[2];
+    assert.ok(tip, `${id}: nuolen kärki`);
+    const headBase = ctx.calls.lines[0];
+    const midEdge = [tip[0] - headBase[0], tip[1] - headBase[1]];
     const midLen = Math.hypot(midEdge[0], midEdge[1]);
-    assert.ok(Math.abs(midLen - (KARTTAPOHJA_MAP_CAMERA_MARKER.coneLength
-      + KARTTAPOHJA_MAP_CAMERA_MARKER.coneBaseBehind)) < 1e-9,
-      `${id}: kolmion pituus on coneLength + coneBaseBehind`);
+    assert.ok(Math.abs(midLen - KARTTAPOHJA_MAP_CAMERA_MARKER.arrowHeadLength) < 1e-9,
+      `${id}: kärjen pituus on arrowHeadLength`);
     const triDot = (midEdge[0] * h.x + midEdge[1] * h.y) / midLen;
-    assert.ok(triDot > 0.999, `${id}: kolmio osoittaa katselusuuntaan (dot ${triDot})`);
+    assert.ok(triDot > 0.999, `${id}: nuoli osoittaa katselusuuntaan (dot ${triDot})`);
+    // 4) KARTAN piirto­suunta (korjauskierros 6, kohta 2):
+    // kierroksen 5 testi tarkisti vain 3D-suunnan (pistetulo
+    // h:hon) — siksi se meni läpi vaikka selain näytti
+    // nuolen väärin. Nyt myös kartalle piirretty suunta:
+    // kohteen karttakoordinaatti miinus kameran
+    // karttakoordinaatti on sama suunta kuin h, sektori ja
+    // nuoli — kaikki kolme sopivat keskenään kartalla.
+    const pMap = karttapohjaWorldToMap(position[0], position[2], W, H, karttapohjaViewBounds({}));
+    const tMap = karttapohjaWorldToMap(target[0], target[2], W, H, karttapohjaViewBounds({}));
+    const mapDir = [tMap.x - pMap.x, tMap.y - pMap.y];
+    const mapLen = Math.hypot(mapDir[0], mapDir[1]);
+    assert.ok(mapLen > 0, `${id}: kohde erottuu kamerasta kartalla`);
+    const mapDot = (mapDir[0] * h.x + mapDir[1] * h.y) / mapLen;
+    assert.ok(mapDot > 0.999, `${id}: kartalle piirretty suunta = katselusuunta (dot ${mapDot})`);
+    const secDot = (Math.cos(mid) * h.x + Math.sin(mid) * h.y);
+    assert.ok(secDot > 0.999, `${id}: sektori = nuoli = karttasuunta`);
   }
   // Oletusnäkymä erikseen: kamera katsoo luoteeseen kohti kirkkoa.
   const def = karttapohjaHeading(karttapohjaCameraYaw([95, 110, 70], [-8, 20, -35]));
@@ -680,6 +705,52 @@ test("paneeli: aikaohjaimet — esiasetukset, liukusäädin, kierto ja setTimeOf
   // Aika tallentuu prefseihin.
   map.destroy();
   assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).timeHour, 3.25);
+});
+
+test("aika: näyttö, liukusäädin ja kohtaus samalla 0,25 h ruudukolla (korjauskierros 6, sivuhuomio)", () => {
+  // Ennen: kierto eteni 0,0625 h askelin, joten näyttö
+  // (tarkka aika, esim. 12:49) ja liukusäätimen nuppi
+  // (askeleeseen pyöristetty, 12:45) olivat eri mieltä
+  // kierron aikana. Nyt koko kohtaus elää 0,25 h
+  // ruudukolla: setTimeOfDay pyöristää, joten näyttö ≡
+  // nuppi ≡ kohtaus aina.
+  assert.equal(karttapohjaQuantizeHour(12.816), 12.75);
+  assert.equal(karttapohjaQuantizeHour(12.9), 13);
+  assert.equal(karttapohjaQuantizeHour(0.1), 0);
+  assert.equal(karttapohjaQuantizeHour(24), 24);
+  assert.equal(karttapohjaQuantizeHour(23.999), 24);
+  assert.equal(karttapohjaQuantizeHour(NaN), 12);
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const buttons = documentRef.elements.filter((el) => el.dataset?.tool);
+  const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
+  // 12:49 -> 12:45 (ruudukko), näyttö ja nuppi samaa mieltä.
+  assert.equal(map.setTimeOfDay(12.816), true);
+  assert.equal(map.getState().time.hour, 12.75);
+  assert.equal(tools["time-label"].textContent, "12:45");
+  assert.equal(tools["time-slider"].value, "12.75");
+  // 23:60-vika: 23,999 -> 24 -> "00:00", ei "23:60".
+  assert.equal(map.setTimeOfDay(23.999), true);
+  assert.equal(map.getState().time.hour, 24);
+  assert.equal(tools["time-label"].textContent, "00:00");
+  assert.equal(tools["time-slider"].value, "24");
+  map.destroy();
+});
+
+test("HUD-lattia: apuikkuna ei mene ylätunnisteen alle (korjauskierros 6, sivuhuomio)", () => {
+  // Kapeassa pystyikkunassa #hud kasvaa (teksti rivittyy
+  // kolmelle riville) — lattia on tunnisteen alareuna + 8 px,
+  // ei luonnissa mitattu top-arvo.
+  assert.equal(karttapohjaPanelTopFloor(120, 140), 140);
+  assert.equal(karttapohjaPanelTopFloor(160, 140), 168);
+  assert.equal(karttapohjaPanelTopFloor(132.4, 140), 141);
+  assert.equal(karttapohjaPanelTopFloor(null, 140), 140);
+  assert.equal(karttapohjaPanelTopFloor(undefined, 140), 140);
+  assert.equal(karttapohjaPanelTopFloor(0, 140), 140);
 });
 
 test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtauksessa (kohta 6)", () => {

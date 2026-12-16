@@ -17,7 +17,7 @@
  * kentän hahmotettavuutta (ikkunat, valopallot, apostolit, kyltit...).
  */
 export const DETAIL_KINDS = Object.freeze(new Set([
-  "window", "light-sphere", "tree-glow", "apostle", "sign", "flag", "clock", "cross",
+  "window", "light-sphere", "tree-glow", "apostle", "sign", "flag", "clock", "clock-hand", "cross",
   "person", "light-string", "garland", "chair",
 ]));
 
