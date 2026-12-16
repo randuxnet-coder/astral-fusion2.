@@ -132,22 +132,27 @@ try {
   // samanlaisille erille, eikä Babylonin tarvitse sitoa ja
   // tarkistaa 209:ää materiaalia joka ruudulla. Avaimessa on
   // myös maa-luokka, koska maa-erät saavat emissiivisen pohjan.
+  // HUOM: tämä funktio on mountin ulkopuolella, joten tässä
+  // on käytettävä tuotua Babylon-nimiavaruutta — pieni
+  // `babylon` on olemassa vain mountin parametrina, ja sen
+  // käyttö täällä kaatoi koko käynnistyksen kierroksella 4
+  // ("babylon is not defined"). Ks. main-karttapohja-demo.test.mjs.
   const materialCache = new Map();
   function bucketMaterial(mountScene, bucket, diffuseTex) {
     const key = `${bucket.texture || "flat"}|${bucket.colorHex}|${bucket.ground ? "ground" : "surface"}`;
     let material = materialCache.get(key);
     if (material) return material;
     const spec = karttapohjaMaterialSpec(bucket);
-    material = new babylon.StandardMaterial(`karttapohja-mat-${key}`, mountScene);
+    material = new Babylon.StandardMaterial(`karttapohja-mat-${key}`, mountScene);
     if (diffuseTex) {
-      material.diffuseColor = new babylon.Color3(1, 1, 1);
+      material.diffuseColor = new Babylon.Color3(1, 1, 1);
       material.diffuseTexture = diffuseTex;
     } else {
       const [r, g, b] = spec.diffuseColor;
-      material.diffuseColor = new babylon.Color3(r, g, b);
+      material.diffuseColor = new Babylon.Color3(r, g, b);
     }
     const [sr, sg, sb] = spec.specularColor;
-    material.specularColor = new babylon.Color3(sr, sg, sb);
+    material.specularColor = new Babylon.Color3(sr, sg, sb);
     material.specularPower = spec.specularPower;
     // Kaksipuolinen paitsi maa-erillä (korjauskierros 4, FPS:
     // maa on aina ylhäältä katsottu taso, culling puolittaa
@@ -158,7 +163,7 @@ try {
       // saavat emissiivisen pohjan (korjauskierros 2, F1), jotta
       // torin maa ei jää keskiharmaaksi Babylonissa.
       const [er, eg, eb] = groundEmissiveColor(bucket.colorHex);
-      material.emissiveColor = new babylon.Color3(er, eg, eb);
+      material.emissiveColor = new Babylon.Color3(er, eg, eb);
     }
     // Staattinen materiaali: ei tarkistuksia joka ruudulla.
     material.freeze();
