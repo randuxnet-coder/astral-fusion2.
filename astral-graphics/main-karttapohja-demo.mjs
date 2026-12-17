@@ -38,6 +38,8 @@ import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCame
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "../games/senatintori-karttapohja-map01.mjs";
+import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
+import { createVaunu, DOOR_LEAF_SLIDE_M } from "../games/senatintori-ratikka-vaunu01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -435,6 +437,76 @@ try {
     }
   }
 
+  // Raitiovaunut (V2/V3, 2026-12-16; Mika: "ratikat liikkumaan
+  // sillä vuorovälillä mitä pyysin" — n. 2 min): kaksi vaunua
+  // (vihreä 2A, keltainen 2B) puolen silmukan välein. Vaunun
+  // paikallinen +X on keula; juuren rotation.y = -headingRad
+  // (Astral heading = atan2(dz, dx); Babylonin Y-kierto vie
+  // +X:n suuntaan (cos θ, 0, -sin θ), joten θ = -heading.
+  // Selaintarkistus: keulan on osoitettava kulkusuuntaan —
+  // jos se on peilissä, merkki on väärin päin.)
+  // Ovet liukuvat auki pysähdyksissä (dwell) ja kiinni ajossa.
+  const tramMaterials = new Map();
+  function tramMaterial(key, rgb, emissive = 0) {
+    const cacheKey = `${key}:${rgb.join(",")}:${emissive}`;
+    let mat = tramMaterials.get(cacheKey);
+    if (!mat) {
+      mat = new Babylon.StandardMaterial(`karttapohja-tram-mat-${key}`, scene);
+      mat.diffuseColor = new Babylon.Color3(rgb[0], rgb[1], rgb[2]);
+      mat.specularColor = new Babylon.Color3(0.05, 0.05, 0.05);
+      if (emissive > 0) mat.emissiveColor = new Babylon.Color3(rgb[0] * emissive, rgb[1] * emissive, rgb[2] * emissive);
+      mat.backFaceCulling = false;
+      tramMaterials.set(cacheKey, mat);
+    }
+    return mat;
+  }
+  const trams = [];
+  for (const [key, startS] of [["A", 0], ["B", LOOP_LENGTH / 2]]) {
+    const vaunu = createVaunu({ key });
+    const root = new Babylon.TransformNode(`karttapohja-tram-${key}`, scene);
+    root.metadata = { astral: { tram: key } };
+    const doorMeshes = [];
+    for (const part of vaunu.parts) {
+      const mesh = Babylon.MeshBuilder.CreateBox(
+        `karttapohja-tram-${key}-${part.id}`,
+        { width: part.size[0], height: part.size[1], depth: part.size[2] },
+        scene,
+      );
+      mesh.position = new Babylon.Vector3(part.center[0], part.center[1], part.center[2]);
+      mesh.parent = root;
+      mesh.isPickable = false;
+      mesh.material = tramMaterial(part.kind, part.color, part.emissive ?? 0);
+      mesh.metadata = { astral: { tram: key, tramPart: part.id } };
+      if (part.kind === "door") {
+        doorMeshes.push({ mesh, closedX: part.door.closedX, slide: part.door.leaf * DOOR_LEAF_SLIDE_M, offset: 0 });
+      }
+    }
+    trams.push({ key, tramId: vaunu.tramId, run: createTramRun(startS), root, doorMeshes });
+  }
+  let tramLastTick = Date.now();
+  function stepTrams() {
+    const now = Date.now();
+    const dt = Math.min(Math.max((now - tramLastTick) / 1000, 0), 0.5);
+    tramLastTick = now;
+    for (const tram of trams) {
+      tram.run.step(dt);
+      const pose = tram.run.pose();
+      tram.root.position = new Babylon.Vector3(pose.x, 0, pose.z);
+      tram.root.rotation.y = -pose.headingRad;
+      // Ovet: auki pysähdyksessä, kiinni ajossa; liuku pehmenee.
+      const target = tram.run.phase === "dwell" ? 1 : 0;
+      for (const door of tram.doorMeshes) {
+        const want = door.slide * target;
+        door.offset += (want - door.offset) * 0.25;
+        if (Math.abs(door.offset - want) < 0.005) door.offset = want;
+        door.mesh.position.x = door.closedX + door.offset;
+      }
+    }
+  }
+  // Ensimmäinen sijoitus heti (ei odoteta ensimmäistä ajastinta).
+  stepTrams();
+  const tramTimer = setInterval(stepTrams, 100);
+
   // Nosturin kyltti -> observatorio (korjauskierros 7, lisäys 2,
   // Mika 2026-12-16 11:14 EET): kylttiä klikkaamalla siirrytään
   // observatorioon (/observatorio/, sama polku esikatselussa ja
@@ -704,6 +776,77 @@ try {
         alpha: runtime.camera.alpha,
         beta: runtime.camera.beta,
       },
+      // Raitiovaunut V2/V3: paikka, vaihe (drive/dwell) ja ovien tila
+      // — selaintarkistus voi todeta, että ratikat liikkuvat ja
+      // pysähtyvät pysäkeille.
+      trams: trams.map((t) => {
+        const pose = t.run.pose();
+        return {
+          key: t.key,
+          tramId: t.tramId,
+          s: Math.round(t.run.s * 10) / 10,
+          x: Math.round(pose.x * 10) / 10,
+          z: Math.round(pose.z * 10) / 10,
+          headingDeg: Math.round(pose.headingRad * 180 / Math.PI),
+          leg: pose.leg,
+          phase: t.run.phase,
+          stopsHit: t.run.stopsHit,
+          laps: t.run.laps,
+          doorsOpen: Math.abs(t.doorMeshes[0]?.offset ?? 0) > 0.1,
+        };
+      }),
+      loopLength: LOOP_LENGTH,
+      loopStops: LOOP_STOPS.map((s) => s.id),
+      // Lounaiskulman laatikon tunnistus (2026-12-17): selaintarkistus
+      // näki raiteella ~4–5 m vaalean laatikon, jota kirjasto-/
+      // maailmadata ei selitä — nämä kaksi apuria kertovat, mikä
+      // mesh siinä kohdassa oikeasti on, ilman arvaamista.
+      // meshesNear: kaikki scenen meshit, joiden maailman
+      // rajauslaatikko on (x, z):n säteellä — etäisyys mitataan
+      // laatikon lähimpään reunaan, EI keskipisteeseen, koska
+      // erä-meshit kattavat kokonaisia lohkoja ja niiden keskipiste
+      // on kymmenien metrien päässä (keskipiste-suodatus palautti
+      // tyhjän listan 17.12., vaikka laatikko on ruudulla).
+      meshesNear(x, z, radius = 15) {
+        const out = [];
+        for (const mesh of scene.meshes) {
+          if (typeof mesh.getBoundingInfo !== "function") continue;
+          const bb = mesh.getBoundingInfo().boundingBox;
+          const mn = bb.minimumWorld, mx = bb.maximumWorld;
+          const dx = Math.max(mn.x - x, 0, x - mx.x);
+          const dz = Math.max(mn.z - z, 0, z - mx.z);
+          const boxDist = Math.hypot(dx, dz);
+          if (boxDist > radius) continue;
+          const c = bb.centerWorld;
+          const r2 = (v) => Math.round(v * 100) / 100;
+          out.push({
+            name: mesh.name,
+            boxDist: r2(boxDist),
+            center: [r2(c.x), r2(c.y), r2(c.z)],
+            min: [r2(mn.x), r2(mn.y), r2(mn.z)],
+            max: [r2(mx.x), r2(mx.y), r2(mx.z)],
+            enabled: typeof mesh.isEnabled === "function" ? mesh.isEnabled() : null,
+            astral: mesh.metadata?.astral ?? null,
+          });
+        }
+        return out;
+      },
+      // pickAt: mesh, johon ruudun piste (px, py) osuu
+      // (canvas-koordinaatit, kuten scene.pick).
+      pickAt(px, py) {
+        let pick = null;
+        try { pick = scene.pick(px, py); } catch { return null; }
+        if (!pick?.hit || !pick.pickedMesh) return null;
+        const m = pick.pickedMesh;
+        const bb = typeof m.getBoundingInfo === "function" ? m.getBoundingInfo().boundingBox : null;
+        const r2 = (v) => Math.round(v * 100) / 100;
+        return {
+          name: m.name,
+          position: [r2(m.position.x), r2(m.position.y), r2(m.position.z)],
+          centerWorld: bb ? [r2(bb.centerWorld.x), r2(bb.centerWorld.y), r2(bb.centerWorld.z)] : null,
+          astral: m.metadata?.astral ?? null,
+        };
+      },
     };
   };
 
@@ -711,6 +854,10 @@ try {
     id: "senatintori-karttapohja-camera",
     unmount() {
       clearInterval(clockTimer);
+      clearInterval(tramTimer);
+      for (const tram of trams) {
+        tram.root.dispose?.();
+      }
       glowMesh?.dispose?.();
       glowMaterial?.dispose?.();
       for (const { mesh } of clockHands) mesh.dispose?.();
@@ -730,6 +877,36 @@ try {
   backendDetails = `Grafiikkareitti: ${core.backend.toUpperCase()}${core.fallbackReason ? ` · WebGPU-varasyy: ${core.fallbackReason}` : ""}`;
   setCameraTo(framing.camera.position, framing.camera.target);
   status.textContent = `${backendDetails} · Senaatintori ${summary.triangleCount} kolmiota (${summary.meshCount} erää) · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total})`;
+  // Debug-tuloste sivulle (?diag=...): selaimissa, joissa konsolia
+  // ei saa auki (pilviselain, puhelin), diag ajetaan URL-parametrilla
+  // ja tulos kirjoitetaan näkyvään <pre>-elementtiin, jonka
+  // selaintarkistus voi lukea suoraan sivulta.
+  // Esim. ?diag=meshesNear:-104.6,36.6,15, ?diag=pickAt:870,822
+  // (ruudun koordinaatit oletusnäkymässä) tai ?diag=trams.
+  try {
+    const diagParam = new URLSearchParams(window.location.search).get("diag");
+    if (diagParam) {
+      const diag = window.AstralKarttapohjaDiag();
+      let out = null;
+      const [fn, argStr] = diagParam.split(":");
+      if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
+        const [x, z, r] = (argStr || "").split(",").map(Number);
+        out = diag.meshesNear(x, z, r);
+      } else if (fn === "pickAt" && typeof diag.pickAt === "function") {
+        const [px, py] = (argStr || "").split(",").map(Number);
+        out = diag.pickAt(px, py);
+      } else if (fn === "trams") {
+        out = diag.trams;
+      } else if (fn === "all") {
+        out = diag;
+      }
+      const pre = document.createElement("pre");
+      pre.id = "astral-diag-output";
+      pre.textContent = JSON.stringify(out, null, 2);
+      pre.style.cssText = "position:fixed;left:8px;top:8px;z-index:9999;background:#fff;color:#000;font-size:12px;max-height:80vh;overflow:auto;padding:8px;margin:0;";
+      document.body.appendChild(pre);
+    }
+  } catch { /* debug-tuloste vain; virhe ei saa kaataa sivua */ }
   detachLifecycle = attachAstralBrowserLifecycle(core);
   if (!document.hidden) core.start();
 } catch (error) {

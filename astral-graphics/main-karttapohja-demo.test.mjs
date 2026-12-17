@@ -157,3 +157,58 @@ test("karttapohja-demo: 12-merkki (korjauskierros 8) joka taululla + LOD + siivo
   assert.match(source, /for \(const twelve of clockTwelves\) twelve\.dispose\?\.\(\);/, "12-merkki siivotaan unmountissa");
   assert.match(source, /clockTwelveMarks: clockTwelves\.length,/, "diag paljastaa 12-merkkien määrän");
 });
+
+test("karttapohja-demo: jokainen käytetty Babylon-jäsen on nimiavaruudessa (TransformNode-regressio)", async () => {
+  // Ratikkalinja V2/V3 kaatui esikatselussa käynnistykseen:
+  // "ut.TransformNode is not a constructor" — demo käytti
+  // Babylon.TransformNodea, jota BabylonRuntime.mjs:n kuratoitu
+  // nimiavaruus ei vienyt. Tämä testi lukee demon lähteestä
+  // kaikki Babylon.<Nimi>-viittaukset ja vaatii jokaisen
+  // nimiavaruudesta, jotta sama virheluokka ei toistu.
+  const { Babylon } = await import("./BabylonRuntime.mjs");
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const used = new Set([...source.matchAll(/Babylon\.([A-Za-z][A-Za-z0-9]*)/g)].map((m) => m[1]));
+  assert.ok(used.size > 0, "demo käyttää Babylon-nimiavaruutta");
+  for (const name of [...used].sort()) {
+    assert.ok(name in Babylon && Babylon[name] != null,
+      `Babylon.${name} puuttuu BabylonRuntime-nimiavaruudesta (sivu kaatuu käynnistyksessä: "${name} is not a constructor")`);
+  }
+  assert.ok("TransformNode" in Babylon, "TransformNode (ratikoiden juuri) on nimiavaruudessa");
+});
+
+test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)", () => {
+  // Selaintarkistus näki lounaiskaarteen raiteella laatikon, jota
+  // data ei selitä. Diagissa on oltava meshesNear + pickAt, jotta
+  // mesh tunnistetaan nimen (erä/väri/lohkko tai ratikan osa)
+  // perusteella eikä arvaamalla.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const diagStart = source.indexOf("window.AstralKarttapohjaDiag = () => {");
+  assert.ok(diagStart !== -1, "diag-funktio on");
+  const diag = source.slice(diagStart);
+  assert.match(diag, /meshesNear\(x, z, radius = 15\) \{/, "meshesNear-apuri on diagissa");
+  // Etäisyys mitataan rajauslaatikon reunaan (minimumWorld /
+  // maximumWorld), ei keskipisteeseen: erä-meshit kattavat
+  // kokonaisia lohkoja, joten keskipiste-suodatus palautti
+  // tyhjän listan vaikka laatikko on ruudulla.
+  assert.match(diag, /minimumWorld/, "meshesNear mittaa etäisyyden laatikon reunaan");
+  assert.match(diag, /boxDist/, "meshesNear palauttaa laatikkoetäisyyden");
+  assert.match(diag, /pickAt\(px, py\) \{/, "pickAt-apuri on diagissa");
+  assert.match(diag, /scene\.pick\(px, py\)/, "pickAt käyttää scene.pickia");
+  assert.match(diag, /name: mesh\.name/, "meshesNear paljastaa meshin nimen");
+  assert.match(diag, /name: m\.name/, "pickAt paljastaa meshin nimen");
+});
+
+test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {
+  // Pilviselaimessa ja puhelimessa konsolia ei saa auki, joten
+  // ?diag=meshesNear:x,z,r kirjoittaa tuloksen näkyvään
+  // #astral-diag-output-elementtiin sivulle.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /get\("diag"\)/, "?diag-parametri luetaan");
+  assert.match(source, /astral-diag-output/, "diag-tulosteen elementin id on");
+  assert.match(source, /meshesNear\(x, z, r\)/, "?diag=meshesNear ajaa meshesNearin");
+  assert.match(source, /pickAt\(px, py\)/, "?diag=pickAt ajaa pickAtin");
+  assert.match(source, /JSON\.stringify\(out, null, 2\)/, "tulos kirjoitetaan JSONina");
+  // stripComments poistaa kommentit, joten tyhjä catch-lohko
+  // näkyy siivottuna: debug-virhe ei kaada sivua.
+  assert.match(source, /} catch \{\s*\}/, "debug-virhe ei kaada sivua");
+});

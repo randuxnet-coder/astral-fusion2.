@@ -1260,6 +1260,12 @@ function buildStreets(b, p) {
   for (const [i, z] of [[0, 40.4], [1, 43.6]]) {
     straightTrack(b, p, `street:tram-track-aleks:${i}`, `Raitiovaunukisko Aleksanterinkatu ${i + 1}`, 0, z, 220, true, "etela");
   }
+  // Raitiolinjan silmukka (V2/V3, 2026-12-16): Kirkkokadun raiteet.
+  // Läntinen (silmukka) z -93,1, itäinen (tuleva) z -89,9; väli 3,2 m.
+  // Asfaltti z -95..-88, keskilinja -91,5.
+  for (const [i, z] of [[0, -89.9], [1, -93.1]]) {
+    straightTrack(b, p, `street:tram-track-kirkko:${i}`, `Raitiovaunukisko Kirkkokatu ${i + 1}`, 0, z, 216, true, "pohjoinen");
+  }
   for (const [i, x] of [[0, 56.9], [1, 60.1]]) {
     straightTrack(b, p, `street:tram-track-union:${i}`, `Raitiovaunukisko Unioninkatu ${i + 1}`, x, 42.5, 157, false, "ita");
   }
@@ -1284,6 +1290,34 @@ function buildStreets(b, p) {
   // H0405:n tieltä siirretyt autot ovat alempana (x 53/71/80).
   b.box("street:tram-platform:H0405", "Raitiovaunupysäkki H0405 · laituri", "tram-platform", [15, 0.14, 46], [30, 0.28, 2], p.sidewalk, { chunk: "etela", collidable: false });
   b.box("street:tram-platform:H0406", "Raitiovaunupysäkki H0406 · laituri", "tram-platform", [10, 0.14, 38], [30, 0.28, 2], p.sidewalk, { chunk: "etela", collidable: false });
+  // Raitiolinjan silmukan uudet laiturit (V2/V3, 2026-12-16;
+  // senatintori-ratikka-silmukka01.mjs LOOP_STOPS): kaikki 30 m,
+  // korkeus 0,28 m, kulkusuunnan oikealla puolella.
+  // Mariankatu (pohjoiseen): laituri x 113–115, z -35..-5.
+  b.box("street:tram-platform:MARIANKATU", "Raitiovaunupysäkki Mariankatu · laituri", "tram-platform", [114, 0.14, -20], [2, 0.28, 30], p.sidewalk, { chunk: "ita", collidable: false });
+  // Tuomiokirkko (pohjoiseen): laituri x 113–115, z -90..-60.
+  b.box("street:tram-platform:TUOMIOKIRKKO", "Raitiovaunupysäkki Tuomiokirkko · laituri", "tram-platform", [114, 0.14, -75], [2, 0.28, 30], p.sidewalk, { chunk: "ita", collidable: false });
+  // Kirkkokatu (länteen): laituri x -75..-45, z -96,5..-94,5.
+  b.box("street:tram-platform:KIRKKOKATU", "Raitiovaunupysäkki Kirkkokatu · laituri", "tram-platform", [-60, 0.14, -95.5], [30, 0.28, 2], p.sidewalk, { chunk: "pohjoinen", collidable: false });
+  // Snellmaninkatu (etelään): laituri x -115..-113, z -5..25.
+  b.box("street:tram-platform:SNELLMANINKATU", "Raitiovaunupysäkki Snellmaninkatu · laituri", "tram-platform", [-114, 0.14, 10], [2, 0.28, 30], p.sidewalk, { chunk: "lansi", collidable: false });
+  // Uusien pysäkkien katokset, penkit ja nimikyltit (kuten H0405).
+  for (const [id, cx, cz, alongX] of [
+    ["MARIANKATU", 114.5, -20, false],
+    ["TUOMIOKIRKKO", 114.5, -75, false],
+    ["KIRKKOKATU", -60, -96, true],
+    ["SNELLMANINKATU", -114.5, 10, false],
+  ]) {
+    const canopySize = alongX ? [6.6, 0.25, 2.3] : [2.3, 0.25, 6.6];
+    const benchSize = alongX ? [4.5, 0.45, 0.5] : [0.5, 0.45, 4.5];
+    const signSize = alongX ? [3.4, 0.51, 0.1] : [0.1, 0.51, 3.4];
+    const postDx = alongX ? 2.8 : 0, postDz = alongX ? 0 : 2.8;
+    b.box(`street:tram-stop:${id}:canopy`, `Raitiovaunupysäkki ${id} · katos`, "tram-stop", [cx, 2.5, cz], canopySize, p.steel, { chunk: alongX ? "pohjoinen" : (cx > 0 ? "ita" : "lansi") });
+    b.cylinder(`street:tram-stop:${id}:post:0`, `Raitiovaunupysäkki ${id} · tolppa 1`, "tram-stop", [cx - postDx, 1.25, cz - postDz], 0.08, 2.5, p.steel, 8, { chunk: alongX ? "pohjoinen" : (cx > 0 ? "ita" : "lansi") });
+    b.cylinder(`street:tram-stop:${id}:post:1`, `Raitiovaunupysäkki ${id} · tolppa 2`, "tram-stop", [cx + postDx, 1.25, cz + postDz], 0.08, 2.5, p.steel, 8, { chunk: alongX ? "pohjoinen" : (cx > 0 ? "ita" : "lansi") });
+    b.box(`street:tram-stop:${id}:bench`, `Raitiovaunupysäkki ${id} · penkki`, "tram-stop", [cx, 0.55, cz], benchSize, p.wood, { chunk: alongX ? "pohjoinen" : (cx > 0 ? "ita" : "lansi") });
+    b.box(`street:tram-stop:${id}:sign`, `Raitiovaunupysäkki ${id} · nimikyltti`, "tram-stop", [cx, 2.42, cz], signSize, p.tramGreen, { chunk: alongX ? "pohjoinen" : (cx > 0 ? "ita" : "lansi"), collidable: false });
+  }
   // Autot (14) ja pakettiautot (2), yksinkertaiset laatikot.
   // H0405-laiturin (x 0–30, z 45–47) tieltä siirretyt autot
   // street:car:4/5/6: (8/17/28, 47,3) -> (53/71/80, 47,3),
@@ -1401,9 +1435,11 @@ function buildTramBranches(b, p) {
   // Space-mallin tapaan: tumma alusta + kaksi hopeista kiskoa.
   // (Mariankatu x +108,4/+111,6, Snellmaninkatu x -111,6/-108,4.)
   for (const [i, x] of [[0, 108.4], [1, 111.6], [2, -111.6], [3, -108.4]]) {
+    // Pituus 129 m (z -87..42): luoteiskulman tangentti (-111,6, -86,1)
+    // on 0,1 m vanhan pään (-86) pohjoispuolella (silmukka V2/V3).
     straightTrack(b, p, `street:tram-track-branch:${i}`,
       `Raitiovaunukisko ${i < 2 ? "Mariankatu" : "Snellmaninkatu"} ${i % 2 + 1}`,
-      x, -22, 128, false, x > 0 ? "ita" : "lansi");
+      x, -22.5, 129, false, x > 0 ? "ita" : "lansi");
   }
   // Kiskokaarteet risteyksissä: rengassektorin muotoinen alusta
   // (uusi primitiivi) + monisegmenttinen kiskonauha keskilinjalla.
@@ -1423,6 +1459,13 @@ function buildTramBranches(b, p) {
     { id: "maria-north-1", cx: 98.4, czSpace: -30.4, r: 10, a0: -Math.PI / 2, a1: 0, label: "Mariankatu pohjoinen 2" },
     { id: "snellman-north-0", cx: -104.6, czSpace: -36.6, r: 7, a0: -Math.PI, a1: -Math.PI / 2, label: "Snellmaninkatu pohjoinen 1" },
     { id: "snellman-north-1", cx: -101.4, czSpace: -33.4, r: 7, a0: -Math.PI, a1: -Math.PI / 2, label: "Snellmaninkatu pohjoinen 2" },
+    // Raitiolinjan silmukan pohjoiskulmat (V2/V3, 2026-12-16;
+    // senatintori-ratikka-silmukka01.mjs). Keskipisteet tangenttiehdosta:
+    // koilliskulma (101,6, -83,1) r 10, luoteiskulma (-104,6, -86,1) r 7.
+    // Vain silmukan raiteet kaartuvat; rinnakkaiset raiteet päättyvät
+    // risteykseen (tulevan itä/länsi-palvelun varaus, ei kaarretta vielä).
+    { id: "kirkko-north-0", cx: 101.6, czSpace: 83.1, r: 10, a0: 0, a1: Math.PI / 2, label: "Kirkkokatu koillinen 1" },
+    { id: "kirkko-west-0", cx: -104.6, czSpace: 86.1, r: 7, a0: Math.PI / 2, a1: Math.PI, label: "Kirkkokatu luode 1" },
   ];
   for (const c of curves) {
     const cz = -c.czSpace;
@@ -1494,12 +1537,28 @@ function buildCatenary(b, p) {
   addPole(117, -44, -8.3, 3.3);   // (117, 44) -> johto (108,7, 40,7)
   addPole(117, -36, -5.7, -0.2);  // (117, 36) -> johto (111,3, 36,2)
   addPole(117, -30, -5.4, 0);     // (117, 30) -> johto (111,6, 30)
+  // Raitiolinjan silmukka (V2/V3): pylväät Kirkkokadun varteen.
+  // Pohjoinen rivi (z -97,5, jalkakäytävä) varsi etelään läntisen
+  // raiteen (z -93,1) johtimen päälle; eteläinen rivi (z -87,
+  // jalkakäytävä) varsi pohjoiseen itäisen raiteen (z -89,9) päälle.
+  // Kirkkokadun laiturin (x -75..-45) kohdalla ei pohjoisriviä.
+  for (let px = -105; px <= 105; px += 15) {
+    if (inRanges(px, NS_CORRIDORS, 1)) continue;
+    if (px > -78 && px < -42) continue; // Kirkkokadun laituri
+    addPole(px, 97.5, 0, -4.4);
+  }
+  for (let px = -105; px <= 105; px += 15) {
+    if (inRanges(px, NS_CORRIDORS, 1)) continue;
+    addPole(px, 87, 0, 2.9);
+  }
   // Ajojohtimet jokaisen raiteen päällä, y=6,2.
   const wires = [
     [0, 40.4, 220, true], [0, 43.6, 220, true],
     [56.9, 42.5, 157, false], [60.1, 42.5, 157, false],
-    [108.4, -22, 128, false], [111.6, -22, 128, false],
-    [-111.6, -22, 128, false], [-108.4, -22, 128, false],
+    [108.4, -22.5, 129, false], [111.6, -22.5, 129, false],
+    [-111.6, -22.5, 129, false], [-108.4, -22.5, 129, false],
+    // Raitiolinjan silmukka (V2/V3): Kirkkokadun johtimet.
+    [0, -89.9, 216, true], [0, -93.1, 216, true],
   ];
   wires.forEach(([cx, cz, length, alongX], i) => {
     const size = alongX ? [length, 0.035, 0.035] : [0.035, 0.035, length];
