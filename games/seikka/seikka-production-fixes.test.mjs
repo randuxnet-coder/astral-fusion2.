@@ -106,7 +106,11 @@ test("loading: dock-height ResizeObserver only writes on real change", () => {
 
 test("loading: homepage gets a direct Seikka card", () => {
   const src = entryPatch();
-  mustContain("online-entry-patch.mjs", src, 'id="astral-seikka-game"', 3);
+  // 6x: 1 card HTML + 5 order assertions that reference the card id
+  // (before release line, before title, before choices, before the
+  // adventure guide, after the Senaatintori card). A duplicate card
+  // would make it 7x, so the count still guards against duplicates.
+  mustContain("online-entry-patch.mjs", src, 'id="astral-seikka-game"', 6);
   mustContain("online-entry-patch.mjs", src, "/liitutaulu/?view=3d&amp;seikkailu01=1&amp;menuCore=1&amp;menuSkin=1", 2);
 });
 
