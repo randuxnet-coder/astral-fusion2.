@@ -181,10 +181,13 @@ test("homepage card opens main and compact style keeps it in first screen (v8)",
   assert.match(src, /SEIKKA-HOME08/);
   assert.match(src, /seikka-home08/);
   assert.ok(
-    src.includes("h=once(h,'<main id=\"sisalto\" class=\"wrap home\">','<main id=\"sisalto\" class=\"wrap home\">'+seikkaCard);"),
-    "featured card is inserted as the first element of main");
+    src.includes("h=once(h,'<main id=\"sisalto\" class=\"wrap home\">','<main id=\"sisalto\" class=\"wrap home\">'+seikkaCard+senatintoriCard);"),
+    "featured cards are inserted as the first elements of main, Seikka first, Senaatintori second");
   assert.match(src, /Seikka featured card must open main, before the release line/);
   assert.match(src, /Seikka featured card must precede the title block/);
+  assert.match(src, /Senaatintori card must come after the Seikka card/);
+  assert.match(src, /Senaatintori card must be before the release line/);
   assert.match(src, /#astral-qa-warning\{margin:\.5rem auto!important/);
   assert.match(src, /\.seikka-featured\{min-height:0!important;padding:16px!important/);
+  assert.match(src, /\.senatintori-featured\{min-height:0!important;padding:16px!important/);
 });

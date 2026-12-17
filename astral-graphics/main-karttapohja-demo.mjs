@@ -802,20 +802,29 @@ try {
       // maailmadata ei selitä — nämä kaksi apuria kertovat, mikä
       // mesh siinä kohdassa oikeasti on, ilman arvaamista.
       // meshesNear: kaikki scenen meshit, joiden maailman
-      // rajauslaatikon keskipiste on (x, z):n säteellä.
+      // rajauslaatikko on (x, z):n säteellä — etäisyys mitataan
+      // laatikon lähimpään reunaan, EI keskipisteeseen, koska
+      // erä-meshit kattavat kokonaisia lohkoja ja niiden keskipiste
+      // on kymmenien metrien päässä (keskipiste-suodatus palautti
+      // tyhjän listan 17.12., vaikka laatikko on ruudulla).
       meshesNear(x, z, radius = 15) {
         const out = [];
         for (const mesh of scene.meshes) {
           if (typeof mesh.getBoundingInfo !== "function") continue;
           const bb = mesh.getBoundingInfo().boundingBox;
+          const mn = bb.minimumWorld, mx = bb.maximumWorld;
+          const dx = Math.max(mn.x - x, 0, x - mx.x);
+          const dz = Math.max(mn.z - z, 0, z - mx.z);
+          const boxDist = Math.hypot(dx, dz);
+          if (boxDist > radius) continue;
           const c = bb.centerWorld;
-          if (Math.hypot(c.x - x, c.z - z) > radius) continue;
           const r2 = (v) => Math.round(v * 100) / 100;
           out.push({
             name: mesh.name,
+            boxDist: r2(boxDist),
             center: [r2(c.x), r2(c.y), r2(c.z)],
-            min: [r2(bb.minimumWorld.x), r2(bb.minimumWorld.y), r2(bb.minimumWorld.z)],
-            max: [r2(bb.maximumWorld.x), r2(bb.maximumWorld.y), r2(bb.maximumWorld.z)],
+            min: [r2(mn.x), r2(mn.y), r2(mn.z)],
+            max: [r2(mx.x), r2(mx.y), r2(mx.z)],
             enabled: typeof mesh.isEnabled === "function" ? mesh.isEnabled() : null,
             astral: mesh.metadata?.astral ?? null,
           });
@@ -872,7 +881,8 @@ try {
   // ei saa auki (pilviselain, puhelin), diag ajetaan URL-parametrilla
   // ja tulos kirjoitetaan näkyvään <pre>-elementtiin, jonka
   // selaintarkistus voi lukea suoraan sivulta.
-  // Esim. ?diag=meshesNear:-104.6,36.6,15 tai ?diag=trams.
+  // Esim. ?diag=meshesNear:-104.6,36.6,15, ?diag=pickAt:870,822
+  // (ruudun koordinaatit oletusnäkymässä) tai ?diag=trams.
   try {
     const diagParam = new URLSearchParams(window.location.search).get("diag");
     if (diagParam) {
@@ -882,6 +892,9 @@ try {
       if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
         const [x, z, r] = (argStr || "").split(",").map(Number);
         out = diag.meshesNear(x, z, r);
+      } else if (fn === "pickAt" && typeof diag.pickAt === "function") {
+        const [px, py] = (argStr || "").split(",").map(Number);
+        out = diag.pickAt(px, py);
       } else if (fn === "trams") {
         out = diag.trams;
       } else if (fn === "all") {
