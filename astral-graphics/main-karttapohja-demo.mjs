@@ -868,6 +868,32 @@ try {
   backendDetails = `Grafiikkareitti: ${core.backend.toUpperCase()}${core.fallbackReason ? ` · WebGPU-varasyy: ${core.fallbackReason}` : ""}`;
   setCameraTo(framing.camera.position, framing.camera.target);
   status.textContent = `${backendDetails} · Senaatintori ${summary.triangleCount} kolmiota (${summary.meshCount} erää) · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total})`;
+  // Debug-tuloste sivulle (?diag=...): selaimissa, joissa konsolia
+  // ei saa auki (pilviselain, puhelin), diag ajetaan URL-parametrilla
+  // ja tulos kirjoitetaan näkyvään <pre>-elementtiin, jonka
+  // selaintarkistus voi lukea suoraan sivulta.
+  // Esim. ?diag=meshesNear:-104.6,36.6,15 tai ?diag=trams.
+  try {
+    const diagParam = new URLSearchParams(window.location.search).get("diag");
+    if (diagParam) {
+      const diag = window.AstralKarttapohjaDiag();
+      let out = null;
+      const [fn, argStr] = diagParam.split(":");
+      if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
+        const [x, z, r] = (argStr || "").split(",").map(Number);
+        out = diag.meshesNear(x, z, r);
+      } else if (fn === "trams") {
+        out = diag.trams;
+      } else if (fn === "all") {
+        out = diag;
+      }
+      const pre = document.createElement("pre");
+      pre.id = "astral-diag-output";
+      pre.textContent = JSON.stringify(out, null, 2);
+      pre.style.cssText = "position:fixed;left:8px;top:8px;z-index:9999;background:#fff;color:#000;font-size:12px;max-height:80vh;overflow:auto;padding:8px;margin:0;";
+      document.body.appendChild(pre);
+    }
+  } catch { /* debug-tuloste vain; virhe ei saa kaataa sivua */ }
   detachLifecycle = attachAstralBrowserLifecycle(core);
   if (!document.hidden) core.start();
 } catch (error) {

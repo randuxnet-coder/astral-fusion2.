@@ -192,3 +192,17 @@ test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)"
   assert.match(diag, /name: mesh\.name/, "meshesNear paljastaa meshin nimen");
   assert.match(diag, /name: m\.name/, "pickAt paljastaa meshin nimen");
 });
+
+test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {
+  // Pilviselaimessa ja puhelimessa konsolia ei saa auki, joten
+  // ?diag=meshesNear:x,z,r kirjoittaa tuloksen näkyvään
+  // #astral-diag-output-elementtiin sivulle.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /get\("diag"\)/, "?diag-parametri luetaan");
+  assert.match(source, /astral-diag-output/, "diag-tulosteen elementin id on");
+  assert.match(source, /meshesNear\(x, z, r\)/, "?diag=meshesNear ajaa meshesNearin");
+  assert.match(source, /JSON\.stringify\(out, null, 2\)/, "tulos kirjoitetaan JSONina");
+  // stripComments poistaa kommentit, joten tyhjä catch-lohko
+  // näkyy siivottuna: debug-virhe ei kaada sivua.
+  assert.match(source, /} catch \{\s*\}/, "debug-virhe ei kaada sivua");
+});
