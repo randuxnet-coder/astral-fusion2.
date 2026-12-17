@@ -99,8 +99,8 @@ function setPose(parts,position,yaw,withBank=false){
 }
 function handPose(parts,s){
  for(const p of parts){
-  if(!/käsivarsi|käsi|arm|hand|jalka|leg|foot/i.test(p.name||''))continue;
-  const leg=/jalka|leg|foot/i.test(p.name||'');
+  if(!/käsivarsi|käsi|reisi|sääri|arm|hand|jalka|leg|foot/i.test(p.name||''))continue;
+  const leg=/jalka|reisi|sääri|leg|foot/i.test(p.name||'');
   const settle=smooth((s-2.45)/.9);
   if(settle<=0)return;
   const off=(leg?-.035:.055)*settle;

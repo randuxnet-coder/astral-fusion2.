@@ -114,20 +114,42 @@ function oval(name,c,r,color='#efdfcf'){
  return{name,points:pts,edges,shape:'sphere',color,width:.008};
 }
 function magician(){
- const robe='#633ca0',light='#f7d6bc',dark='#271938',glove='#ffe5cb',boots='#3e343b';
+ const robe='#633ca0',light='#f7d6bc',dark='#271938',glove='#ffe5cb',pants='#312d48',boots='#3e343b';
  return [
- oval('Taikurin vartalo',[0,.83,0],[.30,.48,.21],robe),
- oval('Taikurin pää',[0,1.49,0],[.19,.22,.17],light),
- oval('Taikurin nenä',[0,1.47,.17],[.045,.06,.045],light),
+ // Torso: shaped in four volumes instead of one robe ball — chest, shoulders,
+ // waist and hips. 'Taikurin vartalo' stays the D16ZB/D16V anchor (36 points).
+ oval('Taikurin vartalo',[0,.82,0],[.27,.45,.21],robe),
+ oval('Taikurin rinta',[0,1.04,0],[.235,.15,.225],robe),
+ oval('Taikurin hartiat',[0,1.15,0],[.295,.085,.185],robe),
+ oval('Taikurin vyötärö',[0,.68,0],[.235,.11,.185],robe),
+ oval('Taikurin lantio',[0,.47,0],[.25,.12,.19],robe),
+ // Neck, smaller head and a chin — head is ~21% of the ~1.7 height now.
+ oval('Taikurin kaula',[0,1.315,0],[.065,.055,.06],light),
+ oval('Taikurin pää',[0,1.51,0],[.155,.18,.145],light),
+ oval('Taikurin nenä',[0,1.49,.145],[.04,.055,.04],light),
+ oval('Taikurin leuka',[0,1.345,.08],[.08,.045,.06],light),
  oval('Taikurin kaulus',[0,1.27,0],[.27,.07,.20],dark),
- line('Oikea olkavarsi',[[.27,1.18,0],[.45,.98,0]],robe),
- line('Oikea kyynärvarsi',[[.45,.98,0],[.66,.91,.10]],robe),
+ // Arms: volumetric upper arm + elbow ball + forearm; palms unchanged
+ // (D16W fingers and D16ZB cuffs derive from the palm centres).
+ oval('Oikea olkavarsi',[.36,1.08,.01],[.095,.125,.075],robe),
+ oval('Oikea kyynärpää',[.45,.98,.01],[.07,.07,.07],robe),
+ oval('Oikea kyynärvarsi',[.555,.945,.05],[.115,.06,.065],robe),
  oval('Oikea kämmen',[.66,.91,.10],[.09,.10,.08],glove),
- line('Vasen olkavarsi',[[-.27,1.18,0],[-.45,.98,0]],robe),
- line('Vasen kyynärvarsi',[[-.45,.98,0],[-.65,.91,.10]],robe),
- oval('Vasen kämmen',[-.65,.91,.10],[.09,.10,.08],glove),
- line('Oikea jalka',[[.16,.48,0],[.17,.05,0]],boots),
- line('Vasen jalka',[[-.16,.48,0],[-.17,.05,0]],boots),
+ oval('Vasen olkavarsi',[-.36,1.08,.01],[.095,.125,.075],robe),
+ oval('Vasen kyynärpää',[-.45,.98,.01],[.07,.07,.07],robe),
+ oval('Vasen kyynärvarsi',[-.555,.945,.05],[.115,.06,.065],robe),
+ oval('Vasen kämmen',[-.66,.91,.10],[.09,.10,.08],glove),
+ // Legs: thigh + calf with a knee, in costume-pants colour (D16ZB C.pants).
+ // The 'jalka' lines stay as the pose skeleton: the human-joint system
+ // (human-joints01d6, rider-pose01d4, rider-contact01d5) bends the leg by
+ // inserting a knee point into this 2-point line. The lines hide inside
+ // the thigh/calf volumes in the standing pose.
+ line('Oikea jalka',[[.16,.48,0],[.17,.05,0]],pants),
+ line('Vasen jalka',[[-.16,.48,0],[-.17,.05,0]],pants),
+ oval('Oikea reisi',[.165,.33,0],[.085,.15,.085],pants),
+ oval('Oikea sääri',[.17,.11,0],[.075,.10,.075],pants),
+ oval('Vasen reisi',[-.165,.33,0],[.085,.15,.085],pants),
+ oval('Vasen sääri',[-.17,.11,0],[.075,.10,.075],pants),
  oval('Oikea kenkä',[.18,.06,.10],[.12,.065,.20],boots),
  oval('Vasen kenkä',[-.18,.06,.10],[.12,.065,.20],boots),
  line('Taikurin sauva',[[.70,.85,.12],[.82,1.55,.12]],'#f7cf77',.012)

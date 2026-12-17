@@ -33,7 +33,16 @@ function pose(parts,entry,sec){
   if(!angle)return;
   const elbow=part(parts,side+' olkavarsi'),forearm=part(parts,side+' kyynärvarsi'),palm=part(parts,side+' kämmen');
   if(!elbow?.points?.length)return;
-  const pivot=elbow.points[0],members=[elbow,forearm,palm];
+  // Shoulder pivot: mirror the elbow joint across the upper-arm centre.
+  // Works for the old 2-point line (centre is the segment midpoint) and
+  // for the volumetric oval (centre is the segment midpoint too). The
+  // nearest-point-to-torso guess is wrong for ovals: it lands low on the
+  // arm instead of at the shoulder.
+  const elbowBall=part(parts,side+' kyynärpää');
+  const elbowJoint=elbowBall?.points?.length?mean(elbowBall.points):elbow.points[elbow.points.length-1];
+  const upperCentre=mean(elbow.points);
+  const pivot=upperCentre.map((v,i)=>2*v-elbowJoint[i]);
+  const members=[elbow,elbowBall,forearm,palm];
   if(side==='Oikea')members.push(part(parts,'Taikurin sauva'));
   members.push(...parts.filter(p=>p.name===side+' kalvosin · D16ZB'));
   members.push(...parts.filter(p=>p.name?.startsWith('Taikurin '+side+' ')&&p.name.endsWith(' · D16W')));
@@ -43,7 +52,7 @@ function pose(parts,entry,sec){
  if(head){
   const h=part(parts,'Taikurin pää'),nose=part(parts,'Taikurin nenä');
   const pivot=h?.points?.length?mean(h.points):null;
-  if(pivot)for(const p of [h,nose,...parts.filter(p=>/^Taikurin (kasvo|hius) .* · D16ZB$/.test(p.name||''))].filter(Boolean))p.points=p.points.map(v=>spin(v,pivot,head));
+  if(pivot)for(const p of [h,nose,part(parts,'Taikurin leuka'),...parts.filter(p=>/^Taikurin (kasvo|hius) .* · D16ZB$/.test(p.name||''))].filter(Boolean))p.points=p.points.map(v=>spin(v,pivot,head));
  }
  return true;
 }

@@ -1,0 +1,203 @@
+/* Astral D16V/D16ZB — humanoid magician test (2026-12-17).
+   Loads the browser IIFEs in a vm sandbox (no DOM) and checks the remodel:
+   neck, smaller head + chin, shaped torso, volumetric arms/legs, and that
+   the D16ZB costume/face details still sit on the new head/body surfaces
+   and the D16V gestures still move the arms rigidly around the shoulder. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+function loadAll() {
+  const el = () => ({
+    style: {}, classList: { add() {} }, dataset: {},
+    setAttribute() {}, append() {}, appendChild() {}, addEventListener() {},
+    querySelector() { return null; },
+  });
+  const sandbox = {
+    console,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    CustomEvent: class { constructor(type, opts = {}) { this.type = type; this.detail = opts.detail; } },
+    document: {
+      documentElement: { lang: 'fi' },
+      readyState: 'complete',
+      getElementById: () => null,
+      createElement: el,
+      addEventListener() {},
+      dispatchEvent() {},
+      querySelector: () => null,
+      head: { append() {} },
+      body: {},
+    },
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  for (const file of ['attachment-d08a.js', 'd16zb-magician-model.js', 'd16v-magician.js', 'd16w-finger-joints.js']) {
+    vm.runInContext(readFileSync(path.join(dir, file), 'utf8'), sandbox, { filename: file });
+  }
+  // rider01f3.js mounts the wizard onto the dragon; its part-count tripwire
+  // (base + D16ZB extras + fingers) broke the full build once, so guard it here.
+  vm.runInContext(readFileSync(path.join(dir, '..', '..', '..', 'rider01f3.js'), 'utf8'), sandbox, { filename: 'rider01f3.js' });
+  // human-joints01d6.js bends the knee: the leg skeleton line gets a knee
+  // point, the calf follows the ankle around it.
+  vm.runInContext(readFileSync(path.join(dir, '..', '..', '..', 'human-joints01d6.js'), 'utf8'), sandbox, { filename: 'human-joints01d6.js' });
+  return sandbox;
+}
+const { AstralAttachmentD08a, AstralMagicianModelD16ZB, AstralMagicianD16V, AstralMagicianHandsD16W, AstralRider01f3, AstralHumanJoints01d6 } = loadAll();
+const clone = (parts) => JSON.parse(JSON.stringify(parts));
+const centre = (p) => p.points.reduce((s, v) => s.map((n, i) => n + v[i] / p.points.length), [0, 0, 0]);
+const byName = (parts, name) => parts.find((p) => p.name === name);
+const finite = (parts) => parts.every((p) => p.points.every((v) => v.every(Number.isFinite)));
+
+test('base model: humanoid parts, skeleton lines stay for the joints', () => {
+  const base = AstralAttachmentD08a.magician();
+  for (const name of ['Taikurin kaula', 'Taikurin leuka', 'Taikurin rinta', 'Taikurin hartiat',
+    'Taikurin vyötärö', 'Taikurin lantio', 'Oikea olkavarsi', 'Oikea kyynärpää',
+    'Oikea kyynärvarsi', 'Vasen kyynärpää', 'Oikea reisi', 'Oikea sääri', 'Vasen reisi', 'Vasen sääri']) {
+    assert.ok(byName(base, name), `missing ${name}`);
+  }
+  for (const name of ['Oikea jalka', 'Vasen jalka']) {
+    const p = byName(base, name);
+    assert.ok(p, `${name} skeleton line stays for the joint system`);
+    assert.equal(p.points.length, 2, 'leg skeleton is hip->ankle');
+    assert.equal(p.shape, 'line', 'skeleton stays a line, the volumes carry the look');
+  }
+  assert.equal(byName(base, 'Oikea olkavarsi').shape, 'sphere', 'upper arm is volumetric now');
+  assert.equal(byName(base, 'Oikea kyynärvarsi').shape, 'sphere', 'forearm is volumetric now');
+  assert.ok(finite(base));
+});
+
+test('proportions: head ~21% of height, neck bridges head and collar', () => {
+  const base = AstralAttachmentD08a.magician();
+  const ys = base.flatMap((p) => p.points.map((v) => v[1]));
+  const total = Math.max(...ys) - Math.min(...ys);
+  assert.ok(Math.abs(total - 1.7) < 0.02, `total height ${total}`);
+  const head = byName(base, 'Taikurin pää');
+  const headH = Math.max(...head.points.map((v) => v[1])) - Math.min(...head.points.map((v) => v[1]));
+  assert.ok(headH / total < 0.24, `head ratio ${headH / total}`);
+  assert.ok(headH / total > 0.19, `head ratio ${headH / total}`);
+  const neck = byName(base, 'Taikurin kaula'), collar = byName(base, 'Taikurin kaulus');
+  const neckTop = Math.max(...neck.points.map((v) => v[1])), neckBottom = Math.min(...neck.points.map((v) => v[1]));
+  const headBottom = Math.min(...head.points.map((v) => v[1])), collarTop = Math.max(...collar.points.map((v) => v[1]));
+  assert.ok(neckTop > headBottom && neckBottom < collarTop, 'neck overlaps head and collar');
+  const chin = byName(base, 'Taikurin leuka'), hc = centre(head), cc = centre(chin);
+  assert.ok(cc[1] < hc[1] && cc[2] > 0, 'chin below head centre, in front');
+  const shoulders = byName(base, 'Taikurin hartiat'), waist = byName(base, 'Taikurin vyötärö');
+  const half = (p) => Math.max(...p.points.map((v) => Math.abs(v[0])));
+  assert.ok(half(shoulders) > half(waist), 'shoulders wider than waist');
+  const thigh = byName(base, 'Oikea reisi'), calf = byName(base, 'Oikea sääri');
+  assert.ok(Math.min(...thigh.points.map((v) => v[1])) < 0.22 && Math.max(...calf.points.map((v) => v[1])) > 0.18, 'thigh and calf meet at the knee');
+});
+
+test('D16ZB contract: head/body still 36-point ovals, details scale onto them', () => {
+  const base = AstralAttachmentD08a.magician();
+  assert.equal(byName(base, 'Taikurin pää').points.length, 36);
+  assert.equal(byName(base, 'Taikurin vartalo').points.length, 36);
+  const full = AstralMagicianModelD16ZB.makeParts(base);
+  assert.ok(full.length > base.length, 'details added');
+  assert.equal(full.filter((p) => p.name?.includes('housunlahje')).length, 0, 'trouser tubes removed, base legs carry pants');
+  assert.ok(byName(full, 'Taikurin kasvo silmä vasen · D16ZB'), 'left eye present');
+  assert.ok(byName(full, 'Taikurin puku rusetti vasen · D16ZB'), 'bow tie present');
+  assert.ok(finite(full));
+  const head = byName(full, 'Taikurin pää'), hc = centre(head);
+  const headFront = hc[2] + Math.hypot(...head.points[15].map((v, i) => v - hc[i]));
+  const eye = byName(full, 'Taikurin kasvo silmä vasen · D16ZB'), ec = centre(eye);
+  assert.ok(Math.abs(ec[2] - headFront) < 0.03, `eye sits on face, z ${ec[2]} vs front ${headFront}`);
+  const tris = AstralMagicianModelD16ZB.polygons(full);
+  assert.ok(tris.length > 100, `${tris.length} costume triangles`);
+  assert.ok(tris.every((t) => t.v.every((v) => v.every(Number.isFinite))));
+});
+
+test('D16V pose: wave swings the volumetric arm rigidly, bow turns head + chin', () => {
+  const base = AstralMagicianModelD16ZB.makeParts(AstralAttachmentD08a.magician());
+  const waved = clone(base);
+  assert.equal(AstralMagicianD16V.pose(waved, { clip: 'wave' }, 1.0), true);
+  const palmBefore = centre(byName(base, 'Oikea kämmen')), palmAfter = centre(byName(waved, 'Oikea kämmen'));
+  assert.ok(Math.hypot(...palmAfter.map((v, i) => v - palmBefore[i])) > 0.05, 'right palm moves on wave');
+  const elbowBallBefore = centre(byName(base, 'Oikea kyynärpää')), elbowBallAfter = centre(byName(waved, 'Oikea kyynärpää'));
+  assert.ok(Math.hypot(...elbowBallAfter.map((v, i) => v - elbowBallBefore[i])) > 0.01, 'elbow ball travels with the arm');
+  // Rigid rotation: a point of the upper-arm oval keeps its distance to the
+  // shoulder pivot (mirror of the elbow joint across the upper-arm centre).
+  const torso = byName(base, 'Taikurin vartalo'), tc = centre(torso);
+  const arm = byName(base, 'Oikea olkavarsi');
+  const elbowJoint = centre(byName(base, 'Oikea kyynärpää'));
+  const upperCentre = centre(arm);
+  const pivot = upperCentre.map((v, i) => 2 * v - elbowJoint[i]);
+  const armAfter = byName(waved, 'Oikea olkavarsi');
+  for (let i = 0; i < arm.points.length; i += 7) {
+    const d0 = Math.hypot(...arm.points[i].map((v, k) => v - pivot[k]));
+    const d1 = Math.hypot(...armAfter.points[i].map((v, k) => v - pivot[k]));
+    assert.ok(Math.abs(d0 - d1) < 1e-6, 'arm rotates rigidly around the shoulder');
+  }
+  const bowed = clone(base);
+  assert.equal(AstralMagicianD16V.pose(bowed, { clip: 'bow' }, 0.8), true);
+  const chinBefore = centre(byName(base, 'Taikurin leuka')), chinAfter = centre(byName(bowed, 'Taikurin leuka'));
+  assert.ok(Math.hypot(...chinAfter.map((v, i) => v - chinBefore[i])) > 0.001, 'chin turns with the head');
+  const neckBefore = centre(byName(base, 'Taikurin kaula')), neckAfter = centre(byName(bowed, 'Taikurin kaula'));
+  assert.deepEqual(neckAfter, neckBefore, 'neck stays when the head bows');
+});
+
+test('D16V polygons + D16W fingers derive from the new palms', () => {
+  const full = AstralMagicianModelD16ZB.makeParts(AstralAttachmentD08a.magician());
+  const tris = AstralMagicianD16V.polygons(full);
+  assert.ok(tris.length > 100, `${tris.length} preview triangles`);
+  const fingers = AstralMagicianHandsD16W.fingers(full);
+  assert.equal(fingers.length, 30, '2 hands x 5 fingers x 3 joints');
+  assert.ok(fingers.every((p) => p.points.length === 2 && p.points.every((v) => v.every(Number.isFinite))));
+  const fingerTris = AstralMagicianHandsD16W.polygons(fingers);
+  assert.ok(fingerTris.length > 0, 'finger polygons render');
+});
+
+test('rider composition: base + costume + fingers = 91 parts, unique sourceIds', () => {
+  const wizard = AstralRider01f3.wizardParts(
+    AstralAttachmentD08a, AstralMagicianModelD16ZB, AstralMagicianHandsD16W, { fit: () => null }, 'wizard');
+  assert.equal(wizard.length, 91, '27 base + 34 costume + 30 fingers');
+  assert.equal(new Set(wizard.map((p) => p.sourceId)).size, 91);
+  assert.ok(wizard.every((p) => p.points.every((q) => q.length === 3 && q.every(Number.isFinite))));
+  assert.ok(wizard.some((p) => p.name === 'Taikurin pää'), 'head present for the dragon mount');
+  assert.equal(wizard.filter((p) => /^(Oikea|Vasen) kenkä$/.test(p.name)).length, 2, 'two shoes for the mount plan');
+});
+
+test('human joints: knee bend moves calf + shoe, thigh stays; animationBase restores', () => {
+  const wizard = AstralRider01f3.wizardParts(
+    AstralAttachmentD08a, AstralMagicianModelD16ZB, AstralMagicianHandsD16W, { fit: () => null }, 'wizard');
+  const H = AstralHumanJoints01d6;
+  const up = H.upgrade(wizard);
+  assert.equal(up.length, 2, 'two knees inserted');
+  assert.ok(H.commit(up));
+  assert.ok(H.inspect(wizard).ready);
+  assert.equal(byName(wizard, 'Oikea jalka').points.length, 3, 'knee point inserted');
+  // Rodrigues rotation, same convention as n3Rodrigues: rotate(point, pivot, axis, radians).
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  const add = (a, b) => a.map((v, i) => v + b[i]);
+  const mul = (a, k) => a.map((v) => v * k);
+  const dot = (a, b) => a.reduce((n, v, i) => n + v * b[i], 0);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const rotate = (q, pivot, axis, rad) => {
+    const v = sub(q, pivot), c = Math.cos(rad), s = Math.sin(rad);
+    return add(pivot, add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c))));
+  };
+  const before = clone(wizard);
+  const calfBefore = centre(byName(wizard, 'Oikea sääri'));
+  const thighBefore = centre(byName(wizard, 'Oikea reisi'));
+  const plan = H.plan(wizard, 'Oikea', 'bend', 30, rotate);
+  assert.ok(plan, 'bend planned');
+  assert.ok(plan.some((c) => c.p.name === 'Oikea sääri'), 'calf follows the knee');
+  assert.ok(H.commit(plan));
+  const calfAfter = centre(byName(wizard, 'Oikea sääri'));
+  const thighAfter = centre(byName(wizard, 'Oikea reisi'));
+  assert.ok(Math.hypot(...calfAfter.map((v, i) => v - calfBefore[i])) > 0.01, 'calf moved with the bend');
+  assert.deepEqual(thighAfter, thighBefore, 'thigh stays on the hip-knee line');
+  assert.ok(H.commit(H.plan(wizard, 'Oikea', 'bend', -30, rotate)), 'undo planned');
+  for (let i = 0; i < wizard.length; i++) for (let j = 0; j < wizard[i].points.length; j++) {
+    assert.ok(Math.hypot(...wizard[i].points[j].map((v, k) => v - before[i].points[j][k])) < 1e-7, 'bend undoes exactly');
+  }
+  const straight = H.animationBase(wizard);
+  assert.equal(byName(straight, 'Oikea jalka').points.length, 2, 'leg straight again');
+  const calfStraight = centre(byName(straight, 'Oikea sääri'));
+  assert.ok(Math.hypot(...calfStraight.map((v, i) => v - calfBefore[i])) < 1e-6, 'calf back to standing pose');
+});

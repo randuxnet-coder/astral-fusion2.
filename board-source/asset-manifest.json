@@ -70,7 +70,7 @@
   },
   {
     "file": "liitutaulu/attachment-d08a.js",
-    "sha": "3550e5ba47b3e956ed36e7a067d0627a3b237cf7"
+    "sha": "fc9d3e061c568801fd3d29048fd55cc76c96c4ff"
   },
   {
     "file": "liitutaulu/audience-home-d13.js",
@@ -238,7 +238,7 @@
   },
   {
     "file": "liitutaulu/d16v-magician.js",
-    "sha": "c8a2dcb2febd5592d3a25332da5ae12e51991c4e"
+    "sha": "7a8728f8d585295e2817bdb071d0a755398a8cfc"
   },
   {
     "file": "liitutaulu/d16w-finger-joints.js",
@@ -254,7 +254,7 @@
   },
   {
     "file": "liitutaulu/d16zb-magician-model.js",
-    "sha": "059e58d2b56c6cfde74a2317c9cbaf3cd889f449"
+    "sha": "458056581eca2c4969f3baa8161cfd273c3b3bc2"
   },
   {
     "file": "liitutaulu/d16zf-juggle-focus.js",
@@ -287,7 +287,7 @@
   },
   {
     "file": "liitutaulu/dragon-rider-d10.js",
-    "sha": "09b53d068eda821e2582e47717ffc085baebde38"
+    "sha": "5a2dfbf4d3dddc3efab9075c5642394e009ab624"
   },
   {
     "file": "liitutaulu/excavation-d14e.js",
@@ -401,6 +401,10 @@
   {
     "file": "liitutaulu/magnet-xyz-b13c7.js",
     "sha": "0e57a0c351b977885e8b4d7e65a3497f8a80e6f1"
+  },
+  {
+    "file": "liitutaulu/magician-humanoid.test.mjs",
+    "sha": "8ecd66b8d7837a31fc4e01eed0f6f82897d9bbe9"
   },
   {
     "file": "liitutaulu/models-d16b.js",
