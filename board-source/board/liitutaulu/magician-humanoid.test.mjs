@@ -1,8 +1,10 @@
 /* Astral D16V/D16ZB — humanoid magician test (2026-12-17).
    Loads the browser IIFEs in a vm sandbox (no DOM) and checks the remodel:
-   neck, smaller head + chin, shaped torso, volumetric arms/legs, and that
-   the D16ZB costume/face details still sit on the new head/body surfaces
-   and the D16V gestures still move the arms rigidly around the shoulder. */
+   neck (visible band between collar and chin), smaller head + chin, shaped
+   torso, volumetric arms/legs, the purple cloak with gold suns and chain
+   after Kit's magician avatar, and that the D16ZB costume/face details
+   still sit on the new head/body surfaces and the D16V gestures still
+   move the arms rigidly around the shoulder. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -57,7 +59,12 @@ test('base model: humanoid parts, skeleton lines stay for the joints', () => {
   const base = AstralAttachmentD08a.magician();
   for (const name of ['Taikurin kaula', 'Taikurin leuka', 'Taikurin rinta', 'Taikurin hartiat',
     'Taikurin vyötärö', 'Taikurin lantio', 'Oikea olkavarsi', 'Oikea kyynärpää',
-    'Oikea kyynärvarsi', 'Vasen kyynärpää', 'Oikea reisi', 'Oikea sääri', 'Vasen reisi', 'Vasen sääri']) {
+    'Oikea kyynärvarsi', 'Vasen kyynärpää', 'Oikea reisi', 'Oikea sääri', 'Vasen reisi', 'Vasen sääri',
+    'Taikurin viitta selkä', 'Taikurin viitta hartia oikea', 'Taikurin viitta hartia vasen',
+    'Taikurin viitta helma', 'Taikurin viitta aurinko oikea', 'Taikurin viitta aurinko vasen',
+    'Taikurin viitta auringonsäteet oikea', 'Taikurin viitta auringonsäteet vasen',
+    'Taikurin viitta ketju', 'Taikurin viitta solki oikea', 'Taikurin viitta solki vasen',
+    'Taikurin viitta soljen kehys', 'Taikurin viitta solki keskellä']) {
     assert.ok(byName(base, name), `missing ${name}`);
   }
   for (const name of ['Oikea jalka', 'Vasen jalka']) {
@@ -84,6 +91,14 @@ test('proportions: head ~21% of height, neck bridges head and collar', () => {
   const neckTop = Math.max(...neck.points.map((v) => v[1])), neckBottom = Math.min(...neck.points.map((v) => v[1]));
   const headBottom = Math.min(...head.points.map((v) => v[1])), collarTop = Math.max(...collar.points.map((v) => v[1]));
   assert.ok(neckTop > headBottom && neckBottom < collarTop, 'neck overlaps head and collar');
+  // Neck visible: the collar used to be a wide disc up to y 1.34 that
+  // swallowed the neck (browser check 17.12.). Now the collar top sits
+  // below the chin, so a skin band shows between them, and the neck
+  // spans that gap.
+  const chinBottom = Math.min(...byName(base, 'Taikurin leuka').points.map((v) => v[1]));
+  assert.ok(collarTop < chinBottom, `neck gap ${collarTop}..${chinBottom}`);
+  assert.ok(chinBottom - collarTop > 0.02, 'neck band at least 2 cm');
+  assert.ok(neckBottom <= collarTop && neckTop >= chinBottom, 'neck covers the gap');
   const chin = byName(base, 'Taikurin leuka'), hc = centre(head), cc = centre(chin);
   assert.ok(cc[1] < hc[1] && cc[2] > 0, 'chin below head centre, in front');
   const shoulders = byName(base, 'Taikurin hartiat'), waist = byName(base, 'Taikurin vyötärö');
@@ -152,11 +167,52 @@ test('D16V polygons + D16W fingers derive from the new palms', () => {
   assert.ok(fingerTris.length > 0, 'finger polygons render');
 });
 
-test('rider composition: base + costume + fingers = 91 parts, unique sourceIds', () => {
+test('cloak: purple drape behind the torso, gold suns on the shoulders, chain on the chest', () => {
+  const base = AstralAttachmentD08a.magician();
+  const cloak = base.filter((p) => p.name.includes('viitta'));
+  assert.equal(cloak.length, 13, 'drape + 2 wings + hem + 2 suns + 2 ray sets + chain + 2 end gems + setting + centre gem');
+  assert.equal(base.length, 40, '27 humanoid + 13 cloak');
+  const drape = byName(base, 'Taikurin viitta selkä'), dc = centre(drape);
+  const torso = byName(base, 'Taikurin vartalo'), tc = centre(torso);
+  assert.ok(dc[2] < tc[2], 'drape sits behind the torso');
+  assert.ok(Math.max(...drape.points.map((v) => v[1])) > 1.2, 'drape reaches the shoulders');
+  assert.ok(Math.min(...drape.points.map((v) => v[1])) < 0.65, 'drape reaches the hips');
+  const half = (p) => Math.max(...p.points.map((v) => Math.abs(v[0])));
+  assert.ok(half(drape) > half(torso), 'drape flares wider than the torso');
+  assert.equal(drape.color, '#4e2a80', 'cloak is deeper purple than the robe');
+  const hem = byName(base, 'Taikurin viitta helma');
+  assert.equal(hem.color, '#e7bd6b', 'hem is gold');
+  assert.ok(Math.abs(centre(hem)[1] - Math.min(...drape.points.map((v) => v[1]))) < 0.08, 'hem follows the drape bottom edge');
+  for (const side of ['oikea', 'vasen']) {
+    const sun = byName(base, `Taikurin viitta aurinko ${side}`);
+    const wing = byName(base, `Taikurin viitta hartia ${side}`);
+    const sc = centre(sun), wc = centre(wing);
+    assert.ok(Math.abs(sc[0] - wc[0]) < 0.02 && Math.abs(sc[2] - wc[2]) < 0.05, `sun sits on the ${side} shoulder wing`);
+    assert.ok(sc[1] > wc[1], 'sun sits on top of the wing');
+    const rays = byName(base, `Taikurin viitta auringonsäteet ${side}`);
+    assert.equal(rays.shape, 'line', 'sun rays are lines');
+    assert.ok(rays.points.length >= 7, 'rays reach all four directions');
+  }
+  // Chain hugs the chest: every chain point stays close to the chest
+  // ellipsoid surface (within 6 cm), so it does not float in the air.
+  const chain = byName(base, 'Taikurin viitta ketju');
+  const chest = byName(base, 'Taikurin rinta'), cc = centre(chest);
+  const cr = [0.235, 0.15, 0.225];
+  for (const q of chain.points) {
+    const d = Math.hypot(...q.map((v, i) => (v - cc[i]) / cr[i]));
+    assert.ok(d > 0.85 && d < 1.3, `chain point on the chest, normalised distance ${d.toFixed(2)}`);
+  }
+  const gem = byName(base, 'Taikurin viitta solki keskellä');
+  assert.equal(gem.color, '#2f6fb2', 'centre gem is blue');
+  assert.ok(centre(gem)[1] > 1.05, 'centre gem sits above the top button');
+  assert.ok(finite(base));
+});
+
+test('rider composition: base + costume + fingers = 104 parts, unique sourceIds', () => {
   const wizard = AstralRider01f3.wizardParts(
     AstralAttachmentD08a, AstralMagicianModelD16ZB, AstralMagicianHandsD16W, { fit: () => null }, 'wizard');
-  assert.equal(wizard.length, 91, '27 base + 34 costume + 30 fingers');
-  assert.equal(new Set(wizard.map((p) => p.sourceId)).size, 91);
+  assert.equal(wizard.length, 104, '40 base + 34 costume + 30 fingers');
+  assert.equal(new Set(wizard.map((p) => p.sourceId)).size, 104);
   assert.ok(wizard.every((p) => p.points.every((q) => q.length === 3 && q.every(Number.isFinite))));
   assert.ok(wizard.some((p) => p.name === 'Taikurin pää'), 'head present for the dragon mount');
   assert.equal(wizard.filter((p) => /^(Oikea|Vasen) kenkä$/.test(p.name)).length, 2, 'two shoes for the mount plan');

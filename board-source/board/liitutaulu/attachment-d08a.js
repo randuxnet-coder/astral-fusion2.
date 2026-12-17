@@ -115,6 +115,11 @@ function oval(name,c,r,color='#efdfcf'){
 }
 function magician(){
  const robe='#633ca0',light='#f7d6bc',dark='#271938',glove='#ffe5cb',pants='#312d48',boots='#3e343b';
+ // Cloak (viitta) after Kit's magician avatar: deep purple velvet, gold trim
+ // and sun motifs on the shoulders, fastened at the chest with a gold chain
+ // and blue gems. The avatar's robe is the same purple; the cloak is a
+ // deeper shade so it reads as a separate layer over the frock coat.
+ const cloak='#4e2a80',gold='#e7bd6b',gem='#2f6fb2';
  return [
  // Torso: shaped in four volumes instead of one robe ball — chest, shoulders,
  // waist and hips. 'Taikurin vartalo' stays the D16ZB/D16V anchor (36 points).
@@ -124,11 +129,31 @@ function magician(){
  oval('Taikurin vyötärö',[0,.68,0],[.235,.11,.185],robe),
  oval('Taikurin lantio',[0,.47,0],[.25,.12,.19],robe),
  // Neck, smaller head and a chin — head is ~21% of the ~1.7 height now.
- oval('Taikurin kaula',[0,1.315,0],[.065,.055,.06],light),
+ // The collar is a thin band at the neck base now (it used to be a wide
+ // disc up to y 1.34 that swallowed the neck): a skin band shows between
+ // the collar top (1.27) and the chin (1.30) from the front.
+ oval('Taikurin kaula',[0,1.325,0],[.08,.08,.07],light),
  oval('Taikurin pää',[0,1.51,0],[.155,.18,.145],light),
  oval('Taikurin nenä',[0,1.49,.145],[.04,.055,.04],light),
  oval('Taikurin leuka',[0,1.345,.08],[.08,.045,.06],light),
- oval('Taikurin kaulus',[0,1.27,0],[.27,.07,.20],dark),
+ oval('Taikurin kaulus',[0,1.235,0],[.17,.035,.15],dark),
+ // Cloak: back drape from the shoulders to the hips, shoulder wings over
+ // the upper arms, gold hem, gold suns on the shoulders, and a gold chain
+ // across the chest with blue gems. Torso-fixed like the lapels; the pose
+ // system moves the arms/head, the cloak stays with the torso.
+ oval('Taikurin viitta selkä',[0,.92,-.14],[.33,.36,.11],cloak),
+ oval('Taikurin viitta hartia oikea',[.30,1.17,-.03],[.155,.075,.15],cloak),
+ oval('Taikurin viitta hartia vasen',[-.30,1.17,-.03],[.155,.075,.15],cloak),
+ oval('Taikurin viitta helma',[0,.62,-.14],[.185,.018,.065],gold),
+ oval('Taikurin viitta aurinko oikea',[.30,1.25,-.02],[.048,.012,.048],gold),
+ oval('Taikurin viitta aurinko vasen',[-.30,1.25,-.02],[.048,.012,.048],gold),
+ line('Taikurin viitta auringonsäteet oikea',[[.375,1.255,-.02],[.30,1.255,-.02],[.30,1.255,.055],[.30,1.255,-.02],[.225,1.255,-.02],[.30,1.255,-.02],[.30,1.255,-.095]],gold,.008),
+ line('Taikurin viitta auringonsäteet vasen',[[-.225,1.255,-.02],[-.30,1.255,-.02],[-.30,1.255,.055],[-.30,1.255,-.02],[-.375,1.255,-.02],[-.30,1.255,-.02],[-.30,1.255,-.095]],gold,.008),
+ line('Taikurin viitta ketju',[[-.20,1.11,.10],[-.15,1.10,.16],[-.08,1.095,.20],[0,1.095,.215],[.08,1.095,.20],[.15,1.10,.16],[.20,1.11,.10]],gold,.012),
+ oval('Taikurin viitta solki oikea',[.20,1.11,.11],[.03,.035,.02],gem),
+ oval('Taikurin viitta solki vasen',[-.20,1.11,.11],[.03,.035,.02],gem),
+ oval('Taikurin viitta soljen kehys',[0,1.10,.215],[.05,.055,.015],gold),
+ oval('Taikurin viitta solki keskellä',[0,1.10,.22],[.035,.04,.02],gem),
  // Arms: volumetric upper arm + elbow ball + forearm; palms unchanged
  // (D16W fingers and D16ZB cuffs derive from the palm centres).
  oval('Oikea olkavarsi',[.36,1.08,.01],[.095,.125,.075],robe),
