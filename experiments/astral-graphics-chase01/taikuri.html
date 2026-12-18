@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b2a5e">
+  <title>Astral — Taikuri (pelattava esikatselu)</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#2a1b47;color:#f2eefb}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden}
+    #renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+    #hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:2;pointer-events:none}
+    #panel{display:inline-block;max-width:min(94vw,560px);padding:10px 12px;border:1px solid #6b4fa3;border-radius:12px;background:#1c1233e8;box-shadow:0 5px 22px #0006}
+    #title{font-weight:700;font-size:14px}
+    #status{margin-top:4px;font-size:12px;line-height:1.45;color:#cdbff0;overflow-wrap:anywhere}
+    #help{margin-top:4px;font-size:11px;color:#9d8cc9}
+    #error{color:#ffb4a9}
+    #controls{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+    #stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:relative;touch-action:none}
+    #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#e7bd6b;border:2px solid #fff3;box-shadow:0 2px 10px #0008}
+    #actions{pointer-events:auto;display:flex;flex-direction:column;gap:10px}
+    #actions button{font:inherit;font-size:15px;font-weight:600;color:#1c1233;background:#e7bd6b;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 3px 12px #0007;cursor:pointer}
+    #actions button:active{transform:scale(.96)}
+  </style>
+</head>
+<body>
+  <canvas id="renderCanvas" aria-label="Taikurin pelattava 3D-esikatselu"></canvas>
+  <div id="hud"><div id="panel">
+    <div id="title">Astral · Taikuri — pelattava esikatselu</div>
+    <div id="status">Ladataan taikuria…</div>
+    <div id="help">Liiku: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus · T: hattutemppu</div>
+    <div id="error" role="alert"></div>
+  </div></div>
+  <div id="controls">
+    <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
+    <div id="actions">
+      <button id="waveBtn" type="button">🪄 Heilauta sauvaa</button>
+      <button id="trickBtn" type="button">🎩 Hattutemppu</button>
+    </div>
+  </div>
+  <script src="./attachment-d08a.js"></script>
+  <script src="./d16zb-magician-model.js"></script>
+  <script src="./d16v-magician.js"></script>
+  <script src="./d16w-finger-joints.js"></script>
+  <script src="./city-d06.js"></script>
+  <script type="module" src="./dist/taikuri-demo.mjs"></script>
+</body>
+</html>

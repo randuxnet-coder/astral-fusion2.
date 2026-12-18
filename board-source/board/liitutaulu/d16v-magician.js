@@ -33,17 +33,38 @@ function pose(parts,entry,sec){
   if(!angle)return;
   const elbow=part(parts,side+' olkavarsi'),forearm=part(parts,side+' kyynärvarsi'),palm=part(parts,side+' kämmen');
   if(!elbow?.points?.length)return;
-  const pivot=elbow.points[0],members=[elbow,forearm,palm];
-  if(side==='Oikea')members.push(part(parts,'Taikurin sauva'));
+  // Shoulder pivot: mirror the elbow joint across the upper-arm centre.
+  // Works for the old 2-point line (centre is the segment midpoint) and
+  // for the volumetric oval (centre is the segment midpoint too). The
+  // nearest-point-to-torso guess is wrong for ovals: it lands low on the
+  // arm instead of at the shoulder.
+  const elbowBall=part(parts,side+' kyynärpää');
+  const elbowJoint=elbowBall?.points?.length?mean(elbowBall.points):elbow.points[elbow.points.length-1];
+  const upperCentre=mean(elbow.points);
+  const pivot=upperCentre.map((v,i)=>2*v-elbowJoint[i]);
+  const members=[elbow,elbowBall,forearm,palm];
+  // The wand is drawn into the hand only for the interaction wave;
+  // in every other clip it stays tucked at the waist.
+  if(side==='Oikea'&&clip==='wave')members.push(part(parts,'Taikurin sauva'));
   members.push(...parts.filter(p=>p.name===side+' kalvosin · D16ZB'));
   members.push(...parts.filter(p=>p.name?.startsWith('Taikurin '+side+' ')&&p.name.endsWith(' · D16W')));
   for(const m of members.filter(Boolean))m.points=m.points.map(v=>spin(v,pivot,side==='Oikea'?angle:-angle));
  };
+ if(clip==='wave'){
+  // Interaction gesture: draw the wand from the waist into the right
+  // hand first, so the arm rotation below carries it as a wave.
+  const wand=part(parts,'Taikurin sauva'),palm=part(parts,'Oikea kämmen'),forearm=part(parts,'Oikea kyynärvarsi');
+  if(wand?.points?.length===2&&palm?.points?.length&&forearm?.points?.length){
+   const c=mean(palm.points),dir=norm(sub(c,mean(forearm.points)));
+   const len=Math.hypot(...sub(wand.points[1],wand.points[0]));
+   wand.points=[c,add(c,mul(dir,len))].map(p=>p.map(x=>+x.toFixed(7)));
+  }
+ }
  shoulder('Oikea',right);shoulder('Vasen',left);
  if(head){
   const h=part(parts,'Taikurin pää'),nose=part(parts,'Taikurin nenä');
   const pivot=h?.points?.length?mean(h.points):null;
-  if(pivot)for(const p of [h,nose,...parts.filter(p=>/^Taikurin (kasvo|hius) .* · D16ZB$/.test(p.name||''))].filter(Boolean))p.points=p.points.map(v=>spin(v,pivot,head));
+  if(pivot)for(const p of [h,nose,part(parts,'Taikurin leuka'),...parts.filter(p=>/^Taikurin (kasvo|hius) .* · D16ZB$/.test(p.name||''))].filter(Boolean))p.points=p.points.map(v=>spin(v,pivot,head));
  }
  return true;
 }

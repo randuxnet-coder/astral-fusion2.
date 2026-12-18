@@ -28,11 +28,26 @@ function details(base){
  const hc=avg(H.points),bc=avg(B.points);
  function axes(o,c){return [0,3,15].map(i=>unit(sub(o.points[i],c)))}
  const [hx,hy,hz]=axes(H,hc),[bx,by,bz]=axes(B,bc);
+ // Humanoid remodel (2026-12-17): the base head/body shrank, so every detail
+ // offset and radius scales with the actual ellipsoid radii. Reference radii
+ // are the pre-remodel ones; a base built at the old size scales by 1.
+ const radii=(o,c)=>[0,3,15].map(i=>Math.hypot(...sub(o.points[i],c)));
+ const REF_H=[.19,.22,.17],REF_B=[.30,.48,.21];
+ const sH=radii(H,hc).map((v,i)=>v/REF_H[i]),sB=radii(B,bc).map((v,i)=>v/REF_B[i]);
  const pos=(c,U,V,W,x,y,z)=>add(c,add(add(mul(U,x),mul(V,y)),mul(W,z)));
- const hp=(x,y,z)=>pos(hc,hx,hy,hz,x,y,z),bp=(x,y,z)=>pos(bc,bx,by,bz,x,y,z);
- const out=[],h=(name,x,y,z,a,b,c,col)=>out.push(oval('Taikurin '+name,hp(x,y,z),[a,b,c],col));
- const t=(name,x,y,z,a,b,c,col)=>out.push(oval('Taikurin '+name,bp(x,y,z),[a,b,c],col));
+ const hp=(x,y,z)=>pos(hc,hx,hy,hz,x*sH[0],y*sH[1],z*sH[2]),bp=(x,y,z)=>pos(bc,bx,by,bz,x*sB[0],y*sB[1],z*sB[2]);
+ const out=[],h=(name,x,y,z,a,b,c,col)=>out.push(oval('Taikurin '+name,hp(x,y,z),[a*sH[0],b*sH[1],c*sH[2]],col));
+ const t=(name,x,y,z,a,b,c,col)=>out.push(oval('Taikurin '+name,bp(x,y,z),[a*sB[0],b*sB[1],c*sB[2]],col));
  h('hius laki',0,.168,-.014,.183,.084,.153,C.hair);
+ // Back hair (2026-12-18): the back of the head was bare skin below the
+ // crown — from behind the wizard looked bald. A dark hair oval on the
+ // back of the head, meeting the crown above and reaching toward the neck.
+ // V1.3 (selaintarkistus 2026-12-18): the taller V1.2 oval still left the
+ // back mostly bare skin — its z-radius was too small, so it poked out
+ // only ~0.017 m behind the head surface and read as a small patch.
+ // This one sits further back and is deeper and wider, so it wraps the
+ // back of the head (patch at the head surface: x ±0.13, y 1.38–1.69).
+ h('hius taka',0,.03,-.13,.17,.20,.12,C.hair);
  for(const sign of [-1,1]){
   const n=sign<0?'vasen':'oikea';
   h('hius sivu '+n,sign*.165,.018,-.036,.038,.14,.11,C.hair);
@@ -47,7 +62,8 @@ function details(base){
   t('puku käänne '+n,sign*.159,.142,.21,.055,.258,.022,C.lapel);
   t('puku rusetti '+n,sign*.070,.415,.212,.057,.036,.019,C.bow);
   t('puku liepe '+n,sign*.178,-.418,-.035,.113,.248,.079,C.coat);
-  t('puku housunlahje '+n,sign*.161,-.556,.009,.090,.243,.103,C.pants);
+  // No housunlahje here: the base model now carries shaped thigh+calf
+  // ('Oikea/Vasen reisi' + 'sääri') in the same pants colour.
   const palm=base.find(p=>p.name===(sign<0?'Vasen':'Oikea')+' kämmen');
   if(palm?.points?.length===36)out.push(oval((sign<0?'Vasen':'Oikea')+' kalvosin',add(avg(palm.points),[0,.075,0]),[.090,.045,.082],C.cuff));
  }

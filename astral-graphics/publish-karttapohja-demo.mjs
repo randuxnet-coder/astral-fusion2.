@@ -25,8 +25,15 @@ mkdirSync(target, { recursive: true });
 cpSync(resolve(sourceDir, "karttapohja.html"), resolve(target, "karttapohja.html"));
 cpSync(resolve(sourceDist, "karttapohja-demo.mjs"), resolve(target, "dist/karttapohja-demo.mjs"));
 cpSync(resolve(sourceDist, "karttapohja-demo.mjs.map"), resolve(target, "dist/karttapohja-demo.mjs.map"));
+// Taikurin mallitiedostot (klassiset skriptit, HTML lataa ne ennen
+// demobundlea — sama käytäntö kuin pelattavassa esikatselussa).
+const modelDir = resolve(root, "board-source", "board", "liitutaulu");
+for (const file of ["attachment-d08a.js", "d16zb-magician-model.js", "d16v-magician.js", "d16w-finger-joints.js", "city-d06.js"]) {
+  assert.ok(existsSync(resolve(modelDir, file)), `Missing wizard model file: ${file}`);
+  cpSync(resolve(modelDir, file), resolve(target, file));
+}
 
 for (const file of ["karttapohja.html", "dist/karttapohja-demo.mjs"]) {
   assert.ok(existsSync(resolve(target, file)), `Missing published file: ${file}`);
 }
-console.log("ASTRAL-KARTTAPOHJA-PREVIEW-PUBLISH PASS /senatintori-karttapohja/ (karttapohja + apuikkuna)");
+console.log("ASTRAL-KARTTAPOHJA-PREVIEW-PUBLISH PASS /senatintori-karttapohja/ (karttapohja + apuikkuna + taikuri)");

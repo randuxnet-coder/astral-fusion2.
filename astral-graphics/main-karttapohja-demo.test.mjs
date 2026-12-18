@@ -196,6 +196,143 @@ test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)"
   assert.match(diag, /scene\.pick\(px, py\)/, "pickAt käyttää scene.pickia");
   assert.match(diag, /name: mesh\.name/, "meshesNear paljastaa meshin nimen");
   assert.match(diag, /name: m\.name/, "pickAt paljastaa meshin nimen");
+  // ?diag=wizard on ELÄVÄ (2026-12-18): aiemmin <pre> kirjoitettiin
+  // kerran latauksessa, joten se näytti aina lähtötilaa (20,46, walk)
+  // myös kyydissä — selaintarkistus luki sijainnit väärin.
+  const full = readFileSync(demoPath, "utf8");
+  assert.match(full, /setInterval\(\(\) => \{ pre\.textContent = JSON\.stringify\(readDiag\(\), null, 2\); \}, 500\);/, "diag päivittyy 500 ms välein");
+  assert.match(full, /if \(fn === "wizard" \|\| fn === "trams" \|\| fn === "all"\) \{/, "vain tilat päivittyvät, kertakyselyt eivät");
+});
+
+test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-12-18)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Jaettu renderöijä + puhdas logiikka (sama malli kuin esikatselussa).
+  assert.match(source, /from "\.\/taikuri-render01\.mjs"/, "demo tuo jaetun taikurirenderöijän");
+  assert.match(source, /from "\.\/taikuri-logic01\.mjs"/, "demo tuo taikurin logiikan");
+  assert.match(source, /createWizardRenderer\(Babylon, scene, wizardModel, wizardMaterial\)/, "taikuri rakennetaan jaetulla renderöijällä");
+  assert.match(source, /function stepWizard\(\)/, "taikurin askel on");
+  assert.match(source, /try \{ stepWizard\(\); wizardStepError = null; \} catch \(e\) \{/, "askel ajetaan onFramessa ja virhe talletetaan");
+  // Kävely + istuminen: moveWizard kävellessä, sitPose kyydissä.
+  assert.match(source, /wiz = moveWizard\(wiz, input, dt\)/, "kävely moveWizardilla");
+  assert.match(source, /sitPose\(live\)/, "istuma-asento ratikassa");
+  // Nousu/poistuminen: pysähtynyt ratikka + oven läheisyys + istuin.
+  assert.match(source, /function boardableTram\(\)/, "nousukelpoisuuden tarkistus on");
+  assert.match(source, /tram\.run\.phase !== "dwell"/, "vain pysähtyneeseen ratikkaan");
+  assert.match(source, /BOARD_DISTANCE_M/, "oven läheisyysraja on");
+  assert.match(source, /function boardTram\(spot\)/, "nousu on");
+  assert.match(source, /function alightTram\(\)/, "poistuminen on");
+  assert.match(source, /nearestSeat\(spot\.tram, spot\.doorX, spot\.side\)/, "istuin valitaan oven läheltä");
+  assert.match(source, /tramLocalToWorld\(pose, \[wiz\.seat\.x, TRAM_FLOOR_Y, wiz\.seat\.z\]\)/, "kyydissä paikka ratikan kehyksestä");
+  assert.match(source, /tramWorldYaw\(pose\.headingRad\)/, "kyydissä suunta ratikan keulaan");
+  // Seurantakamera: oletuksena päällä, alaraja 1 m (oletus 60 m estäisi).
+  assert.match(source, /runtime\.camera\.lowerRadiusLimit = 1;/, "seurantakamera pääsee lähelle");
+  assert.match(source, /let followWizard = true;/, "seuranta oletuksena päällä");
+  // HTML: mallitiedostot + taikurin ohjaimet.
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  for (const f of ["attachment-d08a.js", "d16zb-magician-model.js", "d16v-magician.js", "d16w-finger-joints.js", "city-d06.js"]) {
+    assert.ok(html.includes(f), `HTML lataa ${f}`);
+  }
+  for (const id of ["wizardBoardBtn", "wizardAlightBtn", "wizardWaveBtn", "wizardStopBtn", "wizardFollowBtn", "stick", "knob"]) {
+    assert.ok(html.includes(`id="${id}"`), `HTML:ssä on #${id}`);
+  }
+  // Julkaisu kopioi mallitiedostot.
+  const publish = readFileSync(resolve(root, "astral-graphics/publish-karttapohja-demo.mjs"), "utf8");
+  assert.match(publish, /board-source", "board", "liitutaulu"/, "julkaisu kopioi mallitiedostot");
+  assert.match(publish, /attachment-d08a\.js/, "julkaisu kopioi magician-mallin");
+  // Diag paljastaa taikurin selaintarkistukselle.
+  assert.match(source, /wizard: wizardRenderer \? \{/, "diag paljastaa taikurin");
+  assert.match(source, /boardable: boardableTram\(\)\?\.tram\.tramId/, "diag paljastaa nousumahdollisuuden");
+  // Unmount siivoaa taikurin.
+  assert.ok(source.includes("wizardRenderer?.root.dispose?.()"), "taikuri siivotaan unmountissa");
+  assert.match(source, /window\.removeEventListener\("keydown", onWizardKeyDown\)/, "näppäinkuuntelija poistetaan");
+  // Virtuaalijoystick (2026-12-18): veto toimii myös kaappauksen
+  // ulkopuolella — ikkunan kuuntelijat jatkavat päivitystä, vaikka
+  // sormi liukuu tikun päältä; kaappaus ei saa kaataa käsittelijää.
+  assert.match(source, /window\.addEventListener\("pointermove", onWizardJoyMove\)/, "joystickin veto jatkuu ikkunassa");
+  assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\)/, "joystickin veto päättyy ikkunassa");
+  assert.match(source, /try \{ stick\?\.setPointerCapture\(e\.pointerId\); \} catch/, "kaappaus ei kaada joystickia");
+  assert.match(source, /window\.removeEventListener\("pointermove", onWizardJoyMove\)/, "joystickin kuuntelija poistetaan");
+  // Kävelyanimaatio (2026-12-18, Mika): vaihe matkan mukaan (jalat
+  // eivät liuku), amplitudi nopeuden mukaan (joystickin veto: pieni
+  // veto = pieni askel, täysi veto = täysi askel), pomppu vaiheen mukaan.
+  assert.match(source, /walkPose\(live, wiz\.walkPhase \|\| 0, wiz\.walkAmp \|\| 0\)/, "kävelyanimaatio ajetaan");
+  assert.match(source, /wiz\.walkPhase = \(wiz\.walkPhase \|\| 0\) \+ walked \/ 0\.6 \* Math\.PI;/, "vaihe etenee matkan mukaan");
+  assert.match(source, /const targetAmp = wiz\.moving \? Math\.min\(1, Math\.hypot\(input\.x, input\.z\)\) : 0;/, "amplitudi on nopeuden suhde");
+  assert.match(source, /Math\.abs\(Math\.sin\(wiz\.walkPhase \|\| 0\)\) \* 0\.04 \* \(wiz\.walkAmp \|\| 0\)/, "pomppu seuraa vaihetta");
+  // Selaintarkistus 2026-12-18: nousun kamera käytävälle päin (ei seinän
+  // läpi) + kohde napsaistaan hypyn jälkeen suoraan taikurin luo.
+  assert.match(source, /function aimRideCamera\(tram\)/, "nousun kamera on oma apuri");
+  assert.match(source, /aimRideCamera\(spot\.tram\)/, "nousu tähtää kameran käytävälle");
+  assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(dir\[2\] \/ dl, dir\[0\] \/ dl\)/, "nousun kamera osoittaa käytävälle");
+  assert.match(source, /runtime\.camera\.beta = Math\.acos\(dir\[1\] \/ dl\)/, "nousun kamera hieman yläviistosta");
+  assert.ok(source.includes("wizardSnapTarget = true"), "hyppy napsauttaa kameran kohteen");
+  assert.match(source, /const next = wizardSnapTarget \? desired : Babylon\.Vector3\.Lerp\(runtime\.camera\.target, desired, 0\.15\);/, "napsautus ohittaa liun");
+  // Kamera kääntyy ratikan mukana: kiinteä alpha jäi seinän puolelle,
+  // kun ratikka kääntyi kaarteessa — istuva taikuri katosi näkyvistä.
+  assert.match(source, /let wizardLastHeading = null;/, "ratikan suunta talletetaan");
+  assert.match(source, /runtime\.camera\.alpha \+= dh;/, "kamera seuraa ratikan käännöstä");
+  assert.match(source, /if \(wiz\.mode === "ride"\) \{\s*const tram = trams\.find\(\(t\) => t\.key === wiz\.tramKey\);\s*if \(tram\) aimRideCamera\(tram\);/, "seuranta takaisin päälle tähtää käytävälle");
+  // "Pysäkille" toimii myös kyydissä: ensin pois kyydistä, sitten
+  // lähimmälle pysäkille — muuten se ei tehnyt mitään kyydissä.
+  assert.ok(!source.includes('if (wiz.mode === "ride") return;'), "Pysäkille ei palaa tyhjää kyydissä");
+  // Tilarivi joka ruudulla: "nouse ratikkaan!" -vihje ei saa jäädä
+  // roikkumaan ratikan lähdettyä.
+  assert.ok(source.includes("lastVisibleCount"), "näkyvien erien määrä talletetaan");
+  assert.match(source, /status\.textContent = `\$\{backendDetails\}.*lastVisibleCount.*wizardStatusText\(\)\}`/s, "tilarivi päivittyy joka ruudulla");
+  // Diag: taikuri + tuntemattomalle funktiolle ohje, ei "null".
+  // (2026-12-18: readDiag palauttaa diag.wizardin; <pre> päivittyy
+  // 500 ms välein, joten tila on elävä eikä lataushetken tilannekuva.)
+  assert.match(source, /else if \(fn === "wizard"\) \{\s*return diag\.wizard;/, "diag=wizard toimii");
+  // Nousukameran vianmääritys (2026-12-18): stepWizardin catch
+  // nielaisi virheet hiljaa, joten kyydissä juuren mahdollinen
+  // jumiutuminen nousupisteeseen ei näkynyt missään. Nyt virhe
+  // talletetaan ja näytetään diagissa, samoin juuren MAAILMAN
+  // paikka (kyydissä penkki, kävellessä wiz.x/z).
+  assert.ok(!source.includes("try { stepWizard(); } catch { /* taikuri ei vielä valmis */ }"), "askeleen virhettä ei niellä hiljaa");
+  assert.match(source, /let wizardStepError = null;/, "askeleen virhe talletetaan");
+  assert.match(source, /stepError: wizardStepError,/, "diag näyttää askeleen virheen");
+  assert.match(source, /root: \(\(\) => \{ const p = wizardRenderer\.root\.position;/, "diag näyttää juuren maailmanpaikan");
+  // Kameran tila diagissa (2026-12-18): puhdas ajotarkistus näytti,
+  // että kamera jää yleisnäkymään vaikka juuri liikkuu ratikan
+  // mukana — seuraava tarkistus lukee säteen, kohteen ja alphan
+  // suoraan diagista, niin syy selviää ilman arvaamista.
+  assert.match(source, /camera: \{\s*alpha: Math\.round\(runtime\.camera\.alpha/, "diag näyttää kameran tilan");
+  assert.match(source, /radius: Math\.round\(runtime\.camera\.radius/, "diag näyttää kameran säteen");
+  assert.match(source, /lowerRadiusLimit: runtime\.camera\.lowerRadiusLimit,/, "diag näyttää säteen alarajan");
+  // Seurantakameran juurisyy (2026-12-18): suora
+  // `camera.target = ...` kutsuu Babylonin setTargetia, joka ilman
+  // cloneAlphaBetaRadiusia kutsuu rebuildAnglesAndRadiusia ja laskee
+  // säteen/kulmat VANHASTA kameran paikasta — kamera jäi
+  // yleisnäkymään vaikka juuri liikkui ratikan mukana. Kohde on
+  // muokattava paikallaan (kentät .x/.y/.z), jolloin setteri ei
+  // laukea ja kulmat/säde säilyvät.
+  assert.ok(!source.includes("runtime.camera.target = desired;"), "seurantakamera ei aseta kohdetta sijoituksena");
+  assert.ok(!source.includes("runtime.camera.target = Babylon.Vector3.Lerp"), "seurantakamera ei aseta lerpattua kohdetta sijoituksena");
+  assert.match(source, /runtime\.camera\.target\.x = next\.x;/, "seurantakamera muokkaa kohdetta paikallaan");
+  // Taikurin silmistä (POV, 2026-12-18, Mika): sama ArcRotate-
+  // kamera silmien kohdalle katsomaan taikurin suuntaan — säde =
+  // kohteen etäisyys ja kohde silmien edessä, joten kamera on
+  // silmien paikalla; veto kääntää katsetta, taikurin meshit
+  // piiloon (pää/hattu peittäisivät näkymän).
+  assert.match(source, /const WIZARD_EYE_HEIGHT = 1\.55;/, "silmien korkeus on");
+  assert.match(source, /let povMode = false;/, "POV-tila on oletuksena pois");
+  assert.match(source, /function setPovMode\(on\)/, "POV kytketään omalla apurilla");
+  assert.match(source, /function updatePovCamera\(\)/, "POV-kamera päivitetään joka ruutu");
+  assert.match(source, /runtime\.camera\.target\.x = eye\[0\] \+ fwd\[0\] \* d;/, "POV-kohde on silmien edessä");
+  assert.match(source, /runtime\.camera\.radius = d;/, "POV-säde on kohteen etäisyys");
+  assert.match(source, /runtime\.camera\.beta = Math\.acos\(Math\.max\(-1, Math\.min\(1, -fwd\[1\]\)\)\);/, "POV-kulma on katseen vastasuunta");
+  assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(-fwd\[2\], -fwd\[0\]\)/, "POV-suunta on katseen vastasuunta");
+  assert.match(source, /if \(povMode\) \{\s*updatePovCamera\(\);/, "POV korvaa seurannan päällä ollessaan");
+  assert.match(source, /wizardRenderer\.root\.setEnabled\(false\)/, "taikurin meshit piiloon POV:ssä");
+  assert.match(source, /wizardRenderer\.root\.setEnabled\(true\)/, "taikurin meshit takaisin POV:stä");
+  assert.match(source, /povLookYaw -= dx \* 0\.005;/, "veto kääntää katsetta sivulle");
+  assert.match(source, /povLookPitch = Math\.max\(-1\.2, Math\.min\(1\.2, povLookPitch - dy \* 0\.005\)\)/, "veto kääntää katsetta pystyssä");
+  assert.match(source, /if \(povMode\) \{ setPovMode\(false\); return; \}/, "seurantanappi poistuu ensin POV:stä");
+  assert.match(source, /if \(povMode\) setPovMode\(false\);/, "apuikkunan näkymä poistuu ensin POV:stä");
+  assert.match(source, /pov: povMode,/, "diag näyttää POV-tilan");
+  assert.ok(html.includes('id="wizardPovBtn"'), "HTML:ssä on #wizardPovBtn");
+  assert.match(source, /canvas\.removeEventListener\?\.\("pointerdown", onPovPointerDown\)/, "POV-kuuntelija poistetaan");
+  assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {
@@ -207,7 +344,7 @@ test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () =>
   assert.match(source, /astral-diag-output/, "diag-tulosteen elementin id on");
   assert.match(source, /meshesNear\(x, z, r\)/, "?diag=meshesNear ajaa meshesNearin");
   assert.match(source, /pickAt\(px, py\)/, "?diag=pickAt ajaa pickAtin");
-  assert.match(source, /JSON\.stringify\(out, null, 2\)/, "tulos kirjoitetaan JSONina");
+  assert.match(source, /JSON\.stringify\(readDiag\(\), null, 2\)/, "tulos kirjoitetaan JSONina");
   // stripComments poistaa kommentit, joten tyhjä catch-lohko
   // näkyy siivottuna: debug-virhe ei kaada sivua.
   assert.match(source, /} catch \{\s*\}/, "debug-virhe ei kaada sivua");

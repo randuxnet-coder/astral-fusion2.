@@ -114,23 +114,83 @@ function oval(name,c,r,color='#efdfcf'){
  return{name,points:pts,edges,shape:'sphere',color,width:.008};
 }
 function magician(){
- const robe='#633ca0',light='#f7d6bc',dark='#271938',glove='#ffe5cb',boots='#3e343b';
+ const robe='#633ca0',light='#f7d6bc',dark='#271938',glove='#ffe5cb',pants='#312d48',boots='#3e343b';
+ // Cloak (viitta) after Kit's magician avatar: deep purple velvet, gold trim
+ // and sun motifs on the shoulders, fastened at the chest with a gold chain
+ // and blue gems. The avatar's robe is the same purple; the cloak is a
+ // deeper shade so it reads as a separate layer over the frock coat.
+ // V1.2: the V1.1 cloak did not read as a cloak in the browser (back was
+ // one uniform violet coat, suns read as small flat epaulettes, gold hem
+ // invisible). So the cloak is now much darker (#2a1650 vs robe #633ca0),
+ // the drape is wider/longer and hangs further behind the torso, the suns
+ // moved onto the back of the drape as large discs with long rays, and
+ // the hem is a thick gold band at the drape's bottom edge.
+ const cloak='#2a1650',gold='#e7bd6b',gem='#2f6fb2';
  return [
- oval('Taikurin vartalo',[0,.83,0],[.30,.48,.21],robe),
- oval('Taikurin pää',[0,1.49,0],[.19,.22,.17],light),
- oval('Taikurin nenä',[0,1.47,.17],[.045,.06,.045],light),
- oval('Taikurin kaulus',[0,1.27,0],[.27,.07,.20],dark),
- line('Oikea olkavarsi',[[.27,1.18,0],[.45,.98,0]],robe),
- line('Oikea kyynärvarsi',[[.45,.98,0],[.66,.91,.10]],robe),
+ // Torso: shaped in four volumes instead of one robe ball — chest, shoulders,
+ // waist and hips. 'Taikurin vartalo' stays the D16ZB/D16V anchor (36 points).
+ oval('Taikurin vartalo',[0,.82,0],[.27,.45,.21],robe),
+ oval('Taikurin rinta',[0,1.04,0],[.235,.15,.225],robe),
+ oval('Taikurin hartiat',[0,1.15,0],[.295,.085,.185],robe),
+ oval('Taikurin vyötärö',[0,.68,0],[.235,.11,.185],robe),
+ oval('Taikurin lantio',[0,.47,0],[.25,.12,.19],robe),
+ // Neck, smaller head and a chin — head is ~21% of the ~1.7 height now.
+ // The collar is a thin band at the neck base now (it used to be a wide
+ // disc up to y 1.34 that swallowed the neck): a skin band shows between
+ // the collar top (1.27) and the chin (1.30) from the front.
+ oval('Taikurin kaula',[0,1.325,0],[.08,.08,.07],light),
+ oval('Taikurin pää',[0,1.51,0],[.155,.18,.145],light),
+ oval('Taikurin nenä',[0,1.49,.145],[.04,.055,.04],light),
+ oval('Taikurin leuka',[0,1.345,.08],[.08,.045,.06],light),
+ oval('Taikurin kaulus',[0,1.235,0],[.17,.035,.15],dark),
+ // Cloak: back drape from the shoulders to the hips, shoulder wings over
+ // the upper arms, gold hem, gold suns on the back of the drape, and a gold
+ // chain across the chest with blue gems. Torso-fixed like the lapels; the
+ // pose system moves the arms/head, the cloak stays with the torso.
+ // Drape centre z -0.20, half-depth 0.13: its back surface is at z -0.33
+ // at the centre line, well clear of the torso back (z -0.21), so the
+ // dark drape stands off the coat instead of merging into it. The suns
+ // sit on that back surface (x ±0.19: surface z -0.31), facing backwards.
+ oval('Taikurin viitta selkä',[0,.88,-.20],[.38,.42,.13],cloak),
+ oval('Taikurin viitta hartia oikea',[.32,1.17,-.06],[.17,.08,.16],cloak),
+ oval('Taikurin viitta hartia vasen',[-.32,1.17,-.06],[.17,.08,.16],cloak),
+ oval('Taikurin viitta helma',[0,.50,-.20],[.30,.035,.08],gold),
+ oval('Taikurin viitta aurinko oikea',[.19,1.02,-.315],[.085,.085,.015],gold),
+ oval('Taikurin viitta aurinko vasen',[-.19,1.02,-.315],[.085,.085,.015],gold),
+ line('Taikurin viitta auringonsäteet oikea',[[.35,1.02,-.33],[.19,1.02,-.33],[.19,1.02,-.33],[.19,1.18,-.33],[.19,1.02,-.33],[.03,1.02,-.33],[.19,1.02,-.33],[.19,.86,-.33],[.19,1.02,-.33],[.30,1.13,-.33],[.19,1.02,-.33],[.08,1.13,-.33],[.19,1.02,-.33],[.30,.91,-.33],[.19,1.02,-.33],[.08,.91,-.33]],gold,.012),
+ line('Taikurin viitta auringonsäteet vasen',[[-.03,1.02,-.33],[-.19,1.02,-.33],[-.19,1.02,-.33],[-.19,1.18,-.33],[-.19,1.02,-.33],[-.35,1.02,-.33],[-.19,1.02,-.33],[-.19,.86,-.33],[-.19,1.02,-.33],[-.08,1.13,-.33],[-.19,1.02,-.33],[-.30,1.13,-.33],[-.19,1.02,-.33],[-.08,.91,-.33],[-.19,1.02,-.33],[-.30,.91,-.33]],gold,.012),
+ line('Taikurin viitta ketju',[[-.20,1.11,.10],[-.15,1.10,.16],[-.08,1.095,.20],[0,1.095,.215],[.08,1.095,.20],[.15,1.10,.16],[.20,1.11,.10]],gold,.012),
+ oval('Taikurin viitta solki oikea',[.20,1.11,.11],[.03,.035,.02],gem),
+ oval('Taikurin viitta solki vasen',[-.20,1.11,.11],[.03,.035,.02],gem),
+ oval('Taikurin viitta soljen kehys',[0,1.10,.215],[.05,.055,.015],gold),
+ oval('Taikurin viitta solki keskellä',[0,1.10,.22],[.035,.04,.02],gem),
+ // Arms: volumetric upper arm + elbow ball + forearm; palms unchanged
+ // (D16W fingers and D16ZB cuffs derive from the palm centres).
+ oval('Oikea olkavarsi',[.36,1.08,.01],[.095,.125,.075],robe),
+ oval('Oikea kyynärpää',[.45,.98,.01],[.07,.07,.07],robe),
+ oval('Oikea kyynärvarsi',[.555,.945,.05],[.115,.06,.065],robe),
  oval('Oikea kämmen',[.66,.91,.10],[.09,.10,.08],glove),
- line('Vasen olkavarsi',[[-.27,1.18,0],[-.45,.98,0]],robe),
- line('Vasen kyynärvarsi',[[-.45,.98,0],[-.65,.91,.10]],robe),
- oval('Vasen kämmen',[-.65,.91,.10],[.09,.10,.08],glove),
- line('Oikea jalka',[[.16,.48,0],[.17,.05,0]],boots),
- line('Vasen jalka',[[-.16,.48,0],[-.17,.05,0]],boots),
+ oval('Vasen olkavarsi',[-.36,1.08,.01],[.095,.125,.075],robe),
+ oval('Vasen kyynärpää',[-.45,.98,.01],[.07,.07,.07],robe),
+ oval('Vasen kyynärvarsi',[-.555,.945,.05],[.115,.06,.065],robe),
+ oval('Vasen kämmen',[-.66,.91,.10],[.09,.10,.08],glove),
+ // Legs: thigh + calf with a knee, in costume-pants colour (D16ZB C.pants).
+ // The 'jalka' lines stay as the pose skeleton: the human-joint system
+ // (human-joints01d6, rider-pose01d4, rider-contact01d5) bends the leg by
+ // inserting a knee point into this 2-point line. The lines hide inside
+ // the thigh/calf volumes in the standing pose.
+ line('Oikea jalka',[[.16,.48,0],[.17,.05,0]],pants),
+ line('Vasen jalka',[[-.16,.48,0],[-.17,.05,0]],pants),
+ oval('Oikea reisi',[.165,.33,0],[.085,.15,.085],pants),
+ oval('Oikea sääri',[.17,.11,0],[.075,.10,.075],pants),
+ oval('Vasen reisi',[-.165,.33,0],[.085,.15,.085],pants),
+ oval('Vasen sääri',[-.17,.11,0],[.075,.10,.075],pants),
  oval('Oikea kenkä',[.18,.06,.10],[.12,.065,.20],boots),
  oval('Vasen kenkä',[-.18,.06,.10],[.12,.065,.20],boots),
- line('Taikurin sauva',[[.70,.85,.12],[.82,1.55,.12]],'#f7cf77',.012)
+ // Wand rests at the waist by default (playable character): tucked
+ // diagonally across the belt front. The D16V 'wave' gesture draws it
+ // into the right hand for the interaction wave.
+ line('Taikurin sauva',[[-.32,.74,.23],[.32,.92,.23]],'#f7cf77',.012)
  ];
 }
 function hat(){
