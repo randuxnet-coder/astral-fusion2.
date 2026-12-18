@@ -50,7 +50,7 @@ import { dirname, join, resolve } from 'node:path';
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const SOURCE_COMMIT = 'feature/taikuri-ihmismaisempi-v1';
-const SOURCE_BLOB_SHA1 = 'd0dc37ec15996e2d2f500d28203390c7aabda374';
+const SOURCE_BLOB_SHA1 = '6dce84b5da25dac7fa8b5129abd64de03c364a46';
 const SOURCE_BRANCH = 'feature/senatintori-ratikka-v2';
 const GENERATOR_REPO_PATH = 'games/astral-world-senatintori01.generate.mjs';
 

@@ -18,7 +18,9 @@ import {
   clockHandRotationZ,
   clockHandWorldDirection,
   createKarttapohjaBatches,
+  craneTopSourceIds,
   describeBatches,
+  isCraneTopSourceId,
   karttapohjaMaterialSpec,
   resetKarttapohjaCamera,
   smoothVertexNormals,
@@ -56,8 +58,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 92230);
-  assert.equal(report.counts.parts, 2093);
+  assert.equal(report.counts.triangles, 93760);
+  assert.equal(report.counts.parts, 2098);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -65,16 +67,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 92230 kolmiota; näkymästä on jätetty pois 48
+  // Kirjastossa 93760 kolmiota; näkymästä on jätetty pois 48
   // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
   // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
   // viisarit piirretään dynaamisina mesheinä) — data jää
   // kirjastoon.
-  assert.equal(batched.triangleCount, 92230 - 48);
+  assert.equal(batched.triangleCount, 93760 - 48);
   assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 92230 - 48);
-  assert.equal(batched.vertexCount, (92230 - 48) * 3);
+  assert.equal(summary.triangleCount, 93760 - 48);
+  assert.equal(batched.vertexCount, (93760 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -100,7 +102,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 2093);
+  assert.ok(world.describe().counts.parts === 2098);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -118,7 +120,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (92230) säilyvät — vain näkymän erät puhdistetaan.
+  // (93760) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -132,8 +134,72 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 92230);
+  assert.equal(withCrystals.triangleCount, 93760);
   assert.equal(withCrystals.skippedExcluded, 0);
+});
+
+test("nosturin kääntyvä yläosa (2026-12-19): masto kiinteä, yläosa pois värieristä omina mesheinään", () => {
+  const world = createSenatintori();
+  // Yläosa: ohjaamo + puomi + vastapuomi + huippu + vaijerit +
+  // vaunu + koukku/kuorma + puomin työvalo = 28 osaa, 826 kolmiota.
+  const ids = craneTopSourceIds(world);
+  assert.equal(ids.length, 28, "yläosan osat");
+  for (const id of [
+    "senatintori:square:crane:jib-truss",
+    "senatintori:square:crane:counter-jib-truss",
+    "senatintori:square:crane:counterweight",
+    "senatintori:square:crane:apex",
+    "senatintori:square:crane:cable",
+    "senatintori:square:crane:cable-2",
+    "senatintori:square:crane:cable-3",
+    "senatintori:square:crane:trolley",
+    "senatintori:square:crane:hook",
+    "senatintori:square:crane:load",
+    "senatintori:square:crane:work-light:2",
+    "senatintori:square:crane:cab:floor",
+    "senatintori:square:crane:cab:glass:north",
+    "senatintori:square:crane:cab:seat:base",
+    "senatintori:square:crane:cab:stick:left",
+  ]) assert.ok(ids.includes(id), `${id} kääntyy`);
+  // Kiinteät eivät käänny: masto, jalusta, kyltti, tikkaat,
+  // tasanne (+ tuet/kiinnikkeet), maston työvalot.
+  for (const id of [
+    "senatintori:square:crane:mast-lattice",
+    "senatintori:square:crane:base",
+    "senatintori:square:crane:sign:plate",
+    "senatintori:square:crane:sign:letters",
+    "senatintori:square:crane:ladder",
+    "senatintori:square:crane:ladder:brackets",
+    "senatintori:square:crane:platform",
+    "senatintori:square:crane:platform:brackets",
+    "senatintori:square:crane:work-light:0",
+    "senatintori:square:crane:work-light:1",
+  ]) assert.ok(!isCraneTopSourceId(id), `${id} on kiinteä`);
+  // Ohitus värieristä: 736 kolmiota pois; erien määrä putoaa
+  // kahdella — lasierä katoaa kokonaan (sen väri on vain
+  // yläosassa) ja yksi jaettu erä yhdistyy alle 60 000 kärjen
+  // rajan, kun 736 kolmiota lähtee pois. Kuormaerä jää (sama
+  // väri kuin puiston kukilla) ja keltaisen maston erä jää
+  // (masto on kiinteä, sama väri).
+  const detailKinds = world.loading().detailKinds;
+  const b0 = batchLibraryFaces(world, { detailKinds });
+  assert.equal(b0.buckets.length, 219, "erät ilman ohitusta");
+  assert.equal(b0.triangleCount, 93712, "kolmiot ilman ohitusta (93760 − 48 ohitettua lajia)");
+  const b1 = batchLibraryFaces(world, { detailKinds, excludedSourceIds: ids });
+  assert.equal(b1.skippedSourceIds, 826, "yläosan kolmiot ohitettu");
+  assert.equal(b1.triangleCount, 92886, "kolmiot ohituksen jälkeen (93760 − 48 − 826)");
+  assert.equal(b1.buckets.length, 217, "lasierä katoaa + yksi jaettu erä yhdistyy");
+  assert.ok(!b1.buckets.some((b) => b.colorHex === "#a8d8e8"), "lasierä poissa");
+  assert.ok(b1.buckets.some((b) => b.colorHex === "#c96a7a"), "kuormaerä jää (sama väri kuin puiston kukat)");
+  assert.ok(b1.buckets.some((b) => b.colorHex === "#e8a91c"), "mastonerä jää (masto kiinteä)");
+  // createKarttapohjaBatches välittää valinnan läpi.
+  const c = createKarttapohjaBatches({ excludeCraneTop: true });
+  assert.equal(c.craneTopIds.length, 28, "yläosan id:t palautetaan demolle");
+  assert.equal(c.summary.triangleCount, 92886);
+  assert.equal(c.summary.skippedSourceIds, 826);
+  const c0 = createKarttapohjaBatches();
+  assert.deepEqual(c0.craneTopIds, [], "oletuksena ei ohitusta");
+  assert.equal(c0.summary.triangleCount, 93712);
 });
 
 test("kello (korjauskierros 6, kohta 5): viisarit seuraavat kohtauksen aikaa, eivät ole staattisia", () => {
@@ -995,13 +1061,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 2093 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 2098 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 2093);
+  assert.equal(assigned.totalParts, 2098);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 2093, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 2098, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);
@@ -1195,12 +1261,13 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   assert.equal(byId["senatintori:square:crane:counter-jib"], undefined, "umpivastapuomi pois");
   const mast = byId["senatintori:square:crane:mast-lattice"];
   assert.ok(mast, "ristikkomasto on");
-  // Masto: 30 m korkea, 2,2 m neliö, avoin ristikko — monta
-  // ohutta palkkia, ei yhtä umpisylinteriä. Kolmiomäärä kertoo
-  // rakenteen tiheyden: 80 palkkia × 12 kolmiota = 960.
+  // Masto: 45 m korkea (Mika 2026-12-19: 15 m korkeampi),
+  // 2,2 m neliö, avoin ristikko — monta ohutta palkkia, ei
+  // yhtä umpisylinteriä. Kolmiomäärä kertoo rakenteen
+  // tiheyden: 120 palkkia × 12 kolmiota = 1440.
   const mastFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:mast-lattice");
-  assert.equal(mastFaces.length, 960, "masto: 80 palkkia × 12 kolmiota");
-  assert.ok(Math.abs(mast.bounds.max[1] - 30) < 0.15, `maston huippu ~30 m, oli ${mast.bounds.max[1]}`);
+  assert.equal(mastFaces.length, 1440, "masto: 120 palkkia × 12 kolmiota");
+  assert.ok(Math.abs(mast.bounds.max[1] - 45) < 0.15, `maston huippu ~45 m, oli ${mast.bounds.max[1]}`);
   assert.ok(Math.abs(mast.bounds.min[1] - 0.8) < 0.15, `masto alkaa jalustalta, oli ${mast.bounds.min[1]}`);
   assert.ok(Math.abs((mast.bounds.max[0] - mast.bounds.min[0]) - 2.45) < 0.05, "maston leveys ~2,45 m (pylväät + palkin paksuus)");
   // Avoin: maston sisällä ei ole umpigeometriaa — yhdenkään
@@ -1287,28 +1354,49 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   assert.ok(lights.every((o) => o.kind === "light-sphere"), "työvalot ovat light-sphere-lajia");
   const lightFaces = faces.filter((f) => f.sourceId.startsWith("senatintori:square:crane:work-light:"));
   assert.ok(lightFaces.length > 0, "työvalojen geometria on");
-  // Vaijerit: kaksi rinnakkaista.
+  // Vaunu + vaijerit + koukku (Mika 2026-12-19: "ootko nähnyt
+  // niiden koukkuja" — kuvissa koukku roikkuu puomin alla
+  // kulkevasta vaunusta kolmella vaijerilla, ja koukku on
+  // koukun muotoinen, ei laatikko): vaunu puomin alaparran
+  // alla (parren y 43,32 kohdassa x+14,5), 3 vaijeria alas
+  // koukkuplokkiin + kaareva koukku sen alle, kuorma kärjen alla.
+  const trolley = byId["senatintori:square:crane:trolley"];
+  assert.ok(trolley, "vaunu on");
+  assert.ok(Math.abs((trolley.bounds.min[1] + trolley.bounds.max[1]) / 2 - 42.9) < 0.05, "vaunu puomin alaparran alla");
   assert.ok(byId["senatintori:square:crane:cable"], "vaijeri 1 on");
   assert.ok(byId["senatintori:square:crane:cable-2"], "vaijeri 2 on");
+  assert.ok(byId["senatintori:square:crane:cable-3"], "vaijeri 3 on");
+  const cableFaces = faces.filter((f) => f.sourceId.startsWith("senatintori:square:crane:cable"));
+  assert.equal(cableFaces.length, 54, "3 vaijeria × 18 kolmiota");
+  const hook = byId["senatintori:square:crane:hook"];
+  assert.ok(hook, "koukku on");
+  const hookFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:hook");
+  assert.equal(hookFaces.length, 72, "koukku: plokki + varsi + 4 kaaripalkkia = 6 × 12 kolmiota");
+  assert.ok(Math.abs(hook.bounds.max[1] - 35.4) < 0.05, "koukkuplokin yläreuna vaijerien alapäässä");
+  assert.ok(Math.abs(hook.bounds.min[1] - 33.22) < 0.1, "koukun kärki alhaalla (kaari kääntyy ylös)");
+  assert.ok(hook.color === "#6a7078", "koukku teräksenharmaa, ei keltainen laatikko");
+  const load = byId["senatintori:square:crane:load"];
+  assert.ok(load, "kuorma on");
+  assert.ok(Math.abs((load.bounds.min[1] + load.bounds.max[1]) / 2 - 31.9) < 0.05, "kuorma koukun kärjen alla");
   // Tikkaat + tasanne (taikurin kiipeäminen, Mika 2026-12-18):
   // tikkaat maston pohjoissivulla (z ~68,28, eteläsivu on
-  // kyltin peittämä), 2 kiskoa + 69 askelmaa = 71 palkkia ×
-  // 12 kolmiota = 852; tasanne ohjaamon pohjoispuolella,
-  // pinta y 25,25 = ohjaamon lattian taso, ulottuu tikkaiden
+  // kyltin peittämä), 2 kiskoa + 112 askelmaa = 114 palkkia ×
+  // 12 kolmiota = 1368; tasanne ohjaamon pohjoispuolella,
+  // pinta y 40,25 = ohjaamon lattian taso, ulottuu tikkaiden
   // alle (z 68,5), joten tikkaalta astutaan suoraan tasanteelle.
   const ladder = byId["senatintori:square:crane:ladder"];
   assert.ok(ladder, "tikkaat on");
   assert.equal(ladder.kind, "crane");
   assert.equal(ladder.color, "#6a7078", "tikkaat teräksenharmaat, erottuvat keltaisesta mastosta");
   const ladderFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:ladder");
-  assert.equal(ladderFaces.length, 852, "tikkaat: 71 palkkia × 12 kolmiota");
+  assert.equal(ladderFaces.length, 1368, "tikkaat: 114 palkkia × 12 kolmiota");
   assert.ok(Math.abs((ladder.bounds.min[2] + ladder.bounds.max[2]) / 2 - 68.28) < 0.05, "tikkaat maston pohjoissivulla");
   assert.ok(Math.abs(ladder.bounds.min[1] - 0.8) < 0.05, "tikkaat alkavat jalustalta");
-  assert.ok(Math.abs(ladder.bounds.max[1] - 25.25) < 0.05, "tikkaat päättyvät ohjaamon lattian tasolle");
+  assert.ok(Math.abs(ladder.bounds.max[1] - 40.25) < 0.05, "tikkaat päättyvät ohjaamon lattian tasolle");
   const platform = byId["senatintori:square:crane:platform"];
   assert.ok(platform, "tasanne on");
   assert.equal(platform.kind, "crane");
-  assert.ok(Math.abs(platform.bounds.max[1] - 25.25) < 0.01, "tasanteen pinta ohjaamon lattian tasolla");
+  assert.ok(Math.abs(platform.bounds.max[1] - 40.25) < 0.01, "tasanteen pinta ohjaamon lattian tasolla");
   assert.ok(Math.abs((platform.bounds.max[0] - platform.bounds.min[0]) - 2.0) < 0.01, "tasanne 2,0 m leveä");
   assert.ok(Math.abs((platform.bounds.max[2] - platform.bounds.min[2]) - 2.5) < 0.01, "tasanne 2,5 m syvä");
   assert.ok(platform.bounds.max[2] > 68.28, "tasanne ulottuu tikkaiden alle");
@@ -1316,14 +1404,14 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   // lasit sinne ohjaamoon", kun taikuri pääsi tasanteelle):
   // umpinaisen laatikon sijaan kehikko (lattia + katto +
   // 4 kulmapilaria) + 4 lasiruutua sivuille (laji "glass",
-  // vaaleansininen #a8d8e8). Koko yhä 3×3×2,5 m, y 25,25–27,75.
+  // vaaleansininen #a8d8e8). Koko yhä 3×3×2,5 m, y 40,25–42,75.
   assert.equal(byId["senatintori:square:crane:cab"], undefined, "umpinainen ohjaamolaatikko on poistunut");
   const cabFloor = byId["senatintori:square:crane:cab:floor"];
   assert.ok(cabFloor, "ohjaamon lattia on");
-  assert.ok(Math.abs(cabFloor.bounds.min[1] - 25.25) < 0.01, "lattia ohjaamon lattian tasolla");
+  assert.ok(Math.abs(cabFloor.bounds.min[1] - 40.25) < 0.01, "lattia ohjaamon lattian tasolla");
   const cabRoof = byId["senatintori:square:crane:cab:roof"];
   assert.ok(cabRoof, "ohjaamon katto on");
-  assert.ok(Math.abs(cabRoof.bounds.max[1] - 27.75) < 0.01, "katto ohjaamon huipulla");
+  assert.ok(Math.abs(cabRoof.bounds.max[1] - 42.75) < 0.01, "katto ohjaamon huipulla");
   for (const d of ["wn", "en", "es", "ws"]) {
     assert.ok(byId[`senatintori:square:crane:cab:post:${d}`], `kulmapilari ${d} on`);
   }
@@ -1336,7 +1424,7 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:south"].bounds.min[2] + glassById["senatintori:square:crane:cab:glass:south"].bounds.max[2]) / 2 - 70.97) < 0.05, "eteläinen lasi ohjaamon eteläsivulla");
   assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:west"].bounds.min[0] + glassById["senatintori:square:crane:cab:glass:west"].bounds.max[0]) / 2 - 150.53) < 0.05, "läntinen lasi ohjaamon länsisivulla");
   assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:east"].bounds.min[0] + glassById["senatintori:square:crane:cab:glass:east"].bounds.max[0]) / 2 - 153.47) < 0.05, "itäinen lasi ohjaamon itäsivulla");
-  assert.ok(glassParts.every((o) => Math.abs(o.bounds.min[1] - 25.45) < 0.01 && Math.abs(o.bounds.max[1] - 27.55) < 0.01), "lasiruudut lattian ja katon välissä");
+  assert.ok(glassParts.every((o) => Math.abs(o.bounds.min[1] - 40.45) < 0.01 && Math.abs(o.bounds.max[1] - 42.55) < 0.01), "lasiruudut lattian ja katon välissä");
   // Lasin väriä ei käytetä muualla: muuten samanvärinen erä
   // saisi renderöijässä läpinäkyvän materiaalin väärin.
   assert.ok(objs.filter((o) => o.color === "#a8d8e8").every((o) => o.kind === "glass"), "lasin väri vain lasiosissa");
@@ -1354,7 +1442,7 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   assert.ok(Math.abs(northGlass.bounds.max[0] - 153.25) < 0.05, "pohjoinen lasi ulottuu itäpilariin asti");
   const seatBase = byId["senatintori:square:crane:cab:seat:base"];
   assert.ok(seatBase, "istuimen jalusta on");
-  assert.ok(Math.abs(seatBase.bounds.max[1] - 25.75) < 0.01, "istuinpinta 0,5 m ohjaamon lattian yläpuolella");
+  assert.ok(Math.abs(seatBase.bounds.max[1] - 40.75) < 0.01, "istuinpinta 0,5 m ohjaamon lattian yläpuolella");
   assert.ok(Math.abs((seatBase.bounds.min[0] + seatBase.bounds.max[0]) / 2 - 152) < 0.01, "istuin ohjaamon keskellä");
   const seatBack = byId["senatintori:square:crane:cab:seat:back"];
   assert.ok(seatBack, "istuimen selkänoja on");
@@ -1364,7 +1452,30 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
     assert.ok(byId[`senatintori:square:crane:cab:stick:${side}`], `ohjainsauva ${side} on`);
   }
   const stickL = byId["senatintori:square:crane:cab:stick:left"];
-  assert.ok(stickL.bounds.min[1] > 25.75, "ohjainsauva istuinpinnan yläpuolella");
+  assert.ok(stickL.bounds.min[1] > 40.75, "ohjainsauva istuinpinnan yläpuolella");
+  // Kantavat rakenteet (Mika 2026-12-19: "noi ei ihan ole
+  // kantavia"): tornin huippu + vetotangot, tasanteen tuet,
+  // tikkaiden kiinnikkeet.
+  const apex = byId["senatintori:square:crane:apex"];
+  assert.ok(apex, "tornin huippu on");
+  const apexFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:apex");
+  assert.equal(apexFaces.length, 96, "huippu: 8 palkkia × 12 kolmiota");
+  assert.ok(Math.abs(apex.bounds.max[1] - 49.5) < 0.15, `huippu y 49,5, oli ${apex.bounds.max[1]}`);
+  const apexPts = apexFaces.flatMap((f) => f.v);
+  assert.ok(apexPts.some((p) => Math.abs(p[0] - 167.5) < 0.3 && Math.abs(p[1] - 44.0) < 0.3), "vetotanko puomin kärjessä");
+  assert.ok(apexPts.some((p) => Math.abs(p[0] - 142) < 0.3 && Math.abs(p[1] - 38.8) < 0.3), "vetotanko vastapuomin päässä");
+  const platBrackets = byId["senatintori:square:crane:platform:brackets"];
+  assert.ok(platBrackets, "tasanteen tuet on");
+  const platBracketFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:platform:brackets");
+  assert.equal(platBracketFaces.length, 36, "tuet: 3 palkkia × 12 kolmiota");
+  assert.ok(Math.abs(platBrackets.bounds.max[1] - 40.05) < 0.15, "tuet tasanteen alla");
+  assert.ok(Math.abs(platBrackets.bounds.min[1] - 37.0) < 0.15, "tuet ulottuvat maston pinnalle y 37");
+  assert.ok(Math.abs(platBrackets.bounds.max[2] - 68.4) < 0.15, "tuet maston pohjoispinnalla");
+  const ladderBrackets = byId["senatintori:square:crane:ladder:brackets"];
+  assert.ok(ladderBrackets, "tikkaiden kiinnikkeet on");
+  const ladderBracketFaces = faces.filter((f) => f.sourceId === "senatintori:square:crane:ladder:brackets");
+  assert.equal(ladderBracketFaces.length, 312, "kiinnikkeet: 26 palkkia × 12 kolmiota");
+  assert.ok(ladderBracketFaces.every((f) => f.v.every((p) => p[2] >= 68.28 - 0.05 && p[2] <= 68.4 + 0.05)), "kiinnikkeet kiskojen ja maston pinnan välillä");
   // Rajoite (Mika 10:41 EET): kuvien merkkejä EI saa mainostaa
   // — ei HOAS, ei 99, ei muutakaan ulkopuolista tuotemerkkiä
   // nimissä tai tunnisteissa. Mikan oma tuotantoteksti kyltissä

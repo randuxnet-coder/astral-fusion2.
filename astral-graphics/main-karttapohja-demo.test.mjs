@@ -340,9 +340,9 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // pohjoissivulla + tasanne ohjaamon viereen — logiikka
   // (climbStep/climbPose) tuodaan, tila on 'climb', painike
   // näkyy tikkaiden juurella ja tasanteella, tasanne on
-  // groundYAtissa ja sen reuna rajoittaa kävelyä (25 m pudotus),
+  // groundYAtissa ja sen reuna rajoittaa kävelyä (40 m pudotus),
   // yläpäässä astutaan tasanteelle ja alapäässä takaisin maahan.
-  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
+  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
   assert.match(source, /function climbableLadder\(\)/, "kiipeämisen ehto on oma apuri");
   assert.match(source, /function startClimb\(\)/, "kiipeämisen aloitus on oma apuri");
   assert.match(source, /wiz\.mode = "climb";/, "kiipeäminen on oma tila");
@@ -364,14 +364,14 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
 test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-18)", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // Logiikka (CRANE_CAB + isCabDoorNear) tuodaan, tila on 'cab'.
-  assert.match(source, /isCabDoorNear, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
+  assert.match(source, /isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
   assert.match(source, /function cabEnterable\(\)/, "sisäänmenon ehto on oma apuri");
   assert.match(source, /function enterCab\(\)/, "sisäänmeno on oma apuri");
   assert.match(source, /function exitCab\(\)/, "ulosmeno on oma apuri");
   assert.match(source, /wiz\.mode = "cab";/, "ohjaamo on oma tila");
   assert.match(source, /wiz\.inCab = true;/, "ohjaamossa-tila talletetaan");
   assert.match(source, /wiz\.x = CRANE_CAB\.seatX;/, "sisäänmeno napsauttaa istuimelle");
-  assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw;/, "istuimella kasvot itään");
+  assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "istuimella kasvot istuimen suuntaan (+ kääntö)");
   assert.match(source, /setPovMode\(true\);/, "sisäänmeno kytkee taikurin silmistä -näkymän");
   assert.match(source, /wiz\.x = CRANE_CAB\.exitX;/, "ulosmeno palauttaa tasanteelle oven eteen");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.exitYaw;/, "ulostullessa kasvot pohjoiseen");
@@ -381,18 +381,57 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   // groundYAt palauttaisi maan.
   assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
   assert.match(source, /: wiz\.mode === "cab"\s*\? CRANE_CAB\.floorY/, "ohjaamossa korkeus on ohjaamon lattia");
-  // POV ohjaamossa: katse istuimen suuntaan (itään), ei wiz.yawin
-  // mukaan (se on sama arvo, mutta haara dokumentoi sen).
-  assert.match(source, /else if \(wiz\.mode === "cab"\) \{\s*baseYaw = CRANE_CAB\.seatYaw;/, "POV ohjaamossa katsoo istuimen suuntaan");
+  // POV ohjaamossa: katse istuimen suuntaan (itään + kääntö),
+  // ei wiz.yawin mukaan (se on sama arvo, mutta haara dokumentoi sen).
+  assert.match(source, /else if \(wiz\.mode === "cab"\) \{\s*baseYaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "POV ohjaamossa katsoo istuimen suuntaan (+ kääntö)");
   // "Pysäkille" toimii myös ohjaamosta: ensin ulos, sitten pysäkille.
   assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*wiz\.mode = "walk";\s*wiz\.inCab = false;/, "Pysäkille poistuu ensin ohjaamosta");
   // Painike + tilarivi + diag.
   assert.match(source, /cabBtn\.textContent = wiz\.mode === "cab" \? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";/, "painikkeen teksti riippuu tilasta");
-  assert.match(source, /" · ohjaamossa \(25 m\)"/, "tilarivi näyttää ohjaamon");
+  assert.match(source, /" · ohjaamossa \(40 m\)"/, "tilarivi näyttää ohjaamon");
   assert.match(source, /cabEnterable: cabEnterable\(\),/, "diag näyttää sisäänmenomahdollisuuden");
   assert.match(source, /inCab: !!wiz\.inCab,/, "diag näyttää ohjaamossa-tilan");
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
   assert.ok(html.includes('id="wizardCabBtn"'), "HTML:ssä on #wizardCabBtn");
+});
+
+test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-19)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Yläosan osat pois värieristä (excludeCraneTop) ja omina
+  // mesheinään kääntyvän solmun alle — muuten ne sulautuisivat
+  // värieriin eikä niitä voisi kääntää erikseen.
+  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true \}\)/, "yläosa pois värieristä");
+  assert.match(source, /new Babylon\.TransformNode\("karttapohja-crane-top", scene\)/, "kääntyvä solmu on");
+  assert.match(source, /craneTop\.position = new Babylon\.Vector3\(CRANE_PIVOT\.x, 0, CRANE_PIVOT\.z\)/, "solmu maston akselilla");
+  assert.match(source, /mesh\.parent = craneTop;/, "yläosan meshit solmun alla");
+  assert.match(source, /batchLibraryFaces\(partFaces\)/, "yläosan meshit osien omista kasvoista");
+  assert.match(source, /craneTopMeshes\.length/, "yläosan meshien määrä talletetaan");
+  // Kääntö vain ohjaamosta: A/D + joystickin vaakaveto +
+  // kääntönappulat (pito). Solmun kierto + taikurin suunta
+  // seuraavat kääntökulmaa.
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*let slew = 0;/, "kääntö vain ohjaamossa");
+  assert.match(source, /craneSlew = slewStep\(craneSlew, slew, dt\);/, "kääntökulma etenee askelittain");
+  assert.match(source, /if \(craneTop\) craneTop\.rotation\.y = craneSlew;/, "solmu kääntyy kulman mukaan");
+  assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "taikuri kääntyy ohjaamon mukana");
+  assert.match(source, /bindSlewButton\(document\.querySelector\("#wizardSlewLeftBtn"\), -1\);/, "vasen kääntönappula");
+  assert.match(source, /bindSlewButton\(document\.querySelector\("#wizardSlewRightBtn"\), 1\);/, "oikea kääntönappula");
+  // Ovi kiertää mukana: sisään vain kun ovi on tasanteella,
+  // ulos vain kun ohjaamo on käännetty takaisin.
+  assert.match(source, /return isCabDoorNear\(wiz\.x, wiz\.z, craneDoorAt\(craneSlew\)\);/, "sisäänmeno mittaa käännetyn oven paikkaa");
+  assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) return;/, "ulosmeno vaatii kohdallaan olevan ohjaamon");
+  assert.match(source, /käännä ohjaamo takaisin ennen poistumista!/, "tilarivi neuvoo kääntämään takaisin");
+  // Painikkeet näkyvät vain ohjaamossa; diag näyttää käännön.
+  assert.match(source, /slewLeftBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "vasen nappula vain ohjaamossa");
+  assert.match(source, /slewRightBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "oikea nappula vain ohjaamossa");
+  assert.match(source, /slewDeg: Math\.round\(wrapAngle\(craneSlew\) \* 180 \/ Math\.PI\),/, "diag näyttää kääntökulman");
+  assert.match(source, /craneAligned: isCraneAligned\(craneSlew\),/, "diag näyttää kohdallaan-olon");
+  // Siivous: yläosan meshit + solmu hävitetään unmountissa.
+  assert.match(source, /for \(const mesh of craneTopMeshes\) mesh\.dispose/, "yläosan meshit hävitetään");
+  assert.match(source, /craneTop\?\.dispose/, "solmu hävitetään");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  assert.ok(html.includes('id="wizardSlewLeftBtn"'), "HTML:ssä on #wizardSlewLeftBtn");
+  assert.ok(html.includes('id="wizardSlewRightBtn"'), "HTML:ssä on #wizardSlewRightBtn");
+  assert.ok(html.includes("kääntää nosturia"), "ohje kertoo käännön ohjaamossa");
 });
 
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {

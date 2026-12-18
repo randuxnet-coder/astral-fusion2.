@@ -329,10 +329,10 @@ export function walkPose(parts, phase, amp = 1) {
  * tasanne ohjaamon pohjoispuolella, pinta ohjaamon lattian tasolla.
  */
 export const CRANE_LADDER = Object.freeze({
-  x: 152, z: 68.28, y0: 0.8, y1: 25.25, rungStep: 0.35,
+  x: 152, z: 68.28, y0: 0.8, y1: 40.25, rungStep: 0.35,
 });
 export const CRANE_PLATFORM = Object.freeze({
-  x0: 150.5, x1: 152.5, z0: 66, z1: 68.5, y: 25.25,
+  x0: 150.5, x1: 152.5, z0: 66, z1: 68.5, y: 40.25,
 });
 export const CLIMB_SPEED_M_S = 1.0;
 export const CLIMB_START_DISTANCE_M = 2.5;
@@ -343,7 +343,7 @@ export const CLIMB_START_DISTANCE_M = 2.5;
  * istuin ohjaamon keskellä kasvot itään puomille/kuormalle päin
  * (yaw π/2, +X). Ohjaamo on maston päällä keskellä, joten istuin
  * on ristikon sisällä — sisään/ulos napsautuksella oven kautta.
- * Istuimen korkeus: istuinpinta 0,5 m ohjaamon lattian (25,25)
+ * Istuimen korkeus: istuinpinta 0,5 m ohjaamon lattian (40,25)
  * yläpuolella, kuten ratikan penkki (1,4 − 0,9); istuva taikurin
  * silmä on ~1,57 m lattian yläpuolella, lasin (25,45–27,55)
  * yläosassa. Poistuminen tasanteelle oven eteen, kasvot
@@ -351,12 +351,56 @@ export const CLIMB_START_DISTANCE_M = 2.5;
  */
 export const CRANE_CAB = Object.freeze({
   doorX: 151.25, doorZ: 68.03, enterDistanceM: 1.0,
-  seatX: 152, seatZ: 69.5, seatYaw: Math.PI / 2, floorY: 25.25,
+  seatX: 152, seatZ: 69.5, seatYaw: Math.PI / 2, floorY: 40.25,
   exitX: 151.25, exitZ: 67.5, exitYaw: Math.PI,
 });
 
-export function isCabDoorNear(x, z) {
-  return Math.hypot(CRANE_CAB.doorX - x, CRANE_CAB.doorZ - z) <= CRANE_CAB.enterDistanceM;
+export function isCabDoorNear(x, z, door = CRANE_CAB) {
+  return Math.hypot(door.doorX - x, door.doorZ - z) <= CRANE_CAB.enterDistanceM;
+}
+
+/**
+ * Nosturin kääntyminen (Mika 2026-12-19: "se nostin pitäisi
+ * saada kääntymään"): maston päällä oleva yläosa (ohjaamo,
+ * puomi, vastapuomi, huippu + vetotangot, koukku/kuorma)
+ * kääntyy maston pystyakselin (152, 69,5) ympäri yhtenä
+ * kokonaisuutena. Kääntö on hidasta, kuten oikeassa kurjessa
+ * (täysi kierros ~25 s). Ohjaamoa ohjataan istuimelta (A/D,
+ * joystickin vaakaveto, napit) — taikuri kääntyy mukana ja
+ * POV-katse seuraa istuimen suuntaa. Ovi kiertää ohjaamon
+ * mukana: sisään pääsee vain, kun ovi on tasanteen äärellä;
+ * ulos pääsee vain, kun ohjaamo on käännetty takaisin
+ * (ovi tasanteelle päin, ±20°), ettei taikuri astuisi
+ * tyhjyyteen oven ollessa toisella puolella.
+ */
+export const CRANE_PIVOT = Object.freeze({ x: 152, z: 69.5 });
+export const CRANE_SLEW_SPEED_RAD_S = 0.25; // täysi kierros 2π/0,25 ≈ 25 s
+export const CRANE_SLEW_ALIGN_RAD = 0.35; // ulosmeno sallittu: |kääntö| ≤ ~20°
+
+export function wrapAngle(a) {
+  let w = a % (2 * Math.PI);
+  if (w > Math.PI) w -= 2 * Math.PI;
+  if (w <= -Math.PI) w += 2 * Math.PI;
+  return w;
+}
+
+/** Kääntöaskel: input -1..1 (negatiivinen = vastapäivään), dt s. */
+export function slewStep(angle, input, dt) {
+  const u = Math.max(-1, Math.min(1, input ?? 0));
+  return wrapAngle(angle + u * CRANE_SLEW_SPEED_RAD_S * dt);
+}
+
+/** Oven maailmanpaikka käännön jälkeen (kierto maston akselin ympäri). */
+export function craneDoorAt(slew) {
+  const dx = CRANE_CAB.doorX - CRANE_PIVOT.x;
+  const dz = CRANE_CAB.doorZ - CRANE_PIVOT.z;
+  const c = Math.cos(slew), s = Math.sin(slew);
+  return { doorX: CRANE_PIVOT.x + dx * c + dz * s, doorZ: CRANE_PIVOT.z - dx * s + dz * c };
+}
+
+/** Onko ohjaamo käännetty takaisin niin, että ovi on tasanteella. */
+export function isCraneAligned(slew) {
+  return Math.abs(wrapAngle(slew)) <= CRANE_SLEW_ALIGN_RAD;
 }
 
 export function isOnCranePlatform(x, z) {

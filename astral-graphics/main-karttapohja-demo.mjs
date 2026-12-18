@@ -37,14 +37,14 @@ import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
 import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
-import { createKarttapohjaBatches, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "../games/senatintori-karttapohja-map01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -71,7 +71,7 @@ let lastVisibleCount = 0;
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU = requestedBackend !== "webgl2";
-  const { world, batched, summary } = createKarttapohjaBatches();
+  const { world, batched, summary, craneTopIds } = createKarttapohjaBatches({ excludeCraneTop: true });
   const framing = frameKarttapohjaStart(world);
   const chunkBounds = new Map(world.chunks().map((c) => [c.id, c.bounds]));
   const loading = world.loading();
@@ -292,6 +292,49 @@ try {
     },
   };
   await core.mount(adapter);
+
+  // Nosturin kääntyvä yläosa (2026-12-19, Mika: "se nostin
+  // pitäisi saada kääntymään"): yläosan osat jätettiin värieristä
+  // pois (excludeCraneTop) ja asennetaan tässä omina mesheinään
+  // TransformNode-solmun alle — solmun kierto maston akselin
+  // (152, 69,5) ympäri kääntää koko yläosan yhtenä kokonaisuutena
+  // (ohjaamo, puomi, vastapuomi, huippu + vetotangot, koukku).
+  // Meshit rakennetaan osien omista kasvoista samalla erittelyllä
+  // kuin värierät (batchLibraryFaces yhdelle osalle = yksi erä),
+  // joten materiaalit ja normaalit ovat samat kuin staattisilla
+  // erillä. Kärjet ovat maailman koordinaateissa ja meshin
+  // paikallinen paikka (0,0,0), joten solmun kierto pyörittää
+  // niitä akselin ympäri. Meshejä EI jäädytetä (ne liikkuvat).
+  const craneTop = new Babylon.TransformNode("karttapohja-crane-top", scene);
+  craneTop.position = new Babylon.Vector3(CRANE_PIVOT.x, 0, CRANE_PIVOT.z);
+  const craneTopMeshes = [];
+  {
+    const facesById = new Map();
+    for (const f of world.faces()) {
+      if (!craneTopIds.includes(f.sourceId)) continue;
+      if (!facesById.has(f.sourceId)) facesById.set(f.sourceId, []);
+      facesById.get(f.sourceId).push(f);
+    }
+    for (const sourceId of craneTopIds) {
+      const partFaces = facesById.get(sourceId);
+      if (!partFaces?.length) continue;
+      const partBatched = batchLibraryFaces(partFaces);
+      for (const bucket of partBatched.buckets) {
+        const mesh = new Babylon.Mesh(`karttapohja-crane-top-${craneTopMeshes.length}`, scene);
+        const vertexData = new Babylon.VertexData();
+        vertexData.positions = bucket.positions.slice();
+        vertexData.normals = bucket.normals.slice();
+        vertexData.indices = bucket.indices.slice();
+        if (bucket.uvs?.length) vertexData.uvs = bucket.uvs.slice();
+        vertexData.applyToMesh(mesh, false);
+        mesh.material = bucketMaterial(scene, bucket, bucketTexture(scene, bucket));
+        mesh.isPickable = false;
+        mesh.parent = craneTop;
+        mesh.metadata = { astral: { craneTop: true, sourceId } };
+        craneTopMeshes.push(mesh);
+      }
+    }
+  }
 
   // Vuorokauden valaistus (korjauskierros 5, valaistus):
   // kello (ydin astral-day-night-weather01, sovitus
@@ -582,7 +625,7 @@ try {
   }
   // Tila: mode 'walk' | 'ride' | 'climb'; ride: tramKey + seat (vaunun paikallinen
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
-  // onPlatform = taikuri seisoo nosturin tasanteella (y 25,25 m).
+  // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false };
   let followWizard = true;
   // Taikurin silmistä (POV, 2026-12-18, Mika): sama ArcRotate-kamera
@@ -605,6 +648,12 @@ try {
   // myös kaarteissa (kiinteä alpha jäi seinän puolelle, kun ratikka
   // kääntyi — selaintarkistus 2026-12-18).
   let wizardLastHeading = null;
+  // Nosturin kääntö (2026-12-19, Mika: "se nostin pitäisi saada
+  // kääntymään"): yläosan kääntökulma (rad, 0 = puomi itään kuten
+  // kirjastossa) + kääntönappuloiden pito-ohjaus (-1..1).
+  // Käännetään vain ohjaamosta käsin (istuimelta).
+  let craneSlew = 0;
+  let craneSlewButtons = 0;
   // Taikurin askeleen viimeisin virhe (2026-12-18): stepWizardin
   // catch nielaisi virheet hiljaa, joten kyydissä juuren jumiutuminen
   // nousupisteeseen ei näkynyt missään — istuva taikuri katosi
@@ -670,7 +719,7 @@ try {
     wiz.mode = "climb";
     wiz.x = CRANE_LADDER.x;
     wiz.z = CRANE_LADDER.z;
-    // Korkeus on tilaa: tasanteelta lähdettäessä y on 25,25 m,
+    // Korkeus on tilaa: tasanteelta lähdettäessä y on 40,25 m,
     // maasta 0,06 m — groundYAt lukee vielä vanhan onPlatformin,
     // joten se on laskettava ennen kuin se nollataan.
     wiz.y = groundYAt(wiz.x, wiz.z);
@@ -688,7 +737,10 @@ try {
   // ulosmeno palauttaa tasanteelle oven eteen, kasvot pohjoiseen.
   function cabEnterable() {
     if (!wizardRenderer || wiz.mode !== "walk" || !wiz.onPlatform) return false;
-    return isCabDoorNear(wiz.x, wiz.z);
+    // Ovi kiertää ohjaamon mukana — sisään vain, kun ovi on
+    // tasanteen äärellä (käännön jälkeen ovi voi olla toisella
+    // puolella, jolloin tasanteelta ei ylety siihen).
+    return isCabDoorNear(wiz.x, wiz.z, craneDoorAt(craneSlew));
   }
   function enterCab() {
     if (!cabEnterable()) return;
@@ -696,7 +748,7 @@ try {
     wiz.inCab = true;
     wiz.x = CRANE_CAB.seatX;
     wiz.z = CRANE_CAB.seatZ;
-    wiz.yaw = CRANE_CAB.seatYaw;
+    wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
     wiz.onPlatform = false;
     wizardSnapTarget = true;
     setPovMode(true);
@@ -704,6 +756,11 @@ try {
   }
   function exitCab() {
     if (wiz.mode !== "cab") return;
+    // Ulos vain, kun ohjaamo on käännetty takaisin (ovi
+    // tasanteelle päin) — muuten taikuri astuisi tyhjyyteen
+    // oven ollessa toisella puolella (tasanne on vain pohjoisessa).
+    // Käännä ensin takaisin kääntönappuloilla / A-D:llä.
+    if (!isCraneAligned(craneSlew)) return;
     wiz.mode = "walk";
     wiz.inCab = false;
     wiz.x = CRANE_CAB.exitX;
@@ -799,14 +856,15 @@ try {
       : wiz.mode === "climb"
         ? ` · tikkailla (${wiz.y.toFixed(1)} m)`
         : wiz.mode === "cab"
-          ? " · ohjaamossa (25 m)"
+          ? " · ohjaamossa (40 m)"
           : wiz.onPlatform
-            ? " · nosturin tasanteella (25 m)"
+            ? " · nosturin tasanteella (40 m)"
             : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}`;
+    const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}`;
   }
   function updateWizardButtons() {
     const boardBtn = document.querySelector("#wizardBoardBtn");
@@ -831,6 +889,11 @@ try {
       cabBtn.style.display = show ? "" : "none";
       if (show) cabBtn.textContent = wiz.mode === "cab" ? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";
     }
+    // Nosturin kääntö vain ohjaamossa (istuimelta ohjataan).
+    const slewLeftBtn = document.querySelector("#wizardSlewLeftBtn");
+    const slewRightBtn = document.querySelector("#wizardSlewRightBtn");
+    if (slewLeftBtn) slewLeftBtn.style.display = wiz.mode === "cab" ? "" : "none";
+    if (slewRightBtn) slewRightBtn.style.display = wiz.mode === "cab" ? "" : "none";
     if (alightBtn) {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
@@ -877,7 +940,7 @@ try {
       const tram = trams.find((t) => t.key === wiz.tramKey);
       if (tram) baseYaw = tramWorldYaw(tram.run.pose().headingRad);
     } else if (wiz.mode === "cab") {
-      baseYaw = CRANE_CAB.seatYaw; // ohjaamossa katse istuimen suuntaan (itään)
+      baseYaw = CRANE_CAB.seatYaw + craneSlew; // ohjaamossa katse istuimen suuntaan (itään + kääntö)
     }
     const yaw = baseYaw + povLookYaw;
     const pitch = Math.max(-1.2, Math.min(1.2, povLookPitch));
@@ -928,7 +991,7 @@ try {
       wiz.walkPhase = (wiz.walkPhase || 0) + walked / 0.6 * Math.PI;
       const targetAmp = wiz.moving ? Math.min(1, Math.hypot(input.x, input.z)) : 0;
       wiz.walkAmp = (wiz.walkAmp || 0) + (targetAmp - (wiz.walkAmp || 0)) * Math.min(1, dt * 8);
-      // Tasanteella ei saa kävellä reunan yli (25 m pudotus) —
+      // Tasanteella ei saa kävellä reunan yli (40 m pudotus) —
       // ainoa reitti alas on tikkaat ("Kiipeä alas" -painike).
       // Rajoitus ulottuu tikkaiden yläpäähän asti (z 68,28),
       // jotta alas kiipeäminen onnistuu tasanteelta.
@@ -957,6 +1020,21 @@ try {
         wiz.mode = "walk";
         wiz.onPlatform = false;
       }
+    }
+    if (wiz.mode === "cab") {
+      // Nosturin kääntö ohjaamosta: A/D (tai nuolet) + joystickin
+      // vaakaveto + kääntönappulat (pito). Taikuri kääntyy
+      // ohjaamon mukana (istuin on maston akselilla, joten paikka
+      // ei muutu, vain suunta). Yläosan meshit kääntyvät solmun
+      // mukana (craneTop.rotation.y).
+      let slew = 0;
+      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) slew -= 1;
+      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) slew += 1;
+      if (wizardJoy.active) slew += wizardJoy.x;
+      slew += craneSlewButtons;
+      craneSlew = slewStep(craneSlew, slew, dt);
+      if (craneTop) craneTop.rotation.y = craneSlew;
+      wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
     }
     if (waveT >= 0) waveT += dt;
     if (waveT > 2.2) waveT = -1;
@@ -1010,7 +1088,7 @@ try {
       // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
       // palauttaisi maan (0,06 m), koska tikkaiden kohta on
       // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
-      // Ohjaamossa korkeus on ohjaamon lattia (25,25 m): istuin
+      // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
       // on tasanteen rajauksen ulkopuolella (z 69,5), joten
       // groundYAt palauttaisi maan.
       const y = wiz.mode === "climb"
@@ -1063,6 +1141,19 @@ try {
   if (climbBtn) climbBtn.addEventListener("click", () => { startClimb(); });
   const cabBtn = document.querySelector("#wizardCabBtn");
   if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });
+  // Nosturin kääntönappulat (pito): vain ohjaamossa näkyvissä.
+  // pointerdown aloittaa käännön suuntaan, pointerup/leave/cancel
+  // lopettaa — sama pito-malli kuin joystickin veto.
+  function bindSlewButton(btn, dir) {
+    if (!btn) return;
+    btn.addEventListener("pointerdown", (e) => { craneSlewButtons = dir; e.preventDefault(); });
+    const end = () => { if (craneSlewButtons === dir) craneSlewButtons = 0; };
+    btn.addEventListener("pointerup", end);
+    btn.addEventListener("pointerleave", end);
+    btn.addEventListener("pointercancel", end);
+  }
+  bindSlewButton(document.querySelector("#wizardSlewLeftBtn"), -1);
+  bindSlewButton(document.querySelector("#wizardSlewRightBtn"), 1);
   const alightBtn = document.querySelector("#wizardAlightBtn");
   if (alightBtn) alightBtn.addEventListener("click", () => { alightTram(); });
   const stopBtn = document.querySelector("#wizardStopBtn");
@@ -1461,6 +1552,11 @@ try {
         root: (() => { const p = wizardRenderer.root.position; return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.z * 100) / 100]; })(),
         stepError: wizardStepError,
         stepErrorCount: wizardStepErrorCount,
+        // Nosturin kääntö: kulma asteina (0 = puomi itään) + onko
+        // ohjaamo takaisin tasanteelle päin (ulosmeno sallittu).
+        slewDeg: Math.round(wrapAngle(craneSlew) * 180 / Math.PI),
+        craneAligned: isCraneAligned(craneSlew),
+        craneTopMeshes: craneTopMeshes.length,
       } : null,
       // Kamera (2026-12-18): nousun kameran vianmääritys — puhdas
       // ajotarkistus näytti, että kamera jää yleisnäkymään vaikka
@@ -1539,6 +1635,8 @@ try {
       window.removeEventListener("pointerup", onWizardJoyEnd);
       window.removeEventListener("pointercancel", onWizardJoyEnd);
       wizardRenderer?.root.dispose?.();
+      for (const mesh of craneTopMeshes) mesh.dispose?.();
+      craneTop?.dispose?.();
       for (const tram of trams) {
         tram.root.dispose?.();
       }

@@ -26,9 +26,16 @@ import {
   climbPose,
   isOnCranePlatform,
   isCabDoorNear,
+  wrapAngle,
+  slewStep,
+  craneDoorAt,
+  isCraneAligned,
   CRANE_LADDER,
   CRANE_PLATFORM,
   CRANE_CAB,
+  CRANE_PIVOT,
+  CRANE_SLEW_SPEED_RAD_S,
+  CRANE_SLEW_ALIGN_RAD,
   CLIMB_SPEED_M_S,
   tramLocalToWorld,
   tramWorldYaw,
@@ -229,12 +236,12 @@ test('walkPose: jalat vuorottelevat, askel skaalautuu vedon mukaan (2026-12-18)'
 });
 
 test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdys (2026-12-18)', () => {
-  // Mitat kirjastosta: tikkaat (152, 68.28), y 0.8–25.25, tasanne y 25.25.
+  // Mitat kirjastosta: tikkaat (152, 68.28), y 0.8–40.25, tasanne y 40.25.
   assert.equal(CRANE_LADDER.x, 152);
   assert.equal(CRANE_LADDER.z, 68.28);
   assert.equal(CRANE_LADDER.y0, 0.8);
-  assert.equal(CRANE_LADDER.y1, 25.25);
-  assert.equal(CRANE_PLATFORM.y, 25.25);
+  assert.equal(CRANE_LADDER.y1, 40.25);
+  assert.equal(CRANE_PLATFORM.y, 40.25);
   assert.ok(isOnCranePlatform(151.5, 67.25), 'tasanne keskellä');
   assert.ok(!isOnCranePlatform(152, 69.5), 'mastin juuri ei ole tasannetta');
   assert.ok(!isOnCranePlatform(140, 67), 'tasanne ei ulotu länteen');
@@ -250,9 +257,11 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   assert.ok(close(s1.climbPhase, (Math.PI / 0.35) * 10), `climbPhase ${s1.climbPhase}`);
   // Yläpäässä pysähdytään ja atTop on tosi; alas sama alapäässä.
   const sTop = climbStep(s1, { up: 1 }, 30);
-  assert.ok(close(sTop.y, 25.25), `yläpää: y ${sTop.y}`);
+  assert.ok(close(sTop.y, 40.25), `yläpää: y ${sTop.y}`);
   assert.ok(sTop.atTop);
-  const sDown = climbStep(sTop, { up: -1 }, 30);
+  // Alas 40 s: tikkaat ovat nyt 39,45 m pitkät (y 0,8–40,25),
+  // joten 30 s ei enää riitä alapäähän asti.
+  const sDown = climbStep(sTop, { up: -1 }, 40);
   assert.ok(close(sDown.y, 0.8), `alapää: y ${sDown.y}`);
   assert.ok(sDown.atBottom);
   // Ei syötettä = ei liikettä; nopeus on vakio.
@@ -308,6 +317,44 @@ test('CRANE_CAB: ovi tasanteella, istuin ohjaamossa kasvot itään, poistuminen 
   // Poistuminen tasanteelle oven eteen, kasvot pohjoiseen torille.
   assert.ok(isOnCranePlatform(CRANE_CAB.exitX, CRANE_CAB.exitZ), 'poistuminen tasanteelle');
   assert.ok(close(CRANE_CAB.exitYaw, Math.PI), 'poistuessa kasvot pohjoiseen');
+});
+
+test('crane slew: kääntöaskel, oven paikka käännön jälkeen, ulosmeno vain kohdallaan (2026-12-19)', () => {
+  // Kääntöakseli on maston keskipiste (152, 69,5).
+  assert.deepEqual({ ...CRANE_PIVOT }, { x: 152, z: 69.5 });
+  // Nopeus 0,25 rad/s: täysi kierros ~25 s (hidas, kuten oikea kurki).
+  assert.ok(close(CRANE_SLEW_SPEED_RAD_S, 0.25));
+  assert.ok(close(2 * Math.PI / CRANE_SLEW_SPEED_RAD_S, 25.1, 0.1), 'täysi kierros ~25 s');
+  // Askel: input -1..1, 0 = paikallaan, negatiivinen = vastapäivään.
+  assert.ok(close(slewStep(0, 1, 4), 1.0), '4 s täydellä vedolla = 1,0 rad');
+  assert.ok(close(slewStep(0, 0, 4), 0), 'ei vetoa = ei kääntöä');
+  assert.ok(close(slewStep(0, -1, 2), -0.5), 'vasemmalle = negatiivinen');
+  assert.ok(close(slewStep(0, 0.5, 2), 0.25), 'puolikas veto = puolikas nopeus');
+  // Kulma kääriytyy (-π, π]: π + 0,25 -> -π + 0,25.
+  assert.ok(close(slewStep(Math.PI, 1, 1), -Math.PI + 0.25), 'kääriytyy ympäri');
+  assert.ok(close(wrapAngle(3 * Math.PI), Math.PI), 'wrapAngle(3π) = π');
+  // Ovi kiertää ohjaamon mukana maston akselin ympäri.
+  const d0 = craneDoorAt(0);
+  assert.ok(close(d0.doorX, CRANE_CAB.doorX) && close(d0.doorZ, CRANE_CAB.doorZ), 'kääntö 0: ovi alkuperäisellä paikalla');
+  const d90 = craneDoorAt(Math.PI / 2);
+  assert.ok(close(d90.doorX, 150.53, 0.01) && close(d90.doorZ, 70.25, 0.01), 'kääntö 90°: ovi eteläsivulla');
+  const d180 = craneDoorAt(Math.PI);
+  assert.ok(close(d180.doorX, 152.75, 0.01) && close(d180.doorZ, 70.97, 0.01), 'kääntö 180°: ovi vastakkaisella puolella');
+  // Sisään pääsee vain, kun ovi on tasanteen äärellä: 45° käännössä
+  // ovi on tasanteen kaakkoiskulman äärellä (0,74 m), keskeltä ei ylety.
+  const d45 = craneDoorAt(Math.PI / 4);
+  assert.ok(isCabDoorNear(150.7, 68.3, d45), '45°: tasanteen kulmasta pääsee sisään');
+  assert.ok(!isCabDoorNear(151.5, 67.25, d45), '45°: tasanteen keskeltä ei ylety ovelle');
+  assert.ok(!isCabDoorNear(151.25, 67.5, d90), '90°: ovi on etelässä, tasanteelta ei pääse');
+  // Ulosmeno vain, kun ohjaamo on käännetty takaisin (±20°).
+  assert.ok(isCraneAligned(0), '0° kohdallaan');
+  assert.ok(isCraneAligned(0.3), '17° kohdallaan');
+  assert.ok(!isCraneAligned(0.36), '21° ei enää kohdallaan');
+  assert.ok(!isCraneAligned(Math.PI), '180° ei kohdallaan');
+  assert.ok(close(CRANE_SLEW_ALIGN_RAD, 0.35), 'raja ~20°');
+  // Istuin kääntyy ohjaamon mukana: 90° käännössä kasvot
+  // pohjoiseen (puomin suuntaan), kuten istuin aina puomille päin.
+  assert.ok(close(CRANE_CAB.seatYaw + Math.PI / 2, Math.PI), '90° käännössä istuin kasvot pohjoiseen');
 });
 
 test('tramLocalToWorld + tramWorldYaw: ratikan keula itään ja etelään', () => {
