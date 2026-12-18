@@ -581,6 +581,16 @@ try {
   // istuin [x, z], lattia TRAM_FLOOR_Y).
   let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: Math.PI, mode: "walk", tramKey: null, seat: null, moving: false };
   let followWizard = true;
+  // Taikurin silmistä (POV, 2026-12-18, Mika): sama ArcRotate-kamera
+  // asetetaan silmien kohdalle katsomaan taikurin suuntaan. Kamera
+  // on silmien paikalla (säde = kohteen etäisyys, kohde silmien
+  // edessä), joten veto kääntää katsetta. Taikurin omat meshit
+  // piilotetaan, etteivät pää/hattu peitä näkymää.
+  const WIZARD_EYE_HEIGHT = 1.55; // silmien korkeus jalkojen yläpuolella
+  const POV_TARGET_DISTANCE = 10; // kohde silmien edessä (myös säde)
+  let povMode = false;
+  let povLookYaw = 0; // katseen lisäys taikurin suuntaan (rad)
+  let povLookPitch = 0; // katseen pystykulma (rad, ±1,2)
   let waveT = -1;
   // Hypyn (teleportti / nousu / poistuminen) jälkeen kameran kohde
   // napsaistaan suoraan taikurin luo — liuku vanhasta paikasta kadotti
@@ -718,6 +728,7 @@ try {
     const boardBtn = document.querySelector("#wizardBoardBtn");
     const alightBtn = document.querySelector("#wizardAlightBtn");
     const followBtn = document.querySelector("#wizardFollowBtn");
+    const povBtn = document.querySelector("#wizardPovBtn");
     const board = boardableTram();
     if (boardBtn) {
       const show = !!board;
@@ -729,6 +740,61 @@ try {
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
     }
     if (followBtn) followBtn.textContent = followWizard ? "🎥 Seuraa taikuria ✓" : "🗺️ Vapaa kamera";
+    if (povBtn) povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Taikurin silmistä";
+  }
+  // Taikurin silmistä päälle/pois: päällä seuranta pois ja taikurin
+  // meshit piiloon (kamera on pään sisällä), pois päältä takaisin
+  // seurantaan (säde + käytävän suunta kyydissä, kohde napsaistaan).
+  function setPovMode(on) {
+    if (!wizardRenderer) return;
+    povMode = on;
+    if (on) {
+      followWizard = false;
+      povLookYaw = 0;
+      povLookPitch = 0;
+      wizardRenderer.root.setEnabled(false);
+    } else {
+      wizardRenderer.root.setEnabled(true);
+      followWizard = true;
+      runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
+      if (wiz.mode === "ride") {
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram) aimRideCamera(tram);
+      }
+      wizardSnapTarget = true;
+    }
+    updateWizardButtons();
+  }
+  // POV-kamera joka ruutu: silmät juuren päällä, katse taikurin
+  // suuntaan (+ käyttäjän veto) — kävellessä wiz.yaw, kyydissä
+  // ratikan keulan suunta. ArcRotate: paikka = kohde + säde·offset,
+  // offset = (cos α·sin β, cos β, sin α·sin β) = -katse, säde =
+  // kohteen etäisyys -> kamera on silmien paikalla. Kohde
+  // muokataan paikallaan (ei sijoituksena — sama rebuild-ansa
+  // kuin seurantakamerassa, 2026-12-18).
+  function updatePovCamera() {
+    if (!wizardRenderer) return;
+    const p = wizardRenderer.root.position;
+    const eye = [p.x, p.y + WIZARD_EYE_HEIGHT, p.z];
+    let baseYaw = wiz.yaw;
+    if (wiz.mode === "ride") {
+      const tram = trams.find((t) => t.key === wiz.tramKey);
+      if (tram) baseYaw = tramWorldYaw(tram.run.pose().headingRad);
+    }
+    const yaw = baseYaw + povLookYaw;
+    const pitch = Math.max(-1.2, Math.min(1.2, povLookPitch));
+    const fwd = [
+      Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      Math.cos(yaw) * Math.cos(pitch),
+    ];
+    const d = POV_TARGET_DISTANCE;
+    runtime.camera.target.x = eye[0] + fwd[0] * d;
+    runtime.camera.target.y = eye[1] + fwd[1] * d;
+    runtime.camera.target.z = eye[2] + fwd[2] * d;
+    runtime.camera.radius = d;
+    runtime.camera.beta = Math.acos(Math.max(-1, Math.min(1, -fwd[1])));
+    runtime.camera.alpha = Math.atan2(-fwd[2], -fwd[0]);
   }
   function stepWizard() {
     if (!wizardRenderer) return;
@@ -813,7 +879,9 @@ try {
       wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
     }
-    if (followWizard) {
+    if (povMode) {
+      updatePovCamera();
+    } else if (followWizard) {
       const p = wizardRenderer.root.position;
       const desired = new Babylon.Vector3(p.x, p.y + 1.1, p.z);
       // Kohde PAIKALLEEN, ei sijoituksena: suora
@@ -855,6 +923,9 @@ try {
   if (stopBtn) stopBtn.addEventListener("click", () => { goToNearestStop(); });
   const followBtn = document.querySelector("#wizardFollowBtn");
   if (followBtn) followBtn.addEventListener("click", () => {
+    // Taikurin silmistä päällä: ensin pois POV-tilasta (palauttaa
+    // seurannan), ei pelkkää seurannan kytkentää sen alle.
+    if (povMode) { setPovMode(false); return; }
     followWizard = !followWizard;
     if (followWizard && wizardRenderer) {
       runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
@@ -868,6 +939,29 @@ try {
     }
     updateWizardButtons();
   });
+  const povBtn = document.querySelector("#wizardPovBtn");
+  if (povBtn) povBtn.addEventListener("click", () => { setPovMode(!povMode); });
+  // POV-katseen kääntö: veto kankaalla kääntää katsetta. ArcRotate-
+  // kameran oma veto ohitetaan joka ruutu (alpha/beta/säde/kohde
+  // asetetaan updatePovCamerassa), joten katse luetaan näistä.
+  let povDrag = null;
+  function onPovPointerDown(e) {
+    if (!povMode) return;
+    povDrag = { x: e.clientX ?? 0, y: e.clientY ?? 0 };
+  }
+  function onPovPointerMove(e) {
+    if (!povMode || !povDrag) return;
+    const dx = (e.clientX ?? 0) - povDrag.x;
+    const dy = (e.clientY ?? 0) - povDrag.y;
+    povDrag = { x: e.clientX ?? 0, y: e.clientY ?? 0 };
+    povLookYaw -= dx * 0.005;
+    povLookPitch = Math.max(-1.2, Math.min(1.2, povLookPitch - dy * 0.005));
+  }
+  function onPovPointerUp() { povDrag = null; }
+  canvas.addEventListener("pointerdown", onPovPointerDown);
+  canvas.addEventListener("pointermove", onPovPointerMove);
+  canvas.addEventListener("pointerup", onPovPointerUp);
+  canvas.addEventListener("pointercancel", onPovPointerUp);
   const stick = document.querySelector("#stick"), knob = document.querySelector("#knob");
   function wizardJoySetKnob() {
     if (!knob) return;
@@ -1066,7 +1160,9 @@ try {
   }
   function setCameraView(name) {
     // Näkymän valinta apuikkunasta katkaisee taikurin seurannan
-    // (muuten kamera hyppäisi heti takaisin taikuriin).
+    // (muuten kamera hyppäisi heti takaisin taikuriin) — ja
+    // ensin pois POV-tilasta (palauttaa taikurin meshit näkyviin).
+    if (povMode) setPovMode(false);
     followWizard = false;
     updateWizardButtons();
     if (name === "start") {
@@ -1208,6 +1304,7 @@ try {
         tramKey: wiz.tramKey,
         seat: wiz.seat,
         follow: followWizard,
+        pov: povMode,
         boardable: boardableTram()?.tram.tramId ?? null,
         meshes: wizardRenderer.wizardMeshes.length,
         root: (() => { const p = wizardRenderer.root.position; return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.z * 100) / 100]; })(),
@@ -1305,6 +1402,10 @@ try {
       craneSignMaterial?.dispose?.();
       canvas.removeEventListener?.("pointerdown", onCraneSignPointerDown);
       canvas.removeEventListener?.("pointerup", onCraneSignPointerUp);
+      canvas.removeEventListener?.("pointerdown", onPovPointerDown);
+      canvas.removeEventListener?.("pointermove", onPovPointerMove);
+      canvas.removeEventListener?.("pointerup", onPovPointerUp);
+      canvas.removeEventListener?.("pointercancel", onPovPointerUp);
       mapWindow?.destroy();
       runtime?.dispose();
     },

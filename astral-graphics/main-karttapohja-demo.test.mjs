@@ -309,6 +309,29 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.ok(!source.includes("runtime.camera.target = desired;"), "seurantakamera ei aseta kohdetta sijoituksena");
   assert.ok(!source.includes("runtime.camera.target = Babylon.Vector3.Lerp"), "seurantakamera ei aseta lerpattua kohdetta sijoituksena");
   assert.match(source, /runtime\.camera\.target\.x = next\.x;/, "seurantakamera muokkaa kohdetta paikallaan");
+  // Taikurin silmistä (POV, 2026-12-18, Mika): sama ArcRotate-
+  // kamera silmien kohdalle katsomaan taikurin suuntaan — säde =
+  // kohteen etäisyys ja kohde silmien edessä, joten kamera on
+  // silmien paikalla; veto kääntää katsetta, taikurin meshit
+  // piiloon (pää/hattu peittäisivät näkymän).
+  assert.match(source, /const WIZARD_EYE_HEIGHT = 1\.55;/, "silmien korkeus on");
+  assert.match(source, /let povMode = false;/, "POV-tila on oletuksena pois");
+  assert.match(source, /function setPovMode\(on\)/, "POV kytketään omalla apurilla");
+  assert.match(source, /function updatePovCamera\(\)/, "POV-kamera päivitetään joka ruutu");
+  assert.match(source, /runtime\.camera\.target\.x = eye\[0\] \+ fwd\[0\] \* d;/, "POV-kohde on silmien edessä");
+  assert.match(source, /runtime\.camera\.radius = d;/, "POV-säde on kohteen etäisyys");
+  assert.match(source, /runtime\.camera\.beta = Math\.acos\(Math\.max\(-1, Math\.min\(1, -fwd\[1\]\)\)\);/, "POV-kulma on katseen vastasuunta");
+  assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(-fwd\[2\], -fwd\[0\]\)/, "POV-suunta on katseen vastasuunta");
+  assert.match(source, /if \(povMode\) \{\s*updatePovCamera\(\);/, "POV korvaa seurannan päällä ollessaan");
+  assert.match(source, /wizardRenderer\.root\.setEnabled\(false\)/, "taikurin meshit piiloon POV:ssä");
+  assert.match(source, /wizardRenderer\.root\.setEnabled\(true\)/, "taikurin meshit takaisin POV:stä");
+  assert.match(source, /povLookYaw -= dx \* 0\.005;/, "veto kääntää katsetta sivulle");
+  assert.match(source, /povLookPitch = Math\.max\(-1\.2, Math\.min\(1\.2, povLookPitch - dy \* 0\.005\)\)/, "veto kääntää katsetta pystyssä");
+  assert.match(source, /if \(povMode\) \{ setPovMode\(false\); return; \}/, "seurantanappi poistuu ensin POV:stä");
+  assert.match(source, /if \(povMode\) setPovMode\(false\);/, "apuikkunan näkymä poistuu ensin POV:stä");
+  assert.match(source, /pov: povMode,/, "diag näyttää POV-tilan");
+  assert.ok(html.includes('id="wizardPovBtn"'), "HTML:ssä on #wizardPovBtn");
+  assert.match(source, /canvas\.removeEventListener\?\.\("pointerdown", onPovPointerDown\)/, "POV-kuuntelija poistetaan");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 
