@@ -1203,6 +1203,19 @@ try {
         stepError: wizardStepError,
         stepErrorCount: wizardStepErrorCount,
       } : null,
+      // Kamera (2026-12-18): nousun kameran vianmääritys — puhdas
+      // ajotarkistus näytti, että kamera jää yleisnäkymään vaikka
+      // juuri liikkuu ratikan mukana ja seuranta on päällä. Nämä
+      // arvot kertovat, onko säde 1,6 m vai yleisnäkymän ~165 m,
+      // seuraako kohde juurta ja kääntyykö alpha ratikan mukana.
+      camera: {
+        alpha: Math.round(runtime.camera.alpha * 100) / 100,
+        beta: Math.round(runtime.camera.beta * 100) / 100,
+        radius: Math.round(runtime.camera.radius * 100) / 100,
+        target: [Math.round(runtime.camera.target.x * 100) / 100, Math.round(runtime.camera.target.y * 100) / 100, Math.round(runtime.camera.target.z * 100) / 100],
+        lowerRadiusLimit: runtime.camera.lowerRadiusLimit,
+        upperRadiusLimit: runtime.camera.upperRadiusLimit,
+      },
       // Lounaiskulman laatikon tunnistus (2026-12-17): selaintarkistus
       // näki raiteella ~4–5 m vaalean laatikon, jota kirjasto-/
       // maailmadata ei selitä — nämä kaksi apuria kertovat, mikä

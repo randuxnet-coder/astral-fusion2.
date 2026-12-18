@@ -292,6 +292,13 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /let wizardStepError = null;/, "askeleen virhe talletetaan");
   assert.match(source, /stepError: wizardStepError,/, "diag näyttää askeleen virheen");
   assert.match(source, /root: \(\(\) => \{ const p = wizardRenderer\.root\.position;/, "diag näyttää juuren maailmanpaikan");
+  // Kameran tila diagissa (2026-12-18): puhdas ajotarkistus näytti,
+  // että kamera jää yleisnäkymään vaikka juuri liikkuu ratikan
+  // mukana — seuraava tarkistus lukee säteen, kohteen ja alphan
+  // suoraan diagista, niin syy selviää ilman arvaamista.
+  assert.match(source, /camera: \{\s*alpha: Math\.round\(runtime\.camera\.alpha/, "diag näyttää kameran tilan");
+  assert.match(source, /radius: Math\.round\(runtime\.camera\.radius/, "diag näyttää kameran säteen");
+  assert.match(source, /lowerRadiusLimit: runtime\.camera\.lowerRadiusLimit,/, "diag näyttää säteen alarajan");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 
