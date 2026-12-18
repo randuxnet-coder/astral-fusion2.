@@ -119,7 +119,13 @@ function magician(){
  // and sun motifs on the shoulders, fastened at the chest with a gold chain
  // and blue gems. The avatar's robe is the same purple; the cloak is a
  // deeper shade so it reads as a separate layer over the frock coat.
- const cloak='#4e2a80',gold='#e7bd6b',gem='#2f6fb2';
+ // V1.2: the V1.1 cloak did not read as a cloak in the browser (back was
+ // one uniform violet coat, suns read as small flat epaulettes, gold hem
+ // invisible). So the cloak is now much darker (#2a1650 vs robe #633ca0),
+ // the drape is wider/longer and hangs further behind the torso, the suns
+ // moved onto the back of the drape as large discs with long rays, and
+ // the hem is a thick gold band at the drape's bottom edge.
+ const cloak='#2a1650',gold='#e7bd6b',gem='#2f6fb2';
  return [
  // Torso: shaped in four volumes instead of one robe ball — chest, shoulders,
  // waist and hips. 'Taikurin vartalo' stays the D16ZB/D16V anchor (36 points).
@@ -138,17 +144,21 @@ function magician(){
  oval('Taikurin leuka',[0,1.345,.08],[.08,.045,.06],light),
  oval('Taikurin kaulus',[0,1.235,0],[.17,.035,.15],dark),
  // Cloak: back drape from the shoulders to the hips, shoulder wings over
- // the upper arms, gold hem, gold suns on the shoulders, and a gold chain
- // across the chest with blue gems. Torso-fixed like the lapels; the pose
- // system moves the arms/head, the cloak stays with the torso.
- oval('Taikurin viitta selkä',[0,.92,-.14],[.33,.36,.11],cloak),
- oval('Taikurin viitta hartia oikea',[.30,1.17,-.03],[.155,.075,.15],cloak),
- oval('Taikurin viitta hartia vasen',[-.30,1.17,-.03],[.155,.075,.15],cloak),
- oval('Taikurin viitta helma',[0,.62,-.14],[.185,.018,.065],gold),
- oval('Taikurin viitta aurinko oikea',[.30,1.25,-.02],[.048,.012,.048],gold),
- oval('Taikurin viitta aurinko vasen',[-.30,1.25,-.02],[.048,.012,.048],gold),
- line('Taikurin viitta auringonsäteet oikea',[[.375,1.255,-.02],[.30,1.255,-.02],[.30,1.255,.055],[.30,1.255,-.02],[.225,1.255,-.02],[.30,1.255,-.02],[.30,1.255,-.095]],gold,.008),
- line('Taikurin viitta auringonsäteet vasen',[[-.225,1.255,-.02],[-.30,1.255,-.02],[-.30,1.255,.055],[-.30,1.255,-.02],[-.375,1.255,-.02],[-.30,1.255,-.02],[-.30,1.255,-.095]],gold,.008),
+ // the upper arms, gold hem, gold suns on the back of the drape, and a gold
+ // chain across the chest with blue gems. Torso-fixed like the lapels; the
+ // pose system moves the arms/head, the cloak stays with the torso.
+ // Drape centre z -0.20, half-depth 0.13: its back surface is at z -0.33
+ // at the centre line, well clear of the torso back (z -0.21), so the
+ // dark drape stands off the coat instead of merging into it. The suns
+ // sit on that back surface (x ±0.19: surface z -0.31), facing backwards.
+ oval('Taikurin viitta selkä',[0,.88,-.20],[.38,.42,.13],cloak),
+ oval('Taikurin viitta hartia oikea',[.32,1.17,-.06],[.17,.08,.16],cloak),
+ oval('Taikurin viitta hartia vasen',[-.32,1.17,-.06],[.17,.08,.16],cloak),
+ oval('Taikurin viitta helma',[0,.50,-.20],[.30,.035,.08],gold),
+ oval('Taikurin viitta aurinko oikea',[.19,1.02,-.315],[.085,.085,.015],gold),
+ oval('Taikurin viitta aurinko vasen',[-.19,1.02,-.315],[.085,.085,.015],gold),
+ line('Taikurin viitta auringonsäteet oikea',[[.35,1.02,-.33],[.19,1.02,-.33],[.19,1.02,-.33],[.19,1.18,-.33],[.19,1.02,-.33],[.03,1.02,-.33],[.19,1.02,-.33],[.19,.86,-.33],[.19,1.02,-.33],[.30,1.13,-.33],[.19,1.02,-.33],[.08,1.13,-.33],[.19,1.02,-.33],[.30,.91,-.33],[.19,1.02,-.33],[.08,.91,-.33]],gold,.012),
+ line('Taikurin viitta auringonsäteet vasen',[[-.03,1.02,-.33],[-.19,1.02,-.33],[-.19,1.02,-.33],[-.19,1.18,-.33],[-.19,1.02,-.33],[-.35,1.02,-.33],[-.19,1.02,-.33],[-.19,.86,-.33],[-.19,1.02,-.33],[-.08,1.13,-.33],[-.19,1.02,-.33],[-.30,1.13,-.33],[-.19,1.02,-.33],[-.08,.91,-.33],[-.19,1.02,-.33],[-.30,.91,-.33]],gold,.012),
  line('Taikurin viitta ketju',[[-.20,1.11,.10],[-.15,1.10,.16],[-.08,1.095,.20],[0,1.095,.215],[.08,1.095,.20],[.15,1.10,.16],[.20,1.11,.10]],gold,.012),
  oval('Taikurin viitta solki oikea',[.20,1.11,.11],[.03,.035,.02],gem),
  oval('Taikurin viitta solki vasen',[-.20,1.11,.11],[.03,.035,.02],gem),

@@ -167,7 +167,7 @@ test('D16V polygons + D16W fingers derive from the new palms', () => {
   assert.ok(fingerTris.length > 0, 'finger polygons render');
 });
 
-test('cloak: purple drape behind the torso, gold suns on the shoulders, chain on the chest', () => {
+test('cloak: purple drape behind the torso, gold suns on the back, chain on the chest', () => {
   const base = AstralAttachmentD08a.magician();
   const cloak = base.filter((p) => p.name.includes('viitta'));
   assert.equal(cloak.length, 13, 'drape + 2 wings + hem + 2 suns + 2 ray sets + chain + 2 end gems + setting + centre gem');
@@ -179,19 +179,22 @@ test('cloak: purple drape behind the torso, gold suns on the shoulders, chain on
   assert.ok(Math.min(...drape.points.map((v) => v[1])) < 0.65, 'drape reaches the hips');
   const half = (p) => Math.max(...p.points.map((v) => Math.abs(v[0])));
   assert.ok(half(drape) > half(torso), 'drape flares wider than the torso');
-  assert.equal(drape.color, '#4e2a80', 'cloak is deeper purple than the robe');
+  assert.equal(drape.color, '#2a1650', 'cloak is much darker than the robe, so the back reads as a separate layer');
   const hem = byName(base, 'Taikurin viitta helma');
   assert.equal(hem.color, '#e7bd6b', 'hem is gold');
   assert.ok(Math.abs(centre(hem)[1] - Math.min(...drape.points.map((v) => v[1]))) < 0.08, 'hem follows the drape bottom edge');
   for (const side of ['oikea', 'vasen']) {
     const sun = byName(base, `Taikurin viitta aurinko ${side}`);
-    const wing = byName(base, `Taikurin viitta hartia ${side}`);
-    const sc = centre(sun), wc = centre(wing);
-    assert.ok(Math.abs(sc[0] - wc[0]) < 0.02 && Math.abs(sc[2] - wc[2]) < 0.05, `sun sits on the ${side} shoulder wing`);
-    assert.ok(sc[1] > wc[1], 'sun sits on top of the wing');
+    const sc = centre(sun);
+    // V1.2: suns sit on the back of the drape (large discs facing
+    // backwards), not flat on the shoulder wings — V1.1 read as epaulettes.
+    assert.ok(sc[2] < -0.28, `sun sits on the back of the drape, z ${sc[2].toFixed(2)}`);
+    assert.ok(sc[1] > 0.9 && sc[1] < 1.15, 'sun sits on the upper back');
+    assert.ok(Math.max(...sun.points.map((v) => v[0])) - Math.min(...sun.points.map((v) => v[0])) > 0.14, 'sun disc is large enough to read as a sun');
     const rays = byName(base, `Taikurin viitta auringonsäteet ${side}`);
     assert.equal(rays.shape, 'line', 'sun rays are lines');
     assert.ok(rays.points.length >= 7, 'rays reach all four directions');
+    assert.ok(rays.points.every((v) => v[2] < -0.3), 'rays lie on the back of the drape');
   }
   // Chain hugs the chest: every chain point stays close to the chest
   // ellipsoid surface (within 6 cm), so it does not float in the air.
