@@ -56,6 +56,10 @@ test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta",
   assert.match(body, /new Babylon\.StandardMaterial\(/);
   assert.match(body, /new Babylon\.Color3\(/);
   assert.doesNotMatch(body, /\bbabylon\./, "bucketMaterial viittaa pieneen `babylon`-tunnisteeseen, jota ei ole sen näkyvyysalueella");
+  // Lasi (ohjaamon ikkunat, Mika 2026-12-18): specin alpha
+  // sovelletaan materiaaliin — alpha < 1 piirtää meshin
+  // läpinäkyvänä Babylonissa.
+  assert.match(body, /if \(spec\.alpha < 1\) material\.alpha = spec\.alpha;/, "lasi saa läpinäkyvän materiaalin");
 });
 
 test("karttapohja-demo: vuorokauden valaistus on johdotettu (kierros 5)", () => {

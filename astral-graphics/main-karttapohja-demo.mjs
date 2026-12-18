@@ -204,6 +204,9 @@ try {
     const [sr, sg, sb] = spec.specularColor;
     material.specularColor = new Babylon.Color3(sr, sg, sb);
     material.specularPower = spec.specularPower;
+    // Lasi (ohjaamon ikkunat): läpinäkyvä materiaali — Babylon
+    // piirtää meshin läpinäkyvänä, kun alpha on alle 1.
+    if (spec.alpha < 1) material.alpha = spec.alpha;
     // Kaksipuolinen paitsi maa-erillä (korjauskierros 4, FPS:
     // maa on aina ylhäältä katsottu taso, culling puolittaa
     // sen täyttökustannuksen; ks. adapterin selitys).

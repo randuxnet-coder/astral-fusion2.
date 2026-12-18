@@ -221,6 +221,7 @@ const PALETTES = Object.freeze({
     lawn: "#3d5230", path: "#6f6a5e",
     sidewalk: "#4a4540", rail: "#9aa0a6", trackBed: "#2e3237",
     crane: "#e8a91c", apron: "#4a4540",
+    glass: "#a8d8e8",
     fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
     skin: "#c9a186", garland: "#223626",
   },
@@ -237,6 +238,7 @@ const PALETTES = Object.freeze({
     lawn: "#6fae4e", path: "#b8a888",
     sidewalk: "#aeaa9f", rail: "#9aa0a6", trackBed: "#2e3237",
     crane: "#e8a91c", apron: "#96948e",
+    glass: "#a8d8e8",
     fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
     skin: "#c9a186", garland: "#2e4a33",
   },
@@ -1800,7 +1802,22 @@ function buildCrane(b, p) {
     }
   }
   b.multi("square:crane:mast-lattice", "Nosturi · ristikkomasto", "crane", mastGeos, p.crane, { chunk: C });
-  b.box("square:crane:cab", "Nosturi · ohjaamo", "crane", [x, 26.5, z], [3, 2.5, 3], p.crane, { chunk: C });
+  // Ohjaamo lasitettuna (Mika 2026-12-18: "keksiä läpinäkyvät
+  // lasit sinne ohjaamoon", kun taikuri pääsi tasanteelle):
+  // umpinaisen laatikon sijaan kehikko — lattia + katto +
+  // 4 kulmapilaria keltaisina — ja sivuille lasiruudut
+  // (laji "glass", vaaleansininen; renderöijä tekee niistä
+  // läpinäkyvän materiaalin). Koko yhä 3×3×2,5 m, y 25,25–27,75.
+  b.box("square:crane:cab:floor", "Nosturi · ohjaamo · lattia", "crane", [x, 25.35, z], [3, 0.2, 3], p.crane, { chunk: C });
+  b.box("square:crane:cab:roof", "Nosturi · ohjaamo · katto", "crane", [x, 27.65, z], [3, 0.2, 3], p.crane, { chunk: C });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    b.box(`square:crane:cab:post:${sx > 0 ? "e" : "w"}${sz > 0 ? "s" : "n"}`, "Nosturi · ohjaamo · kulmapilari", "crane",
+      [x + sx * 1.375, 26.5, z + sz * 1.375], [0.25, 2.1, 0.25], p.crane, { chunk: C });
+  }
+  b.box("square:crane:cab:glass:north", "Nosturi · ohjaamo · lasi (pohjoinen)", "glass", [x, 26.5, z - 1.47], [2.5, 2.1, 0.06], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:south", "Nosturi · ohjaamo · lasi (eteläinen)", "glass", [x, 26.5, z + 1.47], [2.5, 2.1, 0.06], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:west", "Nosturi · ohjaamo · lasi (läntinen)", "glass", [x - 1.47, 26.5, z], [0.06, 2.1, 2.5], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:east", "Nosturi · ohjaamo · lasi (itäinen)", "glass", [x + 1.47, 26.5, z], [0.06, 2.1, 2.5], p.glass, { chunk: C });
   // Tikkaat maston pohjoissivulle + tasanne ohjaamon viereen
   // (taikurin kiipeäminen, Mika 2026-12-18: "Miten se saadaan
   // kiipeämään sinne ylös ohjaamoon"). Eteläsivu on kyltin

@@ -56,8 +56,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 92038);
-  assert.equal(report.counts.parts, 2077);
+  assert.equal(report.counts.triangles, 92146);
+  assert.equal(report.counts.parts, 2086);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -65,16 +65,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 92038 kolmiota; näkymästä on jätetty pois 48
+  // Kirjastossa 92146 kolmiota; näkymästä on jätetty pois 48
   // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
   // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
   // viisarit piirretään dynaamisina mesheinä) — data jää
   // kirjastoon.
-  assert.equal(batched.triangleCount, 92038 - 48);
+  assert.equal(batched.triangleCount, 92146 - 48);
   assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 92038 - 48);
-  assert.equal(batched.vertexCount, (92038 - 48) * 3);
+  assert.equal(summary.triangleCount, 92146 - 48);
+  assert.equal(batched.vertexCount, (92146 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -100,7 +100,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 2077);
+  assert.ok(world.describe().counts.parts === 2086);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -118,7 +118,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (92038) säilyvät — vain näkymän erät puhdistetaan.
+  // (92146) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -132,7 +132,7 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 92038);
+  assert.equal(withCrystals.triangleCount, 92146);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
@@ -550,7 +550,15 @@ test("adapteri: tekstuurilajit + UV:t + materiaali (maa culled, seinät kaksipuo
       `${bucket.texture || bucket.kinds?.[0]}: maa culled, seinät kaksipuoliset`);
     assert.equal(spec.texture, bucket.texture || null);
     assert.equal(spec.colorHex, bucket.colorHex);
+    // Lasi (ohjaamon ikkunat): vain puhdas glass-erä on
+    // läpinäkyvä (alpha 0,3, kiiltävämpi); kaikki muut erät
+    // ovat läpinäkymättömiä (alpha 1).
+    const isGlass = (bucket.kinds || []).length > 0 && bucket.kinds.every((k) => k === "glass");
+    assert.equal(spec.alpha, isGlass ? 0.3 : 1, `${bucket.colorHex}: lasin alpha`);
+    assert.equal(spec.specularPower, isGlass ? 64 : 36, `${bucket.colorHex}: lasin kiilto`);
   }
+  // Lasieriä on (ohjaamon 4 ruutua, sama väri -> yksi erä).
+  assert.ok(batched.buckets.some((b) => (b.kinds || []).length > 0 && b.kinds.every((k) => k === "glass")), "lasieriä on");
   // Julkisivuerien UV:t ovat laatan skaalassa (16 m / 8 m):
   // leveimmän rakennuksen u on alle 30, v alle 4.
   const facadeBucket = batched.buckets.find((b) => b.texture === "facade");
@@ -987,13 +995,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 2077 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 2086 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 2077);
+  assert.equal(assigned.totalParts, 2086);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 2077, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 2086, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);
@@ -1304,6 +1312,34 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   assert.ok(Math.abs((platform.bounds.max[0] - platform.bounds.min[0]) - 2.0) < 0.01, "tasanne 2,0 m leveä");
   assert.ok(Math.abs((platform.bounds.max[2] - platform.bounds.min[2]) - 2.5) < 0.01, "tasanne 2,5 m syvä");
   assert.ok(platform.bounds.max[2] > 68.28, "tasanne ulottuu tikkaiden alle");
+  // Ohjaamo lasitettuna (Mika 2026-12-18: "keksiä läpinäkyvät
+  // lasit sinne ohjaamoon", kun taikuri pääsi tasanteelle):
+  // umpinaisen laatikon sijaan kehikko (lattia + katto +
+  // 4 kulmapilaria) + 4 lasiruutua sivuille (laji "glass",
+  // vaaleansininen #a8d8e8). Koko yhä 3×3×2,5 m, y 25,25–27,75.
+  assert.equal(byId["senatintori:square:crane:cab"], undefined, "umpinainen ohjaamolaatikko on poistunut");
+  const cabFloor = byId["senatintori:square:crane:cab:floor"];
+  assert.ok(cabFloor, "ohjaamon lattia on");
+  assert.ok(Math.abs(cabFloor.bounds.min[1] - 25.25) < 0.01, "lattia ohjaamon lattian tasolla");
+  const cabRoof = byId["senatintori:square:crane:cab:roof"];
+  assert.ok(cabRoof, "ohjaamon katto on");
+  assert.ok(Math.abs(cabRoof.bounds.max[1] - 27.75) < 0.01, "katto ohjaamon huipulla");
+  for (const d of ["wn", "en", "es", "ws"]) {
+    assert.ok(byId[`senatintori:square:crane:cab:post:${d}`], `kulmapilari ${d} on`);
+  }
+  const glassParts = objs.filter((o) => o.sourceId.startsWith("senatintori:square:crane:cab:glass:"));
+  assert.equal(glassParts.length, 4, "4 lasiruutua");
+  assert.ok(glassParts.every((o) => o.kind === "glass"), "lasiruudut ovat glass-lajia");
+  assert.ok(glassParts.every((o) => o.color === "#a8d8e8"), "lasiruudut vaaleansinisiä");
+  const glassById = Object.fromEntries(glassParts.map((o) => [o.sourceId, o]));
+  assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:north"].bounds.min[2] + glassById["senatintori:square:crane:cab:glass:north"].bounds.max[2]) / 2 - 68.03) < 0.05, "pohjoinen lasi ohjaamon pohjoissivulla (tasanteen puolella)");
+  assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:south"].bounds.min[2] + glassById["senatintori:square:crane:cab:glass:south"].bounds.max[2]) / 2 - 70.97) < 0.05, "eteläinen lasi ohjaamon eteläsivulla");
+  assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:west"].bounds.min[0] + glassById["senatintori:square:crane:cab:glass:west"].bounds.max[0]) / 2 - 150.53) < 0.05, "läntinen lasi ohjaamon länsisivulla");
+  assert.ok(Math.abs((glassById["senatintori:square:crane:cab:glass:east"].bounds.min[0] + glassById["senatintori:square:crane:cab:glass:east"].bounds.max[0]) / 2 - 153.47) < 0.05, "itäinen lasi ohjaamon itäsivulla");
+  assert.ok(glassParts.every((o) => Math.abs(o.bounds.min[1] - 25.45) < 0.01 && Math.abs(o.bounds.max[1] - 27.55) < 0.01), "lasiruudut lattian ja katon välissä");
+  // Lasin väriä ei käytetä muualla: muuten samanvärinen erä
+  // saisi renderöijässä läpinäkyvän materiaalin väärin.
+  assert.ok(objs.filter((o) => o.color === "#a8d8e8").every((o) => o.kind === "glass"), "lasin väri vain lasiosissa");
   // Rajoite (Mika 10:41 EET): kuvien merkkejä EI saa mainostaa
   // — ei HOAS, ei 99, ei muutakaan ulkopuolista tuotemerkkiä
   // nimissä tai tunnisteissa. Mikan oma tuotantoteksti kyltissä

@@ -152,11 +152,17 @@ export function uvForFace(face, texture, normal) {
  * lukitsee nyt oikean suunnan.
  */
 export function karttapohjaMaterialSpec(bucket) {
+  // Lasi (ohjaamon ikkunat, Mika 2026-12-18): erä on lasia vain,
+  // jos JOKAINEN sen laji on "glass" — sama puhtausvaatimus kuin
+  // yöllä hehkuvilla valoerillä; sekaisin oleva erä ei saa
+  // läpinäkyvyyttä. Lasi on kiiltävämpää kuin muut pinnat.
+  const glass = (bucket.kinds || []).length > 0 && (bucket.kinds || []).every((k) => k === "glass");
   return Object.freeze({
     diffuseColor: bucket.color.slice(),
     colorHex: bucket.colorHex,
-    specularColor: [0.18, 0.18, 0.18],
-    specularPower: 36,
+    specularColor: glass ? [0.5, 0.5, 0.5] : [0.18, 0.18, 0.18],
+    specularPower: glass ? 64 : 36,
+    alpha: glass ? 0.3 : 1,
     backFaceCulling: !!bucket.ground,
     texture: bucket.texture || null,
     ground: !!bucket.ground,
