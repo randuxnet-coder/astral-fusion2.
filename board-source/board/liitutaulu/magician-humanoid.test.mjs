@@ -242,11 +242,35 @@ test('cloak: purple drape behind the torso, gold suns on the back, chain on the 
   assert.ok(finite(base));
 });
 
-test('rider composition: base + costume + fingers = 104 parts, unique sourceIds', () => {
+test('back hair: the back of the head is covered, not bare skin', () => {
+  const base = AstralAttachmentD08a.magician();
+  const full = AstralMagicianModelD16ZB.makeParts(base);
+  const back = byName(full, 'Taikurin hius taka · D16ZB');
+  assert.ok(back, 'back hair part exists');
+  const head = byName(base, 'Taikurin pää');
+  const headC = centre(head);
+  const backC = centre(back);
+  // Behind the head centre, below the crown hair, above the neck.
+  assert.ok(backC[2] < headC[2] - .05, `back hair behind the head centre: ${backC[2]} vs ${headC[2]}`);
+  assert.ok(backC[1] < headC[1] + .05 && backC[1] > headC[1] - .1, `back hair at the lower back: ${backC[1]} vs ${headC[1]}`);
+  // It pokes out behind the head's back surface (head back z ≈ -0.145).
+  const backMinZ = Math.min(...back.points.map((p) => p[2]));
+  assert.ok(backMinZ < -.145, `back hair reaches behind the head surface: ${backMinZ}`);
+  // It turns with the head (D16V bow rotates the hair details around
+  // the head centre; spin is in the XY plane, so check the points, not
+  // the centre — the back hair sits mostly behind the pivot).
+  const bowed = clone(full);
+  assert.equal(AstralMagicianD16V.pose(bowed, { clip: 'bow' }, 0.8), true);
+  const backAfter = byName(bowed, 'Taikurin hius taka · D16ZB');
+  const moved = Math.max(...back.points.map((p, i) => Math.hypot(...p.map((v, j) => v - backAfter.points[i][j]))));
+  assert.ok(moved > .005, `back hair moves when the head bows (max ${moved})`);
+});
+
+test('rider composition: base + costume + fingers = 105 parts, unique sourceIds', () => {
   const wizard = AstralRider01f3.wizardParts(
     AstralAttachmentD08a, AstralMagicianModelD16ZB, AstralMagicianHandsD16W, { fit: () => null }, 'wizard');
-  assert.equal(wizard.length, 104, '40 base + 34 costume + 30 fingers');
-  assert.equal(new Set(wizard.map((p) => p.sourceId)).size, 104);
+  assert.equal(wizard.length, 105, '40 base + 35 costume + 30 fingers');
+  assert.equal(new Set(wizard.map((p) => p.sourceId)).size, 105);
   assert.ok(wizard.every((p) => p.points.every((q) => q.length === 3 && q.every(Number.isFinite))));
   assert.ok(wizard.some((p) => p.name === 'Taikurin pää'), 'head present for the dragon mount');
   assert.equal(wizard.filter((p) => /^(Oikea|Vasen) kenkä$/.test(p.name)).length, 2, 'two shoes for the mount plan');

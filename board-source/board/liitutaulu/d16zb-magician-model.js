@@ -39,6 +39,10 @@ function details(base){
  const out=[],h=(name,x,y,z,a,b,c,col)=>out.push(oval('Taikurin '+name,hp(x,y,z),[a*sH[0],b*sH[1],c*sH[2]],col));
  const t=(name,x,y,z,a,b,c,col)=>out.push(oval('Taikurin '+name,bp(x,y,z),[a*sB[0],b*sB[1],c*sB[2]],col));
  h('hius laki',0,.168,-.014,.183,.084,.153,C.hair);
+ // Back hair (2026-12-18): the back of the head was bare skin below the
+ // crown — from behind the wizard looked bald. A dark hair oval on the
+ // back of the head, meeting the crown above and reaching toward the neck.
+ h('hius taka',0,-.02,-.10,.15,.15,.09,C.hair);
  for(const sign of [-1,1]){
   const n=sign<0?'vasen':'oikea';
   h('hius sivu '+n,sign*.165,.018,-.036,.038,.14,.11,C.hair);

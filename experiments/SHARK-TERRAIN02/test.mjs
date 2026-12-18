@@ -53,7 +53,7 @@ for(const yaw of [0,90,180,270])for(const scale of [.3,.5]){
   assert.equal(visual.length,all.length);assert.equal(JSON.stringify(all),initial);
   for(let i=0;i<parts.length;i++)assert.equal(visual[i],parts[i]);
   const moving=visual.filter(p=>p.placeActorId==='dragon'||p.placeActorId==='wizard');
-  assert.equal(moving.length,dragon.length+104);
+  assert.equal(moving.length,dragon.length+105);
   assert.ok(moving.filter(p=>p.placeActorId==='wizard'&&/^(Vasen|Oikea) jalka$/.test(p.name)).every(p=>p.points.length===3),'rider knees');
   for(const p of moving)for(const q of p.points){assert.ok(q.every(Number.isFinite));const ground=T.sample(q[0],q[2]);assert.ok(Number.isFinite(ground),'within native terrain');const clearance=q[1]-Math.max(ground,roof);minClearance=Math.min(minClearance,clearance);assert.ok(clearance>0,'flight above site geometry');}
   frames++;

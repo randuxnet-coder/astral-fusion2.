@@ -129,6 +129,28 @@ export function hatOnHeadOffset(wizard, hat) {
   return [0, headTop - brimY, 0];
 }
 
+/**
+ * Hatun kiinteät osat: mallin hattu on viivapiirros (renkaat + kyljet),
+ * joten pelattavassa esikatselussa se rakennetaan renkaiden säteistä
+ * kiinteäksi: lieri (litteä kiekko), kruunu (sylinteri) ja nauha.
+ * Palauttaa [{ kind, center, radius, height, color }].
+ */
+export function hatSolids(hat) {
+  const ring = (name) => hat.find((p) => p.name === name);
+  const ringRadius = (part) => {
+    const c = mean(part.points);
+    return Math.max(...part.points.map((p) => Math.hypot(p[0] - c[0], p[2] - c[2])));
+  };
+  const ringY = (part) => part.points.reduce((s, p) => s + p[1], 0) / part.points.length;
+  const brim = ring('Hatun lieri'), crown = ring('Hatun kruunu'), top = ring('Hatun reuna'), band = ring('Hatun nauha');
+  const brimY = ringY(brim), topY = ringY(top);
+  return [
+    { kind: 'disc', center: [0, brimY, 0], radius: ringRadius(brim), height: 0.012, color: brim.color },
+    { kind: 'cylinder', center: [0, (brimY + topY) / 2, 0], radius: ringRadius(crown), height: topY - brimY, color: crown.color },
+    { kind: 'cylinder', center: [0, ringY(band), 0], radius: ringRadius(band), height: 0.03, color: band.color },
+  ];
+}
+
 /** Hattutempun vaiheet: t sekunteina, kesto 3.5 s. */
 export function trickMix(t) {
   return {

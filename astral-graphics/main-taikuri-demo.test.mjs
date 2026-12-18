@@ -17,6 +17,7 @@ import {
   cloneParts,
   buildWizard,
   hatOnHeadOffset,
+  hatSolids,
   trickMix,
   moveWizard,
 } from './taikuri-logic01.mjs';
@@ -112,10 +113,10 @@ test('lineFrame: sauvan keskipiste, suunta ja pituus', () => {
   assert.ok(close(f.length, .665, 1e-3), `length ${f.length}`);
 });
 
-test('buildWizard: 104 osaa, hattu 9 osaa, pupu 25 osaa, hattu pään päällä', () => {
+test('buildWizard: 105 osaa, hattu 9 osaa, pupu 25 osaa, hattu pään päällä', () => {
   const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
   const { wizard, hat, rabbit } = buildWizard(model);
-  assert.equal(wizard.length, 104, `wizard parts ${wizard.length}`);
+  assert.equal(wizard.length, 105, `wizard parts ${wizard.length}`);
   assert.equal(hat.length, 9, `hat parts ${hat.length}`);
   assert.equal(rabbit.length, 25, `rabbit parts ${rabbit.length}`);
   for (const parts of [wizard, hat, rabbit]) {
@@ -125,6 +126,24 @@ test('buildWizard: 104 osaa, hattu 9 osaa, pupu 25 osaa, hattu pään päällä'
   assert.ok(closeVec(off, [0, 1.63, 0]), `hat offset ${off}`);
   const wand = wizard.find((p) => p.name === 'Taikurin sauva');
   assert.ok(wand.points.every((p) => p[1] > .6 && p[1] < 1.0 && p[2] > .2), 'wand at the waist');
+});
+
+test('hatSolids: kiinteä hattu renkaiden säteistä (lieri, kruunu, nauha)', () => {
+  const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
+  const { hat } = buildWizard(model);
+  const solids = hatSolids(hat);
+  assert.equal(solids.length, 3, 'brim + crown + band');
+  const [brim, crown, band] = solids;
+  assert.ok(close(brim.radius, .23), `brim radius ${brim.radius}`);
+  assert.ok(close(brim.height, .012), `brim height ${brim.height}`);
+  assert.ok(close(crown.radius, .145), `crown radius ${crown.radius}`);
+  assert.ok(close(crown.height, .26), `crown height ${crown.height}`);
+  assert.ok(close(crown.center[1], .19), `crown center y ${crown.center[1]}`);
+  assert.ok(close(band.radius, .151), `band radius ${band.radius}`);
+  assert.ok(close(band.center[1], .12), `band y ${band.center[1]}`);
+  assert.equal(brim.color, '#273245');
+  assert.equal(crown.color, '#212e43');
+  assert.equal(band.color, '#9d3049');
 });
 
 test('trickMix: vaiheet etenevät 0 -> 3.5 s', () => {

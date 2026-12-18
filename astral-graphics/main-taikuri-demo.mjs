@@ -17,6 +17,7 @@ import { Babylon } from "./BabylonRuntime.mjs";
 import {
   buildWizard,
   hatOnHeadOffset,
+  hatSolids,
   sphereFrame,
   lineFrame,
   cloneParts,
@@ -137,21 +138,13 @@ async function mount() {
     wizardMeshes.push({ mesh, part, kind: part.shape === "sphere" || part.points.length >= 12 ? "sphere" : part.points.length === 2 ? "line2" : "tube" });
   });
 
-  hat.forEach((part, i) => {
-    let mesh;
-    if (part.points.length === 2) {
-      const f = lineFrame(part.points);
-      mesh = Babylon.MeshBuilder.CreateCylinder("h-" + i, { height: f.length, diameter: (part.width || 0.012) * 2, tessellation: 8 }, scene);
-      mesh.rotationQuaternion = new Babylon.Quaternion(...quaternionFromYTo(f.dir));
-      mesh.position = new Babylon.Vector3(...f.mid);
-    } else {
-      mesh = Babylon.MeshBuilder.CreateTube("h-" + i, {
-        path: part.points.map((p) => new Babylon.Vector3(...p)),
-        radius: (part.width || 0.008) / 2,
-        tessellation: 6,
-      }, scene);
-    }
-    mesh.material = material(part.color);
+  // Hattu: mallin hattu on viivapiirros, joten se rakennetaan kiinteäksi
+  // (lieri + kruunu + nauha) renkaiden säteistä — muuten se näyttää
+  // lankakehikolta, jonka läpi pää näkyy.
+  hatSolids(hat).forEach((s, i) => {
+    const mesh = Babylon.MeshBuilder.CreateCylinder("hs-" + i, { height: s.height, diameter: s.radius * 2, tessellation: 24 }, scene);
+    mesh.material = material(s.color);
+    mesh.position = new Babylon.Vector3(...s.center);
     mesh.parent = hatRoot;
   });
 
@@ -298,7 +291,10 @@ async function mount() {
       const pos = lerp3(hatWorld, target, u);
       pos[1] = lerp(hatWorld[1], 0, u) + 0.5 * 4 * u * (1 - u);
       rabbitRoot.position = new Babylon.Vector3(...pos);
-      if (mix.done) rabbitLand = target;
+      // Pupu jää maahan heti kun hyppy on valmis (u = 1) — ei vasta
+      // tempun lopussa, sillä viimeinen kehys voi jäädä väliin kun
+      // trickT nollataan.
+      if (mix.rabbitHop >= 1 || mix.done) rabbitLand = target;
     } else if (rabbitLand) {
       rabbitRoot.setEnabled(true);
       rabbitRoot.scaling = new Babylon.Vector3(1, 1, 1);
