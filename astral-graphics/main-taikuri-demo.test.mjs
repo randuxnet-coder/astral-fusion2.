@@ -25,8 +25,10 @@ import {
   climbStep,
   climbPose,
   isOnCranePlatform,
+  isCabDoorNear,
   CRANE_LADDER,
   CRANE_PLATFORM,
+  CRANE_CAB,
   CLIMB_SPEED_M_S,
   tramLocalToWorld,
   tramWorldYaw,
@@ -287,6 +289,25 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   assert.ok(Math.abs(rPalmY - lPalmY) > 0.05, `kädet eri korkeudella (${rPalmY} vs ${lPalmY})`);
   const rShoeY = centre(w, 'Oikea kenkä')[1], lShoeY = centre(w, 'Vasen kenkä')[1];
   assert.ok(Math.abs(rShoeY - lShoeY) > 0.02, `jalat eri korkeudella (${rShoeY} vs ${lShoeY})`);
+});
+
+test('CRANE_CAB: ovi tasanteella, istuin ohjaamossa kasvot itään, poistuminen tasanteelle (2026-12-18)', () => {
+  // Ovi on tasanteen rajauksen sisällä (tasanteella seisten ovelle
+  // pääsee) ja ohjaamon pohjoissivulla (z 68,03, ohjaamo z 68–71).
+  assert.ok(isOnCranePlatform(CRANE_CAB.doorX, CRANE_CAB.doorZ), 'ovi tasanteella');
+  assert.ok(CRANE_CAB.doorZ < 68.5 && CRANE_CAB.doorZ >= 68, 'ovi ohjaamon pohjoissivulla');
+  assert.ok(isCabDoorNear(151.25, 68.3), 'oven edessä (0,27 m) pääsee sisään');
+  assert.ok(!isCabDoorNear(151.25, 66.5), 'tasanteen pohjoisreunasta (1,5 m) ei vielä pääse');
+  assert.ok(!isCabDoorNear(155, 68.03), 'ohjaamon itäpuolelta ei pääse');
+  // Istuin ohjaamon sisällä (x 150,5–153,5, z 68–71), kasvot itään
+  // puomille/kuormalle päin (yaw π/2 = +X, kuten ratikan keula).
+  assert.ok(CRANE_CAB.seatX > 150.5 && CRANE_CAB.seatX < 153.5, 'istuin ohjaamon x-rajoissa');
+  assert.ok(CRANE_CAB.seatZ > 68 && CRANE_CAB.seatZ < 71, 'istuin ohjaamon z-rajoissa');
+  assert.ok(close(CRANE_CAB.seatYaw, Math.PI / 2), 'istuin kasvot itään');
+  assert.equal(CRANE_CAB.floorY, CRANE_PLATFORM.y, 'ohjaamon lattia = tasanteen pinta');
+  // Poistuminen tasanteelle oven eteen, kasvot pohjoiseen torille.
+  assert.ok(isOnCranePlatform(CRANE_CAB.exitX, CRANE_CAB.exitZ), 'poistuminen tasanteelle');
+  assert.ok(close(CRANE_CAB.exitYaw, Math.PI), 'poistuessa kasvot pohjoiseen');
 });
 
 test('tramLocalToWorld + tramWorldYaw: ratikan keula itään ja etelään', () => {

@@ -1814,10 +1814,27 @@ function buildCrane(b, p) {
     b.box(`square:crane:cab:post:${sx > 0 ? "e" : "w"}${sz > 0 ? "s" : "n"}`, "Nosturi · ohjaamo · kulmapilari", "crane",
       [x + sx * 1.375, 26.5, z + sz * 1.375], [0.25, 2.1, 0.25], p.crane, { chunk: C });
   }
-  b.box("square:crane:cab:glass:north", "Nosturi · ohjaamo · lasi (pohjoinen)", "glass", [x, 26.5, z - 1.47], [2.5, 2.1, 0.06], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:north", "Nosturi · ohjaamo · lasi (pohjoinen)", "glass", [x + 0.5625, 26.5, z - 1.47], [1.375, 2.1, 0.06], p.glass, { chunk: C });
   b.box("square:crane:cab:glass:south", "Nosturi · ohjaamo · lasi (eteläinen)", "glass", [x, 26.5, z + 1.47], [2.5, 2.1, 0.06], p.glass, { chunk: C });
   b.box("square:crane:cab:glass:west", "Nosturi · ohjaamo · lasi (läntinen)", "glass", [x - 1.47, 26.5, z], [0.06, 2.1, 2.5], p.glass, { chunk: C });
   b.box("square:crane:cab:glass:east", "Nosturi · ohjaamo · lasi (itäinen)", "glass", [x + 1.47, 26.5, z], [0.06, 2.1, 2.5], p.glass, { chunk: C });
+  // Ohjaamon ovi + sisustus (Mika 2026-12-18: "Rakenna ohjaamon
+  // sisustus ja sisäänmeno"): pohjoissivulla oviaukko länsipuolella
+  // (x 150,75–151,625, täysi 2,1 m korkeus, tasanteen puolella) +
+  // lasi itäpuolella; aukon itäreunassa keltainen karmipilari.
+  // Sisällä istuin (jalusta + selkänoja lännessä, kasvot itään
+  // puomille ja kuormalle päin) + käsinojien ohjauskonsolit ja
+  // 2 ohjainsauvaa. Ohjaamo on maston päällä keskellä (ristikko
+  // kulkee sen läpi, sisätila on avoin), joten istuin on ohjaamon
+  // keskellä ristikon sisällä — sisään ja ulos mennään
+  // napsautuksella oven kautta, ei kävellen ristikon läpi.
+  b.box("square:crane:cab:door:post", "Nosturi · ohjaamo · oven karmipilari", "crane", [x - 0.25, 26.5, z - 1.47], [0.25, 2.1, 0.25], p.crane, { chunk: C });
+  b.box("square:crane:cab:seat:base", "Nosturi · ohjaamo · istuin", "crane", [x, 25.5, z], [0.55, 0.5, 0.55], p.steel, { chunk: C });
+  b.box("square:crane:cab:seat:back", "Nosturi · ohjaamo · istuimen selkänoja", "crane", [x - 0.35, 26.1, z], [0.15, 0.7, 0.55], p.steel, { chunk: C });
+  b.box("square:crane:cab:console:left", "Nosturi · ohjaamo · ohjauskonsoli (vasen)", "crane", [x + 0.1, 25.85, z - 0.35], [0.5, 0.15, 0.15], p.steel, { chunk: C });
+  b.box("square:crane:cab:console:right", "Nosturi · ohjaamo · ohjauskonsoli (oikea)", "crane", [x + 0.1, 25.85, z + 0.35], [0.5, 0.15, 0.15], p.steel, { chunk: C });
+  b.box("square:crane:cab:stick:left", "Nosturi · ohjaamo · ohjainsauva (vasen)", "crane", [x + 0.2, 26.0, z - 0.35], [0.05, 0.2, 0.05], p.steel, { chunk: C });
+  b.box("square:crane:cab:stick:right", "Nosturi · ohjaamo · ohjainsauva (oikea)", "crane", [x + 0.2, 26.0, z + 0.35], [0.05, 0.2, 0.05], p.steel, { chunk: C });
   // Tikkaat maston pohjoissivulle + tasanne ohjaamon viereen
   // (taikurin kiipeäminen, Mika 2026-12-18: "Miten se saadaan
   // kiipeämään sinne ylös ohjaamoon"). Eteläsivu on kyltin

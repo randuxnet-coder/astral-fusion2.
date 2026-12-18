@@ -56,8 +56,8 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
     assert.ok(check.pass, `${check.id}: ${check.detail}`);
   }
   assert.equal(report.pass, true);
-  assert.equal(report.counts.triangles, 92146);
-  assert.equal(report.counts.parts, 2086);
+  assert.equal(report.counts.triangles, 92230);
+  assert.equal(report.counts.parts, 2093);
   // G0 on avoin Mikan päätös, ei tämän tarkistuksen tulos.
   assert.ok(report.openDecisions.join(" ").includes("G0"));
 });
@@ -65,16 +65,16 @@ test("S1: akselit/yksiköt, winding/normaalit, materiaalit/läpinäkyvyys lasket
 // --- Adapteri ---------------------------------------------------------------
 test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pitää", () => {
   const { world, batched, summary } = createKarttapohjaBatches();
-  // Kirjastossa 92146 kolmiota; näkymästä on jätetty pois 48
+  // Kirjastossa 92230 kolmiota; näkymästä on jätetty pois 48
   // kasvoa (24 kristallikasvoa, korjauskierros kohta 3, +
   // 24 kellonviisarin kasvoa, korjauskierros 6 kohta 5 —
   // viisarit piirretään dynaamisina mesheinä) — data jää
   // kirjastoon.
-  assert.equal(batched.triangleCount, 92146 - 48);
+  assert.equal(batched.triangleCount, 92230 - 48);
   assert.equal(batched.skippedExcluded, 48);
   assert.equal(batched.skippedDegenerate, 0);
-  assert.equal(summary.triangleCount, 92146 - 48);
-  assert.equal(batched.vertexCount, (92146 - 48) * 3);
+  assert.equal(summary.triangleCount, 92230 - 48);
+  assert.equal(batched.vertexCount, (92230 - 48) * 3);
   assert.ok(summary.meshCount > 0 && summary.meshCount < 500,
     `meshCount ${summary.meshCount} (68 väriä × maa/pinta × 7 lohkoa, yläraja 500)`);
   assert.ok(summary.maxVerticesPerMesh <= MAX_BUCKET_VERTICES);
@@ -100,7 +100,7 @@ test("adapteri: erät kattavat kaikki kolmiot, ei rappeutuneita, Uint16-raja pit
   const groundBuckets = batched.buckets.filter((b) => b.ground);
   assert.ok(groundBuckets.every((b) => b.kinds.every((k) =>
     ["terrain", "ground", "plaza-slab", "park", "step"].includes(k))));
-  assert.ok(world.describe().counts.parts === 2086);
+  assert.ok(world.describe().counts.parts === 2093);
 });
 
 test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
@@ -118,7 +118,7 @@ test("adapteri: detailOnly-erät ovat pelkkiä LOD-lajeja", () => {
 test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   // Korjauskierros kohta 3: kristallit pois 3D-näkymästä.
   // Kirjaston data (world.crystals(), 3 kpl) ja kolmiomäärä
-  // (92146) säilyvät — vain näkymän erät puhdistetaan.
+  // (92230) säilyvät — vain näkymän erät puhdistetaan.
   assert.ok(KARTTAPOHJA_EXCLUDED_KINDS.has("crystal"));
   const world = createSenatintori();
   assert.equal(world.crystals().length, 3, "data jää kirjastoon");
@@ -132,7 +132,7 @@ test("adapteri: kristalleja ei asenneta yhteenkään erään", () => {
   }
   // Ohitus on valinnainen: ilman sitä kristallit tulisivat mukaan.
   const withCrystals = batchLibraryFaces(world, { excludedKinds: [] });
-  assert.equal(withCrystals.triangleCount, 92146);
+  assert.equal(withCrystals.triangleCount, 92230);
   assert.equal(withCrystals.skippedExcluded, 0);
 });
 
@@ -995,13 +995,13 @@ test("ruudukko: cellOf rajaa reunat, maanpäällinen kaupunki alimmissa kerroksi
   assert.ok(cells.every((i) => i >= 0 && i < 729));
 });
 
-test("ruudukko: kaikki 2086 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
+test("ruudukko: kaikki 2093 osaa saavat omistajasolun, nimetyt lohkot kuvautuvat soluihin", () => {
   const world = createSenatintori();
   const assigned = assignLibraryPartsToCells(world);
-  assert.equal(assigned.totalParts, 2086);
+  assert.equal(assigned.totalParts, 2093);
   let counted = 0;
   for (const ids of assigned.cells.values()) counted += ids.length;
-  assert.equal(counted, 2086, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
+  assert.equal(counted, 2093, "jokainen osa täsmälleen yhdessä solussa, kokonaisena");
   assert.ok(assigned.occupiedCells > 0 && assigned.occupiedCells <= 729);
   assert.equal(assigned.occupiedCells + assigned.emptyCells, 729);
   const chunks = namedChunkCells(world);
@@ -1340,6 +1340,31 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
   // Lasin väriä ei käytetä muualla: muuten samanvärinen erä
   // saisi renderöijässä läpinäkyvän materiaalin väärin.
   assert.ok(objs.filter((o) => o.color === "#a8d8e8").every((o) => o.kind === "glass"), "lasin väri vain lasiosissa");
+  // Ohjaamon ovi + sisustus (Mika 2026-12-18: sisustus ja
+  // sisäänmeno): pohjoissivulla oviaukko länsipuolella
+  // (x 150,75–151,625) + lasi itäpuolella; aukon itäreunassa
+  // keltainen karmipilari. Sisällä istuin (jalusta + selkänoja
+  // lännessä, kasvot itään puomille päin) + käsinojien
+  // ohjauskonsolit ja 2 ohjainsauvaa.
+  const doorPost = byId["senatintori:square:crane:cab:door:post"];
+  assert.ok(doorPost, "oven karmipilari on");
+  assert.ok(Math.abs((doorPost.bounds.min[0] + doorPost.bounds.max[0]) / 2 - 151.75) < 0.05, "karmipilari oviaukon itäreunassa");
+  const northGlass = glassById["senatintori:square:crane:cab:glass:north"];
+  assert.ok(Math.abs(northGlass.bounds.min[0] - 151.875) < 0.05, "pohjoinen lasi kapeutui: oviaukko länsipuolella vapaa");
+  assert.ok(Math.abs(northGlass.bounds.max[0] - 153.25) < 0.05, "pohjoinen lasi ulottuu itäpilariin asti");
+  const seatBase = byId["senatintori:square:crane:cab:seat:base"];
+  assert.ok(seatBase, "istuimen jalusta on");
+  assert.ok(Math.abs(seatBase.bounds.max[1] - 25.75) < 0.01, "istuinpinta 0,5 m ohjaamon lattian yläpuolella");
+  assert.ok(Math.abs((seatBase.bounds.min[0] + seatBase.bounds.max[0]) / 2 - 152) < 0.01, "istuin ohjaamon keskellä");
+  const seatBack = byId["senatintori:square:crane:cab:seat:back"];
+  assert.ok(seatBack, "istuimen selkänoja on");
+  assert.ok(seatBack.bounds.max[0] < seatBase.bounds.min[0] + 0.01, "selkänoja istuimen länsipuolella");
+  for (const side of ["left", "right"]) {
+    assert.ok(byId[`senatintori:square:crane:cab:console:${side}`], `ohjauskonsoli ${side} on`);
+    assert.ok(byId[`senatintori:square:crane:cab:stick:${side}`], `ohjainsauva ${side} on`);
+  }
+  const stickL = byId["senatintori:square:crane:cab:stick:left"];
+  assert.ok(stickL.bounds.min[1] > 25.75, "ohjainsauva istuinpinnan yläpuolella");
   // Rajoite (Mika 10:41 EET): kuvien merkkejä EI saa mainostaa
   // — ei HOAS, ei 99, ei muutakaan ulkopuolista tuotemerkkiä
   // nimissä tai tunnisteissa. Mikan oma tuotantoteksti kyltissä

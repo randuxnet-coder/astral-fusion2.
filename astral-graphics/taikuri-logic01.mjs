@@ -337,6 +337,28 @@ export const CRANE_PLATFORM = Object.freeze({
 export const CLIMB_SPEED_M_S = 1.0;
 export const CLIMB_START_DISTANCE_M = 2.5;
 
+/**
+ * Ohjaamon ovi + istuin (Mika 2026-12-18: sisustus ja sisäänmeno).
+ * Ovi on ohjaamon pohjoissivun länsipuolella (tasanteen puolella),
+ * istuin ohjaamon keskellä kasvot itään puomille/kuormalle päin
+ * (yaw π/2, +X). Ohjaamo on maston päällä keskellä, joten istuin
+ * on ristikon sisällä — sisään/ulos napsautuksella oven kautta.
+ * Istuimen korkeus: istuinpinta 0,5 m ohjaamon lattian (25,25)
+ * yläpuolella, kuten ratikan penkki (1,4 − 0,9); istuva taikurin
+ * silmä on ~1,57 m lattian yläpuolella, lasin (25,45–27,55)
+ * yläosassa. Poistuminen tasanteelle oven eteen, kasvot
+ * pohjoiseen torille päin.
+ */
+export const CRANE_CAB = Object.freeze({
+  doorX: 151.25, doorZ: 68.03, enterDistanceM: 1.0,
+  seatX: 152, seatZ: 69.5, seatYaw: Math.PI / 2, floorY: 25.25,
+  exitX: 151.25, exitZ: 67.5, exitYaw: Math.PI,
+});
+
+export function isCabDoorNear(x, z) {
+  return Math.hypot(CRANE_CAB.doorX - x, CRANE_CAB.doorZ - z) <= CRANE_CAB.enterDistanceM;
+}
+
 export function isOnCranePlatform(x, z) {
   return x >= CRANE_PLATFORM.x0 && x <= CRANE_PLATFORM.x1
     && z >= CRANE_PLATFORM.z0 && z <= CRANE_PLATFORM.z1;

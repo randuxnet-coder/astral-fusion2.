@@ -44,7 +44,7 @@ import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "..
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, climbStep, climbPose, isOnCranePlatform, CRANE_LADDER, CRANE_PLATFORM, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -583,7 +583,7 @@ try {
   // Tila: mode 'walk' | 'ride' | 'climb'; ride: tramKey + seat (vaunun paikallinen
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 25,25 m).
-  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false };
+  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false };
   let followWizard = true;
   // Taikurin silmistä (POV, 2026-12-18, Mika): sama ArcRotate-kamera
   // asetetaan silmien kohdalle katsomaan taikurin suuntaan. Kamera
@@ -680,6 +680,40 @@ try {
     wizardSnapTarget = true;
     updateWizardButtons();
   }
+  // Ohjaamo (2026-12-18, Mika: sisustus ja sisäänmeno): taikuri
+  // on tasanteella oven edessä — silloin näytetään "Mene
+  // ohjaamoon" -painike. Sisäänmeno napsauttaa hänet istuimelle
+  // kasvot itään (puomille/kuormalle päin) ja kytkee taikurin
+  // silmistä -näkymän päälle (ohjaamosta katsotaan istuimelta);
+  // ulosmeno palauttaa tasanteelle oven eteen, kasvot pohjoiseen.
+  function cabEnterable() {
+    if (!wizardRenderer || wiz.mode !== "walk" || !wiz.onPlatform) return false;
+    return isCabDoorNear(wiz.x, wiz.z);
+  }
+  function enterCab() {
+    if (!cabEnterable()) return;
+    wiz.mode = "cab";
+    wiz.inCab = true;
+    wiz.x = CRANE_CAB.seatX;
+    wiz.z = CRANE_CAB.seatZ;
+    wiz.yaw = CRANE_CAB.seatYaw;
+    wiz.onPlatform = false;
+    wizardSnapTarget = true;
+    setPovMode(true);
+    updateWizardButtons();
+  }
+  function exitCab() {
+    if (wiz.mode !== "cab") return;
+    wiz.mode = "walk";
+    wiz.inCab = false;
+    wiz.x = CRANE_CAB.exitX;
+    wiz.z = CRANE_CAB.exitZ;
+    wiz.yaw = CRANE_CAB.exitYaw;
+    wiz.onPlatform = true;
+    if (povMode) setPovMode(false);
+    wizardSnapTarget = true;
+    updateWizardButtons();
+  }
   // Kamera käytävälle päin (edestä-sivulta): istuva taikuri näkyy,
   // ei seinän läpi. Babylon ArcRotateCamera: offset =
   // r·(cos α·sin β, cos β, sin α·sin β), joten α = atan2(dz, dx),
@@ -731,6 +765,13 @@ try {
     // Toimii myös ratikassa: ensin pois kyydistä, sitten lähimmälle
     // pysäkille — muuten "Pysäkille" ei tehnyt mitään kyydissä ja
     // kamera jäi osoittamaan rakennuksia (selaintarkistus 2026-12-18).
+    // Sama ohjaamossa: ensin ulos ohjaamosta, sitten pysäkille.
+    if (wiz.mode === "cab") {
+      wiz.mode = "walk";
+      wiz.inCab = false;
+      wiz.onPlatform = false;
+      if (povMode) setPovMode(false);
+    }
     if (wiz.mode === "ride") {
       wiz.mode = "walk";
       wiz.tramKey = null;
@@ -757,17 +798,21 @@ try {
       ? ` · ratikassa ${wiz.tramKey === "A" ? "2A" : "2B"}`
       : wiz.mode === "climb"
         ? ` · tikkailla (${wiz.y.toFixed(1)} m)`
-        : wiz.onPlatform
-          ? " · nosturin tasanteella (25 m)"
-          : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
+        : wiz.mode === "cab"
+          ? " · ohjaamossa (25 m)"
+          : wiz.onPlatform
+            ? " · nosturin tasanteella (25 m)"
+            : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
     const board = boardableTram();
     const climb = climbableLadder();
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}`;
+    const cab = cabEnterable();
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}`;
   }
   function updateWizardButtons() {
     const boardBtn = document.querySelector("#wizardBoardBtn");
     const alightBtn = document.querySelector("#wizardAlightBtn");
     const climbBtn = document.querySelector("#wizardClimbBtn");
+    const cabBtn = document.querySelector("#wizardCabBtn");
     const followBtn = document.querySelector("#wizardFollowBtn");
     const povBtn = document.querySelector("#wizardPovBtn");
     const board = boardableTram();
@@ -780,6 +825,11 @@ try {
       const show = climbableLadder();
       climbBtn.style.display = show ? "" : "none";
       if (show) climbBtn.textContent = wiz.onPlatform ? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";
+    }
+    if (cabBtn) {
+      const show = cabEnterable() || wiz.mode === "cab";
+      cabBtn.style.display = show ? "" : "none";
+      if (show) cabBtn.textContent = wiz.mode === "cab" ? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";
     }
     if (alightBtn) {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
@@ -826,6 +876,8 @@ try {
     if (wiz.mode === "ride") {
       const tram = trams.find((t) => t.key === wiz.tramKey);
       if (tram) baseYaw = tramWorldYaw(tram.run.pose().headingRad);
+    } else if (wiz.mode === "cab") {
+      baseYaw = CRANE_CAB.seatYaw; // ohjaamossa katse istuimen suuntaan (itään)
     }
     const yaw = baseYaw + povLookYaw;
     const pitch = Math.max(-1.2, Math.min(1.2, povLookPitch));
@@ -909,7 +961,7 @@ try {
     if (waveT >= 0) waveT += dt;
     if (waveT > 2.2) waveT = -1;
     const live = cloneParts(wizardRenderer.wizard);
-    if (wiz.mode === "ride") {
+    if (wiz.mode === "ride" || wiz.mode === "cab") {
       sitPose(live);
       if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
     } else if (waveT >= 0 && wiz.mode !== "climb") {
@@ -958,9 +1010,14 @@ try {
       // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
       // palauttaisi maan (0,06 m), koska tikkaiden kohta on
       // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
+      // Ohjaamossa korkeus on ohjaamon lattia (25,25 m): istuin
+      // on tasanteen rajauksen ulkopuolella (z 69,5), joten
+      // groundYAt palauttaisi maan.
       const y = wiz.mode === "climb"
         ? wiz.y
-        : groundYAt(wiz.x, wiz.z) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
+        : wiz.mode === "cab"
+          ? CRANE_CAB.floorY
+          : groundYAt(wiz.x, wiz.z) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
       wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
     }
@@ -1004,6 +1061,8 @@ try {
   if (boardBtn) boardBtn.addEventListener("click", () => { const s = boardableTram(); if (s) boardTram(s); });
   const climbBtn = document.querySelector("#wizardClimbBtn");
   if (climbBtn) climbBtn.addEventListener("click", () => { startClimb(); });
+  const cabBtn = document.querySelector("#wizardCabBtn");
+  if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });
   const alightBtn = document.querySelector("#wizardAlightBtn");
   if (alightBtn) alightBtn.addEventListener("click", () => { alightTram(); });
   const stopBtn = document.querySelector("#wizardStopBtn");
@@ -1386,10 +1445,12 @@ try {
       wizard: wizardRenderer ? {
         x: Math.round(wiz.x * 100) / 100,
         z: Math.round(wiz.z * 100) / 100,
-        y: Math.round((wiz.mode === "climb" ? wiz.y : groundYAt(wiz.x, wiz.z)) * 100) / 100,
+        y: Math.round((wiz.mode === "climb" ? wiz.y : wiz.mode === "cab" ? CRANE_CAB.floorY : groundYAt(wiz.x, wiz.z)) * 100) / 100,
         yaw: Math.round(wiz.yaw * 100) / 100,
         mode: wiz.mode,
         onPlatform: !!wiz.onPlatform,
+        inCab: !!wiz.inCab,
+        cabEnterable: cabEnterable(),
         climbable: climbableLadder(),
         tramKey: wiz.tramKey,
         seat: wiz.seat,

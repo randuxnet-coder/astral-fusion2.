@@ -342,7 +342,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // näkyy tikkaiden juurella ja tasanteella, tasanne on
   // groundYAtissa ja sen reuna rajoittaa kävelyä (25 m pudotus),
   // yläpäässä astutaan tasanteelle ja alapäässä takaisin maahan.
-  assert.match(source, /climbStep, climbPose, isOnCranePlatform, CRANE_LADDER, CRANE_PLATFORM, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
+  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
   assert.match(source, /function climbableLadder\(\)/, "kiipeämisen ehto on oma apuri");
   assert.match(source, /function startClimb\(\)/, "kiipeämisen aloitus on oma apuri");
   assert.match(source, /wiz\.mode = "climb";/, "kiipeäminen on oma tila");
@@ -359,6 +359,40 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /onPlatform: !!wiz\.onPlatform,/, "diag näyttää tasanteen");
   assert.ok(html.includes('id="wizardClimbBtn"'), "HTML:ssä on #wizardClimbBtn");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
+});
+
+test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-18)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Logiikka (CRANE_CAB + isCabDoorNear) tuodaan, tila on 'cab'.
+  assert.match(source, /isCabDoorNear, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
+  assert.match(source, /function cabEnterable\(\)/, "sisäänmenon ehto on oma apuri");
+  assert.match(source, /function enterCab\(\)/, "sisäänmeno on oma apuri");
+  assert.match(source, /function exitCab\(\)/, "ulosmeno on oma apuri");
+  assert.match(source, /wiz\.mode = "cab";/, "ohjaamo on oma tila");
+  assert.match(source, /wiz\.inCab = true;/, "ohjaamossa-tila talletetaan");
+  assert.match(source, /wiz\.x = CRANE_CAB\.seatX;/, "sisäänmeno napsauttaa istuimelle");
+  assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw;/, "istuimella kasvot itään");
+  assert.match(source, /setPovMode\(true\);/, "sisäänmeno kytkee taikurin silmistä -näkymän");
+  assert.match(source, /wiz\.x = CRANE_CAB\.exitX;/, "ulosmeno palauttaa tasanteelle oven eteen");
+  assert.match(source, /wiz\.yaw = CRANE_CAB\.exitYaw;/, "ulostullessa kasvot pohjoiseen");
+  assert.match(source, /if \(povMode\) setPovMode\(false\);/, "ulosmeno poistuu POV:stä");
+  // Istuma-asento ohjaamossa, korkeus on ohjaamon lattia —
+  // istuin on tasanteen rajauksen ulkopuolella (z 69,5), joten
+  // groundYAt palauttaisi maan.
+  assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
+  assert.match(source, /: wiz\.mode === "cab"\s*\? CRANE_CAB\.floorY/, "ohjaamossa korkeus on ohjaamon lattia");
+  // POV ohjaamossa: katse istuimen suuntaan (itään), ei wiz.yawin
+  // mukaan (se on sama arvo, mutta haara dokumentoi sen).
+  assert.match(source, /else if \(wiz\.mode === "cab"\) \{\s*baseYaw = CRANE_CAB\.seatYaw;/, "POV ohjaamossa katsoo istuimen suuntaan");
+  // "Pysäkille" toimii myös ohjaamosta: ensin ulos, sitten pysäkille.
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*wiz\.mode = "walk";\s*wiz\.inCab = false;/, "Pysäkille poistuu ensin ohjaamosta");
+  // Painike + tilarivi + diag.
+  assert.match(source, /cabBtn\.textContent = wiz\.mode === "cab" \? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";/, "painikkeen teksti riippuu tilasta");
+  assert.match(source, /" · ohjaamossa \(25 m\)"/, "tilarivi näyttää ohjaamon");
+  assert.match(source, /cabEnterable: cabEnterable\(\),/, "diag näyttää sisäänmenomahdollisuuden");
+  assert.match(source, /inCab: !!wiz\.inCab,/, "diag näyttää ohjaamossa-tilan");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  assert.ok(html.includes('id="wizardCabBtn"'), "HTML:ssä on #wizardCabBtn");
 });
 
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {
