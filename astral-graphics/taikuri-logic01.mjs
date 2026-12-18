@@ -345,21 +345,31 @@ export function isOnCranePlatform(x, z) {
 /**
  * Kiipeäminen tikkailla: input.up -1..1 (positiivinen = ylös).
  * Tila { x, z, y, climbPhase, moving }; x/z pysyvät tikkailla, y
- * liikkuu kiskojen välillä [y0, y1]. Vaihe etenee kiivetyn matkan
- * mukaan (yksi askelma = π, kuten walkPose: yksi askel = π).
+ * liikkuu maasta (0,06) yläpäähän (y1); alas mentäessä alapää
+ * on kiskojen alapää (y0). Vaihe etenee kiivetyn matkan mukaan
+ * (yksi askelma = π, kuten walkPose: yksi askel = π).
  * Palauttaa uuden tilan + { atTop, atBottom }.
  */
 export function climbStep(state, input, dt) {
   const up = Math.max(-1, Math.min(1, input?.up ?? 0));
   if (Math.abs(up) < 0.05) return { ...state, moving: false, atTop: false, atBottom: false };
   const dy = up * CLIMB_SPEED_M_S * dt;
-  const y = Math.max(CRANE_LADDER.y0, Math.min(CRANE_LADDER.y1, state.y + dy));
+  // Yläraja vain noustessa, alaraja vain laskiessa. Lähtö on maan
+  // tasolla (y 0,06), tikkaiden alapään (y0 0,8) alapuolella, joten
+  // alarajan pakotus nousun alussa napsauttaisi y:n 0,8:aan ja
+  // atBottom (y <= y0) laukeaisi heti ensimmäisellä askeleella —
+  // demo vaihtaisi tilan takaisin walk-tilaan ennen kuin
+  // kiipeäminen alkaakaan (selaintarkistus 2026-12-18: yksi
+  // W-painallus tikkailla → mode walk, y 0,06).
+  const y = up > 0
+    ? Math.min(CRANE_LADDER.y1, state.y + dy)
+    : Math.max(CRANE_LADDER.y0, state.y + dy);
   const climbPhase = (state.climbPhase || 0) + (Math.PI / CRANE_LADDER.rungStep) * Math.abs(dy);
   return {
     ...state,
     x: CRANE_LADDER.x, z: CRANE_LADDER.z, y, climbPhase, moving: true,
     atTop: y >= CRANE_LADDER.y1,
-    atBottom: y <= CRANE_LADDER.y0,
+    atBottom: up < 0 && y <= CRANE_LADDER.y0,
   };
 }
 
