@@ -196,6 +196,12 @@ test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)"
   assert.match(diag, /scene\.pick\(px, py\)/, "pickAt käyttää scene.pickia");
   assert.match(diag, /name: mesh\.name/, "meshesNear paljastaa meshin nimen");
   assert.match(diag, /name: m\.name/, "pickAt paljastaa meshin nimen");
+  // ?diag=wizard on ELÄVÄ (2026-12-18): aiemmin <pre> kirjoitettiin
+  // kerran latauksessa, joten se näytti aina lähtötilaa (20,46, walk)
+  // myös kyydissä — selaintarkistus luki sijainnit väärin.
+  const full = readFileSync(demoPath, "utf8");
+  assert.match(full, /setInterval\(\(\) => \{ pre\.textContent = JSON\.stringify\(readDiag\(\), null, 2\); \}, 500\);/, "diag päivittyy 500 ms välein");
+  assert.match(full, /if \(fn === "wizard" \|\| fn === "trams" \|\| fn === "all"\) \{/, "vain tilat päivittyvät, kertakyselyt eivät");
 });
 
 test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-12-18)", () => {
@@ -274,7 +280,9 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.ok(source.includes("lastVisibleCount"), "näkyvien erien määrä talletetaan");
   assert.match(source, /status\.textContent = `\$\{backendDetails\}.*lastVisibleCount.*wizardStatusText\(\)\}`/s, "tilarivi päivittyy joka ruudulla");
   // Diag: taikuri + tuntemattomalle funktiolle ohje, ei "null".
-  assert.match(source, /else if \(fn === "wizard"\) \{\s*out = diag\.wizard;/, "diag=wizard toimii");
+  // (2026-12-18: readDiag palauttaa diag.wizardin; <pre> päivittyy
+  // 500 ms välein, joten tila on elävä eikä lataushetken tilannekuva.)
+  assert.match(source, /else if \(fn === "wizard"\) \{\s*return diag\.wizard;/, "diag=wizard toimii");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 
@@ -287,7 +295,7 @@ test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () =>
   assert.match(source, /astral-diag-output/, "diag-tulosteen elementin id on");
   assert.match(source, /meshesNear\(x, z, r\)/, "?diag=meshesNear ajaa meshesNearin");
   assert.match(source, /pickAt\(px, py\)/, "?diag=pickAt ajaa pickAtin");
-  assert.match(source, /JSON\.stringify\(out, null, 2\)/, "tulos kirjoitetaan JSONina");
+  assert.match(source, /JSON\.stringify\(readDiag\(\), null, 2\)/, "tulos kirjoitetaan JSONina");
   // stripComments poistaa kommentit, joten tyhjä catch-lohko
   // näkyy siivottuna: debug-virhe ei kaada sivua.
   assert.match(source, /} catch \{\s*\}/, "debug-virhe ei kaada sivua");

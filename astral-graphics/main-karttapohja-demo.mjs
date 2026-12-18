@@ -1281,29 +1281,37 @@ try {
   try {
     const diagParam = new URLSearchParams(window.location.search).get("diag");
     if (diagParam) {
-      const diag = window.AstralKarttapohjaDiag();
-      let out = null;
       const [fn, argStr] = diagParam.split(":");
-      if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
-        const [x, z, r] = (argStr || "").split(",").map(Number);
-        out = diag.meshesNear(x, z, r);
-      } else if (fn === "pickAt" && typeof diag.pickAt === "function") {
-        const [px, py] = (argStr || "").split(",").map(Number);
-        out = diag.pickAt(px, py);
-      } else if (fn === "trams") {
-        out = diag.trams;
-      } else if (fn === "all") {
-        out = diag;
-      } else if (fn === "wizard") {
-        out = diag.wizard;
-      } else {
-        out = { help: "diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard" };
-      }
+      const readDiag = () => {
+        const diag = window.AstralKarttapohjaDiag();
+        if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
+          const [x, z, r] = (argStr || "").split(",").map(Number);
+          return diag.meshesNear(x, z, r);
+        } else if (fn === "pickAt" && typeof diag.pickAt === "function") {
+          const [px, py] = (argStr || "").split(",").map(Number);
+          return diag.pickAt(px, py);
+        } else if (fn === "trams") {
+          return diag.trams;
+        } else if (fn === "all") {
+          return diag;
+        } else if (fn === "wizard") {
+          return diag.wizard;
+        } else {
+          return { help: "diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard" };
+        }
+      };
       const pre = document.createElement("pre");
       pre.id = "astral-diag-output";
-      pre.textContent = JSON.stringify(out, null, 2);
+      pre.textContent = JSON.stringify(readDiag(), null, 2);
       pre.style.cssText = "position:fixed;left:8px;top:8px;z-index:9999;background:#fff;color:#000;font-size:12px;max-height:80vh;overflow:auto;padding:8px;margin:0;";
       document.body.appendChild(pre);
+      // Tilat (wizard/trams/all) päivittyvät — aiemmin <pre> kirjoitettiin
+      // kerran sivun latauksessa, joten se näytti aina lähtötilaa
+      // (x 20, z 46, walk) myös kyydissä (selaintarkistus 2026-12-18).
+      // Kertakyselyt (meshesNear/pickAt) eivät päivity.
+      if (fn === "wizard" || fn === "trams" || fn === "all") {
+        setInterval(() => { pre.textContent = JSON.stringify(readDiag(), null, 2); }, 500);
+      }
     }
   } catch { /* debug-tuloste vain; virhe ei saa kaataa sivua */ }
   detachLifecycle = attachAstralBrowserLifecycle(core);
