@@ -241,10 +241,80 @@ export function sitPose(parts) {
 }
 
 /**
- * Ratikan paikallinen piste (vaunun kehys: +X keula, +Y ylös, +Z oikea
- * sivu) maailman koordinaateiksi. pose on ratikan ajon pose()
- * ({ x, z, headingRad }); Astral-heading on atan2(dz, dx).
+ * Kävelyanimaatio (2026-12-18, Mika: "tässä versiossa on vähintään se
+ * kävelyanimaatio" + nopeus joystickin vedon mukaan).
+ *
+ * Nopeus tulee jo joystickin vedosta: moveWizard kulkee
+ * min(mag, 1) * 2.2 m/s, missä mag on vedon suuruus (0-1) — pieni veto
+ * on hidas kävely, täysi veto 2,2 m/s. Tämä funktio tekee askeleet:
+ * reidet heiluvat vuorotellen eteen/taakse lonkan ympäri, polvi
+ * koukistuu eteenpäin heilahtaessa, kädet heiluvat vastatahtiin.
+ * Sama kaksivaiheinen kierto kuin sitPose (reisi lonkasta, sääri
+ * uudesta polvesta) — viitta peittää reidet, joten näkyvin osa on
+ * säärien ja kenkien askel + pomppu.
+ *
+ * Vaihe (phase) etenee MATKAN mukaan, ei ajan — muuten jalat
+ * liukuvat maata vasten. Yksi askel = π vaihetta, askelpituus 0,6 m.
+ * Amplitudi (amp, 0-1) skaalaa askeleen nopeuden mukaan: pieni veto
+ * on pieni askel, täysi veto täysi askel. amp 0 = ei liikettä.
+ * Muokkaa osat paikallaan ja palauttaa ne.
  */
+export function walkPose(parts, phase, amp = 1) {
+  if (!Array.isArray(parts) || !Number.isFinite(phase) || !Number.isFinite(amp) || amp <= 0) return parts;
+  const a = Math.max(0, Math.min(1, amp));
+  const byName = (n) => parts.find((p) => p.name === n);
+  const mean = (pts) => pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length), [0, 0, 0]);
+  for (const [side, offset] of [['Oikea', 0], ['Vasen', Math.PI]]) {
+    const ph = phase + offset;
+    const leg = byName(side + ' jalka');
+    const thigh = byName(side + ' reisi');
+    const shin = byName(side + ' sääri');
+    const shoe = byName(side + ' kenkä');
+    if (!leg?.points?.length || !thigh?.points?.length || !shin?.points?.length) continue;
+    const hip = leg.points[0];
+    const knee = leg.points.length >= 3
+      ? leg.points[1]
+      : leg.points[0].map((v, i) => (v + leg.points[leg.points.length - 1][i]) / 2);
+    // 1) Reisi + sääri + kenkä eteen/taakse lonkan ympäri.
+    // Eteen = negatiivinen (kuten sitPose: -90° vei reiden eteen).
+    const thighDeg = -25 * a * Math.sin(ph);
+    for (const p of [thigh, shin, shoe, leg]) {
+      if (!p?.points?.length) continue;
+      p.points = p.points.map((q) => rotX(q, hip, thighDeg));
+    }
+    // 2) Sääri + kenkä: polvi koukistuu eteenpäin heilahtaessa
+    // (jalka ilmassa), suoristuu kun jalka painuu maahan.
+    const kneeDeg = 30 * a * Math.max(0, Math.cos(ph));
+    const kneeNow = rotX(knee, hip, thighDeg);
+    for (const p of [shin, shoe]) {
+      if (!p?.points?.length) continue;
+      p.points = p.points.map((q) => rotX(q, kneeNow, kneeDeg));
+    }
+    if (leg.points.length >= 3) {
+      leg.points[2] = rotX(leg.points[2], kneeNow, kneeDeg);
+    } else if (leg.points.length === 2) {
+      leg.points[1] = rotX(leg.points[1], kneeNow, kneeDeg);
+    }
+    // Kädet vastatahtiin (sama olkapään nivel kuin D16V:ssä:
+    // kyynärpään pallo peilataan olkavarren keskipisteen yli).
+    const upper = byName(side + ' olkavarsi');
+    const elbowBall = byName(side + ' kyynärpää');
+    const forearm = byName(side + ' kyynärvarsi');
+    const palm = byName(side + ' kämmen');
+    if (!upper?.points?.length) continue;
+    const elbowJoint = elbowBall?.points?.length ? mean(elbowBall.points) : upper.points[upper.points.length - 1];
+    const upperCentre = mean(upper.points);
+    const pivot = upperCentre.map((v, i) => 2 * v - elbowJoint[i]);
+    const armDeg = -8 * a * Math.sin(ph + Math.PI);
+    const members = [upper, elbowBall, forearm, palm,
+      ...parts.filter((p) => p.name === side + ' kalvosin · D16ZB')];
+    for (const m of members.filter(Boolean)) {
+      if (!m.points?.length) continue;
+      m.points = m.points.map((q) => rotX(q, pivot, armDeg));
+    }
+  }
+  return parts;
+}
 export function tramLocalToWorld(pose, local) {
   const c = Math.cos(pose.headingRad), s = Math.sin(pose.headingRad);
   return [

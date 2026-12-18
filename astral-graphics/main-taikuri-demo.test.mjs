@@ -21,6 +21,7 @@ import {
   trickMix,
   moveWizard,
   sitPose,
+  walkPose,
   tramLocalToWorld,
   tramWorldYaw,
 } from './taikuri-logic01.mjs';
@@ -178,6 +179,47 @@ test('sitPose: reidet eteen, sääret alas, pää ylhäällä', () => {
   assert.ok(thighL[2] > 0.1 && Math.abs(thighL[1] - thigh[1]) < 0.05, 'left thigh mirrors the right');
 });
 
+test('walkPose: jalat vuorottelevat, askel skaalautuu vedon mukaan (2026-12-18)', () => {
+  const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
+  const centre = (parts, n) => {
+    const p = parts.find((q) => q.name === n);
+    return p.points.reduce((s, q) => s.map((v, i) => v + q[i] / p.points.length), [0, 0, 0]);
+  };
+  const shoeZ = (parts, side) => centre(parts, side + ' kenkä')[2];
+  // Vaihe π/2: oikea jalka edessä (reisi max edessä, polvi suora),
+  // vasen takana; vaihe 3π/2: päinvastoin. (Vaihe 0 on ohitus, jossa
+  // polvi on koukussa — kenkä on silloin takana, ei edessä.)
+  const wFwd = buildWizard(model).wizard;
+  walkPose(wFwd, Math.PI / 2, 1);
+  const rF = shoeZ(wFwd, 'Oikea'), lF = shoeZ(wFwd, 'Vasen');
+  assert.ok(rF > lF + 0.05, `phase π/2: right shoe forward (${rF}) vs left (${lF})`);
+  const wBack = buildWizard(model).wizard;
+  walkPose(wBack, 3 * Math.PI / 2, 1);
+  const rB = shoeZ(wBack, 'Oikea'), lB = shoeZ(wBack, 'Vasen');
+  assert.ok(lB > rB + 0.05, `phase 3π/2: left shoe forward (${lB}) vs right (${rB})`);
+  // Täysi sykli (2π) palaa saman vaiheen asentoon (vaihe 0: polvi
+  // koukussa, joten sykli ei käy läpi lepoasentoa — se on kävelylle
+  // luonnollista, polvi ei ole koskaan täysin suora).
+  const wFull = buildWizard(model).wizard;
+  walkPose(wFull, 2 * Math.PI, 1);
+  const wZero = buildWizard(model).wizard;
+  walkPose(wZero, 0, 1);
+  assert.ok(Math.abs(shoeZ(wFull, 'Oikea') - shoeZ(wZero, 'Oikea')) < 0.02, 'full cycle returns to phase 0');
+  // Amplitudi 0 = ei liikettä; puoli amplitudia = puoli askelta.
+  const wStill = buildWizard(model).wizard;
+  const before = shoeZ(wStill, 'Oikea');
+  walkPose(wStill, Math.PI / 2, 0);
+  assert.ok(Math.abs(shoeZ(wStill, 'Oikea') - before) < 1e-9, 'amp 0 leaves the feet still');
+  const wHalf = buildWizard(model).wizard;
+  walkPose(wHalf, Math.PI / 2, 0.5);
+  assert.ok(Math.abs(shoeZ(wHalf, 'Oikea') - before - (rF - before) / 2) < 0.02, 'amp 0.5 is half a step');
+  // Kädet heiluvat vastatahtiin: oikea kämmen taakse, kun oikea jalka on edessä.
+  const palmZ = (parts, side) => centre(parts, side + ' kämmen')[2];
+  const p0 = buildWizard(model).wizard;
+  walkPose(p0, Math.PI / 2, 1);
+  assert.ok(palmZ(p0, 'Oikea') < palmZ(p0, 'Vasen'), `arms counter-swing: right palm ${palmZ(p0, 'Oikea')} vs left ${palmZ(p0, 'Vasen')}`);
+});
+
 test('tramLocalToWorld + tramWorldYaw: ratikan keula itään ja etelään', () => {
   // Itään (heading 0): vaunun +X on maailman +X, +Z on maailman +Z.
   const east = { x: 10, z: 20, headingRad: 0 };
@@ -252,6 +294,11 @@ test('taikuri-demo: demo käyttää logiikkaa ja Babylonia, HTML:ssä mallitiedo
   assert.ok(demo.includes('taikuri-render01.mjs'), 'demo uses the shared wizard renderer');
   assert.ok(demo.includes('BabylonRuntime.mjs'), 'demo imports BabylonRuntime');
   assert.ok(demo.includes('createWizardRenderer'), 'demo builds the wizard from the model');
+  // Kävelyanimaatio (2026-12-18): vaihe matkan mukaan, amplitudi
+  // nopeuden mukaan (joystickin veto), pomppu vaiheen mukaan.
+  assert.ok(demo.includes('walkPose(live, wiz.walkPhase'), 'demo applies the walk cycle');
+  assert.ok(demo.includes('walked / 0.6 * Math.PI'), 'walk phase advances with distance');
+  assert.ok(demo.includes('Math.abs(Math.sin(wiz.walkPhase'), 'walk bob follows the phase');
   const htmlPath = path.join(dir, '..', 'experiments', 'astral-graphics-chase01', 'taikuri.html');
   assert.ok(existsSync(htmlPath), 'taikuri.html exists');
   const html = readFileSync(htmlPath, 'utf8');

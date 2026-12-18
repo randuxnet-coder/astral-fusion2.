@@ -19,6 +19,7 @@ import {
   cloneParts,
   trickMix,
   moveWizard,
+  walkPose,
 } from "./taikuri-logic01.mjs";
 
 const $ = (id) => document.querySelector(id);
@@ -166,7 +167,14 @@ async function mount() {
     if (keys.has("KeyA") || keys.has("ArrowLeft")) ix -= 1;
     if (joy.active) { ix += joy.x; iz += -joy.y; }
     const input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+    const bx = wiz.x, bz = wiz.z;
     wiz = moveWizard(wiz, input, dt);
+    // Kävelyanimaation vaihe matkan mukaan, amplitudi nopeuden mukaan
+    // (joystickin veto) — kuten kartalla.
+    const walked = Math.hypot(wiz.x - bx, wiz.z - bz);
+    wiz.walkPhase = (wiz.walkPhase || 0) + walked / 0.6 * Math.PI;
+    const targetAmp = wiz.moving ? Math.min(1, Math.hypot(input.x, input.z)) : 0;
+    wiz.walkAmp = (wiz.walkAmp || 0) + (targetAmp - (wiz.walkAmp || 0)) * Math.min(1, dt * 8);
 
     // Eleet: wave (2.2 s) tai temppu (3.5 s, käsi ylös 'point'-eleellä).
     if (waveT >= 0) waveT += dt;
@@ -177,6 +185,8 @@ async function mount() {
     if (waveT >= 0) model.D16V.pose(live, { clip: "wave" }, waveT);
     else if (trickT >= 0 && trickT < 2.6) model.D16V.pose(live, { clip: "point" }, trickT);
     else model.D16V.pose(live, { clip: "idle" }, now);
+    // Kävelyanimaatio: askeleet + käsien vastatahti.
+    if ((wiz.walkAmp || 0) > 0.01) walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
     // Sormet seuraavat kämmeniä: johdetaan uudelleen posetetusta mallista.
     const freshFingers = model.D16W.fingers(live);
     for (let i = 0; i < freshFingers.length && fingerStart + i < live.length; i++) {
@@ -186,8 +196,8 @@ async function mount() {
     // Synkkaa taikurin meshejä posetetusta mallista.
     renderer.sync(live);
 
-    // Taikurin juuri: paikka + suunta + kävelyn pomppu.
-    wizardRoot.position = new Babylon.Vector3(wiz.x, wiz.moving ? Math.abs(Math.sin(now * 9)) * 0.04 : 0, wiz.z);
+    // Taikurin juuri: paikka + suunta + kävelyn pomppu (vaiheen mukaan).
+    wizardRoot.position = new Babylon.Vector3(wiz.x, (wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0, wiz.z);
     wizardRoot.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
 
     // Hattu: päässä, kädessä tai matkalla (temppu).

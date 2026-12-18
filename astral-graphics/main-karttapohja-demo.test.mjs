@@ -246,12 +246,29 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\)/, "joystickin veto päättyy ikkunassa");
   assert.match(source, /try \{ stick\?\.setPointerCapture\(e\.pointerId\); \} catch/, "kaappaus ei kaada joystickia");
   assert.match(source, /window\.removeEventListener\("pointermove", onWizardJoyMove\)/, "joystickin kuuntelija poistetaan");
+  // Kävelyanimaatio (2026-12-18, Mika): vaihe matkan mukaan (jalat
+  // eivät liuku), amplitudi nopeuden mukaan (joystickin veto: pieni
+  // veto = pieni askel, täysi veto = täysi askel), pomppu vaiheen mukaan.
+  assert.match(source, /walkPose\(live, wiz\.walkPhase \|\| 0, wiz\.walkAmp \|\| 0\)/, "kävelyanimaatio ajetaan");
+  assert.match(source, /wiz\.walkPhase = \(wiz\.walkPhase \|\| 0\) \+ walked \/ 0\.6 \* Math\.PI;/, "vaihe etenee matkan mukaan");
+  assert.match(source, /const targetAmp = wiz\.moving \? Math\.min\(1, Math\.hypot\(input\.x, input\.z\)\) : 0;/, "amplitudi on nopeuden suhde");
+  assert.match(source, /Math\.abs\(Math\.sin\(wiz\.walkPhase \|\| 0\)\) \* 0\.04 \* \(wiz\.walkAmp \|\| 0\)/, "pomppu seuraa vaihetta");
   // Selaintarkistus 2026-12-18: nousun kamera käytävälle päin (ei seinän
   // läpi) + kohde napsaistaan hypyn jälkeen suoraan taikurin luo.
+  assert.match(source, /function aimRideCamera\(tram\)/, "nousun kamera on oma apuri");
+  assert.match(source, /aimRideCamera\(spot\.tram\)/, "nousu tähtää kameran käytävälle");
   assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(dir\[2\] \/ dl, dir\[0\] \/ dl\)/, "nousun kamera osoittaa käytävälle");
   assert.match(source, /runtime\.camera\.beta = Math\.acos\(dir\[1\] \/ dl\)/, "nousun kamera hieman yläviistosta");
   assert.ok(source.includes("wizardSnapTarget = true"), "hyppy napsauttaa kameran kohteen");
   assert.match(source, /if \(wizardSnapTarget\) \{\s*runtime\.camera\.target = desired;/, "napsautus ohittaa liun");
+  // Kamera kääntyy ratikan mukana: kiinteä alpha jäi seinän puolelle,
+  // kun ratikka kääntyi kaarteessa — istuva taikuri katosi näkyvistä.
+  assert.match(source, /let wizardLastHeading = null;/, "ratikan suunta talletetaan");
+  assert.match(source, /runtime\.camera\.alpha \+= dh;/, "kamera seuraa ratikan käännöstä");
+  assert.match(source, /if \(wiz\.mode === "ride"\) \{\s*const tram = trams\.find\(\(t\) => t\.key === wiz\.tramKey\);\s*if \(tram\) aimRideCamera\(tram\);/, "seuranta takaisin päälle tähtää käytävälle");
+  // "Pysäkille" toimii myös kyydissä: ensin pois kyydistä, sitten
+  // lähimmälle pysäkille — muuten se ei tehnyt mitään kyydissä.
+  assert.ok(!source.includes('if (wiz.mode === "ride") return;'), "Pysäkille ei palaa tyhjää kyydissä");
   // Tilarivi joka ruudulla: "nouse ratikkaan!" -vihje ei saa jäädä
   // roikkumaan ratikan lähdettyä.
   assert.ok(source.includes("lastVisibleCount"), "näkyvien erien määrä talletetaan");

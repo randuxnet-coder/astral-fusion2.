@@ -44,7 +44,7 @@ import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "..
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -576,6 +576,11 @@ try {
   // napsaistaan suoraan taikurin luo — liuku vanhasta paikasta kadotti
   // hänet välillä näkyvistä (selaintarkistus 2026-12-18).
   let wizardSnapTarget = false;
+  // Ratikan suunta edellisellä ruudulla: seuranta kääntää kameraa
+  // ratikan mukana, jotta käytävän puoli pysyy käytävän puolella
+  // myös kaarteissa (kiinteä alpha jäi seinän puolelle, kun ratikka
+  // kääntyi — selaintarkistus 2026-12-18).
+  let wizardLastHeading = null;
   const wizardKeys = new Set();
   const wizardJoy = { x: 0, y: 0, active: false };
   let wizardLastTick = Date.now();
@@ -615,18 +620,12 @@ try {
     }
     return null;
   }
-  function boardTram(spot) {
-    const seat = nearestSeat(spot.tram, spot.doorX, spot.side);
-    if (!seat) return;
-    wiz.mode = "ride";
-    wiz.tramKey = spot.tram.key;
-    wiz.seat = { x: seat.center[0], z: seat.center[2] };
-    runtime.camera.radius = WIZARD_FOLLOW_RADIUS_RIDE;
-    // Kamera käytävälle päin (edestä-sivulta): istuva taikuri näkyy,
-    // ei seinän läpi. Babylon ArcRotateCamera: offset =
-    // r·(cos α·sin β, cos β, sin α·sin β), joten α = atan2(dz, dx),
-    // β = acos(dy). Suunta = käytävä + hieman keulaan + hieman ylös.
-    const pose = spot.tram.run.pose();
+  // Kamera käytävälle päin (edestä-sivulta): istuva taikuri näkyy,
+  // ei seinän läpi. Babylon ArcRotateCamera: offset =
+  // r·(cos α·sin β, cos β, sin α·sin β), joten α = atan2(dz, dx),
+  // β = acos(dy). Suunta = käytävä + hieman keulaan + hieman ylös.
+  function aimRideCamera(tram) {
+    const pose = tram.run.pose();
     const origin = tramLocalToWorld(pose, [0, 0, 0]);
     const aisle = tramLocalToWorld(pose, [0, 0, -Math.sign(wiz.seat.z)]);
     const bow = tramLocalToWorld(pose, [1, 0, 0]);
@@ -638,6 +637,16 @@ try {
     const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1;
     runtime.camera.alpha = Math.atan2(dir[2] / dl, dir[0] / dl);
     runtime.camera.beta = Math.acos(dir[1] / dl);
+    wizardLastHeading = pose.headingRad;
+  }
+  function boardTram(spot) {
+    const seat = nearestSeat(spot.tram, spot.doorX, spot.side);
+    if (!seat) return;
+    wiz.mode = "ride";
+    wiz.tramKey = spot.tram.key;
+    wiz.seat = { x: seat.center[0], z: seat.center[2] };
+    runtime.camera.radius = WIZARD_FOLLOW_RADIUS_RIDE;
+    aimRideCamera(spot.tram);
     wizardSnapTarget = true;
     updateWizardButtons();
   }
@@ -652,12 +661,21 @@ try {
     wiz.mode = "walk";
     wiz.tramKey = null;
     wiz.seat = null;
+    wizardLastHeading = null;
     runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
     wizardSnapTarget = true;
     updateWizardButtons();
   }
   function goToNearestStop() {
-    if (wiz.mode === "ride") return;
+    // Toimii myös ratikassa: ensin pois kyydistä, sitten lähimmälle
+    // pysäkille — muuten "Pysäkille" ei tehnyt mitään kyydissä ja
+    // kamera jäi osoittamaan rakennuksia (selaintarkistus 2026-12-18).
+    if (wiz.mode === "ride") {
+      wiz.mode = "walk";
+      wiz.tramKey = null;
+      wiz.seat = null;
+      wizardLastHeading = null;
+    }
     let best = null, bestD = Infinity;
     for (const stop of LOOP_STOPS) {
       const p = stop.platform;
@@ -715,10 +733,20 @@ try {
       if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) ix -= 1;
       if (wizardJoy.active) { ix += wizardJoy.x; iz += -wizardJoy.y; }
       const input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+      const bx = wiz.x, bz = wiz.z;
       wiz = moveWizard(wiz, input, dt);
       // Rajaa kaupungin alueelle (330×290 m).
       wiz.x = Math.max(-165, Math.min(165, wiz.x));
       wiz.z = Math.max(-145, Math.min(145, wiz.z));
+      // Kävelyanimaation vaihe etenee MATKAN mukaan (ei ajan), jotta
+      // jalat eivät liuku; amplitudi on nopeuden suhde eli joystickin
+      // vedon suuruus (pieni veto = pieni askel, täysi veto = täysi
+      // askel). Amplitudi pehmenee, jotta pysähdys ei napsauta
+      // jalkoja takaisin neutraaliin.
+      const walked = Math.hypot(wiz.x - bx, wiz.z - bz);
+      wiz.walkPhase = (wiz.walkPhase || 0) + walked / 0.6 * Math.PI;
+      const targetAmp = wiz.moving ? Math.min(1, Math.hypot(input.x, input.z)) : 0;
+      wiz.walkAmp = (wiz.walkAmp || 0) + (targetAmp - (wiz.walkAmp || 0)) * Math.min(1, dt * 8);
     }
     if (waveT >= 0) waveT += dt;
     if (waveT > 2.2) waveT = -1;
@@ -730,6 +758,12 @@ try {
       wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
     } else {
       wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
+    }
+    // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
+    // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
+    // jälkeen posetetuista kämmenistä, joten ne seuraavat mukana.
+    if (wiz.mode === "walk" && (wiz.walkAmp || 0) > 0.01) {
+      walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
     }
     const freshFingers = wizardModel.D16W.fingers(live);
     for (let i = 0; i < freshFingers.length && wizardRenderer.fingerStart + i < live.length; i++) {
@@ -743,9 +777,22 @@ try {
         const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
         wizardRenderer.root.position = new Babylon.Vector3(wp[0], wp[1], wp[2]);
         wizardRenderer.root.rotation = new Babylon.Vector3(0, tramWorldYaw(pose.headingRad), 0);
+        // Käännä kameraa ratikan mukana: käytävän suunnan maailmankulma
+        // kasvaa suunnan mukana, joten alpha kasvaa saman verran.
+        // Käyttäjän oma kierto säilyy, sillä lisätään vain ratikan
+        // muutos — kamera ei hyppää takaisin käytävälle, jos käyttäjä
+        // on kiertänyt sen muualle.
+        if (followWizard) {
+          if (wizardLastHeading === null) wizardLastHeading = pose.headingRad;
+          let dh = pose.headingRad - wizardLastHeading;
+          while (dh > Math.PI) dh -= 2 * Math.PI;
+          while (dh < -Math.PI) dh += 2 * Math.PI;
+          runtime.camera.alpha += dh;
+          wizardLastHeading = pose.headingRad;
+        }
       }
     } else {
-      const y = groundYAt(wiz.x, wiz.z) + (wiz.moving ? Math.abs(Math.sin(nowSec * 9)) * 0.04 : 0);
+      const y = groundYAt(wiz.x, wiz.z) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
       wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
     }
@@ -783,6 +830,13 @@ try {
     followWizard = !followWizard;
     if (followWizard && wizardRenderer) {
       runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
+      // Seuranta takaisin päälle kyydissä: kamera taas käytävälle päin,
+      // ettei se jää seinän puolelle vapaasta kiertelystä.
+      if (wiz.mode === "ride") {
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram) aimRideCamera(tram);
+      }
+      wizardSnapTarget = true;
     }
     updateWizardButtons();
   });
