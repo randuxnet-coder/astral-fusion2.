@@ -38,6 +38,9 @@ const DRIVER_SHIRT = [0.20, 0.25, 0.45];
 // Kukin ovi on kaksilehtinen; lehdet liukuvat avautuessa ±0,55 m x-suunnassa.
 export const DOOR_X = [3.5, -3.5];
 export const DOOR_LEAF_SLIDE_M = 0.55;
+// Sisälattia: oven alareuna / istuimen ala (istuimen pinta on 1,4 m,
+// lattia 0,9 m — istuin on 0,5 m lattian yläpuolella).
+export const TRAM_FLOOR_Y = 0.9;
 
 // Istuinten x-paikat / sivu (10 kpl): ovialueet x ±[2,6, 4,4] jäävät vapaiksi.
 const SEAT_X = [-5.9, -5.0, -2.0, -1.1, -0.2, 0.7, 1.6, 2.5, 5.0, 5.9];

@@ -20,6 +20,9 @@ import {
   hatSolids,
   trickMix,
   moveWizard,
+  sitPose,
+  tramLocalToWorld,
+  tramWorldYaw,
 } from './taikuri-logic01.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -146,6 +149,49 @@ test('hatSolids: kiinteä hattu renkaiden säteistä (lieri, kruunu, nauha)', ()
   assert.equal(band.color, '#9d3049');
 });
 
+test('sitPose: reidet eteen, sääret alas, pää ylhäällä', () => {
+  const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
+  const { wizard } = buildWizard(model);
+  const centre = (p) => p.points.reduce((s, q) => s.map((v, i) => v + q[i] / p.points.length), [0, 0, 0]);
+  const byName = (n) => wizard.find((p) => p.name === n);
+  const hipBefore = byName('Oikea jalka').points[0]; // luurangan ylin piste = lonkka
+  const hipY = hipBefore[1];
+  sitPose(wizard);
+  const thigh = centre(byName('Oikea reisi'));
+  const shin = centre(byName('Oikea sääri'));
+  const shoe = centre(byName('Oikea kenkä'));
+  const head = centre(byName('Taikurin pää'));
+  const hips = centre(byName('Taikurin lantio'));
+  // Reisi eteen vaakaan: keskikohta lonkan edessä ja lonkan korkeudella.
+  assert.ok(thigh[2] > hipBefore[2] + 0.1, `thigh forward: ${thigh[2]} vs hip ${hipBefore[2]}`);
+  assert.ok(Math.abs(thigh[1] - hipY) < 0.08, `thigh at hip height: ${thigh[1]} vs ${hipY}`);
+  // Sääri alas: keskikohta polven alla ja polven kohdalla z:ssa.
+  assert.ok(shin[1] < thigh[1] - 0.05, `shin below the thigh: ${shin[1]} vs ${thigh[1]}`);
+  assert.ok(Math.abs(shin[2] - thigh[2]) < 0.12, `shin under the knee: ${shin[2]} vs ${thigh[2]}`);
+  // Kenkä polven alla, edessä; pää ja lantio paikoillaan.
+  assert.ok(shoe[1] < thigh[1], `shoe below the seat: ${shoe[1]}`);
+  assert.ok(shoe[2] > hipBefore[2], `shoe forward: ${shoe[2]}`);
+  assert.ok(Math.abs(head[1] - 1.51) < 0.05, `head stays up: ${head[1]}`);
+  assert.ok(Math.abs(hips[1] - 0.47) < 0.05, `hips stay on the seat: ${hips[1]}`);
+  // Vasen jalka peilaa oikeaa.
+  const thighL = centre(byName('Vasen reisi'));
+  assert.ok(thighL[2] > 0.1 && Math.abs(thighL[1] - thigh[1]) < 0.05, 'left thigh mirrors the right');
+});
+
+test('tramLocalToWorld + tramWorldYaw: ratikan keula itään ja etelään', () => {
+  // Itään (heading 0): vaunun +X on maailman +X, +Z on maailman +Z.
+  const east = { x: 10, z: 20, headingRad: 0 };
+  assert.deepEqual(tramLocalToWorld(east, [3, 0.9, 0.85]).map((v) => +v.toFixed(3)), [13, 0.9, 20.85]);
+  assert.ok(close(tramWorldYaw(0), Math.PI / 2), 'facing east, yaw π/2');
+  // Etelään (heading π/2): vaunun +X on maailman +Z, +Z on maailman -X.
+  const south = { x: 10, z: 20, headingRad: Math.PI / 2 };
+  assert.deepEqual(tramLocalToWorld(south, [3, 0.9, 0.85]).map((v) => +v.toFixed(3)), [9.15, 0.9, 23]);
+  assert.ok(close(tramWorldYaw(Math.PI / 2), 0), 'facing south, yaw 0');
+  // Länteen (heading π): vaunun +X on maailman -X.
+  const west = { x: 10, z: 20, headingRad: Math.PI };
+  assert.deepEqual(tramLocalToWorld(west, [3, 0.9, 0.85]).map((v) => +v.toFixed(3)), [7, 0.9, 19.15]);
+});
+
 test('trickMix: vaiheet etenevät 0 -> 3.5 s', () => {
   const m0 = trickMix(0);
   assert.ok(m0.armUp === 0 && m0.hatToHand === 0 && m0.rabbitOut === 0 && !m0.done);
@@ -182,8 +228,9 @@ test('cloneParts: kopio ei jaa pisteitä alkuperäisen kanssa', () => {
 test('taikuri-demo: demo käyttää logiikkaa ja Babylonia, HTML:ssä mallitiedostot', () => {
   const demo = readFileSync(path.join(dir, 'main-taikuri-demo.mjs'), 'utf8');
   assert.ok(demo.includes('taikuri-logic01.mjs'), 'demo imports the logic module');
+  assert.ok(demo.includes('taikuri-render01.mjs'), 'demo uses the shared wizard renderer');
   assert.ok(demo.includes('BabylonRuntime.mjs'), 'demo imports BabylonRuntime');
-  assert.ok(demo.includes('buildWizard'), 'demo builds the wizard from the model');
+  assert.ok(demo.includes('createWizardRenderer'), 'demo builds the wizard from the model');
   const htmlPath = path.join(dir, '..', 'experiments', 'astral-graphics-chase01', 'taikuri.html');
   assert.ok(existsSync(htmlPath), 'taikuri.html exists');
   const html = readFileSync(htmlPath, 'utf8');

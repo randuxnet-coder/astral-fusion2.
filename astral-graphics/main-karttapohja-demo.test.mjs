@@ -198,6 +198,49 @@ test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)"
   assert.match(diag, /name: m\.name/, "pickAt paljastaa meshin nimen");
 });
 
+test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-12-18)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Jaettu renderöijä + puhdas logiikka (sama malli kuin esikatselussa).
+  assert.match(source, /from "\.\/taikuri-render01\.mjs"/, "demo tuo jaetun taikurirenderöijän");
+  assert.match(source, /from "\.\/taikuri-logic01\.mjs"/, "demo tuo taikurin logiikan");
+  assert.match(source, /createWizardRenderer\(Babylon, scene, wizardModel, wizardMaterial\)/, "taikuri rakennetaan jaetulla renderöijällä");
+  assert.match(source, /function stepWizard\(\)/, "taikurin askel on");
+  assert.match(source, /try \{ stepWizard\(\); \} catch/, "askel ajetaan onFramessa");
+  // Kävely + istuminen: moveWizard kävellessä, sitPose kyydissä.
+  assert.match(source, /wiz = moveWizard\(wiz, input, dt\)/, "kävely moveWizardilla");
+  assert.match(source, /sitPose\(live\)/, "istuma-asento ratikassa");
+  // Nousu/poistuminen: pysähtynyt ratikka + oven läheisyys + istuin.
+  assert.match(source, /function boardableTram\(\)/, "nousukelpoisuuden tarkistus on");
+  assert.match(source, /tram\.run\.phase !== "dwell"/, "vain pysähtyneeseen ratikkaan");
+  assert.match(source, /BOARD_DISTANCE_M/, "oven läheisyysraja on");
+  assert.match(source, /function boardTram\(spot\)/, "nousu on");
+  assert.match(source, /function alightTram\(\)/, "poistuminen on");
+  assert.match(source, /nearestSeat\(spot\.tram, spot\.doorX, spot\.side\)/, "istuin valitaan oven läheltä");
+  assert.match(source, /tramLocalToWorld\(pose, \[wiz\.seat\.x, TRAM_FLOOR_Y, wiz\.seat\.z\]\)/, "kyydissä paikka ratikan kehyksestä");
+  assert.match(source, /tramWorldYaw\(pose\.headingRad\)/, "kyydissä suunta ratikan keulaan");
+  // Seurantakamera: oletuksena päällä, alaraja 1 m (oletus 60 m estäisi).
+  assert.match(source, /runtime\.camera\.lowerRadiusLimit = 1;/, "seurantakamera pääsee lähelle");
+  assert.match(source, /let followWizard = true;/, "seuranta oletuksena päällä");
+  // HTML: mallitiedostot + taikurin ohjaimet.
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  for (const f of ["attachment-d08a.js", "d16zb-magician-model.js", "d16v-magician.js", "d16w-finger-joints.js", "city-d06.js"]) {
+    assert.ok(html.includes(f), `HTML lataa ${f}`);
+  }
+  for (const id of ["wizardBoardBtn", "wizardAlightBtn", "wizardWaveBtn", "wizardStopBtn", "wizardFollowBtn", "stick", "knob"]) {
+    assert.ok(html.includes(`id="${id}"`), `HTML:ssä on #${id}`);
+  }
+  // Julkaisu kopioi mallitiedostot.
+  const publish = readFileSync(resolve(root, "astral-graphics/publish-karttapohja-demo.mjs"), "utf8");
+  assert.match(publish, /board-source", "board", "liitutaulu"/, "julkaisu kopioi mallitiedostot");
+  assert.match(publish, /attachment-d08a\.js/, "julkaisu kopioi magician-mallin");
+  // Diag paljastaa taikurin selaintarkistukselle.
+  assert.match(source, /wizard: wizardRenderer \? \{/, "diag paljastaa taikurin");
+  assert.match(source, /boardable: boardableTram\(\)\?\.tram\.tramId/, "diag paljastaa nousumahdollisuuden");
+  // Unmount siivoaa taikurin.
+  assert.ok(source.includes("wizardRenderer?.root.dispose?.()"), "taikuri siivotaan unmountissa");
+  assert.match(source, /window\.removeEventListener\("keydown", onWizardKeyDown\)/, "näppäinkuuntelija poistetaan");
+});
+
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {
   // Pilviselaimessa ja puhelimessa konsolia ei saa auki, joten
   // ?diag=meshesNear:x,z,r kirjoittaa tuloksen näkyvään

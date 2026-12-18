@@ -16,6 +16,12 @@
     #status{margin-top:4px;font-size:12px;line-height:1.45;color:#b9ccd8;overflow-wrap:anywhere}
     #help{margin-top:4px;font-size:11px;color:#8fa9ba}
     #error{color:#ffb4a9}
+    #controls{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+    #stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:relative;touch-action:none}
+    #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#e7bd6b;border:2px solid #fff3;box-shadow:0 2px 10px #0008}
+    #actions{pointer-events:auto;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+    #actions button{font:inherit;font-size:15px;font-weight:600;color:#101b29;background:#e7bd6b;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 3px 12px #0007;cursor:pointer}
+    #actions button:active{transform:scale(.96)}
   </style>
 </head>
 <body>
@@ -23,9 +29,24 @@
   <div id="hud"><div id="panel">
     <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
     <div id="status">Ladataan karttapohjaa…</div>
-    <div id="help">Vedä kiertääksesi · nipistä tai vieritä zoomataksesi · Apuikkunasta 2D-kartta + kameranäkymät</div>
+    <div id="help">Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus · Apuikkunasta 2D-kartta + kameranäkymät</div>
     <div id="error" role="alert"></div>
   </div></div>
+  <div id="controls">
+    <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
+    <div id="actions">
+      <button id="wizardBoardBtn" type="button" style="display:none">🚋 Nouse ratikkaan</button>
+      <button id="wizardAlightBtn" type="button" style="display:none">🚶 Poistu ratikasta</button>
+      <button id="wizardWaveBtn" type="button">🪄 Heilauta sauvaa</button>
+      <button id="wizardStopBtn" type="button">🚏 Pysäkille</button>
+      <button id="wizardFollowBtn" type="button">🎥 Seuraa taikuria ✓</button>
+    </div>
+  </div>
+  <script src="./attachment-d08a.js"></script>
+  <script src="./d16zb-magician-model.js"></script>
+  <script src="./d16v-magician.js"></script>
+  <script src="./d16w-finger-joints.js"></script>
+  <script src="./city-d06.js"></script>
   <script type="module" src="./dist/karttapohja-demo.mjs"></script>
 </body>
 </html>

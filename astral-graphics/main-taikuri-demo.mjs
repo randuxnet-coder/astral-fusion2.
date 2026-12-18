@@ -14,16 +14,11 @@
  * Puhdas logiikka on astral-graphics/taikuri-logic01.mjs.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
+import { createWizardRenderer } from "./taikuri-render01.mjs";
 import {
-  buildWizard,
-  hatOnHeadOffset,
-  hatSolids,
-  sphereFrame,
-  lineFrame,
   cloneParts,
   trickMix,
   moveWizard,
-  quaternionFromYTo,
 } from "./taikuri-logic01.mjs";
 
 const $ = (id) => document.querySelector(id);
@@ -66,10 +61,6 @@ async function mount() {
     return;
   }
 
-  const { wizard, hat, rabbit } = buildWizard(model);
-  const fingerStart = wizard.length - model.D16W.fingers(wizard).length;
-  const hatOffset = hatOnHeadOffset(wizard, hat);
-
   const { engine, backend } = await createEngine(canvas);
   const scene = new Babylon.Scene(engine);
   scene.clearColor = new Babylon.Color4(0.62, 0.78, 0.9, 1);
@@ -104,68 +95,14 @@ async function mount() {
     return matCache.get(key);
   }
 
-  const wizardRoot = new Babylon.TransformNode("wizard", scene);
-  const hatRoot = new Babylon.TransformNode("hat", scene);
-  hatRoot.parent = wizardRoot;
-  hatRoot.position = new Babylon.Vector3(...hatOffset);
-  const rabbitRoot = new Babylon.TransformNode("rabbit", scene);
-  rabbitRoot.setEnabled(false);
-
-  // --- meshit: pallo ovaaleille, sylinteri 2 pisteen viivoille, putki muille ---
-  const wizardMeshes = [];
-  wizard.forEach((part, i) => {
-    let mesh;
-    if (part.shape === "sphere" || part.points.length >= 12) {
-      mesh = Babylon.MeshBuilder.CreateSphere("w-" + i, { diameter: 1, segments: 10 }, scene);
-      const f = sphereFrame(part.points);
-      mesh.scaling = new Babylon.Vector3(f.radii[0] * 2, f.radii[1] * 2, f.radii[2] * 2);
-      mesh.rotationQuaternion = new Babylon.Quaternion(...f.quat);
-      mesh.position = new Babylon.Vector3(...f.center);
-    } else if (part.points.length === 2) {
-      const f = lineFrame(part.points);
-      mesh = Babylon.MeshBuilder.CreateCylinder("w-" + i, { height: f.length, diameter: (part.width || 0.012) * 2, tessellation: 8 }, scene);
-      mesh.rotationQuaternion = new Babylon.Quaternion(...quaternionFromYTo(f.dir));
-      mesh.position = new Babylon.Vector3(...f.mid);
-    } else {
-      mesh = Babylon.MeshBuilder.CreateTube("w-" + i, {
-        path: part.points.map((p) => new Babylon.Vector3(...p)),
-        radius: (part.width || 0.008) / 2,
-        tessellation: 6,
-      }, scene);
-    }
-    mesh.material = material(part.color);
-    mesh.parent = wizardRoot;
-    wizardMeshes.push({ mesh, part, kind: part.shape === "sphere" || part.points.length >= 12 ? "sphere" : part.points.length === 2 ? "line2" : "tube" });
-  });
-
-  // Hattu: mallin hattu on viivapiirros, joten se rakennetaan kiinteäksi
-  // (lieri + kruunu + nauha) renkaiden säteistä — muuten se näyttää
-  // lankakehikolta, jonka läpi pää näkyy.
-  hatSolids(hat).forEach((s, i) => {
-    const mesh = Babylon.MeshBuilder.CreateCylinder("hs-" + i, { height: s.height, diameter: s.radius * 2, tessellation: 24 }, scene);
-    mesh.material = material(s.color);
-    mesh.position = new Babylon.Vector3(...s.center);
-    mesh.parent = hatRoot;
-  });
-
-  rabbit.forEach((part, i) => {
-    let mesh;
-    if (part.shape === "sphere" || part.points.length >= 12) {
-      mesh = Babylon.MeshBuilder.CreateSphere("r-" + i, { diameter: 1, segments: 10 }, scene);
-      const f = sphereFrame(part.points);
-      mesh.scaling = new Babylon.Vector3(f.radii[0] * 2, f.radii[1] * 2, f.radii[2] * 2);
-      mesh.rotationQuaternion = new Babylon.Quaternion(...f.quat);
-      mesh.position = new Babylon.Vector3(...f.center);
-    } else {
-      mesh = Babylon.MeshBuilder.CreateTube("r-" + i, {
-        path: part.points.map((p) => new Babylon.Vector3(...p)),
-        radius: (part.width || 0.008) / 2,
-        tessellation: 6,
-      }, scene);
-    }
-    mesh.material = material(part.color);
-    mesh.parent = rabbitRoot;
-  });
+  // Taikurin meshejä (jaettu renderöijä, myös Senaatintorin kartassa).
+  const renderer = createWizardRenderer(Babylon, scene, model, material);
+  const wizardRoot = renderer.root;
+  const hatRoot = renderer.hatRoot;
+  const rabbitRoot = renderer.rabbitRoot;
+  const hatOffset = renderer.hatOffset;
+  const fingerStart = renderer.fingerStart;
+  const wizard = renderer.wizard;
 
   // --- tila + syöte ---
   let wiz = { x: 0, z: 0, yaw: 0, moving: false };
@@ -247,20 +184,7 @@ async function mount() {
     }
 
     // Synkkaa taikurin meshejä posetetusta mallista.
-    wizardMeshes.forEach(({ mesh, kind }, i) => {
-      const part = live[i];
-      if (!part) return;
-      if (kind === "sphere") {
-        const f = sphereFrame(part.points);
-        mesh.position = new Babylon.Vector3(...f.center);
-        mesh.rotationQuaternion = new Babylon.Quaternion(...f.quat);
-      } else if (kind === "line2") {
-        const f = lineFrame(part.points);
-        mesh.position = new Babylon.Vector3(...f.mid);
-        mesh.rotationQuaternion = new Babylon.Quaternion(...quaternionFromYTo(f.dir));
-      }
-      // putket (ketju, säteet) ovat staattisia vartalon suhteen: ei synkkaa.
-    });
+    renderer.sync(live);
 
     // Taikurin juuri: paikka + suunta + kävelyn pomppu.
     wizardRoot.position = new Babylon.Vector3(wiz.x, wiz.moving ? Math.abs(Math.sin(now * 9)) * 0.04 : 0, wiz.z);

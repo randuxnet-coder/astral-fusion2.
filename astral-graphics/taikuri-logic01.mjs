@@ -184,4 +184,79 @@ export function moveWizard(state, input, dt) {
   return { x, z, yaw, moving: true };
 }
 
+/** Kierto X-akselin ympäri (mallin kehys: +X oikea, +Z eteen). */
+const rotX = (p, pivot, deg) => {
+  const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  const x = p[0] - pivot[0], y = p[1] - pivot[1], z = p[2] - pivot[2];
+  return [pivot[0] + x, pivot[1] + y * c - z * s, pivot[2] + y * s + z * c];
+};
+
+/**
+ * Istuma-asento ratikkaan (ja muille penkeille): reidet eteen vaakaan,
+ * polvet koukkuun niin että sääret osoittavat alas. Vartalo ei laske —
+ * taikurin lonkka on seistessä ~0,48 m, penkin pinta ~0,45 m lattian
+ * yläpuolella, joten istuminen on lähinnä jalkojen asento. Jalat jäävät
+ * hieman roikkumaan (sääri on lyhyt), viitta peittää ne enimmäkseen.
+ * Muokkaa osat paikallaan (mallin kehys) ja palauttaa ne.
+ */
+export function sitPose(parts) {
+  const byName = (n) => parts.find((p) => p.name === n);
+  for (const side of ['Oikea', 'Vasen']) {
+    const leg = byName(side + ' jalka');
+    const thigh = byName(side + ' reisi');
+    const shin = byName(side + ' sääri');
+    const shoe = byName(side + ' kenkä');
+    if (!leg?.points?.length || !thigh?.points?.length || !shin?.points?.length) continue;
+    const hip = leg.points[0];
+    // Polvi: luurangan keskipiste (3 pistettä) tai lonkan ja nilkan
+    // keskipiste (2 pistettä) — sama käytäntö kuin human-joints01d6.
+    const knee = leg.points.length >= 3
+      ? leg.points[1]
+      : leg.points[0].map((v, i) => (v + leg.points[leg.points.length - 1][i]) / 2);
+    // 1) Reisi + sääri + kenkä eteen lonkan ympäri (-90° X:n ympäri).
+    for (const p of [thigh, shin, shoe, leg]) {
+      if (!p?.points?.length) continue;
+      p.points = p.points.map((q) => rotX(q, hip, -90));
+    }
+    // 2) Sääri + kenkä alas uuden polven ympäri (+90° X:n ympäri).
+    // Polven uusi paikka on lonkan ympäri kierretyn polven paikka:
+    const kneeNow = rotX(knee, hip, -90);
+    for (const p of [shin, shoe]) {
+      if (!p?.points?.length) continue;
+      p.points = p.points.map((q) => rotX(q, kneeNow, 90));
+    }
+    // Luurangan nilkka seuraa polven koukistusta.
+    if (leg.points.length >= 3) {
+      leg.points[2] = rotX(leg.points[2], kneeNow, 90);
+    } else if (leg.points.length === 2) {
+      leg.points[1] = rotX(leg.points[1], kneeNow, 90);
+    }
+  }
+  return parts;
+}
+
+/**
+ * Ratikan paikallinen piste (vaunun kehys: +X keula, +Y ylös, +Z oikea
+ * sivu) maailman koordinaateiksi. pose on ratikan ajon pose()
+ * ({ x, z, headingRad }); Astral-heading on atan2(dz, dx).
+ */
+export function tramLocalToWorld(pose, local) {
+  const c = Math.cos(pose.headingRad), s = Math.sin(pose.headingRad);
+  return [
+    pose.x + local[0] * c - local[2] * s,
+    local[1],
+    pose.z + local[0] * s + local[2] * c,
+  ];
+}
+
+/**
+ * Taikurin maailman-yaw, kun hän istuu ratikassa kasvot keulaan päin.
+ * Taikurin malli katsoo +Z:ta, ratikan keula on +X, joten yaw on
+ * π/2 - heading (tarkista: heading 0 = itä, yaw π/2 -> (sin, cos) =
+ * (1, 0) = itä; heading π/2 = etelä, yaw 0 -> (0, 1) = etelä).
+ */
+export function tramWorldYaw(headingRad) {
+  return Math.PI / 2 - headingRad;
+}
+
 export const _vec = { add, sub, mul, dot, cross, len, norm, mean, clamp01, smooth };
