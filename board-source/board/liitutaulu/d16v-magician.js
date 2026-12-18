@@ -43,11 +43,23 @@ function pose(parts,entry,sec){
   const upperCentre=mean(elbow.points);
   const pivot=upperCentre.map((v,i)=>2*v-elbowJoint[i]);
   const members=[elbow,elbowBall,forearm,palm];
-  if(side==='Oikea')members.push(part(parts,'Taikurin sauva'));
+  // The wand is drawn into the hand only for the interaction wave;
+  // in every other clip it stays tucked at the waist.
+  if(side==='Oikea'&&clip==='wave')members.push(part(parts,'Taikurin sauva'));
   members.push(...parts.filter(p=>p.name===side+' kalvosin · D16ZB'));
   members.push(...parts.filter(p=>p.name?.startsWith('Taikurin '+side+' ')&&p.name.endsWith(' · D16W')));
   for(const m of members.filter(Boolean))m.points=m.points.map(v=>spin(v,pivot,side==='Oikea'?angle:-angle));
  };
+ if(clip==='wave'){
+  // Interaction gesture: draw the wand from the waist into the right
+  // hand first, so the arm rotation below carries it as a wave.
+  const wand=part(parts,'Taikurin sauva'),palm=part(parts,'Oikea kämmen'),forearm=part(parts,'Oikea kyynärvarsi');
+  if(wand?.points?.length===2&&palm?.points?.length&&forearm?.points?.length){
+   const c=mean(palm.points),dir=norm(sub(c,mean(forearm.points)));
+   const len=Math.hypot(...sub(wand.points[1],wand.points[0]));
+   wand.points=[c,add(c,mul(dir,len))].map(p=>p.map(x=>+x.toFixed(7)));
+  }
+ }
  shoulder('Oikea',right);shoulder('Vasen',left);
  if(head){
   const h=part(parts,'Taikurin pää'),nose=part(parts,'Taikurin nenä');

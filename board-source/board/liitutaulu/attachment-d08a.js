@@ -187,7 +187,10 @@ function magician(){
  oval('Vasen sääri',[-.17,.11,0],[.075,.10,.075],pants),
  oval('Oikea kenkä',[.18,.06,.10],[.12,.065,.20],boots),
  oval('Vasen kenkä',[-.18,.06,.10],[.12,.065,.20],boots),
- line('Taikurin sauva',[[.70,.85,.12],[.82,1.55,.12]],'#f7cf77',.012)
+ // Wand rests at the waist by default (playable character): tucked
+ // diagonally across the belt front. The D16V 'wave' gesture draws it
+ // into the right hand for the interaction wave.
+ line('Taikurin sauva',[[-.32,.74,.23],[.32,.92,.23]],'#f7cf77',.012)
  ];
 }
 function hat(){

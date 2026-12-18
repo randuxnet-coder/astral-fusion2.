@@ -156,6 +156,37 @@ test('D16V pose: wave swings the volumetric arm rigidly, bow turns head + chin',
   assert.deepEqual(neckAfter, neckBefore, 'neck stays when the head bows');
 });
 
+test('playable defaults: wand rests at the waist, wave draws it into the hand', () => {
+  const base = AstralMagicianModelD16ZB.makeParts(AstralAttachmentD08a.magician());
+  const wand = byName(base, 'Taikurin sauva');
+  assert.ok(wand?.points?.length === 2, 'wand is a 2-point line');
+  const palm = centre(byName(base, 'Oikea kämmen'));
+  assert.ok(wand.points.every(p => p[1] > .6 && p[1] < 1.0 && p[2] > .2), 'wand lies across the waist front');
+  assert.ok(Math.hypot(...wand.points[0].map((v, i) => v - palm[i])) > .5, 'wand is not in the hand by default');
+  const len0 = Math.hypot(...wand.points[1].map((v, i) => v - wand.points[0][i]));
+  const waved = clone(base);
+  assert.equal(AstralMagicianD16V.pose(waved, { clip: 'wave' }, 1.0), true);
+  const wandAfter = byName(waved, 'Taikurin sauva'), palmAfter = centre(byName(waved, 'Oikea kämmen'));
+  const len1 = Math.hypot(...wandAfter.points[1].map((v, i) => v - wandAfter.points[0][i]));
+  assert.ok(Math.abs(len1 - len0) < 1e-6, 'wand keeps its length when drawn');
+  assert.ok(Math.hypot(...wandAfter.points[0].map((v, i) => v - palmAfter[i])) < .05, 'wand starts in the palm on wave');
+  const pointed = clone(base);
+  assert.equal(AstralMagicianD16V.pose(pointed, { clip: 'point' }, 1.0), true);
+  const wp = byName(pointed, 'Taikurin sauva').points;
+  assert.equal(wp.length, wand.points.length, 'wand still has 2 points');
+  assert.ok(wp.every((p, i) => p.every((v, j) => Math.abs(v - wand.points[i][j]) < 1e-9)), 'wand stays at the waist on point');
+});
+
+test('playable defaults: hat brim sits on the head top', () => {
+  const base = AstralAttachmentD08a.magician();
+  const headTop = Math.max(...byName(base, 'Taikurin pää').points.map(p => p[1]));
+  const brim = AstralAttachmentD08a.hat().find(p => p.name === 'Hatun lieri');
+  const brimY = brim.points.reduce((s, p) => s + p[1], 0) / brim.points.length;
+  assert.ok(Math.abs(headTop - 1.69) < 1e-6, `head top ${headTop}`);
+  assert.ok(Math.abs(brimY - .06) < 1e-6, `brim y ${brimY}`);
+  assert.ok(Math.abs((headTop - brimY) - 1.63) < 1e-6, 'hat origin sits 1.63 above the magician origin');
+});
+
 test('D16V polygons + D16W fingers derive from the new palms', () => {
   const full = AstralMagicianModelD16ZB.makeParts(AstralAttachmentD08a.magician());
   const tris = AstralMagicianD16V.polygons(full);
@@ -219,6 +250,28 @@ test('rider composition: base + costume + fingers = 104 parts, unique sourceIds'
   assert.ok(wizard.every((p) => p.points.every((q) => q.length === 3 && q.every(Number.isFinite))));
   assert.ok(wizard.some((p) => p.name === 'Taikurin pää'), 'head present for the dragon mount');
   assert.equal(wizard.filter((p) => /^(Oikea|Vasen) kenkä$/.test(p.name)).length, 2, 'two shoes for the mount plan');
+});
+
+test('board capacity: the 02cz-3d.js upgrade caps fit the wizard (fingers regression)', () => {
+  // The fingers vanished in V1.1: the cloak grew the base 27 -> 40 parts,
+  // so the actor reached 74 parts after D16ZB and the D16W upgrade
+  // (74 + 30 fingers) hit the old 100-part cap and was rejected.
+  // The caps must stay above the wizard size, or the fingers disappear
+  // again with no visible error.
+  const wizard = AstralRider01f3.wizardParts(
+    AstralAttachmentD08a, AstralMagicianModelD16ZB, AstralMagicianHandsD16W, { fit: () => null }, 'wizard');
+  const src = readFileSync(path.join(dir, '02cz-3d.js'), 'utf8');
+  const d16wCap = Number(src.match(/e\.indices\.length\+30>(\d+)/)?.[1]);
+  assert.ok(Number.isFinite(d16wCap) && d16wCap >= wizard.length,
+    `D16W cap ${d16wCap} must fit the wizard (${wizard.length} parts)`);
+  const slices = [...src.matchAll(/indices\.slice\(0,(\d+)\)/g)].map((m) => Number(m[1]));
+  assert.ok(slices.length > 0 && slices.every((n) => n >= wizard.length),
+    `part-list slices ${slices} must list all ${wizard.length} parts`);
+  const d16zbCap = Number(src.match(/e\.indices\.length\+extras\.length>(\d+)/)?.[1]);
+  const base = AstralAttachmentD08a.magician();
+  const costume = AstralMagicianModelD16ZB.makeParts(base).length - base.length;
+  assert.ok(Number.isFinite(d16zbCap) && d16zbCap >= base.length + costume,
+    `D16ZB cap ${d16zbCap} must fit base + costume (${base.length + costume})`);
 });
 
 test('human joints: knee bend moves calf + shoe, thigh stays; animationBase restores', () => {

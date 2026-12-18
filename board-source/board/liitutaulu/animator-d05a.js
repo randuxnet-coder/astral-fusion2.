@@ -925,14 +925,27 @@ function magicCreate(){
    return e;
  }
  const hasCity=entries.some(e=>e.cityRole==='dragon');
- scene.magician=create('magician',(window.AstralMagicianModelD16ZB?.makeParts?.(api.magician())||api.magician()),tr('Taikuri','Magician'),'idle',hasCity?[1.20,-.55,.10]:[0,-.55,0]);
+ const magParts=(window.AstralMagicianModelD16ZB?.makeParts?.(api.magician())||api.magician());
+ scene.magician=create('magician',magParts,tr('Taikuri','Magician'),'idle',hasCity?[1.20,-.55,.10]:[0,-.55,0]);
  if(!scene.magician)return false;
  BRIDGE()?.d16zbUpgrade?.(scene.magician.id);
  BRIDGE()?.d16wUpgrade?.(scene.magician.id);
- scene.hat=create('hat',api.hat(),tr('Hattu','Hat'),'idle',hasCity?[.45,-.55,.18]:[.65,-.55,.10]);
+ // Hat on the head by default (playable character): the hat is created
+ // with its brim on the head top, and the head socket keeps it there
+ // during animation. The stored position already shows it on the head
+ // in the static view.
+ const magPos=hasCity?[1.20,-.55,.10]:[0,-.55,0];
+ const headPts=magParts.find(p=>p.name==='Taikurin pää')?.points||[[0,1.69,0]];
+ const headTop=Math.max(...headPts.map(p=>p[1]));
+ const hatParts=api.hat();
+ const brimPts=hatParts.find(p=>p.name==='Hatun lieri')?.points||[[0,.06,0]];
+ const brimY=brimPts.reduce((s,p)=>s+p[1],0)/brimPts.length;
+ const hadHat=!!scene.hat;
+ scene.hat=create('hat',hatParts,tr('Hattu','Hat'),'idle',[magPos[0],magPos[1]+headTop-brimY,magPos[2]]);
  if(!scene.hat)return false;
  scene.rabbit=create('rabbit',window.AstralCity.rabbit(document.documentElement.lang==='en'),tr('Jänö','Rabbit'),'hop',hasCity?[-.65,-.50,.22]:[-.65,-.55,.15]);
  if(!scene.rabbit)return false;
+ if(!hadHat)magicStep('hatHead');
  focusActor(scene.magician.id);save();redraw();renderPane();
  message(fresh?tr('Taikuri, hattu ja pupu lisätty erillisinä XYZ-kohteina.','Magician, hat and rabbit added as separate XYZ actors.'):
    tr('Taikurin osat ovat jo työpöydällä.','Magic props already exist.'));

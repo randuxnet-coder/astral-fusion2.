@@ -1,7 +1,7 @@
 [
   {
     "file": "liitutaulu/02cz-3d.js",
-    "sha": "951f323a3d97ad5a94a4d771f50740edb40b229d",
+    "sha": "fdd9d0f8bdb865b0070440ddcbd9d2653742d910",
     "size": 463589
   },
   {
@@ -18,7 +18,7 @@
   },
   {
     "file": "liitutaulu/animator-d05a.js",
-    "sha": "1f1edaf1d0598e0684c6a4f51db0d057f12f8e44"
+    "sha": "46bd9f2296b82ffd27e36a033b6ced019d5f4f63"
   },
   {
     "file": "liitutaulu/app.js",
@@ -70,7 +70,7 @@
   },
   {
     "file": "liitutaulu/attachment-d08a.js",
-    "sha": "636fc114787a739e2b1f5d80183c3e4566e90c8d"
+    "sha": "a6384b2bd214512e3b0c93b930632bb49100a534"
   },
   {
     "file": "liitutaulu/audience-home-d13.js",
@@ -238,7 +238,7 @@
   },
   {
     "file": "liitutaulu/d16v-magician.js",
-    "sha": "7a8728f8d585295e2817bdb071d0a755398a8cfc"
+    "sha": "972fa23943468a584170a9e0d2b10d133bdbf22c"
   },
   {
     "file": "liitutaulu/d16w-finger-joints.js",
@@ -404,7 +404,7 @@
   },
   {
     "file": "liitutaulu/magician-humanoid.test.mjs",
-    "sha": "42084b51816eabb1bee912062bfec15bdeb6e729"
+    "sha": "d04a78f45c851ec1d1cc73af0e26815586ca612e"
   },
   {
     "file": "liitutaulu/models-d16b.js",

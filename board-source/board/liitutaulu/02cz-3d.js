@@ -3559,7 +3559,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   // D07f: pickable part centers from actual animated scene geometry; no second canvas.
   function partCenters(id){
     const e=resolve(id);if(!e)return [];
-    return e.indices.slice(0,100).map(i=>({
+    return e.indices.slice(0,120).map(i=>({
       name:String(strokes[i].name||'Osa '+i).slice(0,80),
       sourceId:typeof strokes[i].sourceId==='string'&&strokes[i].sourceId?strokes[i].sourceId:'index:'+i,
       point:center(strokes[i].points)
@@ -3576,7 +3576,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       return {dist:Math.hypot(q.x-(a.x+u*dx),q.y-(a.y+u*dy)),u};
     };
     const hits=[];
-    for(const index of entity.indices.slice(0,100)){
+    for(const index of entity.indices.slice(0,120)){
       const part=strokes[index];if(!Array.isArray(part.points)||!part.points.length)continue;
       const pts=part.points;const edges=Array.isArray(part.edges)&&part.edges.length?part.edges:null;
       const centerPoint=center(pts),centerScreen=projectEndpoint(centerPoint);
@@ -3616,7 +3616,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   }
   function actorParts(id){
     const e=resolve(id);if(!e)return [];
-    return e.indices.slice(0,100).map(i=>({
+    return e.indices.slice(0,120).map(i=>({
       name:String(strokes[i].name||'Osa '+i).slice(0,80),
       sourceId:typeof strokes[i].sourceId==='string'&&strokes[i].sourceId?strokes[i].sourceId:'index:'+i
     }));
@@ -4272,7 +4272,7 @@ function d16mApproachDoor(id,doorId){
     if(typeof group!=='string'||!group.startsWith('n3-'))return{ok:false,reason:'group'};
     const base=e.indices.map(i=>strokes[i]);
     const extras=window.AstralMagicianModelD16ZB?.details?.(base)||[];
-    if(extras.length!==36||strokes.length+extras.length>2048||e.indices.length+extras.length>100)return{ok:false,reason:'capacity',available:extras.length};
+    if(extras.length!==36||strokes.length+extras.length>2048||e.indices.length+extras.length>120)return{ok:false,reason:'capacity',available:extras.length};
     if(!extras.every(p=>p.points?.length===36&&p.points.every(q=>q.length===3&&q.every(Number.isFinite))))return{ok:false,reason:'geometry'};
     stopStroke();remember();
     for(let i=0;i<extras.length;i++){
@@ -4291,7 +4291,7 @@ function d16mApproachDoor(id,doorId){
     if(typeof group!=='string'||!group.startsWith('n3-'))return{ok:false,reason:'group'};
     const base=e.indices.map(i=>strokes[i]);
     const fingers=window.AstralMagicianHandsD16W?.fingers?.(base)||[];
-    if(fingers.length!==30||strokes.length+30>2048||e.indices.length+30>100)return{ok:false,reason:'capacity'};
+    if(fingers.length!==30||strokes.length+30>2048||e.indices.length+30>120)return{ok:false,reason:'capacity'};
     if(!fingers.every(p=>p.points?.length===2&&p.points.every(q=>q.length===3&&q.every(Number.isFinite))))return{ok:false,reason:'geometry'};
     stopStroke();remember();
     for(let i=0;i<fingers.length;i++){
