@@ -816,12 +816,23 @@ try {
     if (followWizard) {
       const p = wizardRenderer.root.position;
       const desired = new Babylon.Vector3(p.x, p.y + 1.1, p.z);
-      if (wizardSnapTarget) {
-        runtime.camera.target = desired;
-        wizardSnapTarget = false;
-      } else {
-        runtime.camera.target = Babylon.Vector3.Lerp(runtime.camera.target, desired, 0.15);
-      }
+      // Kohde PAIKALLEEN, ei sijoituksena: suora
+      // `runtime.camera.target = ...` kutsuisi Babylonin
+      // ArcRotateCamera-target-setteriä, joka kutsuu setTargetia,
+      // ja se ilman cloneAlphaBetaRadiusia kutsuu
+      // rebuildAnglesAndRadiusia — se laskee säteen/kulmat VANHASTA
+      // kameran paikasta + uudesta kohteesta, joten kamera ei
+      // liikkuisi taikurin mukana vaan jäisi paikalleen ja säde
+      // kasvaisi kohteen karatessa (yleisnäkymä kyydissä,
+      // selaintarkistus 2026-12-18; sama ansa kuin
+      // resetKarttapohjaCamera-kommentissa). Kenttien muokkaus
+      // paikallaan ei laukaise setteriä, joten kulmat ja säde
+      // säilyvät ja kamera siirtyy kohteen mukana.
+      const next = wizardSnapTarget ? desired : Babylon.Vector3.Lerp(runtime.camera.target, desired, 0.15);
+      runtime.camera.target.x = next.x;
+      runtime.camera.target.y = next.y;
+      runtime.camera.target.z = next.z;
+      wizardSnapTarget = false;
     }
     updateWizardButtons();
   }

@@ -266,7 +266,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(dir\[2\] \/ dl, dir\[0\] \/ dl\)/, "nousun kamera osoittaa käytävälle");
   assert.match(source, /runtime\.camera\.beta = Math\.acos\(dir\[1\] \/ dl\)/, "nousun kamera hieman yläviistosta");
   assert.ok(source.includes("wizardSnapTarget = true"), "hyppy napsauttaa kameran kohteen");
-  assert.match(source, /if \(wizardSnapTarget\) \{\s*runtime\.camera\.target = desired;/, "napsautus ohittaa liun");
+  assert.match(source, /const next = wizardSnapTarget \? desired : Babylon\.Vector3\.Lerp\(runtime\.camera\.target, desired, 0\.15\);/, "napsautus ohittaa liun");
   // Kamera kääntyy ratikan mukana: kiinteä alpha jäi seinän puolelle,
   // kun ratikka kääntyi kaarteessa — istuva taikuri katosi näkyvistä.
   assert.match(source, /let wizardLastHeading = null;/, "ratikan suunta talletetaan");
@@ -299,6 +299,16 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /camera: \{\s*alpha: Math\.round\(runtime\.camera\.alpha/, "diag näyttää kameran tilan");
   assert.match(source, /radius: Math\.round\(runtime\.camera\.radius/, "diag näyttää kameran säteen");
   assert.match(source, /lowerRadiusLimit: runtime\.camera\.lowerRadiusLimit,/, "diag näyttää säteen alarajan");
+  // Seurantakameran juurisyy (2026-12-18): suora
+  // `camera.target = ...` kutsuu Babylonin setTargetia, joka ilman
+  // cloneAlphaBetaRadiusia kutsuu rebuildAnglesAndRadiusia ja laskee
+  // säteen/kulmat VANHASTA kameran paikasta — kamera jäi
+  // yleisnäkymään vaikka juuri liikkui ratikan mukana. Kohde on
+  // muokattava paikallaan (kentät .x/.y/.z), jolloin setteri ei
+  // laukea ja kulmat/säde säilyvät.
+  assert.ok(!source.includes("runtime.camera.target = desired;"), "seurantakamera ei aseta kohdetta sijoituksena");
+  assert.ok(!source.includes("runtime.camera.target = Babylon.Vector3.Lerp"), "seurantakamera ei aseta lerpattua kohdetta sijoituksena");
+  assert.match(source, /runtime\.camera\.target\.x = next\.x;/, "seurantakamera muokkaa kohdetta paikallaan");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 
