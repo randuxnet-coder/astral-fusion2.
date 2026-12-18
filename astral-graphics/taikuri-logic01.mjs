@@ -196,6 +196,13 @@ const rotX = (p, pivot, deg) => {
   return [pivot[0] + x, pivot[1] + y * c - z * s, pivot[2] + y * s + z * c];
 };
 
+/** Kierto Z-akselin ympäri (sivusuunnan kierto: käsi sivulta ylös). */
+const rotZ = (p, pivot, deg) => {
+  const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  const x = p[0] - pivot[0], y = p[1] - pivot[1], z = p[2] - pivot[2];
+  return [pivot[0] + x * c - y * s, pivot[1] + x * s + y * c, pivot[2] + z];
+};
+
 /**
  * Istuma-asento ratikkaan (ja muille penkeille): reidet eteen vaakaan,
  * polvet koukkuun niin että sääret osoittavat alas. Vartalo ei laske —
@@ -315,6 +322,119 @@ export function walkPose(parts, phase, amp = 1) {
   }
   return parts;
 }
+/**
+ * Nosturin tikkaat + tasanne (taikurin kiipeäminen, Mika 2026-12-18).
+ * Mitat kirjastosta (SenaatintoriPreset.mjs buildCrane):
+ * tikkaat maston pohjoissivulla (eteläsivu on kyltin peittämä),
+ * tasanne ohjaamon pohjoispuolella, pinta ohjaamon lattian tasolla.
+ */
+export const CRANE_LADDER = Object.freeze({
+  x: 152, z: 68.28, y0: 0.8, y1: 25.25, rungStep: 0.35,
+});
+export const CRANE_PLATFORM = Object.freeze({
+  x0: 150.5, x1: 152.5, z0: 66, z1: 68.5, y: 25.25,
+});
+export const CLIMB_SPEED_M_S = 1.0;
+export const CLIMB_START_DISTANCE_M = 2.5;
+
+export function isOnCranePlatform(x, z) {
+  return x >= CRANE_PLATFORM.x0 && x <= CRANE_PLATFORM.x1
+    && z >= CRANE_PLATFORM.z0 && z <= CRANE_PLATFORM.z1;
+}
+
+/**
+ * Kiipeäminen tikkailla: input.up -1..1 (positiivinen = ylös).
+ * Tila { x, z, y, climbPhase, moving }; x/z pysyvät tikkailla, y
+ * liikkuu kiskojen välillä [y0, y1]. Vaihe etenee kiivetyn matkan
+ * mukaan (yksi askelma = π, kuten walkPose: yksi askel = π).
+ * Palauttaa uuden tilan + { atTop, atBottom }.
+ */
+export function climbStep(state, input, dt) {
+  const up = Math.max(-1, Math.min(1, input?.up ?? 0));
+  if (Math.abs(up) < 0.05) return { ...state, moving: false, atTop: false, atBottom: false };
+  const dy = up * CLIMB_SPEED_M_S * dt;
+  const y = Math.max(CRANE_LADDER.y0, Math.min(CRANE_LADDER.y1, state.y + dy));
+  const climbPhase = (state.climbPhase || 0) + (Math.PI / CRANE_LADDER.rungStep) * Math.abs(dy);
+  return {
+    ...state,
+    x: CRANE_LADDER.x, z: CRANE_LADDER.z, y, climbPhase, moving: true,
+    atTop: y >= CRANE_LADDER.y1,
+    atBottom: y <= CRANE_LADDER.y0,
+  };
+}
+
+/**
+ * Kiipeämisasento: kädet kurkottavat vuorotellen ylös (toinen
+ * korkeammalla, tarttumassa seuraavaan askelmaan), jalat astuvat
+ * vuorotellen askelmalle (reisi eteen, polvi koukkuun). Käsi ei nouse
+ * pelkällä X-kierrolla pään yläpuolelle — olkavarsi osoittaa
+ * sivulle-alas, joten sen Y-Z-säde on vain ~0,29 m — vaan käsi
+ * nostetaan Z-kierrolla sivulta ylös (olkapään nivel on y 1,18 m,
+ * käden pituus ~0,48 m, joten suoraan ylös nostettuna kämmen on
+ * ~1,65 m) ja kallistetaan sitten X-kierrolla eteen tikkaita kohti.
+ * Sama kaksivaiheinen kierto jaloissa kuin walkPose/sitPose.
+ * Muokkaa osat paikallaan.
+ */
+export function climbPose(parts, phase) {
+  if (!Array.isArray(parts) || !Number.isFinite(phase)) return parts;
+  const byName = (n) => parts.find((p) => p.name === n);
+  const mean = (pts) => pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length), [0, 0, 0]);
+  for (const [side, offset] of [['Oikea', 0], ['Vasen', Math.PI]]) {
+    const ph = phase + offset;
+    const leg = byName(side + ' jalka');
+    const thigh = byName(side + ' reisi');
+    const shin = byName(side + ' sääri');
+    const shoe = byName(side + ' kenkä');
+    if (leg?.points?.length && thigh?.points?.length && shin?.points?.length) {
+      const hip = leg.points[0];
+      const knee = leg.points.length >= 3
+        ? leg.points[1]
+        : leg.points[0].map((v, i) => (v + leg.points[leg.points.length - 1][i]) / 2);
+      const thighDeg = -30 * Math.sin(ph);
+      for (const p of [thigh, shin, shoe, leg]) {
+        if (!p?.points?.length) continue;
+        p.points = p.points.map((q) => rotX(q, hip, thighDeg));
+      }
+      const kneeDeg = 45 * Math.max(0, Math.cos(ph));
+      const kneeNow = rotX(knee, hip, thighDeg);
+      for (const p of [shin, shoe]) {
+        if (!p?.points?.length) continue;
+        p.points = p.points.map((q) => rotX(q, kneeNow, kneeDeg));
+      }
+      if (leg.points.length >= 3) {
+        leg.points[2] = rotX(leg.points[2], kneeNow, kneeDeg);
+      } else if (leg.points.length === 2) {
+        leg.points[1] = rotX(leg.points[1], kneeNow, kneeDeg);
+      }
+    }
+    const upper = byName(side + ' olkavarsi');
+    const elbowBall = byName(side + ' kyynärpää');
+    const forearm = byName(side + ' kyynärvarsi');
+    const palm = byName(side + ' kämmen');
+    if (!upper?.points?.length) continue;
+    const elbowJoint = elbowBall?.points?.length ? mean(elbowBall.points) : upper.points[upper.points.length - 1];
+    const upperCentre = mean(upper.points);
+    const pivot = upperCentre.map((v, i) => 2 * v - elbowJoint[i]);
+    // Z-kierto nostaa käden sivulta ylös (oikea + , vasen -);
+    // vaihe vuorottelee: toinen käsi 125° ylhäällä (seuraava
+    // askelma), toinen 99° (kiinni alemmassa). Sitten X-kierto
+    // +20° kallistaa käden eteen tikkaita kohti.
+    const zSign = side === 'Oikea' ? 1 : -1;
+    const zDeg = zSign * (112 + 25 * Math.sin(ph));
+    const members = [upper, elbowBall, forearm, palm,
+      ...parts.filter((p) => p.name === side + ' kalvosin · D16ZB')];
+    for (const m of members.filter(Boolean)) {
+      if (!m.points?.length) continue;
+      m.points = m.points.map((q) => rotZ(q, pivot, zDeg));
+    }
+    for (const m of members.filter(Boolean)) {
+      if (!m.points?.length) continue;
+      m.points = m.points.map((q) => rotX(q, pivot, 20));
+    }
+  }
+  return parts;
+}
+
 export function tramLocalToWorld(pose, local) {
   const c = Math.cos(pose.headingRad), s = Math.sin(pose.headingRad);
   return [

@@ -22,6 +22,12 @@ import {
   moveWizard,
   sitPose,
   walkPose,
+  climbStep,
+  climbPose,
+  isOnCranePlatform,
+  CRANE_LADDER,
+  CRANE_PLATFORM,
+  CLIMB_SPEED_M_S,
   tramLocalToWorld,
   tramWorldYaw,
 } from './taikuri-logic01.mjs';
@@ -218,6 +224,55 @@ test('walkPose: jalat vuorottelevat, askel skaalautuu vedon mukaan (2026-12-18)'
   const p0 = buildWizard(model).wizard;
   walkPose(p0, Math.PI / 2, 1);
   assert.ok(palmZ(p0, 'Oikea') < palmZ(p0, 'Vasen'), `arms counter-swing: right palm ${palmZ(p0, 'Oikea')} vs left ${palmZ(p0, 'Vasen')}`);
+});
+
+test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdys (2026-12-18)', () => {
+  // Mitat kirjastosta: tikkaat (152, 68.28), y 0.8–25.25, tasanne y 25.25.
+  assert.equal(CRANE_LADDER.x, 152);
+  assert.equal(CRANE_LADDER.z, 68.28);
+  assert.equal(CRANE_LADDER.y0, 0.8);
+  assert.equal(CRANE_LADDER.y1, 25.25);
+  assert.equal(CRANE_PLATFORM.y, 25.25);
+  assert.ok(isOnCranePlatform(151.5, 67.25), 'tasanne keskellä');
+  assert.ok(!isOnCranePlatform(152, 69.5), 'mastin juuri ei ole tasannetta');
+  assert.ok(!isOnCranePlatform(140, 67), 'tasanne ei ulotu länteen');
+  // Ylös 1 m/s: 10 s kiivetään 10 m; x/z pysyvät tikkailla.
+  const s0 = { x: 152, z: 68.28, y: 0.8, climbPhase: 0, moving: false };
+  const s1 = climbStep(s0, { up: 1 }, 10);
+  assert.ok(close(s1.y, 10.8), `10 s ylös: y ${s1.y}`);
+  assert.equal(s1.x, 152);
+  assert.equal(s1.z, 68.28);
+  assert.ok(s1.moving);
+  assert.ok(!s1.atTop && !s1.atBottom, 'keskellä ei ylhäällä eikä alhaalla');
+  // Vaihe etenee kiivetyn matkan mukaan (yksi askelma 0,35 m = π).
+  assert.ok(close(s1.climbPhase, (Math.PI / 0.35) * 10), `climbPhase ${s1.climbPhase}`);
+  // Yläpäässä pysähdytään ja atTop on tosi; alas sama alapäässä.
+  const sTop = climbStep(s1, { up: 1 }, 30);
+  assert.ok(close(sTop.y, 25.25), `yläpää: y ${sTop.y}`);
+  assert.ok(sTop.atTop);
+  const sDown = climbStep(sTop, { up: -1 }, 30);
+  assert.ok(close(sDown.y, 0.8), `alapää: y ${sDown.y}`);
+  assert.ok(sDown.atBottom);
+  // Ei syötettä = ei liikettä; nopeus on vakio.
+  assert.equal(CLIMB_SPEED_M_S, 1.0);
+  const sStill = climbStep(s1, { up: 0 }, 5);
+  assert.ok(close(sStill.y, s1.y), 'up 0 ei liikuta');
+  assert.ok(!sStill.moving);
+  // Kiipeämisasento: kädet kurkottavat ylös (kämmenet pään yläpuolella),
+  // jalat astuvat vuorotellen (toinen kenkä korkeammalla kuin toinen).
+  const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
+  const centre = (parts, n) => {
+    const p = parts.find((q) => q.name === n);
+    return p.points.reduce((s, q) => s.map((v, i) => v + q[i] / p.points.length), [0, 0, 0]);
+  };
+  const w = buildWizard(model).wizard;
+  const headY = centre(w, 'Taikurin pää')[1];
+  climbPose(w, Math.PI / 2);
+  const rPalmY = centre(w, 'Oikea kämmen')[1], lPalmY = centre(w, 'Vasen kämmen')[1];
+  assert.ok(Math.max(rPalmY, lPalmY) > headY, `toinen käsi pään yläpuolella (oikea ${rPalmY}, vasen ${lPalmY}, pää ${headY})`);
+  assert.ok(Math.abs(rPalmY - lPalmY) > 0.05, `kädet eri korkeudella (${rPalmY} vs ${lPalmY})`);
+  const rShoeY = centre(w, 'Oikea kenkä')[1], lShoeY = centre(w, 'Vasen kenkä')[1];
+  assert.ok(Math.abs(rShoeY - lShoeY) > 0.02, `jalat eri korkeudella (${rShoeY} vs ${lShoeY})`);
 });
 
 test('tramLocalToWorld + tramWorldYaw: ratikan keula itään ja etelään', () => {

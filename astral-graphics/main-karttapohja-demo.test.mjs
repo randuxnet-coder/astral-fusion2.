@@ -332,6 +332,28 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /pov: povMode,/, "diag näyttää POV-tilan");
   assert.ok(html.includes('id="wizardPovBtn"'), "HTML:ssä on #wizardPovBtn");
   assert.match(source, /canvas\.removeEventListener\?\.\("pointerdown", onPovPointerDown\)/, "POV-kuuntelija poistetaan");
+  // Kiipeäminen nosturiin (2026-12-18, Mika): tikkaat maston
+  // pohjoissivulla + tasanne ohjaamon viereen — logiikka
+  // (climbStep/climbPose) tuodaan, tila on 'climb', painike
+  // näkyy tikkaiden juurella ja tasanteella, tasanne on
+  // groundYAtissa ja sen reuna rajoittaa kävelyä (25 m pudotus),
+  // yläpäässä astutaan tasanteelle ja alapäässä takaisin maahan.
+  assert.match(source, /climbStep, climbPose, isOnCranePlatform, CRANE_LADDER, CRANE_PLATFORM, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
+  assert.match(source, /function climbableLadder\(\)/, "kiipeämisen ehto on oma apuri");
+  assert.match(source, /function startClimb\(\)/, "kiipeämisen aloitus on oma apuri");
+  assert.match(source, /wiz\.mode = "climb";/, "kiipeäminen on oma tila");
+  assert.match(source, /wiz = climbStep\(wiz, \{ up \}, dt\);/, "kiipeäminen etenee syötteellä");
+  assert.match(source, /if \(wiz\.atTop\) \{\s*wiz\.mode = "walk";\s*wiz\.onPlatform = true;/, "yläpäässä astutaan tasanteelle");
+  assert.match(source, /else if \(wiz\.atBottom\) \{\s*wiz\.mode = "walk";\s*wiz\.onPlatform = false;/, "alapäässä palataan maahan");
+  assert.match(source, /if \(wiz\.onPlatform && isOnCranePlatform\(x, z\)\) return CRANE_PLATFORM\.y;/, "tasanne on groundYAtissa");
+  assert.match(source, /if \(wiz\.onPlatform\) \{\s*wiz\.x = Math\.max\(CRANE_PLATFORM\.x0 \+ 0\.2/, "tasanteen reuna rajoittaa kävelyä");
+  assert.match(source, /climbPose\(live, wiz\.climbPhase \|\| 0\)/, "kiipeämisasento ajetaan");
+  assert.match(source, /const y = wiz\.mode === "climb"\s*\? wiz\.y/, "tikkailla korkeus on kiipeämisen tila");
+  assert.match(source, /wiz\.yaw = 0;/, "kiivetessä kasvot mastoon");
+  assert.match(source, /climbBtn\.textContent = wiz\.onPlatform \? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";/, "painikkeen teksti riippuu paikasta");
+  assert.match(source, /climbable: climbableLadder\(\),/, "diag näyttää kiipeämismahdollisuuden");
+  assert.match(source, /onPlatform: !!wiz\.onPlatform,/, "diag näyttää tasanteen");
+  assert.ok(html.includes('id="wizardClimbBtn"'), "HTML:ssä on #wizardClimbBtn");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 

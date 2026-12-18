@@ -1801,6 +1801,27 @@ function buildCrane(b, p) {
   }
   b.multi("square:crane:mast-lattice", "Nosturi · ristikkomasto", "crane", mastGeos, p.crane, { chunk: C });
   b.box("square:crane:cab", "Nosturi · ohjaamo", "crane", [x, 26.5, z], [3, 2.5, 3], p.crane, { chunk: C });
+  // Tikkaat maston pohjoissivulle + tasanne ohjaamon viereen
+  // (taikurin kiipeäminen, Mika 2026-12-18: "Miten se saadaan
+  // kiipeämään sinne ylös ohjaamoon"). Eteläsivu on kyltin
+  // peittämä (laatta y 20,2–21,8) ja länsipuolen yllä on
+  // vastapuomi, joten tikkaat ovat pohjoissivulla (z = 68,28),
+  // josta on vapaa näkymä torille. Tikkaat: 2 kiskoa
+  // (y 0,8–25,25) + askelmat 0,35 m välein; tasanne ohjaamon
+  // pohjoispuolella, pinta y 25,25 = ohjaamon lattian taso,
+  // ulottuu tikkaiden alle asti, joten ylhäällä siirrytään
+  // suoraan tikkaalta tasanteelle. Teräksenharmaa, jotta
+  // tikkaat erottuvat keltaisesta mastosta.
+  const ladderGeos = [];
+  ladderGeos.push(
+    beamGeometry([x - 0.25, 0.8, z - 1.22], [x - 0.25, 25.25, z - 1.22], 0.08, 0.08),
+    beamGeometry([x + 0.25, 0.8, z - 1.22], [x + 0.25, 25.25, z - 1.22], 0.08, 0.08));
+  for (let y = 1.05; y <= 25.1; y += 0.35) {
+    ladderGeos.push(beamGeometry([x - 0.25, y, z - 1.22], [x + 0.25, y, z - 1.22], 0.06, 0.06));
+  }
+  b.multi("square:crane:ladder", "Nosturi · tikkaat", "crane", ladderGeos, p.steel, { chunk: C });
+  b.box("square:crane:platform", "Nosturi · ohjaamon tasanne", "crane",
+    [x - 0.5, 25.15, z - 2.25], [2.0, 0.2, 2.5], p.steel, { chunk: C });
   // Puomi: Space-laatikko (20, 0,5, 0,5) keskipisteessä (6, 25,5, 0),
   // kallistus 0,32 rad — päätepisteet laskettu kallistuksesta.
   // Nyt kolmioristikkona (syvyys 1,3 m juuressa -> 0,4 m kärjessä).
