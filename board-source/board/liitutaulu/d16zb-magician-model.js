@@ -42,7 +42,12 @@ function details(base){
  // Back hair (2026-12-18): the back of the head was bare skin below the
  // crown — from behind the wizard looked bald. A dark hair oval on the
  // back of the head, meeting the crown above and reaching toward the neck.
- h('hius taka',0,-.02,-.10,.15,.15,.09,C.hair);
+ // V1.3 (selaintarkistus 2026-12-18): the taller V1.2 oval still left the
+ // back mostly bare skin — its z-radius was too small, so it poked out
+ // only ~0.017 m behind the head surface and read as a small patch.
+ // This one sits further back and is deeper and wider, so it wraps the
+ // back of the head (patch at the head surface: x ±0.13, y 1.38–1.69).
+ h('hius taka',0,.03,-.13,.17,.20,.12,C.hair);
  for(const sign of [-1,1]){
   const n=sign<0?'vasen':'oikea';
   h('hius sivu '+n,sign*.165,.018,-.036,.038,.14,.11,C.hair);

@@ -217,6 +217,27 @@ test('moveWizard: eteen, sivulle, paikallaan', () => {
   assert.ok(close(side.yaw, Math.PI / 2), `side yaw ${side.yaw}`);
 });
 
+test('moveWizard: kartan tila säilyy — mode/tramKey/seat eivät katoa (2026-12-18)', () => {
+  // Ilman levitystä wiz menetti mode-kenttänsä ensimmäisellä askeleella
+  // ja `wiz.mode === "walk"` ei enää koskaan toteutunut: joystick ja
+  // näppäimet liikuttivat taikuria vain yhden ruudun.
+  const s0 = { x: 20, z: 46, yaw: Math.PI, mode: "walk", tramKey: null, seat: null, moving: false };
+  const step1 = moveWizard(s0, { x: 0, z: 1 }, 0.05);
+  assert.equal(step1.mode, "walk", `mode säilyy: ${step1.mode}`);
+  assert.equal(step1.tramKey, null);
+  assert.equal(step1.seat, null);
+  assert.ok(step1.z > 46, `ensimmäinen askel liikuttaa: z ${step1.z}`);
+  // Toinen askel samasta tilasta liikkuu yhä — tila ei ole rikki.
+  const step2 = moveWizard(step1, { x: 0, z: 1 }, 0.05);
+  assert.equal(step2.mode, "walk");
+  assert.ok(step2.z > step1.z, `toinen askel liikuttaa yhä: z ${step2.z}`);
+  // Istumassa oleva tila säilyy myös (mode "ride" ei muutu "walk":ksi).
+  const riding = moveWizard({ ...s0, mode: "ride", tramKey: "A", seat: { x: 1, z: 0.85 } }, { x: 0, z: 1 }, 0.05);
+  assert.equal(riding.mode, "ride");
+  assert.equal(riding.tramKey, "A");
+  assert.deepEqual(riding.seat, { x: 1, z: 0.85 });
+});
+
 test('cloneParts: kopio ei jaa pisteitä alkuperäisen kanssa', () => {
   const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
   const { wizard } = buildWizard(model);

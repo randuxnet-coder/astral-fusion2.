@@ -253,9 +253,22 @@ test('back hair: the back of the head is covered, not bare skin', () => {
   // Behind the head centre, below the crown hair, above the neck.
   assert.ok(backC[2] < headC[2] - .05, `back hair behind the head centre: ${backC[2]} vs ${headC[2]}`);
   assert.ok(backC[1] < headC[1] + .05 && backC[1] > headC[1] - .1, `back hair at the lower back: ${backC[1]} vs ${headC[1]}`);
-  // It pokes out behind the head's back surface (head back z ≈ -0.145).
+  // It pokes out well behind the head's back surface (head back z ≈ -0.145)
+  // — the V1.2 oval poked out only ~0.017 m and read as a small patch.
   const backMinZ = Math.min(...back.points.map((p) => p[2]));
-  assert.ok(backMinZ < -.145, `back hair reaches behind the head surface: ${backMinZ}`);
+  assert.ok(backMinZ < -.18, `back hair reaches well behind the head surface: ${backMinZ}`);
+  // And it is wide at the head surface: points behind the surface span
+  // most of the head's width, so from behind the head reads as hair.
+  const behind = back.points.filter((p) => p[2] < -.12);
+  const behindMinX = Math.min(...behind.map((p) => p[0]));
+  const behindMaxX = Math.max(...behind.map((p) => p[0]));
+  const behindMaxY = Math.max(...behind.map((p) => p[1]));
+  assert.ok(behindMinX < -.11 && behindMaxX > .11, `back hair is wide at the head surface: ${behindMinX}..${behindMaxX}`);
+  assert.ok(behindMaxY > 1.6, `back hair is tall at the head surface: ${behindMaxY}`);
+  // It reaches up to the hat brim (head top ≈ 1.69) — a shorter drape
+  // left a horizontal bare skin band on the upper back under the hat.
+  const backMaxY = Math.max(...back.points.map((p) => p[1]));
+  assert.ok(backMaxY > 1.65, `back hair reaches the hat brim: ${backMaxY}`);
   // It turns with the head (D16V bow rotates the hair details around
   // the head centre; spin is in the XY plane, so check the points, not
   // the centre — the back hair sits mostly behind the pivot).

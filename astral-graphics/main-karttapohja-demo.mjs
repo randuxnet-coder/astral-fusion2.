@@ -66,6 +66,7 @@ let detachLifecycle = null;
 let scene = null;
 let mapWindow = null;
 let lastFps = 0;
+let lastVisibleCount = 0;
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
@@ -90,9 +91,11 @@ try {
         // näkymänapeista (applyChunkVisibility on määritelty alempana,
         // mutta onFrame käynnistyy vasta core.start():ssa).
         try { applyChunkVisibility(); } catch { /* kamera ei vielä valmis */ }
-        const visible = scene?.meshes.filter((m) => m.isEnabled?.() && m.metadata?.astral?.karttapohja).length ?? 0;
-        status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · ${summary.meshCount} erää / ${summary.triangleCount} kolmiota · näkyvissä ${visible} erää · lohkot ${world.chunks().length} · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total} maamerkkiä)${wizardStatusText()}`;
+        lastVisibleCount = scene?.meshes.filter((m) => m.isEnabled?.() && m.metadata?.astral?.karttapohja).length ?? 0;
       }
+      // Tilarivi joka ruudulla, ei vain 30 välein — muuten taikurin
+      // "nouse ratikkaan!" -vihje jäi roikkumaan ratikan lähdettyä.
+      status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · ${summary.meshCount} erää / ${summary.triangleCount} kolmiota · näkyvissä ${lastVisibleCount} erää · lohkot ${world.chunks().length} · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total} maamerkkiä)${wizardStatusText()}`;
     },
     onError: (error, meta) => {
       console.error("Astral karttapohja core", meta.phase, error);
@@ -569,6 +572,10 @@ try {
   let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: Math.PI, mode: "walk", tramKey: null, seat: null, moving: false };
   let followWizard = true;
   let waveT = -1;
+  // Hypyn (teleportti / nousu / poistuminen) jälkeen kameran kohde
+  // napsaistaan suoraan taikurin luo — liuku vanhasta paikasta kadotti
+  // hänet välillä näkyvistä (selaintarkistus 2026-12-18).
+  let wizardSnapTarget = false;
   const wizardKeys = new Set();
   const wizardJoy = { x: 0, y: 0, active: false };
   let wizardLastTick = Date.now();
@@ -615,6 +622,23 @@ try {
     wiz.tramKey = spot.tram.key;
     wiz.seat = { x: seat.center[0], z: seat.center[2] };
     runtime.camera.radius = WIZARD_FOLLOW_RADIUS_RIDE;
+    // Kamera käytävälle päin (edestä-sivulta): istuva taikuri näkyy,
+    // ei seinän läpi. Babylon ArcRotateCamera: offset =
+    // r·(cos α·sin β, cos β, sin α·sin β), joten α = atan2(dz, dx),
+    // β = acos(dy). Suunta = käytävä + hieman keulaan + hieman ylös.
+    const pose = spot.tram.run.pose();
+    const origin = tramLocalToWorld(pose, [0, 0, 0]);
+    const aisle = tramLocalToWorld(pose, [0, 0, -Math.sign(wiz.seat.z)]);
+    const bow = tramLocalToWorld(pose, [1, 0, 0]);
+    const dir = [
+      (aisle[0] - origin[0]) + (bow[0] - origin[0]) * 0.6,
+      0.35,
+      (aisle[2] - origin[2]) + (bow[2] - origin[2]) * 0.6,
+    ];
+    const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+    runtime.camera.alpha = Math.atan2(dir[2] / dl, dir[0] / dl);
+    runtime.camera.beta = Math.acos(dir[1] / dl);
+    wizardSnapTarget = true;
     updateWizardButtons();
   }
   function alightTram() {
@@ -629,6 +653,7 @@ try {
     wiz.tramKey = null;
     wiz.seat = null;
     runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
+    wizardSnapTarget = true;
     updateWizardButtons();
   }
   function goToNearestStop() {
@@ -643,6 +668,7 @@ try {
     if (!best) return;
     wiz.x = best.cx;
     wiz.z = best.cz;
+    wizardSnapTarget = true;
     if (followWizard) runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
   }
   function wizardStatusText() {
@@ -726,7 +752,12 @@ try {
     if (followWizard) {
       const p = wizardRenderer.root.position;
       const desired = new Babylon.Vector3(p.x, p.y + 1.1, p.z);
-      runtime.camera.target = Babylon.Vector3.Lerp(runtime.camera.target, desired, 0.15);
+      if (wizardSnapTarget) {
+        runtime.camera.target = desired;
+        wizardSnapTarget = false;
+      } else {
+        runtime.camera.target = Babylon.Vector3.Lerp(runtime.camera.target, desired, 0.15);
+      }
     }
     updateWizardButtons();
   }
@@ -756,22 +787,36 @@ try {
     updateWizardButtons();
   });
   const stick = document.querySelector("#stick"), knob = document.querySelector("#knob");
+  function wizardJoySetKnob() {
+    if (!knob) return;
+    knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`;
+  }
+  function wizardJoyUpdate(e) {
+    if (!stick) return;
+    const r = stick.getBoundingClientRect();
+    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    wizardJoy.x = dx; wizardJoy.y = dy;
+    wizardJoySetKnob();
+  }
+  function onWizardJoyDown(e) {
+    wizardJoy.active = true;
+    try { stick?.setPointerCapture(e.pointerId); } catch { /* veto ilman kaappausta */ }
+    wizardJoyUpdate(e);
+    e.preventDefault();
+  }
+  function onWizardJoyMove(e) { if (wizardJoy.active) wizardJoyUpdate(e); }
+  function onWizardJoyEnd() { wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob(); }
   if (stick && knob) {
-    const setKnob = () => { knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`; };
-    const update = (e) => {
-      const r = stick.getBoundingClientRect();
-      let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      const m = Math.hypot(dx, dy);
-      if (m > 1) { dx /= m; dy /= m; }
-      wizardJoy.x = dx; wizardJoy.y = dy;
-      setKnob();
-    };
-    stick.addEventListener("pointerdown", (e) => { wizardJoy.active = true; stick.setPointerCapture(e.pointerId); update(e); });
-    stick.addEventListener("pointermove", (e) => { if (wizardJoy.active) update(e); });
-    const endJoy = () => { wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; setKnob(); };
-    stick.addEventListener("pointerup", endJoy);
-    stick.addEventListener("pointercancel", endJoy);
+    stick.addEventListener("pointerdown", onWizardJoyDown);
+    // Veto toimii myös kaappauksen ulkopuolella (sormi liukuu tikun
+    // päältä): ikkunan kuuntelijat jatkavat päivitystä, vaikka
+    // pointermove ei enää osu tikkuun.
+    window.addEventListener("pointermove", onWizardJoyMove);
+    window.addEventListener("pointerup", onWizardJoyEnd);
+    window.addEventListener("pointercancel", onWizardJoyEnd);
   }
   updateWizardButtons();
 
@@ -1141,6 +1186,9 @@ try {
       clearInterval(tramTimer);
       window.removeEventListener("keydown", onWizardKeyDown);
       window.removeEventListener("keyup", onWizardKeyUp);
+      window.removeEventListener("pointermove", onWizardJoyMove);
+      window.removeEventListener("pointerup", onWizardJoyEnd);
+      window.removeEventListener("pointercancel", onWizardJoyEnd);
       wizardRenderer?.root.dispose?.();
       for (const tram of trams) {
         tram.root.dispose?.();
@@ -1192,6 +1240,10 @@ try {
         out = diag.trams;
       } else if (fn === "all") {
         out = diag;
+      } else if (fn === "wizard") {
+        out = diag.wizard;
+      } else {
+        out = { help: "diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard" };
       }
       const pre = document.createElement("pre");
       pre.id = "astral-diag-output";

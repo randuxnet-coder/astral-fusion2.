@@ -239,6 +239,26 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // Unmount siivoaa taikurin.
   assert.ok(source.includes("wizardRenderer?.root.dispose?.()"), "taikuri siivotaan unmountissa");
   assert.match(source, /window\.removeEventListener\("keydown", onWizardKeyDown\)/, "näppäinkuuntelija poistetaan");
+  // Virtuaalijoystick (2026-12-18): veto toimii myös kaappauksen
+  // ulkopuolella — ikkunan kuuntelijat jatkavat päivitystä, vaikka
+  // sormi liukuu tikun päältä; kaappaus ei saa kaataa käsittelijää.
+  assert.match(source, /window\.addEventListener\("pointermove", onWizardJoyMove\)/, "joystickin veto jatkuu ikkunassa");
+  assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\)/, "joystickin veto päättyy ikkunassa");
+  assert.match(source, /try \{ stick\?\.setPointerCapture\(e\.pointerId\); \} catch/, "kaappaus ei kaada joystickia");
+  assert.match(source, /window\.removeEventListener\("pointermove", onWizardJoyMove\)/, "joystickin kuuntelija poistetaan");
+  // Selaintarkistus 2026-12-18: nousun kamera käytävälle päin (ei seinän
+  // läpi) + kohde napsaistaan hypyn jälkeen suoraan taikurin luo.
+  assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(dir\[2\] \/ dl, dir\[0\] \/ dl\)/, "nousun kamera osoittaa käytävälle");
+  assert.match(source, /runtime\.camera\.beta = Math\.acos\(dir\[1\] \/ dl\)/, "nousun kamera hieman yläviistosta");
+  assert.ok(source.includes("wizardSnapTarget = true"), "hyppy napsauttaa kameran kohteen");
+  assert.match(source, /if \(wizardSnapTarget\) \{\s*runtime\.camera\.target = desired;/, "napsautus ohittaa liun");
+  // Tilarivi joka ruudulla: "nouse ratikkaan!" -vihje ei saa jäädä
+  // roikkumaan ratikan lähdettyä.
+  assert.ok(source.includes("lastVisibleCount"), "näkyvien erien määrä talletetaan");
+  assert.match(source, /status\.textContent = `\$\{backendDetails\}.*lastVisibleCount.*wizardStatusText\(\)\}`/s, "tilarivi päivittyy joka ruudulla");
+  // Diag: taikuri + tuntemattomalle funktiolle ohje, ei "null".
+  assert.match(source, /else if \(fn === "wizard"\) \{\s*out = diag\.wizard;/, "diag=wizard toimii");
+  assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {

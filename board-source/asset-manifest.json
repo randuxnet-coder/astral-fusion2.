@@ -254,7 +254,8 @@
   },
   {
     "file": "liitutaulu/d16zb-magician-model.js",
-    "sha": "d4340d8f58341bdb4b89e364d295389d4f0efa5f"
+    "sha": "a2e08065ca184d8e993ede87c0f2bcea7f965614",
+    "size": 6560
   },
   {
     "file": "liitutaulu/d16zf-juggle-focus.js",
@@ -404,7 +405,8 @@
   },
   {
     "file": "liitutaulu/magician-humanoid.test.mjs",
-    "sha": "bca6b9ec16a2fa47407dce106bc798ba614db603"
+    "sha": "110f964c48caa52c8609e344303ce51fc058f30f",
+    "size": 22598
   },
   {
     "file": "liitutaulu/models-d16b.js",

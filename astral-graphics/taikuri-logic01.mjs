@@ -181,7 +181,12 @@ export function moveWizard(state, input, dt) {
   while (dy > Math.PI) dy -= 2 * Math.PI;
   while (dy < -Math.PI) dy += 2 * Math.PI;
   const yaw = state.yaw + Math.max(-6 * dt, Math.min(6 * dt, dy));
-  return { x, z, yaw, moving: true };
+  // Säilytä kaikki tilan kentät (mode/tramKey/seat): ilman levitystä
+  // kartan wiz menetti mode-kenttänsä ensimmäisellä askeleella ja
+  // `wiz.mode === "walk"` ei enää koskaan toteutunut — joystick ja
+  // näppäimet liikuttivat taikuria vain yhden ruudun (selaintarkistus
+  // 2026-12-18: 30+ painallusta ja 11 joystick-vetoa, 0 m).
+  return { ...state, x, z, yaw, moving: true };
 }
 
 /** Kierto X-akselin ympäri (mallin kehys: +X oikea, +Z eteen). */
