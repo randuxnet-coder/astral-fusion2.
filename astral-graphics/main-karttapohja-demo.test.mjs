@@ -231,6 +231,12 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // Seurantakamera: oletuksena päällä, alaraja 1 m (oletus 60 m estäisi).
   assert.match(source, /runtime\.camera\.lowerRadiusLimit = 1;/, "seurantakamera pääsee lähelle");
   assert.match(source, /let followWizard = true;/, "seuranta oletuksena päällä");
+  // Ratikan ikkunat läpinäkyvät (Mika 2026-12-19): lasiosat
+  // saavat alpha 0,3 -materiaalin (kuten ohjaamon lasi), ja
+  // ovilehden kaikki 3 osaa (ala + lasi + ylä) kerätään
+  // door-tiedon perusteella, jotta lasi liukuu lehden mukana.
+  assert.match(source, /if \(key === "window"\) \{\s*mat\.alpha = 0\.3;/, "ratikan ikkuna on läpinäkyvä lasi");
+  assert.match(source, /if \(part\.door\) \{/, "ovilehdet kerätään door-tiedolla, ei kindillä");
   // HTML: mallitiedostot + taikurin ohjaimet.
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
   for (const f of ["attachment-d08a.js", "d16zb-magician-model.js", "d16v-magician.js", "d16w-finger-joints.js", "city-d06.js"]) {

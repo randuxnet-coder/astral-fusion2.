@@ -28,7 +28,7 @@ export const TRAM_COLORS = {
   A: { body: [0.18, 0.49, 0.31], roof: [0.93, 0.89, 0.78], id: '2A' },
   B: { body: [0.91, 0.71, 0.0], roof: [0.18, 0.49, 0.31], id: '2B' },
 };
-const GLASS = [0.10, 0.16, 0.22];
+const GLASS = [0.66, 0.85, 0.91]; // vaaleansininen lasi, kuten ohjaamon lasi #a8d8e8
 const SEAT = [0.35, 0.30, 0.28];
 const STEEL = [0.55, 0.57, 0.60];
 const DARK = [0.12, 0.12, 0.13];
@@ -54,28 +54,63 @@ export function createVaunu({ key = 'A', color = null } = {}) {
   const body = scheme.body;
   const roof = scheme.roof;
   const parts = [];
-  // Ulkokuori.
+  // Ulkokuori. Yläosa EI ole umpinainen laatikko: ikkunakaista
+  // (y 1,6–2,6) on auki — sivut ja keula ovat lasia, joten
+  // sisään näkee ulkoa ja ulos sisältä (Mika 2026-12-19:
+  // "ratikan ikkunoista pitäis nähdä myös läpi"). Kaistan
+  // alla (y 1,0–1,6) ja päällä (y 2,6–3,3) on umpinainen
+  // raita; keulan kulmissa tolpat ja perässä umpinainen seinä.
   parts.push(box('kori-ala', 'body', 'Kori · alaosa', [0, 0.575, 0], [13, 0.85, 2.4], body));
-  parts.push(box('kori-yla', 'body', 'Kori · yläosa', [0, 2.15, 0], [13, 2.3, 2.4], body));
+  parts.push(box('kori-alaraita', 'body', 'Kori · alaraita ikkunakaistan alla', [0, 1.3, 0], [13, 0.6, 2.4], body));
+  parts.push(box('kori-ylaraita', 'body', 'Kori · yläraita ikkunakaistan päällä', [0, 2.95, 0], [13, 0.7, 2.4], body));
+  parts.push(box('kori-etutolppa-oikea', 'body', 'Kori · keulan kulmatolppa oikea', [6.48, 2.1, 1.05], [0.04, 1.0, 0.3], body));
+  parts.push(box('kori-etutolppa-vasen', 'body', 'Kori · keulan kulmatolppa vasen', [6.48, 2.1, -1.05], [0.04, 1.0, 0.3], body));
+  parts.push(box('kori-takaseina', 'body', 'Kori · peräseinä ikkunakaistalla', [-6.48, 2.1, 0], [0.04, 1.0, 2.4], body));
   parts.push(box('katto', 'body', 'Katto', [0, 3.45, 0], [12.6, 0.3, 2.2], roof));
-  // Ikkunat: sivukaistat + etuikkuna.
-  parts.push(box('ikkuna-oikea', 'window', 'Ikkunat · oikea sivu', [0, 2.1, 1.21], [11.5, 1.0, 0.04], GLASS));
-  parts.push(box('ikkuna-vasen', 'window', 'Ikkunat · vasen sivu', [0, 2.1, -1.21], [11.5, 1.0, 0.04], GLASS));
+  // Ikkunat: sivut kolmessa osassa (ovet välissä) + etuikkuna.
+  // Lasit ovat korin ulkopinnassa (z ±1,21 / x 6,51), mutta
+  // niiden takana ei ole umpikoria — kaista on auki, joten
+  // demo piirtää ne läpinäkyvänä lasina (alpha 0,3).
+  for (const side of ['oikea', 'vasen']) {
+    const z = side === 'oikea' ? 1.21 : -1.21;
+    parts.push(box(`ikkuna-${side}-taka`, 'window', `Ikkunat · ${side} sivu taka`, [-5.55, 2.1, z], [1.9, 1.0, 0.04], GLASS));
+    parts.push(box(`ikkuna-${side}-keski`, 'window', `Ikkunat · ${side} sivu keski`, [0, 2.1, z], [4.8, 1.0, 0.04], GLASS));
+    parts.push(box(`ikkuna-${side}-etu`, 'window', `Ikkunat · ${side} sivu etu`, [5.55, 2.1, z], [1.9, 1.0, 0.04], GLASS));
+  }
   parts.push(box('ikkuna-etu', 'window', 'Ikkuna · etu', [6.51, 2.1, 0], [0.04, 1.0, 1.8], GLASS));
   // Ovet: 2 / sivu, kaksilehtiset. Lehden keskikohta on oven keskipiste
   // ±0,55 m; avautuessa lehti liukuu 0,55 m poispäin oven keskeltä.
+  // Jokainen lehti on 3 osaa: ala (umpinainen) + lasi y 1,6–2,6 +
+  // ylä (umpinainen) — myös ovista näkee läpi. Kaikki 3 osaa
+  // kantavat samaa door-tietoa, joten demo liikuttaa niitä yhdessä.
   for (const side of ['oikea', 'vasen']) {
     const z = side === 'oikea' ? 1.21 : -1.21;
     for (const doorX of DOOR_X) {
       const tag = doorX > 0 ? 'etu' : 'taka';
       for (const leaf of [-1, 1]) {
         const cx = doorX + leaf * 0.55;
+        const leafTag = leaf > 0 ? 'a' : 'b';
+        const door = { side, doorX, leaf, closedX: cx };
         parts.push(box(
-          `ovi-${tag}-${side}-${leaf > 0 ? 'a' : 'b'}`,
+          `ovi-${tag}-${side}-${leafTag}-ala`,
           'door',
-          `Ovi ${tag} · ${side} · lehti ${leaf > 0 ? 'a' : 'b'}`,
-          [cx, 1.9, z], [1.1, 2.0, 0.06], body,
-          { door: { side, doorX, leaf, closedX: cx } },
+          `Ovi ${tag} · ${side} · lehti ${leafTag} · ala`,
+          [cx, 1.25, z], [1.1, 0.7, 0.06], body,
+          { door },
+        ));
+        parts.push(box(
+          `ovi-${tag}-${side}-${leafTag}-lasi`,
+          'window',
+          `Ovi ${tag} · ${side} · lehti ${leafTag} · lasi`,
+          [cx, 2.1, z], [1.1, 1.0, 0.04], GLASS,
+          { door },
+        ));
+        parts.push(box(
+          `ovi-${tag}-${side}-${leafTag}-yla`,
+          'door',
+          `Ovi ${tag} · ${side} · lehti ${leafTag} · ylä`,
+          [cx, 2.75, z], [1.1, 0.3, 0.06], body,
+          { door },
         ));
       }
     }
@@ -119,7 +154,9 @@ export function createVaunu({ key = 'A', color = null } = {}) {
     tramId: scheme.id,
     bodyColor: body,
     parts,
-    doorLeafIds: parts.filter((p) => p.kind === 'door').map((p) => p.id),
+    doorLeafIds: [...new Set(
+      parts.filter((p) => p.door).map((p) => `${p.door.side}:${p.door.doorX}:${p.door.leaf}`),
+    )],
     seatCount: parts.filter((p) => p.kind === 'seat' && p.id.startsWith('istuin-')).length,
   };
 }
@@ -141,11 +178,35 @@ export function checkVaunu(vaunu = createVaunu({ key: 'A' })) {
   if (Math.abs(Math.max(...ys) - VAUNU_HEIGHT_M) > 0.05) problems.push(`Korkeus ${Math.max(...ys)} m, odotettiin ${VAUNU_HEIGHT_M} m`);
   const contact = byKind('pantograph').find((p) => p.id === 'virroitin-kosketin');
   if (!contact || Math.abs(contact.center[1] - WIRE_Y_M) > 0.05) problems.push('Virroittimen kosketin ei ole johtimen korkeudella 6,2 m');
-  // Ovet: 8 lehteä, 2 ovea / sivu, x ±3,5 m, z ±1,21 m.
-  if (byKind('door').length !== 8) problems.push(`Ovilehtiä ${byKind('door').length}, odotettiin 8`);
-  for (const d of byKind('door')) {
+  // Ovet: 8 lehteä (2 ovea / sivu × 2 lehteä), jokainen lehti
+  // 3 osaa (ala + lasi + ylä) = 24 door-osaa; x ±3,5 m, z ±1,21 m.
+  const leafParts = vaunu.parts.filter((p) => p.door);
+  if (leafParts.length !== 24) problems.push(`Oviosia ${leafParts.length}, odotettiin 24 (8 lehteä × 3)`);
+  const leaves = new Set(leafParts.map((p) => `${p.door.side}:${p.door.doorX}:${p.door.leaf}`));
+  if (leaves.size !== 8) problems.push(`Ovilehtiä ${leaves.size}, odotettiin 8`);
+  for (const d of leafParts) {
     if (!DOOR_X.includes(d.door.doorX)) problems.push(`Ovi ${d.id} x ${d.door.doorX} ei ole ovipaikalla`);
     if (Math.abs(Math.abs(d.center[2]) - 1.21) > 0.01) problems.push(`Ovi ${d.id} z ${d.center[2]} ei ole kyljessä`);
+  }
+  // Ikkunat: 7 lasia (6 sivua + etu) + 8 oven lasia = 15,
+  // kaikki kaistalla y 1,6–2,6, vaaleansinistä lasia — ja
+  // jokaisen lasin keskipisteen takana on tyhjää, eli korissa
+  // on oikea aukko (ei umpikoria lasin takana).
+  const windows = byKind('window');
+  if (windows.length !== 15) problems.push(`Ikkunalaseja ${windows.length}, odotettiin 15`);
+  for (const w of windows) {
+    if (Math.abs(w.center[1] - 2.1) > 0.01 || Math.abs(w.size[1] - 1.0) > 0.01) {
+      problems.push(`Ikkuna ${w.id} ei ole kaistalla y 1,6–2,6`);
+    }
+    if (w.color[0] !== 0.66 || w.color[1] !== 0.85 || w.color[2] !== 0.91) {
+      problems.push(`Ikkuna ${w.id} väri ei ole vaaleansininen lasi`);
+    }
+    const insideBody = byKind('body').some((b) => (
+      Math.abs(w.center[0] - b.center[0]) <= b.size[0] / 2
+      && Math.abs(w.center[1] - b.center[1]) <= b.size[1] / 2
+      && Math.abs(w.center[2] - b.center[2]) <= b.size[2] / 2
+    ));
+    if (insideBody) problems.push(`Ikkunan ${w.id} takana on umpikoria — ei näe läpi`);
   }
   // Istuimet: 20 kpl, ovialueet vapaat.
   if (vaunu.seatCount !== 20) problems.push(`Istuimia ${vaunu.seatCount}, odotettiin 20`);

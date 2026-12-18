@@ -526,6 +526,14 @@ try {
       mat.specularColor = new Babylon.Color3(0.05, 0.05, 0.05);
       if (emissive > 0) mat.emissiveColor = new Babylon.Color3(rgb[0] * emissive, rgb[1] * emissive, rgb[2] * emissive);
       mat.backFaceCulling = false;
+      // Ikkunat (sivut + etu + ovien lasit): läpinäkyvä lasi,
+      // sama alpha 0,3 kuin ohjaamon lasi — korin ikkunakaista
+      // on auki, joten lasin takaa näkyy sisustus (ja sisältä ulos).
+      if (key === "window") {
+        mat.alpha = 0.3;
+        mat.specularColor = new Babylon.Color3(0.5, 0.5, 0.5);
+        mat.specularPower = 64;
+      }
       tramMaterials.set(cacheKey, mat);
     }
     return mat;
@@ -547,7 +555,10 @@ try {
       mesh.isPickable = false;
       mesh.material = tramMaterial(part.kind, part.color, part.emissive ?? 0);
       mesh.metadata = { astral: { tram: key, tramPart: part.id } };
-      if (part.kind === "door") {
+      if (part.door) {
+        // Ovilehden kaikki 3 osaa (ala + lasi + ylä) liukuvat
+        // yhdessä — lasiosa on kind "window", joten keräys
+        // tehdään door-tiedon, ei kindin, perusteella.
         doorMeshes.push({ mesh, closedX: part.door.closedX, slide: part.door.leaf * DOOR_LEAF_SLIDE_M, offset: 0 });
       }
     }
