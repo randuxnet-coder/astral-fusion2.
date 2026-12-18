@@ -211,7 +211,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /from "\.\/taikuri-logic01\.mjs"/, "demo tuo taikurin logiikan");
   assert.match(source, /createWizardRenderer\(Babylon, scene, wizardModel, wizardMaterial\)/, "taikuri rakennetaan jaetulla renderöijällä");
   assert.match(source, /function stepWizard\(\)/, "taikurin askel on");
-  assert.match(source, /try \{ stepWizard\(\); \} catch/, "askel ajetaan onFramessa");
+  assert.match(source, /try \{ stepWizard\(\); wizardStepError = null; \} catch \(e\) \{/, "askel ajetaan onFramessa ja virhe talletetaan");
   // Kävely + istuminen: moveWizard kävellessä, sitPose kyydissä.
   assert.match(source, /wiz = moveWizard\(wiz, input, dt\)/, "kävely moveWizardilla");
   assert.match(source, /sitPose\(live\)/, "istuma-asento ratikassa");
@@ -283,6 +283,15 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // (2026-12-18: readDiag palauttaa diag.wizardin; <pre> päivittyy
   // 500 ms välein, joten tila on elävä eikä lataushetken tilannekuva.)
   assert.match(source, /else if \(fn === "wizard"\) \{\s*return diag\.wizard;/, "diag=wizard toimii");
+  // Nousukameran vianmääritys (2026-12-18): stepWizardin catch
+  // nielaisi virheet hiljaa, joten kyydissä juuren mahdollinen
+  // jumiutuminen nousupisteeseen ei näkynyt missään. Nyt virhe
+  // talletetaan ja näytetään diagissa, samoin juuren MAAILMAN
+  // paikka (kyydissä penkki, kävellessä wiz.x/z).
+  assert.ok(!source.includes("try { stepWizard(); } catch { /* taikuri ei vielä valmis */ }"), "askeleen virhettä ei niellä hiljaa");
+  assert.match(source, /let wizardStepError = null;/, "askeleen virhe talletetaan");
+  assert.match(source, /stepError: wizardStepError,/, "diag näyttää askeleen virheen");
+  assert.match(source, /root: \(\(\) => \{ const p = wizardRenderer\.root\.position;/, "diag näyttää juuren maailmanpaikan");
   assert.ok(source.includes('diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard'), "tuntematon diag näyttää ohjeen");
 });
 

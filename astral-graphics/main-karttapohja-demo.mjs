@@ -85,7 +85,17 @@ try {
       lastFps = fps;
       // Taikurin askel (määritelty alempana; core.start() vasta
       // mountin lopussa, joten se on silloin olemassa).
-      try { stepWizard(); } catch { /* taikuri ei vielä valmis */ }
+      try { stepWizard(); wizardStepError = null; } catch (e) {
+        // Virhe talteen diagia varten (ei hiljaista nielemistä):
+        // kyydissä juuren jumiutuminen nousupisteeseen näkyy
+        // diag.wizard.rootissa ja stepErrorissä (2026-12-18).
+        const msg = String(e?.message || e);
+        wizardStepErrorCount += 1;
+        if (wizardStepError !== msg) {
+          wizardStepError = msg;
+          console.error("Astral karttapohja: taikurin askel epäonnistui", e);
+        }
+      }
       if (frameCount % 30 === 0) {
         // Lohkonäkyvyys myös vapaalla kiertämisellä, ei vain
         // näkymänapeista (applyChunkVisibility on määritelty alempana,
@@ -581,6 +591,13 @@ try {
   // myös kaarteissa (kiinteä alpha jäi seinän puolelle, kun ratikka
   // kääntyi — selaintarkistus 2026-12-18).
   let wizardLastHeading = null;
+  // Taikurin askeleen viimeisin virhe (2026-12-18): stepWizardin
+  // catch nielaisi virheet hiljaa, joten kyydissä juuren jumiutuminen
+  // nousupisteeseen ei näkynyt missään — istuva taikuri katosi
+  // kuvasta, eikä syy selvinnyt. Virhe näytetään diagissa ja
+  // konsolissa (vain kun viesti muuttuu, ettei se täytä lokia).
+  let wizardStepError = null;
+  let wizardStepErrorCount = 0;
   const wizardKeys = new Set();
   const wizardJoy = { x: 0, y: 0, active: false };
   let wizardLastTick = Date.now();
@@ -1169,6 +1186,9 @@ try {
       loopLength: LOOP_LENGTH,
       loopStops: LOOP_STOPS.map((s) => s.id),
       // Taikuri (pelattava hahmo): paikka, tila ja nousumahdollisuus.
+      // root on juuren MAAILMAN paikka (kyydissä ratikan penkki,
+      // kävellessä wiz.x/z) — erottaa juuren jumiutumisen
+      // loogisen paikan jäätymisestä (2026-12-18).
       wizard: wizardRenderer ? {
         x: Math.round(wiz.x * 100) / 100,
         z: Math.round(wiz.z * 100) / 100,
@@ -1179,6 +1199,9 @@ try {
         follow: followWizard,
         boardable: boardableTram()?.tram.tramId ?? null,
         meshes: wizardRenderer.wizardMeshes.length,
+        root: (() => { const p = wizardRenderer.root.position; return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.z * 100) / 100]; })(),
+        stepError: wizardStepError,
+        stepErrorCount: wizardStepErrorCount,
       } : null,
       // Lounaiskulman laatikon tunnistus (2026-12-17): selaintarkistus
       // näki raiteella ~4–5 m vaalean laatikon, jota kirjasto-/
