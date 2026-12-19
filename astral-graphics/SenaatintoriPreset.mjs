@@ -1988,8 +1988,17 @@ function buildCrane(b, p) {
   // Työvalot hämärään (kuvissa palavat puomissa ja tornissa):
   // light-sphere-pallot, joiden emissiivisyys seuraa yöhehkua
   // (demo: litKinds) — päivällä himmeät, yöllä kirkkaat.
+  // Valorivi puomilla (Mika 2026-12-19, yökuvat: puomin alla
+  // palaa valorivi, ei yksi valo): valot 3–6 puomin alaparran
+  // alla 3,5 m välein, 0,5 m parren alapuolella; parren linja
+  // on jibA–jibB, joten paikat lasketaan siitä, ei kovakoodata.
+  const jibChordY = (lx) => jibA[1] + (jibB[1] - jibA[1]) * (lx - jibA[0]) / (jibB[0] - jibA[0]);
   for (const [i, pos] of [
     [0, [x - 1, 16, z + 1.35]], [1, [x + 1, 20, z + 1.35]], [2, [x + 14, 42.7, z]],
+    [3, [x, jibChordY(x) - 0.5, z]],
+    [4, [x + 3.5, jibChordY(x + 3.5) - 0.5, z]],
+    [5, [x + 7, jibChordY(x + 7) - 0.5, z]],
+    [6, [x + 10.5, jibChordY(x + 10.5) - 0.5, z]],
   ]) {
     b.sphere(`square:crane:work-light:${i}`, `Nosturi · työvalo ${i + 1}`, "light-sphere",
       pos, 0.32, p.lamp, 10, 6, { chunk: C, collidable: false });

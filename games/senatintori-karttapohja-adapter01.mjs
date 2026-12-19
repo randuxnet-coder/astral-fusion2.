@@ -59,7 +59,7 @@ export function isCraneTopSourceId(sourceId) {
     || id === "square:crane:cable" || id === "square:crane:cable-2" || id === "square:crane:cable-3"
     || id === "square:crane:trolley"
     || id === "square:crane:hook" || id === "square:crane:load"
-    || id === "square:crane:work-light:2"
+    || /^square:crane:work-light:[2-9]$/.test(id) // puomin työvalot (0–1 ovat mastossa, kiinteät)
     || id.startsWith("square:crane:cab:");
 }
 
@@ -188,11 +188,18 @@ export function karttapohjaMaterialSpec(bucket) {
   // yöllä hehkuvilla valoerillä; sekaisin oleva erä ei saa
   // läpinäkyvyyttä. Lasi on kiiltävämpää kuin muut pinnat.
   const glass = (bucket.kinds || []).length > 0 && (bucket.kinds || []).every((k) => k === "glass");
+  // Märkä kivi (Mika 2026-12-19, yökuvat: märkä mukulakivi
+  // heijastaa valoa): kivipintainen maa (mukulakivi, torin
+  // laatta, graniittiportaat) on kiiltävä — aurinko/kuuvalo
+  // tekee siihen kiillon. Nurmikko (park) jää mattapintaiseksi.
+  const wetGround = !!bucket.ground && (bucket.kinds || []).length > 0
+    && (bucket.kinds || []).every((k) => k === "terrain" || k === "ground" || k === "plaza-slab" || k === "step");
+  const glossy = glass || wetGround;
   return Object.freeze({
     diffuseColor: bucket.color.slice(),
     colorHex: bucket.colorHex,
-    specularColor: glass ? [0.5, 0.5, 0.5] : [0.18, 0.18, 0.18],
-    specularPower: glass ? 64 : 36,
+    specularColor: glossy ? [0.5, 0.5, 0.5] : [0.18, 0.18, 0.18],
+    specularPower: glossy ? 64 : 36,
     alpha: glass ? 0.3 : 1,
     backFaceCulling: !!bucket.ground,
     texture: bucket.texture || null,

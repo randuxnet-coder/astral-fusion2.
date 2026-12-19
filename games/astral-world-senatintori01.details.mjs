@@ -159,7 +159,7 @@ export const SENATINTORI_LIGHTS = Object.freeze({
   // on emissive-lippu, mutta datatiedostossa lippua ei ole — siksi
   // tämä taulukko on täällä, ei geometriassa).
   emissive: Object.freeze([
-    Object.freeze({ kind: 'light-sphere', color: '#ffe2b0', emissive: '#ffb84d', intensity: 1.8, count: 51, note: 'Katulyhdyt (24) + terassilamput (4) + kuusen valot (20) + kurjen työvalot (3, korjauskierros 7).' }),
+    Object.freeze({ kind: 'light-sphere', color: '#ffe2b0', emissive: '#ffb84d', intensity: 1.8, count: 55, note: 'Katulyhdyt (24) + terassilamput (4) + kuusen valot (20) + kurjen työvalot (7: 3 + puomin valorivi 4, 2026-12-19).' }),
     Object.freeze({ kind: 'tree-glow', color: '#ffd98a', emissive: '#ffb84d', intensity: 1.6, count: 1, note: 'Kuusen tähti + halo-sprite (ks. textures: glow-sprite).' }),
     Object.freeze({ kind: 'light-string', color: '#ffd9a0', emissive: '#ffd9a0', intensity: 0.95, count: 18, note: 'Valonauhat: 163 lamppua, additive-glow-pisteet koko 0,36. Johdot ovat geometriaa (light-string-osat).' }),
     Object.freeze({ kind: 'window', color: '#d9c99c', emissive: '#ffca7d', intensity: 0.42, count: 8, note: 'Tuomiokirkon ikkunat (presetissä kaikki 8 emissiivisiä; Space-mallissa valaistujen osuus litRatio).' }),
