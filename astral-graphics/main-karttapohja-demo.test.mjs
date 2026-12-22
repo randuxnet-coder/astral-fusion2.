@@ -440,6 +440,21 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   assert.ok(html.includes("kääntää nosturia"), "ohje kertoo käännön ohjaamossa");
 });
 
+test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Rento normaaliasento: idlePose tuodaan ja sitä kutsutaan
+  // joutilaan haaran yhteydessä (D16V idle) — EI heilautuksen,
+  // tempun eikä kiipeämisen päälle (ne poseeraavat kädet itse).
+  assert.match(source, /idlePose, gripFingers,/, "rento asento + otteet tuodaan logiikasta");
+  assert.match(source, /wizardModel\.D16V\.pose\(live, \{ clip: "idle" \}, nowSec\);\s*idlePose\(live\);/, "rento asento joutilaan haarassa");
+  assert.match(source, /else idlePose\(live\);/, "rento asento myös istuessa");
+  // Sormiotteet sormien johtamisen jälkeen (otteet taipuvat
+  // johdettuja sormia, eivät tallennettuja): sauva heilautuksessa
+  // (oikea käsi) ja tikkaat kiivetessä (molemmat kädet).
+  assert.match(source, /if \(waveT >= 0\) gripFingers\(live, "Oikea", 1\);/, "sauvaote heilautuksessa");
+  assert.match(source, /if \(wiz\.mode === "climb"\) \{ gripFingers\(live, "Oikea", 1\); gripFingers\(live, "Vasen", 1\); \}/, "molempien käsien ote tikkaille");
+});
+
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {
   // Pilviselaimessa ja puhelimessa konsolia ei saa auki, joten
   // ?diag=meshesNear:x,z,r kirjoittaa tuloksen näkyvään

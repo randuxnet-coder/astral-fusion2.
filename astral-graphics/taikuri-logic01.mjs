@@ -511,6 +511,85 @@ export function climbPose(parts, phase) {
   return parts;
 }
 
+/**
+ * Rento normaaliasento (Mika 2026-12-19: "se tyyppi näyttää siltä
+ * kun se kantaisi näkymätöntä laatikkoa").
+ *
+ * Mallin tallennetussa asennossa kyynärvarret osoittavat vaakaan
+ * sivulle (kämmenet ±0,66 m, y 0,91) — edestä se lukee laatikon
+ * kantamisena. Rento asento laskee kyynärvarret roikkumaan alas
+ * kyynärpään ympäri (80° Z:n ympäri: 10° sivuhajonta, jotta kädet
+ * eivät osu viittaan) ja kallistaa niitä hieman eteen (10° X:n
+ * ympäri). Olkavarret ja kyynärpää pysyvät paikoillaan; sauva jää
+ * vyölle. Sormet johdetaan tämän jälkeen posetetuista kämmenistä,
+ * joten ne roikkuvat rennosti mukana.
+ * Vain seisoma/kävely/istuma-asennon pohja — EI heilautuksen,
+ * tempun eikä kiipeämisen päälle (ne poseeraavat kädet itse).
+ * Muokkaa osat paikallaan ja palauttaa ne.
+ */
+export function idlePose(parts) {
+  if (!Array.isArray(parts)) return parts;
+  const byName = (n) => parts.find((p) => p.name === n);
+  for (const side of ['Oikea', 'Vasen']) {
+    const elbowBall = byName(side + ' kyynärpää');
+    const forearm = byName(side + ' kyynärvarsi');
+    const palm = byName(side + ' kämmen');
+    if (!forearm?.points?.length || !palm?.points?.length) continue;
+    const pivot = elbowBall?.points?.length ? mean(elbowBall.points) : mean(forearm.points);
+    const zSign = side === 'Oikea' ? -1 : 1;
+    const members = [forearm, palm, ...parts.filter((p) => p.name === side + ' kalvosin · D16ZB')];
+    for (const m of members.filter(Boolean)) {
+      if (!m.points?.length) continue;
+      m.points = m.points.map((q) => rotZ(q, pivot, zSign * 80));
+    }
+    for (const m of members.filter(Boolean)) {
+      if (!m.points?.length) continue;
+      m.points = m.points.map((q) => rotX(q, pivot, -10));
+    }
+  }
+  return parts;
+}
+
+const FINGER_NAMES = ['peukalo', 'etusormi', 'keskisormi', 'nimetön', 'pikkusormi'];
+/** Sorminivelten taivutus (asteet, nivel 1/2/3) — samat kuin D16W pose(). */
+const GRIP_BEND_DEG = [16, 13, 9];
+
+/** Kierto Y-Z-tasossa (X-akselin ympäri), kuten D16W:n rotate(). */
+const rotFinger = (p, pivot, deg) => {
+  const a = (-deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  const d = sub(p, pivot);
+  return [p[0], pivot[1] + d[1] * c - d[2] * s, pivot[2] + d[1] * s + d[2] * c];
+};
+
+/**
+ * Sormiote (Mika 2026-12-19: sormet käyttöön, ei vähemmäksi).
+ * Taivuttaa yhden käden sormet D16W:n otteen mukaan: nivel 1 16°,
+ * nivel 2 13°, nivel 3 9°, kerrottuna voimakkuudella (0 = auki,
+ * 1 = täysi puristus). Kuten laudan pose('grasp') ja applyGrip.
+ * strength rajataan 0..1. Muokkaa osat paikallaan ja palauttaa ne.
+ */
+export function gripFingers(parts, side, strength = 1) {
+  if (!Array.isArray(parts)) return parts;
+  const s = clamp01(strength);
+  if (s <= 0) return parts;
+  const byName = (n) => parts.find((p) => p.name === n);
+  const fingerName = (f, k) => `Taikurin ${side} ${f} nivel ${k} · D16W`;
+  for (const f of FINGER_NAMES) {
+    for (let k = 1; k <= 3; k++) {
+      const joint = byName(fingerName(f, k));
+      if (!joint?.points?.[0]) continue;
+      const pivot = joint.points[0];
+      const deg = GRIP_BEND_DEG[k - 1] * s;
+      for (let j = k; j <= 3; j++) {
+        const seg = byName(fingerName(f, j));
+        if (!seg?.points?.length) continue;
+        seg.points = seg.points.map((q) => rotFinger(q, pivot, deg));
+      }
+    }
+  }
+  return parts;
+}
+
 export function tramLocalToWorld(pose, local) {
   const c = Math.cos(pose.headingRad), s = Math.sin(pose.headingRad);
   return [

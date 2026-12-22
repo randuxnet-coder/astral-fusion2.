@@ -20,6 +20,8 @@ import {
   trickMix,
   moveWizard,
   walkPose,
+  idlePose,
+  gripFingers,
 } from "./taikuri-logic01.mjs";
 
 const $ = (id) => document.querySelector(id);
@@ -182,9 +184,18 @@ async function mount() {
     if (trickT >= 0) trickT += dt;
     if (trickT > 3.5) trickT = -1;
     const live = cloneParts(wizard);
+    // Sormiote hatulle: hattu on kädessä sen verran kuin
+    // hatToHand-vaihe on edennyt (sama kerroin kuin hatun paikalla).
+    let hatGrip = 0;
     if (waveT >= 0) model.D16V.pose(live, { clip: "wave" }, waveT);
-    else if (trickT >= 0 && trickT < 2.6) model.D16V.pose(live, { clip: "point" }, trickT);
-    else model.D16V.pose(live, { clip: "idle" }, now);
+    else if (trickT >= 0 && trickT < 2.6) {
+      model.D16V.pose(live, { clip: "point" }, trickT);
+      const mix = trickMix(trickT);
+      hatGrip = mix.hatToHand * (1 - mix.hatBack);
+    } else {
+      model.D16V.pose(live, { clip: "idle" }, now);
+      idlePose(live); // rento normaaliasento — ei laatikon kantoa (Mika 2026-12-19)
+    }
     // Kävelyanimaatio: askeleet + käsien vastatahti.
     if ((wiz.walkAmp || 0) > 0.01) walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
     // Sormet seuraavat kämmeniä: johdetaan uudelleen posetetusta mallista.
@@ -192,6 +203,10 @@ async function mount() {
     for (let i = 0; i < freshFingers.length && fingerStart + i < live.length; i++) {
       live[fingerStart + i] = freshFingers[i];
     }
+    // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa ja hattu
+    // tempussa (oikea käsi puristaa esineen ympärille).
+    if (waveT >= 0) gripFingers(live, "Oikea", 1);
+    if (hatGrip > 0) gripFingers(live, "Oikea", hatGrip);
 
     // Synkkaa taikurin meshejä posetetusta mallista.
     renderer.sync(live);

@@ -22,6 +22,8 @@ import {
   moveWizard,
   sitPose,
   walkPose,
+  idlePose,
+  gripFingers,
   climbStep,
   climbPose,
   isOnCranePlatform,
@@ -300,6 +302,66 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   assert.ok(Math.abs(rShoeY - lShoeY) > 0.02, `jalat eri korkeudella (${rShoeY} vs ${lShoeY})`);
 });
 
+test('idlePose: rento normaaliasento — kyynärvarret alas, ei laatikon kantoa (2026-12-19)', () => {
+  // Mallin tallennetussa asennossa kyynärvarret osoittavat vaakaan
+  // sivulle (kämmenet ±0,66 m) — edestä laatikon kantoa. Rento
+  // asento laskee kämmenet alas vartalon viereen (y ~0,78).
+  const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
+  const centre = (parts, n) => {
+    const p = parts.find((q) => q.name === n);
+    return p.points.reduce((s, q) => s.map((v, i) => v + q[i] / p.points.length), [0, 0, 0]);
+  };
+  const w = buildWizard(model).wizard;
+  const upperBefore = centre(w, 'Oikea olkavarsi');
+  const palmBefore = centre(w, 'Oikea kämmen');
+  idlePose(w);
+  // Olkavarsi ei liiku (vain kyynärvarsi + kämmen + kalvosin).
+  assert.ok(closeVec(centre(w, 'Oikea olkavarsi'), upperBefore), 'olkavarsi paikallaan');
+  const palm = centre(w, 'Oikea kämmen');
+  assert.ok(palm[1] < 0.82 && palm[1] > 0.70, `kämmen roikkuu alas (y ${palm[1]}, oli ${palmBefore[1]})`);
+  assert.ok(Math.abs(palm[0]) < Math.abs(palmBefore[0]), `kämmen lähempänä vartaloa (x ${palm[0]}, oli ${palmBefore[0]})`);
+  assert.ok(palm[2] > palmBefore[2], `kämmen hieman edessä (z ${palm[2]}, oli ${palmBefore[2]})`);
+  // Symmetrinen: vasen peilaa oikeaa.
+  const lPalm = centre(w, 'Vasen kämmen');
+  assert.ok(close(lPalm[1], palm[1], 0.01), `vasen kämmen samalla korkeudella (${lPalm[1]} vs ${palm[1]})`);
+  assert.ok(close(lPalm[0], -palm[0], 0.01), `vasen kämmen peilaa (x ${lPalm[0]} vs ${palm[0]})`);
+  // Sormet johdetaan posetetuista kämmenistä (kuten demot tekevät):
+  // keskisormen kärki roikkuu rennon kämmenen alla.
+  const fresh = AstralMagicianHandsD16W.fingers(w);
+  const fingerStart = w.length - 30;
+  for (let i = 0; i < fresh.length; i++) w[fingerStart + i] = fresh[i];
+  const tip = w.find((p) => p.name === 'Taikurin Oikea keskisormi nivel 3 · D16W').points[1];
+  assert.ok(tip[1] < palm[1], `sormen kärki kämmenen alla (y ${tip[1]} vs ${palm[1]})`);
+  assert.ok(tip[1] > 0.55, `sormi ei roiku maahan (y ${tip[1]})`);
+});
+
+test('gripFingers: ote taivuttaa sormet (sauva/hattu/tikkaat), toinen käsi koskematon (2026-12-19)', () => {
+  // D16W:n ote: nivel 1 16°, nivel 2 13°, nivel 3 9° — sormen
+  // kärki koukistuu eteen (+Z) ja ylös (kohti kämmentä).
+  const model = { A08a: AstralAttachmentD08a, D16ZB: AstralMagicianModelD16ZB, D16W: AstralMagicianHandsD16W, City: AstralCity };
+  const tip = (parts, side) => parts.find((p) => p.name === `Taikurin ${side} keskisormi nivel 3 · D16W`).points[1];
+  const plain = buildWizard(model).wizard;
+  const tipBefore = tip(plain, 'Oikea');
+  // Voimakkuus 0 = ei muutosta.
+  const zero = gripFingers(cloneParts(plain), 'Oikea', 0);
+  assert.ok(closeVec(tip(zero, 'Oikea'), tipBefore), 'ote 0 ei taivuta');
+  // Täysi ote oikeaan käteen: kärki eteen ja ylös.
+  const full = gripFingers(cloneParts(plain), 'Oikea', 1);
+  const tipFull = tip(full, 'Oikea');
+  assert.ok(tipFull[2] - tipBefore[2] > 0.01, `kärki koukistuu eteen (dz ${(tipFull[2] - tipBefore[2]).toFixed(3)})`);
+  assert.ok(tipFull[1] - tipBefore[1] > 0.01, `kärki nousee kohti kämmentä (dy ${(tipFull[1] - tipBefore[1]).toFixed(3)})`);
+  // Vasen käsi koskematon, kun ote on oikeassa.
+  assert.ok(closeVec(tip(full, 'Vasen'), tip(plain, 'Vasen')), 'vasen käsi koskematon');
+  // Puoliote on puolivälissä (monotoninen).
+  const half = gripFingers(cloneParts(plain), 'Oikea', 0.5);
+  const tipHalf = tip(half, 'Oikea');
+  assert.ok(tipHalf[2] > tipBefore[2] && tipHalf[2] < tipFull[2], `puoliote puolivälissä (z ${tipHalf[2]})`);
+  // Kaikki 5 sormea taipuvat, myös peukalo.
+  const thumbBefore = plain.find((p) => p.name === 'Taikurin Oikea peukalo nivel 3 · D16W').points[1];
+  const thumbFull = full.find((p) => p.name === 'Taikurin Oikea peukalo nivel 3 · D16W').points[1];
+  assert.ok(Math.abs(thumbFull[2] - thumbBefore[2]) > 0.005, 'peukalokin taipuu');
+});
+
 test('CRANE_CAB: ovi tasanteella, istuin ohjaamossa kasvot itään, poistuminen tasanteelle (2026-12-18)', () => {
   // Ovi on tasanteen rajauksen sisällä (tasanteella seisten ovelle
   // pääsee) ja ohjaamon pohjoissivulla (z 68,03, ohjaamo z 68–71).
@@ -436,6 +498,15 @@ test('taikuri-demo: demo käyttää logiikkaa ja Babylonia, HTML:ssä mallitiedo
   assert.ok(demo.includes('walkPose(live, wiz.walkPhase'), 'demo applies the walk cycle');
   assert.ok(demo.includes('walked / 0.6 * Math.PI'), 'walk phase advances with distance');
   assert.ok(demo.includes('Math.abs(Math.sin(wiz.walkPhase'), 'walk bob follows the phase');
+  // Rento asento + sormiotteet (2026-12-19): idlePose joutilaan
+  // haarassa (ei laatikon kantoa), otteet sauvalle (heilautus) ja
+  // hatulle (temppu, ote seuraa hatun paikkaa kädessä).
+  assert.ok(demo.includes('idlePose,'), 'demo imports idlePose');
+  assert.ok(demo.includes('gripFingers,'), 'demo imports gripFingers');
+  assert.ok(demo.includes('idlePose(live); // rento normaaliasento'), 'demo relaxes the idle pose');
+  assert.ok(demo.includes('if (waveT >= 0) gripFingers(live, "Oikea", 1);'), 'demo grips the wand while waving');
+  assert.ok(demo.includes('hatGrip = mix.hatToHand * (1 - mix.hatBack);'), 'hat grip follows the hat in hand');
+  assert.ok(demo.includes('if (hatGrip > 0) gripFingers(live, "Oikea", hatGrip);'), 'demo grips the hat brim during the trick');
   const htmlPath = path.join(dir, '..', 'experiments', 'astral-graphics-chase01', 'taikuri.html');
   assert.ok(existsSync(htmlPath), 'taikuri.html exists');
   const html = readFileSync(htmlPath, 'utf8');

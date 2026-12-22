@@ -44,7 +44,7 @@ import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "..
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
 
 const canvas = document.querySelector("#renderCanvas");
 const status = document.querySelector("#status");
@@ -1053,10 +1053,14 @@ try {
     if (wiz.mode === "ride" || wiz.mode === "cab") {
       sitPose(live);
       if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
+      else idlePose(live); // rento asento myös istuessa (kädet syliin)
     } else if (waveT >= 0 && wiz.mode !== "climb") {
       wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
+    } else if (wiz.mode === "climb") {
+      wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
     } else {
       wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
+      idlePose(live); // rento normaaliasento — ei laatikon kantoa (Mika 2026-12-19)
     }
     // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
     // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
@@ -1073,6 +1077,10 @@ try {
     for (let i = 0; i < freshFingers.length && wizardRenderer.fingerStart + i < live.length; i++) {
       live[wizardRenderer.fingerStart + i] = freshFingers[i];
     }
+    // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
+    // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
+    if (waveT >= 0) gripFingers(live, "Oikea", 1);
+    if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
     wizardRenderer.sync(live);
     if (wiz.mode === "ride") {
       const tram = trams.find((t) => t.key === wiz.tramKey);
