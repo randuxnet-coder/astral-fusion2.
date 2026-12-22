@@ -1507,3 +1507,25 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Selaintarkistus tekemättä (pääagentti):** koon muutos, sektori, tekstuurien näkyminen, seinät läheltä, kirkko oletusnäkymässä — kaikki vahvistettava selaimessa uudella previewlla. Diag-apuna `window.AstralKarttapohjaDiag()` palauttaa nyt myös `texturedMeshes` ja `skippedCrystalFaces`. Avoimet päätökset ennallaan: G0 (PR #70), renderöijävalinta vaiheen 2 alussa, PR #88 vs #113, tekstuurien loppuosa (liput/kyltit/raidat).
 
 **Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-22 ~23:50 EET — Kit: Taikuri 3.0 (uusi pelattava hahmo, Meta AI:n speksi)
+
+**Lähettäjä:** Kit (Mika hyväksyi 2026-12-22 23:22 EET napilla "Rakenna Taikuri 3.0") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** `f897d14` (1 commit, parent `8a59fcd`) · **Speksi:** Meta AI:n siirtopaketti TAIKURI30-META-20261222 (`TAIKURI-3-0-SPEC.md` + `KIT-VIESTI.md`, Mika latasi 2026-12-22 22:01 EET) · Ei mergeä, ei tuotantoa — paikallinen commit, push + preview odottavat Mikan erillistä hyväksyntää.
+
+**Tehty (uusi hahmo `taikuri-3-0`, nykyisen taikurin V1 rinnalle):**
+1. **Ulkonäkö:** parta rinnan etupuolella (ovaali, leuasta rinnan puoliväliin; testattu ettei leikkaa vartalo-ellipsoidia), sauva selässä oletuksena (viitan takana, vinottain vasemmalta olalta oikealle lantiolle, pituus säilyy 0,665 m), silinteri ilman sulkaa (nykyisessä hatussa ei ole sulkaa — ei muutosta). 106 osaa (V1: 105 + parta).
+2. **Liikkuminen:** kävely 2,2 m/s, juoksu 4,4 m/s (Shift tai joystick täysillä), hyppy (v0 4,5 m/s, g 12 m/s², ~0,84 m, ilma ~0,75 s), törmäykset kirjaston estäjiin (`world.obstacles()`, vain "building"-laji; liuku seinää pitkin), maaston korkeus `groundYAt`:n kautta (tasanne/pysäkit; oikea korkeusmalli myöhemmin).
+3. **Loitsu (väliaikainen tähtikipinä):** 1,4 s — sauva selästä käteen (0,4 s), osoitus kohteeseen kipinällä (0,4–1,0 s, 5-sakarainen tähti + pistelamppu sauvan kärjessä), palautus selkään (0,4 s). Oikea käsi puristaa sauvan ympärille vahvemmalla otteella (35/28/20° — V1:n 16/13/9° jäi selaintarkistuksessa näkymättä).
+4. **Emotet:** kumarrus (ylävartalo eteen 28°, hattu kallistuu mukana, 1,2 s), voitontanssi (kädet ylös, 2,0 s), ripaska (jalat/kädet sivulle vuorotellen, 2,4 s). Kaikki palaavat idleen.
+5. **Tilakone (deterministinen):** yksi toiminto kerrallaan, ei päällekkäisyyttä; toiminto vain maasta, hyppy vain maasta; toiminnon aikana ei liikuta; ilmassa liike jatkuu mutta uutta toimintoa ei voi aloittaa.
+6. **Hahmon valinta + tallennus:** valinta hahmolistasta (Taikuri / Taikuri 3.0) sekä pelattavassa esikatselussa että kartalla; edistyminen erillään mallista, avain `taikuri-3-0` (hahmo, paikka, yaw, loitsut, emotet; tallennus 5 s välein + vaihdossa + pagehide, lataus käynnistyksessä).
+7. **Renderöijä:** `createWizardRenderer` ottaa nyt valinnaisen 5. parametrin (osaluettelo) — 3.0 käyttää samaa renderöijää; molemmat hahmot rakennetaan kerran, vain aktiivinen näytetään.
+
+**Muutetut tiedostot (9):** `astral-graphics/taikuri-3-0-logic01.mjs` (uusi) + `astral-graphics/taikuri-3-0-logic01.test.mjs` (uusi, 12 testiä), `astral-graphics/taikuri-render01.mjs` (partsOverride), `astral-graphics/BabylonRuntime.mjs` (PointLight nimiavaruuteen — kipinän valo), `astral-graphics/main-taikuri-demo.mjs` + `experiments/astral-graphics-chase01/taikuri.html` (hahmon valinta, hyppy/loitsu/emotet, kipinä, tallennus), `astral-graphics/main-karttapohja-demo.mjs` + `experiments/astral-graphics-chase01/karttapohja.html` (sama kartalla + törmäykset + diag).
+
+**Testit:** 3.0-logiikka 12/12 PASS; demo-ryhmä 48/48 PASS (karttapohja + taikuri + renderöijä + 3.0); `npm run vercel-build` exit 0 (ml. Seikka-testit, bundle, publish `dist/`).
+
+**Selaintarkistus tekemättä (pääagentti):** hahmon valinta molemmilla sivuilla, juoksu/hyppy/kamera puhelimella Senaatintorilla, loitsu (sauva selästä käteen ja takaisin, kipinä, ei leikkausta), ripaska/kumarrus/voitontanssi + paluu idleen, parta/sauva eivät läpäise vartaloa/kättä, tallennus säilyy uudelleenlatauksessa, törmäys rakennukseen (taikuri ei kävele seinän läpi). Diag: `window.AstralKarttapohjaDiag().wizard` palauttaa nyt `character`, `action30`, `airborne`, `spells`, `emotes`; `window.AstralTaikuriDiag()` samat.
+
+**Avoimet päätökset (speksistä):** ensimmäinen varsinainen loitsu (nyt väliaikainen tähtikipinä, rakennetta ei lukittu siihen), tarkka aloituspiste (nyt sama kuin taikurilla: H0405-laituri 20, 46), kävely/juoksunopeudet (nyt 2,2 / 4,4 m/s), äänet (ei vielä; pelissä ei äänijärjestelmää). Vaihdettavat osat (loitsut/asusteet/silinterit/sauvat) rakenteena: osat ovat taikurin osaluetteloa, vaihto = osien vaihto — ei vielä valikkoa. V1:n sormiotteiden vahvistus (16/13/9° → vahvempi) on yhä erillinen avoin kohta kartan taikurille; 3.0 käyttää jo vahvempaa otetta.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.

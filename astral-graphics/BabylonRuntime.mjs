@@ -11,6 +11,7 @@ import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
@@ -32,6 +33,7 @@ export const Babylon = Object.freeze({
   Color4,
   HemisphericLight,
   DirectionalLight,
+  PointLight,
   Mesh,
   TransformNode,
   VertexData,

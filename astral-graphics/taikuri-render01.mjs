@@ -79,8 +79,13 @@ function syncPartMeshes(Babylon, meshes, live) {
  * sync(live) synkkaa pallo- ja viivameshejä posetetusta mallista
  * (live = cloneParts(wizard) + D16V.pose + uudelleen johdetut sormet).
  */
-export function createWizardRenderer(Babylon, scene, model, material) {
-  const { wizard, hat, rabbit } = buildWizard(model);
+export function createWizardRenderer(Babylon, scene, model, material, partsOverride) {
+  const built = buildWizard(model);
+  // partsOverride (esim. Taikuri 3.0:n osat): sama hattu/pupu, eri
+  // vartalo-osat. fingerStart lasketaan annetuista osista, joten
+  // 106-osainen 3.0 toimii samalla renderöijällä.
+  const wizard = partsOverride || built.wizard;
+  const { hat, rabbit } = built;
   const fingerStart = wizard.length - model.D16W.fingers(wizard).length;
   const hatOffset = hatOnHeadOffset(wizard, hat);
 
