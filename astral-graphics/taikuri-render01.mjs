@@ -113,7 +113,7 @@ export function createWizardRenderer(Babylon, scene, model, material, partsOverr
   const built = buildWizard(model);
   // partsOverride (esim. Taikuri 3.0:n osat): sama hattu/pupu, eri
   // vartalo-osat. fingerStart lasketaan annetuista osista, joten
-  // 120-osainen 3.0 toimii samalla renderöijällä.
+  // 118-osainen 3.0 toimii samalla renderöijällä.
   const wizard = partsOverride || built.wizard;
   const { hat, rabbit } = built;
   // Sormien alku nimellä, ei pituusaritmetiikalla: 3.0:n lisäosat

@@ -125,12 +125,12 @@ test('createWizardRenderer: 105 taikurimeshiä, kiinteä hattu, pupu piilossa', 
   assert.ok(r.wizardMeshes.every((m) => m.mesh.material?.color), 'every mesh has a material');
 });
 
-test('createWizardRenderer 3.0: 120 meshiä, fingerStart 75, hatun tähtirengas (2026-12-23)', () => {
+test('createWizardRenderer 3.0: 118 meshiä, fingerStart 75, hatun tähtirengas (2026-12-23)', () => {
   const Babylon = stubBabylon();
   const parts30 = buildTaikuri30(model).wizard;
   const r = createWizardRenderer(Babylon, {}, model, material, parts30, { hatRing: true });
-  assert.equal(r.wizardMeshes.length, 120, 'wizard parts');
-  // fingerStart nimellä: pituusaritmetiikka (120 - 30 = 90) olisi
+  assert.equal(r.wizardMeshes.length, 118, 'wizard parts');
+  // fingerStart nimellä: pituusaritmetiikka (118 - 30 = 88) olisi
   // väärä — ensimmäinen sormi on indeksissä 75, lisäosat sen jälkeen.
   assert.equal(r.fingerStart, 75, 'fingers start after base + costume');
   // Sormien uudelleenjohtaminen ei korvaa partaa (indeksi 105).

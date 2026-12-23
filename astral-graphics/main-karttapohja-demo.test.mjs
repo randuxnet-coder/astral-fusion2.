@@ -331,7 +331,8 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // että kamera jää yleisnäkymään vaikka juuri liikkuu ratikan
   // mukana — seuraava tarkistus lukee säteen, kohteen ja alphan
   // suoraan diagista, niin syy selviää ilman arvaamista.
-  assert.match(source, /camera: \{\s*alpha: Math\.round\(runtime\.camera\.alpha/, "diag näyttää kameran tilan");
+  assert.match(source, /camera: \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "diag näyttää kameran tilan (paikka)");
+  assert.match(source, /alpha: Math\.round\(runtime\.camera\.alpha \* 100\) \/ 100,/, "diag näyttää kameran kulman");
   assert.match(source, /radius: Math\.round\(runtime\.camera\.radius/, "diag näyttää kameran säteen");
   assert.match(source, /lowerRadiusLimit: runtime\.camera\.lowerRadiusLimit,/, "diag näyttää säteen alarajan");
   // Seurantakameran juurisyy (2026-12-18): suora
@@ -610,4 +611,239 @@ test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () =>
   // stripComments poistaa kommentit, joten tyhjä catch-lohko
   // näkyy siivottuna: debug-virhe ei kaada sivua.
   assert.match(source, /} catch \{\s*\}/, "debug-virhe ei kaada sivua");
+});
+
+test("karttapohja-demo: vaihto lennosta — 3D-mini, X-näppäin, engine.resize, diag", () => {
+  // Vaihto 2026-12-23 (Mika, mobiili ensin): 2D koko ruudulle /
+  // 3D mini-ikkunaan. Näppäin (X) on vain vaihtoehto — iso
+  // "⇄ Vaihda näkymät" -painike + tuplanapautus ovat ensisijaiset.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /getWizard: \(\) => \(\{\s*x: wiz\.x, z: wiz\.z\s*\}\)/,
+    "taikurin paikka välitetään apuikkunalle suuntimaa varten");
+  assert.match(source, /onSwapChange: \(swapped\) => applySwap3d\(swapped\)/,
+    "vaihto ilmoitetaan demolle");
+  assert.match(source, /createMini3dPanel\(\)/, "3D-mini-paneeli luodaan");
+  assert.match(source, /applySwap3d\(mapWindow\.getState\(\)\.swapped\)/,
+    "tallennettu vaihto asetetaan latauksessa");
+  assert.match(source, /mini3dWrap\.append\(canvas\)/, "3D-canvas siirtyy mini-ikkunaan");
+  assert.match(source, /document\.body\.prepend\(canvas\)/, "3D-canvas palaa koko ruudulle");
+  assert.match(source, /core\.resize\(\)/, "moottorin koko päivitetään vaihdossa");
+  assert.match(source, /destroyMini3dPanel\(\)/, "3D-mini siivotaan unmountissa");
+  assert.match(source, /e\.code === "KeyX"/, "X on vain vaihtoehto vaihtoon (ei ainoa tapa)");
+  assert.match(source, /swapped: mapState\?\.swapped/, "diag paljastaa vaihdon");
+  assert.match(source, /compassDeg: mapState\?\.compassDeg/, "diag paljastaa kompassin");
+  assert.match(source, /bearingDeg: mapState\?\.bearing\?\.degrees/, "diag paljastaa suuntiman asteet");
+  assert.match(source, /bearingDistM: mapState\?\.bearing\?\.distanceM/, "diag paljastaa suuntiman etäisyyden");
+  assert.match(source, /bearingTarget: mapState\?\.bearing\?\.target/, "diag paljastaa suuntiman kohteen");
+  // 3D-minin napit ovat kosketuskohteita (44 px), kuten 2D:n
+  // vaihtopainike — ei 28 px pikkunappeja uudessa paneelissa.
+  assert.match(source, /min-width:44px;min-height:44px;/, "3D-minin napit vähintään 44 px");
+  assert.match(source, /⇄ Vaihda näkymät/, "3D-minissä on iso vaihtopainike");
+});
+
+test("karttapohja-demo: 2D-navigointi — pitkä painallus kävelee, veto siirtää kameraa (2026-12-23)", () => {
+  // Vaihe 2a (Mika, mobiili ensin): 2D-kartan pitkä painallus
+  // lähettää taikurin kävelemään kohteeseen, veto siirtää
+  // 3D-kameran kohdetta. Ei reititystä rakennusten ympäri —
+  // suora linja + seinistä liuku (tunnettu rajoite).
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /onWalkTarget: \(target\) => setWalkTarget\(wiz\.mode === "walk" \? target : null\)/,
+    "pitkä painallus välitetään kävelykohteeksi vain kävellessä");
+  assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\)/,
+    "veto välitetään kameran siirroksi");
+  assert.match(source, /function setWalkTarget\(target\)/, "kävelykohteen asettaja on");
+  assert.match(source, /karttapohjaWalkDirection\(wiz\.x, wiz\.z, walkTarget\.x, walkTarget\.z\)/,
+    "askel ohjaa suoraan kohteeseen");
+  assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\)/,
+    "joystick/WASD peruuttaa kävelyn");
+  assert.match(source, /function panCameraTo\(x, z\)/, "kameran siirto vedosta on");
+  assert.match(source, /runtime\.camera\.target\.x = x;/,
+    "kameran kohde muokataan paikallaan (ei setTarget-rebuild)");
+  assert.match(source, /runtime\.camera\.target\.z = z;/,
+    "kameran kohde muokataan paikallaan (z)");
+  // Peruutusehdot: nousu, kiipeäminen, ohjaamo, pysäkille.
+  for (const fn of ["boardTram", "startClimb", "enterCab", "goToNearestStop"]) {
+    const start = source.indexOf(`function ${fn}(`);
+    const end = source.indexOf("\n  }", start);
+    assert.ok(start >= 0 && source.slice(start, end).includes("setWalkTarget(null)"),
+      `${fn} peruuttaa kävelyn`);
+  }
+  assert.match(source, /walkTarget: walkTarget \? \{ \.\.\.walkTarget \} : null/,
+    "diag paljastaa kävelykohteen");
+});
+
+test("karttapohja-demo: nipistyszoom — apuikkuna ja ohjaimet pysyvät näkyvissä (2026-12-23)", () => {
+  // Zoom-bugi (Mika 2026-12-23 05:29, Facebookin selain):
+  // nipistyszoomilla apuikkuna katosi ruudun ulkopuolelle ja
+  // keltaiset napit leikkautuivat oikeaan reunaan. Korjaus:
+  // visualViewport kertoo näkyvän alueen; kiinteät elementit
+  // kiinnitetään siihen, paneelit rajataan siihen.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /karttapohjaVisibleRect\(window\)/,
+    "näkyvä suorakulmio luetaan visualViewportista");
+  assert.match(source, /window\.visualViewport\?\.addEventListener\?\.\("resize", applyVisibleViewportLayout\)/,
+    "zoom seuraa visualViewport-resizea");
+  assert.match(source, /window\.visualViewport\?\.addEventListener\?\.\("scroll", applyVisibleViewportLayout\)/,
+    "vieritys zoomattuna seuraa visualViewport-scrollia");
+  assert.match(source, /function applyVisibleViewportLayout\(\)/,
+    "#hud/#controls kiinnitetään näkyvään alueeseen");
+  assert.match(source, /hud\.style\.left = \(vv\.left \+ 10\)/,
+    "#hud siirtyy näkyvän alueen vasempaan reunaan");
+  assert.match(source, /controls\.style\.width = vv\.width \+ "px"/,
+    "#controls rajataan näkyvän alueen leveyteen");
+  assert.match(source, /function clampMini3dIntoView\(\)/,
+    "3D-mini rajataan näkyvään alueeseen");
+  assert.match(source, /karttapohjaClampIntoVisibleRect\(/,
+    "rajaus näkyvään suorakulmioon käytössä");
+  assert.match(source, /karttapohjaHudFloorLayout\(/,
+    "HUD-lattia muunnetaan layout-pikseleiksi");
+  // Apuikkuna: visualViewport-kuuntelijat + rajaus.
+  const mapSource = stripComments(readFileSync(resolve(root, "games/senatintori-karttapohja-map01.mjs"), "utf8"));
+  assert.match(mapSource, /view\.visualViewport\?\.addEventListener\?\.\("resize", onVisualViewportChange\)/,
+    "apuikkuna kuuntelee visualViewport-resizea");
+  assert.match(mapSource, /view\.visualViewport\?\.addEventListener\?\.\("scroll", onVisualViewportChange\)/,
+    "apuikkuna kuuntelee visualViewport-scrollia");
+  assert.match(mapSource, /function clampReopenIntoView\(\)/,
+    "avausnappi rajataan näkyviin");
+  assert.match(mapSource, /setWalking\(active\)/,
+    "kävelyn tila välitetään apuikkunalle");
+});
+
+test("karttapohja-demo: ohjainlaatikot — Taikuri/Ratikka/Nosturi, raahaus, sulkeminen, diag (2026-12-23)", () => {
+  // Vaihe 2b (Mika 2026-12-23 05:29): toimintanapit olivat
+  // ryhmittelemätön pino, joka leikkautui ruudun reunaan.
+  // Nyt kolme nimettyä laatikkoa; napin id + toiminta säilyvät.
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  for (const id of ["taikuri", "ratikka", "nosturi"]) {
+    assert.ok(html.includes(`data-box="${id}"`), `HTML:ssä on ${id}-laatikko`);
+    assert.ok(html.includes(`data-box-collapse="${id}"`), `${id}-laatikolla on sulkemisnappi`);
+  }
+  // Jokainen #actions-nappi on yhden laatikon sisällä: lähin
+  // edeltävä data-box= on sen laatikko (laatikot eivät sisäkkäin).
+  const boxOf = {
+    taikuri: ["wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn", "wizardBowBtn", "wizardVictoryBtn",
+      "wizardRipaskaBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "charV1Btn", "char30Btn"],
+    ratikka: ["wizardBoardBtn", "wizardAlightBtn"],
+    nosturi: ["wizardClimbBtn", "wizardCabBtn", "wizardSlewLeftBtn", "wizardSlewRightBtn",
+      "wizardHookUpBtn", "wizardHookDownBtn"],
+  };
+  for (const [boxId, ids] of Object.entries(boxOf)) {
+    for (const id of ids) {
+      assert.ok(html.includes(`id="${id}"`), `HTML:ssä on #${id}`);
+      const btnIdx = html.indexOf(`id="${id}"`);
+      const marker = html.lastIndexOf('data-box="', btnIdx);
+      assert.ok(marker >= 0, `#${id} on laatikon sisällä`);
+      assert.equal(html.slice(marker + 10, marker + 10 + boxId.length), boxId, `#${id} on ${boxId}-laatikossa`);
+    }
+  }
+  // Ratikka/Nosturi piilossa oletuksena (vain Taikuri näkyy).
+  assert.ok(html.includes('data-box="ratikka" style="display:none"'), "Ratikka piilossa oletuksena");
+  assert.ok(html.includes('data-box="nosturi" style="display:none"'), "Nosturi piilossa oletuksena");
+  // Sulkemisnappi + otsikko 44 px (mobiili).
+  assert.match(html, /\.ctrl-box-collapse\{min-width:44px;min-height:44px;/, "sulkemisnappi 44 px");
+  assert.match(html, /\.ctrl-box-header\{[^}]*min-height:44px;/, "otsikkorivi 44 px");
+  // #chars on yhä #actionsissa (aiempi testi) — nyt Taikuri-laatikon sisällä.
+  const charsIdx = html.indexOf('id="chars"');
+  const taikuriIdx = html.indexOf('data-box="taikuri"');
+  const ratikkaIdx = html.indexOf('data-box="ratikka"');
+  assert.ok(charsIdx > taikuriIdx && charsIdx < ratikkaIdx, "#chars on Taikuri-laatikossa");
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /import \{ KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs \} from "\.\.\/games\/senatintori-ohjainlaatikot01\.mjs"/,
+    "laatikkomoduuli tuodaan");
+  assert.match(source, /function initControlBoxes\(\)/, "laatikot alustetaan");
+  assert.match(source, /initControlBoxes\(\)/, "alustus kutsutaan");
+  assert.match(source, /function updateControlBoxes\(\)/, "näkyvyys päivitetään napin tiloista");
+  assert.match(source, /karttapohjaBoxVisible\(box, display\)/, "näkyvyys puhtaan apurin mukaan");
+  assert.match(source, /function onBoxDragStart\(event, id\)/, "raahaus otsikosta on");
+  assert.match(source, /window\.addEventListener\("pointermove", onBoxDragMove\)/, "raahaus jatkuu ikkunassa");
+  assert.match(source, /window\.addEventListener\("pointerup", onBoxDragEnd\)/, "raahaus päättyy ikkunassa");
+  assert.match(source, /function setBoxCollapsed\(id, collapsed\)/, "sulkeminen tallentaa prefseihin");
+  assert.match(source, /boxes: karttapohjaBoxesVisible\(/, "diag paljastaa näkyvät laatikot");
+  assert.match(source, /clampBoxesIntoView\(\)/, "laatikot rajataan näkyviin zoomissa");
+  assert.match(source, /window\.removeEventListener\("pointermove", onBoxDragMove\)/, "raahaus siivotaan unmountissa");
+});
+
+test("karttapohja-demo: puhelinvalikot — vetolaatikko, tiivis ruudukko, tiivistetty paneeli (2026-12-23)", () => {
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // Valikkonappi + vetolaatikon kahva/sulkeminen + tausta + lyhyt tila.
+  assert.ok(html.includes('id="menuBtn"'), "valikkonappi on");
+  assert.match(html, /#menuBtn\{[^}]*min-height:44px;/, "valikkonappi 44 px");
+  assert.ok(html.includes('class="drawer-handle"'), "vetolaatikon kahva on");
+  assert.ok(html.includes('class="drawer-close"'), "vetolaatikon sulkemisnappi on");
+  assert.ok(html.includes('id="drawerBackdrop"'), "vetolaatikon tausta on");
+  assert.ok(html.includes('id="statusShort"'), "yhden rivin tila on");
+  // Kapean näytön säännöt: vetolaatikko alareunassa (max 55vh),
+  // kiinni ollessa ruudun alla; ruudukko 3 saraketta (2 alle 390 px).
+  assert.match(html, /@media \(max-width:520px\)/, "kapea media query on");
+  assert.match(html, /#actions\[data-drawer="open"\]\{transform:translateY\(0\)/, "laatikko aukeaa");
+  assert.match(html, /max-height:55vh/, "vetolaatikko enintään 55vh");
+  assert.match(html, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/, "ruudukko 3 saraketta");
+  assert.match(html, /@media \(max-width:390px\)\{\s*#actions \.ctrl-box-body\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, "ruudukko 2 saraketta alle 390 px");
+  assert.match(html, /#actions \.ctrl-box-body button\{min-height:44px;/, "ruudukon napit 44 px");
+  // Tiivistetty paneeli: vain otsikko + lyhyt tila näkyvissä.
+  assert.match(html, /#panel\[data-collapsed="true"\] #status,#panel\[data-collapsed="true"\] #help/, "tiivistetty paneeli piilottaa ohjeet");
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /import \{ karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs \} from "\.\.\/games\/senatintori-valikot01\.mjs"/, "valikkomoduuli tuodaan");
+  assert.match(source, /function initValikot\(\)/, "valikot alustetaan");
+  assert.match(source, /initValikot\(\)/, "alustus kutsutaan");
+  assert.match(source, /function setDrawer\(open\)/, "vetolaatikon avaus/sulkeminen on");
+  assert.match(source, /function applyValikotLayout\(\)/, "asettelu lasketaan kapeudesta");
+  assert.match(source, /function togglePanel\(\)/, "paneelin avaus/sulkeminen on");
+  assert.match(source, /function onDrawerSwipeStart\(event\)/, "pyyhkäisy kahvasta on");
+  assert.match(source, /karttapohjaDrawerSwipeClose\(\{ startY: swipe\.startY, endY:/, "pyyhkäisy sulkee kynnyksen ylittäessä");
+  assert.match(source, /#menuBtn.*addEventListener\("click", \(\) => setDrawer\(!drawerOpen\)\)/, "valikkonappi vaihtaa laatikon tilaa");
+  assert.match(source, /#drawerBackdrop.*addEventListener\("click", \(\) => setDrawer\(false\)\)/, "taustan napautus sulkee");
+  assert.match(source, /drawerOpen,/, "diag paljastaa laatikon tilan");
+  assert.match(source, /panelExpanded,/, "diag paljastaa paneelin tilan");
+  assert.match(source, /narrowLayout,/, "diag paljastaa kapean asettelun");
+  assert.match(source, /drawerGrid: karttapohjaGridLayout\(/, "diag paljastaa ruudukon sovituksen");
+  assert.match(source, /statusShort\.textContent = karttapohjaStatusLine\(/, "lyhyt tila päivittyy");
+});
+
+test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto/seuranta, joystick, sulkeminen", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // 1. ?diag=wizard: vaihto + kompassi + suuntima myös wizard-oliossa
+  // (ylätasolla ne olivat jo; ?diag=wizard palauttaa vain tämän olion).
+  const wizardStart = source.indexOf("wizard: wizardRenderer ? {");
+  assert.ok(wizardStart !== -1, "wizard-diag on");
+  const wizard = source.slice(wizardStart);
+  assert.match(wizard, /swapped: mapState\?\.swapped \?\? false,/, "wizard-diagissa swapped");
+  assert.match(wizard, /compassDeg: mapState\?\.compassDeg \?\? null,/, "wizard-diagissa compassDeg");
+  assert.match(wizard, /bearingDeg: mapState\?\.bearing\?\.degrees \?\? null,/, "wizard-diagissa bearingDeg");
+  assert.match(wizard, /bearingDistM: mapState\?\.bearing\?\.distanceM \?\? null,/, "wizard-diagissa bearingDistM");
+  // Diag tiivistettävä: ?diag peitti 2D-apuikkunan kokonaan.
+  // Kapealla oletuksena kiinni (vain 44 px nappi ylhäällä),
+  // napautus avaa/sulkee; teksti päivittyy yhä 500 ms välein.
+  assert.match(source, /id = "astral-diag-toggle"/, "diag-toggle on");
+  assert.match(source, /let diagCollapsed = narrowLayout === true;/, "diag tiivistetty kapealla oletuksena");
+  assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
+  assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
+  // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
+  assert.match(source, /const manualMove = ix !== 0 \|\| iz !== 0 \|\| wizardJoy\.active;/, "joystick on manuaalinen liike");
+  assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
+  // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
+  assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
+  const panStart = source.indexOf("function panCameraTo(x, z) {");
+  assert.ok(panStart !== -1, "panCameraTo on");
+  const pan = source.slice(panStart, panStart + 500);
+  assert.match(pan, /followWizard = false;/, "veto katkaisee seurannan");
+  assert.match(pan, /updateWizardButtons\(\);/, "veto päivittää napit");
+  // 6. Laatikon sulkeminen: "–" kutsuu setBoxCollapsedtia, eikä
+  // otsikon raahaus niele sitä; vetolaatikko on alareunassa
+  // (bottom 124 px kontrollirivin yläpuolella), joten Vercelin
+  // työkalupalkki (yläoikea) ei peitä sulkemisnappia.
+  assert.match(source, /el\.querySelector\("\[data-box-collapse\]\"\)\?\.addEventListener\("click"/, "sulkemisnappi johdotettu");
+  assert.match(source, /setBoxCollapsed\(box\.id, el\.dataset\.collapsed !== "true"\);/, "sulkeminen vaihtaa tilaa");
+  assert.match(source, /closest\?\.\("\[data-box-collapse\]"\)/, "raahaus ohittaa sulkemisnapin");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  assert.match(html, /#actions\{[^}]*bottom:calc\(max\(12px, env\(safe-area-inset-bottom\)\) \+ 124px\)/, "vetolaatikko kontrollirivin yläpuolella, ei työkalupalkin alla");
+  // Diagissa yksi camera-avain (2026-12-23, build-varoitus):
+  // kaksi avainta varjosti ensimmäisen, joten camera.position katosi.
+  const full = readFileSync(demoPath, "utf8");
+  const diagStart = full.indexOf("window.AstralKarttapohjaDiag = () => {");
+  assert.ok(diagStart !== -1, "diag-funktio on");
+  const diagEnd = full.indexOf("const diagParam = new URLSearchParams", diagStart);
+  const diag = full.slice(diagStart, diagEnd);
+  assert.equal((diag.match(/      camera: \{/g) || []).length, 1, "diagissa yksi camera-avain");
+  assert.match(diag, /camera: \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "yhdistetty camera näyttää paikan");
 });

@@ -1,0 +1,135 @@
+/**
+ * Senaatintorin karttapohjan puhelinvalikot — node-testit.
+ * Puhdas moduuli (ei DOMia, ei selainta). Viiteleveydet
+ * 360–430 px (puhelimen pysty).
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  KARTTAPOHJA_VALIKOT_PREFS_KEY,
+  KARTTAPOHJA_VALIKOT_GRID_MIN_PX,
+  KARTTAPOHJA_VALIKOT_NARROW_MAX_WIDTH,
+  karttapohjaDrawerSwipeClose,
+  karttapohjaGridLayout,
+  karttapohjaNarrowLayout,
+  karttapohjaPanelCollapsed,
+  karttapohjaStatusLine,
+  karttapohjaValikotDefaults,
+  readKarttapohjaValikotPrefs,
+  writeKarttapohjaValikotPrefs,
+} from "./senatintori-valikot01.mjs";
+import {
+  KARTTAPOHJA_BOXES,
+  karttapohjaBoxesVisible,
+} from "./senatintori-ohjainlaatikot01.mjs";
+
+function stubStorage() {
+  const data = {};
+  return {
+    getItem: (k) => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    data,
+  };
+}
+
+test("valikot: kapea layout puhelimen pystyleveyksillä, leveä ei", () => {
+  assert.equal(KARTTAPOHJA_VALIKOT_NARROW_MAX_WIDTH, 520);
+  for (const width of [360, 390, 400, 430, 520]) {
+    assert.equal(karttapohjaNarrowLayout({ width, height: 740 }), true, `leveys ${width}`);
+  }
+  for (const width of [521, 768, 1024]) {
+    assert.equal(karttapohjaNarrowLayout({ width, height: 740 }), false, `leveys ${width}`);
+  }
+  assert.equal(karttapohjaNarrowLayout({}), false, "oletus 1024 ei kapea");
+  assert.equal(karttapohjaNarrowLayout(), false);
+});
+
+test("valikot: oletus on 3D ensin (laatikko kiinni, paneeli tiivistetty)", () => {
+  assert.deepEqual(karttapohjaValikotDefaults(), { drawerOpen: false, panelExpanded: false });
+  assert.deepEqual(readKarttapohjaValikotPrefs(stubStorage()), { drawerOpen: false, panelExpanded: false });
+  assert.deepEqual(readKarttapohjaValikotPrefs(null), { drawerOpen: false, panelExpanded: false });
+  assert.deepEqual(readKarttapohjaValikotPrefs(undefined), { drawerOpen: false, panelExpanded: false });
+});
+
+test("valikot: prefsit tallentuvat ja palautuvat, viallinen JSON -> oletukset", () => {
+  const storage = stubStorage();
+  assert.equal(writeKarttapohjaValikotPrefs(storage, { drawerOpen: true, panelExpanded: true }), true);
+  assert.deepEqual(readKarttapohjaValikotPrefs(storage), { drawerOpen: true, panelExpanded: true });
+  assert.equal(writeKarttapohjaValikotPrefs(null, { drawerOpen: true }), false);
+  storage.setItem(KARTTAPOHJA_VALIKOT_PREFS_KEY, "{viallinen");
+  assert.deepEqual(readKarttapohjaValikotPrefs(storage), { drawerOpen: false, panelExpanded: false });
+  storage.setItem(KARTTAPOHJA_VALIKOT_PREFS_KEY, JSON.stringify({ drawerOpen: "kyllä", panelExpanded: 1 }));
+  assert.deepEqual(readKarttapohjaValikotPrefs(storage), { drawerOpen: false, panelExpanded: false });
+});
+
+test("valikot: paneeli tiivistetty vain kapealla ja avaamattomana", () => {
+  assert.equal(karttapohjaPanelCollapsed({ narrow: true, panelExpanded: false }), true);
+  assert.equal(karttapohjaPanelCollapsed({ narrow: true, panelExpanded: true }), false);
+  assert.equal(karttapohjaPanelCollapsed({ narrow: false, panelExpanded: false }), false);
+  assert.equal(karttapohjaPanelCollapsed({ narrow: false, panelExpanded: true }), false);
+  assert.equal(karttapohjaPanelCollapsed({}), false);
+});
+
+test("valikot: ruudukko — Taikurin 11 nappia mahtuu 360–430 px ilman vieritystä", () => {
+  // 360 px: 2 saraketta, 6 riviä; 430 px: 3 saraketta, 4 riviä.
+  const narrow = karttapohjaGridLayout({ width: 360, height: 740, buttonCount: 11 });
+  assert.equal(narrow.columns, 2);
+  assert.equal(narrow.rows, 6);
+  assert.equal(narrow.cellMinPx, KARTTAPOHJA_VALIKOT_GRID_MIN_PX);
+  assert.equal(narrow.cellMinPx >= 44, true);
+  assert.equal(narrow.fits, true);
+  const wide = karttapohjaGridLayout({ width: 430, height: 740, buttonCount: 11 });
+  assert.equal(wide.columns, 3);
+  assert.equal(wide.rows, 4);
+  assert.equal(wide.fits, true);
+  // 15 nappia 430 px: 3 saraketta, 5 riviä — mahtuu.
+  assert.equal(karttapohjaGridLayout({ width: 430, height: 740, buttonCount: 15 }).fits, true);
+});
+
+test("valikot: ruudukko — kaikki laatikot yhtä aikaa eivät mahdu lyhyelle näytölle", () => {
+  // 19 nappia (Taikuri 9 + hahmo 2 + Ratikka 2 + Nosturi 6) 390x740:
+  // 3 saraketta, 7 riviä, sisältö 448 px > laatikon 407 px — silloin
+  // laatikko vierittää (overflow-y), eikä väitä mahtuvansa.
+  const all = karttapohjaGridLayout({ width: 390, height: 740, buttonCount: 19 });
+  assert.equal(all.columns, 3);
+  assert.equal(all.rows, 7);
+  assert.equal(all.fits, false);
+  assert.equal(all.contentHeightPx > all.sheetMaxPx, true);
+  // Tyhjä ruudukko: ei sarakkeita/rivejä, mahtuu.
+  assert.deepEqual(
+    karttapohjaGridLayout({ width: 390, height: 740, buttonCount: 0 }),
+    { columns: 0, rows: 0, cellMinPx: 44, contentHeightPx: 0, sheetMaxPx: 407, fits: true },
+  );
+});
+
+test("valikot: pyyhkäisy alas sulkee, lyhyt veto ja ylösveto eivät", () => {
+  assert.equal(karttapohjaDrawerSwipeClose({ startY: 100, endY: 180 }), true);
+  assert.equal(karttapohjaDrawerSwipeClose({ startY: 100, endY: 161 }), true);
+  assert.equal(karttapohjaDrawerSwipeClose({ startY: 100, endY: 160 }), false, "tasan kynnys ei sulje");
+  assert.equal(karttapohjaDrawerSwipeClose({ startY: 100, endY: 140 }), false);
+  assert.equal(karttapohjaDrawerSwipeClose({ startY: 100, endY: 30 }), false);
+  assert.equal(karttapohjaDrawerSwipeClose({}), false);
+});
+
+test("valikot: yhden rivin tila näyttää FPS:n ja taikurin paikan", () => {
+  assert.equal(karttapohjaStatusLine({ fps: 17, x: 6, z: -24 }), "17 FPS · taikuri (6, -24)");
+  assert.equal(karttapohjaStatusLine({ fps: 17.4, x: 6.2, z: -24.7 }), "17 FPS · taikuri (6, -25)");
+  assert.equal(
+    karttapohjaStatusLine({ fps: 12, x: 0, z: 0, extra: "ohjaamossa" }),
+    "12 FPS · taikuri (0, 0) · ohjaamossa",
+  );
+  assert.equal(karttapohjaStatusLine({}), "– FPS · taikuri (–, –)");
+});
+
+test("valikot: laatikoiden näkyvyyssäännöt säilyvät (vetolaatikko ei muuta niitä)", () => {
+  assert.equal(KARTTAPOHJA_BOXES.length, 3);
+  // Tyhjällä displayllä vain Taikuri näkyy.
+  assert.deepEqual(karttapohjaBoxesVisible({}), ["taikuri"]);
+  // Ratikka ilmestyy, kun sen nappi on näkyvissä; Nosturi samoin.
+  assert.deepEqual(
+    karttapohjaBoxesVisible({ wizardBoardBtn: "", wizardHookUpBtn: "" }),
+    ["taikuri", "ratikka", "nosturi"],
+  );
+  // Piilotettu nappi ("none") ei tuo laatikkoa näkyviin.
+  assert.deepEqual(karttapohjaBoxesVisible({ wizardBoardBtn: "none" }), ["taikuri"]);
+});
