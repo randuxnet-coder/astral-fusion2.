@@ -24,9 +24,14 @@
  * kun ikkunaa osoitetaan, siinä on näppäimistön kohdistus tai
  * ⋯-nappi on kiinnittänyt ne näkyviin (korjauskierros, kohta 7).
  *
- * Ei peliä tässä ikkunassa: ei pitkää painallusta, ei hahmon
- * ohjausta — vain kartan katselu + 3D-kameran ohjaus
- * (näkymät "Torin keskeltä" / "Kirkolta" / "Ylhäältä", Palauta).
+ * 2D-navigointi (2026-12-23, vaihe 2a): napautus asettaa
+ * suuntiman kohteen, pitkä painallus (~500 ms) lähettää
+ * taikurin kävelemään kohteeseen (suora linja + seinistä
+ * liuku, ei reititystä), veto kartalla siirtää 3D-kameran
+ * kohdetta. Ikkuna pysyy näkyvissä myös nipistyszoomilla:
+ * sijainti rajataan näkyvään suorakulmioon (visualViewport)
+ * joka muutoksessa, eikä sitä voi kadottaa ruudun
+ * ulkopuolelle.
  */
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
 
@@ -125,6 +130,23 @@ export function karttapohjaMapDefaultLayout(viewport = {}) {
   return { width: 200, top: 140, minimized: false };
 }
 
+/**
+ * 3D-mini-ikkunan oletuslayout (vaihto 2026-12-23): oikea reuna,
+ * ylätunnisteen alle, 16:9. Koko + sijainti muistetaan prefseissä
+ * (mini3d) — 3D-minillä ei ole 2D-minin lukittua oletuskokoa
+ * (korjauskierros 4, kohta 6 koskee vain 2D-apuikkunaa).
+ */
+export function karttapohjaDefaultMini3dLayout(viewport = {}) {
+  const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
+  const w = width < 768 ? 180 : 260;
+  return {
+    width: w,
+    height: Math.round(w * 9 / 16),
+    left: Math.max(8, width - w - 8),
+    top: 140,
+  };
+}
+
 /** Rajaa ikkunan sijainti isäntään (ei HUD-varaa tässä näkymässä: yläreuna 4). */
 export function karttapohjaMapClampPosition(position = {}, viewport = {}, size = {}) {
   const hostWidth = Number.isFinite(viewport.width) ? viewport.width : 1024;
@@ -142,6 +164,105 @@ export function karttapohjaMapClampPosition(position = {}, viewport = {}, size =
 export function karttapohjaMapClampWidth(width, viewport = {}) {
   const hostWidth = Number.isFinite(viewport.width) ? viewport.width : 1024;
   return Math.round(clamp(Number.isFinite(width) ? width : 150, 100, Math.max(100, hostWidth * 0.4)));
+}
+
+/**
+ * Näkyvä suorakulmio (2026-12-23, zoom-bugi): nipistyszoomilla
+ * näkyvä alue on vain osa layout-näkymää — `window.innerWidth`
+ * on layout-näkymän leveys, ei näkyvän alueen. `visualViewport`
+ * kertoo näkyvän alueen layout-pikseleinä: offsetLeft/offsetTop
+ * ovat sen vasemman yläkulman paikka layout-koordinaatistossa,
+ * width/height näkyvän alueen koko (layout-px) ja scale
+ * zoomauskerroin. Ilman visualViewportia (vanha selain, stub)
+ * näkyvä = koko layout-näkymä.
+ */
+export function karttapohjaVisibleRect(view = {}) {
+  const vv = view.visualViewport;
+  const layoutW = Number.isFinite(view.innerWidth) ? view.innerWidth : 1024;
+  const layoutH = Number.isFinite(view.innerHeight) ? view.innerHeight : 768;
+  if (vv && Number.isFinite(vv.width) && Number.isFinite(vv.height) && vv.width > 0 && vv.height > 0) {
+    return {
+      left: Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0,
+      top: Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0,
+      width: vv.width,
+      height: vv.height,
+      scale: Number.isFinite(vv.scale) && vv.scale > 0 ? vv.scale : 1,
+    };
+  }
+  return { left: 0, top: 0, width: layoutW, height: layoutH, scale: 1 };
+}
+
+/**
+ * Ylätunnisteen alareuna layout-pikseleinä (2026-12-23, zoom-bugi):
+ * getBoundingClientRect palauttaa VISUAALISIA pikseleitä
+ * (zoomauskerroin mukana) visuaalisen näkymän yläreunasta —
+ * layout-pikseleinä se on näkymän yläreuna + rect/scale.
+ * Zoomaamattomana (scale 1, offsetTop 0) sama kuin ennen:
+ * rect.bottom + 8.
+ */
+export function karttapohjaHudFloorLayout(hudBottom, visibleRect = null, defaultTop = 0) {
+  const rect = visibleRect || { top: 0, scale: 1 };
+  const scale = Number.isFinite(rect.scale) && rect.scale > 0 ? rect.scale : 1;
+  const floor = Number.isFinite(hudBottom)
+    ? (Number.isFinite(rect.top) ? rect.top : 0) + hudBottom / scale + 8
+    : (Number.isFinite(defaultTop) ? defaultTop : 0);
+  return Math.max(floor, Number.isFinite(defaultTop) ? defaultTop : 0);
+}
+
+/**
+ * Rajaa sijainti näkyvään suorakulmioon (4 px marginaali).
+ * Jos ikkuna on leveämpi/korkeampi kuin näkyvä alue, vasen/
+ * yläreuna jää näkyvän alueen reunaan (otsikkorivi pysyy
+ * tavoitettavissa) — ikkunaa ei voi kadottaa ruudun
+ * ulkopuolelle.
+ */
+export function karttapohjaClampIntoVisibleRect(position = {}, size = {}, rect = {}) {
+  const w = Number.isFinite(size.width) ? size.width : 132;
+  const h = Number.isFinite(size.height) ? size.height : 220;
+  const left0 = Number.isFinite(rect.left) ? rect.left : 0;
+  const top0 = Number.isFinite(rect.top) ? rect.top : 0;
+  const width = Number.isFinite(rect.width) ? rect.width : 1024;
+  const height = Number.isFinite(rect.height) ? rect.height : 768;
+  const left = clamp(Number.isFinite(position.left) ? position.left : left0,
+    left0 + 4, Math.max(left0 + 4, left0 + width - w - 4));
+  const top = clamp(Number.isFinite(position.top) ? position.top : top0,
+    top0 + 4, Math.max(top0 + 4, top0 + height - h - 4));
+  return { left: Math.round(left), top: Math.round(top) };
+}
+
+/**
+ * Paneelin rajaus: näkyvään suorakulmioon + ylätunnisteen
+ * lattian alle ei mennä; jos lattia työntäisi paneelin
+ * näkyvän alueen alareunan yli, paneeli jää näkyvän alueen
+ * alareunaan (otsikkorivi näkyy yhä).
+ */
+export function karttapohjaClampPanel(position = {}, size = {}, visibleRect = null, floorTop = 0) {
+  const rect = visibleRect || { left: 0, top: 0, width: 1024, height: 768, scale: 1 };
+  const clamped = karttapohjaClampIntoVisibleRect(position, size, rect);
+  const h = Number.isFinite(size.height) ? size.height : 220;
+  const top0 = Number.isFinite(rect.top) ? rect.top : 0;
+  const height = Number.isFinite(rect.height) ? rect.height : 768;
+  let top = Math.max(clamped.top, Number.isFinite(floorTop) ? floorTop : 0);
+  const bottomLimit = top0 + height - h - 4;
+  if (top > bottomLimit) top = Math.max(top0 + 4, bottomLimit);
+  return { left: clamped.left, top: Math.round(top) };
+}
+
+/**
+ * Koko ruudun 2D:n ylä- ja alarajat layout-pikseleinä
+ * (2026-12-23, zoom-bugi): #hud:n alareuna ja #controls:n
+ * yläreuna ovat getBoundingClientRect-arvoja (visuaalisia px),
+ * joten ne jaetaan zoomauskertoimella ja siirretään näkyvän
+ * alueen yläreunaan. Zoomaamattomana samat kuin ennen.
+ */
+export function karttapohjaFullscreenBounds(hudBottom, controlsTop, visibleRect = null) {
+  const rect = visibleRect || { left: 0, top: 0, width: 1024, height: 768, scale: 1 };
+  const scale = Number.isFinite(rect.scale) && rect.scale > 0 ? rect.scale : 1;
+  const top0 = Number.isFinite(rect.top) ? rect.top : 0;
+  const height = Number.isFinite(rect.height) ? rect.height : 768;
+  const top = Number.isFinite(hudBottom) ? top0 + hudBottom / scale + 8 : top0;
+  const bottom = Number.isFinite(controlsTop) ? Math.max(0, height - controlsTop / scale) + 8 : 0;
+  return { top: Math.round(top), bottom: Math.round(bottom) };
 }
 
 export function karttapohjaWorldToMap(x, z, width, height, bounds = KARTTAPOHJA_MAP_BOUNDS) {
@@ -179,6 +300,53 @@ export function karttapohjaHeading(yaw) {
  */
 export function karttapohjaCameraYawFromAlpha(alpha) {
   return Math.atan2(-Math.cos(alpha), Math.sin(alpha));
+}
+
+/**
+ * Suuntima taikurista kohteeseen (vaihto 2026-12-23): asteet
+ * (0° = pohjoinen, myötäpäivään: itä 90°, etelä 180°, länsi
+ * 270°) + etäisyys metreinä (kartan yksikkö = metri, x itään,
+ * z etelään). Sama piste → etäisyys 0 m, suuntima 0°.
+ */
+export function karttapohjaBearing(fromX, fromZ, toX, toZ) {
+  const dx = toX - fromX;
+  const dz = toZ - fromZ;
+  const distanceM = Math.hypot(dx, dz);
+  // Sama piste: suuntimaa ei ole — 0° (atan2(0,-0) antaisi 180°).
+  if (distanceM < 1e-9) return { degrees: 0, distanceM: 0 };
+  const degrees = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
+  return { degrees, distanceM };
+}
+
+/** Yaw (0 = pohjoinen, karttapohjaHeadingin suunta) kompassiasteiksi. */
+export function karttapohjaYawToCompassDeg(yaw) {
+  return (yaw * 180 / Math.PI + 360) % 360;
+}
+
+/**
+ * Kävelysuunta (2026-12-23, 2D-navigointi): yksikkövektori
+ * taikurista kohteeseen + etäisyys; perillä (< 0,5 m) null,
+ * jotta askel pysähtyy eikä taikuri värise kohteen ympärillä.
+ */
+export const KARTTAPOHJA_WALK_ARRIVE_M = 0.5;
+export function karttapohjaWalkDirection(fromX, fromZ, toX, toZ) {
+  const dx = toX - fromX;
+  const dz = toZ - fromZ;
+  const distanceM = Math.hypot(dx, dz);
+  if (!Number.isFinite(distanceM) || distanceM < KARTTAPOHJA_WALK_ARRIVE_M) return null;
+  return { x: dx / distanceM, z: dz / distanceM, distanceM };
+}
+
+/** Pitkä painallus 2D-kartalla (ms) = kävely kohteeseen; veto alkaa 12 px liikkeestä. */
+export const KARTTAPOHJA_LONG_PRESS_MS = 500;
+export const KARTTAPOHJA_DRAG_MOVE_PX = 12;
+
+/** Kompassiasteet 8-suunnan tunnukseksi (N, NE, E, SE, S, SW, W, NW). */
+export function karttapohjaCompassLabel(degrees) {
+  if (!Number.isFinite(degrees)) return "–";
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const i = Math.round((((degrees % 360) + 360) % 360) / 45) % 8;
+  return dirs[i];
 }
 
 /**
@@ -348,6 +516,53 @@ export function drawKarttapohjaCameraMarker(ctx, {
 }
 
 /**
+ * Piirrä taikuri + suuntima 2D-kartalle (vaihto 2026-12-23):
+ * kultainen taikuripiste (erottuu punaisesta kameramerkistä),
+ * katkoviiva taikurista kohteeseen + kohdemerkki (rengas + rasti).
+ * Piirretään samalla näkymäikkunalla kuin kartta, joten viiva
+ * osuu kohteeseen myös lähennettynä.
+ */
+export function drawKarttapohjaBearing(ctx, { width, height, view = {}, wizard = null, bearingTarget = null }) {
+  const bounds = karttapohjaViewBounds(view);
+  const toMap = (x, z) => karttapohjaWorldToMap(x, z, width, height, bounds);
+  let from = null;
+  if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z)) {
+    from = toMap(wizard.x, wizard.z);
+    ctx.fillStyle = "#e7bd6b";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(from.x, from.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (bearingTarget && Number.isFinite(bearingTarget.x) && Number.isFinite(bearingTarget.z)) {
+    const to = toMap(bearingTarget.x, bearingTarget.z);
+    if (from) {
+      ctx.strokeStyle = "#e7bd6b";
+      ctx.lineWidth = 2;
+      if (typeof ctx.setLineDash === "function") ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = "#e7bd6b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(to.x, to.y, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(to.x - 6, to.y); ctx.lineTo(to.x + 6, to.y);
+    ctx.moveTo(to.x, to.y - 6); ctx.lineTo(to.x, to.y + 6);
+    ctx.stroke();
+    return true;
+  }
+  return !!from;
+}
+
+/**
  * Piirrä 2D-näkymä: kerrokset (zoom-ikkuna) + kameramerkki.
  * ctx on näkyvän canvasin 2D-konteksti. Kristalleja ei piirretä
  * (poistettu näkymästä korjauskierroksella 2026-12-15).
@@ -355,7 +570,7 @@ export function drawKarttapohjaCameraMarker(ctx, {
 export function drawKarttapohjaMap(ctx, {
   width, height, layers, camera = null,
   showTracks = true, showPark = true, showGrid = false,
-  view = {},
+  view = {}, wizard = null, bearingTarget = null,
 }) {
   ctx.clearRect(0, 0, width, height);
   const bounds = karttapohjaViewBounds(view);
@@ -391,6 +606,9 @@ export function drawKarttapohjaMap(ctx, {
   if (camera?.position && camera?.target) {
     drawKarttapohjaCameraMarker(ctx, { width, height, camera, view });
   }
+  if (wizard || bearingTarget) {
+    drawKarttapohjaBearing(ctx, { width, height, view, wizard, bearingTarget });
+  }
   return true;
 }
 
@@ -409,15 +627,35 @@ function writePrefs(storage, prefs) {
 }
 
 /**
+ * Jaetut prefsit (vaihto 2026-12-23): demo lukee ja kirjoittaa
+ * 3D-minin layoutin + swapped-lipun samasta JSONista kuin
+ * apuikkuna, jotta vaihto säilyy latausten yli.
+ */
+export function readKarttapohjaPrefs(storage) { return readPrefs(storage); }
+export function writeKarttapohjaPrefs(storage, prefs) { writePrefs(storage, prefs); }
+
+/**
  * Luo apuikkuna isäntäelementtiin.
- * @param {object} args { host, world?, getCamera?, setCameraView?,
+ * @param {object} args { host, world?, getCamera?, getWizard?,
+ *   setCameraView?, onSwapChange?, onWalkTarget?, onMapPanTo?,
  *   timeOfDay?, documentRef?, storage?, initiallyOpen? }
  * getCamera() -> { position:[x,y,z], target:[x,y,z],
  *   alpha, beta, radius } | null — alpha/beta/radius ovat
  *   ArcRotateCamera -parametrit (arvovaltaiset; position on
  *   niistä johdettu ja voi olla hetken vanha, ks.
  *   karttapohjaMarkerHeading).
+ * getWizard() -> { x, z } | null — taikurin looginen paikka
+ *   (suuntiman lähtöpiste; varalla kameran kohde, joka on
+ *   seurannassa taikurin paikka).
  * setCameraView(name) — "square" | "church" | "top" | "start".
+ * onSwapChange(swapped) — kutsutaan, kun näkymien vaihto
+ *   (2D koko ruudulle / 3D mini-ikkunaan) muuttuu; demo siirtää
+ *   3D-canvasin sen perusteella.
+ * onWalkTarget(target|null) — 2D-navigointi (2026-12-23):
+ *   pitkä painallus kartalla -> kohde {x, z} (kävely sinne);
+ *   napautus / kohteen tyhjennys -> null (kävelyn peruutus).
+ * onMapPanTo(x, z) — 2D-navigointi: veto kartalla -> 3D-kameran
+ *   kohde vedetyn pisteen alle.
  * timeOfDay: { hour?, auto?, onChange? } — kellonajan ohjaus
  * (korjauskierros 5, valaistus): onChange({ hour, auto })
  * kutsutaan joka muutoksella; demo soveltaa tunnin 3D-näkymään.
@@ -426,7 +664,11 @@ export function createSenatintoriKarttapohjaMap({
   host,
   world = createSenatintori(),
   getCamera = () => null,
+  getWizard = () => null,
   setCameraView = null,
+  onSwapChange = null,
+  onWalkTarget = null,
+  onMapPanTo = null,
   timeOfDay = null,
   documentRef = globalThis.document,
   storage = globalThis.localStorage,
@@ -453,6 +695,38 @@ export function createSenatintoriKarttapohjaMap({
     const hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom;
     if (Number.isFinite(hudBottom) && hudBottom > 0) defaultTop = Math.ceil(hudBottom) + 8;
   } catch { /* ei HUD-mittausta stub-DOMissa */ }
+
+  // Vaihto lennosta (2026-12-23, Mika): swapped-lippu + mini2d-
+  // sijainti prefseissä; 2D-minin LEVEYS ei tallennu latausten
+  // yli (korjauskierros 4, kohta 6: oletuskoko lukittu) — se
+  // säilyy vain istunnon ajan muistissa (mini2dWidth), joten
+  // vaihto takaisin palauttaa sen koon, jonka ikkunalla oli.
+  // Vanhan muodon prefs.left/top luetaan varalla (taaksepäin
+  // yhteensopivuus), ja ne kirjoitetaan yhä mini2d:n rinnalla.
+  // Tila on tässä ennen paneelin luontia, koska paneelin
+  // aloitussijainti luetaan mini2dPos:sta.
+  let swapped = prefs.swapped === true;
+  let mini2dPos = {
+    left: Number.isFinite(prefs.mini2d?.left) ? prefs.mini2d.left
+      : (Number.isFinite(prefs.left) ? prefs.left : 8),
+    top: Number.isFinite(prefs.mini2d?.top) ? prefs.mini2d.top
+      : (Number.isFinite(prefs.top) ? prefs.top : defaultTop),
+  };
+  let mini2dWidth = mapLayout.width;
+  // Suuntima (2026-12-23): kohdepiste kartan tilaa, säilyy
+  // vaihdossa (muistissa, ei prefseissä — väliaikainen apu).
+  let bearingTarget = null;
+  // Kompassi (2026-12-23): kameran suunta asteina, päivitetään
+  // samassa update()-kutsussa kuin kartta.
+  let compassDeg = null;
+  let lastCanvasClickAt = 0;
+  // Kävely kohteeseen (2026-12-23, 2D-navigointi): demo ilmoittaa
+  // setWalkingilla, käveleekö taikuri parhaillaan suuntiman
+  // kohteeseen — lukema näyttää silloin "Kävelee kohteeseen".
+  let walking = false;
+  // Canvasin eleen tila (napautus / pitkä painallus / veto).
+  let canvasGesture = null;
+
   const panel = documentRef.createElement("section");
   panel.className = "senatintori-karttapohja-map";
   panel.setAttribute("aria-label", "Senaatintori-kartta");
@@ -462,17 +736,28 @@ export function createSenatintoriKarttapohjaMap({
   const panelWidth = mapLayout.width;
   panel.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;width:" +
     panelWidth + "px;max-width:40vw;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
-  if (Number.isFinite(prefs.left)) panel.style.left = prefs.left + "px";
+  if (Number.isFinite(mini2dPos.left)) panel.style.left = mini2dPos.left + "px";
   // Tallennettu top rajataan ylätunnisteen alle (korjauskierros 5,
   // kohta 6): vanha tallennettu top (esim. 64 px) vei ikkunan
   // otsikkorivin #hud:n alle, eikä "🗺 Senaatintori" näkynyt.
-  if (Number.isFinite(prefs.top)) panel.style.top = Math.max(prefs.top, defaultTop) + "px";
+  if (Number.isFinite(mini2dPos.top)) panel.style.top = Math.max(mini2dPos.top, defaultTop) + "px";
 
   const header = documentRef.createElement("div");
-  header.style.cssText = "display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
+  header.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
   const title = documentRef.createElement("span");
   title.textContent = "🗺 Senaatintori";
   title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
+  // Vaihto lennosta (2026-12-23, mobiili ensin): "⇄ Vaihda
+  // näkymät" on ISO painike omalla rivillään otsikkorivillä —
+  // vähintään 44 px korkea kosketuskohde, koko ikkunan
+  // levyinen myös kapealla puhelimella (132 px). Näppäin (X)
+  // on vain vaihtoehto, ei koskaan ainoa tapa vaihtaa.
+  const swapButton = documentRef.createElement("button");
+  swapButton.type = "button";
+  swapButton.textContent = "⇄ Vaihda näkymät";
+  swapButton.setAttribute("aria-label", "Vaihda näkymät: 2D-kartta koko ruudulle, 3D mini-ikkunaan (tai takaisin)");
+  if (swapButton.dataset) swapButton.dataset.tool = "swap";
+  swapButton.style.cssText = "flex:1 1 100%;min-width:44px;min-height:44px;padding:6px 10px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:700 14px system-ui;touch-action:manipulation;";
   const minButton = documentRef.createElement("button");
   minButton.type = "button";
   minButton.textContent = "–";
@@ -489,7 +774,7 @@ export function createSenatintoriKarttapohjaMap({
   for (const b of [minButton, controlsButton, closeButton]) {
     b.style.cssText = "flex:0 0 auto;min-width:28px;min-height:28px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
   }
-  header.append(title, controlsButton, minButton, closeButton);
+  header.append(title, controlsButton, minButton, closeButton, swapButton);
 
   const body = documentRef.createElement("div");
   body.style.cssText = "padding:0 6px 6px;";
@@ -498,6 +783,49 @@ export function createSenatintoriKarttapohjaMap({
   canvas.height = KARTTAPOHJA_MAP_CANVAS_HEIGHT;
   canvas.style.cssText = "display:block;width:100%;height:auto;border-radius:6px;background:#081426;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
   panel.append(header, body);
+
+  // Kompassi (2026-12-23): rengas apuikkunan DOMissa, siis
+  // 2D-näkymän kyljessä — matkustaa mukana vaihdossa. Neula
+  // osoittaa kameran suuntaan (sama yaw kuin kameramerkki),
+  // lukema vieressä. Aina näkyvissä (ei ohjainkääreessä),
+  // jotta vilkaisu riittää ennen suuntiman ottoa.
+  const compassRow = documentRef.createElement("div");
+  compassRow.style.cssText = "display:flex;align-items:center;gap:6px;padding:4px 0;";
+  const compassDial = documentRef.createElement("div");
+  compassDial.style.cssText = "position:relative;flex:0 0 auto;width:44px;height:44px;border:1px solid #d5bd85;border-radius:50%;background:#10232d88;";
+  if (compassDial.dataset) compassDial.dataset.tool = "compass-dial";
+  const compassNeedle = documentRef.createElement("div");
+  compassNeedle.style.cssText = "position:absolute;left:50%;top:50%;width:2px;height:36px;margin:-18px 0 0 -1px;background:linear-gradient(to top,#ffffff 50%,#ff453a 50%);transform:rotate(0deg);";
+  if (compassNeedle.dataset) compassNeedle.dataset.tool = "compass-needle";
+  const compassMarks = { N: "top:1px;left:50%;margin-left:-4px;", E: "right:2px;top:50%;margin-top:-6px;", S: "bottom:1px;left:50%;margin-left:-4px;", W: "left:2px;top:50%;margin-top:-6px;" };
+  for (const [letter, pos] of Object.entries(compassMarks)) {
+    const mark = documentRef.createElement("span");
+    mark.textContent = letter;
+    mark.style.cssText = "position:absolute;" + pos + "font:700 8px system-ui;color:#f5e8c9;";
+    compassDial.append(mark);
+  }
+  compassDial.append(compassNeedle);
+  const compassLabel = documentRef.createElement("span");
+  compassLabel.textContent = "–";
+  compassLabel.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;";
+  if (compassLabel.dataset) compassLabel.dataset.tool = "compass-label";
+  compassRow.append(compassDial, compassLabel);
+
+  // Suuntiman lukema (2026-12-23): näkyvissä vain kun kohde
+  // on asetettu; ✕ tyhjentää kohteen. Matkustaa 2D:n mukana.
+  const bearingRow = documentRef.createElement("div");
+  bearingRow.style.cssText = "display:none;align-items:center;gap:6px;padding:0 0 4px;";
+  const bearingLabel = documentRef.createElement("span");
+  bearingLabel.textContent = "";
+  bearingLabel.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;";
+  if (bearingLabel.dataset) bearingLabel.dataset.tool = "bearing-label";
+  const bearingClearButton = documentRef.createElement("button");
+  bearingClearButton.type = "button";
+  bearingClearButton.textContent = "✕";
+  bearingClearButton.setAttribute("aria-label", "Tyhjennä suuntiman kohde");
+  if (bearingClearButton.dataset) bearingClearButton.dataset.tool = "bearing-clear";
+  bearingClearButton.style.cssText = "flex:0 0 auto;min-width:44px;min-height:44px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
+  bearingRow.append(bearingLabel, bearingClearButton);
 
   const reopen = documentRef.createElement("button");
   reopen.type = "button";
@@ -707,7 +1035,7 @@ export function createSenatintoriKarttapohjaMap({
   observatoryLink.style.cssText = "color:#f5e8c9;font:12px system-ui;";
   observatoryRow.append(observatoryLink);
   bottomControls.append(zoomRow, sizeRow, observatoryRow);
-  body.append(controlsWrap, canvas, bottomControls);
+  body.append(controlsWrap, compassRow, bearingRow, canvas, bottomControls);
 
   function updateToolStates() {
     const setPressed = (button, on) => {
@@ -758,10 +1086,12 @@ export function createSenatintoriKarttapohjaMap({
     return width;
   }
   sizeMinusButton.addEventListener("click", () => {
-    applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) / 1.25);
+    if (swapped) return; // Koko-napit eivät toimi koko ruudulla
+    mini2dWidth = applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) / 1.25);
   });
   sizePlusButton.addEventListener("click", () => {
-    applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) * 1.25);
+    if (swapped) return; // Koko-napit eivät toimi koko ruudulla
+    mini2dWidth = applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) * 1.25);
   });
   centerButton.addEventListener("click", () => { mapView.zoom = 1; mapView.center = null; saveViewPrefs(); update(); });
   tracksButton.addEventListener("click", () => { showTracks = !showTracks; saveViewPrefs(); updateToolStates(); update(); });
@@ -776,11 +1106,159 @@ export function createSenatintoriKarttapohjaMap({
   topViewButton.addEventListener("click", viewClick("top"));
   resetViewButton.addEventListener("click", viewClick("start"));
 
+  // Suuntima + kompassi (2026-12-23): taikurin paikka demon
+  // getWizard-kutsusta (looginen wiz.x/z); varalla kameran
+  // kohde, joka on seurannassa taikurin paikka.
+  function currentWizard() {
+    try {
+      const w = getWizard?.();
+      if (w && Number.isFinite(w.x) && Number.isFinite(w.z)) return { x: w.x, z: w.z };
+    } catch { /* getWizard on vapaaehtoinen */ }
+    try {
+      const c = getCamera?.();
+      if (c?.target) return { x: c.target[0], z: c.target[2] };
+    } catch { /* ei taikuria */ }
+    return null;
+  }
+  function currentBearing() {
+    const w = currentWizard();
+    if (!w || !bearingTarget) return null;
+    const b = karttapohjaBearing(w.x, w.z, bearingTarget.x, bearingTarget.z);
+    return {
+      degrees: Math.round(b.degrees * 10) / 10,
+      distanceM: Math.round(b.distanceM * 10) / 10,
+      target: { ...bearingTarget },
+    };
+  }
+  function syncCompassAndBearing() {
+    if (Number.isFinite(compassDeg)) {
+      const deg = Math.round(compassDeg);
+      compassNeedle.style.transform = `rotate(${deg}deg)`;
+      compassNeedle.style.opacity = "";
+      compassLabel.textContent = `${karttapohjaCompassLabel(compassDeg)} · ${deg}°`;
+    } else {
+      compassNeedle.style.transform = "rotate(0deg)";
+      compassNeedle.style.opacity = "0.35";
+      compassLabel.textContent = "–";
+    }
+    const b = currentBearing();
+    if (bearingTarget && b) {
+      bearingRow.style.display = "flex";
+      bearingLabel.textContent = `Suuntima: ${karttapohjaCompassLabel(b.degrees)} ${Math.round(b.degrees)}° · ${Math.round(b.distanceM)} m${walking ? " · Kävelee kohteeseen" : ""}`;
+    } else {
+      bearingRow.style.display = "none";
+      bearingLabel.textContent = "";
+    }
+  }
+  // Canvasin eleet (2026-12-23, 2D-navigointi, mobiili ensin):
+  // napautus = suuntiman kohde (+ kävelyn peruutus), pitkä
+  // painallus (~500 ms, ilman vetoa) = kävely kohteeseen,
+  // veto = 3D-kameran kohteen siirto kartalla, tuplanapautus
+  // (< 350 ms) = näkymien vaihto. Veto erotetaan napautuksesta
+  // 12 px liikekynnyksellä; pitkä painallus peruuntuu vedosta.
+  // Hiiren offsetX tai kosketuksen clientX kelpaavat.
+  function canvasPointerPos(event) {
+    const rect = canvas.getBoundingClientRect?.() || { width: canvas.width, height: canvas.height, left: 0, top: 0 };
+    const offX = Number.isFinite(event?.offsetX) ? event.offsetX
+      : (Number.isFinite(event?.clientX) ? event.clientX - (rect.left || 0) : 0);
+    const offY = Number.isFinite(event?.offsetY) ? event.offsetY
+      : (Number.isFinite(event?.clientY) ? event.clientY - (rect.top || 0) : 0);
+    return {
+      offX, offY,
+      clientX: Number.isFinite(event?.clientX) ? event.clientX : offX,
+      clientY: Number.isFinite(event?.clientY) ? event.clientY : offY,
+      rect,
+    };
+  }
+  function canvasPointerWorld(pos) {
+    const scaleX = canvas.width / (pos.rect.width || canvas.width);
+    const scaleY = canvas.height / (pos.rect.height || canvas.height);
+    const world = karttapohjaMapToWorld(pos.offX * scaleX, pos.offY * scaleY,
+      canvas.width, canvas.height, karttapohjaViewBounds(mapView));
+    return { x: Math.round(world.x * 10) / 10, z: Math.round(world.z * 10) / 10 };
+  }
+  function setBearingTarget(world) {
+    bearingTarget = { ...world };
+    syncCompassAndBearing();
+    update();
+  }
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event?.button !== undefined && event.button !== 0) return;
+    if (canvasGesture?.timer) clearTimeout(canvasGesture.timer);
+    canvasGesture = { ...canvasPointerPos(event), moved: false, longPressed: false, timer: null };
+    canvasGesture.timer = setTimeout(() => {
+      if (!canvasGesture || canvasGesture.moved) return;
+      canvasGesture.longPressed = true;
+      const world = canvasPointerWorld(canvasGesture);
+      setBearingTarget(world);
+      try { onWalkTarget?.({ ...world }); } catch { /* kävelypyyntö on vapaaehtoinen */ }
+    }, KARTTAPOHJA_LONG_PRESS_MS);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!canvasGesture) return;
+    const pos = canvasPointerPos(event);
+    const movedPx = Math.hypot(pos.clientX - canvasGesture.clientX, pos.clientY - canvasGesture.clientY);
+    if (movedPx < KARTTAPOHJA_DRAG_MOVE_PX) return;
+    if (canvasGesture.timer) { clearTimeout(canvasGesture.timer); canvasGesture.timer = null; }
+    canvasGesture.moved = true;
+    const world = canvasPointerWorld(pos);
+    try { onMapPanTo?.(world.x, world.z); } catch { /* kameran veto on vapaaehtoinen */ }
+  });
+  function endCanvasGesture() {
+    if (!canvasGesture) return;
+    const gesture = canvasGesture;
+    canvasGesture = null;
+    if (gesture.timer) clearTimeout(gesture.timer);
+    if (gesture.moved || gesture.longPressed) return;
+    // Napautus: tuplanapautus (< 350 ms) vaihtaa näkymät —
+    // sama ele kuin otsikkorivillä, ei erillistä dblclickiä
+    // (tuplanapautus ei laukaise dblclickiä luotettavasti
+    // kaikilla mobiiliselaimilla). Yksi napautus asettaa
+    // suuntiman kohteen ja peruuttaa käynnissä olevan kävelyn.
+    const now = Date.now();
+    if (now - lastCanvasClickAt < 350) {
+      lastCanvasClickAt = 0;
+      setSwapped(!swapped);
+      return;
+    }
+    lastCanvasClickAt = now;
+    setBearingTarget(canvasPointerWorld(gesture));
+    try { onWalkTarget?.(null); } catch { /* kävelyn peruutus on vapaaehtoinen */ }
+  }
+  canvas.addEventListener("pointerup", endCanvasGesture);
+  canvas.addEventListener("pointercancel", () => {
+    if (canvasGesture?.timer) clearTimeout(canvasGesture.timer);
+    canvasGesture = null;
+  });
+  bearingClearButton.addEventListener("click", () => {
+    bearingTarget = null;
+    syncCompassAndBearing();
+    update();
+    try { onWalkTarget?.(null); } catch { /* kävelyn peruutus on vapaaehtoinen */ }
+  });
+  // Tuplanapautus otsikkoriville vaihtaa näkymät (sama
+  // ajoituslogiikka kuin canvasilla; napit ohitetaan, jotta
+  // vaihtopainikkeen oma klikkaus ei tuplaannu).
+  let lastHeaderTapAt = 0;
+  header.addEventListener("click", (event) => {
+    if (event.target && event.target.tagName === "BUTTON") return;
+    const now = Date.now();
+    if (now - lastHeaderTapAt < 350) {
+      lastHeaderTapAt = 0;
+      setSwapped(!swapped);
+    } else {
+      lastHeaderTapAt = now;
+    }
+  });
+  swapButton.addEventListener("click", () => setSwapped(!swapped));
+
   function applyVisibility() {
     panel.style.display = open ? "" : "none";
     if (open) clampPanelIntoHost();
     reopen.style.display = open ? "none" : "";
-    body.style.display = minimized ? "none" : "";
+    // Koko ruudulla body on flex-sarake (canvas täyttää sen);
+    // minissä normaali lohko. Pienennettynä body piilossa.
+    body.style.display = minimized ? "none" : (swapped ? "flex" : "");
     minButton.textContent = minimized ? "+" : "–";
     applyControlsVisibility();
   }
@@ -799,41 +1277,79 @@ export function createSenatintoriKarttapohjaMap({
     applyVisibility();
     return minimized;
   }
+  // Kävelyn tila (2026-12-23, 2D-navigointi): demo ilmoittaa,
+  // käveleekö taikuri parhaillaan suuntiman kohteeseen —
+  // suuntiman lukema näyttää silloin "Kävelee kohteeseen".
+  function setWalking(active) {
+    walking = !!active;
+    syncCompassAndBearing();
+    return walking;
+  }
   minButton.addEventListener("click", () => setMinimized(!minimized));
   closeButton.addEventListener("click", () => setOpen(false));
   reopen.addEventListener("click", () => setOpen(true));
 
   function clampPanelIntoHost() {
-    const hostRect = host.getBoundingClientRect?.();
+    // Vaihdettuna paneeli on koko ruudun kiinteä asettelu —
+    // sitä ei rajata mini-sijaintiin.
+    if (swapped) return { left: parseInt(panel.style.left, 10) || 0, top: parseInt(panel.style.top, 10) || 0 };
     const rect = panel.getBoundingClientRect?.();
-    const pos = karttapohjaMapClampPosition(
-      { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
-      { width: hostRect?.width || view.innerWidth || 1024,
-        height: hostRect?.height || view.innerHeight || 768 },
-      { width: rect?.width || panel.offsetWidth || mapLayout.width,
-        height: rect?.height || panel.offsetHeight || 220 });
+    // Näkyvä suorakulmio (2026-12-23, zoom-bugi): nipistys-
+    // zoomilla näkyvä alue on osa layout-näkymää — rajaus
+    // tehdään NÄKYVÄÄN alueeseen (visualViewport), ei koko
+    // layout-näkymään, muuten ikkuna katoaa ruudun ulkopuolelle.
+    const visible = karttapohjaVisibleRect(view);
     // Ylätunnisteen lattia (korjauskierros 6, sivuhuomio):
     // #hud kasvaa kapeassa pystyikkunassa (teksti rivittyy
     // kolmelle riville), joten pelkkä luonnissa mitattu top
     // ei riitä — mitataan tunnisteen alareuna joka
     // rajauksessa (myös koonmuutoksessa ja vedossa), eikä
-    // ikkuna pääse sen alle. Ilman #hud:ta lattia on
-    // layoutin top-arvo.
+    // ikkuna pääse sen alle. Alareuna on visuaalisia px —
+    // muunnetaan layout-pikseleiksi (zoom-bugi).
     let hudBottom = null;
     try { hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom; } catch { /* ei HUD-mittausta */ }
-    const floor = karttapohjaPanelTopFloor(hudBottom, defaultTop);
-    const clampedTop = Math.max(pos.top, floor);
+    const floor = karttapohjaHudFloorLayout(hudBottom, visible, defaultTop);
+    const pos = karttapohjaClampPanel(
+      { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
+      { width: rect?.width || panel.offsetWidth || mapLayout.width,
+        height: rect?.height || panel.offsetHeight || 220 },
+      visible, floor);
     panel.style.left = pos.left + "px";
-    panel.style.top = clampedTop + "px";
-    return { left: pos.left, top: clampedTop };
+    panel.style.top = pos.top + "px";
+    return pos;
+  }
+  // Avausnappi (🗺 Kartta) on aina tavoitettavissa: sama
+  // näkyvä suorakulmio + HUD-lattia kuin paneelilla.
+  function clampReopenIntoView() {
+    const visible = karttapohjaVisibleRect(view);
+    let hudBottom = null;
+    try { hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom; } catch { /* ei HUD-mittausta */ }
+    const floor = karttapohjaHudFloorLayout(hudBottom, visible, defaultTop);
+    reopen.style.left = (visible.left + 8) + "px";
+    reopen.style.top = floor + "px";
   }
   const onMapResize = () => {
+    if (swapped) { applyFullscreenLayout(); update(); return; }
     const pos = clampPanelIntoHost();
+    clampReopenIntoView();
+    mini2dPos = { left: pos.left, top: pos.top };
     prefs.left = pos.left;
     prefs.top = pos.top;
+    prefs.mini2d = { ...mini2dPos };
     writePrefs(storage, prefs);
   };
   view.addEventListener?.("resize", onMapResize);
+  // Nipistyszoom (2026-12-23, zoom-bugi): visualViewport
+  // muuttuu ilman window-resizea — rajaa paneeli näkyvään
+  // alueeseen joka muutoksessa, mutta ÄLÄ tallenna zoomattua
+  // sijaintia prefseihin (kotipaikka säilyy).
+  const onVisualViewportChange = () => {
+    if (swapped) { applyFullscreenLayout(); update(); return; }
+    clampPanelIntoHost();
+    clampReopenIntoView();
+  };
+  view.visualViewport?.addEventListener?.("resize", onVisualViewportChange);
+  view.visualViewport?.addEventListener?.("scroll", onVisualViewportChange);
 
   let drag = null;
   const onDragMove = (event) => {
@@ -845,16 +1361,20 @@ export function createSenatintoriKarttapohjaMap({
   const onDragEnd = () => {
     if (!drag) return;
     drag = null;
-    prefs.left = parseInt(panel.style.left, 10);
-    prefs.top = parseInt(panel.style.top, 10);
+    mini2dPos = { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) };
+    prefs.left = mini2dPos.left;
+    prefs.top = mini2dPos.top;
+    prefs.mini2d = { ...mini2dPos };
     writePrefs(storage, prefs);
     view.removeEventListener?.("pointermove", onDragMove);
     view.removeEventListener?.("pointerup", onDragEnd);
     view.removeEventListener?.("pointercancel", onDragEnd);
   };
   header.addEventListener("pointerdown", (event) => {
-    // Napit (pienennä/⋯/sulje) eivät aloita raahausta.
+    // Napit (vaihto/pienennä/⋯/sulje) eivät aloita raahausta.
     if (event.target && event.target.tagName === "BUTTON") return;
+    // Koko ruudulla ei raahata (paneeli on kiinteä).
+    if (swapped) return;
     event.preventDefault?.();
     drag = {
       x: event.clientX, y: event.clientY,
@@ -866,6 +1386,96 @@ export function createSenatintoriKarttapohjaMap({
     view.addEventListener?.("pointercancel", onDragEnd);
   });
 
+  // ---- Vaihto lennosta (2026-12-23, mobiili ensin) ----
+  // Vain roolit vaihtuvat: 2D koko ruudulle / 3D mini-ikkunaan
+  // tai takaisin. Näkymiä ei rakenneta uudelleen: kamera,
+  // taikuri, aika, kohde ja diag säilyvät, koska ne elävät
+  // demon/kartan tilassa, eivät ikkunan asettelussa.
+  function applyFullscreenLayout() {
+    // Koko ruudun 2D: ylätunnisteen (#hud) alle, alhaalla
+    // joystickin/toimintonappien (#controls) yläpuolelle —
+    // #hud ja #controls pysyvät käytettävinä (z-index 2 >
+    // paneelin 1). Mitataan joka kerta (hud kasvaa kapealla
+    // näytöllä, controlsin korkeus vaihtelee napeista).
+    let hudBottom = null;
+    try { hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom; } catch { /* ei HUD-mittausta */ }
+    let controlsTop = null;
+    try { controlsTop = documentRef.querySelector?.("#controls")?.getBoundingClientRect?.().top; } catch { /* ei controls-mittausta */ }
+    const bounds = karttapohjaFullscreenBounds(hudBottom, controlsTop, karttapohjaVisibleRect(view));
+    const floor = bounds.top;
+    const bottomPad = bounds.bottom;
+    panel.style.position = "fixed";
+    panel.style.left = "0px";
+    panel.style.right = "0px";
+    panel.style.top = floor + "px";
+    panel.style.bottom = bottomPad + "px";
+    panel.style.width = "auto";
+    panel.style.maxWidth = "none";
+    panel.style.zIndex = "1";
+    panel.style.display = "flex";
+    panel.style.flexDirection = "column";
+    body.style.flex = "1 1 auto";
+    body.style.minHeight = "0px";
+    body.style.display = minimized ? "none" : "flex";
+    body.style.flexDirection = "column";
+    canvas.style.flex = "1 1 auto";
+    canvas.style.minHeight = "0px";
+    canvas.style.height = "100%";
+    sizeRow.style.display = "none"; // Koko-napit eivät toimi koko ruudulla
+    // Canvasin tausta vastaamaan näkyvää kokoa (ei venytystä).
+    const cw = canvas.clientWidth || canvas.width;
+    const ch = canvas.clientHeight || canvas.height;
+    if (cw > 0 && ch > 0 && (canvas.width !== cw || canvas.height !== ch)) {
+      canvas.width = Math.round(cw);
+      canvas.height = Math.round(ch);
+    }
+  }
+  function applyMiniLayout() {
+    // Mini-2D: palauta tallennettu sijainti + istunnon leveys.
+    panel.style.position = "absolute";
+    panel.style.right = "";
+    panel.style.bottom = "";
+    panel.style.width = mini2dWidth + "px";
+    panel.style.maxWidth = "40vw";
+    panel.style.zIndex = "130";
+    panel.style.display = "";
+    panel.style.flexDirection = "";
+    panel.style.left = mini2dPos.left + "px";
+    panel.style.top = Math.max(mini2dPos.top, defaultTop) + "px";
+    body.style.flex = "";
+    body.style.minHeight = "";
+    body.style.flexDirection = "";
+    canvas.style.flex = "";
+    canvas.style.minHeight = "";
+    canvas.style.height = "auto";
+    sizeRow.style.display = "";
+    // Tausta takaisin 660×580 (mini-koko, ei venytystä).
+    if (canvas.width !== KARTTAPOHJA_MAP_CANVAS_WIDTH || canvas.height !== KARTTAPOHJA_MAP_CANVAS_HEIGHT) {
+      canvas.width = KARTTAPOHJA_MAP_CANVAS_WIDTH;
+      canvas.height = KARTTAPOHJA_MAP_CANVAS_HEIGHT;
+    }
+    clampPanelIntoHost();
+    applyVisibility();
+  }
+  function setSwapped(value) {
+    const next = !!value;
+    if (next === swapped) return swapped;
+    // Mini-sijainti + -koko talteen ennen koko ruudulle menoa.
+    if (next) {
+      mini2dPos = { left: parseInt(panel.style.left, 10) || 8, top: parseInt(panel.style.top, 10) || defaultTop };
+      mini2dWidth = parseInt(panel.style.width, 10) || mini2dWidth;
+    }
+    swapped = next;
+    prefs.swapped = swapped;
+    prefs.mini2d = { ...mini2dPos };
+    writePrefs(storage, prefs);
+    if (swapped) applyFullscreenLayout();
+    else applyMiniLayout();
+    update();
+    try { onSwapChange?.(swapped); } catch (error) { console?.warn?.("Senaatintori-kartta: vaihdon ilmoitus epäonnistui", error); }
+    return swapped;
+  }
+
   const layers = renderKarttapohjaLayers(documentRef, world);
 
   function update() {
@@ -874,27 +1484,43 @@ export function createSenatintoriKarttapohjaMap({
     if (!ctx) return false;
     let camera = null;
     try { camera = getCamera?.() || null; } catch { camera = null; }
+    // Kompassi samasta kamerasta kuin merkki (samaa mieltä aina).
+    compassDeg = null;
+    if (camera) {
+      try { compassDeg = karttapohjaYawToCompassDeg(karttapohjaMarkerHeading(camera).yaw); } catch { compassDeg = null; }
+    }
+    syncCompassAndBearing();
     if (minimized) return false;
+    const wizard = currentWizard();
     return drawKarttapohjaMap(ctx, {
       width: canvas.width, height: canvas.height,
       layers, camera,
       showTracks, showPark, showGrid,
-      view: mapView,
+      view: mapView, wizard, bearingTarget,
     });
   }
 
   const timer = setInterval(update, 250);
   host.append(panel, reopen);
   if (open) clampPanelIntoHost();
+  clampReopenIntoView(); // avausnappi näkyvissä myös zoomattuna
   applyVisibility();
   updateToolStates();
+  // Tallennettu vaihto (prefs.swapped): 2D alkaa koko ruudulla.
+  // onSwapChangea ei kutsuta luonnissa — demo lukee tilan
+  // getState().swapped-kentästä ja asettaa 3D-puolen itse.
+  if (swapped) applyFullscreenLayout();
   update();
 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     clearInterval(timer);
+    if (canvasGesture?.timer) clearTimeout(canvasGesture.timer);
+    canvasGesture = null;
     view.removeEventListener?.("resize", onMapResize);
+    view.visualViewport?.removeEventListener?.("resize", onVisualViewportChange);
+    view.visualViewport?.removeEventListener?.("scroll", onVisualViewportChange);
     onDragEnd();
     prefs.timeHour = timeHour;
     prefs.timeAuto = timeAuto;
@@ -916,10 +1542,16 @@ export function createSenatintoriKarttapohjaMap({
   }
 
   return Object.freeze({
-    element: panel, canvas, update, setOpen, setMinimized, setTimeOfDay, destroy,
+    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setWalking, setTimeOfDay, destroy,
     getState: () => ({
-      open, minimized,
-      width: parseInt(panel.style.width, 10),
+      open, minimized, swapped,
+      compassDeg,
+      bearing: currentBearing(),
+      walking,
+      walkTarget: walking && bearingTarget ? { ...bearingTarget } : null,
+      // Koko ruudulla leveys on näkyvä canvas-leveys (style.width
+      // on "auto"); minissä paneelin leveys.
+      width: swapped ? Math.round(canvas.clientWidth || canvas.width) : parseInt(panel.style.width, 10),
       view: { zoom: mapView.zoom, center: mapView.center ? { ...mapView.center } : null },
       showTracks, showPark, showGrid, controlsPinned,
       time: { hour: timeHour, auto: timeAuto },

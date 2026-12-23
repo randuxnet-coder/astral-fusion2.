@@ -107,9 +107,9 @@ test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suor
   assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), 'taikuri');
 });
 
-test('buildTaikuri30: 120 osaa, pitkä harmaa parta rintaan asti, tummansininen takki (referenssi 2026-12-23)', () => {
+test('buildTaikuri30: 118 osaa, pitkä harmaa parta rintaan asti, tummansininen takki (referenssi 2026-12-23)', () => {
   const { wizard, hat } = buildTaikuri30(model);
-  assert.equal(wizard.length, 120, `osia ${wizard.length}`);
+  assert.equal(wizard.length, 118, `osia ${wizard.length}`);
   assert.equal(TAIKURI30_ID, 'taikuri-3-0');
   // Hatussa ei ole sulkaa.
   assert.ok(!hat.some((p) => /sulka/i.test(p.name || '')), 'hatussa sulka?');
@@ -136,14 +136,31 @@ test('buildTaikuri30: 120 osaa, pitkä harmaa parta rintaan asti, tummansininen 
   assert.equal(byName(wizard, 'Taikurin vartalo').color, TAIKURI30_COAT_NAVY, 'takki');
   assert.equal(byName(wizard, 'Oikea jalka').color, TAIKURI30_COAT_NAVY, 'housut');
   assert.equal(byName(wizard, 'Oikea kenkä').color, TAIKURI30_BOOT_BROWN, 'kengät');
-  assert.equal(byName(wizard, 'Taikurin olkapoletti oikea').color, TAIKURI30_GOLD, 'olkapoletti');
-  assert.equal(byName(wizard, 'Taikurin olkapoletti vasen').color, TAIKURI30_GOLD, 'olkapoletti vasen');
+  // Olkapoletit ovat viitan kultaiset olkasiivet (FAIL-kierros
+  // 2026-12-23): isot, olkapäiden päällä, joka suunnasta kultaa.
+  // Aiemmat pienet kiekot olivat kokonaan siipien sisällä (36/36
+  // pistettä viittaellipsoidin sisällä), joten olka luki
+  // violettina — kiekot poistettu, siivet nimetty olkapoleteiksi.
+  for (const side of ['oikea', 'vasen']) {
+    const ep = byName(wizard, `Taikurin olkapoletti ${side}`);
+    assert.ok(ep, `olkapoletti ${side} puuttuu`);
+    assert.equal(ep.color, TAIKURI30_GOLD, 'olkapoletti ei ole kultainen?');
+    const xs = ep.points.map((p) => p[0]);
+    const ys = ep.points.map((p) => p[1]);
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 0.3, `olkapoletti liian kapea: ${Math.max(...xs) - Math.min(...xs)}`);
+    assert.ok(Math.max(...ys) > 1.24, `olkapoletti ei kohoa olkapään yli: ${Math.max(...ys)}`);
+    assert.ok(Math.max(...xs.map(Math.abs)) > 0.45, 'olkapoletti ei ulotu olkapään sivulle?');
+  }
+  assert.ok(!wizard.some((p) => /^Taikurin viitta hartia/.test(p.name || '')), 'viitan siipi jäi nimeämättä?');
+  // Viitan selkäosa säilyy tummanviolettina — vain siivet muuttuivat kullaksi.
+  assert.equal(byName(wizard, 'Taikurin viitta selkä').color, '#2a1650', 'viitan selkä muuttui?');
   assert.ok(byName(wizard, 'Taikurin puku koriste oikea'), 'rintakoriste puuttuu');
   assert.ok(byName(wizard, 'Oikea saappaan reuna'), 'saappaan reuna puuttuu');
   // V1 säilyy ennallaan: violetti takki, 105 osaa, tumma tupsu.
   const v1 = buildWizard(model);
   assert.equal(v1.wizard.length, 105, 'V1:n osat');
   assert.equal(byName(v1.wizard, 'Taikurin vartalo').color, '#633ca0', 'V1:n takki');
+  assert.equal(byName(v1.wizard, 'Taikurin viitta hartia oikea').color, '#2a1650', 'V1:n viitta muuttui?');
   assert.ok(!v1.wizard.some((p) => /olkapoletti|sauvan/.test(p.name || '')), 'V1:llä koristeita?');
 });
 
@@ -188,6 +205,50 @@ test('spellMix: veto, osoitus, palautus, kipinä vain osoituksessa', () => {
   const back = spellMix(1.2);
   assert.equal(back.point, 0); assert.ok(back.back > 0.3, 'palautus kesken');
   assert.equal(spellMix(1.4).done, true);
+});
+
+test('spellMix: sauva kädessä koko osoitusvaiheen (0,4–1,0 s) — ajoitettu selaintarkistus (2026-12-23)', () => {
+  // Loitsun kerroin k = draw * (1 - back): 1 koko osoituksen ajan,
+  // 0 vasta palautuksen lopussa. Selaintarkistuksen 4 kuvaa otettiin
+  // osoitusvaiheen jälkeen, jolloin sauva oli jo selässä — siksi
+  // loitsu näytti puuttuvan, vaikka polku on kytketty oikein.
+  const k = (t) => { const m = spellMix(t); return m.draw * (1 - m.back); };
+  for (const t of [0.4, 0.7, 0.99]) assert.ok(Math.abs(k(t) - 1) < 1e-9, `sauva ei kädessä t=${t}: k=${k(t)}`);
+  assert.ok(k(1.2) > 0.2 && k(1.2) < 0.8, `palautus kesken t=1,2: k=${k(1.2)}`);
+  assert.equal(k(1.4), 0, 'sauva ei palannut selkään?');
+  // Kipinä vain osoituksessa (0,4–1,0), ei vedossa eikä palautuksessa.
+  assert.equal(spellMix(0.2).spark, 0, 'kipinä vedossa?');
+  assert.ok(spellMix(0.7).spark > 0.5, 'kipinä ei pala osoituksessa?');
+  assert.equal(spellMix(1.2).spark, 0, 'kipinä palautuksessa?');
+});
+
+test('V1:n heilautus: sauva käteen, viitan auringot pysyvät selässä — V1:n sauvassa ei ole koristeita (2026-12-23)', () => {
+  const v1 = buildWizard(model);
+  // V1:llä ei ole wandT-osia: recenterWandDecorations on no-op.
+  assert.ok(!v1.wizard.some((p) => typeof p.wandT === 'number'), 'V1:llä wandT-osia?');
+  const live = cloneParts(v1.wizard);
+  // Vertailu tuoreeseen klooniin (ei JSON-kierrosta: pisteet ovat
+  // vm-hiekkalaatikon taulukoita, joiden prototyyppi eroaa
+  // JSON-jäsennetyistä — deepEqual vertaa myös prototyyppejä).
+  const before = cloneParts(v1.wizard);
+  recenterWandDecorations(live);
+  assert.deepEqual(live, before, 'recenter muutti V1:n osia?');
+  // Heilautus (D16V wave, 1,1 s): sauva nousee käteen.
+  const waved = cloneParts(v1.wizard);
+  model.D16V.pose(waved, { clip: 'wave' }, 1.1);
+  recenterWandDecorations(waved);
+  const wand = byName(waved, 'Taikurin sauva');
+  const palm = mean(byName(waved, 'Oikea kämmen').points);
+  assert.ok(Math.hypot(...wand.points[0].map((v, i) => v - palm[i])) < 0.05, `sauva ei kämmenessä heilautuksessa: ${wand.points[0]} vs ${palm}`);
+  // Viitan kultaiset auringot pysyvät selässä (z -0,315) — ne ovat
+  // viitan koristeita, eivät sauvan: heilautus ei siirrä niitä.
+  // Selaintarkistuksen "koristeet jäivät selkään" oli tämä: V1:n
+  // sauva on paljas kultaviiva, eikä sillä ole seurattavia osia.
+  for (const side of ['oikea', 'vasen']) {
+    const sun = byName(waved, `Taikurin viitta aurinko ${side}`);
+    const sun0 = byName(v1.wizard, `Taikurin viitta aurinko ${side}`);
+    assert.deepEqual(sun.points, sun0.points, `aurinko ${side} liikkui heilautuksessa?`);
+  }
 });
 
 test('wandToHand: sauva selästä käteen ja takaisin', () => {

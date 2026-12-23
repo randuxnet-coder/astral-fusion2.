@@ -112,7 +112,7 @@ export const TAIKURI30_WAND_LENGTH_M = 1.3;
  *   kärjessä), levossa selässä viitan takana vinottain
  * - hattu on sama (siinä ei ole sulkaa); hatun tähtirengas
  *   rakennetaan renderöijässä (taikuri-render01.mjs).
- * Palauttaa { wizard (120 osaa), hat, rabbit } kuten buildWizard.
+ * Palauttaa { wizard (118 osaa), hat, rabbit } kuten buildWizard.
  */
 export function buildTaikuri30(model) {
   const { wizard, hat, rabbit } = buildWizard(model);
@@ -147,14 +147,20 @@ export function buildTaikuri30(model) {
   ]) {
     wizard.push({ name, color: TAIKURI30_BEARD_GREY, points: ovalPoints(center, radii) });
   }
-  // Olkapoletit: litteät kultakiekot olkapäiden päällä
-  // (olkapään/olkavarren yläpinnan päällä, y 1,20).
-  for (const [side, x] of [["Oikea", 0.32], ["Vasen", -0.32]]) {
-    wizard.push({
-      name: `Taikurin olkapoletti ${side.toLowerCase()}`,
-      color: TAIKURI30_GOLD,
-      points: ovalPoints([x, 1.20, 0.0], [0.09, 0.025, 0.055]),
-    });
+  // Olkapoletit: viitan olkasiivet OVAT olkapoletit. Siivet ovat
+  // isot (x-säde 0,17), olkapäiden päällä joka suunnasta — aiemmat
+  // pienet kultakiekot (y 1,20, säteet 0,09/0,025/0,055) olivat
+  // kokonaan siipien sisällä (36/36 pistettä viittaellipsoidin
+  // sisällä), joten olka luki violettina joka suunnasta ja kiekot
+  // näkyivät vain takaa auringoiden vierestä (selaintarkistus
+  // 2026-12-23). Siivet maalataan kullaksi ja nimetään
+  // olkapoleteiksi; kiekot poistetaan (118 osaa, raja 120).
+  for (const side of ["oikea", "vasen"]) {
+    const wing = byName(`Taikurin viitta hartia ${side}`);
+    if (wing) {
+      wing.color = TAIKURI30_GOLD;
+      wing.name = `Taikurin olkapoletti ${side}`;
+    }
   }
   // Punaiset koristeet rinnan etupuolella, parran sivussa
   // (rinnan etupinta y 0,98:ssa z ~0,21 — koristeet sen edessä).

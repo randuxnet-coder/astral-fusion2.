@@ -40,7 +40,8 @@ import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNig
 import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
-import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "../games/senatintori-karttapohja-map01.mjs";
+import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, karttapohjaDefaultMini3dLayout, karttapohjaMapClampWidth, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaHudFloorLayout, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
+import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
@@ -118,6 +119,13 @@ let scene = null;
 let mapWindow = null;
 let lastFps = 0;
 let lastVisibleCount = 0;
+// Ohjainlaatikot (2026-12-23, vaihe 2b): .ctrl-box-elementit +
+// niiden prefsit (suljettu/irrotettu paikka). Raahaus on
+// window-tason pointer-kuuntelijoilla, kuten joystick.
+let boxPrefs = readKarttapohjaBoxPrefs(window.localStorage);
+const boxElements = new Map();
+const boxLastTapAt = new Map();
+let boxDrag = null;
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
@@ -810,6 +818,21 @@ try {
     saveProgress30();
   }
   let followWizard = true;
+  // Kävely 2D-kartan kohteeseen (2026-12-23, 2D-navigointi):
+  // pitkä painallus 2D-kartalla asettaa kohteen; askel ohjaa
+  // taikurin sinne olemassa olevalla liikkeellä + seinistä
+  // liukumisella (ei reititystä rakennusten ympäri — suora
+  // linja + liuku). Perille < 0,5 m; peruuntuu joystick/
+  // WASD-syötteestä, uudesta napautuksesta, ratikkaan
+  // noususta, kiipeämisestä, ohjaamoon menosta ja
+  // "Pysäkille"-napista. Toimii molemmilla hahmoilla.
+  let walkTarget = null;
+  function setWalkTarget(target) {
+    walkTarget = target && Number.isFinite(target.x) && Number.isFinite(target.z)
+      ? { x: target.x, z: target.z } : null;
+    try { mapWindow?.setWalking?.(!!walkTarget); } catch { /* apuikkuna ei vielä valmis */ }
+    return walkTarget;
+  }
   // Taikurin silmistä (POV, 2026-12-18, Mika): sama ArcRotate-kamera
   // asetetaan silmien kohdalle katsomaan taikurin suuntaan. Kamera
   // on silmien paikalla (säde = kohteen etäisyys, kohde silmien
@@ -906,6 +929,7 @@ try {
   }
   function startClimb() {
     if (!climbableLadder()) return;
+    setWalkTarget(null); // kävely kohteeseen peruuntuu kiipeämisestä
     wiz.mode = "climb";
     wiz.x = CRANE_LADDER.x;
     wiz.z = CRANE_LADDER.z;
@@ -934,6 +958,7 @@ try {
   }
   function enterCab() {
     if (!cabEnterable()) return;
+    setWalkTarget(null); // kävely kohteeseen peruuntuu ohjaamoon menosta
     wiz.mode = "cab";
     wiz.inCab = true;
     wiz.x = CRANE_CAB.seatX;
@@ -983,6 +1008,7 @@ try {
   function boardTram(spot) {
     const seat = nearestSeat(spot.tram, spot.doorX, spot.side);
     if (!seat) return;
+    setWalkTarget(null); // kävely kohteeseen peruuntuu ratikkaan noususta
     wiz.mode = "ride";
     wiz.onPlatform = false;
     wiz.tramKey = spot.tram.key;
@@ -1009,6 +1035,9 @@ try {
     updateWizardButtons();
   }
   function goToNearestStop() {
+    // "Pysäkille" siirtää taikurin suoraan — kävely kohteeseen
+    // peruuntuu, ettei vanha kohde jää voimaan siirron jälkeen.
+    setWalkTarget(null);
     // Toimii myös ratikassa: ensin pois kyydistä, sitten lähimmälle
     // pysäkille — muuten "Pysäkille" ei tehnyt mitään kyydissä ja
     // kamera jäi osoittamaan rakennuksia (selaintarkistus 2026-12-18).
@@ -1108,6 +1137,140 @@ try {
     const v1 = document.querySelector("#charV1Btn"), v30 = document.querySelector("#char30Btn");
     if (v1) v1.style.opacity = is30 ? 0.55 : 1;
     if (v30) v30.style.opacity = is30 ? 1 : 0.55;
+    // Ohjainlaatikot (2026-12-23, vaihe 2b): näkyvyys napin
+    // display-tiloista — samat ehdot kuin yllä, ei uutta logiikkaa.
+    updateControlBoxes();
+  }
+  // Ohjainlaatikot (2026-12-23, vaihe 2b): Taikuri aina,
+  // Ratikka/Nosturi vain kun niiden nappi on näkyvissä.
+  function updateControlBoxes() {
+    const display = {};
+    for (const box of KARTTAPOHJA_BOXES) {
+      for (const id of box.buttonIds) {
+        const btn = document.querySelector(`#${id}`);
+        if (btn) display[id] = btn.style.display;
+      }
+    }
+    for (const box of KARTTAPOHJA_BOXES) {
+      const el = boxElements.get(box.id);
+      if (el) el.style.display = karttapohjaBoxVisible(box, display) ? "" : "none";
+    }
+  }
+  function saveBoxPrefs() {
+    writeKarttapohjaBoxPrefs(window.localStorage, boxPrefs);
+  }
+  // Irrotetun laatikon asettelu: fixed + tallennettu paikka,
+  // rajattuna näkyvään alueeseen; sarakkeessa oleva laatikko
+  // on staattinen (ei left/top/position-tyyliä).
+  function applyBoxLayout(id) {
+    const el = boxElements.get(id);
+    if (!el) return;
+    const state = boxPrefs[id];
+    if (state && Number.isFinite(state.left) && Number.isFinite(state.top)) {
+      const pos = karttapohjaClampIntoVisibleRect(
+        { left: state.left, top: state.top },
+        { width: el.offsetWidth || 200, height: el.offsetHeight || 120 },
+        karttapohjaVisibleRect(window));
+      el.style.position = "fixed";
+      el.style.left = pos.left + "px";
+      el.style.top = pos.top + "px";
+      el.style.zIndex = "3";
+    } else {
+      el.style.position = "";
+      el.style.left = "";
+      el.style.top = "";
+      el.style.zIndex = "";
+    }
+  }
+  function setBoxCollapsed(id, collapsed) {
+    const el = boxElements.get(id);
+    if (!el) return;
+    if (collapsed) el.dataset.collapsed = "true";
+    else delete el.dataset.collapsed;
+    boxPrefs = { ...boxPrefs, [id]: { ...(boxPrefs[id] || {}), collapsed } };
+    saveBoxPrefs();
+  }
+  // Raahaus otsikkokahvasta (kosketus + hiiri): laatikko
+  // irtoaa sarakkeesta heti vedon alkaessa. Tuplanapautus
+  // otsikkoon palauttaa laatikon sarakkeeseen.
+  function onBoxDragStart(event, id) {
+    if (event?.button !== undefined && event.button !== 0) return;
+    if (event.target?.closest?.("[data-box-collapse]")) return;
+    const el = boxElements.get(id);
+    if (!el) return;
+    const rect = el.getBoundingClientRect?.();
+    const left = rect?.left ?? 0, top = rect?.top ?? 0;
+    el.style.position = "fixed";
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+    el.style.zIndex = "3";
+    boxDrag = { id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left, top, moved: false };
+  }
+  function onBoxDragMove(event) {
+    if (!boxDrag) return;
+    if (event.pointerId !== undefined && boxDrag.pointerId !== undefined && event.pointerId !== boxDrag.pointerId) return;
+    const el = boxElements.get(boxDrag.id);
+    if (!el) { boxDrag = null; return; }
+    const dx = (event.clientX ?? boxDrag.startX) - boxDrag.startX;
+    const dy = (event.clientY ?? boxDrag.startY) - boxDrag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 4) boxDrag.moved = true;
+    if (!boxDrag.moved) return;
+    el.style.left = Math.round(boxDrag.left + dx) + "px";
+    el.style.top = Math.round(boxDrag.top + dy) + "px";
+  }
+  function onBoxDragEnd(event) {
+    if (!boxDrag) return;
+    const drag = boxDrag;
+    boxDrag = null;
+    const el = boxElements.get(drag.id);
+    if (!el) return;
+    if (!drag.moved) {
+      // Napautus otsikkoon: tuplanapautus (< 350 ms) telakoi
+      // laatikon takaisin sarakkeeseen.
+      const now = Date.now();
+      const last = boxLastTapAt.get(drag.id) || 0;
+      boxLastTapAt.set(drag.id, now);
+      if (now - last < 350) {
+        boxPrefs = { ...boxPrefs, [drag.id]: { ...(boxPrefs[drag.id] || {}), collapsed: !!(boxPrefs[drag.id]?.collapsed), left: null, top: null } };
+        saveBoxPrefs();
+        applyBoxLayout(drag.id);
+      }
+      return;
+    }
+    const pos = karttapohjaClampIntoVisibleRect(
+      { left: parseInt(el.style.left, 10), top: parseInt(el.style.top, 10) },
+      { width: el.offsetWidth || 200, height: el.offsetHeight || 120 },
+      karttapohjaVisibleRect(window));
+    el.style.left = pos.left + "px";
+    el.style.top = pos.top + "px";
+    boxPrefs = { ...boxPrefs, [drag.id]: { ...(boxPrefs[drag.id] || {}), collapsed: !!(boxPrefs[drag.id]?.collapsed), left: pos.left, top: pos.top } };
+    saveBoxPrefs();
+  }
+  // Irrotetut laatikot rajataan näkyvään alueeseen zoom/
+  // resize-muutoksissa (näyttö vain — kotipaikka säilyy).
+  function clampBoxesIntoView() {
+    for (const id of boxElements.keys()) {
+      const state = boxPrefs[id];
+      if (state && Number.isFinite(state.left) && Number.isFinite(state.top)) applyBoxLayout(id);
+    }
+  }
+  function initControlBoxes() {
+    for (const box of KARTTAPOHJA_BOXES) {
+      const el = document.querySelector(`[data-box="${box.id}"]`);
+      if (!el) continue;
+      boxElements.set(box.id, el);
+      if (boxPrefs[box.id]?.collapsed) el.dataset.collapsed = "true";
+      applyBoxLayout(box.id);
+      el.querySelector("[data-box-collapse]")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setBoxCollapsed(box.id, el.dataset.collapsed !== "true");
+      });
+      el.querySelector(".ctrl-box-header")?.addEventListener("pointerdown", (event) => onBoxDragStart(event, box.id));
+    }
+    window.addEventListener("pointermove", onBoxDragMove);
+    window.addEventListener("pointerup", onBoxDragEnd);
+    window.addEventListener("pointercancel", onBoxDragEnd);
+    updateControlBoxes();
   }
   // Taikurin silmistä päälle/pois: päällä seuranta pois ja taikurin
   // meshit piiloon (kamera on pään sisällä), pois päältä takaisin
@@ -1184,7 +1347,21 @@ try {
       if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) ix += 1;
       if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) ix -= 1;
       if (wizardJoy.active) { ix += wizardJoy.x; iz += -wizardJoy.y; }
-      const input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+      // Manuaalinen liike peruuttaa kävelyn kohteeseen.
+      const manualMove = ix !== 0 || iz !== 0 || wizardJoy.active;
+      if (manualMove && walkTarget) setWalkTarget(null);
+      let input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+      // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
+      // suunta on suoraan kohteeseen (maailman koordinaateissa —
+      // kameraan suhteutettu syöte korvataan suoralla suunnalla).
+      // Loitsun/emoten aikana 3.0:n tilakone pysäyttää liikkeen
+      // itse (taikuri30Step palauttaa moving:false) ja kävely
+      // jatkuu toiminnon jälkeen; V1 kävelee heilauttaessakin.
+      if (walkTarget && !manualMove) {
+        const dir = karttapohjaWalkDirection(wiz.x, wiz.z, walkTarget.x, walkTarget.z);
+        if (!dir) setWalkTarget(null);
+        else input = { x: dir.x, z: dir.z };
+      }
       if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
         // törmäykset kirjaston estäjiin (world.obstacles()).
@@ -1451,6 +1628,12 @@ try {
   let jumpReq30 = false, spellReq30 = false, bowReq30 = false, victoryReq30 = false, ripaskaReq30 = false;
   function onWizardKeyDown(e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    // X = vaihda näkymät (vain vaihtoehto kosketukselle:
+    // iso "⇄ Vaihda näkymät" -painike + tuplanapautus).
+    if (e.code === "KeyX") {
+      if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped);
+      return;
+    }
     wizardKeys.add(e.code);
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
@@ -1771,6 +1954,232 @@ try {
     if (view) setCameraTo(view.position, view.target);
   }
 
+  // Veto 2D-kartalla (2026-12-23, 2D-navigointi): kameran kohde
+  // siirtyy vedetyn pisteen alle. Kohde muokataan paikallaan,
+  // kuten seurantakamerassa — suora sijoitus laukaisisi
+  // Babylonin setTarget-rebuildin (kamera jäisi paikalleen,
+  // säde kasvaisi). Seuranta katkeaa kuten näkymän valinnassa.
+  function panCameraTo(x, z) {
+    if (!runtime?.camera || !Number.isFinite(x) || !Number.isFinite(z)) return;
+    if (povMode) setPovMode(false);
+    followWizard = false;
+    wizardSnapTarget = false;
+    runtime.camera.target.x = x;
+    runtime.camera.target.z = z;
+    updateWizardButtons();
+  }
+
+  // 3D-mini-ikkuna (vaihto 2026-12-23, Mika: apuikkuna vaihtaa
+  // lennosta paikkaa pääikkunan kanssa, mobiili ensin): kun 2D
+  // on koko ruudulla, 3D-canvas on kelluva mini-ikkuna.
+  // Paneeli luodaan kerran; canvas siirretään sen ja bodyn
+  // välillä — Babylon-moottoria ei luoda uudelleen, vain
+  // core.resize() vaihdossa ja koonmuutoksessa. Kaikki paneelin
+  // napit ovat vähintään 44 px kosketuskohteita.
+  const mini3dPrefs = readKarttapohjaPrefs(window.localStorage);
+  const mini3dDefault = karttapohjaDefaultMini3dLayout({ width: window.innerWidth, height: window.innerHeight });
+  let mini3dLayout = {
+    left: Number.isFinite(mini3dPrefs.mini3d?.left) ? mini3dPrefs.mini3d.left : mini3dDefault.left,
+    top: Number.isFinite(mini3dPrefs.mini3d?.top) ? mini3dPrefs.mini3d.top : mini3dDefault.top,
+    width: Number.isFinite(mini3dPrefs.mini3d?.width) ? mini3dPrefs.mini3d.width : mini3dDefault.width,
+    height: Number.isFinite(mini3dPrefs.mini3d?.height) ? mini3dPrefs.mini3d.height : mini3dDefault.height,
+  };
+  let mini3dMinimized = mini3dPrefs.mini3d?.minimized === true;
+  let mini3dPanel = null, mini3dWrap = null, mini3dBody = null, mini3dMinBtn = null;
+  function saveMini3dPrefs() {
+    const prefs = readKarttapohjaPrefs(window.localStorage);
+    prefs.mini3d = { ...mini3dLayout, minimized: mini3dMinimized };
+    writeKarttapohjaPrefs(window.localStorage, prefs);
+  }
+  function applyMini3dSize() {
+    if (!mini3dPanel) return;
+    mini3dPanel.style.width = mini3dLayout.width + "px";
+    if (mini3dWrap) mini3dWrap.style.height = mini3dLayout.height + "px";
+  }
+  function applyMini3dVisibility() {
+    if (!mini3dPanel) return;
+    mini3dBody.style.display = mini3dMinimized ? "none" : "";
+    if (mini3dMinBtn) mini3dMinBtn.textContent = mini3dMinimized ? "+" : "–";
+  }
+  function createMini3dPanel() {
+    const panel = document.createElement("section");
+    panel.className = "senatintori-3d-mini";
+    panel.setAttribute("aria-label", "Senaatintorin 3D-näkymä (mini-ikkuna)");
+    panel.style.cssText = "position:absolute;z-index:130;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;display:none;";
+    panel.style.left = mini3dLayout.left + "px";
+    panel.style.top = mini3dLayout.top + "px";
+    panel.style.width = mini3dLayout.width + "px";
+    const header = document.createElement("div");
+    header.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
+    const title = document.createElement("span");
+    title.textContent = "🎥 3D-näkymä";
+    title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
+    const mkBtn = (text, label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.setAttribute("aria-label", label);
+      b.style.cssText = "flex:0 0 auto;min-width:44px;min-height:44px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
+      return b;
+    };
+    const swapBtn = document.createElement("button");
+    swapBtn.type = "button";
+    swapBtn.textContent = "⇄ Vaihda näkymät";
+    swapBtn.setAttribute("aria-label", "Vaihda näkymät: 3D takaisin koko ruudulle, 2D-kartta mini-ikkunaan");
+    swapBtn.style.cssText = "flex:1 1 100%;min-width:44px;min-height:44px;padding:6px 10px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:700 14px system-ui;touch-action:manipulation;";
+    const minBtn = mkBtn("–", "Pienennä 3D-mini-ikkuna");
+    header.append(title, minBtn, swapBtn);
+    const body = document.createElement("div");
+    body.style.cssText = "padding:0 6px 6px;";
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "width:100%;height:" + mini3dLayout.height + "px;border-radius:6px;overflow:hidden;background:#081426;";
+    const sizeRow = document.createElement("div");
+    sizeRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 0 0;";
+    const sizeLabel = document.createElement("span");
+    sizeLabel.textContent = "Koko";
+    const sizeMinus = mkBtn("−", "Pienennä 3D-mini-ikkunaa");
+    const sizePlus = mkBtn("+", "Suurenna 3D-mini-ikkunaa");
+    sizeRow.append(sizeLabel, sizeMinus, sizePlus);
+    body.append(wrap, sizeRow);
+    panel.append(header, body);
+    document.body.append(panel);
+    mini3dPanel = panel; mini3dWrap = wrap; mini3dBody = body; mini3dMinBtn = minBtn;
+    const toggleSwap = () => { if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped); };
+    swapBtn.addEventListener("click", toggleSwap);
+    // Tuplanapautus otsikkoon (sama ajoituslogiikka kuin
+    // apuikkunassa; napit ohitetaan).
+    let lastTapAt = 0;
+    header.addEventListener("click", (event) => {
+      if (event.target && event.target.tagName === "BUTTON") return;
+      const now = Date.now();
+      if (now - lastTapAt < 350) { lastTapAt = 0; toggleSwap(); }
+      else lastTapAt = now;
+    });
+    minBtn.addEventListener("click", () => {
+      mini3dMinimized = !mini3dMinimized;
+      saveMini3dPrefs();
+      applyMini3dVisibility();
+      if (!mini3dMinimized && mapWindow?.getState?.().swapped) { try { core.resize(); } catch { /* moottori ei vielä valmis */ } }
+    });
+    const applySize = (next) => {
+      mini3dLayout.width = karttapohjaMapClampWidth(next, { width: window.innerWidth });
+      mini3dLayout.height = Math.round(mini3dLayout.width * 9 / 16);
+      applyMini3dSize();
+      saveMini3dPrefs();
+      if (mapWindow?.getState?.().swapped && !mini3dMinimized) { try { core.resize(); } catch { /* moottori ei vielä valmis */ } }
+    };
+    sizeMinus.addEventListener("click", () => applySize(mini3dLayout.width / 1.25));
+    sizePlus.addEventListener("click", () => applySize(mini3dLayout.width * 1.25));
+    // Raahaus otsikosta (ei napeista); sijainti rajataan
+    // isäntään ja ylätunnisteen alle.
+    let drag = null;
+    const onDragMove = (event) => {
+      if (!drag) return;
+      panel.style.left = Math.round(drag.left + (event.clientX - drag.x)) + "px";
+      panel.style.top = Math.round(drag.top + (event.clientY - drag.y)) + "px";
+      // Rajaus näkyvään suorakulmioon (2026-12-23, zoom-bugi):
+      // nipistyszoomilla layout-näkymä on näkyvää aluetta
+      // leveämpi, eikä ikkuna saa kadota sen ulkopuolelle.
+      const visible = karttapohjaVisibleRect(window);
+      const pos = karttapohjaClampIntoVisibleRect(
+        { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
+        { width: panel.offsetWidth || mini3dLayout.width, height: panel.offsetHeight || 220 },
+        visible);
+      let floor = 140;
+      try {
+        const hudBottom = document.querySelector("#hud")?.getBoundingClientRect?.().bottom;
+        floor = karttapohjaHudFloorLayout(hudBottom, visible, 140);
+      } catch { /* ei HUD-mittausta */ }
+      panel.style.left = pos.left + "px";
+      panel.style.top = Math.max(pos.top, floor) + "px";
+    };
+    const onDragEnd = () => {
+      if (!drag) return;
+      drag = null;
+      mini3dLayout.left = parseInt(panel.style.left, 10);
+      mini3dLayout.top = parseInt(panel.style.top, 10);
+      saveMini3dPrefs();
+      window.removeEventListener("pointermove", onDragMove);
+      window.removeEventListener("pointerup", onDragEnd);
+      window.removeEventListener("pointercancel", onDragEnd);
+    };
+    header.addEventListener("pointerdown", (event) => {
+      if (event.target && event.target.tagName === "BUTTON") return;
+      event.preventDefault?.();
+      drag = { x: event.clientX, y: event.clientY, left: parseInt(panel.style.left, 10) || 8, top: parseInt(panel.style.top, 10) || 140 };
+      window.addEventListener("pointermove", onDragMove);
+      window.addEventListener("pointerup", onDragEnd);
+      window.addEventListener("pointercancel", onDragEnd);
+    });
+    // Ylätunnisteen lattia: oletus-top mitataan #hud:n alta,
+    // kuten apuikkunassa (layout-pikseleinä, zoom-bugi).
+    try {
+      const hudBottom = document.querySelector("#hud")?.getBoundingClientRect?.().bottom;
+      const floor = karttapohjaHudFloorLayout(hudBottom, karttapohjaVisibleRect(window), 140);
+      if (mini3dLayout.top < floor) { mini3dLayout.top = floor; panel.style.top = floor + "px"; }
+    } catch { /* ei HUD-mittausta */ }
+    applyMini3dVisibility();
+    return panel;
+  }
+  function applySwap3d(swapped) {
+    if (!mini3dPanel || !canvas) return;
+    if (swapped) {
+      mini3dWrap.append(canvas);
+      mini3dPanel.style.display = "";
+      applyMini3dVisibility();
+      if (!mini3dMinimized) { try { core.resize(); } catch { /* moottori ei vielä valmis */ } }
+    } else {
+      document.body.prepend(canvas);
+      mini3dPanel.style.display = "none";
+      try { core.resize(); } catch { /* moottori ei vielä valmis */ }
+    }
+  }
+  function destroyMini3dPanel() {
+    if (!mini3dPanel) return;
+    // Canvas takaisin bodyyn ennen paneelin poistoa, ettei
+    // 3D-näkymä katoa paneelin mukana.
+    if (mini3dPanel.contains?.(canvas)) document.body.prepend(canvas);
+    mini3dPanel.remove?.();
+    mini3dPanel = null; mini3dWrap = null; mini3dBody = null; mini3dMinBtn = null;
+  }
+  // 3D-minin rajaus näkyvään alueeseen (näyttö vain — sijaintia
+  // ei tallenneta, kotipaikka säilyy).
+  function clampMini3dIntoView() {
+    if (!mini3dPanel || !mapWindow?.getState?.().swapped) return;
+    const vv = karttapohjaVisibleRect(window);
+    const pos = karttapohjaClampIntoVisibleRect(
+      { left: mini3dLayout.left, top: mini3dLayout.top },
+      { width: mini3dPanel.offsetWidth || mini3dLayout.width, height: mini3dPanel.offsetHeight || 220 },
+      vv);
+    mini3dPanel.style.left = pos.left + "px";
+    mini3dPanel.style.top = pos.top + "px";
+  }
+  // Nipistyszoom (2026-12-23, zoom-bugi): Facebookin selaimessa
+  // position:fixed -elementit (#hud, #controls) ankkuroidaan
+  // layout-näkymään, joten zoomatessa ne voivat työntyä näkyvän
+  // alueen ulkopuolelle (keltaiset napit leikkautuivat oikeaan
+  // reunaan, apuikkuna katosi). visualViewport kertoo näkyvän
+  // alueen — kiinnitetään #hud/#controls siihen ja rajataan
+  // 3D-mini näkyviin. Zoomaamattomana (offsetLeft 0, leveys =
+  // innerWidth) sama kuin CSS.
+  function applyVisibleViewportLayout() {
+    const vv = karttapohjaVisibleRect(window);
+    const hud = document.querySelector("#hud");
+    if (hud) {
+      hud.style.left = (vv.left + 10) + "px";
+      hud.style.right = "auto";
+      hud.style.width = Math.max(0, vv.width - 20) + "px";
+    }
+    const controls = document.querySelector("#controls");
+    if (controls) {
+      controls.style.left = vv.left + "px";
+      controls.style.right = "auto";
+      controls.style.width = vv.width + "px";
+    }
+    clampMini3dIntoView();
+    clampBoxesIntoView();
+  }
+
   mapWindow = createSenatintoriKarttapohjaMap({
     host: document.body,
     world,
@@ -1787,6 +2196,17 @@ try {
       };
     },
     setCameraView,
+    // Suuntima taikurista (vaihto 2026-12-23): taikurin looginen
+    // paikka wiz.x/z — sama lähde kuin diag.wizard.
+    getWizard: () => ({ x: wiz.x, z: wiz.z }),
+    // 2D-navigointi (2026-12-23): pitkä painallus = kävely
+    // kohteeseen (vain kävellessä; kyydissä/tikkailla/ohjaamossa
+    // kohde hylätään), veto = kameran kohteen siirto kartalla.
+    onWalkTarget: (target) => setWalkTarget(wiz.mode === "walk" ? target : null),
+    onMapPanTo: (x, z) => panCameraTo(x, z),
+    // Vaihto lennosta: 2D-puoli vaihtuu apuikkunassa, 3D-puoli
+    // tässä (canvas mini-ikkunaan / takaisin koko ruudulle).
+    onSwapChange: (swapped) => applySwap3d(swapped),
     timeOfDay: {
       hour: dayNight.hour,
       onChange: ({ hour, auto }) => {
@@ -1801,6 +2221,17 @@ try {
   dayNight.setHour(mapWindow.getState().time.hour);
   dayNight.setAuto(mapWindow.getState().time.auto);
   applyTimeOfDay();
+  // 3D-mini-ikkuna valmiiksi; tallennettu vaihto (prefs.swapped)
+  // asettaa 3D-puolen heti (2D-puoli on jo koko ruudulla).
+  createMini3dPanel();
+  applySwap3d(mapWindow.getState().swapped);
+  // Nipistyszoom seuraa visualViewportia (ei window-resizea).
+  window.visualViewport?.addEventListener?.("resize", applyVisibleViewportLayout);
+  window.visualViewport?.addEventListener?.("scroll", applyVisibleViewportLayout);
+  applyVisibleViewportLayout();
+  // Ohjainlaatikot (2026-12-23, vaihe 2b): ryhmittely +
+  // raahaus + sulkeminen + näkyvyys tilanteen mukaan.
+  initControlBoxes();
   // Automaattinen kierto (1 s välein, 0,25 h/askel):
   // kello etenee vain, kun kierto on päällä; apuikkunan
   // liukusäädin päivittyy setTimeOfDay:llä ilman
@@ -1823,6 +2254,8 @@ try {
     // myötäpäivään 12:sta, radiaaneina) — selaintarkistus
     // voi todeta niistä, että taulu näyttää kohtauksen aikaa.
     const clockAngles = clockHandAngles(dayNight.hour);
+    // Apuikkunan tila kerran (vaihto/kompassi/suuntima diagissa).
+    const mapState = mapWindow?.getState?.();
     return {
       backend: core.backend,
       fps: Math.round(lastFps),
@@ -1837,6 +2270,16 @@ try {
       materials: materialCache.size,
       textures: textureCache.size,
       mapWidth: mapWindow?.getState?.().width ?? null,
+      // Vaihto + kompassi + suuntima (2026-12-23): selaintarkistus
+      // voi todeta vaihdon ja suuntiman numeroina.
+      swapped: mapState?.swapped ?? false,
+      compassDeg: mapState?.compassDeg ?? null,
+      bearingDeg: mapState?.bearing?.degrees ?? null,
+      bearingDistM: mapState?.bearing?.distanceM ?? null,
+      bearingTarget: mapState?.bearing?.target ?? null,
+      // Ohjainlaatikot (2026-12-23, vaihe 2b): näkyvät laatikot.
+      boxes: karttapohjaBoxesVisible(Object.fromEntries(
+        [...document.querySelectorAll("#actions button")].map((b) => [b.id, b.style.display]))),
       // Korjauskierros 7, lisäys 2: nosturin kyltti -> observatorio.
       craneSignLink: craneSignMesh ? {
         href: KARTTAPOHJA_OBSERVATORY_URL,
@@ -1918,6 +2361,8 @@ try {
         root: (() => { const p = wizardRenderer.root.position; return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.z * 100) / 100]; })(),
         stepError: wizardStepError,
         stepErrorCount: wizardStepErrorCount,
+        // 2D-navigointi (2026-12-23): kävelykohde tai null.
+        walkTarget: walkTarget ? { ...walkTarget } : null,
         // Nosturin kääntö: kulma asteina (0 = puomi itään) + onko
         // ohjaamo takaisin tasanteelle päin (ulosmeno sallittu).
         slewDeg: Math.round(wrapAngle(craneSlew) * 180 / Math.PI),
@@ -2010,6 +2455,11 @@ try {
       window.removeEventListener("pointermove", onWizardJoyMove);
       window.removeEventListener("pointerup", onWizardJoyEnd);
       window.removeEventListener("pointercancel", onWizardJoyEnd);
+      window.removeEventListener("pointermove", onBoxDragMove);
+      window.removeEventListener("pointerup", onBoxDragEnd);
+      window.removeEventListener("pointercancel", onBoxDragEnd);
+      window.visualViewport?.removeEventListener?.("resize", applyVisibleViewportLayout);
+      window.visualViewport?.removeEventListener?.("scroll", applyVisibleViewportLayout);
       wizardRenderer?.root.dispose?.();
       for (const mesh of craneTopMeshes) mesh.dispose?.();
       craneTop?.dispose?.();
@@ -2031,6 +2481,7 @@ try {
       canvas.removeEventListener?.("pointermove", onPovPointerMove);
       canvas.removeEventListener?.("pointerup", onPovPointerUp);
       canvas.removeEventListener?.("pointercancel", onPovPointerUp);
+      destroyMini3dPanel();
       mapWindow?.destroy();
       runtime?.dispose();
     },

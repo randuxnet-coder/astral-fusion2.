@@ -22,6 +22,19 @@
     #actions{pointer-events:auto;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
     #actions button{font:inherit;font-size:15px;font-weight:600;color:#101b29;background:#e7bd6b;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 3px 12px #0007;cursor:pointer}
     #actions button:active{transform:scale(.96)}
+    /* Ohjainlaatikot (2026-12-23, vaihe 2b): napit ryhmitelty
+       tilanteen mukaan, etteivät ne ole ryhmittelemätön, ruudun
+       reunaan leikkautuva pino. Otsikko on raahauskahva
+       (kosketus + hiiri), sulkemisnappi 44 px. Raahattu laatikko
+       irtoaa sarakkeesta (position:fixed) ja sen paikka
+       tallentuu prefseihin. */
+    .ctrl-box{pointer-events:auto;max-width:min(78vw,340px);background:#101b29e8;border:1px solid #536a7d;border-radius:12px;box-shadow:0 3px 12px #0007;color:#eef4f7}
+    .ctrl-box-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 4px 4px 12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+    .ctrl-box-title{font-size:14px;font-weight:700}
+    #actions .ctrl-box-collapse{min-width:44px;min-height:44px;padding:0 12px;font-size:18px;font-weight:700;color:#eef4f7;background:#536a7d55;border:1px solid #536a7d;border-radius:9px;box-shadow:none}
+    .ctrl-box-body{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 10px 10px}
+    .ctrl-box[data-collapsed="true"] .ctrl-box-body{display:none}
+    .ctrl-box[data-collapsed="true"] .ctrl-box-header{padding-bottom:4px}
     #chars{margin-top:6px;display:flex;gap:6px;pointer-events:auto}
     #chars button{font:inherit;font-size:12px;font-weight:600;color:#eef4f7;background:#536a7d55;border:1px solid #536a7d;border-radius:999px;padding:6px 12px;cursor:pointer}
   </style>
@@ -31,33 +44,52 @@
   <div id="hud"><div id="panel">
     <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
     <div id="status">Ladataan karttapohjaa…</div>
-    <div id="help">Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät</div>
+    <div id="help">Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät · ⇄ Vaihda näkymät: iso painike mini-ikkunan otsikossa tai tuplanapautus mini-ikkunaan (X on vain vaihtoehto) · 2D-kartta: napauta kohde suuntimaa varten, pitkä painallus kävelee kohteeseen, veto siirtää kameraa · Toimintonapit ryhmitelty laatikoihin (Taikuri/Ratikka/Nosturi), otsikosta raahataan</div>
     <div id="error" role="alert"></div>
   </div></div>
   <div id="controls">
     <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
     <div id="actions">
-      <button id="wizardBoardBtn" type="button" style="display:none">🚋 Nouse ratikkaan</button>
-      <button id="wizardAlightBtn" type="button" style="display:none">🚶 Poistu ratikasta</button>
-      <button id="wizardClimbBtn" type="button" style="display:none">🪜 Kiipeä nosturiin</button>
-      <button id="wizardCabBtn" type="button" style="display:none">🪑 Mene ohjaamoon</button>
-      <button id="wizardSlewLeftBtn" type="button" style="display:none">⟲ Käännä vasemmalle</button>
-      <button id="wizardSlewRightBtn" type="button" style="display:none">Käännä oikealle ⟳</button>
-      <button id="wizardHookUpBtn" type="button" style="display:none">⬆ Koukku ylös</button>
-      <button id="wizardHookDownBtn" type="button" style="display:none">⬇ Koukku alas</button>
-      <button id="wizardWaveBtn" type="button">🪄 Heilauta sauvaa</button>
-      <button id="wizardJumpBtn" type="button" style="display:none">⬆️ Hyppy</button>
-      <button id="wizardSpellBtn" type="button" style="display:none">✨ Loitsu</button>
-      <button id="wizardBowBtn" type="button" style="display:none">🙇 Kumarrus</button>
-      <button id="wizardVictoryBtn" type="button" style="display:none">🏆 Voitontanssi</button>
-      <button id="wizardRipaskaBtn" type="button" style="display:none">💃 Ripaska</button>
-      <button id="wizardStopBtn" type="button">🚏 Pysäkille</button>
-      <button id="wizardFollowBtn" type="button">🎥 Seuraa taikuria ✓</button>
-      <button id="wizardPovBtn" type="button">👁️ Taikurin silmistä</button>
-      <!-- Hahmonvalinta täällä (ei #panelissa): diag-paneelin alla
-           oleva 2D-apuikkuna peitti napit kapealla puhelimella, eikä
-           niitä voinut napauttaa (2026-12-23). -->
-      <div id="chars"><button id="charV1Btn" type="button">🧙 Taikuri</button><button id="char30Btn" type="button">✨ Taikuri 3.0</button></div>
+      <!-- Ohjainlaatikot (2026-12-23, vaihe 2b): napit ryhmitelty
+           tilanteen mukaan. Taikuri aina, Ratikka vain ratikan
+           luona/kyydissä, Nosturi vain nosturin luona/ohjaamossa.
+           Napin id + toiminta säilyvät — vain säiliö muuttui. -->
+      <div class="ctrl-box" data-box="taikuri">
+        <div class="ctrl-box-header"><span class="ctrl-box-title">🧙 Taikuri</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Taikuri-laatikko" data-box-collapse="taikuri">–</button></div>
+        <div class="ctrl-box-body">
+          <button id="wizardWaveBtn" type="button">🪄 Heilauta sauvaa</button>
+          <button id="wizardJumpBtn" type="button" style="display:none">⬆️ Hyppy</button>
+          <button id="wizardSpellBtn" type="button" style="display:none">✨ Loitsu</button>
+          <button id="wizardBowBtn" type="button" style="display:none">🙇 Kumarrus</button>
+          <button id="wizardVictoryBtn" type="button" style="display:none">🏆 Voitontanssi</button>
+          <button id="wizardRipaskaBtn" type="button" style="display:none">💃 Ripaska</button>
+          <button id="wizardStopBtn" type="button">🚏 Pysäkille</button>
+          <button id="wizardFollowBtn" type="button">🎥 Seuraa taikuria ✓</button>
+          <button id="wizardPovBtn" type="button">👁️ Taikurin silmistä</button>
+          <!-- Hahmonvalinta täällä (ei #panelissa): diag-paneelin alla
+               oleva 2D-apuikkuna peitti napit kapealla puhelimella, eikä
+               niitä voinut napauttaa (2026-12-23). -->
+          <div id="chars"><button id="charV1Btn" type="button">🧙 Taikuri</button><button id="char30Btn" type="button">✨ Taikuri 3.0</button></div>
+        </div>
+      </div>
+      <div class="ctrl-box" data-box="ratikka" style="display:none">
+        <div class="ctrl-box-header"><span class="ctrl-box-title">🚋 Ratikka</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Ratikka-laatikko" data-box-collapse="ratikka">–</button></div>
+        <div class="ctrl-box-body">
+          <button id="wizardBoardBtn" type="button" style="display:none">🚋 Nouse ratikkaan</button>
+          <button id="wizardAlightBtn" type="button" style="display:none">🚶 Poistu ratikasta</button>
+        </div>
+      </div>
+      <div class="ctrl-box" data-box="nosturi" style="display:none">
+        <div class="ctrl-box-header"><span class="ctrl-box-title">🏗️ Nosturi</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Nosturi-laatikko" data-box-collapse="nosturi">–</button></div>
+        <div class="ctrl-box-body">
+          <button id="wizardClimbBtn" type="button" style="display:none">🪜 Kiipeä nosturiin</button>
+          <button id="wizardCabBtn" type="button" style="display:none">🪑 Mene ohjaamoon</button>
+          <button id="wizardSlewLeftBtn" type="button" style="display:none">⟲ Käännä vasemmalle</button>
+          <button id="wizardSlewRightBtn" type="button" style="display:none">Käännä oikealle ⟳</button>
+          <button id="wizardHookUpBtn" type="button" style="display:none">⬆ Koukku ylös</button>
+          <button id="wizardHookDownBtn" type="button" style="display:none">⬇ Koukku alas</button>
+        </div>
+      </div>
     </div>
   </div>
   <script src="./attachment-d08a.js"></script>

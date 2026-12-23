@@ -1384,6 +1384,14 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
     assert.ok(Math.abs((l.bounds.min[0] + l.bounds.max[0]) / 2 - lx) < 0.05, `valo ${id} x ${lx}`);
     assert.ok(Math.abs((l.bounds.min[1] + l.bounds.max[1]) / 2 - (chordY(lx) - 0.5)) < 0.05, `valo ${id} 0,5 m parren alla`);
   }
+  // Viides puomin valo (indeksi 2) vaunun luona (x 166): myös
+  // parren alla (42,7, eli parren alla 0,45 m) — yhdessä valojen
+  // 3–6 kanssa se muodostaa 5 valon rivin puomin alla.
+  const l2 = lightById["senatintori:square:crane:work-light:2"];
+  assert.ok(l2, "valorivin valo 2 on");
+  assert.ok(Math.abs((l2.bounds.min[0] + l2.bounds.max[0]) / 2 - 166) < 0.05, "valo 2 x 166");
+  assert.ok(Math.abs((l2.bounds.min[1] + l2.bounds.max[1]) / 2 - (chordY(166) - 0.5)) < 0.1, "valo 2 parren alla");
+  assert.ok(Math.abs((l2.bounds.min[2] + l2.bounds.max[2]) / 2 - 69.5) < 0.05, "valo 2 z 69,5");
   // Vaunu + vaijerit + koukku (Mika 2026-12-19: "ootko nähnyt
   // niiden koukkuja" — kuvissa koukku roikkuu puomin alla
   // kulkevasta vaunusta kolmella vaijerilla, ja koukku on

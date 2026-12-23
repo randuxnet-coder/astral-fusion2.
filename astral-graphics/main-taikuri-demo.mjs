@@ -29,6 +29,7 @@ import {
   buildTaikuri30,
   spellMix,
   wandToHand,
+  recenterWandDecorations,
   bowPose,
   bowAngle,
   victoryPose,
@@ -452,6 +453,10 @@ async function mount() {
     // tempussa (oikea käsi puristaa esineen ympärille).
     if (waveT >= 0) gripFingers(live, "Oikea", 1);
     if (hatGrip > 0) gripFingers(live, "Oikea", hatGrip);
+    // Sauvan koristeet takaisin sauvan akselille (kuten kartalla):
+    // V1:llä ei ole wandT-osia, joten ei vaikutusta — kutsu pitää
+    // demot yhtenäisinä, jos V1 saa joskus sauvan koristeita.
+    recenterWandDecorations(live);
 
     // Synkkaa taikurin meshejä posetetusta mallista.
     renderer.sync(live);

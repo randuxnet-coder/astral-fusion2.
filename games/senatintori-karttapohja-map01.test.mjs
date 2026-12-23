@@ -6,16 +6,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  KARTTAPOHJA_DRAG_MOVE_PX,
+  KARTTAPOHJA_LONG_PRESS_MS,
   KARTTAPOHJA_MAP_BOUNDS,
   KARTTAPOHJA_MAP_CAMERA_MARKER,
   KARTTAPOHJA_OBSERVATORY_URL,
+  KARTTAPOHJA_WALK_ARRIVE_M,
   createSenatintoriKarttapohjaMap,
+  drawKarttapohjaBearing,
   drawKarttapohjaCameraMarker,
   drawKarttapohjaMap,
+  karttapohjaBearing,
   karttapohjaCameraPositionFromArc,
   karttapohjaCameraYaw,
   karttapohjaCameraYawFromAlpha,
+  karttapohjaClampIntoVisibleRect,
+  karttapohjaClampPanel,
+  karttapohjaCompassLabel,
+  karttapohjaDefaultMini3dLayout,
+  karttapohjaFullscreenBounds,
   karttapohjaHeading,
+  karttapohjaHudFloorLayout,
   karttapohjaMapClampPosition,
   karttapohjaMapClampWidth,
   karttapohjaMapDefaultLayout,
@@ -24,8 +35,13 @@ import {
   karttapohjaPanelTopFloor,
   karttapohjaQuantizeHour,
   karttapohjaViewBounds,
+  karttapohjaVisibleRect,
+  karttapohjaWalkDirection,
   karttapohjaWorldToMap,
+  karttapohjaYawToCompassDeg,
+  readKarttapohjaPrefs,
   renderKarttapohjaLayers,
+  writeKarttapohjaPrefs,
 } from "./senatintori-karttapohja-map01.mjs";
 import { resetKarttapohjaCamera } from "./senatintori-karttapohja-adapter01.mjs";
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
@@ -334,6 +350,8 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa kameran katselusuuntaan KAIKI
 // ominaisuuksiksi (style.width, style.left, ...); stubin on
 // tehtävä sama, muuten paneelin alkuleveys on NaN eikä
 // getState().width toimi ennen ensimmäistä suoraa asetusta.
+// Kebab-case tallentuu sekä sellaisenaan (style["flex-wrap"])
+// että camelCasena (style.minHeight), kuten oikeassa DOMissa.
 function stubStyle() {
   const style = {};
   Object.defineProperty(style, "cssText", {
@@ -344,7 +362,10 @@ function stubStyle() {
         if (i < 0) continue;
         const key = decl.slice(0, i).trim();
         const value = decl.slice(i + 1).trim();
-        if (key) this[key] = value;
+        if (!key) continue;
+        this[key] = value;
+        const camel = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+        if (camel !== key) this[camel] = value;
       }
     },
     get() { return this._cssText || ""; },
@@ -994,4 +1015,423 @@ test("nuoli/kiila (korjauskierros 8): arc-parametrit täsmäävät oikean Babylo
     }
     engine.dispose();
   }
+});
+
+// --- Vaihto lennosta + kompassi + suuntima (2026-12-23, Mika) ---------
+// Mobiili ensin: vaihto isolla painikkeella / tuplanapautuksella,
+// kaikki uudet ohjaimet vähintään 44 px, kapea puhelin ensisijainen.
+
+test("karttapohjaBearing: ilmansuunnat ja etäisyys taikurista", () => {
+  const near = (b, deg, dist) => {
+    assert.ok(Math.abs(b.degrees - deg) < 1e-9, `suuntima ${b.degrees}° ≈ ${deg}°`);
+    assert.ok(Math.abs(b.distanceM - dist) < 1e-9, `etäisyys ${b.distanceM} m ≈ ${dist} m`);
+  };
+  near(karttapohjaBearing(0, 0, 0, -10), 0, 10); // pohjoinen
+  near(karttapohjaBearing(0, 0, 10, 0), 90, 10); // itä
+  near(karttapohjaBearing(0, 0, 0, 10), 180, 10); // etelä
+  near(karttapohjaBearing(0, 0, -10, 0), 270, 10); // länsi
+  near(karttapohjaBearing(20, 46, 30, 36), 45, Math.hypot(10, 10)); // koillinen
+  near(karttapohjaBearing(5, 5, 5, 5), 0, 0); // sama piste
+});
+
+test("kompassi: yaw asteiksi + 8-suunnan tunnus", () => {
+  assert.equal(karttapohjaYawToCompassDeg(0), 0);
+  assert.equal(karttapohjaYawToCompassDeg(Math.PI / 2), 90);
+  assert.equal(karttapohjaYawToCompassDeg(-Math.PI / 2), 270);
+  assert.equal(karttapohjaCompassLabel(0), "N");
+  assert.equal(karttapohjaCompassLabel(45), "NE");
+  assert.equal(karttapohjaCompassLabel(90), "E");
+  assert.equal(karttapohjaCompassLabel(180), "S");
+  assert.equal(karttapohjaCompassLabel(270), "W");
+  assert.equal(karttapohjaCompassLabel(359), "N");
+  assert.equal(karttapohjaCompassLabel(337), "NW");
+  assert.equal(karttapohjaCompassLabel(NaN), "–");
+});
+
+test("karttapohjaDefaultMini3dLayout: oikea reuna, 16:9, puhelimella kapeampi", () => {
+  const d = karttapohjaDefaultMini3dLayout({ width: 1024, height: 768 });
+  assert.equal(d.width, 260);
+  assert.equal(d.height, Math.round(260 * 9 / 16));
+  assert.equal(d.left, 1024 - 260 - 8);
+  assert.equal(d.top, 140);
+  const p = karttapohjaDefaultMini3dLayout({ width: 390, height: 844 });
+  assert.equal(p.width, 180);
+  assert.equal(p.left, 390 - 180 - 8);
+});
+
+test("prefsit: swapped + mini2d/mini3d tallentuvat ja palautuvat", () => {
+  const storage = stubStorage();
+  writeKarttapohjaPrefs(storage, {
+    swapped: true,
+    mini2d: { left: 12, top: 200 },
+    mini3d: { left: 700, top: 150, width: 300, height: 169, minimized: false },
+  });
+  const back = readKarttapohjaPrefs(storage);
+  assert.equal(back.swapped, true);
+  assert.deepEqual(back.mini2d, { left: 12, top: 200 });
+  assert.deepEqual(back.mini3d, { left: 700, top: 150, width: 300, height: 169, minimized: false });
+  // Paneeli alkaa tallennetussa vaihdossa (2D koko ruudulla).
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+  });
+  assert.equal(map.getState().swapped, true);
+  assert.equal(map.element.style.position, "fixed");
+  map.destroy();
+});
+
+test("drawKarttapohjaMap: taikuri + suuntimaviiva piirtyvät kun kohde on asetettu", () => {
+  const ctx = recordingCtx();
+  const layers = { base: {}, tracks: {}, park: {} };
+  drawKarttapohjaMap(ctx, {
+    width: W, height: H, layers,
+    camera: { position: [0, 120, 185], target: [0, 5, -10] },
+    view: {}, wizard: { x: 20, z: 46 }, bearingTarget: { x: 0, z: -6 },
+  });
+  assert.equal(ctx.calls.images, 3);
+  // Kameramerkki (3 kaarta) + taikuripiste (1) + kohderengas (1) = 5.
+  assert.equal(ctx.calls.arcs.length, 5, "merkki + taikuri + kohde");
+  assert.ok(ctx.calls.lines.length >= 2, "suuntimaviiva + kohteen rasti");
+  // Ilman kohdetta: vain taikuripiste, ei viivaa.
+  const ctx2 = recordingCtx();
+  drawKarttapohjaBearing(ctx2, { width: W, height: H, view: {}, wizard: { x: 20, z: 46 }, bearingTarget: null });
+  assert.equal(ctx2.calls.arcs.length, 1, "vain taikuripiste");
+  assert.equal(ctx2.calls.lines.length, 0, "ei viivaa ilman kohdetta");
+});
+
+test("paneeli: kompassi näyttää kameran suunnan samassa päivityksessä kuin kartta", () => {
+  // Kamera pohjoiseen: yaw 0 -> N 0°.
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10] }),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  assert.equal(tools["compass-label"].textContent, "N · 0°");
+  assert.equal(tools["compass-needle"].style.transform, "rotate(0deg)");
+  assert.equal(tools["compass-dial"].style.width, "44px", "kompassikiekko 44 px (mobiili)");
+  map.destroy();
+  // alpha 0 -> yaw -90° -> W 270°.
+  const documentRef2 = stubDocument();
+  const map2 = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef: documentRef2, storage: stubStorage(),
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10], alpha: 0, beta: 1, radius: 100 }),
+  });
+  const tools2 = Object.fromEntries(documentRef2.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  assert.equal(tools2["compass-label"].textContent, "W · 270°");
+  assert.equal(tools2["compass-needle"].style.transform, "rotate(270deg)");
+  map2.destroy();
+});
+
+test("paneeli: vaihto lennosta — iso painike, prefsit, onSwapChange, takaisin", () => {
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const swaps = [];
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10] }),
+    onSwapChange: (s) => swaps.push(s),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  assert.ok(tools["swap"], "vaihtopainike on");
+  assert.equal(tools["swap"].textContent, "⇄ Vaihda näkymät");
+  assert.equal(tools["swap"].style.minHeight, "44px", "vaihtopainike vähintään 44 px korkea (mobiili)");
+  assert.equal(map.getState().swapped, false);
+  tools["swap"].click();
+  assert.equal(map.getState().swapped, true);
+  assert.equal(map.element.style.position, "fixed", "2D koko ruudulla (fixed)");
+  assert.equal(map.element.style.zIndex, "1", "2D jää #hud/#controls alle");
+  assert.deepEqual(swaps, [true]);
+  const prefs = JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]);
+  assert.equal(prefs.swapped, true);
+  assert.ok(prefs.mini2d && Number.isFinite(prefs.mini2d.left), "mini2d-sijainti tallentuu");
+  // Takaisin: mini palautuu, leveys säilyy istunnon koosta.
+  tools["swap"].click();
+  assert.equal(map.getState().swapped, false);
+  assert.equal(map.element.style.position, "absolute");
+  assert.equal(map.element.style.zIndex, "130");
+  assert.deepEqual(swaps, [true, false]);
+  assert.equal(map.getState().width, 200, "mini-leveys palautuu istunnon koosta");
+  map.destroy();
+});
+
+// Napautus canvasilla (2026-12-23): pointerdown + pointerup,
+// kosketus ensin — hiiren click-kuuntelijaa ei enää ole.
+function tapCanvas(canvas, x, y) {
+  canvas.fire("pointerdown", { offsetX: x, offsetY: y, clientX: x, clientY: y, button: 0 });
+  canvas.fire("pointerup", { offsetX: x, offsetY: y, clientX: x, clientY: y, button: 0 });
+}
+
+test("paneeli: napautus canvasille asettaa kohteen, tuplanapautus vaihtaa (kohde säilyy)", () => {
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const host = stubElement("div");
+  const walkTargets = [];
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10] }),
+    getWizard: () => ({ x: 20, z: 46 }),
+    onWalkTarget: (target) => walkTargets.push(target),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  assert.ok(canvas, "näkyvä canvas löytyy");
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  // Keskipiste (330, 290) -> maailma (0, -6); taikuri (20, 46).
+  tapCanvas(canvas, 330, 290);
+  assert.equal(map.getState().swapped, false, "yksi napautus ei vaihda");
+  assert.ok(map.getState().bearing, "kohde asetettu");
+  assert.equal(map.getState().bearing.degrees, 339);
+  assert.equal(map.getState().bearing.distanceM, 55.7);
+  assert.equal(tools["bearing-label"].textContent, "Suuntima: N 339° · 56 m");
+  assert.deepEqual(walkTargets, [null], "napautus peruuttaa kävelyn (null)");
+  // Tuplanapautus: toinen napautus < 350 ms vaihtaa, kohde säilyy.
+  tapCanvas(canvas, 330, 290);
+  assert.equal(map.getState().swapped, true, "tuplanapautus vaihtaa");
+  assert.ok(map.getState().bearing, "kohde säilyy vaihdossa");
+  map.destroy();
+});
+
+test("paneeli: tuplanapautus otsikkoon vaihtaa näkymät", () => {
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  const header = map.element.children[0];
+  header.fire("click", { target: { tagName: "SPAN" } });
+  assert.equal(map.getState().swapped, false, "yksi napautus otsikkoon ei vaihda");
+  header.fire("click", { target: { tagName: "SPAN" } });
+  assert.equal(map.getState().swapped, true, "tuplanapautus otsikkoon vaihtaa");
+  map.destroy();
+});
+
+test("paneeli: suuntiman kohde tyhjentyy ✕-napista (44 px)", () => {
+  const documentRef = stubDocument();
+  const walkTargets = [];
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getWizard: () => ({ x: 20, z: 46 }),
+    onWalkTarget: (target) => walkTargets.push(target),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  tapCanvas(canvas, 330, 290);
+  assert.ok(map.getState().bearing, "kohde asetettu");
+  assert.equal(tools["bearing-clear"].style.minHeight, "44px", "tyhjennysnappi vähintään 44 px");
+  tools["bearing-clear"].click();
+  assert.equal(map.getState().bearing, null);
+  assert.equal(tools["bearing-label"].textContent, "");
+  assert.deepEqual(walkTargets, [null, null], "✕ peruuttaa myös kävelyn");
+  map.destroy();
+});
+
+test("paneeli: kapea puhelin (390×844) — koko ruudun 2D jää #hud:n alle ja #controls:n yläpuolelle", () => {
+  const documentRef = stubDocument();
+  documentRef.defaultView.innerWidth = 390;
+  documentRef.defaultView.innerHeight = 844;
+  documentRef.querySelector = (sel) => {
+    if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 180 }) };
+    if (sel === "#controls") return { getBoundingClientRect: () => ({ top: 560 }) };
+    return null;
+  };
+  const host = stubElement("div");
+  host.getBoundingClientRect = () => ({ width: 390, height: 844, left: 0, top: 0 });
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  assert.equal(map.getState().width, 132, "kapea puhelin: mini 132 px");
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  assert.equal(tools["swap"].style.minHeight, "44px", "vaihtopainike 44 px myös kapealla");
+  tools["swap"].click();
+  assert.equal(map.element.style.top, "188px", "top = HUD:n alareuna + 8");
+  assert.equal(map.element.style.bottom, "292px", "bottom = controls-vara (844-560+8)");
+  assert.equal(map.element.style.zIndex, "1", "#hud/#controls pysyvät 2D:n päällä");
+  // Koko-napit eivät toimi koko ruudulla.
+  tools["size-plus"].click();
+  assert.equal(map.element.style.width, "auto", "leveys pysyy koko ruudulla");
+  map.destroy();
+});
+
+// --- 2026-12-23, vaihe 2a (2D-navigointi) + zoom-bugi ---
+
+test("näkyvä suorakulmio: visualViewport (zoom) vs koko layout-näkymä", () => {
+  assert.deepEqual(
+    karttapohjaVisibleRect({ innerWidth: 1024, innerHeight: 768, visualViewport: { offsetLeft: 100, offsetTop: 50, width: 300, height: 400, scale: 2 } }),
+    { left: 100, top: 50, width: 300, height: 400, scale: 2 });
+  assert.deepEqual(
+    karttapohjaVisibleRect({ innerWidth: 1024, innerHeight: 768 }),
+    { left: 0, top: 0, width: 1024, height: 768, scale: 1 });
+  assert.deepEqual(
+    karttapohjaVisibleRect({}),
+    { left: 0, top: 0, width: 1024, height: 768, scale: 1 });
+});
+
+test("HUD-lattia layout-pikseleinä: visuaaliset px jaetaan zoomilla", () => {
+  // HUD:n alareuna 180 VISUAALISTA px, näkyvä alue alkaa
+  // layout-y:stä 50, zoom 2x -> lattia 50 + 90 + 8 = 148.
+  assert.equal(karttapohjaHudFloorLayout(180, { top: 50, scale: 2 }, 140), 148);
+  // Zoomaamattomana sama kuin ennen: 180 + 8 = 188.
+  assert.equal(karttapohjaHudFloorLayout(180, null, 140), 188);
+  assert.equal(karttapohjaHudFloorLayout(null, null, 140), 140);
+});
+
+test("rajaus näkyvään suorakulmioon: ikkunaa ei voi kadottaa ruudun ulkopuolelle", () => {
+  const rect = { left: 100, top: 50, width: 300, height: 400, scale: 2 };
+  assert.deepEqual(
+    karttapohjaClampIntoVisibleRect({ left: -50, top: -20 }, { width: 200, height: 220 }, rect),
+    { left: 104, top: 54 });
+  assert.deepEqual(
+    karttapohjaClampIntoVisibleRect({ left: 500, top: 600 }, { width: 200, height: 220 }, rect),
+    { left: 196, top: 226 });
+  // Ikkuna leveämpi kuin näkyvä alue: vasen reuna jää näkyvän
+  // alueen reunaan, otsikkorivi tavoitettavissa.
+  assert.deepEqual(
+    karttapohjaClampIntoVisibleRect({ left: 0, top: 0 }, { width: 400, height: 500 }, rect),
+    { left: 104, top: 54 });
+});
+
+test("paneelin rajaus: HUD-lattia + näkyvän alueen alareuna", () => {
+  const rect = { left: 0, top: 0, width: 390, height: 844, scale: 1 };
+  assert.deepEqual(
+    karttapohjaClampPanel({ left: 8, top: 10 }, { width: 132, height: 260 }, rect, 188),
+    { left: 8, top: 188 });
+  // Lattia työntäisi paneelin alareunan yli: paneeli jää
+  // näkyvän alueen alareunaan, otsikkorivi näkyy yhä.
+  assert.deepEqual(
+    karttapohjaClampPanel({ left: 8, top: 700 }, { width: 132, height: 260 }, rect, 700),
+    { left: 8, top: 580 });
+});
+
+test("koko ruudun 2D:n rajat layout-pikseleinä (zoom)", () => {
+  // HUD 180 visuaalista px, controls 560, zoom 2x, näkyvä
+  // alue y 50..450 -> top 148, bottom 128.
+  assert.deepEqual(
+    karttapohjaFullscreenBounds(180, 560, { top: 50, scale: 2, height: 400 }),
+    { top: 148, bottom: 128 });
+  assert.deepEqual(
+    karttapohjaFullscreenBounds(180, 560, null),
+    { top: 188, bottom: 216 });
+});
+
+test("kävelysuunta: yksikkövektori + etäisyys, perillä null", () => {
+  assert.equal(KARTTAPOHJA_WALK_ARRIVE_M, 0.5);
+  assert.equal(KARTTAPOHJA_LONG_PRESS_MS, 500);
+  assert.equal(KARTTAPOHJA_DRAG_MOVE_PX, 12);
+  assert.deepEqual(karttapohjaWalkDirection(0, 0, 3, 4), { x: 0.6, z: 0.8, distanceM: 5 });
+  assert.equal(karttapohjaWalkDirection(0, 0, 0.3, 0), null, "alle 0,5 m: perillä");
+  assert.equal(karttapohjaWalkDirection(10, 10, 10, 10), null, "sama piste: perillä");
+  const d = karttapohjaWalkDirection(20, 46, 0, -6);
+  assert.ok(Math.abs(Math.hypot(d.x, d.z) - 1) < 1e-9, "yksikkövektori");
+  assert.ok(Math.abs(d.distanceM - 55.7) < 0.05, "etäisyys ~55,7 m");
+});
+
+test("paneeli: pitkä painallus (~500 ms) lähettää kävelemään kohteeseen", async () => {
+  const documentRef = stubDocument();
+  const walkTargets = [];
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getWizard: () => ({ x: 20, z: 46 }),
+    onWalkTarget: (target) => walkTargets.push(target),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  canvas.fire("pointerdown", { offsetX: 330, offsetY: 290, clientX: 330, clientY: 290, button: 0 });
+  assert.deepEqual(walkTargets, [], "ajastin ei laukea heti");
+  await new Promise((r) => setTimeout(r, KARTTAPOHJA_LONG_PRESS_MS + 50));
+  assert.deepEqual(walkTargets, [{ x: 0, z: -6 }], "pitkä painallus: kohde (0, -6)");
+  assert.ok(map.getState().bearing, "suuntima asetettu");
+  // Demo ilmoittaa kävelyn: lukema näyttää tilan.
+  map.setWalking(true);
+  assert.equal(map.getState().walking, true);
+  assert.deepEqual(map.getState().walkTarget, { x: 0, z: -6 });
+  assert.equal(tools["bearing-label"].textContent, "Suuntima: N 339° · 56 m · Kävelee kohteeseen");
+  map.setWalking(false);
+  assert.equal(tools["bearing-label"].textContent, "Suuntima: N 339° · 56 m");
+  // Nosto pitkän painalluksen jälkeen ei laukaise napautusta.
+  canvas.fire("pointerup", { offsetX: 330, offsetY: 290, clientX: 330, clientY: 290, button: 0 });
+  assert.equal(map.getState().swapped, false, "pitkä painallus ei vaihda näkymiä");
+  assert.deepEqual(walkTargets, [{ x: 0, z: -6 }], "nosto ei peruuta kävelyä");
+  map.destroy();
+});
+
+test("paneeli: veto siirtää 3D-kameraa, ei aseta kohdetta eikä kävele", async () => {
+  const documentRef = stubDocument();
+  const walkTargets = [];
+  const pans = [];
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getWizard: () => ({ x: 20, z: 46 }),
+    onWalkTarget: (target) => walkTargets.push(target),
+    onMapPanTo: (x, z) => pans.push([x, z]),
+  });
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  canvas.fire("pointerdown", { offsetX: 330, offsetY: 290, clientX: 330, clientY: 290, button: 0 });
+  // Alle kynnyksen (5 px): ei vielä vetoa.
+  canvas.fire("pointermove", { offsetX: 335, offsetY: 290, clientX: 335, clientY: 290, button: 0 });
+  assert.deepEqual(pans, [], "alle 12 px: ei vetoa");
+  // Yli kynnyksen: veto alkaa, kohde on vedetyn pisteen alla.
+  canvas.fire("pointermove", { offsetX: 370, offsetY: 290, clientX: 370, clientY: 290, button: 0 });
+  assert.equal(pans.length, 1, "veto kutsuu onMapPanToa");
+  assert.ok(pans[0][0] > 0 && Math.abs(pans[0][1] - (-6)) < 1, "kohde kartan keskipisteen itäpuolella");
+  assert.equal(map.getState().bearing, null, "veto ei aseta suuntimaa");
+  canvas.fire("pointerup", { offsetX: 370, offsetY: 290, clientX: 370, clientY: 290, button: 0 });
+  assert.equal(map.getState().bearing, null, "vedon nosto ei aseta suuntimaa");
+  // Vedon peruuttama pitkä painallus ei laukea myöhemminkään.
+  await new Promise((r) => setTimeout(r, KARTTAPOHJA_LONG_PRESS_MS + 50));
+  assert.deepEqual(walkTargets, [], "veto peruutti pitkän painalluksen ajastimen");
+  map.destroy();
+});
+
+test("paneeli: napautus peruuttaa käynnissä olevan kävelyn", () => {
+  const documentRef = stubDocument();
+  const walkTargets = [];
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getWizard: () => ({ x: 20, z: 46 }),
+    onWalkTarget: (target) => walkTargets.push(target),
+  });
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  map.setWalking(true);
+  tapCanvas(canvas, 330, 290);
+  assert.deepEqual(walkTargets, [null], "napautus -> onWalkTarget(null)");
+  map.destroy();
+});
+
+test("paneeli: nipistyszoom — paneeli rajataan näkyvään alueeseen, prefsit eivät muutu", () => {
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const vv = stubElement("visualviewport");
+  vv.offsetLeft = 400; vv.offsetTop = 100; vv.width = 400; vv.height = 300; vv.scale = 2;
+  documentRef.defaultView.visualViewport = vv;
+  const host = stubElement("div");
+  const map = createSenatintoriKarttapohjaMap({
+    host, world: fakeWorld(), documentRef, storage,
+  });
+  const reopen = documentRef.elements.find((el) => el.textContent === "🗺 Kartta");
+  // Luonnissa paneeli (stub-rect 1024×768, näkyvää aluetta
+  // leveämpi) rajataan näkyvän alueen vasempaan reunaan.
+  assert.equal(map.element.style.left, "404px", "paneeli näkyvän alueen vasemmassa reunassa (400+4)");
+  assert.equal(reopen.style.left, "408px", "avausnappi näkyvissä (400+8)");
+  assert.equal(reopen.style.top, "140px", "avausnappi HUD-lattialla");
+  assert.equal(storage.data["astral.senatintori.karttapohja.map.v1"], undefined, "luonti ei tallenna prefsejä");
+  // visualViewport-resize: rajaus toistuu, prefsit eivät muutu.
+  map.element.style.left = "0px";
+  vv.fire("resize", {});
+  assert.equal(map.element.style.left, "404px", "zoom-muutos rajaa paneelin takaisin näkyviin");
+  assert.equal(storage.data["astral.senatintori.karttapohja.map.v1"], undefined, "zoom-rajaus ei tallenna prefsejä");
+  // visualViewport-scroll (sivun vieritys zoomattuna): sama.
+  map.element.style.left = "0px";
+  vv.fire("scroll", {});
+  assert.equal(map.element.style.left, "404px", "vieritys zoomattuna rajaa paneelin takaisin");
+  assert.equal(storage.data["astral.senatintori.karttapohja.map.v1"], undefined, "vieritysrajaus ei tallenna prefsejä");
+  // Oikea window-resize tallentaa rajatun sijainnin (kotipaikka).
+  documentRef.defaultView.fire("resize", {});
+  const prefs = JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]);
+  assert.equal(prefs.left, 404, "window-resize tallentaa rajatun sijainnin");
+  map.destroy();
 });
