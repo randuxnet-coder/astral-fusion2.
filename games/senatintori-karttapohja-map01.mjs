@@ -20,16 +20,23 @@
  * piirrä niitä eikä HUD ilmoita niitä.
  *
  * Ohjaimet (2026-12-23, minikartta): ikkuna näyttää oletuksena
- * VAIN minikartan (kartta + kompassi + suuntima + vaihtonappi).
- * Täysi ohjauspaneeli (kerrokset, kameranäkymät, kellonaika,
- * zoom/koko) aukeaa ⋯-napista rullattavaan ohjainalueeseen
- * kartan alle — kartta ei koskaan kutistu juovaksi eikä rullaa
+ * VAIN minikartan — pelkkä kartta (~200 px) kompassin ja
+ * yhden laajennusnapin kera; ei otsikkoriviä, ei isoja
+ * nappeja, ei erillisiä kompassi-/suuntimarivejä.
+ * Täysi ohjauspaneeli (otsikko, kerrokset, kameranäkymät,
+ * kellonaika, zoom/koko) aukeaa kartan kulman ⤢-napista
+ * (sama nappi sulkee takaisin miniksi). Laajennetussa
+ * paneelissa kartta ei koskaan kutistu juovaksi eikä rullaa
  * pois (ohjainalue rullaa sisäisesti, canvas min 160 px).
  * Leveällä näytöllä ohjaimet näkyvät yhä hoverissa /
  * kohdistuksessa; kapealla puhelimella hover ei laajenna
  * (kosketus laukaisee mouseenterin, mikä vei kartan).
  * Oletus on aina mini — tallennettua laajennusta ei palauteta
- * latausten yli.
+ * latausten yli. Minin koko + sijainti tallentuvat
+ * prefseihin (mini2d.width/left/top); oletuskoko 200 px.
+ * Minissä ikkunaa raahataan kompassikiekosta (otsikko on
+ * piilossa); vaihto tuplanapautuksella karttaan (toimii jo)
+ * tai laajennetun paneelin isosta napista.
  *
  * 2D-navigointi (2026-12-23, vaihe 2a): napautus asettaa
  * suuntiman kohteen, pitkä painallus (~500 ms) lähettää
@@ -101,7 +108,26 @@ export const KARTTAPOHJA_MAP_CAMERA_MARKER = Object.freeze({
   outline: "#ffffff",
 });
 
-/** Kellonajan ruudukko (tuntia): liukusäätimen askel. */
+/**
+ * Minikartan oletusleveys (2026-12-23, minikartta-pienennys):
+ * 200 px sekä kapealla että leveällä — kartta on luettava
+ * ilman kromia, eikä paneeli vie puolta ruutua (ennen:
+ * kapealla 132 px + otsikko + vaihtopainike + kompassirivi
+ * = puoli ruutua, vaikka kartta itse oli pieni). Canvas
+ * 200×176 (kuvasuhde 660:580). Käyttäjän Koko-napeilla
+ * valitsema leveys tallentuu prefseihin (mini2d.width),
+ * rajattuna [132, 280] — oletus on aina 200 px, kun
+ * tallennettua leveyttä ei ole.
+ */
+export const KARTTAPOHJA_MINI_MAP_DEFAULT_WIDTH = 200;
+export const KARTTAPOHJA_MINI_MAP_WIDTH_MIN = 132;
+export const KARTTAPOHJA_MINI_MAP_WIDTH_MAX = 280;
+/** Rajaa minikartan leveys: vähintään 132 px (luettava kartta), enintään 280 px (ei puolta ruutua). */
+export function karttapohjaMiniMapWidth(width, viewportWidth) {
+  const host = Number.isFinite(viewportWidth) ? viewportWidth : 1024;
+  const max = Math.min(KARTTAPOHJA_MINI_MAP_WIDTH_MAX, Math.max(KARTTAPOHJA_MINI_MAP_WIDTH_MIN, host - 16));
+  return Math.round(clamp(Number.isFinite(width) ? width : KARTTAPOHJA_MINI_MAP_DEFAULT_WIDTH, KARTTAPOHJA_MINI_MAP_WIDTH_MIN, max));
+}
 export const KARTTAPOHJA_TIME_STEP = 0.25;
 
 /**
@@ -139,17 +165,20 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * tallennettu leveys (localStorage, aiemman istunnon veto) ja
  * näkymäkohtaiset leveydet (120/132/150) sekoittuivat
  * "oletukseksi". Nyt joka lataus alkaa samasta koosta: 200 px
- * (alle 768 px leveällä näytöllä 132 px, jotta ikkuna mahtuu)
  * ja top 140 px, jotta sivun ylätunniste (#hud, ~120 px)
- * ei peitä ikkunan yläreunaa. Koko muuttuu yhä vedolla ja
- * Koko-napeilla istunnon aikana, mutta sitä ei enää
- * palauteta latausten yli — oletus on aina sama.
+ * ei peitä ikkunan yläreunaa. Minikartta-pienennys
+ * 2026-12-23: kapeallakin 200 px (ennen 132 px) — 132 px
+ * kartta oli liian pieni luettavaksi, joten sitä suurennettiin
+ * Koko-napeilla ja paneeli kasvoi puoleksi ruuduksi kromineen;
+ * 200 px ilman kromia on luettava JA pieni. Käyttäjän
+ * valitsema leveys tallentuu erikseen (mini2d.width).
+ * Koko muuttuu yhä vedolla ja Koko-napeilla istunnon aikana.
  * Pienennetty-tila säilyy vain matalassa maisemanäkymässä. */
 export function karttapohjaMapDefaultLayout(viewport = {}) {
   const width = Number.isFinite(viewport.width) ? viewport.width : 1024;
   const height = Number.isFinite(viewport.height) ? viewport.height : 768;
   if (width > height && height < 500) return { width: 200, top: 140, minimized: true };
-  if (width < 768) return { width: 132, top: 140, minimized: false };
+  if (width < 768) return { width: 200, top: 140, minimized: false };
   return { width: 200, top: 140, minimized: false };
 }
 
@@ -815,7 +844,12 @@ export function createSenatintoriKarttapohjaMap({
     top: Number.isFinite(prefs.mini2d?.top) ? prefs.mini2d.top
       : (Number.isFinite(prefs.top) ? prefs.top : defaultTop),
   };
-  let mini2dWidth = mapLayout.width;
+  // Minin leveys prefseistä (2026-12-23, minikartta-pienennys):
+  // oletus 200 px; käyttäjän Koko-napeilla valitsema leveys
+  // tallentuu (mini2d.width) ja palautuu rajattuna [132, 280].
+  // Vanha ylätason prefs.width jätetään huomiotta (korjauskierros
+  // 4, kohta 6: se vaihteli latausten välillä).
+  let mini2dWidth = karttapohjaMiniMapWidth(prefs.mini2d?.width ?? mapLayout.width, view.innerWidth);
   // Suuntima (2026-12-23): kohdepiste kartan tilaa, säilyy
   // vaihdossa (muistissa, ei prefseissä — väliaikainen apu).
   let bearingTarget = null;
@@ -838,7 +872,7 @@ export function createSenatintoriKarttapohjaMap({
   // joten joka lataus alkaa samasta koosta.
   const panelWidth = mapLayout.width;
   panel.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;width:" +
-    panelWidth + "px;max-width:40vw;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
+    panelWidth + "px;max-width:280px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
   if (Number.isFinite(mini2dPos.left)) panel.style.left = mini2dPos.left + "px";
   // Tallennettu top rajataan ylätunnisteen alle (korjauskierros 5,
   // kohta 6): vanha tallennettu top (esim. 64 px) vei ikkunan
@@ -889,6 +923,60 @@ export function createSenatintoriKarttapohjaMap({
   canvas.width = KARTTAPOHJA_MAP_CANVAS_WIDTH;
   canvas.height = KARTTAPOHJA_MAP_CANVAS_HEIGHT;
   canvas.style.cssText = "display:block;flex:0 0 auto;width:100%;height:auto;border-radius:6px;background:#081426;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
+  // Kartan kääre (2026-12-23, minikartta-pienennys): minitilan
+  // peittoelementit (kompassi, laajennusnappi, suuntimakupla)
+  // ovat absoluuttisia tämän päällä — ne eivät siirrä karttaa
+  // (sama oppi kuin suuntimarivillä: display-vaihto siirsi
+  // canvasta napautuksen välissä). Kääre on bodyn lapsi
+  // canvasin paikalla; canvas on sen sisällä.
+  const canvasWrap = documentRef.createElement("div");
+  canvasWrap.style.cssText = "position:relative;flex:0 0 auto;";
+  if (canvasWrap.dataset) canvasWrap.dataset.tool = "canvas-wrap";
+  canvasWrap.append(canvas);
+  // Minikompassi (2026-12-23, minikartta-pienennys): pieni
+  // kiekko kartan vasemmassa yläkulmassa, päällekkäin — ei
+  // omaa riviä, joka veisi korkeutta. Samalla minitilan
+  // raahauskahva (otsikko on piilossa minissä): pointerdown
+  // kiekosta aloittaa paneelin raahauksen (ks. alempana).
+  const miniCompass = documentRef.createElement("div");
+  miniCompass.style.cssText = "position:absolute;left:4px;top:4px;width:40px;height:40px;border:1px solid #d5bd85;border-radius:50%;background:rgba(16,35,45,.72);cursor:grab;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none;";
+  miniCompass.setAttribute("aria-label", "Kompassi — raahaa siirtääksesi karttaa");
+  if (miniCompass.dataset) miniCompass.dataset.tool = "compass-mini";
+  const miniNeedle = documentRef.createElement("div");
+  miniNeedle.style.cssText = "position:absolute;left:50%;top:50%;width:2px;height:30px;margin:-15px 0 0 -1px;background:linear-gradient(to top,#ffffff 50%,#ff453a 50%);transform:rotate(0deg);";
+  if (miniNeedle.dataset) miniNeedle.dataset.tool = "compass-mini-needle";
+  const miniNorth = documentRef.createElement("span");
+  miniNorth.textContent = "N";
+  miniNorth.style.cssText = "position:absolute;top:1px;left:50%;margin-left:-4px;font:700 8px system-ui;color:#f5e8c9;";
+  miniCompass.append(miniNeedle, miniNorth);
+  // Laajennusnappi (2026-12-23, minikartta-pienennys): yksi
+  // pieni, selkeä nappi kartan oikeassa yläkulmassa — ainoa
+  // kromi minitilassa. ⤢ laajentaa täyteen paneeliin, ⤡
+  // sulkee takaisin miniksi (sama nappi molempiin suuntiin).
+  // Koko ruudulla piilossa (vaihto hoituu otsikon napista).
+  const expandButton = documentRef.createElement("button");
+  expandButton.type = "button";
+  expandButton.textContent = "⤢";
+  expandButton.setAttribute("aria-label", "Laajenna kartta");
+  if (expandButton.dataset) expandButton.dataset.tool = "toggle-expand";
+  expandButton.style.cssText = "position:absolute;right:4px;top:4px;min-width:44px;min-height:44px;border:1px solid #ffffff66;border-radius:6px;background:rgba(16,35,45,.82);color:#fff;font:16px system-ui;touch-action:manipulation;z-index:2;";
+  // Suuntimakupla (2026-12-23, minikartta-pienennys): suuntiman
+  // lukema minitilassa kartan alareunassa päällekkäin (ei omaa
+  // riviä). Näkyvissä vain kun kohde on asetettu; napautus
+  // tyhjentää kohteen (kuten ✕-nappi laajennetussa).
+  const bearingPill = documentRef.createElement("div");
+  bearingPill.textContent = "";
+  bearingPill.setAttribute("aria-label", "Suuntiman kohde — napauta tyhjentääksesi");
+  if (bearingPill.dataset) bearingPill.dataset.tool = "bearing-pill";
+  bearingPill.style.cssText = "position:absolute;left:50%;bottom:4px;transform:translateX(-50%);max-width:calc(100% - 8px);padding:4px 8px;border-radius:99px;background:rgba(16,35,45,.85);color:#f5e8c9;font:11px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none;z-index:2;cursor:pointer;font-variant-numeric:tabular-nums;";
+  canvasWrap.append(miniCompass, expandButton, bearingPill);
+  // Minitilan napit (2026-12-23, minikartta-pienennys): ⤢/⤡
+  // laajentaa/pienentää paneelia; suuntimakuplan napautus
+  // tyhjentää kohteen (kuten ✕-nappi laajennetussa rivissä).
+  // stopPropagation, jotta napautus ei osu canvasin eleisiin
+  // (peittoelementit ovat canvasin päällä, eivät sen sisällä).
+  expandButton.addEventListener("click", (event) => { event.stopPropagation?.(); setExpanded(!expanded); });
+  bearingPill.addEventListener("click", (event) => { event.stopPropagation?.(); clearBearingTarget(); });
   panel.append(header, body);
 
   // Kompassi (2026-12-23): rengas apuikkunan DOMissa, siis
@@ -898,6 +986,7 @@ export function createSenatintoriKarttapohjaMap({
   // jotta vilkaisu riittää ennen suuntiman ottoa.
   const compassRow = documentRef.createElement("div");
   compassRow.style.cssText = "display:flex;flex:0 0 auto;align-items:center;gap:6px;padding:4px 0;";
+  if (compassRow.dataset) compassRow.dataset.tool = "compass-row";
   const compassDial = documentRef.createElement("div");
   compassDial.style.cssText = "position:relative;flex:0 0 auto;width:44px;height:44px;border:1px solid #d5bd85;border-radius:50%;background:#10232d88;";
   if (compassDial.dataset) compassDial.dataset.tool = "compass-dial";
@@ -960,6 +1049,16 @@ export function createSenatintoriKarttapohjaMap({
   // (paneeli kasvoi täyteen ohjauspaneeliksi). saveViewPrefs
   // kirjaa istunnon tilan yhä, mutta lataus ei lue sitä.
   let controlsPinned = false;
+  // Laajennettu paneeli (2026-12-23, minikartta-pienennys):
+  // oletus on aina mini (false); laajennus on istunnon tila,
+  // eikä tallennettua laajennusta palauteta latausten yli.
+  // Vaihdossa (koko ruutu) kromi näkyy laajennuksesta
+  // riippumatta; vaihdosta palattaessa edellinen tila palaa.
+  let expanded = false;
+  function saveMini2dPrefs() {
+    prefs.mini2d = { left: mini2dPos.left, top: mini2dPos.top, width: mini2dWidth };
+    writePrefs(storage, prefs);
+  }
   let mapView = {
     zoom: clamp(Number.isFinite(prefs.zoom) ? prefs.zoom : 1, 1, 4),
     center: null,
@@ -1164,7 +1263,7 @@ export function createSenatintoriKarttapohjaMap({
   controlsScroll.style.cssText = "display:none;flex:1 1 auto;min-height:0;overflow-y:auto;";
   if (controlsScroll.dataset) controlsScroll.dataset.tool = "controls-scroll";
   controlsScroll.append(controlsWrap, bottomControls);
-  body.append(compassRow, bearingRow, canvas, controlsScroll);
+  body.append(compassRow, bearingRow, canvasWrap, controlsScroll);
 
   function updateToolStates() {
     const setPressed = (button, on) => {
@@ -1185,7 +1284,13 @@ export function createSenatintoriKarttapohjaMap({
   // ei enää yksittäisiä rivejä — kartta pysyy aina sen yläpuolella.
   let controlsHover = false;
   function applyControlsVisibility() {
-    const show = (controlsPinned || controlsHover) && !minimized;
+    // Minissä ohjainalue ei näy lainkaan (2026-12-23,
+    // minikartta-pienennys) — vain kartta; ohjaimet kuuluvat
+    // laajennettuun paneeliin (tai koko ruutuun vaihdettuna).
+    // Hover/kohdistus näyttää ne yhä leveällä näytöllä, mutta
+    // vain laajennetussa — kosketus laukaisee mouseenterin,
+    // mikä veisi minikartan kapealla puhelimella.
+    const show = (expanded || swapped) && (controlsPinned || controlsHover) && !minimized;
     controlsScroll.style.display = show ? "" : "none";
     controlsWrap.style.display = "";
     bottomControls.style.display = "";
@@ -1210,9 +1315,11 @@ export function createSenatintoriKarttapohjaMap({
   zoomInButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom * 1.5, 1, 4); saveViewPrefs(); update(); });
   zoomOutButton.addEventListener("click", () => { mapView.zoom = clamp(mapView.zoom / 1.5, 1, 4); saveViewPrefs(); update(); });
   // Koon muutos napeilla: sama rajaus kuin kahvavedolla.
-  // Leveyttä ei tallenneta (korjauskierros 4, kohta 6):
-  // oletuskoko on lukittu, eikä istunnon koko saa vuotaa
-  // seuraavaan lataukseen.
+  // Leveys tallentuu prefseihin (mini2d.width, 2026-12-23,
+  // minikartta-pienennys) — käyttäjän valitsema koko säilyy
+  // latausten yli. Oletus pysyy silti lukittuna 200 px:iin
+  // (korjauskierros 4, kohta 6): tallennettu leveys luetaan
+  // vain mini2d.width-avainesta, ei ylätason widthistä.
   function applyPanelWidth(next) {
     const hostRect = host.getBoundingClientRect?.();
     const hostWidth = hostRect?.width || view.innerWidth || 1024;
@@ -1221,6 +1328,7 @@ export function createSenatintoriKarttapohjaMap({
     // mini-leveydeksi (laajennuksen levennys ei tallennu).
     mini2dWidth = width;
     panel.style.width = width + "px";
+    saveMini2dPrefs();
     clampPanelIntoHost();
     return width;
   }
@@ -1275,19 +1383,27 @@ export function createSenatintoriKarttapohjaMap({
       compassNeedle.style.transform = `rotate(${deg}deg)`;
       compassNeedle.style.opacity = "";
       compassLabel.textContent = `${karttapohjaCompassLabel(compassDeg)} · ${deg}°`;
+      miniNeedle.style.transform = `rotate(${deg}deg)`;
+      miniNeedle.style.opacity = "";
     } else {
       compassNeedle.style.transform = "rotate(0deg)";
       compassNeedle.style.opacity = "0.35";
       compassLabel.textContent = "–";
+      miniNeedle.style.transform = "rotate(0deg)";
+      miniNeedle.style.opacity = "0.35";
     }
     const b = currentBearing();
     if (bearingTarget && b) {
       bearingRow.style.visibility = "visible";
       bearingLabel.textContent = `Suuntima: ${karttapohjaCompassLabel(b.degrees)} ${Math.round(b.degrees)}° · ${Math.round(b.distanceM)} m${walking ? " · Kävelee kohteeseen" : ""}`;
+      // Suuntimakupla minitilassa (kartan päällä, ei omaa riviä).
+      bearingPill.textContent = `${karttapohjaCompassLabel(b.degrees)} ${Math.round(b.degrees)}° · ${Math.round(b.distanceM)} m${walking ? " · Kävelee" : ""}`;
     } else {
       bearingRow.style.visibility = "hidden";
       bearingLabel.textContent = "";
+      bearingPill.textContent = "";
     }
+    applyMiniOverlays();
   }
   // Canvasin eleet (2026-12-23, 2D-navigointi, mobiili ensin):
   // napautus = suuntiman kohde (+ kävelyn peruutus), pitkä
@@ -1371,12 +1487,16 @@ export function createSenatintoriKarttapohjaMap({
     if (canvasGesture?.timer) clearTimeout(canvasGesture.timer);
     canvasGesture = null;
   });
-  bearingClearButton.addEventListener("click", () => {
+  // Suuntiman kohteen tyhjennys (2026-12-23, minikartta-pienennys):
+  // sama toiminto sekä laajennetun rivin ✕-napista että
+  // minitilan suuntimakuplasta (napautus kuplaan).
+  function clearBearingTarget() {
     bearingTarget = null;
     syncCompassAndBearing();
     update();
     try { onWalkTarget?.(null); } catch { /* kävelyn peruutus on vapaaehtoinen */ }
-  });
+  }
+  bearingClearButton.addEventListener("click", clearBearingTarget);
   // Tuplanapautus otsikkoriville vaihtaa näkymät (sama
   // ajoituslogiikka kuin canvasilla; napit ohitetaan, jotta
   // vaihtopainikkeen oma klikkaus ei tuplaannu).
@@ -1393,6 +1513,33 @@ export function createSenatintoriKarttapohjaMap({
   });
   swapButton.addEventListener("click", () => setSwapped(!swapped));
 
+  // Minitilan peittoelementit (2026-12-23, minikartta-pienennys):
+  // minikompassi + laajennusnappi kartan kulmissa, suuntimakupla
+  // alareunassa. Laajennusnappi näkyy myös laajennetussa (⤡,
+  // sulkee takaisin miniksi), mutta ei koko ruudulla (vaihto
+  // hoituu otsikon napista) eikä pienennettynä/suljettuna.
+  function applyMiniOverlays() {
+    const mini = !expanded && !swapped && !minimized && open;
+    if (miniCompass) miniCompass.style.display = mini ? "" : "none";
+    if (expandButton) expandButton.style.display = open && !minimized && !swapped ? "" : "none";
+    if (bearingPill) bearingPill.style.display = mini && bearingPill.textContent ? "" : "none";
+  }
+  // Laajennus/pienennys (2026-12-23, minikartta-pienennys):
+  // oletus on aina mini; laajennus on istunnon tila, eikä
+  // tallennettua laajennusta palauteta latausten yli.
+  // Vaihdossa (koko ruutu) kromi näkyy laajennuksesta
+  // riippumatta; vaihdosta palattaessa edellinen tila palaa.
+  function setExpanded(value) {
+    const next = !!value;
+    if (next === expanded) return expanded;
+    expanded = next;
+    if (expandButton) {
+      expandButton.textContent = expanded ? "⤡" : "⤢";
+      expandButton.setAttribute("aria-label", expanded ? "Pienennä kartta" : "Laajenna kartta");
+    }
+    applyVisibility();
+    return expanded;
+  }
   function applyVisibility() {
     // Paneeli on flex-sarake molemmissa tiloissa (2026-12-23,
     // minikartta): body (flex 1) rajautuu paneelin
@@ -1409,6 +1556,18 @@ export function createSenatintoriKarttapohjaMap({
     body.style.flexDirection = "column";
     body.style.minHeight = "0px";
     minButton.textContent = minimized ? "+" : "–";
+    // Minikartta (2026-12-23, minikartta-pienennys): oletus on
+    // VAIN kartta — otsikkorivi, kompassirivi ja suuntimarivi
+    // näkyvät vain laajennetussa paneelissa tai koko ruudulla
+    // (vaihdettuna kromi on aina näkyvissä). Pienennettynä
+    // näkyy vain otsikko (vanha käyttäytyminen). Suuntimarivi
+    // varaa tilansa yhä visibilityllä (ei displayllä), jotta
+    // canvas ei siirry suuntiman asetuksen yhteydessä.
+    const fullChrome = (expanded || swapped) && !minimized && open;
+    header.style.display = minimized || fullChrome ? "flex" : "none";
+    compassRow.style.display = fullChrome ? "flex" : "none";
+    bearingRow.style.display = fullChrome ? "flex" : "none";
+    applyMiniOverlays();
     applyControlsVisibility();
   }
   function setOpen(value) {
@@ -1462,16 +1621,18 @@ export function createSenatintoriKarttapohjaMap({
     // kuvasuhteensa; mini-tilassa lukittu istunnon leveys.
     // Leveys asetetaan ennen mittausta, jotta rajaus lasketaan
     // uudella leveydellä. Laajennuksen levennys ei tallennu
-    // mini2dWidthiin (se on vain Koko-napeista).
-    const expanded = (controlsPinned || controlsHover) && !minimized && open;
+    // mini2dWidthiin (se on vain Koko-napeista). Minin
+    // enimmäisleveys 280 px (minikartta-pienennys): paneeli
+    // ei vie puolta ruutua kapeallakaan näytöllä.
+    const widePanel = expanded && !minimized && open;
     const hostW = view.innerWidth || 1024;
-    if (expanded) {
+    if (widePanel) {
       const wantW = Math.min(Math.max(mini2dWidth, KARTTAPOHJA_MAP_EXPANDED_MIN_WIDTH), Math.floor(hostW * 0.78));
       panel.style.width = wantW + "px";
       panel.style.maxWidth = "78vw";
     } else {
       panel.style.width = mini2dWidth + "px";
-      panel.style.maxWidth = "40vw";
+      panel.style.maxWidth = "280px";
     }
     const rect = panel.getBoundingClientRect?.();
     const pos = karttapohjaClampPanel(
@@ -1497,7 +1658,7 @@ export function createSenatintoriKarttapohjaMap({
         const controlsTop = karttapohjaControlsTopLayout(controlsTopVisual, visible);
         const panelW = (rect?.width || panel.offsetWidth || mapLayout.width) / scale;
         const panelH = (rect?.height || panel.offsetHeight || 220) / scale;
-        if (expanded && Number.isFinite(controlsTop)) {
+        if (widePanel && Number.isFinite(controlsTop)) {
           panel.style.maxHeight = Math.max(0, Math.round(controlsTop - 8 - floor)) + "px";
           canvas.style.height = "auto";
           canvas.style.width = "100%";
@@ -1554,8 +1715,7 @@ export function createSenatintoriKarttapohjaMap({
     mini2dPos = { left: pos.left, top: pos.top };
     prefs.left = pos.left;
     prefs.top = pos.top;
-    prefs.mini2d = { ...mini2dPos };
-    writePrefs(storage, prefs);
+    saveMini2dPrefs();
   };
   view.addEventListener?.("resize", onMapResize);
   // Nipistyszoom (2026-12-23, zoom-bugi): visualViewport
@@ -1583,17 +1743,19 @@ export function createSenatintoriKarttapohjaMap({
     mini2dPos = { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) };
     prefs.left = mini2dPos.left;
     prefs.top = mini2dPos.top;
-    prefs.mini2d = { ...mini2dPos };
-    writePrefs(storage, prefs);
+    saveMini2dPrefs();
     view.removeEventListener?.("pointermove", onDragMove);
     view.removeEventListener?.("pointerup", onDragEnd);
     view.removeEventListener?.("pointercancel", onDragEnd);
   };
-  header.addEventListener("pointerdown", (event) => {
-    // Napit (vaihto/pienennä/⋯/sulje) eivät aloita raahausta.
-    if (event.target && event.target.tagName === "BUTTON") return;
-    // Koko ruudulla ei raahata (paneeli on kiinteä).
+  // Paneelin raahaus (2026-12-23, minikartta-pienennys): minissä
+  // otsikko on piilossa, joten raahaus alkaa myös kompassikiekosta
+  // (minitilan ainoa "kahva"); laajennetussa otsikkorivistä
+  // kuten ennen. Napit eivät aloita raahausta, koko ruudulla
+  // ei raahata (paneeli on kiinteä).
+  function beginPanelDrag(event) {
     if (swapped) return;
+    if (event.target && event.target.tagName === "BUTTON") return;
     event.preventDefault?.();
     drag = {
       x: event.clientX, y: event.clientY,
@@ -1603,7 +1765,9 @@ export function createSenatintoriKarttapohjaMap({
     view.addEventListener?.("pointermove", onDragMove);
     view.addEventListener?.("pointerup", onDragEnd);
     view.addEventListener?.("pointercancel", onDragEnd);
-  });
+  }
+  header.addEventListener("pointerdown", beginPanelDrag);
+  miniCompass.addEventListener("pointerdown", beginPanelDrag);
 
   // ---- Vaihto lennosta (2026-12-23, mobiili ensin) ----
   // Vain roolit vaihtuvat: 2D koko ruudulle / 3D mini-ikkunaan
@@ -1653,6 +1817,10 @@ export function createSenatintoriKarttapohjaMap({
       canvas.width = Math.round(cw);
       canvas.height = Math.round(ch);
     }
+    // Koko ruudulla kromi näkyy aina (2026-12-23,
+    // minikartta-pienennys): otsikko + kompassi-/suuntimarivit
+    // esiin, minin peittoelementit piiloon.
+    applyVisibility();
   }
   function applyMiniLayout() {
     // Mini-2D: palauta tallennettu sijainti + istunnon leveys.
@@ -1663,7 +1831,7 @@ export function createSenatintoriKarttapohjaMap({
     panel.style.right = "";
     panel.style.bottom = "";
     panel.style.width = mini2dWidth + "px";
-    panel.style.maxWidth = "40vw";
+    panel.style.maxWidth = "280px";
     panel.style.zIndex = "130";
     panel.style.display = "flex";
     panel.style.flexDirection = "column";
@@ -1693,12 +1861,11 @@ export function createSenatintoriKarttapohjaMap({
       mini2dPos = { left: parseInt(panel.style.left, 10) || 8, top: parseInt(panel.style.top, 10) || defaultTop };
       // Laajennettu leveys (~190 px) ei ole mini-koko: lue
       // tyylistä vain, kun paneeli on mini-tilassa.
-      if (!controlsPinned && !controlsHover) mini2dWidth = parseInt(panel.style.width, 10) || mini2dWidth;
+      if (!expanded) mini2dWidth = parseInt(panel.style.width, 10) || mini2dWidth;
     }
     swapped = next;
     prefs.swapped = swapped;
-    prefs.mini2d = { ...mini2dPos };
-    writePrefs(storage, prefs);
+    saveMini2dPrefs();
     if (swapped) applyFullscreenLayout();
     else applyMiniLayout();
     update();
@@ -1788,9 +1955,9 @@ export function createSenatintoriKarttapohjaMap({
   }
 
   return Object.freeze({
-    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setWalking, setTimeOfDay, destroy,
+    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setExpanded, setWalking, setTimeOfDay, destroy,
     getState: () => ({
-      open, minimized, swapped,
+      open, minimized, swapped, expanded,
       compassDeg,
       bearing: currentBearing(),
       walking,
