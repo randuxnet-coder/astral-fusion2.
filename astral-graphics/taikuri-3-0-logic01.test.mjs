@@ -229,12 +229,13 @@ test('V1:n heilautus: sauva käteen, viitan auringot pysyvät selässä — V1:n
   // V1:llä ei ole wandT-osia: recenterWandDecorations on no-op.
   assert.ok(!v1.wizard.some((p) => typeof p.wandT === 'number'), 'V1:llä wandT-osia?');
   const live = cloneParts(v1.wizard);
-  // Vertailu tuoreeseen klooniin (ei JSON-kierrosta: pisteet ovat
-  // vm-hiekkalaatikon taulukoita, joiden prototyyppi eroaa
-  // JSON-jäsennetyistä — deepEqual vertaa myös prototyyppejä).
+  // Vertailu sarjallistettuna: pisteet ovat vm-hiekkalaatikon
+  // taulukoita, joiden prototyyppi eroaa pääsäikeen / JSONin
+  // taulukoista — syvävertailu on prototyyppiherkkä ja käyttäytyy
+  // eri tavalla eri Node-versioilla (kaatui Vercelin buildissa).
   const before = cloneParts(v1.wizard);
   recenterWandDecorations(live);
-  assert.deepEqual(live, before, 'recenter muutti V1:n osia?');
+  assert.equal(JSON.stringify(live), JSON.stringify(before), 'recenter muutti V1:n osia?');
   // Heilautus (D16V wave, 1,1 s): sauva nousee käteen.
   const waved = cloneParts(v1.wizard);
   model.D16V.pose(waved, { clip: 'wave' }, 1.1);
@@ -249,7 +250,7 @@ test('V1:n heilautus: sauva käteen, viitan auringot pysyvät selässä — V1:n
   for (const side of ['oikea', 'vasen']) {
     const sun = byName(waved, `Taikurin viitta aurinko ${side}`);
     const sun0 = byName(v1.wizard, `Taikurin viitta aurinko ${side}`);
-    assert.deepEqual(sun.points, sun0.points, `aurinko ${side} liikkui heilautuksessa?`);
+    assert.equal(JSON.stringify(sun.points), JSON.stringify(sun0.points), `aurinko ${side} liikkui heilautuksessa?`);
   }
 });
 
@@ -258,7 +259,7 @@ test('wandToHand: sauva selästä käteen ja takaisin', () => {
   const live = cloneParts(wizard);
   const back = JSON.parse(JSON.stringify(byName(live, 'Taikurin sauva').points));
   wandToHand(live, 0);
-  assert.deepEqual(byName(live, 'Taikurin sauva').points, back, 'k=0 jättää selkään');
+  assert.equal(JSON.stringify(byName(live, 'Taikurin sauva').points), JSON.stringify(back), 'k=0 jättää selkään');
   wandToHand(live, 1);
   const hand = wandHandPoints(live);
   assert.ok(hand, 'käden pisteet?');
@@ -321,7 +322,7 @@ test('victoryPose: kädet ylös, ripaskaPose: jalat sivulle', () => {
   assert.ok(palmR[1] > 1.5 && palmL[1] > 1.5, `kädet eivät nouse: ${palmR[1]}, ${palmL[1]}`);
   const v0 = cloneParts(wizard);
   victoryPose(v0, 0);
-  assert.deepEqual(byName(v0, 'Oikea kämmen').points, byName(wizard, 'Oikea kämmen').points, 't=0 muuttaa?');
+  assert.equal(JSON.stringify(byName(v0, 'Oikea kämmen').points), JSON.stringify(byName(wizard, 'Oikea kämmen').points), 't=0 muuttaa?');
   const r = cloneParts(wizard);
   ripaskaPose(r, 0.125); // vaihe π/2: oikea jalka sivulla
   const shoeR = mean(byName(r, 'Oikea kenkä').points);
