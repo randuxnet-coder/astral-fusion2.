@@ -1654,3 +1654,101 @@ Peilinkorjaus toimii selaimessa: BAR lukee nyt BAR kaakosta (oletus- ja Kirkolta
 Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pilarit, rappaus, taustavalo, kaikkien meshien lista sivulle (`?diag=meshNames`), poiminnan korjaus (ohittaa `isPickable`-rajoituksen) sekä lounaiskulman laatikon poisto tai korjaus. Kit ehdotti Mikalle 17.12. klo 08:19 EET kierroksen 9 aloittamista nyt — Mika ei ole vielä vastannut.
 
 **Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-22 ~23:50 EET — Kit: Taikuri 3.0 (uusi pelattava hahmo, Meta AI:n speksi)
+
+**Lähettäjä:** Kit (Mika hyväksyi 2026-12-22 23:22 EET napilla "Rakenna Taikuri 3.0") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** `f897d14` (1 commit, parent `8a59fcd`) · **Speksi:** Meta AI:n siirtopaketti TAIKURI30-META-20261222 (`TAIKURI-3-0-SPEC.md` + `KIT-VIESTI.md`, Mika latasi 2026-12-22 22:01 EET) · Ei mergeä, ei tuotantoa — paikallinen commit, push + preview odottavat Mikan erillistä hyväksyntää.
+
+**Tehty (uusi hahmo `taikuri-3-0`, nykyisen taikurin V1 rinnalle):**
+1. **Ulkonäkö:** parta rinnan etupuolella (ovaali, leuasta rinnan puoliväliin; testattu ettei leikkaa vartalo-ellipsoidia), sauva selässä oletuksena (viitan takana, vinottain vasemmalta olalta oikealle lantiolle, pituus säilyy 0,665 m), silinteri ilman sulkaa (nykyisessä hatussa ei ole sulkaa — ei muutosta). 106 osaa (V1: 105 + parta).
+2. **Liikkuminen:** kävely 2,2 m/s, juoksu 4,4 m/s (Shift tai joystick täysillä), hyppy (v0 4,5 m/s, g 12 m/s², ~0,84 m, ilma ~0,75 s), törmäykset kirjaston estäjiin (`world.obstacles()`, vain "building"-laji; liuku seinää pitkin), maaston korkeus `groundYAt`:n kautta (tasanne/pysäkit; oikea korkeusmalli myöhemmin).
+3. **Loitsu (väliaikainen tähtikipinä):** 1,4 s — sauva selästä käteen (0,4 s), osoitus kohteeseen kipinällä (0,4–1,0 s, 5-sakarainen tähti + pistelamppu sauvan kärjessä), palautus selkään (0,4 s). Oikea käsi puristaa sauvan ympärille vahvemmalla otteella (35/28/20° — V1:n 16/13/9° jäi selaintarkistuksessa näkymättä).
+4. **Emotet:** kumarrus (ylävartalo eteen 28°, hattu kallistuu mukana, 1,2 s), voitontanssi (kädet ylös, 2,0 s), ripaska (jalat/kädet sivulle vuorotellen, 2,4 s). Kaikki palaavat idleen.
+5. **Tilakone (deterministinen):** yksi toiminto kerrallaan, ei päällekkäisyyttä; toiminto vain maasta, hyppy vain maasta; toiminnon aikana ei liikuta; ilmassa liike jatkuu mutta uutta toimintoa ei voi aloittaa.
+6. **Hahmon valinta + tallennus:** valinta hahmolistasta (Taikuri / Taikuri 3.0) sekä pelattavassa esikatselussa että kartalla; edistyminen erillään mallista, avain `taikuri-3-0` (hahmo, paikka, yaw, loitsut, emotet; tallennus 5 s välein + vaihdossa + pagehide, lataus käynnistyksessä).
+7. **Renderöijä:** `createWizardRenderer` ottaa nyt valinnaisen 5. parametrin (osaluettelo) — 3.0 käyttää samaa renderöijää; molemmat hahmot rakennetaan kerran, vain aktiivinen näytetään.
+
+**Muutetut tiedostot (9):** `astral-graphics/taikuri-3-0-logic01.mjs` (uusi) + `astral-graphics/taikuri-3-0-logic01.test.mjs` (uusi, 12 testiä), `astral-graphics/taikuri-render01.mjs` (partsOverride), `astral-graphics/BabylonRuntime.mjs` (PointLight nimiavaruuteen — kipinän valo), `astral-graphics/main-taikuri-demo.mjs` + `experiments/astral-graphics-chase01/taikuri.html` (hahmon valinta, hyppy/loitsu/emotet, kipinä, tallennus), `astral-graphics/main-karttapohja-demo.mjs` + `experiments/astral-graphics-chase01/karttapohja.html` (sama kartalla + törmäykset + diag).
+
+**Testit:** 3.0-logiikka 12/12 PASS; demo-ryhmä 48/48 PASS (karttapohja + taikuri + renderöijä + 3.0); `npm run vercel-build` exit 0 (ml. Seikka-testit, bundle, publish `dist/`).
+
+**Selaintarkistus tekemättä (pääagentti):** hahmon valinta molemmilla sivuilla, juoksu/hyppy/kamera puhelimella Senaatintorilla, loitsu (sauva selästä käteen ja takaisin, kipinä, ei leikkausta), ripaska/kumarrus/voitontanssi + paluu idleen, parta/sauva eivät läpäise vartaloa/kättä, tallennus säilyy uudelleenlatauksessa, törmäys rakennukseen (taikuri ei kävele seinän läpi). Diag: `window.AstralKarttapohjaDiag().wizard` palauttaa nyt `character`, `action30`, `airborne`, `spells`, `emotes`; `window.AstralTaikuriDiag()` samat.
+
+**Avoimet päätökset (speksistä):** ensimmäinen varsinainen loitsu (nyt väliaikainen tähtikipinä, rakennetta ei lukittu siihen), tarkka aloituspiste (nyt sama kuin taikurilla: H0405-laituri 20, 46), kävely/juoksunopeudet (nyt 2,2 / 4,4 m/s), äänet (ei vielä; pelissä ei äänijärjestelmää). Vaihdettavat osat (loitsut/asusteet/silinterit/sauvat) rakenteena: osat ovat taikurin osaluetteloa, vaihto = osien vaihto — ei vielä valikkoa. V1:n sormiotteiden vahvistus (16/13/9° → vahvempi) on yhä erillinen avoin kohta kartan taikurille; 3.0 käyttää jo vahvempaa otetta.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-23 ~02:30 EET — Kit: Taikuri 3.0 earcut-korjaus (esikatselu ei käynnistynyt)
+
+**Lähettäjä:** Kit (Mika hyväksyi 2026-12-23 02:24 EET napilla "Korjaa ja pushaa uusi esikatselu") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** `f1193a6` (1 commit, parent `3940e7a`) · **Edellinen preview:** `dpl_7w2rNoZa8uNV39AgdFxPmPm3d38D` (commit `11a27db0`) · Ei mergeä, ei tuotantoa.
+
+**Vika:** Taikuri 3.0:n esikatselu (commit `11a27db0`) ei käynnistynyt lainkaan: sekä kartta että pelattava esikatselu kaatuivat heti virheeseen "earcut is not defined" kolmessa selaimessa (laiteselain + pilvi ×2, 2026-12-23 02:20–02:23 EET). Selaintarkistuksen kohdat 2–9 jäivät testaamatta (eivät viallisia, vain testaamatta). Syy: loitsun tähtikipinä rakennettiin `Babylon.MeshBuilder.CreatePolygonilla`, joka tarvitsee earcut-kirjaston — sitä ei ole paketissa, eikä Node-testit saaneet vikaa kiinni (ne eivät aja sivun käynnistystä selaimessa).
+
+**Korjaus:** tähti rakennetaan nyt suoraan kolmioista (VertexData-viuhka keskipisteestä, tasossa XY, normaalit (0,0,1), `backFaceCulling = false` vastaamaan aiempaa DOUBLESIDEa). Ei uutta riippuvuutta, ei muutosta BabylonRuntime-nimiavaruuteen (VertexData + Mesh olivat siellä jo). Muutetut tiedostot (3 + INBOX): `astral-graphics/main-taikuri-demo.mjs` (buildSpark), `astral-graphics/main-karttapohja-demo.mjs` (buildSpark30), `astral-graphics/main-karttapohja-demo.test.mjs` (uusi regressiotesti: kumpikaan demo ei käytä CreatePolygonia eikä viittaa earcutiin; tähti rakennetaan VertexDatalla).
+
+**Testit:** demo-ryhmä 49/49 PASS (48 + 1 uusi regressiotesti); `npm run vercel-build` exit 0.
+
+**Selaintarkistus tekemättä (pääagentti):** koko Taikuri 3.0:n tarkistus uudella previewlla — hahmon valinta, juoksu/hyppy/kamera puhelimella, loitsu (sauva + kipinä, ei leikkausta), emotet, tallennus, törmäykset.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+
+## 2026-12-23 ~02:55 EET — Kit: Nostokurki taikurin ohjaamaksi työkaluksi (koukun nosto/lasku + ohjainsauvat)
+
+**Lähettäjä:** Kit (Mika 2026-12-23 02:39 EET: "Tee ensin siitä kurki nosturista taikurin ohjaama työkalu") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** `8429eef` (1 commit, parent `ac39a76`) · Ei mergeä, ei tuotantoa — paikallinen commit, push + preview odottavat Mikan erillistä hyväksyntää.
+
+**Tehty (ohjaamosta ohjataan nyt sekä kääntöä että koukkua):**
+1. **Koukun nosto/lasku:** ohjaamotilassa koukku + siinä kiinni roikkuva kuorma nousevat/laskevat 1,0 m/s. Rajat: koukkuplokin keskipiste 4,0–42,0 m (alas niin, että kuorman pohja koskettaa maata; ylös niin, että plokin yläreuna 42,5 m jää vaunun alapuolen 42,65 m alle). Kuorma seuraa koukkua (kuorma = koukku − 3,0 m), vaijerit venyvät vaunun ja plokin väliin (yläpää kiinni vaunussa). Kuorma pysyy kiinni koukussa — ei irrotusta tässä kierroksessa. Koukun tila säilyy, kun ohjaamosta poistutaan.
+2. **Ohjainsauvat kytketty:** ohjaamon kaksi keltaista tikkua olivat ennen pelkkää koristeita (koodi ei viitannut niihin). Nyt vasen tikku = kääntö (kallistuu sivulle, ±20°), oikea tikku = koukku (kallistuu eteen/taakse, taakse veto = nosto — tavallinen nosturiohjainkäytäntö). Tikut kallistuvat kannastaan (`setPivotPoint` kirjaston mitoista, NullEngine-kokeella varmistettu) ja liikkuvat näkyvästi joka ruutu syötteen mukaan.
+3. **Ohjaus:** näppäimistö W/↑ = koukku ylös, S/↓ = alas; A/D tai ←/→ = kääntö (kuten ennen). Puhelin: näytön joystickin pystyveto nostaa/laskee (ylös = nosto), vaakaveto kääntää; pito-napit "⬆ Koukku ylös" / "⬇ Koukku alas" (näkyvät vain ohjaamossa, kuten kääntönapit). W/S ja joystickin pystyakseli olivat ohjaamossa vapaina — ei törmäystä olemassa oleviin näppäimiin (3.0:n L/B/V/R/Space ovat vain kävelytilassa).
+4. **POV-näkymä:** ohjaamon POV katsoo istuimelta puomille; koukku 34,9 m on ~25° alaviistossa, 42 m:ssä lähes vaakatasossa, 4 m:ssä lähellä kameran −1,2 rad kallistusrajaa — liike näkyy läpi lähes koko alueen.
+5. **Poistumissääntö säilyy:** ulos vain kun |slew| ≤ 0,35 rad (ohjaamo käännetty takaisin tasanteelle päin).
+6. **Diag-kentät:** `hookY` (koukun korkeus), `loadY` (kuorman korkeus), `hookMinY`/`hookMaxY` (rajat), `hookWorld` (koukun maailmanpaikka käännön jälkeen), `stickLeftDeg`/`stickRightDeg` (tikkujen kallistus asteina). Tilarivi näyttää nyt koukun korkeuden: "ohjaamossa (40 m, koukku 34,9 m)".
+
+**Pivot-korjaus (löytyi työn yhteydessä, korjattu samassa commitissa):** nosturin yläosan meshit rakennettiin kirjaston maailmakoordinaateista kääntyvän solmun alle, jonka paikka on maston akselilla (152, 0, 69,5) — koko yläosa renderöityi siis 166 m kaakkoon mastosta (koukku päätyi (318,5, 34,9, 139) paikkaan (166,5, 34,9, 69,5)) ja kiersi maailman origoa maston sijaan. Vika on peräisin käännön rakentamisesta (commit `2da5e86`, 2026-12-19) ja selittää kaksi avointa selaintarkistuksen havaintoa: ohjaamoa/laseja/tikkuja ei löytynyt ulkoa (2026-12-22) ja puomin 5 valon riviä ei näkynyt yöllä (valorivin valot ovat yläosan osia; maston valot, jotka näkyivät, ovat staattisia). Korjaus: kärjet tehdään akselin suhteen (x/z miinus `CRANE_PIVOT`) ennen meshin rakentamista; solmu pysyy akselilla. Kirjaston dataa ei muutettu käsin.
+
+**Muutetut tiedostot (6):** `astral-graphics/taikuri-logic01.mjs` (CRANE_HOOK, hookStep, hookLoadY, cabStickTilts, craneTopPointAt), `astral-graphics/main-taikuri-demo.test.mjs` (21 testiä, uusi koukkutesti), `astral-graphics/main-karttapohja-demo.mjs` (pivot-korjaus, koukku/kuorma/vaijerit/tikut, ohjaamon ohjaus, napit, diag, tilarivi), `astral-graphics/main-karttapohja-demo.test.mjs` (2 uutta testiä + 3 vanhan testin mallipäivitystä), `experiments/astral-graphics-chase01/karttapohja.html` (koukkunapit + ohjeteksti), `docs/kit/INBOX.md` (tämä merkintä).
+
+**Testit:** logiikka 21/21 PASS (taikuri-demo); demo-ryhmä 50/50 PASS (karttapohja 17 + taikuri 21 + 3.0 12, ml. uusi NullEngine-pivot-regressiotesti: koukku (166,5, 34,9, 69,5) käännöllä 0 ja (164,72, 34,9, 62,55) käännöllä 0,5 rad, etäisyys mastoon 14,5 m); `npm run vercel-build` exit 0.
+
+**Selaintarkistus tekemättä (pääagentti):** esikatselua ei ole (push odottaa Mikan hyväksyntää). Kun preview on: kiipeä tikkaat → "Mene ohjaamoon" → W/S tai joystick ylös/alas tai "⬆ Koukku ylös" / "⬇ Koukku alas" — koukun + kuorman + vaijerien pitää liikkua POV:ssa ja `?diag=wizard` näyttää `hookY`/`loadY`/`hookWorld` muuttuvan; tikut kallistuvat näkyvästi (diag `stickLeftDeg`/`stickRightDeg`); A/D kääntää edelleen; poistuminen estetty kun ohjaamo on käännettynä, sallittu kun käännetty takaisin. Uusintatarkistus samalla: ohjaamo/lasit/tikut ulkoa + puomin valorivi yöllä etelästä (pivot-korjauksen jälkeen niiden pitäisi löytyä).
+
+**Avoimet:** kuorman irrotus (ei tässä kierroksessa), vaunun siirto puomia pitkin (vaunu kiinteä), äänet (ei pelissä), 3.0-hahmon ohjaamo-ohjaus (sama ohjaamo, V1:n logiikka — 3.0 käyttää kartalla samaa ohjaamotilaa).
+
+## 2026-12-23 ~03:16 EET — Kit: Taikuri 3.0:n ulkonäkö referenssimallin mukaiseksi + ohjaamo 3.0:lla + hahmonvalinta napautettavissa
+
+**Lähettäjä:** Kit (Mika 2026-12-23 02:55 EET: "Tee siitä jotain ton kaltaista, ja laita se sinne Senaatintorin karttaan ohjaamaan sitä nostinta") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** (paikallinen commit, parent `e73d74c` = kurkityökalu + pivot-korjaus) · Ei mergeä, ei tuotantoa — paikallinen commit, push + preview odottavat Mikan erillistä hyväksyntää (Mika 2026-12-23 02:57 EET: kurkityökalu + uusi ulkonäkö pushetaan yhdessä, yksi push + yksi preview).
+
+**Referenssi:** Meta AI -sovelluksen "UUSI TAIKURI" -malli (Mikan kuvakaappaukset 2026-12-23 02:45–02:51 EET; HTML-tiedosto tuli vioittuneena, ei palautettavissa). Tummansininen takki kultareunuksilla, pitkä harmaa parta, koristeellinen sauva hehkuvalla sinisellä kristallilla, korkea silinteri kultaisella tähtirenkaalla.
+
+**Tehty (ulkonäkö, vain 3.0 — V1 ennallaan):**
+1. **Pitkä harmaa parta:** 3 päällekkäistä ovaalia leuasta (y 1,37) rinnan puoliväliin (y 0,72), väri #d5d5d5 — ei enää pieni tumma tupsu. Kaikki pisteet vartalo-ellipsoidin ulkopuolella (testi).
+2. **Takki + housut tummansinisiä** (#1e3a6e, ennen violetti #633ca0), **vyö punainen** (#8a2f3c), **kengät ruskeat** (#6b4a2b) **kultareunuksella** (litteä kultakiekko nilkan ympärillä — seuraa kenkää kävelyssä/istumisessa/kiipeämisessä/ripaskassa uuden `shoeMembers`-avun kautta). **Kultaiset olkapoletit** olkapäiden päällä (nojaavat kumarruksessa vartalon mukana), **punaiset koristeet** rinnan etupuolella parran sivussa. Viitta ennallaan.
+3. **Sauva on nyt pitkä koristesauva:** 1,3 m (ennen 0,665 m), ruskea varsi 4 cm paksu, vinottain selässä viitan takana. **3 kultarengasta + vihreä ja sininen kivi + sininen kristalli kärjessä** (wandT 1,06). Koristeet seuraavat sauvaa sekä loitsussa (`wandToHand`) että heilautuksessa (uusi `recenterWandDecorations`, karttademossa pose-ketjun jälkeen) — kristalli pysyy kärjessä myös kädessä.
+4. **Hatun tähtirengas** (renderöijä, `hatRing`-optio vain 3.0:lle): kultainen rengas pystyssä kruunun päällä (y 0,32–0,52), sininen 5-sakarainen tähti sen keskellä (kolmioista, ei earcutia), kultareuna lierin ympärillä, nauha kultainen. V1:n hatussa ei lisäosia.
+5. **Loitsun visuaali luettavaksi** (uusintatarkistus 2026-12-23: tähtikipinä ei näkynyt yhdessäkään 5 kuvakaappauksesta): **kristallihehku** — hehkuva sininen oktaedri (`CreatePolyhedron` type 1, ei `CreatePolygon`/earcutia) sauvan kärjessä + oma sininen pistelvalo (3×kipinä), kasvaa osoituksen aikana 0,7–1,6×; tähti isompana (0,13/0,055, ennen 0,09/0,04). Molemmissa demoissa (kartta + pelattava esikatselu).
+6. **`fingerStart`-vika korjattu:** renderöijä laski sormien alun pituusaritmetiikalla (120 − 30 = 90 → väärin), joten joka ruutu korvasi parran (indeksi 105) sormella — parta luki pienenä tupsuna / saattoi puuttua kartalla. Nyt alku etsitään nimellä (`· D16W` → 75), varalla vanha kaava. Testi varmistaa, että parta säilyy sormien uudelleenjohtamisen jälkeen.
+
+**Ohjaamo 3.0:lla (todennettu, ei korjausta tarvittu):** ohjaamo/kiipeäminen/kääntö/koukku/diag ovat hahmosta riippumattomia (ei `character`-tarkistusta koodissa). Uusi testi ajaa puhtaan logiikan läpi 3.0-hahmolla: tikkaat ylös 40,25 m:iin, ovi tasanteella, kääntö 0,25 rad/s + ulosmenoraja ±0,35 rad, koukku 1,0 m/s rajoineen 4,0–42,0 m, kuorma seuraa 3,0 m plokin alla, tikut kallistuvat ±20°, `sitPose` 3.0:n osilla (sauva selässä istuessa, reuna seuraa kenkää). Diag `hookY`/`loadY`/`hookWorld`/`stickLeftDeg`/`stickRightDeg` lasketaan samasta tilasta kummallakin hahmolla.
+
+**Hahmonvalinta napautettavissa:** `#chars` siirretty `#panelista` `#actions`-nappipinoon (viimeiseksi lapseksi) karttasivulla — 2D-apuikkuna peitti napit kapealla puhelimella (klikkaus hylättiin "covered", vaihto vain Tab+Enterillä). Pienet pillinapit säilyvät tyyliltään; julkaisu kopioi muutoksen distiin (varmistettu).
+
+**Muutetut tiedostot (9):** `astral-graphics/taikuri-3-0-logic01.mjs` (ulkonäkö, `wandToHand`+`recenterWandDecorations`, `bowPose`/`ripaskaPose`, väri- ja mittavakiot), `astral-graphics/taikuri-logic01.mjs` (`shoeMembers`, käyttö walk/sit/climb-poseissa), `astral-graphics/taikuri-render01.mjs` (`fingerStart` nimellä, `hatRing`-optio + tähtirengas), `astral-graphics/main-karttapohja-demo.mjs` (hatRing, kristallihehku + sininen valo, isompi tähti, `recenterWandDecorations`), `astral-graphics/main-taikuri-demo.mjs` (samat), `experiments/astral-graphics-chase01/karttapohja.html` (`#chars` → `#actions`), testit `taikuri-3-0-logic01.test.mjs` / `taikuri-render01.test.mjs` / `main-karttapohja-demo.test.mjs`, `docs/kit/INBOX.md` (tämä merkintä).
+
+**Testit:** demo-ryhmä **56/56 PASS** (lähtö 52 + 4 uutta: pitkä parta/ulkonäkö, sauvan kristalli kädessä, saappaan reuna, ohjaamo 3.0:lla, renderöijän tähtirengas+fingerStart, `#chars`+kristallihehku karttademossa); `npm run vercel-build` exit 0 (kartta- + taikuribundlet PASS, julkaisu PASS).
+
+**Selaintarkistus tekemättä (pääagentti, vaatii pushin + previewn):** (1) ulkonäkö lähikuvassa: pitkä harmaa parta rintaan asti, tummansininen takki + kultaiset olkapoletit, ruskeat saappaat kultareunuksella, hatun kultainen rengas + sininen tähti; (2) loitsu: sauva selästä käteen, **sininen kristallihehku näkyy selvästi** osoituksen aikana + tähti; (3) hahmonvalinta napauttamalla kartalla (ei Tab+Enteriä); (4) ohjaamo 3.0:lla: kiipeä → ohjaamoon → A/D kääntää, W/S koukku ylös/alas, pito-napit, diag `hookY`/`loadY`/`stickLeftDeg`/`stickRightDeg` muuttuvat; (5) heilautus: koristeet seuraavat sauvaa käteen (ei leijuvia renkaita selässä). Juoksu (mode "walk" → "run") on yhä vahvistamatta selaimessa (edellisen tarkistuksen PARTIAL).
+
+**Avoimet (kuten ennen):** ensimmäinen varsinainen loitsu (tähti + kristallihehku ovat väliaikaisia), tarkka aloituspiste (nyt H0405 20, 46), nopeudet (2,2 / 4,4 m/s), äänet; kuorman irrotus, vaunun siirto puomia pitkin.
+
+## 2026-12-23 ~04:15 EET — Kit: Uusi "Uusi taikuri" -kortti etusivulle + ?hahmo=-syvälinkki
+
+**Lähettäjä:** Kit (Mika 2026-12-23 04:07 EET: "Jaa toi sinne ihmisten testattavaksi Astralin etusivulle omalle paikalleen" + valinta "Uusi kortti etusivulle") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** (paikallinen commit) · Ei mergeä, ei tuotantoa — paikallinen commit; yhdistäminen mainiin odottaa selaintarkistuksen tulosta (käynnissä, esikatselu dpl_DPdkLwGdqFZEqLqqLnWtRWJgKmF6).
+
+**Tehty:**
+1. **Uusi kortti etusivulle** (`experiments/SEIKKAILU01/online-entry-patch.mjs`, TAIKURI-HOME01): "Uusi taikuri – nosturin ohjaaja" 🧙, etusivun ensimmäinen kortti (ennen Senaatintoria ja Seikkaa), linkki `/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0`. Mobiilityylit kuten muilla korteilla.
+2. **?hahmo=-syvälinkki** (`astral-graphics/taikuri-3-0-logic01.mjs` + `main-karttapohja-demo.mjs`): uusi puhdas apuri `resolveInitialCharacterId(saved30, hahmoParam)` — `?hahmo=taikuri-3-0` valitsee suoraan uuden taikurin, `?hahmo=taikuri` vanhan, muuten tallennettu 3.0 tai V1. Korttilinkki avaa kartan suoraan 3.0:lla.
+3. **Testit päivitetty:** v8-testi (korttien lisäysjärjestys: taikuri ensin, Senaatintori toisena, Seikka kolmantena) + uusi `resolveInitialCharacterId`-testi + karttademon `?hahmo`-testi.
+
+**Testit:** kohdetestit **60/60 PASS** (taikuri-3-0-logiikka, karttademo, seikka v7/v8/production-fixes); `npm run vercel-build` exit 0 — `dist/index.html`: `astral-uusi-taikuri` (8556) < `astral-senatintori-map` (9602) < `astral-seikka-game` (10573), linkki OK.
+
+**Selaintarkistus tekemättä (pääagentti):** kortti näkyy vasta kun haara yhdistetään mainiin (odottaa käynnissä olevaa selaintarkistusta) — silloin varmistetaan tuotannossa: kortti ensimmäisenä, linkki avaa kartan 3.0:lla, ilman `?hahmo=`-parametria kartta avautuu tallennetulla/V1-hahmolla.
+
+**Avoimet:** apuikkunan parannukset (Mika 2026-12-23 04:14 EET: ehdotuksia odotellessa — apuikkunan täytyy kyetä vaihtamaan lennosta paikkaa pääikkunan kanssa).

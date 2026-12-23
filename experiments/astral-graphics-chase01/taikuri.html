@@ -22,6 +22,8 @@
     #actions{pointer-events:auto;display:flex;flex-direction:column;gap:10px}
     #actions button{font:inherit;font-size:15px;font-weight:600;color:#1c1233;background:#e7bd6b;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 3px 12px #0007;cursor:pointer}
     #actions button:active{transform:scale(.96)}
+    #chars{margin-top:6px;display:flex;gap:6px;pointer-events:auto}
+    #chars button{font:inherit;font-size:12px;font-weight:600;color:#f2eefb;background:#6b4fa355;border:1px solid #6b4fa3;border-radius:999px;padding:6px 12px;cursor:pointer}
   </style>
 </head>
 <body>
@@ -29,7 +31,8 @@
   <div id="hud"><div id="panel">
     <div id="title">Astral · Taikuri — pelattava esikatselu</div>
     <div id="status">Ladataan taikuria…</div>
-    <div id="help">Liiku: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus · T: hattutemppu</div>
+    <div id="help">Liiku: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · T: hattutemppu (V1) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska</div>
+    <div id="chars"><button id="charV1Btn" type="button">🧙 Taikuri</button><button id="char30Btn" type="button">✨ Taikuri 3.0</button></div>
     <div id="error" role="alert"></div>
   </div></div>
   <div id="controls">
@@ -37,6 +40,11 @@
     <div id="actions">
       <button id="waveBtn" type="button">🪄 Heilauta sauvaa</button>
       <button id="trickBtn" type="button">🎩 Hattutemppu</button>
+      <button id="jumpBtn" type="button" style="display:none">⬆️ Hyppy</button>
+      <button id="spellBtn" type="button" style="display:none">✨ Loitsu</button>
+      <button id="bowBtn" type="button" style="display:none">🙇 Kumarrus</button>
+      <button id="victoryBtn" type="button" style="display:none">🏆 Voitontanssi</button>
+      <button id="ripaskaBtn" type="button" style="display:none">💃 Ripaska</button>
     </div>
   </div>
   <script src="./attachment-d08a.js"></script>

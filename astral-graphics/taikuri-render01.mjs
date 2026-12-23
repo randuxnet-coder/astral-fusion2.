@@ -73,15 +73,57 @@ function syncPartMeshes(Babylon, meshes, live) {
 }
 
 /**
+ * Litteä 5-sakarainen tähti suoraan kolmioista (VertexData-viuhka):
+ * MeshBuilder.CreatePolygon tarvitsee earcut-kirjaston, joka ei ole
+ * paketissa — se kaatoi koko sivun käynnistyksen (2026-12-23).
+ * Tähti on XY-tasossa, etupuoli +Z (hatun eteenpäin).
+ */
+function buildStarMesh(Babylon, scene, name, outerR, innerR, parent) {
+  const positions = [0, 0, 0];
+  const indices = [];
+  const normals = [0, 0, 1];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    positions.push(Math.cos(a) * r, Math.sin(a) * r, 0);
+    normals.push(0, 0, 1);
+    indices.push(0, 1 + i, 1 + ((i + 1) % 10));
+  }
+  const vd = new Babylon.VertexData();
+  vd.positions = positions;
+  vd.indices = indices;
+  vd.normals = normals;
+  const star = new Babylon.Mesh(name, scene);
+  vd.applyToMesh(star);
+  star.parent = parent;
+  return star;
+}
+
+/**
  * Rakentaa taikurin meshejä sceneen. Palauttaa renderöijän:
  * { root, hatRoot, rabbitRoot, wizard, hat, rabbit, wizardMeshes,
- *   rabbitMeshes, hatOffset, fingerStart, sync(live) }.
+ *   rabbitMeshes, hatOffset, fingerStart, hatExtras, sync(live) }.
  * sync(live) synkkaa pallo- ja viivameshejä posetetusta mallista
  * (live = cloneParts(wizard) + D16V.pose + uudelleen johdetut sormet).
+ * options.hatRing (Taikuri 3.0): hatun tähtirengas — kultainen
+ * rengas + sininen tähti hatun päällä, kultareuna lierin ympärillä
+ * ja kultainen nauha (referenssimalli "UUSI TAIKURI", 2026-12-23).
  */
-export function createWizardRenderer(Babylon, scene, model, material) {
-  const { wizard, hat, rabbit } = buildWizard(model);
-  const fingerStart = wizard.length - model.D16W.fingers(wizard).length;
+export function createWizardRenderer(Babylon, scene, model, material, partsOverride, options = {}) {
+  const built = buildWizard(model);
+  // partsOverride (esim. Taikuri 3.0:n osat): sama hattu/pupu, eri
+  // vartalo-osat. fingerStart lasketaan annetuista osista, joten
+  // 120-osainen 3.0 toimii samalla renderöijällä.
+  const wizard = partsOverride || built.wizard;
+  const { hat, rabbit } = built;
+  // Sormien alku nimellä, ei pituusaritmetiikalla: 3.0:n lisäosat
+  // (parta, olkapoletit, sauvan koristeet) ovat sormien JÄLKEEN,
+  // joten wizard.length - 30 antoi 76 — väärän indeksin, joka
+  // korvasi parran sormella joka ruutu (2026-12-23).
+  const fingerStart = wizard.findIndex((p) => / · D16W$/.test(p.name || ""));
+  const fingerStartSafe = fingerStart >= 0
+    ? fingerStart
+    : wizard.length - model.D16W.fingers(wizard).length;
   const hatOffset = hatOnHeadOffset(wizard, hat);
 
   const root = new Babylon.TransformNode("wizard", scene);
@@ -92,12 +134,35 @@ export function createWizardRenderer(Babylon, scene, model, material) {
   rabbitRoot.setEnabled(false);
 
   const wizardMeshes = buildPartMeshes(Babylon, scene, wizard, "w-", material, root);
+  const hatExtras = [];
   hatSolids(hat).forEach((s, i) => {
     const mesh = Babylon.MeshBuilder.CreateCylinder("hs-" + i, { height: s.height, diameter: s.radius * 2, tessellation: 24 }, scene);
-    mesh.material = material(s.color);
+    // 3.0: nauha (i 2) kultainen, kuten referenssimallin tähtinauha.
+    mesh.material = material(options.hatRing && i === 2 ? "#e7bd6b" : s.color);
     mesh.position = new Babylon.Vector3(...s.center);
     mesh.parent = hatRoot;
   });
+  if (options.hatRing) {
+    // Kultainen rengas pystyssä kruunun päällä (kruunun yläreuna
+    // y 0,32 — rengas y 0,32–0,52), sininen tähti sen keskellä.
+    const ring = Babylon.MeshBuilder.CreateTorus("hat-ring", { diameter: 0.20, thickness: 0.018, tessellation: 32 }, scene);
+    ring.material = material("#e7bd6b");
+    ring.position = new Babylon.Vector3(0, 0.42, 0);
+    ring.parent = hatRoot;
+    ring.isPickable = false;
+    const star = buildStarMesh(Babylon, scene, "hat-star", 0.07, 0.03, hatRoot);
+    star.material = material("#4fa3e8");
+    star.position = new Babylon.Vector3(0, 0.42, 0);
+    star.isPickable = false;
+    // Kultareuna lierin ympärillä (lierin halkaisija 0,46, y 0,06).
+    const brimEdge = Babylon.MeshBuilder.CreateTorus("hat-brim-edge", { diameter: 0.46, thickness: 0.01, tessellation: 48 }, scene);
+    brimEdge.material = material("#e7bd6b");
+    brimEdge.position = new Babylon.Vector3(0, 0.06, 0);
+    brimEdge.rotation.x = Math.PI / 2; // torus XY-tasosta XZ-tasoon
+    brimEdge.parent = hatRoot;
+    brimEdge.isPickable = false;
+    hatExtras.push(ring, star, brimEdge);
+  }
   const rabbitMeshes = buildPartMeshes(Babylon, scene, rabbit, "r-", material, rabbitRoot);
 
   return {
@@ -110,7 +175,8 @@ export function createWizardRenderer(Babylon, scene, model, material) {
     wizardMeshes,
     rabbitMeshes,
     hatOffset,
-    fingerStart,
+    fingerStart: fingerStartSafe,
+    hatExtras,
     sync(live) {
       syncPartMeshes(Babylon, wizardMeshes, live);
     },
