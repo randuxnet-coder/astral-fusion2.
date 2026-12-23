@@ -180,6 +180,25 @@ test("karttapohja-demo: jokainen käytetty Babylon-jäsen on nimiavaruudessa (Tr
   assert.ok("TransformNode" in Babylon, "TransformNode (ratikoiden juuri) on nimiavaruudessa");
 });
 
+test("karttapohja-demo + taikuri-demo: ei CreatePolygonia (earcut-regressio)", () => {
+  // Taikuri 3.0:n tähtikipinä rakennettiin MeshBuilder.CreatePolygonilla,
+  // joka tarvitsee earcut-kirjaston — sitä ei ole paketissa, joten
+  // KOKO sivu kaatui käynnistyksessä ("earcut is not defined") sekä
+  // kartalla että esikatselussa, kolmessa selaimessa (2026-12-23).
+  // Tähti rakennetaan nyt suoraan kolmioista (VertexData-viuhka).
+  const taikuriDemoPath = resolve(root, "astral-graphics/main-taikuri-demo.mjs");
+  for (const [name, path] of [["karttapohja", demoPath], ["taikuri", taikuriDemoPath]]) {
+    const source = stripComments(readFileSync(path, "utf8"));
+    assert.ok(!source.includes("CreatePolygon"),
+      `${name}-demo ei käytä CreatePolygonia (earcut puuttuu paketista)`);
+    assert.ok(!source.includes("earcut"),
+      `${name}-demo ei viittaa earcutiin`);
+  }
+  const mapSource = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(mapSource, /new Babylon\.VertexData\(\)/, "tähti rakennetaan VertexDatalla");
+  assert.match(mapSource, /vd\.applyToMesh\(star\)/, "VertexData liitetään tähteen");
+});
+
 test("karttapohja-demo: diag tunnistaa meshin kohdasta (lounaiskulman laatikko)", () => {
   // Selaintarkistus näki lounaiskaarteen raiteella laatikon, jota
   // data ei selitä. Diagissa on oltava meshesNear + pickAt, jotta

@@ -1529,3 +1529,16 @@ PR #80:n nykyinen kuvaus sanoo, että lohikäärmeen sisältöpäivitys tulee va
 **Avoimet päätökset (speksistä):** ensimmäinen varsinainen loitsu (nyt väliaikainen tähtikipinä, rakennetta ei lukittu siihen), tarkka aloituspiste (nyt sama kuin taikurilla: H0405-laituri 20, 46), kävely/juoksunopeudet (nyt 2,2 / 4,4 m/s), äänet (ei vielä; pelissä ei äänijärjestelmää). Vaihdettavat osat (loitsut/asusteet/silinterit/sauvat) rakenteena: osat ovat taikurin osaluetteloa, vaihto = osien vaihto — ei vielä valikkoa. V1:n sormiotteiden vahvistus (16/13/9° → vahvempi) on yhä erillinen avoin kohta kartan taikurille; 3.0 käyttää jo vahvempaa otetta.
 
 **Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-23 ~02:30 EET — Kit: Taikuri 3.0 earcut-korjaus (esikatselu ei käynnistynyt)
+
+**Lähettäjä:** Kit (Mika hyväksyi 2026-12-23 02:24 EET napilla "Korjaa ja pushaa uusi esikatselu") · **Branch:** `feature/taikuri-ihmismaisempi-v1` · **Head:** `f1193a6` (1 commit, parent `3940e7a`) · **Edellinen preview:** `dpl_7w2rNoZa8uNV39AgdFxPmPm3d38D` (commit `11a27db0`) · Ei mergeä, ei tuotantoa.
+
+**Vika:** Taikuri 3.0:n esikatselu (commit `11a27db0`) ei käynnistynyt lainkaan: sekä kartta että pelattava esikatselu kaatuivat heti virheeseen "earcut is not defined" kolmessa selaimessa (laiteselain + pilvi ×2, 2026-12-23 02:20–02:23 EET). Selaintarkistuksen kohdat 2–9 jäivät testaamatta (eivät viallisia, vain testaamatta). Syy: loitsun tähtikipinä rakennettiin `Babylon.MeshBuilder.CreatePolygonilla`, joka tarvitsee earcut-kirjaston — sitä ei ole paketissa, eikä Node-testit saaneet vikaa kiinni (ne eivät aja sivun käynnistystä selaimessa).
+
+**Korjaus:** tähti rakennetaan nyt suoraan kolmioista (VertexData-viuhka keskipisteestä, tasossa XY, normaalit (0,0,1), `backFaceCulling = false` vastaamaan aiempaa DOUBLESIDEa). Ei uutta riippuvuutta, ei muutosta BabylonRuntime-nimiavaruuteen (VertexData + Mesh olivat siellä jo). Muutetut tiedostot (3 + INBOX): `astral-graphics/main-taikuri-demo.mjs` (buildSpark), `astral-graphics/main-karttapohja-demo.mjs` (buildSpark30), `astral-graphics/main-karttapohja-demo.test.mjs` (uusi regressiotesti: kumpikaan demo ei käytä CreatePolygonia eikä viittaa earcutiin; tähti rakennetaan VertexDatalla).
+
+**Testit:** demo-ryhmä 49/49 PASS (48 + 1 uusi regressiotesti); `npm run vercel-build` exit 0.
+
+**Selaintarkistus tekemättä (pääagentti):** koko Taikuri 3.0:n tarkistus uudella previewlla — hahmon valinta, juoksu/hyppy/kamera puhelimella, loitsu (sauva + kipinä, ei leikkausta), emotet, tallennus, törmäykset.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.

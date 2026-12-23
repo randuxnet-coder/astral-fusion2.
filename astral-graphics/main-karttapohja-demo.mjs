@@ -47,19 +47,32 @@ import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, buildTaikuri30, spellMix, wandToHand, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 
-/** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard). */
+/** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
+ *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
+ *  MeshBuilder.CreatePolygon tarvitsee earcut-kirjaston, joka ei ole
+ *  paketissa — se kaatoi koko sivun käynnistyksen (2026-12-23). */
 function buildSpark30(Babylon, scene) {
-  const pts = [];
+  const positions = [0, 0, 0];
+  const indices = [];
+  const normals = [0, 0, 1];
   for (let i = 0; i < 10; i++) {
     const r = i % 2 === 0 ? 0.09 : 0.04;
     const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    pts.push(new Babylon.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0));
+    positions.push(Math.cos(a) * r, Math.sin(a) * r, 0);
+    normals.push(0, 0, 1);
+    indices.push(0, 1 + i, 1 + ((i + 1) % 10));
   }
-  const star = Babylon.MeshBuilder.CreatePolygon("spark", { shape: pts, sideOrientation: Babylon.Mesh.DOUBLESIDE }, scene);
+  const vd = new Babylon.VertexData();
+  vd.positions = positions;
+  vd.indices = indices;
+  vd.normals = normals;
+  const star = new Babylon.Mesh("spark", scene);
+  vd.applyToMesh(star);
   const mat = new Babylon.StandardMaterial("spark-mat", scene);
   mat.diffuseColor = new Babylon.Color3(1, 0.85, 0.3);
   mat.emissiveColor = new Babylon.Color3(1, 0.8, 0.25);
   mat.specularColor = new Babylon.Color3(0, 0, 0);
+  mat.backFaceCulling = false; // vastaa aiempaa DOUBLESIDEa
   star.material = mat;
   star.billboardMode = Babylon.Mesh.BILLBOARDMODE_ALL;
   star.setEnabled(false);
