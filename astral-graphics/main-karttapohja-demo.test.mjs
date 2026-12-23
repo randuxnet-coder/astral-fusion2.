@@ -50,7 +50,7 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
 
 test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\)\)/);
+  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\), loadLastCharacter\(window\.localStorage\)\)/);
   assert.match(source, /let character = resolveInitialCharacterId\(/);
 });
 
@@ -941,4 +941,54 @@ test("karttapohja-demo: pelin kehityskierros 1 — jäädytys, koukku, karuselli
   assert.match(source, /highCrystals: peli\.highCrystals\.map/, "diag: korkeat kristallit");
   assert.match(source, /night: peliIsNightLevel\(peli\.level\),/, "diag: yötaso");
   assert.match(source, /records: peli\.records,/, "diag: ennätykset");
+});
+
+test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44–22:22 löydökset", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // 1. Kosketusilmoitus ei hävinnyt (~30 min): piiloutuu
+  // ajastimella (ei vain askelsilmukan tarkistuksella) + pelin
+  // päättyessä / voitettaessa.
+  assert.match(source, /peliToastTimer = setTimeout\(\(\) => \{ hidePeliToast\(\); peliToastUntil = 0; peliToastTimer = null; \}, 2600\);/, "ilmoitus piiloutuu ajastimella");
+  assert.match(source, /function hidePeliToast\(\) \{\n    const el = document\.querySelector\("#gameToast"\);\n    if \(peliToastTimer\) \{ clearTimeout\(peliToastTimer\); peliToastTimer = null; \}/, "piilotus nollaa ajastimen");
+  assert.ok(source.indexOf('} else if (ev.type === "gameOver") {') < source.indexOf("hidePeliToast();\n      showPeliOverlay(\"Peli ohi\""), "ilmoitus pois pelin päättyessä");
+  // 2. 3D harmaantui raahauksesta: Babylonin oletus-pan pois
+  // päältä + turvaverkko joka askeleella kävelytilassa.
+  assert.match(source, /runtime\.camera\.panningSensibility = 0;/, "oletus-pan pois päältä");
+  assert.match(source, /const safe = karttapohjaCameraSafety\(\{/, "turvaverkko kutsutaan");
+  assert.match(source, /if \(wiz\.mode === "walk" && !povMode\) \{\n      const safe = karttapohjaCameraSafety/, "turvaverkko kävelytilassa, ei POV:ssa");
+  assert.match(source, /karttapohjaCameraSafety,/, "turvaverkko tuodaan karttamoduulista");
+  // 3. Karusellipalautus: majakka 3D:ssä (rengas + pylväs).
+  assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-rengas", \{ diameter: 4, thickness: 0\.15 \}, scene\)/, "palautusrengas (4 m = palautussäde)");
+  assert.match(source, /Babylon\.MeshBuilder\.CreateCylinder\("peli-palautus-pylvas", \{ height: 8, diameter: 0\.5 \}, scene\)/, "palautuspylväs (8 m)");
+  assert.match(source, /ring\.position = new Babylon\.Vector3\(SENATINTORI_PELI_KARUSELLI\.x, 0\.5, SENATINTORI_PELI_KARUSELLI\.z\);/, "rengas karusellin kohdalla");
+  // 4. HUD yhdelle riville: tilarivin CSS ei rivitä.
+  assert.match(html, /#statusShort\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/, "tilarivi ei rivitä (nowrap + ellipsis)");
+  // 6. "Kävele nosturille" valikossa: demo näyttää napin
+  // kävellessä (valikon järjestys on valikot01:ssä, testi siellä).
+  assert.match(source, /const show = wiz\.mode === "walk" && !climbableLadder\(\);/, "kävely nosturille näkyy kävellessä");
+  // 7. Hahmo + sijainti latauksen yli: viimeksi pelattu
+  // tallentuu vaihdossa + sivun sulkeutuessa; tallennus 5 s
+  // välein (ei 5 ms — now on Date.now() millisekunteina).
+  assert.match(source, /saveLastCharacter\(window\.localStorage, character\);/, "viimeksi pelattu tallentuu");
+  assert.match(source, /window\.addEventListener\("pagehide", \(\) => \{ saveProgress30\(\); saveProgressV1\(\); saveLastCharacter\(window\.localStorage, character\); \}\);/, "viimeksi pelattu tallentuu sivun sulkeutuessa");
+  assert.match(source, /if \(now - lastSave30 > 5000\) \{ saveProgress30\(\); lastSave30 = now; \}/, "3.0-tallennus 5 s välein");
+  assert.match(source, /if \(now - lastSaveV1 > 5000\) \{ saveProgressV1\(\); lastSaveV1 = now; \}/, "V1-tallennus 5 s välein");
+  assert.doesNotMatch(source, /lastSave30 > 5\)/, "ei 5 ms tallennuskynnystä");
+  assert.doesNotMatch(source, /lastSaveV1 > 5\)/, "ei 5 ms tallennuskynnystä (V1)");
+  // 8. Näppäimistö ilman erillistä klikkausta: canvasilla
+  // tabindex + kohdistus latauksessa / kosketuksessa; joystickin
+  // pito: ikkunatason pointerup/pointercancel lopettavat vedon.
+  assert.ok(html.includes('<canvas id="renderCanvas" tabindex="0"'), "canvasilla tabindex (fokus mahdollinen)");
+  assert.match(source, /canvas\.addEventListener\("pointerdown", focusCanvas\);/, "kangas kohdistetaan kosketuksessa");
+  assert.match(source, /focusCanvas\(\);/, "kangas kohdistetaan latauksessa");
+  assert.match(source, /window\.addEventListener\("pointercancel", onWizardJoyEnd\);/, "joystickin pito katkeaa pointercancelista");
+  assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\);/, "joystickin pito katkeaa pointerupista");
+  // 10. Diag: y tilariville + jäähtyminen wizard-diagiin
+  // (spellT on null loitsun ulkopuolella, joten ?diag=wizard
+  // ei näyttänyt loitsun tilaa lainkaan).
+  assert.match(source, /karttapohjaStatusLine\(\{ fps, x: wiz\.x, y: wiz\.y, z: wiz\.z, extra:/, "tilarivillä y");
+  assert.match(source, /freeze: peliFreezeStatus\(peli\),\n        airborne: !!wiz\.airborne,/, "diag: jäähtyminen wizard-oliossa");
+  // 11. Kamera kauemmas taikurista: seurantasäde 6 → 9 m.
+  assert.match(source, /const WIZARD_FOLLOW_RADIUS_WALK = 9;/, "seurantasäde 9 m");
 });

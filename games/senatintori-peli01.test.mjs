@@ -125,7 +125,7 @@ test('kosketus: −1 elämä, kannetut takaisin kentälle, 2 s koskemattomuus', 
   assert.equal(r.state.lives, 1, 'koskemattomuuden päätyttyä kosketus vie elämän');
 });
 
-test('pudonnut kristalli: 2 s keräystauko, sitten kerättävissä taas', () => {
+test('pudonnut kristalli: 2 s keräystauko + 5 m etäisyys, sitten kerättävissä taas (korjauskierros 2)', () => {
   let s = createPeli();
   s = stepTo(s, 3, 11, 0.06).state; // kerää
   s.people[0].x = 3; s.people[0].z = 11;
@@ -137,11 +137,20 @@ test('pudonnut kristalli: 2 s keräystauko, sitten kerättävissä taas', () => 
   r = peliStep(r.state, { wizard: { x: 3, z: 11, y: 0.06 }, active: true, dt: 0.5 }, noColliders);
   assert.equal(r.state.crystals[0].state, 'field', 'keräystauko estää välittömän uudelleenkeräyksen');
   assert.equal(r.state.carried, 0);
-  // Tauon (2 s) jälkeen samalla paikalla seistessä kerätään taas.
+  // Tauon (2 s) jälkeen samalla paikalla seistessä EI kerätä
+  // enää (korjauskierros 2: paikallaan seisominen palautti
+  // kristallin ilmaiseksi — kosketus maksoi vain elämän).
   for (let i = 0; i < 4; i++) {
     r = peliStep(r.state, { wizard: { x: 3, z: 11, y: 0.06 }, active: true, dt: 0.5 }, noColliders);
   }
-  assert.equal(r.state.crystals[0].state, 'carried', 'tauon jälkeen kerätään taas');
+  assert.equal(r.state.crystals[0].state, 'field', 'tauon jälkeen paikallaan seistessä ei kerätä');
+  assert.equal(r.state.carried, 0);
+  // Kun taikuri poistuu vähintään 5 m pudotuspaikasta ja
+  // palaa, kristalli kerätään taas.
+  r = peliStep(r.state, { wizard: { x: 3, z: 18, y: 0.06 }, active: true, dt: 0.5 }, noColliders);
+  assert.equal(r.state.crystals[0].state, 'field', '7 m päässä ei kerätä');
+  r = peliStep(r.state, { wizard: { x: 3, z: 11, y: 0.06 }, active: true, dt: 0.5 }, noColliders);
+  assert.equal(r.state.crystals[0].state, 'carried', 'poistumisen jälkeen palatessa kerätään taas');
   assert.equal(r.state.carried, 1);
 });
 
@@ -297,23 +306,66 @@ test('tallennus: kierros + virheellinen tallenne → null', () => {
 test('HUD-teksti: taso + elämät + kristallit; peli ohi / voitto', () => {
   const s = createPeli();
   const hud = peliHudText(s);
-  assert.match(hud, /Taso 1\/13/);
+  assert.match(hud, /T1\/13/);
   assert.match(hud, /♥♥♥/);
-  assert.match(hud, /0\/1 palautettu · 0 kannossa/);
-  assert.match(hud, /Kerää kristalli/);
+  assert.match(hud, /💎 0\/1 · 0 kannossa/);
+  assert.match(hud, /Kerää kristalli!/);
   const over = { ...s, phase: 'over', lives: 0 };
   assert.match(peliHudText(over), /Peli ohi/);
   const won = { ...s, phase: 'won' };
   assert.match(peliHudText(won), /Voitit!/);
   // Karusellin lähellä kannossa → palautusvihje.
   const carrying = { ...s, carried: 1 };
-  assert.match(peliHudText(carrying, { x: 11.5, z: 12 }), /Palauta karuselliin!/);
+  assert.match(peliHudText(carrying, { x: 11.5, z: 12 }), /→ karuselliin!/);
   // 2D-merkit: vain kentällä olevat kristallit + ihmiset.
   const markers = peliMarkers(s);
   assert.equal(markers.crystals.length, 1);
   assert.equal(markers.people.length, SENATINTORI_PELI_IHMISIA);
   const s2 = stepTo(s, 3, 11, 0.06).state;
   assert.equal(peliMarkers(s2).crystals.length, 0, 'kannettu kristalli ei näy kentällä');
+});
+
+test('HUD-teksti: pahinkin rivi mahtuu yhdelle riville 886 px:ssä (korjauskierros 2)', () => {
+  // Taso 13, koukulla 2, jäähtymässä, varoitus, palautusvihje.
+  const s = {
+    ...createPeli(),
+    level: 13,
+    lives: 3,
+    delivered: 12,
+    carried: 1,
+    hookCollected: [{ id: 'a' }, { id: 'b' }],
+    warning: true,
+    crystals: SENATINTORI_PELI_KRISTALLIT.map((c) => ({ ...c, state: 'field' })),
+  };
+  const hud = peliHudText(s, { x: 11.5, z: 12 }, { freeze: { ready: false, readyIn: 7 } });
+  assert.ok(hud.length <= 80, `HUD ${hud.length} merkkiä (max 80): ${hud}`);
+  assert.match(hud, /→ karuselliin!/);
+});
+
+test('palautus: 4 m säde karusellille (korjauskierros 2)', () => {
+  let s = createPeli();
+  s.level = 2;
+  s.crystals = [
+    { ...SENATINTORI_PELI_KRISTALLIT[0], state: 'field' },
+    { ...SENATINTORI_PELI_KRISTALLIT[1], state: 'field' },
+  ];
+  s = stepTo(s, 3, 11, 0.06).state; // kerää 1. kristalli
+  assert.equal(s.carried, 1);
+  // 3,5 m päässä karusellista (11.5, 7.5): ennen ei lauennut (2,5 m),
+  // nyt laukeaa — tarkistaja käveli 13,7 m päässä eikä palautus lauennut.
+  s = stepTo(s, 11.5, 11, 0.06).state;
+  assert.equal(s.delivered, 1, 'palautus laukeaa 3,5 m päässä');
+  assert.equal(s.carried, 0);
+  assert.equal(s.level, 2, 'taso ei valmistu yhden palautuksesta');
+});
+
+test('palautusmerkki: karuselli näkyy 2D-kartan merkeissä (korjauskierros 2)', () => {
+  const s = createPeli();
+  const markers = peliMarkers(s);
+  assert.deepEqual(markers.delivery, { x: 11.5, z: 7.5 });
+  const over = { ...s, phase: 'over' };
+  assert.equal(peliMarkers(over).delivery, null, 'peli ohi → ei palautusmerkkiä');
+  assert.equal(peliMarkers(null).delivery, undefined, 'ei peliä → ei merkkiä');
 });
 
 test('peli ei etene kun taikuri ei kävele (ratikka/tikkaat/ohjaamo)', () => {
@@ -542,13 +594,13 @@ test('HUD + merkit: jäädytys, varoitus, koukku ja jahti näkyvät', () => {
   // Jäähdytys näkyy HUDissa (3.0:n loitsu) — V1:llä ei näytetä.
   s.freezeCooldownUntil = 5;
   s.time = 0;
-  assert.match(peliHudText(s, null, { freeze: peliFreezeStatus(s) }), /Loitsu 5 s/, 'jäähdytys HUDissa');
-  assert.doesNotMatch(peliHudText(s), /Loitsu/, 'V1:llä ei loitsuriviä');
+  assert.match(peliHudText(s, null, { freeze: peliFreezeStatus(s) }), /❄️ 5s/, 'jäähdytys HUDissa');
+  assert.doesNotMatch(peliHudText(s), /❄️/, 'V1:llä ei loitsuriviä');
   s.time = 6;
-  assert.match(peliHudText(s, null, { freeze: peliFreezeStatus(s) }), /Loitsu valmis/, 'valmis loitsu HUDissa');
+  assert.match(peliHudText(s, null, { freeze: peliFreezeStatus(s) }), /❄️ valmis/, 'valmis loitsu HUDissa');
   // Varoitus + koukku HUDissa.
   const warned = { ...s, warning: true, hookCollected: ['korkea:sininen'] };
-  assert.match(peliHudText(warned), /Ihminen lähellä!/, 'varoitus HUDissa');
+  assert.match(peliHudText(warned), /⚠️ lähellä!/, 'varoitus HUDissa');
   assert.match(peliHudText(warned), /🪝 1/, 'koukku bonus HUDissa');
   // Merkit: jahtaava + jäässä oleva ihminen.
   const marked = createPeli();

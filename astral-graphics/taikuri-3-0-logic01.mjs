@@ -43,11 +43,31 @@ export const TAIKURI30_SPELL_PHASES = Object.freeze({
 });
 /** Alkuperäisen hahmon valinta: ?hahmo=taikuri-3-0 valitsee suoraan uuden
  *  taikurin (etusivun "Uusi taikuri" -korttilinkki), ?hahmo=taikuri
- *  vanhan; muuten tallennettu 3.0, tai V1 jos tallennusta ei ole. */
-export function resolveInitialCharacterId(saved30, hahmoParam) {
+ *  vanhan; muuten VIIMEKSI PELATTU hahmo, sitten tallennettu 3.0,
+ *  tai V1 jos tallennusta ei ole. (Korjauskierros 2: aiemmin
+ *  tallennettu 3.0 voitti aina, joten V1 palautui 3.0:ksi
+ *  latauksen jälkeen ja paikka luettiin väärästä tallenteesta.) */
+export function resolveInitialCharacterId(saved30, hahmoParam, lastPlayed) {
   if (hahmoParam === TAIKURI30_ID) return TAIKURI30_ID;
   if (hahmoParam === "taikuri") return "taikuri";
+  if (lastPlayed === TAIKURI30_ID) return TAIKURI30_ID;
+  if (lastPlayed === "taikuri") return "taikuri";
   return saved30 ? TAIKURI30_ID : "taikuri";
+}
+
+/** Viimeksi pelattu hahmo (latauksen yli säilyvä valinta). */
+export const TAIKURI_VIIMEISIN_HAHMO_KEY = "astral.senatintori.karttapohja.viimeisin-hahmo";
+export function saveLastCharacter(storage, id) {
+  try {
+    if (id === TAIKURI30_ID || id === "taikuri") storage?.setItem?.(TAIKURI_VIIMEISIN_HAHMO_KEY, id);
+  } catch { /* tallennus on best-effort */ }
+}
+export function loadLastCharacter(storage) {
+  try {
+    const raw = storage?.getItem?.(TAIKURI_VIIMEISIN_HAHMO_KEY);
+    if (raw === TAIKURI30_ID || raw === "taikuri") return raw;
+  } catch { /* tallennus on best-effort */ }
+  return null;
 }
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));

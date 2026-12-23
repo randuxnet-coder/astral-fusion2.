@@ -50,7 +50,7 @@
        ensin, alareunan vetolaatikko, tiivis ruudukko. Nämä säännöt
        koskevat vain kapeaa pystynäyttöä (<=520 px); leveällä
        vanha asettelu säilyy. */
-    #statusShort{display:none;font-size:12px;line-height:1.45;color:#b9ccd8;overflow-wrap:anywhere}
+    #statusShort{display:none;font-size:12px;line-height:1.45;color:#b9ccd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #menuBtn{display:none}
     #drawerBackdrop{display:none;position:fixed;inset:0;background:#0007;z-index:135}
     #drawerBackdrop[data-open="true"]{display:block}
@@ -116,7 +116,7 @@
   </style>
 </head>
 <body>
-  <canvas id="renderCanvas" aria-label="Senaatintorin karttapohjan 3D-näkymä"></canvas>
+  <canvas id="renderCanvas" tabindex="0" aria-label="Senaatintorin karttapohjan 3D-näkymä"></canvas>
   <div id="hud"><div id="panel">
     <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
     <div id="status">Ladataan karttapohjaa…</div>

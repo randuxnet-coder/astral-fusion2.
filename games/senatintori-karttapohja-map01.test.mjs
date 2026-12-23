@@ -25,6 +25,7 @@ import {
   drawKarttapohjaMap,
   karttapohjaBearing,
   karttapohjaCameraPositionFromArc,
+  karttapohjaCameraSafety,
   karttapohjaCameraYaw,
   karttapohjaCameraYawFromAlpha,
   karttapohjaClampIntoVisibleRect,
@@ -429,6 +430,31 @@ test("drawKarttapohjaCameraMarker: kartio osoittaa kameran katselusuuntaan KAIKI
   const def = karttapohjaHeading(karttapohjaCameraYaw([95, 110, 70], [-8, 20, -35]));
   assert.ok(def.x < -0.5 && def.y < -0.5,
     `oletusnäkymä luoteeseen, ei kaakkoon: (${def.x.toFixed(2)}, ${def.y.toFixed(2)})`);
+});
+
+test("karttapohjaCameraSafety: kohde kartan ulkopuolella → taikurin luo, beta ei horisontin alle, säde rajoihin (korjauskierros 2)", () => {
+  // Harmaa tyhjiö raahauksen jälkeen: kohde oli siirtynyt
+  // kartan ulkopuolelle (Babylonin oletus-pan, ei rajoja).
+  const far = karttapohjaCameraSafety({
+    beta: 1.2, radius: 9, target: [500, 1.1, 500], wizard: { x: 20, z: 46 },
+  });
+  assert.deepEqual(far.target, [20, 1.1, 46], "kartan ulkopuolinen kohde takaisin taikurin luo");
+  // Kartan sisällä oleva kohde säilyy (vapaa katselu).
+  const near = karttapohjaCameraSafety({
+    beta: 1.2, radius: 9, target: [-16, 18, -72], wizard: { x: 20, z: 46 },
+  });
+  assert.deepEqual(near.target, [-16, 18, -72], "kirkon kohde säilyy");
+  // Beta horisontin alle → rajataan (ei POV:ssa).
+  const beta = karttapohjaCameraSafety({ beta: 2.5, radius: 9, target: [0, 1, 0], wizard: { x: 0, z: 0 } });
+  assert.ok(beta.beta <= Math.PI / 2 - 0.02, "beta rajataan horisontin yläpuolelle");
+  // POV:ssa katse ylös (beta > π/2) on sallittu.
+  const pov = karttapohjaCameraSafety({ beta: 2.5, radius: 3, target: [0, 1, 0], wizard: { x: 0, z: 0 }, pov: true });
+  assert.equal(pov.beta, 2.5, "POV:n beta koskematon");
+  // Säde rajoihin.
+  const radius = karttapohjaCameraSafety({ beta: 1, radius: 500, target: [0, 1, 0], wizard: { x: 0, z: 0 } });
+  assert.equal(radius.radius, 300);
+  const radiusLow = karttapohjaCameraSafety({ beta: 1, radius: 0.2, target: [0, 1, 0], wizard: { x: 0, z: 0 } });
+  assert.equal(radiusLow.radius, 1);
 });
 
 // --- stub-DOM -----------------------------------------------------------------
@@ -1530,14 +1556,72 @@ test("drawKarttapohjaMap: taikuri + suuntimaviiva piirtyvät kun kohde on asetet
     view: {}, wizard: { x: 20, z: 46 }, bearingTarget: { x: 0, z: -6 },
   });
   assert.equal(ctx.calls.images, 3);
-  // Kameramerkki (3 kaarta) + taikuripiste (1) + kohderengas (1) = 5.
-  assert.equal(ctx.calls.arcs.length, 5, "merkki + taikuri + kohde");
+  // Kameramerkki (3 kaarta) + kohderengas (1) = 4; taikuri on
+  // kolmio (korjauskierros 2: ympyrä korvattiin kolmiolla,
+  // jotta se erottuu minikartalla kameran punaisesta kolmiosta).
+  assert.equal(ctx.calls.arcs.length, 4, "merkki + kohde (taikuri on kolmio, ei kaari)");
   assert.ok(ctx.calls.lines.length >= 2, "suuntimaviiva + kohteen rasti");
-  // Ilman kohdetta: vain taikuripiste, ei viivaa.
+  // Ilman kohdetta: vain taikurin kolmio (1 siirto + 2 viivaa), ei kaaria.
   const ctx2 = recordingCtx();
   drawKarttapohjaBearing(ctx2, { width: W, height: H, view: {}, wizard: { x: 20, z: 46 }, bearingTarget: null });
-  assert.equal(ctx2.calls.arcs.length, 1, "vain taikuripiste");
-  assert.equal(ctx2.calls.lines.length, 0, "ei viivaa ilman kohdetta");
+  assert.equal(ctx2.calls.arcs.length, 0, "taikurin kolmio ei ole kaari");
+  assert.equal(ctx2.calls.moves.length, 1, "kolmion kärki");
+  assert.equal(ctx2.calls.lines.length, 2, "kolmion sivut");
+});
+
+test("paneeli: taikurin kolmiomerkki seuraa liikettä ilman latausta (korjauskierros 2)", () => {
+  // Tarkistaja näki merkin jumissa (20,46): punainen kolmio on
+  // KAMERAN merkki (ei seuraa taikuria kun seuranta on katkaistu),
+  // kultainen taikurin merkki oli ~2 px eikä erottunut. Nyt
+  // taikurilla on iso kultainen kolmio — tämän testin on
+  // seurattava liikkuvaa taikuria päivityskierroksella.
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const wizardPos = { x: 20, z: 46 };
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10] }),
+    getWizard: () => ({ ...wizardPos }),
+  });
+  // Jaettu tallentava konteksti (stub palauttaa muuten uuden
+  // joka kutsulla, eikä piirtoa voisi verrata).
+  const ctx = recordingCtx();
+  map.canvas.getContext = () => ctx;
+  const topVertex = () => {
+    const p = karttapohjaWorldToMap(wizardPos.x, wizardPos.z, map.canvas.width, map.canvas.height, karttapohjaViewBounds({}));
+    return [p.x, p.y - 12];
+  };
+  const lastMove = () => ctx.calls.moves.at(-1);
+  map.update();
+  const first = lastMove();
+  const want1 = topVertex();
+  assert.ok(first && Math.abs(first[0] - want1[0]) < 1 && Math.abs(first[1] - want1[1]) < 1,
+    `kolmio lähtöpaikassa (20,46): ${JSON.stringify(first)} != ${JSON.stringify(want1)}`);
+  ctx.calls.moves.length = 0; ctx.calls.lines.length = 0;
+  wizardPos.x = 0; wizardPos.z = -61;
+  map.update();
+  const second = lastMove();
+  const want2 = topVertex();
+  assert.ok(second && Math.abs(second[0] - want2[0]) < 1 && Math.abs(second[1] - want2[1]) < 1,
+    `kolmio seurasi taikuria (0,-61): ${JSON.stringify(second)} != ${JSON.stringify(want2)}`);
+  assert.ok(Math.hypot(second[0] - first[0], second[1] - first[1]) > 10, "merkki liikkui");
+  map.destroy();
+});
+
+test("drawKarttapohjaGameMarkers: palautuspiste (karuselli) piirtyy kultaisena renkaana (korjauskierros 2)", () => {
+  const ctx = recordingCtx();
+  const drawn = drawKarttapohjaGameMarkers(ctx, {
+    width: W, height: H, view: {},
+    game: { crystals: [], people: [], delivery: { x: 11.5, z: 7.5 } },
+  });
+  assert.equal(drawn, true);
+  const p = karttapohjaWorldToMap(11.5, 7.5, W, H, karttapohjaViewBounds({}));
+  const ring = ctx.calls.arcs.find((a) => a[2] === 12);
+  assert.ok(ring, "palautusrenkaan kaari piirtyy");
+  assert.ok(Math.abs(ring[0] - p.x) < 1 && Math.abs(ring[1] - p.y) < 1,
+    `rengas karusellin kohdalla: ${JSON.stringify(ring)} != (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
+  const ctx2 = recordingCtx();
+  assert.equal(drawKarttapohjaGameMarkers(ctx2, { width: W, height: H, view: {}, game: { crystals: [], people: [], delivery: null } }), false, "ilman palautuspistettä ei piirretä");
 });
 
 test("paneeli: kompassi näyttää kameran suunnan samassa päivityksessä kuin kartta", () => {

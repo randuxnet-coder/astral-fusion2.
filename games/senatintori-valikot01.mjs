@@ -53,7 +53,11 @@ export const KARTTAPOHJA_ACTION_MENU_ORDER = Object.freeze([
   "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn",
   "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn",
   "wizardBoardBtn", "wizardAlightBtn",
-  "wizardClimbBtn", "wizardCabBtn",
+  // "Kävele nosturille" (korjauskierros 2): nappi oli olemassa
+  // (updateWizardButtons näyttää sen kävellessä) mutta puuttui
+  // valikon järjestyksestä, joten tarkistaja ei löytänyt sitä
+  // "✦ Toimi" -valikosta — eikä nosturia 3D:stä/kartasta.
+  "wizardClimbBtn", "wizardWalkToCraneBtn", "wizardCabBtn",
   "wizardSlewLeftBtn", "wizardSlewRightBtn",
   "wizardHookUpBtn", "wizardHookDownBtn",
   "chars",
@@ -169,12 +173,15 @@ export function karttapohjaDrawerSwipeClose({ startY, endY } = {}) {
 /**
  * Yhden rivin tila tiivistettyyn infopaneeliin: FPS + taikurin
  * paikka (+ valinnainen lisä, esim. tila). Puuttuvat arvot
- * näytetään viivana, ei kaaduta.
+ * näytetään viivana, ei kaaduta. y mukana (korjauskierros 2:
+ * otsikko näytti vain (x,z) — terassilla/nosturissa korkeus
+ * on olennainen). Rivi ei saa rivittyä (CSS nowrap).
  */
-export function karttapohjaStatusLine({ fps, x, z, extra } = {}) {
+export function karttapohjaStatusLine({ fps, x, y, z, extra } = {}) {
   const fpsText = Number.isFinite(fps) ? `${Math.round(fps)} FPS` : "– FPS";
   const xText = Number.isFinite(x) ? x.toFixed(0) : "–";
   const zText = Number.isFinite(z) ? z.toFixed(0) : "–";
-  const base = `${fpsText} · taikuri (${xText}, ${zText})`;
+  const yText = Number.isFinite(y) ? `, ${y.toFixed(0)}` : "";
+  const base = `${fpsText} · taikuri (${xText}, ${zText}${yText})`;
   return extra ? `${base} · ${extra}` : base;
 }

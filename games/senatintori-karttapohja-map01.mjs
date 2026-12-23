@@ -490,6 +490,37 @@ export function karttapohjaCameraPositionFromArc(camera) {
   ];
 }
 
+/** Kameran turvaverkon beta-raja: kamera ei horisontin alle. */
+export const KARTTAPOHJA_CAMERA_SAFETY_MAX_BETA = Math.PI / 2 - 0.02;
+
+/**
+ * Kameran turvaverkko (korjauskierros 2, 2026-12-23): 3D-näkymän
+ * raahaus jätti koko 3D:n harmaaksi tyhjiöksi — kohde oli
+ * siirtynyt kartan ulkopuolelle (Babylonin oletus-pan, kahden
+ * sormen veto, ei rajoja) ja ruudulla oli vain tyhjää tilaa
+ * (taustaväri harmaa). Puhdas apuri, demo kutsuu joka
+ * askeleella kävelytilassa (ei POV:ssa, jossa katse ylös on
+ * beta > π/2): beta ei horisontin alle, säde annettuihin
+ * rajoihin, kohde rajataan kartan alueelle (ulkopuolella →
+ * taikurin luo). Vapaa katselu kartan sisällä säilyy.
+ */
+export function karttapohjaCameraSafety({ beta, radius, target, wizard, pov = false, minRadius = 1, maxRadius = 300, bounds = KARTTAPOHJA_MAP_BOUNDS } = {}) {
+  const out = {
+    beta: Number.isFinite(beta) ? beta : Math.PI / 3,
+    radius: Number.isFinite(radius) ? radius : 10,
+    target: Array.isArray(target) ? [...target] : [0, 1, 0],
+  };
+  if (!pov && out.beta > KARTTAPOHJA_CAMERA_SAFETY_MAX_BETA) out.beta = KARTTAPOHJA_CAMERA_SAFETY_MAX_BETA;
+  if (out.radius < minRadius) out.radius = minRadius;
+  if (out.radius > maxRadius) out.radius = maxRadius;
+  if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z) && bounds) {
+    const tx = Math.max(bounds.minX, Math.min(bounds.maxX, out.target[0]));
+    const tz = Math.max(bounds.minZ, Math.min(bounds.maxZ, out.target[2]));
+    if (tx !== out.target[0] || tz !== out.target[2]) out.target = [wizard.x, out.target[1], wizard.z];
+  }
+  return out;
+}
+
 /**
  * Merkkiä varten: kameran paikka + katselusuunta (yaw).
  * Arc-parametrit ovat arvovaltaiset: Babylon päivittää johdetun
@@ -652,11 +683,20 @@ export function drawKarttapohjaBearing(ctx, { width, height, view = {}, wizard =
   let from = null;
   if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z)) {
     from = toMap(wizard.x, wizard.z);
+    // Taikurin oma merkki: kultainen kolmio valkoisella
+    // ääriviivalla (korjauskierros 2: aiempi r=6 ympyrä oli
+    // minikartalla ~2 px eikä erottunut — tarkistaja luki
+    // punaisen KAMERAn kolmiota taikurin merkkinä, eikä se
+    // seuraa taikuria kun seuranta on katkaistu vedolla).
+    // Kolmio osoittaa pohjoiseen (−z = ylös kartalla).
     ctx.fillStyle = "#e7bd6b";
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(from.x, from.y, 6, 0, Math.PI * 2);
+    ctx.moveTo(from.x, from.y - 12);
+    ctx.lineTo(from.x + 10, from.y + 9);
+    ctx.lineTo(from.x - 10, from.y + 9);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
@@ -701,7 +741,10 @@ export function drawKarttapohjaBearing(ctx, { width, height, view = {}, wizard =
  * Kehityskierros 1: jahtaava ihminen (chasing) saa punaisen
  * varoitusrenkaan, jäässä oleva (frozen) piirretään vaalean-
  * sinisenä — pelaaja näkee tilanteen kartalta.
- * game: { crystals: [{ x, z, color }], people: [{ x, z, chasing?, frozen? }] } | null.
+ * Korjauskierros 2: palautuspiste (game.delivery: karuselli)
+ * piirretään kultaisena renkaana + timanttina, jotta pelaaja
+ * löytää karusellin — pohjoispään vihreä ympyrä on kupoli.
+ * game: { crystals: [{ x, z, color }], people: [{ x, z, chasing?, frozen? }], delivery: { x, z } | null } | null.
  */
 export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game = null }) {
   if (!game) return false;
@@ -716,6 +759,22 @@ export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game
     ctx.closePath?.();
   };
   let drawn = false;
+  if (game.delivery && Number.isFinite(game.delivery.x) && Number.isFinite(game.delivery.z)) {
+    const p = toMap(game.delivery.x, game.delivery.z);
+    ctx.strokeStyle = "#e7bd6b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#e7bd6b";
+    diamond(p.x, p.y, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    diamond(p.x, p.y, 6);
+    ctx.stroke();
+    drawn = true;
+  }
   for (const c of game.crystals || []) {
     if (!Number.isFinite(c?.x) || !Number.isFinite(c?.z)) continue;
     const p = toMap(c.x, c.z);

@@ -58,8 +58,10 @@ export const SENATINTORI_PELI_IHMISIA = 6;
 export const SENATINTORI_PELI_ELAMAT = 3;
 /** Keräys 2,5 m säteellä (sama kuin kirjaston collectRadius). */
 export const SENATINTORI_PELI_KERAYS_SADE_M = 2.5;
-/** Palautus karusellin lavan luona 2,5 m säteellä. */
-export const SENATINTORI_PELI_TOIMITUS_SADE_M = 2.5;
+/** Palautus karusellin lavan luona 4 m säteellä (korjauskierros 2:
+ *  2,5 m oli liian ahdas — lava on 7×7 m ja palautuspiste sen
+ *  lounaiskulmassa; 4 m kattaa lavan kulman + lähestymisen). */
+export const SENATINTORI_PELI_TOIMITUS_SADE_M = 4;
 /** Kosketus ihmiseen ~0,8 m säteellä. */
 export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.8;
 /** Keräys vaatii myös korkeuden: taikurin jalat enintään 2 m
@@ -67,6 +69,13 @@ export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.8;
  *  kerättyä terassin alta). */
 export const SENATINTORI_PELI_KORKEUS_SADE_M = 2.0;
 /** Koskemattomuus kosketuksen jälkeen (s), taikuri välkkyy. */
+/** Kosketuksessa pudonnut kristalli: taikurin on poistuttava
+ *  vähintään 5 m pudotuspaikasta ennen kuin sen voi kerätä
+ *  uudelleen (korjauskierros 2: pelkkä 2 s tauko ei riittänyt —
+ *  paikallaan seissyt taikuri keräsi kristallin takaisin heti
+ *  tauon päätyttyä, joten kosketus maksoi vain elämän).
+ *  Pudotuspaikka on taikurin paikka kosketushetkellä. */
+export const SENATINTORI_PELI_PUDOTUS_ETAISYYS_M = 5;
 export const SENATINTORI_PELI_KOSKEMATTOMUUS_S = 2;
 /** Loitsun jäädytys (kehityskierros 1): säde 8 m, kesto 3 s,
  *  jäähdytys 10 s. Vain 3.0:lla (loitsu on 3.0:n toiminto). */
@@ -384,6 +393,11 @@ export function peliStep(state, input = {}, env = {}) {
         if (c.state === "carried") {
           c.state = "field";
           c.droppedUntil = s.time + SENATINTORI_PELI_KOSKEMATTOMUUS_S;
+          // Pudotuspaikka (korjauskierros 2): kristalli palaa
+          // alkuperäiselle paikalleen, mutta taikuri seisoo
+          // yleensä sen päällä — ilman etäisyyssääntöä hän
+          // keräisi sen takaisin heti tauon päätyttyä.
+          c.droppedAt = { x: wiz.x, z: wiz.z };
         }
       }
       s.carried = 0;
@@ -425,11 +439,22 @@ export function peliStep(state, input = {}, env = {}) {
   }
 
   // Keräys automaattisesti 2,5 m säteellä (+ korkeus 2 m).
-  // Juuri pudonnutta kristallia ei kerätä keräystauon aikana.
+  // Juuri pudonnutta kristallia ei kerätä keräystauon aikana
+  // eikä ennen kuin taikuri on poistunut vähintään 5 m
+  // pudotuspaikasta (korjauskierros 2: paikallaan seisominen
+  // ei saa palauttaa kannettuja kristalleja ilmaiseksi).
+  // Etäisyys on salpa: kun taikuri on kerran käynyt ≥5 m
+  // päässä, pudotuspaikka nollataan ja kristalli kerätään
+  // normaalisti — muuten kristalli olisi ikuisesti
+  // keräämätön, koska se on samassa kohdassa kuin pudotus.
   if (active) {
     for (const c of s.crystals) {
       if (c.state !== "field") continue;
       if ((c.droppedUntil || 0) > s.time) continue;
+      if (c.droppedAt) {
+        if (dist2d(c.droppedAt.x, c.droppedAt.z, wiz.x, wiz.z) >= SENATINTORI_PELI_PUDOTUS_ETAISYYS_M) c.droppedAt = null;
+        else continue;
+      }
       if (dist2d(c.x, c.z, wiz.x, wiz.z) <= SENATINTORI_PELI_KERAYS_SADE_M
         && Math.abs(wizardY - c.y) <= SENATINTORI_PELI_KORKEUS_SADE_M) {
         c.state = "carried";
@@ -511,23 +536,29 @@ export function peliHudText(state, wizard = null, opts = {}) {
   if (state.phase === "over") return `Peli ohi · Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts}`;
   if (state.phase === "won") return `Voitit! · ${SENATINTORI_PELI_TASOJA}/${SENATINTORI_PELI_TASOJA} tasoa · ${hearts}`;
   const total = state.crystals.length;
-  let text = `Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts} · 💎 ${state.delivered}/${total} palautettu · ${state.carried} kannossa`;
+  // Tiivis muoto (korjauskierros 2): pitkä rivi katkesi kahdelle
+  // riville 886 px leveydellä — lyhenteet + ei turhia sanoja,
+  // silti luettava. Pahin tapaus ~73 merkkiä (ks. testi).
+  let text = `T${state.level}/${SENATINTORI_PELI_TASOJA} ${hearts} 💎 ${state.delivered}/${total} · ${state.carried} kannossa`;
   if ((state.hookCollected || []).length > 0) text += ` · 🪝 ${state.hookCollected.length}`;
   if (opts?.freeze) {
-    text += opts.freeze.ready ? " · ❄️ Loitsu valmis" : ` · ❄️ Loitsu ${opts.freeze.readyIn} s`;
+    text += opts.freeze.ready ? " · ❄️ valmis" : ` · ❄️ ${opts.freeze.readyIn}s`;
   }
-  if (state.warning) text += " · ⚠️ Ihminen lähellä!";
+  if (state.warning) text += " · ⚠️ lähellä!";
   if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z) && state.carried > 0) {
     const d = dist2d(wizard.x, wizard.z, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z);
-    if (d <= 12) text += " · Palauta karuselliin!";
+    if (d <= 12) text += " · → karuselliin!";
   } else if (state.level === 1 && state.delivered === 0 && state.carried === 0) {
-    text += " · Kerää kristalli, välttele ihmisiä";
+    text += " · Kerää kristalli!";
   }
   return text;
 }
 
 /** 2D-kartan merkit: kentällä olevat kristallit + ihmiset
- *  (chasing: jahtaa — varoitus; frozen: jäässä). */
+ *  (chasing: jahtaa — varoitus; frozen: jäässä). Palautuspiste
+ *  (delivery: karuselli) mukana pelin aikana (korjauskierros 2:
+ *  tarkistaja ei löytänyt karusellia kartalta — pohjoispään
+ *  vihreä ympyrä on kupoli, ei karuselli). */
 export function peliMarkers(state) {
   if (!state) return { crystals: [], people: [] };
   return {
@@ -537,6 +568,7 @@ export function peliMarkers(state) {
       chasing: p.mode === "chase",
       frozen: (p.frozenUntil || 0) > (state.time || 0),
     })),
+    delivery: state.phase === "play" ? { ...SENATINTORI_PELI_KARUSELLI } : null,
   };
 }
 

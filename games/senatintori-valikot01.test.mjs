@@ -121,6 +121,10 @@ test("valikot: yhden rivin tila näyttää FPS:n ja taikurin paikan", () => {
     "12 FPS · taikuri (0, 0) · ohjaamossa",
   );
   assert.equal(karttapohjaStatusLine({}), "– FPS · taikuri (–, –)");
+  // y mukana (korjauskierros 2): otsikko näytti vain (x,z) —
+  // terassilla (y 7) / nosturissa korkeus on olennainen.
+  assert.equal(karttapohjaStatusLine({ fps: 17, x: -40, y: 7.25, z: -70 }), "17 FPS · taikuri (-40, -70, 7)");
+  assert.equal(karttapohjaStatusLine({ fps: 17, x: 20, y: 0.06, z: 46 }), "17 FPS · taikuri (20, 46, 0)");
 });
 
 test("valikot: laatikoiden näkyvyyssäännöt säilyvät (vetolaatikko ei muuta niitä)", () => {
@@ -148,6 +152,19 @@ test("valikot: toimintovalikko — järjestys seuraa laatikoiden järjestystä",
     karttapohjaActionMenuItems({ wizardJumpBtn: "none", wizardSpellBtn: "" }),
     ["wizardSpellBtn", "chars"],
   );
+});
+
+test("valikot: toimintovalikko — 'Kävele nosturille' löytyy valikosta (korjauskierros 2)", () => {
+  // Nappi oli olemassa mutta puuttui valikon järjestyksestä,
+  // joten tarkistaja ei löytänyt sitä "✦ Toimi" -valikosta.
+  const items = karttapohjaActionMenuItems({ wizardWalkToCraneBtn: "", wizardClimbBtn: "none" });
+  assert.ok(items.includes("wizardWalkToCraneBtn"), "kävely nosturille valikossa kun nappi näkyvissä");
+  // Järjestys: kiipeämisen jälkeen, ohjaamonapin edellä (nosturiryhmä).
+  const order = [...KARTTAPOHJA_ACTION_MENU_ORDER];
+  assert.ok(order.indexOf("wizardWalkToCraneBtn") > order.indexOf("wizardClimbBtn"));
+  assert.ok(order.indexOf("wizardWalkToCraneBtn") < order.indexOf("wizardCabBtn"));
+  // Piilossa ("none") ei näy valikossa.
+  assert.ok(!karttapohjaActionMenuItems({ wizardWalkToCraneBtn: "none" }).includes("wizardWalkToCraneBtn"));
 });
 
 test("valikot: toimintovalikko — perus-tila V1 vs 3.0", () => {

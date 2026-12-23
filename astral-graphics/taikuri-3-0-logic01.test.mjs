@@ -37,6 +37,8 @@ import {
   saveTaikuri30,
   loadTaikuri30,
   resolveInitialCharacterId,
+  saveLastCharacter,
+  loadLastCharacter,
 } from './taikuri-3-0-logic01.mjs';
 import { moveWizard, saveTaikuri, loadTaikuri, TAIKURI_SAVE_KEY } from './taikuri-logic01.mjs';
 import {
@@ -107,6 +109,34 @@ test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suor
   assert.equal(resolveInitialCharacterId(null, null), 'taikuri');
   assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri'), 'taikuri');
   assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), 'taikuri');
+});
+
+test('resolveInitialCharacterId: viimeksi pelattu hahmo voittaa tallennetun 3.0:n (korjauskierros 2)', () => {
+  // V1 pelattu viimeksi + 3.0-tallenne olemassa → V1 (ennen: 3.0).
+  assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, null, 'taikuri'), 'taikuri');
+  // 3.0 pelattu viimeksi, ei tallennetta → 3.0.
+  assert.equal(resolveInitialCharacterId(null, null, TAIKURI30_ID), TAIKURI30_ID);
+  // ?hahmo-parametri voittaa viimeksi pelatun.
+  assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, 'taikuri-3-0', 'taikuri'), TAIKURI30_ID);
+  assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, 'taikuri', TAIKURI30_ID), 'taikuri');
+  // Virheellinen viimeksi pelattu ei vaikuta.
+  assert.equal(resolveInitialCharacterId({ x: 2, z: 1 }, null, 'lohikaarme'), TAIKURI30_ID);
+  assert.equal(resolveInitialCharacterId(null, null, 'lohikaarme'), 'taikuri');
+});
+
+test('viimeksi pelattu hahmo: tallennus + lataus (korjauskierros 2)', () => {
+  const store = new Map();
+  const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
+  assert.equal(loadLastCharacter(storage), null);
+  saveLastCharacter(storage, 'taikuri');
+  assert.equal(loadLastCharacter(storage), 'taikuri');
+  saveLastCharacter(storage, TAIKURI30_ID);
+  assert.equal(loadLastCharacter(storage), TAIKURI30_ID);
+  // Virheellinen arvo ei tallennu / ei lataudu.
+  saveLastCharacter(storage, 'lohikaarme');
+  assert.equal(loadLastCharacter(storage), TAIKURI30_ID);
+  const bad = { getItem: () => 'lohikaarme' };
+  assert.equal(loadLastCharacter(bad), null);
 });
 
 test('buildTaikuri30: 118 osaa, pitkä harmaa parta rintaan asti, tummansininen takki (referenssi 2026-12-23)', () => {
