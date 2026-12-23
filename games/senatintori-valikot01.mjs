@@ -176,12 +176,14 @@ export function karttapohjaDrawerSwipeClose({ startY, endY } = {}) {
  * näytetään viivana, ei kaaduta. y mukana (korjauskierros 2:
  * otsikko näytti vain (x,z) — terassilla/nosturissa korkeus
  * on olennainen). Rivi ei saa rivittyä (CSS nowrap).
+ * Korjauskierros 3: "taikuri"-sana pois — pelkkä koordinaatti
+ * (lyhyempi rivi, 886 px:ssä ellipsis söi pelin vihjeen).
  */
 export function karttapohjaStatusLine({ fps, x, y, z, extra } = {}) {
   const fpsText = Number.isFinite(fps) ? `${Math.round(fps)} FPS` : "– FPS";
   const xText = Number.isFinite(x) ? x.toFixed(0) : "–";
   const zText = Number.isFinite(z) ? z.toFixed(0) : "–";
   const yText = Number.isFinite(y) ? `, ${y.toFixed(0)}` : "";
-  const base = `${fpsText} · taikuri (${xText}, ${zText}${yText})`;
+  const base = `${fpsText} · (${xText}, ${zText}${yText})`;
   return extra ? `${base} · ${extra}` : base;
 }

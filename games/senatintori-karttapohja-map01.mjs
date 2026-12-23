@@ -522,6 +522,78 @@ export function karttapohjaCameraSafety({ beta, radius, target, wizard, pov = fa
 }
 
 /**
+ * Joystickin vastekäyrä (korjauskierros 3, kohta l): yksi veto
+ * liikutti 0 m — lyhyt veto (~0,1–0,2) antoi 0,2–0,4 m/s,
+ * eli 6–12 cm 0,3 s vedolla, mikä pyöristyy 0 m:iin.
+ * Kuollut alue alle 0,15 → 0; sen yli vaste skaalataan
+ * [0,25, 1]:iin, jotta lyhytkin veto liikuttaa taikuria
+ * selvästi (0,25 × 2,2 m/s ≈ 0,55 m/s). Puhdas funktio.
+ */
+export const KARTTAPOHJA_JOYSTICK_DEAD_ZONE = 0.15;
+export const KARTTAPOHJA_JOYSTICK_MIN_OUTPUT = 0.25;
+export function karttapohjaJoystickResponse(mag) {
+  if (!Number.isFinite(mag) || mag <= KARTTAPOHJA_JOYSTICK_DEAD_ZONE) return 0;
+  if (mag >= 1) return 1;
+  const t = (mag - KARTTAPOHJA_JOYSTICK_DEAD_ZONE) / (1 - KARTTAPOHJA_JOYSTICK_DEAD_ZONE);
+  return KARTTAPOHJA_JOYSTICK_MIN_OUTPUT + (1 - KARTTAPOHJA_JOYSTICK_MIN_OUTPUT) * t;
+}
+
+/**
+ * POV-kameran kohteen rajaus (korjauskierros 3, kohta g):
+ * kierroksen 2 turvaverkko ohitti POV:n, ja raahaus harmaannutti
+ * näkymän — katse ylös taivaaseen (tasainen harmaa taustaväri)
+ * tai kartan ulkopuolelle. Kohde (taikurin silmistä d metrin
+ * päässä katselusuuntaan) rajataan: y ≥ 0,3 m, x/z kartan
+ * sisälle. Palauttaa rajatun kohteen + tehollisen etäisyyden
+ * (lyhenee, jos kohde osuisi rajaan).
+ */
+export const KARTTAPOHJA_POV_MIN_TARGET_Y = 0.3;
+export function karttapohjaPovCameraClamp({ wizard, target, bounds = KARTTAPOHJA_MAP_BOUNDS } = {}) {
+  if (!wizard || !Number.isFinite(wizard.x) || !Number.isFinite(wizard.z) || !Array.isArray(target)) return null;
+  const wy = Number.isFinite(wizard.y) ? wizard.y : 0;
+  const out = [...target];
+  if (bounds) {
+    out[0] = Math.max(bounds.minX, Math.min(bounds.maxX, out[0]));
+    out[2] = Math.max(bounds.minZ, Math.min(bounds.maxZ, out[2]));
+  }
+  if (!Number.isFinite(out[1]) || out[1] < KARTTAPOHJA_POV_MIN_TARGET_Y) out[1] = KARTTAPOHJA_POV_MIN_TARGET_Y;
+  const d = Math.hypot(out[0] - wizard.x, out[1] - wy, out[2] - wizard.z);
+  return { target: out, distance: d };
+}
+
+/**
+ * Kameran ja taikurin välisen pylvään tunnistus (korjauskierros 3,
+ * kohta b): lampun pylväs / ratikkapysäkin tolppa peitti taikurin
+ * kokonaan. Pylväät ovat katukalusteita (eivät törmääjiä), mutta
+ * kamera ei saa jäädä niiden taakse. poles: [{x, z, r, h, y0}]
+ * (pystysuora sylinteri, y y0..y0+h; y0 oletus 0 — terassin
+ * lamput alkavat y 7,25). Palauttaa ensimmäisen
+ * peittävän pylvään + sen kohdan (t 0..1 kamerasta taikuriin),
+ * tai null, jos näköyhteys on vapaa.
+ */
+export function karttapohjaCameraOcclusion({ camera, wizard, poles = [] } = {}) {
+  if (!camera || !wizard || !Array.isArray(poles)) return null;
+  const cx = camera[0], cy = camera[1], cz = camera[2];
+  const wx = wizard.x, wy = Number.isFinite(wizard.y) ? wizard.y : 0, wz = wizard.z;
+  if (![cx, cy, cz, wx, wy, wz].every(Number.isFinite)) return null;
+  const dx = wx - cx, dy = wy - cy, dz = wz - cz;
+  const len2 = dx * dx + dy * dy + dz * dz;
+  if (len2 <= 0) return null;
+  for (const p of poles) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+    const pr = (Number.isFinite(p.r) ? p.r : 0.15) + 0.3; // pylväs + taikurin puolileveys
+    const y0 = Number.isFinite(p.y0) ? p.y0 : 0;
+    const ph = Number.isFinite(p.h) ? p.h : 4;
+    // Lähin piste XZ-tasossa pylvään akselille.
+    const t = Math.max(0, Math.min(1, ((p.x - cx) * dx + (p.z - cz) * dz) / (dx * dx + dz * dz)));
+    const px = cx + dx * t, pz = cz + dz * t, py = cy + dy * t;
+    const distXZ = Math.hypot(px - p.x, pz - p.z);
+    if (distXZ < pr && py >= y0 && py <= y0 + ph) return { pole: p, t, distance: distXZ };
+  }
+  return null;
+}
+
+/**
  * Merkkiä varten: kameran paikka + katselusuunta (yaw).
  * Arc-parametrit ovat arvovaltaiset: Babylon päivittää johdetun
  * `position`-vektorin vasta seuraavassa ruudussa, joten heti
@@ -744,6 +816,10 @@ export function drawKarttapohjaBearing(ctx, { width, height, view = {}, wizard =
  * Korjauskierros 2: palautuspiste (game.delivery: karuselli)
  * piirretään kultaisena renkaana + timanttina, jotta pelaaja
  * löytää karusellin — pohjoispään vihreä ympyrä on kupoli.
+ * Korjauskierros 3: palautuspiste piirretään VIIMEISEKSI ja
+ * isompana (rengas r=14, timantti r=8) — kristalli 2:n timantti
+ * peitti sen alleen; jäässä oleva saa valkoisen ulkorenkaan
+ * r=9 (erottuu jahtirenkaasta r=8 ja normaalista r=5).
  * game: { crystals: [{ x, z, color }], people: [{ x, z, chasing?, frozen? }], delivery: { x, z } | null } | null.
  */
 export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game = null }) {
@@ -759,22 +835,6 @@ export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game
     ctx.closePath?.();
   };
   let drawn = false;
-  if (game.delivery && Number.isFinite(game.delivery.x) && Number.isFinite(game.delivery.z)) {
-    const p = toMap(game.delivery.x, game.delivery.z);
-    ctx.strokeStyle = "#e7bd6b";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#e7bd6b";
-    diamond(p.x, p.y, 6);
-    ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.5;
-    diamond(p.x, p.y, 6);
-    ctx.stroke();
-    drawn = true;
-  }
   for (const c of game.crystals || []) {
     if (!Number.isFinite(c?.x) || !Number.isFinite(c?.z)) continue;
     const p = toMap(c.x, c.z);
@@ -797,16 +857,46 @@ export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game
   for (const person of game.people || []) {
     if (!Number.isFinite(person?.x) || !Number.isFinite(person?.z)) continue;
     const p = toMap(person.x, person.z);
-    // Jäässä: vaaleansininen piste (kuten 3D:n sininen sävy);
-    // jahtaava: tumma piste + punainen varoitusrengas.
+    // Jäässä: vaaleansininen piste + VALKOINEN ulkorengas r=9
+    // (korjauskierros 3, kohta i: erottuu punaisesta jahtirenkaasta
+    // r=8 ja normaalista valkoisesta renkaasta r=5 — 3D:ssä sama
+    // jäädytys näkyy valkoisena järenkaana + timanttina).
+    // Jahtaava: tumma piste + punainen varoitusrengas.
     ctx.fillStyle = person.frozen ? "#7fd4ff" : "#23262c";
     ctx.beginPath();
     ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = person.chasing && !person.frozen ? "#ff5a5a" : "#ffffff";
-    ctx.lineWidth = person.chasing && !person.frozen ? 2.5 : 1.5;
+    if (person.frozen) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = person.chasing ? "#ff5a5a" : "#ffffff";
+      ctx.lineWidth = person.chasing ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, person.chasing ? 8 : 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    drawn = true;
+  }
+  // Palautuspiste VIIMEISEKSI (korjauskierros 3, kohta c):
+  // kristalli 2:n timantti (11.5,2) peitti sen alleen, kun merkki
+  // piirrettiin ensin. Isompi: rengas r=14, timantti r=8.
+  if (game.delivery && Number.isFinite(game.delivery.x) && Number.isFinite(game.delivery.z)) {
+    const p = toMap(game.delivery.x, game.delivery.z);
+    ctx.strokeStyle = "#e7bd6b";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, person.chasing && !person.frozen ? 8 : 5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#e7bd6b";
+    diamond(p.x, p.y, 8);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    diamond(p.x, p.y, 8);
     ctx.stroke();
     drawn = true;
   }

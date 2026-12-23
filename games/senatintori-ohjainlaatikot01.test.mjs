@@ -28,7 +28,7 @@ test("laatikot: kolme laatikkoa, jokainen #actions-nappi kuuluu yhteen", () => {
   assert.deepEqual(karttapohjaBoxButtonIds(), [
     "wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn",
     "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn",
-    "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "chars",
+    "wizardStopBtn", "wizardWalkToCraneBtn", "wizardFollowBtn", "wizardPovBtn", "chars",
     "wizardBoardBtn", "wizardAlightBtn",
     "wizardClimbBtn", "wizardCabBtn",
     "wizardSlewLeftBtn", "wizardSlewRightBtn",

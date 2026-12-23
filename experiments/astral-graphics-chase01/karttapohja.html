@@ -51,6 +51,9 @@
        koskevat vain kapeaa pystynäyttöä (<=520 px); leveällä
        vanha asettelu säilyy. */
     #statusShort{display:none;font-size:12px;line-height:1.45;color:#b9ccd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    /* Pelin tilannevihje (korjauskierros 3, kohta h): oma
+       elementti, jota statusrivin ellipsis ei syö. */
+    #gameHint{display:none;font-size:12px;line-height:1.45;color:#e7bd6b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #menuBtn{display:none}
     #drawerBackdrop{display:none;position:fixed;inset:0;background:#0007;z-index:135}
     #drawerBackdrop[data-open="true"]{display:block}
@@ -64,6 +67,7 @@
       #panel[data-collapsed="true"] #title::after{content:"▸"}
       #panel[data-collapsed="true"] #status,#panel[data-collapsed="true"] #help,#panel[data-collapsed="true"] #error{display:none}
       #panel[data-collapsed="true"] #statusShort{display:block}
+      #panel[data-collapsed="true"] #gameHint{display:block}
       /* Valikkonappi: joystickin pari alarivillä, aina näkyvissä. */
       #menuBtn{display:block;pointer-events:auto;min-width:44px;min-height:44px;font:inherit;font-size:15px;font-weight:600;color:#101b29;background:#e7bd6b;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 3px 12px #0007;cursor:pointer}
       #menuBtn:active{transform:scale(.96)}
@@ -121,6 +125,7 @@
     <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
     <div id="status">Ladataan karttapohjaa…</div>
     <div id="statusShort"></div>
+    <div id="gameHint"></div>
     <!-- Kehityskierros 1: tarinakehys + ennätykset aloitusnäkymässä. -->
     <div id="gameRecords"></div>
     <div id="help">🎮 Tarina: Torin taika hiipui — karuselli tarvitsee kristallinsa takaisin. Kerää 13 kristallia, välttele ihmisiä. Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät · ⇄ Vaihda näkymät: iso painike laajennetun apuikkunan otsikossa tai tuplanapautus minikarttaan (X on vain vaihtoehto) · Minikartta: ⤢ laajentaa täyteen paneeliin, kompassikiekosta raahataan · 2D-kartta: napauta kohde suuntimaa varten, pitkä painallus kävelee kohteeseen, veto siirtää kameraa · Toimintonapit ryhmitelty laatikoihin (Taikuri/Ratikka/Nosturi), otsikosta raahataan · 🎮 Peli: kerää kristallit (timantit kartalla), välttele ihmisiä — kosketus maksaa elämän ja pudottaa kannetut kristallit takaisin kentälle; palauta kristallit karuselliin osissa, 13 tasoa (taso 13 = voitto) · 3.0:n loitsu jäädyttää lähellä olevat ihmiset 3 s (jäähdytys 10 s) · Joka kolmas taso (3, 6, 9, 12) on yötaso · Koukulla voi napata korkean kristallin patsaalta ja karusellin katolta — se palauttaa yhden elämän</div>

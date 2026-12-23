@@ -29,7 +29,7 @@ export const KARTTAPOHJA_BOXES = Object.freeze([
     buttonIds: Object.freeze([
       "wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn",
       "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn",
-      "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn",
+      "wizardStopBtn", "wizardWalkToCraneBtn", "wizardFollowBtn", "wizardPovBtn",
     ]),
     // Hahmonvalinta (#chars: charV1Btn/char30Btn) kuuluu
     // Taikuri-laatikkoon — se on div, ei yksittäinen nappi.

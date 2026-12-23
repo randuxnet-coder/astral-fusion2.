@@ -533,25 +533,35 @@ export function peliStep(state, input = {}, env = {}) {
 export function peliHudText(state, wizard = null, opts = {}) {
   if (!state) return "";
   const hearts = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, SENATINTORI_PELI_ELAMAT - state.lives));
-  if (state.phase === "over") return `Peli ohi · Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts}`;
-  if (state.phase === "won") return `Voitit! · ${SENATINTORI_PELI_TASOJA}/${SENATINTORI_PELI_TASOJA} tasoa · ${hearts}`;
+  if (state.phase === "over") return `Peli ohi · T${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts}`;
+  if (state.phase === "won") return `Voitit! · ${SENATINTORI_PELI_TASOJA}/${SENATINTORI_PELI_TASOJA} · ${hearts}`;
   const total = state.crystals.length;
-  // Tiivis muoto (korjauskierros 2): pitkä rivi katkesi kahdelle
-  // riville 886 px leveydellä — lyhenteet + ei turhia sanoja,
-  // silti luettava. Pahin tapaus ~73 merkkiä (ks. testi).
-  let text = `T${state.level}/${SENATINTORI_PELI_TASOJA} ${hearts} 💎 ${state.delivered}/${total} · ${state.carried} kannossa`;
+  // Tiivis muoto (korjauskierros 3): "kannossa"-sana pois —
+  // kannettujen määrä yksinään luvun perässä; vihje ("→
+  // karuselliin!" / "Kerää kristalli!") on oma elementtinsä
+  // (#gameHint), jota ellipsis ei syö (kohta h). Pahin tapaus
+  // ~55 merkkiä (ks. testi).
+  let text = `T${state.level}/${SENATINTORI_PELI_TASOJA} ${hearts} 💎 ${state.delivered}/${total} · ${state.carried}`;
   if ((state.hookCollected || []).length > 0) text += ` · 🪝 ${state.hookCollected.length}`;
   if (opts?.freeze) {
     text += opts.freeze.ready ? " · ❄️ valmis" : ` · ❄️ ${opts.freeze.readyIn}s`;
   }
   if (state.warning) text += " · ⚠️ lähellä!";
-  if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z) && state.carried > 0) {
-    const d = dist2d(wizard.x, wizard.z, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z);
-    if (d <= 12) text += " · → karuselliin!";
-  } else if (state.level === 1 && state.delivered === 0 && state.carried === 0) {
-    text += " · Kerää kristalli!";
-  }
   return text;
+}
+
+/**
+ * Pelin tilannevihje erilliseen elementtiin (#gameHint, korjaus-
+ * kierros 3, kohta h): statusrivin ellipsis söi vihjeen 886 px
+ * leveydellä. Näkyy aina kannettaessa (ei vain 12 m sisällä —
+ * vihjeen tarkoitus on kertoa, minne kristalli viedään) ja
+ * tason 1 alussa, kun mitään ei ole vielä kerätty.
+ */
+export function peliHudHint(state, wizard = null) {
+  if (!state || state.phase !== "play") return "";
+  if (state.carried > 0) return "→ karuselliin!";
+  if (state.level === 1 && state.delivered === 0) return "Kerää kristalli!";
+  return "";
 }
 
 /** 2D-kartan merkit: kentällä olevat kristallit + ihmiset

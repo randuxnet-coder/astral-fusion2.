@@ -23,6 +23,7 @@ import {
   resetPeli,
   peliStep,
   peliHudText,
+  peliHudHint,
   peliMarkers,
   savePeli,
   loadPeli,
@@ -308,15 +309,19 @@ test('HUD-teksti: taso + elämät + kristallit; peli ohi / voitto', () => {
   const hud = peliHudText(s);
   assert.match(hud, /T1\/13/);
   assert.match(hud, /♥♥♥/);
-  assert.match(hud, /💎 0\/1 · 0 kannossa/);
-  assert.match(hud, /Kerää kristalli!/);
+  assert.match(hud, /💎 0\/1 · 0/);
+  // Vihje on omassa elementissään (korjauskierros 3, kohta h),
+  // ei HUD-tekstissä — statusrivin ellipsis söi sen.
+  assert.doesNotMatch(hud, /Kerää kristalli!/);
+  assert.match(peliHudHint(s), /Kerää kristalli!/);
   const over = { ...s, phase: 'over', lives: 0 };
   assert.match(peliHudText(over), /Peli ohi/);
   const won = { ...s, phase: 'won' };
   assert.match(peliHudText(won), /Voitit!/);
-  // Karusellin lähellä kannossa → palautusvihje.
+  // Karusellin lähellä kannossa → palautusvihje (omassa elementissä).
   const carrying = { ...s, carried: 1 };
-  assert.match(peliHudText(carrying, { x: 11.5, z: 12 }), /→ karuselliin!/);
+  assert.doesNotMatch(peliHudText(carrying, { x: 11.5, z: 12 }), /→ karuselliin!/);
+  assert.match(peliHudHint(carrying, { x: 11.5, z: 12 }), /→ karuselliin!/);
   // 2D-merkit: vain kentällä olevat kristallit + ihmiset.
   const markers = peliMarkers(s);
   assert.equal(markers.crystals.length, 1);
@@ -325,8 +330,10 @@ test('HUD-teksti: taso + elämät + kristallit; peli ohi / voitto', () => {
   assert.equal(peliMarkers(s2).crystals.length, 0, 'kannettu kristalli ei näy kentällä');
 });
 
-test('HUD-teksti: pahinkin rivi mahtuu yhdelle riville 886 px:ssä (korjauskierros 2)', () => {
-  // Taso 13, koukulla 2, jäähtymässä, varoitus, palautusvihje.
+test('HUD-teksti: pahinkin rivi mahtuu yhdelle riville 886 px:ssä (korjauskierros 3)', () => {
+  // Taso 13, koukulla 2, jäähtymässä, varoitus. Vihje ei ole
+  // enää rivillä (oma #gameHint-elementti) eikä "kannossa"-sanaa
+  // — pahin tapaus ~55 merkkiä (oli ~73 + vihje).
   const s = {
     ...createPeli(),
     level: 13,
@@ -338,8 +345,14 @@ test('HUD-teksti: pahinkin rivi mahtuu yhdelle riville 886 px:ssä (korjauskierr
     crystals: SENATINTORI_PELI_KRISTALLIT.map((c) => ({ ...c, state: 'field' })),
   };
   const hud = peliHudText(s, { x: 11.5, z: 12 }, { freeze: { ready: false, readyIn: 7 } });
-  assert.ok(hud.length <= 80, `HUD ${hud.length} merkkiä (max 80): ${hud}`);
-  assert.match(hud, /→ karuselliin!/);
+  assert.ok(hud.length <= 60, `HUD ${hud.length} merkkiä (max 60): ${hud}`);
+  assert.doesNotMatch(hud, /→ karuselliin!/);
+  // Koko statusrivi (FPS + paikka + HUD) 886 px:ssä: etuliite
+  // ~30 merkkiä + HUD ≤60 = ~90 merkkiä ≈ 585 px 12 px
+  // fontilla — mahtuu, kun paneeli on kapeimmillaankin ~700 px.
+  const status = `17 FPS · (12, 8, 0) · ${hud}`;
+  assert.ok(status.length <= 100, `status ${status.length} merkkiä (max 100): ${status}`);
+  assert.match(peliHudHint(s, { x: 11.5, z: 12 }), /→ karuselliin!/);
 });
 
 test('palautus: 4 m säde karusellille (korjauskierros 2)', () => {

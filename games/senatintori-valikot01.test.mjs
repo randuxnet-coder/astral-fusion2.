@@ -114,17 +114,20 @@ test("valikot: pyyhkäisy alas sulkee, lyhyt veto ja ylösveto eivät", () => {
 });
 
 test("valikot: yhden rivin tila näyttää FPS:n ja taikurin paikan", () => {
-  assert.equal(karttapohjaStatusLine({ fps: 17, x: 6, z: -24 }), "17 FPS · taikuri (6, -24)");
-  assert.equal(karttapohjaStatusLine({ fps: 17.4, x: 6.2, z: -24.7 }), "17 FPS · taikuri (6, -25)");
+  assert.equal(karttapohjaStatusLine({ fps: 17, x: 6, z: -24 }), "17 FPS · (6, -24)");
+  assert.equal(karttapohjaStatusLine({ fps: 17.4, x: 6.2, z: -24.7 }), "17 FPS · (6, -25)");
   assert.equal(
     karttapohjaStatusLine({ fps: 12, x: 0, z: 0, extra: "ohjaamossa" }),
-    "12 FPS · taikuri (0, 0) · ohjaamossa",
+    "12 FPS · (0, 0) · ohjaamossa",
   );
-  assert.equal(karttapohjaStatusLine({}), "– FPS · taikuri (–, –)");
+  assert.equal(karttapohjaStatusLine({}), "– FPS · (–, –)");
   // y mukana (korjauskierros 2): otsikko näytti vain (x,z) —
   // terassilla (y 7) / nosturissa korkeus on olennainen.
-  assert.equal(karttapohjaStatusLine({ fps: 17, x: -40, y: 7.25, z: -70 }), "17 FPS · taikuri (-40, -70, 7)");
-  assert.equal(karttapohjaStatusLine({ fps: 17, x: 20, y: 0.06, z: 46 }), "17 FPS · taikuri (20, 46, 0)");
+  assert.equal(karttapohjaStatusLine({ fps: 17, x: -40, y: 7.25, z: -70 }), "17 FPS · (-40, -70, 7)");
+  assert.equal(karttapohjaStatusLine({ fps: 17, x: 20, y: 0.06, z: 46 }), "17 FPS · (20, 46, 0)");
+  // "taikuri"-sana pois (korjauskierros 3, kohta h): lyhyempi
+  // rivi, 886 px:ssä ellipsis söi pelin vihjeen.
+  assert.doesNotMatch(karttapohjaStatusLine({ fps: 17, x: 6, z: -24 }), /taikuri/);
 });
 
 test("valikot: laatikoiden näkyvyyssäännöt säilyvät (vetolaatikko ei muuta niitä)", () => {
@@ -165,6 +168,19 @@ test("valikot: toimintovalikko — 'Kävele nosturille' löytyy valikosta (korja
   assert.ok(order.indexOf("wizardWalkToCraneBtn") < order.indexOf("wizardCabBtn"));
   // Piilossa ("none") ei näy valikossa.
   assert.ok(!karttapohjaActionMenuItems({ wizardWalkToCraneBtn: "none" }).includes("wizardWalkToCraneBtn"));
+  // Korjauskierros 3 (kohta e): valikko renderöi LAATIKOT, ei
+  // järjestyslistaa — nappi puuttui kaikista laatikoista, joten
+  // sitä ei näkynyt kummankaan hahmon valikossa, vaikka se oli
+  // järjestyksessä. Nyt Taikuri-laatikossa (navigointitoiminto,
+  // kuten "Pysäkille" / wizardStopBtn).
+  const taikuri = KARTTAPOHJA_BOXES.find((b) => b.id === "taikuri");
+  assert.ok(taikuri.buttonIds.includes("wizardWalkToCraneBtn"),
+    "kävely nosturille Taikuri-laatikossa — vetolaatikko näyttää sen");
+  // Kiipeämisen luona (tikkaiden juurella) nappi piiloutuu ja
+  // "Kiipeä nosturiin" tulee tilalle — valikko näyttää vain
+  // toisen kerrallaan.
+  assert.ok(!karttapohjaActionMenuItems({ wizardWalkToCraneBtn: "none", wizardClimbBtn: "" }).includes("wizardWalkToCraneBtn"));
+  assert.ok(karttapohjaActionMenuItems({ wizardWalkToCraneBtn: "none", wizardClimbBtn: "" }).includes("wizardClimbBtn"));
 });
 
 test("valikot: toimintovalikko — perus-tila V1 vs 3.0", () => {

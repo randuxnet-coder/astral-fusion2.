@@ -24,6 +24,7 @@ import {
   drawKarttapohjaGameMarkers,
   drawKarttapohjaMap,
   karttapohjaBearing,
+  karttapohjaCameraOcclusion,
   karttapohjaCameraPositionFromArc,
   karttapohjaCameraSafety,
   karttapohjaCameraYaw,
@@ -38,6 +39,8 @@ import {
   karttapohjaHeading,
   karttapohjaHoldProgress,
   karttapohjaHudFloorLayout,
+  karttapohjaJoystickResponse,
+  karttapohjaPovCameraClamp,
   karttapohjaMapClampPosition,
   karttapohjaMapClampWidth,
   karttapohjaMapDefaultLayout,
@@ -251,6 +254,9 @@ test("drawKarttapohjaMap: jahtaava ihminen saa varoitusrenkaan, jäässä oleva 
   // Kehityskierros 1: jahtaava (chasing) piirretään punaisella
   // varoitusrenkaalla (säde 8 px), jäässä oleva (frozen)
   // vaaleansinisenä — pelaaja näkee tilanteen kartalta.
+  // Korjauskierros 3 (kohta i): jäässä oleva saa valkoisen
+  // ulkorenkaan r=9 (erottuu jahtirenkaasta r=8 ja normaalista
+  // r=5) — 2D:ssä mustat pisteet eivät kertoneet jäädytyksestä.
   const ctx = recordingCtx();
   const layers = { base: {}, tracks: {}, park: {} };
   const game = {
@@ -268,7 +274,7 @@ test("drawKarttapohjaMap: jahtaava ihminen saa varoitusrenkaan, jäässä oleva 
   assert.equal(ctx.calls.paths, 4);
   assert.equal(ctx.calls.arcs.length, 4);
   const radii = ctx.calls.arcs.map((a) => a[2]).sort((a, b) => a - b);
-  assert.deepEqual(radii, [5, 5, 5, 8], "jahtaavan varoitusrengas 8 px, muut 5 px");
+  assert.deepEqual(radii, [5, 5, 8, 9], "jahtaavan varoitusrengas 8 px, jäädytetyn valkoinen 9 px, täytöt 5 px");
   // Ilman lippuja vanha käytös: kaikki 5 px.
   const ctx2 = recordingCtx();
   drawKarttapohjaMap(ctx2, {
@@ -1608,7 +1614,7 @@ test("paneeli: taikurin kolmiomerkki seuraa liikettä ilman latausta (korjauskie
   map.destroy();
 });
 
-test("drawKarttapohjaGameMarkers: palautuspiste (karuselli) piirtyy kultaisena renkaana (korjauskierros 2)", () => {
+test("drawKarttapohjaGameMarkers: palautuspiste (karuselli) piirtyy kultaisena renkaana (korjauskierros 2, r=14 korjauskierros 3)", () => {
   const ctx = recordingCtx();
   const drawn = drawKarttapohjaGameMarkers(ctx, {
     width: W, height: H, view: {},
@@ -1616,12 +1622,41 @@ test("drawKarttapohjaGameMarkers: palautuspiste (karuselli) piirtyy kultaisena r
   });
   assert.equal(drawn, true);
   const p = karttapohjaWorldToMap(11.5, 7.5, W, H, karttapohjaViewBounds({}));
-  const ring = ctx.calls.arcs.find((a) => a[2] === 12);
-  assert.ok(ring, "palautusrenkaan kaari piirtyy");
+  const ring = ctx.calls.arcs.find((a) => a[2] === 14);
+  assert.ok(ring, "palautusrenkaan kaari piirtyy (r=14)");
   assert.ok(Math.abs(ring[0] - p.x) < 1 && Math.abs(ring[1] - p.y) < 1,
     `rengas karusellin kohdalla: ${JSON.stringify(ring)} != (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
   const ctx2 = recordingCtx();
   assert.equal(drawKarttapohjaGameMarkers(ctx2, { width: W, height: H, view: {}, game: { crystals: [], people: [], delivery: null } }), false, "ilman palautuspistettä ei piirretä");
+});
+
+// Korjauskierros 3 (kohta c + i): palautusmerkki piirretään
+// VIIMEISEKSI (kristalli 2:n timantti peitti sen) ja jäässä
+// oleva ihminen saa valkoisen ulkorenkaan r=9 (erottuu
+// jahtirenkaasta r=8 ja normaalista r=5).
+test("drawKarttapohjaGameMarkers: palautus viimeiseksi + jäädytetyn valkoinen rengas r=9", () => {
+  const ctx = recordingCtx();
+  const drawn = drawKarttapohjaGameMarkers(ctx, {
+    width: W, height: H, view: {},
+    game: {
+      crystals: [{ x: 11.5, z: 2, color: "#35c8ff" }],
+      people: [
+        { x: 20, z: 40, chasing: false, frozen: true },
+        { x: 30, z: 40, chasing: true, frozen: false },
+        { x: 40, z: 40, chasing: false, frozen: false },
+      ],
+      delivery: { x: 11.5, z: 7.5 },
+    },
+  });
+  assert.equal(drawn, true);
+  const radii = ctx.calls.arcs.map((a) => a[2]);
+  assert.ok(radii.includes(9), `jäädytetyn rengas r=9 piirtyy (kaaret: ${radii})`);
+  assert.ok(radii.includes(8), `jahtaavan rengas r=8 piirtyy (kaaret: ${radii})`);
+  assert.ok(radii.includes(5), `normaalin rengas r=5 piirtyy (kaaret: ${radii})`);
+  const last = ctx.calls.arcs[ctx.calls.arcs.length - 1];
+  assert.equal(last[2], 14, "palautusrengas (r=14) on viimeinen kaari — mikään ei peitä sitä");
+  const p = karttapohjaWorldToMap(11.5, 7.5, W, H, karttapohjaViewBounds({}));
+  assert.ok(Math.abs(last[0] - p.x) < 1 && Math.abs(last[1] - p.y) < 1, "palautusrengas karusellin kohdalla");
 });
 
 test("paneeli: kompassi näyttää kameran suunnan samassa päivityksessä kuin kartta", () => {
@@ -2204,4 +2239,106 @@ test("minimoitu apuikkuna (E): raahaus ylös siirtää ikkunaa ja +-nappi palaut
   assert.equal(map.getState().minimized, false, "kartta palautui +-napista");
   assert.notEqual(body.style.display, "none", "runko näkyy palautuksen jälkeen");
   map.destroy();
+});
+
+// --- Korjauskierros 3 -------------------------------------------------------
+
+test("joystick: vastekäyrä — kuollut alue + lyhyt veto liikuttaa (kohta l)", () => {
+  assert.equal(karttapohjaJoystickResponse(0), 0, "levossa 0");
+  assert.equal(karttapohjaJoystickResponse(0.1), 0, "alle 0,15 ei liikettä (kuollut alue)");
+  assert.equal(karttapohjaJoystickResponse(0.14), 0, "0,14 yhä kuollut");
+  // Lyhyt veto 0,2 -> vaste ~0,29: 0,29 × 2,2 m/s ≈ 0,64 m/s,
+  // eli 0,3 s vedolla ~0,2 m (ennen: 0,2 × 2,2 = 0,44 m/s -> 0,13 m,
+  // joka pyöristyi 0 m:iin tarkistajan luvussa).
+  const r02 = karttapohjaJoystickResponse(0.2);
+  assert.ok(r02 >= 0.25 && r02 < 0.35, `0,2 -> ${r02.toFixed(2)} (vähintään 0,25)`);
+  const r05 = karttapohjaJoystickResponse(0.5);
+  assert.ok(r05 > 0.5 && r05 < 0.65, `0,5 -> ${r05.toFixed(2)}`);
+  assert.equal(karttapohjaJoystickResponse(1), 1, "täysi veto = 1");
+  assert.equal(karttapohjaJoystickResponse(1.5), 1, "yli 1 rajataan");
+  // Monotoninen: isompi veto = isompi vaste.
+  let prev = 0;
+  for (let m = 0; m <= 1.01; m += 0.05) {
+    const r = karttapohjaJoystickResponse(m);
+    assert.ok(r >= prev, `vaste kasvaa (${m.toFixed(2)} -> ${r.toFixed(2)})`);
+    prev = r;
+  }
+});
+
+test("kamera: seurantasäde 6–15 m latauksen jälkeen (kohta d)", () => {
+  // Tarkistaja mittasi 2–3 m, vaikka kierros 2 asetti 9 m —
+  // sädettä ei rajattu missään. Seurantatilassa rajat 6–15 m.
+  const follow = (radius) => karttapohjaCameraSafety({
+    beta: Math.PI / 3, radius, target: [20, 1, 46],
+    wizard: { x: 20, z: 46 }, minRadius: 6, maxRadius: 15,
+  });
+  assert.equal(follow(9).radius, 9, "9 m säilyy");
+  assert.equal(follow(2).radius, 6, "2 m nostetaan 6 m:iin");
+  assert.equal(follow(30).radius, 15, "30 m lasketaan 15 m:iin");
+  // Vapaa katselu (ei seurantaa): rajat 1–300 m säilyvät.
+  const free = karttapohjaCameraSafety({
+    beta: Math.PI / 3, radius: 2, target: [20, 1, 46], wizard: { x: 20, z: 46 },
+  });
+  assert.equal(free.radius, 2, "vapaa katselu: 2 m sallittu");
+});
+
+test("POV: kohde rajataan maan yläpuolelle + kartan sisälle (kohta g)", () => {
+  const eye = { x: 20, y: 1.6, z: 46 };
+  // Katse alas jyrkästi: kohde maan alle -> y nostetaan 0,3 m:iin.
+  const down = karttapohjaPovCameraClamp({
+    wizard: eye, target: [20, 1.6 - 9.3, 46 - 3.5],
+  });
+  assert.ok(down.target[1] >= 0.3, `kohde y ${down.target[1]} >= 0,3`);
+  assert.ok(down.distance < 10, `etäisyys lyheni (${down.distance.toFixed(1)} < 10)`);
+  // Katse kartan ulkopuolelle (itään x 200) -> x rajataan 165:een.
+  const east = karttapohjaPovCameraClamp({
+    wizard: eye, target: [200, 1.6, 46],
+  });
+  assert.equal(east.target[0], 165, "kohde x rajataan kartan reunaan");
+  // Normaali katse: ei muutosta.
+  const ok = karttapohjaPovCameraClamp({
+    wizard: eye, target: [20, 1.6, 36],
+  });
+  assert.deepEqual(ok.target, [20, 1.6, 36], "vapaa kohde säilyy");
+  assert.equal(ok.distance, 10, "etäisyys 10 m");
+  // Ääriraahaus joka suuntaan: kohde pysyy aina rajoissa.
+  for (const [tx, ty, tz] of [[-500, -50, -500], [500, 100, 500], [0, -100, 0], [20, 50, 46]]) {
+    const c = karttapohjaPovCameraClamp({ wizard: eye, target: [tx, ty, tz] });
+    assert.ok(c.target[1] >= 0.3, `y >= 0,3 (${tx},${ty},${tz})`);
+    assert.ok(c.target[0] >= -165 && c.target[0] <= 165, `x rajoissa (${tx})`);
+    assert.ok(c.target[2] >= -151 && c.target[2] <= 139, `z rajoissa (${tz})`);
+  }
+});
+
+test("kamera: pylväs kameran ja taikurin välissä tunnistetaan (kohta b)", () => {
+  const poles = [{ x: 24, z: 33.5, r: 0.13, y0: 0, h: 4.3 }]; // lamp:11
+  // Kamera etelästä (z 45), taikuri pohjoisessa (z 20): pylväs välissä.
+  const blocked = karttapohjaCameraOcclusion({
+    camera: [24, 3, 45], wizard: { x: 24, y: 1.1, z: 20 }, poles,
+  });
+  assert.ok(blocked, "pylväs välissä -> peitto");
+  assert.ok(blocked.t > 0 && blocked.t < 1, `peitto matkalla (t=${blocked.t.toFixed(2)})`);
+  // Pylväs sivussa (x 30): ei peittoa.
+  assert.equal(karttapohjaCameraOcclusion({
+    camera: [24, 3, 45], wizard: { x: 24, y: 1.1, z: 20 },
+    poles: [{ x: 30, z: 33.5, r: 0.13, y0: 0, h: 4.3 }],
+  }), null, "sivussa oleva pylväs ei peitä");
+  // Pylväs taikurin takana (z 10): ei peittoa.
+  assert.equal(karttapohjaCameraOcclusion({
+    camera: [24, 3, 45], wizard: { x: 24, y: 1.1, z: 20 },
+    poles: [{ x: 24, z: 10, r: 0.13, y0: 0, h: 4.3 }],
+  }), null, "taikurin takana oleva pylväs ei peitä");
+  // Matala pylväs (h 0,5) näkölinjan alapuolella: ei peittoa.
+  assert.equal(karttapohjaCameraOcclusion({
+    camera: [24, 3, 45], wizard: { x: 24, y: 1.1, z: 20 },
+    poles: [{ x: 24, z: 33.5, r: 0.13, y0: 0, h: 0.5 }],
+  }), null, "matala pylväs ei yllä näkölinjalle");
+  // Terassin lamppu (y0 7,25): peittää vain terassilla olevan taikurin.
+  const terracePole = [{ x: -30.5, z: -56.4, r: 0.09, y0: 7.25, h: 3.6 }];
+  assert.ok(karttapohjaCameraOcclusion({
+    camera: [-30.5, 10, -40], wizard: { x: -30.5, y: 8.35, z: -60 }, poles: terracePole,
+  }), "terassin lamppu peittää terassin taikurin");
+  assert.equal(karttapohjaCameraOcclusion({
+    camera: [24, 3, 45], wizard: { x: 24, y: 1.1, z: 20 }, poles: terracePole,
+  }), null, "terassin lamppu ei peitä torin taikuria");
 });

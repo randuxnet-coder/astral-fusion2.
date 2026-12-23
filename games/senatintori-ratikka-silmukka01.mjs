@@ -41,7 +41,7 @@ import {
 export const SILMUKKA_ID = 'ASTRAL-RATIKKA-SENATINTORI02';
 export const SPEED_STRAIGHT_MPS = 20 / 3.6; // 5,56 m/s
 export const SPEED_CURVE_MPS = 10 / 3.6; // 2,78 m/s
-export const DWELL_SEC = 18;
+export const DWELL_SEC = 15; // korjauskierros 3: 18 -> 15 s (vuoroväli <= 120 s)
 export const TRAM_LENGTH_M = 13;
 export const HEADWAY_TARGET_SEC = 120; // Mika: vuoroväli n. 2 min
 
