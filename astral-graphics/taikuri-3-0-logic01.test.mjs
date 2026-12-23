@@ -35,6 +35,7 @@ import {
   taikuri30Step,
   saveTaikuri30,
   loadTaikuri30,
+  resolveInitialCharacterId,
 } from './taikuri-3-0-logic01.mjs';
 import {
   buildWizard,
@@ -96,6 +97,15 @@ const model = loadModel();
 const mean = (pts) => pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length), [0, 0, 0]);
 const byName = (parts, n) => parts.find((p) => p.name === n);
 const close = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
+
+test('resolveInitialCharacterId: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti 2026-12-23)', () => {
+  assert.equal(resolveInitialCharacterId(null, 'taikuri-3-0'), TAIKURI30_ID);
+  assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri-3-0'), TAIKURI30_ID);
+  assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, null), TAIKURI30_ID);
+  assert.equal(resolveInitialCharacterId(null, null), 'taikuri');
+  assert.equal(resolveInitialCharacterId({ x: 20, z: 46 }, 'taikuri'), 'taikuri');
+  assert.equal(resolveInitialCharacterId(null, 'lohikaarme'), 'taikuri');
+});
 
 test('buildTaikuri30: 120 osaa, pitkä harmaa parta rintaan asti, tummansininen takki (referenssi 2026-12-23)', () => {
   const { wizard, hat } = buildTaikuri30(model);

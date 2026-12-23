@@ -45,7 +45,7 @@ import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/sen
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
-import { TAIKURI30_ID, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
+import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -763,7 +763,9 @@ try {
   // Hahmon valinta + tallennus (Taikuri 3.0, 2026-12-22): hahmo ja
   // paikka säilyvät uudelleenlatauksessa (avain "taikuri-3-0").
   const saved30 = wizardModelOk ? loadTaikuri30(window.localStorage) : null;
-  let character = saved30 ? TAIKURI30_ID : "taikuri";
+  // ?hahmo=taikuri-3-0 (etusivun "Uusi taikuri" -kortti) valitsee suoraan
+  // uuden taikurin; muuten tallennettu 3.0, tai V1.
+  let character = resolveInitialCharacterId(saved30, new URLSearchParams(window.location.search).get("hahmo"));
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
   let lastSave30 = 0;

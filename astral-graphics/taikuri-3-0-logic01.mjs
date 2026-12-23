@@ -41,6 +41,14 @@ export const TAIKURI30_SPELL_PHASES = Object.freeze({
   point: 1.0, // osoituksen loppu (kipinä näkyy 0,4-1,0)
   total: 1.4, // palautuksen loppu
 });
+/** Alkuperäisen hahmon valinta: ?hahmo=taikuri-3-0 valitsee suoraan uuden
+ *  taikurin (etusivun "Uusi taikuri" -korttilinkki), ?hahmo=taikuri
+ *  vanhan; muuten tallennettu 3.0, tai V1 jos tallennusta ei ole. */
+export function resolveInitialCharacterId(saved30, hahmoParam) {
+  if (hahmoParam === TAIKURI30_ID) return TAIKURI30_ID;
+  if (hahmoParam === "taikuri") return "taikuri";
+  return saved30 ? TAIKURI30_ID : "taikuri";
+}
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t); };

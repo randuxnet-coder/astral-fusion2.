@@ -48,6 +48,12 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
   assert.match(source, /new babylon\.Mesh\(/);
 });
 
+test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
+  const source = readFileSync(demoPath, "utf8");
+  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\)\)/);
+  assert.match(source, /let character = resolveInitialCharacterId\(/);
+});
+
 test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const start = source.indexOf("function bucketMaterial(");
