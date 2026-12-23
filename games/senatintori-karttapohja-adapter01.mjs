@@ -37,6 +37,37 @@ export const MAX_BUCKET_VERTICES = 60000;
 export const KARTTAPOHJA_EXCLUDED_KINDS = Object.freeze(new Set(["crystal", "clock-hand"]));
 
 /**
+ * Nosturin kääntyvä yläosa (Mika 2026-12-19: "se nostin pitäisi
+ * saada kääntymään"): masto pysyy, mutta kaikki sen yläpuolella
+ * oleva — ohjaamo (kehikko + lasit + ovi + sisustus), puomi,
+ * vastapuomi, vastapaino, huippu + vetotangot, vaijerit, koukku,
+ * kuorma ja puomin työvalo — kääntyy yhtenä kokonaisuutena
+ * maston pystyakselin ympäri. Nämä osat jätetään värieristä
+ * pois ja asennetaan omina mesheinään kääntyvän TransformNode-
+ * solmun alle (demo); muuten ne sulautuisivat värieriin eikä
+ * niitä voisi kääntää erikseen.
+ * Kiinteät: masto, jalusta, kyltti, tikkaat + kiinnikkeet,
+ * tasanne + tuet, maston työvalot (0, 1).
+ */
+export function isCraneTopSourceId(sourceId) {
+  if (typeof sourceId !== "string") return false;
+  const id = sourceId.replace(/^senatintori:/, "");
+  return id === "square:crane:jib-truss"
+    || id === "square:crane:counter-jib-truss"
+    || id === "square:crane:counterweight"
+    || id === "square:crane:apex"
+    || id === "square:crane:cable" || id === "square:crane:cable-2" || id === "square:crane:cable-3"
+    || id === "square:crane:trolley"
+    || id === "square:crane:hook" || id === "square:crane:load"
+    || /^square:crane:work-light:[2-9]$/.test(id) // puomin työvalot (0–1 ovat mastossa, kiinteät)
+    || id.startsWith("square:crane:cab:");
+}
+
+export function craneTopSourceIds(world) {
+  return world.objects().map((o) => o.sourceId).filter(isCraneTopSourceId);
+}
+
+/**
  * Tekstuurilaji kasvolle (senatintori-textures01.mjs).
  * - mukulakivi: maa (terrain/ground), laatta 4 m.
  * - ruudukkokiveys: torin laatta (plaza-slab), laatta 9,5×62/7 m.
@@ -152,11 +183,24 @@ export function uvForFace(face, texture, normal) {
  * lukitsee nyt oikean suunnan.
  */
 export function karttapohjaMaterialSpec(bucket) {
+  // Lasi (ohjaamon ikkunat, Mika 2026-12-18): erä on lasia vain,
+  // jos JOKAINEN sen laji on "glass" — sama puhtausvaatimus kuin
+  // yöllä hehkuvilla valoerillä; sekaisin oleva erä ei saa
+  // läpinäkyvyyttä. Lasi on kiiltävämpää kuin muut pinnat.
+  const glass = (bucket.kinds || []).length > 0 && (bucket.kinds || []).every((k) => k === "glass");
+  // Märkä kivi (Mika 2026-12-19, yökuvat: märkä mukulakivi
+  // heijastaa valoa): kivipintainen maa (mukulakivi, torin
+  // laatta, graniittiportaat) on kiiltävä — aurinko/kuuvalo
+  // tekee siihen kiillon. Nurmikko (park) jää mattapintaiseksi.
+  const wetGround = !!bucket.ground && (bucket.kinds || []).length > 0
+    && (bucket.kinds || []).every((k) => k === "terrain" || k === "ground" || k === "plaza-slab" || k === "step");
+  const glossy = glass || wetGround;
   return Object.freeze({
     diffuseColor: bucket.color.slice(),
     colorHex: bucket.colorHex,
-    specularColor: [0.18, 0.18, 0.18],
-    specularPower: 36,
+    specularColor: glossy ? [0.5, 0.5, 0.5] : [0.18, 0.18, 0.18],
+    specularPower: glossy ? 64 : 36,
+    alpha: glass ? 0.3 : 1,
     backFaceCulling: !!bucket.ground,
     texture: bucket.texture || null,
     ground: !!bucket.ground,
@@ -249,6 +293,10 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
   const faces = Array.isArray(facesOrWorld) ? facesOrWorld : facesOrWorld.faces();
   const detailKinds = new Set(options.detailKinds || []);
   const excludedKinds = new Set(options.excludedKinds || KARTTAPOHJA_EXCLUDED_KINDS);
+  // Kääntyvän nosturin yläosan kasvot (isCraneTopSourceId): ne
+  // asennetaan omina mesheinään (demo), eivät värieriin.
+  const excludedSourceIds = new Set(options.excludedSourceIds || []);
+  let skippedSourceIds = 0;
   // Osien rajat tasaisille normaaleille (korjauskierros 5, kohta 7):
   // maailmasta (objects()) tai suoraan options.partBoundsina.
   // Pelkällä kasvotaulukolla ei ole osatietoa -> litteät normaalit.
@@ -292,6 +340,7 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
     // Näkymästä pois jätetyt lajit (esim. kristallit): data jää
     // kirjastoon, mutta näkymään ei asenneta yhtään niiden kasvoa.
     if (excludedKinds.has(face.kind)) { skippedExcluded++; continue; }
+    if (excludedSourceIds.has(face.sourceId)) { skippedSourceIds++; continue; }
     const n = normalOf(face.v[0], face.v[1], face.v[2]);
     if (n === null) { skippedDegenerate++; continue; }
     const isGround = KARTTAPOHJA_GROUND_KINDS.has(face.kind);
@@ -332,6 +381,7 @@ export function batchLibraryFaces(facesOrWorld, options = {}) {
     triangleCount,
     skippedDegenerate,
     skippedExcluded,
+    skippedSourceIds,
     vertexCount: list.reduce((n, b) => n + b.vertexCount, 0),
   });
 }
@@ -348,6 +398,7 @@ export function describeBatches(batched) {
     vertexCount: batched.vertexCount,
     skippedDegenerate: batched.skippedDegenerate,
     skippedExcluded: batched.skippedExcluded || 0,
+    skippedSourceIds: batched.skippedSourceIds || 0,
     groundMeshCount: batched.buckets.filter((b) => b.ground).length,
     detailOnlyMeshCount: batched.buckets.filter((b) => b.detailOnly).length,
     texturedMeshCount: batched.buckets.filter((b) => b.texture).length,
@@ -505,6 +556,13 @@ export function resetKarttapohjaCamera(camera, position, target) {
 
 export function createKarttapohjaBatches(options) {
   const world = createSenatintori(options);
-  const batched = batchLibraryFaces(world, { detailKinds: world.loading().detailKinds });
-  return Object.freeze({ world, batched, summary: describeBatches(batched) });
+  // excludeCraneTop: kääntyvän nosturin yläosan kasvot pois
+  // värieristä (demo asentaa ne omina mesheinään). Palautetaan
+  // myös yläosan osien id:t, jotta demo löytää niiden kasvot.
+  const craneTopIds = options?.excludeCraneTop ? craneTopSourceIds(world) : [];
+  const batched = batchLibraryFaces(world, {
+    detailKinds: world.loading().detailKinds,
+    excludedSourceIds: craneTopIds,
+  });
+  return Object.freeze({ world, batched, summary: describeBatches(batched), craneTopIds });
 }

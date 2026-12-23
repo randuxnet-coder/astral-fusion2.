@@ -4,9 +4,9 @@ import {
   createVaunu, checkVaunu, TRAM_COLORS, VAUNU_LENGTH_M, VAUNU_WIDTH_M, VAUNU_HEIGHT_M,
 } from './senatintori-ratikka-vaunu01.mjs';
 
-test('vaunu A: osia 55, istuimia 20, ovilehtiä 8', () => {
+test('vaunu A: osia 79, istuimia 20, ovilehtiä 8', () => {
   const v = createVaunu({ key: 'A' });
-  assert.equal(v.parts.length, 55);
+  assert.equal(v.parts.length, 79);
   assert.equal(v.seatCount, 20);
   assert.equal(v.doorLeafIds.length, 8);
   assert.equal(v.tramId, '2A');
@@ -39,14 +39,56 @@ test('mitat: 13 m x 2,4 m x 3,6 m, virroitin 6,2 m', () => {
   assert.equal(contact.center[1], 6.2);
 });
 
-test('ovet: 2 ovea / sivu, lehdet liukuvat 0,55 m', () => {
+test('ovet: 2 ovea / sivu, jokainen lehti 3 osaa, lehdet liukuvat 0,55 m', () => {
   const v = createVaunu({ key: 'A' });
-  const doors = v.parts.filter((p) => p.kind === 'door');
-  const right = doors.filter((p) => p.door.side === 'oikea');
-  const left = doors.filter((p) => p.door.side === 'vasen');
-  assert.equal(right.length, 4);
-  assert.equal(left.length, 4);
-  for (const d of doors) assert.equal(d.door.closedX, d.center[0]);
+  const leafParts = v.parts.filter((p) => p.door);
+  assert.equal(leafParts.length, 24, '8 lehteä × 3 osaa (ala + lasi + ylä)');
+  const leaves = new Set(leafParts.map((p) => `${p.door.side}:${p.door.doorX}:${p.door.leaf}`));
+  assert.equal(leaves.size, 8);
+  for (const leaf of leaves) {
+    const parts = leafParts.filter((p) => `${p.door.side}:${p.door.doorX}:${p.door.leaf}` === leaf);
+    assert.equal(parts.length, 3);
+    assert.deepEqual(parts.map((p) => p.kind).sort(), ['door', 'door', 'window']);
+  }
+  const right = leafParts.filter((p) => p.door.side === 'oikea');
+  const left = leafParts.filter((p) => p.door.side === 'vasen');
+  assert.equal(right.length, 12);
+  assert.equal(left.length, 12);
+  for (const d of leafParts) assert.equal(d.door.closedX, d.center[0]);
+});
+
+test('ikkunat: 15 lasia kaistalla y 1,6–2,6, korissa oikeat aukot (2026-12-19)', () => {
+  const v = createVaunu({ key: 'A' });
+  const windows = v.parts.filter((p) => p.kind === 'window');
+  assert.equal(windows.length, 15, '6 sivulasia + etuikkuna + 8 oven lasia');
+  for (const w of windows) {
+    assert.equal(w.center[1], 2.1, `${w.id} kaistan keskellä`);
+    assert.equal(w.size[1], 1.0, `${w.id} kaistan korkuinen`);
+    assert.deepEqual(w.color, [0.66, 0.85, 0.91], `${w.id} vaaleansininen lasi`);
+  }
+  // Sivulasit: taka + keski + etu / sivu, ovien välissä.
+  for (const side of ['oikea', 'vasen']) {
+    const z = side === 'oikea' ? 1.21 : -1.21;
+    const panes = windows.filter((p) => p.id.startsWith(`ikkuna-${side}-`));
+    assert.equal(panes.length, 3);
+    assert.deepEqual(panes.map((p) => p.center[0]).sort((a, b) => a - b), [-5.55, 0, 5.55]);
+    assert.ok(panes.every((p) => p.center[2] === z));
+  }
+  // Jokaisen lasin takana on tyhjää: korin umpinaiset osat
+  // (raidat y 1,0–1,6 ja 2,6–3,3) eivät peitä kaistaa.
+  const body = v.parts.filter((p) => p.kind === 'body');
+  for (const w of windows) {
+    const inside = body.some((b) => (
+      Math.abs(w.center[0] - b.center[0]) <= b.size[0] / 2
+      && Math.abs(w.center[1] - b.center[1]) <= b.size[1] / 2
+      && Math.abs(w.center[2] - b.center[2]) <= b.size[2] / 2
+    ));
+    assert.ok(!inside, `${w.id} keskipiste umpikorin sisällä — ei näkisi läpi`);
+  }
+  // Kori ei ole umpinainen yläosa: vanha kori-yla on poissa.
+  assert.equal(v.parts.find((p) => p.id === 'kori-yla'), undefined);
+  assert.ok(v.parts.find((p) => p.id === 'kori-alaraita'), 'alaraita on');
+  assert.ok(v.parts.find((p) => p.id === 'kori-ylaraita'), 'yläraita on');
 });
 
 test('kuljettaja edessä, kilvissä teksti "2 · Senaatintori"', () => {

@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWizardRenderer } from './taikuri-render01.mjs';
+import { buildTaikuri30 } from './taikuri-3-0-logic01.mjs';
 import { cloneParts } from './taikuri-logic01.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -56,9 +57,11 @@ function stubBabylon() {
     constructor(x = 0, y = 0, z = 0, w = 1) { this.x = x; this.y = y; this.z = z; this.w = w; }
   }
   class Node {
-    constructor(name) {
+    constructor(name, options) {
       this.name = name;
+      this.options = options || null;
       this.position = new V3();
+      this.rotation = new V3();
       this.scaling = new V3(1, 1, 1);
       this.rotationQuaternion = null;
       this.parent = null;
@@ -68,15 +71,26 @@ function stubBabylon() {
     setEnabled(v) { this.enabled = v; }
     isEnabled() { return this.enabled; }
   }
+  class Mesh extends Node {
+    constructor(name) { super(name); }
+  }
+  class VertexData {
+    constructor() { this.positions = []; this.indices = []; this.normals = []; }
+    applyToMesh(mesh) { mesh.vertexData = this; }
+  }
   const MeshBuilder = {
     CreateSphere: (name) => new Node(name),
     CreateCylinder: (name) => new Node(name),
     CreateTube: (name) => new Node(name),
+    CreateTorus: (name, options) => new Node(name, options),
+    CreatePolyhedron: (name, options) => new Node(name, options),
   };
   return {
     Vector3: V3,
     Quaternion: Quat,
     TransformNode: Node,
+    Mesh,
+    VertexData,
     MeshBuilder,
     created,
   };
@@ -109,6 +123,49 @@ test('createWizardRenderer: 105 taikurimeshiä, kiinteä hattu, pupu piilossa', 
   assert.ok(kinds.has('sphere') && kinds.has('line2') && kinds.has('tube'), `kinds ${[...kinds]}`);
   assert.ok(r.wizardMeshes.every((m) => m.mesh.parent === r.root), 'all wizard meshes parented to the root');
   assert.ok(r.wizardMeshes.every((m) => m.mesh.material?.color), 'every mesh has a material');
+});
+
+test('createWizardRenderer 3.0: 120 meshiä, fingerStart 75, hatun tähtirengas (2026-12-23)', () => {
+  const Babylon = stubBabylon();
+  const parts30 = buildTaikuri30(model).wizard;
+  const r = createWizardRenderer(Babylon, {}, model, material, parts30, { hatRing: true });
+  assert.equal(r.wizardMeshes.length, 120, 'wizard parts');
+  // fingerStart nimellä: pituusaritmetiikka (120 - 30 = 90) olisi
+  // väärä — ensimmäinen sormi on indeksissä 75, lisäosat sen jälkeen.
+  assert.equal(r.fingerStart, 75, 'fingers start after base + costume');
+  // Sormien uudelleenjohtaminen ei korvaa partaa (indeksi 105).
+  const live = cloneParts(r.wizard);
+  const fresh = model.D16W.fingers(live);
+  for (let i = 0; i < fresh.length && r.fingerStart + i < live.length; i++) {
+    live[r.fingerStart + i] = fresh[i];
+  }
+  assert.equal(live[105].name, 'Taikurin parta', 'parta korvautui sormella?');
+  assert.ok(live[105].color === '#d5d5d5', 'parta ei ole harmaa?');
+  // Hatun tähtirengas: kultainen rengas + sininen tähti + lierin
+  // kultareuna, kaikki hatRootin lapsia.
+  assert.equal(r.hatExtras.length, 3, 'rengas + tähti + lierin reuna');
+  const [ring, star, brimEdge] = r.hatExtras;
+  assert.equal(ring.name, 'hat-ring');
+  assert.ok(ring.parent === r.hatRoot, 'rengas hatun lapsi');
+  assert.equal(ring.options.diameter, 0.20, 'renkaan halkaisija');
+  assert.equal(ring.material.color, '#e7bd6b', 'rengas kultainen');
+  assert.equal(star.name, 'hat-star');
+  assert.ok(star.parent === r.hatRoot, 'tähti hatun lapsi');
+  assert.equal(star.material.color, '#4fa3e8', 'tähti sininen');
+  assert.equal(star.vertexData.indices.length, 30, 'tähti on kolmioista (10 kolmiota, ei earcutia)');
+  assert.equal(brimEdge.name, 'hat-brim-edge');
+  assert.ok(brimEdge.parent === r.hatRoot, 'lierin reuna hatun lapsi');
+  assert.ok(Math.abs(brimEdge.rotation.x - Math.PI / 2) < 0.01, 'lierin reuna vaakatasossa');
+  // Nauha kultainen (hatSolids i 2), lieri ja kruunu ennallaan.
+  const hatSolids = Babylon.created.filter((n) => n.name.startsWith('hs-'));
+  assert.equal(hatSolids[2].material.color, '#e7bd6b', 'nauha kultainen');
+  assert.equal(hatSolids[0].material.color, '#273245', 'lieri ennallaan');
+  assert.equal(hatSolids[1].material.color, '#212e43', 'kruunu ennallaan');
+  // V1:llä ei ole tähtirengasta, fingerStart silti 75.
+  const Babylon2 = stubBabylon();
+  const r1 = createWizardRenderer(Babylon2, {}, model, material);
+  assert.equal(r1.hatExtras.length, 0, 'V1:llä ei hatun lisäosia');
+  assert.equal(r1.fingerStart, 75, 'V1:n fingerStart');
 });
 
 test('sync: pallon paikka seuraa posetettua päätä', () => {

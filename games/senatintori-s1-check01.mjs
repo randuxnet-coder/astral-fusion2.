@@ -105,15 +105,19 @@ export function checkSenatintoriS1(world = createSenatintori()) {
   });
 
   // 3. Materiaalit: jokaisen kasvon väri on RGB 0..1, ei alfakanavaa;
-  // lajit ovat tunnettuja; läpinäkyvyyttä ei ole datassa lainkaan.
+  // lajit ovat tunnettuja; läpinäkyvyys on datassa vain lasilajissa
+  // ("glass") — alfakanavaa ei ole, vaan renderöijä johtaa
+  // läpinäkyvyyden lajista (ohjaamon ikkunat, Mika 2026-12-18).
   let badColor = 0;
   const kinds = new Set();
-  let transparentKinds = 0;
+  let glassFaces = 0;
+  let transparentFaces = 0;
   for (const face of faces) {
     kinds.add(face.kind);
     if (!Array.isArray(face.c) || face.c.length !== 3 ||
         !face.c.every((v) => typeof v === "number" && v >= 0 && v <= 1)) badColor++;
-    if (face.kind === "glass" || face.kind === "transparent") transparentKinds++;
+    if (face.kind === "glass") glassFaces++;
+    if (face.kind === "transparent") transparentFaces++;
   }
   checks.push({
     id: "materials-colors",
@@ -122,8 +126,8 @@ export function checkSenatintoriS1(world = createSenatintori()) {
   });
   checks.push({
     id: "materials-transparency",
-    pass: transparentKinds === 0,
-    detail: `läpinäkyviä (glass/transparent) kasvoja ${transparentKinds}; kasvoissa on vain RGB, ei alfakanavaa — kaikki pinnat läpinäkymättömiä flat-värejä`,
+    pass: transparentFaces === 0,
+    detail: `lasikasvoja ${glassFaces} (laji "glass", renderöijä tekee läpinäkyväksi), transparent-lajin kasvoja ${transparentFaces}; kasvoissa on vain RGB, ei alfakanavaa — läpinäkyvyys on renderöijän materiaalissa, ei datassa`,
   });
 
   return Object.freeze({

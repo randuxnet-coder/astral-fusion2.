@@ -221,6 +221,7 @@ const PALETTES = Object.freeze({
     lawn: "#3d5230", path: "#6f6a5e",
     sidewalk: "#4a4540", rail: "#9aa0a6", trackBed: "#2e3237",
     crane: "#e8a91c", apron: "#4a4540",
+    glass: "#a8d8e8",
     fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
     skin: "#c9a186", garland: "#223626",
   },
@@ -237,6 +238,7 @@ const PALETTES = Object.freeze({
     lawn: "#6fae4e", path: "#b8a888",
     sidewalk: "#aeaa9f", rail: "#9aa0a6", trackBed: "#2e3237",
     crane: "#e8a91c", apron: "#96948e",
+    glass: "#a8d8e8",
     fillRoofA: "#4c4f52", fillRoofB: "#5a5148", fillRoofC: "#45484c",
     skin: "#c9a186", garland: "#2e4a33",
   },
@@ -1769,9 +1771,12 @@ function buildCrane(b, p) {
   };
   b.box("square:crane:base", "Nosturi · betonijalusta", "crane", [x, 0.4, z], [4, 0.8, 4], p.pedestal, { chunk: C });
   // Ristikkomasto: 4 kulmapylvästä (2,2 m neliö) + vaakakehät
-  // 2,92 m välein + vinotuet joka sivulla (vuorotellen).
+  // 2,95 m välein + vinotuet joka sivulla (vuorotellen).
+  // Mika 2026-12-19: 15 m korkeampi (masto 30 -> 45 m) —
+  // puomi mahtuu kääntymään (lähimmät katot 17,4 m, puomi
+  // 41,5 m+), ja korkeampi kurki näyttää oikealta torninosturilta.
   const mastGeos = [];
-  const HW = 1.1, Y0 = 0.8, Y1 = 30, SECTIONS = 10;
+  const HW = 1.1, Y0 = 0.8, Y1 = 45, SECTIONS = 15;
   const secH = (Y1 - Y0) / SECTIONS;
   const levelY = (k) => Y0 + secH * k;
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -1800,23 +1805,119 @@ function buildCrane(b, p) {
     }
   }
   b.multi("square:crane:mast-lattice", "Nosturi · ristikkomasto", "crane", mastGeos, p.crane, { chunk: C });
-  b.box("square:crane:cab", "Nosturi · ohjaamo", "crane", [x, 26.5, z], [3, 2.5, 3], p.crane, { chunk: C });
-  // Puomi: Space-laatikko (20, 0,5, 0,5) keskipisteessä (6, 25,5, 0),
+  // Tornin huippu + puomin vetotangot (Mika 2026-12-19: "noi ei
+  // ihan ole kantavia"): 20 m puomi roikkui pelkän juuriliitoksen
+  // varassa ilman huippua. Nyt maston päällä on huippu (A-kehikko,
+  // huippu y 49,5) ja vetotangot huipulta puomin kärkeen ja
+  // vastapuomin päähän — kuten oikeassa torninosturissa.
+  // Huipun jalat seisovat maston ylärengasessa (y 45, lisätty
+  // tähän; masto päättyi ennen ilman ylärengasta).
+  const apexGeos = [];
+  apexGeos.push(
+    beamGeometry([x - HW, 45, z - HW], [x + HW, 45, z - HW], 0.18, 0.18),
+    beamGeometry([x + HW, 45, z - HW], [x + HW, 45, z + HW], 0.18, 0.18),
+    beamGeometry([x + HW, 45, z + HW], [x - HW, 45, z + HW], 0.18, 0.18),
+    beamGeometry([x - HW, 45, z + HW], [x - HW, 45, z - HW], 0.18, 0.18));
+  apexGeos.push(
+    beamGeometry([x - HW, 45, z], [x, 49.5, z], 0.2, 0.2),
+    beamGeometry([x + HW, 45, z], [x, 49.5, z], 0.2, 0.2));
+  apexGeos.push(
+    beamGeometry([x, 49.5, z], [x + 15.5, 44.0, z], 0.12, 0.12),
+    beamGeometry([x, 49.5, z], [x - 10, 38.8, z], 0.12, 0.12));
+  b.multi("square:crane:apex", "Nosturi · tornin huippu + vetotangot", "crane", apexGeos, p.crane, { chunk: C });
+  // Ohjaamo lasitettuna (Mika 2026-12-18: "keksiä läpinäkyvät
+  // lasit sinne ohjaamoon", kun taikuri pääsi tasanteelle):
+  // umpinaisen laatikon sijaan kehikko — lattia + katto +
+  // 4 kulmapilaria keltaisina — ja sivuille lasiruudut
+  // (laji "glass", vaaleansininen; renderöijä tekee niistä
+  // läpinäkyvän materiaalin). Koko yhä 3×3×2,5 m, y 40,25–42,75
+  // (Mika 2026-12-19: masto 15 m korkeampi, 30 -> 45 m).
+  b.box("square:crane:cab:floor", "Nosturi · ohjaamo · lattia", "crane", [x, 40.35, z], [3, 0.2, 3], p.crane, { chunk: C });
+  b.box("square:crane:cab:roof", "Nosturi · ohjaamo · katto", "crane", [x, 42.65, z], [3, 0.2, 3], p.crane, { chunk: C });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    b.box(`square:crane:cab:post:${sx > 0 ? "e" : "w"}${sz > 0 ? "s" : "n"}`, "Nosturi · ohjaamo · kulmapilari", "crane",
+      [x + sx * 1.375, 41.5, z + sz * 1.375], [0.25, 2.1, 0.25], p.crane, { chunk: C });
+  }
+  b.box("square:crane:cab:glass:north", "Nosturi · ohjaamo · lasi (pohjoinen)", "glass", [x + 0.5625, 41.5, z - 1.47], [1.375, 2.1, 0.06], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:south", "Nosturi · ohjaamo · lasi (eteläinen)", "glass", [x, 41.5, z + 1.47], [2.5, 2.1, 0.06], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:west", "Nosturi · ohjaamo · lasi (läntinen)", "glass", [x - 1.47, 41.5, z], [0.06, 2.1, 2.5], p.glass, { chunk: C });
+  b.box("square:crane:cab:glass:east", "Nosturi · ohjaamo · lasi (itäinen)", "glass", [x + 1.47, 41.5, z], [0.06, 2.1, 2.5], p.glass, { chunk: C });
+  // Ohjaamon ovi + sisustus (Mika 2026-12-18: "Rakenna ohjaamon
+  // sisustus ja sisäänmeno"): pohjoissivulla oviaukko länsipuolella
+  // (x 150,75–151,625, täysi 2,1 m korkeus, tasanteen puolella) +
+  // lasi itäpuolella; aukon itäreunassa keltainen karmipilari.
+  // Sisällä istuin (jalusta + selkänoja lännessä, kasvot itään
+  // puomille ja kuormalle päin) + käsinojien ohjauskonsolit ja
+  // 2 ohjainsauvaa. Ohjaamo on maston päällä keskellä (ristikko
+  // kulkee sen läpi, sisätila on avoin), joten istuin on ohjaamon
+  // keskellä ristikon sisällä — sisään ja ulos mennään
+  // napsautuksella oven kautta, ei kävellen ristikon läpi.
+  b.box("square:crane:cab:door:post", "Nosturi · ohjaamo · oven karmipilari", "crane", [x - 0.25, 41.5, z - 1.47], [0.25, 2.1, 0.25], p.crane, { chunk: C });
+  b.box("square:crane:cab:seat:base", "Nosturi · ohjaamo · istuin", "crane", [x, 40.5, z], [0.55, 0.5, 0.55], p.steel, { chunk: C });
+  b.box("square:crane:cab:seat:back", "Nosturi · ohjaamo · istuimen selkänoja", "crane", [x - 0.35, 41.1, z], [0.15, 0.7, 0.55], p.steel, { chunk: C });
+  b.box("square:crane:cab:console:left", "Nosturi · ohjaamo · ohjauskonsoli (vasen)", "crane", [x + 0.1, 40.85, z - 0.35], [0.5, 0.15, 0.15], p.steel, { chunk: C });
+  b.box("square:crane:cab:console:right", "Nosturi · ohjaamo · ohjauskonsoli (oikea)", "crane", [x + 0.1, 40.85, z + 0.35], [0.5, 0.15, 0.15], p.steel, { chunk: C });
+  b.box("square:crane:cab:stick:left", "Nosturi · ohjaamo · ohjainsauva (vasen)", "crane", [x + 0.2, 41.0, z - 0.35], [0.09, 0.25, 0.09], p.crane, { chunk: C });
+  b.box("square:crane:cab:stick:right", "Nosturi · ohjaamo · ohjainsauva (oikea)", "crane", [x + 0.2, 41.0, z + 0.35], [0.09, 0.25, 0.09], p.crane, { chunk: C });
+  // Tikkaat maston pohjoissivulle + tasanne ohjaamon viereen
+  // (taikurin kiipeäminen, Mika 2026-12-18: "Miten se saadaan
+  // kiipeämään sinne ylös ohjaamoon"). Eteläsivu on kyltin
+  // peittämä (laatta y 20,2–21,8) ja länsipuolen yllä on
+  // vastapuomi, joten tikkaat ovat pohjoissivulla (z = 68,28),
+  // josta on vapaa näkymä torille. Tikkaat: 2 kiskoa
+  // (y 0,8–40,25) + askelmat 0,35 m välein (112 askelmaa);
+  // tasanne ohjaamon pohjoispuolella, pinta y 40,25 = ohjaamon
+  // lattian taso, ulottuu tikkaiden alle asti, joten ylhäällä
+  // siirrytään suoraan tikkaalta tasanteelle. Teräksenharmaa,
+  // jotta tikkaat erottuvat keltaisesta mastosta.
+  const ladderGeos = [];
+  ladderGeos.push(
+    beamGeometry([x - 0.25, 0.8, z - 1.22], [x - 0.25, 40.25, z - 1.22], 0.08, 0.08),
+    beamGeometry([x + 0.25, 0.8, z - 1.22], [x + 0.25, 40.25, z - 1.22], 0.08, 0.08));
+  for (let y = 1.05; y <= 40.1; y += 0.35) {
+    ladderGeos.push(beamGeometry([x - 0.25, y, z - 1.22], [x + 0.25, y, z - 1.22], 0.06, 0.06));
+  }
+  b.multi("square:crane:ladder", "Nosturi · tikkaat", "crane", ladderGeos, p.steel, { chunk: C });
+  // Tikkaiden kiinnikkeet (Mika 2026-12-19: "noi ei ihan ole
+  // kantavia"): kiskot leijuivat 12 cm maston pinnasta ilman
+  // kiinnikkeitä. Nyt lyhyt kiinnike kummaltakin kiskolta
+  // maston vaakakehälle joka kehätasolla (y 3,75–39,1).
+  const ladderBracketGeos = [];
+  for (let k = 1; k <= 13; k++) {
+    const y = levelY(k);
+    for (const rx of [x - 0.25, x + 0.25]) {
+      ladderBracketGeos.push(beamGeometry([rx, y, z - 1.22], [rx, y, z - 1.1], 0.06, 0.06));
+    }
+  }
+  b.multi("square:crane:ladder:brackets", "Nosturi · tikkaiden kiinnikkeet", "crane", ladderBracketGeos, p.steel, { chunk: C });
+  b.box("square:crane:platform", "Nosturi · ohjaamon tasanne", "crane",
+    [x - 0.5, 40.15, z - 2.25], [2.0, 0.2, 2.5], p.steel, { chunk: C });
+  // Tasanteen tuet (Mika 2026-12-19: "noi ei ihan ole kantavia"):
+  // tasanne leijui ilman tukia. Nyt 2 vinotukea tasanteen
+  // pohjoisreunan alta maston pohjoispinnalle (y 37) + poikkitanko
+  // tukien yläpäiden väliin tasanteen alle.
+  const platformBracketGeos = [
+    beamGeometry([x - 1.3, 40.05, z - 3.1], [x - 1.3, 37.0, z - 1.1], 0.14, 0.14),
+    beamGeometry([x + 0.3, 40.05, z - 3.1], [x + 0.3, 37.0, z - 1.1], 0.14, 0.14),
+    beamGeometry([x - 1.3, 40.05, z - 3.1], [x + 0.3, 40.05, z - 3.1], 0.14, 0.14),
+  ];
+  b.multi("square:crane:platform:brackets", "Nosturi · tasanteen tuet", "crane", platformBracketGeos, p.crane, { chunk: C });
+  // Puomi: Space-laatikko (20, 0,5, 0,5) keskipisteessä (6, 40,5, 0),
   // kallistus 0,32 rad — päätepisteet laskettu kallistuksesta.
   // Nyt kolmioristikkona (syvyys 1,3 m juuressa -> 0,4 m kärjessä).
   const c = Math.cos(0.32), s = Math.sin(0.32);
-  const jibA = [x + 6 - 10 * c, 25.5 - 10 * s, z];
-  const jibB = [x + 6 + 10 * c, 25.5 + 10 * s, z];
+  const jibA = [x + 6 - 10 * c, 40.5 - 10 * s, z];
+  const jibB = [x + 6 + 10 * c, 40.5 + 10 * s, z];
   b.multi("square:crane:jib-truss", "Nosturi · puomin ristikko", "crane",
     trussGeos(jibA, jibB, 1.3, 0.4, 7), p.crane, { chunk: C, collidable: false });
   // Vastapuomi samoin, pienempänä.
-  const cjA = [x - 2, 26, z], cjB = [x - 10, 23.5, z];
+  const cjA = [x - 2, 41, z], cjB = [x - 10, 38.5, z];
   b.multi("square:crane:counter-jib-truss", "Nosturi · vastapuomin ristikko", "crane",
     trussGeos(cjA, cjB, 0.9, 0.35, 2), p.crane, { chunk: C, collidable: false });
   // Vastapaino vastapuomin päähän (kuvissa paino on
   // vastapuomin päässä, ei puomin juuressa).
   b.box("square:crane:counterweight", "Nosturi · vastapaino", "crane",
-    [x - 9.5, 22.3, z], [1.6, 2.0, 1.2], p.crane, { chunk: C, collidable: false });
+    [x - 9.5, 37.3, z], [1.6, 2.0, 1.2], p.crane, { chunk: C, collidable: false });
   // Kyltti tornin eteläpinnalla: valkoinen laatta 4,0×1,6 m
   // + Mikan oma tuotantoteksti viivakirjaimina (korjauskierros 7,
   // lisäys 2, Mika 2026-12-16 11:14 EET). Laatta on suurempi kuin
@@ -1824,7 +1925,7 @@ function buildCrane(b, p) {
   // mahtuvat luettavasti; torni on 2,2 m leveä, joten laatta
   // ylittää tornin 0,9 m molemmin puolin (kuin mainostaulu),
   // mutta jää 6 m rakoon korttelien väliin eikä törmää mihinkään
-  // (laatta y 20,2..21,8 m, korttelit 14 m, puomi y 25,5 m).
+  // (laatta y 20,2..21,8 m, korttelit 14 m, puomi y 40,5 m).
   // Kirjaimet ovat laatan etupinnalla (z = etupinta + 0,02 m),
   // väri #33302a kuten BAR-kyltin kirjaimet; laji "crane-sign"
   // (oma laji, jotta BAR-testin "sign"-laatat pysyvät
@@ -1855,17 +1956,49 @@ function buildCrane(b, p) {
   });
   b.multi("square:crane:sign:letters", "Nosturi · kyltti · teksti", "crane-sign",
     letterGeos, "#33302a", { chunk: C, collidable: false });
-  // Vaijerit: kaksi rinnakkaista (kuvissa useita vaijereita
-  // vaunusta koukulle).
-  b.cylinder("square:crane:cable", "Nosturi · vaijeri", "crane", [x + 14.5, 24, z], 0.08, 9, p.steel, 5, { chunk: C, collidable: false });
-  b.cylinder("square:crane:cable-2", "Nosturi · vaijeri 2", "crane", [x + 14.5, 24, z + 0.3], 0.08, 9, p.steel, 5, { chunk: C, collidable: false });
-  b.box("square:crane:hook", "Nosturi · koukku", "crane", [x + 14.5, 19.2, z], [1.2, 1.6, 1.2], p.crane, { chunk: C, collidable: false });
-  b.box("square:crane:load", "Nosturi · kuorma", "crane", [x + 14.5, 17.5, z], [2.5, 2, 2.5], "#c96a7a", { chunk: C, collidable: false });
+  // Vaijerit + vaunu + koukku (Mika 2026-12-19: "ootko nähnyt
+  // niiden koukkuja" — kuvissa koukku roikkuu puomin alla
+  // kulkevasta vaunusta kolmella vaijerilla, ja koukku on
+  // koukun muotoinen, ei laatikko): vaunu puomin alaparran
+  // alla kärjen puolella (x+14,5, parren y 43,32), siitä
+  // 3 vaijeria alas koukkuplokkiin (teräksenharmaa laatikko)
+  // + kaareva koukku sen alle (varsi + 4 kaaripalkkia,
+  // kaari r 0,35, kulmat 90 -> -70 astetta). Kuorma roikkuu
+  // koukun kärjen alla.
+  b.box("square:crane:trolley", "Nosturi · vaunu", "crane",
+    [x + 14.5, 42.9, z], [1.4, 0.5, 1.0], p.steel, { chunk: C, collidable: false });
+  for (const [suffix, dz] of [["", 0], ["-2", 0.3], ["-3", -0.3]]) {
+    b.cylinder(`square:crane:cable${suffix}`, `Nosturi · vaijeri${suffix ? " " + suffix.slice(1) : ""}`, "crane",
+      [x + 14.5, 39.0, z + dz], 0.08, 7.3, p.steel, 5, { chunk: C, collidable: false });
+  }
+  const hookArc = [90, 45, 0, -45, -70].map((deg) => {
+    const a = deg * Math.PI / 180;
+    return [x + 14.5 + 0.35 * Math.cos(a), 33.55 + 0.35 * Math.sin(a), z];
+  });
+  const hookGeos = [
+    boxGeometry([x + 14.5, 34.9, z], [0.7, 1.0, 0.5]),
+    beamGeometry([x + 14.5, 34.4, z], [x + 14.5, 33.9, z], 0.14, 0.14),
+  ];
+  for (let i = 0; i + 1 < hookArc.length; i++) {
+    hookGeos.push(beamGeometry(hookArc[i], hookArc[i + 1], 0.12, 0.12));
+  }
+  b.multi("square:crane:hook", "Nosturi · koukku (plokki + kaareva koukku)", "crane",
+    hookGeos, p.steel, { chunk: C, collidable: false });
+  b.box("square:crane:load", "Nosturi · kuorma", "crane", [x + 14.5, 31.9, z], [2.5, 2, 2.5], "#c96a7a", { chunk: C, collidable: false });
   // Työvalot hämärään (kuvissa palavat puomissa ja tornissa):
   // light-sphere-pallot, joiden emissiivisyys seuraa yöhehkua
   // (demo: litKinds) — päivällä himmeät, yöllä kirkkaat.
+  // Valorivi puomilla (Mika 2026-12-19, yökuvat: puomin alla
+  // palaa valorivi, ei yksi valo): valot 3–6 puomin alaparran
+  // alla 3,5 m välein, 0,5 m parren alapuolella; parren linja
+  // on jibA–jibB, joten paikat lasketaan siitä, ei kovakoodata.
+  const jibChordY = (lx) => jibA[1] + (jibB[1] - jibA[1]) * (lx - jibA[0]) / (jibB[0] - jibA[0]);
   for (const [i, pos] of [
-    [0, [x - 1, 16, z + 1.35]], [1, [x + 1, 20, z + 1.35]], [2, [x + 14, 27.7, z]],
+    [0, [x - 1, 16, z + 1.35]], [1, [x + 1, 20, z + 1.35]], [2, [x + 14, 42.7, z]],
+    [3, [x, jibChordY(x) - 0.5, z]],
+    [4, [x + 3.5, jibChordY(x + 3.5) - 0.5, z]],
+    [5, [x + 7, jibChordY(x + 7) - 0.5, z]],
+    [6, [x + 10.5, jibChordY(x + 10.5) - 0.5, z]],
   ]) {
     b.sphere(`square:crane:work-light:${i}`, `Nosturi · työvalo ${i + 1}`, "light-sphere",
       pos, 0.32, p.lamp, 10, 6, { chunk: C, collidable: false });
