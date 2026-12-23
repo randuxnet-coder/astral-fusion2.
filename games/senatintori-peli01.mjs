@@ -1,0 +1,404 @@
+/**
+ * Seikka-peli: kristallit + ihmiset (Mika 2026-12-23 19:38–19:54 EET).
+ *
+ * Taikuri välttelee ihmisiä ja kerää kristalleja, jotka palautetaan
+ * pieneen karuselliin — osissa saa palauttaa. Ihmiseen koskettaessa
+ * menetetään yksi kolmesta elämästä JA kaikki kannetut (ei vielä
+ * palautetut) kristallit palaavat takaisin kentälle alkuperäisille
+ * paikoilleen. Ihmiset hakeutuvat taikurin seuraan, kohtuullisen
+ * hitaasti.
+ *
+ * Tasot 1–13 (Mika 2026-12-23 19:54): tasolla n kentällä on n
+ * kristallia (ensimmäiset n 13 maamerkkipaikasta) ja ihmiset ovat
+ * nopeampia kuin edellisellä tasolla (0,5 + 0,1×(n−1) m/s; taso 13:
+ * 1,7 m/s — yhä hitaampia kuin taikurin kävely 2,2 m/s). Taso
+ * valmistuu kun sen kaikki kristallit on palautettu karuselliin →
+ * seuraava taso. Voitto = tason 13 valmistuminen. Elämät (3)
+ * säilyvät tasojen yli.
+ *
+ * Puhdas logiikka, ei Babylon/DOM/storage-riippuvuutta — testattavissa
+ * Nodella. Ihmisten liike käyttää samaa pyyhkäistyä
+ * `resolveWizardMove`-tarkistusta kuin taikuri, joten ihmiset eivät
+ * läpäise seiniä (eivät kirkon eteläseinää, tapaus x 7–12,
+ * z −15…−55, selaintarkistus 2026-12-23). Ihmiset pysyvät maan
+ * tasalla: portaiden käytävä on suljettu ylimääräisellä
+ * "building"-laatikolla (SENATINTORI_PELI_PORTAAT_ESTE), joten he
+ * eivät nouse portaille/terassille; eivät nouse ratikkaan eivätkä
+ * nosturitasanteelle (sinne ei ole kävelyreittiä maasta).
+ *
+ * Kirjaston 3 kristallia (patsaan huippu 10,5 m, karusellin katto
+ * 6,2 m, kupoli 47,9 m) EIVÄT kuulu pelin 13:een — ne ovat
+ * kävelevän taikurin ulottumattomissa. Pelin kristallit ovat
+ * erillinen maan tasalla oleva sarja; koordinaatit on johdettu
+ * kirjaston datasta (pysäkit LOOP_STOPSista, karuselli
+ * square:carousel-osista, portaat/terassi kirkko-portaat-
+ * moduulista, patsas square:statue-osista, nosturi
+ * square:crane-osista, lounaiskulma salaperäisen laatikon
+ * kohdalta) ja varmistettu collidesAt-tarkistuksella (testit).
+ */
+import { resolveWizardMove } from "../astral-graphics/taikuri-3-0-logic01.mjs";
+import { KIRKKO_PORTAAT_X0, KIRKKO_PORTAAT_X1, KIRKKO_PORTAAT_ASKELMAT } from "./senatintori-kirkko-portaat01.mjs";
+
+/** Tasojen määrä (1–13) ja liikkuvien ihmisten määrä (kiinteä). */
+export const SENATINTORI_PELI_TASOJA = 13;
+export const SENATINTORI_PELI_IHMISIA = 6;
+/** Elämät koko pelin ajan (säilyvät tasojen yli). */
+export const SENATINTORI_PELI_ELAMAT = 3;
+/** Keräys 2,5 m säteellä (sama kuin kirjaston collectRadius). */
+export const SENATINTORI_PELI_KERAYS_SADE_M = 2.5;
+/** Palautus karusellin lavan luona 2,5 m säteellä. */
+export const SENATINTORI_PELI_TOIMITUS_SADE_M = 2.5;
+/** Kosketus ihmiseen ~0,8 m säteellä. */
+export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.8;
+/** Keräys vaatii myös korkeuden: taikurin jalat enintään 2 m
+ *  kristallin maan korkeudesta (terassin kristallia ei saa
+ *  kerättyä terassin alta). */
+export const SENATINTORI_PELI_KORKEUS_SADE_M = 2.0;
+/** Koskemattomuus kosketuksen jälkeen (s), taikuri välkkyy. */
+export const SENATINTORI_PELI_KOSKEMATTOMUUS_S = 2;
+
+/** Palautuspiste: karusellin lava (square:carousel:platform
+ *  [11.5, 0, 7.5]–[18.5, 0.4, 14.5]); palautus lavan lounais-
+ *  kulman luona, johon taikuri pääsee kävellen. */
+export const SENATINTORI_PELI_KARUSELLI = Object.freeze({ x: 11.5, z: 7.5 });
+
+/**
+ * Pelin 13 kristallia maan tasalla (järjestys = tasojen
+ * avautumisjärjestys: tasolla n kentällä ovat ensimmäiset n).
+ * y = maan korkeus kohdassa (demon groundYAt: laituri 0,28,
+ * terassi 7,25, muualla 0,06). Paikat varmistettu datasta
+ * (collidesAt: yksikään ei ole esteen sisällä).
+ */
+export const SENATINTORI_PELI_KRISTALLIT = Object.freeze([
+  { id: "peli:1-patsas", label: "Patsaan juuri", x: 3, z: 11, y: 0.06, color: "#35c8ff" },
+  { id: "peli:2-karuselli", label: "Karusellin sisäänkäynti", x: 11.5, z: 2, y: 0.06, color: "#ffd23e" },
+  { id: "peli:3-portaat", label: "Kirkon portaiden alaosa", x: -16, z: -30, y: 0.06, color: "#b45cff" },
+  { id: "peli:4-terassi", label: "Kirkon terassi", x: -40, z: -70, y: 7.25, color: "#3ddc84" },
+  { id: "peli:5-h0405", label: "Ratikkapysäkki Senaatintori", x: 15, z: 46, y: 0.28, color: "#ff5a5a" },
+  { id: "peli:6-mariankatu", label: "Ratikkapysäkki Mariankatu", x: 114, z: -20, y: 0.28, color: "#2ee6d6" },
+  { id: "peli:7-tori", label: "Torin keskusta", x: -15, z: 15, y: 0.06, color: "#ff9f2e" },
+  { id: "peli:8-ita", label: "Itäpuoli / Unioninkatu", x: 90, z: 20, y: 0.06, color: "#ff6fb5" },
+  { id: "peli:9-lansi", label: "Länsipuoli", x: -100, z: 20, y: 0.06, color: "#a8e10c" },
+  { id: "peli:10-etela", label: "Eteläpuoli / Aleksanterinkatu", x: 0, z: 100, y: 0.06, color: "#12b5a5" },
+  { id: "peli:11-pohjoinen", label: "Pohjoispuoli", x: -60, z: -110, y: 0.06, color: "#e14eca" },
+  { id: "peli:12-nosturi", label: "Nosturin juuri", x: 148, z: 69.5, y: 0.06, color: "#f2f2f2" },
+  { id: "peli:13-lounais", label: "Lounaiskulma", x: -100, z: 36.6, y: 0.06, color: "#ffb020" },
+]);
+
+/** Ihmisten syntypisteet torin reunoilla (kaikki vapaita,
+ *  varmistettu collidesAt-tarkistuksella). */
+export const SENATINTORI_PELI_SPAWN = Object.freeze([
+  { x: -50, z: 30 },
+  { x: 40, z: 30 },
+  { x: 40, z: -30 },
+  { x: -50, z: -30 },
+  { x: -45, z: 0 },
+  { x: 40, z: 0 },
+]);
+
+/**
+ * Portaiden käytävän sulku ihmisiltä: "building"-laatikko koko
+ * portaiden jalanjäljen yli (x −39..7, z −55,6..−32,58,
+ * y 0..7 — johdettu KIRKKO_PORTAAT_ASKELMAT-taulukosta, ei
+ * arvattu). Ihmisten törmäysaineistoon lisätään tämä kirjaston
+ * estäjien lisäksi; taikuri käyttää pelkkiä kirjaston estäjiä,
+ * joten portaat pysyvät taikurille auki. Terassin tukimuuri
+ * (podium, kind "building") sulkee terassin sivut jo valmiiksi.
+ */
+export const SENATINTORI_PELI_PORTAAT_ESTE = Object.freeze({
+  id: "peli:portaat-este",
+  sourceId: "peli:portaat-este",
+  kind: "building",
+  min: Object.freeze([KIRKKO_PORTAAT_X0, 0, Math.min(...KIRKKO_PORTAAT_ASKELMAT.map((s) => s.z0))]),
+  max: Object.freeze([KIRKKO_PORTAAT_X1, 7, Math.max(...KIRKKO_PORTAAT_ASKELMAT.map((s) => s.z1))]),
+});
+
+/** Ihmisen nopeus tasolla n (m/s): 0,5 + 0,1×(n−1), pyöristettynä
+ *  0,1 m/s tarkkuuteen (liukuluku 0,1×12 ei ole tasan 1,2). */
+export function peliIhmisenNopeus(taso) {
+  const n = Math.max(1, Math.min(SENATINTORI_PELI_TASOJA, Math.floor(taso) || 1));
+  return Math.round((0.5 + 0.1 * (n - 1)) * 10) / 10;
+}
+
+/** Tason kristallit (ensimmäiset n, kaikki "field"-tilassa). */
+export function peliTasonKristallit(taso) {
+  const n = Math.max(1, Math.min(SENATINTORI_PELI_TASOJA, Math.floor(taso) || 1));
+  return SENATINTORI_PELI_KRISTALLIT.slice(0, n).map((c) => ({ ...c, state: "field" }));
+}
+
+function peliIhmisetAlkuun() {
+  return SENATINTORI_PELI_SPAWN.map((p, i) => ({ id: `peli:ihminen:${i}`, x: p.x, z: p.z, yaw: 0 }));
+}
+
+/** Uusi peli: taso 1, 3 elämää, 1 kristalli kentällä. */
+export function createPeli() {
+  return {
+    level: 1,
+    lives: SENATINTORI_PELI_ELAMAT,
+    phase: "play",
+    crystals: peliTasonKristallit(1),
+    carried: 0,
+    delivered: 0,
+    invulnerableUntil: 0,
+    time: 0,
+    people: peliIhmisetAlkuun(),
+    stats: { collected: 0, delivered: 0, touches: 0 },
+  };
+}
+
+/** Uusi peli (sama kuin createPeli; nollaus "Yritä uudestaan" / "Pelaa uudestaan"). */
+export function resetPeli() {
+  return createPeli();
+}
+
+const dist2d = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+
+/**
+ * Pelin askel.
+ * input: { wizard: { x, z, y }, active: bool, dt } — active on
+ *   tosi vain kun taikuri kävelee (walk-tila): kyydissä /
+ *   tikkailla / ohjaamossa keräys, palautus ja kosketus eivät
+ *   tapahdu, mutta ihmiset jahtaavat yhä taikurin (x, z) -paikkaa
+ *   maan tasalla. dt sekunteina (rajataan 0..0,5).
+ * env: { colliders, groundYAt } — colliders = kirjaston estäjät
+ *   + SENATINTORI_PELI_PORTAAT_ESTE; groundYAt = ihmisten maan
+ *   korkeus (laiturit 0,28, muualla 0,06; portaita ei ole, koska
+ *   käytävä on suljettu). Ilman env:iä ihmiset eivät liiku
+ *   (puhdas keräys/palautus yhä toimii — testit).
+ * Palauttaa { state, events } — events: collected / delivered /
+ *   levelUp / touched / gameOver / won (demo näyttää ne).
+ */
+export function peliStep(state, input = {}, env = {}) {
+  const dt = Math.min(Math.max(input?.dt || 0, 0), 0.5);
+  const s = {
+    ...state,
+    crystals: state.crystals.map((c) => ({ ...c })),
+    people: state.people.map((p) => ({ ...p })),
+    stats: { ...state.stats },
+    time: (state.time || 0) + dt,
+  };
+  const events = [];
+  const wiz = input?.wizard;
+  const active = !!input?.active && !!wiz && Number.isFinite(wiz.x) && Number.isFinite(wiz.z);
+  const wizardY = Number.isFinite(wiz?.y) ? wiz.y : 0;
+  if (s.phase !== "play" || !wiz) return { state: s, events };
+
+  // Ihmiset kohti taikuria (nopeus tason mukaan), seinät
+  // torjuvat (sama pyyhkäisty tarkistus kuin taikurilla).
+  const colliders = Array.isArray(env?.colliders) ? env.colliders : null;
+  const groundYAt = typeof env?.groundYAt === "function" ? env.groundYAt : () => 0.06;
+  if (colliders && dt > 0) {
+    const speed = peliIhmisenNopeus(s.level);
+    for (const p of s.people) {
+      let mx = wiz.x - p.x, mz = wiz.z - p.z;
+      const d = Math.hypot(mx, mz);
+      if (d < 1e-6) continue;
+      mx /= d; mz /= d;
+      // Erottelu: toisiaan lähellä olevat ihmiset työntävät
+      // toisiaan erilleen, etteivät he kasaannu yhteen pisteeseen
+      // taikurin päälle (suuntaan vaikutus ennen törmäystä).
+      for (const q of s.people) {
+        if (q === p) continue;
+        const ox = p.x - q.x, oz = p.z - q.z;
+        const od = Math.hypot(ox, oz);
+        if (od < 0.9 && od > 1e-6) {
+          const w = ((0.9 - od) / 0.9) * 0.8;
+          mx += (ox / od) * w;
+          mz += (oz / od) * w;
+        }
+      }
+      const ml = Math.hypot(mx, mz);
+      if (ml < 1e-6) continue;
+      mx /= ml; mz /= ml;
+      const r = resolveWizardMove(p.x, p.z, p.x + mx * speed * dt, p.z + mz * speed * dt, colliders,
+        { groundYAt, stairsAt: () => false, radius: 0.35 });
+      if (r.moved) {
+        p.yaw = Math.atan2(mx, mz);
+        p.x = r.x;
+        p.z = r.z;
+      }
+      p.y = groundYAt(p.x, p.z);
+    }
+  }
+
+  // Kosketus ihmiseen: −1 elämä + kannetut kristallit takaisin
+  // kentälle alkuperäisille paikoilleen; palautetut turvassa.
+  // Koskemattomuus 2 s estää ketjukosketukset; pudonneella
+  // kristallilla on sama 2 s keräystauko (droppedUntil), ettei
+  // taikuri kerää sitä heti uudelleen omilta jaloiltaan —
+  // ilman taukoa kosketus maksaisi vain elämän, ei kannettuja
+  // kristalleja. Törmännyt ihminen syntyy uudelleen kauimpaan
+  // syntypisteeseen.
+  if (active && s.time >= (s.invulnerableUntil || 0)) {
+    const hit = s.people.find((p) => dist2d(p.x, p.z, wiz.x, wiz.z) < SENATINTORI_PELI_KOSKETUS_SADE_M);
+    if (hit) {
+      s.lives -= 1;
+      s.stats.touches += 1;
+      const lost = s.carried;
+      for (const c of s.crystals) {
+        if (c.state === "carried") {
+          c.state = "field";
+          c.droppedUntil = s.time + SENATINTORI_PELI_KOSKEMATTOMUUS_S;
+        }
+      }
+      s.carried = 0;
+      s.invulnerableUntil = s.time + SENATINTORI_PELI_KOSKEMATTOMUUS_S;
+      // Törmännyt ihminen kauas: kauin syntypiste taikurista.
+      let best = SENATINTORI_PELI_SPAWN[0], bestD = -1;
+      for (const sp of SENATINTORI_PELI_SPAWN) {
+        const d = dist2d(sp.x, sp.z, wiz.x, wiz.z);
+        if (d > bestD) { bestD = d; best = sp; }
+      }
+      hit.x = best.x;
+      hit.z = best.z;
+      hit.y = groundYAt(best.x, best.z);
+      events.push({ type: "touched", lives: s.lives, lostCarried: lost });
+      if (s.lives <= 0) {
+        s.lives = 0;
+        s.phase = "over";
+        events.push({ type: "gameOver", level: s.level });
+        return { state: s, events };
+      }
+    }
+  }
+
+  // Keräys automaattisesti 2,5 m säteellä (+ korkeus 2 m).
+  // Juuri pudonnutta kristallia ei kerätä keräystauon aikana.
+  if (active) {
+    for (const c of s.crystals) {
+      if (c.state !== "field") continue;
+      if ((c.droppedUntil || 0) > s.time) continue;
+      if (dist2d(c.x, c.z, wiz.x, wiz.z) <= SENATINTORI_PELI_KERAYS_SADE_M
+        && Math.abs(wizardY - c.y) <= SENATINTORI_PELI_KORKEUS_SADE_M) {
+        c.state = "carried";
+        s.carried += 1;
+        s.stats.collected += 1;
+        events.push({ type: "collected", id: c.id, label: c.label, carried: s.carried });
+      }
+    }
+    // Palautus karuselliin osissa: kaikki kannetut kerralla.
+    if (s.carried > 0 && dist2d(wiz.x, wiz.z, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z) <= SENATINTORI_PELI_TOIMITUS_SADE_M) {
+      const n = s.carried;
+      for (const c of s.crystals) if (c.state === "carried") c.state = "delivered";
+      s.carried = 0;
+      s.delivered += n;
+      s.stats.delivered += n;
+      events.push({ type: "delivered", count: n, delivered: s.delivered, total: s.crystals.length });
+      // Taso valmis: kaikki palautettu → seuraava taso tai voitto.
+      if (s.delivered >= s.crystals.length) {
+        if (s.level >= SENATINTORI_PELI_TASOJA) {
+          s.phase = "won";
+          events.push({ type: "won", level: s.level });
+        } else {
+          s.level += 1;
+          s.crystals = peliTasonKristallit(s.level);
+          s.carried = 0;
+          s.delivered = 0;
+          s.people = peliIhmisetAlkuun();
+          events.push({ type: "levelUp", level: s.level, crystals: s.crystals.length });
+        }
+      }
+    }
+  }
+  return { state: s, events };
+}
+
+/**
+ * Yhden rivin HUD-teksti (demon tilariville): taso + elämät +
+ * kristallit (palautetut/kannetut) + tilannevihje. wizard
+ * (valinnainen { x, z }) antaa "Palauta karuselliin!" -vihjeen,
+ * kun kannossa on kristalleja ja karuselli on lähellä.
+ */
+export function peliHudText(state, wizard = null) {
+  if (!state) return "";
+  const hearts = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, SENATINTORI_PELI_ELAMAT - state.lives));
+  if (state.phase === "over") return `Peli ohi · Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts}`;
+  if (state.phase === "won") return `Voitit! · ${SENATINTORI_PELI_TASOJA}/${SENATINTORI_PELI_TASOJA} tasoa · ${hearts}`;
+  const total = state.crystals.length;
+  let text = `Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts} · 💎 ${state.delivered}/${total} palautettu · ${state.carried} kannossa`;
+  if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z) && state.carried > 0) {
+    const d = dist2d(wizard.x, wizard.z, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z);
+    if (d <= 12) text += " · Palauta karuselliin!";
+  } else if (state.level === 1 && state.delivered === 0 && state.carried === 0) {
+    text += " · Kerää kristalli, välttele ihmisiä";
+  }
+  return text;
+}
+
+/** 2D-kartan merkit: kentällä olevat kristallit + ihmiset. */
+export function peliMarkers(state) {
+  if (!state) return { crystals: [], people: [] };
+  return {
+    crystals: state.crystals.filter((c) => c.state === "field").map((c) => ({ x: c.x, z: c.z, color: c.color, label: c.label })),
+    people: state.people.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw || 0 })),
+  };
+}
+
+/** Tallennus: pelin tila hahmon tallennuksen yhteyteen, avain "seikka-peli". */
+export const SENATINTORI_PELI_SAVE_KEY = "seikka-peli";
+
+export function savePeli(storage, state) {
+  if (!storage || typeof storage.setItem !== "function" || !state) return false;
+  try {
+    storage.setItem(SENATINTORI_PELI_SAVE_KEY, JSON.stringify({
+      v: 1,
+      level: state.level,
+      lives: state.lives,
+      phase: state.phase,
+      time: state.time || 0,
+      crystals: state.crystals.map((c) => ({ id: c.id, state: c.state })),
+      people: state.people.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw || 0 })),
+      stats: state.stats || { collected: 0, delivered: 0, touches: 0 },
+      savedAt: new Date().toISOString(),
+    }));
+    return true;
+  } catch (_) { return false; }
+}
+
+/** Lataus: palauttaa tallennetun pelin tai null (virheellinen → uusi peli). */
+export function loadPeli(storage) {
+  if (!storage || typeof storage.getItem !== "function") return null;
+  try {
+    const raw = storage.getItem(SENATINTORI_PELI_SAVE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || p.v !== 1) return null;
+    const level = p.level;
+    if (!Number.isInteger(level) || level < 1 || level > SENATINTORI_PELI_TASOJA) return null;
+    if (!Number.isInteger(p.lives) || p.lives < 0 || p.lives > SENATINTORI_PELI_ELAMAT) return null;
+    if (p.phase !== "play" && p.phase !== "over" && p.phase !== "won") return null;
+    if (!Array.isArray(p.crystals) || p.crystals.length !== level) return null;
+    const expected = peliTasonKristallit(level);
+    const crystals = [];
+    for (let i = 0; i < expected.length; i++) {
+      const saved = p.crystals[i];
+      if (!saved || saved.id !== expected[i].id) return null;
+      if (saved.state !== "field" && saved.state !== "carried" && saved.state !== "delivered") return null;
+      crystals.push({ ...expected[i], state: saved.state });
+    }
+    if (!Array.isArray(p.people) || p.people.length !== SENATINTORI_PELI_IHMISIA) return null;
+    const people = [];
+    for (const q of p.people) {
+      if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) return null;
+      people.push({ id: `peli:ihminen:${people.length}`, x: q.x, z: q.z, yaw: Number.isFinite(q.yaw) ? q.yaw : 0 });
+    }
+    const carried = crystals.filter((c) => c.state === "carried").length;
+    const delivered = crystals.filter((c) => c.state === "delivered").length;
+    return {
+      level,
+      lives: p.lives,
+      phase: p.phase,
+      crystals,
+      carried,
+      delivered,
+      invulnerableUntil: 0,
+      time: Number.isFinite(p.time) ? p.time : 0,
+      people,
+      stats: {
+        collected: Number.isFinite(p.stats?.collected) ? p.stats.collected : 0,
+        delivered: Number.isFinite(p.stats?.delivered) ? p.stats.delivered : 0,
+        touches: Number.isFinite(p.stats?.touches) ? p.stats.touches : 0,
+      },
+    };
+  } catch (_) { return null; }
+}

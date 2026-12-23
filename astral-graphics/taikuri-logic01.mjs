@@ -682,3 +682,42 @@ export function tramWorldYaw(headingRad) {
 }
 
 export const _vec = { add, sub, mul, dot, cross, len, norm, mean, clamp01, smooth };
+
+/** V1-taikurin aloituspaikka (H0405-pysäkin laituri) ja tallennusavain. */
+export const TAIKURI_START = Object.freeze({ x: 20, z: 46 });
+export const TAIKURI_SAVE_KEY = "taikuri";
+
+/**
+ * Tallennus: V1:n edistyminen erillään mallista, avain "taikuri".
+ * Peili saveTaikuri30:sta (2026-12-23 korjauskierros, kohta F) —
+ * V1:llä ei ollut tallennusta lainkaan, joten uudelleenlataus
+ * palautti aina aloituspaikkaan, kun taas 3.0 palautti
+ * tallennetun paikan (epäjohdonmukainen lataus).
+ */
+export function saveTaikuri(storage, progress) {
+  if (!storage || typeof storage.setItem !== "function") return false;
+  try {
+    storage.setItem(TAIKURI_SAVE_KEY, JSON.stringify({
+      v: 1,
+      character: "taikuri",
+      x: progress?.x ?? TAIKURI_START.x,
+      z: progress?.z ?? TAIKURI_START.z,
+      yaw: progress?.yaw ?? Math.PI,
+      savedAt: new Date().toISOString(),
+    }));
+    return true;
+  } catch (_) { return false; }
+}
+
+/** Lataus: palauttaa tallennetun edistymisen tai null. */
+export function loadTaikuri(storage) {
+  if (!storage || typeof storage.getItem !== "function") return null;
+  try {
+    const raw = storage.getItem(TAIKURI_SAVE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || p.v !== 1 || p.character !== "taikuri") return null;
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !Number.isFinite(p.yaw)) return null;
+    return { x: p.x, z: p.z, yaw: p.yaw };
+  } catch (_) { return null; }
+}

@@ -151,11 +151,14 @@ test("valikot: toimintovalikko — järjestys seuraa laatikoiden järjestystä",
 });
 
 test("valikot: toimintovalikko — perus-tila V1 vs 3.0", () => {
-  // V1 kävelyssä: heilautus + pysäytä/seuraa/silmistä + hahmonvaihto.
-  // Loitsu/emotet ovat 3.0:n — V1:llä ne eivät näy.
+  // V1 kävelyssä (2026-12-23 korjauskierros, kohta C): heilautus
+  // + hyppy + kumarrus + pysäytä/seuraa/silmistä + hahmonvaihto.
+  // Loitsu/voitontanssi/ripaska ovat 3.0:n — V1:llä ei ole
+  // niille klippejä (D16V:ssä on vain wave/bow), joten ne
+  // eivät näy V1:llä.
   assert.deepEqual(
-    karttapohjaActionMenuItems({ wizardWaveBtn: "", wizardStopBtn: "", wizardFollowBtn: "", wizardPovBtn: "" }),
-    ["wizardWaveBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "chars"],
+    karttapohjaActionMenuItems({ wizardWaveBtn: "", wizardJumpBtn: "", wizardBowBtn: "", wizardStopBtn: "", wizardFollowBtn: "", wizardPovBtn: "" }),
+    ["wizardWaveBtn", "wizardJumpBtn", "wizardBowBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "chars"],
   );
   // 3.0 kävelyssä: hyppy + loitsu + emotet, ei heilautusta.
   assert.deepEqual(

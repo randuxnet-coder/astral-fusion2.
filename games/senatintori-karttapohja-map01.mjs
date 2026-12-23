@@ -447,9 +447,17 @@ export function karttapohjaWalkDirection(fromX, fromZ, toX, toZ) {
  * napautuksen ja pitkän painalluksen selvästi. */
 export const KARTTAPOHJA_LONG_PRESS_MS = 800;
 export const KARTTAPOHJA_DRAG_MOVE_PX = 12;
-/** Tuplanapautuksen ikkuna (ms): kaksi napautusta tämän sisällä vaihtaa näkymät.
- * 500 ms (2026-12-23): 350 ms oli liian tiukka oikealle tuplanapautukselle. */
-export const KARTTAPOHJA_DOUBLE_TAP_MS = 500;
+/**
+ * Tuplanapautuksen ikkuna (ms): kaksi napautusta tämän ajan
+ * sisällä vaihtaa näkymät. 700 ms (2026-12-23 korjauskierros,
+ * kohta D): 500 ms oli liian tiukka — selaintarkistuksen
+ * tuplanapautus asetti suuntiman vaihtamisen sijaan (toisen
+ * napautuksen väli ylitti ikkunan / dblclick jäi käsittelemättä).
+ * Yksi napautus asettaa suuntiman heti, joten ikkunan
+ * leventäminen ei viivästytä sitä; kaksi erillistä napautusta
+ * 700 ms välein vaihtaa näkymät, mikä on hyväksyttävä.
+ */
+export const KARTTAPOHJA_DOUBLE_TAP_MS = 700;
 
 /** Pitkän painalluksen eteneminen 0..1 (renkaan täyttö): kulunut aika / kynnys. */
 export function karttapohjaHoldProgress(elapsedMs, thresholdMs = KARTTAPOHJA_LONG_PRESS_MS) {
@@ -683,6 +691,64 @@ export function drawKarttapohjaBearing(ctx, { width, height, view = {}, wizard =
  * ctx on näkyvän canvasin 2D-konteksti. Kristalleja ei piirretä
  * (poistettu näkymästä korjauskierroksella 2026-12-15).
  */
+/**
+ * Piirrä pelin merkit 2D-kartalle (Seikka-peli 2026-12-23):
+ * kentällä olevat kristallit timantteina (oma väri + valkoinen
+ * ääriviiva, jotta pelaaja löytää ne) ja liikkuvat ihmiset
+ * tummina pisteinä valkoisella renkaalla (erottuvat kultaisesta
+ * taikurista ja punaisesta kameramerkistä). Kannetut/palautetut
+ * kristallit eivät näy kentällä — ne ovat taikurilla/karusellissa.
+ * game: { crystals: [{ x, z, color }], people: [{ x, z }] } | null.
+ */
+export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game = null }) {
+  if (!game) return false;
+  const bounds = karttapohjaViewBounds(view);
+  const toMap = (x, z) => karttapohjaWorldToMap(x, z, width, height, bounds);
+  const diamond = (x, y, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath?.();
+  };
+  let drawn = false;
+  for (const c of game.crystals || []) {
+    if (!Number.isFinite(c?.x) || !Number.isFinite(c?.z)) continue;
+    const p = toMap(c.x, c.z);
+    const color = typeof c.color === "string" && c.color ? c.color : "#35c8ff";
+    ctx.save?.();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = color;
+    diamond(p.x, p.y, 12);
+    ctx.fill();
+    ctx.restore?.();
+    ctx.fillStyle = color;
+    diamond(p.x, p.y, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    diamond(p.x, p.y, 7);
+    ctx.stroke();
+    drawn = true;
+  }
+  for (const person of game.people || []) {
+    if (!Number.isFinite(person?.x) || !Number.isFinite(person?.z)) continue;
+    const p = toMap(person.x, person.z);
+    ctx.fillStyle = "#23262c";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    drawn = true;
+  }
+  return drawn;
+}
+
 export function drawKarttapohjaMap(ctx, {
   width, height, layers, camera = null,
   showTracks = true, showPark = true, showGrid = false,
@@ -691,6 +757,9 @@ export function drawKarttapohjaMap(ctx, {
   // pikseleinä (2026-12-23): rengas täyttyy painalluksen aikana,
   // jotta napautus (suuntima) ja kävelyyn johtava pito erottuvat.
   hold = null,
+  // Seikka-peli (2026-12-23): kentän kristallit + ihmiset
+  // (peliMarkers-tulos demosta; null = ei peliä).
+  game = null,
 }) {
   ctx.clearRect(0, 0, width, height);
   const bounds = karttapohjaViewBounds(view);
@@ -741,6 +810,9 @@ export function drawKarttapohjaMap(ctx, {
     ctx.arc(hold.x, hold.y, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Pelin merkit viimeisenä (päällimmäisenä): kristallit on
+  // löydettävä kartalta, ihmiset on nähtävä ajoissa.
+  drawKarttapohjaGameMarkers(ctx, { width, height, view, game });
   return true;
 }
 
@@ -779,6 +851,9 @@ export function writeKarttapohjaPrefs(storage, prefs) { writePrefs(storage, pref
  * getWizard() -> { x, z } | null — taikurin looginen paikka
  *   (suuntiman lähtöpiste; varalla kameran kohde, joka on
  *   seurannassa taikurin paikka).
+ * getGame() -> { crystals: [{ x, z, color }], people: [{ x, z }] }
+ *   | null — Seikka-pelin merkit 2D-kartalle (2026-12-23);
+ *   vapaaehtoinen, ilman sitä kartta piirtyy kuten ennen.
  * setCameraView(name) — "square" | "church" | "top" | "start".
  * onSwapChange(swapped) — kutsutaan, kun näkymien vaihto
  *   (2D koko ruudulle / 3D mini-ikkunaan) muuttuu; demo siirtää
@@ -797,6 +872,7 @@ export function createSenatintoriKarttapohjaMap({
   world = createSenatintori(),
   getCamera = () => null,
   getWizard = () => null,
+  getGame = () => null,
   setCameraView = null,
   onSwapChange = null,
   onWalkTarget = null,
@@ -857,6 +933,10 @@ export function createSenatintoriKarttapohjaMap({
   // samassa update()-kutsussa kuin kartta.
   let compassDeg = null;
   let lastCanvasClickAt = 0;
+  // Viimeisin näkymien vaihto (dblclick-varmistuksen suoja) ja
+  // pitkän painalluksen vahvistusrengas (2026-12-23, kohta D).
+  let lastSwapAt = 0;
+  let holdFlash = null;
   // Kävely kohteeseen (2026-12-23, 2D-navigointi): demo ilmoittaa
   // setWalkingilla, käveleekö taikuri parhaillaan suuntiman
   // kohteeseen — lukema näyttää silloin "Kävelee kohteeseen".
@@ -1447,6 +1527,11 @@ export function createSenatintoriKarttapohjaMap({
       canvasGesture.longPressed = true;
       const world = canvasPointerWorld(canvasGesture);
       setBearingTarget(world);
+      // Vahvistusrengas (2026-12-23 korjauskierros, kohta D):
+      // pito laukaisi kävelyn — rengas jää painalluskohtaan
+      // 1,2 s, jotta kuvakaappaus ehtii sen (800 ms pito on
+      // liian lyhyt kuvattavaksi; rengas ei näkynyt tarkistuksessa).
+      holdFlash = { offX: canvasGesture.offX, offY: canvasGesture.offY, at: Date.now() };
       try { onWalkTarget?.({ ...world }); } catch { /* kävelypyyntö on vapaaehtoinen */ }
     }, KARTTAPOHJA_LONG_PRESS_MS);
   });
@@ -1475,6 +1560,7 @@ export function createSenatintoriKarttapohjaMap({
     const now = Date.now();
     if (now - lastCanvasClickAt < KARTTAPOHJA_DOUBLE_TAP_MS) {
       lastCanvasClickAt = 0;
+      lastSwapAt = now;
       setSwapped(!swapped);
       return;
     }
@@ -1486,6 +1572,16 @@ export function createSenatintoriKarttapohjaMap({
   canvas.addEventListener("pointercancel", () => {
     if (canvasGesture?.timer) clearTimeout(canvasGesture.timer);
     canvasGesture = null;
+  });
+  // dblclick-varmistus (2026-12-23, kohta D): osa selaimista /
+  // automaatio lähettää dblclick-tapahtuman tuplanapautuksesta —
+  // jos osoitinpohjainen tuplanapautus ei juuri vaihtanut,
+  // dblclick vaihtaa. Suoja kaksoisvaihtoa vastaan: jos vaihto
+  // tapahtui alle ikkunan sisällä, dblclick ohitetaan.
+  canvas.addEventListener("dblclick", () => {
+    if (Date.now() - lastSwapAt < KARTTAPOHJA_DOUBLE_TAP_MS) return;
+    lastSwapAt = Date.now();
+    setSwapped(!swapped);
   });
   // Suuntiman kohteen tyhjennys (2026-12-23, minikartta-pienennys):
   // sama toiminto sekä laajennetun rivin ✕-napista että
@@ -1889,6 +1985,10 @@ export function createSenatintoriKarttapohjaMap({
     syncCompassAndBearing();
     if (minimized) return false;
     const wizard = currentWizard();
+    // Seikka-peli (2026-12-23): kristallit + ihmiset kartalle
+    // demon getGame-kutsusta; virhe ei kaada kartan piirtoa.
+    let game = null;
+    try { game = getGame?.() || null; } catch { game = null; }
     // Pitkän painalluksen rengas (2026-12-23): painalluksen
     // aikana piirretään täyttyvä rengas painalluskohtaan —
     // käyttäjä näkee, milloin pito muuttuu kävelyksi. Rengas
@@ -1904,12 +2004,22 @@ export function createSenatintoriKarttapohjaMap({
         y: g.offY * (canvas.height / (rect.height || canvas.height)),
         progress: karttapohjaHoldProgress(Date.now() - g.startedAt),
       };
+    } else if (holdFlash && Date.now() - holdFlash.at < 1200) {
+      // Vahvistusrengas pitkän painalluksen jälkeen (2026-12-23,
+      // kohta D): täysi rengas painalluskohdassa 1,2 s kävelyn
+      // alkamisesta, jotta kuvakaappaus ehtii sen.
+      const rect = canvas.getBoundingClientRect?.() || { width: canvas.width, height: canvas.height };
+      hold = {
+        x: holdFlash.offX * (canvas.width / (rect.width || canvas.width)),
+        y: holdFlash.offY * (canvas.height / (rect.height || canvas.height)),
+        progress: 1,
+      };
     }
     return drawKarttapohjaMap(ctx, {
       width: canvas.width, height: canvas.height,
       layers, camera,
       showTracks, showPark, showGrid,
-      view: mapView, wizard, bearingTarget, hold,
+      view: mapView, wizard, bearingTarget, hold, game,
     });
   }
 

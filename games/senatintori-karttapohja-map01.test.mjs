@@ -21,6 +21,7 @@ import {
   createSenatintoriKarttapohjaMap,
   drawKarttapohjaBearing,
   drawKarttapohjaCameraMarker,
+  drawKarttapohjaGameMarkers,
   drawKarttapohjaMap,
   karttapohjaBearing,
   karttapohjaCameraPositionFromArc,
@@ -213,6 +214,35 @@ test("drawKarttapohjaMap: kerrokset ja kameramerkki piirtyvät, kristalleja ei",
     showTracks: false, showPark: false, showGrid: false, view: {},
   });
   assert.equal(ctx2.calls.images, 1);
+  assert.equal(ctx2.calls.arcs.length, 0);
+});
+
+test("drawKarttapohjaMap: pelin kristallit + ihmiset piirtyvät kartalle", () => {
+  const ctx = recordingCtx();
+  const layers = { base: {}, tracks: {}, park: {} };
+  const game = {
+    crystals: [{ x: 3, z: 11, color: "#35c8ff" }, { x: -16, z: -30, color: "#b45cff" }],
+    people: [{ x: 0, z: 0 }, { x: 20, z: 46 }],
+  };
+  drawKarttapohjaMap(ctx, {
+    width: W, height: H, layers,
+    showTracks: false, showPark: false, showGrid: false, view: {}, game,
+  });
+  // 2 kristallia: timantti = 3 polkua + 3 siirtoa + 9 viivaa +
+  // 2 täyttöä + 1 ääriviiva per kristalli; 2 ihmistä = 2 polkua
+  // + 2 kaarta (täyttö + ääriviiva kumpikin).
+  assert.equal(ctx.calls.paths, 10, "kristallien timantit + ihmisten pisteet");
+  assert.equal(ctx.calls.moves.length, 6);
+  assert.equal(ctx.calls.lines.length, 18, "timanttien sivut");
+  assert.equal(ctx.calls.arcs.length, 4, "ihmisten pisteet (2 × täyttö + ääriviiva)");
+  assert.ok(ctx.calls.fills >= 4, "timanttien + ihmisten täytöt");
+  // Ilman peliä ei merkkejä (vanha käytös säilyy).
+  const ctx2 = recordingCtx();
+  drawKarttapohjaMap(ctx2, {
+    width: W, height: H, layers,
+    showTracks: false, showPark: false, showGrid: false, view: {},
+  });
+  assert.equal(ctx2.calls.paths, 0);
   assert.equal(ctx2.calls.arcs.length, 0);
 });
 
@@ -1711,9 +1741,11 @@ test("koko ruudun 2D:n rajat layout-pikseleinä (zoom)", () => {
 test("kävelysuunta: yksikkövektori + etäisyys, perillä null", () => {
   assert.equal(KARTTAPOHJA_WALK_ARRIVE_M, 0.5);
   // 2026-12-23, selaintarkistus: 500 ms oli liian lyhyt harkitulle
-  // napautukselle — pitkä painallus nyt 800 ms; tuplanapautus 500 ms.
+  // napautukselle — pitkä painallus nyt 800 ms; tuplanapautus
+  // 700 ms (korjauskierros, kohta D: 500 ms oli liian tiukka
+  // tuplanapautukselle, se asetti suuntiman vaihtamisen sijaan).
   assert.equal(KARTTAPOHJA_LONG_PRESS_MS, 800);
-  assert.equal(KARTTAPOHJA_DOUBLE_TAP_MS, 500);
+  assert.equal(KARTTAPOHJA_DOUBLE_TAP_MS, 700);
   assert.equal(KARTTAPOHJA_DRAG_MOVE_PX, 12);
   assert.deepEqual(karttapohjaWalkDirection(0, 0, 3, 4), { x: 0.6, z: 0.8, distanceM: 5 });
   assert.equal(karttapohjaWalkDirection(0, 0, 0.3, 0), null, "alle 0,5 m: perillä");
@@ -1941,5 +1973,119 @@ test("paneeli: nipistyszoom — paneeli rajataan näkyvään alueeseen, prefsit 
   documentRef.defaultView.fire("resize", {});
   const prefs = JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]);
   assert.equal(prefs.left, 404, "window-resize tallentaa rajatun sijainnin");
+  map.destroy();
+});
+
+test("tuplanapautus (D): dblclick vaihtaa, suoja estää kaksoisvaihdon", () => {
+  // 2026-12-23 korjauskierros, kohta D: selaintarkistuksen
+  // tuplanapautus asetti suuntiman vaihtamisen sijaan (500 ms
+  // ikkuna liian tiukka). Ikkuna on nyt 700 ms, ja dblclick
+  // toimii varmistuksena, kun osoitinpohjainen tuplanapautus
+  // ei juuri vaihtanut — suoja (lastSwapAt) estää saman
+  // napautusparin vaihtamasta kahdesti.
+  assert.equal(KARTTAPOHJA_DOUBLE_TAP_MS, 700, "tuplanapautuksen ikkuna 700 ms");
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10] }),
+    getWizard: () => ({ x: 20, z: 46 }),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  // dblclick yksin vaihtaa.
+  canvas.fire("dblclick", {});
+  assert.equal(map.getState().swapped, true, "dblclick vaihtaa");
+  // Toinen dblclick heti perään ei vaihda takaisin (suoja).
+  canvas.fire("dblclick", {});
+  assert.equal(map.getState().swapped, true, "dblclick-suoja estää kaksoisvaihdon");
+  // Vaihto takaisin isosta napista, sitten osoitin-tuplanapautus.
+  tools["swap"].click();
+  assert.equal(map.getState().swapped, false, "vaihto takaisin");
+  tapCanvas(canvas, 330, 290);
+  tapCanvas(canvas, 330, 290);
+  assert.equal(map.getState().swapped, true, "osoitin-tuplanapautus vaihtaa");
+  // dblclick saman napautusparin perään ei vaihda takaisin.
+  canvas.fire("dblclick", {});
+  assert.equal(map.getState().swapped, true, "dblclick tuplanapautuksen perään ei vaihda takaisin");
+  map.destroy();
+});
+
+test("tuplanapautus (D): pitkä painallus jättää vahvistusrenkaan näkyviin", async () => {
+  // 2026-12-23 korjauskierros, kohta D: kultainen täyttörengas
+  // ei näkynyt tarkistuksen kuvakaappauksissa — 800 ms pito
+  // on liian lyhyt kuvattavaksi. Rengas jää nyt painalluskohtaan
+  // täytenä 1,2 s kävelyn alkamisesta.
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+    getCamera: () => ({ position: [0, 120, 185], target: [0, 5, -10] }),
+    getWizard: () => ({ x: 20, z: 46 }),
+  });
+  const canvas = documentRef.elements.find((el) => el.tagName === "CANVAS" && el.listeners.pointerdown);
+  canvas.getBoundingClientRect = () => ({ width: 660, height: 580, left: 0, top: 0 });
+  // Jaettu tallentava konteksti: stubin getContext palauttaa
+  // joka kerralla uuden, joten jaettu konteksti on asetettava
+  // itse, jotta piirretty rengas on luettavissa.
+  const shared = recordingCtx();
+  canvas.getContext = () => shared;
+  canvas.fire("pointerdown", { offsetX: 330, offsetY: 290, clientX: 330, clientY: 290, button: 0 });
+  // 800 ms pito + päivitysväli 250 ms: odota, että pitkä
+  // painallus laukeaa ja rengas piirretään.
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  const fullRing = shared.calls.arcs.some(([x, y, r, start, end]) => r === 18 && Math.abs((end - start) - Math.PI * 2) < 1e-9);
+  assert.ok(fullRing, "täysi (progress 1) vahvistusrengas piirrettiin pitopainalluksen jälkeen");
+  canvas.fire("pointerup", { offsetX: 330, offsetY: 290, clientX: 330, clientY: 290, button: 0 });
+  map.destroy();
+});
+
+test("minimoitu apuikkuna (E): raahaus ylös siirtää ikkunaa ja +-nappi palauttaa kartan", () => {
+  // Mika 2026-12-23 19:21 (vanha esikatselu): minimoitu ikkuna
+  // ei mennyt ylemmäksi raahaamalla eikä kartta palannut
+  // "+"-napista. Nykyisellä koodilla molemmat toimivat —
+  // testi lukitsee käyttäytymisen.
+  const documentRef = stubDocument();
+  documentRef.defaultView.innerWidth = 390;
+  documentRef.defaultView.innerHeight = 844;
+  const origCreate = documentRef.createElement;
+  documentRef.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  documentRef.querySelector = (sel) => {
+    if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 180 }) };
+    if (sel === "#controls") return { getBoundingClientRect: () => ({ top: 560 }) };
+    return null;
+  };
+  const host = stubElement("div");
+  host.getBoundingClientRect = () => ({ width: 390, height: 844, left: 0, top: 0 });
+  const storage = stubStorage();
+  writeKarttapohjaPrefs(storage, { mini2d: { left: 200, top: 450, width: 200 }, minimized: true });
+  const map = createSenatintoriKarttapohjaMap({ host, world: fakeWorld(), documentRef, storage });
+  const panel = map.element;
+  assert.equal(map.getState().minimized, true, "minimoitu latauksessa");
+  const top0 = parseInt(panel.style.top, 10);
+  assert.equal(top0, 450, "tallennettu top 450 palautuu");
+  const body = panel.children.find((c) => c.children.some((k) => k.dataset?.tool === "canvas-wrap"));
+  assert.equal(body.style.display, "none", "runko piilossa minimoidussa");
+  // Raahaus otsikosta ylös: top pienenee, rajaus HUD:n alle.
+  const header = panel.children[0];
+  header.fire("pointerdown", { clientX: 250, clientY: top0 + 10, target: header, preventDefault: () => {} });
+  documentRef.defaultView.fire("pointermove", { clientX: 250, clientY: top0 + 10 - 200 });
+  documentRef.defaultView.fire("pointerup", {});
+  const top1 = parseInt(panel.style.top, 10);
+  assert.ok(top1 < top0, `raahaus ylös siirsi ikkunaa (${top0} -> ${top1})`);
+  assert.ok(top1 >= 188, `raahaus ei vienyt HUD:n alle (top ${top1} >= 188)`);
+  assert.equal(readKarttapohjaPrefs(storage).mini2d.top, top1, "sijainti tallentui");
+  // "+"-nappi (otsikossa, ei zoom-nappi) palauttaa kartan.
+  const plusButton = header.children.find((el) => el.tagName === "BUTTON" && el.textContent === "+");
+  assert.ok(plusButton, '"+-nappi on otsikossa minimoidussa');
+  plusButton.click();
+  assert.equal(map.getState().minimized, false, "kartta palautui +-napista");
+  assert.notEqual(body.style.display, "none", "runko näkyy palautuksen jälkeen");
   map.destroy();
 });

@@ -38,7 +38,7 @@ import {
   loadTaikuri30,
   resolveInitialCharacterId,
 } from './taikuri-3-0-logic01.mjs';
-import { moveWizard } from './taikuri-logic01.mjs';
+import { moveWizard, saveTaikuri, loadTaikuri, TAIKURI_SAVE_KEY } from './taikuri-logic01.mjs';
 import {
   buildWizard,
   cloneParts,
@@ -630,4 +630,156 @@ test('V1 + resolveWizardMove: seinä pysäyttää myös V1:n (regressio: V1:llä
   let raw = { x: 0, z: 0.5, yaw: 0, moving: false };
   for (let i = 0; i < 20; i++) raw = moveWizard(raw, { x: 0, z: 1 }, 0.07);
   assert.ok(raw.z > 1, `moveWizard yksin ei kävellyt seinän läpi: z ${raw.z}`);
+});
+
+// --- Korjauskierros 2026-12-23 (selaintarkistus dpl_BTyC8Bwn3MHFUjyqm4yWYC15oC1h) ---
+// A + B: oikeat kirjaston törmäyslaatikot + oikea porrasprofiili
+// (demon groundYAt: kirkkoGroundY, muuten 0,06).
+import { SENATINTORI_DATA } from '../games/astral-world-senatintori01.data.mjs';
+import { kirkkoGroundY, kirkkoPortaatAlueella } from '../games/senatintori-kirkko-portaat01.mjs';
+import { karttapohjaWalkDirection } from '../games/senatintori-karttapohja-map01.mjs';
+
+const REAL_COLLIDERS = SENATINTORI_DATA.colliders;
+const demoGroundYAt = (x, z) => kirkkoGroundY(x, z) ?? 0.06;
+
+test('A: pitkä painallus pohjoiseen pysähtyy kirkon seinään, molemmat hahmot (ei terassin alle)', () => {
+  // Selaintarkistus 2026-12-23: V1 (20,46) -> (7,-55,08) ja 3.0
+  // (20,46) -> (7,-55,1), y 0,06 — taikuri liukui portaiden
+  // itäreunaa pitkin terassin reunaan. Keskipisteen on jäätävä
+  // terassilaatan eteläreunan (z -55,1) eteläpuolelle, maan
+  // tasolle, eikä se saa päätyä podiumin/terassin sisään.
+  const target = { x: 0, z: -102.7 };
+  const dt = 1 / 20; // 20 FPS, kuten puhelimella
+  // 3.0: taikuri30Step suoraan (kuten demon 3.0-haara).
+  let s30 = { x: 20, z: 46, yaw: Math.PI, y: 0.06, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
+  for (let i = 0; i < 600; i++) {
+    const dir = karttapohjaWalkDirection(s30.x, s30.z, target.x, target.z);
+    if (!dir) break;
+    s30 = taikuri30Step(s30, { move: dir }, dt, { groundYAt: demoGroundYAt, stairsAt: kirkkoPortaatAlueella, colliders: REAL_COLLIDERS });
+  }
+  assert.ok(s30.z > -55.1, `3.0 päätyi terassin alle: z ${s30.z}`);
+  assert.ok(Math.abs(s30.y - 0.06) < 1e-9, `3.0 nousi portaalle/terassille: y ${s30.y}`);
+  assert.ok(!collidesAt(s30.x, s30.z, REAL_COLLIDERS, 0.3, s30.y), '3.0 päätyi rakennuksen sisään');
+  // V1: moveWizard + resolveWizardMove (kuten demon V1-haara).
+  let v1 = { x: 20, z: 46, yaw: Math.PI, y: 0.06, moving: false };
+  for (let i = 0; i < 600; i++) {
+    const dir = karttapohjaWalkDirection(v1.x, v1.z, target.x, target.z);
+    if (!dir) break;
+    const bx = v1.x, bz = v1.z;
+    const moved = moveWizard(v1, dir, dt);
+    const r = resolveWizardMove(bx, bz, moved.x, moved.z, REAL_COLLIDERS, { groundYAt: demoGroundYAt, stairsAt: kirkkoPortaatAlueella });
+    v1 = { ...moved, x: r.x, z: r.z, moving: moved.moving && r.moved, y: demoGroundYAt(r.x, r.z) };
+    if (!r.moved) break;
+  }
+  assert.ok(v1.z > -55.1, `V1 päätyi terassin alle: z ${v1.z}`);
+  assert.ok(Math.abs(v1.y - 0.06) < 1e-9, `V1 nousi portaalle/terassille: y ${v1.y}`);
+  assert.ok(!collidesAt(v1.x, v1.z, REAL_COLLIDERS, 0.3, v1.y), 'V1 päätyi rakennuksen sisään');
+});
+
+test('B: portaat vievät terassille asti (ylin askel -> terassi 7,25 m)', () => {
+  // Selaintarkistus 2026-12-23: V1 nousi portaita x -20:ssa
+  // y 6,6 m:iin ja jäi jumiin — terassilaatta (yläreuna 7,25)
+  // esti ylityksen. Asteltavuuskorjaus: laatta on asteltava
+  // yläportaalta (stepUp 0,75 portailla).
+  const dt = 1 / 20;
+  // 3.0 suoraan portaita ylös (x -20, portaat x -39..7).
+  let s30 = { x: -20, z: -30, yaw: Math.PI, y: 0.06, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
+  for (let i = 0; i < 400; i++) {
+    const dir = karttapohjaWalkDirection(s30.x, s30.z, -20, -70);
+    if (!dir) break;
+    s30 = taikuri30Step(s30, { move: dir }, dt, { groundYAt: demoGroundYAt, stairsAt: kirkkoPortaatAlueella, colliders: REAL_COLLIDERS });
+  }
+  assert.ok(s30.z < -55.1, `3.0 ei päässyt terassille: z ${s30.z}, y ${s30.y}`);
+  assert.ok(Math.abs(s30.y - 7.25) < 1e-9, `3.0 ei ole terassin korkeudella: y ${s30.y}`);
+  assert.ok(!collidesAt(s30.x, s30.z, REAL_COLLIDERS, 0.3, s30.y), '3.0 päätyi rakennuksen sisään terassilla');
+  // V1 samoin (demon V1-haara).
+  let v1 = { x: -20, z: -30, yaw: Math.PI, y: 0.06, moving: false };
+  for (let i = 0; i < 400; i++) {
+    const dir = karttapohjaWalkDirection(v1.x, v1.z, -20, -70);
+    if (!dir) break;
+    const bx = v1.x, bz = v1.z;
+    const moved = moveWizard(v1, dir, dt);
+    const r = resolveWizardMove(bx, bz, moved.x, moved.z, REAL_COLLIDERS, { groundYAt: demoGroundYAt, stairsAt: kirkkoPortaatAlueella });
+    v1 = { ...moved, x: r.x, z: r.z, moving: moved.moving && r.moved, y: demoGroundYAt(r.x, r.z) };
+    if (!r.moved) break;
+  }
+  assert.ok(v1.z < -55.1, `V1 ei päässyt terassille: z ${v1.z}, y ${v1.y}`);
+  assert.ok(Math.abs(v1.y - 7.25) < 1e-9, `V1 ei ole terassin korkeudella: y ${v1.y}`);
+  assert.ok(!collidesAt(v1.x, v1.z, REAL_COLLIDERS, 0.3, v1.y), 'V1 päätyi rakennuksen sisään terassilla');
+});
+
+test('B: asteltava törmäyslaatikko — matala reuna ei estä, korkea seinä estää', () => {
+  // Terassilaatta (yläreuna 7,25) on asteltava yläportaalta
+  // (jalat 6,6 + stepUp 0,75), podium (yläreuna 7) ei ole
+  // torilta (jalat 0,06 + stepUp 0,35).
+  const slab = [{ id: 'cathedral:terrace', min: [-43.5, 6.75, -86.5], max: [11.5, 7.25, -55.1], kind: 'building' }];
+  const podium = [{ id: 'cathedral:podium', min: [-43, 0, -86], max: [11, 7, -55.6], kind: 'building' }];
+  const terraceWallLeft = [{ id: 'cathedral:terrace-wall-left', min: [-43.5, 7.25, -55.4], max: [-39.6, 8.15, -54.8], kind: 'building' }];
+  assert.equal(collidesAt(0, -55.0, slab, 0.3, 6.6, 0.75), false, 'laatta esti yläportaalta');
+  assert.equal(collidesAt(0, -55.0, slab, 0.3, 6.6, 0.35), true, 'laatta ei estänyt matalalla stepUpilla');
+  // Podiumin eteläsivu on z -55,6: ympyrän on yletettävä siihen.
+  assert.equal(collidesAt(0, -55.5, podium, 0.3, 0.06, 0.35), true, 'podium ei estänyt torilta');
+  assert.equal(collidesAt(0, -70, podium, 0.3, 7.25, 0.75), false, 'podium esti terassilla');
+  // Terassin 0,9 m reunasuoja estää yhä (yläreuna 8,15 > 7,25 + 0,75).
+  assert.equal(collidesAt(-41, -55.1, terraceWallLeft, 0.3, 7.25, 0.75), true, 'terassin reunasuoja ei estänyt');
+});
+
+function stubStorage() {
+  const data = {};
+  return {
+    getItem: (k) => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    data,
+  };
+}
+
+test('nosturi (J): kaksivaiheinen kävely torilta tikkaiden luo — molemmat hahmot', () => {
+  // Tikkaat ovat 2D-kartan kaakkoisreunan ulkopuolella, joten
+  // pitkä painallus ei voi kohdistaa niihin — "Kävele
+  // nosturille" kulkee kahdessa vaiheessa: ensin kadun suulle
+  // (65,69), sitten katua pitkin tikkaiden luo (152,66.5).
+  // Suora linja torilta tikkaille kulkisi täyttölohkojen 2/3
+  // läpi (ne estävät nyt), joten välipiste kiertää ne.
+  const dt = 1 / 20;
+  function walkLeg(sx, sz, tx, tz, use30) {
+    let s = use30
+      ? { x: sx, z: sz, yaw: 0, y: demoGroundYAt(sx, sz), vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 }
+      : { x: sx, z: sz, yaw: 0, y: demoGroundYAt(sx, sz), moving: false };
+    for (let i = 0; i < 1500; i++) {
+      const dir = karttapohjaWalkDirection(s.x, s.z, tx, tz);
+      if (!dir) return { ...s, arrived: true, iters: i };
+      if (use30) {
+        s = taikuri30Step(s, { move: dir }, dt, { groundYAt: demoGroundYAt, stairsAt: kirkkoPortaatAlueella, colliders: REAL_COLLIDERS });
+      } else {
+        const bx = s.x, bz = s.z;
+        const moved = moveWizard(s, dir, dt);
+        const r = resolveWizardMove(bx, bz, moved.x, moved.z, REAL_COLLIDERS, { groundYAt: demoGroundYAt, stairsAt: kirkkoPortaatAlueella });
+        s = { ...moved, x: r.x, z: r.z, moving: moved.moving && r.moved, y: demoGroundYAt(r.x, r.z) };
+        if (!r.moved) return { ...s, arrived: false, iters: i, stuck: true };
+      }
+      assert.equal(collidesAt(s.x, s.z, REAL_COLLIDERS, 0.3, s.y, 0.35), false, `ei esteen sisällä (${s.x.toFixed(1)},${s.z.toFixed(1)})`);
+    }
+    return { ...s, arrived: false, iters: 1500, timeout: true };
+  }
+  for (const use30 of [true, false]) {
+    const name = use30 ? '3.0' : 'V1';
+    const leg1 = walkLeg(20, 46, 65, 69, use30);
+    assert.equal(leg1.arrived, true, `${name} vaihe 1 (20,46)->(65,69) saapui`);
+    const leg2 = walkLeg(leg1.x, leg1.z, 152, 66.5, use30);
+    assert.equal(leg2.arrived, true, `${name} vaihe 2 (${leg1.x.toFixed(1)},${leg1.z.toFixed(1)})->(152,66.5) saapui`);
+    const ladderDist = Math.hypot(152 - leg2.x, 68.28 - leg2.z);
+    assert.ok(ladderDist < 2.5, `${name} tikkaiden luona (${ladderDist.toFixed(2)} m < 2,5 m kiipeamisetäisyys)`);
+  }
+});
+
+test('tallennus (F): V1:n tallennus/lataus toimii 3.0:n tapaan, väärä hahmo hylätään', () => {
+  const storage = stubStorage();
+  assert.equal(loadTaikuri(storage), null, 'tyhjä tallennus -> null');
+  assert.equal(saveTaikuri(storage, { x: 7, z: -55, yaw: 1.43 }), true);
+  assert.deepEqual(loadTaikuri(storage), { x: 7, z: -55, yaw: 1.43 });
+  // 3.0:n tallenne V1:n avaimella ei kelpaa V1:lle (hahmotarkistus).
+  storage.setItem(TAIKURI_SAVE_KEY, JSON.stringify({ v: 1, character: 'taikuri-3-0', x: 20, z: 46, yaw: 0 }));
+  assert.equal(loadTaikuri(storage), null, '3.0:n tallenne ei lataudu V1:nä');
+  assert.equal(saveTaikuri(null, { x: 1, z: 2 }), false, 'ilman tallennusta false');
+  assert.equal(loadTaikuri(null), null);
 });

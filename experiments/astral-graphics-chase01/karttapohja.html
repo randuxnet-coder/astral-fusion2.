@@ -16,7 +16,16 @@
     #status{margin-top:4px;font-size:12px;line-height:1.45;color:#b9ccd8;overflow-wrap:anywhere}
     #help{margin-top:4px;font-size:11px;color:#8fa9ba}
     #error{color:#ffb4a9}
-    #controls{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+    /* #controls on z-index 150 (2026-12-23 korjauskierros, kohta C):
+       vetolaatikko (#actions, z 140) on #controls:n SISÄLLÄ, joten
+       sen z-index pätee vain #controls:n pinoamiskontekstissa —
+       #controls z 2:lla apuikkuna (130) ja 3D-mini (130) peittivät
+       vetolaatikon ja sen X-sulun, vaikka #actions oli 140.
+       150 > apuikkunan/minin 130 ja taustan 135, joten vetolaatikko,
+       joystick ja valikkonappi ovat apuikkunan yläpuolella; #controls
+       on yhä pointer-events:none, joten se ei peitä apuikkunan
+       nappeja siellä missä ne eivät mene päällekkäin. */
+    #controls{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));z-index:150;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
     #stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;position:relative;touch-action:none}
     #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#e7bd6b;border:2px solid #fff3;box-shadow:0 2px 10px #0008}
     #actions{pointer-events:auto;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
@@ -86,6 +95,17 @@
     @media (max-width:390px){
       #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
+    /* Seikka-peli (2026-12-23): peli ohi / voitto -peite (modaali,
+       z 200 > ohjaimet 150) + tason vaihdon ilmoitus (toast).
+       Peite peittää koko ruudun, jotta taikuria ei voi liikuttaa
+       sen takaa; nappi on 44 px, kuten muutkin kosketuskohteet. */
+    #gameOverlay{display:none;position:fixed;inset:0;z-index:200;background:#000a;align-items:center;justify-content:center;padding:20px}
+    #gameOverlayCard{max-width:min(92vw,420px);background:#101b29f2;border:1px solid #536a7d;border-radius:16px;box-shadow:0 8px 32px #000a;padding:24px 20px;text-align:center;color:#eef4f7}
+    #gameOverlayTitle{font-size:22px;font-weight:700}
+    #gameOverlayText{margin-top:10px;font-size:14px;line-height:1.5;color:#b9ccd8}
+    #gameOverlayBtn{margin-top:18px;min-width:44px;min-height:44px;font:inherit;font-size:16px;font-weight:700;color:#101b29;background:#e7bd6b;border:0;border-radius:999px;padding:12px 24px;box-shadow:0 3px 12px #0007;cursor:pointer}
+    #gameOverlayBtn:active{transform:scale(.96)}
+    #gameToast{display:none;position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:200;max-width:92vw;padding:12px 18px;border:1px solid #536a7d;border-radius:999px;background:#101b29f2;color:#ffd76a;font-size:15px;font-weight:700;box-shadow:0 4px 18px #0008;pointer-events:none;text-align:center}
   </style>
 </head>
 <body>
@@ -94,9 +114,12 @@
     <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
     <div id="status">Ladataan karttapohjaa…</div>
     <div id="statusShort"></div>
-    <div id="help">Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät · ⇄ Vaihda näkymät: iso painike laajennetun apuikkunan otsikossa tai tuplanapautus minikarttaan (X on vain vaihtoehto) · Minikartta: ⤢ laajentaa täyteen paneeliin, kompassikiekosta raahataan · 2D-kartta: napauta kohde suuntimaa varten, pitkä painallus kävelee kohteeseen, veto siirtää kameraa · Toimintonapit ryhmitelty laatikoihin (Taikuri/Ratikka/Nosturi), otsikosta raahataan</div>
+    <div id="help">Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät · ⇄ Vaihda näkymät: iso painike laajennetun apuikkunan otsikossa tai tuplanapautus minikarttaan (X on vain vaihtoehto) · Minikartta: ⤢ laajentaa täyteen paneeliin, kompassikiekosta raahataan · 2D-kartta: napauta kohde suuntimaa varten, pitkä painallus kävelee kohteeseen, veto siirtää kameraa · Toimintonapit ryhmitelty laatikoihin (Taikuri/Ratikka/Nosturi), otsikosta raahataan · 🎮 Peli: kerää kristallit (timantit kartalla), välttele ihmisiä — kosketus maksaa elämän ja pudottaa kannetut kristallit takaisin kentälle; palauta kristallit karuselliin osissa, 13 tasoa (taso 13 = voitto)</div>
     <div id="error" role="alert"></div>
   </div></div>
+  <!-- Seikka-peli (2026-12-23): peli ohi / voitto -peite + tason vaihdon ilmoitus. -->
+  <div id="gameOverlay" role="dialog" aria-hidden="true"><div id="gameOverlayCard"><div id="gameOverlayTitle"></div><div id="gameOverlayText"></div><button id="gameOverlayBtn" type="button">Yritä uudestaan</button></div></div>
+  <div id="gameToast" aria-hidden="true"></div>
   <div id="controls">
     <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
     <button id="menuBtn" type="button" aria-label="Avaa toimintovalikko" aria-expanded="false">✦ Toimi</button>
@@ -136,6 +159,7 @@
       <div class="ctrl-box" data-box="nosturi" style="display:none">
         <div class="ctrl-box-header"><span class="ctrl-box-title">🏗️ Nosturi</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Nosturi-laatikko" data-box-collapse="nosturi">–</button></div>
         <div class="ctrl-box-body">
+          <button id="wizardWalkToCraneBtn" type="button" style="display:none">🏗️ Kävele nosturille</button>
           <button id="wizardClimbBtn" type="button" style="display:none">🪜 Kiipeä nosturiin</button>
           <button id="wizardCabBtn" type="button" style="display:none">🪑 Mene ohjaamoon</button>
           <button id="wizardSlewLeftBtn" type="button" style="display:none">⟲ Käännä vasemmalle</button>

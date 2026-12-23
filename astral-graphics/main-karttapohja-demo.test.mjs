@@ -878,8 +878,10 @@ test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi ground
   assert.match(source, /resolveWizardMove.*from\s*"\.\/taikuri-3-0-logic01\.mjs"/);
   assert.match(source, /kirkkoGroundY, kirkkoPortaatAlueella.*from\s*"..\/games\/senatintori-kirkko-portaat01\.mjs"/);
   // V1-haara: moveWizard ja sitten sama tarkistus kuin 3.0:lla
-  // (regressio: V1:llä ei ollut törmäystä lainkaan).
-  assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella \}\);/);
+  // (regressio: V1:llä ei ollut törmäystä lainkaan). airborne
+  // on mukana (2026-12-23 korjauskierros, kohta C): ilmassa
+  // reunasääntö ei ole voimassa, kuten 3.0:llakin.
+  assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: wiz\.airborne \}\);/);
   // 3.0:n askel saa maan korkeuden sijainnin mukaan (ei kiinteää 0:aa).
   assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runKey \|\| runJoy, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
   // groundYAt palauttaa portaiden/terassin korkeuden.
