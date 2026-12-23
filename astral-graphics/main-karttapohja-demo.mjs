@@ -37,7 +37,7 @@ import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
 import { groundEmissiveColor } from "./SenaatintoriGroundLight.mjs";
 import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNight, senatintoriGlowPoints } from "../games/senatintori-day-night01.mjs";
-import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection } from "../games/senatintori-karttapohja-adapter01.mjs";
+import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection, SENATINTORI_KARUSELLI_KESKIPISTE } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, karttapohjaDefaultMini3dLayout, karttapohjaMapClampWidth, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaHudFloorLayout, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
@@ -46,7 +46,8 @@ import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGri
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { kirkkoGroundY, kirkkoPortaatAlueella } from "../games/senatintori-kirkko-portaat01.mjs";
-import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, createPeli, resetPeli, peliStep, peliHudText, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
+import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
+import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
@@ -143,7 +144,7 @@ let drawerSwipe = null;
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
   const preferWebGPU = requestedBackend !== "webgl2";
-  const { world, batched, summary, craneTopIds } = createKarttapohjaBatches({ excludeCraneTop: true });
+  const { world, batched, summary, craneTopIds, carouselIds } = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true });
   const framing = frameKarttapohjaStart(world);
   const chunkBounds = new Map(world.chunks().map((c) => [c.id, c.bounds]));
   const loading = world.loading();
@@ -180,7 +181,9 @@ try {
       status.textContent = `${backendDetails} · ${Math.round(fps)} FPS · ${summary.meshCount} erää / ${summary.triangleCount} kolmiota · näkyvissä ${lastVisibleCount} erää · lohkot ${world.chunks().length} · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total} maamerkkiä)${wizardStatusText()}`;
       // Yhden rivin tila tiivistettyyn infopaneeliin (puhelinvalikot).
       // Seikka-peli (2026-12-23): taso + elämät + kristallit samalla rivillä.
-      if (statusShort) statusShort.textContent = karttapohjaStatusLine({ fps, x: wiz.x, z: wiz.z, extra: peliHudText(peli, { x: wiz.x, z: wiz.z }) });
+      // Kehityskierros 1: 3.0:n loitsun jäähdytys näkyy HUDissa;
+      // V1:llä loitsua ei ole, joten jäähdytystä ei näytetä.
+      if (statusShort) statusShort.textContent = karttapohjaStatusLine({ fps, x: wiz.x, z: wiz.z, extra: peliHudText(peli, { x: wiz.x, z: wiz.z }, character === TAIKURI30_ID ? { freeze: peliFreezeStatus(peli) } : {}) });
     },
     onError: (error, meta) => {
       console.error("Astral karttapohja core", meta.phase, error);
@@ -461,6 +464,91 @@ try {
     const s = (CRANE_HOOK.cableLen - dy) / CRANE_HOOK.cableLen;
     const p = CRANE_HOOK.cableTopY * dy / CRANE_HOOK.cableLen;
     for (const m of craneCableMeshes) { m.scaling.y = s; m.position.y = p; }
+  }
+
+  // Karuselli herää henkiin (kehityskierros 1, Mika 2026-12-23
+  // 20:46): pyörivä osa (pylväät, hevoset, vanne, katto)
+  // TransformNode-solmun alla keskiakselin (14,94, 10,94)
+  // ympäri — sama malli kuin nosturin yläosa (kärjet
+  // keskipisteen suhteen, lava + keskipylväs jäävät
+  // staattisiin eriin). Pyörimisnopeus + valo skaalautuvat
+  // pelin edistymisellä (peliKaruselliNopeus / peliProgress);
+  // 13/13 = täysi vauhti + valot. Meshejä EI jäädytetä.
+  const carouselNode = new Babylon.TransformNode("karttapohja-carousel", scene);
+  carouselNode.position = new Babylon.Vector3(SENATINTORI_KARUSELLI_KESKIPISTE.x, 0, SENATINTORI_KARUSELLI_KESKIPISTE.z);
+  const carouselLight = new Babylon.PointLight("carousel-light", new Babylon.Vector3(SENATINTORI_KARUSELLI_KESKIPISTE.x, 6, SENATINTORI_KARUSELLI_KESKIPISTE.z), scene);
+  carouselLight.diffuse = new Babylon.Color3(1, 0.8, 0.45);
+  carouselLight.intensity = 0;
+  carouselLight.range = 20;
+  let carouselAngle = 0;
+  {
+    const facesById = new Map();
+    for (const f of world.faces()) {
+      if (!carouselIds.includes(f.sourceId)) continue;
+      if (!facesById.has(f.sourceId)) facesById.set(f.sourceId, []);
+      facesById.get(f.sourceId).push(f);
+    }
+    for (const sourceId of carouselIds) {
+      const partFaces = facesById.get(sourceId);
+      if (!partFaces?.length) continue;
+      const partBatched = batchLibraryFaces(partFaces);
+      for (const bucket of partBatched.buckets) {
+        const mesh = new Babylon.Mesh(`karttapohja-carousel-${sourceId}`, scene);
+        const vertexData = new Babylon.VertexData();
+        // Kärjet keskipisteen suhteen (x/z miinus keskus, y ennallaan).
+        const positions = bucket.positions.slice();
+        for (let i = 0; i < positions.length; i += 3) {
+          positions[i] -= SENATINTORI_KARUSELLI_KESKIPISTE.x;
+          positions[i + 2] -= SENATINTORI_KARUSELLI_KESKIPISTE.z;
+        }
+        vertexData.positions = positions;
+        vertexData.normals = bucket.normals.slice();
+        vertexData.indices = bucket.indices.slice();
+        if (bucket.uvs?.length) vertexData.uvs = bucket.uvs.slice();
+        vertexData.applyToMesh(mesh, false);
+        mesh.material = bucketMaterial(scene, bucket, bucketTexture(scene, bucket));
+        mesh.isPickable = false;
+        mesh.parent = carouselNode;
+        mesh.metadata = { astral: { carousel: true, sourceId } };
+      }
+    }
+  }
+
+  // Kirjaston 3 korkeaa kristallia (kehityskierros 1): niiden
+  // kasvot ovat valmiiksi pois staattisista eristä (laji
+  // "crystal" on KARTTAPOHJA_EXCLUDED_KINDSissa), joten ne
+  // rakennetaan tässä omina mesheinään — muuten koukulla
+  // kerättäviä kristalleja ei näkyisi lainkaan. Koukulla
+  // kerätty piilotetaan (syncPeliMeshes); kupoli jää aina
+  // näkyviin (ulottumattomissa). Ei solmua (maailman
+  // koordinaatit, ei pyörimistä).
+  const highCrystalMeshes = [];
+  {
+    const facesById = new Map();
+    for (const f of world.faces()) {
+      if (!f.sourceId.startsWith("senatintori:crystal:")) continue;
+      if (!facesById.has(f.sourceId)) facesById.set(f.sourceId, []);
+      facesById.get(f.sourceId).push(f);
+    }
+    for (const def of SENATINTORI_PELI_KORKEAT_KRISTALLIT) {
+      const sourceId = def.sourceId;
+      const partFaces = facesById.get(sourceId);
+      if (!partFaces?.length) continue;
+      const partBatched = batchLibraryFaces(partFaces, { excludedKinds: [] });
+      for (const bucket of partBatched.buckets) {
+        const mesh = new Babylon.Mesh(`karttapohja-high-crystal-${def.id}`, scene);
+        const vertexData = new Babylon.VertexData();
+        vertexData.positions = bucket.positions.slice();
+        vertexData.normals = bucket.normals.slice();
+        vertexData.indices = bucket.indices.slice();
+        if (bucket.uvs?.length) vertexData.uvs = bucket.uvs.slice();
+        vertexData.applyToMesh(mesh, false);
+        mesh.material = bucketMaterial(scene, bucket, bucketTexture(scene, bucket));
+        mesh.isPickable = false;
+        mesh.metadata = { astral: { highCrystal: def.id, sourceId } };
+        highCrystalMeshes.push({ mesh, def });
+      }
+    }
   }
 
   // Vuorokauden valaistus (korjauskierros 5, valaistus):
@@ -849,6 +937,62 @@ try {
     }
     return WIZARD_GROUND_Y;
   }
+  // Seikka-pelin äänet (kehityskierros 1): syntetisoidut WebAudio-
+  // äänet, ei tiedostoja. AudioContext luodaan vasta ensimmäisestä
+  // käyttäjän eleestä (autoplay-sääntö); mykistys tallentuu
+  // localStorageen. playAani on no-op, jos äänet ovat lukossa
+  // tai mykistetty.
+  const aaniState = createAani();
+  try { if (window.localStorage?.getItem("senatintori-aani-mykistetty") === "1") aaniSetMuted(aaniState, true); } catch (_) { /* tallennus ei saatavilla */ }
+  let audioCtx = null;
+  function ensureAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume?.();
+    aaniUnlock(aaniState);
+    return audioCtx;
+  }
+  function playAani(name) {
+    if (!aaniCanPlay(aaniState)) return false;
+    const tones = aaniTones(name);
+    if (!tones) return false;
+    const ctx = ensureAudio();
+    if (!ctx) return false;
+    const t0 = ctx.currentTime + 0.01;
+    for (const tone of tones) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = tone.type || "sine";
+      osc.frequency.setValueAtTime(tone.f, t0 + tone.delay);
+      if (Number.isFinite(tone.f2)) osc.frequency.linearRampToValueAtTime(tone.f2, t0 + tone.delay + tone.t);
+      gain.gain.setValueAtTime(0, t0 + tone.delay);
+      gain.gain.linearRampToValueAtTime(tone.g, t0 + tone.delay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + tone.delay + tone.t);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0 + tone.delay);
+      osc.stop(t0 + tone.delay + tone.t + 0.05);
+    }
+    return true;
+  }
+  function updateMuteBtn() {
+    const btn = document.querySelector("#muteBtn");
+    if (!btn) return;
+    btn.textContent = aaniState.muted ? "🔇" : "🔊";
+    btn.setAttribute("aria-label", aaniState.muted ? "Poista äänten mykistys" : "Mykistä äänet");
+    btn.setAttribute("aria-pressed", aaniState.muted ? "true" : "false");
+  }
+  const muteBtn = document.querySelector("#muteBtn");
+  if (muteBtn) muteBtn.addEventListener("click", () => {
+    ensureAudio();
+    const muted = aaniSetMuted(aaniState, !aaniState.muted);
+    try { window.localStorage?.setItem("senatintori-aani-mykistetty", muted ? "1" : "0"); } catch (_) { /* tallennus ei saatavilla */ }
+    updateMuteBtn();
+  });
+  updateMuteBtn();
+  window.addEventListener("pointerdown", ensureAudio);
+  window.addEventListener("keydown", ensureAudio);
   // Hahmon valinta + tallennus (Taikuri 3.0, 2026-12-22; V1 2026-12-23
   // korjauskierros, kohta F): hahmo ja paikka säilyvät
   // uudelleenlatauksessa — V1:llä oma avain "taikuri", 3.0:lla
@@ -1278,6 +1422,15 @@ try {
     const inWalk = wiz.mode === "walk";
     show30("#wizardJumpBtn", inWalk);
     show30("#wizardSpellBtn", is30 && inWalk);
+    // Kehityskierros 1: loitsun jäähdytys näkyy napissa
+    // (3.0:n jäädytys, 10 s) — pelaaja näkee milloin loitsu
+    // on taas käytettävissä. updateWizardButtons ajetaan
+    // 100 ms välein (tramTimer), joten luku päivittyy.
+    const spellBtn = document.querySelector("#wizardSpellBtn");
+    if (spellBtn && is30 && inWalk) {
+      const freeze = peliFreezeStatus(peli);
+      spellBtn.textContent = freeze.ready ? "✨ Loitsu" : `✨ Loitsu (${freeze.readyIn} s)`;
+    }
     show30("#wizardBowBtn", inWalk);
     show30("#wizardVictoryBtn", is30 && inWalk);
     show30("#wizardRipaskaBtn", is30 && inWalk);
@@ -1295,12 +1448,16 @@ try {
   // vain kentällä ("field") — kannettu/palautettu piilotetaan;
   // pyöriminen + syke tekevät sen löydettäväksi. Koskemattomuus:
   // taikuri välkkyy 8 Hz (juuri + hattu piiloon vuorotellen).
-  function syncPeliMeshes(nowSec) {
+  function syncPeliMeshes(nowSec, dt = 1 / 60) {
+    // Kehityskierros 1: yötasolla (3, 6, 9, 12) kristallit
+    // hehkuvat kirkkaammin, ihmiset himmeämmin.
+    const night = peliIsNightLevel(peli.level);
     for (const { mesh, def } of peliCrystalMeshes) {
       const c = peli.crystals.find((k) => k.id === def.id);
       const visible = !!c && c.state === "field";
       mesh.setEnabled(visible);
       if (!visible) continue;
+      mesh.material.emissiveColor = peliHexColor(def.color).scale(night ? 1.4 : 0.9);
       const pulse = 1 + 0.15 * Math.sin(nowSec * 2 + def.x);
       mesh.scaling.set(pulse, pulse, pulse);
       mesh.rotation.y = nowSec * 0.8;
@@ -1314,7 +1471,36 @@ try {
       m.body.position.set(p.x, y + 0.75 + bob, p.z);
       m.head.position.set(p.x, y + 1.5 + bob, p.z);
       m.body.rotation.y = p.yaw || 0;
+      // Kehityskierros 1: jäässä oleva ihminen näkyy sinisenä
+      // (jäätyneenä) — sama väri kuin 2D-kartan merkillä;
+      // yötasolla ihmiset himmeämmin (tummempi väri).
+      const frozen = (p.frozenUntil || 0) > (peli.time || 0);
+      if (frozen) {
+        m.body.material.diffuseColor = new Babylon.Color3(0.45, 0.75, 1);
+        m.body.material.emissiveColor = new Babylon.Color3(0.15, 0.3, 0.5);
+      } else {
+        const dim = night ? 0.45 : 1;
+        const base = peliHexColor(PELI_IHMINEN_VARIT[i]);
+        m.body.material.diffuseColor = new Babylon.Color3(base.r * dim, base.g * dim, base.b * dim);
+        m.body.material.emissiveColor = new Babylon.Color3(0, 0, 0);
+      }
     });
+    // Kehityskierros 1: korkeiden kristallien näkyvyys —
+    // koukulla kerätty piilotetaan, muut näkyvät (kupoli
+    // aina, koska se on ulottumattomissa).
+    for (const { mesh, def } of highCrystalMeshes) {
+      const c = peli.highCrystals.find((x) => x.id === def.id);
+      mesh.setEnabled(!!c && c.state === "field");
+    }
+    // Kehityskierros 1: karuselli pyörii + valo skaalautuu
+    // palautettujen kristallien mukaan (peliKaruselliNopeus
+    // / peliProgress); 13/13 = täysi vauhti + valot.
+    carouselAngle += peliKaruselliNopeus(peli) * dt;
+    carouselNode.rotation.y = carouselAngle;
+    carouselLight.intensity = peliProgress(peli) * 1.2;
+    // Kehityskierros 1: vaaran reunahehku — jahtaava ihminen
+    // ≤6 m: punainen reuna näkyvissä, muuten piilossa.
+    if (dangerGlowEl) dangerGlowEl.style.opacity = peli.warning ? "1" : "0";
     if (wizardRenderer) {
       const inv = peli.phase === "play" && peli.time < (peli.invulnerableUntil || 0);
       const show = !inv || Math.floor(nowSec * 8) % 2 === 0;
@@ -1327,6 +1513,16 @@ try {
   // ei tarvita erillistä ilmoitusta.
   let peliOverlayAction = null;
   let peliToastUntil = 0;
+  // Kehityskierros 1: ennätykset aloitusnäkymässä (paneelin
+  // rivi) — päivitetään pelin alussa ja kun ennätys muuttuu.
+  function updateGameRecords() {
+    const el = document.querySelector("#gameRecords");
+    if (!el || !peli?.records) return;
+    el.textContent = `🏆 Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}`;
+  }
+  // Kehityskierros 1: vaaran reunahehku (punainen reuna, kun
+  // jahtaava ihminen on ≤6 m) — elementti karttapohja.html:ssä.
+  const dangerGlowEl = document.querySelector("#dangerGlow");
   function showPeliToast(text) {
     const el = document.querySelector("#gameToast");
     if (!el) return;
@@ -1361,19 +1557,60 @@ try {
   function onPeliEvent(ev) {
     if (ev.type === "levelUp") {
       showPeliToast(`Taso ${ev.level}/${SENATINTORI_PELI_TASOJA}! Kentällä on nyt ${ev.crystals} kristallia — ihmiset nopeampia.`);
+      playAani("levelUp");
+      // Kehityskierros 1: yötaso — kartan yökierto (klo 23)
+      // käyttöön, kun taso vaihtuu yötasoksi (3, 6, 9, 12);
+      // päivällä palataan keskipäivään (klo 12).
+      applyPeliNight();
+      updateGameRecords();
     } else if (ev.type === "gameOver") {
-      showPeliOverlay("Peli ohi", `Elämät loppuivat tasolla ${ev.level}/${SENATINTORI_PELI_TASOJA}. Kristallit odottavat yhä kentällä.`, "Yritä uudestaan", () => {
+      showPeliOverlay("Peli ohi", `Elämät loppuivat tasolla ${ev.level}/${SENATINTORI_PELI_TASOJA}. Kristallit odottavat yhä kentällä. Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}.`, "Yritä uudestaan", () => {
         peli = resetPeli();
         hidePeliOverlay();
         savePeli(window.localStorage, peli);
       });
+      updateGameRecords();
     } else if (ev.type === "won") {
-      showPeliOverlay("Voitit!", "Kaikki 13 tasoa läpäisty — 13 kristallia palautettu karuselliin. Tori on taas taikurin!", "Pelaa uudestaan", () => {
+      showPeliOverlay("Voitit!", `Kaikki 13 tasoa läpäisty — 13 kristallia palautettu karuselliin. Tori on taas taikurin! Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}.`, "Pelaa uudestaan", () => {
         peli = resetPeli();
         hidePeliOverlay();
         savePeli(window.localStorage, peli);
       });
+      playAani("won");
+      updateGameRecords();
+    } else if (ev.type === "collected") {
+      playAani("collected");
+    } else if (ev.type === "delivered") {
+      playAani("levelUp");
+    } else if (ev.type === "touched") {
+      showPeliToast("💔 Ihminen kosketti taikuria — yksi elämä pois!");
+      playAani("touched");
+    } else if (ev.type === "frozen") {
+      // Kehityskierros 1: loitsu jäädytti ihmiset.
+      showPeliToast(`❄️ Loitsu jäädytti ${ev.count} ihmistä!`);
+      playAani("frozen");
+    } else if (ev.type === "danger") {
+      playAani("danger");
+    } else if (ev.type === "hookCollected") {
+      // Kehityskierros 1: koukku nappasi korkean kristallin
+      // (healed: palautti elämän, jos elämiä oli alle 3).
+      showPeliToast(ev.healed ? "🪝 Koukku nappasi kristallin — elämä palautui!" : "🪝 Koukku nappasi kristallin korkealta!");
+      playAani("collected");
     }
+  }
+  // Kehityskierros 1: yötason valaistus. Joka kolmas taso
+  // (3, 6, 9, 12) on yötaso — dayNight-moduulin yökierto
+  // (23:00); muuten keskipäivä (12:00). Pelin alussa (lataus)
+  // sama sovellus. Ihmisten himmennys + kristallien kirkas
+  // hehku tehdään syncPeliMeshesissä (emissive).
+  function applyPeliNight() {
+    const night = peliIsNightLevel(peli.level);
+    const hour = night ? 23 : 12;
+    dayNight.setHour(hour);
+    // Yötaso omistaa kellonajan myös apuikkunassa (23:00,
+    // auto pois) — muuten tallennettu kellonaika peittäisi
+    // yötason käynnistyksessä.
+    mapWindow.setTimeOfDay(hour, false);
   }
   // Ohjainlaatikot (2026-12-23, vaihe 2b): Taikuri aina,
   // Ratikka/Nosturi vain kun niiden nappi on näkyvissä.
@@ -1707,6 +1944,9 @@ try {
         wiz = taikuri30Step(wiz, { move: input, run: runKey || runJoy, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
         jumpReq30 = false;
         if (prevAction !== "spell" && wiz.action?.kind === "spell") spellsCast++;
+        // Kehityskierros 1: loitsu jäädyttää lähimmät ihmiset —
+        // jäädytyspyyntö peliaskeleeseen taikurin paikalta.
+        if (prevAction !== "spell" && wiz.action?.kind === "spell") freezeReq = { x: wiz.x, z: wiz.z };
         if (prevAction !== wiz.action?.kind && wiz.action && wiz.action.kind !== "spell") emotesUsed++;
         wiz.x = Math.max(-165, Math.min(165, wiz.x));
         wiz.z = Math.max(-145, Math.min(145, wiz.z));
@@ -1845,14 +2085,24 @@ try {
     // Vain kävellessä (walk) kerätään, palautetaan ja kosketetaan;
     // kyydissä/tikkailla/ohjaamossa ihmiset jahtaavat yhä
     // taikurin (x, z) -paikkaa maan tasalla.
+    // Kehityskierros 1: loitsu jäädyttää (freeze-syöte loitsun
+    // alkaessa, vain 3.0); ohjaamossa koukku/kuorma keräävät
+    // korkeita kristalleja (hook/load-maailmanpaikat).
+    const hookWorld = wiz.mode === "cab"
+      ? craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew) : null;
+    const loadWorld = hookWorld ? [hookWorld[0], hookLoadY(craneHookY), hookWorld[2]] : null;
     const peliResult = peliStep(peli, {
       wizard: { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
       active: wiz.mode === "walk",
       dt,
+      freeze: freezeReq,
+      hook: hookWorld ? { x: hookWorld[0], y: hookWorld[1], z: hookWorld[2] } : null,
+      load: loadWorld ? { x: loadWorld[0], y: loadWorld[1], z: loadWorld[2] } : null,
     }, { colliders: peliPeopleColliders, groundYAt: peliGroundYAt });
+    freezeReq = null;
     peli = peliResult.state;
     for (const ev of peliResult.events) onPeliEvent(ev);
-    syncPeliMeshes(nowSec);
+    syncPeliMeshes(nowSec, dt);
     if (peliToastUntil && now > peliToastUntil) { hidePeliToast(); peliToastUntil = 0; }
     if (waveT >= 0) waveT += dt;
     if (waveT > 2.2) waveT = -1;
@@ -2033,6 +2283,9 @@ try {
   // Syöte: näppäimet + joystick + napit (HTML:ssä #controls).
   // Taikuri 3.0:n syötepyynnöt (tilakone kuluttaa ne askeleella).
   let jumpReq30 = false, spellReq30 = false, bowReq30 = false, victoryReq30 = false, ripaskaReq30 = false;
+  // Kehityskierros 1: loitsun jäädytyspyyntö (asetetaan loitsun
+  // alkaessa, kulutetaan peliaskeleessa samalla ruudulla).
+  let freezeReq = null;
   // V1:n hyppypyyntö (2026-12-23, kohta C): V1:n hyppy
   // toteutetaan demon V1-haarassa (ei tilakonetta).
   let jumpReqV1 = false;
@@ -2671,6 +2924,11 @@ try {
   dayNight.setHour(mapWindow.getState().time.hour);
   dayNight.setAuto(mapWindow.getState().time.auto);
   applyTimeOfDay();
+  // Kehityskierros 1: ladattu peli yötasolla (3, 6, 9, 12)
+  // alkaa yöstä (klo 23) — yötaso voittaa tallennetun ajan.
+  applyPeliNight();
+  // Kehityskierros 1: ennätykset näkyviin aloitusnäkymässä.
+  updateGameRecords();
   // 3D-mini-ikkuna valmiiksi; tallennettu vaihto (prefs.swapped)
   // asettaa 3D-puolen heti (2D-puoli on jo koko ruudulla).
   createMini3dPanel();
@@ -2757,7 +3015,21 @@ try {
         carried: peli.carried,
         total: peli.crystals.length,
         crystals: peli.crystals.map((c) => ({ id: c.id, state: c.state })),
-        people: peli.people.map((p) => ({ x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10 })),
+        people: peli.people.map((p) => ({
+          x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10,
+          mode: p.mode || "wander",
+          frozen: (p.frozenUntil || 0) > (peli.time || 0),
+        })),
+        // Kehityskierros 1: jäädytys, varoitus, korkeat
+        // kristallit, yötaso, ennätykset, karusellin vauhti.
+        night: peliIsNightLevel(peli.level),
+        freeze: peliFreezeStatus(peli),
+        warning: peli.warning,
+        warningDist: peli.warningDist,
+        highCrystals: peli.highCrystals.map((c) => ({ id: c.id, state: c.state, reachable: c.reachable })),
+        hookCollected: peli.hookCollected,
+        carouselProgress: peliProgress(peli),
+        records: peli.records,
       },
       drawerGrid: karttapohjaGridLayout({
         width: window.innerWidth,

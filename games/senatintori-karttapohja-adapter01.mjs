@@ -68,6 +68,32 @@ export function craneTopSourceIds(world) {
 }
 
 /**
+ * Karusellin pyörivä osa (kehityskierros 1, Mika 2026-12-23
+ * 20:46: "karuselli herää henkiin" — jokainen palautettu
+ * kristalli nopeuttaa pyörimistä): pylväät, hevoset, vanne ja
+ * katto pyörivät keskiakselin (14,94, 10,94) ympäri; lava ja
+ * keskipylväs pysyvät (kiinteä perusta). Nämä osat jätetään
+ * värieristä pois ja asennetaan omina mesheinään pyörivän
+ * TransformNode-solmun alle (demo), kuten nosturin yläosa.
+ */
+export function isCarouselSpinSourceId(sourceId) {
+  if (typeof sourceId !== "string") return false;
+  const id = sourceId.replace(/^senatintori:/, "");
+  return id === "square:carousel:rim"
+    || id === "square:carousel:roof"
+    || /^square:carousel:pole:\d+$/.test(id)
+    || /^square:carousel:horse:\d+$/.test(id);
+}
+
+export function carouselSpinSourceIds(world) {
+  return world.objects().map((o) => o.sourceId).filter(isCarouselSpinSourceId);
+}
+
+/** Karusellin keskiakseli (pylväiden ympyrän keskipiste,
+ *  johdettu datasta: pylväät x 11,94..17,94, z 7,94..13,94). */
+export const SENATINTORI_KARUSELLI_KESKIPISTE = Object.freeze({ x: 14.94, z: 10.94 });
+
+/**
  * Tekstuurilaji kasvolle (senatintori-textures01.mjs).
  * - mukulakivi: maa (terrain/ground), laatta 4 m.
  * - ruudukkokiveys: torin laatta (plaza-slab), laatta 9,5×62/7 m.
@@ -560,9 +586,13 @@ export function createKarttapohjaBatches(options) {
   // värieristä (demo asentaa ne omina mesheinään). Palautetaan
   // myös yläosan osien id:t, jotta demo löytää niiden kasvot.
   const craneTopIds = options?.excludeCraneTop ? craneTopSourceIds(world) : [];
+  // excludeCarousel (kehityskierros 1): karusellin pyörivän
+  // osan kasvot pois värieristä (demo asentaa ne pyörivän
+  // solmun alle); lava + keskipylväs jäävät värieriin.
+  const carouselIds = options?.excludeCarousel ? carouselSpinSourceIds(world) : [];
   const batched = batchLibraryFaces(world, {
     detailKinds: world.loading().detailKinds,
-    excludedSourceIds: craneTopIds,
+    excludedSourceIds: [...craneTopIds, ...carouselIds],
   });
-  return Object.freeze({ world, batched, summary: describeBatches(batched), craneTopIds });
+  return Object.freeze({ world, batched, summary: describeBatches(batched), craneTopIds, carouselIds });
 }

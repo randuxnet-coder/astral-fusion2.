@@ -11,6 +11,13 @@ import {
   SENATINTORI_PELI_SPAWN,
   SENATINTORI_PELI_PORTAAT_ESTE,
   SENATINTORI_PELI_KARUSELLI,
+  SENATINTORI_PELI_KORKEAT_KRISTALLIT,
+  peliIsNightLevel,
+  peliKorkeatKristallit,
+  peliTasonKristallit,
+  peliProgress,
+  peliKaruselliNopeus,
+  peliFreezeStatus,
   peliIhmisenNopeus,
   createPeli,
   resetPeli,
@@ -78,14 +85,17 @@ test('ihminen lähestyy taikuria tason nopeudella', () => {
   };
   const s = createPeli();
   const p0 = { ...s.people[0] };
-  // Taikuri kauas pohjoiseen, avointa toria (ei esteitä).
-  const r = step1s(s, { x: 0, z: -100, y: 0.06 });
+  // Taikuri 10 m päässä ihmisestä (havaintosäde 15 m) → jahti;
+  // avointa toria, ei esteitä. (Kehityskierros 1: kauempaa
+  // ihminen vaeltaa 0,3 m/s, ei jahtaa.)
+  const wizNear = { x: p0.x, z: p0.z - 10, y: 0.06 };
+  const r = step1s(s, wizNear);
   const moved = Math.hypot(r.state.people[0].x - p0.x, r.state.people[0].z - p0.z);
   assert.ok(Math.abs(moved - 0.5) < 0.05, `taso 1: 0,5 m/s, liikkui ${moved.toFixed(2)} m`);
   // Taso 13: 1,7 m/s.
   const s13 = { ...createPeli(), level: 13 };
   const q0 = { ...s13.people[0] };
-  const r13 = step1s(s13, { x: 0, z: -100, y: 0.06 });
+  const r13 = step1s(s13, { x: q0.x, z: q0.z - 10, y: 0.06 });
   const moved13 = Math.hypot(r13.state.people[0].x - q0.x, r13.state.people[0].z - q0.z);
   assert.ok(Math.abs(moved13 - 1.7) < 0.05, `taso 13: 1,7 m/s, liikkui ${moved13.toFixed(2)} m`);
 });
@@ -312,4 +322,247 @@ test('peli ei etene kun taikuri ei kävele (ratikka/tikkaat/ohjaamo)', () => {
   const r = peliStep(s, { wizard: { x: 3, z: 11, y: 0.06 }, active: false, dt: 0.1 }, noColliders);
   assert.equal(r.state.crystals[0].state, 'field', 'kyydissä ei kerätä');
   assert.equal(r.events.length, 0);
+});
+
+/* ---- Kehityskierros 1 (Mika 2026-12-23 20:46 EET) ---- */
+
+test('jäädytys: loitsu pysäyttää lähimmät ihmiset 3 s, jäähdytys 10 s estää uuden', () => {
+  let s = createPeli();
+  // Ihminen 5 m päässä (säde 8 m), toinen 30 m päässä.
+  s.people[0].x = 5; s.people[0].z = 0; s.people[0].mode = 'wander';
+  s.people[1].x = 30; s.people[1].z = 0; s.people[1].mode = 'wander';
+  const before0 = { x: s.people[0].x, z: s.people[0].z };
+  const before1 = { x: s.people[1].x, z: s.people[1].z };
+  let r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1, freeze: { x: 0, z: 0 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'frozen').length, 1, 'jäädytys laukeaa');
+  assert.equal(r.events.find((e) => e.type === 'frozen').count, 1, 'vain säteen sisällä oleva jäätyy');
+  s = r.state;
+  assert.ok((s.people[0].frozenUntil || 0) > s.time, 'lähin jäässä');
+  assert.equal(s.people[1].frozenUntil || 0, 0, 'kaukainen ei jäädy');
+  // Jäässä oleva ei liiku 3 s.
+  for (let i = 0; i < 10; i++) {
+    r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+    s = r.state;
+  }
+  assert.deepEqual({ x: s.people[0].x, z: s.people[0].z }, before0, 'jäässä oleva ei liiku');
+  // Jäähdytys: uusi loitsu 5 s kohdalla ei jäädytä.
+  r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1, freeze: { x: 0, z: 0 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'frozen').length, 0, 'jäähdytys estää');
+  assert.equal(peliFreezeStatus(r.state).ready, false, 'jäähdytys käynnissä');
+  assert.ok(peliFreezeStatus(r.state).readyIn > 0 && peliFreezeStatus(r.state).readyIn <= 10);
+  // 3 s jälkeen jää sulaa; 10 s jälkeen loitsu on taas valmis.
+  s = r.state;
+  for (let i = 0; i < 25; i++) {
+    r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+    s = r.state;
+  }
+  assert.ok((s.people[0].frozenUntil || 0) <= s.time, 'jää sulaa 3 s jälkeen');
+  for (let i = 0; i < 75; i++) {
+    r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+    s = r.state;
+  }
+  assert.equal(peliFreezeStatus(s).ready, true, 'jäähdytys ohi 10 s jälkeen');
+  r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1, freeze: { x: 0, z: 0 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'frozen').length, 1, 'loitsu toimii taas');
+  // Tyhjä loitsu (ketään säteellä) käynnistää silti jäähdytyksen.
+  let s2 = createPeli();
+  for (const p of s2.people) { p.x = 50; p.z = 50; }
+  r = peliStep(s2, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1, freeze: { x: 0, z: 0 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'frozen').length, 0, 'ketään ei jäädy');
+  assert.equal(peliFreezeStatus(r.state).ready, false, 'jäähdytys silti käynnissä');
+});
+
+test('jäädytys: jäässä oleva ei kosketa', () => {
+  let s = createPeli();
+  s.people[0].x = 0.4; s.people[0].z = 0; s.people[0].mode = 'chase';
+  const r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1, freeze: { x: 0, z: 0 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'touched').length, 0, 'jäässä oleva ei kosketa');
+  assert.equal(r.state.lives, 3);
+});
+
+test('havainto: vaeltelu → jahti ≤15 m → kiinnostuksen menetys >25 m + varoitus ≤6 m', () => {
+  let s = createPeli();
+  const p = s.people[0];
+  p.x = 30; p.z = 0; p.mode = 'wander'; p.wanderTarget = { x: 40, z: 0 }; p.wanderUntil = 100;
+  // 30 m päässä: vaeltelu.
+  let r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'wander', '30 m: vaeltelu');
+  assert.equal(r.state.warning, false, 'ei varoitusta kaukaa');
+  // 14 m päässä: jahti.
+  s = r.state;
+  r = peliStep(s, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'chase', '14 m: jahti');
+  // Jahtaava lähestyy: 0,5 m/s tasolla 1 (dt 0,1 → 0,05 m).
+  assert.ok(r.state.people[0].x < 30, 'jahtaava lähestyy taikuria');
+  // 5 m päässä: varoitus + danger-tapahtuma (nouseva reuna).
+  s = r.state;
+  s.people[0].x = 21; s.people[0].z = 0; // 5 m taikurista (16, 0)
+  r = peliStep(s, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.warning, true, 'varoitus ≤6 m');
+  assert.ok(r.state.warningDist !== null && r.state.warningDist <= 6, 'varoitusetäisyys');
+  assert.equal(r.events.filter((e) => e.type === 'danger').length, 1, 'danger kerran syttyessä');
+  // Varoitus jatkuu: ei uutta danger-tapahtumaa.
+  s = r.state;
+  r = peliStep(s, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.warning, true);
+  assert.equal(r.events.filter((e) => e.type === 'danger').length, 0, 'ei toistoa varoituksen jatkuessa');
+  // Taikuri kauas (>25 m): kiinnostus menetetään, paluu vaelteluun.
+  s = r.state;
+  r = peliStep(s, { wizard: { x: 60, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'wander', '>25 m: vaelteluun');
+  assert.equal(r.state.warning, false, 'varoitus sammuu');
+});
+
+test('ratikka + nosturi: kyydissä/tikkailla/ohjaamossa ihminen ei kosketa', () => {
+  let s = createPeli();
+  // Ihminen taikurin päällä, mutta active=false (ratikassa).
+  s.people[0].x = 3; s.people[0].z = 11; s.people[0].mode = 'chase';
+  let r = peliStep(s, { wizard: { x: 3, z: 11, y: 0.06 }, active: false, dt: 0.1 }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'touched').length, 0, 'kyydissä ei kosketa');
+  assert.equal(r.state.lives, 3, 'elämät säilyvät');
+  // Sama ohjaamossa (active=false, y 40 m) — ihmiset eivät kiipeä.
+  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1 }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'touched').length, 0, 'ohjaamossa ei kosketa');
+  assert.equal(r.state.lives, 3);
+  // Ihmiset pysyvät maan tasolla (groundYAt 0,06) eivätkä nouse.
+  for (const p of r.state.people) assert.equal(p.y, 0.06, 'ihminen maan tasolla');
+});
+
+test('koukku: patsas + karusellin katto kerääntyvät, kupoli ei', () => {
+  // Patsaan huippu (3, 10.5, 5) — koukku 2,5 m säteellä.
+  let s = createPeli();
+  s.lives = 2;
+  let r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 5 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 1, 'patsaan kristalli koukulla');
+  assert.equal(r.state.highCrystals.find((c) => c.id === 'korkea:sininen').state, 'hook-collected');
+  assert.equal(r.state.lives, 3, 'koukulla kerätty palauttaa elämän');
+  assert.equal(r.events.find((e) => e.type === 'hookCollected').healed, true, 'parannus tapahtumassa');
+  assert.deepEqual(r.state.hookCollected, ['korkea:sininen']);
+  // Sama kristalli ei keräänny toista kertaa.
+  s = r.state;
+  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 5 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, 'ei toista keräystä');
+  // Karusellin katto (15, 6.2, 11) — kuormalla (load), elämät täynnä.
+  s = r.state;
+  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, load: { x: 15, y: 6.2, z: 11 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 1, 'katon kristalli kuormalla');
+  assert.equal(r.state.lives, 3, 'elämät pysyvät maksimissa');
+  assert.equal(r.events.find((e) => e.type === 'hookCollected').healed, false, 'täysillä elämillä ei parannusta');
+  // Kupoli (−16, 47.9, −72) on ulottumattomissa — ei keräänny.
+  s = r.state;
+  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: -16, y: 47.9, z: -72 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, 'kupoli ei keräänny');
+  assert.equal(r.state.highCrystals.find((c) => c.id === 'korkea:violetti').state, 'field', 'kupoli jää kentälle');
+  assert.equal(r.state.highCrystals.find((c) => c.id === 'korkea:violetti').reachable, false);
+  // Koukku 3 m päässä ei kerää (säde 2,5 m).
+  s = createPeli();
+  r = peliStep(s, { wizard: { x: 152, z: 69.5, y: 40.25 }, active: false, dt: 0.1, hook: { x: 3, y: 10.5, z: 8 } }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, '3 m liian kaukana');
+  // Ilman ohjaamoa (hook: null) ei kerätä.
+  r = peliStep(s, { wizard: { x: 3, z: 5, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'hookCollected').length, 0, 'kävelyllä ei koukuta');
+});
+
+test('karuselli: nopeus + edistyminen skaalautuvat palautettujen mukaan', () => {
+  const s = createPeli();
+  assert.equal(peliProgress(s), 0, 'alussa 0');
+  assert.equal(peliKaruselliNopeus(s), 0, 'karuselli seisoo alussa');
+  // Taso 2: 1/2 palautettu → edistyminen (1 + 1/2)/13.
+  const s2 = createPeli();
+  s2.level = 2;
+  s2.crystals = [
+    { id: 'k:1', x: 0, y: 0.06, z: 0, state: 'delivered', color: '#fff', label: '1' },
+    { id: 'k:2', x: 10, y: 0.06, z: 0, state: 'field', color: '#fff', label: '2' },
+  ];
+  s2.delivered = 1;
+  assert.ok(Math.abs(peliProgress(s2) - (1 + 0.5) / 13) < 1e-9, 'puoliväli tasolla 2');
+  assert.ok(peliKaruselliNopeus(s2) > 0 && peliKaruselliNopeus(s2) < 0.6, 'pyörii hitaasti');
+  // 13/13: täysi vauhti 0,6 rad/s.
+  const s3 = createPeli();
+  s3.level = 13;
+  s3.crystals = Array.from({ length: 13 }, (_, i) => ({ id: `k:${i}`, x: 0, y: 0.06, z: 0, state: 'delivered', color: '#fff', label: `${i}` }));
+  s3.delivered = 13;
+  assert.equal(peliProgress(s3), 1, 'täysi edistyminen');
+  assert.equal(peliKaruselliNopeus(s3), 0.6, 'täysi vauhti');
+  // Edistyminen ei laske (taso nousee, palautetut nollautuvat).
+  assert.ok(peliProgress(s2) >= peliProgress(s), 'monotoninen');
+});
+
+test('yötasot: 3, 6, 9, 12 ovat yötä, muut päivää', () => {
+  for (const level of [3, 6, 9, 12]) assert.equal(peliIsNightLevel(level), true, `taso ${level} on yötaso`);
+  for (const level of [1, 2, 4, 5, 7, 8, 10, 11, 13]) assert.equal(peliIsNightLevel(level), false, `taso ${level} on päivätaso`);
+});
+
+test('ennätykset: paras taso + voitot päivittyvät ja tallentuvat', () => {
+  // Tason vaihto päivittää parhaan tason.
+  let s = createPeli();
+  s.crystals = [{ id: 'k:1', x: 3, y: 0.06, z: 11, state: 'carried', color: '#fff', label: '1' }];
+  s.carried = 1;
+  let r = peliStep(s, { wizard: { x: 11.5, z: 7.5, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'levelUp').length, 1);
+  assert.equal(r.state.level, 2);
+  assert.equal(r.state.records.bestLevel, 2, 'paras taso päivittyy');
+  // Voitto päivittää voitot + paras taso 13.
+  s = createPeli();
+  s.level = 13;
+  s.crystals = peliTasonKristallit(13).map((c) => ({ ...c, state: 'carried' }));
+  s.carried = 13;
+  r = peliStep(s, { wizard: { x: 11.5, z: 7.5, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.events.filter((e) => e.type === 'won').length, 1);
+  assert.equal(r.state.records.wins, 1, 'voitto kirjataan');
+  assert.equal(r.state.records.bestLevel, 13);
+  // Tallennus kierros: ennätykset + korkeat kristallit säilyvät.
+  const store = new Map();
+  const saveOk = savePeli({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, r.state);
+  assert.equal(saveOk, true);
+  const loaded = loadPeli({ getItem: (k) => store.get(k) ?? null });
+  assert.deepEqual(loaded.records, { bestLevel: 13, wins: 1 }, 'ennätykset tallentuvat');
+  assert.equal(loaded.highCrystals.length, 3, 'korkeat kristallit tallentuvat');
+  // Vanha tallenne (ilman ennätyksiä/korkeita) latautuu oletuksilla.
+  const oldStore = new Map();
+  oldStore.set('seikka-peli', JSON.stringify({
+    v: 1, level: 2, lives: 3, phase: 'play', time: 0,
+    crystals: [
+      { id: 'peli:1-patsas', state: 'field' },
+      { id: 'peli:2-karuselli', state: 'field' },
+    ],
+    people: SENATINTORI_PELI_SPAWN.map((sp) => ({ x: sp.x, z: sp.z, yaw: 0 })),
+    stats: { collected: 0, delivered: 0, touches: 0 },
+  }));
+  const oldLoaded = loadPeli({ getItem: (k) => oldStore.get(k) ?? null });
+  assert.ok(oldLoaded, 'vanha tallenne latautuu');
+  assert.equal(oldLoaded.level, 2);
+  assert.deepEqual(oldLoaded.records, { bestLevel: 2, wins: 0 }, 'ennätykset oletuksena tasosta');
+  assert.equal(oldLoaded.highCrystals.length, 3, 'korkeat kristallit oletuksena kentällä');
+  assert.ok(oldLoaded.highCrystals.every((c) => c.state === 'field'));
+});
+
+test('HUD + merkit: jäädytys, varoitus, koukku ja jahti näkyvät', () => {
+  const s = createPeli();
+  // Jäähdytys näkyy HUDissa (3.0:n loitsu) — V1:llä ei näytetä.
+  s.freezeCooldownUntil = 5;
+  s.time = 0;
+  assert.match(peliHudText(s, null, { freeze: peliFreezeStatus(s) }), /Loitsu 5 s/, 'jäähdytys HUDissa');
+  assert.doesNotMatch(peliHudText(s), /Loitsu/, 'V1:llä ei loitsuriviä');
+  s.time = 6;
+  assert.match(peliHudText(s, null, { freeze: peliFreezeStatus(s) }), /Loitsu valmis/, 'valmis loitsu HUDissa');
+  // Varoitus + koukku HUDissa.
+  const warned = { ...s, warning: true, hookCollected: ['korkea:sininen'] };
+  assert.match(peliHudText(warned), /Ihminen lähellä!/, 'varoitus HUDissa');
+  assert.match(peliHudText(warned), /🪝 1/, 'koukku bonus HUDissa');
+  // Merkit: jahtaava + jäässä oleva ihminen.
+  const marked = createPeli();
+  marked.people[0].mode = 'chase';
+  marked.people[1].frozenUntil = 100;
+  marked.time = 0;
+  const markers = peliMarkers(marked);
+  assert.equal(markers.people[0].chasing, true, 'jahtaava merkki');
+  assert.equal(markers.people[0].frozen, false);
+  assert.equal(markers.people[1].frozen, true, 'jäässä merkki');
+  assert.equal(markers.people[1].chasing, false);
+  // Korkeat kristallit erillään 13:n sarjasta.
+  assert.equal(SENATINTORI_PELI_KORKEAT_KRISTALLIT.length, 3);
+  assert.equal(peliKorkeatKristallit().length, 3);
+  assert.equal(peliKorkeatKristallit().filter((c) => c.reachable).length, 2, 'patsas + katto ulottuvilla');
+  assert.equal(peliKorkeatKristallit().find((c) => c.id === 'korkea:violetti').reachable, false, 'kupoli ulottumattomissa');
 });

@@ -246,6 +246,38 @@ test("drawKarttapohjaMap: pelin kristallit + ihmiset piirtyvät kartalle", () =>
   assert.equal(ctx2.calls.arcs.length, 0);
 });
 
+test("drawKarttapohjaMap: jahtaava ihminen saa varoitusrenkaan, jäässä oleva erottuu", () => {
+  // Kehityskierros 1: jahtaava (chasing) piirretään punaisella
+  // varoitusrenkaalla (säde 8 px), jäässä oleva (frozen)
+  // vaaleansinisenä — pelaaja näkee tilanteen kartalta.
+  const ctx = recordingCtx();
+  const layers = { base: {}, tracks: {}, park: {} };
+  const game = {
+    crystals: [],
+    people: [
+      { x: 0, z: 0, chasing: true, frozen: false },
+      { x: 20, z: 46, chasing: false, frozen: true },
+    ],
+  };
+  drawKarttapohjaMap(ctx, {
+    width: W, height: H, layers,
+    showTracks: false, showPark: false, showGrid: false, view: {}, game,
+  });
+  // 2 ihmistä = 4 polkua + 4 kaarta (täyttö + ääriviiva kumpikin).
+  assert.equal(ctx.calls.paths, 4);
+  assert.equal(ctx.calls.arcs.length, 4);
+  const radii = ctx.calls.arcs.map((a) => a[2]).sort((a, b) => a - b);
+  assert.deepEqual(radii, [5, 5, 5, 8], "jahtaavan varoitusrengas 8 px, muut 5 px");
+  // Ilman lippuja vanha käytös: kaikki 5 px.
+  const ctx2 = recordingCtx();
+  drawKarttapohjaMap(ctx2, {
+    width: W, height: H, layers,
+    showTracks: false, showPark: false, showGrid: false, view: {},
+    game: { crystals: [], people: [{ x: 0, z: 0 }, { x: 20, z: 46 }] },
+  });
+  assert.deepEqual(ctx2.calls.arcs.map((a) => a[2]).sort((a, b) => a - b), [5, 5, 5, 5]);
+});
+
 test("drawKarttapohjaCameraMarker: kartio osoittaa katselusuuntaan ja erottuu", () => {
   // Korjauskierros 2026-12-15, kohta 4: aiempi 5 px piste + 14 px
   // viiva oli ~1 px näytöllä 150 px ikkunassa — merkki ei näkynyt.

@@ -26,6 +26,18 @@
  * eivät nouse portaille/terassille; eivät nouse ratikkaan eivätkä
  * nosturitasanteelle (sinne ei ole kävelyreittiä maasta).
  *
+ * Kehityskierros 1 (Mika 2026-12-23 20:46 EET):
+ * - Loitsu jäädyttää lähimmät ihmiset (8 m, 3 s, jäähdytys 10 s) —
+ *   vain 3.0:lla (demo välittää loitsun `freeze`-syötteenä).
+ * - Ihmisillä havaintosäde: vaeltelu → jahti ≤15 m → kiinnostuksen
+ *   menetys >25 m; varoitus kun jahtaava ihminen ≤6 m.
+ * - Koukku noutaa korkeista kristalleista patsaan huipun (10,5 m)
+ *   ja karusellin katon (6,2 m); kupoli (47,9 m) jää ulottumattomiin.
+ *   Koukulla kerätty kristalli palauttaa yhden elämän (max 3).
+ * - Yötasot 3/6/9/12 (`peliIsNightLevel`); ennätykset
+ *   (paras taso + voitot) tallentuvat pelin tallennukseen.
+ * - Karusellin edistyminen (`peliProgress`): tasot + palautukset.
+ *
  * Kirjaston 3 kristallia (patsaan huippu 10,5 m, karusellin katto
  * 6,2 m, kupoli 47,9 m) EIVÄT kuulu pelin 13:een — ne ovat
  * kävelevän taikurin ulottumattomissa. Pelin kristallit ovat
@@ -56,6 +68,46 @@ export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.8;
 export const SENATINTORI_PELI_KORKEUS_SADE_M = 2.0;
 /** Koskemattomuus kosketuksen jälkeen (s), taikuri välkkyy. */
 export const SENATINTORI_PELI_KOSKEMATTOMUUS_S = 2;
+/** Loitsun jäädytys (kehityskierros 1): säde 8 m, kesto 3 s,
+ *  jäähdytys 10 s. Vain 3.0:lla (loitsu on 3.0:n toiminto). */
+export const SENATINTORI_PELI_JAADYTYS_SADE_M = 8;
+export const SENATINTORI_PELI_JAADYTYS_KESTO_S = 3;
+export const SENATINTORI_PELI_JAADYTYS_JAAHDYTYS_S = 10;
+/** Havaintosäde (kehityskierros 1): jahti alkaa ≤15 m,
+ *  kiinnostus menetetään >25 m; vaeltelu on hidasta (0,3 m/s). */
+export const SENATINTORI_PELI_HAVAINTOSADE_M = 15;
+export const SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M = 25;
+export const SENATINTORI_PELI_VAELLUS_NOPEUS_M_S = 0.3;
+/** Vaelluskohteen voimassaolo (s): uusi kohde, kun vanha on
+ *  saavutettu tai aika loppuu — ihminen ei työnnä seinää
+ *  ikuisesti, jos kohde on rakennuksen takana. */
+export const SENATINTORI_PELI_VAELLUS_KOHDE_S = 6;
+/** Varoitus kun jahtaava ihminen ≤6 m päässä. */
+export const SENATINTORI_PELI_VAROITUS_SADE_M = 6;
+/** Karusellin pyöriminen (kehityskierros 1): täydellä
+ *  edistymisellä 0,6 rad/s (kierros ~10 s). */
+export const SENATINTORI_PELI_KARUSELLI_MAX_PYORIMISNOPEUS = 0.6;
+/** Korkeat kristallit (kehityskierros 1): kirjaston 3 kristallia,
+ *  kerättävissä vain nosturin koukulla (tai kuormalla) 2,5 m
+ *  säteellä. Koukku 4–42 m: patsas (10,5 m) ja karusellin katto
+ *  (6,2 m) ulottuvilla; kupoli (47,9 m) EI (reachable: false).
+ *  Eivät kuulu 13:n sarjaan; koukulla kerätty palauttaa elämän. */
+export const SENATINTORI_PELI_KORKEAT_KRISTALLIT = Object.freeze([
+  { id: "korkea:sininen", label: "Sininen kristalli · patsaan huippu", color: "#35c8ff", x: 3, y: 10.5, z: 5, reachable: true, sourceId: "senatintori:crystal:blue" },
+  { id: "korkea:kultainen", label: "Kultainen kristalli · karusellin katto", color: "#ffd23e", x: 15, y: 6.2, z: 11, reachable: true, sourceId: "senatintori:crystal:gold" },
+  { id: "korkea:violetti", label: "Violetti kristalli · keskikupoli", color: "#b45cff", x: -16, y: 47.9, z: -72, reachable: false, sourceId: "senatintori:crystal:violet" },
+]);
+
+/** Yötaso (kehityskierros 1): joka kolmas taso (3, 6, 9, 12). */
+export function peliIsNightLevel(level) {
+  const n = Math.floor(level) || 1;
+  return n % 3 === 0;
+}
+
+/** Korkeat kristallit alkutilassa ("field"). */
+export function peliKorkeatKristallit() {
+  return SENATINTORI_PELI_KORKEAT_KRISTALLIT.map((c) => ({ ...c, state: "field" }));
+}
 
 /** Palautuspiste: karusellin lava (square:carousel:platform
  *  [11.5, 0, 7.5]–[18.5, 0.4, 14.5]); palautus lavan lounais-
@@ -127,7 +179,13 @@ export function peliTasonKristallit(taso) {
 }
 
 function peliIhmisetAlkuun() {
-  return SENATINTORI_PELI_SPAWN.map((p, i) => ({ id: `peli:ihminen:${i}`, x: p.x, z: p.z, yaw: 0 }));
+  // mode: "wander" (vaeltelu, kunnes taikuri ≤15 m) | "chase"
+  // (jahti tason nopeudella); frozenUntil: jäädytyksen loppu
+  // (peliaikaa, 0 = ei jäässä).
+  return SENATINTORI_PELI_SPAWN.map((p, i) => ({
+    id: `peli:ihminen:${i}`, x: p.x, z: p.z, yaw: 0,
+    mode: "wander", wanderTarget: null, wanderUntil: 0, frozenUntil: 0,
+  }));
 }
 
 /** Uusi peli: taso 1, 3 elämää, 1 kristalli kentällä. */
@@ -142,7 +200,16 @@ export function createPeli() {
     invulnerableUntil: 0,
     time: 0,
     people: peliIhmisetAlkuun(),
-    stats: { collected: 0, delivered: 0, touches: 0 },
+    stats: { collected: 0, delivered: 0, touches: 0, hookCollected: 0 },
+    // Kehityskierros 1: jäädytyksen jäähdytys (peliaikaa),
+    // varoitus (jahtaava ihminen ≤6 m), korkeat kristallit
+    // (koukulla kerättävät) + ennätykset.
+    freezeCooldownUntil: 0,
+    warning: false,
+    warningDist: null,
+    highCrystals: peliKorkeatKristallit(),
+    hookCollected: [],
+    records: { bestLevel: 1, wins: 0 },
   };
 }
 
@@ -151,22 +218,54 @@ export function resetPeli() {
   return createPeli();
 }
 
+/** Pelin edistyminen 0..1 (kehityskierros 1, karuselli):
+ *  valmiit tasot + nykyisen tason palautukset, jaettuna 13:lla.
+ *  Tasolla 1, 0 palautettu → 0; tasolla 13, 13 palautettu → 1.
+ *  Kasvaa monotonisesti tasojen yli (tason vaihto ei nollaa). */
+export function peliProgress(state) {
+  if (!state) return 0;
+  const level = Math.max(1, Math.min(SENATINTORI_PELI_TASOJA, Math.floor(state.level) || 1));
+  const total = state.crystals?.length || 0;
+  const frac = total > 0 ? Math.max(0, Math.min(1, (state.delivered || 0) / total)) : 0;
+  return Math.max(0, Math.min(1, (level - 1 + frac) / SENATINTORI_PELI_TASOJA));
+}
+
+/** Karusellin pyörimisnopeus (rad/s) edistymisen mukaan. */
+export function peliKaruselliNopeus(state) {
+  return peliProgress(state) * SENATINTORI_PELI_KARUSELLI_MAX_PYORIMISNOPEUS;
+}
+
+/** Loitsun jäädytyksen tila: valmis vai jäähdytyksessä
+ *  (sekunteja jäljellä, pyöristettynä ylös). */
+export function peliFreezeStatus(state) {
+  const left = Math.max(0, (state?.freezeCooldownUntil || 0) - (state?.time || 0));
+  return { ready: left <= 0, readyIn: Math.ceil(left) };
+}
+
 const dist2d = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+const dist3d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 /**
  * Pelin askel.
- * input: { wizard: { x, z, y }, active: bool, dt } — active on
- *   tosi vain kun taikuri kävelee (walk-tila): kyydissä /
- *   tikkailla / ohjaamossa keräys, palautus ja kosketus eivät
- *   tapahdu, mutta ihmiset jahtaavat yhä taikurin (x, z) -paikkaa
- *   maan tasalla. dt sekunteina (rajataan 0..0,5).
+ * input: { wizard: { x, z, y }, active: bool, dt,
+ *   freeze: { x, z } | null (3.0:n loitsu alkoi — jäädytys
+ *   8 m säteellä, 3 s, jäähdytys 10 s),
+ *   hook: { x, y, z } | null, load: { x, y, z } | null
+ *   (nosturin koukku/kuorma maailmassa — vain ohjaamossa) }
+ *   — active on tosi vain kun taikuri kävelee (walk-tila):
+ *   kyydissä / tikkailla / ohjaamossa keräys, palautus ja
+ *   kosketus eivät tapahdu, mutta ihmiset jahtaavat yhä
+ *   taikurin (x, z) -paikkaa maan tasalla. Koukulla keräys
+ *   toimii myös ohjaamossa (active=false). dt sekunteina
+ *   (rajataan 0..0,5).
  * env: { colliders, groundYAt } — colliders = kirjaston estäjät
  *   + SENATINTORI_PELI_PORTAAT_ESTE; groundYAt = ihmisten maan
  *   korkeus (laiturit 0,28, muualla 0,06; portaita ei ole, koska
  *   käytävä on suljettu). Ilman env:iä ihmiset eivät liiku
  *   (puhdas keräys/palautus yhä toimii — testit).
  * Palauttaa { state, events } — events: collected / delivered /
- *   levelUp / touched / gameOver / won (demo näyttää ne).
+ *   levelUp / touched / gameOver / won / frozen / danger /
+ *   hookCollected (demo näyttää ne).
  */
 export function peliStep(state, input = {}, env = {}) {
   const dt = Math.min(Math.max(input?.dt || 0, 0), 0.5);
@@ -174,6 +273,9 @@ export function peliStep(state, input = {}, env = {}) {
     ...state,
     crystals: state.crystals.map((c) => ({ ...c })),
     people: state.people.map((p) => ({ ...p })),
+    highCrystals: (state.highCrystals || peliKorkeatKristallit()).map((c) => ({ ...c })),
+    hookCollected: [...(state.hookCollected || [])],
+    records: { ...(state.records || { bestLevel: 1, wins: 0 }) },
     stats: { ...state.stats },
     time: (state.time || 0) + dt,
   };
@@ -183,16 +285,58 @@ export function peliStep(state, input = {}, env = {}) {
   const wizardY = Number.isFinite(wiz?.y) ? wiz.y : 0;
   if (s.phase !== "play" || !wiz) return { state: s, events };
 
-  // Ihmiset kohti taikuria (nopeus tason mukaan), seinät
-  // torjuvat (sama pyyhkäisty tarkistus kuin taikurilla).
+  // Loitsun jäädytys (kehityskierros 1, vain 3.0: demo antaa
+  // `freeze`-syötteen loitsun alkaessa): lähimmät ihmiset
+  // (8 m) jäätyvät 3 s:ksi; jäähdytys 10 s alkaa loitsusta
+  // silloinkin, kun ketään ei ole säteellä.
+  if (input?.freeze && Number.isFinite(input.freeze.x) && Number.isFinite(input.freeze.z)
+    && s.time >= (s.freezeCooldownUntil || 0)) {
+    let count = 0;
+    for (const p of s.people) {
+      if (dist2d(p.x, p.z, input.freeze.x, input.freeze.z) <= SENATINTORI_PELI_JAADYTYS_SADE_M) {
+        p.frozenUntil = s.time + SENATINTORI_PELI_JAADYTYS_KESTO_S;
+        count++;
+      }
+    }
+    s.freezeCooldownUntil = s.time + SENATINTORI_PELI_JAADYTYS_JAAHDYTYS_S;
+    if (count > 0) events.push({ type: "frozen", count });
+  }
+
+  // Ihmiset: vaeltelu (hidas satunnaiskävely) → jahti, kun
+  // taikuri on ≤15 m → kiinnostuksen menetys >25 m.
+  // Jäätyneet eivät liiku. Seinät torjuvat (sama pyyhkäisty
+  // tarkistus kuin taikurilla).
   const colliders = Array.isArray(env?.colliders) ? env.colliders : null;
   const groundYAt = typeof env?.groundYAt === "function" ? env.groundYAt : () => 0.06;
   if (colliders && dt > 0) {
-    const speed = peliIhmisenNopeus(s.level);
     for (const p of s.people) {
-      let mx = wiz.x - p.x, mz = wiz.z - p.z;
+      if ((p.frozenUntil || 0) > s.time) { p.y = groundYAt(p.x, p.z); continue; }
+      const dWiz = dist2d(p.x, p.z, wiz.x, wiz.z);
+      if (p.mode === "chase" && dWiz > SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M) {
+        p.mode = "wander";
+        p.wanderTarget = null;
+      } else if (p.mode !== "chase" && dWiz <= SENATINTORI_PELI_HAVAINTOSADE_M) {
+        p.mode = "chase";
+      }
+      let tx, tz, speed;
+      if (p.mode === "chase") {
+        tx = wiz.x; tz = wiz.z;
+        speed = peliIhmisenNopeus(s.level);
+      } else {
+        // Vaeltelu: satunnainen kohde torilla, voimassa 6 s
+        // tai saapumiseen asti (1 m) — uusi kohde, jos vanha
+        // on rakennuksen takana (ihminen ei työnnä seinää).
+        speed = SENATINTORI_PELI_VAELLUS_NOPEUS_M_S;
+        if (!p.wanderTarget || s.time >= (p.wanderUntil || 0)
+          || dist2d(p.x, p.z, p.wanderTarget.x, p.wanderTarget.z) < 1) {
+          p.wanderTarget = { x: -90 + Math.random() * 180, z: -60 + Math.random() * 160 };
+          p.wanderUntil = s.time + SENATINTORI_PELI_VAELLUS_KOHDE_S;
+        }
+        tx = p.wanderTarget.x; tz = p.wanderTarget.z;
+      }
+      let mx = tx - p.x, mz = tz - p.z;
       const d = Math.hypot(mx, mz);
-      if (d < 1e-6) continue;
+      if (d < 1e-6) { p.y = groundYAt(p.x, p.z); continue; }
       mx /= d; mz /= d;
       // Erottelu: toisiaan lähellä olevat ihmiset työntävät
       // toisiaan erilleen, etteivät he kasaannu yhteen pisteeseen
@@ -208,7 +352,7 @@ export function peliStep(state, input = {}, env = {}) {
         }
       }
       const ml = Math.hypot(mx, mz);
-      if (ml < 1e-6) continue;
+      if (ml < 1e-6) { p.y = groundYAt(p.x, p.z); continue; }
       mx /= ml; mz /= ml;
       const r = resolveWizardMove(p.x, p.z, p.x + mx * speed * dt, p.z + mz * speed * dt, colliders,
         { groundYAt, stairsAt: () => false, radius: 0.35 });
@@ -228,9 +372,10 @@ export function peliStep(state, input = {}, env = {}) {
   // taikuri kerää sitä heti uudelleen omilta jaloiltaan —
   // ilman taukoa kosketus maksaisi vain elämän, ei kannettuja
   // kristalleja. Törmännyt ihminen syntyy uudelleen kauimpaan
-  // syntypisteeseen.
+  // syntypisteeseen. Jäätyneet eivät kosketa.
   if (active && s.time >= (s.invulnerableUntil || 0)) {
-    const hit = s.people.find((p) => dist2d(p.x, p.z, wiz.x, wiz.z) < SENATINTORI_PELI_KOSKETUS_SADE_M);
+    const hit = s.people.find((p) => (p.frozenUntil || 0) <= s.time
+      && dist2d(p.x, p.z, wiz.x, wiz.z) < SENATINTORI_PELI_KOSKETUS_SADE_M);
     if (hit) {
       s.lives -= 1;
       s.stats.touches += 1;
@@ -256,10 +401,27 @@ export function peliStep(state, input = {}, env = {}) {
       if (s.lives <= 0) {
         s.lives = 0;
         s.phase = "over";
+        s.records.bestLevel = Math.max(s.records.bestLevel || 1, s.level);
         events.push({ type: "gameOver", level: s.level });
         return { state: s, events };
       }
     }
+  }
+
+  // Varoitus (kehityskierros 1): jahtaava, ei-jäätynyt ihminen
+  // ≤6 m päässä — reunan hehku + merkki kartalla + HUD.
+  // "danger"-tapahtuma vain varoituksen syttyessä (reuna).
+  {
+    let nearest = null;
+    for (const p of s.people) {
+      if (p.mode !== "chase" || (p.frozenUntil || 0) > s.time) continue;
+      const d = dist2d(p.x, p.z, wiz.x, wiz.z);
+      if (nearest === null || d < nearest) nearest = d;
+    }
+    const warnNow = nearest !== null && nearest <= SENATINTORI_PELI_VAROITUS_SADE_M;
+    if (warnNow && !s.warning) events.push({ type: "danger", dist: Math.round(nearest * 10) / 10 });
+    s.warning = warnNow;
+    s.warningDist = warnNow ? nearest : null;
   }
 
   // Keräys automaattisesti 2,5 m säteellä (+ korkeus 2 m).
@@ -288,15 +450,45 @@ export function peliStep(state, input = {}, env = {}) {
       if (s.delivered >= s.crystals.length) {
         if (s.level >= SENATINTORI_PELI_TASOJA) {
           s.phase = "won";
+          s.records.wins = (s.records.wins || 0) + 1;
+          s.records.bestLevel = SENATINTORI_PELI_TASOJA;
           events.push({ type: "won", level: s.level });
         } else {
           s.level += 1;
+          s.records.bestLevel = Math.max(s.records.bestLevel || 1, s.level);
           s.crystals = peliTasonKristallit(s.level);
           s.carried = 0;
           s.delivered = 0;
           s.people = peliIhmisetAlkuun();
           events.push({ type: "levelUp", level: s.level, crystals: s.crystals.length });
         }
+      }
+    }
+  }
+
+  // Koukulla keräys (kehityskierros 1): vain ohjaamossa
+  // (demo antaa hook/load-paikat vain cab-tilassa) — toimii
+  // myös active=false, koska taikuri ei kävele ohjaamossa.
+  // Koukku TAI kuorma 2,5 m päässä korkeasta kristallista →
+  // kerätään; +1 elämä (max 3), täysillä vain lasketaan.
+  // Kupoli (reachable: false) ei keräänny koskaan.
+  {
+    const points = [];
+    for (const key of ["hook", "load"]) {
+      const pt = input?.[key];
+      if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y) && Number.isFinite(pt.z)) points.push(pt);
+    }
+    if (points.length > 0) {
+      for (const hc of s.highCrystals) {
+        if (hc.state !== "field" || !hc.reachable) continue;
+        const near = points.some((h) => dist3d(h, hc) <= SENATINTORI_PELI_KERAYS_SADE_M);
+        if (!near) continue;
+        hc.state = "hook-collected";
+        s.hookCollected.push(hc.id);
+        const healed = s.lives < SENATINTORI_PELI_ELAMAT;
+        if (healed) s.lives += 1;
+        s.stats.hookCollected = (s.stats.hookCollected || 0) + 1;
+        events.push({ type: "hookCollected", id: hc.id, label: hc.label, healed, lives: s.lives });
       }
     }
   }
@@ -308,14 +500,23 @@ export function peliStep(state, input = {}, env = {}) {
  * kristallit (palautetut/kannetut) + tilannevihje. wizard
  * (valinnainen { x, z }) antaa "Palauta karuselliin!" -vihjeen,
  * kun kannossa on kristalleja ja karuselli on lähellä.
+ * opts.freeze = { ready, readyIn } (3.0:n loitsu; V1:llä ei
+ * anneta — V1 pelaa ilman jäädytystä): jäähdytys näkyy HUDissa.
+ * Varoitus (jahtaava ihminen ≤6 m) ja koukulla kerätyt
+ * (bonus) näkyvät myös rivillä.
  */
-export function peliHudText(state, wizard = null) {
+export function peliHudText(state, wizard = null, opts = {}) {
   if (!state) return "";
   const hearts = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, SENATINTORI_PELI_ELAMAT - state.lives));
   if (state.phase === "over") return `Peli ohi · Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts}`;
   if (state.phase === "won") return `Voitit! · ${SENATINTORI_PELI_TASOJA}/${SENATINTORI_PELI_TASOJA} tasoa · ${hearts}`;
   const total = state.crystals.length;
   let text = `Taso ${state.level}/${SENATINTORI_PELI_TASOJA} · ${hearts} · 💎 ${state.delivered}/${total} palautettu · ${state.carried} kannossa`;
+  if ((state.hookCollected || []).length > 0) text += ` · 🪝 ${state.hookCollected.length}`;
+  if (opts?.freeze) {
+    text += opts.freeze.ready ? " · ❄️ Loitsu valmis" : ` · ❄️ Loitsu ${opts.freeze.readyIn} s`;
+  }
+  if (state.warning) text += " · ⚠️ Ihminen lähellä!";
   if (wizard && Number.isFinite(wizard.x) && Number.isFinite(wizard.z) && state.carried > 0) {
     const d = dist2d(wizard.x, wizard.z, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z);
     if (d <= 12) text += " · Palauta karuselliin!";
@@ -325,12 +526,17 @@ export function peliHudText(state, wizard = null) {
   return text;
 }
 
-/** 2D-kartan merkit: kentällä olevat kristallit + ihmiset. */
+/** 2D-kartan merkit: kentällä olevat kristallit + ihmiset
+ *  (chasing: jahtaa — varoitus; frozen: jäässä). */
 export function peliMarkers(state) {
   if (!state) return { crystals: [], people: [] };
   return {
     crystals: state.crystals.filter((c) => c.state === "field").map((c) => ({ x: c.x, z: c.z, color: c.color, label: c.label })),
-    people: state.people.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw || 0 })),
+    people: state.people.map((p) => ({
+      x: p.x, z: p.z, yaw: p.yaw || 0,
+      chasing: p.mode === "chase",
+      frozen: (p.frozenUntil || 0) > (state.time || 0),
+    })),
   };
 }
 
@@ -349,6 +555,9 @@ export function savePeli(storage, state) {
       crystals: state.crystals.map((c) => ({ id: c.id, state: c.state })),
       people: state.people.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw || 0 })),
       stats: state.stats || { collected: 0, delivered: 0, touches: 0 },
+      // Kehityskierros 1: korkeat kristallit + ennätykset.
+      highCrystals: (state.highCrystals || peliKorkeatKristallit()).map((c) => ({ id: c.id, state: c.state })),
+      records: state.records || { bestLevel: 1, wins: 0 },
       savedAt: new Date().toISOString(),
     }));
     return true;
@@ -380,8 +589,32 @@ export function loadPeli(storage) {
     const people = [];
     for (const q of p.people) {
       if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) return null;
-      people.push({ id: `peli:ihminen:${people.length}`, x: q.x, z: q.z, yaw: Number.isFinite(q.yaw) ? q.yaw : 0 });
+      people.push({
+        id: `peli:ihminen:${people.length}`, x: q.x, z: q.z, yaw: Number.isFinite(q.yaw) ? q.yaw : 0,
+        mode: "wander", wanderTarget: null, wanderUntil: 0, frozenUntil: 0,
+      });
     }
+    // Kehityskierros 1: korkeat kristallit + ennätykset.
+    // Vanha tallenne (ilman niitä) → oletukset, ei null.
+    const expectedHigh = peliKorkeatKristallit();
+    const highCrystals = [];
+    if (Array.isArray(p.highCrystals) && p.highCrystals.length === expectedHigh.length) {
+      for (let i = 0; i < expectedHigh.length; i++) {
+        const saved = p.highCrystals[i];
+        if (!saved || saved.id !== expectedHigh[i].id) return null;
+        if (saved.state !== "field" && saved.state !== "hook-collected") return null;
+        highCrystals.push({ ...expectedHigh[i], state: saved.state });
+      }
+    } else if (p.highCrystals !== undefined) {
+      return null;
+    } else {
+      highCrystals.push(...expectedHigh);
+    }
+    const records = {
+      bestLevel: Number.isInteger(p.records?.bestLevel)
+        ? Math.max(1, Math.min(SENATINTORI_PELI_TASOJA, p.records.bestLevel)) : level,
+      wins: Number.isInteger(p.records?.wins) ? Math.max(0, p.records.wins) : 0,
+    };
     const carried = crystals.filter((c) => c.state === "carried").length;
     const delivered = crystals.filter((c) => c.state === "delivered").length;
     return {
@@ -398,7 +631,14 @@ export function loadPeli(storage) {
         collected: Number.isFinite(p.stats?.collected) ? p.stats.collected : 0,
         delivered: Number.isFinite(p.stats?.delivered) ? p.stats.delivered : 0,
         touches: Number.isFinite(p.stats?.touches) ? p.stats.touches : 0,
+        hookCollected: Number.isFinite(p.stats?.hookCollected) ? p.stats.hookCollected : 0,
       },
+      freezeCooldownUntil: 0,
+      warning: false,
+      warningDist: null,
+      highCrystals,
+      hookCollected: highCrystals.filter((c) => c.state === "hook-collected").map((c) => c.id),
+      records,
     };
   } catch (_) { return null; }
 }

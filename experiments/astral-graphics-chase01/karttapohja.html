@@ -106,6 +106,13 @@
     #gameOverlayBtn{margin-top:18px;min-width:44px;min-height:44px;font:inherit;font-size:16px;font-weight:700;color:#101b29;background:#e7bd6b;border:0;border-radius:999px;padding:12px 24px;box-shadow:0 3px 12px #0007;cursor:pointer}
     #gameOverlayBtn:active{transform:scale(.96)}
     #gameToast{display:none;position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:200;max-width:92vw;padding:12px 18px;border:1px solid #536a7d;border-radius:999px;background:#101b29f2;color:#ffd76a;font-size:15px;font-weight:700;box-shadow:0 4px 18px #0008;pointer-events:none;text-align:center}
+    /* Kehityskierros 1 (2026-12-23): vaaran reunahehku (punainen
+       reuna, kun jahtaava ihminen on ≤6 m) + äänten mykistysnappi
+       (44 px, aina näkyvissä ohjainrivillä) + pelin ennätysrivi. */
+    #dangerGlow{position:fixed;inset:0;z-index:120;pointer-events:none;opacity:0;transition:opacity .3s;box-shadow:inset 0 0 60px 18px #ff3b3044,inset 0 0 0 3px #ff3b30aa}
+    #muteBtn{pointer-events:auto;min-width:44px;min-height:44px;font:inherit;font-size:20px;color:#eef4f7;background:#101b29cc;border:1px solid #536a7d;border-radius:999px;padding:0 12px;cursor:pointer}
+    #muteBtn:active{transform:scale(.96)}
+    #gameRecords{margin-top:4px;font-size:12px;color:#ffd76a}
   </style>
 </head>
 <body>
@@ -114,15 +121,22 @@
     <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
     <div id="status">Ladataan karttapohjaa…</div>
     <div id="statusShort"></div>
-    <div id="help">Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät · ⇄ Vaihda näkymät: iso painike laajennetun apuikkunan otsikossa tai tuplanapautus minikarttaan (X on vain vaihtoehto) · Minikartta: ⤢ laajentaa täyteen paneeliin, kompassikiekosta raahataan · 2D-kartta: napauta kohde suuntimaa varten, pitkä painallus kävelee kohteeseen, veto siirtää kameraa · Toimintonapit ryhmitelty laatikoihin (Taikuri/Ratikka/Nosturi), otsikosta raahataan · 🎮 Peli: kerää kristallit (timantit kartalla), välttele ihmisiä — kosketus maksaa elämän ja pudottaa kannetut kristallit takaisin kentälle; palauta kristallit karuselliin osissa, 13 tasoa (taso 13 = voitto)</div>
+    <!-- Kehityskierros 1: tarinakehys + ennätykset aloitusnäkymässä. -->
+    <div id="gameRecords"></div>
+    <div id="help">🎮 Tarina: Torin taika hiipui — karuselli tarvitsee kristallinsa takaisin. Kerää 13 kristallia, välttele ihmisiä. Taikuri: WASD / nuolet tai joystick · Kamera: vedä · Zoom: nipistä / vieritä · Välilyönti: sauvan heilautus (V1) / hyppy (3.0) · 3.0: Shift / täysi veto = juoksu, L = loitsu, B = kumarrus, V = voitontanssi, R = ripaska · 👁️ Taikurin silmistä: näkymä taikurin silmistä, veto kääntää katsetta · Ohjaamossa: A/D tai joystick sivulle kääntää nosturia, W/S tai joystick ylös/alas nostaa/laskee koukkua (käännä takaisin ennen poistumista) · Apuikkunasta 2D-kartta + kameranäkymät · ⇄ Vaihda näkymät: iso painike laajennetun apuikkunan otsikossa tai tuplanapautus minikarttaan (X on vain vaihtoehto) · Minikartta: ⤢ laajentaa täyteen paneeliin, kompassikiekosta raahataan · 2D-kartta: napauta kohde suuntimaa varten, pitkä painallus kävelee kohteeseen, veto siirtää kameraa · Toimintonapit ryhmitelty laatikoihin (Taikuri/Ratikka/Nosturi), otsikosta raahataan · 🎮 Peli: kerää kristallit (timantit kartalla), välttele ihmisiä — kosketus maksaa elämän ja pudottaa kannetut kristallit takaisin kentälle; palauta kristallit karuselliin osissa, 13 tasoa (taso 13 = voitto) · 3.0:n loitsu jäädyttää lähellä olevat ihmiset 3 s (jäähdytys 10 s) · Joka kolmas taso (3, 6, 9, 12) on yötaso · Koukulla voi napata korkean kristallin patsaalta ja karusellin katolta — se palauttaa yhden elämän</div>
     <div id="error" role="alert"></div>
   </div></div>
   <!-- Seikka-peli (2026-12-23): peli ohi / voitto -peite + tason vaihdon ilmoitus. -->
   <div id="gameOverlay" role="dialog" aria-hidden="true"><div id="gameOverlayCard"><div id="gameOverlayTitle"></div><div id="gameOverlayText"></div><button id="gameOverlayBtn" type="button">Yritä uudestaan</button></div></div>
   <div id="gameToast" aria-hidden="true"></div>
+  <!-- Kehityskierros 1: vaaran reunahehku (punainen reuna, kun
+       jahtaava ihminen on ≤6 m) — demo ohjaa opacitya. -->
+  <div id="dangerGlow" aria-hidden="true"></div>
   <div id="controls">
     <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
     <button id="menuBtn" type="button" aria-label="Avaa toimintovalikko" aria-expanded="false">✦ Toimi</button>
+    <!-- Kehityskierros 1: äänten mykistys (44 px, aina näkyvissä). -->
+    <button id="muteBtn" type="button" aria-label="Mykistä äänet" aria-pressed="false">🔊</button>
     <div id="actions">
       <!-- Vetolaatikon kahva (vain kapealla näytöllä): pyyhkäisy
            alas sulkee; sulkemisnappi 44 px. -->

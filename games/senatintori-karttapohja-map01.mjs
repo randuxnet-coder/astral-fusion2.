@@ -698,7 +698,10 @@ export function drawKarttapohjaBearing(ctx, { width, height, view = {}, wizard =
  * tummina pisteinä valkoisella renkaalla (erottuvat kultaisesta
  * taikurista ja punaisesta kameramerkistä). Kannetut/palautetut
  * kristallit eivät näy kentällä — ne ovat taikurilla/karusellissa.
- * game: { crystals: [{ x, z, color }], people: [{ x, z }] } | null.
+ * Kehityskierros 1: jahtaava ihminen (chasing) saa punaisen
+ * varoitusrenkaan, jäässä oleva (frozen) piirretään vaalean-
+ * sinisenä — pelaaja näkee tilanteen kartalta.
+ * game: { crystals: [{ x, z, color }], people: [{ x, z, chasing?, frozen? }] } | null.
  */
 export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game = null }) {
   if (!game) return false;
@@ -735,14 +738,16 @@ export function drawKarttapohjaGameMarkers(ctx, { width, height, view = {}, game
   for (const person of game.people || []) {
     if (!Number.isFinite(person?.x) || !Number.isFinite(person?.z)) continue;
     const p = toMap(person.x, person.z);
-    ctx.fillStyle = "#23262c";
+    // Jäässä: vaaleansininen piste (kuten 3D:n sininen sävy);
+    // jahtaava: tumma piste + punainen varoitusrengas.
+    ctx.fillStyle = person.frozen ? "#7fd4ff" : "#23262c";
     ctx.beginPath();
     ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = person.chasing && !person.frozen ? "#ff5a5a" : "#ffffff";
+    ctx.lineWidth = person.chasing && !person.frozen ? 2.5 : 1.5;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, person.chasing && !person.frozen ? 8 : 5, 0, Math.PI * 2);
     ctx.stroke();
     drawn = true;
   }

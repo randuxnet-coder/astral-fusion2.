@@ -431,8 +431,10 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // Yläosan osat pois värieristä (excludeCraneTop) ja omina
   // mesheinään kääntyvän solmun alle — muuten ne sulautuisivat
-  // värieriin eikä niitä voisi kääntää erikseen.
-  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true \}\)/, "yläosa pois värieristä");
+  // värieriin eikä niitä voisi kääntää erikseen. (Kehityskierros
+  // 1: samassa kutsussa myös karusellin pyörivä osa pois
+  // eristä — excludeCarousel.)
+  assert.match(source, /createKarttapohjaBatches\(\{ excludeCraneTop: true, excludeCarousel: true \}\)/, "yläosa pois värieristä");
   assert.match(source, /new Babylon\.TransformNode\("karttapohja-crane-top", scene\)/, "kääntyvä solmu on");
   assert.match(source, /craneTop\.position = new Babylon\.Vector3\(CRANE_PIVOT\.x, 0, CRANE_PIVOT\.z\)/, "solmu maston akselilla");
   assert.match(source, /mesh\.parent = craneTop;/, "yläosan meshit solmun alla");
@@ -891,4 +893,52 @@ test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi ground
   assert.match(source, /\(wiz\.y \?\? groundYAt\(wiz\.x, wiz\.z\)\)/);
   // Tikkaiden yläpäässä y on tasanteen pinta (ei 0).
   assert.match(source, /wiz\.y = CRANE_PLATFORM\.y;/);
+});
+
+test("karttapohja-demo: pelin kehityskierros 1 — jäädytys, koukku, karuselli, yö, äänet, ennätykset", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // 1. Loitsu = jäädytys (vain 3.0): loitsun alkaessa jäädytys-
+  // pyyntö peliaskeleeseen; jäähdytys näkyy napissa + HUDissa.
+  assert.match(source, /freezeReq = \{ x: wiz\.x, z: wiz\.z \};/, "loitsu asettaa jäädytyspyynnön");
+  assert.match(source, /freeze: freezeReq,/, "jäädytys syötetään peliaskeleeseen");
+  assert.match(source, /peliFreezeStatus\(peli\)/, "jäähdytys luetaan pelitilasta");
+  assert.match(source, /Loitsu \(\$\{freeze\.readyIn\} s\)/, "jäähdytys näkyy loitsunapissa");
+  // 2. Havainto: varoitus näkyy reunahehkuna (demo ohjaa opacitya).
+  assert.match(source, /dangerGlowEl\.style\.opacity = peli\.warning \? "1" : "0";/, "vaaran reunahehku");
+  assert.ok(html.includes('id="dangerGlow"'), "HTML:ssä on #dangerGlow");
+  // 3. Koukku: ohjaamossa koukun/kuorman maailmanpaikat peliaskeleeseen.
+  assert.match(source, /craneTopPointAt\(\[CRANE_HOOK\.trolleyX, craneHookY, CRANE_HOOK\.trolleyZ\], craneSlew\)/, "koukun maailmanpaikka");
+  assert.match(source, /hookLoadY\(craneHookY\)/, "kuorman korkeus koukusta");
+  assert.match(source, /hook: hookWorld \? \{ x: hookWorld\[0\], y: hookWorld\[1\], z: hookWorld\[2\] \} : null,/, "koukku syötetään peliin");
+  assert.match(source, /ev\.type === "hookCollected"/, "koukulla kerätty tapahtuma käsitellään");
+  // 4. Karuselli herää: pyörivä solmu + valo, nopeus/valot edistymisestä.
+  assert.match(source, /new Babylon\.TransformNode\("karttapohja-carousel", scene\)/, "karusellin pyörivä solmu");
+  assert.match(source, /carouselNode\.rotation\.y = carouselAngle;/, "karuselli pyörii");
+  assert.match(source, /carouselLight\.intensity = peliProgress\(peli\) \* 1\.2;/, "karusellin valo edistymisestä");
+  assert.match(source, /carouselAngle \+= peliKaruselliNopeus\(peli\) \* dt;/, "pyörimisnopeus edistymisestä");
+  // Korkeat kristallit omina mesheinään (laji on pois eristä).
+  assert.match(source, /highCrystalMeshes\.push\(\{ mesh, def \}\)/, "korkeat kristallit omina mesheinään");
+  // 5. Äänet: WebAudio-synteesi, avaus ensimmäisestä eleestä, mykistys.
+  assert.match(source, /aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay.*from\s*"..\/games\/senatintori-aani01\.mjs"/, "äänimoduuli tuodaan");
+  assert.match(source, /window\.addEventListener\("pointerdown", ensureAudio\);/, "äänet avautuvat ensimmäisestä kosketuksesta");
+  assert.match(source, /playAani\("collected"\)/, "keräysääni");
+  assert.match(source, /playAani\("danger"\)/, "vaaraääni");
+  assert.match(source, /playAani\("won"\)/, "voittofanfaari");
+  assert.ok(html.includes('id="muteBtn"'), "HTML:ssä on #muteBtn");
+  assert.match(html, /#muteBtn\{[^}]*min-width:44px;min-height:44px/, "mykistysnappi 44 px");
+  // 6. Yötasot + ennätykset + tarina.
+  assert.match(source, /peliIsNightLevel\(peli\.level\)/, "yötaso luetaan pelitilasta");
+  assert.match(source, /const hour = night \? 23 : 12;/, "yötasolla kello 23, päivällä 12");
+  assert.match(source, /dayNight\.setHour\(hour\);/, "yötason kellonaika sovelletaan");
+  assert.match(source, /applyPeliNight\(\);/, "yötaso sovelletaan tason vaihtuessa ja latauksessa");
+  assert.match(source, /Paras: taso \$\{peli\.records\.bestLevel\} · Voitot: \$\{peli\.records\.wins\}/, "ennätykset näkyvät");
+  assert.ok(html.includes("Torin taika hiipui"), "tarinakehys ohjeessa");
+  assert.ok(html.includes('id="gameRecords"'), "HTML:ssä on #gameRecords");
+  // Diag: pelin tila numeroina (jäädytys, varoitus, korkeat, yö, ennätykset).
+  assert.match(source, /freeze: peliFreezeStatus\(peli\),/, "diag: jäädytys");
+  assert.match(source, /warning: peli\.warning,/, "diag: varoitus");
+  assert.match(source, /highCrystals: peli\.highCrystals\.map/, "diag: korkeat kristallit");
+  assert.match(source, /night: peliIsNightLevel\(peli\.level\),/, "diag: yötaso");
+  assert.match(source, /records: peli\.records,/, "diag: ennätykset");
 });
