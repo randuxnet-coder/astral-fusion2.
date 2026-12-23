@@ -6,9 +6,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  KARTTAPOHJA_ACTION_MENU_ORDER,
   KARTTAPOHJA_VALIKOT_PREFS_KEY,
   KARTTAPOHJA_VALIKOT_GRID_MIN_PX,
   KARTTAPOHJA_VALIKOT_NARROW_MAX_WIDTH,
+  karttapohjaActionMenuItems,
   karttapohjaDrawerSwipeClose,
   karttapohjaGridLayout,
   karttapohjaNarrowLayout,
@@ -132,4 +134,65 @@ test("valikot: laatikoiden näkyvyyssäännöt säilyvät (vetolaatikko ei muuta
   );
   // Piilotettu nappi ("none") ei tuo laatikkoa näkyviin.
   assert.deepEqual(karttapohjaBoxesVisible({ wizardBoardBtn: "none" }), ["taikuri"]);
+});
+
+test("valikot: toimintovalikko — järjestys seuraa laatikoiden järjestystä", () => {
+  // Kaikki näkyvissä: tulos on KARTTAPOHJA_ACTION_MENU_ORDER sellaisenaan.
+  const all = Object.fromEntries(KARTTAPOHJA_ACTION_MENU_ORDER.filter((id) => id !== "chars").map((id) => [id, ""]));
+  assert.deepEqual(karttapohjaActionMenuItems(all), [...KARTTAPOHJA_ACTION_MENU_ORDER]);
+  // Tyhjällä displayllä vain hahmonvaihto (chars näkyy aina).
+  assert.deepEqual(karttapohjaActionMenuItems({}), ["chars"]);
+  assert.deepEqual(karttapohjaActionMenuItems(), ["chars"]);
+  // "none" piilottaa, puuttuva avain piilottaa.
+  assert.deepEqual(
+    karttapohjaActionMenuItems({ wizardJumpBtn: "none", wizardSpellBtn: "" }),
+    ["wizardSpellBtn", "chars"],
+  );
+});
+
+test("valikot: toimintovalikko — perus-tila V1 vs 3.0", () => {
+  // V1 kävelyssä: heilautus + pysäytä/seuraa/silmistä + hahmonvaihto.
+  // Loitsu/emotet ovat 3.0:n — V1:llä ne eivät näy.
+  assert.deepEqual(
+    karttapohjaActionMenuItems({ wizardWaveBtn: "", wizardStopBtn: "", wizardFollowBtn: "", wizardPovBtn: "" }),
+    ["wizardWaveBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "chars"],
+  );
+  // 3.0 kävelyssä: hyppy + loitsu + emotet, ei heilautusta.
+  assert.deepEqual(
+    karttapohjaActionMenuItems({
+      wizardJumpBtn: "", wizardSpellBtn: "", wizardBowBtn: "", wizardVictoryBtn: "",
+      wizardRipaskaBtn: "", wizardStopBtn: "", wizardFollowBtn: "", wizardPovBtn: "",
+    }),
+    ["wizardJumpBtn", "wizardSpellBtn", "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn",
+      "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "chars"],
+  );
+});
+
+test("valikot: toimintovalikko — tilannekohtaiset toiminnot vain kun mahdollisia", () => {
+  const base30 = {
+    wizardJumpBtn: "", wizardSpellBtn: "", wizardBowBtn: "", wizardVictoryBtn: "",
+    wizardRipaskaBtn: "", wizardStopBtn: "", wizardFollowBtn: "", wizardPovBtn: "",
+  };
+  // Ratikkaan nousu vain kun boardable.
+  const boardable = karttapohjaActionMenuItems({ ...base30, wizardBoardBtn: "" });
+  assert.ok(boardable.includes("wizardBoardBtn"), "nousu näkyy kun boardable");
+  assert.ok(!boardable.includes("wizardAlightBtn"), "poistuminen ei näy maissa");
+  assert.ok(!boardable.includes("wizardClimbBtn"), "kiipeäminen ei näy kaukana tikkaista");
+  assert.ok(!boardable.includes("wizardCabBtn"), "ohjaamo ei näy maissa");
+  // Kiipeäminen vain tikkaiden luona.
+  const climbable = karttapohjaActionMenuItems({ ...base30, wizardClimbBtn: "" });
+  assert.ok(climbable.includes("wizardClimbBtn"), "kiipeäminen näkyy tikkaiden luona");
+  assert.ok(!climbable.includes("wizardBoardBtn"), "nousu ei näy ilman ratikkaa");
+  // Ratikassa (dwell): poistuminen näkyy, nousu ei.
+  const onTram = karttapohjaActionMenuItems({ ...base30, wizardAlightBtn: "" });
+  assert.ok(onTram.includes("wizardAlightBtn"), "poistuminen näkyy ratikassa");
+  assert.ok(!onTram.includes("wizardBoardBtn"), "nousu ei näy ratikassa");
+  // Ohjaamossa: kääntö + koukku + ohjaamo, ei hyppyä/loitsua/nousua/kiipeämistä.
+  const inCab = karttapohjaActionMenuItems({
+    wizardStopBtn: "", wizardFollowBtn: "", wizardPovBtn: "",
+    wizardCabBtn: "", wizardSlewLeftBtn: "", wizardSlewRightBtn: "",
+    wizardHookUpBtn: "", wizardHookDownBtn: "",
+  });
+  assert.deepEqual(inCab, ["wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "wizardCabBtn",
+    "wizardSlewLeftBtn", "wizardSlewRightBtn", "wizardHookUpBtn", "wizardHookDownBtn", "chars"]);
 });

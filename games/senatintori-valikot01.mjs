@@ -37,6 +37,44 @@ export const KARTTAPOHJA_VALIKOT_GRID_GAP_PX = 8;
 export const KARTTAPOHJA_VALIKOT_SHEET_MAX_VH = 55;
 /** Pyyhkäisy alas sulkee laatikon, kun veto ylittää tämän. */
 export const KARTTAPOHJA_VALIKOT_SWIPE_CLOSE_PX = 60;
+/**
+ * Toimintovalikon järjestys (Mika 2026-12-23 17:53: taikurin
+ * painikkeet toimivat YHDELLÄ komentopainikkeella — "✦ Toimi"
+ * avaa valikon, jossa näkyvät vain sillä hetkellä mahdolliset
+ * toiminnot). Aina-toiminnot ensin, sitten tilanteen mukaiset
+ * (ratikka/nosturi/ohjaamo), hahmonvaihto viimeisenä. Järjestys
+ * vastaa KARTTAPOHJA_BOXESin laatikoiden nappijärjestystä
+ * (ohjainlaatikot01), jotta esitystavan vaihto (laatikot →
+ * yksi valikko) ei sekoita nappien paikkoja; "chars" on
+ * hahmonvalinnan div, ei yksittäinen nappi.
+ */
+export const KARTTAPOHJA_ACTION_MENU_ORDER = Object.freeze([
+  "wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn",
+  "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn",
+  "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn",
+  "wizardBoardBtn", "wizardAlightBtn",
+  "wizardClimbBtn", "wizardCabBtn",
+  "wizardSlewLeftBtn", "wizardSlewRightBtn",
+  "wizardHookUpBtn", "wizardHookDownBtn",
+  "chars",
+]);
+
+/**
+ * Valikossa näkyvät toiminnot napin display-tiloista (sama
+ * lähde kuin laatikoiden näkyvyys: demon updateWizardButtons
+ * asettaa jokaisen napin displayn tilanteen mukaan, joten
+ * näkyvä nappi = toiminto mahdollinen juuri nyt). "chars"
+ * (hahmonvaihto) näkyy aina — demo ei piilota sitä displayllä.
+ * Puuttuva avain = nappia ei ole asetettu näkyväksi (piilossa).
+ */
+export function karttapohjaActionMenuItems(buttonDisplay = {}) {
+  const out = [];
+  for (const id of KARTTAPOHJA_ACTION_MENU_ORDER) {
+    if (id === "chars") { out.push(id); continue; }
+    if (buttonDisplay[id] !== undefined && buttonDisplay[id] !== "none") out.push(id);
+  }
+  return out;
+}
 /** Vetolaatikon kahvarivi + alareunan täyte (ruudukon sovituksen laskussa). */
 export const KARTTAPOHJA_VALIKOT_DRAWER_CHROME_PX = 64;
 

@@ -43,7 +43,7 @@
        vanha asettelu säilyy. */
     #statusShort{display:none;font-size:12px;line-height:1.45;color:#b9ccd8;overflow-wrap:anywhere}
     #menuBtn{display:none}
-    #drawerBackdrop{display:none;position:fixed;inset:0;background:#0007;z-index:2}
+    #drawerBackdrop{display:none;position:fixed;inset:0;background:#0007;z-index:135}
     #drawerBackdrop[data-open="true"]{display:block}
     .drawer-handle{display:none}
     @media (max-width:520px){
@@ -60,22 +60,31 @@
       #menuBtn:active{transform:scale(.96)}
       /* #actions on vetolaatikko: kiinteä alareunan levy ohjainrivin
          (joystick 112 px + 12 px väli) yläpuolella, enintään 55 %
-         näkymän korkeudesta, kiinni ollessa kokonaan ruudun alla. */
-      #actions{position:fixed;left:0;right:0;bottom:calc(max(12px, env(safe-area-inset-bottom)) + 124px);z-index:3;max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;align-items:stretch;background:#101b29e8;border:1px solid #536a7d;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px #0008;padding:8px 10px 12px;transform:translateY(calc(100% + 140px));transition:transform .25s ease, visibility .25s;visibility:hidden;pointer-events:none}
+         näkymän korkeudesta, kiinni ollessa kokonaan ruudun alla.
+         z-index 140 > apuikkunan 130: apuikkuna peitti laatikon
+         vasemman osan (2026-12-23, minikartta) — vetolaatikko on
+         modaali, tausta (135) himmentää apuikkunan sen alla. */
+      #actions{position:fixed;left:0;right:0;bottom:calc(max(12px, env(safe-area-inset-bottom)) + 124px);z-index:140;max-height:55vh;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#101b29e8;border:1px solid #536a7d;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px #0008;padding:8px 10px 12px;transform:translateY(calc(100% + 140px));transition:transform .25s ease, visibility .25s;visibility:hidden;pointer-events:none}
       #actions[data-drawer="open"]{transform:translateY(0);visibility:visible;pointer-events:auto}
-      .drawer-handle{display:flex;align-items:center;justify-content:space-between;min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+      .drawer-handle{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
       .drawer-grip{width:48px;height:5px;margin:0 auto;border-radius:99px;background:#536a7d}
       #actions .drawer-close{min-width:44px;min-height:44px;padding:0 12px;font-size:18px;font-weight:700;color:#eef4f7;background:#536a7d55;border:1px solid #536a7d;border-radius:9px;box-shadow:none}
-      #actions .ctrl-box{max-width:none;width:100%}
-      /* Tiivis ruudukko laatikon sisällä: 3 saraketta, alle
-         390 px 2 saraketta; jokainen nappi vähintään 44 px. */
-      #actions .ctrl-box-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      /* Yksi komentopainike + tilannekohtainen valikko (2026-12-23):
+         laatikot eivät ole erillisiä laatikoita kapealla — otsikot
+         piilossa, napit virtaavat yhteen ruudukkoon (display:contents).
+         Piilotetut napit (display:none, tilanne ei salli) eivät vie
+         ruudukkopaikkaa; suljettu laatikko ei piilota nappejaan
+         kapealla (tiivistys on leveän asettelun ominaisuus). */
+      #actions .ctrl-box{display:contents}
+      #actions .ctrl-box-header{display:none}
+      #actions .ctrl-box-body{display:contents}
+      #actions .ctrl-box[data-collapsed="true"] .ctrl-box-body{display:contents}
       #actions .ctrl-box-body button{min-height:44px;width:100%;padding:10px 8px;font-size:14px}
-      #actions .ctrl-box-body #chars{grid-column:1/-1;margin-top:0}
+      #actions .ctrl-box-body #chars{display:contents}
       #actions .ctrl-box-body #chars button{font-size:12px}
     }
     @media (max-width:390px){
-      #actions .ctrl-box-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
   </style>
 </head>
@@ -90,7 +99,7 @@
   </div></div>
   <div id="controls">
     <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
-    <button id="menuBtn" type="button" aria-label="Avaa valikko" aria-expanded="false">☰ Valikko</button>
+    <button id="menuBtn" type="button" aria-label="Avaa toimintovalikko" aria-expanded="false">✦ Toimi</button>
     <div id="actions">
       <!-- Vetolaatikon kahva (vain kapealla näytöllä): pyyhkäisy
            alas sulkee; sulkemisnappi 44 px. -->

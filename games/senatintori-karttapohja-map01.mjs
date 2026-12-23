@@ -19,10 +19,17 @@
  * 2026-12-15, kohta 6): data jää kirjastoon, mutta näkymä ei
  * piirrä niitä eikä HUD ilmoita niitä.
  *
- * Ohjaimet: ikkuna näyttää oletuksena vain pienen zoom-klusterin
- * (+/−); muut ohjaimet (kerrokset, kameranäkymät) näkyvät vain
- * kun ikkunaa osoitetaan, siinä on näppäimistön kohdistus tai
- * ⋯-nappi on kiinnittänyt ne näkyviin (korjauskierros, kohta 7).
+ * Ohjaimet (2026-12-23, minikartta): ikkuna näyttää oletuksena
+ * VAIN minikartan (kartta + kompassi + suuntima + vaihtonappi).
+ * Täysi ohjauspaneeli (kerrokset, kameranäkymät, kellonaika,
+ * zoom/koko) aukeaa ⋯-napista rullattavaan ohjainalueeseen
+ * kartan alle — kartta ei koskaan kutistu juovaksi eikä rullaa
+ * pois (ohjainalue rullaa sisäisesti, canvas min 160 px).
+ * Leveällä näytöllä ohjaimet näkyvät yhä hoverissa /
+ * kohdistuksessa; kapealla puhelimella hover ei laajenna
+ * (kosketus laukaisee mouseenterin, mikä vei kartan).
+ * Oletus on aina mini — tallennettua laajennusta ei palauteta
+ * latausten yli.
  *
  * 2D-navigointi (2026-12-23, vaihe 2a): napautus asettaa
  * suuntiman kohteen, pitkä painallus (~500 ms) lähettää
@@ -34,9 +41,25 @@
  * ulkopuolelle.
  */
 import { createSenatintori } from "./astral-world-senatintori01.mjs";
+import { KARTTAPOHJA_VALIKOT_NARROW_MAX_WIDTH } from "./senatintori-valikot01.mjs";
 
 export const KARTTAPOHJA_MAP_BOUNDS = Object.freeze({ minX: -165, maxX: 165, minZ: -151, maxZ: 139 });
 export const KARTTAPOHJA_MAP_PREFS_KEY = "astral.senatintori.karttapohja.map.v1";
+/**
+ * Karttacanvasin vähimmäiskorkeus (2026-12-23, minikartta):
+ * laajennetussa paneelissa kartta ei saa koskaan kutistua
+ * juovaksi (aiempi minimi 48 px). Kapealla pystynäytöllä
+ * 160 px on pienin luettava kartta; alle sen paneelin
+ * rullattava ohjainalue ottaa vastaan ylivuodon, ei canvas.
+ */
+export const KARTTAPOHJA_MAP_CANVAS_MIN_HEIGHT = 160;
+/**
+ * Paneelin vähimmäisleveys laajennettuna (2026-12-23,
+ * minikartta): 160 px korkea canvas säilyttää kuvasuhteensa
+ * (660×580) vain, jos paneeli on vähintään ~190 px leveä.
+ * Mini-tilassa leveys pysyy lukitussa oletuksessa (132 px).
+ */
+export const KARTTAPOHJA_MAP_EXPANDED_MIN_WIDTH = 190;
 // Observatorio (korjauskierros 7, lisäys 2 — Mika 2026-12-16
 // 11:14 EET): nosturin kyltti on linkki takaisin observatorioon.
 // Kohde on observatorio-sovellus reposta (dist/observatorio/
@@ -280,15 +303,18 @@ export function karttapohjaControlsTopLayout(controlsTop, visibleRect = null) {
 
 /**
  * Mini-paneelin karttacanvasin korkeusraja (2026-12-23,
- * joystick-korjaus): paneelin alareuna ei saa mennä #controls-
- * rivin (joystick) päälle. Jos koko paneeli täydellä canvasilla
- * mahtuu lattian (HUD + 8) ja katon (controls − 8) väliin,
- * null = ei rajausta. Muuten canvasin korkeus, jolla paneeli
- * mahtuu (min 48 px); muut rivit eivät kutistu. panelHeight/
- * canvasHeight ovat mitattuja (mahdollisesti jo rajattuja),
- * canvasFullHeight täyden canvasin korkeus samalla leveydellä
- * (kuvasuhde) — sillä vältetään rajauksen heiluminen: mitattu
- * korkeus rajatulla canvasilla näyttäisi aina mahtuvan.
+ * joystick-korjaus + minikartta): paneelin alareuna ei saa
+ * mennä #controls-rivin (joystick) päälle. Jos koko paneeli
+ * täydellä canvasilla mahtuu lattian (HUD + 8) ja katon
+ * (controls − 8) väliin, null = ei rajausta. Muuten canvasin
+ * korkeus, jolla paneeli mahtuu (min 160 px — kartta ei saa
+ * koskaan kutistua juovaksi; laajennetussa paneelissa rajausta
+ * ei käytetä lainkaan, vaan ohjainalue rullaa); muut rivit
+ * eivät kutistu. panelHeight/canvasHeight ovat mitattuja
+ * (mahdollisesti jo rajattuja), canvasFullHeight täyden
+ * canvasin korkeus samalla leveydellä (kuvasuhde) — sillä
+ * vältetään rajauksen heiluminen: mitattu korkeus rajatulla
+ * canvasilla näyttäisi aina mahtuvan.
  */
 export function karttapohjaPanelCanvasHeight({ panelHeight, canvasHeight, canvasFullHeight, floorTop = 0, controlsTop = null } = {}) {
   if (!Number.isFinite(panelHeight) || !Number.isFinite(canvasHeight) || !Number.isFinite(controlsTop)) return null;
@@ -297,7 +323,19 @@ export function karttapohjaPanelCanvasHeight({ panelHeight, canvasHeight, canvas
   const fullPanelHeight = nonCanvas + full;
   const available = controlsTop - 8 - (Number.isFinite(floorTop) ? floorTop : 0);
   if (fullPanelHeight <= available) return null;
-  return Math.max(48, Math.round(available - nonCanvas));
+  return Math.max(KARTTAPOHJA_MAP_CANVAS_MIN_HEIGHT, Math.round(available - nonCanvas));
+}
+
+/**
+ * Ohjainten hover/kohdistus-laajennus vain leveällä näytöllä
+ * (2026-12-23, minikartta): kapealla puhelimella kosketus
+ * laukaisee mouseenterin, jolloin ohjaimet ilmestyivät ja
+ * jäivät näkyviin — paneeli kasvoi täyteen ohjauspaneeliksi
+ * ja kartta katosi. Kapealla vain ⋯-nappi laajentaa.
+ */
+export function karttapohjaControlsHoverEnabled({ width } = {}) {
+  const w = Number.isFinite(width) ? width : 1024;
+  return w > KARTTAPOHJA_VALIKOT_NARROW_MAX_WIDTH;
 }
 
 export function karttapohjaWorldToMap(x, z, width, height, bounds = KARTTAPOHJA_MAP_BOUNDS) {
@@ -808,7 +846,7 @@ export function createSenatintoriKarttapohjaMap({
   if (Number.isFinite(mini2dPos.top)) panel.style.top = Math.max(mini2dPos.top, defaultTop) + "px";
 
   const header = documentRef.createElement("div");
-  header.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
+  header.style.cssText = "display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
   const title = documentRef.createElement("span");
   title.textContent = "🗺 Senaatintori";
   title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
@@ -837,16 +875,20 @@ export function createSenatintoriKarttapohjaMap({
   closeButton.textContent = "×";
   closeButton.setAttribute("aria-label", "Sulje kartta");
   for (const b of [minButton, controlsButton, closeButton]) {
-    b.style.cssText = "flex:0 0 auto;min-width:28px;min-height:28px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
+    b.style.cssText = "flex:0 0 auto;min-width:44px;min-height:44px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
   }
   header.append(title, controlsButton, minButton, closeButton, swapButton);
 
   const body = documentRef.createElement("div");
-  body.style.cssText = "padding:0 6px 6px;";
+  // Body on sarake (flex): kompassi + suuntima + kartta
+  // kiinteinä, ohjainalue (alla) ottaa jäljelle jäävän tilan
+  // ja rullaa sisäisesti — kartta ei koskaan rullaa pois
+  // näkyvistä eikä kutistu juovaksi (2026-12-23, minikartta).
+  body.style.cssText = "padding:0 6px 6px;display:flex;flex-direction:column;min-height:0;flex:1 1 auto;";
   const canvas = documentRef.createElement("canvas");
   canvas.width = KARTTAPOHJA_MAP_CANVAS_WIDTH;
   canvas.height = KARTTAPOHJA_MAP_CANVAS_HEIGHT;
-  canvas.style.cssText = "display:block;width:100%;height:auto;border-radius:6px;background:#081426;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
+  canvas.style.cssText = "display:block;flex:0 0 auto;width:100%;height:auto;border-radius:6px;background:#081426;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
   panel.append(header, body);
 
   // Kompassi (2026-12-23): rengas apuikkunan DOMissa, siis
@@ -855,7 +897,7 @@ export function createSenatintoriKarttapohjaMap({
   // lukema vieressä. Aina näkyvissä (ei ohjainkääreessä),
   // jotta vilkaisu riittää ennen suuntiman ottoa.
   const compassRow = documentRef.createElement("div");
-  compassRow.style.cssText = "display:flex;align-items:center;gap:6px;padding:4px 0;";
+  compassRow.style.cssText = "display:flex;flex:0 0 auto;align-items:center;gap:6px;padding:4px 0;";
   const compassDial = documentRef.createElement("div");
   compassDial.style.cssText = "position:relative;flex:0 0 auto;width:44px;height:44px;border:1px solid #d5bd85;border-radius:50%;background:#10232d88;";
   if (compassDial.dataset) compassDial.dataset.tool = "compass-dial";
@@ -883,7 +925,7 @@ export function createSenatintoriKarttapohjaMap({
   // display-vaihto siirsi canvasta napautuksen välissä, joten
   // tuplanapautuksen toinen napautus ja veto osuivat rivin
   // päälle eivätkä canvakselle (selaintarkistus 2026-12-23).
-  bearingRow.style.cssText = "display:flex;visibility:hidden;align-items:center;gap:6px;padding:0 0 4px;";
+  bearingRow.style.cssText = "display:flex;flex:0 0 auto;visibility:hidden;align-items:center;gap:6px;padding:0 0 4px;";
   if (bearingRow.dataset) bearingRow.dataset.tool = "bearing-row";
   const bearingLabel = documentRef.createElement("span");
   bearingLabel.textContent = "";
@@ -911,7 +953,13 @@ export function createSenatintoriKarttapohjaMap({
   let showTracks = prefs.showTracks !== false;
   let showPark = prefs.showPark !== false;
   let showGrid = prefs.showGrid === true;
-  let controlsPinned = prefs.controlsPinned === true;
+  // Ohjaimet ovat istunnon aikana laajennetut vain ⋯-napista
+  // (2026-12-23, minikartta): oletus on AINA pelkkä minikartta,
+  // eikä tallennettua kiinnitystä palauteta latausten yli —
+  // edellisessä istunnossa kiinnitetyt ohjaimet veivät kartan
+  // (paneeli kasvoi täyteen ohjauspaneeliksi). saveViewPrefs
+  // kirjaa istunnon tilan yhä, mutta lataus ei lue sitä.
+  let controlsPinned = false;
   let mapView = {
     zoom: clamp(Number.isFinite(prefs.zoom) ? prefs.zoom : 1, 1, 4),
     center: null,
@@ -1105,7 +1153,18 @@ export function createSenatintoriKarttapohjaMap({
   observatoryLink.style.cssText = "color:#f5e8c9;font:12px system-ui;";
   observatoryRow.append(observatoryLink);
   bottomControls.append(zoomRow, sizeRow, observatoryRow);
-  body.append(controlsWrap, compassRow, bearingRow, canvas, bottomControls);
+  // Rullattava ohjainalue (2026-12-23, minikartta): kaikki
+  // ohjaimet (kerrokset/näkymät/aika + zoom/koko/observatorio)
+  // ovat TÄSSÄ säiliössä bodyn lopussa, kartan alla. Laajennettu
+  // paneeli rajaa säiliön käytettävissä olevaan tilaan ja
+  // rullaa sitä sisäisesti — kartta (säiliön yläpuolella) ei
+  // koskaan rullaa pois eikä kutistu. Mini-tilassa säiliö on
+  // piilossa, joten paneeli on pelkkä minikartta.
+  const controlsScroll = documentRef.createElement("div");
+  controlsScroll.style.cssText = "display:none;flex:1 1 auto;min-height:0;overflow-y:auto;";
+  if (controlsScroll.dataset) controlsScroll.dataset.tool = "controls-scroll";
+  controlsScroll.append(controlsWrap, bottomControls);
+  body.append(compassRow, bearingRow, canvas, controlsScroll);
 
   function updateToolStates() {
     const setPressed = (button, on) => {
@@ -1118,17 +1177,24 @@ export function createSenatintoriKarttapohjaMap({
     try { controlsButton.setAttribute("aria-pressed", controlsPinned ? "true" : "false"); } catch { /* stub DOM */ }
   }
 
-  // Ohjaimet näkyviin hoverissa / kohdistuksessa, piiloon kun
-  // osoitin poistuu — paitsi ⋯-kiinnitettynä ne pysyvät.
+  // Ohjaimet näkyviin ⋯-napista (istunnon laajennus) tai
+  // leveällä näytöllä hoverissa / kohdistuksessa. Kapealla
+  // hover EI laajenna (minikartta-korjaus): kosketus laukaisee
+  // mouseenterin, joten ohjaimet ilmestyivät ja jäivät näkyviin.
+  // Näkyvyys koskee rullattavaa ohjainaluetta (controlsScroll),
+  // ei enää yksittäisiä rivejä — kartta pysyy aina sen yläpuolella.
   let controlsHover = false;
   function applyControlsVisibility() {
-    const show = controlsPinned || controlsHover;
-    controlsWrap.style.display = show ? "" : "none";
-    bottomControls.style.display = minimized ? "none" : "";
+    const show = (controlsPinned || controlsHover) && !minimized;
+    controlsScroll.style.display = show ? "" : "none";
+    controlsWrap.style.display = "";
+    bottomControls.style.display = "";
+    clampPanelIntoHost();
   }
-  panel.addEventListener("mouseenter", () => { controlsHover = true; applyControlsVisibility(); });
+  const hoverExpandsPanel = () => karttapohjaControlsHoverEnabled({ width: view.innerWidth });
+  panel.addEventListener("mouseenter", () => { if (!hoverExpandsPanel()) return; controlsHover = true; applyControlsVisibility(); });
   panel.addEventListener("mouseleave", () => { controlsHover = false; applyControlsVisibility(); });
-  panel.addEventListener("focusin", () => { controlsHover = true; applyControlsVisibility(); });
+  panel.addEventListener("focusin", () => { if (!hoverExpandsPanel()) return; controlsHover = true; applyControlsVisibility(); });
   panel.addEventListener("focusout", (event) => {
     const next = event?.relatedTarget;
     if (next && panel.contains?.(next)) return;
@@ -1151,6 +1217,9 @@ export function createSenatintoriKarttapohjaMap({
     const hostRect = host.getBoundingClientRect?.();
     const hostWidth = hostRect?.width || view.innerWidth || 1024;
     const width = karttapohjaMapClampWidth(next, { width: hostWidth });
+    // Istunnon leveys ensin: clampPanelIntoHost lukee sen
+    // mini-leveydeksi (laajennuksen levennys ei tallennu).
+    mini2dWidth = width;
     panel.style.width = width + "px";
     clampPanelIntoHost();
     return width;
@@ -1325,12 +1394,20 @@ export function createSenatintoriKarttapohjaMap({
   swapButton.addEventListener("click", () => setSwapped(!swapped));
 
   function applyVisibility() {
-    panel.style.display = open ? "" : "none";
+    // Paneeli on flex-sarake molemmissa tiloissa (2026-12-23,
+    // minikartta): body (flex 1) rajautuu paneelin
+    // enimmäiskorkeuteen ja ohjainalue rullaa sen sisällä.
+    panel.style.display = open ? "flex" : "none";
+    panel.style.flexDirection = "column";
     if (open) clampPanelIntoHost();
     reopen.style.display = open ? "none" : "";
-    // Koko ruudulla body on flex-sarake (canvas täyttää sen);
-    // minissä normaali lohko. Pienennettynä body piilossa.
-    body.style.display = minimized ? "none" : (swapped ? "flex" : "");
+    // Body on flex-sarake molemmissa tiloissa (2026-12-23,
+    // minikartta): minissäkin, jotta ohjainalueen rullaus
+    // toimii paneelin enimmäiskorkeuden rajoissa. Pienennettynä
+    // body piilossa.
+    body.style.display = minimized ? "none" : "flex";
+    body.style.flexDirection = "column";
+    body.style.minHeight = "0px";
     minButton.textContent = minimized ? "+" : "–";
     applyControlsVisibility();
   }
@@ -1365,7 +1442,6 @@ export function createSenatintoriKarttapohjaMap({
     // Vaihdettuna paneeli on koko ruudun kiinteä asettelu —
     // sitä ei rajata mini-sijaintiin.
     if (swapped) return { left: parseInt(panel.style.left, 10) || 0, top: parseInt(panel.style.top, 10) || 0 };
-    const rect = panel.getBoundingClientRect?.();
     // Näkyvä suorakulmio (2026-12-23, zoom-bugi): nipistys-
     // zoomilla näkyvä alue on osa layout-näkymää — rajaus
     // tehdään NÄKYVÄÄN alueeseen (visualViewport), ei koko
@@ -1381,6 +1457,23 @@ export function createSenatintoriKarttapohjaMap({
     let hudBottom = null;
     try { hudBottom = documentRef.querySelector?.("#hud")?.getBoundingClientRect?.().bottom; } catch { /* ei HUD-mittausta */ }
     const floor = karttapohjaHudFloorLayout(hudBottom, visible, defaultTop);
+    // Leveys (2026-12-23, minikartta): laajennettu paneeli on
+    // leveämpi, jotta 160 px korkea canvas säilyttää
+    // kuvasuhteensa; mini-tilassa lukittu istunnon leveys.
+    // Leveys asetetaan ennen mittausta, jotta rajaus lasketaan
+    // uudella leveydellä. Laajennuksen levennys ei tallennu
+    // mini2dWidthiin (se on vain Koko-napeista).
+    const expanded = (controlsPinned || controlsHover) && !minimized && open;
+    const hostW = view.innerWidth || 1024;
+    if (expanded) {
+      const wantW = Math.min(Math.max(mini2dWidth, KARTTAPOHJA_MAP_EXPANDED_MIN_WIDTH), Math.floor(hostW * 0.78));
+      panel.style.width = wantW + "px";
+      panel.style.maxWidth = "78vw";
+    } else {
+      panel.style.width = mini2dWidth + "px";
+      panel.style.maxWidth = "40vw";
+    }
+    const rect = panel.getBoundingClientRect?.();
     const pos = karttapohjaClampPanel(
       { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
       { width: rect?.width || panel.offsetWidth || mapLayout.width,
@@ -1388,12 +1481,15 @@ export function createSenatintoriKarttapohjaMap({
       visible, floor);
     panel.style.left = pos.left + "px";
     panel.style.top = pos.top + "px";
-    // Karttacanvasin korkeusraja (2026-12-23, joystick-korjaus):
-    // korkea paneeli ei saa peittää #controls-riviä — joystick
-    // jäi paneelin taakse selaintarkistuksessa, kun paneeli
-    // kasvoi korkeaksi. Vain canvas kutistuu (kuvasuhde säilyy,
-    // width auto); muut rivit säilyvät. Pienennettynä tai
-    // suljettuna canvas on piilossa, joten mittaukset eivät päde.
+    // Karttacanvasin korkeus + paneelin katto (2026-12-23,
+    // joystick-korjaus + minikartta): korkea paneeli ei saa
+    // peittää #controls-riviä — joystick jäi paneelin taakse
+    // selaintarkistuksessa, kun paneeli kasvoi korkeaksi.
+    // Laajennettu: paneelin enimmäiskorkeus käytettävissä
+    // olevaan tilaan, ohjainalue rullaa sisäisesti, kartta ei
+    // kutistu lainkaan. Mini: canvasin korkeusraja (min 160 px).
+    // Pienennettynä tai suljettuna canvas on piilossa, joten
+    // mittaukset eivät päde.
     if (!minimized && open) {
       try {
         const scale = Number.isFinite(visible.scale) && visible.scale > 0 ? visible.scale : 1;
@@ -1401,22 +1497,41 @@ export function createSenatintoriKarttapohjaMap({
         const controlsTop = karttapohjaControlsTopLayout(controlsTopVisual, visible);
         const panelW = (rect?.width || panel.offsetWidth || mapLayout.width) / scale;
         const panelH = (rect?.height || panel.offsetHeight || 220) / scale;
-        const canvasRect = canvas.getBoundingClientRect?.();
-        const canvasH = ((canvasRect?.height || 0) / scale)
-          || (panelW * KARTTAPOHJA_MAP_CANVAS_HEIGHT / KARTTAPOHJA_MAP_CANVAS_WIDTH);
-        const capped = karttapohjaPanelCanvasHeight({
-          panelHeight: panelH, canvasHeight: canvasH,
-          canvasFullHeight: panelW * KARTTAPOHJA_MAP_CANVAS_HEIGHT / KARTTAPOHJA_MAP_CANVAS_WIDTH,
-          floorTop: floor, controlsTop,
-        });
-        if (capped === null) {
+        if (expanded && Number.isFinite(controlsTop)) {
+          panel.style.maxHeight = Math.max(0, Math.round(controlsTop - 8 - floor)) + "px";
           canvas.style.height = "auto";
           canvas.style.width = "100%";
           canvas.style.margin = "";
         } else {
-          canvas.style.height = capped + "px";
-          canvas.style.width = "auto";
-          canvas.style.margin = "0 auto";
+          panel.style.maxHeight = "";
+          const canvasRect = canvas.getBoundingClientRect?.();
+          const canvasH = ((canvasRect?.height || 0) / scale)
+            || (panelW * KARTTAPOHJA_MAP_CANVAS_HEIGHT / KARTTAPOHJA_MAP_CANVAS_WIDTH);
+          const capped = karttapohjaPanelCanvasHeight({
+            panelHeight: panelH, canvasHeight: canvasH,
+            canvasFullHeight: panelW * KARTTAPOHJA_MAP_CANVAS_HEIGHT / KARTTAPOHJA_MAP_CANVAS_WIDTH,
+            floorTop: floor, controlsTop,
+          });
+          if (capped === null) {
+            canvas.style.height = "auto";
+            canvas.style.width = "100%";
+            canvas.style.margin = "";
+          } else {
+            canvas.style.height = capped + "px";
+            canvas.style.width = "auto";
+            canvas.style.margin = "0 auto";
+            // Rajattu canvas (min 160 px) on leveämpi kuin
+            // kapea paneeli — levennetään paneeli sen mukaan
+            // (enintään 78 % isännästä), ettei kartta valu
+            // paneelin reunan yli. Laajennus on best-effort
+            // (mitta on vanhalla leveydellä laskettu).
+            const needW = Math.round(capped * KARTTAPOHJA_MAP_CANVAS_WIDTH / KARTTAPOHJA_MAP_CANVAS_HEIGHT) + 12;
+            const curW = parseInt(panel.style.width, 10) || panelW;
+            if (needW > curW) {
+              panel.style.width = Math.min(needW, Math.floor(hostW * 0.78)) + "px";
+              panel.style.maxWidth = "78vw";
+            }
+          }
         }
       } catch { /* korkeusraja on best-effort; paneeli toimii ilmankin */ }
     }
@@ -1518,13 +1633,18 @@ export function createSenatintoriKarttapohjaMap({
     panel.style.zIndex = "1";
     panel.style.display = "flex";
     panel.style.flexDirection = "column";
+    panel.style.maxHeight = "";
     body.style.flex = "1 1 auto";
     body.style.minHeight = "0px";
     body.style.display = minimized ? "none" : "flex";
     body.style.flexDirection = "column";
     canvas.style.flex = "1 1 auto";
-    canvas.style.minHeight = "0px";
+    canvas.style.minHeight = KARTTAPOHJA_MAP_CANVAS_MIN_HEIGHT + "px";
     canvas.style.height = "100%";
+    // Ohjainalue koko ruudulla: sisällön korkuinen, rullaa
+    // tarvittaessa — canvas (flex 1, min 160 px) ei kutistu
+    // sen alle.
+    controlsScroll.style.flex = "0 1 auto";
     sizeRow.style.display = "none"; // Koko-napit eivät toimi koko ruudulla
     // Canvasin tausta vastaamaan näkyvää kokoa (ei venytystä).
     const cw = canvas.clientWidth || canvas.width;
@@ -1536,22 +1656,26 @@ export function createSenatintoriKarttapohjaMap({
   }
   function applyMiniLayout() {
     // Mini-2D: palauta tallennettu sijainti + istunnon leveys.
+    // Paneeli on flex-sarake myös minissä (2026-12-23,
+    // minikartta), jotta ohjainalue rullaa enimmäiskorkeuden
+    // rajoissa; canvas ei kutistu (flex 0 0 auto).
     panel.style.position = "absolute";
     panel.style.right = "";
     panel.style.bottom = "";
     panel.style.width = mini2dWidth + "px";
     panel.style.maxWidth = "40vw";
     panel.style.zIndex = "130";
-    panel.style.display = "";
-    panel.style.flexDirection = "";
+    panel.style.display = "flex";
+    panel.style.flexDirection = "column";
     panel.style.left = mini2dPos.left + "px";
     panel.style.top = Math.max(mini2dPos.top, defaultTop) + "px";
-    body.style.flex = "";
-    body.style.minHeight = "";
-    body.style.flexDirection = "";
-    canvas.style.flex = "";
+    body.style.flex = "1 1 auto";
+    body.style.minHeight = "0px";
+    body.style.flexDirection = "column";
+    canvas.style.flex = "0 0 auto";
     canvas.style.minHeight = "";
     canvas.style.height = "auto";
+    controlsScroll.style.flex = "1 1 auto";
     sizeRow.style.display = "";
     // Tausta takaisin 660×580 (mini-koko, ei venytystä).
     if (canvas.width !== KARTTAPOHJA_MAP_CANVAS_WIDTH || canvas.height !== KARTTAPOHJA_MAP_CANVAS_HEIGHT) {
@@ -1567,7 +1691,9 @@ export function createSenatintoriKarttapohjaMap({
     // Mini-sijainti + -koko talteen ennen koko ruudulle menoa.
     if (next) {
       mini2dPos = { left: parseInt(panel.style.left, 10) || 8, top: parseInt(panel.style.top, 10) || defaultTop };
-      mini2dWidth = parseInt(panel.style.width, 10) || mini2dWidth;
+      // Laajennettu leveys (~190 px) ei ole mini-koko: lue
+      // tyylistä vain, kun paneeli on mini-tilassa.
+      if (!controlsPinned && !controlsHover) mini2dWidth = parseInt(panel.style.width, 10) || mini2dWidth;
     }
     swapped = next;
     prefs.swapped = swapped;

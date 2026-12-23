@@ -778,12 +778,12 @@ test("karttapohja-demo: puhelinvalikot — vetolaatikko, tiivis ruudukko, tiivis
   assert.match(html, /#actions\[data-drawer="open"\]\{transform:translateY\(0\)/, "laatikko aukeaa");
   assert.match(html, /max-height:55vh/, "vetolaatikko enintään 55vh");
   assert.match(html, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/, "ruudukko 3 saraketta");
-  assert.match(html, /@media \(max-width:390px\)\{\s*#actions \.ctrl-box-body\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, "ruudukko 2 saraketta alle 390 px");
+  assert.match(html, /@media \(max-width:390px\)\{\s*#actions\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, "ruudukko 2 saraketta alle 390 px");
   assert.match(html, /#actions \.ctrl-box-body button\{min-height:44px;/, "ruudukon napit 44 px");
   // Tiivistetty paneeli: vain otsikko + lyhyt tila näkyvissä.
   assert.match(html, /#panel\[data-collapsed="true"\] #status,#panel\[data-collapsed="true"\] #help/, "tiivistetty paneeli piilottaa ohjeet");
   const source = stripComments(readFileSync(demoPath, "utf8"));
-  assert.match(source, /import \{ karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs \} from "\.\.\/games\/senatintori-valikot01\.mjs"/, "valikkomoduuli tuodaan");
+  assert.match(source, /import \{ karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs \} from "\.\.\/games\/senatintori-valikot01\.mjs"/, "valikkomoduuli tuodaan");
   assert.match(source, /function initValikot\(\)/, "valikot alustetaan");
   assert.match(source, /initValikot\(\)/, "alustus kutsutaan");
   assert.match(source, /function setDrawer\(open\)/, "vetolaatikon avaus/sulkeminen on");
@@ -846,4 +846,47 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   const diag = full.slice(diagStart, diagEnd);
   assert.equal((diag.match(/      camera: \{/g) || []).length, 1, "diagissa yksi camera-avain");
   assert.match(diag, /camera: \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "yhdistetty camera näyttää paikan");
+});
+
+test("karttapohja-demo: yksi komentopainike ✦ Toimi + tilannekohtainen valikko (alareunan vetolaatikko)", () => {
+  const source = readFileSync(demoPath, "utf8");
+  // Valikko tulee puhtaasta valikot-moduulista (sama lähde kuin laatikot).
+  assert.match(source, /karttapohjaActionMenuItems.*from\s*"..\/games\/senatintori-valikot01\.mjs"/);
+  // Komentopainike: kapealla "✦ Toimi" (kiinni) / "✕ Sulje" (auki), leveällä "☰ Valikko".
+  assert.match(source, /menuBtn\.textContent = !narrowLayout \? "☰ Valikko" : \(drawerOpen \? "✕ Sulje" : "✦ Toimi"\);/);
+  // Valinta sulkee laatikon — paitsi ohjaamon pitonapit (kääntö/koukku).
+  assert.match(source, /document\.querySelector\("#actions"\)\?\.addEventListener\("click"/);
+  assert.match(source, /\["wizardSlewLeftBtn", "wizardSlewRightBtn", "wizardHookUpBtn", "wizardHookDownBtn"\]\.includes\(btn\.id\)\) return;/);
+  // Diagissa näkyvät valikon toiminnot.
+  assert.match(source, /actionMenu: karttapohjaActionMenuItems\(/);
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // Vetolaatikko on ALAREUNAN laatikko (kiinteä, täysleveys, max 55vh),
+  // z-index 140 apuikkunan (130) yläpuolella; tausta 135 himmentää.
+  assert.match(html, /#actions\{[^}]*position:fixed;left:0;right:0;bottom:calc\(max\(12px, env\(safe-area-inset-bottom\)\) \+ 124px\);z-index:140;max-height:55vh/);
+  assert.match(html, /#drawerBackdrop\{[^}]*z-index:135\}/);
+  // Kapealla laatikot litistyvät yhteen ruudukkoon (display:contents).
+  assert.match(html, /#actions \.ctrl-box\{display:contents\}/);
+  assert.match(html, /#actions \.ctrl-box-body\{display:contents\}/);
+  assert.match(html, /#actions \.ctrl-box-body #chars\{display:contents\}/);
+  // 390 px: kaksi saraketta, kohde on #actions (ei vanha .ctrl-box).
+  assert.match(html, /@media \(max-width:390px\)\{\s*#actions\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});
+
+test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi groundYAt:issa", () => {
+  const source = readFileSync(demoPath, "utf8");
+  // Pyyhkäisty törmäys tuodaan 3.0:n logiikasta; portaat omasta moduulista.
+  assert.match(source, /resolveWizardMove.*from\s*"\.\/taikuri-3-0-logic01\.mjs"/);
+  assert.match(source, /kirkkoGroundY, kirkkoPortaatAlueella.*from\s*"..\/games\/senatintori-kirkko-portaat01\.mjs"/);
+  // V1-haara: moveWizard ja sitten sama tarkistus kuin 3.0:lla
+  // (regressio: V1:llä ei ollut törmäystä lainkaan).
+  assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella \}\);/);
+  // 3.0:n askel saa maan korkeuden sijainnin mukaan (ei kiinteää 0:aa).
+  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runKey \|\| runJoy, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
+  // groundYAt palauttaa portaiden/terassin korkeuden.
+  assert.match(source, /const kirkkoY = kirkkoGroundY\(x, z\);/);
+  // Kävelyn korkeus on absoluuttinen (V1 napsautetaan maahan, 3.0 tulee askeleesta).
+  assert.match(source, /wiz\.y = groundYAt\(wiz\.x, wiz\.z\);/);
+  assert.match(source, /\(wiz\.y \?\? groundYAt\(wiz\.x, wiz\.z\)\)/);
+  // Tikkaiden yläpäässä y on tasanteen pinta (ei 0).
+  assert.match(source, /wiz\.y = CRANE_PLATFORM\.y;/);
 });

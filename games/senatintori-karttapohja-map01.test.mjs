@@ -11,6 +11,8 @@ import {
   KARTTAPOHJA_LONG_PRESS_MS,
   KARTTAPOHJA_MAP_BOUNDS,
   KARTTAPOHJA_MAP_CAMERA_MARKER,
+  KARTTAPOHJA_MAP_CANVAS_MIN_HEIGHT,
+  KARTTAPOHJA_MAP_EXPANDED_MIN_WIDTH,
   KARTTAPOHJA_OBSERVATORY_URL,
   KARTTAPOHJA_WALK_ARRIVE_M,
   createSenatintoriKarttapohjaMap,
@@ -24,6 +26,7 @@ import {
   karttapohjaClampIntoVisibleRect,
   karttapohjaClampPanel,
   karttapohjaCompassLabel,
+  karttapohjaControlsHoverEnabled,
   karttapohjaControlsTopLayout,
   karttapohjaDefaultMini3dLayout,
   karttapohjaFullscreenBounds,
@@ -548,8 +551,11 @@ test("paneeli: koon muutos Koko-napeilla (+/−) toimii ilman vetoa", () => {
   map.destroy();
 });
 
-test("paneeli: ohjaimet piilossa oletuksena, zoom aina näkyvissä", () => {
-  // Korjauskierros 2026-12-15, kohta 7: ei pysyvää nappiriviä.
+test("paneeli: ohjaimet piilossa oletuksena (minikartta), ⋯ laajentaa, zoom toimii", () => {
+  // Minikartta 2026-12-23: oletus on pelkkä kartta — ohjaimet
+  // (kerrokset/näkymät/aika + zoom/koko) ovat rullattavassa
+  // ohjainalueessa, piilossa kunnes ⋯ laajentaa. Zoom-napit
+  // ovat olemassa ja toimivat, vaikka ovat laajennetussa alueessa.
   const documentRef = stubDocument();
   const storage = stubStorage();
   const host = stubElement("div");
@@ -561,28 +567,131 @@ test("paneeli: ohjaimet piilossa oletuksena, zoom aina näkyvissä", () => {
   const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
   assert.ok(tools["toggle-controls"], "⋯-nappi on otsikossa");
   assert.ok(tools["zoom-in"] && tools["zoom-out"], "zoom-napit ovat");
-  // Ohjainkääre on bodyn ensimmäinen lapsi; piilossa oletuksena.
+  // Ohjainalue (controls-scroll) on bodyn viimeinen lapsi;
+  // piilossa oletuksena.
   const body = panel.children.find((c) => c.children.some((k) => k.tagName === "CANVAS"));
-  const controlsWrap = body.children[0];
-  assert.equal(controlsWrap.style.display, "none", "ohjaimet piilossa oletuksena");
-  // Hover näyttää, poistuminen piilottaa.
+  const scroll = body.children.find((c) => c.dataset?.tool === "controls-scroll");
+  assert.ok(scroll, "rullattava ohjainalue on");
+  assert.equal(scroll.style.display, "none", "ohjaimet piilossa oletuksena");
+  assert.equal(scroll.style.overflowY, "auto", "ohjainalue rullaa sisäisesti");
+  // Kartta on alueen yläpuolella bodyn lapsena (ei rullaa pois).
+  const canvas = body.children.find((c) => c.tagName === "CANVAS");
+  assert.ok(canvas, "kartta on bodyn lapsi");
+  assert.ok(body.children.indexOf(canvas) < body.children.indexOf(scroll), "kartta ohjainalueen yläpuolella");
+  // Hover näyttää (leveä 1024), poistuminen piilottaa.
   panel.fire("mouseenter", {});
-  assert.notEqual(controlsWrap.style.display, "none", "hover näyttää ohjaimet");
+  assert.notEqual(scroll.style.display, "none", "hover näyttää ohjaimet leveällä");
   panel.fire("mouseleave", {});
-  assert.equal(controlsWrap.style.display, "none", "hoverin loppu piilottaa ohjaimet");
+  assert.equal(scroll.style.display, "none", "hoverin loppu piilottaa ohjaimet");
   // ⋯ kiinnittää näkyviin myös hoverin jälkeen.
   tools["toggle-controls"].click();
   assert.equal(map.getState().controlsPinned, true);
-  assert.notEqual(controlsWrap.style.display, "none", "kiinnitetyt ohjaimet näkyvät");
+  assert.notEqual(scroll.style.display, "none", "kiinnitetyt ohjaimet näkyvät");
   panel.fire("mouseenter", {});
   panel.fire("mouseleave", {});
-  assert.notEqual(controlsWrap.style.display, "none", "kiinnitetyt ohjaimet pysyvät");
+  assert.notEqual(scroll.style.display, "none", "kiinnitetyt ohjaimet pysyvät");
   tools["toggle-controls"].click();
   assert.equal(map.getState().controlsPinned, false);
-  assert.equal(controlsWrap.style.display, "none", "kiinnityksen poisto piilottaa");
+  assert.equal(scroll.style.display, "none", "kiinnityksen poisto piilottaa");
   // Zoom toimii yhä piilotetuilla ohjaimilla.
   tools["zoom-in"].click();
   assert.ok(map.getState().view.zoom > 1);
+  map.destroy();
+});
+
+test("paneeli: minikartta oletuksena myös tallennetulla controlsPinned:true:llä", () => {
+  // Tallennettu kiinnitys ei saa palauttaa laajennettua paneelia:
+  // oletus on aina pelkkä minikartta (2026-12-23, minikartta).
+  const storage = stubStorage();
+  writeKarttapohjaPrefs(storage, { controlsPinned: true });
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+  });
+  assert.equal(map.getState().controlsPinned, false, "tallennettu kiinnitys ei palautu");
+  const panel = map.element;
+  const body = panel.children.find((c) => c.children.some((k) => k.tagName === "CANVAS"));
+  const scroll = body.children.find((c) => c.dataset?.tool === "controls-scroll");
+  assert.equal(scroll.style.display, "none", "ohjaimet piilossa latauksessa");
+  map.destroy();
+});
+
+test("paneeli: hover ei laajenna kapealla (390 px), laajentaa leveällä", () => {
+  assert.equal(karttapohjaControlsHoverEnabled({ width: 390 }), false);
+  assert.equal(karttapohjaControlsHoverEnabled({ width: 520 }), false);
+  assert.equal(karttapohjaControlsHoverEnabled({ width: 521 }), true);
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  const panel = map.element;
+  const body = panel.children.find((c) => c.children.some((k) => k.tagName === "CANVAS"));
+  const scroll = body.children.find((c) => c.dataset?.tool === "controls-scroll");
+  // Kapealla kosketus laukaisee mouseenterin — ohjaimet eivät saa ilmestyä.
+  documentRef.defaultView.innerWidth = 390;
+  panel.fire("mouseenter", {});
+  assert.equal(scroll.style.display, "none", "hover ei laajenna kapealla");
+  // Leveällä hover näyttää.
+  documentRef.defaultView.innerWidth = 1024;
+  panel.fire("mouseenter", {});
+  assert.notEqual(scroll.style.display, "none", "hover laajentaa leveällä");
+  panel.fire("mouseleave", {});
+  assert.equal(scroll.style.display, "none", "hoverin loppu piilottaa");
+  map.destroy();
+});
+
+test("paneeli: laajennettuna leveys ≥190 px, kartta ei kutistu juovaksi, ohjainalue rullaa", () => {
+  const documentRef = stubDocument();
+  // Stub-mitat tyylistä johdetuiksi (kuten "oletus-top"-testi):
+  // muuten paneelin rect on 1024×768 eikä laajennuksen
+  // maxHeight-lasku vastaa todellista puhelinta. #controls
+  // (top 700) ja #hud (bottom 140) tarvitaan, jotta
+  // laajennetun paneelin maxHeight-haara ajetaan.
+  const origCreate = documentRef.createElement;
+  documentRef.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  documentRef.querySelector = (sel) => {
+    if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 140 }) };
+    if (sel === "#controls") return { getBoundingClientRect: () => ({ top: 700 }) };
+    return null;
+  };
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  const panel = map.element;
+  const buttons = documentRef.elements.filter((el) => el.dataset?.tool);
+  const tools = Object.fromEntries(buttons.map((b) => [b.dataset.tool, b]));
+  const body = panel.children.find((c) => c.children.some((k) => k.tagName === "CANVAS"));
+  const canvas = body.children.find((c) => c.tagName === "CANVAS");
+  const scroll = body.children.find((c) => c.dataset?.tool === "controls-scroll");
+  tools["toggle-controls"].click();
+  assert.equal(map.getState().controlsPinned, true);
+  assert.ok(parseInt(panel.style.width, 10) >= KARTTAPOHJA_MAP_EXPANDED_MIN_WIDTH, `leveys ${panel.style.width}`);
+  assert.ok(panel.style.maxHeight && panel.style.maxHeight.endsWith("px"), `maxHeight ${panel.style.maxHeight}`);
+  assert.notEqual(scroll.style.display, "none", "ohjainalue näkyy laajennettuna");
+  assert.equal(scroll.style.overflowY, "auto", "ohjainalue rullaa sisäisesti");
+  assert.equal(canvas.style.flex, "0 0 auto", "kartta ei kutistu");
+  assert.equal(KARTTAPOHJA_MAP_CANVAS_MIN_HEIGHT, 160, "canvasin minimikorkeus 160 px (ei 48 px juova)");
+  map.destroy();
+});
+
+test("paneeli: otsikkonapit ⋯/–/× ovat ≥44 px (kosketettava)", () => {
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  const headerButtons = documentRef.elements.filter((el) => el.tagName === "BUTTON" && ["⋯", "–", "×"].includes(el.textContent));
+  assert.equal(headerButtons.length, 3, "kolme otsikkonappia");
+  for (const b of headerButtons) {
+    assert.equal(b.style.minWidth, "44px", `${b.textContent} min-width`);
+    assert.equal(b.style.minHeight, "44px", `${b.textContent} min-height`);
+  }
   map.destroy();
 });
 
@@ -799,8 +908,17 @@ test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtaukses
   const body = panel.children.find((c) => c.children.some((k) => k.tagName === "CANVAS"));
   assert.ok(body, "body on");
   const canvasIndex = body.children.findIndex((c) => c.tagName === "CANVAS");
-  const bottom = body.children[canvasIndex + 1];
-  assert.ok(bottom, "alacontrollien säiliö on canvasin jälkeen bodyssa");
+  // Laajennetun paneelin ohjainalue (controlsScroll, rullaa
+  // sisäisesti) on canvasin jälkeen normaalivirtauksessa;
+  // zoom/Koko/observatorio ovat sen sisällä omassa säiliössään
+  // (bottomControls) — eivät kartan päällä.
+  const scroll = body.children[canvasIndex + 1];
+  assert.ok(scroll, "ohjainalue on canvasin jälkeen bodyssa");
+  assert.equal(scroll.dataset?.tool, "controls-scroll", "ohjainalue on rullaava säiliö");
+  assert.equal(scroll.style.position, undefined, "ohjainalue ei ole absoluuttinen");
+  const hasTool = (el, tool) => el.dataset?.tool === tool || (el.children || []).some((c) => hasTool(c, tool));
+  const bottom = scroll.children.find((c) => hasTool(c, "zoom-in"));
+  assert.ok(bottom, "alacontrollien säiliö on ohjainalueessa");
   assert.equal(bottom.style.position, undefined, "säiliö ei ole absoluuttinen");
   assert.equal(bottom.style.right, undefined, "ei right-rajausta kahvaa varten (kahvaa ei ole)");
   assert.equal(bottom.children.length, 3, "kolme riviä: zoom + Koko + observatorio");
@@ -1235,6 +1353,20 @@ test("paneeli: kapea puhelin (390×844) — koko ruudun 2D jää #hud:n alle ja 
   const documentRef = stubDocument();
   documentRef.defaultView.innerWidth = 390;
   documentRef.defaultView.innerHeight = 844;
+  // Stub-mitat tyylistä johdetuiksi (kuten "oletus-top"-testi):
+  // muuten paneelin rect on 1024×768 ja minikartan canvasin
+  // rajaus levennyttää paneelin 78 %:iin isännästä (304 px)
+  // — todellisessa selaimessa rect on 132 px, täysi canvas
+  // (116 px) mahtuu eikä levennystä tapahdu.
+  const origCreate = documentRef.createElement;
+  documentRef.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
   documentRef.querySelector = (sel) => {
     if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 180 }) };
     if (sel === "#controls") return { getBoundingClientRect: () => ({ top: 560 }) };
@@ -1459,7 +1591,8 @@ test("drawKarttapohjaMap: pidon rengas piirtyy vain painalluksen aikana", () => 
 test("paneeli: #controls-katto — korkea paneeli kutistaa canvasta, joystick ei jää taakse", () => {
   // Kapea puhelin 390×844: HUD 180, controls 560 -> lattia 188,
   // katto 560, käytettävissä 364 px. Paneeli 200×420 (canvas
-  // 176) on liian korkea: canvas rajataan 120 px:iin.
+  // 176) on liian korkea: canvas rajataan 160 px:iin (minikartta:
+  // kartta ei koskaan kutistu juovaksi, aiempi minimi 48 px).
   const documentRef = stubDocument();
   documentRef.defaultView.innerWidth = 390;
   documentRef.defaultView.innerHeight = 844;
@@ -1475,7 +1608,7 @@ test("paneeli: #controls-katto — korkea paneeli kutistaa canvasta, joystick ei
   map.element.getBoundingClientRect = () => ({ width: 200, height: 420, left: 8, top: 188 });
   canvas.getBoundingClientRect = () => ({ width: 200, height: 176, left: 8, top: 250 });
   documentRef.defaultView.fire("resize");
-  assert.equal(canvas.style.height, "120px", "canvas kutistuu: 364 käytettävissä - 244 muuta riviä");
+  assert.equal(canvas.style.height, "160px", "canvas ei kutistu alle 160 px:n");
   assert.equal(canvas.style.width, "auto", "kuvasuhde säilyy (width auto)");
   // Mahtuva paneeli (300 px) ei rajaudu: canvas takaisin täyteen.
   map.element.getBoundingClientRect = () => ({ width: 200, height: 300, left: 8, top: 188 });
@@ -1497,18 +1630,18 @@ test("paneeli: #controls-katon puhtaat apurit", () => {
   }), null);
   assert.equal(karttapohjaPanelCanvasHeight({
     panelHeight: 420, canvasHeight: 176, canvasFullHeight: 176, floorTop: 188, controlsTop: 560,
-  }), 120);
+  }), 160, "364 käytettävissä - 244 muuta riviä = 120, mutta minimi 160 px");
   // Rajattu canvas ei heiluta tulosta: mitattu korkeus on jo
   // rajatun canvasin, täysi lasketaan kuvasuhteesta.
   assert.equal(karttapohjaPanelCanvasHeight({
     panelHeight: 364, canvasHeight: 120, canvasFullHeight: 176, floorTop: 188, controlsTop: 560,
-  }), 120, "rajoitettu tila pysyy samana");
+  }), 160, "rajoitettu tila pysyy samana (minimi 160 px)");
   assert.equal(karttapohjaPanelCanvasHeight({
     panelHeight: 420, canvasHeight: 176, canvasFullHeight: 176, floorTop: 188, controlsTop: null,
   }), null, "ilman controls-mittausta ei rajausta");
   assert.equal(karttapohjaPanelCanvasHeight({
     panelHeight: 420, canvasHeight: 176, canvasFullHeight: 176, floorTop: 188, controlsTop: 300,
-  }), 48, "minimi 48 px");
+  }), 160, "minimi 160 px (kartta ei juovaksi)");
 });
 
 test("paneeli: nipistyszoom — paneeli rajataan näkyvään alueeseen, prefsit eivät muutu", () => {

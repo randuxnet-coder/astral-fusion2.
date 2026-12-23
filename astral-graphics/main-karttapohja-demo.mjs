@@ -42,12 +42,13 @@ import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFaca
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
 import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, karttapohjaDefaultMini3dLayout, karttapohjaMapClampWidth, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaHudFloorLayout, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
-import { karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
+import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
+import { kirkkoGroundY, kirkkoPortaatAlueella } from "../games/senatintori-kirkko-portaat01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
-import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
+import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -825,7 +826,9 @@ try {
       wizardRenderer30.rabbitRoot.setEnabled(false);
     }
     wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
-    // Hypyn korkeus + toiminto nollataan vaihdossa (ei ilmaan jäämistä).
+    // Hyppy + toiminto nollataan vaihdossa (ei ilmaan jäämistä);
+    // y napsahtaa maan pinnalle seuraavassa askeleessa (absoluuttinen
+    // korkeus: torilla 0,06, portailla/terassilla maan korkeus).
     wiz.y = 0; wiz.vy = 0; wiz.airborne = false; wiz.action = null;
     updateWizardButtons();
     saveProgress30();
@@ -900,6 +903,12 @@ try {
       const p = stop.platform;
       if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) return p.y;
     }
+    // Tuomiokirkon portaat + terassi (2026-12-23): portaiden
+    // kohdalla askelman korkeus, terassin päällä 7,25 m — muuten
+    // taikuri kävelisi portaiden läpi tasan 0-tasossa ja terassin
+    // tukimuurin läpi mallintamattomaan kellariin.
+    const kirkkoY = kirkkoGroundY(x, z);
+    if (kirkkoY !== null) return kirkkoY;
     return WIZARD_GROUND_Y;
   }
   // Lähin istuin ovea (doorX) lähimpänä, samalla sivulla (side ±1).
@@ -1307,7 +1316,10 @@ try {
     const menuBtn = document.querySelector("#menuBtn");
     if (menuBtn) {
       menuBtn.setAttribute("aria-expanded", narrowLayout && drawerOpen ? "true" : "false");
-      menuBtn.textContent = narrowLayout && drawerOpen ? "✕ Sulje" : "☰ Valikko";
+      // Yksi komentopainike (Mika 2026-12-23 17:53): kapealla
+      // "✦ Toimi" avaa tilannekohtaisen toimintovalikon;
+      // leveällä nappi on piilossa (vanha "☰ Valikko" -teksti).
+      menuBtn.textContent = !narrowLayout ? "☰ Valikko" : (drawerOpen ? "✕ Sulje" : "✦ Toimi");
     }
     if (narrowLayout) applyVisibleViewportLayout();
   }
@@ -1351,6 +1363,18 @@ try {
     document.querySelector("#menuBtn")?.addEventListener("click", () => setDrawer(!drawerOpen));
     document.querySelector("#drawerBackdrop")?.addEventListener("click", () => setDrawer(false));
     document.querySelector(".drawer-close")?.addEventListener("click", () => setDrawer(false));
+    // Valikko sulkeutuu valinnalla (2026-12-23, yksi
+    // komentopainike): kapealla jokainen toimintovalikon
+    // napin napautus sulkee laatikon — paitsi ohjaamon
+    // pitonapit (kääntö/koukku), joita pidetään pohjassa
+    // toistuvasti; ne eivät ole valintoja vaan pito-ohjaimia.
+    document.querySelector("#actions")?.addEventListener("click", (event) => {
+      if (!narrowLayout || !drawerOpen) return;
+      const btn = event.target?.closest?.("button");
+      if (!btn) return;
+      if (["wizardSlewLeftBtn", "wizardSlewRightBtn", "wizardHookUpBtn", "wizardHookDownBtn"].includes(btn.id)) return;
+      setDrawer(false);
+    });
     const handle = document.querySelector(".drawer-handle");
     handle?.addEventListener("pointerdown", onDrawerSwipeStart);
     window.addEventListener("pointermove", onDrawerSwipeMove);
@@ -1461,7 +1485,7 @@ try {
         else if (victoryReq30) { actionReq = "victory"; victoryReq30 = false; }
         else if (ripaskaReq30) { actionReq = "ripaska"; ripaskaReq30 = false; }
         const prevAction = wiz.action?.kind || null;
-        wiz = taikuri30Step(wiz, { move: input, run: runKey || runJoy, jump: jumpReq30, action: actionReq }, dt, { groundY: 0, colliders: wizardObstacles });
+        wiz = taikuri30Step(wiz, { move: input, run: runKey || runJoy, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
         jumpReq30 = false;
         if (prevAction !== "spell" && wiz.action?.kind === "spell") spellsCast++;
         if (prevAction !== wiz.action?.kind && wiz.action && wiz.action.kind !== "spell") emotesUsed++;
@@ -1475,6 +1499,13 @@ try {
       } else {
       const bx = wiz.x, bz = wiz.z;
       wiz = moveWizard(wiz, input, dt);
+      // Törmäys kuten 3.0:lla (2026-12-23: V1:llä ei ollut
+      // törmäystä lainkaan — käveli seinien läpi). Pyyhkäisty
+      // tarkistus + reunasääntö (portaat/terassi) samalla
+      // kutsulla; koskee sekä joystick- että pitkäpainallus-
+      // kävelyä, sillä molemmat kulkevat tämän haaran kautta.
+      const resolved = resolveWizardMove(bx, bz, wiz.x, wiz.z, wizardObstacles, { groundYAt, stairsAt: kirkkoPortaatAlueella });
+      wiz = { ...wiz, x: resolved.x, z: resolved.z, moving: wiz.moving && resolved.moved };
       // Rajaa kaupungin alueelle (330×290 m).
       wiz.x = Math.max(-165, Math.min(165, wiz.x));
       wiz.z = Math.max(-145, Math.min(145, wiz.z));
@@ -1495,6 +1526,9 @@ try {
         wiz.x = Math.max(CRANE_PLATFORM.x0 + 0.2, Math.min(CRANE_PLATFORM.x1 - 0.2, wiz.x));
         wiz.z = Math.max(CRANE_PLATFORM.z0 + 0.2, Math.min(CRANE_PLATFORM.z1 - 0.2, wiz.z));
       }
+      // Korkeus on absoluuttinen kuten 3.0:lla (portaat/terassi
+      // nousevat alla); render käyttää wiz.y:tä suoraan.
+      wiz.y = groundYAt(wiz.x, wiz.z);
       }
     }
     if (wiz.mode === "climb") {
@@ -1512,12 +1546,12 @@ try {
         wiz.x = CRANE_LADDER.x;
         wiz.z = CRANE_PLATFORM.z1 - 1.0; // tasanteen keskellä (67,5)
         wiz.yaw = Math.PI; // käänny katsomaan torille (pohjoiseen)
-        wiz.y = 0; // kiipeämisen korkeus nollataan (juuri tulee groundYAt:sta)
+        wiz.y = CRANE_PLATFORM.y; // absoluuttinen korkeus (tasanteen pinta)
         wizardSnapTarget = true;
       } else if (wiz.atBottom) {
         wiz.mode = "walk";
         wiz.onPlatform = false;
-        wiz.y = 0;
+        wiz.y = WIZARD_GROUND_Y;
       }
     }
     if (wiz.mode === "cab") {
@@ -1639,6 +1673,9 @@ try {
         }
       }
     } else {
+      // Korkeus on absoluuttinen (wiz.y): kävelyssä V1:n y
+      // napsautetaan groundYAt:iin ja 3.0:n y tulee
+      // taikuri30Stepistä — portaat/terassi nousevat alla.
       // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
       // palauttaisi maan (0,06 m), koska tikkaiden kohta on
       // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
@@ -1649,7 +1686,7 @@ try {
         ? wiz.y
         : wiz.mode === "cab"
           ? CRANE_CAB.floorY
-          : groundYAt(wiz.x, wiz.z) + (wiz.mode === "walk" ? (wiz.y || 0) : 0) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
+          : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
       wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
       // Kumarrus: hattu kallistuu mukana (3.0).
@@ -2392,6 +2429,10 @@ try {
       // Ohjainlaatikot (2026-12-23, vaihe 2b): näkyvät laatikot.
       boxes: karttapohjaBoxesVisible(Object.fromEntries(
         [...document.querySelectorAll("#actions button")].map((b) => [b.id, b.style.display]))),
+      // Yksi komentopainike (2026-12-23 17:53): valikossa
+      // näkyvät toiminnot — vain sillä hetkellä mahdolliset.
+      actionMenu: karttapohjaActionMenuItems(Object.fromEntries(
+        [...document.querySelectorAll("#actions button")].map((b) => [b.id, b.style.display]))),
       // Puhelinvalikot — yhdistelmäuudistus (2026-12-23):
       // vetolaatikko + tiivistetty paneeli + ruudukon sovitus.
       drawerOpen,
@@ -2456,7 +2497,7 @@ try {
       wizard: wizardRenderer ? {
         x: Math.round(wiz.x * 100) / 100,
         z: Math.round(wiz.z * 100) / 100,
-        y: Math.round((wiz.mode === "climb" ? wiz.y : wiz.mode === "cab" ? CRANE_CAB.floorY : groundYAt(wiz.x, wiz.z)) * 100) / 100,
+        y: Math.round((wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z))) * 100) / 100,
         yaw: Math.round(wiz.yaw * 100) / 100,
         mode: wiz.mode,
         character,

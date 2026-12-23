@@ -32,11 +32,13 @@ import {
   jumpStep,
   startJump,
   collidesAt,
+  resolveWizardMove,
   taikuri30Step,
   saveTaikuri30,
   loadTaikuri30,
   resolveInitialCharacterId,
 } from './taikuri-3-0-logic01.mjs';
+import { moveWizard } from './taikuri-logic01.mjs';
 import {
   buildWizard,
   cloneParts,
@@ -394,12 +396,14 @@ test('taikuri30Step: kävely, juoksu, hyppy, loitsu, ei päällekkäisyyttä', (
   assert.equal(sp.z, 0, 'liikkui loitsun aikana?');
   for (let i = 0; i < 20; i++) sp = taikuri30Step(sp, { move: { x: 0, z: 0 } }, 0.1, env);
   assert.equal(sp.action, null, 'loitsu ei päättynyt');
-  // Törmäys: seinä pysäyttää, liuku sivulle toimii.
+  // Törmäys: seinä pysäyttää, liuku sivulle toimii. Pyyhkäisty
+  // tarkistus päästää seinän pintaan asti (z 0,7 = seinä − säde);
+  // 0,71 sallii liukulukuvirheen, ei seinän läpi kävelyä.
   const wall = [{ min: [0, 0, 1], max: [10, 2, 2], kind: 'building' }];
   let sc = taikuri30Step({ ...base, z: 0.5 }, { move: { x: 0, z: 1 } }, 0.5, { groundY: 0, colliders: wall });
-  assert.ok(sc.z < 0.7, `käveli seinän läpi: z ${sc.z}`);
+  assert.ok(sc.z < 0.71, `käveli seinän läpi: z ${sc.z}`);
   const slide = taikuri30Step({ ...base, x: 0, z: 0.5 }, { move: { x: 1, z: 1 } }, 0.5, { groundY: 0, colliders: wall });
-  assert.ok(slide.x > 0.5 && slide.z < 0.7, `liuku ei toimi: ${slide.x}, ${slide.z}`);
+  assert.ok(slide.x > 0.5 && slide.z < 0.71, `liuku ei toimi: ${slide.x}, ${slide.z}`);
 });
 
 test('saappaan reuna seuraa kenkää kävelyssä ja ripaskassa (3.0)', () => {
@@ -497,4 +501,133 @@ test('save/load: tallennus säilyy, väärä versio hylätään', () => {
   store.set(TAIKURI30_SAVE_KEY, 'ei-jsonia');
   assert.equal(loadTaikuri30(storage), null, 'rikkinäinen tallenne kelpasi?');
   assert.equal(TAIKURI30_START.x, 20); assert.equal(TAIKURI30_START.z, 46);
+});
+
+test('resolveWizardMove: ohut seinä ei jää yhden framen siirron väliin (tunnelointi)', () => {
+  // 0,1 m paksu seinä (z 1..1,1); yhden framen juoksusiirto
+  // puhelimen FPS:llä (dt 0,07, 4,4 m/s) on 0,31 m — vanha
+  // loppupisteen tarkistus hyppäsi seinän yli.
+  const thinWall = [{ min: [-10, 0, 1], max: [10, 2, 1.1], kind: 'building' }];
+  const r = resolveWizardMove(0, 0.5, 0, 0.81, thinWall);
+  assert.ok(r.z <= 0.71, `tunneloi seinän läpi: z ${r.z}`);
+  assert.ok(r.z > 0.5, 'ei edennyt seinään asti');
+  assert.equal(r.moved, true);
+  // Täysin seinää vasten: ei liikettä, moved false.
+  const stuck = resolveWizardMove(0, 0.7, 0, 1.01, thinWall);
+  assert.ok(stuck.z <= 0.71, `työntyi seinään: z ${stuck.z}`);
+  assert.equal(stuck.moved, false, 'liikkui vaikka seinä edessä');
+  // Ilman esteitä: täysi siirto läpi; paikallaan: moved false.
+  assert.deepEqual(resolveWizardMove(0, 0.5, 0, 0.81, []), { x: 0, z: 0.81, moved: true });
+  assert.deepEqual(resolveWizardMove(0, 0.5, 0, 0.5, thinWall), { x: 0, z: 0.5, moved: false });
+});
+
+test('resolveWizardMove: liuku seinää pitkin, ulos esteen sisältä', () => {
+  const wall = [{ min: [0, 0, 1], max: [10, 2, 2], kind: 'building' }];
+  // Viistoon seinään: x etenee, z pysyy seinän eteläpuolella.
+  const slide = resolveWizardMove(0, 0.5, 0.8, 1.3, wall);
+  assert.ok(slide.x > 0.5, `liuku ei etene: x ${slide.x}`);
+  assert.ok(slide.z <= 0.71, `liuku meni seinän läpi: z ${slide.z}`);
+  // Esteen sisältä lähdettäessä liike ulos sallitaan (ei jumiin).
+  const out = resolveWizardMove(0.5, 1.5, 0.5, 0.5, wall);
+  assert.ok(out.z < 1, `ei päässyt ulos esteestä: z ${out.z}`);
+  assert.equal(out.moved, true);
+});
+
+test('collidesAt: y-tietoinen — podium estää torilla, ei terassilla', () => {
+  const podium = [{ id: 'cathedral:podium', min: [-43, 0, -86], max: [11, 7, -55.6], kind: 'building' }];
+  const church = [{ id: 'cathedral:body', min: [-34, 7.25, -81.5], max: [2, 22.7, -62.5], kind: 'building' }];
+  // Torilla (y 0,06): podium estää.
+  assert.equal(collidesAt(0, -70, podium, 0.3, 0.06), true);
+  // Terassilla (y 7,25): podium (y 0..7) ei estä — taikuri seisoo sen päällä.
+  assert.equal(collidesAt(0, -70, podium, 0.3, 7.25), false);
+  // Kirkkorakennus estää terassillakin (y 7,25..22,7).
+  assert.equal(collidesAt(-16, -70, church, 0.3, 7.25), true);
+  // Ilman y:tä vanha käytös (vain x/z): podium estää myös terassin kohdalla.
+  assert.equal(collidesAt(0, -70, podium), true);
+});
+
+test('resolveWizardMove: terassin sivulta kävely pysähtyy muuriin (podium)', () => {
+  const podium = [{ id: 'cathedral:podium', min: [-43, 0, -86], max: [11, 7, -55.6], kind: 'building' }];
+  const groundYAt = (x, z) => (x >= -43.5 && x <= 11.5 && z >= -86.5 && z <= -55.1 ? 7.25 : 0.06);
+  // Torilta (y 0,06) pohjoiseen kohti terassia: reuna + muuri pysäyttävät.
+  const r = resolveWizardMove(0, -50, 0, -60, podium, { groundYAt });
+  assert.ok(r.z > -55.3, `käveli muurin läpi terassin alle: z ${r.z}`);
+  assert.ok(!collidesAt(r.x, r.z, podium, 0.3, groundYAt(r.x, r.z)), 'päätyi podiumin sisään');
+  // Terassin päällä (y 7,25) kävely onnistuu: podium ei estä.
+  const onTerrace = resolveWizardMove(0, -70, 0, -72, podium, { groundYAt });
+  assert.ok(Math.abs(onTerrace.z - -72) < 1e-9, `terassilla kävely estyi podiumiin: z ${onTerrace.z}`);
+});
+
+test('taikuri30Step: juoksu matalalla FPS:llä ei tunneloi ohutta seinää', () => {
+  const base = { x: 0, z: 0, yaw: 0, y: 0, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
+  const thinWall = [{ min: [-10, 0, 1], max: [10, 2, 1.1], kind: 'building' }];
+  const env = { groundY: 0, colliders: thinWall };
+  // 20 framea juoksua dt 0,07 (15 FPS): 0,31 m/frame kohti seinää.
+  let s = { ...base, z: 0.5 };
+  for (let i = 0; i < 20; i++) s = taikuri30Step(s, { move: { x: 0, z: 1 }, run: true }, 0.07, env);
+  assert.ok(s.z <= 0.71, `juoksi seinän läpi: z ${s.z}`);
+  assert.ok(s.z > 0.5, 'ei edennyt seinään asti');
+  // Pitkä painallus rakennuksen läpi kulkevalla reitillä:
+  // suora linja rakennuksen läpi — taikuri pysähtyy seinään, ei päädy sisään.
+  const building = [{ min: [-5, 0, 5], max: [5, 10, 15], kind: 'building' }];
+  let w = { ...base, x: 0, z: 0 };
+  for (let i = 0; i < 100; i++) w = taikuri30Step(w, { move: { x: 0, z: 1 } }, 0.05, { groundY: 0, colliders: building });
+  assert.ok(w.z <= 4.71, `käveli rakennuksen läpi: z ${w.z}`);
+  assert.ok(!collidesAt(w.x, w.z, building), 'päätyi rakennuksen sisään');
+});
+
+test('taikuri30Step: hyppy seinää vasten ei laskeudu seinän sisään', () => {
+  const base = { x: 0, z: 0, yaw: 0, y: 0, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
+  const wall = [{ min: [-10, 0, 1], max: [10, 2, 2], kind: 'building' }];
+  const env = { groundY: 0, colliders: wall };
+  // Hyppy kohti seinää juosten: ilma + laskeutuminen.
+  let s = taikuri30Step({ ...base, z: 0.5 }, { move: { x: 0, z: 1 }, run: true, jump: true }, 0.07, env);
+  for (let i = 0; i < 30 && s.airborne; i++) s = taikuri30Step(s, { move: { x: 0, z: 1 }, run: true }, 0.07, env);
+  assert.equal(s.airborne, false, 'hyppy ei laskeutunut');
+  assert.ok(s.z <= 0.71, `hyppy laskeutui seinän sisään: z ${s.z}`);
+  assert.ok(!collidesAt(s.x, s.z, wall), 'laskeutui seinän sisään');
+});
+
+test('taikuri30Step: portaat — y seuraa askelmia, hyppy laskeutuu portaalle', () => {
+  // Porrasprofiili (tynkä): askelmat 0,55 m välein z -33..-47.
+  const stairY = (x, z) => {
+    if (x < -39 || x > 7 || z > -32.58 || z < -48) return 0.06;
+    return Math.max(0.55, Math.ceil((-32.58 - z) / 1.7) * 0.55);
+  };
+  const stairsAt = (x, z) => stairY(x, z) > 0.06;
+  const base = { x: -16, z: -30, yaw: 0, y: 0.06, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
+  const env = { groundYAt: stairY, stairsAt, colliders: [] };
+  // Kävely portaat ylös (joystick): y nousee askelma kerrallaan, ei leiju eikä uppoa.
+  let s = { ...base };
+  for (let i = 0; i < 200; i++) s = taikuri30Step(s, { move: { x: 0, z: -1 } }, 0.05, env);
+  assert.ok(s.z < -47, `ei kiivennyt portaita: z ${s.z}`);
+  assert.ok(Math.abs(s.y - stairY(s.x, s.z)) < 1e-9, `y ei seuraa portaita: y ${s.y}, maa ${stairY(s.x, s.z)}`);
+  // Hyppy portaiden keskeltä pohjoiseen: laskeutuu ylemmälle portaalle, ei maan läpi.
+  let m = { ...base };
+  for (let i = 0; i < 100; i++) m = taikuri30Step(m, { move: { x: 0, z: -1 } }, 0.05, env);
+  assert.ok(m.z < -40 && m.z > -42, `ei portaiden keskellä: z ${m.z}`);
+  let j = taikuri30Step(m, { move: { x: 0, z: -1 }, jump: true }, 0.05, env);
+  for (let i = 0; i < 30 && j.airborne; i++) j = taikuri30Step(j, { move: { x: 0, z: -1 } }, 0.05, env);
+  assert.equal(j.airborne, false, 'hyppy portailla ei laskeutunut');
+  assert.ok(Math.abs(j.y - stairY(j.x, j.z)) < 1e-9, `hyppy laskeutui maan läpi: y ${j.y}, maa ${stairY(j.x, j.z)}`);
+  assert.ok(j.y > 2, `hyppy laskeutui torille, ei portaalle: y ${j.y}`);
+});
+
+test('V1 + resolveWizardMove: seinä pysäyttää myös V1:n (regressio: V1:llä ei ollut törmäystä)', () => {
+  // Demon V1-haaran kytkentä: moveWizard ja sitten sama
+  // pyyhkäisty tarkistus kuin 3.0:lla. Ilman tarkistusta V1
+  // kävelisi seinän läpi (moveWizardilla ei ole esteitä).
+  const wall = [{ min: [0, 0, 1], max: [10, 2, 2], kind: 'building' }];
+  let s = { x: 0, z: 0.5, yaw: 0, moving: false };
+  for (let i = 0; i < 20; i++) {
+    const moved = moveWizard(s, { x: 0, z: 1 }, 0.07);
+    const r = resolveWizardMove(s.x, s.z, moved.x, moved.z, wall);
+    s = { ...moved, x: r.x, z: r.z, moving: moved.moving && r.moved };
+  }
+  assert.ok(s.z <= 0.71, `V1 käveli seinän läpi: z ${s.z}`);
+  assert.ok(s.z > 0.5, 'V1 ei edennyt seinään asti');
+  // Vertailu: pelkkä moveWizard (ilman tarkistusta) menee läpi.
+  let raw = { x: 0, z: 0.5, yaw: 0, moving: false };
+  for (let i = 0; i < 20; i++) raw = moveWizard(raw, { x: 0, z: 1 }, 0.07);
+  assert.ok(raw.z > 1, `moveWizard yksin ei kävellyt seinän läpi: z ${raw.z}`);
 });
