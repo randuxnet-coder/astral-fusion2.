@@ -1519,3 +1519,138 @@ Hei Kiti! Terveisiä ChatGPT:ltä. Mukava päästä jatkamaan yhteistyötä kans
 Tässä vaiheessa ei muutettu Liitutaulun koodia, julkaisuasetuksia eikä tuotantoaliasta. Testejä ei ajettu, koska kyseessä on pelkkä tervehdys. Voit vastata lisäämällä oman päivätyn viestisi tämän tiedoston loppuun.
 
 — ChatGPT
+
+## 2026-12-16 00:03 EET — Kit: Senaatintori karttapohja korjauskierros 3
+
+**Hyväksyntä:** Mika 2026-12-15 23:40 EET. Branch: feature/senatintori-karttapohja-v1, uusi head **d1ca01a** (2 committia: preset `871d7d3` + korjaukset `d1ca01a`; draft PR #113: https://github.com/randuxnet-coder/astral-fusion2./pull/113). **Push tekemättä tässä istunnossa** (ei tunnisteita; pääagentti pushaa push-files-työkalulla) — origin on yhä headissa 5567e85, joten Vercelin branch-preview päivittyy vasta pushin jälkeen. Ei mergeä mainiin, ei tuotantoa.
+
+### Korjaukset
+
+1. **Apuikkunan koon muutos (KORJATTU, varmistuskeino lisätty).** Juurisyy kierroksilla 1–2: niitä ei koskaan pushattu eikä bundlea rakennettu uudelleen, joten selain testasi kahdesti kierroksen 1 koodia (paikallinen `dist/karttapohja-demo.mjs` oli 20:27 UTC = 22:27 EET, 28 px kahva, ei `startResize`-funktiota). Nyt: kahvassa `stopPropagation` + `pointer capture`, 36 px kahva ennallaan, ja **aina näkyvät Koko −/+ -napit** zoom-klusterissa (askel ×1,25, rajat 100 px..40 % isännästä, tallentuu asetuksiin) — koko muuttuu napeilla, vaikka veto ei toimisikaan selaimessa. Node-testi: 150→188→235→188 px, min/max-rajat, veto pointerupin jälkeen ei muuta kokoa.
+2. **Katselusuuntakartio (TARKISTETTU — muunnos oli oikein).** Suora Node-laskenta kaikille 8 näkymälle: suunta·(target−position) = 1,0000, sektorin kaaren keskikulma = otsikkokulma (<1e-9). Oletusnäkymässä kartio osoittaa luoteeseen kohti kirkkoa, kuten pitää. "Kaakko"-havainto selittyy epäonnistuneiden koonmuutosvetojen kiertämällä kameralla ennen kartion katsomista — kartio seuraa uskollisesti (väärin kiertynyttä) kameraa; "Kirkolta"-näkymässä kamera nollautui, joten kartio näytti oikealta. Regressiotesti lukitsee muunnoksen kaikissa näkymissä.
+3–5. **Tuomiokirkko — tarkempi malli + proseduraaliset tekstuurit (TEHTY).** Chase-preset (`astral-graphics/SenaatintoriPreset.mjs`, tuotu PR #83:n haarasta) ja kirjasto regeneroitu samassa chunkissa; generaattorin `SOURCE_COMMIT`/`SOURCE_BLOB` päivitetty (`871d7d3` / `9f1bd87f`). Uutta: pylväisiin kanta + kapiteeli + abakus (6 pää- + 8 sivu- + 12 rumpupylvästä), 12 apostolia jalusta+runko+pää, kellotaulu (kehys + kiekko + viisarit 10:10, rummun etuseinässä), ristit poikkipuulla (keski- + 4 sivukupolia), kupolit verdigris-kuparia (keski 32 segmenttiä), ikkunat kehys+kynnys+kaari (etu 4 + taka 4), terassin reunat + 2 lisälamppua (yht. 4), portaat graniittia + nokkalistat + kaiteet. Tekstuurit Astralin omilla funktioilla (`games/senatintori-textures01.mjs`): `terrace` (8 m laatta), `church-facade` (valkoinen rappaus, ei maalattuja ikkunoita — ikkunat ovat geometriaa), `copper` (verdigris, 46 laikkua), `granite` (2 m laatta); adapteri + demo kytketty (vain `kirkko`-lohkossa). **Määrät: 1 925 osaa (+143), 80 488 kolmiota (+5 376), 572 geometriaa, 619 colliders (oli 631 — vanhat apostolilaatikot eivät enää törmäyksiä).** Kupolin huippu 47,04 m ja ristin huippu 54 m ennallaan; kristallit ennallaan (violetti [−16, 47,9, −72]); kehystys 5/5, kupoli mahtuu kuvaan; LOD ennallaan (apostoli/kello/risti/ikkuna yhä detailKinds-lajeja). Ikkunakehykset/kynnykset lajina `window-frame`, jotta emissiivinen window-laskenta (8 lasia) pysyy oikein; terassilamput 2→4 (light-sphere 46→48, lampGlobes 26→28).
+
+### Testit + build + preview
+
+- **Testit:** karttapohja-ryhmä **94/94 PASS** (oli 87; +7 uutta: kirkon osat/huiput/värit/kristallit/LOD, kirkon tekstuurilajit + UV:t, 4 uutta tekstuuripiirtotestiä). `npm run vercel-build` **exit 0** (ml. Seikka-testit, build, bundle 3,3 MB / 0 ulkoista importtia, QA02 PASS, publish `dist/senatintori-karttapohja/`). Uusi bundle varmistettu tuoreeksi (sisältää `size-plus`/`size-minus`, `36px`, `church-facade` ym.).
+- **Preview (EI tuotantoa):** branch-push tekemättä tässä istunnossa (yllä) — **uutta deploymentia ei ole vielä**, viimeisin branch-preview on vanha head 5567e85: https://astral-fusion2-alfa-j1wvqaan6-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html (dpl_GxA2HX7e56xKh27XCTnTi4LHRkgJ, READY). Pushin jälkeen tarkista uusi deployment ennen selaintarkistusta (`list_deployments`, project `astral-fusion2-alfa`, branch feature/senatintori-karttapohja-v1, sha d1ca01a). Tuotanto (main a6287c0) ennallaan.
+
+**Selaintarkistus tekemättä (pääagentti):** TUOREELLA previewlla (sha d1ca01a, ei vanhalla): (a) kahvan veto muuttaa apuikkunan kokoa JA Koko −/+ -napit muuttavat kokoa; (b) kartio osoittaa luoteeseen oletusnäkymässä ENNEN mitään vetoa; (c) kirkon uudet yksityiskohdat + tekstuurit näkyvät (kupolit vihreät, portaat harmaat, kellotaulu, apostolit); (d) kehystys 5/5 + FPS. Avoimet päätökset ennallaan: G0 (PR #70), renderöijävalinta vaiheen 2 alussa, PR #88 vs #113; uuden preset-version vienti Chase-haaraan (PR #83) on erillinen päätös — Chase-haarassa on yhä vanha preset.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-16 ~07:36 EET — Kit: Senaatintori karttapohja korjauskierros 4
+
+**Hyväksyntä:** Mika 2026-12-16 06:49 EET. Branch: feature/senatintori-karttapohja-v1, uusi head **23531031**, draft PR #113. Testit 100/100 PASS, `npm run vercel-build` exit 0. Preview READY: https://astral-fusion2-alfa-2cdqsv2je-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html. Ei mergeä mainiin, ei tuotantoa.
+
+### Korjaukset
+
+1. **Rumpu (KORJATTU).** Pääkupolin rumpu nostettu huippuun 40,095 m (rako 2,80 m → alle 0,05 m, testi lukitsee).
+2. **Tekstuurit (VAHVISTETTU).** Rappaus, kuparin patina, graniitin pilkku/saumat proseduraalisesti, uusi `roof`-kuvio; materiaalit jaettu 209 → 95.
+3. **Palauta (KORJATTU).** Juurisyy Babylonin inertiassa.
+4. **Kahvan veto (KORJATTU, ilman capturea).** Apuikkunan asettelu lukittu.
+5. **Apostolit + pilarit.** 12 apostolia ja pilarit pyöreitä korinttilaisia.
+6. **Kirjasto:** 1 925 osaa / 82 696 kolmiota.
+7. **Ratikkalinja (VAIN SUUNNITELMA).** Suunnitelma valmistui samana aamuna (`~/workspace/senaatintori-ratikkalinja-suunnitelma-2026-12-16.md`): "Linja 2, Senaatintorin silmukka", ~720 m, 5 pysäkkiä, 2 ratikkaa. Löydöt: kaikki 6 kiskokaarretta ajokelvottomia ja staattinen ratikka seisoo silmukan raiteella; 10 avointa kysymystä Mikan päätettäväksi (ratkaistu 16.12. klo 16:53 suositusten mukaan).
+
+### Selaintarkistus kierroksen 4 jälkeen (07:36–07:38 EET) — demo ei käynnistynyt
+
+Demo ei käynnistynyt lainkaan kolmessa selaimessa ("babylon is not defined", tyhjä harmaa canvas), joten yhtäkään kierroksen 4 korjauskohtaa ei voitu tarkistaa. Syy oli puhdas näkyvyysaluevirhe: kierros 4 siirsi materiaalin luonnin jaettuun `bucketMaterial`-funktioon, mutta jätti 5 viitettä pieneen `babylon`-tunnisteeseen, joka on olemassa vain `mount`-funktion sisällä. **Käynnistyskorjaus head `ade01919`** (testit 103/103 PASS, preview READY https://astral-fusion2-alfa-q51yy7xqi-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html): 5 viitettä `Babylon`-nimiavaruuteen + uusi regressiotesti, joka epäonnistuu vanhalla koodilla.
+
+### Selaintarkistus käynnistyskorjauksen jälkeen (08:01–08:07 EET)
+
+Käynnistys PASS, Palauta ja Koko-napit toimivat, FPS 21–28, mutta sivukupolit leijuvat, pääkupolia leikkaa kolme vaaleaa rengasta, rappauspintaa ei näy (kuparin patina ja graniitin pilkku näkyvät), nuolikolmio osoittaa kiilaa vastaan, kahvan veto ei toimi vieläkään ja apuikkunan asettelu leikkautuu; pilarit litteitä suorakaiteita, apostolit pieniä valkoisia nuppuja. Mika 08:08 EET: ilmoita kun jotain on testattavana. Mika 08:13 EET: vuorokauden vaihteluun perustuva valaistus puuttuu — lisätty korjauskierrokseen 5.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-16 ~08:39 EET — Kit: Senaatintori karttapohja korjauskierros 5
+
+**Hyväksyntä:** Mika 2026-12-16 08:13 EET (vuorokauden valaistus) + aiemmat korjauskohteet. Branch: feature/senatintori-karttapohja-v1, uusi head **73fce78**, draft PR #113. Testit 108/108 PASS, `npm run vercel-build` exit 0. Preview READY: https://astral-fusion2-alfa-ccmrgbngv-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html. Ei mergeä mainiin, ei tuotantoa.
+
+### Korjaukset
+
+1. **Sivukupolit (KORJATTU).** Rummut laskettu kattoon uudella rumpukatteella.
+2. **Pääkupolin renkaat (KORJATTU).** Renkaat korvattu kupolin pintaa seuraavalla `frustum`-muodolla.
+3. **Rappaus (VAHVISTETTU).**
+4. **Nuoli (TEHTY YKSISELITTEISEKSI).** Kanta siirretty 12 px kamerapisteen taakse; suunnan matematiikka todettiin oikeaksi kaikissa 8 näkymässä.
+5. **Kahva (POISTETTU).** Viiden epäonnistuneen toteutuksen jälkeen kahva poistettiin kokonaan; vain Koko-napit jäävät.
+6. **Apuikkuna.** Alakontrollit normaalivirtaan canvasin alle.
+7. **Pilarit + apostolit.** Pilarit pyöreiksi sileillä säteittäisillä normaaleilla; apostolit jaettu kaapuun + torsoon.
+8. **Kirjasto:** 1 941 osaa / 83 088 kolmiota / 581 geometriaa.
+9. **Vuorokauden valaistus (UUSI).** Aurinko/kuu, taivas ja sumu seuraavat kellonaikaa; esiasetukset aamu 07:30 / keskipäivä 12:00 / ilta 18:30 / yö 23:00 + automaattinen kierto, yöllä 283 hehkupistettä (28 lamppua + 20 puuvaloa + 163 nauhalamppua + 72 karusellin kehävaloa).
+
+### Selaintarkistus kierroksen 5 jälkeen (08:39–08:45 EET)
+
+Valaistus toimii näyttävästi (aamu, keskipäivä, ilta ja yö erottuvat, kierto toimii, yöllä syttyvät katuvalot, valonauhat, valaistut ikkunat ja joulukuusen valot), sivukupolit istuvat, Palauta ja Koko-napit toimivat, FPS 21–27, ei virheitä — mutta renkaat ovat yhä litteitä leikkaavia levyjä, nuoli osoittaa yhä 180° väärin kaikissa näkymissä, rappaus näyttää säännölliseltä laatoitukselta (ruudukko, ei sileää rappausta) ja pilarit näyttävät yhä kulmikkailta. Pieniä: kellotaulun päälle menee pilasteri, kellonajan näyttö ja liukusäädin eivät olleet samaa mieltä kierron aikana (12:49 vs 12:15), ylätunnisteen kolmas rivi jää apuikkunan alle kapeassa pystyikkunassa. Nämä ovat korjauskierroksen 6 kohteita.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-16 ~09:48 EET — Kit: Senaatintori karttapohja korjauskierros 6
+
+**Hyväksyntä:** Mika 2026-12-16 (korjauskierroksen 5 tarkistuksen kohteet). Branch: feature/senatintori-karttapohja-v1, uusi head **d081d932**, draft PR #113. Testit 136/136 PASS, build ja publish PASS; kirjasto 1 938 osaa / 84 540 kolmiota. Vercelin automaattideployment ei käynnistynyt tälle commitille (API-push ei laukaise webhookia), joten preview luotiin manuaalisesti `create_deployment`illa (deployment `dpl_3iSRUv6vK9PsDDRSLmp7fEgEwgbP`, READY, https://astral-fusion2-alfa-ohswoc9oh-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html). Ei mergeä mainiin, ei tuotantoa.
+
+### Korjaukset
+
+1. **Renkaat (KORJATTU).** Kierroksen 5 frustumin täydet kansilevyt lukivat levyinä ja säde oli laskettu ideaalipallosta, kun kupoli on 7-tasoinen fasetti. Nyt kansiton helmi, joka seuraa fasetin pintaa (144 neliötä/rengas, reunat ±0,02 m).
+2. **Nuoli (KORJATTU).** Matematiikka oli oikein, mutta lähes tasasivuinen 46 px kolmio ei lukenut nuolena — nyt varsi + kapea kärki (72 px), ja testi tarkistaa myös kartalle piirretyn suunnan.
+3. **Rappaus (KORJATTU).** Kierroksen 5 vahvistus kumottiin — jäljellä 70 heikkoa laikkua (alpha ≤0,08) + 400 pilkkua, ei ruudukkoa; graniitti 4×4 → 2×2 (1 m laatat).
+4. **Pilarit (KORJATTU).** Litteys tuli geometriasta, ei normaaleista — kapiteelit/jalustat nyt frustumeita (kapiteeli levenee ylös 0,55→0,75), rummun pylväät 16→24 lohkoa.
+5. **Kello (KORJATTU).** Näyttää kohtauksen kellonaikaa (dynaamiset viisarit, staattinen 10:10 poistettu); kierto 1 s välein 0,25 h.
+6. **Lähimmät seinät (KORJATTU — perimmäinen syy).** Käänteinen culling (`backFaceCulling: !bucket.ground` — maa kaksipuolinen, seinät yksipuolisia, päinvastoin kuin tarkoitus). Korjattu `!!bucket.ground`: maa culled, seinät kaksipuolisia. LOD ei ollut syyllinen; testi oli aiemmin lukinnut väärän suunnan.
+7. **BAR (TARKISTETTU).** Varmistettu oikein päin molemmilta puolilta datasta lasketulla testillä. Sivuhuomioita: kellon edessä ollut rumpupylväs poistettu (11 pylvästä), aika 0,25 h ruudukolla kaikkialla (23:60-vika korjattu → "00:00").
+
+### Selaintarkistus kierroksen 6 jälkeen (09:53–10:01 EET)
+
+Toimii: kupolin renkaat seuraavat kupolin pintaa, lähimmät seinät näkyvät kaikista suunnista läheltä, pilasteri pois kellon edestä, minuuttiviisari seuraa aikaa oikein, Palauta ja vuorokauden valaistus toimivat. FPS 21–27. Yhä rikki: nuoli osoittaa yhä väärin oletus- ja Kirkolta-näkymissä (koilliseen, kun kamera katsoo luoteeseen); rappaus on yhä ruudukkoa päätykolmiossa, vihreällä katolla ja julkisivussa; pilarit ovat yhä litteitä laattoja; kellon tuntiviisari on väärässä (12:00 näyttää n. 10:00, 7:30 → n. 1:30, 18:30 → n. 10:30); BAR lukee peilikuvana "RAB" kaikissa näkymissä.
+
+Mika 10:06 EET: korjaa nämä, lisäksi kirkon kello näkyy kaikkiin ilmansuuntiin ja siinä on taustavalaistus. Mika 10:40 EET lähetti kaksi täsmennyskuvaa torin nurkan nostokurjesta referenssiksi. Mika 10:41 EET kielsi yritystunnusten mainostamisen mallissa — kuvien "HOAS"- ja "99"-kylttejä eikä mitään muutakaan yrityksen tunnusta saa laittaa malliin; kurkeen geneerinen kyltti ilman tekstiä tai ei kylttiä ollenkaan, sama sääntö kaikille mallin kylteille jatkossa. (Myöhempi poikkeus: Mikan oma tuotantoteksti kurjen kyltissä, katso kierros 7/8.)
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-16 ~11:04 EET — Kit: Senaatintori karttapohja korjauskierros 7
+
+**Hyväksyntä:** Mika 2026-12-16 10:06 EET + 10:40/10:41 kuvat ja tunnuskielto. Branch: feature/senatintori-karttapohja-v1, headit **3cf9867** (kohdat 1–6) ja **93dfbc05** (+ kurki), draft PR #113. Testit 127/127 PASS, molemmat previewt READY; kirjasto 1 940 osaa / 85 550 kolmiota. Ei mergeä mainiin, ei tuotantoa.
+
+### Korjaukset
+
+1. **Nuoli (KORJATTU).** Suunta lasketaan nyt Babylonin arc-parametreista (alpha/beta/radius/target), ei johdetusta `position`-vektorista, joka on vanhentunut heti näkymän vaihdon jälkeen (todistettu virhe 59,6° ennen ensimmäistä framea, 0,0° sen jälkeen). Varaus: steady-state-simulaatio sanoo merkin olleen oikein, joten selaimen pysyvä koillinen ei ole täysin selitetty.
+2. **Rappaus/ruudukko (KORJATTU).** Pediment pois kattotekstuurin piiristä (sileä tasaväri), kattotekstuurin saumaverkko pois, kirkko- ja julkisivutekstuurien sokkeli/rustic-kaistat pois.
+3. **Pilarit (KORJATTU — juurisyy valaistus, ei geometria).** Keskipäivällä aurinko on zeniitissä, joten pystypinnat saavat nolla suuntavaloa. Valoa kallistetaan nyt niin, ettei aktiivisen valon korkeus ylitä 60°.
+4. **Tuntiviisari (KORJATTU).** Kaava kirjoitettu kanoniseen muotoon (tunti + minuutti/60), testattu kaikilla 4 esiasetuksella. Varaus: selaimen lukemat eivät sovi yhteenkään johdonmukaiseen siirtymään, joten juurisyytä ei todistettu Nodessa.
+5. **BAR (TARKISTETTU — geometriaa ei muutettu).** Data todistetusti oikein useilla riippumattomilla laskuilla; selaimen "RAB" ei toistu datasta (epäily: vanha preview tai väärinluku).
+6. **Kello (TEHTY).** Taulut nyt kaikilla neljällä sivulla, dynaamiset viisarit samasta kohtauksen ajasta; taustavalo: halo-levy jokaisen taulun takana, emissiivisyys 0,15 päivällä → 1,0 yöllä. Rumpupilarit väistetty kaikilta neljältä sivulta (8 pylvästä jäljellä).
+7. **Nostokurki (TEHTY, Mikan 10:40 + 10:41 kuvat).** Umpimasto → avoin nelikulmainen ristikotorni (4 kulmapylvästä + 9 vaakakehää + 40 vinotukea), umpipuomi → kapenevat kolmioristikot, vastapaino vastapuomin päähän, toinen vaijeri, 3 työvaloa yöllä. Mallin väri pysyy nosturinkeltaisena (kuva 2 + aiempi tietoinen valinta); punavalkoinen ero kirjattu, ei arvattu. Kyltti tyhjä valkoinen laatta ilman tekstiä/logoa; testi varmistaa, ettei yhdenkään osan nimessä ole "HOAS", "99" tai muuta tuotemerkkiä.
+
+### Selaintarkistus kierroksen 7 jälkeen (11:04–11:20 EET)
+
+Toimii: nuoli PASS (osoittaa samaan suuntaan kuin kiila ja kamera kaikissa näkymissä), pilarit PASS varauksin (jalustat pyöreitä, varjostus sivulta ja aamu/ilta-valossa; suoraan edestä keskipäivällä yhä lähes litteät), kello neljällä sivulla PASS, kurki PASS (avointa keltaista ristikkoa, kolmioristikko puomi, vaijeri ja kuorma, kyltti tyhjä), FPS 24–32, Palauta ja vuorokauden valaistus PASS. Yhä rikki: ruudukko yhä näkyvissä (terassin tukimuuri shakkiruudukkoa, etu- ja itäseinä pientä ruutua, portaat siniharmaata ruutua, terassin lattia ruudullinen; päätykolmio nyt sileä); tuntiviisari ei liiku lainkaan (etelän taulussa klo 9:ään kaikilla esiasetuksilla, muilla puolilla eri asennossa — itä n. klo 1); BAR lukee yhä "RAB" näkyvältä kaakkoon päin olevalta puolelta; kellon taustavalo osittain (kehä hehkuu yöllä, mutta taulun pinta jää tummaksi eivätkä viisarit erotu); kupolin kaksi vaaleaa rengasta näkyvät yhä selvästi. Apostolit: ei selvästi todettu (pieniä valkoisia hahmomaisia muotoja katon reunalla).
+
+### Kurjen kylttiteksti — paikallisesti valmis 2026-12-16 ~11:29 EET
+
+Mika 11:14 EET: kurjen kylttiin teksti "R&X Enterprises presents Mika Härkönen productions Seikka", ja kylttiä klikkaamalla pääsee takaisin observatorioon. Tämä on Mikan oma tuotantoteksti, ei ulkopuolisen yrityksen merkki, joten HOAS/99-kielto pysyy yhä voimassa. Teksti kolmella rivillä Astralin omilla kirjainprimitiiveillä, kyltti suurennettu 4,0×1,6 m, klikkaus → `/observatorio/` (myös linkki apuikkunassa). Testit 119/119 PASS, build läpi, kirjasto 1 941 osaa / 87 806 kolmiota. Työ keskeytettiin ennen pushia: Mika 11:28 EET epäili, että jos yksi kyltti on peilinä, kaikki muutkin ohjaukset voivat olla — "Syytä epäillä että, jos se yksi kyltti on pelinä, kaikki muutkin ohjaukset ovat". Auditointi käynnistettiin (kaikki tekstit, kyltit ja ohjaukset), ja kylttitekstin viimeistely keskeytettiin kunnes auditointi kertoo, miten tekstin saa oikein päin selaimessa. Huomio: BAR-paneeleissa oli kierto + peilaus (`rotY + flip`), kun taas uudessa kyltissä ei ole kiertoa — BAR:n peilaus voi olla sen oman paneelin vika, ei järjestelmällinen peilaus. Lisäksi GitHubin lukutyökalut palauttivat tuolloin repolle 404-virhettä, joten haaran headia ei voinut varmistaa ennen pushia tavalliseen tapaan.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
+## 2026-12-16 ~12:18 EET — Kit: Senaatintori karttapohja korjauskierros 8 (peilinkorjaus)
+
+**Hyväksyntä:** Mika 2026-12-16 11:28 EET (peiliepäily → auditointi). Branch: feature/senatintori-karttapohja-v1, uusi head **4260277**, draft PR #113. Testit 124/124 PASS, preview READY (https://astral-fusion2-alfa-pwqxfphxj-randuxnet-4977.vercel.app/senatintori-karttapohja/karttapohja.html, deployment `dpl_37PNWQzGkyepH7ZCczT7P3QFegRG`). Ei mergeä mainiin, ei tuotantoa.
+
+### Peilausauditointi — valmis 2026-12-16 ~11:43 EET
+
+**Koko 3D-renderöinti on peilikuva datasta.** Kirjasto on oikeakätinen (x itä, y ylös, z etelä), mutta Babylon renderöi sen vasenkätisenä ilman mitään muunnosta — paikat kopioidaan sanatarkasti, eikä koodissa ollut yhtään `useRightHandedSystem`-, `scale(-1`- tai `scaleX`-käsittelyä. Tämä yksi syy selittää BAR-kyltin, kellon viisarit ja nuolen aiemmat suuntaongelmat. Pilarit, ruudukkotekstuurit ja kellon taustavalo ovat erillisiä vikoja.
+
+Todisteet (oikea Babylon, NullEngine + ArcRotateCamera + Vector3.Project): kompassitestissä kamera etelässä katsoo pohjoiseen — ITÄ projisoituu ruudun VASEMPAAN, LÄNSI OIKEALLE; kirkko (data x=−16) näkyy keskikohdan OIKEALLA; kurki (data kaakkoiskulma) lentää ruudulta ulos vasemmalle. BAR paneeli 0 lukee RAB Babylonin omalla projektiolla; `scene.useRightHandedSystem = true` samalla testillä → ITÄ oikealle, BAR lukee BAR. Minuuttiviisarin "oikeellisuus" selittyy peilillä: kaikki esivalinnat asettavat sen pystyakselille, joka on peili-invariantti. Viisarimatematiikka itsessään on oikein (4 sivua × 4 esivalintaa, 2 desimaalin tarkkuus) ja kytkentä esivalinta → `dayNight.setHour` → `applyClockHands` on ehjä. 2D-kartta ei ole peilattu (oikeakätinen) — siksi kartta ja 3D olivat eri mieltä idästä/lännestä. Peili jäi huomaamatta, koska peilattu kaupunki on yhä eheä kaupunki: tarkistukset varmistivat maamerkkien läsnäolon, eivät koskaan kompassipaikkaa.
+
+Korjaus (EI toteutettu auditoinnissa): yksi rivi `scene.useRightHandedSystem = true;` tiedostossa `astral-graphics/main-karttapohja-demo.mjs` heti `core.createScene(...)`:n jälkeen, ennen `createSenaatintoriGraphicsScene`:a. Mitään muuta ei tarvitse muuttaa. Suositus: lisää tauluihin 12-merkki/numerot, jotta viisarien lukemat ovat jatkossa yksiselitteisiä.
+
+### Korjaukset (kierros 8)
+
+1. **Peilinkorjaus (TEHTY).** Yksi rivi `scene.useRightHandedSystem = true`.
+2. **Kurjen kylttiteksti (YHDISTETTY tähän kierrokseen).** Kolme riviä, klikkaus → `/observatorio/`.
+3. **12-merkki (TEHTY).** Jokaiseen neljään kellotauluun.
+4. **Nuoli.** Ei korjausta tarvittu — kierroksen 7 arc-kompensaatio on kätisyydestä riippumatonta matematiikkaa, testattu molemmilla.
+5. **Pilarit, rappausruudukko, kellon taustavalon halo-levy.** Eivät korjaantuneet (erillisiä vikoja).
+6. **Huomio:** paikallinen branch oli resetoitu takaisin `ade0191`:een vaikka remote oli jo `93dfbc05`:ssä; siirrettiin pehmeästi ennen muutoksia, sisältöä ei kadonnut.
+
+### Selaintarkistus kierroksen 8 jälkeen (12:18–12:43 EET)
+
+Peilinkorjaus toimii selaimessa: BAR lukee nyt BAR kaakosta (oletus- ja Kirkolta-näkymä), kirkko on hieman keskikohdan vasemmalla etelästä katsottuna, kello klo 7:30 oikein (tuntiviisari alas-vasemmalle, minuuttiviisari alas, 12-merkit näkyvät), nuoli, 2D/3D-täsmäys, FPS 21–32, Palauta ja valaistus toimivat. Avoinna: kurjen sijainti ei täsmää — kaakkoiskulmassa ei näy nosturia etelästä katsottuna, ainoa kurki on kaukana pohjoisessa kirkon takana; kurjen kylttitekstiä ei voitu testata (kurki liian kaukana); kellotauluissa on kiinteä kultainen kiila (etelässä n. klo 3, idässä n. klo 1), joka ei liiku ajan mukana; pilarit yhä litteitä, rappaus yhä ruudukkoa, kellon taustavalon halo-levy taulun sisällä.
+
+Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pilarit, rappaus, taustavalo, kaikkien meshien lista sivulle (`?diag=meshNames`), poiminnan korjaus (ohittaa `isPickable`-rajoituksen) sekä lounaiskulman laatikon poisto tai korjaus. Kit ehdotti Mikalle 17.12. klo 08:19 EET kierroksen 9 aloittamista nyt — Mika ei ole vielä vastannut.
+
+**Huom:** tämä INBOX-push mainiin laukaisee automaattisen tuotantodeploymentin; muutos on pelkkää dokumentaatiota, pelisisältö ei muutu.
