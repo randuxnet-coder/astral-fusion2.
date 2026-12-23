@@ -32,6 +32,13 @@ import {
   slewStep,
   craneDoorAt,
   isCraneAligned,
+  craneTopPointAt,
+  CRANE_HOOK,
+  CRANE_HOOK_SPEED_M_S,
+  hookStep,
+  hookLoadY,
+  CAB_STICK_MAX_TILT_RAD,
+  cabStickTilts,
   CRANE_LADDER,
   CRANE_PLATFORM,
   CRANE_CAB,
@@ -417,6 +424,59 @@ test('crane slew: kääntöaskel, oven paikka käännön jälkeen, ulosmeno vain
   // Istuin kääntyy ohjaamon mukana: 90° käännössä kasvot
   // pohjoiseen (puomin suuntaan), kuten istuin aina puomille päin.
   assert.ok(close(CRANE_CAB.seatYaw + Math.PI / 2, Math.PI), '90° käännössä istuin kasvot pohjoiseen');
+});
+
+test('crane hook: koukun nosto/lasku rajoineen, kuorma seuraa, tikut kallistuvat (2026-12-23)', () => {
+  // Mitat kirjastosta: vaunu 42,9 (alapinta 42,65), vaijerit 7,3 m,
+  // plokki 34,9, kuorma 31,9 (pohja 30,9).
+  assert.ok(close(CRANE_HOOK.hookY0, 34.9), 'plokki alussa 34,9 m');
+  assert.ok(close(CRANE_HOOK.loadY0, 31.9), 'kuorma alussa 31,9 m');
+  assert.ok(close(CRANE_HOOK.cableTopY, 42.65), 'vaijerien yläpää 42,65 m');
+  assert.ok(close(CRANE_HOOK.cableLen, 7.3), 'vaijerit 7,3 m');
+  // Nopeus 1,0 m/s kuten kiipeäminen.
+  assert.ok(close(CRANE_HOOK_SPEED_M_S, 1.0));
+  // Askel: ylös/alas, puolikas veto = puolikas nopeus, ei vetoa = paikallaan.
+  assert.ok(close(hookStep(34.9, 1, 5), 39.9), '5 s ylös = +5 m');
+  assert.ok(close(hookStep(34.9, -1, 5), 29.9), '5 s alas = −5 m');
+  assert.ok(close(hookStep(34.9, 0.5, 2), 35.9), 'puolikas veto = puolikas nopeus');
+  assert.ok(close(hookStep(34.9, 0, 5), 34.9), 'ei vetoa = ei liikettä');
+  assert.ok(close(hookStep(34.9, 2, 1), 35.9), 'veto rajataan ±1');
+  assert.ok(close(hookStep(34.9, -2, 1), 33.9), 'veto rajataan ±1 (alas)');
+  // Rajat: alas kuorman pohja maahan (plokki 4,0 m), ylös plokin
+  // yläreuna vaunun alapinnan alle (plokki 42,0 m).
+  assert.ok(close(hookStep(5, -1, 10), CRANE_HOOK.hookMinY), 'alhaalla pysähtyy 4,0 m:iin');
+  assert.ok(close(hookStep(41, 1, 10), CRANE_HOOK.hookMaxY), 'ylhäällä pysähtyy 42,0 m:iin');
+  assert.ok(close(CRANE_HOOK.hookMinY, 4.0), 'alaraaja 4,0 m');
+  assert.ok(close(CRANE_HOOK.hookMaxY, 42.0), 'yläraja 42,0 m');
+  assert.ok(close(hookStep(CRANE_HOOK.hookMinY, -1, 1), CRANE_HOOK.hookMinY), 'alarajalla ei mene maan alle');
+  assert.ok(close(hookStep(CRANE_HOOK.hookMaxY, 1, 1), CRANE_HOOK.hookMaxY), 'ylärajalla ei nouse vaunun yli');
+  // Kuorma seuraa koukkua kiinteällä 3,0 m etäisyydellä (plokin keskeltä).
+  assert.ok(close(hookLoadY(34.9), 31.9), 'kuorma 3,0 m plokin alla');
+  assert.ok(close(hookLoadY(42.0), 39.0), 'kuorma nousee koukun mukana');
+  assert.ok(close(hookLoadY(4.0), 1.0), 'alhaalla kuorman keskipiste 1,0 m (pohja maassa)');
+  // Kääntyvän yläosan piste kiertää maston akselin ympäri (sama kaava
+  // kuin oven paikka): kääntö 0 = alkuperäinen paikka, 90° = puomi pohjoiseen.
+  const h0 = craneTopPointAt([166.5, 34.9, 69.5], 0);
+  assert.ok(close(h0[0], 166.5) && close(h0[1], 34.9) && close(h0[2], 69.5), 'kääntö 0: koukku alkuperäisellä paikalla');
+  const h90 = craneTopPointAt([166.5, 34.9, 69.5], Math.PI / 2);
+  assert.ok(close(h90[0], 152, 0.01) && close(h90[2], 55, 0.01), 'kääntö 90°: koukku 14,5 m mastosta pohjoiseen');
+  const h180 = craneTopPointAt([166.5, 34.9, 69.5], Math.PI);
+  assert.ok(close(h180[0], 137.5, 0.01) && close(h180[2], 69.5, 0.01), 'kääntö 180°: koukku vastakkaisella puolella');
+  // Ohjainsauvat: vasen = kääntö sivulle, oikea = koukku eteen/taakse
+  // (veto taakse = ylös). Maksimi ~20°, veto rajataan ±1.
+  assert.ok(close(CAB_STICK_MAX_TILT_RAD, 0.35), 'tikkujen maksimikallistus ~20°');
+  const t0 = cabStickTilts(0, 0);
+  assert.ok(close(t0.left, 0) && close(t0.right, 0), 'ei vetoa = tikut pystyssä');
+  const tL = cabStickTilts(-1, 0);
+  assert.ok(close(tL.left, -0.35) && close(tL.right, 0), 'vasemmalle kääntö kallistaa vasenta tikkua vasemmalle');
+  const tR = cabStickTilts(1, 0);
+  assert.ok(close(tR.left, 0.35), 'oikealle kääntö kallistaa vasenta tikkua oikealle');
+  const tH = cabStickTilts(0, 1);
+  assert.ok(close(tH.right, 0.35) && close(tH.left, 0), 'koukku ylös vetää oikeaa tikkua taakse');
+  const tD = cabStickTilts(0, -1);
+  assert.ok(close(tD.right, -0.35), 'koukku alas työntää oikeaa tikkua eteen');
+  const tC = cabStickTilts(2, -2);
+  assert.ok(close(tC.left, 0.35) && close(tC.right, -0.35), 'veto rajataan ±1');
 });
 
 test('tramLocalToWorld + tramWorldYaw: ratikan keula itään ja etelään', () => {

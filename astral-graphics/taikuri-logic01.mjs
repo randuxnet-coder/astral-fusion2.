@@ -204,6 +204,18 @@ const rotZ = (p, pivot, deg) => {
 };
 
 /**
+ * Kengän osat (kenkä + mahdollinen saappaan kultareuna, Taikuri 3.0):
+ * reuna seuraa kenkää joka asennossa (kävely/istuminen/kiipeäminen),
+ * muuten kultarengas jäisi leijumaan kengän vanhalle paikalle.
+ * V1:llä reunaa ei ole, joten palautuu pelkkä kenkä.
+ */
+export function shoeMembers(parts, side) {
+  if (!Array.isArray(parts)) return [];
+  const byName = (n) => parts.find((p) => p.name === n);
+  return [byName(side + ' kenkä'), byName(side + ' saappaan reuna')].filter(Boolean);
+}
+
+/**
  * Istuma-asento ratikkaan (ja muille penkeille): reidet eteen vaakaan,
  * polvet koukkuun niin että sääret osoittavat alas. Vartalo ei laske —
  * taikurin lonkka on seistessä ~0,48 m, penkin pinta ~0,45 m lattian
@@ -217,7 +229,6 @@ export function sitPose(parts) {
     const leg = byName(side + ' jalka');
     const thigh = byName(side + ' reisi');
     const shin = byName(side + ' sääri');
-    const shoe = byName(side + ' kenkä');
     if (!leg?.points?.length || !thigh?.points?.length || !shin?.points?.length) continue;
     const hip = leg.points[0];
     // Polvi: luurangan keskipiste (3 pistettä) tai lonkan ja nilkan
@@ -226,14 +237,14 @@ export function sitPose(parts) {
       ? leg.points[1]
       : leg.points[0].map((v, i) => (v + leg.points[leg.points.length - 1][i]) / 2);
     // 1) Reisi + sääri + kenkä eteen lonkan ympäri (-90° X:n ympäri).
-    for (const p of [thigh, shin, shoe, leg]) {
+    for (const p of [thigh, shin, ...shoeMembers(parts, side), leg]) {
       if (!p?.points?.length) continue;
       p.points = p.points.map((q) => rotX(q, hip, -90));
     }
     // 2) Sääri + kenkä alas uuden polven ympäri (+90° X:n ympäri).
     // Polven uusi paikka on lonkan ympäri kierretyn polven paikka:
     const kneeNow = rotX(knee, hip, -90);
-    for (const p of [shin, shoe]) {
+    for (const p of [shin, ...shoeMembers(parts, side)]) {
       if (!p?.points?.length) continue;
       p.points = p.points.map((q) => rotX(q, kneeNow, 90));
     }
@@ -285,7 +296,7 @@ export function walkPose(parts, phase, amp = 1) {
     // 1) Reisi + sääri + kenkä eteen/taakse lonkan ympäri.
     // Eteen = negatiivinen (kuten sitPose: -90° vei reiden eteen).
     const thighDeg = -25 * a * Math.sin(ph);
-    for (const p of [thigh, shin, shoe, leg]) {
+    for (const p of [thigh, shin, ...shoeMembers(parts, side), leg]) {
       if (!p?.points?.length) continue;
       p.points = p.points.map((q) => rotX(q, hip, thighDeg));
     }
@@ -293,7 +304,7 @@ export function walkPose(parts, phase, amp = 1) {
     // (jalka ilmassa), suoristuu kun jalka painuu maahan.
     const kneeDeg = 30 * a * Math.max(0, Math.cos(ph));
     const kneeNow = rotX(knee, hip, thighDeg);
-    for (const p of [shin, shoe]) {
+    for (const p of [shin, ...shoeMembers(parts, side)]) {
       if (!p?.points?.length) continue;
       p.points = p.points.map((q) => rotX(q, kneeNow, kneeDeg));
     }
@@ -403,6 +414,67 @@ export function isCraneAligned(slew) {
   return Math.abs(wrapAngle(slew)) <= CRANE_SLEW_ALIGN_RAD;
 }
 
+/**
+ * Kääntyvän yläosan pisteen maailmanpaikka käännön jälkeen
+ * (kierto maston akselin ympäri — sama kaava kuin craneDoorAt,
+ * selaimessa varmistettu 2026-12-19). `local` on pisteen paikka
+ * käännön 0 asennossa (kirjaston koordinaatit).
+ */
+export function craneTopPointAt(local, slew) {
+  const dx = local[0] - CRANE_PIVOT.x;
+  const dz = local[2] - CRANE_PIVOT.z;
+  const c = Math.cos(slew), s = Math.sin(slew);
+  return [CRANE_PIVOT.x + dx * c + dz * s, local[1], CRANE_PIVOT.z - dx * s + dz * c];
+}
+
+/**
+ * Koukun nosto/lasku (Mika 2026-12-23: kurki taikurin ohjaamaksi
+ * työkaluksi). Mitat kirjastosta (SenaatintoriPreset.mjs buildCrane):
+ * vaunu (166,5, 42,9, 69,5), alapinta 42,65; vaijerit y 35,35–42,65
+ * (pituus 7,3 m); koukkuplokki keskipiste 34,9 (1,0 m korkea),
+ * kaaren alin kohta 33,17; kuorma keskipiste 31,9 (2,0 m korkea,
+ * pohja 30,9 — plokin keskeltä kuorman pohjaan 4,0 m).
+ * Rajat: alas niin, että kuorman pohja koskettaa maata (plokki 4,0 m);
+ * ylös niin, että plokin yläreuna (42,5) jää vaunun alapinnan
+ * (42,65) alle — koukku ei nouse vaunun yläpuolelle. Nopeus 1,0 m/s
+ * kuten kiipeäminen (hidas, kuten oikea kurki).
+ */
+export const CRANE_HOOK = Object.freeze({
+  trolleyX: 166.5, trolleyZ: 69.5,
+  cableTopY: 42.65, cableLen: 7.3,
+  hookY0: 34.9, loadY0: 31.9, loadDropM: 3.0,
+  hookMinY: 4.0, hookMaxY: 42.0,
+});
+export const CRANE_HOOK_SPEED_M_S = 1.0;
+
+/** Koukkuaskel: input -1..1 (positiivinen = ylös), dt s; rajat pitävät. */
+export function hookStep(y, input, dt) {
+  const u = Math.max(-1, Math.min(1, input ?? 0));
+  const next = y + u * CRANE_HOOK_SPEED_M_S * dt;
+  return Math.max(CRANE_HOOK.hookMinY, Math.min(CRANE_HOOK.hookMaxY, next));
+}
+
+/** Kuorman keskipisteen korkeus koukun korkeudesta (kuorma roikkuu kiinni). */
+export function hookLoadY(hookY) {
+  return hookY - CRANE_HOOK.loadDropM;
+}
+
+/**
+ * Ohjaamon ohjainsauvojen kallistus (rad, kantapisteen ympäri):
+ * vasen tikku = kääntö (sivulle: negatiivinen = vasemmalle),
+ * oikea tikku = koukku (eteen/taakse: positiivinen = veto taakse
+ * = koukku ylös, kuten oikean kurjen ohjaimessa). Maksimi ~20°,
+ * jotta tikku näkyy selvästi mutta ei kaadu konsolin läpi.
+ */
+export const CAB_STICK_MAX_TILT_RAD = 0.35;
+export function cabStickTilts(slewInput, hookInput) {
+  const clamp = (v) => Math.max(-1, Math.min(1, v ?? 0));
+  return {
+    left: clamp(slewInput) * CAB_STICK_MAX_TILT_RAD,
+    right: clamp(hookInput) * CAB_STICK_MAX_TILT_RAD,
+  };
+}
+
 export function isOnCranePlatform(x, z) {
   return x >= CRANE_PLATFORM.x0 && x <= CRANE_PLATFORM.x1
     && z >= CRANE_PLATFORM.z0 && z <= CRANE_PLATFORM.z1;
@@ -467,13 +539,13 @@ export function climbPose(parts, phase) {
         ? leg.points[1]
         : leg.points[0].map((v, i) => (v + leg.points[leg.points.length - 1][i]) / 2);
       const thighDeg = -30 * Math.sin(ph);
-      for (const p of [thigh, shin, shoe, leg]) {
+      for (const p of [thigh, shin, ...shoeMembers(parts, side), leg]) {
         if (!p?.points?.length) continue;
         p.points = p.points.map((q) => rotX(q, hip, thighDeg));
       }
       const kneeDeg = 45 * Math.max(0, Math.cos(ph));
       const kneeNow = rotX(knee, hip, thighDeg);
-      for (const p of [shin, shoe]) {
+      for (const p of [shin, ...shoeMembers(parts, side)]) {
         if (!p?.points?.length) continue;
         p.points = p.points.map((q) => rotX(q, kneeNow, kneeDeg));
       }

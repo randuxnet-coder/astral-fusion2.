@@ -56,7 +56,7 @@ function buildSpark(Babylon, scene) {
   const indices = [];
   const normals = [0, 0, 1];
   for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 0.09 : 0.04;
+    const r = i % 2 === 0 ? 0.13 : 0.055;
     const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
     positions.push(Math.cos(a) * r, Math.sin(a) * r, 0);
     normals.push(0, 0, 1);
@@ -77,6 +77,23 @@ function buildSpark(Babylon, scene) {
   star.billboardMode = Babylon.Mesh.BILLBOARDMODE_ALL;
   star.setEnabled(false);
   return star;
+}
+
+/** Kristallihehku 3.0:n loitsuun: hehkuva sininen oktaedri sauvan
+ *  kärjessä (referenssimallin sauvan hehkuva kristalli).
+ *  Tähtikipinä ei näkynyt yhdessäkään loitsuhetken kuvakaappauksessa
+ *  (2026-12-23) — kristalli on se, minkä on pakko näkyä. */
+function buildCrystalGlow(Babylon, scene) {
+  const glow = Babylon.MeshBuilder.CreatePolyhedron("crystal-glow", { type: 1, size: 0.09 }, scene);
+  const mat = new Babylon.StandardMaterial("crystal-glow-mat", scene);
+  mat.diffuseColor = new Babylon.Color3(0.31, 0.64, 0.91);
+  mat.emissiveColor = new Babylon.Color3(0.2, 0.5, 1);
+  mat.specularColor = new Babylon.Color3(0, 0, 0);
+  mat.alpha = 0.9;
+  glow.material = mat;
+  glow.isPickable = false;
+  glow.setEnabled(false);
+  return glow;
 }
 
 async function createEngine(canvas) {
@@ -151,7 +168,7 @@ async function mount() {
   // välitön eikä vaadi meshien purkua/uudelleenrakennusta.
   const rendererV1 = createWizardRenderer(Babylon, scene, model, material);
   const parts30 = buildTaikuri30(model);
-  const renderer30 = createWizardRenderer(Babylon, scene, model, material, parts30.wizard);
+  const renderer30 = createWizardRenderer(Babylon, scene, model, material, parts30.wizard, { hatRing: true });
   // Tähtikipinä loitsuun (3.0): litteä 5-sakarainen tähti, joka
   // katsoo aina kameraan (billboard), näkyy vain osoituksen aikana.
   const spark = buildSpark(Babylon, scene);
@@ -159,6 +176,12 @@ async function mount() {
   sparkLight.diffuse = new Babylon.Color3(1, 0.85, 0.4);
   sparkLight.intensity = 0;
   sparkLight.range = 3;
+  // Kristallihehku sauvan kärkeen (loitsun luettava visuaali).
+  const crystalGlow = buildCrystalGlow(Babylon, scene);
+  const crystalLight = new Babylon.PointLight("crystal-light", new Babylon.Vector3(0, 1, 0), scene);
+  crystalLight.diffuse = new Babylon.Color3(0.3, 0.6, 1);
+  crystalLight.intensity = 0;
+  crystalLight.range = 3;
   let renderer = rendererV1;
   let wizardRoot = renderer.root;
   let hatRoot = renderer.hatRoot;
@@ -370,10 +393,20 @@ async function mount() {
           spark.scaling = new Babylon.Vector3(sparkK, sparkK, sparkK);
           sparkLight.position = new Babylon.Vector3(...world);
           sparkLight.intensity = 2 * sparkK;
+          // Kristallihehku samaan paikkaan: sininen oktaedri, joka
+          // kasvaa osoituksen aikana (0,7–1,6×), + sininen valo.
+          const g = 0.7 + 0.9 * sparkK;
+          crystalGlow.setEnabled(true);
+          crystalGlow.position = new Babylon.Vector3(...world);
+          crystalGlow.scaling = new Babylon.Vector3(g, g, g);
+          crystalLight.position = new Babylon.Vector3(...world);
+          crystalLight.intensity = 3 * sparkK;
         }
       } else {
         spark.setEnabled(false);
         sparkLight.intensity = 0;
+        crystalGlow.setEnabled(false);
+        crystalLight.intensity = 0;
       }
       const desired = new Babylon.Vector3(s30.x, s30.y + 1.1, s30.z);
       camera.target = Babylon.Vector3.Lerp(camera.target, desired, 0.15);

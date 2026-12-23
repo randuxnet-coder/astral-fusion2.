@@ -16,7 +16,7 @@
  * Puhdas logiikka (kuten taikuri-logic01.mjs): ei DOMia, ei Babylonia.
  * Demot (pelattava esikatselu + Senaatintorin kartta) ajavat tätä.
  */
-import { buildWizard, cloneParts } from "./taikuri-logic01.mjs";
+import { buildWizard, cloneParts, shoeMembers } from "./taikuri-logic01.mjs";
 
 export const TAIKURI30_ID = "taikuri-3-0";
 export const TAIKURI30_NAME = "Taikuri 3.0";
@@ -77,41 +77,121 @@ function ovalPoints(c, r, n = 12) {
   return pts;
 }
 
+/** Ulkonäkö (Meta AI:n "UUSI TAIKURI" -referenssi, Mika 2026-12-23):
+ *  tummansininen takki kultareunuksilla, pitkä harmaa parta,
+ *  koristeellinen sauva hehkuvalla sinisellä kristallilla. */
+export const TAIKURI30_COAT_NAVY = "#1e3a6e";
+export const TAIKURI30_BOOT_BROWN = "#6b4a2b";
+export const TAIKURI30_BEARD_GREY = "#d5d5d5";
+export const TAIKURI30_CRYSTAL_BLUE = "#4fa3e8";
+export const TAIKURI30_GOLD = "#e7bd6b";
+export const TAIKURI30_RED = "#8a2f3c";
+/** Sauvan pituus (m): referenssin pitkä sauva (olalta polven alle),
+ *  ei V1:n 0,665 m pikku tikku. */
+export const TAIKURI30_WAND_LENGTH_M = 1.3;
+
 /**
  * Rakenna Taikuri 3.0 mallimoduuleista. Pohja on sama taikuri kuin
- * V1:llä (A08a + D16ZB + D16W), mutta:
- * - parta lisätään rinnan etupuolelle (ei vartalon läpi),
- * - sauva siirretään vyöltä selkään (viitan taakse, vinottain
- *   vasemmalta olalta oikealle lantiolle),
- * - hattu on sama (siinä ei ole sulkaa).
- * Palauttaa { wizard (106 osaa), hat, rabbit } kuten buildWizard.
+ * V1:llä (A08a + D16ZB + D16W), mutta ulkonäkö on referenssimallin
+ * ("UUSI TAIKURI", Meta AI) mukainen:
+ * - takki + housut tummansinisiä (#1e3a6e), vyö punainen, kengät
+ *   ruskeat kultareunuksella, olkapoletit kultaa, punaiset
+ *   koristeet rinnan etupuolella; viitta säilyy ennallaan
+ * - pitkä harmaa parta leuasta rinnan puoliväliin (3 ovaalia),
+ *   ei pieni tumma tupsu
+ * - sauva on pitkä koristeellinen sauva (1,3 m, ruskea varsi,
+ *   kultarenkaat, vihreä + sininen kivi, hehkuva sininen kristalli
+ *   kärjessä), levossa selässä viitan takana vinottain
+ * - hattu on sama (siinä ei ole sulkaa); hatun tähtirengas
+ *   rakennetaan renderöijässä (taikuri-render01.mjs).
+ * Palauttaa { wizard (120 osaa), hat, rabbit } kuten buildWizard.
  */
 export function buildTaikuri30(model) {
   const { wizard, hat, rabbit } = buildWizard(model);
   const byName = (n) => wizard.find((p) => p.name === n);
-  // Parran väri hiuksista (D16V:n paletti: #29233e); varalla sama.
-  const hair = wizard.find((p) => /hius/i.test(p.name || ""));
-  const beardColor = hair?.color || "#29233e";
-  // Parta: ovaali leuasta rinnan puoliväliin, rinnan etupuolella.
-  // Vartalo (keskipiste y 0,82, etupinta z +0,21 yläosassa kapeampi):
-  // parran takaosa pysyy vartalon etupinnan ulkopuolella joka
-  // korkeudella; yläpää nojaa leukaa kohti (kierto leuan ympäri).
-  const beardCenter = [0, 1.12, 0.23];
-  const beardRadii = [0.085, 0.20, 0.04];
-  const chinPivot = [0, 1.32, 0.10];
-  const beardPoints = ovalPoints(beardCenter, beardRadii).map((p) => rotX(p, chinPivot, -12));
-  wizard.push({
-    name: "Taikurin parta",
-    color: beardColor,
-    points: beardPoints,
-  });
-  // Sauva selkään: säilytä pituus (0,64 m), suunta vinottain alas.
+  // Takki + housut tummansinisiksi (V1:n violetti #633ca0 / housujen
+  // #312d48 pois); vyö punaiseksi, kengät ruskeiksi. Vain 3.0:n
+  // kopio muuttuu — V1 säilyy ennallaan.
+  for (const n of ["Taikurin vartalo", "Taikurin rinta", "Taikurin hartiat", "Taikurin vyötärö", "Taikurin lantio",
+    "Oikea olkavarsi", "Oikea kyynärpää", "Oikea kyynärvarsi",
+    "Vasen olkavarsi", "Vasen kyynärpää", "Vasen kyynärvarsi",
+    "Taikurin puku käänne oikea", "Taikurin puku käänne vasen",
+    "Taikurin puku liepe oikea", "Taikurin puku liepe vasen",
+    "Oikea jalka", "Oikea reisi", "Oikea sääri",
+    "Vasen jalka", "Vasen reisi", "Vasen sääri"]) {
+    const p = byName(n);
+    if (p) p.color = TAIKURI30_COAT_NAVY;
+  }
+  const belt = byName("Taikurin puku vyö");
+  if (belt) belt.color = TAIKURI30_RED;
+  for (const side of ["Oikea", "Vasen"]) {
+    const shoe = byName(side + " kenkä");
+    if (shoe) shoe.color = TAIKURI30_BOOT_BROWN;
+  }
+  // Pitkä harmaa parta: 3 päällekkäistä ovaalia leuasta (y 1,37)
+  // rinnan puoliväliin (y 0,72). Vartalo-ellipsoidi (keskipiste
+  // (0,0.82,0), säteet 0.27/0.45/0.21): parran takaosa pysyy
+  // etupinnan ulkopuolella joka korkeudella (z >= 0,19).
+  for (const [name, center, radii] of [
+    ["Taikurin parta", [0, 1.25, 0.23], [0.10, 0.12, 0.04]],
+    ["Taikurin parta 2", [0, 1.03, 0.25], [0.09, 0.12, 0.035]],
+    ["Taikurin parta 3", [0, 0.83, 0.25], [0.06, 0.11, 0.035]],
+  ]) {
+    wizard.push({ name, color: TAIKURI30_BEARD_GREY, points: ovalPoints(center, radii) });
+  }
+  // Olkapoletit: litteät kultakiekot olkapäiden päällä
+  // (olkapään/olkavarren yläpinnan päällä, y 1,20).
+  for (const [side, x] of [["Oikea", 0.32], ["Vasen", -0.32]]) {
+    wizard.push({
+      name: `Taikurin olkapoletti ${side.toLowerCase()}`,
+      color: TAIKURI30_GOLD,
+      points: ovalPoints([x, 1.20, 0.0], [0.09, 0.025, 0.055]),
+    });
+  }
+  // Punaiset koristeet rinnan etupuolella, parran sivussa
+  // (rinnan etupinta y 0,98:ssa z ~0,21 — koristeet sen edessä).
+  for (const [side, x] of [["Oikea", 0.13], ["Vasen", -0.13]]) {
+    wizard.push({
+      name: `Taikurin puku koriste ${side.toLowerCase()}`,
+      color: TAIKURI30_RED,
+      points: ovalPoints([x, 0.98, 0.23], [0.04, 0.06, 0.015]),
+    });
+  }
+  // Saappaiden kultareuna: litteä kultakiekko nilkan ympärillä
+  // (kengän yläpinnan y 0,125 yläpuolella). Seuraa kenkää joka
+  // asennossa (shoeMembers, taikuri-logic01.mjs).
+  for (const [side, x] of [["Oikea", 0.18], ["Vasen", -0.18]]) {
+    wizard.push({
+      name: `${side} saappaan reuna`,
+      color: TAIKURI30_GOLD,
+      points: ovalPoints([x, 0.14, 0.02], [0.075, 0.02, 0.075]),
+    });
+  }
+  // Sauva selkään: pitkä (1,3 m), ruskea varsi, vinottain alas
+  // (vasemmalta olalta oikealle polvelle), viitan takana
+  // (viitan selän takapinta z -0,33 — sauva sen takana).
   const wand = byName("Taikurin sauva");
+  const wandTop = [-0.18, 1.62, -0.36];
+  const wandDir = norm([0.25, -0.97, 0]);
+  const wandLen = TAIKURI30_WAND_LENGTH_M;
   if (wand?.points?.length === 2) {
-    const len = Math.hypot(...sub(wand.points[1], wand.points[0]));
-    const top = [-0.15, 1.25, -0.36]; // vasen lapaluu, viitan takana
-    const dir = norm([0.5, -0.85, 0]);
-    wand.points = [top, add(top, mul(dir, len))];
+    wand.points = [wandTop, add(wandTop, mul(wandDir, wandLen))];
+    wand.color = TAIKURI30_BOOT_BROWN;
+    wand.width = 0.02; // varren paksuus 4 cm (renderöijän sylinteri)
+  }
+  // Sauvan koristeet: renkaat + kivet + kristalli kärjessä.
+  // wandT on paikka sauvan akselilla (0 = tyvi, 1 = kärki):
+  // wandToHand siirtää koristeet sauvan mukana käteen.
+  const shaftPoint = (t) => add(wandTop, mul(wandDir, wandLen * t));
+  for (const [name, t, color, radii] of [
+    ["Taikurin sauvan rengas 1", 0.3, TAIKURI30_GOLD, [0.03, 0.03, 0.03]],
+    ["Taikurin sauvan rengas 2", 0.55, TAIKURI30_GOLD, [0.03, 0.03, 0.03]],
+    ["Taikurin sauvan rengas 3", 0.8, TAIKURI30_GOLD, [0.03, 0.03, 0.03]],
+    ["Taikurin sauvan kivi vihreä", 0.42, "#2e8b57", [0.022, 0.022, 0.022]],
+    ["Taikurin sauvan kivi sininen", 0.68, "#3f7fbf", [0.022, 0.022, 0.022]],
+    ["Taikurin sauvan kristalli", 1.06, TAIKURI30_CRYSTAL_BLUE, [0.028, 0.055, 0.028]],
+  ]) {
+    wizard.push({ name, color, points: ovalPoints(shaftPoint(t), radii), wandT: t });
   }
   return { wizard, hat, rabbit };
 }
@@ -151,6 +231,31 @@ export function wandHandPoints(live) {
  * live on klooni tallennetusta taikurista, joten sauvan nykyiset
  * pisteet ovat selkäasento. Muokkaa osat paikallaan.
  */
+/**
+ * Sauvan koristeet (renkaat, kivet, kristalli) takaisin sauvan
+ * akselille: jokainen osa keskitetään uudelleen sauvan nykyisen
+ * asennon kohdalle (wandT = paikka akselilla, 0 = tyvi, 1 = kärki).
+ * Puhdas siirto — muoto säilyy, eikä kertymistä synny, koska
+ * jokainen ruutu kloonataan mallista (cloneParts) ennen poseja.
+ * Tarvitaan sekä loitsussa (wandToHand siirtää sauvan) että
+ * heilautuksessa (D16V-wave siirtää sauvan käteen suoraan).
+ * V1:llä ei ole wandT-osia, joten ei vaikutusta.
+ */
+export function recenterWandDecorations(live) {
+  if (!Array.isArray(live)) return live;
+  const wand = live.find((p) => p.name === "Taikurin sauva");
+  if (!wand?.points?.length || wand.points.length < 2) return live;
+  for (const part of live) {
+    if (!part || typeof part.wandT !== "number" || !Number.isFinite(part.wandT) || !part.points?.length) continue;
+    const t = part.wandT;
+    const target = wand.points[0].map((v, j) => v + (wand.points[1][j] - v) * t);
+    const center = part.points.reduce((acc, p) => acc.map((v, j) => v + p[j] / part.points.length), [0, 0, 0]);
+    const delta = target.map((v, j) => v - center[j]);
+    part.points = part.points.map((p) => p.map((v, j) => v + delta[j]));
+  }
+  return live;
+}
+
 export function wandToHand(live, k) {
   if (!Array.isArray(live)) return live;
   const kk = clamp01(k);
@@ -160,6 +265,8 @@ export function wandToHand(live, k) {
   const wand = live.find((p) => p.name === "Taikurin sauva");
   if (!wand?.points?.length) return live;
   wand.points = wand.points.map((p, i) => p.map((v, j) => v + (hand[i][j] - v) * kk));
+  // Koristeet seuraavat sauvaa käteen (renkaat/kivet/kristalli).
+  recenterWandDecorations(live);
   return live;
 }
 
@@ -183,6 +290,8 @@ export function bowPose(parts, t) {
     return /^(Taikurin pää|Taikurin leuka|Taikurin vartalo|Taikurin parta|Taikurin sauva|Taikurin nenä)/.test(n)
       || /^(Oikea|Vasen) (olkavarsi|kyynärvarsi|kämmen|kyynärpää)/.test(n)
       || n.startsWith("Taikurin viitta")
+      || n.startsWith("Taikurin olkapoletti")
+      || n.startsWith("Taikurin puku")
       || /kalvosin · D16ZB$/.test(n)
       || /^Taikurin (kasvo|hius) .* · D16ZB$/.test(n);
   });
@@ -265,7 +374,7 @@ export function ripaskaPose(parts, t) {
     const shoe = byName(side + " kenkä");
     if (leg?.points?.length && thigh?.points?.length) {
       const hip = leg.points[0];
-      for (const p of [thigh, shin, shoe, leg]) {
+      for (const p of [thigh, shin, ...shoeMembers(parts, side), leg]) {
         if (!p?.points?.length) continue;
         p.points = p.points.map((q) => rotZ(q, hip, 12 * env * s));
       }
@@ -283,7 +392,7 @@ export function ripaskaPose(parts, t) {
   // Pieni eteenpäin kallistus tahdissa (+kulma, kuten kumarrus).
   const hip = [0, 0.5, 0];
   const lean = 5 * env * Math.abs(Math.sin(ph));
-  for (const p of parts.filter((q) => /^(Taikurin pää|Taikurin vartalo|Taikurin parta)/.test(q.name || ""))) {
+  for (const p of parts.filter((q) => /^(Taikurin pää|Taikurin vartalo|Taikurin parta|Taikurin olkapoletti|Taikurin puku koriste)/.test(q.name || ""))) {
     if (!p.points?.length) continue;
     p.points = p.points.map((q) => rotX(q, hip, lean));
   }

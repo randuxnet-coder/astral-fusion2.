@@ -367,7 +367,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // näkyy tikkaiden juurella ja tasanteella, tasanne on
   // groundYAtissa ja sen reuna rajoittaa kävelyä (40 m pudotus),
   // yläpäässä astutaan tasanteelle ja alapäässä takaisin maahan.
-  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
+  assert.match(source, /climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "kiipeämisen logiikka tuodaan");
   assert.match(source, /function climbableLadder\(\)/, "kiipeämisen ehto on oma apuri");
   assert.match(source, /function startClimb\(\)/, "kiipeämisen aloitus on oma apuri");
   assert.match(source, /wiz\.mode = "climb";/, "kiipeäminen on oma tila");
@@ -389,7 +389,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
 test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-18)", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // Logiikka (CRANE_CAB + isCabDoorNear) tuodaan, tila on 'cab'.
-  assert.match(source, /isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
+  assert.match(source, /isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M/, "ohjaamon logiikka tuodaan");
   assert.match(source, /function cabEnterable\(\)/, "sisäänmenon ehto on oma apuri");
   assert.match(source, /function enterCab\(\)/, "sisäänmeno on oma apuri");
   assert.match(source, /function exitCab\(\)/, "ulosmeno on oma apuri");
@@ -413,7 +413,7 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*wiz\.mode = "walk";\s*wiz\.inCab = false;/, "Pysäkille poistuu ensin ohjaamosta");
   // Painike + tilarivi + diag.
   assert.match(source, /cabBtn\.textContent = wiz\.mode === "cab" \? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";/, "painikkeen teksti riippuu tilasta");
-  assert.match(source, /" · ohjaamossa \(40 m\)"/, "tilarivi näyttää ohjaamon");
+  assert.match(source, /` · ohjaamossa \(40 m, koukku \$\{craneHookY\.toFixed\(1\)\} m\)`/, "tilarivi näyttää ohjaamon + koukun korkeuden");
   assert.match(source, /cabEnterable: cabEnterable\(\),/, "diag näyttää sisäänmenomahdollisuuden");
   assert.match(source, /inCab: !!wiz\.inCab,/, "diag näyttää ohjaamossa-tilan");
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
@@ -459,6 +459,97 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   assert.ok(html.includes("kääntää nosturia"), "ohje kertoo käännön ohjaamossa");
 });
 
+test("karttapohja-demo: nosturin yläosa pyörii maston akselilla, ei karkaa (pivot-korjaus 2026-12-23)", async () => {
+  // Kärjet ovat kirjaston maailman koordinaateissa; solmun alla
+  // niiden on oltava akselin suhteen, muuten solmun paikka
+  // (+152, +69,5) lisättäisiin kärkiin ja yläosa renderöityisi
+  // 166 m kaakkoon mastosta eikä pyörisi akselinsa ympäri
+  // (todettu NullEngine-kokeella: koukku (166,5, 34,9, 69,5)
+  // päätyi (318,5, 34,9, 139)). Sama vika selittää, miksei
+  // ohjaamoa/laseja/tikkuja löytynyt ulkoa eikä puomin valoriviä
+  // näkynyt yöllä — nekin olivat siirtyneinä.
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /positions\[i\] -= CRANE_PIVOT\.x;/, "kärjet akselin suhteen (x)");
+  assert.match(source, /positions\[i \+ 2\] -= CRANE_PIVOT\.z;/, "kärjet akselin suhteen (z)");
+  const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
+  const { Scene } = await import("@babylonjs/core/scene.js");
+  const { TransformNode } = await import("@babylonjs/core/Meshes/transformNode.js");
+  const { Mesh } = await import("@babylonjs/core/Meshes/mesh.js");
+  const { VertexData } = await import("@babylonjs/core/Meshes/mesh.vertexData.js");
+  const { Vector3 } = await import("@babylonjs/core/Maths/math.vector.js");
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  const pivot = new TransformNode("top", scene);
+  pivot.position = new Vector3(152, 0, 69.5);
+  // Koukkuplokin keskipiste kirjaston koordinaateissa; demossa
+  // kärjet tehdään akselin suhteen ennen meshin rakentamista.
+  const hookLocal = [166.5 - 152, 34.9, 69.5 - 69.5];
+  const mesh = new Mesh("hook", scene);
+  const vd = new VertexData();
+  vd.positions = [...hookLocal, ...hookLocal, ...hookLocal];
+  vd.indices = [0, 1, 2];
+  vd.applyToMesh(mesh, false);
+  mesh.parent = pivot;
+  const worldAt = (slew) => {
+    pivot.rotation.y = slew;
+    mesh.computeWorldMatrix(true);
+    return Vector3.TransformCoordinates(new Vector3(...hookLocal), mesh.getWorldMatrix());
+  };
+  const at0 = worldAt(0);
+  assert.ok(Math.abs(at0.x - 166.5) < 0.01 && Math.abs(at0.y - 34.9) < 0.01 && Math.abs(at0.z - 69.5) < 0.01,
+    `kääntö 0: koukku puomin alla (166,5, 34,9, 69,5), saatiin (${at0.x.toFixed(2)}, ${at0.y.toFixed(2)}, ${at0.z.toFixed(2)})`);
+  const atHalf = worldAt(0.5);
+  assert.ok(Math.abs(atHalf.x - 164.72) < 0.01 && Math.abs(atHalf.z - 62.55) < 0.01,
+    `kääntö 0,5 rad: koukku kiertää akselia (164,72, 62,55), saatiin (${atHalf.x.toFixed(2)}, ${atHalf.z.toFixed(2)})`);
+  assert.ok(Math.abs(Math.hypot(atHalf.x - 152, atHalf.z - 69.5) - 14.5) < 0.01,
+    "koukku pysyy 14,5 m etäisyydellä mastosta kääntyessä");
+  engine.dispose();
+});
+
+test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta (2026-12-23)", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // Logiikka tuodaan: hookStep, hookLoadY, cabStickTilts, CRANE_HOOK.
+  assert.match(source, /craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts,/, "koukun logiikka tuodaan");
+  // Koukun osat talletetaan yläosan rakentamisessa.
+  assert.match(source, /craneHookMeshes/, "koukun meshit talletetaan");
+  assert.match(source, /craneLoadMeshes/, "kuorman meshit talletetaan");
+  assert.match(source, /craneCableMeshes/, "vaijerien meshit talletetaan");
+  assert.match(source, /craneStickLeft = mesh/, "vasen tikku talletetaan");
+  assert.match(source, /craneStickRight = mesh/, "oikea tikku talletetaan");
+  // Tikut kallistuvat kantapisteensä ympäri (setPivotPoint kirjaston mitoista).
+  assert.match(source, /craneStickLeft\.setPivotPoint\(leftPivot\)/, "vasen tikku kallistuu kannastaan");
+  assert.match(source, /craneStickRight\.setPivotPoint\(rightPivot\)/, "oikea tikku kallistuu kannastaan");
+  // Ohjaus vain ohjaamossa: W/S + joystickin pystyveto + napit (pito).
+  assert.match(source, /if \(wizardKeys\.has\("KeyW"\) \|\| wizardKeys\.has\("ArrowUp"\)\) hook \+= 1;/, "W/↑ nostaa koukkua");
+  assert.match(source, /if \(wizardKeys\.has\("KeyS"\) \|\| wizardKeys\.has\("ArrowDown"\)\) hook -= 1;/, "S/↓ laskee koukkua");
+  assert.match(source, /if \(wizardJoy\.active\) hook \+= -wizardJoy\.y;/, "joystickin pystyveto nostaa/laskee");
+  assert.match(source, /craneHookY = hookStep\(craneHookY, craneHookInput, dt\);/, "koukku etenee askelittain rajoineen");
+  assert.match(source, /applyCraneHook\(craneHookY - CRANE_HOOK\.hookY0\);/, "koukku/kuorma/vaijerit seuraavat korkeutta");
+  assert.match(source, /bindHookButton\(document\.querySelector\("#wizardHookUpBtn"\), 1\);/, "koukun nostonappula");
+  assert.match(source, /bindHookButton\(document\.querySelector\("#wizardHookDownBtn"\), -1\);/, "koukun laskunappula");
+  // Vaijerit venyvät: skaalaus + siirto pitää yläpään vaunussa.
+  assert.match(source, /const s = \(CRANE_HOOK\.cableLen - dy\) \/ CRANE_HOOK\.cableLen;/, "vaijerin venymä lasketaan");
+  assert.match(source, /m\.scaling\.y = s; m\.position\.y = p;/, "vaijeri venyy yläpää kiinni");
+  // Tikut kallistuvat syötteen mukaan joka ruutu.
+  assert.match(source, /const tilts = cabStickTilts\(craneSlewInput, craneHookInput\);/, "tikkujen kallistus lasketaan syötteestä");
+  assert.match(source, /if \(craneStickLeft\) craneStickLeft\.rotation\.x = tilts\.left;/, "vasen tikku kallistuu käännön mukaan");
+  assert.match(source, /if \(craneStickRight\) craneStickRight\.rotation\.z = tilts\.right;/, "oikea tikku kallistuu koukun mukaan");
+  // Napit näkyvät vain ohjaamossa; diag näyttää koukun tilan.
+  assert.match(source, /hookUpBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "nostonappula vain ohjaamossa");
+  assert.match(source, /hookDownBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "laskunappula vain ohjaamossa");
+  assert.match(source, /hookY: Math\.round\(craneHookY \* 100\) \/ 100,/, "diag näyttää koukun korkeuden");
+  assert.match(source, /loadY: Math\.round\(hookLoadY\(craneHookY\) \* 100\) \/ 100,/, "diag näyttää kuorman korkeuden");
+  assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
+  assert.match(source, /stickLeftDeg: Math\.round\(craneSlewInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää vasemman tikun kallistuksen");
+  assert.match(source, /stickRightDeg: Math\.round\(craneHookInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää oikean tikun kallistuksen");
+  // Poistumissääntö säilyy: ulos vain kohdallaan olevasta ohjaamosta.
+  assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) return;/, "poistuminen vaatii yhä kohdallaan olevan ohjaamon");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  assert.ok(html.includes('id="wizardHookUpBtn"'), "HTML:ssä on #wizardHookUpBtn");
+  assert.ok(html.includes('id="wizardHookDownBtn"'), "HTML:ssä on #wizardHookDownBtn");
+  assert.ok(html.includes("nostaa/laskee koukkua"), "ohje kertoo koukun noston ohjaamossa");
+});
+
 test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // Rento normaaliasento: idlePose tuodaan ja sitä kutsutaan
@@ -472,6 +563,32 @@ test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", ()
   // (oikea käsi) ja tikkaat kiivetessä (molemmat kädet).
   assert.match(source, /if \(waveT >= 0\) gripFingers\(live, "Oikea", 1\);/, "sauvaote heilautuksessa");
   assert.match(source, /if \(wiz\.mode === "climb"\) \{ gripFingers\(live, "Oikea", 1\); gripFingers\(live, "Vasen", 1\); \}/, "molempien käsien ote tikkaille");
+});
+
+test("karttapohja-demo: Taikuri 3.0 — hahmonvalinta napautettavissa + kristallihehku loitsussa (2026-12-23)", () => {
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // Hahmonvalintanapit EIVÄT ole #panelissa: 2D-apuikkuna peitti
+  // ne kapealla puhelimella, klikkaus hylättiin "covered" ja
+  // vaihto onnistui vain Tab+Enterillä (2026-12-23).
+  const panelStart = html.indexOf('id="panel"');
+  const panelEnd = html.indexOf("</div></div>", panelStart); // #panel + #hud sulkeutuvat
+  const charsIdx = html.indexOf('id="chars"');
+  assert.ok(charsIdx > panelEnd, "#chars on #panelin sisällä (apuikkuna peittää)");
+  const actionsStart = html.indexOf('id="actions"');
+  const actionsEnd = html.indexOf("</div>", html.indexOf('id="wizardPovBtn"'));
+  assert.ok(charsIdx > actionsStart && charsIdx < actionsEnd, "#chars ei ole #actionsissa");
+  assert.ok(html.includes('id="charV1Btn"') && html.includes('id="char30Btn"'), "valintanapit puuttuvat");
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  // 3.0:n renderöijä saa hatun tähtirenkaan; koristeet seuraavat sauvaa.
+  assert.match(source, /createWizardRenderer\(Babylon, scene, wizardModel, wizardMaterial, parts30\.wizard, \{ hatRing: true \}\)/, "3.0:n hatussa tähtirengas");
+  assert.match(source, /recenterWandDecorations\(live\);/, "sauvan koristeet keskitetään akselille");
+  // Loitsun visuaali: kristallihehku (oktaedri + sininen valo)
+  // sauvan kärjessä, tähti isompana. Ei CreatePolygonia.
+  assert.match(source, /function buildCrystalGlow30\(Babylon, scene\)/, "kristallihehkun rakentaja on");
+  assert.match(source, /CreatePolyhedron\("crystal-glow", \{ type: 1, size: 0\.09 \}, scene\)/, "hehku on oktaedri");
+  assert.match(source, /crystalGlow30\.position = new Babylon\.Vector3\(\.\.\.world\);/, "hehku sauvan kärjessä");
+  assert.match(source, /crystalLight30\.intensity = 3 \* sparkK30;/, "sininen valo osoituksen aikana");
+  assert.match(source, /const r = i % 2 === 0 \? 0\.13 : 0\.055;/, "tähti isompana (0,13/0,055)");
 });
 
 test("karttapohja-demo: diag ajettavissa URL-parametrilla ilman konsolia", () => {

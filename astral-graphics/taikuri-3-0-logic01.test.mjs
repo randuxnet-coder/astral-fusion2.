@@ -12,10 +12,17 @@ import {
   TAIKURI30_START,
   TAIKURI30_WALK_SPEED_M_S,
   TAIKURI30_RUN_SPEED_M_S,
+  TAIKURI30_COAT_NAVY,
+  TAIKURI30_BOOT_BROWN,
+  TAIKURI30_BEARD_GREY,
+  TAIKURI30_CRYSTAL_BLUE,
+  TAIKURI30_GOLD,
+  TAIKURI30_WAND_LENGTH_M,
   buildTaikuri30,
   spellMix,
   wandToHand,
   wandHandPoints,
+  recenterWandDecorations,
   bowPose,
   bowAngle,
   victoryPose,
@@ -29,7 +36,25 @@ import {
   saveTaikuri30,
   loadTaikuri30,
 } from './taikuri-3-0-logic01.mjs';
-import { buildWizard, cloneParts, gripFingers } from './taikuri-logic01.mjs';
+import {
+  buildWizard,
+  cloneParts,
+  gripFingers,
+  walkPose,
+  sitPose,
+  CRANE_CAB,
+  CRANE_PLATFORM,
+  CRANE_HOOK,
+  isCabDoorNear,
+  craneDoorAt,
+  slewStep,
+  isCraneAligned,
+  hookStep,
+  hookLoadY,
+  cabStickTilts,
+  climbStep,
+  isOnCranePlatform,
+} from './taikuri-logic01.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const boardDir = path.resolve(dir, '..', 'board-source', 'board', 'liitutaulu');
@@ -72,40 +97,72 @@ const mean = (pts) => pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length
 const byName = (parts, n) => parts.find((p) => p.name === n);
 const close = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 
-test('buildTaikuri30: 106 osaa, parta rinnan etupuolella (ei vartalon läpi)', () => {
+test('buildTaikuri30: 120 osaa, pitkä harmaa parta rintaan asti, tummansininen takki (referenssi 2026-12-23)', () => {
   const { wizard, hat } = buildTaikuri30(model);
-  assert.equal(wizard.length, 106, `osia ${wizard.length}`);
+  assert.equal(wizard.length, 120, `osia ${wizard.length}`);
   assert.equal(TAIKURI30_ID, 'taikuri-3-0');
   // Hatussa ei ole sulkaa.
   assert.ok(!hat.some((p) => /sulka/i.test(p.name || '')), 'hatussa sulka?');
-  const beard = byName(wizard, 'Taikurin parta');
-  assert.ok(beard, 'parta puuttuu');
-  assert.equal(beard.points.length, 36, 'parran pisteet');
-  // Parta on rinnan edessä: leuasta (y 1,3) rinnan puoliväliin (y ~0,95).
-  const ys = beard.points.map((p) => p[1]);
-  assert.ok(Math.min(...ys) > 0.9 && Math.max(...ys) < 1.4, `parran y ${Math.min(...ys)}-${Math.max(...ys)}`);
-  const zs = beard.points.map((p) => p[2]);
-  assert.ok(Math.min(...zs) > 0.15, `parran z min ${Math.min(...zs)}`);
+  // Pitkä harmaa parta: 3 ovaalia leuasta (y 1,37) rinnan
+  // puoliväliin (y 0,72) — ei pieni tumma tupsu.
+  const beards = wizard.filter((p) => /^Taikurin parta/.test(p.name || ''));
+  assert.equal(beards.length, 3, 'parran osat');
+  for (const b of beards) {
+    assert.equal(b.color, TAIKURI30_BEARD_GREY, 'parran väri');
+    assert.equal(b.points.length, 36, 'parran pisteet');
+  }
+  const allYs = beards.flatMap((b) => b.points.map((p) => p[1]));
+  assert.ok(Math.min(...allYs) > 0.7 && Math.min(...allYs) < 0.75, `parran ala ${Math.min(...allYs)}`);
+  assert.ok(Math.max(...allYs) > 1.35 && Math.max(...allYs) < 1.4, `parran ylä ${Math.max(...allYs)}`);
+  const allZs = beards.flatMap((b) => b.points.map((p) => p[2]));
+  assert.ok(Math.min(...allZs) > 0.15, `parran z min ${Math.min(...allZs)}`);
   // Parta ei leikkaa vartalo-ellipsoidia (keski (0,0.82,0), säteet 0.27/0.45/0.21).
-  for (const p of beard.points) {
+  for (const b of beards) for (const p of b.points) {
     const v = (p[0] / 0.27) ** 2 + ((p[1] - 0.82) / 0.45) ** 2 + (p[2] / 0.21) ** 2;
     assert.ok(v > 1.0, `parta vartalon sisällä: ${p} -> ${v}`);
   }
+  // Takki + housut tummansinisiä, kengät ruskeat, olkapoletit
+  // kultaa, punaiset koristeet rinnassa, saappaan kultareuna.
+  assert.equal(byName(wizard, 'Taikurin vartalo').color, TAIKURI30_COAT_NAVY, 'takki');
+  assert.equal(byName(wizard, 'Oikea jalka').color, TAIKURI30_COAT_NAVY, 'housut');
+  assert.equal(byName(wizard, 'Oikea kenkä').color, TAIKURI30_BOOT_BROWN, 'kengät');
+  assert.equal(byName(wizard, 'Taikurin olkapoletti oikea').color, TAIKURI30_GOLD, 'olkapoletti');
+  assert.equal(byName(wizard, 'Taikurin olkapoletti vasen').color, TAIKURI30_GOLD, 'olkapoletti vasen');
+  assert.ok(byName(wizard, 'Taikurin puku koriste oikea'), 'rintakoriste puuttuu');
+  assert.ok(byName(wizard, 'Oikea saappaan reuna'), 'saappaan reuna puuttuu');
+  // V1 säilyy ennallaan: violetti takki, 105 osaa, tumma tupsu.
+  const v1 = buildWizard(model);
+  assert.equal(v1.wizard.length, 105, 'V1:n osat');
+  assert.equal(byName(v1.wizard, 'Taikurin vartalo').color, '#633ca0', 'V1:n takki');
+  assert.ok(!v1.wizard.some((p) => /olkapoletti|sauvan/.test(p.name || '')), 'V1:llä koristeita?');
 });
 
-test('buildTaikuri30: sauva selässä (viitan takana), pituus säilyy', () => {
+test('buildTaikuri30: pitkä koristesauva selässä (kristalli, renkaat, kivet)', () => {
   const { wizard } = buildTaikuri30(model);
   const wand = byName(wizard, 'Taikurin sauva');
   assert.ok(wand, 'sauva puuttuu');
   assert.equal(wand.points.length, 2);
   // Viitan selän takapinta on z -0,33 — sauva sen takana.
   assert.ok(wand.points.every((p) => p[2] <= -0.34), `sauvan z ${JSON.stringify(wand.points)}`);
-  // Pituus säilyy (0,665 m: sauva on vinottain vyöllä, dx 0,64 + dy 0,18):
-  // renderöijä ja loitsu laskevat siitä.
+  // Pitkä sauva (1,3 m, olalta polven alle) — ei V1:n 0,665 m tikku.
   const len = Math.hypot(...wand.points[1].map((v, i) => v - wand.points[0][i]));
-  assert.ok(close(len, 0.665, 0.01), `sauvan pituus ${len}`);
+  assert.ok(close(len, TAIKURI30_WAND_LENGTH_M, 0.01), `sauvan pituus ${len}`);
+  assert.equal(wand.color, TAIKURI30_BOOT_BROWN, 'sauvan väri');
+  assert.equal(wand.width, 0.02, 'sauvan paksuus');
   // Sauva ei osu käsiin (kädet |x| >= 0,27).
   assert.ok(wand.points.every((p) => Math.abs(p[0]) <= 0.2), `sauvan x ${JSON.stringify(wand.points)}`);
+  // Koristeet: 3 kultarengasta, vihreä + sininen kivi, sininen
+  // kristalli kärjessä (wandT 1,06 = kärjen jatkeena).
+  for (const n of ['Taikurin sauvan rengas 1', 'Taikurin sauvan rengas 2', 'Taikurin sauvan rengas 3',
+    'Taikurin sauvan kivi vihreä', 'Taikurin sauvan kivi sininen', 'Taikurin sauvan kristalli']) {
+    assert.ok(byName(wizard, n), `${n} puuttuu`);
+  }
+  const crystal = byName(wizard, 'Taikurin sauvan kristalli');
+  assert.equal(crystal.color, TAIKURI30_CRYSTAL_BLUE, 'kristallin väri');
+  const cc = mean(crystal.points);
+  const dir = wand.points[1].map((v, i) => v - wand.points[0][i]);
+  const along = cc.map((v, i) => v - wand.points[0][i]).reduce((s, v, i) => s + v * dir[i], 0) / len;
+  assert.ok(along > len * 0.95 && along < len * 1.15, `kristalli ei kärjessä: ${along} vs ${len}`);
   // V1:n sauva on vyöllä edessä — 3.0:n on takana (eri paikka).
   const v1 = buildWizard(model);
   const wand1 = byName(v1.wizard, 'Taikurin sauva');
@@ -141,6 +198,29 @@ test('wandToHand: sauva selästä käteen ja takaisin', () => {
   wandToHand(live2, 0.5);
   const mid = byName(live2, 'Taikurin sauva').points[0];
   assert.ok(mid[2] > back[0][2] && mid[2] < palm[2] + 0.05, `puoliväli z ${mid[2]}`);
+  // Koristeet seuraavat sauvaa käteen: kristalli on kärjessä myös
+  // kädessä (loitsun visuaali), renkaat sauvan akselilla.
+  const crystal = byName(live, 'Taikurin sauvan kristalli');
+  const cc = mean(crystal.points);
+  const tip = byName(live, 'Taikurin sauva').points[1];
+  assert.ok(Math.hypot(...cc.map((v, i) => v - tip[i])) < 0.12, `kristalli ei kärjessä kädessä: ${cc} vs ${tip}`);
+  const ring = byName(live, 'Taikurin sauvan rengas 2');
+  const rc = mean(ring.points);
+  const w0 = byName(live, 'Taikurin sauva').points[0];
+  const w1 = byName(live, 'Taikurin sauva').points[1];
+  const len2 = Math.hypot(...w1.map((v, i) => v - w0[i]));
+  const t = rc.map((v, i) => v - w0[i]).reduce((s, v, i) => s + v * (w1[i] - w0[i]), 0) / (len2 * len2);
+  const closest = w0.map((v, i) => v + (w1[i] - v) * t);
+  assert.ok(Math.hypot(...rc.map((v, i) => v - closest[i])) < 0.01, `rengas irtosi akselilta: ${rc} vs ${closest}`);
+  // Pelkkä uudelleenkeskitys (heilautus): sauva kädessä, koristeet
+  // akselille — ilman wandToHandiakin.
+  const live3 = cloneParts(wizard);
+  const wand3 = byName(live3, 'Taikurin sauva');
+  wand3.points = [palm, palm.map((v, i) => v + (wand3.points[1][i] - wand3.points[0][i]))];
+  recenterWandDecorations(live3);
+  const cc3 = mean(byName(live3, 'Taikurin sauvan kristalli').points);
+  const tip3 = byName(live3, 'Taikurin sauva').points[1];
+  assert.ok(Math.hypot(...cc3.map((v, i) => v - tip3[i])) < 0.12, 'uudelleenkeskitys ei vienyt kristallia kärkeen');
 });
 
 test('bowPose: kumarrus taipuu eteen ja palaa (pää + parta mukana)', () => {
@@ -249,6 +329,88 @@ test('taikuri30Step: kävely, juoksu, hyppy, loitsu, ei päällekkäisyyttä', (
   assert.ok(sc.z < 0.7, `käveli seinän läpi: z ${sc.z}`);
   const slide = taikuri30Step({ ...base, x: 0, z: 0.5 }, { move: { x: 1, z: 1 } }, 0.5, { groundY: 0, colliders: wall });
   assert.ok(slide.x > 0.5 && slide.z < 0.7, `liuku ei toimi: ${slide.x}, ${slide.z}`);
+});
+
+test('saappaan reuna seuraa kenkää kävelyssä ja ripaskassa (3.0)', () => {
+  const { wizard } = buildTaikuri30(model);
+  const dist = (parts, a, b) => {
+    const pa = mean(byName(parts, a).points);
+    const pb = mean(byName(parts, b).points);
+    return Math.hypot(...pa.map((v, i) => v - pb[i]));
+  };
+  const moved = (before, after, n) => {
+    const p0 = mean(byName(before, n).points);
+    const p1 = mean(byName(after, n).points);
+    return Math.hypot(...p1.map((v, i) => v - p0[i]));
+  };
+  for (const [pose, arg] of [['walk', null], ['ripaska', 0.125]]) {
+    const base = cloneParts(wizard);
+    const p = cloneParts(wizard);
+    if (pose === 'walk') walkPose(p, 1.0, 1);
+    else ripaskaPose(p, arg);
+    for (const side of ['Oikea', 'Vasen']) {
+      // Reuna liikkuu kengän mukana (ei jää paikalleen) ja sen
+      // etäisyys kengästä säilyy (jäykkä siirto, ei irtoamista).
+      // Huom: reuna on lähempänä lonkkaa kuin kenkä, joten sen
+      // siirtymä on pienempi — samaa siirtymää ei voi vaatia.
+      assert.ok(moved(base, p, side + ' saappaan reuna') > 0.01, `${pose} ${side}: reuna ei liikkunut`);
+      assert.ok(Math.abs(dist(p, side + ' kenkä', side + ' saappaan reuna') - dist(base, side + ' kenkä', side + ' saappaan reuna')) < 0.02,
+        `${pose} ${side}: reunan etäisyys kengästä muuttui`);
+    }
+  }
+  // V1:llä reunaa ei ole — walkPose ei kaadu eikä lisää osia.
+  const v1 = buildWizard(model).wizard;
+  assert.equal(v1.length, 105);
+  walkPose(v1, 1.0, 1);
+  assert.equal(v1.length, 105, 'V1:n osamäärä muuttui?');
+});
+
+test('ohjaamo 3.0:lla: kiipeä, ohjaamoon, käännä, koukku — kurkityökalu toimii myös 3.0-hahmolla (2026-12-23)', () => {
+  // 3.0 käyttää kartalla samaa ohjaamotilaa kuin V1 (mode cab,
+  // climbStep, slewStep, hookStep — hahmosta riippumattomia).
+  // Kiipeäminen: tikkaat ylös 1 m/s, tasanne y 40,25.
+  const s0 = { x: 152, z: 68.28, y: 0.8, climbPhase: 0, moving: false };
+  const sTop = climbStep(s0, { up: 1 }, 40);
+  assert.ok(close(sTop.y, CRANE_PLATFORM.y, 0.01), `yläpää: y ${sTop.y}`);
+  assert.ok(sTop.atTop, 'ei ylhäällä?');
+  // Tasanteelta ovelle: ovi on tasanteella, sisään pääsee.
+  assert.ok(isOnCranePlatform(CRANE_CAB.doorX, CRANE_CAB.doorZ), 'ovi ei ole tasanteella?');
+  assert.ok(isCabDoorNear(151.25, 68.3), 'oven edestä ei pääse sisään?');
+  assert.equal(CRANE_CAB.floorY, CRANE_PLATFORM.y, 'ohjaamon lattia = tasanteen pinta');
+  // Kääntö ohjaamosta: vasen tikku / A-D, 0,25 rad/s, ulosmeno
+  // vain kohdallaan (±0,35 rad).
+  assert.ok(close(slewStep(0, 1, 4), 1.0), 'kääntö 4 s');
+  assert.ok(isCraneAligned(0) && isCraneAligned(0.3) && !isCraneAligned(0.36), 'ulosmenoraja');
+  const d90 = craneDoorAt(Math.PI / 2);
+  assert.ok(!isCabDoorNear(151.25, 68.3, d90), '90° käännössä ovi ei ole tasanteella');
+  // Koukku ohjaamosta: oikea tikku / W-S, 1,0 m/s, rajat 4,0–42,0 m,
+  // kuorma seuraa 3,0 m plokin alla, diag-arvot muuttuvat.
+  const y0 = CRANE_HOOK.hookY0;
+  const yUp = hookStep(y0, 1, 5);
+  assert.ok(close(yUp, y0 + 5), `koukku ylös: ${yUp}`);
+  assert.ok(close(hookLoadY(yUp), hookLoadY(y0) + 5), 'kuorma ei seurannut?');
+  assert.ok(close(hookStep(y0, -1, 40), CRANE_HOOK.hookMinY), 'koukku alas rajalle');
+  assert.ok(close(hookStep(y0, 1, 40), CRANE_HOOK.hookMaxY), 'koukku ylös rajalle');
+  const tilts = cabStickTilts(-1, 1);
+  assert.ok(close(tilts.left, -0.35) && close(tilts.right, 0.35), 'tikut eivät kallistu?');
+  // 3.0:n hahmo mahtuu ohjaamoon: istuma-asento (sitPose) ei
+  // kaadu 3.0:n osilla, sauva on selässä myös istuessa, ja
+  // saappaan reuna seuraa kenkää (se näkyy ohjaamossa).
+  const { wizard } = buildTaikuri30(model);
+  const dist = (parts, a, b) => {
+    const pa = mean(byName(parts, a).points);
+    const pb = mean(byName(parts, b).points);
+    return Math.hypot(...pa.map((v, i) => v - pb[i]));
+  };
+  const d0 = { Oikea: dist(wizard, 'Oikea kenkä', 'Oikea saappaan reuna'), Vasen: dist(wizard, 'Vasen kenkä', 'Vasen saappaan reuna') };
+  const live = cloneParts(wizard);
+  sitPose(live);
+  const wand = byName(live, 'Taikurin sauva');
+  assert.ok(wand.points.every((p) => p[2] < 0), 'sauva ei ole selässä istuessa?');
+  for (const side of ['Oikea', 'Vasen']) {
+    assert.ok(Math.abs(dist(live, side + ' kenkä', side + ' saappaan reuna') - d0[side]) < 0.02,
+      `${side}: reunan etäisyys kengästä muuttui istuessa`);
+  }
 });
 
 test('save/load: tallennus säilyy, väärä versio hylätään', () => {

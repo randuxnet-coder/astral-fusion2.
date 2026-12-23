@@ -44,8 +44,8 @@ import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL } from "..
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
-import { TAIKURI30_ID, buildTaikuri30, spellMix, wandToHand, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw } from "./taikuri-logic01.mjs";
+import { TAIKURI30_ID, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, saveTaikuri30, loadTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
  *  Rakennetaan suoraan kolmioista (VertexData-viuhka keskipisteestä):
@@ -56,7 +56,7 @@ function buildSpark30(Babylon, scene) {
   const indices = [];
   const normals = [0, 0, 1];
   for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 0.09 : 0.04;
+    const r = i % 2 === 0 ? 0.13 : 0.055;
     const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
     positions.push(Math.cos(a) * r, Math.sin(a) * r, 0);
     normals.push(0, 0, 1);
@@ -77,6 +77,24 @@ function buildSpark30(Babylon, scene) {
   star.billboardMode = Babylon.Mesh.BILLBOARDMODE_ALL;
   star.setEnabled(false);
   return star;
+}
+
+/** Kristallihehku 3.0:n loitsuun: hehkuva sininen oktaedri sauvan
+ *  kärjessä (referenssimallin sauvan hehkuva kristalli).
+ *  Tähtikipinä ei näkynyt yhdessäkään loitsuhetken kuvakaappauksessa
+ *  (2026-12-23) — kristalli on se, minkä on pakko näkyä: se on
+ *  suuri, sininen ja hehkuva, ja sen päällä on oma sininen valo. */
+function buildCrystalGlow30(Babylon, scene) {
+  const glow = Babylon.MeshBuilder.CreatePolyhedron("crystal-glow", { type: 1, size: 0.09 }, scene);
+  const mat = new Babylon.StandardMaterial("crystal-glow-mat", scene);
+  mat.diffuseColor = new Babylon.Color3(0.31, 0.64, 0.91);
+  mat.emissiveColor = new Babylon.Color3(0.2, 0.5, 1);
+  mat.specularColor = new Babylon.Color3(0, 0, 0);
+  mat.alpha = 0.9;
+  glow.material = mat;
+  glow.isPickable = false;
+  glow.setEnabled(false);
+  return glow;
 }
 
 const canvas = document.querySelector("#renderCanvas");
@@ -335,12 +353,23 @@ try {
   // Meshit rakennetaan osien omista kasvoista samalla erittelyllä
   // kuin värierät (batchLibraryFaces yhdelle osalle = yksi erä),
   // joten materiaalit ja normaalit ovat samat kuin staattisilla
-  // erillä. Kärjet ovat maailman koordinaateissa ja meshin
-  // paikallinen paikka (0,0,0), joten solmun kierto pyörittää
-  // niitä akselin ympäri. Meshejä EI jäädytetä (ne liikkuvat).
+  // erillä. Kärjet ovat kirjaston maailman koordinaateissa, joten
+  // ne on tehtävä solmun suhteen (miinus akseli x/z) — muuten
+  // solmun paikka (+152, +69,5) lisättäisiin kärkiin ja koko
+  // yläosa renderöityisi 166 m kaakkoon mastosta eikä pyörisi
+  // akselinsa ympäri (todettu NullEngine-kokeella 2026-12-23:
+  // koukku (166,5, 34,9, 69,5) päätyi (318,5, 34,9, 139)).
+  // Meshejä EI jäädytetä (ne liikkuvat).
   const craneTop = new Babylon.TransformNode("karttapohja-crane-top", scene);
   craneTop.position = new Babylon.Vector3(CRANE_PIVOT.x, 0, CRANE_PIVOT.z);
   const craneTopMeshes = [];
+  // Koukun osat (nosto/lasku 2026-12-23): koukku + kuorma siirtyvät
+  // jäykästi, vaijerit venyvät, ohjainsauvat kallistuvat kannastaan.
+  const craneHookMeshes = [];
+  const craneLoadMeshes = [];
+  const craneCableMeshes = [];
+  let craneStickLeft = null;
+  let craneStickRight = null;
   {
     const facesById = new Map();
     for (const f of world.faces()) {
@@ -355,7 +384,13 @@ try {
       for (const bucket of partBatched.buckets) {
         const mesh = new Babylon.Mesh(`karttapohja-crane-top-${craneTopMeshes.length}`, scene);
         const vertexData = new Babylon.VertexData();
-        vertexData.positions = bucket.positions.slice();
+        // Kärjet akselin suhteen (x/z miinus pivot, y ennallaan).
+        const positions = bucket.positions.slice();
+        for (let i = 0; i < positions.length; i += 3) {
+          positions[i] -= CRANE_PIVOT.x;
+          positions[i + 2] -= CRANE_PIVOT.z;
+        }
+        vertexData.positions = positions;
         vertexData.normals = bucket.normals.slice();
         vertexData.indices = bucket.indices.slice();
         if (bucket.uvs?.length) vertexData.uvs = bucket.uvs.slice();
@@ -365,8 +400,43 @@ try {
         mesh.parent = craneTop;
         mesh.metadata = { astral: { craneTop: true, sourceId } };
         craneTopMeshes.push(mesh);
+        if (sourceId === "senatintori:square:crane:hook") craneHookMeshes.push(mesh);
+        else if (sourceId === "senatintori:square:crane:load") craneLoadMeshes.push(mesh);
+        else if (sourceId.startsWith("senatintori:square:crane:cable")) craneCableMeshes.push(mesh);
+        else if (sourceId === "senatintori:square:crane:cab:stick:left") craneStickLeft = mesh;
+        else if (sourceId === "senatintori:square:crane:cab:stick:right") craneStickRight = mesh;
       }
     }
+  }
+  // Ohjainsauvat kallistuvat kantapisteensä ympäri (setPivotPoint):
+  // kanta on tikun alareunan keskipiste kirjaston mitoista
+  // (akselin suhteen, kuten kärjetkin).
+  function craneStickPivot(id) {
+    const o = world.objects().find((oo) => oo.sourceId === id);
+    if (!o) return null;
+    return new Babylon.Vector3(
+      (o.bounds.min[0] + o.bounds.max[0]) / 2 - CRANE_PIVOT.x,
+      o.bounds.min[1],
+      (o.bounds.min[2] + o.bounds.max[2]) / 2 - CRANE_PIVOT.z);
+  }
+  {
+    const leftPivot = craneStickPivot("senatintori:square:crane:cab:stick:left");
+    if (craneStickLeft && leftPivot) craneStickLeft.setPivotPoint(leftPivot);
+    const rightPivot = craneStickPivot("senatintori:square:crane:cab:stick:right");
+    if (craneStickRight && rightPivot) craneStickRight.setPivotPoint(rightPivot);
+  }
+  // Koukku + kuorma + vaijerit seuraavat koukun korkeutta (dy =
+  // poikkeama alkuasennosta): koukku/kuorma siirtyvät jäykästi,
+  // vaijerit venyvät vaunun alapinnan (42,65) ja koukkuplokin
+  // yläreunan väliin. Skaalaus meshin origon (0,0,0) ympäri +
+  // siirto pitää yläpään kiinni vaunussa: s·42,65 + p = 42,65
+  // ja s·35,35 + p = 35,35 + dy.
+  function applyCraneHook(dy) {
+    for (const m of craneHookMeshes) m.position.y = dy;
+    for (const m of craneLoadMeshes) m.position.y = dy;
+    const s = (CRANE_HOOK.cableLen - dy) / CRANE_HOOK.cableLen;
+    const p = CRANE_HOOK.cableTopY * dy / CRANE_HOOK.cableLen;
+    for (const m of craneCableMeshes) { m.scaling.y = s; m.position.y = p; }
   }
 
   // Vuorokauden valaistus (korjauskierros 5, valaistus):
@@ -663,10 +733,12 @@ try {
   let wizardRenderer = null;
   let spark30 = null;
   let sparkLight30 = null;
+  let crystalGlow30 = null;
+  let crystalLight30 = null;
   if (wizardModelOk) {
     wizardRendererV1 = createWizardRenderer(Babylon, scene, wizardModel, wizardMaterial);
     const parts30 = buildTaikuri30(wizardModel);
-    wizardRenderer30 = createWizardRenderer(Babylon, scene, wizardModel, wizardMaterial, parts30.wizard);
+    wizardRenderer30 = createWizardRenderer(Babylon, scene, wizardModel, wizardMaterial, parts30.wizard, { hatRing: true });
     for (const r of [wizardRendererV1, wizardRenderer30]) {
       for (const { mesh } of r.wizardMeshes) {
         mesh.isPickable = false;
@@ -679,6 +751,12 @@ try {
     sparkLight30.diffuse = new Babylon.Color3(1, 0.85, 0.4);
     sparkLight30.intensity = 0;
     sparkLight30.range = 3;
+    // Kristallihehku sauvan kärkeen (loitsun luettava visuaali).
+    crystalGlow30 = buildCrystalGlow30(Babylon, scene);
+    crystalLight30 = new Babylon.PointLight("crystal-light", new Babylon.Vector3(0, 1, 0), scene);
+    crystalLight30.diffuse = new Babylon.Color3(0.3, 0.6, 1);
+    crystalLight30.intensity = 0;
+    crystalLight30.range = 3;
   }
   // Törmäysaineisto kerran (ei joka ruutu): kirjaston estäjät.
   const wizardObstacles = world.obstacles();
@@ -756,6 +834,14 @@ try {
   // Käännetään vain ohjaamosta käsin (istuimelta).
   let craneSlew = 0;
   let craneSlewButtons = 0;
+  // Koukun nosto/lasku ohjaamosta (2026-12-23, Mika: kurki taikurin
+  // ohjaamaksi työkaluksi): plokin keskipisteen korkeus (m) +
+  // koukunappuloiden pito-ohjaus (-1..1) + viimeisin syöte
+  // (diag + ohjainsauvojen kallistus).
+  let craneHookY = CRANE_HOOK.hookY0;
+  let craneHookButtons = 0;
+  let craneHookInput = 0;
+  let craneSlewInput = 0;
   // Taikurin askeleen viimeisin virhe (2026-12-18): stepWizardin
   // catch nielaisi virheet hiljaa, joten kyydissä juuren jumiutuminen
   // nousupisteeseen ei näkynyt missään — istuva taikuri katosi
@@ -958,7 +1044,7 @@ try {
       : wiz.mode === "climb"
         ? ` · tikkailla (${wiz.y.toFixed(1)} m)`
         : wiz.mode === "cab"
-          ? " · ohjaamossa (40 m)"
+          ? ` · ohjaamossa (40 m, koukku ${craneHookY.toFixed(1)} m)`
           : wiz.onPlatform
             ? " · nosturin tasanteella (40 m)"
             : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
@@ -996,6 +1082,11 @@ try {
     const slewRightBtn = document.querySelector("#wizardSlewRightBtn");
     if (slewLeftBtn) slewLeftBtn.style.display = wiz.mode === "cab" ? "" : "none";
     if (slewRightBtn) slewRightBtn.style.display = wiz.mode === "cab" ? "" : "none";
+    // Koukun nosto/lasku vain ohjaamossa (samat pito-napit).
+    const hookUpBtn = document.querySelector("#wizardHookUpBtn");
+    const hookDownBtn = document.querySelector("#wizardHookDownBtn");
+    if (hookUpBtn) hookUpBtn.style.display = wiz.mode === "cab" ? "" : "none";
+    if (hookDownBtn) hookDownBtn.style.display = wiz.mode === "cab" ? "" : "none";
     if (alightBtn) {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
@@ -1176,6 +1267,23 @@ try {
       craneSlew = slewStep(craneSlew, slew, dt);
       if (craneTop) craneTop.rotation.y = craneSlew;
       wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
+      // Koukun nosto/lasku ohjaamosta: W/↑ ylös, S/↓ alas,
+      // joystickin pystyveto (ylös = nosto) + koukunappulat (pito).
+      // Kuorma roikkuu koukussa kiinni, vaijerit venyvät vaunun
+      // ja plokin väliin. Ohjainsauvat kallistuvat syötteen mukaan
+      // (vasen = kääntö sivulle, oikea = koukku eteen/taakse).
+      let hook = 0;
+      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) hook += 1;
+      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) hook -= 1;
+      if (wizardJoy.active) hook += -wizardJoy.y;
+      hook += craneHookButtons;
+      craneHookInput = Math.max(-1, Math.min(1, hook));
+      craneSlewInput = Math.max(-1, Math.min(1, slew));
+      craneHookY = hookStep(craneHookY, craneHookInput, dt);
+      applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
+      const tilts = cabStickTilts(craneSlewInput, craneHookInput);
+      if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
+      if (craneStickRight) craneStickRight.rotation.z = tilts.right;
     }
     if (waveT >= 0) waveT += dt;
     if (waveT > 2.2) waveT = -1;
@@ -1213,6 +1321,10 @@ try {
         ripaskaPose(live, a.t / 2.4);
       }
     }
+    // Sauvan koristeet takaisin sauvan akselille (3.0): heilautus
+    // (D16V-wave) siirtää sauvan käteen suoraan, loitsu wandToHandin
+    // kautta — koristeet seuraavat kummassakin. V1:llä ei vaikutusta.
+    recenterWandDecorations(live);
     // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
     // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
     // jälkeen posetetuista kämmenistä, joten ne seuraavat mukana.
@@ -1287,10 +1399,24 @@ try {
           spark30.scaling = new Babylon.Vector3(sparkK30, sparkK30, sparkK30);
           sparkLight30.position = new Babylon.Vector3(...world);
           sparkLight30.intensity = 2 * sparkK30;
+          // Kristallihehku samaan paikkaan: sininen oktaedri, joka
+          // kasvaa osoituksen aikana (0,7–1,6×), + sininen valo.
+          if (crystalGlow30) {
+            const g = 0.7 + 0.9 * sparkK30;
+            crystalGlow30.setEnabled(true);
+            crystalGlow30.position = new Babylon.Vector3(...world);
+            crystalGlow30.scaling = new Babylon.Vector3(g, g, g);
+            crystalLight30.position = new Babylon.Vector3(...world);
+            crystalLight30.intensity = 3 * sparkK30;
+          }
         }
       } else if (spark30) {
         spark30.setEnabled(false);
         sparkLight30.intensity = 0;
+        if (crystalGlow30) {
+          crystalGlow30.setEnabled(false);
+          crystalLight30.intensity = 0;
+        }
       }
     }
     if (povMode) {
@@ -1358,6 +1484,19 @@ try {
   }
   bindSlewButton(document.querySelector("#wizardSlewLeftBtn"), -1);
   bindSlewButton(document.querySelector("#wizardSlewRightBtn"), 1);
+  // Koukun nosto/laskunappulat (pito): vain ohjaamossa näkyvissä.
+  // pointerdown aloittaa noston/laskun, pointerup/leave/cancel
+  // lopettaa — sama pito-malli kuin kääntönappuloilla.
+  function bindHookButton(btn, dir) {
+    if (!btn) return;
+    btn.addEventListener("pointerdown", (e) => { craneHookButtons = dir; e.preventDefault(); });
+    const end = () => { if (craneHookButtons === dir) craneHookButtons = 0; };
+    btn.addEventListener("pointerup", end);
+    btn.addEventListener("pointerleave", end);
+    btn.addEventListener("pointercancel", end);
+  }
+  bindHookButton(document.querySelector("#wizardHookUpBtn"), 1);
+  bindHookButton(document.querySelector("#wizardHookDownBtn"), -1);
   const alightBtn = document.querySelector("#wizardAlightBtn");
   if (alightBtn) alightBtn.addEventListener("click", () => { alightTram(); });
   const stopBtn = document.querySelector("#wizardStopBtn");
@@ -1782,6 +1921,16 @@ try {
         slewDeg: Math.round(wrapAngle(craneSlew) * 180 / Math.PI),
         craneAligned: isCraneAligned(craneSlew),
         craneTopMeshes: craneTopMeshes.length,
+        // Koukku: plokin korkeus + kuorman korkeus + rajat +
+        // koukun maailmanpaikka käännön jälkeen + tikkujen
+        // kallistus (selaintarkistus näkee liikkeen numeroina).
+        hookY: Math.round(craneHookY * 100) / 100,
+        loadY: Math.round(hookLoadY(craneHookY) * 100) / 100,
+        hookMinY: CRANE_HOOK.hookMinY,
+        hookMaxY: CRANE_HOOK.hookMaxY,
+        hookWorld: craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew).map((v) => Math.round(v * 100) / 100),
+        stickLeftDeg: Math.round(craneSlewInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
+        stickRightDeg: Math.round(craneHookInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
       } : null,
       // Kamera (2026-12-18): nousun kameran vianmääritys — puhdas
       // ajotarkistus näytti, että kamera jää yleisnäkymään vaikka
