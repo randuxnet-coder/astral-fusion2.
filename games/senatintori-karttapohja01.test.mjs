@@ -19,6 +19,9 @@ import {
   clockHandWorldDirection,
   createKarttapohjaBatches,
   craneTopSourceIds,
+  carouselSpinSourceIds,
+  isCarouselSpinSourceId,
+  SENATINTORI_KARUSELLI_KESKIPISTE,
   describeBatches,
   isCraneTopSourceId,
   karttapohjaMaterialSpec,
@@ -204,6 +207,47 @@ test("nosturin kääntyvä yläosa (2026-12-19): masto kiinteä, yläosa pois v�
   const c0 = createKarttapohjaBatches();
   assert.deepEqual(c0.craneTopIds, [], "oletuksena ei ohitusta");
   assert.equal(c0.summary.triangleCount, 94112);
+});
+
+test("karuselli herää (kehityskierros 1): pyörivä osa pois eristä, lava + pylväs jäävät", () => {
+  // Pylväät (8), hevoset (8), vanne ja katto pyörivät keskiakselin
+  // ympäri; lava (94 kasvoa) ja keskipylväs (46) ovat kiinteä
+  // perusta ja jäävät staattisiin eriin. Sama malli kuin
+  // nosturin yläosalla (excludeCraneTop).
+  assert.ok(isCarouselSpinSourceId("senatintori:square:carousel:pole:3"));
+  assert.ok(isCarouselSpinSourceId("senatintori:square:carousel:horse:7"));
+  assert.ok(isCarouselSpinSourceId("senatintori:square:carousel:rim"));
+  assert.ok(isCarouselSpinSourceId("senatintori:square:carousel:roof"));
+  assert.equal(isCarouselSpinSourceId("senatintori:square:carousel:platform"), false, "lava on kiinteä");
+  assert.equal(isCarouselSpinSourceId("senatintori:square:carousel:column"), false, "keskipylväs on kiinteä");
+  assert.equal(isCarouselSpinSourceId("senatintori:square:crane:cab:glass"), false);
+  const world = createSenatintori();
+  const ids = carouselSpinSourceIds(world);
+  assert.equal(ids.length, 18, "8 pylvästä + 8 hevosta + vanne + katto");
+  assert.deepEqual(SENATINTORI_KARUSELLI_KESKIPISTE, { x: 14.94, z: 10.94 });
+  const detailKinds = world.loading().detailKinds;
+  const b1 = batchLibraryFaces(world, { detailKinds, excludedSourceIds: ids });
+  assert.equal(b1.skippedSourceIds, 477, "pyörivän osan kolmiot ohitettu");
+  assert.equal(b1.triangleCount, 94112 - 477, "kolmiot ohituksen jälkeen");
+  // Lava + keskipylväs jäävät eriin: lavan väri (#d8b15c) löytyy
+  // yhä (vanne on samaa väriä, mutta se on ohitettu — jäljellä
+  // oleva erä on lavan). Katon poissaolo todetaan kolmiomäärällä
+  // yllä (477 ohitettua, ei lavan/keskipylvään kasvoja).
+  assert.ok(b1.buckets.some((b) => b.colorHex === "#d8b15c"), "lavan erä jää");
+  // createKarttapohjaBatches välittää valinnan läpi; oletuksena pois päältä.
+  const c = createKarttapohjaBatches({ excludeCarousel: true });
+  assert.equal(c.carouselIds.length, 18, "pyörivän osan id:t palautetaan demolle");
+  assert.equal(c.summary.triangleCount, 94112 - 477);
+  assert.equal(c.summary.skippedSourceIds, 477);
+  const c0 = createKarttapohjaBatches();
+  assert.deepEqual(c0.carouselIds, [], "oletuksena ei ohitusta");
+  assert.equal(c0.summary.triangleCount, 94112);
+  // Yhdistelmä (nosturi + karuselli) — demo käyttää molempia.
+  const both = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true });
+  assert.equal(both.craneTopIds.length, 32);
+  assert.equal(both.carouselIds.length, 18);
+  assert.equal(both.summary.triangleCount, 94112 - 1226 - 477);
+  assert.equal(both.summary.skippedSourceIds, 1226 + 477);
 });
 
 test("kello (korjauskierros 6, kohta 5): viisarit seuraavat kohtauksen aikaa, eivät ole staattisia", () => {
@@ -1384,6 +1428,14 @@ test("nosturi (korjauskierros 7, lisäys): ristikkomasto + ristikot, vastapaino 
     assert.ok(Math.abs((l.bounds.min[0] + l.bounds.max[0]) / 2 - lx) < 0.05, `valo ${id} x ${lx}`);
     assert.ok(Math.abs((l.bounds.min[1] + l.bounds.max[1]) / 2 - (chordY(lx) - 0.5)) < 0.05, `valo ${id} 0,5 m parren alla`);
   }
+  // Viides puomin valo (indeksi 2) vaunun luona (x 166): myös
+  // parren alla (42,7, eli parren alla 0,45 m) — yhdessä valojen
+  // 3–6 kanssa se muodostaa 5 valon rivin puomin alla.
+  const l2 = lightById["senatintori:square:crane:work-light:2"];
+  assert.ok(l2, "valorivin valo 2 on");
+  assert.ok(Math.abs((l2.bounds.min[0] + l2.bounds.max[0]) / 2 - 166) < 0.05, "valo 2 x 166");
+  assert.ok(Math.abs((l2.bounds.min[1] + l2.bounds.max[1]) / 2 - (chordY(166) - 0.5)) < 0.1, "valo 2 parren alla");
+  assert.ok(Math.abs((l2.bounds.min[2] + l2.bounds.max[2]) / 2 - 69.5) < 0.05, "valo 2 z 69,5");
   // Vaunu + vaijerit + koukku (Mika 2026-12-19: "ootko nähnyt
   // niiden koukkuja" — kuvissa koukku roikkuu puomin alla
   // kulkevasta vaunusta kolmella vaijerilla, ja koukku on

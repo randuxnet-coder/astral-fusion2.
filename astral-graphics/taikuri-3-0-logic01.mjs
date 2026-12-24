@@ -43,11 +43,31 @@ export const TAIKURI30_SPELL_PHASES = Object.freeze({
 });
 /** Alkuperäisen hahmon valinta: ?hahmo=taikuri-3-0 valitsee suoraan uuden
  *  taikurin (etusivun "Uusi taikuri" -korttilinkki), ?hahmo=taikuri
- *  vanhan; muuten tallennettu 3.0, tai V1 jos tallennusta ei ole. */
-export function resolveInitialCharacterId(saved30, hahmoParam) {
+ *  vanhan; muuten VIIMEKSI PELATTU hahmo, sitten tallennettu 3.0,
+ *  tai V1 jos tallennusta ei ole. (Korjauskierros 2: aiemmin
+ *  tallennettu 3.0 voitti aina, joten V1 palautui 3.0:ksi
+ *  latauksen jälkeen ja paikka luettiin väärästä tallenteesta.) */
+export function resolveInitialCharacterId(saved30, hahmoParam, lastPlayed) {
   if (hahmoParam === TAIKURI30_ID) return TAIKURI30_ID;
   if (hahmoParam === "taikuri") return "taikuri";
+  if (lastPlayed === TAIKURI30_ID) return TAIKURI30_ID;
+  if (lastPlayed === "taikuri") return "taikuri";
   return saved30 ? TAIKURI30_ID : "taikuri";
+}
+
+/** Viimeksi pelattu hahmo (latauksen yli säilyvä valinta). */
+export const TAIKURI_VIIMEISIN_HAHMO_KEY = "astral.senatintori.karttapohja.viimeisin-hahmo";
+export function saveLastCharacter(storage, id) {
+  try {
+    if (id === TAIKURI30_ID || id === "taikuri") storage?.setItem?.(TAIKURI_VIIMEISIN_HAHMO_KEY, id);
+  } catch { /* tallennus on best-effort */ }
+}
+export function loadLastCharacter(storage) {
+  try {
+    const raw = storage?.getItem?.(TAIKURI_VIIMEISIN_HAHMO_KEY);
+    if (raw === TAIKURI30_ID || raw === "taikuri") return raw;
+  } catch { /* tallennus on best-effort */ }
+  return null;
 }
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -112,7 +132,7 @@ export const TAIKURI30_WAND_LENGTH_M = 1.3;
  *   kärjessä), levossa selässä viitan takana vinottain
  * - hattu on sama (siinä ei ole sulkaa); hatun tähtirengas
  *   rakennetaan renderöijässä (taikuri-render01.mjs).
- * Palauttaa { wizard (120 osaa), hat, rabbit } kuten buildWizard.
+ * Palauttaa { wizard (118 osaa), hat, rabbit } kuten buildWizard.
  */
 export function buildTaikuri30(model) {
   const { wizard, hat, rabbit } = buildWizard(model);
@@ -147,14 +167,20 @@ export function buildTaikuri30(model) {
   ]) {
     wizard.push({ name, color: TAIKURI30_BEARD_GREY, points: ovalPoints(center, radii) });
   }
-  // Olkapoletit: litteät kultakiekot olkapäiden päällä
-  // (olkapään/olkavarren yläpinnan päällä, y 1,20).
-  for (const [side, x] of [["Oikea", 0.32], ["Vasen", -0.32]]) {
-    wizard.push({
-      name: `Taikurin olkapoletti ${side.toLowerCase()}`,
-      color: TAIKURI30_GOLD,
-      points: ovalPoints([x, 1.20, 0.0], [0.09, 0.025, 0.055]),
-    });
+  // Olkapoletit: viitan olkasiivet OVAT olkapoletit. Siivet ovat
+  // isot (x-säde 0,17), olkapäiden päällä joka suunnasta — aiemmat
+  // pienet kultakiekot (y 1,20, säteet 0,09/0,025/0,055) olivat
+  // kokonaan siipien sisällä (36/36 pistettä viittaellipsoidin
+  // sisällä), joten olka luki violettina joka suunnasta ja kiekot
+  // näkyivät vain takaa auringoiden vierestä (selaintarkistus
+  // 2026-12-23). Siivet maalataan kullaksi ja nimetään
+  // olkapoleteiksi; kiekot poistetaan (118 osaa, raja 120).
+  for (const side of ["oikea", "vasen"]) {
+    const wing = byName(`Taikurin viitta hartia ${side}`);
+    if (wing) {
+      wing.color = TAIKURI30_GOLD;
+      wing.name = `Taikurin olkapoletti ${side}`;
+    }
   }
   // Punaiset koristeet rinnan etupuolella, parran sivussa
   // (rinnan etupinta y 0,98:ssa z ~0,21 — koristeet sen edessä).
@@ -477,20 +503,219 @@ export function startJump(state) {
   return { ...state, vy: TAIKURI30_JUMP_VELOCITY_M_S, airborne: true };
 }
 
+/** Taikurin korkeus (m): törmäyksen pystysuora ulottuvuus. */
+export const TAIKURI30_HEIGHT_M = 1.8;
+
 /**
  * Törmäys: ympyrä (x, z, radius) vasten kirjaston törmäyslaatikkoa.
- * Vain "building"-laji estää (seinät); maa/portaat/lamput eivät.
+ * "building"- ja "fill-block"-lajit estävät (seinät ja
+ * kaupunkitalojen täyttölohkot); maa/portaat/lamput eivät.
+ * "fill-block" (2026-12-23 korjauskierros, kohta J): aiemmin vain
+ * "building" esti, joten taikuri käveli kaupunkitalojen läpi
+ * (esim. nosturille mennessä täyttölohkojen 2/3 läpi) — talot
+ * ovat kiinteitä, eikä yksikään niistä leikkaa keskeaukiota,
+ * joten muutos ei vaikuta torin reitteihin.
  * colliders: [{ min: [x,y,z], max: [x,y,z], kind }].
+ * y (valinnainen, jalkojen korkeus metreinä): kun annettu, este
+ * estää vain jos taikurin pystysuora ulottuvuus [y, y + 1,8]
+ * leikkaa laatikon y-alueen — terassin päällä (y 7,25) podium
+ * (y 0..7) ei estä, mutta torilla (y 0,06) se estää; ilman y:tä
+ * vanha käytös (vain x/z), jotta vanhat kutsut toimivat.
+ * stepUp (valinnainen, metreinä): kun annettu, laatikko jonka
+ * yläreuna (maxY) on korkeintaan jalkojen + stepUp korkeudella
+ * on ASTELTAVA — taikuri voi astua sen päälle, eikä se estä
+ * (reunasääntö tarkistaa nousun erikseen). Terassin laatta
+ * (yläreuna 7,25) on asteltava yläportaalta (jalat 6,6,
+ * stepUp 0,75 portailla), mutta podium (yläreuna 7) ei ole
+ * torilta (jalat 0,06, stepUp 0,35) — muuten taikuri jäisi
+ * jumiin terassin reunaan eikä pääsisi portailta terassille
+ * (selaintarkistus 2026-12-23, kohta B).
  */
-export function collidesAt(x, z, colliders, radius = 0.3) {
+export function collidesAt(x, z, colliders, radius = 0.3, y, stepUp) {
   if (!Array.isArray(colliders)) return false;
   for (const c of colliders) {
-    if (!c || c.kind !== "building") continue;
-    const [minX, , minZ] = c.min;
-    const [maxX, , maxZ] = c.max;
-    if (x + radius > minX && x - radius < maxX && z + radius > minZ && z - radius < maxZ) return true;
+    if (!c || (c.kind !== "building" && c.kind !== "fill-block")) continue;
+    const [minX, minY, minZ] = c.min;
+    const [maxX, maxY, maxZ] = c.max;
+    if (x + radius > minX && x - radius < maxX && z + radius > minZ && z - radius < maxZ) {
+      if (y === undefined) return true;
+      if (Number.isFinite(stepUp) && maxY <= y + stepUp) continue;
+      if (y + TAIKURI30_HEIGHT_M > minY && y < maxY) return true;
+    }
   }
   return false;
+}
+
+/** Törmäysympyrän säde (m) ja pyyhkäisyn osasiirron enimmäispituus (m). */
+export const KARTTAPOHJA_WIZARD_COLLISION_RADIUS_M = 0.3;
+export const KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M = 0.1;
+
+/**
+ * Pyyhkäisty liike: siirto (fromX, fromZ) -> (toX, toZ) jaettuna
+ * korkeintaan 0,1 m askeliin, jotta ohut seinä ei jää yhden
+ * framen siirron väliin (puhelimella 15–23 FPS juoksu on
+ * ~0,3 m/frame — vanha loppupisteen tarkistus päästi
+ * taikurin seinän läpi). Jokainen osasiirto tarkistetaan;
+ * seinään osuessa kokeillaan liukua (ensin x, sitten z),
+ * ja jos kumpikaan ei onnistu, liike pysähtyy seinään.
+ * - colliders: kirjaston törmäyslaatikot (kind "building").
+ * - opts.radius: taikurin ympyrän säde (0,3 m).
+ * - opts.groundYAt(x, z): maan korkeus (valinnainen) — kun
+ *   annettu, törmäys on y-tietoinen (jalkojen korkeus =
+ *   maan korkeus kohteessa) ja maassa sovelletaan
+ *   reunasääntöä: ylös saa nousta korkeintaan maxStepUp,
+ *   alas pudota korkeintaan maxDrop — paitsi portailla /
+ *   terassilla (opts.stairsAt), jossa raja on
+ *   maxStepUpStairs/maxDropStairs (yläportaat 0,7 m).
+ *   Ilmassa (opts.airborne) reunasääntö ei päde (hypystä
+ *   saa pudota alas), mutta seinät estävät yhä.
+ * - Jos lähtöpaikka on jo esteen sisällä (tallennettu paikka
+ *   ennen korjausta), sallitaan vain ulospäin suuntautuva liike:
+ *   kohteen on oltava esteen ulkopuolella tai lähempänä
+ *   ulospääsyä (tunkeutumissyvyys pienenee) — korjauskierros 6,
+ *   kohta 9: vanha "liike ulos sallitaan" ohitti seinähaaran
+ *   kokonaan, joten (18,52) → (18,60) käveli rakennuksen läpi
+ *   (päätyi (18,00, 59,52), yhä colliderin sisällä).
+ * Palauttaa { x, z, moved } (moved = etenikö lainkaan).
+ */
+export function resolveWizardMove(fromX, fromZ, toX, toZ, colliders, opts = {}) {
+  const radius = opts.radius ?? KARTTAPOHJA_WIZARD_COLLISION_RADIUS_M;
+  const groundYAt = typeof opts.groundYAt === "function" ? opts.groundYAt : null;
+  const stairsAt = typeof opts.stairsAt === "function" ? opts.stairsAt : null;
+  const airborne = !!opts.airborne;
+  const maxStepUp = opts.maxStepUp ?? 0.35;
+  const maxStepUpStairs = opts.maxStepUpStairs ?? 0.75;
+  const maxDrop = opts.maxDrop ?? 0.35;
+  const maxDropStairs = opts.maxDropStairs ?? 0.75;
+  const dx = toX - fromX, dz = toZ - fromZ;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1e-9) return { x: fromX, z: fromZ, moved: false };
+  const yAt = (x, z) => (groundYAt ? groundYAt(x, z) : undefined);
+  const onStairs = (x, z) => (stairsAt ? stairsAt(x, z) : false);
+  // Reuna: kohteen maan korkeus saa nousta/pudota vain rajan
+  // verran lähtöpaikan maasta (maassa; ilmassa hypystä saa pudota).
+  const ledgeOk = (cx, cz, nx, nz) => {
+    if (airborne || !groundYAt) return true;
+    const fromY = yAt(cx, cz), toY = yAt(nx, nz);
+    if (fromY === undefined || toY === undefined) return true;
+    const up = (onStairs(cx, cz) || onStairs(nx, nz)) ? maxStepUpStairs : maxStepUp;
+    const down = (onStairs(cx, cz) || onStairs(nx, nz)) ? maxDropStairs : maxDrop;
+    return toY - fromY <= up && fromY - toY <= down;
+  };
+  const blockedAt = (x, z) => {
+    // Asteltavuus (2026-12-23, kohta B): portailla/terassilla
+    // nousuraja on maxStepUpStairs, muualla maxStepUp — laatikko,
+    // jonka päälle taikuri voi astua, ei estä (reunasääntö
+    // tarkistaa nousun). Ilmassa stepUp on 0 (hypystä ei
+    // astuta seinän päälle).
+    const stepUp = airborne ? 0 : ((onStairs(x, z)) ? maxStepUpStairs : maxStepUp);
+    return collidesAt(x, z, colliders, radius, yAt(x, z), stepUp);
+  };
+  // Tunkeutumissyvyys (m): pienin työntö, joka vie ympyrän
+  // ulos sitä estävästä laatikosta — sama estotesti kuin
+  // blockedAt:ssa (y + stepUp), joten syvyys > 0 täsmälleen
+  // silloin kun blockedAt on tosi. Käytetään vain sisällä
+  // aloitettaessa: askel on "ulospäin", jos kohde on esteen
+  // ulkopuolella tai syvyys pienenee (korjauskierros 6,
+  // kohta 9).
+  const penetrationDepth = (x, z) => {
+    if (!Array.isArray(colliders)) return 0;
+    const y = yAt(x, z);
+    const stepUp = airborne ? 0 : ((onStairs(x, z)) ? maxStepUpStairs : maxStepUp);
+    let depth = Infinity;
+    for (const c of colliders) {
+      if (!c || (c.kind !== "building" && c.kind !== "fill-block")) continue;
+      const [minX, minY, minZ] = c.min;
+      const [maxX, maxY, maxZ] = c.max;
+      if (x + radius > minX && x - radius < maxX && z + radius > minZ && z - radius < maxZ) {
+        if (y !== undefined) {
+          if (Number.isFinite(stepUp) && maxY <= y + stepUp) continue;
+          if (!(y + TAIKURI30_HEIGHT_M > minY && y < maxY)) continue;
+        }
+        const d = Math.min(x + radius - minX, maxX - (x - radius), z + radius - minZ, maxZ - (z - radius));
+        if (d < depth) depth = d;
+      }
+    }
+    return depth === Infinity ? 0 : depth;
+  };
+  const n = Math.max(1, Math.ceil(dist / KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M));
+  // Liuku (akseli- tai kohtisuora): ehdokkaan on oltava aito siirto
+  // (ei nykyinen sijainti) ja läpäistävä sekä collider- että
+  // reunasääntö. Puhdas akseliliike tekee (px, z):sta nykyisen
+  // sijainnin (no-op) — se ei ole liuku, vaan jumitus.
+  const slideOk = (cx, cz, nx, nz) =>
+    Math.hypot(nx - cx, nz - cz) > 1e-9 && !blockedAt(nx, nz) && ledgeOk(cx, cz, nx, nz);
+  let x = fromX, z = fromZ;
+  for (let i = 0; i < n; i++) {
+    // Jäljellä oleva matka kohteeseen (liuku muuttaa suuntaa).
+    const rx = toX - x, rz = toZ - z;
+    const remaining = Math.hypot(rx, rz);
+    if (remaining < 1e-9) break;
+    const stepLen = Math.min(KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M, remaining);
+    const px = x + (rx / remaining) * stepLen;
+    const pz = z + (rz / remaining) * stepLen;
+    // Kohtisuora pako (korjauskierros 5, bugi 1): kun akseliliuvut
+    // epäonnistuvat tai ovat degeneroituneita, kokeile todellisia
+    // kohtisuoria siirtoja liikesuunnasta (perp = (-dz, dx),
+    // stepLen-mittaisia), järjestettynä jäljellä olevaan suuntaan
+    // pistetulon mukaan laskevasti. Ensimmäinen läpäisevä
+    // (collider + reuna) voittaa — taikuri liukuu reunaa/seinää
+    // pitkin sen sijaan että pysähtyisi kuolleena. Ei uusia
+    // rajoja: ehdokas käy läpi samat tarkistukset kuin liuvut.
+    const perpEscape = () => {
+      const ux = rx / remaining, uz = rz / remaining;
+      const perpX = -uz, perpZ = ux;
+      const dot = perpX * ux + perpZ * uz;
+      const cands = [
+        { nx: x + perpX * stepLen, nz: z + perpZ * stepLen, dot },
+        { nx: x - perpX * stepLen, nz: z - perpZ * stepLen, dot: -dot },
+      ].sort((a, b) => b.dot - a.dot);
+      for (const c of cands) {
+        if (slideOk(x, z, c.nx, c.nz)) { x = c.nx; z = c.nz; return true; }
+      }
+      return false;
+    };
+    // Lähtöpaikka esteen sisällä: liike ulos sallitaan.
+    const wasOutside = !blockedAt(x, z);
+    if (wasOutside && blockedAt(px, pz)) {
+      // Seinä: liuku ensin pelkällä x:llä, sitten pelkällä z:llä,
+      // sitten kohtisuora pako.
+      if (slideOk(x, z, px, z)) { x = px; continue; }
+      if (slideOk(x, z, x, pz)) { z = pz; continue; }
+      if (perpEscape()) continue;
+      break;
+    }
+    if (!wasOutside) {
+      // Sisällä aloitettaessa (korjauskierros 6, kohta 9): vain
+      // ulospäin — kohde esteen ulkopuolella tai syvyys
+      // pienenee. Suora askel, akseliliuvut ja kohtisuora pako
+      // samalla ehdolla; muuten pysähdytään (ei kävellä
+      // syvemmälle rakennukseen).
+      const depthNow = penetrationDepth(x, z);
+      const outOk = (nx, nz) =>
+        Math.hypot(nx - x, nz - z) > 1e-9 &&
+        (!blockedAt(nx, nz) || penetrationDepth(nx, nz) < depthNow - 1e-9) &&
+        ledgeOk(x, z, nx, nz);
+      if (outOk(px, pz)) { x = px; z = pz; continue; }
+      if (outOk(px, z)) { x = px; continue; }
+      if (outOk(x, pz)) { z = pz; continue; }
+      const ux = rx / remaining, uz = rz / remaining;
+      const perpX = -uz, perpZ = ux;
+      if (outOk(x + perpX * stepLen, z + perpZ * stepLen)) { x += perpX * stepLen; z += perpZ * stepLen; continue; }
+      if (outOk(x - perpX * stepLen, z - perpZ * stepLen)) { x -= perpX * stepLen; z -= perpZ * stepLen; continue; }
+      break;
+    }
+    if (!ledgeOk(x, z, px, pz)) {
+      // Reuna (nousu/pudotus liian jyrkkä): liuku reunaa pitkin,
+      // sitten kohtisuora pako.
+      if (slideOk(x, z, px, z)) { x = px; continue; }
+      if (slideOk(x, z, x, pz)) { z = pz; continue; }
+      if (perpEscape()) continue;
+      break;
+    }
+    x = px; z = pz;
+  }
+  return { x, z, moved: Math.hypot(x - fromX, z - fromZ) > 1e-9 };
 }
 
 /**
@@ -507,8 +732,12 @@ export function collidesAt(x, z, colliders, radius = 0.3) {
  * - juoksu vain liikkeessä. Palauttaa uuden tilan.
  */
 export function taikuri30Step(state, input, dt, env = {}) {
-  const groundY = env.groundY ?? 0;
   const colliders = env.colliders;
+  const groundYAt = typeof env.groundYAt === "function" ? env.groundYAt : null;
+  const stairsAt = typeof env.stairsAt === "function" ? env.stairsAt : null;
+  // Maan korkeus sijainnin mukaan (portaat/terassi/laituri/tasanne);
+  // ilman funktiota vanha kiinteä groundY (esikatselu: 0).
+  const groundYAtPos = (x, z) => (groundYAt ? groundYAt(x, z) : (env.groundY ?? 0));
   let s = { ...state };
   // Toiminnon ajastin etenee; lopussa toiminto päättyy.
   if (s.action) {
@@ -516,7 +745,7 @@ export function taikuri30Step(state, input, dt, env = {}) {
     const t = s.action.t + dt;
     if (t >= dur) s = { ...s, action: null };
     else s = { ...s, action: { kind: s.action.kind, t } };
-    s = jumpStep(s, dt, groundY);
+    s = jumpStep(s, dt, groundYAtPos(s.x, s.z));
     return { ...s, moving: false };
   }
   // Uusi toiminto (vain maasta).
@@ -525,23 +754,39 @@ export function taikuri30Step(state, input, dt, env = {}) {
   }
   // Hyppy (vain maasta).
   if (input?.jump) s = startJump(s);
-  // Liike (ilmassakin, mutta törmäys vain maassa — ilmassa ei
-  // voi kävellä seinän läpi, koska laskeutuminen tarkistaa maan).
+  // Liike: pyyhkäisty törmäys (jaettu askeliin) + reunasääntö —
+  // seinät estävät myös ilmassa (hypyllä ei pääse seinän läpi),
+  // mutta reuna (pudotus/nousu) koskee vain maassa kävelyä.
   const bx = s.x, bz = s.z;
   const moved = moveTaikuri30(s, input?.move || { x: 0, z: 0 }, dt, !!input?.run);
   s = moved;
-  // Törmäys: täysi siirto, sitten vain X, sitten vain Z (liuku seinää pitkin).
-  if (!s.airborne && colliders && collidesAt(s.x, s.z, colliders)) {
-    if (!collidesAt(moved.x, bz, colliders)) s = { ...s, z: bz };
-    else if (!collidesAt(bx, moved.z, colliders)) s = { ...s, x: bx };
-    else s = { ...s, x: bx, z: bz, moving: false };
+  if (colliders) {
+    const r = resolveWizardMove(bx, bz, moved.x, moved.z, colliders, { groundYAt, stairsAt, airborne: s.airborne });
+    s = { ...s, x: r.x, z: r.z, moving: s.moving && r.moved };
   }
   // Kävelyanimaation vaihe matkan mukaan (kuten taikurilla).
   const walked = Math.hypot(s.x - bx, s.z - bz);
   s.walkPhase = (s.walkPhase || 0) + walked / 0.6 * Math.PI;
   const targetAmp = s.moving ? Math.min(1, Math.hypot(input?.move?.x || 0, input?.move?.z || 0)) : 0;
   s.walkAmp = (s.walkAmp || 0) + (targetAmp - (s.walkAmp || 0)) * Math.min(1, dt * 8);
+  // Maan korkeus laskeutumispaikalla: maassa y napsahtaa maan
+  // pinnalle (portaat nousevat alla), ilmassa hyppy laskeutuu
+  // samalle korkeudelle — ei maan läpi portailla.
+  const groundY = groundYAtPos(s.x, s.z);
+  if (!s.airborne) s = { ...s, y: groundY };
   s = jumpStep(s, dt, groundY);
+  // Laskeutumisen turvaverkko: jos taikuri päätyi rakennuksen
+  // sisään (tallennettu paikka / ulkopuolinen siirto), palaa
+  // askeleen alkupaikkaan — ei jäädä seinän sisään. Asteltava
+  // laatikko (terassilaatta yläportaalta) ei ole "sisään
+  // päätyminen" — sama stepUp kuin pyyhkäisyssä (2026-12-23,
+  // kohta B), muuten taikuri jumittuu terassin reunaan.
+  if (!s.airborne && colliders) {
+    const stepUp = stairsAt && stairsAt(s.x, s.z) ? 0.75 : 0.35;
+    if (collidesAt(s.x, s.z, colliders, 0.3, groundY, stepUp)) {
+      s = { ...s, x: bx, z: bz };
+    }
+  }
   return s;
 }
 
