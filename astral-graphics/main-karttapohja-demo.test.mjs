@@ -697,12 +697,12 @@ test("karttapohja-demo: nipistyszoom — apuikkuna ja ohjaimet pysyvät näkyvis
     "#hud siirtyy näkyvän alueen vasempaan reunaan");
   assert.match(source, /controls\.style\.width = vv\.width \+ "px"/,
     "#controls rajataan näkyvän alueen leveyteen");
-  assert.match(source, /function clampMini3dIntoView\(\)/,
-    "3D-mini rajataan näkyvään alueeseen");
+  assert.doesNotMatch(source, /function clampMini3dIntoView\(\)/,
+    "3D-miniä ei rajata zoom/resize-muutoksissa (korjauskierros 4b — sijainti on käyttäjän valinta)");
   assert.match(source, /karttapohjaClampIntoVisibleRect\(/,
-    "rajaus näkyvään suorakulmioon käytössä");
-  assert.match(source, /karttapohjaHudFloorLayout\(/,
-    "HUD-lattia muunnetaan layout-pikseleiksi");
+    "rajaus näkyvään suorakulmioon käytössä (ohjainlaatikoilla)");
+  assert.doesNotMatch(source, /karttapohjaHudFloorLayout\(/,
+    "demo ei käytä HUD-lattiaa enää (korjauskierros 4b)");
   // Apuikkuna: visualViewport-kuuntelijat + rajaus.
   const mapSource = stripComments(readFileSync(resolve(root, "games/senatintori-karttapohja-map01.mjs"), "utf8"));
   assert.match(mapSource, /view\.visualViewport\?\.addEventListener\?\.\("resize", onVisualViewportChange\)/,
@@ -836,10 +836,10 @@ test("karttapohja-demo: korjauskierros 4 — pienennetty tunniste yksi rivi, vih
   // (3) Demo: veto ylös + oletus-top (mini-3D-paneeli) + lyhyt
   // tila ilman koordinaatteja (korjauskierros 4).
   const source = stripComments(readFileSync(demoPath, "utf8"));
-  assert.match(source, /drag = \{ x: event\.clientX, y: event\.clientY, left: parseInt\(panel\.style\.left, 10\) \|\| 8, top: parseInt\(panel\.style\.top, 10\) \|\| KARTTAPOHJA_PANEL_DEFAULT_TOP \};/, "mini-3D-vedon oletus-top on yhden rivin tunnisteen vakio");
-  assert.match(source, /const pos = karttapohjaClampIntoVisibleRect\(\n        \{ left: parseInt\(panel\.style\.left, 10\), top: parseInt\(panel\.style\.top, 10\) \},\n        \{ width: panel\.offsetWidth \|\| mini3dLayout\.width, height: panel\.offsetHeight \|\| 220 \},\n        visible\);/, "mini-3D-veto: vain näkyvän alueen rajaus, ei lattiaa");
+  assert.match(source, /drag = \{ x: event\.clientX, y: event\.clientY, left: parseInt\(panel\.style\.left, 10\) \|\| 8, top: parseInt\(panel\.style\.top, 10\) \|\| KARTTAPOHJA_PANEL_DEFAULT_TOP \};/, "mini-3D-vedon oletus-top on aivan ylhäällä (top 4, korjauskierros 4b)");
+  assert.doesNotMatch(source, /const pos = karttapohjaClampIntoVisibleRect\(\n        \{ left: parseInt\(panel\.style\.left, 10\), top: parseInt\(panel\.style\.top, 10\) \},\n        \{ width: panel\.offsetWidth \|\| mini3dLayout\.width, height: panel\.offsetHeight \|\| 220 \},\n        visible\);/, "mini-3D-vedossa ei ole näkyvän alueen rajausta (korjauskierros 4b)");
   assert.doesNotMatch(source, /Math\.max\(pos\.top, floor\)/, "veto ei rajata lattiaan missään");
-  assert.match(source, /const floor = karttapohjaHudFloorLayout\(hudBottom, karttapohjaVisibleRect\(window\), KARTTAPOHJA_PANEL_DEFAULT_TOP\);/, "latauksen jälkeinen lattia lasketaan yhden rivin tunnisteen vakiosta");
+  assert.match(source, /const recovered = karttapohjaRecoverPanelPosition\(\n        \{ left: mini3dLayout\.left, top: mini3dLayout\.top, width: mini3dLayout\.width, height: mini3dLayout\.height \},\n        karttapohjaVisibleRect\(window\),\n        \{ left: mini3dDefault\.left, top: mini3dDefault\.top \}\);/, "latauksessa kokonaan ulkopuolella oleva 3D-mini palautuu oletukseen (korjauskierros 4b)");
   assert.match(source, /karttapohjaStatusLine\(\{ fps, extra:/, "lyhyt tila: FPS + peli, ei koordinaatteja");
 });
 

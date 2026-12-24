@@ -40,7 +40,7 @@ import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNig
 import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection, SENATINTORI_KARUSELLI_KESKIPISTE } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
-import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaCameraOcclusion, karttapohjaDefaultMini3dLayout, karttapohjaMapClampWidth, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaHudFloorLayout, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
+import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusion, karttapohjaDefaultMini3dLayout, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
 import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
@@ -3028,7 +3028,10 @@ try {
       if (!mini3dMinimized && mapWindow?.getState?.().swapped) { try { core.resize(); } catch { /* moottori ei vielä valmis */ } }
     });
     const applySize = (next) => {
-      mini3dLayout.width = karttapohjaMapClampWidth(next, { width: window.innerWidth });
+      // Koon muutos napeilla: käyttäjän valitsema leveys,
+      // ilman rajausta (korjauskierros 4b — aiempi min 100 px /
+      // max 40 % kumosi käyttäjän koonmuutoksen).
+      mini3dLayout.width = Number.isFinite(next) ? Math.round(next) : mini3dLayout.width;
       mini3dLayout.height = Math.round(mini3dLayout.width * 9 / 16);
       applyMini3dSize();
       saveMini3dPrefs();
@@ -3036,25 +3039,18 @@ try {
     };
     sizeMinus.addEventListener("click", () => applySize(mini3dLayout.width / 1.25));
     sizePlus.addEventListener("click", () => applySize(mini3dLayout.width * 1.25));
-    // Raahaus otsikosta (ei napeista); sijainti rajataan
-    // isäntään (korjauskierros 4: lattia ei koske vetoa —
-    // 3D-mini saa mennä aivan ylös, kuten apuikkunakin;
-    // lattia koskee vain latauksen jälkeistä rajausta).
+    // Raahaus otsikosta (ei napeista); käyttäjän vetoa ei
+    // rajata lainkaan (korjauskierros 4b — "kirjaimellisesti"
+    // vapaasti siirrettävä): ikkuna jää siihen minne käyttäjä
+    // sen veti, myös osittain ruudun ulkopuolelle /
+    // ylätunnisteen päälle. Aiempi näkyvän alueen rajaus
+    // (zoom-bugi) poistettiin vedosta — palautus on
+    // latausajan turva (karttapohjaRecoverPanelPosition).
     let drag = null;
     const onDragMove = (event) => {
       if (!drag) return;
       panel.style.left = Math.round(drag.left + (event.clientX - drag.x)) + "px";
       panel.style.top = Math.round(drag.top + (event.clientY - drag.y)) + "px";
-      // Rajaus näkyvään suorakulmioon (2026-12-23, zoom-bugi):
-      // nipistyszoomilla layout-näkymä on näkyvää aluetta
-      // leveämpi, eikä ikkuna saa kadota sen ulkopuolelle.
-      const visible = karttapohjaVisibleRect(window);
-      const pos = karttapohjaClampIntoVisibleRect(
-        { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
-        { width: panel.offsetWidth || mini3dLayout.width, height: panel.offsetHeight || 220 },
-        visible);
-      panel.style.left = pos.left + "px";
-      panel.style.top = pos.top + "px";
     };
     const onDragEnd = () => {
       if (!drag) return;
@@ -3074,13 +3070,21 @@ try {
       window.addEventListener("pointerup", onDragEnd);
       window.addEventListener("pointercancel", onDragEnd);
     });
-    // Ylätunnisteen lattia: oletus-top mitataan #hud:n alta,
-    // kuten apuikkunassa (layout-pikseleinä, zoom-bugi).
+    // Latausajan palautus (korjauskierros 4b): kokonaan ruudun
+    // ulkopuolelle tallennettu 3D-mini palautetaan oletukseen;
+    // osittain näkyvissä oleva jää siihen minne käyttäjä sen
+    // jätti. (Kierros 4 pakotti topin HUD-lattian alle; Mika
+    // korjasi kirjaimelliseksi 2026-12-24 09:17.)
     try {
-      const hudBottom = document.querySelector("#hud")?.getBoundingClientRect?.().bottom;
-      const floor = karttapohjaHudFloorLayout(hudBottom, karttapohjaVisibleRect(window), KARTTAPOHJA_PANEL_DEFAULT_TOP);
-      if (mini3dLayout.top < floor) { mini3dLayout.top = floor; panel.style.top = floor + "px"; }
-    } catch { /* ei HUD-mittausta */ }
+      const recovered = karttapohjaRecoverPanelPosition(
+        { left: mini3dLayout.left, top: mini3dLayout.top, width: mini3dLayout.width, height: mini3dLayout.height },
+        karttapohjaVisibleRect(window),
+        { left: mini3dDefault.left, top: mini3dDefault.top });
+      mini3dLayout.left = recovered.left;
+      mini3dLayout.top = recovered.top;
+      panel.style.left = recovered.left + "px";
+      panel.style.top = recovered.top + "px";
+    } catch { /* ei palautusta ilman näkymää */ }
     applyMini3dVisibility();
     return panel;
   }
@@ -3104,18 +3108,6 @@ try {
     if (mini3dPanel.contains?.(canvas)) document.body.prepend(canvas);
     mini3dPanel.remove?.();
     mini3dPanel = null; mini3dWrap = null; mini3dBody = null; mini3dMinBtn = null;
-  }
-  // 3D-minin rajaus näkyvään alueeseen (näyttö vain — sijaintia
-  // ei tallenneta, kotipaikka säilyy).
-  function clampMini3dIntoView() {
-    if (!mini3dPanel || !mapWindow?.getState?.().swapped) return;
-    const vv = karttapohjaVisibleRect(window);
-    const pos = karttapohjaClampIntoVisibleRect(
-      { left: mini3dLayout.left, top: mini3dLayout.top },
-      { width: mini3dPanel.offsetWidth || mini3dLayout.width, height: mini3dPanel.offsetHeight || 220 },
-      vv);
-    mini3dPanel.style.left = pos.left + "px";
-    mini3dPanel.style.top = pos.top + "px";
   }
   // Nipistyszoom (2026-12-23, zoom-bugi): Facebookin selaimessa
   // position:fixed -elementit (#hud, #controls) ankkuroidaan
@@ -3160,7 +3152,8 @@ try {
         actions.style.bottom = "";
       }
     }
-    clampMini3dIntoView();
+    // (Korjauskierros 4b: 3D-miniä ei rajata zoom/resize-muutoksissa
+    // — sijainti on käyttäjän valinta; palautus on latausajan turva.)
     clampBoxesIntoView();
   }
 
