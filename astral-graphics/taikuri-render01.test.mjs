@@ -180,3 +180,38 @@ test('sync: pallon paikka seuraa posetettua päätä', () => {
   const after = r.wizardMeshes[headIdx].mesh.position;
   assert.ok(Math.abs(after.y - before.y - 0.2) < 0.01, `head mesh moved up: ${before.y} -> ${after.y}`);
 });
+
+test('hahmonvaihto 3.0: juuri pysyy näkyvissä vaihdon jälkeen (korjauskierros 5, 2026-12-24)', () => {
+  // Selaintarkistus 2026-12-24: 3.0 katosi 3D:stä kahdesti valinnan
+  // jälkeen ja palasi vasta vaihdettaessa takaisin V1:een. Vaihto
+  // (demon setCharacter30) ottaa 3.0:n juuren käyttöön ja V1:n
+  // juuren pois — sync ei saa poistaa juurta käytöstä, eikä
+  // vilkkuminen saa piilottaa sitä (vilkkuminen on nyt
+  // skaalapulssi, testi karttapohja-demossa).
+  const Babylon = stubBabylon();
+  const r1 = createWizardRenderer(Babylon, {}, model, material);
+  const r30 = createWizardRenderer(Babylon, {}, model, material, buildTaikuri30(model).wizard, { hatRing: true });
+  assert.equal(r30.wizardMeshes.length, 118, '3.0 meshit');
+  // setCharacter30:n järjestys: uusi juuri käyttöön, vanha pois.
+  r30.root.setEnabled(true);
+  r1.root.setEnabled(false);
+  assert.equal(r30.root.isEnabled(), true, '3.0 näkyvissä vaihdon jälkeen');
+  assert.equal(r1.root.isEnabled(), false, 'V1 piilossa vaihdon jälkeen');
+  // 120 ruutua synkkausta (idle): juuri pysyy käytössä, meshet
+  // äärellisiä — sync ei piilota hahmoa.
+  for (let f = 0; f < 120; f++) {
+    const live = cloneParts(r30.wizard);
+    model.D16V.pose(live, { clip: 'idle' }, f / 60);
+    r30.sync(live);
+  }
+  assert.equal(r30.root.isEnabled(), true, '3.0 näkyvissä synkkauksen jälkeen');
+  for (const { mesh } of r30.wizardMeshes) {
+    assert.ok([mesh.position.x, mesh.position.y, mesh.position.z].every(Number.isFinite), `${mesh.name}: paikka äärellinen`);
+  }
+  // Takaisin V1:een ja uudelleen 3.0:een — juuri palaa käyttöön.
+  r1.root.setEnabled(true);
+  r30.root.setEnabled(false);
+  r30.root.setEnabled(true);
+  r1.root.setEnabled(false);
+  assert.equal(r30.root.isEnabled(), true, '3.0 näkyvissä toisen vaihdon jälkeen');
+});

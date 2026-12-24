@@ -997,7 +997,7 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   // päältä + turvaverkko joka askeleella kävelytilassa.
   assert.match(source, /runtime\.camera\.panningSensibility = 0;/, "oletus-pan pois päältä");
   assert.match(source, /const safe = karttapohjaCameraSafety\(\{/, "turvaverkko kutsutaan");
-  assert.match(source, /if \(wiz\.mode === "walk" && !povMode\) \{[\s\S]{0,600}?const safe = karttapohjaCameraSafety\(/, "turvaverkko kävelytilassa, ei POV:ssa");
+  assert.match(source, /if \(wiz\.mode === "walk" && !povMode\) \{[\s\S]{0,1400}?const safe = karttapohjaCameraSafety\(/, "turvaverkko kävelytilassa, ei POV:ssa");
   assert.match(source, /karttapohjaCameraSafety,/, "turvaverkko tuodaan karttamoduulista");
   // 3. Karusellipalautus: majakka 3D:ssä (rengas + pylväs).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-rengas", \{ diameter: 4, thickness: 0\.15 \}, scene\)/, "palautusrengas (4 m = palautussäde)");
@@ -1005,9 +1005,12 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   assert.match(source, /ring\.position = new Babylon\.Vector3\(SENATINTORI_PELI_KARUSELLI\.x, 0\.5, SENATINTORI_PELI_KARUSELLI\.z\);/, "rengas karusellin kohdalla");
   // 4. HUD yhdelle riville: tilarivin CSS ei rivitä.
   assert.match(html, /#statusShort\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/, "tilarivi ei rivitä (nowrap + ellipsis)");
-  // 6. "Kävele nosturille" valikossa: demo näyttää napin
-  // kävellessä (valikon järjestys on valikot01:ssä, testi siellä).
-  assert.match(source, /const show = wiz\.mode === "walk" && !climbableLadder\(\);/, "kävely nosturille näkyy kävellessä");
+  // 6. "Kävele nosturille" valikossa: korjauskierros 5 — nappi
+  // on AINA listalla, mistä vain (ei vain kävellessä);
+  // käsittelijä palauttaa ensin kävelytilaan (ratikasta /
+  // ohjaamosta / tikkailta). Valikon järjestys on
+  // valikot01:ssä, testi siellä.
+  assert.match(source, /walkToCraneBtn\.style\.display = "";/, "kävely nosturille aina näkyvissä");
   // 7. Hahmo + sijainti latauksen yli: viimeksi pelattu
   // tallentuu vaihdossa + sivun sulkeutuessa; tallennus 5 s
   // välein (ei 5 ms — now on Date.now() millisekunteina).
@@ -1096,4 +1099,41 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   // Maan pinnat groundYAt:issa (karusellin lava + patsasjalusta).
   assert.match(source, /const groundSurfaces = wizardObstacles/, "maan pinnat kirjastodatasta");
   assert.match(source, /for \(const s of groundSurfaces\) \{/, "groundYAt lukee pinnat");
+});
+
+test("karttapohja-demo: korjauskierros 5 — selaintarkistuksen 2026-12-24 09:50–10:21 löydökset", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // 1. Suojatie + seinät: liukuestin on logiikassa (testi
+  // taikuri-3-0-logic01.test.mjs:ssä); demo käyttää
+  // pyyhkäistyä törmäystä molemmilla hahmoilla.
+  assert.match(source, /resolveWizardMove\(/, "pyyhkäisty törmäys käytössä");
+  // 2. Koon palautumistiet ovat karttamoduulissa (testi
+  // map01:ssä); demo tuo apurit.
+  assert.match(source, /karttapohjaSnapWalkTarget,/, "magneetti tuodaan karttamoduulista");
+  assert.match(source, /karttapohjaInvulnerabilityScale,/, "skaalapulssi tuodaan karttamoduulista");
+  // 3. 3.0 näkymätön 3D:ssä: vilkkuminen EI enää piilota juurta
+  // setEnabled:llä (näytti kuvakaappauksissa siltä kuin 3.0
+  // katoaisi kokonaan) — skaalapulssi pitää hänet näkyvissä.
+  assert.doesNotMatch(source, /wizardRenderer\.root\.setEnabled\(show\);/, "vilkkuminen ei piilota juurta");
+  assert.doesNotMatch(source, /wizardRenderer\.hatRoot\.setEnabled\(show\);/, "vilkkuminen ei piilota hattua");
+  assert.match(source, /karttapohjaInvulnerabilityScale\(\{ invulnerable: inv, nowSec \}\)/, "skaalapulssi vilkkumisen tilalla");
+  // 4. Ydinsilmukka: napautuskohteen magneetti kristalliin +
+  // suuntima samaan pisteeseen; uudelleenkäynnistys aloitukseen.
+  assert.match(source, /const snapped = karttapohjaSnapWalkTarget\(walkTarget, peli\?\.crystals\);/, "kävelykohde magneetoituu kristalliin");
+  assert.match(source, /mapWindow\?\.setBearingTarget\?\.?\(walkTarget\);/, "suuntima seuraa magneettia");
+  assert.match(source, /function resetWizardToStart\(\) \{/, "aloituspalautus on");
+  assert.match(source, /wiz\.x = WIZARD_START\.x;\n    wiz\.z = WIZARD_START\.z;/, "aloituspalautus (20, 46)");
+  assert.match(source, /peli = resetPeli\(\);\n        resetWizardToStart\(\);/, "peli ohi palauttaa sijainnin");
+  // 5. Ylätunniste kartan yläpuolella: #hud z 132 > apuikkunan
+  // 130, alle vetolaatikon taustan 135 — otsikko klikattavissa
+  // kartan päältä, teksti luettavissa.
+  assert.match(html, /#hud\{[^}]*z-index:132/, "#hud apuikkunan yläpuolella (132 > 130)");
+  // Kamera: säde palautuu kohti tavoitetta (9 m) + diag-kenttä.
+  assert.match(source, /cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;/, "seurannan tavoitesäde 9 m");
+  assert.match(source, /runtime\.camera\.radius \+= \(cameraFollowTargetRadius - runtime\.camera\.radius\) \* 0\.05;/, "säde palautuu kohti tavoitetta");
+  assert.match(source, /cameraRadius: Math\.round\(runtime\.camera\.radius \* 100\) \/ 100,/, "kameran etäisyys diagissa");
+  // "Kävele nosturille" aina valikossa, mistä vain.
+  assert.match(source, /if \(wiz\.mode === "ride"\) alightTram\(\);/, "nosturille ratikasta");
+  assert.match(source, /if \(wiz\.mode === "cab"\) exitCab\(\);/, "nosturille ohjaamosta");
 });

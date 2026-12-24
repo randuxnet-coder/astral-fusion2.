@@ -543,10 +543,13 @@ test('resolveWizardMove: ohut seinä ei jää yhden framen siirron väliin (tunn
   assert.ok(r.z <= 0.71, `tunneloi seinän läpi: z ${r.z}`);
   assert.ok(r.z > 0.5, 'ei edennyt seinään asti');
   assert.equal(r.moved, true);
-  // Täysin seinää vasten: ei liikettä, moved false.
+  // Täysin seinää vasten: ei läpi seinästä — taikuri liukuu
+  // seinää pitkin sivulle (korjauskierros 5) sen sijaan että
+  // pysähtyisi kuolleena, mutta pysyy seinän eteläpuolella.
   const stuck = resolveWizardMove(0, 0.7, 0, 1.01, thinWall);
   assert.ok(stuck.z <= 0.71, `työntyi seinään: z ${stuck.z}`);
-  assert.equal(stuck.moved, false, 'liikkui vaikka seinä edessä');
+  assert.ok(Math.abs(stuck.x) > 0.01, `ei liukunut seinää pitkin: x ${stuck.x}`);
+  assert.ok(!collidesAt(stuck.x, stuck.z, thinWall), 'päätyi seinän sisään');
   // Ilman esteitä: täysi siirto läpi; paikallaan: moved false.
   assert.deepEqual(resolveWizardMove(0, 0.5, 0, 0.81, []), { x: 0, z: 0.81, moved: true });
   assert.deepEqual(resolveWizardMove(0, 0.5, 0, 0.5, thinWall), { x: 0, z: 0.5, moved: false });
@@ -562,6 +565,53 @@ test('resolveWizardMove: liuku seinää pitkin, ulos esteen sisältä', () => {
   const out = resolveWizardMove(0.5, 1.5, 0.5, 0.5, wall);
   assert.ok(out.z < 1, `ei päässyt ulos esteestä: z ${out.z}`);
   assert.equal(out.moved, true);
+});
+
+test('resolveWizardMove (korjauskierros 5, bugi 1): akselin suuntainen liike reunaa vasten liukuu sivulle', () => {
+  // Patsaan jalusta (oikea geometria: x -1,8..7,8, z 0,2..9,8,
+  // päällä y 0,5; torilla 0,06): nousu 0,44 m > maxStepUp 0,35.
+  const groundYAt = (x, z) => (x >= -1.8 && x <= 7.8 && z >= 0.2 && z <= 9.8 ? 0.5 : 0.06);
+  // Ruutu kerrallaan (joystick, 15 FPS, 0,147 m/ruutu) kuten peli
+  // kutsuu: ennen korjausta taikuri pysähtyi yhden ruudun jälkeen
+  // kohtaan (4, 0,147) — (px,z) oli nykyinen sijainti (no-op) ja
+  // (x,pz) oli estetty liike itse. Nyt se liukuu jalustan
+  // eteläreunaa pitkin sivulle ja jatkaa etelään reunan ohi.
+  let cx = 4, cz = 0;
+  for (let i = 0; i < 200; i++) {
+    const step = resolveWizardMove(cx, cz, cx, cz + 0.147, [], { groundYAt });
+    cx = step.x; cz = step.z;
+  }
+  assert.ok(Math.abs(cx - 4) > 2, `ei liukunut sivulle: x ${cx}`);
+  assert.ok(cz > 2, `ei päässyt etelään reunan ohi: z ${cz}`);
+  assert.equal(groundYAt(cx, cz), 0.06, 'päätyi jalustan päälle');
+  // Yksi pitkä kutsu: liikkuu, eikä kiipeä jalustalle.
+  const r = resolveWizardMove(4, 0, 4, 10, [], { groundYAt });
+  assert.equal(r.moved, true, 'pitkä kutsu ei liikkunut lainkaan');
+  assert.equal(groundYAt(r.x, r.z), 0.06, 'pitkä kutsu päätyi jalustan päälle');
+});
+
+test('resolveWizardMove (korjauskierros 5, bugi 1): akselin suuntainen liike seinää vasten liukuu seinää pitkin', () => {
+  // Ruutu kerrallaan (15 FPS) suoraan etelään seinää vasten:
+  // ennen korjausta taikuri pysähtyi kuolleena — liuku oli no-op.
+  // Nyt se liukuu seinää pitkin sivulle, eikä mene seinän läpi.
+  const wall = [{ min: [-10, 0, 1], max: [10, 2, 2], kind: 'building' }];
+  let cx = 0, cz = 0.5;
+  for (let i = 0; i < 20; i++) {
+    const step = resolveWizardMove(cx, cz, cx, cz + 0.147, wall);
+    cx = step.x; cz = step.z;
+  }
+  assert.ok(Math.abs(cx) > 0.5, `ei liukunut seinää pitkin: x ${cx}`);
+  assert.ok(cz <= 0.71, `liuku meni seinän läpi: z ${cz}`);
+  assert.ok(!collidesAt(cx, cz, wall), 'päätyi seinän sisään');
+  // Täysin seinää vasten, molemmat sivut tukossa: ei liikettä.
+  const pocket = [
+    { min: [-10, 0, 1], max: [10, 2, 2], kind: 'building' },
+    { min: [-0.4, 0, -10], max: [-0.3, 2, 1], kind: 'building' },
+    { min: [0.3, 0, -10], max: [0.4, 2, 1], kind: 'building' },
+  ];
+  const stuck = resolveWizardMove(0, 0.7, 0, 5, pocket);
+  assert.equal(stuck.moved, false, 'liikkui vaikka joka suunta tukossa');
+  assert.ok(Math.abs(stuck.x) < 1e-9 && Math.abs(stuck.z - 0.7) < 1e-9, `liikkui taskussa: (${stuck.x}, ${stuck.z})`);
 });
 
 test('collidesAt: y-tietoinen — podium estää torilla, ei terassilla', () => {
@@ -648,7 +698,9 @@ test('V1 + resolveWizardMove: seinä pysäyttää myös V1:n (regressio: V1:llä
   // Demon V1-haaran kytkentä: moveWizard ja sitten sama
   // pyyhkäisty tarkistus kuin 3.0:lla. Ilman tarkistusta V1
   // kävelisi seinän läpi (moveWizardilla ei ole esteitä).
-  const wall = [{ min: [0, 0, 1], max: [10, 2, 2], kind: 'building' }];
+  // Seinä on leveä (x -10..10), jotta taikuri ei kierrä sen
+  // päätä 20 ruudussa (korjauskierros 5: liuku vie sivulle).
+  const wall = [{ min: [-10, 0, 1], max: [10, 2, 2], kind: 'building' }];
   let s = { x: 0, z: 0.5, yaw: 0, moving: false };
   for (let i = 0; i < 20; i++) {
     const moved = moveWizard(s, { x: 0, z: 1 }, 0.07);

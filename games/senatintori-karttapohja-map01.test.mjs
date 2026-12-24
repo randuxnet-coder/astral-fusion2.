@@ -38,6 +38,7 @@ import {
   karttapohjaHeading,
   karttapohjaHoldProgress,
   karttapohjaHudFloorLayout,
+  karttapohjaInvulnerabilityScale,
   karttapohjaJoystickResponse,
   karttapohjaPovCameraClamp,
   karttapohjaMapClampPosition,
@@ -45,10 +46,12 @@ import {
   karttapohjaMapToWorld,
   karttapohjaMarkerHeading,
   karttapohjaPanelCanvasHeight,
+  karttapohjaPanelExceedsVisible,
   karttapohjaPanelFitTop,
   karttapohjaPanelTopFloor,
   karttapohjaQuantizeHour,
   karttapohjaRecoverPanelPosition,
+  karttapohjaSnapWalkTarget,
   karttapohjaViewBounds,
   karttapohjaVisibleRect,
   karttapohjaWalkDirection,
@@ -141,6 +144,36 @@ test("latausajan palautus: kokonaan ulkopuolella -> oletus, osittain näkyvissä
   // Kokonaan sisällä -> jää. Epäkelpo -> oletus.
   assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 8, top: 4, width: 200, height: 220 }, rect, def), { left: 8, top: 4 }, "sisällä");
   assert.deepEqual(karttapohjaRecoverPanelPosition({ left: NaN, top: 4, width: 200, height: 220 }, rect, def), def, "epäkelpo left");
+});
+
+test("latausajan ylikokopalautus: näkyvää aluetta suurempi -> oletus (korjauskierros 5)", () => {
+  // Selaintarkistus 2026-12-24 09:50–10:21: Koko + kasvatti
+  // paneelin lähes koko ruudun levyiseksi ja ruudun yli
+  // korkeaksi; sen jälkeen Koko −, Sulje ja Laajenna olivat
+  // ruudun ulkopuolella. Korjaus on palautumistie, ei raja:
+  // ylikokoinen tallennettu paneeli palautuu oletukseen
+  // latauksessa — istunnon aikaista kasvattamista ei rajata.
+  const rect = { left: 0, top: 0, width: 886, height: 1920, scale: 1 };
+  const def = { left: 8, top: 4 };
+  // Leveys yli näkyvän alueen -> oletus (myös osittain näkyvissä oleva sijainti).
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 8, top: 100, width: 900, height: 220 }, rect, def), def, "leveys > vw");
+  // Korkeus yli näkyvän alueen -> oletus.
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 8, top: 100, width: 200, height: 2000 }, rect, def), def, "korkeus > vh");
+  // Molemmat yli -> oletus.
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 8, top: 100, width: 900, height: 2000 }, rect, def), def, "molemmat yli");
+  // Täsmälleen näkyvän kokoinen EI ole ylikoko (raja on >).
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 0, top: 0, width: 886, height: 1920 }, rect, def), { left: 0, top: 0 }, "tasan näkyvän kokoinen jää");
+  // Vanhat tapaukset yhä läpi: osittain näkyvissä oleva, sopivan kokoinen jää.
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: -100, top: 100, width: 200, height: 220 }, rect, def), { left: -100, top: 100 }, "osittain näkyvissä jää");
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 900, top: 100, width: 200, height: 220 }, rect, def), def, "kokonaan ulkopuolella yhä oletus");
+  // opts.oversize = false: istunnon aikainen rajaus ei palauta
+  // ylikokoa (korjauskierros 4b: kirjaimellinen vapaus istunnossa).
+  assert.deepEqual(karttapohjaRecoverPanelPosition({ left: 8, top: 100, width: 900, height: 220 }, rect, def, { oversize: false }), { left: 8, top: 100 }, "oversize:false jättää istunnossa");
+  // Exceeds-apuri suoraan.
+  assert.equal(karttapohjaPanelExceedsVisible({ width: 900, height: 220 }, rect), true, "leveys yli");
+  assert.equal(karttapohjaPanelExceedsVisible({ width: 200, height: 2000 }, rect), true, "korkeus yli");
+  assert.equal(karttapohjaPanelExceedsVisible({ width: 886, height: 1920 }, rect), false, "tasan näkyvä ei ylitä");
+  assert.equal(karttapohjaPanelExceedsVisible({ width: 200, height: 220 }, rect), false, "sopiva ei ylitä");
 });
 
 test("viewBounds: zoom 1 koko kartta, zoom rajaa ikkunan", () => {
@@ -856,6 +889,78 @@ test("paneeli: laajennettuna leveys ≥190 px, kartta ei kutistu juovaksi, ohjai
   assert.equal(canvas.style.flex, "0 0 auto", "kartta ei kutistu");
   assert.equal(KARTTAPOHJA_MAP_CANVAS_MIN_HEIGHT, 160, "canvasin minimikorkeus 160 px (ei 48 px juova)");
   map.destroy();
+});
+
+test("paneeli: kiinnitetty otsikko + koon nollaus ⟲ palauttaa koon/sijainnin (korjauskierros 5)", () => {
+  // Selaintarkistus 2026-12-24 09:50–10:21: valtavan paneelin
+  // Koko −, Sulje ja Laajenna olivat ruudun ulkopuolella.
+  // (a) Otsikkorivi on sticky paneelin vieritysalueen sisällä,
+  // (b) ⟲ palauttaa koon + sijainnin yhdellä napautuksella.
+  const documentRef = stubDocument();
+  const storage = stubStorage();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  const header = panel.children[0];
+  // (a) Kiinnitetty otsikko minissäkin (tyyli pysyy, vaikka
+  // otsikko on piilossa minitilassa) + paneeli vierittyy.
+  assert.equal(header.style.position, "sticky", "otsikko on sticky");
+  assert.equal(header.style.top, "0", "otsikko kiinnittyy paneelin yläreunaan");
+  assert.equal(header.style.zIndex, "3", "otsikko pysyy sisällön päällä");
+  assert.equal(panel.style.overflow, "auto", "paneeli vierittyy");
+  // Laajennetussa sama: otsikko näkyy ja on yhä sticky.
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  tools["toggle-expand"].click();
+  assert.equal(map.getState().expanded, true, "laajennettu");
+  assert.equal(header.style.display, "flex", "otsikko näkyy laajennetussa");
+  assert.equal(header.style.position, "sticky", "sticky myös laajennetussa");
+  // (b) Nollausnappi on otsikkorivillä, 44 px, ja palauttaa koon + sijainnin.
+  const reset = tools["size-reset"];
+  assert.ok(reset, "⟲-nappi on");
+  assert.equal(reset.textContent, "⟲", "napin merkki on ⟲");
+  assert.equal(reset.tagName, "BUTTON", "nollaus on nappi");
+  assert.equal(reset.style.minWidth, "44px", "nappi 44 px leveä");
+  assert.equal(reset.style.minHeight, "44px", "nappi 44 px korkea");
+  // Kasvata + siirrä, sitten nollaa.
+  tools["size-plus"].click();
+  tools["size-plus"].click();
+  assert.equal(map.getState().width, 313, "313 px ennen nollausta");
+  panel.style.left = "500px";
+  panel.style.top = "600px";
+  reset.click();
+  assert.equal(map.getState().width, 200, "koko palautui 200 px");
+  assert.equal(panel.style.left, "8px", "sijainti palautui left 8");
+  assert.equal(panel.style.top, "4px", "sijainti palautui top 4");
+  assert.equal(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).mini2d.width, 200, "oletuskoko tallentui prefseihin");
+  assert.deepEqual(JSON.parse(storage.data["astral.senatintori.karttapohja.map.v1"]).mini2d.left, 8, "oletussijainti tallentui prefseihin");
+  map.destroy();
+});
+
+test("paneeli: latauksessa ylikokoinen tallennettu paneeli palautuu oletuskokoon + -sijaintiin (korjauskierros 5)", () => {
+  // Tallennettu leveys 1200 px > 1024 px näkymä -> oletus 200 px + {left: 8, top: 4}.
+  const storage = stubStorage();
+  writeKarttapohjaPrefs(storage, { mini2d: { left: 100, top: 200, width: 1200 } });
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  assert.equal(map.getState().width, 200, "ylikokoinen leveys palautui 200 px");
+  assert.equal(panel.style.left, "8px", "sijainti palautui left 8");
+  assert.equal(panel.style.top, "4px", "sijainti palautui top 4");
+  map.destroy();
+  // Sopivan kokoinen tallennettu paneeli jää (leveys 500 < 1024).
+  const storage2 = stubStorage();
+  writeKarttapohjaPrefs(storage2, { mini2d: { left: 100, top: 200, width: 500 } });
+  const documentRef2 = stubDocument();
+  const map2 = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef: documentRef2, storage: storage2,
+  });
+  assert.equal(map2.getState().width, 500, "sopiva tallennettu leveys jää");
+  assert.equal(map2.element.style.left, "100px", "sopiva tallennettu sijainti jää");
+  assert.equal(map2.element.style.top, "200px", "sopiva tallennettu top jää");
+  map2.destroy();
 });
 
 test("paneeli: otsikkonapit ⋯/–/× ovat ≥44 px (kosketettava)", () => {
@@ -2190,6 +2295,59 @@ test("kävelysuunta: yksikkövektori + etäisyys, perillä null", () => {
   const d = karttapohjaWalkDirection(20, 46, 0, -6);
   assert.ok(Math.abs(Math.hypot(d.x, d.z) - 1) < 1e-9, "yksikkövektori");
   assert.ok(Math.abs(d.distanceM - 55.7) < 0.05, "etäisyys ~55,7 m");
+});
+
+test("karttapohjaSnapWalkTarget: kristalli 4 m sisällä vetää, kauempi ei (korjauskierros 5)", () => {
+  // Minikartta on ~200 px 330 m kaupungille, joten napautus
+  // kristallitimanttiin voi osua metrejä ohi; magneetti saa
+  // taikurin kävelemään kristallin luo (2,5 m keräyssäde).
+  const target = { x: 10, z: 10 };
+  const crystals = [
+    { x: 13, z: 10, state: "field" },      // 3 m
+    { x: 10, z: 14, state: "field" },      // 4 m
+    { x: 20, z: 10, state: "field" },      // 10 m
+    { x: 11, z: 10, state: "carried" },    // 1 m mutta kannettu
+    { x: 10, z: 11, state: "delivered" },  // 1 m mutta palautettu
+  ];
+  assert.deepEqual(karttapohjaSnapWalkTarget(target, crystals), { x: 13, z: 10 }, "lähin kenttäkristalli 3 m vetää");
+  // Rajalla: tasan 4 m sisällä -> magneetti; 5 m -> muuttumaton (sama viite).
+  assert.deepEqual(karttapohjaSnapWalkTarget(target, [{ x: 10, z: 14, state: "field" }]), { x: 10, z: 14 }, "tasan 4 m vetää");
+  assert.equal(karttapohjaSnapWalkTarget(target, [{ x: 10, z: 15, state: "field" }]), target, "5 m ei vedä");
+  // Ei kenttäkristalleja -> muuttumaton (sama viite).
+  assert.equal(karttapohjaSnapWalkTarget(target, []), target, "ei kristalleja");
+  assert.equal(karttapohjaSnapWalkTarget(target, [{ x: 11, z: 10, state: "carried" }]), target, "kannettu ei vedä");
+  assert.equal(karttapohjaSnapWalkTarget(target, [{ x: 11, z: 10, state: "delivered" }]), target, "palautettu ei vedä");
+  // Lähin voittaa, vaikka kauempi olisi listassa ensin.
+  assert.deepEqual(karttapohjaSnapWalkTarget(target, [
+    { x: 13, z: 10, state: "field" },
+    { x: 11, z: 10, state: "field" },
+  ]), { x: 11, z: 10 }, "lähin voittaa");
+  // Mukautettu säde.
+  assert.equal(karttapohjaSnapWalkTarget(target, [{ x: 13, z: 10, state: "field" }], 2), target, "säde 2 m ei yllä 3 m kristalliin");
+  assert.deepEqual(karttapohjaSnapWalkTarget(target, [{ x: 13, z: 10, state: "field" }], 3), { x: 13, z: 10 }, "säde 3 m yltää");
+  // Epäkelpo kohde palautuu sellaisenaan.
+  assert.equal(karttapohjaSnapWalkTarget(null, crystals), null, "null-kohde");
+  assert.equal(karttapohjaSnapWalkTarget(target, null), target, "null-kristallit");
+});
+
+test("karttapohjaInvulnerabilityScale: pulssittaa 1 / 0.92 8 Hz vain haavoittumattomana (korjauskierros 5)", () => {
+  // Demon vilkkuminen piilotti aiemmin koko taikurin
+  // setEnabled:llä (näytti "näkymättömältä"); skaalapulssi
+  // pitää hänet näkyvissä.
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: false, nowSec: 0.1 }), 1, "ei haavoittumaton");
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: NaN }), 1, "nowSec ei äärellinen");
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: undefined }), 1, "nowSec puuttuu");
+  assert.equal(karttapohjaInvulnerabilityScale({}), 1, "tyhjä");
+  assert.equal(karttapohjaInvulnerabilityScale(), 1, "ei argumenttia");
+  // 8 Hz: jakso 0,125 s; 0–0,125 s -> 1, 0,125–0,25 s -> 0.92.
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: 0 }), 1);
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: 0.06 }), 1);
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: 0.125 }), 0.92);
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: 0.2 }), 0.92);
+  assert.equal(karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: 0.25 }), 1);
+  // Vuorottelu usean jakson yli.
+  const seq = [0, 0.125, 0.25, 0.375, 0.5].map((t) => karttapohjaInvulnerabilityScale({ invulnerable: true, nowSec: t }));
+  assert.deepEqual(seq, [1, 0.92, 1, 0.92, 1], "vuorottelee 8 Hz");
 });
 
 test("paneeli: pitkä painallus (~800 ms) lähettää kävelemään kohteeseen", async () => {

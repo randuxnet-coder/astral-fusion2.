@@ -607,6 +607,12 @@ export function resolveWizardMove(fromX, fromZ, toX, toZ, colliders, opts = {}) 
     return collidesAt(x, z, colliders, radius, yAt(x, z), stepUp);
   };
   const n = Math.max(1, Math.ceil(dist / KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M));
+  // Liuku (akseli- tai kohtisuora): ehdokkaan on oltava aito siirto
+  // (ei nykyinen sijainti) ja läpäistävä sekä collider- että
+  // reunasääntö. Puhdas akseliliike tekee (px, z):sta nykyisen
+  // sijainnin (no-op) — se ei ole liuku, vaan jumitus.
+  const slideOk = (cx, cz, nx, nz) =>
+    Math.hypot(nx - cx, nz - cz) > 1e-9 && !blockedAt(nx, nz) && ledgeOk(cx, cz, nx, nz);
   let x = fromX, z = fromZ;
   for (let i = 0; i < n; i++) {
     // Jäljellä oleva matka kohteeseen (liuku muuttaa suuntaa).
@@ -616,18 +622,43 @@ export function resolveWizardMove(fromX, fromZ, toX, toZ, colliders, opts = {}) 
     const stepLen = Math.min(KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M, remaining);
     const px = x + (rx / remaining) * stepLen;
     const pz = z + (rz / remaining) * stepLen;
+    // Kohtisuora pako (korjauskierros 5, bugi 1): kun akseliliuvut
+    // epäonnistuvat tai ovat degeneroituneita, kokeile todellisia
+    // kohtisuoria siirtoja liikesuunnasta (perp = (-dz, dx),
+    // stepLen-mittaisia), järjestettynä jäljellä olevaan suuntaan
+    // pistetulon mukaan laskevasti. Ensimmäinen läpäisevä
+    // (collider + reuna) voittaa — taikuri liukuu reunaa/seinää
+    // pitkin sen sijaan että pysähtyisi kuolleena. Ei uusia
+    // rajoja: ehdokas käy läpi samat tarkistukset kuin liuvut.
+    const perpEscape = () => {
+      const ux = rx / remaining, uz = rz / remaining;
+      const perpX = -uz, perpZ = ux;
+      const dot = perpX * ux + perpZ * uz;
+      const cands = [
+        { nx: x + perpX * stepLen, nz: z + perpZ * stepLen, dot },
+        { nx: x - perpX * stepLen, nz: z - perpZ * stepLen, dot: -dot },
+      ].sort((a, b) => b.dot - a.dot);
+      for (const c of cands) {
+        if (slideOk(x, z, c.nx, c.nz)) { x = c.nx; z = c.nz; return true; }
+      }
+      return false;
+    };
     // Lähtöpaikka esteen sisällä: liike ulos sallitaan.
     const wasOutside = !blockedAt(x, z);
     if (wasOutside && blockedAt(px, pz)) {
-      // Seinä: liuku ensin pelkällä x:llä, sitten pelkällä z:llä.
-      if (!blockedAt(px, z) && ledgeOk(x, z, px, z)) { x = px; continue; }
-      if (!blockedAt(x, pz) && ledgeOk(x, z, x, pz)) { z = pz; continue; }
+      // Seinä: liuku ensin pelkällä x:llä, sitten pelkällä z:llä,
+      // sitten kohtisuora pako.
+      if (slideOk(x, z, px, z)) { x = px; continue; }
+      if (slideOk(x, z, x, pz)) { z = pz; continue; }
+      if (perpEscape()) continue;
       break;
     }
     if (!ledgeOk(x, z, px, pz)) {
-      // Reuna (nousu/pudotus liian jyrkkä): liuku reunaa pitkin.
-      if (ledgeOk(x, z, px, z) && !blockedAt(px, z)) { x = px; continue; }
-      if (ledgeOk(x, z, x, pz) && !blockedAt(x, pz)) { z = pz; continue; }
+      // Reuna (nousu/pudotus liian jyrkkä): liuku reunaa pitkin,
+      // sitten kohtisuora pako.
+      if (slideOk(x, z, px, z)) { x = px; continue; }
+      if (slideOk(x, z, x, pz)) { z = pz; continue; }
+      if (perpEscape()) continue;
       break;
     }
     x = px; z = pz;

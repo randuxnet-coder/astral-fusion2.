@@ -307,20 +307,45 @@ export function karttapohjaClampPanel(position = {}, size = {}, visibleRect = nu
 
 /**
  * Latausajan palautus (korjauskierros 4b, Mika 2026-12-24 09:17 —
- * apuikkuna "kirjaimellisesti" vapaasti siirrettävä): tallennettu
- * sijainti, joka on KOKONAAN näkyvän alueen ulkopuolella
- * (paneelin suorakulmio ei leikkaa näkyvää aluetta lainkaan),
- * palautetaan oletukseen (left 8, top KARTTAPOHJA_PANEL_DEFAULT_TOP).
- * Osittain näkyvissä oleva sijainti — myös osittain ruudun
- * ulkopuolelle vedetty — jää siihen minne käyttäjä sen jätti.
- * Latausajan turva, ei vedon rajoitus: vetoa ei rajata koskaan,
- * eikä tämä funktio koske vedon aikaista sijaintia.
- * Palautumistie kadonneelle ikkunalle: lataa sivu uudelleen —
- * kokonaan ulkopuolella oleva sijainti palautuu oletukseen.
- * Osittain näkyvissä olevan ikkunan saa takaisin vetämällä
- * (minissä kompassikiekosta, laajennetussa otsikkorivistä).
+ * apuikkuna "kirjaimellisesti" vapaasti siirrettävä; korjauskierros 5
+ * laajensi ylikokoon): tallennettu sijainti palautetaan oletukseen
+ * (left 8, top KARTTAPOHJA_PANEL_DEFAULT_TOP) kahdessa tapauksessa:
+ * (1) sijainti on KOKONAAN näkyvän alueen ulkopuolella (paneelin
+ * suorakulmio ei leikkaa näkyvää aluetta lainkaan); (2) paneeli on
+ * NÄKYVÄÄ ALUETTA SUUREMPI (leveys > näkyvän alueen leveys TAI
+ * korkeus > näkyvän alueen korkeus) — valtava paneeli peittäisi
+ * taikurin eikä sen nappeihin yltäisi (selaintarkistus
+ * 2026-12-24 09:50–10:21: Koko + kasvatti paneelin lähes koko
+ * ruudun levyiseksi ja ruudun yli korkeaksi, minkä jälkeen
+ * Koko −, Sulje ja Laajenna olivat ruudun ulkopuolella).
+ * Osittain näkyvissä oleva, näkyvää aluetta pienempi sijainti —
+ * myös osittain ruudun ulkopuolelle vedetty — jää siihen minne
+ * käyttäjä sen jätti. Latausajan turva, ei vedon rajoitus:
+ * vetoa ei rajata koskaan, eikä tämä funktio koske vedon
+ * aikaista sijaintia.
+ * Ylikokopalautus on LATAUSAJAN sääntö: istunnon aikainen
+ * clampPanelIntoHost kutsuu tätä opts.oversize = false, jotta
+ * käyttäjän istunnon aikainen koonmuutos (Koko-napit) ei vedä
+ * sijaintia oletukseen kesken kasvattamisen (korjauskierros 4b:
+ * kirjaimellinen vapaus istunnossa). Koko palautetaan
+ * oletukseen latauspaikassa erikseen (mini2dWidth), sillä tämä
+ * apuri palauttaa vain sijainnin.
+ * Palautumistiet kadonneelle/ylikokoiselle ikkunalle: lataa sivu
+ * uudelleen — kokonaan ulkopuolella oleva tai ylikokoinen
+ * sijainti palautuu oletukseen. Osittain näkyvissä olevan
+ * ikkunan saa takaisin vetämällä (minissä kompassikiekosta,
+ * laajennetussa otsikkorivistä) tai ⟲-napista (kohta b).
  */
-export function karttapohjaRecoverPanelPosition({ left, top, width, height } = {}, visibleRect = null, defaultPos = {}) {
+export function karttapohjaPanelExceedsVisible({ width, height } = {}, visibleRect = null) {
+  const rect = visibleRect || { left: 0, top: 0, width: 1024, height: 768 };
+  const vW = Number.isFinite(rect.width) ? rect.width : 1024;
+  const vH = Number.isFinite(rect.height) ? rect.height : 768;
+  const w = Number.isFinite(width) ? width : 200;
+  const h = Number.isFinite(height) ? height : 220;
+  return w > vW || h > vH;
+}
+
+export function karttapohjaRecoverPanelPosition({ left, top, width, height } = {}, visibleRect = null, defaultPos = {}, opts = {}) {
   const dLeft = Number.isFinite(defaultPos.left) ? defaultPos.left : 8;
   const dTop = Number.isFinite(defaultPos.top) ? defaultPos.top : KARTTAPOHJA_PANEL_DEFAULT_TOP;
   if (!Number.isFinite(left) || !Number.isFinite(top)) return { left: dLeft, top: dTop };
@@ -332,7 +357,9 @@ export function karttapohjaRecoverPanelPosition({ left, top, width, height } = {
   const w = Number.isFinite(width) ? width : 200;
   const h = Number.isFinite(height) ? height : 220;
   const outside = left + w <= vLeft || left >= vLeft + vW || top + h <= vTop || top >= vTop + vH;
-  if (outside) return { left: dLeft, top: dTop };
+  const oversize = opts?.oversize !== false
+    && karttapohjaPanelExceedsVisible({ width: w, height: h }, rect);
+  if (outside || oversize) return { left: dLeft, top: dTop };
   return { left: Math.round(left), top: Math.round(top) };
 }
 
@@ -496,6 +523,50 @@ export function karttapohjaWalkDirection(fromX, fromZ, toX, toZ) {
   const distanceM = Math.hypot(dx, dz);
   if (!Number.isFinite(distanceM) || distanceM < KARTTAPOHJA_WALK_ARRIVE_M) return null;
   return { x: dx / distanceM, z: dz / distanceM, distanceM };
+}
+
+/**
+ * Kävelykohteen magneetti (korjauskierros 5, kohta d):
+ * minikartta on ~200 px 330 m kaupungille, joten napautus
+ * kristallitimanttiin voi osua metrejä ohi. Jos kentällä
+ * oleva kristalli (state "field") on `radius` metrin
+ * sisällä kohteesta, palautetaan lähimmän sellaisen
+ * kristallin {x, z}; muuten kohde muuttumattomana (sama
+ * viite). Kannettu/palautettu kristalli ei vedä. Taikuri
+ * kävelee silloin kristallin luo, niin että 2,5 m
+ * keräyssäde laukeaa. Johdotuksen (demon) tekee pääagentti.
+ */
+export function karttapohjaSnapWalkTarget(target, crystals, radius = 4) {
+  if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.z)) return target;
+  const r = Number.isFinite(radius) && radius > 0 ? radius : 4;
+  const r2 = r * r;
+  let best = null;
+  let bestD2 = Infinity;
+  for (const c of (Array.isArray(crystals) ? crystals : [])) {
+    if (!c || c.state !== "field") continue;
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) continue;
+    const dx = c.x - target.x;
+    const dz = c.z - target.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 <= r2 && d2 < bestD2) { best = c; bestD2 = d2; }
+  }
+  if (!best) return target;
+  return { x: best.x, z: best.z };
+}
+
+/**
+ * Haavoittumattomuuden skaalapulssi (korjauskierros 5,
+ * kohta e): demon vilkkuminen piilotti aiemmin koko
+ * taikurin setEnabled:llä (näytti kuvakaappauksissa
+ * "näkymättömältä"); skaalapulssi pitää hänet näkyvissä
+ * ja välkkyy silti. 1 kun ei haavoittumaton tai nowSec ei
+ * äärellinen; haavoittumattomana 1.0 / 0.92 8 Hz taajuudella.
+ * Johdotuksen (demon) tekee pääagentti; tämä on vain apuri.
+ */
+export function karttapohjaInvulnerabilityScale({ invulnerable, nowSec } = {}) {
+  if (!invulnerable) return 1;
+  if (!Number.isFinite(nowSec)) return 1;
+  return Math.floor(nowSec * 8) % 2 === 0 ? 1 : 0.92;
 }
 
 /** Pitkä painallus 2D-kartalla (ms) = kävely kohteeseen; veto alkaa 12 px liikkeestä.
@@ -1150,6 +1221,19 @@ export function createSenatintoriKarttapohjaMap({
     { left: mini2dPos.left, top: mini2dPos.top, width: mini2dWidth, height: 220 },
     karttapohjaVisibleRect(view),
     { left: 8, top: defaultTop });
+  // Latausajan ylikokopalautus (korjauskierros 5, kohta c):
+  // näkyvää aluetta suurempi tallennettu paneeli palautuu
+  // myös OLETUSKOOKOON (200 px) — pelkkä sijainnin palautus
+  // jättäisi valtavan paneelin peittämään taikurin
+  // (selaintarkistus 2026-12-24 09:50–10:21). Korkeus on
+  // tässä arvion 220 px (kuten palautuskutsussa yllä);
+  // korkeusylikoon hoitaa latauksessa lisäksi canvasin
+  // korkeusraja (karttapohjaPanelCanvasHeight).
+  if (karttapohjaPanelExceedsVisible(
+    { width: mini2dWidth, height: 220 },
+    karttapohjaVisibleRect(view))) {
+    mini2dWidth = mapLayout.width;
+  }
   // Suuntima (2026-12-23): kohdepiste kartan tilaa, säilyy
   // vaihdossa (muistissa, ei prefseissä — väliaikainen apu).
   let bearingTarget = null;
@@ -1176,7 +1260,7 @@ export function createSenatintoriKarttapohjaMap({
   // joten joka lataus alkaa samasta koosta.
   const panelWidth = mapLayout.width;
   panel.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;width:" +
-    panelWidth + "px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;";
+    panelWidth + "px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:auto;";
   if (Number.isFinite(mini2dPos.left)) panel.style.left = mini2dPos.left + "px";
   // Tallennettu top sellaisenaan (korjauskierros 4b): latausajan
   // palautus on jo tehty yllä — osittain ruudun ulkopuolelle
@@ -1184,7 +1268,12 @@ export function createSenatintoriKarttapohjaMap({
   if (Number.isFinite(mini2dPos.top)) panel.style.top = mini2dPos.top + "px";
 
   const header = documentRef.createElement("div");
-  header.style.cssText = "display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
+  // Kiinnitetty otsikkorivi (korjauskierros 5, kohta a):
+  // position:sticky paneelin vieritysalueen (overflow:auto)
+  // sisällä — otsikko + ohjaimet pysyvät aina
+  // saavutettavissa, vaikka paneeli on valtava. Tausta on
+  // oltava, jotta rullaava sisältö ei näy otsikon läpi.
+  header.style.cssText = "display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;position:sticky;top:0;z-index:3;background:rgba(12,28,44,.95);border-radius:10px 10px 0 0;";
   const title = documentRef.createElement("span");
   title.textContent = "🗺 Senaatintori";
   title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
@@ -1212,10 +1301,22 @@ export function createSenatintoriKarttapohjaMap({
   closeButton.type = "button";
   closeButton.textContent = "×";
   closeButton.setAttribute("aria-label", "Sulje kartta");
-  for (const b of [minButton, controlsButton, closeButton]) {
+  // Koon nollaus (korjauskierros 5, kohta b): "⟲" palauttaa
+  // paneelin koon oletukseen (200 px) JA sijainnin
+  // oletukseen ({left: 8, top: 4}) — valtavan paneelin saa
+  // yhdellä napautuksella takaisin. 44×44 px kuten muutkin
+  // otsikon napit. Ei kaksoisnapautusta otsikkorivillä
+  // (se vaihtaa näkymät).
+  const resetSizeButton = documentRef.createElement("button");
+  resetSizeButton.type = "button";
+  resetSizeButton.textContent = "⟲";
+  resetSizeButton.setAttribute("aria-label", "Palauta koko");
+  resetSizeButton.setAttribute("title", "Palauta apuikkunan koko oletukseen (200 px)");
+  if (resetSizeButton.dataset) resetSizeButton.dataset.tool = "size-reset";
+  for (const b of [minButton, controlsButton, closeButton, resetSizeButton]) {
     b.style.cssText = "flex:0 0 auto;min-width:44px;min-height:44px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:16px system-ui;touch-action:manipulation;";
   }
-  header.append(title, controlsButton, minButton, closeButton, swapButton);
+  header.append(title, controlsButton, minButton, closeButton, resetSizeButton, swapButton);
 
   const body = documentRef.createElement("div");
   // Body on sarake (flex): kompassi + suuntima + kartta
@@ -1640,6 +1741,23 @@ export function createSenatintoriKarttapohjaMap({
     if (swapped) return; // Koko-napit eivät toimi koko ruudulla
     mini2dWidth = applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) * 1.25);
   });
+  // Koon nollaus (korjauskierros 5, kohta b): palauttaa sekä
+  // koon (200 px) että sijainnin ({left: 8, top: 4}).
+  // Seuraa Koko-nappien mallia (applyPanelWidth + prefs.mini2d);
+  // koko ruudulla ei toimi, kuten Koko-napitkaan. Laajennusta
+  // tai pienennystä nappi ei muuta.
+  resetSizeButton.addEventListener("click", () => {
+    if (swapped) return;
+    mini2dPos = { left: 8, top: defaultTop };
+    prefs.left = mini2dPos.left;
+    prefs.top = mini2dPos.top;
+    // Tyyli ensin: clampPanelIntoHost lukee sijainnin
+    // paneelin tyylistä, joten pelkkä mini2dPos ei riitä —
+    // ilman tätä palautus kumoutuisi rajauksessa.
+    panel.style.left = mini2dPos.left + "px";
+    panel.style.top = mini2dPos.top + "px";
+    applyPanelWidth(mapLayout.width);
+  });
   centerButton.addEventListener("click", () => { mapView.zoom = 1; mapView.center = null; saveViewPrefs(); update(); });
   tracksButton.addEventListener("click", () => { showTracks = !showTracks; saveViewPrefs(); updateToolStates(); update(); });
   parkButton.addEventListener("click", () => { showPark = !showPark; saveViewPrefs(); updateToolStates(); update(); });
@@ -1939,12 +2057,17 @@ export function createSenatintoriKarttapohjaMap({
     // jää siihen minne käyttäjä sen jätti. Ei HUD-lattiaa,
     // ei näkyvän suorakulmion rajausta, ei katon sovitusta
     // (korjauskierros 4b; kierros 4 sovitti katon alle).
+    // Ylikokosääntö on pois istunnossa (opts.oversize = false,
+    // korjauskierros 5, kohta c): se on latausajan sääntö —
+    // istunnon aikainen Koko-kasvatus ei saa vetää sijaintia
+    // oletukseen kesken kasvattamisen. Tallennetun ylikoon
+    // hoitaa latauspaikka (mini2dWidth + recover, yllä).
     const rect = panel.getBoundingClientRect?.();
     const pos = karttapohjaRecoverPanelPosition(
       { left: curLeft, top: curTop,
         width: rect?.width || panel.offsetWidth || mini2dWidth,
         height: rect?.height || panel.offsetHeight || 220 },
-      visible, { left: 8, top: defaultTop });
+      visible, { left: 8, top: defaultTop }, { oversize: false });
     panel.style.left = pos.left + "px";
     panel.style.top = pos.top + "px";
     // Leveys (2026-12-23, minikartta): laajennettu paneeli on
@@ -1991,7 +2114,20 @@ export function createSenatintoriKarttapohjaMap({
           canvas.style.width = "100%";
           canvas.style.margin = "";
         } else {
-          panel.style.maxHeight = "";
+          // (korjauskierros 5, kohta a): minipaneelillakin on
+          // enimmäiskorkeus, jotta valtava paneeli vierittyy
+          // paneelin sisällä (overflow:auto) eikä kasva
+          // ruudun yli — otsikkorivi (sticky, laajennetussa)
+          // ja ⤢-nappi pysyvät tavoitettavissa. Katto koskee
+          // vain näkyvää laatikkoa, ei käyttäjän valitsemaa
+          // kokoa: sisältö rullaa, koko säilyy.
+          if (Number.isFinite(controlsTop)) {
+            panel.style.maxHeight = Math.max(0, Math.round(controlsTop - 8 - pos.top)) + "px";
+          } else {
+            const visH = Number.isFinite(visible.height) ? visible.height : 768;
+            const visTop = Number.isFinite(visible.top) ? visible.top : 0;
+            panel.style.maxHeight = Math.max(0, Math.round(visTop + visH - pos.top - 8)) + "px";
+          }
           const canvasRect = canvas.getBoundingClientRect?.();
           const canvasH = ((canvasRect?.height || 0) / scale)
             || (panelW * KARTTAPOHJA_MAP_CANVAS_HEIGHT / KARTTAPOHJA_MAP_CANVAS_WIDTH);
@@ -2304,7 +2440,7 @@ export function createSenatintoriKarttapohjaMap({
   }
 
   return Object.freeze({
-    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setExpanded, setWalking, setTimeOfDay, destroy,
+    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setExpanded, setWalking, setTimeOfDay, setBearingTarget, destroy,
     getState: () => ({
       open, minimized, swapped, expanded,
       compassDeg,
