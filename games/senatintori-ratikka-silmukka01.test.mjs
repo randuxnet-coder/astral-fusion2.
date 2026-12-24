@@ -109,3 +109,32 @@ test('ratikka saapuu H0405:lle 180 s simulaatiossa (korjauskierros 3, kohta f)',
       `${label}: ensimmäinen H0405 ${firstH0405} s (tarkistajan 123 s odotus)`);
   }
 });
+
+test('ratikka saapuu H0405:lle myös taustakuristuksen askelilla (korjauskierros 6, kohta 5)', () => {
+  // Selaintarkistus 2026-12-24 11:11–11:42: 2+ min odotus
+  // pysäkillä ei tuonut ratikkaa. Demon stepTrams käyttää
+  // Date.now()-erotusta, dt rajattuna 5 s:iin — taustalla
+  // ajastin kuristuu ~1 s välein, pahimmillaan harvemmin.
+  // Ajoitus on todistettava myös isoilla askelilla: pysäkin
+  // ylitys ei saa hypätä pysähdyksen yli, eikä vuoroväli saa
+  // venyä. Demon lähtötila: A s=0, B puolen kierroksen päässä.
+  for (const dt of [1, 5]) {
+    const runs = [createTramRun(0), createTramRun(LOOP_LENGTH / 2)];
+    let firstDwell = null;
+    let dwells150 = 0;
+    for (let t = 0; t < 150; t += dt) {
+      for (const run of runs) {
+        const prevStops = run.stopsHit;
+        run.step(dt);
+        if (run.stopsHit > prevStops && LOOP_STOPS[run.nextStopIdx].id === 'H0405') {
+          if (firstDwell === null) firstDwell = t + dt;
+          dwells150++;
+        }
+      }
+    }
+    assert.ok(firstDwell !== null && firstDwell <= 30,
+      `dt=${dt} s: ensimmäinen H0405-pysähdys ${firstDwell} s (pitää olla ≤30 s)`);
+    assert.ok(dwells150 >= 2,
+      `dt=${dt} s: H0405-pysähdyksiä 150 s aikana ${dwells150} kpl (pitää olla ≥2)`);
+  }
+});

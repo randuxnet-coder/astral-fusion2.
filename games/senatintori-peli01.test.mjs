@@ -12,6 +12,10 @@ import {
   SENATINTORI_PELI_PORTAAT_ESTE,
   SENATINTORI_PELI_KARUSELLI,
   SENATINTORI_PELI_KORKEAT_KRISTALLIT,
+  SENATINTORI_PELI_HAVAINTOSADE_M,
+  SENATINTORI_PELI_ARMAHDUS_S,
+  SENATINTORI_PELI_KOSKETUS_SADE_M,
+  peliHavaintosade,
   peliIsNightLevel,
   peliKorkeatKristallit,
   peliTasonKristallit,
@@ -29,7 +33,8 @@ import {
   loadPeli,
 } from './senatintori-peli01.mjs';
 import { createSenatintori } from './astral-world-senatintori01.mjs';
-import { collidesAt } from '../astral-graphics/taikuri-3-0-logic01.mjs';
+import { collidesAt, resolveWizardMove } from '../astral-graphics/taikuri-3-0-logic01.mjs';
+import { createSenatintoriReitti } from './senatintori-reitti01.mjs';
 
 const flatGround = () => 0.06;
 const noColliders = { colliders: [], groundYAt: flatGround };
@@ -84,17 +89,21 @@ test('ihminen lähestyy taikuria tason nopeudella', () => {
     r = peliStep(r.state, { wizard: wiz, active: true, dt: 0.5 }, noColliders);
     return r;
   };
+  // Korjauskierros 6: tason alun armahdus (6 s) on ohi — aika
+  // asetetaan 10 s:iin, jotta jahti voi alkaa lainkaan.
   const s = createPeli();
+  s.time = 10;
   const p0 = { ...s.people[0] };
-  // Taikuri 10 m päässä ihmisestä (havaintosäde 15 m) → jahti;
-  // avointa toria, ei esteitä. (Kehityskierros 1: kauempaa
-  // ihminen vaeltaa 0,3 m/s, ei jahtaa.)
-  const wizNear = { x: p0.x, z: p0.z - 10, y: 0.06 };
+  // Taikuri 7 m päässä ihmisestä (tason 1 havaintosäde 8 m) →
+  // jahti; avointa toria, ei esteitä. (Kehityskierros 1:
+  // kauempaa ihminen vaeltaa 0,3 m/s, ei jahtaa.)
+  const wizNear = { x: p0.x, z: p0.z - 7, y: 0.06 };
   const r = step1s(s, wizNear);
   const moved = Math.hypot(r.state.people[0].x - p0.x, r.state.people[0].z - p0.z);
   assert.ok(Math.abs(moved - 0.5) < 0.05, `taso 1: 0,5 m/s, liikkui ${moved.toFixed(2)} m`);
-  // Taso 13: 1,7 m/s.
+  // Taso 13: 1,7 m/s (havaintosäde 15 m, taikuri 10 m päässä).
   const s13 = { ...createPeli(), level: 13 };
+  s13.time = 10;
   const q0 = { ...s13.people[0] };
   const r13 = step1s(s13, { x: q0.x, z: q0.z - 10, y: 0.06 });
   const moved13 = Math.hypot(r13.state.people[0].x - q0.x, r13.state.people[0].z - q0.z);
@@ -103,6 +112,10 @@ test('ihminen lähestyy taikuria tason nopeudella', () => {
 
 test('kosketus: −1 elämä, kannetut takaisin kentälle, 2 s koskemattomuus', () => {
   let s = createPeli();
+  // Korjauskierros 6: tason alun armahdus (6 s) on ohi — muuten
+  // taikurin päälle asetettu ihminen vaeltaisi pois ennen kuin
+  // koskemattomuus päättyy, eikä toinen kosketus osuisi.
+  s.time = 10;
   // Kerää tason 1 kristalli.
   s = stepTo(s, 3, 11, 0.06).state;
   assert.equal(s.carried, 1);
@@ -445,30 +458,37 @@ test('jäädytys: jäässä oleva ei kosketa', () => {
   assert.equal(r.state.lives, 3);
 });
 
-test('havainto: vaeltelu → jahti ≤15 m → kiinnostuksen menetys >25 m + varoitus ≤6 m', () => {
+test('havainto: vaeltelu → jahti ≤ tason säteen → kiinnostuksen menetys >25 m + varoitus ≤6 m', () => {
   let s = createPeli();
+  s.time = 10; // korjauskierros 6: tason alun armahdus (6 s) ohi
   const p = s.people[0];
   p.x = 30; p.z = 0; p.mode = 'wander'; p.wanderTarget = { x: 40, z: 0 }; p.wanderUntil = 100;
   // 30 m päässä: vaeltelu.
   let r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
   assert.equal(r.state.people[0].mode, 'wander', '30 m: vaeltelu');
   assert.equal(r.state.warning, false, 'ei varoitusta kaukaa');
-  // 14 m päässä: jahti.
+  // Korjauskierros 6: tasolla 1 havaintosäde on 8 m — 10 m
+  // päässä ihminen vaeltaa yhä, ei jahdaa.
   s = r.state;
-  r = peliStep(s, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
-  assert.equal(r.state.people[0].mode, 'chase', '14 m: jahti');
+  r = peliStep(s, { wizard: { x: 20, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'wander', '10 m tasolla 1: vaeltelu (säde 8 m)');
+  // 7 m päässä: jahti.
+  s = r.state;
+  const xBeforeChase = s.people[0].x;
+  r = peliStep(s, { wizard: { x: 23, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'chase', '7 m: jahti');
   // Jahtaava lähestyy: 0,5 m/s tasolla 1 (dt 0,1 → 0,05 m).
-  assert.ok(r.state.people[0].x < 30, 'jahtaava lähestyy taikuria');
+  assert.ok(r.state.people[0].x < xBeforeChase, `jahtaava lähestyy taikuria (${xBeforeChase.toFixed(2)} → ${r.state.people[0].x.toFixed(2)})`);
   // 5 m päässä: varoitus + danger-tapahtuma (nouseva reuna).
   s = r.state;
-  s.people[0].x = 21; s.people[0].z = 0; // 5 m taikurista (16, 0)
-  r = peliStep(s, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  s.people[0].x = 28; s.people[0].z = 0; // 5 m taikurista (23, 0)
+  r = peliStep(s, { wizard: { x: 23, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
   assert.equal(r.state.warning, true, 'varoitus ≤6 m');
   assert.ok(r.state.warningDist !== null && r.state.warningDist <= 6, 'varoitusetäisyys');
   assert.equal(r.events.filter((e) => e.type === 'danger').length, 1, 'danger kerran syttyessä');
   // Varoitus jatkuu: ei uutta danger-tapahtumaa.
   s = r.state;
-  r = peliStep(s, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  r = peliStep(s, { wizard: { x: 23, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
   assert.equal(r.state.warning, true);
   assert.equal(r.events.filter((e) => e.type === 'danger').length, 0, 'ei toistoa varoituksen jatkuessa');
   // Taikuri kauas (>25 m): kiinnostus menetetään, paluu vaelteluun.
@@ -476,6 +496,50 @@ test('havainto: vaeltelu → jahti ≤15 m → kiinnostuksen menetys >25 m + var
   r = peliStep(s, { wizard: { x: 60, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
   assert.equal(r.state.people[0].mode, 'wander', '>25 m: vaelteluun');
   assert.equal(r.state.warning, false, 'varoitus sammuu');
+  // Tasolla 5 säde on täydet 15 m: 14 m päässä jahdataan.
+  let s5 = createPeli();
+  s5.level = 5;
+  s5.time = 10;
+  s5.people[0].x = 30; s5.people[0].z = 0; s5.people[0].mode = 'wander';
+  s5.people[0].wanderTarget = { x: 40, z: 0 }; s5.people[0].wanderUntil = 100;
+  const r5 = peliStep(s5, { wizard: { x: 16, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r5.state.people[0].mode, 'chase', '14 m tasolla 5: jahti (säde 15 m)');
+});
+
+test('tasapaino (korjauskierros 6): havaintosäde kasvaa tasoittain, armahdus 6 s, kosketus 0,6 m', () => {
+  assert.equal(peliHavaintosade(1), 8, 'taso 1: 8 m');
+  assert.equal(peliHavaintosade(2), 10, 'taso 2: 10 m');
+  assert.equal(peliHavaintosade(3), 12, 'taso 3: 12 m');
+  assert.equal(peliHavaintosade(4), 14, 'taso 4: 14 m');
+  assert.equal(peliHavaintosade(5), 15, 'taso 5: 15 m (täysi)');
+  assert.equal(peliHavaintosade(13), 15, 'taso 13: 15 m');
+  assert.equal(SENATINTORI_PELI_HAVAINTOSADE_M, 15, 'maksimi 15 m ennallaan');
+  assert.equal(SENATINTORI_PELI_ARMAHDUS_S, 6, 'armahdus 6 s');
+  assert.equal(SENATINTORI_PELI_KOSKETUS_SADE_M, 0.6, 'kosketus 0,6 m');
+  // Armahdus: tason alussa (t < 6 s) 5 m päässä oleva ihminen
+  // ei jahdaa; 6 s jälkeen jahtaa.
+  let s = createPeli();
+  s.people[0].x = 5; s.people[0].z = 0; s.people[0].mode = 'wander';
+  let r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'wander', 't 0,1 s: armahdus — ei jahtia 5 m päästä');
+  s = r.state;
+  s.time = 5.8;
+  r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'wander', 't 5,9 s: armahdus yhä (alle 6 s tason alusta)');
+  s = r.state;
+  s.time = 6.0;
+  r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.people[0].mode, 'chase', 't 6,1 s: armahdus ohi — jahti alkaa');
+  // Kosketus: 0,7 m ei kosketa, 0,5 m koskettaa.
+  s = createPeli();
+  s.time = 10;
+  s.people[0].x = 0.7; s.people[0].z = 0; s.people[0].mode = 'chase';
+  r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.lives, 3, '0,7 m: ei kosketusta (säde 0,6 m)');
+  s = r.state;
+  s.people[0].x = 0.5; s.people[0].z = 0;
+  r = peliStep(s, { wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1 }, noColliders);
+  assert.equal(r.state.lives, 2, '0,5 m: kosketus vie elämän');
 });
 
 test('ratikka + nosturi: kyydissä/tikkailla/ohjaamossa ihminen ei kosketa', () => {
@@ -630,4 +694,60 @@ test('HUD + merkit: jäädytys, varoitus, koukku ja jahti näkyvät', () => {
   assert.equal(peliKorkeatKristallit().length, 3);
   assert.equal(peliKorkeatKristallit().filter((c) => c.reachable).length, 2, 'patsas + katto ulottuvilla');
   assert.equal(peliKorkeatKristallit().find((c) => c.id === 'korkea:violetti').reachable, false, 'kupoli ulottumattomissa');
+});
+
+test('taso 1 simulaatio (korjauskierros 6): kristalli + karuselli ilman kosketusta', () => {
+  // Selaintarkistus 2026-12-24: ihmiset tappoivat taikurin
+  // ~15 s:ssa torilla kahdesti ennen kuin kristallia sai
+  // kerättyä. Simulaatio oikeilla törmäysaineistoilla + A*-
+  // reitillä: aloitus (20,46) → kristalli (3,11) → karuselli
+  // (11.5,7.5). Juoksu (4,4 m/s) ehtii 15 s:ssa, kävely
+  // (2,2 m/s) ~20 s:ssa — kummassakin 0 kosketusta, 3 elämää,
+  // taso 2. Ihmiset vaeltavat satunnaisesti, joten ajetaan
+  // kolme kertaa (joka kerta uusi satunnaissarja).
+  const reitti = createSenatintoriReitti({ colliders: peopleEnv().colliders, groundYAt: flatGround, stairsAt: () => false });
+  const legs = [
+    reitti.route(20, 46, 3, 11),
+    reitti.route(3, 11, SENATINTORI_PELI_KARUSELLI.x, SENATINTORI_PELI_KARUSELLI.z),
+  ];
+  assert.ok(legs[0]?.length >= 1 && legs[1]?.length >= 1, 'reitit löytyvät');
+  const waypoints = [...legs[0], ...legs[1]];
+  const run = (speed) => {
+    let peli = createPeli();
+    let x = 20, z = 46, wi = 0, t = 0, touches = 0, collectedAt = null, deliveredAt = null;
+    while (t < 60 && peli.phase === 'play') {
+      const target = waypoints[wi];
+      if (target) {
+        const d = Math.hypot(target.x - x, target.z - z);
+        if (d < 0.5) wi++;
+        else {
+          const step = Math.min(d, speed * 0.1);
+          const r = resolveWizardMove(x, z, x + ((target.x - x) / d) * step, z + ((target.z - z) / d) * step, peopleEnv().colliders, { groundYAt: flatGround, stairsAt: () => false });
+          x = r.x; z = r.z;
+        }
+      }
+      const res = peliStep(peli, { wizard: { x, z, y: 0.06 }, active: true, dt: 0.1 }, peopleEnv());
+      peli = res.state;
+      for (const ev of res.events) {
+        if (ev.type === 'collected' && collectedAt === null) collectedAt = t;
+        if (ev.type === 'delivered' && deliveredAt === null) deliveredAt = t;
+        if (ev.type === 'touched') touches++;
+      }
+      t += 0.1;
+      if (deliveredAt !== null) break;
+    }
+    return { collectedAt, deliveredAt, touches, lives: peli.lives, level: peli.level, t };
+  };
+  for (let i = 0; i < 3; i++) {
+    const fast = run(4.4);
+    assert.ok(fast.deliveredAt !== null && fast.deliveredAt <= 15, `juoksu: palautus ${fast.deliveredAt?.toFixed(1)} s (≤15 s)`);
+    assert.equal(fast.touches, 0, 'juoksu: ei kosketuksia');
+    assert.equal(fast.lives, 3, 'juoksu: elämät säilyvät');
+    assert.equal(fast.level, 2, 'juoksu: taso 2');
+    const walk = run(2.2);
+    assert.ok(walk.deliveredAt !== null && walk.deliveredAt <= 25, `kävely: palautus ${walk.deliveredAt?.toFixed(1)} s (≤25 s)`);
+    assert.equal(walk.touches, 0, 'kävely: ei kosketuksia');
+    assert.equal(walk.lives, 3, 'kävely: elämät säilyvät');
+    assert.equal(walk.level, 2, 'kävely: taso 2');
+  }
 });

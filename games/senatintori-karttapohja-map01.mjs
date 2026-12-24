@@ -146,6 +146,37 @@ export function karttapohjaPanelTopFloor(hudBottom, defaultTop) {
   return Math.max(floor, Number.isFinite(defaultTop) ? defaultTop : 0);
 }
 
+/**
+ * Apuikkunan oletus-top mitattuna ylätunnisteen otsikkorivistä
+ * (korjauskierros 6, ylätunniste PARTIAL): tiivistetyn
+ * tunnisteen alareuna + 8 px. #title on aina näkyvissä
+ * (ensimmäinen rivi, korkeus vakaa), joten sen alareuna +
+ * #panelin alapadding (10 px, karttapohja.html) + 8 px väli
+ * on tiivistetyn tunnisteen alareuna + 8 — myös silloin kun
+ * tunniste on luontihetkellä vielä laajennettu (initValikot
+ * ajetaan vasta apuikkunan luonnin jälkeen, joten #hud:n
+ * alareunan mittaus antaisi silloin ~600 px). Tulos on
+ * layout-pikseleitä (visualViewport-zoomaus huomioitu kuten
+ * karttapohjaHudFloorLayoutissa). Ilman mittausta palautuu
+ * oletus (KARTTAPOHJA_PANEL_DEFAULT_TOP, 4 px).
+ * Perustelu (Mika 2026-12-24 08:46: "täysin ylhäällä, se yksi
+ * rivi riittää"): paneeli on kiinni yhden rivin inforivissä —
+ * ylhäällä ei ole mitään muuta kuin se rivi; kiinteä 84 px
+ * (kierros 4) hylättiin, koska se oli arvaus, ei mittaus.
+ * Vain oletus (ei tallennettua sijaintia): käyttäjä vetää
+ * paneelin yhä minne vain, myös tunnisteen päälle.
+ */
+export const KARTTAPOHJA_PANEL_TITLE_BOTTOM_GAP = 18; // alapadding 10 px + 8 px väli
+export function karttapohjaPanelDefaultTopFromTitle(titleBottom, defaultTop, visibleRect = null) {
+  const rect = visibleRect || { top: 0, scale: 1 };
+  const scale = Number.isFinite(rect.scale) && rect.scale > 0 ? rect.scale : 1;
+  const top0 = Number.isFinite(rect.top) ? rect.top : 0;
+  const fallback = Number.isFinite(defaultTop) ? defaultTop : KARTTAPOHJA_PANEL_DEFAULT_TOP;
+  if (!Number.isFinite(titleBottom) || titleBottom <= 0) return fallback;
+  const floor = top0 + titleBottom / scale + KARTTAPOHJA_PANEL_TITLE_BOTTOM_GAP;
+  return Math.max(Math.ceil(floor), fallback);
+}
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
@@ -724,6 +755,119 @@ export function karttapohjaCameraOcclusion({ camera, wizard, poles = [] } = {}) 
 }
 
 /**
+ * Säteen (kamera -> taikuri) leikkaus yhteen laatikkoon (AABB,
+ * slab-testi). Palauttaa kohdan t (0..1 kamerasta taikuriin)
+ * tai null. Kamera laatikon sisällä: t on ulostulokohta (kamera
+ * on siirrettävä laatikon taikurin puolelle, eli säteen on
+ * oltava lyhyempi kuin (1 - t) * etäisyys).
+ */
+function karttapohjaRayBoxT(camera, wizard, box) {
+  const cx = camera[0], cy = camera[1], cz = camera[2];
+  const d = [wizard.x - cx, wizard.y - cy, wizard.z - cz];
+  // t0 on sisäänmeno (voi olla negatiivinen = kamera laatikon
+  // sisällä), t1 ulostulo. Alustus -Infinity säilyttää merkin:
+  // t0 = 0 hukkaisi tiedon "kamera sisällä" ja palauttaisi 0,
+  // jolloin katto ei lyhentäisi sädettä lainkaan (korjauskierros 6).
+  let t0 = -Infinity, t1 = 1;
+  for (let k = 0; k < 3; k++) {
+    const o = [cx, cy, cz][k], dir = d[k];
+    const lo = box.min[k], hi = box.max[k];
+    if (Math.abs(dir) < 1e-12) {
+      if (o < lo || o > hi) return null;
+    } else {
+      let ta = (lo - o) / dir, tb = (hi - o) / dir;
+      if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+      if (ta > t0) t0 = ta;
+      if (tb < t1) t1 = tb;
+      if (t0 > t1) return null;
+    }
+  }
+  if (t1 < 0 || t0 > 1) return null;
+  const t = t0 >= 0 ? t0 : t1;
+  return (t >= 0 && t <= 1) ? t : null;
+}
+
+/**
+ * Säteen (kamera -> taikuri) leikkaus laatikkoon (AABB, slab-testi).
+ * boxes: [{min:[x,y,z], max:[x,y,z]}] — kirjaston colliderit
+ * (kind "building"/"fill-block") tai ratikka laatikkona.
+ * Palauttaa lähimmän laatikon + sen kohdan (t 0..1 kamerasta
+ * taikuriin) tai null, jos säde ei osu yhteenkään laatikkoon.
+ */
+export function karttapohjaCameraOcclusionBoxes({ camera, wizard, boxes = [] } = {}) {
+  if (!camera || !wizard || !Array.isArray(boxes)) return null;
+  const cx = camera[0], cy = camera[1], cz = camera[2];
+  const wx = wizard.x, wy = Number.isFinite(wizard.y) ? wizard.y : 0, wz = wizard.z;
+  if (![cx, cy, cz, wx, wy, wz].every(Number.isFinite)) return null;
+  const w = { x: wx, y: wy, z: wz };
+  let best = null;
+  for (const b of boxes) {
+    if (!b || !Array.isArray(b.min) || !Array.isArray(b.max)) continue;
+    const t = karttapohjaRayBoxT(camera, w, b);
+    if (t === null) continue;
+    if (!best || t < best.t) best = { box: b, t };
+  }
+  return best;
+}
+
+/**
+ * Kameran säteen katto (korjauskierros 6, kohta 7): suurin säde,
+ * jolla kamera on vielä joka peittävän esteen (pylväs tai
+ * rakennus/ratikka-laatikko) taikurin puolella. Palauttaa
+ * { cap, t, kind } tai null, jos näköyhteys on vapaa.
+ * cap = max(2, (1 - t) * dist - 0,5): (1 - t) * dist on esteen
+ * etäisyys taikurista säteen suunnassa, 0,5 m on turvaväli.
+ * Rajoittavin este (suurin t, lähimpänä taikuria) voittaa —
+ * yhden pylvään t ei riitä, kun välissä on useita esteitä.
+ * Kierros 5:n binääriportti ("palauta vain kun pylvästä ei ole
+ * välissä") jäädytti säteen 2 m:iin koko okkluusion ajaksi
+ * (lampurivi z 33,5: 62 ruutua putkeen, simulaatiotodiste);
+ * katto antaa säteen palautua heti kun este väistyy, eikä
+ * palautusta estetä lainkaan — se vain rajoittuu katon alle.
+ */
+export function karttapohjaCameraOcclusionCap({ camera, wizard, poles = [], boxes = [] } = {}) {
+  if (!camera || !wizard) return null;
+  const cx = camera[0], cy = camera[1], cz = camera[2];
+  const wx = wizard.x, wy = Number.isFinite(wizard.y) ? wizard.y : 0, wz = wizard.z;
+  if (![cx, cy, cz, wx, wy, wz].every(Number.isFinite)) return null;
+  const dx = wx - cx, dy = wy - cy, dz = wz - cz;
+  const dist = Math.hypot(dx, dy, dz);
+  if (dist <= 0) return null;
+  let best = null;
+  const consider = (t, kind, ref) => {
+    if (!Number.isFinite(t) || t < 0 || t > 1) return;
+    const cap = Math.max(2, (1 - t) * dist - 0.5);
+    if (!best || cap < best.cap) best = { cap, t, kind, ...ref };
+  };
+  // Pylväät: sama matematiikka kuin karttapohjaCameraOcclusion,
+  // mutta kaikki peittävät pylväät käydään läpi (ei ensimmäistä).
+  if (Array.isArray(poles)) {
+    for (const p of poles) {
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+      const pr = (Number.isFinite(p.r) ? p.r : 0.15) + 0.3;
+      const y0 = Number.isFinite(p.y0) ? p.y0 : 0;
+      const ph = Number.isFinite(p.h) ? p.h : 4;
+      const t = Math.max(0, Math.min(1, ((p.x - cx) * dx + (p.z - cz) * dz) / (dx * dx + dz * dz)));
+      const px = cx + dx * t, pz = cz + dz * t, py = cy + dy * t;
+      if (Math.hypot(px - p.x, pz - p.z) < pr && py >= y0 && py <= y0 + ph) {
+        consider(t, "pole", { pole: p });
+      }
+    }
+  }
+  // Laatikot (rakennukset, ratikka): kaikki osuvat käydään läpi —
+  // rajoittavin on lähimpänä taikuria oleva (suurin t), ei lähin.
+  if (Array.isArray(boxes)) {
+    const w = { x: wx, y: wy, z: wz };
+    for (const b of boxes) {
+      if (!b || !Array.isArray(b.min) || !Array.isArray(b.max)) continue;
+      const t = karttapohjaRayBoxT(camera, w, b);
+      if (t !== null) consider(t, "box", { box: b });
+    }
+  }
+  return best;
+}
+
+/**
  * Merkkiä varten: kameran paikka + katselusuunta (yaw).
  * Arc-parametrit ovat arvovaltaiset: Babylon päivittää johdetun
  * `position`-vektorin vasta seuraavassa ruudussa, joten heti
@@ -1177,14 +1321,26 @@ export function createSenatintoriKarttapohjaMap({
     width: hostRect0?.width || view.innerWidth || 1024,
     height: hostRect0?.height || view.innerHeight || 768,
   });
-  // Oletussijainti aivan ruudun yläreunassa (korjauskierros 4b,
-  // Mika 2026-12-24 09:17 — "kirjaimellisesti"): top =
-  // KARTTAPOHJA_PANEL_DEFAULT_TOP (4). Mitattua #hud:n alareunaa
-  // EI käytetä oletuksena — yhden rivin inforivi jää apuikkunan
-  // taakse, käyttäjä vetää ikkunan pois sen päältä halutessaan.
-  // (Kierros 4 mittasi tunnisteen alareunan + 8 oletukseksi;
-  // Mika korjasi sen kirjaimelliseksi 09:17.)
-  const defaultTop = mapLayout.top;
+  // Oletussijainti aivan ruudun yläreunassa (korjauskierros 6,
+  // ylätunniste PARTIAL, selaintarkistus 2026-12-24 11:11–11:42):
+  // top mitataan ylätunnisteen otsikkorivistä
+  // (karttapohjaPanelDefaultTopFromTitle) — paneeli on kiinni
+  // yhden rivin inforivissä, eikä ylätunniste peitä enää
+  // paneelin yläriviä (⋯, −/×/⟲). Ilman mittausta (stub-DOM,
+  // ei #title-elementtiä) palautuu KARTTAPOHJA_PANEL_DEFAULT_TOP
+  // (4). Vain oletus (ei tallennettua sijaintia): tallennettu
+  // top säilyy sellaisenaan, ja käyttäjä vetää paneelin yhä
+  // minne vain, myös tunnisteen päälle (Mika 2026-12-24 09:17,
+  // "kirjaimellisesti" — vapaus koskee sijaintia, ei oletusta).
+  // Perustelu 08:46-ohjeeseen ("täysin ylhäällä, se yksi rivi
+  // riittää"): ylhäällä ei ole mitään muuta kuin se yksi rivi.
+  // Kierros 4:n kiinteä 84 px hylättiin, koska se oli arvaus;
+  // tämä on mittaus (katso apurin kommentti, miksi #title
+  // eikä #hud). Muutos koskee vain oletusta — kierroksen 4b
+  // testi (top 4 ilman mittausta) on yhä voimassa.
+  let hudTitleBottom = null;
+  try { hudTitleBottom = documentRef.querySelector?.("#title")?.getBoundingClientRect?.().bottom; } catch { /* ei mittausta */ }
+  const defaultTop = karttapohjaPanelDefaultTopFromTitle(hudTitleBottom, mapLayout.top, karttapohjaVisibleRect(view));
 
   // Vaihto lennosta (2026-12-23, Mika): swapped-lippu + mini2d-
   // sijainti prefseissä; 2D-minin LEVEYS ei tallennu latausten
@@ -1301,10 +1457,11 @@ export function createSenatintoriKarttapohjaMap({
   closeButton.type = "button";
   closeButton.textContent = "×";
   closeButton.setAttribute("aria-label", "Sulje kartta");
-  // Koon nollaus (korjauskierros 5, kohta b): "⟲" palauttaa
-  // paneelin koon oletukseen (200 px) JA sijainnin
-  // oletukseen ({left: 8, top: 4}) — valtavan paneelin saa
-  // yhdellä napautuksella takaisin. 44×44 px kuten muutkin
+  // Koon nollaus (korjauskierros 5, kohta b; korjauskierros 6,
+  // kohta 6): "⟲" palauttaa paneelin koon oletukseen (200 px),
+  // sijainnin oletukseen ({left: 8, top: defaultTop}) JA
+  // laajennuksen pois (mini) — valtavan paneelin saa yhdellä
+  // napautuksella takaisin. 44×44 px kuten muutkin
   // otsikon napit. Ei kaksoisnapautusta otsikkorivillä
   // (se vaihtaa näkymät).
   const resetSizeButton = documentRef.createElement("button");
@@ -1604,18 +1761,21 @@ export function createSenatintoriKarttapohjaMap({
   });
   syncTimeUi();
 
-  // Aina näkyvät alakontrollit kartan ALLA normaalivirtauksessa
+  // Alakontrollit kartan ALLA normaalivirtauksessa
   // (korjauskierros 5, kohta 6): aiemmin säiliö oli absoluuttinen
   // (bottom:6px, right:42px) paneelin lapsi — se meni kartan
   // päälle, ja "Koko"-teksti leikkautui kartan reunan yli.
-  // Nyt säiliö on bodyn lapsi canvasin jälkeen, joten se vie
-  // oman rivinsä eikä voi peittää karttaa eikä otsikkoa.
-  // Korjauskierros 4, kohta 6: aiemmin zoom- ja Koko-napit
-  // olivat YHDELLÄ rivillä, joka oli leveämpi (~175 px) kuin
-  // kapea ikkuna (150 px) — napit valuivat ikkunan reunan yli
-  // ja menivät päällekkäin alareunassa. Nyt kaksi erillistä
-  // riviä (zoom ylhäällä, Koko alla), jotka rivittyvät
-  // (flex-wrap) eivätkä koskaan mene päällekkäin.
+  // Nyt säiliöt ovat bodyn lapsia canvasin jälkeen, joten ne
+  // vievät omat rivinsä eivätkä voi peittää karttaa eivätkä
+  // otsikkoa. Korjauskierros 4, kohta 6: aiemmin zoom- ja
+  // Koko-napit olivat YHDELLÄ rivillä, joka oli leveämpi
+  // (~175 px) kuin kapea ikkuna (150 px) — napit valuivat
+  // ikkunan reunan yli ja menivät päällekkäin alareunassa.
+  // Nyt kaksi erillistä riviä (zoom ylhäällä, Koko alla), jotka
+  // rivittyvät (flex-wrap) eivätkä koskaan mene päällekkäin.
+  // Korjauskierros 6, kohta 6: Koko-rivi on bodyn SUORA lapsi
+  // (aina näkyvissä, myös minissä), zoom/observatorio jäävät
+  // rullattavaan ohjainalueeseen (vain laajennetussa).
   const bottomControls = documentRef.createElement("div");
   bottomControls.style.cssText = "display:flex;flex-direction:column;gap:4px;padding:6px 0 0;";
   const zoomRow = documentRef.createElement("div");
@@ -1630,9 +1790,11 @@ export function createSenatintoriKarttapohjaMap({
   // capturea, ikkunan kuuntelijat, kahvan kuuntelijat, delegointi),
   // eikä rikkinäistä ohjainta jätetä näkyviin. Koko-napit ovat
   // ainoa koon muutos; ne toimivat selaimessa. Napit muuttavat
-  // leveyttä ×1,25 / ÷1,25 samalla rajauksella (100 px .. 40 %
-  // isännästä) istunnon ajaksi — aina näkyvässä alaklusterissa,
-  // jotta ne löytyvät ilman ohjainrivin avaamista. Leveyttä ei
+  // leveyttä ×1,25 / ÷1,25 ilman rajausta (korjauskierros 4b)
+  // istunnon ajaksi — aina näkyvässä alaklusterissa
+  // (korjauskierros 6, kohta 6: rivi on bodyn suora lapsi,
+  // ei rullattavassa ohjainalueessa), jotta ne löytyvät ilman
+  // ohjainrivin avaamista. Leveyttä ei
   // tallenneta latausten yli (korjauskierros 4, kohta 6).
   const sizeLabel = documentRef.createElement("span");
   sizeLabel.textContent = "Koko";
@@ -1656,19 +1818,28 @@ export function createSenatintoriKarttapohjaMap({
   if (observatoryLink.dataset) observatoryLink.dataset.tool = "observatory-link";
   observatoryLink.style.cssText = "color:#f5e8c9;font:12px system-ui;";
   observatoryRow.append(observatoryLink);
-  bottomControls.append(zoomRow, sizeRow, observatoryRow);
+  bottomControls.append(zoomRow, observatoryRow);
   // Rullattava ohjainalue (2026-12-23, minikartta): kaikki
-  // ohjaimet (kerrokset/näkymät/aika + zoom/koko/observatorio)
+  // ohjaimet (kerrokset/näkymät/aika + zoom/observatorio)
   // ovat TÄSSÄ säiliössä bodyn lopussa, kartan alla. Laajennettu
   // paneeli rajaa säiliön käytettävissä olevaan tilaan ja
   // rullaa sitä sisäisesti — kartta (säiliön yläpuolella) ei
   // koskaan rullaa pois eikä kutistu. Mini-tilassa säiliö on
   // piilossa, joten paneeli on pelkkä minikartta.
+  // Koko-rivi EI ole tässä säiliössä (korjauskierros 6,
+  // kohta 6): se oli piilossa sekä minissä että laajennetussa
+  // ilman ⋯-kiinnitystä, joten karttapaneelissa ei näkynyt
+  // +-nappia lainkaan (vain otsikon −-pienennys) —
+  // selaintarkistus 2026-12-24 11:11–11:42. Koko-rivi on
+  // bodyn suora lapsi canvasin jälkeen: aina näkyvissä
+  // (mini + laajennettu, ei koko ruudulla — siellä
+  // applyFullscreenLayout piilottaa sen, kuten ennenkin),
+  // jotta kokoa voi muuttaa ilman ohjainrivin avaamista.
   const controlsScroll = documentRef.createElement("div");
   controlsScroll.style.cssText = "display:none;flex:1 1 auto;min-height:0;overflow-y:auto;";
   if (controlsScroll.dataset) controlsScroll.dataset.tool = "controls-scroll";
   controlsScroll.append(controlsWrap, bottomControls);
-  body.append(compassRow, bearingRow, canvasWrap, controlsScroll);
+  body.append(compassRow, bearingRow, canvasWrap, sizeRow, controlsScroll);
 
   function updateToolStates() {
     const setPressed = (button, on) => {
@@ -1741,11 +1912,19 @@ export function createSenatintoriKarttapohjaMap({
     if (swapped) return; // Koko-napit eivät toimi koko ruudulla
     mini2dWidth = applyPanelWidth((parseInt(panel.style.width, 10) || mapLayout.width) * 1.25);
   });
-  // Koon nollaus (korjauskierros 5, kohta b): palauttaa sekä
-  // koon (200 px) että sijainnin ({left: 8, top: 4}).
+  // Koon nollaus (korjauskierros 5, kohta b; korjauskierros 6,
+  // kohta 6): palauttaa sekä koon (200 px) että sijainnin
+  // ({left: 8, top: defaultTop}).
   // Seuraa Koko-nappien mallia (applyPanelWidth + prefs.mini2d);
-  // koko ruudulla ei toimi, kuten Koko-napitkaan. Laajennusta
-  // tai pienennystä nappi ei muuta.
+  // koko ruudulla ei toimi, kuten Koko-napitkaan.
+  // Korjauskierros 6: nappi nollaa MYÖS laajennuksen
+  // (setExpanded(false)) — kierroksella 5 se nollasi vain
+  // mini2dWidthin, joten laajennettu paneeli jäi laajennetuksi
+  // (leveys max(mini2dWidth, 190) + ohjainalue) eikä ⟲
+  // muuttanut sen kokoa näkyvästi selaintarkistuksessa
+  // 2026-12-24 11:11–11:42. Nyt ⟲ palauttaa minin + 200 px +
+  // oletussijainnin yhdellä napautuksella. Pienennystä nappi
+  // ei muuta (pienennetty paneeli on käyttäjän valinta).
   resetSizeButton.addEventListener("click", () => {
     if (swapped) return;
     mini2dPos = { left: 8, top: defaultTop };
@@ -1756,6 +1935,10 @@ export function createSenatintoriKarttapohjaMap({
     // ilman tätä palautus kumoutuisi rajauksessa.
     panel.style.left = mini2dPos.left + "px";
     panel.style.top = mini2dPos.top + "px";
+    // Laajennus pois ENSIN: clampPanelIntoHost asettaa
+    // laajennetussa leveydeksi max(mini2dWidth, 190), joten
+    // pelkkä applyPanelWidth(200) ei näkyisi laajennetussa.
+    setExpanded(false);
     applyPanelWidth(mapLayout.width);
   });
   centerButton.addEventListener("click", () => { mapView.zoom = 1; mapView.center = null; saveViewPrefs(); update(); });
@@ -2315,7 +2498,7 @@ export function createSenatintoriKarttapohjaMap({
     canvas.style.minHeight = "";
     canvas.style.height = "auto";
     controlsScroll.style.flex = "1 1 auto";
-    sizeRow.style.display = "";
+    sizeRow.style.display = "flex"; // takaisin riviksi ("" poistaisi cssTextin display:flexin -> block, napit pinoon)
     // Tausta takaisin 660×580 (mini-koko, ei venytystä).
     if (canvas.width !== KARTTAPOHJA_MAP_CANVAS_WIDTH || canvas.height !== KARTTAPOHJA_MAP_CANVAS_HEIGHT) {
       canvas.width = KARTTAPOHJA_MAP_CANVAS_WIDTH;
@@ -2440,7 +2623,7 @@ export function createSenatintoriKarttapohjaMap({
   }
 
   return Object.freeze({
-    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setExpanded, setWalking, setTimeOfDay, setBearingTarget, destroy,
+    element: panel, canvas, update, setOpen, setMinimized, setSwapped, setExpanded, setWalking, setTimeOfDay, setBearingTarget, clearBearingTarget, destroy,
     getState: () => ({
       open, minimized, swapped, expanded,
       compassDeg,

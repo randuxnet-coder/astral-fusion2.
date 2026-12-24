@@ -131,7 +131,12 @@
 <body>
   <canvas id="renderCanvas" tabindex="0" aria-label="Senaatintorin karttapohjan 3D-näkymä"></canvas>
   <div id="hud"><div id="panel">
-    <div id="title">Astral · Senaatintori karttapohja (vaihe 1)</div>
+    <!-- Otsikko lyhyt (korjauskierros 6, ylätunniste PARTIAL):
+         "Astral · Senaatintori karttapohja (vaihe 1)" katkesi
+         pienennettynä ("…karttapo…") ja puristi #statusShortin
+         (taso/elämät/kristallit) näkymättömiin. Lyhyt otsikko
+         jättää tilaa tilan lyhyelle riville. -->
+    <div id="title">Astral · Senaatintori</div>
     <div id="status">Ladataan karttapohjaa…</div>
     <div id="statusShort"></div>
     <!-- Kehityskierros 1: tarinakehys + ennätykset aloitusnäkymässä. -->
@@ -173,7 +178,8 @@
           <button id="wizardBowBtn" type="button" style="display:none">🙇 Kumarrus</button>
           <button id="wizardVictoryBtn" type="button" style="display:none">🏆 Voitontanssi</button>
           <button id="wizardRipaskaBtn" type="button" style="display:none">💃 Ripaska</button>
-          <button id="wizardStopBtn" type="button">🚏 Pysäkille</button>
+          <button id="wizardStopBtn" type="button">🚏 Pysäkille (siirry)</button>
+          <button id="wizardWalkToCraneBtn" type="button" style="display:none">🏗️ Kävele nosturille</button>
           <button id="wizardFollowBtn" type="button">🎥 Seuraa taikuria ✓</button>
           <button id="wizardPovBtn" type="button">👁️ Taikurin silmistä</button>
           <!-- Hahmonvalinta täällä (ei #panelissa): diag-paneelin alla
@@ -192,7 +198,6 @@
       <div class="ctrl-box" data-box="nosturi" style="display:none">
         <div class="ctrl-box-header"><span class="ctrl-box-title">🏗️ Nosturi</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Nosturi-laatikko" data-box-collapse="nosturi">–</button></div>
         <div class="ctrl-box-body">
-          <button id="wizardWalkToCraneBtn" type="button" style="display:none">🏗️ Kävele nosturille</button>
           <button id="wizardClimbBtn" type="button" style="display:none">🪜 Kiipeä nosturiin</button>
           <button id="wizardCabBtn" type="button" style="display:none">🪑 Mene ohjaamoon</button>
           <button id="wizardSlewLeftBtn" type="button" style="display:none">⟲ Käännä vasemmalle</button>

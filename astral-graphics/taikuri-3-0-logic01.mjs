@@ -570,7 +570,12 @@ export const KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M = 0.1;
  *   Ilmassa (opts.airborne) reunasääntö ei päde (hypystä
  *   saa pudota alas), mutta seinät estävät yhä.
  * - Jos lähtöpaikka on jo esteen sisällä (tallennettu paikka
- *   ennen korjausta), liike ulos sallitaan (ei jäädä jumiin).
+ *   ennen korjausta), sallitaan vain ulospäin suuntautuva liike:
+ *   kohteen on oltava esteen ulkopuolella tai lähempänä
+ *   ulospääsyä (tunkeutumissyvyys pienenee) — korjauskierros 6,
+ *   kohta 9: vanha "liike ulos sallitaan" ohitti seinähaaran
+ *   kokonaan, joten (18,52) → (18,60) käveli rakennuksen läpi
+ *   (päätyi (18,00, 59,52), yhä colliderin sisällä).
  * Palauttaa { x, z, moved } (moved = etenikö lainkaan).
  */
 export function resolveWizardMove(fromX, fromZ, toX, toZ, colliders, opts = {}) {
@@ -605,6 +610,33 @@ export function resolveWizardMove(fromX, fromZ, toX, toZ, colliders, opts = {}) 
     // astuta seinän päälle).
     const stepUp = airborne ? 0 : ((onStairs(x, z)) ? maxStepUpStairs : maxStepUp);
     return collidesAt(x, z, colliders, radius, yAt(x, z), stepUp);
+  };
+  // Tunkeutumissyvyys (m): pienin työntö, joka vie ympyrän
+  // ulos sitä estävästä laatikosta — sama estotesti kuin
+  // blockedAt:ssa (y + stepUp), joten syvyys > 0 täsmälleen
+  // silloin kun blockedAt on tosi. Käytetään vain sisällä
+  // aloitettaessa: askel on "ulospäin", jos kohde on esteen
+  // ulkopuolella tai syvyys pienenee (korjauskierros 6,
+  // kohta 9).
+  const penetrationDepth = (x, z) => {
+    if (!Array.isArray(colliders)) return 0;
+    const y = yAt(x, z);
+    const stepUp = airborne ? 0 : ((onStairs(x, z)) ? maxStepUpStairs : maxStepUp);
+    let depth = Infinity;
+    for (const c of colliders) {
+      if (!c || (c.kind !== "building" && c.kind !== "fill-block")) continue;
+      const [minX, minY, minZ] = c.min;
+      const [maxX, maxY, maxZ] = c.max;
+      if (x + radius > minX && x - radius < maxX && z + radius > minZ && z - radius < maxZ) {
+        if (y !== undefined) {
+          if (Number.isFinite(stepUp) && maxY <= y + stepUp) continue;
+          if (!(y + TAIKURI30_HEIGHT_M > minY && y < maxY)) continue;
+        }
+        const d = Math.min(x + radius - minX, maxX - (x - radius), z + radius - minZ, maxZ - (z - radius));
+        if (d < depth) depth = d;
+      }
+    }
+    return depth === Infinity ? 0 : depth;
   };
   const n = Math.max(1, Math.ceil(dist / KARTTAPOHJA_WIZARD_MOVE_SUBSTEP_M));
   // Liuku (akseli- tai kohtisuora): ehdokkaan on oltava aito siirto
@@ -651,6 +683,26 @@ export function resolveWizardMove(fromX, fromZ, toX, toZ, colliders, opts = {}) 
       if (slideOk(x, z, px, z)) { x = px; continue; }
       if (slideOk(x, z, x, pz)) { z = pz; continue; }
       if (perpEscape()) continue;
+      break;
+    }
+    if (!wasOutside) {
+      // Sisällä aloitettaessa (korjauskierros 6, kohta 9): vain
+      // ulospäin — kohde esteen ulkopuolella tai syvyys
+      // pienenee. Suora askel, akseliliuvut ja kohtisuora pako
+      // samalla ehdolla; muuten pysähdytään (ei kävellä
+      // syvemmälle rakennukseen).
+      const depthNow = penetrationDepth(x, z);
+      const outOk = (nx, nz) =>
+        Math.hypot(nx - x, nz - z) > 1e-9 &&
+        (!blockedAt(nx, nz) || penetrationDepth(nx, nz) < depthNow - 1e-9) &&
+        ledgeOk(x, z, nx, nz);
+      if (outOk(px, pz)) { x = px; z = pz; continue; }
+      if (outOk(px, z)) { x = px; continue; }
+      if (outOk(x, pz)) { z = pz; continue; }
+      const ux = rx / remaining, uz = rz / remaining;
+      const perpX = -uz, perpZ = ux;
+      if (outOk(x + perpX * stepLen, z + perpZ * stepLen)) { x += perpX * stepLen; z += perpZ * stepLen; continue; }
+      if (outOk(x - perpX * stepLen, z - perpZ * stepLen)) { x -= perpX * stepLen; z -= perpZ * stepLen; continue; }
       break;
     }
     if (!ledgeOk(x, z, px, pz)) {

@@ -29,8 +29,10 @@
  * Kehityskierros 1 (Mika 2026-12-23 20:46 EET):
  * - Loitsu jäädyttää lähimmät ihmiset (8 m, 3 s, jäähdytys 10 s) —
  *   vain 3.0:lla (demo välittää loitsun `freeze`-syötteenä).
- * - Ihmisillä havaintosäde: vaeltelu → jahti ≤15 m → kiinnostuksen
- *   menetys >25 m; varoitus kun jahtaava ihminen ≤6 m.
+ * - Ihmisillä havaintosäde: vaeltelu → jahti ≤ tason säteen
+ *   (taso 1: 8 m, taso 5+: 15 m; korjauskierros 6) → kiinnostuksen
+ *   menetys >25 m; varoitus kun jahtaava ihminen ≤6 m; tason
+ *   alussa 6 s armahdus, jolloin ei jahdata (korjauskierros 6).
  * - Koukku noutaa korkeista kristalleista patsaan huipun (10,5 m)
  *   ja karusellin katon (6,2 m); kupoli (47,9 m) jää ulottumattomiin.
  *   Koukulla kerätty kristalli palauttaa yhden elämän (max 3).
@@ -62,8 +64,10 @@ export const SENATINTORI_PELI_KERAYS_SADE_M = 2.5;
  *  2,5 m oli liian ahdas — lava on 7×7 m ja palautuspiste sen
  *  lounaiskulmassa; 4 m kattaa lavan kulman + lähestymisen). */
 export const SENATINTORI_PELI_TOIMITUS_SADE_M = 4;
-/** Kosketus ihmiseen ~0,8 m säteellä. */
-export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.8;
+/** Kosketus ihmiseen ~0,6 m säteellä (korjauskierros 6: 0,8 m oli
+ *  liian väljä — jahtaajien ryhmä kosketti taikuria jo ennen kuin
+ *  tämä ehti väistää; 0,6 m on yhä kosketus, ei hipaisu). */
+export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.6;
 /** Keräys vaatii myös korkeuden: taikurin jalat enintään 2 m
  *  kristallin maan korkeudesta (terassin kristallia ei saa
  *  kerättyä terassin alta). */
@@ -83,10 +87,27 @@ export const SENATINTORI_PELI_JAADYTYS_SADE_M = 8;
 export const SENATINTORI_PELI_JAADYTYS_KESTO_S = 3;
 export const SENATINTORI_PELI_JAADYTYS_JAAHDYTYS_S = 10;
 /** Havaintosäde (kehityskierros 1): jahti alkaa ≤15 m,
- *  kiinnostus menetetään >25 m; vaeltelu on hidasta (0,3 m/s). */
+ *  kiinnostus menetetään >25 m; vaeltelu on hidasta (0,3 m/s).
+ *  Korjauskierros 6: säde kasvaa tasoittain — tasolla 1 vain
+ *  8 m (+2 m/taso, enintään 15 m) — jotta ihmiset eivät lähde
+ *  jahtiin torin toiselta laidalta heti pelin alussa, vaan
+ *  taikuri ehtii kristallille ennen kuin kukaan huomaa häntä.
+ *  Nopeus (0,5 + 0,1×(n−1) m/s) ja tasojen kristallimäärä
+ *  säilyvät speksin mukaisina. */
 export const SENATINTORI_PELI_HAVAINTOSADE_M = 15;
 export const SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M = 25;
 export const SENATINTORI_PELI_VAELLUS_NOPEUS_M_S = 0.3;
+/** Havaintosäde tasolla n (m): 8 m tasolla 1, +2 m/taso,
+ *  enintään 15 m (tasolta 5 alkaen täysi säde). */
+export function peliHavaintosade(taso) {
+  const n = Math.max(1, Math.min(SENATINTORI_PELI_TASOJA, Math.floor(taso) || 1));
+  return Math.min(SENATINTORI_PELI_HAVAINTOSADE_M, 8 + 2 * (n - 1));
+}
+/** Armahdusaika tason alussa (s, korjauskierros 6): tason
+ *  ensimmäiset 6 s ihmiset vaeltavat eivätkä jahdaa — pelaaja
+ *  ehtii orientoitua ja liikkeelle ennen kuin jahti alkaa.
+ *  Koskee myös tason vaihtoa (ihmiset syntyvät uudelleen). */
+export const SENATINTORI_PELI_ARMAHDUS_S = 6;
 /** Vaelluskohteen voimassaolo (s): uusi kohde, kun vanha on
  *  saavutettu tai aika loppuu — ihminen ei työnnä seinää
  *  ikuisesti, jos kohde on rakennuksen takana. */
@@ -188,9 +209,9 @@ export function peliTasonKristallit(taso) {
 }
 
 function peliIhmisetAlkuun() {
-  // mode: "wander" (vaeltelu, kunnes taikuri ≤15 m) | "chase"
-  // (jahti tason nopeudella); frozenUntil: jäädytyksen loppu
-  // (peliaikaa, 0 = ei jäässä).
+  // mode: "wander" (vaeltelu, kunnes taikuri ≤ havaintosäteen)
+  // | "chase" (jahti tason nopeudella); frozenUntil: jäädytyksen
+  // loppu (peliaikaa, 0 = ei jäässä).
   return SENATINTORI_PELI_SPAWN.map((p, i) => ({
     id: `peli:ihminen:${i}`, x: p.x, z: p.z, yaw: 0,
     mode: "wander", wanderTarget: null, wanderUntil: 0, frozenUntil: 0,
@@ -208,6 +229,9 @@ export function createPeli() {
     delivered: 0,
     invulnerableUntil: 0,
     time: 0,
+    // Korjauskierros 6: tason alkuaika (peliaikaa) — armahdus
+    // lasketaan tästä; tason vaihdossa asetetaan uudelleen.
+    levelStartedAt: 0,
     people: peliIhmisetAlkuun(),
     stats: { collected: 0, delivered: 0, touches: 0, hookCollected: 0 },
     // Kehityskierros 1: jäädytyksen jäähdytys (peliaikaa),
@@ -312,11 +336,15 @@ export function peliStep(state, input = {}, env = {}) {
   }
 
   // Ihmiset: vaeltelu (hidas satunnaiskävely) → jahti, kun
-  // taikuri on ≤15 m → kiinnostuksen menetys >25 m.
-  // Jäätyneet eivät liiku. Seinät torjuvat (sama pyyhkäisty
-  // tarkistus kuin taikurilla).
+  // taikuri on ≤ tason havaintosäteen (taso 1: 8 m, taso 5+:
+  // 15 m) → kiinnostuksen menetys >25 m. Tason alun
+  // armahdusaika (6 s): ei jahtia lainkaan, jotta pelaaja
+  // ehtii liikkeelle. Jäätyneet eivät liiku. Seinät torjuvat
+  // (sama pyyhkäisty tarkistus kuin taikurilla).
   const colliders = Array.isArray(env?.colliders) ? env.colliders : null;
   const groundYAt = typeof env?.groundYAt === "function" ? env.groundYAt : () => 0.06;
+  const havainto = peliHavaintosade(s.level);
+  const armahdus = s.time - (s.levelStartedAt || 0) < SENATINTORI_PELI_ARMAHDUS_S;
   if (colliders && dt > 0) {
     for (const p of s.people) {
       if ((p.frozenUntil || 0) > s.time) { p.y = groundYAt(p.x, p.z); continue; }
@@ -324,7 +352,7 @@ export function peliStep(state, input = {}, env = {}) {
       if (p.mode === "chase" && dWiz > SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M) {
         p.mode = "wander";
         p.wanderTarget = null;
-      } else if (p.mode !== "chase" && dWiz <= SENATINTORI_PELI_HAVAINTOSADE_M) {
+      } else if (!armahdus && p.mode !== "chase" && dWiz <= havainto) {
         p.mode = "chase";
       }
       let tx, tz, speed;
@@ -485,6 +513,9 @@ export function peliStep(state, input = {}, env = {}) {
           s.carried = 0;
           s.delivered = 0;
           s.people = peliIhmisetAlkuun();
+          // Korjauskierros 6: uusi taso alkaa armahduksella —
+          // ihmiset syntyvät uudelleen eivätkä jahdaa 6 s:iin.
+          s.levelStartedAt = s.time;
           events.push({ type: "levelUp", level: s.level, crystals: s.crystals.length });
         }
       }
@@ -594,6 +625,8 @@ export function savePeli(storage, state) {
       lives: state.lives,
       phase: state.phase,
       time: state.time || 0,
+      // Korjauskierros 6: tason alkuaika (vanha tallenne → 0).
+      levelStartedAt: state.levelStartedAt || 0,
       crystals: state.crystals.map((c) => ({ id: c.id, state: c.state })),
       people: state.people.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw || 0 })),
       stats: state.stats || { collected: 0, delivered: 0, touches: 0 },
@@ -668,6 +701,7 @@ export function loadPeli(storage) {
       delivered,
       invulnerableUntil: 0,
       time: Number.isFinite(p.time) ? p.time : 0,
+      levelStartedAt: Number.isFinite(p.levelStartedAt) ? p.levelStartedAt : 0,
       people,
       stats: {
         collected: Number.isFinite(p.stats?.collected) ? p.stats.collected : 0,

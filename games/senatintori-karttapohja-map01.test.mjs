@@ -24,6 +24,8 @@ import {
   drawKarttapohjaMap,
   karttapohjaBearing,
   karttapohjaCameraOcclusion,
+  karttapohjaCameraOcclusionBoxes,
+  karttapohjaCameraOcclusionCap,
   karttapohjaCameraPositionFromArc,
   karttapohjaCameraSafety,
   karttapohjaCameraYaw,
@@ -46,6 +48,8 @@ import {
   karttapohjaMapToWorld,
   karttapohjaMarkerHeading,
   karttapohjaPanelCanvasHeight,
+  karttapohjaPanelDefaultTopFromTitle,
+  KARTTAPOHJA_PANEL_TITLE_BOTTOM_GAP,
   karttapohjaPanelExceedsVisible,
   karttapohjaPanelFitTop,
   karttapohjaPanelTopFloor,
@@ -509,6 +513,92 @@ test("karttapohjaCameraSafety: kohde kartan ulkopuolella → taikurin luo, beta 
   assert.equal(radiusLow.radius, 1);
 });
 
+test("karttapohjaCameraOcclusionBoxes: rakennus säteen tiellä lyhentää, vapaa näköyhteys ei (korjauskierros 6, kohta 7)", () => {
+  // Selaintarkistus 2026-12-24 11:11–11:42: taikuri katosi
+  // rakennusten/ratikan taakse ilman kamerareaktiota — okkluusio
+  // kattoi vain 45 pylvästä (demo cameraPoles), ei rakennuksia
+  // lainkaan. Laatikko-osuma käyttää samaa slab-testiä kuin
+  // pylväät (t = osuus matkasta kohteesta kameraan).
+  // Rakennus puolivälissä: kamera (0,4,0) -> taikuri (0,1.7,18),
+  // laatikko z [8,10] x [-5,5] y [0,13]: t ≈ 8/18 ≈ 0.44.
+  const hit = karttapohjaCameraOcclusionBoxes({
+    camera: [0, 4, 0], wizard: { x: 0, y: 1.7, z: 18 },
+    boxes: [{ min: [-5, 0, 8], max: [5, 13, 10] }],
+  });
+  assert.ok(hit, "rakennus säteen tiellä osuu");
+  assert.ok(Math.abs(hit.t - 8 / 18) < 0.02, `t ≈ 0.44, saatiin ${hit.t}`);
+  assert.equal(hit.box.min[2], 8, "osunut laatikko palautetaan");
+  // Vapaa näköyhteys: laatikko sivussa (x [20,30]) -> ei osumaa.
+  const free = karttapohjaCameraOcclusionBoxes({
+    camera: [0, 4, 0], wizard: { x: 0, y: 1.7, z: 18 },
+    boxes: [{ min: [20, 0, 8], max: [30, 13, 10] }],
+  });
+  assert.equal(free, null, "sivussa oleva laatikko ei osu");
+  // Ei laatikoita -> null.
+  assert.equal(karttapohjaCameraOcclusionBoxes({
+    camera: [0, 4, 0], wizard: { x: 0, y: 1.7, z: 18 }, boxes: [],
+  }), null, "tyhjä laatikkolista -> null");
+  // Kamera laatikon sisällä: palautetaan ulostulo-t (0 < t < 1).
+  const insideCam = karttapohjaCameraOcclusionBoxes({
+    camera: [0, 4, 9], wizard: { x: 0, y: 1.7, z: 18 },
+    boxes: [{ min: [-5, 0, 8], max: [5, 13, 10] }],
+  });
+  assert.ok(insideCam && insideCam.t > 0 && insideCam.t < 1, `kamera laatikossa -> ulostulo-t, saatiin ${insideCam?.t}`);
+  // Taikuri laatikon sisällä: säde tulee laatikkoon ennen taikuria.
+  const insideWiz = karttapohjaCameraOcclusionBoxes({
+    camera: [0, 4, 0], wizard: { x: 0, y: 1.7, z: 9 },
+    boxes: [{ min: [-5, 0, 8], max: [5, 13, 10] }],
+  });
+  assert.ok(insideWiz && insideWiz.t > 0 && insideWiz.t < 1, `taikuri laatikossa -> sisäänmeno-t, saatiin ${insideWiz?.t}`);
+  // Säde laatikon OHI yläpuolelta (kamera korkea, taikuri matala,
+  // laatikko matala): ei osumaa.
+  const over = karttapohjaCameraOcclusionBoxes({
+    camera: [0, 20, 0], wizard: { x: 0, y: 1.7, z: 18 },
+    boxes: [{ min: [-5, 0, 8], max: [5, 3, 10] }],
+  });
+  assert.equal(over, null, "matala laatikko säteen alla -> ei osumaa");
+});
+
+test("karttapohjaCameraOcclusionCap: säteen katto pylväästä + laatikosta, rajoittavin voittaa (korjauskierros 6, kohta 7)", () => {
+  // Demon ruutukoodi korvataan katto-pohjaisella palautuksella:
+  // cap = minimi kaikista pylväs- + laatikko-osumista,
+  // cap = max(2, (1 - t) * etäisyys - 0.5); rajoittavin = suurin t.
+  // Palautus on { cap, t, kind, pole|box } tai null.
+  const camera = [0, 4, 0];
+  const wizard = { x: 0, y: 1.7, z: 18 };
+  const dist = Math.hypot(0 - 0, 4 - 1.7, 0 - 18); // ≈ 18.15 (wizard on objekti {x,y,z}, kamera taulukko [x,y,z])
+  // Vapaa näköyhteys -> null (ei kattoa).
+  assert.equal(karttapohjaCameraOcclusionCap({ camera, wizard, poles: [], boxes: [] }), null, "vapaa -> null");
+  // Pylväs t=0.5 (pylväs kohteessa (0,0,9), r 0.15): cap ≈ (1-0.5)*18.15-0.5 ≈ 8.6.
+  const poleCap = karttapohjaCameraOcclusionCap({
+    camera, wizard, poles: [{ x: 0, z: 9, r: 0.15 }], boxes: [],
+  });
+  assert.ok(poleCap && poleCap.kind === "pole", "pylväs osuu");
+  assert.ok(Math.abs(poleCap.cap - ((1 - 0.5) * dist - 0.5)) < 0.6, `pylväs cap ≈ 8.6, saatiin ${poleCap.cap}`);
+  assert.ok(Math.abs(poleCap.t - 0.5) < 0.02, `pylväs t ≈ 0.5, saatiin ${poleCap.t}`);
+  // Rakennus t≈0.44: cap ≈ (1-0.44)*18.15-0.5 ≈ 9.6.
+  const boxCap = karttapohjaCameraOcclusionCap({
+    camera, wizard, poles: [], boxes: [{ min: [-5, 0, 8], max: [5, 13, 10] }],
+  });
+  assert.ok(boxCap && boxCap.kind === "box", "laatikko osuu");
+  assert.ok(Math.abs(boxCap.cap - ((1 - 8 / 18) * dist - 0.5)) < 0.6, `laatikko cap ≈ 9.6, saatiin ${boxCap.cap}`);
+  // Pylväs + laatikko: rajoittavin (suurin t) voittaa — pylväs
+  // t=0.5 on rajoittavampi kuin laatikko t=0.44, joten cap on
+  // pylvään cap, ei laatikon.
+  const bothCap = karttapohjaCameraOcclusionCap({
+    camera, wizard,
+    poles: [{ x: 0, z: 9, r: 0.15 }],
+    boxes: [{ min: [-5, 0, 8], max: [5, 13, 10] }],
+  });
+  assert.ok(bothCap && bothCap.kind === "pole", `rajoittavin on pylväs, saatiin ${bothCap?.kind}`);
+  assert.ok(Math.abs(bothCap.cap - poleCap.cap) < 0.01, `rajoittavin voittaa, saatiin ${bothCap.cap} (pylväs ${poleCap.cap})`);
+  // Hyvin lähellä oleva este (t≈0.92): cap ei mene alle 2 m.
+  const closeCap = karttapohjaCameraOcclusionCap({
+    camera, wizard, poles: [{ x: 0, z: 16.5, r: 0.15 }], boxes: [],
+  });
+  assert.equal(closeCap.cap, 2, "katto lattia 2 m");
+});
+
 // --- stub-DOM -----------------------------------------------------------------
 // Oikea DOM jäsentää style.cssText-asetuksen yksittäisiksi
 // ominaisuuksiksi (style.width, style.left, ...); stubin on
@@ -929,6 +1019,7 @@ test("paneeli: kiinnitetty otsikko + koon nollaus ⟲ palauttaa koon/sijainnin (
   panel.style.left = "500px";
   panel.style.top = "600px";
   reset.click();
+  assert.equal(map.getState().expanded, false, "⟲ palauttaa miniksi (korjauskierros 6, kohta 6: laajennus nollataan, muuten koko ei muutu näkyvästi)");
   assert.equal(map.getState().width, 200, "koko palautui 200 px");
   assert.equal(panel.style.left, "8px", "sijainti palautui left 8");
   assert.equal(panel.style.top, "4px", "sijainti palautui top 4");
@@ -1095,10 +1186,11 @@ test("minikartta: oletus ei peitä joystickia puhelimen pystymitalla (390×844)"
   const panel = map.element;
   const top = parseInt(panel.style.top, 10);
   assert.equal(top, 4, "oletus-top aivan ruudun yläreunassa (korjauskierros 4b)");
-  // Näkyvä korkeus: vain kartta (200×176) + bodyn alareuna 6 px;
-  // otsikko/kompassi/suuntima/ohjaimet piilossa.
+  // Näkyvä korkeus: vain kartta (200×176) + Koko-rivi (~32 px,
+  // korjauskierros 6, kohta 6: +-nappi on aina näkyvissä) +
+  // bodyn alareuna 6 px; otsikko/kompassi/suuntima/ohjaimet piilossa.
   const canvasH = Math.round(200 * H / W);
-  const panelBottom = top + canvasH + 6;
+  const panelBottom = top + canvasH + 32 + 6;
   assert.ok(panelBottom < 560, `paneelin alareuna ${panelBottom} on #controls-rivin (560) yläpuolella`);
   assert.ok(panelBottom <= 400, `mini vie korkeintaan ~400 px 844 px ruudusta, ei puolta ruutua`);
   map.destroy();
@@ -1193,11 +1285,18 @@ test("minikartta: vaihto toimii ministä tuplanapautuksella, paluu minikarttaan"
   map.destroy();
 });
 
-test("paneeli: oletus-top on aivan ruudun yläreunassa (top 4), HUD:sta riippumatta (korjauskierros 4b)", () => {
+test("paneeli: oletus-top on aivan ruudun yläreunassa (top 4 ilman mittausta, mitattu lattia kun #title mitattavissa) (korjauskierros 6)", () => {
   // Korjauskierros 4b (Mika 2026-12-24 09:17 — "kirjaimellisesti"):
-  // oletus on aivan ylhäällä, ei ylätunnisteen alla. Yhden rivin
-  // inforivi jää apuikkunan taakse oletuksena — käyttäjä voi
-  // vetää ikkunan pois sen päältä halutessaan.
+  // oletus on aivan ylhäällä. Korjauskierros 6 (selaintarkistus
+  // 2026-12-24 11:11–11:42, ylätunniste PARTIAL): top 4 jätti
+  // paneelin ylärivin (⋯, −/×/⟲) ylätunnisteen (#hud, z 132)
+  // peittoon. Oletus mitataan nyt otsikkorivistä (#title):
+  // tiivistetyn tunnisteen alareuna + 8 px — paneeli on kiinni
+  // yhden rivin inforivissä, eikä mikään peitä sen yläriviä.
+  // Perustelu 08:46-ohjeeseen ("täysin ylhäällä, se yksi rivi
+  // riittää"): ylhäällä ei ole mitään muuta kuin se yksi rivi.
+  // Ilman mittausta (stub-DOM, ei #title-elementtiä) palautuu
+  // yhä top 4 — kierroksen 4b lukitus on voimassa varalla.
   // Huom: stubin getBoundingClientRect palauttaa jokaiselle
   // elementille 1024×768, joten paneelin mitat korjataan
   // tyylistä johdetuiksi.
@@ -1211,13 +1310,20 @@ test("paneeli: oletus-top on aivan ruudun yläreunassa (top 4), HUD:sta riippuma
     });
     return el;
   };
-  documentRef.querySelector = () => ({ getBoundingClientRect: () => ({ bottom: 200 }) });
+  // Todellinen tiivistetty geometria kapealla puhelimella:
+  // #hud top 10 + #panel padding 10 + #title 44 = #title
+  // alareuna 64 -> lattia 64 + 18 = 82.
+  documentRef.querySelector = (sel) => {
+    if (sel === "#title") return { getBoundingClientRect: () => ({ bottom: 64 }) };
+    if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 74 }) };
+    return null;
+  };
   const map = createSenatintoriKarttapohjaMap({
     host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
   });
-  assert.equal(map.element.style.top, "4px", "top 4 myös HUD:n kanssa");
+  assert.equal(map.element.style.top, "82px", "mitattu lattia: #title 64 + 18 = 82");
   map.destroy();
-  // Ilman HUD:ia sama top 4.
+  // Ilman #title-mittausta sama top 4.
   const documentRef2 = stubDocument();
   documentRef2.createElement = (tag) => {
     const el = origCreate(tag);
@@ -1230,8 +1336,27 @@ test("paneeli: oletus-top on aivan ruudun yläreunassa (top 4), HUD:sta riippuma
   const map2 = createSenatintoriKarttapohjaMap({
     host: stubElement("div"), world: fakeWorld(), documentRef: documentRef2, storage: stubStorage(),
   });
-  assert.equal(map2.element.style.top, "4px", "ilman HUD:ia top 4 px");
+  assert.equal(map2.element.style.top, "4px", "ilman mittausta top 4 px");
   map2.destroy();
+});
+
+test("oletus-top mitataan otsikkorivistä (korjauskierros 6)", () => {
+  // #title alareuna 64 (kapea puhelin: top 10 + padding 10 +
+  // otsikko 44) -> lattia 64 + 18 = 82. Leveä: #title 20 px
+  // (top 10 + padding 10 + rivi 20 = 40) -> 40 + 18 = 58.
+  assert.equal(KARTTAPOHJA_PANEL_TITLE_BOTTOM_GAP, 18, "alapadding 10 px + 8 px väli");
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(64, 4), 82, "kapea puhelin");
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(40, 4), 58, "leveä näkymä");
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(null, 4), 4, "ilman mittausta varalle 4");
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(undefined, 4), 4, "undefined -> 4");
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(0, 4), 4, "nolla -> 4");
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(-5, 4), 4, "negatiivinen -> 4");
+  // Nipistyszoom: visual px jaetaan zoomauskertoimella, lattia
+  // on layout-pikseleitä (kuten karttapohjaHudFloorLayout).
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(128, 4, { top: 10, scale: 2 }), 92, "zoom 2x: 10 + 64 + 18");
+  // Lattia on max(mittaus + 18, oletus): pieni positiivinen
+  // mittaus antaa 1 + 18 = 19 (alle oletuksen se ei mene).
+  assert.equal(karttapohjaPanelDefaultTopFromTitle(1, 4), 19, "pieni mittaus -> 1 + 18");
 });
 
 test("paneeli: tallennettu top säilyy sellaisenaan — ei HUD-lattiaa (korjauskierros 4b)", () => {
@@ -1370,9 +1495,14 @@ test("HUD-lattia: apuikkuna ei mene ylätunnisteen alle (korjauskierros 6, sivuh
 test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtauksessa (kohta 6)", () => {
   // Korjauskierros 5, kohta 6: aiemmin säiliö oli absoluuttinen
   // (bottom:6px, right:42px) paneelin lapsi — napit menivät
-  // kartan päälle ja "Koko"-teksti leikkautui. Nyt säiliö on
-  // bodyn lapsi canvasin jälkeen normaalivirtauksessa, joten
-  // se vie oman rivinsä eikä voi peittää karttaa.
+  // kartan päälle ja "Koko"-teksti leikkautui. Nyt säiliöt ovat
+  // bodyn lapsia canvasin jälkeen normaalivirtauksessa, joten
+  // ne vievät omat rivinsä eivätkä voi peittää karttaa.
+  // Korjauskierros 6, kohta 6: Koko-rivi on bodyn SUORA lapsi
+  // canvasin jälkeen (aina näkyvissä, myös minissä) — se oli
+  // rullattavassa ohjainalueessa piilossa ilman ⋯-kiinnitystä,
+  // joten karttapaneelissa ei näkynyt +-nappia lainkaan.
+  // Zoom + observatorio jäävät rullattavaan ohjainalueeseen.
   const documentRef = stubDocument();
   const storage = stubStorage();
   const host = stubElement("div");
@@ -1383,12 +1513,20 @@ test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtaukses
   const body = panel.children.find((c) => c.children.some((k) => k.dataset?.tool === "canvas-wrap"));
   assert.ok(body, "body on");
   const canvasIndex = body.children.findIndex((c) => c.dataset?.tool === "canvas-wrap");
+  // Koko-rivi on bodyn suora lapsi heti canvasin jälkeen.
+  const sizeRow = body.children[canvasIndex + 1];
+  assert.ok(sizeRow, "Koko-rivi on canvasin jälkeen bodyssa");
+  const toolsIn = (row) => row.children.filter((el) => el.dataset?.tool).map((el) => el.dataset.tool);
+  assert.deepEqual(toolsIn(sizeRow), ["size-minus", "size-plus"], "Koko-rivi: −/+");
+  assert.ok(sizeRow.children.some((el) => el.textContent === "Koko"), "Koko-teksti omalla rivillään");
+  assert.equal(sizeRow.style["flex-wrap"], "wrap", "Koko-rivi rivittyy");
+  assert.equal(sizeRow.style.position, undefined, "Koko-rivi ei ole absoluuttinen");
   // Laajennetun paneelin ohjainalue (controlsScroll, rullaa
-  // sisäisesti) on kartan kääreen jälkeen normaalivirtauksessa;
-  // zoom/Koko/observatorio ovat sen sisällä omassa säiliössään
+  // sisäisesti) on Koko-rivin jälkeen normaalivirtauksessa;
+  // zoom/observatorio ovat sen sisällä omassa säiliössään
   // (bottomControls) — eivät kartan päällä.
-  const scroll = body.children[canvasIndex + 1];
-  assert.ok(scroll, "ohjainalue on canvasin jälkeen bodyssa");
+  const scroll = body.children[canvasIndex + 2];
+  assert.ok(scroll, "ohjainalue on Koko-rivin jälkeen bodyssa");
   assert.equal(scroll.dataset?.tool, "controls-scroll", "ohjainalue on rullaava säiliö");
   assert.equal(scroll.style.position, undefined, "ohjainalue ei ole absoluuttinen");
   const hasTool = (el, tool) => el.dataset?.tool === tool || (el.children || []).some((c) => hasTool(c, tool));
@@ -1396,15 +1534,46 @@ test("paneeli: zoom- ja Koko-napit eri riveillä, kartan alla normaalivirtaukses
   assert.ok(bottom, "alacontrollien säiliö on ohjainalueessa");
   assert.equal(bottom.style.position, undefined, "säiliö ei ole absoluuttinen");
   assert.equal(bottom.style.right, undefined, "ei right-rajausta kahvaa varten (kahvaa ei ole)");
-  assert.equal(bottom.children.length, 3, "kolme riviä: zoom + Koko + observatorio");
-  const [zoomRow, sizeRow, observatoryRow] = bottom.children;
-  const toolsIn = (row) => row.children.filter((el) => el.dataset?.tool).map((el) => el.dataset.tool);
+  assert.equal(bottom.children.length, 2, "kaksi riviä: zoom + observatorio (Koko on erillään)");
+  const [zoomRow, observatoryRow] = bottom.children;
   assert.deepEqual(toolsIn(zoomRow), ["zoom-in", "zoom-out"], "zoom-rivi");
-  assert.deepEqual(toolsIn(sizeRow), ["size-minus", "size-plus"], "Koko-rivi");
   assert.deepEqual(toolsIn(observatoryRow), ["observatory-link"], "observatorio-rivi");
-  assert.ok(sizeRow.children.some((el) => el.textContent === "Koko"), "Koko-teksti omalla rivillään");
   assert.equal(zoomRow.style["flex-wrap"], "wrap", "zoom-rivi rivittyy");
-  assert.equal(sizeRow.style["flex-wrap"], "wrap", "Koko-rivi rivittyy");
+  map.destroy();
+});
+
+test("paneeli: Koko-rivi on aina näkyvissä (mini + laajennettu), +-nappi löytyy ilman ⋯-kiinnitystä (korjauskierros 6, kohta 6)", () => {
+  // Selaintarkistus 2026-12-24 11:11–11:42: karttapaneelissa
+  // ei ollut +-nappia (vain otsikon −-pienennys) — Koko-rivi
+  // oli rullattavassa ohjainalueessa, joka näkyy vain
+  // laajennetussa + ⋯-kiinnitettynä. Nyt rivi on bodyn suora
+  // lapsi: näkyvissä minissäkin, ilman kiinnitystä.
+  const documentRef = stubDocument();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  assert.ok(tools["size-plus"], "+-nappi on");
+  assert.equal(tools["size-plus"].textContent, "+", "+-napin merkki");
+  assert.ok(tools["size-minus"], "−-nappi on");
+  // Minissä: Koko-rivi näkyy (body on näkyvissä, controlsScroll piilossa).
+  assert.equal(map.getState().expanded, false, "oletus on mini");
+  const sizeRow = tools["size-plus"].parent;
+  assert.equal(sizeRow.style.display, "flex", "Koko-rivi näkyy minissä (flex-rivi, ei piilotettu)");
+  // Koko + kasvattaa minissäkin.
+  tools["size-plus"].click();
+  assert.equal(map.getState().width, 250, "250 px yhden +-painalluksen jälkeen");
+  // Laajennetussa: rivi yhä näkyvissä, + toimii.
+  tools["toggle-expand"].click();
+  assert.equal(map.getState().expanded, true, "laajennettu");
+  assert.equal(sizeRow.style.display, "flex", "Koko-rivi näkyy laajennetussa");
+  tools["size-plus"].click();
+  assert.equal(map.getState().width, 313, "313 px laajennetussa");
+  // Koko ruudulla (vaihdettuna): rivi piilossa, napit eivät toimi (kuten ennenkin).
+  map.setSwapped(true);
+  assert.equal(sizeRow.style.display, "none", "koko ruudulla Koko-rivi piilossa");
+  map.setSwapped(false);
+  assert.equal(sizeRow.style.display, "flex", "palattaessa rivi näkyy taas rivinä (ei block-pinona)");
   map.destroy();
 });
 

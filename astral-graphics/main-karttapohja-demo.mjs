@@ -40,7 +40,7 @@ import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNig
 import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection, SENATINTORI_KARUSELLI_KESKIPISTE } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
-import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusion, karttapohjaDefaultMini3dLayout, karttapohjaInvulnerabilityScale, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaSnapWalkTarget, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
+import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusionCap, karttapohjaDefaultMini3dLayout, karttapohjaInvulnerabilityScale, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaPanelDefaultTopFromTitle, karttapohjaPanelExceedsVisible, karttapohjaSnapWalkTarget, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
 import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
@@ -1049,6 +1049,12 @@ try {
       r: Math.max(o.max[0] - o.min[0], o.max[2] - o.min[2]) / 2,
       y0: o.min[1], h: o.max[1] - o.min[1],
     }));
+  // Rakennuslaatikot kameran okkluusiokattoon (korjauskierros 6,
+  // kohta 7): pylväät eivät riitä — rakennukset/ratikat
+  // peittivät taikurin ilman kamerareaktiota.
+  const buildingBoxes = wizardObstacles
+    .filter((o) => o.kind === "building" || o.kind === "fill-block")
+    .map((o) => ({ min: o.min, max: o.max }));
   // Seikka-peli (2026-12-23): tila tallenteesta tai uusi peli
   // (taso 1, 3 elämää). Molemmat hahmot pelaavat samalla
   // pelitilalla; tila tallentuu hahmon tallennuksen yhteyteen
@@ -1241,10 +1247,13 @@ try {
       // keräyssäde laukeaa. Suuntima siirretään samaan pisteeseen,
       // jotta "0 m" tarkoittaa kristallia, ei napautuskohtaa.
       const snapped = karttapohjaSnapWalkTarget(walkTarget, peli?.crystals);
+      // Korjauskierros 6, kohta 4: suuntima asetetaan AINA, ei
+      // vain magneettihaarassa — (65,69) ei ole kristallin
+      // luona, joten vanha suuntima (NW 145 m) jäi voimaan.
       if (snapped !== walkTarget) {
         walkTarget = snapped;
-        try { mapWindow?.setBearingTarget?.(walkTarget); } catch { /* suuntima on vapaaehtoinen */ }
       }
+      try { mapWindow?.setBearingTarget?.(walkTarget); } catch { /* suuntima on vapaaehtoinen */ }
       // Reititys: suora viiva pysähtyi seinään (tasku 17,22) —
       // reititin kiertää seinät A*:lla. Jos reittiä ei ole
       // (kohde seinän sisällä), ei kävellä lainkaan.
@@ -1254,6 +1263,7 @@ try {
         walkTarget = null;
         craneWalkStage = 0;
         try { mapWindow?.setWalking?.(false); } catch { /* apuikkuna ei vielä valmis */ }
+        try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
         return null;
       }
       walkWaypoints = route;
@@ -1496,6 +1506,10 @@ try {
     // "Pysäkille" siirtää taikurin suoraan — kävely kohteeseen
     // peruuntuu, ettei vanha kohde jää voimaan siirron jälkeen.
     setWalkTarget(null);
+    // Korjauskierros 6, kohta 3/5: suuntima tyhjenee myös
+    // teleportissa — muuten vanha suuntima jää voimaan ja
+    // näyttää siltä kuin nappi "vain asettaisi suuntiman".
+    try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
     // Toimii myös ratikassa: ensin pois kyydistä, sitten lähimmälle
     // pysäkille — muuten "Pysäkille" ei tehnyt mitään kyydissä ja
     // kamera jäi osoittamaan rakennuksia (selaintarkistus 2026-12-18).
@@ -1541,7 +1555,7 @@ try {
     const climb = climbableLadder();
     const cab = cabEnterable();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""}`;
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const boardBtn = document.querySelector("#wizardBoardBtn");
@@ -1729,6 +1743,12 @@ try {
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; }
     if (wiz.mode === "cab") { wiz.mode = "walk"; wiz.inCab = false; if (povMode) setPovMode(false); }
     setWalkTarget(null);
+    // Korjauskierros 6, kohta 3: suuntima tyhjenee — setWalkTarget(null)
+    // kutsuu vain setWalking(false), eikä suuntima elä demossa
+    // vaan apuikkunassa. HUOM: älä siirrä tätä setWalkTargetin
+    // sisään — clearBearingTarget kutsuu onWalkTarget(null):ia,
+    // joka kutsuisi setWalkTarget(null):ia takaisin (silmukka).
+    try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
     wiz.mode = "walk";
     wiz.x = WIZARD_START.x;
     wiz.z = WIZARD_START.z;
@@ -1817,6 +1837,8 @@ try {
         resetWizardToStart();
         hidePeliOverlay();
         savePeli(window.localStorage, peli);
+        saveProgress30();
+        saveProgressV1();
       });
       updateGameRecords();
     } else if (ev.type === "won") {
@@ -1826,6 +1848,8 @@ try {
         resetWizardToStart();
         hidePeliOverlay();
         savePeli(window.localStorage, peli);
+        saveProgress30();
+        saveProgressV1();
       });
       playAani("won");
       updateGameRecords();
@@ -2587,36 +2611,34 @@ try {
       runtime.camera.target.x = safe.target[0];
       runtime.camera.target.y = safe.target[1];
       runtime.camera.target.z = safe.target[2];
-      // Pylväs kameran ja taikurin välissä (korjauskierros 3,
-      // kohta b): vedä kamera pylvään etupuolelle, ettei taikuri
-      // katoa sen taakse.
-      let occluded = false;
+      // Okkluusiokatto (korjauskierros 6, kohta 7): joka ruutu
+      // lasketaan säteen katto pylväistä + rakennuslaatikoista
+      // (karttapohjaCameraOcclusionCap, map01.mjs) ja sädettä
+      // palautetaan kohti min(tavoite, katto) 5 %/ruutu.
+      // Korvaa kierroksen 3 binääriportin (`if (!occluded)`):
+      // portti esti palautumisen koko okkluusion ajan, joten
+      // lampurivillä säde snapasi 2 m:iin ja jäi sinne
+      // puhelimen 16–21 FPS:llä useiksi sekunneiksi; lisäksi
+      // rakennukset/ratikat eivät olleet okkluusioita lainkaan.
+      // Katto on voimassa myös okkluusion aikana: kamera pysyy
+      // esteen etupuolella, mutta palautuu heti kun este väistyy.
       const camPos = karttapohjaCameraPositionFromArc({
         alpha: runtime.camera.alpha, beta: runtime.camera.beta,
         radius: runtime.camera.radius,
         target: [runtime.camera.target.x, runtime.camera.target.y, runtime.camera.target.z],
       });
+      let cameraLimit = cameraFollowTargetRadius;
       if (camPos) {
-        const occ = karttapohjaCameraOcclusion({
+        const cap = karttapohjaCameraOcclusionCap({
           camera: camPos,
           wizard: { x: wiz.x, y: (wiz.y ?? groundYAt(wiz.x, wiz.z)) + 1.1, z: wiz.z },
           poles: cameraPoles,
+          boxes: buildingBoxes,
         });
-        if (occ) {
-          occluded = true;
-          const newRadius = Math.max(2, (1 - occ.t) * runtime.camera.radius - 0.5);
-          if (newRadius < runtime.camera.radius) runtime.camera.radius = newRadius;
-        }
+        if (cap) cameraLimit = Math.min(cameraFollowTargetRadius, cap.cap);
       }
-      // Korjauskierros 5, kohta 5: säde ei palautunut 9 m:iin —
-      // turvaverkko vain rajaa [6,15] eikä palauta, ja okkluusio
-      // veti säteen 2–4 m:iin pysyvästi (tarkistaja mittasi 4–6 m
-      // 2026-12-24, vaikka asetus on 9 m). Ilman pylvästä välissä
-      // säde palautuu kohti tavoitetta (~5 % / ruutu, ~1–2 s);
-      // pylvään ollessa välissä palautusta ei tehdä, jotta kamera
-      // pysyy pylvään etupuolella.
-      if (!occluded && followWizard) {
-        runtime.camera.radius += (cameraFollowTargetRadius - runtime.camera.radius) * 0.05;
+      if (followWizard) {
+        runtime.camera.radius += (cameraLimit - runtime.camera.radius) * 0.05;
       }
       lastCameraRadiusWritten = runtime.camera.radius;
     }
@@ -3022,7 +3044,17 @@ try {
   // core.resize() vaihdossa ja koonmuutoksessa. Kaikki paneelin
   // napit ovat vähintään 44 px kosketuskohteita.
   const mini3dPrefs = readKarttapohjaPrefs(window.localStorage);
-  const mini3dDefault = karttapohjaDefaultMini3dLayout({ width: window.innerWidth, height: window.innerHeight });
+  // Oletus-top mitataan otsikkorivistä kuten karttapaneelissa
+  // (korjauskierros 6): paneelin ylärivi ei saa jäädä
+  // ylätunnisteen peittoon.
+  const mini3dDefault = (() => {
+    const d = karttapohjaDefaultMini3dLayout({ width: window.innerWidth, height: window.innerHeight });
+    try {
+      const titleBottom = document.querySelector("#title")?.getBoundingClientRect?.().bottom ?? null;
+      d.top = karttapohjaPanelDefaultTopFromTitle(titleBottom, d.top, karttapohjaVisibleRect(window));
+    } catch { /* mittaus puuttuu -> oletus */ }
+    return d;
+  })();
   let mini3dLayout = {
     left: Number.isFinite(mini3dPrefs.mini3d?.left) ? mini3dPrefs.mini3d.left : mini3dDefault.left,
     top: Number.isFinite(mini3dPrefs.mini3d?.top) ? mini3dPrefs.mini3d.top : mini3dDefault.top,
@@ -3050,12 +3082,13 @@ try {
     const panel = document.createElement("section");
     panel.className = "senatintori-3d-mini";
     panel.setAttribute("aria-label", "Senaatintorin 3D-näkymä (mini-ikkuna)");
-    panel.style.cssText = "position:absolute;z-index:130;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;display:none;";
+    panel.style.cssText = "position:absolute;z-index:130;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;display:none;overflow:auto;";
     panel.style.left = mini3dLayout.left + "px";
     panel.style.top = mini3dLayout.top + "px";
     panel.style.width = mini3dLayout.width + "px";
+    panel.style.maxHeight = "calc(100dvh - 16px)";
     const header = document.createElement("div");
-    header.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;";
+    header.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;cursor:grab;user-select:none;-webkit-user-select:none;position:sticky;top:0;z-index:3;background:rgba(12,28,44,.95);";
     const title = document.createElement("span");
     title.textContent = "🎥 3D-näkymä";
     title.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;";
@@ -3073,7 +3106,8 @@ try {
     swapBtn.setAttribute("aria-label", "Vaihda näkymät: 3D takaisin koko ruudulle, 2D-kartta mini-ikkunaan");
     swapBtn.style.cssText = "flex:1 1 100%;min-width:44px;min-height:44px;padding:6px 10px;border:1px solid #ffffff66;border-radius:6px;background:#10232d88;color:#fff;font:700 14px system-ui;touch-action:manipulation;";
     const minBtn = mkBtn("–", "Pienennä 3D-mini-ikkuna");
-    header.append(title, minBtn, swapBtn);
+    const resetBtn = mkBtn("⟲", "Palauta 3D-mini-ikkunan koko ja sijainti oletukseen");
+    header.append(title, resetBtn, minBtn, swapBtn);
     const body = document.createElement("div");
     body.style.cssText = "padding:0 6px 6px;";
     const wrap = document.createElement("div");
@@ -3089,6 +3123,10 @@ try {
     panel.append(header, body);
     document.body.append(panel);
     mini3dPanel = panel; mini3dWrap = wrap; mini3dBody = body; mini3dMinBtn = minBtn;
+    panel.addEventListener("pointerdown", () => {
+      panel.style.zIndex = "131";
+      if (mapWindow?.element) mapWindow.element.style.zIndex = "130";
+    });
     const toggleSwap = () => { if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped); };
     swapBtn.addEventListener("click", toggleSwap);
     // Tuplanapautus otsikkoon (sama ajoituslogiikka kuin
@@ -3105,6 +3143,15 @@ try {
       saveMini3dPrefs();
       applyMini3dVisibility();
       if (!mini3dMinimized && mapWindow?.getState?.().swapped) { try { core.resize(); } catch { /* moottori ei vielä valmis */ } }
+    });
+    resetBtn.addEventListener("click", () => {
+      mini3dLayout = { ...mini3dDefault };
+      mini3dMinimized = false;
+      panel.style.left = mini3dLayout.left + "px";
+      panel.style.top = mini3dLayout.top + "px";
+      applyMini3dSize();
+      applyMini3dVisibility();
+      saveMini3dPrefs();
     });
     const applySize = (next) => {
       // Koon muutos napeilla: käyttäjän valitsema leveys,
@@ -3163,6 +3210,19 @@ try {
       mini3dLayout.top = recovered.top;
       panel.style.left = recovered.left + "px";
       panel.style.top = recovered.top + "px";
+    } catch { /* ei palautusta ilman näkymää */ }
+    // Latausajan ylikokopalautus (korjauskierros 6, kohta 6):
+    // valtavaksi tallennettu 3D-mini palautetaan oletuskokoon
+    // (sijainti palautui jo yllä). Kuten karttapaneelissa.
+    try {
+      const visible = karttapohjaVisibleRect(window);
+      const panelH = mini3dLayout.height + 120; // otsikko + Koko-rivi
+      if (karttapohjaPanelExceedsVisible({ width: mini3dLayout.width, height: panelH }, visible)) {
+        mini3dLayout.width = mini3dDefault.width;
+        mini3dLayout.height = mini3dDefault.height;
+        applyMini3dSize();
+        saveMini3dPrefs();
+      }
     } catch { /* ei palautusta ilman näkymää */ }
     applyMini3dVisibility();
     return panel;
@@ -3273,6 +3333,10 @@ try {
         applyTimeOfDay();
       },
     },
+  });
+  mapWindow.element.addEventListener("pointerdown", () => {
+    mapWindow.element.style.zIndex = "131";
+    if (mini3dPanel) mini3dPanel.style.zIndex = "130";
   });
   // Tallennettu kellonaika (apuikkunan prefseistä) voittaa
   // oletuksen 12:00 — apuikkuna omistaa ajan, demo soveltaa sen.
@@ -3508,6 +3572,24 @@ try {
         hookWorld: craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew).map((v) => Math.round(v * 100) / 100),
         stickLeftDeg: Math.round(craneSlewInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
         stickRightDeg: Math.round(craneHookInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
+        // Korjauskierros 6, kohta 1: 3.0:n meshit/näkyvyys/sijainti
+        // diagissa — selaintarkistus 2026-12-24: 3.0 ei näkynyt
+        // 3D:ssä, vaikka V1 näkyi; kenttä kertoo ovatko meshit
+        // olemassa mutta piilossa vai puuttuvatko ne kokonaan.
+        // Olion lopussa, jotta avainkentät pysyvät ensin
+        // (korjauskierros 3, kohta k: 2600 merkin ikkuna).
+        wizard30: wizardRenderer30 ? {
+          meshes: wizardRenderer30.wizardMeshes.length,
+          rootEnabled: wizardRenderer30.root.isEnabled(),
+          hatEnabled: wizardRenderer30.hatRoot.isEnabled(),
+          root: wizardRenderer30.root.position
+            ? {
+              x: Math.round(wizardRenderer30.root.position.x * 100) / 100,
+              y: Math.round(wizardRenderer30.root.position.y * 100) / 100,
+              z: Math.round(wizardRenderer30.root.position.z * 100) / 100,
+            }
+            : null,
+        } : null,
       } : null,
       // Kamera (2026-12-18): nousun kameran vianmääritys — puhdas
       // ajotarkistus näytti, että kamera jää yleisnäkymään vaikka
