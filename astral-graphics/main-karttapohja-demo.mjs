@@ -1761,6 +1761,9 @@ try {
     wiz.inCab = false;
     wizardSnapTarget = true;
     updateWizardButtons();
+    // Oletuskävely myös uudelleenkäynnistyksessä (Mika 2026-12-24):
+    // aloituksesta (20,46) karusellille, kuten latauksessa.
+    setWalkTarget(SENATINTORI_PELI_KARUSELLI);
   }
   // Seikka-peli: tapahtumat (tason vaihto / peli ohi / voitto).
   // Keräys/palautus näkyvät HUDissa joka ruudulla, joten niille
@@ -3779,6 +3782,13 @@ try {
       }
     }
   } catch { /* debug-tuloste vain; virhe ei saa kaataa sivua */ }
+  // Oletuskävely torin pääosaan (Mika 2026-12-24): latauksessa
+  // taikuri lähtee itse kävelemään karusellille (pelin
+  // palautuspiste, torin pääosa) — joystick/WASD peruuttaa
+  // kävelyn heti (liikehaara). Jos reittiä ei ole (kohde seinän
+  // sisällä / taikuri nosturissa), setWalkTarget palauttaa
+  // null eikä kävellä.
+  setWalkTarget(SENATINTORI_PELI_KARUSELLI);
   detachLifecycle = attachAstralBrowserLifecycle(core);
   if (!document.hidden) core.start();
 } catch (error) {
