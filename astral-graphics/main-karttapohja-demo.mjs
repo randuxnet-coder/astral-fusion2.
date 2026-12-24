@@ -40,7 +40,7 @@ import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNig
 import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection, SENATINTORI_KARUSELLI_KESKIPISTE } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
-import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaCameraOcclusion, karttapohjaDefaultMini3dLayout, karttapohjaMapClampWidth, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaHudFloorLayout, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
+import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaCameraOcclusion, karttapohjaDefaultMini3dLayout, karttapohjaMapClampWidth, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaHudFloorLayout, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
 import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
@@ -185,7 +185,7 @@ try {
       // Seikka-peli (2026-12-23): taso + elämät + kristallit samalla rivillä.
       // Kehityskierros 1: 3.0:n loitsun jäähdytys näkyy HUDissa;
       // V1:llä loitsua ei ole, joten jäähdytystä ei näytetä.
-      if (statusShort) statusShort.textContent = karttapohjaStatusLine({ fps, x: wiz.x, y: wiz.y, z: wiz.z, extra: peliHudText(peli, { x: wiz.x, z: wiz.z }, character === TAIKURI30_ID ? { freeze: peliFreezeStatus(peli) } : {}) });
+      if (statusShort) statusShort.textContent = karttapohjaStatusLine({ fps, extra: peliHudText(peli, { x: wiz.x, z: wiz.z }, character === TAIKURI30_ID ? { freeze: peliFreezeStatus(peli) } : {}) });
       // Pelin tilannevihje omassa elementissään (korjauskierros 3,
       // kohta h): statusrivin ellipsis söi sen 886 px leveydellä.
       if (gameHint) gameHint.textContent = peliHudHint(peli, { x: wiz.x, z: wiz.z });
@@ -3037,7 +3037,9 @@ try {
     sizeMinus.addEventListener("click", () => applySize(mini3dLayout.width / 1.25));
     sizePlus.addEventListener("click", () => applySize(mini3dLayout.width * 1.25));
     // Raahaus otsikosta (ei napeista); sijainti rajataan
-    // isäntään ja ylätunnisteen alle.
+    // isäntään (korjauskierros 4: lattia ei koske vetoa —
+    // 3D-mini saa mennä aivan ylös, kuten apuikkunakin;
+    // lattia koskee vain latauksen jälkeistä rajausta).
     let drag = null;
     const onDragMove = (event) => {
       if (!drag) return;
@@ -3051,13 +3053,8 @@ try {
         { left: parseInt(panel.style.left, 10), top: parseInt(panel.style.top, 10) },
         { width: panel.offsetWidth || mini3dLayout.width, height: panel.offsetHeight || 220 },
         visible);
-      let floor = 140;
-      try {
-        const hudBottom = document.querySelector("#hud")?.getBoundingClientRect?.().bottom;
-        floor = karttapohjaHudFloorLayout(hudBottom, visible, 140);
-      } catch { /* ei HUD-mittausta */ }
       panel.style.left = pos.left + "px";
-      panel.style.top = Math.max(pos.top, floor) + "px";
+      panel.style.top = pos.top + "px";
     };
     const onDragEnd = () => {
       if (!drag) return;
@@ -3072,7 +3069,7 @@ try {
     header.addEventListener("pointerdown", (event) => {
       if (event.target && event.target.tagName === "BUTTON") return;
       event.preventDefault?.();
-      drag = { x: event.clientX, y: event.clientY, left: parseInt(panel.style.left, 10) || 8, top: parseInt(panel.style.top, 10) || 140 };
+      drag = { x: event.clientX, y: event.clientY, left: parseInt(panel.style.left, 10) || 8, top: parseInt(panel.style.top, 10) || KARTTAPOHJA_PANEL_DEFAULT_TOP };
       window.addEventListener("pointermove", onDragMove);
       window.addEventListener("pointerup", onDragEnd);
       window.addEventListener("pointercancel", onDragEnd);
@@ -3081,7 +3078,7 @@ try {
     // kuten apuikkunassa (layout-pikseleinä, zoom-bugi).
     try {
       const hudBottom = document.querySelector("#hud")?.getBoundingClientRect?.().bottom;
-      const floor = karttapohjaHudFloorLayout(hudBottom, karttapohjaVisibleRect(window), 140);
+      const floor = karttapohjaHudFloorLayout(hudBottom, karttapohjaVisibleRect(window), KARTTAPOHJA_PANEL_DEFAULT_TOP);
       if (mini3dLayout.top < floor) { mini3dLayout.top = floor; panel.style.top = floor + "px"; }
     } catch { /* ei HUD-mittausta */ }
     applyMini3dVisibility();

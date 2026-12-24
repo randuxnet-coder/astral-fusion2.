@@ -806,6 +806,43 @@ test("karttapohja-demo: puhelinvalikot — vetolaatikko, tiivis ruudukko, tiivis
   assert.match(source, /statusShort\.textContent = karttapohjaStatusLine\(/, "lyhyt tila päivittyy");
 });
 
+test("karttapohja-demo: korjauskierros 4 — pienennetty tunniste yksi rivi, vihje paneelin ulkopuolella, veto ylös", () => {
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // (1) Pienennetty tunniste = tarkalleen yksi rivi (Mika
+  // 2026-12-24 08:46): paneeli inline-flex, otsikko katkeaa
+  // ellipsiksellä, "▸" paneelin omassa ::afterissa (otsikon
+  // oma ::after piilossa, jottei kaksi nuolta), lyhyt tila
+  // rivillä, tulosrivi piilossa. Aiemmin pienennettykin
+  // näytti 4 riviä (~180 px).
+  assert.match(html, /#panel\[data-collapsed="true"\]\{display:inline-flex;align-items:center;gap:8px\}/, "pienennetty paneeli yksi rivi (inline-flex)");
+  assert.match(html, /#panel\[data-collapsed="true"\] #title\{flex:1 1 auto;min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, "otsikko katkeaa ellipsiksellä");
+  assert.match(html, /#panel\[data-collapsed="true"\] #title::after\{display:none\}/, "otsikon nuoli piilossa pienennettynä");
+  assert.match(html, /#panel\[data-collapsed="true"\]::after\{content:"▸";flex:0 0 auto;font-size:16px\}/, "▸ paneelin omassa ::afterissa");
+  assert.match(html, /#panel\[data-collapsed="true"\] #statusShort\{display:block;flex:0 1 auto;min-width:0\}/, "lyhyt tila rivillä");
+  assert.match(html, /#panel\[data-collapsed="true"\] #gameRecords\{display:none\}/, "tulosrivi piilossa pienennettynä");
+  // (2) Vihje paneelin ulkopuolella (sisarus, ei lapsi): se ei
+  // kasvata pienennettyä paneelia; näkyy vain laajennettuna.
+  // Error-rivin ja vihjeen välissä on oltava KAKSI sulkevaa
+  // diviä (errorin + paneelin) — vanhassa rakenteessa vihje
+  // oli paneelin sisällä, joten välissä oli vain errorin oma.
+  const errorIdx = html.indexOf('<div id="error"');
+  const hintIdx = html.indexOf('<div id="gameHint"></div>');
+  assert.ok(errorIdx !== -1 && hintIdx !== -1 && hintIdx > errorIdx, "error-rivi + vihje löytyvät");
+  const between = html.slice(errorIdx, hintIdx);
+  assert.equal((between.match(/<\/div>/g) || []).length, 2, "vihje paneelin ulkopuolella: errorin + paneelin sulkeva tagi ennen vihjettä");
+  assert.equal((between.match(/<div /g) || []).length, 1, "välissä ei ole muita avautuvia divejä");
+  assert.doesNotMatch(html, /#panel\[data-collapsed="true"\] #gameHint\{display:block\}/, "vanha paneelin-lapsi-sääntö poistettu");
+  assert.match(html, /#panel:not\(\[data-collapsed="true"\]\) ~ #gameHint\{display:block\}/, "vihje näkyy vain laajennetussa tilassa");
+  // (3) Demo: veto ylös + oletus-top (mini-3D-paneeli) + lyhyt
+  // tila ilman koordinaatteja (korjauskierros 4).
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /drag = \{ x: event\.clientX, y: event\.clientY, left: parseInt\(panel\.style\.left, 10\) \|\| 8, top: parseInt\(panel\.style\.top, 10\) \|\| KARTTAPOHJA_PANEL_DEFAULT_TOP \};/, "mini-3D-vedon oletus-top on yhden rivin tunnisteen vakio");
+  assert.match(source, /const pos = karttapohjaClampIntoVisibleRect\(\n        \{ left: parseInt\(panel\.style\.left, 10\), top: parseInt\(panel\.style\.top, 10\) \},\n        \{ width: panel\.offsetWidth \|\| mini3dLayout\.width, height: panel\.offsetHeight \|\| 220 \},\n        visible\);/, "mini-3D-veto: vain näkyvän alueen rajaus, ei lattiaa");
+  assert.doesNotMatch(source, /Math\.max\(pos\.top, floor\)/, "veto ei rajata lattiaan missään");
+  assert.match(source, /const floor = karttapohjaHudFloorLayout\(hudBottom, karttapohjaVisibleRect\(window\), KARTTAPOHJA_PANEL_DEFAULT_TOP\);/, "latauksen jälkeinen lattia lasketaan yhden rivin tunnisteen vakiosta");
+  assert.match(source, /karttapohjaStatusLine\(\{ fps, extra:/, "lyhyt tila: FPS + peli, ei koordinaatteja");
+});
+
 test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto/seuranta, joystick, sulkeminen", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // 1. ?diag=wizard: vaihto + kompassi + suuntima myös wizard-oliossa
@@ -988,12 +1025,14 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   assert.match(source, /focusCanvas\(\);/, "kangas kohdistetaan latauksessa");
   assert.match(source, /window\.addEventListener\("pointercancel", onWizardJoyEnd\);/, "joystickin pito katkeaa pointercancelista");
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\);/, "joystickin pito katkeaa pointerupista");
-  // 10. Diag: y tilariville + jäähtyminen wizard-diagiin
+  // 10. Diag: paikka + y diag-otsikossa (x, z, y), ei tilarivillä
+  // — korjauskierros 4 (Mika 2026-12-24 08:46): pienennetty
+  // tunniste on yksi rivi, koordinaatit eivät mahdu siihen.
   // (spellT on null loitsun ulkopuolella, joten ?diag=wizard
   // ei näyttänyt loitsun tilaa lainkaan). Korjauskierros 3
   // (kohta k): avainkentät ensin — stepError, freeze, hookY
   // ja loadY olivat 40-avaimen olion pohjalla.
-  assert.match(source, /karttapohjaStatusLine\(\{ fps, x: wiz\.x, y: wiz\.y, z: wiz\.z, extra:/, "tilarivillä y");
+  assert.match(source, /karttapohjaStatusLine\(\{ fps, extra:/, "tilarivi: FPS + peli, ei koordinaatteja");
   assert.match(source, /stepError: wizardStepError,\n        stepErrorCount: wizardStepErrorCount,\n        freeze: peliFreezeStatus\(peli\),/, "diag: stepError + freeze wizard-olion alussa");
   // 11. Kamera kauemmas taikurista: seurantasäde 6 → 9 m.
   assert.match(source, /const WIZARD_FOLLOW_RADIUS_WALK = 9;/, "seurantasäde 9 m");

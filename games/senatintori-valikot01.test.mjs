@@ -113,21 +113,22 @@ test("valikot: pyyhkäisy alas sulkee, lyhyt veto ja ylösveto eivät", () => {
   assert.equal(karttapohjaDrawerSwipeClose({}), false);
 });
 
-test("valikot: yhden rivin tila näyttää FPS:n ja taikurin paikan", () => {
-  assert.equal(karttapohjaStatusLine({ fps: 17, x: 6, z: -24 }), "17 FPS · (6, -24)");
-  assert.equal(karttapohjaStatusLine({ fps: 17.4, x: 6.2, z: -24.7 }), "17 FPS · (6, -25)");
+test("valikot: yhden rivin tila näyttää FPS:n ja pelin tilan (ei koordinaatteja)", () => {
+  // Korjauskierros 4 (Mika 2026-12-24 08:46): pienennetty
+  // ylätunniste on tarkalleen yksi rivi — koordinaatit eivät
+  // mahdu siihen pelin tilan kanssa. Paikka näkyy yhä
+  // diag-otsikossa (x, z, y).
+  assert.equal(karttapohjaStatusLine({ fps: 17 }), "17 FPS");
+  assert.equal(karttapohjaStatusLine({ fps: 17.4 }), "17 FPS");
   assert.equal(
-    karttapohjaStatusLine({ fps: 12, x: 0, z: 0, extra: "ohjaamossa" }),
-    "12 FPS · (0, 0) · ohjaamossa",
+    karttapohjaStatusLine({ fps: 12, extra: "ohjaamossa" }),
+    "12 FPS · ohjaamossa",
   );
-  assert.equal(karttapohjaStatusLine({}), "– FPS · (–, –)");
-  // y mukana (korjauskierros 2): otsikko näytti vain (x,z) —
-  // terassilla (y 7) / nosturissa korkeus on olennainen.
-  assert.equal(karttapohjaStatusLine({ fps: 17, x: -40, y: 7.25, z: -70 }), "17 FPS · (-40, -70, 7)");
-  assert.equal(karttapohjaStatusLine({ fps: 17, x: 20, y: 0.06, z: 46 }), "17 FPS · (20, 46, 0)");
+  assert.equal(karttapohjaStatusLine({}), "– FPS");
+  assert.equal(karttapohjaStatusLine({ fps: 17, extra: "T1/13 ♥♥♥ 💎 0/1" }), "17 FPS · T1/13 ♥♥♥ 💎 0/1");
   // "taikuri"-sana pois (korjauskierros 3, kohta h): lyhyempi
   // rivi, 886 px:ssä ellipsis söi pelin vihjeen.
-  assert.doesNotMatch(karttapohjaStatusLine({ fps: 17, x: 6, z: -24 }), /taikuri/);
+  assert.doesNotMatch(karttapohjaStatusLine({ fps: 17 }), /taikuri/);
 });
 
 test("valikot: laatikoiden näkyvyyssäännöt säilyvät (vetolaatikko ei muuta niitä)", () => {

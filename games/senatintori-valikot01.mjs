@@ -171,19 +171,18 @@ export function karttapohjaDrawerSwipeClose({ startY, endY } = {}) {
 }
 
 /**
- * Yhden rivin tila tiivistettyyn infopaneeliin: FPS + taikurin
- * paikka (+ valinnainen lisä, esim. tila). Puuttuvat arvot
- * näytetään viivana, ei kaaduta. y mukana (korjauskierros 2:
- * otsikko näytti vain (x,z) — terassilla/nosturissa korkeus
- * on olennainen). Rivi ei saa rivittyä (CSS nowrap).
- * Korjauskierros 3: "taikuri"-sana pois — pelkkä koordinaatti
- * (lyhyempi rivi, 886 px:ssä ellipsis söi pelin vihjeen).
+ * Yhden rivin tila tiivistettyyn infopaneeliin: FPS + pelin
+ * tila (+ valinnainen lisä, esim. tila). Puuttuvat arvot
+ * näytetään viivana, ei kaaduta. Korjauskierros 4 (Mika
+ * 2026-12-24 08:46): koordinaatit POIS yhden rivin tilasta —
+ * pienennetty ylätunniste on tarkalleen yksi rivi (otsikko +
+ * olennaisin tila), eikä paikka mahdu siihen pelin tilan
+ * kanssa; paikka näkyy yhä diag-otsikossa (x, z, y), jossa
+ * korkeus on olennainen terassilla/nosturissa (korjauskierros 2).
+ * Korjauskierros 3: "taikuri"-sana pois — lyhyempi rivi,
+ * 886 px:ssä ellipsis söi pelin vihjeen.
  */
-export function karttapohjaStatusLine({ fps, x, y, z, extra } = {}) {
+export function karttapohjaStatusLine({ fps, extra } = {}) {
   const fpsText = Number.isFinite(fps) ? `${Math.round(fps)} FPS` : "– FPS";
-  const xText = Number.isFinite(x) ? x.toFixed(0) : "–";
-  const zText = Number.isFinite(z) ? z.toFixed(0) : "–";
-  const yText = Number.isFinite(y) ? `, ${y.toFixed(0)}` : "";
-  const base = `${fpsText} · (${xText}, ${zText}${yText})`;
-  return extra ? `${base} · ${extra}` : base;
+  return extra ? `${fpsText} · ${extra}` : fpsText;
 }

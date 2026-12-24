@@ -17,6 +17,7 @@ import {
   KARTTAPOHJA_MINI_MAP_WIDTH_MAX,
   KARTTAPOHJA_MINI_MAP_WIDTH_MIN,
   KARTTAPOHJA_OBSERVATORY_URL,
+  KARTTAPOHJA_PANEL_DEFAULT_TOP,
   KARTTAPOHJA_WALK_ARRIVE_M,
   createSenatintoriKarttapohjaMap,
   drawKarttapohjaBearing,
@@ -48,6 +49,7 @@ import {
   karttapohjaMapToWorld,
   karttapohjaMarkerHeading,
   karttapohjaPanelCanvasHeight,
+  karttapohjaPanelFitTop,
   karttapohjaPanelTopFloor,
   karttapohjaQuantizeHour,
   karttapohjaViewBounds,
@@ -100,16 +102,20 @@ test("worldToMap/mapToWorld -kierros ja kameran suunta", () => {
   assert.ok(Math.abs(east.x - 1) < 1e-9 && Math.abs(east.y) < 1e-9);
 });
 
-test("oletuslayout: lukittu koko 200 px myös pystynäkymässä, top 140", () => {
+test("oletuslayout: lukittu koko 200 px myös pystynäkymässä, top 84 (yhden rivin tunniste)", () => {
   // Korjauskierros 4, kohta 6: oletuskoko on lukittu (200 px),
   // ei näkymäkohtainen 120/132/150 eikä tallennetusta leveydestä
-  // riippuva; top 140, jotta sivun ylätunniste ei peitä
-  // ikkunan yläreunaa. Minikartta-pienennys 2026-12-23: kapealla
-  // 132 px oli liian pieni luettavaksi, joten oletus on 200 px
-  // myös pystynäkymässä — ilman kromia paneeli on silti pieni.
+  // riippuva; top 84 = yhden rivin ylätunnisteen alla (Mika
+  // 2026-12-24 08:46: oletuksena aivan ylhäällä). Aiempi 140
+  // oletti ~120 px tunnistetta ja vei ikkunan liian alas, joten
+  // kartta leikkautui ruudun ulkopuolelle. Minikartta-pienennys
+  // 2026-12-23: kapealla 132 px oli liian pieni luettavaksi,
+  // joten oletus on 200 px myös pystynäkymässä — ilman kromia
+  // paneeli on silti pieni.
   assert.deepEqual(karttapohjaMapDefaultLayout({ width: 390, height: 844 }).width, 200);
   assert.deepEqual(karttapohjaMapDefaultLayout({ width: 1024, height: 768 }).width, 200);
-  assert.deepEqual(karttapohjaMapDefaultLayout({ width: 1024, height: 768 }).top, 140);
+  assert.deepEqual(karttapohjaMapDefaultLayout({ width: 1024, height: 768 }).top, 84);
+  assert.equal(KARTTAPOHJA_PANEL_DEFAULT_TOP, 84, "oletus-topin vakio 84 px");
   assert.equal(karttapohjaMapDefaultLayout({ width: 900, height: 400 }).minimized, true);
 });
 
@@ -1094,7 +1100,7 @@ test("paneeli: oletus-top mitataan ylätunnisteen alta (kohta 6)", () => {
   });
   assert.equal(map.element.style.top, "208px", "top = HUD:n alareuna + 8 px");
   map.destroy();
-  // Ilman HUD:ia top on layoutin 140 px.
+  // Ilman HUD:ia top on layoutin 84 px (yhden rivin tunniste).
   const documentRef2 = stubDocument();
   documentRef2.createElement = (tag) => {
     const el = origCreate(tag);
@@ -1107,7 +1113,7 @@ test("paneeli: oletus-top mitataan ylätunnisteen alta (kohta 6)", () => {
   const map2 = createSenatintoriKarttapohjaMap({
     host: stubElement("div"), world: fakeWorld(), documentRef: documentRef2, storage: stubStorage(),
   });
-  assert.equal(map2.element.style.top, "140px", "ilman HUD:ia top 140 px");
+  assert.equal(map2.element.style.top, "84px", "ilman HUD:ia top 84 px");
   map2.destroy();
 });
 
@@ -1526,7 +1532,7 @@ test("karttapohjaDefaultMini3dLayout: oikea reuna, 16:9, puhelimella kapeampi", 
   assert.equal(d.width, 260);
   assert.equal(d.height, Math.round(260 * 9 / 16));
   assert.equal(d.left, 1024 - 260 - 8);
-  assert.equal(d.top, 140);
+  assert.equal(d.top, 84, "3D-minin oletus-top yhden rivin tunnisteen alla");
   const p = karttapohjaDefaultMini3dLayout({ width: 390, height: 844 });
   assert.equal(p.width, 180);
   assert.equal(p.left, 390 - 180 - 8);
@@ -1878,6 +1884,175 @@ test("paneelin rajaus: HUD-lattia + näkyvän alueen alareuna", () => {
     { left: 8, top: 580 });
 });
 
+test("paneelin rajaus: käyttäjän veto saa viedä aivan ylös lattian ohi (korjauskierros 4)", () => {
+  const rect = { left: 0, top: 0, width: 390, height: 844, scale: 1 };
+  // Ilman vetoa lattia (188) koskee — kuten ennen.
+  assert.deepEqual(
+    karttapohjaClampPanel({ left: 8, top: 10 }, { width: 132, height: 260 }, rect, 188),
+    { left: 8, top: 188 });
+  // Vedossa lattia ei koske: top 4, myös ylätunnisteen päälle.
+  // Tämä testi olisi paljastanut korjauskierroksen 2 virheellisen
+  // väitteen ("veto ylös toimii jo") — silloin veto rajattiin
+  // lattiaan eikä ikkuna päässyt tunnisteen yläpuolelle lainkaan.
+  assert.deepEqual(
+    karttapohjaClampPanel({ left: 8, top: 4 }, { width: 132, height: 260 }, rect, 188, { userDrag: true }),
+    { left: 8, top: 4 });
+  assert.deepEqual(
+    karttapohjaClampPanel({ left: 8, top: 10 }, { width: 132, height: 260 }, rect, 188, { userDrag: true }),
+    { left: 8, top: 10 });
+});
+
+test("paneelin sovitus kattoon: mahtuu -> ei muutosta, liian matala -> ylös, ei koskaan yläreunan yli", () => {
+  const rect = { left: 0, top: 0, width: 886, height: 1920, scale: 1 };
+  assert.equal(karttapohjaPanelFitTop({ top: 84, panelHeight: 404, controlsTop: 1796, visibleRect: rect }), 84);
+  assert.equal(karttapohjaPanelFitTop({ top: 1500, panelHeight: 388, controlsTop: 1796, visibleRect: rect }), 1400);
+  // Paneeli kattoa korkeampi: yläreuna jää näkyvän alueen yläreunaan.
+  assert.equal(karttapohjaPanelFitTop({ top: 100, panelHeight: 2000, controlsTop: 1796, visibleRect: rect }), 4);
+  // Ilman kattoa ei sovitusta.
+  assert.equal(karttapohjaPanelFitTop({ top: 1500, panelHeight: 388, controlsTop: null, visibleRect: rect }), 1500);
+  assert.equal(karttapohjaPanelFitTop({ top: 1500, panelHeight: 388 }), 1500);
+});
+
+test("korjauskierros 4: oletussijoittelu 886×1920 — apuikkuna aivan ylhäällä, kartta kokonaan näkyvissä", () => {
+  const rect = { left: 0, top: 0, width: 886, height: 1920, scale: 1 };
+  // Yhden rivin tunniste: #hud 10 px + paneeli 66 px = 76 px alareuna.
+  const floor = karttapohjaHudFloorLayout(76, rect, KARTTAPOHJA_PANEL_DEFAULT_TOP);
+  assert.equal(floor, 84, "lattia yhden rivin tunnisteen alla");
+  // Oletus-top on lattia (aivan ylhäällä), ei 140 px.
+  const pos = karttapohjaClampPanel(
+    { left: 8, top: KARTTAPOHJA_PANEL_DEFAULT_TOP },
+    { width: 200, height: 404 }, rect, floor);
+  assert.deepEqual(pos, { left: 8, top: 84 });
+  // #controls: 112 px joystick + 12 px alareuna -> katto 1796.
+  const controlsTop = 1920 - 12 - 112;
+  // Laajennettu paneeli: otsikko 168 + kompassi/suuntima 60 + kartta 176 = 404.
+  const capped = karttapohjaPanelCanvasHeight({
+    panelHeight: 404, canvasHeight: 176, canvasFullHeight: 176,
+    floorTop: pos.top, controlsTop,
+  });
+  assert.equal(capped, null, "kartta mahtuu täytenä — ei rajausta");
+  assert.ok(pos.top + 404 <= controlsTop - 8, "paneeli mahtuu #controls-rivin yläpuolelle");
+});
+
+test("korjauskierros 4: matalalle tallennettu paneeli — kartta rajataan todellisesta topista, ei lattiasta", () => {
+  const rect = { left: 0, top: 0, width: 886, height: 1920, scale: 1 };
+  const controlsTop = 1796;
+  // Paneeli tallennettu top 1500 (Mikan kuvakaappaus: matalalla) —
+  // vanha koodi laski rajan lattiasta (84) eikä rajannut lainkaan,
+  // joten paneeli ulottui 1904:ään ja kartta leikkautui ruudun
+  // ulkopuolelle. Todellisesta topista käytettävissä on vain 288 px.
+  const capped = karttapohjaPanelCanvasHeight({
+    panelHeight: 404, canvasHeight: 176, canvasFullHeight: 176,
+    floorTop: 1500, controlsTop,
+  });
+  assert.equal(capped, 160, "288 käytettävissä - 228 muuta riviä = 60 -> minimi 160 px");
+  // Minimikartallakin paneeli (228 + 160 = 388) ulottuu yhä
+  // katon päälle -> yläreuna siirtyy ylös.
+  const fitted = karttapohjaPanelFitTop({ top: 1500, panelHeight: 388, controlsTop, visibleRect: rect });
+  assert.equal(fitted, 1400, "top siirtyy 1788 - 388 = 1400");
+  assert.ok(fitted + 388 <= controlsTop - 8, "paneeli mahtuu katon alle");
+});
+
+test("minikartta: veto ylös vie paneelin aivan ruudun yläreunaan (top 4), lattia ei palauta", () => {
+  const documentRef = stubDocument();
+  const origCreate = documentRef.createElement;
+  documentRef.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  const storage = stubStorage();
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage,
+  });
+  const panel = map.element;
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  const top0 = parseInt(panel.style.top, 10);
+  assert.equal(top0, 84, "oletus-top yhden rivin tunnisteen alla");
+  // Veto kompassikiekosta reilusti ylös (mini-tila, otsikko piilossa).
+  tools["compass-mini"].fire("pointerdown", { clientX: 100, clientY: 300, target: tools["compass-mini"], preventDefault: () => {} });
+  documentRef.defaultView.fire("pointermove", { clientX: 100, clientY: 10 });
+  documentRef.defaultView.fire("pointerup", {});
+  assert.equal(parseInt(panel.style.top, 10), 4, "veto ylös: top 4, lattia (84) ei palauta");
+  const prefs = readKarttapohjaPrefs(storage);
+  assert.equal(prefs.mini2d.top, 4, "vedetty sijainti tallentui prefseihin");
+  map.destroy();
+});
+
+test("korjauskierros 4: laajennettu paneeli näyttää kartan — canvas näkyvissä, paneeli mahtuu", () => {
+  const documentRef = stubDocument();
+  documentRef.defaultView.innerWidth = 886;
+  documentRef.defaultView.innerHeight = 1920;
+  const origCreate = documentRef.createElement;
+  documentRef.createElement = (tag) => {
+    const el = origCreate(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  // Yhden rivin tunniste (alareuna 76) + #controls (katto 1796).
+  documentRef.querySelector = (sel) => {
+    if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 76 }) };
+    if (sel === "#controls") return { getBoundingClientRect: () => ({ top: 1796 }) };
+    return null;
+  };
+  const map = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef, storage: stubStorage(),
+  });
+  const panel = map.element;
+  const tools = Object.fromEntries(documentRef.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  tools["toggle-expand"].click();
+  assert.equal(map.getState().expanded, true, "laajennettu");
+  const body = panel.children.find((c) => c.children.some((k) => k.dataset?.tool === "canvas-wrap"));
+  const wrap = body.children.find((c) => c.dataset?.tool === "canvas-wrap");
+  const canvas = wrap.children.find((c) => c.tagName === "CANVAS");
+  assert.notEqual(body.style.display, "none", "body näkyvissä laajennetussa — kartta ei saa puuttua");
+  assert.equal(canvas.style.height, "auto", "kartta täydellä korkeudella, ei rajattuna");
+  assert.equal(parseInt(panel.style.top, 10), 84, "oletus-top yhden rivin tunnisteen alla");
+  assert.ok(84 + 220 <= 1796 - 8, "paneeli mahtuu #controls-rivin yläpuolelle");
+  map.destroy();
+  // Matalalle tallennettu sijainti (Mikan kuvakaappaus, top ~1180):
+  // kartta näkyy yhä, paneeli mahtuu katon alle. Uusi stub-dokumentti,
+  // jotta toisen kartan napit eivät sekoitu ensimmäisen kanssa.
+  const documentRef2 = stubDocument();
+  documentRef2.defaultView.innerWidth = 886;
+  documentRef2.defaultView.innerHeight = 1920;
+  const origCreate2 = documentRef2.createElement;
+  documentRef2.createElement = (tag) => {
+    const el = origCreate2(tag);
+    el.getBoundingClientRect = () => ({
+      width: parseInt(el.style.width, 10) || 200,
+      height: 220, left: 0, top: 0,
+    });
+    return el;
+  };
+  documentRef2.querySelector = (sel) => {
+    if (sel === "#hud") return { getBoundingClientRect: () => ({ bottom: 76 }) };
+    if (sel === "#controls") return { getBoundingClientRect: () => ({ top: 1796 }) };
+    return null;
+  };
+  const storage2 = stubStorage();
+  writeKarttapohjaPrefs(storage2, { mini2d: { left: 8, top: 1180, width: 200 } });
+  const map2 = createSenatintoriKarttapohjaMap({
+    host: stubElement("div"), world: fakeWorld(), documentRef: documentRef2, storage: storage2,
+  });
+  const panel2 = map2.element;
+  const tools2 = Object.fromEntries(documentRef2.elements.filter((el) => el.dataset?.tool).map((b) => [b.dataset.tool, b]));
+  tools2["toggle-expand"].click();
+  const body2 = panel2.children.find((c) => c.children.some((k) => k.dataset?.tool === "canvas-wrap"));
+  const wrap2 = body2.children.find((c) => c.dataset?.tool === "canvas-wrap");
+  const canvas2 = wrap2.children.find((c) => c.tagName === "CANVAS");
+  assert.notEqual(body2.style.display, "none", "body näkyvissä matalallakin tallennetulla topilla");
+  assert.equal(canvas2.style.height, "auto", "kartta täydellä korkeudella matalallakin topilla");
+  assert.ok(parseInt(panel2.style.top, 10) + 220 <= 1796 - 8, "paneeli mahtuu katon alle matalallakin topilla");
+  map2.destroy();
+});
+
 test("koko ruudun 2D:n rajat layout-pikseleinä (zoom)", () => {
   // HUD 180 visuaalista px, controls 560, zoom 2x, näkyvä
   // alue y 50..450 -> top 148, bottom 128.
@@ -2108,7 +2283,7 @@ test("paneeli: nipistyszoom — paneeli rajataan näkyvään alueeseen, prefsit 
   // leveämpi) rajataan näkyvän alueen vasempaan reunaan.
   assert.equal(map.element.style.left, "404px", "paneeli näkyvän alueen vasemmassa reunassa (400+4)");
   assert.equal(reopen.style.left, "408px", "avausnappi näkyvissä (400+8)");
-  assert.equal(reopen.style.top, "140px", "avausnappi HUD-lattialla");
+  assert.equal(reopen.style.top, "84px", "avausnappi HUD-lattialla (yhden rivin tunniste)");
   assert.equal(storage.data["astral.senatintori.karttapohja.map.v1"], undefined, "luonti ei tallenna prefsejä");
   // visualViewport-resize: rajaus toistuu, prefsit eivät muutu.
   map.element.style.left = "0px";
