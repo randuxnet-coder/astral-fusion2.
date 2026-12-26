@@ -40,6 +40,18 @@ function withoutMountBody(source) {
   throw new Error("mount-metodin loppusuljetta ei löytynyt");
 }
 
+test("karttapohja-demo: Taikuri 3.0 kävely käyttää erillistä puhdasta ohjausmoduulia", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /from "\.\/WizardWalkControl01\.mjs"/);
+  assert.match(source, /createWizardWalkControl\(\{ response: karttapohjaJoystickResponse \}\)/);
+  assert.match(source, /wizardWalkControl\.keyDown\(e\.code\)/);
+  assert.match(source, /wizardWalkControl\.keyUp\(e\.code\)/);
+  assert.match(source, /wizardWalkControl\.pointerDown\(e\.pointerId\)/);
+  assert.match(source, /wizardWalkControl\.pointerMove\(e\.pointerId, dx, dy\)/);
+  assert.match(source, /wizardWalkControl\.pointerUp\(e\?\.pointerId\)/);
+  assert.match(source, /wizardWalkControl\.reset\(\)/);
+});
+
 test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const outsideMount = withoutMountBody(source);
@@ -932,7 +944,7 @@ test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi ground
   // reunasääntö ei ole voimassa, kuten 3.0:llakin.
   assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: wiz\.airborne \}\);/);
   // 3.0:n askel saa maan korkeuden sijainnin mukaan (ei kiinteää 0:aa).
-  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runKey \|\| runJoy, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
+  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
   // groundYAt palauttaa portaiden/terassin korkeuden.
   assert.match(source, /const kirkkoY = kirkkoGroundY\(x, z\);/);
   // Kävelyn korkeus on absoluuttinen (V1 napsautetaan maahan, 3.0 tulee askeleesta).
@@ -1097,7 +1109,9 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
     "diag: stepError ennen yksityiskohtia (yaw)");
   // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
   assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
-  assert.match(source, /if \(wizardJoy\.active\) \{ const j = wizardJoyCurved\(\); ix \+= j\.x; iz \+= -j\.y; \}/, "kävely käyttää vastekäyrää");
+  assert.match(source, /const sampledWalk = wizardWalkControl\.read\(/, "kävely lukee syötteen uudesta puhtaasta ohjaimesta");
+  assert.match(source, /const manualMove = sampledWalk\.active;/, "manuaalinen ohjaus keskeyttää kohdekävelyn");
+  assert.match(source, /const run = sampledWalk\.run;/, "kävely ja juoksu käyttävät samaa syötenäytettä");
   assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
   assert.match(source, /if \(wizardJoy\.active\) slew \+= wizardJoyCurved\(\)\.x;/, "kääntö käyttää vastekäyrää");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
