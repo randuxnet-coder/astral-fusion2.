@@ -2323,16 +2323,20 @@ try {
       const fl = Math.hypot(fwd[0], fwd[2]) || 1;
       fwd[0] /= fl; fwd[2] /= fl;
       const right = [-fwd[2], 0, fwd[0]];
-      let ix = 0, iz = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) iz += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) iz -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) ix += 1;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) ix -= 1;
-      if (wizardJoy.active) { const j = wizardJoyCurved(); ix += j.x; iz += -j.y; }
-      // Manuaalinen liike peruuttaa kävelyn kohteeseen.
-      const manualMove = ix !== 0 || iz !== 0 || wizardJoy.active;
+      let keyX = 0, keyY = 0;
+      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) keyY += 1;
+      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) keyY -= 1;
+      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) keyX += 1;
+      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) keyX -= 1;
+      // Näppäimet käyttävät nykyistä kameransuuntaa; joystick käyttää
+      // kosketuksen alussa lukittua vaakasuuntaista suuntakehystä.
+      const joy = wizardJoy.active ? wizardJoyCurved() : { x: 0, y: 0 };
+      const joyBasis = wizardJoyBasis || { fwd, right };
+      const keyInput = { x: fwd[0] * keyY + right[0] * keyX, z: fwd[2] * keyY + right[2] * keyX };
+      const joyInput = { x: joyBasis.fwd[0] * -joy.y + joyBasis.right[0] * joy.x, z: joyBasis.fwd[2] * -joy.y + joyBasis.right[2] * joy.x };
+      const manualMove = keyX !== 0 || keyY !== 0 || wizardJoy.active;
       if (manualMove && walkTarget) setWalkTarget(null);
-      let input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+      let input = { x: keyInput.x + joyInput.x, z: keyInput.z + joyInput.z };
       // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
       // suunta on suoraan kohteeseen (maailman koordinaateissa —
       // kameraan suhteutettu syöte korvataan suoralla suunnalla).
@@ -2962,6 +2966,7 @@ try {
     knob.style.userSelect = "none";
   }
   let wizardJoyPointerId = null;
+  let wizardJoyBasis = null;
   function wizardJoySetKnob() {
     if (!knob) return;
     knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`;
@@ -2978,21 +2983,30 @@ try {
     wizardJoySetKnob();
   }
   function onWizardJoyDown(e) {
+    // Kosketus joystickilla ei saa käynnistää Babylonin canvas-kameravetoa.
+    e.preventDefault();
+    e.stopPropagation();
     if (wizardJoyPointerId !== null) return;
     wizardJoyPointerId = e.pointerId;
+    const camDir = runtime.camera.target.subtract(runtime.camera.position);
+    const fwd = [camDir.x, 0, camDir.z];
+    const len = Math.hypot(fwd[0], fwd[2]) || 1;
+    fwd[0] /= len; fwd[2] /= len;
+    wizardJoyBasis = { fwd, right: [-fwd[2], 0, fwd[0]] };
     wizardJoy.active = true;
-    try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkuna jatkaa kuuntelua */ }
+    try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkunatason kuuntelu jatkaa */ }
     wizardJoyUpdate(e);
-    e.preventDefault();
   }
   function onWizardJoyMove(e) {
     if (!wizardJoy.active || e.pointerId !== wizardJoyPointerId) return;
-    wizardJoyUpdate(e);
     e.preventDefault();
+    e.stopPropagation();
+    wizardJoyUpdate(e);
   }
   function onWizardJoyEnd(e) {
     if (wizardJoyPointerId === null || (e?.pointerId != null && e.pointerId !== wizardJoyPointerId)) return;
     wizardJoyPointerId = null;
+    wizardJoyBasis = null;
     wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
   }
   if (stick && knob) {
