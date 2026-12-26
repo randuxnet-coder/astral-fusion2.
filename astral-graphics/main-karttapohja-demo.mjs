@@ -1651,7 +1651,7 @@ try {
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
     if (trickBtn) {
-      const ready = inWalk && trickT < 0 && rabbitPhase === "hidden" && !(wiz.action);
+      const ready = inWalk && trickT < 0 && rabbitPhase === "hidden" && !(wiz.action) && waveT < 0 && bowT < 0;
       trickBtn.style.display = inWalk ? "" : "none";
       trickBtn.disabled = !ready;
       trickBtn.textContent = rabbitPhase === "active" ? "🐇 Jänis harhauttaa…" :
@@ -2814,6 +2814,10 @@ try {
     }
     wizardKeys.add(e.code);
     if (e.code === "KeyT") { startHatTrick(); return; }
+    if (trickT >= 0 && ["Space", "KeyL", "KeyB", "KeyV", "KeyR"].includes(e.code)) {
+      if (e.code === "Space") e.preventDefault();
+      return;
+    }
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
@@ -2829,7 +2833,7 @@ try {
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
-  if (waveBtn) waveBtn.addEventListener("click", () => { waveT = 0; });
+  if (waveBtn) waveBtn.addEventListener("click", () => { if (trickT < 0) waveT = 0; });
   const trickBtn = document.querySelector("#wizardTrickBtn");
   function cancelHatTrick() {
     trickT = -1;
@@ -2839,7 +2843,7 @@ try {
     updateWizardButtons();
   }
   function startHatTrick() {
-    if (wiz.mode !== "walk" || trickT >= 0 || rabbitPhase !== "hidden" || wiz.action) return;
+    if (wiz.mode !== "walk" || trickT >= 0 || rabbitPhase !== "hidden" || wiz.action || waveT >= 0 || bowT >= 0) return;
     trickT = 0;
     rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
     updateWizardButtons();
