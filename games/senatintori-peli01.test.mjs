@@ -751,3 +751,9 @@ test('taso 1 simulaatio (korjauskierros 6): kristalli + karuselli ilman kosketus
     assert.equal(walk.level, 2, 'kävely: taso 2');
   }
 });
+
+
+test("mobile contact radius is 0.8m and population remains six", () => {
+  assert.equal(SENATINTORI_PELI_KOSKETUS_SADE_M, 0.8);
+  assert.equal(SENATINTORI_PELI_SPAWN.length, 6);
+});
