@@ -881,7 +881,7 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
   assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
   // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
-  assert.match(source, /const manualMove = ix !== 0 \|\| iz !== 0 \|\| wizardJoy\.active;/, "joystick on manuaalinen liike");
+  assert.match(source, /const manualMove = sampledWalk\.active;/, "yhteinen ohjain ilmoittaa manuaalisen liikkeen");
   assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
   // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
