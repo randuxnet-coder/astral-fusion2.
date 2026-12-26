@@ -1331,12 +1331,6 @@ try {
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
   // (~0,1–0,2) antoi 0,2–0,4 m/s eli 0 m käytännössä.
-  function wizardJoyCurved() {
-    const m = Math.hypot(wizardJoy.x, wizardJoy.y);
-    if (m <= 0) return { x: 0, y: 0 };
-    const r = karttapohjaJoystickResponse(m) / m;
-    return { x: wizardJoy.x * r, y: wizardJoy.y * r };
-  }
   let wizardLastTick = Date.now();
 
   function groundYAt(x, z) {
@@ -2340,10 +2334,8 @@ try {
       // Kiipeäminen: W/↑ ylös, S/↓ alas, joystickin pystyveto
       // samaan suuntaan. Yläpäässä astutaan tasanteelle,
       // alapäässä takaisin maahan kävelemään.
-      let up = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) up += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) up -= 1;
-      if (wizardJoy.active) up += -wizardJoyCurved().y;
+      const sampledAxes = wizardWalkControl.readAxes();
+      const up = sampledAxes.y;
       wiz = climbStep(wiz, { up }, dt);
       if (wiz.atTop) {
         wiz.mode = "walk";
@@ -2365,11 +2357,8 @@ try {
       // ohjaamon mukana (istuin on maston akselilla, joten paikka
       // ei muutu, vain suunta). Yläosan meshit kääntyvät solmun
       // mukana (craneTop.rotation.y).
-      let slew = 0;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) slew -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) slew += 1;
-      if (wizardJoy.active) slew += wizardJoyCurved().x;
-      slew += craneSlewButtons;
+      const sampledAxes = wizardWalkControl.readAxes();
+      let slew = sampledAxes.x + craneSlewButtons;
       craneSlew = slewStep(craneSlew, slew, dt);
       if (craneTop) craneTop.rotation.y = craneSlew;
       wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
@@ -2378,11 +2367,7 @@ try {
       // Kuorma roikkuu koukussa kiinni, vaijerit venyvät vaunun
       // ja plokin väliin. Ohjainsauvat kallistuvat syötteen mukaan
       // (vasen = kääntö sivulle, oikea = koukku eteen/taakse).
-      let hook = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) hook += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) hook -= 1;
-      if (wizardJoy.active) hook += -wizardJoyCurved().y;
-      hook += craneHookButtons;
+      let hook = sampledAxes.y + craneHookButtons;
       craneHookInput = Math.max(-1, Math.min(1, hook));
       craneSlewInput = Math.max(-1, Math.min(1, slew));
       craneHookY = hookStep(craneHookY, craneHookInput, dt);
