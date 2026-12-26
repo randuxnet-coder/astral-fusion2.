@@ -2121,8 +2121,10 @@ try {
       povLookYaw = 0;
       povLookPitch = 0;
       wizardRenderer.root.setEnabled(false);
+      wizardRenderer.hatRoot.setEnabled(false);
     } else {
       wizardRenderer.root.setEnabled(true);
+      wizardRenderer.hatRoot.setEnabled(true);
       followWizard = true;
       runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
       if (wiz.mode === "ride") {
