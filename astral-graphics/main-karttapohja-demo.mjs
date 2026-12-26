@@ -2295,6 +2295,13 @@ try {
     runtime.camera.alpha = Math.atan2(-cf[2], -cf[0]);
   }
   function stepWizard() {
+    // Aktiivinen renderöijä johdetaan aina hahmovalinnasta.
+    // Tämä estää vanhan V1-/3.0-renderöijäviitteen jäämisen
+    // käyttöön hahmon vaihdon tai palautuksen jälkeen.
+    const activeWizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
+    if (activeWizardRenderer && wizardRenderer !== activeWizardRenderer) {
+      wizardRenderer = activeWizardRenderer;
+    }
     if (!wizardRenderer) return;
     const now = Date.now();
     const dt = Math.min(Math.max((now - wizardLastTick) / 1000, 0), 0.5);
@@ -3754,7 +3761,29 @@ try {
         // olemassa mutta piilossa vai puuttuvatko ne kokonaan.
         // Olion lopussa, jotta avainkentät pysyvät ensin
         // (korjauskierros 3, kohta k: 2600 merkin ikkuna).
-        wizard30: wizardRenderer30 ? {
+        inputMotion: {
+        character,
+        mode: wiz.mode,
+        logic: { x: Math.round(wiz.x * 100) / 100, z: Math.round(wiz.z * 100) / 100 },
+        moving: !!wiz.moving,
+        joystick: {
+          active: !!wizardJoy.active,
+          x: Math.round(wizardJoy.x * 1000) / 1000,
+          y: Math.round(wizardJoy.y * 1000) / 1000,
+          pointerId: wizardJoyPointerId,
+          basisSet: !!wizardJoyBasis,
+        },
+        renderer: wizardRenderer ? {
+          kind: wizardRenderer === wizardRenderer30 ? "taikuri-3-0" : "taikuri-v1",
+          enabled: wizardRenderer.root.isEnabled(),
+          x: Math.round(wizardRenderer.root.position.x * 100) / 100,
+          y: Math.round(wizardRenderer.root.position.y * 100) / 100,
+          z: Math.round(wizardRenderer.root.position.z * 100) / 100,
+        } : null,
+        stepError: wizardStepError,
+        stepErrorCount: wizardStepErrorCount,
+      },
+      wizard30: wizardRenderer30 ? {
           meshes: wizardRenderer30.wizardMeshes.length,
           rootEnabled: wizardRenderer30.root.isEnabled(),
           hatEnabled: wizardRenderer30.hatRoot.isEnabled(),
