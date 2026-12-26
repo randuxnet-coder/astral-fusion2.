@@ -1203,7 +1203,7 @@ try {
     || { x: WIZARD_START.x + 4, z: WIZARD_START.z + 1 };
   const carState = createSenatintoriCarState({ ...carSpawn, yaw: Math.PI });
   carState.mode = "parked";
-  senatintoriCarRoot.position = new Babylon.Vector3(carState.x, 0, carState.z);
+  senatintoriCarRoot.position = new Babylon.Vector3(carState.x, groundYAt(carState.x, carState.z), carState.z);
   senatintoriCarRoot.rotation.y = carState.yaw;
   let senatintoriCarButton = null;
   let senatintoriCarBrakeButton = null;
@@ -1230,7 +1230,8 @@ try {
       { x: carState.x + Math.sin(side)*2.5, z: carState.z + Math.cos(side)*2.5 },
       { x: carState.x - Math.sin(side)*2.5, z: carState.z - Math.cos(side)*2.5 },
     ];
-    const out = candidates.find(p => !senatintoriCarCollidesAt(p.x,p.z,wizardObstacles,groundYAt(p.x,p.z),0.35)) || candidates[0];
+    const out = candidates.find(p => !senatintoriCarCollidesAt(p.x,p.z,wizardObstacles,groundYAt(p.x,p.z),0.35));
+    if (!out) return; // Älä sijoita taikuria seinän sisään, jos molemmat poistumissuunnat ovat tukossa.
     wiz.x = out.x; wiz.z = out.z; wiz.y = groundYAt(out.x,out.z); wiz.yaw = carState.yaw;
     wiz.mode = "walk"; carState.mode = "parked"; carState.speed = 0; carBrakeActive = false;
     runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK; wizardSnapTarget = true;
