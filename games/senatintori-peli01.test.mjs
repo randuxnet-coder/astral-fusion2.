@@ -775,3 +775,16 @@ test("hattutempun 33 s jänisjakso ohjaa kaikki NPC:t jänikseen ja suojaa taiku
   }, peopleEnv());
   assert.ok(r.state.people.every((p) => p.mode !== "followRabbit"), "normaali NPC-käyttäytyminen palautuu jakson jälkeen");
 });
+
+
+test("jäniksen paluu pitää pelaajan turvassa animaation loppuun asti", () => {
+  const s = createPeli();
+  s.time = 10;
+  for (const p of s.people) { p.x = 0; p.z = 0; }
+  const r = peliStep(s, {
+    wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1,
+    rabbit: { active: false, grace: true, x: 10, z: 0 },
+  }, peopleEnv());
+  assert.equal(r.state.lives, 3, "paluuanimaation aikana NPC-kosketus ei vie elämää");
+  assert.ok(r.state.people.every((p) => p.mode !== "followRabbit"), "NPC:t palautuvat normaalitilaan jo paluun alkaessa");
+});
