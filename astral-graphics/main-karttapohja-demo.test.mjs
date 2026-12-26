@@ -1384,3 +1384,21 @@ test("production playability regressions: climb state, direct route, reset saves
     "3.0-diagnoosi on JSON-tulosteen alussa");
   assert.match(html, /touch-action:pan-y/, "apuikkuna sallii pystysuuntaisen kosketusrullauksen");
 });
+
+
+test("Seikka hattutemppu käyttää alkuperäistä animaatiota ja palauttaa saman jäniksen", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const htmlPath = resolve(root, "experiments/astral-graphics-chase01/karttapohja.html");
+  const html = readFileSync(htmlPath, "utf8");
+  assert.match(source, /import \{ cloneParts, trickMix,/,
+    "alkuperäisen 3,5 s temppuanimaation trickMix on käytössä");
+  assert.match(source, /HATTUTEMPPU_ANIMAATIO_S, JANIS_HOUKUTUS_S, hattutemppuJanisStep/,
+    "jäniksen 33 s houkutus ja väistöliike ovat käytössä");
+  assert.match(source, /rabbitPhase = "active"/, "jänis siirtyy aktiiviseen houkutusvaiheeseen");
+  assert.match(source, /rabbitPhase = "returning"/, "jänis palaa lopuksi hattuun");
+  assert.match(source, /rabbitRoot\.scaling = new Babylon\.Vector3\(1 - 0\.98 \* ease/,
+    "sama jänis-olio pienenee takaisin hattuun, uusia meshejä ei luoda");
+  assert.match(source, /rabbit: rabbitPhase === "active"/,
+    "NPC-logiikka saa jäniksen maailmanpaikan");
+  assert.match(html, /id="wizardTrickBtn"/, "hattutempulla on pelin oma painike");
+});
