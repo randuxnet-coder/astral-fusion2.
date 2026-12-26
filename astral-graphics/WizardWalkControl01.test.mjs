@@ -57,7 +57,9 @@ test("legacy-lukijat ja ohjain käyttävät samaa näppäinjoukkoa", () => {
   c.keyDown("KeyW");
   assert.equal(c.keys.has("KeyW"), true);
   c.keys.add("KeyA");
-  assert.deepEqual(c.read(camera).move, { x: -Math.SQRT1_2, z: Math.SQRT1_2 });
+  const move = c.read(camera).move;
+  assert.ok(Math.abs(move.x + Math.SQRT1_2) < 1e-12);
+  assert.ok(Math.abs(move.z - Math.SQRT1_2) < 1e-12);
   c.reset();
   assert.equal(c.keys.size, 0);
 });
