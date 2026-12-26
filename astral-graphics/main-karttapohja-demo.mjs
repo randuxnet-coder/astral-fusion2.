@@ -2646,8 +2646,8 @@ try {
             ? CRANE_CAB.floorY
             : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
       const carSeatX = -0.48, carSeatZ = -0.45;
-      const wizardWorldX = wiz.mode === "car" ? carState.x + carSeatX * Math.cos(carState.yaw) - carSeatZ * Math.sin(carState.yaw) : wiz.x;
-      const wizardWorldZ = wiz.mode === "car" ? carState.z + carSeatX * Math.sin(carState.yaw) + carSeatZ * Math.cos(carState.yaw) : wiz.z;
+      const wizardWorldX = wiz.mode === "car" ? carState.x + carSeatX * Math.cos(carState.yaw) + carSeatZ * Math.sin(carState.yaw) : wiz.x;
+      const wizardWorldZ = wiz.mode === "car" ? carState.z - carSeatX * Math.sin(carState.yaw) + carSeatZ * Math.cos(carState.yaw) : wiz.z;
       wizardRenderer.root.position = new Babylon.Vector3(wizardWorldX, y, wizardWorldZ);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
       // Kumarrus: hattu kallistuu mukana (3.0).
