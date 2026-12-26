@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 
-const camera = { forward: { x: 0, z: 1 }, right: { x: -1, z: 0 } };
+const camera = { forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } };
 
 test("näppäimet tuottavat kameran suuntaisen kävelyn", () => {
   const c = createWizardWalkControl();
@@ -36,7 +36,7 @@ test("kosketusvaste, juoksu ja reset ovat deterministisiä", () => {
   const c = createWizardWalkControl({ response: (m) => m * m });
   c.pointerDown(2);
   c.pointerMove(2, 0.5, 0);
-  assert.ok(Math.abs(c.read(camera).move.x + 0.25) < 1e-12);
+  assert.ok(Math.abs(c.read(camera).move.x - 0.25) < 1e-12);
   c.pointerMove(2, 1, 0);
   assert.equal(c.read(camera).run, true);
   c.reset();
@@ -57,7 +57,7 @@ test("legacy-lukijat ja ohjain käyttävät samaa näppäinjoukkoa", () => {
   c.keyDown("KeyW");
   assert.equal(c.keys.has("KeyW"), true);
   c.keys.add("KeyA");
-  assert.deepEqual(c.read(camera).move, { x: Math.SQRT1_2, z: Math.SQRT1_2 });
+  assert.deepEqual(c.read(camera).move, { x: -Math.SQRT1_2, z: Math.SQRT1_2 });
   c.reset();
   assert.equal(c.keys.size, 0);
 });
