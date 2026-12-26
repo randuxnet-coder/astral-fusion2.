@@ -274,7 +274,7 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   assert.ok(close(sDown.y, 0.8), `alapää: y ${sDown.y}`);
   assert.ok(sDown.atBottom);
   // Ei syötettä = ei liikettä; nopeus on vakio.
-  assert.equal(CLIMB_SPEED_M_S, 1.0);
+  assert.equal(CLIMB_SPEED_M_S, 2.5);
   const sStill = climbStep(s1, { up: 0 }, 5);
   assert.ok(close(sStill.y, s1.y), 'up 0 ei liikuta');
   assert.ok(!sStill.moving);
