@@ -1593,6 +1593,17 @@ try {
       climbBtn.style.display = show ? "" : "none";
       if (show) climbBtn.textContent = wiz.onPlatform ? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";
     }
+    // Kristallille kävely: vain kentällä olevat kristallit ovat
+    // kohteita. setWalkTarget hoitaa A*-reitityksen ja 4 m magneetin.
+    const walkToCrystalBtn = document.querySelector("#wizardWalkToCrystalBtn");
+    const crystalTarget = (peli?.crystals || [])
+      .filter((c) => c.state === "field")
+      .sort((a, b) => Math.hypot(a.x - wiz.x, a.z - wiz.z) - Math.hypot(b.x - wiz.x, b.z - wiz.z))[0];
+    if (walkToCrystalBtn) {
+      const show = !!crystalTarget && wiz.mode === "walk";
+      walkToCrystalBtn.style.display = show ? "" : "none";
+      if (show) walkToCrystalBtn.textContent = `💎 Kävele kristallille · ${crystalTarget.label}`;
+    }
     // Kävele nosturille: A*-reititin laskee suoran tavoitteen
     // tikkaiden juurelle esteiden ympäri. Vanha kadun suun
     // välipiste oli perua ajalta ennen reititintä.
@@ -2715,6 +2726,14 @@ try {
   // pitkin tikkaiden luo; vaiheen vaihto tapahtuu perille
   // päästyä (stepWizardin saapumishaara).
   const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
+  const walkToCrystalBtn = document.querySelector("#wizardWalkToCrystalBtn");
+  if (walkToCrystalBtn) walkToCrystalBtn.addEventListener("click", () => {
+    if (wiz.mode !== "walk") return;
+    const target = (peli?.crystals || [])
+      .filter((c) => c.state === "field")
+      .sort((a, b) => Math.hypot(a.x - wiz.x, a.z - wiz.z) - Math.hypot(b.x - wiz.x, b.z - wiz.z))[0];
+    if (target) setWalkTarget({ x: target.x, z: target.z });
+  });
   if (walkToCraneBtn) walkToCraneBtn.addEventListener("click", () => {
     // Aina mahdollista mistä vain — ratikasta pois, ohjaamosta
     // ulos (vain kun ovi on tasanteella) ja kesken kiipeämisen
