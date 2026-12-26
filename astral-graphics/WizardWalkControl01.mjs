@@ -71,7 +71,7 @@ export function createWizardWalkControl({ response = (m) => m } = {}) {
   }
 
   return {
-    keyDown, keyUp, pointerDown, pointerMove, pointerUp, reset, read,
+    keys, keyDown, keyUp, pointerDown, pointerMove, pointerUp, reset, read,
     getState: () => ({ pointerId, x: stickX, y: stickY, keys: [...keys].sort() }),
   };
 }
