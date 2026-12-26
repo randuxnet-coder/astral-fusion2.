@@ -1127,7 +1127,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*const up = sampledAxes\.y;/, "kiipeäminen käyttää yhteistä pystyakselia");
   assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = sampledAxes\.x \+ craneSlewButtons;/, "nosturin kääntö käyttää yhteistä vaaka-akselia");
   assert.match(source, /const sampledWalk = wizardWalkControl\.read\(/, "kävely lukee syötteen uudesta puhtaasta ohjaimesta");
-  assert.match(source, /const right = \[fwd\[2\], 0, -fwd\[0\]\];/, "oikea suunta vastaa kameran oikeaa sivuakselia");
+  assert.match(source, /runtime\\.camera\\.getDirection\\(new Babylon\\.Vector3\\(1, 0, 0\\)\\)/, "oikea suunta luetaan kameran omasta maailmakoordinaatistosta");
   assert.match(source, /const manualMove = sampledWalk\.active;/, "manuaalinen ohjaus keskeyttää kohdekävelyn");
   assert.match(source, /const run = sampledWalk\.run;/, "kävely ja juoksu käyttävät samaa syötenäytettä");
   assert.match(source, /wizardWalkControl\.readAxes\(\)/, "kiipeäminen ja nosturi käyttävät ohjaimen yhteistä akselilukijaa");
