@@ -1193,7 +1193,15 @@ try {
     hub.parent = senatintoriCarRoot; hub.position = new Babylon.Vector3(sideX,0.43,axleZ);
     hub.rotation.z = Math.PI/2; hub.material = carMetal; hub.isPickable = false;
   }
-  const carState = createSenatintoriCarState({ x: WIZARD_START.x + 4, z: WIZARD_START.z + 1, yaw: Math.PI });
+  const carSpawnCandidates = [
+    { x: WIZARD_START.x + 4, z: WIZARD_START.z + 1 },
+    { x: WIZARD_START.x + 7, z: WIZARD_START.z + 4 },
+    { x: WIZARD_START.x - 6, z: WIZARD_START.z + 5 },
+    { x: 0, z: 0 },
+  ];
+  const carSpawn = carSpawnCandidates.find(p => !senatintoriCarCollidesAt(p.x,p.z,wizardObstacles,0.06))
+    || { x: WIZARD_START.x + 4, z: WIZARD_START.z + 1 };
+  const carState = createSenatintoriCarState({ ...carSpawn, yaw: Math.PI });
   carState.mode = "parked";
   senatintoriCarRoot.position = new Babylon.Vector3(carState.x, 0, carState.z);
   senatintoriCarRoot.rotation.y = -carState.yaw;
