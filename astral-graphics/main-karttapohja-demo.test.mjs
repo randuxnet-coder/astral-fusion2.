@@ -53,6 +53,18 @@ test("karttapohja-demo: Taikuri 3.0 kävely käyttää erillistä puhdasta ohjau
   assert.match(source, /wizardWalkControl\.reset\(\)/);
 });
 
+test("karttapohja-demo: 2D-kartta ja 3D-hahmo lukevat saman wiz-sijainnin", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /getWizard:\s*\(\)\s*=>\s*\(\{\s*x:\s*wiz\.x,\s*z:\s*wiz\.z\s*\}\)/,
+    "2D-kartan pelaajamerkki lukee wiz.x/z");
+  assert.match(source, /wizardRenderer\.root\.position\s*=\s*new Babylon\.Vector3\(wiz\.x, y, wiz\.z\)/,
+    "3D-hahmon juuri käyttää samaa wiz.x/z-sijaintia");
+  assert.match(source, /rootAbsolutePosition:\s*wizardRootAbsolutePosition/,
+    "diagnostiikka näyttää 3D-juuren maailmanpaikan");
+  assert.match(source, /wizardRenderer\.root\.computeWorldMatrix\?\.\(true\)/,
+    "diagnostiikka päivittää maailmanmatriisin ennen absoluuttisen sijainnin lukua");
+});
+
 test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const outsideMount = withoutMountBody(source);
