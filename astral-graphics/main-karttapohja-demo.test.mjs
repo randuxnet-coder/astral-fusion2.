@@ -1372,3 +1372,22 @@ test("Taikuri 3.0 avoauto: fysiikka suoritetaan stepWizardin ajotilassa", () => 
   assert.match(source, /active: wiz\.mode === "walk" \|\| wiz\.mode === "car"/, "keräys toimii kävelyssä ja autossa");
   assert.match(source, /ignorePeople: wiz\.mode === "car"/, "autossa ohitetaan vain NPC-kosketus");
 });
+
+
+test("Taikuri 3.0 Senaatintori: 2D-sijainti, 3D-hahmon juuri ja seurantakamera käyttävät samaa liikettä", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const mapWizard = source.match(/getWizard:\s*\(\)\s*=>\s*\(\{\s*x:\s*wiz\.x,\s*z:\s*wiz\.z\s*\}\)/);
+  assert.ok(mapWizard, "2D-nuoli saa Taikurin loogisen x/z-sijainnin");
+  assert.match(source, /wizardRenderer\.root\.position\s*=\s*new Babylon\.Vector3\(wizardWorldX,\s*y,\s*wizardWorldZ\)/,
+    "3D-hahmon juuri päivitetään pelisilmukassa joka askeleella");
+  assert.match(source, /const wizardWorldX\s*=\s*wiz\.mode\s*===\s*"car"[\s\S]*?:\s*wiz\.x/,
+    "jalankulkijan 3D-x käyttää samaa loogista x-koordinaattia (autossa istuin-offset)");
+  assert.match(source, /const wizardWorldZ\s*=\s*wiz\.mode\s*===\s*"car"[\s\S]*?:\s*wiz\.z/,
+    "jalankulkijan 3D-z käyttää samaa loogista z-koordinaattia (autossa istuin-offset)");
+  assert.match(source, /const desired\s*=\s*new Babylon\.Vector3\(p\.x,\s*p\.y\s*\+\s*1\.1,\s*p\.z\)/,
+    "seurantakameran kohde johdetaan renderöidyn 3D-juuren sijainnista");
+  assert.match(source, /rootEnabled:\s*wizardRenderer30\.root\.isEnabled\(\)/,
+    "diag erottaa olemassa olevan mutta pois käytöstä olevan 3.0-hahmon");
+  assert.match(source, /absolutePosition/,
+    "renderöijän testit tarkistavat myös maailman koordinaatit, eivät vain paikallista sijaintia");
+});
