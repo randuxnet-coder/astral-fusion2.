@@ -32,6 +32,7 @@
  * mieltä; kierto etenee 1 s välein 0,25 h.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
+import { createKarttapohjaControl } from "./KarttapohjaControl01.mjs";
 import { createSenatintoriCarState, senatintoriCarStep, senatintoriCarCollidesAt } from "../games/senatintori-auto01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
@@ -1427,18 +1428,14 @@ try {
   // konsolissa (vain kun viesti muuttuu, ettei se täytä lokia).
   let wizardStepError = null;
   let wizardStepErrorCount = 0;
-  const wizardKeys = new Set();
+  const wizardControl = createKarttapohjaControl({ joystickResponse: karttapohjaJoystickResponse });
+  const wizardKeys = wizardControl.keys;
   const wizardJoy = { x: 0, y: 0, active: false };
   // Joystickin vastekäyrä (korjauskierros 3, kohta l): raaka
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
   // (~0,1–0,2) antoi 0,2–0,4 m/s eli 0 m käytännössä.
-  function wizardJoyCurved() {
-    const m = Math.hypot(wizardJoy.x, wizardJoy.y);
-    if (m <= 0) return { x: 0, y: 0 };
-    const r = karttapohjaJoystickResponse(m) / m;
-    return { x: wizardJoy.x * r, y: wizardJoy.y * r };
-  }
+  function wizardJoyCurved() { return wizardControl.readJoystick(); }
   let wizardLastTick = Date.now();
 
   function groundYAt(x, z) {
@@ -2336,15 +2333,9 @@ try {
     wizardLastTick = now;
     const nowSec = now / 1000;
     if (wiz.mode === "car") {
-      let throttle = 0, steer = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) throttle += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) throttle -= 1;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) steer -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) steer += 1;
-      if (wizardJoy.active) { const j = wizardJoyCurved(); throttle += -j.y; steer += j.x; }
-      const brake = wizardKeys.has("Space") || carBrakeActive ? 1 : 0;
+      const driveInput = wizardControl.readDrive({ brake: carBrakeActive });
       carState.mode = "driving";
-      const next = senatintoriCarStep(carState,{ throttle:Math.max(-1,Math.min(1,throttle)), steer:Math.max(-1,Math.min(1,steer)), brake },dt,{ colliders:wizardObstacles, groundYAt });
+      const next = senatintoriCarStep(carState, driveInput, dt, { colliders:wizardObstacles, groundYAt });
       Object.assign(carState,next);
       wiz.x = carState.x; wiz.z = carState.z; wiz.yaw = carState.yaw; wiz.moving = Math.abs(carState.speed)>0.1;
       senatintoriCarRoot.position.x = carState.x; senatintoriCarRoot.position.y = groundYAt(carState.x,carState.z); senatintoriCarRoot.position.z = carState.z;
@@ -2358,20 +2349,13 @@ try {
       const fl = Math.hypot(fwd[0], fwd[2]) || 1;
       fwd[0] /= fl; fwd[2] /= fl;
       const right = [-fwd[2], 0, fwd[0]];
-      let keyX = 0, keyY = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) keyY += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) keyY -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) keyX += 1;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) keyX -= 1;
-      // Näppäimet käyttävät nykyistä kameransuuntaa; joystick käyttää
-      // kosketuksen alussa lukittua vaakasuuntaista suuntakehystä.
-      const joy = wizardJoy.active ? wizardJoyCurved() : { x: 0, y: 0 };
-      const joyBasis = wizardJoyBasis || { fwd, right };
-      const keyInput = { x: fwd[0] * keyY + right[0] * keyX, z: fwd[2] * keyY + right[2] * keyX };
-      const joyInput = { x: joyBasis.fwd[0] * -joy.y + joyBasis.right[0] * joy.x, z: joyBasis.fwd[2] * -joy.y + joyBasis.right[2] * joy.x };
-      const manualMove = keyX !== 0 || keyY !== 0 || wizardJoy.active;
+      const sampledInput = wizardControl.readWalk({
+        forward: { x: fwd[0], z: fwd[2] },
+        right: { x: right[0], z: right[2] },
+      });
+      const manualMove = sampledInput.manual;
       if (manualMove && walkTarget) setWalkTarget(null);
-      let input = { x: keyInput.x + joyInput.x, z: keyInput.z + joyInput.z };
+      let input = sampledInput.move;
       // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
       // suunta on suoraan kohteeseen (maailman koordinaateissa —
       // kameraan suhteutettu syöte korvataan suoralla suunnalla).
@@ -2408,15 +2392,14 @@ try {
       if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
         // törmäykset kirjaston estäjiin (world.obstacles()).
-        const runKey = wizardKeys.has("ShiftLeft") || wizardKeys.has("ShiftRight");
-        const runJoy = wizardJoy.active && Math.hypot(wizardJoyCurved().x, wizardJoyCurved().y) > 0.9;
+        const runInput = sampledInput.run;
         let actionReq = null;
         if (spellReq30) { actionReq = "spell"; spellReq30 = false; }
         else if (bowReq30) { actionReq = "bow"; bowReq30 = false; }
         else if (victoryReq30) { actionReq = "victory"; victoryReq30 = false; }
         else if (ripaskaReq30) { actionReq = "ripaska"; ripaskaReq30 = false; }
         const prevAction = wiz.action?.kind || null;
-        wiz = taikuri30Step(wiz, { move: input, run: runKey || runJoy, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
+        wiz = taikuri30Step(wiz, { move: input, run: runInput, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
         jumpReq30 = false;
         if (prevAction !== "spell" && wiz.action?.kind === "spell") spellsCast++;
         // Kehityskierros 1: loitsu jäädyttää lähimmät ihmiset —
@@ -2840,7 +2823,7 @@ try {
       if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped);
       return;
     }
-    wizardKeys.add(e.code);
+    wizardControl.setKey(e.code, true);
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
@@ -2851,7 +2834,7 @@ try {
       if (e.code === "KeyR") ripaskaReq30 = true;
     } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
-  function onWizardKeyUp(e) { wizardKeys.delete(e.code); }
+  function onWizardKeyUp(e) { wizardControl.setKey(e.code, false); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
@@ -3017,6 +3000,7 @@ try {
     let dy = (e.clientY - (r.top + r.height / 2)) / radius;
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
+    if (!wizardControl.updateJoystick(e.pointerId, dx, dy)) return;
     wizardJoy.x = dx; wizardJoy.y = dy;
     wizardJoySetKnob();
   }
@@ -3025,12 +3009,16 @@ try {
     e.preventDefault();
     e.stopPropagation();
     if (wizardJoyPointerId !== null) return;
-    wizardJoyPointerId = e.pointerId;
     const camDir = runtime.camera.target.subtract(runtime.camera.position);
     const fwd = [camDir.x, 0, camDir.z];
     const len = Math.hypot(fwd[0], fwd[2]) || 1;
     fwd[0] /= len; fwd[2] /= len;
     wizardJoyBasis = { fwd, right: [-fwd[2], 0, fwd[0]] };
+    if (!wizardControl.beginJoystick(e.pointerId, {
+      forward: { x: fwd[0], z: fwd[2] },
+      right: { x: -fwd[2], z: fwd[0] },
+    })) return;
+    wizardJoyPointerId = e.pointerId;
     wizardJoy.active = true;
     try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkunatason kuuntelu jatkaa */ }
     wizardJoyUpdate(e);
@@ -3043,6 +3031,7 @@ try {
   }
   function onWizardJoyEnd(e) {
     if (wizardJoyPointerId === null || (e?.pointerId != null && e.pointerId !== wizardJoyPointerId)) return;
+    wizardControl.endJoystick(wizardJoyPointerId);
     wizardJoyPointerId = null;
     wizardJoyBasis = null;
     wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
