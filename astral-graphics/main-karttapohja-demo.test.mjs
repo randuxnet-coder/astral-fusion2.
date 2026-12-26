@@ -44,6 +44,7 @@ test("karttapohja-demo: Taikuri 3.0 kävely käyttää erillistä puhdasta ohjau
   const source = stripComments(readFileSync(demoPath, "utf8"));
   assert.match(source, /from "\.\/WizardWalkControl01\.mjs"/);
   assert.match(source, /createWizardWalkControl\(\{ response: karttapohjaJoystickResponse \}\)/);
+  assert.match(source, /const wizardKeys = wizardWalkControl\.keys;/, "vanhat lukijat käyttävät samaa ohjaimen näppäinjoukkoa");
   assert.match(source, /wizardWalkControl\.keyDown\(e\.code\)/);
   assert.match(source, /wizardWalkControl\.keyUp\(e\.code\)/);
   assert.match(source, /wizardWalkControl\.pointerDown\(e\.pointerId\)/);
