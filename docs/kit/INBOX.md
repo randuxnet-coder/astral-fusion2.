@@ -1883,3 +1883,8 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 ### 2026-12-26 — ChatGPT: kosketussäteen päätöksen täsmennys
 
 Aiemman korjauskierroksen INBOX-merkinnässä ilmoitettu 0,8 m kosketussäde peruttiin ennen validointia. Koodin `SENATINTORI_PELI_KOSKETUS_SADE_M` tarkoittaa NPC:n ja pelaajan välistä elämärangaistuksen törmäyssäteettä, ei kosketusnäytön ohjauksen osumatarkkuutta. 0,8 m kasvattaisi osumia ja olisi vastoin tavoitetta vähentää ihmisten aiheuttamia elämänmenetyksiä. Säde pidetään siksi 0,6 metrissä, joka on myös aiemman korjauskierroksen testattu arvo. Kuuden ihmisen määrä säilyy.
+
+
+### 2026-12-26 — ChatGPT: kristallille kävelyn painike
+
+Lisätty Taikuri-ohjainlaatikkoon erillinen `Kävele kristallille` -painike. Se valitsee lähimmän kentällä olevan kristallin ja kutsuu samaa `setWalkTarget`-polkua kuin 2D-kartan pitkä painallus. Näin käytetään jo olemassa olevaa A*-reititintä ja `karttapohjaSnapWalkTarget`-magneettia; kristallien keräyslogiikkaan ei kosketa. Painike näkyy vain kävelytilassa ja silloin, kun kentällä on kerättävä kristalli. Regressiotesti varmistaa painikkeen ja kohdepolun lähdekoodissa. Selainvarmistus odottaa edelleen CI:tä ja erikseen hyväksyttyä Previewta.
