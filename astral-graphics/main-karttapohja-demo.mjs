@@ -1148,7 +1148,7 @@ try {
   // uuden taikurin; muuten viimeksi pelattu, sitten tallennettu 3.0, tai V1.
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
-  let character = resolveInitialCharacterId(saved30, new URLSearchParams(window.location.search).get("hahmo"), loadLastCharacter(window.localStorage));
+  let character = resolveInitialCharacterId(saved30, new URLSearchParams(window.location.search).get("hahmo") || TAIKURI30_ID, loadLastCharacter(window.localStorage));
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
@@ -2948,34 +2948,59 @@ try {
   document.addEventListener("pointerdown", focusCanvas);
   focusCanvas();
   const stick = document.querySelector("#stick"), knob = document.querySelector("#knob");
+  // Androidin kosketusohjaus: selain ei saa tulkita joystick-vetoa
+  // sivun vieritykseksi/zoomaukseksi. Vain yksi osoitin ohjaa
+  // joystickia kerrallaan; pointerId sitoo liikkeen aloitukseen.
+  if (stick) {
+    stick.style.touchAction = "none";
+    stick.style.userSelect = "none";
+    stick.style.webkitUserSelect = "none";
+  }
+  if (knob) {
+    knob.style.touchAction = "none";
+    knob.style.pointerEvents = "none";
+    knob.style.userSelect = "none";
+  }
+  let wizardJoyPointerId = null;
   function wizardJoySetKnob() {
     if (!knob) return;
     knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`;
   }
   function wizardJoyUpdate(e) {
-    if (!stick) return;
+    if (!stick || e.pointerId !== wizardJoyPointerId) return;
     const r = stick.getBoundingClientRect();
-    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const radius = Math.max(1, Math.min(r.width, r.height) / 2);
+    let dx = (e.clientX - (r.left + r.width / 2)) / radius;
+    let dy = (e.clientY - (r.top + r.height / 2)) / radius;
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
     wizardJoy.x = dx; wizardJoy.y = dy;
     wizardJoySetKnob();
   }
   function onWizardJoyDown(e) {
+    if (wizardJoyPointerId !== null) return;
+    wizardJoyPointerId = e.pointerId;
     wizardJoy.active = true;
-    try { stick?.setPointerCapture(e.pointerId); } catch { /* veto ilman kaappausta */ }
+    try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkuna jatkaa kuuntelua */ }
     wizardJoyUpdate(e);
     e.preventDefault();
   }
-  function onWizardJoyMove(e) { if (wizardJoy.active) wizardJoyUpdate(e); }
-  function onWizardJoyEnd() { wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob(); }
+  function onWizardJoyMove(e) {
+    if (!wizardJoy.active || e.pointerId !== wizardJoyPointerId) return;
+    wizardJoyUpdate(e);
+    e.preventDefault();
+  }
+  function onWizardJoyEnd(e) {
+    if (wizardJoyPointerId === null || (e?.pointerId != null && e.pointerId !== wizardJoyPointerId)) return;
+    wizardJoyPointerId = null;
+    wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
+  }
   if (stick && knob) {
-    stick.addEventListener("pointerdown", onWizardJoyDown);
-    // Veto toimii myös kaappauksen ulkopuolella (sormi liukuu tikun
-    // päältä): ikkunan kuuntelijat jatkavat päivitystä, vaikka
-    // pointermove ei enää osu tikkuun.
-    window.addEventListener("pointermove", onWizardJoyMove);
+    stick.addEventListener("pointerdown", onWizardJoyDown, { passive: false });
+    stick.addEventListener("lostpointercapture", onWizardJoyEnd);
+    // Ikkunatason kuuntelu pitää vedon aktiivisena myös silloin,
+    // kun sormi poistuu joystickin ympyrän päältä.
+    window.addEventListener("pointermove", onWizardJoyMove, { passive: false });
     window.addEventListener("pointerup", onWizardJoyEnd);
     window.addEventListener("pointercancel", onWizardJoyEnd);
   }
