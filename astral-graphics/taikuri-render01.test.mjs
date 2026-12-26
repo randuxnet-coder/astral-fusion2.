@@ -215,3 +215,10 @@ test('hahmonvaihto 3.0: juuri pysyy näkyvissä vaihdon jälkeen (korjauskierros
   r1.root.setEnabled(false);
   assert.equal(r30.root.isEnabled(), true, '3.0 näkyvissä toisen vaihdon jälkeen');
 });
+
+
+test("hat transform is recomputed from the posed head on every sync", () => {
+  const source = readFileSync(path.join(dir, "taikuri-render01.mjs"), "utf8");
+  assert.match(source, /const posedHatOffset = hatOnHeadOffset\(live, hat\);/);
+  assert.match(source, /hatRoot\.position = new Babylon\.Vector3\(\.\.\.posedHatOffset\);/);
+});
