@@ -46,7 +46,7 @@ test("karttapohja-demo: stepWizard käyttää aina valittua renderöijää ja di
   assert.match(source, /wizardRenderer = activeWizardRenderer;/);
   assert.match(source, /inputMotion: \{/);
   assert.match(source, /logic: \{ x: Math\.round\(wiz\.x \* 100\) \/ 100, z: Math\.round\(wiz\.z \* 100\) \/ 100 \}/);
-  assert.match(source, /joystick: \{/);
+  assert.match(source, /joystick: \(\(\) => \{\s*const joy = wizardControl\.getJoystickState\(\)/, "diag lukee joystickin yhteisestä ohjaimesta");
   assert.match(source, /kind: wizardRenderer === wizardRenderer30 \? "taikuri-3-0" : "taikuri-v1"/);
   assert.match(source, /stepErrorCount: wizardStepErrorCount/);
 });
@@ -461,7 +461,7 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Kääntö vain ohjaamosta: A/D + joystickin vaakaveto +
   // kääntönappulat (pito). Solmun kierto + taikurin suunta
   // seuraavat kääntökulmaa.
-  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*\/\/ Nosturin kääntö/, "kääntö vain ohjaamossa");
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{/, "kääntö vain ohjaamossa");
   assert.match(source, /const slew = wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "x"/, "kääntö ratkaistaan yhteisessä ohjaimessa");
   assert.match(source, /craneSlew = slewStep\(craneSlew, slew, dt\);/, "kääntökulma etenee askelittain");
   assert.match(source, /if \(craneTop\) craneTop\.rotation\.y = craneSlew;/, "solmu kääntyy kulman mukaan");
@@ -878,7 +878,7 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
   assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
   // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
-  assert.match(source, /const manualMove = keyX !== 0 \|\| keyY !== 0 \|\| wizardJoy\.active;/, "joystick on manuaalinen liike");
+  assert.match(source, /const manualMove = sampledInput\.manual;/, "manuaalinen liike tulee yhdistetystä ohjaimesta");
   assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
   // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
