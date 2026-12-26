@@ -234,7 +234,7 @@ export function createPeli() {
     // lasketaan tästä; tason vaihdossa asetetaan uudelleen.
     levelStartedAt: 0,
     people: peliIhmisetAlkuun(),
-    rabbitDecoy: { active: false, x: 0, z: 0 },
+    rabbitDecoy: { active: false, grace: false, x: 0, z: 0 },
     stats: { collected: 0, delivered: 0, touches: 0, hookCollected: 0 },
     // Kehityskierros 1: jäädytyksen jäähdytys (peliaikaa),
     // varoitus (jahtaava ihminen ≤6 m), korkeat kristallit
@@ -320,9 +320,10 @@ export function peliStep(state, input = {}, env = {}) {
   const active = !!input?.active && !!wiz && Number.isFinite(wiz.x) && Number.isFinite(wiz.z);
   const wizardY = Number.isFinite(wiz?.y) ? wiz.y : 0;
   if (input?.rabbit && Number.isFinite(input.rabbit.x) && Number.isFinite(input.rabbit.z)) {
-    s.rabbitDecoy = { active: !!input.rabbit.active, x: input.rabbit.x, z: input.rabbit.z };
+    s.rabbitDecoy = { active: !!input.rabbit.active, grace: !!input.rabbit.grace, x: input.rabbit.x, z: input.rabbit.z };
   } else {
     s.rabbitDecoy.active = false;
+    s.rabbitDecoy.grace = false;
   }
   if (s.phase !== "play" || !wiz) return { state: s, events };
 
@@ -428,7 +429,7 @@ export function peliStep(state, input = {}, env = {}) {
   // ilman taukoa kosketus maksaisi vain elämän, ei kannettuja
   // kristalleja. Törmännyt ihminen syntyy uudelleen kauimpaan
   // syntypisteeseen. Jäätyneet eivät kosketa.
-  if (active && !s.rabbitDecoy.active && s.time >= (s.invulnerableUntil || 0)) {
+  if (active && !s.rabbitDecoy.active && !s.rabbitDecoy.grace && s.time >= (s.invulnerableUntil || 0)) {
     const hit = s.people.find((p) => (p.frozenUntil || 0) <= s.time
       && dist2d(p.x, p.z, wiz.x, wiz.z) < SENATINTORI_PELI_KOSKETUS_SADE_M);
     if (hit) {
