@@ -12,6 +12,24 @@ test("näppäimet tuottavat kameran suuntaisen kävelyn", () => {
   assert.deepEqual(c.read(camera).move, { x: 0, z: 0 });
 });
 
+test("paikalliset akselit yhdistävät näppäimet ja analogisen joystickin", () => {
+  const c = createWizardWalkControl({ response: (m) => m * m });
+  c.keyDown("KeyW");
+  c.keyDown("KeyD");
+  assert.deepEqual(c.readAxes(), { x: 1, y: 1, active: true, run: false });
+  c.keyUp("KeyW");
+  c.keyUp("KeyD");
+  c.pointerDown(21);
+  c.pointerMove(21, 0.5, -0.5);
+  const axes = c.readAxes();
+  const expected = Math.hypot(0.5, 0.5) * 0.5;
+  assert.ok(Math.abs(axes.x - expected) < 1e-12);
+  assert.ok(Math.abs(axes.y - expected) < 1e-12);
+  assert.equal(axes.active, true);
+  c.reset();
+  assert.deepEqual(c.readAxes(), { x: 0, y: 0, active: false, run: false });
+});
+
 test("yksi kosketusosoitin omistaa joystickin vapautukseen asti", () => {
   const c = createWizardWalkControl();
   assert.equal(c.pointerDown(12), true);
