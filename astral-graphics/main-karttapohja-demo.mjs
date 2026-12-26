@@ -1206,6 +1206,7 @@ try {
   senatintoriCarRoot.position = new Babylon.Vector3(carState.x, 0, carState.z);
   senatintoriCarRoot.rotation.y = -carState.yaw;
   let senatintoriCarButton = null;
+  let carBrakeActive = false;
   let carButtonAdded = false;
   function carEnterable() {
     return !!wizardRenderer && wiz.mode === "walk" && Math.hypot(wiz.x - carState.x, wiz.z - carState.z) <= 5.2;
@@ -1830,25 +1831,9 @@ try {
   // palauttaa taikurin aloitussijaintiin (20, 46) H0405-laiturille,
   // kävelytilaan, ja napsauttaa kameran perään.
   function resetWizardToStart() {
+    if (wiz.mode === "car") exitSenatintoriCar();
     if (wiz.mode === "ride") alightTram();
     if (wiz.mode === "cab") exitCab(); // vain kun ovi on tasanteella
-    if (wiz.mode === "car") {
-      let throttle = 0, steer = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) throttle += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) throttle -= 1;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) steer -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) steer += 1;
-      if (wizardJoy.active) { const j = wizardJoyCurved(); throttle += -j.y; steer += j.x; }
-      const brake = wizardKeys.has("Space") ? 1 : 0;
-      carState.mode = "driving";
-      const before = carState;
-      const next = senatintoriCarStep(carState,{ throttle:Math.max(-1,Math.min(1,throttle)), steer:Math.max(-1,Math.min(1,steer)), brake },dt,{ colliders:wizardObstacles, groundYAt });
-      Object.assign(carState,next);
-      wiz.x = carState.x; wiz.z = carState.z; wiz.yaw = carState.yaw; wiz.moving = Math.abs(carState.speed)>0.1;
-      senatintoriCarRoot.position.x = carState.x; senatintoriCarRoot.position.y = groundYAt(carState.x,carState.z); senatintoriCarRoot.position.z = carState.z;
-      senatintoriCarRoot.rotation.y = -carState.yaw;
-      runtime.camera.radius += (5.5-runtime.camera.radius)*Math.min(1,dt*4);
-    }
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; }
     if (wiz.mode === "cab") { wiz.mode = "walk"; wiz.inCab = false; if (povMode) setPovMode(false); }
     setWalkTarget(null);
@@ -2296,7 +2281,22 @@ try {
     const dt = Math.min(Math.max((now - wizardLastTick) / 1000, 0), 0.5);
     wizardLastTick = now;
     const nowSec = now / 1000;
-    if (wiz.mode === "walk") {
+    if (wiz.mode === "car") {
+      let throttle = 0, steer = 0;
+      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) throttle += 1;
+      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) throttle -= 1;
+      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) steer -= 1;
+      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) steer += 1;
+      if (wizardJoy.active) { const j = wizardJoyCurved(); throttle += -j.y; steer += j.x; }
+      const brake = wizardKeys.has("Space") || carBrakeActive ? 1 : 0;
+      carState.mode = "driving";
+      const next = senatintoriCarStep(carState,{ throttle:Math.max(-1,Math.min(1,throttle)), steer:Math.max(-1,Math.min(1,steer)), brake },dt,{ colliders:wizardObstacles, groundYAt });
+      Object.assign(carState,next);
+      wiz.x = carState.x; wiz.z = carState.z; wiz.yaw = carState.yaw; wiz.moving = Math.abs(carState.speed)>0.1;
+      senatintoriCarRoot.position.x = carState.x; senatintoriCarRoot.position.y = groundYAt(carState.x,carState.z); senatintoriCarRoot.position.z = carState.z;
+      senatintoriCarRoot.rotation.y = -carState.yaw;
+      runtime.camera.radius += (5.5-runtime.camera.radius)*Math.min(1,dt*4);
+    } else if (wiz.mode === "walk") {
       const walkFromX = wiz.x, walkFromZ = wiz.z;
       // Kameran suuntainen liike (eteen = kamerasta poispäin).
       const camDir = runtime.camera.target.subtract(runtime.camera.position);
