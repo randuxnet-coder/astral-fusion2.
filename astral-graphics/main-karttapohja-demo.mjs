@@ -1321,7 +1321,6 @@ try {
   let wizardStepError = null;
   let wizardStepErrorCount = 0;
   const wizardWalkControl = createWizardWalkControl({ response: karttapohjaJoystickResponse });
-  const wizardKeys = wizardWalkControl.keys;
   const wizardJoy = {
     get x() { return wizardWalkControl.getState().x; },
     get y() { return wizardWalkControl.getState().y; },
@@ -2794,7 +2793,6 @@ try {
   // Fokus katoaa ajoittain (korjauskierros 3, kohta j): WASD
   // lakkasi toimimasta, kunnes 3D-näkymää klikattiin uudelleen.
   // Kuuntelija on jo ikkunatasolla, joten syy on vanhentunut
-  // wizardKeys (keyup hukkuu, kun ikkuna menettää fokuksen —
   // esim. Vercel-työkalupalkin iframe esikatselussa) tai fokus
   // muualla. Ikkunan blur tyhjentää näppäimet; mikä tahansa
   // napautus dokumentissa palauttaa fokuksen canvasille.
