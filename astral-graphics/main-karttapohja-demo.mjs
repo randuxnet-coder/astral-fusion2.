@@ -2615,8 +2615,6 @@ try {
         const k = mix.hatToHand * (1 - mix.hatBack);
         const h = wizardRenderer.hatOffset.map((v, i) => v + (palmC[i] - v) * k);
         wizardRenderer.hatRoot.position = new Babylon.Vector3(...h);
-      } else if (wizardRenderer.hatRoot) {
-        wizardRenderer.hatRoot.position = new Babylon.Vector3(...wizardRenderer.hatOffset);
       }
       // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
       if (spark30 && sparkK30 > 0.01) {
@@ -2808,6 +2806,7 @@ try {
       return;
     }
     wizardKeys.add(e.code);
+    if (e.code === "KeyT") { startHatTrick(); return; }
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
