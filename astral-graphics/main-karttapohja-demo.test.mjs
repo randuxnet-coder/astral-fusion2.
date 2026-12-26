@@ -1098,7 +1098,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
   assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
   assert.match(source, /if \(wizardJoy\.active\) \{ const j = wizardJoyCurved\(\); ix \+= j\.x; iz \+= -j\.y; \}/, "kävely käyttää vastekäyrää");
-  assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
+  assert.match(source, /const joyUp = -wizardJoyCurved\(\)\.y;[\s\S]{0,120}if \(Math\.abs\(joyUp\) > 0\.15\) up = joyUp;/, "kiipeäminen käyttää vastekäyrää");
   assert.match(source, /if \(wizardJoy\.active\) slew \+= wizardJoyCurved\(\)\.x;/, "kääntö käyttää vastekäyrää");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-pystyrengas"/, "pystysuora palautusrengas");
