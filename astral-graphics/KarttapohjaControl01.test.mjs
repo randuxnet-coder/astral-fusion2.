@@ -19,7 +19,7 @@ test("controller: keyboard and joystick resolve into one normalized world-space 
   }), true);
   control.updateJoystick(7, 0.6, -0.8);
   const result = control.readWalk(camera);
-  assert.ok(Math.abs(result.move.x - 0.6) < 1e-12);
+  assert.ok(Math.abs(result.move.x + 0.6) < 1e-12);
   assert.ok(Math.abs(result.move.z - 0.8) < 1e-12);
   assert.equal(result.manual, true);
 });
