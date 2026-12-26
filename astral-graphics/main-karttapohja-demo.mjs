@@ -146,7 +146,12 @@ let drawerSwipe = null;
 
 try {
   const requestedBackend = new URLSearchParams(window.location.search).get("backend");
-  const preferWebGPU = requestedBackend !== "webgl2";
+  // WebGPU piirsi tyhjän harmaan canvasin selaintestissä, vaikka
+  // moottori ilmoitti meshit näkyviksi (26.12.2026). WebGL2 näytti
+  // saman kartan ja Taikurin sekä välitti W-liikkeen. Siksi vakio on
+  // nyt WebGL2; WebGPU on kokeellinen opt-in (?backend=webgpu), ei
+  // käyttäjälle oletuksena tarjottava renderöintipolku.
+  const preferWebGPU = requestedBackend === "webgpu";
   const { world, batched, summary, craneTopIds, carouselIds } = createKarttapohjaBatches({ excludeCraneTop: true, excludeCarousel: true });
   const framing = frameKarttapohjaStart(world);
   const chunkBounds = new Map(world.chunks().map((c) => [c.id, c.bounds]));
