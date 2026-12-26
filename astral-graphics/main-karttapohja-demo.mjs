@@ -2484,7 +2484,7 @@ try {
       active: wiz.mode === "walk",
       dt,
       freeze: freezeReq,
-      rabbit: rabbitPhase === "active" ? { active: true, x: rabbitState.x, z: rabbitState.z } : { active: false, x: rabbitState.x, z: rabbitState.z },
+      rabbit: { active: rabbitPhase === "active", grace: rabbitPhase === "returning", x: rabbitState.x, z: rabbitState.z },
       hook: hookWorld ? { x: hookWorld[0], y: hookWorld[1], z: hookWorld[2] } : null,
       load: loadWorld ? { x: loadWorld[0], y: loadWorld[1], z: loadWorld[2] } : null,
     }, { colliders: peliPeopleColliders, groundYAt: peliGroundYAt });
