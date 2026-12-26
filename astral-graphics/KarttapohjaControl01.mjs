@@ -80,6 +80,15 @@ export function createKarttapohjaControl({ joystickResponse = (m) => m } = {}) {
     };
   }
 
+  function readAxis({ positiveKeys = [], negativeKeys = [], joystick = 0, extra = 0 } = {}) {
+    let value = extra;
+    for (const code of positiveKeys) if (keys.has(code)) value += 1;
+    for (const code of negativeKeys) if (keys.has(code)) value -= 1;
+    const j = readJoystick();
+    value += joystick === "x" ? j.x : joystick === "y" ? j.y : joystick === "-y" ? -j.y : 0;
+    return clamp(value);
+  }
+
   function readDrive({ brake = false } = {}) {
     const j = readJoystick();
     let throttle = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0)
@@ -100,6 +109,7 @@ export function createKarttapohjaControl({ joystickResponse = (m) => m } = {}) {
     endJoystick,
     readJoystick,
     readWalk,
+    readAxis,
     readDrive,
     reset,
     getJoystickState: () => ({ active: joystick.pointerId !== null, pointerId: joystick.pointerId, x: joystick.x, y: joystick.y }),
