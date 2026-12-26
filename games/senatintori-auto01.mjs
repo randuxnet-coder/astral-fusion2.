@@ -7,7 +7,7 @@ export const SENATINTORI_CAR_REVERSE_SPEED_M_S = 3;
 export const SENATINTORI_CAR_ACCEL_M_S2 = 6;
 export const SENATINTORI_CAR_BRAKE_M_S2 = 11;
 export const SENATINTORI_CAR_STEER_RATE_RAD_S = 1.35;
-export const SENATINTORI_CAR_COLLISION_RADIUS_M = 1.15;
+export const SENATINTORI_CAR_COLLISION_RADIUS_M = 2.0; // auton 3,8 m pituuden konservatiivinen ympyräraja
 export const SENATINTORI_CAR_HEIGHT_M = 1.55;
 export const SENATINTORI_CAR_SUBSTEP_M = 0.2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : 0));
@@ -15,7 +15,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : 
 export function senatintoriCarCollidesAt(x, z, colliders, y = 0, radius = SENATINTORI_CAR_COLLISION_RADIUS_M) {
   if (!Array.isArray(colliders)) return false;
   for (const c of colliders) {
-    if (!c || (c.kind !== "building" && c.kind !== "fill-block")) continue;
+    if (!c || ["person", "npc", "human", "pedestrian"].includes(String(c.kind || "").toLowerCase())) continue;
     if (!Array.isArray(c.min) || !Array.isArray(c.max)) continue;
     const [minX, minY, minZ] = c.min, [maxX, maxY, maxZ] = c.max;
     if (Number.isFinite(y) && (y + SENATINTORI_CAR_HEIGHT_M <= minY || y >= maxY)) continue;
