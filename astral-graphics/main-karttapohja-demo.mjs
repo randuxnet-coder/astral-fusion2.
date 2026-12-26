@@ -1187,12 +1187,12 @@ try {
     const is30 = id === TAIKURI30_ID;
     character = is30 ? TAIKURI30_ID : "taikuri";
     if (wizardRendererV1) {
-      wizardRendererV1.root.setEnabled(!is30);
-      wizardRendererV1.hatRoot.setEnabled(!is30);
+      wizardRendererV1.root.setEnabled(!is30 && !povMode);
+      wizardRendererV1.hatRoot.setEnabled(!is30 && !povMode);
     }
     if (wizardRenderer30) {
-      wizardRenderer30.root.setEnabled(is30);
-      wizardRenderer30.hatRoot.setEnabled(is30);
+      wizardRenderer30.root.setEnabled(is30 && !povMode);
+      wizardRenderer30.hatRoot.setEnabled(is30 && !povMode);
       wizardRenderer30.rabbitRoot.setEnabled(false);
     }
     wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
