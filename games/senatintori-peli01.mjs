@@ -367,7 +367,7 @@ export function peliStep(state, input = {}, env = {}) {
       if (!s.rabbitDecoy.active && p.mode === "chase" && dWiz > SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M) {
         p.mode = "wander";
         p.wanderTarget = null;
-      } else if (!armahdus && p.mode !== "chase" && dWiz <= havainto) {
+      } else if (!s.rabbitDecoy.active && !armahdus && p.mode !== "chase" && dWiz <= havainto) {
         p.mode = "chase";
       }
       let tx, tz, speed;
