@@ -185,7 +185,7 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 
 ## 14. Taikuri 3.0 — avoauto ja Senaatintorin ajettava pelialue (26.12.2026)
 
-**Tila: suunniteltu / toteutus seuraavaksi.** Tämä työ kuuluu yksinomaan Taikuri 3.0:n Senaatintorin karttapohjan pelinäkymään (/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0). Sitä ei toteuteta Seikka-/lohikäärmekenttään eikä kristallikentän vanhaan näkymään.
+**Tila: ensimmäinen integraatioversio toteutettu kehityshaarassa; Preview- ja selain-QA kesken.** Tämä työ kuuluu yksinomaan Taikuri 3.0:n Senaatintorin karttapohjan pelinäkymään (/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0). Sitä ei toteuteta Seikka-/lohikäärmekenttään eikä kristallikentän vanhaan näkymään.
 
 ### Tavoite
 - Lisää Senaatintorin maailmaan yksi ajettava avoauto (3D-malli, ei pelkkä merkki tai käyttöliittymäkuvake).
@@ -197,12 +197,12 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 
 ### Toteutusjärjestys
 1. Tarkista nykyiset ajoneuvomallit/-logiikat, Senaatintorin este- ja törmäysaineisto, kävelyohjaus, kamera sekä pelin NPC-/elämälogiikka. Älä tee rinnakkaista tai vanhaan kenttään kytkeytyvää toteutusta.
-2. Lisää ajoneuvon 3D-geometria Astralin omalla mallinnus-/geometriapolulla projektin P0-TOOL-säännön mukaisesti. Älä käytä ulkoista valmista 3D-mallia.
-3. Toteuta auton tila, sisään-/ulosnousu, kiihtyvyys, ohjaus, jarrutus ja ympäristöesteiden törmäystarkistus erillisinä testattavina logiikkoina.
-4. Kytke NPC-ihmisten kosketus- ja elämärangaistus pois vain ajoneuvotilassa; varmista, että normaali sääntö palautuu poistuttaessa.
-5. Lisää kamera- ja mobiiliohjaus, kristallille ajamisen tavoite sekä selkeä sisään-/ulosnousutoiminto.
-6. Lisää yksikkö- ja integraatiotestit: sisään/ulos, ajosuunta/nopeus, rakennuseste, NPC-immuniteetti, elämien säilyminen ja normaalin törmäyssäännön palautuminen.
-7. Aja CI, julkaise vain Preview-haara ja testaa oikea Taikuri 3.0 Senaatintori -reitti selaimessa sekä erikseen fyysisellä Android-laitteella. Kirjaa lähde-SHA, Preview-URL ja tulokset.
+2. [TEHTY] Lisätty avoauton ensimmäinen geometria suoraan Babylonin omista perusmesheistä (runko, konepelti, tuulilasi, istuimet, neljä pyörää); ulkoista valmista mallia ei käytetty.
+3. [OSITTAIN TEHTY] Ajofysiikan moduuli, sisään-/ulosnousu, kiihtyvyys, ohjaus, nopeusraja ja kiinteiden esteiden törmäystarkistus lisätty. Jarrutus on toistaiseksi näppäimistön Space-syöte; mobiilin jarrukäyttöliittymä tarkistetaan QA:ssa.
+4. [OSITTAIN TEHTY] NPC-/elämärangaistus kytkeytyy pois ajotilassa (`active: false`); jalankulkutilan normaali aktiivisuus palautuu ulos noustessa. Integraatiotesti vielä puuttuu.
+5. [OSITTAIN TEHTY] Kamera seuraa autoa, sisään-/ulosnousupainike ja olemassa oleva yhden sormen joystick on kytketty. Kristallille ajamisen reititys ja ajotilan mobiilikäyttöliittymän viimeistely ovat kesken.
+6. [OSITTAIN TEHTY] Kuusi ajofysiikan yksikkötestiä läpäissyt Vercel-buildissa (6/6); lisäksi lisätty testi kioskin kaltaiselle kiinteälle esteelle. Sisään-/ulosnousun ja NPC-/elämäsääntöjen integraatiotestit ovat vielä tekemättä.
+7. [KESKEN] Preview-deployment käynnistetty. Build ei ollut vielä valmis viimeisimmässä tarkistuksessa; selain- ja Android-testit eivät ole vielä hyväksyttyjä. Kirjaa lähde-SHA, Preview-URL ja tulokset ennen PR:n muuttamista valmiiksi.
 
 ### Hyväksymiskriteerit
 - Auto näkyy oikeassa Senaatintori-maailmassa ja taikuri istuu sen kuljettajan paikalla.
