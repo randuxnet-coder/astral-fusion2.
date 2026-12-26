@@ -1888,3 +1888,19 @@ Aiemman korjauskierroksen INBOX-merkinnässä ilmoitettu 0,8 m kosketussäde per
 ### 2026-12-26 — ChatGPT: kristallille kävelyn painike
 
 Lisätty Taikuri-ohjainlaatikkoon erillinen `Kävele kristallille` -painike. Se valitsee lähimmän kentällä olevan kristallin ja kutsuu samaa `setWalkTarget`-polkua kuin 2D-kartan pitkä painallus. Näin käytetään jo olemassa olevaa A*-reititintä ja `karttapohjaSnapWalkTarget`-magneettia; kristallien keräyslogiikkaan ei kosketa. Painike näkyy vain kävelytilassa ja silloin, kun kentällä on kerättävä kristalli. Regressiotesti varmistaa painikkeen ja kohdepolun lähdekoodissa. Selainvarmistus odottaa edelleen CI:tä ja erikseen hyväksyttyä Previewta.
+
+
+## 2026-12-26 — ChatGPT: Seikka-hattutemppu + jäniksen 33 s houkutus
+
+**Toteutus kehityshaarassa** `fix/seikka-playability-20261226` (PR #123, ei mergeä eikä tuotantojulkaisua).
+
+- Käyttöliittymään lisätty Hattutemppu-painike; näppäimistöllä myös T.
+- Alkuperäisen `trickMix`-animaation 3,5 s ajoitus säilyy: hattu käteen, jänis hatusta ulos ja hyppy maahan, hattu takaisin päähän.
+- Jäniksen 33 s houkutusjakso alkaa hypyn päätyttyä (2,6 s temppuanimaation alusta). Jänis liikkuu poispäin kentällä olevista kristalleista ja tarkistaa liikesuunnan joka askeleella; esteen osuessa kokeillaan viereisiä suuntia.
+- Kaikki kuusi NPC:tä siirtyvät `followRabbit`-tilaan ja tavoittelevat jäniksen senhetkistä paikkaa. NPC:n normaali vaeltelu/taikurin jahti palautuu houkutusjakson päätyttyä.
+- Pelaajan NPC-kosketusrangaistus on pois päältä houkutuksen ja 0,9 s hatulle paluun ajan; muu pelilogiikka, kristallien keräys ja palautus säilyvät.
+- Sama `rabbitRoot`-mesh-olio palautuu hatun kohdalle ja piilotetaan; uusia jänis-meshejä ei luoda. Temppu on uudelleen käytettävissä paluun päätyttyä, ei keinotekoista lisäjäähdytystä.
+- Toteutus on yhteinen V1:lle ja Taikuri 3.0:lle. Tasosiirtymä, voitto, game over ja uudelleenkäynnistys peruuttavat houkutuksen.
+- Lisätty puhtaan jänisliikkeen testit, NPC-seurannan ja kosketussuojan testit sekä karttademon integraatiotesti. Uusi testitiedosto liitetty `vercel-build`-testijonoon.
+
+**Validointi tässä vaiheessa:** lähdekoodimuutokset ja regressiotestit on lisätty. GitHub Actions -ajon tulosta ei ole vielä vahvistettu; selain-/puhelintestiä tai Vercel Preview -testiä ei ole tehty. PR #123 pysyy avoimena. Tuotantoon, tuotantoaliakseen tai Vercel-asetuksiin ei koskettu.
