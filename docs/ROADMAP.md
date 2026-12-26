@@ -185,7 +185,7 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 
 ## 14. Taikuri 3.0 — avoauto ja Senaatintorin ajettava pelialue (26.12.2026)
 
-**Tila: ensimmäinen integraatioversio toteutettu kehityshaarassa; Preview- ja selain-QA kesken.** Tämä työ kuuluu yksinomaan Taikuri 3.0:n Senaatintorin karttapohjan pelinäkymään (/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0). Sitä ei toteuteta Seikka-/lohikäärmekenttään eikä kristallikentän vanhaan näkymään.
+**Tila: ensimmäinen integraatioversio toteutettu; GitHub CI 385/385 PASS. Uusin Vercel Preview odottaa build-jonossa; selain- ja Android-QA kesken.** Tämä työ kuuluu yksinomaan Taikuri 3.0:n Senaatintorin karttapohjan pelinäkymään (/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0). Sitä ei toteuteta Seikka-/lohikäärmekenttään eikä kristallikentän vanhaan näkymään.
 
 ### Tavoite
 - Lisää Senaatintorin maailmaan yksi ajettava avoauto (3D-malli, ei pelkkä merkki tai käyttöliittymäkuvake).
@@ -197,12 +197,12 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 
 ### Toteutusjärjestys
 1. Tarkista nykyiset ajoneuvomallit/-logiikat, Senaatintorin este- ja törmäysaineisto, kävelyohjaus, kamera sekä pelin NPC-/elämälogiikka. Älä tee rinnakkaista tai vanhaan kenttään kytkeytyvää toteutusta.
-2. [TEHTY] Lisätty avoauton ensimmäinen geometria suoraan Babylonin omista perusmesheistä (runko, konepelti, tuulilasi, istuimet, neljä pyörää); ulkoista valmista mallia ei käytetty.
-3. [OSITTAIN TEHTY] Ajofysiikan moduuli, sisään-/ulosnousu, kiihtyvyys, ohjaus, nopeusraja ja kiinteiden esteiden törmäystarkistus lisätty. Jarrutus toimii sekä Space-näppäimellä että erillisellä kosketusnäytön JARRU-painikkeella; jarru ohittaa kaasun ja hidastaa nollaan.
-4. [OSITTAIN TEHTY] Ajotilassa `ignorePeople: true` ohittaa vain NPC-kosketusrangaistuksen, mutta pelin aktiivinen keräys säilyy: avoautolla voi kerätä kentän kristalleja. Ulos noustessa normaali NPC-kosketussääntö palautuu. Integraatiotesti vielä puuttuu.
-5. [OSITTAIN TEHTY] Kamera seuraa autoa, sisään-/ulosnousupainike ja olemassa oleva yhden sormen joystick on kytketty. Kristallille ajamisen reititys ja ajotilan mobiilikäyttöliittymän viimeistely ovat kesken.
-6. [OSITTAIN TEHTY] Kuusi ajofysiikan yksikkötestiä läpäissyt Vercel-buildissa (6/6); lisäksi lisätty testi kioskin kaltaiselle kiinteälle esteelle. Lisätty integraatiotesti: autossa NPC-kosketus ohitetaan, mutta kristalli kerätään; lisäksi lähdekooditesti varmistaa ajofysiikan live-loopin ja kosketusjarrun. Preview-buildin tulos vielä odottaa.
-7. [KESKEN] Preview-deployment käynnistetty. Build ei ollut vielä valmis viimeisimmässä tarkistuksessa; selain- ja Android-testit eivät ole vielä hyväksyttyjä. Kirjaa lähde-SHA, Preview-URL ja tulokset ennen PR:n muuttamista valmiiksi.
+2. [TEHTY] Lisätty avoauton oma geometria Babylonin perusmesheistä (runko, konepelti, tuulilasi, istuimet, neljä pyörää). Ei ulkoista mallia tai ulkoista mallinnuspalvelua.
+3. [TEHTY KOODISSA] Ajofysiikan moduuli on kytketty stepWizardin jatkuvaan pelisilmukkaan. Sisään-/ulosnousu, kiihtyvyys, ohjaus, nopeusraja, peruutus ja kiinteiden esteiden törmäystarkistus on lisätty. Jarrutus toimii Space-näppäimellä ja erillisellä kosketusnäytön JARRU-painikkeella; jarru ohittaa kaasun ja pysäyttää auton.
+4. [TEHTY KOODISSA] Ajotilassa `ignorePeople: true` ohittaa vain NPC-kosketusrangaistuksen; aktiivinen keräys säilyy ja avoautolla voi kerätä kristalleja. Ulos noustessa normaali NPC-kosketussääntö palautuu. Pelilogiikan integraatiotesti läpäisee.
+5. [OSITTAIN TEHTY] Kamera seuraa autoa; sisään-/ulosnousupainike, olemassa oleva yhden sormen joystick, kosketusjarru ja nopeusnäyttö on kytketty. Kristallin voi kerätä ajamalla sen luo. Automaattinen reitti-/opastustoiminto kristallille on vielä tekemättä.
+6. [TEHTY] Ajofysiikan testit 8/8 PASS; lisätestit kattavat kioskin kaltaisen kiinteän esteen ja kaasun ohittavan jarrun. Pelilogiikan testi varmistaa, että autossa NPC-kosketus ohitetaan mutta kristalli kerätään. Lähdekooditesti varmistaa ajofysiikan live-loopin, kosketusjarrun ja kuljettajan istumapaikan. GitHub Actions run 51974796772: 385/385 PASS.
+7. [KESKEN] Uusin Preview-deployment `dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72`, SHA `6b10a9cb016a948ed37e76c529197268a8a4178e`, URL https://astral-fusion2-alfa-ejkqu07v4-randuxnet-4977.vercel.app — tila QUEUED. Selain- ja Android-testit eivät ole vielä tehtyjä. Kirjaa niiden tulokset ennen PR:n muuttamista valmiiksi.
 
 ### Hyväksymiskriteerit
 - Auto näkyy oikeassa Senaatintori-maailmassa ja taikuri istuu sen kuljettajan paikalla.

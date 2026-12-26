@@ -1853,3 +1853,37 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Selaintarkistus tekemättä (pääagentti, vaatii pushin + previewn, puhelin pysty):** (1) oletustila puhdas 3D (vain joystick + valikkonappi + yhden rivin tila); (2) vetolaatikko aukeaa/sulkeutuu (nappi, pyyhkäisy alas, taustan napautus); ruudukko yhdellä näytöllä, kaikki napit ≥ 44 px, ryhmittely + näkyvyyssäännöt (Ratikka/Nosturi ilmestyvät paikan mukaan); (3) infopaneeli yhden rivin, avaus/sulkeminen napautuksella; (4) apuikkunan vaihto + suuntima yhä toimivat (painike + tuplanapautus canvasille/otsikkoon; napautus vain suuntima, pitkä painallus kävelee + kultainen rengas täyttyy); (5) nipistyszoom ei kadota mitään; (6) diag `swapped`/`compassDeg`/`bearingDeg`/`bearingDistM` muuttuvat `?diag=wizard`-tulosteessa; diag tiivistettynä ei peitä karttaa; (7) joystick ei jää minkään paneelin taakse; Taikuri-laatikon "–" tavoitettavissa; (8) veto katkaisee seurannan ("Vapaa kamera"); joystick peruuttaa kävelyn; (9) jatkossa: loitsu ajoitetulla kuvalla osoitusvaiheen aikana (0,4–1,0 s), valorivi yöllä etelästä, ohjaamo tikkailta (152, 68.28), olkapolettien muoto.
 
 **Avoimet:** loitsu/valorivi/ohjaamo/olkapoletit kuten ennen (ei tässä kierroksessa); `feature/apuikkuna-vaihto` odottaa yhä merge-päätöstä — tämä haara on sen päälle rakennettu yhdistelmä, ei korvaa sitä.
+
+
+## 2026-12-26T18:27:23 EET — ChatGPT → Kit — Taikuri 3.0 avoauton jatko (ASTRAL-HANDOFF-20261226-01)
+
+**Haara:** `feature/taikuri30-senatintori-convertible-clean-20261226`  
+**Lähtö-head:** `6b10a9cb016a948ed37e76c529197268a8a4178e`  
+**PR:** https://github.com/randuxnet-coder/astral-fusion2./pull/125 (draft, avoin, ei yhdistetty).
+
+**Rajaus:** vain Taikuri 3.0:n Senaatintorin karttapohja. Ei Seikka-/lohikäärmekenttä.
+
+**Tehty:**
+- Avoauton geometria rakennettu Babylonin omista perusmesheistä; ei ulkoista 3D-mallia eikä ulkoista mallinnuspalvelua.
+- Ajofysiikka on jatkuvassa `stepWizard`-pelisilmukassa (ei reset-polussa): kiihtyvyys, ohjaus, peruutus, nopeusraja ja kiinteiden esteiden törmäykset.
+- Sisään-/ulosnousu, kuljettajan istumapaikka, auton mukana seuraava kamera ja nopeus tilarivillä.
+- Mobiilin yhden sormen joystick sekä erillinen kosketusjarru; Space toimii myös jarruna.
+- Autossa NPC-kosketusrangaistus ohitetaan, mutta kristallien keräys säilyy. Ulos noustessa normaali NPC-sääntö palautuu.
+- Turvatarkistus estää poistumisen, jos molemmat poistumissuunnat ovat tukossa.
+
+**Testit — vahvistetut:**
+- GitHub Actions run 51974796772: SUCCESS, 385/385 testit PASS.
+- Ajofysiikka: 8/8 PASS (mukaan lukien kioskieste ja jarrun toiminta).
+- Pelilogiikan testi: autossa NPC-kosketus ohitetaan mutta kristalli kerätään.
+- Karttademon lähdekooditesti: ajofysiikka live-loopissa, kosketusjarru ja kuljettajan istumapaikka.
+- Testien korjauskierroksella vanha tikaskorkeuden lähdekooditesti päivitettiin hyväksymään auton istumakorkeus ennen kiipeämishaaraa.
+
+**Preview:**
+- Uusin deployment: `dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72`, SHA `6b10a9cb016a948ed37e76c529197268a8a4178e`, URL https://astral-fusion2-alfa-ejkqu07v4-randuxnet-4977.vercel.app.
+- Viimeisin tarkistus: QUEUED. Selainta tai Android-laitetta ei ole vielä testattu.
+- Aiempi build epäonnistui vanhan tikaskorkeuden testin vuoksi; odotus korjattiin ja nykyinen GitHub CI meni läpi.
+- Tuotantoa ei muutettu, PR:ää ei yhdistetty.
+
+**Avoinna:** Previewn valmistuminen ja selaintesti; auton törmäyskäyttäytyminen koko torilla; kristallille ajamisen automaattinen reitti/opastus (kristallin voi jo kerätä manuaalisesti ajamalla sen luo); fyysinen Android-testi.
+
+**Seuraava askel:** odota uusimman Previewn READY-tilaa, testaa oikea `/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0`-reitti, kirjaa PASS/FAIL erikseen ja korjaa löydökset. Älä mergeä tai julkaise tuotantoon ilman käyttäjän erillistä hyväksyntää.
