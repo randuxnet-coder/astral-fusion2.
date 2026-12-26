@@ -943,7 +943,7 @@ test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi ground
   // reunasääntö ei ole voimassa, kuten 3.0:llakin.
   assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: wiz\.airborne \}\);/);
   // 3.0:n askel saa maan korkeuden sijainnin mukaan (ei kiinteää 0:aa).
-  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runKey \|\| runJoy, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
+  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runInput, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
   // groundYAt palauttaa portaiden/terassin korkeuden.
   assert.match(source, /const kirkkoY = kirkkoGroundY\(x, z\);/);
   // Kävelyn korkeus on absoluuttinen (V1 napsautetaan maahan, 3.0 tulee askeleesta).
@@ -1099,7 +1099,8 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /m\.iceGem\.setEnabled\(frozen\);/, "timantti näkyy vain jäädytyksessä");
   // (j) Näppäimistön fokus: blur tyhjentää näppäimet, mikä
   // tahansa napautus palauttaa fokuksen canvasille.
-  assert.match(source, /window\.addEventListener\("blur", \(\) => \{ wizardKeys\.clear\(\); \}\);/, "blur tyhjentää näppäimet");
+  assert.match(source, /window\.addEventListener\("blur", resetWizardInput\);/, "blur nollaa koko ohjaimen");
+  assert.match(source, /document\.addEventListener\("visibilitychange", \(\) => \{\n    if \(document\.hidden\) resetWizardInput\(\);\n  \}\);/, "sovelluksen taustalle siirtyminen vapauttaa syötteen");
   assert.match(source, /document\.addEventListener\("pointerdown", focusCanvas\);/, "napautus palauttaa fokuksen");
   // (k) Diag: avainkentät ensin (x/z/y/mode/character/stepError/
   // freeze/spellT/hookY/loadY/boardable/climbable/cabEnterable).
@@ -1113,14 +1114,20 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   }
   assert.ok(wizardHead.indexOf("stepError: wizardStepError") < wizardHead.indexOf("yaw: Math.round(wiz.yaw"),
     "diag: stepError ennen yksityiskohtia (yaw)");
-  // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
-  assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
-  assert.match(source, /const joyBasis = wizardJoyBasis \|\| \{ fwd, right \};/, "joystick käyttää lukittua kameran suuntakehystä");
-  assert.match(source, /const joyInput = \{ x: joyBasis\.fwd\[0\] \* -joy\.y/, "joystickin liike muunnetaan erillään näppäimistöstä");
+  // (l) Kaikki syötteet ratkaistaan yhdellä ohjainmoduulilla.
+  assert.match(source, /import \{ createKarttapohjaControl \} from "\.\/KarttapohjaControl01\.mjs";/, "yksi ohjausmoduuli tuodaan");
+  assert.match(source, /const wizardControl = createKarttapohjaControl\(\{ joystickResponse: karttapohjaJoystickResponse \}\);/, "ohjain omistaa syötetilan");
+  assert.match(source, /const sampledInput = wizardControl\.readWalk\(/, "kävely lukee yhdistetyn syötteen");
+  assert.match(source, /wizardControl\.readDrive\(\{ brake: carBrakeActive \}\)/, "auton ajo lukee samaa ohjainta");
+  assert.match(source, /wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "-y"/, "tikkaiden pystyakseli käyttää samaa ohjainta");
+  assert.match(source, /wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "x"/, "nosturin sivuakseli käyttää samaa ohjainta");
+  assert.match(source, /wizardControl\.beginJoystick\(e\.pointerId,/, "joystickin osoitin rekisteröidään keskitetysti");
+  assert.match(source, /wizardControl\.updateJoystick\(e\.pointerId, dx, dy\)/, "osoittimen sijainti kulkee keskitettyyn ohjaimeen");
+  assert.match(source, /wizardControl\.endJoystick\(wizardJoyPointerId\)/, "ohjaus vapautuu yhdestä paikasta");
+  assert.match(source, /wizardControl\.setKey\(e\.code, true\)/, "näppäimistö syöttää samaan ohjaimeen");
+  assert.match(source, /wizardControl\.setKey\(e\.code, false\)/, "näppäimen vapautus syöttää samaan ohjaimeen");
   assert.match(source, /e\.stopPropagation\(\);/, "joystick ei käynnistä vapaan kameran pointer-ohjausta");
   assert.match(source, /wizardJoyBasis = \{ fwd, right: \[-fwd\[2\], 0, fwd\[0\]\] \};/, "joystick lukitsee suunnan vedon alussa");
-  assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
-  assert.match(source, /if \(wizardJoy\.active\) slew \+= wizardJoyCurved\(\)\.x;/, "kääntö käyttää vastekäyrää");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-pystyrengas"/, "pystysuora palautusrengas");
   assert.match(source, /Babylon\.MeshBuilder\.CreatePolyhedron\("peli-palautus-kristalli", \{ type: 1, size: 0\.7 \}, scene\)/, "leijuva palautus-oktaedri");
