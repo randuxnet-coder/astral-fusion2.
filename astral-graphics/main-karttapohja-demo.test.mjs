@@ -1411,15 +1411,15 @@ test("karttapohja-demo: hahmonvaihto säilyttää POV-näkymän piilotuksen", ()
 test("karttapohja-demo: POV-tilasta poistuminen palauttaa myös hatRootin näkyviin", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const start = source.indexOf("function setPovMode(on) {");
-  const end = source.indexOf("\\n  }", start);
+  const end = source.indexOf("\n  }", start);
   assert.ok(start !== -1 && end > start, "setPovMode löytyy");
   const body = source.slice(start, end);
-  assert.match(body, /wizardRenderer\\.root\\.setEnabled\\(false\\)/,
+  assert.match(body, /wizardRenderer\.root\.setEnabled\(false\)/,
     "POV piilottaa hahmon juuren");
-  assert.match(body, /wizardRenderer\\.hatRoot\\.setEnabled\\(false\\)/,
+  assert.match(body, /wizardRenderer\.hatRoot\.setEnabled\(false\)/,
     "POV piilottaa hatun erikseen");
-  assert.match(body, /wizardRenderer\\.root\\.setEnabled\\(true\\)/,
+  assert.match(body, /wizardRenderer\.root\.setEnabled\(true\)/,
     "POV:stä poistuminen palauttaa hahmon juuren");
-  assert.match(body, /wizardRenderer\\.hatRoot\\.setEnabled\\(true\\)/,
+  assert.match(body, /wizardRenderer\.hatRoot\.setEnabled\(true\)/,
     "POV:stä poistuminen palauttaa hatun näkyviin");
 });
