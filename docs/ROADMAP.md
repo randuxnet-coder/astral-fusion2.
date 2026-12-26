@@ -181,3 +181,35 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Taikuri 3.0 — avoauto ja Senaatintorin ajettava pelialue (26.12.2026)
+
+**Tila: suunniteltu / toteutus seuraavaksi.** Tämä työ kuuluu yksinomaan Taikuri 3.0:n Senaatintorin karttapohjan pelinäkymään (/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0). Sitä ei toteuteta Seikka-/lohikäärmekenttään eikä kristallikentän vanhaan näkymään.
+
+### Tavoite
+- Lisää Senaatintorin maailmaan yksi ajettava avoauto (3D-malli, ei pelkkä merkki tai käyttöliittymäkuvake).
+- Taikuri voi kävellä auton luo, nousta kuljettajan paikalle ja poistua autosta.
+- Autolla voi ajaa nopeasti Senaatintorin ympäristössä ja suunnistaa nykyiselle Senaatintorin kristallille.
+- Ajon aikana NPC-ihmisten kosketus ei vähennä taikurin elämiä eikä pysäytä autoa. Rakennusten, kioskien ja muiden kiinteiden ympäristöesteiden törmäykset säilyvät.
+- Autosta poistuttaessa normaali taikurin liikkuminen, NPC-kosketus ja elämäsäännöt palautuvat.
+- Kamera seuraa autoa ajon aikana. Ohjauksen on toimittava yhdellä sormella mobiilissa sekä näppäimistöllä.
+
+### Toteutusjärjestys
+1. Tarkista nykyiset ajoneuvomallit/-logiikat, Senaatintorin este- ja törmäysaineisto, kävelyohjaus, kamera sekä pelin NPC-/elämälogiikka. Älä tee rinnakkaista tai vanhaan kenttään kytkeytyvää toteutusta.
+2. Lisää ajoneuvon 3D-geometria Astralin omalla mallinnus-/geometriapolulla projektin P0-TOOL-säännön mukaisesti. Älä käytä ulkoista valmista 3D-mallia.
+3. Toteuta auton tila, sisään-/ulosnousu, kiihtyvyys, ohjaus, jarrutus ja ympäristöesteiden törmäystarkistus erillisinä testattavina logiikkoina.
+4. Kytke NPC-ihmisten kosketus- ja elämärangaistus pois vain ajoneuvotilassa; varmista, että normaali sääntö palautuu poistuttaessa.
+5. Lisää kamera- ja mobiiliohjaus, kristallille ajamisen tavoite sekä selkeä sisään-/ulosnousutoiminto.
+6. Lisää yksikkö- ja integraatiotestit: sisään/ulos, ajosuunta/nopeus, rakennuseste, NPC-immuniteetti, elämien säilyminen ja normaalin törmäyssäännön palautuminen.
+7. Aja CI, julkaise vain Preview-haara ja testaa oikea Taikuri 3.0 Senaatintori -reitti selaimessa sekä erikseen fyysisellä Android-laitteella. Kirjaa lähde-SHA, Preview-URL ja tulokset.
+
+### Hyväksymiskriteerit
+- Auto näkyy oikeassa Senaatintori-maailmassa ja taikuri istuu sen kuljettajan paikalla.
+- Yhden sormen ohjaus on käyttökelpoinen; kamera seuraa autoa ja auton voi pysäyttää sekä siitä poistua.
+- Auto ei läpäise kiinteitä ympäristöesteitä; NPC-ihmiset eivät vahingoita taikuria ajon aikana.
+- Jalankulkutilassa aiemmat NPC- ja elämäsäännöt toimivat muuttumattomina.
+- Kristallille pääsee ajamalla; testit eivät koske Seikka-/lohikäärmekenttää.
+- Preview on testattu; tuotantoon yhdistäminen/julkaisu vaatii erillisen hyväksynnän.
+
+**Rajaus:** ei moninpeliautoilua, liikennesimulaatiota, uusia NPC-ajoneuvoja eikä lohikäärmekentän muutoksia tässä ensimmäisessä versiossa.
