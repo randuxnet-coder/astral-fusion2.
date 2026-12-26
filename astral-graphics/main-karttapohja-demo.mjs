@@ -2294,6 +2294,34 @@ try {
     runtime.camera.beta = Math.acos(Math.max(-1, Math.min(1, -cf[1])));
     runtime.camera.alpha = Math.atan2(-cf[2], -cf[0]);
   }
+  // Päivitä näkyvän 3D-hahmon juuri heti pelitilan liikkeen jälkeen,
+  // ennen animaatioiden/meshien synkronointia. Jos pose- tai mesh-päivitys
+  // heittää poikkeuksen, hahmo ei saa jäädä edelliseen ruutukoordinaattiin.
+  function syncWizardRootTransform() {
+    if (!wizardRenderer) return;
+    if (wiz.mode === "ride") {
+      const tram = trams.find((t) => t.key === wiz.tramKey);
+      if (tram) {
+        const pose = tram.run.pose();
+        const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+        wizardRenderer.root.position = new Babylon.Vector3(wp[0], wp[1], wp[2]);
+        wizardRenderer.root.rotation = new Babylon.Vector3(0, tramWorldYaw(pose.headingRad), 0);
+      }
+      return;
+    }
+    const y = wiz.mode === "car"
+      ? groundYAt(carState.x, carState.z) + 1.05
+      : wiz.mode === "climb"
+        ? wiz.y
+        : wiz.mode === "cab"
+          ? CRANE_CAB.floorY
+          : (wiz.y ?? groundYAt(wiz.x, wiz.z));
+    const seatX = -0.48, seatZ = -0.45;
+    const x = wiz.mode === "car" ? carState.x + seatX * Math.cos(carState.yaw) + seatZ * Math.sin(carState.yaw) : wiz.x;
+    const z = wiz.mode === "car" ? carState.z - seatX * Math.sin(carState.yaw) + seatZ * Math.cos(carState.yaw) : wiz.z;
+    wizardRenderer.root.position = new Babylon.Vector3(x, y, z);
+    wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
+  }
   function stepWizard() {
     // Aktiivinen renderöijä johdetaan aina hahmovalinnasta.
     // Tämä estää vanhan V1-/3.0-renderöijäviitteen jäämisen
@@ -2527,6 +2555,9 @@ try {
       if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
       if (craneStickRight) craneStickRight.rotation.z = tilts.right;
     }
+    // 3D-juuri synkataan heti liikkeen jälkeen; mesh-animaation virhe ei saa
+    // jättää varsinaista hahmoa paikalleen, vaikka 2D-sijainti jo muuttui.
+    syncWizardRootTransform();
     // Seikka-peli (2026-12-23): pelin askel taikurin liikkeen
     // jälkeen — ihmiset jahtaavat, keräys/palautus/kosketus.
     // Vain kävellessä (walk) kerätään, palautetaan ja kosketetaan;
