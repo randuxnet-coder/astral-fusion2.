@@ -765,7 +765,7 @@ test('avoautossa NPC-kosketus ohitetaan mutta kristalli kerätään', () => {
     active: true,
     ignorePeople: true,
     dt: 0,
-  }, { colliders: noColliders, groundYAt: flatGround });
+  }, noColliders);
   assert.equal(r.state.lives, 3, 'NPC ei vie elämää autossa');
   assert.equal(r.state.crystals[0].state, 'carried', 'auto kerää kristallin');
 });
