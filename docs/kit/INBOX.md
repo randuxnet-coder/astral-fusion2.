@@ -1878,3 +1878,8 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Avoinna / ei väitetä valmiiksi:** visuaalisten seinämeshien täydellinen sisällyttäminen kameran okkluusioaineistoon pitää vielä todentaa; Taikuri 3.0:n varsinaisen näkymättömyyden juurisyy on edelleen avoin (diag on nyt näkyvämpi); selain-/puhelintestiä ei ole ajettu. Kristallin keräyksen selainpolkua ei muutettu.
 
 **Seuraava:** aja koko CI, korjaa mahdolliset test/build-virheet, pyydä erillinen lupa Vercel Preview -julkaisuun ja tee sen jälkeen kohdennettu selainpelitesti. Ei tuotantojulkaisua, mergeä tai aliasmuutoksia ilman käyttäjän erillistä hyväksyntää.
+
+
+### 2026-12-26 — ChatGPT: kosketussäteen päätöksen täsmennys
+
+Aiemman korjauskierroksen INBOX-merkinnässä ilmoitettu 0,8 m kosketussäde peruttiin ennen validointia. Koodin `SENATINTORI_PELI_KOSKETUS_SADE_M` tarkoittaa NPC:n ja pelaajan välistä elämärangaistuksen törmäyssäteettä, ei kosketusnäytön ohjauksen osumatarkkuutta. 0,8 m kasvattaisi osumia ja olisi vastoin tavoitetta vähentää ihmisten aiheuttamia elämänmenetyksiä. Säde pidetään siksi 0,6 metrissä, joka on myös aiemman korjauskierroksen testattu arvo. Kuuden ihmisen määrä säilyy.
