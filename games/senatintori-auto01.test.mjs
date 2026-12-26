@@ -34,3 +34,11 @@ test("auto osuu myös kioskin kaltaisiin kiinteisiin esteisiin", () => {
   const kiosk = [{ kind: "kiosk", min: [-1, 0, -1], max: [1, 3, 1] }];
   assert.equal(senatintoriCarCollidesAt(0, 0, kiosk), true);
 });
+
+test("jarru hidastaa ja pysäyttää myös kaasusyötteen aikana", () => {
+  let s = { ...createSenatintoriCarState(), mode: "driving", speed: 8 };
+  s = senatintoriCarStep(s, { throttle: 1, brake: 1 }, 0.1);
+  assert.ok(s.speed < 8);
+  for (let i = 0; i < 20; i++) s = senatintoriCarStep(s, { throttle: 1, brake: 1 }, 0.1);
+  assert.equal(s.speed, 0);
+});
