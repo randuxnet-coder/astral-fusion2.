@@ -2814,7 +2814,6 @@ try {
   // muualla. Ikkunan blur tyhjentää näppäimet; mikä tahansa
   // napautus dokumentissa palauttaa fokuksen canvasille.
   const resetWalkInput = () => {
-    wizardKeys.clear();
     wizardWalkControl.reset();
     wizardJoySetKnob();
   };
