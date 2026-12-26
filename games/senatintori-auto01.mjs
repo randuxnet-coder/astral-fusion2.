@@ -35,7 +35,7 @@ export function senatintoriCarStep(state, input = {}, dt = 0, env = {}) {
   const throttle = clamp(input.throttle, -1, 1);
   const steer = clamp(input.steer, -1, 1);
   const brake = clamp(input.brake, 0, 1);
-  const target = throttle >= 0 ? throttle * SENATINTORI_CAR_MAX_SPEED_M_S : throttle * SENATINTORI_CAR_REVERSE_SPEED_M_S;
+  const target = brake > 0 ? 0 : throttle >= 0 ? throttle * SENATINTORI_CAR_MAX_SPEED_M_S : throttle * SENATINTORI_CAR_REVERSE_SPEED_M_S;
   const accel = brake > 0 ? SENATINTORI_CAR_BRAKE_M_S2 * brake : SENATINTORI_CAR_ACCEL_M_S2;
   s.speed += clamp(target - s.speed, -accel * step, accel * step);
   if (Math.abs(throttle) < 0.01 && brake < 0.01) {
