@@ -1437,8 +1437,13 @@ test("Taikuri 3.0: 3D-juuri päivittyy ennen pose- ja mesh-synkronointia", () =>
   assert.ok(movement > start, "juuren synkronointi kutsutaan peliaskeleessa");
   assert.ok(gameStep > movement, "juuri päivitetään ennen pelin sivuvaikutuksia");
   assert.ok(meshSync > movement, "juuri päivitetään ennen mesh-animaation synkronointia");
-  assert.match(source, /function syncWizardRootTransform\(\)[\\s\\S]*?wizardRenderer\.root\.position = new Babylon\.Vector3\(x, y, z\)/,
+  const rootSyncStart = source.indexOf("function syncWizardRootTransform() {");
+  const rootSyncEnd = source.indexOf("function stepWizard() {", rootSyncStart);
+  const rootSync = source.slice(rootSyncStart, rootSyncEnd);
+  assert.ok(rootSyncStart >= 0 && rootSyncEnd > rootSyncStart, "3D-juuren synkronointifunktio löytyy");
+  assert.ok(rootSync.includes("wizardRenderer.root.position = new Babylon.Vector3(x, y, z)"),
     "3D-juuri johdetaan todellisista pelikoordinaateista");
-  assert.match(source, /wiz\.mode === "car" \? carState\.x \+ seatX[\\s\\S]*?wiz\.mode === "car" \? carState\.z - seatX/,
+  assert.ok(rootSync.includes('wiz.mode === "car" ? carState.x + seatX')
+    && rootSync.includes('wiz.mode === "car" ? carState.z - seatX'),
     "autossa istuvan Taikurin juuri seuraa auton sijaintia");
 });
