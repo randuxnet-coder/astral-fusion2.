@@ -48,30 +48,35 @@ export function createWizardWalkControl({ response = (m) => m } = {}) {
     pointerUp();
   }
 
-  function read(camera) {
-    const forward = normalize(camera?.forward?.x ?? 0, camera?.forward?.z ?? 0);
-    const right = normalize(camera?.right?.x ?? 0, camera?.right?.z ?? 0);
+  function readAxes() {
     const keyForward = Number(keys.has("KeyW") || keys.has("ArrowUp"))
       - Number(keys.has("KeyS") || keys.has("ArrowDown"));
     const keyRight = Number(keys.has("KeyD") || keys.has("ArrowRight"))
       - Number(keys.has("KeyA") || keys.has("ArrowLeft"));
     const magnitude = Math.hypot(stickX, stickY);
     const curved = magnitude > 0 ? clamp(response(magnitude), 0, 1) / magnitude : 0;
-    const touchForward = -stickY * curved;
-    const touchRight = stickX * curved;
-    const rawX = forward.x * (keyForward + touchForward) + right.x * (keyRight + touchRight);
-    const rawZ = forward.z * (keyForward + touchForward) + right.z * (keyRight + touchRight);
-    const moveLength = Math.hypot(rawX, rawZ);
-    const scale = moveLength > 1 ? 1 / moveLength : 1;
-    const move = { x: rawX * scale, z: rawZ * scale };
+    const y = keyForward - stickY * curved;
+    const x = keyRight + stickX * curved;
     const active = keyForward !== 0 || keyRight !== 0 || pointerId !== null;
     const run = keys.has("ShiftLeft") || keys.has("ShiftRight")
       || (pointerId !== null && magnitude >= 0.9);
-    return { move, active, run };
+    return { x, y, active, run };
+  }
+
+  function read(camera) {
+    const forward = normalize(camera?.forward?.x ?? 0, camera?.forward?.z ?? 0);
+    const right = normalize(camera?.right?.x ?? 0, camera?.right?.z ?? 0);
+    const axes = readAxes();
+    const rawX = forward.x * axes.y + right.x * axes.x;
+    const rawZ = forward.z * axes.y + right.z * axes.x;
+    const moveLength = Math.hypot(rawX, rawZ);
+    const scale = moveLength > 1 ? 1 / moveLength : 1;
+    const move = { x: rawX * scale, z: rawZ * scale };
+    return { move, active: axes.active, run: axes.run };
   }
 
   return {
-    keys, keyDown, keyUp, pointerDown, pointerMove, pointerUp, reset, read,
+    keys, keyDown, keyUp, pointerDown, pointerMove, pointerUp, reset, read, readAxes,
     getState: () => ({ pointerId, x: stickX, y: stickY, keys: [...keys].sort() }),
   };
 }
