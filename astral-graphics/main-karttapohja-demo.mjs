@@ -3389,6 +3389,21 @@ try {
     const clockAngles = clockHandAngles(dayNight.hour);
     // Apuikkunan tila kerran (vaihto/kompassi/suuntima diagissa).
     const mapState = mapWindow?.getState?.();
+    // Vertaa samaa loogista wiz-tilaa 2D-kartan merkkiin ja 3D-juureen.
+    // Maailmanpaikka pakotetaan päivittymään ennen lukua, jotta diag
+    // paljastaa myös mahdollisen parent-muunnoksen tai jumiutuneen juuren.
+    let wizardRootAbsolutePosition = null;
+    if (wizardRenderer?.root) {
+      try {
+        wizardRenderer.root.computeWorldMatrix?.(true);
+        const p = wizardRenderer.root.getAbsolutePosition?.() ?? wizardRenderer.root.absolutePosition;
+        if (p) wizardRootAbsolutePosition = {
+          x: Math.round(p.x * 100) / 100,
+          y: Math.round(p.y * 100) / 100,
+          z: Math.round(p.z * 100) / 100,
+        };
+      } catch { /* diag ei saa pysäyttää pelisilmukkaa */ }
+    }
     return {
       backend: core.backend,
       fps: Math.round(lastFps),
@@ -3512,6 +3527,13 @@ try {
         // freeze, hookY/loadY olivat 40-avaimen olion pohjalla.
         x: Math.round(wiz.x * 100) / 100,
         z: Math.round(wiz.z * 100) / 100,
+        // 2D-kartta lukee saman wiz.x/z:n getWizard-kutsun kautta.
+        rootPosition: wizardRenderer?.root?.position ? {
+          x: Math.round(wizardRenderer.root.position.x * 100) / 100,
+          y: Math.round(wizardRenderer.root.position.y * 100) / 100,
+          z: Math.round(wizardRenderer.root.position.z * 100) / 100,
+        } : null,
+        rootAbsolutePosition: wizardRootAbsolutePosition,
         y: Math.round((wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z))) * 100) / 100,
         mode: wiz.mode,
         character,
