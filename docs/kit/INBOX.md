@@ -1853,3 +1853,28 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Selaintarkistus tekemättä (pääagentti, vaatii pushin + previewn, puhelin pysty):** (1) oletustila puhdas 3D (vain joystick + valikkonappi + yhden rivin tila); (2) vetolaatikko aukeaa/sulkeutuu (nappi, pyyhkäisy alas, taustan napautus); ruudukko yhdellä näytöllä, kaikki napit ≥ 44 px, ryhmittely + näkyvyyssäännöt (Ratikka/Nosturi ilmestyvät paikan mukaan); (3) infopaneeli yhden rivin, avaus/sulkeminen napautuksella; (4) apuikkunan vaihto + suuntima yhä toimivat (painike + tuplanapautus canvasille/otsikkoon; napautus vain suuntima, pitkä painallus kävelee + kultainen rengas täyttyy); (5) nipistyszoom ei kadota mitään; (6) diag `swapped`/`compassDeg`/`bearingDeg`/`bearingDistM` muuttuvat `?diag=wizard`-tulosteessa; diag tiivistettynä ei peitä karttaa; (7) joystick ei jää minkään paneelin taakse; Taikuri-laatikon "–" tavoitettavissa; (8) veto katkaisee seurannan ("Vapaa kamera"); joystick peruuttaa kävelyn; (9) jatkossa: loitsu ajoitetulla kuvalla osoitusvaiheen aikana (0,4–1,0 s), valorivi yöllä etelästä, ohjaamo tikkailta (152, 68.28), olkapolettien muoto.
 
 **Avoimet:** loitsu/valorivi/ohjaamo/olkapoletit kuten ennen (ei tässä kierroksessa); `feature/apuikkuna-vaihto` odottaa yhä merge-päätöstä — tämä haara on sen päälle rakennettu yhdistelmä, ei korvaa sitä.
+
+
+## 2026-12-26 — ChatGPT: Seikka-pelitestin korjauskierros 1
+
+**Lähtökohta:** tuotantopelitesti (39 min) pysähtyi tasolle 1: kristallia ei kerätty, taikuri juuttui kojun pöytään, ihmiskosketukset veivät elämiä ja uudelleenkäynnistyksen jälkeen hahmo ilmestyi nosturin tasanteelle. Käyttäjän analyysin mukaan puhdas keräyslogiikka on jo Node-testeillä kunnossa; korjausten painopiste on demo–peli–selain-liitoksessa.
+
+**Haara:** `fix/seikka-playability-20261226`, luotu nykyisestä `main)-haarasta, jossa PR #121:n Taikuri 3.0:n oletuskävelymuutos on jo mukana. Ei muutoksia mainiin, ei mergeä eikä tuotantotoimia.
+
+**Toteutetut lähdekoodimuutokset:**
+1. `goToNearestStop` purkaa nyt myös `climb`-tilan ennen pysäkille siirtämistä.
+2. Nosturin tikaskiipeäminen etenee automaattisesti painikkeesta; W/S ja joystick voivat edelleen muuttaa suuntaa. Kiipeämisnopeus nostettu 1,0 → 2,5 m/s.
+3. `wizard30)-diagnostiikka siirretty JSON-tulosteen alkuun ja 3.0:n näkyvyys/mesh-määrä lisätty tilariville. Tämä parantaa diagnostiikan luettavuutta, ei väitä näkymättömyyden juurisyytä ratkaistuksi.
+4. Nosturille kävely käyttää nyt A*-reitittimen suoraa tikastavoitetta; vanha kadun suun välipiste poistettu.
+5. Ohjaamon oven lähestymisetäisyys 1,0 → 1,5 m.
+6. Uudelleenkäynnistys kirjoittaa aloituspaikan sekä V1- että 3.0-tallenneavaimeen.
+7. Apuikkunan kosketustyyli sallii pystysuuntaisen rullauksen (`touch-action: pan-y`).
+8. Hatun paikallinen sijainti lasketaan uudelleen poseeratusta päästä jokaisessa renderöintisynkronoinnissa.
+9. Kameran okkluusiokatto asetetaan heti, eikä 5 %/ruutu -sulava palautus jätä kameraa hetkeksi seinän sisään. Vapaan näkymän palautus säilyy pehmeänä.
+10. Ihmiskosketuksen säde 0,8 m; ihmisten määrä pysyy kuudessa kaikilla tasoilla.
+
+**Lisätyt regressiotestit:** kameran okkluusiokaton välitön soveltaminen, kiipeämis-/reset-/reititys-/diag-polut, hatun pose-seuranta, kosketussäde ja kuuden ihmisen määrä. Testien lopullinen tulos odottaa GitHub Actions -ajoa.
+
+**Avoinna / ei väitetä valmiiksi:** visuaalisten seinämeshien täydellinen sisällyttäminen kameran okkluusioaineistoon pitää vielä todentaa; Taikuri 3.0:n varsinaisen näkymättömyyden juurisyy on edelleen avoin (diag on nyt näkyvämpi); selain-/puhelintestiä ei ole ajettu. Kristallin keräyksen selainpolkua ei muutettu.
+
+**Seuraava:** aja koko CI, korjaa mahdolliset test/build-virheet, pyydä erillinen lupa Vercel Preview -julkaisuun ja tee sen jälkeen kohdennettu selainpelitesti. Ei tuotantojulkaisua, mergeä tai aliasmuutoksia ilman käyttäjän erillistä hyväksyntää.
