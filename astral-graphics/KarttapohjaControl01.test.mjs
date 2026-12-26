@@ -64,3 +64,17 @@ test("controller: run is based on explicit modifier or deliberate full joystick 
   control.updateJoystick(4, 0.95, 0);
   assert.equal(control.readWalk(camera).run, true);
 });
+
+test("controller: ladder and crane scalar axes share keyboard, joystick and held-button resolution", () => {
+  const control = createKarttapohjaControl({ joystickResponse: (m) => m });
+  control.setKey("KeyW", true);
+  control.beginJoystick(9, { forward: camera.forward, right: camera.right });
+  control.updateJoystick(9, 0.4, -0.5);
+  assert.equal(control.readAxis({
+    positiveKeys: ["KeyW"], negativeKeys: ["KeyS"], joystick: "-y",
+  }), 1);
+  assert.equal(control.readAxis({
+    positiveKeys: ["KeyD"], negativeKeys: ["KeyA"], joystick: "x", extra: -0.2,
+  }), 0.2);
+  assert.equal(control.readAxis({ joystick: "x", extra: 2 }), 1);
+});
