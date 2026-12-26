@@ -1320,8 +1320,8 @@ try {
   // konsolissa (vain kun viesti muuttuu, ettei se täytä lokia).
   let wizardStepError = null;
   let wizardStepErrorCount = 0;
-  const wizardKeys = new Set();
   const wizardWalkControl = createWizardWalkControl({ response: karttapohjaJoystickResponse });
+  const wizardKeys = wizardWalkControl.keys;
   const wizardJoy = {
     get x() { return wizardWalkControl.getState().x; },
     get y() { return wizardWalkControl.getState().y; },
@@ -2667,7 +2667,6 @@ try {
       if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped);
       return;
     }
-    wizardKeys.add(e.code);
     wizardWalkControl.keyDown(e.code);
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
@@ -2679,7 +2678,7 @@ try {
       if (e.code === "KeyR") ripaskaReq30 = true;
     } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
-  function onWizardKeyUp(e) { wizardKeys.delete(e.code); wizardWalkControl.keyUp(e.code); }
+  function onWizardKeyUp(e) { wizardWalkControl.keyUp(e.code); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
