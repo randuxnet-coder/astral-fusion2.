@@ -308,7 +308,7 @@ export function peliStep(state, input = {}, env = {}) {
     ...state,
     crystals: state.crystals.map((c) => ({ ...c })),
     people: state.people.map((p) => ({ ...p })),
-    rabbitDecoy: { ...(state.rabbitDecoy || { active: false, x: 0, z: 0 }) },
+    rabbitDecoy: { ...(state.rabbitDecoy || { active: false, grace: false, x: 0, z: 0 }) },
     highCrystals: (state.highCrystals || peliKorkeatKristallit()).map((c) => ({ ...c })),
     hookCollected: [...(state.hookCollected || [])],
     records: { ...(state.records || { bestLevel: 1, wins: 0 }) },
