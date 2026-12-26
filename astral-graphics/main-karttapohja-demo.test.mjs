@@ -1389,3 +1389,20 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   assert.match(html, /data-box="taikuri"[\s\S]*?id="wizardWalkToCraneBtn"[\s\S]*?data-box="ratikka"/, "kävele-nosturille-nappi Taikuri-laatikossa");
   assert.doesNotMatch(html, /data-box="nosturi"[\s\S]*?id="wizardWalkToCraneBtn"/, "kävele-nosturille-nappi ei Nosturi-laatikossa");
 });
+
+
+test("karttapohja-demo: hahmonvaihto säilyttää POV-näkymän piilotuksen", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const start = source.indexOf("function setCharacter30(id) {");
+  const end = source.indexOf("\n  let followWizard", start);
+  assert.ok(start !== -1 && end > start, "setCharacter30 löytyy");
+  const body = source.slice(start, end);
+  assert.match(body, /wizardRendererV1\.root\.setEnabled\(!is30 && !povMode\)/,
+    "V1 pysyy piilossa POV-tilassa myös hahmonvaihdossa");
+  assert.match(body, /wizardRendererV1\.hatRoot\.setEnabled\(!is30 && !povMode\)/,
+    "V1:n hattu pysyy piilossa POV-tilassa");
+  assert.match(body, /wizardRenderer30\.root\.setEnabled\(is30 && !povMode\)/,
+    "3.0 pysyy piilossa POV-tilassa myös hahmonvaihdossa");
+  assert.match(body, /wizardRenderer30\.hatRoot\.setEnabled\(is30 && !povMode\)/,
+    "3.0:n hattu pysyy piilossa POV-tilassa");
+});
