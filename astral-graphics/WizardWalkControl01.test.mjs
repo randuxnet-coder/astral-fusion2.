@@ -50,3 +50,14 @@ test("väärä osoitin ei voi vapauttaa aktiivista kosketusta", () => {
   assert.equal(c.pointerUp(5), false);
   assert.equal(c.getState().pointerId, 4);
 });
+
+test("legacy-lukijat ja ohjain käyttävät samaa näppäinjoukkoa", () => {
+  const c = createWizardWalkControl();
+  assert.ok(c.keys instanceof Set);
+  c.keyDown("KeyW");
+  assert.equal(c.keys.has("KeyW"), true);
+  c.keys.add("KeyA");
+  assert.deepEqual(c.read(camera).move, { x: -Math.SQRT1_2, z: Math.SQRT1_2 });
+  c.reset();
+  assert.equal(c.keys.size, 0);
+});
