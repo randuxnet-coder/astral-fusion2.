@@ -1369,5 +1369,6 @@ test("Taikuri 3.0 avoauto: fysiikka suoritetaan stepWizardin ajotilassa", () => 
   assert.match(liveLoop, /carBrakeActive/, "kosketusjarru ohjaa ajofysiikkaa");
   assert.match(source, /senatintoriCarBrakeButton\.addEventListener\("pointerdown"/, "mobiilijarru reagoi kosketukseen");
   assert.match(source, /const y = wiz\.mode === "car"[\s\S]*?const wizardWorldX = wiz\.mode === "car"/, "taikuri sijoitetaan kuljettajan istuimelle");
-  assert.match(source, /active: wiz\.mode === "walk"/, "NPC-kosketus on aktiivinen jälleen jalankulkutilassa");
+  assert.match(source, /active: wiz\.mode === "walk" \|\| wiz\.mode === "car"/, "keräys toimii kävelyssä ja autossa");
+  assert.match(source, /ignorePeople: wiz\.mode === "car"/, "autossa ohitetaan vain NPC-kosketus");
 });
