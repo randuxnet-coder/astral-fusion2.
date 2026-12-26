@@ -2688,7 +2688,9 @@ try {
       } else if (rabbitPhase === "active") {
         rabbitRoot.setEnabled(true);
         rabbitRoot.scaling = new Babylon.Vector3(1, 1, 1);
-        rabbitRoot.position = new Babylon.Vector3(rabbitState.x, peliGroundYAt(rabbitState.x, rabbitState.z), rabbitState.z);
+        const ground = peliGroundYAt(rabbitState.x, rabbitState.z);
+        const hop = Math.abs(Math.sin(rabbitState.elapsed * 9)) * 0.07;
+        rabbitRoot.position = new Babylon.Vector3(rabbitState.x, ground + hop, rabbitState.z);
         rabbitRoot.rotation = new Babylon.Vector3(0, rabbitState.yaw || 0, 0);
       } else if (rabbitPhase === "returning") {
         const t = Math.max(0, Math.min(1, rabbitState.returnElapsed / 0.9));
