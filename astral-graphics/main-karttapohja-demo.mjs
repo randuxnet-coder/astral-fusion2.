@@ -1570,7 +1570,10 @@ try {
     const climb = climbableLadder();
     const cab = cabEnterable();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
+    const wizard30Visible = character === TAIKURI30_ID
+      ? ` · 3.0 ${wizardRenderer30?.root?.isEnabled?.() ? "näkyy" : "piilossa"} (${wizardRenderer30?.wizardMeshes?.length ?? 0} mesh)`
+      : "";
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""}${wizard30Visible} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const boardBtn = document.querySelector("#wizardBoardBtn");
@@ -1590,14 +1593,9 @@ try {
       climbBtn.style.display = show ? "" : "none";
       if (show) climbBtn.textContent = wiz.onPlatform ? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";
     }
-    // Kävele nosturille (2026-12-23, kohta J): tikkaat ovat
-    // 2D-kartan kaakkoisreunan ulkopuolella, eikä pitkä painallus
-    // voi kohdistaa niihin — nappi vie taikurin tikkaiden luo
-    // kaksivaiheisesti (kadun suu -> tikkaat). Korjauskierros 5:
-    // nappi on AINA listalla, mistä vain — nosturille kävely on
-    // aina mahdollista (ratikasta/ohjaamosta/tikkailta palataan
-    // ensin kävelytilaan napin käsittelijässä). Tikkaiden luona
-    // näkyy "Kiipeä nosturiin" tämän rinnalla.
+    // Kävele nosturille: A*-reititin laskee suoran tavoitteen
+    // tikkaiden juurelle esteiden ympäri. Vanha kadun suun
+    // välipiste oli perua ajalta ennen reititintä.
     const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
     if (walkToCraneBtn) {
       walkToCraneBtn.style.display = "";
@@ -2715,16 +2713,15 @@ try {
   // päästyä (stepWizardin saapumishaara).
   const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
   if (walkToCraneBtn) walkToCraneBtn.addEventListener("click", () => {
-    // Korjauskierros 5: aina mahdollista mistä vain — ratikasta
-    // pois, ohjaamosta ulos (vain kun ovi on tasanteella, muuten
-    // jäädään ohjaamoon), kiipeäminen keskeytetään tikkaiden
-    // juurelle, sitten kaksivaiheinen kävely tikkaiden luo.
+    // Aina mahdollista mistä vain — ratikasta pois, ohjaamosta
+    // ulos (vain kun ovi on tasanteella) ja kesken kiipeämisen
+    // takaisin kävelytilaan. A*-reititin hoitaa reitin tikkaille.
     if (wiz.mode === "ride") alightTram();
     if (wiz.mode === "cab") exitCab();
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; wiz.y = groundYAt(wiz.x, wiz.z); }
     if (wiz.mode !== "walk") return;
-    craneWalkStage = 1;
-    setWalkTarget({ x: 65, z: 69 });
+    craneWalkStage = 0;
+    setWalkTarget({ x: CRANE_LADDER.x, z: CRANE_LADDER.z });
   });
   const cabBtn = document.querySelector("#wizardCabBtn");
   if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });
@@ -3418,7 +3415,21 @@ try {
     const clockAngles = clockHandAngles(dayNight.hour);
     // Apuikkunan tila kerran (vaihto/kompassi/suuntima diagissa).
     const mapState = mapWindow?.getState?.();
+    const wizard30Diag = wizardRenderer30 ? {
+      meshes: wizardRenderer30.wizardMeshes.length,
+      rootEnabled: wizardRenderer30.root.isEnabled(),
+      hatEnabled: wizardRenderer30.hatRoot.isEnabled(),
+      root: wizardRenderer30.root.position
+        ? {
+          x: Math.round(wizardRenderer30.root.position.x * 100) / 100,
+          y: Math.round(wizardRenderer30.root.position.y * 100) / 100,
+          z: Math.round(wizardRenderer30.root.position.z * 100) / 100,
+        }
+        : null,
+    } : null;
     return {
+      // 3.0-diagnoosi ensin: ei enää tiivistetyn JSON-diagin lopussa.
+      wizard30: wizard30Diag,
       backend: core.backend,
       fps: Math.round(lastFps),
       meshes: scene.meshes.length,
@@ -3600,24 +3611,6 @@ try {
         hookWorld: craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew).map((v) => Math.round(v * 100) / 100),
         stickLeftDeg: Math.round(craneSlewInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
         stickRightDeg: Math.round(craneHookInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
-        // Korjauskierros 6, kohta 1: 3.0:n meshit/näkyvyys/sijainti
-        // diagissa — selaintarkistus 2026-12-24: 3.0 ei näkynyt
-        // 3D:ssä, vaikka V1 näkyi; kenttä kertoo ovatko meshit
-        // olemassa mutta piilossa vai puuttuvatko ne kokonaan.
-        // Olion lopussa, jotta avainkentät pysyvät ensin
-        // (korjauskierros 3, kohta k: 2600 merkin ikkuna).
-        wizard30: wizardRenderer30 ? {
-          meshes: wizardRenderer30.wizardMeshes.length,
-          rootEnabled: wizardRenderer30.root.isEnabled(),
-          hatEnabled: wizardRenderer30.hatRoot.isEnabled(),
-          root: wizardRenderer30.root.position
-            ? {
-              x: Math.round(wizardRenderer30.root.position.x * 100) / 100,
-              y: Math.round(wizardRenderer30.root.position.y * 100) / 100,
-              z: Math.round(wizardRenderer30.root.position.z * 100) / 100,
-            }
-            : null,
-        } : null,
       } : null,
       // Kamera (2026-12-18): nousun kameran vianmääritys — puhdas
       // ajotarkistus näytti, että kamera jää yleisnäkymään vaikka
