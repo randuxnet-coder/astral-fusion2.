@@ -280,14 +280,15 @@ const dist3d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 /**
  * Pelin askel.
- * input: { wizard: { x, z, y }, active: bool, dt,
+ * input: { wizard: { x, z, y }, active: bool, ignorePeople?: bool, dt,
  *   freeze: { x, z } | null (3.0:n loitsu alkoi — jäädytys
  *   8 m säteellä, 3 s, jäähdytys 10 s),
  *   hook: { x, y, z } | null, load: { x, y, z } | null
  *   (nosturin koukku/kuorma maailmassa — vain ohjaamossa) }
- *   — active on tosi vain kun taikuri kävelee (walk-tila):
- *   kyydissä / tikkailla / ohjaamossa keräys, palautus ja
- *   kosketus eivät tapahdu, mutta ihmiset jahtaavat yhä
+ *   — active on tosi kun hahmo voi kerätä/palauttaa (kävely tai auto);
+ *   ignorePeople ohittaa vain NPC-kosketuksen ajoneuvossa.
+ *   Ratikassa / tikkailla / ohjaamossa keräys ja palautus eivät tapahdu,
+ *   mutta ihmiset jahtaavat yhä
  *   taikurin (x, z) -paikkaa maan tasalla. Koukulla keräys
  *   toimii myös ohjaamossa (active=false). dt sekunteina
  *   (rajataan 0..0,5).
@@ -410,7 +411,7 @@ export function peliStep(state, input = {}, env = {}) {
   // ilman taukoa kosketus maksaisi vain elämän, ei kannettuja
   // kristalleja. Törmännyt ihminen syntyy uudelleen kauimpaan
   // syntypisteeseen. Jäätyneet eivät kosketa.
-  if (active && s.time >= (s.invulnerableUntil || 0)) {
+  if (active && !input?.ignorePeople && s.time >= (s.invulnerableUntil || 0)) {
     const hit = s.people.find((p) => (p.frozenUntil || 0) <= s.time
       && dist2d(p.x, p.z, wiz.x, wiz.z) < SENATINTORI_PELI_KOSKETUS_SADE_M);
     if (hit) {
