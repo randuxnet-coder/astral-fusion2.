@@ -1426,3 +1426,19 @@ test("Taikuri 3.0 Senaatintori: WebGL2 on vakio, WebGPU vain erikseen pyydettyn�
   assert.doesNotMatch(source, /requestedBackend !== "webgl2"/,
     "backend-parametrin puuttuminen ei saa valita WebGPU:ta");
 });
+
+
+test("Taikuri 3.0: 3D-juuri p채ivittyy ennen pose- ja mesh-synkronointia", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const start = source.indexOf("function stepWizard() {");
+  const movement = source.indexOf("syncWizardRootTransform();", start);
+  const gameStep = source.indexOf("const peliResult = peliStep", start);
+  const meshSync = source.indexOf("wizardRenderer.sync(live);", start);
+  assert.ok(movement > start, "juuren synkronointi kutsutaan peliaskeleessa");
+  assert.ok(gameStep > movement, "juuri p채ivitet채채n ennen pelin sivuvaikutuksia");
+  assert.ok(meshSync > movement, "juuri p채ivitet채채n ennen mesh-animaation synkronointia");
+  assert.match(source, /function syncWizardRootTransform\(\)[\\s\\S]*?wizardRenderer\.root\.position = new Babylon\.Vector3\(x, y, z\)/,
+    "3D-juuri johdetaan todellisista pelikoordinaateista");
+  assert.match(source, /wiz\.mode === "car" \? carState\.x \+ seatX[\\s\\S]*?wiz\.mode === "car" \? carState\.z - seatX/,
+    "autossa istuvan Taikurin juuri seuraa auton sijaintia");
+});
