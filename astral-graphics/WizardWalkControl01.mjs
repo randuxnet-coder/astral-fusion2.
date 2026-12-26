@@ -59,10 +59,11 @@ export function createWizardWalkControl({ response = (m) => m } = {}) {
     const curved = magnitude > 0 ? clamp(response(magnitude), 0, 1) / magnitude : 0;
     const touchForward = -stickY * curved;
     const touchRight = stickX * curved;
-    const move = normalize(
-      forward.x * (keyForward + touchForward) + right.x * (keyRight + touchRight),
-      forward.z * (keyForward + touchForward) + right.z * (keyRight + touchRight),
-    );
+    const rawX = forward.x * (keyForward + touchForward) + right.x * (keyRight + touchRight);
+    const rawZ = forward.z * (keyForward + touchForward) + right.z * (keyRight + touchRight);
+    const moveLength = Math.hypot(rawX, rawZ);
+    const scale = moveLength > 1 ? 1 / moveLength : 1;
+    const move = { x: rawX * scale, z: rawZ * scale };
     const active = keyForward !== 0 || keyRight !== 0 || pointerId !== null;
     const run = keys.has("ShiftLeft") || keys.has("ShiftRight")
       || (pointerId !== null && magnitude >= 0.9);
