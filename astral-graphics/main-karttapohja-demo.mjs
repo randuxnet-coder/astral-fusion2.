@@ -1430,7 +1430,6 @@ try {
   let wizardStepErrorCount = 0;
   const wizardControl = createKarttapohjaControl({ joystickResponse: karttapohjaJoystickResponse });
   const wizardKeys = wizardControl.keys;
-  const wizardJoy = { x: 0, y: 0, active: false };
   // Joystickin vastekäyrä (korjauskierros 3, kohta l): raaka
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
@@ -2982,14 +2981,13 @@ try {
     knob.style.pointerEvents = "none";
     knob.style.userSelect = "none";
   }
-  let wizardJoyPointerId = null;
-  let wizardJoyBasis = null;
   function wizardJoySetKnob() {
     if (!knob) return;
-    knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`;
+    const joy = wizardControl.getJoystickState();
+    knob.style.transform = `translate(${joy.x * 34}px, ${joy.y * 34}px)`;
   }
   function wizardJoyUpdate(e) {
-    if (!stick || e.pointerId !== wizardJoyPointerId) return;
+    if (!stick || wizardControl.getJoystickState().pointerId !== e.pointerId) return;
     const r = stick.getBoundingClientRect();
     const radius = Math.max(1, Math.min(r.width, r.height) / 2);
     let dx = (e.clientX - (r.left + r.width / 2)) / radius;
@@ -2997,48 +2995,38 @@ try {
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
     if (!wizardControl.updateJoystick(e.pointerId, dx, dy)) return;
-    wizardJoy.x = dx; wizardJoy.y = dy;
     wizardJoySetKnob();
   }
   function onWizardJoyDown(e) {
     // Kosketus joystickilla ei saa käynnistää Babylonin canvas-kameravetoa.
     e.preventDefault();
     e.stopPropagation();
-    if (wizardJoyPointerId !== null) return;
+    if (wizardControl.getJoystickState().active) return;
     const camDir = runtime.camera.target.subtract(runtime.camera.position);
     const fwd = [camDir.x, 0, camDir.z];
     const len = Math.hypot(fwd[0], fwd[2]) || 1;
     fwd[0] /= len; fwd[2] /= len;
-    wizardJoyBasis = { fwd, right: [-fwd[2], 0, fwd[0]] };
     if (!wizardControl.beginJoystick(e.pointerId, {
       forward: { x: fwd[0], z: fwd[2] },
       right: { x: -fwd[2], z: fwd[0] },
     })) return;
-    wizardJoyPointerId = e.pointerId;
-    wizardJoy.active = true;
     try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkunatason kuuntelu jatkaa */ }
     wizardJoyUpdate(e);
   }
   function onWizardJoyMove(e) {
-    if (!wizardJoy.active || e.pointerId !== wizardJoyPointerId) return;
+    if (wizardControl.getJoystickState().pointerId !== e.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
     wizardJoyUpdate(e);
   }
   function onWizardJoyEnd(e) {
-    if (wizardJoyPointerId === null || (e?.pointerId != null && e.pointerId !== wizardJoyPointerId)) return;
-    wizardControl.endJoystick(wizardJoyPointerId);
-    wizardJoyPointerId = null;
-    wizardJoyBasis = null;
-    wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
+    const joy = wizardControl.getJoystickState();
+    if (!joy.active || (e?.pointerId != null && e.pointerId !== joy.pointerId)) return;
+    wizardControl.endJoystick(joy.pointerId);
+    wizardJoySetKnob();
   }
   function resetWizardInput() {
     wizardControl.reset();
-    wizardJoyPointerId = null;
-    wizardJoyBasis = null;
-    wizardJoy.active = false;
-    wizardJoy.x = 0;
-    wizardJoy.y = 0;
     wizardJoySetKnob();
   }
   // Jos selain menettää fokuksen tai puhelin vaihtaa sovellusta,
@@ -3797,13 +3785,16 @@ try {
         mode: wiz.mode,
         logic: { x: Math.round(wiz.x * 100) / 100, z: Math.round(wiz.z * 100) / 100 },
         moving: !!wiz.moving,
-        joystick: {
-          active: !!wizardJoy.active,
-          x: Math.round(wizardJoy.x * 1000) / 1000,
-          y: Math.round(wizardJoy.y * 1000) / 1000,
-          pointerId: wizardJoyPointerId,
-          basisSet: !!wizardJoyBasis,
-        },
+        joystick: (() => {
+          const joy = wizardControl.getJoystickState();
+          return {
+            active: joy.active,
+            x: Math.round(joy.x * 1000) / 1000,
+            y: Math.round(joy.y * 1000) / 1000,
+            pointerId: joy.pointerId,
+            basisSet: joy.basisSet,
+          };
+        })(),
         renderer: wizardRenderer ? {
           kind: wizardRenderer === wizardRenderer30 ? "taikuri-3-0" : "taikuri-v1",
           enabled: wizardRenderer.root.isEnabled(),
