@@ -1216,6 +1216,10 @@ try {
   // noususta, kiipeämisestä, ohjaamoon menosta ja
   // "Pysäkille"-napista. Toimii molemmilla hahmoilla.
   let walkTarget = null;
+  // Automaattinen kiipeäminen: painike käynnistää koko nousun/laskun;
+  // suunta valitaan lähtötilan mukaan. Manuaalinen W/S/joystick voi
+  // edelleen muuttaa suuntaa kesken kiipeämisen.
+  let climbAutoDirection = 1;
   // Kävely nosturille (2026-12-23 korjauskierros, kohta J):
   // kaksivaiheinen — ensin kadun suulle (65,69), sitten katua
   // pitkin tikkaiden luo (152,66.5). Suora linja torilta
@@ -1398,6 +1402,7 @@ try {
   function startClimb() {
     if (!climbableLadder()) return;
     setWalkTarget(null); // kävely kohteeseen peruuntuu kiipeämisestä
+    climbAutoDirection = wiz.onPlatform ? -1 : 1;
     wiz.mode = "climb";
     wiz.x = CRANE_LADDER.x;
     wiz.z = CRANE_LADDER.z;
@@ -1510,6 +1515,16 @@ try {
     // teleportissa — muuten vanha suuntima jää voimaan ja
     // näyttää siltä kuin nappi "vain asettaisi suuntiman".
     try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
+    // Kaikki erikoistilat puretaan ennen siirtoa. Erityisesti
+    // kiipeämistila jäi aiemmin päälle: x/z siirtyivät pysäkille,
+    // mutta mode="climb" säilyi ja W/joystick yritti yhä liikuttaa
+    // taikuria tikkailla (tuotantopelitesti 2026-12-26).
+    if (wiz.mode === "climb") {
+      wiz.mode = "walk";
+      wiz.climbPhase = 0;
+      wiz.y = groundYAt(wiz.x, wiz.z);
+      wiz.onPlatform = false;
+    }
     // Toimii myös ratikassa: ensin pois kyydistä, sitten lähimmälle
     // pysäkille — muuten "Pysäkille" ei tehnyt mitään kyydissä ja
     // kamera jäi osoittamaan rakennuksia (selaintarkistus 2026-12-18).
@@ -1764,6 +1779,13 @@ try {
     // Oletuskävely myös uudelleenkäynnistyksessä (Mika 2026-12-24):
     // aloituksesta (20,46) karusellille, kuten latauksessa.
     setWalkTarget(SENATINTORI_PELI_KARUSELLI);
+    // Nollaus kirjoittaa aloituspaikan molempiin hahmotallenteisiin.
+    // Muuten ei-aktiivisen hahmon vanha sijainti voi palautua
+    // hahmonvaihdossa / varapolun kautta.
+    const resetProgress = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: wiz.yaw };
+    saveTaikuri(window.localStorage, resetProgress);
+    saveTaikuri30(window.localStorage, { ...resetProgress, spells: spellsCast, emotes: emotesUsed });
+    savePeli(window.localStorage, peli);
   }
   // Seikka-peli: tapahtumat (tason vaihto / peli ohi / voitto).
   // Keräys/palautus näkyvät HUDissa joka ruudulla, joten niille
@@ -2337,10 +2359,13 @@ try {
       // Kiipeäminen: W/↑ ylös, S/↓ alas, joystickin pystyveto
       // samaan suuntaan. Yläpäässä astutaan tasanteelle,
       // alapäässä takaisin maahan kävelemään.
-      let up = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) up += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) up -= 1;
-      if (wizardJoy.active) up += -wizardJoyCurved().y;
+      let up = climbAutoDirection;
+      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) up = 1;
+      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) up = -1;
+      if (wizardJoy.active) {
+        const joyUp = -wizardJoyCurved().y;
+        if (Math.abs(joyUp) > 0.15) up = joyUp;
+      }
       wiz = climbStep(wiz, { up }, dt);
       if (wiz.atTop) {
         wiz.mode = "walk";
