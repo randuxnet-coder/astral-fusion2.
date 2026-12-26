@@ -32,6 +32,7 @@
  * mieltä; kierto etenee 1 s välein 0,25 h.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
+import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
@@ -1320,6 +1321,7 @@ try {
   let wizardStepError = null;
   let wizardStepErrorCount = 0;
   const wizardKeys = new Set();
+  const wizardWalkControl = createWizardWalkControl({ response: karttapohjaJoystickResponse });
   const wizardJoy = { x: 0, y: 0, active: false };
   // Joystickin vastekäyrä (korjauskierros 3, kohta l): raaka
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
@@ -2195,16 +2197,14 @@ try {
       const fl = Math.hypot(fwd[0], fwd[2]) || 1;
       fwd[0] /= fl; fwd[2] /= fl;
       const right = [-fwd[2], 0, fwd[0]];
-      let ix = 0, iz = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) iz += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) iz -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) ix += 1;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) ix -= 1;
-      if (wizardJoy.active) { const j = wizardJoyCurved(); ix += j.x; iz += -j.y; }
+      const sampledWalk = wizardWalkControl.read({
+        forward: { x: fwd[0], z: fwd[2] },
+        right: { x: right[0], z: right[2] },
+      });
       // Manuaalinen liike peruuttaa kävelyn kohteeseen.
-      const manualMove = ix !== 0 || iz !== 0 || wizardJoy.active;
+      const manualMove = sampledWalk.active;
       if (manualMove && walkTarget) setWalkTarget(null);
-      let input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+      let input = sampledWalk.move;
       // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
       // suunta on suoraan kohteeseen (maailman koordinaateissa —
       // kameraan suhteutettu syöte korvataan suoralla suunnalla).
@@ -2241,15 +2241,14 @@ try {
       if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
         // törmäykset kirjaston estäjiin (world.obstacles()).
-        const runKey = wizardKeys.has("ShiftLeft") || wizardKeys.has("ShiftRight");
-        const runJoy = wizardJoy.active && Math.hypot(wizardJoyCurved().x, wizardJoyCurved().y) > 0.9;
+        const run = sampledWalk.run;
         let actionReq = null;
         if (spellReq30) { actionReq = "spell"; spellReq30 = false; }
         else if (bowReq30) { actionReq = "bow"; bowReq30 = false; }
         else if (victoryReq30) { actionReq = "victory"; victoryReq30 = false; }
         else if (ripaskaReq30) { actionReq = "ripaska"; ripaskaReq30 = false; }
         const prevAction = wiz.action?.kind || null;
-        wiz = taikuri30Step(wiz, { move: input, run: runKey || runJoy, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
+        wiz = taikuri30Step(wiz, { move: input, run, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
         jumpReq30 = false;
         if (prevAction !== "spell" && wiz.action?.kind === "spell") spellsCast++;
         // Kehityskierros 1: loitsu jäädyttää lähimmät ihmiset —
@@ -2665,6 +2664,7 @@ try {
       return;
     }
     wizardKeys.add(e.code);
+    wizardWalkControl.keyDown(e.code);
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
@@ -2675,7 +2675,7 @@ try {
       if (e.code === "KeyR") ripaskaReq30 = true;
     } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
-  function onWizardKeyUp(e) { wizardKeys.delete(e.code); }
+  function onWizardKeyUp(e) { wizardKeys.delete(e.code); wizardWalkControl.keyUp(e.code); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
@@ -2810,7 +2810,7 @@ try {
   // esim. Vercel-työkalupalkin iframe esikatselussa) tai fokus
   // muualla. Ikkunan blur tyhjentää näppäimet; mikä tahansa
   // napautus dokumentissa palauttaa fokuksen canvasille.
-  window.addEventListener("blur", () => { wizardKeys.clear(); });
+  window.addEventListener("blur", () => { wizardKeys.clear(); wizardWalkControl.reset(); });
   document.addEventListener("pointerdown", focusCanvas);
   focusCanvas();
   const stick = document.querySelector("#stick"), knob = document.querySelector("#knob");
@@ -2819,23 +2819,32 @@ try {
     knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`;
   }
   function wizardJoyUpdate(e) {
-    if (!stick) return;
+    if (!stick || wizardWalkControl.getState().pointerId !== e.pointerId) return;
     const r = stick.getBoundingClientRect();
-    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const radius = Math.max(1, Math.min(r.width, r.height) / 2);
+    let dx = (e.clientX - (r.left + r.width / 2)) / radius;
+    let dy = (e.clientY - (r.top + r.height / 2)) / radius;
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
+    if (!wizardWalkControl.pointerMove(e.pointerId, dx, dy)) return;
     wizardJoy.x = dx; wizardJoy.y = dy;
     wizardJoySetKnob();
   }
   function onWizardJoyDown(e) {
-    wizardJoy.active = true;
-    try { stick?.setPointerCapture(e.pointerId); } catch { /* veto ilman kaappausta */ }
-    wizardJoyUpdate(e);
     e.preventDefault();
+    if (!wizardWalkControl.pointerDown(e.pointerId)) return;
+    wizardJoy.active = true;
+    try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkunatason kuuntelu jatkaa */ }
+    wizardJoyUpdate(e);
   }
-  function onWizardJoyMove(e) { if (wizardJoy.active) wizardJoyUpdate(e); }
-  function onWizardJoyEnd() { wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob(); }
+  function onWizardJoyMove(e) {
+    if (wizardWalkControl.getState().pointerId !== e.pointerId) return;
+    wizardJoyUpdate(e);
+  }
+  function onWizardJoyEnd(e) {
+    if (!wizardWalkControl.pointerUp(e?.pointerId)) return;
+    wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
+  }
   if (stick && knob) {
     stick.addEventListener("pointerdown", onWizardJoyDown);
     // Veto toimii myös kaappauksen ulkopuolella (sormi liukuu tikun
