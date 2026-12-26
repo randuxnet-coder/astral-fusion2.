@@ -2193,7 +2193,12 @@ try {
       const fwd = [camDir.x, 0, camDir.z];
       const fl = Math.hypot(fwd[0], fwd[2]) || 1;
       fwd[0] /= fl; fwd[2] /= fl;
-      const right = [fwd[2], 0, -fwd[0]];
+      // Lue oikea akseli kameran omasta maailmamatriisista.
+      // Tämä huomioi myös oikeakätisen Babylon-skenen; käsin
+      // johdettu X/Z-ristitulo kääntyi siinä helposti vasemmalle.
+      const cameraRight = runtime.camera.getDirection(new Babylon.Vector3(1, 0, 0));
+      const rightLength = Math.hypot(cameraRight.x, cameraRight.z) || 1;
+      const right = [cameraRight.x / rightLength, 0, cameraRight.z / rightLength];
       const sampledWalk = wizardWalkControl.read({
         forward: { x: fwd[0], z: fwd[2] },
         right: { x: right[0], z: right[2] },
