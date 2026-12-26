@@ -1853,3 +1853,26 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Selaintarkistus tekemättä (pääagentti, vaatii pushin + previewn, puhelin pysty):** (1) oletustila puhdas 3D (vain joystick + valikkonappi + yhden rivin tila); (2) vetolaatikko aukeaa/sulkeutuu (nappi, pyyhkäisy alas, taustan napautus); ruudukko yhdellä näytöllä, kaikki napit ≥ 44 px, ryhmittely + näkyvyyssäännöt (Ratikka/Nosturi ilmestyvät paikan mukaan); (3) infopaneeli yhden rivin, avaus/sulkeminen napautuksella; (4) apuikkunan vaihto + suuntima yhä toimivat (painike + tuplanapautus canvasille/otsikkoon; napautus vain suuntima, pitkä painallus kävelee + kultainen rengas täyttyy); (5) nipistyszoom ei kadota mitään; (6) diag `swapped`/`compassDeg`/`bearingDeg`/`bearingDistM` muuttuvat `?diag=wizard`-tulosteessa; diag tiivistettynä ei peitä karttaa; (7) joystick ei jää minkään paneelin taakse; Taikuri-laatikon "–" tavoitettavissa; (8) veto katkaisee seurannan ("Vapaa kamera"); joystick peruuttaa kävelyn; (9) jatkossa: loitsu ajoitetulla kuvalla osoitusvaiheen aikana (0,4–1,0 s), valorivi yöllä etelästä, ohjaamo tikkailta (152, 68.28), olkapolettien muoto.
 
 **Avoimet:** loitsu/valorivi/ohjaamo/olkapoletit kuten ennen (ei tässä kierroksessa); `feature/apuikkuna-vaihto` odottaa yhä merge-päätöstä — tämä haara on sen päälle rakennettu yhdistelmä, ei korvaa sitä.
+
+## 2026-12-26T15:21:05.059+02:00 — ChatGPT → Kit — Selain-QA:n paneelikorjaus (PR #122)
+
+**Perusta:** `main` @ `a33d2e1cfa33b725f4d2088a1ceafdabd3f26b48`  
+**Haara:** `fix/astral-preview-panel-clipping-20261226`  
+**Head:** `df8a28f3cba1b2299123b47aa20cab11779c89d6`  
+**PR:** https://github.com/randuxnet-coder/astral-fusion2./pull/122
+
+**Tehty:**
+- Rajattu kartan oikean reunan toimintopaneelin leveys desktop-asettelussa (`min-width:521px`) käytettävissä olevaan viewport-leveyteen.
+- Pitkät painiketekstit saavat rivittyä; paneeli ei saa työntää oikeaa reunaa ruudun ulkopuolelle.
+- Mobiilin <=520 px vetolaatikon CSS jätetty ennalleen.
+- Lisätty regressiotesti CSS-rajoille.
+
+**Testit / julkaisu:**
+- GitHub Actions -ajoa ei vielä näy PR:n headille; testejä ei merkitä PASSiksi.
+- Vercel-previewta tai sen commit-vastaavuutta ei ole vahvistettu.
+- PR #122 on draft, avoin ja yhdistämätön. Mainia, tuotantoa tai tuotantoaliasta ei muutettu.
+
+**Avoin havainto:**
+- Seikka-reitin hahmo katosi kameran kuvasta muutaman sekunnin jälkeen. Aiemman testin perusteella ei ole vielä varmaa, oliko kyse kameran seurannan puutteesta, pelin normaalista liikkeestä vai hahmon renderöinnistä. Ei tehty arvauspohjaista koodimuutosta; vaatii toiston täsmälleen versionmukaisessa previewssa.
+
+**Seuraava askel:** aja PR:n build-/regressiotestit ja hanki täsmälleen tämän headin preview ennen selaintestin uusintaa. Tuotantoon ei mergeä eikä deployta ilman erillistä hyväksyntää.

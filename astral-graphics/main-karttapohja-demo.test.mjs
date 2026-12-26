@@ -1358,3 +1358,15 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   assert.match(html, /data-box="taikuri"[\s\S]*?id="wizardWalkToCraneBtn"[\s\S]*?data-box="ratikka"/, "kävele-nosturille-nappi Taikuri-laatikossa");
   assert.doesNotMatch(html, /data-box="nosturi"[\s\S]*?id="wizardWalkToCraneBtn"/, "kävele-nosturille-nappi ei Nosturi-laatikossa");
 });
+
+
+test("karttapohja-demo: desktop action panel stays within viewport width", () => {
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  // The right-side action stack shares the row with the 112px joystick.
+  // Reserve that space, constrain the panel, and allow long labels to wrap.
+  assert.match(html, /@media \(min-width:521px\)\s*\{[\s\S]*?#actions\{[^}]*max-width:calc\(100vw - 160px\)/);
+  assert.match(html, /#actions \.ctrl-box\{min-width:0;max-width:100%\}/);
+  assert.match(html, /#actions \.ctrl-box-body button\{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere\}/);
+  // Mobile drawer layout remains a separate <=520px rule.
+  assert.match(html, /@media \(max-width:520px\)/);
+});

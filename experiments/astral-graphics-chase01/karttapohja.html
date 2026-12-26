@@ -126,6 +126,17 @@
     #muteBtn{pointer-events:auto;min-width:44px;min-height:44px;font:inherit;font-size:20px;color:#eef4f7;background:#101b29cc;border:1px solid #536a7d;border-radius:999px;padding:0 12px;cursor:pointer}
     #muteBtn:active{transform:scale(.96)}
     #gameRecords{margin-top:4px;font-size:12px;color:#ffd76a}
+    /* Preview QA 2026-12-26: keep the desktop action stack inside the
+       viewport. Long Finnish labels wrap instead of pushing the right
+       control panel past the screen edge; the 520px mobile drawer is
+       deliberately unchanged. Reserve 160px for joystick + gutters. */
+    @media (min-width:521px){
+      #actions{min-width:0;max-width:calc(100vw - 160px)}
+      #actions .ctrl-box{min-width:0;max-width:100%}
+      #actions .ctrl-box-header,#actions .ctrl-box-body{min-width:0;max-width:100%}
+      #actions .ctrl-box-title{min-width:0;overflow-wrap:anywhere}
+      #actions .ctrl-box-body button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    }
   </style>
 </head>
 <body>
