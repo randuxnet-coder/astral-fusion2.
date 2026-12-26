@@ -391,7 +391,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /if \(wiz\.onPlatform && isOnCranePlatform\(x, z\)\) return CRANE_PLATFORM\.y;/, "tasanne on groundYAtissa");
   assert.match(source, /if \(wiz\.onPlatform\) \{\s*wiz\.x = Math\.max\(CRANE_PLATFORM\.x0 \+ 0\.2/, "tasanteen reuna rajoittaa kävelyä");
   assert.match(source, /climbPose\(live, wiz\.climbPhase \|\| 0\)/, "kiipeämisasento ajetaan");
-  assert.match(source, /const y = wiz\.mode === "climb"\s*\? wiz\.y/, "tikkailla korkeus on kiipeämisen tila");
+  assert.match(source, /const y = wiz\.mode === "car"[\s\S]*?: wiz\.mode === "climb"\s*\? wiz\.y/, "autossa istumakorkeus ja tikkailla kiipeämiskorkeus");
   assert.match(source, /wiz\.yaw = 0;/, "kiivetessä kasvot mastoon");
   assert.match(source, /climbBtn\.textContent = wiz\.onPlatform \? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";/, "painikkeen teksti riippuu paikasta");
   assert.match(source, /climbable: climbableLadder\(\),/, "diag näyttää kiipeämismahdollisuuden");
