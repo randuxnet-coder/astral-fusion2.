@@ -1650,6 +1650,10 @@ try {
     const is30 = character === TAIKURI30_ID;
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
+    for (const id of ["wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn", "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn"]) {
+      const actionButton = document.querySelector("#" + id);
+      if (actionButton) actionButton.disabled = trickT >= 0;
+    }
     if (trickBtn) {
       const ready = inWalk && trickT < 0 && rabbitPhase === "hidden" && !(wiz.action) && waveT < 0 && bowT < 0;
       trickBtn.style.display = inWalk ? "" : "none";
