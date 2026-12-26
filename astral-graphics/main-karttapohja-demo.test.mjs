@@ -286,7 +286,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /tramWorldYaw\(pose\.headingRad\)/, "kyydissä suunta ratikan keulaan");
   // Seurantakamera: oletuksena päällä, alaraja 1 m (oletus 60 m estäisi).
   assert.match(source, /runtime\.camera\.lowerRadiusLimit = 1;/, "seurantakamera pääsee lähelle");
-  assert.match(source, /let followWizard = true;/, "seuranta oletuksena päällä");
+  assert.match(source, /let followWizard = !hideWizardsForGhostTest;/, "haamukokeessa kamera ei seuraa piilotettua taikuria");
   // Ratikan ikkunat läpinäkyvät (Mika 2026-12-19): lasiosat
   // saavat alpha 0,3 -materiaalin (kuten ohjaamon lasi), ja
   // ovilehden kaikki 3 osaa (ala + lasi + ylä) kerätään
@@ -1401,13 +1401,13 @@ test("karttapohja-demo: hahmonvaihto säilyttää POV-näkymän piilotuksen", ()
   const end = source.indexOf("\n  let followWizard", start);
   assert.ok(start !== -1 && end > start, "setCharacter30 löytyy");
   const body = source.slice(start, end);
-  assert.match(body, /wizardRendererV1\.root\.setEnabled\(!is30 && !povMode\)/,
+  assert.match(body, /wizardRendererV1\.root\.setEnabled\(!is30 && !povMode && !hideWizardsForGhostTest\)/,
     "V1 pysyy piilossa POV-tilassa myös hahmonvaihdossa");
-  assert.match(body, /wizardRendererV1\.hatRoot\.setEnabled\(!is30 && !povMode\)/,
+  assert.match(body, /wizardRendererV1\.hatRoot\.setEnabled\(!is30 && !povMode && !hideWizardsForGhostTest\)/,
     "V1:n hattu pysyy piilossa POV-tilassa");
-  assert.match(body, /wizardRenderer30\.root\.setEnabled\(is30 && !povMode\)/,
+  assert.match(body, /wizardRenderer30\.root\.setEnabled\(is30 && !povMode && !hideWizardsForGhostTest\)/,
     "3.0 pysyy piilossa POV-tilassa myös hahmonvaihdossa");
-  assert.match(body, /wizardRenderer30\.hatRoot\.setEnabled\(is30 && !povMode\)/,
+  assert.match(body, /wizardRenderer30\.hatRoot\.setEnabled\(is30 && !povMode && !hideWizardsForGhostTest\)/,
     "3.0:n hattu pysyy piilossa POV-tilassa");
 });
 
@@ -1422,8 +1422,20 @@ test("karttapohja-demo: POV-tilasta poistuminen palauttaa myös hatRootin näkyv
     "POV piilottaa hahmon juuren");
   assert.match(body, /wizardRenderer\.hatRoot\.setEnabled\(false\)/,
     "POV piilottaa hatun erikseen");
-  assert.match(body, /wizardRenderer\.root\.setEnabled\(true\)/,
+  assert.match(body, /wizardRenderer\.root\.setEnabled\(!hideWizardsForGhostTest\)/,
     "POV:stä poistuminen palauttaa hahmon juuren");
-  assert.match(body, /wizardRenderer\.hatRoot\.setEnabled\(true\)/,
+  assert.match(body, /wizardRenderer\.hatRoot\.setEnabled\(!hideWizardsForGhostTest\)/,
     "POV:stä poistuminen palauttaa hatun näkyviin");
+});
+
+
+test("karttapohja-demo: haamukoe poistaa molemmat taikurit 3D- ja 2D-kartalta", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const mapSource = stripComments(readFileSync(resolve(root, "games/senatintori-karttapohja-map01.mjs"), "utf8"));
+  assert.match(source, /get\("haamukoe"\) === "1"/, "haamukoe käynnistyy URL-parametrilla");
+  assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID && !hideWizardsForGhostTest\)/, "V1:n juuri pysyy poissa");
+  assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID && !hideWizardsForGhostTest\)/, "3.0:n juuri pysyy poissa");
+  assert.match(source, /let followWizard = !hideWizardsForGhostTest/, "kamera ei seuraa näkymätöntä taikuria");
+  assert.match(source, /getWizard: \(\) => hideWizardsForGhostTest \? false/, "2D-kartalle ei anneta taikurin merkkiä");
+  assert.match(mapSource, /if \(w === false\) return null;/, "2D-kartta ei korvaa piilotettua taikuria kameramerkillä");
 });
