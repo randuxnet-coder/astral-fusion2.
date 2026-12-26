@@ -41,6 +41,7 @@ import {
   cabStickTilts,
   CRANE_LADDER,
   CRANE_PLATFORM,
+  CLIMB_SPEED_M_S,
   CRANE_CAB,
   CRANE_PIVOT,
   CRANE_SLEW_SPEED_RAD_S,
@@ -254,16 +255,16 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   assert.ok(isOnCranePlatform(151.5, 67.25), 'tasanne keskellä');
   assert.ok(!isOnCranePlatform(152, 69.5), 'mastin juuri ei ole tasannetta');
   assert.ok(!isOnCranePlatform(140, 67), 'tasanne ei ulotu länteen');
-  // Ylös 1 m/s: 10 s kiivetään 10 m; x/z pysyvät tikkailla.
+  // Ylös CLIMB_SPEED_M_S: 10 s kiivetään nopeuden mukainen matka; x/z pysyvät tikkailla.
   const s0 = { x: 152, z: 68.28, y: 0.8, climbPhase: 0, moving: false };
   const s1 = climbStep(s0, { up: 1 }, 10);
-  assert.ok(close(s1.y, 10.8), `10 s ylös: y ${s1.y}`);
+  assert.ok(close(s1.y, 0.8 + CLIMB_SPEED_M_S * 10), `10 s ylös (${CLIMB_SPEED_M_S} m/s): y ${s1.y}`);
   assert.equal(s1.x, 152);
   assert.equal(s1.z, 68.28);
   assert.ok(s1.moving);
   assert.ok(!s1.atTop && !s1.atBottom, 'keskellä ei ylhäällä eikä alhaalla');
   // Vaihe etenee kiivetyn matkan mukaan (yksi askelma 0,35 m = π).
-  assert.ok(close(s1.climbPhase, (Math.PI / 0.35) * 10), `climbPhase ${s1.climbPhase}`);
+  assert.ok(close(s1.climbPhase, (Math.PI / 0.35) * CLIMB_SPEED_M_S * 10), `climbPhase ${s1.climbPhase}`);
   // Yläpäässä pysähdytään ja atTop on tosi; alas sama alapäässä.
   const sTop = climbStep(s1, { up: 1 }, 30);
   assert.ok(close(sTop.y, 40.25), `yläpää: y ${sTop.y}`);
