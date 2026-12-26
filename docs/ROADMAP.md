@@ -1,6 +1,6 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 8.12.2026 (Astral Chase -integraation ja build-ketjun auditointi)
+Päivitetty: 26.12.2026 (Seikka-pelitestin korjaushaara ja CI-validointi)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. GitHub on lähdekoodin ja tiekartan ensisijainen lähde. Vercelin READY tarkoittaa rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
 
@@ -181,3 +181,15 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Seikka: pelattavuuskorjaus ja hattutemppu (26.12.2026)
+
+**Kehityshaara:** `fix/seikka-playability-20261226` · **PR:** [#123](https://github.com/randuxnet-coder/astral-fusion2./pull/123) · **head ennen seuraavaa CI-ajoa:** `84a8c4e0bae26a227b87c0140ac103e077a9ec4c`.
+
+- Tuotantopelitestin 26.12. havainnot on siirretty erilliseksi korjauskierrokseksi. Korjausten kohteena ovat liikkumisen, kiipeämisen, kameran, ohjauspaneelin, tallennuksen ja hahmon näkyvyyden integraatiopolut; kristallien keräyslogiikkaa ei muutettu.
+- Lisätty lähimmälle kristallille kävelyn painike. Se käyttää olemassa olevaa A*-reititystä ja kristallin nykyistä keräyspolkua.
+- Hattutemppu käyttää olemassa olevaa 3,5 sekunnin animaatiota. Sen jälkeen sama jänisolio houkuttelee kuusi NPC:tä 33 sekuntia ja palaa sitten hattuun. Temppu voidaan toistaa. Uusi 33 sekunnin jakso alkaa vasta alkuperäisen 3,5 sekunnin animaation päätyttyä.
+- **CI-tilanne:** GitHub Actions run [51962459585](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/51962459585) epäonnistui: 392/393 testiä läpi. Ainoa epäonnistuminen on `main-taikuri-demo.test.mjs`-testin maan tasolta alkavan kiipeämisen vanhentunut odotusarvo (testi oletti 1,0 m/s, vaikka toteutuksen vakio on 2,5 m/s). Testin odotusarvot päivitetään vastaamaan nopeusvakiota; toiminnallista kiipeämislogiikkaa ei muuteta tämän testikorjauksen vuoksi.
+- Seuraava portti: uusi CI-ajo, sen jälkeen Vercel Preview ja oikea selain-/puhelintesti vain erikseen hyväksytyllä Preview-luvalla. Taikuri 3.0:n varsinaisen näkymättömyyden juurisyy on yhä avoin; näkyvämpi diagnostiikka ei ole sama kuin korjaus.
+- **Julkaisurajaus:** PR #123 pysyy avoimena. Ei mergeä, tuotantojulkaisua, tuotantoaliaksen tai Vercel-asetusten muutoksia. READY-build ei ole selaimen tai laitteen hyväksyntä.
