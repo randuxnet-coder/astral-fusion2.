@@ -2810,7 +2810,18 @@ try {
   // esim. Vercel-työkalupalkin iframe esikatselussa) tai fokus
   // muualla. Ikkunan blur tyhjentää näppäimet; mikä tahansa
   // napautus dokumentissa palauttaa fokuksen canvasille.
-  window.addEventListener("blur", () => { wizardKeys.clear(); wizardWalkControl.reset(); });
+  const resetWalkInput = () => {
+    wizardKeys.clear();
+    wizardWalkControl.reset();
+    wizardJoy.active = false;
+    wizardJoy.x = 0;
+    wizardJoy.y = 0;
+    wizardJoySetKnob();
+  };
+  window.addEventListener("blur", resetWalkInput);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetWalkInput();
+  });
   document.addEventListener("pointerdown", focusCanvas);
   focusCanvas();
   const stick = document.querySelector("#stick"), knob = document.querySelector("#knob");
