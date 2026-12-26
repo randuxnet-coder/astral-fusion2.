@@ -26,6 +26,7 @@ import {
   karttapohjaCameraOcclusion,
   karttapohjaCameraOcclusionBoxes,
   karttapohjaCameraOcclusionCap,
+  karttapohjaCameraRadiusStep,
   karttapohjaCameraPositionFromArc,
   karttapohjaCameraSafety,
   karttapohjaCameraYaw,
@@ -2965,4 +2966,11 @@ test("kamera: pylväs kameran ja taikurin välissä tunnistetaan (kohta b)", () 
   assert.equal(karttapohjaCameraOcclusion({
     camera: [24, 3, 45], wizard: { x: 24, y: 1.1, z: 20 }, poles: terracePole,
   }), null, "terassin lamppu ei peitä torin taikuria");
+});
+
+test("camera radius cap is immediate when occluded and smooth when clear", () => {
+  assert.equal(karttapohjaCameraRadiusStep(165, 165, 18), 18,
+    "occlusion cap applies in one frame, not over ~1.5 seconds");
+  assert.equal(karttapohjaCameraRadiusStep(20, 165, null), 27.25,
+    "clear camera eases outward by 5 percent per frame");
 });
