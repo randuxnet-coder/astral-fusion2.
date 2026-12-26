@@ -1398,7 +1398,7 @@ test("Seikka hattutemppu käyttää alkuperäistä animaatiota ja palauttaa sama
   assert.match(source, /rabbitPhase = "returning"/, "jänis palaa lopuksi hattuun");
   assert.match(source, /rabbitRoot\.scaling = new Babylon\.Vector3\(1 - 0\.98 \* ease/,
     "sama jänis-olio pienenee takaisin hattuun, uusia meshejä ei luoda");
-  assert.match(source, /rabbit: rabbitPhase === "active"/,
+  assert.match(source, /rabbit: \\{ active: rabbitPhase === "active"/,
     "NPC-logiikka saa jäniksen maailmanpaikan");
   assert.match(html, /id="wizardTrickBtn"/, "hattutempulla on pelin oma painike");
 });
