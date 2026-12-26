@@ -2817,9 +2817,6 @@ try {
   const resetWalkInput = () => {
     wizardKeys.clear();
     wizardWalkControl.reset();
-    wizardJoy.active = false;
-    wizardJoy.x = 0;
-    wizardJoy.y = 0;
     wizardJoySetKnob();
   };
   window.addEventListener("blur", resetWalkInput);
