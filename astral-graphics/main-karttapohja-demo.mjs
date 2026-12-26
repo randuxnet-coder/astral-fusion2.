@@ -2794,6 +2794,10 @@ try {
   // Dokumentin napautus palauttaa fokuksen canvasille.
   const resetWalkInput = () => {
     wizardWalkControl.reset();
+    // Myös erilliset nosturin pitonapit nollataan: blur/visibility
+    // voi kadottaa pointerup-tapahtuman ja jättää liikkeen päälle.
+    craneSlewButtons = 0;
+    craneHookButtons = 0;
     wizardJoySetKnob();
   };
   window.addEventListener("blur", resetWalkInput);
