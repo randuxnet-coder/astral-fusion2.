@@ -461,7 +461,8 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Kääntö vain ohjaamosta: A/D + joystickin vaakaveto +
   // kääntönappulat (pito). Solmun kierto + taikurin suunta
   // seuraavat kääntökulmaa.
-  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*let slew = 0;/, "kääntö vain ohjaamossa");
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*\/\/ Nosturin kääntö/, "kääntö vain ohjaamossa");
+  assert.match(source, /const slew = wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "x"/, "kääntö ratkaistaan yhteisessä ohjaimessa");
   assert.match(source, /craneSlew = slewStep\(craneSlew, slew, dt\);/, "kääntökulma etenee askelittain");
   assert.match(source, /if \(craneTop\) craneTop\.rotation\.y = craneSlew;/, "solmu kääntyy kulman mukaan");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "taikuri kääntyy ohjaamon mukana");
@@ -547,9 +548,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /craneStickLeft\.setPivotPoint\(leftPivot\)/, "vasen tikku kallistuu kannastaan");
   assert.match(source, /craneStickRight\.setPivotPoint\(rightPivot\)/, "oikea tikku kallistuu kannastaan");
   // Ohjaus vain ohjaamossa: W/S + joystickin pystyveto + napit (pito).
-  assert.match(source, /if \(wizardKeys\.has\("KeyW"\) \|\| wizardKeys\.has\("ArrowUp"\)\) hook \+= 1;/, "W/↑ nostaa koukkua");
-  assert.match(source, /if \(wizardKeys\.has\("KeyS"\) \|\| wizardKeys\.has\("ArrowDown"\)\) hook -= 1;/, "S/↓ laskee koukkua");
-  assert.match(source, /if \(wizardJoy\.active\) hook \+= -wizardJoyCurved\(\)\.y;/, "joystickin pystyveto nostaa/laskee (vastekäyrän läpi, korjauskierros 3)");
+  assert.match(source, /const hook = wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "-y"/, "W/S ja joystick käyttävät yhteistä koukkuakselia");
   assert.match(source, /craneHookY = hookStep\(craneHookY, craneHookInput, dt\);/, "koukku etenee askelittain rajoineen");
   assert.match(source, /applyCraneHook\(craneHookY - CRANE_HOOK\.hookY0\);/, "koukku/kuorma/vaijerit seuraavat korkeutta");
   assert.match(source, /bindHookButton\(document\.querySelector\("#wizardHookUpBtn"\), 1\);/, "koukun nostonappula");
