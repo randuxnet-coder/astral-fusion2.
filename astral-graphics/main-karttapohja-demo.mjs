@@ -1322,7 +1322,11 @@ try {
   let wizardStepErrorCount = 0;
   const wizardKeys = new Set();
   const wizardWalkControl = createWizardWalkControl({ response: karttapohjaJoystickResponse });
-  const wizardJoy = { x: 0, y: 0, active: false };
+  const wizardJoy = {
+    get x() { return wizardWalkControl.getState().x; },
+    get y() { return wizardWalkControl.getState().y; },
+    get active() { return wizardWalkControl.getState().pointerId !== null; },
+  };
   // Joystickin vastekäyrä (korjauskierros 3, kohta l): raaka
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
@@ -2838,13 +2842,11 @@ try {
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
     if (!wizardWalkControl.pointerMove(e.pointerId, dx, dy)) return;
-    wizardJoy.x = dx; wizardJoy.y = dy;
     wizardJoySetKnob();
   }
   function onWizardJoyDown(e) {
     e.preventDefault();
     if (!wizardWalkControl.pointerDown(e.pointerId)) return;
-    wizardJoy.active = true;
     try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkunatason kuuntelu jatkaa */ }
     wizardJoyUpdate(e);
   }
@@ -2854,7 +2856,7 @@ try {
   }
   function onWizardJoyEnd(e) {
     if (!wizardWalkControl.pointerUp(e?.pointerId)) return;
-    wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
+    wizardJoySetKnob();
   }
   if (stick && knob) {
     stick.addEventListener("pointerdown", onWizardJoyDown);
