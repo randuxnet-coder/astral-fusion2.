@@ -463,7 +463,7 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Kääntö vain ohjaamosta: A/D + joystickin vaakaveto +
   // kääntönappulat (pito). Solmun kierto + taikurin suunta
   // seuraavat kääntökulmaa.
-  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*let slew = 0;/, "kääntö vain ohjaamossa");
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = sampledAxes\.x \+ craneSlewButtons;/, "kääntö vain ohjaamossa yhteisen ohjaimen vaaka-akselilla");
   assert.match(source, /craneSlew = slewStep\(craneSlew, slew, dt\);/, "kääntökulma etenee askelittain");
   assert.match(source, /if \(craneTop\) craneTop\.rotation\.y = craneSlew;/, "solmu kääntyy kulman mukaan");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "taikuri kääntyy ohjaamon mukana");
@@ -549,7 +549,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /craneStickLeft\.setPivotPoint\(leftPivot\)/, "vasen tikku kallistuu kannastaan");
   assert.match(source, /craneStickRight\.setPivotPoint\(rightPivot\)/, "oikea tikku kallistuu kannastaan");
   // Ohjaus vain ohjaamossa: W/S + joystickin pystyveto + napit (pito).
-  assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let hook = sampledAxes\.y \+ craneHookButtons;/, "koukku käyttää yhteisen ohjaimen pystyakselia ja säilyttää nappulat");
+  assert.match(source, /let hook = sampledAxes\.y \+ craneHookButtons;/, "koukku käyttää yhteisen ohjaimen pystyakselia ja säilyttää nappulat");
   assert.match(source, /craneHookY = hookStep\(craneHookY, craneHookInput, dt\);/, "koukku etenee askelittain rajoineen");
   assert.match(source, /applyCraneHook\(craneHookY - CRANE_HOOK\.hookY0\);/, "koukku/kuorma/vaijerit seuraavat korkeutta");
   assert.match(source, /bindHookButton\(document\.querySelector\("#wizardHookUpBtn"\), 1\);/, "koukun nostonappula");
