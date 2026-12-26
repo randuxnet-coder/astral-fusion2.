@@ -1887,3 +1887,12 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Avoinna:** Previewn valmistuminen ja selaintesti; auton törmäyskäyttäytyminen koko torilla; kristallille ajamisen automaattinen reitti/opastus (kristallin voi jo kerätä manuaalisesti ajamalla sen luo); fyysinen Android-testi.
 
 **Seuraava askel:** odota uusimman Previewn READY-tilaa, testaa oikea `/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0`-reitti, kirjaa PASS/FAIL erikseen ja korjaa löydökset. Älä mergeä tai julkaise tuotantoon ilman käyttäjän erillistä hyväksyntää.
+
+
+## 2026-12-26 — ChatGPT — Taikuri 3.0: 3D-liikkeen ja kameraseurannan lisätesti
+
+Käyttäjän havainto: 2D-apuikkunan nuoli liikkuu, mutta Taikuri ei näy vastaavassa kohdassa 3D-kartalla eikä kamera näytä seuraavan häntä.
+
+- 2D-kartan getWizard lukee wiz.x/z; 3D-hahmo sijoitetaan erikseen wizardRenderer.root.position-arvoon; seurantakamera käyttää renderöidyn juuren sijaintia. Nämä kolme tasoa on varmennettava yhdessä.
+- Tiekarttaan lisättiin §14.1: hyväksymistesti WASD/nuolille ja yhden sormen joystickille, 3D-juuren absoluuttisille koordinaateille, meshien näkyvyydelle, kameran kohteelle sekä 3D-pääikkunan ja mini-ikkunan vaihdolle.
+- Lähdekoodin tarkistus ei vielä todista selaimessa näkyvää liikettä. Preview dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72 on viimeisimmän tarkistuksen mukaan QUEUED; selaintesti tehdään vasta READY-tilassa. Tuotantoa ei muuteta.
