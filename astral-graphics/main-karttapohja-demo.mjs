@@ -2710,6 +2710,7 @@ try {
     btn.addEventListener("pointerup", end);
     btn.addEventListener("pointerleave", end);
     btn.addEventListener("pointercancel", end);
+    btn.addEventListener("lostpointercapture", end);
   }
   bindSlewButton(document.querySelector("#wizardSlewLeftBtn"), -1);
   bindSlewButton(document.querySelector("#wizardSlewRightBtn"), 1);
@@ -2723,6 +2724,7 @@ try {
     btn.addEventListener("pointerup", end);
     btn.addEventListener("pointerleave", end);
     btn.addEventListener("pointercancel", end);
+    btn.addEventListener("lostpointercapture", end);
   }
   bindHookButton(document.querySelector("#wizardHookUpBtn"), 1);
   bindHookButton(document.querySelector("#wizardHookDownBtn"), -1);
