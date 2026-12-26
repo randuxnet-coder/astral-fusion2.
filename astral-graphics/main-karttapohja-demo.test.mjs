@@ -1391,3 +1391,13 @@ test("Taikuri 3.0 Senaatintori: 2D-sijainti, 3D-hahmon juuri ja seurantakamera k
   assert.match(source, /absolutePosition/,
     "renderöijän testit tarkistavat myös maailman koordinaatit, eivät vain paikallista sijaintia");
 });
+
+
+test("Taikuri 3.0 Senaatintori: WebGL2 on vakio, WebGPU vain erikseen pyydettynä", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const requestedBackend = new URLSearchParams\(window\.location\.search\)\.get\("backend"\);/);
+  assert.match(source, /const preferWebGPU = requestedBackend === "webgpu";/,
+    "WebGPU ei saa käynnistyä oletuksena, koska se tuotti selaintestissä tyhjän harmaan näkymän");
+  assert.doesNotMatch(source, /requestedBackend !== "webgl2"/,
+    "backend-parametrin puuttuminen ei saa valita WebGPU:ta");
+});
