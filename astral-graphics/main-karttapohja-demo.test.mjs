@@ -1358,3 +1358,16 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   assert.match(html, /data-box="taikuri"[\s\S]*?id="wizardWalkToCraneBtn"[\s\S]*?data-box="ratikka"/, "kävele-nosturille-nappi Taikuri-laatikossa");
   assert.doesNotMatch(html, /data-box="nosturi"[\s\S]*?id="wizardWalkToCraneBtn"/, "kävele-nosturille-nappi ei Nosturi-laatikossa");
 });
+
+
+test("Taikuri 3.0 avoauto: fysiikka suoritetaan stepWizardin ajotilassa", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const start = source.indexOf("function stepWizard() {");
+  assert.ok(start >= 0, "stepWizard löytyy");
+  const liveLoop = source.slice(start, source.indexOf("function ", start + 20));
+  assert.match(liveLoop, /if \(wiz\.mode === "car"\) \{[\s\S]*?senatintoriCarStep\([\s\S]*?\} else if \(wiz\.mode === "walk"\)/, "auton ajofysiikka on live-loopissa ennen kävelyhaaraa");
+  assert.match(liveLoop, /carBrakeActive/, "kosketusjarru ohjaa ajofysiikkaa");
+  assert.match(source, /senatintoriCarBrakeButton\.addEventListener\("pointerdown"/, "mobiilijarru reagoi kosketukseen");
+  assert.match(source, /const y = wiz\.mode === "car"[\s\S]*?const wizardWorldX = wiz\.mode === "car"/, "taikuri sijoitetaan kuljettajan istuimelle");
+  assert.match(source, /active: wiz\.mode === "walk"/, "NPC-kosketus on aktiivinen jälleen jalankulkutilassa");
+});
