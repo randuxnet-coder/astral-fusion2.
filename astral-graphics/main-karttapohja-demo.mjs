@@ -3036,6 +3036,21 @@ try {
     wizardJoyBasis = null;
     wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob();
   }
+  function resetWizardInput() {
+    wizardControl.reset();
+    wizardJoyPointerId = null;
+    wizardJoyBasis = null;
+    wizardJoy.active = false;
+    wizardJoy.x = 0;
+    wizardJoy.y = 0;
+    wizardJoySetKnob();
+  }
+  // Jos selain menettää fokuksen tai puhelin vaihtaa sovellusta,
+  // vanha painallus ei saa jäädä päälle eikä hahmo jatkaa kävelyä.
+  window.addEventListener("blur", resetWizardInput);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetWizardInput();
+  });
   if (stick && knob) {
     stick.addEventListener("pointerdown", onWizardJoyDown, { passive: false });
     stick.addEventListener("lostpointercapture", onWizardJoyEnd);
