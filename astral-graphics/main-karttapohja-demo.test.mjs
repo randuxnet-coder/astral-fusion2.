@@ -1044,9 +1044,8 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   assert.match(source, /focusCanvas\(\);/, "kangas kohdistetaan latauksessa");
   assert.match(source, /window\.addEventListener\("pointercancel", onWizardJoyEnd\);/, "joystickin pito katkeaa pointercancelista");
   assert.match(source, /stick\.style\.touchAction = "none";/, "Androidin joystick estää selaimen kosketuseleiden sieppauksen");
-  assert.match(source, /let wizardJoyPointerId = null;/, "joystick sitoo syötteen yhteen osoittimeen");
-  assert.match(source, /e\.pointerId !== wizardJoyPointerId/, "vieras osoitin ei muuta joystickin suuntaa");
-  assert.match(source, /wizardJoyPointerId = e\.pointerId;/, "joystick tallentaa aloittaneen osoittimen");
+  assert.match(source, /wizardControl\.getJoystickState\(\)\.pointerId !== e\.pointerId/, "vain ohjaimen omistava osoitin muuttaa joystickia");
+  assert.match(source, /wizardControl\.beginJoystick\(e\.pointerId,/, "ohjain omistaa joystickin osoitintunnisteen");
   assert.match(source, /new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\) \|\| TAIKURI30_ID/, "Taikuri 3.0 on oletushahmo ilman URL-parametria");
   assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID\)/, "V1-hahmo piilotetaan kun 3.0 on valittu");
   assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID\)/, "3.0-hahmo näytetään valinnan mukaan");
@@ -1122,11 +1121,11 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "x"/, "nosturin sivuakseli käyttää samaa ohjainta");
   assert.match(source, /wizardControl\.beginJoystick\(e\.pointerId,/, "joystickin osoitin rekisteröidään keskitetysti");
   assert.match(source, /wizardControl\.updateJoystick\(e\.pointerId, dx, dy\)/, "osoittimen sijainti kulkee keskitettyyn ohjaimeen");
-  assert.match(source, /wizardControl\.endJoystick\(wizardJoyPointerId\)/, "ohjaus vapautuu yhdestä paikasta");
+  assert.match(source, /wizardControl\.endJoystick\(joy\.pointerId\)/, "ohjaus vapautuu yhdestä paikasta");
   assert.match(source, /wizardControl\.setKey\(e\.code, true\)/, "näppäimistö syöttää samaan ohjaimeen");
   assert.match(source, /wizardControl\.setKey\(e\.code, false\)/, "näppäimen vapautus syöttää samaan ohjaimeen");
   assert.match(source, /e\.stopPropagation\(\);/, "joystick ei käynnistä vapaan kameran pointer-ohjausta");
-  assert.match(source, /wizardJoyBasis = \{ fwd, right: \[-fwd\[2\], 0, fwd\[0\]\] \};/, "joystick lukitsee suunnan vedon alussa");
+  assert.match(source, /forward: \{ x: fwd\[0\], z: fwd\[2\] \},\n      right: \{ x: -fwd\[2\], z: fwd\[0\] \}/, "ohjain lukitsee kameran suuntakehyksen vedon alussa");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-pystyrengas"/, "pystysuora palautusrengas");
   assert.match(source, /Babylon\.MeshBuilder\.CreatePolyhedron\("peli-palautus-kristalli", \{ type: 1, size: 0\.7 \}, scene\)/, "leijuva palautus-oktaedri");
