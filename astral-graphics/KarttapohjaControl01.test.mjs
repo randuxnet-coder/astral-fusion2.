@@ -30,7 +30,7 @@ test("controller: one pointer owns the stick and release always returns neutral 
   assert.equal(control.beginJoystick(2, { forward: camera.forward, right: camera.right }), false);
   assert.equal(control.updateJoystick(2, 1, 0), false);
   assert.equal(control.updateJoystick(1, 2, 0), true);
-  assert.deepEqual(control.getJoystickState(), { active: true, pointerId: 1, x: 1, y: 0 });
+  assert.deepEqual(control.getJoystickState(), { active: true, pointerId: 1, x: 1, y: 0, basisSet: true });
   assert.equal(control.endJoystick(2), false);
   assert.equal(control.endJoystick(1), true);
   assert.deepEqual(control.readWalk(camera), {
