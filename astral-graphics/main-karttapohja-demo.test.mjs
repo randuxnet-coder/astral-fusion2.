@@ -40,6 +40,17 @@ function withoutMountBody(source) {
   throw new Error("mount-metodin loppusuljetta ei löytynyt");
 }
 
+test("karttapohja-demo: stepWizard käyttää aina valittua renderöijää ja diag erottaa joystickin, logiikan ja 3D-juuren", () => {
+  const source = readFileSync(demoPath, "utf8");
+  assert.match(source, /const activeWizardRenderer = character === TAIKURI30_ID \? wizardRenderer30 : wizardRendererV1;/);
+  assert.match(source, /wizardRenderer = activeWizardRenderer;/);
+  assert.match(source, /inputMotion: \{/);
+  assert.match(source, /logic: \{ x: Math\.round\(wiz\.x \* 100\) \/ 100, z: Math\.round\(wiz\.z \* 100\) \/ 100 \}/);
+  assert.match(source, /joystick: \{/);
+  assert.match(source, /kind: wizardRenderer === wizardRenderer30 \? "taikuri-3-0" : "taikuri-v1"/);
+  assert.match(source, /stepErrorCount: wizardStepErrorCount/);
+});
+
 test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const outsideMount = withoutMountBody(source);
