@@ -332,7 +332,8 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(dir\[2\] \/ dl, dir\[0\] \/ dl\)/, "nousun kamera osoittaa käytävälle");
   assert.match(source, /runtime\.camera\.beta = Math\.acos\(dir\[1\] \/ dl\)/, "nousun kamera hieman yläviistosta");
   assert.ok(source.includes("wizardSnapTarget = true"), "hyppy napsauttaa kameran kohteen");
-  assert.match(source, /const next = wizardSnapTarget \? desired : Babylon\.Vector3\.Lerp\(runtime\.camera\.target, desired, 0\.15\);/, "napsautus ohittaa liun");
+  assert.match(source, /const followBlend = 1 - Math\.pow\(0\.85, dt \* 60\);/, "seurantakameran pehmennys skaalautuu ruudunpäivitysnopeuden mukaan");
+  assert.match(source, /const next = wizardSnapTarget \? desired : Babylon\.Vector3\.Lerp\(runtime\.camera\.target, desired, followBlend\);/, "napsautus ohittaa aikaperusteisen liun");
   // Kamera kääntyy ratikan mukana: kiinteä alpha jäi seinän puolelle,
   // kun ratikka kääntyi kaarteessa — istuva taikuri katosi näkyvistä.
   assert.match(source, /let wizardLastHeading = null;/, "ratikan suunta talletetaan");
