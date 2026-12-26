@@ -213,3 +213,18 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 - Preview on testattu; tuotantoon yhdistäminen/julkaisu vaatii erillisen hyväksynnän.
 
 **Rajaus:** ei moninpeliautoilua, liikennesimulaatiota, uusia NPC-ajoneuvoja eikä lohikäärmekentän muutoksia tässä ensimmäisessä versiossa.
+
+
+### 14.1 Lisätty hyväksymistesti: Taikurin todellinen 3D-liike ja kameraseuranta (26.12.2026)
+
+Käyttäjän havainto: 2D-apuikkunan nuoli näyttää liikkuvan, mutta 3D-näkymässä Taikuria ei näy vastaavassa kohdassa eikä kamera näytä seuraavan häntä. Tätä ei saa kuitata pelkäksi käyttöliittymä-/nuoliongelmaksi.
+
+**Pakollinen tarkistus ennen PR:n hyväksyntää:**
+- [ ] Liikuta Taikuria WASD-/nuolinäppäimillä ja yhden sormen joystickillä; varmista, että 2D-nuolen koordinaatit, wiz.x/z ja 3D-hahmon juuren maailman koordinaatit (wizardRenderer.root.absolutePosition) vastaavat toisiaan.
+- [ ] Varmista, että 3D-meshit ovat käytössä ja näkyvät kamerassa (ei vain että mesh-oliot ovat olemassa).
+- [ ] Kun seuranta on päällä, kameran kohde seuraa 3D-juurta jokaisella pelisilmukan askeleella; vapaan kameran tila testataan erikseen.
+- [ ] Testaa sekä 3D pääikkunana että 3D apuikkunassa / 2D pääikkunan kanssa. Varmista, ettei canvasin siirto tai tallennettu näkymäasetus jätä 3D:tä pois käytöstä tai väärään paikkaan.
+- [ ] Kirjaa selaintestissä ennen/jälkeen-arvot: looginen sijainti, 3D-juuren absoluuttinen sijainti, rootEnabled, kameran kohde, follow ja swapped. Ota kuvakaappaus liikkeen aikana.
+- [ ] Tarkista lopuksi myös autosta poistumisen jälkeen, että Taikurin kävely ja kameraseuranta toimivat normaalisti.
+
+Lähdekoodissa 2D-kartan nuoli käyttää wiz.x/z-arvoja, kun taas 3D-hahmo siirretään erikseen Babylon-juuren kautta. Siksi pelkkä 2D-nuolen liike tai lähdekoodin olemassaolotesti ei ole hyväksyntä: selaimessa on osoitettava, että 3D-juuri todella liikkuu ja näkyy. Nykyisen Previewn ollessa QUEUED tätä testiä ei ole vielä suoritettu.
