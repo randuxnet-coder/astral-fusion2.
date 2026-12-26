@@ -1623,8 +1623,10 @@ try {
   }
   function wizardStatusText() {
     if (!wizardRenderer) return " · taikuri ei latautunut";
-    const at = wiz.mode === "ride"
-      ? ` · ratikassa ${wiz.tramKey === "A" ? "2A" : "2B"}`
+    const at = wiz.mode === "car"
+      ? ` · avoautossa ${Math.round(Math.abs(carState.speed) * 3.6)} km/h`
+      : wiz.mode === "ride"
+        ? ` · ratikassa ${wiz.tramKey === "A" ? "2A" : "2B"}`
       : wiz.mode === "climb"
         ? ` · tikkailla (${wiz.y.toFixed(1)} m)`
         : wiz.mode === "cab"
