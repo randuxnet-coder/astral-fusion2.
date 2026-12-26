@@ -1094,7 +1094,9 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /m\.iceGem\.setEnabled\(frozen\);/, "timantti näkyy vain jäädytyksessä");
   // (j) Näppäimistön fokus: blur tyhjentää näppäimet, mikä
   // tahansa napautus palauttaa fokuksen canvasille.
-  assert.match(source, /window\.addEventListener\("blur", \(\) => \{ wizardKeys\.clear\(\); \}\);/, "blur tyhjentää näppäimet");
+  assert.match(source, /const resetWalkInput = \(\) => \{\s*wizardWalkControl\.reset\(\);/, "blur tyhjentää yhteisen ohjaustilan");
+  assert.match(source, /window\.addEventListener\("blur", resetWalkInput\);/, "ikkunan blur nollaa ohjauksen");
+  assert.match(source, /if \(document\.hidden\) resetWalkInput\(\);/, "sivun piiloutuminen nollaa ohjauksen");
   assert.match(source, /document\.addEventListener\("pointerdown", focusCanvas\);/, "napautus palauttaa fokuksen");
   // (k) Diag: avainkentät ensin (x/z/y/mode/character/stepError/
   // freeze/spellT/hookY/loadY/boardable/climbable/cabEnterable).
