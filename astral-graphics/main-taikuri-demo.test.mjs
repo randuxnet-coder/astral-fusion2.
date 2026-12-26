@@ -284,10 +284,10 @@ test('climbStep + climbPose: tikkaat ylös, alas, ylä- ja alapäässä pysähdy
   // atBottomia, muuten demo vaihtaa walk-tilaan heti.
   const g0 = { x: 152, z: 68.28, y: 0.06, climbPhase: 0, moving: false };
   const g1 = climbStep(g0, { up: 1 }, 0.5);
-  assert.ok(close(g1.y, 0.56), `maasta ylös: y ${g1.y}`);
+  assert.ok(close(g1.y, g0.y + CLIMB_SPEED_M_S * 0.5), `maasta ylös (${CLIMB_SPEED_M_S} m/s): y ${g1.y}`);
   assert.ok(!g1.atBottom && !g1.atTop, 'maasta ylös: ei päätepistettä');
   const g2 = climbStep(g1, { up: 1 }, 2);
-  assert.ok(close(g2.y, 2.56), `maasta ylös 2,5 s: y ${g2.y}`);
+  assert.ok(close(g2.y, g1.y + CLIMB_SPEED_M_S * 2), `maasta ylös 2,5 s (${CLIMB_SPEED_M_S} m/s): y ${g2.y}`);
   // Alas mentäessä alapäässä pysähdytään (vain laskiessa).
   const gDown = climbStep(g2, { up: -1 }, 30);
   assert.ok(close(gDown.y, 0.8), `alas alapäähän: y ${gDown.y}`);
