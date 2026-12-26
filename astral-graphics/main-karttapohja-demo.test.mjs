@@ -1388,8 +1388,12 @@ test("Taikuri 3.0 Senaatintori: 2D-sijainti, 3D-hahmon juuri ja seurantakamera k
     "seurantakameran kohde johdetaan renderöidyn 3D-juuren sijainnista");
   assert.match(source, /rootEnabled:\s*wizardRenderer30\.root\.isEnabled\(\)/,
     "diag erottaa olemassa olevan mutta pois käytöstä olevan 3.0-hahmon");
-  assert.match(source, /absolutePosition/,
-    "renderöijän testit tarkistavat myös maailman koordinaatit, eivät vain paikallista sijaintia");
+  assert.match(source, /const p = wizardRenderer\.root\.position;/,
+    "seurantakamera lukee saman 3D-juuren sijainnin, jota renderöijä päivittää");
+  assert.match(source, /const desired = new Babylon\.Vector3\(p\.x, p\.y \+ 1\.1, p\.z\);/,
+    "kameran tavoite lasketaan renderöidyn juuren maailman sijainnista");
+  assert.match(source, /runtime\.camera\.target\.x = next\.x;[\s\S]*?runtime\.camera\.target\.y = next\.y;[\s\S]*?runtime\.camera\.target\.z = next\.z;/,
+    "kameran kohde siirretään juuren mukana ilman target-setterin sivuvaikutuksia");
 });
 
 
