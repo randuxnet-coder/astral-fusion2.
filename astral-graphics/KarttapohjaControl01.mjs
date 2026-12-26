@@ -112,7 +112,7 @@ export function createKarttapohjaControl({ joystickResponse = (m) => m } = {}) {
     readAxis,
     readDrive,
     reset,
-    getJoystickState: () => ({ active: joystick.pointerId !== null, pointerId: joystick.pointerId, x: joystick.x, y: joystick.y }),
+    getJoystickState: () => ({ active: joystick.pointerId !== null, pointerId: joystick.pointerId, x: joystick.x, y: joystick.y, basisSet: !!joystick.basis }),
   };
 }
 
