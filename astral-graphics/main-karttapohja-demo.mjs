@@ -1163,11 +1163,12 @@ try {
   if (wizardRendererV1) {
     wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID);
     wizardRendererV1.hatRoot.setEnabled(character !== TAIKURI30_ID);
+    wizardRendererV1.rabbitRoot.setEnabled(character !== TAIKURI30_ID && rabbitPhase !== "hidden");
   }
   if (wizardRenderer30) {
     wizardRenderer30.root.setEnabled(character === TAIKURI30_ID);
     wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID);
-    wizardRenderer30.rabbitRoot.setEnabled(rabbitPhase !== "hidden");
+    wizardRenderer30.rabbitRoot.setEnabled(character === TAIKURI30_ID && rabbitPhase !== "hidden");
   }
   if (wizardRenderer) {
     wizardRenderer.root.position = new Babylon.Vector3(wiz.x, WIZARD_GROUND_Y, wiz.z);
@@ -1194,11 +1195,12 @@ try {
     if (wizardRendererV1) {
       wizardRendererV1.root.setEnabled(!is30);
       wizardRendererV1.hatRoot.setEnabled(!is30);
+      wizardRendererV1.rabbitRoot.setEnabled(!is30 && rabbitPhase !== "hidden");
     }
     if (wizardRenderer30) {
       wizardRenderer30.root.setEnabled(is30);
       wizardRenderer30.hatRoot.setEnabled(is30);
-      wizardRenderer30.rabbitRoot.setEnabled(rabbitPhase !== "hidden");
+      wizardRenderer30.rabbitRoot.setEnabled(is30 && rabbitPhase !== "hidden");
     }
     wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
     // Viimeksi pelattu talteen (korjauskierros 2): latauksen
