@@ -1868,6 +1868,9 @@ try {
     peliOverlayAction = null;
   }
   function onPeliEvent(ev) {
+    // Tasosiirtymä, voitto tai pelin päättyminen keskeyttää
+    // houkutuksen turvallisesti; jänistä ei jätetä NPC-kohteeksi.
+    if (ev.type === "levelUp" || ev.type === "gameOver" || ev.type === "won") cancelHatTrick();
     if (ev.type === "levelUp") {
       showPeliToast(`Taso ${ev.level}/${SENATINTORI_PELI_TASOJA}! Kentällä on nyt ${ev.crystals} kristallia — ihmiset nopeampia.`);
       playAani("levelUp");
@@ -1881,6 +1884,7 @@ try {
       // kosketusilmoitus peitti 3D:n keskustan game overin läpi).
       hidePeliToast();
       showPeliOverlay("Peli ohi", `Elämät loppuivat tasolla ${ev.level}/${SENATINTORI_PELI_TASOJA}. Kristallit odottavat yhä kentällä. Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}.`, "Yritä uudestaan", () => {
+        cancelHatTrick();
         peli = resetPeli();
         resetWizardToStart();
         hidePeliOverlay();
@@ -1892,6 +1896,7 @@ try {
     } else if (ev.type === "won") {
       hidePeliToast();
       showPeliOverlay("Voitit!", `Kaikki 13 tasoa läpäisty — 13 kristallia palautettu karuselliin. Tori on taas taikurin! Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}.`, "Pelaa uudestaan", () => {
+        cancelHatTrick();
         peli = resetPeli();
         resetWizardToStart();
         hidePeliOverlay();
@@ -2824,6 +2829,13 @@ try {
   const waveBtn = document.querySelector("#wizardWaveBtn");
   if (waveBtn) waveBtn.addEventListener("click", () => { waveT = 0; });
   const trickBtn = document.querySelector("#wizardTrickBtn");
+  function cancelHatTrick() {
+    trickT = -1;
+    rabbitPhase = "hidden";
+    rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
+    try { wizardRenderer?.rabbitRoot?.setEnabled(false); } catch { /* renderer may be switching */ }
+    updateWizardButtons();
+  }
   function startHatTrick() {
     if (wiz.mode !== "walk" || trickT >= 0 || rabbitPhase !== "hidden" || wiz.action) return;
     trickT = 0;
