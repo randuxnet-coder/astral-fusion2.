@@ -825,6 +825,16 @@ export function karttapohjaCameraOcclusionBoxes({ camera, wizard, boxes = [] } =
  * katto antaa säteen palautua heti kun este väistyy, eikä
  * palautusta estetä lainkaan — se vain rajoittuu katon alle.
  */
+/** Kamerasäteen askel: okkluusion katto otetaan käyttöön heti,
+ *  jotta kamera ei vietä useita ruutuja seinän sisällä. Vapaassa
+ *  näkymässä säde palautuu pehmeästi 5 %/ruutu.
+ */
+export function karttapohjaCameraRadiusStep(current, target, cap = null) {
+  if (!Number.isFinite(current) || !Number.isFinite(target)) return current;
+  if (Number.isFinite(cap)) return Math.max(2, Math.min(target, cap));
+  return current + (target - current) * 0.05;
+}
+
 export function karttapohjaCameraOcclusionCap({ camera, wizard, poles = [], boxes = [] } = {}) {
   if (!camera || !wizard) return null;
   const cx = camera[0], cy = camera[1], cz = camera[2];
