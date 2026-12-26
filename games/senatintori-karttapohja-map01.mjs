@@ -1960,6 +1960,9 @@ export function createSenatintoriKarttapohjaMap({
   function currentWizard() {
     try {
       const w = getWizard?.();
+      // false on tarkoituksellinen "ei pelaajamerkkiä" -arvo;
+      // null/undefined säilyttävät vanhan kamerakohdevaran.
+      if (w === false) return null;
       if (w && Number.isFinite(w.x) && Number.isFinite(w.z)) return { x: w.x, z: w.z };
     } catch { /* getWizard on vapaaehtoinen */ }
     try {
