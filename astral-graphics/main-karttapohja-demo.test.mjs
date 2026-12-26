@@ -1113,6 +1113,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
   assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
   assert.match(source, /const sampledWalk = wizardWalkControl\.read\(/, "kävely lukee syötteen uudesta puhtaasta ohjaimesta");
+  assert.match(source, /const right = \[fwd\[2\], 0, -fwd\[0\]\];/, "oikea suunta vastaa kameran oikeaa sivuakselia");
   assert.match(source, /const manualMove = sampledWalk\.active;/, "manuaalinen ohjaus keskeyttää kohdekävelyn");
   assert.match(source, /const run = sampledWalk\.run;/, "kävely ja juoksu käyttävät samaa syötenäytettä");
   assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
