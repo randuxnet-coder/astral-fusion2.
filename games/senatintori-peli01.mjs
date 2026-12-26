@@ -64,10 +64,10 @@ export const SENATINTORI_PELI_KERAYS_SADE_M = 2.5;
  *  2,5 m oli liian ahdas — lava on 7×7 m ja palautuspiste sen
  *  lounaiskulmassa; 4 m kattaa lavan kulman + lähestymisen). */
 export const SENATINTORI_PELI_TOIMITUS_SADE_M = 4;
-/** Kosketus ihmiseen ~0,6 m säteellä (korjauskierros 6: 0,8 m oli
- *  liian väljä — jahtaajien ryhmä kosketti taikuria jo ennen kuin
- *  tämä ehti väistää; 0,6 m on yhä kosketus, ei hipaisu). */
-export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.6;
+/** Kosketus ihmiseen 0,8 m säteellä: mobiiliohjauksen ja hahmon
+ *  törmäysaseman epätarkkuus huomioidaan, mutta keräyssäde pysyy
+ *  erillisenä eikä kosketussäde vaikuta kristallien keräykseen. */
+export const SENATINTORI_PELI_KOSKETUS_SADE_M = 0.8;
 /** Keräys vaatii myös korkeuden: taikurin jalat enintään 2 m
  *  kristallin maan korkeudesta (terassin kristallia ei saa
  *  kerättyä terassin alta). */
