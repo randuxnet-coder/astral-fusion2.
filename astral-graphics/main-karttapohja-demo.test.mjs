@@ -40,6 +40,17 @@ function withoutMountBody(source) {
   throw new Error("mount-metodin loppusuljetta ei löytynyt");
 }
 
+test("karttapohja-demo: stepWizard käyttää aina valittua renderöijää ja diag erottaa joystickin, logiikan ja 3D-juuren", () => {
+  const source = readFileSync(demoPath, "utf8");
+  assert.match(source, /const activeWizardRenderer = character === TAIKURI30_ID \? wizardRenderer30 : wizardRendererV1;/);
+  assert.match(source, /wizardRenderer = activeWizardRenderer;/);
+  assert.match(source, /inputMotion: \{/);
+  assert.match(source, /logic: \{ x: Math\.round\(wiz\.x \* 100\) \/ 100, z: Math\.round\(wiz\.z \* 100\) \/ 100 \}/);
+  assert.match(source, /joystick: \(\(\) => \{\s*const joy = wizardControl\.getJoystickState\(\)/, "diag lukee joystickin yhteisestä ohjaimesta");
+  assert.match(source, /kind: wizardRenderer === wizardRenderer30 \? "taikuri-3-0" : "taikuri-v1"/);
+  assert.match(source, /stepErrorCount: wizardStepErrorCount/);
+});
+
 test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const outsideMount = withoutMountBody(source);
@@ -56,7 +67,7 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
 
 test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\), loadLastCharacter\(window\.localStorage\)\)/);
+  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\) \|\| TAIKURI30_ID, loadLastCharacter\(window\.localStorage\)\)/);
   assert.match(source, /let character = resolveInitialCharacterId\(/);
 });
 
@@ -289,7 +300,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // Virtuaalijoystick (2026-12-18): veto toimii myös kaappauksen
   // ulkopuolella — ikkunan kuuntelijat jatkavat päivitystä, vaikka
   // sormi liukuu tikun päältä; kaappaus ei saa kaataa käsittelijää.
-  assert.match(source, /window\.addEventListener\("pointermove", onWizardJoyMove\)/, "joystickin veto jatkuu ikkunassa");
+  assert.match(source, /window\.addEventListener\("pointermove", onWizardJoyMove(?:, \{ passive: false \})?\)/, "joystickin veto jatkuu ikkunassa myös passiiviset estävällä kuuntelijalla");
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\)/, "joystickin veto päättyy ikkunassa");
   assert.match(source, /try \{ stick\?\.setPointerCapture\(e\.pointerId\); \} catch/, "kaappaus ei kaada joystickia");
   assert.match(source, /window\.removeEventListener\("pointermove", onWizardJoyMove\)/, "joystickin kuuntelija poistetaan");
@@ -391,7 +402,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /if \(wiz\.onPlatform && isOnCranePlatform\(x, z\)\) return CRANE_PLATFORM\.y;/, "tasanne on groundYAtissa");
   assert.match(source, /if \(wiz\.onPlatform\) \{\s*wiz\.x = Math\.max\(CRANE_PLATFORM\.x0 \+ 0\.2/, "tasanteen reuna rajoittaa kävelyä");
   assert.match(source, /climbPose\(live, wiz\.climbPhase \|\| 0\)/, "kiipeämisasento ajetaan");
-  assert.match(source, /const y = wiz\.mode === "climb"\s*\? wiz\.y/, "tikkailla korkeus on kiipeämisen tila");
+  assert.match(source, /const y = wiz\.mode === "car"[\s\S]*?: wiz\.mode === "climb"\s*\? wiz\.y/, "autossa istumakorkeus ja tikkailla kiipeämiskorkeus");
   assert.match(source, /wiz\.yaw = 0;/, "kiivetessä kasvot mastoon");
   assert.match(source, /climbBtn\.textContent = wiz\.onPlatform \? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";/, "painikkeen teksti riippuu paikasta");
   assert.match(source, /climbable: climbableLadder\(\),/, "diag näyttää kiipeämismahdollisuuden");
@@ -418,7 +429,7 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   // Istuma-asento ohjaamossa, korkeus on ohjaamon lattia —
   // istuin on tasanteen rajauksen ulkopuolella (z 69,5), joten
   // groundYAt palauttaisi maan.
-  assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
+  assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab" \|\| wiz\.mode === "car"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
   assert.match(source, /: wiz\.mode === "cab"\s*\? CRANE_CAB\.floorY/, "ohjaamossa korkeus on ohjaamon lattia");
   // POV ohjaamossa: katse istuimen suuntaan (itään + kääntö),
   // ei wiz.yawin mukaan (se on sama arvo, mutta haara dokumentoi sen).
@@ -450,7 +461,8 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Kääntö vain ohjaamosta: A/D + joystickin vaakaveto +
   // kääntönappulat (pito). Solmun kierto + taikurin suunta
   // seuraavat kääntökulmaa.
-  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*let slew = 0;/, "kääntö vain ohjaamossa");
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{/, "kääntö vain ohjaamossa");
+  assert.match(source, /const slew = wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "x"/, "kääntö ratkaistaan yhteisessä ohjaimessa");
   assert.match(source, /craneSlew = slewStep\(craneSlew, slew, dt\);/, "kääntökulma etenee askelittain");
   assert.match(source, /if \(craneTop\) craneTop\.rotation\.y = craneSlew;/, "solmu kääntyy kulman mukaan");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "taikuri kääntyy ohjaamon mukana");
@@ -536,9 +548,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /craneStickLeft\.setPivotPoint\(leftPivot\)/, "vasen tikku kallistuu kannastaan");
   assert.match(source, /craneStickRight\.setPivotPoint\(rightPivot\)/, "oikea tikku kallistuu kannastaan");
   // Ohjaus vain ohjaamossa: W/S + joystickin pystyveto + napit (pito).
-  assert.match(source, /if \(wizardKeys\.has\("KeyW"\) \|\| wizardKeys\.has\("ArrowUp"\)\) hook \+= 1;/, "W/↑ nostaa koukkua");
-  assert.match(source, /if \(wizardKeys\.has\("KeyS"\) \|\| wizardKeys\.has\("ArrowDown"\)\) hook -= 1;/, "S/↓ laskee koukkua");
-  assert.match(source, /if \(wizardJoy\.active\) hook \+= -wizardJoyCurved\(\)\.y;/, "joystickin pystyveto nostaa/laskee (vastekäyrän läpi, korjauskierros 3)");
+  assert.match(source, /const hook = wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "-y"/, "W/S ja joystick käyttävät yhteistä koukkuakselia");
   assert.match(source, /craneHookY = hookStep\(craneHookY, craneHookInput, dt\);/, "koukku etenee askelittain rajoineen");
   assert.match(source, /applyCraneHook\(craneHookY - CRANE_HOOK\.hookY0\);/, "koukku/kuorma/vaijerit seuraavat korkeutta");
   assert.match(source, /bindHookButton\(document\.querySelector\("#wizardHookUpBtn"\), 1\);/, "koukun nostonappula");
@@ -868,7 +878,7 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
   assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
   // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
-  assert.match(source, /const manualMove = ix !== 0 \|\| iz !== 0 \|\| wizardJoy\.active;/, "joystick on manuaalinen liike");
+  assert.match(source, /const manualMove = sampledInput\.manual;/, "manuaalinen liike tulee yhdistetystä ohjaimesta");
   assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
   // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
@@ -932,7 +942,7 @@ test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi ground
   // reunasääntö ei ole voimassa, kuten 3.0:llakin.
   assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: wiz\.airborne \}\);/);
   // 3.0:n askel saa maan korkeuden sijainnin mukaan (ei kiinteää 0:aa).
-  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runKey \|\| runJoy, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
+  assert.match(source, /taikuri30Step\(wiz, \{ move: input, run: runInput, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
   // groundYAt palauttaa portaiden/terassin korkeuden.
   assert.match(source, /const kirkkoY = kirkkoGroundY\(x, z\);/);
   // Kävelyn korkeus on absoluuttinen (V1 napsautetaan maahan, 3.0 tulee askeleesta).
@@ -1033,6 +1043,12 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   assert.match(source, /canvas\.addEventListener\("pointerdown", focusCanvas\);/, "kangas kohdistetaan kosketuksessa");
   assert.match(source, /focusCanvas\(\);/, "kangas kohdistetaan latauksessa");
   assert.match(source, /window\.addEventListener\("pointercancel", onWizardJoyEnd\);/, "joystickin pito katkeaa pointercancelista");
+  assert.match(source, /stick\.style\.touchAction = "none";/, "Androidin joystick estää selaimen kosketuseleiden sieppauksen");
+  assert.match(source, /wizardControl\.getJoystickState\(\)\.pointerId !== e\.pointerId/, "vain ohjaimen omistava osoitin muuttaa joystickia");
+  assert.match(source, /wizardControl\.beginJoystick\(e\.pointerId,/, "ohjain omistaa joystickin osoitintunnisteen");
+  assert.match(source, /new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\) \|\| TAIKURI30_ID/, "Taikuri 3.0 on oletushahmo ilman URL-parametria");
+  assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID\)/, "V1-hahmo piilotetaan kun 3.0 on valittu");
+  assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID\)/, "3.0-hahmo näytetään valinnan mukaan");
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\);/, "joystickin pito katkeaa pointerupista");
   // 10. Diag: paikka + y diag-otsikossa (x, z, y), ei tilarivillä
   // — korjauskierros 4 (Mika 2026-12-24 08:46): pienennetty
@@ -1081,7 +1097,8 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /m\.iceGem\.setEnabled\(frozen\);/, "timantti näkyy vain jäädytyksessä");
   // (j) Näppäimistön fokus: blur tyhjentää näppäimet, mikä
   // tahansa napautus palauttaa fokuksen canvasille.
-  assert.match(source, /window\.addEventListener\("blur", \(\) => \{ wizardKeys\.clear\(\); \}\);/, "blur tyhjentää näppäimet");
+  assert.match(source, /window\.addEventListener\("blur", resetWizardInput\);/, "blur nollaa koko ohjaimen");
+  assert.match(source, /document\.addEventListener\("visibilitychange", \(\) => \{\n    if \(document\.hidden\) resetWizardInput\(\);\n  \}\);/, "sovelluksen taustalle siirtyminen vapauttaa syötteen");
   assert.match(source, /document\.addEventListener\("pointerdown", focusCanvas\);/, "napautus palauttaa fokuksen");
   // (k) Diag: avainkentät ensin (x/z/y/mode/character/stepError/
   // freeze/spellT/hookY/loadY/boardable/climbable/cabEnterable).
@@ -1095,11 +1112,20 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   }
   assert.ok(wizardHead.indexOf("stepError: wizardStepError") < wizardHead.indexOf("yaw: Math.round(wiz.yaw"),
     "diag: stepError ennen yksityiskohtia (yaw)");
-  // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
-  assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
-  assert.match(source, /if \(wizardJoy\.active\) \{ const j = wizardJoyCurved\(\); ix \+= j\.x; iz \+= -j\.y; \}/, "kävely käyttää vastekäyrää");
-  assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
-  assert.match(source, /if \(wizardJoy\.active\) slew \+= wizardJoyCurved\(\)\.x;/, "kääntö käyttää vastekäyrää");
+  // (l) Kaikki syötteet ratkaistaan yhdellä ohjainmoduulilla.
+  assert.match(source, /import \{ createKarttapohjaControl \} from "\.\/KarttapohjaControl01\.mjs";/, "yksi ohjausmoduuli tuodaan");
+  assert.match(source, /const wizardControl = createKarttapohjaControl\(\{ joystickResponse: karttapohjaJoystickResponse \}\);/, "ohjain omistaa syötetilan");
+  assert.match(source, /const sampledInput = wizardControl\.readWalk\(/, "kävely lukee yhdistetyn syötteen");
+  assert.match(source, /wizardControl\.readDrive\(\{ brake: carBrakeActive \}\)/, "auton ajo lukee samaa ohjainta");
+  assert.match(source, /wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "-y"/, "tikkaiden pystyakseli käyttää samaa ohjainta");
+  assert.match(source, /wizardControl\.readAxis\(\{[\s\S]{0,180}joystick: "x"/, "nosturin sivuakseli käyttää samaa ohjainta");
+  assert.match(source, /wizardControl\.beginJoystick\(e\.pointerId,/, "joystickin osoitin rekisteröidään keskitetysti");
+  assert.match(source, /wizardControl\.updateJoystick\(e\.pointerId, dx, dy\)/, "osoittimen sijainti kulkee keskitettyyn ohjaimeen");
+  assert.match(source, /wizardControl\.endJoystick\(joy\.pointerId\)/, "ohjaus vapautuu yhdestä paikasta");
+  assert.match(source, /wizardControl\.setKey\(e\.code, true\)/, "näppäimistö syöttää samaan ohjaimeen");
+  assert.match(source, /wizardControl\.setKey\(e\.code, false\)/, "näppäimen vapautus syöttää samaan ohjaimeen");
+  assert.match(source, /e\.stopPropagation\(\);/, "joystick ei käynnistä vapaan kameran pointer-ohjausta");
+  assert.match(source, /forward: \{ x: fwd\[0\], z: fwd\[2\] \},\n      right: \{ x: -fwd\[2\], z: fwd\[0\] \}/, "ohjain lukitsee kameran suuntakehyksen vedon alussa");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-pystyrengas"/, "pystysuora palautusrengas");
   assert.match(source, /Babylon\.MeshBuilder\.CreatePolyhedron\("peli-palautus-kristalli", \{ type: 1, size: 0\.7 \}, scene\)/, "leijuva palautus-oktaedri");
@@ -1357,4 +1383,72 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   // kaukana nosturista, vaikka napin oma display oli "".
   assert.match(html, /data-box="taikuri"[\s\S]*?id="wizardWalkToCraneBtn"[\s\S]*?data-box="ratikka"/, "kävele-nosturille-nappi Taikuri-laatikossa");
   assert.doesNotMatch(html, /data-box="nosturi"[\s\S]*?id="wizardWalkToCraneBtn"/, "kävele-nosturille-nappi ei Nosturi-laatikossa");
+});
+
+
+test("Taikuri 3.0 avoauto: fysiikka suoritetaan stepWizardin ajotilassa", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const start = source.indexOf("function stepWizard() {");
+  assert.ok(start >= 0, "stepWizard löytyy");
+  const liveLoop = source.slice(start, source.indexOf("function ", start + 20));
+  assert.match(liveLoop, /if \(wiz\.mode === "car"\) \{[\s\S]*?senatintoriCarStep\([\s\S]*?\} else if \(wiz\.mode === "walk"\)/, "auton ajofysiikka on live-loopissa ennen kävelyhaaraa");
+  assert.match(liveLoop, /carBrakeActive/, "kosketusjarru ohjaa ajofysiikkaa");
+  assert.match(source, /senatintoriCarBrakeButton\.addEventListener\("pointerdown"/, "mobiilijarru reagoi kosketukseen");
+  assert.match(source, /const y = wiz\.mode === "car"[\s\S]*?const wizardWorldX = wiz\.mode === "car"/, "taikuri sijoitetaan kuljettajan istuimelle");
+  assert.match(source, /active: wiz\.mode === "walk" \|\| wiz\.mode === "car"/, "keräys toimii kävelyssä ja autossa");
+  assert.match(source, /ignorePeople: wiz\.mode === "car"/, "autossa ohitetaan vain NPC-kosketus");
+});
+
+
+test("Taikuri 3.0 Senaatintori: 2D-sijainti, 3D-hahmon juuri ja seurantakamera käyttävät samaa liikettä", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const mapWizard = source.match(/getWizard:\s*\(\)\s*=>\s*\(\{\s*x:\s*wiz\.x,\s*z:\s*wiz\.z\s*\}\)/);
+  assert.ok(mapWizard, "2D-nuoli saa Taikurin loogisen x/z-sijainnin");
+  assert.match(source, /wizardRenderer\.root\.position\s*=\s*new Babylon\.Vector3\(wizardWorldX,\s*y,\s*wizardWorldZ\)/,
+    "3D-hahmon juuri päivitetään pelisilmukassa joka askeleella");
+  assert.match(source, /const wizardWorldX\s*=\s*wiz\.mode\s*===\s*"car"[\s\S]*?:\s*wiz\.x/,
+    "jalankulkijan 3D-x käyttää samaa loogista x-koordinaattia (autossa istuin-offset)");
+  assert.match(source, /const wizardWorldZ\s*=\s*wiz\.mode\s*===\s*"car"[\s\S]*?:\s*wiz\.z/,
+    "jalankulkijan 3D-z käyttää samaa loogista z-koordinaattia (autossa istuin-offset)");
+  assert.match(source, /const desired\s*=\s*new Babylon\.Vector3\(p\.x,\s*p\.y\s*\+\s*1\.1,\s*p\.z\)/,
+    "seurantakameran kohde johdetaan renderöidyn 3D-juuren sijainnista");
+  assert.match(source, /rootEnabled:\s*wizardRenderer30\.root\.isEnabled\(\)/,
+    "diag erottaa olemassa olevan mutta pois käytöstä olevan 3.0-hahmon");
+  assert.match(source, /const p = wizardRenderer\.root\.position;/,
+    "seurantakamera lukee saman 3D-juuren sijainnin, jota renderöijä päivittää");
+  assert.match(source, /const desired = new Babylon\.Vector3\(p\.x, p\.y \+ 1\.1, p\.z\);/,
+    "kameran tavoite lasketaan renderöidyn juuren maailman sijainnista");
+  assert.match(source, /runtime\.camera\.target\.x = next\.x;[\s\S]*?runtime\.camera\.target\.y = next\.y;[\s\S]*?runtime\.camera\.target\.z = next\.z;/,
+    "kameran kohde siirretään juuren mukana ilman target-setterin sivuvaikutuksia");
+});
+
+
+test("Taikuri 3.0 Senaatintori: WebGL2 on vakio, WebGPU vain erikseen pyydettynä", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const requestedBackend = new URLSearchParams\(window\.location\.search\)\.get\("backend"\);/);
+  assert.match(source, /const preferWebGPU = requestedBackend === "webgpu";/,
+    "WebGPU ei saa käynnistyä oletuksena, koska se tuotti selaintestissä tyhjän harmaan näkymän");
+  assert.doesNotMatch(source, /requestedBackend !== "webgl2"/,
+    "backend-parametrin puuttuminen ei saa valita WebGPU:ta");
+});
+
+
+test("Taikuri 3.0: 3D-juuri päivittyy ennen pose- ja mesh-synkronointia", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const start = source.indexOf("function stepWizard() {");
+  const movement = source.indexOf("syncWizardRootTransform();", start);
+  const gameStep = source.indexOf("const peliResult = peliStep", start);
+  const meshSync = source.indexOf("wizardRenderer.sync(live);", start);
+  assert.ok(movement > start, "juuren synkronointi kutsutaan peliaskeleessa");
+  assert.ok(gameStep > movement, "juuri päivitetään ennen pelin sivuvaikutuksia");
+  assert.ok(meshSync > movement, "juuri päivitetään ennen mesh-animaation synkronointia");
+  const rootSyncStart = source.indexOf("function syncWizardRootTransform() {");
+  const rootSyncEnd = source.indexOf("function stepWizard() {", rootSyncStart);
+  const rootSync = source.slice(rootSyncStart, rootSyncEnd);
+  assert.ok(rootSyncStart >= 0 && rootSyncEnd > rootSyncStart, "3D-juuren synkronointifunktio löytyy");
+  assert.ok(rootSync.includes("wizardRenderer.root.position = new Babylon.Vector3(x, y, z)"),
+    "3D-juuri johdetaan todellisista pelikoordinaateista");
+  assert.ok(rootSync.includes('wiz.mode === "car" ? carState.x + seatX')
+    && rootSync.includes('wiz.mode === "car" ? carState.z - seatX'),
+    "autossa istuvan Taikurin juuri seuraa auton sijaintia");
 });

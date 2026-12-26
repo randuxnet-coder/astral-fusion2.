@@ -181,3 +181,59 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Taikuri 3.0 — avoauto ja Senaatintorin ajettava pelialue (26.12.2026)
+
+**Tila: ensimmäinen integraatioversio toteutettu; GitHub CI 385/385 PASS. Uusin Vercel Preview odottaa build-jonossa; selain- ja Android-QA kesken.** Tämä työ kuuluu yksinomaan Taikuri 3.0:n Senaatintorin karttapohjan pelinäkymään (/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0). Sitä ei toteuteta Seikka-/lohikäärmekenttään eikä kristallikentän vanhaan näkymään.
+
+### Tavoite
+- Lisää Senaatintorin maailmaan yksi ajettava avoauto (3D-malli, ei pelkkä merkki tai käyttöliittymäkuvake).
+- Taikuri voi kävellä auton luo, nousta kuljettajan paikalle ja poistua autosta.
+- Autolla voi ajaa nopeasti Senaatintorin ympäristössä ja suunnistaa nykyiselle Senaatintorin kristallille.
+- Ajon aikana NPC-ihmisten kosketus ei vähennä taikurin elämiä eikä pysäytä autoa. Rakennusten, kioskien ja muiden kiinteiden ympäristöesteiden törmäykset säilyvät.
+- Autosta poistuttaessa normaali taikurin liikkuminen, NPC-kosketus ja elämäsäännöt palautuvat.
+- Kamera seuraa autoa ajon aikana. Ohjauksen on toimittava yhdellä sormella mobiilissa sekä näppäimistöllä.
+
+### Toteutusjärjestys
+1. Tarkista nykyiset ajoneuvomallit/-logiikat, Senaatintorin este- ja törmäysaineisto, kävelyohjaus, kamera sekä pelin NPC-/elämälogiikka. Älä tee rinnakkaista tai vanhaan kenttään kytkeytyvää toteutusta.
+2. [TEHTY] Lisätty avoauton oma geometria Babylonin perusmesheistä (runko, konepelti, tuulilasi, istuimet, neljä pyörää). Ei ulkoista mallia tai ulkoista mallinnuspalvelua.
+3. [TEHTY KOODISSA] Ajofysiikan moduuli on kytketty stepWizardin jatkuvaan pelisilmukkaan. Sisään-/ulosnousu, kiihtyvyys, ohjaus, nopeusraja, peruutus ja kiinteiden esteiden törmäystarkistus on lisätty. Jarrutus toimii Space-näppäimellä ja erillisellä kosketusnäytön JARRU-painikkeella; jarru ohittaa kaasun ja pysäyttää auton.
+4. [TEHTY KOODISSA] Ajotilassa `ignorePeople: true` ohittaa vain NPC-kosketusrangaistuksen; aktiivinen keräys säilyy ja avoautolla voi kerätä kristalleja. Ulos noustessa normaali NPC-kosketussääntö palautuu. Pelilogiikan integraatiotesti läpäisee.
+5. [OSITTAIN TEHTY] Kamera seuraa autoa; sisään-/ulosnousupainike, olemassa oleva yhden sormen joystick, kosketusjarru ja nopeusnäyttö on kytketty. Kristallin voi kerätä ajamalla sen luo. Automaattinen reitti-/opastustoiminto kristallille on vielä tekemättä.
+6. [TEHTY] Ajofysiikan testit 8/8 PASS; lisätestit kattavat kioskin kaltaisen kiinteän esteen ja kaasun ohittavan jarrun. Pelilogiikan testi varmistaa, että autossa NPC-kosketus ohitetaan mutta kristalli kerätään. Lähdekooditesti varmistaa ajofysiikan live-loopin, kosketusjarrun ja kuljettajan istumapaikan. GitHub Actions run 51974796772: 385/385 PASS.
+7. [KESKEN] Uusin Preview-deployment `dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72`, SHA `6b10a9cb016a948ed37e76c529197268a8a4178e`, URL https://astral-fusion2-alfa-ejkqu07v4-randuxnet-4977.vercel.app — tila QUEUED. Selain- ja Android-testit eivät ole vielä tehtyjä. Kirjaa niiden tulokset ennen PR:n muuttamista valmiiksi.
+
+### Hyväksymiskriteerit
+- Auto näkyy oikeassa Senaatintori-maailmassa ja taikuri istuu sen kuljettajan paikalla.
+- Yhden sormen ohjaus on käyttökelpoinen; kamera seuraa autoa ja auton voi pysäyttää sekä siitä poistua.
+- Auto ei läpäise kiinteitä ympäristöesteitä; NPC-ihmiset eivät vahingoita taikuria ajon aikana.
+- Jalankulkutilassa aiemmat NPC- ja elämäsäännöt toimivat muuttumattomina.
+- Kristallille pääsee ajamalla; testit eivät koske Seikka-/lohikäärmekenttää.
+- Preview on testattu; tuotantoon yhdistäminen/julkaisu vaatii erillisen hyväksynnän.
+
+**Rajaus:** ei moninpeliautoilua, liikennesimulaatiota, uusia NPC-ajoneuvoja eikä lohikäärmekentän muutoksia tässä ensimmäisessä versiossa.
+
+
+### 14.1 Lisätty hyväksymistesti: Taikurin todellinen 3D-liike ja kameraseuranta (26.12.2026)
+
+Käyttäjän havainto: 2D-apuikkunan nuoli näyttää liikkuvan, mutta 3D-näkymässä Taikuria ei näy vastaavassa kohdassa eikä kamera näytä seuraavan häntä. Tätä ei saa kuitata pelkäksi käyttöliittymä-/nuoliongelmaksi.
+
+**Pakollinen tarkistus ennen PR:n hyväksyntää:**
+- [ ] Liikuta Taikuria WASD-/nuolinäppäimillä ja yhden sormen joystickillä; varmista, että 2D-nuolen koordinaatit, wiz.x/z ja 3D-hahmon juuren maailman koordinaatit (wizardRenderer.root.absolutePosition) vastaavat toisiaan.
+- [ ] Varmista, että 3D-meshit ovat käytössä ja näkyvät kamerassa (ei vain että mesh-oliot ovat olemassa).
+- [ ] Kun seuranta on päällä, kameran kohde seuraa 3D-juurta jokaisella pelisilmukan askeleella; vapaan kameran tila testataan erikseen.
+- [ ] Testaa sekä 3D pääikkunana että 3D apuikkunassa / 2D pääikkunan kanssa. Varmista, ettei canvasin siirto tai tallennettu näkymäasetus jätä 3D:tä pois käytöstä tai väärään paikkaan.
+- [ ] Kirjaa selaintestissä ennen/jälkeen-arvot: looginen sijainti, 3D-juuren absoluuttinen sijainti, rootEnabled, kameran kohde, follow ja swapped. Ota kuvakaappaus liikkeen aikana.
+- [ ] Tarkista lopuksi myös autosta poistumisen jälkeen, että Taikurin kävely ja kameraseuranta toimivat normaalisti.
+
+Lähdekoodissa 2D-kartan nuoli käyttää wiz.x/z-arvoja, kun taas 3D-hahmo siirretään erikseen Babylon-juuren kautta. Siksi pelkkä 2D-nuolen liike tai lähdekoodin olemassaolotesti ei ole hyväksyntä: selaimessa on osoitettava, että 3D-juuri todella liikkuu ja näkyy. Nykyisen Previewn ollessa QUEUED tätä testiä ei ole vielä suoritettu.
+
+
+### 14.2 Korjaus: 3D-renderöinnin oletuspolku (26.12.2026)
+
+- [TEHTY KOODISSA] Selaintestissä oletus-WebGPU tuotti tyhjän harmaan canvasin, vaikka moottori raportoi 216 näkyvää erää. Taikuri ei näkynyt eikä W-liike päivittynyt.
+- [SELAIMESSA VARMENNETTU] Sama Preview URL parametrilla `backend=webgl2` piirsi Senaatintorin 3D-maailman ja Taikurin; W muutti sijainnin (11, 7) → (11, 8). Näin ollen liikelogiikka toimii WebGL2-polulla.
+- [TEHTY KOODISSA] WebGL2 on nyt oletus. WebGPU käynnistyy vain erikseen pyydettäessä `?backend=webgpu`; tämä rajaa kokeellisen polun pois tavallisesta pelikäynnistyksestä.
+- [LISÄTTY TESTI] Lähdekoodiregressio varmistaa, ettei backend-parametrin puuttuminen valitse WebGPU:ta.
+- [KESKEN] Uusi commit pitää ajaa GitHub Actionsissa ja Vercel Previewssa; sen jälkeen testataan oletus-URL ilman backend-parametria, 3D-hahmon näkyvyys, kävely ja kameraseuranta uudelleen. WebGL2:n 1–2 FPS TinyFish-ympäristössä ei ole vielä luotettava suorituskykymittaus eikä sitä tulkita puhelimen tulokseksi.

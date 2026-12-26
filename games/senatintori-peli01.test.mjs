@@ -751,3 +751,21 @@ test('taso 1 simulaatio (korjauskierros 6): kristalli + karuselli ilman kosketus
     assert.equal(walk.level, 2, 'kävely: taso 2');
   }
 });
+
+
+test('avoautossa NPC-kosketus ohitetaan mutta kristalli kerätään', () => {
+  const s = createPeli();
+  s.time = 10;
+  s.invulnerableUntil = 0;
+  s.people[0].x = 3;
+  s.people[0].z = 11;
+  s.people[0].frozenUntil = 0;
+  const r = peliStep(s, {
+    wizard: { x: 3, z: 11, y: 0.06 },
+    active: true,
+    ignorePeople: true,
+    dt: 0,
+  }, noColliders);
+  assert.equal(r.state.lives, 3, 'NPC ei vie elämää autossa');
+  assert.equal(r.state.crystals[0].state, 'carried', 'auto kerää kristallin');
+});

@@ -1853,3 +1853,55 @@ Kierroksen 9 kohteet (ratikkalinjan jälkeen): kurjen paikka, kellon kiila, pila
 **Selaintarkistus tekemättä (pääagentti, vaatii pushin + previewn, puhelin pysty):** (1) oletustila puhdas 3D (vain joystick + valikkonappi + yhden rivin tila); (2) vetolaatikko aukeaa/sulkeutuu (nappi, pyyhkäisy alas, taustan napautus); ruudukko yhdellä näytöllä, kaikki napit ≥ 44 px, ryhmittely + näkyvyyssäännöt (Ratikka/Nosturi ilmestyvät paikan mukaan); (3) infopaneeli yhden rivin, avaus/sulkeminen napautuksella; (4) apuikkunan vaihto + suuntima yhä toimivat (painike + tuplanapautus canvasille/otsikkoon; napautus vain suuntima, pitkä painallus kävelee + kultainen rengas täyttyy); (5) nipistyszoom ei kadota mitään; (6) diag `swapped`/`compassDeg`/`bearingDeg`/`bearingDistM` muuttuvat `?diag=wizard`-tulosteessa; diag tiivistettynä ei peitä karttaa; (7) joystick ei jää minkään paneelin taakse; Taikuri-laatikon "–" tavoitettavissa; (8) veto katkaisee seurannan ("Vapaa kamera"); joystick peruuttaa kävelyn; (9) jatkossa: loitsu ajoitetulla kuvalla osoitusvaiheen aikana (0,4–1,0 s), valorivi yöllä etelästä, ohjaamo tikkailta (152, 68.28), olkapolettien muoto.
 
 **Avoimet:** loitsu/valorivi/ohjaamo/olkapoletit kuten ennen (ei tässä kierroksessa); `feature/apuikkuna-vaihto` odottaa yhä merge-päätöstä — tämä haara on sen päälle rakennettu yhdistelmä, ei korvaa sitä.
+
+
+## 2026-12-26T18:27:23 EET — ChatGPT → Kit — Taikuri 3.0 avoauton jatko (ASTRAL-HANDOFF-20261226-01)
+
+**Haara:** `feature/taikuri30-senatintori-convertible-clean-20261226`  
+**Lähtö-head:** `6b10a9cb016a948ed37e76c529197268a8a4178e`  
+**PR:** https://github.com/randuxnet-coder/astral-fusion2./pull/125 (draft, avoin, ei yhdistetty).
+
+**Rajaus:** vain Taikuri 3.0:n Senaatintorin karttapohja. Ei Seikka-/lohikäärmekenttä.
+
+**Tehty:**
+- Avoauton geometria rakennettu Babylonin omista perusmesheistä; ei ulkoista 3D-mallia eikä ulkoista mallinnuspalvelua.
+- Ajofysiikka on jatkuvassa `stepWizard`-pelisilmukassa (ei reset-polussa): kiihtyvyys, ohjaus, peruutus, nopeusraja ja kiinteiden esteiden törmäykset.
+- Sisään-/ulosnousu, kuljettajan istumapaikka, auton mukana seuraava kamera ja nopeus tilarivillä.
+- Mobiilin yhden sormen joystick sekä erillinen kosketusjarru; Space toimii myös jarruna.
+- Autossa NPC-kosketusrangaistus ohitetaan, mutta kristallien keräys säilyy. Ulos noustessa normaali NPC-sääntö palautuu.
+- Turvatarkistus estää poistumisen, jos molemmat poistumissuunnat ovat tukossa.
+
+**Testit — vahvistetut:**
+- GitHub Actions run 51974796772: SUCCESS, 385/385 testit PASS.
+- Ajofysiikka: 8/8 PASS (mukaan lukien kioskieste ja jarrun toiminta).
+- Pelilogiikan testi: autossa NPC-kosketus ohitetaan mutta kristalli kerätään.
+- Karttademon lähdekooditesti: ajofysiikka live-loopissa, kosketusjarru ja kuljettajan istumapaikka.
+- Testien korjauskierroksella vanha tikaskorkeuden lähdekooditesti päivitettiin hyväksymään auton istumakorkeus ennen kiipeämishaaraa.
+
+**Preview:**
+- Uusin deployment: `dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72`, SHA `6b10a9cb016a948ed37e76c529197268a8a4178e`, URL https://astral-fusion2-alfa-ejkqu07v4-randuxnet-4977.vercel.app.
+- Viimeisin tarkistus: QUEUED. Selainta tai Android-laitetta ei ole vielä testattu.
+- Aiempi build epäonnistui vanhan tikaskorkeuden testin vuoksi; odotus korjattiin ja nykyinen GitHub CI meni läpi.
+- Tuotantoa ei muutettu, PR:ää ei yhdistetty.
+
+**Avoinna:** Previewn valmistuminen ja selaintesti; auton törmäyskäyttäytyminen koko torilla; kristallille ajamisen automaattinen reitti/opastus (kristallin voi jo kerätä manuaalisesti ajamalla sen luo); fyysinen Android-testi.
+
+**Seuraava askel:** odota uusimman Previewn READY-tilaa, testaa oikea `/senatintori-karttapohja/karttapohja.html?hahmo=taikuri-3-0`-reitti, kirjaa PASS/FAIL erikseen ja korjaa löydökset. Älä mergeä tai julkaise tuotantoon ilman käyttäjän erillistä hyväksyntää.
+
+
+## 2026-12-26 — ChatGPT — Taikuri 3.0: 3D-liikkeen ja kameraseurannan lisätesti
+
+Käyttäjän havainto: 2D-apuikkunan nuoli liikkuu, mutta Taikuri ei näy vastaavassa kohdassa 3D-kartalla eikä kamera näytä seuraavan häntä.
+
+- 2D-kartan getWizard lukee wiz.x/z; 3D-hahmo sijoitetaan erikseen wizardRenderer.root.position-arvoon; seurantakamera käyttää renderöidyn juuren sijaintia. Nämä kolme tasoa on varmennettava yhdessä.
+- Tiekarttaan lisättiin §14.1: hyväksymistesti WASD/nuolille ja yhden sormen joystickille, 3D-juuren absoluuttisille koordinaateille, meshien näkyvyydelle, kameran kohteelle sekä 3D-pääikkunan ja mini-ikkunan vaihdolle.
+- Lähdekoodin tarkistus ei vielä todista selaimessa näkyvää liikettä. Preview dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72 on viimeisimmän tarkistuksen mukaan QUEUED; selaintesti tehdään vasta READY-tilassa. Tuotantoa ei muuteta.
+
+
+## 2026-12-26 — ChatGPT — Taikuri 3.0: tyhjän WebGPU-näkymän korjaus
+
+**Selainhavainto:** Previewn oletus-WebGPU piirsi harmaan tyhjän näkymän; Taikuri ei näkynyt eikä W muuttanut tilarivin koordinaatteja. Samassa Previewssa `?backend=webgl2` piirsi Senaatintorin ja Taikurin; W muutti sijainnin (11, 7) → (11, 8). Tämä osoittaa WebGL2-polulla sekä renderöinnin että näppäimistöliikkeen toimivan.
+
+**Korjaus haarassa:** `main-karttapohja-demo.mjs` valitsee nyt WebGL2:n oletukseksi. WebGPU on kokeellinen opt-in vain `?backend=webgpu`-parametrilla. `main-karttapohja-demo.test.mjs` sisältää regressiotestin oletusvalinnalle. Tiekarttaan kirjattiin selainhavainto ja jäljellä oleva Preview-varmennus.
+
+**Seuraava:** GitHub CI + uusi Vercel Preview. Testaa oletus-URL ilman backend-parametria, 3D-hahmon näkyvyys, WASD/joystick-liike ja kameran seuranta. Älä yhdistä PR:ää tai muuta tuotantoa.
