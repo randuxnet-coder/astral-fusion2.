@@ -2200,7 +2200,7 @@ try {
       const fwd = [camDir.x, 0, camDir.z];
       const fl = Math.hypot(fwd[0], fwd[2]) || 1;
       fwd[0] /= fl; fwd[2] /= fl;
-      const right = [-fwd[2], 0, fwd[0]];
+      const right = [fwd[2], 0, -fwd[0]];
       const sampledWalk = wizardWalkControl.read({
         forward: { x: fwd[0], z: fwd[2] },
         right: { x: right[0], z: right[2] },
