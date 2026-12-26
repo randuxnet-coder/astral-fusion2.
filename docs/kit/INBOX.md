@@ -1896,3 +1896,12 @@ Käyttäjän havainto: 2D-apuikkunan nuoli liikkuu, mutta Taikuri ei näy vastaa
 - 2D-kartan getWizard lukee wiz.x/z; 3D-hahmo sijoitetaan erikseen wizardRenderer.root.position-arvoon; seurantakamera käyttää renderöidyn juuren sijaintia. Nämä kolme tasoa on varmennettava yhdessä.
 - Tiekarttaan lisättiin §14.1: hyväksymistesti WASD/nuolille ja yhden sormen joystickille, 3D-juuren absoluuttisille koordinaateille, meshien näkyvyydelle, kameran kohteelle sekä 3D-pääikkunan ja mini-ikkunan vaihdolle.
 - Lähdekoodin tarkistus ei vielä todista selaimessa näkyvää liikettä. Preview dpl_7WDc6aXB6Roxs2ZWGyHR8ajYre72 on viimeisimmän tarkistuksen mukaan QUEUED; selaintesti tehdään vasta READY-tilassa. Tuotantoa ei muuteta.
+
+
+## 2026-12-26 — ChatGPT — Taikuri 3.0: tyhjän WebGPU-näkymän korjaus
+
+**Selainhavainto:** Previewn oletus-WebGPU piirsi harmaan tyhjän näkymän; Taikuri ei näkynyt eikä W muuttanut tilarivin koordinaatteja. Samassa Previewssa `?backend=webgl2` piirsi Senaatintorin ja Taikurin; W muutti sijainnin (11, 7) → (11, 8). Tämä osoittaa WebGL2-polulla sekä renderöinnin että näppäimistöliikkeen toimivan.
+
+**Korjaus haarassa:** `main-karttapohja-demo.mjs` valitsee nyt WebGL2:n oletukseksi. WebGPU on kokeellinen opt-in vain `?backend=webgpu`-parametrilla. `main-karttapohja-demo.test.mjs` sisältää regressiotestin oletusvalinnalle. Tiekarttaan kirjattiin selainhavainto ja jäljellä oleva Preview-varmennus.
+
+**Seuraava:** GitHub CI + uusi Vercel Preview. Testaa oletus-URL ilman backend-parametria, 3D-hahmon näkyvyys, WASD/joystick-liike ja kameran seuranta. Älä yhdistä PR:ää tai muuta tuotantoa.
