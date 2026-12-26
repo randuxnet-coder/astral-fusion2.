@@ -1364,6 +1364,12 @@ test("production playability regressions: climb state, direct route, reset saves
   const source = readFileSync(demoPath, "utf8");
   const htmlPath = resolve(root, "experiments/astral-graphics-chase01/karttapohja.html");
   const html = readFileSync(htmlPath, "utf8");
+  const logicPath = resolve(root, "astral-graphics/taikuri-logic01.mjs");
+  const logic = readFileSync(logicPath, "utf8");
+  assert.match(logic, /CLIMB_SPEED_M_S = 2\.5/,
+    "automaattinen nousu ei vaadi 40 sekunnin yhtäjaksoista pitoa");
+  assert.match(logic, /enterDistanceM: 1\.5/,
+    "ohjaamon oven lähestymisetäisyys on 1,5 m");
   assert.match(source, /if \(wiz\.mode === "climb"\) \{\s*wiz\.mode = "walk";\s*wiz\.climbPhase = 0;/,
     "Pysäkille poistuu kiipeämistilasta ennen siirtoa");
   assert.match(source, /let up = climbAutoDirection;/, "kiipeäminen etenee automaattisesti");
