@@ -50,7 +50,8 @@ import { createSenatintoriReitti } from "../games/senatintori-reitti01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
 import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
+import { HATTUTEMPPU_ANIMAATIO_S, JANIS_HOUKUTUS_S, hattutemppuJanisStep } from "../games/senatintori-hattutemppu01.mjs";
+import { cloneParts, trickMix, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
@@ -1153,6 +1154,11 @@ try {
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
   let wiz = { x: saved ? saved.x : WIZARD_START.x, z: saved ? saved.z : WIZARD_START.z, yaw: saved ? saved.yaw : Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: 0, vy: 0, airborne: false, action: null };
+  // Hattutemppu käyttää samaa 3,5 s animaatiota kuin alkuperäinen
+  // demo. Yksi rabbitRoot-olio kiertää: hidden -> active (33 s) -> returning.
+  let trickT = -1;
+  let rabbitPhase = "hidden";
+  let rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
   wizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
   if (wizardRendererV1) {
     wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID);
@@ -1161,7 +1167,7 @@ try {
   if (wizardRenderer30) {
     wizardRenderer30.root.setEnabled(character === TAIKURI30_ID);
     wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID);
-    wizardRenderer30.rabbitRoot.setEnabled(false);
+    wizardRenderer30.rabbitRoot.setEnabled(rabbitPhase !== "hidden");
   }
   if (wizardRenderer) {
     wizardRenderer.root.position = new Babylon.Vector3(wiz.x, WIZARD_GROUND_Y, wiz.z);
@@ -1192,7 +1198,7 @@ try {
     if (wizardRenderer30) {
       wizardRenderer30.root.setEnabled(is30);
       wizardRenderer30.hatRoot.setEnabled(is30);
-      wizardRenderer30.rabbitRoot.setEnabled(false);
+      wizardRenderer30.rabbitRoot.setEnabled(rabbitPhase !== "hidden");
     }
     wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
     // Viimeksi pelattu talteen (korjauskierros 2): latauksen
@@ -1582,6 +1588,7 @@ try {
     const cabBtn = document.querySelector("#wizardCabBtn");
     const followBtn = document.querySelector("#wizardFollowBtn");
     const povBtn = document.querySelector("#wizardPovBtn");
+    const trickBtn = document.querySelector("#wizardTrickBtn");
     const board = boardableTram();
     if (boardBtn) {
       const show = !!board;
@@ -1641,6 +1648,13 @@ try {
     const is30 = character === TAIKURI30_ID;
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
+    if (trickBtn) {
+      const ready = inWalk && trickT < 0 && rabbitPhase === "hidden" && !(wiz.action);
+      trickBtn.style.display = inWalk ? "" : "none";
+      trickBtn.disabled = !ready;
+      trickBtn.textContent = rabbitPhase === "active" ? "🐇 Jänis harhauttaa…" :
+        rabbitPhase === "returning" || trickT >= 0 ? "🎩 Hattutemppu…" : "🎩 Hattutemppu";
+    }
     show30("#wizardJumpBtn", inWalk);
     show30("#wizardSpellBtn", is30 && inWalk);
     // Kehityskierros 1: loitsun jäähdytys näkyy napissa
@@ -2433,11 +2447,39 @@ try {
     const hookWorld = wiz.mode === "cab"
       ? craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew) : null;
     const loadWorld = hookWorld ? [hookWorld[0], hookLoadY(craneHookY), hookWorld[2]] : null;
+    // Hattutempun alkuperäinen 3,5 s animaatio. Jäniksen 33 s
+    // houkutus alkaa vasta hypyn päätyttyä (2,6 s), jotta koko
+    // pakomatka on käytettävissä. Reitti lasketaan joka askeleella.
+    if (trickT >= 0) {
+      trickT += dt;
+      if (trickT >= 2.6 && rabbitPhase === "hidden") {
+        const fwd = { x: Math.sin(wiz.yaw), z: Math.cos(wiz.yaw) };
+        rabbitState = { x: wiz.x + fwd.x * 1.3, z: wiz.z + fwd.z * 1.3, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
+        rabbitPhase = "active";
+      }
+      if (trickT >= HATTUTEMPPU_ANIMAATIO_S) trickT = -1;
+    }
+    if (rabbitPhase === "active") {
+      rabbitState = { ...hattutemppuJanisStep(rabbitState, peli.crystals, dt, peliPeopleColliders, peliGroundYAt), elapsed: rabbitState.elapsed + dt, returnElapsed: 0 };
+      if (rabbitState.elapsed >= JANIS_HOUKUTUS_S) {
+        rabbitPhase = "returning";
+        rabbitState.returnElapsed = 0;
+      }
+    } else if (rabbitPhase === "returning") {
+      rabbitState.returnElapsed += dt;
+      if (rabbitState.returnElapsed >= 0.9) {
+        rabbitPhase = "hidden";
+        rabbitState.elapsed = 0;
+        rabbitState.returnElapsed = 0;
+      }
+    }
     const peliResult = peliStep(peli, {
-      wizard: { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
+      wizard:
+ { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
       active: wiz.mode === "walk",
       dt,
       freeze: freezeReq,
+      rabbit: rabbitPhase === "active" ? { active: true, x: rabbitState.x, z: rabbitState.z } : { active: false, x: rabbitState.x, z: rabbitState.z },
       hook: hookWorld ? { x: hookWorld[0], y: hookWorld[1], z: hookWorld[2] } : null,
       load: loadWorld ? { x: loadWorld[0], y: loadWorld[1], z: loadWorld[2] } : null,
     }, { colliders: peliPeopleColliders, groundYAt: peliGroundYAt });
@@ -2455,6 +2497,8 @@ try {
       sitPose(live);
       if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
       else idlePose(live); // rento asento myös istuessa (kädet syliin)
+    } else if (trickT >= 0 && wiz.mode === "walk") {
+      wizardModel.D16V.pose(live, { clip: "point" }, trickT);
     } else if (waveT >= 0 && wiz.mode !== "climb") {
       wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
     } else if (bowT >= 0 && wiz.mode !== "climb" && character !== TAIKURI30_ID) {
@@ -2472,7 +2516,7 @@ try {
     // yllä oleva idle + rento, toiminto poseerataan sen päälle.
     let bowTilt30 = 0;
     let sparkK30 = 0;
-    if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
+    if (trickT < 0 && character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
       const a = wiz.action;
       if (a.kind === "spell") {
         const mix = spellMix(a.t);
@@ -2510,6 +2554,10 @@ try {
     // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
     // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
     if (waveT >= 0) gripFingers(live, "Oikea", 1);
+    if (trickT >= 0) {
+      const mix = trickMix(trickT);
+      gripFingers(live, "Oikea", mix.hatToHand * (1 - mix.hatBack));
+    }
     if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
     // 3.0:n loitsu: oikea käsi puristaa sauvan ympärille (vahvempi ote).
     if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action?.kind === "spell" && spellMix(wiz.action.t).point) gripFingers30(live, "Oikea", 1);
@@ -2555,8 +2603,21 @@ try {
           : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
       wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
-      // Kumarrus: hattu kallistuu mukana (3.0).
-      if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
+      // Hattu seuraa kumarrusta; hattutempussa alkuperäinen
+      // 3,5 s hatusta käteen -liike korvaa kallistuksen.
+      if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(trickT >= 0 ? 0 : bowTilt30 * Math.PI / 180, 0, 0);
+      if (trickT >= 0) {
+        const mix = trickMix(trickT);
+        const palm = live.find((p) => p.name === "Oikea kämmen");
+        const palmC = palm
+          ? palm.points.reduce((sum, point) => sum.map((v, i) => v + point[i] / palm.points.length), [0, 0, 0])
+          : wizardRenderer.hatOffset;
+        const k = mix.hatToHand * (1 - mix.hatBack);
+        const h = wizardRenderer.hatOffset.map((v, i) => v + (palmC[i] - v) * k);
+        wizardRenderer.hatRoot.position = new Babylon.Vector3(...h);
+      } else if (wizardRenderer.hatRoot) {
+        wizardRenderer.hatRoot.position = new Babylon.Vector3(...wizardRenderer.hatOffset);
+      }
       // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
       if (spark30 && sparkK30 > 0.01) {
         const wand = live.find((p) => p.name === "Taikurin sauva");
@@ -2587,6 +2648,51 @@ try {
           crystalGlow30.setEnabled(false);
           crystalLight30.intensity = 0;
         }
+      }
+    }
+    // Jänis on yksi uudelleenkäytetty mesh-olio. Paluun aikana
+    // liukuu takaisin hatun paikkaan; seuraava temppu paljastaa
+    // saman olion uudelleen.
+    const rabbitRoot = wizardRenderer?.rabbitRoot;
+    if (rabbitRoot) {
+      const rootPos = wizardRenderer.root.position;
+      const yaw = wiz.yaw;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const localHat = wizardRenderer.hatRoot.position;
+      const hatWorld = {
+        x: rootPos.x + localHat.x * c + localHat.z * s,
+        y: rootPos.y + localHat.y,
+        z: rootPos.z - localHat.x * s + localHat.z * c,
+      };
+      if (trickT >= 0) {
+        const mix = trickMix(trickT);
+        const target = { x: wiz.x + Math.sin(yaw) * 1.3, z: wiz.z + Math.cos(yaw) * 1.3 };
+        const u = mix.rabbitHop;
+        const x = hatWorld.x + (target.x - hatWorld.x) * u;
+        const z = hatWorld.z + (target.z - hatWorld.z) * u;
+        const ground = peliGroundYAt(target.x, target.z);
+        const y = hatWorld.y + (ground - hatWorld.y) * u + 2 * u * (1 - u);
+        rabbitRoot.setEnabled(mix.rabbitOut > 0.01);
+        const scale = Math.max(0.01, mix.rabbitOut);
+        rabbitRoot.scaling = new Babylon.Vector3(scale, scale, scale);
+        rabbitRoot.position = new Babylon.Vector3(x, y, z);
+      } else if (rabbitPhase === "active") {
+        rabbitRoot.setEnabled(true);
+        rabbitRoot.scaling = new Babylon.Vector3(1, 1, 1);
+        rabbitRoot.position = new Babylon.Vector3(rabbitState.x, peliGroundYAt(rabbitState.x, rabbitState.z), rabbitState.z);
+        rabbitRoot.rotation = new Babylon.Vector3(0, rabbitState.yaw || 0, 0);
+      } else if (rabbitPhase === "returning") {
+        const t = Math.max(0, Math.min(1, rabbitState.returnElapsed / 0.9));
+        const ease = t * t * (3 - 2 * t);
+        const x = rabbitState.x + (hatWorld.x - rabbitState.x) * ease;
+        const ground = peliGroundYAt(rabbitState.x, rabbitState.z);
+        const y = ground + (hatWorld.y - ground) * ease;
+        const z = rabbitState.z + (hatWorld.z - rabbitState.z) * ease;
+        rabbitRoot.setEnabled(true);
+        rabbitRoot.scaling = new Babylon.Vector3(1 - 0.98 * ease, 1 - 0.98 * ease, 1 - 0.98 * ease);
+        rabbitRoot.position = new Babylon.Vector3(x, y, z);
+      } else {
+        rabbitRoot.setEnabled(false);
       }
     }
     if (povMode) {
@@ -2710,13 +2816,22 @@ try {
       if (e.code === "KeyB") bowReq30 = true;
       if (e.code === "KeyV") victoryReq30 = true;
       if (e.code === "KeyR") ripaskaReq30 = true;
-    } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
+    } else if (e.code === "KeyT") { startHatTrick(); }
+    else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
   function onWizardKeyUp(e) { wizardKeys.delete(e.code); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
   if (waveBtn) waveBtn.addEventListener("click", () => { waveT = 0; });
+  const trickBtn = document.querySelector("#wizardTrickBtn");
+  function startHatTrick() {
+    if (wiz.mode !== "walk" || trickT >= 0 || rabbitPhase !== "hidden" || wiz.action) return;
+    trickT = 0;
+    rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
+    updateWizardButtons();
+  }
+  if (trickBtn) trickBtn.addEventListener("click", startHatTrick);
   const boardBtn = document.querySelector("#wizardBoardBtn");
   if (boardBtn) boardBtn.addEventListener("click", () => { const s = boardableTram(); if (s) boardTram(s); });
   const climbBtn = document.querySelector("#wizardClimbBtn");
