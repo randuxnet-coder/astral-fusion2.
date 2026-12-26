@@ -29,3 +29,8 @@ test("NPC-ihmiset eivät ole auton kiinteitä esteitä", () => {
 test("esteen korkeus huomioidaan", () => {
   assert.equal(senatintoriCarCollidesAt(0, 0, [{ kind: "building", min: [-1, 2, -1], max: [1, 3, 1] }], 0), false);
 });
+
+test("auto osuu myös kioskin kaltaisiin kiinteisiin esteisiin", () => {
+  const kiosk = [{ kind: "kiosk", min: [-1, 0, -1], max: [1, 3, 1] }];
+  assert.equal(senatintoriCarCollidesAt(0, 0, kiosk), true);
+});
