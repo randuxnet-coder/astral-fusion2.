@@ -32,6 +32,7 @@
  * mieltä; kierto etenee 1 s välein 0,25 h.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
+import { createSenatintoriCarState, senatintoriCarStep, senatintoriCarCollidesAt } from "../games/senatintori-auto01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
@@ -1153,6 +1154,86 @@ try {
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
   let wiz = { x: saved ? saved.x : WIZARD_START.x, z: saved ? saved.z : WIZARD_START.z, yaw: saved ? saved.yaw : Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: 0, vy: 0, airborne: false, action: null };
+  // Taikuri 3.0 — avoauto Senaatintorilla (ensimmäinen pelattava integraatio).
+  // Auto rakennetaan Astralin omilla Babylon-mesh-primitiiiveillä; ei ulkoista mallia.
+  const senatintoriCarRoot = new Babylon.TransformNode("taikuri30-senatintori-avoauto", scene);
+  senatintoriCarRoot.metadata = { astral: { vehicle: "taikuri30-convertible" } };
+  const carPaint = new Babylon.StandardMaterial("taikuri30-car-paint", scene);
+  carPaint.diffuseColor = new Babylon.Color3(0.72, 0.08, 0.06);
+  carPaint.specularColor = new Babylon.Color3(0.55, 0.55, 0.55);
+  const carTrim = new Babylon.StandardMaterial("taikuri30-car-trim", scene);
+  carTrim.diffuseColor = new Babylon.Color3(0.08, 0.09, 0.11);
+  const carSeatMat = new Babylon.StandardMaterial("taikuri30-car-seat", scene);
+  carSeatMat.diffuseColor = new Babylon.Color3(0.16, 0.12, 0.1);
+  const carGlass = new Babylon.StandardMaterial("taikuri30-car-glass", scene);
+  carGlass.diffuseColor = new Babylon.Color3(0.25, 0.48, 0.62);
+  carGlass.alpha = 0.55;
+  const carMetal = new Babylon.StandardMaterial("taikuri30-car-metal", scene);
+  carMetal.diffuseColor = new Babylon.Color3(0.72, 0.72, 0.68);
+  const makeCarBox = (name, size, pos, mat) => {
+    const m = Babylon.MeshBuilder.CreateBox(name, { width:size[0], height:size[1], depth:size[2] }, scene);
+    m.parent = senatintoriCarRoot; m.position = new Babylon.Vector3(...pos); m.material = mat; m.isPickable = false;
+    return m;
+  };
+  makeCarBox("taikuri30-car-chassis",[1.85,0.28,3.8],[0,0.48,0],carTrim);
+  makeCarBox("taikuri30-car-body",[1.95,0.48,3.35],[0,0.76,0],carPaint);
+  makeCarBox("taikuri30-car-hood",[1.82,0.2,1.05],[0,1.02,1.05],carPaint);
+  makeCarBox("taikuri30-car-rear-deck",[1.8,0.18,0.78],[0,1.02,-1.28],carPaint);
+  makeCarBox("taikuri30-car-dashboard",[1.55,0.18,0.32],[0,1.12,0.15],carTrim);
+  makeCarBox("taikuri30-car-windscreen",[1.7,0.72,0.08],[0,1.48,0.53],carGlass).rotation.x = -0.22;
+  makeCarBox("taikuri30-car-seat-left",[0.62,0.52,0.72],[-0.48,1.16,-0.45],carSeatMat);
+  makeCarBox("taikuri30-car-seat-right",[0.62,0.52,0.72],[0.48,1.16,-0.45],carSeatMat);
+  makeCarBox("taikuri30-car-seatback-left",[0.62,0.82,0.18],[-0.48,1.52,-0.78],carSeatMat);
+  makeCarBox("taikuri30-car-seatback-right",[0.62,0.82,0.18],[0.48,1.52,-0.78],carSeatMat);
+  for (const [sideX, axleZ] of [[-1.0,1.18],[1.0,1.18],[-1.0,-1.18],[1.0,-1.18]]) {
+    const wheel = Babylon.MeshBuilder.CreateCylinder("taikuri30-car-wheel",{diameter:0.72,height:0.22,tessellation:16},scene);
+    wheel.parent = senatintoriCarRoot; wheel.position = new Babylon.Vector3(sideX,0.43,axleZ);
+    wheel.rotation.z = Math.PI/2; wheel.material = carTrim; wheel.isPickable = false;
+    const hub = Babylon.MeshBuilder.CreateCylinder("taikuri30-car-hub",{diameter:0.3,height:0.235,tessellation:12},scene);
+    hub.parent = senatintoriCarRoot; hub.position = new Babylon.Vector3(sideX,0.43,axleZ);
+    hub.rotation.z = Math.PI/2; hub.material = carMetal; hub.isPickable = false;
+  }
+  const carState = createSenatintoriCarState({ x: WIZARD_START.x + 4, z: WIZARD_START.z + 1, yaw: Math.PI });
+  carState.mode = "parked";
+  senatintoriCarRoot.position = new Babylon.Vector3(carState.x, 0, carState.z);
+  senatintoriCarRoot.rotation.y = -carState.yaw;
+  let senatintoriCarButton = null;
+  let carButtonAdded = false;
+  function carEnterable() {
+    return !!wizardRenderer && wiz.mode === "walk" && Math.hypot(wiz.x - carState.x, wiz.z - carState.z) <= 5.2;
+  }
+  function enterSenatintoriCar() {
+    if (!carEnterable()) return;
+    setWalkTarget(null);
+    carState.mode = "driving";
+    carState.x = senatintoriCarRoot.position.x; carState.z = senatintoriCarRoot.position.z;
+    wiz.mode = "car"; wiz.x = carState.x; wiz.z = carState.z; wiz.yaw = carState.yaw;
+    wiz.onPlatform = false; wiz.airborne = false; wiz.action = null;
+    followWizard = true; povMode = false; wizardRenderer.root.setEnabled(true);
+    runtime.camera.radius = 5.5; wizardSnapTarget = true;
+    updateWizardButtons();
+  }
+  function exitSenatintoriCar() {
+    if (wiz.mode !== "car") return;
+    const side = carState.yaw + Math.PI/2;
+    const candidates = [
+      { x: carState.x + Math.sin(side)*2.5, z: carState.z + Math.cos(side)*2.5 },
+      { x: carState.x - Math.sin(side)*2.5, z: carState.z - Math.cos(side)*2.5 },
+    ];
+    const out = candidates.find(p => !senatintoriCarCollidesAt(p.x,p.z,wizardObstacles,groundYAt(p.x,p.z),0.35)) || candidates[0];
+    wiz.x = out.x; wiz.z = out.z; wiz.y = groundYAt(out.x,out.z); wiz.yaw = carState.yaw;
+    wiz.mode = "walk"; carState.mode = "parked"; carState.speed = 0;
+    runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK; wizardSnapTarget = true;
+    updateWizardButtons();
+  }
+  senatintoriCarButton = document.createElement("button");
+  senatintoriCarButton.id = "taikuri30-car-enter-exit";
+  senatintoriCarButton.type = "button";
+  senatintoriCarButton.textContent = "🚗 Nouse avoautoon";
+  senatintoriCarButton.style.cssText = "position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:10020;display:none;min-height:50px;padding:0 16px;border:1px solid #f4c27a;border-radius:14px;background:#17202b;color:#fff;font:700 15px system-ui;box-shadow:0 4px 18px #0006;touch-action:manipulation;";
+  senatintoriCarButton.addEventListener("click", () => { if (wiz.mode === "car") exitSenatintoriCar(); else enterSenatintoriCar(); });
+  document.body.appendChild(senatintoriCarButton);
+
   wizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
   if (wizardRendererV1) {
     wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID);
@@ -1552,6 +1633,7 @@ try {
             ? " · nosturin tasanteella (40 m)"
             : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
     const board = boardableTram();
+    if (senatintoriCarButton) { const showCar = wiz.mode === "car" || carEnterable(); senatintoriCarButton.style.display = showCar ? "" : "none"; senatintoriCarButton.textContent = wiz.mode === "car" ? "🚪 Poistu avoautosta" : "🚗 Nouse avoautoon"; }
     const climb = climbableLadder();
     const cab = cabEnterable();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
@@ -1740,6 +1822,23 @@ try {
   function resetWizardToStart() {
     if (wiz.mode === "ride") alightTram();
     if (wiz.mode === "cab") exitCab(); // vain kun ovi on tasanteella
+    if (wiz.mode === "car") {
+      let throttle = 0, steer = 0;
+      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) throttle += 1;
+      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) throttle -= 1;
+      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) steer -= 1;
+      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) steer += 1;
+      if (wizardJoy.active) { const j = wizardJoyCurved(); throttle += -j.y; steer += j.x; }
+      const brake = wizardKeys.has("Space") ? 1 : 0;
+      carState.mode = "driving";
+      const before = carState;
+      const next = senatintoriCarStep(carState,{ throttle:Math.max(-1,Math.min(1,throttle)), steer:Math.max(-1,Math.min(1,steer)), brake },dt,{ colliders:wizardObstacles, groundYAt });
+      Object.assign(carState,next);
+      wiz.x = carState.x; wiz.z = carState.z; wiz.yaw = carState.yaw; wiz.moving = Math.abs(carState.speed)>0.1;
+      senatintoriCarRoot.position.x = carState.x; senatintoriCarRoot.position.y = groundYAt(carState.x,carState.z); senatintoriCarRoot.position.z = carState.z;
+      senatintoriCarRoot.rotation.y = -carState.yaw;
+      runtime.camera.radius += (5.5-runtime.camera.radius)*Math.min(1,dt*4);
+    }
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; }
     if (wiz.mode === "cab") { wiz.mode = "walk"; wiz.inCab = false; if (povMode) setPovMode(false); }
     setWalkTarget(null);
@@ -2125,7 +2224,7 @@ try {
     } else {
       wizardRenderer.root.setEnabled(true);
       followWizard = true;
-      runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
+      runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : wiz.mode === "car" ? 5.5 : WIZARD_FOLLOW_RADIUS_WALK;
       if (wiz.mode === "ride") {
         const tram = trams.find((t) => t.key === wiz.tramKey);
         if (tram) aimRideCamera(tram);
@@ -2417,7 +2516,7 @@ try {
     if (bowT >= 0) bowT += dt;
     if (bowT > 1.6) bowT = -1; // D16V-bow-klippi on 1,6 s
     const live = cloneParts(wizardRenderer.wizard);
-    if (wiz.mode === "ride" || wiz.mode === "cab") {
+    if (wiz.mode === "ride" || wiz.mode === "cab" || wiz.mode === "car") {
       sitPose(live);
       if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
       else idlePose(live); // rento asento myös istuessa (kädet syliin)
@@ -3679,6 +3778,8 @@ try {
       window.removeEventListener("pointercancel", onBoxDragEnd);
       window.visualViewport?.removeEventListener?.("resize", applyVisibleViewportLayout);
       window.visualViewport?.removeEventListener?.("scroll", applyVisibleViewportLayout);
+      senatintoriCarRoot?.dispose?.();
+      senatintoriCarButton?.remove?.();
       wizardRenderer?.root.dispose?.();
       for (const mesh of craneTopMeshes) mesh.dispose?.();
       craneTop?.dispose?.();
