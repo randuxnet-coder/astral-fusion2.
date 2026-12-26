@@ -234,6 +234,7 @@ export function createPeli() {
     // lasketaan tästä; tason vaihdossa asetetaan uudelleen.
     levelStartedAt: 0,
     people: peliIhmisetAlkuun(),
+    rabbitDecoy: { active: false, x: 0, z: 0 },
     stats: { collected: 0, delivered: 0, touches: 0, hookCollected: 0 },
     // Kehityskierros 1: jäädytyksen jäähdytys (peliaikaa),
     // varoitus (jahtaava ihminen ≤6 m), korkeat kristallit
@@ -307,6 +308,7 @@ export function peliStep(state, input = {}, env = {}) {
     ...state,
     crystals: state.crystals.map((c) => ({ ...c })),
     people: state.people.map((p) => ({ ...p })),
+    rabbitDecoy: { ...(state.rabbitDecoy || { active: false, x: 0, z: 0 }) },
     highCrystals: (state.highCrystals || peliKorkeatKristallit()).map((c) => ({ ...c })),
     hookCollected: [...(state.hookCollected || [])],
     records: { ...(state.records || { bestLevel: 1, wins: 0 }) },
@@ -317,6 +319,11 @@ export function peliStep(state, input = {}, env = {}) {
   const wiz = input?.wizard;
   const active = !!input?.active && !!wiz && Number.isFinite(wiz.x) && Number.isFinite(wiz.z);
   const wizardY = Number.isFinite(wiz?.y) ? wiz.y : 0;
+  if (input?.rabbit && Number.isFinite(input.rabbit.x) && Number.isFinite(input.rabbit.z)) {
+    s.rabbitDecoy = { active: !!input.rabbit.active, x: input.rabbit.x, z: input.rabbit.z };
+  } else {
+    s.rabbitDecoy.active = false;
+  }
   if (s.phase !== "play" || !wiz) return { state: s, events };
 
   // Loitsun jäädytys (kehityskierros 1, vain 3.0: demo antaa
@@ -350,14 +357,24 @@ export function peliStep(state, input = {}, env = {}) {
     for (const p of s.people) {
       if ((p.frozenUntil || 0) > s.time) { p.y = groundYAt(p.x, p.z); continue; }
       const dWiz = dist2d(p.x, p.z, wiz.x, wiz.z);
-      if (p.mode === "chase" && dWiz > SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M) {
+      if (s.rabbitDecoy.active) {
+        p.mode = "followRabbit";
+        p.wanderTarget = null;
+      } else if (p.mode === "followRabbit") {
+        p.mode = "wander";
+        p.wanderTarget = null;
+      }
+      if (!s.rabbitDecoy.active && p.mode === "chase" && dWiz > SENATINTORI_PELI_HAVAINTOSADE_MENETYS_M) {
         p.mode = "wander";
         p.wanderTarget = null;
       } else if (!armahdus && p.mode !== "chase" && dWiz <= havainto) {
         p.mode = "chase";
       }
       let tx, tz, speed;
-      if (p.mode === "chase") {
+      if (p.mode === "followRabbit" && s.rabbitDecoy.active) {
+        tx = s.rabbitDecoy.x; tz = s.rabbitDecoy.z;
+        speed = peliIhmisenNopeus(s.level);
+      } else if (p.mode === "chase") {
         tx = wiz.x; tz = wiz.z;
         speed = peliIhmisenNopeus(s.level);
       } else {
@@ -411,7 +428,7 @@ export function peliStep(state, input = {}, env = {}) {
   // ilman taukoa kosketus maksaisi vain elämän, ei kannettuja
   // kristalleja. Törmännyt ihminen syntyy uudelleen kauimpaan
   // syntypisteeseen. Jäätyneet eivät kosketa.
-  if (active && s.time >= (s.invulnerableUntil || 0)) {
+  if (active && !s.rabbitDecoy.active && s.time >= (s.invulnerableUntil || 0)) {
     const hit = s.people.find((p) => (p.frozenUntil || 0) <= s.time
       && dist2d(p.x, p.z, wiz.x, wiz.z) < SENATINTORI_PELI_KOSKETUS_SADE_M);
     if (hit) {
