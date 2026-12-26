@@ -1059,6 +1059,8 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   assert.match(source, /window\.addEventListener\("pointercancel", onWizardJoyEnd\);/, "joystickin pito katkeaa pointercancelista");
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\);/, "joystickin pito katkeaa pointerupista");
   assert.match(source, /window\.addEventListener\("lostpointercapture", onWizardJoyEnd\);/, "joystickin pito nollautuu myös pointer capture -menetyksessä");
+  assert.match(source, /function bindSlewButton\(btn, dir\) \{[\s\S]*?btn\.addEventListener\("lostpointercapture", end\);/, "nosturin kääntönappi vapautuu pointer capture -menetyksessä");
+  assert.match(source, /function bindHookButton\(btn, dir\) \{[\s\S]*?btn\.addEventListener\("lostpointercapture", end\);/, "nosturin koukkunappi vapautuu pointer capture -menetyksessä");
   // 10. Diag: paikka + y diag-otsikossa (x, z, y), ei tilarivillä
   // — korjauskierros 4 (Mika 2026-12-24 08:46): pienennetty
   // tunniste on yksi rivi, koordinaatit eivät mahdu siihen.
