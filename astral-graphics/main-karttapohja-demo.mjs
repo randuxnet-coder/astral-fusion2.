@@ -2185,7 +2185,10 @@ try {
   function stepWizard() {
     if (!wizardRenderer) return;
     const now = Date.now();
-    const dt = Math.min(Math.max((now - wizardLastTick) / 1000, 0), 0.5);
+    // Puhelimen välilehti voi palatessa tuottaa pitkän kehyksen.
+    // Rajaa yksittäinen peliaskeleen aika 100 ms:iin, ettei hahmo
+    // nykäise pitkää matkaa tai törmäystarkistus hyppää esteen yli.
+    const dt = Math.min(Math.max((now - wizardLastTick) / 1000, 0), 0.1);
     wizardLastTick = now;
     const nowSec = now / 1000;
     if (wiz.mode === "walk") {
