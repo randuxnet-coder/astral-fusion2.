@@ -1204,7 +1204,7 @@ try {
   const carState = createSenatintoriCarState({ ...carSpawn, yaw: Math.PI });
   carState.mode = "parked";
   senatintoriCarRoot.position = new Babylon.Vector3(carState.x, 0, carState.z);
-  senatintoriCarRoot.rotation.y = -carState.yaw;
+  senatintoriCarRoot.rotation.y = carState.yaw;
   let senatintoriCarButton = null;
   let senatintoriCarBrakeButton = null;
   let carBrakeActive = false;
