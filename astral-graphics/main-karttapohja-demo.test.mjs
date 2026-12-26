@@ -1358,3 +1358,20 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   assert.match(html, /data-box="taikuri"[\s\S]*?id="wizardWalkToCraneBtn"[\s\S]*?data-box="ratikka"/, "kävele-nosturille-nappi Taikuri-laatikossa");
   assert.doesNotMatch(html, /data-box="nosturi"[\s\S]*?id="wizardWalkToCraneBtn"/, "kävele-nosturille-nappi ei Nosturi-laatikossa");
 });
+
+
+test("production playability regressions: climb state, direct route, reset saves and 3.0 diagnostics", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const htmlPath = resolve(root, "experiments/astral-graphics-chase01/karttapohja.html");
+  const html = readFileSync(htmlPath, "utf8");
+  assert.match(source, /if \(wiz\.mode === "climb"\) \{\s*wiz\.mode = "walk";\s*wiz\.climbPhase = 0;/,
+    "Pysäkille poistuu kiipeämistilasta ennen siirtoa");
+  assert.match(source, /let up = climbAutoDirection;/, "kiipeäminen etenee automaattisesti");
+  assert.match(source, /setWalkTarget\(\{ x: CRANE_LADDER\.x, z: CRANE_LADDER\.z \}\)/,
+    "nosturille kävely käyttää A*-reitittimen suoraa tikastavoitetta");
+  assert.match(source, /saveTaikuri\(window\.localStorage, resetProgress\);[\s\S]*saveTaikuri30\(window\.localStorage/,
+    "uudelleenkäynnistys päivittää molemmat hahmotallenteet");
+  assert.match(source, /wizard30: wizard30Diag,[\s\S]{0,100}backend:/,
+    "3.0-diagnoosi on JSON-tulosteen alussa");
+  assert.match(html, /touch-action:pan-y/, "apuikkuna sallii pystysuuntaisen kosketusrullauksen");
+});
