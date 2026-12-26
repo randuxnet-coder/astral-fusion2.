@@ -289,7 +289,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // Virtuaalijoystick (2026-12-18): veto toimii myös kaappauksen
   // ulkopuolella — ikkunan kuuntelijat jatkavat päivitystä, vaikka
   // sormi liukuu tikun päältä; kaappaus ei saa kaataa käsittelijää.
-  assert.match(source, /window\.addEventListener\("pointermove", onWizardJoyMove\)/, "joystickin veto jatkuu ikkunassa");
+  assert.match(source, /window\.addEventListener\("pointermove", onWizardJoyMove(?:, \{ passive: false \})?\)/, "joystickin veto jatkuu ikkunassa myös passiiviset estävällä kuuntelijalla");
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\)/, "joystickin veto päättyy ikkunassa");
   assert.match(source, /try \{ stick\?\.setPointerCapture\(e\.pointerId\); \} catch/, "kaappaus ei kaada joystickia");
   assert.match(source, /window\.removeEventListener\("pointermove", onWizardJoyMove\)/, "joystickin kuuntelija poistetaan");
