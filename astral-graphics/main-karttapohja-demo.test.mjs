@@ -56,7 +56,7 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
 
 test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\), loadLastCharacter\(window\.localStorage\)\)/);
+  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\) \|\| TAIKURI30_ID, loadLastCharacter\(window\.localStorage\)\)/);
   assert.match(source, /let character = resolveInitialCharacterId\(/);
 });
 
@@ -1033,6 +1033,13 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   assert.match(source, /canvas\.addEventListener\("pointerdown", focusCanvas\);/, "kangas kohdistetaan kosketuksessa");
   assert.match(source, /focusCanvas\(\);/, "kangas kohdistetaan latauksessa");
   assert.match(source, /window\.addEventListener\("pointercancel", onWizardJoyEnd\);/, "joystickin pito katkeaa pointercancelista");
+  assert.match(source, /stick\.style\.touchAction = "none";/, "Androidin joystick estää selaimen kosketuseleiden sieppauksen");
+  assert.match(source, /let wizardJoyPointerId = null;/, "joystick sitoo syötteen yhteen osoittimeen");
+  assert.match(source, /e\.pointerId !== wizardJoyPointerId/, "vieras osoitin ei muuta joystickin suuntaa");
+  assert.match(source, /wizardJoyPointerId = e\.pointerId;/, "joystick tallentaa aloittaneen osoittimen");
+  assert.match(source, /new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\) \|\| TAIKURI30_ID/, "Taikuri 3.0 on oletushahmo ilman URL-parametria");
+  assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID\)/, "V1-hahmo piilotetaan kun 3.0 on valittu");
+  assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID\)/, "3.0-hahmo näytetään valinnan mukaan");
   assert.match(source, /window\.addEventListener\("pointerup", onWizardJoyEnd\);/, "joystickin pito katkeaa pointerupista");
   // 10. Diag: paikka + y diag-otsikossa (x, z, y), ei tilarivillä
   // — korjauskierros 4 (Mika 2026-12-24 08:46): pienennetty
