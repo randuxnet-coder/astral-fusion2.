@@ -228,3 +228,12 @@ Käyttäjän havainto: 2D-apuikkunan nuoli näyttää liikkuvan, mutta 3D-näkym
 - [ ] Tarkista lopuksi myös autosta poistumisen jälkeen, että Taikurin kävely ja kameraseuranta toimivat normaalisti.
 
 Lähdekoodissa 2D-kartan nuoli käyttää wiz.x/z-arvoja, kun taas 3D-hahmo siirretään erikseen Babylon-juuren kautta. Siksi pelkkä 2D-nuolen liike tai lähdekoodin olemassaolotesti ei ole hyväksyntä: selaimessa on osoitettava, että 3D-juuri todella liikkuu ja näkyy. Nykyisen Previewn ollessa QUEUED tätä testiä ei ole vielä suoritettu.
+
+
+### 14.2 Korjaus: 3D-renderöinnin oletuspolku (26.12.2026)
+
+- [TEHTY KOODISSA] Selaintestissä oletus-WebGPU tuotti tyhjän harmaan canvasin, vaikka moottori raportoi 216 näkyvää erää. Taikuri ei näkynyt eikä W-liike päivittynyt.
+- [SELAIMESSA VARMENNETTU] Sama Preview URL parametrilla `backend=webgl2` piirsi Senaatintorin 3D-maailman ja Taikurin; W muutti sijainnin (11, 7) → (11, 8). Näin ollen liikelogiikka toimii WebGL2-polulla.
+- [TEHTY KOODISSA] WebGL2 on nyt oletus. WebGPU käynnistyy vain erikseen pyydettäessä `?backend=webgpu`; tämä rajaa kokeellisen polun pois tavallisesta pelikäynnistyksestä.
+- [LISÄTTY TESTI] Lähdekoodiregressio varmistaa, ettei backend-parametrin puuttuminen valitse WebGPU:ta.
+- [KESKEN] Uusi commit pitää ajaa GitHub Actionsissa ja Vercel Previewssa; sen jälkeen testataan oletus-URL ilman backend-parametria, 3D-hahmon näkyvyys, kävely ja kameraseuranta uudelleen. WebGL2:n 1–2 FPS TinyFish-ympäristössä ei ole vielä luotettava suorituskykymittaus eikä sitä tulkita puhelimen tulokseksi.
