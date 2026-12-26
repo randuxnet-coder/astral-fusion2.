@@ -2790,12 +2790,8 @@ try {
   // latauksessa + aina kun kangasta kosketetaan/klikataan.
   const focusCanvas = () => { try { canvas.focus({ preventScroll: true }); } catch { /* fokus on best-effort */ } };
   canvas.addEventListener("pointerdown", focusCanvas);
-  // Fokus katoaa ajoittain (korjauskierros 3, kohta j): WASD
-  // lakkasi toimimasta, kunnes 3D-näkymää klikattiin uudelleen.
-  // Kuuntelija on jo ikkunatasolla, joten syy on vanhentunut
-  // esim. Vercel-työkalupalkin iframe esikatselussa) tai fokus
-  // muualla. Ikkunan blur tyhjentää näppäimet; mikä tahansa
-  // napautus dokumentissa palauttaa fokuksen canvasille.
+  // Ikkunan blur tai sivun piiloutuminen nollaa kaikki ohjaussyötteet.
+  // Dokumentin napautus palauttaa fokuksen canvasille.
   const resetWalkInput = () => {
     wizardWalkControl.reset();
     wizardJoySetKnob();
