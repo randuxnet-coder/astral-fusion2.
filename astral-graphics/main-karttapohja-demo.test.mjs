@@ -1107,6 +1107,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /const resetWalkInput = \(\) => \{\s*wizardWalkControl\.reset\(\);/, "blur tyhjentää yhteisen ohjaustilan");
   assert.match(source, /window\.addEventListener\("blur", resetWalkInput\);/, "ikkunan blur nollaa ohjauksen");
   assert.match(source, /if \(document\.hidden\) resetWalkInput\(\);/, "sivun piiloutuminen nollaa ohjauksen");
+  assert.match(source, /const resetWalkInput = \(\) => \{\s*wizardWalkControl\.reset\(\);[\s\S]*?craneSlewButtons = 0;\s*craneHookButtons = 0;/, "blur ja sivun piiloutuminen vapauttavat myös nosturin pitonapit");
   assert.match(source, /document\.addEventListener\("pointerdown", focusCanvas\);/, "napautus palauttaa fokuksen");
   // (k) Diag: avainkentät ensin (x/z/y/mode/character/stepError/
   // freeze/spellT/hookY/loadY/boardable/climbable/cabEnterable).
