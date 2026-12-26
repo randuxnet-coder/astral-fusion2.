@@ -1368,5 +1368,5 @@ test("karttapohja-demo: desktop action panel stays within viewport width", () =>
   assert.match(html, /#actions \.ctrl-box\{min-width:0;max-width:100%\}/);
   assert.match(html, /#actions \.ctrl-box-body button\{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere\}/);
   // Mobile drawer layout remains a separate <=520px rule.
-  assert.match(html, /@media \\(max-width:520px\\)/);
+  assert.match(html, /@media \(max-width:520px\)/);
 });
