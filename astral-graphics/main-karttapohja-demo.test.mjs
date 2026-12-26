@@ -868,7 +868,7 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
   assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
   // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
-  assert.match(source, /const manualMove = ix !== 0 \|\| iz !== 0 \|\| wizardJoy\.active;/, "joystick on manuaalinen liike");
+  assert.match(source, /const manualMove = keyX !== 0 \|\| keyY !== 0 \|\| wizardJoy\.active;/, "joystick on manuaalinen liike");
   assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
   // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
@@ -1104,7 +1104,10 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
     "diag: stepError ennen yksityiskohtia (yaw)");
   // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
   assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
-  assert.match(source, /if \(wizardJoy\.active\) \{ const j = wizardJoyCurved\(\); ix \+= j\.x; iz \+= -j\.y; \}/, "kävely käyttää vastekäyrää");
+  assert.match(source, /const joyBasis = wizardJoyBasis \|\| \{ fwd, right \};/, "joystick käyttää lukittua kameran suuntakehystä");
+  assert.match(source, /const joyInput = \{ x: joyBasis\.fwd\[0\] \* -joy\.y/, "joystickin liike muunnetaan erillään näppäimistöstä");
+  assert.match(source, /e\.stopPropagation\(\);/, "joystick ei käynnistä vapaan kameran pointer-ohjausta");
+  assert.match(source, /wizardJoyBasis = \{ fwd, right: \[-fwd\[2\], 0, fwd\[0\]\] \};/, "joystick lukitsee suunnan vedon alussa");
   assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
   assert.match(source, /if \(wizardJoy\.active\) slew \+= wizardJoyCurved\(\)\.x;/, "kääntö käyttää vastekäyrää");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
