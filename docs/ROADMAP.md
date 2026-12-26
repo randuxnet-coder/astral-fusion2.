@@ -1,6 +1,6 @@
 # Astral / Fusion 2 — GitHub-tiekartta
 
-Päivitetty: 8.12.2026 (Astral Chase -integraation ja build-ketjun auditointi)
+Päivitetty: 26.12.2026 (Seikka-pelitestin korjaushaara ja CI-validointi)
 
 Tämä on projektin ajantasainen etenemissuunnitelma. GitHub on lähdekoodin ja tiekartan ensisijainen lähde. Vercelin READY tarkoittaa rakennuksen valmistumista, ei selaimessa tai puhelimessa hyväksyttyä toimintaa.
 
@@ -147,7 +147,6 @@ Seuraava tekninen tehtävä: jäljitä Vercelin buildin jokainen `npm run vercel
 - Työkalua ja sisältöjä saa rakentaa pala kerrallaan. Keskeneräistä työkalua ei saa kiertää tekemällä sisältöjä ulkoisessa palvelussa; rajaa tuotanto niihin osiin, joita Astralin omilla työkaluilla voidaan aidosti luoda ja muokata.
 - Suunnittelijan tehtävän aloitusportti: tarkista Liitutaulun nykyiset työkalut ja puutteet, kirjaa tarvittava työkalutoiminto omaksi toteutus-/testikohdakseen ja varmista sen toiminta ennen kyseisen sisältötyön aloittamista.
 - Hyväksyntä: malli on Astralissa syntynyttä todellista 3D-geometriaa, sitä voidaan muokata osina, tallentaa ja avata uudelleen, eikä se ole ulkoisen kuvan tai mallin päälle asetettu korvike.
-
 Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityisesti Liitutaulun ja yhteisen hahmokirjaston tehtävää #22 sekä Astral Chase -tehtävää #23. Työjärjestys ei muuta yhden Astral-projektin ja yhden yhteisen aloitussivun arkkitehtuuria eikä anna lupaa tuotantomuutoksiin.
 
 
@@ -181,3 +180,26 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 **Suunnitelma (ei koodimuutos):** pupulle taikurin hatun pupun animaatio- ja rakennepohja, tiedosto `~/workspace/astral-pupu-taikurin-hattu-suunnitelma.md` (Kitin työtila, ei GitHubissa). Toteutus vaatii erillisen hyväksynnän ja noudattaa §12:n sääntöä: sisältö luodaan Astralin omilla työkaluilla.
 
 **Tuotantoportti yhä kiinni.** Seuraavaksi: selaintesti tällä previewlla, konsoliloki, Galaxy A16 -testi, pehmeän siirtymän tuntumatesti. Vasta niiden jälkeen arvioidaan PR #39:n mergeä erillisellä hyväksynnällä.
+
+
+## 14. Seikka: pelattavuuskorjaus ja hattutemppu (26.12.2026)
+
+**Kehityshaara:** `fix/seikka-playability-20261226` · **PR:** [#123](https://github.com/randuxnet-coder/astral-fusion2./pull/123) · **viimeksi tarkistettu head:** `6bf4d3908ded1dd24cc0b2e902a5583f68ffbb3e`.
+
+- Tuotantopelitestin 26.12. havainnot on siirretty erilliseksi korjauskierrokseksi. Korjausten kohteena ovat liikkumisen, kiipeämisen, kameran, ohjauspaneelin, tallennuksen ja hahmon näkyvyyden integraatiopolut; kristallien keräyslogiikkaa ei muutettu.
+- Lisätty lähimmälle kristallille kävelyn painike. Se käyttää olemassa olevaa A*-reititystä ja kristallin nykyistä keräyspolkua.
+- Hattutemppu käyttää olemassa olevaa 3,5 sekunnin animaatiota. Sen jälkeen sama jänisolio houkuttelee kuusi NPC:tä 33 sekuntia ja palaa sitten hattuun. Temppu voidaan toistaa. Uusi 33 sekunnin jakso alkaa vasta alkuperäisen 3,5 sekunnin animaation päätyttyä.
+- **CI-tilanne:** aiempi GitHub Actions -ajo [51962459585](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/51962459585) epäonnistui vanhentuneen kiipeämisnopeuden testiodotuksen vuoksi. Korjauksen jälkeen viimeisin tarkistettu ajo [51962963973 (run #992)](https://github.com/randuxnet-coder/astral-fusion2./actions/runs/51962963973) valmistui SUCCESS-tilaan commitilla `6bf4d3908ded1dd24cc0b2e902a5583f68ffbb3e`.
+- Seuraava portti: uusi CI-ajo, sen jälkeen Vercel Preview ja oikea selain-/puhelintesti vain erikseen hyväksytyllä Preview-luvalla. Taikuri 3.0:n varsinaisen näkymättömyyden juurisyy on yhä avoin; näkyvämpi diagnostiikka ei ole sama kuin korjaus.
+- **Julkaisurajaus:** PR #123 pysyy avoimena. Ei mergeä, tuotantojulkaisua, tuotantoaliaksen tai Vercel-asetusten muutoksia. READY-build ei ole selaimen tai laitteen hyväksyntä.
+
+## 15. Seikka PR #123 — Preview-julkaisun valmistelu ja QA-portti (26.12.2026)
+
+- PR #123 on edelleen avoin ja yhdistämätön. Kehityshaara on `fix/seikka-playability-20261226`; viimeksi tarkistettu commit `6bf4d3908ded1dd24cc0b2e902a5583f68ffbb3e`.
+- GitHub Actions -ajo #992 / run `51962963973` on SUCCESS. Tämä vahvistaa automatisoidun build-/testiportin kyseiselle commitille, ei selaimen tai fyysisen puhelimen toimintaa.
+- Tälle PR:lle ei ole vielä Vercel Preview -deploymentia eikä URL-osoitetta. PR:n tarkistusnäkymässä Preview on merkitty käynnistämättömäksi.
+- Projektin `README.md` määrittää Vercel-julkaisut manuaalisesti valituiksi: GitHub-push ei automaattisesti käynnistä Vercel-julkaisua, eikä tässä projektissa käytetä tavanomaista natiivia Git-autodeployta. Vercel-projekti `astral-fusion2-alfa` on ensisijainen Preview-kohde.
+- Vercel-tilin selainkirjautuminen on tämän työvaiheen ainoa ulkoinen este. Kirjautumisyhteyden valmistelu on aloitettu ChatGPT:n selainkortissa; kun omistaja on yhdistänyt Vercelin, Preview voidaan luoda nimenomaan tämän kehityshaaran lähdekoodista ja tarkistaa deploymentin SHA. Tuotantoaliasia ei siirretä.
+- **Selain-/puhelin-QA:** ei vielä tehty. Kristallin keräyspolku, kiipeämisen käytettävyys, kameran seinästä irtoaminen, ohjauspaneelin vieritys, restartin aloituspaikka, NPC-kosketukset sekä hattutempun 3,5 s + 33 s + palautus on testattava Previewssa.
+- **Avoin toiminnallinen vika:** Taikuri 3.0:n näkymättömyyden juurisyy ei ole vielä ratkaistu; diagnostiikan näkyvyyttä parannettiin, mutta sitä ei merkitä korjatuksi.
+- **Julkaisurajaus:** PR #123 pysyy avoimena. Ei mergeä, tuotantojulkaisua, tuotantoaliaksen tai Vercel-projektin asetusten muutoksia. Previewn READY-tila ei ole käyttäjän hyväksyntä.

@@ -179,6 +179,11 @@ export function createWizardRenderer(Babylon, scene, model, material, partsOverr
     hatExtras,
     sync(live) {
       syncPartMeshes(Babylon, wizardMeshes, live);
+      // Hattu seuraa poseerattua päätä, ei vain rakentamishetken
+      // lepoasentoa. Kumarrus ja muut pään liikkeet päivittyvät
+      // jokaisella renderöintisynkronoinnilla.
+      const posedHatOffset = hatOnHeadOffset(live, hat);
+      hatRoot.position = new Babylon.Vector3(...posedHatOffset);
     },
   };
 }

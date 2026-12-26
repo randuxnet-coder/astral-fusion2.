@@ -40,7 +40,7 @@ import { buildGlowPointMeshData, clockBacklightEmissive, createSenatintoriDayNig
 import { createKarttapohjaBatches, batchLibraryFaces, karttapohjaMaterialSpec, resetKarttapohjaCamera, SENATINTORI_CLOCK_HANDS, clockFaceFrame, clockHandAngles, clockHandWorldDirection, SENATINTORI_KARUSELLI_KESKIPISTE } from "../games/senatintori-karttapohja-adapter01.mjs";
 import { drawChurchFacadeTexture, drawCobbleTexture, drawCopperTexture, drawFacadeTexture, drawGraniteTexture, drawRoofTexture, drawSlabTexture, drawTerraceTexture, SENATINTORI_TEXTURE_TILES } from "../games/senatintori-textures01.mjs";
 import { frameKarttapohjaStart } from "../games/senatintori-framing01.mjs";
-import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusionCap, karttapohjaDefaultMini3dLayout, karttapohjaInvulnerabilityScale, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaPanelDefaultTopFromTitle, karttapohjaPanelExceedsVisible, karttapohjaSnapWalkTarget, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
+import { createSenatintoriKarttapohjaMap, KARTTAPOHJA_OBSERVATORY_URL, KARTTAPOHJA_PANEL_DEFAULT_TOP, KARTTAPOHJA_WALK_ARRIVE_M, karttapohjaCameraSafety, karttapohjaCameraPositionFromArc, karttapohjaCameraOcclusionCap, karttapohjaCameraRadiusStep, karttapohjaDefaultMini3dLayout, karttapohjaInvulnerabilityScale, karttapohjaJoystickResponse, karttapohjaPovCameraClamp, karttapohjaRecoverPanelPosition, karttapohjaPanelDefaultTopFromTitle, karttapohjaPanelExceedsVisible, karttapohjaSnapWalkTarget, karttapohjaVisibleRect, karttapohjaClampIntoVisibleRect, karttapohjaWalkDirection, readKarttapohjaPrefs, writeKarttapohjaPrefs } from "../games/senatintori-karttapohja-map01.mjs";
 import { KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs } from "../games/senatintori-ohjainlaatikot01.mjs";
 import { karttapohjaActionMenuItems, karttapohjaDrawerSwipeClose, karttapohjaGridLayout, karttapohjaNarrowLayout, karttapohjaPanelCollapsed, karttapohjaStatusLine, readKarttapohjaValikotPrefs, writeKarttapohjaValikotPrefs } from "../games/senatintori-valikot01.mjs";
 import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/senatintori-ratikka-silmukka01.mjs";
@@ -50,7 +50,8 @@ import { createSenatintoriReitti } from "../games/senatintori-reitti01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
 import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
+import { HATTUTEMPPU_ANIMAATIO_S, JANIS_HOUKUTUS_S, hattutemppuJanisStep } from "../games/senatintori-hattutemppu01.mjs";
+import { cloneParts, trickMix, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
@@ -1153,15 +1154,21 @@ try {
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
   let wiz = { x: saved ? saved.x : WIZARD_START.x, z: saved ? saved.z : WIZARD_START.z, yaw: saved ? saved.yaw : Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: 0, vy: 0, airborne: false, action: null };
+  // Hattutemppu käyttää samaa 3,5 s animaatiota kuin alkuperäinen
+  // demo. Yksi rabbitRoot-olio kiertää: hidden -> active (33 s) -> returning.
+  let trickT = -1;
+  let rabbitPhase = "hidden";
+  let rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
   wizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
   if (wizardRendererV1) {
     wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID);
     wizardRendererV1.hatRoot.setEnabled(character !== TAIKURI30_ID);
+    wizardRendererV1.rabbitRoot.setEnabled(character !== TAIKURI30_ID && rabbitPhase !== "hidden");
   }
   if (wizardRenderer30) {
     wizardRenderer30.root.setEnabled(character === TAIKURI30_ID);
     wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID);
-    wizardRenderer30.rabbitRoot.setEnabled(false);
+    wizardRenderer30.rabbitRoot.setEnabled(character === TAIKURI30_ID && rabbitPhase !== "hidden");
   }
   if (wizardRenderer) {
     wizardRenderer.root.position = new Babylon.Vector3(wiz.x, WIZARD_GROUND_Y, wiz.z);
@@ -1188,11 +1195,12 @@ try {
     if (wizardRendererV1) {
       wizardRendererV1.root.setEnabled(!is30);
       wizardRendererV1.hatRoot.setEnabled(!is30);
+      wizardRendererV1.rabbitRoot.setEnabled(!is30 && rabbitPhase !== "hidden");
     }
     if (wizardRenderer30) {
       wizardRenderer30.root.setEnabled(is30);
       wizardRenderer30.hatRoot.setEnabled(is30);
-      wizardRenderer30.rabbitRoot.setEnabled(false);
+      wizardRenderer30.rabbitRoot.setEnabled(is30 && rabbitPhase !== "hidden");
     }
     wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
     // Viimeksi pelattu talteen (korjauskierros 2): latauksen
@@ -1216,6 +1224,10 @@ try {
   // noususta, kiipeämisestä, ohjaamoon menosta ja
   // "Pysäkille"-napista. Toimii molemmilla hahmoilla.
   let walkTarget = null;
+  // Automaattinen kiipeäminen: painike käynnistää koko nousun/laskun;
+  // suunta valitaan lähtötilan mukaan. Manuaalinen W/S/joystick voi
+  // edelleen muuttaa suuntaa kesken kiipeämisen.
+  let climbAutoDirection = 1;
   // Kävely nosturille (2026-12-23 korjauskierros, kohta J):
   // kaksivaiheinen — ensin kadun suulle (65,69), sitten katua
   // pitkin tikkaiden luo (152,66.5). Suora linja torilta
@@ -1398,6 +1410,7 @@ try {
   function startClimb() {
     if (!climbableLadder()) return;
     setWalkTarget(null); // kävely kohteeseen peruuntuu kiipeämisestä
+    climbAutoDirection = wiz.onPlatform ? -1 : 1;
     wiz.mode = "climb";
     wiz.x = CRANE_LADDER.x;
     wiz.z = CRANE_LADDER.z;
@@ -1510,6 +1523,16 @@ try {
     // teleportissa — muuten vanha suuntima jää voimaan ja
     // näyttää siltä kuin nappi "vain asettaisi suuntiman".
     try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
+    // Kaikki erikoistilat puretaan ennen siirtoa. Erityisesti
+    // kiipeämistila jäi aiemmin päälle: x/z siirtyivät pysäkille,
+    // mutta mode="climb" säilyi ja W/joystick yritti yhä liikuttaa
+    // taikuria tikkailla (tuotantopelitesti 2026-12-26).
+    if (wiz.mode === "climb") {
+      wiz.mode = "walk";
+      wiz.climbPhase = 0;
+      wiz.y = groundYAt(wiz.x, wiz.z);
+      wiz.onPlatform = false;
+    }
     // Toimii myös ratikassa: ensin pois kyydistä, sitten lähimmälle
     // pysäkille — muuten "Pysäkille" ei tehnyt mitään kyydissä ja
     // kamera jäi osoittamaan rakennuksia (selaintarkistus 2026-12-18).
@@ -1555,7 +1578,10 @@ try {
     const climb = climbableLadder();
     const cab = cabEnterable();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
+    const wizard30Visible = character === TAIKURI30_ID
+      ? ` · 3.0 ${wizardRenderer30?.root?.isEnabled?.() ? "näkyy" : "piilossa"} (${wizardRenderer30?.wizardMeshes?.length ?? 0} mesh)`
+      : "";
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""}${wizard30Visible} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const boardBtn = document.querySelector("#wizardBoardBtn");
@@ -1564,6 +1590,7 @@ try {
     const cabBtn = document.querySelector("#wizardCabBtn");
     const followBtn = document.querySelector("#wizardFollowBtn");
     const povBtn = document.querySelector("#wizardPovBtn");
+    const trickBtn = document.querySelector("#wizardTrickBtn");
     const board = boardableTram();
     if (boardBtn) {
       const show = !!board;
@@ -1575,14 +1602,20 @@ try {
       climbBtn.style.display = show ? "" : "none";
       if (show) climbBtn.textContent = wiz.onPlatform ? "🪜 Kiipeä alas" : "🪜 Kiipeä nosturiin";
     }
-    // Kävele nosturille (2026-12-23, kohta J): tikkaat ovat
-    // 2D-kartan kaakkoisreunan ulkopuolella, eikä pitkä painallus
-    // voi kohdistaa niihin — nappi vie taikurin tikkaiden luo
-    // kaksivaiheisesti (kadun suu -> tikkaat). Korjauskierros 5:
-    // nappi on AINA listalla, mistä vain — nosturille kävely on
-    // aina mahdollista (ratikasta/ohjaamosta/tikkailta palataan
-    // ensin kävelytilaan napin käsittelijässä). Tikkaiden luona
-    // näkyy "Kiipeä nosturiin" tämän rinnalla.
+    // Kristallille kävely: vain kentällä olevat kristallit ovat
+    // kohteita. setWalkTarget hoitaa A*-reitityksen ja 4 m magneetin.
+    const walkToCrystalBtn = document.querySelector("#wizardWalkToCrystalBtn");
+    const crystalTarget = (peli?.crystals || [])
+      .filter((c) => c.state === "field")
+      .sort((a, b) => Math.hypot(a.x - wiz.x, a.z - wiz.z) - Math.hypot(b.x - wiz.x, b.z - wiz.z))[0];
+    if (walkToCrystalBtn) {
+      const show = !!crystalTarget && wiz.mode === "walk";
+      walkToCrystalBtn.style.display = show ? "" : "none";
+      if (show) walkToCrystalBtn.textContent = `💎 Kävele kristallille · ${crystalTarget.label}`;
+    }
+    // Kävele nosturille: A*-reititin laskee suoran tavoitteen
+    // tikkaiden juurelle esteiden ympäri. Vanha kadun suun
+    // välipiste oli perua ajalta ennen reititintä.
     const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
     if (walkToCraneBtn) {
       walkToCraneBtn.style.display = "";
@@ -1617,6 +1650,17 @@ try {
     const is30 = character === TAIKURI30_ID;
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
+    for (const id of ["wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn", "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn"]) {
+      const actionButton = document.querySelector("#" + id);
+      if (actionButton) actionButton.disabled = trickT >= 0;
+    }
+    if (trickBtn) {
+      const ready = inWalk && trickT < 0 && rabbitPhase === "hidden" && !(wiz.action) && waveT < 0 && bowT < 0;
+      trickBtn.style.display = inWalk ? "" : "none";
+      trickBtn.disabled = !ready;
+      trickBtn.textContent = rabbitPhase === "active" ? "🐇 Jänis harhauttaa…" :
+        rabbitPhase === "returning" || trickT >= 0 ? "🎩 Hattutemppu…" : "🎩 Hattutemppu";
+    }
     show30("#wizardJumpBtn", inWalk);
     show30("#wizardSpellBtn", is30 && inWalk);
     // Kehityskierros 1: loitsun jäähdytys näkyy napissa
@@ -1764,6 +1808,13 @@ try {
     // Oletuskävely myös uudelleenkäynnistyksessä (Mika 2026-12-24):
     // aloituksesta (20,46) karusellille, kuten latauksessa.
     setWalkTarget(SENATINTORI_PELI_KARUSELLI);
+    // Nollaus kirjoittaa aloituspaikan molempiin hahmotallenteisiin.
+    // Muuten ei-aktiivisen hahmon vanha sijainti voi palautua
+    // hahmonvaihdossa / varapolun kautta.
+    const resetProgress = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: wiz.yaw };
+    saveTaikuri(window.localStorage, resetProgress);
+    saveTaikuri30(window.localStorage, { ...resetProgress, spells: spellsCast, emotes: emotesUsed });
+    savePeli(window.localStorage, peli);
   }
   // Seikka-peli: tapahtumat (tason vaihto / peli ohi / voitto).
   // Keräys/palautus näkyvät HUDissa joka ruudulla, joten niille
@@ -1823,6 +1874,9 @@ try {
     peliOverlayAction = null;
   }
   function onPeliEvent(ev) {
+    // Tasosiirtymä, voitto tai pelin päättyminen keskeyttää
+    // houkutuksen turvallisesti; jänistä ei jätetä NPC-kohteeksi.
+    if (ev.type === "levelUp" || ev.type === "gameOver" || ev.type === "won") cancelHatTrick();
     if (ev.type === "levelUp") {
       showPeliToast(`Taso ${ev.level}/${SENATINTORI_PELI_TASOJA}! Kentällä on nyt ${ev.crystals} kristallia — ihmiset nopeampia.`);
       playAani("levelUp");
@@ -1836,6 +1890,7 @@ try {
       // kosketusilmoitus peitti 3D:n keskustan game overin läpi).
       hidePeliToast();
       showPeliOverlay("Peli ohi", `Elämät loppuivat tasolla ${ev.level}/${SENATINTORI_PELI_TASOJA}. Kristallit odottavat yhä kentällä. Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}.`, "Yritä uudestaan", () => {
+        cancelHatTrick();
         peli = resetPeli();
         resetWizardToStart();
         hidePeliOverlay();
@@ -1847,6 +1902,7 @@ try {
     } else if (ev.type === "won") {
       hidePeliToast();
       showPeliOverlay("Voitit!", `Kaikki 13 tasoa läpäisty — 13 kristallia palautettu karuselliin. Tori on taas taikurin! Paras: taso ${peli.records.bestLevel} · Voitot: ${peli.records.wins}.`, "Pelaa uudestaan", () => {
+        cancelHatTrick();
         peli = resetPeli();
         resetWizardToStart();
         hidePeliOverlay();
@@ -2337,10 +2393,13 @@ try {
       // Kiipeäminen: W/↑ ylös, S/↓ alas, joystickin pystyveto
       // samaan suuntaan. Yläpäässä astutaan tasanteelle,
       // alapäässä takaisin maahan kävelemään.
-      let up = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) up += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) up -= 1;
-      if (wizardJoy.active) up += -wizardJoyCurved().y;
+      let up = climbAutoDirection;
+      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) up = 1;
+      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) up = -1;
+      if (wizardJoy.active) {
+        const joyUp = -wizardJoyCurved().y;
+        if (Math.abs(joyUp) > 0.15) up = joyUp;
+      }
       wiz = climbStep(wiz, { up }, dt);
       if (wiz.atTop) {
         wiz.mode = "walk";
@@ -2399,11 +2458,39 @@ try {
     const hookWorld = wiz.mode === "cab"
       ? craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew) : null;
     const loadWorld = hookWorld ? [hookWorld[0], hookLoadY(craneHookY), hookWorld[2]] : null;
+    // Hattutempun alkuperäinen 3,5 s animaatio. Jäniksen 33 s
+    // houkutus alkaa vasta hypyn päätyttyä (2,6 s), jotta koko
+    // pakomatka on käytettävissä. Reitti lasketaan joka askeleella.
+    if (trickT >= 0) {
+      trickT += dt;
+      if (trickT >= HATTUTEMPPU_ANIMAATIO_S && rabbitPhase === "hidden") {
+        const fwd = { x: Math.sin(wiz.yaw), z: Math.cos(wiz.yaw) };
+        rabbitState = { x: wiz.x + fwd.x * 1.3, z: wiz.z + fwd.z * 1.3, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
+        rabbitPhase = "active";
+      }
+      if (trickT >= HATTUTEMPPU_ANIMAATIO_S) trickT = -1;
+    }
+    if (rabbitPhase === "active") {
+      rabbitState = { ...hattutemppuJanisStep(rabbitState, peli.crystals, dt, peliPeopleColliders, peliGroundYAt), elapsed: rabbitState.elapsed + dt, returnElapsed: 0 };
+      if (rabbitState.elapsed >= JANIS_HOUKUTUS_S) {
+        rabbitPhase = "returning";
+        rabbitState.returnElapsed = 0;
+      }
+    } else if (rabbitPhase === "returning") {
+      rabbitState.returnElapsed += dt;
+      if (rabbitState.returnElapsed >= 0.9) {
+        rabbitPhase = "hidden";
+        rabbitState.elapsed = 0;
+        rabbitState.returnElapsed = 0;
+      }
+    }
     const peliResult = peliStep(peli, {
-      wizard: { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
+      wizard:
+ { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
       active: wiz.mode === "walk",
       dt,
       freeze: freezeReq,
+      rabbit: { active: rabbitPhase === "active", grace: rabbitPhase === "returning", x: rabbitState.x, z: rabbitState.z },
       hook: hookWorld ? { x: hookWorld[0], y: hookWorld[1], z: hookWorld[2] } : null,
       load: loadWorld ? { x: loadWorld[0], y: loadWorld[1], z: loadWorld[2] } : null,
     }, { colliders: peliPeopleColliders, groundYAt: peliGroundYAt });
@@ -2421,6 +2508,8 @@ try {
       sitPose(live);
       if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
       else idlePose(live); // rento asento myös istuessa (kädet syliin)
+    } else if (trickT >= 0 && wiz.mode === "walk") {
+      wizardModel.D16V.pose(live, { clip: "point" }, trickT);
     } else if (waveT >= 0 && wiz.mode !== "climb") {
       wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
     } else if (bowT >= 0 && wiz.mode !== "climb" && character !== TAIKURI30_ID) {
@@ -2438,7 +2527,7 @@ try {
     // yllä oleva idle + rento, toiminto poseerataan sen päälle.
     let bowTilt30 = 0;
     let sparkK30 = 0;
-    if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
+    if (trickT < 0 && character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
       const a = wiz.action;
       if (a.kind === "spell") {
         const mix = spellMix(a.t);
@@ -2476,6 +2565,10 @@ try {
     // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
     // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
     if (waveT >= 0) gripFingers(live, "Oikea", 1);
+    if (trickT >= 0) {
+      const mix = trickMix(trickT);
+      gripFingers(live, "Oikea", mix.hatToHand * (1 - mix.hatBack));
+    }
     if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
     // 3.0:n loitsu: oikea käsi puristaa sauvan ympärille (vahvempi ote).
     if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action?.kind === "spell" && spellMix(wiz.action.t).point) gripFingers30(live, "Oikea", 1);
@@ -2521,8 +2614,19 @@ try {
           : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
       wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
       wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
-      // Kumarrus: hattu kallistuu mukana (3.0).
-      if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
+      // Hattu seuraa kumarrusta; hattutempussa alkuperäinen
+      // 3,5 s hatusta käteen -liike korvaa kallistuksen.
+      if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(trickT >= 0 ? 0 : bowTilt30 * Math.PI / 180, 0, 0);
+      if (trickT >= 0) {
+        const mix = trickMix(trickT);
+        const palm = live.find((p) => p.name === "Oikea kämmen");
+        const palmC = palm
+          ? palm.points.reduce((sum, point) => sum.map((v, i) => v + point[i] / palm.points.length), [0, 0, 0])
+          : wizardRenderer.hatOffset;
+        const k = mix.hatToHand * (1 - mix.hatBack);
+        const h = wizardRenderer.hatOffset.map((v, i) => v + (palmC[i] - v) * k);
+        wizardRenderer.hatRoot.position = new Babylon.Vector3(...h);
+      }
       // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
       if (spark30 && sparkK30 > 0.01) {
         const wand = live.find((p) => p.name === "Taikurin sauva");
@@ -2553,6 +2657,53 @@ try {
           crystalGlow30.setEnabled(false);
           crystalLight30.intensity = 0;
         }
+      }
+    }
+    // Jänis on yksi uudelleenkäytetty mesh-olio. Paluun aikana
+    // liukuu takaisin hatun paikkaan; seuraava temppu paljastaa
+    // saman olion uudelleen.
+    const rabbitRoot = wizardRenderer?.rabbitRoot;
+    if (rabbitRoot) {
+      const rootPos = wizardRenderer.root.position;
+      const yaw = wiz.yaw;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const localHat = wizardRenderer.hatRoot.position;
+      const hatWorld = {
+        x: rootPos.x + localHat.x * c + localHat.z * s,
+        y: rootPos.y + localHat.y,
+        z: rootPos.z - localHat.x * s + localHat.z * c,
+      };
+      if (trickT >= 0) {
+        const mix = trickMix(trickT);
+        const target = { x: wiz.x + Math.sin(yaw) * 1.3, z: wiz.z + Math.cos(yaw) * 1.3 };
+        const u = mix.rabbitHop;
+        const x = hatWorld.x + (target.x - hatWorld.x) * u;
+        const z = hatWorld.z + (target.z - hatWorld.z) * u;
+        const ground = peliGroundYAt(target.x, target.z);
+        const y = hatWorld.y + (ground - hatWorld.y) * u + 2 * u * (1 - u);
+        rabbitRoot.setEnabled(mix.rabbitOut > 0.01);
+        const scale = Math.max(0.01, mix.rabbitOut);
+        rabbitRoot.scaling = new Babylon.Vector3(scale, scale, scale);
+        rabbitRoot.position = new Babylon.Vector3(x, y, z);
+      } else if (rabbitPhase === "active") {
+        rabbitRoot.setEnabled(true);
+        rabbitRoot.scaling = new Babylon.Vector3(1, 1, 1);
+        const ground = peliGroundYAt(rabbitState.x, rabbitState.z);
+        const hop = Math.abs(Math.sin(rabbitState.elapsed * 9)) * 0.07;
+        rabbitRoot.position = new Babylon.Vector3(rabbitState.x, ground + hop, rabbitState.z);
+        rabbitRoot.rotation = new Babylon.Vector3(0, rabbitState.yaw || 0, 0);
+      } else if (rabbitPhase === "returning") {
+        const t = Math.max(0, Math.min(1, rabbitState.returnElapsed / 0.9));
+        const ease = t * t * (3 - 2 * t);
+        const x = rabbitState.x + (hatWorld.x - rabbitState.x) * ease;
+        const ground = peliGroundYAt(rabbitState.x, rabbitState.z);
+        const y = ground + (hatWorld.y - ground) * ease;
+        const z = rabbitState.z + (hatWorld.z - rabbitState.z) * ease;
+        rabbitRoot.setEnabled(true);
+        rabbitRoot.scaling = new Babylon.Vector3(1 - 0.98 * ease, 1 - 0.98 * ease, 1 - 0.98 * ease);
+        rabbitRoot.position = new Babylon.Vector3(x, y, z);
+      } else {
+        rabbitRoot.setEnabled(false);
       }
     }
     if (povMode) {
@@ -2631,17 +2782,20 @@ try {
         target: [runtime.camera.target.x, runtime.camera.target.y, runtime.camera.target.z],
       });
       let cameraLimit = cameraFollowTargetRadius;
+      let cameraCap = null;
       if (camPos) {
-        const cap = karttapohjaCameraOcclusionCap({
+        cameraCap = karttapohjaCameraOcclusionCap({
           camera: camPos,
           wizard: { x: wiz.x, y: (wiz.y ?? groundYAt(wiz.x, wiz.z)) + 1.1, z: wiz.z },
           poles: cameraPoles,
           boxes: buildingBoxes,
         });
-        if (cap) cameraLimit = Math.min(cameraFollowTargetRadius, cap.cap);
+        if (cameraCap) cameraLimit = Math.min(cameraFollowTargetRadius, cameraCap.cap);
       }
       if (followWizard) {
-        runtime.camera.radius += (cameraLimit - runtime.camera.radius) * 0.05;
+        runtime.camera.radius = karttapohjaCameraRadiusStep(
+          runtime.camera.radius, cameraLimit, cameraCap?.cap ?? null,
+        );
       }
       lastCameraRadiusWritten = runtime.camera.radius;
     }
@@ -2665,6 +2819,11 @@ try {
       return;
     }
     wizardKeys.add(e.code);
+    if (e.code === "KeyT") { startHatTrick(); return; }
+    if (trickT >= 0 && ["Space", "KeyL", "KeyB", "KeyV", "KeyR"].includes(e.code)) {
+      if (e.code === "Space") e.preventDefault();
+      return;
+    }
     if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
@@ -2673,13 +2832,29 @@ try {
       if (e.code === "KeyB") bowReq30 = true;
       if (e.code === "KeyV") victoryReq30 = true;
       if (e.code === "KeyR") ripaskaReq30 = true;
-    } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
+    } else if (e.code === "KeyT") { startHatTrick(); }
+    else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
   function onWizardKeyUp(e) { wizardKeys.delete(e.code); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
-  if (waveBtn) waveBtn.addEventListener("click", () => { waveT = 0; });
+  if (waveBtn) waveBtn.addEventListener("click", () => { if (trickT < 0) waveT = 0; });
+  const trickBtn = document.querySelector("#wizardTrickBtn");
+  function cancelHatTrick() {
+    trickT = -1;
+    rabbitPhase = "hidden";
+    rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
+    try { wizardRenderer?.rabbitRoot?.setEnabled(false); } catch { /* renderer may be switching */ }
+    updateWizardButtons();
+  }
+  function startHatTrick() {
+    if (wiz.mode !== "walk" || trickT >= 0 || rabbitPhase !== "hidden" || wiz.action || waveT >= 0 || bowT >= 0) return;
+    trickT = 0;
+    rabbitState = { x: wiz.x, z: wiz.z, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
+    updateWizardButtons();
+  }
+  if (trickBtn) trickBtn.addEventListener("click", startHatTrick);
   const boardBtn = document.querySelector("#wizardBoardBtn");
   if (boardBtn) boardBtn.addEventListener("click", () => { const s = boardableTram(); if (s) boardTram(s); });
   const climbBtn = document.querySelector("#wizardClimbBtn");
@@ -2689,17 +2864,24 @@ try {
   // pitkin tikkaiden luo; vaiheen vaihto tapahtuu perille
   // päästyä (stepWizardin saapumishaara).
   const walkToCraneBtn = document.querySelector("#wizardWalkToCraneBtn");
+  const walkToCrystalBtn = document.querySelector("#wizardWalkToCrystalBtn");
+  if (walkToCrystalBtn) walkToCrystalBtn.addEventListener("click", () => {
+    if (wiz.mode !== "walk") return;
+    const target = (peli?.crystals || [])
+      .filter((c) => c.state === "field")
+      .sort((a, b) => Math.hypot(a.x - wiz.x, a.z - wiz.z) - Math.hypot(b.x - wiz.x, b.z - wiz.z))[0];
+    if (target) setWalkTarget({ x: target.x, z: target.z });
+  });
   if (walkToCraneBtn) walkToCraneBtn.addEventListener("click", () => {
-    // Korjauskierros 5: aina mahdollista mistä vain — ratikasta
-    // pois, ohjaamosta ulos (vain kun ovi on tasanteella, muuten
-    // jäädään ohjaamoon), kiipeäminen keskeytetään tikkaiden
-    // juurelle, sitten kaksivaiheinen kävely tikkaiden luo.
+    // Aina mahdollista mistä vain — ratikasta pois, ohjaamosta
+    // ulos (vain kun ovi on tasanteella) ja kesken kiipeämisen
+    // takaisin kävelytilaan. A*-reititin hoitaa reitin tikkaille.
     if (wiz.mode === "ride") alightTram();
     if (wiz.mode === "cab") exitCab();
     if (wiz.mode === "climb") { wiz.mode = "walk"; wiz.climbPhase = 0; wiz.y = groundYAt(wiz.x, wiz.z); }
     if (wiz.mode !== "walk") return;
-    craneWalkStage = 1;
-    setWalkTarget({ x: 65, z: 69 });
+    craneWalkStage = 0;
+    setWalkTarget({ x: CRANE_LADDER.x, z: CRANE_LADDER.z });
   });
   const cabBtn = document.querySelector("#wizardCabBtn");
   if (cabBtn) cabBtn.addEventListener("click", () => { if (wiz.mode === "cab") exitCab(); else enterCab(); });
@@ -3393,7 +3575,21 @@ try {
     const clockAngles = clockHandAngles(dayNight.hour);
     // Apuikkunan tila kerran (vaihto/kompassi/suuntima diagissa).
     const mapState = mapWindow?.getState?.();
+    const wizard30Diag = wizardRenderer30 ? {
+      meshes: wizardRenderer30.wizardMeshes.length,
+      rootEnabled: wizardRenderer30.root.isEnabled(),
+      hatEnabled: wizardRenderer30.hatRoot.isEnabled(),
+      root: wizardRenderer30.root.position
+        ? {
+          x: Math.round(wizardRenderer30.root.position.x * 100) / 100,
+          y: Math.round(wizardRenderer30.root.position.y * 100) / 100,
+          z: Math.round(wizardRenderer30.root.position.z * 100) / 100,
+        }
+        : null,
+    } : null;
     return {
+      // 3.0-diagnoosi ensin: ei enää tiivistetyn JSON-diagin lopussa.
+      wizard30: wizard30Diag,
       backend: core.backend,
       fps: Math.round(lastFps),
       meshes: scene.meshes.length,
@@ -3575,24 +3771,6 @@ try {
         hookWorld: craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew).map((v) => Math.round(v * 100) / 100),
         stickLeftDeg: Math.round(craneSlewInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
         stickRightDeg: Math.round(craneHookInput * CAB_STICK_MAX_TILT_RAD * 180 / Math.PI),
-        // Korjauskierros 6, kohta 1: 3.0:n meshit/näkyvyys/sijainti
-        // diagissa — selaintarkistus 2026-12-24: 3.0 ei näkynyt
-        // 3D:ssä, vaikka V1 näkyi; kenttä kertoo ovatko meshit
-        // olemassa mutta piilossa vai puuttuvatko ne kokonaan.
-        // Olion lopussa, jotta avainkentät pysyvät ensin
-        // (korjauskierros 3, kohta k: 2600 merkin ikkuna).
-        wizard30: wizardRenderer30 ? {
-          meshes: wizardRenderer30.wizardMeshes.length,
-          rootEnabled: wizardRenderer30.root.isEnabled(),
-          hatEnabled: wizardRenderer30.hatRoot.isEnabled(),
-          root: wizardRenderer30.root.position
-            ? {
-              x: Math.round(wizardRenderer30.root.position.x * 100) / 100,
-              y: Math.round(wizardRenderer30.root.position.y * 100) / 100,
-              z: Math.round(wizardRenderer30.root.position.z * 100) / 100,
-            }
-            : null,
-        } : null,
       } : null,
       // Kamera (2026-12-18): nousun kameran vianmääritys — puhdas
       // ajotarkistus näytti, että kamera jää yleisnäkymään vaikka

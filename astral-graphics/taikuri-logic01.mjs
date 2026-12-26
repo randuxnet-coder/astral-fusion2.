@@ -345,7 +345,7 @@ export const CRANE_LADDER = Object.freeze({
 export const CRANE_PLATFORM = Object.freeze({
   x0: 150.5, x1: 152.5, z0: 66, z1: 68.5, y: 40.25,
 });
-export const CLIMB_SPEED_M_S = 1.0;
+export const CLIMB_SPEED_M_S = 2.5;
 export const CLIMB_START_DISTANCE_M = 2.5;
 
 /**
@@ -361,7 +361,7 @@ export const CLIMB_START_DISTANCE_M = 2.5;
  * pohjoiseen torille päin.
  */
 export const CRANE_CAB = Object.freeze({
-  doorX: 151.25, doorZ: 68.03, enterDistanceM: 1.0,
+  doorX: 151.25, doorZ: 68.03, enterDistanceM: 1.5,
   seatX: 152, seatZ: 69.5, seatYaw: Math.PI / 2, floorY: 40.25,
   exitX: 151.25, exitZ: 67.5, exitYaw: Math.PI,
 });

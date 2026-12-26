@@ -825,6 +825,16 @@ export function karttapohjaCameraOcclusionBoxes({ camera, wizard, boxes = [] } =
  * katto antaa säteen palautua heti kun este väistyy, eikä
  * palautusta estetä lainkaan — se vain rajoittuu katon alle.
  */
+/** Kamerasäteen askel: okkluusion katto otetaan käyttöön heti,
+ *  jotta kamera ei vietä useita ruutuja seinän sisällä. Vapaassa
+ *  näkymässä säde palautuu pehmeästi 5 %/ruutu.
+ */
+export function karttapohjaCameraRadiusStep(current, target, cap = null) {
+  if (!Number.isFinite(current) || !Number.isFinite(target)) return current;
+  if (Number.isFinite(cap)) return Math.max(2, Math.min(target, cap));
+  return current + (target - current) * 0.05;
+}
+
 export function karttapohjaCameraOcclusionCap({ camera, wizard, poles = [], boxes = [] } = {}) {
   if (!camera || !wizard) return null;
   const cx = camera[0], cy = camera[1], cz = camera[2];
@@ -1416,7 +1426,7 @@ export function createSenatintoriKarttapohjaMap({
   // joten joka lataus alkaa samasta koosta.
   const panelWidth = mapLayout.width;
   panel.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;width:" +
-    panelWidth + "px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:auto;";
+    panelWidth + "px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:auto;";
   if (Number.isFinite(mini2dPos.left)) panel.style.left = mini2dPos.left + "px";
   // Tallennettu top sellaisenaan (korjauskierros 4b): latausajan
   // palautus on jo tehty yllä — osittain ruudun ulkopuolelle

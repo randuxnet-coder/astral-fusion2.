@@ -1061,7 +1061,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   // binääriportin, joka snapasi säteen 2 m:iin lampurivillä).
   assert.match(source, /const cameraPoles = wizardObstacles/, "pylväät johdetaan kirjastodatasta");
   assert.match(source, /karttapohjaCameraOcclusionCap\(\{/, "okkluusiokatto tarkistetaan");
-  assert.match(source, /if \(cap\) cameraLimit = Math\.min\(cameraFollowTargetRadius, cap\.cap\);/, "katto rajoittaa sädettä");
+  assert.match(source, /if \(cameraCap\) cameraLimit = Math\.min\(cameraFollowTargetRadius, cameraCap\.cap\);/, "katto rajoittaa sädettä");
   // (d) Seurantasäde 6–15 m (tarkistaja mittasi 2–3 m).
   assert.match(source, /\.\.\.\(followWizard \? \{ minRadius: 6, maxRadius: 15 \} : \{\}\)/, "seurannassa säde 6–15 m");
   // (f) Ratikka: nousuetäisyys 4,5 m (lähin ovi 3,70 m laiturin
@@ -1098,7 +1098,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   // (l) Joystickin vastekäyrä kaikissa kulutuspisteissä.
   assert.match(source, /function wizardJoyCurved\(\) \{/, "vastekäyrän apuri on");
   assert.match(source, /if \(wizardJoy\.active\) \{ const j = wizardJoyCurved\(\); ix \+= j\.x; iz \+= -j\.y; \}/, "kävely käyttää vastekäyrää");
-  assert.match(source, /if \(wizardJoy\.active\) up \+= -wizardJoyCurved\(\)\.y;/, "kiipeäminen käyttää vastekäyrää");
+  assert.match(source, /const joyUp = -wizardJoyCurved\(\)\.y;[\s\S]{0,120}if \(Math\.abs\(joyUp\) > 0\.15\) up = joyUp;/, "kiipeäminen käyttää vastekäyrää");
   assert.match(source, /if \(wizardJoy\.active\) slew \+= wizardJoyCurved\(\)\.x;/, "kääntö käyttää vastekäyrää");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-pystyrengas"/, "pystysuora palautusrengas");
@@ -1143,7 +1143,7 @@ test("karttapohja-demo: korjauskierros 5 — selaintarkistuksen 2026-12-24 09:50
   // eikä palauttanut sitä) + diag-kenttä.
   assert.match(source, /cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;/, "seurannan tavoitesäde 9 m");
   assert.match(source, /karttapohjaCameraOcclusionCap\(\{/, "okkluusiokatto käytössä");
-  assert.match(source, /runtime\.camera\.radius \+= \(cameraLimit - runtime\.camera\.radius\) \* 0\.05;/, "säde palautuu kohti min(tavoite, katto)");
+  assert.match(source, /karttapohjaCameraRadiusStep\(\s*runtime\.camera\.radius, cameraLimit, cameraCap\?\.cap \?\? null,\s*\)/, "säde palautuu kohti min(tavoite, katto)");
   assert.match(source, /cameraRadius: Math\.round\(runtime\.camera\.radius \* 100\) \/ 100,/, "kameran etäisyys diagissa");
   // "Kävele nosturille" aina valikossa, mistä vain.
   assert.match(source, /if \(wiz\.mode === "ride"\) alightTram\(\);/, "nosturille ratikasta");
@@ -1327,7 +1327,7 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   // P1: diag näyttää 3.0:n meshmäärän / näkyvyyden / sijainnin,
   // jotta seuraava tarkistus näkee ovatko meshit olemassa mutta
   // piilossa vai puuttuvatko ne kokonaan.
-  assert.match(source, /wizard30: wizardRenderer30 \? \{/, "diagissa wizard30-kenttä (meshit/näkyvyys/sijainti)");
+  assert.match(source, /const wizard30Diag = wizardRenderer30 \? \{/, "diagissa wizard30-kenttä (meshit/näkyvyys/sijainti)");
   // P3a: suuntima tyhjenee uudelleenyrityksessä — setWalkTarget(null)
   // ei riitä (se kutsuu vain setWalking(false)); resetWizardToStart
   // kutsuu kartan clearBearingTargetia, joka on vietävä ulos.
@@ -1357,4 +1357,49 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   // kaukana nosturista, vaikka napin oma display oli "".
   assert.match(html, /data-box="taikuri"[\s\S]*?id="wizardWalkToCraneBtn"[\s\S]*?data-box="ratikka"/, "kävele-nosturille-nappi Taikuri-laatikossa");
   assert.doesNotMatch(html, /data-box="nosturi"[\s\S]*?id="wizardWalkToCraneBtn"/, "kävele-nosturille-nappi ei Nosturi-laatikossa");
+});
+
+
+test("production playability regressions: climb state, direct route, reset saves and 3.0 diagnostics", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const htmlPath = resolve(root, "experiments/astral-graphics-chase01/karttapohja.html");
+  const html = readFileSync(htmlPath, "utf8");
+  const mapSource = readFileSync(resolve(root, "games/senatintori-karttapohja-map01.mjs"), "utf8");
+  const logicPath = resolve(root, "astral-graphics/taikuri-logic01.mjs");
+  const logic = readFileSync(logicPath, "utf8");
+  assert.match(logic, /CLIMB_SPEED_M_S = 2\.5/,
+    "automaattinen nousu ei vaadi 40 sekunnin yhtäjaksoista pitoa");
+  assert.match(logic, /enterDistanceM: 1\.5/,
+    "ohjaamon oven lähestymisetäisyys on 1,5 m");
+  assert.match(source, /if \(wiz\.mode === "climb"\) \{\s*wiz\.mode = "walk";\s*wiz\.climbPhase = 0;/,
+    "Pysäkille poistuu kiipeämistilasta ennen siirtoa");
+  assert.match(source, /let up = climbAutoDirection;/, "kiipeäminen etenee automaattisesti");
+  assert.match(source, /setWalkTarget\(\{ x: CRANE_LADDER\.x, z: CRANE_LADDER\.z \}\)/,
+    "nosturille kävely käyttää A*-reitittimen suoraa tikastavoitetta");
+  assert.match(source, /wizardWalkToCrystalBtn[\s\S]*?setWalkTarget\(\{ x: target\.x, z: target\.z \}\)/,
+    "Kävele kristallille käyttää samaa A*-reititystä ja kristallimagneettia");
+  assert.match(html, /id="wizardWalkToCrystalBtn"/, "kristallille kävelyn painike on Taikuri-laatikossa");
+  assert.match(source, /saveTaikuri\(window\.localStorage, resetProgress\);[\s\S]*saveTaikuri30\(window\.localStorage/,
+    "uudelleenkäynnistys päivittää molemmat hahmotallenteet");
+  assert.match(source, /wizard30: wizard30Diag,[\s\S]{0,100}backend:/,
+    "3.0-diagnoosi on JSON-tulosteen alussa");
+  assert.match(mapSource, /touch-action:pan-y/, "apuikkuna sallii pystysuuntaisen kosketusrullauksen");
+});
+
+
+test("Seikka hattutemppu käyttää alkuperäistä animaatiota ja palauttaa saman jäniksen", () => {
+  const source = readFileSync(demoPath, "utf8");
+  const htmlPath = resolve(root, "experiments/astral-graphics-chase01/karttapohja.html");
+  const html = readFileSync(htmlPath, "utf8");
+  assert.match(source, /import \{ cloneParts, trickMix,/,
+    "alkuperäisen 3,5 s temppuanimaation trickMix on käytössä");
+  assert.match(source, /HATTUTEMPPU_ANIMAATIO_S, JANIS_HOUKUTUS_S, hattutemppuJanisStep/,
+    "jäniksen 33 s houkutus ja väistöliike ovat käytössä");
+  assert.match(source, /rabbitPhase = "active"/, "jänis siirtyy aktiiviseen houkutusvaiheeseen");
+  assert.match(source, /rabbitPhase = "returning"/, "jänis palaa lopuksi hattuun");
+  assert.match(source, /rabbitRoot\.scaling = new Babylon\.Vector3\(1 - 0\.98 \* ease/,
+    "sama jänis-olio pienenee takaisin hattuun, uusia meshejä ei luoda");
+  assert.match(source, /rabbit: \{ active: rabbitPhase === "active"/,
+    "NPC-logiikka saa jäniksen maailmanpaikan");
+  assert.match(html, /id="wizardTrickBtn"/, "hattutempulla on pelin oma painike");
 });
