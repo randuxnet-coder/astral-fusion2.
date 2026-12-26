@@ -1375,6 +1375,9 @@ test("production playability regressions: climb state, direct route, reset saves
   assert.match(source, /let up = climbAutoDirection;/, "kiipeäminen etenee automaattisesti");
   assert.match(source, /setWalkTarget\(\{ x: CRANE_LADDER\.x, z: CRANE_LADDER\.z \}\)/,
     "nosturille kävely käyttää A*-reitittimen suoraa tikastavoitetta");
+  assert.match(source, /wizardWalkToCrystalBtn[\s\S]*?setWalkTarget\(\{ x: target\.x, z: target\.z \}\)/,
+    "Kävele kristallille käyttää samaa A*-reititystä ja kristallimagneettia");
+  assert.match(html, /id="wizardWalkToCrystalBtn"/, "kristallille kävelyn painike on Taikuri-laatikossa");
   assert.match(source, /saveTaikuri\(window\.localStorage, resetProgress\);[\s\S]*saveTaikuri30\(window\.localStorage/,
     "uudelleenkäynnistys päivittää molemmat hahmotallenteet");
   assert.match(source, /wizard30: wizard30Diag,[\s\S]{0,100}backend:/,
