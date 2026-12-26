@@ -957,6 +957,7 @@ test("karttapohja-demo: V1:llä törmäys kuten 3.0:lla + portaat/terassi ground
   assert.match(source, /const resolved = resolveWizardMove\(bx, bz, wiz\.x, wiz\.z, wizardObstacles, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: wiz\.airborne \}\);/);
   // 3.0:n askel saa maan korkeuden sijainnin mukaan (ei kiinteää 0:aa).
   assert.match(source, /taikuri30Step\(wiz, \{ move: input, run, jump: jumpReq30, action: actionReq \}, dt, \{ groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles \}\);/);
+  assert.match(source, /const dt = Math\.min\(Math\.max\(\(now - wizardLastTick\) \/ 1000, 0\), 0\.1\);/, "taikurin peliaskeleen aika rajataan 100 ms:iin pitkän puhelimen kehystauon jälkeen");
   // groundYAt palauttaa portaiden/terassin korkeuden.
   assert.match(source, /const kirkkoY = kirkkoGroundY\(x, z\);/);
   // Kävelyn korkeus on absoluuttinen (V1 napsautetaan maahan, 3.0 tulee askeleesta).
