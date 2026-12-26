@@ -2463,7 +2463,7 @@ try {
     // pakomatka on käytettävissä. Reitti lasketaan joka askeleella.
     if (trickT >= 0) {
       trickT += dt;
-      if (trickT >= 2.6 && rabbitPhase === "hidden") {
+      if (trickT >= HATTUTEMPPU_ANIMAATIO_S && rabbitPhase === "hidden") {
         const fwd = { x: Math.sin(wiz.yaw), z: Math.cos(wiz.yaw) };
         rabbitState = { x: wiz.x + fwd.x * 1.3, z: wiz.z + fwd.z * 1.3, yaw: wiz.yaw, elapsed: 0, returnElapsed: 0 };
         rabbitPhase = "active";
