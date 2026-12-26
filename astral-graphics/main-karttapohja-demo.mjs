@@ -2559,7 +2559,10 @@ try {
       // resetKarttapohjaCamera-kommentissa). Kenttien muokkaus
       // paikallaan ei laukaise setteriä, joten kulmat ja säde
       // säilyvät ja kamera siirtyy kohteen mukana.
-      const next = wizardSnapTarget ? desired : Babylon.Vector3.Lerp(runtime.camera.target, desired, 0.15);
+      // Aikaperusteinen pehmennys: 60 FPS:llä sama 0,15 kuin aiemmin,
+      // mutta kameran vaste ei riipu laitteen ruudunpäivitysnopeudesta.
+      const followBlend = 1 - Math.pow(0.85, dt * 60);
+      const next = wizardSnapTarget ? desired : Babylon.Vector3.Lerp(runtime.camera.target, desired, followBlend);
       runtime.camera.target.x = next.x;
       runtime.camera.target.y = next.y;
       runtime.camera.target.z = next.z;
