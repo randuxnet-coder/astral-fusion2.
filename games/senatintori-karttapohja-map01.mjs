@@ -1416,7 +1416,7 @@ export function createSenatintoriKarttapohjaMap({
   // joten joka lataus alkaa samasta koosta.
   const panelWidth = mapLayout.width;
   panel.style.cssText = "position:absolute;left:8px;top:" + defaultTop + "px;z-index:130;width:" +
-    panelWidth + "px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:auto;";
+    panelWidth + "px;background:rgba(12,28,44,.84);border:1px solid #d5bd85;border-radius:10px;color:#f5e8c9;font:12px system-ui;box-shadow:0 4px 16px #0008;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:auto;";
   if (Number.isFinite(mini2dPos.left)) panel.style.left = mini2dPos.left + "px";
   // Tallennettu top sellaisenaan (korjauskierros 4b): latausajan
   // palautus on jo tehty yllä — osittain ruudun ulkopuolelle
