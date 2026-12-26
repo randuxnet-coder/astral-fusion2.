@@ -199,9 +199,9 @@ Tämä sääntö koskee kaikkia tämän tiekartan sisältötehtäviä, erityises
 1. Tarkista nykyiset ajoneuvomallit/-logiikat, Senaatintorin este- ja törmäysaineisto, kävelyohjaus, kamera sekä pelin NPC-/elämälogiikka. Älä tee rinnakkaista tai vanhaan kenttään kytkeytyvää toteutusta.
 2. [TEHTY] Lisätty avoauton ensimmäinen geometria suoraan Babylonin omista perusmesheistä (runko, konepelti, tuulilasi, istuimet, neljä pyörää); ulkoista valmista mallia ei käytetty.
 3. [OSITTAIN TEHTY] Ajofysiikan moduuli, sisään-/ulosnousu, kiihtyvyys, ohjaus, nopeusraja ja kiinteiden esteiden törmäystarkistus lisätty. Jarrutus toimii sekä Space-näppäimellä että erillisellä kosketusnäytön JARRU-painikkeella; jarru ohittaa kaasun ja hidastaa nollaan.
-4. [OSITTAIN TEHTY] NPC-/elämärangaistus kytkeytyy pois ajotilassa (`active: false`); jalankulkutilan normaali aktiivisuus palautuu ulos noustessa. Integraatiotesti vielä puuttuu.
+4. [OSITTAIN TEHTY] Ajotilassa `ignorePeople: true` ohittaa vain NPC-kosketusrangaistuksen, mutta pelin aktiivinen keräys säilyy: avoautolla voi kerätä kentän kristalleja. Ulos noustessa normaali NPC-kosketussääntö palautuu. Integraatiotesti vielä puuttuu.
 5. [OSITTAIN TEHTY] Kamera seuraa autoa, sisään-/ulosnousupainike ja olemassa oleva yhden sormen joystick on kytketty. Kristallille ajamisen reititys ja ajotilan mobiilikäyttöliittymän viimeistely ovat kesken.
-6. [OSITTAIN TEHTY] Kuusi ajofysiikan yksikkötestiä läpäissyt Vercel-buildissa (6/6); lisäksi lisätty testi kioskin kaltaiselle kiinteälle esteelle. Sisään-/ulosnousun ja NPC-/elämäsääntöjen integraatiotestit ovat vielä tekemättä.
+6. [OSITTAIN TEHTY] Kuusi ajofysiikan yksikkötestiä läpäissyt Vercel-buildissa (6/6); lisäksi lisätty testi kioskin kaltaiselle kiinteälle esteelle. Lisätty integraatiotesti: autossa NPC-kosketus ohitetaan, mutta kristalli kerätään; lisäksi lähdekooditesti varmistaa ajofysiikan live-loopin ja kosketusjarrun. Preview-buildin tulos vielä odottaa.
 7. [KESKEN] Preview-deployment käynnistetty. Build ei ollut vielä valmis viimeisimmässä tarkistuksessa; selain- ja Android-testit eivät ole vielä hyväksyttyjä. Kirjaa lähde-SHA, Preview-URL ja tulokset ennen PR:n muuttamista valmiiksi.
 
 ### Hyväksymiskriteerit
