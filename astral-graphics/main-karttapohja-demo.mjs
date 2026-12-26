@@ -109,6 +109,9 @@ const status = document.querySelector("#status");
 const statusShort = document.querySelector("#statusShort");
 const gameHint = document.querySelector("#gameHint");
 const errorBox = document.querySelector("#error");
+// Rajattu haamukoe: molemmat taikurimallit pois 3D- ja 2D-kartalta.
+// Pelin ihmiset/haamut, ratikat ja muu maailma jatkavat normaalia ajoa.
+const hideWizardsForGhostTest = new URLSearchParams(window.location.search).get("haamukoe") === "1";
 if (!canvas || !status || !errorBox) throw new Error("Karttapohja-testin HTML-rakenne puuttuu.");
 
 const VIEWS = {
@@ -1156,12 +1159,12 @@ try {
   let wiz = { x: saved ? saved.x : WIZARD_START.x, z: saved ? saved.z : WIZARD_START.z, yaw: saved ? saved.yaw : Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: 0, vy: 0, airborne: false, action: null };
   wizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
   if (wizardRendererV1) {
-    wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID);
-    wizardRendererV1.hatRoot.setEnabled(character !== TAIKURI30_ID);
+    wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID && !hideWizardsForGhostTest);
+    wizardRendererV1.hatRoot.setEnabled(character !== TAIKURI30_ID && !hideWizardsForGhostTest);
   }
   if (wizardRenderer30) {
-    wizardRenderer30.root.setEnabled(character === TAIKURI30_ID);
-    wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID);
+    wizardRenderer30.root.setEnabled(character === TAIKURI30_ID && !hideWizardsForGhostTest);
+    wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID && !hideWizardsForGhostTest);
     wizardRenderer30.rabbitRoot.setEnabled(false);
   }
   if (wizardRenderer) {
@@ -1187,12 +1190,12 @@ try {
     const is30 = id === TAIKURI30_ID;
     character = is30 ? TAIKURI30_ID : "taikuri";
     if (wizardRendererV1) {
-      wizardRendererV1.root.setEnabled(!is30 && !povMode);
-      wizardRendererV1.hatRoot.setEnabled(!is30 && !povMode);
+      wizardRendererV1.root.setEnabled(!is30 && !povMode && !hideWizardsForGhostTest);
+      wizardRendererV1.hatRoot.setEnabled(!is30 && !povMode && !hideWizardsForGhostTest);
     }
     if (wizardRenderer30) {
-      wizardRenderer30.root.setEnabled(is30 && !povMode);
-      wizardRenderer30.hatRoot.setEnabled(is30 && !povMode);
+      wizardRenderer30.root.setEnabled(is30 && !povMode && !hideWizardsForGhostTest);
+      wizardRenderer30.hatRoot.setEnabled(is30 && !povMode && !hideWizardsForGhostTest);
       wizardRenderer30.rabbitRoot.setEnabled(false);
     }
     wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
@@ -1207,7 +1210,7 @@ try {
     saveProgress30();
     saveProgressV1();
   }
-  let followWizard = true;
+  let followWizard = !hideWizardsForGhostTest;
   // Kävely 2D-kartan kohteeseen (2026-12-23, 2D-navigointi):
   // pitkä painallus 2D-kartalla asettaa kohteen; askel ohjaa
   // taikurin sinne olemassa olevalla liikkeellä + seinistä
@@ -2123,8 +2126,8 @@ try {
       wizardRenderer.root.setEnabled(false);
       wizardRenderer.hatRoot.setEnabled(false);
     } else {
-      wizardRenderer.root.setEnabled(true);
-      wizardRenderer.hatRoot.setEnabled(true);
+      wizardRenderer.root.setEnabled(!hideWizardsForGhostTest);
+      wizardRenderer.hatRoot.setEnabled(!hideWizardsForGhostTest);
       followWizard = true;
       runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
       if (wiz.mode === "ride") {
@@ -3333,7 +3336,7 @@ try {
     setCameraView,
     // Suuntima taikurista (vaihto 2026-12-23): taikurin looginen
     // paikka wiz.x/z — sama lähde kuin diag.wizard.
-    getWizard: () => ({ x: wiz.x, z: wiz.z }),
+    getWizard: () => hideWizardsForGhostTest ? false : ({ x: wiz.x, z: wiz.z }),
     // Seikka-peli (2026-12-23): kristallit + ihmiset 2D-kartalle.
     getGame: () => peliMarkers(peli),
     // 2D-navigointi (2026-12-23): pitkä painallus = kävely
