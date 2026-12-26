@@ -757,3 +757,21 @@ test("NPC contact radius remains 0.6m and population remains six", () => {
   assert.equal(SENATINTORI_PELI_KOSKETUS_SADE_M, 0.6);
   assert.equal(SENATINTORI_PELI_SPAWN.length, 6);
 });
+
+
+test("hattutempun 33 s jänisjakso ohjaa kaikki NPC:t jänikseen ja suojaa taikuria", () => {
+  let s = createPeli();
+  s.time = 10; // tason alun armahdus on ohi
+  for (const p of s.people) { p.x = 0; p.z = 0; }
+  const rabbit = { active: true, x: 12, z: 0 };
+  let r = peliStep(s, {
+    wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1, rabbit,
+  }, peopleEnv());
+  assert.equal(r.state.lives, 3, "jäniksen ollessa houkuttimena NPC-pakka ei vie pelaajan elämiä");
+  assert.ok(r.state.people.every((p) => p.mode === "followRabbit"), "kaikki kuusi NPC:tä seuraavat jänistä");
+  r = peliStep(r.state, {
+    wizard: { x: 0, z: 0, y: 0.06 }, active: true, dt: 0.1,
+    rabbit: { active: false, x: rabbit.x, z: rabbit.z },
+  }, peopleEnv());
+  assert.ok(r.state.people.every((p) => p.mode !== "followRabbit"), "normaali NPC-käyttäytyminen palautuu jakson jälkeen");
+});
