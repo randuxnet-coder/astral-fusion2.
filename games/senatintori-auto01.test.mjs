@@ -29,7 +29,7 @@ test("ohjaus muuttaa auton suuntaa liikkeessä", () => {
 });
 
 test("auto ei aja rakennuksen läpi vaan pysähtyy ennen estettä", () => {
-  let s = { ...createSenatintoriCarState({ x: -2, z: 0 }), mode: "driving", speed: 12 };
+  let s = { ...createSenatintoriCarState({ x: -2, z: 0, yaw: Math.PI / 2 }), mode: "driving", speed: 12 };
   for (let i = 0; i < 20; i++) s = senatintoriCarStep(s, { throttle: 1 }, 0.1, { colliders: wall });
   assert.ok(s.x < -0.3);
   assert.equal(s.speed, 0);
