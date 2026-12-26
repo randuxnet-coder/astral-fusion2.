@@ -2854,6 +2854,7 @@ try {
     window.addEventListener("pointermove", onWizardJoyMove);
     window.addEventListener("pointerup", onWizardJoyEnd);
     window.addEventListener("pointercancel", onWizardJoyEnd);
+    window.addEventListener("lostpointercapture", onWizardJoyEnd);
   }
   updateWizardButtons();
 
