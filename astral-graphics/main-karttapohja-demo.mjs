@@ -2523,8 +2523,9 @@ try {
       ? craneTopPointAt([CRANE_HOOK.trolleyX, craneHookY, CRANE_HOOK.trolleyZ], craneSlew) : null;
     const loadWorld = hookWorld ? [hookWorld[0], hookLoadY(craneHookY), hookWorld[2]] : null;
     const peliResult = peliStep(peli, {
-      wizard: { x: wiz.x, z: wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : 0 },
-      active: wiz.mode === "walk",
+      wizard: { x: wiz.mode === "car" ? carState.x : wiz.x, z: wiz.mode === "car" ? carState.z : wiz.z, y: wiz.mode === "walk" ? (wiz.y ?? groundYAt(wiz.x, wiz.z)) : wiz.mode === "car" ? groundYAt(carState.x, carState.z) : 0 },
+      active: wiz.mode === "walk" || wiz.mode === "car",
+      ignorePeople: wiz.mode === "car",
       dt,
       freeze: freezeReq,
       hook: hookWorld ? { x: hookWorld[0], y: hookWorld[1], z: hookWorld[2] } : null,
