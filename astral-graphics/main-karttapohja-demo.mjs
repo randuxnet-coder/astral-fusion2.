@@ -3615,7 +3615,9 @@ try {
         // 9 m, mutta tarkistaja mittasi 4–6 m — kenttä on tässä
         // avainkenttien joukossa, jotta se on todennettavissa
         // ilman camera-olion etsimistä (se on yhä myös siellä).
-        cameraRadius: freeCameraTest ? null : Math.round(runtime.camera.radius * 100) / 100,
+        ...(!freeCameraTest
+          ? { cameraRadius: Math.round(runtime.camera.radius * 100) / 100 }
+          : { cameraRadius: null }),
         stepError: wizardStepError,
         stepErrorCount: wizardStepErrorCount,
         freeze: peliFreezeStatus(peli),
