@@ -1382,6 +1382,7 @@ try {
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
   // (~0,1–0,2) antoi 0,2–0,4 m/s eli 0 m käytännössä.
   let lastWalkDiagnostics = null;
+  let lastWalkResolution = null;
   let wizardLastTick = Date.now();
 
   function groundYAt(x, z) {
@@ -2411,12 +2412,19 @@ try {
         let actionReq = null;
         if (reaperScytheReq) { actionReq = "scythe"; reaperScytheReq = false; }
         else if (reaperHoodRatReq) { actionReq = "hoodRat"; reaperHoodRatReq = false; }
+        lastWalkResolution = null;
         wiz = stepReaperCharacter(wiz, { move: input, run: sampledWalk.run, action: actionReq }, dt, {
           groundYAt,
           resolveMove: (fromX, fromZ, toX, toZ) => {
             const resolved = resolveWizardMove(fromX, fromZ, toX, toZ, wizardObstacles, {
               groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: false,
             });
+            lastWalkResolution = {
+              from: { x: fromX, z: fromZ },
+              proposed: { x: toX, z: toZ },
+              resolved: { x: resolved.x, z: resolved.z },
+              blocked: Math.hypot(resolved.x - toX, resolved.z - toZ) > 1e-4,
+            };
             return { x: resolved.x, z: resolved.z };
           },
         });
@@ -2425,6 +2433,7 @@ try {
         if (lastWalkDiagnostics) {
           lastWalkDiagnostics.input = { x: input.x, z: input.z };
           lastWalkDiagnostics.after = { x: wiz.x, z: wiz.z, moving: !!wiz.moving };
+          lastWalkDiagnostics.collision = lastWalkResolution;
         }
       } else if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
@@ -3849,6 +3858,11 @@ try {
           z: Math.round(wizardRenderer.root.position.z * 100) / 100,
         } : null,
         rootAbsolutePosition: wizardRootAbsolutePosition,
+        rootEnabled: wizardRenderer?.root?.isEnabled?.() ?? null,
+        rootVisible: wizardRenderer?.root?.isVisible ?? null,
+        rootParent: wizardRenderer?.root?.parent?.name ?? null,
+        visibleMeshCount: wizardRenderer?.wizardMeshes?.filter(({ mesh }) => mesh?.isEnabled?.() !== false && mesh?.isVisible !== false).length ?? null,
+        mapMarkerPosition: { x: Math.round(wiz.x * 100) / 100, z: Math.round(wiz.z * 100) / 100 },
         walkDiagnostics: lastWalkDiagnostics,
         y: Math.round((wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z))) * 100) / 100,
         mode: wiz.mode,
@@ -4072,7 +4086,11 @@ try {
     if (diagParam) {
       const [fn, argStr] = diagParam.split(":");
       const readDiag = () => {
-        const diag = window.AstralKarttapohjaDiag();
+        try {
+        const diag = typeof window.AstralKarttapohjaDiag === "function"
+          ? window.AstralKarttapohjaDiag()
+          : null;
+        if (!diag) return { diagnosticError: "AstralKarttapohjaDiag ei ole käytettävissä" };
         if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
           const [x, z, r] = (argStr || "").split(",").map(Number);
           return diag.meshesNear(x, z, r);
@@ -4088,16 +4106,19 @@ try {
         } else {
           return { help: "diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard" };
         }
+        } catch (error) {
+          return { diagnosticError: String(error?.stack || error) };
+        }
       };
       const pre = document.createElement("pre");
       pre.id = "astral-diag-output";
-      pre.textContent = JSON.stringify(readDiag(), null, 2);
       // Diag auki (2026-12-23 korjauskierros, kohta I): kapealla
       // näytöllä 80vh peitti kartan/3D-minin kokonaan — avattu
       // diag on enintään 45vh korkea ja mahtuu leveyteen, jotta
       // kartta näkyy sen alla. Leveällä vanha käytös (80vh).
       pre.style.cssText = "position:fixed;left:8px;top:60px;z-index:9999;background:#fff;color:#000;font-size:12px;max-height:" + (narrowLayout === true ? "45vh" : "80vh") + ";max-width:calc(100vw - 16px);overflow:auto;padding:8px;margin:0;";
       document.body.appendChild(pre);
+      pre.textContent = JSON.stringify(readDiag(), null, 2);
       // Tiivistettävä diag (2026-12-23, selaintarkistus):
       // ?diag=wizard peitti 2D-apuikkunan kokonaan, joten karttaa
       // ei voinut käyttää diag päällä. Kapealla näytöllä diag
