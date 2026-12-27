@@ -1521,3 +1521,15 @@ test("karttapohja-demo: angel follows the tram seat and remains visible in the c
   assert.match(source, /reaperRenderer\.update\(\{\s*moving: !!wiz\.moving,[\s\S]*?mode: wiz\.mode/);
   assert.match(source, /setPovMode\(false\);\s*updateWizardButtons\(\);\s*\}\s*function exitCab/);
 });
+
+
+test("karttapohja-demo: nosturin ohjaamoon noustaan näkyvällä animaatiolla", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /wiz\.mode = "cab-enter";/);
+  assert.match(source, /wiz\.cabEntryFrom = \{/);
+  assert.match(source, /const duration = 0\.85;/);
+  assert.match(source, /const eased = t \* t \* \(3 - 2 \* t\);/);
+  assert.match(source, /wiz\.climbPhase = t \* Math\.PI \* 2;/);
+  assert.match(source, /wiz\.mode = "cab";\s*wiz\.inCab = true;/);
+  assert.match(source, /mode: wiz\.mode === "cab-enter" \? "climb" : wiz\.mode/);
+});
