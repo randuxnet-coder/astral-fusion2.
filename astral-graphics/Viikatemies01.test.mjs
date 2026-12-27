@@ -5,6 +5,7 @@ import {
   REAPER_ACTIONS,
   REAPER_ID,
   stepReaperCharacter,
+  createReaperRenderer,
 } from "./Viikatemies01.mjs";
 
 test("Viikatemies has an independent character identity and action set", () => {
@@ -102,4 +103,12 @@ test("angel flight respects the shared collision result and cannot descend below
   assert.equal(blocked.z, 3);
   assert.ok(blocked.y >= 2.56 - 1e-9);
   assert.equal(blocked.mode, "fly");
+});
+
+test("Viikatemies exports an independent seated passenger renderer", () => {
+  assert.equal(typeof createReaperRenderer, "function");
+  const source = readFileSync(new URL("./Viikatemies01.mjs", import.meta.url), "utf8");
+  assert.match(source, /export function createReaperRenderer/);
+  assert.match(source, /mode === "passenger"/);
+  assert.match(source, /leftLeg\.position\.y = passenger \? 0\.76/);
 });
