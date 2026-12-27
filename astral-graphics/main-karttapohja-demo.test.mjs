@@ -1515,7 +1515,7 @@ test("karttapohja-demo seats the angel at the wheel and the independent reaper b
 
 test("karttapohja-demo: angel follows the tram seat and remains visible in the crane cabin", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
-  assert.match(source, /else if \(wiz\.mode === "ride"\) \{\s*\/\/ Enkeli seuraa liikkuvan ratikan istuinta joka ruudulla\./);
+  assert.match(source, /else if \(wiz\.mode === "ride"\) \{\s*const tram = trams\.find/);
   assert.match(source, /const wp = tramLocalToWorld\(pose, \[wiz\.seat\.x, TRAM_FLOOR_Y, wiz\.seat\.z\]\);/);
   assert.match(source, /reaperRenderer\.root\.position\.set\(wp\[0\], wp\[1\], wp\[2\]\);/);
   assert.match(source, /reaperRenderer\.update\(\{\s*moving: !!wiz\.moving,[\s\S]*?mode: wiz\.mode/);
