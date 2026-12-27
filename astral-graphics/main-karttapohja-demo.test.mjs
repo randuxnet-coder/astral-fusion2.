@@ -74,6 +74,16 @@ test("karttapohja-demo: Taikuri 3.0 ja Viikatemies paljastavat syötteen, pelipa
   assert.match(source, /lastWalkDiagnostics\.after = \{ x: wiz\.x, z: wiz\.z, moving: !!wiz\.moving \}/);
   assert.match(source, /lastWalkDiagnostics\.rendered = \{ x: p\.x, y: p\.y, z: p\.z \}/);
   assert.match(source, /walkDiagnostics: lastWalkDiagnostics/);
+  assert.match(source, /lastWalkDiagnostics\.collision = lastWalkResolution/,
+    "angel diagnostics report whether the shared collision resolver blocked the proposed step");
+  assert.match(source, /blocked: Math\.hypot\(resolved\.x - toX, resolved\.z - toZ\) > 1e-4/,
+    "collision blocking is measured against the proposed world position");
+  assert.match(source, /mapMarkerPosition: \{ x: Math\.round\(wiz\.x \* 100\) \/ 100, z: Math\.round\(wiz\.z \* 100\) \/ 100 \}/,
+    "2D marker coordinates are exposed alongside the 3D root");
+  assert.match(source, /rootEnabled: wizardRenderer\?\.root\?\.isEnabled\?\.\(\) \?\? null/,
+    "the diagnostic reveals whether the active angel root is enabled");
+  assert.match(source, /diagnosticError: String\(error\?\.stack \|\| error\)/,
+    "diagnostic reader failures are visible instead of silently removing the panel");
 });
 
 test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", () => {
