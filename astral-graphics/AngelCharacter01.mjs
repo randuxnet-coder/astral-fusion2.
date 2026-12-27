@@ -38,6 +38,17 @@ export function createAngelRenderer(B, scene) {
     m.isPickable = false; meshes.push(m); return m;
   };
 
+  // Suuntaa käsivarren paikallisen -Y-akselin tarkasti kohti ohjauspyörän otetta.
+  const aimArmAt = (arm, from, to) => {
+    const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+    const length = Math.hypot(dx, dy, dz) || 1;
+    const x = dx / length, y = dy / length, z = dz / length;
+    let qx = -z, qy = 0, qz = x, qw = 1 - y;
+    const qLength = Math.hypot(qx, qy, qz, qw) || 1;
+    arm.rotation.set(0, 0, 0);
+    arm.rotationQuaternion = new B.Quaternion(qx / qLength, qy / qLength, qz / qLength, qw / qLength);
+  };
+
   // Viitta/asu, vartalo ja pää.
   cylinder("angel-robe-skirt", root, robe, [0, 0.62, 0], 1.18, 0.34, 0.72);
   cylinder("angel-torso", root, robeShade, [0, 1.25, 0], 0.62, 0.46, 0.36);
@@ -56,10 +67,10 @@ export function createAngelRenderer(B, scene) {
   leftArm.parent = root; leftArm.position.set(-0.3, 1.31, 0);
   const rightArm = new B.TransformNode("angel-right-arm", scene);
   rightArm.parent = root; rightArm.position.set(0.3, 1.31, 0);
-  cylinder("angel-left-sleeve", leftArm, robeShade, [0, -0.22, 0], 0.52, 0.17, 0.13, [0, 0, -0.2]);
-  cylinder("angel-right-sleeve", rightArm, robeShade, [0, -0.22, 0], 0.52, 0.17, 0.13, [0, 0, 0.2]);
-  sphere("angel-left-hand", leftArm, skin, [0, -0.49, 0.02], [0.12, 0.13, 0.12]);
-  sphere("angel-right-hand", rightArm, skin, [0, -0.49, 0.02], [0.12, 0.13, 0.12]);
+  cylinder("angel-left-sleeve", leftArm, robeShade, [0, -0.28, 0], 0.60, 0.17, 0.13);
+  cylinder("angel-right-sleeve", rightArm, robeShade, [0, -0.28, 0], 0.60, 0.17, 0.13);
+  sphere("angel-left-hand", leftArm, skin, [0, -0.59, 0.02], [0.12, 0.13, 0.12]);
+  sphere("angel-right-hand", rightArm, skin, [0, -0.59, 0.02], [0.12, 0.13, 0.12]);
 
   // Jalat.
   const leftLeg = new B.TransformNode("angel-left-leg", scene);
@@ -87,15 +98,27 @@ export function createAngelRenderer(B, scene) {
   }
 
   const update = ({ moving = false, walkPhase = 0, walkAmp = 0, mode = "walk" } = {}) => {
+    const driving = mode === "drive";
     const gait = mode === "walk" && moving ? Math.sin(walkPhase) * 0.38 * walkAmp : 0;
-    leftLeg.rotation.x = gait;
-    rightLeg.rotation.x = -gait;
+    leftLeg.position.y = driving ? 0.78 : 0.24;
+    rightLeg.position.y = driving ? 0.78 : 0.24;
+    leftLeg.position.z = driving ? -0.12 : 0;
+    rightLeg.position.z = driving ? -0.12 : 0;
+    leftLeg.rotation.x = driving ? -0.72 : gait;
+    rightLeg.rotation.x = driving ? -0.72 : -gait;
+    leftArm.rotationQuaternion = null;
+    rightArm.rotationQuaternion = null;
+    leftArm.rotation.set(0, 0, -0.2);
+    rightArm.rotation.set(0, 0, 0.2);
     leftArm.rotation.x = -gait * 0.45;
     rightArm.rotation.x = gait * 0.45;
-    if (mode === "drive") {
-      leftLeg.rotation.x = -0.78; rightLeg.rotation.x = -0.78;
-      leftArm.rotation.x = -0.32; rightArm.rotation.x = -0.22;
-      leftWing.rotation.z = 0.08; rightWing.rotation.z = -0.08;
+    if (driving) {
+      // Hartiat pysyvät paikoillaan; ranteet osuvat ohjauspyörän vasempaan ja oikeaan reunaan.
+      aimArmAt(leftArm, [-0.3, 1.31, 0], [-0.18, 1.12, 0.52]);
+      aimArmAt(rightArm, [0.3, 1.31, 0], [0.18, 1.12, 0.52]);
+      leftWing.rotation.z = -0.2; rightWing.rotation.z = 0.2;
+      leftWing.rotation.x = 0.04; rightWing.rotation.x = 0.04;
+      root.rotation.x = 0;
     } else if (mode === "fly") {
       const flap = Math.sin(Date.now() / 1000 * 8) * 0.48;
       leftWing.rotation.z = -0.45 - flap;
