@@ -74,6 +74,8 @@ test("karttapohja-demo: Taikuri 3.0 ja Viikatemies paljastavat syötteen, pelipa
   assert.match(source, /lastWalkDiagnostics\.after = \{ x: wiz\.x, z: wiz\.z, moving: !!wiz\.moving \}/);
   assert.match(source, /lastWalkDiagnostics\.rendered = \{ x: p\.x, y: p\.y, z: p\.z \}/);
   assert.match(source, /walkDiagnostics: lastWalkDiagnostics/);
+  assert.match(source, /peliMarkers, peliProgress, savePeli, loadPeli/,
+    "the progress helper used by carousel lighting and wizard diagnostics is imported");
   assert.match(source, /lastWalkDiagnostics\.collision = lastWalkResolution/,
     "angel diagnostics report whether the shared collision resolver blocked the proposed step");
   assert.match(source, /blocked: Math\.hypot\(resolved\.x - toX, resolved\.z - toZ\) > 1e-4/,
