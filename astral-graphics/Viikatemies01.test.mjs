@@ -66,3 +66,40 @@ test("Viikatemies actions finish and return to the idle state", () => {
   for (let i = 0; i < 20; i++) state = stepReaperCharacter(state, { move: { x: 0, z: 0 } }, 0.1);
   assert.equal(state.action, null);
 });
+
+
+test("angel flight mode moves horizontally, climbs, and keeps a stable airborne state", () => {
+  let resolverArgs = null;
+  const start = { x: 2, z: 3, y: 3.5, yaw: 0, walkPhase: 0, walkAmp: 0, mode: "fly" };
+  const next = stepReaperCharacter(
+    start,
+    { move: { x: 0, z: 1 }, mode: "fly", vertical: 1 },
+    0.1,
+    {
+      groundYAt: () => 0.06,
+      resolveMove: (...args) => {
+        resolverArgs = args;
+        return { x: args[2], z: args[3] };
+      },
+    },
+  );
+  assert.ok(next.z > start.z + 0.5, "flight advances horizontally faster than walking");
+  assert.ok(Math.abs(next.y - 3.9) < 1e-9, "vertical input raises flight altitude");
+  assert.equal(next.mode, "fly");
+  assert.equal(next.airborne, true);
+  assert.equal(resolverArgs[4], "fly", "shared collision resolver knows this is flight");
+  assert.equal(resolverArgs[5], start.y, "collision resolver receives flight altitude");
+});
+
+test("angel flight respects the shared collision result and cannot descend below its flight floor", () => {
+  const blocked = stepReaperCharacter(
+    { x: 2, z: 3, y: 3.5, mode: "fly" },
+    { move: { x: 1, z: 0 }, mode: "fly", vertical: -1 },
+    0.1,
+    { groundYAt: () => 0.06, resolveMove: () => ({ x: 2, z: 3 }) },
+  );
+  assert.equal(blocked.x, 2);
+  assert.equal(blocked.z, 3);
+  assert.ok(blocked.y >= 2.56 - 1e-9);
+  assert.equal(blocked.mode, "fly");
+});
