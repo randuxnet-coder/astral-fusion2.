@@ -16,8 +16,9 @@ export function stepRoadsterState(state, axes, dt, blocked=()=>false) {
   const yaw=state.yaw+x*steerFactor*Math.sign(speed||1)*d;
   const nx=state.x+Math.sin(yaw)*speed*d;
   const nz=state.z+Math.cos(yaw)*speed*d;
-  if(blocked(nx,nz)) speed=0;
-  return {x:blocked(nx,nz)?state.x:nx,z:blocked(nx,nz)?state.z:nz,yaw,speed};
+  const hit=blocked(nx,nz);
+  if(hit) speed=0;
+  return {x:hit?state.x:nx,z:hit?state.z:nz,yaw,speed};
 }
 export function roadsterCanEnter(state, character, radius=3) {
   return character?.mode==="walk" && Math.hypot(character.x-state.x,character.z-state.z)<=radius && Math.abs(state.speed)<0.12;
@@ -88,9 +89,9 @@ export function createTaikuriRoadster(B, scene, start=ROADSTER_START) {
     const c=Math.cos(state.yaw),s=Math.sin(state.yaw);
     return {x:state.x+local.x*c+local.z*s,y:local.y,z:state.z-local.x*s+local.z*c};
   }
-  function setPose(next){
+  function setPose(next,dt=1/60,steer=0){
     Object.assign(state,next);root.position.set(state.x,0,state.z);root.rotation.y=state.yaw;
-    for(const w of wheels){w.wheel.rotation.x+=state.speed*0.1;w.rim.rotation.x=w.wheel.rotation.x;if(w.front)w.wheel.rotation.y=0;}
+    for(const w of wheels){w.wheel.rotation.x+=state.speed*dt/0.36;w.rim.rotation.x=w.wheel.rotation.x;if(w.front)w.wheel.rotation.y=steer*0.32;}
   }
   setPose(state);
   return {
