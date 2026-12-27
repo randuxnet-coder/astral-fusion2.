@@ -1667,11 +1667,11 @@ try {
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
     }
     if (followBtn) {
-      followBtn.textContent = followWizard ? "🎥 Seuraa taikuria ✓" : "🗺️ Vapaa kamera";
+      followBtn.textContent = followWizard ? "🎥 Seuraa hahmoa ✓" : "🗺️ Vapaa kamera";
       if (freeCameraTest) followBtn.style.display = "none";
     }
     if (povBtn) {
-      povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Taikurin silmistä";
+      povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Hahmon silmistä";
       if (freeCameraTest) povBtn.style.display = "none";
     }
     // Hahmon valinta + toiminnot (vain walk-tilassa): Hyppy ja
@@ -1684,7 +1684,7 @@ try {
     const isReaper = character === REAPER_ID;
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
-    show30("#wizardJumpBtn", inWalk);
+    show30("#wizardJumpBtn", inWalk && !isReaper);
     show30("#wizardSpellBtn", (is30 || isReaper) && inWalk);
     // Kehityskierros 1: loitsun jäähdytys näkyy napissa
     // (3.0:n jäädytys, 10 s) — pelaaja näkee milloin loitsu
@@ -1713,7 +1713,7 @@ try {
     updateWizardButtons();
   });
   const waveBtn = document.querySelector("#wizardWaveBtn");
-    if (waveBtn) waveBtn.style.display = is30 ? "none" : "";
+    if (waveBtn) waveBtn.style.display = (is30 || isReaper) ? "none" : "";
     const reaperBtn = document.querySelector("#charReaperBtn"), v30 = document.querySelector("#char30Btn");
     if (reaperBtn) reaperBtn.style.opacity = isReaper ? 1 : 0.55;
     if (v30) v30.style.opacity = is30 ? 1 : 0.55;
