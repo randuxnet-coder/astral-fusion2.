@@ -44,8 +44,6 @@
     .ctrl-box-body{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 10px 10px}
     .ctrl-box[data-collapsed="true"] .ctrl-box-body{display:none}
     .ctrl-box[data-collapsed="true"] .ctrl-box-header{padding-bottom:4px}
-    #chars{margin-top:6px;display:flex;gap:6px;pointer-events:auto}
-    #chars button{font:inherit;font-size:12px;font-weight:600;color:#eef4f7;background:#536a7d55;border:1px solid #536a7d;border-radius:999px;padding:6px 12px;cursor:pointer}
     /* Puhelinvalikot — yhdistelmäuudistus (2026-12-23): oletus 3D
        ensin, alareunan vetolaatikko, tiivis ruudukko. Nämä säännöt
        koskevat vain kapeaa pystynäyttöä (<=520 px); leveällä
@@ -102,7 +100,6 @@
       #actions .ctrl-box-body{display:contents}
       #actions .ctrl-box[data-collapsed="true"] .ctrl-box-body{display:contents}
       #actions .ctrl-box-body button{min-height:44px;width:100%;padding:10px 8px;font-size:14px}
-        #actions .ctrl-box-body #chars button{font-size:12px}
     }
     @media (max-width:390px){
       #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
