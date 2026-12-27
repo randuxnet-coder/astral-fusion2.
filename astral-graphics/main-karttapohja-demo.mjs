@@ -1627,8 +1627,14 @@ try {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
     }
-    if (followBtn) followBtn.textContent = followWizard ? "🎥 Seuraa taikuria ✓" : "🗺️ Vapaa kamera";
-    if (povBtn) povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Taikurin silmistä";
+    if (followBtn) {
+      followBtn.textContent = followWizard ? "🎥 Seuraa taikuria ✓" : "🗺️ Vapaa kamera";
+      if (freeCameraTest) followBtn.style.display = "none";
+    }
+    if (povBtn) {
+      povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Taikurin silmistä";
+      if (freeCameraTest) povBtn.style.display = "none";
+    }
     // Hahmon valinta + toiminnot (vain walk-tilassa): Hyppy ja
     // Kumarrus ovat MOLEMMILLA hahmoilla (2026-12-23 korjauskierros,
     // kohta C — V1:n valikosta puuttuivat, vaikka D16V-mallissa on
@@ -2136,7 +2142,7 @@ try {
   // meshit piiloon (kamera on pään sisällä), pois päältä takaisin
   // seurantaan (säde + käytävän suunta kyydissä, kohde napsaistaan).
   function setPovMode(on) {
-    if (!wizardRenderer) return;
+    if (!wizardRenderer || freeCameraTest) return;
     povMode = on;
     if (on) {
       followWizard = false;
@@ -2764,6 +2770,7 @@ try {
   if (gameOverlayBtn) gameOverlayBtn.addEventListener("click", () => { if (peliOverlayAction) peliOverlayAction(); });
   const followBtn = document.querySelector("#wizardFollowBtn");
   if (followBtn) followBtn.addEventListener("click", () => {
+    if (freeCameraTest) return;
     // Taikurin silmistä päällä: ensin pois POV-tilasta (palauttaa
     // seurannan), ei pelkkää seurannan kytkentää sen alle.
     if (povMode) { setPovMode(false); return; }
