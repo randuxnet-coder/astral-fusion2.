@@ -17,8 +17,8 @@ test("angel drive pose reaches both steering-wheel grips and folds the wings", (
   const source = readFileSync(new URL("./AngelCharacter01.mjs", import.meta.url), "utf8");
   assert.match(source, /aimArmAt\(leftArm, \[-0\.3, 1\.31, 0\], \[-0\.18, 1\.12, 0\.52\]\)/);
   assert.match(source, /aimArmAt\(rightArm, \[0\.3, 1\.31, 0\], \[0\.18, 1\.12, 0\.52\]\)/);
-  assert.match(source, /leftLeg\.position\.y = driving \? 0\.78/);
-  assert.match(source, /rightLeg\.position\.y = driving \? 0\.78/);
+  assert.match(source, /leftLeg\.position\.y = seated \? 0\.78/);
+  assert.match(source, /rightLeg\.position\.y = seated \? 0\.78/);
 });
 
 
