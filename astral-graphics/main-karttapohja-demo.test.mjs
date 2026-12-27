@@ -917,8 +917,8 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.ok(diagStart !== -1, "diag-funktio on");
   const diagEnd = full.indexOf("const diagParam = new URLSearchParams", diagStart);
   const diag = full.slice(diagStart, diagEnd);
-  assert.equal((diag.match(/      camera: \{/g) || []).length, 1, "diagissa yksi camera-avain");
-  assert.match(diag, /camera: \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "yhdistetty camera näyttää paikan");
+  assert.equal((diag.match(/      camera: (?:freeCameraTest \? \{|\{)/g) || []).length, 1, "diagissa yksi camera-avain");
+  assert.match(diag, /camera: freeCameraTest \? \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "vapaa ja normaali camera näyttävät paikan");
 });
 
 test("karttapohja-demo: yksi komentopainike ✦ Toimi + tilannekohtainen valikko (alareunan vetolaatikko)", () => {
