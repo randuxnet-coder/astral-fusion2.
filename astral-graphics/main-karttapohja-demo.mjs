@@ -1488,7 +1488,9 @@ try {
     wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
     wiz.onPlatform = false;
     wizardSnapTarget = true;
-    setPovMode(true);
+    // Pidä hahmo näkyvissä: ohjaamon käyttöasento ja kädet sauvoilla
+    // ovat osa pelimaailman kolmannen persoonan animaatiota.
+    setPovMode(false);
     updateWizardButtons();
   }
   function exitCab() {
@@ -2669,6 +2671,17 @@ try {
       } else if (wiz.mode === "ride") {
         const tram = trams.find((t) => t.key === wiz.tramKey);
         if (tram) {
+          const pose = tram.run.pose();
+          const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+          reaperRenderer.root.position.set(wp[0], wp[1], wp[2]);
+          reaperRenderer.root.rotation.y = tramWorldYaw(pose.headingRad);
+        }
+      } else if (wiz.mode === "ride") {
+        // Enkeli seuraa liikkuvan ratikan istuinta joka ruudulla.
+        // Pelkkä wiz.x/z jää laiturin lähtöpaikkaan, joten ilman tätä
+        // hahmo näytti jäävän pysäkille vaikka tila oli jo "ride".
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram && wiz.seat) {
           const pose = tram.run.pose();
           const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
           reaperRenderer.root.position.set(wp[0], wp[1], wp[2]);
