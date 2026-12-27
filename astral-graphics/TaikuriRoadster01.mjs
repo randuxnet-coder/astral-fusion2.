@@ -67,7 +67,7 @@ export function createTaikuriRoadster(B, scene, start=ROADSTER_START) {
   const steeringWheel = B.MeshBuilder.CreateTorus("roadster-steering-wheel", {
     diameter: 0.50, thickness: 0.045, tessellation: 32,
   }, scene);
-  add(steeringWheel, alloy, [-0.36,1.16,0.53], [1,1,1], [Math.PI / 2,0,0]);
+  add(steeringWheel, alloy, [-0.36,1.16,0.53], [1,1,1], [-Math.PI / 2,0,0]);
   sphere("roadster-steering-hub",[-0.36,1.16,0.53],[0.12,0.12,0.075],trim);
   for (const [i,angle] of [-Math.PI/2, Math.PI/6, 5*Math.PI/6].entries()) {
     const spoke = B.MeshBuilder.CreateBox("roadster-steering-spoke-" + i,{size:1},scene);
