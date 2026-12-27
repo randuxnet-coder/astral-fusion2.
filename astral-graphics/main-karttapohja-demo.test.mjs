@@ -1506,5 +1506,7 @@ test("karttapohja-demo seats the angel at the wheel and the independent reaper b
   assert.match(source, /roadster\.passengerSeatPosition\(\)/);
   assert.match(source, /reaperPassengerRenderer\.update\(\{ mode: "passenger" \}\)/);
   assert.match(source, /aimArmAt\(leftArm/);
-  assert.match(source, /steeringWheelPosition/);
+  const roadsterSource = readFileSync(resolve(root, "astral-graphics/TaikuriRoadster01.mjs"), "utf8");
+  assert.match(roadsterSource, /steeringWheelPosition/);
+  assert.match(roadsterSource, /passengerSeatPosition/);
 });
