@@ -1498,3 +1498,13 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(source, /show30\("#wizardBowBtn", inWalk && !isReaper\)/, "legacy hood/rat action is hidden for the angel");
   assert.match(source, /collidesAt\(wiz\.x, wiz\.z, wizardObstacles, 0\.32, landingY \?\? WIZARD_GROUND_Y\)/, "landing is blocked inside building colliders");
 });
+
+test("karttapohja-demo seats the angel at the wheel and the independent reaper beside her", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /createReaperRenderer/);
+  assert.match(source, /const reaperPassengerRenderer = createReaperRenderer\(Babylon, scene\)/);
+  assert.match(source, /roadster\.passengerSeatPosition\(\)/);
+  assert.match(source, /reaperPassengerRenderer\.update\(\{ mode: "passenger" \}\)/);
+  assert.match(source, /aimArmAt\(leftArm/);
+  assert.match(source, /steeringWheelPosition/);
+});
