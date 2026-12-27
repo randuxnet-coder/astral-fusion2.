@@ -97,6 +97,9 @@ export function createReaperRenderer(B, scene) {
   const hoodRoot = new B.TransformNode("viikatemies-hood", scene);
   hoodRoot.parent = root;
   hoodRoot.position.set(0, 1.58, 0);
+  const skullRoot = new B.TransformNode("viikatemies-skull", scene);
+  skullRoot.parent = root;
+  skullRoot.position.set(0, 1.58, 0);
   const ratRoot = new B.TransformNode("viikatemies-rat", scene);
   ratRoot.parent = root;
   ratRoot.setEnabled(false);
@@ -131,14 +134,14 @@ export function createReaperRenderer(B, scene) {
   // Kaapu: leveä helma ja erillinen hartiaosa.
   cylinder("reaper-robe-skirt", root, robe, [0, 0.58, 0], 1.16, 0.34, 0.82);
   cylinder("reaper-shoulders", root, robeShade, [0, 1.22, 0], 0.48, 0.58, 0.36);
-  sphere("reaper-hood-shell", hoodRoot, robe, [0, 0.02, 0], [0.43, 0.49, 0.39]);
-  sphere("reaper-skull", hoodRoot, bone, [0, -0.035, 0.205], [0.29, 0.34, 0.19]);
-  sphere("reaper-left-eye-socket", hoodRoot, socket, [-0.105, 0.025, 0.365], [0.09, 0.12, 0.045]);
-  sphere("reaper-right-eye-socket", hoodRoot, socket, [0.105, 0.025, 0.365], [0.09, 0.12, 0.045]);
-  sphere("reaper-nose", hoodRoot, socket, [0, -0.095, 0.38], [0.045, 0.06, 0.025]);
-  cylinder("reaper-jaw", hoodRoot, bone, [0, -0.19, 0.22], 0.09, 0.18, 0.2);
+  sphere("reaper-hood-shell", hoodRoot, robe, [0, 0.02, -0.08], [0.43, 0.49, 0.39]);
+  sphere("reaper-skull", skullRoot, bone, [0, -0.035, 0.205], [0.29, 0.34, 0.19]);
+  sphere("reaper-left-eye-socket", skullRoot, socket, [-0.105, 0.025, 0.365], [0.09, 0.12, 0.045]);
+  sphere("reaper-right-eye-socket", skullRoot, socket, [0.105, 0.025, 0.365], [0.09, 0.12, 0.045]);
+  sphere("reaper-nose", skullRoot, socket, [0, -0.095, 0.38], [0.045, 0.06, 0.025]);
+  cylinder("reaper-jaw", skullRoot, bone, [0, -0.19, 0.22], 0.09, 0.18, 0.2);
   for (let i = 0; i < 4; i++) {
-    cylinder("reaper-tooth-" + i, hoodRoot, bone, [-0.075 + i * 0.05, -0.19, 0.337], 0.055, 0.025, 0.025);
+    cylinder("reaper-tooth-" + i, skullRoot, bone, [-0.075 + i * 0.05, -0.19, 0.337], 0.055, 0.025, 0.025);
   }
 
   // Erilliset raajojen nivelet: kevyt ja vakaa proseduraalinen rig.
@@ -198,17 +201,20 @@ export function createReaperRenderer(B, scene) {
       leftArm.rotation.x = -0.28; rightArm.rotation.x = -0.18;
     }
     let hoodTilt = 0;
+    let hoodReveal = 0;
     let ratScale = 0;
     let scytheSwing = 0;
     if (action?.kind === "hoodRat") {
       const t = Math.max(0, Math.min(1, action.t / REAPER_ACTIONS.hoodRat));
-      hoodTilt = -0.95 * Math.sin(Math.PI * Math.min(1, t * 1.15));
+      hoodReveal = Math.sin(Math.PI * Math.min(1, t * 1.15));
+      hoodTilt = -0.95 * hoodReveal;
       ratScale = Math.max(0, Math.min(1, (t - 0.18) / 0.2)) * (t > 0.82 ? Math.max(0, (1 - t) / 0.18) : 1);
     } else if (action?.kind === "scythe") {
       const t = Math.max(0, Math.min(1, action.t / REAPER_ACTIONS.scythe));
       scytheSwing = Math.sin(Math.PI * t);
     }
     hoodRoot.rotation.x = hoodTilt;
+    hoodRoot.position.set(0, 1.58 - 0.08 * hoodReveal, -0.2 * hoodReveal);
     ratRoot.setEnabled(ratScale > 0.001);
     ratRoot.scaling.set(ratScale, ratScale, ratScale);
     // Viikate irtoaa selästä käteen ja palaa samaa hallittua rataa.
