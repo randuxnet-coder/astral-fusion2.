@@ -286,7 +286,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /tramWorldYaw\(pose\.headingRad\)/, "kyydissä suunta ratikan keulaan");
   // Seurantakamera: oletuksena päällä, alaraja 1 m (oletus 60 m estäisi).
   assert.match(source, /runtime\.camera\.lowerRadiusLimit = 1;/, "seurantakamera pääsee lähelle");
-  assert.match(source, /let followWizard = !hideWizardsForGhostTest;/, "haamukokeessa kamera ei seuraa piilotettua taikuria");
+  assert.match(source, /let followWizard = !hideWizardsForGhostTest && !freeCameraTest;/, "haamukokeessa kamera ei seuraa piilotettua taikuria");
   // Ratikan ikkunat läpinäkyvät (Mika 2026-12-19): lasiosat
   // saavat alpha 0,3 -materiaalin (kuten ohjaamon lasi), ja
   // ovilehden kaikki 3 osaa (ala + lasi + ylä) kerätään
@@ -1028,7 +1028,7 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   // päältä + turvaverkko joka askeleella kävelytilassa.
   assert.match(source, /runtime\.camera\.panningSensibility = 0;/, "oletus-pan pois päältä");
   assert.match(source, /const safe = karttapohjaCameraSafety\(\{/, "turvaverkko kutsutaan");
-  assert.match(source, /if \(wiz\.mode === "walk" && !povMode\) \{[\s\S]{0,1400}?const safe = karttapohjaCameraSafety\(/, "turvaverkko kävelytilassa, ei POV:ssa");
+  assert.match(source, /if \(wiz\.mode === "walk" && !povMode && !freeCameraTest\) \{[\s\S]{0,1400}?const safe = karttapohjaCameraSafety\(/, "turvaverkko kävelytilassa, ei POV:ssa");
   assert.match(source, /karttapohjaCameraSafety,/, "turvaverkko tuodaan karttamoduulista");
   // 3. Karusellipalautus: majakka 3D:ssä (rengas + pylväs).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-rengas", \{ diameter: 4, thickness: 0\.15 \}, scene\)/, "palautusrengas (4 m = palautussäde)");
@@ -1438,4 +1438,17 @@ test("karttapohja-demo: haamukoe poistaa molemmat taikurit 3D- ja 2D-kartalta", 
   assert.match(source, /let followWizard = !hideWizardsForGhostTest/, "kamera ei seuraa näkymätöntä taikuria");
   assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/, "haamukoe estää 2D-kartan taikurimerkin");
   assert.match(mapSource, /if \(w === false\) return null;/, "2D-kartta ei korvaa piilotettua taikuria kameramerkillä");
+});
+
+
+test("karttapohja-demo: vapaa kamera toimii ilman kohdelukkoa", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const controls = stripComments(readFileSync(resolve(root, "astral-graphics/FreeCameraControls01.mjs"), "utf8"));
+  assert.match(source, /get\("vapaakamera"\) === "1"/, "vapaa kameratila käynnistyy URL-parametrilla");
+  assert.match(source, /createFreeCameraControls\(\{ canvas, camera: runtime\.camera, Babylon \}\)/, "oma eleohjain liitetään kameraan");
+  assert.match(source, /if \(wiz\.mode === "walk" && !povMode && !freeCameraTest\)/, "karttarajat ohitetaan vapaan kameran tilassa");
+  assert.match(source, /let followWizard = !hideWizardsForGhostTest && !freeCameraTest;/, "kamera ei seuraa hahmoa testitilassa");
+  assert.match(controls, /camera\.target\.y \+= moveUp/, "kahden sormen pystysuuntainen veto nostaa ja laskee kameraa");
+  assert.match(controls, /camera\.radius = freeCameraDollyRadius\(/, "nipistys liikuttaa kameraa fyysisesti");
+  assert.match(controls, /camera\.alpha -= dx \* rotationSensitivity/, "yhden sormen veto kääntää katselusuuntaa");
 });
