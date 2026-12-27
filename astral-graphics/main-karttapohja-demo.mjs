@@ -1716,18 +1716,7 @@ try {
     show30("#wizardRipaskaBtn", is30 && inWalk);
     const hoodRatBtn = document.querySelector("#wizardBowBtn");
     if (hoodRatBtn) hoodRatBtn.textContent = isReaper ? "🐀 Huppu ja rotta" : "🙇 Kumarrus";
-    if (vehicleActionBtn) vehicleActionBtn.addEventListener("click", () => {
-    if (wiz.mode === "drive") { vehicleExitRequested = true; return; }
-    if (!roadsterCanEnter(roadsterState, wiz)) return;
-    vehicleExitRequested = false;
-    wiz.mode = "walk";
-    const spawn = roadster.exitPosition();
-    wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z); wiz.yaw = roadsterState.yaw;
-    wiz.airborne = false; flightVerticalInput = 0;
-    followWizard = true; wizardSnapTarget = true;
-    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
-    updateWizardButtons();
-  });
+    if (vehicleActionBtn) vehicleActionBtn.addEventListener("click", toggleRoadster);
   const angelFlightBtn = document.querySelector("#angelFlightBtn");
   if (angelFlightBtn) angelFlightBtn.addEventListener("click", toggleAngelFlight);
   const angelRiseBtn = document.querySelector("#angelRiseBtn");
@@ -2312,6 +2301,23 @@ try {
       cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
     }
     wizardSnapTarget = true;
+    updateWizardButtons();
+  }
+  function toggleRoadster() {
+    if (wiz.mode === "drive") {
+      vehicleExitRequested = true;
+      updateWizardButtons();
+      return;
+    }
+    if (!roadsterCanEnter(roadsterState, wiz)) return;
+    vehicleExitRequested = false;
+    setWalkTarget(null);
+    wiz.mode = "drive";
+    const seat = roadster.seatPosition();
+    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
+    wiz.moving = false; wiz.airborne = false; flightVerticalInput = 0;
+    followWizard = true; wizardSnapTarget = true;
+    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
     updateWizardButtons();
   }
   function stepWizard() {
@@ -2929,6 +2935,11 @@ try {
     // iso "⇄ Vaihda näkymät" -painike + tuplanapautus).
     if (e.code === "KeyF" && (wiz.mode === "walk" || wiz.mode === "fly")) {
       toggleAngelFlight();
+      e.preventDefault();
+      return;
+    }
+    if (e.code === "KeyE" && (wiz.mode === "walk" || wiz.mode === "drive")) {
+      toggleRoadster();
       e.preventDefault();
       return;
     }
