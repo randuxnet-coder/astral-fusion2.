@@ -88,6 +88,13 @@ test("karttapohja-demo: Taikuri 3.0 ja Viikatemies paljastavat syötteen, pelipa
     "diagnostic reader failures are visible instead of silently removing the panel");
 });
 
+test("karttapohja-demo: enkelin lentoonlähtö on asteittainen eikä aseta korkeutta suoraan 3,5 metriin", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /flightTakeoff = \{/);
+  assert.match(source, /duration: 1\.8/);
+  assert.match(source, /wiz\.flightTakeoff = null/);
+});
+
 test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const outsideMount = withoutMountBody(source);
