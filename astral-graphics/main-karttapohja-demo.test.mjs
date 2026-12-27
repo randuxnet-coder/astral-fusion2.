@@ -55,7 +55,7 @@ test("karttapohja-demo: Taikuri 3.0 kävely käyttää erillistä puhdasta ohjau
 
 test("karttapohja-demo: 2D-kartta ja 3D-hahmo lukevat saman wiz-sijainnin", () => {
   const source = stripComments(readFileSync(demoPath, "utf8"));
-  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\\.x.*wiz\\.z/,
+  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/,
     "2D-kartan pelaajamerkki lukee wiz.x/z");
   assert.match(source, /wizardRenderer\.root\.position\s*=\s*new Babylon\.Vector3\(wiz\.x, y, wiz\.z\)/,
     "3D-hahmon juuri käyttää samaa wiz.x/z-sijaintia");
@@ -393,7 +393,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   assert.match(source, /runtime\.camera\.alpha = Math\.atan2\(-cf\[2\], -cf\[0\]\)/, "POV-suunta on rajatun katseen vastasuunta");
   assert.match(source, /if \(povMode\) \{\s*updatePovCamera\(\);/, "POV korvaa seurannan päällä ollessaan");
   assert.match(source, /wizardRenderer\.root\.setEnabled\(false\)/, "taikurin meshit piiloon POV:ssä");
-  assert.match(source, /wizardRenderer\.root\.setEnabled\(true\)/, "taikurin meshit takaisin POV:stä");
+  assert.match(source, /wizardRenderer\.root\.setEnabled\(!hideWizardsForGhostTest\)/, "taikurin meshit takaisin POV:stä");
   assert.match(source, /povLookYaw -= dx \* 0\.005;/, "veto kääntää katsetta sivulle");
   assert.match(source, /povLookPitch = Math\.max\(-1\.2, Math\.min\(1\.2, povLookPitch - dy \* 0\.005\)\)/, "veto kääntää katsetta pystyssä");
   assert.match(source, /if \(povMode\) \{ setPovMode\(false\); return; \}/, "seurantanappi poistuu ensin POV:stä");
@@ -651,7 +651,7 @@ test("karttapohja-demo: vaihto lennosta — 3D-mini, X-näppäin, engine.resize,
   // 3D mini-ikkunaan. Näppäin (X) on vain vaihtoehto — iso
   // "⇄ Vaihda näkymät" -painike + tuplanapautus ovat ensisijaiset.
   const source = stripComments(readFileSync(demoPath, "utf8"));
-  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\\.x.*wiz\\.z/,
+  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/,
     "taikurin paikka välitetään apuikkunalle suuntimaa varten");
   assert.match(source, /onSwapChange: \(swapped\) => applySwap3d\(swapped\)/,
     "vaihto ilmoitetaan demolle");
@@ -1436,6 +1436,6 @@ test("karttapohja-demo: haamukoe poistaa molemmat taikurit 3D- ja 2D-kartalta", 
   assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID && !hideWizardsForGhostTest\)/, "V1:n juuri pysyy poissa");
   assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID && !hideWizardsForGhostTest\)/, "3.0:n juuri pysyy poissa");
   assert.match(source, /let followWizard = !hideWizardsForGhostTest/, "kamera ei seuraa näkymätöntä taikuria");
-  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\\.x.*wiz\\.z/,
+  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/,
   assert.match(mapSource, /if \(w === false\) return null;/, "2D-kartta ei korvaa piilotettua taikuria kameramerkillä");
 });
