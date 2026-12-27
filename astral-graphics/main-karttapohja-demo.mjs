@@ -32,6 +32,7 @@
  * mieltä; kierto etenee 1 s välein 0,25 h.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
+import { createFreeCameraControls } from "./FreeCameraControls01.mjs";
 import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
@@ -111,7 +112,10 @@ const gameHint = document.querySelector("#gameHint");
 const errorBox = document.querySelector("#error");
 // Rajattu haamukoe: molemmat taikurimallit pois 3D- ja 2D-kartalta.
 // Pelin ihmiset/haamut, ratikat ja muu maailma jatkavat normaalia ajoa.
-const hideWizardsForGhostTest = new URLSearchParams(window.location.search).get("haamukoe") === "1";
+const query = new URLSearchParams(window.location.search);
+const hideWizardsForGhostTest = query.get("haamukoe") === "1";
+// Erillinen vapaan kameran koe: kamera ei seuraa hahmoa eikä kartan pistettä.
+const freeCameraTest = query.get("vapaakamera") === "1";
 if (!canvas || !status || !errorBox) throw new Error("Karttapohja-testin HTML-rakenne puuttuu.");
 
 const VIEWS = {
@@ -212,6 +216,12 @@ try {
   // muuttaa (ei BAR-geometriaa, ei viisareita, ei dataa).
   scene.useRightHandedSystem = true;
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
+  if (freeCameraTest) {
+    // Irrota ArcRotateCamera:n oletuseleohjaus: kaikki eleet käsitellään
+    // omassa ohjaimessa, jotta yksi sormi / kaksi sormea / nipistys
+    // eivät kilpaile keskenään.
+    runtime.camera.detachControl?.();
+  }
   // Karttapohjan mitat (330×290 m) vaativat laajemmat rajat kuin
   // Chase-demon lohikäärmenäkymä: aloituskamera on ~226 m päässä,
   // ja sumu ei saa haalistaa kauemmaista reunaa.
@@ -220,6 +230,15 @@ try {
   // Taikuri (pelattava hahmo): seurantakamera pääsee lähelle
   // (kävely 6 m, ratikassa 1,6 m) — oletusalaraja 60 m estäisi sen.
   runtime.camera.lowerRadiusLimit = 1;
+  if (freeCameraTest) {
+    // Ei kartan, hahmon, horisontin tai esteiden rajaamaa kameraa.
+    runtime.camera.lowerRadiusLimit = 0.25;
+    runtime.camera.upperRadiusLimit = 100000;
+    runtime.camera.lowerBetaLimit = 0.001;
+    runtime.camera.upperBetaLimit = Math.PI - 0.001;
+    runtime.camera.panningSensibility = 0;
+    createFreeCameraControls({ canvas, camera: runtime.camera, Babylon });
+  }
   // Korjauskierros 2: Babylonin oletus-pan (kahden sormen veto)
   // pois päältä — se siirsi kameran kohteen rajattomasti ja
   // jätti 3D:n harmaaksi tyhjiöksi. Kohteen siirto on 2D-kartan
@@ -1210,7 +1229,7 @@ try {
     saveProgress30();
     saveProgressV1();
   }
-  let followWizard = !hideWizardsForGhostTest;
+  let followWizard = !hideWizardsForGhostTest && !freeCameraTest;
   // Kävely 2D-kartan kohteeseen (2026-12-23, 2D-navigointi):
   // pitkä painallus 2D-kartalla asettaa kohteen; askel ohjaa
   // taikurin sinne olemassa olevalla liikkeellä + seinistä
@@ -2593,7 +2612,7 @@ try {
     // viedä kohdetta kartan ulkopuolelle (harmaa tyhjiö) eikä
     // beta horisontin alle vapaassakaan katselussa. POV asettaa
     // betan itse (katse ylös), joten verkko ohittaa sen.
-    if (wiz.mode === "walk" && !povMode) {
+    if (wiz.mode === "walk" && !povMode && !freeCameraTest) {
       // Korjauskierros 5, kohta 5: käyttäjän zoomi (pinch/wheel
       // muuttaa sädettä suoraan) omaksutaan tavoitteeksi — ero
       // viimeksi kirjoitettuun säteeseen on käyttäjän syöte, ei
