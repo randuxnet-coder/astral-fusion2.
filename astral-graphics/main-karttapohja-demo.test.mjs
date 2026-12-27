@@ -363,7 +363,7 @@ test("karttapohja-demo: taikuri — ensimmäinen pelattava hahmo kartalla (2026-
   // että kamera jää yleisnäkymään vaikka juuri liikkuu ratikan
   // mukana — seuraava tarkistus lukee säteen, kohteen ja alphan
   // suoraan diagista, niin syy selviää ilman arvaamista.
-  assert.match(source, /camera: \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "diag näyttää kameran tilan (paikka)");
+  assert.match(source, /camera: freeCameraTest \? \{[\s\S]*?\} : \{\s*position: \[Math\.round\(runtime\.camera\.position\.x/, "diag näyttää vapaan ja normaalin kameran tilan");
   assert.match(source, /alpha: Math\.round\(runtime\.camera\.alpha \* 100\) \/ 100,/, "diag näyttää kameran kulman");
   assert.match(source, /radius: Math\.round\(runtime\.camera\.radius/, "diag näyttää kameran säteen");
   assert.match(source, /lowerRadiusLimit: runtime\.camera\.lowerRadiusLimit,/, "diag näyttää säteen alarajan");
