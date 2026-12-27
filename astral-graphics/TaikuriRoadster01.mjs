@@ -1,5 +1,5 @@
 // Taikuri 3.0 — avoin roadster ja kevyt ajodynamiikka.
-export const ROADSTER_START = Object.freeze({ x: -12, z: -10, yaw: 0 });
+export const ROADSTER_START = Object.freeze({ x: 6, z: 28, yaw: 0 });
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function stepRoadsterState(state, axes, dt, blocked=()=>false) {
   const d=clamp(Number(dt)||0,0,0.1);
