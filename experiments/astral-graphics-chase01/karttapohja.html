@@ -129,6 +129,9 @@
     #menuBtn,#muteBtn,#actions,#drawerBackdrop,.ctrl-box{display:none!important}
     #vehicleActionBtn{pointer-events:auto;min-width:44px;min-height:48px;max-width:52vw;padding:12px 18px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #vehicleActionBtn:active{transform:scale(.96)}
+    #angelFlightControls{position:absolute;right:14px;bottom:64px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    #angelFlightControls button{pointer-events:auto;min-width:44px;min-height:44px;max-width:52vw;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
+    #angelFlightControls button:active{transform:scale(.96)}
   </style>
 </head>
 <body>
@@ -166,6 +169,11 @@
   <div id="controls">
     <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
     <button id="vehicleActionBtn" type="button" style="display:none" aria-label="Poistu autosta">Poistu autosta</button>
+    <div id="angelFlightControls" aria-label="Enkelin lentämisen ohjaimet">
+      <button id="angelFlightBtn" type="button" style="display:none">🪽 Lähde lentoon</button>
+      <button id="angelRiseBtn" type="button" style="display:none">⬆ Nouse</button>
+      <button id="angelDescendBtn" type="button" style="display:none">⬇ Lennä alemmas</button>
+    </div>
     <button id="menuBtn" type="button" aria-label="Avaa toimintovalikko" aria-expanded="false">✦ Toimi</button>
     <!-- Kehityskierros 1: äänten mykistys (44 px, aina näkyvissä). -->
     <button id="muteBtn" type="button" aria-label="Mykistä äänet" aria-pressed="false">🔊</button>
@@ -180,9 +188,6 @@
       <div class="ctrl-box" data-box="taikuri">
         <div class="ctrl-box-header"><span class="ctrl-box-title">🪽 Enkeli</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Taikuri-laatikko" data-box-collapse="taikuri">–</button></div>
         <div class="ctrl-box-body">
-          <button id="angelFlightBtn" type="button" style="display:none">🪽 Lähde lentoon</button>
-          <button id="angelRiseBtn" type="button" style="display:none">⬆ Nouse</button>
-          <button id="angelDescendBtn" type="button" style="display:none">⬇ Lennä alemmas</button>
           <button id="wizardWaveBtn" type="button">🪄 Heilauta sauvaa</button>
           <button id="wizardJumpBtn" type="button" style="display:none">⬆️ Hyppy</button>
           <button id="wizardSpellBtn" type="button" style="display:none">✨ Loitsu</button>
