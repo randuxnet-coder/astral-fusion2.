@@ -135,7 +135,7 @@
   <canvas id="renderCanvas" tabindex="0" aria-label="Senaatintorin karttapohjan 3D-näkymä"></canvas>
   <div id="hud"><div id="panel">
     <!-- Otsikko lyhyt (korjauskierros 6, ylätunniste PARTIAL):
-         "Astral · Senaatintori karttapohja (vaihe 1)" katkesi
+         "Astral · Senaatintori · Enkeli karttapohja (vaihe 1)" katkesi
          pienennettynä ("…karttapo…") ja puristi #statusShortin
          (taso/elämät/kristallit) näkymättömiin. Lyhyt otsikko
          jättää tilaa tilan lyhyelle riville. -->
@@ -148,7 +148,7 @@
     <div id="statusShort"></div>
     <!-- Kehityskierros 1: tarinakehys + ennätykset aloitusnäkymässä. -->
     <div id="gameRecords"></div>
-    <div id="help">Ajotila: joystickilla ohjaat autoa tai autosta poistumisen jälkeen valittua hahmoa. Viikatemiehellä viikate on selässä; toimintopainikkeilla voit heilauttaa viikatetta tai laskea hupun ja kutsua rotan. Voit vaihtaa Taikuri 3.0:aan vertailua varten. Autosta voi poistua ja siihen voi nousta uudelleen.</div>
+    <div id="help">Enkeli liikkuu joystickilla tai WASD/nuolinäppäimillä. Lähde lentoon ja laskeudu lentopainikkeella; lennon aikana voit nousta tai laskea erillisillä painikkeilla (näppäimistöllä Space/Ctrl). Auton voi jättää viereen, siihen voi nousta ja siitä voi poistua takaisin enkeliksi.</div>
     <div id="error" role="alert"></div>
   </div>
   <!-- Pelin tilannevihje (korjauskierros 4): paneelin ULKOPUOLELLA
@@ -178,8 +178,11 @@
            luona/kyydissä, Nosturi vain nosturin luona/ohjaamossa.
            Napin id + toiminta säilyvät — vain säiliö muuttui. -->
       <div class="ctrl-box" data-box="taikuri">
-        <div class="ctrl-box-header"><span class="ctrl-box-title">🧙 Taikuri</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Taikuri-laatikko" data-box-collapse="taikuri">–</button></div>
+        <div class="ctrl-box-header"><span class="ctrl-box-title">🪽 Enkeli</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Taikuri-laatikko" data-box-collapse="taikuri">–</button></div>
         <div class="ctrl-box-body">
+          <button id="angelFlightBtn" type="button" style="display:none">🪽 Lähde lentoon</button>
+          <button id="angelRiseBtn" type="button" style="display:none">⬆ Nouse</button>
+          <button id="angelDescendBtn" type="button" style="display:none">⬇ Lennä alemmas</button>
           <button id="wizardWaveBtn" type="button">🪄 Heilauta sauvaa</button>
           <button id="wizardJumpBtn" type="button" style="display:none">⬆️ Hyppy</button>
           <button id="wizardSpellBtn" type="button" style="display:none">✨ Loitsu</button>
@@ -188,8 +191,8 @@
           <button id="wizardRipaskaBtn" type="button" style="display:none">💃 Ripaska</button>
           <button id="wizardStopBtn" type="button">🚏 Pysäkille (siirry)</button>
           <button id="wizardWalkToCraneBtn" type="button" style="display:none">🏗️ Kävele nosturille</button>
-          <button id="wizardFollowBtn" type="button">🎥 Seuraa taikuria ✓</button>
-          <button id="wizardPovBtn" type="button">👁️ Taikurin silmistä</button>
+          <button id="wizardFollowBtn" type="button">🎥 Seuraa enkeliä ✓</button>
+          <button id="wizardPovBtn" type="button">👁️ Enkelin silmistä</button>
           <!-- Hahmonvalinta täällä (ei #panelissa): diag-paneelin alla
                oleva 2D-apuikkuna peitti napit kapealla puhelimella, eikä
                niitä voinut napauttaa (2026-12-23). -->
