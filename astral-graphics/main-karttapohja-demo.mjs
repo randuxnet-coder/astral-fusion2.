@@ -1627,6 +1627,11 @@ try {
     return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
+    const controls = document.querySelector("#controls");
+    if (controls) {
+      if (wiz.mode === "drive") controls.dataset.driving = "true";
+      else delete controls.dataset.driving;
+    }
     if (vehicleActionBtn) {
       const canEnter = roadsterCanEnter(roadsterState, wiz);
       const show = wiz.mode === "drive" || canEnter;
