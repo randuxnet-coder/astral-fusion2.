@@ -46,3 +46,38 @@ test("pinch dolly is independent of centroid pan and moves along view direction"
 test("invalid pinch distances do not move the camera", () => {
   assert.deepEqual(freeCameraDollyDelta({ x: 1, y: 0, z: 0 }, 0, 10, 4), { x: 0, y: 0, z: 0 });
 });
+
+test("two-finger centroid translation pans without changing pinch distance", async () => {
+  const { createFreeCameraControls } = await import("./FreeCameraControls01.mjs");
+  class Vec {
+    constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+    addInPlace(v) { this.x += v.x; this.y += v.y; this.z += v.z; return this; }
+    scale(n) { return new Vec(this.x * n, this.y * n, this.z * n); }
+  }
+  const listeners = new Map();
+  const canvas = {
+    style: {}, clientHeight: 800, height: 800,
+    addEventListener(name, fn) { listeners.set(name, fn); },
+    removeEventListener(name) { listeners.delete(name); },
+    setPointerCapture() {},
+  };
+  const camera = {
+    position: new Vec(0, 20, 0), rotation: new Vec(),
+    detachControl() {},
+    getDirection(axis) { return axis.x === 1 ? new Vec(1, 0, 0) : new Vec(0, 0, 1); },
+  };
+  const controls = createFreeCameraControls({ canvas, camera, Babylon: { Vector3: Vec } });
+  const fire = (name, data) => listeners.get(name)({ preventDefault() {}, pointerType: "touch", button: 0, ...data });
+  fire("pointerdown", { pointerId: 1, clientX: 100, clientY: 100 });
+  fire("pointerdown", { pointerId: 2, clientX: 200, clientY: 100 });
+  fire("pointermove", { pointerId: 1, clientX: 110, clientY: 100 });
+  fire("pointermove", { pointerId: 2, clientX: 210, clientY: 100 });
+  assert.ok(camera.position.x > 0, "centroid movement translates the camera sideways");
+  assert.equal(camera.position.z, 0, "constant finger distance does not dolly");
+  const xAfterPan = camera.position.x;
+  fire("pointermove", { pointerId: 1, clientX: 190, clientY: 100 });
+  fire("pointermove", { pointerId: 2, clientX: 230, clientY: 100 });
+  assert.ok(Math.abs(camera.position.x - xAfterPan) < 1e-9, "symmetric pinch has no net pan");
+  assert.ok(camera.position.z > 0, "finger-distance change dollies forward");
+  controls.dispose();
+});
