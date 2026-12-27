@@ -1533,3 +1533,15 @@ test("karttapohja-demo: nosturin ohjaamoon noustaan näkyvällä animaatiolla", 
   assert.match(source, /wiz\.mode = "cab";\s*wiz\.inCab = true;/);
   assert.match(source, /mode: wiz\.mode === "cab-enter" \? "climb" : wiz\.mode/);
 });
+
+
+test("karttapohja-demo: toimintovalikko näkyy normaalitilassa ja piiloutuu vain auton ajossa", () => {
+  const htmlPath = resolve(root, "experiments/astral-graphics-chase01/karttapohja.html");
+  const html = readFileSync(htmlPath, "utf8");
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(html, /#controls\[data-driving="true"\] #menuBtn/);
+  assert.match(html, /#controls\[data-driving="true"\] #actions/);
+  assert.doesNotMatch(html, /#menuBtn,#muteBtn,#actions,#drawerBackdrop,\.ctrl-box\{display:none!important\}/);
+  assert.match(source, /const controls = document\.querySelector\("#controls"\);[\s\S]*?controls\.dataset\.driving = "true"/);
+  assert.match(source, /else delete controls\.dataset\.driving/);
+});
