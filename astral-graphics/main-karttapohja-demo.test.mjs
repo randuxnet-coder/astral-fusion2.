@@ -991,7 +991,7 @@ test("karttapohja-demo: pelin kehityskierros 1 — jäädytys, koukku, karuselli
   assert.match(source, /dayNight\.setHour\(hour\);/, "yötason kellonaika sovelletaan");
   assert.match(source, /applyPeliNight\(\);/, "yötaso sovelletaan tason vaihtuessa ja latauksessa");
   assert.match(source, /Paras: taso \$\{peli\.records\.bestLevel\} · Voitot: \$\{peli\.records\.wins\}/, "ennätykset näkyvät");
-  assert.ok(html.includes("Torin taika hiipui"), "tarinakehys ohjeessa");
+  assert.ok(html.includes("Ajotila: joystickilla ohjaat autoa"), "ajotilan ohje näkyy");
   assert.ok(html.includes('id="gameRecords"'), "HTML:ssä on #gameRecords");
   // Diag: pelin tila numeroina (jäädytys, varoitus, korkeat, yö, ennätykset).
   assert.match(source, /freeze: peliFreezeStatus\(peli\),/, "diag: jäädytys");
