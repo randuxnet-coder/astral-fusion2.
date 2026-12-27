@@ -32,6 +32,9 @@
  * mieltä; kierto etenee 1 s välein 0,25 h.
  */
 import { Babylon } from "./BabylonRuntime.mjs";
+import { ROADSTER_START, createTaikuriRoadster, stepRoadsterState, roadsterCanEnter } from "./TaikuriRoadster01.mjs";
+import { createFreeCameraControls } from "./FreeCameraControls01.mjs";
+import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
 import { createSenaatintoriGraphicsScene } from "./SenaatintoriGraphicsScene.mjs";
 import { chunkLodDistance, lodForDistance } from "./SenaatintoriChunks.mjs";
@@ -47,9 +50,11 @@ import { LOOP_LENGTH, LOOP_STOPS, createTramRun, positionAt } from "../games/sen
 import { createVaunu, DOOR_X, DOOR_LEAF_SLIDE_M, TRAM_FLOOR_Y } from "../games/senatintori-ratikka-vaunu01.mjs";
 import { kirkkoGroundY, kirkkoPortaatAlueella } from "../games/senatintori-kirkko-portaat01.mjs";
 import { createSenatintoriReitti } from "../games/senatintori-reitti01.mjs";
-import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
+import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, peliProgress, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
 import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
+import { createAngelRenderer } from "./AngelCharacter01.mjs";
+import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
@@ -108,6 +113,12 @@ const status = document.querySelector("#status");
 const statusShort = document.querySelector("#statusShort");
 const gameHint = document.querySelector("#gameHint");
 const errorBox = document.querySelector("#error");
+// Rajattu haamukoe: molemmat taikurimallit pois 3D- ja 2D-kartalta.
+// Pelin ihmiset/haamut, ratikat ja muu maailma jatkavat normaalia ajoa.
+const query = new URLSearchParams(window.location.search);
+const hideWizardsForGhostTest = query.get("haamukoe") === "1";
+// Erillinen vapaan kameran koe: kamera ei seuraa hahmoa eikä kartan pistettä.
+const freeCameraTest = query.get("vapaakamera") === "1";
 if (!canvas || !status || !errorBox) throw new Error("Karttapohja-testin HTML-rakenne puuttuu.");
 
 const VIEWS = {
@@ -208,6 +219,23 @@ try {
   // muuttaa (ei BAR-geometriaa, ei viisareita, ei dataa).
   scene.useRightHandedSystem = true;
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
+  if (freeCameraTest) {
+    // Korvaa ArcRotateCamera aidolla FreeCamera:lla. Aloituskuva säilyy,
+    // mutta kohdepistettä ei siirretä eikä käytetä enää kameran ohjaukseen.
+    const orbitCamera = runtime.camera;
+    const startPosition = orbitCamera.position.clone();
+    const startTarget = orbitCamera.getTarget();
+    const freeCamera = new Babylon.FreeCamera("senatintori-free-camera", startPosition, scene);
+    freeCamera.setTarget(startTarget);
+    freeCamera.minZ = orbitCamera.minZ;
+    freeCamera.maxZ = orbitCamera.maxZ;
+    freeCamera.fov = orbitCamera.fov;
+    freeCamera.inertia = 0;
+    scene.activeCamera = freeCamera;
+    runtime.camera = freeCamera;
+    orbitCamera.detachControl?.();
+    orbitCamera.dispose();
+  }
   // Karttapohjan mitat (330×290 m) vaativat laajemmat rajat kuin
   // Chase-demon lohikäärmenäkymä: aloituskamera on ~226 m päässä,
   // ja sumu ei saa haalistaa kauemmaista reunaa.
@@ -216,6 +244,17 @@ try {
   // Taikuri (pelattava hahmo): seurantakamera pääsee lähelle
   // (kävely 6 m, ratikassa 1,6 m) — oletusalaraja 60 m estäisi sen.
   runtime.camera.lowerRadiusLimit = 1;
+  if (freeCameraTest) {
+    // FreeCamera ei käytä orbit-sädettä, beta-rajoja eikä kohdepistettä.
+    createFreeCameraControls({ canvas, camera: runtime.camera, Babylon });
+  }
+  function cameraLookPoint(distance = 100) {
+    if (freeCameraTest) {
+      const forward = runtime.camera.getDirection(new Babylon.Vector3(0, 0, -1));
+      return runtime.camera.position.add(forward.scale(distance));
+    }
+    return runtime.camera.target;
+  }
   // Korjauskierros 2: Babylonin oletus-pan (kahden sormen veto)
   // pois päältä — se siirsi kameran kohteen rajattomasti ja
   // jätti 3D:n harmaaksi tyhjiöksi. Kohteen siirto on 2D-kartan
@@ -873,7 +912,10 @@ try {
   }
   let wizardRendererV1 = null;
   let wizardRenderer30 = null;
-  let wizardRenderer = null;
+  const reaperRenderer = createAngelRenderer(Babylon, scene); // nykyinen pelaajahahmo on enkeli
+  const reaperPassengerRenderer = createReaperRenderer(Babylon, scene);
+  reaperPassengerRenderer.root.setEnabled(false);
+  let wizardRenderer = reaperRenderer;
   let spark30 = null;
   let sparkLight30 = null;
   let crystalGlow30 = null;
@@ -1142,7 +1184,8 @@ try {
   // uuden taikurin; muuten viimeksi pelattu, sitten tallennettu 3.0, tai V1.
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
-  let character = resolveInitialCharacterId(saved30, new URLSearchParams(window.location.search).get("hahmo"), loadLastCharacter(window.localStorage));
+  const requestedCharacter = new URLSearchParams(window.location.search).get("hahmo");
+  let character = requestedCharacter === TAIKURI30_ID ? TAIKURI30_ID : REAPER_ID; // Viikatemies on oletushahmo.
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
@@ -1152,19 +1195,28 @@ try {
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
-  let wiz = { x: saved ? saved.x : WIZARD_START.x, z: saved ? saved.z : WIZARD_START.z, yaw: saved ? saved.yaw : Math.PI, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: 0, vy: 0, airborne: false, action: null };
-  wizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
+  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: ROADSTER_START.yaw, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
+  const roadster = createTaikuriRoadster(Babylon, scene, ROADSTER_START);
+  let roadsterState = { ...ROADSTER_START, speed: 0 };
+  let vehicleExitRequested = false;
+  const vehicleActionBtn = document.querySelector("#vehicleActionBtn");
+  wizardRenderer = character === REAPER_ID ? reaperRenderer : (character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1);
   if (wizardRendererV1) {
-    wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID);
-    wizardRendererV1.hatRoot.setEnabled(character !== TAIKURI30_ID);
+    wizardRendererV1.root.setEnabled(character === "taikuri" && !hideWizardsForGhostTest);
+    wizardRendererV1.hatRoot.setEnabled(character === "taikuri" && !hideWizardsForGhostTest);
   }
   if (wizardRenderer30) {
-    wizardRenderer30.root.setEnabled(character === TAIKURI30_ID);
-    wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID);
+    wizardRenderer30.root.setEnabled(character === TAIKURI30_ID && !hideWizardsForGhostTest);
+    wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID && !hideWizardsForGhostTest);
     wizardRenderer30.rabbitRoot.setEnabled(false);
   }
+  reaperRenderer.root.setEnabled(character === REAPER_ID && !hideWizardsForGhostTest);
   if (wizardRenderer) {
-    wizardRenderer.root.position = new Babylon.Vector3(wiz.x, WIZARD_GROUND_Y, wiz.z);
+    // Enkeli aloittaa auton vierestä jalan; auto jää omaksi ajettavaksi ajoneuvoksi.
+    const spawn = roadster.exitPosition();
+    wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z);
+    wizardRenderer.root.position = new Babylon.Vector3(wiz.x, wiz.y, wiz.z);
+    wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
   }
   function saveProgress30() {
     if (character !== TAIKURI30_ID) return;
@@ -1172,7 +1224,7 @@ try {
     savePeli(window.localStorage, peli);
   }
   function saveProgressV1() {
-    if (character === TAIKURI30_ID) return;
+    if (character !== "taikuri") return;
     saveTaikuri(window.localStorage, { x: wiz.x, z: wiz.z, yaw: wiz.yaw });
     savePeli(window.localStorage, peli);
   }
@@ -1184,17 +1236,19 @@ try {
     saveProgress30();
     saveProgressV1();
     const is30 = id === TAIKURI30_ID;
-    character = is30 ? TAIKURI30_ID : "taikuri";
+    const isReaper = id === REAPER_ID;
+    character = isReaper ? REAPER_ID : (is30 ? TAIKURI30_ID : "taikuri");
     if (wizardRendererV1) {
-      wizardRendererV1.root.setEnabled(!is30);
-      wizardRendererV1.hatRoot.setEnabled(!is30);
+      wizardRendererV1.root.setEnabled(!is30 && !isReaper && !povMode && !hideWizardsForGhostTest);
+      wizardRendererV1.hatRoot.setEnabled(!is30 && !isReaper && !povMode && !hideWizardsForGhostTest);
     }
     if (wizardRenderer30) {
-      wizardRenderer30.root.setEnabled(is30);
-      wizardRenderer30.hatRoot.setEnabled(is30);
+      wizardRenderer30.root.setEnabled(is30 && !povMode && !hideWizardsForGhostTest);
+      wizardRenderer30.hatRoot.setEnabled(is30 && !povMode && !hideWizardsForGhostTest);
       wizardRenderer30.rabbitRoot.setEnabled(false);
     }
-    wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
+    reaperRenderer.root.setEnabled(isReaper && !povMode && !hideWizardsForGhostTest);
+    wizardRenderer = isReaper ? reaperRenderer : (is30 ? wizardRenderer30 : wizardRendererV1);
     // Viimeksi pelattu talteen (korjauskierros 2): latauksen
     // jälkeen jatketaan samalla hahmolla, ei tallennetulla 3.0:lla.
     saveLastCharacter(window.localStorage, character);
@@ -1206,7 +1260,7 @@ try {
     saveProgress30();
     saveProgressV1();
   }
-  let followWizard = true;
+  let followWizard = !hideWizardsForGhostTest && !freeCameraTest;
   // Kävely 2D-kartan kohteeseen (2026-12-23, 2D-navigointi):
   // pitkä painallus 2D-kartalla asettaa kohteen; askel ohjaa
   // taikurin sinne olemassa olevalla liikkeellä + seinistä
@@ -1319,18 +1373,18 @@ try {
   // konsolissa (vain kun viesti muuttuu, ettei se täytä lokia).
   let wizardStepError = null;
   let wizardStepErrorCount = 0;
-  const wizardKeys = new Set();
-  const wizardJoy = { x: 0, y: 0, active: false };
+  const wizardWalkControl = createWizardWalkControl({ response: karttapohjaJoystickResponse });
+  const wizardJoy = {
+    get x() { return wizardWalkControl.getState().x; },
+    get y() { return wizardWalkControl.getState().y; },
+    get active() { return wizardWalkControl.getState().pointerId !== null; },
+  };
   // Joystickin vastekäyrä (korjauskierros 3, kohta l): raaka
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
   // (~0,1–0,2) antoi 0,2–0,4 m/s eli 0 m käytännössä.
-  function wizardJoyCurved() {
-    const m = Math.hypot(wizardJoy.x, wizardJoy.y);
-    if (m <= 0) return { x: 0, y: 0 };
-    const r = karttapohjaJoystickResponse(m) / m;
-    return { x: wizardJoy.x * r, y: wizardJoy.y * r };
-  }
+  let lastWalkDiagnostics = null;
+  let lastWalkResolution = null;
   let wizardLastTick = Date.now();
 
   function groundYAt(x, z) {
@@ -1427,14 +1481,22 @@ try {
   function enterCab() {
     if (!cabEnterable()) return;
     setWalkTarget(null); // kävely kohteeseen peruuntuu ohjaamoon menosta
-    wiz.mode = "cab";
-    wiz.inCab = true;
-    wiz.x = CRANE_CAB.seatX;
-    wiz.z = CRANE_CAB.seatZ;
-    wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
+    // Älä teleporttaa istuimelle: näytetään lyhyt askellus ovesta
+    // ohjaamon istuimelle. Hahmomalli käyttää tämän ajan kiipeämis-
+    // asentoa ja siirtyy vasta animaation lopussa ohjaustilaan.
+    wiz.mode = "cab-enter";
+    wiz.inCab = false;
+    wiz.cabEntryT = 0;
+    wiz.cabEntryFrom = {
+      x: wiz.x, y: wiz.y ?? CRANE_CAB.floorY, z: wiz.z, yaw: wiz.yaw,
+    };
     wiz.onPlatform = false;
+    wiz.moving = true;
+    wiz.climbPhase = 0;
     wizardSnapTarget = true;
-    setPovMode(true);
+    // Pidä hahmo näkyvissä: ohjaamon käyttöasento ja kädet sauvoilla
+    // ovat osa pelimaailman kolmannen persoonan animaatiota.
+    setPovMode(false);
     updateWizardButtons();
   }
   function exitCab() {
@@ -1541,29 +1603,60 @@ try {
     if (followWizard) runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
   }
   function wizardStatusText() {
-    if (!wizardRenderer) return " · taikuri ei latautunut";
+    if (!wizardRenderer) return " · enkeli ei latautunut";
     const at = wiz.mode === "ride"
       ? ` · ratikassa ${wiz.tramKey === "A" ? "2A" : "2B"}`
       : wiz.mode === "climb"
         ? ` · tikkailla (${wiz.y.toFixed(1)} m)`
+        : wiz.mode === "cab-enter"
+        ? " · nousee nosturin ohjaamoon"
         : wiz.mode === "cab"
           ? ` · ohjaamossa (40 m, koukku ${craneHookY.toFixed(1)} m)`
           : wiz.onPlatform
             ? " · nosturin tasanteella (40 m)"
-            : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
+            : wiz.mode === "fly"
+              ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
+              : ` · enkeli (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
+    const cameraLabel = freeCameraTest
+      ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
+      : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
+    const controls = document.querySelector("#controls");
+    if (controls) {
+      if (wiz.mode === "drive") controls.dataset.driving = "true";
+      else delete controls.dataset.driving;
+    }
+    if (vehicleActionBtn) {
+      const canEnter = roadsterCanEnter(roadsterState, wiz);
+      const show = wiz.mode === "drive" || canEnter;
+      vehicleActionBtn.style.display = show ? "" : "none";
+      vehicleActionBtn.textContent = wiz.mode === "drive"
+        ? (vehicleExitRequested ? "Jarrutetaan…" : (Math.abs(roadsterState.speed) > 0.25 ? "Pysähdy ja poistu" : "Poistu autosta"))
+        : "Nouse autoon";
+      vehicleActionBtn.setAttribute("aria-label", vehicleActionBtn.textContent);
+    }
     const boardBtn = document.querySelector("#wizardBoardBtn");
     const alightBtn = document.querySelector("#wizardAlightBtn");
     const climbBtn = document.querySelector("#wizardClimbBtn");
     const cabBtn = document.querySelector("#wizardCabBtn");
     const followBtn = document.querySelector("#wizardFollowBtn");
     const povBtn = document.querySelector("#wizardPovBtn");
+    const flightBtn = document.querySelector("#angelFlightBtn");
+    const riseBtn = document.querySelector("#angelRiseBtn");
+    const descendBtn = document.querySelector("#angelDescendBtn");
+    const inAngelMode = wiz.mode === "walk" || wiz.mode === "fly";
+    if (flightBtn) {
+      flightBtn.style.display = inAngelMode ? "" : "none";
+      flightBtn.textContent = wiz.mode === "fly" ? "🪽 Laskeudu" : "🪽 Lähde lentoon";
+    }
+    if (riseBtn) riseBtn.style.display = wiz.mode === "fly" ? "" : "none";
+    if (descendBtn) descendBtn.style.display = wiz.mode === "fly" ? "" : "none";
     const board = boardableTram();
     if (boardBtn) {
       const show = !!board;
@@ -1606,8 +1699,14 @@ try {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
     }
-    if (followBtn) followBtn.textContent = followWizard ? "🎥 Seuraa taikuria ✓" : "🗺️ Vapaa kamera";
-    if (povBtn) povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Taikurin silmistä";
+    if (followBtn) {
+      followBtn.textContent = followWizard ? "🎥 Seuraa enkeliä ✓" : "🗺️ Vapaa kamera";
+      if (freeCameraTest) followBtn.style.display = "none";
+    }
+    if (povBtn) {
+      povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Enkelin silmistä";
+      if (freeCameraTest) povBtn.style.display = "none";
+    }
     // Hahmon valinta + toiminnot (vain walk-tilassa): Hyppy ja
     // Kumarrus ovat MOLEMMILLA hahmoilla (2026-12-23 korjauskierros,
     // kohta C — V1:n valikosta puuttuivat, vaikka D16V-mallissa on
@@ -1615,26 +1714,40 @@ try {
     // Voitontanssi ja Ripaska ovat 3.0:n omia (kristallisauva +
     // 3.0:n tanssiklipit; V1:llä ei ole niitä), Heilautus V1:n.
     const is30 = character === TAIKURI30_ID;
+    const isReaper = character === REAPER_ID;
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
-    show30("#wizardJumpBtn", inWalk);
+    show30("#wizardJumpBtn", inWalk && !isReaper);
     show30("#wizardSpellBtn", is30 && inWalk);
     // Kehityskierros 1: loitsun jäähdytys näkyy napissa
     // (3.0:n jäädytys, 10 s) — pelaaja näkee milloin loitsu
     // on taas käytettävissä. updateWizardButtons ajetaan
     // 100 ms välein (tramTimer), joten luku päivittyy.
     const spellBtn = document.querySelector("#wizardSpellBtn");
-    if (spellBtn && is30 && inWalk) {
+    if (spellBtn && isReaper && inWalk) spellBtn.textContent = "⚔️ Viikatteen heilautus";
+    else if (spellBtn && is30 && inWalk) {
       const freeze = peliFreezeStatus(peli);
       spellBtn.textContent = freeze.ready ? "✨ Loitsu" : `✨ Loitsu (${freeze.readyIn} s)`;
     }
-    show30("#wizardBowBtn", inWalk);
+    show30("#wizardBowBtn", inWalk && !isReaper);
     show30("#wizardVictoryBtn", is30 && inWalk);
     show30("#wizardRipaskaBtn", is30 && inWalk);
-    const waveBtn = document.querySelector("#wizardWaveBtn");
-    if (waveBtn) waveBtn.style.display = is30 ? "none" : "";
-    const v1 = document.querySelector("#charV1Btn"), v30 = document.querySelector("#char30Btn");
-    if (v1) v1.style.opacity = is30 ? 0.55 : 1;
+    const hoodRatBtn = document.querySelector("#wizardBowBtn");
+    if (hoodRatBtn) hoodRatBtn.textContent = isReaper ? "🐀 Huppu ja rotta" : "🙇 Kumarrus";
+    if (vehicleActionBtn) vehicleActionBtn.addEventListener("click", toggleRoadster);
+  const angelFlightBtn = document.querySelector("#angelFlightBtn");
+  if (angelFlightBtn) angelFlightBtn.addEventListener("click", toggleAngelFlight);
+  const angelRiseBtn = document.querySelector("#angelRiseBtn");
+  const angelDescendBtn = document.querySelector("#angelDescendBtn");
+  if (angelRiseBtn) angelRiseBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); flightVerticalInput = 1; });
+  if (angelDescendBtn) angelDescendBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); flightVerticalInput = -1; });
+  const clearFlightVertical = () => { flightVerticalInput = 0; };
+  window.addEventListener("pointerup", clearFlightVertical);
+  window.addEventListener("pointercancel", clearFlightVertical);
+  const waveBtn = document.querySelector("#wizardWaveBtn");
+    if (waveBtn) waveBtn.style.display = (is30 || isReaper) ? "none" : "";
+    const reaperBtn = document.querySelector("#charReaperBtn"), v30 = document.querySelector("#char30Btn");
+    if (reaperBtn) reaperBtn.style.opacity = isReaper ? 1 : 0.55;
     if (v30) v30.style.opacity = is30 ? 1 : 0.55;
     // Ohjainlaatikot (2026-12-23, vaihe 2b): näkyvyys napin
     // display-tiloista — samat ehdot kuin yllä, ei uutta logiikkaa.
@@ -1749,21 +1862,19 @@ try {
     // sisään — clearBearingTarget kutsuu onWalkTarget(null):ia,
     // joka kutsuisi setWalkTarget(null):ia takaisin (silmukka).
     try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
+    roadsterState = { ...ROADSTER_START, speed: 0 };
+    roadster.setPose(roadsterState);
+    vehicleExitRequested = false;
     wiz.mode = "walk";
-    wiz.x = WIZARD_START.x;
-    wiz.z = WIZARD_START.z;
-    wiz.y = groundYAt(WIZARD_START.x, WIZARD_START.z);
-    wiz.vy = 0;
-    wiz.airborne = false;
-    wiz.tramKey = null;
-    wiz.seat = null;
-    wiz.onPlatform = true; // aloitus on H0405-laiturilla (0,28 m)
-    wiz.inCab = false;
+    const spawn = roadster.exitPosition();
+    wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z); wiz.yaw = roadsterState.yaw;
+    flightVerticalInput = 0;
+    wiz.vy = 0; wiz.airborne = false; wiz.tramKey = null; wiz.seat = null;
+    wiz.onPlatform = false; wiz.inCab = false; wiz.moving = false;
     wizardSnapTarget = true;
+    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
     updateWizardButtons();
-    // Oletuskävely myös uudelleenkäynnistyksessä (Mika 2026-12-24):
-    // aloituksesta (20,46) karusellille, kuten latauksessa.
-    setWalkTarget(SENATINTORI_PELI_KARUSELLI);
+    setWalkTarget(null);
   }
   // Seikka-peli: tapahtumat (tason vaihto / peli ohi / voitto).
   // Keräys/palautus näkyvät HUDissa joka ruudulla, joten niille
@@ -2115,15 +2226,17 @@ try {
   // meshit piiloon (kamera on pään sisällä), pois päältä takaisin
   // seurantaan (säde + käytävän suunta kyydissä, kohde napsaistaan).
   function setPovMode(on) {
-    if (!wizardRenderer) return;
+    if (!wizardRenderer || freeCameraTest) return;
     povMode = on;
     if (on) {
       followWizard = false;
       povLookYaw = 0;
       povLookPitch = 0;
       wizardRenderer.root.setEnabled(false);
+      wizardRenderer.hatRoot.setEnabled(false);
     } else {
-      wizardRenderer.root.setEnabled(true);
+      wizardRenderer.root.setEnabled(!hideWizardsForGhostTest);
+      wizardRenderer.hatRoot.setEnabled(!hideWizardsForGhostTest);
       followWizard = true;
       runtime.camera.radius = wiz.mode === "ride" ? WIZARD_FOLLOW_RADIUS_RIDE : WIZARD_FOLLOW_RADIUS_WALK;
       if (wiz.mode === "ride") {
@@ -2181,12 +2294,94 @@ try {
     runtime.camera.beta = Math.acos(Math.max(-1, Math.min(1, -cf[1])));
     runtime.camera.alpha = Math.atan2(-cf[2], -cf[0]);
   }
+  function toggleAngelFlight() {
+    if (wiz.mode === "walk") {
+      setWalkTarget(null);
+      const takeoffGroundY = groundYAt(wiz.x, wiz.z);
+      wiz.mode = "fly";
+      // Pehmeä 1,8 s lentoonlähtö maan pinnalta; ei 3,5 m:n pystysuuntaista hyppyä.
+      wiz.y = takeoffGroundY;
+      wiz.flightTakeoff = {
+        fromY: takeoffGroundY,
+        targetY: takeoffGroundY + 3.5,
+        elapsed: 0,
+        duration: 1.8,
+      };
+      wiz.airborne = true;
+      wiz.moving = false;
+      flightVerticalInput = 0;
+      runtime.camera.radius = 12;
+      cameraFollowTargetRadius = 12;
+    } else if (wiz.mode === "fly") {
+      const landingY = groundYAt(wiz.x, wiz.z);
+      if (collidesAt(wiz.x, wiz.z, wizardObstacles, 0.32, landingY ?? WIZARD_GROUND_Y)) {
+        showPeliToast("Laskeudu avoimelle alueelle.");
+        return;
+      }
+      wiz.mode = "walk";
+      wiz.y = landingY ?? WIZARD_GROUND_Y;
+      wiz.flightTakeoff = null;
+      wiz.airborne = false;
+      wiz.moving = false;
+      flightVerticalInput = 0;
+      runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
+      cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
+    }
+    wizardSnapTarget = true;
+    updateWizardButtons();
+  }
+  function toggleRoadster() {
+    if (wiz.mode === "drive") {
+      vehicleExitRequested = true;
+      updateWizardButtons();
+      return;
+    }
+    if (!roadsterCanEnter(roadsterState, wiz)) return;
+    vehicleExitRequested = false;
+    setWalkTarget(null);
+    wiz.mode = "drive";
+    const seat = roadster.seatPosition();
+    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
+    wiz.moving = false; wiz.airborne = false; flightVerticalInput = 0;
+    followWizard = true; wizardSnapTarget = true;
+    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
+    updateWizardButtons();
+  }
   function stepWizard() {
-    if (!wizardRenderer) return;
+    // Vapaa kamerakoe ei päivitä piilotettua hahmoa lainkaan.
+    if (!wizardRenderer || freeCameraTest) return;
     const now = Date.now();
-    const dt = Math.min(Math.max((now - wizardLastTick) / 1000, 0), 0.5);
+    // Puhelimen välilehti voi palatessa tuottaa pitkän kehyksen.
+    // Rajaa yksittäinen peliaskeleen aika 100 ms:iin, ettei hahmo
+    // nykäise pitkää matkaa tai törmäystarkistus hyppää esteen yli.
+    const dt = Math.min(Math.max((now - wizardLastTick) / 1000, 0), 0.1);
     wizardLastTick = now;
     const nowSec = now / 1000;
+    if (wiz.mode === "drive") {
+      const axes = wizardWalkControl.readAxes();
+      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => collidesAt(x, z, wizardObstacles, 1.9, 0));
+      roadster.setPose(roadsterState, dt, vehicleExitRequested ? 0 : axes.x);
+      const seat = roadster.seatPosition();
+      wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
+      if (vehicleExitRequested && Math.abs(roadsterState.speed) < 0.12) {
+        vehicleExitRequested = false;
+        const out = roadster.exitPosition();
+        wiz.mode = "walk"; wiz.x = out.x; wiz.z = out.z; wiz.y = out.y;
+        wiz.yaw = roadsterState.yaw; wiz.moving = false; wiz.airborne = false;
+        wizardSnapTarget = true;
+        runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
+        cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
+      }
+    }
+    if (wiz.mode === "drive") {
+      const passengerSeat = roadster.passengerSeatPosition();
+      reaperPassengerRenderer.root.position = new Babylon.Vector3(passengerSeat.x, passengerSeat.y, passengerSeat.z);
+      reaperPassengerRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
+      reaperPassengerRenderer.root.setEnabled(true);
+      reaperPassengerRenderer.update({ mode: "passenger" });
+    } else {
+      reaperPassengerRenderer.root.setEnabled(false);
+    }
     if (wiz.mode === "walk") {
       const walkFromX = wiz.x, walkFromZ = wiz.z;
       // Kameran suuntainen liike (eteen = kamerasta poispäin).
@@ -2194,17 +2389,27 @@ try {
       const fwd = [camDir.x, 0, camDir.z];
       const fl = Math.hypot(fwd[0], fwd[2]) || 1;
       fwd[0] /= fl; fwd[2] /= fl;
-      const right = [-fwd[2], 0, fwd[0]];
-      let ix = 0, iz = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) iz += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) iz -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) ix += 1;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) ix -= 1;
-      if (wizardJoy.active) { const j = wizardJoyCurved(); ix += j.x; iz += -j.y; }
+      // Lue oikea akseli kameran omasta maailmamatriisista.
+      // Tämä huomioi myös oikeakätisen Babylon-skenen; käsin
+      // johdettu X/Z-ristitulo kääntyi siinä helposti vasemmalle.
+      const cameraRight = runtime.camera.getDirection(new Babylon.Vector3(1, 0, 0));
+      const rightLength = Math.hypot(cameraRight.x, cameraRight.z) || 1;
+      const right = [cameraRight.x / rightLength, 0, cameraRight.z / rightLength];
+      const sampledWalk = wizardWalkControl.read({
+        forward: { x: fwd[0], z: fwd[2] },
+        right: { x: right[0], z: right[2] },
+      });
+      lastWalkDiagnostics = {
+        character, mode: wiz.mode,
+        before: { x: wiz.x, z: wiz.z },
+        active: sampledWalk.active, run: sampledWalk.run,
+        move: { x: sampledWalk.move.x, z: sampledWalk.move.z },
+        input: null, after: null, rendered: null,
+      };
       // Manuaalinen liike peruuttaa kävelyn kohteeseen.
-      const manualMove = ix !== 0 || iz !== 0 || wizardJoy.active;
+      const manualMove = sampledWalk.active;
       if (manualMove && walkTarget) setWalkTarget(null);
-      let input = { x: fwd[0] * iz + right[0] * ix, z: fwd[2] * iz + right[2] * ix };
+      let input = sampledWalk.move;
       // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
       // suunta on suoraan kohteeseen (maailman koordinaateissa —
       // kameraan suhteutettu syöte korvataan suoralla suunnalla).
@@ -2238,18 +2443,44 @@ try {
           if (wasCraneLeg === 1) { craneWalkStage = 2; setWalkTarget({ x: 152, z: 66.5 }); }
         } else input = { x: dir.x, z: dir.z };
       }
-      if (character === TAIKURI30_ID) {
+      if (character === REAPER_ID) {
+        let actionReq = null;
+        if (reaperScytheReq) { actionReq = "scythe"; reaperScytheReq = false; }
+        else if (reaperHoodRatReq) { actionReq = "hoodRat"; reaperHoodRatReq = false; }
+        lastWalkResolution = null;
+        wiz = stepReaperCharacter(wiz, { move: input, run: sampledWalk.run, action: actionReq }, dt, {
+          groundYAt,
+          resolveMove: (fromX, fromZ, toX, toZ) => {
+            const resolved = resolveWizardMove(fromX, fromZ, toX, toZ, wizardObstacles, {
+              groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: false,
+            });
+            lastWalkResolution = {
+              from: { x: fromX, z: fromZ },
+              proposed: { x: toX, z: toZ },
+              resolved: { x: resolved.x, z: resolved.z },
+              blocked: Math.hypot(resolved.x - toX, resolved.z - toZ) > 1e-4,
+            };
+            return { x: resolved.x, z: resolved.z };
+          },
+        });
+        wiz.x = Math.max(-165, Math.min(165, wiz.x));
+        wiz.z = Math.max(-145, Math.min(145, wiz.z));
+        if (lastWalkDiagnostics) {
+          lastWalkDiagnostics.input = { x: input.x, z: input.z };
+          lastWalkDiagnostics.after = { x: wiz.x, z: wiz.z, moving: !!wiz.moving };
+          lastWalkDiagnostics.collision = lastWalkResolution;
+        }
+      } else if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
         // törmäykset kirjaston estäjiin (world.obstacles()).
-        const runKey = wizardKeys.has("ShiftLeft") || wizardKeys.has("ShiftRight");
-        const runJoy = wizardJoy.active && Math.hypot(wizardJoyCurved().x, wizardJoyCurved().y) > 0.9;
+        const run = sampledWalk.run;
         let actionReq = null;
         if (spellReq30) { actionReq = "spell"; spellReq30 = false; }
         else if (bowReq30) { actionReq = "bow"; bowReq30 = false; }
         else if (victoryReq30) { actionReq = "victory"; victoryReq30 = false; }
         else if (ripaskaReq30) { actionReq = "ripaska"; ripaskaReq30 = false; }
         const prevAction = wiz.action?.kind || null;
-        wiz = taikuri30Step(wiz, { move: input, run: runKey || runJoy, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
+        wiz = taikuri30Step(wiz, { move: input, run, jump: jumpReq30, action: actionReq }, dt, { groundYAt, stairsAt: kirkkoPortaatAlueella, colliders: wizardObstacles });
         jumpReq30 = false;
         if (prevAction !== "spell" && wiz.action?.kind === "spell") spellsCast++;
         // Kehityskierros 1: loitsu jäädyttää lähimmät ihmiset —
@@ -2258,6 +2489,10 @@ try {
         if (prevAction !== wiz.action?.kind && wiz.action && wiz.action.kind !== "spell") emotesUsed++;
         wiz.x = Math.max(-165, Math.min(165, wiz.x));
         wiz.z = Math.max(-145, Math.min(145, wiz.z));
+        if (lastWalkDiagnostics) {
+          lastWalkDiagnostics.input = { x: input.x, z: input.z };
+          lastWalkDiagnostics.after = { x: wiz.x, z: wiz.z, moving: !!wiz.moving };
+        }
         if (wiz.onPlatform) {
           wiz.x = Math.max(CRANE_PLATFORM.x0 + 0.2, Math.min(CRANE_PLATFORM.x1 - 0.2, wiz.x));
           wiz.z = Math.max(CRANE_PLATFORM.z0 + 0.2, Math.min(CRANE_PLATFORM.z1 - 0.2, wiz.z));
@@ -2333,14 +2568,51 @@ try {
         walkBlockedFrames = 0;
       }
     }
+    if (wiz.mode === "fly") {
+      const fromX = wiz.x, fromZ = wiz.z;
+      const camDir = runtime.camera.target.subtract(runtime.camera.position);
+      const fwdLen = Math.hypot(camDir.x, camDir.z) || 1;
+      const fwd = { x: camDir.x / fwdLen, z: camDir.z / fwdLen };
+      const cameraRight = runtime.camera.getDirection(new Babylon.Vector3(1, 0, 0));
+      const rightLen = Math.hypot(cameraRight.x, cameraRight.z) || 1;
+      const right = { x: cameraRight.x / rightLen, z: cameraRight.z / rightLen };
+      const sampledFly = wizardWalkControl.read({ forward: fwd, right });
+      const vertical = Math.max(-1, Math.min(1,
+        flightVerticalInput + Number(wizardWalkControl.keys.has("Space"))
+        - Number(wizardWalkControl.keys.has("ControlLeft") || wizardWalkControl.keys.has("ControlRight"))));
+      if (walkTarget) setWalkTarget(null);
+      wiz = stepReaperCharacter(wiz, {
+        move: sampledFly.move, run: false, mode: "fly", vertical,
+      }, dt, {
+        groundYAt,
+        resolveMove: (x0, z0, x1, z1, movementMode, movementY) => {
+          const resolved = resolveWizardMove(x0, z0, x1, z1, wizardObstacles, {
+            groundYAt: () => movementY,
+            airborne: movementMode === "fly",
+          });
+          return { x: resolved.x, z: resolved.z };
+        },
+      });
+      wiz.mode = "fly";
+      wiz.x = Math.max(-165, Math.min(165, wiz.x));
+      wiz.z = Math.max(-145, Math.min(145, wiz.z));
+      if (lastWalkDiagnostics) {
+        lastWalkDiagnostics = {
+          character, mode: "fly", before: { x: fromX, z: fromZ },
+          active: sampledFly.active, run: false,
+          move: { x: sampledFly.move.x, z: sampledFly.move.z },
+          input: { x: sampledFly.move.x, z: sampledFly.move.z },
+          after: { x: wiz.x, z: wiz.z, y: wiz.y, moving: !!wiz.moving },
+          rendered: null,
+        };
+      }
+    }
     if (wiz.mode === "climb") {
       // Kiipeäminen: W/↑ ylös, S/↓ alas, joystickin pystyveto
       // samaan suuntaan. Yläpäässä astutaan tasanteelle,
       // alapäässä takaisin maahan kävelemään.
-      let up = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) up += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) up -= 1;
-      if (wizardJoy.active) up += -wizardJoyCurved().y;
+      const sampledAxes = wizardWalkControl.readAxes();
+      const up = sampledAxes.y;
       wiz = climbStep(wiz, { up }, dt);
       if (wiz.atTop) {
         wiz.mode = "walk";
@@ -2356,17 +2628,43 @@ try {
         wiz.y = WIZARD_GROUND_Y;
       }
     }
+    if (wiz.mode === "cab-enter") {
+      // Lyhyt näkyvä sisäänkäynti: ovelta istuimelle, tasaisesti
+      // ohjaamon lattian korkeudella. 0,85 s riittää erottuvaan
+      // askellukseen ilman että käyttö tuntuu hitaalta.
+      const duration = 0.85;
+      wiz.cabEntryT = Math.min(duration, (wiz.cabEntryT || 0) + dt);
+      const t = wiz.cabEntryT / duration;
+      const eased = t * t * (3 - 2 * t);
+      const from = wiz.cabEntryFrom || { x: CRANE_CAB.doorX, y: CRANE_CAB.floorY, z: CRANE_CAB.doorZ, yaw: 0 };
+      const targetYaw = CRANE_CAB.seatYaw + craneSlew;
+      wiz.x = from.x + (CRANE_CAB.seatX - from.x) * eased;
+      wiz.y = from.y + (CRANE_CAB.floorY - from.y) * eased;
+      wiz.z = from.z + (CRANE_CAB.seatZ - from.z) * eased;
+      wiz.yaw = from.yaw + wrapAngle(targetYaw - from.yaw) * eased;
+      wiz.climbPhase = t * Math.PI * 2;
+      if (t >= 1) {
+        wiz.mode = "cab";
+        wiz.inCab = true;
+        wiz.x = CRANE_CAB.seatX;
+        wiz.y = CRANE_CAB.floorY;
+        wiz.z = CRANE_CAB.seatZ;
+        wiz.yaw = targetYaw;
+        wiz.moving = false;
+        delete wiz.cabEntryFrom;
+        delete wiz.cabEntryT;
+        wizardSnapTarget = true;
+        updateWizardButtons();
+      }
+    }
     if (wiz.mode === "cab") {
       // Nosturin kääntö ohjaamosta: A/D (tai nuolet) + joystickin
       // vaakaveto + kääntönappulat (pito). Taikuri kääntyy
       // ohjaamon mukana (istuin on maston akselilla, joten paikka
       // ei muutu, vain suunta). Yläosan meshit kääntyvät solmun
       // mukana (craneTop.rotation.y).
-      let slew = 0;
-      if (wizardKeys.has("KeyA") || wizardKeys.has("ArrowLeft")) slew -= 1;
-      if (wizardKeys.has("KeyD") || wizardKeys.has("ArrowRight")) slew += 1;
-      if (wizardJoy.active) slew += wizardJoyCurved().x;
-      slew += craneSlewButtons;
+      const sampledAxes = wizardWalkControl.readAxes();
+      let slew = sampledAxes.x + craneSlewButtons;
       craneSlew = slewStep(craneSlew, slew, dt);
       if (craneTop) craneTop.rotation.y = craneSlew;
       wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
@@ -2375,11 +2673,7 @@ try {
       // Kuorma roikkuu koukussa kiinni, vaijerit venyvät vaunun
       // ja plokin väliin. Ohjainsauvat kallistuvat syötteen mukaan
       // (vasen = kääntö sivulle, oikea = koukku eteen/taakse).
-      let hook = 0;
-      if (wizardKeys.has("KeyW") || wizardKeys.has("ArrowUp")) hook += 1;
-      if (wizardKeys.has("KeyS") || wizardKeys.has("ArrowDown")) hook -= 1;
-      if (wizardJoy.active) hook += -wizardJoyCurved().y;
-      hook += craneHookButtons;
+      let hook = sampledAxes.y + craneHookButtons;
       craneHookInput = Math.max(-1, Math.min(1, hook));
       craneSlewInput = Math.max(-1, Math.min(1, slew));
       craneHookY = hookStep(craneHookY, craneHookInput, dt);
@@ -2416,144 +2710,201 @@ try {
     if (waveT > 2.2) waveT = -1;
     if (bowT >= 0) bowT += dt;
     if (bowT > 1.6) bowT = -1; // D16V-bow-klippi on 1,6 s
-    const live = cloneParts(wizardRenderer.wizard);
-    if (wiz.mode === "ride" || wiz.mode === "cab") {
-      sitPose(live);
-      if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
-      else idlePose(live); // rento asento myös istuessa (kädet syliin)
-    } else if (waveT >= 0 && wiz.mode !== "climb") {
-      wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
-    } else if (bowT >= 0 && wiz.mode !== "climb" && character !== TAIKURI30_ID) {
-      // V1:n kumarrus (D16V "bow"); 3.0:n kumarrus on alempana
-      // tilakoneen bowPose-kutsuna, ei tässä.
-      wizardModel.D16V.pose(live, { clip: "bow" }, bowT);
-    } else if (wiz.mode === "climb") {
-      wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
-    } else {
-      wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
-      idlePose(live); // rento normaaliasento — ei laatikon kantoa (Mika 2026-12-19)
-    }
-    // Taikuri 3.0 (vain walk-tilassa): loitsu/emotet korvaavat
-    // heilautuksen; sauva selästä käteen ja takaisin. Pohja on
-    // yllä oleva idle + rento, toiminto poseerataan sen päälle.
-    let bowTilt30 = 0;
-    let sparkK30 = 0;
-    if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
-      const a = wiz.action;
-      if (a.kind === "spell") {
-        const mix = spellMix(a.t);
-        wizardModel.D16V.pose(live, { clip: "point" }, a.t);
-        wandToHand(live, mix.draw * (1 - mix.back));
-        sparkK30 = mix.spark;
-      } else if (a.kind === "bow") {
-        bowPose(live, a.t / 1.2);
-        bowTilt30 = bowAngle(a.t / 1.2);
-      } else if (a.kind === "victory") {
-        victoryPose(live, a.t / 2.0);
-      } else if (a.kind === "ripaska") {
-        ripaskaPose(live, a.t / 2.4);
+    if (character === REAPER_ID) {
+      reaperRenderer.update({
+        moving: !!wiz.moving, walkPhase: wiz.climbPhase ?? wiz.walkPhase ?? 0,
+        walkAmp: wiz.walkAmp || 0, mode: wiz.mode === "cab-enter" ? "climb" : wiz.mode, action: wiz.action,
+      });
+      if (wiz.mode === "drive") {
+        const seat = roadster.seatPosition();
+        reaperRenderer.root.position.set(seat.x, seat.y - 0.43, seat.z);
+        reaperRenderer.root.rotation.y = roadsterState.yaw;
+      } else if (wiz.mode === "ride") {
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram) {
+          const pose = tram.run.pose();
+          const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+          reaperRenderer.root.position.set(wp[0], wp[1], wp[2]);
+          reaperRenderer.root.rotation.y = tramWorldYaw(pose.headingRad);
+        }
+      } else if (wiz.mode === "ride") {
+        // Enkeli seuraa liikkuvan ratikan istuinta joka ruudulla.
+        // Pelkkä wiz.x/z jää laiturin lähtöpaikkaan, joten ilman tätä
+        // hahmo näytti jäävän pysäkille vaikka tila oli jo "ride".
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram && wiz.seat) {
+          const pose = tram.run.pose();
+          const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+          reaperRenderer.root.position.set(wp[0], wp[1], wp[2]);
+          reaperRenderer.root.rotation.y = tramWorldYaw(pose.headingRad);
+        }
+      } else {
+        const y = wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z));
+        reaperRenderer.root.position.set(wiz.x, y, wiz.z);
+        reaperRenderer.root.rotation.y = wiz.yaw;
       }
-    }
-    // Sauvan koristeet takaisin sauvan akselille (3.0): heilautus
-    // (D16V-wave) siirtää sauvan käteen suoraan, loitsu wandToHandin
-    // kautta — koristeet seuraavat kummassakin. V1:llä ei vaikutusta.
-    recenterWandDecorations(live);
-    // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
-    // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
-    // jälkeen posetetuista kämmenistä, joten ne seuraavat mukana.
-    if (wiz.mode === "walk" && (wiz.walkAmp || 0) > 0.01) {
-      walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
-    }
-    // Kiipeämisasento: kädet kurkottavat vuorotellen ylös, jalat
-    // astuvat askelmalle — vaihe kiivetyn matkan mukaan (kuten kävely).
-    if (wiz.mode === "climb") {
-      climbPose(live, wiz.climbPhase || 0);
-    }
-    const freshFingers = wizardModel.D16W.fingers(live);
-    for (let i = 0; i < freshFingers.length && wizardRenderer.fingerStart + i < live.length; i++) {
-      live[wizardRenderer.fingerStart + i] = freshFingers[i];
-    }
-    // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
-    // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
-    if (waveT >= 0) gripFingers(live, "Oikea", 1);
-    if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
-    // 3.0:n loitsu: oikea käsi puristaa sauvan ympärille (vahvempi ote).
-    if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action?.kind === "spell" && spellMix(wiz.action.t).point) gripFingers30(live, "Oikea", 1);
-    wizardRenderer.sync(live);
-    if (wiz.mode === "ride") {
-      // Kyydissä loitsun kipinä sammuu (toiminto jatkuu vasta
-      // poistuttaessa, sauva on selässä istuessa).
-      if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
-      const tram = trams.find((t) => t.key === wiz.tramKey);
-      if (tram) {
-        const pose = tram.run.pose();
-        const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
-        wizardRenderer.root.position = new Babylon.Vector3(wp[0], wp[1], wp[2]);
-        wizardRenderer.root.rotation = new Babylon.Vector3(0, tramWorldYaw(pose.headingRad), 0);
-        // Käännä kameraa ratikan mukana: käytävän suunnan maailmankulma
-        // kasvaa suunnan mukana, joten alpha kasvaa saman verran.
-        // Käyttäjän oma kierto säilyy, sillä lisätään vain ratikan
-        // muutos — kamera ei hyppää takaisin käytävälle, jos käyttäjä
-        // on kiertänyt sen muualle.
-        if (followWizard) {
-          if (wizardLastHeading === null) wizardLastHeading = pose.headingRad;
-          let dh = pose.headingRad - wizardLastHeading;
-          while (dh > Math.PI) dh -= 2 * Math.PI;
-          while (dh < -Math.PI) dh += 2 * Math.PI;
-          runtime.camera.alpha += dh;
-          wizardLastHeading = pose.headingRad;
+      if (lastWalkDiagnostics && (wiz.mode === "walk" || wiz.mode === "fly")) {
+        reaperRenderer.root.computeWorldMatrix?.(true);
+        const p = reaperRenderer.root.getAbsolutePosition?.() ?? reaperRenderer.root.position;
+        lastWalkDiagnostics.rendered = { x: p.x, y: p.y, z: p.z };
+      }
+    } else {
+      const live = cloneParts(wizardRenderer.wizard);
+      if (wiz.mode === "ride" || wiz.mode === "cab" || wiz.mode === "drive") {
+        sitPose(live);
+        if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
+        else idlePose(live); // rento asento myös istuessa (kädet syliin)
+      } else if (waveT >= 0 && wiz.mode !== "climb") {
+        wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
+      } else if (bowT >= 0 && wiz.mode !== "climb" && character !== TAIKURI30_ID) {
+        // V1:n kumarrus (D16V "bow"); 3.0:n kumarrus on alempana
+        // tilakoneen bowPose-kutsuna, ei tässä.
+        wizardModel.D16V.pose(live, { clip: "bow" }, bowT);
+      } else if (wiz.mode === "climb") {
+        wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
+      } else {
+        wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
+        idlePose(live); // rento normaaliasento — ei laatikon kantoa (Mika 2026-12-19)
+      }
+      // Taikuri 3.0 (vain walk-tilassa): loitsu/emotet korvaavat
+      // heilautuksen; sauva selästä käteen ja takaisin. Pohja on
+      // yllä oleva idle + rento, toiminto poseerataan sen päälle.
+      let bowTilt30 = 0;
+      let sparkK30 = 0;
+      if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
+        const a = wiz.action;
+        if (a.kind === "spell") {
+          const mix = spellMix(a.t);
+          wizardModel.D16V.pose(live, { clip: "point" }, a.t);
+          wandToHand(live, mix.draw * (1 - mix.back));
+          sparkK30 = mix.spark;
+        } else if (a.kind === "bow") {
+          bowPose(live, a.t / 1.2);
+          bowTilt30 = bowAngle(a.t / 1.2);
+        } else if (a.kind === "victory") {
+          victoryPose(live, a.t / 2.0);
+        } else if (a.kind === "ripaska") {
+          ripaskaPose(live, a.t / 2.4);
         }
       }
-    } else {
-      // Korkeus on absoluuttinen (wiz.y): kävelyssä V1:n y
-      // napsautetaan groundYAt:iin ja 3.0:n y tulee
-      // taikuri30Stepistä — portaat/terassi nousevat alla.
-      // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
-      // palauttaisi maan (0,06 m), koska tikkaiden kohta on
-      // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
-      // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
-      // on tasanteen rajauksen ulkopuolella (z 69,5), joten
-      // groundYAt palauttaisi maan.
-      const y = wiz.mode === "climb"
-        ? wiz.y
-        : wiz.mode === "cab"
-          ? CRANE_CAB.floorY
-          : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
-      wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
-      wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
-      // Kumarrus: hattu kallistuu mukana (3.0).
-      if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
-      // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
-      if (spark30 && sparkK30 > 0.01) {
-        const wand = live.find((p) => p.name === "Taikurin sauva");
-        const tip = wand?.points?.[1];
-        if (tip) {
-          const c = Math.cos(wiz.yaw), s = Math.sin(wiz.yaw);
-          const world = [tip[0] * c + tip[2] * s + wiz.x, tip[1] + y, -tip[0] * s + tip[2] * c + wiz.z];
-          spark30.setEnabled(true);
-          spark30.position = new Babylon.Vector3(...world);
-          spark30.scaling = new Babylon.Vector3(sparkK30, sparkK30, sparkK30);
-          sparkLight30.position = new Babylon.Vector3(...world);
-          sparkLight30.intensity = 2 * sparkK30;
-          // Kristallihehku samaan paikkaan: sininen oktaedri, joka
-          // kasvaa osoituksen aikana (0,7–1,6×), + sininen valo.
-          if (crystalGlow30) {
-            const g = 0.7 + 0.9 * sparkK30;
-            crystalGlow30.setEnabled(true);
-            crystalGlow30.position = new Babylon.Vector3(...world);
-            crystalGlow30.scaling = new Babylon.Vector3(g, g, g);
-            crystalLight30.position = new Babylon.Vector3(...world);
-            crystalLight30.intensity = 3 * sparkK30;
+      // Sauvan koristeet takaisin sauvan akselille (3.0): heilautus
+      // (D16V-wave) siirtää sauvan käteen suoraan, loitsu wandToHandin
+      // kautta — koristeet seuraavat kummassakin. V1:llä ei vaikutusta.
+      recenterWandDecorations(live);
+      // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
+      // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
+      // jälkeen posetetuista kämmenistä, joten ne seuraavat mukana.
+      if (wiz.mode === "walk" && (wiz.walkAmp || 0) > 0.01) {
+        walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
+      }
+      // Kiipeämisasento: kädet kurkottavat vuorotellen ylös, jalat
+      // astuvat askelmalle — vaihe kiivetyn matkan mukaan (kuten kävely).
+      if (wiz.mode === "climb") {
+        climbPose(live, wiz.climbPhase || 0);
+      }
+      const freshFingers = wizardModel.D16W.fingers(live);
+      for (let i = 0; i < freshFingers.length && wizardRenderer.fingerStart + i < live.length; i++) {
+        live[wizardRenderer.fingerStart + i] = freshFingers[i];
+      }
+      // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
+      // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
+      if (waveT >= 0) gripFingers(live, "Oikea", 1);
+      if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
+      // 3.0:n loitsu: oikea käsi puristaa sauvan ympärille (vahvempi ote).
+      if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action?.kind === "spell" && spellMix(wiz.action.t).point) gripFingers30(live, "Oikea", 1);
+      wizardRenderer.sync(live);
+      if (wiz.mode === "drive") {
+        const seat = roadster.seatPosition();
+        wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
+        wizardRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
+        if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
+      } else if (wiz.mode === "ride") {
+        // Kyydissä loitsun kipinä sammuu (toiminto jatkuu vasta
+        // poistuttaessa, sauva on selässä istuessa).
+        if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram) {
+          const pose = tram.run.pose();
+          const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+          wizardRenderer.root.position = new Babylon.Vector3(wp[0], wp[1], wp[2]);
+          wizardRenderer.root.rotation = new Babylon.Vector3(0, tramWorldYaw(pose.headingRad), 0);
+          // Käännä kameraa ratikan mukana: käytävän suunnan maailmankulma
+          // kasvaa suunnan mukana, joten alpha kasvaa saman verran.
+          // Käyttäjän oma kierto säilyy, sillä lisätään vain ratikan
+          // muutos — kamera ei hyppää takaisin käytävälle, jos käyttäjä
+          // on kiertänyt sen muualle.
+          if (followWizard) {
+            if (wizardLastHeading === null) wizardLastHeading = pose.headingRad;
+            let dh = pose.headingRad - wizardLastHeading;
+            while (dh > Math.PI) dh -= 2 * Math.PI;
+            while (dh < -Math.PI) dh += 2 * Math.PI;
+            runtime.camera.alpha += dh;
+            wizardLastHeading = pose.headingRad;
           }
         }
-      } else if (spark30) {
-        spark30.setEnabled(false);
-        sparkLight30.intensity = 0;
-        if (crystalGlow30) {
-          crystalGlow30.setEnabled(false);
-          crystalLight30.intensity = 0;
+      } else {
+        // Korkeus on absoluuttinen (wiz.y): kävelyssä V1:n y
+        // napsautetaan groundYAt:iin ja 3.0:n y tulee
+        // taikuri30Stepistä — portaat/terassi nousevat alla.
+        // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
+        // palauttaisi maan (0,06 m), koska tikkaiden kohta on
+        // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
+        // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
+        // on tasanteen rajauksen ulkopuolella (z 69,5), joten
+        // groundYAt palauttaisi maan.
+        const y = wiz.mode === "climb"
+          ? wiz.y
+          : wiz.mode === "cab"
+            ? CRANE_CAB.floorY
+            : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
+        wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
+        wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
+        if (lastWalkDiagnostics && (wiz.mode === "walk" || wiz.mode === "fly")) {
+          wizardRenderer.root.computeWorldMatrix?.(true);
+          const p = wizardRenderer.root.getAbsolutePosition?.() ?? wizardRenderer.root.position;
+          lastWalkDiagnostics.rendered = { x: p.x, y: p.y, z: p.z };
+        }
+        // Kumarrus: hattu kallistuu mukana (3.0).
+        if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
+        // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
+        if (spark30 && sparkK30 > 0.01) {
+          const wand = live.find((p) => p.name === "Taikurin sauva");
+          const tip = wand?.points?.[1];
+          if (tip) {
+            const c = Math.cos(wiz.yaw), s = Math.sin(wiz.yaw);
+            const world = [tip[0] * c + tip[2] * s + wiz.x, tip[1] + y, -tip[0] * s + tip[2] * c + wiz.z];
+            spark30.setEnabled(true);
+            spark30.position = new Babylon.Vector3(...world);
+            spark30.scaling = new Babylon.Vector3(sparkK30, sparkK30, sparkK30);
+            sparkLight30.position = new Babylon.Vector3(...world);
+            sparkLight30.intensity = 2 * sparkK30;
+            // Kristallihehku samaan paikkaan: sininen oktaedri, joka
+            // kasvaa osoituksen aikana (0,7–1,6×), + sininen valo.
+            if (crystalGlow30) {
+              const g = 0.7 + 0.9 * sparkK30;
+              crystalGlow30.setEnabled(true);
+              crystalGlow30.position = new Babylon.Vector3(...world);
+              crystalGlow30.scaling = new Babylon.Vector3(g, g, g);
+              crystalLight30.position = new Babylon.Vector3(...world);
+              crystalLight30.intensity = 3 * sparkK30;
+            }
+          }
+        } else if (spark30) {
+          spark30.setEnabled(false);
+          sparkLight30.intensity = 0;
+          if (crystalGlow30) {
+            crystalGlow30.setEnabled(false);
+            crystalLight30.intensity = 0;
+          }
         }
       }
+  
+    }
+    if (wiz.mode === "drive") {
+      runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
+      runtime.camera.beta = 1.12;
+      runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
+      cameraFollowTargetRadius = 14;
     }
     if (povMode) {
       updatePovCamera();
@@ -2572,7 +2923,10 @@ try {
       // resetKarttapohjaCamera-kommentissa). Kenttien muokkaus
       // paikallaan ei laukaise setteriä, joten kulmat ja säde
       // säilyvät ja kamera siirtyy kohteen mukana.
-      const next = wizardSnapTarget ? desired : Babylon.Vector3.Lerp(runtime.camera.target, desired, 0.15);
+      // Aikaperusteinen pehmennys: 60 FPS:llä sama 0,15 kuin aiemmin,
+      // mutta kameran vaste ei riipu laitteen ruudunpäivitysnopeudesta.
+      const followBlend = 1 - Math.pow(0.85, dt * 60);
+      const next = wizardSnapTarget ? desired : Babylon.Vector3.Lerp(runtime.camera.target, desired, followBlend);
       runtime.camera.target.x = next.x;
       runtime.camera.target.y = next.y;
       runtime.camera.target.z = next.z;
@@ -2590,7 +2944,7 @@ try {
     // viedä kohdetta kartan ulkopuolelle (harmaa tyhjiö) eikä
     // beta horisontin alle vapaassakaan katselussa. POV asettaa
     // betan itse (katse ylös), joten verkko ohittaa sen.
-    if (wiz.mode === "walk" && !povMode) {
+    if ((wiz.mode === "walk" || wiz.mode === "fly" || wiz.mode === "drive") && !povMode && !freeCameraTest) {
       // Korjauskierros 5, kohta 5: käyttäjän zoomi (pinch/wheel
       // muuttaa sädettä suoraan) omaksutaan tavoitteeksi — ero
       // viimeksi kirjoitettuun säteeseen on käyttäjän syöte, ei
@@ -2650,6 +3004,8 @@ try {
   // Syöte: näppäimet + joystick + napit (HTML:ssä #controls).
   // Taikuri 3.0:n syötepyynnöt (tilakone kuluttaa ne askeleella).
   let jumpReq30 = false, spellReq30 = false, bowReq30 = false, victoryReq30 = false, ripaskaReq30 = false;
+  let reaperScytheReq = false, reaperHoodRatReq = false;
+  let flightVerticalInput = 0;
   // Kehityskierros 1: loitsun jäädytyspyyntö (asetetaan loitsun
   // alkaessa, kulutetaan peliaskeleessa samalla ruudulla).
   let freezeReq = null;
@@ -2657,15 +3013,29 @@ try {
   // toteutetaan demon V1-haarassa (ei tilakonetta).
   let jumpReqV1 = false;
   function onWizardKeyDown(e) {
+    if (freeCameraTest) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     // X = vaihda näkymät (vain vaihtoehto kosketukselle:
     // iso "⇄ Vaihda näkymät" -painike + tuplanapautus).
+    if (e.code === "KeyF" && (wiz.mode === "walk" || wiz.mode === "fly")) {
+      toggleAngelFlight();
+      e.preventDefault();
+      return;
+    }
+    if (e.code === "KeyE" && (wiz.mode === "walk" || wiz.mode === "drive")) {
+      toggleRoadster();
+      e.preventDefault();
+      return;
+    }
     if (e.code === "KeyX") {
       if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped);
       return;
     }
-    wizardKeys.add(e.code);
-    if (character === TAIKURI30_ID && wiz.mode === "walk") {
+    wizardWalkControl.keyDown(e.code);
+    if (character === REAPER_ID && wiz.mode === "walk") {
+      if (e.code === "KeyL") reaperScytheReq = true;
+      if (e.code === "KeyB") reaperHoodRatReq = true;
+    } else if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
       if (e.code === "Space") { jumpReq30 = true; e.preventDefault(); }
@@ -2675,7 +3045,7 @@ try {
       if (e.code === "KeyR") ripaskaReq30 = true;
     } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
-  function onWizardKeyUp(e) { wizardKeys.delete(e.code); }
+  function onWizardKeyUp(e) { if (!freeCameraTest) wizardWalkControl.keyUp(e.code); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
@@ -2713,6 +3083,7 @@ try {
     btn.addEventListener("pointerup", end);
     btn.addEventListener("pointerleave", end);
     btn.addEventListener("pointercancel", end);
+    btn.addEventListener("lostpointercapture", end);
   }
   bindSlewButton(document.querySelector("#wizardSlewLeftBtn"), -1);
   bindSlewButton(document.querySelector("#wizardSlewRightBtn"), 1);
@@ -2726,6 +3097,7 @@ try {
     btn.addEventListener("pointerup", end);
     btn.addEventListener("pointerleave", end);
     btn.addEventListener("pointercancel", end);
+    btn.addEventListener("lostpointercapture", end);
   }
   bindHookButton(document.querySelector("#wizardHookUpBtn"), 1);
   bindHookButton(document.querySelector("#wizardHookDownBtn"), -1);
@@ -2740,6 +3112,7 @@ try {
   if (gameOverlayBtn) gameOverlayBtn.addEventListener("click", () => { if (peliOverlayAction) peliOverlayAction(); });
   const followBtn = document.querySelector("#wizardFollowBtn");
   if (followBtn) followBtn.addEventListener("click", () => {
+    if (freeCameraTest) return;
     // Taikurin silmistä päällä: ensin pois POV-tilasta (palauttaa
     // seurannan), ei pelkkää seurannan kytkentää sen alle.
     if (povMode) { setPovMode(false); return; }
@@ -2764,17 +3137,17 @@ try {
   const jumpBtn = document.querySelector("#wizardJumpBtn");
   if (jumpBtn) jumpBtn.addEventListener("click", () => { if (character === TAIKURI30_ID) jumpReq30 = true; else jumpReqV1 = true; });
   const spellBtn30 = document.querySelector("#wizardSpellBtn");
-  if (spellBtn30) spellBtn30.addEventListener("click", () => { spellReq30 = true; });
+  if (spellBtn30) spellBtn30.addEventListener("click", () => { if (character === REAPER_ID) reaperScytheReq = true; else spellReq30 = true; });
   const bowBtn = document.querySelector("#wizardBowBtn");
-  if (bowBtn) bowBtn.addEventListener("click", () => { if (character === TAIKURI30_ID) bowReq30 = true; else bowT = 0; });
+  if (bowBtn) bowBtn.addEventListener("click", () => { if (character === REAPER_ID) reaperHoodRatReq = true; else if (character === TAIKURI30_ID) bowReq30 = true; else bowT = 0; });
   const victoryBtn30 = document.querySelector("#wizardVictoryBtn");
   if (victoryBtn30) victoryBtn30.addEventListener("click", () => { victoryReq30 = true; });
   const ripaskaBtn30 = document.querySelector("#wizardRipaskaBtn");
   if (ripaskaBtn30) ripaskaBtn30.addEventListener("click", () => { ripaskaReq30 = true; });
-  const charV1Btn = document.querySelector("#charV1Btn");
-  if (charV1Btn) charV1Btn.addEventListener("click", () => setCharacter30("taikuri"));
-  const char30Btn = document.querySelector("#char30Btn");
-  if (char30Btn) char30Btn.addEventListener("click", () => setCharacter30(TAIKURI30_ID));
+  const reaperSelectBtn = document.querySelector("#charReaperBtn");
+  const taikuriSelectBtn = document.querySelector("#char30Btn");
+  if (reaperSelectBtn) reaperSelectBtn.addEventListener("click", () => setCharacter30(REAPER_ID));
+  if (taikuriSelectBtn) taikuriSelectBtn.addEventListener("click", () => setCharacter30(TAIKURI30_ID));
   window.addEventListener("pagehide", () => { saveProgress30(); saveProgressV1(); saveLastCharacter(window.localStorage, character); });
   // POV-katseen kääntö: veto kankaalla kääntää katsetta. ArcRotate-
   // kameran oma veto ohitetaan joka ruutu (alpha/beta/säde/kohde
@@ -2803,14 +3176,20 @@ try {
   // latauksessa + aina kun kangasta kosketetaan/klikataan.
   const focusCanvas = () => { try { canvas.focus({ preventScroll: true }); } catch { /* fokus on best-effort */ } };
   canvas.addEventListener("pointerdown", focusCanvas);
-  // Fokus katoaa ajoittain (korjauskierros 3, kohta j): WASD
-  // lakkasi toimimasta, kunnes 3D-näkymää klikattiin uudelleen.
-  // Kuuntelija on jo ikkunatasolla, joten syy on vanhentunut
-  // wizardKeys (keyup hukkuu, kun ikkuna menettää fokuksen —
-  // esim. Vercel-työkalupalkin iframe esikatselussa) tai fokus
-  // muualla. Ikkunan blur tyhjentää näppäimet; mikä tahansa
-  // napautus dokumentissa palauttaa fokuksen canvasille.
-  window.addEventListener("blur", () => { wizardKeys.clear(); });
+  // Ikkunan blur tai sivun piiloutuminen nollaa kaikki ohjaussyötteet.
+  // Dokumentin napautus palauttaa fokuksen canvasille.
+  const resetWalkInput = () => {
+    wizardWalkControl.reset();
+    // Myös erilliset nosturin pitonapit nollataan: blur/visibility
+    // voi kadottaa pointerup-tapahtuman ja jättää liikkeen päälle.
+    craneSlewButtons = 0;
+    craneHookButtons = 0;
+    wizardJoySetKnob();
+  };
+  window.addEventListener("blur", resetWalkInput);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetWalkInput();
+  });
   document.addEventListener("pointerdown", focusCanvas);
   focusCanvas();
   const stick = document.querySelector("#stick"), knob = document.querySelector("#knob");
@@ -2819,23 +3198,30 @@ try {
     knob.style.transform = `translate(${wizardJoy.x * 34}px, ${wizardJoy.y * 34}px)`;
   }
   function wizardJoyUpdate(e) {
-    if (!stick) return;
+    if (!stick || wizardWalkControl.getState().pointerId !== e.pointerId) return;
     const r = stick.getBoundingClientRect();
-    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const radius = Math.max(1, Math.min(r.width, r.height) / 2);
+    let dx = (e.clientX - (r.left + r.width / 2)) / radius;
+    let dy = (e.clientY - (r.top + r.height / 2)) / radius;
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
-    wizardJoy.x = dx; wizardJoy.y = dy;
+    if (!wizardWalkControl.pointerMove(e.pointerId, dx, dy)) return;
     wizardJoySetKnob();
   }
   function onWizardJoyDown(e) {
-    wizardJoy.active = true;
-    try { stick?.setPointerCapture(e.pointerId); } catch { /* veto ilman kaappausta */ }
-    wizardJoyUpdate(e);
     e.preventDefault();
+    if (!wizardWalkControl.pointerDown(e.pointerId)) return;
+    try { stick?.setPointerCapture(e.pointerId); } catch { /* ikkunatason kuuntelu jatkaa */ }
+    wizardJoyUpdate(e);
   }
-  function onWizardJoyMove(e) { if (wizardJoy.active) wizardJoyUpdate(e); }
-  function onWizardJoyEnd() { wizardJoy.active = false; wizardJoy.x = 0; wizardJoy.y = 0; wizardJoySetKnob(); }
+  function onWizardJoyMove(e) {
+    if (wizardWalkControl.getState().pointerId !== e.pointerId) return;
+    wizardJoyUpdate(e);
+  }
+  function onWizardJoyEnd(e) {
+    if (!wizardWalkControl.pointerUp(e?.pointerId)) return;
+    wizardJoySetKnob();
+  }
   if (stick && knob) {
     stick.addEventListener("pointerdown", onWizardJoyDown);
     // Veto toimii myös kaappauksen ulkopuolella (sormi liukuu tikun
@@ -2844,6 +3230,7 @@ try {
     window.addEventListener("pointermove", onWizardJoyMove);
     window.addEventListener("pointerup", onWizardJoyEnd);
     window.addEventListener("pointercancel", onWizardJoyEnd);
+    window.addEventListener("lostpointercapture", onWizardJoyEnd);
   }
   updateWizardButtons();
 
@@ -2965,7 +3352,7 @@ try {
   // vieressä oleva lohko katoa, kun katse on muualla
   // (korjauskierros 2026-12-15 (2), kohta 5). Päivitetään FPS-rivillä.
   function applyChunkVisibility() {
-    const t = runtime.camera.target;
+    const t = cameraLookPoint();
     const focus = [t.x, t.y, t.z];
     const p = runtime.camera.position;
     const cameraPosition = [p.x, p.y, p.z];
@@ -2994,14 +3381,15 @@ try {
   }
 
   function setCameraTo(position, target) {
-    // Palauta/näkymänvaihto: täysi reset (korjauskierros 4,
-    // kohta 4) — pelkkä alpha/beta/radius/target -asetus jätti
-    // inertian ja interpolaation voimaan, joten kamera näytti
-    // jäävän vanhaan näkymään. Virheet näytetään (ei hiljaista
-    // nielemistä): apuikkunan viewClick nielaisee poikkeukset,
-    // joten vika jäisi muuten näkymättömiin.
+    // Vapaassa tilassa target on vain hetkellinen suuntavektori:
+    // FreeCamera.setTarget laskee suunnan, mutta ei tallenna kohdelukkoa.
     try {
-      resetKarttapohjaCamera(runtime.camera, position, target);
+      if (freeCameraTest) {
+        runtime.camera.position.copyFrom(new Babylon.Vector3(...position));
+        runtime.camera.setTarget(new Babylon.Vector3(...target));
+      } else {
+        resetKarttapohjaCamera(runtime.camera, position, target);
+      }
     } catch (error) {
       console.error("Astral karttapohja: kameran asetus epäonnistui", error);
       errorBox.textContent = `Kameranäkymän vaihto epäonnistui: ${error.message || error}`;
@@ -3034,8 +3422,15 @@ try {
     if (povMode) setPovMode(false);
     followWizard = false;
     wizardSnapTarget = false;
-    runtime.camera.target.x = x;
-    runtime.camera.target.z = z;
+    updateWizardButtons();
+    if (freeCameraTest) {
+      const focus = cameraLookPoint();
+      runtime.camera.position.x += x - focus.x;
+      runtime.camera.position.z += z - focus.z;
+    } else {
+      runtime.camera.target.x = x;
+      runtime.camera.target.z = z;
+    }
     updateWizardButtons();
   }
 
@@ -3304,20 +3699,20 @@ try {
     world,
     getCamera: () => {
       const p = runtime.camera.position;
-      const t = runtime.camera.target;
-      // Korjauskierros 7, kohta 1: arc-parametrit mukaan —
-      // position on johdettu ja hetken vanha näkymän vaihdon
-      // jälkeen, alpha/beta/radius ovat arvovaltaiset.
+      const t = cameraLookPoint();
+      // Vapaassa tilassa target on vain 100 m:n suuntapiste, ei kameran
+      // ohjauspiste. 2D-apunäkymä saa siitä katselusuunnan.
       return {
         position: [p.x, p.y, p.z], target: [t.x, t.y, t.z],
-        alpha: runtime.camera.alpha, beta: runtime.camera.beta,
-        radius: runtime.camera.radius,
+        alpha: freeCameraTest ? runtime.camera.rotation.y : runtime.camera.alpha,
+        beta: freeCameraTest ? Math.PI / 2 - runtime.camera.rotation.x : runtime.camera.beta,
+        radius: freeCameraTest ? null : runtime.camera.radius,
       };
     },
     setCameraView,
     // Suuntima taikurista (vaihto 2026-12-23): taikurin looginen
     // paikka wiz.x/z — sama lähde kuin diag.wizard.
-    getWizard: () => ({ x: wiz.x, z: wiz.z }),
+    getWizard: () => hideWizardsForGhostTest ? false : ({ x: wiz.x, z: wiz.z }),
     // Seikka-peli (2026-12-23): kristallit + ihmiset 2D-kartalle.
     getGame: () => peliMarkers(peli),
     // 2D-navigointi (2026-12-23): pitkä painallus = kävely
@@ -3393,6 +3788,21 @@ try {
     const clockAngles = clockHandAngles(dayNight.hour);
     // Apuikkunan tila kerran (vaihto/kompassi/suuntima diagissa).
     const mapState = mapWindow?.getState?.();
+    // Vertaa samaa loogista wiz-tilaa 2D-kartan merkkiin ja 3D-juureen.
+    // Maailmanpaikka pakotetaan päivittymään ennen lukua, jotta diag
+    // paljastaa myös mahdollisen parent-muunnoksen tai jumiutuneen juuren.
+    let wizardRootAbsolutePosition = null;
+    if (wizardRenderer?.root) {
+      try {
+        wizardRenderer.root.computeWorldMatrix?.(true);
+        const p = wizardRenderer.root.getAbsolutePosition?.() ?? wizardRenderer.root.absolutePosition;
+        if (p) wizardRootAbsolutePosition = {
+          x: Math.round(p.x * 100) / 100,
+          y: Math.round(p.y * 100) / 100,
+          z: Math.round(p.z * 100) / 100,
+        };
+      } catch { /* diag ei saa pysäyttää pelisilmukkaa */ }
+    }
     return {
       backend: core.backend,
       fps: Math.round(lastFps),
@@ -3516,6 +3926,14 @@ try {
         // freeze, hookY/loadY olivat 40-avaimen olion pohjalla.
         x: Math.round(wiz.x * 100) / 100,
         z: Math.round(wiz.z * 100) / 100,
+        // 2D-kartta lukee saman wiz.x/z:n getWizard-kutsun kautta.
+        rootPosition: wizardRenderer?.root?.position ? {
+          x: Math.round(wizardRenderer.root.position.x * 100) / 100,
+          y: Math.round(wizardRenderer.root.position.y * 100) / 100,
+          z: Math.round(wizardRenderer.root.position.z * 100) / 100,
+        } : null,
+        rootAbsolutePosition: wizardRootAbsolutePosition,
+        walkDiagnostics: lastWalkDiagnostics,
         y: Math.round((wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z))) * 100) / 100,
         mode: wiz.mode,
         character,
@@ -3541,7 +3959,13 @@ try {
         boardable: boardableTram()?.tram.tramId ?? null,
         climbable: climbableLadder(),
         cabEnterable: cabEnterable(),
+
         yaw: Math.round(wiz.yaw * 100) / 100,
+        rootEnabled: wizardRenderer?.root?.isEnabled?.() ?? null,
+        rootVisible: wizardRenderer?.root?.isVisible ?? null,
+        rootParent: wizardRenderer?.root?.parent?.name ?? null,
+        visibleMeshCount: wizardRenderer?.wizardMeshes?.filter(({ mesh }) => mesh?.isEnabled?.() !== false && mesh?.isVisible !== false).length ?? null,
+        mapMarkerPosition: { x: Math.round(wiz.x * 100) / 100, z: Math.round(wiz.z * 100) / 100 },
         action30: wiz.action?.kind || null,
         airborne: !!wiz.airborne,
         spells: spellsCast,
@@ -3602,7 +4026,15 @@ try {
       // (2026-12-23: yhdistetty vanhan camera-avaimen kanssa —
       // diagissa oli kaksi camera-avainta, joista bundlessa
       // jälkimmäinen varjosti ensimmäisen ja position katosi.)
-      camera: {
+      camera: freeCameraTest ? {
+        position: [Math.round(runtime.camera.position.x * 100) / 100, Math.round(runtime.camera.position.y * 100) / 100, Math.round(runtime.camera.position.z * 100) / 100],
+        alpha: Math.round(runtime.camera.rotation.y * 100) / 100,
+        beta: Math.round((Math.PI / 2 - runtime.camera.rotation.x) * 100) / 100,
+        radius: null,
+        target: (() => { const t = cameraLookPoint(); return [Math.round(t.x * 100) / 100, Math.round(t.y * 100) / 100, Math.round(t.z * 100) / 100]; })(),
+        lowerRadiusLimit: null,
+        upperRadiusLimit: null,
+      } : {
         position: [Math.round(runtime.camera.position.x * 100) / 100, Math.round(runtime.camera.position.y * 100) / 100, Math.round(runtime.camera.position.z * 100) / 100],
         alpha: Math.round(runtime.camera.alpha * 100) / 100,
         beta: Math.round(runtime.camera.beta * 100) / 100,
@@ -3680,6 +4112,7 @@ try {
       window.visualViewport?.removeEventListener?.("resize", applyVisibleViewportLayout);
       window.visualViewport?.removeEventListener?.("scroll", applyVisibleViewportLayout);
       wizardRenderer?.root.dispose?.();
+      roadster?.dispose?.();
       for (const mesh of craneTopMeshes) mesh.dispose?.();
       craneTop?.dispose?.();
       for (const tram of trams) {
@@ -3710,9 +4143,12 @@ try {
   setCameraTo(framing.camera.position, framing.camera.target);
   // Taikurin seuranta on oletuksena päällä: kamera taikurin luo
   // (9 m), ei yleiskatsaukseen.
-  if (followWizard && wizardRenderer) {
-    runtime.camera.target = new Babylon.Vector3(wiz.x, 1.1, wiz.z);
-    runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
+  if (followWizard && wizardRenderer && !freeCameraTest) {
+    runtime.camera.target = new Babylon.Vector3(wiz.x, wiz.y + 1.1, wiz.z);
+    runtime.camera.alpha = ROADSTER_START.yaw - Math.PI / 2;
+    runtime.camera.beta = 1.12;
+    runtime.camera.radius = 14;
+    cameraFollowTargetRadius = 14;
   }
   status.textContent = `${backendDetails} · Senaatintori ${summary.triangleCount} kolmiota (${summary.meshCount} erää) · aloituskehystys ${framing.candidateId} (${framing.visible}/${framing.total})`;
   // Debug-tuloste sivulle (?diag=...): selaimissa, joissa konsolia
@@ -3726,7 +4162,11 @@ try {
     if (diagParam) {
       const [fn, argStr] = diagParam.split(":");
       const readDiag = () => {
-        const diag = window.AstralKarttapohjaDiag();
+        try {
+        const diag = typeof window.AstralKarttapohjaDiag === "function"
+          ? window.AstralKarttapohjaDiag()
+          : null;
+        if (!diag) return { diagnosticError: "AstralKarttapohjaDiag ei ole käytettävissä" };
         if (fn === "meshesNear" && typeof diag.meshesNear === "function") {
           const [x, z, r] = (argStr || "").split(",").map(Number);
           return diag.meshesNear(x, z, r);
@@ -3742,16 +4182,19 @@ try {
         } else {
           return { help: "diag: meshesNear:x,z,r | pickAt:px,py | trams | all | wizard" };
         }
+        } catch (error) {
+          return { diagnosticError: String(error?.stack || error) };
+        }
       };
       const pre = document.createElement("pre");
       pre.id = "astral-diag-output";
-      pre.textContent = JSON.stringify(readDiag(), null, 2);
       // Diag auki (2026-12-23 korjauskierros, kohta I): kapealla
       // näytöllä 80vh peitti kartan/3D-minin kokonaan — avattu
       // diag on enintään 45vh korkea ja mahtuu leveyteen, jotta
       // kartta näkyy sen alla. Leveällä vanha käytös (80vh).
       pre.style.cssText = "position:fixed;left:8px;top:60px;z-index:9999;background:#fff;color:#000;font-size:12px;max-height:" + (narrowLayout === true ? "45vh" : "80vh") + ";max-width:calc(100vw - 16px);overflow:auto;padding:8px;margin:0;";
       document.body.appendChild(pre);
+      pre.textContent = JSON.stringify(readDiag(), null, 2);
       // Tiivistettävä diag (2026-12-23, selaintarkistus):
       // ?diag=wizard peitti 2D-apuikkunan kokonaan, joten karttaa
       // ei voinut käyttää diag päällä. Kapealla näytöllä diag
@@ -3788,7 +4231,8 @@ try {
   // kävelyn heti (liikehaara). Jos reittiä ei ole (kohde seinän
   // sisällä / taikuri nosturissa), setWalkTarget palauttaa
   // null eikä kävellä.
-  setWalkTarget(SENATINTORI_PELI_KARUSELLI);
+  setWalkTarget(null);
+  if (wizardRenderer) { const seat = roadster.seatPosition(); wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z); }
   detachLifecycle = attachAstralBrowserLifecycle(core);
   if (!document.hidden) core.start();
 } catch (error) {
