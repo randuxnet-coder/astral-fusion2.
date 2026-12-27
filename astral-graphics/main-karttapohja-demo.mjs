@@ -2531,7 +2531,7 @@ try {
       });
       if (wiz.mode === "drive") {
         const seat = roadster.seatPosition();
-        reaperRenderer.root.position.set(seat.x, seat.y, seat.z);
+        reaperRenderer.root.position.set(seat.x, seat.y - 0.43, seat.z);
         reaperRenderer.root.rotation.y = roadsterState.yaw;
       } else if (wiz.mode === "ride") {
         const tram = trams.find((t) => t.key === wiz.tramKey);
