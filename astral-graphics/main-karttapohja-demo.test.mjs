@@ -459,7 +459,7 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   assert.match(source, /wiz\.inCab = true;/, "ohjaamossa-tila talletetaan");
   assert.match(source, /wiz\.x = CRANE_CAB\.seatX;/, "sisäänmeno napsauttaa istuimelle");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "istuimella kasvot istuimen suuntaan (+ kääntö)");
-  assert.match(source, /setPovMode\(true\);/, "sisäänmeno kytkee taikurin silmistä -näkymän");
+  assert.match(source, /setPovMode\(false\);/, "ohjaamoon mentäessä hahmo jää näkyviin istuma-animaatiota varten");
   assert.match(source, /wiz\.x = CRANE_CAB\.exitX;/, "ulosmeno palauttaa tasanteelle oven eteen");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.exitYaw;/, "ulostullessa kasvot pohjoiseen");
   assert.match(source, /if \(povMode\) setPovMode\(false\);/, "ulosmeno poistuu POV:stä");
@@ -1510,4 +1510,14 @@ test("karttapohja-demo seats the angel at the wheel and the independent reaper b
   const roadsterSource = readFileSync(resolve(root, "astral-graphics/TaikuriRoadster01.mjs"), "utf8");
   assert.match(roadsterSource, /steeringWheelPosition/);
   assert.match(roadsterSource, /passengerSeatPosition/);
+});
+
+
+test("karttapohja-demo: angel follows the tram seat and remains visible in the crane cabin", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /else if \(wiz\.mode === "ride"\) \{\s*\/\/ Enkeli seuraa liikkuvan ratikan istuinta joka ruudulla\./);
+  assert.match(source, /const wp = tramLocalToWorld\(pose, \[wiz\.seat\.x, TRAM_FLOOR_Y, wiz\.seat\.z\]\);/);
+  assert.match(source, /reaperRenderer\.root\.position\.set\(wp\[0\], wp\[1\], wp\[2\]\);/);
+  assert.match(source, /reaperRenderer\.update\(\{\s*moving: !!wiz\.moving,[\s\S]*?mode: wiz\.mode/);
+  assert.match(source, /setPovMode\(false\);\s*updateWizardButtons\(\);\s*\}\s*function exitCab/);
 });
