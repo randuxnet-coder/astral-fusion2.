@@ -2387,6 +2387,10 @@ try {
         if (prevAction !== wiz.action?.kind && wiz.action && wiz.action.kind !== "spell") emotesUsed++;
         wiz.x = Math.max(-165, Math.min(165, wiz.x));
         wiz.z = Math.max(-145, Math.min(145, wiz.z));
+        if (lastWalkDiagnostics) {
+          lastWalkDiagnostics.input = { x: input.x, z: input.z };
+          lastWalkDiagnostics.after = { x: wiz.x, z: wiz.z, moving: !!wiz.moving };
+        }
         if (wiz.onPlatform) {
           wiz.x = Math.max(CRANE_PLATFORM.x0 + 0.2, Math.min(CRANE_PLATFORM.x1 - 0.2, wiz.x));
           wiz.z = Math.max(CRANE_PLATFORM.z0 + 0.2, Math.min(CRANE_PLATFORM.z1 - 0.2, wiz.z));
@@ -2674,6 +2678,11 @@ try {
             : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
         wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
         wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
+        if (lastWalkDiagnostics && wiz.mode === "walk") {
+          wizardRenderer.root.computeWorldMatrix?.(true);
+          const p = wizardRenderer.root.getAbsolutePosition?.() ?? wizardRenderer.root.position;
+          lastWalkDiagnostics.rendered = { x: p.x, y: p.y, z: p.z };
+        }
         // Kumarrus: hattu kallistuu mukana (3.0).
         if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
         // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
