@@ -1473,4 +1473,7 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(html, /id="angelRiseBtn"/);
   assert.match(html, /id="angelDescendBtn"/);
   assert.match(html, /#characterSelect\{[^}]*display:none!important/);
+  assert.match(source, /show30\("#wizardSpellBtn", is30 && inWalk\)/, "legacy Reaper spell action is hidden for the angel");
+  assert.match(source, /show30\("#wizardBowBtn", inWalk && !isReaper\)/, "legacy hood/rat action is hidden for the angel");
+  assert.match(source, /collidesAt\(wiz\.x, wiz\.z, wizardObstacles, 0\.32, landingY \?\? WIZARD_GROUND_Y\)/, "landing is blocked inside building colliders");
 });
