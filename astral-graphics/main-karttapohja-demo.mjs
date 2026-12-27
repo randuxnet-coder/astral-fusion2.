@@ -3098,6 +3098,7 @@ try {
     if (povMode) setPovMode(false);
     followWizard = false;
     wizardSnapTarget = false;
+    updateWizardButtons();
     if (freeCameraTest) {
       const focus = cameraLookPoint();
       runtime.camera.position.x += x - focus.x;
@@ -3615,9 +3616,7 @@ try {
         // 9 m, mutta tarkistaja mittasi 4–6 m — kenttä on tässä
         // avainkenttien joukossa, jotta se on todennettavissa
         // ilman camera-olion etsimistä (se on yhä myös siellä).
-        ...(!freeCameraTest
-          ? { cameraRadius: Math.round(runtime.camera.radius * 100) / 100 }
-          : { cameraRadius: null }),
+        cameraRadius: Math.round(runtime.camera.radius * 100) / 100,
         stepError: wizardStepError,
         stepErrorCount: wizardStepErrorCount,
         freeze: peliFreezeStatus(peli),
