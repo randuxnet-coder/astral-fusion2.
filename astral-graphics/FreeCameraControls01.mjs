@@ -63,6 +63,7 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
         x: (a.x + b.x) / 2,
         y: (a.y + b.y) / 2,
         distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        height: camera.position.y,
       };
     }
     return null;
@@ -96,16 +97,18 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
       const dy = next.y - previous.y;
       const right = camera.getDirection(new Babylon.Vector3(1, 0, 0));
       const pan = freeCameraPanDelta(right, dx, dy,
-        freeCameraPanScale(camera.position.y, canvas.clientHeight || canvas.height));
+        freeCameraPanScale(previous.height, canvas.clientHeight || canvas.height));
       camera.position.addInPlace(new Babylon.Vector3(pan.x, pan.y, pan.z));
 
       // Pinch käyttää vain sormien välimatkaa. Keskipisteen liike ei
       // vaikuta dollyyn, eikä dolly muuta suuntaa tai pan-siirtoa.
       const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
-      const dolly = freeCameraDollyDelta(forward, previous.distance, next.distance, camera.position.y);
+      const dolly = freeCameraDollyDelta(forward, previous.distance, next.distance, previous.height);
       camera.position.addInPlace(new Babylon.Vector3(dolly.x, dolly.y, dolly.z));
     }
-    gesture = next;
+    // Pidä eleen alussa mitattu korkeus vakiona koko kahden sormen
+    // vedon ajan: pystysiirto ei saa kiihdyttää pan- eikä zoom-nopeutta.
+    gesture = next.count === 2 ? { ...next, height: previous.height } : next;
   }
 
   function onPointerEnd(event) {
