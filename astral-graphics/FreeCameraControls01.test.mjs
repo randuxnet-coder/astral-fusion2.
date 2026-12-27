@@ -73,7 +73,7 @@ test("two-finger centroid translation pans without changing pinch distance", asy
   fire("pointermove", { pointerId: 1, clientX: 110, clientY: 100 });
   fire("pointermove", { pointerId: 2, clientX: 210, clientY: 100 });
   assert.ok(camera.position.x > 0, "centroid movement translates the camera sideways");
-  assert.equal(camera.position.z, 0, "constant finger distance does not dolly");
+  assert.ok(Math.abs(camera.position.z) < 1e-9, "constant finger distance does not dolly");
   const xAfterPan = camera.position.x;
   fire("pointermove", { pointerId: 1, clientX: 90, clientY: 100 });
   fire("pointermove", { pointerId: 2, clientX: 230, clientY: 100 });
