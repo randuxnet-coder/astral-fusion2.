@@ -1,54 +1,51 @@
 /**
- * Vapaa 3D-kamera Senaatintorin karttapohjalle.
+ * Todellinen vapaa 3D-kamera Senaatintorin karttapohjalle.
+ * Kamera on FreeCamera: oma sijainti + oma suunta, ei orbit-kohdetta.
  *
- * Yksi osoitin: kierrä katselusuuntaa.
- * Kaksi osoitinta: siirrä kameraa sivulle ja maailman pystyakselilla;
- * sormien etäisyyden muutos tekee fyysisen dolly-liikkeen katsesuuntaan.
- * Kameran kohdetta ei sidota kartan pisteeseen eikä hahmoon.
+ * 1 sormi = suunta paikallaan; 2 sormea = vaakasiirto + maailman Y;
+ * sormien väli = fyysinen liike katsesuuntaan.
  */
+export const FREE_CAMERA_ROTATION_LIMIT = Math.PI / 2 - 0.01;
 
-export const FREE_CAMERA_MIN_RADIUS = 0.25;
-export const FREE_CAMERA_MAX_RADIUS = 100000;
+export function freeCameraPanScale(cameraHeight, viewportHeight) {
+  const altitude = Number.isFinite(cameraHeight) ? Math.abs(cameraHeight) : 0;
+  const h = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 800;
+  return Math.max(0.01, Math.min(0.12, Math.max(1, altitude) * 0.0015)) * (800 / h);
+}
 
-export function freeCameraDollyRadius(radius, previousDistance, nextDistance) {
-  if (![radius, previousDistance, nextDistance].every(Number.isFinite)
-      || previousDistance <= 0 || nextDistance <= 0) return radius;
-  return Math.max(FREE_CAMERA_MIN_RADIUS,
-    Math.min(FREE_CAMERA_MAX_RADIUS, radius * previousDistance / nextDistance));
+export function freeCameraPanDelta(right, dx, dy, scale) {
+  const horizontalLength = Math.hypot(right.x, right.z) || 1;
+  return {
+    x: (right.x / horizontalLength) * dx * scale,
+    y: -dy * scale,
+    z: (right.z / horizontalLength) * dx * scale,
+  };
+}
+
+export function freeCameraDollyDelta(forward, previousDistance, nextDistance, cameraHeight) {
+  if (![previousDistance, nextDistance].every(Number.isFinite)
+      || previousDistance <= 0 || nextDistance <= 0) return { x: 0, y: 0, z: 0 };
+  const scale = Math.max(2, Math.abs(Number.isFinite(cameraHeight) ? cameraHeight : 0)) * 0.35;
+  const amount = Math.max(-scale * 0.7, Math.min(scale * 0.7,
+    Math.log(nextDistance / previousDistance) * scale));
+  return { x: forward.x * amount, y: forward.y * amount, z: forward.z * amount };
 }
 
 export function freeCameraRotateInPlace(camera, dx, dy, sensitivity = 0.0045) {
-  const fixedPosition = camera.position.clone();
-  camera.alpha -= dx * sensitivity;
-  camera.beta = Math.max(0.001, Math.min(Math.PI - 0.001,
-    camera.beta + dy * sensitivity));
-  // ArcRotateCamera normally orbits its target. Recompute once, then
-  // move the target by the same delta so the camera itself stays put.
-  camera.getViewMatrix(true);
-  camera.target.x += fixedPosition.x - camera.position.x;
-  camera.target.y += fixedPosition.y - camera.position.y;
-  camera.target.z += fixedPosition.z - camera.position.z;
-  camera.getViewMatrix(true);
-}
-
-export function freeCameraPanScale(radius, viewportHeight) {
-  const r = Number.isFinite(radius) ? Math.max(0, radius) : 0;
-  const h = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 800;
-  // Looginen etäisyysskaala: panorointi pysyy hallittavana myös
-  // hyvin kaukaa katsottaessa eikä kasva lineaarisesti säteen mukana.
-  return Math.max(0.008, Math.min(0.12, Math.log2(r + 1) * 0.012)) * (800 / h);
+  // FreeCamera rotation is orientation only. Position is never readjusted
+  // around a target; no target exists in this camera model.
+  camera.rotation.y -= dx * sensitivity;
+  camera.rotation.x = Math.max(-FREE_CAMERA_ROTATION_LIMIT,
+    Math.min(FREE_CAMERA_ROTATION_LIMIT, camera.rotation.x + dy * sensitivity));
 }
 
 export function createFreeCameraControls({ canvas, camera, Babylon, rotationSensitivity = 0.0045 }) {
-  if (!canvas || !camera || !Babylon?.Vector3) throw new TypeError("Vapaan kameran canvas, kamera ja Babylon tarvitaan.");
+  if (!canvas || !camera?.position || !camera?.rotation || !Babylon?.Vector3) {
+    throw new TypeError("Vapaan kameran canvas, FreeCamera ja Babylon tarvitaan.");
+  }
 
   camera.detachControl?.();
-  camera.lowerRadiusLimit = FREE_CAMERA_MIN_RADIUS;
-  camera.upperRadiusLimit = FREE_CAMERA_MAX_RADIUS;
-  camera.lowerBetaLimit = 0.001;
-  camera.upperBetaLimit = Math.PI - 0.001;
-  camera.panningSensibility = 0;
-
+  camera.inertia = 0;
   const previousTouchAction = canvas.style?.touchAction ?? "";
   if (canvas.style) canvas.style.touchAction = "none";
 
@@ -59,7 +56,7 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
   function snapshot() {
     const active = [...pointers.values()].slice(0, 2);
     if (active.length === 1) return { count: 1, x: active[0].x, y: active[0].y };
-    if (active.length >= 2) {
+    if (active.length === 2) {
       const [a, b] = active;
       return {
         count: 2,
@@ -74,11 +71,10 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
   function rebase() { gesture = snapshot(); }
 
   function onPointerDown(event) {
-    if (disposed) return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (disposed || (event.pointerType === "mouse" && event.button !== 0)) return;
     event.preventDefault();
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    try { canvas.setPointerCapture?.(event.pointerId); } catch { /* ikkunatason tapahtumat riittävät */ }
+    try { canvas.setPointerCapture?.(event.pointerId); } catch { /* pointer voi päättyä ikkunan ulkopuolella */ }
     rebase();
   }
 
@@ -87,29 +83,27 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
     event.preventDefault();
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const next = snapshot();
-    const prev = gesture;
-    if (!next || !prev || next.count !== prev.count) { gesture = next; return; }
+    const previous = gesture;
+    if (!next || !previous || next.count !== previous.count) {
+      gesture = next;
+      return;
+    }
 
     if (next.count === 1) {
-      const dx = next.x - prev.x;
-      const dy = next.y - prev.y;
-      freeCameraRotateInPlace(camera, dx, dy, rotationSensitivity);
+      freeCameraRotateInPlace(camera, next.x - previous.x, next.y - previous.y, rotationSensitivity);
     } else {
-      const dx = next.x - prev.x;
-      const dy = next.y - prev.y;
-      const scale = freeCameraPanScale(camera.radius, canvas.clientHeight || canvas.height);
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
       const right = camera.getDirection(new Babylon.Vector3(1, 0, 0));
-      const length = Math.hypot(right.x, right.y, right.z) || 1;
-      const rx = right.x / length, ry = right.y / length, rz = right.z / length;
-      // Sormien yhteinen veto siirtää kameraa: vaakaan kameran
-      // oikean akselin suuntaan, pystysuuntaan maailman Y-akselilla.
-      const moveRight = dx * scale;
-      const moveUp = -dy * scale;
-      camera.target.x += rx * moveRight;
-      camera.target.y += moveUp + ry * moveRight;
-      camera.target.z += rz * moveRight;
-      // Sormien välin muutos on fyysinen dolly, ei FOV-zoom.
-      camera.radius = freeCameraDollyRadius(camera.radius, prev.distance, next.distance);
+      const pan = freeCameraPanDelta(right, dx, dy,
+        freeCameraPanScale(camera.position.y, canvas.clientHeight || canvas.height));
+      camera.position.addInPlace(new Babylon.Vector3(pan.x, pan.y, pan.z));
+
+      // Pinch käyttää vain sormien välimatkaa. Keskipisteen liike ei
+      // vaikuta dollyyn, eikä dolly muuta suuntaa tai pan-siirtoa.
+      const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+      const dolly = freeCameraDollyDelta(forward, previous.distance, next.distance, camera.position.y);
+      camera.position.addInPlace(new Babylon.Vector3(dolly.x, dolly.y, dolly.z));
     }
     gesture = next;
   }
@@ -117,14 +111,15 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
   function onPointerEnd(event) {
     if (!pointers.has(event.pointerId)) return;
     pointers.delete(event.pointerId);
-    rebase(); // eleen vaihtuessa ei synny hyppyä
+    rebase(); // sormimäärän muutos aloittaa uuden eleen ilman hyppyä
   }
 
   function onWheel(event) {
     event.preventDefault();
-    const factor = Math.exp(Math.max(-2, Math.min(2, event.deltaY * 0.001)));
-    camera.radius = Math.max(FREE_CAMERA_MIN_RADIUS,
-      Math.min(FREE_CAMERA_MAX_RADIUS, camera.radius * factor));
+    const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+    const scale = Math.max(2, Math.abs(camera.position.y)) * 0.0015;
+    const amount = Math.max(-20, Math.min(20, event.deltaY * scale));
+    camera.position.addInPlace(forward.scale(-amount));
   }
 
   canvas.addEventListener("pointerdown", onPointerDown, { passive: false });
