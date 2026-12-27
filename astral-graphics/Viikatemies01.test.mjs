@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   REAPER_ACTIONS,
   REAPER_ID,
@@ -52,4 +53,16 @@ test("Viikatemies scythe and hood-rat actions are independent timed states", () 
   assert.equal(rat.action.kind, "hoodRat");
   const finished = stepReaperCharacter(rat, { move: { x: 0, z: 0 } }, 0.1);
   assert.ok(finished.action.t > rat.action.t);
+});
+
+test("Viikatemies renderer has no Taikuri or rabbit model dependency", () => {
+  const source = readFileSync(new URL("./Viikatemies01.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /from ["'][^"']*(?:taikuri|wizard|rabbit)[^"']*["']/i);
+  assert.doesNotMatch(source, /rabbitRoot/);
+});
+
+test("Viikatemies actions finish and return to the idle state", () => {
+  let state = { x: 0, z: 0, y: 0.06, action: { kind: "scythe", t: 0 } };
+  for (let i = 0; i < 20; i++) state = stepReaperCharacter(state, { move: { x: 0, z: 0 } }, 0.1);
+  assert.equal(state.action, null);
 });
