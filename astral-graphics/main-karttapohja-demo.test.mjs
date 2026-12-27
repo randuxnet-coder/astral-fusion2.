@@ -1456,3 +1456,21 @@ test("karttapohja-demo: vapaa kamera toimii ilman kohdelukkoa", () => {
   assert.match(controls, /freeCameraRotateInPlace\(camera, next\.x - previous\.x, next\.y - previous\.y/, "yhden sormen veto muuttaa vain kameran suuntaa");
   assert.doesNotMatch(controls, /camera\.target|camera\.radius|camera\.alpha|camera\.beta/, "ohjain ei käytä kohdepistettä tai orbit-parametreja");
 });
+
+
+test("karttapohja-demo: one angel starts beside the car and has walk, flight, and drive modes", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
+  assert.match(source, /import \{ createAngelRenderer \} from "\.\/AngelCharacter01\.mjs"/);
+  assert.match(source, /const reaperRenderer = createAngelRenderer\(Babylon, scene\)/);
+  assert.match(source, /mode: "walk"/, "player starts on foot");
+  assert.match(source, /const spawn = roadster\.exitPosition\(\)/, "angel spawns outside the parked car");
+  assert.match(source, /function toggleAngelFlight\(\)/);
+  assert.match(source, /if \(wiz\.mode === "fly"\)/);
+  assert.match(source, /stepReaperCharacter\(wiz, \{[\s\S]{0,180}?mode: "fly"/);
+  assert.match(source, /roadsterCanEnter\(roadsterState, wiz\)/, "same player can enter the car");
+  assert.match(html, /id="angelFlightBtn"/);
+  assert.match(html, /id="angelRiseBtn"/);
+  assert.match(html, /id="angelDescendBtn"/);
+  assert.match(html, /#characterSelect\{[^}]*display:none!important/);
+});
