@@ -1472,6 +1472,10 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(html, /id="angelFlightBtn"/);
   assert.match(html, /id="angelRiseBtn"/);
   assert.match(html, /id="angelDescendBtn"/);
+  const controlsStart = html.indexOf('<div id="controls">');
+  const actionsStart = html.indexOf('<div id="actions">');
+  const flightControlsStart = html.indexOf('<div id="angelFlightControls">');
+  assert.ok(flightControlsStart > controlsStart && flightControlsStart < actionsStart, "flight controls stay outside the hidden action drawer");
   assert.match(html, /#characterSelect\{[^}]*display:none!important/);
   assert.match(source, /show30\("#wizardSpellBtn", is30 && inWalk\)/, "legacy Reaper spell action is hidden for the angel");
   assert.match(source, /show30\("#wizardBowBtn", inWalk && !isReaper\)/, "legacy hood/rat action is hidden for the angel");
