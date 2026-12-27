@@ -18,3 +18,13 @@ test("entry is limited to a parked car within three metres",()=>{
  assert.equal(roadsterCanEnter({...car,speed:1},{mode:"walk",x:0,z:0}),false);
  assert.equal(roadsterCanEnter(car,{mode:"drive",x:0,z:0}),false);
 });
+
+test("roadster exposes separate low root anchors for the driver and passenger", async () => {
+ const { ROADSTER_SEATS } = await import("./TaikuriRoadster01.mjs");
+ assert.equal(ROADSTER_SEATS.driver.y, 0.06);
+ assert.equal(ROADSTER_SEATS.passenger.y, 0.06);
+ assert.ok(ROADSTER_SEATS.driver.x < 0);
+ assert.ok(ROADSTER_SEATS.passenger.x > 0);
+ assert.ok(ROADSTER_SEATS.steeringWheel.y > 1);
+ assert.ok(ROADSTER_SEATS.steeringWheel.z > 0.4);
+});
