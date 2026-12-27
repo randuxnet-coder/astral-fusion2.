@@ -102,7 +102,7 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
 
       // Pinch käyttää vain sormien välimatkaa. Keskipisteen liike ei
       // vaikuta dollyyn, eikä dolly muuta suuntaa tai pan-siirtoa.
-      const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+      const forward = camera.getDirection(new Babylon.Vector3(0, 0, -1));
       const dolly = freeCameraDollyDelta(forward, previous.distance, next.distance, previous.height);
       camera.position.addInPlace(new Babylon.Vector3(dolly.x, dolly.y, dolly.z));
     }
@@ -119,7 +119,7 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
 
   function onWheel(event) {
     event.preventDefault();
-    const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+    const forward = camera.getDirection(new Babylon.Vector3(0, 0, -1));
     const scale = Math.max(2, Math.abs(camera.position.y)) * 0.0015;
     const amount = Math.max(-20, Math.min(20, event.deltaY * scale));
     camera.position.addInPlace(forward.scale(-amount));
