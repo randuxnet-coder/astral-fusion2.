@@ -53,7 +53,8 @@ import { createSenatintoriReitti } from "../games/senatintori-reitti01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
 import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
-import { createReaperRenderer, REAPER_ID, stepReaperCharacter } from "./Viikatemies01.mjs";
+import { createAngelRenderer } from "./AngelCharacter01.mjs";
+import { REAPER_ID, stepReaperCharacter } from "./Viikatemies01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
@@ -911,7 +912,7 @@ try {
   }
   let wizardRendererV1 = null;
   let wizardRenderer30 = null;
-  const reaperRenderer = createReaperRenderer(Babylon, scene);
+  const reaperRenderer = createAngelRenderer(Babylon, scene);
   let wizardRenderer = reaperRenderer;
   let spark30 = null;
   let sparkLight30 = null;
@@ -1192,7 +1193,7 @@ try {
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
-  let wiz = { x: ROADSTER_START.x, z: ROADSTER_START.z, yaw: ROADSTER_START.yaw, mode: "drive", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: 0.98, vy: 0, airborne: false, action: null };
+  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: ROADSTER_START.yaw, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
   const roadster = createTaikuriRoadster(Babylon, scene, ROADSTER_START);
   let roadsterState = { ...ROADSTER_START, speed: 0 };
   let vehicleExitRequested = false;
@@ -1209,9 +1210,10 @@ try {
   }
   reaperRenderer.root.setEnabled(character === REAPER_ID && !hideWizardsForGhostTest);
   if (wizardRenderer) {
-    const seat = roadster.seatPosition();
-    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y;
-    wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
+    // Enkeli aloittaa auton vierestä jalan; auto jää omaksi ajettavaksi ajoneuvoksi.
+    const spawn = roadster.exitPosition();
+    wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z);
+    wizardRenderer.root.position = new Babylon.Vector3(wiz.x, wiz.y, wiz.z);
     wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
   }
   function saveProgress30() {
@@ -1590,7 +1592,7 @@ try {
     if (followWizard) runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
   }
   function wizardStatusText() {
-    if (!wizardRenderer) return " · taikuri ei latautunut";
+    if (!wizardRenderer) return " · enkeli ei latautunut";
     const at = wiz.mode === "ride"
       ? ` · ratikassa ${wiz.tramKey === "A" ? "2A" : "2B"}`
       : wiz.mode === "climb"
@@ -1599,7 +1601,19 @@ try {
           ? ` · ohjaamossa (40 m, koukku ${craneHookY.toFixed(1)} m)`
           : wiz.onPlatform
             ? " · nosturin tasanteella (40 m)"
-            : ` · taikuri (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
+            : wiz.mode === "fly"
+              ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
+              : ` · enkeli (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
+    const flightBtn = document.querySelector("#angelFlightBtn");
+    const riseBtn = document.querySelector("#angelRiseBtn");
+    const descendBtn = document.querySelector("#angelDescendBtn");
+    const inAngelMode = wiz.mode === "walk" || wiz.mode === "fly";
+    if (flightBtn) {
+      flightBtn.style.display = inAngelMode ? "" : "none";
+      flightBtn.textContent = wiz.mode === "fly" ? "🪽 Laskeudu" : "🪽 Lähde lentoon";
+    }
+    if (riseBtn) riseBtn.style.display = wiz.mode === "fly" ? "" : "none";
+    if (descendBtn) descendBtn.style.display = wiz.mode === "fly" ? "" : "none";
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
@@ -1706,13 +1720,23 @@ try {
     if (wiz.mode === "drive") { vehicleExitRequested = true; return; }
     if (!roadsterCanEnter(roadsterState, wiz)) return;
     vehicleExitRequested = false;
-    wiz.mode = "drive";
-    const seat = roadster.seatPosition();
-    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
+    wiz.mode = "walk";
+    const spawn = roadster.exitPosition();
+    wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z); wiz.yaw = roadsterState.yaw;
+    wiz.airborne = false; flightVerticalInput = 0;
     followWizard = true; wizardSnapTarget = true;
     runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
     updateWizardButtons();
   });
+  const angelFlightBtn = document.querySelector("#angelFlightBtn");
+  if (angelFlightBtn) angelFlightBtn.addEventListener("click", toggleAngelFlight);
+  const angelRiseBtn = document.querySelector("#angelRiseBtn");
+  const angelDescendBtn = document.querySelector("#angelDescendBtn");
+  if (angelRiseBtn) angelRiseBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); flightVerticalInput = 1; });
+  if (angelDescendBtn) angelDescendBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); flightVerticalInput = -1; });
+  const clearFlightVertical = () => { flightVerticalInput = 0; };
+  window.addEventListener("pointerup", clearFlightVertical);
+  window.addEventListener("pointercancel", clearFlightVertical);
   const waveBtn = document.querySelector("#wizardWaveBtn");
     if (waveBtn) waveBtn.style.display = (is30 || isReaper) ? "none" : "";
     const reaperBtn = document.querySelector("#charReaperBtn"), v30 = document.querySelector("#char30Btn");
@@ -2262,6 +2286,28 @@ try {
     runtime.camera.beta = Math.acos(Math.max(-1, Math.min(1, -cf[1])));
     runtime.camera.alpha = Math.atan2(-cf[2], -cf[0]);
   }
+  function toggleAngelFlight() {
+    if (wiz.mode === "walk") {
+      setWalkTarget(null);
+      wiz.mode = "fly";
+      wiz.y = Math.max(groundYAt(wiz.x, wiz.z) + 3.5, 3.5);
+      wiz.airborne = true;
+      wiz.moving = false;
+      flightVerticalInput = 0;
+      runtime.camera.radius = 12;
+      cameraFollowTargetRadius = 12;
+    } else if (wiz.mode === "fly") {
+      wiz.mode = "walk";
+      wiz.y = groundYAt(wiz.x, wiz.z);
+      wiz.airborne = false;
+      wiz.moving = false;
+      flightVerticalInput = 0;
+      runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
+      cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
+    }
+    wizardSnapTarget = true;
+    updateWizardButtons();
+  }
   function stepWizard() {
     // Vapaa kamerakoe ei päivitä piilotettua hahmoa lainkaan.
     if (!wizardRenderer || freeCameraTest) return;
@@ -2466,6 +2512,45 @@ try {
         walkBlockedFrames = 0;
       }
     }
+    if (wiz.mode === "fly") {
+      const fromX = wiz.x, fromZ = wiz.z;
+      const camDir = runtime.camera.target.subtract(runtime.camera.position);
+      const fwdLen = Math.hypot(camDir.x, camDir.z) || 1;
+      const fwd = { x: camDir.x / fwdLen, z: camDir.z / fwdLen };
+      const cameraRight = runtime.camera.getDirection(new Babylon.Vector3(1, 0, 0));
+      const rightLen = Math.hypot(cameraRight.x, cameraRight.z) || 1;
+      const right = { x: cameraRight.x / rightLen, z: cameraRight.z / rightLen };
+      const sampledFly = wizardWalkControl.read({ forward: fwd, right });
+      const vertical = Math.max(-1, Math.min(1,
+        flightVerticalInput + Number(wizardWalkControl.keys.has("Space"))
+        - Number(wizardWalkControl.keys.has("ControlLeft") || wizardWalkControl.keys.has("ControlRight"))));
+      if (walkTarget) setWalkTarget(null);
+      wiz = stepReaperCharacter(wiz, {
+        move: sampledFly.move, run: false, mode: "fly", vertical,
+      }, dt, {
+        groundYAt,
+        resolveMove: (x0, z0, x1, z1, movementMode, movementY) => {
+          const resolved = resolveWizardMove(x0, z0, x1, z1, wizardObstacles, {
+            groundYAt: () => movementY,
+            airborne: movementMode === "fly",
+          });
+          return { x: resolved.x, z: resolved.z };
+        },
+      });
+      wiz.mode = "fly";
+      wiz.x = Math.max(-165, Math.min(165, wiz.x));
+      wiz.z = Math.max(-145, Math.min(145, wiz.z));
+      if (lastWalkDiagnostics) {
+        lastWalkDiagnostics = {
+          character, mode: "fly", before: { x: fromX, z: fromZ },
+          active: sampledFly.active, run: false,
+          move: { x: sampledFly.move.x, z: sampledFly.move.z },
+          input: { x: sampledFly.move.x, z: sampledFly.move.z },
+          after: { x: wiz.x, z: wiz.z, y: wiz.y, moving: !!wiz.moving },
+          rendered: null,
+        };
+      }
+    }
     if (wiz.mode === "climb") {
       // Kiipeäminen: W/↑ ylös, S/↓ alas, joystickin pystyveto
       // samaan suuntaan. Yläpäässä astutaan tasanteelle,
@@ -2562,7 +2647,7 @@ try {
         reaperRenderer.root.position.set(wiz.x, y, wiz.z);
         reaperRenderer.root.rotation.y = wiz.yaw;
       }
-      if (lastWalkDiagnostics && wiz.mode === "walk") {
+      if (lastWalkDiagnostics && (wiz.mode === "walk" || wiz.mode === "fly")) {
         reaperRenderer.root.computeWorldMatrix?.(true);
         const p = reaperRenderer.root.getAbsolutePosition?.() ?? reaperRenderer.root.position;
         lastWalkDiagnostics.rendered = { x: p.x, y: p.y, z: p.z };
@@ -2678,7 +2763,7 @@ try {
             : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
         wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
         wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
-        if (lastWalkDiagnostics && wiz.mode === "walk") {
+        if (lastWalkDiagnostics && (wiz.mode === "walk" || wiz.mode === "fly")) {
           wizardRenderer.root.computeWorldMatrix?.(true);
           const p = wizardRenderer.root.getAbsolutePosition?.() ?? wizardRenderer.root.position;
           lastWalkDiagnostics.rendered = { x: p.x, y: p.y, z: p.z };
@@ -2763,7 +2848,7 @@ try {
     // viedä kohdetta kartan ulkopuolelle (harmaa tyhjiö) eikä
     // beta horisontin alle vapaassakaan katselussa. POV asettaa
     // betan itse (katse ylös), joten verkko ohittaa sen.
-    if ((wiz.mode === "walk" || wiz.mode === "drive") && !povMode && !freeCameraTest) {
+    if ((wiz.mode === "walk" || wiz.mode === "fly" || wiz.mode === "drive") && !povMode && !freeCameraTest) {
       // Korjauskierros 5, kohta 5: käyttäjän zoomi (pinch/wheel
       // muuttaa sädettä suoraan) omaksutaan tavoitteeksi — ero
       // viimeksi kirjoitettuun säteeseen on käyttäjän syöte, ei
@@ -2824,6 +2909,7 @@ try {
   // Taikuri 3.0:n syötepyynnöt (tilakone kuluttaa ne askeleella).
   let jumpReq30 = false, spellReq30 = false, bowReq30 = false, victoryReq30 = false, ripaskaReq30 = false;
   let reaperScytheReq = false, reaperHoodRatReq = false;
+  let flightVerticalInput = 0;
   // Kehityskierros 1: loitsun jäädytyspyyntö (asetetaan loitsun
   // alkaessa, kulutetaan peliaskeleessa samalla ruudulla).
   let freezeReq = null;
@@ -2835,6 +2921,11 @@ try {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     // X = vaihda näkymät (vain vaihtoehto kosketukselle:
     // iso "⇄ Vaihda näkymät" -painike + tuplanapautus).
+    if (e.code === "KeyF" && (wiz.mode === "walk" || wiz.mode === "fly")) {
+      toggleAngelFlight();
+      e.preventDefault();
+      return;
+    }
     if (e.code === "KeyX") {
       if (mapWindow?.setSwapped) mapWindow.setSwapped(!mapWindow.getState().swapped);
       return;
