@@ -2211,7 +2211,8 @@ try {
     runtime.camera.alpha = Math.atan2(-cf[2], -cf[0]);
   }
   function stepWizard() {
-    if (!wizardRenderer) return;
+    // Vapaa kamerakoe ei päivitä piilotettua hahmoa lainkaan.
+    if (!wizardRenderer || freeCameraTest) return;
     const now = Date.now();
     // Puhelimen välilehti voi palatessa tuottaa pitkän kehyksen.
     // Rajaa yksittäinen peliaskeleen aika 100 ms:iin, ettei hahmo
@@ -2685,6 +2686,7 @@ try {
   // toteutetaan demon V1-haarassa (ei tilakonetta).
   let jumpReqV1 = false;
   function onWizardKeyDown(e) {
+    if (freeCameraTest) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     // X = vaihda näkymät (vain vaihtoehto kosketukselle:
     // iso "⇄ Vaihda näkymät" -painike + tuplanapautus).
@@ -2703,7 +2705,7 @@ try {
       if (e.code === "KeyR") ripaskaReq30 = true;
     } else if (e.code === "Space") { waveT = 0; e.preventDefault(); }
   }
-  function onWizardKeyUp(e) { wizardWalkControl.keyUp(e.code); }
+  function onWizardKeyUp(e) { if (!freeCameraTest) wizardWalkControl.keyUp(e.code); }
   window.addEventListener("keydown", onWizardKeyDown);
   window.addEventListener("keyup", onWizardKeyUp);
   const waveBtn = document.querySelector("#wizardWaveBtn");
