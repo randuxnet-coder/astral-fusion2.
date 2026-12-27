@@ -195,7 +195,6 @@ export function createReaperRenderer(B, scene) {
     if (mode === "drive") {
       leftLeg.rotation.x = -0.82; rightLeg.rotation.x = -0.82;
       leftArm.rotation.x = -0.28; rightArm.rotation.x = -0.18;
-      root.position.y = root.position.y;
     }
     let hoodTilt = 0;
     let ratScale = 0;
@@ -206,12 +205,15 @@ export function createReaperRenderer(B, scene) {
       ratScale = Math.max(0, Math.min(1, (t - 0.18) / 0.2)) * (t > 0.82 ? Math.max(0, (1 - t) / 0.18) : 1);
     } else if (action?.kind === "scythe") {
       const t = Math.max(0, Math.min(1, action.t / REAPER_ACTIONS.scythe));
-      scytheSwing = -1.25 * Math.sin(Math.PI * t);
+      scytheSwing = Math.sin(Math.PI * t);
     }
     hoodRoot.rotation.x = hoodTilt;
     ratRoot.setEnabled(ratScale > 0.001);
     ratRoot.scaling.set(ratScale, ratScale, ratScale);
-    scytheRoot.rotation.x = scytheSwing;
+    // Viikate irtoaa selästä käteen ja palaa samaa hallittua rataa.
+    // Tämä animaatio kuuluu vain Viikatemiehen omaan riggiin.
+    scytheRoot.position.set(0.25 - 0.28 * scytheSwing, 1.05 - 0.18 * scytheSwing, -0.22 + 0.5 * scytheSwing);
+    scytheRoot.rotation.set(-0.75 * scytheSwing, 0, -0.48 + 1.1 * scytheSwing);
   };
 
   return {
@@ -224,6 +226,6 @@ export function createReaperRenderer(B, scene) {
     wizardMeshes: meshes.map(mesh => ({ mesh })),
     update,
     sync() {},
-    dispose() { root.dispose(false, true); ratRoot.dispose(false, true); },
+    dispose() { root.dispose(false, true); },
   };
 }
