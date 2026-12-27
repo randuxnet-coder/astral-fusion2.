@@ -81,3 +81,19 @@ test("two-finger centroid translation pans without changing pinch distance", asy
   assert.ok(camera.position.z > 0, "finger-distance change dollies forward");
   controls.dispose();
 });
+
+test("Babylon FreeCamera forward axis points toward its setTarget in the right-handed city scene", async () => {
+  const { Babylon } = await import("./BabylonRuntime.mjs");
+  const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
+  const engine = new NullEngine();
+  const scene = new Babylon.Scene(engine);
+  scene.useRightHandedSystem = true;
+  const camera = new Babylon.FreeCamera("free-camera-forward-test", new Babylon.Vector3(0, 0, 0), scene);
+  const target = new Babylon.Vector3(0, 0, 10);
+  camera.setTarget(target);
+  const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+  const towardTarget = forward.x * target.x + forward.y * target.y + forward.z * target.z;
+  assert.ok(towardTarget > 0, `FreeCamera +Z points toward target (dot=${towardTarget})`);
+  scene.dispose();
+  engine.dispose();
+});
