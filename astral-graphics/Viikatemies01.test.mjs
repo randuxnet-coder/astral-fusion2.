@@ -69,6 +69,21 @@ test("Viikatemies actions finish and return to the idle state", () => {
 });
 
 
+test("angel takeoff rises smoothly from the ground over 1.8 seconds", () => {
+  const start = {
+    x: 2, z: 3, y: 0.06, mode: "fly", airborne: true,
+    flightTakeoff: { fromY: 0.06, targetY: 3.56, elapsed: 0, duration: 1.8 },
+  };
+  const first = stepReaperCharacter(start, { move: { x: 0, z: 0 }, mode: "fly" }, 0.1, { groundYAt: () => 0.06 });
+  assert.ok(first.y > start.y, "takeoff begins by rising");
+  assert.ok(first.y < 0.5, `first 100 ms must not jump metres: y=${first.y}`);
+  assert.ok(first.flightTakeoff?.elapsed > 0, "takeoff progress is retained between frames");
+  let state = first;
+  for (let i = 0; i < 17; i++) state = stepReaperCharacter(state, { move: { x: 0, z: 0 }, mode: "fly" }, 0.1, { groundYAt: () => 0.06 });
+  assert.ok(Math.abs(state.y - 3.56) < 1e-8, `takeoff reaches target smoothly: y=${state.y}`);
+  assert.equal(state.flightTakeoff, null, "takeoff transition ends at the target altitude");
+});
+
 test("angel flight mode moves horizontally, climbs, and keeps a stable airborne state", () => {
   let resolverArgs = null;
   const start = { x: 2, z: 3, y: 3.5, yaw: 0, walkPhase: 0, walkAmp: 0, mode: "fly" };
