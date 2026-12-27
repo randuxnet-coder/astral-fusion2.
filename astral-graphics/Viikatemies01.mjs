@@ -192,6 +192,7 @@ export function createReaperRenderer(B, scene) {
     rightLeg.rotation.x = -gait;
     leftArm.rotation.x = -gait * 0.5;
     rightArm.rotation.x = gait * 0.5;
+    root.scaling.set(1, mode === "drive" ? 0.72 : 1, 1);
     if (mode === "drive") {
       leftLeg.rotation.x = -0.82; rightLeg.rotation.x = -0.82;
       leftArm.rotation.x = -0.28; rightArm.rotation.x = -0.18;
