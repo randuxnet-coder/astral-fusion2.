@@ -1820,21 +1820,18 @@ try {
     // sisään — clearBearingTarget kutsuu onWalkTarget(null):ia,
     // joka kutsuisi setWalkTarget(null):ia takaisin (silmukka).
     try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
-    wiz.mode = "walk";
-    wiz.x = WIZARD_START.x;
-    wiz.z = WIZARD_START.z;
-    wiz.y = groundYAt(WIZARD_START.x, WIZARD_START.z);
-    wiz.vy = 0;
-    wiz.airborne = false;
-    wiz.tramKey = null;
-    wiz.seat = null;
-    wiz.onPlatform = true; // aloitus on H0405-laiturilla (0,28 m)
-    wiz.inCab = false;
+    roadsterState = { ...ROADSTER_START, speed: 0 };
+    roadster.setPose(roadsterState);
+    vehicleExitRequested = false;
+    wiz.mode = "drive";
+    const seat = roadster.seatPosition();
+    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
+    wiz.vy = 0; wiz.airborne = false; wiz.tramKey = null; wiz.seat = null;
+    wiz.onPlatform = false; wiz.inCab = false; wiz.moving = false;
     wizardSnapTarget = true;
+    runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
     updateWizardButtons();
-    // Oletuskävely myös uudelleenkäynnistyksessä (Mika 2026-12-24):
-    // aloituksesta (20,46) karusellille, kuten latauksessa.
-    setWalkTarget(SENATINTORI_PELI_KARUSELLI);
+    setWalkTarget(null);
   }
   // Seikka-peli: tapahtumat (tason vaihto / peli ohi / voitto).
   // Keräys/palautus näkyvät HUDissa joka ruudulla, joten niille
@@ -2266,8 +2263,8 @@ try {
     const nowSec = now / 1000;
     if (wiz.mode === "drive") {
       const axes = wizardWalkControl.readAxes();
-      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => collidesAt(x, z, wizardObstacles, 1.15, 0));
-      roadster.setPose(roadsterState);
+      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => collidesAt(x, z, wizardObstacles, 1.9, 0));
+      roadster.setPose(roadsterState, dt, vehicleExitRequested ? 0 : axes.x);
       const seat = roadster.seatPosition();
       wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
       if (vehicleExitRequested && Math.abs(roadsterState.speed) < 0.12) {
