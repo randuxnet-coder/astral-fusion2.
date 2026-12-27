@@ -195,27 +195,48 @@ export function createReaperRenderer(B, scene) {
   ratRoot.position.set(0.43, 0.98, 0.15);
   ratRoot.scaling.set(0, 0, 0);
 
+  const aimArmAt = (arm, from, to) => {
+    const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+    const length = Math.hypot(dx, dy, dz) || 1;
+    const x = dx / length, y = dy / length, z = dz / length;
+    let qx = -z, qy = 0, qz = x, qw = 1 - y;
+    const qLength = Math.hypot(qx, qy, qz, qw) || 1;
+    arm.rotation.set(0, 0, 0);
+    arm.rotationQuaternion = new B.Quaternion(qx / qLength, qy / qLength, qz / qLength, qw / qLength);
+  };
+
   const update = ({ moving = false, walkPhase = 0, walkAmp = 0, mode = "walk", action = null } = {}) => {
+    const driving = mode === "drive";
+    const operatingCrane = mode === "cab";
+    const seated = mode === "passenger" || driving || mode === "ride" || operatingCrane;
+    const climbing = mode === "climb";
     const gait = moving ? Math.sin(walkPhase) * 0.42 * walkAmp : 0;
-    leftLeg.rotation.x = gait;
-    rightLeg.rotation.x = -gait;
-    leftArm.rotation.x = -gait * 0.5;
-    rightArm.rotation.x = gait * 0.5;
-    const passenger = mode === "passenger" || mode === "drive";
-    root.scaling.set(1, passenger ? 0.82 : 1, 1);
-    leftLeg.position.y = passenger ? 0.76 : 0.22;
-    rightLeg.position.y = passenger ? 0.76 : 0.22;
-    leftLeg.position.z = passenger ? -0.12 : 0;
-    rightLeg.position.z = passenger ? -0.12 : 0;
-    if (passenger) {
-      // Pelkääjän paikalla jalat ovat koukussa ja kädet lepäävät sylissä.
-      leftLeg.rotation.x = -0.82; rightLeg.rotation.x = -0.82;
-      leftArm.rotation.x = -0.28; rightArm.rotation.x = -0.28;
-      leftArm.rotation.z = -0.08; rightArm.rotation.z = 0.08;
-    } else {
-      leftArm.rotation.z = 0;
-      rightArm.rotation.z = 0;
+    root.scaling.set(1, seated ? 0.82 : 1, 1);
+    leftLeg.position.y = seated ? 0.76 : 0.22;
+    rightLeg.position.y = seated ? 0.76 : 0.22;
+    leftLeg.position.z = seated ? -0.12 : 0;
+    rightLeg.position.z = seated ? -0.12 : 0;
+    leftLeg.rotation.x = seated ? -0.82 : (climbing ? -0.25 + 0.45 * Math.sin(walkPhase) : gait);
+    rightLeg.rotation.x = seated ? -0.82 : (climbing ? -0.25 - 0.45 * Math.sin(walkPhase) : -gait);
+    leftArm.rotationQuaternion = null;
+    rightArm.rotationQuaternion = null;
+    leftArm.rotation.x = seated ? -0.28 : -gait * 0.5;
+    rightArm.rotation.x = seated ? -0.28 : gait * 0.5;
+    leftArm.rotation.z = seated ? -0.08 : 0;
+    rightArm.rotation.z = seated ? 0.08 : 0;
+
+    if (driving) {
+      aimArmAt(leftArm, [-0.31, 1.28, 0], [-0.18, 1.1, 0.5]);
+      aimArmAt(rightArm, [0.31, 1.28, 0], [0.18, 1.1, 0.5]);
+    } else if (operatingCrane) {
+      aimArmAt(leftArm, [-0.31, 1.28, 0], [-0.22, 1.02, 0.42]);
+      aimArmAt(rightArm, [0.31, 1.28, 0], [0.22, 1.02, 0.42]);
+    } else if (climbing) {
+      const reach = Math.sin(walkPhase);
+      aimArmAt(leftArm, [-0.31, 1.28, 0], [-0.38, 1.7 + 0.12 * reach, 0.16]);
+      aimArmAt(rightArm, [0.31, 1.28, 0], [0.38, 1.7 - 0.12 * reach, 0.16]);
     }
+
     let hoodTilt = 0;
     let hoodReveal = 0;
     let ratScale = 0;
@@ -234,14 +255,11 @@ export function createReaperRenderer(B, scene) {
     ratRoot.setEnabled(ratScale > 0.001);
     ratRoot.scaling.set(ratScale, ratScale, ratScale);
     // Viikate irtoaa selästä käteen ja palaa samaa hallittua rataa.
-    // Tämä animaatio kuuluu vain Viikatemiehen omaan riggiin.
     scytheRoot.position.set(0.25 - 0.28 * scytheSwing, 1.05 - 0.18 * scytheSwing, -0.22 + 0.5 * scytheSwing);
     scytheRoot.rotation.set(-0.75 * scytheSwing, 0, -0.48 + 1.1 * scytheSwing);
     if (action?.kind === "scythe") {
       rightArm.rotation.x = -1.05 * scytheSwing;
       rightArm.rotation.z = -0.35 * scytheSwing;
-    } else {
-      rightArm.rotation.z = 0;
     }
   };
 
