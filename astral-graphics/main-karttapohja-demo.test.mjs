@@ -1436,6 +1436,6 @@ test("karttapohja-demo: haamukoe poistaa molemmat taikurit 3D- ja 2D-kartalta", 
   assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID && !hideWizardsForGhostTest\)/, "V1:n juuri pysyy poissa");
   assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID && !hideWizardsForGhostTest\)/, "3.0:n juuri pysyy poissa");
   assert.match(source, /let followWizard = !hideWizardsForGhostTest/, "kamera ei seuraa näkymätöntä taikuria");
-  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/,
+  assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/, "haamukoe estää 2D-kartan taikurimerkin");
   assert.match(mapSource, /if \(w === false\) return null;/, "2D-kartta ei korvaa piilotettua taikuria kameramerkillä");
 });
