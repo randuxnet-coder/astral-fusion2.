@@ -54,9 +54,24 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
     ? options.groundYAt(x, z)
     : (Number(state?.y) || 0.06);
   const vertical = Math.max(-1, Math.min(1, Number(input?.vertical) || 0));
-  const y = mode === "fly"
-    ? Math.max(groundY + 2.5, Math.min(40, (Number(state?.y) || groundY + 3.5) + vertical * 4 * d))
-    : groundY;
+  let flightTakeoff = null;
+  let y = groundY;
+  if (mode === "fly") {
+    const takeoff = state?.flightTakeoff;
+    if (takeoff && Number.isFinite(Number(takeoff.targetY))) {
+      const duration = Math.max(0.2, Number(takeoff.duration) || 1.8);
+      const elapsed = Math.min(duration, Math.max(0, Number(takeoff.elapsed) || 0) + d);
+      const progress = elapsed / duration;
+      const eased = progress * progress * (3 - 2 * progress);
+      const fromY = Number.isFinite(Number(takeoff.fromY)) ? Number(takeoff.fromY) : groundY;
+      const targetY = Number(takeoff.targetY);
+      y = Math.max(groundY + 0.1, Math.min(40, fromY + (targetY - fromY) * eased + vertical * 4 * d));
+      if (elapsed < duration) flightTakeoff = { ...takeoff, elapsed };
+      else y = Math.max(groundY + 2.5, y);
+    } else {
+      y = Math.max(groundY + 2.5, Math.min(40, (Number(state?.y) || groundY + 3.5) + vertical * 4 * d));
+    }
+  }
   let action = state?.action || null;
   if (!action && input?.action && REAPER_ACTIONS[input.action]) {
     action = { kind: input.action, t: 0 };
@@ -67,6 +82,7 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
   return {
     ...state,
     x, z, y,
+    flightTakeoff,
     yaw: moving ? Math.atan2(nx, nz) : (Number(state?.yaw) || 0),
     moving, walkPhase, walkAmp: mode === "fly" ? 0 : walkAmp,
     action,
