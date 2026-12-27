@@ -81,8 +81,7 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
 
 test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /resolveInitialCharacterId\(saved30, new URLSearchParams\(window\.location\.search\)\.get\("hahmo"\), loadLastCharacter\(window\.localStorage\)\)/);
-  assert.match(source, /let character = resolveInitialCharacterId\(/);
+  assert.match(source, /let character = TAIKURI30_ID;/, "ajotila lukitsee Taikuri 3.0:n");
 });
 
 test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta", () => {
@@ -607,17 +606,8 @@ test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", ()
 
 test("karttapohja-demo: Taikuri 3.0 — hahmonvalinta napautettavissa + kristallihehku loitsussa (2026-12-23)", () => {
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
-  // Hahmonvalintanapit EIVÄT ole #panelissa: 2D-apuikkuna peitti
-  // ne kapealla puhelimella, klikkaus hylättiin "covered" ja
-  // vaihto onnistui vain Tab+Enterillä (2026-12-23).
-  const panelStart = html.indexOf('id="panel"');
-  const panelEnd = html.indexOf("</div></div>", panelStart); // #panel + #hud sulkeutuvat
-  const charsIdx = html.indexOf('id="chars"');
-  assert.ok(charsIdx > panelEnd, "#chars on #panelin sisällä (apuikkuna peittää)");
-  const actionsStart = html.indexOf('id="actions"');
-  const actionsEnd = html.indexOf("</div>", html.indexOf('id="wizardPovBtn"'));
-  assert.ok(charsIdx > actionsStart && charsIdx < actionsEnd, "#chars ei ole #actionsissa");
-  assert.ok(html.includes('id="charV1Btn"') && html.includes('id="char30Btn"'), "valintanapit puuttuvat");
+  // Ajotilassa hahmonvaihtoa ei ole: kartalla on vain Taikuri 3.0.
+  assert.doesNotMatch(html, /id="chars"|id="charV1Btn"|id="char30Btn"/, "vanhat hahmonvalinnat on poistettu");
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // 3.0:n renderöijä saa hatun tähtirenkaan; koristeet seuraavat sauvaa.
   assert.match(source, /createWizardRenderer\(Babylon, scene, wizardModel, wizardMaterial, parts30\.wizard, \{ hatRing: true \}\)/, "3.0:n hatussa tähtirengas");
@@ -758,7 +748,7 @@ test("karttapohja-demo: ohjainlaatikot — Taikuri/Ratikka/Nosturi, raahaus, sul
   // edeltävä data-box= on sen laatikko (laatikot eivät sisäkkäin).
   const boxOf = {
     taikuri: ["wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn", "wizardBowBtn", "wizardVictoryBtn",
-      "wizardRipaskaBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn", "charV1Btn", "char30Btn"],
+      "wizardRipaskaBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn"],
     ratikka: ["wizardBoardBtn", "wizardAlightBtn"],
     nosturi: ["wizardClimbBtn", "wizardCabBtn", "wizardSlewLeftBtn", "wizardSlewRightBtn",
       "wizardHookUpBtn", "wizardHookDownBtn"],
@@ -778,11 +768,7 @@ test("karttapohja-demo: ohjainlaatikot — Taikuri/Ratikka/Nosturi, raahaus, sul
   // Sulkemisnappi + otsikko 44 px (mobiili).
   assert.match(html, /\.ctrl-box-collapse\{min-width:44px;min-height:44px;/, "sulkemisnappi 44 px");
   assert.match(html, /\.ctrl-box-header\{[^}]*min-height:44px;/, "otsikkorivi 44 px");
-  // #chars on yhä #actionsissa (aiempi testi) — nyt Taikuri-laatikon sisällä.
-  const charsIdx = html.indexOf('id="chars"');
-  const taikuriIdx = html.indexOf('data-box="taikuri"');
-  const ratikkaIdx = html.indexOf('data-box="ratikka"');
-  assert.ok(charsIdx > taikuriIdx && charsIdx < ratikkaIdx, "#chars on Taikuri-laatikossa");
+  assert.doesNotMatch(html, /id="chars"/, "hahmonvalintaryhmä on poistettu");
   const source = stripComments(readFileSync(demoPath, "utf8"));
   assert.match(source, /import \{ KARTTAPOHJA_BOXES, karttapohjaBoxVisible, karttapohjaBoxesVisible, readKarttapohjaBoxPrefs, writeKarttapohjaBoxPrefs \} from "\.\.\/games\/senatintori-ohjainlaatikot01\.mjs"/,
     "laatikkomoduuli tuodaan");
@@ -940,7 +926,7 @@ test("karttapohja-demo: yksi komentopainike ✦ Toimi + tilannekohtainen valikko
   // Kapealla laatikot litistyvät yhteen ruudukkoon (display:contents).
   assert.match(html, /#actions \.ctrl-box\{display:contents\}/);
   assert.match(html, /#actions \.ctrl-box-body\{display:contents\}/);
-  assert.match(html, /#actions \.ctrl-box-body #chars\{display:contents\}/);
+  assert.doesNotMatch(html, /#actions \.ctrl-box-body #chars/);
   // 390 px: kaksi saraketta, kohde on #actions (ei vanha .ctrl-box).
   assert.match(html, /@media \(max-width:390px\)\{\s*#actions\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
 });
