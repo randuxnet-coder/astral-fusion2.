@@ -98,7 +98,7 @@ function addMesh(B, scene, root, name, shape, material, position, scaling, rotat
 }
 
 /** Rakentaa Viikatemiehen täysin oman, proseduraalisen pelimallin. */
-export export function createReaperRenderer(B, scene) {
+export function createReaperRenderer(B, scene) {
   const root = new B.TransformNode("viikatemies-root", scene);
   const hoodRoot = new B.TransformNode("viikatemies-hood", scene);
   hoodRoot.parent = root;
