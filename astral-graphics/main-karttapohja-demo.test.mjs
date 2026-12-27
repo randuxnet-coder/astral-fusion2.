@@ -1451,5 +1451,6 @@ test("karttapohja-demo: vapaa kamera toimii ilman kohdelukkoa", () => {
   assert.match(source, /function stepWizard\(\) \{[\s\S]{0,180}?if \(!wizardRenderer \|\| freeCameraTest\) return;/, "hahmon sijainti ei muutu vapaan kameran testissä");
   assert.match(controls, /camera\.target\.y \+= moveUp/, "kahden sormen pystysuuntainen veto nostaa ja laskee kameraa");
   assert.match(controls, /camera\.radius = freeCameraDollyRadius\(/, "nipistys liikuttaa kameraa fyysisesti");
-  assert.match(controls, /camera\.alpha -= dx \* rotationSensitivity/, "yhden sormen veto kääntää katselusuuntaa");
+  assert.match(controls, /freeCameraRotateInPlace\(camera, dx, dy, rotationSensitivity\)/, "yhden sormen veto kääntää kameraa paikallaan");
+  assert.match(controls, /camera\.target\.x \+= fixedPosition\.x - camera\.position\.x/, "kameran sijainti ei kierrä kohdepisteen mukana");
 });
