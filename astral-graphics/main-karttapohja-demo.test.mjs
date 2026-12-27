@@ -443,7 +443,7 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   // Istuma-asento ohjaamossa, korkeus on ohjaamon lattia —
   // istuin on tasanteen rajauksen ulkopuolella (z 69,5), joten
   // groundYAt palauttaisi maan.
-  assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
+  assert.match(source, /if \(wiz\.mode === "ride" \|\| wiz\.mode === "cab" \|\| wiz\.mode === "drive"\) \{\s*sitPose\(live\);/, "istuimella istuma-asento");
   assert.match(source, /: wiz\.mode === "cab"\s*\? CRANE_CAB\.floorY/, "ohjaamossa korkeus on ohjaamon lattia");
   // POV ohjaamossa: katse istuimen suuntaan (itään + kääntö),
   // ei wiz.yawin mukaan (se on sama arvo, mutta haara dokumentoi sen).
