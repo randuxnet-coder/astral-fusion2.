@@ -99,23 +99,47 @@ export function createAngelRenderer(B, scene) {
 
   const update = ({ moving = false, walkPhase = 0, walkAmp = 0, mode = "walk" } = {}) => {
     const driving = mode === "drive";
+    const seated = driving || mode === "ride" || mode === "cab";
+    const climbing = mode === "climb";
     const gait = mode === "walk" && moving ? Math.sin(walkPhase) * 0.38 * walkAmp : 0;
-    leftLeg.position.y = driving ? 0.78 : 0.24;
-    rightLeg.position.y = driving ? 0.78 : 0.24;
-    leftLeg.position.z = driving ? -0.12 : 0;
-    rightLeg.position.z = driving ? -0.12 : 0;
-    leftLeg.rotation.x = driving ? -0.72 : gait;
-    rightLeg.rotation.x = driving ? -0.72 : -gait;
+
+    // Kaikki kulkuneuvot käyttävät samaa istuma-asentoa; kuljettajan
+    // ja nosturin kuljettajan käsille asetetaan omat hallintapisteet.
+    leftLeg.position.y = seated ? 0.78 : 0.24;
+    rightLeg.position.y = seated ? 0.78 : 0.24;
+    leftLeg.position.z = seated ? -0.12 : 0;
+    rightLeg.position.z = seated ? -0.12 : 0;
+    leftLeg.rotation.x = seated ? -0.72 : (climbing ? -0.25 + 0.45 * Math.sin(walkPhase) : gait);
+    rightLeg.rotation.x = seated ? -0.72 : (climbing ? -0.25 - 0.45 * Math.sin(walkPhase) : -gait);
+
     leftArm.rotationQuaternion = null;
     rightArm.rotationQuaternion = null;
     leftArm.rotation.set(0, 0, -0.2);
     rightArm.rotation.set(0, 0, 0.2);
     leftArm.rotation.x = -gait * 0.45;
     rightArm.rotation.x = gait * 0.45;
+
     if (driving) {
-      // Hartiat pysyvät paikoillaan; ranteet osuvat ohjauspyörän vasempaan ja oikeaan reunaan.
+      // Ranteet osuvat auton ohjauspyörän vasempaan ja oikeaan reunaan.
       aimArmAt(leftArm, [-0.3, 1.31, 0], [-0.18, 1.12, 0.52]);
       aimArmAt(rightArm, [0.3, 1.31, 0], [0.18, 1.12, 0.52]);
+    } else if (mode === "cab") {
+      // Nosturin ohjaussauvat ovat istuimen edessä; molemmat kädet
+      // jäävät sauvoille myös ohjaamon kääntyessä.
+      aimArmAt(leftArm, [-0.3, 1.31, 0], [-0.22, 1.04, 0.44]);
+      aimArmAt(rightArm, [0.3, 1.31, 0], [0.22, 1.04, 0.44]);
+    } else if (mode === "ride") {
+      // Ratikassa kädet lepäävät sylissä, jalat ovat koukussa.
+      aimArmAt(leftArm, [-0.3, 1.31, 0], [-0.16, 0.98, 0.18]);
+      aimArmAt(rightArm, [0.3, 1.31, 0], [0.16, 0.98, 0.18]);
+    } else if (climbing) {
+      const reach = Math.sin(walkPhase);
+      aimArmAt(leftArm, [-0.3, 1.31, 0], [-0.38, 1.72 + 0.12 * reach, 0.18]);
+      aimArmAt(rightArm, [0.3, 1.31, 0], [0.38, 1.72 - 0.12 * reach, 0.18]);
+    }
+
+    if (driving || mode === "cab" || mode === "ride" || climbing) {
+      // Siivet taitetaan, etteivät ne leikkaa istuinta, ovea tai ohjaamon runkoa.
       leftWing.rotation.z = -0.2; rightWing.rotation.z = 0.2;
       leftWing.rotation.x = 0.04; rightWing.rotation.x = 0.04;
       root.rotation.x = 0;
