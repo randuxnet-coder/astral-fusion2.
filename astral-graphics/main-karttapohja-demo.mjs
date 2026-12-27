@@ -3830,6 +3830,7 @@ try {
       window.visualViewport?.removeEventListener?.("resize", applyVisibleViewportLayout);
       window.visualViewport?.removeEventListener?.("scroll", applyVisibleViewportLayout);
       wizardRenderer?.root.dispose?.();
+      roadster?.dispose?.();
       for (const mesh of craneTopMeshes) mesh.dispose?.();
       craneTop?.dispose?.();
       for (const tram of trams) {
