@@ -112,3 +112,12 @@ test("Viikatemies exports an independent seated passenger renderer", () => {
   assert.match(source, /mode === "passenger"/);
   assert.match(source, /leftLeg\.position\.y = passenger \? 0\.76/);
 });
+
+
+test("Viikatemies has seated tram/crane poses and a climbing reach animation", () => {
+  const source = readFileSync(new URL("./Viikatemies01.mjs", import.meta.url), "utf8");
+  assert.match(source, /mode === "passenger" \|\| driving \|\| mode === "ride" \|\| operatingCrane/);
+  assert.match(source, /else if \(operatingCrane\)/);
+  assert.match(source, /else if \(climbing\)/);
+  assert.match(source, /aimArmAt\(leftArm, \[-0\.31, 1\.28, 0\], \[-0\.22, 1\.02, 0\.42\]\)/);
+});
