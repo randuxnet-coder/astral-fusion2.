@@ -405,6 +405,17 @@ test('collidesAt: rakennus estää, lamppu ja avoin tila eivät', () => {
   assert.equal(collidesAt(0.5, 0.5, []), false);
 });
 
+test("Taikuri 3.0 continuous walk updates world position and gait across frames", () => {
+  const env = { groundY: 0 };
+  let state = { x: 0, z: 0, yaw: 0, y: 0, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
+  const startZ = state.z;
+  for (let i = 0; i < 10; i++) state = taikuri30Step(state, { move: { x: 0, z: 1 } }, 0.05, env);
+  assert.ok(state.z > startZ + 1, `world position advances over repeated frames: z=${state.z}`);
+  assert.equal(state.moving, true);
+  assert.ok(state.walkPhase > 0, "gait phase follows actual travelled distance");
+  assert.ok(state.walkAmp > 0.9, "walk animation reaches a stable stride amplitude");
+});
+
 test('taikuri30Step: kävely, juoksu, hyppy, loitsu, ei päällekkäisyyttä', () => {
   const base = { x: 0, z: 0, yaw: 0, y: 0, vy: 0, airborne: false, moving: false, action: null, walkPhase: 0, walkAmp: 0 };
   const env = { groundY: 0, colliders: [] };
