@@ -8,7 +8,7 @@ export function stepRoadsterState(state, axes, dt, blocked=()=>false) {
   let speed=Number(state.speed)||0;
   if(axes?.brake) speed += -Math.sign(speed)*Math.min(Math.abs(speed),8.5*d);
   else if(Math.abs(y)>0.04) {
-    const target=y>0?y*11:y* -3.8;
+    const target=y>0?y*11:y*3.8;
     const rate=Math.abs(target)>Math.abs(speed)?4.8:8.5;
     speed += clamp(target-speed,-rate*d,rate*d);
   } else speed += -Math.sign(speed)*Math.min(Math.abs(speed),1.9*d);
