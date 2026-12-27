@@ -1448,6 +1448,7 @@ test("karttapohja-demo: vapaa kamera toimii ilman kohdelukkoa", () => {
   assert.match(source, /createFreeCameraControls\(\{ canvas, camera: runtime\.camera, Babylon \}\)/, "oma eleohjain liitetään kameraan");
   assert.match(source, /if \(wiz\.mode === "walk" && !povMode && !freeCameraTest\)/, "karttarajat ohitetaan vapaan kameran tilassa");
   assert.match(source, /let followWizard = !hideWizardsForGhostTest && !freeCameraTest;/, "kamera ei seuraa hahmoa testitilassa");
+  assert.match(source, /function stepWizard\(\) \{\n    \/\/ Vapaa kamerakoe ei päivitä piilotettua hahmoa lainkaan\.\n    if \(!wizardRenderer \|\| freeCameraTest\) return;/, "hahmon sijainti ei muutu vapaan kameran testissä");
   assert.match(controls, /camera\.target\.y \+= moveUp/, "kahden sormen pystysuuntainen veto nostaa ja laskee kameraa");
   assert.match(controls, /camera\.radius = freeCameraDollyRadius\(/, "nipistys liikuttaa kameraa fyysisesti");
   assert.match(controls, /camera\.alpha -= dx \* rotationSensitivity/, "yhden sormen veto kääntää katselusuuntaa");
