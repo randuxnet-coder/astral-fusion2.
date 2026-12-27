@@ -1465,6 +1465,7 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(source, /const reaperRenderer = createAngelRenderer\(Babylon, scene\)/);
   assert.match(source, /mode: "walk"/, "player starts on foot");
   assert.match(source, /const spawn = roadster\.exitPosition\(\)/, "angel spawns outside the parked car");
+  assert.match(source, /runtime\.camera\.target = new Babylon\.Vector3\(wiz\.x, wiz\.y \+ 1\.1, wiz\.z\)/, "startup camera follows the angel rather than the car seat");
   assert.match(source, /function toggleAngelFlight\(\)/);
   assert.match(source, /if \(wiz\.mode === "fly"\)/);
   assert.match(source, /stepReaperCharacter\(wiz, \{[\s\S]{0,180}?mode: "fly"/);
