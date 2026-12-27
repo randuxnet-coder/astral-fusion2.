@@ -110,7 +110,7 @@ test("Viikatemies exports an independent seated passenger renderer", () => {
   const source = readFileSync(new URL("./Viikatemies01.mjs", import.meta.url), "utf8");
   assert.match(source, /export function createReaperRenderer/);
   assert.match(source, /mode === "passenger"/);
-  assert.match(source, /leftLeg\.position\.y = passenger \? 0\.76/);
+  assert.match(source, /leftLeg\.position\.y = seated \? 0\.76/);
 });
 
 
