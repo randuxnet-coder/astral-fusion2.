@@ -606,8 +606,9 @@ test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", ()
 
 test("karttapohja-demo: Taikuri 3.0 — hahmonvalinta napautettavissa + kristallihehku loitsussa (2026-12-23)", () => {
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
-  // Ajotilassa hahmonvaihtoa ei ole: kartalla on vain Taikuri 3.0.
-  assert.doesNotMatch(html, /id="chars"|id="charV1Btn"|id="char30Btn"/, "vanhat hahmonvalinnat on poistettu");
+  // Viikatemies on oletus; Taikuri 3.0 säilyy erikseen valittavana vertailuhahmona.
+  assert.match(html, /id="charReaperBtn"/, "Viikatemiehen valinta on näkyvissä");
+  assert.match(html, /id="char30Btn"/, "Taikuri 3.0:n vertailuvalinta on näkyvissä");
   const source = stripComments(readFileSync(demoPath, "utf8"));
   // 3.0:n renderöijä saa hatun tähtirenkaan; koristeet seuraavat sauvaa.
   assert.match(source, /createWizardRenderer\(Babylon, scene, wizardModel, wizardMaterial, parts30\.wizard, \{ hatRing: true \}\)/, "3.0:n hatussa tähtirengas");
@@ -1387,9 +1388,9 @@ test("karttapohja-demo: hahmonvaihto säilyttää POV-näkymän piilotuksen", ()
   const end = source.indexOf("\n  let followWizard", start);
   assert.ok(start !== -1 && end > start, "setCharacter30 löytyy");
   const body = source.slice(start, end);
-  assert.match(body, /wizardRendererV1\.root\.setEnabled\(!is30 && !povMode && !hideWizardsForGhostTest\)/,
+  assert.match(body, /wizardRendererV1\.root\.setEnabled\(!is30 && !isReaper && !povMode && !hideWizardsForGhostTest\)/,
     "V1 pysyy piilossa POV-tilassa myös hahmonvaihdossa");
-  assert.match(body, /wizardRendererV1\.hatRoot\.setEnabled\(!is30 && !povMode && !hideWizardsForGhostTest\)/,
+  assert.match(body, /wizardRendererV1\.hatRoot\.setEnabled\(!is30 && !isReaper && !povMode && !hideWizardsForGhostTest\)/,
     "V1:n hattu pysyy piilossa POV-tilassa");
   assert.match(body, /wizardRenderer30\.root\.setEnabled\(is30 && !povMode && !hideWizardsForGhostTest\)/,
     "3.0 pysyy piilossa POV-tilassa myös hahmonvaihdossa");
@@ -1419,8 +1420,9 @@ test("karttapohja-demo: haamukoe poistaa molemmat taikurit 3D- ja 2D-kartalta", 
   const source = stripComments(readFileSync(demoPath, "utf8"));
   const mapSource = stripComments(readFileSync(resolve(root, "games/senatintori-karttapohja-map01.mjs"), "utf8"));
   assert.match(source, /get\("haamukoe"\) === "1"/, "haamukoe käynnistyy URL-parametrilla");
-  assert.match(source, /wizardRendererV1\.root\.setEnabled\(character !== TAIKURI30_ID && !hideWizardsForGhostTest\)/, "V1:n juuri pysyy poissa");
+  assert.match(source, /wizardRendererV1\.root\.setEnabled\(character === "taikuri" && !hideWizardsForGhostTest\)/, "V1:n juuri pysyy poissa");
   assert.match(source, /wizardRenderer30\.root\.setEnabled\(character === TAIKURI30_ID && !hideWizardsForGhostTest\)/, "3.0:n juuri pysyy poissa");
+  assert.match(source, /reaperRenderer\.root\.setEnabled\(character === REAPER_ID && !hideWizardsForGhostTest\)/, "Viikatemiehen juuri on oletuksena aktiivinen");
   assert.match(source, /let followWizard = !hideWizardsForGhostTest/, "kamera ei seuraa näkymätöntä taikuria");
   assert.match(source, /getWizard:.*hideWizardsForGhostTest.*wiz\.x.*wiz\.z/, "haamukoe estää 2D-kartan taikurimerkin");
   assert.match(mapSource, /if \(w === false\) return null;/, "2D-kartta ei korvaa piilotettua taikuria kameramerkillä");
