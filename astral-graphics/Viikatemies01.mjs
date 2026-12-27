@@ -221,6 +221,12 @@ export function createReaperRenderer(B, scene) {
     // Tämä animaatio kuuluu vain Viikatemiehen omaan riggiin.
     scytheRoot.position.set(0.25 - 0.28 * scytheSwing, 1.05 - 0.18 * scytheSwing, -0.22 + 0.5 * scytheSwing);
     scytheRoot.rotation.set(-0.75 * scytheSwing, 0, -0.48 + 1.1 * scytheSwing);
+    if (action?.kind === "scythe") {
+      rightArm.rotation.x = -1.05 * scytheSwing;
+      rightArm.rotation.z = -0.35 * scytheSwing;
+    } else {
+      rightArm.rotation.z = 0;
+    }
   };
 
   return {
