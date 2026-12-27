@@ -1470,6 +1470,10 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(source, /if \(wiz\.mode === "fly"\)/);
   assert.match(source, /stepReaperCharacter\(wiz, \{[\s\S]{0,180}?mode: "fly"/);
   assert.match(source, /roadsterCanEnter\(roadsterState, wiz\)/, "same player can enter the car");
+  assert.match(source, /function toggleRoadster\(\)/, "the angel has a car entry/exit transition");
+  assert.match(source, /wiz\.mode = "drive"/, "entering the car switches the same player into drive mode");
+  assert.match(source, /e\.code === "KeyE"[\s\S]{0,120}?toggleRoadster\(\)/, "E key toggles car entry/exit");
+  assert.match(source, /vehicleActionBtn\.addEventListener\("click", toggleRoadster\)/, "the visible vehicle button uses the same transition");
   assert.match(html, /id="angelFlightBtn"/);
   assert.match(html, /id="angelRiseBtn"/);
   assert.match(html, /id="angelDescendBtn"/);
