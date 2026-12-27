@@ -234,7 +234,6 @@ export function createReaperRenderer(B, scene) {
     hatRoot: hoodRoot,
     hoodRoot,
     ratRoot,
-    rabbitRoot: ratRoot,
     scytheRoot,
     wizardMeshes: meshes.map(mesh => ({ mesh })),
     update,
