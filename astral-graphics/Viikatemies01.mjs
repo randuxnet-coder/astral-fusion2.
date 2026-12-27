@@ -27,7 +27,8 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
   const length = Math.hypot(moveX, moveZ) || 1;
   const nx = moveX / length;
   const nz = moveZ / length;
-  const speed = (input?.run ? REAPER_RUN_SPEED_M_S : REAPER_WALK_SPEED_M_S) * magnitude;
+  const mode = input?.mode === "fly" ? "fly" : "walk";
+  const speed = (mode === "fly" ? 7.5 : (input?.run ? REAPER_RUN_SPEED_M_S : REAPER_WALK_SPEED_M_S)) * magnitude;
   const fromX = Number(state?.x) || 0;
   const fromZ = Number(state?.z) || 0;
   let x = fromX;
@@ -37,7 +38,7 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
     const proposedZ = fromZ + nz * speed * d;
     const resolved = typeof options.resolveMove === "function"
       ? options.resolveMove(fromX, fromZ, proposedX, proposedZ)
-      : { x: proposedX, z: proposedZ };
+      : { x: proposedX, z: proposedZ }, mode, Number(state?.y) || 0.06);
     if (resolved && Number.isFinite(resolved.x) && Number.isFinite(resolved.z)) {
       x = resolved.x;
       z = resolved.z;
@@ -52,6 +53,10 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
   const groundY = typeof options.groundYAt === "function"
     ? options.groundYAt(x, z)
     : (Number(state?.y) || 0.06);
+  const vertical = Math.max(-1, Math.min(1, Number(input?.vertical) || 0));
+  const y = mode === "fly"
+    ? Math.max(groundY + 2.5, Math.min(40, (Number(state?.y) || groundY + 3.5) + vertical * 4 * d))
+    : groundY;
   let action = state?.action || null;
   if (!action && input?.action && REAPER_ACTIONS[input.action]) {
     action = { kind: input.action, t: 0 };
@@ -61,11 +66,12 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
   }
   return {
     ...state,
-    x, z, y: groundY,
+    x, z, y,
     yaw: moving ? Math.atan2(nx, nz) : (Number(state?.yaw) || 0),
-    moving, walkPhase, walkAmp,
+    moving, walkPhase, walkAmp: mode === "fly" ? 0 : walkAmp,
     action,
-    mode: "walk",
+    airborne: mode === "fly",
+    mode,
   };
 }
 
