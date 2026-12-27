@@ -38,8 +38,8 @@ test("one-finger rotation changes direction without moving camera position", () 
       };
     },
   };
-  camera.position.clone = function () { return { ...this }; };
   camera.getViewMatrix();
+  camera.position.clone = function () { return { x: this.x, y: this.y, z: this.z }; };
   const before = { ...camera.position };
   const oldAlpha = camera.alpha;
   freeCameraRotateInPlace(camera, 60, -18, 0.0045);
