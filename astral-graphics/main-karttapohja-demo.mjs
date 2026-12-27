@@ -1682,11 +1682,11 @@ try {
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
     }
     if (followBtn) {
-      followBtn.textContent = followWizard ? "🎥 Seuraa hahmoa ✓" : "🗺️ Vapaa kamera";
+      followBtn.textContent = followWizard ? "🎥 Seuraa enkeliä ✓" : "🗺️ Vapaa kamera";
       if (freeCameraTest) followBtn.style.display = "none";
     }
     if (povBtn) {
-      povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Hahmon silmistä";
+      povBtn.textContent = povMode ? "🎥 Seurantakamera" : "👁️ Enkelin silmistä";
       if (freeCameraTest) povBtn.style.display = "none";
     }
     // Hahmon valinta + toiminnot (vain walk-tilassa): Hyppy ja
