@@ -53,6 +53,7 @@ import { createSenatintoriReitti } from "../games/senatintori-reitti01.mjs";
 import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PELI_PORTAAT_ESTE, SENATINTORI_PELI_TASOJA, SENATINTORI_PELI_KORKEAT_KRISTALLIT, peliIsNightLevel, peliFreezeStatus, peliKaruselliNopeus, createPeli, resetPeli, peliStep, peliHudText, peliHudHint, peliMarkers, savePeli, loadPeli } from "../games/senatintori-peli01.mjs";
 import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
+import { createReaperRenderer, REAPER_ID, stepReaperCharacter } from "./Viikatemies01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
@@ -910,7 +911,8 @@ try {
   }
   let wizardRendererV1 = null;
   let wizardRenderer30 = null;
-  let wizardRenderer = null;
+  const reaperRenderer = createReaperRenderer(Babylon, scene);
+  let wizardRenderer = reaperRenderer;
   let spark30 = null;
   let sparkLight30 = null;
   let crystalGlow30 = null;
@@ -1179,7 +1181,8 @@ try {
   // uuden taikurin; muuten viimeksi pelattu, sitten tallennettu 3.0, tai V1.
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
-  let character = TAIKURI30_ID; // Ajotilassa vain Taikuri 3.0.
+  const requestedCharacter = new URLSearchParams(window.location.search).get("hahmo");
+  let character = requestedCharacter === TAIKURI30_ID ? TAIKURI30_ID : REAPER_ID; // Viikatemies on oletushahmo.
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
@@ -1194,16 +1197,17 @@ try {
   let roadsterState = { ...ROADSTER_START, speed: 0 };
   let vehicleExitRequested = false;
   const vehicleActionBtn = document.querySelector("#vehicleActionBtn");
-  wizardRenderer = character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1;
+  wizardRenderer = character === REAPER_ID ? reaperRenderer : (character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1);
   if (wizardRendererV1) {
-    wizardRendererV1.root.setEnabled(character !== TAIKURI30_ID && !hideWizardsForGhostTest);
-    wizardRendererV1.hatRoot.setEnabled(character !== TAIKURI30_ID && !hideWizardsForGhostTest);
+    wizardRendererV1.root.setEnabled(character === "taikuri" && !hideWizardsForGhostTest);
+    wizardRendererV1.hatRoot.setEnabled(character === "taikuri" && !hideWizardsForGhostTest);
   }
   if (wizardRenderer30) {
     wizardRenderer30.root.setEnabled(character === TAIKURI30_ID && !hideWizardsForGhostTest);
     wizardRenderer30.hatRoot.setEnabled(character === TAIKURI30_ID && !hideWizardsForGhostTest);
     wizardRenderer30.rabbitRoot.setEnabled(false);
   }
+  reaperRenderer.root.setEnabled(character === REAPER_ID && !hideWizardsForGhostTest);
   if (wizardRenderer) {
     const seat = roadster.seatPosition();
     wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y;
@@ -1216,7 +1220,7 @@ try {
     savePeli(window.localStorage, peli);
   }
   function saveProgressV1() {
-    if (character === TAIKURI30_ID) return;
+    if (character !== "taikuri") return;
     saveTaikuri(window.localStorage, { x: wiz.x, z: wiz.z, yaw: wiz.yaw });
     savePeli(window.localStorage, peli);
   }
@@ -1228,17 +1232,19 @@ try {
     saveProgress30();
     saveProgressV1();
     const is30 = id === TAIKURI30_ID;
-    character = is30 ? TAIKURI30_ID : "taikuri";
+    const isReaper = id === REAPER_ID;
+    character = isReaper ? REAPER_ID : (is30 ? TAIKURI30_ID : "taikuri");
     if (wizardRendererV1) {
-      wizardRendererV1.root.setEnabled(!is30 && !povMode && !hideWizardsForGhostTest);
-      wizardRendererV1.hatRoot.setEnabled(!is30 && !povMode && !hideWizardsForGhostTest);
+      wizardRendererV1.root.setEnabled(!is30 && !isReaper && !povMode && !hideWizardsForGhostTest);
+      wizardRendererV1.hatRoot.setEnabled(!is30 && !isReaper && !povMode && !hideWizardsForGhostTest);
     }
     if (wizardRenderer30) {
       wizardRenderer30.root.setEnabled(is30 && !povMode && !hideWizardsForGhostTest);
       wizardRenderer30.hatRoot.setEnabled(is30 && !povMode && !hideWizardsForGhostTest);
       wizardRenderer30.rabbitRoot.setEnabled(false);
     }
-    wizardRenderer = is30 ? wizardRenderer30 : wizardRendererV1;
+    reaperRenderer.root.setEnabled(isReaper && !povMode && !hideWizardsForGhostTest);
+    wizardRenderer = isReaper ? reaperRenderer : (is30 ? wizardRenderer30 : wizardRendererV1);
     // Viimeksi pelattu talteen (korjauskierros 2): latauksen
     // jälkeen jatketaan samalla hahmolla, ei tallennetulla 3.0:lla.
     saveLastCharacter(window.localStorage, character);
@@ -1675,22 +1681,26 @@ try {
     // Voitontanssi ja Ripaska ovat 3.0:n omia (kristallisauva +
     // 3.0:n tanssiklipit; V1:llä ei ole niitä), Heilautus V1:n.
     const is30 = character === TAIKURI30_ID;
+    const isReaper = character === REAPER_ID;
     const show30 = (id, visible) => { const b = document.querySelector(id); if (b) b.style.display = visible ? "" : "none"; };
     const inWalk = wiz.mode === "walk";
     show30("#wizardJumpBtn", inWalk);
-    show30("#wizardSpellBtn", is30 && inWalk);
+    show30("#wizardSpellBtn", (is30 || isReaper) && inWalk);
     // Kehityskierros 1: loitsun jäähdytys näkyy napissa
     // (3.0:n jäädytys, 10 s) — pelaaja näkee milloin loitsu
     // on taas käytettävissä. updateWizardButtons ajetaan
     // 100 ms välein (tramTimer), joten luku päivittyy.
     const spellBtn = document.querySelector("#wizardSpellBtn");
-    if (spellBtn && is30 && inWalk) {
+    if (spellBtn && isReaper && inWalk) spellBtn.textContent = "⚔️ Viikatteen heilautus";
+    else if (spellBtn && is30 && inWalk) {
       const freeze = peliFreezeStatus(peli);
       spellBtn.textContent = freeze.ready ? "✨ Loitsu" : `✨ Loitsu (${freeze.readyIn} s)`;
     }
     show30("#wizardBowBtn", inWalk);
     show30("#wizardVictoryBtn", is30 && inWalk);
     show30("#wizardRipaskaBtn", is30 && inWalk);
+    const hoodRatBtn = document.querySelector("#wizardBowBtn");
+    if (hoodRatBtn) hoodRatBtn.textContent = isReaper ? "🐀 Huppu ja rotta" : "🙇 Kumarrus";
     if (vehicleActionBtn) vehicleActionBtn.addEventListener("click", () => {
     if (wiz.mode === "drive") { vehicleExitRequested = true; return; }
     if (!roadsterCanEnter(roadsterState, wiz)) return;
@@ -1704,8 +1714,8 @@ try {
   });
   const waveBtn = document.querySelector("#wizardWaveBtn");
     if (waveBtn) waveBtn.style.display = is30 ? "none" : "";
-    const v1 = document.querySelector("#charV1Btn"), v30 = document.querySelector("#char30Btn");
-    if (v1) v1.style.opacity = is30 ? 0.55 : 1;
+    const reaperBtn = document.querySelector("#charReaperBtn"), v30 = document.querySelector("#char30Btn");
+    if (reaperBtn) reaperBtn.style.opacity = isReaper ? 1 : 0.55;
     if (v30) v30.style.opacity = is30 ? 1 : 0.55;
     // Ohjainlaatikot (2026-12-23, vaihe 2b): näkyvyys napin
     // display-tiloista — samat ehdot kuin yllä, ei uutta logiikkaa.
@@ -2331,7 +2341,22 @@ try {
           if (wasCraneLeg === 1) { craneWalkStage = 2; setWalkTarget({ x: 152, z: 66.5 }); }
         } else input = { x: dir.x, z: dir.z };
       }
-      if (character === TAIKURI30_ID) {
+      if (character === REAPER_ID) {
+        let actionReq = null;
+        if (reaperScytheReq) { actionReq = "scythe"; reaperScytheReq = false; }
+        else if (reaperHoodRatReq) { actionReq = "hoodRat"; reaperHoodRatReq = false; }
+        wiz = stepReaperCharacter(wiz, { move: input, run: sampledWalk.run, action: actionReq }, dt, {
+          groundYAt,
+          resolveMove: (fromX, fromZ, toX, toZ) => {
+            const resolved = resolveWizardMove(fromX, fromZ, toX, toZ, wizardObstacles, {
+              groundYAt, stairsAt: kirkkoPortaatAlueella, airborne: false,
+            });
+            return { x: resolved.x, z: resolved.z };
+          },
+        });
+        wiz.x = Math.max(-165, Math.min(165, wiz.x));
+        wiz.z = Math.max(-145, Math.min(145, wiz.z));
+      } else if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
         // törmäykset kirjaston estäjiin (world.obstacles()).
         const run = sampledWalk.run;
@@ -2499,149 +2524,174 @@ try {
     if (waveT > 2.2) waveT = -1;
     if (bowT >= 0) bowT += dt;
     if (bowT > 1.6) bowT = -1; // D16V-bow-klippi on 1,6 s
-    const live = cloneParts(wizardRenderer.wizard);
-    if (wiz.mode === "ride" || wiz.mode === "cab" || wiz.mode === "drive") {
-      sitPose(live);
-      if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
-      else idlePose(live); // rento asento myös istuessa (kädet syliin)
-    } else if (waveT >= 0 && wiz.mode !== "climb") {
-      wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
-    } else if (bowT >= 0 && wiz.mode !== "climb" && character !== TAIKURI30_ID) {
-      // V1:n kumarrus (D16V "bow"); 3.0:n kumarrus on alempana
-      // tilakoneen bowPose-kutsuna, ei tässä.
-      wizardModel.D16V.pose(live, { clip: "bow" }, bowT);
-    } else if (wiz.mode === "climb") {
-      wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
-    } else {
-      wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
-      idlePose(live); // rento normaaliasento — ei laatikon kantoa (Mika 2026-12-19)
-    }
-    // Taikuri 3.0 (vain walk-tilassa): loitsu/emotet korvaavat
-    // heilautuksen; sauva selästä käteen ja takaisin. Pohja on
-    // yllä oleva idle + rento, toiminto poseerataan sen päälle.
-    let bowTilt30 = 0;
-    let sparkK30 = 0;
-    if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
-      const a = wiz.action;
-      if (a.kind === "spell") {
-        const mix = spellMix(a.t);
-        wizardModel.D16V.pose(live, { clip: "point" }, a.t);
-        wandToHand(live, mix.draw * (1 - mix.back));
-        sparkK30 = mix.spark;
-      } else if (a.kind === "bow") {
-        bowPose(live, a.t / 1.2);
-        bowTilt30 = bowAngle(a.t / 1.2);
-      } else if (a.kind === "victory") {
-        victoryPose(live, a.t / 2.0);
-      } else if (a.kind === "ripaska") {
-        ripaskaPose(live, a.t / 2.4);
+    if (character === REAPER_ID) {
+      reaperRenderer.update({
+        moving: !!wiz.moving, walkPhase: wiz.walkPhase || 0,
+        walkAmp: wiz.walkAmp || 0, mode: wiz.mode, action: wiz.action,
+      });
+      if (wiz.mode === "drive") {
+        const seat = roadster.seatPosition();
+        reaperRenderer.root.position.set(seat.x, seat.y, seat.z);
+        reaperRenderer.root.rotation.y = roadsterState.yaw;
+      } else if (wiz.mode === "ride") {
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram) {
+          const pose = tram.run.pose();
+          const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+          reaperRenderer.root.position.set(wp[0], wp[1], wp[2]);
+          reaperRenderer.root.rotation.y = tramWorldYaw(pose.headingRad);
+        }
+      } else {
+        const y = wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z));
+        reaperRenderer.root.position.set(wiz.x, y, wiz.z);
+        reaperRenderer.root.rotation.y = wiz.yaw;
       }
-    }
-    // Sauvan koristeet takaisin sauvan akselille (3.0): heilautus
-    // (D16V-wave) siirtää sauvan käteen suoraan, loitsu wandToHandin
-    // kautta — koristeet seuraavat kummassakin. V1:llä ei vaikutusta.
-    recenterWandDecorations(live);
-    // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
-    // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
-    // jälkeen posetetuista kämmenistä, joten ne seuraavat mukana.
-    if (wiz.mode === "walk" && (wiz.walkAmp || 0) > 0.01) {
-      walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
-    }
-    // Kiipeämisasento: kädet kurkottavat vuorotellen ylös, jalat
-    // astuvat askelmalle — vaihe kiivetyn matkan mukaan (kuten kävely).
-    if (wiz.mode === "climb") {
-      climbPose(live, wiz.climbPhase || 0);
-    }
-    const freshFingers = wizardModel.D16W.fingers(live);
-    for (let i = 0; i < freshFingers.length && wizardRenderer.fingerStart + i < live.length; i++) {
-      live[wizardRenderer.fingerStart + i] = freshFingers[i];
-    }
-    // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
-    // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
-    if (waveT >= 0) gripFingers(live, "Oikea", 1);
-    if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
-    // 3.0:n loitsu: oikea käsi puristaa sauvan ympärille (vahvempi ote).
-    if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action?.kind === "spell" && spellMix(wiz.action.t).point) gripFingers30(live, "Oikea", 1);
-    wizardRenderer.sync(live);
-    if (wiz.mode === "drive") {
-      const seat = roadster.seatPosition();
-      wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
-      wizardRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
-      if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
-    } else if (wiz.mode === "ride") {
-      // Kyydissä loitsun kipinä sammuu (toiminto jatkuu vasta
-      // poistuttaessa, sauva on selässä istuessa).
-      if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
-      const tram = trams.find((t) => t.key === wiz.tramKey);
-      if (tram) {
-        const pose = tram.run.pose();
-        const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
-        wizardRenderer.root.position = new Babylon.Vector3(wp[0], wp[1], wp[2]);
-        wizardRenderer.root.rotation = new Babylon.Vector3(0, tramWorldYaw(pose.headingRad), 0);
-        // Käännä kameraa ratikan mukana: käytävän suunnan maailmankulma
-        // kasvaa suunnan mukana, joten alpha kasvaa saman verran.
-        // Käyttäjän oma kierto säilyy, sillä lisätään vain ratikan
-        // muutos — kamera ei hyppää takaisin käytävälle, jos käyttäjä
-        // on kiertänyt sen muualle.
-        if (followWizard) {
-          if (wizardLastHeading === null) wizardLastHeading = pose.headingRad;
-          let dh = pose.headingRad - wizardLastHeading;
-          while (dh > Math.PI) dh -= 2 * Math.PI;
-          while (dh < -Math.PI) dh += 2 * Math.PI;
-          runtime.camera.alpha += dh;
-          wizardLastHeading = pose.headingRad;
+    } else {
+      const live = cloneParts(wizardRenderer.wizard);
+      if (wiz.mode === "ride" || wiz.mode === "cab" || wiz.mode === "drive") {
+        sitPose(live);
+        if (waveT >= 0) wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
+        else idlePose(live); // rento asento myös istuessa (kädet syliin)
+      } else if (waveT >= 0 && wiz.mode !== "climb") {
+        wizardModel.D16V.pose(live, { clip: "wave" }, waveT);
+      } else if (bowT >= 0 && wiz.mode !== "climb" && character !== TAIKURI30_ID) {
+        // V1:n kumarrus (D16V "bow"); 3.0:n kumarrus on alempana
+        // tilakoneen bowPose-kutsuna, ei tässä.
+        wizardModel.D16V.pose(live, { clip: "bow" }, bowT);
+      } else if (wiz.mode === "climb") {
+        wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
+      } else {
+        wizardModel.D16V.pose(live, { clip: "idle" }, nowSec);
+        idlePose(live); // rento normaaliasento — ei laatikon kantoa (Mika 2026-12-19)
+      }
+      // Taikuri 3.0 (vain walk-tilassa): loitsu/emotet korvaavat
+      // heilautuksen; sauva selästä käteen ja takaisin. Pohja on
+      // yllä oleva idle + rento, toiminto poseerataan sen päälle.
+      let bowTilt30 = 0;
+      let sparkK30 = 0;
+      if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action) {
+        const a = wiz.action;
+        if (a.kind === "spell") {
+          const mix = spellMix(a.t);
+          wizardModel.D16V.pose(live, { clip: "point" }, a.t);
+          wandToHand(live, mix.draw * (1 - mix.back));
+          sparkK30 = mix.spark;
+        } else if (a.kind === "bow") {
+          bowPose(live, a.t / 1.2);
+          bowTilt30 = bowAngle(a.t / 1.2);
+        } else if (a.kind === "victory") {
+          victoryPose(live, a.t / 2.0);
+        } else if (a.kind === "ripaska") {
+          ripaskaPose(live, a.t / 2.4);
         }
       }
-    } else {
-      // Korkeus on absoluuttinen (wiz.y): kävelyssä V1:n y
-      // napsautetaan groundYAt:iin ja 3.0:n y tulee
-      // taikuri30Stepistä — portaat/terassi nousevat alla.
-      // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
-      // palauttaisi maan (0,06 m), koska tikkaiden kohta on
-      // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
-      // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
-      // on tasanteen rajauksen ulkopuolella (z 69,5), joten
-      // groundYAt palauttaisi maan.
-      const y = wiz.mode === "climb"
-        ? wiz.y
-        : wiz.mode === "cab"
-          ? CRANE_CAB.floorY
-          : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
-      wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
-      wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
-      // Kumarrus: hattu kallistuu mukana (3.0).
-      if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
-      // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
-      if (spark30 && sparkK30 > 0.01) {
-        const wand = live.find((p) => p.name === "Taikurin sauva");
-        const tip = wand?.points?.[1];
-        if (tip) {
-          const c = Math.cos(wiz.yaw), s = Math.sin(wiz.yaw);
-          const world = [tip[0] * c + tip[2] * s + wiz.x, tip[1] + y, -tip[0] * s + tip[2] * c + wiz.z];
-          spark30.setEnabled(true);
-          spark30.position = new Babylon.Vector3(...world);
-          spark30.scaling = new Babylon.Vector3(sparkK30, sparkK30, sparkK30);
-          sparkLight30.position = new Babylon.Vector3(...world);
-          sparkLight30.intensity = 2 * sparkK30;
-          // Kristallihehku samaan paikkaan: sininen oktaedri, joka
-          // kasvaa osoituksen aikana (0,7–1,6×), + sininen valo.
-          if (crystalGlow30) {
-            const g = 0.7 + 0.9 * sparkK30;
-            crystalGlow30.setEnabled(true);
-            crystalGlow30.position = new Babylon.Vector3(...world);
-            crystalGlow30.scaling = new Babylon.Vector3(g, g, g);
-            crystalLight30.position = new Babylon.Vector3(...world);
-            crystalLight30.intensity = 3 * sparkK30;
+      // Sauvan koristeet takaisin sauvan akselille (3.0): heilautus
+      // (D16V-wave) siirtää sauvan käteen suoraan, loitsu wandToHandin
+      // kautta — koristeet seuraavat kummassakin. V1:llä ei vaikutusta.
+      recenterWandDecorations(live);
+      // Kävelyanimaatio: askeleet + käsien vastatahti (vaihe matkan
+      // mukaan, amplitudi nopeuden mukaan). Sormet johdetaan tämän
+      // jälkeen posetetuista kämmenistä, joten ne seuraavat mukana.
+      if (wiz.mode === "walk" && (wiz.walkAmp || 0) > 0.01) {
+        walkPose(live, wiz.walkPhase || 0, wiz.walkAmp || 0);
+      }
+      // Kiipeämisasento: kädet kurkottavat vuorotellen ylös, jalat
+      // astuvat askelmalle — vaihe kiivetyn matkan mukaan (kuten kävely).
+      if (wiz.mode === "climb") {
+        climbPose(live, wiz.climbPhase || 0);
+      }
+      const freshFingers = wizardModel.D16W.fingers(live);
+      for (let i = 0; i < freshFingers.length && wizardRenderer.fingerStart + i < live.length; i++) {
+        live[wizardRenderer.fingerStart + i] = freshFingers[i];
+      }
+      // Sormiotteet (Mika 2026-12-19): sauva heilautuksessa (oikea
+      // käsi) ja tikkaat kiivetessä (molemmat kädet puolan ympärillä).
+      if (waveT >= 0) gripFingers(live, "Oikea", 1);
+      if (wiz.mode === "climb") { gripFingers(live, "Oikea", 1); gripFingers(live, "Vasen", 1); }
+      // 3.0:n loitsu: oikea käsi puristaa sauvan ympärille (vahvempi ote).
+      if (character === TAIKURI30_ID && wiz.mode === "walk" && wiz.action?.kind === "spell" && spellMix(wiz.action.t).point) gripFingers30(live, "Oikea", 1);
+      wizardRenderer.sync(live);
+      if (wiz.mode === "drive") {
+        const seat = roadster.seatPosition();
+        wizardRenderer.root.position = new Babylon.Vector3(seat.x, seat.y, seat.z);
+        wizardRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
+        if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
+      } else if (wiz.mode === "ride") {
+        // Kyydissä loitsun kipinä sammuu (toiminto jatkuu vasta
+        // poistuttaessa, sauva on selässä istuessa).
+        if (spark30) { spark30.setEnabled(false); sparkLight30.intensity = 0; }
+        const tram = trams.find((t) => t.key === wiz.tramKey);
+        if (tram) {
+          const pose = tram.run.pose();
+          const wp = tramLocalToWorld(pose, [wiz.seat.x, TRAM_FLOOR_Y, wiz.seat.z]);
+          wizardRenderer.root.position = new Babylon.Vector3(wp[0], wp[1], wp[2]);
+          wizardRenderer.root.rotation = new Babylon.Vector3(0, tramWorldYaw(pose.headingRad), 0);
+          // Käännä kameraa ratikan mukana: käytävän suunnan maailmankulma
+          // kasvaa suunnan mukana, joten alpha kasvaa saman verran.
+          // Käyttäjän oma kierto säilyy, sillä lisätään vain ratikan
+          // muutos — kamera ei hyppää takaisin käytävälle, jos käyttäjä
+          // on kiertänyt sen muualle.
+          if (followWizard) {
+            if (wizardLastHeading === null) wizardLastHeading = pose.headingRad;
+            let dh = pose.headingRad - wizardLastHeading;
+            while (dh > Math.PI) dh -= 2 * Math.PI;
+            while (dh < -Math.PI) dh += 2 * Math.PI;
+            runtime.camera.alpha += dh;
+            wizardLastHeading = pose.headingRad;
           }
         }
-      } else if (spark30) {
-        spark30.setEnabled(false);
-        sparkLight30.intensity = 0;
-        if (crystalGlow30) {
-          crystalGlow30.setEnabled(false);
-          crystalLight30.intensity = 0;
+      } else {
+        // Korkeus on absoluuttinen (wiz.y): kävelyssä V1:n y
+        // napsautetaan groundYAt:iin ja 3.0:n y tulee
+        // taikuri30Stepistä — portaat/terassi nousevat alla.
+        // Tikkailla korkeus on kiipeämisen tila (wiz.y) — groundYAt
+        // palauttaisi maan (0,06 m), koska tikkaiden kohta on
+        // tasanteen rajauksen sisällä mutta onPlatform on jo nollattu.
+        // Ohjaamossa korkeus on ohjaamon lattia (40,25 m): istuin
+        // on tasanteen rajauksen ulkopuolella (z 69,5), joten
+        // groundYAt palauttaisi maan.
+        const y = wiz.mode === "climb"
+          ? wiz.y
+          : wiz.mode === "cab"
+            ? CRANE_CAB.floorY
+            : (wiz.y ?? groundYAt(wiz.x, wiz.z)) + ((wiz.walkAmp || 0) > 0.01 ? Math.abs(Math.sin(wiz.walkPhase || 0)) * 0.04 * (wiz.walkAmp || 0) : 0);
+        wizardRenderer.root.position = new Babylon.Vector3(wiz.x, y, wiz.z);
+        wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
+        // Kumarrus: hattu kallistuu mukana (3.0).
+        if (wizardRenderer.hatRoot) wizardRenderer.hatRoot.rotation = new Babylon.Vector3(bowTilt30 * Math.PI / 180, 0, 0);
+        // Kipinä sauvan kärkeen loitsun osoituksen aikana (3.0).
+        if (spark30 && sparkK30 > 0.01) {
+          const wand = live.find((p) => p.name === "Taikurin sauva");
+          const tip = wand?.points?.[1];
+          if (tip) {
+            const c = Math.cos(wiz.yaw), s = Math.sin(wiz.yaw);
+            const world = [tip[0] * c + tip[2] * s + wiz.x, tip[1] + y, -tip[0] * s + tip[2] * c + wiz.z];
+            spark30.setEnabled(true);
+            spark30.position = new Babylon.Vector3(...world);
+            spark30.scaling = new Babylon.Vector3(sparkK30, sparkK30, sparkK30);
+            sparkLight30.position = new Babylon.Vector3(...world);
+            sparkLight30.intensity = 2 * sparkK30;
+            // Kristallihehku samaan paikkaan: sininen oktaedri, joka
+            // kasvaa osoituksen aikana (0,7–1,6×), + sininen valo.
+            if (crystalGlow30) {
+              const g = 0.7 + 0.9 * sparkK30;
+              crystalGlow30.setEnabled(true);
+              crystalGlow30.position = new Babylon.Vector3(...world);
+              crystalGlow30.scaling = new Babylon.Vector3(g, g, g);
+              crystalLight30.position = new Babylon.Vector3(...world);
+              crystalLight30.intensity = 3 * sparkK30;
+            }
+          }
+        } else if (spark30) {
+          spark30.setEnabled(false);
+          sparkLight30.intensity = 0;
+          if (crystalGlow30) {
+            crystalGlow30.setEnabled(false);
+            crystalLight30.intensity = 0;
+          }
         }
       }
+  
     }
     if (wiz.mode === "drive") {
       runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
@@ -2747,6 +2797,7 @@ try {
   // Syöte: näppäimet + joystick + napit (HTML:ssä #controls).
   // Taikuri 3.0:n syötepyynnöt (tilakone kuluttaa ne askeleella).
   let jumpReq30 = false, spellReq30 = false, bowReq30 = false, victoryReq30 = false, ripaskaReq30 = false;
+  let reaperScytheReq = false, reaperHoodRatReq = false;
   // Kehityskierros 1: loitsun jäädytyspyyntö (asetetaan loitsun
   // alkaessa, kulutetaan peliaskeleessa samalla ruudulla).
   let freezeReq = null;
@@ -2763,7 +2814,10 @@ try {
       return;
     }
     wizardWalkControl.keyDown(e.code);
-    if (character === TAIKURI30_ID && wiz.mode === "walk") {
+    if (character === REAPER_ID && wiz.mode === "walk") {
+      if (e.code === "KeyL") reaperScytheReq = true;
+      if (e.code === "KeyB") reaperHoodRatReq = true;
+    } else if (character === TAIKURI30_ID && wiz.mode === "walk") {
       // 3.0: Välilyönti = hyppy, L = loitsu, B = kumarrus,
       // V = voitontanssi, R = ripaska, Shift = juoksu.
       if (e.code === "Space") { jumpReq30 = true; e.preventDefault(); }
@@ -2865,14 +2919,17 @@ try {
   const jumpBtn = document.querySelector("#wizardJumpBtn");
   if (jumpBtn) jumpBtn.addEventListener("click", () => { if (character === TAIKURI30_ID) jumpReq30 = true; else jumpReqV1 = true; });
   const spellBtn30 = document.querySelector("#wizardSpellBtn");
-  if (spellBtn30) spellBtn30.addEventListener("click", () => { spellReq30 = true; });
+  if (spellBtn30) spellBtn30.addEventListener("click", () => { if (character === REAPER_ID) reaperScytheReq = true; else spellReq30 = true; });
   const bowBtn = document.querySelector("#wizardBowBtn");
-  if (bowBtn) bowBtn.addEventListener("click", () => { if (character === TAIKURI30_ID) bowReq30 = true; else bowT = 0; });
+  if (bowBtn) bowBtn.addEventListener("click", () => { if (character === REAPER_ID) reaperHoodRatReq = true; else if (character === TAIKURI30_ID) bowReq30 = true; else bowT = 0; });
   const victoryBtn30 = document.querySelector("#wizardVictoryBtn");
   if (victoryBtn30) victoryBtn30.addEventListener("click", () => { victoryReq30 = true; });
   const ripaskaBtn30 = document.querySelector("#wizardRipaskaBtn");
   if (ripaskaBtn30) ripaskaBtn30.addEventListener("click", () => { ripaskaReq30 = true; });
-  // Hahmonvalinta on poistettu: tässä esikatselussa on vain Taikuri 3.0.
+  const reaperSelectBtn = document.querySelector("#charReaperBtn");
+  const taikuriSelectBtn = document.querySelector("#char30Btn");
+  if (reaperSelectBtn) reaperSelectBtn.addEventListener("click", () => setCharacter30(REAPER_ID));
+  if (taikuriSelectBtn) taikuriSelectBtn.addEventListener("click", () => setCharacter30(TAIKURI30_ID));
   window.addEventListener("pagehide", () => { saveProgress30(); saveProgressV1(); saveLastCharacter(window.localStorage, character); });
   // POV-katseen kääntö: veto kankaalla kääntää katsetta. ArcRotate-
   // kameran oma veto ohitetaan joka ruutu (alpha/beta/säde/kohde
