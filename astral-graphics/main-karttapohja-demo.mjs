@@ -3694,14 +3694,22 @@ try {
       // (2026-12-23: yhdistetty vanhan camera-avaimen kanssa —
       // diagissa oli kaksi camera-avainta, joista bundlessa
       // jälkimmäinen varjosti ensimmäisen ja position katosi.)
-      camera: {
+      camera: freeCameraTest ? {
         position: [Math.round(runtime.camera.position.x * 100) / 100, Math.round(runtime.camera.position.y * 100) / 100, Math.round(runtime.camera.position.z * 100) / 100],
-        alpha: Math.round((freeCameraTest ? runtime.camera.rotation.y : runtime.camera.alpha) * 100) / 100,
-        beta: Math.round((freeCameraTest ? Math.PI / 2 - runtime.camera.rotation.x : runtime.camera.beta) * 100) / 100,
-        radius: freeCameraTest ? null : Math.round(runtime.camera.radius * 100) / 100,
+        alpha: Math.round(runtime.camera.rotation.y * 100) / 100,
+        beta: Math.round((Math.PI / 2 - runtime.camera.rotation.x) * 100) / 100,
+        radius: null,
         target: (() => { const t = cameraLookPoint(); return [Math.round(t.x * 100) / 100, Math.round(t.y * 100) / 100, Math.round(t.z * 100) / 100]; })(),
-        lowerRadiusLimit: freeCameraTest ? null : runtime.camera.lowerRadiusLimit,
-        upperRadiusLimit: freeCameraTest ? null : runtime.camera.upperRadiusLimit,
+        lowerRadiusLimit: null,
+        upperRadiusLimit: null,
+      } : {
+        position: [Math.round(runtime.camera.position.x * 100) / 100, Math.round(runtime.camera.position.y * 100) / 100, Math.round(runtime.camera.position.z * 100) / 100],
+        alpha: Math.round(runtime.camera.alpha * 100) / 100,
+        beta: Math.round(runtime.camera.beta * 100) / 100,
+        radius: Math.round(runtime.camera.radius * 100) / 100,
+        target: [Math.round(runtime.camera.target.x * 100) / 100, Math.round(runtime.camera.target.y * 100) / 100, Math.round(runtime.camera.target.z * 100) / 100],
+        lowerRadiusLimit: runtime.camera.lowerRadiusLimit,
+        upperRadiusLimit: runtime.camera.upperRadiusLimit,
       },
       // Lounaiskulman laatikon tunnistus (2026-12-17): selaintarkistus
       // näki raiteella ~4–5 m vaalean laatikon, jota kirjasto-/
