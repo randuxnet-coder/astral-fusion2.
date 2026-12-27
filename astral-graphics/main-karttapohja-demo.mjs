@@ -245,6 +245,13 @@ try {
     // FreeCamera ei käytä orbit-sädettä, beta-rajoja eikä kohdepistettä.
     createFreeCameraControls({ canvas, camera: runtime.camera, Babylon });
   }
+  function cameraLookPoint(distance = 100) {
+    if (freeCameraTest) {
+      const forward = runtime.camera.getDirection(new Babylon.Vector3(0, 0, 1));
+      return runtime.camera.position.add(forward.scale(distance));
+    }
+    return runtime.camera.target;
+  }
   // Korjauskierros 2: Babylonin oletus-pan (kahden sormen veto)
   // pois päältä — se siirsi kameran kohteen rajattomasti ja
   // jätti 3D:n harmaaksi tyhjiöksi. Kohteen siirto on 2D-kartan
@@ -1582,7 +1589,10 @@ try {
     const climb = climbableLadder();
     const cab = cabEnterable();
     const slewBack = wiz.mode === "cab" && !isCraneAligned(craneSlew);
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""} · säde ${runtime.camera.radius.toFixed(1)} m · z ${wiz.z.toFixed(0)}`;
+    const cameraLabel = freeCameraTest
+      ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
+      : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${character === TAIKURI30_ID ? `${wiz.action ? ` · ${wiz.action.kind}` : ""}${wiz.airborne ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const boardBtn = document.querySelector("#wizardBoardBtn");
@@ -3018,7 +3028,7 @@ try {
   // vieressä oleva lohko katoa, kun katse on muualla
   // (korjauskierros 2026-12-15 (2), kohta 5). Päivitetään FPS-rivillä.
   function applyChunkVisibility() {
-    const t = runtime.camera.target;
+    const t = cameraLookPoint();
     const focus = [t.x, t.y, t.z];
     const p = runtime.camera.position;
     const cameraPosition = [p.x, p.y, p.z];
@@ -3047,14 +3057,15 @@ try {
   }
 
   function setCameraTo(position, target) {
-    // Palauta/näkymänvaihto: täysi reset (korjauskierros 4,
-    // kohta 4) — pelkkä alpha/beta/radius/target -asetus jätti
-    // inertian ja interpolaation voimaan, joten kamera näytti
-    // jäävän vanhaan näkymään. Virheet näytetään (ei hiljaista
-    // nielemistä): apuikkunan viewClick nielaisee poikkeukset,
-    // joten vika jäisi muuten näkymättömiin.
+    // Vapaassa tilassa target on vain hetkellinen suuntavektori:
+    // FreeCamera.setTarget laskee suunnan, mutta ei tallenna kohdelukkoa.
     try {
-      resetKarttapohjaCamera(runtime.camera, position, target);
+      if (freeCameraTest) {
+        runtime.camera.position.copyFrom(new Babylon.Vector3(...position));
+        runtime.camera.setTarget(new Babylon.Vector3(...target));
+      } else {
+        resetKarttapohjaCamera(runtime.camera, position, target);
+      }
     } catch (error) {
       console.error("Astral karttapohja: kameran asetus epäonnistui", error);
       errorBox.textContent = `Kameranäkymän vaihto epäonnistui: ${error.message || error}`;
@@ -3087,8 +3098,14 @@ try {
     if (povMode) setPovMode(false);
     followWizard = false;
     wizardSnapTarget = false;
-    runtime.camera.target.x = x;
-    runtime.camera.target.z = z;
+    if (freeCameraTest) {
+      const focus = cameraLookPoint();
+      runtime.camera.position.x += x - focus.x;
+      runtime.camera.position.z += z - focus.z;
+    } else {
+      runtime.camera.target.x = x;
+      runtime.camera.target.z = z;
+    }
     updateWizardButtons();
   }
 
@@ -3357,14 +3374,14 @@ try {
     world,
     getCamera: () => {
       const p = runtime.camera.position;
-      const t = runtime.camera.target;
-      // Korjauskierros 7, kohta 1: arc-parametrit mukaan —
-      // position on johdettu ja hetken vanha näkymän vaihdon
-      // jälkeen, alpha/beta/radius ovat arvovaltaiset.
+      const t = cameraLookPoint();
+      // Vapaassa tilassa target on vain 100 m:n suuntapiste, ei kameran
+      // ohjauspiste. 2D-apunäkymä saa siitä katselusuunnan.
       return {
         position: [p.x, p.y, p.z], target: [t.x, t.y, t.z],
-        alpha: runtime.camera.alpha, beta: runtime.camera.beta,
-        radius: runtime.camera.radius,
+        alpha: freeCameraTest ? runtime.camera.rotation.y : runtime.camera.alpha,
+        beta: freeCameraTest ? Math.PI / 2 - runtime.camera.rotation.x : runtime.camera.beta,
+        radius: freeCameraTest ? null : runtime.camera.radius,
       };
     },
     setCameraView,
@@ -3598,7 +3615,7 @@ try {
         // 9 m, mutta tarkistaja mittasi 4–6 m — kenttä on tässä
         // avainkenttien joukossa, jotta se on todennettavissa
         // ilman camera-olion etsimistä (se on yhä myös siellä).
-        cameraRadius: Math.round(runtime.camera.radius * 100) / 100,
+        cameraRadius: freeCameraTest ? null : Math.round(runtime.camera.radius * 100) / 100,
         stepError: wizardStepError,
         stepErrorCount: wizardStepErrorCount,
         freeze: peliFreezeStatus(peli),
@@ -3679,12 +3696,12 @@ try {
       // jälkimmäinen varjosti ensimmäisen ja position katosi.)
       camera: {
         position: [Math.round(runtime.camera.position.x * 100) / 100, Math.round(runtime.camera.position.y * 100) / 100, Math.round(runtime.camera.position.z * 100) / 100],
-        alpha: Math.round(runtime.camera.alpha * 100) / 100,
-        beta: Math.round(runtime.camera.beta * 100) / 100,
-        radius: Math.round(runtime.camera.radius * 100) / 100,
-        target: [Math.round(runtime.camera.target.x * 100) / 100, Math.round(runtime.camera.target.y * 100) / 100, Math.round(runtime.camera.target.z * 100) / 100],
-        lowerRadiusLimit: runtime.camera.lowerRadiusLimit,
-        upperRadiusLimit: runtime.camera.upperRadiusLimit,
+        alpha: Math.round((freeCameraTest ? runtime.camera.rotation.y : runtime.camera.alpha) * 100) / 100,
+        beta: Math.round((freeCameraTest ? Math.PI / 2 - runtime.camera.rotation.x : runtime.camera.beta) * 100) / 100,
+        radius: freeCameraTest ? null : Math.round(runtime.camera.radius * 100) / 100,
+        target: (() => { const t = cameraLookPoint(); return [Math.round(t.x * 100) / 100, Math.round(t.y * 100) / 100, Math.round(t.z * 100) / 100]; })(),
+        lowerRadiusLimit: freeCameraTest ? null : runtime.camera.lowerRadiusLimit,
+        upperRadiusLimit: freeCameraTest ? null : runtime.camera.upperRadiusLimit,
       },
       // Lounaiskulman laatikon tunnistus (2026-12-17): selaintarkistus
       // näki raiteella ~4–5 m vaalean laatikon, jota kirjasto-/
@@ -3785,7 +3802,7 @@ try {
   setCameraTo(framing.camera.position, framing.camera.target);
   // Taikurin seuranta on oletuksena päällä: kamera taikurin luo
   // (9 m), ei yleiskatsaukseen.
-  if (followWizard && wizardRenderer) {
+  if (followWizard && wizardRenderer && !freeCameraTest) {
     runtime.camera.target = new Babylon.Vector3(wiz.x, 1.1, wiz.z);
     runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
   }
