@@ -97,3 +97,22 @@ test("Babylon FreeCamera forward axis points toward its setTarget in the right-h
   scene.dispose();
   engine.dispose();
 });
+
+test("Babylon FreeCamera rotation updates its real view direction without translating", async () => {
+  const { Babylon } = await import("./BabylonRuntime.mjs");
+  const { NullEngine } = await import("@babylonjs/core/Engines/nullEngine.js");
+  const engine = new NullEngine();
+  const scene = new Babylon.Scene(engine);
+  scene.useRightHandedSystem = true;
+  const camera = new Babylon.FreeCamera("free-camera-rotation-test", new Babylon.Vector3(0, 0, 0), scene);
+  camera.setTarget(new Babylon.Vector3(0, 0, 10));
+  const beforePosition = camera.position.clone();
+  const beforeDirection = camera.getDirection(new Babylon.Vector3(0, 0, -1)).normalize();
+  freeCameraRotateInPlace(camera, 80, 0);
+  const afterDirection = camera.getDirection(new Babylon.Vector3(0, 0, -1)).normalize();
+  const dot = beforeDirection.x * afterDirection.x + beforeDirection.y * afterDirection.y + beforeDirection.z * afterDirection.z;
+  assert.ok(dot < 0.99, "camera's rendered forward direction changes after rotation");
+  assert.ok(camera.position.equals(beforePosition), "camera position remains fixed");
+  scene.dispose();
+  engine.dispose();
+});
