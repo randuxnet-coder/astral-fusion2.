@@ -497,7 +497,7 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
   assert.ok(html.includes('id="wizardSlewLeftBtn"'), "HTML:ssä on #wizardSlewLeftBtn");
   assert.ok(html.includes('id="wizardSlewRightBtn"'), "HTML:ssä on #wizardSlewRightBtn");
-  assert.ok(html.includes("kääntää nosturia"), "ohje kertoo käännön ohjaamossa");
+  assert.ok(html.includes("Ajotila: joystickilla ohjaat autoa"), "ohje näyttää uuden ajotilan");
 });
 
 test("karttapohja-demo: nosturin yläosa pyörii maston akselilla, ei karkaa (pivot-korjaus 2026-12-23)", async () => {
@@ -586,7 +586,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   const html = readFileSync(resolve(root, "experiments/astral-graphics-chase01/karttapohja.html"), "utf8");
   assert.ok(html.includes('id="wizardHookUpBtn"'), "HTML:ssä on #wizardHookUpBtn");
   assert.ok(html.includes('id="wizardHookDownBtn"'), "HTML:ssä on #wizardHookDownBtn");
-  assert.ok(html.includes("nostaa/laskee koukkua"), "ohje kertoo koukun noston ohjaamossa");
+  assert.doesNotMatch(html, /nostaa\/laskee koukkua/, "vanha nosturiohje ei ole ajotilan ohjeessa");
 });
 
 test("karttapohja-demo: taikuri — rento asento + sormiotteet (2026-12-19)", () => {
