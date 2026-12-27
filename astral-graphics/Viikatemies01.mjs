@@ -98,7 +98,7 @@ function addMesh(B, scene, root, name, shape, material, position, scaling, rotat
 }
 
 /** Rakentaa Viikatemiehen täysin oman, proseduraalisen pelimallin. */
-export function createReaperRenderer(B, scene) {
+export export function createReaperRenderer(B, scene) {
   const root = new B.TransformNode("viikatemies-root", scene);
   const hoodRoot = new B.TransformNode("viikatemies-hood", scene);
   hoodRoot.parent = root;
@@ -201,10 +201,20 @@ export function createReaperRenderer(B, scene) {
     rightLeg.rotation.x = -gait;
     leftArm.rotation.x = -gait * 0.5;
     rightArm.rotation.x = gait * 0.5;
-    root.scaling.set(1, mode === "drive" ? 0.72 : 1, 1);
-    if (mode === "drive") {
+    const passenger = mode === "passenger" || mode === "drive";
+    root.scaling.set(1, passenger ? 0.82 : 1, 1);
+    leftLeg.position.y = passenger ? 0.76 : 0.22;
+    rightLeg.position.y = passenger ? 0.76 : 0.22;
+    leftLeg.position.z = passenger ? -0.12 : 0;
+    rightLeg.position.z = passenger ? -0.12 : 0;
+    if (passenger) {
+      // Pelkääjän paikalla jalat ovat koukussa ja kädet lepäävät sylissä.
       leftLeg.rotation.x = -0.82; rightLeg.rotation.x = -0.82;
-      leftArm.rotation.x = -0.28; rightArm.rotation.x = -0.18;
+      leftArm.rotation.x = -0.28; rightArm.rotation.x = -0.28;
+      leftArm.rotation.z = -0.08; rightArm.rotation.z = 0.08;
+    } else {
+      leftArm.rotation.z = 0;
+      rightArm.rotation.z = 0;
     }
     let hoodTilt = 0;
     let hoodReveal = 0;
