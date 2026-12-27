@@ -217,10 +217,21 @@ try {
   scene.useRightHandedSystem = true;
   runtime = createSenaatintoriGraphicsScene(Babylon, core.engine, canvas, scene);
   if (freeCameraTest) {
-    // Irrota ArcRotateCamera:n oletuseleohjaus: kaikki eleet käsitellään
-    // omassa ohjaimessa, jotta yksi sormi / kaksi sormea / nipistys
-    // eivät kilpaile keskenään.
-    runtime.camera.detachControl?.();
+    // Korvaa ArcRotateCamera aidolla FreeCamera:lla. Aloituskuva säilyy,
+    // mutta kohdepistettä ei siirretä eikä käytetä enää kameran ohjaukseen.
+    const orbitCamera = runtime.camera;
+    const startPosition = orbitCamera.position.clone();
+    const startTarget = orbitCamera.getTarget();
+    const freeCamera = new Babylon.FreeCamera("senatintori-free-camera", startPosition, scene);
+    freeCamera.setTarget(startTarget);
+    freeCamera.minZ = orbitCamera.minZ;
+    freeCamera.maxZ = orbitCamera.maxZ;
+    freeCamera.fov = orbitCamera.fov;
+    freeCamera.inertia = 0;
+    scene.activeCamera = freeCamera;
+    runtime.camera = freeCamera;
+    orbitCamera.detachControl?.();
+    orbitCamera.dispose();
   }
   // Karttapohjan mitat (330×290 m) vaativat laajemmat rajat kuin
   // Chase-demon lohikäärmenäkymä: aloituskamera on ~226 m päässä,
@@ -231,12 +242,7 @@ try {
   // (kävely 6 m, ratikassa 1,6 m) — oletusalaraja 60 m estäisi sen.
   runtime.camera.lowerRadiusLimit = 1;
   if (freeCameraTest) {
-    // Ei kartan, hahmon, horisontin tai esteiden rajaamaa kameraa.
-    runtime.camera.lowerRadiusLimit = 0.25;
-    runtime.camera.upperRadiusLimit = 100000;
-    runtime.camera.lowerBetaLimit = 0.001;
-    runtime.camera.upperBetaLimit = Math.PI - 0.001;
-    runtime.camera.panningSensibility = 0;
+    // FreeCamera ei käytä orbit-sädettä, beta-rajoja eikä kohdepistettä.
     createFreeCameraControls({ canvas, camera: runtime.camera, Babylon });
   }
   // Korjauskierros 2: Babylonin oletus-pan (kahden sormen veto)
