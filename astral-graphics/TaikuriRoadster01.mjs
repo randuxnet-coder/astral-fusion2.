@@ -1,5 +1,10 @@
 // Taikuri 3.0 — avoin roadster ja kevyt ajodynamiikka.
 export const ROADSTER_START = Object.freeze({ x: 6, z: 28, yaw: 0 });
+export const ROADSTER_SEATS = Object.freeze({
+  driver: Object.freeze({ x: -0.36, y: 0.06, z: -0.10 }),
+  passenger: Object.freeze({ x: 0.36, y: 0.06, z: -0.10 }),
+  steeringWheel: Object.freeze({ x: -0.36, y: 1.16, z: 0.53 }),
+});
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function stepRoadsterState(state, axes, dt, blocked=()=>false) {
   const d=clamp(Number(dt)||0,0,0.1);
@@ -57,6 +62,17 @@ export function createTaikuriRoadster(B, scene, start=ROADSTER_START) {
   box("roadster-undertray",[0,0.43,0],[1.52,0.16,3.55],trim);
   // Avoin kaksipaikkainen ohjaamo, istuimet ja matala kojelauta.
   box("roadster-dashboard",[0,0.91,0.72],[1.55,0.22,0.28],trim);
+  // Oikea ohjauspyörä, napa, kolme puolaa ja ohjauspylväs.
+  box("roadster-steering-column",[-0.36,1.04,0.34],[0.085,0.10,0.38],trim,[0.18,0,0]);
+  const steeringWheel = B.MeshBuilder.CreateTorus("roadster-steering-wheel", {
+    diameter: 0.50, thickness: 0.045, tessellation: 32,
+  }, scene);
+  add(steeringWheel, alloy, [-0.36,1.16,0.53], [1,1,1], [-Math.PI / 2,0,0]);
+  sphere("roadster-steering-hub",[-0.36,1.16,0.53],[0.12,0.12,0.075],trim);
+  for (const [i,angle] of [-Math.PI/2, Math.PI/6, 5*Math.PI/6].entries()) {
+    const spoke = B.MeshBuilder.CreateBox("roadster-steering-spoke-" + i,{size:1},scene);
+    add(spoke,trim,[-0.36,1.16,0.53],[0.035,0.22,0.035],[0,0,angle]);
+  }
   for(const x of [-0.36,0.36]){
     const seat=sphere("roadster-seat-base",[x,0.78,-0.18],[0.34,0.16,0.46],leather);
     sphere("roadster-seat-back",[x,1.02,-0.48],[0.34,0.48,0.16],leather);
@@ -92,12 +108,16 @@ export function createTaikuriRoadster(B, scene, start=ROADSTER_START) {
   function setPose(next,dt=1/60,steer=0){
     Object.assign(state,next);root.position.set(state.x,0,state.z);root.rotation.y=state.yaw;
     for(const w of wheels){w.wheel.rotation.x+=state.speed*dt/0.36;w.rim.rotation.x=w.wheel.rotation.x;if(w.front)w.wheel.rotation.y=steer*0.32;}
+    steeringWheel.rotation.z = steer * 0.55;
   }
   setPose(state);
   return {
     root,state,
     setPose,
-    seatPosition:()=>worldPoint({x:-0.36,y:0.98,z:-0.2}),
+    seatPosition:()=>worldPoint(ROADSTER_SEATS.driver),
+    driverSeatPosition:()=>worldPoint(ROADSTER_SEATS.driver),
+    passengerSeatPosition:()=>worldPoint(ROADSTER_SEATS.passenger),
+    steeringWheelPosition:()=>worldPoint(ROADSTER_SEATS.steeringWheel),
     exitPosition:()=>worldPoint({x:-1.55,y:0.06,z:-0.05}),
     dispose:()=>root.dispose(false,true),
   };

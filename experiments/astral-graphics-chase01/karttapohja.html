@@ -13,6 +13,9 @@
     #hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:132;pointer-events:none}
     #panel{display:inline-block;max-width:min(94vw,560px);padding:10px 12px;border:1px solid #536a7d;border-radius:12px;background:#101b29e8;box-shadow:0 5px 22px #0006}
     #title{font-weight:700;font-size:14px}
+    #characterSelect{display:none!important;gap:6px;margin-top:7px;pointer-events:auto}
+    #characterSelect button{font:inherit;font-size:11px;font-weight:650;color:#eef4f7;background:#26394b;border:1px solid #72899b;border-radius:8px;padding:6px 9px;cursor:pointer}
+    #characterSelect button:active{transform:scale(.97)}
     #status{margin-top:4px;font-size:12px;line-height:1.45;color:#b9ccd8;overflow-wrap:anywhere}
     #help{margin-top:4px;font-size:11px;color:#8fa9ba}
     #error{color:#ffb4a9}
@@ -122,26 +125,39 @@
     #muteBtn{pointer-events:auto;min-width:44px;min-height:44px;font:inherit;font-size:20px;color:#eef4f7;background:#101b29cc;border:1px solid #536a7d;border-radius:999px;padding:0 12px;cursor:pointer}
     #muteBtn:active{transform:scale(.96)}
     #gameRecords{margin-top:4px;font-size:12px;color:#ffd76a}
-    /* Ajotilan käyttöliittymä: vain yksi joystick ja yksi tilanteinen toimintopainike. */
-    #menuBtn,#muteBtn,#actions,#drawerBackdrop,.ctrl-box{display:none!important}
+    /* Ajotilan käyttöliittymä: piilota toimintovalikko vain autossa.
+       Normaalissa kävely-, ratikka- ja nosturitilassa valikon on oltava
+       käytettävissä, jotta pelaaja pääsee pysäkille ja ohjaamoon. */
+    #controls[data-driving="true"] #menuBtn,
+    #controls[data-driving="true"] #muteBtn,
+    #controls[data-driving="true"] #actions,
+    #controls[data-driving="true"] #drawerBackdrop,
+    #controls[data-driving="true"] .ctrl-box{display:none!important}
     #vehicleActionBtn{pointer-events:auto;min-width:44px;min-height:48px;max-width:52vw;padding:12px 18px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
     #vehicleActionBtn:active{transform:scale(.96)}
+    #angelFlightControls{position:absolute;right:14px;bottom:64px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    #angelFlightControls button{pointer-events:auto;min-width:44px;min-height:44px;max-width:52vw;padding:10px 16px;border:1px solid #fff5;border-radius:999px;background:#e7bd6b;color:#101b29;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #0008;white-space:normal}
+    #angelFlightControls button:active{transform:scale(.96)}
   </style>
 </head>
 <body>
   <canvas id="renderCanvas" tabindex="0" aria-label="Senaatintorin karttapohjan 3D-näkymä"></canvas>
   <div id="hud"><div id="panel">
     <!-- Otsikko lyhyt (korjauskierros 6, ylätunniste PARTIAL):
-         "Astral · Senaatintori karttapohja (vaihe 1)" katkesi
+         "Astral · Senaatintori · Enkeli karttapohja (vaihe 1)" katkesi
          pienennettynä ("…karttapo…") ja puristi #statusShortin
          (taso/elämät/kristallit) näkymättömiin. Lyhyt otsikko
          jättää tilaa tilan lyhyelle riville. -->
     <div id="title">Astral · Senaatintori</div>
+    <div id="characterSelect" aria-label="Valitse pelihahmo">
+      <button id="charReaperBtn" type="button">☠ Viikatemies</button>
+      <button id="char30Btn" type="button">Taikuri 3.0</button>
+    </div>
     <div id="status">Ladataan karttapohjaa…</div>
     <div id="statusShort"></div>
     <!-- Kehityskierros 1: tarinakehys + ennätykset aloitusnäkymässä. -->
     <div id="gameRecords"></div>
-    <div id="help">Ajotila: joystickilla ohjaat autoa tai autosta poistumisen jälkeen Taikuri 3.0:a. Toimintopainike pysäyttää auton ja päästää ulos; autoon voi nousta uudelleen, kun olet enintään 3 metrin päässä pysäköidystä autosta. Kamera seuraa autoa ja jalan liikkuvaa Taikuria.</div>
+    <div id="help">Ajotila: joystickilla ohjaat autoa tai enkeliä. Enkeli liikkuu jalan joystickilla tai WASD/nuolinäppäimillä. Lähde lentoon ja laskeudu lentopainikkeella; lennon aikana voit nousta tai laskea erillisillä painikkeilla (näppäimistöllä Space/Ctrl). Auton voi jättää viereen, siihen voi nousta ja siitä voi poistua takaisin enkeliksi. Näppäimistöllä E vaihtaa enkelin ja auton välillä.</div>
     <div id="error" role="alert"></div>
   </div>
   <!-- Pelin tilannevihje (korjauskierros 4): paneelin ULKOPUOLELLA
@@ -159,6 +175,11 @@
   <div id="controls">
     <div id="stick" aria-label="Liikkumisjoystick"><div id="knob"></div></div>
     <button id="vehicleActionBtn" type="button" style="display:none" aria-label="Poistu autosta">Poistu autosta</button>
+    <div id="angelFlightControls" aria-label="Enkelin lentämisen ohjaimet">
+      <button id="angelFlightBtn" type="button" style="display:none">🪽 Lähde lentoon</button>
+      <button id="angelRiseBtn" type="button" style="display:none">⬆ Nouse</button>
+      <button id="angelDescendBtn" type="button" style="display:none">⬇ Lennä alemmas</button>
+    </div>
     <button id="menuBtn" type="button" aria-label="Avaa toimintovalikko" aria-expanded="false">✦ Toimi</button>
     <!-- Kehityskierros 1: äänten mykistys (44 px, aina näkyvissä). -->
     <button id="muteBtn" type="button" aria-label="Mykistä äänet" aria-pressed="false">🔊</button>
@@ -171,7 +192,7 @@
            luona/kyydissä, Nosturi vain nosturin luona/ohjaamossa.
            Napin id + toiminta säilyvät — vain säiliö muuttui. -->
       <div class="ctrl-box" data-box="taikuri">
-        <div class="ctrl-box-header"><span class="ctrl-box-title">🧙 Taikuri</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Taikuri-laatikko" data-box-collapse="taikuri">–</button></div>
+        <div class="ctrl-box-header"><span class="ctrl-box-title">🪽 Enkeli</span><button class="ctrl-box-collapse" type="button" aria-label="Sulje Taikuri-laatikko" data-box-collapse="taikuri">–</button></div>
         <div class="ctrl-box-body">
           <button id="wizardWaveBtn" type="button">🪄 Heilauta sauvaa</button>
           <button id="wizardJumpBtn" type="button" style="display:none">⬆️ Hyppy</button>
@@ -181,8 +202,8 @@
           <button id="wizardRipaskaBtn" type="button" style="display:none">💃 Ripaska</button>
           <button id="wizardStopBtn" type="button">🚏 Pysäkille (siirry)</button>
           <button id="wizardWalkToCraneBtn" type="button" style="display:none">🏗️ Kävele nosturille</button>
-          <button id="wizardFollowBtn" type="button">🎥 Seuraa taikuria ✓</button>
-          <button id="wizardPovBtn" type="button">👁️ Taikurin silmistä</button>
+          <button id="wizardFollowBtn" type="button">🎥 Seuraa enkeliä ✓</button>
+          <button id="wizardPovBtn" type="button">👁️ Enkelin silmistä</button>
           <!-- Hahmonvalinta täällä (ei #panelissa): diag-paneelin alla
                oleva 2D-apuikkuna peitti napit kapealla puhelimella, eikä
                niitä voinut napauttaa (2026-12-23). -->
