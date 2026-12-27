@@ -1379,6 +1379,7 @@ try {
   // veto on sormen paikka (nuppi näyttää sen), kulutuksessa
   // käytetään vastekäyrän läpi mennyttä arvoa — lyhyt veto
   // (~0,1–0,2) antoi 0,2–0,4 m/s eli 0 m käytännössä.
+  let lastWalkDiagnostics = null;
   let wizardLastTick = Date.now();
 
   function groundYAt(x, z) {
@@ -2304,6 +2305,13 @@ try {
         forward: { x: fwd[0], z: fwd[2] },
         right: { x: right[0], z: right[2] },
       });
+      lastWalkDiagnostics = {
+        character, mode: wiz.mode,
+        before: { x: wiz.x, z: wiz.z },
+        active: sampledWalk.active, run: sampledWalk.run,
+        move: { x: sampledWalk.move.x, z: sampledWalk.move.z },
+        input: null, after: null, rendered: null,
+      };
       // Manuaalinen liike peruuttaa kävelyn kohteeseen.
       const manualMove = sampledWalk.active;
       if (manualMove && walkTarget) setWalkTarget(null);
@@ -2356,6 +2364,10 @@ try {
         });
         wiz.x = Math.max(-165, Math.min(165, wiz.x));
         wiz.z = Math.max(-145, Math.min(145, wiz.z));
+        if (lastWalkDiagnostics) {
+          lastWalkDiagnostics.input = { x: input.x, z: input.z };
+          lastWalkDiagnostics.after = { x: wiz.x, z: wiz.z, moving: !!wiz.moving };
+        }
       } else if (character === TAIKURI30_ID) {
         // Taikuri 3.0: tilakone (kävely/juoksu/hyppy/loitsu/emotet) +
         // törmäykset kirjaston estäjiin (world.obstacles()).
@@ -2545,6 +2557,11 @@ try {
         const y = wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z));
         reaperRenderer.root.position.set(wiz.x, y, wiz.z);
         reaperRenderer.root.rotation.y = wiz.yaw;
+      }
+      if (lastWalkDiagnostics && wiz.mode === "walk") {
+        reaperRenderer.root.computeWorldMatrix?.(true);
+        const p = reaperRenderer.root.getAbsolutePosition?.() ?? reaperRenderer.root.position;
+        lastWalkDiagnostics.rendered = { x: p.x, y: p.y, z: p.z };
       }
     } else {
       const live = cloneParts(wizardRenderer.wizard);
@@ -3715,6 +3732,7 @@ try {
           z: Math.round(wizardRenderer.root.position.z * 100) / 100,
         } : null,
         rootAbsolutePosition: wizardRootAbsolutePosition,
+        walkDiagnostics: lastWalkDiagnostics,
         y: Math.round((wiz.mode === "cab" ? CRANE_CAB.floorY : (wiz.y ?? groundYAt(wiz.x, wiz.z))) * 100) / 100,
         mode: wiz.mode,
         character,
