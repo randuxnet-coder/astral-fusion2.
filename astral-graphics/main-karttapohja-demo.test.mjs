@@ -81,7 +81,7 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
 
 test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /let character = TAIKURI30_ID;/, "ajotila lukitsee Taikuri 3.0:n");
+  assert.match(source, /let character = requestedCharacter === TAIKURI30_ID \? TAIKURI30_ID : REAPER_ID;/, "Viikatemies on oletus ja Taikuri 3.0 valitaan eksplisiittisesti");
 });
 
 test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta", () => {
