@@ -1604,16 +1604,6 @@ try {
             : wiz.mode === "fly"
               ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
               : ` · enkeli (${wiz.x.toFixed(0)}, ${wiz.z.toFixed(0)})`;
-    const flightBtn = document.querySelector("#angelFlightBtn");
-    const riseBtn = document.querySelector("#angelRiseBtn");
-    const descendBtn = document.querySelector("#angelDescendBtn");
-    const inAngelMode = wiz.mode === "walk" || wiz.mode === "fly";
-    if (flightBtn) {
-      flightBtn.style.display = inAngelMode ? "" : "none";
-      flightBtn.textContent = wiz.mode === "fly" ? "🪽 Laskeudu" : "🪽 Lähde lentoon";
-    }
-    if (riseBtn) riseBtn.style.display = wiz.mode === "fly" ? "" : "none";
-    if (descendBtn) descendBtn.style.display = wiz.mode === "fly" ? "" : "none";
     const board = boardableTram();
     const climb = climbableLadder();
     const cab = cabEnterable();
@@ -1639,6 +1629,16 @@ try {
     const cabBtn = document.querySelector("#wizardCabBtn");
     const followBtn = document.querySelector("#wizardFollowBtn");
     const povBtn = document.querySelector("#wizardPovBtn");
+    const flightBtn = document.querySelector("#angelFlightBtn");
+    const riseBtn = document.querySelector("#angelRiseBtn");
+    const descendBtn = document.querySelector("#angelDescendBtn");
+    const inAngelMode = wiz.mode === "walk" || wiz.mode === "fly";
+    if (flightBtn) {
+      flightBtn.style.display = inAngelMode ? "" : "none";
+      flightBtn.textContent = wiz.mode === "fly" ? "🪽 Laskeudu" : "🪽 Lähde lentoon";
+    }
+    if (riseBtn) riseBtn.style.display = wiz.mode === "fly" ? "" : "none";
+    if (descendBtn) descendBtn.style.display = wiz.mode === "fly" ? "" : "none";
     const board = boardableTram();
     if (boardBtn) {
       const show = !!board;
