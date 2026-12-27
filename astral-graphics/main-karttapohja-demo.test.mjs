@@ -1445,7 +1445,7 @@ test("karttapohja-demo: vapaa kamera toimii ilman kohdelukkoa", () => {
   const controls = stripComments(readFileSync(resolve(root, "astral-graphics/FreeCameraControls01.mjs"), "utf8"));
   assert.match(source, /get\("vapaakamera"\) === "1"/, "vapaa kameratila käynnistyy URL-parametrilla");
   assert.match(source, /createFreeCameraControls\(\{ canvas, camera: runtime\.camera, Babylon \}\)/, "oma eleohjain liitetään kameraan");
-  assert.match(source, /if \(\(wiz\.mode === "walk" \|\| wiz\.mode === "drive"\) && !povMode && !freeCameraTest\)/, "kävely ja ajotila ohittavat rajat vain vapaan kameran testissä");
+  assert.match(source, /if \(\(wiz\.mode === "walk" \|\| wiz\.mode === "fly" \|\| wiz\.mode === "drive"\) && !povMode && !freeCameraTest\)/, "kävely ja ajotila ohittavat rajat vain vapaan kameran testissä");
   assert.match(source, /let followWizard = !hideWizardsForGhostTest && !freeCameraTest;/, "kamera ei seuraa hahmoa testitilassa");
   assert.match(source, /function stepWizard\(\) \{[\s\S]{0,180}?if \(!wizardRenderer \|\| freeCameraTest\) return;/, "hahmon sijainti ei muutu vapaan kameran testissä");
   assert.match(source, /new Babylon\.FreeCamera\(/, "testitila käyttää aitoa FreeCamera-kameraa");
