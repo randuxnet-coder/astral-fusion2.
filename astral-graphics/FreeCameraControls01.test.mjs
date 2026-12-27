@@ -91,9 +91,9 @@ test("Babylon FreeCamera forward axis points toward its setTarget in the right-h
   const camera = new Babylon.FreeCamera("free-camera-forward-test", new Babylon.Vector3(0, 0, 0), scene);
   const target = new Babylon.Vector3(0, 0, 10);
   camera.setTarget(target);
-  const forward = camera.getDirection(new Babylon.Vector3(0, 0, 1));
+  const forward = camera.getDirection(new Babylon.Vector3(0, 0, -1));
   const towardTarget = forward.x * target.x + forward.y * target.y + forward.z * target.z;
-  assert.ok(towardTarget > 0, `FreeCamera +Z points toward target (dot=${towardTarget})`);
+  assert.ok(towardTarget > 0, `FreeCamera -Z points toward target (dot=${towardTarget})`);
   scene.dispose();
   engine.dispose();
 });
