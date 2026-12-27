@@ -247,7 +247,7 @@ try {
   }
   function cameraLookPoint(distance = 100) {
     if (freeCameraTest) {
-      const forward = runtime.camera.getDirection(new Babylon.Vector3(0, 0, 1));
+      const forward = runtime.camera.getDirection(new Babylon.Vector3(0, 0, -1));
       return runtime.camera.position.add(forward.scale(distance));
     }
     return runtime.camera.target;
