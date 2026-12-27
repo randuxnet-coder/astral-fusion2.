@@ -2297,8 +2297,16 @@ try {
   function toggleAngelFlight() {
     if (wiz.mode === "walk") {
       setWalkTarget(null);
+      const takeoffGroundY = groundYAt(wiz.x, wiz.z);
       wiz.mode = "fly";
-      wiz.y = Math.max(groundYAt(wiz.x, wiz.z) + 3.5, 3.5);
+      // Pehmeä 1,8 s lentoonlähtö maan pinnalta; ei 3,5 m:n pystysuuntaista hyppyä.
+      wiz.y = takeoffGroundY;
+      wiz.flightTakeoff = {
+        fromY: takeoffGroundY,
+        targetY: takeoffGroundY + 3.5,
+        elapsed: 0,
+        duration: 1.8,
+      };
       wiz.airborne = true;
       wiz.moving = false;
       flightVerticalInput = 0;
@@ -2312,6 +2320,7 @@ try {
       }
       wiz.mode = "walk";
       wiz.y = landingY ?? WIZARD_GROUND_Y;
+      wiz.flightTakeoff = null;
       wiz.airborne = false;
       wiz.moving = false;
       flightVerticalInput = 0;
