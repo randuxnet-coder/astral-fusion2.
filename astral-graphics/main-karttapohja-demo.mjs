@@ -54,7 +54,7 @@ import { SENATINTORI_PELI_KRISTALLIT, SENATINTORI_PELI_KARUSELLI, SENATINTORI_PE
 import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "../games/senatintori-aani01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { createAngelRenderer } from "./AngelCharacter01.mjs";
-import { REAPER_ID, stepReaperCharacter } from "./Viikatemies01.mjs";
+import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
 import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
@@ -912,7 +912,9 @@ try {
   }
   let wizardRendererV1 = null;
   let wizardRenderer30 = null;
-  const reaperRenderer = createAngelRenderer(Babylon, scene);
+  const reaperRenderer = createAngelRenderer(Babylon, scene); // nykyinen pelaajahahmo on enkeli
+  const reaperPassengerRenderer = createReaperRenderer(Babylon, scene);
+  reaperPassengerRenderer.root.setEnabled(false);
   let wizardRenderer = reaperRenderer;
   let spark30 = null;
   let sparkLight30 = null;
@@ -2346,6 +2348,15 @@ try {
         runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
         cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
       }
+    }
+    if (wiz.mode === "drive") {
+      const passengerSeat = roadster.passengerSeatPosition();
+      reaperPassengerRenderer.root.position = new Babylon.Vector3(passengerSeat.x, passengerSeat.y, passengerSeat.z);
+      reaperPassengerRenderer.root.rotation = new Babylon.Vector3(0, roadsterState.yaw, 0);
+      reaperPassengerRenderer.root.setEnabled(true);
+      reaperPassengerRenderer.update({ mode: "passenger" });
+    } else {
+      reaperPassengerRenderer.root.setEnabled(false);
     }
     if (wiz.mode === "walk") {
       const walkFromX = wiz.x, walkFromZ = wiz.z;
