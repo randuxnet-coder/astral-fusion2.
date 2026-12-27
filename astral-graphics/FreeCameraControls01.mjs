@@ -17,6 +17,20 @@ export function freeCameraDollyRadius(radius, previousDistance, nextDistance) {
     Math.min(FREE_CAMERA_MAX_RADIUS, radius * previousDistance / nextDistance));
 }
 
+export function freeCameraRotateInPlace(camera, dx, dy, sensitivity = 0.0045) {
+  const fixedPosition = camera.position.clone();
+  camera.alpha -= dx * sensitivity;
+  camera.beta = Math.max(0.001, Math.min(Math.PI - 0.001,
+    camera.beta + dy * sensitivity));
+  // ArcRotateCamera normally orbits its target. Recompute once, then
+  // move the target by the same delta so the camera itself stays put.
+  camera.getViewMatrix(true);
+  camera.target.x += fixedPosition.x - camera.position.x;
+  camera.target.y += fixedPosition.y - camera.position.y;
+  camera.target.z += fixedPosition.z - camera.position.z;
+  camera.getViewMatrix(true);
+}
+
 export function freeCameraPanScale(radius, viewportHeight) {
   const r = Number.isFinite(radius) ? Math.max(0, radius) : 0;
   const h = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 800;
@@ -79,9 +93,7 @@ export function createFreeCameraControls({ canvas, camera, Babylon, rotationSens
     if (next.count === 1) {
       const dx = next.x - prev.x;
       const dy = next.y - prev.y;
-      camera.alpha -= dx * rotationSensitivity;
-      camera.beta = Math.max(0.001, Math.min(Math.PI - 0.001,
-        camera.beta + dy * rotationSensitivity));
+      freeCameraRotateInPlace(camera, dx, dy, rotationSensitivity);
     } else {
       const dx = next.x - prev.x;
       const dy = next.y - prev.y;
