@@ -2298,8 +2298,13 @@ try {
       runtime.camera.radius = 12;
       cameraFollowTargetRadius = 12;
     } else if (wiz.mode === "fly") {
+      const landingY = groundYAt(wiz.x, wiz.z);
+      if (collidesAt(wiz.x, wiz.z, wizardObstacles, 0.32, landingY ?? WIZARD_GROUND_Y)) {
+        showPeliToast("Laskeudu avoimelle alueelle.");
+        return;
+      }
       wiz.mode = "walk";
-      wiz.y = groundYAt(wiz.x, wiz.z);
+      wiz.y = landingY ?? WIZARD_GROUND_Y;
       wiz.airborne = false;
       wiz.moving = false;
       flightVerticalInput = 0;
