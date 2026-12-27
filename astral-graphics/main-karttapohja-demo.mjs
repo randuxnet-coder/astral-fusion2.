@@ -1481,12 +1481,18 @@ try {
   function enterCab() {
     if (!cabEnterable()) return;
     setWalkTarget(null); // kävely kohteeseen peruuntuu ohjaamoon menosta
-    wiz.mode = "cab";
-    wiz.inCab = true;
-    wiz.x = CRANE_CAB.seatX;
-    wiz.z = CRANE_CAB.seatZ;
-    wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
+    // Älä teleporttaa istuimelle: näytetään lyhyt askellus ovesta
+    // ohjaamon istuimelle. Hahmomalli käyttää tämän ajan kiipeämis-
+    // asentoa ja siirtyy vasta animaation lopussa ohjaustilaan.
+    wiz.mode = "cab-enter";
+    wiz.inCab = false;
+    wiz.cabEntryT = 0;
+    wiz.cabEntryFrom = {
+      x: wiz.x, y: wiz.y ?? CRANE_CAB.floorY, z: wiz.z, yaw: wiz.yaw,
+    };
     wiz.onPlatform = false;
+    wiz.moving = true;
+    wiz.climbPhase = 0;
     wizardSnapTarget = true;
     // Pidä hahmo näkyvissä: ohjaamon käyttöasento ja kädet sauvoilla
     // ovat osa pelimaailman kolmannen persoonan animaatiota.
@@ -1602,6 +1608,8 @@ try {
       ? ` · ratikassa ${wiz.tramKey === "A" ? "2A" : "2B"}`
       : wiz.mode === "climb"
         ? ` · tikkailla (${wiz.y.toFixed(1)} m)`
+        : wiz.mode === "cab-enter"
+        ? " · nousee nosturin ohjaamoon"
         : wiz.mode === "cab"
           ? ` · ohjaamossa (40 m, koukku ${craneHookY.toFixed(1)} m)`
           : wiz.onPlatform
@@ -2606,6 +2614,35 @@ try {
         wiz.y = WIZARD_GROUND_Y;
       }
     }
+    if (wiz.mode === "cab-enter") {
+      // Lyhyt näkyvä sisäänkäynti: ovelta istuimelle, tasaisesti
+      // ohjaamon lattian korkeudella. 0,85 s riittää erottuvaan
+      // askellukseen ilman että käyttö tuntuu hitaalta.
+      const duration = 0.85;
+      wiz.cabEntryT = Math.min(duration, (wiz.cabEntryT || 0) + dt);
+      const t = wiz.cabEntryT / duration;
+      const eased = t * t * (3 - 2 * t);
+      const from = wiz.cabEntryFrom || { x: CRANE_CAB.doorX, y: CRANE_CAB.floorY, z: CRANE_CAB.doorZ, yaw: 0 };
+      const targetYaw = CRANE_CAB.seatYaw + craneSlew;
+      wiz.x = from.x + (CRANE_CAB.seatX - from.x) * eased;
+      wiz.y = from.y + (CRANE_CAB.floorY - from.y) * eased;
+      wiz.z = from.z + (CRANE_CAB.seatZ - from.z) * eased;
+      wiz.yaw = from.yaw + wrapAngle(targetYaw - from.yaw) * eased;
+      wiz.climbPhase = t * Math.PI * 2;
+      if (t >= 1) {
+        wiz.mode = "cab";
+        wiz.inCab = true;
+        wiz.x = CRANE_CAB.seatX;
+        wiz.y = CRANE_CAB.floorY;
+        wiz.z = CRANE_CAB.seatZ;
+        wiz.yaw = targetYaw;
+        wiz.moving = false;
+        delete wiz.cabEntryFrom;
+        delete wiz.cabEntryT;
+        wizardSnapTarget = true;
+        updateWizardButtons();
+      }
+    }
     if (wiz.mode === "cab") {
       // Nosturin kääntö ohjaamosta: A/D (tai nuolet) + joystickin
       // vaakaveto + kääntönappulat (pito). Taikuri kääntyy
@@ -2661,8 +2698,8 @@ try {
     if (bowT > 1.6) bowT = -1; // D16V-bow-klippi on 1,6 s
     if (character === REAPER_ID) {
       reaperRenderer.update({
-        moving: !!wiz.moving, walkPhase: wiz.walkPhase || 0,
-        walkAmp: wiz.walkAmp || 0, mode: wiz.mode, action: wiz.action,
+        moving: !!wiz.moving, walkPhase: wiz.climbPhase ?? wiz.walkPhase ?? 0,
+        walkAmp: wiz.walkAmp || 0, mode: wiz.mode === "cab-enter" ? "climb" : wiz.mode, action: wiz.action,
       });
       if (wiz.mode === "drive") {
         const seat = roadster.seatPosition();
