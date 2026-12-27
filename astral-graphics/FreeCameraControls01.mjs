@@ -37,6 +37,9 @@ export function freeCameraRotateInPlace(camera, dx, dy, sensitivity = 0.0045) {
   camera.rotation.y -= dx * sensitivity;
   camera.rotation.x = Math.max(-FREE_CAMERA_ROTATION_LIMIT,
     Math.min(FREE_CAMERA_ROTATION_LIMIT, camera.rotation.x + dy * sensitivity));
+  // Force Babylon to rebuild the view/world matrices before the next
+  // pan or dolly reads camera-right/forward from the new orientation.
+  camera.getViewMatrix?.(true);
 }
 
 export function createFreeCameraControls({ canvas, camera, Babylon, rotationSensitivity = 0.0045 }) {
