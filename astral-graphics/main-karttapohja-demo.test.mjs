@@ -1449,8 +1449,11 @@ test("karttapohja-demo: vapaa kamera toimii ilman kohdelukkoa", () => {
   assert.match(source, /if \(wiz\.mode === "walk" && !povMode && !freeCameraTest\)/, "karttarajat ohitetaan vapaan kameran tilassa");
   assert.match(source, /let followWizard = !hideWizardsForGhostTest && !freeCameraTest;/, "kamera ei seuraa hahmoa testitilassa");
   assert.match(source, /function stepWizard\(\) \{[\s\S]{0,180}?if \(!wizardRenderer \|\| freeCameraTest\) return;/, "hahmon sijainti ei muutu vapaan kameran testissä");
-  assert.match(controls, /camera\.target\.y \+= moveUp/, "kahden sormen pystysuuntainen veto nostaa ja laskee kameraa");
-  assert.match(controls, /camera\.radius = freeCameraDollyRadius\(/, "nipistys liikuttaa kameraa fyysisesti");
-  assert.match(controls, /freeCameraRotateInPlace\(camera, dx, dy, rotationSensitivity\)/, "yhden sormen veto kääntää kameraa paikallaan");
-  assert.match(controls, /camera\.target\.x \+= fixedPosition\.x - camera\.position\.x/, "kameran sijainti ei kierrä kohdepisteen mukana");
+  assert.match(source, /new Babylon\.FreeCamera\(/, "testitila käyttää aitoa FreeCamera-kameraa");
+  assert.match(source, /scene\.activeCamera = freeCamera/, "FreeCamera on scenen aktiivinen kamera");
+  assert.match(source, /runtime\.camera = freeCamera/, "runtime käyttää FreeCamera-oliota");
+  assert.match(controls, /camera\.position\.addInPlace\(new Babylon\.Vector3\(pan\.x, pan\.y, pan\.z\)\)/, "kahden sormen veto siirtää kameran omaa sijaintia");
+  assert.match(controls, /freeCameraDollyDelta\(forward, previous\.distance, next\.distance/, "nipistys erotetaan sormien keskipisteen liikkeestä");
+  assert.match(controls, /freeCameraRotateInPlace\(camera, next\.x - previous\.x, next\.y - previous\.y/, "yhden sormen veto muuttaa vain kameran suuntaa");
+  assert.doesNotMatch(controls, /camera\.target|camera\.radius|camera\.alpha|camera\.beta/, "ohjain ei käytä kohdepistettä tai orbit-parametreja");
 });
