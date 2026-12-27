@@ -37,8 +37,8 @@ export function stepReaperCharacter(state, input, dt, options = {}) {
     const proposedX = fromX + nx * speed * d;
     const proposedZ = fromZ + nz * speed * d;
     const resolved = typeof options.resolveMove === "function"
-      ? options.resolveMove(fromX, fromZ, proposedX, proposedZ)
-      : { x: proposedX, z: proposedZ }, mode, Number(state?.y) || 0.06);
+      ? options.resolveMove(fromX, fromZ, proposedX, proposedZ, mode, Number(state?.y) || 0.06)
+      : { x: proposedX, z: proposedZ };
     if (resolved && Number.isFinite(resolved.x) && Number.isFinite(resolved.z)) {
       x = resolved.x;
       z = resolved.z;
