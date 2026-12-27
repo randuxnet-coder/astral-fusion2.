@@ -1858,9 +1858,10 @@ try {
     roadsterState = { ...ROADSTER_START, speed: 0 };
     roadster.setPose(roadsterState);
     vehicleExitRequested = false;
-    wiz.mode = "drive";
-    const seat = roadster.seatPosition();
-    wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
+    wiz.mode = "walk";
+    const spawn = roadster.exitPosition();
+    wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z); wiz.yaw = roadsterState.yaw;
+    flightVerticalInput = 0;
     wiz.vy = 0; wiz.airborne = false; wiz.tramKey = null; wiz.seat = null;
     wiz.onPlatform = false; wiz.inCab = false; wiz.moving = false;
     wizardSnapTarget = true;
