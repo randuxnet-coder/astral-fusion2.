@@ -1026,7 +1026,7 @@ test("karttapohja-demo: korjauskierros 2 — selaintarkistuksen 2026-12-23 21:44
   // päältä + turvaverkko joka askeleella kävelytilassa.
   assert.match(source, /runtime\.camera\.panningSensibility = 0;/, "oletus-pan pois päältä");
   assert.match(source, /const safe = karttapohjaCameraSafety\(\{/, "turvaverkko kutsutaan");
-  assert.match(source, /if \(\(wiz\.mode === "walk" \|\| wiz\.mode === "drive"\) && !povMode && !freeCameraTest\) \{[\s\S]{0,1400}?const safe = karttapohjaCameraSafety\(/, "turvaverkko kävely- ja ajotilassa, ei POV:ssa");
+  assert.match(source, /if \(\(wiz\.mode === "walk" \|\| wiz\.mode === "fly" \|\| wiz\.mode === "drive"\) && !povMode && !freeCameraTest\) \{[\s\S]{0,1400}?const safe = karttapohjaCameraSafety\(/, "turvaverkko kävely- ja ajotilassa, ei POV:ssa");
   assert.match(source, /karttapohjaCameraSafety,/, "turvaverkko tuodaan karttamoduulista");
   // 3. Karusellipalautus: majakka 3D:ssä (rengas + pylväs).
   assert.match(source, /Babylon\.MeshBuilder\.CreateTorus\("peli-palautus-rengas", \{ diameter: 4, thickness: 0\.15 \}, scene\)/, "palautusrengas (4 m = palautussäde)");
@@ -1164,7 +1164,7 @@ test("karttapohja-demo: korjauskierros 5 — selaintarkistuksen 2026-12-24 09:50
   assert.match(source, /const snapped = karttapohjaSnapWalkTarget\(walkTarget, peli\?\.crystals\);/, "kävelykohde magneetoituu kristalliin");
   assert.match(source, /mapWindow\?\.setBearingTarget\?\.?\(walkTarget\);/, "suuntima seuraa magneettia");
   assert.match(source, /function resetWizardToStart\(\) \{/, "aloituspalautus on");
-  assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "drive";/, "aloitus palauttaa Taikurin auton kuljettajan paikalle");
+  assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "walk";/, "aloitus palauttaa enkelin auton viereen jalan");
   assert.match(source, /peli = resetPeli\(\);\n        resetWizardToStart\(\);/, "peli ohi palauttaa sijainnin");
   // 5. Ylätunniste kartan yläpuolella: #hud z 132 > apuikkunan
   // 130, alle vetolaatikon taustan 135 — otsikko klikattavissa
