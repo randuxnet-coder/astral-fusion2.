@@ -4043,8 +4043,7 @@ try {
   // Taikurin seuranta on oletuksena päällä: kamera taikurin luo
   // (9 m), ei yleiskatsaukseen.
   if (followWizard && wizardRenderer && !freeCameraTest) {
-    const seat = roadster.seatPosition();
-    runtime.camera.target = new Babylon.Vector3(seat.x, seat.y + 1.1, seat.z);
+    runtime.camera.target = new Babylon.Vector3(wiz.x, wiz.y + 1.1, wiz.z);
     runtime.camera.alpha = ROADSTER_START.yaw - Math.PI / 2;
     runtime.camera.beta = 1.12;
     runtime.camera.radius = 14;
