@@ -20,3 +20,14 @@ test("angel drive pose reaches both steering-wheel grips and folds the wings", (
   assert.match(source, /leftLeg\.position\.y = driving \? 0\.78/);
   assert.match(source, /rightLeg\.position\.y = driving \? 0\.78/);
 });
+
+
+test("angel has visible seated poses for tram and crane plus alternating ladder reach", () => {
+  const source = readFileSync(new URL("./AngelCharacter01.mjs", import.meta.url), "utf8");
+  assert.match(source, /const seated = driving \|\| mode === "ride" \|\| mode === "cab"/);
+  assert.match(source, /else if \(mode === "cab"\)/);
+  assert.match(source, /else if \(mode === "ride"\)/);
+  assert.match(source, /else if \(climbing\)/);
+  assert.match(source, /aimArmAt\(leftArm, \[-0\.3, 1\.31, 0\], \[-0\.22, 1\.04, 0\.44\]\)/);
+  assert.match(source, /leftWing\.rotation\.z = -0\.2/);
+});
