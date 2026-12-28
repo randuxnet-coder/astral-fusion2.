@@ -145,7 +145,7 @@ test('reitti: terassin kristalli nousee portaat (y 7,25)', () => {
   assert.ok(maxY >= 7.25, `y nousi terassille asti (max ${maxY})`);
 });
 
-test('reitti: rakennuksen sisään ei reittiä (null)', () => {
+test('reitti: rakennuksen katolle osunut napautus siirtyy lähimpään saavutettavaan pisteeseen', () => {
   const r = makeReitti();
   // Katedraalin podium on building-estäjä (terassin tukimuuri).
   const podium = obstacles.find((o) => o.kind === 'building' && o.min[1] === 0 && o.max[1] >= 7 && o.min[2] < -55 && o.max[2] > -60);
@@ -153,7 +153,27 @@ test('reitti: rakennuksen sisään ei reittiä (null)', () => {
   const cx = (podium.min[0] + podium.max[0]) / 2;
   const cz = (podium.min[2] + podium.max[2]) / 2;
   assert.equal(r.isBlocked(cx, cz), true, 'podiumin sisus estynyt');
-  assert.equal(r.route(20, 46, cx, cz), null, 'kohde rakennuksen sisällä -> null');
+
+  const route = r.route(20, 46, cx, cz);
+  assert.ok(route?.length, 'rakennuksen sisään osunut komento saa lähimmän hyväksytyn kohteen');
+  const nearest = route.at(-1);
+  assert.equal(r.isBlocked(nearest.x, nearest.z), false, 'kävelyn loppupiste on vapaa');
+  assert.ok(Math.hypot(nearest.x - cx, nearest.z - cz) < 45, 'loppupiste on rakennuksen lähellä');
+
+  const walk = walkRoute(r, 20, 46, nearest.x, nearest.z);
+  assert.ok(walk.ok, `taikuri kävelee hyväksyttyyn loppupisteeseen: ${walk.reason}`);
+
+  const car = createSenatintoriReitti({
+    colliders: obstacles,
+    groundYAt: demoGroundYAt,
+    stairsAt: () => false,
+    collisionRadius: 1.9,
+  });
+  const carRoute = car.route(20, 46, cx, cz);
+  assert.ok(carRoute?.length, 'auton rakennukseen osunut komento saa lähimmän hyväksytyn ajopisteen');
+  const carNearest = carRoute.at(-1);
+  assert.equal(car.isBlocked(carNearest.x, carNearest.z), false, 'auton loppupiste on vapaa auton turvasäteellä');
+  assert.ok(Math.hypot(carNearest.x - cx, carNearest.z - cz) < 45, 'auton loppupiste on rakennuksen lähellä');
 });
 
 test('reitti: patsasjalusta estää (taikuri ei kävele patsaan läpi)', () => {
