@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import path from "node:path";
-import { CRANE_CARRIER, carrierFloorY, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
+import { CRANE_CARRIER, carrierFloorY, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierVehicleWithinWidth, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 import { cloneParts, idlePose } from "./taikuri-logic01.mjs";
@@ -1576,6 +1576,9 @@ test("CraneCarrier01: floor, ground lock, rotated coordinates and vehicle fit", 
   assert.equal(carrierContainsPoint(clamped.x, clamped.z, pose, 0.4), true);
   assert.equal(carrierVehicleFits({ x: 10, z: 20, yaw: Math.PI / 2 }, pose), true);
   assert.equal(carrierVehicleFits({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), false);
+  assert.equal(carrierVehicleWithinWidth({ x: 10, z: 24, yaw: Math.PI / 2 }, pose), true);
+  assert.equal(carrierVehicleWithinWidth({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), true);
+  assert.equal(carrierVehicleWithinWidth({ x: 10, z: 20, yaw: 0 }, pose), false);
 });
 
 test("karttapohja-demo: auto ja Taikuri liittyvät nostolaatikon liikkuvaan alustaan", () => {
