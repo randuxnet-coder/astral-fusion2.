@@ -520,8 +520,8 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Painikkeet näkyvät ohjaamossa ja kuljetusalustalla; diag näyttää käännön.
   assert.match(source, /const carrierControls = \(wiz\.mode === "drive" && roadsterOnCarrier\) \|\| \(wiz\.mode === "walk" && wiz\.onCarrier\)/);
   assert.match(source, /const craneControlsVisible = wiz\.mode === "cab" \|\| carrierControls/);
-  assert.match(source, /slewLeftBtn\.style\.display = craneControlsVisible \? "" : "none";/, "vasen kääntönappula ohjaamossa tai kuljetusalustalla");
-  assert.match(source, /slewRightBtn\.style\.display = craneControlsVisible \? "" : "none";/, "oikea kääntönappula ohjaamossa tai kuljetusalustalla");
+  assert.match(source, /slewLeftBtn\.style\.display = craneButtonFallback \? "" : "none";/, "vasen varakääntönappula näkyy vain autossa lavalla");
+  assert.match(source, /slewRightBtn\.style\.display = craneButtonFallback \? "" : "none";/, "oikea varakääntönappula näkyy vain autossa lavalla");
   assert.match(source, /slewDeg: Math\.round\(wrapAngle\(craneSlew\) \* 180 \/ Math\.PI\),/, "diag näyttää kääntökulman");
   assert.match(source, /craneAligned: isCraneAligned\(craneSlew\),/, "diag näyttää kohdallaan-olon");
   // Siivous: yläosan meshit + solmu hävitetään unmountissa.
@@ -607,8 +607,8 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /if \(craneStickLeft\) craneStickLeft\.rotation\.x = tilts\.left;/, "vasen tikku kallistuu käännön mukaan");
   assert.match(source, /if \(craneStickRight\) craneStickRight\.rotation\.z = tilts\.right;/, "oikea tikku kallistuu koukun mukaan");
   // Napit näkyvät vain ohjaamossa; diag näyttää koukun tilan.
-  assert.match(source, /hookUpBtn\.style\.display = craneControlsVisible \? "" : "none";/, "nostonappula ohjaamossa tai kuljetusalustalla");
-  assert.match(source, /hookDownBtn\.style\.display = craneControlsVisible \? "" : "none";/, "laskunappula ohjaamossa tai kuljetusalustalla");
+  assert.match(source, /hookUpBtn\.style\.display = craneButtonFallback \? "" : "none";/, "noston varanappi näkyy vain autossa lavalla");
+  assert.match(source, /hookDownBtn\.style\.display = craneButtonFallback \? "" : "none";/, "laskun varanappi näkyy vain autossa lavalla");
   assert.match(source, /hookY: Math\.round\(craneHookY \* 100\) \/ 100,/, "diag näyttää koukun korkeuden");
   assert.match(source, /loadY: Math\.round\(hookLoadY\(craneHookY\) \* 100\) \/ 100,/, "diag näyttää kuorman korkeuden");
   assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
