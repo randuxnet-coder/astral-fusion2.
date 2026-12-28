@@ -23,6 +23,9 @@ for (const file of required) assert.ok(existsSync(resolve(sourceDir, file)), `Mi
 rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
 cpSync(resolve(sourceDir, "karttapohja.html"), resolve(target, "karttapohja.html"));
+// Vercelin kansioreitti /senatintori-karttapohja/ etsii index.html-tiedoston.
+// Säilytä myös alkuperäinen nimi yhteensopivuutta varten.
+cpSync(resolve(sourceDir, "karttapohja.html"), resolve(target, "index.html"));
 cpSync(resolve(sourceDist, "karttapohja-demo.mjs"), resolve(target, "dist/karttapohja-demo.mjs"));
 cpSync(resolve(sourceDist, "karttapohja-demo.mjs.map"), resolve(target, "dist/karttapohja-demo.mjs.map"));
 // Taikurin mallitiedostot (klassiset skriptit, HTML lataa ne ennen
