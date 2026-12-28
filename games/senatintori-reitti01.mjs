@@ -80,7 +80,7 @@ class Heap {
   }
 }
 
-export function createSenatintoriReitti({ colliders = [], groundYAt = null, stairsAt = null } = {}) {
+export function createSenatintoriReitti({ colliders = [], groundYAt = null, stairsAt = null, collisionRadius = SENATINTORI_REITTI_SADE_M } = {}) {
   const minX = KARTTAPOHJA_MAP_BOUNDS.minX, maxX = KARTTAPOHJA_MAP_BOUNDS.maxX;
   const minZ = KARTTAPOHJA_MAP_BOUNDS.minZ, maxZ = KARTTAPOHJA_MAP_BOUNDS.maxZ;
   const cols = Math.ceil((maxX - minX) / CELL);
@@ -116,7 +116,7 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
         const idx = iz * cols + ix;
         ground[idx] = Number.isFinite(gy) ? gy : 0.06;
         const stepUp = onStairs(cx, cz) ? SENATINTORI_REITTI_MAX_NOUSU_PORTAILLA_M : SENATINTORI_REITTI_MAX_NOUSU_M;
-        if (collidesAt(cx, cz, colliders, SENATINTORI_REITTI_SADE_M, ground[idx], stepUp)) grid[idx] = 1;
+        if (collidesAt(cx, cz, colliders, collisionRadius, ground[idx], stepUp)) grid[idx] = 1;
       }
     }
     gridBuildMs = Date.now() - t0;
@@ -176,7 +176,7 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
       const lim = stairs ? SENATINTORI_REITTI_MAX_NOUSU_PORTAILLA_M : SENATINTORI_REITTI_MAX_NOUSU_M;
       if (Math.abs(y - py) > lim) return false;
       const stepUp = onStairs(x, z) ? SENATINTORI_REITTI_MAX_NOUSU_PORTAILLA_M : SENATINTORI_REITTI_MAX_NOUSU_M;
-      if (collidesAt(x, z, colliders, SENATINTORI_REITTI_SADE_M, y, stepUp)) return false;
+      if (collidesAt(x, z, colliders, collisionRadius, y, stepUp)) return false;
       px = x; pz = z; py = y;
     }
     return true;
