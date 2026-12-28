@@ -2470,7 +2470,32 @@ try {
     const nowSec = now / 1000;
     if (wiz.mode === "drive") {
       const axes = wizardWalkControl.readAxes();
-      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => collidesAt(x, z, wizardObstacles, 1.9, 0));
+      const pose = carrierPose();
+      const grounded = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY);
+      if (roadsterOnCarrier) syncCarrierOccupants();
+      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => {
+        if (collidesAt(x, z, wizardObstacles, 1.9, 0)) return true;
+        const candidate = { ...roadsterState, x, z };
+        if (roadsterOnCarrier && !grounded && !carrierVehicleFits(candidate, pose)) return true;
+        if (!roadsterOnCarrier && !grounded && carrierContainsPoint(x, z, pose, 0)) return true;
+        return false;
+      });
+      if (roadsterOnCarrier) {
+        if (grounded && !carrierVehicleFits(roadsterState, pose)) {
+          roadsterOnCarrier = false; roadsterCarrierLocal = null; roadsterState.y = 0;
+        } else {
+          roadsterCarrierRelativeYaw = wrapAngle(roadsterState.yaw - pose.yaw);
+          roadsterCarrierLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
+          roadsterState.y = pose.floorY;
+        }
+      } else if (grounded && carrierVehicleFits(roadsterState, pose)) {
+        roadsterOnCarrier = true;
+        roadsterCarrierRelativeYaw = wrapAngle(roadsterState.yaw - pose.yaw);
+        roadsterCarrierLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
+        roadsterState.y = pose.floorY;
+      } else {
+        roadsterState.y = 0;
+      }
       roadster.setPose(roadsterState, dt, vehicleExitRequested ? 0 : axes.x);
       const seat = roadster.seatPosition();
       wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
@@ -2479,9 +2504,13 @@ try {
         const out = roadster.exitPosition();
         wiz.mode = "walk"; wiz.x = out.x; wiz.z = out.z; wiz.y = out.y;
         wiz.yaw = roadsterState.yaw; wiz.moving = false; wiz.airborne = false;
+        wiz.onCarrier = roadsterOnCarrier;
+        wiz.carrierLocal = roadsterOnCarrier ? carrierWorldToLocal(out.x, out.z, carrierPose()) : null;
+        if (wiz.onCarrier) wiz.y = carrierPose().floorY;
         wizardSnapTarget = true;
         runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
         cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
+        updateWizardButtons();
       }
     }
     if (wiz.mode === "drive") {
