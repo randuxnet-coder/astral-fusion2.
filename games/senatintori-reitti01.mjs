@@ -280,27 +280,63 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
     let cells = grid[goalIdx] === 1 || !targetApproachFree ? null : astar(startIdx, goalIdx);
     let finalPoint = { x: toX, z: toZ };
     if (!cells) {
-      const candidates = [];
       const maxRadius = 20; // 40 m: myös suuren rakennuksen reuna löytyy
+      // Yksi BFS laskee kaikki lähtöpaikasta saavutettavat solut.
+      // Näin lähimmän kohteen valinta ei käynnistä uutta A*:a
+      // jokaiselle esteen viereiselle solulle (puhelimella tärkeää).
+      const total = cols * rows;
+      const visited = new Uint8Array(total);
+      const came = new Int32Array(total).fill(-2);
+      const queue = new Int32Array(total);
+      const dirs = [
+        [1, 0], [-1, 0], [0, 1], [0, -1],
+        [1, 1], [1, -1], [-1, 1], [-1, -1],
+      ];
+      let head = 0, tail = 0;
+      visited[startIdx] = 1;
+      came[startIdx] = -1;
+      queue[tail++] = startIdx;
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % cols, cz = Math.floor(cur / cols);
+        for (const [dx, dz] of dirs) {
+          const nx = cx + dx, nz = cz + dz;
+          if (nx < 0 || nz < 0 || nx >= cols || nz >= rows) continue;
+          const next = nz * cols + nx;
+          if (visited[next] || grid[next] === 1) continue;
+          // Diagonaali ei saa leikata estyneen solun kulmaa.
+          if (dx !== 0 && dz !== 0) {
+            if (grid[cz * cols + nx] === 1 || grid[nz * cols + cx] === 1) continue;
+          }
+          if (!canStep(cur, next)) continue;
+          visited[next] = 1;
+          came[next] = cur;
+          queue[tail++] = next;
+        }
+      }
+
+      // Valitaan saavutetuista soluista maantieteellisesti lähin
+      // painettua pistettä. Kävely ja auto käyttävät samaa sääntöä,
+      // mutta omilla törmäyssäteillään rakennetulla ruudukolla.
+      let bestIdx = -1, bestD2 = Infinity;
       for (let dz = -maxRadius; dz <= maxRadius; dz++) {
         for (let dx = -maxRadius; dx <= maxRadius; dx++) {
           const ix = goal.ix + dx, iz = goal.iz + dz;
           if (ix < 0 || iz < 0 || ix >= cols || iz >= rows) continue;
           const idx = iz * cols + ix;
-          if (grid[idx] === 1 || idx === startIdx) continue;
+          if (idx === startIdx || grid[idx] === 1 || !visited[idx]) continue;
           const [x, z] = cellCenter(ix, iz);
           const d2 = (x - toX) ** 2 + (z - toZ) ** 2;
-          candidates.push({ idx, x, z, d2 });
+          if (d2 < bestD2) { bestD2 = d2; bestIdx = idx; }
         }
       }
-      candidates.sort((a, b) => a.d2 - b.d2);
-      for (const candidate of candidates) {
-        const path = astar(startIdx, candidate.idx);
-        if (!path) continue;
-        cells = path;
-        goalIdx = candidate.idx;
-        finalPoint = { x: candidate.x, z: candidate.z };
-        break;
+      if (bestIdx !== -1) {
+        cells = [];
+        for (let idx = bestIdx; idx !== -1; idx = came[idx]) cells.push(idx);
+        cells.reverse();
+        goalIdx = bestIdx;
+        const [x, z] = cellCenter(bestIdx % cols, Math.floor(bestIdx / cols));
+        finalPoint = { x, z };
       }
     }
     if (!cells) return null;
