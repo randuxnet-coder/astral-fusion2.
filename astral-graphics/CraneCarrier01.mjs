@@ -20,7 +20,7 @@ export function carrierIsGrounded(hookY, groundHookY = 4) {
   return finite(hookY, groundHookY) <= groundHookY + CRANE_CARRIER.groundTolerance;
 }
 
-function worldToCarrier(x, z, pose) {
+export function carrierWorldToLocal(x, z, pose) {
   const dx = finite(x) - finite(pose.x);
   const dz = finite(z) - finite(pose.z);
   const c = Math.cos(finite(pose.yaw));
@@ -28,16 +28,25 @@ function worldToCarrier(x, z, pose) {
   return { x: dx * c - dz * s, z: dx * s + dz * c };
 }
 
+export function carrierLocalToWorld(x, z, pose) {
+  const c = Math.cos(finite(pose.yaw));
+  const s = Math.sin(finite(pose.yaw));
+  return {
+    x: finite(pose.x) + finite(x) * c + finite(z) * s,
+    z: finite(pose.z) - finite(x) * s + finite(z) * c,
+  };
+}
+
 export function carrierContainsPoint(x, z, pose, margin = 0) {
   if (!pose) return false;
-  const p = worldToCarrier(x, z, pose);
+  const p = carrierWorldToLocal(x, z, pose);
   const mx = Math.max(0, finite(margin));
   return Math.abs(p.x) <= CRANE_CARRIER.width / 2 - mx
     && Math.abs(p.z) <= CRANE_CARRIER.length / 2 - mx;
 }
 
 export function carrierClampPoint(x, z, pose, margin = 0.38) {
-  const p = worldToCarrier(x, z, pose);
+  const p = carrierWorldToLocal(x, z, pose);
   const mx = Math.max(0, finite(margin));
   const hx = Math.max(0, CRANE_CARRIER.width / 2 - mx);
   const hz = Math.max(0, CRANE_CARRIER.length / 2 - mx);
@@ -53,7 +62,7 @@ export function carrierClampPoint(x, z, pose, margin = 0.38) {
 
 export function carrierVehicleFits(vehicle, pose, margin = CRANE_CARRIER.edgeMargin) {
   if (!vehicle || !pose) return false;
-  const p = worldToCarrier(vehicle.x, vehicle.z, pose);
+  const p = carrierWorldToLocal(vehicle.x, vehicle.z, pose);
   const relativeYaw = finite(vehicle.yaw) - finite(pose.yaw);
   const c = Math.abs(Math.cos(relativeYaw));
   const s = Math.abs(Math.sin(relativeYaw));
