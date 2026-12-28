@@ -482,7 +482,7 @@ test("karttapohja-demo: taikuri — ohjaamon sisustus ja sisäänmeno (2026-12-1
   // "Pysäkille" toimii myös ohjaamosta: ensin ulos, sitten pysäkille.
   assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*wiz\.mode = "walk";\s*wiz\.inCab = false;/, "Pysäkille poistuu ensin ohjaamosta");
   // Painike + tilarivi + diag.
-  assert.match(source, /cabBtn\.textContent = wiz\.mode === "cab" \? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";/, "painikkeen teksti riippuu tilasta");
+  assert.match(source, /cabBtn\.textContent = wiz\.mode === "cab" \? \(craneExitRequested \? "↩️ Palautetaan poistumisasentoon…" : "🚪 Poistu ohjaamosta"\) : "🪑 Mene ohjaamoon";/, "painikkeen teksti riippuu tilasta ja palautuksen etenemisestä");
   assert.match(source, /` · ohjaamossa \(40 m, koukku \$\{craneHookY\.toFixed\(1\)\} m\)`/, "tilarivi näyttää ohjaamon + koukun korkeuden");
   assert.match(source, /cabEnterable: cabEnterable\(\),/, "diag näyttää sisäänmenomahdollisuuden");
   assert.match(source, /inCab: !!wiz\.inCab,/, "diag näyttää ohjaamossa-tilan");
@@ -608,7 +608,7 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /craneStickLeft\.setPivotPoint\(leftPivot\)/, "vasen tikku kallistuu kannastaan");
   assert.match(source, /craneStickRight\.setPivotPoint\(rightPivot\)/, "oikea tikku kallistuu kannastaan");
   // Ohjaus vain ohjaamossa: W/S + joystickin pystyveto + napit (pito).
-  assert.match(source, /let hook = sampledAxes\.y \+ craneHookButtons;/, "koukku käyttää yhteisen ohjaimen pystyakselia ja säilyttää nappulat");
+  assert.match(source, /const hook = sampledAxes\.y \+ craneHookButtons;/, "koukku käyttää yhteisen ohjaimen pystyakselia ja säilyttää nappulat");
   assert.match(source, /craneHookY = hookStep\(craneHookY, craneHookInput, dt\);/, "koukku etenee askelittain rajoineen");
   assert.match(source, /applyCraneHook\(craneHookY - CRANE_HOOK\.hookY0\);/, "koukku/kuorma/vaijerit seuraavat korkeutta");
   assert.match(source, /bindHookButton\(document\.querySelector\("#wizardHookUpBtn"\), 1\);/, "koukun nostonappula");
