@@ -1391,11 +1391,15 @@ try {
       const route = vehicleReitti?.route(roadsterState.x, roadsterState.z, vehicleTarget.x, vehicleTarget.z);
       if (!route) {
         vehicleTarget = null;
-        showPeliToast("Autolle ei löydy vapaata ajoreittiä tähän kohteeseen.");
+        showPeliToast("Lähimpään vapaaseen ajopisteeseen ei löydy reittiä.");
         try { mapWindow?.setWalking?.(false); } catch { /* apuikkuna on vapaaehtoinen */ }
         return null;
       }
       vehicleWaypoints = route;
+      // Reititin voi siirtää rakennukseen osuneen napautuksen
+      // lähimpään saavutettavaan pisteeseen. Pysäytys ja suuntima
+      // käyttävät samaa hyväksyttyä loppupistettä kuin reitti.
+      vehicleTarget = { ...route[route.length - 1] };
       try { mapWindow?.setBearingTarget?.(vehicleTarget); } catch { /* suuntima on vapaaehtoinen */ }
     }
     try { mapWindow?.setWalking?.(!!vehicleTarget); } catch { /* apuikkuna on vapaaehtoinen */ }
@@ -1424,10 +1428,8 @@ try {
       if (snapped !== walkTarget) {
         walkTarget = snapped;
       }
-      try { mapWindow?.setBearingTarget?.(walkTarget); } catch { /* suuntima on vapaaehtoinen */ }
-      // Reititys: suora viiva pysähtyi seinään (tasku 17,22) —
-      // reititin kiertää seinät A*:lla. Jos reittiä ei ole
-      // (kohde seinän sisällä), ei kävellä lainkaan.
+      // Reititin kiertää esteet A*:lla ja siirtää rakennukseen
+      // osuneen napautuksen lähimpään saavutettavaan pisteeseen.
       let route = null;
       try { route = wizardReitti?.route(wiz.x, wiz.z, walkTarget.x, walkTarget.z); } catch { route = null; }
       if (!route) {
@@ -1438,6 +1440,10 @@ try {
         return null;
       }
       walkWaypoints = route;
+      // Perilläolo ja kartan suuntima sidotaan reitittimen
+      // hyväksymään loppupisteeseen, ei alkuperäiseen napautukseen.
+      walkTarget = { ...route[route.length - 1] };
+      try { mapWindow?.setBearingTarget?.(walkTarget); } catch { /* suuntima on vapaaehtoinen */ }
     }
     // Kävely nosturille peruuntuu kohteen tyhjennyttyä — paitsi
     // vaiheen vaihdossa (se asettaa uuden kohteen heti perään).
