@@ -7,7 +7,7 @@ export const CRANE_CARRIER = Object.freeze({
   vehicleWidth: 2.04,
   vehicleLength: 4.24,
   edgeMargin: 0.16,
-  groundTolerance: 0.24,
+  groundTolerance: 0.06,
 });
 
 const finite = (n, fallback = 0) => Number.isFinite(Number(n)) ? Number(n) : fallback;
