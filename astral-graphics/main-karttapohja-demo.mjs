@@ -516,7 +516,49 @@ try {
     const rightPivot = craneStickPivot("senatintori:square:crane:cab:stick:right");
     if (craneStickRight && rightPivot) craneStickRight.setPivotPoint(rightPivot);
   }
-  // Koukku + kuorma + vaijerit seuraavat koukun korkeutta (dy =
+  // Ajoneuvon kuljetusalusta korvaa koukun vanhan pienen kuormapalan.
+  const craneCarrierRoot = new Babylon.TransformNode("crane-vehicle-carrier", scene);
+  craneCarrierRoot.parent = craneTop;
+  craneCarrierRoot.position.set(CRANE_HOOK.trolleyX - CRANE_PIVOT.x, hookLoadY(CRANE_HOOK.hookY0) - 1, CRANE_HOOK.trolleyZ - CRANE_PIVOT.z);
+  const carrierDeckMat = new Babylon.StandardMaterial("crane-carrier-deck-mat", scene);
+  carrierDeckMat.diffuseColor = new Babylon.Color3(0.16, 0.21, 0.24);
+  carrierDeckMat.specularColor = new Babylon.Color3(0.42, 0.46, 0.48);
+  const carrierRailMat = new Babylon.StandardMaterial("crane-carrier-rail-mat", scene);
+  carrierRailMat.diffuseColor = new Babylon.Color3(0.76, 0.58, 0.22);
+  carrierRailMat.metallic = 0.72;
+  const carrierRampMeshes = [];
+  const carrierBox = (name, position, size, material, rotation = null) => {
+    const mesh = Babylon.MeshBuilder.CreateBox(name, { width: size[0], height: size[1], depth: size[2] }, scene);
+    mesh.parent = craneCarrierRoot;
+    mesh.position.set(position[0], position[1], position[2]);
+    if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+    mesh.material = material;
+    mesh.isPickable = false;
+    return mesh;
+  };
+  carrierBox("crane-carrier-floor", [0, CRANE_CARRIER.floorThickness / 2, 0],
+    [CRANE_CARRIER.width, CRANE_CARRIER.floorThickness, CRANE_CARRIER.length], carrierDeckMat);
+  for (const side of [-1, 1]) {
+    carrierBox("crane-carrier-side-rail", [side * (CRANE_CARRIER.width / 2 - 0.09), CRANE_CARRIER.railHeight / 2, 0],
+      [0.18, CRANE_CARRIER.railHeight, CRANE_CARRIER.length - 0.3], carrierRailMat);
+  }
+  for (const side of [-1, 1]) {
+    const ramp = carrierBox("crane-carrier-ramp", [0, 0.08, side * (CRANE_CARRIER.length / 2 + 0.62)],
+      [CRANE_CARRIER.width - 0.55, 0.16, 1.25], carrierDeckMat, [side * 0.08, 0, 0]);
+    ramp.setEnabled(carrierIsGrounded(CRANE_HOOK.hookY0, CRANE_HOOK.hookMinY));
+    carrierRampMeshes.push(ramp);
+  }
+  for (const x of [-1.65, 1.65]) for (const z of [-2.7, 2.7]) {
+    const sling = Babylon.MeshBuilder.CreateTube("crane-carrier-sling", {
+      path: [new Babylon.Vector3(x, 0.72, z), new Babylon.Vector3(x * 0.18, 1.92, z * 0.18)],
+      radius: 0.045, tessellation: 8,
+    }, scene);
+    sling.parent = craneCarrierRoot;
+    sling.material = carrierRailMat;
+    sling.isPickable = false;
+  }
+  for (const m of craneLoadMeshes) m.setEnabled(false);
+  // Koukku + kuljetusalusta + vaijerit seuraavat koukun korkeutta (dy =
   // poikkeama alkuasennosta): koukku/kuorma siirtyvät jäykästi,
   // vaijerit venyvät vaunun alapinnan (42,65) ja koukkuplokin
   // yläreunan väliin. Skaalaus meshin origon (0,0,0) ympäri +
