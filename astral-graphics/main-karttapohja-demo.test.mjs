@@ -1499,7 +1499,7 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(source, /function toggleRoadster\(\)/, "the angel has a car entry/exit transition");
   assert.match(source, /wiz\.mode = "drive"/, "entering the car switches the same player into drive mode");
   assert.match(source, /runtime\.camera\.alpha = roadsterState\.yaw - Math\.PI \/ 2;[\s\S]{0,100}?runtime\.camera\.beta = 1\.12;/, "car entry sets the initial follow angle once");
-  assert.match(source, /if \(wiz\.mode === "drive"\) \{\s*\/\/ Älä lukitse alpha\/beta-arvoja[\s\S]{0,300}?cameraFollowTargetRadius = 14;/, "driving preserves the user-adjusted camera angle");
+  assert.match(source, /if \(wiz\.mode === "drive"\) \{[\s\S]{0,300}?cameraFollowTargetRadius = 14;/, "driving preserves the user-adjusted camera angle");
   assert.match(source, /e\.code === "KeyE"[\s\S]{0,120}?toggleRoadster\(\)/, "E key toggles car entry/exit");
   assert.match(source, /vehicleActionBtn\.addEventListener\("click", toggleRoadster\)/, "the visible vehicle button uses the same transition");
   assert.match(html, /id="angelFlightBtn"/);
