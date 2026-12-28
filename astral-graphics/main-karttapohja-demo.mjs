@@ -1793,6 +1793,10 @@ try {
     const slewRightBtn = document.querySelector("#wizardSlewRightBtn");
     const carrierControls = (wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier);
     const craneControlsVisible = wiz.mode === "cab" || carrierControls;
+    if (controls) {
+      if (craneControlsVisible) controls.dataset.craneControls = "true";
+      else delete controls.dataset.craneControls;
+    }
     if (slewLeftBtn) slewLeftBtn.style.display = craneControlsVisible ? "" : "none";
     if (slewRightBtn) slewRightBtn.style.display = craneControlsVisible ? "" : "none";
     const hookUpBtn = document.querySelector("#wizardHookUpBtn");
@@ -1800,7 +1804,7 @@ try {
     if (hookUpBtn) hookUpBtn.style.display = craneControlsVisible ? "" : "none";
     if (hookDownBtn) hookDownBtn.style.display = craneControlsVisible ? "" : "none";
     const trolleyControl = document.querySelector("#craneTrolleyControl");
-    if (trolleyControl) trolleyControl.style.display = wiz.mode === "cab" ? "flex" : "none";
+    if (trolleyControl) trolleyControl.style.display = craneControlsVisible ? "flex" : "none";
     if (alightBtn) {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
@@ -2867,12 +2871,14 @@ try {
       if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
       if (craneStickRight) craneStickRight.rotation.z = tilts.right;
     } else if ((wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier)) {
-      // Kuljetusalustalla nostinta voi ohjata erillisillä pitonapeilla
-      // myös autossa istuen; ajoakseli säilyy auton ohjauksessa.
-      craneSlew = slewStep(craneSlew, craneSlewButtons, dt);
+      // Kuljetusalustalla jalan ollessa sama joystick ohjaa nosturia
+      // kuten ohjaamossa. Autossa joystick jää ajoneuvon ohjaukseen.
+      const carrierAxes = wiz.mode === "walk" ? wizardWalkControl.readAxes() : { x: 0, y: 0 };
+      const slew = carrierAxes.x + craneSlewButtons;
+      craneSlew = slewStep(craneSlew, slew, dt);
       if (craneTop) craneTop.rotation.y = craneSlew;
-      craneHookInput = Math.max(-1, Math.min(1, craneHookButtons));
-      craneSlewInput = Math.max(-1, Math.min(1, craneSlewButtons));
+      craneHookInput = Math.max(-1, Math.min(1, carrierAxes.y + craneHookButtons));
+      craneSlewInput = Math.max(-1, Math.min(1, slew));
       craneHookY = hookStep(craneHookY, craneHookInput, dt);
       applyCraneTrolley(craneTrolleyOffsetM);
       applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
