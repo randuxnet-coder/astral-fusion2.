@@ -2480,24 +2480,35 @@ try {
       const pose = carrierPose();
       const grounded = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY);
       if (roadsterOnCarrier) syncCarrierOccupants();
-      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => {
+      // Pelin oikea ohjaussuunta: joystickin oikea veto kääntää auton oikealle.
+      // Roadsterin positiivinen yaw kiertää tässä maailmakoordinaatistossa vasemmalle.
+      const driveAxes = vehicleExitRequested ? { x: 0, y: 0, brake: true } : { ...axes, x: -axes.x };
+      roadsterState = stepRoadsterState(roadsterState, driveAxes, dt, (x, z) => {
         if (collidesAt(x, z, wizardObstacles, 1.9, 0)) return true;
         const candidate = { ...roadsterState, x, z };
-        if (roadsterOnCarrier && !carrierVehicleFits(candidate, pose)) {
-          if (!grounded || !carrierVehicleWithinWidth(candidate, pose)) return true;
+        if (roadsterOnCarrier && !carrierVehicleFits(candidate, pose, 0.05)) {
+          if (!grounded || !carrierVehicleWithinWidth(candidate, pose, 0.05)) return true;
         }
-        if (!roadsterOnCarrier && !grounded && carrierContainsPoint(x, z, pose, 0)) return true;
+        // Jos auto jäi lavan alle ennen kuin se ehdittiin rekisteröidä
+        // lavakuormaksi, salli sen ajaa ulos. Älä kuitenkaan salli
+        // sen ajaa takaisin nousevan lavan alle.
+        if (!roadsterOnCarrier && !grounded && carrierContainsPoint(x, z, pose, 0)) {
+          const currentLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
+          const nextLocal = carrierWorldToLocal(x, z, pose);
+          const currentInside = carrierContainsPoint(roadsterState.x, roadsterState.z, pose, 0);
+          if (!currentInside || Math.hypot(nextLocal.x, nextLocal.z) <= Math.hypot(currentLocal.x, currentLocal.z) + 1e-4) return true;
+        }
         return false;
       });
       if (roadsterOnCarrier) {
-        if (grounded && !carrierVehicleFits(roadsterState, pose)) {
+        if (grounded && !carrierVehicleFits(roadsterState, pose, 0.05)) {
           roadsterOnCarrier = false; roadsterCarrierLocal = null; roadsterState.y = 0;
         } else {
           roadsterCarrierRelativeYaw = wrapAngle(roadsterState.yaw - pose.yaw);
           roadsterCarrierLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
           roadsterState.y = pose.floorY;
         }
-      } else if (grounded && carrierVehicleFits(roadsterState, pose)) {
+      } else if (grounded && carrierVehicleFits(roadsterState, pose, 0.05)) {
         roadsterOnCarrier = true;
         roadsterCarrierRelativeYaw = wrapAngle(roadsterState.yaw - pose.yaw);
         roadsterCarrierLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
@@ -2505,7 +2516,7 @@ try {
       } else {
         roadsterState.y = 0;
       }
-      roadster.setPose(roadsterState, dt, vehicleExitRequested ? 0 : axes.x);
+      roadster.setPose(roadsterState, dt, driveAxes.x);
       const seat = roadster.seatPosition();
       wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
       if (vehicleExitRequested && Math.abs(roadsterState.speed) < 0.12) {
