@@ -518,7 +518,7 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Kääntö vain ohjaamosta: A/D + joystickin vaakaveto +
   // kääntönappulat (pito). Solmun kierto + taikurin suunta
   // seuraavat kääntökulmaa.
-  assert.match(source, /if \(wiz\.mode === "cab"\) \{\s*const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = sampledAxes\.x \+ craneSlewButtons;/, "kääntö vain ohjaamossa yhteisen ohjaimen vaaka-akselilla");
+  assert.match(source, /if \(wiz\.mode === "cab"\) \{[\s\S]*?const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = 0;[\s\S]*?slew = sampledAxes\.x \+ craneSlewButtons;/, "kääntö vain ohjaamossa yhteisen ohjaimen vaaka-akselilla");
   assert.match(source, /craneSlew = slewStep\(craneSlew, slew, dt\);/, "kääntökulma etenee askelittain");
   assert.match(source, /if \(craneTop\) craneTop\.rotation\.y = craneSlew;/, "solmu kääntyy kulman mukaan");
   assert.match(source, /wiz\.yaw = CRANE_CAB\.seatYaw \+ craneSlew;/, "taikuri kääntyy ohjaamon mukana");
@@ -530,7 +530,7 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) \{\s*craneExitRequested = true;/, "poistumispyyntö käynnistää automaattisen palautuksen");
   assert.match(source, /craneSlew = craneReturnStep\(craneSlew, dt\);/, "ohjaamo palautuu poistumisasentoon");
   assert.match(source, /if \(isCraneAligned\(craneSlew\)\) \{\s*craneSlew = 0;[\s\S]*?completeCabExit\(\);/, "poistuminen viimeistellään vasta oven ollessa tasanteelle päin");
-  assert.match(source, /käännä ohjaamo takaisin ennen poistumista!/, "tilarivi neuvoo kääntämään takaisin");
+  assert.match(source, /paina Poistu: ohjaamo palautuu automaattisesti/, "tilarivi kertoo automaattisesta palautuksesta");
   // Painikkeet näkyvät ohjaamossa ja kuljetusalustalla; diag näyttää käännön.
   assert.match(source, /const carrierControls = \(wiz\.mode === "drive" && roadsterOnCarrier\) \|\| \(wiz\.mode === "walk" && wiz\.onCarrier\)/);
   assert.match(source, /const craneControlsVisible = wiz\.mode === "cab" \|\| carrierControls/);
