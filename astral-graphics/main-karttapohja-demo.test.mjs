@@ -1451,7 +1451,7 @@ test("karttapohja-demo: korjauskierros 6 — uudelleenyritys, suuntiman tyhjenny
   // P4a: setWalkTarget asettaa suuntiman AINA, ei vain magneetti-
   // haarassa — (65,69) ei ole kristallin luona, joten vanha
   // suuntima (NW 145 m) jäi voimaan nosturille-kävelyssä.
-  assert.match(source, /if \(snapped !== walkTarget\) \{\n        walkTarget = snapped;\n      \}\n      try \{ mapWindow\?\.setBearingTarget\?\.?\(walkTarget\); \} catch \{/, "setWalkTarget asettaa suuntiman aina (magneetin ulkopuolella)");
+  assert.match(source, /const routeEndpoint = route\[route\.length - 1\];\n      if \(routeEndpoint !== walkTarget\) \{\n        walkTarget = routeEndpoint;\n      \}\n      try \{ mapWindow\?\.setBearingTarget\?\.?\(walkTarget\); \} catch \{/, "setWalkTarget käyttää reitittimen hyväksymää loppupistettä myös suuntimassa");
   // P4b: "Kävele nosturille" -nappi on Taikuri-laatikossa
   // HTML:ssä — Nosturi-laatikossa se piiloutui laatikon mukana
   // kaukana nosturista, vaikka napin oma display oli "".
