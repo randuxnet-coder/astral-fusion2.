@@ -823,7 +823,7 @@ test("karttapohja-demo: ohjainlaatikot — Taikuri/Ratikka/Nosturi, raahaus, sul
   // edeltävä data-box= on sen laatikko (laatikot eivät sisäkkäin).
   const boxOf = {
     taikuri: ["wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn", "wizardBowBtn", "wizardVictoryBtn",
-      "wizardRipaskaBtn", "wizardStopBtn", "wizardFollowBtn", "wizardPovBtn"],
+      "wizardRipaskaBtn", "wizardStopBtn", "wizardWalkToCarBtn", "wizardWalkToCraneBtn", "wizardFollowBtn", "wizardPovBtn"],
     ratikka: ["wizardBoardBtn", "wizardAlightBtn"],
     nosturi: ["wizardClimbBtn", "wizardCabBtn", "wizardSlewLeftBtn", "wizardSlewRightBtn",
       "wizardHookUpBtn", "wizardHookDownBtn"],
