@@ -735,6 +735,8 @@ test("karttapohja-demo: 2D-navigointi — pitkä painallus kävelee, veto siirt�
     "auton määränpää asetetaan erikseen kävelystä");
   assert.match(source, /const headingError = wrapAngle\(desiredYaw - roadsterState\.yaw\)/,
     "auto ohjautuu reittipisteen suuntaan");
+  assert.match(source, /driveAxes = \{ x: steering, y: throttle \}/,
+    "automaattiohjaus käyttää roadsterin yaw-suunnan merkkiä");
   assert.match(source, /if \(vehicleTarget && manualDriving\) setVehicleTarget\(null\)/,
     "manuaalinen ajo peruuttaa automaattisen reittiajon");
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\)/,
