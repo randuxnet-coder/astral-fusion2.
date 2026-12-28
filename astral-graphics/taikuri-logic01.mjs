@@ -415,6 +415,19 @@ export function isCraneAligned(slew) {
 }
 
 /**
+ * Palauttaa nosturin ohjaamon automaattisesti turvalliseen poistumisasentoon.
+ * Liike käyttää samaa realistista kääntönopeutta kuin käyttäjän ohjaus,
+ * pysähtyy nollaan eikä voi ohittaa poistumisasentoa.
+ */
+export function craneReturnStep(angle, dt) {
+  const remaining = wrapAngle(-angle);
+  if (Math.abs(remaining) <= CRANE_SLEW_ALIGN_RAD) return 0;
+  const step = CRANE_SLEW_SPEED_RAD_S * Math.max(0, dt || 0);
+  if (Math.abs(remaining) <= step) return 0;
+  return slewStep(angle, Math.sign(remaining), dt);
+}
+
+/**
  * Kääntyvän yläosan pisteen maailmanpaikka käännön jälkeen
  * (kierto maston akselin ympäri — sama kaava kuin craneDoorAt,
  * selaimessa varmistettu 2026-12-19). `local` on pisteen paikka
