@@ -33,7 +33,7 @@
  */
 import { Babylon } from "./BabylonRuntime.mjs";
 import { ROADSTER_START, createTaikuriRoadster, stepRoadsterState, roadsterCanEnter } from "./TaikuriRoadster01.mjs";
-import { CRANE_CARRIER, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
+import { CRANE_CARRIER, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierVehicleWithinWidth, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
 import { createFreeCameraControls } from "./FreeCameraControls01.mjs";
 import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
@@ -2448,7 +2448,8 @@ try {
     vehicleExitRequested = false;
     setWalkTarget(null);
     const pose = carrierPose();
-    roadsterOnCarrier = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY) && carrierVehicleFits(roadsterState, pose);
+    const fitsCarrier = carrierVehicleFits(roadsterState, pose);
+    roadsterOnCarrier = fitsCarrier && (roadsterOnCarrier || carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY));
     roadsterCarrierLocal = roadsterOnCarrier ? carrierWorldToLocal(roadsterState.x, roadsterState.z, pose) : null;
     roadsterCarrierRelativeYaw = roadsterOnCarrier ? wrapAngle(roadsterState.yaw - pose.yaw) : 0;
     wiz.onCarrier = false; wiz.carrierLocal = null;
@@ -2478,7 +2479,9 @@ try {
       roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => {
         if (collidesAt(x, z, wizardObstacles, 1.9, 0)) return true;
         const candidate = { ...roadsterState, x, z };
-        if (roadsterOnCarrier && !grounded && !carrierVehicleFits(candidate, pose)) return true;
+        if (roadsterOnCarrier && !carrierVehicleFits(candidate, pose)) {
+          if (!grounded || !carrierVehicleWithinWidth(candidate, pose)) return true;
+        }
         if (!roadsterOnCarrier && !grounded && carrierContainsPoint(x, z, pose, 0)) return true;
         return false;
       });
