@@ -1357,6 +1357,7 @@ try {
   let vehicleTarget = null;
   let vehicleWaypoints = null;
   let vehicleWaypointIndex = 0;
+  let vehicleDestinationStop = false;
   // Kävely nosturille (2026-12-23 korjauskierros, kohta J):
   // kaksivaiheinen — ensin kadun suulle (65,69), sitten katua
   // pitkin tikkaiden luo (152,66.5). Suora linja torilta
@@ -1381,6 +1382,7 @@ try {
     vehicleWaypoints = null;
     vehicleWaypointIndex = 0;
     if (vehicleTarget) {
+      vehicleDestinationStop = false;
       if (roadsterOnCarrier) {
         vehicleTarget = null;
         showPeliToast("Auto ei voi aloittaa reittiajoa nostolavalta.");
@@ -2541,9 +2543,13 @@ try {
     if (wiz.mode === "drive") {
       const axes = wizardWalkControl.readAxes();
       const manualDriving = Math.abs(axes.x || 0) > 0.08 || Math.abs(axes.y || 0) > 0.08;
-      if (vehicleTarget && manualDriving) setVehicleTarget(null);
+      if (vehicleTarget && manualDriving) {
+        setVehicleTarget(null);
+        vehicleDestinationStop = false;
+      }
+      if (vehicleDestinationStop && Math.abs(roadsterState.speed) < 0.12) vehicleDestinationStop = false;
       let driveAxes;
-      if (vehicleExitRequested) {
+      if (vehicleExitRequested || vehicleDestinationStop) {
         driveAxes = { x: 0, y: 0, brake: true };
       } else if (vehicleTarget) {
         let steer = vehicleTarget;
@@ -2561,6 +2567,7 @@ try {
         const distance = Math.hypot(vehicleTarget.x - roadsterState.x, vehicleTarget.z - roadsterState.z);
         if (distance < 2.4) {
           setVehicleTarget(null);
+          vehicleDestinationStop = true;
           driveAxes = { x: 0, y: 0, brake: true };
         } else {
           const desiredYaw = Math.atan2(dx, dz);
