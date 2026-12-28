@@ -33,6 +33,7 @@
  */
 import { Babylon } from "./BabylonRuntime.mjs";
 import { ROADSTER_START, createTaikuriRoadster, stepRoadsterState, roadsterCanEnter } from "./TaikuriRoadster01.mjs";
+import { CRANE_CARRIER, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierVehicleWithinWidth, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
 import { createFreeCameraControls } from "./FreeCameraControls01.mjs";
 import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
@@ -515,7 +516,49 @@ try {
     const rightPivot = craneStickPivot("senatintori:square:crane:cab:stick:right");
     if (craneStickRight && rightPivot) craneStickRight.setPivotPoint(rightPivot);
   }
-  // Koukku + kuorma + vaijerit seuraavat koukun korkeutta (dy =
+  // Ajoneuvon kuljetusalusta korvaa koukun vanhan pienen kuormapalan.
+  const craneCarrierRoot = new Babylon.TransformNode("crane-vehicle-carrier", scene);
+  craneCarrierRoot.parent = craneTop;
+  craneCarrierRoot.position.set(CRANE_HOOK.trolleyX - CRANE_PIVOT.x, hookLoadY(CRANE_HOOK.hookY0) - 1, CRANE_HOOK.trolleyZ - CRANE_PIVOT.z);
+  const carrierDeckMat = new Babylon.StandardMaterial("crane-carrier-deck-mat", scene);
+  carrierDeckMat.diffuseColor = new Babylon.Color3(0.16, 0.21, 0.24);
+  carrierDeckMat.specularColor = new Babylon.Color3(0.42, 0.46, 0.48);
+  const carrierRailMat = new Babylon.StandardMaterial("crane-carrier-rail-mat", scene);
+  carrierRailMat.diffuseColor = new Babylon.Color3(0.76, 0.58, 0.22);
+  carrierRailMat.metallic = 0.72;
+  const carrierRampMeshes = [];
+  const carrierBox = (name, position, size, material, rotation = null) => {
+    const mesh = Babylon.MeshBuilder.CreateBox(name, { width: size[0], height: size[1], depth: size[2] }, scene);
+    mesh.parent = craneCarrierRoot;
+    mesh.position.set(position[0], position[1], position[2]);
+    if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+    mesh.material = material;
+    mesh.isPickable = false;
+    return mesh;
+  };
+  carrierBox("crane-carrier-floor", [0, CRANE_CARRIER.floorThickness / 2, 0],
+    [CRANE_CARRIER.width, CRANE_CARRIER.floorThickness, CRANE_CARRIER.length], carrierDeckMat);
+  for (const side of [-1, 1]) {
+    carrierBox("crane-carrier-side-rail", [side * (CRANE_CARRIER.width / 2 - 0.09), CRANE_CARRIER.railHeight / 2, 0],
+      [0.18, CRANE_CARRIER.railHeight, CRANE_CARRIER.length - 0.3], carrierRailMat);
+  }
+  for (const side of [-1, 1]) {
+    const ramp = carrierBox("crane-carrier-ramp", [0, 0.08, side * (CRANE_CARRIER.length / 2 + 0.62)],
+      [CRANE_CARRIER.width - 0.55, 0.16, 1.25], carrierDeckMat, [side * 0.08, 0, 0]);
+    ramp.setEnabled(carrierIsGrounded(CRANE_HOOK.hookY0, CRANE_HOOK.hookMinY));
+    carrierRampMeshes.push(ramp);
+  }
+  for (const x of [-1.65, 1.65]) for (const z of [-2.7, 2.7]) {
+    const sling = Babylon.MeshBuilder.CreateTube("crane-carrier-sling", {
+      path: [new Babylon.Vector3(x, 0.72, z), new Babylon.Vector3(x * 0.18, 1.92, z * 0.18)],
+      radius: 0.045, tessellation: 8,
+    }, scene);
+    sling.parent = craneCarrierRoot;
+    sling.material = carrierRailMat;
+    sling.isPickable = false;
+  }
+  for (const m of craneLoadMeshes) m.setEnabled(false);
+  // Koukku + kuljetusalusta + vaijerit seuraavat koukun korkeutta (dy =
   // poikkeama alkuasennosta): koukku/kuorma siirtyvät jäykästi,
   // vaijerit venyvät vaunun alapinnan (42,65) ja koukkuplokin
   // yläreunan väliin. Skaalaus meshin origon (0,0,0) ympäri +
@@ -527,6 +570,8 @@ try {
     const s = (CRANE_HOOK.cableLen - dy) / CRANE_HOOK.cableLen;
     const p = CRANE_HOOK.cableTopY * dy / CRANE_HOOK.cableLen;
     for (const m of craneCableMeshes) { m.scaling.y = s; m.position.y = p; }
+    updateCraneCarrierPose();
+    syncCarrierOccupants();
   }
   // Kelkka, vaijerit, koukku ja kuorma siirtyvät yhtenä kokonaisuutena
   // puomin paikallisella X-akselilla; craneTop kiertää ne yhdessä puomin kanssa.
@@ -535,6 +580,8 @@ try {
     for (const m of craneCableMeshes) m.position.x = offsetM;
     for (const m of craneHookMeshes) m.position.x = offsetM;
     for (const m of craneLoadMeshes) m.position.x = offsetM;
+    craneCarrierRoot.position.x = CRANE_HOOK.trolleyX - CRANE_PIVOT.x + offsetM;
+    syncCarrierOccupants();
   }
 
   // Karuselli herää henkiin (kehityskierros 1, Mika 2026-12-23
@@ -896,7 +943,8 @@ try {
   // kuten taikurin esikatselussa); jos ne puuttuvat, kartta toimii
   // ilman taikuria.
   const WIZARD_GROUND_Y = 0.06; // torin/kadun pinta (laituri 0,28 m)
-  const WIZARD_START = { x: 20, z: 46 }; // H0405-pysäkin laiturilla
+  const WIZARD_START = { x: 20.8, z: 10.94 }; // Karusellin itäpuolella, avoimella torialueella.
+  const WIZARD_START_YAW = -Math.PI / 2; // Kasvot kohti karusellia.
   const BOARD_DISTANCE_M = 4.5; // kuinka lähellä ovea pitää olla noustakseen (korjauskierros 3: 3 m ei riittänyt — lähin ovi on 3,70 m laiturin keskeltä, joten keskellä seisonut taikuri ei voinut nousta koskaan)
   const WIZARD_FOLLOW_RADIUS_WALK = 9;
   const WIZARD_FOLLOW_RADIUS_RIDE = 1.6;
@@ -1206,7 +1254,7 @@ try {
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
   const requestedCharacter = new URLSearchParams(window.location.search).get("hahmo");
-  let character = requestedCharacter === TAIKURI30_ID ? TAIKURI30_ID : REAPER_ID; // Viikatemies on oletushahmo.
+  let character = requestedCharacter === "taikuri" ? "taikuri" : (requestedCharacter === REAPER_ID ? REAPER_ID : TAIKURI30_ID); // Taikuri 3.0 on oletushahmo.
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
@@ -1216,9 +1264,12 @@ try {
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
-  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: ROADSTER_START.yaw, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
+  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: WIZARD_START_YAW, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, onCarrier: false, carrierLocal: null, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
   const roadster = createTaikuriRoadster(Babylon, scene, ROADSTER_START);
-  let roadsterState = { ...ROADSTER_START, speed: 0 };
+  let roadsterState = { ...ROADSTER_START, y: 0, speed: 0 };
+  let roadsterOnCarrier = false;
+  let roadsterCarrierLocal = null;
+  let roadsterCarrierRelativeYaw = 0;
   let vehicleExitRequested = false;
   const vehicleActionBtn = document.querySelector("#vehicleActionBtn");
   wizardRenderer = character === REAPER_ID ? reaperRenderer : (character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1);
@@ -1233,9 +1284,11 @@ try {
   }
   reaperRenderer.root.setEnabled(character === REAPER_ID && !hideWizardsForGhostTest);
   if (wizardRenderer) {
-    // Enkeli aloittaa auton vierestä jalan; auto jää omaksi ajettavaksi ajoneuvoksi.
-    const spawn = roadster.exitPosition();
+    // Taikuri 3.0 aloittaa kävelytilassa karusellin itäpuolelta.
+    // Viikatemiehen erillinen aloitus auton vieressä säilyy.
+    const spawn = character === REAPER_ID ? roadster.exitPosition() : WIZARD_START;
     wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z);
+    wiz.yaw = character === REAPER_ID ? ROADSTER_START.yaw : WIZARD_START_YAW;
     wizardRenderer.root.position = new Babylon.Vector3(wiz.x, wiz.y, wiz.z);
     wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
   }
@@ -1409,7 +1462,31 @@ try {
   let lastWalkResolution = null;
   let wizardLastTick = Date.now();
 
+  function carrierPose() {
+    craneCarrierRoot.computeWorldMatrix(true);
+    const p = craneCarrierRoot.getAbsolutePosition();
+    return { x: p.x, z: p.z, yaw: craneSlew, floorY: p.y + CRANE_CARRIER.floorThickness };
+  }
+  function updateCraneCarrierPose() {
+    craneCarrierRoot.position.y = hookLoadY(craneHookY) - 1;
+    const grounded = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY);
+    for (const ramp of carrierRampMeshes) ramp.setEnabled(grounded);
+  }
+  function syncCarrierOccupants() {
+    const pose = carrierPose();
+    if (roadsterOnCarrier && roadsterCarrierLocal) {
+      const p = carrierLocalToWorld(roadsterCarrierLocal.x, roadsterCarrierLocal.z, pose);
+      roadsterState.x = p.x; roadsterState.z = p.z; roadsterState.y = pose.floorY;
+      roadsterState.yaw = pose.yaw + roadsterCarrierRelativeYaw;
+      roadster.setPose(roadsterState, 0, 0);
+    }
+    if (wiz.onCarrier && wiz.carrierLocal && wiz.mode === "walk") {
+      const p = carrierLocalToWorld(wiz.carrierLocal.x, wiz.carrierLocal.z, pose);
+      wiz.x = p.x; wiz.z = p.z; wiz.y = pose.floorY;
+    }
+  }
   function groundYAt(x, z) {
+    if (wiz.onCarrier && carrierContainsPoint(x, z, carrierPose(), 0)) return carrierPose().floorY;
     // Nosturin tasanne: sama (x, z) on sekä maata että tasannetta,
     // joten korkeus on tilaa — vain tasanteella seistessä (onPlatform)
     // palautetaan tasanteen pinta, muuten maa/laituri.
@@ -1507,6 +1584,7 @@ try {
     // ohjaamon istuimelle. Hahmomalli käyttää tämän ajan kiipeämis-
     // asentoa ja siirtyy vasta animaation lopussa ohjaustilaan.
     wiz.mode = "cab-enter";
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     wiz.inCab = false;
     wiz.cabEntryT = 0;
     wiz.cabEntryFrom = {
@@ -1530,6 +1608,7 @@ try {
     if (!isCraneAligned(craneSlew)) return;
     wiz.mode = "walk";
     wiz.inCab = false;
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     wiz.x = CRANE_CAB.exitX;
     wiz.z = CRANE_CAB.exitZ;
     wiz.yaw = CRANE_CAB.exitYaw;
@@ -1634,7 +1713,9 @@ try {
         ? " · nousee nosturin ohjaamoon"
         : wiz.mode === "cab"
           ? ` · ohjaamossa (40 m, koukku ${craneHookY.toFixed(1)} m)`
-          : wiz.onPlatform
+          : wiz.onCarrier
+            ? " · nostolaatikossa (" + carrierPose().floorY.toFixed(1) + " m)"
+            : wiz.onPlatform
             ? " · nosturin tasanteella (40 m)"
             : wiz.mode === "fly"
               ? ` · enkeli lentää (${wiz.y.toFixed(1)} m)`
@@ -1710,15 +1791,24 @@ try {
     // Nosturin kääntö vain ohjaamossa (istuimelta ohjataan).
     const slewLeftBtn = document.querySelector("#wizardSlewLeftBtn");
     const slewRightBtn = document.querySelector("#wizardSlewRightBtn");
-    if (slewLeftBtn) slewLeftBtn.style.display = wiz.mode === "cab" ? "" : "none";
-    if (slewRightBtn) slewRightBtn.style.display = wiz.mode === "cab" ? "" : "none";
-    // Koukun nosto/lasku vain ohjaamossa (samat pito-napit).
+    const carrierControls = (wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier);
+    const craneControlsVisible = wiz.mode === "cab" || carrierControls;
+    if (controls) {
+      if (craneControlsVisible) controls.dataset.craneControls = "true";
+      else delete controls.dataset.craneControls;
+    }
+    // Painikkeet ovat varavaihtoehto vain autossa lavalla, jolloin
+    // joystick kuuluu auton ajamiseen. Muissa nosturitiloissa joystick
+    // hoitaa käännön ja noston/laskun.
+    const craneButtonFallback = wiz.mode === "drive" && roadsterOnCarrier;
+    if (slewLeftBtn) slewLeftBtn.style.display = craneButtonFallback ? "" : "none";
+    if (slewRightBtn) slewRightBtn.style.display = craneButtonFallback ? "" : "none";
     const hookUpBtn = document.querySelector("#wizardHookUpBtn");
     const hookDownBtn = document.querySelector("#wizardHookDownBtn");
-    if (hookUpBtn) hookUpBtn.style.display = wiz.mode === "cab" ? "" : "none";
-    if (hookDownBtn) hookDownBtn.style.display = wiz.mode === "cab" ? "" : "none";
+    if (hookUpBtn) hookUpBtn.style.display = craneButtonFallback ? "" : "none";
+    if (hookDownBtn) hookDownBtn.style.display = craneButtonFallback ? "" : "none";
     const trolleyControl = document.querySelector("#craneTrolleyControl");
-    if (trolleyControl) trolleyControl.style.display = wiz.mode === "cab" ? "flex" : "none";
+    if (trolleyControl) trolleyControl.style.display = craneControlsVisible ? "flex" : "none";
     if (alightBtn) {
       const tram = wiz.mode === "ride" ? trams.find((t) => t.key === wiz.tramKey) : null;
       alightBtn.style.display = tram && tram.run.phase === "dwell" ? "" : "none";
@@ -1886,10 +1976,12 @@ try {
     // sisään — clearBearingTarget kutsuu onWalkTarget(null):ia,
     // joka kutsuisi setWalkTarget(null):ia takaisin (silmukka).
     try { mapWindow?.clearBearingTarget?.(); } catch { /* suuntima on vapaaehtoinen */ }
-    roadsterState = { ...ROADSTER_START, speed: 0 };
+    roadsterState = { ...ROADSTER_START, y: 0, speed: 0 };
+    roadsterOnCarrier = false; roadsterCarrierLocal = null; roadsterCarrierRelativeYaw = 0;
     roadster.setPose(roadsterState);
     vehicleExitRequested = false;
     wiz.mode = "walk";
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     const spawn = roadster.exitPosition();
     wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z); wiz.yaw = roadsterState.yaw;
     flightVerticalInput = 0;
@@ -1897,6 +1989,10 @@ try {
     wiz.onPlatform = false; wiz.inCab = false; wiz.moving = false;
     wizardSnapTarget = true;
     runtime.camera.radius = 14; cameraFollowTargetRadius = 14;
+    // Aseta ajon aloituskulma kerran. Sen jälkeen käyttäjä saa
+    // kääntää kameraa vapaasti samalla vedolla kuin kävelytilassa.
+    runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
+    runtime.camera.beta = 1.12;
     updateWizardButtons();
     setWalkTarget(null);
   }
@@ -2363,6 +2459,12 @@ try {
     if (!roadsterCanEnter(roadsterState, wiz)) return;
     vehicleExitRequested = false;
     setWalkTarget(null);
+    const pose = carrierPose();
+    const fitsCarrier = carrierVehicleFits(roadsterState, pose);
+    roadsterOnCarrier = fitsCarrier && (roadsterOnCarrier || carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY));
+    roadsterCarrierLocal = roadsterOnCarrier ? carrierWorldToLocal(roadsterState.x, roadsterState.z, pose) : null;
+    roadsterCarrierRelativeYaw = roadsterOnCarrier ? wrapAngle(roadsterState.yaw - pose.yaw) : 0;
+    wiz.onCarrier = false; wiz.carrierLocal = null;
     wiz.mode = "drive";
     const seat = roadster.seatPosition();
     wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
@@ -2383,8 +2485,46 @@ try {
     const nowSec = now / 1000;
     if (wiz.mode === "drive") {
       const axes = wizardWalkControl.readAxes();
-      roadsterState = stepRoadsterState(roadsterState, vehicleExitRequested ? { x: 0, y: 0, brake: true } : axes, dt, (x, z) => collidesAt(x, z, wizardObstacles, 1.9, 0));
-      roadster.setPose(roadsterState, dt, vehicleExitRequested ? 0 : axes.x);
+      const pose = carrierPose();
+      const grounded = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY);
+      if (roadsterOnCarrier) syncCarrierOccupants();
+      // Pelin oikea ohjaussuunta: joystickin oikea veto kääntää auton oikealle.
+      // Roadsterin positiivinen yaw kiertää tässä maailmakoordinaatistossa vasemmalle.
+      const driveAxes = vehicleExitRequested ? { x: 0, y: 0, brake: true } : { ...axes, x: -axes.x };
+      roadsterState = stepRoadsterState(roadsterState, driveAxes, dt, (x, z) => {
+        if (collidesAt(x, z, wizardObstacles, 1.9, 0)) return true;
+        const candidate = { ...roadsterState, x, z };
+        if (roadsterOnCarrier && !carrierVehicleFits(candidate, pose, 0.05)) {
+          if (!grounded || !carrierVehicleWithinWidth(candidate, pose, 0.05)) return true;
+        }
+        // Jos auto jäi lavan alle ennen kuin se ehdittiin rekisteröidä
+        // lavakuormaksi, salli sen ajaa ulos. Älä kuitenkaan salli
+        // sen ajaa takaisin nousevan lavan alle.
+        if (!roadsterOnCarrier && !grounded && carrierContainsPoint(x, z, pose, 0)) {
+          const currentLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
+          const nextLocal = carrierWorldToLocal(x, z, pose);
+          const currentInside = carrierContainsPoint(roadsterState.x, roadsterState.z, pose, 0);
+          if (!currentInside || Math.hypot(nextLocal.x, nextLocal.z) <= Math.hypot(currentLocal.x, currentLocal.z) + 1e-4) return true;
+        }
+        return false;
+      });
+      if (roadsterOnCarrier) {
+        if (grounded && !carrierVehicleFits(roadsterState, pose, 0.05)) {
+          roadsterOnCarrier = false; roadsterCarrierLocal = null; roadsterState.y = 0;
+        } else {
+          roadsterCarrierRelativeYaw = wrapAngle(roadsterState.yaw - pose.yaw);
+          roadsterCarrierLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
+          roadsterState.y = pose.floorY;
+        }
+      } else if (grounded && carrierVehicleFits(roadsterState, pose, 0.05)) {
+        roadsterOnCarrier = true;
+        roadsterCarrierRelativeYaw = wrapAngle(roadsterState.yaw - pose.yaw);
+        roadsterCarrierLocal = carrierWorldToLocal(roadsterState.x, roadsterState.z, pose);
+        roadsterState.y = pose.floorY;
+      } else {
+        roadsterState.y = 0;
+      }
+      roadster.setPose(roadsterState, dt, driveAxes.x);
       const seat = roadster.seatPosition();
       wiz.x = seat.x; wiz.z = seat.z; wiz.y = seat.y; wiz.yaw = roadsterState.yaw;
       if (vehicleExitRequested && Math.abs(roadsterState.speed) < 0.12) {
@@ -2392,9 +2532,13 @@ try {
         const out = roadster.exitPosition();
         wiz.mode = "walk"; wiz.x = out.x; wiz.z = out.z; wiz.y = out.y;
         wiz.yaw = roadsterState.yaw; wiz.moving = false; wiz.airborne = false;
+        wiz.onCarrier = roadsterOnCarrier;
+        wiz.carrierLocal = roadsterOnCarrier ? carrierWorldToLocal(out.x, out.z, carrierPose()) : null;
+        if (wiz.onCarrier) wiz.y = carrierPose().floorY;
         wizardSnapTarget = true;
         runtime.camera.radius = WIZARD_FOLLOW_RADIUS_WALK;
         cameraFollowTargetRadius = WIZARD_FOLLOW_RADIUS_WALK;
+        updateWizardButtons();
       }
     }
     if (wiz.mode === "drive") {
@@ -2407,6 +2551,7 @@ try {
       reaperPassengerRenderer.root.setEnabled(false);
     }
     if (wiz.mode === "walk") {
+      if (wiz.onCarrier) syncCarrierOccupants();
       const walkFromX = wiz.x, walkFromZ = wiz.z;
       // Kameran suuntainen liike (eteen = kamerasta poispäin).
       const camDir = runtime.camera.target.subtract(runtime.camera.position);
@@ -2431,9 +2576,13 @@ try {
         input: null, after: null, rendered: null,
       };
       // Manuaalinen liike peruuttaa kävelyn kohteeseen.
-      const manualMove = sampledWalk.active;
+      // Nostolavalla joystick on nosturin ohjain, ei hahmon kävelyohjain.
+      // Taikuri pysyy paikallaan, jotta yksi sormi ei liikuta yhtä aikaa
+      // sekä nosturia että hahmoa.
+      const carrierCraneControl = wiz.onCarrier;
+      const manualMove = sampledWalk.active && !carrierCraneControl;
       if (manualMove && walkTarget) setWalkTarget(null);
-      let input = sampledWalk.move;
+      let input = carrierCraneControl ? { x: 0, z: 0 } : sampledWalk.move;
       // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
       // suunta on suoraan kohteeseen (maailman koordinaateissa —
       // kameraan suhteutettu syöte korvataan suoralla suunnalla).
@@ -2577,6 +2726,29 @@ try {
       }
       if (now - lastSaveV1 > 5000) { saveProgressV1(); lastSaveV1 = now; }
       }
+      // Kuljetusalustan matkustaja pysyy mukana nostossa ja käännössä.
+      if (wiz.onCarrier) {
+        const pose = carrierPose();
+        if (carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY)) {
+          if (!carrierContainsPoint(wiz.x, wiz.z, pose, 0.2)) {
+            wiz.onCarrier = false; wiz.carrierLocal = null;
+          } else {
+            wiz.y = pose.floorY;
+            wiz.carrierLocal = carrierWorldToLocal(wiz.x, wiz.z, pose);
+          }
+        } else {
+          const bounded = carrierClampPoint(wiz.x, wiz.z, pose, 0.42);
+          wiz.x = bounded.x; wiz.z = bounded.z; wiz.y = pose.floorY;
+          wiz.carrierLocal = carrierWorldToLocal(wiz.x, wiz.z, pose);
+        }
+      } else {
+        const pose = carrierPose();
+        if (carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY) && carrierContainsPoint(wiz.x, wiz.z, pose, 0.42)) {
+          wiz.onCarrier = true;
+          wiz.y = pose.floorY;
+          wiz.carrierLocal = carrierWorldToLocal(wiz.x, wiz.z, pose);
+        }
+      }
       // Seinään jumittunut kävely kohteeseen (2026-12-23, kohta A):
       // jos taikuri ei etene lainkaan 10 kehykseen (eikä ole
       // loitsun/emoten pysäyttämä), kohde tyhjennetään — taikuri
@@ -2699,6 +2871,21 @@ try {
       // (vasen = kääntö sivulle, oikea = koukku eteen/taakse).
       let hook = sampledAxes.y + craneHookButtons;
       craneHookInput = Math.max(-1, Math.min(1, hook));
+      craneSlewInput = Math.max(-1, Math.min(1, slew));
+      craneHookY = hookStep(craneHookY, craneHookInput, dt);
+      applyCraneTrolley(craneTrolleyOffsetM);
+      applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
+      const tilts = cabStickTilts(craneSlewInput, craneHookInput);
+      if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
+      if (craneStickRight) craneStickRight.rotation.z = tilts.right;
+    } else if ((wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier)) {
+      // Kuljetusalustalla jalan ollessa sama joystick ohjaa nosturia
+      // kuten ohjaamossa. Autossa joystick jää ajoneuvon ohjaukseen.
+      const carrierAxes = wiz.mode === "walk" ? wizardWalkControl.readAxes() : { x: 0, y: 0 };
+      const slew = carrierAxes.x + craneSlewButtons;
+      craneSlew = slewStep(craneSlew, slew, dt);
+      if (craneTop) craneTop.rotation.y = craneSlew;
+      craneHookInput = Math.max(-1, Math.min(1, carrierAxes.y + craneHookButtons));
       craneSlewInput = Math.max(-1, Math.min(1, slew));
       craneHookY = hookStep(craneHookY, craneHookInput, dt);
       applyCraneTrolley(craneTrolleyOffsetM);
@@ -2926,8 +3113,9 @@ try {
   
     }
     if (wiz.mode === "drive") {
-      runtime.camera.alpha = roadsterState.yaw - Math.PI / 2;
-      runtime.camera.beta = 1.12;
+      // Älä lukitse alpha/beta-arvoja joka ruudulla auton suuntaan:
+      // ArcRotateCamera saa säilyttää käyttäjän kosketusvedolla säätämän
+      // katselukulman. Vain seurannan zoom-alue pidetään ajotilalle sopivana.
       runtime.camera.radius = Math.max(12, Math.min(16, runtime.camera.radius || 14));
       cameraFollowTargetRadius = 14;
     }
@@ -3996,8 +4184,15 @@ try {
         boardable: boardableTram()?.tram.tramId ?? null,
         climbable: climbableLadder(),
         cabEnterable: cabEnterable(),
-
         yaw: Math.round(wiz.yaw * 100) / 100,
+        onCarrier: !!wiz.onCarrier,
+        carrier: {
+          hookY: Math.round(craneHookY * 100) / 100,
+          floorY: Math.round(carrierPose().floorY * 100) / 100,
+          grounded: carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY),
+          vehicleOnboard: roadsterOnCarrier,
+          vehicleFits: carrierVehicleFits(roadsterState, carrierPose()),
+        },
         rootEnabled: wizardRenderer?.root?.isEnabled?.() ?? null,
         rootVisible: wizardRenderer?.root?.isVisible ?? null,
         rootParent: wizardRenderer?.root?.parent?.name ?? null,

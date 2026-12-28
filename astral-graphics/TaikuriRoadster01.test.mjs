@@ -28,3 +28,9 @@ test("roadster exposes separate low root anchors for the driver and passenger", 
  assert.ok(ROADSTER_SEATS.steeringWheel.y > 1);
  assert.ok(ROADSTER_SEATS.steeringWheel.z > 0.4);
 });
+
+test("roadster preserves its lift-carrier height while driving",()=>{
+ const carried={...ROADSTER_START,y:12.5,speed:0};
+ const next=stepRoadsterState(carried,{x:0,y:1},1/30);
+ assert.equal(next.y,12.5);
+});

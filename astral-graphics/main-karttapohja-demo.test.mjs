@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import path from "node:path";
+import { CRANE_CARRIER, carrierFloorY, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierVehicleWithinWidth, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { buildTaikuri30 } from "./taikuri-3-0-logic01.mjs";
 import { cloneParts, idlePose } from "./taikuri-logic01.mjs";
@@ -111,7 +112,7 @@ test("karttapohja-demo: pieni `babylon` on käytössä vain mountin sisällä", 
 
 test("karttapohja-demo: ?hahmo=taikuri-3-0 valitsee uuden taikurin suoraan (etusivun kortti)", () => {
   const source = readFileSync(demoPath, "utf8");
-  assert.match(source, /let character = requestedCharacter === TAIKURI30_ID \? TAIKURI30_ID : REAPER_ID;/, "Viikatemies on oletus ja Taikuri 3.0 valitaan eksplisiittisesti");
+  assert.match(source, /let character = requestedCharacter === "taikuri" \? "taikuri" : \(requestedCharacter === REAPER_ID \? REAPER_ID : TAIKURI30_ID\);/, "Taikuri 3.0 on oletus; Viikatemies ja vanha Taikuri valitaan erikseen");
 });
 
 test("karttapohja-demo: bucketMaterial käyttää tuotua Babylon-nimiavaruutta", () => {
@@ -516,9 +517,11 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   assert.match(source, /return isCabDoorNear\(wiz\.x, wiz\.z, craneDoorAt\(craneSlew\)\);/, "sisäänmeno mittaa käännetyn oven paikkaa");
   assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) return;/, "ulosmeno vaatii kohdallaan olevan ohjaamon");
   assert.match(source, /käännä ohjaamo takaisin ennen poistumista!/, "tilarivi neuvoo kääntämään takaisin");
-  // Painikkeet näkyvät vain ohjaamossa; diag näyttää käännön.
-  assert.match(source, /slewLeftBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "vasen nappula vain ohjaamossa");
-  assert.match(source, /slewRightBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "oikea nappula vain ohjaamossa");
+  // Painikkeet näkyvät ohjaamossa ja kuljetusalustalla; diag näyttää käännön.
+  assert.match(source, /const carrierControls = \(wiz\.mode === "drive" && roadsterOnCarrier\) \|\| \(wiz\.mode === "walk" && wiz\.onCarrier\)/);
+  assert.match(source, /const craneControlsVisible = wiz\.mode === "cab" \|\| carrierControls/);
+  assert.match(source, /slewLeftBtn\.style\.display = craneButtonFallback \? "" : "none";/, "vasen varakääntönappula näkyy vain autossa lavalla");
+  assert.match(source, /slewRightBtn\.style\.display = craneButtonFallback \? "" : "none";/, "oikea varakääntönappula näkyy vain autossa lavalla");
   assert.match(source, /slewDeg: Math\.round\(wrapAngle\(craneSlew\) \* 180 \/ Math\.PI\),/, "diag näyttää kääntökulman");
   assert.match(source, /craneAligned: isCraneAligned\(craneSlew\),/, "diag näyttää kohdallaan-olon");
   // Siivous: yläosan meshit + solmu hävitetään unmountissa.
@@ -604,14 +607,15 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /if \(craneStickLeft\) craneStickLeft\.rotation\.x = tilts\.left;/, "vasen tikku kallistuu käännön mukaan");
   assert.match(source, /if \(craneStickRight\) craneStickRight\.rotation\.z = tilts\.right;/, "oikea tikku kallistuu koukun mukaan");
   // Napit näkyvät vain ohjaamossa; diag näyttää koukun tilan.
-  assert.match(source, /hookUpBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "nostonappula vain ohjaamossa");
-  assert.match(source, /hookDownBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "laskunappula vain ohjaamossa");
+  assert.match(source, /hookUpBtn\.style\.display = craneButtonFallback \? "" : "none";/, "noston varanappi näkyy vain autossa lavalla");
+  assert.match(source, /hookDownBtn\.style\.display = craneButtonFallback \? "" : "none";/, "laskun varanappi näkyy vain autossa lavalla");
   assert.match(source, /hookY: Math\.round\(craneHookY \* 100\) \/ 100,/, "diag näyttää koukun korkeuden");
   assert.match(source, /loadY: Math\.round\(hookLoadY\(craneHookY\) \* 100\) \/ 100,/, "diag näyttää kuorman korkeuden");
   assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
   assert.match(source, /function applyCraneTrolley\(offsetM\)/, "kelkka siirtää koukun ja kuorman puomin paikallisella akselilla");
   assert.match(source, /positions\[i\] = 148\.06 \+ \(worldX - 148\.06\) \* scale - CRANE_PIVOT\.x;/, "työpuomi pidennetään ilman tornin korkeuden muutosta");
-  assert.match(source, /trolleyControl\.style\.display = wiz\.mode === "cab" \? "flex" : "none";/, "liukusäädin näkyy vain ohjaamossa");
+  assert.match(source, /const craneControlsVisible = wiz\.mode === "cab" \|\| carrierControls;/, "nosturin ohjaimet näkyvät ohjaamossa ja nostolavalla");
+  assert.match(source, /trolleyControl\) trolleyControl\.style\.display = craneControlsVisible \? "flex" : "none";/, "kelkan liukusäädin näkyy ohjaamossa ja nostolavalla");
   assert.match(source, /stickLeftDeg: Math\.round\(craneSlewInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää vasemman tikun kallistuksen");
   assert.match(source, /stickRightDeg: Math\.round\(craneHookInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää oikean tikun kallistuksen");
   // Poistumissääntö säilyy: ulos vain kohdallaan olevasta ohjaamosta.
@@ -913,7 +917,7 @@ test("karttapohja-demo: selaintarkistuksen 2026-12-23 löydökset — diag, veto
   assert.match(source, /diagToggle\.addEventListener\("click", \(\) => \{ diagCollapsed = !diagCollapsed;/, "diag-toggle vaihtaa tilaa");
   assert.match(source, /pre\.style\.display = diagCollapsed \? "none" : "";/, "diag piiloutuu tiivistettynä");
   // 4. Joystick peruuttaa kävelyn: manuaalinen liike sisältää sen.
-  assert.match(source, /const manualMove = sampledWalk\.active;/, "yhteinen ohjain ilmoittaa manuaalisen liikkeen");
+  assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl;/, "manuaalinen ohjaus keskeyttää kävelyn, mutta nostolavalla joystick kuuluu nosturille");
   assert.match(source, /if \(manualMove && walkTarget\) setWalkTarget\(null\);/, "manuaalinen liike peruuttaa kävelyn");
   // 5. Veto katkaisee seurannan: johdotus + panCameraTo.
   assert.match(source, /onMapPanTo: \(x, z\) => panCameraTo\(x, z\),/, "veto johdettu panCameraToon");
@@ -1153,7 +1157,7 @@ test("karttapohja-demo: korjauskierros 3 — selaintarkistuksen 2026-12-23 23:07
   assert.match(source, /const sampledAxes = wizardWalkControl\.readAxes\(\);\s*let slew = sampledAxes\.x \+ craneSlewButtons;/, "nosturin kääntö käyttää yhteistä vaaka-akselia");
   assert.match(source, /const sampledWalk = wizardWalkControl\.read\(/, "kävely lukee syötteen uudesta puhtaasta ohjaimesta");
   assert.match(source, /runtime\.camera\.getDirection\(new Babylon\.Vector3\(1, 0, 0\)\)/, "oikea suunta luetaan kameran omasta maailmakoordinaatistosta");
-  assert.match(source, /const manualMove = sampledWalk\.active;/, "manuaalinen ohjaus keskeyttää kohdekävelyn");
+  assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl;/, "manuaalinen ohjaus keskeyttää kohdekävelyn, paitsi nostolavan nosturiohjauksessa");
   assert.match(source, /const run = sampledWalk\.run;/, "kävely ja juoksu käyttävät samaa syötenäytettä");
   assert.match(source, /wizardWalkControl\.readAxes\(\)/, "kiipeäminen ja nosturi käyttävät ohjaimen yhteistä akselilukijaa");
   // (c) Majakka: pystyrengas + leijuva oktaedri (pylväs 10 m / 1,2 m).
@@ -1187,7 +1191,7 @@ test("karttapohja-demo: korjauskierros 5 — selaintarkistuksen 2026-12-24 09:50
   assert.match(source, /const snapped = karttapohjaSnapWalkTarget\(walkTarget, peli\?\.crystals\);/, "kävelykohde magneetoituu kristalliin");
   assert.match(source, /mapWindow\?\.setBearingTarget\?\.?\(walkTarget\);/, "suuntima seuraa magneettia");
   assert.match(source, /function resetWizardToStart\(\) \{/, "aloituspalautus on");
-  assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "walk";/, "aloitus palauttaa enkelin auton viereen jalan");
+  assert.match(source, /roadsterState = \{ \.\.\.ROADSTER_START, y: 0, speed: 0 \};[\s\S]{0,250}?wiz\.mode = "walk";/, "aloitus palauttaa enkelin auton viereen jalan");
   assert.match(source, /peli = resetPeli\(\);\n        resetWizardToStart\(\);/, "peli ohi palauttaa sijainnin");
   // 5. Ylätunniste kartan yläpuolella: #hud z 132 > apuikkunan
   // 130, alle vetolaatikon taustan 135 — otsikko klikattavissa
@@ -1495,6 +1499,8 @@ test("karttapohja-demo: one angel starts beside the car and has walk, flight, an
   assert.match(source, /roadsterCanEnter\(roadsterState, wiz\)/, "same player can enter the car");
   assert.match(source, /function toggleRoadster\(\)/, "the angel has a car entry/exit transition");
   assert.match(source, /wiz\.mode = "drive"/, "entering the car switches the same player into drive mode");
+  assert.match(source, /runtime\.camera\.alpha = roadsterState\.yaw - Math\.PI \/ 2;[\s\S]{0,100}?runtime\.camera\.beta = 1\.12;/, "car entry sets the initial follow angle once");
+  assert.match(source, /if \(wiz\.mode === "drive"\) \{[\s\S]{0,300}?cameraFollowTargetRadius = 14;/, "driving preserves the user-adjusted camera angle");
   assert.match(source, /e\.code === "KeyE"[\s\S]{0,120}?toggleRoadster\(\)/, "E key toggles car entry/exit");
   assert.match(source, /vehicleActionBtn\.addEventListener\("click", toggleRoadster\)/, "the visible vehicle button uses the same transition");
   assert.match(html, /id="angelFlightBtn"/);
@@ -1555,4 +1561,62 @@ test("karttapohja-demo: toimintovalikko näkyy normaalitilassa ja piiloutuu vain
   assert.doesNotMatch(html, /#menuBtn,#muteBtn,#actions,#drawerBackdrop,\.ctrl-box\{display:none!important\}/);
   assert.match(source, /const controls = document\.querySelector\("#controls"\);[\s\S]*?controls\.dataset\.driving = "true"/);
   assert.match(source, /else delete controls\.dataset\.driving/);
+});
+
+test("CraneCarrier01: floor, ground lock, rotated coordinates and vehicle fit", () => {
+  assert.equal(carrierFloorY(1), CRANE_CARRIER.floorThickness);
+  assert.equal(carrierIsGrounded(4), true);
+  assert.equal(carrierIsGrounded(4.3), false);
+  const pose = { x: 10, z: 20, yaw: Math.PI / 2, floorY: 0.18 };
+  const world = carrierLocalToWorld(0, 2, pose);
+  assert.ok(Math.abs(world.x - 12) < 1e-9);
+  assert.ok(Math.abs(world.z - 20) < 1e-9);
+  const local = carrierWorldToLocal(world.x, world.z, pose);
+  assert.ok(Math.abs(local.x) < 1e-9);
+  assert.ok(Math.abs(local.z - 2) < 1e-9);
+  assert.equal(carrierContainsPoint(world.x, world.z, pose, 0.2), true);
+  const clamped = carrierClampPoint(100, 100, pose, 0.4);
+  assert.equal(carrierContainsPoint(clamped.x, clamped.z, pose, 0.4), true);
+  assert.equal(carrierVehicleFits({ x: 10, z: 20, yaw: Math.PI / 2 }, pose), true);
+  assert.equal(carrierVehicleFits({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), false);
+  assert.equal(carrierVehicleWithinWidth({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), true);
+  assert.equal(carrierVehicleWithinWidth({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), true);
+  assert.equal(carrierVehicleWithinWidth({ x: 10, z: 20, yaw: 0 }, pose, 0.2), false);
+});
+
+test("karttapohja-demo: auto ja Taikuri liittyvät nostolaatikon liikkuvaan alustaan", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const craneCarrierRoot = new Babylon\.TransformNode\("crane-vehicle-carrier", scene\)/);
+  assert.match(source, /craneCarrierRoot\.parent = craneTop/);
+  assert.match(source, /for \(const m of craneLoadMeshes\) m\.setEnabled\(false\)/);
+  assert.match(source, /roadsterState\.y = pose\.floorY/);
+  assert.match(source, /const driveAxes = vehicleExitRequested \? \{ x: 0, y: 0, brake: true \} : \{ \.\.\.axes, x: -axes\.x \}/, "oikealle ohjaaminen kääntää auton oikealle");
+  assert.match(source, /carrierVehicleFits\(roadsterState, pose, 0\.05\)/, "auton lavalle kiinnitys sallii pienen reunamarginaalin");
+  assert.match(source, /const currentInside = carrierContainsPoint\(roadsterState\.x, roadsterState\.z, pose, 0\)/, "lavan alle jäänyt auto saa ajaa ulos nousevan lavan alta");
+  assert.match(source, /roadster\.setPose\(roadsterState, dt, driveAxes\.x\)/, "ohjauspyörän animaatio seuraa korjattua ohjaussuuntaa");
+  assert.match(source, /wiz\.onCarrier = roadsterOnCarrier/);
+  assert.match(source, /carrierClampPoint\(wiz\.x, wiz\.z, pose, 0\.42\)/);
+  assert.match(source, /else if \(\(wiz\.mode === "drive" && roadsterOnCarrier\) \|\| \(wiz\.mode === "walk" && wiz\.onCarrier\)\)/);
+  const roadsterSource = readFileSync(resolve(root, "astral-graphics/TaikuriRoadster01.mjs"), "utf8");
+  assert.match(roadsterSource, /root\.position\.set\(state\.x,Number\(state\.y\)\|\|0,state\.z\)/);
+  assert.match(roadsterSource, /y:\(Number\(state\.y\)\|\|0\)\+local\.y/);
+});
+
+
+test("karttapohja-demo: nostolavan joystick ohjaa nosturin kääntöä ja koukun korkeutta; kelkkasäädin näkyy nostolavalla ja ohjaamossa", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const carrierAxes = wiz\.mode === "walk" \? wizardWalkControl\.readAxes\(\) : \{ x: 0, y: 0 \}/);
+  assert.match(source, /const slew = carrierAxes\.x \+ craneSlewButtons/);
+  assert.match(source, /carrierAxes\.y \+ craneHookButtons/);
+  assert.match(source, /trolleyControl\.style\.display = craneControlsVisible \? "flex" : "none"/);
+  assert.match(source, /controls\.dataset\.craneControls = "true"/);
+});
+
+
+test("karttapohja-demo: nostolavan joystick ei samalla kävelytä taikuria", () => {
+  const source = stripComments(readFileSync(demoPath, "utf8"));
+  assert.match(source, /const carrierCraneControl = wiz\.onCarrier/);
+  assert.match(source, /const manualMove = sampledWalk\.active && !carrierCraneControl/);
+  assert.match(source, /let input = carrierCraneControl \? \{ x: 0, z: 0 \} : sampledWalk\.move/);
+  assert.match(source, /const craneButtonFallback = wiz\.mode === "drive" && roadsterOnCarrier/);
 });
