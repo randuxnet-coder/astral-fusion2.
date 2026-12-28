@@ -2574,9 +2574,9 @@ try {
           const headingError = wrapAngle(desiredYaw - roadsterState.yaw);
           const steering = Math.max(-1, Math.min(1, headingError / 0.62));
           const throttle = Math.abs(headingError) > 1.0 ? 0.24 : (distance < 9 ? 0.30 : 0.62);
-          // stepRoadsterState kääntää positiivisella x:llä yaw:ta;
-          // manuaaliohjaimen x-akseli on tässä käännetty vastakkaiseksi.
-          driveAxes = { x: -steering, y: throttle };
+          // Reittisuunta on suoraan roadsterin yaw-koordinaatissa;
+          // manuaaliohjaimen x-akselin kääntö ei koske automaattiohjausta.
+          driveAxes = { x: steering, y: throttle };
         }
       } else {
         driveAxes = { ...axes, x: -axes.x };
