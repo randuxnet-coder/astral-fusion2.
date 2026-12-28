@@ -2846,6 +2846,19 @@ try {
       const tilts = cabStickTilts(craneSlewInput, craneHookInput);
       if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
       if (craneStickRight) craneStickRight.rotation.z = tilts.right;
+    } else if ((wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier)) {
+      // Kuljetusalustalla nostinta voi ohjata erillisillä pitonapeilla
+      // myös autossa istuen; ajoakseli säilyy auton ohjauksessa.
+      craneSlew = slewStep(craneSlew, craneSlewButtons, dt);
+      if (craneTop) craneTop.rotation.y = craneSlew;
+      craneHookInput = Math.max(-1, Math.min(1, craneHookButtons));
+      craneSlewInput = Math.max(-1, Math.min(1, craneSlewButtons));
+      craneHookY = hookStep(craneHookY, craneHookInput, dt);
+      applyCraneTrolley(craneTrolleyOffsetM);
+      applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
+      const tilts = cabStickTilts(craneSlewInput, craneHookInput);
+      if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
+      if (craneStickRight) craneStickRight.rotation.z = tilts.right;
     }
     // Seikka-peli (2026-12-23): pelin askel taikurin liikkeen
     // jälkeen — ihmiset jahtaavat, keräys/palautus/kosketus.
