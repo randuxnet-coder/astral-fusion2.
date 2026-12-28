@@ -1622,6 +1622,9 @@ try {
     if (!isCraneAligned(craneSlew)) {
       craneExitRequested = true;
       craneSlewButtons = 0;
+      craneHookButtons = 0;
+      craneSlewInput = 0;
+      wizardWalkControl.reset();
       updateWizardButtons();
       return;
     }
