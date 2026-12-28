@@ -248,9 +248,13 @@ test("seinät: laillinen käytävä x 14..18 vie rakennusten välistä etelään
   assert.ok(s.wiz.x > 14 && s.wiz.x < 18, `käytävässä x=${s.wiz.x.toFixed(1)}`);
 });
 
-test("seinät: reititin palauttaa null kohteelle (18,52) — kohde on colliderin sisällä (kohta 9)", () => {
+test("seinät: rakennukseen osunut reitityskohde napsahtaa lähimpään saavutettavaan pisteeseen (kohta 9)", () => {
   const reitti = createSenatintoriReitti({ colliders: obstacles, groundYAt, stairsAt: kirkkoPortaatAlueella });
-  assert.equal(reitti.route(20, 46, 18, 52), null, "(18,52) on rakennuksen sisällä -> ei reittiä");
+  const route = reitti.route(20, 46, 18, 52);
+  assert.ok(route?.length, "(18,52) rakennuksen sisällä -> lähin hyväksytty kohde valitaan");
+  const nearest = route.at(-1);
+  assert.equal(collidesAt(nearest.x, nearest.z, obstacles), false, "reitityksen loppupiste ei ole colliderin sisällä");
+  assert.ok(Math.hypot(nearest.x - 18, nearest.z - 52) < 4, "loppupiste jää lähelle käyttäjän napautusta");
   assert.ok(reitti.route(20, 46, 16, 70), "käytävän kohteeseen (16,70) reitti löytyy");
 });
 
