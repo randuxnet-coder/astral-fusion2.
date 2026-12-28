@@ -1797,12 +1797,16 @@ try {
       if (craneControlsVisible) controls.dataset.craneControls = "true";
       else delete controls.dataset.craneControls;
     }
-    if (slewLeftBtn) slewLeftBtn.style.display = craneControlsVisible ? "" : "none";
-    if (slewRightBtn) slewRightBtn.style.display = craneControlsVisible ? "" : "none";
+    // Painikkeet ovat varavaihtoehto vain autossa lavalla, jolloin
+    // joystick kuuluu auton ajamiseen. Muissa nosturitiloissa joystick
+    // hoitaa käännön ja noston/laskun.
+    const craneButtonFallback = wiz.mode === "drive" && roadsterOnCarrier;
+    if (slewLeftBtn) slewLeftBtn.style.display = craneButtonFallback ? "" : "none";
+    if (slewRightBtn) slewRightBtn.style.display = craneButtonFallback ? "" : "none";
     const hookUpBtn = document.querySelector("#wizardHookUpBtn");
     const hookDownBtn = document.querySelector("#wizardHookDownBtn");
-    if (hookUpBtn) hookUpBtn.style.display = craneControlsVisible ? "" : "none";
-    if (hookDownBtn) hookDownBtn.style.display = craneControlsVisible ? "" : "none";
+    if (hookUpBtn) hookUpBtn.style.display = craneButtonFallback ? "" : "none";
+    if (hookDownBtn) hookDownBtn.style.display = craneButtonFallback ? "" : "none";
     const trolleyControl = document.querySelector("#craneTrolleyControl");
     if (trolleyControl) trolleyControl.style.display = craneControlsVisible ? "flex" : "none";
     if (alightBtn) {
@@ -2572,9 +2576,13 @@ try {
         input: null, after: null, rendered: null,
       };
       // Manuaalinen liike peruuttaa kävelyn kohteeseen.
-      const manualMove = sampledWalk.active;
+      // Nostolavalla joystick on nosturin ohjain, ei hahmon kävelyohjain.
+      // Taikuri pysyy paikallaan, jotta yksi sormi ei liikuta yhtä aikaa
+      // sekä nosturia että hahmoa.
+      const carrierCraneControl = wiz.onCarrier;
+      const manualMove = sampledWalk.active && !carrierCraneControl;
       if (manualMove && walkTarget) setWalkTarget(null);
-      let input = sampledWalk.move;
+      let input = carrierCraneControl ? { x: 0, z: 0 } : sampledWalk.move;
       // Kävely 2D-kartan kohteeseen: ilman manuaalista syötettä
       // suunta on suoraan kohteeseen (maailman koordinaateissa —
       // kameraan suhteutettu syöte korvataan suoralla suunnalla).
