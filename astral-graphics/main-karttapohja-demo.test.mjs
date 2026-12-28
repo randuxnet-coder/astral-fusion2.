@@ -1578,7 +1578,7 @@ test("CraneCarrier01: floor, ground lock, rotated coordinates and vehicle fit", 
   assert.equal(carrierVehicleFits({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), false);
   assert.equal(carrierVehicleWithinWidth({ x: 10, z: 24, yaw: Math.PI / 2 }, pose), true);
   assert.equal(carrierVehicleWithinWidth({ x: 13, z: 20, yaw: Math.PI / 2 }, pose), true);
-  assert.equal(carrierVehicleWithinWidth({ x: 10, z: 20, yaw: 0 }, pose), false);
+  assert.equal(carrierVehicleWithinWidth({ x: 10, z: 20, yaw: 0 }, pose, 0.2), false);
 });
 
 test("karttapohja-demo: auto ja Taikuri liittyvät nostolaatikon liikkuvaan alustaan", () => {
