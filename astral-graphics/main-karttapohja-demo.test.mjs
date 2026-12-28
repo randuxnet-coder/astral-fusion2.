@@ -614,7 +614,8 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
   assert.match(source, /function applyCraneTrolley\(offsetM\)/, "kelkka siirtää koukun ja kuorman puomin paikallisella akselilla");
   assert.match(source, /positions\[i\] = 148\.06 \+ \(worldX - 148\.06\) \* scale - CRANE_PIVOT\.x;/, "työpuomi pidennetään ilman tornin korkeuden muutosta");
-  assert.match(source, /trolleyControl\.style\.display = wiz\.mode === "cab" \? "flex" : "none";/, "liukusäädin näkyy vain ohjaamossa");
+  assert.match(source, /const craneControlsVisible = wiz\.mode === "cab" \|\| carrierControls;/, "nosturin ohjaimet näkyvät ohjaamossa ja nostolavalla");
+  assert.match(source, /trolleyControl\) trolleyControl\.style\.display = craneControlsVisible \? "flex" : "none";/, "kelkan liukusäädin näkyy ohjaamossa ja nostolavalla");
   assert.match(source, /stickLeftDeg: Math\.round\(craneSlewInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää vasemman tikun kallistuksen");
   assert.match(source, /stickRightDeg: Math\.round\(craneHookInput \* CAB_STICK_MAX_TILT_RAD \* 180 \/ Math\.PI\),/, "diag näyttää oikean tikun kallistuksen");
   // Poistumissääntö säilyy: ulos vain kohdallaan olevasta ohjaamosta.
