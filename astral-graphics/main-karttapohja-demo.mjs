@@ -33,6 +33,7 @@
  */
 import { Babylon } from "./BabylonRuntime.mjs";
 import { ROADSTER_START, createTaikuriRoadster, stepRoadsterState, roadsterCanEnter } from "./TaikuriRoadster01.mjs";
+import { CRANE_CARRIER, carrierIsGrounded, carrierContainsPoint, carrierClampPoint, carrierVehicleFits, carrierWorldToLocal, carrierLocalToWorld } from "./CraneCarrier01.mjs";
 import { createFreeCameraControls } from "./FreeCameraControls01.mjs";
 import { createWizardWalkControl } from "./WizardWalkControl01.mjs";
 import { createAstralGraphicsCore, attachAstralBrowserLifecycle } from "./AstralGraphicsCore.mjs";
