@@ -51,7 +51,7 @@ export const KARTTAPOHJA_VALIKOT_SWIPE_CLOSE_PX = 60;
 export const KARTTAPOHJA_ACTION_MENU_ORDER = Object.freeze([
   "wizardWaveBtn", "wizardJumpBtn", "wizardSpellBtn",
   "wizardBowBtn", "wizardVictoryBtn", "wizardRipaskaBtn",
-  "wizardStopBtn", "wizardWalkToCarBtn", "wizardFollowBtn", "wizardPovBtn,
+  "wizardStopBtn", "wizardWalkToCarBtn", "wizardFollowBtn", "wizardPovBtn",
   "wizardBoardBtn", "wizardAlightBtn",
   // "Kävele nosturille" (korjauskierros 2): nappi oli olemassa
   // (updateWizardButtons näyttää sen kävellessä) mutta puuttui
