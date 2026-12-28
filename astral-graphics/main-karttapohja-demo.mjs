@@ -2867,6 +2867,8 @@ try {
       // Poistumispainikkeen jälkeen ohjaamo palautuu automaattisesti
       // hitaasti tasanteen suuntaan. Palautuksen aikana joystickin
       // kääntösyöte ohitetaan, jotta käyttäjä ei taistele automatiikkaa vastaan.
+      const sampledAxes = wizardWalkControl.readAxes();
+      let slew = 0;
       if (craneExitRequested) {
         craneSlew = craneReturnStep(craneSlew, dt);
         if (isCraneAligned(craneSlew)) {
@@ -2876,28 +2878,26 @@ try {
         }
       } else {
         // Normaali kääntö ohjaamosta: A/D + joystick + pito-napit.
-        const sampledAxes = wizardWalkControl.readAxes();
-        const slew = sampledAxes.x + craneSlewButtons;
+        slew = sampledAxes.x + craneSlewButtons;
         craneSlew = slewStep(craneSlew, slew, dt);
       }
       if (wiz.mode === "cab") {
         if (craneTop) craneTop.rotation.y = craneSlew;
         wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
+        // Koukun nosto/lasku ohjaamosta: W/↑ ylös, S/↓ alas,
+        // joystickin pystyveto (ylös = nosto) + koukunappulat (pito).
+        // Kuorma roikkuu koukussa kiinni, vaijerit venyvät vaunun
+        // ja plokin väliin. Ohjainsauvat kallistuvat syötteen mukaan.
+        const hook = sampledAxes.y + craneHookButtons;
+        craneHookInput = Math.max(-1, Math.min(1, hook));
+        craneSlewInput = Math.max(-1, Math.min(1, slew));
+        craneHookY = hookStep(craneHookY, craneHookInput, dt);
+        applyCraneTrolley(craneTrolleyOffsetM);
+        applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
+        const tilts = cabStickTilts(craneSlewInput, craneHookInput);
+        if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
+        if (craneStickRight) craneStickRight.rotation.z = tilts.right;
       }
-      // Koukun nosto/lasku ohjaamosta: W/↑ ylös, S/↓ alas,
-      // joystickin pystyveto (ylös = nosto) + koukunappulat (pito).
-      // Kuorma roikkuu koukussa kiinni, vaijerit venyvät vaunun
-      // ja plokin väliin. Ohjainsauvat kallistuvat syötteen mukaan
-      // (vasen = kääntö sivulle, oikea = koukku eteen/taakse).
-      let hook = sampledAxes.y + craneHookButtons;
-      craneHookInput = Math.max(-1, Math.min(1, hook));
-      craneSlewInput = Math.max(-1, Math.min(1, slew));
-      craneHookY = hookStep(craneHookY, craneHookInput, dt);
-      applyCraneTrolley(craneTrolleyOffsetM);
-      applyCraneHook(craneHookY - CRANE_HOOK.hookY0);
-      const tilts = cabStickTilts(craneSlewInput, craneHookInput);
-      if (craneStickLeft) craneStickLeft.rotation.x = tilts.left;
-      if (craneStickRight) craneStickRight.rotation.z = tilts.right;
     } else if ((wiz.mode === "drive" && roadsterOnCarrier) || (wiz.mode === "walk" && wiz.onCarrier)) {
       // Kuljetusalustalla jalan ollessa sama joystick ohjaa nosturia
       // kuten ohjaamossa. Autossa joystick jää ajoneuvon ohjaukseen.
