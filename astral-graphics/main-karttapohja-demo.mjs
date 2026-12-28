@@ -896,7 +896,8 @@ try {
   // kuten taikurin esikatselussa); jos ne puuttuvat, kartta toimii
   // ilman taikuria.
   const WIZARD_GROUND_Y = 0.06; // torin/kadun pinta (laituri 0,28 m)
-  const WIZARD_START = { x: 20, z: 46 }; // H0405-pysäkin laiturilla
+  const WIZARD_START = { x: 20.8, z: 10.94 }; // Karusellin itäpuolella, avoimella torialueella.
+  const WIZARD_START_YAW = -Math.PI / 2; // Kasvot kohti karusellia.
   const BOARD_DISTANCE_M = 4.5; // kuinka lähellä ovea pitää olla noustakseen (korjauskierros 3: 3 m ei riittänyt — lähin ovi on 3,70 m laiturin keskeltä, joten keskellä seisonut taikuri ei voinut nousta koskaan)
   const WIZARD_FOLLOW_RADIUS_WALK = 9;
   const WIZARD_FOLLOW_RADIUS_RIDE = 1.6;
@@ -1206,7 +1207,7 @@ try {
   // (Korjauskierros 2: ilman viimeksi pelattua V1 palautui 3.0:ksi,
   // koska tallennettu 3.0 voitti aina — ja paikka luettiin väärästä tallenteesta.)
   const requestedCharacter = new URLSearchParams(window.location.search).get("hahmo");
-  let character = requestedCharacter === TAIKURI30_ID ? TAIKURI30_ID : REAPER_ID; // Viikatemies on oletushahmo.
+  let character = requestedCharacter === "taikuri" ? "taikuri" : (requestedCharacter === REAPER_ID ? REAPER_ID : TAIKURI30_ID); // Taikuri 3.0 on oletushahmo.
   const saved = character === TAIKURI30_ID ? (saved30 || savedV1) : (savedV1 || saved30);
   let spellsCast = saved30?.spells || 0;
   let emotesUsed = saved30?.emotes || 0;
@@ -1216,7 +1217,7 @@ try {
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
-  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: ROADSTER_START.yaw, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
+  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: WIZARD_START_YAW, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
   const roadster = createTaikuriRoadster(Babylon, scene, ROADSTER_START);
   let roadsterState = { ...ROADSTER_START, speed: 0 };
   let vehicleExitRequested = false;
@@ -1233,9 +1234,11 @@ try {
   }
   reaperRenderer.root.setEnabled(character === REAPER_ID && !hideWizardsForGhostTest);
   if (wizardRenderer) {
-    // Enkeli aloittaa auton vierestä jalan; auto jää omaksi ajettavaksi ajoneuvoksi.
-    const spawn = roadster.exitPosition();
+    // Taikuri 3.0 aloittaa kävelytilassa karusellin itäpuolelta.
+    // Viikatemiehen erillinen aloitus auton vieressä säilyy.
+    const spawn = character === REAPER_ID ? roadster.exitPosition() : WIZARD_START;
     wiz.x = spawn.x; wiz.z = spawn.z; wiz.y = groundYAt(wiz.x, wiz.z);
+    wiz.yaw = character === REAPER_ID ? ROADSTER_START.yaw : WIZARD_START_YAW;
     wizardRenderer.root.position = new Babylon.Vector3(wiz.x, wiz.y, wiz.z);
     wizardRenderer.root.rotation = new Babylon.Vector3(0, wiz.yaw, 0);
   }
