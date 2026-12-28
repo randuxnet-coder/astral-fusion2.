@@ -517,9 +517,11 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   assert.match(source, /return isCabDoorNear\(wiz\.x, wiz\.z, craneDoorAt\(craneSlew\)\);/, "sisäänmeno mittaa käännetyn oven paikkaa");
   assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) return;/, "ulosmeno vaatii kohdallaan olevan ohjaamon");
   assert.match(source, /käännä ohjaamo takaisin ennen poistumista!/, "tilarivi neuvoo kääntämään takaisin");
-  // Painikkeet näkyvät vain ohjaamossa; diag näyttää käännön.
-  assert.match(source, /slewLeftBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "vasen nappula vain ohjaamossa");
-  assert.match(source, /slewRightBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "oikea nappula vain ohjaamossa");
+  // Painikkeet näkyvät ohjaamossa ja kuljetusalustalla; diag näyttää käännön.
+  assert.match(source, /const carrierControls = \(wiz\.mode === "drive" && roadsterOnCarrier\) \|\| \(wiz\.mode === "walk" && wiz\.onCarrier\)/);
+  assert.match(source, /const craneControlsVisible = wiz\.mode === "cab" \|\| carrierControls/);
+  assert.match(source, /slewLeftBtn\.style\.display = craneControlsVisible \? "" : "none";/, "vasen kääntönappula ohjaamossa tai kuljetusalustalla");
+  assert.match(source, /slewRightBtn\.style\.display = craneControlsVisible \? "" : "none";/, "oikea kääntönappula ohjaamossa tai kuljetusalustalla");
   assert.match(source, /slewDeg: Math\.round\(wrapAngle\(craneSlew\) \* 180 \/ Math\.PI\),/, "diag näyttää kääntökulman");
   assert.match(source, /craneAligned: isCraneAligned\(craneSlew\),/, "diag näyttää kohdallaan-olon");
   // Siivous: yläosan meshit + solmu hävitetään unmountissa.
@@ -605,8 +607,8 @@ test("karttapohja-demo: taikuri — koukun nosto/lasku + ohjainsauvat ohjaamosta
   assert.match(source, /if \(craneStickLeft\) craneStickLeft\.rotation\.x = tilts\.left;/, "vasen tikku kallistuu käännön mukaan");
   assert.match(source, /if \(craneStickRight\) craneStickRight\.rotation\.z = tilts\.right;/, "oikea tikku kallistuu koukun mukaan");
   // Napit näkyvät vain ohjaamossa; diag näyttää koukun tilan.
-  assert.match(source, /hookUpBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "nostonappula vain ohjaamossa");
-  assert.match(source, /hookDownBtn\.style\.display = wiz\.mode === "cab" \? "" : "none";/, "laskunappula vain ohjaamossa");
+  assert.match(source, /hookUpBtn\.style\.display = craneControlsVisible \? "" : "none";/, "nostonappula ohjaamossa tai kuljetusalustalla");
+  assert.match(source, /hookDownBtn\.style\.display = craneControlsVisible \? "" : "none";/, "laskunappula ohjaamossa tai kuljetusalustalla");
   assert.match(source, /hookY: Math\.round\(craneHookY \* 100\) \/ 100,/, "diag näyttää koukun korkeuden");
   assert.match(source, /loadY: Math\.round\(hookLoadY\(craneHookY\) \* 100\) \/ 100,/, "diag näyttää kuorman korkeuden");
   assert.match(source, /hookWorld: craneTopPointAt\(/, "diag näyttää koukun maailmanpaikan");
