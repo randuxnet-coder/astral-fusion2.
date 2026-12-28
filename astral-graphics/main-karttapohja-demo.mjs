@@ -1442,9 +1442,9 @@ try {
       walkWaypoints = route;
       // Perilläolo ja kartan suuntima sidotaan reitittimen
       // hyväksymään loppupisteeseen, ei alkuperäiseen napautukseen.
-      const snapped = route[route.length - 1];
-      if (snapped !== walkTarget) {
-        walkTarget = snapped;
+      const routeEndpoint = route[route.length - 1];
+      if (routeEndpoint !== walkTarget) {
+        walkTarget = routeEndpoint;
       }
       try { mapWindow?.setBearingTarget?.(walkTarget); } catch { /* suuntima on vapaaehtoinen */ }
     }
