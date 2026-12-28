@@ -1442,7 +1442,10 @@ try {
       walkWaypoints = route;
       // Perilläolo ja kartan suuntima sidotaan reitittimen
       // hyväksymään loppupisteeseen, ei alkuperäiseen napautukseen.
-      walkTarget = { ...route[route.length - 1] };
+      const snapped = route[route.length - 1];
+      if (snapped !== walkTarget) {
+        walkTarget = snapped;
+      }
       try { mapWindow?.setBearingTarget?.(walkTarget); } catch { /* suuntima on vapaaehtoinen */ }
     }
     // Kävely nosturille peruuntuu kohteen tyhjennyttyä — paitsi
