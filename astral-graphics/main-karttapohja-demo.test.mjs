@@ -527,7 +527,7 @@ test("karttapohja-demo: taikuri — nosturin kääntyminen ohjaamosta (2026-12-1
   // Ovi kiertää mukana: sisään vain kun ovi on tasanteella,
   // ulos vain kun ohjaamo on käännetty takaisin.
   assert.match(source, /return isCabDoorNear\(wiz\.x, wiz\.z, craneDoorAt\(craneSlew\)\);/, "sisäänmeno mittaa käännetyn oven paikkaa");
-  assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) \{\s*craneExitRequested = true;/, "poistumispyyntö käynnistää automaattisen palautuksen");
+  assert.match(source, /if \(!isCraneAligned\(craneSlew\)\) \{\s*craneExitRequested = true;\s*craneSlewButtons = 0;\s*craneHookButtons = 0;\s*craneSlewInput = 0;\s*wizardWalkControl\.reset\(\);/, "poistumispyyntö käynnistää palautuksen ja vapauttaa pidetyt ohjaimet");
   assert.match(source, /craneSlew = craneReturnStep\(craneSlew, dt\);/, "ohjaamo palautuu poistumisasentoon");
   assert.match(source, /if \(isCraneAligned\(craneSlew\)\) \{\s*craneSlew = 0;[\s\S]*?completeCabExit\(\);/, "poistuminen viimeistellään vasta oven ollessa tasanteelle päin");
   assert.match(source, /paina Poistu: ohjaamo palautuu automaattisesti/, "tilarivi kertoo automaattisesta palautuksesta");
