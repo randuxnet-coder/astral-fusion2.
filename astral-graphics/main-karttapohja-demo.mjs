@@ -1264,9 +1264,12 @@ try {
   // istuin [x, z], lattia TRAM_FLOOR_Y); climb: y = jalkojen korkeus tikkailla,
   // onPlatform = taikuri seisoo nosturin tasanteella (y 40,25 m).
   // 3.0:n lisäkentät: y = hypyn korkeus maan yläpuolella, vy, airborne, action.
-  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: WIZARD_START_YAW, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
+  let wiz = { x: WIZARD_START.x, z: WIZARD_START.z, yaw: WIZARD_START_YAW, mode: "walk", tramKey: null, seat: null, moving: false, onPlatform: false, onCarrier: false, carrierLocal: null, inCab: false, y: WIZARD_GROUND_Y, vy: 0, airborne: false, action: null };
   const roadster = createTaikuriRoadster(Babylon, scene, ROADSTER_START);
-  let roadsterState = { ...ROADSTER_START, speed: 0 };
+  let roadsterState = { ...ROADSTER_START, y: 0, speed: 0 };
+  let roadsterOnCarrier = false;
+  let roadsterCarrierLocal = null;
+  let roadsterCarrierRelativeYaw = 0;
   let vehicleExitRequested = false;
   const vehicleActionBtn = document.querySelector("#vehicleActionBtn");
   wizardRenderer = character === REAPER_ID ? reaperRenderer : (character === TAIKURI30_ID ? wizardRenderer30 : wizardRendererV1);
@@ -1459,7 +1462,31 @@ try {
   let lastWalkResolution = null;
   let wizardLastTick = Date.now();
 
+  function carrierPose() {
+    craneCarrierRoot.computeWorldMatrix(true);
+    const p = craneCarrierRoot.getAbsolutePosition();
+    return { x: p.x, z: p.z, yaw: craneSlew, floorY: p.y + CRANE_CARRIER.floorThickness };
+  }
+  function updateCraneCarrierPose() {
+    craneCarrierRoot.position.y = hookLoadY(craneHookY) - 1;
+    const grounded = carrierIsGrounded(craneHookY, CRANE_HOOK.hookMinY);
+    for (const ramp of carrierRampMeshes) ramp.setEnabled(grounded);
+  }
+  function syncCarrierOccupants() {
+    const pose = carrierPose();
+    if (roadsterOnCarrier && roadsterCarrierLocal) {
+      const p = carrierLocalToWorld(roadsterCarrierLocal.x, roadsterCarrierLocal.z, pose);
+      roadsterState.x = p.x; roadsterState.z = p.z; roadsterState.y = pose.floorY;
+      roadsterState.yaw = pose.yaw + roadsterCarrierRelativeYaw;
+      roadster.setPose(roadsterState, 0, 0);
+    }
+    if (wiz.onCarrier && wiz.carrierLocal && wiz.mode === "walk") {
+      const p = carrierLocalToWorld(wiz.carrierLocal.x, wiz.carrierLocal.z, pose);
+      wiz.x = p.x; wiz.z = p.z; wiz.y = pose.floorY;
+    }
+  }
   function groundYAt(x, z) {
+    if (wiz.onCarrier && carrierContainsPoint(x, z, carrierPose(), 0)) return carrierPose().floorY;
     // Nosturin tasanne: sama (x, z) on sekä maata että tasannetta,
     // joten korkeus on tilaa — vain tasanteella seistessä (onPlatform)
     // palautetaan tasanteen pinta, muuten maa/laituri.
