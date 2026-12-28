@@ -986,7 +986,8 @@ test("karttapohja-demo: yksi komentopainike ✦ Toimi + tilannekohtainen valikko
   const source = readFileSync(demoPath, "utf8");
   // Valikko tulee puhtaasta valikot-moduulista (sama lähde kuin laatikot).
   assert.match(source, /karttapohjaActionMenuItems.*from\s*"..\/games\/senatintori-valikot01\.mjs"/);
-  assert.match(source, /"wizardWalkToCarBtn"/, "Kävele autolle kuuluu toimintovalikon järjestykseen");
+  const menu = readFileSync(resolve(root, "games/senatintori-valikot01.mjs"), "utf8");
+  assert.match(menu, /"wizardWalkToCarBtn"/, "Kävele autolle kuuluu toimintovalikon järjestykseen");
   assert.match(source, /walkToCarBtn\.style\.display = wiz\.mode === "walk" && !roadsterOnCarrier \? "" : "none"/, "Kävele autolle näkyy kävelytilassa");
   // Komentopainike: kapealla "✦ Toimi" (kiinni) / "✕ Sulje" (auki), leveällä "☰ Valikko".
   assert.match(source, /menuBtn\.textContent = !narrowLayout \? "☰ Valikko" : \(drawerOpen \? "✕ Sulje" : "✦ Toimi"\);/);
