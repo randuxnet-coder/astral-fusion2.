@@ -56,7 +56,7 @@ import { aaniTones, createAani, aaniUnlock, aaniSetMuted, aaniCanPlay } from "..
 import { createWizardRenderer } from "./taikuri-render01.mjs";
 import { createAngelRenderer } from "./AngelCharacter01.mjs";
 import { REAPER_ID, stepReaperCharacter, createReaperRenderer } from "./Viikatemies01.mjs";
-import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
+import { cloneParts, moveWizard, sitPose, walkPose, idlePose, gripFingers, climbStep, climbPose, isOnCranePlatform, isCabDoorNear, wrapAngle, slewStep, craneDoorAt, isCraneAligned, craneReturnStep, craneTopPointAt, CRANE_HOOK, hookStep, hookLoadY, CAB_STICK_MAX_TILT_RAD, cabStickTilts, CRANE_LADDER, CRANE_PLATFORM, CRANE_CAB, CRANE_PIVOT, CLIMB_START_DISTANCE_M, CRANE_TROLLEY, craneTrolleyOffset, tramLocalToWorld, tramWorldYaw, saveTaikuri, loadTaikuri } from "./taikuri-logic01.mjs";
 import { TAIKURI30_ID, resolveInitialCharacterId, buildTaikuri30, spellMix, wandToHand, recenterWandDecorations, bowPose, bowAngle, victoryPose, ripaskaPose, gripFingers30, taikuri30Step, resolveWizardMove, collidesAt, saveTaikuri30, loadTaikuri30, saveLastCharacter, loadLastCharacter } from "./taikuri-3-0-logic01.mjs";
 
 /** Tähtikipinä 3.0:n loitsuun: litteä 5-sakarainen tähti (billboard).
@@ -1432,6 +1432,8 @@ try {
   // Käännetään vain ohjaamosta käsin (istuimelta).
   let craneSlew = 0;
   let craneSlewButtons = 0;
+  // Poistumispyyntö palauttaa yläosan automaattisesti tasanteen suuntaan.
+  let craneExitRequested = false;
   // Koukun nosto/lasku ohjaamosta (2026-12-23, Mika: kurki taikurin
   // ohjaamaksi työkaluksi): plokin keskipisteen korkeus (m) +
   // koukunappuloiden pito-ohjaus (-1..1) + viimeisin syöte
@@ -1599,13 +1601,8 @@ try {
     setPovMode(false);
     updateWizardButtons();
   }
-  function exitCab() {
-    if (wiz.mode !== "cab") return;
-    // Ulos vain, kun ohjaamo on käännetty takaisin (ovi
-    // tasanteelle päin) — muuten taikuri astuisi tyhjyyteen
-    // oven ollessa toisella puolella (tasanne on vain pohjoisessa).
-    // Käännä ensin takaisin kääntönappuloilla / A-D:llä.
-    if (!isCraneAligned(craneSlew)) return;
+  function completeCabExit() {
+    craneExitRequested = false;
     wiz.mode = "walk";
     wiz.inCab = false;
     wiz.onCarrier = false; wiz.carrierLocal = null;
@@ -1616,6 +1613,19 @@ try {
     if (povMode) setPovMode(false);
     wizardSnapTarget = true;
     updateWizardButtons();
+  }
+  function exitCab() {
+    if (wiz.mode !== "cab") return;
+    // Turvallinen poistuminen: jos ovi ei osoita tasanteelle,
+    // peli palauttaa nosturin yläosan automaattisesti hitaasti.
+    // Käyttäjän ei tarvitse arvata kääntösuuntaa tai kulmaa.
+    if (!isCraneAligned(craneSlew)) {
+      craneExitRequested = true;
+      craneSlewButtons = 0;
+      updateWizardButtons();
+      return;
+    }
+    completeCabExit();
   }
   // Kamera käytävälle päin (edestä-sivulta): istuva taikuri näkyy,
   // ei seinän läpi. Babylon ArcRotateCamera: offset =
@@ -1727,7 +1737,7 @@ try {
     const cameraLabel = freeCameraTest
       ? ` · vapaa kamera (korkeus ${runtime.camera.position.y.toFixed(1)} m)`
       : ` · säde ${runtime.camera.radius.toFixed(1)} m`;
-    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${slewBack ? " · käännä ohjaamo takaisin ennen poistumista!" : ""}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
+    return `${at}${board ? " · nouse ratikkaan!" : ""}${climb ? " · kiipeä nosturiin!" : ""}${cab ? " · mene ohjaamoon!" : ""}${craneExitRequested ? " · ohjaamo palautuu poistumisasentoon…" : (slewBack ? " · paina Poistu: ohjaamo palautuu automaattisesti" : "")}${waveT >= 0 ? " · heiluttaa" : ""}${(character === TAIKURI30_ID || character === REAPER_ID) ? `${wiz.action ? ` · ${wiz.action.kind === "hoodRat" ? "huppu ja rotta" : (wiz.action.kind === "scythe" ? "viikate" : wiz.action.kind)}` : ""}${wiz.airborne && wiz.mode !== "fly" ? " · hyppy" : ""}` : ""}${cameraLabel} · z ${wiz.z.toFixed(0)}`;
   }
   function updateWizardButtons() {
     const controls = document.querySelector("#controls");
@@ -1786,7 +1796,7 @@ try {
     if (cabBtn) {
       const show = cabEnterable() || wiz.mode === "cab";
       cabBtn.style.display = show ? "" : "none";
-      if (show) cabBtn.textContent = wiz.mode === "cab" ? "🚪 Poistu ohjaamosta" : "🪑 Mene ohjaamoon";
+      if (show) cabBtn.textContent = wiz.mode === "cab" ? (craneExitRequested ? "↩️ Palautetaan poistumisasentoon…" : "🚪 Poistu ohjaamosta") : "🪑 Mene ohjaamoon";
     }
     // Nosturin kääntö vain ohjaamossa (istuimelta ohjataan).
     const slewLeftBtn = document.querySelector("#wizardSlewLeftBtn");
@@ -2854,16 +2864,26 @@ try {
       }
     }
     if (wiz.mode === "cab") {
-      // Nosturin kääntö ohjaamosta: A/D (tai nuolet) + joystickin
-      // vaakaveto + kääntönappulat (pito). Taikuri kääntyy
-      // ohjaamon mukana (istuin on maston akselilla, joten paikka
-      // ei muutu, vain suunta). Yläosan meshit kääntyvät solmun
-      // mukana (craneTop.rotation.y).
-      const sampledAxes = wizardWalkControl.readAxes();
-      let slew = sampledAxes.x + craneSlewButtons;
-      craneSlew = slewStep(craneSlew, slew, dt);
-      if (craneTop) craneTop.rotation.y = craneSlew;
-      wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
+      // Poistumispainikkeen jälkeen ohjaamo palautuu automaattisesti
+      // hitaasti tasanteen suuntaan. Palautuksen aikana joystickin
+      // kääntösyöte ohitetaan, jotta käyttäjä ei taistele automatiikkaa vastaan.
+      if (craneExitRequested) {
+        craneSlew = craneReturnStep(craneSlew, dt);
+        if (isCraneAligned(craneSlew)) {
+          craneSlew = 0;
+          if (craneTop) craneTop.rotation.y = 0;
+          completeCabExit();
+        }
+      } else {
+        // Normaali kääntö ohjaamosta: A/D + joystick + pito-napit.
+        const sampledAxes = wizardWalkControl.readAxes();
+        const slew = sampledAxes.x + craneSlewButtons;
+        craneSlew = slewStep(craneSlew, slew, dt);
+      }
+      if (wiz.mode === "cab") {
+        if (craneTop) craneTop.rotation.y = craneSlew;
+        wiz.yaw = CRANE_CAB.seatYaw + craneSlew;
+      }
       // Koukun nosto/lasku ohjaamosta: W/↑ ylös, S/↓ alas,
       // joystickin pystyveto (ylös = nosto) + koukunappulat (pito).
       // Kuorma roikkuu koukussa kiinni, vaijerit venyvät vaunun
@@ -4225,6 +4245,7 @@ try {
         // ohjaamo takaisin tasanteelle päin (ulosmeno sallittu).
         slewDeg: Math.round(wrapAngle(craneSlew) * 180 / Math.PI),
         craneAligned: isCraneAligned(craneSlew),
+        craneExitRequested,
         craneTopMeshes: craneTopMeshes.length,
         hookMinY: CRANE_HOOK.hookMinY,
         hookMaxY: CRANE_HOOK.hookMaxY,
