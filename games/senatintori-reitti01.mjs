@@ -269,7 +269,15 @@ export function createSenatintoriReitti({ colliders = [], groundYAt = null, stai
     // saavuttamaton, etsitään lähimmät vapaat solut ja valitaan
     // niistä ensimmäinen, johon A*-reitti lähtöpaikasta todella löytyy.
     let goalIdx = goal.idx;
-    let cells = grid[goalIdx] === 1 ? null : astar(startIdx, goalIdx);
+    const [goalCenterX, goalCenterZ] = cellCenter(goal.ix, goal.iz);
+    const targetY = yAt(toX, toZ);
+    const targetStep = onStairs(toX, toZ)
+      ? SENATINTORI_REITTI_MAX_NOUSU_PORTAILLA_M : SENATINTORI_REITTI_MAX_NOUSU_M;
+    const targetPointFree = Number.isFinite(targetY)
+      && !collidesAt(toX, toZ, colliders, collisionRadius, targetY, targetStep);
+    const targetApproachFree = targetPointFree
+      && lineFree(goalCenterX, goalCenterZ, toX, toZ);
+    let cells = grid[goalIdx] === 1 || !targetApproachFree ? null : astar(startIdx, goalIdx);
     let finalPoint = { x: toX, z: toZ };
     if (!cells) {
       const candidates = [];
